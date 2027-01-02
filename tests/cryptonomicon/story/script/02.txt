@@ -1,0 +1,331 @@
+182 wry,curious
+qrtt|warm|What a lovely sound you make! And what might those badges mean?|gushing, nosy charm
+183 wry
+qrtt|sly|A sonar man, is it, Mr. Hughes? With a limp and a gift for the organ.|sly, knowing suspicion
+lawrence|nervous|Just sonar, ma'am. Nothing exciting.|nervous, deflecting
+184 wry
+185 wry
+ghnxh|cold|Put away that toy, sir. In this castle we use the galvanick lucipher.|withering disdain
+186 story
+ghnxh|grave|Corsairs, lightning, Napoleon. This castle has burned many times.|hollow, ominous and slow
+187 think
+188 wry
+189 wry
+190 calm
+191 curious
+192 tense
+root|calm|I have only one question for you. Why are you doing it?|calm, searching
+193 wry
+194 tense
+cantrell|tense|It's too big, Randy. Way too big. There has to be a reason.|tense, paranoid
+195 think
+cantrell|sly|My guess? One or two other cables are coming in.|sly, conspiratorial
+196 nervous
+furu|joy|Come, Mr. Waterhouse! It is your turn to sing!|cheerful, exuberant
+tom|whisper|Here we go. Hide your bracelet.|urgent whisper
+197 surprise
+furu|curious|Tell us, do you know this man Andrew Loeb?|politely probing
+198 wry
+randy|relief|Andrew Loeb. Well, at least now I have an answer.|relieved, wry
+199 weary
+radiosgt|weary|The books are soaked through. Keep the covers. Bury the trunk by the river.|exhausted, hoarse
+200 grief
+201 resolve
+202 excited
+203 sly
+margaret|sly|Your aerial hasn't moved in an hour. Were you having a little nap?|flirtatious, teasing
+lawrence|nervous|A nap. Yes. That's exactly what it was.|flustered, stammering
+204 sly
+margaret|firm|Duty first. Finish your work.|playfully stern
+205 relief
+= Waterhouse climbs up to Margaret. Some time later his head is clear again, and he silently blesses this supposed German spy.
+206 story
+photog|firm|Gently with those pages. Hang them up and I'll shoot every one.|fussy, brisk
+207 cold
+comstock|cold|Every grid we dry puts another troopship in our sights.|cold satisfaction
+208 weary
+monkberg|weary|The mission, in brief. We ram Norway. Then we run to Sweden.|queasy, deadpan
+209 wry
+monkberg|firm|Make it look hasty, Sergeant. Think of your family in Glasgow. Or Lubbock.|earnest, fumbling command
+210 joke
+monkberg|joke|Ow! My leg! Oh, but look at that. Now that looks realistic!|yelping in pain, then oddly pleased
+211 tense
+shaftoe|shout|He's seen us! Get that Vickers together!|shouting in alarm
+212 wry
+benjamin|urgent|We are discovered! Executing Plan Torus!|stiffly formal, into a radio
+213 resolve
+mikulski|shout|Roadblock ahead! Leave this one to me and the Vickers!|roaring eagerly
+214 grief
+215 urgent
+shaftoe|shout|We've hit! Everybody to the boats!|bellowing over chaos
+216 angry
+benjamin|angry|We have to destroy those codebooks! What are you, some kind of spy?|furious, accusing
+monkberg|firm|Your duty, Corporal, is to follow my orders!|angry, strained authority
+217 tense
+root|think|A wound like that makes capture rather likely, Lieutenant.|calm, pointed reasoning
+218 think
+shaftoe|wry|Padre, I never even got through algebra.|dry, self-deprecating
+219 resolve
+shaftoe|firm|It was an accident. I watched him do it to himself.|firm, covering for him
+root|resolve|Then the books stay, and the Lieutenant comes with us.|resolute and decisive
+220 resolve
+= Root relieves Monkberg on medical grounds and gives his one order. / They ski east as snow fills their tracks.
+~root|firm|Sergeant Shaftoe, take us to Sweden.|calm, firm command
+221 tense
+eb|angry|Any three points make a triangle, Avi. That means nothing!|indignant, exasperated
+randy|nervous|Eb, can I talk to you in the hall for a second?|awkward, hurried
+222 wry
+randy|wry|Avi and Beryl are our glove boxes. They handle the plutonium so we don't have to.|dry, amused explanation
+223 curious,calm
+eb|excited|We hide everything inside constant noise. Bandwidth is cheap!|excited, enthusiastic
+beryl|calm|Randy, I'm afraid your Philippine work is no longer on the critical path.|calm, diplomatic
+224 grave
+avi|wry|The plan is every bit as true as it ever was.|dry irony
+225 sly
+226 tense
+avi|tense|The Dentist is here. In this hotel.|tense, low and alarmed
+randy|nervous|I figured the email was from some old enemy.|uneasy, sheepish
+avi|cold|Or a new one.|cold and ominous
+227 wonder
+lawrence|curious|Five fifty-three. That's seven times seventy-nine, you know.|pleased, absent-minded
+chattan|wry|How very reassuring that is.|bone-dry sarcasm
+228 firm
+shaftoe|firm|Sergeant Shaftoe, reporting. What are we looking for in there?|crisp and intense
+lawrence|curious|Arrowheads, Sergeant. Of a sort.|cryptic, intrigued
+229 tense
+230 urgent
+navoff|shout|Another U-boat sighted! Make it quick down there!|shouting urgently
+lawrence|calm|Does anyone have a stethoscope?|absent-minded, oblivious to danger
+231 urgent
+shaftoe|shout|Waterhouse! Torpedoes in the water! Get out now!|screaming desperately
+232 relief
+root|warm|Hold still. I expect there will be medals in this for both of you.|warm, gently amused
+233 tense
+harvey|nervous|You sure about going back down there, Sarge?|nervous, worried
+shaftoe|sly|Somebody's got to get that safe, Harvey.|sly, determined
+234 tense,fear
+235 awe
+shaftoe|awe|Gold. Sweet mother of God, it's all gold.|stunned whisper of awe
+236 wry,tense
+root|sly|I am not Mr. Loeb. And I ask again. Why are you building the Crypt?|sly, patient insistence
+237 nervous
+kepler|smug|Randall! Let's have a quick huddle later, shall we?|oily false friendliness
+randy|nervous|Sure. Subject to availability.|nervous, evasive
+238 sly
+avi|whisper|Assume he's carrying a recorder. He always studies the X-rays out of sight.|conspiratorial whisper
+239 joke
+eb|excited|Actually, we really could jam such a device.|eager, blurting out
+240 sly
+chattan|firm|That safe goes to London unopened.|stern, authoritative
+241 wonder
+242 surprise
+lawrence|excited|Cipher sheets! Look at these!|thrilled, overjoyed
+root|curious|And you ignore the gold bar entirely? Those are Chinese characters.|intrigued, amused
+243 think
+root|think|The mark of a Shanghai bank. Most curious.|musing, intrigued
+244 wry
+chattan|firm|Assume nothing about who wrote it. Now, what was the combination?|stern, then brisk
+robson|weary|You've forgotten it already, haven't you?|long-suffering, resigned
+lawrence|nervous|They were all prime numbers, if that helps.|sheepish, hopeful
+245 awe,wry
+avi|wry|Being impressed is just a polite way of saying you're about to do something stupid.|wry, sardonic
+246 curious
+li|warm|Mr. Cantrell! You never answered my emails.|eager, overly friendly
+cantrell|flat|They weren't signed. I don't read unsigned email.|flat and blunt
+247 tense
+li|sly|I need real electronic cash. Shall we exchange keys?|sly, eager
+cantrell|firm|Not at this table. Not with all these wires under it.|wary and firm
+248 awe
+sultan|calm|Gentlemen, please be seated. I have a modest proposal.|suave, regal calm
+249 sly
+sultan|firm|Forget the talk of a borderless world. Today all traffic passes through a handful of choke points.|commanding, persuasive
+250 proud
+sultan|proud|It is time to start over. I renounce all government power over the flow of data in this country.|grand, triumphant proclamation
+251 tense
+randy|fear|Oh no. We've fallen in with thieves.|horrified, under your breath
+252 tense
+kulu|joy|Look at them, flying so low! The Americans are lost!|naive, gleeful
+goto|nervous|They are not lost. Watch that one.|tense, wary
+253 fear
+goto|shout|Life jackets! Everyone put on your life jackets!|shouting in panic
+254 urgent
+255 resolve
+goto|resolve|It is only a stone ceiling. Like the mines at home. Keep swimming.|straining, urging yourself on
+256 grave
+goto|grave|We have lost the war. I must go home and tell them the truth.|grave, hollow resolve
+257 smug
+tom|smug|With respect, your expert has never built one of these. I have.|smug, blunt
+258 sly
+259 wry
+cantrell|nervous|Well, here in the Crypt, we... I mean, in the facility.|flustered, catching yourself
+kepler|cold|This morning was most informative.|icy, controlled
+260 tense
+kepler|cold|Do you have any idea who those people were, Randall?|cold, menacing
+261 sly
+kepler|sly|So how do you expect to compete with the Australians?|sly, probing
+randy|flat|That's a conversation for another time.|guarded, flat
+262 grave
+yamamoto|grave|The Americans are crude. But at the poker table, they are dreadfully cunning.|grave, reflective
+263 weary
+pilot|firm|We are on schedule, Admiral. Bougainville lies ahead.|crisp and dutiful
+264 fear,grave
+pilot|shout|Enemy fighters! Hold on, Admiral!|shouting in terror
+yamamoto|grave|They have broken our codes. All of our codes.|hollow, devastated realization
+265 weary
+266 wry
+lawrence|weary|The Pacific. Malaria, here I come.|weary, resigned sarcasm
+267 excited
+alan|excited|Vacuum tubes, Lawrence! Hundreds of them! A machine that plays chess!|bursting with boyish excitement
+268 think
+269 curious
+alan|urgent|These are copies. I need to see the originals. Now!|urgent, agitated
+270 surprise
+alan|surprise|I know this hand. Lawrence, this was written by Rudy.|stunned recognition
+271 think
+272 excited
+cantrell|excited|Come meet Pekka. Tom bet me ten shares this can't be done.|eager, excited
+273 grave
+pekka|flat|Hello, Randy. Forgive the synthetic voice.|flat, robotic monotone
+274 curious
+pekka|flat|Tom's computer is on the other side of this wall.|flat, robotic monotone
+275 think
+276 flat
+277 curious
+pekka|flat|Every signal rings like a bell. I am listening for the bell.|flat, robotic monotone
+278 wry
+279 think
+280 wry
+281 excited,nervous
+pekka|flat|We have bits. That is Tom's screen.|flat, robotic monotone
+cantrell|nervous|Oh dear. He's writing something personal.|embarrassed, cringing
+282 nervous
+283 story
+284 wry
+285 wry
+286 disgust
+pekka|flat|I have seen enough. I am closing the window.|flat, robotic monotone
+cantrell|wry|I won the bet. Now how on earth do I collect?|wry, amused
+287 weary
+288 tense
+okinawan|weary|I'm so thirsty. A little seawater can't hurt.|weak, parched and desperate
+goto|firm|Don't drink it! Float still when the sharks come.|urgent, commanding
+289 relief,fear
+tokyo|joy|Land! We made it! We're going to live!|hoarse, delirious joy
+290 grief,tense
+291 fear
+292 think
+293 think,angry
+~root|calm|I prefer to say a man is seeky. It leaves the man himself intact.|calm, thoughtful
+eden|shout|All hands on deck! Cover up that skin, every inch of it!|drunk and blustering
+294 sly
+shaftoe|sly|Somebody out there's watching us through a periscope.|wary, suspicious
+295 sly
+eden|shout|Submarine! Turn about and send that signal!|drunk, panicked bellowing
+296 tense
+beck|cold|Now they want prisoners. An hour after I sank the ship.|bitter, irritated
+297 sly
+root|calm|My companion has exceptionally broad responsibilities. You will want us both.|calm and persuasive
+beck|weary|Bring them both aboard.|weary, grudging
+298 tense
+299 nervous
+300 smug
+randy|smug|Gotcha. I never told you he was an academic.|triumphant, catching someone out
+root|calm|I have already given you my name.|serene, unyielding
+301 wry
+avi|firm|Think of us as Gold Rush assayers. We turn dirt into money.|confident, persuasive
+302 grave
+303 smug,joke
+geng|proud|These layers of rock will stop any penetrating bomb.|boastful pride
+prag|joke|I think our American friend has some doubts about that.|amused, chuckling
+304 tense
+avi|angry|Kepler is threatening to sue us.|angry, indignant
+beryl|grave|What he really wants is a piece of Epiphyte.|grave, shrewd
+305 grave
+tom|angry|So the guy just holds all the cards?|angry, incredulous
+avi|firm|Then we have to move as fast as he does.|determined and urgent
+306 urgent
+307 wry
+308 grave
+alan|think|Dönitz cannot know which vessel those two came from.|reasoning quickly
+309 tense,think
+= Rabbi Kahn insists what matters is whether Dönitz believes Beck. Then a loud American named Elmer bursts in. / Mr. Shales takes the floor.
+~elmer|shout|Funkspiel! That's the answer, gentlemen! Radio games!|bursting in, far too loud
+shales|calm|Every operator has his own fist. I can learn another man's.|calm, understated
+310 sly
+shales|firm|Give me a few hours of practice and I'll sound just like him.|quietly confident
+311 grave
+chattan|cold|And then both navies will hunt her down.|cold, clinical
+lawrence|nervous|But Shaftoe and Root will almost certainly be killed.|alarmed, protesting
+312 sad
+313 warm
+root|warm|I am a cleric. Priests, you see, are merely the retail outlets of philosophy.|warm, gently amused
+314 angry
+avi|angry|What was the worst thing that ever happened? History forgets most of it!|fierce, anguished passion
+315 resolve
+avi|resolve|Remembering is not enough. The only defense is to educate the people who might be victims.|fervent, solemn conviction
+316 curious
+317 excited
+avi|excited|War gold, Randy? Why didn't you lead with that?|excited, incredulous
+318 resolve
+avi|resolve|We side with the man we'd want beside us in a bar fight.|resolute, decisive
+319 weary
+beck|sly|Some brandy? Your friend talks a great deal about giant lizards.|sly, probing
+320 tense
+root|calm|Send a long confession and the Allies will find this boat within the hour.|calm, quiet warning
+321 tense,surprise
+bischoff|smug|Enigma is broken. It has been broken for years.|relishing the shock
+322 wry
+bischoff|joke|I warned Dönitz, and he rewarded me with this fine new overcoat.|laughing bitterly
+323 surprise
+shaftoe|weary|There was a polar bear painted on the tower, holding a beer.|weary, dazed
+bischoff|surprise|That is impossible. That boat sank a year ago.|shaken disbelief
+324 grave
+beck|grief|What have we been serving all this time?|devastated, barely audible
+325 urgent,joy
+bischoff|proud|Thank you, men! Now let's show them how this boat really runs!|rousing, jubilant
+326 think
+327 sly,tense
+bischoff|sly|Tell Dönitz I may share what a drunken polar bear told me.|sly, gleeful menace
+328 weary
+329 resolve
+bischoff|shout|Surface the boat! Yes, you heard me. Surface!|commanding, reckless glee
+330 tense
+331 wry
+shaftoe|sly|I know a little bay in Sweden. Charted it myself.|sly, conspiratorial
+bischoff|joke|Then lead on, Sergeant. We are in the same trouble now.|amused, reckless cheer
+332 sad,wry
+= Asked about the officer with the bad leg, Shaftoe admits that he died. / Root remembers every sounding of that bay, having grown up memorizing pi for fun.
+root|calm|I remember every sounding. I used to memorize pi for amusement.|serene, offhand
+333 sly
+goto|shout|Ulab! Ulab! Look what I have brought you!|calling out loudly and hopefully
+villager|surprise|Gold dust? Where did a stranger find this?|astonished, suspicious
+334 weary
+villager|firm|You stay. You find more for us.|gruff command
+335 grave
+goto|urgent|Don't shoot! I am a Japanese soldier!|desperate pleading
+336 grave
+337 joke,tense
+jsgt|joke|Did you see that? Knocked flat by a bird!|roaring with laughter
+jsgt|firm|Come. Tonight I teach you the machine gun.|gruff, hearty
+338 fear
+339 resolve
+340 warm
+amy|joke|Welcome aboard. Try not to fall off.|teasing
+341 warm
+randy|tender|So what's your dream, Amy? What do you really want?|gentle, sincere
+342 proud
+doug|proud|No umbilical. She steers by laser and comes home on her own.|proud, gruff
+343 joke
+amy|sly|What's the square root of three thousand eight hundred twenty-three?|teasing challenge
+doug|joke|Learn ballroom dancing, son. Trust me.|chuckling, fatherly advice
+344 nervous
+randy|nervous|There's something else. The Dentist owns ten percent of us now.|nervous confession
+345 awe
+doug|think|That's a German hull. Late in the war.|musing, focused
+346 curious,surprise
+doug|surprise|Hold it right there. Somebody opened that hatch.|startled, sharp
+347 awe
+doug|awe|Have a cigar, Randy. Somebody got out of that U-boat alive.|hushed wonder, savoring it
+348 think
+349 wonder
+350 think

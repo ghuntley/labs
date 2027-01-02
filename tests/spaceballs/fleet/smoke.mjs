@@ -1,5 +1,5 @@
 // Builds every fleet model and every shared set in a browser, drives each state channel and fails on any error.
-//   node tests/spaceballs/fleet/smoke.mjs [--q low] [--only fleet|sets] [--shots dir]
+//   node tests/spaceballs/fleet/smoke.mjs [--q low] [--only fleet|sets] [--shots dir] [--match regex]
 import { mkdirSync } from 'node:fs';
 import { serve } from '../tools/serve.mjs';
 import { launch } from '../tools/browser.mjs';
@@ -19,7 +19,9 @@ try {
   p.on('console', m => { const t = m.text(); if (m.type() === 'error' || (m.type() === 'warning' && /atlas full|^prop |missing|failed/i.test(t))) errs.push(t.slice(0, 600)); });
   await p.goto(`http://127.0.0.1:${srv.address().port}/games/spaceballs/?capture=1&q=${opt('q', 'low')}`);
   await p.waitForFunction('window.__CAP__', null, { timeout: 90000 });
+  const match = opt('match') && new RegExp(opt('match'));
   for (const j of jobs) {
+    if (match && !match.test(j.name)) continue;
     errs = []; const t0 = Date.now();
     try {
       const r = await p.evaluate(async j => {

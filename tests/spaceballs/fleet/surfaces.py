@@ -451,7 +451,7 @@ def scan(src, sat=0.0, contrast=1.0, rep=1, relief=1.0, drift=0, flat=False, kee
         if rot: im = im.rotate(90)
         s = N // rep; a = np.asarray(im.resize((s, s), Image.LANCZOS), np.float32) / 255
         return np.tile(a, (rep, rep, 1) if a.ndim == 3 else (rep, rep))
-    D = m('Diffuse'); Nn = m('nor_gl'); A = m('arm'); H = m('Displacement', 'L')
+    D = m('Diffuse' if 'Diffuse' in f else next(k for k in f if k.lower().startswith('col'))); Nn = m('nor_gl'); A = m('arm'); H = m('Displacement', 'L')
     if A is None:
         R = m('Rough', 'L'); R = np.full((N, N), .7, np.float32) if R is None else R
         O = m('AO', 'L'); O = np.ones((N, N), np.float32) if O is None else O

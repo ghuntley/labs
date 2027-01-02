@@ -1,0 +1,115 @@
+<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,"><title>Dark City cast</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#111;color:#ccc;font:12px sans-serif}canvas{width:100%;height:100%;display:block}
+#ui{position:fixed;left:8px;top:8px;display:flex;flex-wrap:wrap;gap:4px;max-width:900px}#ui select,#ui button{background:#222;color:#ddd;border:1px solid #444}#labels{position:fixed;inset:0;pointer-events:none}#labels div{position:absolute;transform:translateX(-50%);color:#ff0;text-shadow:0 0 3px #000}</style>
+<canvas></canvas><div id="labels"></div><div id="ui"></div>
+<script type="module">
+// ?ids=john,emma&pose=sit&act=nod&at=.5&gait=walk&speed=1.4&mood=angry&view=face|body|side|back&q=high&look=day&sheet=poses|acts|gaits|moods|cast&from=0&n=12&crowd=10&angs=0,.7,1.57&hold=cane&each=key:v1,v2 (one value per cell)&fade=.45&ghost&cy=.5&lod=1&ahead
+const G = '/games/dark-city/js/', P = new URLSearchParams(location.search), num = (k, d) => (P.has(k) ? +P.get(k) : d);
+const [{ createRenderer }, { createCast }, V] = await Promise.all(['gfx/index.js', 'cast/index.js', 'core/vocab.js'].map((m) => import(G + m)));
+const live = !P.has('shot');
+const R = await createRenderer(document.querySelector('canvas'), { quality: P.get('q') || 'high', capture: !live, settings: { shake: 1, flash: 1, motion: 1 } });
+R.resize(innerWidth, innerHeight);
+const T = R.THREE, real = !!R.contact, look = P.get('look') || (real ? 'interior' : 'studio');
+R.beginSet({ id: 'cast', look: look === 'studio' ? 'interior' : look, interior: true, bounds: [-30, 0, -30, 30, 10, 30] });
+if (real) { R.light({ pos: [-1.5, 2.6, 2.2], color: 0xffd8a8, intensity: num('lamp', 14), range: 10, shadow: true }); R.light({ pos: [2, 2.4, -2], color: 0x90b0d0, intensity: 8, range: 8 }); }
+else R.setLook(look === 'studio' ? 'interior' : look, { fog: 0.001 });
+const floor = R.box(80, 0.1, 80, 'concrete'); floor.position.y = -0.05; R.world.add(floor);
+if (look === 'studio') {
+  R.scene.background = new T.Color(0x23262a); R.scene.fog = null;
+  const key = new T.DirectionalLight(0xfff0e0, 2.6); key.position.set(-3, 5, 4); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+  Object.assign(key.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 0.5, far: 30 }); key.shadow.bias = -0.0005; key.shadow.normalBias = 0.01;
+  const rim = new T.DirectionalLight(0xa0c0ff, 1.6); rim.position.set(3, 3, -4);
+  R.scene.add(key, rim, new T.HemisphereLight(0xc0c8d0, 0x302820, 0.8));
+  // a soft room to reflect
+  const env = new T.Scene(); env.background = new T.Color(0x404448);
+  for (const [x, y, z, c] of [[-4, 4, 4, 6], [4, 2, -3, 3], [0, 6, 0, 2]]) { const b = new T.Mesh(new T.BoxGeometry(3, 3, 3), new T.MeshBasicMaterial({ color: new T.Color(c, c, c) })); b.position.set(x, y, z); env.add(b); }
+  const pm = new T.PMREMGenerator(R.renderer); R.scene.environment = pm.fromScene(env, 0.04).texture; R.scene.environmentIntensity = 0.5;
+  floor.material = new T.MeshStandardMaterial({ color: 0x3a3a3c, roughness: 0.9 });
+}
+const cast = await createCast(R);
+const sheet = P.get('sheet'), view = P.get('view') || (sheet === 'moods' || sheet === 'shapes' ? 'face' : 'body');
+let cells = [];
+const base = { speed: num('speed', 0), gait: P.get('gait'), pose: P.get('pose'), overlay: P.get('overlay'), mood: P.get('mood'), moodK: num('k', 0.9), talk: num('talk', 0), tune: P.has('tune') ? num('tune') : undefined,
+  wet: num('wet', 0), wind: num('wind', 0), asleep: P.has('asleep'), tremble: num('tremble', 0), fade: num('fade', 0), air: P.has('air') };
+if (P.has('lips')) base.lips = (([open, round, wide, stress]) => ({ open, round, wide, stress }))(P.get('lips').split(',').map(Number));
+const ids = (P.get('ids') || 'john').split(',');
+const shapeNames = sheet === 'shapes' ? (await cast.create(ids[0]).then((f) => { const s = f.kit.shapes; f.dispose(); return s; })) : null;
+const list = { shapes: shapeNames, poses: V.POSES, acts: V.ACTS, gaits: V.GAITS, moods: V.MOODS, cast: cast.ids() }[sheet];
+const SPEED = { walk: 1.3, walkSlow: 0.9, walkFast: 1.8, run: 3.4, sprint: 6, sneak: 1, limp: 0.9, glide: 1.6, stagger: 1, carry: 1 };
+if (list) for (const n of (P.get('only')?.split(',') || list.slice(num('from', 0), num('from', 0) + num('n', 12)))) {
+  const c = { id: ids[0], s: { ...base }, label: n };
+  if (sheet === 'poses') c.s.pose = n; if (sheet === 'acts') c.act = n; if (sheet === 'moods') c.s.mood = n; if (sheet === 'cast') c.id = n; if (sheet === 'shapes') { c.shape = n; c.s.pose = 'still'; }
+  if (sheet === 'gaits') { c.s.gait = n; c.s.speed = SPEED[n]; c.s.gaitForce = true; }
+  cells.push(c);
+} else if (!P.has('crowd') || P.has('ids')) cells = ids.map((id) => ({ id, s: { ...base }, act: P.get('act'), label: '' }));
+for (const e of P.getAll('each')) { const [k, vs] = e.split(':'); vs.split(',').forEach((v, i) => { const c = cells[i]; if (!c) return; c.label = (c.label ? c.label + ' ' : '') + v; if (k === 'hold' || k === 'act') c[k] = v; else c.s[k] = isNaN(+v) ? v : +v; }); }
+if (base.gait && !base.speed) for (const c of cells) c.s.speed = SPEED[base.gait] || 1.3;
+
+const figs = await Promise.all(cells.map((c) => cast.create(c.id, { hero: !sheet || view === 'face' || view === 'bust' || P.has('hero'), hairColor: P.get('hc') || undefined, ghost: P.has('ghost') })));
+if (P.has('lod')) for (const f of figs) f.cast.lodK = num('lod', 1); else if (sheet) for (const f of figs) f.cast.lodK = 100;
+const gap = num('gap', view === 'face' ? 3 : 2.2);
+figs.forEach((f, i) => { f.root.position.set((i - (figs.length - 1) / 2) * (sheet ? 6 : gap), 0, 0); f.root.rotation.y = num('yaw', 0); R.world.add(f.root); const h = cells[i].hold || P.get('hold'); if (h) f.hold(h); });
+figs.forEach((f, k) => f.update(0, cells[k].s));
+if (figs.some((f) => Object.keys(f.slots).length)) for (let i = 0; i < 100 && figs.some((f) => Object.values(f.slots).some((s) => !s.obj)); i++) await new Promise((r) => setTimeout(r, 50));
+let crowd = null;
+if (P.has('crowd')) { crowd = await cast.crowd(num('crowd', 10), { area: [-8, -8, 8, 4], seed: 3, kind: P.get('kind') || 'street', exact: true }); R.world.add(crowd.root); }
+if (/^sit/.test(base.pose || '') && !sheet) for (const f of figs) { const b = R.box(0.45, 0.45, 0.45, 'wood'); b.position.set(f.root.position.x, 0.225, -0.05); R.world.add(b); }
+await R.endSet();
+
+let t = 0;
+const cam = R.camera;
+function frame(f, aspect) {
+  const angs = P.get('angs')?.split(',').map(Number);
+  const yaw = angs ? angs[figs.indexOf(f) % angs.length] : { side: 1.57, back: 3.14, three: 0.6, left: -0.6 }[P.get('ang') || view] ?? num('ang', view === 'face' ? 0.25 : 0.35);
+  let c, d;
+  if (view === 'hand') { c = f.bone('handR'); d = 1.2 * num('zoom', 1); cam.fov = 30; }
+  else if (view === 'face' || view === 'bust') { c = f.bone('head'); c.y -= view === 'bust' ? 0.15 : 0.03; d = (view === 'bust' ? 1.5 : 0.75) * num('zoom', 1); cam.fov = 30; }
+  else { const h = Math.max(f.height, 1.5); c = f.root.position.clone(); c.y += h * num('cy', 0.52); if (/float|hang/.test(f.curName)) c.y += 0.4; if (/lie/.test(f.curName) || f.acting?.hold) c.y = 0.5; d = h * 2.5 * num('zoom', 1); cam.fov = 30; }
+  cam.aspect = aspect; cam.near = 0.05; cam.position.set(c.x + Math.sin(yaw) * d, c.y + d * num('el', 0.08), c.z + Math.cos(yaw) * d); cam.lookAt(c); cam.updateProjectionMatrix();
+}
+function wide() {
+  const w = Math.max(1, figs.length) * gap; cam.fov = 30; cam.aspect = innerWidth / innerHeight; cam.near = 0.05;
+  const yaw = { side: 1.57, back: 3.14, three: 0.6 }[view] ?? num('ang', 0.2);
+  if (crowd && !figs.length) { cam.fov = 50; cam.position.set(0, 3, 10); cam.lookAt(0, 0.8, -2); }
+  else if (figs.length === 1 || view === 'face' || view === 'bust') return frame(figs[num('i', 0)], cam.aspect);
+  else { const d = Math.max(4.6, (w / cam.aspect) * 2.1) * num('zoom', 1); cam.position.set(Math.sin(yaw) * d, 1.3, Math.cos(yaw) * d); cam.lookAt(0, 0.95, 0); }
+  cam.updateProjectionMatrix();
+}
+function step(n = 1, dt = 1 / 30) { for (let i = 0; i < n; i++) { t += dt; figs.forEach((f, k) => f.update(dt, cells[k].s)); crowd?.update(dt, { frozen: window.frozen ?? P.has('frozen') }); } }
+function draw() {
+  if (!sheet) { for (let i = 0; i < (real && !live ? 4 : 1); i++) R.render({ dt: 1 / 30, time: t, post: {}, focus: 4, aperture: 0, cut: real && !live }); return; }
+  const n = figs.length, cols = num('cols', Math.ceil(Math.sqrt(n * innerWidth / innerHeight * (view === 'face' ? 1 : 0.7)))), rows = Math.ceil(n / cols), r = R.renderer;
+  const W = r.domElement.width, H = r.domElement.height, w = W / cols, h = H / rows, lab = document.getElementById('labels'); lab.innerHTML = '';
+  r.setScissorTest(true);
+  figs.forEach((f, i) => {
+    const x = (i % cols) * w, y = H - (Math.floor(i / cols) + 1) * h; figs.forEach((g) => (g.root.visible = g === f));
+    const home = f.root.position.x; f.root.position.x = 0; f.root.updateMatrixWorld(true); frame(f, w / h);
+    r.setViewport(x, y, w, h); r.setScissor(x, y, w, h); r.render(R.scene, cam); f.root.position.x = home;
+    const d = document.createElement('div'); d.textContent = cells[i].label; d.style.left = ((x + w / 2) / W) * 100 + '%'; d.style.top = ((H - y - h) / H) * 100 + 0.5 + '%'; lab.appendChild(d);
+  });
+  r.setScissorTest(false); figs.forEach((g) => (g.root.visible = true));
+}
+if (P.has('lookat')) for (const c of cells) c.s.look = P.get('lookat').split(',').map(Number);
+if (P.has('ahead')) cells.forEach((c, i) => { c.s.look = [figs[i].root.position.x, figs[i].height * 0.93, 5]; figs[i].blinkT = figs[i].glanceT = 1e9; });
+step(num('warm', 45));
+figs.forEach((f, i) => { const a = cells[i].act; if (a) { const d = f.act(a, { hold: true }); const n = Math.round((d * num('at', 0.45)) * 30); for (let k = 0; k < n; k++) f.update(1 / 30, cells[i].s); } });
+// ?sheet=shapes&only=PP,aa,jaw+smileL  or  ?shape=jaw:0.5,smileL
+const pose = (f, spec) => { const w = new Float32Array(f.kit.shapes.length); for (const t of spec.split(/[+,]/)) { const [n, k] = t.split(/[:=]/); if (f.kit.S[n] != null) w[f.kit.S[n]] = k == null ? num('k', 1) : +k; } f.face = () => {}; f.showFace(w); };
+figs.forEach((f, i) => { const sp = cells[i].shape || P.get('shape'); if (sp) pose(f, sp); });
+wide(); draw();
+Object.assign(window, { R, cast, figs, cells, crowd, step, draw, frame, wide });
+
+if (live) {
+  const ui = document.getElementById('ui');
+  const sel = (name, opts, fn) => { const s = document.createElement('select'); s.innerHTML = `<option value="">${name}</option>` + opts.map((o) => `<option>${o}</option>`).join(''); s.onchange = () => fn(s.value || null); ui.appendChild(s); };
+  const each = (fn) => cells.forEach((c, i) => fn(c.s, figs[i]));
+  sel('who', cast.ids(), (v) => { P.set('ids', v); location.search = P; });
+  sel('pose', V.POSES, (v) => each((s) => (s.pose = v))); sel('act', V.ACTS, (v) => each((s, f) => v && f.act(v, { hold: false })));
+  sel('gait', V.GAITS, (v) => each((s) => { s.gait = v; s.speed = v ? SPEED[v] : 0; s.gaitForce = true; })); sel('mood', V.MOODS, (v) => each((s) => (s.mood = v)));
+  sel('hold', V.HELD, (v) => each((s, f) => f.hold(v)));
+  for (const k of ['talk', 'asleep', 'tune', 'wet', 'wind', 'tremble', 'fade']) { const b = document.createElement('button'); b.textContent = k; b.onclick = () => { each((s) => (s[k] = s[k] ? 0 : k === 'fade' ? 0.45 : 1)); if (k === 'asleep') window.frozen = !window.frozen; }; ui.appendChild(b); }
+  let last = performance.now();
+  const loop = (now) => { const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!window.paused) { step(1, dt); draw(); } requestAnimationFrame(loop); }; requestAnimationFrame(loop);
+}
+window.ready = true;
+</script>

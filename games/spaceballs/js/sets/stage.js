@@ -1,6 +1,6 @@
 // Realises a set modelled in Blender (tests/spaceballs/sets/sk.py): surfaces, fill lights, labels, live screens and moving parts.
 import * as THREE from '../gfx/three.js';
-import { loadPack, surface, tier, SU } from '../fleet/surf.js';
+import { loadPack, loadScans, surface, tier, SU } from '../fleet/surf.js';
 import { rig, loadModel } from '../fleet/rig.js';
 import { Atlas, Quads, decalMaterial, loadFonts } from '../fleet/decal.js';
 import { glows, beam } from '../fleet/glow.js';
@@ -8,6 +8,8 @@ import { F, ON, bank, seg } from '../fleet/feel.js';
 import * as GFX from '../gfx/materials.js';
 import { LAYERS } from './layers.js';
 import { COMMON } from './art.js';
+import { SEAMS } from '../gfx/seams.js';
+import { surfaceOf, emitters, falloff } from './bake.js';
 
 export { THREE, F, ON, bank, seg };
 
@@ -18,6 +20,7 @@ const RELIEF = {
   damask: [0, 0.8], rug: [0, 0.7], coffer: [0.025, 1], gilt: [0.04, 1.1], stained: [0, 0.6], books: [0.03, 1], tapes: [0.02, 1], tiles: [0.008, 1], gingham: [0, 0.6],
   brick: [0.02, 1, 1], planks: [0.006, 1], stone: [0.02, 1, 1], cobble: [0.02, 1], roof: [0.025, 1, 1], leaves: [0.04, 1.1, 1], bark: [0.03, 1], rock: [0.035, 1.1, 1],
   sand: [0.01, 1], concrete: [0, 0.7], city: [0, 0.5], hull: [0.01, 1],
+  vinyl: [0, 0.6], cord: [0, 1], velour: [0, 0.8], weave: [0, 0.9], shag: [0.02, 1.1], quilt: [0.04, 1.1], hide: [0, 0.9], console: [0.01, 1], lightbox: [0.008, 0.6], walkway: [0.03, 1],
 };
 export const setPack = () => loadPack('sets/surf', LAYERS, RELIEF);
 
@@ -25,19 +28,24 @@ const V3 = a => new THREE.Vector3(a[0], a[1], a[2]);
 const col = (c, k = 1) => new THREE.Color().setRGB(c[0], c[1], c[2], THREE.SRGBColorSpace).multiplyScalar(k);
 
 // Fill lights evaluated per pixel: points and strips with a soft falloff, plus a sky/ground gradient.
-function fillLights(n, mirror) {
+function fillLights(n, mirror, spot) {
   const X = {
     key: 'fill' + n, defs: `#define LITCOL\n#define NF ${n}`,
     uniforms: {
       uFA: { value: Array.from({ length: Math.max(1, n) }, () => new THREE.Vector4()) }, uFB: { value: Array.from({ length: Math.max(1, n) }, () => new THREE.Vector4()) },
       uFC: { value: Array.from({ length: Math.max(1, n) }, () => new THREE.Vector4()) },
       uSky: { value: new THREE.Color(0, 0, 0) }, uGnd: { value: new THREE.Color(0, 0, 0) }, uFill: { value: new THREE.Vector4(1, 1, 1, 1) }, uOff: { value: new THREE.Vector3() },
-      uDirK: { value: new THREE.Vector4(1, 0, 0, 0) },
+      uDirK: { value: new THREE.Vector4(1, 0, 0, 0) }, uShape: { value: new THREE.Vector4(0.2, 1, 1, 1) },
     },
-    fhead: `uniform vec4 uFA[${Math.max(1, n)}], uFB[${Math.max(1, n)}], uFC[${Math.max(1, n)}]; uniform vec3 uSky, uGnd, uOff; uniform vec4 uFill, uDirK;`,
+    fhead: `uniform vec4 uFA[${Math.max(1, n)}], uFB[${Math.max(1, n)}], uFC[${Math.max(1, n)}]; uniform vec3 uSky, uGnd, uOff; uniform vec4 uFill, uDirK, uShape;`,
     light: `{
       vec3 lp = vW - uOff, nW = inverseTransformDirection(normal, viewMatrix), vWd = inverseTransformDirection(normalize(vViewPosition), viewMatrix);
-      vec3 dif = mix(uGnd, uSky, nW.y * .5 + .5), spc = vec3(0.);
+      // uDirK.y: how far hand-made fill has given way to baked light
+      float keep = 1. - uDirK.y;
+      // uShape: x how far lamps wrap round forms, y and z scale the renderer's ambient and reflections, w the glint left on floors, until a bake (uDirK.w) arrives
+      float gk0 = uDirK.w;
+      reflectedLight.indirectDiffuse *= mix(uShape.y, 1., gk0); reflectedLight.indirectSpecular *= mix(uShape.z, 1., gk0);
+      vec3 dif = mix(uGnd, uSky, nW.y * .5 + .5) * keep, spc = vec3(0.);
       float gl = mix(90., 6., roughnessFactor), gk = (1. - roughnessFactor) * (1. - roughnessFactor);
       for (int i = 0; i < ${n}; i++) {
         vec3 a = uFA[i].xyz, ab = uFB[i].xyz - a; float L2 = dot(ab, ab);
@@ -46,19 +54,31 @@ function fillLights(n, mirror) {
         if (dd > R * R) continue;
         float dist = sqrt(dd); d /= max(dist, 1e-3);
         float att = clamp(1. - dd / (R * R), 0., 1.); att = att * att / (1. + dd * uFB[i].w);
-        vec3 c = uFC[i].rgb * att;
-        dif += c * clamp(dot(nW, d) * .8 + .2, 0., 1.);
+        #ifdef FSPOT
+        if (uFD[i].w > -1.5) att *= smoothstep(uFD[i].w, mix(uFD[i].w, 1., .6), dot(-d, uFD[i].xyz));
+        #endif
+        vec3 c = uFC[i].rgb * att * mix(1., keep, uFC[i].a);
+        dif += c * clamp(dot(nW, d) * (1. - uShape.x) + uShape.x, 0., 1.);
         #ifdef SFULL
         vec3 hv = normalize(d + vWd); spc += c * pow(max(dot(nW, hv), 0.), gl) * gk * (gl * .06 + .5);
         #endif
       }
       float oc = sAO * (1. - pomZ * .3) * (1. - rT.z * .3);
-      reflectedLight.directDiffuse *= uDirK.x; reflectedLight.directSpecular *= uDirK.x;
+      float dk0 = mix(uDirK.x, 1., uDirK.z); reflectedLight.directDiffuse *= dk0; reflectedLight.directSpecular *= dk0;
+      if (uShape.w < 1.) {
+        // broad fixtures leave no hard glint on a floor
+        float fl = (1. - uShape.w) * smoothstep(.7, .95, wN.y) * (1. - gk0); vec3 sp = reflectedLight.directSpecular; float sl = max(sp.r, max(sp.g, sp.b));
+        reflectedLight.directSpecular = sp * mix(1., .25 / (1. + sl * 2.), fl); spc *= 1. - fl * .7;
+      }
       reflectedLight.indirectDiffuse += material.diffuseContribution * dif * uFill.rgb * uFill.w * oc;
       reflectedLight.indirectSpecular += spc * mix(vec3(.5), material.diffuseContribution + base * metalnessFactor, metalnessFactor) * uFill.rgb * uFill.w * oc;
       reflectedLight.indirectSpecular += base * metalnessFactor * dif * uFill.rgb * uFill.w * oc * .5;
     }`,
   };
+  if (spot) {
+    X.key += 's'; X.defs += '\n#define FSPOT'; X.fhead += ` uniform vec4 uFD[${n}];`;
+    X.uniforms.uFD = { value: Array.from({ length: n }, () => new THREE.Vector4(0, -1, 0, -2)) };
+  }
   if (mirror) {
     // polished floors take the renderer's planar reflection
     X.key += 'm'; Object.assign(X.uniforms, GFX.MIRROR);
@@ -88,35 +108,45 @@ export function frameOf(d) {
 export function seat(mesh, d, origin) { const f = frameOf(d); mesh.position.copy(f.p); if (origin) mesh.position.sub(origin); mesh.quaternion.copy(f.q); return mesh; }
 
 /**
- * Load a set. o: { art: {key: draw | {draw, px, glow}}, surf, sky, gnd, fill, direct, atlas, screens: {key: (f, d) => ...}, shadow }
+ * Load a set. `name` is a file in assets/sets/, or 'owner/name' for one elsewhere. o: { pack, live, keep, art: {key: draw | {draw, px, glow}}, surf, sky, gnd, fill, direct, atlas, screens: {key: (f, d) => ...}, shadow }
  */
 export async function stage(B, name, o = {}) {
-  const [md, pk] = await Promise.all([loadModel('sets/' + name), setPack(), loadFonts()]);
+  const path = name.includes('/') ? name : 'sets/' + name;
+  const [md, pk] = await Promise.all([loadModel(path), o.pack || setPack(), loadFonts()]);
   const T = tier(), meta = md.meta;
   let lights = (o.lights ? o.lights(meta.lights || []) : meta.lights || []).slice();
   const cap = !T.maps ? 6 : T.detail ? 20 : 10;
   if (lights.length > cap) lights = lights.map((l, i) => [l, (l.pri || 0) * 100 + l.i * l.r - i * 0.001]).sort((a, b) => b[1] - a[1]).slice(0, cap).map(a => a[0]);
   const n = lights.length ? (lights.length <= 6 ? 6 : lights.length <= 10 ? 10 : 20) : 0;
   const mirror = o.mirror && GFX.MIRROR && GFX.settings?.mirror ? o.mirror : null;
-  const X = fillLights(n, mirror);
-  const mat = surface(pk, { unit: 1, dao: 0.55, dust: 0.15, low: 0.5, rim: 0.5, ...(o.surf || {}), extra: X });
+  const X = fillLights(n, mirror, lights.some(l => l.dir));
+  const scan = await loadScans(path, meta.scan);
+  const mat = surface(pk, { unit: 1, dao: 0.55, dust: 0.15, low: 0.5, rim: 0.5, ...(o.surf || {}), scan, extra: X });
   const U = mat.userData.u;
   U.uSky.value.set(o.sky ?? 0x000000).multiplyScalar(o.amb ?? 1); U.uGnd.value.set(o.gnd ?? o.sky ?? 0x000000).multiplyScalar(o.amb ?? 1);
   U.uFill.value.w = o.fill ?? 1; U.uDirK.value.x = o.direct ?? 1;
+  // trim: how this set holds back the renderer's own ambient and reflections until a bake takes over
+  U.uShape.value.set(o.wrap ?? 0.2, o.env ?? 1, o.refl ?? o.env ?? 1, o.glint ?? 1);
+  if (o.lighting) B.lighting?.(o.lighting);
   const L = lights.map((l, i) => {
     const to = l.to || l.p; U.uFA.value[i].set(...l.p, l.r); U.uFB.value[i].set(...to, l.fall ?? 0.15);
+    if (l.dir) { const d = V3(l.dir).normalize(); U.uFD.value[i].set(d.x, d.y, d.z, Math.cos(Math.min(170, l.cone || 120) * Math.PI / 360)); }
     const c = col(l.c, l.i * (o.gain ?? 1)); U.uFC.value[i].set(c.r, c.g, c.b, 1);
     return { ...l, base: c, k: 1, u: U.uFC.value[i] };
   });
   const real = [];
   for (const l of meta.lights || []) if (l.real) {
     const p = V3(l.p); if (l.to) p.lerp(V3(l.to), 0.5);
-    real.push(B.light(p.x, p.y, p.z, col(l.c).getHex(), l.real, l.range || l.r * 1.5, !!l.flicker));
+    const x = {}; for (const k of ['name', 'dir', 'cone', 'size', 'shadow']) if (l[k] !== undefined) x[k] = l[k];
+    real.push(B.light(p.x, p.y, p.z, col(l.c).getHex(), l.real, l.range || l.r * 1.5, !!l.flicker, x));
   }
 
-  const R = await rig('sets/' + name, { pack: pk, mat, instShadow: o.instShadow ?? true, shadow: o.shadow });
+  const R = await rig(path, { pack: pk, mat, instShadow: o.instShadow ?? true, shadow: o.shadow });
   B.root.add(R.root);
-  for (const p of Object.values(R.parts)) if (p.userData.meta.noshadow) for (const c of p.children) c.castShadow = false;
+  for (const p of Object.values(R.parts)) {
+    if (p.userData.meta.noshadow) for (const c of p.children) c.castShadow = false;
+    if (p.userData.meta.nobake) for (const c of p.children) c.userData.bake = false;
+  }
   if (mirror) B.refl = { y: mirror.y || 0, k: mirror.k ?? 0.8, blur: mirror.blur ?? 0.5, hide: [] };
   const trash = [mat];
 
@@ -135,6 +165,36 @@ export async function stage(B, name, o = {}) {
     }
   }
   if (gl.length) { const g = glows(gl); g.userData.u.uChan.value = R.chan; R.root.add(g); R.glows.push(g); trash.push(g.geometry, g.material); }
+
+  // hand-over to the renderer's baked light
+  const live = new Set(o.live || [4, 5, 6]);
+  const isLive = l => l.live ?? (l.bake === false || live.has(l.ch || 0));
+  for (const l of L) { l.live = isLive(l); l.u.w = l.live ? 0 : 1; }
+  const meshes = () => {
+    const out = []; R.root.updateMatrixWorld(true);
+    R.root.traverseVisible(m => {
+      if (!m.isMesh || m.material !== mat || !m.geometry.attributes.aMat) return;
+      const surf = surfaceOf(m.geometry, pk, R.chan), shell = m.parent?.name === 'shell', moving = !shell && m.parent?.name !== 'body' && !m.parent?.userData.meta?.fixed;
+      if (m.isInstancedMesh) { for (let i = 0; i < m.count; i++) { const M = new THREE.Matrix4(); m.getMatrixAt(i, M); out.push({ mesh: m, geo: m.geometry, surf, matrix: M.premultiply(m.matrixWorld), shell, moving }); } }
+      else out.push({ mesh: m, geo: m.geometry, surf, matrix: m.matrixWorld.clone(), shell, moving });
+    });
+    return out;
+  };
+  const fillK = o.fill ?? 1;
+  B.bake = {
+    name, root: R.root, mat, lo: V3(meta.lo), hi: V3(meta.hi),
+    sky: U.uSky.value.clone().multiplyScalar(fillK), ground: U.uGnd.value.clone().multiplyScalar(fillK), direct: o.direct ?? 1,
+    lights: (meta.lights || []).map(l => ({ pos: V3(l.p), to: l.to ? V3(l.to) : null, color: col(l.c, l.i * (o.gain ?? 1) * fillK), r: l.r, fall: l.fall ?? 0.15, ch: l.ch || 0, pri: l.pri || 0, real: l.real || 0, flicker: !!l.flicker, live: isLive(l), dir: l.dir ? V3(l.dir) : null, cone: l.cone || 0, size: l.size || 0, name: l.name || null, ...(typeof l.bake === 'object' ? l.bake : {}) })),
+    falloff, meshes, emitters: (cell) => emitters(meshes(), cell),
+    // current level of the room's steady lamps (1 = as baked), for scaling a bake when the lights dim
+    get level() { let a = 0, b = 0; for (const l of L) if (!l.live) { a += l.u.x + l.u.y + l.u.z; b += l.base.r + l.base.g + l.base.b; } return b ? a / b : 1; },
+    // share of hand-made fill kept under a full bake, and whether the renderer's direct light then applies unscaled
+    keep: o.keep ?? 0, directK: 1,
+  };
+  const handoff = () => {
+    const G_ = SEAMS.gi, k = S.inFeed() ? 0 : Math.min(1, Math.max(0, G_.k?.value || 0)), keep = G_.fill ?? B.bake.keep;
+    U.uDirK.value.y = k * (1 - keep); U.uDirK.value.z = k * (G_.direct ?? B.bake.directK); U.uDirK.value.w = k;
+  };
 
   const art = { ...COMMON, ...(o.art || {}) };
   let A = null, dmat = null; const groups = {};
@@ -155,7 +215,7 @@ export async function stage(B, name, o = {}) {
       const e = defs.get(d.v !== undefined ? d.k + '#' + d.v : d.k), gk = d.part + '|' + (d.g || '');
       (by[gk] ||= { part: d.part, g: d.g, q: new Quads() }).q.add(e.cell, V3(d.p).sub(md.origin(d.part)), V3(d.x).multiplyScalar(0.5), V3(d.y).multiplyScalar(0.5), { glow: d.glow ?? e.def.glow ?? 0, a: d.a ?? 1, lift: 0.004 });
     }
-    dmat = decalMaterial(A.tex, { rough: 0.6, amb: o.decalAmb ?? 0.12 }); trash.push(dmat);
+    dmat = decalMaterial(A.tex, { rough: 0.6, amb: o.decalAmb ?? 0.12, extra: o.litDecals ? { ...X, amb: o.surf?.amb ?? 1 } : null }); trash.push(dmat);
     for (const b of Object.values(by)) {
       const mesh = new THREE.Mesh(b.q.geometry(), dmat); mesh.renderOrder = 2; mesh.receiveShadow = true; R.parts[b.part].add(mesh); trash.push(mesh.geometry);
       if (b.g) (groups[b.g] ||= []).push(mesh);
@@ -206,14 +266,14 @@ export async function stage(B, name, o = {}) {
     move(n, x = 0, y = 0, z = 0) { const p = R.parts[n]; if (p) p.position.copy(p.userData.rest).add(TMP.set(x, y, z)); return p; },
     show(n, on) { const p = R.parts[n]; if (p) p.visible = !!on; },
     // Scale fill lights matching a test.
-    dim(test, k, tint) { for (const l of L) if (test(l)) { l.u.set(l.base.r * k, l.base.g * k, l.base.b * k, 1); if (tint) l.u.set(tint.r * k * l.i, tint.g * k * l.i, tint.b * k * l.i, 1); } },
+    dim(test, k, tint) { for (const l of L) if (test(l)) { const w = l.u.w; l.u.set(l.base.r * k, l.base.g * k, l.base.b * k, w); if (tint) l.u.set(tint.r * k * l.i, tint.g * k * l.i, tint.b * k * l.i, w); } },
     st(g, id) { return g.props.get(id)?.st || NONE; },
     // Is this build showing inside a video feed?
     inFeed: () => B.root.parent && B.root.parent !== B.V.R.scene,
     own(x) { trash.push(x); return x; },
     dispose() { R.dispose(); for (const t of trash) t.dispose?.(); },
   };
-  B.tick(dt => { S.t += dt; if (B.stats.decals < nd) B.stats.decals = nd; U.uOff.value.copy(B.root.position); SU.sFlash.value = B.V.opts?.flash ?? 1; });
+  B.tick(dt => { S.t += dt; if (B.stats.decals < nd) B.stats.decals = nd; U.uOff.value.copy(B.root.position); handoff(); SU.sFlash.value = B.V.opts?.flash ?? 1; });
   return S;
 }
 const TMP = new THREE.Vector3(), NONE = {};

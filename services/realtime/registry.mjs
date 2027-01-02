@@ -44,6 +44,7 @@ import { eisenhorn } from './eisenhorn.mjs';
 import { anathem } from './anathem.mjs';
 import { azad } from './azad.mjs';
 import { childrenOfMen } from './children-of-men.mjs';
+import { darkCity } from './dark-city.mjs';
 import { childrenOfTime } from './children-of-time.mjs';
 import { diaspora } from './diaspora.mjs';
 import { theMatrix } from './the-matrix.mjs';
@@ -54,6 +55,7 @@ import { houseOfLeaves } from './house-of-leaves.mjs';
 import { theMartian } from './the-martian.mjs';
 import { electricSheepFps } from './electric-sheep-fps.mjs';
 import { adolescenceOfP1 } from './adolescence-of-p1.mjs';
+import { cryptonomicon } from './cryptonomicon.mjs';
 import { justSendIt } from './just-send-it.mjs';
 import { dungeonCrawlerCarl } from './dungeon-crawler-carl.mjs';
 import { ghostDriver } from './ghost-driver.mjs';
@@ -757,6 +759,7 @@ export const registry = new Map([
   ['anathem', anathem(exact, integer)],
   ['azad', azad()],
   ['children-of-men', childrenOfMen(exact, integer)],
+  ['dark-city', darkCity(exact)],
   ['children-of-time', childrenOfTime(exact, integer)],
   ['diaspora', diaspora(exact, integer)],
   ['the-matrix', theMatrix(exact, integer)],
@@ -767,6 +770,7 @@ export const registry = new Map([
   ['the-martian', theMartian(exact, integer)],
   ['electric-sheep-fps', electricSheepFps(exact, integer)],
   ['adolescence-of-p1', adolescenceOfP1(exact, integer)],
+  ['cryptonomicon', cryptonomicon(exact, integer)],
   ['just-send-it', justSendIt(exact, integer)],
   ['dungeon-crawler-carl', dungeonCrawlerCarl(exact, integer)],
   ['chrono-fantasy', chronoFantasy(exact, integer)],
