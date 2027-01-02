@@ -68,3 +68,10 @@ test('portrait lighting eases the renderer\'s rim ahead of the lights', () => {
   assert.ok(at > f.indexOf('#include <lights_pars_begin>') && at < f.indexOf('#include <lights_fragment_maps>'));
   assert.ok('finP5' in sh.uniforms);
 });
+
+test('portrait lighting finds the skin scattering helpers of the characters', async () => {
+  const { SKIN_PARS } = await import('../../../games/the-matrix/cast/skinlight.js');
+  const sh = { uniforms: {}, fragmentShader: THREE.ShaderLib.standard.fragmentShader.replace('#include <common>', '#include <common>\nfloat cAO = 1.0; float cSSS = 0.0;\n' + SKIN_PARS) };
+  splice(sh); assert.match(sh.fragmentShader, /#define FIN_SSS/);
+  const plain = { uniforms: {}, fragmentShader: THREE.ShaderLib.standard.fragmentShader }; splice(plain); assert.doesNotMatch(plain.fragmentShader, /#define FIN_SSS/);
+});

@@ -7,7 +7,8 @@ import * as THREE from '../../../vendor/three.module.min.js';
 // key, rim: irradiance / pi in exposed units. keep: share of the scene's own light left on the subject.
 // angle: degrees between the camera axis and the key. up: height of the key. reach: metres over which it falls off.
 // sceneRim: share of the renderer's own rim left on the subject, which would otherwise double this one.
-const BASE = { key: 1.25, rim: 1.2, keep: 0.2, sceneRim: 0.35, angle: 70, up: 0.55, reach: 1.0, sat: 1.12, color: '#ffeede', rimColor: '#c0e4dc' };
+// through: strength of light shining through ears, nostrils and fingers.
+const BASE = { key: 1.25, rim: 1.2, keep: 0.2, sceneRim: 0.35, through: 1, angle: 70, up: 0.55, reach: 1.0, sat: 1.12, color: '#ffeede', rimColor: '#c0e4dc' };
 export const LOOKS = {
   'fin-subway': { key: 1.2, rim: 1.0, angle: 70, sceneRim: 0.25, color: '#f8f0e0', rimColor: '#b4e0d6' },
   hotel: { color: '#f8f0dc', rimColor: '#bce0c8' },
@@ -24,14 +25,14 @@ const U = {
   finP2: { value: new THREE.Vector4() },   // key colour (scene units), keep
   finP3: { value: new THREE.Vector4() },   // rim direction, saturation
   finP4: { value: new THREE.Vector4() },   // rim colour, reach
-  finP5: { value: 1 },                     // share of the renderer's rim kept
+  finP5: { value: new THREE.Vector2(1, 1) }, // share of the renderer's rim kept, light through flesh
 };
-const PARS = 'uniform vec4 finP0, finP1, finP2, finP3, finP4;\nuniform float finP5;\n';
+const PARS = 'uniform vec4 finP0, finP1, finP2, finP3, finP4;\nuniform vec2 finP5;\n';
 // Stands in for the renderer's rim uniform from here to the end of main().
 const SCENE_RIM = `
 #ifdef MX_RIM2
 vec4 finRim = MX_RIM2;
-if (finP0.w > 0.001) finRim.rgb *= mix(1.0, finP5, finP0.w * (1.0 - smoothstep(1.6, 2.6, distance(cameraPosition + transpose(mat3(viewMatrix)) * (-vViewPosition), finP0.xyz))));
+if (finP0.w > 0.001) finRim.rgb *= mix(1.0, finP5.x, finP0.w * (1.0 - smoothstep(1.6, 2.6, distance(cameraPosition + transpose(mat3(viewMatrix)) * (-vViewPosition), finP0.xyz))));
 #undef MX_RIM2
 #define MX_RIM2 finRim
 #endif
@@ -62,7 +63,16 @@ if (finP0.w > 0.001) {
     #else
     vec3 fWrap = vec3(0.15);
     #endif
-    vec3 fDif = saturate((fNl - 0.08 + fWrap) / (0.85 + fWrap)); fDif = fDif * fDif * (3.0 - 2.0 * fDif);
+    #if defined(FIN_SSS) && defined(C_SKIN)
+    // red light creeps furthest under the skin, and fine relief fades out of it
+    float fNg = dot(nonPerturbedNormal, fL);
+    fWrap = vec3(0.32, 0.13, 0.08) * (0.6 + 0.8 * cSSS);
+    fNl = mix(fNl, fNg, 0.3);
+    vec3 fDif = saturate((vec3(mix(fNl, fNg, 0.5), fNl, fNl) - 0.08 + fWrap) / (0.85 + fWrap));
+    #else
+    vec3 fDif = saturate((fNl - 0.08 + fWrap) / (0.85 + fWrap));
+    #endif
+    fDif = fDif * fDif * (3.0 - 2.0 * fDif);
     vec3 fKey = finP2.rgb * fFall;
     // rim: a band along the silhouette on the side away from the key
     vec3 fRd = fV * finP3.xyz; float fEdge = 1.0 - saturate(dot(nonPerturbedNormal, geometryViewDir));
@@ -77,6 +87,20 @@ if (finP0.w > 0.001) {
     sheenSpecularDirect *= fKeep; sheenSpecularIndirect *= fKeep;
     #endif
     reflectedLight.directDiffuse += fK * fAo * (fKey * fDif * fAlb + finP4.rgb * fRim * (fAlb * 0.7 + 0.04));
+    #if defined(FIN_SSS) && defined(C_SKIN)
+    // warmth along the edge of the shadow, and light shining through ears, nostrils and fingers
+    vec3 fThru = fKey * cBleed(fNg - 0.08, 0.06 * cSSS) * fAlb;
+    if (cThin > 0.01) {
+      // the rim is taken from further behind the head here, where it would shine through
+      vec3 fBack = normalize(fRd - geometryViewDir * 0.8);
+      float fKeyL = max(dot(finP2.rgb, vec3(0.3, 0.59, 0.11)), 1e-5);
+      vec3 fT = finP5.y * (cThrough(fBack, geometryViewDir, nonPerturbedNormal, cThin) * mix(finP4.rgb, vec3(fKeyL), 0.5) * 1.2 * mix(1.0, 0.4, smoothstep(0.3, finP4.w, fR))
+        + cThrough(fL, geometryViewDir, nonPerturbedNormal, cThin) * fKey * 1.2);
+      fT /= 1.0 + fT.r / (fKeyL * 1.2);
+      fThru += fT * mix(fAlb, vec3(fLum) * vec3(1.5, 0.9, 0.7), 0.5) * (1.0 - cIn);
+    }
+    reflectedLight.directDiffuse += fK * mix(0.6, 1.0, fAo) * fThru;
+    #endif
     vec3 fH = normalize(fL + geometryViewDir); float fGl = mix(60.0, 8.0, material.roughness);
     #if defined(C_EYE)
     float fSp = pow(saturate(dot(fN, fH)), 400.0) * 1.5;
@@ -95,7 +119,8 @@ const patched = new WeakSet();
 export function splice(sh) {
   const f = sh.fragmentShader; if (!f.includes(ANCHOR) || !f.includes('#include <common>') || f.includes('uniform vec4 finP0')) return;
   Object.assign(sh.uniforms, U);
-  sh.fragmentShader = f.replace('#include <common>', '#include <common>\n' + PARS + (f.includes('float cAO') ? '#define FIN_AO\n' : ''))
+  sh.fragmentShader = f.replace('#include <common>', '#include <common>\n' + PARS + (f.includes('float cAO') ? '#define FIN_AO\n' : '')
+      + (['float cThin', 'vec3 cThrough(', 'vec3 cBleed(', 'float cSSS', 'float cIn'].every(s => f.includes(s)) ? '#define FIN_SSS\n' : ''))
     .replace('#include <emissivemap_fragment>', () => SCENE_RIM + '#include <emissivemap_fragment>').replace(ANCHOR, CODE + ANCHOR);
 }
 function patch(m) {
@@ -191,7 +216,7 @@ export function portrait(V) {
     _col.set(L.color).multiplyScalar(L.key * ex); U.finP2.value.set(_col.r, _col.g, _col.b, L.keep);
     U.finP3.value.set(_d.x, _d.y, _d.z, L.sat);
     _col.set(L.rimColor).multiplyScalar(L.rim * ex); U.finP4.value.set(_col.r, _col.g, _col.b, L.reach);
-    U.finP5.value = L.sceneRim;
+    U.finP5.value.set(L.sceneRim, L.through);
   });
   return st;
 }

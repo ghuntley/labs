@@ -16,7 +16,7 @@ const trio = (g, z = 9) => [agent(g, 'smith', [0, 0, z, PI]), agent(g, 'brown', 
 const hall = (g, o = {}) => { const F = begin(g, { blood: 1, ...o }); g.prop('door303').set({ state: 1 }); return F; };
 const corpse = g => { const a = neoAt(g, BODY); seat(a, BODY, 'dead_back'); a.emote('sleep'); a.solid = false; return a; };
 // The dead Neo is lit low and cold from beyond his head.
-const STILL = { key: 1.0, keep: 0.16, angle: 85, up: 0.3, rim: 0.8, color: '#e4ecf0', rimColor: '#a8d8d0', sat: 0.95 };
+const STILL = { key: 1.0, keep: 0.16, angle: 85, up: 0.3, rim: 0.8, color: '#e4ecf0', rimColor: '#a8d8d0', sat: 0.95, through: 0.3 };
 const bodyCam = (g, a, d = 3) => shot(g, add(a.eye, [0.85, 0.18, 0.42]), add(a.eye, [0, 0, 0.03]), { fov: 35, dur: d, push: 0.1, lit: { ...STILL, on: a } });
 
 // A volley that crawls toward Neo and hangs in the air. Uses combat's stopped rounds when available.
