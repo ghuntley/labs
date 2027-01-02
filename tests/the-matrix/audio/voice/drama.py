@@ -81,7 +81,12 @@ def _post(body):
         data = urllib.request.urlopen(r, timeout=900).read()
     except urllib.error.HTTPError as e:
         raise RuntimeError(f'{e.code} {e.read().decode(errors="replace")[:300]}')
-    x, sr = sf.read(io.BytesIO(data), dtype='float32')
+    except TimeoutError:
+        stop(); raise RuntimeError('timed out')
+    except OSError as e:
+        raise RuntimeError(f'connection: {e}')
+    try: x, sr = sf.read(io.BytesIO(data), dtype='float32')
+    except Exception as e: raise RuntimeError(f'bad audio: {e}')
     return (x.mean(1) if x.ndim > 1 else x), sr
 
 

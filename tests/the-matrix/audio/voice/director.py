@@ -24,9 +24,9 @@ STYLE = {
  'cold':       ('cool and detached', 'cold and detached', 'ice cold and unfeeling', 'speaking coldly and flatly, detached and emotionless'),
  'menacing':   ('quietly threatening', 'low and menacing', 'slow, chilling menace', 'speaking in a low, menacing, threatening voice'),
  'angry':      ('irritated', 'angry', 'seething with anger', 'speaking angrily, irritated and hostile'),
- 'furious':    ('furious', 'furious, shouting in rage', 'shouting in furious rage', 'shouting in furious rage, screaming with anger'),
- 'afraid':     ('uneasy and scared', 'frightened', 'terrified, voice shaking', 'speaking fearfully, scared and shaken'),
- 'panicked':   ('panicky', 'panicking', 'frantic, terrified panic', 'panicking in terror, frantic and breathless'),
+ 'furious':    ('furious', 'furious, shouting in rage', 'furious and forceful', 'shouting in furious rage, screaming with anger'),
+ 'afraid':     ('uneasy and scared', 'frightened', 'badly frightened', 'speaking fearfully, scared and shaken'),
+ 'panicked':   ('panicky', 'panicking', 'panicked and breathless', 'panicking in terror, frantic and breathless'),
  'anxious':    ('a little uneasy', 'anxious', 'deeply anxious, on edge', 'speaking anxiously and nervously, worried and uneasy'),
  'sad':        ('wistful', 'sad and heavy', 'deeply sorrowful', 'speaking sadly, sorrowful and downcast'),
  'grieving':   ('grieving', 'grief-stricken, voice breaking', 'heartbroken with grief', 'grieving deeply, heartbroken, voice breaking with tears'),
@@ -36,15 +36,15 @@ STYLE = {
  'confused':   ('puzzled', 'confused', 'completely bewildered', 'confused and puzzled, unsure what is happening'),
  'determined': ('steady and resolved', 'determined', 'fiercely determined', 'speaking with firm determination and resolve'),
  'commanding': ('firm', 'commanding', 'forceful command', 'giving a firm, authoritative command'),
- 'urgent':     ('pressing', 'urgent and tense', 'frantically urgent', 'speaking urgently and quickly under pressure'),
+ 'urgent':     ('pressing', 'urgent and tense', 'intensely urgent', 'speaking urgently and quickly under pressure'),
  'weary':      ('a little tired', 'tired and weary', 'utterly exhausted', 'tired and weary, exhausted and resigned'),
  'pained':     ('wincing', 'in pain, strained', 'in severe pain', 'groaning in pain, strained and hurt'),
  'disgusted':  ('distasteful', 'disgusted', 'deeply disgusted', 'speaking with disgust and revulsion'),
  'sarcastic':  ('dry and wry', 'dry and sarcastic', 'bitingly sarcastic', 'speaking sarcastically, dry and mocking'),
  'reverent':   ('respectful', 'reverent', 'with profound reverence', 'speaking with solemn reverence and deep conviction'),
  'whisper':    ('whispering softly', 'whispering', 'hushed whisper', 'whispering very quietly'),
- 'shouting':   ('calling out loudly', 'shouting', 'shouting with full force', 'shouting loudly at the top of the voice'),
- 'triumphant': ('pleased and proud', 'triumphant', 'overjoyed and triumphant', 'triumphant and elated, celebrating victory'),
+ 'shouting':   ('calling out loudly', 'shouting', 'shouting forcefully', 'shouting loudly at the top of the voice'),
+ 'triumphant': ('pleased and proud', 'triumphant', 'elated and triumphant', 'triumphant and elated, celebrating victory'),
  'pleading':   ('gently imploring', 'pleading', 'begging desperately', 'pleading and begging, vulnerable'),
 }
 
@@ -241,6 +241,10 @@ def plan(l):
     if whis: p3 = f'[whispering] <whisper>{alt}</whisper>'
     elif emo in ('shouting', 'furious') and nw <= 6: p3 = f'[{strong}] <forceful>{alt}</forceful>'
     p4 = f"[{'whispering' if whis else STYLE[emo][1]}] {alt}"
+    # fallback after a failed take: for hot lines usually a shriek or a lost voice, so pull back
+    fb = p3
+    if emo in S.HOT and not whis: fb = f'[{STYLE[emo][0]}, grounded] {alt}'
+    elif emo in ('afraid', 'pained', 'grieving', 'pleading', 'surprised') and not whis: fb = f'[{STYLE[emo][0]}] {alt}'
     # a plainer, stronger reading that keeps the markup
     p5 = f'[{strong}] {body}' if 'say' not in note else re.sub(r'^\[[^\]]+\]', f'[{strong}]', marked) if not re.match(r'\[(exhales|coughs|inhales|groans|laughs|sighs)\]', marked) else f'[{strong}] {marked}'
     exp = len(text) / (c['rate'] * 1.08 * pace) + 0.25 * len(re.findall(r'[.?!]\s', text)) + 0.4 * text.count('...') + extra + evx
@@ -249,7 +253,7 @@ def plan(l):
                 whis=bool(whis), raw=bool(emo in S.RAW or evx or re.search(r'\[(laughs|sighs|exhales|coughs|groans|small laugh|chuckles|inhales|sobs)', marked) or re.search(r'chok|strangl|cough|scream|roar|cry|sob|tears|strain|hoarse|yell', dl)),
                 live=emo not in ('cold', 'neutral', 'weary', 'sad', 'whisper') and who not in ('brown', 'jones', 'system'),
                 gap=1.8 if extra or '...' in text or emo in ('grieving', 'pained', 'sad') else 1.3,
-                desc=f"A person {STYLE[emo][3]}. {cd}.", prompts=[p1, p2, p5, p3, p1, p4, p4])
+                desc=f"A person {STYLE[emo][3]}. {cd}.", prompts=[p1, p2, p5, p3, p1, p4, p4, fb])
 
 
 KEY = {'grieving', 'furious', 'tender', 'reverent', 'triumphant', 'menacing', 'desperate', 'panicked', 'angry', 'pleading', 'sad', 'pained'}
@@ -263,7 +267,7 @@ def importance(l):
 
 
 # Which prompt variants each pass tries, in order. Pass 0 records one good take of every line.
-PASSES = [[(0, {}), (1, {'temperature': 0.9}), (3, {'temperature': 0.85}), (5, {'temperature': 0.8, 'top_p': 0.85}), (6, {'temperature': 0.7, 'top_p': 0.8})],
+PASSES = [[(0, {}), (1, {'temperature': 0.9}), (7, {'temperature': 0.85}), (5, {'temperature': 0.8, 'top_p': 0.85}), (6, {'temperature': 0.7, 'top_p': 0.8})],
           [(1, {}), (2, {'temperature': 0.9}), (5, {'temperature': 0.8})],
           [(2, {}), (4, {'temperature': 0.9}), (5, {'temperature': 0.8})],
           [(3, {}), (1, {'temperature': 0.85}), (6, {'temperature': 0.75})]]

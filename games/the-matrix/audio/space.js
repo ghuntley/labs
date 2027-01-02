@@ -28,14 +28,18 @@ const preset = n => (typeof n !== 'string' ? null : REVERBS[n] ? n : NAMED[n] ||
 const BY_AMB = { room: 'room', hotel: 'corridor', city_night: 'outdoor', city_day: 'outdoor', rain: 'outdoor', storm: 'outdoor', wind_high: 'open', club: 'hall',
   office: 'office', hum: 'tile', ship: 'metal', ship_alarm: 'metal', sewer: 'cave', pod_field: 'cave', wasteland: 'open', void: 'void', dojo: 'wood', crowd: 'outdoor',
   restaurant: 'room', apartment: 'small', lobby: 'hall', sprinklers: 'hall', subway: 'tunnel', market: 'outdoor', helicopter: 'open', car: 'cabin', code: 'void' };
-const BY_LOOK = { interrogation: 'tile', lobby: 'hall', subway: 'tunnel', dojo: 'wood', construct: 'void', 'real-world': 'metal', pod: 'cave', rooftop: 'open',
+const BY_LOOK = { interrogation: 'tile', lobby: 'hall', subway: 'tunnel', dojo: 'wood', construct: 'void', 'real-world': 'metal', alarm: 'metal', pod: 'cave', rooftop: 'open',
   office: 'office', oracle: 'small', 'warm-interior': 'small', wasteland: 'open', club: 'hall', code: 'void' };
 
 // -> {name, wet}
 export function reverbFor(def, amb, look) {
   const env = def?.env || {}, r = env.reverb;
   let name = preset(r) || preset(r?.preset);
+  // Stepping out onto a ledge of an interior set.
+  if (name && env.interior && amb === 'wind_high' && def.ambience && def.ambience !== amb) name = 'open';
   if (!name) {
+    // 'hum' says nothing about the room, so the set's own ambience or look decides.
+    if (amb === 'hum') amb = (def?.ambience && def.ambience !== 'hum' && def.ambience) || (BY_LOOK[look] ? null : amb);
     name = BY_AMB[amb] || BY_LOOK[look] || (env.interior ? 'room' : 'outdoor');
     if (env.interior && (name === 'outdoor' || name === 'open')) name = BY_LOOK[look] || 'room';
     if (def?.bounds && env.interior && (name === 'room' || name === 'metal')) {

@@ -45,7 +45,7 @@ def main():
     print(f'total {total / 60:.1f} min, {size / 2 ** 20:.2f} MB, {len(missing)} missing')
     if missing: print(' '.join(missing[:40]))
     if report and not a.only:
-        json.dump([{q: r.get(q) for q in ('ch', 'id', 'who', 'emo', 'int', 'len', 'ok', 'why', 'cer', 'wer', 'sim', 'mos', 'takes', 'genuine', 'fit', 'st', 'lufs')} for r in report],
+        json.dump([{q: r.get(q) for q in ('ch', 'id', 'who', 'emo', 'int', 'len', 'ok', 'why', 'cer', 'wer', 'sim', 'mos', 'feel', 'cent', 'takes', 'genuine', 'fit', 'st', 'lufs')} for r in report],
                   open(os.path.join(a.takes, '..', 'report.json'), 'w'))
 
 

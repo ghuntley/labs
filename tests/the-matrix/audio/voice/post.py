@@ -133,14 +133,18 @@ def master(x, gain=0.0, who='', g='m'):
     if who == 'smith': y = eq(y, 'peak', 1400, 1.5, 1.2)
     y = deess(y)
     y = compress(y, -24, 2.5)
+    y = compress(y, -16, 4, 0.002, 0.06)   # catch plosives and sudden peaks
     if who == 'system':  # a faint synthetic sheen
         t = np.arange(len(y)) / SR
         d = int(0.006 * SR)
         y = y + 0.35 * np.concatenate([np.zeros(d), y[:-d]]) * (0.6 + 0.4 * np.sin(2 * np.pi * 70 * t))
     if who == 'pa':
         y = sosfilt(butter(2, [250, 5000], 'band', fs=SR, output='sos'), y)
-    y = y * 10 ** ((TARGET + gain - lufs(y)) / 20)
-    return limit(y).astype(np.float32)
+    want = TARGET + gain
+    y = y * 10 ** ((want - lufs(y)) / 20)
+    # Keep about 14 dB of crest, so dialogue stays even on phone speakers.
+    ceil = min(0.89, 10 ** ((want + 14) / 20))
+    return limit(y, ceil).astype(np.float32)
 
 
 ALPHA = '0123456789abcdefghijklmnopqrstuv'

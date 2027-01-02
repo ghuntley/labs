@@ -6,6 +6,7 @@ QUEUE/jobs/<phase>.json   list of jobs; phases run in name order
 QUEUE/refs/<voice>.wav    reference clip per voice, with refs.json {voice: measurements}
 QUEUE/out/<phase>/<id>.zip   meta.json, takes.flac (all takes end to end) and emb.npy
 QUEUE/STOP                ends every worker
+QUEUE/FINAL               JSON list of every phase, written when no more will come: once all are rendered a worker writes STOP
 """
 import glob, hashlib, io, json, os, random, shutil, sys, threading, time, traceback, zipfile, zlib
 import numpy as np, soundfile as sf
@@ -16,6 +17,9 @@ IDLE = float(os.environ.get('MXA_IDLE', 3 * 3600))
 BEAT = 45    # seconds between heartbeats
 STALE = 240  # a claim silent this long is abandoned and taken over
 GAP = 4410
+
+
+nap = time.sleep
 
 
 def log(*a): print(time.strftime('%H:%M:%S'), *a, flush=True)
@@ -89,7 +93,7 @@ class Worker:
     def __init__(self, q, name, kit=None):
         self.q, self.name, self.kit = q, name, kit or HERE
         self.j = J.Judge(); self.refs = {}; self.local = os.path.join(J.WORK, 'refs'); os.makedirs(self.local, exist_ok=True)
-        self.done = 0; self.cur = {}; self.lock = threading.Lock(); self.cache = {}
+        self.done = 0; self.cur = {}; self.lock = threading.Lock(); self.cache = {}; self.failed = {}; self.full = set()
         threading.Thread(target=self.beat, daemon=True).start()
 
     def status(self, **k):
@@ -98,10 +102,18 @@ class Worker:
             try: put(f'{self.q}/status/{self.name}.json', json.dumps({'t': int(time.time()), 'done': self.done, **self.cur}).encode(), 2)
             except OSError: pass
 
+    def stopped(self):
+        return os.path.exists(f'{self.q}/STOP') or not os.path.isdir(f'{self.q}/jobs') and not os.path.isdir(self.q)
+
     def beat(self):
+        n = 0
         while True:
-            time.sleep(BEAT)
-            if self.cur.get('phase') not in (None, 'stopped', 'error'): self.status()
+            time.sleep(15); n += 15
+            if self.cur.get('job') and self.stopped():   # do not sit out a long take
+                self.status(phase='stopped'); M.stop(); os._exit(0)
+            if n >= BEAT:
+                n = 0
+                if self.cur.get('phase') not in (None, 'stopped', 'error'): self.status()
 
     def ref(self, v):
         if v not in self.refs:
@@ -125,8 +137,16 @@ class Worker:
             if S.enough(job, metas): break
             t0 = time.time()
             tp, tr = self.ref(t['ref']) if t.get('ref') else (path, ref)
+            opt = dict(t.get('opt', {}))
+            if t.get('prev'):   # a note on an earlier take: [phase, index]
+                try:
+                    pm, pt, _ = read(f"{self.q}/out/{t['prev'][0]}/{job['id']}.zip"); k = t['prev'][1]
+                    pj = next(j for j in self.jobs(f'{self.q}/jobs/{t["prev"][0]}.json') if j['id'] == job['id'])
+                    wav = os.path.join(self.local, '_prev.wav'); sf.write(wav, pt[k], 44100, subtype='PCM_16')
+                    opt['previous_takes'] = json.dumps([{'text': pj['takes'][pm['takes'][k]['i']]['text'], 'audio_path': wav}])
+                except (OSError, KeyError, IndexError, StopIteration, zipfile.BadZipFile): continue
             try:
-                x = M.gen(t['text'], tp, tr['text'], t['seed'], job['cap'], **t.get('opt', {}))
+                x = M.gen(t['text'], tp, tr['text'], t['seed'], job['cap'], **opt)
             except RuntimeError as e:
                 log('failed', job['id'], i, e)
                 if not M.alive(): M.start('drama')
@@ -142,6 +162,7 @@ class Worker:
             log(job['id'], i, f"{r.get('score')} {r.get('why') or 'ok'} cer{r.get('cer', 1):.2f} sim{r.get('sim', 0):.2f} mos{r.get('mos', 0):.1f} "
                 f"fit{r.get('fit', 0):+.2f} {r['dur']:.1f}/{job['exp']:.1f}s in {wall:.0f}s | {t['text']}" + (f" => {r.get('asr')}" if r.get('cer', 1) > 0.05 else ''))
             if os.path.exists(out) or os.path.exists(f'{self.q}/STOP'): return   # someone else finished it, or we are done
+        if not metas and self.failed.get((self.cur.get('phase'), job['id']), (0, 0))[0] < 2: raise RuntimeError('no take rendered')
         save(out, {'id': job['id'], 'w': self.name, 'takes': metas}, auds, embs)
 
     def stamp(self):
@@ -172,11 +193,17 @@ class Worker:
         held = {(s.get('phase'), s.get('job')) for n, s in live.items() if n != self.name}
         busy = {s.get('grp') for n, s in live.items() if n != self.name}
         grp = lambda j: j.get('grp', j.get('voice', j['id']))
+        self.left = 0
         for pf in sorted(glob.glob(f'{self.q}/jobs/*.json')):
             ph = os.path.basename(pf)[:-5]
             jobs = self.jobs(pf)
+            if not jobs: self.left += 1; continue
+            if (ph, len(jobs)) in self.full: continue
             have = ls(f'{self.q}/out/{ph}')
-            todo = [j for j in jobs if j['id'] + '.zip' not in have and (ph, j['id']) not in held and (ph, j['id']) not in self.failed]
+            todo = [j for j in jobs if j['id'] + '.zip' not in have]
+            if not todo: self.full.add((ph, len(jobs))); continue
+            self.left += len(todo)
+            todo = [j for j in todo if (ph, j['id']) not in held and time.time() > self.failed.get((ph, j['id']), (0, 0))[1]]
             if not todo: continue
             # stay on the voice in memory, unless another worker is on that group
             same = [j for j in todo if last and j.get('voice') == last and grp(j) not in busy]
@@ -194,15 +221,22 @@ class Worker:
             return ph, [j for j in todo if grp(j) == g][-1]
         return None, None
 
+    def finished(self):
+        try: want = set(json.load(open(f'{self.q}/FINAL')))
+        except (OSError, ValueError): return False
+        return bool(want) and want <= {ph for ph, _ in self.full}
+
     def run(self):
-        self.failed = set(); st = self.stamp(); idle = 0; last = None; errs = 0
+        st = self.stamp(); idle = 0; last = None; errs = 0
         os.makedirs(f'{self.q}/status', exist_ok=True)
-        while not os.path.exists(f'{self.q}/STOP'):
+        while not self.stopped():
             now = self.stamp()
             if now and st and now != st: log('kit changed'); return 3
             ph, job = self.choose(last)
+            if not job and not self.left and self.finished():
+                log('queue finished'); put(f'{self.q}/STOP', f'finished by {self.name}\n'.encode()); break
             if not job:
-                self.status(phase='idle'); time.sleep(15); idle += 15
+                self.status(phase='idle'); nap(15); idle += 15
                 if idle > IDLE: break
                 continue
             idle = 0
@@ -213,9 +247,11 @@ class Worker:
                 (self.cast if job.get('kind') == 'cast' else self.line)(job, out)
                 self.done += 1; last = job.get('voice'); errs = 0
             except Exception:
-                traceback.print_exc(); self.failed.add((ph, job['id'])); errs += 1
+                traceback.print_exc(); errs += 1
+                n = self.failed.get((ph, job['id']), (0, 0))[0] + 1
+                self.failed[(ph, job['id'])] = (n, time.time() + 60 * n)   # others may take it meanwhile
                 if errs > 5: self.status(phase='error', err=traceback.format_exc()[-800:]); M.stop(); return 4
-                time.sleep(5)
+                nap(5)
         self.status(phase='stopped'); M.stop()
         return 0
 

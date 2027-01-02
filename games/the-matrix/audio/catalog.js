@@ -3,6 +3,7 @@
 //  ui: bypasses slow motion, ducking and reverb   fix: ignores slow-motion pitch   duck: dips the music
 //  far: distance multiplier   floor: minimum gain at any distance   streak: rising pitch on repeats
 //  gap: min seconds between starts   cuts: sounds this one silences   sweep: pans across the listener
+//  hold: ignore repeats until this share of the playing copy has passed (for sounds that set pieces mash)
 export const DEFAULT = { g: 1, n: 4, j: 0.05, p: 1, r: 1 };
 
 const S = {};
@@ -17,29 +18,32 @@ set('land land_hard body_fall', { n: 3, g: 0.9 });
 set('whoosh whoosh_heavy', { n: 4, j: 0.1, g: 0.75, r: 0.5 });
 set('punch punch_heavy kick kick_heavy block parry bone', { n: 4, j: 0.07, p: 2, r: 0.8 });
 set('punch_heavy kick_heavy ko', { duck: 0.5, p: 2 });
-set('grunt hurt', { n: 2, j: 0.06, g: 0.7, gap: 0.18 });
-set('ko', { n: 2, g: 1 });
+set('grunt hurt', { n: 2, j: 0.06, g: 0.75, gap: 0.18 });
+set('grunt', { gap: 0.35 });
+set('ko', { n: 2, g: 0.75, gap: 0.25 });
 set('pistol deagle smg rifle shotgun minigun', { n: 6, j: 0.04, p: 2, far: 2.2, r: 1.3, g: 0.85 });
-set('smg', { g: 0.7, n: 6 }); set('minigun', { g: 0.7, n: 5, gap: 0.05, j: 0.03, far: 4 }); set('deagle shotgun', { g: 1, duck: 0.4 });
+set('smg', { g: 0.55, n: 5, gap: 0.05 }); set('rifle', { g: 0.6, n: 5, gap: 0.05 }); set('minigun', { g: 0.6, n: 5, gap: 0.05, j: 0.03, far: 4 }); set('deagle shotgun', { g: 1, duck: 0.4 });
 set('minigun_spin reload cock dry_fire', { n: 2, g: 0.8 });
 set('shell', { n: 4, p: 0, g: 0.45, j: 0.12, gap: 0.05 });
 set('ricochet bullet_by', { n: 3, j: 0.12, g: 0.7, gap: 0.06 });
 set('bullet_slow', { n: 4, j: 0.1, fix: 1, p: 3, g: 0.9, sweep: 1 });
-set('impact_concrete impact_metal impact_wood impact_glass impact_flesh', { n: 4, j: 0.1, p: 1, g: 0.7, gap: 0.03 });
+set('impact_concrete impact_metal impact_wood impact_glass impact_flesh', { n: 3, j: 0.1, p: 1, g: 0.65, gap: 0.05 });
 set('glass_break wall_break wood_break debris', { n: 3, p: 2, far: 1.5 });
 set('explosion explosion_big crash', { n: 3, p: 3, duck: 1, far: 3, j: 0.05 });
 set('rumble thunder', { n: 2, p: 2, far: 4, r: 0.4 });
 set('slow_in slow_out heartbeat breath sting boom_low riser whoosh_cine freeze', { fix: 1, j: 0, n: 2, p: 3, r: 0.3 });
 set('heartbeat breath', { g: 0.8, r: 0, j: 0.03 });
+set('breath', { hold: 0.8, n: 1 });
 set('riser', { n: 1 });
 set('sting boom_low', { duck: 0.6 });
 set('phone_ring cell_ring', { n: 1, j: 0, p: 3, far: 2.5, floor: 0.3 });
 set('phone_pickup phone_hangup dial modem typing beep click monitor_beep flatline elevator_ding metal_detector', { n: 2, j: 0.02, g: 0.8 });
-set('typing', { j: 0.06, g: 0.6, n: 1 });
+set('typing', { j: 0.06, g: 0.7, n: 1, hold: 0.85 });
 set('phone_pickup', { cuts: ['phone_ring', 'cell_ring'] });
 set('phone_hangup', { cuts: ['dial', 'modem'] });
 set('radio_click', { fix: 1, g: 0.5, r: 0, n: 1 });
 set('glitch jack_in jack_out download morph code mirror spoon', { n: 2, j: 0.03, p: 2, fix: 1, r: 0.6 });
+set('glitch', { gap: 0.25, g: 0.85 }); set('spoon', { hold: 0.4 }); set('download', { hold: 0.4 });
 set('door_open door_close door_kick knock lock lever', { n: 3, g: 0.85 });
 set('alarm', { n: 1, j: 0, g: 0.7, far: 3, floor: 0.2 });
 set('emp takeoff', { n: 2, j: 0, p: 3, duck: 1, fix: 1, far: 5 });
@@ -48,9 +52,10 @@ set('flatline', { n: 1, j: 0 }); set('monitor_beep', { cuts: ['flatline'] });
 set('zap sentinel sentinel_attack laser_cut servo cable_snap', { n: 3, p: 2, far: 2 });
 set('sentinel sentinel_attack', { far: 4, duck: 0.6, p: 3 });
 set('splash goo gulp glass_clink', { n: 3, g: 0.8, j: 0.08 });
+set('splash', { gap: 0.12 });
 set('car_pass car_door engine skid train train_brake heli', { n: 2, far: 3, p: 2 });
 set('lightning_rifle', { n: 2, p: 3, duck: 0.7, far: 3 });
-set('bullets_drop', { n: 2, fix: 1, p: 2 });
+set('bullets_drop', { n: 2, fix: 1, p: 2, gap: 0.6 });
 set('loop_fire loop_steam loop_rain loop_electric loop_water loop_wind loop_flies', { n: 4, j: 0.03, g: 0.5, p: 0, far: 0.6, r: 0.5 });
 
 export const ALIAS = { dual_pistol: 'pistol', dual_smg: 'smg', gun: 'pistol', shot: 'pistol', hit: 'punch', hit_heavy: 'punch_heavy', glass_shatter: 'glass_break',
@@ -89,13 +94,19 @@ export const SPOTS = {
   wind_high: [['amb_gust', 0.4]],
 };
 
+// Effects decoded ahead of use, so the first press or hit costs nothing.
+export const WARM_UI = ['ui_move', 'ui_ok', 'ui_back'];
+export const WARM_PLAY = ['step', 'step_run', 'whoosh', 'whoosh_heavy', 'punch', 'punch_heavy', 'kick', 'kick_heavy', 'block', 'pistol', 'impact_concrete', 'impact_flesh', 'cloth', 'radio_click', 'objective', 'qte_ready', 'qte_hit', 'slow_in'];
+
 // Music cues fetched ahead for each chapter, earliest first.
 export const CHAPTER_MUSIC = {
-  trace: ['title', 'mystery', 'tension'], rooftops: ['chase', 'bullet_time', 'tension'], 'white-rabbit': ['mystery', 'wonder', 'club'], metacortex: ['noir', 'mystery', 'tension'],
-  interrogation: ['dread', 'tension', 'action'], 'adams-street': ['mystery', 'noir', 'tension'], 'red-pill': ['mystery', 'wonder', 'dread'], pod: ['dread', 'wonder', 'tension'],
-  neb: ['mystery', 'ship'], construct: ['mystery', 'wasteland', 'tension'], dojo: ['dojo', 'ship', 'training'], jump: ['wonder', 'training', 'action'], 'red-dress': ['noir', 'tension'],
-  sentinel: ['tension', 'stealth', 'dread'], cypher: ['noir', 'betrayal', 'ship'], 'back-in': ['ship', 'mystery', 'wonder'], oracle: ['oracle', 'sorrow', 'mystery'],
-  ambush: ['noir', 'tension', 'dread'], walls: ['dread', 'stealth', 'action'], unplugged: ['noir', 'tension', 'chase'], plan: ['dread', 'sorrow', 'tension'],
-  lobby: ['tension', 'lobby', 'action'], 'bullet-time': ['action', 'tension', 'bullet_time'], helicopter: ['rescue', 'tension', 'action_big'], subway: ['tension', 'duel', 'dread'],
-  chase: ['tension', 'dread', 'chase'], 'fire-escape': ['chase', 'dread', 'action_big'], 'the-one': ['death', 'sorrow', 'rebirth'], flight: ['finale'], barks: ['dojo', 'action'],
+  trace: ['title', 'mystery', 'tension'], rooftops: ['chase', 'bullet_time', 'tension'], 'white-rabbit': ['mystery', 'wonder', 'club'],
+  metacortex: ['noir', 'mystery', 'tension'], interrogation: ['dread', 'tension', 'action'], 'adams-street': ['mystery', 'noir', 'tension'],
+  'red-pill': ['mystery', 'wonder', 'dread'], pod: ['dread', 'wonder', 'tension'], neb: ['mystery', 'ship'], construct: ['mystery', 'wasteland', 'tension'],
+  dojo: ['ship', 'training', 'dojo'], jump: ['wonder', 'training', 'action'], 'red-dress': ['noir', 'tension'], sentinel: ['tension', 'stealth', 'dread'],
+  cypher: ['noir', 'betrayal', 'ship'], 'back-in': ['ship', 'mystery', 'wonder'], oracle: ['oracle', 'sorrow', 'mystery'], ambush: ['noir', 'tension', 'dread'],
+  walls: ['dread', 'stealth', 'action'], unplugged: ['noir', 'tension', 'chase'], plan: ['dread', 'sorrow', 'tension'], lobby: ['tension', 'lobby', 'action'],
+  'bullet-time': ['action', 'tension', 'action_big'], helicopter: ['rescue', 'tension', 'action_big'], subway: ['tension', 'sorrow', 'dread'],
+  chase: ['tension', 'dread', 'chase'], 'fire-escape': ['chase', 'dread', 'action_big'], 'the-one': ['death', 'sorrow', 'rebirth'], flight: ['finale'],
+  barks: ['dojo', 'action'],
 };

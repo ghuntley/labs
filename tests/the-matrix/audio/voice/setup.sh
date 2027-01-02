@@ -7,6 +7,7 @@ set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 W=${MXA_WORK:-/tmp/a}
 export MXA_WORK=$W
+[ "${1:-}" = run ] && [ -e "${2:-}/STOP" ] && { echo "rendering is finished"; exit 0; }
 mkdir -p "$W"/{d3/acpp,ev,bin,am}
 export PATH=$W/bin:$W/venv/bin:$PATH
 export UV_CACHE_DIR=$W/uvcache UV_PYTHON_INSTALL_DIR=$W/uvpy HF_HOME=$W/hf HF_HUB_DISABLE_PROGRESS_BARS=1 HF_HUB_DISABLE_TELEMETRY=1
