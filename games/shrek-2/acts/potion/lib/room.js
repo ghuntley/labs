@@ -1,5 +1,5 @@
 // Finds usable spots in fiona-room, which another act owns. Everything derives from its marks and solids.
-import { clear, offset, yawTo, flatDist, W } from './kit.js';
+import { clear, offset, yawTo, flatDist, W, prop } from './kit.js';
 
 // Top of the furniture just ahead of a mark.
 function surfaceAhead(g, m, fallback, reach = 1.6) {
@@ -60,8 +60,12 @@ export function room(g) {
 }
 
 // Lay an actor in bed. Lying poses put the head behind the origin.
-export function inBed(a, m) { a.mode = 'fixed'; a.place(offset(m, m[3], 0, 0.08, 0.25), m[3]); a.idle('sleep'); a.data.seat = 0; return a; }
-export function outOfBed(a, at) { a.mode = 'ground'; a.idle('idle'); a.stopMove(); a.roll = 0; a.place(at); return a; }
+export function inBed(a, m, o = {}) {
+  a.mode = 'fixed'; a.place(offset(m, m[3], 0, 0.04, o.f ?? -0.2), m[3]); a.idle('sleep'); a.data.seat = 0;
+  if (o.cover) prop(a.g, 'quilt_' + a.id, 'quilt', [...a.pos, m[3]], { size: [1.4, 0.5, 1.7], data: typeof o.cover === 'object' ? o.cover : {} });
+  return a;
+}
+export function outOfBed(a, at) { a.g.thing('quilt_' + a.id)?.remove(); delete a.data.seat; a.mode = 'ground'; a.idle('idle'); a.stopMove(); a.roll = 0; a.place(at); return a; }
 
 // Keep the open door leaves out of camera lines.
 export function openLeaves(g, R, on = true) {

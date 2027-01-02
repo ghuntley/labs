@@ -31,8 +31,8 @@ export default {
     gate: { kind: 'gate', pos: [0, 0, 6.35], yaw: N, size: [3, 3.4, 0.2], state: 0 },
   },
   emitters: [{ fx: 'dust_motes', pos: [0, 6, 0], size: 6 }],
-  env: { interior: true, reverb: 'cave', hdri: 'hall', wet: 0, sun: { dir: [0.12, 1, 0.08], color: '#ffe8c0', intensity: 3, shadow: 0.75 }, ambient: { color: '#c8b898', intensity: 0.5, ground: '#5a4a30' }, fog: { color: '#5a5040', density: 0.012 }, rim: { color: '#ffe0b0', intensity: 0.7 }, vol: 1.2 },
-  variants: { alarm: { lighting: 'alarm', ambience: 'factory_alarm', env: { sun: { dir: [0.12, 1, 0.08] }, ambient: {}, fog: {}, rim: {}, hdri: 'factory' }, emitters: [{ fx: 'alarm_light', pos: [0, 8, 0], size: 6 }] } },
+  env: { interior: true, reverb: 'cave', hdri: 'hall', wet: 0, sun: { dir: [0.12, 1, 0.08], color: '#ffe8c0', intensity: 2.6, shadow: 0.8 }, ambient: { color: '#c8b898', intensity: 0.36, ground: '#5a4a30' }, grade: { target: 50, exposure: 0.85 }, fog: { color: '#5a5040', density: 0.012 }, rim: { color: '#ffe0b0', intensity: 0.7 }, vol: 1.2 },
+  variants: { alarm: { lighting: 'alarm', ambience: 'factory_alarm', env: { sun: { dir: [0.12, 1, 0.08] }, ambient: {}, fog: {}, rim: {}, grade: {}, hdri: 'factory' }, emitters: [{ fx: 'alarm_light', pos: [0, 8, 0], size: 6 }] } },
   assets: ['assets/potion/vault.glb'],
   view: () => import('../view/vault.js'),
 };

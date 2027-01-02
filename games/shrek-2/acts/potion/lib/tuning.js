@@ -36,7 +36,7 @@ export const T = {
   resistPerPress: 0.075, resistHoldPerSec: 0.3, resistPullPerSec: 0.26, resistMaxSec: 9,
 
   // Pursuit
-  fleeMps: 5.2, fleeLeadM: 9, fleeCatchM: 2.6,
+  fleeMps: 5.2, fleeLeadM: 9, fleeCatchM: 2.6, fleeCamPull: 2.2, fleeCamFreeRad: 0.45, fleeGrabM: 1.3,
 
   // Flying books and bolts
   hazardWarnSec: 1.0, hazardRadiusM: 1.5, hazardGapSec: 0.85, hazardLives: 4,

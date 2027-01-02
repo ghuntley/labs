@@ -39,7 +39,7 @@ test('literal ids are known', () => {
     [/\bg\.sound\(\s*'(\w+)'/g, I.SOUNDS], [/\b(?:sound|slipSound|missSound|dropSound):\s*'(\w+)'/g, I.SOUNDS],
     [/\bg\.fx\(\s*'(\w+)'/g, I.EFFECTS], [/\bfx:\s*'(\w+)'/g, I.EFFECTS], [/\bg\.emit\(\s*'(\w+)'/g, I.EMITTERS],
     [/\bg\.music\(\s*'(\w+)'/g, I.MUSIC], [/\bg\.ambience\(\s*'(\w+)'/g, I.AMBIENCE], [/\bg\.light\(\s*'(\w+)'/g, I.LIGHTING],
-    [/\.(?:play|idle)\(\s*'(\w+)'/g, I.MOVES], [/\b(?:pose|move):\s*'(\w+)'/g, I.MOVES], [/\.emote\(\s*'(\w+)'/g, I.FACES], [/\bface:\s*'(\w+)'/g, I.FACES],
+    [/\.(?:play|idle)\(\s*'(\w+)'/g, I.MOVES], [/\bstrike\(\w+,\s*'(\w+)'/g, I.MOVES], [/\b(?:pose|move):\s*'(\w+)'/g, I.MOVES], [/\.emote\(\s*'(\w+)'/g, I.FACES], [/\bface:\s*'(\w+)'/g, I.FACES],
     [/\.hold\(\s*'(\w+)'/g, I.HAND_PROPS], [/(?:hand_[rl]|mouth):\s*'(\w+)'/g, I.HAND_PROPS], [/\.effect\(\s*'(\w+)'/g, I.BODY_FX],
     [/\bprop\(g,\s*[^,]+,\s*'(\w+)'/g, MODEL_IDS], [/\btype:\s*'(\w+)'/g, I.FOES], [/\bkit:\s*'(\w+)'/g, I.KITS],
   ];
@@ -100,8 +100,8 @@ for (const c of mine) {
 
 // Inserts and deliberate over-the-back shots.
 const MEANT = new Set(['diary:restless.2', 'diary:restless.4', 'diary:creep.2', 'diary:creep.3', 'diary:box.1', 'ambush:claws.6', 'ambush:duel.1',
-  'factory:reveal.3', 'factory:reveal.4', 'factory:catwalk.1', 'factory:catwalk.2', 'factory:cauldron.1', 'heist:disguise.1', 'heist:climb.10', 'heist:after.2',
-  'potion:leave.9', 'impostor:miss.3', 'impostor:trapped.3', 'impostor:balcony.1', ...[1, 2, 3, 7, 8].map(n => `impostor:window.${n}`)]);
+  'factory:reveal.4', 'heist:disguise.1',
+  'impostor:trapped.3']);
 for (const c of mine) test(`${c.id}: speakers are in clear view`, async () => {
   const { rows, stat, r } = await audit(c.id);
   passed(r);
@@ -133,6 +133,32 @@ test('reverse shots stay on one side of the line', async () => {
     for (const k of ['medium', 'close', 'ots', 'two']) { g.cam.frame(a, k, { from: o }); assert.ok(g.cam.pos[2] > 0, k); g.cam.frame(o, k, { from: a }); assert.ok(g.cam.pos[2] > 0, k + ' reverse'); }
   });
   await b.run(1); assert.ok(b.out);
+});
+
+test('two-shots lean toward the speaker and close pairs open up', async () => {
+  const b = await sandbox(async g => {
+    D.direct(g); const a = g.hero('shrek', [-1, 0, 0, Math.PI / 2], { control: 'none' }), o = g.spawn('harold', [1, 0, 0, -Math.PI / 2]);
+    for (const side of [1, -1]) {
+      D.cover(g, a, 'two', { from: o, side }); assert.ok(g.cam.pos[0] > 0.2, 'cover ' + side);
+      D.duo(g, o, a, { side }); assert.ok(g.cam.pos[0] < -0.2, 'duo ' + side);
+    }
+    g.cam.shot({ pos: [0, 2, -6], look: [0, 1, 0] });
+    const talk = g.talk(['a.1'], { cam: true, shots: ['medium'], side: 1, keep: true });
+    await g.wait(0.2);
+    assert.ok(g.cam.pos[2] < 0, 'kept to the asked side');
+    assert.ok(Math.cos(a.yaw) < -0.1 && Math.cos(o.yaw) < -0.1, 'both opened toward the camera');
+    await talk;
+  });
+  assert.ok(await b.run(10));
+});
+
+test('a chase keeps its quarry in view and ends within reach', async () => {
+  let hero, foe;
+  const b = await sandbox(g => { hero = g.hero('fiona', [0, 0, 0, 0]); foe = g.spawn('harold', [6, 0, 0]); return G.pursue(g, foe, [[8, 0, 0]]); });
+  await b.run(3);
+  assert.ok(Math.abs(b.g.cam.yaw - Math.PI / 2) < T.fleeCamFreeRad + 0.15, 'camera swung round');
+  hero.place([6.5, 0, 0]); assert.ok(await b.run(1));
+  assert.ok(Math.abs(hero.distTo(foe) - T.fleeGrabM) < 0.05);
 });
 
 // ---------------------------------------------------------------- bespoke games

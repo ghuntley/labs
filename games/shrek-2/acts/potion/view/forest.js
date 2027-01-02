@@ -69,7 +69,7 @@ export async function build(ctx) {
   if (!/storm|night/.test(ctx.g.lighting)) {
     const sp = [[-3, 0, 2, 3.5], [3, 0, -4, 2.5], [-6, 0, -6, 3], [1, 0, 9, 2.5]];
     for (let z = -45; z < 50; z += 18) if (Math.abs(z) > 12) sp.push([r.range(-4, 4), 0, z, r.range(2.5, 4)]);
-    sunShafts(S, sp, { len: 28, density: ctx.g.lighting === 'golden' ? 0.07 : 0.2 });
+    sunShafts(S, sp, { len: 28, density: ctx.g.lighting === 'golden' ? 0.07 : 0.14 });
   }
   if (ctx.g.lighting === 'forest_dark') S.volume({ kind: 'fog', pos: [0, 0, 0], size: [60, 3, 100], density: 0.6 });
   return S.done({ cache: true });

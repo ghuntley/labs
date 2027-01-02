@@ -275,14 +275,14 @@ export function pair(g, a, b, o = {}, list) {
   const tallNeed = Math.max(top - low + 0.7 * u, tall * 0.9, 1.4 * u);
   const need = Math.max(tallNeed, width / across(g, fov)) * (o.zoom ?? 1);
   const d = o.dist || reach(need, fov), size = o.dist ? 2 * d * Math.tan((fov * RAD) / 2) : need;
-  const look = [mid[0], o.drop !== undefined ? mid[1] - o.drop : Math.min(mid[1] - tall * 0.12, top - size * 0.38), mid[2]];
+  const look = [mid[0], o.drop !== undefined ? mid[1] - o.drop : Math.min(mid[1] - tall * 0.12, top - Math.min(size, tallNeed * 1.3) * 0.38), mid[2]];
   const side = o.side ?? sideOf(g, a, b, o), skip = [...kin(a), ...kin(b)];
   // In portrait, swing toward the axis so both fit.
   const base = (o.angle || 0) + (g.aspect < 1 ? 0.6 : 0.2);
   let best = null;
   for (const [s, pen] of [[side, 0], [-side, 0.7]]) for (const t of [0, 0.3, -0.4, 0.5, -0.7]) {
     // Lean toward the subject's face, never behind it.
-    const lean = clamp(base + t, -0.5, Math.max(0.9, o.angle || 0)), y = axis + (Math.PI / 2) * s + lean * s;
+    const lean = clamp(base + t, -0.5, Math.max(0.9, o.angle || 0)), y = axis + (Math.PI / 2) * s - lean * s;
     const want = offset(look, y, 0, o.up ?? 0.1 * tall, d), L = dist(look, want), k = Math.min(1, room(g, look, want) / L);
     const pos = mix(look, want, Math.max(0.35, k));
     let cost = pen + Math.abs(t) * 0.8 + (1 - k) * 6 + (inside(g, pos) ? 3 : 0);

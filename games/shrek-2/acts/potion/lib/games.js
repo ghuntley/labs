@@ -1,6 +1,6 @@
 // Bespoke mechanics for act 2. Each works with keys, pad and touch, has a winning bot,
 // ends quickly under g.quick and gently helps a player who is stuck.
-import { clamp, lerp, damp, toward, flatDist, mix, yawTo, dist } from '../../../core/math.js';
+import { clamp, lerp, damp, toward, flatDist, mix, yawTo, dist, angle, dampAngle, offset } from '../../../core/math.js';
 import { T, ease, harm } from './tuning.js';
 import * as U from './ui.js';
 
@@ -264,12 +264,25 @@ export async function pursue(g, who, path, o = {}) {
   const go = () => { if (over) return; if (i >= pts.length) { arrived = true; a.turn(g.player); o.onArrive?.(g); return; } a.go(pts[i++], { speed: o.speed || T.fleeMps, timeout: 12 }).then(() => go()); };
   a.idle('idle'); go(); const t0 = g.time; let len = 0, last = a.pos; for (const p of pts) { len += flatDist(last, p); last = p; }
   await g.task((dt, rdt, t) => {
-    const d = flatDist(a.pos, g.body().pos);
+    const d = flatDist(a.pos, g.body().pos), c = g.cam;
+    // Keep the quarry in view unless the player is steering the camera.
+    if (c.mode === 'follow' && c.idleLook > 1.2 && d > 1.5 && o.cam !== false) {
+      const off = angle(yawTo(g.body().pos, a.pos) - c.yaw), ex = Math.abs(off) - T.fleeCamFreeRad;
+      if (ex > 0) c.yaw = dampAngle(c.yaw, c.yaw + Math.sign(off) * ex, T.fleeCamPull, rdt);
+    }
     if (a.trip) a.trip.speed = (o.speed || T.fleeMps) * (d < 5 ? 1.35 : d > (o.lead || T.fleeLeadM) ? 0.45 : 1);
     if (g.quick && t.t > 1) { over = true; a.place(pts.at(-1)); arrived = true; g.body().place(mix(pts.at(-1), g.body().pos, 0.05)); return true; }
     return arrived && g.near(a, o.r || T.fleeCatchM);
   }, { kind: 'pursue', bot: (inp, t) => g.botWalk(a, t) });
-  over = true; a.halt(); g.goal(''); g.feat(clamp(1.5 - (g.time - t0) / (len / 5 + 6), 0.4, 1));
+  over = true; a.halt(); g.goal('');
+  if (o.grab !== false) {
+    // Square up within arm's reach, seen from the side.
+    const b = g.body(), y = flatDist(a.pos, b.pos) > 0.2 ? yawTo(b.pos, a.pos) : b.yaw;
+    const p = offset(a.pos, y, 0, 0, -T.fleeGrabM);
+    if (!g.world.push([...p], b.radius || 0.4, 1.6)) b.place(p, y);
+    b.turn(a, true); a.turn(b, true);
+    if (g.cam.mode === 'follow') { const s = angle(g.cam.yaw - y) >= 0 ? 1 : -1; g.cam.cut(0.4); g.cam.yaw = y + s * 0.9; }
+  } g.feat(clamp(1.5 - (g.time - t0) / (len / 5 + 6), 0.4, 1));
 }
 
 // A free-roam task with its own per-frame logic and bot.

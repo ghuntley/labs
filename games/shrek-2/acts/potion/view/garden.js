@@ -1,6 +1,9 @@
 // The palace garden terrace.
 import { stage } from './kit.js';
-import { Scatter, TREE, FAR, BUSH, hills } from './land.js';
+import { Scatter, TREE as T0, FAR, BUSH as B0, hills } from './land.js';
+
+// The garden is small enough for one batch per model.
+const TREE = { ...T0, cell: 0 }, BUSH = { ...B0, cell: 0 };
 
 export async function build(ctx) {
   const S = await stage(ctx, { kit: 'garden', glow: 0.5, lamp: 0.7 });
