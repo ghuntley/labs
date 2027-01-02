@@ -13,6 +13,7 @@ import { measureShape } from './shape.js';
 import { PUPPETS, contact } from './contact.js';
 import { warpBlow, coming, sense, give, BRAWL_FEEL } from './brawl.js';
 import { ACTING, REST, MOOD, FACE_MOOD, MANNER, ONE_HAND, REACT, habitsOf, planBeats, stressAt } from './acting.js';
+import { GAIT, gaitsFor, steer, travel, momentum } from './gait.js';
 import { IDLE, FIDGET, FIDGETS as BUSINESS, restOver, changeRest, shiftWeight, breathe, lockFeet } from './idle.js';
 import { GESTURES as beatDef, single, aloft, chooseTalk, seatedTalk, listenTo, talkGain, accent, wander, faceGain, backchannel, headLife, toward, turnLying, Over, HEARD_FACE } from './converse.js';
 
@@ -120,7 +121,7 @@ class Puppet {
     this.c = { g: this.S.girth, fem: this.style === 'f', nimble: a.who === 'fiona' && this.style === 'f' || a.who === 'peterpan', style: this.style, who: a.who, seed: this.seed, skirt: this.S.skirt, heavy: this.S.girth > 0.6 || this.S.broad > 0.4, phase: 0, seat: 0, seatH: 0, h: 0.45, gaze: null, held: null, grip: null, moving: false, mounted: false, src: null };
     const pick = l => l[Math.floor(this.seed * l.length) % l.length];
     this.idle = this.style === 'f' ? pick(['idleF', 'idle2F']) : pick(['idle', 'idle2', 'idle3']);
-    this.gaits = (this.style === 'f' ? ['strollF', 'walkF', 'jogF', 'runF', 'sprintF'] : this.style === 'short' ? ['walk', 'jog', 'run', 'sprint'] : ['stroll', 'walk', 'jog', 'run', 'sprint']).map(n => lib.clips[n]);
+    this.gaits = gaitsFor(this, a.who);
     this.face = {}; this.faceOut = {}; this.gazeV = V3();
     this.reset();
   }
@@ -128,7 +129,7 @@ class Puppet {
     Object.assign(this, { fresh: true, t: this.seed * 20, speed: 0, move: 0, phase: this.seed, key: '', fade: 1, fadeT: 0.2, talkW: 0, talkClip: 'say', talkT: this.seed * 5, talkHold: 0,
       lookY: 0, lookP: 0, lookW: 0, lean: 0, bank: 0, dip: 0, dipV: 0, airW: 0, wasAir: false, fallV: 0, yaw: null, blinkT: 1 + this.seed * 3, mouth: 0, idleT: 0, fidget: null, fidgetAt: mix(...IDLE.fidgetSec, this.rand()),
       squash: 0, line: null, acc: 0, footY: [0, 0], strafe: 0, back: 1, reachW: { L: 0, R: 0 }, reachP: { L: V3(), R: V3() }, reachN: { L: V3(), R: V3() }, reachG: { L: null, R: null }, stoop: [0, 0, 0, 0], loadW: 0, load: null, gripW: { L: 0, R: 0 }, prev: null, stanceT: 0, stance: null, vis: 'A', visI: -1 });
-    this.beats = []; this.react = null; this.over ||= new Over(); this.waved = { L: 0, R: 0 }; this.over.clear(); this.voice = null; this.away = null; this.seat = null; this.turns ||= 0; this.linger = 0; this.weight = null; this.locks = null; this.breath = null; this.exert = 0; if (this.rest) { this.rest.was = null; this.rest.x = 1; } this.hearFace = null; this.hearW = 0;
+    this.beats = []; this.react = null; this.over ||= new Over(); this.waved = { L: 0, R: 0 }; this.over.clear(); this.voice = null; this.away = null; this.seat = null; this.turns ||= 0; this.linger = 0; this.weight = null; this.locks = null; this.way = null; this.mom = null; this.drift = 0; this.wasStill = false; this.moodWalkW = 0; this.breath = null; this.exert = 0; if (this.rest) { this.rest.was = null; this.rest.x = 1; } this.hearFace = null; this.hearW = 0;
   }
   dispose() { if (PUPPETS.get(this.actor) === this) PUPPETS.delete(this.actor); }
 
@@ -270,32 +271,31 @@ class Puppet {
   loco(P, dt, a, d) {
     const S = this.S, c = this.c, v = this.speed / S.stride;   // hip heights per second
     const only = typeof d.gait === 'string' ? this.clip(d.gait) : null;
-    let A, Bc, k = 0;
-    if (only) A = Bc = only;
-    else {
-      // Short legs under a big body still walk at a walking pace.
-      const pick = v / mix(1, FEEL.stockyWalk, clamp((S.torso / S.unit - 0.65) / 0.3));
-      const G = this.gaits; let i = 0; while (i < G.length - 2 && pick > G[i + 1].v) i++;
-      A = G[i]; Bc = G[i + 1]; k = clamp((pick - A.v * 1.15) / Math.max(0.1, Bc.v - A.v * 1.15));
+    // Short legs under a big body still walk at a walking pace.
+    const pick = this.family === 'strut' ? v : v / mix(1, FEEL.stockyWalk, clamp((S.torso / S.unit - 0.65) / 0.3));
+    let stride = 1, cyc = 1;
+    if (this.move > 0.01) {
+      if (this.wasStill && !only) this.phase = GAIT.startPhase;
+      if (only) { this.take(only, this.phase * only.d, this.A, d.perf ? d.fit ?? true : undefined); stride = only.v * only.d; cyc = only.d; }
+      else [stride, cyc] = travel(this, v, pick, this.A, dt, a.f?.def || a.data?.still ? null : (!a.line && FACE_MOOD[a.face]) || this.mood);
+      const rate = Math.min(v / stride, (only ? 2.2 : GAIT.maxRate) / cyc);
+      this.phase = (this.phase + dt * Math.max(rate, this.move > 0.05 ? 0.5 : 0) * (only ? this.back : 1) + 1) % 1;
     }
-    const stride = mix(A.v * A.d, Bc.v * Bc.d, k), rate = Math.min(v / stride, (only ? 2.2 : 1.6) / mix(A.d, Bc.d, k));
-    this.phase = (this.phase + dt * Math.max(rate, this.move > 0.05 ? 0.5 : 0) * this.back + 1) % 1; c.phase = this.phase;
+    this.wasStill = this.move <= 0.01; c.phase = this.phase;
     const idle = d.idle ? this.clip(d.idle) : this.lib.clips[a.data?.idle] || this.lib.clips[this.idle];
     this.take(idle, this.t, P);
-    const acts = !d.idle && !d.fn && !a.data?.still;
+    const acts = !d.idle && !d.fn && !d.perf && !a.data?.still;
     if (acts && this.move < 0.99) { restOver(this, P, 1); if (!this.far) shiftWeight(this, P, dt, 1 - this.move); }
     if (this.talkW > 0.01 && !d.idle && this.move < 0.99) this.talkLayer(P, 1, acts && this.rest.w > 0.01 && REST[this.rest.name].keep ? this.restMask() : null);
     if (this.move > 0.01) {
-      this.take(A, this.phase * A.d, this.A);
-      if (k > 0.01) this.A.blend(this.take(Bc, this.phase * Bc.d, this.Bp), k);
       if (this.talkW > 0.01 && !d.idle) { this.take(this.clip(this.talkClip) || this.lib.clips.say, this.talkT, this.Bp, TALK_FIT); this.A.blend(this.Bp, Math.min(1, this.talkW * ACTING.walking * this.talkAmp * talkGain(this.voice)), TALKWALK); }
       if (this.talkW > 0.01 && !d.idle && this.move >= 0.99 && !this.far) headLife(this.over, this.clip(this.talkClip) || this.lib.clips.say, this.talkT, this.talkW * ACTING.headLife * 0.6);
-      if (Math.abs(this.strafe) > 0.01) { this.A.add(0, 0, this.strafe); this.A.add(B.spine, 0, -this.strafe * 0.4); this.A.add(B.chest, 0, -this.strafe * 0.4); }
+      if (only && Math.abs(this.strafe) > 0.01) { this.A.add(0, 0, this.strafe); this.A.add(B.spine, 0, -this.strafe * 0.4); this.A.add(B.chest, 0, -this.strafe * 0.4); }
       P.blend(this.A, this.move);
     }
     // Character in the carriage.
     const st = this.style, sw = Math.sin(this.phase * Math.PI * 2) * this.move;
-    if (st === 'ogre') { P.add(B.spine, 0.06, 0, 0.05 * sw); P.add(B.chest, -0.04, 0.08 * sw, -0.04 * sw); P.add(B.neck, -0.05); P.h.y -= 0.025 * S.leg * (0.5 + 0.5 * Math.cos(this.phase * Math.PI * 4)) * this.move; }
+    if (st === 'ogre') { const own = this.family === 'heavy' && !only && this.gaits[0].name === 'strollH' ? 0.4 : 1; P.add(B.spine, 0.06, 0, 0.05 * sw * own); P.add(B.chest, -0.04, 0.08 * sw * own, -0.04 * sw * own); P.add(B.neck, -0.05); P.h.y -= 0.025 * own * S.leg * (0.5 + 0.5 * Math.cos(this.phase * Math.PI * 4)) * this.move; }
     else if (st === 'short') { P.add(B.chest, -0.08); P.add(B.head, -0.06); P.add(0, 0, 0, 0.04 * sw); }
     else if (st === 'stiff') P.add(B.chest, 0, 0.1 * sw);
     if (S.legless) { P.add(0, 0, 0, 0.18 * sw); P.h.y += Math.abs(sw) * 0.12 * S.torso; }
@@ -419,17 +419,27 @@ class Puppet {
     let stance = a.stance || 'idle'; if (a.sneaking && (stance === 'idle' || stance === 'walk')) stance = 'sneak';
     if (a.mount && stance === 'idle') stance = a.mount.socket === 'shoulder' || a.mount.socket === 'back' ? 'carried' : a.mount.socket === 'mouth' || a.mount.socket?.startsWith('hand') ? 'dangle' : a.mount.on?.info?.rig === 'own' ? 'ride' : 'carried';
     let d = defOf(stance) || DEFS.idle, meta = info(stance) || CLIPS.idle;
+    if (d.perf && d.gait && !this.clip(d.gait)) d = d.was;
     if (stance !== this.stance) { this.stance = stance; this.stanceT = 0; } this.stanceT += dt;
 
     // speed, measured when a script moves the actor without saying so
-    let sp = a.speed || 0; const pos = root.position;
-    if (!snap && dt > 0 && !a.mount) { const m = Math.hypot(pos.x - this.prev.x, pos.z - this.prev.z) / dt; if (!sp && a.mode === 'fixed' && d.gait && m < 30) sp = m; }
+    let sp = a.speed || 0; const pos = root.position; let mx = 0, mz = 0, m = 0;
+    if (!snap && dt > 0 && !a.mount) { mx = pos.x - this.prev.x; mz = pos.z - this.prev.z; m = Math.hypot(mx, mz) / dt; if (!sp && a.mode === 'fixed' && d.gait && m < 30) sp = m; }
     (this.prev ||= V3()).copy(pos);
     if (!sp && d.pace && /^(march|tiptoe|stomp)$/.test(stance)) sp = d.pace * S.unit * scale * 0.6;
     sp /= scale;
     const before = this.speed; this.speed = ease(this.speed, sp, FEEL.speedRate);
     // strafing and backpedalling
-    let rel = 0; if (a.dir && sp > 0.1 && a.speed) rel = angle(Math.atan2(a.dir[0], a.dir[2]) - a.yaw);
+    // Foes circle and back off. Anyone else is merely turning, unless a script walks them off their facing;
+    // scripts seldom keep a.dir current, so theirs is measured.
+    let rel = 0, strafes = false;
+    if (a.dir && sp > 0.1 && a.speed && (a.data?.strafe || a.f?.def && a.mode !== 'fixed')) { rel = angle(Math.atan2(a.dir[0], a.dir[2]) - a.yaw); strafes = true; }
+    else if (a.mode === 'fixed' && sp > 0.1) {
+      if (dt <= 0 || m < 0.2) rel = this.drift || 0;
+      else if (m / scale / S.stride < GAIT.driftMax) rel = angle(Math.atan2(mx, mz) - a.yaw);
+      this.drift = rel; strafes = true;
+    } else this.drift = 0;
+    steer(this, rel, dt, strafes);
     const back = Math.abs(rel) > 1.9; if (back) rel = angle(rel - Math.PI);
     this.back = back ? -1 : 1; this.strafe = ease(this.strafe, clamp(rel, -1.1, 1.1) * (Math.abs(rel) > 0.3 ? 1 : 0), 8);
     const yawRate = this.yaw === null || dt <= 0 ? 0 : angle(a.yaw - this.yaw) / dt; this.yaw = a.yaw;
@@ -464,6 +474,11 @@ class Puppet {
     if (d.gait) {
       this.loco(P, dt, a, d);
       if (d.fn) { const p = this.poser.begin(P, c); c.src = null; d.fn(p, this.phase, this.t, c); this.note(p, 1); arms = p.touched; }
+      else if (d.perf) {
+        // Standing, a special walk keeps its authored bearing.
+        if (d.was?.fn && this.move < 0.99 && d.rest !== false) { this.C.copy(P); const p = this.poser.begin(this.C, c); c.src = null; d.was.fn(p, this.phase, this.t, c); this.note(p, 1); arms = p.touched; P.blend(this.C, 1 - this.move); }
+        if (d.face) { this.wantFace = d.face[0]; this.wantFaceW = d.face[1] ?? 1; }
+      }
       key = 'loco:' + (d.gait === true && !d.fn ? '' : stance);
     } else if (!meta.loop && !meta.hold) { this.loco(P, dt, a, DEFS.idle); key = 'loco:'; d = DEFS.idle; }
     else {
@@ -488,9 +503,9 @@ class Puppet {
     }
     // gestures that ride on speech
     const free = FREE[stance];
-    if (!a.data?.still && !lying && !d.air && (d.gait && !d.fn || d.talk || free)) {
+    if (!a.data?.still && !lying && !d.air && (d.gait && !d.fn && !d.perf || d.talk || free)) {
       if (!d.gait) this.bear(P, 0.6);
-      if (this.beats.length && ((d.talk !== 'still' && (!d.gait || !d.fn)) || free)) this.beatLayer(P, LIGHT.has(held.handR) ? 'small' : gR, LIGHT.has(held.handL) ? 'small' : gL, d.gait && this.move < 0.1 && !airborne ? 'stand' : '', free === 'B' ? null : free);
+      if (this.beats.length && ((d.talk !== 'still' && (!d.gait || !(d.fn || d.perf))) || free)) this.beatLayer(P, LIGHT.has(held.handR) ? 'small' : gR, LIGHT.has(held.handL) ? 'small' : gL, d.gait && this.move < 0.1 && !airborne ? 'stand' : '', free === 'B' ? null : free);
       if (!L) this.reactLayer(P);
     } else if (!a.data?.still && lying && RECLINED.has(stance)) {
       if (this.beats.length) this.beatLayer(P, gR, gL, 'lie', stance === 'stargaze' && this.poser.deep > 0.5 ? 'L' : 'R');
@@ -505,9 +520,10 @@ class Puppet {
 
     // weight: lean into starts, bank into turns, absorb landings
     const live = grounded && (d.gait || d.over);
-    this.lean = ease(this.lean, live ? clamp((sp - before) / S.unit * 0.08, -1, 1) * FEEL.leanRad + clamp(this.speed / S.unit / 7) * 0.06 : 0, 8);
+    this.lean = ease(this.lean, live ? clamp((sp - before) / S.unit * 0.08, -1, 1) * FEEL.leanRad * 0.4 + clamp(this.speed / S.unit / 7) * 0.06 : 0, 8);
     this.bank = ease(this.bank, live ? clamp(-yawRate * this.speed / S.unit * 0.012, -FEEL.bankRad, FEEL.bankRad) : 0, 6);
     if (dt > 0) { const n = Math.ceil(dt / 0.017), h = dt / n; for (let i = 0; i < n; i++) { this.dipV += (-this.dip * 180 - this.dipV * 16) * h; this.dip += this.dipV * h; } }
+    momentum(this, P, snap ? 0 : dt, sp, yawRate, live && !(a.act && !a.act.upper));
     if (live) {
       P.add(B.spine, this.lean * 0.6 - this.dip * 1.5, 0, this.bank * 0.5); P.add(0, 0, 0, this.bank * 0.5);
       if (Math.abs(this.dip) > 0.002) this.crouchBy(P, this.dip * FEEL.landDip * 8 * S.leg);

@@ -31,6 +31,8 @@ const big = (u, t, c) => (u > c.h * 0.8 && u < c.h + 0.3 ? ['shout', 1, 0.7] : [
 const ranged = c => c.grip === 'bow' || c.grip === 'gun';
 const ouch = (n, o) => ({ src: n, hurt: true, lay: 'A', in: 0.02, out: 0.3, legs: 0.7, fit: false, face: ['pain'], ...o });
 const down = (n, o) => ({ src: n, falls: true, nolook: true, fit: false, face: u => (u < 0.6 ? ['shock', 1, 0.5] : ['pain']), ...o });
+// A special walk: performed on the move, authored when standing.
+const walk = (n, o) => ({ gait: 'w_' + n, pace: DEFS[n].pace, keep: true, fit: { head: 0, bend: 0 }, ...o });
 const ha = (u, t) => ['laugh', 1, 0.45 + 0.3 * S(t * 22)];
 
 export const PERFORMED = {
@@ -171,4 +173,8 @@ export const PERFORMED = {
   // more ways to sit
   sit: L(c => (c.who === 'shrek' || c.who === 'wolf' ? v('lounge') : v('sit', 3)), { seat: true, talk: 'sitSay', fit: false }),
   sit_table: L(v('table'), { seat: true, talk: 'tableSay', fit: false }),
+
+  // special walks
+  sneak: walk('sneak'), strut: walk('strut'), stomp: walk('stomp', { face: ['angry', 0.7] }), tiptoe: walk('tiptoe'), march: walk('march'),
+  trudge: walk('trudge'), limp: walk('limp'), skip: walk('skip'), balance: walk('balance', { face: ['worried', 0.6] }),
 };

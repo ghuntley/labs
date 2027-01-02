@@ -11,6 +11,12 @@
 "axe_kick": [
 "ff:axeKick"
 ],
+"backR": [
+"pm:accad-female1-c07-run-backwards"
+],
+"backW": [
+"pm:accad-male2-b5-walk-backwards"
+],
 "beckon": [
 "beckon.3"
 ],
@@ -52,6 +58,19 @@
 ],
 "brawl_3": [
 "x_brawl.4"
+],
+"brisk": [
+"rb:m_walk_fast_02"
+],
+"briskF": [
+"rb:f_walk_fast_02"
+],
+"briskH": [
+"pm:style-heavyset-fw",
+"rb:m_walk_fast_02"
+],
+"briskP": [
+"rb:f_walk_fast_03"
 ],
 "celebrate": [
 "celebrate.2"
@@ -677,6 +696,15 @@
 "hurl": [
 "x_hurl.1"
 ],
+"jogH": [
+"rb:m_run_slow_01"
+],
+"jogP": [
+"rb:f_run_slow_01"
+],
+"jogS": [
+"pm:style-proud-fr"
+],
 "kick": [
 "ff:frontKick"
 ],
@@ -836,6 +864,12 @@
 ],
 "look_aroundF": [
 "rb:f_idle_look_around_01"
+],
+"lope": [
+"rb:m_run_neutral"
+],
+"lopeF": [
+"rb:f_run_neutral"
 ],
 "lounge_2": [
 "rb:m_sit_chair_idle_waiting_01"
@@ -1120,6 +1154,15 @@
 "recoil_2": [
 "x_recoil.0"
 ],
+"runH": [
+"rb:m_run_neutral"
+],
+"runP": [
+"rb:f_run_neutral"
+],
+"runS": [
+"rb:m_run_neutral"
+],
 "say": [
 "rb:m_gestic_talk_neutral_03"
 ],
@@ -1327,6 +1370,18 @@
 "shush": [
 "shush.3"
 ],
+"sideL": [
+"pm:style-neutral-sw"
+],
+"sideL2": [
+"pm:style-neutral-sr"
+],
+"sideR": [
+"pm:style-neutral-sw"
+],
+"sideR2": [
+"pm:style-neutral-sr"
+],
 "sigh": [
 "rb:m_idle_breathe_01"
 ],
@@ -1409,6 +1464,9 @@
 "spin_kick_3": [
 "pm:solo-0019"
 ],
+"sprintH": [
+"rb:m_run_fast_01"
+],
 "stagger": [
 "hitbig.2"
 ],
@@ -1438,6 +1496,15 @@
 ],
 "stretchF": [
 "rb:f_idle_stretch_arms_01"
+],
+"strollH": [
+"pm:style-heavyset-fw"
+],
+"strollP": [
+"rb:f_walk_self-assured"
+],
+"strollS": [
+"pm:style-proud-fw"
 ],
 "struggle": [
 "struggle.2"
@@ -1531,6 +1598,65 @@
 ],
 "uppercutH": [
 "x_upper.0"
+],
+"w_balance": [
+"pm:cmu-132-01"
+],
+"w_limp": [
+"pm:style-limp-left-fw"
+],
+"w_march": [
+"pm:cmu-105-19"
+],
+"w_skip": [
+"pm:style-skip-fw"
+],
+"w_sneak": [
+"pm:style-on-toes-crouched-fw"
+],
+"w_stomp": [
+"pm:cmu-137-42"
+],
+"w_strut": [
+"pm:style-strutting-fw"
+],
+"w_tiptoe": [
+"pm:cmu-120-08"
+],
+"w_trudge": [
+"pm:style-depressed-fw"
+],
+"walkCross": [
+"pm:style-angry-fw"
+],
+"walkGlad": [
+"pm:style-elated-fw"
+],
+"walkH": [
+"pm:style-heavyset-fw",
+"rb:m_walk_fast_01"
+],
+"walkOld": [
+"rb:m_walk_slow_01"
+],
+"walkP": [
+"rb:f_walk_neutral_02"
+],
+"walkS": [
+"pm:style-proud-fw",
+"rb:m_walk_fast_01"
+],
+"walkSad": [
+"pm:style-depressed-fw"
+],
+"walk_2": [
+"rb:m_walk_cool_02"
+],
+"walk_2F": [
+"rb:f_walk_neutral_02"
+],
+"walk_3": [
+"pm:style-proud-fw"
 ],
 "wave": [
 "wave.1"
