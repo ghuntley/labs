@@ -27,6 +27,7 @@ export function P(base, ...over) {
   for (const k of ['L', 'R', 'fL', 'fR']) if (o[k]) { delete o[k].via; delete o[k].step; delete o[k].arc; }
   for (const s of over) {
     if (!s) continue;
+    if (s.rot && !s.rotQ) delete o.rotQ;
     for (const k in s) {
       const v = s[k];
       if ((k === 'L' || k === 'R') && v.at && !v.keep) {
@@ -75,9 +76,11 @@ function dirSpace(sp, v, fr) {
 }
 const bName = b => (b === UCHEST ? 'upperChest' : b === HEAD ? 'head' : 'hips');
 
+// Orientation from the direction the spine points and the direction the chest faces, for tumbling bodies.
+export const orient = (up, fwd) => Q.align([0, 1, 0], [0, 0, 1], norm(up), norm(fwd));
 // Whole-body rotation about a pivot (flips, cartwheels): spin = [pitch, yaw, roll].
 function bodyXform(s) {
-  let hip = s.hip, q = E(s.rot);
+  let hip = s.hip, q = s.rotQ || E(s.rot);
   if (s.spin) {
     const sq = s.spinQ || E(s.spin), piv = s.pivot || s.hip;
     hip = add(piv, Q.rot(sq, sub(hip, piv))); q = Q.mul(sq, q);
@@ -311,7 +314,7 @@ export function anim(dur, keys, o = {}) {
   const cLeg = ['fL', 'fR'].map(k => curve(keys.map(kk => ({ t: kk.t, v: [0], e: kk.e && typeof kk.e === 'object' ? kk.e[k] ?? kk.e.leg ?? kk.e.all : kk.e })), loop, dur));
   const chans = [...new Set(keys.flatMap(k => Object.keys(k.s.ch || {})))];
   const cCh = chans.length ? mk(s => chans.map(c => s.ch?.[c] ?? (c === 'look' ? 1 : 0)), 'body') : null;
-  const anySpin = keys.some(k => k.s.spin);
+  const anySpin = keys.some(k => k.s.spin), anyQ = keys.some(k => k.s.rotQ);
   const n = Math.max(2, Math.round(dur * fps) + 1), fr = [], recs = [];
   // lag fades out at the ends so the first and last frames match their keys
   const lt = (t, l) => { if (loop || !l) return t + l; const w = Math.min(1, t / 0.1, (dur - t) / 0.1); return t - l * Math.max(0, w); };
@@ -332,15 +335,28 @@ export function anim(dur, keys, o = {}) {
     const hv = cHip(lt(t, lag.hip)).v, sv = cSp(lt(t, lag.spine)).v, dv = cHead(lt(t, lag.head)).v;
     const s = { hip: hv.slice(0, 3), rot: hv.slice(3, 6), spine: sv, sh: hv.slice(9, 13), head: dv.slice(0, 3), look: dv.slice(3, 6), lookW: dv[6] };
     if (anySpin) { s.spin = hv.slice(13, 16); s.pivot = hv.slice(16, 19); }
+    if (anyQ) { const c = cHip(lt(t, lag.hip)), a = keys[c.i].s, b = keys[c.j].s; if (a.rotQ || b.rotQ) s.rotQ = Q.slerp(a.rotQ || E(a.rot), b.rotQ || E(b.rot), c.u); }
     const near = keys[cHip(t).i].s; s.fit = near.fit; s.spinLook = near.spinLook;
     const p = new Pose(), X = torso(p, s), fr0 = frameOf(s, X);
     const fs = ['fL', 'fR'].map((k, i) => {
       const c = cLeg[i](lt(t, lag.leg)), A = keys[c.i].s[k], Bq = keys[c.j].s[k];
       const a = footW(A, i, fr0, X); if (c.i === c.j) return a;
-      const b = footW(Bq, i, fr0, X), u = c.u;
-      const at = mix(a.at, b.at, u);
+      const b = footW(Bq, i, fr0, X); let u = c.u;
       const dist = Math.hypot(b.at[0] - a.at[0], b.at[2] - a.at[2]);
       const stepH = Bq.step ?? (a.plant && b.plant && dist > 0.06 ? Math.min(0.14, 0.04 + dist * 0.25) : 0);
+      // two feet that move in the same beat take turns, the one leading the way first
+      if (stepH && Bq.step === undefined && o.stagger !== false) {
+        const ok = i ? 'fL' : 'fR', OA = keys[c.i].s[ok], OB = keys[c.j].s[ok];
+        if (!OA.air && !OB.air && OB.step === undefined && (OA.sp || 'w') === 'w' && (OB.sp || 'w') === 'w' && (A.sp || 'w') === 'w') {
+          const od = [OB.at[0] - OA.at[0], OB.at[2] - OA.at[2]], ol = Math.hypot(od[0], od[1]);
+          if (ol > 0.06 && keys[c.j].t - keys[c.i].t > 0.12) {
+            const dx = b.at[0] - a.at[0], dz = b.at[2] - a.at[2], lead = (a.at[0] - OA.at[0]) * dx + (a.at[2] - OA.at[2]) * dz;
+            const first = Math.abs(lead) < 1e-4 ? i === 0 : lead > 0, span = o.stagger ?? 0.65;
+            u = smooth(clamp((u - (first ? 0 : 1 - span)) / span, 0, 1));
+          }
+        }
+      }
+      const at = mix(a.at, b.at, u);
       if (stepH) at[1] += Math.sin(Math.PI * clamp(u, 0, 1)) * stepH;
       if (Bq.via) { const w = Math.sin(Math.PI * clamp(u, 0, 1)); for (let d = 0; d < 3; d++) at[d] += Bq.via[d] * w; }
       return { at, pole: norm(mix(a.pole, b.pole, u)), q: Q.slerp(a.q, b.q, clamp(u, 0, 1)), toe: lerp(a.toe, b.toe, u), plant: stepH && u > 0.05 && u < 0.95 ? 0 : lerp(a.plant, b.plant, u) };

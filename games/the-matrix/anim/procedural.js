@@ -51,7 +51,8 @@ export const procedural = {
       const w = c.loop || (m.start && m.end) || /^(spasm|wake)/.test(c.name) ? 1 : clamp((0.95 - P.p[1]) / Math.max(0.1, 0.95 - (seat + 0.15)), 0, 1);
       y = lerp(y, want + off * k, w);
     } else if (m.abs) y = P.p[1] - (k - 1) * m.abs; // keep a grip point at a fixed height
-    P.p[0] = P.p[0] * k + this.hipOff[0] + this.shift[0]; P.p[1] = y + this.hipOff[1] - this.liftOff; P.p[2] = P.p[2] * k + this.hipOff[2] + this.shift[2];
+    const blow = this.aimStrike(a, dt);
+    P.p[0] = P.p[0] * k + this.hipOff[0] + this.shift[0] + blow.b[0]; P.p[1] = y + this.hipOff[1] - this.liftOff + this.shift[1]; P.p[2] = P.p[2] * k + this.hipOff[2] + this.shift[2] + blow.b[2];
     if (Math.abs(this.shiftYaw) > 1e-3) { qaxis(_q, 0, 0, 1, 0, this.shiftYaw); qmul(P.q, 0, _q, 0, P.q, 0); }
 
     const onFoot = a.mode !== 'fly' && a.mode !== 'fixed' && !this.full && !m.noik && !m.air && seat === undefined && !this.shifted;
@@ -155,6 +156,8 @@ export const procedural = {
       if (disturbed && onFoot) for (let i = 0; i < 2; i++) { const f = _feet[i]; sk.setWorld(P, sk.limbs[2 + i].e, f, 3); sk.ikSwing(P, 2 + i, f[0], f[1], f[2]); }
       if (seat !== undefined && m.kind === 'sit' && (c.loop || P.p[1] < 0.8)) this.seatFeet(P);
     }
+    this.landStrike(P);
+    if (this.holdW > 0) this.fitHold(P);
     if (T.handIK) this.handIK(dt, a, P, ctx);
   },
 
@@ -184,8 +187,24 @@ export const procedural = {
 
     // close the gap to a partner
     let sx = 0, sz = 0, syaw = 0; this.meetW = 0;
-    const ac = this.actClip, o = this.partner, V = this.vic;
-    if (V && V.w > 0 && V.by?.pos) {
+    const ac = this.actClip, o = this.partner, V = this.vic, H3 = this.held3;
+    // staged pairs keep their offset in the world so it survives a snap of the actor's yaw
+    if ((V?.link || this.link) && this.placeLink(a, dt, H3)) {
+      this.staged = true; this.stagedYaw = (a.yaw || 0) + H3[3];
+      qrot(this.stagedAt ||= [0, 0, 0], 0, this.rootQ, 0, H3[0], H3[1], H3[2]);
+    } else if (this.staged) {
+      const W3 = this.stagedAt, k = Math.exp(-T.pairReleaseK * dt);
+      W3[0] *= k; W3[1] *= k; W3[2] *= k;
+      const dy = wrap(this.stagedYaw - (a.yaw || 0)) * Math.exp(-T.pairReleaseK * 0.8 * dt); this.stagedYaw = (a.yaw || 0) + dy;
+      qirot(H3, 0, this.rootQ, 0, W3[0], W3[1], W3[2]); H3[3] = dy;
+      if (Math.abs(dy) + Math.abs(W3[0]) + Math.abs(W3[1]) + Math.abs(W3[2]) < 0.005) { this.staged = false; H3.fill(0); }
+    }
+    if (this.staged) {
+      qaxis(_q, 0, 0, 1, 0, H3[3]); qrot(P.p, 0, _q, 0, P.p[0], P.p[1], P.p[2]);
+      sx = H3[0]; sz = H3[2]; syaw = H3[3];
+    } else if (!V && (this.holder || this.holdW > 0 || this.holdMove > 0) && this.placeHold(a, dt, this.hold3 ||= [0, 0, 0])) {
+      sx = this.hold3[0]; sz = this.hold3[1]; syaw = this.hold3[2];
+    } else if (V && V.w > 0 && V.by?.pos) {
       const by = V.by, d = V.clip.m.pd || 1, w = smooth(V.w);
       this.toModel(by.pos[0] + Math.sin(by.yaw) * d, this.rp[1], by.pos[2] + Math.cos(by.yaw) * d, _w, 0);
       const l = Math.hypot(_w[0], _w[2]), s = (l > T.pairShiftMaxM ? T.pairShiftMaxM / l : 1) * w;
@@ -207,9 +226,10 @@ export const procedural = {
       this.meetAt[1] = M[5] ? (isLow(this.posture) ? P.p[1] * this.k + 0.45 : M[5] * (this.k + (other?.k || 1)) / 2) : 0;
     }
     const S = this.shift;
-    if (this.meetW > 0 || V) { S[0] = sx; S[2] = sz; this.shiftYaw = syaw; }
+    S[1] = this.staged ? H3[1] : 0;
+    if (this.meetW > 0 || V || this.staged || this.holdMove > 0) { S[0] = sx; S[2] = sz; this.shiftYaw = syaw; }
     else { S[0] = damp(S[0], 0, 12, dt); S[2] = damp(S[2], 0, 12, dt); this.shiftYaw = damp(this.shiftYaw, 0, 12, dt); }
-    this.shifted = Math.abs(S[0]) + Math.abs(S[2]) + Math.abs(this.shiftYaw) > 0.01;
+    this.shifted = Math.abs(S[0]) + Math.abs(S[1]) + Math.abs(S[2]) + Math.abs(this.shiftYaw) > 0.01;
   },
 
   // Steer a gesturing hand: to the meeting point with a partner, or toward what is pointed at.

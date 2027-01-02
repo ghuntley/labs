@@ -225,3 +225,48 @@ export function findLoop(src, min, max, o = {}) {
   }
   return best;
 }
+
+// Move horizontal travel after t0 out of the pose, so feet authored in place stay planted.
+export function carry(s, t0, end, span = 0.6, fn = u => 1 - (1 - u) ** 2) {
+  s.travel = s.f.map((p, i) => { const v = mul(end, fn(clamp((s.t(i) - t0) / span, 0, 1))); p.p[0] -= v[0]; p.p[2] -= v[2]; return v; });
+  return s;
+}
+// The same pose a full turn on, for spins that end where they began.
+export function turned(s, deg) {
+  const o = structuredClone(s); o.rot[1] += deg;
+  for (const k of ['fL', 'fR']) if (!o[k].dir && (o[k].sp || 'w') !== 'p') o[k].yaw = (o[k].yaw || 0) + deg;
+  return o;
+}
+
+// Heading of a body whether upright or lying: where it would face standing up.
+export function bearing(p) {
+  const q = lq(p, 0), f = Q.rot(q, [0, 0, 1]), u = Q.rot(q, [0, 1, 0]);
+  // on the back the feet point the way; face down the head does
+  const s = f[1] > 0 ? -1 : 1, w = Math.abs(f[1]);
+  return Math.atan2(f[0] * (1 - w) + u[0] * s * w, f[2] * (1 - w) + u[2] * s * w);
+}
+// Fit a mocap slice between two fixed poses. The slice is turned and moved to start on `a`,
+// and whatever is left over at the end is spread across the clip.
+export function bridge(src, t0, t1, a, b, o = {}) {
+  let s = mocap(src); if (o.mirror) s = s.mirror();
+  s = s.cut(t0, t1);
+  if (o.smooth !== 0) s.smooth(o.smooth ?? 1);
+  s.yaw(bearing(a) - bearing(s.f[0]) + (o.yaw || 0));
+  s.center(0, a.p[0], a.p[2]);
+  if (o.lift) s.shift(0, o.lift, 0);
+  s = o.warp ? s.warp(o.warp.map(([u, t]) => [u * o.dur, t - t0]), o.fps || 30) : s.retime(o.dur, o.fps || 30);
+  const z = s.f[s.n - 1], turn = L.M.wrap(bearing(b) - bearing(z)) * (o.turn ?? 1), c0 = [z.p[0], z.p[2]];
+  const [w0, w1] = o.spread || [0, 1];
+  s.each((p, t, i, u) => {
+    const w = smooth((u - w0) / (w1 - w0)), r = L.rotY([p.p[0] - c0[0], 0, p.p[2] - c0[1]], turn * w);
+    p.p[0] = c0[0] + r[0] + (b.p[0] - c0[0]) * w; p.p[2] = c0[1] + r[2] + (b.p[2] - c0[1]) * w;
+    setL(p, 0, Q.mul(Q.y(turn * w), lq(p, 0)));
+  });
+  s.hands(...[].concat(o.hands || 'relaxed'));
+  o.edit?.(s);
+  s.floor();
+  s.from(a, o.fin ?? 0.3).to(b, o.fout ?? 0.35);
+  s.f[0] = a.clone(); s.f[s.n - 1] = b.clone();
+  if (o.look !== undefined) s.ch('look', o.look);
+  return s;
+}

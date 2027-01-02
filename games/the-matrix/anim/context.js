@@ -78,13 +78,14 @@ export const context = {
   },
 
   resolveAct(name, a) {
-    this.actFlip = false; this.partner = null;
+    this.actFlip = false; this.partner = null; this.link = null;
     const act = a.act, gun = this.gun;
     let c = this.clip(name);
     // a caller may prefer a variant the library does not list
     const pref = act?.alt && this.clip(act.alt);
     if (pref) { c = pref; name = act.alt; }
     if (!c) return this.lib.fallback(name);
+    if (name === 'throw_hip' && a.f?.mv) { const L = this.linkFor(a); if (L && L.src === act) { this.link = L; c = L.clip; this.actFlip = L.flip; } }
     // weapons
     if (gun) {
       if (/^(pistol|rifle|smg|dual)_fire$/.test(name)) {
@@ -108,6 +109,7 @@ export const context = {
     if (name === 'takeoff' && (a.mode === 'fly' || a.grounded === false) && act?.root === false) c = this.pick('takeoff_air', name);
     if (ONEHAND[name] && (this.baseName === 'guard_one' || (a.f && this.ctx.g?.combat?.can?.(a, 'onehand')))) c = this.pick(ONEHAND[name], name);
 
+    if (name === 'struggle' && /^choked/.test(this.baseName)) return this.pick(this.baseName === 'choked_rear' ? 'struggle_rear' : 'struggle_choked', name);
     // posture
     const p = this.postureNow(a);
     if ((name === 'stand_up' || name === 'get_up') && FROM[p]) c = this.pick(p === 'down' && /front/.test(this.lastLowC || '') ? 'get_up_front' : FROM[p], name);
@@ -163,8 +165,9 @@ export const context = {
   // Combat holds a victim while the attacker plays a paired clip: show the matching half.
   pairedAct(a, dt) {
     const f = a.f; let V = this.vic;
-    // newer combat plays the victim's half itself and decides when a pair fits
-    if (!T.autoPair || !f || 'pair' in f || (a.act && this.clip(a.act.clip)?.m.kind === 'paired')) { this.vic = null; return null; }
+    if (!T.autoPair || !f) { this.vic = null; return null; }
+    // combat stages most pairs itself; cover the ones it leaves open
+    if ('pair' in f) return this.linkedAct(a, dt);
     if (f.state === 'held' && f.heldBy?.f?.mv) {
       const by = f.heldBy, mv = by.f.mv, src = by.act && this.clip(by.act.clip);
       if (src?.m.pair && mv.target === a && /_v$/.test(src.m.pair)) {

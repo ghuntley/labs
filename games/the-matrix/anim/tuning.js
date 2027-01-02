@@ -3,7 +3,7 @@ export const TUNE = {
   // switches
   footIK: true, footLock: true, handIK: true, lookAt: true, breathing: true, lean: true, fidgets: true,
   autoGestures: true, autoStance: true, autoAir: true, flinch: true, ragdoll: true, deathPhysics: true, turnSteps: true, throttle: true,
-  autoPair: true, autoPhone: true, meet: true, liftComp: true, keepSeat: true, fitProps: true,
+  autoPair: true, autoPhone: true, meet: true, liftComp: true, keepSeat: true, fitProps: true, contact: true,
 
   // blending
   fadeSec: 0.15, fadeOutSec: 0.22, baseFadeSec: 0.3, strikeFadeSec: 0.07, hitFadeSec: 0.05, layerFadeSec: 0.35,
@@ -31,7 +31,10 @@ export const TUNE = {
   breathHz: 0.26, breathRad: 0.018, fidgetAfterSec: 7, fidgetJitterSec: 8, gestureWeight: 0.85, phoneHoldSec: 4,
 
   // partners
-  meetRangeM: 1.9, meetShiftMaxM: 0.45, pairShiftMaxM: 0.8, pointRangeM: 12,
+  meetRangeM: 1.9, meetShiftMaxM: 0.45, pairShiftMaxM: 0.8, pairReleaseK: 7, holdShiftMaxM: 0.4, pointRangeM: 12,
+
+  // strikes meeting their target
+  contactInSec: 0.14, contactOutSec: 0.22, contactRangeM: 0.4, contactLungeM: 0.25,
 
   // impact
   flinchRad: 0.28, flinchFreq: 16, flinchZeta: 0.45, recoilM: 0.05, recoilRad: 0.35,

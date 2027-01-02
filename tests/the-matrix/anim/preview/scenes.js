@@ -52,12 +52,23 @@ export const SCENES = {
     return S.a;
   }, tick(g, t, S) { once(S, 1, t > 0.2, () => { if (meta.CLIP_META[S.clip]?.loop) S.a.pose(S.clip); else if (S.clip) S.a.anim(S.clip, S.fl.includes('u') ? { upper: true } : {}); }); } },
   finisher: fight({ go: (g, S, ML) => ML.startFinisher(g.combat, S.a, S.e, S.arg || 'finisher_a') }),
-  throw: fight({ go: (g, S, ML) => ML.startThrow(g.combat, S.a, S.e) }),
+  // throw:<degrees> aims the throw relative to the thrower's facing
+  throw: fight({ go: (g, S, ML) => {
+    const r = (+(S.arg || 0) * PI) / 180, d = S.arg ? [Math.sin(r), 0, Math.cos(r)] : undefined;
+    if (d) { const y = g.cam.yaw; g.input.my = Math.sin(y) * d[0] + Math.cos(y) * d[2]; g.input.mx = -Math.cos(y) * d[0] + Math.sin(y) * d[2]; g.after(0.3, () => { g.input.mx = g.input.my = 0; }); }
+    ML.startThrow(g.combat, S.a, S.e, d);
+  } }),
   counter: fight({ go: (g, S, ML) => (S.a.f.ctrN = +(S.arg || 0), ML.doCounter(g.combat, S.a, [S.e], false)) }),
+  duel: fight({ foe: 'master', go: (g, S, ML) => (S.a.f.ctrN = +(S.arg || 0), S.e.f.guard = S.e.f.guardMax = 200, ML.doCounter(g.combat, S.a, [S.e], false)) }),
+  string: fight({ at: [0.55, 0.62, 0.7, 0.85, 0.95, 1.1, 1.25, 1.4], go: (g, S, ML) => ML.startMove(g.combat, S.a, S.arg || 'cross', { target: S.e, force: true }) }),
   flykick: fight({ d: 4, go: (g, S, ML) => ML.startMove(g.combat, S.a, S.arg || 'flying_kick', { target: S.e }) }),
   crane: fight({ cast: 'trinity', d: 2, go: (g, S, ML) => ML.startMove(g.combat, S.a, 'crane_kick', { target: S.e }) }),
   launch: fight({ go: (g, S, ML) => ML.startMove(g.combat, S.a, 'uppercut', { target: S.e, force: true }) }),
   one: fight({ kit: 'one', go: (g, S, ML) => ML.startMove(g.combat, S.a, 'one_palm', { target: S.e }) }),
+  hold: { view: 'q', dist: 4.5, at: [0.6, 1.0, 1.3], setup(g, S) {
+    const rear = S.arg === 'rear';
+    S.a = g.spawn('a', 'smith', [0, 0, 0, 0], { mode: 'fixed', base: 'choke' }); S.b = g.spawn('b', 'neo', [0, 0, rear ? 0.45 : 1.0, rear ? 0 : PI], { mode: 'fixed', base: 'choked' }); return S.a;
+  }, tick(g, t, S) { once(S, 1, t > 1.1, () => S.b.anim('struggle', { dur: 0.4, upper: true })); } },
   grab: fight({ foe: 'agent', go: (g, S, ML) => ML.startGrab(g.combat, S.e, S.a) }),
 };
 

@@ -29,11 +29,28 @@ export function strike(m, o) {
   if (o.wind) keys.push([o.windT ?? t * 0.45, o.wind, o.windE || 'out']);
   if (o.pre) keys.push(...o.pre);
   keys.push([t, o.hit, o.hitE || 'hit']);
-  keys.push([t + hold, o.after || o.hit, 'out']);
-  if (o.mid) keys.push([o.midT ?? t + hold + (m.dur - t - hold) * 0.45, o.mid, o.midE]);
+  const from = keys[keys.length - 2][1];
+  keys.push([t + hold, o.after || through(from, o.hit), 'out']);
+  const rest = m.dur - t - hold;
+  if (o.mid) keys.push([o.midT ?? t + hold + rest * 0.45, o.mid, o.midE]);
+  else if (!o.post && rest > 0.15 && o.settle !== false) keys.push([t + hold + rest * 0.62, settle(keys[keys.length - 1][1], end), 'out']);
   if (o.post) keys.push(...o.post);
   keys.push([m.dur, end, o.endE]);
   return K(m, keys, { lag: { hip: -0.025, spine: -0.012, head: 0.02 }, ...o.opt });
+}
+// Carry a blow a little past contact: the body keeps turning while the limb stays driven in.
+export function through(from, hit, k = 0.12) {
+  const ex = (a, b, s, max) => a.map((v, i) => b[i] + Math.max(-max, Math.min(max, (b[i] - v) * s)));
+  const s = P(hit, { hip: ex(from.hip, hit.hip, k, 0.025), rot: ex(from.rot, hit.rot, k, 5), spine: ex(from.spine, hit.spine, k * 1.5, 6) });
+  s.hip[1] -= 0.008;
+  return s;
+}
+// Most of the way home, with the weight sinking into the stance before it rises.
+export function settle(a, b, u = 0.8) {
+  const mx_ = (x, y) => x.map((v, i) => v + (y[i] - v) * u);
+  const s = P(b, { hip: mx_(a.hip, b.hip), rot: mx_(a.rot, b.rot), spine: mx_(a.spine, b.spine) });
+  s.hip[1] -= 0.018; s.spine[0] += 3;
+  return s;
 }
 export const sh = (v, x, y, z) => [v[0] + x, v[1] + y, v[2] + z];
 

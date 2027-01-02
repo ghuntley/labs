@@ -4,6 +4,7 @@ import { mannequin } from './mannequin.js';
 import { inflate, readPack } from '../../../../games/the-matrix/anim/codec.js';
 import { BODY, NB, Pose, HC } from '../../../../games/the-matrix/anim/skeleton.js';
 import { fingerPose, FINGER_BONES } from '../../../../games/the-matrix/anim/hands.js';
+import { rootAt, CLIP_META } from '../../../../games/the-matrix/anim/meta.js';
 
 const G = '../../../../games/the-matrix/';
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -178,7 +179,8 @@ window.P = {
     const p = new Pose(), p2 = new Pose();
     for (let r = 0; r < rows.length; r++) {
       const row = rows[r], c = clips[row.clip]; if (!c) { console.error('missing ' + row.clip); continue; }
-      const n = row.n || N, times = row.times || Array.from({ length: n }, (_, i) => (c.dur * i) / (c.loop ? n : Math.max(1, n - 1)));
+      const span = row.pair && o.whole ? Math.max(c.dur, CLIP_META[row.pair.clip]?.dur || 0) : c.dur;
+      const n = row.n || N, times = row.times && !(row.pair && o.whole) ? row.times : Array.from({ length: n }, (_, i) => (span * i) / (c.loop ? n : Math.max(1, n - 1)));
       dress(o.props === false ? '' : row.clip, fig);
       let fig2 = null, c2 = null;
       if (figs[1]) figs[1].fig.root.visible = false;
@@ -188,10 +190,15 @@ window.P = {
       for (let i = 0; i < times.length; i++) {
         const t = times[i]; c.sample(t, p); apply(fig, p);
         if (o.cast) { fig.teleport?.(); fig.update(1 / 30, {}); fig.update(1 / 30, {}); }
-        if (fig2) { c2.sample(Math.min(t, c2.dur), p2); apply(fig2, p2); if (o.cast) { fig2.teleport?.(); fig2.update(1 / 30, {}); } }
+        if (fig2) {
+          // the partner travels along its authored path
+          const tr = rootAt(row.pair.clip, t), yaw = row.pair.yaw ?? Math.PI, cs = Math.cos(yaw), sn = Math.sin(yaw);
+          fig2.root.position.set((row.pair.x || 0) + tr[0] * cs + tr[2] * sn, 0, row.pair.dist - tr[0] * sn + tr[2] * cs);
+          c2.sample(Math.min(t, c2.dur), p2); apply(fig2, p2); if (o.cast) { fig2.teleport?.(); fig2.update(1 / 30, {}); }
+        }
         const follow = row.follow ?? o.follow;
         let ctr = follow ? [p.p[0], Math.max(0.7, p.p[1] * 0.95), p.p[2]] : [0, o.cy ?? 0.95, 0];
-        if (row.pair) ctr = [0, 0.95, row.pair.dist / 2];
+        if (row.pair) ctr = [fig2.root.position.x / 2, 0.95, fig2.root.position.z / 2];
         if (o.focus) { const v = new THREE.Vector3(); fig.bones[o.focus].getWorldPosition(v); ctr = [v.x, v.y, v.z]; }
         sun.target.position.set(ctr[0], 0, ctr[2]); sun.position.set(ctr[0] + 2.5, 6, ctr[2] + 4);
         aim(row.view || o.view || 'q', ctr, row.dist || o.dist || (row.pair ? 6.5 : 4.6), o);

@@ -6,6 +6,8 @@ import { resolve, join } from 'node:path';
 import { serialize, deserialize } from 'node:v8';
 import { DEFS, CLIPS } from './lib/registry.mjs';
 import { encode } from './lib/encode.mjs';
+import { weight } from './lib/weight.mjs';
+import { feelFor } from './lib/feel.mjs';
 import { Seq, Pose, SRC, pos, B, despike } from './lib/motion.mjs';
 
 const here = import.meta.dirname, game = resolve(here, '../../../games/the-matrix');
@@ -37,9 +39,22 @@ for (const [n, d] of Object.entries(DEFS)) {
     if (Math.abs(seq.dur - m.dur) > 1e-3) { if (m.free) m.dur = r3(seq.dur); seq = seq.retime(m.dur, m.fps || Math.min(60, Math.max(15, Math.round(seq.fps)))); }
     seq.loop = !!m.loop;
     if (!seq.loop && !/spasm|electro|dodge/.test(n)) { const c = despike(seq, [...m.hits, ...(m.keep || [])]); if (c && process.env.VERBOSE) console.log('despiked', n, c); }
+    const feel = seq.src === 'keyed' && !process.env.NOFEEL && feelFor(n, d.group, m);
+    if (feel) weight(seq, feel);
     if (seq.loop) seq.f[seq.n - 1] = seq.f[0].clone();
-    for (const k of ['face', 'mask', 'add', 'seat', 'noik', 'air', 'gun', 'fade', 'fadeOut', 'end', 'start', 'kind', 'phys', 'keepHands', 'abs', 'full', 'lift', 'alt', 'holdAt', 'meet', 'flip', 'aimArm', 'turn', 'sip']) if (m[k] !== undefined) m.info[k] = m[k];
+    for (const k of ['face', 'mask', 'add', 'seat', 'noik', 'air', 'gun', 'fade', 'fadeOut', 'end', 'start', 'kind', 'phys', 'keepHands', 'abs', 'full', 'lift', 'alt', 'holdAt', 'meet', 'flip', 'aimArm', 'turn', 'sip', 'up', 'dir']) if (m[k] !== undefined) m.info[k] = m[k];
     if (m.hits.length) m.info.hits = m.hits;
+    // where each blow lands, for the runtime to steer it onto its target: [limb, x, y, z]
+    if (m.hits.length && m.limb && !m.pair && !/^(ground_pound|kick_door|throw)$/.test(n) && d.group !== 'gesture') {
+      const LIMBS = ['handL', 'handR', 'footL', 'footR', 'foreArmL', 'foreArmR', 'shinL', 'shinR'];
+      m.info.hit = m.hits.map((t, i) => {
+        const p = seq.at(t);
+        let l = m.limbs?.[i] || (i === 0 ? m.limb : null);
+        if (!l) l = LIMBS.slice(0, 4).map(b => [b, pos(p, b)]).filter(([b, e]) => b[0] === 'h' || e[1] > 0.3).sort((a, b) => b[1][2] - a[1][2])[0][0];
+        return [LIMBS.indexOf(l), ...pos(p, l).map(r2)];
+      }).filter(h => h[0] >= 0);
+      if (m.info.hit.length !== m.hits.length) delete m.info.hit;
+    }
     if (m.pair) m.info.pair = m.pair.clip;
     if (m.pair) m.info.pd = m.pair.dist;
     if (m.hold) m.info.h = 1;
@@ -62,7 +77,7 @@ for (const [n, d] of Object.entries(DEFS)) {
     out.limb = m.limb; out.reach = r2(e[2] + (m.limb.startsWith('hand') ? 0.08 : 0.1)); out.at = e.map(r2);
   }
   if (out.hits.length && !out.loop && m.cancel === undefined && /strikes|pairs/.test(d.group)) out.cancel = r2(Math.min(out.dur, out.hits[out.hits.length - 1] + Math.max(0.1, (out.dur - out.hits[out.hits.length - 1]) * 0.4)));
-  for (const k of ['cancel', 'pair', 'speed', 'end', 'start', 'fade', 'fadeOut', 'events', 'reach', 'limb', 'kind', 'turn', 'pose']) if (m[k] !== undefined) out[k] = m[k];
+  for (const k of ['cancel', 'pair', 'speed', 'end', 'start', 'fade', 'fadeOut', 'events', 'reach', 'limb', 'kind', 'turn', 'pose', 'dir', 'throws']) if (m[k] !== undefined) out[k] = m[k];
   if (info.v) out.speed = r2(info.v);
   if (!m.hidden) meta[n] = out;
   sources[n] = seq.src;

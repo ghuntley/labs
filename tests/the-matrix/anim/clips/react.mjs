@@ -1,6 +1,6 @@
 // Defence, hit reactions, knockdowns and deaths.
 import { def, section, P, mir, STAND, GUARD, GUARD_ONE, DOWN, DOWNED, PRONE, KNEEL, O, W, H, Hd, Mv, Air, AirP, UP, DN, FW, BK, LF, RT, K, add, sub, mul, solve, mocap, cutOf, over, env, bump, smooth, clamp, lerp, CH, pos, sk, wp, wq, Q, B, lq, setL, Seq, concat, hold, gen, edit, take, pDown, pProne, pGuard, pStand } from './common.mjs';
-import { G, g, fist, palmS, knife, chamber, chin, open, foot, sh } from './moves.mjs';
+import { G, g, fist, palmS, knife, chamber, chin, open, foot, sh, through, settle } from './moves.mjs';
 import { BLOCK } from './fight.mjs';
 section('react');
 
@@ -8,8 +8,10 @@ const NOLAG = { lag: { hip: 0, spine: 0, head: 0.03 } };
 // Snap into a pose, hold briefly, recover.
 const react = (m, hit, o = {}) => {
   const base = o.base || G, t = o.t ?? 0.08, keys = [[0, o.start || base], [t, hit, 'snap']];
-  keys.push([t + (o.hold ?? 0.08), o.after || hit, 'out']);
+  const h = t + (o.hold ?? 0.08);
+  keys.push([h, o.after || through(o.start || base, hit, 0.1), 'out']);
   if (o.mid) keys.push([o.midT ?? (t + m.dur) / 2 + 0.05, o.mid]);
+  else if (m.dur - h > 0.2) keys.push([h + (m.dur - h) * 0.6, settle(hit, o.end || base, 0.75)]);
   keys.push([m.dur, o.end || base]);
   return K(m, keys, { ...NOLAG, ...(o.opt || {}) });
 };
@@ -45,7 +47,9 @@ R_('guard_break', m => react(m, g({ hip: [0, 0.86, -0.18], rot: [-10, -15, 0], s
   L: O([0.6, 1.6, 0.05], { f: 'open', pole: [0.5, -1, 0] }), R: O([-0.6, 1.55, 0.0], { f: 'open', pole: [-0.5, -1, 0] }) }), { start: BLOCK, t: 0.1, hold: 0.25, mid: g({ hip: [0, 0.8, -0.12], spine: [15, 10, 0], ...loose }), midT: 0.6 }), { face: 'surprise' });
 
 // ---------------------------------------------------------------- blocks and parries
-const blk = (name, pose, o = {}) => def(name, m => K(m, [[0, o.base || G], [0.07, pose, 'snap'], [0.16, o.after || pose, 'out'], [m.dur, o.base || G]], NOLAG), { fade: 0.05, face: 'focus', ...o.meta });
+// A block meets the blow and gives a little under it.
+const give = (p, k = 1) => { const s = g({ hip: add(p.hip, [0, -0.025 * k, -0.04 * k]), spine: add(p.spine, [-5 * k, 0, 0]), head: add(p.head, [-5 * k, 0, 0]) }, p); s.L = { ...s.L, at: add(s.L.at, [0, 0, -0.05 * k]) }; return s; };
+const blk = (name, pose, o = {}) => def(name, m => K(m, [[0, o.base || G], [0.07, pose, 'snap'], [0.16, o.after || give(pose, o.give), 'out'], [m.dur, o.base || G]], NOLAG), { fade: 0.05, face: 'focus', ...o.meta });
 blk('block_high', g({ hip: [0, 0.84, -0.04], spine: [0, 25, 0], head: [8, 0, 0], L: O([0.02, 1.68, 0.32], { f: 'fist', dir: [-1, 0.3, 0.1], palm: [0, -0.3, 1], pole: [1, 0.2, 0.2] }), R: chin('R') }));
 blk('block_mid', g({ hip: [0, 0.82, -0.05], spine: [8, 0, 0], L: O([-0.08, 1.38, 0.36], { f: 'knife', dir: [-0.3, 1, 0.2], palm: [-1, 0, 0.3], pole: [0.3, -1, 0.3] }), R: chin('R', { f: 'knife' }) }));
 blk('block_low', g({ hip: [0, 0.78, -0.08], rot: [12, -30, 0], spine: [18, 5, 0], L: O([-0.02, 0.82, 0.4], { f: 'knife', dir: [-0.3, -1, 0.3], palm: [-0.5, 0, 1], pole: [1, 0.3, 0] }), R: chin('R') }));
@@ -58,8 +62,8 @@ const parry = (s, g_) => {
 def('parry_l', parry('L', 1), { fade: 0.05, face: 'focus' });
 def('parry_r', parry('R', -1), { fade: 0.05, face: 'focus' });
 // Effortless one-handed deflections.
-blk('block_one_a', g({ spine: [0, 18, 0], head: [0, 0, 4], L: O([0.3, 1.5, 0.42], { f: 'knife', dir: [0.5, 1, 0.3], palm: [1, 0, 0.3], pole: [0.4, -1, 0] }) }, GUARD_ONE), { base: GUARD_ONE, meta: { face: 'neutral' } });
-blk('block_one_b', g({ spine: [2, -5, 0], head: [2, 0, -3], L: O([-0.2, 1.3, 0.42], { f: 'knife', dir: [-0.6, 0.8, 0.3], palm: [-1, 0, 0.3], pole: [0.5, -1, 0.2] }) }, GUARD_ONE), { base: GUARD_ONE, meta: { face: 'neutral' } });
+blk('block_one_a', g({ spine: [0, 18, 0], head: [0, 0, 4], L: O([0.3, 1.5, 0.42], { f: 'knife', dir: [0.5, 1, 0.3], palm: [1, 0, 0.3], pole: [0.4, -1, 0] }) }, GUARD_ONE), { base: GUARD_ONE, give: 0.3, meta: { face: 'neutral' } });
+blk('block_one_b', g({ spine: [2, -5, 0], head: [2, 0, -3], L: O([-0.2, 1.3, 0.42], { f: 'knife', dir: [-0.6, 0.8, 0.3], palm: [-1, 0, 0.3], pole: [0.5, -1, 0.2] }) }, GUARD_ONE), { base: GUARD_ONE, give: 0.3, meta: { face: 'neutral' } });
 
 // ---------------------------------------------------------------- dodges
 const dodge = (g_) => m => {

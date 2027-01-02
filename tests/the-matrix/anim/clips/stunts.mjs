@@ -230,10 +230,10 @@ mv('combo3', 'handL', m => {
     [c - 0.07, sp(-215, { rot: [25, -215, 0], lookW: 0.6, fR: foot([0.2, 0.8, 0.4], [0, -0.5, 1], [0, 1, 0.3], [0, 1, 0.3]) }), 'lin'],
     [c, SPIN, 'lin'], [c + 0.07, g({ rot: [18, -290, -18], fR: { at: [-0.3, 1.38, 0.9] }, fL: { yaw: -260, step: 0 } }, SPIN), 'out'],
     [m.dur, g({ rot: [4, -398, 0], fL: { yaw: -372 }, fR: { yaw: -422 } })]], { lag: { hip: -0.02, spine: -0.01, head: 0.02 } });
-});
+}, { limbs: ['handL', 'foreArmR', 'footR'] });
 
 // ---------------------------------------------------------------- wire-fu
-// `lift` = [t0, t1, metres] of baked height. The runtime gives it back when the carrier lifts the actor.
+// `lift` = [t0, t1, metres] of baked height. The runtime gives it back when a script lifts the actor.
 const LOAD = g({ hip: [0, 0.68, 0.05], rot: [20, -25, 0], spine: [12, 10, 0], L: O([0.3, 1.0, 0.1], { f: 'fist' }), R: O([-0.3, 1.0, -0.2], { f: 'fist' }), fR: { pitch: 30 } });
 const LANDG = g({ hip: [0, 0.7, 0], rot: [14, -30, 0], spine: [14, 12, 0] });
 const airG = o => fly({ look: [0, 1.5, 5], lookW: 1, ch: { look: 0.5 }, ...o });

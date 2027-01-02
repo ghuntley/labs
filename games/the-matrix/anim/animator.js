@@ -12,6 +12,7 @@ import { styleFor, EMO_TALK } from './style.js';
 import { TUNE as T } from './tuning.js';
 import { procedural } from './procedural.js';
 import { props, faceMarks } from './props.js';
+import { fight, SPENT } from './fight.js';
 
 const _q = new Float64Array(4);
 const SPINES = [SPINE, CHEST, UCHEST];
@@ -103,7 +104,7 @@ export class Animator {
     const end = this.actClip?.m.end;
     if (end) { this.lastLow = postureOf(this.clip(end)); this.lastLowC = end; this.lastLowT = 0; this.lastLowAt = this.rp ? [this.rp[0], this.rp[2]] : [0, 0]; if (!isLow(this.lastLow)) this.lastLow = null; }
     this.vic = null; this.partner = null; this.seatOver = null; this.baseFlip = this.actFlip = false; this.upFlip = false;
-    this.phoneT = this.phoneT || 0; this.addOn = false; this.liftOff = 0; this.shift = [0, 0, 0]; this.shiftYaw = 0; this.flyPitch = 0; this.flyBank = 0; this.juggle = 0;
+    this.phoneT = this.phoneT || 0; this.addOn = false; this.liftOff = 0; this.shift = [0, 0, 0]; this.shiftYaw = 0; this.held3 = [0, 0, 0, 0]; this.staged = false; this.link = null; this.spent = null; this.flyPitch = 0; this.flyBank = 0; this.juggle = 0;
     this.fresh = true; this.time = this.rand() * 10; this.inert.on = false;
     this.baseKey = ''; this.baseT = this.rand() * 5; this.phase = this.rand(); this.moveW = 0; this.speed = 0; this.dir = 0; this.moving = false;
     this.actSeq = -1; this.act = null; this.actClip = null; this.actT = 0; this.actMode = '';
@@ -301,7 +302,7 @@ export class Animator {
   evaluate(dt, a) {
     const P = this.pose;
     this.gun = gunOf(a);
-    const act = this.pairedAct(a, dt) || (a.act && a.act.clip ? a.act : null);
+    const pa = this.pairedAct(a, dt), act = pa === SPENT ? null : pa || (a.act && a.act.clip ? a.act : null);
     if (this.lastLow) this.lastLowT += dt;
     if (act && /_fire$|shoot/.test(act.clip)) this.aimHold = T.aimHoldSec; else this.aimHold -= dt;
     this.aiming = !!((a.aim && (a.aim.w ?? 1) > 0.05) || this.aimHold > 0);
@@ -310,7 +311,7 @@ export class Animator {
     if (this.cut !== undefined) { fade = Math.max(fade, this.cut); this.cut = undefined; }
 
     // ---- base
-    let baseName = this.adaptBase(a, this.resolveBase(a));
+    let baseName = this.holdBase(a, this.adaptBase(a, this.resolveBase(a)));
     let base = this.clip(baseName) || this.clip(a.base) || this.clip('idle');
     if (base && base.name !== baseName && !this.clip(baseName)) baseName = base.name;
     this.rememberBase(a, base);
@@ -396,6 +397,8 @@ export class Animator {
       this.lastEnd = prev?.m.end;
       if (prev && prevMode === 'full' && prev.m.end) { const e = postureOf(this.clip(prev.m.end)); if (isLow(e)) { this.lastLow = e; this.lastLowC = prev.m.end; this.lastLowT = 0; this.lastLowAt = [this.rp[0], this.rp[2]]; } }
       this.actSeq = seq; this.act = act; this.actClip = act ? this.resolveAct(act.clip, a) : null;
+      // repeated bursts of the same struggle run on as one
+      this.runOn = this.actClip && this.actClip === prev && /^struggle/.test(this.actClip.name) ? this.actT : 0;
       this.juggle = 0; this.airFor = act?.t || 0; this.holdT = 0; this.y0 = this.rp[1];
       if (!act) this.partner = null;
       if (this.actClip) {
@@ -423,7 +426,7 @@ export class Animator {
         let f = userFade ?? m.fade ?? (m.hits ? T.strikeFadeSec : m.add === 1 ? T.hitFadeSec : T.fadeSec);
         if (userFade !== null && m.fade !== undefined && act.root === false) f = Math.min(userFade, m.fade);
         sharp = !!(m.hits || m.add || f < 0.1);
-        if ((mode !== 'add' && mode !== 'kick') || prevMode === 'full') fade = f;
+        if (((mode !== 'add' && mode !== 'kick') || prevMode === 'full') && !this.runOn) fade = f;
         if (m.gun === 'fire' && prev && prev.m.gun === 'fire') fade = -1;
         if (mode === 'add') c.frame(0, this.ref);
         this.auto = null;
@@ -458,6 +461,7 @@ export class Animator {
         else if (this.juggle === 1) { this.juggle = 2; this.landT = 0.72; this.cut = 0.06; }
         if (this.juggle === 2) { this.landT += dt * 1.3; t = Math.min(c.dur, this.landT); }
       }
+      if (this.runOn && c.loop) t += this.runOn;
       this.actT = t;
       const S = this.tmp;
       c.sample(t, S, this.lod < 2);
@@ -562,4 +566,4 @@ export class Animator {
     return this.pick(fam && 'talk_' + fam, fam && alt && 'talk_' + alt, this.rand() < 0.5 ? 'talk_2' : 'talk', 'talk');
   }
 }
-Object.assign(Animator.prototype, procedural, context, props);
+Object.assign(Animator.prototype, procedural, context, props, fight);

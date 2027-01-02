@@ -1,5 +1,5 @@
 // Render contact sheets.
-//   node sheet.mjs out.jpg clip1,clip2|/regex/ [--view q] [--n 8] [--w 200] [--h 240] [--src] [--cast neo] [--pair] [--per 4] [--at 0.5]
+//   node sheet.mjs out.jpg clip1,clip2|/regex/ [--view q] [--n 8] [--w 200] [--h 240] [--src] [--cast neo] [--pair [--whole]] [--per 4] [--at 0.5]
 // --src reads retargeted mocap from $MX_SRC/lib (names like rm_walk_neutral, am2_E1_JabLeft, c140_01, u1_Roll).
 import { readdirSync } from 'node:fs';
 import { writeFileSync } from 'node:fs';
@@ -44,5 +44,5 @@ for (const n of names) for (const view of views) {
   rows.push(r);
 }
 const num = k => (A[k] !== undefined ? +A[k] : undefined);
-await b.shot(out, 'sheet', { rows, n: N, w: num('w'), h: num('h'), dist: num('dist'), cy: num('cy'), per: num('per'), cast: A.cast, cast2: A.cast2, focus: A.focus, follow: !!A.src || !!A.follow, props: !A.noprops });
+await b.shot(out, 'sheet', { rows, n: N, w: num('w'), h: num('h'), dist: num('dist'), cy: num('cy'), per: num('per'), cast: A.cast, cast2: A.cast2, focus: A.focus, follow: !!A.src || !!A.follow, whole: !!A.whole, props: !A.noprops });
 await b.close();
