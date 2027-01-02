@@ -10,8 +10,9 @@ import r3 from '../acts/act3/index.js';
 import r4 from '../acts/act4/index.js';
 import { PICTURES, IMAGES } from '../view/art.js';
 import shared from '../view/images.js';
+import { district } from '../core/shift.js';
 
-export const sets = { ...base };
+export const sets = { ...base, district };
 export const story = {};
 export const images = { ...shared };
 for (const ch of [...a1, ...a2, ...a3, ...a4]) story[ch.id] = ch;

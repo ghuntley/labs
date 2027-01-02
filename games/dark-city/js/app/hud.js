@@ -22,6 +22,11 @@ export class Hud {
   clue(t, x) { this.text('cluet', t); this.text('cluex', x); this.vis('clue', true); this.clueT = 6; }
   hint(t, dur = 7) { this.text('hint', t); this.hintT = t ? dur : 0; }
   feed(t) { const f = $('feed'), li = el('li', '', t); f.prepend(li); while (f.children.length > 4) f.lastChild.remove(); setTimeout(() => li.remove(), 5000); }
+  heard(c) {
+    const box = $('heard'); if (!c?.text || box.lastChild?.dataset.t === c.text) return;
+    const li = el('li', '', `${c.pan < -0.35 ? '‹ ' : ''}[${c.text}]${c.pan > 0.35 ? ' ›' : ''}`); li.dataset.t = c.text; box.append(li);
+    while (box.children.length > 3) box.firstChild.remove(); setTimeout(() => li.remove(), 3000);
+  }
   key(a, dev) { return dev === 'touch' ? '' : dev === 'pad' ? PAD[a] || '' : keyName(this.prefs.keys[a]?.[0]); }
 
   update(g, dt, dev, stage, peers = []) {
@@ -62,10 +67,14 @@ export class Hud {
     const ln = g.line, showSub = ln && ln.t < ln.dur + 0.3 && (this.prefs.subs || !ln.voiced);
     this.vis('subs', showSub);
     if (showSub) {
-      if (this.line !== ln) { this.line = ln; this.pages = pages(ln.l.text, this.W < 600 ? 80 : 120); }
+      if (this.line !== ln) { this.line = ln; this.pages = pages(ln.l.text, this.W < 600 ? 72 : this.H < 500 ? 90 : 120); }
       this.text('who', ln.name); this.text('line', this.pages[pageAt(this.pages, ln.t / ln.dur)]); this.cls('subs', 'inner', ln.inner);
     }
     const talking = live && !g.choice && (k === 'cut' || !!t.sub || (k === 'choose'));
+    if (this.H >= this.W && (this.underT = (this.underT || 0) - dt) <= 0) { // keep the dock below the corners in portrait
+      this.underT = 0.25; const b = $('banner'), y = Math.round(Math.max($('tl').getBoundingClientRect().bottom, $('tr').getBoundingClientRect().bottom, this.bannerT > 0 ? b.getBoundingClientRect().bottom : 0) + 8);
+      if (y !== this.under) { this.under = y; $('hud').style.setProperty('--under', y + 'px'); }
+    }
     this.vis('talkbar', talking && !this.quiet); this.cls('hud', 'talking', talking);
 
     // choices
