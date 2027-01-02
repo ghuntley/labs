@@ -92,6 +92,9 @@ try {
     await begin(a);
     assert.equal(await ev(a, () => TM.view.opts.shake), 0);
     await wait(a, () => TM.sound.ctx?.state === 'running' && TM.sound.cur?.s);
+    // a key pressed at once after Begin belongs to the game and cannot press Begin again
+    await ev(a, () => { TM.sim.lock = 0.5; }); await a.keyboard.press('Space'); await ev(a, () => document.getElementById('go-card').click());
+    assert.equal(await a.locator('.inst').count(), 1);
     // timed pulses with the keyboard
     for (let i = 0; i < 4; i++) { await wait(a, () => TM.sim.lock <= 0); await ev(a, () => { TM.sim.needle = TM.sim.zone; TM.sim.period = 1e6; }); await a.keyboard.press('Space'); await wait(a, (i) => TM.sim.hits === i + 1, i); }
     await a.waitForSelector('#card .pts:text("+")'); await a.click('#go-card'); await begin(a);

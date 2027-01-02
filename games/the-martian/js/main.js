@@ -183,7 +183,7 @@ function showRes(r) {
   $('res').replaceChildren(...[r.food ? h('span', { title: 'Food lasts until this sol' }, 'FOOD TO SOL ', h('b', { text: r.food })) : null, r.water ? h('span', null, 'WATER ', h('b', { text: r.water + ' L' })) : null].filter(Boolean));
 }
 function start(s) {
-  if (s !== sim) return;
+  if (s !== sim || panel) return;
   let mute = !!s.past;
   panel = makePanel(s, { prefs, input, key: K, present: (w) => !!view.stage?.cast[w], voice: QUICK || isAction(s.beat) ? null : voiceApi, voiced: () => !mute && vox.audible, resumed: !!s.past });
   if (s.past) { for (const e of s.past) panel.on(e); mute = false; s.past = null; panel.resume?.(); }
@@ -198,14 +198,14 @@ function reframe(snap) { const L = hud.layout; if (L.dirty || snap) { view.frame
 function card({ cls = '', kicker, title, text, pts, notes, stats, go, alt, lines = [], carry, beat }) {
   const c = $('card'), inner = c.firstElementChild; c.className = cls; c.hidden = false;
   lines = lines.filter(Boolean);
-  const g = h('button', { class: 'primary', id: 'go-card', type: 'button', onclick: () => { sound.play('ui'); closeCard(); if (!carry || !vox.audible) vox.q.stop(); go[1](); } }, go[0]);
+  const g = h('button', { class: 'primary', id: 'go-card', type: 'button', onclick: () => { if (cardGo !== g) return; sound.play('ui'); closeCard(); if (!carry || !vox.audible) vox.q.stop(); go[1](); } }, go[0]);
   const body = lines.length ? h('p', null, lines.map((l, i) => [i ? ' ' : null, h('span', { 'data-v': l.id }, said(l.parts))])) : text ? h('p', { text }) : null;
   const nl = notes?.length && beat ? notes.map((_, i) => ({ ...noteLine(beat, i), gap: T.voiceNoteGapS })) : [];
   const all = [...lines, ...nl].filter((l) => hasVoice(l.id));
   const head = h('div', { class: 'cardhead' }, h('div', { class: 'lbl', text: kicker }), h('h2', { text: title }), body, pts != null ? h('div', { class: 'pts', text: pts }) : null,
     stats ? h('dl', { class: 'stats' }, stats.flatMap(([k, v]) => [h('dt', { text: k }), h('dd', { text: v })])) : null);
   inner.replaceChildren(...[h('div', { class: 'scroll cardbody' }, head, notes?.length ? h('div', { class: 'notes' }, notes.map((n, i) => noteEl(n, nl[i], () => vox.q.play(nl.slice(i))))) : null),
-    h('div', { class: 'row' }, g, alt ? h('button', { type: 'button', id: 'alt-card', onclick: () => { sound.play('back'); closeCard(); vox.q.stop(); alt[1](); } }, alt[0]) : null,
+    h('div', { class: 'row' }, g, alt ? h('button', { type: 'button', id: 'alt-card', onclick: () => { if (cardGo !== g) return; sound.play('back'); closeCard(); vox.q.stop(); alt[1](); } }, alt[0]) : null,
       all.length && vox.audible && !QUICK ? h('button', { type: 'button', id: 'replay', class: 'icon', 'aria-label': 'Stop or replay narration', title: 'Stop or replay narration (R)', html: SPEAKER_ICON, onclick: () => { if (vox.q.busy) vox.q.stop(); else vox.q.play(all.map((l) => ({ ...l, from: 0 }))); } }) : null)].filter(Boolean));
   cardGo = g; c.dataset.t = performance.now();
   if (!QUICK && vox.audible && all.length) vox.q.play(prefs.readNotes ? all : lines, T.voiceCardDelayS);
@@ -213,7 +213,7 @@ function card({ cls = '', kicker, title, text, pts, notes, stats, go, alt, lines
   reframe(phase === 'card');
   if (!coarse) g.focus({ preventScroll: true });
 }
-function closeCard() { $('card').hidden = true; cardGo = null; if (hud) hud.layout.dirty = true; }
+function closeCard() { const c = $('card'); if (c.contains(document.activeElement)) document.activeElement.blur(); c.hidden = true; cardGo = null; if (hud) hud.layout.dirty = true; }
 const noteEl = (n, l, play) => {
   const e = h('div', { class: 'entry', 'data-v': l?.id }, h('small', { text: n.p ? 'p. ' + n.p : '' }), h('b', { text: n.title }), h('p', null, l ? said(l.parts) : n.text));
   if (l && play && hasVoice(l.id) && vox.audible && !QUICK) { e.classList.add('hear'); e.setAttribute('role', 'button'); e.tabIndex = 0; e.title = 'Listen'; e.addEventListener('click', play); e.addEventListener('keydown', (k) => { if (k.key === 'Enter' || k.key === ' ') { k.preventDefault(); play(); } }); }
@@ -654,6 +654,8 @@ function bindUi() {
   on('logbtn', openLog); on('log2', () => openDlg('dlg-log'));
   on('nettoggle', () => toggleCrew()); on('aid', () => sendAid(0));
   bindHold($('prompt'), input, 'act');
+  // a HUD button clicked with the mouse must not keep the focus and swallow the next Space
+  $('hud').addEventListener('click', (e) => { const b = e.target.closest?.('#tr button'); if (b && e.detail && input.enabled) b.blur(); });
   $('scene').addEventListener('click', () => {
     if (!$('crew').hidden) { toggleCrew(false); return; }
     if (screen === 'play' && phase === 'play' && sim?.beat.kind === 'talk') $('next')?.click();

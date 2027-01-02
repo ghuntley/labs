@@ -41,7 +41,7 @@ export class Input {
     if (a === 'pause' || a === 'log') { if (!e.repeat && this.onMenu?.(a)) e.preventDefault(); return; }
     if (!this.enabled) { if (!e.repeat) this.onKey?.(e); return; }
     if (!a) return;
-    if (e.target.closest?.('button') && (e.code === 'Enter' || e.code === 'Space')) return;
+    if (e.target.closest?.('button') && !e.target.closest('[hidden]') && (e.code === 'Enter' || e.code === 'Space')) return;
     e.preventDefault(); if (!e.repeat) this.press(a);
   }
   press(a) { if (!this.held.has(a)) { this.hit.add(a); this.order.push(a); } this.held.add(a); if (a === 'aid' || a === 'wave') this.onMenu?.(a); }
