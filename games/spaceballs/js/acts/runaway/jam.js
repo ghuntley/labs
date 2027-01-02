@@ -4,7 +4,7 @@ import { v3, vadd, vmix, lerp } from '../../core/util.js';
 
 // The car hangs in the beam beneath Spaceball One.
 function snared(g, drop = 120) {
-  const big = g.ship('sb1', 'spaceball1', [0, 0, 0]), bay = big.mark('bay');
+  const big = g.ship('sb1', 'spaceball1', [0, 0, 0], { st: { bay: 1 } }), bay = big.mark(big.def.marks.beam ? 'beam' : 'bay');
   const c = g.ship('car', 'mercedes', [bay.x, bay.y - drop, bay.z + drop * 0.8], { yaw: 0.6 });
   const beam = g.emitter('tractor', bay, { to: c, scale: 3 });
   return { big, c, bay, beam };
@@ -12,7 +12,12 @@ function snared(g, drop = 120) {
 
 const caught = scene('caught', 'Going in reverse', 20, [1189, 1206], 'space', async g => {
   g.music('tension');
-  const { c, bay } = snared(g);
+  // Try to outrun the beam. Nobody outruns the beam.
+  const { c, bay, beam } = snared(g);
+  beam.stop(); c.place([bay.x + 150, bay.y - 10, bay.z - 700], 0);
+  await g.play('fly', { text: 'Outrun Spaceball One', ship: c, path: [[c.x, c.y, c.z], [c.x + 10, c.y - 20, c.z + 300], [c.x - 10, c.y - 60, c.z + 600], [c.x - 60, c.y - 100, c.z + 850]], speed: 65, rings: 8, hazards: 0, chaser: 'fighter', chaserLabel: 'Lead', fire: false, soft: true, hpLabel: 'Paintwork', box: [12, 7] });
+  c.place([bay.x, bay.y - 120, bay.z + 96], 0.6); c.pitch = c.roll = 0;
+  g.emitter('tractor', bay, { to: c, scale: 3 });
   c.move({ to: vmix(c, bay, 0.3) }, 6, 'linear'); g.sfx('tractor');
   await g.cut(async () => {
     await g.shipShot(c, { a: 0.2, a2: 0.5, d: 5, d2: 4, h: -0.5, dur: 3.5, fov: 60, look: [0, 1, 0] });
@@ -31,10 +36,10 @@ const spotted = scene('spotted', 'Bad Barf', 21, [1206, 1250], 'rv', async g => 
     await g.talk('spotted', { cover: cabin(g), grab: async () => { g.cam.shot('cab'); barf.do('reach'); await g.wait(0.35); starr.do('grab'); g.sfx('slap'); await g.wait(0.4); barf.set('ears', 0); } });
   });
   g.possess(starr, { control: 'none' }); g.cam.shot('cab');
-  await g.play('steps', { text: 'Prepare the secret weapon', steps: [
+  await g.play('steps', { text: 'Prepare the secret weapon', list: true, steps: [
     { label: 'Arm the launcher', fn: () => starr.do('press') },
     { label: 'Select raspberry', button: 'b', fn: () => { barf.do('press'); g.toast('Strawberry rejected'); } },
-    { label: 'Lower the scope', button: 'c', sfx: 'servo', fn: () => { g.props.get('scope')?.tween({ down: 1 }, 1); } },
+    { label: 'Lower the scope', button: 'c', kind: 'hold', dur: 0.8, sfx: 'servo', onK: (g, s, k) => g.props.get('scope')?.set('down', k), fn: () => { g.props.get('scope')?.set('down', 1); } },
   ] });
   await g.chat('scope', { cover: cabin(g) });
 });
@@ -48,10 +53,8 @@ const scope = scene('scope', 'One jar of raspberry', 21, [1250, 1291], 'space', 
   g.after(1, () => g.bark('scopeBarks.1'));
   e.hide();
   g.cam.shot({ pos: g.pos(e), at: dish, fov: 30 });
-  g.screen({ kind: 'scope' });
   const mark = g.prop('dish', { at: dish, shape: 'none' });
-  await g.play('aim', { text: 'Jam the radar', hint: 'Hold steady and fire the jam.', targets: [{ thing: mark, r: 0.14 }], wobble: 0.12, single: true, gap: 1.2, fx: 'splat', impact: 'splat', color: 0xc01030, sfx: 'splat', scale: 20, barks: { miss: 'scopeBarks' } });
-  g.screen(null);
+  await g.play('aim', { text: 'Jam the radar', hint: 'Hold the sight on the dish to lock on, then fire the jam.', preset: 'jam', targets: [{ thing: mark, r: 0.14 }], wobble: 0.08, single: true, gap: 1.2, color: 0xc01030, scale: 20, barks: { miss: 'scopeBarks' } });
   await g.cut(async () => {
     e.show(); e.face(dish);
     const jar = g.item('jam', e.mark('nose'), { scale: 6 });
@@ -86,8 +89,8 @@ const trouble = scene('trouble', 'Bleeps, sweeps and creeps', 22, [1291, 1361], 
   await g.chat('bleeps', { upto: 8, bleeps: demo('bleeps'), sweeps: demo('sweeps') });
   await demo('creeps')();
   g.group([radar, helmet, sandurz]);
-  await g.play('rhythm', { text: 'Demonstrate the bleeps, the sweeps and the creeps', bpm: 100, pattern: 'a.a.b.b.c.a.b.c.abc', names: ['Bleep', 'Sweep', 'Creep'], sfx: ['bleeps', 'sweeps', 'creeps'],
-    onBeat: (g, s, i, r) => { radar.do(r === 'miss' ? 'shrug' : ['point', 'wave', 'twirl'][i % 3], { upper: true }); if (i % 4 === 3) helmet.do('facepalm'); } });
+  await g.play('rhythm', { text: 'Demonstrate the bleeps, the sweeps and the creeps', style: 'radar', act: ['point', 'wave', 'twirl'],
+    onBeat: (g, s, i, r) => { if (i % 4 === 3) helmet.do('facepalm'); } });
   await g.cut(async () => {
     await g.say('bleeps.9');
     await g.wait(0.4);
@@ -105,4 +108,4 @@ const trouble = scene('trouble', 'Bleeps, sweeps and creeps', 22, [1291, 1361], 
   });
 });
 
-export default { id: 'jam', cast: ['starr', 'barf', 'vespa', 'dot', 'helmet', 'sandurz', 'radar', 'trooper:crew'], models: ['spaceball1', 'mercedes', 'eagle5'], optional: ['scopeBarks'], scenes: [caught, spotted, scope, trouble] };
+export default { id: 'jam', cast: ['starr', 'barf', 'vespa', 'dot', 'helmet', 'sandurz', 'radar', 'trooper:crew'], models: ['spaceball1', 'mercedes', 'eagle5', 'fighter'], optional: ['scopeBarks'], scenes: [caught, spotted, scope, trouble] };

@@ -1,5 +1,5 @@
 // 29. Check the Cookie.
-import { scene, cab, cabin, wedding, pump } from '../../core/blocking.js';
+import { scene, cab, cabin, wedding } from '../../core/blocking.js';
 import { v3, vadd } from '../../core/util.js';
 
 const again = scene('again', 'Take two', 96, [5070, 5108], 'grounds', async g => {
@@ -20,7 +20,7 @@ const cookie = scene('cookie', 'Check the cookie', 98, [5108, 5186], 'rv', async
   const { starr, barf } = cab(g), cover = cabin(g), o = { cover, turn: false };
   await g.chat('hungry', { ...o, upto: 5, each: L => { if (L.id === 'hungry.3') { starr.do('give', { upper: true }); barf.hold('cookie'); } } });
   g.possess(barf, { control: 'none' }); g.cam.frame(barf, 'close');
-  await g.act('Crack open the fortune cookie', null, { kind: 'tap', quiet: false });
+  await g.play('mash', { text: 'Crack open the fortune cookie', label: 'Squeeze', goalLabel: 'Cracking', need: 14, sfx: 'crunch', onPress: (g, s, n) => { if (n % 3 === 1) barf.do('bump', { upper: true }); g.fx('crumbs', { at: barf.chest, scale: 0.2 }); } });
   let yogurt, aura;
   await g.cut(async () => {
     await g.talk('hungry', { ...o, after: 5, crack: async () => {
@@ -48,16 +48,16 @@ const fuel = scene('fuel', 'Liquid Schwartz', 98, [5186, 5226], 'rv', async g =>
   await g.chat('fuel', { ...o, upto: 2 });
   g.possess(barf, { control: 'none' }); g.cam.shot('cab');
   await g.act('Open the glove box');
-  await g.chat('fuel', { ...o, after: 2, upto: 4, open: async () => { barf.do('reach', { upper: true }); g.sfx('click'); await g.prop('glovebox').tween({ open: 1 }, 0.4); barf.hold('can'); g.fx('glitter', { at: barf.chest, color: 0xffc040, scale: 0.5 }); } });
+  await g.chat('fuel', { ...o, after: 2, upto: 4, open: async () => { barf.do('reach', { upper: true }); g.sfx('click'); await g.prop('glovebox').tween({ open: 1 }, 0.4); g.prop('glovebox').set('empty', 1); barf.hold('can'); g.fx('glitter', { at: barf.chest, color: 0xffc040, scale: 0.5 }); } });
   g.take(barf, { walk: true, at: g.free('aisle') });
   g.merch('m', g.free('rear'), 'Spaceballs: the Schwartz air freshener');
   await g.use('tank', 'Open the reserve tank', { text: 'Pour the liquid Schwartz into the reserve tank', r: 1.5 });
   const tank = g.prop('tank'); tank.tween({ open: 1 }, 0.4);
   barf.pose('kneel'); g.cam.frame(barf, 'medium', { angle: 1.2 });
   const glow = g.emitter('glitter', tank, { color: 0xffc040 });
-  await g.play(pump, { text: 'Fill her up', label: 'Pour', goalLabel: 'Reserve tank', need: 12, sfx: 'pour', decay: 0.03, onK: (g, s, k) => { tank.set('glow', k); glow.k = k; } });
+  await g.play('mash', { text: 'Fill her up', label: 'Pour', goalLabel: 'Reserve tank', need: 12, sfx: 'pour', decay: 0.03, onK: (g, s, k) => { tank.set('glow', k); glow.k = k; } });
   await g.cut(async () => {
-    await g.talk('fuel', { ...o, after: 4, pour: async () => { g.sfx('pour'); g.fx('glitter', { at: tank, color: 0xffc040 }); await g.wait(0.8); }, each: L => { if (L.id === 'fuel.7') { barf.hold(null); tank.set('open', 0); glow.stop(); barf.place('copilot'); barf.pose('sit'); } } });
+    await g.talk('fuel', { ...o, after: 4, pour: async () => { g.sfx('pour'); g.fx('glitter', { at: tank, color: 0xffc040 }); await g.wait(0.8); }, each: L => { if (L.id === 'fuel.7') { barf.hold(null); tank.set('open', 0); glow.stop(); tank.set('glow', 0); barf.place('copilot'); barf.pose('sit'); } } });
   });
   await g.stage('space');
   await g.play('fly', { text: 'Lay some rubber on the cosmos', preset: 'uturn', len: 1600, soft: true, st: { hyper: 1 } });
@@ -85,7 +85,7 @@ const apes = scene('apes', 'So much for the neighborhood', 100, [5226, 5285], 'b
   g.cam.drive(c => { c.at = v3(lead.x, lead.y + 2, lead.z + 4); c.pos = v3(lead.x + 5, lead.y + 3, lead.z - 8); c.fov = 55; });
   const z0 = lead.z, z1 = g.mark('stop').z;
   for (const r of riders) r.horse.set('gallop', 1);
-  await g.play(pump, { text: 'Ride out to investigate the wreck', label: 'Gallop', goalLabel: 'Beach', need: 16, decay: 0, sfx: 'gallop', par: 6,
+  await g.play('mash', { text: 'Ride out to investigate the wreck', label: 'Gallop', goalLabel: 'Beach', need: 16, decay: 0, sfx: 'gallop', par: 6,
     onK: (g, s, k, dt) => { s.d = (s.d || 0) + (k - (s.d || 0)) * Math.min(1, dt * 3); for (const r of riders) { r.horse.z = z0 + (z1 - z0) * s.d - r.dx; r.horse.y = g.world.ground(r.horse.x, r.horse.z); } } });
   for (const r of riders) { r.horse.set('gallop', 0); r.horse.z = z1 - r.dx; r.horse.y = g.world.ground(r.horse.x, r.horse.z); r.horse.face(head); r.a.syncRide(); }
   g.sfx('neigh');

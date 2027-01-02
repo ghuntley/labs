@@ -3,7 +3,7 @@ import { scene, bridge, jolt } from '../../core/blocking.js';
 import { orbit, crew, hover } from './common.js';
 import { v3, vadd, vsub, vnorm } from '../../core/util.js';
 
-const ALARM = { stage: { variant: 'alarm' } };
+const ALARM = { stage: { variant: 'maidAlarm' } };
 const clock = (g, t) => g.screen({ kind: 'readout', title: 'SELF DESTRUCT', rows: [t, 'HAVE A NICE DAY'], color: '#ff4030', blink: true });
 function panic(g, men) {
   for (const a of men) { a.pose('panic'); a.solid = false; }
@@ -39,7 +39,7 @@ const red = scene('red', 'Abandon ship!', 81, [4590, 4662], 'bridge', async g =>
   C.starr.pose('idle'); C.starr.place(g.free('aisle'));
   await g.chat('aboard', { ...o, upto: 2, each: L => { if (L.id === 'aboard.2') { C.starr.place('pilot'); C.starr.pose('drive'); } } });
   g.possess(C.starr, { control: 'none' }); g.cam.shot('cab');
-  await g.play('steps', { text: 'Get us out of here', limit: 4, steps: [{ label: 'Full throttle', sfx: 'lever', fn: () => { g.bark('aboard.3', { force: true }); g.prop('lever').tween({ on: 1 }, 0.3); } }, { label: 'Hyperjets', button: 'b', sfx: 'ignite', fn: () => g.bark('aboard.4', { force: true }) }] });
+  await g.play('steps', { text: 'Get us out of here', limit: 4, steps: [{ label: 'Full throttle', sfx: 'lever', fn: () => { g.bark('aboard.3', { force: true }); g.prop('lever').tween({ on: 1 }, 0.3); } }, { label: 'Hyperjets', button: 'b', sfx: 'ignite', fn: () => g.bark('aboard.4', { force: true }) }], gap: 1 });
   await g.cut(async () => { g.cam.shot('cab'); jolt(g, 0.8); g.rumble(1.5, 0.5, 'warp'); for (const a of Object.values(C)) a.do?.('recoil', { upper: true }); await g.wait(1.5); });
 }, ALARM);
 
@@ -95,7 +95,7 @@ const boom = scene('boom', 'Have a pleasant afternoon', 86, [4772, 4810], 'space
   g.music('escape');
   await g.play('fly', { text: 'Race out of the ear canal before it blows', preset: 'escape', curve: 'weave', len: 1300, soft: true, onAt: [{ at: 0.05, fn: () => g.bark('run.1', { force: true }) }, { at: 0.55, fn: () => g.bark('run.2', { force: true }) }] });
   await g.cut(async () => {
-    await g.stage('bridge', { variant: 'alarm' });
+    await g.stage('bridge', { variant: 'maidAlarm' });
     const B = bridge(g, { crew: 0, skroob: true, cap: true, visor: 1 }), trio = [B.sandurz, B.skroob, B.helmet];
     trio.forEach((a, i) => { a.place(g.at('mid', (i - 1) * 0.9, 0, Math.PI)); a.pose('cower'); });
     clock(g, '0:04'); g.group(trio, { yaw: Math.PI, d: 4 });

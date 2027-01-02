@@ -1,5 +1,5 @@
 // 25. In One Ear.
-import { scene, flight, timing } from '../../core/blocking.js';
+import { scene, flight, timing, setFx } from '../../core/blocking.js';
 import { orbit, crew, hover } from './common.js';
 import { v3, vadd, vsub, vnorm } from '../../core/util.js';
 
@@ -15,10 +15,10 @@ const ear = scene('ear', 'In one ear', 76, [4129, 4168], 'space', async g => {
   const C = crew(g), o = { cover: C.cover, turn: false };
   await g.chat('lights', { ...o, upto: 2 });
   g.possess(C.barf, { control: 'none' }); g.cam.shot('cab');
-  await g.act('Kill the cabin lights', () => { g.sfx('switch'); g.post({ fade: 0.85 }, 0.2); });
+  await g.act('Kill the cabin lights', () => { g.sfx('switch'); g.post({ fade: setFx(g, 'lights', 0) ? 0.5 : 0.85 }, 0.2); });
   await g.wait(0.6);
   await g.chat('lights', { ...o, after: 2, upto: 4, dark: () => {} });
-  await g.act('Switch to infrared', () => { g.sfx('switch'); g.post({ fade: 0, ir: 1 }, 0.3); });
+  await g.act('Switch to infrared', () => { g.sfx('switch'); setFx(g, 'lights', 1); g.post({ fade: 0, ir: 1 }, 0.3); });
   await g.chat('lights', { ...o, after: 4, red: () => {} });
   await g.stage('space', { look: 'canal' });
   await flight(g, { text: 'Thread Eagle 5 through the ear canal', preset: 'canal', curve: 'weave', len: 1100, ir: true, soft: true, barks: { hit: 'canal', near: 'canal' }, onAt: [{ at: 0.1, fn: () => g.bark('canal.1') }, { at: 0.6, fn: () => g.bark('canal.3') }] });
@@ -30,7 +30,7 @@ const scan = scene('scan', 'Scanning the skull', 77, [4168, 4212], 'rv', async g
   await g.chat('scan', o);
   g.possess(starr, { control: 'none' }); g.cam.shot('tv');
   const S = g.screen({ kind: 'xray', v: 0.1, at: 0.7, caption: 'SCANNING' });
-  await g.play('scrub', { text: 'Scan the skull for a self destruct', label: 'Scanner', start: 0.1, stops: [0.35, 0.7], rate: 0.3, tol: 0.04, barks: { miss: 'scanMiss' },
+  await g.play('scrub', { text: 'Scan the skull for a self destruct', style: 'dial', button: 'Lock on', label: 'Scanner', start: 0.1, stops: [0.35, 0.7], rate: 0.3, tol: 0.04, barks: { miss: 'scanMiss' },
     onScrub: (g, s, v) => { S.v = v; S.caption = Math.abs(v - 0.7) < 0.06 ? 'BIG RED BUTTON' : Math.abs(v - 0.35) < 0.06 ? 'LAUNDRY?' : 'SCANNING'; },
     onStop: (g, s, i) => { if (i === 0) g.bark('scanMiss.1', { force: true }); } });
   S.found = true; S.caption = 'SELF DESTRUCT';
@@ -49,7 +49,7 @@ const pinch = scene('pinch', 'The famous nerve pinch', 78, [4212, 4280], 'canal'
   await g.stage('corridor');
   const hero = g.hero('starr', 'start', { walk: true });
   const guard = g.spawn('guard', 'trooper:black', 'guard', { pose: 'attention' });
-  await g.play('sneak', { text: 'Creep up behind the guard', to: [0.6, 8.5], r: 1.5, caught: 'reset', guards: [{ actor: guard, sweep: 1.6, rate: 0.7, range: 9, fov: 0.9 }] });
+  await g.play('sneak', { text: 'Creep up behind the guard', distract: true, to: [0.6, 8.5], r: 1.5, caught: 'reset', guards: [{ actor: guard, sweep: 1.6, rate: 0.7, range: 9, fov: 0.9 }] });
   await g.cut(async () => { hero.place('behind'); guard.face(0, true); });
   await g.act('Apply the famous nerve pinch');
   await g.chat('pinch', { upto: 3, pinch: async () => { g.cam.frame(guard, 'two', { from: hero }); hero.do('pinch'); g.sfx('squeak'); await g.wait(0.8); guard.pose('idle'); guard.face(hero); await g.wait(0.6); } });

@@ -9,7 +9,7 @@ const jog = scene('jog', 'President on deck', 61, [3833, 3883], 'space', async g
   const { crew: men, helmet, sandurz, skroob } = bridge(g, { skroob: 'entry', cap: true });
   g.outside('world', 'druidia', 2600, { y: -0.1 });
   g.possess(skroob, { control: 'none' });
-  await g.play('run', { text: 'Jog the length of this absurdly long ship', path: ['entry', 'mid', g.at('front', 0, -5)], speed: 4.5, width: 1.2, obstacles: 3, pickups: 4, label: 'To the bridge', color: 0x808890 });
+  await g.play('run', { text: 'Jog the length of this absurdly long ship', path: ['entry', 'mid', g.at('front', 0, -5)], style: 'base', speed: 4.5, width: 1.2, obstacles: 3, pickups: 4, label: 'To the bridge' });
   await g.cut(async () => {
     skroob.place('skroob'); skroob.face(helmet, true); helmet.face(skroob, true); sandurz.face(skroob, true);
     await g.talk('jog', { upto: 12,
@@ -38,7 +38,7 @@ const transform = scene('transform', 'Metamorphosis', 62, [3883, 3968], 'rv', as
   const stage = async (i, to, shot, steps) => {
     wide(g, maid, { dur: 8, ...shot });
     const from = maid.st.morph;
-    await g.play('steps', { text: 'Run the metamorphosis sequence', limit: 5, steps: steps.map((label, k) => ({ label, button: 'abc'[(k + i) % 3], sfx: k ? 'gears' : 'transform', fn: () => { maid.tween({ morph: from + (to - from) * (k + 1) / steps.length }, 1.6); g.sfx('servo'); g.shake(0.2); } })) });
+    await g.play('steps', { text: 'Run the metamorphosis sequence', list: true, gap: 0.8, limit: 8, steps: steps.map((label, k) => { const at = u => from + (to - from) * (k + u) / steps.length; return { label, button: 'abc'[(k + i) % 3], kind: k ? 'mash' : 'hold', dur: 1.4, need: 8, sfx: k ? 'gears' : 'transform', onK: (g, s, u) => maid.set('morph', Math.max(maid.st.morph, at(u))), fn: () => { maid.tween({ morph: at(1) }, 0.6); g.sfx('servo'); g.shake(0.2); } }; }) });
     await maid.tween({ morph: to }, 0.8);
   };
   await stage(0, 0.3, { a: 0.9, a2: 0.7 }, ['Unlock hull clamps', 'Unfold the arms']);
@@ -51,10 +51,10 @@ const transform = scene('transform', 'Metamorphosis', 62, [3883, 3968], 'rv', as
   });
   const O = orbit(g, { st: { morph: 0.6, vacuum: 0, bag: 0 }, flow: false }), m2 = O.maid;
   wide(g, m2, { a: 0.3, a2: 0.1, d: 1.2, h: 0.3, look: [0, 0.2, 0], dur: 8 });
-  await g.play('steps', { text: 'Finish the transformation', limit: 5, steps: [
+  await g.play('steps', { text: 'Finish the transformation', list: true, gap: 1.2, limit: 6, steps: [
     { label: 'Reveal the head', sfx: 'transform', fn: () => m2.tween({ morph: 0.8 }, 1.5) },
     { label: 'Tie the apron', button: 'b', sfx: 'zip', fn: () => m2.tween({ morph: 0.9 }, 1.2) },
-    { label: 'Deploy vacuum cleaner', button: 'c', sfx: 'gears', fn: () => m2.tween({ morph: 1 }, 1.5) }] });
+    { label: 'Deploy vacuum cleaner', button: 'c', kind: 'hold', dur: 1.2, sfx: 'gears', onK: (g, s, u) => m2.set('morph', Math.max(m2.st.morph, 0.9 + u * 0.1)), fn: () => m2.tween({ morph: 1 }, 0.5) }] });
   await g.cut(async () => {
     m2.tween({ morph: 1 }, 0.5); wide(g, m2, { a: 0.4, a2: -0.2, d: 1.1, d2: 1.8, h: 0.3, h2: 0, look: [0, 0.1, 0], dur: 9 });
     await g.talk('t3', { nocam: true }); await g.talk('t4', { nocam: true });

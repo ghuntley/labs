@@ -1,11 +1,15 @@
 // 24. Suck to Blow.
 import { scene } from '../../core/blocking.js';
+import { vadd, v3 } from '../../core/util.js';
 import { orbit, wide, command, crew, bigSwitch, woods, study } from './common.js';
 
 const plan = scene('plan', 'A two step plan', 71, [4033, 4072], 'space', async g => {
   g.music('tension');
   const O = orbit(g, { st: { bag: 0.85 } });
   await g.cut(() => wide(g, O.maid, { dur: 2.5, wait: 2.5, a: -1, a2: -0.9 }));
+  // Fly in close for a look, through everything the vacuum is pulling up.
+  const sw = O.maid.mark('switch'), P = (x, y, z) => { const q = vadd(sw, v3(x, y, z)); return [q.x, q.y, q.z]; };
+  await g.play('fly', { text: 'Get close to Mega Maid through the flying debris', path: [P(-500, -150, 900), P(-380, -100, 650), P(-300, -40, 420), P(-200, 0, 260)], speed: 60, rings: 8, hazards: 12, hazardKind: 'debris', fire: false, soft: true });
   await g.stage('rv');
   const C = crew(g), { starr } = C, o = { cover: C.cover, turn: false };
   g.outside('maid', 'megamaid', 1400, { y: 0.05 });
@@ -48,6 +52,13 @@ const blow = scene('blow', 'Suck to blow', 73, [4094, 4129], 'bridge', async g =
   await g.chat('flipped', { after: 4, upto: 5 });
   g.possess(sandurz, { control: 'none' });
   await g.act('Order anybody to act', () => { sandurz.hold('mic'); }, { kind: 'tap', quiet: false });
+  // Somebody takes action. It achieves nothing.
+  const nobody = g.spawn('nobody', 'trooper:crew', g.free('mid'));
+  g.take(nobody, { speed: 4.5 }); g.music('chase');
+  const tries = [['console', 'Jiggle the main switch', 'Nothing happens.'], ['radar', 'Thump Mister Radar', 'Mister Radar is offended.'], ['coffee', 'Try Mister Mocha', 'Have a decaf.'], ['brake', 'Pull the brake', 'Wrong lever.']];
+  await g.play('steps', { text: 'You are Somebody. Take action!', walk: true, any: true, list: true, time: 30, soft: true,
+    steps: tries.map(([m, label, msg]) => ({ at: g.free(m), label, act: 'press', r: 2.5, sfx: 'deny', fn: () => { g.toast(msg); g.fx('sparks', { at: nobody, scale: 0.5 }); } })) });
+  nobody.remove(); g.player = null; g.control = 'none'; g.music('circus');
   await g.cut(async () => {
     await g.talk('flipped', { after: 5 });
     g.music('triumph');

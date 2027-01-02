@@ -65,7 +65,7 @@ const closer = scene('closer', 'The chaperone alarm', 36, [2350, 2446], 'desert'
   await g.chat('closer', { upto: 8, turn: false, each: (L, i) => lean(i / 16) });
   g.possess(starr, { control: 'none' });
   g.cam.shot({ pos: [c.x, c.y + 1.3, c.z - 0.6], at: [c.x, c.y + 1.1, c.z + 2.2], fov: 38, dof: 0.5 });
-  await g.play('focus', { text: 'Lean in. Slowly.', label: 'Romance', color: '#ff7ab0', dur: 5, drift: 0.6, r: 0.4, buttons: { a: 'Lean in' }, onK: (g, s, k) => lean(0.5 + k * 0.4) });
+  await g.play('focus', { text: 'Lean in. Slowly.', label: 'Romance', color: '#ff7ab0', dur: 5, drift: 0.6, r: 0.4, button: 'Lean in', onK: (g, s, k) => lean(0.5 + k * 0.4) });
   let siren;
   await g.cut(async () => {
     await g.talk('closer', { after: 8, turn: false, each: (L, i) => lean(0.9 + (i - 8) * 0.02),
