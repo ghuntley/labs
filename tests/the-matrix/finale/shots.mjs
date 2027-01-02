@@ -21,7 +21,7 @@ page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') { 
 page.on('pageerror', e => { errs++; log('[pageerror]', e.stack || e); });
 page.on('response', r => { if (r.status() >= 400) log('[http]', r.status(), r.url()); });
 await page.goto(`http://127.0.0.1:${port}/games/the-matrix/?trailer=1&q=${A.q || 'high'}`);
-await page.waitForFunction(() => window.__TRAILER__?.ready, null, { timeout: 120000 });
+await page.waitForFunction(() => window.__TRAILER__?.ready, null, { timeout: 60000 });
 let cur = '', now = 0;
 for (const s of list) {
   const key = JSON.stringify([s.set, s.variant, s.cast, s.ch, s.beat, s.setup, s.manual]);
