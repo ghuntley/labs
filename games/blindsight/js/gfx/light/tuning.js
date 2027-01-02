@@ -40,4 +40,13 @@ export const FRAME = {
   blurShutter: 0.35,       // share of a 60 Hz frame the shutter stays open
   blurMaxPx: 14,           // at 1080p
   sharpen: 0.45,
+  aoRadiusM: 0.7,
+  aoStrength: 0.9,
+  dofMaxFrac: 0.016,       // widest blur as a share of frame height
+  meterTarget: 0.085,       // mean scene luminance after the look's exposure
+  meterStrength: 0.45,
+  meterMin: 0.75,
+  meterMax: 1.5,
+  meterDownPerS: 3,
+  meterUpPerS: 1.5,
 };

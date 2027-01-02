@@ -5,6 +5,7 @@ import { COMMON, FSQ_VERT } from './glsl.js';
 import { noiseTexture } from './materials.js';
 import { Temporal } from './light/frame.js';
 import { FRAME } from './light/tuning.js';
+import { gtao, Lens, Meter } from './light/lens.js';
 
 export const MAX_GLOWS = 6, MAX_SHAFTS = 6;
 
@@ -172,7 +173,7 @@ export class Post {
     };
     this.rays = pass(DEPTH + `
       uniform sampler2D tSrc, tNoise; uniform highp sampler2DShadow tShadow; uniform vec3 uSun; uniform float uAsp;
-      uniform mat4 uShadowM, uCamW; uniform vec3 uCamP, uL, uLC; uniform vec4 uAir;
+      uniform mat4 uShadowM, uCamW; uniform vec3 uCamP, uL, uLC; uniform vec4 uAir; uniform float uFrame;
       uniform vec4 uGP[${MAX_GLOWS}], uGC[${MAX_GLOWS}], uSA[${MAX_SHAFTS}], uSB[${MAX_SHAFTS}], uSC[${MAX_SHAFTS}];
       float lit(vec3 w){
         vec4 sc=uShadowM*vec4(w,1.); vec3 c=sc.xyz/sc.w;
@@ -182,7 +183,7 @@ export class Post {
       float phase(float c, float g){ float g2=g*g; return (1.-g2)/pow(1.+g2-2.*g*c,1.5)*.25; }
       float haze(vec3 w){ return .55+.9*textureLod(tNoise,w.xz*.05+w.y*.07+vec2(uAir.w*.004,uAir.w*.002),1.).r; }
       void main(){
-        vec3 acc=vec3(0.); float j=ign(gl_FragCoord.xy);
+        vec3 acc=vec3(0.); float j=ign(gl_FragCoord.xy+uFrame*5.588238);
         if (uSun.z>0.){
           vec2 dl=(uSun.xy-vUv)/28.*.9; vec2 uv=vUv+dl*j;
           vec3 r=vec3(0.); float w=1.;
@@ -264,13 +265,21 @@ export class Post {
     };
     const defs = {};
     if (q.taa) defs.PRE = 1;
-    if (q.bloom) defs.BLOOM = 1; if (q.ao) defs.AO = 1; if (q.rays) defs.RAYS = 1; if (q.flare) defs.FLARE = 1; if (q.blur) defs.BLUR = 1; if (q.dof) defs.DOF = 1;
+    if (q.bloom) defs.BLOOM = 1; if (q.ao) defs.AO = 1; if (q.rays) defs.RAYS = 1; if (q.flare) defs.FLARE = 1; if (q.blur) defs.BLUR = 1; if (q.dof && !q.taa) defs.DOF = 1;
+    if (q.taa) {
+      this.grade.tMeter = U(null);
+      this.ao.fragmentShader = HEAD + gtao(DEPTH, q); Object.assign(this.ao.uniforms, { uFrame: U(0), uRad: U(FRAME.aoRadiusM) });
+      this.vol.uFrame = U(0); this.rays.uniforms.uFrame = this.vol.uFrame;
+    }
     this.comp = pass(DEPTH + `
       uniform sampler2D tSrc, tBloom, tAO, tRays, tStreak;
       uniform float uExp,uBloom,uTime,uAsp; uniform vec2 uPx;
       uniform vec4 uSun,uLook,uFx,uFx2; uniform vec3 uSunCol,uLift,uGain,uShadowTint,uHighTint,uFlashCol;
       uniform mat4 uCamW; uniform vec3 uCamP,uSunD; uniform vec4 uFog,uFogSun,uFogP; uniform vec3 uDof; uniform vec4 uShift, uMind; uniform vec3 uEdge;
       ${FOG}
+      #ifdef PRE
+      uniform sampler2D tMeter;
+      #endif
       // ACES fitted (Hill)
       vec3 aces(vec3 c){
         c=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*c;
@@ -367,6 +376,9 @@ export class Post {
         }
         #endif
         c*=uExp;
+        #ifdef PRE
+        c*=texture2D(tMeter,vec2(.5)).r;
+        #endif
         // a flash mostly lifts exposure, so black space doesn't turn grey
         c=c*(1.+uFlashCol*uFx.z*5.)+uFlashCol*vec3(1.,.8,.6)*uFx.z*.08;
         // grade in scene light
@@ -411,7 +423,7 @@ export class Post {
         #endif
         gl_FragColor=vec4(c,1.); }`, { ...this.grade, tSrc: U(this.scene.texture) }, { defines: { ...defs } });
       this.preRT = new THREE.WebGLRenderTarget(4, 4, hdr);
-      this.temporal = new Temporal(this);
+      this.temporal = new Temporal(this); this.dof = q.dof ? new Lens(this, DEPTH) : null; this.meter = new Meter(this);
       // contrast-adaptive sharpening restores what accumulation softened
       this.cas = pass(`
       uniform sampler2D tSrc; uniform vec2 uPx; uniform float uSharp;
@@ -454,7 +466,7 @@ export class Post {
     if (this.rayRT) { const k = this.q.rays > 1 ? 3 : 4; for (const t of [this.rayRT, this.rayRT2]) t.setSize(Math.max(2, (w / k) | 0), Math.max(2, (h / k) | 0)); }
     this.grade.uAsp.value = w / h; this.grade.uPx.value.set(1 / w, 1 / h);
     this.fxaa.uniforms.uPx.value.set(1 / w, 1 / h);
-    if (this.temporal) { this.temporal.setSize(w, h); this.preRT.setSize(w, h); this.cas.uniforms.uPx.value.set(1 / w, 1 / h); }
+    if (this.temporal) { this.temporal.setSize(w, h); this.preRT.setSize(w, h); this.dof?.setSize(w, h); this.cas.uniforms.uPx.value.set(1 / w, 1 / h); }
   }
 
   draw(mat, target) {
@@ -467,6 +479,7 @@ export class Post {
     this.common.uNF.value.set(cam.near, cam.far);
     const t = Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2);
     this.common.uTan.value.set(t * cam.aspect, t);
+    if (this.temporal) { const f = this.temporal.n % 16; this.ao.uniforms.uFrame.value = f; this.vol.uFrame.value = f; }
     if (this.aoRT) {
       this.ao.uniforms.uPx.value.set(1 / this.w, 1 / this.h); this.draw(this.ao, this.aoRT[0]);
       this.aoBlur.uniforms.tSrc.value = this.aoRT[0].texture; this.aoBlur.uniforms.uPx.value.set(2 / this.w, 2 / this.h); this.draw(this.aoBlur, this.aoRT[1]);
@@ -485,7 +498,8 @@ export class Post {
     }
       this.draw(this.pre, this.preRT);
       from = this.temporal.resolve(this.preRT, this.dt ?? 1 / 60);
-      if (this.lens) from = this.lens(from);
+      g.tMeter.value = this.meter.render(from, this.dt ?? 1 / 60, this.temporal.n <= 1 || (this.dt === 0 && this.temporal.n < 4));
+      if (this.dof) from = this.dof.render(from);
       g.tSrc.value = from.texture;
     }
     if (this.mips.length) {
@@ -519,7 +533,7 @@ export class Post {
 
   dispose() {
     for (const t of [this.scene, this.ldr, ...this.mips, ...(this.aoRT || []), this.rayRT, this.rayRT2]) t?.dispose();
-    this.temporal?.dispose(); this.preRT?.dispose(); this.pre?.dispose(); this.cas?.dispose();
+    this.temporal?.dispose(); this.dof?.dispose(); this.meter?.dispose(); this.preRT?.dispose(); this.pre?.dispose(); this.cas?.dispose();
     for (const m of [this.down, this.up, this.ao, this.aoBlur, this.rays, this.rayBlur, this.comp, this.fxaa]) m.dispose();
   }
 }

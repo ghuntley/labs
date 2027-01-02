@@ -132,6 +132,7 @@ export class Renderer {
     g.uFx2.value.set(0.0002, 0, o.streak ?? 0.15, o.flare ?? 0.4);
     this.rayGain = (o.rays ?? 0.5) * 0.7;
     const inside = !!(o.noSky || o.inside);
+    this.post.meter?.set(o.meter ? o : { meter: o.sky === 'space' && !inside || o.sky === 'void' ? [0.05, 0.25, 0.85, 1.3] : o.noSky || inside ? undefined : [0.28, 0.35, 0.8, 1.3] });
     this.air = o.vol ?? (inside ? 0.6 : o.sky === 'space' || o.sky === 'void' || o.flat ? 0 : 0.5);
     this.post.down.uniforms.uThr.value.set(o.thr ?? 1.1, 0.6);
     U.uWet.value = o.wet ?? 0; U.uRain.value = o.storm ? 1 : 0; this.sun.shadow.intensity = o.shadowK ?? 1; U.uWind.value = o.wind ?? 1; U.uGlow.value = o.glowK ?? 1; U.uLamp.value = o.lamp ?? 1; U.uPane.value.set(o.pane ?? 0x8090b0).multiplyScalar(o.paneK ?? 1);
@@ -171,7 +172,7 @@ export class Renderer {
       const u = P.ao.uniforms;
       if (inside && lamp) { tmp.copy(lamp.position).applyMatrix4(cam.matrixWorldInverse); u.uKey.value.set(tmp.x, tmp.y, tmp.z, 1); }
       else u.uKey.value.set(U.uSunV.value.x, U.uSunV.value.y, U.uSunV.value.z, 0);
-      u.uK.value.set(o.contact ?? (inside ? 0.4 : 0.25 + 0.3 * Math.min(1, this.sun.intensity / 3)), this.dyn < 0.75 ? 0 : (this.q.ao > 1 ? 0.9 : 0.7) * (o.gi ?? 1), 0.75);
+      u.uK.value.set(o.contact ?? (inside ? 0.4 : 0.25 + 0.3 * Math.min(1, this.sun.intensity / 3)), this.dyn < 0.75 ? 0 : (this.q.ao > 1 ? 0.9 : 0.7) * (o.gi ?? 1) * (this.glows ? 0.4 : 1), P.temporal ? FRAME.aoStrength : 0.75);
     }
     if (!P.rayRT) return;
     const v = P.vol, air = this.air || 0;
