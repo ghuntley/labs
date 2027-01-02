@@ -150,7 +150,7 @@ export default {
       lean(neo, 10);
       // Blue in his right hand (screen left from Neo's seat), red in his left.
       const hands = () => { unbend(mo, true); mo.hands.R = mo.hands.L = null; if (clipOr(g, 'sit_offer')) mo.pose('sit_offer'); else { mo.ik.handR = [-0.86, 0.96, -0.24]; mo.ik.handL = [-0.86, 0.96, -0.76]; mo.hands.R = mo.hands.L = 'open'; } still(mo); st.pills = 1; };
-      const palm = (part, k) => (a, b, i, d) => { st.fillL = [-0.6, 1.4, -0.5 + k * 0.4]; st.fillK = 0.35; frame(g, mo, 'ecu', { part, ang: -k * 18, el: 50, h: 0.2, fov: 28, dur: d + 1, to: { h: 0.16 }, soft: 0.3, clip: false, light: { ...DARK, key: 0.5 } }); };
+      const palm = (part, k) => (a, b, i, d) => { st.fillL = [-0.6, 1.4, -0.5 + k * 0.4]; st.fillK = 0.2; frame(g, mo, 'ecu', { part, ang: -k * 18, el: 50, h: 0.2, fov: 28, dur: d + 1, to: { h: 0.16 }, soft: 0.3, clip: false, light: { ...DARK, key: 0.5 } }); };
       await scene(g, async () => {
         st.pillcase = [-0.1, 0.7, -1.0]; g.prop('water').show(false);
         WIDE(mo, neo, 0, 6); await g.say('pills.1');
@@ -277,8 +277,8 @@ export default {
         const pos = wide ? G(T[0] - lerp(0.38, 0.24, tall), T[1] + 0.11, 0.36 + d * 0.5) : G(T[0] - lerp(0.36, 0.24, tall) + k * 0.04, T[1] + 0.06, 0.27 + d * 0.5);
         camSet(g, pos, at, 32, 0, 0.28); g.cam.aperture = 0.02;
       };
-      st.keyL = null; st.lit = { who: 'neo', part: 'handR', h: 0.6, key: 0.15, rim: 0.8, ang: 80, el: 55, side: -1, color: '#e0ece8', rimColor: '#90d8e0', spec: 0.5 };
-      g.grade({ exposure: -0.6 }, true);
+      st.keyL = null; st.lit = { who: 'neo', part: 'handR', h: 0.6, key: 0.25, rim: 0.7, ang: 85, el: 60, side: -1, color: '#d0e4e4', rimColor: '#90d8e0', spec: 0.35 };
+      g.grade({ exposure: -0.8 }, true);
       side(0.14);
       await swipe(g, { label: 'Push left to touch the glass', dir: [-1, 0], sec: 1.1, sfx: 'cloth', color: SILVER, onStep: v => { const d = lerp(0.14, -0.01, v); st.reach = v; reachTo(d, lerp(-0.06, 0, Math.min(1, v * 1.5))); side(d, v * 0.6); } });
       reachTo(-0.01); st.touch = 1; g.sfx('splash', { vol: 0.6 }); g.sfx('goo');
@@ -319,7 +319,7 @@ export default {
       }, { keep: true });
       // Fight the cold climbing your arm. It cannot be stopped.
       const cries = chatter(g, [['spread.4', 'spread.5']], { gap: 0.05 });
-      const push = scrubShot(g, neo, 'mcu', { ang: 12, h: 0.8, y: 0.3, to: { h: 0.55 }, hide: [mo] });
+      const push = scrubShot(g, neo, 'mcu', { ang: 12, h: 0.8, y: 0.3, to: { h: 0.55 }, hide: [mo, tr] });
       let sway = 0; const c0 = neo.fx.chrome || 0.3;
       await struggle(g, { futile: true, sec: Math.max(3.5, Math.min(7, cries.left)), label: 'Shake it off! Alternate left and right, or tap', color: SILVER, sfx: 'goo',
         onPush: d => { sway = d; g.shake(0.1); },

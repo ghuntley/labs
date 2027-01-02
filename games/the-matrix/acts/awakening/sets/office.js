@@ -67,6 +67,6 @@ export default {
     gondola: { kind: 'gondola', pos: [-16, 0.2, -12.95], size: [4, 1.1, 0.9], mat: 'metal' },
     scaffold: { kind: 'scaffold', pos: [21.9, 0.2, 4.5], yaw: E, size: [4, 3, 1.4], mat: 'metal' },
   },
-  env: { interior: true, sky: 'overcast', reverb: 'office', finish: { imperfect: 0.8, weather: 0.4, wear: 0.5, damp: 0, dust: 0.3 }, giBox: [-20.5, -0.5, -12.5, 20.5, 3.5, 12.5], autoLight: { force: true, intensity: 0.9, color: '#d8f4ee' }, grade: { strength: 0.6, teal: 0.9, contrast: 1.12 }, key: 0.085, vignette: 0.4, probes: [{ pos: [0, 1.8, -1], box: [-20, 0, -12, 20, 3, 12] }, { pos: [-16, 1.6, -8], box: [-20, 0, -12, -12, 3, -4] }] },
+  env: { interior: true, sky: 'overcast', reverb: 'office', finish: { imperfect: 0.8, weather: 0.4, wear: 0.5, damp: 0, dust: 0.3 }, hdri: { id: 'office', mix: 0.3 }, contact: 1.1, grounding: 1.2, giBox: [-20.5, -0.5, -12.5, 20.5, 3.5, 12.5], autoLight: { force: true, intensity: 0.9, color: '#d8f4ee' }, grade: { strength: 0.6, teal: 0.9, contrast: 1.12 }, key: 0.085, vignette: 0.4, probes: [{ pos: [0, 1.8, -1], box: [-20, 0, -12, 20, 3, 12] }, { pos: [-16, 1.6, -8], box: [-20, 0, -12, -12, 3, -4] }] },
   layout: { cells: CELLS, partH: PART_H, ledge: LEDGE, drop: DROP, neo: NEO_CELL, empty: [NEO_CELL, HIDE_CELL, HIDE2_CELL] },
 };

@@ -7,7 +7,7 @@ export async function build(ctx) {
   const M = await load(ctx, 'roofs');
   // Phones: one shadow cascade, and no live reflection of streets 34 m below.
   leanEnv(ctx, { cascades: 1, reflections: false });
-  if (lean(q)) for (const m of meshes(M)) if (/facade|brass|rubber|stains|decals|patch|corrugated|door/.test(m.material.name)) m.castShadow = false;
+  if (lean(q)) for (const m of meshes(M)) if (/facade|brass|rubber|decals|patch|corrugated|door/.test(m.material.name)) m.castShadow = false;
   if (gfxStub(R)) root.add(dome(0x020504, 0x1c2e2a, 0x050807));
   // Keep the playable strip and its neighbours clear; downtown rises ahead of both legs of the chase.
   const city = nightCity(ctx, { cx: -20, cz: 110, y: LY.ground - 0.5, r0: 60, r1: 1100, cell: 64, seed: 12, lit: 0.15, fog: 0.0013, glow: 1.3,
@@ -61,21 +61,31 @@ export async function build(ctx) {
   const SL = lights(ctx, stage); SL.forEach(l => l.set(0));
   const L = lights(ctx, [...fixed, ...(rich ? (lean(q) ? accents.filter((a, i) => i % 2 === 0) : accents) : accents.slice(0, 1)).map(a => ({ pos: a.p, color: a.c, intensity: a.i, range: 13 }))]);
   let shaft;
-  if (rich && q.detail > 0) shaft = volume(ctx, { pos: [wx + 0.2, wy + 0.2, wz + 0.3], target: [4.6, -6, 213.5], size: [1.8, 1.8], color: 0x60c0c0, intensity: 1.3, soft: 0.6, spread: 1.5, falloff: 0.8 });
+  if (rich && q.detail > 0) shaft = volume(ctx, { pos: [wx + 0.2, wy + 0.2, wz + 0.3], target: [4.6, -6, 213.5], size: [1.8, 1.8], color: 0x60c0c0, intensity: 0.55, soft: 0.7, spread: 1.3, falloff: 1.2 });
   else { const m = aimBeam(beam(0x60c0c0, 8, 0.9, 1.8, 0.3), [wx, wy, wz + 0.3], [2.5, -6, 213]); root.add(m); shaft = { set: k => { m.visible = k > 0; } }; }
-  // Light in the air over the lit skylights and under the hut lamps nearest the camera. A few volumes travel between them.
-  const glades = [...LY.obst.filter(o => o[5] === 'sky' && (Math.trunc(o[0]) + Math.trunc(o[1])) % 2).map(o => { const y = yAt(o[0], o[1]); return { type: 'cone', pos: [o[0], y + 0.5, o[1]], target: [o[0] + 0.3, y + 5, o[1] + 0.2], r0: 1.1, radius: 2.2, color: 0xffb870, intensity: 3, soft: 0.9, falloff: 1.8, noise: 0.4 }; }),
-    ...lamps.map(p => lampCone(p[0], p[1], p[2], { to: p[1] - 2.4, r0: 0.12, radius: 1.3, color: 0xffc890, k: 0.35 }))];
+  // Light in the air over lit skylights, under hut lamps, off billboards and up out of the alleys. A few volumes
+  // travel to whichever sources lie nearest the camera.
+  const cone = (pos, target, r0, radius, intensity, o = {}) => ({ type: 'cone', pos, target, r0, radius, color: 0xffc890, intensity, soft: 0.85, falloff: 1.4, noise: 0.4, density: 0.35, ...o });
+  const facing = (x, z) => { let best = [0, 1], bd = 1e9; for (let i = 1; i < LY.route.length; i++) { const a = LY.route[i - 1], c = LY.route[i], dx = c[0] - a[0], dz = c[2] - a[2], u = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz))), px = a[0] + dx * u - x, pz = a[2] + dz * u - z, d = Math.hypot(px, pz); if (d < bd) { bd = d; best = [px / d, pz / d]; } } return best; };
+  const glades = [
+    ...LY.obst.filter(o => o[5] === 'sky' && (Math.trunc(o[0]) + Math.trunc(o[1])) % 2).map(o => { const y = yAt(o[0], o[1]); return cone([o[0], y + 0.5, o[1]], [o[0] + 0.3, y + 5.5, o[1] + 0.2], 1.1, 2.3, 5, { color: 0xffb870, soft: 0.9, falloff: 1.8 }); }),
+    ...LY.obst.filter(o => o[5] === 'hut').map(([x, z, sx, , sz]) => { const y = yAt(x, z), [dx, dz] = sx >= sz ? [0, 1] : [1, 0], e = (dx ? sx : sz) / 2 + 0.15; return cone([x + dx * e, y + 2.4, z + dz * e], [x + dx * (e + 0.8), y, z + dz * (e + 0.8)], 0.12, 1.6, 8, { falloff: 1.2 }); }),
+    ...LY.clutter.filter(o => o[5] === 'bill').map(([x, z, sx, sy, sz]) => { const y = yAt(x, z), [tx, tz] = facing(x, z), [dx, dz] = sx >= sz ? [0, tz > 0 ? 1 : -1] : [tx > 0 ? 1 : -1, 0]; return cone([x + dx * 1.3, y + sy - 2.2, z + dz * 1.3], [x - dx * 0.2, y + sy + 2.2, z - dz * 0.2], 0.5, 2.6, 5, { color: 0xffe0b0, falloff: 1.1 }); }),
+    // Street light rising through the gaps between roofs.
+    ...[[-68.2, 0.8, 12], [-42, 0.3, 11], [-14, 0, 12], [0.5, -0.5, 28], [1, -0.2, 54.7], [6, 0, 85.5], [4.5, -0.2, 116]].map(([x, y, z]) => cone([x, y - 10, z], [x + 0.8, y + 4, z + 0.6], 2.4, 5.5, 6, { color: 0xc8b898, soft: 1, falloff: 1.5, density: 0.15 })),
+  ];
   const rovers = shafts(ctx, glades.slice(0, 4)).map((r, i) => ({ r, at: glades[i] }));
   const rove = cam => {
-    const near = glades.map(d => [Math.hypot(d.pos[0] - cam.x, d.pos[2] - cam.z), d]).filter(e => e[0] < 40).sort((a, b) => a[0] - b[0]).slice(0, rovers.length).map(e => e[1]);
-    const fresh = near.filter(d => !rovers.some(v => v.at === d));
+    const near = glades.map(d => [Math.hypot(d.pos[0] - cam.x, d.pos[2] - cam.z), d]).filter(e => e[0] < 45).sort((a, b) => a[0] - b[0]).slice(0, rovers.length);
+    const fresh = near.filter(e => !rovers.some(v => v.at === e[1]));
     for (const v of rovers) {
-      if (!near.includes(v.at)) { if (!fresh.length) { v.r.set(0); continue; } v.at = fresh.pop(); v.r.v.set(v.at); }
-      v.r.v.intensity = v.at.intensity;
+      let e = near.find(n => n[1] === v.at);
+      if (!e) { if (!fresh.length) { v.r.set(0); continue; } e = fresh.pop(); v.at = e[1]; v.r.v.set(v.at); }
+      // Fade with distance so that nothing pops in.
+      v.r.v.intensity = v.at.intensity * Math.min(1, (45 - e[0]) / 12);
     }
   };
-  const escRays = shafts(ctx, E.lamps.slice(0, 2).map(([x, y]) => { const p = onWall(x, y - 0.1, 0.7); return lampCone(p[0], p[1], p[2], { to: p[1] - 3.5, r0: 0.1, radius: 1.4, color: 0xffd8b0, k: 0.4 }); }));
+  const escRays = shafts(ctx, E.lamps.slice(0, 2).map(([x, y]) => { const p = onWall(x, y - 0.1, 0.7); return lampCone(p[0], p[1], p[2], { to: p[1] - 3.5, r0: 0.1, radius: 1.5, color: 0xffd8b0, k: 0.5 }); }));
   let k = 1;
   return view(ctx, { props: { glass },
     tick(dt, rdt, g, s, t) {

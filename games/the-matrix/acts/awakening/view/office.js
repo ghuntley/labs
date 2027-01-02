@@ -1,4 +1,4 @@
-import { THREE, load, take, lights, view, halo, door, scatter, backdrop, canvasTex, rng, clamp, gain, crowd, shafts, lean, meshes } from './kit.js';
+import { THREE, load, take, lights, view, halo, door, scatter, backdrop, canvasTex, rng, clamp, gain, crowd, shafts, lean, meshes, pristine } from './kit.js';
 import { mergeGeometries } from '../../../vendor/addons/utils/BufferGeometryUtils.js';
 import { pointOf, bend } from './rig.js';
 import { wipe } from '../sets/office.js';
@@ -60,6 +60,7 @@ export async function build(ctx) {
   for (const m of meshes(M, /bossrug/)) m.castShadow = false;
 
   const props = { chair: take(M, 'chair'), bosschair: take(M, 'bosschair'), envelope: take(M, 'envelope'), cell: take(M, 'cell'), window: door(M, 'window', -1.5), officedoor: door(M, 'officedoor', 1.6), gondola: take(M, 'gondola'), scaffold: take(M, 'scaffold') };
+  pristine(props.envelope, props.cell);
   const flap = props.envelope.getObjectByName('env_flap');
   const lcd = halo(0x80e070, 0.25, 0, [0, 0.05, -0.02]); props.cell.add(lcd);
 
@@ -97,11 +98,11 @@ export async function build(ctx) {
     { pos: [9, 2.7, -1], color: 0xe8fff6, intensity: 7, range: 12 },
     { pos: [0, 2.7, 10], color: 0xfff0dc, intensity: 8, range: 10 },
   ]);
-  // Daylight slanting in through the glazing.
-  const day = (x, z, tx, tz, w = 1.8, o = {}) => ({ pos: [x, 2.1, z], target: [tx, 0, tz], size: [w, 2], color: 0xe4f4f0, intensity: 2.4, soft: 0.7, ...o });
-  const slatted = { type: 'blinds', slats: 10, open: 0.6, intensity: 3.2 };
-  const rays = shafts(ctx, [day(-17, -12, -15.5, -7.5, 3.5, { size: [3.5, 2.4], intensity: 1.6 }), day(20, -9, 16, -9.8, 1.2, { size: [1.2, 1.6], intensity: 3 }),
-    day(1, -12, 2.5, -8, 1.8, slatted), day(-7, -12, -5.5, -8, 1.8, slatted), day(9, -12, 10.5, -8), day(-20, -8, -16.5, -7, 3, { intensity: 1.6 }), day(20, 1, 16.5, 2, 1.6, slatted)]);
+  // Daylight slanting in through the glazing. The boss's dark corner office needs far less than the open floor.
+  const day = (x, z, tx, tz, w = 1.8, o = {}) => ({ pos: [x, 2.1, z], target: [tx, 0, tz], size: [w, 2], color: 0xe4f4f0, intensity: 4.5, soft: 1, falloff: 1.2, aniso: 0.3, ...o });
+  const slatted = { type: 'blinds', slats: 12, open: 0.6, intensity: 8, soft: 0.8 };
+  const rays = shafts(ctx, [day(-18.6, -12, -17.4, -8, 2.4, { size: [2.4, 2.4], intensity: 0.6, falloff: 1.6, aniso: 0.5 }), day(1, -12, 2.8, -8, 1.8, slatted), day(20, -9, 16, -9.8, 1.2, { size: [1.2, 1.6], intensity: 4 }),
+    day(-7, -12, -5.2, -8, 1.8, slatted), day(9, -12, 10.8, -8), day(-20, -8, -16.5, -7, 3, { intensity: 0.6, falloff: 1.6, aniso: 0.5 }), day(20, 1, 16.5, 2, 1.6, slatted)]);
   let acc = 0; const hp = new THREE.Vector3();
   return view(ctx, { props,
     // The tear strip peels back from one corner.

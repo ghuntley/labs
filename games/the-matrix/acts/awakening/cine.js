@@ -44,10 +44,11 @@ export function bodyPoint(a, part = 'eyes') {
 }
 
 // Aperture that keeps the background about equally soft at any distance and lens.
+// The cap holds back strong blur on long, wide shots; gentle blur may go further so that it still shows.
 export function aperture(soft, d, fov) {
   if (!soft) return 0;
-  const focal = 0.012 / Math.tan(fov * RAD / 2);
-  return clamp(soft * A.dofScale * d / (focal * focal) * 1e-4, 0, 1.2);
+  const focal = 0.012 / Math.tan(fov * RAD / 2), k = A.dofScale * d / (focal * focal) * 1e-4;
+  return clamp(soft * k, 0, Math.max(1.2, Math.min(soft, A.dofWide) * k));
 }
 
 // Aspect of the screen being drawn. Headless runs assume 16:9.

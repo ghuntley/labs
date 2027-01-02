@@ -18,7 +18,7 @@ export async function model(R, name, o) {
   m.traverse(n => {
     if (n.isMesh && /^(glow|scr|fx)_/.test(n.material?.name || '')) n.castShadow = false;
     // Dressing meant for richer tiers is removed outright, so nothing switches it back on.
-    if (n.userData.mx_detail) { if ((R.q?.detail ?? 2) < n.userData.mx_detail) drop.push(n); else n.userData.noRefl = true; }
+    if (n.userData.mx_detail) { if ((R.q?.detail ?? 2) < n.userData.mx_detail) drop.push(n); else { n.userData.noRefl = n.userData.noReflect = true; n.userData.contact = false; n.userData.dress = false; } }
   });
   for (const n of drop) n.removeFromParent();
   return dressModel(R, m, o);
@@ -28,6 +28,8 @@ export const node = (root, n) => root.getObjectByName(n) || new THREE.Group();
 // Detach a node from its model so it can be bound to a prop or cloned.
 export function take(root, n) { const o = root.getObjectByName(n); if (!o) return new THREE.Group(); o.removeFromParent(); o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); return o; }
 export function meshes(o, re) { const out = []; o.traverse(m => { if (m.isMesh && (!re || re.test(m.material.name))) out.push(m); }); return out; }
+// Small props seen in close-up keep clean edges.
+export const pristine = (...objs) => { for (const o of objs) if (o) o.userData.finish = false; };
 // Give matching meshes their own material copy.
 export function own(o, re) { let mat = null; for (const m of meshes(o, re)) { mat ||= m.material.clone(); m.material = mat; } return mat || new THREE.MeshStandardMaterial(); }
 

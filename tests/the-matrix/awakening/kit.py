@@ -53,7 +53,8 @@ TILE = dict(damask=1.6, paint=1.0, panelling=1.0, cloth=0.8, velvet=0.8, checker
 
 def SURF(name, surf, color='#ffffff', tile=None, double=False, **kw):
     """One of act 1's own PBR surfaces (surfaces.py). The maps are bound at load by view/surfaces.js.
-    kw: finish=dict(...), bump=normal strength, relief=depth in metres or False, gloss=roughness multiplier."""
+    kw: finish=dict(...), bump=normal strength, relief=depth in metres or False, gloss=roughness multiplier,
+    glow=light shining through from inside, in the material's own colour."""
     if 'relief' in kw and isinstance(kw['relief'], bool): kw['relief'] = json.dumps(kw['relief'])
     return M(name, color, 0.8, tile=TILE.get(surf, 0) if tile is None else tile, double=double, surf=surf, **kw)
 

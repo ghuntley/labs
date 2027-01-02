@@ -34,8 +34,8 @@ export default {
     { id: 'cctv', title: 'Under observation', film: [1021, 1043], set: 'awk-interrogation', async run(g) {
       const st = begin(g, { cctv: 1, mood: HARD }); g.music('dread', { level: 0.3 });
       const { sm, br, jo, pose } = cast(g, { out: true }); const [x, y, z] = g.setDef.layout.cctv, cam = g.setDef.layout.cam;
-      await scene(g, async () => { const rep = aside(g, 'cctv.1'); await shot(g, [x - 1.6, y + 0.5, z + 5.5], [x, y, z], { fov: 42, dur: q(g, 3), to: { pos: [x, y, z + 3.2] }, aperture: 0.2 }); await rep; }, { keep: true });
-      await swipe(g, { label: 'Push up to dive into the feed', dir: [0, 1], sec: 1.4, sfx: 'glitch', drain: 0.2, onStep: v => { camSet(g, [x, y, lerp(z + 3.2, z + 0.5, v * v)], [x, y, z], 42); g.grade({ glitch: v > 0.8 ? (v - 0.8) * 2 : 0 }); } });
+      await scene(g, async () => { const rep = aside(g, 'cctv.1'); await shot(g, [x - 1.2, y + 0.4, z + 3.6], [x, y, z], { fov: 42, dur: q(g, 3), to: { pos: [x, y, z + 1.9] }, aperture: 0.2, span: 1.6 }); await rep; }, { keep: true });
+      await swipe(g, { label: 'Push up to dive into the feed', dir: [0, 1], sec: 1.4, sfx: 'glitch', drain: 0.2, onStep: v => { camSet(g, [x, y, lerp(z + 1.9, z + 0.5, v * v)], [x, y, z], 42); g.grade({ glitch: v > 0.8 ? (v - 0.8) * 2 : 0 }); } });
       g.grade({ glitch: 0 });
       await scene(g, async () => {
         st.cctv = 0; g.screen({ kind: 'cctv', label: 'ROOM 7  //  FEED 12' }); shot(g, cam, [0.3, 0.6, -0.2], { fov: 70, aperture: 0, span: 3.6 });

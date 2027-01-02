@@ -136,11 +136,15 @@ export function strands(ctx, n = 2) {
   const mat = new THREE.MeshStandardMaterial({ color: 0xd8dee0, metalness: 1, roughness: 0.1 });
   const prof = [];
   for (let j = 0; j <= 28; j++) {
-    const u = j / 28, foot = 1.5 * (1 - u) ** 5, bead = 0.45 * Math.exp(-(((u - 0.9) / 0.1) ** 2)), neck = 0.7 + 0.4 * (2 * u - 1.1) ** 2;
+    const u = j / 28, foot = 1.3 * (1 - u) ** 7, bead = 0.55 * Math.exp(-(((u - 0.92) / 0.09) ** 2)), neck = 0.42 + 0.6 * (2 * u - 1.1) ** 2;
     prof.push(new THREE.Vector2(j === 28 ? 0.01 : neck + foot + bead, u));
   }
-  const geo = new THREE.LatheGeometry(prof, 20), up = new THREE.Vector3(0, 1, 0), d = new THREE.Vector3();
-  const list = Array.from({ length: n }, () => { const s = new THREE.Mesh(geo, mat); s.visible = false; s.userData.noGI = true; ctx.root.add(s); return s; });
+  const geo = new THREE.LatheGeometry(prof, 20), gp = geo.attributes.position;
+  // A slight sag along the strand.
+  for (let i = 0; i < gp.count; i++) gp.setX(i, gp.getX(i) + Math.sin(gp.getY(i) * Math.PI) * 0.9);
+  geo.computeVertexNormals();
+  const up = new THREE.Vector3(0, 1, 0), d = new THREE.Vector3();
+  const list = Array.from({ length: n }, () => { const s = new THREE.Mesh(geo, mat); s.visible = false; s.userData.noGI = true; s.userData.finish = false; ctx.root.add(s); return s; });
   return { list,
     hide() { for (const s of list) s.visible = false; },
     set(i, a, b, r) { const s = list[i]; d.subVectors(b, a); const len = d.length(); s.visible = len > 0.004 && r > 0.0004; if (!s.visible) return; s.position.copy(a); s.scale.set(r, len, r); s.quaternion.setFromUnitVectors(up, d.divideScalar(len)); } };

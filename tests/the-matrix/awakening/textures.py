@@ -1,11 +1,11 @@
-"""Procedural textures for act 1 (screens, signs, clippings, rugs). Run with python3 + Pillow + numpy.
-Output goes to .cache/ and is embedded in the GLBs."""
+"""Procedural textures for act 1 (screens, signs, clippings). Run with python3 + Pillow + numpy.
+Output goes to .cache/. Lit textures are embedded in the GLBs; surfaces.py builds full map sets from the rest."""
 import os, sys, math, random, glob
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.cache'); os.makedirs(OUT, exist_ok=True)
-R = random.Random(4); NR = np.random.default_rng(4)
+R = random.Random(4)
 
 
 def font(kind, size):
@@ -151,104 +151,6 @@ def neon():
     save(grime(im, 0.25, 3), 'blade')
 
 
-def stencil():
-    """Pale plank hoarding (6.4 x 3.2 m) with a boarding-house sign stencilled on it."""
-    W, H = 1536, 768; im = Image.new('L', (W, H)); d = ImageDraw.Draw(im)
-    cx, cy = 900, 350
-    d.rectangle([cx - 150, cy - 62, cx + 150, cy + 62], outline=255, width=6)
-    d.text((cx, cy - 18), 'CITY BOARDING', font=font('serif', 36), fill=255, anchor='mm'); d.text((cx, cy + 28), 'ROOMS BY THE WEEK', font=font('serif', 24), fill=255, anchor='mm')
-    m = arr(im.filter(ImageFilter.GaussianBlur(1.0))); m[:, ::48] *= 0.2
-    n = noise(W, H, 12, 5, 9); m = m * np.clip(n * 3 - 0.6, 0.25, 1)
-    g = np.random.default_rng(3); yy, xx = np.mgrid[0:H, 0:W]
-    plank = g.uniform(0.88, 1.05, W // 48 + 1)[xx // 48]
-    grain = np.asarray(Image.fromarray(g.random((30, 500)).astype(np.float32)).resize((W, H), Image.BICUBIC))
-    streak = np.asarray(Image.fromarray(g.random((3, 110)).astype(np.float32)).resize((W, H), Image.BICUBIC))
-    blot = noise(W, H, 5, 5, 21)
-    dirt = np.clip((yy / H - 0.6) * 1.8, 0, 1) * (0.5 + noise(W, H, 6, 4, 5)) + np.clip(streak - 0.5, 0, 1) * 2.0 * (1.1 - yy / H) + np.clip(blot - 0.52, 0, 1) * 2.5
-    v = plank * (0.9 + 0.16 * grain) * (0.85 + 0.25 * noise(W, H, 4, 5, 3)) * (1 - 0.5 * np.clip(dirt, 0, 1))
-    v = np.where(xx % 48 < 2, v * 0.55, v)
-    bg = np.array([0.74, 0.72, 0.64]) * v[..., None]
-    save(img(bg * (1 - m[..., None] * 0.72)), 'stencil')
-
-
-def rug():
-    S = 512; yy, xx = np.mgrid[0:S, 0:S] / S; x, y = np.abs(xx - 0.5) * 2, np.abs(yy - 0.5) * 2; r = np.hypot(x, y); th = np.arctan2(yy - .5, xx - .5); e = np.maximum(x, y)
-    red, navy, gold, cream = [np.array(c) / 255 for c in ((92, 34, 28), (38, 38, 46), (130, 100, 62), (140, 125, 100))]
-    f1 = np.sin(xx * 140 + 3 * np.sin(yy * 40)) * np.sin(yy * 140 + 3 * np.sin(xx * 40))
-    f2 = np.sin((xx + yy) * 60) * np.sin((xx - yy) * 60)
-    a = np.ones((S, S, 3)) * red
-    a = np.where((f1 > 0.55)[..., None], a * 0.5 + gold * 0.5, a); a = np.where((f2 > 0.7)[..., None], navy * 1.2, a)
-    med = r < 0.42 + 0.07 * np.sin(th * 16); a[med] = navy; a[med & (f1 > 0.3)] = red; a[np.abs(r - 0.42 - 0.07 * np.sin(th * 16)) < 0.015] = gold
-    a[r < 0.18 + 0.04 * np.sin(th * 8)] = gold * 0.8; a[r < 0.08] = red
-    cr = np.hypot(x - 0.78, y - 0.78); a[(cr < 0.4) & (e < 0.78)] = navy; a[(cr < 0.4) & (e < 0.78) & (f1 > 0.4)] = gold * 0.8
-    a[e > 0.78] = navy; t = np.where(x > y, yy, xx)
-    bord = (e > 0.82) & (e < 0.94); a[bord] = red * 0.8; a[bord & (np.sin(t * 100) * np.sin((e - 0.82) * 26) > 0.4)] = cream * 0.8
-    a[(np.abs(e - 0.8) < 0.008) | (np.abs(e - 0.955) < 0.008)] = gold
-    a = arr(img(a).filter(ImageFilter.GaussianBlur(0.8)))
-    n = noise(S, S, 5, 6, 2)[..., None]; wear = np.clip((noise(S, S, 3, 4, 12) - 0.45) * 3, 0, 1)[..., None]
-    a = a * (0.6 + 0.6 * n); g = a.mean(2, keepdims=True); a = a * (0.75 - 0.4 * wear) + g * (0.25 + 0.4 * wear)
-    a *= 0.9 + 0.2 * NR.random((S, S, 1))
-    save(img(a), 'rug')
-
-
-def paint():
-    """Aged painted wood, tileable."""
-    S = 512; n = noise(S, S, 4, 6, 31)[..., None]; fine = noise(S, S, 32, 3, 32)[..., None]
-    grain = np.asarray(Image.fromarray(NR.random((16, 256)).astype(np.float32)).resize((S, S), Image.BICUBIC))[..., None]
-    a = np.array([0.62, 0.58, 0.47]) * (0.7 + 0.45 * n) * (0.92 + 0.12 * grain) * (0.93 + 0.14 * fine)
-    chip = (noise(S, S, 12, 5, 33) > 0.66)[..., None]; a = np.where(chip, np.array([0.30, 0.24, 0.18]) * (0.8 + 0.4 * fine), a)
-    save(img(a), 'paint')
-
-
-def cloth():
-    S = 256; n = noise(S, S, 4, 5, 41)[..., None]; st = noise(S, S, 32, 2, 42).mean(0, keepdims=True)[..., None]
-    save(img(np.ones((S, S, 3)) * 0.8 * (0.6 + 0.5 * n) * (0.8 + 0.4 * st)), 'cloth')
-
-
-def damask():
-    S = 512; yy, xx = np.mgrid[0:S, 0:S] / S
-    def motif(cx, cy):
-        u = ((xx - cx + 0.5) % 1 - 0.5) * 4; v = ((yy - cy + 0.5) % 1 - 0.5) * 4; u = np.abs(u)
-        r = np.hypot(u, v * 0.8); th = np.arctan2(v, u)
-        body = r < 0.55 + 0.18 * np.sin(th * 5) + 0.1 * np.sin(th * 11)
-        hole = (np.abs(r - 0.3 - 0.08 * np.sin(th * 5)) < 0.04) | (r < 0.1)
-        return (body & ~hole).astype(np.float32)
-    m = np.maximum.reduce([motif(.25, .25), motif(.75, .75), motif(.75, .25) * 0.0])
-    m = np.maximum(m, np.maximum(motif(.25, .25), motif(.75, .75)))
-    lat = (np.abs(((xx + yy) * 4) % 1 - 0.5) < 0.03) | (np.abs(((xx - yy) * 4) % 1 - 0.5) < 0.03)
-    m = arr(img(np.maximum(m, lat * 0.5)).filter(ImageFilter.GaussianBlur(1.2)))[..., None]
-    base, fg = np.array([0.40, 0.37, 0.28]), np.array([0.52, 0.47, 0.34])
-    a = base * (1 - m) + fg * m
-    n = noise(S, S, 3, 6, 5)[..., None]; streak = noise(S, S, 16, 3, 6).mean(0, keepdims=True)[..., None]
-    a = a * (0.5 + 0.8 * n) * (0.7 + 0.6 * streak)
-    peel = (noise(S, S, 4, 6, 8) > 0.62)[..., None]; a = np.where(peel, np.array([0.42, 0.40, 0.35]) * (0.7 + 0.5 * n), a)
-    save(img(a), 'damask')
-
-
-def checker():
-    S = 256; yy, xx = np.mgrid[0:S, 0:S]; c = ((xx // 128 + yy // 128) % 2)[..., None]
-    a = np.where(c == 1, np.array([0.75, 0.73, 0.68]), np.array([0.06, 0.06, 0.06])) * (0.6 + 0.6 * noise(S, S, 4, 5, 3)[..., None])
-    save(img(a), 'checker')
-
-
-def grime_decal():
-    """Alpha stains: 2x2 atlas of soot, drip, scorch, dirt."""
-    S = 256; A = np.zeros((S * 2, S * 2, 4), np.float32); yy, xx = np.mgrid[0:S, 0:S] / S - 0.5; r = np.hypot(xx, yy) * 2
-    for i in range(4):
-        n = noise(S, S, 4, 5, 20 + i)
-        if i == 1: a = np.clip((noise(S, S, 24, 2, 5).mean(0, keepdims=True) - 0.45) * 6, 0, 1) * np.clip(1 - (yy + 0.5) * 1.1, 0, 1) * np.clip(1 - np.abs(xx) * 2.2, 0, 1)
-        else: a = np.clip((1 - r) * 1.6 - (n - 0.5) * 2.5 - 0.2, 0, 1)
-        A[(i // 2) * S:(i // 2 + 1) * S, (i % 2) * S:(i % 2 + 1) * S] = np.dstack([np.full_like(a, 0.05), np.full_like(a, 0.045), np.full_like(a, 0.04), a * (0.8 if i != 3 else 0.5)])
-    save(img(A), 'stains')
-
-
-def graffiti():
-    im = Image.new('RGBA', (512, 256), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-    for t, c, x, y in (('ZERO', (200, 60, 50, 220), 130, 80), ('K-OS', (60, 120, 200, 220), 360, 150), ('r0x', (230, 230, 220, 200), 150, 190)):
-        d.text((x, y), t, font=font('ital', 90), fill=c, anchor='mm', stroke_width=5, stroke_fill=(15, 15, 15, 220))
-    a = arr(im.filter(ImageFilter.GaussianBlur(1))); a[..., 3] *= np.clip(noise(512, 256, 8, 4, 4) * 1.8, 0, 1); save(img(a), 'graffiti')
-
-
 def dossier():
     im = Image.new('RGB', (256, 320), (28, 70, 44)); d = ImageDraw.Draw(im); d.rectangle([50, 60, 206, 130], fill=(210, 210, 195))
     d.text((128, 82), 'ANDERSON', font=font('mono', 24), fill=(20, 20, 20), anchor='mm'); d.text((128, 110), 'THOMAS A.', font=font('mono', 20), fill=(20, 20, 20), anchor='mm')
@@ -262,7 +164,7 @@ def bookcover():
 
 
 if __name__ == '__main__':
-    for f in (paint, cloth, screens, paper, signs, neon, stencil, rug, damask, checker, grime_decal, graffiti, dossier, bookcover): f()
+    for f in (screens, paper, signs, neon, dossier, bookcover): f()
     print('textures ->', OUT)
 
 

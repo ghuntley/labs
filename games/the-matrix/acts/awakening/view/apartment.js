@@ -1,4 +1,4 @@
-import { THREE, load, take, own, lights, view, halo, door, screen, place, beam, aimBeam, rng, shaft, full, gain, lerp } from './kit.js';
+import { THREE, load, take, own, lights, view, halo, door, screen, place, beam, aimBeam, rng, shaft, full, gain, lerp, pristine } from './kit.js';
 import { loadInk, inkSkin } from './tattoo.js';
 import { surfaceMaterial } from './surfaces.js';
 
@@ -22,7 +22,7 @@ export async function build(ctx) {
   const { root, def, variant, V } = ctx, LY = def.layout, morning = variant === 'morning';
   const M = await load(ctx, 'apartment');
   const atlas = own(M, /scr_atlas/); const a0 = atlas.emissiveIntensity;
-  const props = { door: door(M, 'door', 1.75), chair: take(M, 'chair'), book: take(M, 'book'), phone: take(M, 'phone'), clock: take(M, 'clock') };
+  const props = { door: door(M, 'door', 1.75), chair: take(M, 'chair'), book: take(M, 'book'), phone: take(M, 'phone'), clock: take(M, 'clock') }; pristine(props.book, props.phone, props.clock);
   const lid = props.book.getObjectByName('book_lid'), rx = props.phone.getObjectByName('phone_rx'), cordAt = new THREE.Vector3();
   const term = screen(LY.screenSize[0], LY.screenSize[1], 512, drawTerm, { k: 1.4 }); place(term, LY.screen, 0, root);
   const clk = screen(0.17, 0.05, 256, (c, w, h, on = true) => { c.fillStyle = '#050505'; c.fillRect(0, 0, w, h); if (on) { c.fillStyle = '#40ff70'; c.shadowColor = '#2f6'; c.shadowBlur = 8; c.font = 'bold 64px monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('9:18', w / 2, h / 2 + 4); } }, { k: 1.5 });

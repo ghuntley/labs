@@ -13,7 +13,7 @@ VITALS = (11.0, 2.0, -2.3)
 
 
 def mats():
-    wax = M('candle', '#cfc6a8', 0.6)
+    wax = M('candle', '#cfc6a8', 0.6, finish=dict(kind='organic', sss=0.6))
     return dict(wall=SURF('damask', 'damask', '#f4f2ee', finish=dict(weather=0.6)), trim=PAINT('trim_old', '#c8c0a8'), trim2=PAINT('trim_dark', '#8a8068'),
                 dado=PAINT('dado', '#8a8068', 'panelling'), wax=wax,
                 gilt=L('brass', 'gilt', rough=0.45), plaster=L('plaster_dirty'), peel=L('plaster_peeling'), ceil=L('plaster_dirty', 'ceil', tint='#8a8474'),

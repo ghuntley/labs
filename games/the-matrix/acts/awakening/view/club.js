@@ -65,7 +65,7 @@ export async function build(ctx) {
     { pos: [5, 3.4, 1], color: 0x4080ff, intensity: 14, range: 12 },
     { pos: [-4, 3.4, 3], color: 0xff5a40, intensity: 12, range: 12 },
     { pos: [mx + 1.2, 2.6, mz + 1.8], color: 0x50c8c0, intensity: 6, range: 7 },
-    { pos: [0, 4.5, -2], color: 0xd8fff8, intensity: 0, range: 25 },
+    { pos: [0, 4.5, -2], color: 0xd8fff8, intensity: 0, range: 25, contact: false },
     { pos: [-2, 2.5, 11], color: 0xff5030, intensity: 5, range: 8 },
     { pos: [0, 3.5, 6], color: 0x30e0b0, intensity: 8, range: 10 },
     { pos: [8, 3.5, -4], color: 0xff7a40, intensity: 10, range: 10 },

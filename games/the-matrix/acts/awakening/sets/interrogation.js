@@ -27,10 +27,9 @@ export default {
     bug: { kind: 'bug', pos: [0, 1.3, 0], size: [0.05, 0.05, 0.2], visible: false, mat: 'metal' },
   },
   // A bright, hard-lit box. Exposure stays in a narrow band so the walls hold their level from shot to shot.
-  env: { interior: true, reverb: 'small', finish: { imperfect: 0.6, weather: 0.2, wear: 0.3, damp: 0, dust: 0.15 }, giBox: [-3, -0.5, -5.4, 3, 3.3, 3], probes: [{ pos: [0, 1.6, 0], box: [-2.6, 0, -2.6, 2.6, 3, 2.6] }],
+  env: { interior: true, reverb: 'small', finish: { imperfect: 0.6, weather: 0.2, wear: 0.3, damp: 0, dust: 0.15 }, hdri: { id: 'office', mix: 0.2 }, contact: 1.2, grounding: 1.2, giBox: [-3, -0.5, -5.4, 3, 3.3, 3], probes: [{ pos: [0, 1.6, 0], box: [-2.6, 0, -2.6, 2.6, 3, 2.6] }],
     ambient: { sky: '#d0e4c4', ground: '#7a886e', intensity: 0.6 }, key: 0.26, autoExposure: [-0.4, 0.4], exposure: -0.3, autoLight: false, fill: { key: 0.1, rim: 0.25 },
     charLimit: 0.9, bounce: 0.7, fog: { density: 0.004, color: '#80907a' },
-    vol: { density: 0.006, lights: 0.4, ambient: 0.02, noise: 0.3 }, vignette: 0.32, ao: 1.1, levels: 0.5, grade: { contrast: 1.16, strength: 0.7, sat: 0.85 },
-    finish: { imperfect: 0.4, weather: 0.1, wear: 0.15 } },
+    vol: { density: 0.006, lights: 0.4, ambient: 0.02, noise: 0.3 }, vignette: 0.32, ao: 1.1, levels: 0.5, grade: { contrast: 1.16, strength: 0.7, sat: 0.85 } },
   layout: { cctv: [30, 1.6, 0], cam: [-2.35, 2.8, 2.35], mirror: [-2.57, 1.55, 0], mirrorSize: [2.6, 1.2] },
 };

@@ -56,7 +56,7 @@
 {"name":"55-pills","ch":"red-pill","beat":3,"until":"g.awk.reflect","after":0.5,"ref":1772},
 {"name":"56-ops","ch":"red-pill","beat":4,"until":"g.awk.wired","after":1.5,"ref":1801},
 {"name":"57-mirror","ch":"red-pill","beat":5,"until":"g.props.get('mirror').state>0.25","after":0.1,"ref":1878},
-{"name":"58-chrome","ch":"red-pill","beat":5,"until":"g.awk.pull>0.3","after":0.1,"ref":1890},
+{"name":"58-chrome","ch":"red-pill","beat":5,"until":"g.awk.pull>0.5","after":0.1,"ref":1890},
 {"name":"59-silver-hand","ch":"red-pill","beat":5,"until":"g.line&&g.line.id==='dream.3'","after":0.5,"ref":1902},
 {"name":"60-spreading","ch":"red-pill","beat":6,"until":"g.ui.activity&&g.ui.activity.kind==='struggle'","after":2,"ref":1910}
 ]

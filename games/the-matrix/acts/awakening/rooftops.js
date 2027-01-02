@@ -9,7 +9,7 @@ const OUT = { kit: 'awakened', outdoor: true, noFallKill: true, leapMode: false 
 const MOOD = { key: 0.5, rim: 1.0, color: '#c8e8e0', rimColor: '#70e0d0' };
 const armed = (g, id, at, i) => npc(g, id, 'cop', at, { held: { handR: 'pistol' }, seed: 70 + i, data: { extra: 1 } });
 const start = (g, o = {}) => begin(g, { mood: MOOD, ...o });
-const INSIDE = { sun: { intensity: 0.15 }, ambient: { sky: '#6a7a70', ground: '#2a2420', intensity: 0.25 }, fog: { density: 0.01, color: '#101816' }, autoExposure: false, exposure: 0.8, vol: false };
+const INSIDE = { sun: { intensity: 0.15 }, ambient: { sky: '#6a7a70', ground: '#2a2420', intensity: 0.25 }, fog: { density: 0.01, color: '#101816' }, autoExposure: false, exposure: 0.8, vol: { density: 0.004, lights: 0.3, sun: 0, ambient: 0.02 } };
 
 export default {
   id: 'rooftops', lines, sets: ['hotel', 'awk-roofs', 'awk-booth', 'awk-code'], cast: ['trinity', 'brown', 'smith', 'jones', 'cop'],
@@ -219,7 +219,7 @@ export default {
     { id: 'wreck', title: 'The next target', film: [351, 402], set: 'awk-booth', async run(g) {
       const st = start(g, { glare: 0, head: 0.25, beams: 0.4, mood: { key: 0.55, rim: 1.8, color: '#c0e0e8', rimColor: '#a0f0ff' } }); g.music('dread', { level: 0.4 });
       g.prop('booth').show(false); g.prop('wreck').show(); const hs = g.prop('handset').show(); g.prop('truck').set({ pos: [2.4, 0, 66.5], yaw: Math.PI });
-      g.emit('smoke', { pos: [8.3, 0.5, 66], scale: 0.5 });
+      g.emit('smoke', { pos: [3.2, 1.2, 70.5], scale: 0.8, opacity: 0.3, color: [0.1, 0.1, 0.1] });
       const sm = hero(g, 'smith', [4.2, 0, 63.5, -2.6], { walkOnly: true, outdoor: true });
       await scene(g, async () => { reveal(g, 0.8); shot(g, [3.6, 0.3, 60.5], [4.4, 0.4, 63], { fov: 35 }); g.sfx('car_door'); sm.walk([4.8, 0, 61.8]); await hold(g, 1.6); });
       await g.interact('inspect', 'Inspect the wreckage', { text: 'Inspect the wreckage', r: 2 });

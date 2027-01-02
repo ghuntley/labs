@@ -17,14 +17,14 @@ export async function build(ctx) {
   const hz = gfxStub(R) ? haze(q.detail ? 10 : 0, [-10, 1, 0, 8, 5, 120], 0x7090a0, 0.25, 12) : null; if (hz) root.add(hz);
   const L = lights(ctx, [
     { pos: [bx, 2.1, bz], color: 0xd0ecff, intensity: 8, range: 10 },
-    { pos: [0, 1.5, 80], target: [0, 0, 60], color: 0xc8f0ff, intensity: 60, range: 60, angle: 0.4, beam: false, volumetric: 0 },
+    { pos: [0, 1.5, 80], target: [0, 0, 60], color: 0xc8f0ff, intensity: 60, range: 60, angle: 0.4, beam: false, volumetric: 0, fxShare: 0.3 },
     { pos: [3.5, 6, 38], color: 0xffc080, intensity: 30, range: 20 },
     { pos: [3.5, 6, 10], color: 0xffc080, intensity: 30, range: 20 },
-    { pos: [-3, 8, 84], color: 0x70d8e0, intensity: 50, range: 30 },
+    { pos: [-3, 8, 84], color: 0x70d8e0, intensity: 50, range: 30, fxShare: 0.4 },
     { pos: [8, 4.2, 62], color: 0xffd8a0, intensity: 10, range: 12 },
     { pos: [8, 4.2, 42], color: 0xffd8a0, intensity: 10, range: 12 },
     { pos: [10.5, 3, 0], color: 0xffc890, intensity: 5, range: 8 },
-    { pos: [3.5, 6, 66], color: 0xffc080, intensity: 24, range: 20 },
+    { pos: [3.5, 6, 66], color: 0xffc080, intensity: 24, range: 20, fxShare: 0.4 },
   ]);
   // Light in the damp air under each lamp and through the viaduct.
   const rays = shafts(ctx, [lampCone(bx, 2.15, bz, { r0: 0.4, radius: 1.3, color: 0xd0ecff, k: 0.15 }), lampCone(3.5, 6.2, 66, { k: 0.3 }), { pos: [-3, 9, 84], target: [-3, 0, 82], size: [10, 2], color: 0x70d8e0, intensity: 1.5, soft: 1, spread: 1.3 },

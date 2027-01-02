@@ -102,7 +102,7 @@ export default {
       await scene(g, async () => {
         neo.place('wait'); g.control('none'); st.lights = 1; g.sfx('engine');
         car.set({ pos: [-3.6, 0, -50], yaw: 0 });
-        shot(g, [3, 1.0, 13], [-3, 1.2, -16], { fov: 45, aperture: 0 });
+        shot(g, [3, 1.0, 13], [-3, 1.2, -16], { fov: 45, aperture: 'wide' });
         const go = drive(g, car, [[-3.6, 0, 2.9]], 13, { stop: true, brake: 18 });
         await hold(g, 2.2); neo.look(car); frame(g, neo, 'mcu', { ang: 12, h: 0.62, x: -0.15, y: 0.25, dur: 3, light: { key: 0.8, rim: 1.5, ang: 35, el: 30 } }); await go; neo.look(null);
         tr = npc(g, 'trinity', 'trinity', [0, 0, 0], { base: 'sit' }); ride(g, car, [[tr, [-0.3, 0.07, -1.0], -1.3]]);
@@ -114,7 +114,7 @@ export default {
       await tap(g, 'Get in the car', { sfx: 'cloth' });
       await scene(g, async () => {
         neo.show(false); await g.tween(0.4, u => { st.door = 1 - u; }); g.sfx('car_door');
-        shot(g, [2, 1.3, 12], [-3, 1.5, -16], { fov: 50, aperture: 0 });
+        shot(g, [2, 1.3, 12], [-3, 1.5, -16], { fov: 50, aperture: 'wide' });
         car.set({ pos: [-3, 0, 8], yaw: PI });
         drive(g, car, [[-2, 0, -60]], 12, { from: 2 }); await hold(g, 3.2); await g.fadeOut(q(g, 0.4));
       }, { keep: true });

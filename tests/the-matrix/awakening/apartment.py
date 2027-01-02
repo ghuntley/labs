@@ -250,7 +250,9 @@ for x in (-2, 2.5): b.lathe(E('halllamp', '#e8ecd8', 3), [(0.001, -0.12), (0.15,
 for c in (0.6, 2.4, 5.2, -0.8):
     with b.side(HW, 's', c):
         b.box(P['brass'], 0, 1.75, 0.02, 0.08, 0.16, 0.04); b.rod(P['brass'], (0, 1.75, 0), (0, 1.8, 0.15), 0.01)
-        b.lathe(E('sconce', '#ff3a20', 2.5), [(0.1, 0), (0.06, 0.14)], 0, 1.78, 0.15, 10)
+        # Pleated cloth shade: light passes through the weave.
+        b.lathe(CLOTH('lampshade', '#d04028', finish=dict(sss=0.9, wear=0.1, weather=0.1), glow=1.6), [(0.1, 0), (0.098, 0.03), (0.085, 0.08), (0.06, 0.14)], 0, 1.78, 0.15, 16)
+        b.ball(E('sconce', '#ff6a40', 3), 0, 1.82, 0.15, 0.03, 8)
 for k, (a, yaw, f, Ln) in HW.items():
     with b.side(HW, k):
         for s0, s1 in ([(0, Ln)] if k != 'n' else [(0, f(1.8) - 0.65), (f(1.8) + 0.65, Ln)]):

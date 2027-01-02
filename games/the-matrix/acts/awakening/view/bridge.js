@@ -1,4 +1,4 @@
-import { THREE, model, load, take, own, meshes, lights, view, halo, pool, beam, haze, backdrop, canvasTex, screen, rng, damp, clamp, lerp, flashK, glows, gain, lux, full, shafts, lampCone } from './kit.js';
+import { THREE, model, load, take, own, meshes, lights, view, halo, pool, beam, haze, backdrop, canvasTex, screen, rng, damp, clamp, lerp, flashK, glows, gain, lux, full, shafts, lampCone, pristine } from './kit.js';
 import { makeBug } from './bug.js';
 import { dresser } from './garment.js';
 import { pointOf, torso, bend } from './rig.js';
@@ -162,7 +162,7 @@ export async function build(ctx) {
   for (const m of meshes(body, /carglass/)) { m.material = glass; m.castShadow = false; m.renderOrder = 3; m.userData.noAO = true; }
 
   // ---- extractor and bugs
-  const ex = take(M, 'extractor'), needle = ex.getObjectByName('needle'), scr = own(ex, /exscreen/);
+  const ex = take(M, 'extractor'); pristine(ex); const needle = ex.getObjectByName('needle'), scr = own(ex, /exscreen/);
   const bm = bell(); for (const m of meshes(ex, /extube/)) { m.material = bm; m.castShadow = false; m.renderOrder = 4; }
   let piv = null; if (needle) { piv = new THREE.Group(); piv.position.copy(needle.position); piv.rotation.x = -0.5; ex.add(piv); piv.add(needle); needle.position.set(0, 0, -0.016); }
   const inner = makeBug(bugSrc); inner.position.set(0, -0.008, -0.05); inner.scale.setScalar(0.68); ex.add(inner);
@@ -177,12 +177,12 @@ export async function build(ctx) {
 
   const L = lights(ctx, [
     { pos: [0, 5, -24], color: 0x60d0b0, intensity: 60, range: 45 },
-    { pos: [0, 1.45, -0.5], color: 0xffd9a0, intensity: 1.0, range: 3, specular: 0.2, volumetric: 0 },
+    { pos: [0, 1.45, -0.5], color: 0xffd9a0, intensity: 1.0, range: 3, specular: 0.2, volumetric: 0, contact: false },
     { pos: [-4.6, 6, 40], color: 0xffc080, intensity: 30, range: 20 },
     { pos: [0, 3, -30], color: 0xff2010, intensity: 20, range: 30 },
     { pos: [-5.5, 2.4, 7], color: 0xffb070, intensity: 6, range: 10 },
     { pos: [5.5, 2.4, -7], color: 0xffb070, intensity: 6, range: 10 },
-    { pos: [0, -50, 0], color: 0x40c0ff, intensity: 0.3, range: 1.5, volumetric: 0 },
+    { pos: [0, -50, 0], color: 0x40c0ff, intensity: 0.3, range: 1.5, volumetric: 0, contact: false },
   ]);
   // Cold light reaching in through the far mouth, and cones under the street lamps.
   const rays = shafts(ctx, [{ pos: [0, 4.5, AR.z0 - 2], target: [0, 0.5, 4], size: [9, 4], color: 0x60d0b0, intensity: 1.8, density: 0.12, soft: 1, falloff: 1.4 },

@@ -19,7 +19,7 @@ export default {
     alcove: [9.4, 0, 6.0, -2.15], meet: [8.52, 0, 5.43, 0.99], arrive: [2.5, 0, 1.5, E], watch: [6.4, 0, 0.4, 0.5], cage: [6.8, 0, -4, 2] },
   props: {},
   emitters: [],
-  env: { interior: true, reverb: 'hall', finish: { imperfect: 1, weather: 1.15, wear: 1.2, damp: 0.5, dust: 0.4 }, fog: { density: 0.03, color: '#081a18' }, vol: { density: 0.02, lights: 0.5, ambient: 0.08, noise: 0.7 },
+  env: { interior: true, reverb: 'hall', finish: { imperfect: 1, weather: 1.15, wear: 1.2, damp: 0.5, dust: 0.4 }, hdri: { id: 'club', mix: 0.35 }, contact: 0.8, fog: { density: 0.03, color: '#081a18' }, vol: { density: 0.02, lights: 0.5, ambient: 0.08, noise: 0.7 },
     ambient: { sky: '#3a7a70', ground: '#1a1410', intensity: 0.18 }, autoExposure: [-1, 1.6], key: 0.05, bloom: 0.12, grade: { teal: 0.9, warm: 0.1, sat: 1.0, contrast: 1.15 } },
   layout: { pillars: PILLARS, cages: CAGES, floor: [-8, -7, 11.2, 7.8], pier: [10.3, 6.9], meet: [8.96, 5.72], watch: [6.4, 0.4] },
 };

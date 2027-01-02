@@ -6,7 +6,7 @@ import { CELLS, NEO_CELL, HIDE_CELL, HIDE2_CELL, LEDGE, wipe } from './sets/offi
 
 const PI = Math.PI;
 const OFFICE = { key: 0.35, rim: 0.6, color: '#e4f6f2', rimColor: '#90f0e0' };
-const OUTSIDE = { interior: false, sun: { dir: [0.5, 0.8, 0.3], intensity: 2.4 }, fog: { density: 0.0022, color: '#9fb8b4', height: -120, falloff: 0.008 }, key: 0.13, grade: { strength: 0.7, teal: 0.8 } };
+const OUTSIDE = { interior: false, hdri: { id: 'overcast', mix: 0.3 }, sun: { dir: [0.5, 0.8, 0.3], intensity: 2.4 }, fog: { density: 0.0022, color: '#9fb8b4', height: -120, falloff: 0.008 }, key: 0.13, grade: { strength: 0.7, teal: 0.8 } };
 function workers(g, n = 7) {
   const pick = [1, 4, 9, 12, 15, 18, 22, 6].filter(i => ![NEO_CELL, HIDE_CELL, HIDE2_CELL].includes(i)).slice(0, n);
   pick.forEach((i, k) => { const c = CELLS[i], d = c.open === 'n' ? 1 : -1; npc(g, 'w' + k, k % 2 ? 'civilianf:suit' : 'civilian:suit', [c.x, 0, c.z + d * 0.35, d > 0 ? 0 : PI], { base: 'sit_type', seed: 100 + k, solid: false, data: { lod: 2 } }); });

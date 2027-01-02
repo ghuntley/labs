@@ -42,6 +42,7 @@ export function applySurface(m, maps, o = {}) {
     // The mark also tells the renderer that blue holds height, so relief that is switched off keeps a mark with no depth.
     if (S.pom) m.userData.pom = o.pom === false || o.pom === 0 ? { depth: 0, shadow: 0, silhouette: false } : { depth: typeof o.pom === 'number' ? o.pom : S.pom, shadow: S.shadow ?? 0.7, silhouette: !!S.cut };
   } else { m.roughness = 0.8; m.metalness = 0; }
+  if (o.glow) { m.emissive.copy(m.color); m.emissiveMap = c; m.emissiveIntensity = o.glow; }
   if (S.decal) {
     m.transparent = true; m.depthWrite = false; m.opacity = o.opacity ?? 1; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -4; m.aoMap = null;
     m.userData.finish = false;
@@ -112,7 +113,7 @@ export async function dressModel(R, root, o = {}) {
       if (!u.surfDone && !o.bare) { if (!todo.has(u.surf)) todo.set(u.surf, new Set()); todo.get(u.surf).add(m); }
     } else if (/^pal2?$/.test(m.name) && !u.awDetail) flat.add(m);
   });
-  for (const n of decals) { n.castShadow = false; n.userData.noGI = true; n.userData.noRefl = true; n.renderOrder = 1; }
+  for (const n of decals) { n.castShadow = false; n.userData.noGI = true; n.userData.noRefl = n.userData.noReflect = true; n.renderOrder = 1; }
   if (!R.assets?.texture) return root;
   await Promise.all([...[...todo].map(async ([name, mats]) => {
     let maps = null; try { maps = await surfaceMaps(R, name); } catch (e) { console.warn('surface', name, e); }
@@ -122,11 +123,13 @@ export async function dressModel(R, root, o = {}) {
         let pom = m.userData.relief ?? maps.S.pom;
         // Shallow relief is left to the normal map on the low tier.
         if (pom && (R.q?.detail ?? 2) < 2 && pom < 0.008) pom = false;
-        applySurface(m, maps, { bump: m.userData.bump, pom, rough: m.userData.gloss, opacity: m.userData.fade });
+        applySurface(m, maps, { bump: m.userData.bump, pom, rough: m.userData.gloss, opacity: m.userData.fade, glow: m.userData.glow });
       }
       else { const a = SURFACES[name]?.avg || [0.3, 0.3, 0.3]; m.color.multiply(new THREE.Color(a[0], a[1], a[2])); if (SURFACES[name]?.decal) m.visible = false; }
     }
   }), flat.size ? detailMap(R).then(t => { if (t) for (const m of flat) addDetail(m, t, o.scale, o.detail); }) : null]);
+  // One palette holds paper, plastic and paint alike, so its wear stays light: a soft scuff and no chipping to bare metal.
+  for (const m of flat) if (m.userData.finish === undefined) m.userData.finish = { kind: 'plastic', imperfect: 0.35, weather: 0.25, wear: 0.15, ...(o.finish || {}) };
   return root;
 }
 

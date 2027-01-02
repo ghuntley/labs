@@ -59,16 +59,16 @@ export async function dress(V) {
     if (!rich || !l) { spot = pool(col, 2.4, 2.4, 0.4, [0, 0, 0]); root.add(spot); }
     torches.push({ o, body, fl, l, b, spot, dir: new THREE.Vector3(0, 0, 1), init: false });
   }
-  const fill = B ? mkLight({ type: 'point', pos: [(B.w + B.e) / 2, 2.7, (B.n + B.s) / 2], color: 0x9cc8d0, intensity: 0, range: 8, volumetric: 0, priority: 3 }, 0) : null;
+  const fill = B ? mkLight({ type: 'point', pos: [(B.w + B.e) / 2, 2.7, (B.n + B.s) / 2], color: 0x9cc8d0, intensity: 0, range: 8, volumetric: 0, priority: 3, contact: false }, 0) : null;
   const back = B ? mkLight({ type: 'spot', pos: [B.e - 0.3, 2.4, (B.n + B.s) / 2], target: [B.w + 2, 0.5, (B.n + B.s) / 2 - 0.5], color: 0x60c8d8, intensity: 0, range: 9, angle: 0.6, penumbra: 0.8, volumetric: 0 }, 1) : null;
-  const wash = B ? mkLight({ type: 'spot', pos: [(B.w + B.e) / 2 - 0.8, 2.6, B.n + 3], target: [(B.w + B.e) / 2 + 0.6, 1.7, B.n], color: 0x9fd8c8, intensity: 0, range: 6, angle: 0.7, penumbra: 0.9, volumetric: 0 }, 2) : null;
+  const wash = B ? mkLight({ type: 'spot', pos: [(B.w + B.e) / 2 - 0.8, 2.6, B.n + 3], target: [(B.w + B.e) / 2 + 0.6, 1.7, B.n], color: 0x9fd8c8, intensity: 0, range: 6, angle: 0.7, penumbra: 0.9, volumetric: 0, contact: false }, 2) : null;
 
   // Corridor: a glow at the far end to cut silhouettes against, and a softer one over the officers.
   const hall = B && st.hall ? [mkLight({ type: 'point', pos: [0, 2.5, 11], color: 0x70c8d0, intensity: 0, range: 9, volumetric: 0, priority: 2 }, 3), mkLight({ type: 'point', pos: [0.3, 2.8, 3], color: 0x90c8d0, intensity: 0, range: 7, volumetric: 0, priority: 2 }, 4)] : [];
   const glow = B && st.hall ? pool(0x50b8c8, 5, 3.6, 0.3, [0, 1.7, 13.8], [0, Math.PI, 0]) : null; if (glow) { glow.visible = false; root.add(glow); }
   // Frozen kick: a hard key beside the lens throws her shadow on the wall, and a wash lifts that wall.
   const key = B && st.bulb ? mkLight({ type: 'spot', pos: [0, 2, 0], target: [0, 1, 1], color: 0xe8f0e0, intensity: 0, range: 10, angle: 0.5, penumbra: 0.7, radius: 0.08, shadow: V.q.detail > 1, volumetric: 0, priority: 6, specular: 0.8, fxShare: 0 }, 0) : null;
-  const wallK = B && st.bulb ? mkLight({ type: 'spot', pos: [0, 2, 0], target: [0, 1, 1], color: 0x90d0d0, intensity: 0, range: 9, angle: 0.7, penumbra: 1, only: 'world', volumetric: 0, priority: 5, fxShare: 0 }, 5) : null;
+  const wallK = B && st.bulb ? mkLight({ type: 'spot', pos: [0, 2, 0], target: [0, 1, 1], color: 0x90d0d0, intensity: 0, range: 9, angle: 0.7, penumbra: 1, only: 'world', volumetric: 0, priority: 5, fxShare: 0, contact: false }, 5) : null;
 
   // Cold light slanting in from the east side, and down the corridor.
   const vol = d => { if (!rich || !det) return null; const v = R.addVolume({ type: 'shaft', temp: true, ...d }); owned.push(v); return v; };
@@ -154,8 +154,8 @@ export async function dress(V) {
       }
     }
     if (back) back.intensity = S0 || !inRoom ? 0 : lux(R, 0.8, 5) * (st.back ?? fk);
-    if (ray) ray.intensity = S0 || !inRoom ? 0 : 1.2 * Math.min(1, st.back ?? fk);
-    if (hallRay) hallRay.intensity = 1.2 * hk;
+    if (ray) ray.intensity = S0 || !inRoom ? 0 : 0.8 * Math.min(1, st.back ?? fk);
+    if (hallRay) hallRay.intensity = 0.5 * hk;
   };
   return root;
 }

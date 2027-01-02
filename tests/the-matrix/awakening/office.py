@@ -413,7 +413,6 @@ for i, (x, z, w, d, h) in enumerate(spots):
         else:
             b.cyl(rib, x - 6, top + 4, z - 6, 3, 6, 8); b.cyl(rib, x - 6, top + 10, z - 6, 3.2, 2, 8, 0.2); b.on(rib, x - 6, top, z - 6, 3, 4, 3)
         if math.hypot(x, z) < 130:
-            b.bx(m, x - w / 2 - 4, DROP, z - d / 2 - 4, x + w / 2 + 4, DROP + 16, z + d / 2 + 4, skip='y')
             for sx in (-1, 1):
                 for sz in (-1, 1): b.bx(rib, x + sx * w / 2 - 1, DROP, z + sz * d / 2 - 1, x + sx * w / 2 + 1, DROP + h + 4, z + sz * d / 2 + 1, skip='y')
     if x == 70 or x == 75:

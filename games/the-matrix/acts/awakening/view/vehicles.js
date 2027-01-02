@@ -2,7 +2,7 @@ import { THREE, model, own, halo, beam, pools, flashK, glows, gain, meshes, lean
 
 // Returns make(type, {lit, beams, shadow}) -> Group with userData.tick(t). make.src is the template root.
 export async function garage(ctx) {
-  const src = await model(ctx.R, 'vehicles', { scale: 1.6, detail: 0.7 });
+  const src = await model(ctx.R, 'vehicles', { scale: 1.6, detail: 0.7, finish: { imperfect: 0.4, weather: 0.2, wear: 0.1 } });
   let n = 0;
   const G = () => gain(ctx.R), cheap = lean(ctx.q);
   const dimmed = new Map();
