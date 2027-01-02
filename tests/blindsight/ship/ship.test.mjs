@@ -68,3 +68,11 @@ test('everyone who speaks has a key light in the looks they appear in', () => {
     assert.ok(l > 0.7 && V.keysAt(...p, 1).length, `${v} ${n}: ${l.toFixed(2)} of the mean`);
   }
 });
+
+test('the small interiors are baked', () => {
+  for (const [n, looks] of Object.entries({ tent: ['siri', 'dark'], lair: ['sarasti'], pens: ['default'], shuttle: ['default'], pod: ['default'] })) {
+    const s = load(`ship/${n}.bin`);
+    assert.ok(s.data.dressed.props > 0, n);
+    for (const v of looks) assert.ok(existsSync(asset(s.baked[v])), `${n}.${v}`);
+  }
+});

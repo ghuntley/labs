@@ -7,11 +7,11 @@ import { batch } from './batch.js';
 import { TUNE } from './tuning.js';
 import { rig } from './rig.js';
 
-const SETS = { theseus: 'ship/theseus.bin' };
+const SETS = { theseus: 'ship/theseus.bin', tent: 'ship/tent.bin', 'tent.sarasti': 'ship/lair.bin', pens: 'ship/pens.bin', shuttle: 'ship/shuttle.bin', pod: 'ship/pod.bin' };
 let live = null;
 
 async function load(L, ctx) {
-  const h = await loadSet(SETS[L.id], { variant: L.lookName || 'default' });
+  const h = await loadSet(SETS[`${L.id}.${L.lookName}`] || SETS[L.id], { variant: L.lookName || 'default' });
   const D = h.data;
   h.dressed = D.dressed; h.hooks = {}; h.extras = [...(D.extras || [])];
   h.keep = { extras: e => e.k === 'screen' || e.k === 'field' || e.k === 'planet' };
