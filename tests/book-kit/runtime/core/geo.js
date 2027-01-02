@@ -23,7 +23,7 @@ export const ATTRIBUTES = { pos: 'position', nrm: 'normal', uv: 'uv', uv1: 'uv1'
 const SIZE = { pos: 3, nrm: 3, uv: 2, uv1: 2, col: 4, tan: 4, mask: 4, joints: 4, weights: 4 };
 const NORMALIZED = new Set(['col', 'mask', 'weights']);
 const TYPES = { u8: Uint8Array, i8: Int8Array, u16: Uint16Array, i16: Int16Array, u32: Uint32Array, i32: Int32Array, f32: Float32Array };
-const RESERVED = new Set(['kind', 'v', 'groups', 'lods', 'lodGroups', 'lodErr', 'bounds', 'sockets', 'codec', 'morphs']);
+const RESERVED = new Set(['kind', 'v', 'groups', 'lods', 'lodGroups', 'lodErr', 'bounds', 'sockets', 'codec', 'morphs', 'side']);
 
 // ------------------------------------------------------------------ meshoptimizer streams
 const MODES = [[0, 2, 4, 8], [0, 1, 2, 4], [1, 2, 4, 8]];
@@ -192,8 +192,30 @@ function dequant(q, d, n) {
 }
 
 function layout(d, total) {
-  let groups = (d.groups || []).map(g => ({ start: g.start, count: g.count, material: g.material ?? 'standard', params: g.params || {} }));
+  let groups = (d.groups || []).map(g => ({ start: g.start, count: g.count, material: g.material ?? 'standard', params: g.params || {}, lod: g.lod }));
   let lods = (d.lods || []).map(l => [l[0], l[1]]);
+  if (groups.some(g => g.lod != null) || (lods.length > 1 && lods[0][0] === 0 && !d.lodGroups && groups.some(g => g.start >= lods[0][1]))) {
+    // groups tagged per level: fold them onto the materials of level 0
+    const level = g => g.lod ?? Math.max(0, lods.findIndex(([s, c]) => g.start >= s && g.start < s + c));
+    const key = g => g.material + '|' + JSON.stringify(g.params), n = Math.max(lods.length, ...groups.map(g => level(g) + 1));
+    const base = groups.filter(g => level(g) === 0), keys = base.map(key), L = [], G = [base.map(g => [g.start, g.count])];
+    for (let i = 0; i < n; i++) {
+      const gs = groups.filter(g => level(g) === i);
+      let r = lods[i];
+      if (!r) { const s = gs.length ? Math.min(...gs.map(g => g.start)) : 0; r = [s, gs.reduce((m, g) => Math.max(m, g.start + g.count), s) - s]; }
+      L.push(r);
+      if (!i) continue;
+      const row = base.map(() => [r[0], 0]), used = new Set();
+      gs.forEach((g, j) => {
+        let q = keys.findIndex((k, x) => k === key(g) && !used.has(x));
+        if (q < 0 && j < base.length && !used.has(j)) q = j;
+        if (q >= 0) { used.add(q); row[q] = [g.start, g.count]; }
+      });
+      G.push(row);
+    }
+    return { groups: base.map(({ lod, ...g }) => g), lods: L, lodGroups: G };
+  }
+  groups = groups.map(({ lod, ...g }) => g);
   const end = groups.reduce((m, g) => Math.max(m, g.start + g.count), 0);
   if (!lods.length) lods = [[0, end || total]];
   else if (end > 0 && lods[0][0] >= end) lods.unshift([0, end]);
@@ -211,10 +233,10 @@ const pick = (pack, mesh) => mesh == null ? pack.meta : typeof mesh === 'string'
 export function decodeGeometry(pack, mesh) {
   const d = pick(pack, mesh);
   if (!d) throw new Error(`geo: no mesh ${mesh}`);
-  const attrs = {}, size = {}, morphs = {}; let index, n;
+  const attrs = {}, size = {}, morphs = {}, normalized = {}; let index, n;
   if (d.codec) {
     const c = d.codec, a = pack.arrays[c.buf], buf = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); n = c.n;
-    for (const k in c.a) [attrs[k], size[k]] = dequant(readVerts(buf, c.a[k], n), c.a[k], n);
+    for (const k in c.a) { [attrs[k], size[k]] = dequant(readVerts(buf, c.a[k], n), c.a[k], n); if (c.a[k].nz) normalized[k] = true; }
     index = readIndex(buf, c.i, c.ni);
     for (const r of c.m || []) {
       const sel = r.i ? readIndex(buf, r.i, r.n) : null, m = morphs[r.name] = {};
@@ -231,7 +253,7 @@ export function decodeGeometry(pack, mesh) {
     for (const k in A) {
       if (k === 'idx' || k.startsWith('morph.')) continue;
       const s = SIZE[k] || pack.stride?.[k] || 1;
-      if (!SIZE[k] && (A[k].length !== n * s || d.side?.includes(k))) continue;
+      if (!SIZE[k] && (s > 4 || A[k].length !== n * s || d.side?.includes(k))) continue;
       attrs[k] = A[k].slice(); size[k] = s;   // copies: packs are cached and callers may edit
     }
     index = A.idx ? Uint32Array.from(A.idx) : Uint32Array.from({ length: n }, (_, i) => i);
@@ -253,7 +275,7 @@ export function decodeGeometry(pack, mesh) {
     });
   }
   const meta = {}; for (const k in d) if (!RESERVED.has(k)) meta[k] = d[k];
-  return { n, attrs, size, index, ...L, lodErr: d.lodErr || null, bounds: d.bounds || null, sockets: d.sockets || {}, morphs, meta };
+  return { n, attrs, size, normalized, index, ...L, lodErr: d.lodErr || null, bounds: d.bounds || null, sockets: d.sockets || {}, morphs, meta };
 }
 
 function applyLod(g, level) {
@@ -268,10 +290,11 @@ function applyLod(g, level) {
 // opts.lod   level to draw (clamped)
 // opts.mesh  descriptor (or name in meta.meshes) of a mesh embedded in a larger pack
 // opts.morphs  false to skip morph targets
+// opts.normalize  names of extra integer attributes to expose as 0..1
 export function loadGeometry(pack, opts = {}) {
   const D = pack.attrs ? pack : decodeGeometry(pack, opts.mesh), g = new THREE.BufferGeometry();
   for (const k in D.attrs) {
-    const a = D.attrs[k], norm = NORMALIZED.has(k) && !(a instanceof Float32Array);
+    const a = D.attrs[k], norm = (NORMALIZED.has(k) || D.normalized[k] || opts.normalize?.includes(k)) && !(a instanceof Float32Array);
     g.setAttribute(ATTRIBUTES[k] || k, new THREE.BufferAttribute(a, D.size[k], norm));
   }
   g.setIndex(new THREE.BufferAttribute(D.n < 65536 ? Uint16Array.from(D.index) : D.index, 1));

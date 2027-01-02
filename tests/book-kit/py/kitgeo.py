@@ -45,7 +45,7 @@ KNOWN = {'pos': 3, 'nrm': 3, 'uv': 2, 'uv1': 2, 'col': 4, 'tan': 4, 'mask': 4, '
 BYTES = ('col', 'mask', 'joints', 'weights')
 DEFAULTS = {'uv': (0, 0), 'uv1': (0, 0), 'col': (255, 255, 255, 255), 'tan': (1, 0, 0, 1), 'mask': (0, 0, 0, 255),
             'joints': (0, 0, 0, 0), 'weights': (255, 0, 0, 0), 'nrm': (0, 1, 0)}
-RESERVED = {'kind', 'v', 'groups', 'lods', 'lodGroups', 'lodErr', 'bounds', 'sockets', 'codec', 'morphs'}
+RESERVED = {'kind', 'v', 'groups', 'lods', 'lodGroups', 'lodErr', 'bounds', 'sockets', 'codec', 'morphs', 'side'}
 
 # simplification flags
 LOCK_BORDER, SPARSE, ABSOLUTE, PRUNE, REGULARIZE, PERMISSIVE = 1, 2, 4, 8, 16, 32
@@ -166,9 +166,10 @@ def _material(m, params=None):
         return m, dict(params or {})
     if isinstance(m, dict):
         d = dict(m)
-        mid = d.pop('material', None) or d.pop('id', None) or 'standard'
+        mid = d.pop('material', None) or d.pop('id', None) or d.pop('family', None) or 'standard'
         p = dict(d.pop('params', {}) or {})
-        d.pop('start', None), d.pop('count', None)
+        for k in ('start', 'count', 'lod'):
+            d.pop(k, None)
         p.update(d)
         p.update(params or {})
         return mid, p
@@ -239,7 +240,7 @@ class Mesh:
 
     def __init__(self, pos, idx=None, nrm=None, uv=None, *, material=None, params=None, groups=None, mat=None,
                  materials=None, lods=None, lod_groups=None, lod_err=None, sockets=None, meta=None, morphs=None,
-                 extra=None, **attrs):
+                 extra=None, attrs=None, **more):
         pos = np.asarray(pos, np.float32).reshape(-1, 3)
         n = len(pos)
         self.a = {'pos': np.ascontiguousarray(pos)}
@@ -250,7 +251,7 @@ class Mesh:
         self.a['nrm'] = vertex_normals(pos, self.idx) if nrm is None else _attr('nrm', nrm, n)
         if uv is not None:
             self.a['uv'] = _attr('uv', uv, n)
-        for k, v in {**(extra or {}), **attrs}.items():
+        for k, v in {**(extra or {}), **(attrs or {}), **more}.items():
             if v is not None:
                 self.a[k] = _attr(k, v, n)
         self.sockets = dict(sockets or {})
@@ -270,7 +271,12 @@ class Mesh:
                 if c:
                     self.materials.append(_material(materials[i]))
                     self.counts.append(int(c))
-        elif groups:
+        elif groups and any('lod' in g for g in groups):
+            groups, ranges, lg = split_lods({'groups': groups}, self.idx.size)
+            flat = self.idx.ravel()
+            lods = [np.concatenate([flat[s:s + c] for s, c in row]) for row in lg[1:]]
+            lod_groups = [[c // 3 for _, c in row] for row in lg[1:]]
+        if mat is None and groups:
             parts = []
             for g in groups:
                 s, c = int(g['start']) // 3, int(g['count']) // 3
@@ -278,7 +284,7 @@ class Mesh:
                 self.materials.append(_material(g))
                 self.counts.append(c)
             self.idx = np.concatenate(parts) if parts else self.idx[:0]
-        else:
+        elif mat is None:
             self.materials, self.counts = [_material(material, params)], [len(self.idx)]
         self.lods, self.lod_counts, self.lod_err = [], [], list(lod_err or [])
         for i, l in enumerate(lods or []):
@@ -906,7 +912,7 @@ def _prepare(mesh, lods):
 
 
 def encode(pack, mesh, key=None, *, lods=None, precision=None, uv_step=None, normal_bits=12, keep_order=False,
-           exact=(), bits=None, lossless=False, info=None):
+           exact=(), bits=None, lossless=False, normalized=(), info=None):
     """Write `mesh` into a kitpack.Pack and return its descriptor.
 
     key=None stores the descriptor in pack.meta. With a key, the caller stores the returned dict
@@ -914,6 +920,7 @@ def encode(pack, mesh, key=None, *, lods=None, precision=None, uv_step=None, nor
     lods: int or ratios, generated when the mesh has none. precision: position step in metres.
     keep_order: leave vertex and index order untouched. exact: attributes kept as float32.
     bits: {attr: n} for extra float attributes. lossless: no quantisation at all.
+    normalized: extra integer attributes the runtime should expose as 0..1 (or -1..1).
     info: optional dict that receives 'order' (new vertex i came from order[i]).
     """
     mesh = _prepare(mesh, lods)
@@ -932,6 +939,8 @@ def encode(pack, mesh, key=None, *, lods=None, precision=None, uv_step=None, nor
         d.update(extra)
         if v.ndim == 1:
             d['one'] = 1
+        if k in normalized:
+            d['nz'] = 1
         attrs[k] = d
     codec = {'n': len(mesh), 'ni': int(idx.size), 'buf': 'codec' if key is None else f'codec.{key}', 'a': attrs,
              'i': buf.index(idx, len(mesh), exact=keep_order)}
@@ -983,6 +992,8 @@ def save(mesh, path, *, raw=False, arrays=None, **opts):
     pack = kitpack.Pack()
     if raw:
         encode_raw(pack, mesh, opts.get('lods'))
+        if arrays:
+            pack.meta['side'] = list(arrays)
     else:
         encode(pack, mesh, **opts)
     for k, v in (arrays or {}).items():
@@ -1013,7 +1024,7 @@ def decode(meta, arrays, desc=None):
     else:
         attrs = {k: v for k, v in arrays.items() if k != 'idx' and not k.startswith('morph.')}
         n = len(attrs['pos']) // (3 if attrs['pos'].ndim == 1 else 1)
-        attrs = {k: v for k, v in attrs.items() if k in KNOWN or (len(v) == n and k not in d.get('side', ()))}
+        attrs = {k: v for k, v in attrs.items() if k in KNOWN or (len(v) == n and (v.ndim == 1 or v.shape[1] <= 4) and k not in d.get('side', ()))}
         idx = arrays['idx'].astype(np.int64) if 'idx' in arrays else np.arange(n)
         for name in d.get('morphs', []):
             morphs[name] = {ch: arrays[f'morph.{ch}.{name}'] for ch in ('pos', 'nrm') if f'morph.{ch}.{name}' in arrays}
@@ -1033,6 +1044,34 @@ def split_lods(d, total):
     """Normalise groups and lods so that lods[0] is full detail."""
     groups = [dict(g) for g in d.get('groups') or []]
     lods = [list(l) for l in d.get('lods') or []]
+    if any('lod' in g for g in groups) or (len(lods) > 1 and lods[0][0] == 0 and not d.get('lodGroups')
+                                           and any(g['start'] >= lods[0][1] for g in groups)):
+        # groups tagged per level (build, beasts): fold them onto the materials of level 0
+        def level(g):
+            if 'lod' in g:
+                return int(g['lod'])
+            return next((i for i, (s, c) in enumerate(lods) if s <= g['start'] < s + c), 0)
+        nlev = max([len(lods)] + [level(g) + 1 for g in groups])
+        base = [g for g in groups if level(g) == 0]
+        keys = [_mkey(*_material(g)) for g in base]
+        lg, out = [[[g['start'], g['count']] for g in base]], []
+        for i in range(nlev):
+            gs = [g for g in groups if level(g) == i]
+            if i < len(lods):
+                out.append(lods[i])
+            else:
+                s0 = min((g['start'] for g in gs), default=0)
+                out.append([s0, max((g['start'] + g['count'] for g in gs), default=s0) - s0])
+            if i:
+                row, used = [[out[i][0], 0] for _ in base], set()
+                for j, g in enumerate(gs):
+                    k = _mkey(*_material(g))
+                    slot = next((q for q, kk in enumerate(keys) if kk == k and q not in used), j if j < len(base) and j not in used else None)
+                    if slot is not None:
+                        used.add(slot)
+                        row[slot] = [g['start'], g['count']]
+                lg.append(row)
+        return base, out, lg
     end = max((g['start'] + g['count'] for g in groups), default=0)
     if not lods:
         lods = [[0, end or total]]

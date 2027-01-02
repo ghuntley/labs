@@ -20,3 +20,30 @@ export function makePose(n = BONES.length) {
   const q = new Float32Array(n * 4); for (let i = 0; i < n; i++) q[i * 4 + 3] = 1;
   return { q, hips: new Float32Array(3) };
 }
+
+// Further channels cast understands. Assets may omit them.
+export const EXTRA_SHAPES = ["eyeLookLeft", "eyeLookRight", "browInnerUpL", "browInnerUpR", "cheekSuck", "nostrilDilate", "lipTighten", "neckTension", "tongueOut", "tongueUp"];
+// Non-geometric controls accepted in figure.face.
+export const FACE_CONTROLS = ["pupil", "tears", "flush", "pallor"];
+
+// Body regions used to hide skin under clothing.
+export const REGIONS_CENTRE = ["scalp", "face", "ears", "neck", "chest", "upperBack", "belly", "lowerBack", "pelvis", "glutes"];
+export const REGIONS_SIDED = ["shoulder", "upperArm", "elbow", "forearm", "wrist", "hand", "fingers", "thigh", "knee", "shin", "ankle", "foot", "toes"];
+export const REGIONS = [...REGIONS_CENTRE, ...['L', 'R'].flatMap(s => REGIONS_SIDED.map(r => r + s))];
+const both = (...r) => r.flatMap(x => [x + 'L', x + 'R']);
+export const REGION_GROUPS = {
+  head: ['scalp', 'face', 'ears'], torso: ['chest', 'upperBack', 'belly', 'lowerBack', 'pelvis', 'glutes'],
+  arms: both('shoulder', 'upperArm', 'elbow', 'forearm', 'wrist'), hands: both('hand', 'fingers'),
+  legs: both('thigh', 'knee', 'shin', 'ankle'), feet: both('foot', 'toes'), all: REGIONS,
+};
+REGION_GROUPS.upper = ['chest', 'upperBack', 'belly', 'lowerBack', ...REGION_GROUPS.arms];
+REGION_GROUPS.lower = ['pelvis', 'glutes', ...REGION_GROUPS.legs];
+export function expandRegions(names) {
+  const out = [];
+  for (const n of typeof names === 'string' ? [names] : names || []) {
+    if (REGION_GROUPS[n]) out.push(...REGION_GROUPS[n]);
+    else if (REGIONS_SIDED.includes(n)) out.push(n + 'L', n + 'R');
+    else if (REGIONS.includes(n)) out.push(n);
+  }
+  return out;
+}
