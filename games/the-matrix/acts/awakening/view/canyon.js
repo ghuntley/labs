@@ -48,7 +48,7 @@ vec3 awShop(float i){ float h=awH(i); return h<.35? vec3(.55,1.,.8) : h<.7? vec3
     float bay = .55 + .45 * sin(aW.x * .21 + sign(aZ) * 2.) * sin(aW.x * .07 + 1.);
     float fall = exp(-max(aY - 4., 0.) / 18.) * .8 + .1;
     vec3 l = normalize(vec3(.35, -.75, -sign(aZ) * .55));
-    directLight.color = mix(vec3(1., .78, .55), vec3(.6, .9, .9), smoothstep(6., 26., aY)) * fall * bay * awK.y;
+    directLight.color = mix(vec3(1., .74, .5), vec3(.5, .95, .8), smoothstep(6., 24., aY)) * fall * bay * awK.y;
     directLight.direction = aV * l; directLight.visible = true;
     RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
   }

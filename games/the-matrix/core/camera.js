@@ -11,6 +11,7 @@ export class Camera {
     this.target = null; this.dist = T.camDistM; this.height = T.camHeightM; this.shoulder = T.camShoulderM;
     this.trauma = 0; this.shake = [0, 0, 0]; this.handheld = 0;
     this.s = null; this.blend = null; this.pivot = null; this.custom = null; this.cuts = 0;
+    this.light = null; this.subject = null; // per-shot hints for the renderer's shot lighting
     this.frameOn = null;                    // optional second subject for combat framing
   }
   get forward() { return norm(sub(this.look, this.pos)); }
@@ -23,7 +24,7 @@ export class Camera {
     const was = this.mode; this.followOpts = { ...o, blend: undefined, yaw: undefined, pitch: undefined, snap: undefined };
     this.target = o.target ? this.g.actor(o.target) : null;
     this.dist = o.dist ?? T.camDistM; this.height = o.height ?? T.camHeightM; this.shoulder = o.shoulder ?? T.camShoulderM; this.baseFov = o.fov ?? T.camFov;
-    this.mode = 'follow'; this.s = null; this.custom = null; this.aperture = 0; this.roll = 0;
+    this.mode = 'follow'; this.light = this.subject = null; this.s = null; this.custom = null; this.aperture = 0; this.roll = 0;
     const a = this.target || this.g.player;
     if (a && (o.snap || was !== 'follow')) { this.yaw = o.yaw ?? a.yaw; this.pitch = o.pitch ?? -0.15; this.pivot = null; }
     if (o.yaw !== undefined) this.yaw = o.yaw;
@@ -38,7 +39,7 @@ export class Camera {
     const from = { pos: P(o.pos, [...this.pos]), look: P(o.look, [...this.look]), fov: o.fov ?? 40, roll: o.roll ?? 0 };
     const to = o.to ? { pos: P(o.to.pos, from.pos), look: P(o.to.look, from.look), fov: o.to.fov ?? from.fov, roll: o.to.roll ?? from.roll } : from;
     this.endShot();
-    this.mode = 'shot'; this.custom = null;
+    this.mode = 'shot'; this.custom = null; this.light = o.light ?? null; this.subject = o.subject ? this.g.actor(o.subject) : null;
     this.aperture = o.aperture ?? 0.5; this.focusOverride = o.focus;
     this.transition(o.blend ?? 0);
     const s = this.s = { from, to, t: 0, dur: o.dur ?? 0, ease: o.ease || (o.linear ? (t => t) : easeInOut), track: o.track ? this.g.where(o.track).actor || o.track : (this.g.where(o.look ?? from.look).actor || null), trackUp: o.trackUp, attach: o.attach ? this.g.actor(o.attach) : null, rel: o.rel, path: o.path };
@@ -74,13 +75,13 @@ export class Camera {
     const dir = sub(pos, look), l = Math.hypot(...dir), hit = this.g.world.raycast(look, norm(dir), l, 'cam');
     if (hit && !o.noclip) pos = madd(look, norm(dir), Math.max(0.4, hit.t - 0.15));
     const push = o.push ?? (o.dur ? 0.12 : 0);
-    return this.shot({ pos, look, fov: o.fov ?? fov, dur: o.dur, blend: o.blend, aperture: o.aperture ?? (kind === 'wide' || kind === 'full' ? 0.2 : 0.6), to: push ? { pos: mix3(pos, look, push) } : undefined, track: o.track, linear: true });
+    return this.shot({ light: o.light, subject: a, pos, look, fov: o.fov ?? fov, dur: o.dur, blend: o.blend, aperture: o.aperture ?? (kind === 'wide' || kind === 'full' ? 0.2 : 0.6), to: push ? { pos: mix3(pos, look, push) } : undefined, track: o.track, linear: true });
   }
   // Orbit around a subject: the bullet-time move. Angles in radians, relative to the subject's facing.
   orbit(subject, o = {}) {
     this.endShot();
     const w = this.g.where(subject);
-    this.mode = 'orbit'; this.custom = null; this.aperture = o.aperture ?? 0.3; this.focusOverride = undefined;
+    this.mode = 'orbit'; this.custom = null; this.light = o.light ?? null; this.subject = w.actor || null; this.aperture = o.aperture ?? 0.3; this.focusOverride = undefined;
     this.transition(o.blend ?? 0);
     const base = o.abs ? 0 : (w.actor ? w.actor.yaw : w.yaw || 0);
     const s = this.s = { w, t: 0, dur: o.dur ?? 3, a0: base + (o.from ?? 0), a1: base + (o.to ?? Math.PI), r0: o.radius ?? 3, r1: o.radiusTo ?? o.radius ?? 3, h0: o.height ?? 1.2, h1: o.heightTo ?? o.height ?? 1.2, up: o.up ?? 1.1, fov: o.fov ?? 50, fov1: o.fovTo ?? o.fov ?? 50, ease: o.ease || easeInOut, real: o.real ?? true, roll: o.roll || 0 };
@@ -88,7 +89,7 @@ export class Camera {
     this.update(0); return pr;
   }
   // fn(cam, dt, realDt) sets cam.pos/look/fov directly.
-  drive(fn, o = {}) { this.endShot(); this.mode = 'custom'; this.custom = fn; this.s = null; this.transition(o.blend ?? 0); this.update(0); return this; }
+  drive(fn, o = {}) { this.endShot(); this.mode = 'custom'; this.custom = fn; this.light = o.light ?? null; this.subject = o.subject ? this.g.actor(o.subject) : null; this.s = null; this.transition(o.blend ?? 0); this.update(0); return this; }
   addTrauma(v) { this.trauma = clamp(this.trauma + v, 0, 1); }
   kick(v) { this.addTrauma(v); }
 

@@ -315,8 +315,8 @@ export const unbend = (a, now = false) => { if (!a.data.bend) return; if (now) d
 export const still = (a, o = {}) => { Object.assign(a.data, { glance: false, fidget: false, gestures: false, ...o }); return a; };
 // The hotel corridor and room 303 on the night of the opening. Exposure is fixed and the torches and shafts
 // carry their own beams, so general haze stays off: it only dims the room.
-export const HOTEL_NIGHT = { ambient: { sky: '#6a9aa0', ground: '#2a3a3a', intensity: 0.5, fill: 0.5 }, fog: { density: 0.012, color: '#0e2426' }, vol: false,
-  fill: { key: 0.7, rim: 1.2, color: '#c0e4e8', rimColor: '#70e0e8' }, charLimit: 1.3, autoExposure: false, exposure: 0.8, grade: { teal: 0.9, contrast: 1.1, cool: 0.2 }, bloom: 0.1, vignette: 0.4 };
+export const HOTEL_NIGHT = { ambient: { sky: '#5a9098', ground: '#203030', intensity: 0.26, fill: 0.3 }, fog: { density: 0.008, color: '#08181a' }, vol: false, bounce: 0.6,
+  fill: { key: 0.35, rim: 1.2, color: '#c0e4e8', rimColor: '#60d8e0' }, charLimit: 1.3, autoExposure: false, exposure: 0.8, grade: { teal: 1, contrast: 1.18, cool: 0.25, sat: 1.0 }, bloom: 0.1, vignette: 0.5 };
 // Probe the hotel room so staging fits whatever layout finale ships.
 export function roomBox(g) {
   const c = g.anchor('room_mid'), o = [c[0], 1.2, c[2]];

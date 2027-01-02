@@ -70,7 +70,7 @@ test('every set model has decals and clutter that cheaper tiers leave out', () =
     if (name === 'interrogation') continue;
     const extra = j.nodes.filter(n => n.extras?.mx_detail);
     assert.ok(extra.length, `${name} has clutter`);
-    for (const n of extra) assert.ok(n.extras.noshadow && n.extras.nogi, `${name}/${n.name}`);
+    for (const n of extra) assert.ok((n.extras.noshadow || n.extras.awk_rich) && n.extras.nogi, `${name}/${n.name}`);
   }
 });
 

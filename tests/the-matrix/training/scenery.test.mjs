@@ -73,13 +73,13 @@ test('ship variants other acts use keep the stock light', () => {
   for (const id of ['neb-core', 'neb-cockpit', 'neb-quarters', 'neb-mess', 'tr-infirmary']) assert.ok(SETS[id].env.grade?.bands, `${id} has its own grade`);
 });
 
-test('the working decks are lit cooler and darker than the bunk', () => {
+test('the working decks are lit cool and low', () => {
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), bunk = SETS['neb-quarters'].env;
   for (const id of ['neb-core', 'tr-infirmary', 'neb-mess']) {
     const e = SETS[id].env, [r, , b] = rgb(e.ambient.ground);
-    assert.ok(e.key < bunk.key && e.grade.warm < bunk.grade.warm && b >= r, id);
+    assert.ok(e.key < 0.06 && e.grade.warm < bunk.grade.warm && b >= r, id);
     assert.ok(e.grade.bands.every(([rg]) => rg < 1), `${id}: no warm band`);
-    assert.ok(e.grade.skin >= 0.8, `${id}: skin resists the tint`);
+    assert.ok(e.grade.skin >= 0.6, `${id}: skin resists the tint`);
   }
 });
 

@@ -164,21 +164,41 @@ export function bend(g, V, rdt) {
   }
 }
 
-// Default subject lighting per look: key and rim strength (1 = a normally exposed face).
+// Default subject lighting per look: key and rim strength (1 = a normally exposed face). Keys sit well off
+// the lens axis so that half of each face falls away.
 const MOOD = {
-  'matrix-noir': { key: 0.7, rim: 1.1, color: '#e8e4cc', rimColor: '#8fd8c8' },
-  'matrix-night': { key: 0.7, rim: 1.2, color: '#d8e8d8', rimColor: '#80d8c8' },
-  'matrix-rain': { key: 0.75, rim: 1.3, color: '#c0e8dc', rimColor: '#60e0c8' },
-  club: { key: 0.7, rim: 1.3, color: '#f0d8c0', rimColor: '#60d8b8' },
+  'matrix-noir': { key: 0.6, rim: 1.2, color: '#e4e8d0', rimColor: '#8fd8c8' },
+  'matrix-night': { key: 0.6, rim: 1.3, color: '#d8e8d8', rimColor: '#80d8c8' },
+  'matrix-rain': { key: 0.65, rim: 1.4, color: '#c0e8dc', rimColor: '#60e0c8' },
+  club: { key: 0.55, rim: 1.5, color: '#d8e8d0', rimColor: '#60d8b8' },
   'matrix-interior': { key: 0.3, rim: 0.4 }, office: { key: 0.3, rim: 0.5, color: '#e8f8f4', rimColor: '#a0f0e8' },
-  interrogation: { key: 0.35, rim: 0.3, color: '#f4fff0' }, 'matrix-day': { key: 0.2, rim: 0.4 },
+  interrogation: { key: 0.3, rim: 0.3, color: '#f4fff0' }, 'matrix-day': { key: 0.2, rim: 0.4 },
 };
+
+// How faces sit in a scene's light: { level, balance, tint: [r, g, b], lift }. The cast draws every face toward
+// one brightness and neutral colour; a dark, strongly coloured room asks for less of that. The cast rewrites
+// these values before each frame. What it wrote is kept, so a second call never compounds and the values
+// go back as soon as no beat asks for them.
+let skin = null, skinBase = null, skinOut = null;
+function seatFaces(o) {
+  if (!skin?.uSkinG?.value || !skin.uSkinC?.value || !skin.uEyeG?.value) return;
+  const U3 = [skin.uSkinG.value, skin.uSkinC.value, skin.uEyeG.value], [s, c, e] = U3;
+  if (skinOut && U3.every((u, i) => u.equals(skinOut[i]))) U3.forEach((u, i) => u.copy(skinBase[i]));
+  skinOut = null;
+  if (!o) return;
+  skinBase = U3.map(u => u.clone());
+  if (o.level) s.x *= o.level;
+  if (o.balance !== undefined) s.w *= o.balance;
+  if (o.lift) e.w = 1 + (e.w - 1) * o.lift;
+  if (o.tint) { const [r, g, b] = o.tint; c.x *= r; c.y *= g; c.z *= b; e.x *= 1 + (r - 1) * 0.6; e.y *= 1 + (g - 1) * 0.6; e.z *= 1 + (b - 1) * 0.6; }
+  skinOut = U3.map(u => u.clone());
+}
 
 export function installRig(V) {
   if (V.awkRig) return V.awkRig;
   const R = V.R, cam = R.camera;
   const full = !!R.fxAddLight;
-  const mk = () => (full && V.q.detail > 0 ? R.fxAddLight({ type: 'spot', pos: [0, -500, 0], target: [0, -501, 0], intensity: 0, range: 6, angle: 0.7, penumbra: 0.9, only: 'chars', volumetric: 0, radius: 0.4, priority: 4, specular: 0.35 }) : null);
+  const mk = () => (full && V.q.detail > 0 ? R.fxAddLight({ type: 'spot', pos: [0, -500, 0], target: [0, -501, 0], intensity: 0, range: 6, angle: 0.7, penumbra: 0.9, only: 'chars', volumetric: 0, radius: 0.25, priority: 4, specular: 0.35 }) : null);
   const key = mk(), rim = mk();
   let cur = null, age = 0, fix = null, fix2 = null, hidden = [];
   const P = new THREE.Vector3(), L = new THREE.Vector3(), F = new THREE.Vector3(), Rt = new THREE.Vector3(), U = new THREE.Vector3(0, 1, 0);
@@ -201,7 +221,7 @@ export function installRig(V) {
     const ex = R.fxLight?.sceneExposure || 1, unit = 2.2 / ex;
     F.subVectors(S, cam.position).normalize(); Rt.crossVectors(F, U).normalize();
     const side = m.side ?? (s.x > 0.05 ? -1 : 1), wide = clamp(s.h, 0.6, 2.5), d = 1.2 + wide * 0.6;
-    const ka = (m.ang ?? 50) * Math.PI / 180 * side, ke = (m.el ?? 28) * Math.PI / 180;
+    const ka = (m.ang ?? A.keyAngleDeg) * Math.PI / 180 * side, ke = (m.el ?? A.keyElevDeg) * Math.PI / 180;
     // key: swung off the lens axis toward one side
     v1.copy(F).negate().applyAxisAngle(U, ka); v1.y = 0; v1.normalize().multiplyScalar(Math.cos(ke)); v1.y = Math.sin(ke);
     key.position.copy(S).addScaledVector(v1, d); key.target.position.copy(S); key.target.position.y -= wide * 0.2;
@@ -247,7 +267,10 @@ export function installRig(V) {
   // `late` on a set view runs once the camera and poses for the frame are final.
   V.awkRig = { update, off, hook: (dt, rdt, g) => { V.awkRig.seen = true; update(dt, rdt, g); V.set?.late?.(dt, rdt, g); } };
   // Lights must not linger once no beat drives the rig.
-  if (full) R.onBeforeRender(() => { if (!V.awkRig.seen) off(); V.awkRig.seen = false; });
+  if (full) {
+    R.onBeforeRender(() => { if (!V.awkRig.seen) off(); V.awkRig.seen = false; });
+    import('../../../cast/exposure.js').then(m => { skin = m.EXPOSURE; R.onBeforeRender(() => { const g = V.g, s = g?.awk; seatFaces(s && s.gen === g.gen ? s.faces || s.mood?.faces : null); }); }).catch(() => {});
+  }
   return V.awkRig;
 }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

@@ -3,16 +3,14 @@ from ship import *
 
 # Cramped galley and mess: x -4.8..4.8, z -3.6..3.6. Counter on -Z, hatch on +X at z = 2.2.
 k = shipkit('neb-mess', 101, clear_=0.7)
-m = mats()
-wall = L('metal_painted', 'mess', tint='#62868a', grime=0.8, macro=0.7, wear=0.6)
-wall2 = L('metal_painted', 'mess2', tint='#729494', grime=0.85, macro=0.7, wear=0.6)
-wall3 = L('metal_painted', 'mess3', tint='#8a8676', grime=0.8, macro=0.7, wear=0.6)
-tin = L('metal_brushed', 'tin', tint='#aaa8a2', rough=0.4, grime=0.25)
-top = L('metal_brushed', 'tabletop', tint='#96948c', rough=0.45, grime=0.55, macro=0.6)
-gruel = M('gruel', '#b4b29c', 0.3)
-enamel = M('enamel', '#c8ccc4', 0.35)
-redp = L('metal_painted', 'messred', tint='#8a3a2c', grime=0.5)
-ochre = L('metal_painted', 'messochre', tint='#a08040', grime=0.5)
+m = wornmats(k, '#56625f', '#56605a', '#44484a')
+wall = SC('hull', 'mess', tint='#3f6468', macro=0.7)
+P_ = k.palette('metal_painted', 'messpaint', dict(w2='#4a7074', w3='#6c6e66', red='#6a342a', ochre='#7a6a44'), grime=1.0, macro=0.9, wear=0.9)
+wall2, wall3, redp, ochre = P_['w2'], P_['w3'], P_['red'], P_['ochre']
+tin = L('metal_brushed', 'tin', tint='#8e908c', rough=0.42, grime=0.45)
+top = L('metal_brushed', 'tabletop', tint='#6e7474', rough=0.5, grime=0.8, macro=0.9, wear=0.6)
+gruel = M('gruel', '#9a9a88', 0.3)
+enamel = M('enamel', '#a4aaa4', 0.35)
 cloth3 = L('fabric', 'messcloth', tint='#6a5a48')
 cloth4 = L('fabric', 'messcloth2', tint='#4e6a6a')
 glassj = M('jar', '#6a7a60', 0.15, 0.0)
@@ -37,7 +35,8 @@ for x, z, l, yaw in ((0, -Z, 9.6, 0), (0, Z, 9.6, PI), (-X, 0, 7.2, PI / 2), (X,
                 c = xx + l / n / 2
                 k.box(k.pick([wall2, wall2, wall3, m['hull']]), c, 1.45, 0.02, l / n - 0.25, 1.7, 0.04, 0.01)
                 rivets(k, m['steel'], (xx + .18, 0.68, 0.04), (xx + l / n - .18, 0.68, 0.04), 0.28); rivets(k, m['steel'], (xx + .18, 2.22, 0.04), (xx + l / n - .18, 2.22, 0.04), 0.28)
-                if k.q.random() < 0.6: decal(k, k.any(['leak', 'rust', 'grime', 'leak']), c, 1.75, 0.04, 0.85, flip=k.q.random() < .5)
+                decal(k, k.any(['leak', 'rust', 'grime', 'leak']), c, 1.75, 0.04, 0.9, 1.1, flip=k.q.random() < .5)
+                decal(k, k.any(['grime', 'rust']), c + k.rnd(-.1, .1), 1.0, 0.04, 0.8, 0.7, flip=k.q.random() < .5, lift=0.008)
                 plate(k, m['dark'], c, 0.2, 0.1, l / n - 0.3, 0.26, 0.01)
                 for j in range(2): k.cable(k.pick([m['rubber'], m['cable'], m['cable2']]), (xx, 2.85, 0.3 + j * .05), (xx + l / n, 2.85, 0.3 + j * .05), k.rand(.1, .3), 0.015, 6, 4)
         k.box(m['dark'], 0, 0.2, 0.05, l, 0.4, 0.1)
@@ -141,7 +140,8 @@ for x in (-1.6, 0, 1.6):
         for q in (-1, 1): k.cyl(m['steel'], x + q * 0.06, 0.05, s * 0.38, 0.015, 0.015, 6)
 # seams between the sheets of the top, and the rings and scratches years of meals leave
 for x in (-1.0, 1.0): floor_decal(k, 'seam', x, 0, 1.14, 0.08, PI / 2, 0.76, lift=0.002)
-for i in range(9): floor_decal(k, 'spill' if i % 2 else 'scuff', k.rnd(-1.9, 1.9), k.rnd(-.4, .4), k.rnd(.2, .35) if i % 2 else 0.4, yaw=k.rnd(0, 6), y=0.76, lift=0.003)
+for i in range(6): floor_decal(k, 'grime' if i % 2 else 'oil', -1.8 + i * 0.72, k.rnd(-.2, .2), 0.8, 0.7, yaw=k.rnd(0, 6), y=0.76, lift=0.0025)
+for i in range(12): floor_decal(k, 'spill' if i % 2 else 'scuff', k.rnd(-1.9, 1.9), k.rnd(-.4, .4), k.rnd(.2, .35) if i % 2 else 0.4, yaw=k.rnd(0, 6), y=0.76, lift=0.003)
 k.box(m['dark'], 0, 0.2, 0, 3.2, 0.06, 0.06)
 seats = [(x, 0.95) for x in (-1.5, -0.5, 0.5, 1.5)] + [(x, -0.95) for x in (-1.5, -0.5, 0.5, 1.5)] + [(2.55, 0), (-2.55, 0)]
 for i, (x, z) in enumerate(seats):
@@ -245,14 +245,13 @@ gauges(-3.0, 1.6, -Z + 0.04)
 # ---------------------------------------------------------------- +X wall: hatch, racks, notice board
 hatch(k, m, X, 0, 2.2, 1.2, 2.2, -PI / 2)
 caged(k, m, X - 0.05, 2.3, 1.2, -PI / 2, lampw)
-for z in (-2.9, -2.1): rack(k, m, X - 0.3, 0, z, 0.75, 2.0, 0.5, -PI / 2)
+for z in (-2.9, -2.1): openrack(k, m, X - 0.3, 0, z, 0.7, 2.0, 0.5, -PI / 2)
 with k.at(X - 0.05, 1.5, -0.4, -PI / 2):
     k.box(m['dark'], 0, 0, 0.02, 1.9, 1.2, 0.04, 0.01); k.panel(board, 0, 0, 0.045, 1.8, 1.1)
     recess(k, m['steel'], 0, 0, 0.04, 1.9, 1.2, 0.05, 0.02)
 with k.at(X - 0.55, 0, -0.4, -PI / 2):
     for i in range(3):
         plate(k, m['hull'], -0.58 + i * 0.58, 0.42, 0, 0.54, 0.62, 0.012); handle(k, tin, -0.58 + i * 0.58, 0.64, 0.012, 0.18, 0.025)
-strip(k, 'hazard', (X - 0.4, 1.6), (X - 0.4, 2.8), 0.14)
 crt(k, m, X - 0.3, 1.6, 0.95, 0.5, 0.38, 0.25, -PI / 2, 0.1, cell=10)
 k.blk(m['olive'], X - 0.3, 0, -0.4, 0.5, 0.8, 1.8, bev=0.02)
 for i in range(6): can(X - 0.3, 0.8, -1.1 + i * 0.28, 1.2)
@@ -308,8 +307,10 @@ for x in range(-3, 4, 2): flange(k, m['dark'], (x, 2.82, -1.7), (1, 0, 0), 0.09)
 for x in (-3.6, 3.6):
     for s in (-0.5, 0.5): k.rod(m['dark'], (x, 2.8, 0.55 + s), (x, H, 0.55 + s), 0.01, 4)
 
+overhead(k, m, -4.4, -3.2, 4.4, 3.2, H - 0.14, 12, 0.22)
+
 # ---------------------------------------------------------------- wear and stores on the floor
-floormarks(k, 16, (-3.8, -2.5, 3.8, 2.8), 0.016, ('grime', 'scuff', 'spill', 'oil', 'scuff'), (0.5, 1.2))
+floormarks(k, 22, (-3.8, -2.5, 3.8, 2.8), 0.016, ('grime', 'scuff', 'spill', 'oil', 'grime'), (0.6, 1.6))
 floor_decal(k, 'oil', -1.5, -2.6, 1.2, 0.7); floor_decal(k, 'grime', -3.3, -2.0, 1.4)
 with k.detail(2, name='clutter'):
     sack(k, cloth3, -3.75, 0, 2.75, 0.26, 0.4); sack(k, m['cloth'], -3.95, 0, 2.2, 0.22, 1.3)
