@@ -102,6 +102,9 @@ def change(age, male, weight=0.0, muscle=0.0):
     ratio = np.c_[B[:, 0] / A[:, 0], (B[:, 1] - B[:, 2]) / (A[:, 1] - A[:, 2])]
     ratio = gaussian_filter1d(np.clip(ratio, 0.8, 1.3), 1.2, axis=0, mode='nearest')
     shift = gaussian_filter1d((B[:, 1] + B[:, 2]) / 2 - (A[:, 1] + A[:, 2]) / 2, 1.5, mode='nearest')
+    # the youngest source is a toddler's; keep a preschooler's trunk upright and less deep
+    small = float(ss(9, 4, age))
+    ratio[:, 1] = 1 + (ratio[:, 1] - 1) * (1 - 0.45 * small); shift = shift * (1 - 0.6 * small)
     return S, ratio, shift, J0, J1
 
 
@@ -133,7 +136,7 @@ def grow(V, J, tips, age, male, weight=0.0, muscle=0.0):
     eye0 = (G['eyeL'] + G['eyeR']) / 2; eye1 = eye0 + [0, d('eyeL')[1], d('eyeL')[2]]
     F['head'] = lambda P: (np.atleast_2d(P) - eye0) * hs + eye1
     n0, n1 = G['neck'], trunk(G['neck'])[0]; h1 = F['head'](G['head'])[0]
-    ky = (h1[1] - n1[1]) / (G['head'][1] - n0[1]); kr = lerp(1.0, hs, 0.2)
+    ky = (h1[1] - n1[1]) / (G['head'][1] - n0[1]); kr = lerp(1.0, hs, 0.2) * (1 - 0.12 * float(ss(12, 4, age)))
     F['neck'] = lambda P: (np.atleast_2d(P) - n0) * [kr, ky, kr] + n1 + (h1 - n1 - (G['head'] - n0) * [kr, ky, kr]) * np.clip((np.atleast_2d(P)[:, 1:2] - n0[1]) / (G['head'][1] - n0[1]), 0, 1)
     for sd in 'LR':
         for chain in (('ua', 'fa', 'hand'), ('th', 'sh', 'ft')):
@@ -153,8 +156,8 @@ def grow(V, J, tips, age, male, weight=0.0, muscle=0.0):
 
 # ------------------------------------------------------------------ featureless form and modest cover
 @functools.lru_cache(None)
-def cover_fields():
-    """Signed fields in template space (> 0 inside, metres): shirt and trousers."""
+def cover_fields(short=False):
+    """Signed fields in template space (> 0 inside, metres): shirt and trousers, or shorts to the knee."""
     b = model(); V = b.B.V; J, _ = b.joints(b.B.J); x, y, z = V.T; ax = np.abs(x)
     arm = wsum(b.W, ARM['L'] + ARM['R'] + HAND['L'] + HAND['R'])
     neck = (1.44 - 0.03 * ss(0.0, 0.10, z) * ss(0.10, 0.0, ax)) - y
@@ -165,16 +168,20 @@ def cover_fields():
         a = J['fa' + s] - J['ua' + s]; t = (V - J['ua' + s]) @ a / (a @ a)
         k = (x * g > 0) & (arm > 0.3); sleeve[k] = (0.62 - t[k]) * np.linalg.norm(a)
     shirt = np.minimum(np.minimum(neck, sleeve), y - 0.90)
-    legs = np.minimum(np.minimum(1.02 - y, y - 0.13), np.where(arm > 0.3, -1.0, 1.0))
+    legs = np.minimum(np.minimum(1.02 - y, y - (0.47 if short else 0.13)), np.where(arm > 0.3, -1.0, 1.0))
     from .anatomy import regions, RI, expand
-    torso = np.isin(regions(), [RI[r] for r in expand(['torso', 'shoulder', 'thigh', 'knee'])])
+    torso = np.isin(regions(), [RI[r] for r in expand(['torso', 'shoulder', 'thigh'] + ([] if short else ['knee']))])
     shirt = np.where(torso & (y > 1.0), np.maximum(shirt, 0.03), shirt)
     legs = np.where(torso & (y <= 1.0), np.maximum(legs, 0.03), legs)
     return smooth(np.clip(shirt, -0.2, 0.2), b.A, 6), smooth(np.clip(legs, -0.2, 0.2), b.A, 4)
 
 
-def covered():
-    s, l = cover_fields(); return np.maximum(s, l)
+def covered(short=False):
+    s, l = cover_fields(short); return np.maximum(s, l)
+
+
+def is_short(r):
+    c = r.get('cover'); return isinstance(c, dict) and c.get('legs') == 'short'
 
 
 def _profile(P, c, n=24):
@@ -197,14 +204,15 @@ def _lowpass(prof, k=3):
     F = np.fft.rfft(prof); F[k + 1:] = 0; return np.fft.irfft(F, len(prof))
 
 
-def envelope(V, J, ease=1.0):
+def envelope(V, J, ease=1.0, cov=None, hang=0.9, k=2, leg_hang=0.86):
     """Replaces the covered surface of a T-posed body with the smooth form of a loose shirt and trousers.
     Nothing of the underlying anatomy survives: each cross-section becomes a low-order oval that hangs
     straight down from the widest point above it."""
     from scipy.ndimage import gaussian_filter1d
     b = model(); T0 = b.B.V; W = b.W
     h = np.ptp(V[b.skin, 1]); u = h / 1.7
-    cov = covered(); inside = (cov > -0.02) & b.skin
+    cov = covered() if cov is None else cov; inside = (cov > -0.02) & b.skin
+    H_, K_, LH = hang, k, leg_hang
     armw = wsum(W, ARM['L'] + ARM['R'] + HAND['L'] + HAND['R'])
     legw = {s: wsum(W, ['th' + s, 'sh' + s, 'ft' + s, 'toe' + s]) for s in 'LR'}
     out = V.copy(); wsum_ = np.zeros(b.n); acc = np.zeros_like(V)
@@ -240,13 +248,13 @@ def envelope(V, J, ease=1.0):
     y0 = T0[:, 1]
     # trunk, from the chest down past the hips
     trunk_w = (1 - armw) * ss(0.70, 0.84, y0) * ss(1.40, 1.33, y0)
-    tube((armw < 0.5) & (y0 > 0.70) & (y0 < 1.40), -Y, X, Z, np.zeros(3), trunk_w, 0.012 * u * ease, hang=0.9, k=2)
+    tube((armw < 0.5) & (y0 > 0.70) & (y0 < 1.40), -Y, X, Z, np.zeros(3), trunk_w, 0.012 * u * ease, hang=H_, k=K_)
     for s, g in (('L', 1), ('R', -1)):
         lw = legw[s] * ss(0.86, 0.72, y0) + (T0[:, 0] * g > 0) * 0
         side = (T0[:, 0] * g > 0) & (armw < 0.5)
         lw = np.where(side, ss(0.86, 0.72, y0), 0.0)
         a = J['th' + s]; ax = norm(J['ft' + s] - a); e1 = norm(np.cross(ax, Z)); e2 = np.cross(ax, e1)
-        tube(side & (y0 < 0.86), ax, e1, e2, a, lw, 0.011 * u * ease, hang=0.86, flare=0.004 * u, k=2)
+        tube(side & (y0 < 0.86), ax, e1, e2, a, lw, 0.011 * u * ease, hang=LH, flare=0.004 * u, k=K_)
         aw = wsum(W, ARM[s] + HAND[s])
         a = J['ua' + s]; ax = norm(J['fa' + s] - a)
         tube(aw > 0.3, ax, Y, Z, a, ss(0.3, 0.8, aw), 0.010 * u * ease, hang=0.9, flare=0.012 * u * ease, bins=10, k=2)

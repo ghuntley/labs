@@ -11,16 +11,17 @@ export const T = {
   faceMaxLod: 2,
   lightIntervalS: 0.1, lightBlendPerS: 6,
   // skin
-  scatter: 1.0, scatterColor: [1.0, 0.42, 0.28], transmission: 1.0, transmissionColor: [1.0, 0.28, 0.14],
-  specPrimary: 0.85, specSecondary: 0.15, specSecondaryRough: 0.6, specular: 0.7,
-  detail: 1.0, detailScale: 28, fuzz: 0.25, wrinkle: 1.0, cavity: 1.0,
+  scatter: 1.0, scatterWidth: 1.6, transmission: 1.2, transmissionColor: [1.0, 0.26, 0.12],
+  specular: 1.0, specSecondary: 0.15, specSecondaryRough: 0.65,
+  normalStrength: 1.0, detail: 1.0, detailScale: 20, fuzz: 0.5, wrinkle: 1.0, cavity: 1.0,
   // eyes and mouth
-  irisDepth: 0.35, catchlight: 0.6, eyeOcclusion: 1.0, mouthLight: 0.5,
-  // face lighting
-  meterTarget: 0.9, meterMinGain: 0.8, meterMaxGain: 1.6, meterStrength: 0.5,
-  fill: 0.12, rim: 0.5, rimCap: 0.6,
+  irisDepth: 1.0, catchlight: 1.6, eyeOcclusion: 1.0, pupilRest: 0.32, mouthLight: 0.45, mouthDirect: 0.35,
+  // face lighting: one gain per face toward meterTarget (exposed irradiance), a soft fill and a capped rim
+  meterTarget: 1.6, meterMinGain: 0.8, meterMaxGain: 1.5, meterStrength: 0.35, meterEven: 0.15, meterHost: 0,
+  fill: 0.12, rim: 0.6, rimCap: 0.5,
   // states
   flashDecayS: 0.18, flashMinGapS: 0.34,
+  clothFolds: 1.0,
 };
 
 // Per tier: lowest LOD allowed, texture cap, and features.

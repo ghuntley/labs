@@ -6,6 +6,13 @@ from . import gnm, lids
 
 JAW = 1.05 # share of the model's jaw drop that counts as jawOpen = 1
 
+# Calibration of the table below. Drivers such as `face` tune against it.
+# CALIBRATE: per-channel gains a driver should apply (meta.face.calibrate). Put unintended rescales here.
+# STRENGTH: deliberate changes against revision 1 (commit 4c13ac7f), for information.
+CAL_REV = 2
+CALIBRATE = {}
+STRENGTH = {'mouthSmileL': 1.33, 'mouthSmileR': 1.33, 'mouthStretchL': 1.25, 'mouthStretchR': 1.25}
+
 
 def _sided(table):
     out = {}
@@ -25,10 +32,10 @@ SHAPES = {
         'browInnerUp': {'inner_brow_raiser_#': 1.1},
         'cheekSquint': {'cheek_raiser_#': 1.1},
         'noseSneer': {'nose_wrinkler_#': 0.9},
-        'mouthSmile': {'lip_corner_puller_#': 0.6, 'cheek_raiser_#': 0.25},
+        'mouthSmile': {'lip_corner_puller_#': 0.8, 'cheek_raiser_#': 0.25},
         'mouthFrown': {'lip_corner_depressor_#': 1.2},
         'mouthDimple': {'dimpler_#': 1.0},
-        'mouthStretch': {'lip_stretcher_#': 1.0},
+        'mouthStretch': {'lip_stretcher_#': 1.25},
         'mouthPress': {'lip_pressor_#': 1.4},
         'mouthLowerDown': {'lower_lip_depressor_#': 0.9},
         'mouthUpperUp': {'upper_lip_raiser_#': 0.8},
@@ -125,7 +132,7 @@ def morphs():
         out['nostrilDilate'] = flare()
         out.update(blink(H.V, H.J))
         return {k: v.astype(np.float32) for k, v in out.items()}
-    return {k: v.astype(float) for k, v in cached('morphs2', make).items()}
+    return {k: v.astype(float) for k, v in cached('morphs3', make).items()}
 
 
 def jaw_share():
