@@ -20,31 +20,31 @@ def crates(s, x, y, z, n=3, ry=0, seed=0):
 
 
 def build():
-    s = city('yard', 160, (-4.5, -5.5, 4.5, 5.5), 81, ('concretefloor', 'setts', 'asphalt', 'mud'), neglect=.9, hills=20)
+    s = city('yard', 160, (-4.5, -5.5, 4.5, 5.5), 81, ('concretefloor', 'setts', 'asphalt', 'mud'), neglect=.9, hills=30, gtint=[.62, .6, .58])
     s.paint(1, sstep(-8, -12, s.Z)); s.paint(3, np.clip((fbm(s.X, s.Z, .4, 2, 3) - .55) * 4, 0, .6))
     r = random.Random(4)
     # the pub's back wall to the south
     with s.at(6, 0, 5.5, ry=PI):
-        mass(s, 12, 10, 7, ('harling', '#8a8478'), top=False); pitched(s, 12, 10, 7, 3, gable=('harling', '#8a8478')); stack(s, 1, 7, -5, ('sandstone', None), 4, 4)
+        mass(s, 12, 10, 7, ('harling', '#6e6a62'), top=False); pitched(s, 12, 10, 7, 3, gable=('harling', '#6e6a62')); stack(s, 1, 7, -5, ('sandstone', None), 4, 4)
         with s.at(6, 0, 0):
             fake_door(s, 0, 1.0, 2.1, '#4a2420', 'wood', '#3a2a24', panels=False)
             board(s, 'Fire Exit', 0, 1.75, .42, .13, '#1a7a3a', '#ffffff', .045, .005)
             s.m('concrete'); s.box(-.8, 0, 0, .8, .08, .5, skip='bd')
             s.m('metal', '#222222'); B(s, 0, 2.5, .1, .2, .25, .2); s.m('lamp', '#ffc080'); B(s, 0, 2.52, .2, .14, .18, .04)
             s.light(0, 2.6, .6, '#ffb060', 1.2, 8)
-        for x in (2.5, 9.5):
-            window_(s, x, 1.3, 1.3, 1.2, r, 1, '#6a5a2a', 0, ('concrete', None))
+        for x in (3.6, 9.5):  # glass bricks
             with fine(s, 0):
-                s.m('metal', '#2a2a2a')
-                for i in range(9): B(s, x - .7 + i * .175, 1.2, .12, .02, 1.4, .02)
-                for y in (1.25, 1.9, 2.55): B(s, x, y, .12, 1.5, .03, .03)
+                s.m('concrete', (.6, .6, .6)); s.box(x - .62, 1.0, 0, x + .62, 2.9, .05, skip='b')
+                for i in range(5):
+                    for j in range(8):
+                        s.m('gloss', r.choice(('#5a6a70', '#62727a', '#52626a'))); s.box(x - .54 + i * .22, 1.08 + j * .22, .05, x - .35 + i * .22, 1.27 + j * .22, .07, skip='b')
+                s.m('concrete', (.5, .5, .5)); s.box(x - .7, .92, 0, x + .7, 1.0, .12, skip='b')
+            decal(s, 'drip', x, .5, 1.2, .9, .8)
         for x in (2.5, 6, 9.5): window_(s, x, 4.3, 1.2, 1.6, r, .4, '#c8c0b0')
-        pipe(s, [(4.2, 7, .1), (4.2, .2, .1), (4.2, .05, .3)], .05, '#2a2a2a', 'metal'); pipe(s, [(7.5, 3.2, .08), (11, 3.2, .08)], .03, '#555555', 'metal')
+        pipe(s, [(4.8, 7, .1), (4.8, .2, .1), (4.8, .05, .3)], .05, '#2a2a2a', 'metal'); pipe(s, [(7.5, 3.2, .08), (11, 3.2, .08)], .03, '#555555', 'metal')
         s.m('metal', '#777777'); B(s, 7.6, 2.6, .2, .7, .6, .4); s.m('matte', '#111111'); disc(s, 7.6, 2.9, .405, .24)
-        decal(s, 'grime', 3, .5, 4, 1, .8); decal(s, 'grime', 9.5, .5, 4, 1, .8); decal(s, 'drip', 4.2, 4, 1, 3, .7)
+        decal(s, 'grime', 3, .5, 4, 1, .8); decal(s, 'grime', 9.5, .5, 4, 1, .8); decal(s, 'drip', 4.8, 4, 1, 3, .7); decal(s, 'peel', 8.2, 1.2, 1.2, 1.6, .8); decal(s, 'damp', 1.5, 2.5, 2, 2.5, .7)
     # side walls: tenement gable to the west with a kitchen window, lower wall and gate to the east
-    with s.at(-4.6, 0, -6, ry=-H90):
-        pass
     with s.at(-4.6, 0, 6, ry=H90):
         mass(s, 12, 10, 13, ('tenement', None), top=False); pitched(s, 12, 10, 13, 3, gable=('tenement', None)); stack(s, 6, 14, -5, ('sandstone', None), 6, 3.5)
         window_(s, 5, 1.5, 1.2, 1.5, r, 1, '#d8d4c8')
@@ -65,15 +65,16 @@ def build():
         s.m('metal', '#777777'); s.tube([(-.2, 1.2, .1), (-.1, 1.1, .14), (0, 1.08, .15), (.1, 1.1, .14), (.2, 1.2, .1)], .015, 5); s.m('gold', '#b09040'); B(s, 0, .98, .15, .07, .08, .03)
         s.solid(-1.2, -.1, 1.2, .1, 2.5)
     # the high wall
-    brickwall(s, (-4.8, -5.7), (4.9, -5.7), 3.0, .4, ('breezeblock', (.85, .85, .82)))
+    brickwall(s, (-4.8, -5.7), (4.9, -5.7), 3.0, .4, ('breezeblock', (.62, .6, .58)), ('concrete', (.6, .6, .6)))
     with s.at(0, 0, -5.5):
-        decal(s, 'grime', -2.5, .5, 4, 1, .9); decal(s, 'grime', 2.5, .5, 4, 1, .9); decal(s, 'tag2', 2.6, 1.6, 1.6, None, .8); decal(s, 'moss', -3.8, .5, 1.2, 1, .8); decal(s, 'crack2', -1.8, 2, 1.4, None, .7)
+        decal(s, 'grime', -2.5, .5, 4, 1, .9); decal(s, 'grime', 2.5, .5, 4, 1, .9); decal(s, 'damp', 2.6, 1.8, 2, 2, .7); decal(s, 'drip', -.5, 2.2, 2.5, 1.6, .7); decal(s, 'moss', -3.8, .5, 1.2, 1, .8); decal(s, 'crack2', -1.8, 2, 1.4, None, .7)
         with fine(s, 0):
-            for i in range(7): s.m('breezeblock', (.7, .7, .68)); B(s, -.8 + (i * .37) % 1.6, .5 + i * .36, .02, .3, .12, .06)
+            for i in range(9): s.m('matte', '#1e1c1a'); x = r.uniform(-1.3, 1.3); y = .4 + i * .28; Q(s, x, y, x + .22, y + .1, .01)
     # kegs and crates
-    for i, (x, z) in enumerate(((-3.9, -4.9), (-3.4, -5.0), (-2.9, -4.95), (-3.7, -4.45), (-1.6, -5.1), (1.5, -5.1))): keg(s, x, 0, z)
-    keg(s, -3.65, .6, -4.95); keg(s, -3.15, .6, -4.95); keg(s, -2.2, 0, -4.2, .7); keg(s, 1.5, .6, -5.1)
-    s.solid(-4.3, -5.4, -2.6, -4.2, 1.2); s.post(-1.6, -5.1, .25, .6); s.post(1.5, -5.1, .25, 1.2)
+    for x, z, n in ((-3.9, -5.1, 3), (-3.42, -5.1, 4), (-2.94, -5.1, 3), (-3.7, -4.6, 2), (-3.2, -4.6, 1), (-1.6, -5.15, 1), (1.5, -5.15, 2), (1.98, -5.15, 1)):
+        for k in range(n): keg(s, x, k * .6, z)
+    keg(s, -2.3, 0, -4.6, .7); s.post(1.98, -5.15, .25, .6)
+    s.solid(-4.3, -5.4, -2.6, -4.35, 1.2); s.post(-1.6, -5.1, .25, .6); s.post(1.5, -5.1, .25, 1.2)
     for i, (x, z, n) in enumerate(((3.9, -4.9, 5), (3.3, -5.0, 4), (3.95, -4.3, 3), (2.7, -5.05, 2), (3.9, 4.8, 4), (3.3, 4.9, 2))): crates(s, x, 0, z, n, 0, i)
     s.solid(2.4, -5.4, 4.4, -4.7, 1.2); s.solid(3.6, -4.7, 4.4, -4.0, .9); s.solid(3.0, 4.6, 4.4, 5.4, 1.2)
     wheelie(s, -3.9, 4.6, .2, '#2e3a30'); wheelie(s, -3.1, 4.8, -.1, '#2a3a5a'); binbag(s, -2.4, 0, 5.0, .3, seed=1); binbag(s, -4.1, 0, 3.7, .28, seed=3)
@@ -85,28 +86,32 @@ def build():
         s.solid(-.6, -.5, .6, .5, .6)
     stain(s, 'manhole', .8, 1.0, .7, None, 1, rot=0); stain(s, 'oil', -1, -1, 2); stain(s, 'litter', 2.5, 3, 1.6); stain(s, 'spill', -2.5, -3.5, 1.5)
     litter(s, -4.2, -5, 4.2, 5, 16, 5, ('can', 'bottle', 'paper'), avoid=((0, 0, 2), (0, -4.5, 1.5), (0, 4, 1.2)))
-    # beyond the wall: a lane, more tenements, the roofs of Leith and the cranes of the docks
-    with s.at(-30, 0, -16): 
-        for i in range(4):
-            with s.at(i * 15, 0, 0): tenement(s, 15, 4, 11, ('sandstone', None) if i % 2 else ('sootstone', (1.3, 1.3, 1.3)), i + 3, shops=False, lod=1, solid_=False)
-    with s.at(16, 0, -14, ry=-H90): tenement(s, 30, 4, 11, ('tenement', None), 9, shops=False, lod=1, solid_=False)
-    with s.at(-20, 0, 40): tenement(s, 40, 3, 11, ('sandstone', None), 12, shops=False, lod=2, solid_=False)
-    for i in range(10):
-        a = -2.6 + i * .22; d = r.uniform(45, 70)
-        with s.at(math.cos(a) * d, 0, math.sin(a) * d, ry=-a - H90): tenement(s, 22, r.choice((3, 4, 5)), 11, r.choice((('sandstone', None), ('sootstone', (1.4, 1.4, 1.4)), ('harling', '#9a9488'))), 20 + i, shops=False, lod=2, solid_=False)
-    with s.at(-22, 0, -48): tower(s, 6, 24, ('sootstone', (1.4, 1.4, 1.4)), 16, 2)
+    # beyond the wall: a lane, low sheds, then the roofs of Leith and the cranes of the docks
+    with s.at(-30, 0, -16), fine(s, 0):
+        for i in range(6):
+            with s.at(i * 10, 0, -r.uniform(0, 2)):
+                h = r.uniform(2.6, 3.2); mass(s, 10, 8, h, r.choice((('brick', (.7, .7, .7)), ('harling', '#6a665e'))), top=False); pitched(s, 10, 8, h, 1.8, gable=('brick', (.7, .7, .7)))
+                s.m('shutter', (.7, .7, .7)); Q(s, 3, 0, 6.5, 2.3, .02)
+    for i in range(6):
+        with s.at(-60 + i * 20, 0, -50 - r.uniform(0, 10)): tenement(s, 20, r.choice((3, 4, 4)), 11, r.choice((('sandstone', (.8, .8, .8)), ('sootstone', (1.3, 1.3, 1.3)), ('tenement', None))), i + 3, shops=False, lod=1, solid_=False)
+    with s.at(16, 0, -10, ry=-H90): tenement(s, 30, 4, 11, ('tenement', None), 9, shops=False, lod=1, solid_=False)
+    with s.at(20, 0, 40, ry=PI): tenement(s, 40, 3, 11, ('sandstone', None), 12, shops=False, lod=2, solid_=False)
+    with s.at(-30, 0, 30, ry=H90): tenement(s, 60, 4, 11, ('sandstone', None), 13, shops=False, lod=2, solid_=False)
+    with s.at(-22, 0, -70): tower(s, 6, 24, ('sootstone', (1.4, 1.4, 1.4)), 16, 2)
     with fine(s, 0):
-        for x, z in ((25, -70), (45, -62)):  # dock cranes
+        for x, z in ((14, -75), (34, -68)):  # dock cranes
             s.m('paint', '#8a3a2a')
             for sx in (-3, 3):
-                for sz in (-3, 3): s.beam((x + sx, 0, z + sz), (x + sx * .5, 14, z + sz * .5), .6)
-            B(s, x, 14, z, 5, 5, 6); s.beam((x, 18, z), (x + 6, 34, z - 16), .8); s.beam((x, 19, z), (x, 26, z), .5); s.beam((x, 26, z), (x + 6, 34, z - 16), .15)
+                for sz in (-3, 3): s.beam((x + sx, 0, z + sz), (x + sx * .5, 18, z + sz * .5), .6)
+            B(s, x, 18, z, 5, 5, 6); s.beam((x, 22, z), (x + 6, 38, z - 16), .8); s.beam((x, 23, z), (x, 30, z), .5); s.beam((x, 30, z), (x + 6, 38, z - 16), .15)
         s.m('matte', '#151515')
-        s.tube(spline([(-4.6, 9, -3), (0, 8.2, -6), (6, 9.5, -16)], 6), .015, 3); s.tube(spline([(-4.6, 10, 2), (2, 9, -5), (12, 10, -16)], 6), .015, 3)
-    lamppost(s, 3, -12, PI, 7, False)
-    s.put('car2_s', -6, -10, E, solid=False)
+        s.tube(spline([(-4.6, 9, -3), (2, 7.6, -5), (16, 9.5, -8)], 6), .015, 3); s.tube(spline([(-4.6, 10, 2), (4, 8.4, -3), (16, 10, -9)], 6), .015, 3)
+        s.m('wood', '#3a3028'); s.cyl(8, 0, -12, .14, 8, 6, .1); s.beam((7.2, 7.5, -12), (8.8, 7.5, -12), .1)
+    lamppost(s, -9, -13, 0, 7, False)
+    s.put('car2_s', -7, -9.5, E, solid=False)
+    age(s, .8, 3, H=6)
 
     anc(s, 'start', 0, 4.3, N); anc(s, 'door', 0, 4.9, S_); anc(s, 'gate', 3.8, 0, E); anc(s, 'wall', 0, -4.95, N); anc(s, 'top', 0, -5.7, N, 3.1)
-    anc(s, 'kegs', -3.2, -3.6, N); anc(s, 'crates', 3.0, -3.8, N); anc(s, 'window', -3.7, 1.0, W_); anc(s, 'listen', 2.2, 4.6, S_); anc(s, 'beyond', 0, -8, N)
+    anc(s, 'kegs', -3.2, -3.6, N); anc(s, 'crates', 3.0, -3.8, N); anc(s, 'window', -3.7, 1.0, W_); anc(s, 'listen', 2.4, 4.7, S_); anc(s, 'beyond', 0, -8, N)
     anc(s, 'mid', -.6, .5, E); anc(s, 'mid2', .6, .5, W_)
     return done(s, ('gate', 'kegs', 'crates', 'window', 'listen'))
