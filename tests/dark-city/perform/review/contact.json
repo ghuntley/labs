@@ -1,0 +1,18 @@
+[
+{"id": "automat-cop", "ch": "automat", "scene": "automat", "beat": 0, "who": "cop", "pose": "sitTable"},
+{"id": "automat-diner", "ch": "automat", "scene": "automat", "beat": 0, "who": "diner", "pose": "sitTable"},
+{"id": "coffee-bumstead", "ch": "goodwins", "scene": "coffee", "beat": 1, "who": "bumstead", "pose": "sitTable", "at": 3},
+{"id": "supper-jane", "ch": "midnight", "scene": "supper", "beat": 0, "who": "jane", "pose": "sitTable"},
+{"id": "supper-jeremy", "ch": "midnight", "scene": "supper", "beat": 0, "who": "jeremy", "pose": "sit", "a": 0.6},
+{"id": "lobby-clerk", "ch": "lobby", "scene": "lobby", "beat": 0, "who": "clerk", "pose": "sitSlump"},
+{"id": "lobby-g1", "ch": "lobby", "scene": "lobby", "beat": 3, "who": "g1", "pose": "sit"},
+{"id": "works-w1", "ch": "laboratory", "scene": "works", "beat": 0, "who": "w1", "pose": "work"},
+{"id": "works-schreber", "ch": "laboratory", "scene": "works", "beat": 5, "who": "schreber", "pose": "work"},
+{"id": "pier-anna", "ch": "dawn", "scene": "pier", "beat": 0, "who": "anna", "pose": "leanRail"},
+{"id": "room-john_wet", "ch": "waking", "scene": "room", "beat": 0, "who": "john_wet", "pose": "sitBath"},
+{"id": "home-john", "ch": "homecoming", "scene": "home", "beat": 2, "who": "john", "pose": "sitTable"},
+{"id": "slides-john", "ch": "neptune", "scene": "slides", "beat": 0, "who": "john", "pose": "sit"},
+{"id": "baths-john", "ch": "bathhouse", "scene": "baths", "beat": 5, "who": "john", "pose": "kneel"},
+{"id": "supper-john", "ch": "remember", "scene": "supper", "beat": 0, "who": "john", "pose": "sit", "a": -1.0},
+{"id": "grill-john", "ch": "interrogation", "scene": "grill", "beat": 0, "who": "john", "pose": "sit"}
+]

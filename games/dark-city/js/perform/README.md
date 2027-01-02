@@ -34,7 +34,20 @@ Clips live in `assets/perform/anims.bin`. Besides the poses and acts of `js/core
 - Several takes of `sit`, `sitTable`, `sleepSlump`, `kneel`, `lie`, `work`, `hit`, `hitHeavy`, `stumble`, `knockdown` and `tuneThrow`, and four ways of sleeping on one's feet. Each figure keeps one take of a pose; acts vary. `s.take` or `act(name, { take })` picks one.
 - `stand1`–`stand4`, `standHeavy`: calm stances for conversation. `pound`: a fist on a table.
 
-## Contact: `touch`
+## Contact
+
+Bodies fit themselves to the built set. When a figure settles into a pose, `fit.js` gathers the real triangles around it (`surface.js`) and works out, once:
+
+- **Seats.** The hips rise or sink to the cushion, move forward off a deep sofa or out of a backrest, and the feet stay on the floor and clear of the edge.
+- **Tables.** In `sitTable`, and in `sit` when a table is within half a metre, the hands rest on a clear patch of the top and the body leans in as far as it needs. Gestures lift off the table and return to it. `sitSlump` lays arms and head on the top at its real height. `playPiano` finds the keys.
+- **Benches, rails, walls, baths.** `work` carries its captured hand motion down onto the bench; `leanRail` sets the forearms on the rail; `leanWall` and `sleepWall` put the back to the wall; `sitBath` rests the hands on the rim. Lying and kneeling bodies follow the ground, and kneelers draw back from furniture.
+- **Acts.** An aimed act goes to the nearest part or handle of its thing and settles on the real surface. Unaimed `knock`, `openDoor`, `push`, `pull`, `tear` and `pry` find the wall or top in front, a bare `smash` finds the table, `give`, `shove` and `inject` find the person they are meant for, and a `reach` for something on the floor becomes a `pickUp`. The body takes a short step in when that brings the target within reach.
+- **Partners** (`pair.js`). In `embrace`, `hug`, `kiss` and `grapple` hands rest on the other body's surface (`fig.proxy`), and a carrier's hands come up under whoever is `carried`.
+- **Feet** (`feet.js`). A planted foot holds its place while walking. Turning or shifting on the spot, the feet step round one at a time. Each foot finds its own height on steps and slopes, and on stairs (ramps to the game) the treads themselves.
+
+Cars, boats, buses and wheelchairs keep their hand-tuned seating (`ride.js`). Hands that an act places itself (`a.hands` in act5) are left alone, and `f.apply`, `f.reachTo`, `f.chain`, `f.palm` and `f.fingers` stay as they are for code that hooks them. `touch(who, 'off')` turns all of this off for one body; any field given in `touch` overrules that part. `fig.fitReport()` says what was found. `min` skips it.
+
+## Contact by hand: `touch`
 
 `touch(who, spec)` from `js/core/dsl.js`, or `touch` in a cast entry, says how a body meets the world. `touch(who)` lets go. Bodies ease in and out over `blend` seconds.
 
@@ -81,6 +94,7 @@ A hand target is a world point `[x, y, z]`, an actor, thing or mark id, `'actor:
 - `speech.js` tracks and coarticulated viseme curves. `rig.js` maps controls onto the shapes a head has.
 - `express.js` how moods are performed, `score.js` the plan of one line.
 - `body.js` posture and gestures, `limbs.js` arm and leg solving, `aim.js` aimed acts, `music.js` instruments.
+- `fit.js` automatic fitting, `pair.js` partners, `feet.js` foot locking and ground.
 - `surface.js` rays against the built set.
 - `anim.js` clips, `held.js` grips, `ride.js` vehicles, `moods.js` expressions, `tuning.js`.
 
@@ -92,6 +106,10 @@ cd tests/dark-city/perform/speech && python align.py && python build.py
 cd tests/dark-city/perform/art && python fetch.py && blender -b --python extract.py -- /tmp/src && python anims.py
 node --test tests/dark-city/perform/*.test.mjs
 node tests/dark-city/perform/shoot.mjs /tmp/out specs.json [--clip]
+node tests/dark-city/perform/survey.mjs /tmp/contact.json [chapter...]     # OFF=1 without fitting
+node tests/dark-city/perform/inspect.mjs /tmp/out tests/dark-city/perform/review/contact.json [--off]
 ```
+
+`survey.mjs` plays the story and measures gaps and penetration for every posed body; `inspect.mjs` photographs them.
 
 `tests/dark-city/perform/dev.html?line=limbo/warning.1` plays a line in a plain studio.
