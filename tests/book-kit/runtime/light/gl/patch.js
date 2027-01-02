@@ -72,7 +72,7 @@ vec3 klE = vec3(0.0), klD = vec3(0.0), klN = klToWorld(normal), klNg = klToWorld
 klMix = klK3.z;
 `;
   if (o.mode === 'map') s += `
-klE = (exp2(texture2D(klMap, vKlUv).rgb * 14.0) - 1.0) * (klScale / 256.0);
+klE = ${o.enc === 'sqrt' ? 'texture2D(klMap, vKlUv).rgb; klE *= klE * klScale;' : o.enc === 'linear' ? 'texture2D(klMap, vKlUv).rgb * klScale;' : '(exp2(texture2D(klMap, vKlUv).rgb * 14.0) - 1.0) * (klScale / 256.0);'}
 ${o.dir || o.sun ? `{ vec4 t = texture2D(klDirMap, vKlUv); ${o.dir ? 'klD = t.rgb * 2.0 - 1.0;' : ''} ${o.sun ? 'klSunV = t.a;' : ''} }` : ''}
 ${o.hybrid ? `if (vKlUv.x < 0.0) { klE = vKlLight.rgb; ${o.dir ? 'klD = vKlDir;' : ''} ${o.sun ? 'klSunV = vKlLight.a;' : ''} }` : ''}`;
   if (o.mode === 'vertex') s += `klE = vKlLight.rgb; ${o.dir ? 'klD = vKlDir;' : ''} ${o.sun ? 'klSunV = vKlLight.a;' : ''}`;
@@ -121,12 +121,17 @@ for (int i = 0; i < 4; i++) { if (float(i) >= klS.z) break;
       : 'vec3 klFill = klAmb * RECIPROCAL_PI * clamp(1.0 + 1.5 * (dot(klR, klD) - dot(klNg, klD)), 0.4, 2.5);'}
   vec3 klRad = klFill; float klNorm = 1.0;
 #if defined(USE_ENVMAP)
-  ${o.mode === 'sample' ? 'klNorm = klS.y;' : `klNorm = klK2.x > 0.0 && ${o.ownEnv ? 'true' : 'false'} ? clamp(klLum(klAmb) / klK2.x, 0.1, klK3.y) : clamp(klLum(klAmb) / max(klEnvL, 1e-4), 0.0, klK3.y);`}
-  klRad = radiance * klNorm;
-  ${o.ownEnv ? '' : '// rough reflections of a foreign environment take on the local colour\n  klRad = mix(klRad, klFill, smoothstep(0.35, 0.9, material.roughness) * 0.7);'}
+  ${legacy ? '' : 'vec3 klHemi = getIndirectLightRadiance(reflect(-geometryViewDir, radianceNormal), radianceNormal, material.roughness);'}
+  vec3 klIbl = ${legacy ? 'radiance' : 'max(radiance - klHemi, vec3(0.0))'};
+  ${o.mode === 'sample' ? 'klNorm = klS.y;' : `klNorm = clamp(klLum(klAmb) / max(klEnvL, 1e-4), ${o.ownEnv ? '0.2' : '0.0'}, klK3.y);`}
+  klRad = klIbl * klNorm;
+  // rough reflections take on the local light, which knows about nearby occluders
+  klRad = mix(klRad, klFill, smoothstep(${o.ownEnv ? '0.5, 1.0' : '0.35, 0.9'}, material.roughness) * ${o.ownEnv ? '0.6' : '0.7'});
 #endif
   radiance = mix(radiance, klRad * klK2.y, klMix);
+#ifdef USE_CLEARCOAT
   clearcoatRadiance = mix(clearcoatRadiance, klEnvL > 0.0 ? clearcoatRadiance * klNorm : klFill, klMix);
+#endif
 `;
     if (o.spec && o.mode !== 'sample') s += `
   float klLen = length(klD);
@@ -192,7 +197,7 @@ export function patch(m, o, uniforms) {
   if (state.has(m)) unpatch(m);
   o = { uv: 'uv1', ...o };
   const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey, own = Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile'), ownKey = Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey');
-  const key = '|kl:' + [o.mode, o.uv, o.dir, o.sun, o.occ, o.cheap, o.spec, o.trans, o.ownEnv, o.ao, o.debug, o.hookKey, o.hybrid, o.early].join(',');
+  const key = '|kl:' + [o.mode, o.uv, o.dir, o.sun, o.occ, o.cheap, o.spec, o.trans, o.ownEnv, o.ao, o.debug, o.hookKey, o.hybrid, o.early, o.enc].join(',');
   const rec = { prev, prevKey, own, ownKey, o, uniforms, ok: null };
   m.onBeforeCompile = function (sh, renderer) {
     prev.call(this, sh, renderer);

@@ -10,6 +10,8 @@ export const TUNING = {
   lodScreenFrac: [0.25, 0.1, 0.04],
   cullSmallM: 40,
   streamRadiusM: 80,
+  exposureRangeEV: [-0.7, 0.25],   // how far the engine's metering may move from the baked exposure
+  texShare: 0.5,          // share of the tier's texture budget one set may use
 };
 export const TIERS = {
   min: { lightmapPx: 512, dir: false, spec: false, liveLights: 0, lodBias: 2, volTaps: 1, probes: false },

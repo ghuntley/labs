@@ -24,8 +24,9 @@ def settings(desc, quality=None, over=None):
     Q = dict(QUALITY[q])
     relight = desc.get('mode') == 'relight'
     s = dict(density=16.0, bounces=4, bounce=1.0, clamp=None, aoRadius=1.0, cell=0.2, exposure=1.0 if relight else 'auto',
-             exposureKey=0.16, exposureBias=0.0, ambient=(0, 0, 0), emitters=True, chunk=0, lods=True, sunMask=True,
-             texSize=1024, knee=6.0, keys=3, twoSided=relight, probes=True, lightmaps=True, vertexLight=True)
+             exposureKey=0.2, exposureBias=0.0, ambient=(0, 0, 0), emitters=True, chunk=0, lods=True, sunMask=True,
+             texSize=1024, knee=8.0, keys=3, twoSided=relight, probes=True, lightmaps=True, vertexLight=True,
+             balance=0.0 if relight else 0.35, sunMax=0 if relight else 6.0, skyMax=0 if relight else 0.45)
     s.update(Q)
     s.update(b)
     s['quality'] = q
@@ -40,6 +41,13 @@ def settings(desc, quality=None, over=None):
 
 
 # ------------------------------------------------------------------ tracer scene
+def group_scale(C, g):
+    sc = C.d.get('_scale', 1.0)
+    if not g:
+        return 1.0
+    return float(sc.get(g, sc.get('*', 1.0)) if isinstance(sc, dict) else sc)
+
+
 class World:
     def __init__(self, C, S, texsize=128):
         self.C, self.S = C, S
@@ -66,7 +74,7 @@ class World:
             if m.kind in ('glass', 'decal') or (not m.cast and m.kind != 'backdrop' and not (m.glows and m.emit)):
                 mat_ix[key] = -1
                 return -1
-            flags = T.TWO if (m.two or S['twoSided'] or m.kind == 'occluder') else 0
+            flags = T.TWO if (m.bake_two or S['twoSided'] or m.kind == 'occluder') else 0
             cut = m.kind in ('cutout', 'foliage')
             t = tex(m, 'map', 256 if cut else texsize)
             if cut and t >= 0:
@@ -76,7 +84,7 @@ class World:
                 op = 0.6 if m.kind == 'foliage' else m.opacity
             elif m.opacity < 0.999 and not cut:
                 op = m.opacity
-            em = m.emissive * m.emit_scale * ek
+            em = m.emissive * m.emit_scale * ek * group_scale(C, m.src.get('group'))
             et = -1
             if m.glows and m.em_from_map:
                 et = tex(m, 'emissiveMap', 64)
@@ -158,6 +166,71 @@ class World:
         ref = max([float(np.max(l[4:7])) for l in C.records] + [float(C.sun['E'].max()) if C.sun else 0,
                   float(skymod.irradiance(C.sky['light']).max()) if C.sky else 0, 1.0])
         self.T.options(S['bounces'], S['clamp'] or max(20.0, ref * 6), S['bounce'], S['ambient'])
+
+    def build_cache(self, cell=None, limit=60000, spp=64):
+        """Precompute the light arriving over all surfaces near the play area, so that gather rays
+        read a settled value instead of tracing on. Removes most bounce noise."""
+        S, b = self.S, self.C.bounds
+        if not len(self.I) or not S.get('cache', True):
+            return 0
+        t = time.time()
+        ext = b[3:] - b[:3]
+        cell = cell or float(np.clip(max(ext[0], ext[2]) / 40, 0.12, 1.5))
+        pad = 0.4 if self.C.d.get('indoor') else 8.0
+        A, B, Cc = (self.P[self.I[:, k]].astype(np.float64) for k in range(3))
+        cr = np.cross(B - A, Cc - A); ar = np.linalg.norm(cr, axis=1) / 2
+        fn = cr / np.maximum(ar * 2, 1e-12)[:, None]
+        lo, hi = np.minimum(np.minimum(A, B), Cc), np.maximum(np.maximum(A, B), Cc)
+        fl = self.tm[self.M, 7].astype(int)
+        ok = np.all((hi > b[:3] - pad) & (lo < b[3:] + pad), 1) & (ar > 1e-7) & ((fl & (T.NOSHADOW | T.SKY | T.INVIS)) == 0)
+        idx = np.nonzero(ok)[0]
+        if not len(idx):
+            return 0
+        # clip the area of huge triangles to the region of interest
+        span = np.maximum(np.minimum(hi[idx], b[3:] + pad) - np.maximum(lo[idx], b[:3] - pad), 0)
+        full = np.maximum(hi[idx] - lo[idx], 1e-6)
+        frac = np.clip(np.prod(np.sort(np.clip(span / full, 0, 1) + (full < 1e-5), 1)[:, 1:], 1), 0, 1)
+        area = ar[idx] * frac
+        while area.sum() / (cell * 0.6) ** 2 > limit * 1.5:
+            cell *= 1.2
+        rng = np.random.default_rng(7)
+        want = ar[idx] / (cell * 0.5) ** 2
+        want = np.minimum(want, (area / (cell * 0.5) ** 2) / np.maximum(frac, 0.02) + 1)
+        cnt = np.floor(want + rng.random(len(idx))).astype(int)
+        tri = np.repeat(idx, cnt)
+        u, v = rng.random(len(tri)), rng.random(len(tri))
+        f = u + v > 1; u[f], v[f] = 1 - u[f], 1 - v[f]
+        P = A[tri] + (B[tri] - A[tri]) * u[:, None] + (Cc[tri] - A[tri]) * v[:, None]
+        keep = np.all((P > b[:3] - pad) & (P < b[3:] + pad), 1)
+        P, tri = P[keep], tri[keep]
+        I3 = self.I[tri]
+        N = self.N[I3].mean(1).astype(np.float64); N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+        G = fn[tri]
+        N = np.where((N * G).sum(1, keepdims=True) < 0, G, N)
+        two = ((fl[tri] & T.TWO) > 0) | (self.tm[self.M[tri], 13] > 0)
+        P, N, G = np.r_[P, P[two]], np.r_[N, -N[two]], np.r_[G, -G[two]]
+        # one point per small cell and facing
+        ax = np.abs(G).argmax(1); face = ax * 2 + (G[np.arange(len(G)), ax] > 0)
+        _, first = np.unique(np.c_[np.floor(P / (cell * 0.6)).astype(np.int64), face], axis=0, return_index=True)
+        P, N, G = P[first], N[first], G[first]
+        if len(P) < 16:
+            return 0
+        O = P + G * 0.004
+        # points sealed in a gap (under a rug, behind panelling) would only darken their neighbours
+        open_ = self.T.ao(O, G, 12, 0.1)[:, 0] > 0.08
+        P, N, O = P[open_], N[open_], O[open_]
+        if len(P) < 16:
+            return 0
+        self.T.cache()
+        o = self.T.fill(O, N, spp)
+        good = o[:, 3] < 0.3
+        P, N, E = P[good], N[good], o[good, :3]
+        if len(P) < 16:
+            return 0
+        E = lmap.smooth_pts(P, N, E, cell * 0.7, 6)
+        self.T.cache(P, N, E, cell)
+        log(f'cache: {len(P)} points every {cell:.2f} m in {time.time() - t:.1f}s')
+        return len(P)
 
     def _vertex_emit(self, g, idx, mm, vcol):
         """Triangles with per-vertex emission get glowing tracer materials, bucketed by colour and strength."""
@@ -315,37 +388,49 @@ def clean(g):
     return g if ok.all() else g.take(ok)
 
 
-def subdivide(g, edge, limit=200000):
-    """Split long edges so that vertex light has somewhere to land."""
-    for _ in range(6):
+def subdivide(g, edge, limit=60000):
+    """Bisect long edges so that vertex light has somewhere to land."""
+    budget = len(g.I) + limit
+    for _ in range(12):
         P, I = g.P, g.I
         L = np.stack([np.linalg.norm(P[I[:, (k + 1) % 3]] - P[I[:, k]], axis=1) for k in range(3)], 1)
         long_ = L.max(1) > edge
-        if not long_.any() or len(I) + 3 * long_.sum() > limit:
+        if not long_.any() or len(I) + long_.sum() > budget:
             break
-        # 1 -> 4 split of long triangles; T-junctions are harmless for lighting
-        T4 = I[long_]
-        n = len(g)
-        e = np.sort(np.concatenate([T4[:, [0, 1]], T4[:, [1, 2]], T4[:, [2, 0]]]), 1)
-        ue, inv = np.unique(e, axis=0, return_inverse=True)
-        inv = inv.ravel().reshape(3, -1).T + n
+        k = L[long_].argmax(1)
+        T3 = I[long_][np.arange(len(k))[:, None], (k[:, None] + np.arange(3)) % 3]
+        ue, inv = np.unique(np.sort(T3[:, :2], 1), axis=0, return_inverse=True)
+        n = len(g); mid_i = inv.ravel() + n
 
         def mid(v):
             m = (v[ue[:, 0]].astype(np.float64) + v[ue[:, 1]]) / 2
             return np.concatenate([v, (np.round(m) if v.dtype.kind in 'ui' else m).astype(v.dtype)])
-        a = {k: mid(v) for k, v in g.a.items()}
+        a = {q: mid(v) for q, v in g.a.items()}
         a['nrm'][n:] = kitgeo.normalize(a['nrm'][n:])
-        x = {k: np.concatenate([v, v[ue[:, 0]]]) for k, v in g.x.items()}
-        A, B, Cc, ab, bc, ca = T4[:, 0], T4[:, 1], T4[:, 2], inv[:, 0], inv[:, 1], inv[:, 2]
-        new = np.concatenate([np.c_[A, ab, ca], np.c_[ab, B, bc], np.c_[ca, bc, Cc], np.c_[ab, bc, ca]])
-        g = Geo(a, np.concatenate([I[~long_], new]), np.concatenate([g.M[~long_], np.tile(g.M[long_], 4)]), x)
+        x = {q: np.concatenate([v, v[ue[:, 0]]]) for q, v in g.x.items()}
+        new = np.concatenate([np.c_[T3[:, 0], mid_i, T3[:, 2]], np.c_[mid_i, T3[:, 1], T3[:, 2]]])
+        g = Geo(a, np.concatenate([I[~long_], new]), np.concatenate([g.M[~long_], g.M[long_], g.M[long_]]), x)
     return g
+
+
+def inset(g, cell):
+    """Per-vertex offset toward the middle of the faces it belongs to, so that samples for corners
+    tucked under a frame or into a wall are taken where the face is seen."""
+    c = g.P[g.I].mean(1)
+    acc = np.zeros((len(g), 3)); cnt = np.zeros(len(g))
+    for k in range(3):
+        np.add.at(acc, g.I[:, k], c - g.P[g.I[:, k]]); np.add.at(cnt, g.I[:, k], 1)
+    d = acc / np.maximum(cnt, 1)[:, None]
+    l = np.linalg.norm(d, axis=1, keepdims=True)
+    return (d / np.maximum(l, 1e-9) * np.minimum(l * 0.6, cell * 0.5)).astype(np.float32)
 
 
 def classify(C, S, it, g, mi):
     m = C.mats[mi]
     if it.lit == 'occluder' or m.kind == 'occluder':
         return None
+    if m.kind == 'emissive' and m.src.get('group'):
+        return it.lit if it.lit in ('lightmap', 'vertex', 'probe') else 'vertex' if S['vertexLight'] else 'probe'
     if m.kind in ('emissive', 'unlit', 'backdrop'):
         return 'none'
     if it.lit in ('lightmap', 'vertex', 'probe', 'none'):
@@ -366,6 +451,23 @@ def classify(C, S, it, g, mi):
     if mode == 'vertex' and not S['vertexLight']:
         mode = 'probe'
     return mode
+
+
+def thin_outside(g, b, k):
+    """Faces that look away from the play area, or lie well outside it, get fewer texels."""
+    if k >= 1 or not len(g.I):
+        return g
+    p = g.P[g.I]; c = p.mean(1)
+    n = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]); n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+    n *= np.where((n * g.N[g.I[:, 0]]).sum(1, keepdims=True) < 0, -1, 1)
+    q = c + n * 0.25
+    out = np.any((q < b[:3] - 0.05) | (q > b[3:] + 0.05), 1) & np.any((c < b[:3] + 0.01) | (c > b[3:] - 0.01), 1)
+    if not out.any() or out.all():
+        return g
+    # split vertices along the boundary so each side is its own island
+    a, o = g.take(~out), g.take(out)
+    o.x['dk'] = o.x['dk'] * k; o.x['isl'] = o.x['isl'] + g.x['isl'].max() + 1
+    return concat([a, o])
 
 
 class Layout:
@@ -395,10 +497,13 @@ class Layout:
                 if mode is None:
                     continue
                 sub = g if len(modes) == 1 else g.take(np.isin(g.M, mis))
-                if mode == 'vertex' and not it.inst:
+                if mode == 'vertex':
                     ext = np.ptp(sub.P, 0).max()
-                    if ext > S['cell'] * 3 and len(sub.I) < 5000:
-                        sub = subdivide(sub, max(S['cell'] * 2, ext / 48))
+                    if not it.inst and ext > S['cell'] * 3 and len(sub.I) < 20000:
+                        sub = subdivide(sub, max(S['cell'] * 3, 0.4, ext / 32), 8000)
+                    elif it.inst and ext > S['cell'] * 2:
+                        # a canvas or table top made of two triangles needs samples inside it
+                        sub = subdivide(sub, max(S['cell'] * 2, 0.25, ext / 12), 1500)
                 cell = (0, 0)
                 if S['chunk'] and not it.tag:
                     c = sub.P.mean(0)
@@ -413,6 +518,8 @@ class Layout:
                     g.x['ck'] = np.full(len(g), ci, np.int32)
                     parts.append(g)
             g = concat(parts)
+            if C.d.get('bounds') is not None:
+                g = thin_outside(g, C.bounds, S.get('outsideDensity', 0.2))
             t = time.time()
             vm, I, uv, W, H = lmap.unwrap(g.P, g.N, g.I, S['texel'], g.x['isl'], g.x['dk'], S['maxSize'])
             log(f'unwrapped {len(g.I)} triangles into {W}x{H} in {time.time() - t:.1f}s')
@@ -435,16 +542,32 @@ class Layout:
             self.chunks.append(ch)
         if vparts:
             P = np.concatenate([g.P for g in vparts]); N = np.concatenate([g.N for g in vparts])
-            self._points(P, N)
+            self._points(P, N, np.concatenate([self._soft(g) for g in vparts]), np.concatenate([inset(g, S['cell']) for g in vparts]))
         for (src, mats, detail), its in groups.items():
             g = geo_of(its[0].local, mats, C)
             ch = dict(mode='probe', g=g, detail=detail, M=np.array([it.M for it in its]), cast=bool(its[0].e.get('cast', True)))
             self._order(ch, lods=S['lods'] and len(g.I) > 500)
             self.insts.append(ch)
 
-    def _points(self, P, N):
-        sp, sn, nb, w, cell = lmap.light_points(P, N, self.S['cell'], self.S['maxv'])
-        self.vl = dict(P=sp, N=sn, nb=nb, w=w.astype(np.float32), cell=cell, n=len(P))
+    def _soft(self, g):
+        """Per vertex: how much light passes through (cloth, leaves)."""
+        t = np.array([m.trans for m in self.C.mats], np.float32)
+        out = np.zeros(len(g), np.float32)
+        out[g.I.ravel()] = np.repeat(t[g.M], 3)
+        return out
+
+    def _points(self, P, N, soft=None, pull=None):
+        sp, sn, nb, w, cell = lmap.light_points(P, N, self.S['cell'], self.S['maxv'], pull)
+        # keep the two strongest references per vertex
+        o = np.argsort(-w, 1)[:, :2]
+        nb, w = np.take_along_axis(nb, o, 1), np.take_along_axis(w, o, 1)
+        w = w / w.sum(1, keepdims=True)
+        w = np.round(w[:, 1] * 15) / 15
+        nb = np.where((w == 0)[:, None] & (np.arange(2) == 1), nb[:, :1], nb)
+        self.vl = dict(P=sp, N=sn, nb=nb, w=np.c_[1 - w, w].astype(np.float32), cell=cell, n=len(P), vP=P, vN=N)
+        if soft is not None and soft.any():
+            tr = np.zeros(len(sp), np.float32); np.maximum.at(tr, nb[:, 0], soft)
+            self.vl['trans'] = tr; self.vl['vsoft'] = soft
 
     def _order(self, ch, lods=False):
         """Sort by material, build LODs and fix the final vertex order."""
@@ -484,7 +607,7 @@ class Layout:
                 mode[:] = 1 if ar[mode == 1].sum() > ar[mode != 1].sum() else 2
             if not (mode == 1).any():
                 self.bind.append(dict(key=key, mode='vertex', v0=nv, n=len(g)))
-                vl.append((g.P, g.N)); nv += len(g)
+                vl.append((g.P, g.N, inset(g, S['cell']))); nv += len(g)
                 continue
             mode[mode == 0] = 2
             lm.append((key, g, mode, comp + n * 1000000, it))
@@ -519,12 +642,13 @@ class Layout:
                     out[rest] = rinv.reshape(-1, 3) + len(used)
                     remap.append(ru); nuv.append(np.full((len(ru), 2), -1.0))
                     e.update(v0=nv, vn=len(ru), split=len(used))
-                    vl.append((g.P[ru], g.N[ru])); nv += len(ru)
+                    vl.append((g.P[ru], g.N[ru], inset(g, S['cell'])[ru])); nv += len(ru)
                 e.update(remap=np.concatenate(remap), I=out, uv=np.concatenate(nuv).astype(np.float32))
                 self.bind.append(e)
                 base += len(g)
         if vl:
-            self._points(np.concatenate([p for p, _ in vl]), np.concatenate([n for _, n in vl]))
+            P, N, pull = (np.concatenate(a) for a in zip(*vl))
+            self._points(P, N, None, pull)
 
 
 def components(g):
@@ -587,10 +711,31 @@ def volumes_for(C, S):
     return out
 
 
+def voff(v):
+    return min(0.02, max(0.006, v['cell'] * 0.08))
+
+
+def detail_ao(L, S, tr):
+    """Occlusion finer than the sample spacing, relative to what each sample sees."""
+    v = L.vl
+    if not S.get('detailAO', True):
+        return
+    rad = float(np.clip(v['cell'] * 2.5, 0.2, 1.0))
+    a = tr.ao(v['vP'] + v['vN'] * 0.004, v['vN'], 32 if S['quality'] != 'preview' else 12, rad)[:, 0]
+    b = tr.ao(v['P'] + v['N'] * voff(v), v['N'], 48, rad)[:, 0]
+    ref = (b[v['nb']] * v['w']).sum(1)
+    v['detail'] = np.clip((a + 0.2) / (ref + 0.2), 0.375, 1.5).astype(np.float32)
+    if 'vsoft' in v:
+        v['detail'] = np.where(v['vsoft'] > 0, 1 + (v['detail'] - 1) * 0.5, v['detail']).astype(np.float32)
+
+
 def trace(C, S, L, W):
     R = {}
     t0 = time.time()
     tr = W.T
+    k = 1
+    if W.build_cache(spp={'preview': 24, 'draft': 64}.get(S['quality'], 128)):
+        k = 3   # cached gathers are cheap, so take more of them
     if L.lm:
         g, uv, w, h = L.lm['g'], L.lm['uv'], L.lm['W'], L.lm['H']
         rs = L.lm.get('rs') or lmap.rasterize(g.P, g.N, g.I, uv, w, h)
@@ -601,17 +746,27 @@ def trace(C, S, L, W):
         J = np.c_[rs['Tu'] * 0.5, rs['Tv'] * 0.5]
         J[rs['edge']] *= 0.3
         t = time.time()
-        R['lm'] = tr.surface(rs['P'] + fn * eps, rs['N'], J, S['spp'], S['dspp'], S['aoRadius'])
-        log(f'lightmap: {len(fn)} texels x {S["spp"]} paths in {time.time() - t:.1f}s')
+        R['lm'] = tr.surface(rs['P'] + fn * eps, rs['N'], J, S['spp'] * k, S['dspp'], S['aoRadius'])
+        log(f'lightmap: {len(fn)} texels x {S["spp"] * k} paths in {time.time() - t:.1f}s')
     if L.vl:
         t = time.time()
-        off = min(0.02, max(0.006, L.vl['cell'] * 0.08))
-        R['vl'] = tr.surface(L.vl['P'] + L.vl['N'] * off, L.vl['N'], None, S['vspp'], max(8, S['dspp'] // 2), S['aoRadius'])
+        off = voff(L.vl)
+        R['vl'] = tr.surface(L.vl['P'] + L.vl['N'] * off, L.vl['N'], None, S['vspp'] * k, max(8, S['dspp'] // 2), S['aoRadius'])
+        if 'trans' in L.vl:
+            # thin cloth and leaves also carry the light that reaches their far side
+            i = np.nonzero(L.vl['trans'] > 0)[0]
+            P, N, kt = L.vl['P'][i], L.vl['N'][i], L.vl['trans'][i][:, None]
+            back = tr.surface(P - N * off, -N, None, S['vspp'] * k, max(8, S['dspp'] // 2), S['aoRadius'])
+            front = R['vl'][i]
+            front[:, 0:6] = front[:, 0:6] * (1 - kt * 0.5) + back[:, 0:6] * kt
+            front[:, 6:9] = front[:, 6:9] + back[:, 6:9] * kt; front[:, 9] += back[:, 9] * kt[:, 0]
+            front[:, 11] = np.minimum(front[:, 11], back[:, 11]); front[:, 17] = 0
+            R['vl'][i] = front
         log(f'vertex light: {len(L.vl["P"])} samples in {time.time() - t:.1f}s')
     R['vols'] = volumes_for(C, S)
     for v in R['vols']:
         t = time.time()
-        v['o'], v['k'] = tr.probes(v['P'], S['pspp'], max(16, S['dspp']), v['step'], S['keys'])
+        v['o'], v['k'] = tr.probes(v['P'], S['pspp'] * min(k, 2), max(16, S['dspp']), v['step'], S['keys'])
         log(f'volume {"x".join(map(str, v["dims"]))}: {len(v["P"])} probes in {time.time() - t:.1f}s')
     R['probes'] = []
     if S['probes']:
@@ -666,10 +821,51 @@ def dirvec(o):
     return o[:, 6:9] / np.maximum(o[:, 9:10], 1e-8)
 
 
+def isolated(mask, cover):
+    """Valid texels stranded among hidden ones."""
+    f = lambda a: ndimage.uniform_filter(a.astype(np.float32), 7)
+    return mask & (f(mask) < 0.15 * f(cover))
+
+
+def encode_lightmap(E, mask=None, want='auto'):
+    """-> (image, encoding, scale). sqrt keeps gradients finer; log covers extreme ranges."""
+    v = (E[mask] if mask is not None and mask.any() else E.reshape(-1, 3)).max(1)
+    v = v[v > 1e-6]
+    if want != 'log' and len(v):
+        p10, p50, p99, p998 = np.percentile(v, [10, 50, 99, 99.8])
+        # spend the 8 bits where most surfaces are; the brightest slivers ease into the top
+        top = float(f'{max(min(p998 * 1.02, max(p99 * 1.15, p50 * 6)), 1e-4):.4g}')
+        if want == 'sqrt' or p50 > top / 60:
+            k = top * 0.7
+            pk = np.maximum(E.max(-1, keepdims=True), 1e-9)
+            over = np.maximum(pk - k, 0)
+            E = E * np.where(pk > k, (k + (top - k) * (1 - np.exp(-over / (top - k)))) / pk, 1.0)
+            return np.sqrt(np.clip(E / top, 0, 1)), 'sqrt', top
+    sc = log_scale(E)
+    return enc_log(E, sc), 'log', sc
+
+
+def save_lightmap(enc, path, S):
+    """Lossless when it fits the budget, since lossy blocks show on smooth walls."""
+    import io
+    from PIL import Image
+    want = S.get('lossless', 'auto')
+    if want:
+        # chroma varies slowly; coarsening it a little saves a third of the bytes
+        y = enc.mean(-1, keepdims=True)
+        c = np.round((enc - y) * 255 / 2) * 2 / 255
+        im = Image.fromarray(u8(np.clip(y + c, 0, 1)))
+        b = io.BytesIO(); im.save(b, 'webp', lossless=True, quality=50, method=4)
+        if want is True or b.tell() <= S.get('losslessKB', 700) * 1000:
+            open(path, 'wb').write(b.getvalue())
+            return b.tell()
+    return save_img(enc, path, S.get('webp', 95))
+
+
 def finish_lm(C, S, L, R, X):
     rs, o, W, H = L.lm['rs'], R['lm'], L.lm['W'], L.lm['H']
     ys, xs = rs['ys'], rs['xs']
-    valid = o[:, 11] < 0.25
+    valid = (o[:, 11] < 0.25) & (o[:, 17] < 0.9)
     if not valid.any():
         valid[:] = True
 
@@ -683,10 +879,14 @@ def finish_lm(C, S, L, R, X):
         P, N = rs['P'][valid].astype(np.float32), rs['N'][valid].astype(np.float32)
         tx = np.maximum(np.linalg.norm(rs['Tu'][valid], axis=1), np.linalg.norm(rs['Tv'][valid], axis=1)).astype(np.float32)
         tx = np.clip(tx, 0.005, 4 * np.median(tx))
-        J = lmap.neighbours(P, N, tx, 32 if len(P) < 400000 else 20)
-        I2 = lmap.wfilter(lmap.despeckle(Ind[valid], J, 3.0), P, N, J, tx * 2.5)
-        Ind[valid] = lmap.wfilter(I2, P, N, J, tx * 2.5)
-        dv[valid] = lmap.wfilter(dv[valid], P, N, J, tx * 2)
+        J = lmap.neighbours(P, N, tx, 24 if len(P) < 400000 else 16)
+        guide = lmap.wfilter(o[valid][:, 12:13], P, N, J, tx * 1.5)[:, 0]
+        Ind[valid] = lmap.smooth_indirect(Ind[valid], guide, P, N, tx, S.get('smooth', 1.0))
+        # isolated survivors inside hidden regions are unreliable
+        lone = isolated(mask, cover)[ys, xs] & valid
+        if lone.any() and (~lone & valid).sum() > 64:
+            valid = valid & ~lone; mask = img(valid.astype(np.float32)) > 0
+        dv[valid] = lmap.wfilter(lmap.wfilter(dv[valid], P, N, J, tx * 2.5), P, N, J, tx * 2.5)
     prep = lambda a: lmap.fill(img(a), mask)
     Ind = T.denoise(prep(Ind))
     D = prep(D)
@@ -698,21 +898,43 @@ def finish_lm(C, S, L, R, X):
     near = ndimage.binary_dilation(cover, iterations=4)
     small = cv2.resize(near.astype(np.float32), (W // 8, H // 8), interpolation=cv2.INTER_AREA) > 0.3
 
+    rim = ndimage.binary_dilation(mask, iterations=3)
+
     def flatten(a):
-        lo = lmap.pushpull(cv2.resize(a, (W // 8, H // 8), interpolation=cv2.INTER_AREA), small)
+        a = np.where(rim[..., None], a, cv2.GaussianBlur(a, (0, 0), 3))
+        lo = lmap.pushpull(lmap.fill(cv2.resize(a, (W // 8, H // 8), interpolation=cv2.INTER_AREA), small), small)
         return np.where(near[..., None], a, cv2.resize(lo, (W, H), interpolation=cv2.INTER_LINEAR))
+    L.lm['mask'] = mask
     return flatten(E), flatten(dv), flatten(vis)
 
 
 def finish_vl(C, S, L, R, X):
     P, N, cell = L.vl['P'], L.vl['N'], L.vl['cell']
-    o = lmap.fix_invalid(P, N, R['vl'], R['vl'][:, 11] > 0.3)
+    o = lmap.fix_invalid(P, N, R['vl'], (R['vl'][:, 11] > 0.3) | (R['vl'][:, 17] > 0.92))
     D = o[:, 0:3] * 0.5 + lmap.smooth_pts(P, N, o[:, 0:3], cell, 6) * 0.5
     Ind = lmap.smooth_pts(P, N, o[:, 3:6], cell * 1.4, 10)
+    if 'trans' in L.vl:
+        i = np.nonzero(L.vl['trans'] > 0)[0]
+        if len(i) > 8:
+            # folds are finer than the samples: share light across them
+            flat_n = N[i] * 0.3
+            Ind[i] = lmap.smooth_pts(P[i], flat_n, Ind[i], cell * 2.5, 16)
+            D[i] = lmap.smooth_pts(P[i], flat_n, D[i], cell * 1.8, 12)
     E = (D + Ind) * X
     E = rolloff(E, S['kneeAbs'])
     V = np.c_[E, lmap.smooth_pts(P, N, dirvec(o), cell * 1.2), o[:, 10] * 0.6 + lmap.smooth_pts(P, N, o[:, 10:11], cell, 6)[:, 0] * 0.4]
-    return (V[L.vl['nb']] * L.vl['w'][..., None]).sum(1).astype(np.float32)
+    return V.astype(np.float32)
+
+
+def write_refs(pk, L):
+    v = L.vl
+    if not v:
+        return
+    pk.add('vl.a', d32(v['nb'][:, 0]))
+    pk.add('vl.b', d32(v['nb'][:, 1] - v['nb'][:, 0]))
+    det = np.clip(np.round((v.get('detail', np.ones(v['n'])) ) * 8), 0, 15).astype(np.uint8)   # 0..1.875 in eighths
+    pk.add('vl.w', ((np.round(v['w'][:, 1] * 15).astype(np.uint8) << 4) | det))
+    pk.meta['vrefs'] = {'n': v['n'], 'samples': len(v['P'])}
 
 
 def d8(a):
@@ -736,7 +958,7 @@ def pack_sh(pk, name, sh, scale):
     pk.add(name + '.d', d8((np.round(rel * 63) * 2).astype(np.int8)))
 
 
-def finish_vol(v, X, W, C, S, table):
+def finish_vol(v, X, W, C, S, table, G=None):
     o, K = v['o'].copy(), v['k']
     nx, ny, nz = v['dims']
     shape = (nz, ny, nx)
@@ -746,7 +968,7 @@ def finish_vol(v, X, W, C, S, table):
     # free distance per axis in cells; neighbours that see each other may be blended
     ax = np.array([0, 0, 1, 1, 2, 2])
     occ = o[:, 28:34] / v['step'][ax]
-    sh = (o[:, :24] * X).reshape(*shape, 24)
+    sh = (o[:, :24] * X * np.tile(np.ones(3) if G is None else G, 8)).astype(np.float32).reshape(*shape, 24)
     w = (~bad).reshape(shape).astype(np.float32)
     G = occ.reshape(*shape, 6)
     # one gentle smoothing pass that does not cross walls
@@ -820,7 +1042,7 @@ def ship_texture(path, out, size, kind):
         if max(im.size) > size:
             k = size / max(im.size)
             im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
-        save_img(im, dst, 90 if kind == 'data' else 85)
+        save_img(im, dst, 85 if kind == 'data' else 82)
     return name
 
 
@@ -828,7 +1050,7 @@ def write_geo(C, S, L, out, name):
     pk = kitpack.Pack(kind='setgeo', v=1)
     used = sorted({int(m) for ch in L.chunks + L.insts for m, _ in ch['mesh'].materials})
     remap = {m: i for i, m in enumerate(used)}
-    mats = []
+    mats, dims = [], {}
     for i in used:
         m = C.mats[i]
         o = m.out()
@@ -837,7 +1059,12 @@ def write_geo(C, S, L, out, name):
             maps = {}
             for k, p in m.maps.items():
                 kind = 'alpha' if k == 'map' and m.kind in ('cutout', 'foliage', 'decal') else 'color' if k in ('map', 'emissiveMap') else 'data'
-                maps[k] = ship_texture(p, out, size, kind)
+                maps[k] = ship_texture(p, out, max(256, size // 2) if kind == 'data' and size > 256 and S.get('halfData', True) else size, kind)
+            for f in maps.values():
+                if f not in dims:
+                    from PIL import Image
+                    with Image.open(os.path.join(out, f)) as im:
+                        dims[f] = list(im.size)
             if m.glows and m.em_from_map and 'emissiveMap' not in maps and 'map' in maps:
                 maps['emissiveMap'] = maps['map']
             if maps:
@@ -878,39 +1105,79 @@ def write_geo(C, S, L, out, name):
     hidden = sorted({it.tag for it in C.items if it.tag and it.e.get('hidden')})
     if hidden:
         pk.meta['hidden'] = hidden
+    if dims:
+        pk.meta['tex'] = dims
+    write_refs(pk, L)
     n = pk.save(os.path.join(out, name))
     log(f'geometry {name}: {n / 1e3:.0f} kB, {sum(c["mesh"].tris for c in L.chunks)} triangles in {len(chunks)} batches')
     return n
 
 
+def white_balance(R, k):
+    """Per-channel gain that pulls the average light part of the way to neutral, as eyes adapt."""
+    if not k:
+        return np.ones(3, np.float32)
+    acc = np.zeros(3)
+    for v in R['vols']:
+        o = v['o'][v['o'][:, 37] > 0]
+        e = o[:, 0:3] + o[:, 12:15]
+        acc += (e / np.maximum(e @ LUM, 1e-6)[:, None] * np.sqrt(np.maximum(e @ LUM, 0))[:, None]).sum(0)
+    if acc.min() <= 1e-9:
+        return np.ones(3, np.float32)
+    g = (float(acc @ LUM) / acc) ** k
+    g = np.clip(g, 0.7, 1.45)
+    return (g / float(g @ LUM)).astype(np.float32)
+
+
+def ease_sun(E, cap):
+    """Keeps direct sun inside a room from clipping to white once the room is exposed."""
+    l = float(E @ LUM)
+    if not cap or l <= cap:
+        return E
+    over = l - cap
+    return E * ((cap + over / (1 + over / (cap * 0.6))) / l)
+
+
+def backdrop_gain(img, cap):
+    """Brings a bright view through windows down toward what the eye holds together with the room."""
+    if not cap:
+        return 1.0
+    s = skymod.resize(img, 128)
+    l = s[16:40] @ LUM
+    avg = math.exp(np.mean(np.log(np.maximum(l, 1e-5))))
+    return 1.0 if avg <= cap else float((cap * (avg / cap) ** 0.2) / avg)
+
+
 def write_light(C, S, L, W, R, out, vname):
     X = exposure_gain(C, S, R)
+    G = white_balance(R, S['balance'])
     auto = exposure_gain(C, {**S, 'exposure': 'auto', 'exposureBias': 0}, R)
     # `ref` is the gain that would normalise this light; shaping and rolloff work relative to it
     S = {**S, 'kneeAbs': (S['knee'] or 0) * (X / auto if S['exposure'] != 'auto' else 1)}
-    log(f'{vname}: gain {X:.3f}')
+    log(f'{vname}: gain {X:.3f}, balance {np.round(G, 2)}')
+    unit_ = X / auto if S['exposure'] != 'auto' else 1.0   # one display-referred unit in shipped units
+    XE = (G * X).astype(np.float32)
     for f in glob.glob(os.path.join(out, f'{vname}_*.webp')):
         os.remove(f)
     pk = kitpack.Pack(kind='light', v=1, gain=X, ref=round(auto / X, 4))
     meta = pk.meta
     has_sun = bool(C.sun and not C.sun['baked'] and S['sunMask'])
     size = 0
-    q = S.get('webp', 90)
     if L.lm:
-        E, dv, vis = finish_lm(C, S, L, R, X)
-        sc = log_scale(E)
+        E, dv, vis = finish_lm(C, S, L, R, XE)
+        enc, how, sc = encode_lightmap(E, L.lm.get('mask'), S.get('encoding', 'auto'))
         H, Wd = E.shape[:2]
         half = lambda a: cv2.resize(a, (max(4, Wd // 2), max(4, H // 2)), interpolation=cv2.INTER_AREA)
-        e = {'map': f'{vname}_lm.webp', 'dir': f'{vname}_ld.webp', 'vis': f'{vname}_lv.webp', 'encoding': 'log', 'scale': sc,
+        e = {'map': f'{vname}_lm.webp', 'dir': f'{vname}_ld.webp', 'vis': f'{vname}_lv.webp', 'encoding': how, 'scale': sc,
              'hasSun': has_sun, 'w': Wd, 'h': H}
-        size += save_img(enc_log(E, sc), os.path.join(out, e['map']), q)
+        size += save_lightmap(enc, os.path.join(out, e['map']), S)
         size += save_img(half(dv) * 0.5 + 0.5, os.path.join(out, e['dir']), 85)
         if not has_sun:
             vis = vis.copy(); vis[..., 0] = 0
         size += save_img(vis if has_sun else half(vis), os.path.join(out, e['vis']), 85)
         meta['lightmaps'] = [e]
     if L.vl:
-        V = finish_vl(C, S, L, R, X)
+        V = finish_vl(C, S, L, R, XE)
         sc = log_scale(V[:, :3])
         pk.add('vl.e', d8(u8(enc_log(V[:, :3], sc))))
         pk.add('vl.d', d8((np.round(np.clip(V[:, 3:6], -1, 1) * 63) * 2).astype(np.int8)))
@@ -926,7 +1193,7 @@ def write_light(C, S, L, W, R, out, vname):
         for li in np.unique(K[:, 0]).astype(int):
             kcol[li] = kcol.get(li, 0) + K[K[:, 0] == li, 1:4].sum(0)
     for i, v in enumerate(R['vols']):
-        f = finish_vol(v, X, W, C, S, table)
+        f = finish_vol(v, X, W, C, S, table, G)
         tot = f['ind'][:, :3] + f['dir'][:, :3]
         levels.append((tot @ LUM)[~f['bad']])
         sc = log_scale(np.r_[f['ind'][:, :3], f['dir'][:, :3]])
@@ -948,7 +1215,7 @@ def write_light(C, S, L, W, R, out, vname):
     keys = []
     for li, _ in sorted(table.items(), key=lambda kv: kv[1]):
         rec = key_record(W, C, li, X)
-        c = np.asarray(kcol[li], float)
+        c = np.asarray(kcol[li], float) * G
         rec['color'] = r(c / max(float(c @ LUM), 1e-9), 3)   # unit luminance
         keys.append(rec)
     meta['keys'] = keys
@@ -956,24 +1223,37 @@ def write_light(C, S, L, W, R, out, vname):
     meta['avg'] = round(float(max(np.mean(lv), 1e-4)), 5)
     # environment
     if C.sun:
-        E = C.sun['E'] * X
+        E = C.sun['E'] * XE
+        if C.d.get('indoor') and not C.sun['baked']:
+            E = ease_sun(E, (S['sunMax'] or 0) * unit_)
         m = float(E.max())
         meta['sun'] = {'dir': r(C.sun['dir'], 5), 'color': r(E / m, 4), 'intensity': round(m, 4), 'angularRadius': C.sun['angle'],
                        'baked': C.sun['baked'], **{k: C.sun['src'][k] for k in ('softness', 'range', 'cascades') if k in C.sun['src']}}
     if C.sky:
-        img = skymod.resize(C.sky['show'], 256 if not C.sky['photo'] else int(S.get('skySize', 512))) * X
-        lt = C.sky['light'] * X
+        show, lt = C.sky['show'] * XE, C.sky['light'] * XE
+        if C.d.get('indoor'):
+            k = backdrop_gain(lt, (S['skyMax'] or 0) * unit_)
+            show, lt = show * k, lt * k
+        img = skymod.resize(show, 128)
         meta['sky'] = {'w': img.shape[1], 'h': img.shape[0], 'sh': r(skymod.sh(lt), 5), 'up': r(skymod.irradiance(lt), 4),
                        'down': r(skymod.irradiance(lt, (0, -1, 0)), 4), 'visible': bool(C.sky['visible'])}
         if C.sky.get('nature'):
             meta['sky']['nature'] = C.sky['nature']
         pk.add('sky', rgbe(img).reshape(-1, 4))
-    meta['lights'] = [runtime_light(l, X) for l in C.lights]
+        if C.sky['photo'] and C.sky['visible']:
+            big = skymod.resize(show, min(show.shape[1], int(S.get('skySize', 2048))))
+            rng = float(max(np.percentile(big.max(-1), 99.8) * 1.25, 1e-3))
+            meta['sky'].update(file=f'{vname}_sky.webp', range=round(rng, 5))
+            size += save_img(np.sqrt(np.clip(big / rng, 0, 1)), os.path.join(out, f'{vname}_sky.webp'), 88)
+    meta['lights'] = [runtime_light(l, X, G) for l in C.lights]
     probes = []
     for i, p in enumerate(R['probes']):
-        img = p['img'] * X
-        pk.add(f'probe{i}', rgbe(img).reshape(-1, 4))
-        e = {'name': f'probe{i}', 'pos': r(p['pos'], 3), 'w': img.shape[1], 'h': img.shape[0], 'avg': round(float((skymod.sh(img)[:3]) @ LUM), 5)}
+        img = p['img'] * XE
+        if C.d.get('indoor') and S['sunMax']:
+            img = rolloff(img, 12.0 * unit_)
+        sc = log_scale(img)
+        e = {'file': f'{vname}_p{i}.webp', 'scale': sc, 'pos': r(p['pos'], 3), 'w': img.shape[1], 'h': img.shape[0], 'avg': round(float((skymod.sh(img)[:3]) @ LUM), 5)}
+        size += save_img(enc_log(img, sc), os.path.join(out, e['file']), 92)
         for k in ('box', 'blend', 'intensity'):
             if p.get(k) is not None:
                 e[k] = p[k]
@@ -988,6 +1268,11 @@ def write_light(C, S, L, W, R, out, vname):
         meta['hide'], meta['show'] = sorted(C.d['_hide']), sorted(C.d['_show'])
     if C.d.get('shape'):
         meta['shape'] = C.d['shape']
+    groups = {m.src['group'] for m in C.mats if m.src.get('group')}
+    if groups:
+        meta['groups'] = {g: round(group_scale(C, g), 4) for g in sorted(groups)}
+    if S['exposure'] == 'auto':
+        meta['exposed'] = True   # the gain already puts this light at exposure 1
     meta['emit'] = round(float(C.d.get('_emit', 1.0)) * (X if S.get('exposeEmission', True) else 1.0), 4)
     pk.meta = jsonable(meta)
     size += pk.save(os.path.join(out, f'{vname}.lit.bin'))
@@ -1013,6 +1298,7 @@ def write_bind(L, out, name):
         pk.add('index', d32(np.concatenate(ix)))
         q = np.round(np.maximum(np.concatenate(uv), 0) * 65535).astype(np.int64)
         pk.add('u', d32(q[:, 0])); pk.add('v', d32(q[:, 1]))
+    write_refs(pk, L)
     pk.meta.update(entries=ents, nv=a, ni=b, lightmaps=[[L.lm['W'], L.lm['H']]] if L.lm else [])
     return pk.save(os.path.join(out, name))
 
@@ -1038,6 +1324,15 @@ def bake(scene, out, quality=None, variants=None, **over):
     todo = [v for v in names if not variants or v in variants]
     base = Compiled(scene, for_variant(scene.desc, names[0]))
     L = Layout(base, S)
+
+    def world(v):
+        d = for_variant(scene.desc, v)
+        C = base if v == names[0] else Compiled(scene, d)
+        Sv = settings(d, quality, over)
+        return C, Sv, World(C, Sv)
+    first = world(todo[0])
+    if L.vl:
+        detail_ao(L, S, first[2].T)
     man_path = os.path.join(dst, 'set.bin')
     man = kitpack.load(man_path)[0] if variants and os.path.exists(man_path) else {}
     gname = 'geo.bind.bin' if base.relight else 'geo.bin'
@@ -1047,10 +1342,7 @@ def bake(scene, out, quality=None, variants=None, **over):
                cameras=scene['cameras'] or {}, portals=scene['portals'] or [], fx=base.fx, data=scene['data'] or {})
     man.setdefault('variants', {})
     for v in todo:
-        d = for_variant(scene.desc, v)
-        C = base if v == names[0] else Compiled(scene, d)
-        Sv = settings(d, quality, over)
-        W = World(C, Sv)
+        C, Sv, W = first if v == todo[0] else world(v)
         log(f'{scene.id}:{v} {len(W.I)} triangles, {len(C.records)} lights + {W.nauto} from emitters, {len(C.portals)} portals')
         R = trace(C, Sv, L, W)
         n, X = write_light(C, Sv, L, W, R, dst, v)

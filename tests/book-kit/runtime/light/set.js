@@ -5,9 +5,9 @@ import { readPack } from '../core/pack.js';
 import { hasMaterial } from '../core/engine.js';
 import { loadGeometry, setLod, lodCount } from '../core/geo.js';
 import { luminance } from '../core/lighting.js';
-import { decodeVolume, decodeVertexLight, decodeRGBE } from './format.js';
+import { decodeVolume, decodeVertexLight, decodeRefs, decodeRGBE } from './format.js';
 import { Field } from './volume.js';
-import { loadLightmap, equirect } from './textures.js';
+import { loadLightmap, equirect, loadBackdrop, loadLogImage } from './textures.js';
 import { TUNING } from './tuning.js';
 
 const fetchPack = async p => readPack(await assets.bytes(p));   // uncached: sets own and free their data
@@ -16,16 +16,18 @@ const box3 = b => new THREE.Box3(new THREE.Vector3(b[0], b[1], b[2]), new THREE.
 export async function loadManifest(dir) { return (await fetchPack(dir + 'set.bin')).meta; }
 
 // Everything one lighting variant holds.
-export async function loadLighting(dir, file, tier) {
+export async function loadLighting(dir, file, tier, refs = null) {
   const pk = await fetchPack(dir + file), m = pk.meta;
   const hasSun = !!m.sun && !m.sun.baked;
   const field = new Field({ volumes: (m.volumes || []).map(v => decodeVolume(pk, v)), keys: m.keys, avg: m.avg, ref: m.ref, hasSun,
     ambient: !m.indoor && m.sky ? m.sky.sh : null, maxKeys: TUNING.maxKeys });
   if (m.sky) field.far = { up: m.sky.up, down: m.sky.down };
   const maps = await Promise.all((m.lightmaps || []).map(e => loadLightmap(dir, e, { max: tier.lightmapPx, directional: tier.dir })));
+  const probes = tier.probes ? await Promise.all((m.probes || []).map(async p => ({ ...p, data: await loadLogImage(dir + p.file, p.scale) }))) : [];
+  const back = m.sky?.file && m.sky.visible !== false ? await loadBackdrop(dir + m.sky.file, m.sky.range, Math.max(512, tier.lightmapPx)) : null;
   const img = (name, e) => ({ width: e.w, height: e.h, rgb: decodeRGBE(pk.arrays[name]) });
-  return { meta: m, field, maps, vlight: decodeVertexLight(pk), hasSun,
-    sky: m.sky ? img('sky', m.sky) : null, probes: (m.probes || []).map(p => ({ ...p, data: img(p.name, p) })),
+  return { meta: m, field, maps, vlight: decodeVertexLight(pk, refs), hasSun,
+    sky: m.sky ? img('sky', m.sky) : null, backdrop: back, probes,
     bytes: pk.buf.byteLength + maps.reduce((s, x) => s + x.bytes, 0),
     dispose() { for (const b of maps) { b.map.dispose(); b.dirMap?.dispose(); } } };
 }
@@ -58,6 +60,14 @@ export function setVertexLight(g, vl, v0) {
   a.needsUpdate = d.needsUpdate = true;
 }
 
+// Largest texture side at which a set's textures fit in `budget` bytes.
+export function textureCap(dims, max, budget) {
+  const cost = c => dims.reduce((s, [w, h]) => { const k = Math.min(1, c / Math.max(w, h)); return s + w * h * k * k * 5.33; }, 0);
+  let c = max;
+  while (c > 128 && cost(c) > budget) c = Math.max(128, Math.round(c * 0.8));
+  return c;
+}
+
 const col = c => new THREE.Color().setRGB(c[0], c[1], c[2]);
 
 export class BakedSet {
@@ -78,7 +88,8 @@ export class BakedSet {
   async init(variant) {
     const v = this.man.variants[variant];
     if (!v) throw new Error(`light: set ${this.id} has no variant ${variant}`);
-    const [geo, L] = await Promise.all([fetchPack(this.dir + v.geo), this.lighting(variant)]);
+    const geo = await fetchPack(this.dir + v.geo); this.refs = decodeRefs(geo);
+    const L = await this.lighting(variant);
     this.geo = geo; this.geoBytes = geo.buf.byteLength; this.L = L;
     const surf = this.engine.services.surface, ids = [...new Set(geo.meta.materials.filter(m => m.surface).map(m => m.surface))];
     if (surf && ids.length) await surf.load(ids);
@@ -95,16 +106,19 @@ export class BakedSet {
     return this;
   }
   lighting(variant) {
-    if (!this.cache.has(variant)) this.cache.set(variant, loadLighting(this.dir, this.man.variants[variant].light, this.api.tier));
+    if (!this.cache.has(variant)) this.cache.set(variant, loadLighting(this.dir, this.man.variants[variant].light, this.api.tier, this.refs));
     return this.cache.get(variant);
   }
   async loadTextures() {
     this.tex = {};
-    const jobs = [], lite = this.engine.q.level === 0;
+    const jobs = [], q = this.engine.q, lite = q.level === 0, want = new Map();
     for (const m of this.geo.meta.materials) for (const [k, f] of Object.entries(m.maps || {})) {
-      if (lite && k !== 'map' && k !== 'emissiveMap') continue;
-      const srgb = k === 'map' || k === 'emissiveMap', key = f + srgb;
-      if (!this.tex[key]) { this.tex[key] = true; jobs.push(assets.texture(this.dir + f, { srgb }).then(t => { this.tex[key] = t; }, () => { this.tex[key] = null; })); }
+      const srgb = k === 'map' || k === 'emissiveMap';
+      if (!lite || srgb) want.set(f + srgb, { f, srgb });
+    }
+    const cap = textureCap([...want.values()].map(w => this.geo.meta.tex?.[w.f]).filter(Boolean), q.tex, (this.o.texMB ?? q.texMB * TUNING.texShare) * 1048576);
+    for (const [key, { f, srgb }] of want) {
+      this.tex[key] = true; jobs.push(assets.texture(this.dir + f, { srgb, max: cap }).then(t => { this.tex[key] = t; }, () => { this.tex[key] = null; }));
     }
     await Promise.all(jobs);
   }
@@ -115,6 +129,21 @@ export class BakedSet {
     if (lit === 'lightmap') return this.L.maps[0] || null;
     if (lit === 'vertex' && this.L.vlight) return this.vbake ||= { vertex: true, hasSun: this.L.vlight.hasSun, ao: 0.5 };
     return null;
+  }
+
+  // Emission gain for a light group in the current variant.
+  emitOf(group) {
+    const m = this.L.meta, g = group ? this.L.field.groups[group] ?? 1 : 1;
+    return (m.emit ?? 1) * (group ? Math.sqrt(Math.max(0, m.groups?.[group] ?? 1)) * g : 1);
+  }
+  refreshEmit() {
+    const emit = this.L.meta.emit ?? 1;
+    for (const m of this.owned) {
+      const e = m.userData.klEmit; if (!e || e.fixed) continue;
+      if (e.std) { m.emissiveIntensity = this.emitOf(e.group); continue; }
+      const c = e.base.map(x => x * emit);
+      if (m.userData.kit?.set) m.userData.kit.set('color', c); else if (m.color) m.color.setRGB(...c);
+    }
   }
 
   material(i, lit, colors) {
@@ -135,7 +164,9 @@ export class BakedSet {
       if (colors) p.vertexColors = true;
       const fam = d.surface ? 'standard' : d.family || 'standard';
       const emit = this.L.meta.emit ?? 1;
-      if (d.kind === 'emissive' || d.kind === 'unlit' || d.kind === 'backdrop') {
+      const grouped = d.kind === 'emissive' && d.group;
+      if (grouped) { p.map ||= p.emissiveMap || null; if (p.map && p.emissive) p.emissiveMap ||= p.map; p.roughness ??= 0.6; }
+      if (!grouped && (d.kind === 'emissive' || d.kind === 'unlit' || d.kind === 'backdrop')) {
         const c = (p.emissive || p.color || [1, 1, 1]).map(x => x * (d.kind === 'unlit' ? 1 : emit)), map = p.emissiveMap || p.map || null;
         if (!own && hasMaterial(E.backend, 'unlit')) m = E.material('unlit', { color: c, map, side: p.side, vertexColors: p.vertexColors });
         else if (this.api.gl) m = this.api.gl.unlit({ color: c, map, side: p.side, vertexColors: p.vertexColors });
@@ -148,23 +179,27 @@ export class BakedSet {
         }
         if (d.kind === 'decal') Object.assign(p, { transparent: true, depthWrite: false });
         if (!m) {
-          if (p.emissive) { p.emissiveIntensity = emit; }
-          const custom = fam !== 'standard' && fam !== 'surface' && hasMaterial(E.backend, fam);
+          if (p.emissive) { p.emissiveIntensity = this.emitOf(d.group); }
+          const custom = !grouped && fam !== 'standard' && fam !== 'surface' && hasMaterial(E.backend, fam);
           if (own && !custom) {
             const q = { ...p };
             if (q.ormMap) { q.roughnessMap = q.metalnessMap = q.ormMap; if (!d.noAO) q.aoMap = q.ormMap; }
             if (this.engine.q.level === 0 && d.maps?.ormMap) { q.metalness = 0; q.roughness = 0.7; }
             m = this.api.gl.standard(q);
             // glTF normal maps with derivative tangents
-            if (m.normalMap) m.normalScale.y = -1;
+            if (m.normalMap) m.normalScale.y = -Math.abs(m.normalScale.y);
           } else {
             const q = { ...p, bake: own ? undefined : bake || undefined };
             if (q.ormMap) { q.roughnessMap ||= q.ormMap; q.metalnessMap ||= q.ormMap; if (!d.noAO) q.aoMap ||= q.ormMap; }
             if (d.kind === 'foliage') q.translucency ??= 0.4;
+            if (!custom) {
+              delete q.ormMap; delete q.transmission; q.avg = d.avg;
+              if (q.normalMap && this.api.options.flipNormalY !== false && !Array.isArray(q.normalScale)) { const k = q.normalScale ?? 1; q.normalScale = [k, -k]; }
+            }
             m = E.material(custom ? fam : 'standard', q);
-            if (!custom && m.normalMap && m.isMeshStandardMaterial && this.api.options.flipNormalY !== false && !m.userData.kit) m.normalScale.y = -1;
+            if (!custom && m.normalMap && m.isMeshStandardMaterial && this.api.options.flipNormalY !== false && !m.userData.kit) m.normalScale.set(q.normalScale[0], q.normalScale[1]);
           }
-          if (p.emissive) m.userData.klEmit = { std: true };
+          if (p.emissive) m.userData.klEmit = { std: true, group: d.group };
           if (own) { m.userData.klX = d.kind === 'foliage' || p.translucency ? { trans: true } : {}; this.shading.bind(m, bake, m.userData.klX); }
         }
       }
@@ -242,11 +277,19 @@ export class BakedSet {
     const b = this.bounds, bounds = [b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z];
     if (this.o.env !== false) {
       if (!this.shading && impl.setEnvironment) {
-        const desc = { indoor: !!m.indoor, bounds, groundY: b.min.y, gi: false, reflections: { auto: !L.probes.length },
+        const desc = { indoor: !!m.indoor, bounds, groundY: b.min.y, gi: false, reflections: { auto: !L.probes.length }, ...(m.indoor ? { fog: { aerial: 0 } } : {}),
           sun: sun ? { dir: sunDir.toArray(), color: sun.color, intensity: sun.intensity, angularRadius: sun.angularRadius, ...pick(sun, ['softness', 'range', 'cascades']) } : false,
-          sky: L.sky ? { data: L.sky, sh: Float32Array.from(m.sky.sh) } : 'none',
+          sky: L.sky ? { data: L.backdrop || L.sky, sh: Float32Array.from(m.sky.sh) } : 'none',
           background: L.sky && m.sky.visible !== false ? 'sky' : [0, 0, 0], ...(m.env || {}) };
-        if (this.o.look !== false && m.look) desc.look = m.look;
+        let look = this.o.look || m.look;
+      if (m.exposed && this.o.look === undefined) {
+        // the bake arrives exposed: let metering adapt only a little around it
+        const l = typeof look === 'string' || !look ? { preset: look || 'neutral' } : { ...look };
+        const r = TUNING.exposureRangeEV;
+        if (l.exposure === undefined || typeof l.exposure === 'object') l.exposure = { min: r[0], max: r[1], ...(l.exposure || {}) };
+        look = l;
+      }
+      if (this.o.look !== false && look) desc.look = look;
         impl.setEnvironment(desc);
       } else {
         this.saved ||= { env: { sunDir: env.sunDir.clone(), sunColor: env.sunColor.clone(), sunIntensity: env.sunIntensity, sky: env.sky, ground: env.ground, indoor: env.indoor, exposure: env.exposure },
@@ -257,7 +300,7 @@ export class BakedSet {
         if (!E.embedded) {
           if (this.envRT) { E.scene.environment = this.envRT.texture; E.scene.environmentIntensity = 1; }
           this.bg?.dispose(); this.bg = null;
-          if (L.sky && m.sky.visible !== false) { this.bg = equirect(L.sky.rgb, L.sky.width, L.sky.height); E.scene.background = this.bg; E.scene.backgroundIntensity = 1; }
+          if (L.sky && m.sky.visible !== false) { const B = L.backdrop || L.sky; this.bg = equirect(B.rgb, B.width, B.height); E.scene.background = this.bg; E.scene.backgroundIntensity = 1; }
           else E.scene.background = new THREE.Color(0, 0, 0);
         }
         if (E.embedded && sun && this.o.hostSun !== false) this.hostSun(sun, sunDir);
@@ -273,7 +316,7 @@ export class BakedSet {
     const list = (m.lights || []).map(l => ({ ...l, pos: this.toWorld(l.pos).toArray(), ...(l.dir ? { dir: this.dirToWorld(l.dir).toArray() } : {}) }));
     const weight = l => l.intensity * luminance(...l.color) * (l.priority || 1) * (l.type === 'area' ? l.size[0] * l.size[1] : 1);
     const budget = this.api.tier.liveLights * (this.shading ? 0 : 4);
-    const chosen = new Set(list.filter(l => l.baked).sort((a, b) => weight(b) - weight(a)).slice(0, budget));
+    const chosen = new Set(list.filter(l => l.baked && l.specular !== 0).sort((a, b) => weight(b) - weight(a)).slice(0, budget));
     for (const l of list) {
       const rec = { ...l, handle: null };
       if (this.api.options.lights !== false && (!l.baked || chosen.has(l))) {
@@ -334,10 +377,10 @@ export class BakedSet {
   setIntensity(k) {
     this.intensity = k; this.L.field.gain = k;
     if (this.shading) this.shading.setGain(k);
-    else { this.installVolume(this.vol); for (const m of this.mats.values()) { const b = this.bakeFor(m.userData.klLit); if (b) m.userData.kit?.setBake?.({ ...b, intensity: k, scale: (b.scale ?? 1) * k }); } }
+    else { this.installVolume(this.vol); for (const m of this.mats.values()) { const b = this.bakeFor(m.userData.klLit); if (b) m.userData.kit?.setBake?.({ ...b, intensity: k }); } }
   }
   setGroup(name, k) {
-    this.L.field.groups[name] = k;
+    this.L.field.groups[name] = k; this.refreshEmit();
     for (const l of this.lights) if (l.group === name && l.handle) { if (l.handle.set) l.handle.set({ intensity: l.intensity * k }); else l.handle.intensity = l.intensity * k; }
   }
   async setVariant(name) {
@@ -349,11 +392,10 @@ export class BakedSet {
     this.applyField();
     let i = 0;
     for (const ch of this.geo.meta.chunks) { const n = ch.mesh.groups.length; if (ch.lit === 'vertex' && L.vlight) setVertexLight(this.parts[i].mesh.geometry, L.vlight, ch.v0); i += n; }
-    const emit = L.meta.emit ?? 1;
+    this.refreshEmit();
     const stale = new Map();
     for (const [key, m] of [...this.mats]) {
-      const b = this.bakeFor(m.userData.klLit), e = m.userData.klEmit;
-      if (e?.std) m.emissiveIntensity = emit; else if (e && !e.fixed && m.color) m.color.setRGB(e.base[0] * emit, e.base[1] * emit, e.base[2] * emit);
+      const b = this.bakeFor(m.userData.klLit);
       if (!b) continue;
       if (this.shading) this.shading.bind(m, b, m.userData.klX);
       else if (m.userData.kit?.setBake) m.userData.kit.setBake(b);

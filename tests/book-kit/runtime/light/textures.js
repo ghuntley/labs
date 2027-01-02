@@ -2,7 +2,7 @@
 import * as THREE from '../three.js';
 import * as assets from '../core/assets.js';
 
-async function pixels(path, w, h) {
+export async function pixels(path, w, h) {
   const img = await assets.image(path, 8192);
   w ||= img.width; h ||= img.height;
   const c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h });
@@ -62,4 +62,18 @@ export function volumeTexture(V, hasSun = true, direct = 1) {
   t.format = THREE.RGBAFormat; t.type = THREE.HalfFloatType; t.minFilter = t.magFilter = THREE.LinearFilter;
   t.wrapS = t.wrapT = t.wrapR = THREE.ClampToEdgeWrapping; t.unpackAlignment = 1; t.generateMipmaps = false; t.needsUpdate = true;
   return t;
+}
+
+export async function loadLogImage(path, scale) {
+  const p = await pixels(path), lut = Float32Array.from({ length: 256 }, (_, i) => (2 ** (i / 255 * 14) - 1) / 256 * scale), n = p.w * p.h, rgb = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) rgb[i * 3 + c] = lut[p.data[i * 4 + c]];
+  return { width: p.w, height: p.h, rgb };
+}
+
+// sqrt-encoded backdrop -> { width, height, rgb }
+export async function loadBackdrop(path, range, max = 2048) {
+  const p = await pixels(path), lut = Float32Array.from({ length: 256 }, (_, i) => (i / 255) ** 2 * range);
+  const src = p.w > max ? await pixels(path, max, max / 2) : p, n = src.w * src.h, rgb = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) rgb[i * 3 + c] = lut[src.data[i * 4 + c]];
+  return { width: src.w, height: src.h, rgb };
 }

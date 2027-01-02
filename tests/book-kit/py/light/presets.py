@@ -27,10 +27,10 @@ PRESETS = {
     'afternoon': dict(sun=_sun(230, 24, 4300, 7.0), sky={'preset': 'clear', 'intensity': 2.0}, look='warm', indoor=True),
     'overcast_interior': dict(sun=False, sky={'preset': 'overcast', 'intensity': 3.0}, look='neutral', indoor=True),
     'evening_interior': dict(sun=_sun(250, 9, 3000, 5.0), sky={'preset': 'golden', 'intensity': 1.5}, look='warm', indoor=True, bake={'exposureBias': -0.3}),
-    'night_interior': dict(sun=_sun(200, 35, 9000, 0.6), sky={'preset': 'moonlit', 'intensity': 3.0}, look='filmic', indoor=True, bake={'exposureBias': -0.8}),
-    'lamplit': dict(sun=False, sky=False, look='warm', indoor=True, bake={'exposureBias': -0.5}),
+    'night_interior': dict(sun=_sun(200, 35, 9000, 0.6), sky={'preset': 'moonlit', 'intensity': 3.0}, look='filmic', indoor=True, bake={'exposureBias': -1.5}),
+    'lamplit': dict(sun=False, sky=False, look='warm', indoor=True, bake={'exposureBias': -1.0}),
     'office': dict(sun=False, sky=False, look='neutral', indoor=True),
-    'dungeon': dict(sun=False, sky=False, look='horror', indoor=True, bake={'exposureBias': -1.2, 'ambient': [0.004, 0.004, 0.005]}),
+    'dungeon': dict(sun=False, sky=False, look='horror', indoor=True, bake={'exposureBias': -2.0, 'ambient': [0.004, 0.004, 0.005]}),
     'studio': dict(sun=_sun(40, 45, 6000, 2.0), sky='studio', look='neutral', indoor=False),
 }
 

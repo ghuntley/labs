@@ -11,6 +11,7 @@
 #include <vector>
 #include <algorithm>
 #include <omp.h>
+#include <unordered_map>
 
 static const float PI = 3.14159265358979f;
 static const float INF = 1e30f;
@@ -25,7 +26,7 @@ static inline V operator*(V a, V b) { return {a.x * b.x, a.y * b.y, a.z * b.z}; 
 static inline V operator*(V a, float s) { return {a.x * s, a.y * s, a.z * s}; }
 static inline V& operator+=(V& a, V b) { a.x += b.x; a.y += b.y; a.z += b.z; return a; }
 static inline float dot(V a, V b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
-static inline V cross(V a, V b) { return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.y * b.x - a.x * b.y}; }
+static inline V cross(V a, V b) { return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x}; }
 static inline float len(V a) { return sqrtf(dot(a, a)); }
 static inline V norm(V a) { float l = len(a); return l > 1e-20f ? a * (1 / l) : v3(0, 1, 0); }
 static inline float lum(V a) { return 0.2126f * a.x + 0.7152f * a.y + 0.0722f * a.z; }
@@ -88,6 +89,9 @@ struct Scene {
   int skyW = 0, skyH = 0; std::vector<float> sky; V skyC{0, 0, 0}; bool hasSky = false;
   float clampI = 50, bounceK = 1, eps = 2e-3f; int bounces = 4; V amb{0, 0, 0};
   V g0{0, 0, 0}; float gc = 4; int gx = 0, gy = 0, gz = 0; std::vector<int> gOff, gIdx;
+  // radiance cache: irradiance arriving at scattered surface points, read by gather rays
+  struct CP { V p, n, e; };
+  std::vector<CP> cache; float cc = 0.25f; std::unordered_map<uint64_t, std::pair<int, int>> cells;
 };
 
 struct Hit { float t, u, v; int tri; V ng; };
@@ -322,12 +326,50 @@ static float portalPdf(const Scene* S, const PortalSet& ps, int i, float t, V d)
 // ------------------------------------------------------------------ transport
 struct First { bool back = false; float dist = INF; };
 
-// Radiance arriving along a ray.
-static V radiance(const Scene* S, V o, V d, Rng& R, int depth, First* first = nullptr) {
-  V acc = v3(0), thr = v3(1);
+// One portal sample of the sky from a surface point, balanced against one cosine sample.
+static V portalSky(const Scene* S, V p, V n, Rng& R, PortalSet& ps) {
+  portalSet(S, p, &n, ps);
+  if (ps.tot <= 0) return v3(0);
+  float pdf; int i; float r0 = R.f(), r1 = R.f(); V d = portalSample(S, ps, p, r0, r1, R.f(), pdf, i);
+  float c = dot(n, d); if (c <= 0 || pdf <= 0) return v3(0);
+  if (!visible(S, p, d, INF)) return v3(0);
+  return skyAt(S, d) * S->portals[i].gain * (c / (pdf + c / PI));
+}
+// Weight for sky found by the matching cosine sample.
+static V skyWeight(const Scene* S, const PortalSet& ps, V o, V n, V d) {
+  for (int i = 0; i < ps.n; i++) {
+    if (ps.w[i] <= 0) continue;
+    float t = portalHit(S->portals[i], o, d);
+    if (t > 0) { float pc = std::max(dot(n, d), 1e-4f) / PI; return S->portals[i].gain * (pc / (pc + portalPdf(S, ps, i, t, d))); }
+  }
+  return v3(1);
+}
+
+static inline uint64_t ckey(int x, int y, int z) { return ((uint64_t)(x + (1 << 20)) << 42) | ((uint64_t)(y + (1 << 20)) << 21) | (uint64_t)(z + (1 << 20)); }
+static bool cached(const Scene* S, V p, V n, V& out) {
+  float c = S->cc; int x = (int)floorf(p.x / c), y = (int)floorf(p.y / c), z = (int)floorf(p.z / c);
+  V acc = v3(0); float ws = 0, r2 = c * c;
+  for (int k = -1; k <= 1; k++) for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    auto it = S->cells.find(ckey(x + i, y + j, z + k)); if (it == S->cells.end()) continue;
+    for (int q = it->second.first; q < it->second.second; q++) {
+      const Scene::CP& e = S->cache[q];
+      float cs = dot(e.n, n); if (cs < 0.6f) continue;
+      V d = e.p - p; float d2 = dot(d, d); if (d2 > r2) continue;
+      float off = fabsf(dot(d, n)); if (off > c * 0.5f) continue;
+      float w = (1 - d2 / r2); w = w * w * cs * cs * (1 - off / (c * 0.5f)) + 1e-6f;
+      acc += e.e * w; ws += w;
+    }
+  }
+  if (ws <= 0) return false;
+  out = acc * (1 / ws); return true;
+}
+
+// Radiance arriving along a ray. `w0` weights sky found on the first segment.
+static V radiance(const Scene* S, V o, V d, Rng& R, int depth, First* first = nullptr, V w0 = v3(1), bool useCache = false) {
+  V acc = v3(0), thr = v3(1), sw = w0;
   for (int b = 0;; b++) {
     Hit h;
-    if (!trace(S, o, d, INF, h)) { acc += thr * skyAt(S, d); break; }
+    if (!trace(S, o, d, INF, h)) { acc += thr * sw * skyAt(S, d); break; }
     Surf s; surf(S, o, d, h, s);
     if (!b && first) { first->back = s.back; first->dist = h.t; }
     if (s.flags & M_SKY) { acc += thr * s.em; break; }
@@ -337,13 +379,20 @@ static V radiance(const Scene* S, V o, V d, Rng& R, int depth, First* first = nu
     V alb = vmin(s.alb * (1 - metal * 0.45f), 0.95f);
     V q = offs(S, s), n = s.n, ng = s.ng;
     if (tr > 0 && R.f() < tr) { n = n * -1; ng = ng * -1; q = s.p + ng * S->eps; }  // light through a thin surface
+    if (useCache) {
+      V E;
+      if (cached(S, s.p, n, E)) { acc += thr * vmin(alb * S->bounceK, 0.98f) * (E + S->amb) * (1 / PI); break; }
+    }
     V E = directOne(S, q, n, R) + S->amb;
     if (S->sun) { float c = dot(n, S->sunD); if (c > 0 && dot(ng, S->sunD) > -0.05f) E += S->sunC * (c * sunVis(S, q, R)); }
     acc += thr * alb * E * (1 / PI);
     if (b + 1 >= depth) break;
     thr = thr * vmin(alb * S->bounceK, 0.98f);
+    PortalSet ps; ps.tot = 0; ps.n = 0;
+    if (!S->portals.empty() && S->hasSky) acc += thr * portalSky(S, q, n, R, ps) * (1 / PI);
     if (b >= 1) { float pr = std::min(0.95f, mx(thr) * 1.5f); if (R.f() > pr) break; thr = thr * (1 / pr); }
     Frame F(n); float u1 = R.f(); d = F.cosd(u1, R.f()); if (dot(d, ng) <= 0) d = d - ng * (2 * dot(d, ng)); o = q;
+    sw = ps.tot > 0 ? skyWeight(S, ps, q, n, d) : v3(1);
   }
   float l = mx(acc); if (l > S->clampI) acc = acc * (S->clampI / l);
   return acc;
@@ -351,7 +400,7 @@ static V radiance(const Scene* S, V o, V d, Rng& R, int depth, First* first = nu
 
 // Gathers incident light at p with cosine (or uniform sphere when n is null) sampling plus portal sampling.
 // Calls f(dir, L * solidAngleWeight, portalIndex or -1, First) where the weight integrates to E (surface) or fluence (probe).
-template <class Fn> static void gather(const Scene* S, V p, const V* n, int spp, Rng& R, Fn f) {
+template <class Fn> static void gather(const Scene* S, V p, const V* n, int spp, Rng& R, Fn f, bool useCache = false) {
   if (spp <= 0) return;
   Frame F(n ? *n : v3(0, 1, 0));
   PortalSet ps; ps.tot = 0; ps.n = 0;
@@ -365,7 +414,7 @@ template <class Fn> static void gather(const Scene* S, V p, const V* n, int spp,
   for (int j = 0; j < nc; j++) {
     float u = frac(o1 + (j + 0.5f) / nc), v = frac(o2 + j * 0.618034f + (R.f() - 0.5f) / nc);
     V d = n ? F.cosd(u, v) : sphere((j + o1) / nc, v);
-    First fi; V L = radiance(S, p, d, R, S->bounces, &fi);
+    First fi; V L = radiance(S, p, d, R, S->bounces, &fi, v3(1), useCache);
     float w = (n ? PI : 4 * PI) / nc; int which = -1;
     for (int i = 0; i < ps.n; i++) {
       if (ps.w[i] <= 0) continue;
@@ -381,7 +430,7 @@ template <class Fn> static void gather(const Scene* S, V p, const V* n, int spp,
     float pdf; int i; float r0 = (j + R.f()) / np, r1 = frac(o1 + j * 0.7548777f), r2 = frac(o2 + j * 0.5698403f);
     V d = portalSample(S, ps, p, r0, r1, r2, pdf, i);
     float c = recv(d); if (c <= 0) continue;
-    First fi; V L = radiance(S, p, d, R, S->bounces, &fi);
+    First fi; V L = radiance(S, p, d, R, S->bounces, &fi, v3(1), useCache);
     float t = portalHit(S->portals[i], p, d);
     // a sample on the very edge may miss its own rectangle
     bool through = t < 0 ? fi.dist > len(S->portals[i].c - p) * 0.5f : t < fi.dist;
@@ -507,6 +556,18 @@ void bk_sky(void* h, int w, int hh, const float* d) {
 }
 void bk_opts(void* h, int bounces, float clampI, float bounceK, const float* amb, float eps) { Scene* S = (Scene*)h; S->bounces = bounces; S->clampI = clampI; S->bounceK = bounceK; S->amb = ld(amb); S->eps = eps; }
 
+// Irradiance cache. a: 9 floats per point (position, normal, irradiance). n = 0 clears it.
+void bk_cache(void* h, int n, const float* a, float cell) {
+  Scene* S = (Scene*)h; S->cache.clear(); S->cells.clear(); S->cc = cell;
+  std::vector<std::pair<uint64_t, int>> k(n);
+  for (int i = 0; i < n; i++) { const float* q = a + i * 9; k[i] = {ckey((int)floorf(q[0] / cell), (int)floorf(q[1] / cell), (int)floorf(q[2] / cell)), i}; }
+  std::sort(k.begin(), k.end());
+  for (int i = 0; i < n; i++) {
+    const float* q = a + k[i].second * 9; S->cache.push_back({ld(q), ld(q + 3), ld(q + 6)});
+    auto it = S->cells.find(k[i].first); if (it == S->cells.end()) S->cells[k[i].first] = {i, i + 1}; else it->second.second = i + 1;
+  }
+}
+
 // 16 floats per portal: centre, half u, half v, normal, gain, reach
 void bk_portals(void* h, int n, const float* a) {
   Scene* S = (Scene*)h; S->portals.clear();
@@ -535,7 +596,7 @@ void bk_lights(void* h, int n, const float* L, const float* box, float cell) {
 
 // Surface samples. out per sample (20):
 //  0 direct rgb | 3 indirect rgb | 6 dir xyz (sum of unit dirs * radiance) | 9 sum of weights | 10 sun visibility
-//  11 backface fraction | 12 ao | 13 sky visibility | 14 bent normal | 17..19 unused
+//  11 backface fraction | 12 ao | 13 sky visibility | 14 bent normal | 17 fraction of rays blocked within 3 cm
 // J (optional, 6 per sample): two half axes to jitter the origin over. G (optional): geometric normals.
 void bk_surface(void* h, int n, const float* P, const float* N, const float* G, const float* J, int spp, int dspp, float aoR, int seed, float* out) {
   Scene* S = (Scene*)h;
@@ -545,7 +606,7 @@ void bk_surface(void* h, int n, const float* P, const float* N, const float* G, 
 #pragma omp for schedule(dynamic, 64)
     for (int i = 0; i < n; i++) {
       Rng R((uint64_t)i * 7919 + seed * 104729); V p = ld(P + i * 3), nn = norm(ld(N + i * 3)), ng = G ? norm(ld(G + i * 3)) : nn;
-      V D = v3(0), Ind = v3(0), dir = v3(0), bent = v3(0); float W = 0, sv = 0, back = 0, ao = 0, sky = 0;
+      V D = v3(0), Ind = v3(0), dir = v3(0), bent = v3(0); float W = 0, sv = 0, back = 0, ao = 0, sky = 0, shut = 0;
       V ju = J ? ld(J + i * 6) : v3(0), jv = J ? ld(J + i * 6 + 3) : v3(0);
       // a handful of origins spread over the texel, each kept on this side of nearby walls
       V org[8]; int no = 1; org[0] = p;
@@ -578,14 +639,15 @@ void bk_surface(void* h, int n, const float* P, const float* N, const float* G, 
           if (base) {
             float q = bw / groups, v = fi.dist >= aoR ? 1 : (fi.dist / aoR) * (fi.dist / aoR);
             if (fi.back) back += q;
+            if (fi.dist < 0.03f) shut += q;
             ao += v * q; bent += d * (v * q);
             if (fi.dist >= INF) sky += q;
           }
-        });
+        }, !S->cache.empty());
       }
       (void)ng;
       float* o = out + i * 20; st(o, D); st(o + 3, Ind + S->amb); st(o + 6, dir); o[9] = W; o[10] = sv; o[11] = back; o[12] = ao; o[13] = sky;
-      st(o + 14, dot(bent, bent) > 1e-8f ? norm(bent) : nn); o[17] = o[18] = o[19] = 0;
+      st(o + 14, dot(bent, bent) > 1e-8f ? norm(bent) : nn); o[17] = shut; o[18] = o[19] = 0;
     }
   }
 }
@@ -634,7 +696,7 @@ void bk_probes(void* h, int n, const float* P, int spp, int dspp, const float* c
         if (which >= 0 && K > 0) { pe[which] += e; pd[which] += d * lum(e); }
         else A.add(d, e);
         if (base) { if (fi.back) back += bw; fr += std::min(fi.dist, 20.f) * bw; if (fi.dist >= INF) sky += bw; }
-      });
+      }, !S->cache.empty());
       for (int k = 0; k < npo; k++) if (lum(pe[k]) > 1e-6f) { B.add(norm(pd[k]), pe[k]); addC(-1 - k, norm(pd[k]), pe[k]); }
       A.c[0] += S->amb;
       if (dspp > 0) direct(S, p, nullptr, dspp, R, false, [&](int li, V d, V e) { B.add(d, e); if (K > 0 && !((int)S->lights[li].flags & LF_NOKEY)) addC(li, d, e); });
@@ -672,6 +734,20 @@ void bk_probes(void* h, int n, const float* P, int spp, int dspp, const float* c
         }
       }
     }
+  }
+}
+
+// Total irradiance for filling the cache. out 4 per point: E rgb, backface fraction.
+// depth < 0 reads the current cache; otherwise paths of that depth are traced.
+void bk_fill(void* h, int n, const float* P, const float* N, int spp, int depth, float* out) {
+  Scene* S = (Scene*)h;
+#pragma omp parallel for schedule(dynamic, 32)
+  for (int i = 0; i < n; i++) {
+    Rng R((uint64_t)i * 31337 + 99 + depth); V p = ld(P + i * 3), nn = norm(ld(N + i * 3)); V E = v3(0); float back = 0;
+    direct(S, p, &nn, 16, R, true, [&](int, V, V e) { E += e; });
+    if (S->sun) { float c = dot(nn, S->sunD); if (c > 0) { float v = 0; for (int j = 0; j < 4; j++) v += sunVis(S, p, R); E += S->sunC * (c * v / 4); } }
+    if (spp > 0) gather(S, p, &nn, spp, R, [&](V, V L, float w, int, const First& fi, bool base, float bw) { E += L * w; if (base && fi.back) back += bw; }, depth < 0);
+    st(out + i * 4, E); out[i * 4 + 3] = back;
   }
 }
 
@@ -718,7 +794,9 @@ static V shadeCam(Scene* S, V o, V d, Rng& R, int dspp, bool withSun, V* alb, V*
   if (S->sun && (withSun || S->sunBaked)) { float c = dot(s.n, S->sunD); if (c > 0) E += S->sunC * (c * sunVis(S, q, R)); }
   if (s.m->trans > 0 && S->sun) { float c = -dot(s.n, S->sunD); if (c > 0) E += S->sunC * (c * s.m->trans * sunVis(S, s.p - s.ng * S->eps, R)); }
   Frame F(s.n); float u1 = R.f(); V g = F.cosd(u1, R.f()); if (dot(g, s.ng) < 0) g = g - s.ng * (2 * dot(g, s.ng));
-  E += radiance(S, q, g, R, S->bounces) * PI;
+  V w0 = v3(1);
+  if (!S->portals.empty() && S->hasSky) { PortalSet ps; E += portalSky(S, q, s.n, R, ps); if (ps.tot > 0) w0 = skyWeight(S, ps, q, s.n, g); }
+  E += radiance(S, q, g, R, S->bounces, nullptr, w0) * PI;
   V a = s.alb * (1 - s.m->metal * 0.5f);
   return s.em + a * E * (1 / PI) + glow;
 }

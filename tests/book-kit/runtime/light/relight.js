@@ -1,7 +1,7 @@
 // Applies a relight bake to a host's own meshes, leaving them in place.
 import * as THREE from '../three.js';
 import { meshKeys, skipReason, readAttr } from './capture.js';
-import { decodeBind } from './format.js';
+import { decodeBind, decodeRefs } from './format.js';
 import { loadManifest, loadLighting, fetchPack } from './set.js';
 import { evalSH } from '../core/lighting.js';
 
@@ -54,7 +54,8 @@ export async function relight(api, dir, root, o = {}) {
   let variant = o.variant || man.default;
   if (!man.variants[variant]) throw new Error(`light: ${man.id} has no variant ${variant}`);
   const T = o.three || THREE;
-  const [bindPk, L0] = await Promise.all([fetchPack(dir + man.variants[variant].geo), loadLighting(dir, man.variants[variant].light, api.tier)]);
+  const bindPk = await fetchPack(dir + man.variants[variant].geo), refs = decodeRefs(bindPk);
+  const L0 = await loadLighting(dir, man.variants[variant].light, api.tier, refs);
   const bind = decodeBind(bindPk);
   const b = man.bounds;
   const h = {
@@ -168,7 +169,7 @@ export async function relight(api, dir, root, o = {}) {
     setGroup(n, k) { h.L.field.groups[n] = k; },
     async setVariant(name) {
       if (name === h.variant) return h;
-      const L = await loadLighting(dir, man.variants[name].light, api.tier), old = h.L;
+      const L = await loadLighting(dir, man.variants[name].light, api.tier, refs), old = h.L;
       h.L = L; h.variant = name; field();
       for (const r of h.bound) { if (o.into) writeInto(r); else if (r.e && r.e.v0 !== undefined && L.vlight && r.own) vertexLight(T, r.own, r.e, L.vlight); }
       for (const m of mats.values()) if (m.mode !== 'volume') h.shading.bind(m.c, m.mode === 'vertex' ? { vertex: true, hasSun: L.vlight.hasSun } : L.maps[0], m.x);

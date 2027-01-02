@@ -104,6 +104,7 @@ def pushpull(img, mask):
         a = a2[0::2, 0::2] + a2[1::2, 0::2] + a2[0::2, 1::2] + a2[1::2, 1::2]; m = m2[0::2, 0::2] + m2[1::2, 0::2] + m2[0::2, 1::2] + m2[1::2, 1::2]
         pyr.append((a, m))
     a, m = pyr[-1]; cur = a / np.maximum(m, 1e-6)[..., None] if a.ndim == 3 else a / np.maximum(m, 1e-6)
+    if (m <= 0).any() and m.sum() > 0: cur = np.where((m > 0)[..., None] if a.ndim == 3 else m > 0, cur, a.sum((0, 1)) / m.sum())
     for a, m in pyr[-2::-1]:
         up = np.repeat(np.repeat(cur, 2, 0), 2, 1)
         if up.shape[:2] != a.shape[:2]: up = np.pad(up, ((0, a.shape[0] - up.shape[0]), (0, a.shape[1] - up.shape[1])) + ((0, 0),) * (a.ndim - 2), mode='edge')
@@ -143,7 +144,7 @@ def _despeckle(V, J, k, out):
     for i in nb.prange(V.shape[0]):
         for q in range(n):
             j = J[i, q]; L[q] = V[j, 0] * 0.3 + V[j, 1] * 0.6 + V[j, 2] * 0.1
-        l0 = L[0]; L.sort(); lim = L[n // 2] * k + 1e-4
+        l0 = L[0]; L.sort(); lim = max(L[n // 2] * k, L[(n * 3) // 4] * 1.5) + 1e-4
         f = lim / l0 if l0 > lim else 1.0
         for a in range(3): out[i, a] = V[i, a] * f
 
@@ -154,7 +155,7 @@ def despeckle(V, J, k=3.0):
     V = np.ascontiguousarray(V, np.float32); out = np.empty_like(V); _despeckle(V, J, float(k), out); return out
 
 
-def light_points(P, N, cell, maxn=60000):
+def light_points(P, N, cell, maxn=60000, pull=None):
     """Cluster vertices into light samples by position and facing. -> (points, normals, assign[n,2], weight[n])."""
     from scipy.spatial import cKDTree
     P, N = np.asarray(P, np.float64), np.asarray(N, np.float64)
@@ -171,14 +172,15 @@ def light_points(P, N, cell, maxn=60000):
     d = np.linalg.norm(P - sp[inv], axis=1) - 0.2 * cell * (N * sn[inv]).sum(1)
     o = np.lexsort((d, inv)); first = o[np.r_[0, np.nonzero(np.diff(inv[o]))[0] + 1]]
     sp = P[first]
+    at = sp if pull is None else sp + pull[first]
     if k < 4:
-        return sp, sn, np.c_[inv, inv, inv].astype(np.int32), np.tile([1., 0, 0], (len(P), 1)), cell
+        return at, sn, np.c_[inv, inv, inv].astype(np.int32), np.tile([1., 0, 0], (len(P), 1)), cell
     F = np.c_[sp, sn * cell * 0.8]
     dd, nb = cKDTree(F).query(np.c_[P, N * cell * 0.8], k=3, workers=-1)
     w = 1 / (dd + cell * 0.25) ** 2
     w *= np.clip((sn[nb] * N[:, None]).sum(2), 0.05, 1)
     w /= w.sum(1, keepdims=True)
-    return sp, sn, nb.astype(np.int32), w, cell
+    return at, sn, nb.astype(np.int32), w, cell
 
 
 def fix_invalid(P, N, o, bad):
@@ -201,3 +203,56 @@ def smooth_pts(P, N, V, r, k=8):
     F = np.c_[P, N * r]; d, j = cKDTree(F).query(F, k=min(k, len(P)), workers=-1)
     w = np.exp(-(d / r) ** 2) * np.clip((N[j] * N[:, None]).sum(2), 0, 1) ** 2 + 1e-6; w /= w.sum(1, keepdims=True)
     return (V[j] * w[..., None]).sum(1).astype(np.float32)
+
+
+@nb.njit(parallel=True, cache=True)
+def _gfilter(V, G, P, N, J, R, gs, ls, w0, out):
+    for i in nb.prange(out.shape[0]):
+        r = R[i]; acc = np.zeros(V.shape[1]); wsum = 0.0
+        l0 = V[i, 0] * 0.3 + V[i, 1] * 0.6 + V[i, 2] * 0.1
+        for q in range(J.shape[1]):
+            j = J[i, q]
+            c = N[i, 0] * N[j, 0] + N[i, 1] * N[j, 1] + N[i, 2] * N[j, 2]
+            if c < 0.8: continue
+            dx = P[j, 0] - P[i, 0]; dy = P[j, 1] - P[i, 1]; dz = P[j, 2] - P[i, 2]
+            off = abs(dx * N[i, 0] + dy * N[i, 1] + dz * N[i, 2])
+            if off > r * 0.3 + 0.01: continue
+            dg = (G[i] - G[j]) / gs
+            l1 = V[j, 0] * 0.3 + V[j, 1] * 0.6 + V[j, 2] * 0.1
+            dl = (l0 - l1) / (ls * (0.5 * (l0 + l1)) + 1e-6)
+            w = math.exp(-(dx * dx + dy * dy + dz * dz) / (r * r) - dg * dg - dl * dl) * (w0 if q == 0 else 1.0) + 1e-9
+            for a in range(V.shape[1]): acc[a] += V[j, a] * w
+            wsum += w
+        for a in range(V.shape[1]): out[i, a] = acc[a] / wsum if wsum > 0 else V[i, a]
+
+
+def smooth_indirect(V, guide, P, N, tx, strength=1.0):
+    """Edge-aware smoothing of indirect light in world space. Wider passes read from thinned copies of the
+    samples, so the cost stays flat; occlusion and strong contrast hold the blur back."""
+    from scipy.spatial import cKDTree
+    V = np.ascontiguousarray(V, np.float32); G = np.ascontiguousarray(guide, np.float32)
+    P = np.ascontiguousarray(P, np.float32); N = np.ascontiguousarray(N, np.float32); tx = np.asarray(tx, np.float32)
+    med = float(np.median(tx))
+    J = neighbours(P, N, tx, 24)
+    V = despeckle(V, J, 3.0)
+    out = np.empty_like(V)
+    _gfilter(V, G, P, N, J, tx * 2.2, 0.3, 1.5, 1.0, out); V = out.copy()
+    if strength <= 0:
+        return V
+    ax = np.abs(N).argmax(1); face = ax * 2 + (N[np.arange(len(N)), ax] > 0)
+    for scale, gs, ls in ((4.0, 0.25, 0.8), (8.0, 0.2, 0.5)):
+        cell = med * scale * 0.5 * strength
+        _, inv = np.unique(np.c_[np.floor(P / cell).astype(np.int64), face], axis=0, return_inverse=True); inv = inv.ravel()
+        cnt = np.bincount(inv).astype(np.float64)
+        avg = lambda a: np.stack([np.bincount(inv, a[:, c]) / cnt for c in range(a.shape[1])], 1).astype(np.float32)
+        cP, cN, cV, cG = avg(P), avg(N), avg(V), avg(G[:, None])[:, 0]
+        cN /= np.maximum(np.linalg.norm(cN, axis=1, keepdims=True), 1e-6)
+        s = cell * 3
+        _, K = cKDTree(np.c_[cP, cN * s]).query(np.c_[P, N * s], k=min(16, len(cP)), workers=-1)
+        K = K.reshape(len(P), -1) + len(P)
+        allV, allG, allP, allN = np.r_[V, cV], np.r_[G, cG], np.r_[P, cP], np.r_[N, cN]
+        K = np.c_[np.arange(len(P)), K].astype(np.int32)
+        o2 = np.empty_like(allV[:len(P)])
+        _gfilter(allV, allG, allP, allN, K, np.maximum(tx * scale * strength, cell).astype(np.float32), gs, ls, 0.5, o2)
+        V = o2
+    return V

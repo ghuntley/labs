@@ -6,7 +6,7 @@ from .util import color, load_img, srgb2lin, log, jsonable, digest, LUM
 FAMILIES = {'standard', 'surface', 'terrain', 'foliage', 'glass', 'water', 'skin', 'eye', 'hair', 'cloth', 'creature', 'particle',
             'unlit', 'hologram', 'shield', 'emissive', 'prop', 'rock'}
 MAPS = ('map', 'normalMap', 'ormMap', 'emissiveMap', 'roughnessMap', 'aoMap', 'metalnessMap', 'alphaMap', 'heightMap')
-BAKE_ONLY = {'avg', 'cast', 'emit', 'emitScale', 'surface', 'params', 'family', 'credit', 'name', 'texSize', 'aoInOrm', 'ship'}
+BAKE_ONLY = {'avg', 'cast', 'emit', 'emitScale', 'surface', 'params', 'family', 'credit', 'name', 'texSize', 'aoInOrm', 'ship', 'bakeTwoSided', 'group', 'transmission'}
 
 # Stand-ins for surface ids nobody can resolve: (pattern, albedo, roughness, metalness)
 GUESS = [('brick', (0.32, 0.14, 0.09), 0.85, 0), ('marble', (0.72, 0.70, 0.66), 0.25, 0), ('plaster|stucco|drywall|paint', (0.62, 0.59, 0.54), 0.85, 0),
@@ -65,6 +65,13 @@ class Material:
         if d.get('polyhaven'):
             from .sources import ph_texture
             d = {**ph_texture(d.pop('polyhaven'), d.pop('res', '1k')), **d}
+        if not d.get('surface') and any(k in d for k in ('recolor', 'saturation', 'contrast', 'rough', 'even')) and not isinstance(d.get('map'), (dict, np.ndarray)):
+            from .sources import adjust
+            if d.get('map'):
+                d['map'] = resolve(d['map'])
+            if d.get('ormMap'):
+                d['ormMap'] = resolve(d['ormMap'])
+            d = adjust(d)
         self.name, self.src = name, d
         self.surface = d.get('surface')
         self.params = dict(d.get('params') or {})
@@ -157,6 +164,7 @@ class Material:
         self.cutoff = float(d.get('alphaTest') or 0.5)
         self.opacity = float(d.get('opacity', 1.0))
         self.two = bool(d.get('doubleSide', self.kind in ('cutout', 'foliage')))
+        self.bake_two = bool(d.get('bakeTwoSided', self.two))
         self.trans = float(d.get('transmission', d.get('translucency', 0.35 if self.kind == 'foliage' else 0.0)) or 0) if self.kind != 'glass' else 0.0
         self.cast = d.get('cast', self.kind not in ('glass', 'decal'))
         self.key = digest([self.surface, self.family, {k: v for k, v in d.items() if not isinstance(v, np.ndarray)}, name if self.inline else ''])
@@ -190,6 +198,8 @@ class Material:
             o['roughness'], o['metalness'] = round(self.rough, 3), round(self.metal, 3)
             return jsonable(o)
         p = {k: v for k, v in {**d, **self.params}.items() if k not in BAKE_ONLY and k not in MAPS and k not in ('kind', 'sizeM')}
+        if d.get('group'):
+            o['group'] = d['group']
         if 'color' in d or not self.maps:
             p['color'] = [round(float(x), 4) for x in self.color]
         if self.glows:

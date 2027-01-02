@@ -172,8 +172,11 @@ def build(spec, sun_dir=None, resolve=lambda p: p, arrays=None):
         g = color(spec.get('ground', spec.get('bottom')), g)
         glow = color(spec['glow']) if spec.get('glow') is not None else glow
         img = gradient(z, hz, g, 256, glow if sun_dir is not None else None, sun_dir if sun_dir is not None else (0, 1, 0))
+    big = None
     if photo:
         small = resize(img, 1024)
+        big = img if img.shape[1] > 1024 else None
+        gain0 = 1.0
         if spec.get('extractSun', True):
             small, sd, E = extract_sun(small)
             if sd is not None:
@@ -184,15 +187,20 @@ def build(spec, sun_dir=None, resolve=lambda p: p, arrays=None):
             tot = up + (float(sun[1] @ LUM) * max(sun[0][1], 0.15) if sun else 0)
             f = (4.5 if sun else 1.6) / max(tot, 1e-6)
             small = small * f
+            gain0 = f
             if sun:
                 sun = (sun[0], sun[1] * f)
         img = small
+        if big is not None:
+            big = np.minimum(big * gain0, max(float(np.percentile(small, 99.9)) * 3, 1.0))
     rot = spec.get('rotation', 0.0)
     if rot == 'auto' or (spec.get('alignSun') and sun_dir is not None):
         rot = 0.0
         if sun is not None and sun_dir is not None:
             rot = math.atan2(sun[0][2], sun[0][0]) - math.atan2(sun_dir[2], sun_dir[0])
     img, sun = roll(img, sun, float(rot or 0))
+    if big is not None:
+        big, _ = roll(big, None, float(rot or 0))
     sat = spec.get('saturation', 1.0)
     adj = lambda a: ((a @ LUM)[..., None] + (a - (a @ LUM)[..., None]) * sat) * k * tint
     img = np.maximum(adj(img), 0).astype(np.float32)
@@ -202,4 +210,6 @@ def build(spec, sun_dir=None, resolve=lambda p: p, arrays=None):
         g = np.clip(-dirs(img.shape[1], img.shape[0])[..., 1:2] * 8, 0, 1)
         img = img * (1 - g) + color(spec['ground']) * (irradiance(img) / math.pi) * g
     light = resize(img, min(512, img.shape[1])).astype(np.float32)
+    if big is not None and spec.get('ground') is None:
+        img = np.maximum(adj(big), 0).astype(np.float32)
     return dict(light=light, show=img * spec.get('showScale', 1.0), sun=sun, visible=spec.get('visible', True), photo=photo, **extra)

@@ -53,7 +53,7 @@ export class Shading {
     if (!patchable(m)) return false;
     let o, u = this.u;
     if (bake?.map) {
-      o = this.base({ mode: 'map', dir: this.tier.dir && !!bake.dirMap && bake.directional !== false, sun: !!bake.hasSun, uv: extra.uv || 'uv' + (bake.channel ?? 1), ...extra });
+      o = this.base({ mode: 'map', enc: bake.encoding || 'log', dir: this.tier.dir && !!bake.dirMap && bake.directional !== false, sun: !!bake.hasSun, uv: extra.uv || 'uv' + (bake.channel ?? 1), ...extra });
       u = { ...this.u, klMap: { value: bake.map }, klDirMap: { value: bake.dirMap }, klScale: { value: bake.scale } };
     } else if (bake?.vertex) o = this.base({ mode: 'vertex', sun: !!bake.hasSun, ...extra });
     else o = this.base({ mode: 'volume', ...extra });
@@ -88,6 +88,7 @@ export function standard(p) {
   for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap', 'roughness', 'metalness', 'emissiveIntensity', 'alphaTest', 'opacity', 'transparent', 'side', 'vertexColors', 'depthWrite', 'envMap', 'aoMapIntensity'])
     if (p[k] !== undefined && p[k] !== null) m[k] = p[k];
   if (p.color) m.color.setRGB(...p.color);
+  if (typeof p.normalScale === 'number') m.normalScale.setScalar(p.normalScale);
   if (p.emissive) m.emissive.setRGB(...p.emissive);
   return m;
 }

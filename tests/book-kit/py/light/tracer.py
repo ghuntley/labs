@@ -24,7 +24,7 @@ def lib():
                'geom': (None, [P, I, P, P, P, P, I, P, P, I, P]), 'sun': (None, [P, P, P, F, I]), 'sky': (None, [P, I, I, P]),
                'opts': (None, [P, I, F, F, P, F]), 'portals': (None, [P, I, P]), 'lights': (None, [P, I, P, P, F]),
                'surface': (None, [P, I, P, P, P, P, I, I, F, I, P]), 'probes': (None, [P, I, P, I, I, P, I, I, P, P]),
-               'ao': (None, [P, I, P, P, I, F, P]), 'cast': (None, [P, I, P, P, F, I, P]),
+               'ao': (None, [P, I, P, P, I, F, P]), 'cache': (None, [P, I, P, F]), 'fill': (None, [P, I, P, P, I, I, P]), 'cast': (None, [P, I, P, P, F, I, P]),
                'pano': (None, [P, P, I, I, I, I, P]), 'view': (None, [P, P, P, F, I, I, I, P, P, P])}
         for k, (res, a) in sig.items():
             f = getattr(L, 'bk_' + k)
@@ -138,7 +138,7 @@ class Tracer:
         self.L.bk_portals(self.h, len(a), ptr(a))
 
     def surface(self, P, N, J=None, spp=128, dspp=32, ao=1.0, seed=1, G=None, chunk=200000):
-        """(n,20): direct 0:3, indirect 3:6, dir 6:9, weight 9, sun 10, back 11, ao 12, sky 13, bent 14:17."""
+        """(n,20): direct 0:3, indirect 3:6, dir 6:9, weight 9, sun 10, back 11, ao 12, sky 13, bent 14:17, shut in 17."""
         P, N = f32(P).reshape(-1, 3), f32(N).reshape(-1, 3)
         J = None if J is None else f32(J).reshape(-1, 6)
         G = None if G is None else f32(G)
@@ -159,6 +159,22 @@ class Tracer:
         if len(P):
             self.L.bk_probes(self.h, len(P), ptr(P), int(spp), int(dspp), ptr(c), keys, seed, ptr(out), ptr(K))
         return (out, K) if keys else out
+
+    def cache(self, P=None, N=None, E=None, cell=0.25):
+        """Install an irradiance cache that gather rays read instead of tracing further. cache() clears it."""
+        if P is None:
+            self.L.bk_cache(self.h, 0, None, cell)
+            return
+        a = f32(np.c_[P, N, E])
+        self.L.bk_cache(self.h, len(a), ptr(a), cell)
+
+    def fill(self, P, N, spp=64, cached=False):
+        """(n,4): total irradiance including sun, and backface fraction."""
+        P, N = f32(P).reshape(-1, 3), f32(N).reshape(-1, 3)
+        o = np.zeros((len(P), 4), np.float32)
+        if len(P):
+            self.L.bk_fill(self.h, len(P), ptr(P), ptr(N), int(spp), -1 if cached else 1, ptr(o))
+        return o
 
     def ao(self, P, N, spp=64, radius=1.0):
         """(n,4): openness and bent normal."""

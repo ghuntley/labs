@@ -47,16 +47,14 @@ def load_mesh(scene, e):
     only = e.get('node')
     if f.startswith('polyhaven:'):
         i, _, node = f[10:].partition('/')
-        path, only = sources.ph_model(i, e.get('res', '1k')), only or node or None
-    else:
-        path = scene.resolve(f)
+        only = only or node or None
+        return sources.scan(i, e.get('maxTris'), e.get('texSize'), only, e.get('origin'), e.get('res', '1k')), scene.root, f'{f}|{only}|{e.get("maxTris")}'
+    path = scene.resolve(f)
     key = (os.path.abspath(path), only, e.get('maxTris'))
     if key not in _meshes:
         if not os.path.exists(path):
             raise FileNotFoundError(path)
         m = sources.load_gltf(path, only) if path.endswith(('.gltf', '.glb')) else kitgeo.load(path)
-        if f.startswith('polyhaven:'):
-            m.meta['credit'] = 'polyhaven:' + f[10:].split('/')[0]
         if e.get('maxTris') and m.tris > e['maxTris']:
             m = reduce(m, e['maxTris'])
         _meshes[key] = m
@@ -350,10 +348,10 @@ def compile_light(L):
     return T.light(T.POINT, f['pos'], col, radius=rad, near=near, **kw)
 
 
-def runtime_light(L, gain):
+def runtime_light(L, gain, tint=1.0):
     """Descriptor for render's addLight."""
     f = light_frame(L)
-    col = light_color(L)
+    col = light_color(L) * tint
     rec = compile_light(L)
     o = {'id': L['id'], 'type': f['type'], 'pos': r(f['pos'], 3), 'color': r(col, 4), 'intensity': round(L['intensity'] * gain, 4),
          'range': round(rec[7], 2), 'radius': L.get('radius', 0.05)}

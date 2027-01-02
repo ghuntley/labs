@@ -5,8 +5,9 @@ import { mannequin } from '../runtime/core/figure.js';
 export default async (engine, P, { THREE }) => {
   if (P.get('surface')) { try { await (await import('../runtime/surface/index.js')).install(engine, { base: P.get('surface') }); } catch (e) { console.warn(e); } }
   const light = await install(engine, { debug: P.has('debug'), shading: P.get('shading') || 'auto' });
-  const set = await light.loadSet(P.get('set') || 'fixture', { variant: P.get('variant') || undefined, keepVariants: true });
-  if (P.get('debug')) set.shading?.debug(+P.get('debug'));
+  const set = await light.loadSet(P.get('set') || 'fixture', { variant: P.get('variant') || undefined, keepVariants: true, ...(P.get('look') ? { look: P.get('look') } : {}) });
+  if (P.get('debug')) { if (set.shading) set.shading.debug(+P.get('debug')); else engine.impl.debug?.(['', 'indirect', 'light', 'shadow'][+P.get('debug')] || P.get('debug')); }
+  if (set.shading) for (const [k, u, c] of [['refl', 'klK2', 'y'], ['dirk', 'klK2', 'z'], ['spec', 'klK2', 'w']]) if (P.has(k)) set.shading.u[u].value[c] = +P.get(k);
   // the placeholder backend has a fixed, tiny shadow frustum: fit it to the set
   if (light.own && !engine.impl.setEnvironment) engine.scene.traverse(o => {
     if (!o.isDirectionalLight) return;
@@ -33,8 +34,9 @@ export default async (engine, P, { THREE }) => {
     engine.impl.cut?.();
   };
   look(P.get('cam'));
+  if (!light.own) await engine.impl.prepare?.();
   window.LIGHT = { light, set, stats: set.stats() };
-  console.log('light stats', JSON.stringify(window.LIGHT.stats));
+  console.log('light stats', JSON.stringify({ path: light.own ? 'own' : 'engine', ...window.LIGHT.stats }));
   return {
     // shot names: <camera> or <camera>@<variant>
     async shot(s) { const [c, v] = s.split('@'); if (v) await set.setVariant(v); look(c); },

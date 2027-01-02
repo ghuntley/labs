@@ -29,8 +29,31 @@ export function decodeRGBE(a) {
   return o;
 }
 
-// -> { n, light: Float32Array(n*4) E.rgb + sun, dir: Float32Array(n*3) }
-export function decodeVertexLight(pk) {
+// Per-vertex references into the sample table, stored beside the geometry.
+export function decodeRefs(pk) {
+  const m = pk.meta.vrefs; if (!m) return null;
+  const a = undelta32(pk.arrays['vl.a'], m.n), b = undelta32(pk.arrays['vl.b'], m.n);
+  for (let i = 0; i < m.n; i++) b[i] += a[i];
+  return { n: m.n, a, b, w: pk.arrays['vl.w'] };
+}
+
+// -> { n, light: Float32Array(n*4) E.rgb + sun, dir: Float32Array(n*3) } per vertex when refs are given.
+export function decodeVertexLight(pk, refs) {
+  const S = decodeSamples(pk);
+  if (!S || !refs) return S;
+  const n = refs.n, light = new Float32Array(n * 4), dir = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const a = refs.a[i], b = refs.b[i], t = (refs.w[i] >> 4) / 15, k = (refs.w[i] & 15) / 8;
+    for (let c = 0; c < 3; c++) {
+      light[i * 4 + c] = (S.light[a * 4 + c] * (1 - t) + S.light[b * 4 + c] * t) * k;
+      dir[i * 3 + c] = S.dir[a * 3 + c] * (1 - t) + S.dir[b * 3 + c] * t;
+    }
+    light[i * 4 + 3] = S.light[a * 4 + 3] * (1 - t) + S.light[b * 4 + 3] * t;
+  }
+  return { n, light, dir, hasSun: S.hasSun };
+}
+
+function decodeSamples(pk) {
   const m = pk.meta.vlight; if (!m) return null;
   const n = m.n, e = undelta8(pk.arrays['vl.e'], n, 3), d = undelta8(pk.arrays['vl.d'], n, 3), s = pk.arrays['vl.s'] ? undelta8(pk.arrays['vl.s'], n, 1) : null;
   const light = new Float32Array(n * 4), dir = new Float32Array(n * 3);
