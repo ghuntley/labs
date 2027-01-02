@@ -1,72 +1,97 @@
 // Baked light for authored sets. Owned by `light`. See tests/blindsight/CONTRACT.md, "Light".
 import * as THREE from '../three.js';
-import { pack, tex, release } from '../assets.js';
-import { field, makeSample } from '../core/lighting.js';
-import { G, bind } from './shade.js';
+import { field, makeSample, lightAt } from '../core/lighting.js';
+import { addSystem, addSet, hub } from '../core/hub.js';
+import { clone } from '../core/material.js';
+import { G, bind, custom } from './shade.js';
+import { Rig } from './rig.js';
+import { LIGHT } from './tuning.js';
+import { look } from '../actors.js';
 
-// Finds the bake that belongs to a set: <dir>/<name>.<variant>.lit.bin, then <dir>/<name>.lit.bin.
+// Finds the bake that belongs to a set.
 function bakeFile(h, o) {
   if (typeof o.lit === 'string') return o.lit;
   const b = h.pk.baked; if (!b) return null;
-  return b[h.variant.name] || b.default || null;
+  return b[h.variant.name] || b.default || Object.values(b)[0] || null;
 }
 
-function volume(pk) {
-  const V = pk.volume; if (!V) return null;
-  const [nx, ny, nz] = V.dims, n = nx * ny * nz, src = pk.v.vol, texs = [];
-  for (let k = 0; k < 4; k++) {
-    const d = new Uint16Array(n * 4);
-    for (let i = 0; i < n; i++) { for (let c = 0; c < 3; c++) d[i * 4 + c] = THREE.DataUtils.toHalfFloat(src[i * 16 + k * 3 + c]); d[i * 4 + 3] = THREE.DataUtils.toHalfFloat(k ? 0 : src[i * 16 + 12]); }
-    const t = new THREE.Data3DTexture(d, nx, ny, nz); t.format = THREE.RGBAFormat; t.type = THREE.HalfFloatType; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; texs.push(t);
-  }
-  const at = (x, y, z, out) => {
-    const f = [x, y, z].map((v, i) => Math.min(V.dims[i] - 1.001, Math.max(0, (v - V.min[i]) / V.step)));
-    const i0 = f.map(Math.floor), w = f.map((v, i) => v - i0[i]); out.fill(0);
-    for (let c = 0; c < 8; c++) {
-      const a = c & 1, b = (c >> 1) & 1, e = c >> 2, k = (a ? w[0] : 1 - w[0]) * (b ? w[1] : 1 - w[1]) * (e ? w[2] : 1 - w[2]);
-      const o = (((i0[2] + e) * ny + i0[1] + b) * nx + i0[0] + a) * 16;
-      for (let j = 0; j < 16; j++) out[j] += src[o + j] * k;
-    }
-    return out;
+let active = null;
+function use(rig) { if (active === rig) return; active?.deactivate(); active = rig; if (rig) { rig.activate(hub.R); field.provider = rig.provider; } }
+
+// The flat fill and rim of the first cast give way to the baked light.
+const quiet = () => { look.fill.value.multiplyScalar(0.15); look.rim.value.multiplyScalar(0.2); };
+
+// The first cast has no setLight of its own.
+function adopt(f) {
+  if (!f || f.setLight || !f.mats || f.o?.ghost) return;
+  let h = null;
+  for (const m of f.mats) h = bind(m, { mode: 'object', kind: f.def?.rig === 'human' ? 'cloth' : 'creature', share: h });
+  f.mesh.receiveShadow = true;
+  f.setLight = s => h.set(s);
+}
+const _p = new THREE.Vector3();
+function figures(view) { return [...view.figs.values(), ...view.crowd.map(e => e.f), ...(view.extra || [])]; }
+
+export async function apply(h, o = {}) {
+  const file = bakeFile(h, o); if (!file || hub.level === 0) return null;
+  let rig;
+  try { rig = await Rig.load(file); } catch (e) { console.error('[light] bake', file, e?.stack || e); hub.errors = (hub.errors || 0) + 1; return null; }
+  if (rig.pk.ver !== 2) { rig.dispose(); return null; }
+  rig.bindSet(h, o.clone || clone);
+  // baked lights leave the live pool
+  const live = new Set(rig.pk.live || []);
+  rig.lights = h.lights;
+  h.lights = h.lights.filter(l => live.has(l.id) || l.mode === 'dynamic' || l.mode === 'mixed').map(l => {
+    const a = l.type === 'area' ? (Array.isArray(l.size) ? l.size[0] * l.size[1] : (l.size || 1) ** 2) * 0.6 : 1;
+    return { ...l, i: Math.min(LIGHT.liveMax, l.i * a * (rig.pk.exposure || 1)), decay: 2 };
+  });
+  rig.set = h;
+  const d = rig.dispose.bind(rig); rig.dispose = () => { if (active === rig) use(null); d(); };
+  return rig;
+}
+
+// Lights a loose object (a prop carried through the place) from the field around it.
+export function attach(obj, kind = 'prop') {
+  let h = null; const own = [];
+  obj.traverse(m => { if (!m.isMesh) return; const one = x => { if (!x.isMeshStandardMaterial) return x; const c = clone(x); h = bind(c, { mode: 'object', kind, share: h }); own.push(c); return c; }; m.material = Array.isArray(m.material) ? m.material.map(one) : one(m.material); });
+  const s = makeSample();
+  return { update() { if (h) h.set(lightAt(obj.getWorldPosition(_p), s)); }, dispose() { own.forEach(m => m.dispose()); } };
+}
+
+export async function install(hub) {
+  const demo = hub.params.get('lightdemo');
+  if (demo) addSet('light', L => !hub.params.get('lightat') || L.id === hub.params.get('lightat'), async L => (await import('../core/set.js')).loadSet(demo, { variant: hub.params.get('lightv') || L.lookName }));
+  addSystem({
+    async built(S, L) {
+      const rig = S.set?.bake instanceof Rig ? S.set.bake : null;
+      use(rig);
+      if (!rig) return;
+      rig.S = S; rig.bindTree(S.root, clone, S.set.root);
+      rig.look(S.R, S.env); S.base.sun = S.R.sun.intensity; quiet();
+    },
+    look(R, o) { if (active) { active.look(R, o); quiet(); } },
+    setup(view) {
+      if (!active) return;
+      if (view.lamp) view.lamp.off = true;
+      for (const f of figures(view)) adopt(f);
+      view.place(0);
+    },
+    update(dt, t, view) {
+      if (!active) return;
+      let best = null, bd = 1e9; const cam = view.R.cam.position;
+      for (const f of view.figs.values()) { if (!f.setLight) adopt(f); if (!f.root.visible) continue; const d = f.root.position.distanceToSquared(cam); if (d < bd) { bd = d; best = f; } }
+      for (const f of view.extra || []) if (!f.setLight) adopt(f);
+      active.focus = best && bd < 400 ? best.root.position : null;
+      for (const g of active.groups) if (g.tag && active.S?.tagged[g.tag]) g.off = !active.S.tagged[g.tag].visible;
+    },
+    beforeRender(R, dt, focus) { active?.update(dt, R, focus); },
+    clear() { use(null); },
+  });
+  return {
+    apply, bind, custom, attach, G, tuning: LIGHT,
+    get rig() { return active; },
+    setGain: k => active?.setGain(k),
+    setGroup: (n, k) => active?.setGroup(n, k) ?? false,
+    groupLevel: n => active?.groups.find(g => g.name === n)?.k ?? 1,
   };
-  return { V, texs, at };
 }
-
-export async function apply(h, o) {
-  const file = bakeFile(h, o); if (!file) return null;
-  const pk = await pack(file), files = [];
-  const maps = await Promise.all((pk.lightmaps || []).map(async m => { files.push(m.map); if (m.dir) files.push(m.dir); const [map, dir] = await Promise.all([tex(m.map, { srgb: false, repeat: false, flip: false }), m.dir ? tex(m.dir, { srgb: false, repeat: false, flip: false }) : null]); return { ...m, map, dir }; }));
-  const vol = volume(pk), own = [];
-  G.uBsGain.value.set(pk.gain ?? 1, pk.spec ?? 1, 0, 0);
-  if (vol) {
-    vol.texs.forEach((t, i) => { G['tBsVol' + i].value = t; });
-    const { min, step, dims } = vol.V;
-    G.uBsVolMin.value.set(min[0] - step / 2, min[1] - step / 2, min[2] - step / 2); G.uBsVolInv.value.set(1 / (dims[0] * step), 1 / (dims[1] * step), 1 / (dims[2] * step)); G.uBsVol.value = 1;
-  }
-  const cache = new Map();
-  for (const { mesh, p, i } of h.pieces) {
-    const b = pk.bind?.[i]; let mode = null;
-    if (b?.map !== undefined && mesh.geometry.attributes.uv1) mode = { mode: 'map', ...maps[b.map] };
-    else if (b?.vertex && pk.v[b.vertex] && !Array.isArray(mesh.material)) {
-      const a = pk.v[b.vertex], n = a.length / 8;
-      if (n === mesh.geometry.attributes.position.count) {
-        const E = new Float32Array(n * 4), D = new Float32Array(n * 3);
-        for (let k = 0; k < n; k++) { E.set(a.subarray(k * 8, k * 8 + 4), k * 4); D.set(a.subarray(k * 8 + 4, k * 8 + 7), k * 3); }
-        mesh.geometry.setAttribute('bakeE', new THREE.BufferAttribute(E, 4)); mesh.geometry.setAttribute('bakeD', new THREE.BufferAttribute(D, 3)); mode = { mode: 'vertex' };
-      }
-    }
-    if (!mode && vol && p.lit !== 'none') mode = { mode: 'volume' };
-    if (!mode) continue;
-    const one = m => {
-      if (!m.isMeshStandardMaterial) return m;
-      const k = m.uuid + mode.mode + (b?.map ?? ''); if (!cache.has(k)) { const c = o.clone(m); bind(c, mode); cache.set(k, c); own.push(c); } return cache.get(k);
-    };
-    mesh.material = Array.isArray(mesh.material) ? mesh.material.map(one) : one(mesh.material);
-  }
-  const tmp = new Float32Array(16);
-  const provider = vol && { sample(pos, out = makeSample()) { vol.at(pos.x, pos.y, pos.z, tmp); for (let i = 0; i < 12; i++) out.sh[i] = tmp[i] * (pk.gain ?? 1); out.sun = tmp[12]; out.on = true; out.keys = []; out.spec = 1; return out; } };
-  if (provider) field.provider = provider;
-  return { pk, provider, dispose() { if (field.provider === provider) { field.provider = null; G.uBsVol.value = 0; } vol?.texs.forEach(t => t.dispose()); own.forEach(m => m.dispose()); files.forEach(release); release(file); } };
-}
-
-export async function install(hub) { return { apply, bind, G }; }
