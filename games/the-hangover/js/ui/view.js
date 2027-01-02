@@ -15,7 +15,7 @@ export async function createView(canvas, o = {}) {
   let hooks = [], cuts = -1, grey = null;
 
   const V = {
-    R, THREE, assets, people, props, figs, objs, root: world, place: null, g: null, faults: [],
+    R, THREE, assets, people, props, figs, objs, root: world, place: null, g: null, faults: [], loads: 0,
     get q() { return R.q; },
     // A shared model registered by any act: models[name] = () => import(...).then(m => m.make)
     async model(name, p = {}) {
@@ -47,7 +47,7 @@ export async function createView(canvas, o = {}) {
     }
   }
   function unload() {
-    for (const f of figs.values()) safe('figure', () => f.fig.dispose()); figs.clear();
+    for (const f of figs.values()) { safe('figure', () => f.fig.dispose()); f.fig.root.removeFromParent(); } figs.clear();
     for (const b of objs.values()) dropObj(b); objs.clear();
     for (const l of loops.values()) l.stop(); loops.clear();
     if (V.place) { safe('dispose', () => V.place.api.dispose?.()); R.clear(V.place.root); V.place = null; }
@@ -56,6 +56,7 @@ export async function createView(canvas, o = {}) {
 
   V.load = async (g, def) => {
     V.g = g; unload();
+    if (V.loads++ > 0) { R.trim(); props.trim(); }
     const root = new THREE.Group(); root.name = def.id; root.userData.indoor = !!def.indoor;
     R.begin(def, root); R.setLook(g.lookId, g.lookOver, 0);
     let api = {};
@@ -103,7 +104,7 @@ export async function createView(canvas, o = {}) {
       case 'clear': for (const h of hooks) safe('hook', () => h.end?.()); hooks = []; props.clear(); V.play.clear(); break;
       case 'look': R.setLook(e.id, e.over, e.sec); api.look?.(e.id, e.over); break;
       case 'effect': if (!api.effect?.(e.name, e.o)) props.burst(e.name, e.o); break;
-      case 'loop': loops.set(e.id, props.loop(e.name, e.o)); break;
+      case 'loop': if (!e.o.audio) loops.set(e.id, props.loop(e.name, e.o)); break;
       case 'loopSet': loops.get(e.id)?.set(e.o); break;
       case 'loopStop': loops.get(e.id)?.stop(); loops.delete(e.id); break;
       case 'cue': api.cues?.[e.name]?.(e.arg, V); break;
@@ -137,8 +138,10 @@ export async function createView(canvas, o = {}) {
     const seen = new Set();
     const draw = a => {
       seen.add(a); const f = safe('create ' + a.who, () => figure(a)); if (!f) return;
-      const r = f.fig.root; r.visible = a.visible && !(a === g.me && c.mode === 'chase' && c.cur < 0.6 && !c.subject);
-      r.position.set(a.pos[0], a.pos[1], a.pos[2]); r.rotation.set(a.pitch, a.heading, a.roll, 'YXZ');
+      const r = f.fig.root; r.visible = a.visible && (!a.ride?.socket || a.ride.host.visible) && !(a === g.me && c.mode === 'chase' && c.cur < 0.6 && !c.subject);
+      const pin = a.ride?.socket && figs.get(a.ride.host)?.fig;
+      if (pin) { const s = pin.socket(a.ride.socket); if (r.parent !== s) s.add(r); r.position.set(0, 0, 0); r.rotation.set(0, a.ride.turn || 0, 0); }
+      else { if (r.parent !== world) world.add(r); r.position.set(a.pos[0], a.pos[1], a.pos[2]); r.rotation.set(a.pitch, a.heading, a.roll, 'YXZ'); }
       for (const s of new Set([...Object.keys(f.held), ...Object.keys(a.hands)])) {
         if (f.held[s]?.id === a.hands[s]) continue;
         f.held[s]?.obj?.removeFromParent(); delete f.held[s];
@@ -147,9 +150,10 @@ export async function createView(canvas, o = {}) {
       if (f.jumps !== a.jumps) { f.jumps = a.jumps; f.fig.reset?.(); }
       if (r.visible) safe('animate', () => f.fig.update(dt, a, ctx));
     };
-    for (const a of g.actors.values()) draw(a);
+    for (const a of g.actors.values()) if (!a.ride?.socket) draw(a);
+    for (const a of g.actors.values()) if (a.ride?.socket) draw(a);
     for (const a of g.guests.values()) draw(a);
-    for (const [a, f] of figs) if (!seen.has(a)) { f.fig.dispose(); figs.delete(a); }
+    for (const [a, f] of figs) if (!seen.has(a)) { safe('figure', () => f.fig.dispose()); f.fig.root.removeFromParent(); figs.delete(a); }
 
     safe('place update', () => V.place?.api.update?.(dt, g, rdt));
     for (const h of hooks) safe('hook', () => h.update?.(dt, g));

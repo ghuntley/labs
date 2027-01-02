@@ -17,7 +17,7 @@ for (const id of ids) {
   if (flag('v')) for (const s of r.scenes) console.log(`       ${s.id} ${s.sec}s`);
   for (const w of r.warnings) console.log('     warn:', w);
   if (r.state !== 'done') console.log('    ', r.state, r.scene, r.why || '', r.error?.stack || JSON.stringify(r.stuck));
-  if (flag('v') && unsaid.length) console.log('     unheard:', unheard.join(' '));
+  if (flag('v') && unsaid.length) console.log('     unheard:', unsaid.join(' '));
   if (flag('cold')) for (let i = 1; i < ch.scenes.length; i++) {
     const c = await autoplay(ch, { ...base, quick: true, scene: i, single: true });
     if (!c.scenes.length || c.warnings.length) { bad++; console.log(`     cold start ${ch.scenes[i].id}: ${c.state}`, c.error?.stack || c.warnings.join('; ') || JSON.stringify(c.stuck)); }

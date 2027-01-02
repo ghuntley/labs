@@ -11,7 +11,7 @@ async function boot() {
   const view = await createView($('game'), { tier: q.get('q') || undefined, settings: { shake: 1, flash: 1, motion: 1 } });
   const size = () => view.R.resize(innerWidth, innerHeight); size(); addEventListener('resize', size);
   const controls = new Controls($('surface'), $('pad'), { menuKey: a => hud.menuKey(a) });
-  const hud = new Hud(controls);
+  const hud = new Hud(controls); hud.artUrl = view.assets.url;
   let g = null, acc = 0, last = performance.now();
   const play = async (id, scene = 0) => {
     $('screens').replaceChildren(); $('loading').hidden = false; g?.stop(); hud.reset(); sound.stopAll();

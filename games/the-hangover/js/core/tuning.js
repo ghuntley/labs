@@ -28,6 +28,8 @@ export const TUNE = {
   arriveRadiusM: 1.4,
   useBufferMs: 200,
   swapCooldownMs: 250,
+  knackCooldownSec: 2.5,
+  knackPulseSec: 5,
 
   // camera
   camDistM: 3.3,
@@ -67,5 +69,5 @@ export const TUNE = {
   maxChapterScore: 20000,
 
   // switches for individual feel patterns
-  feel: { buffer: true, autoCamera: true, lateHints: true, bodyPush: true, shake: true },
+  feel: { buffer: true, autoCamera: true, lateHints: true, bodyPush: true, shake: true, hitStop: true },
 };

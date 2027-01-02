@@ -6,7 +6,7 @@
 //
 // `# name` starts a group; rows are numbered name.1, name.2 ... or name them with `=key`.
 // (mood [1-3][, direction for the voice actor])
-// {extras}: a gesture clip, >listener, @actor, ~phone, ^offscreen, cam=close, face=grin, as="Label", sfx=thud
+// {extras}: a gesture clip, >listener, @actor, ~phone, ~radio, ^off (off screen), cam=close, face=grin, as="Label", sfx=thud, voice=m2, song=lullaby
 import { TUNE } from './tuning.js';
 
 const ROW = /^(?:=([\w-]+)\s+)?([a-z_0-9]+)\s*(?:\(([^)]*)\))?\s*(?:\{([^}]*)\})?\s*:\s*(.+)$/;

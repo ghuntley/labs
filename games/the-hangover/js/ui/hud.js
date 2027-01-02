@@ -1,6 +1,6 @@
 // Everything drawn over the scene during play. Words live at the edges.
 import { PEOPLE, KNACKS, nameOf } from '../core/catalog.js';
-import { overlay } from './overlay.js';
+import { overlay, clearZone } from './overlay.js';
 
 const $ = id => document.getElementById(id);
 export const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -27,7 +27,7 @@ export class Hud {
     const m = this.g?.ui.menu; if (!m) return false; const n = m.items.length;
     if (a === 'up' || a === 'left') this.sel = (this.sel + n - 1) % n; else if (a === 'down' || a === 'right') this.sel = (this.sel + 1) % n;
     else if (a === 'use') { if (m.t > 0.25) this.g.input.pick = this.sel; return true; } else return false;
-    this.mark(); this.g.sound('ui_move'); return true;
+    this.mark(); $('menu').querySelector('.sel')?.scrollIntoView?.({ block: 'nearest' }); this.g.sound('ui_move'); return true;
   }
   mark() { [...$('menu').querySelectorAll('button')].forEach((b, i) => b.classList.toggle('sel', i === this.sel)); }
 
@@ -50,7 +50,7 @@ export class Hud {
       e.className = (s.phone ? 'phone ' : '') + (s.name ? '' : 'narr'); e.replaceChildren(...(s.name ? [b] : []), el('span', '', s.text));
     });
     this.text('caption', x.caption || '');
-    this.when('card', u.card, c => { const e = $('card'); e.hidden = !c; if (c) { e.className = c.kind || ''; e.replaceChildren(el('b', '', c.title || ''), el('p', '', c.text || '')); if (c.paint) { const cv = el('canvas'); cv.width = 320; cv.height = 200; c.paint(cv.getContext('2d'), 320, 200); e.prepend(cv); } } });
+    this.when('card', u.card, c => { const e = $('card'); e.hidden = !c; if (c) { e.className = c.kind || ''; e.replaceChildren(el('b', '', c.title || ''), el('p', '', c.text || '')); if (c.art) { const im = el('img'); im.alt = ''; im.src = this.artUrl ? this.artUrl(c.art) : c.art; e.prepend(im); } if (c.paint) { const cv = el('canvas'); cv.width = 320; cv.height = 200; c.paint(cv.getContext('2d'), 320, 200); e.prepend(cv); } } });
 
     // prompt
     const p = g.cine ? null : u.prompt;
@@ -98,7 +98,7 @@ export class Hud {
 
     // touch buttons
     if (touch) {
-      const acts = u.menu || g.cine ? [] : u.game ? u.buttons || [] : g.free ? ['use', ...(g.party.length > 1 && g.canSwap ? ['swap'] : []), ...(x.knack ? ['clue'] : [])] : [];
+      const acts = u.menu || g.cine ? [] : u.game ? u.buttons || [] : g.free ? ['use', ...(g.party.length > 1 && g.canSwap ? ['swap'] : []), ...(x.knack !== false && KNACKS[g.me?.who] ? ['clue'] : [])] : [];
       const lab = a => u.labels?.[a] || (a === 'use' && p ? 'Use' : a === 'clue' ? KNACKS[g.me?.who]?.label || 'Knack' : VERB[a]);
       this.when('tb', acts.map(a => a + lab(a)).join() + this.c.wantsStick() + !!p, () => {
         for (const [a, b] of Object.entries(this.buttons)) { b.hidden = !acts.includes(a); b.textContent = lab(a); }
@@ -106,8 +106,27 @@ export class Hud {
         $('pad').querySelector('.stick').hidden = !this.c.wantsStick();
       });
     }
+    this.fit(g);
     this.drawPins(g, view);
     this.drawOverlay(g, view, touch);
+  }
+  // Keep stacked text out of the middle of the screen.
+  fit(g) {
+    const low = $('low'), top = $('top'), h = innerHeight, z = clearZone(innerWidth, h);
+    const sig = `${innerWidth}|${h}|${g.ui.sub?.text}|${g.ui.hint}|${!!g.ui.prompt}|${!!g.ui.cue}|${g.ui.menu?.items.length}|${g.ui.meters.length}|${!!g.ui.title}|${g.ui.note?.text}|${g.cine}|${this.c.device}|${g.party.length}|${$('caption').textContent}`;
+    this.when('fit', sig, () => {
+      low.style.removeProperty('--drop'); low.classList.remove('tight'); top.classList.remove('tight');
+      const opts = low.querySelector('.opts'); if (opts) opts.style.maxHeight = '';
+      let r = low.getBoundingClientRect();
+      if (r.height && r.top < z.y1) {
+        const room = Math.max(0, h - r.bottom - 10), over = z.y1 - r.top;
+        low.style.setProperty('--drop', Math.min(room, over) + 'px');
+        r = low.getBoundingClientRect();
+        if (r.top < z.y1) { low.classList.add('tight'); r = low.getBoundingClientRect(); }
+        if (opts && r.top < z.y1) opts.style.maxHeight = Math.max(96, opts.clientHeight - (z.y1 - r.top)) + 'px';
+      }
+      if (top.getBoundingClientRect().bottom > z.y0) top.classList.add('tight');
+    });
   }
   drawPins(g, view) {
     const list = g.cine || !g.ui.show ? [] : g.ui.pins, w = innerWidth, h = innerHeight, box = $('pins');
@@ -119,7 +138,7 @@ export class Hud {
       let edge = !s || s[0] < 0.04 || s[0] > 0.96 || s[1] < 0.08 || s[1] > 0.92;
       if (!s) { const f = g.cam.forward, rx = (at[0] - g.cam.pos[0]) * -f[2] + (at[2] - g.cam.pos[2]) * f[0]; s = [rx > 0 ? 0.96 : 0.04, 0.6]; }
       e.hidden = (edge && (p.extra || p.photo)) || d < 1.2;
-      e.className = 'pin' + (edge ? ' edge' : '') + (p.extra ? ' extra' : '') + (p.photo ? ' photo' : '');
+      e.className = 'pin' + (edge ? ' edge' : '') + (p.extra ? ' extra' : '') + (p.photo ? ' photo' : '') + (g.pulse > 0 ? ' lit' : '');
       e.style.setProperty('--c', PEOPLE[p.need]?.color || '');
       e.style.transform = `translate(${Math.max(0.04, Math.min(0.96, s[0])) * w}px, ${Math.max(0.1, Math.min(0.9, s[1])) * h}px)`;
     });

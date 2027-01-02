@@ -1,5 +1,5 @@
 // Everything that stands or moves in a scene: people, creatures, vehicles and loose things.
-import { PEOPLE, CLIPS, CREATURES, VEHICLES } from './catalog.js';
+import { PEOPLE, CLIPS, CREATURES, VEHICLES, MODEL_SIZE } from './catalog.js';
 import { TUNE } from './tuning.js';
 import { toward, turnToward, wrapAngle, headingTo, flat, offset, follow, clamp } from './math.js';
 
@@ -23,7 +23,8 @@ class Placed {
     return this.g.tween(sec, u => { for (let i = 0; i < 3; i++) this.pos[i] = p0[i] + (p1[i] - p0[i]) * u; this.pos[1] += (o.arc || 0) * 4 * u * (1 - u); this.heading = h0 + dh * u; }, o.ease).then(v => { this.settle?.(); return v; });
   }
   // Ride along with another body at a local offset [right, up, fwd].
-  mount(host, off = [0, 0, 0], turn = 0) { this.halt?.(); this.ride = host ? { host: this.g.find(host), off, turn } : null; if (this.ride) this.follow(); return this; }
+  // With `socket` ('chest', 'R', ...) the view pins this body to that socket of the host's figure.
+  mount(host, off = [0, 0, 0], turn = 0, socket = null) { this.halt?.(); this.ride = host ? { host: this.g.find(host), off, turn, socket } : null; if (this.ride) this.follow(); return this; }
   follow() { const r = this.ride; if (!r) return; if (r.host.gone) { this.ride = null; return; } this.pos = r.host.at(...r.off); this.heading = r.host.heading + r.turn; }
 }
 
@@ -116,6 +117,14 @@ export class Actor extends Placed {
   sit(t, o = {}) { this.place(t, o.heading); this.fixed = true; this.solid = false; this.seat = o.seat ?? 0.45; return this.setPose(o.pose || 'sit'); }
   lie(t, o = {}) { return this.sit(t, { seat: 0.5, pose: 'lie', ...o }); }
   stand(t) { this.ride = null; this.fixed = false; this.solid = true; this.seat = null; this.act = null; this.pose = 'idle'; if (t) this.place(t); return this; }
+  // Be carried by someone, as the baby is in a front carrier. carriedBy(null, at) sets down.
+  carriedBy(host, at) {
+    const old = this.ride?.socket && this.ride.host; if (old) old.mark('carrier', 0);
+    if (!host) return this.stand(at);
+    const h = this.g.find(host); this.fixed = true; this.solid = false; this.leader = null; this.seat = null;
+    h.mark('carrier', 1); this.setPose(this.creature === 'baby' ? 'carried' : 'idle');
+    const k = h.height / 1.8; return this.mount(h, [0, 0.95 * k, 0.28], 0, 'chest');
+  }
   remove() { this.halt(); this.gone = true; this.g.drop(this); }
 
   update(dt) {
@@ -188,7 +197,7 @@ export class Thing extends Placed {
     this.model = d.model || 'box';
     const v = VEHICLES[this.model];
     this.vehicle = !!v;
-    this.size = d.size || v?.size || [0.5, 0.5, 0.5];
+    this.size = d.size || v?.size || MODEL_SIZE[this.model] || [0.5, 0.5, 0.5];
     this.state = d.state ?? (v ? v.states[0] : '');
     this.open = d.open ?? 0;           // 0..1 for doors, lids, trunks
     this.solid = d.solid ?? !!v;
@@ -215,12 +224,19 @@ export class Thing extends Placed {
   // Seat an actor: 0 driver, 1 passenger, 2 and 3 rear.
   seat(actor, i = 0, pose) {
     const a = this.g.find(actor), s = (this.def.seats || VEHICLES[this.model]?.seats || [[0, 0.45, 0]])[i] || [0, 0.45, 0];
+    if (a.creature === 'baby') { // always in a proper car seat
+      a.fixed = true; a.solid = false; a.leader = null; a.seat = null; a.setPose(pose || 'idle');
+      const id = 'carseat:' + a.id, seat = this.g.addThing(id, { model: 'car_seat', solid: false }); seat.mount(this, [s[0], s[1] - 0.08, s[2]]);
+      return a.mount(this, [s[0], s[1] + 0.04, s[2] + 0.02]);
+    }
+    if (a.creature) { a.fixed = true; a.solid = false; a.leader = null; a.setPose(pose || (a.creature === 'tiger' ? 'sleep' : 'idle')); return a.mount(this, [0, s[1] - 0.1, s[2]], Math.PI / 2); }
     a.fixed = true; a.solid = false; a.seat = 0.3; a.leader = null; a.setPose(pose || (i === 0 ? 'sit_drive' : 'sit_ride'));
     return a.mount(this, [s[0], s[1] - 0.3, s[2]]);
   }
   // Put a seated actor on the ground beside their door.
   unseat(actor) {
     const a = this.g.find(actor), side = a.ride && a.ride.off[0] > 0 ? 1 : -1, f = a.ride?.off[2] || 0;
+    this.g.things.get('carseat:' + a.id)?.remove();
     this.sync(); a.stand([...this.g.world.free(this.at(side * (this.size[0] / 2 + 0.5), 0, f)), this.heading]); return a;
   }
   // Drive along points at a steady pace. Scripted; the play module handles player driving.

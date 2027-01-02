@@ -29,14 +29,15 @@ export async function bootCapture(q) {
   const view = await createView(canvas, { tier: q.get('q') || 'high', capture: true, pixelRatio: devicePixelRatio, settings: { shake: 1, flash: 1, motion: 1, dof: 1 } });
   view.R.resize(innerWidth, innerHeight);
   const controls = new Controls(document.getElementById('surface'), document.getElementById('pad'));
-  const hud = new Hud(controls);
+  const hud = new Hud(controls); hud.artUrl = view.assets.url;
   let g = null, camLock = null, log = [];
   const api = {
     view, get g() { return g; }, PLACES, loadChapter,
     async open(id, o = {}) {
       g?.stop(); hud.reset();
       if (o.hud !== undefined) api.hud(o.hud);
-      g = await openSession(view, null, id, { auto: true, ...o, onEvent: e => { if (/line|sound|music|effect|scene|shake/.test(e.type)) log.push({ type: e.type, t: g.clock, name: e.name || e.id || e.line?.id, chapter: e.chapter, text: e.line?.text, who: e.line?.who }); } });
+      const ev = e => { if (/line|sound|music|ambience|effect|scene|shake|loop|energy|cut|game|piece|feat|clue/.test(e.type)) log.push({ type: e.type, t: g.clock, name: e.name || e.id || e.line?.id || e.kind, on: e.on, chapter: e.chapter, text: e.line?.text, who: e.line?.who, sec: e.line?.sec, phone: e.line?.phone, v: e.v, energy: e.energy, o: e.o && { vol: e.o.vol, rate: e.o.rate, audio: e.o.audio, id: e.id } }); };
+      g = await openSession(view, null, id, { auto: true, ...o, onEvent: ev });
       controls.attach(g); if (o.touch) { controls.device = g.input.device = 'touch'; }
       await api.settle(); return api.state();
     },

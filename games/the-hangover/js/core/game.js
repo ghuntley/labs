@@ -41,6 +41,10 @@ export class Game {
     this.placeId = null; this.variant = ''; this.placeDef = null;
     this.control = false; this.cine = false; this.skipping = false; this.ui = this.blankUi(); this.views = [];
     this.clues = [];
+    this.assist = o.assist || 0;              // 0..1 helping hand from friends online
+    this.holdToMash = !!o.holdToMash;         // the player prefers holding to repeated tapping
+    this.shared = o.shared || null;           // Set of shareKey()s friends online have done
+    this.knackWait = 0; this.pulse = 0; this.stopLeft = 0;
   }
   blankUi() { return { goal: '', pins: [], prompt: null, hint: '', sub: null, menu: null, cue: null, title: null, note: null, card: null, timer: null, meters: [], game: null, buttons: null, labels: null, show: true }; }
 
@@ -101,7 +105,7 @@ export class Game {
     for (const k of FX_CHANNELS) this.fx[k] = 0;
     this.fxTo = {}; this.pace = this.paceTo = 1; this.paceLeft = 0;
     this.control = this.cine = this.skipping = false; this.canSwap = true; this.gaitLimit = null;
-    this.cam.reset(); this.input.clear(); this.views = []; this.buffered = 0; this.swapWait = 0;
+    this.cam.reset(); this.input.clear(); this.views = []; this.buffered = 0; this.swapWait = 0; this.pulse = 0; this.stopLeft = 0; this.ownKnack = false; this.secret = [];
     this.emit('clear');
   }
   enter(i) {
@@ -330,6 +334,10 @@ export class Game {
     const id = ++this.loopN, l = { id, name, o, set: p => { Object.assign(l.o, p); this.emit('loopSet', { id, o: l.o }); }, stop: () => { if (this.loops.delete(id)) this.emit('loopStop', { id }); } };
     this.loops.set(id, l); this.emit('loop', { id, name, o: l.o }); return l;
   }
+  // A held sound from HUMS. o: { at, pos, vol, rate, load, follow: body }. Returns { set(o), stop() }.
+  hum(name, o = {}) { if (o.follow) o = { ...o, follow: this.find(o.follow) }; return this.loop(name, { ...o, audio: true }); }
+  // Freeze the action for an instant on a heavy hit.
+  hitStop(sec = 0.08) { if (TUNE.feel.hitStop && !this.skipping) this.stopLeft = Math.max(this.stopLeft, Math.min(0.25, sec)); }
   sound(name, o = {}) { if (this.skipping) return; if (o.at !== undefined) o = { ...o, pos: [...this.where(o.at).pos] }; this.emit('sound', { name, o }); }
   music(id, o = {}) { this.musicId = id; if (o.energy !== undefined) this.energyNow = o.energy; this.emit('music', { id, ...o }); }
   energy(v) { this.energyNow = clamp(v); this.emit('energy', { v: this.energyNow }); }
@@ -423,6 +431,9 @@ export class Game {
     }, { real: true, kind: 'menu', bot: inp => { inp.pick = o.auto ?? first; }, end: () => { if (this.ui.menu === m) this.ui.menu = null; } }).then(i => { this.sound('ui_ok'); return i; });
   }
 
+  // Non-blocking list for use inside a minigame. Read the choice from input.pick; pass null to close.
+  offer(items, o = {}) { this.ui.menu = items ? { title: o.title || '', items: items.map(c => (typeof c === 'string' ? { text: c } : c)), t: 1, limit: 0, kind: o.kind || 'talk', live: true } : null; return this.ui.menu; }
+
   // ------------------------------------------------------------ goals
   goal(text, at, o = {}) { this.ui.goal = text || ''; this.ui.pins = at == null ? [] : [{ at }]; this.goalT = 0; this.lateHint = o.hint || ''; if (text) this.emit('goal', { text }); }
   hint(text, sec = 5) { this.ui.hint = text || ''; this.hintT = text ? sec : 0; }
@@ -469,9 +480,11 @@ export class Game {
     this.unskip();
     const keys = Object.keys(items);
     if (o.text !== undefined) this.goal(o.text, null, o);
-    const pins = this.ui.pins = keys.filter(k => items[k].at != null && !items[k].hidden).map(k => ({ at: items[k].at, key: k, need: items[k].need, extra: !!items[k].extra }));
+    const pins = this.ui.pins = keys.filter(k => items[k].at != null && !items[k].hidden).map(k => ({ at: items[k].at, key: k, need: items[k].need, extra: !!items[k].extra, up: items[k].up }));
+    const secret = this.secret = keys.filter(k => items[k].at != null && items[k].hidden).map(k => ({ at: items[k].at, key: k, need: items[k].need, extra: !!items[k].extra, up: items[k].up, found: true }));
     let shown = null;
     return this.job((dt, j) => {
+      if (o.interrupt?.()) return { value: null };
       if (!this.me || this.cine) return false;
       let best = null, bd = Infinity;
       for (const k of keys) {
@@ -500,8 +513,9 @@ export class Game {
         if (it.need && this.me.who !== it.need) { const f = this.party.find(p => p.who === it.need); if (f) { this.become(f); j.route = null; } }
         if (it.at == null || this.botGo(it.at, j, (it.r ?? TUNE.useRadiusM) * 0.7)) { if (j.t > 0.15) inp.tap('use'); }
       },
-      end: () => { if (this.ui.prompt === shown) this.ui.prompt = null; if (this.ui.pins === pins) this.ui.pins = []; if (o.text !== undefined && !o.keep) this.ui.goal = ''; },
+      end: () => { if (this.ui.prompt === shown) this.ui.prompt = null; if (this.ui.pins === pins) this.ui.pins = []; if (this.secret === secret) this.secret = []; if (o.text !== undefined && !o.keep) this.ui.goal = ''; },
     }).then(async k => {
+      if (k === null) return null;
       const it = items[k]; this.sound(it.sound || 'ui_ok'); this.emit('used', { key: k, id: it.id || (typeof it.at === 'string' ? it.at : k) });
       if (it.at != null && this.me && !this.me.fixed && this.where(it.at).body !== this.me) this.me.turn(this.where(it.at).pos);
       if (it.act) await this.me.play(it.act);
@@ -514,10 +528,12 @@ export class Game {
     const left = { ...items }, need = o.count ?? Object.values(items).filter(i => !i.extra).length; let n = 0;
     const shared = this.shared; // keys friends online have already done
     while (n < need && Object.keys(left).length) {
-      for (const k of Object.keys(left)) if (o.share !== false && n < need && shared?.has(this.shareKey(k)) && !left[k].extra && !left[k].solo) { const it = left[k]; delete left[k]; n++; if (it.clue) this.clue(it.clue); await (it.shared || o.onShared)?.(k, this); }
+      const theirs = k => o.share !== false && n < need && shared?.has(this.shareKey(k)) && !left[k].extra && !left[k].solo;
+      for (const k of Object.keys(left)) if (theirs(k)) { const it = left[k]; delete left[k]; n++; this.stats.helped++; if (it.clue) this.clue(it.clue); await (it.shared || o.onShared)?.(k, this); }
       if (n >= need || !Object.keys(left).some(k => !left[k].extra)) break;
       const label = o.text ? (need > 1 ? `${o.text} (${n}/${need})` : o.text) : undefined;
-      const k = await this.pick(left, { ...o, text: label, keep: true });
+      const k = await this.pick(left, { ...o, text: label, keep: true, interrupt: shared ? () => Object.keys(left).some(theirs) : null });
+      if (k === null) continue;
       const it = left[k]; delete left[k];
       if (it.extra) this.points(TUNE.pointsExtra, 'extra'); else { n++; this.emit('shared', { key: this.shareKey(k) }); }
       if (it.run) await it.run(this, k);
@@ -531,18 +547,36 @@ export class Game {
   // A hidden snapshot from the lost night. Optional; runs alongside the scene.
   photo(id, at, o = {}) {
     const key = `${this.chapter.id}/${id}`; if (this.photos.has(key)) return;
+    o = { ...(this.chapter.photos?.find(p => p.id === id) || {}), ...o };
     const t = this.addThing('photo:' + id, { model: 'snapshot', at, size: [0.15, 0.02, 0.1], solid: false });
-    const pin = { at: t, photo: true };
+    const pin = { at: t, photo: true, up: 0.4 };
     const stop = this.every(() => {
       if (!this.free || this.ui.game) return;
       const d = flat(this.me.pos, t.pos);
-      if (d < 6 && !this.ui.pins.includes(pin)) this.ui.pins.push(pin);
+      if ((d < 6 || (this.pulse > 0 && d < 25)) && !this.ui.pins.includes(pin)) this.ui.pins.push(pin);
       if (d < (o.r ?? 1.3)) {
         stop(); t.remove(); this.ui.pins = this.ui.pins.filter(p => p !== pin);
         this.photos.add(key); this.stats.photos++; this.points(TUNE.pointsPhoto, 'photo'); this.sound('photo'); this.flash(0.25);
-        this.note(o.text || 'Lost photo found', 3, 'photo'); this.emit('photo', { key });
+        this.note(o.title || o.text || 'Lost photo found', 3, 'photo'); this.emit('photo', { key, title: o.title || '', text: o.text || '' });
       }
     });
+  }
+
+  // The current friend's knack: lights up everything worth a look, hidden things included.
+  // A set piece that wants the button for itself sets g.ownKnack = true and listens for 'knack'.
+  knack() {
+    const a = this.me; if (!a) return;
+    const k = KNACKS[a.who]; this.emit('knack', { actor: a, knack: k?.id });
+    if (this.ownKnack || this.ui.game) return;
+    if (this.knackWait > 0) { this.sound('ui_no'); return; }
+    if (this.host.knack?.(this, a, k?.id) === true) return;
+    this.knackWait = TUNE.knackCooldownSec; this.pulse = TUNE.knackPulseSec;
+    this.sound('knack'); this.effect('sparkle', { pos: a.chest, color: 0xffd27a });
+    a.play({ phil: 'look_around', stu: 'think', alan: 'sniff', doug: 'look_around' }[a.who] || 'look_around', { upper: true });
+    for (const p of this.secret || []) if (!this.ui.pins.includes(p)) this.ui.pins.push(p);
+    const near = this.ui.pins.filter(p => !p.photo).sort((p, q) => a.distTo(p.at) - a.distTo(q.at))[0];
+    if (near) { a.watch(near.at); this.after(1.5, () => a.watch(null)); this.note(near.need && near.need !== a.who ? `${nameOf(near.need)} should see that` : `${k?.label || 'Hunch'}: over there`, 2); }
+    else this.note('Nothing else catches your eye', 1.6);
   }
 
   // A timed press. kind: 'tap' | 'mash' | 'hold'. Resolves 'perfect' | 'good' | 'miss'.
@@ -550,14 +584,14 @@ export class Game {
   async react(o = {}) {
     this.unskip();
     const kind = o.kind || 'tap', action = o.action || 'use';
-    const win = (o.sec ?? TUNE.promptWindowSec) * (this.easy ? 1.6 : 1) * (kind === 'tap' ? 1 : 2.2);
+    const win = (o.sec ?? TUNE.promptWindowSec) * (this.easy ? 1.6 : 1) * (1 + this.assist * 0.3) * (kind === 'tap' ? 1 : 2.2);
     const c = this.ui.cue = { kind, action, label: o.label || '', t: 0, sec: win, p: 0, zone: 0.65 };
     this.sound('tick'); if (o.slow) this.slow(o.slow);
     const r = await this.job((dt, j) => {
       c.t = j.t; const hit = this.input.take(action);
       if (kind === 'tap') { c.p = j.t / win; if (hit && j.t > 0.08) return { value: Math.abs(j.t - win * c.zone) <= TUNE.promptPerfectSec ? 'perfect' : 'good' }; }
-      if (kind === 'mash') { if (hit) c.p += 1 / (o.count || 8); if ((this.opts.holdToMash || this.easy) && this.input.held[action]) c.p += dt * 0.7; c.p = clamp(c.p - dt * 0.06); if (c.p >= 0.97) return { value: j.t < win * 0.6 ? 'perfect' : 'good' }; }
-      if (kind === 'hold') { c.p = clamp(c.p + (this.input.held[action] || (this.opts.holdToMash && (c.on ||= hit)) ? dt / (o.hold ?? 1) : -dt)); if (c.p >= 1) return { value: 'good' }; }
+      if (kind === 'mash') { if (hit) c.p += 1 / (o.count || 8); if ((this.holdToMash || this.easy) && this.input.held[action]) c.p += dt * 0.7; c.p = clamp(c.p - dt * 0.06); if (c.p >= 0.97) return { value: j.t < win * 0.6 ? 'perfect' : 'good' }; }
+      if (kind === 'hold') { c.p = clamp(c.p + (this.input.held[action] || (this.holdToMash && (c.on ||= hit)) ? dt / (o.hold ?? 1) : -dt)); if (c.p >= 1) return { value: 'good' }; }
       return j.t >= win ? { value: this.easy && !o.once ? 'good' : 'miss' } : false;
     }, {
       real: true, kind: 'react',
@@ -565,7 +599,7 @@ export class Game {
       end: () => { this.ui.cue = null; this.input.release(action); if (o.slow) this.slow(1); },
     });
     if (r === 'miss') { this.sound('miss'); if (o.fail) return this.fail(o.fail); await o.onMiss?.(); return o.once ? r : this.react(o); }
-    this.sound(r); this.points(r === 'perfect' ? TUNE.pointsPerfect : TUNE.pointsGood, 'react'); if (r === 'perfect') this.stats.perfect++;
+    this.sound(r); this.points(r === 'perfect' ? TUNE.pointsPerfect : TUNE.pointsGood, 'react'); if (r === 'perfect') { this.stats.perfect++; this.emit('feat', { kind: 'perfect', n: 1 }); }
     return r;
   }
 
@@ -575,7 +609,8 @@ export class Game {
     const f = this.host.games?.[kind];
     if (!f) { this.warn(`unknown set piece ${kind}`); return this.now({ grade: 1, won: true }); }
     this.unskip();
-    return f(this, spec);
+    this.emit('piece', { kind, on: true });
+    return Promise.resolve(f(this, spec)).then(r => { this.emit('piece', { kind, on: false, result: r }); return r; });
   }
   // The building block for set pieces.
   // def: { kind, state, setup(s,g), step(s,dt,g,input) -> result | undefined, bot(s,input,g,dt), end(s,g),
@@ -607,7 +642,8 @@ export class Game {
     }
     if (this.paceLeft > 0 && (this.paceLeft -= rdt) <= 0) this.paceTo = 1;
     this.pace = follow(this.pace, this.paceTo, 8, rdt);
-    const dt = this.skipping ? rdt * 4 : rdt * this.pace;
+    let dt = this.skipping ? rdt * 4 : rdt * this.pace;
+    if (this.stopLeft > 0) { this.stopLeft -= rdt; if (!this.skipping) dt *= 0.05; }
     this.dt = dt; this.time += dt; this.clock += rdt;
     if (this.state === 'play') { this.stats.time += rdt; this.sceneT += rdt; }
     for (const k in this.fxTo) { const v = follow(this.fx[k], this.fxTo[k], k === 'flash' ? 7 : 4, rdt); if (Math.abs(v - this.fxTo[k]) < 0.004) { this.fx[k] = this.fxTo[k]; delete this.fxTo[k]; } else this.fx[k] = v; }
@@ -619,7 +655,9 @@ export class Game {
       if (this.canSwap && opts.length > 1 && this.swapWait <= 0) { this.become(opts[(i + 1) % opts.length]); this.swapWait = TUNE.swapCooldownMs / 1000; this.sound('swap'); }
       else if (opts.length > 1 || this.party.length > 1) this.sound('ui_no');
     }
-    if (inp.hit.clue && this.free) this.emit('knack', { actor: this.me, knack: KNACKS[this.me.who]?.id });
+    this.knackWait -= rdt;
+    if (this.pulse > 0 && (this.pulse -= rdt) <= 0) { this.pulse = 0; this.ui.pins.splice(0, this.ui.pins.length, ...this.ui.pins.filter(p => !p.found)); }
+    if (inp.hit.clue && this.state === 'play' && (this.free || this.ui.game)) { try { this.knack(); } catch (e) { return this.crash(e); } }
 
     for (const t of this.things.values()) t.update(dt);
     for (const a of [...this.actors.values()]) if (!a.gone) a.update(dt);
@@ -641,6 +679,7 @@ export class Game {
     const u = this.ui;
     for (const k of ['title', 'note']) if (u[k] && (u[k].t += rdt) > u[k].sec) u[k] = null;
     if (u.card) u.card.t += rdt;
+    if (u.menu?.live) u.menu.t += rdt;
     if (this.hintT > 0 && (this.hintT -= rdt) <= 0) u.hint = '';
     if (u.goal && this.free && TUNE.feel.lateHints && this.lateHint && (this.goalT += rdt) > TUNE.hintAfterSec) { this.hint(this.lateHint, 7); this.goalT = 0; }
     this.cam.update(this.skipping ? dt : rdt);

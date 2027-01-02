@@ -59,7 +59,7 @@ for (const [id, base] of Object.entries(shared)) {
 }
 
 const known = (list, extra = []) => new Set([...list, ...extra]);
-const VOCAB = { sound: known(C.SOUNDS), effect: known(C.EFFECTS), loop: known(C.EMITTERS), music: known(C.MUSIC), ambience: known(C.AMBIENCE), look: known(C.LOOKS) };
+const VOCAB = { sound: known(C.SOUNDS), effect: known(C.EFFECTS), loop: known(C.EMITTERS), hum: known(C.HUMS), music: known(C.MUSIC), ambience: known(C.AMBIENCE), look: known(C.LOOKS) };
 
 for (const act of ACTS.filter(mine)) {
   const mod = await import(`../../games/the-hangover/js/story/${act}/index.js`);
@@ -90,8 +90,10 @@ for (const act of ACTS.filter(mine)) {
         assert.ok(l.text.length <= 240, `${k}: split lines over 240 characters`);
         assert.ok(!BANNED.test(l.text), `${k}: "${BANNED.exec(l.text)?.[0]}" breaks the content rules`);
         if (l.gesture) assert.ok(C.CLIPS[l.gesture] || CLIP_INFO[l.gesture], `${k}: unknown gesture ${l.gesture}`);
+        if (l.voice) assert.ok(C.EXTRA_VOICES.includes(l.voice) || C.PEOPLE[l.voice], `${k}: unknown voice ${l.voice}`);
         if (l.face) assert.ok(C.FACES.includes(l.face), `${k}: unknown face ${l.face}`);
       }
+      for (const p of ch.photos || []) assert.ok(p.id && p.title, 'photos need id and title');
       for (const s of ch.scenes) { assert.ok(s.title, `${s.id}: title`); if (s.place) assert.ok(PLACES[s.place], `${s.id}: unknown place ${s.place}`); }
       const r = await autoplay(ch, { quick: true, limit: 240 });
       assert.equal(r.state, 'done', `${r.scene}: ${r.error?.stack || r.why || JSON.stringify(r.stuck)}`);

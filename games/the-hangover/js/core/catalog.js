@@ -45,6 +45,8 @@ export const PEOPLE = {
 };
 // Speakers without a body of their own.
 export const VOICES = { narrator: '', singer: 'Singer', crowd: 'Crowd', radio: 'Radio' };
+// Generic speakers. Give each one a voice from this pool with {voice=m2} and a label with {as="Cabbie"}.
+export const EXTRA_VOICES = words('m1 m2 m3 m4 f1 f2 f3 old_m old_f kid1 kid2 teen1 teen2');
 export const nameOf = id => PEOPLE[id]?.name ?? VOICES[id] ?? id;
 export const PACK = ['phil', 'stu', 'alan', 'doug'];
 
@@ -130,24 +132,36 @@ export const VEHICLES = {
 export const CREATURES = {
   tiger: { size: [0.7, 1.05, 2.4], clips: words('idle walk run stalk sit lie sleep wake roar swipe pounce eat groom') },
   chicken: { size: [0.25, 0.42, 0.4], clips: words('idle walk run peck flap') },
-  baby: { size: [0.3, 0.5, 0.3], clips: words('idle happy sleep fuss carried') },
+  baby: { size: [0.3, 0.5, 0.3], clips: words('idle happy sleep fuss carried wave clap') },
 };
 // Hand-held things. Origin at the grip, +Z forward, +Y up.
 export const ITEMS = words(`phone keys wallet cash cash_stack card envelope receipt ticket paper clipboard book notepad pen shades camera pager
   bottle beer champagne shot_glass cocktail coffee mug water juice soda pizza almonds steak tongs pepper
   ring ringbox tooth cigar shoes bracelet photo frame cap calendar garment_bag suitcase duffel satchel money_bag chips chip dice cards
-  bat crowbar taser cuffs radio flashlight remote jacket pillow bouquet cake_slice tray rope extinguisher`);
+  bat crowbar taser cuffs radio flashlight remote jacket pillow bouquet cake_slice tray rope extinguisher candy gum bottle_baby teddy plate glass_wine map lighter marker`);
 // Free-standing shared models. Origin at the base centre.
-export const MODELS = words('mattress luggage_cart covered_cart statue chair_burnt bottle_pins champagne_bottle bottle_empty pizza_box chips_pile cards_house balloon cone barrier trash_can hydrant slot_machine blackjack_table craps_table piano luggage wedding_chair table_round');
+export const MODELS = words('mattress luggage_cart covered_cart statue chair_burnt bottle_pins champagne_bottle bottle_empty pizza_box chips_pile cards_house balloon cone barrier trash_can hydrant slot_machine blackjack_table craps_table piano luggage wedding_chair table_round car_seat stroller high_chair');
+// Approximate [width, height, depth] of shared models, used when a thing gives no size.
+export const MODEL_SIZE = {
+  mattress: [1.5, 0.25, 2], luggage_cart: [0.65, 1.9, 1.15], covered_cart: [0.75, 1.5, 1.6], statue: [1.2, 3, 1.2], chair_burnt: [0.55, 0.95, 0.55],
+  bottle_pins: [0.8, 0.3, 0.8], champagne_bottle: [0.1, 0.32, 0.1], bottle_empty: [0.08, 0.28, 0.08], pizza_box: [0.4, 0.05, 0.4], chips_pile: [0.25, 0.1, 0.25],
+  cards_house: [0.3, 0.3, 0.15], balloon: [0.35, 1.6, 0.35], cone: [0.35, 0.7, 0.35], barrier: [1.8, 1, 0.5], trash_can: [0.55, 0.95, 0.55], hydrant: [0.4, 0.8, 0.4],
+  slot_machine: [0.7, 1.8, 0.7], blackjack_table: [2.6, 0.95, 1.4], craps_table: [1.8, 0.95, 4], piano: [1.6, 1, 2], luggage: [0.5, 0.7, 0.3],
+  wedding_chair: [0.45, 0.9, 0.45], table_round: [1.6, 0.76, 1.6], car_seat: [0.45, 0.6, 0.65], stroller: [0.55, 1.05, 0.85], high_chair: [0.5, 1, 0.55],
+};
 
 // One-shot effects and lasting emitters.
 export const EFFECTS = words('dust puff sparks glass debris splinters paper feathers confetti cash chips splash spill fizz cork flash hit zap exhaust skid pop sparkle');
 export const EMITTERS = words('smoke steam dust_motes heat_haze fountain sprinkler siren_lights neon_glow tv_glow flies embers confetti_fall bubbles tumbleweed spotlights');
 
 // ------------------------------------------------------------ sound (js/sound)
-export const MUSIC = words('none title roadtrip swagger arrival rooftop morning mystery sneak panic caper chase lounge sentimental menace heist triumph desert race wedding party credits');
+export const MUSIC = words('none title roadtrip swagger arrival rooftop morning mystery sneak panic caper chase lounge sentimental menace heist triumph desert race wedding party credits ballad lullaby chant');
+// Tempo of each cue in beats per minute. The score is written to these and rhythm games follow them.
+export const TEMPO = { title: 96, roadtrip: 124, swagger: 108, arrival: 112, rooftop: 92, morning: 76, mystery: 100, sneak: 104, panic: 140, caper: 120, chase: 150, lounge: 100, sentimental: 72, menace: 84, heist: 116, triumph: 120, desert: 80, race: 156, wedding: 84, party: 120, credits: 116, ballad: 96, lullaby: 80, chant: 112 };
 export const AMBIENCE = words('none suburb interior school highway desert gas_station lobby villa corridor rooftop_night rooftop_day pool strip_day strip_night hospital chapel apartment station impound casino mansion garden reception car elevator');
-export const SOUNDS = words(`ui_move ui_ok ui_back ui_no goal clue found photo swap checkpoint win fail tick good perfect miss
+// Held sounds for g.hum(name, { at, vol, rate, load }). Engines and sirens of moving cars play by themselves.
+export const HUMS = words('engine siren wind crowd_murmur fountain sprinkler hum tv_static heartbeat tension crane alarm piano_vamp');
+export const SOUNDS = words(`knack cheer ui_move ui_ok ui_back ui_no goal clue found photo swap checkpoint win fail tick good perfect miss
   step step_run cloth body_fall whoosh punch slap bonk thud shove grab oof
   door_open door_close door_slam knock doorbell lock elevator phone_ring phone_buzz dial hangup voicemail camera_shutter keys zipper paper cash register
   glass_clink gulp pour cork bottle_break glass_break crunch rummage drawer switch beep buzzer
