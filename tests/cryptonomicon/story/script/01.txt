@@ -1,0 +1,379 @@
+// Directed script. "page mood[,mood]" directs the narration of that page.
+// "who|mood|line" is spoken after the narration; "^who" before it, "~who" between its runs. An optional fourth field directs the actor.
+6 urgent
+wiley|shout|Hang on tight, Corporal! Two more blocks!|shouting over a roaring engine
+shaftoe|wry|Easy, Wiley. I'm trying to finish a poem up here.|lounging, unbothered, amused
+7 tense
+wiley|nervous|Look at all those porters. The whole street's packed solid!|alarmed, anxious, raising his voice
+shaftoe|firm|Captain says we don't stop. Not for anything.|grim and unyielding, shouting over the engine
+8 urgent,awe
+shaftoe|awe|Would you look at that. It's snowing money in Shanghai.|laughing in disbelief and wonder
+9 story,curious
+10 wonder
+organist|warm|Three weeks, my boy, and you have the whole fugue. Come along. I'll show you what lives behind the pipes.|delighted and kindly, inviting
+11 story,curious
+12 curious,warm
+~alan|excited|Oh, I say, that's a lovely problem! Hand me that sprocket for a moment.|delighted, bursting with excitement
+~lawrence|curious|Thanks, Al. What is that thing you're building?|grateful and genuinely curious
+alan|proud|A machine for the zeta function. And please, do call me Alan.|proud and friendly, gently correcting
+13 wry
+= Three friends ride abreast deep into the New Jersey pines. / At a disappointing fire tower they camp by a rusty pond and argue over who wrote Principia Mathematica.
+~lawrence|curious|So when do we get to the Pine Barrens?|naive, hopeful curiosity
+~rudy|wry|Lawrence, we have been riding through them for an hour.|bone dry
+14 think
+rudy|smug|Forgive me, Alan, but Leibniz had this idea two centuries before your Mr. Russell.|smug, condescending politeness
+alan|joke|Rudy, take this stick. Poke him whenever he drifts off.|mischievous, joking with a grin
+15 curious
+lawrence|flat|Two and two make four. Why write a whole book about it?|bluntly literal
+alan|excited|Because, Lawrence, people believed mathematics was simply the physics of bottlecaps!|exasperated and excited
+16 think
+rudy|think|So which is it? Do we discover the truth, or do we merely play a game with symbols?|pensive, probing philosophically
+17 tense,excited
+alan|excited|You see the trap? A statement that declares it cannot be proved!|thrilled, gleeful at the paradox
+18 curious,awe
+~alan|sly|I'm not telling you the answer. Work it out for yourself.|sly and teasing, withholding
+lawrence|awe|That's no sunrise. Something enormous is burning out there.|slowly realizing, awed
+19 awe,excited
+lawrence|excited|I've got it. The programs are just like organ presets!|a sudden eureka
+20 think
+lawrence|warm|Then there's a reason for people after all. Some things no machine can do.|moved, quietly hopeful
+alan|firm|I'm afraid I disagree. Our brains are Turing machines too.|polite but firm disagreement
+21 wry
+examiner|weary|Ten pages on one boat, son? Give this one the glockenspiel.|bored, unimpressed
+22 calm
+24 story,wry
+~gate|warm|Good afternoon, sir. The flight to Manila is boarding now.|bright, polite and professional
+avi|joke|Relax, Randy. I found you a hotel, and you don't even have to marry anybody.|teasing an old friend
+25 think
+avi|firm|The office goes inside the old walls. Trust me on this one.|firm, brooking no argument
+26 firm
+avi|resolve|Find exponential growth. Choose networking. And never, ever give up control.|laying down commandments
+27 story
+immig|firm|Randall Lawrence Waterhouse. Purpose of your visit, sir?|brusque and officious
+randy|nervous|I'm here on business. Telecommunications, mostly.|awkward and a little nervous
+28 curious
+29 excited
+avi|excited|Poor or rich, it doesn't matter. Either way, Randy, we win!|gleeful, triumphant
+30 resolve
+randy|resolve|Bring me a bottle of the good red. I think I'm done with California.|resigned, then quietly decisive
+31 grave
+32 surprise
+~shaftoe|shout|Hey, Goto! Catch! Something to remember me by!|shouting cheerfully across the water
+goto|joke|And a farewell gift for you, my friend! Good luck, Bobby Shaftoe!|laughing and calling back
+33 tense
+shaftoe|sly|A dare's a dare. Watch and learn, boys.|cocky, sly grin
+34 tense
+navylt|cold|It is seaweed. Nothing more.|sullen and dismissive
+shaftoe|joke|Yes sir. But what kind of seaweed, sir?|mock innocent, needling
+navylt|angry|Pay for your food and get out!|furious, barking an order
+35 wry
+goto|warm|I believe that was calabash. Are you hurt very badly?|friendly and apologetic, concerned
+shaftoe|joke|Only my pride. Say, could you teach me how you did that?|wincing but grinning
+36 sly
+shaftoe|joke|Sergeant Frick! Let me shine those boots for you, seeing as you've forgotten how!|mocking loudly for the crowd
+frick|angry|You're asking for trouble, Corporal.|seething, growling a threat
+37 tense,smug
+shaftoe|smug|Two days to Manila, Sarge. Think you can swim that far?|smug and taunting, straining
+frick|fear|All right, all right! Pull me back up!|panicking, begging
+38 awe,warm
+39 nervous,tender
+glory|joy|Bobby! Is that really you down there?|overjoyed, calling down from above
+shaftoe|tender|It's me, Glory. Gosh, those cheekbones of yours.|lovestruck and bashful
+40 warm,tense
+pascual|warm|Sit down, Corporal. Your uncle Jack speaks very highly of you.|gracious and hospitable
+mrspascual|nervous|Tell us truthfully. There won't be a war, will there?|anxious, pleading for reassurance
+shaftoe|nervous|I sure hope not, ma'am.|uneasy, hedging politely
+41 sly,tender
+glory|tender|Carry me up these stairs, Bobby. Every single one.|playful and tender
+42 awe,grave
+= The stones crossed the Pacific as ballast in the Manila galleons, laid one upon another over many years. / Later, beneath the seawall, sirens sound and searchlights rise.
+~glory|awe|All these stones crossed the ocean as ballast. Now carry me down, so you remember.|wistful wonder, then tender
+shaftoe|grave|Those are sirens. It's war, baby.|quiet, grim realization
+43 wry,awe
+bellman|warm|Welcome to the Manila Hotel, sir. Allow me to take your bag. My, it is heavy!|courteous, then comically surprised
+randy|wry|Technical books. Sorry about that.|sheepish and dry
+44 wry
+45 weary
+46 think
+avi|firm|Four thousand and ninety-six bits, Randy. And keep it on a floppy.|insistent and precise
+47 grave
+= Key length is itself a message, hinting at a planning horizon of a century.
+^randy|curious|Avi, how long do these secrets have to last?|puzzled, curious
+^avi|grave|For as long as men are capable of evil.|quiet and deadly serious
+48 warm,curious
+loeb|nervous|I have a few more loan requests. Well, rather a lot of them.|sheepish, wheedling
+49 excited
+50 excited,nervous
+avi|excited|A thousand dollars for your program, Randy. What do you say?|eager and persuasive
+loeb|sly|Before I sign anything, I think my father's firm should review the terms.|sly, cagey and calculating
+51 angry,weary
+chester|wry|Half? He wants half for a stack of library books? Have another stout, man.|incredulous, then consoling
+52 sad,warm
+avi|warm|Randy, I look forward to the day we work together again. As friends.|sincere, heartfelt warmth
+53 curious,fear
+bandsman|shout|Those aren't ours! Get down, Waterhouse!|shouting in terror
+54 fear,urgent
+bandsman|urgent|We're getting under way! Keep clear of the rail!|urgent, shouting over the deck
+55 think,wry
+lawrence|think|I believe our society is going to have to rethink a few things.|dazed, understated musing
+56 curious
+schoen|firm|Thirty numbers, gentlemen. Tell me what they say.|intense and demanding
+57 think,joke
+58 excited
+schoen|story|One if by land, two if by sea. An early use of binary, you see.|relishing a clever lecture
+lawrence|shout|Attack Pearl Harbor, December seventh!|blurting it out in triumph
+59 proud
+schoen|warm|Get this man a copy of the Cryptonomicon. And a desk by the coffee.|delighted, brisk approval
+60 awe,grave
+61 tense
+62 grave
+63 wry
+randy|joke|I'm the beard. Avi's the suit.|shrugging, self-mocking
+64 wry,sad
+65 story,wry
+66 wry
+jon|nervous|So, uh, what does everyone think of the Information Superhighway?|awkwardly filling a silence
+67 smug,angry
+kivistik|smug|And how many slums will they bulldoze to build this superhighway of yours?|smug, sneering condescension
+randy|angry|Nobody's bulldozing anything. It's just a metaphor!|exasperated, losing patience
+kivistik|cold|All discourse is metaphor, Mr. Waterhouse.|icy condescension
+68 firm
+= Randy argues that uninformed opinion on technical matters is worthless, and that he learned TCP/IP from textbooks on his own.
+^randy|firm|Who decides it's a bad metaphor? I do.|blunt, defiant and exasperated
+charlene|cold|Randy, why don't you tell everyone what your father does?|cold and pointed, setting a trap
+69 cold,relief
+~charlene|smug|And his father before him?|smug, pointed challenge
+~randy|weary|He was a mathematician.|defeated, muttering
+= The whole table waits for Randy's answer. / Then the case is treated as closed. Tomas lectures Randy on privilege until dinner arrives, and ten minutes later Avi's page comes through.
+70 urgent,warm
+glory|relief|You brought me home, Bobby. Look, the whole family is here.|relieved and joyful
+71 sad,warm
+jack|warm|Don't you worry, Bobby! I'll come check on you in a few days!|calling cheerfully across the water
+72 fear,grief
+73 wry
+calesa|joke|Sir! Sir! Why walk in this heat? My horse is very fast!|calling out persistently
+randy|weary|I like walking. Really. You've been following me for fifteen minutes.|tired and polite through gritted teeth
+74 curious
+75 calm
+76 awe
+= On a rare clear day Randy sees Corregidor forty miles off and recalls the signal fire that announced the Acapulco galleon. He calls Avi.
+randy|smug|Avi. I get it now. Lines of sight.|quietly pleased with yourself
+avi|joke|Well. It seems you've figured me out.|chuckling, pleased
+77 weary,wonder
+root|calm|Lie still, brother. You are safe for the moment.|soft and soothing
+78 grave
+^root|curious|And what exactly is a Marine Raider?|curious, mildly amused
+^shaftoe|weary|Like a Marine. Only more so.|weak but wry
+= The stranger watches from the mountain and radios the good guys in code. Islanders salvage the drums, crosses rise on the beach, and Enoch Root carries Shaftoe into the jungle.
+79 wry,warm
+avi|wry|In Mexico the trees are smothered in plastic bags. Progress, Randy.|sardonic and wry
+80 grave,awe
+81 excited
+avi|proud|Ladies and gentlemen, allow me to show you where the story of Manila's wealth began.|grand, charming showmanship
+carson|warm|Mary Ann Carson. I hear you have quite a film for us.|polished, friendly confidence
+82 awe
+83 excited
+amy|firm|Grab my hand. Welcome aboard the Glory. Watch your step.|brisk and friendly
+84 sly
+amy|sly|You can pay me back in information. So what's really going on here?|sly, probing bargain
+randy|nervous|It's all in the press release, more or less.|nervous, evasive
+85 story
+amy|smug|An epiphyte grows on another plant. I do know a few things.|smug, teasing
+86 wry
+amy|wry|Not bad. I'd say that story was worth three packs of cigarettes.|amused and approving
+87 weary,surprise
+reagan|warm|Easy there, son. Have a cigarette. All right, boys, roll the film!|soothing, then brisk and commanding
+88 wry
+reagan|warm|What advice would you give a young Marine heading into combat?|earnest, polished interviewer
+shaftoe|flat|Kill the one with the sword first. Because he's got a sword.|flat, utterly serious
+89 wry,sad
+reagan|weary|Cut! Well. That was a real morale booster.|exasperated, deflating
+raider|shout|Keep moving! Get around that headland!|shouting urgently in battle
+90 tense
+major|cold|Sergeant, explain this gung-ho business to us.|cold, disdainful
+shaftoe|firm|It means all together, sir. I have no excuse, sir.|stiff, clipped, holding back anger
+91 think,wry
+shaftoe|wry|If the lizard was in my head, sir, then what bit that fella in half?|dry and pointed
+92 sly
+colonel|sly|Recruiting is out. But we have something very special in mind for you.|sly and conspiratorial
+93 firm
+colonel|proud|The Corps fought hard for this. Make those British boys look second rate.|proud, blustering
+94 wry,think
+95 wonder
+96 urgent
+royalmarine|angry|Oi! Mind where you're walking, Yank!|barking angrily
+97 wry,surprise
+mainguy|warm|Ah, Commander Waterhouse. Do come in and sit down.|grand and genial
+98 think
+don|curious|Dr. Schoen compares you to Turing. Is that fair?|dry, probing skepticism
+lawrence|nervous|No, sir. I wouldn't say that at all.|flustered, modest
+99 tense
+mainguy|grave|We must keep up the appearance of randomness.|grave and weighty
+lawrence|think|Then the man we have to fool is Rudolf von Hacklheber.|slowly realizing, uneasy
+100 curious,wry
+lawrence|excited|Twenty-seven oh one is thirty-seven times seventy-three. Mirrored primes!|delighted, rapid-fire
+don|wry|Quite. Make it twenty-seven oh two.|dry, unimpressed
+101 story
+amy|proud|That's my dad in the pictures. Douglas MacArthur Shaftoe.|proud, matter-of-fact
+102 curious
+amy|firm|Ernesto, bring her five degrees to starboard.|crisp, confident command
+ernesto|calm|Five degrees to starboard. Coming around.|calm and steady
+103 story
+104 wry,curious
+amy|wry|Cable work? That's just making license plates. So why are you in business, anyway?|teasing, probing
+105 curious,tense
+randy|think|Faleiro was Magellan's cosmographer. He stayed behind and went mad.|musing, a little ominous
+106 grave
+107 wry
+108 wry,warm
+doug|warm|Randall Waterhouse. Doug Shaftoe. The uniform was easier than finding a tuxedo.|hearty, amused charm
+109 sly
+doug|firm|Hire me for your surveys. Whatever I find down there, I'll tell you, and we'll share it.|direct and businesslike
+110 tense
+doug|cold|One condition. Hubert Kepler never hears a word about it.|low and hard
+randy|nervous|I'll pass that along to Avi.|cautious, noncommittal
+111 curious
+commuter|wry|First time on the Underground, is it? Mind the doors.|dry, amused
+112 wry
+113 wry
+114 awe
+rafguard|firm|Papers, sir. Hut Eight? Right you are, through you go.|brisk and dutiful
+115 warm
+chattan|warm|Welcome, Waterhouse. We could have used you in Algiers.|warm, gracious welcome
+lawrence|flat|Thank you, sir. The unit number is wrong, by the way.|politely literal
+116 wry
+robson|weary|Twenty-seven oh two. That's weeks of restencilling, that is.|groaning good-naturedly
+chattan|joke|Splendid. I shall enjoy teasing the Prof about it.|amused, chuckling
+117 curious
+chattan|curious|So how would you hide such an anomaly from our friend in Berlin?|curious, testing him
+118 think
+119 sly
+chattan|smug|A few bizarre anomalies, and everything looks perfectly normal. Precisely what our squad is up to.|pleased, knowing satisfaction
+120 grave
+121 story
+ethridge|nervous|Well, Sergeant? Does he fit the checklist?|fussy and anxious
+shaftoe|flat|Blond, blue eyes. One tattoo, sir.|flat, deadpan report
+122 excited
+ethridge|joy|Griselda! That's perfect! Absolutely perfect!|squeamish delight
+123 sly
+ethridge|firm|Paint every stencil, Sergeant. Every last one.|fussy, insistent
+124 surprise
+root|sly|Lieutenant Enoch Root. A twenty-seven oh two kind of chaplain.|sly, enigmatic amusement
+125 wry
+shaftoe|sly|Dutch or German missionaries, mixed up with Australians. Am I close?|sly, fishing for an answer
+root|surprise|That is uncomfortably close, Sergeant.|surprised, then amused
+126 tense
+root|think|Does it trouble you, not knowing why we do this?|gentle, probing
+shaftoe|weary|On Guadalcanal I knew why. I was trying to stay alive.|weary and bitter
+127 wry
+root|calm|Perhaps I can help you find out why.|calm, quietly intriguing
+128 wry
+root|wry|Others might call you paranoid, Sergeant.|wry, gently teasing
+shaftoe|wry|Others can call me what they like, padre.|dry and unbothered
+129 urgent
+= Their sandblasted Dakota bristles with antennas like Station Alpha's. / After many false starts waiting for an empty sky, they load Hott and fly toward a rendezvous with Rommel.
+~shaftoe|shout|Now! No, wait! Hold it! All right, now go!|frantic, contradictory shouting
+130 awe
+wren|firm|The latest decrypts, sir. El Alamein is ours.|crisp, with restrained pride
+131 grave
+132 wry
+alan|angry|The human voice is hopelessly redundant. One simply cannot encrypt it properly.|frustrated and indignant
+133 think
+lawrence|think|With a hundred and one links, it takes a hundred and one turns.|working it out, fascinated
+134 excited
+135 think,sad
+alan|sad|I'm off to Bell Labs, Lawrence. That's why they sent for you.|wistful, subdued
+136 angry
+alan|angry|The way those fools squandered Ultra at Midway! It beggars belief.|outraged
+137 wry,tense
+alan|weary|Two bars of silver, buried somewhere here. I may have forgotten about magnetic declination.|rueful and exasperated
+138 tense,wry
+alan|grave|It's the men in the field I worry about.|grave, worried
+139 wry
+root|calm|Those peaks are not the Alps, Sergeant. Do try to rest.|calm, gently reassuring
+140 tense
+141 fear
+142 surprise,wry
+bpilot|relief|Thank heavens. The poor chap hasn't a scratch on him.|relieved, absurdly earnest
+shaftoe|surprise|Him? You're worried about him?|incredulous and offended
+143 urgent
+bpilot|firm|We have to be spotted by a convoy before we make the delivery.|brisk, matter-of-fact
+root|firm|I'll take it from here, Sergeant.|calm, quiet authority
+144 grave
+root|grief|They broke my code. The islanders who helped us paid for it.|quiet, heavy guilt
+145 proud
+shaftoe|wry|So this is Malta. Everybody's wearing our number.|wry, bemused
+146 wry
+eb|curious|Why does Avi wear ski goggles indoors?|baffled, curious
+randy|wry|Long story. Wait for the boot screen.|dry, knowing amusement
+147 story
+cantrell|warm|John Cantrell. Good to finally meet in person.|warm but reserved
+148 wry
+beryl|joke|Sorry I'm late. Twelve startups and I still can't beat traffic.|breezy and cheerful
+149 excited
+avi|excited|Forget the flowchart. Look at the map. Short hops, island to island.|excited, urgent persuasion
+150 curious
+eb|curious|This is radar mapping. But why do you need software people?|puzzled, inquisitive
+151 proud
+tom|firm|I build the big installations. Where's this all going, Avi?|gruff and impatient
+avi|proud|Right here. The Sultanate of Kinakuta.|proud, dramatic reveal
+152 awe
+= Avi has been helping Kinakuta's telecom minister draft a new law. Cantrell sees it first.
+cantrell|awe|You're starting a data haven.|slowly dawning, awed
+avi|sly|The sultan is starting it. We're just going to make money from it.|sly, conspiratorial smile
+153 wonder
+rider|urgent|Fresh intercepts coming through! Stand clear!|breathless, hurried
+154 curious
+155 wonder
+156 warm
+packard|warm|All sections, is it? Do come in. This is where the intercepts arrive.|friendly and welcoming
+157 tense
+packard|urgent|Priority traffic from Rommel. The key changes at midnight, so we'd best be quick.|urgent, brisk
+158 think
+packard|joke|Give the string a good pull and off it goes to Hut Three.|cheerful and playful
+159 awe
+160 grave
+randy|grave|Thirty-five hundred men. That's where they're going.|grave and somber
+161 wry
+162 wry
+homeguard|curious|And whereabouts in the States are you from, then?|nosy, suspicious curiosity
+lawrence|nervous|South Dakota, sir. More or less.|awkward, hedging
+163 proud
+woadmire|proud|Caesar himself failed on our shores. What hope has Hitler?|bombastic, grandiose pride
+164 nervous
+lawrence|nervous|It's for direction finding. Their ciphers are, uh, quite unbreakable.|nervous, unconvincing lie
+165 joke
+woadmire|joke|Put up your aerials, then. Mind the lightning. And the ice storms in August!|booming jovial laughter
+166 weary
+ausguard|wry|Looking for something, Major? Try the far end of the last pier.|laconic, amused
+comstock|weary|It's always the far end of the last pier.|weary, grumbling
+167 joy
+comstock|joy|Well, I'll be. The Electrical Till Corporation!|overjoyed disbelief
+168 curious
+furu|warm|Excuse me. Did you happen to see the site for the Ministry of Information?|polite, courteous
+randy|nervous|I, uh, completely forgot to look.|embarrassed, sheepish
+169 warm
+furu|warm|Goto Furudenendu, of Goto Engineering. May I offer you a ride?|gracious and courteous
+170 awe
+171 awe
+steve|shout|Hard hat on, and stay close to me! It gets loud in here!|shouting over heavy machinery
+tom|proud|Welcome to the Crypt, Randy. Mind the conveyor.|proud, gruff welcome
+172 curious
+tom|curious|The Japanese filled this shaft with rocks. There's an office at the bottom.|intrigued, matter-of-fact
+173 wonder
+174 grave
+= McGee's memoir runs on long after V-J Day. His company disarmed the bypassed garrison, and under a full moon the islanders, once enslaved to dig the cavern and build the airfield, took their revenge on the prisoners.
+175 calm
+176 tense
+flanagan|whisper|Sarge, that sign said Rome. We're in Italy!|hushed, alarmed whisper
+shaftoe|whisper|Keep your head down, Flanagan.|tense, hushed whisper
+177 tense
+benjamin|nervous|We just sit here transmitting until the Germans show up?|anxious, incredulous
+shaftoe|weary|Those are the orders. Don't ask me why.|weary, resigned
+178 fear
+179 wry
+flanagan|joke|Nice throw, Sarge! The Packers could use you.|laughing and cheering
+180 tense
+root|grave|The papers on that poor butcher were written in German.|grave and ominous
+181 tense
+shaftoe|nervous|Convoys that hadn't even sailed yet. How could anybody know that?|uneasy, suspicious
