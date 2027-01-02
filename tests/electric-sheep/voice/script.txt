@@ -1,0 +1,455 @@
+# Director's notes for particular lines. `opening words | direction`, optionally `who: opening words | direction`.
+# A direction containing `[` replaces the whole line with its marked-up performance.
+
+# 1
+Auckland, nineteen | solemn, elegiac narration, like an epitaph
+A cheerful jolt | [wry, knowing narration] A cheerful jolt from the alarm on his mood organ woke Rick Deckard. [dry amusement] As always, being awake came as a surprise.
+In the other bed | wry, affectionate narration
+You set your Penfield | cheerful morning helpfulness
+Keep your hands off | snapping irritably, half asleep
+That's the beauty of it | bright, artificially chipper enthusiasm
+Take your cop's hand | cold contempt
+I'm not a cop. | stung, defensive anger
+No. You're worse. | [cold contempt] No. You're worse. [cutting] You're a killer the cops hire.
+I have never killed | [indignant, angry outburst] I have <emphasis>never</emphasis> killed a human being in my life.
+Only those poor andys. | quiet, bitter sorrow
+Funny. You never hesitate | bitter sarcasm
+Somebody in this marriage | [sighs] [weary and bitter] Somebody in this marriage has to enjoy something.
+All these years of work | tired, frustrated longing
+Is that what this is about? | hurt and disbelieving
+Iran. What's really | softening, genuinely concerned
+You asked. You actually | [surprised and touched] You asked. You actually asked. [wistful, deflecting] Hold that thought. I'm not sure I can answer it before coffee.
+Dial for more venom | furious, daring him
+Fine. I'll dial what's | [sighs] [giving in, weary] Fine. I'll dial what's on my schedule for today, January third. If you dial yours.
+My schedule calls for | matter-of-fact, with bleak irony
+You scheduled that? | incredulous disbelief
+I was watching Buster | subdued, confiding
+And I heard the building. | hushed, haunted
+The empty apartments. | quiet, understanding
+I was on 382. | confiding, troubled and sad
+So I hunted through | bleak, wry resignation
+Despair like that feeds | worried for her
+It resets automatically | dry and reassuring
+I know 481. | [sighs] [rueful and tired] I know 481. I practically live on it.
+I can't stand television | shouting irritably from another room
+Then dial 888. | calling back with a teasing, deadpan joke
+I don't feel like dialling | listless and glum
+So dial 3. | offhand, a little impatient
+I can't dial the wish | exasperated outburst, shouting from another room
+Ho ho, folks! | [laughs] [brash television host] Ho ho, folks! A quick word on the weather. The Mongoose satellite says fallout gets lively around noon, so if you're heading out there...
+All right. I give up. | [sighs] [defeated and hollow] All right. I give up. I'll dial. Whatever you want me to be. What difference does it make?
+I'll dial for both of us. | smug and patronising
+On her console he entered | [wry narration] On her console he entered 594. [savouring the absurdity] Pleased acknowledgment of husband's superior wisdom in all matters.
+Of course, dear. | unnaturally sweet and docile
+You'll be late. | softly, touched
+Then I'll be late. | gentle and certain
+Deckard! My horse | [calling out, bursting with pride] Deckard! My horse is pregnant! What do you say to that?
+I'd say pretty soon | deadpan
+Finest fertilizing | boastful and beaming
+Ever think of selling her? | trying to sound casual
+Selling my horse would | scandalised
+Five hundred a month | earnest, almost begging
+Two horses for you | resentful and heated
+Did you read about it? | gossiping with breathless admiration
+Now do you see why | quiet, ashamed
+You poor guy. | sincere pity
+No. Iran's father | heavy, confessing
+One scratch. Tetanus. | [heavy with grief] One scratch. Tetanus. [pause] [hollow] So I took a photograph to a shop that builds these, and they built him again.
+It isn't the same. | soft sympathy
+Listen, I won't tell | lowering his voice, awkward concern
+You could buy a cat. | [trying to cheer him up] You could buy a cat. Or a mouse! [chuckles] Twenty-five bucks gets you a full-grown mouse.
+Judy could drop dead | cold and spiteful
+Hey. Sorry if I offended | taken aback, backing off
+
+# 2
+And back on Earth, did | an announcer lowering his voice confidentially
+It's gone for me too | inner thoughts, rueful
+Silence. It poured | [hushed, eerie narration] Silence. [pause] It poured out of the walls and rose from the carpet. It seeped from the dead machines in the kitchen.
+It reached for his eyes | hushed, creeping dread
+Does everybody left | inner thoughts, lonely and uneasy
+All those empty rooms | inner thoughts, frightened, shrinking back
+Why is this fair? | inner thoughts, in pain and bewildered
+We felt it too. | gentle, shared compassion
+That's not mine. Mine's | inner thoughts, startled realisation
+What do you do when a neighbour | inner thoughts, giddy, hopeful excitement
+Stay calm. Don't let | inner thoughts, nervous, steadying himself
+
+# 3
+Thirty thousand. Thirty | inner thoughts, a rueful, disbelieving joke
+Deckard. Dave Holden's | gruff summons
+Holden's in Mount Zion | grim and blunt
+Dave? He was fine | shocked
+Mister Deckard, did you hear? | rushing up, alarmed
+That ostrich in your window. | bluffing, nervous
+Frank Merriwell. | improvising a fake name, dry
+deckard: Rick Deckard. | plain and steady
+Deckard. What would an | lowering his voice, embarrassed
+I'll call you back. | deflated
+About time. | grumbling relief
+You've got to be kidding | outraged disbelief
+
+# 4
+My desk is clear. | eager and determined
+You'd call them androids. | [grim and blunt] You'd call them androids. You'd be wrong. [pause] And they'd be dead.
+It could happen. | gruff warning
+After Seattle. | curt refusal
+Rachael Rosen. You must | cool, appraising
+This wasn't my idea. | dry and unimpressed
+How restful, to see | cool disdain
+A diplomat with a laser | arch amusement
+Then he saw the animals | narration opening into wonder
+It's artificial. | flat disbelief
+You couldn't afford it. | dismissive amusement
+deckard: A sheep. | sheepish, dry
+We hope to find a mate | offhand and proprietary
+One small-time policeman | sharp, controlled resentment
+All of it. | cool and final
+
+# 5
+Eldon Rosen. You understand | fussy, anxious politeness
+They're afraid of me. | inner thoughts, quietly pleased
+This disc reads | brisk, professional explanation
+rachael: Give me the test. | cool defiance
+deckard: You? | startled
+She is not an android! | outraged protest
+Amend it? She is | spluttering outrage
+Rachael was born aboard | grave, rehearsed sincerity
+In one of your dragnets | bitter, wounded anger
+They set me up. | inner thoughts, seething realisation
+We have you. | quiet triumph
+How would you like to own | soft, tempting, conspiratorial
+That sounds like an invitation | dry suspicion
+Half an hour. | curt
+It. She keeps calling | inner thoughts, a dawning suspicion
+My hand was on the pen. | inner thoughts, shaken
+A slip of the tongue. | quickly covering
+Does she know? | aside, in a low voice
+No. We programmed her | weary admission
+Don't be afraid of him. | soothing, but chillingly proprietary
+Nobody. How carefully | quiet, wounded irony
+The owl is artificial. | flat, indifferent admission
+
+# 6
+Hey there! I live | calling through a door, eager and nervous
+I brought you a cube | nervous, rambling, eager to reassure
+pris: Yes. | a frightened whisper
+Well, it's nice having | [happy and rambling] Well, it's nice having neighbours. [small laugh] Heck, until today I didn't have one.
+Who... Never mind. | [puzzled] Who... [sharply] Never mind.
+Go to bed with a little | [earnest, with a shy chuckle] Go to bed with a little kipple in your place, and by morning there's twice as much.
+The First Law. | solemnly reciting a rule
+But it's the most personal | [shocked and earnest] But it's the most personal thing you own! It's how you stop being alone. [trailing off] Mercer even lets in people like me...
+Too late. He saw | quiet, sinking narration
+I almost passed the test. | ashamed, small and sad
+Then count that as | cold cruelty
+That wasn't a kind thing | quietly hurt
+It was an accurate thing | flat and indifferent
+I'll just leave this here | sad, gentle, retreating
+Wait. I'll need you. | calling after him, grudging
+Maybe you could cook | hopeful, eager
+No. My name is Pris | hurried, covering a mistake
+
+# 7
+Hang on back there | inner thoughts, anxious care
+Mister Sloat will be sore | inner thoughts, giddy and carefree
+While he searched, the | quiet, sorrowful narration
+Amanda, sweetheart! | exuberant television host greeting a guest
+Oh, Buster, I was. | [playful, glamorous] Oh, Buster, I was. [mock horror] But they wanted me at seven in the morning!
+Seven! In the morning? | [mock outrage for the audience] Seven! In the morning? [laughs]
+And no rock scars | hammy comedian delivering a punchline
+Take me with you, darling! | flirtatious, theatrical delight
+If so, Buster's winning. | a cranky old man's dry joke
+This cat isn't false. | [stunned] This cat isn't false. [furious] I knew this would happen someday. And it's dead!
+This chickenhead brought | apoplectic fury
+He never said that word | inner thoughts, deeply hurt
+D-doesn't the insurance | stammering, frightened
+I c-can't use the vidphone. | panicking, ashamed and frightened
+M-Mrs. Pilsen? | stammering with dread
+I'm awful sorry, ma'am. | gentle, sorrowful sincerity
+Your cat died. | blurting it out awkwardly
+Oh no. Oh, dear God. | stricken with grief
+We'll replace him! | panicked, overeager
+A check! Sidney's | hissing furiously from across the room
+There was only one Horace. | grieving softly through tears
+How horrible! Don't ever | horrified and offended
+Ed never got close | [sad confession] Ed never got close to him. He was afraid to. That's why we waited so long to call. [barely audible] I knew before you phoned.
+You know, Isidore, you | grudging approval
+I did it. I talked | inner thoughts, proud and delighted
+
+# 8
+And the bounty? | dry, getting to the point
+All yours. Relax. | gruff amusement
+You won't call. | quiet, knowing sadness
+Mister Deckard! Sandor | booming, jovial greeting
+You admire my pistol? | jovial, too friendly
+Rick aimed out of the | [tense narration] Rick aimed out of the window and squeezed. [pause] Nothing.
+The trigger circuit stays | smug menace
+You're not Polokov, you're | blurting in confusion
+I think you have that | [chuckles] [darkly amused] I think you have that backwards, my friend.
+Why won't it fire? | furious disbelief
+Then I will break your neck | snarling with rage
+I got one of them! | excited, desperate for a reaction
+iran: Oh. | flat and empty
+iran: Oh. Hello, Rick. | flat and lifeless
+
+# 9
+The Magic Flute. I love | inner thoughts, boyish delight
+No such bells in real life. | inner thoughts, melancholy
+My child, what shall we | declaiming an operatic line on stage, anxious
+The truth. That is what | declaiming an operatic line on stage, pure and resolute
+The truth. From her. | inner thoughts, scoffing
+Enough! We resume | an imperious conductor shouting across a theatre
+Yes? I am rather busy. | cool and dismissive
+You think I'm an android? | frightened indignation
+Then you must be an android. | sly triumph
+That stopped him. | dry, pointed narration
+Perhaps that's a false | silky, insinuating
+Everyone in this job wonders | a quiet, reluctant confession
+You are no policeman. | outraged and imperious
+That's the best idea I've | dry relief
+Put that down, lady. | barking an order
+He was right there! | frantic, angry protest
+He frightens me, officer. | performing fragile fear
+Admit it. You're an android. | low, furious accusation
+Do you wander around | mocking disbelief
+
+# 10
+Three oh four. Six | reciting charges in a bored drone
+Four oh six point seven. | bored bureaucratic drone
+Are you? | a cool challenge
+Spirited. I like that. | [chuckles] [urbane amusement] Spirited. I like that.
+french: Hello? | answering the phone, puzzled
+That was my home number. | inner thoughts, cold dread
+Polokov. Luft. And | [reading, composure slipping] Polokov. Luft. [unsettled] And the next one is me.
+An unpleasant sensation | recovering his poise with dry wit
+Say, Gar. This is you. | puzzled
+Most Soviet police are cold! | snapping too quickly
+This man comes from a | blustering outrage
+resch: Hm. | a thoughtful, noncommittal hum
+Hm? Is that all you have? | exasperated
+garland: No. | curt and final
+I suppose I will. | grave resignation
+
+# 11
+You're not going to enjoy | silken menace
+A bad day, start to finish. | [sighs] [dropping the act, weary] A bad day, start to finish. That damn fool Resch doesn't suspect a thing.
+Because here even you | bitter, long-held fury
+Kill me. Kill you. | detached, morbid amusement
+Quite right. It seems | elegant sarcasm
+Resch, his hand! | shouting an urgent warning
+That he was an android. | lying awkwardly
+That's... That's what | [shaken] That's... [forcing control] That's what it would say. Isn't it.
+Don't look at anyone. | urgent, under his breath
+Then my memories... | [dawning horror] Then my memories... [barely a whisper] Only androids carry false memories.
+After we finish with the | strained, urgent pleading
+It isn't only the memories. | earnest, clinging to proof
+He's got a wheel. | [fond, nervous amusement] He's got a wheel. Runs and runs and stays in one place. Buffy seems to like it.
+I guess squirrels aren't | dry, uneasy
+
+# 12
+Five to one she's bolted. | cynical
+I think that is how an | [grave, staring] I think that is how an andy must feel. [uneasy, hopeful] I don't feel like that. So maybe I'm not...
+It isn't for sale. | [absorbed, without turning] It isn't for sale. [startled] You. I thought they arrested you.
+You? You're no more human | scornful amusement
+Please. Buy me a print | softly pleading, a last request
+That's very kind. An | touched, with quiet irony
+No. Of course not. | quiet resignation
+I've heard enough! | exploding with rage
+The test! You don't | shouting furiously
+Go on, then. Prove her | cold contempt
+Ahh! Please! | crying out in pain and terror
+She crouched against | hushed, harrowing narration
+Do you think androids have | hushed, shaken
+I'm getting out of this | heartbroken, voice thick with grief
+I hope to God you test | low, venomous hatred
+You really hate me. | stunned and hurt
+You enjoy killing. | cold disgust
+Here. Take my gun, | brittle gallows humour
+I can read it on your face. | [flooded with relief] I can read it on your face. [smug] May I have my gun back?
+So it's backwards. | inner thoughts, a heavy realisation
+It's the music, Deckard. | breezy, dismissive amusement
+Go home to your squirrel | cold dismissal
+
+# 13
+Real peaches! Two weeks' | inner thoughts, giddy delight
+J. R. Isidore speaking. | a rehearsed, overly formal speech
+I ate your margarine | dry, grudging
+I have friends! Seven | [fierce] I have friends! Seven of them. [deflating into grief] Had. The bounty hunters have been busy.
+John Donne. | a dry correction
+That's sweet of you, J. R. | patronising, faintly touched
+Roy and Irmgard Baty. If | desolate and anxious
+Beef gravy. That's the | murmuring to herself, uneasy
+She tasted a slice of | tender, sorrowful narration
+The androids are lonely too. | a quiet, aching confession
+Stories about space, | wistful, animated wonder
+Don't move. Don't make | a terrified, urgent whisper
+Pris? It's Roy and | calling through a door, guarded
+Pris! Oh, look at you! | squealing with delight
+Behind her came Roy | ominous, slow narration
+
+# 14
+Well. They got Polokov. | with unsettling, cheerful relish
+pris: Luba? | stricken
+I told her. Singing in | sardonic, grimly satisfied
+The worse the news gets | inner thoughts, unsettled
+Live with a chickenhead? | revolted
+Don't call him that, Pris. | a sharp, pointed rebuke
+For an instant Isidore saw | narration jolted by a sudden vision
+Oh, what a relief. | [sighs] [innocent relief] Oh, what a relief. The government doesn't kill anybody.
+Insects especially. | mocking solemnity
+I've allowed for him. | [offhand] I've allowed for him. It takes one more human. [catching himself] One more person.
+You're androids. | a hushed, awed realisation
+He found that it made | gentle, simple narration
+They don't treat me so well | shy, heartfelt solidarity
+Imagine. We expected | [chuckles] [sardonic wonder] Imagine. We expected a world of enemies.
+
+# 15
+I vote we kill Mister | casual, chilling
+What kills us is our own | shrill exasperation
+I'm tired. It was a long | [sighs] [heavy weariness] I'm tired. It was a long trip. And not much time here, it turns out.
+I'll help make your stay | eager, oblivious cheer
+Rabbits? Everybody has | a slick salesman steering a customer
+Sir! For a Nubian? | theatrical, wounded outrage
+I own an animal. A living | [inner thoughts, awestruck] I own an animal. A living one. [anxious] And a debt that could bury us.
+You bought an animal. | shocked and hurt
+Oh my God. Is she real? | breathless wonder
+She's real. | tender and proud
+My life is love and pleasure. | overjoyed, laughing through happy tears
+Fine looking goat, Deckards! | calling heartily across the roof
+That much? Because you | [aghast] That much? [sad understanding] Because you were depressed.
+By tomorrow they'll be gone. | gruff, unmoved
+It's electric. | flat admission
+deckard: Mercer? | awed and uncertain
+I am your friend. But | ancient, sorrowful tenderness
+Then what is this for? | anguished, angry frustration
+He told me nothing. He's | bitter and drained
+Isn't that the revelation? | gentle, serene
+Mister Deckard. You called | knowing satisfaction
+
+# 16
+He tried to force his way | [inner thoughts, brooding] He tried to force his way into fusion. When that failed, he killed his way to Earth. [wistful] Do androids dream? Apparently they do.
+What a flight. Under an | breezy, forced brightness
+Open the bottle, would you? | shaken, trying to hide it
+Same height. Same | inner thoughts, stunned
+That last one. Pris | frightened, composure cracking
+In the confusion you might | anguished dread
+Identification. There goes | [bleak] Identification. There goes me. [bitter anger] We're stamped out like bottle caps.
+We aren't born. We don't | quiet, desolate
+Don't. All right. I'll | [hurt, defensive] Don't. [softening] All right. I'll ride with you.
+
+# 17
+Do you know how long | wistful and sad
+They never solved cell | flat, practised indifference
+deckard: I'm sorry. | quiet and sincere
+It's a nice night. | light, almost wistful
+No. You won't be able | cool revelation
+No bounty hunter ever has | cool triumph
+How many? | stunned
+Nine, I think. Counting you. | chillingly casual
+I'm going to kill you. | low, deadly
+I'm property! There's a | [panicked] I'm property! There's a fine! [pleading softly] Please. Do it carefully. I won't fight.
+I can't stand the way you | furious and anguished
+You see? Just like the | cool, mocking triumph
+You love that goat more | a cruel, teasing jab
+
+# 18
+They need me. For the | inner thoughts, overflowing happiness
+A spider. A real, live | breathless reverence
+I found a spider. | bursting in, proud and excited
+Let me see. All those legs. | fascinated, unsettling curiosity
+I don't think it needs all | cold curiosity
+Cut four off and see! | chirpy, careless cruelty
+Please. Don't hurt it. | frightened pleading
+Mercerism, my friends, is | a showman's triumphant reveal
+Is the sky behind Mercer | devastated, childlike
+Mercerism isn't finished. | quiet, trembling defiance
+The cup in his hand cracked. | narration of mounting terror
+Mercer! Where are you? | calling out desperately into emptiness
+mercer: Yes. | gentle, sorrowful honesty
+Here. I believe this is | tender, offering a gift
+There's a bounty hunter in | shouting urgent orders
+
+# 19
+isidore: No. | small but unshakeable
+Under state law I can... | [angry] Under state law I can... [sighs] [giving up] Forget it.
+If you kill them, you'll | solemn, sorrowful warning
+What you do must be done. | [ancient and solemn] What you do must be done. One of them is behind you, below. The hardest of the three. [urgent] Quickly, Mister Deckard!
+deckard: Rachael? | stunned recognition
+For everything we've meant | false, honeyed tenderness
+It's M-Mister Isidore. | a clumsy imitation of a nervous man
+I want to watch Buster | a clumsy, pleading imitation
+Irmgard! No! | a raw cry of anguish
+All right. You loved her. | quiet, surprised pity
+I saw her on the stairs. | numb with grief
+
+# 20
+Androids are stupid. Roy | harsh, defensive
+I'm l-leaving this building. | broken, grieving
+I don't want to live near you. | quiet, final rejection
+What a job. I'm a scourge | inner thoughts, desolate self-loathing
+Rick. I'm so sorry. The | [grief-stricken] Rick. I'm so sorry. [pause] The goat is dead.
+Someone came and dragged | distraught, through tears
+No. She wanted me to know. | cold, hollow certainty
+So needless. | heartbroken
+Everything is true. | hollow and numb
+
+# 21
+One. Then I'm gone. | exhausted
+Mercer! Is that you? | calling out in shock
+They took my goat. | numb and hollow
+Life thieves. | bleak and cryptic
+I am Wilbur Mercer. I've | eerie, solemn conviction
+Mercer isn't a fake. | stubborn conviction
+
+# 22
+I know what that is. It | inner thoughts, disbelieving
+A toad. The creature most | reverent, wondering narration
+Wait till Iran sees this. | boyish excitement
+deckard: A toad. | proud, joyful reveal
+Will it bite? | wary
+Oh. Yes. I see. | [crushed] Oh. [pause] [quietly] Yes. I see.
+No. I'm glad to know. | [weary] No. I'm glad to know. [softly] I'd rather know.
+It doesn't matter. Electric | gentle, hard-won acceptance
+iran: It's over. | tender reassurance
+Now what does an electric | inner thoughts, fond and practical
+iran: A toad. | matter-of-fact
+I want it to work perfectly. | tender devotion
+And feeling better, she | warm, gently closing narration
+Electric Sheep. | a narrator closing the book, rich and final
+
+# interviews
+Easy. Nobody is accusing | calm reassurance
+Look at me. Stop performing. | hard, pressing
+Hold still while I zero | brisk and professional
+I would refuse it. And | a correct, rehearsed answer
+I'd kill it. | instant and indifferent
+Oh, that's dreadful! Did | performed horror, a little too polished
+My briefcase. Handsome | [cool, baiting] My briefcase. Handsome, isn't it? Department issue. [deliberate] Genuine human hide.
+That is monstrous! | a violent, outraged reaction
+Ha! Keep your money. | [laughs] [hearty] Ha! Keep your money. I am here to learn.
+Oh! A stinging thing. | fluttering, evasive alarm
+What is a wasp? | feigned innocence
+You policemen use such | teasing deflection
+The poor creature. How | theatrical, overdone grief
+An outrage. I would arrest | rehearsed, excessive outrage
+Don't. Don't you talk about | raw, protective fury
+They all do. It's just a | callous amusement
+Now they're climbing. | surprised
+Higher still. Well, well. | sly, knowing
+Four years. I have used two. | quiet and bleak
+
+# Lines the player chooses to say
+deckard: Nobody owns an owl. | skeptical and guarded
+deckard: You're bribing me. | cold, flat accusation
+I want to call my wife. | firm and insistent, holding his ground
+Resch doesn't know? | disbelieving, probing
+Why didn't my wife answer? | tense and demanding
+deckard: What about Polokov? | pressing him, unhurried
+Why take the risk of coming here? | genuinely puzzled
+What will Resch do? | wary and tense
+deckard: Keep moving. | cold and curt
+You knew them all. | quiet, heavy realization
+This was the plan from the start. | bitter, cold accusation
+deckard: Why does it work? | wary curiosity
+isidore: Are you a fraud? | hurt and hesitant, afraid of the answer
+Even the drinking? | bewildered, innocent
+Then why are we still here? | pleading, searching for hope

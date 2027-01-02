@@ -197,6 +197,16 @@ buildNpmPackage {
     # Burn Vector's sortie clock and combat ledger.
     mkdir -p $out/games/afterburner/js
     cp ${../games/afterburner/js/rules.js} $out/games/afterburner/js/rules.js
+    # Electric Sheep's shared checkpoint and save format.
+    es=$out/games/electric-sheep/core
+    mkdir -p "$es"
+    cp ${../games/electric-sheep/core/net.js} "$es/net.js"
+    cp ${../games/electric-sheep/core/suspects.js} "$es/suspects.js"
+    cp ${../games/electric-sheep/core/bank.js} "$es/bank.js"
+    cp ${../games/electric-sheep/core/vk.js} "$es/vk.js"
+    cp ${../games/electric-sheep/core/rng.js} "$es/rng.js"
+    cp ${../games/electric-sheep/core/tuning.js} "$es/tuning.js"
+    cp ${../games/electric-sheep/core/rpg.js} "$es/rpg.js"
     # Ready Player One's world boss clock and save format.
     mkdir -p $out/games/ready-player-one/core
     cp ${../games/ready-player-one/core/live.js} $out/games/ready-player-one/core/live.js
