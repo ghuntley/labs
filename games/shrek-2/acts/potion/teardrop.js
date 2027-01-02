@@ -73,12 +73,12 @@ export default chapter({
       off();
       await g.cinema(async () => {
         donkey.leader = null; sit(shrek); donkey.place([-3.2, 0, 6.2]); donkey.turn(shrek, true); puss.place([-1.5, 0, 9.5]); puss.turn(shrek, true);
-        cam(g, { pos: [-4.6, 1.5, 11], look: [-4.7, 1.1, 5.4], fov: 42, dur: 4, to: { pos: [-4.8, 1.45, 10.3] } });
+        cam(g, { pos: [-3.6, 1.35, 11.6], look: [-5.0, 1.05, 5.3], fov: 32, dur: 4, to: { pos: [-3.9, 1.3, 10.9] }, on: [shrek, donkey] });
         await g.say('rock.1');
         await g.talk(L('rock', 2, 4), { shots: ['close', 'close', 'medium'] });
         g.cam.frame(puss, 'full', { from: shrek, zoom: 1.3 }); await g.say('rock.5', { move: 'point' });
         shrek.lookAt(puss); donkey.lookAt(puss); donkey.emote('angry');
-        cam(g, { pos: [-5.5, 1.5, 11.5], look: [-3.8, 0.9, 7], fov: 48 }); await g.wait(0.8);
+        cam(g, { pos: [-5.2, 1.3, 12.4], look: [-3.6, 0.9, 7], fov: 42 }); await g.wait(0.8);
         g.cam.frame(puss, 'medium', { from: shrek, zoom: 1.2 }); await g.say('rock.6', { move: 'shrug' }); donkey.emote('neutral');
         await g.talk(['rock.7', 'rock.8'], { shots: ['two', 'close'] });
         cover(g, shrek, 'close', { dur: 2.5, push: 0.1 }); g.music('wonder', { level: 0.4 }); await g.say('rock.9');
@@ -133,14 +133,14 @@ export default chapter({
           if (s.look > 0) { const q = U.project(g, up(donkey.pos, 2), w, h); if (q[2] > 0) { U.disc(c, q[0], q[1], 20, s.warn > 0 ? '#ffc040' : '#ff5040'); c.fillStyle = '#fff'; c.beginPath(); c.ellipse(q[0], q[1], 13, 8, 0, 0, 7); c.fill(); U.disc(c, q[0], q[1], 5, '#222'); } }
         } });
       g.feat(1 - crept.caught * 0.35); B.stop(); donkey.lookAt(null); donkey.turn(W, true); puss.crouch = false; puss.place([0.5, 0, 7.0]); puss.turn(donkey, true); g.setControl('none');
-      cam(g, { pos: [-1.2, 1.1, 10], look: [0, 0.8, 6.3], fov: 45 });
+      cam(g, { pos: [-1.4, 1.0, 10.6], look: [0, 0.85, 6.3], fov: 36 });
       await g.timing({ action: 'act', label: 'Stomp on his hoof!', window: 2.2 });
       await g.cinema(async () => {
         puss.play('stomp'); await g.wait(0.4); bonk(g, donkey, { sound: 'thud', shake: 0.4 }); donkey.play('rear'); g.sound('bray');
         rearShot(g, donkey, 1.0); await g.say('tears.8');
       }, { keepCamera: true });
       g.possess(shrek, { control: 'none' }); shrek.place([-2.6, 0, 6, E]); donkey.emote('cry'); puss.place([1.6, 0, 5]);
-      cam(g, { pos: [-1.4, 1.5, 10.5], look: [-1.4, 1.1, 6], fov: 45 });
+      cam(g, { pos: [-1.0, 1.5, 11.6], look: [-1.2, 1.2, 6], fov: 36 });
       await catcher(g, { text: 'Catch a tear on the card with {move}', need: 2, fall: 2, sound: 'shimmer', missSound: 'splash', dropSound: 'tick', color: '#f8d8ec', onCatch: () => g.fx('sparkle', { pos: shrek.at(0.2, 1.2, 0.6) }) });
       g.fx('tears', { actor: donkey }); cheer(g, 100, 'One teardrop!');
       await g.wait(0.8);
@@ -181,7 +181,8 @@ export default chapter({
         shrek.walk([0, 0, -3]); donkey.walk([1.8, 0, -4]); puss.run([0, 0, 0.5]);
         cam(g, { pos: [0.9, 0.6, -1.2], look: puss, fov: 42, track: true });
         await g.say('eyes.1'); shrek.place([0, 0, -2.8]); donkey.place([2.0, 0, -3.6]); puss.place([0, 0, 0.3]); face(shrek, puss); donkey.turn(puss, true);
-        await g.talk(L('eyes', 2, 3), { shots: ['low', 'high'] });
+        await g.talk(['eyes.2'], { shots: ['low'] });
+        cover(g, puss, 'high', { from: shrek, zoom: 0.95 }); await g.say('eyes.3');
         await g.talk(['eyes.4'], { shots: ['medium'] });
         donkey.walk([2.4, 0, -7]);
         puss.play('hat_off'); puss.idle('beg');
