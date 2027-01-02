@@ -2,7 +2,7 @@ import lines from './lines/storybook.js';
 import { BOOK, bookShot, onBook, readSpread } from './sets/book.js';
 import { EASEL_YAW, SLIDE_PATH, WATER_Y, easelAt, mirrorAt, outAt, showerAt } from './sets/home.js';
 import { SWAMP, clearAway, lens, lensOf, on, reachTo, shift, tall, tmp, tool, wade } from './common.js';
-import { G, act, alongPath, around, beat, burst, chapter, cheer, chores, crank, crowd, dip, each, film, follow, follow3, frameOn, fry, gag, go, grip, heard, impact, mash, mix, mix3, offset, open, pathLength, pour, press, quip, rel, reveal, scene, scrub, sit, stand, swing, talkLen, tick, trace } from './kit/index.js';
+import { G, act, alongPath, around, beat, burst, chapter, cheer, chores, cover, crank, crowd, dip, each, film, follow, follow3, frameOn, fry, gag, go, grip, heard, impact, mash, mix, mix3, offset, open, pathLength, pour, press, quip, rel, reveal, scene, scrub, sit, stand, swing, talkLen, tick, trace } from './kit/index.js';
 
 export default chapter('storybook', lines, 'shrek villager villagerf', [
   scene('book', 'Once Upon a Time', [62, 117], 'swamp-book', async g => {
@@ -92,7 +92,7 @@ export default chapter('storybook', lines, 'shrek villager villagerf', [
         await press(g, 'Squeeze the grub', { window: 4 });
         g.sound('mud_squelch'); g.fx('goo', { pos: s.at(0, 1.4, 0.8), scale: 0.12, color: '#7aa82a' }); clearAway(g, grub); s.touch('handL', null); s.look(null);
         quip(g, 'teeth.1'); s.emote('grin');
-        frameOn(g, s, 'close', { ang: 0.35, x: -0.15, zoom: 1.1 });
+        frameOn(g, s, 'close', { ang: 0.35, x: -0.15, zoom: 1.2 });
         brush.data.tip = on(s, 'mouth', [0, -0.02, 0.1]); brush.data.face = on(s, 'head'); brush.data.pin = 'tip';
         await scrub(g, { text: 'Scrub those teeth with {move}', label: 'Sparkle', world: true, body: false,
           onUpdate: st => { reachTo(s, 'handR', 0.42 + st.x * 0.07, 1.7, 0.6); brush.data.tip = on(s, 'mouth', [st.x * 0.06, -0.02, 0.1]); },
@@ -101,7 +101,7 @@ export default chapter('storybook', lines, 'shrek villager villagerf', [
         // admire the result
         await go(g, s, mirrorAt(0.2, 0, 1.9), { max: 2.5, direct: true }); s.turn(mirrorAt(0, 0, 0), true);
         s.emote('grin');
-        frameOn(g, s, 'face', { ang: 0.3, x: 0.22, lift: -0.1, zoom: 1.1, top: 0.45, push: 0.08, dur: 2.5, fixed: true, light: 'three' });
+        frameOn(g, s, 'face', { ang: 0.3, x: 0.22, lift: -0.1, zoom: 1.3, top: 0.45, push: 0.08, dur: 2.5, fixed: true, light: 'three' });
         await g.say('teeth.2'); s.emote('grin'); g.fx('glint', { pos: s.at(0.05, 1.88, 0.4) }); g.sound('twinkle'); await beat(g, 0.5);
         lens(g, mirrorAt(-1.0, 2.1, 1.7), mirrorAt(0, 1.95, 0), 42);
         await beat(g, 0.35);
@@ -274,12 +274,14 @@ export default chapter('storybook', lines, 'shrek villager villagerf', [
     const s = g.hero('shrek', 'start', { kit: 'stroll', cam: { dist: 3.6 } });
     g.music('swamp', { energy: 0.3 });
     const pan = g.pos('pan');
-    await act(g, 'hearth', 'Fry the fish', () => fry(g, pan, { legs: g.set.marks.pan[1], n: 3, sides: 1, kind: 'fish', size: 0.3, text: 'Flip each fish while it is golden', ang: -1.3, el: 0.6, d: 2.6 }), { text: 'Cook your supper', pose: 'cook', stand: 'hearth' });
+    tmp(g, 'hp_skillet', pan, [1, 1, 1], { yaw: 0.4 }); g.emit('fire', { pos: [pan[0], 0.1, pan[2]], scale: 0.45, light: 0.5 });
+    await act(g, 'hearth', 'Fry the fish', () => fry(g, pan, { pan: false, cam: false, n: 3, sides: 1, kind: 'fish', size: 0.3, text: 'Flip each fish while it is golden', ang: -1.3 }),
+      { text: 'Cook your supper', pose: 'cook', stand: [0.7, 0, -3.75, Math.PI], cam: lensOf(g, [2.7, 2.3, -4.9], [0.8, 1.4, -4.3], 46, { wide: 2.2, subject: s, light: { preset: 'under', side: 'right', color: '#ff9a50' } }) });
     await act(g, 'tableBy', 'Make an earwax candle', async () => {
       const spot = g.pos('waxSpot');
       // dig the wax out of his ear
       s.data.still = true;
-      lens(g, s.at(0.9, 2.15, 1.8), s.at(0.2, 1.95, 0.2), 34, { on: s });
+      lens(g, s.at(0.75, 2.0, 2.1), s.at(0.18, 1.98, 0.2), 26, { on: s, hold: false, light: { preset: 'side', side: 'right' } });
       const ear = [0.3, 2.08, 0.16], wax = tmp(g, 'hp_wax', s.at(...ear), [0.14, 0.14, 0.14], { scale: 0.2 });
       reachTo(s, 'handR', 0.45, 2.02, 0.05); s.emote('effort'); s.look(s.at(-1, 1.9, 2));
       let k = 0;
@@ -295,21 +297,33 @@ export default chapter('storybook', lines, 'shrek villager villagerf', [
       // roll it into a candle on the table
       s.reach = {}; s.look(spot); clearAway(g, wax);
       const c = tmp(g, 'hp_waxcandle', spot, [0.25, 0.36, 0.25], { scale: 0.5 });
-      g.cam.cover([s, [spot[0], spot[1] + 0.2, spot[2]]], { yaw: s.yaw - 0.75, zoom: 1.0, body: 3, lift: 0.15, r: 0.3 });
+      lens(g, s.at(-1.7, 2.0, 2.4), s.at(0, 1.5, 0.6), 38, { on: s, hold: false, wide: 1.8, light: { preset: 'candle', from: [spot[0], 1.4, spot[2]] } });
       await crank(g, { world: true, body: false, text: 'Roll the earwax into a candle', label: 'Candle', turns: 3, sound: 'mud_squelch', button: 'Roll',
         onUpdate: st => { c.scale = 0.4 + st.p * 0.7; c.rot[1] = st.shown; const w = Math.sin(st.shown) * 0.06;
           s.reach = { handR: offset(spot, s.yaw, 0.16, 0.15 + st.p * 0.15, w - 0.05), handL: offset(spot, s.yaw, -0.16, 0.15 + st.p * 0.15, -w - 0.05) }; } });
       c.scale = 1.1; s.reach = {}; await beat(g, 0.3);
-      g.sound('ignite'); g.fx('sparks', { pos: [spot[0], spot[1] + 0.4, spot[2]], scale: 0.4 }); g.emit('candle', { pos: [spot[0], spot[1] + 0.4, spot[2]], scale: 1.4 });
-      s.look(null); delete s.data.still;
-      await g.say('wax.1'); s.emote('neutral');
+      g.sound('ignite'); g.fx('sparks', { pos: [spot[0], spot[1] + 0.4, spot[2]], scale: 0.4 });
+      // hold it up and admire it in its own light
+      const up = s.at(0.4, 1.6, 0.62);
+      c.set({ pos: up, rot: [0, 0, 0], scale: 0.9 }); reachTo(s, 'handR', 0.44, 1.56, 0.6);
+      const flame = g.emit('candle', { pos: [up[0], up[1] + 0.31, up[2]], scale: 2, light: 0.5 });
+      s.look([up[0], up[1] + 0.35, up[2]]); s.emote('grin');
+      lens(g, s.at(-0.5, 1.95, 2.6), s.at(0.2, 1.88, 0.4), 26, { on: s, hold: false, push: 0.06, dur: 3, light: { preset: 'candle', side: 'left', angle: 60, elevation: 5, ev: -0.6 } });
+      await beat(g, 0.3); await g.say('wax.1');
+      c.set({ pos: spot }); s.reach = {}; flame.set({ pos: [spot[0], spot[1] + 0.31, spot[2]] });
+      s.emote('neutral'); s.look(null); delete s.data.still;
     }, { text: 'Make a candle from earwax', stand: 'waxBy', face: 'waxSpot' });
     await g.use('chairBy', 'Settle into your chair', { text: 'Put your feet up' });
     await film(g, async () => {
-      sit(s, 'chair', 0.58); s.emote('dreamy'); lens(g, s.at(0.8, 1.6, 3.0), s.at(-0.2, 1.4, 0), 40, { on: s, push: 0.15, dur: 5 });
+      sit(s, 'chair', 0.58); s.emote('dreamy');
+      const lamp = { preset: 'side', from: [-2.4, 2.1, -4.1], angle: 70, elevation: 25 };
+      // the whole corner: chair, lamp and side table
+      lens(g, s.at(-0.5, 1.35, 4.6), s.at(-0.55, 1.3, 0), 34, { on: s, hold: false, wide: 3.6, back: 1.3, push: 0.12, dur: 5, light: lamp });
+      s.play('yawn'); await beat(g, 0.8);
       await g.say('supper.1');
-      g.music('none'); g.sound('boo', { vol: 0.5 }); g.sound('knock'); await beat(g, 0.8);
-      s.look('door'); await g.say('supper.2'); stand(s, 'chairBy'); s.turn('door', true); g.cam.frame(s, 'close');
+      frameOn(g, s, 'close', { ang: 0.25, x: -0.2, light: lamp });
+      g.music('none'); g.sound('boo', { vol: 0.5 }); g.sound('knock'); s.emote('annoyed'); await beat(g, 0.8);
+      s.look('door'); await g.say('supper.2'); stand(s, 'chairBy'); s.turn('door', true); frameOn(g, s, 'bust', { ang: 0.5, light: 'side' });
     });
   }),
 ], { sets: ['swamp-village'] });

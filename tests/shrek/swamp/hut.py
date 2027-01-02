@@ -123,11 +123,10 @@ def window(s, a, w=1.2, h=1.0, y=1.3, curtain=True):
         if curtain:
             stick(s, (-w / 2 - .5, top + .25, .25), (w / 2 + .5, top + .28, .25), .03)
             for sg in (-1, 1):
-                u0, v0, u1, v1 = tcell(3)
                 def f(u, v, sg=sg):
                     pinch = 1 - .45 * math.exp(-((v - .4) ** 2) / .04)
                     return (sg * (w / 2 + .4 - u * .55 * pinch), lerp(-.3, top + .25, v), .28 + .05 * math.sin(u * 18) * (1.3 - v * .5))
-                s.grid(TEX, f, 10, 8, uv=(u0, v0, lerp(u0, u1, .4), v1), cols=lambda u, v: .7 + .3 * (.5 + .5 * math.sin(u * 18)))
+                s.grid(DRAPE, f, 10, 8, uv=(0, 0, .9, top + .5), cols=lambda u, v: .7 + .3 * (.5 + .5 * math.sin(u * 18)))
                 lash(s, (sg * (w / 2 + .25), lerp(-.3, top + .25, .4), .28), UP, .14, 2, .015)
 
 
@@ -183,8 +182,7 @@ def hearth(s):
         for i in range(4):
             a = i * .8; s.tube(SOOT, [(-math.cos(a) * .5, .18 + i * .05, .7 - math.sin(a) * .2), (math.cos(a) * .5, .24 + i * .05, .7 + math.sin(a) * .2)], .08, 7, wob=.1)
         for i in range(10): s.blob(EMBER, jit(.45), .14, .7 + jit(.2), rnd(.05, .1), sub=1)
-        s.fx('hearth', 0, .2, .7, 1.1)
-        s.light(0, 1.0, 2.0, '#ff9a50', 14, 11, flicker=1)
+        s.fx('hearth', 0, .2, .7, 1.1, light=False)
         s.rod(IRON, (-OW / 2, OH - .05, .7), (OW / 2, OH - .05, .7), .025, n=6)
         chain(s, (0, OH - .05, .7), (0, 1.25, .7), .1)
         with s.at(0, .62, .7): kettle(s, .36)
@@ -261,12 +259,15 @@ def floorlamp(s):
     gnarl(s, STICK, [(0, .5, 0), (.08, 1.2, 0), (-.06, 1.8, .03), (.05, 2.3, .1), (.25, 2.5, .25), (.4, 2.4, .35)], .06, .035, n=7, step=.2)
     gnarl(s, STICK, [(.05, 1.3, 0), (-.25, 1.6, 0), (-.3, 1.9, .05)], .035, .015, n=5, step=.2)
     # a pierced shade of hide
-    with s.at(.4, 2.0, .35):
-        s.rod(ROPE, (0, .3, 0), (0, .42, 0), .008, n=4)
-        s.lathe(glow('#ffa850', 1.2), [(.2, 0), (.22, .15), (.14, .32), (0, .34)], n=12, sharp=90)
-        for i in range(8):
-            d = ring(i / 8 * TAU); s.tube(STICK, [d * .21, d * .23 + UP * .15, d * .15 + UP * .32, UP * .35], .01, 4)
-        s.torus(STICK, 0, 0, 0, .21, .015, n=12, k=4)
+    with s.at(.4, 1.9, .35):
+        s.rod(ROPE, (0, .42, 0), (0, .52, 0), .008, n=4)
+        rad = lambda v: .2 + .08 * math.sin(v * PI * .9 + .3) - .06 * v
+        s.grid(SHADE, lambda u, v: (math.sin(u * TAU) * rad(v), v * .42, math.cos(u * TAU) * rad(v)), 20, 6, uv=(0, 0, 1, 1))
+        for i in range(6):
+            d = ring(i / 6 * TAU); s.tube(STICK, [d * (rad(v) + .008) + UP * v * .42 for v in (0, .25, .5, .75, 1)], .01, 4)
+        for v in (0, 1): s.torus(STICK, 0, v * .42, 0, rad(v), .016, n=16, k=4)
+        for i in range(14):
+            d = ring(i / 14 * TAU) * rad(0); s.rod(M('cloth', '#a86a30'), d, d - UP * .08, .008, .004, n=3)
 
 
 def slabtable(s, w=2.8, d=1.4, h=1.0):
@@ -344,12 +345,13 @@ def bednook(s):
     arch = [(-1.6, -.1, 1.7), (-1.65, 1.8, 1.72), (-1.3, 2.9, 1.72), (0, 3.3, 1.7), (1.3, 2.9, 1.72), (1.65, 1.8, 1.72), (1.6, -.1, 1.7)]
     gnarl(s, RIB, arch, .14, .13, n=9, step=.35)
     for sg in (-1, 1):
-        for i in range(8):
-            x = sg * (1.05 + i * .065); top = 3.25 - (abs(x) / 1.6) ** 2 * .6; L = rnd(2.0, 2.7)
-            s.rod(ROPE, (x, top, 1.72), (x + jit(.02), top - L, 1.72), .006, n=3, cap=False)
-            for k in range(int(L / .16)):
-                y = top - .1 - k * .16
-                s.cyl(TIMBER if (k + i) % 4 else CLAY[0], x, y - .1, 1.72, .014, .12, n=5, b=0)
+        x0, x1 = sorted((sg * .55, sg * 1.6)); curtain(s, x0, x1, 3.0, .02, 1.8, 6, .06, tie=(.38, sg))
+        for i in range(5):
+            x = sg * (.5 + i * .07); top = 3.28 - (abs(x) / 1.6) ** 2 * .6; L = rnd(.5, 1.0)
+            s.rod(ROPE, (x, top, 1.72), (x, top - L, 1.72), .006, n=3, cap=False)
+            for k in range(int(L / .14)): s.ball(CLAY[(k + i) % 5], x, top - .12 - k * .14, 1.72, .025, n=6)
+    # a valance across the arch
+    s.grid(DRAPE, lambda u, v: ((u - .5) * 2.8, 3.15 - .25 * abs(u - .5) * 2 - (1 - v) * (.35 + .25 * abs(math.sin(u * PI * 3))), 1.9 + .04 * math.sin(u * 50)), 30, 4, cols=lambda u, v: .6 + .4 * v)
 
 
 def dresser(s, w=2.2, h=2.5, d=.5, n=4, fill='mix'):
@@ -396,21 +398,149 @@ def bundle(s, p, L=.5, kind=0):
         for i in range(3): s.tube(gloss('#7a3a2a', rough=.35), [e + V((i * .06 - .06, 0, 0)), e + V((i * .07 - .07, -.15, .01)), e + V((i * .06 - .06, -.3, 0))], [.02, .035, .02], 6)
 
 
+DRAPE = tex('drape', n=1, rough=.95, kind='cloth', two=1, uv=1.1)
+SHADE = tex('shade', glow=1.6, two=1)
+EYE = gloss('#e8e2cc', rough=.15, sss=.3)
+
+
+def curtain(s, x0, x1, top, bot, z=0.0, folds=7, amp=.07, tie=None, m=DRAPE, pool=.08):
+    """Heavy gathered cloth hanging in the XY plane. tie = (height 0..1, side -1|1) draws it aside."""
+    sd = rnd(0, 20); w = x1 - x0
+    def f(u, v):
+        y = lerp(bot, top, v); k = 1.0; ax = x0
+        if tie:
+            th, sg = tie; ax = x0 if sg < 0 else x1
+            k = 1 - .68 * (math.exp(-((v - th) / .28) ** 2) if v > th else lerp(.55, 1, smooth(v / th)))
+        x = ax + (x0 + u * w - ax) * k
+        ph = u * folds * TAU + .6 * nz(u * 3 + sd, v * 2)
+        a = amp * (.6 + .6 * (1 - v)) * (1 + (1 - k) * 1.5)
+        dz = a * (math.sin(ph) + .35 * math.sin(ph * 2.3 + sd)) + pool * (1 - smooth(v * 8))
+        return (x, y + .03 * math.sin(ph) * (1 - v), z + dz)
+    s.grid(m, f, folds * 5, 12, uv=(0, 0, w * 1.5 * m.uvs, (top - bot) * m.uvs), cols=lambda u, v: (.55 + .45 * (.5 + .5 * math.sin(u * folds * TAU + .6 * nz(u * 3 + sd, v * 2)))) * (.7 + .3 * smooth(v * 4)))
+    if tie:
+        th, sg = tie; ax = x0 if sg < 0 else x1
+        lash(s, (ax - sg * w * .16, lerp(bot, top, th), z), UP, w * .17, 3, .02)
+
+
+def eyeball(s, x, y, z, r=.035, d=None):
+    d = V(d or (jit(1), jit(.6), jit(1))).normalized(); c = V((x, y, z))
+    s.ball(EYE, x, y, z, r, n=8)
+    i = c + d * r * .82; s.ball(gloss(pick(['#4a7a9a', '#6a8a3a', '#8a5a2a']), rough=.15), i.x, i.y, i.z, r * .5, n=6)
+    p = c + d * r * 1.18; s.ball(gloss('#100c0a', rough=.1), p.x, p.y, p.z, r * .24, n=5)
+
+
+def eyejar(s, r=.13, h=.42):
+    for row in range(int(h / .062) - 1):
+        n = 7
+        for i in range(n):
+            a = i / n * TAU + row * .45; d = ring(a)
+            eyeball(s, d.x * (r - .04), .04 + row * .06, d.z * (r - .04), .034, d + rv(.7))
+    s.cyl(gloss('#8a9070', rough=.3), 0, .01, 0, r * .6, h * .8, n=8, b=0)
+    s.lathe(glass('#c8d8c0'), [(0, 0), (r * .9, 0), (r, .03), (r, h * .85), (r * .8, h * .93), (r * .82, h)], n=16, sharp=70)
+    s.cyl(TIMBER, 0, h * .97, 0, r * .8, .05, n=12)
+
+
+def gourd(s, r=.22, c='#b86a24'):
+    m = gloss(c, rough=.45, sss=.2)
+    s.lathe(m, [(0, .01), (r * .6, 0), (r * .95, r * .3), (r, r * .65), (r * .8, r * 1.05), (r * .3, r * 1.2), (0, r * 1.1)], n=24, sharp=90, rfn=lambda a, y, rr: rr * (1 + .09 * math.cos(a * 8)))
+    s.limb(STICK, [(0, r * 1.05, 0), (.02, r * 1.35, 0), (.07, r * 1.45, .02)], .03, .02, n=6, k=2)
+
+
+def tureen(s):
+    """A lidded pot with a pierced lid."""
+    m = gloss('#b8b0a0', rough=.35)
+    s.lathe(m, [(0, 0), (.1, 0), (.1, .03), (.2, .1), (.23, .22), (.21, .26), (.22, .27)], n=20, sharp=70)
+    s.lathe(m, [(.22, .27), (.2, .32), (.12, .39), (.04, .41), (.05, .45), (0, .47)], n=20, sharp=70)
+    for i in range(12):
+        d = ring(i / 12 * TAU); s.ball(BLACK, d.x * .165, .355, d.z * .165, .016, n=5)
+    s.torus(gloss('#5a6a80'), 0, .22, 0, .232, .008, n=20, k=4)
+    for sg in (-1, 1): s.torus(m, sg * .24, .2, 0, .04, .012, n=10, k=4, rx=PI / 2)
+
+
+def platter(s):
+    s.lathe(TIMBER, [(0, 0), (.3, 0), (.36, .04), (.34, .05), (.28, .02), (0, .02)], n=20, s=(1.3, 1, .9))
+    from handprops import carp
+    for i, (z, yaw) in enumerate(((-.1, 1.5), (.1, 1.7))):
+        with s.at(jit(.04), .07, z, yaw, rz=PI / 2): carp(s, .5, (.3, .2, .1), (.9, .7, .45), gloss('#b08a58', rough=.4))
+    for i in range(10):
+        a = i / 10 * TAU; s.ball(gloss(pick(['#7a1a2a', '#6a8a2a', '#c08a30']), rough=.3), math.cos(a) * .36, .06, math.sin(a) * .24, .03, n=6)
+
+
+def supper(s):
+    """The laden end of the table. The near end stays clear for the candle."""
+    with s.at(0, 1.0, -.36):
+        crock(s, .26, .1, 3, TIMBER); s.cyl(gloss('#6a7a2a', rough=.2), 0, .07, 0, .22, .01, n=16, b=0)
+        for i in range(3): eyeball(s, jit(.1), .09, jit(.1), .035, (jit(.5), 1, jit(.5)))
+        s.rod(PEWTER, (.3, .01, -.1), (.32, .01, .12), .012, n=5)
+    with s.at(.55, 1.0, .05, .2): platter(s)
+    with s.at(.95, 1.0, -.38): tureen(s)
+    with s.at(-.3, 1.0, -.55): eyejar(s)
+    with s.at(-.4, 1.0, .42): gourd(s, .17)
+    with s.at(.42, 1.0, -.5, 2): tankard(s)
+    with s.at(.1, 1.0, .35):
+        crock(s, .2, .14, 3, CLAY[2])
+        for i in range(7):
+            d = ring(i * 2.4) * (.1 if i < 6 else 0); s.ball(gloss(pick(['#8a2a20', '#7a8a2a', '#c8a040']), rough=.35), d.x, .13 + (i == 6) * .07, d.z, .055, n=8)
+    with s.at(1.1, 1.0, .4):
+        crock(s, .14, .32, 2, CLAY[3])
+        for i in range(9):
+            e = V((jit(.35), rnd(.75, 1.15), jit(.35))); s.limb(STICK, [(0, .28, 0), (e.x * .4, .6, e.z * .4), e], .012, .005, n=4, k=2)
+            s.ball(paint(pick(['#a86a30', '#8a5a2a', '#b8a060'])), e.x, e.y, e.z, .035, (1, 1.6, 1), n=6)
+    with s.at(-.05, 1.0, .05, .4):
+        s.box(TIMBER, 0, 0, 0, .4, .035, .26, b=.01); s.blob(paint('#a87840'), 0, .1, 0, .13, (1.3, .7, .8), sub=2, rough=.12)
+
+
+def lone_supper(s):
+    with s.at(0, 1.0, -.36):
+        crock(s, .26, .08, 3, TIMBER); s.cyl(gloss('#5a5a30', rough=.3), 0, .05, 0, .18, .01, n=14, b=0)
+    with s.at(.45, 1.0, -.45, 2): tankard(s)
+
+
+def bough(s, a, b, sag=.25, n=7):
+    """A crooked beam slung across the room, hung with drying stores."""
+    a, b = V(a), V(b)
+    P = gnarl(s, RIB, [a, a.lerp(b, .3) - UP * sag + rv(.15), a.lerp(b, .7) - UP * sag + rv(.15), b], .13, .1, n=8, step=.5)
+    for i in range(n):
+        p = P[int(lerp(.12, .88, (i + rnd(.2, .8)) / n) * (len(P) - 1))]
+        k = R.randrange(5)
+        if k < 3: bundle(s, p, rnd(.15, .45), k)
+        elif k == 3:
+            # a copper pan
+            e = p - UP * rnd(.3, .5); s.rod(ROPE, p, e, .008, n=3, cap=False)
+            with s.at(e.x, e.y - .45, e.z, rnd(0, 3)):
+                s.rod(IRON, (0, .3, 0), (0, .48, 0), .015, n=5)
+                s.lathe(lit('copper', (1.1, 1, 1), wear=.5), [(0, 0), (.14, 0), (.17, .06), (.16, .06), (.13, .015), (0, .015)], 0, .15, 0, n=14, rx=PI / 2)
+        else:
+            e = p - UP * .3; s.rod(ROPE, p, e, .008, n=3, cap=False)
+            for j in range(5):
+                d = ring(j * 1.3) * .05; s.tube(gloss('#6a7a30', rough=.5), [e, e + d - UP * .15, e + d * 1.5 - UP * .32], [.012, .02, .006], 4)
+
+
+def wallshelf(s, w=1.4):
+    s.box(TIMBER, 0, 0, .15, w, .07, .34, b=.015)
+    for sg in (-1, 1): gnarl(s, STICK, [(sg * w * .35, -.4, 0), (sg * w * .35, -.15, .12), (sg * w * .35, 0, .28)], .04, .03, n=5, step=.2)
+    with s.at(0, 0, .17): stock(s, w * .9, .07, 'mix', .32)
+
+
 def build():
     s = Scene('hut', reach=1.8)
     hollow(s); door(s); hearth(s)
     for a in WINDOWS: window(s, a)
-    s.light(3.6, 2.4, 3.4, '#7090c0', 7, 8)
-    s.light(-3.4, 2.6, -4.2, '#7090c0', 4, 6)
     # armchair corner
     with s.at(-3.0, 0, -2.6, .75):
         ovalrug(s, 0, 1.0, 1.7, 1.5); armchair(s)
-    with s.at(-5.2, 0, -1.4, 1.2): floorlamp(s)
-    s.light(-4.9, 2.1, -1.2, '#ffb060', 9, 8, flicker=.2)
+    with s.at(-2.25, 0, -3.75, 2.6): floorlamp(s)
     with s.at(-4.3, 0, -3.6, 1.0):
         slabtable(s, 1.2, .6, .8); stock(s, 1.0, .8, 'books')
         with s.at(.4, .8, .15): wax(s, .18)
-    with s.at(-1.5, 0, -3.4): stump(s, .35, .45, roots=4, m=RIB)
+    with s.at(-1.55, 0, -3.35, .75):
+        slabtable(s, .8, .6, .75); s.solid(0, 0, 0, .8, .75, .6, nocam=True)
+        for i in range(3): s.box(M('leather', pick(['#8a3a2a', '#3a5a3a', '#7a5a2a'])), -.1, .75 + i * .07, 0, .34 - i * .04, .065, .26, b=.008, yaw=jit(.3))
+        with s.at(.25, .75, .1): tankard(s, .9)
+    with s.at(-4.6, 0, -1.5, 1.2):
+        # footstool and a basket of logs
+        cushion(s, M('cloth', '#7a5a40'), 0, .25, 0, .8, .4, .6, puff=.3, n=5)
+        s.box(WICKER, 0, 0, 0, .7, .12, .5)
     with s.at(-1.6, 0, -5.4, .3):
         dresser(s, 1.2, 1.8, .45, 3, 'crock'); s.solid(0, 0, 0, 1.2, 1.8, .5, nocam=True)
     with s.at(2.75, 0, -5.35, -.5): woodstack(s, 4, 4)
@@ -420,32 +550,16 @@ def build():
         slabtable(s); s.solid(0, 0, 0, 2.8, 1.0, 1.4, nocam=True)
         for z, yaw in ((-1.55, 0), (1.55, PI)):
             with s.at(0, 0, z, yaw): stoolchair(s)
-        with s.part('not_guests__table'):
-            with s.at(1.05, 1.0, .25):
-                crock(s, .14, .32, 2, CLAY[3])
-                for i in range(6):
-                    e = V((jit(.3), rnd(.7, 1.0), jit(.3))); s.limb(STICK, [(0, .28, 0), (e.x * .4, .6, e.z * .4), e], .012, .005, n=4, k=2)
-                    s.ball(paint('#a86a30'), e.x, e.y, e.z, .025, n=5)
-            with s.at(.75, 1.0, -.3):
-                crock(s, .16, .22, 1, PEWTER)
-            with s.at(0, 1.0, -.38):
-                crock(s, .24, .1, 3, TIMBER); s.cyl(gloss('#6a7a2a', rough=.25), 0, .07, 0, .2, .01, n=14, b=0)
-                for i in range(3): s.ball(gloss('#e8e0c8', rough=.2), jit(.1), .09, jit(.1), .035, n=8)
-            with s.at(.45, 1.0, -.45, 2): tankard(s)
-            with s.at(-.55, 1.0, -.2):
-                s.box(TIMBER, 0, 0, 0, .5, .04, .32, b=.01)
-                s.blob(gloss('#b8b0a0', rough=.5), 0, .14, 0, .15, (1.1, .7, 1), sub=2, rough=.1)
-                for i in range(8): s.ball(gloss('#8a1a2a', rough=.2), jit(.1), .23, jit(.1), .025, n=6)
+        with s.part('only_base__table'): supper(s)
+        with s.part('only_alone__table'): lone_supper(s)
         with s.at(1.15, 1.0, -.1):
             s.cyl(IRON, 0, 0, 0, .1, .02, n=12); wax(s, .26, .05)
-        s.light(1.0, 1.8, -.1, '#ffb060', 6, 7, flicker=.5)
     # bed
     with s.at(-4.6, 0, 2.2, 1.95):
         bednook(s)
         with s.at(1.45, 0, -1.0):
             stump(s, .28, .6, roots=3, m=RIB)
             with s.at(0, .6): wax(s, .15)
-        s.light(1.3, 1.3, -.6, '#ffa850', 4, 6, flicker=.4)
     # kitchen wall
     with s.at(4.6, 0, -3.6, -.9):
         dresser(s, 2.2, 2.6, .5, 4, 'mix'); s.solid(0, 0, 0, 2.2, 2.6, .6, nocam=True)
@@ -472,7 +586,26 @@ def build():
         for i in range(7):
             d = ring(i / 7 * TAU + .4)
             with s.at(d.x, .04, d.z): wax(s, rnd(.1, .2), .035)
-    s.light(0, 3.5, .5, '#ffc890', 4, 10)
+    # stores drying overhead and hangings on the walls
+    bough(s, (1.2, 3.9, -5.6), (5.8, 3.7, -1.6), .3, 9)
+    bough(s, (-5.6, 3.8, -2.6), (-1.4, 4.0, -5.6), .25, 6)
+    bough(s, (2.2, 3.75, 5.4), (6.0, 3.6, 1.6), .3, 6)
+    with onring(s, 1.36, R0 - .45):
+        gnarl(s, STICK, [(-.9, 3.3, .1), (0, 3.35, .12), (.9, 3.3, .1)], .04, .04, n=6, step=.5)
+        curtain(s, -.8, .8, 3.3, .9, .12, 8, .05)
+    with onring(s, -1.32, R0 - .4):
+        gnarl(s, STICK, [(-1.0, 3.3, .1), (0, 3.35, .12), (1.0, 3.3, .1)], .04, .04, n=6, step=.5)
+        curtain(s, -.9, .9, 3.3, .05, .12, 9, .06)
+    with onring(s, -.75, R0 - .3, 1.7): wallshelf(s, 1.5)
+    with onring(s, -.75, R0 - .3, 2.4): wallshelf(s, 1.2)
+    with onring(s, 1.75, R0 - .3, 2.0): wallshelf(s, 1.0)
+    with s.at(5.0, 0, -1.6, .4):
+        s.lathe(WICKER, [(0, 0), (.3, 0), (.4, .45), (.37, .45), (.28, .05), (0, .05)], n=14)
+        for i in range(5):
+            d = ring(i * 1.3) * .15
+            with s.at(d.x, .3, d.z): gourd(s, rnd(.1, .14), pick(['#b86a24', '#8a8a30', '#c8a050']))
+    with s.at(3.6, 0, 4.9): crock(s, .35, .8, 0, CLAY[0]); s.post(0, 0, 0, .35, .8, nocam=True)
+    with s.at(4.1, 0, 4.5): crock(s, .25, .55, 1, CLAY[2])
     # clutter left by uninvited guests
     with s.part('only_guests'):
         for i in range(12):

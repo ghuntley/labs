@@ -19,11 +19,28 @@ const aspectOf = g => g.aspect || 1.78;
 const barOf = g => (g.cine ? (aspectOf(g) < 1 ? 0.06 : 0.09) : 0);
 const sizeOf = s => SHOT_SIZES[s] || SHOT_SIZES.close;
 const headOf = a => Math.max(0.04, a.headSize);
-const lying = a => a.info.rig === 'biped' && a.eye[1] - a.pos[1] - (a.data.seat || 0) < a.h * a.size * 0.4 && /lie|sleep|stargaze|knock|launch|collapse|faint/.test((a.act?.hold ? a.act.clip : '') + a.stance);
+// Where the eyes really are in seated, lying and crouching poses, until the engine has measurements of its own.
+// [up, forward] as shares of standing eye height, above the seat.
+const POSED = {
+  ogre: { idle: [1.01, 0.13], sit: [0.57, 0.15], sit_table: [0.585, 0.18], sit_ground: [0.665, 0.12], lie: [0.32, -0.47], sleep: [0.31, -0.46], cower: [0.63, 0.32], kneel: [0.79, 0.2], shiver: [0.94, 0.22] },
+  any: { lie: [0.19, -0.36], sleep: [0.18, -0.35], stargaze: [0.2, -0.36], cower: [0.62, 0.2], shiver: [0.95, 0.13], sit_ground: [0.53, 0.06] },
+};
+// Donkey's eyes in metres at full size.
+const DONKEY = { sit: [1.15, 0.2], lie: [0.76, 0.59], beg: [1.31, 0.1], lounge: [0.82, 0.51], cower: [0.86, 0.56], sleep: [0.64, 0.57] };
+export function eyeOf(a) {
+  if (!a.eyes && a.info.id === 'donkey' && !a.mount && DONKEY[a.stance]) { const [u, f] = DONKEY[a.stance], k = a.k * a.size; return offset(a.pos, a.yaw, 0, u * k, f * k); }
+  if (a.eyes || a.info.rig !== 'biped' || a.mount) return a.eye;
+  const s = a.stance || 'idle', P = (a.info.build === 'ogre' && a.info.id === 'shrek' && POSED.ogre[s]) || POSED.any[s];
+  if (!P || a.sneaking) return a.eye;
+  const u = a.info.eye[0] * a.k * a.size, seat = a.data.seat;
+  const base = s === 'sit' || s === 'sit_table' ? seat ?? 0.45 * a.h * a.size / 1.8 : /^(lie|sleep|sit_ground)$/.test(s) ? seat ?? 0 : 0;
+  return offset(a.pos, a.yaw, 0, base + P[0] * u, P[1] * u);
+}
+const lying = a => a.info.rig === 'biped' && eyeOf(a)[1] - a.pos[1] - (a.data.seat || 0) < a.h * a.size * 0.4 && /lie|sleep|stargaze|knock|launch|collapse|faint/.test((a.act?.hold ? a.act.clip : '') + a.stance);
 
 // Visible frame height in metres for one subject.
 function spanOf(a, size, zoom = 1) {
-  const [k, cap] = sizeOf(size), hs = headOf(a), body = a.h * a.size;
+  const [k, cap] = sizeOf(size), hs = headOf(a) * (a.info.build === 'ogre' ? 0.85 : 1), body = a.h * a.size;
   if (a.info.rig !== 'biped') return k * hs * (a.info.build === 'quad' ? (k > 3 ? 1.1 : 1.3) : 1.15) * zoom;
   const s = size === 'full' || size === 'wide' ? Math.max(Math.min(k * hs, body * cap), body * (size === 'full' ? 1.2 : 2.2)) : Math.min(k * hs, Math.max(body * cap, hs * 1.5));
   return s * zoom;
@@ -42,7 +59,7 @@ function costOf(g, who, V, look, o) {
   if (o.noclip) return 0;
   let c = V.cut > 0.01 ? 0.2 + V.cut * 3 : 0;
   const skip = [].concat(o.ignore || []).map(a => g.actor(a));
-  for (const a of who) { if (!g.world.clear(a.eye, V.pos, true)) c += 1.5; c += (g.world.veiled?.(a.eye, V.pos) || 0) * 0.8; }
+  for (const a of who) { if (!g.world.clear(eyeOf(a), V.pos, true)) c += 1.5; c += (g.world.veiled?.(eyeOf(a), V.pos) || 0) * 0.8; }
   if (o.crowd !== false && g.cam.crowd) c += g.cam.crowd(V.pos, look, V.fov, x => who.includes(x) || skip.includes(x) || who.some(w => w.mount?.on === x)) * 0.9;
   return c;
 }
@@ -65,7 +82,7 @@ export function frameOn(g, a, size = 'close', o = {}) {
   if (a.info.neck) return g.cam.frame(a, KIND[size] || 'medium', { zoom: o.zoom, dur: o.dur, push: o.push, light: o.light, subject: o.subject, angle: o.ang, with: o.toward });
   if (g.cine) settleTurns(g, [a]);
   const [k, , top0, f0] = sizeOf(size), hs = headOf(a), asp = aspectOf(g), tall = asp < 1, beast = a.info.rig !== 'biped';
-  const span = o.span ?? spanOf(a, size, o.zoom), fov = o.fov ?? f0, e = a.eye;
+  const span = o.span ?? spanOf(a, size, o.zoom), fov = o.fov ?? f0, e = eyeOf(a);
   // On tall screens the engine opens the lens; keep the face from filling the whole width.
   const d = tall ? Math.max(span / 2 / tan(fov), hs * 1.9 / 2 / (tan(viewFov(fov, asp)) * asp)) : whole(g, span) / 2 / tan(fov);
   const b = o.toward ? g.spot(o.toward) : null;
@@ -82,7 +99,7 @@ export function frameOn(g, a, size = 'close', o = {}) {
     } else {
       let drop = o.drop ?? dropOf(g, span, o.top ?? top0);
       if (o.drop === undefined && o.top === undefined && !beast && (size === 'full' || size === 'knees')) drop = e[1] - a.pos[1] - a.h * a.size * (size === 'full' ? 0.52 : 0.62);
-      if (beast && a.info.build === 'quad' && o.drop === undefined) drop -= hs * (k > 3 ? 0.35 : 0.15);
+      if (beast && a.info.build === 'quad' && o.drop === undefined) drop -= hs * (k > 3 ? 0.3 : 0.1);
       // Lead room: the face sits on the side away from where it looks.
       const turnOff = angle(facingOf(a) - yaw), x = tall ? 0 : o.x ?? clamp(-turnOff * 0.45, -0.3, 0.3);
       look = offset([e[0], e[1] - drop, e[2]], yaw, x * span * 0.5 * Math.min(asp, 1.78), 0, 0);
@@ -118,7 +135,7 @@ export function frameAll(g, list, o = {}) {
     const yaw = base + tr, f = [Math.sin(yaw), Math.cos(yaw)], r = [f[1], -f[0]];
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, hi = -1e9, lo = 1e9, feet = 1e9;
     for (const a of A) {
-      const e = a.eye, s = headOf(a), w = Math.max(s * 0.95, Math.min(a.r * a.size, s * 1.5));
+      const e = eyeOf(a), s = headOf(a), w = Math.max(s * 0.95, Math.min(a.r * a.size, s * 1.5));
       for (const q of a.info.build === 'quad' ? [e, offset(a.pos, a.yaw, 0, 0, -0.5 * a.info.eye[1] * a.k * a.size * (least > hs * 3 ? 1 : 0.2))] : [e]) {
         const px = q[0] * r[0] + q[2] * r[1], pz = q[0] * f[0] + q[2] * f[1];
         x0 = Math.min(x0, px - w); x1 = Math.max(x1, px + w); z0 = Math.min(z0, pz); z1 = Math.max(z1, pz);
@@ -146,7 +163,7 @@ export function frameOver(g, a, fore, o = {}) {
   if (!a || !fore || a === fore) return frameOn(g, a || fore, size, o);
   if (a.info.neck || fore.info.neck) return g.cam.frame(a, 'over', { with: fore, zoom: o.zoom, dur: o.dur, light: o.light, subject: o.subject });
   if (g.cine) settleTurns(g, [a, fore]);
-  const top = o.top ?? sizeOf(size)[2], hs = headOf(a), fs = headOf(fore), e = a.eye, fe = fore.eye, yaw = heading(fe, e);
+  const top = o.top ?? sizeOf(size)[2], hs = headOf(a), fs = headOf(fore), e = eyeOf(a), fe = eyeOf(fore), yaw = heading(fe, e);
   const asp = aspectOf(g), tall = asp < 1, W = Math.min(asp, 1.78), span = o.span ?? spanOf(a, size, o.zoom), all = whole(g, span);
   const L = Math.max(0.4, flat(fe, e)), back = o.back ?? Math.max(fs * 3.4, 0.45);
   const side = o.side ?? (angle(heading(mix3(fe, e, 0.5), g.cam.pos) - (yaw + Math.PI)) >= 0 ? 1 : -1);
@@ -157,7 +174,7 @@ export function frameOver(g, a, fore, o = {}) {
     // Far enough aside that the foreground head covers about a quarter of the frame.
     const edge = tall ? 1.05 : 0.95, off = o.off ?? clamp((half * back * (edge + xx * s) + fs * 0.5) * (L + back) / L, fs * 0.8, fs * 6 + 0.5);
     const from = offset(fe, yaw, off * s, (o.lift ?? 0.25) * fs + (e[1] - fe[1]) * (o.level ?? 0.25), -back);
-    const D = dist(from, e), fov = clamp(fovFor(all, D), 12, 55), vy = heading(e, from);
+    const D = dist(from, e), fov = clamp(fovFor(all, D), 8, 55), vy = heading(e, from);
     const look = raise(g, offset([e[0], e[1] - dropOf(g, span, top), e[2]], vy, xx * all * 0.5 * W, 0, 0), span);
     const V = fitLens(g, look, from, fov, o), c = costOf(g, [a], V, look, { ...o, ignore: [fore, ...[].concat(o.ignore || [])] }) + (s === side ? 0 : 0.3);
     if (!best || c < best.c) best = { ...V, look, c };

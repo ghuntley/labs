@@ -7,6 +7,8 @@
 //   lights: [{ pos, color, intensity, range, flicker, type, target, angle, min }],
 //   shafts: [{ from, to, r, color, intensity }],
 //   pools: [[x, z, r, glow] | { at, r, glow, len }],   // openings in the canopy (env.canopy), `r` metres across the sun
+//   shotLight: { level, color, rimColor, rim, play, flicker } | false,   // stand-in per-shot lighting (shotlight.view.js)
+//   probes: [{ pos, color, intensity, radius }],
 //   decals: [{ kind, pos, n, size }],
 //   cloth: [{ kind, pos, yaw, w, h, color }],
 //   ropes: [{ from, to, kind, sag }],
@@ -21,6 +23,7 @@
 import * as THREE from '../../../vendor/three.module.min.js';
 import { random, hash, fbm } from '../../../engine/math.js';
 import { loadModel } from './models.js';
+import { shotLight } from './shotlight.view.js';
 
 const shows = (e, v) => (!e.only || e.only.includes(v || 'base')) && !(e.not && e.not.includes(v || 'base'));
 
@@ -46,6 +49,8 @@ export async function build(ctx, extra = {}) {
   for (const e of L.lights || []) { if (!shows(e, variant) || (e.min && q.level < e.min)) continue; if (nl++ >= Math.max(2, (q.lights || 4) * 2)) break; K.light(e); }
   if (q.level >= 1) for (const e of L.shafts || []) if (shows(e, variant)) K.safe(() => R.addShaft({ pos: e.from, ...e }));
   if (L.pools) K.pools(L.pools.filter(e => shows(e, variant)));
+  if (L.shotLight) K.shotLight = K.safe(() => shotLight(K, L.shotLight));
+  for (const e of L.probes || []) if (shows(e, variant)) K.safe(() => K.keep(R.addProbe({ ...e, pos: pos3(world, e.pos) })));
   for (const e of L.decals || []) if (shows(e, variant)) K.safe(() => { const d = nature.decal(e.kind, pos3(world, e.pos), e.n || [0, 1, 0], e); if (d?.isObject3D && !d.parent) root.add(d); });
   for (const e of L.cloth || []) if (shows(e, variant)) K.safe(() => K.keep(fx.cloth(e)));
   for (const e of L.ropes || []) if (shows(e, variant)) K.safe(() => K.keep(fx.rope(e)));

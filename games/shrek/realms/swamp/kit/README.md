@@ -65,7 +65,7 @@ Composed shots (`lens.js`), sized by what shows: `eyes face close bust medium kn
 - `frameOn(g, a, 'close', { ang, abs, toward, x, lift, fov, zoom, span, push, dur, fixed })`: one subject. `x` places the face across the frame (-1 left, 1 right); by default it leaves room on the side the face looks to. `lift` raises the lens in head heights. `span` sets the frame height in metres.
 - `frameAll(g, [a, b], { yaw, ang, side, size, x, lift, zoom })`: a snug group shot.
 - `frameOver(g, a, fore, { side, size, back, off })`: over a foreground shoulder.
-- `cams` on `talk`, `chat` and `converse` covers single lines: `{ 'a.1': onFace('close', { ang: 0.5 }), 'a.2': overShoulder(b), 'a.3': twoShot({ who: [a, b], yaw: 1 }), 'a.4': (g, speaker, listener, line, i) => g.cam.shot({...}) }`, or an engine framing name. `cams: coverage({ sizes: ['two', 'close', 'over', 'bust'], side, zoom })` covers a whole conversation in these sizes.
+- `cams` on `talk`, `chat` and `converse` covers single lines: `{ 'a.1': onFace('close', { ang: 0.5 }), 'a.2': overShoulder(b), 'a.3': twoShot({ who: [a, b], yaw: 1 }), 'a.4': (g, speaker, listener, line, i) => g.cam.shot({...}) }`, or an engine framing name. `cams: coverage({ sizes: ['two', 'close', 'over', 'bust'], side, zoom })` covers a whole conversation in these sizes. `eyeOf(a)` estimates where the eyes are in seated and lying poses.
 
 Show the action in the world:
 
@@ -92,6 +92,7 @@ Raw toys in `toys.js`: `scrub crank trace echo cook catcher creep hush evade plu
 - `screen` and `pillar` block only the camera. `span` gives colliders for `look.bridge`.
 - `look` takes `glb inst props lights shafts decals cloth ropes lava bridge crowds signs` (see `view.js`).
 - `look.pools: [[x, z, r, glow]]` opens pools of sunlight in a closed canopy (`env: { canopy: { shade: 0.85, open: 0.15 } }`). `glow` adds a visible shaft. The eight pools nearest the subject are lit; turn off `nature.shafts` so they don't compete.
+- `look.shotLight: { level, color, rimColor, rim, flicker, play }` gives staged shots a key and rim light motivated by the nearest lamp, following each shot's `light`. It is a stand-in for dim sets and turns itself off once the renderer lights shots itself. Pair it with `env: { rig: false }` or a low `rig.key`. `look.probes` adds bounce light.
 - Runtime models `k_*` are in `live.view.js` and `things.view.js` (`k_rope` and `k_cloth` use fx simulation); `k_shape` and `k_plant` cover one-offs.
 
 ## Checks
