@@ -59,7 +59,7 @@ export class Room {
       for (const q of holes) { panel(x, q.x0, 0, top); panel(q.x0, q.x1, 0, q.y0); panel(q.x0, q.x1, q.y1, top); x = q.x1; }
       panel(x, f.len + 0.5, 0, top);
     }
-    this.glass.build();
+    this.glass.build(); delete this.W.room.inner;
   }
 }
 
@@ -113,7 +113,7 @@ export function windowBay(room, side, a, y, w, h, color, o = {}) {
   f.sweep(bm, inner, [[0, 0], [0, 0.08], [t, 0.08], [t, 0]].map(p => [-p[0] + 0, p[1]]).reverse(), bc, { z: bz - 0.04 });
   const nl = st.lights || Math.max(1, Math.round(w / (st.pitch || 0.9))), lw = w / nl;
   for (let i = 1; i < nl; i++) { const px = -w / 2 + i * lw, top = hs + (rise && !st.tracery ? archY(head, px) : 0); f.box(bm, t, top, 0.1, x + px, y, bz, bc, { bevel: 0.012 }); }
-  const nt = st.transoms ?? Math.max(0, Math.round(hs / 1.3) - 1);
+  const nt = st.transoms ?? Math.max(0, Math.round(hs / 1.3) - 1), rec = room.B.openings?.at(-1); if (rec) { rec.nv = nl - 1; rec.nh = nt; }
   for (let i = 1; i <= nt; i++) f.box(bm, w, t * 0.8, 0.08, x, y + (i * hs) / (nt + 1), bz, bc, { bevel: 0.01 });
   if (rise && nl > 1) {
     f.box(bm, w, t, 0.1, x, y + hs - t / 2, bz, bc, { bevel: 0.01 });

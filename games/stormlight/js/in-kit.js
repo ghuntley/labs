@@ -32,6 +32,9 @@ const SURF = {
   books: [2, 0.03, { wear: 0, age: 0.2, imp: 0.3, grow: 0, cav: 0.5, cut: false }],
   medallion: [8, 0, { wear: 0, age: 0.1, imp: 0.7, grow: 0, base: -50, rough: 1.3, matte: 0.6, clamp: 1 }],
 };
+// mean colour of each, for the light traced through a room
+const AVG = { art: [0.425, 0.375, 0.311], art2: [0.356, 0.283, 0.22], blocks: [0.605, 0.555, 0.491], boards: [0.491, 0.343, 0.215], books: [0.354, 0.263, 0.195], flags: [0.556, 0.503, 0.428], inlay: [0.687, 0.632, 0.568], marble: [0.829, 0.807, 0.778], medallion: [0.413, 0.381, 0.324], parquet: [0.498, 0.395, 0.291], plaster: [0.687, 0.668, 0.63], strata: [0.668, 0.538, 0.43], timber: [0.644, 0.523, 0.386], weave: [0.34, 0.255, 0.176] };
+const albedo = (m, n) => { m.userData.albedo = new THREE.Color().setRGB(...AVG[n], THREE.SRGBColorSpace).multiply(m.color).toArray(); };
 export const mats = {};
 /** Loads the interior surfaces a scene needs. They live for the whole session. */
 export async function loadSurfaces(names) {
@@ -45,7 +48,7 @@ export async function loadSurfaces(names) {
     const [tile, depth, o] = SURF[n], { clamp, ...opt } = o;
     const [a, nr, h] = await Promise.all([tex(n, true, clamp), tex(n + '_n', false, clamp), depth ? tex(n + '_h', false, clamp) : null]);
     if (mats[n]) return;
-    const m = surface(a, nr, { ...opt, h, depth, tile, form: true }); m.userData.tile = tile; keep(n, m);
+    const m = surface(a, nr, { ...opt, h, depth, tile, form: true }); m.userData.tile = tile; albedo(m, n); keep(n, m);
   }));
 }
 function keep(n, m) { m.name = 'in:' + n; lib.mats[m.name] = m; mats[n] = m; }
@@ -55,7 +58,7 @@ export async function loadFurniture() {
   await loadSurfaces(['timber', 'marble', 'gilt', 'glaze', 'leather']);
   FURN ||= await pack('indoors/props');
   if (!mats.dressed) { const m = variant('marble', { rough: 2.2, matte: 0.5 }); keep('dressed', m); }
-  if (!mats.joinery) { const m = variant('in:timber', { rough: 1.2 }); m.color.setScalar(1.9); keep('joinery', m); }
+  if (!mats.joinery) { const m = variant('in:timber', { rough: 1.2 }); m.color.setScalar(1.9); albedo(m, 'timber'); keep('joinery', m); }
 }
 const FSWAP = { wood: 'joinery', marble: 'marble', gold: 'gilt', moss: 'glaze', bark: 'leather', roof: 'dressed' };
 /** Bounds of a piece of furniture: [x0, y0, z0, w, h, d]. */
@@ -332,10 +335,13 @@ export class Glass {
           #include <colorspace_fragment>
         }` });
     const o = new THREE.Mesh(g, m), W = this.W; o.matrixAutoUpdate = false; o.name = 'glass';
-    let seen; o.onBeforeRender = () => { if (seen === W.mood) return; seen = W.mood; const [k, n, t] = SKY[W.mood] || [1.5, 0, [1, 1, 1]]; u.uK.value.setRGB(t[0] * k, t[1] * k, t[2] * k); u.uNight.value = n; };
+    let seen; o.onBeforeRender = () => { if (seen === W.mood) return; seen = W.mood; const [k, n, t] = SKY[W.mood] || [1.5, 0, [1, 1, 1]]; u.uK.value.setRGB(t[0] * k, t[1] * k, t[2] * k); u.uNight.value = n;
+      // follow the light the room is given through its windows
+      if (W.pane) { const c = W.pane.color, top = Math.max(c.r, c.g, c.b, 1e-3); u.uK.value.copy(c).multiplyScalar(1 / top).lerp(WHITE, 0.5).multiplyScalar(Math.max(0.2, (1.6 * top) / 3.5)); } };
     W.add(o);
   }
 }
+const WHITE = new THREE.Color(1, 1, 1);
 const SKY = { day: [1.5, 0, [1, 1, 1]], dawn: [1.2, 0.1, [1.1, 0.85, 0.75]], dusk: [1.0, 0.2, [1.2, 0.8, 0.6]], night: [0.16, 1, [0.8, 0.9, 1.2]], festive: [0.2, 1, [0.9, 0.9, 1.2]], overcast: [1.1, 0.4, [0.95, 0.97, 1]], rain: [0.8, 0.5, [0.85, 0.9, 1]],
   highstorm: [0.5, 0.6, [0.8, 0.9, 1.1]], everstorm: [0.6, 0.6, [1.4, 0.6, 0.5]], fire: [0.8, 0.5, [1.5, 0.7, 0.4]], gloom: [0.6, 0.6, [0.85, 0.9, 1]], radiant: [1.8, 0, [1.1, 1, 0.9]] };
 
