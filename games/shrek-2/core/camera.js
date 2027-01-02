@@ -42,7 +42,7 @@ export class Camera {
     if (!s.dur) this.finish(s);
     return p;
   }
-  // Frame a character: ecu close medium full wide low high ots two. { from, side, angle, zoom, dur, push, blend, fov }
+  // Frame a character: ecu close medium full wide low high ots two. { from, side, angle, zoom, dur, push, blend, fov, lead (look room, 0 centres), arc, shoulder (false keeps singles clean) }
   frame(subject, kind = 'medium', o = {}) { return frame(this.g, subject, kind, o); }
   orbit(subject, o = {}) {
     this.endShot(); const w = this.g.locate(subject), base = o.abs ? 0 : w.yaw || 0, h = w.actor?.height || 1.8;

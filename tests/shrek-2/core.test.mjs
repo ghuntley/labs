@@ -70,3 +70,20 @@ test('framed shots find a clear view and follow a walking subject', async () => 
   a.place([0, 0, 0, 0]); const o = g.spawn('guard', [0, 0, 2, Math.PI]);
   for (const side of [1, -1]) { g.cam.director = null; g.cam.frame(a, 'two', { from: o, side, angle: 0.5 }); assert.ok(g.cam.pos[2] > 1.5, 'two-shots lean toward the speaker'); }
 });
+
+test('conversation coverage leaves look room and keeps the listener in over-the-shoulder shots', async () => {
+  const g = new Game(makeEnv(), { headless: true, quiet: true }); let a, b;
+  await g.start({ id: 'c', scenes: [{ id: 'a', stage: 'meadow', async run(g) { a = g.spawn('fiona:human', [0, 0, 0, 0]); b = g.spawn('harold', [0, 0, 2.2, Math.PI]); await g.wait(99); } }] });
+  await g.advance(2);
+  const x = who => project(g, eyes(who), 1600, 900)[0] / 800 - 1;
+  for (const side of [1, -1]) {
+    g.cam.director = null; g.cam.shot({ pos: [side * 5, 1.5, 1], look: [0, 1, 1] });
+    g.cam.frame(a, 'medium', { from: b });
+    // With the camera on +X, the listener lies to screen left, so the speaker sits right of centre.
+    assert.ok(x(a) * side > 0.1, 'look room ' + x(a));
+    g.cam.frame(a, 'ots', { from: b });
+    assert.equal(g.cam.shotState.kind, 'ots');
+    assert.ok(g.cam.pos[0] * side > 0 && g.cam.pos[2] > 2.2, 'behind the listener on the same side');
+    assert.ok(x(a) * side > 0.05 && x(b) * side < -0.3 && Math.abs(x(b)) < 1.4, `speaker ${x(a)} listener ${x(b)}`);
+  }
+});
