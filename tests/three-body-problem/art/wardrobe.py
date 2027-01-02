@@ -2,6 +2,7 @@
 import numpy as np, cv2
 from figure import *
 import faces
+import tailor as TL
 
 MET = lambda r=.4: 2 + r
 GLOW = 9.0
@@ -30,7 +31,7 @@ def at(f, t): return f.J['hips'][1] + t * (f.J['uaL'][1] - f.J['hips'][1])
 
 
 def weave(P, seed=0, amt=.05):
-    return 1 + amt * noise(P, 23, seed) + amt * .6 * noise(P, 140, seed + 3) + amt * .5 * noise(P, 420, seed + 7)
+    return 1 + amt * TL.vnoise(P, 14, seed) + amt * .7 * TL.vnoise(P, 90, seed + 3) + amt * .6 * TL.vnoise(P, 300, seed + 7)
 
 
 def cloth_on(f, mask, col, keep=.5, rough=.85, folds=.035, seed=0, part=None):
@@ -39,16 +40,27 @@ def cloth_on(f, mask, col, keep=.5, rough=.85, folds=.035, seed=0, part=None):
     m = np.asarray(mask, np.float32); sel = m > .5
     if not sel.any(): return
     S = c.shape[0]; L = lum(c) + .04
-    w = blur_in(L, m, S / 30)
-    rel = np.clip(L / w, .7, 1.35) ** keep
-    broad = np.clip(w / (np.median(L[sel])), .75, 1.25) ** (keep * .5)
-    sh = rel * broad * weave(P, seed, .025) * (1 + folds * noise(P * [1, .35, 1], 30, seed + 1))
+    if keep < .8 and part is f.body:
+        # bare skin and trims of another colour under the cloth must not show through it
+        sk = (f.skinmask() > .4) & sel
+        if sk.mean() > .0005:
+            sk = cv2.dilate(sk.astype(np.uint8), np.ones((7, 7), np.uint8)) > 0
+            L = np.where(sk, np.median(L[sel & ~sk]) if (sel & ~sk).any() else L, L).astype(np.float32)
+            part.nrm = np.where(sk[..., None], np.float32([.5, .5, 1]), part.nrm)
+        w = blur_in(L, m, S / 60)
+        rel = np.clip(L / w, .8, 1.2) ** keep
+        broad = np.clip(blur_in(L, m, S / 20) / (np.median(L[sel])), .85, 1.15) ** (keep * .5)
+    else:
+        w = blur_in(L, m, S / 30)
+        rel = np.clip(L / w, .7, 1.35) ** keep
+        broad = np.clip(w / (np.median(L[sel])), .75, 1.25) ** (keep * .5)
+    sh = rel * broad * weave(P, seed, .025) * (1 + folds * TL.vnoise(P * [1, .3, 1], 22, seed + 1))
     col = hexc(col) if isinstance(col, str) or np.ndim(col) == 1 else col
     out = col * sh[..., None]
     mm = cv2.GaussianBlur(m, (0, 0), .7)[..., None]
     part.tex[..., :3] = np.clip(c * (1 - mm) + out * mm, 0, 1)
     part.rough = np.where(sel, rough, part.rough).astype(np.float32)
-    if keep < .8: part.nrm = part.nrm * (1 - mm * (1 - keep) * .8) + np.float32([.5, .5, 1]) * mm * (1 - keep) * .8
+    if keep < .8: part.nrm = part.nrm * (1 - mm * min(1, (1 - keep) * 1.2)) + np.float32([.5, .5, 1]) * mm * min(1, (1 - keep) * 1.2)
 
 
 def blur_in(L, m, s):
@@ -89,14 +101,15 @@ def neckline(f, col, rise=0., rough=.85):
     return m
 
 
-def dress(f, top, legs=None, shoes='#1c1a18', keep=.5, rough=.85, hem=-.12, neck=True, seed=0, gloves=None):
+def dress(f, top, legs=None, shoes='#1c1a18', keep=.5, rough=.85, hem=-.12, neck=True, rise=0., seed=0, gloves=None):
     g = G(f)
     up = (g['body'] & (g['t'] > hem)) | g['arms']; lo = g['body'] & (g['t'] <= hem)
     cloth_on(f, up, top, keep, rough, seed=seed)
     cloth_on(f, lo, top if legs is None else legs, keep, .85, seed=seed + 5)
     if shoes is not None: f.dye(g['feet'], shoes, .8, rough=.45, flat=.5)
     if gloves is not None: f.dye(g['hands'], gloves, .8, rough=.6, flat=.5)
-    if neck: neckline(f, top if isinstance(top, str) or np.ndim(top) == 1 else '#444444', rough=rough)
+    if neck: neckline(f, top if isinstance(top, str) or np.ndim(top) == 1 else '#444444', rise, rough=rough)
+    if rough < 2 and keep < .8: TL.creases(f, g, (up | lo).astype(np.float32), 1.2 - keep, seed)
     return g
 
 
@@ -127,10 +140,11 @@ def tuck(f):
     """Fold a shirt collar in under a standing one."""
     c, rx, rz = neck_fit(f); V = f.body.V
     d = V - c; r = np.hypot(d[:, 0] / rx, d[:, 2] / rz)
-    w = ss(-.05, -.01, d[:, 1]) * (r < 1.8)
+    near = ss(2.6, 2.1, r)
+    w = ss(-.05, -.01, d[:, 1]) * near
     s = 1 + (np.minimum(1, .98 / np.maximum(r, 1e-3)) - 1) * w
     V[:, 0] = c[0] + d[:, 0] * s; V[:, 2] = c[2] + d[:, 2] * s
-    V[:, 1] -= np.maximum(0, d[:, 1] + .01) * (r < 1.8) * .9
+    V[:, 1] -= np.maximum(0, d[:, 1] + .01) * near * .9
 
 
 def standcollar(f, col, tabs=None, h=.05, trim=None):
@@ -153,29 +167,40 @@ def standcollar(f, col, tabs=None, h=.05, trim=None):
     big(f, V, T, UV, col, .8, tex, W)
 
 
-def drape_tex(col, trim=None, hem=None, seed=4, S=256, pattern=None, edge=True, var=.05):
-    t = cloth(col, seed, S, var)
-    v, u = np.mgrid[0:S, 0:S] / S
-    t = t * (1 + .1 * np.sin(u * 2 * np.pi * 11) * v + .05 * np.sin(u * 2 * np.pi * 5 + 1) * v)[..., None]
-    if pattern is not None:
-        pc, pm = pattern; t = t * (1 - pm[..., None]) + hexc(pc) * pm[..., None] * (.8 + .3 * (lum(t) / (lum(t).mean() + 1e-3) - .33))[..., None]
-    if hem: t[int(S * .93):] = hexc(hem) * (.9 + .1 * np.sin(u[int(S * .93):] * 300))[..., None]
-    if trim and edge: t[:, :int(S * .025)] = hexc(trim); t[:, -int(S * .025):] = hexc(trim)
-    if trim and not hem: t[-int(S * .04):] = hexc(trim)
-    return np.clip(t, 0, 1).astype(np.float32)
+def drape_tex(col, trim=None, hem=None, seed=4, S=256, pattern=None, edge=True, var=.05, kind='plain', prof=None, wear=0.):
+    """Cloth for a hanging piece. `pattern` is (colour, mask)."""
+    cl = TL.Cloth(col, kind, seed, S, var)
+    if pattern is not None: cl.lay(pattern[1] * .75, pattern[0], .8)
+    if hem: cl.lay(ss(.925, .935, cl.v), hem, 1.)
+    if trim and edge: cl.lay(ss(.03, .022, np.minimum(cl.u, 1 - cl.u)), trim, 1.)
+    if trim and not hem: cl.lay(ss(.955, .965, cl.v), trim, 1.)
+    if wear: cl.wear(wear)
+    cl.folds(prof or TL.fold_profile(seed), .14)
+    return cl
 
 
-def skirt(f, col, length=.8, flare=.12, trim=None, hem=None, split=False, tex=None, grow=.015, seated=False, top=None, rough=.85):
+def skirt(f, col, length=.8, flare=.12, trim=None, hem=None, split=False, tex=None, grow=.015, seated=False, top=None, rough=.85, kind='plain', wear=0., folds=.02, seed=4, follow=None):
     """Coat tails or the fall of a robe."""
-    tex = drape_tex(col, trim, hem) if tex is None else tex
-    n0 = len(f.gear.items)
-    f.skirt(col, length, flare, split=split, top=top or at(f, .18), rough=rough, tex=tex, grow=grow, drape=seated)
-    f.gear.items[n0]['big'] = True
+    top = top or at(f, .18)
+    fall = TL.Fall(f, top, length, flare, grow, folds * min(1, length / .6 + .2), 13 if length > .5 else 9, seed, .12 if split else 0.)
+    if tex is None: tex = drape_tex(col, trim, hem, seed, kind=kind, prof=fall.prof, wear=wear)
+    elif isinstance(tex, TL.Cloth): tex.folds(fall.prof, .14)
+    if length > .5 and not split: TL.hide_under(f, top - length + .05, f.J['hips'][1] - .1)
+    fall.add(col, tex, rough, follow or (.85 if length > .5 else .7), seated)
+    f.fall = fall
+    return fall
 
 
 def belt(f, col='#2a1e14', buckle='#b08a40', h=.05, t=.2, grow=.012):
-    y = at(f, t); f.band(y, col, h, grow=grow, rough=.45)
-    if buckle: f.box((0, y, f.surf(0, y) + grow + .004), (.06, h * 1.05, .014), buckle, 'spine', .005, MET(.35))
+    y = at(f, t); over = getattr(f, 'fall', None)
+    if over is not None and not (over.top - over.len < y <= over.top + .01): over = None
+    cl = TL.Cloth(col, 'plain', 31, 128, .06); cl.lay((np.abs(np.abs(cl.v - .5) - .36) < .03) * .5, shade(col, 1.5))
+    cz = TL.girth(f, y, h, cl, col, grow, .45, over, 4)
+    if buckle:
+        z = (over.at(0, y)[2] if over is not None else f.surf(0, y)) + grow + .004
+        z = max(z, f.gear.items[-1]['V'][:, 2].max() - .002)
+        f.box((0, y, z), (.055, h * 1.1, .012), buckle, 'spine', .004, MET(.35))
+        f.box((0, y, z + .004), (.035, h * .6, .008), col, 'spine', .003, .5)
 
 
 def buttons(f, col='#b08a40', n=5, x=0., t0=.85, t1=.0, r=.009, rough=None):
@@ -185,32 +210,64 @@ def buttons(f, col='#b08a40', n=5, x=0., t0=.85, t1=.0, r=.009, rough=None):
         mark(f, (d < r) & g['front'] & g['body'], col, lift=1, rough=rough)
 
 
+def soft(d, e=.002): return ss(e, -e, d)
+
+
+def box_d(g, cx, ct, w, h):
+    """Signed distance in metres to a box in garment space."""
+    dx = np.abs(g['x'] - cx) - w / 2; dy = np.abs(g['t'] - ct) * .53 - h * .265
+    return np.maximum(dx, dy)
+
+
 def pocket(f, cx, ct, w=.1, h=.2, flap=True, button=None):
-    g = G(f); fr = g['front'] & g['body']
-    mark(f, rect(g, cx, ct, w, h) & fr, k=1.06, lift=.6)
-    mark(f, outline(g, cx, ct, w, h) & fr, k=.65)
+    g = G(f); fr = (g['front'] & g['body']).astype(np.float32)
+    d = box_d(g, cx, ct, w, h)
+    mark(f, soft(d) * fr, k=1.03, lift=.5)
+    mark(f, soft(np.abs(d) - .0015) * fr * .8, k=.72)
+    mark(f, soft(np.abs(d + .006) - .0008) * fr * .5, k=.85)
     if flap:
         top = ct + h / 2
-        mark(f, rect(g, cx, top - h * .14, w + .006, h * .3) & fr, k=1.1, lift=1)
-        mark(f, rect(g, cx, top - h * .3, w + .006, .012) & fr, k=.55)
-        if button: mark(f, (np.hypot(g['x'] - cx, (g['t'] - (top - h * .2)) * .53) < .007) & fr, button, lift=1)
+        # a flap with a shallow point
+        dip = .012 * (1 - np.clip(np.abs(g['x'] - cx) / (w / 2), 0, 1))
+        fd = np.maximum(np.abs(g['x'] - cx) - w / 2 - .003, np.maximum((g['t'] - top) * .53 - .003, (top - h * .26 - g['t']) * .53 - dip))
+        mark(f, soft(fd - .004) * fr * (fd > 0) * .7, k=.7)
+        mark(f, soft(fd) * fr, k=1.06, lift=.8)
+        mark(f, soft(np.abs(fd) - .0012) * fr * .7, k=.7)
+        if button: mark(f, soft(np.hypot(g['x'] - cx, (g['t'] - (top - h * .2)) * .53) - .006) * fr, button, lift=1)
 
 
 def placket(f, t0=-.15, t1=1.1, x=0.):
-    g = G(f); fr = g['front'] & g['body'] & (g['t'] > t0) & (g['t'] < t1)
-    mark(f, fr & (np.abs(g['x'] - x - .012) < .003), k=.6, lift=-1)
-    mark(f, fr & (np.abs(g['x'] - x) < .012), k=1.05, lift=.5)
+    g = G(f); fr = (g['front'] & g['body'] & (g['t'] > t0) & (g['t'] < t1)).astype(np.float32)
+    mark(f, soft(np.abs(g['x'] - x - .014) - .0015) * fr, k=.65, lift=-.8)
+    mark(f, soft(np.abs(g['x'] - x) - .013) * fr, k=1.03, lift=.4)
 
 
-def tunic(f, col, legs=None, pockets=4, button='#3a3428', tabs=None, hem=-.2, keep=.45):
-    """The plain buttoned jacket of the sixties and seventies."""
-    g = dress(f, col, legs, hem=hem, keep=keep)
-    placket(f, hem)
-    mark(f, g['body'] & (np.abs(g['t'] - hem) < .012), k=.55, lift=-1)
-    for s in (-1, 1):
-        pocket(f, s * .085, .7, .1, .2, button=button)
-        if pockets == 4: pocket(f, s * .1, .12, .13, .26)
-    buttons(f, button, 5, 0, .9, .0)
+def tunic(f, col, legs=None, pockets=4, button='#3a3428', tabs=None, hem=-.2, keep=.4):
+    """The plain buttoned jacket of the sixties and seventies. Best on a work-suit body, whose pockets are modelled."""
+    suit = f.b.name in ('Medical_Male_02', 'Medical_Female_03')
+    if suit: TL.strip_livery(f)
+    g = G(f)
+    if suit:
+        hem = -.12 if f.female else .02  # where the modelled jacket ends
+        up = (g['body'] & (g['t'] > hem)) | g['arms']; lo = g['body'] & (g['t'] <= hem)
+        cloth_on(f, up, col, 1., .85, .02); cloth_on(f, lo, legs or col, 1., .85, .02, seed=5)
+        f.dye(g['feet'], '#1c1a18', .8, rough=.45, flat=.5); neckline(f, col)
+        # the shadow the jacket throws on the trousers, and the stitching above its hem
+        dy = (g['t'] - hem) * .53
+        mark(f, g['body'] * (dy < 0) * ss(-.05, 0, dy) * .8, k=.5)
+        mark(f, g['body'] * soft(np.abs(dy - .004) - .003) * .7, k=.7)
+        mark(f, g['body'] * soft(np.abs(dy - .025) - .001) * .5, k=.8)
+        mark(f, g['arms'] * ss(.9, .93, g['arm']) * .6, k=.85)
+        placket(f, hem); buttons(f, button, 5, 0, .9, hem + .12)
+    else:
+        TL.relax(f, .6); TL.straighten(f, .5)
+        dress(f, col, legs, hem=hem, keep=keep)
+        placket(f, hem)
+        mark(f, g['body'] & (np.abs(g['t'] - hem) < .012), k=.6, lift=-1)
+        for s in (-1, 1):
+            pocket(f, s * .085, .7, .095, .19, button=button)
+            if pockets == 4: pocket(f, s * .1, .12, .13, .26)
+        buttons(f, button, 5, 0, .9, .0)
     standcollar(f, col, tabs)
     return g
 
@@ -230,47 +287,73 @@ def epaulettes(f, col='#b89a40'):
         it = f.gear.items[-1]; it['W'] = f.skin_to(it['V'], n=8)
 
 
-def cross_collar(f, trim, inner='#d8d0c0', w=.022):
-    """The crossed collar of a hanfu, left over right."""
-    g = G(f); fr = g['front'] & g['body']
-    x, t = g['x'], g['t']
-    d = (x - (.06 - (1.12 - t) * .2)) * .95
-    d2 = (x + (.06 - (1.12 - t) * .2)) * .95
-    vee = fr & (t > .8) & (d < 0) & (d2 > 0)
-    mark(f, vee, inner)
-    mark(f, fr & (np.abs(d2) < w) & (t > .8) & (d > 0), trim, lift=.8)
-    mark(f, fr & (np.abs(d) < w) & (t > .15), trim, lift=1)
-    mark(f, g['back'] & g['body'] & (t > 1.08) & (g['ax'] < .08), trim)
+def cross_collar(f, trim, inner='#d8d0c0', w=.022, kind='plain'):
+    """The crossed collar of a hanfu, left over right, as raised bands that run on round the neck."""
+    tuck(f); TL.iron(f, neck_fit(f)[0])
+    g = G(f); fr = (g['front'] & g['body']).astype(np.float32)
+    f.flatten_normals(g['body'] * ss(.9, 1.0, g['t']) * ss(.14, .1, g['ax']), 1)
+    x, t = g['x'], g['t']; sx = f.J['uaL'][0] / .2
+    line = lambda t: .06 - (1.12 - t) * .2
+    d = (x - line(t)) * .95; d2 = (x + line(t)) * .95
+    mark(f, fr * (t > .8) * soft(d) * soft(-d2) * ss(1.2, 1.12, t), inner)
+    # the same bands painted underneath, so that no gap shows
+    mark(f, fr * (t > .8) * (d > 0) * soft(np.abs(d2) - w * .9), trim)
+    mark(f, fr * (t > .15) * soft(np.abs(d) - w), trim)
+    mark(f, (g['back'] & g['body']) * soft((1.06 - t) * .53) * soft(g['ax'] - .08), trim)
+    z = TL.surface(f)
+    cl = TL.Cloth(trim, kind, 12, 128, .05); cl.lay((np.abs(np.abs(cl.u - .5) - .36) < .04) * .4, shade(trim, 1.4), 1)
+    P = lambda ts, s: [(s * line(q) * sx, at(f, q)) for q in ts]
+    c, rx, rz = neck_fit(f)
+    # round the back of the neck, from one front end to the other
+    a = np.linspace(1.0, 2 * np.pi - 1.0, 25); rows = []
+    for v, gr in ((-.04, .024), (-.015, .012), (.004, .008), (.008, .003), (.002, -.006)):
+        dip = .03 * ss(1.6, 1.0, np.minimum(a, 2 * np.pi - a))
+        rows.append(np.stack([np.sin(a) * (rx + gr), c[1] + v - .012 - dip, c[2] + np.cos(a) * (rz + gr)], 1))
+    V, T, UV = grid(np.array(rows)); T = outward(V, T, c - [0, .02, 0])
+    W = np.zeros((len(V), NB)); W[:, BI['upper']] = .7; W[:, BI['neck']] = .3
+    TL.put(f, V, T, UV[:, ::-1], trim, .85, cl, W, inner=0)
+    for s, t1, ww, lift in ((-1, .84, w * .9, .006), (1, .2, w, .01)):
+        TL.ribbon(f, [(s * (rx + .004), c[1] - .045)] + P(np.linspace(1.06, t1, 14 if s > 0 else 6), s), ww, trim, cl, lift, z)
 
 
 def cuffs(f, col, a=.9, w=.04):
     g = G(f); mark(f, g['arms'] & (np.abs(g['arm'] - a) < w), col, lift=.6)
 
 
-def robe(f, col, trim='#1a1614', sash=None, sleeve=.06, length=.9, flare=.13, inner='#d8d0c0', seated=False, tex=None, hem=None, pattern=None):
-    g = dress(f, col, shade(col, .8), '#1a1612', keep=.35, hem=-.3)
-    cross_collar(f, trim, inner)
-    if tex is None: tex = drape_tex(col, None, hem or trim, pattern=pattern)
-    skirt(f, col, length, flare, tex=tex, seated=seated)
+def robe(f, col, trim='#1a1614', sash=None, sleeve=.06, length=.9, flare=.13, inner='#d8d0c0', seated=False, tex=None, hem=None, pattern=None, kind='plain', wear=0., border=None, seed=4, crossed=True):
+    TL.relax(f, .6); TL.straighten(f, .6)
+    g = dress(f, col, shade(col, .7), '#1a1612', keep=.35, hem=-.3, seed=seed, rise=-.025 if crossed is not False else 0.)
+    if crossed: cross_collar(f, trim, inner, kind=kind)
+    elif crossed is False: standcollar(f, col, h=.03)
+    else: tuck(f); TL.iron(f, neck_fit(f)[0])
+    top = at(f, .2); length = min(length, top - .06)
+    if tex is None:
+        S = 512 if f.size >= 768 else 256
+        tex = TL.Cloth(col, kind, seed, S)
+        if pattern is not None: tex.lay(cv2.resize(pattern[1], (S, S)) * .7, pattern[0], .8)
+        # the wrapped front panel continues the line of the collar
+        if crossed:
+            edge = .5 - .1 - .04 * tex.v
+            tex.lay(soft(np.abs(tex.u - edge) - .014, .003), trim, 1.2)
+            tex.dim(1 - .3 * soft(np.abs(tex.u - edge + .018) - .004, .004))
+        elif crossed is False:  # a plain front opening
+            tex.lay(soft(np.abs(tex.u - .5) - .012, .003), trim, 1.)
+            TL.ribbon(f, [(0, at(f, 1.05)), (0, at(f, .2))], .016, trim, None, .006)
+        if border:
+            tex.lay(ss(.86, .87, tex.v), hem or trim, 1.)
+            tex.lay(TL.fret(tex.u, (tex.v - .885) / .09, 28), border, 1.)
+        else: tex.lay(ss(.94, .95, tex.v), hem or trim, 1.)
+        if wear: tex.wear(wear)
+    fall = skirt(f, col, length, flare, tex=tex, seated=seated, top=top, seed=seed, rough=.6 if kind == 'silk' else .88)
     if sleeve:
-        st = cloth(col, 9, 128, .08); st[-14:] = hexc(trim)
-        f.sleeves(sleeve, col, st)
+        st = TL.Cloth(col, kind, seed + 5)
+        if pattern is not None: h = len(pattern[1]) // 2; st.lay(cv2.resize(pattern[1][:h, :h], (256, 256)) * .6, pattern[0], .8)
+        st.lay(ss(.88, .9, st.v), trim, 1.)
+        if border: st.lay(TL.fret(st.u, (st.v - .9) / .08, 12), border, 1.)
+        st.folds(TL.fold_profile(8, 7), .14)
+        TL.sleeves(f, col, st, sleeve)
     else: cuffs(f, trim)
-    if sash:
-        f.band(at(f, .2), sash, .1, grow=.028, rough=.7)
-        y = at(f, .2); z = f.surf(0, y) + .035
-        sk = f.gear.items[-2]['V']
-        V, T, UV = blob(np.array([0, y, z]), np.array([.035, .03, .02]), 10, 6); f.gear.add(V, T, UV, sash, 'spine', .7)
-        for s in (-1, 1):
-            rows = []
-            for t in np.linspace(0, 1, 8):
-                yy = y - t * (.3 if s > 0 else .25); xx = s * (.015 + .03 * t)
-                near = sk[(np.abs(sk[:, 1] - yy) < .06) & (np.abs(sk[:, 0] - xx) < .08)]
-                zz = max(z - .005, (near[:, 2].max() if len(near) else 0) + .012)
-                rows.append([[xx - .022, yy, zz], [xx, yy, zz + .006], [xx + .022, yy, zz]])
-            rows = np.array(rows); rows[:, :, 2] = np.maximum.accumulate(rows[:, :, 2], 0)
-            V, T, UV = grid(rows); T = outward(V, T, np.array([0, y, 0]))
-            f.gear.add(V, T, UV, sash, {'hips': .6, 'th' + ('L' if s > 0 else 'R'): .4}, .7)
+    if sash: TL.sash(f, fall, top - .01, sash, .085, kind)
     return g
 
 
@@ -293,79 +376,46 @@ def towel(f, col, length=.26, w=.035):
 
 def cape(f, col, inner=None, length=1.2, width=.4, trim=None, tex=None):
     y0 = f.J['uaL'][1] + .06; zb = f.surf(0, y0 - .2, False)
-    tex = drape_tex(col, trim, seed=5) if tex is None else tex
-    rows = []
-    for t in np.linspace(0, 1, 12):
-        u = np.linspace(-1, 1, 17); w = .17 + (width - .17) * t ** .8
+    prof = TL.fold_profile(5, 7)
+    tex = drape_tex(col, trim, seed=5, prof=prof) if tex is None else tex
+    rows = []; us = np.linspace(0, 1, 41)
+    for t in np.linspace(0, 1, 16):
+        u = us * 2 - 1; w = .17 + (width - .17) * t ** .8
         wrap = (1 - t) * .16 + .05
-        z = zb - .03 - .14 * t + wrap * u ** 2 + .025 * np.sin(u * 9) * t
+        z = zb - .03 - .14 * t + wrap * u ** 2 + .035 * prof(us) * t
         rows.append(np.stack([u * w, y0 - t * length + 0 * u, z], 1))
     V, T, UV = grid(np.array(rows)); T = outward(V, T, np.array([0, y0 - .5, .3]))
     t = np.clip((y0 - V[:, 1]) / length, 0, 1)
     W = np.zeros((len(V), NB)); a = ss(0, .5, t); b = ss(.4, 1, t) * .35; l = ss(-.2, .2, V[:, 0])
     W[:, BI['upper']] = 1 - a; W[:, BI['hips']] = a * (1 - b); W[:, BI['thL']] = a * b * l; W[:, BI['thR']] = a * b * (1 - l)
-    both(f, V, T, UV, col, .85, tex, W, th=.006)
+    TL.put(f, V, T, UV, col, .85, tex, W, th=.006)
 
 
-def mantle(f, col, drop=.22, tex=None, grow=.018, rough=.9, rag=0.):
+def mantle(f, col, drop=.22, tex=None, grow=.018, rag=0., rough=.9, tufts=0):
     """A short cape or pelt lying over the shoulders."""
-    tex = cloth(col, 12, 128, .08) if tex is None else tex
-    c, rx, rz = neck_fit(f); cz = c[2] + .01
-    reg = REGOF[f.body.W.argmax(1)]; B = f.body.V[(reg == 0) | (reg == 1)]
-    B = B[B[:, 1] > c[1] - drop - .2]
-    ang = np.arctan2(B[:, 0], B[:, 2] - cz); rad = np.hypot(B[:, 0], B[:, 2] - cz)
-    a = np.linspace(.3, 2 * np.pi - .3, 41); ts = np.linspace(0, 1, 10)
-    rng = np.random.default_rng(4); edge = 1 + rag * (rng.random(len(a)) - .5) * 2
-    R = np.zeros((len(ts), len(a))); Y = np.zeros_like(R)
-    for j, q in enumerate(a):
-        m = np.abs((ang - q + np.pi) % (2 * np.pi) - np.pi) < .18
-        side = abs(np.sin(q))
-        L = (drop + .08) * (1 - .25 * side) * edge[j]
-        prev = rx
-        for i, t in enumerate(ts):
-            y = c[1] - .035 - L * t ** 1.4
-            s = m & (np.abs(B[:, 1] - y) < .03)
-            r = rad[s].max() if s.any() else prev
-            r = min(r, f.J['uaL'][0] + .07)
-            prev = max(prev, r + grow * min(1, t * 3)) + .004 * t
-            R[i, j] = prev; Y[i, j] = y
-    for _ in range(3):
-        R[:, 1:-1] = (R[:, :-2] + 2 * R[:, 1:-1] + R[:, 2:]) / 4
-        R[1:-1] = (R[:-2] + 2 * R[1:-1] + R[2:]) / 4
-    R = R * (1 + .02 * np.sin(a * 14)[None] * ts[:, None])
-    G3 = np.stack([np.sin(a)[None] * R, Y, cz + np.cos(a)[None] * R], -1)
-    V, T, UV = grid(G3); T = outward(V, T, np.array([0, c[1] - .3, cz]))
-    W = f.skin_to(V, n=12)
-    n0 = len(f.gear.items)
-    both(f, V, T, UV, col, rough, tex, W, th=.008); f.gear.items[n0]['big'] = True
+    TL.mantle(f, col, drape_tex(col, seed=12) if tex is None else tex, drop, grow, rag, rough, tufts=tufts)
 
 
-def fur(col, seed=3, S=256):
-    r = np.random.default_rng(seed)
-    def nz(sx, sy):
-        n = cv2.GaussianBlur(r.standard_normal((S, S)).astype(np.float32), (0, 0), sigmaX=sx, sigmaY=sy); return n / n.std()
-    n = .8 * nz(1.0, 8) + .5 * nz(3, 14) + .25 * nz(20, 20)
-    return np.clip(hexc(col) * (1 + .16 * n)[..., None], 0, 1).astype(np.float32)
+def pelt(f, col, drop=.24, seed=3):
+    TL.mantle(f, col, TL.pelt(col, seed), drop, .02, .04, .95, seed=seed, folds=.008, tufts=120 if f.size >= 768 else 70)
+
+
+def fur(col, seed=3, S=256): return TL.pelt(col, seed, S)
 
 
 def quilt(f, col, step=.08, amt=.1):
     """Stitched channels of a padded coat."""
-    g = G(f); m = g['top']
-    q = np.where(g['arms'], g['arm'] * .55, g['y']) / step
-    ph = q % 1; puff = np.sin(ph * np.pi) ** .6
+    g = G(f); m = g['top'] | (g['body'] & (g['t'] > -.25))
+    q = np.where(g['arms'], g['arm'] * .55, g['y'] + .003 * TL.vnoise(g['P'], 5, 3)) / step
+    ph = q % 1; puff = np.sin(ph * np.pi) ** .5
     c = f.body.tex[..., :3]
     f.body.tex[..., :3] = np.where(m[..., None], np.clip(c * (1 - amt + amt * 1.3 * puff)[..., None], 0, 1), c)
     f.bump(puff * m, 1.0)
 
 
 def brocade(S=256, n=8, seed=1):
-    """Roundels of curling cloud."""
-    v, u = np.mgrid[0:S, 0:S] / S * n
-    cu, cv = (u + (np.floor(v) % 2) * .5) % 1 - .5, v % 1 - .5
-    r = np.hypot(cu, cv); a = np.arctan2(cv, cu)
-    ring = ss(.04, .02, np.abs(r - .3))
-    swirl = ss(.3, .15, np.abs(((a / np.pi + r * 9) % 1) - .5)) * ss(.26, .22, r)
-    return (np.maximum(ring, swirl) * .6).astype(np.float32)
+    """Scrolling clouds, as woven into court silk."""
+    return TL.cloud(512, n + 2, max(3, n * 2 // 3))
 
 
 def lamellar(col, lace='#7a1c14', S=256, rows=10, cols=16):
@@ -378,11 +428,16 @@ def lamellar(col, lace='#7a1c14', S=256, rows=10, cols=16):
     return np.clip(t, 0, 1).astype(np.float32)
 
 
+def plates(col, lace, rows, cols):
+    cl = TL.Cloth(col, 'plain', 3); t = lamellar(col, lace, 256, rows, cols)
+    cl.c = t * (1 + .06 * cl.h)[..., None]; cl.h = lum(t) * 12; return cl
+
+
 def lamellar_armour(f, col='#3a2a20', lace='#8a2018', under='#4a3a2c'):
     g = dress(f, under, '#3a3028', '#1a1410', keep=.4)
     tex = lamellar(col, lace)
-    f.shell(col, at(f, .15), at(f, .95), .02, .5, tex); f.gear.items[-1]['big'] = True
-    skirt(f, col, .38, .08, tex=tex, grow=.03, rough=.5, top=at(f, .2))
+    TL.cuirass(f, at(f, .15), at(f, .97), col, plates(col, lace, 9, 28), .02, .5)
+    skirt(f, col, .38, .07, tex=plates(col, lace, 7, 32), grow=.025, rough=.5, top=at(f, .2), folds=.006)
     for s, sg in (('L', 1), ('R', -1)):
         f.guard('ua' + s, 'fa' + s, .0, .55, col, .02, .5, tex)
     belt(f, '#1e1610', '#8a7040', .05, .2, .035)
@@ -452,7 +507,7 @@ def softcap(f, col, star=None):
 
 
 def furhat(f, col='#5a4634', crown='#3a3a34'):
-    hide_hair(f); tx = fur(col)
+    hide_hair(f); tx = fur(col).out()[0]
     c, rx, rz, up = dome(f, crown, .018, .01, 1.2, flat=.35)
     a = np.linspace(-np.pi, np.pi, 33)
     front = ss(1.1, .8, np.abs(a))
@@ -475,26 +530,37 @@ def strawhat(f, col='#b89a60', r=.24):
     both(f, V, T, UV, col, .9, tx)
 
 
-def topknot(f, col='#15120f', pin='#8a7a50', cap=None):
-    c, rx, rz, up = skull(f); p = c + [0, up - .005, -.02]
-    V, T, UV = blob(p + [0, .02, 0], np.array([.032, .035, .032]), 12, 8); f.gear.add(V, T, UV, col, 'head', .55, strands(col, 4))
+def topknot(f, col='#15120f', pin='#8a7a50', cap=None, tie='#3a2c22'):
+    """Hair gathered into a knot on the crown."""
+    import groom
+    sc = groom.Scalp(f, .13); p = sc.at(np.pi, 1.25, -.012)
+    tex = groom.mass_tex(col, 4, 64, .25)
+    V, T, UV = blob(p + [0, .022, 0], np.array([.03, .03, .03]), 14, 10); f.gear.add(V, T, UV, col, 'head', .55, tex)
+    V, T, UV = tube([p + [0, -.005, 0], p + [0, .012, 0]], [.034, .026], 14); f.gear.add(V, T, UV, col, 'head', .55, tex)
+    if tie and not cap:
+        V, T, UV = tube([p + [0, .006, 0], p + [0, .014, 0]], .028, 14); f.gear.add(V, T, UV, tie, 'head', .7)
     if cap:
-        f.box(p + [0, .03, 0], (.06, .06, .08), cap, 'head', .012, .5)
+        V, T, UV = tube([p + [0, .005, 0], p + [0, .03, 0], p + [0, .05, -.005]], [.036, .034, .022], 12, 1.3); f.gear.add(V, T, UV, cap, 'head', .5)
     if pin:
-        V, T, UV = tube([p + [-.055, .02, 0], p + [.055, .02, 0]], .0035, 5); f.gear.add(V, T, UV, pin, 'head', .4)
+        V, T, UV = tube([p + [-.055, .022, 0], p + [.055, .022, 0]], .0035, 5); f.gear.add(V, T, UV, pin, 'head', .4)
 
 
 def mian(f, col='#141210', bead='#c8b890'):
-    """The flat-boarded crown of an emperor."""
-    c, rx, rz, up = skull(f); p = c + [0, up - .01, -.01]
-    V, T, UV = tube([p - [0, .02, 0], p + [0, .06, 0]], [.06, .065], 14); f.gear.add(V, T, UV, col, 'head', .5)
-    V, T, UV = tube([p + [-.1, .02, 0], p + [.1, .02, 0]], .005, 5); f.gear.add(V, T, UV, '#c8a040', 'head', MET(.3))
-    R = rot((1, 0, 0), .12); b = p + [0, .07, 0]
-    f.box(b, (.24, .012, .34), col, 'head', .004, .5, R=R)
+    """The flat-boarded crown of an emperor, with its strings of jade."""
+    hide_hair(f); c, rx, rz, up = skull(f); p = c + [0, up - .025, -.01]
+    V, T, UV = tube([p - [0, .03, 0], p + [0, .02, 0], p + [0, .06, 0]], [.062, .058, .06], 16, 1.2); f.gear.add(V, T, UV, col, 'head', .5)
+    V, T, UV = tube([p - [0, .012, 0], p + [0, .0, 0]], [.064, .063], 16, 1.2); f.gear.add(V, T, UV, '#a8842c', 'head', MET(.35))
+    V, T, UV = tube([p + [-.1, .015, 0], p + [.1, .015, 0]], .005, 6); f.gear.add(V, T, UV, '#c8c0a0', 'head', .3)
+    R = rot((1, 0, 0), .1); b = p + [0, .065, 0]
+    f.box(b, (.23, .01, .36), col, 'head', .004, .5, R=R); f.box(b - [0, .006, 0], (.225, .004, .355), '#6a1410', 'head', .002, .6, R=R)
+    Vs, Ts, Us, o = [], [], [], 0
     for e in (-1, 1):
-        for i in range(9):
-            q = b + R @ np.array([-.11 + i * .0275, 0, e * .165])
-            V, T, UV = tube([q, q - [0, .1, 0]], .004, 4); f.gear.add(V, T, UV, bead if i % 2 else '#a02818', 'head', .3)
+        for i in range(11):
+            q = b + R @ np.array([-.1 + i * .02, -.005, e * .172])
+            for j in range(6):
+                V, T, UV = blob(q - [0, .012 + j * .016, 0], np.array([.0055, .0065, .0055]), 6, 4); Vs.append(V); Ts.append(T + o); Us.append(UV); o += len(V)
+            V, T, UV = tube([q, q - [0, .095, 0]], .0012, 3, cap=False); Vs.append(V); Ts.append(T + o); Us.append(UV); o += len(V)
+    f.gear.add(np.concatenate(Vs), np.concatenate(Ts), np.concatenate(Us), bead, 'head', .3)
 
 
 def guan(f, col='#141414', wings=False):
@@ -531,104 +597,6 @@ def beret(f, col='#3a1a1a'):
     V, T, UV = blob(np.zeros(3), np.array([rx * 1.3, .045, rz * 1.2]), 20, 8)
     V = V @ rot((0, 0, 1), -.2).T + c + [.015, up * .75, -.01]
     f.gear.add(V, T, UV, col, 'head', .9, cloth(col, 3, 64, .06))
-
-
-def cards(col, seed=4, S=256, wave=0.):
-    """Four cut-out locks side by side, roots at the top."""
-    rng = np.random.default_rng(seed); tex = np.zeros((S, S, 4), np.float32); base = hexc(col)
-    yy = np.linspace(0, 1, S)[:, None]; w = S // 4
-    for q in range(4):
-        def nz(s):
-            n = cv2.GaussianBlur(rng.standard_normal((1, w * 3)).astype(np.float32), (0, 0), s)[0, w:2 * w]; return n / (n.std() + 1e-6)
-        fine, clump = nz(.8), nz(5)
-        x = np.linspace(-1, 1, w)[None] + wave * np.sin(yy * 14 + q) * yy
-        end = np.clip(.95 - .35 * np.abs(x) ** 1.5 + .1 * clump[None] + .07 * fine[None], .5, .99)
-        edge = .9 - .3 * yy ** 2 + .06 * fine[None]
-        a = ((yy < end) & (np.abs(x) < edge)).astype(np.float32)
-        sheen = np.exp(-((yy - .3 - .05 * clump[None]) / .15) ** 2)
-        t = (1 + .16 * fine[None] + .12 * clump[None]) * (.85 + .25 * sheen) * (1 - .3 * np.abs(x) ** 2) * (1 - .15 * yy)
-        tex[:, q * w:(q + 1) * w, :3] = np.clip(base * t[..., None], 0, 1); tex[:, q * w:(q + 1) * w, 3] = a
-    return tex
-
-
-def lock(f, path, side, out, wd, col, tex, q=0, W=None, bone='head'):
-    path = np.asarray(path); wd = np.broadcast_to(wd, (len(path),))
-    G3 = np.array([[p - side * w - o * .006, p + o * .006, p + side * w - o * .006] for p, w, o in zip(path, wd, out)])
-    V, T, UV = grid(G3)
-    N = norm(np.repeat(out, 3, 0) + np.tile(np.array([-.5, 0, .5]), len(path))[:, None] * side)
-    fn = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
-    if (fn * N[T[:, 0]]).sum() < 0: T = T[:, ::-1]
-    UV = np.stack([(q + .03 + UV[:, 0] * .94) / 4, UV[:, 1]], 1)
-    f.gear.add(V, T, UV, col, bone, .7, tex, W, N, True)
-    f.gear.add(V - N * .002, T[:, ::-1], UV, col, bone, .7, tex, W, N, True)
-
-
-def chin(f):
-    o = (f.J['eyeL'] + f.J['eyeR']) / 2
-    V = f.head.V; low = V[(np.abs(V[:, 0]) < .015) & (V[:, 2] > o[2] - .03) & (V[:, 1] < f.J['lip'][1] - .02)]
-    return low[np.argmax(low[:, 2] - low[:, 1] * .5)]
-
-
-def longbeard(f, col='#b8b4ac', length=.2, width=.05, n=26):
-    """A beard hanging from the chin, in overlapping locks."""
-    tex = cards(col, 6); tip = chin(f); r = np.random.default_rng(2)
-    f.beard(shade(col, .8), .6); f.mustache(shade(col, .9), .03, thick=.009, width=.032)
-    o = (f.J['eyeL'] + f.J['eyeR']) / 2
-    for i in range(n):
-        u = (i / (n - 1)) * 2 - 1; lay = i % 3
-        ang = u * 1.25
-        out = np.array([np.sin(ang), 0, np.cos(ang)]); side = np.array([np.cos(ang), 0, -np.sin(ang)])
-        b = np.array([np.sin(ang) * width, tip[1] + .015 + abs(u) ** 1.6 * .045, tip[2] - .07 + np.cos(ang) * .068 + .004]) + out * lay * .004
-        L = length * (1 - .5 * abs(u)) * r.uniform(.85, 1.1)
-        ts = np.linspace(0, 1, 8)
-        path = np.array([b + [-b[0] * .55 * t + .003 * np.sin(t * 6 + i), -L * t, (.02 + .04 * t) * (1 - .3 * abs(u)) * min(1, t * 4)] for t in ts])
-        wd = (.016 + .006 * r.random()) * (.6 + .4 * np.minimum(1, ts * 3))
-        V = np.repeat(path, 3, 0)
-        w = ss(tip[1] - .05, tip[1] - .25, V[:, 1]) * .6
-        W = np.zeros((len(V), NB)); W[:, BI['jaw']] = (1 - w) * .6; W[:, BI['head']] = (1 - w) * .4; W[:, BI['upper']] = w
-        lock(f, path, side, np.tile(out, (len(ts), 1)), wd, col, tex, i % 4, W)
-
-
-def goatee(f, col='#8a8884', length=.12):
-    tip = chin(f)
-    f.mustache(col, .035, thick=.006, width=.028)
-    tex = cards(col, 6)
-    for i, u in enumerate(np.linspace(-1, 1, 7)):
-        ts = np.linspace(0, 1, 6); L = length * (1 - .35 * abs(u))
-        path = np.array([tip + [u * .016 * (1 - t * .6), .012 - L * t, .008 + .02 * t + (i % 2) * .004] for t in ts])
-        lock(f, path, np.array([1., 0, 0]), np.tile([0, 0, 1.], (6, 1)), .012 * (1 - .5 * ts), col, tex, i % 4, bone='jaw')
-
-
-def curls(f, col, n=60, r=.03, drop=.0, seed=5, spread=1.0, front=.5, wave=.15, wild=0.):
-    """A full head of hair in layered locks: a wig, or Einstein's cloud."""
-    rng = np.random.default_rng(seed); c, rx, rz, up = skull(f)
-    tex = cards(col, seed, 256, wave)
-    ctr = c + [0, -.02, -.01]; R3 = np.array([rx, up + .02, rz])
-    for i in range(n):
-        lay = i % 3; u = rng.uniform(-1, 1)
-        a = np.pi + u * (np.pi - .15)
-        d = np.array([np.sin(a), 0, np.cos(a)]); side = np.array([np.cos(a), 0, -np.sin(a)])
-        fr = ss(front - .3, front + .4, d[2])
-        g = r * (.3 + .45 * lay) * rng.uniform(.8, 1.2)
-        e0 = rng.uniform(1.0, 1.5) if not wild else rng.uniform(.5, 1.1)
-        e1 = -.35 + fr * 1.0 + rng.uniform(-.1, .1)
-        ph = rng.uniform(0, 6); path, outs = [], []
-        for e in np.linspace(e0, e1, 7):
-            v = np.array([d[0] * np.cos(e), np.sin(e), d[2] * np.cos(e)])
-            k = (e0 - e) / (e0 - e1)
-            path.append(ctr + v * (R3 + g * (.4 + .8 * k) * spread) + side * .006 * np.sin(k * 8 + ph)); outs.append(v)
-        L = drop * (1 - fr) * rng.uniform(.8, 1.1)
-        if L > .01:
-            p0 = path[-1]
-            for t in np.linspace(.15, 1, 7):
-                path.append(p0 + [d[0] * .03 * t, -L * t, d[2] * .01 * t] + side * .01 * np.sin(t * 12 + ph)); outs.append(d)
-        elif wild:
-            p0 = path[-1]; path.append(p0 + d * wild * rng.uniform(.5, 1.2) + [0, rng.uniform(-.02, .03), 0]); outs.append(d)
-        path = np.array(path); outs = norm(np.array(outs))
-        ts = np.linspace(0, 1, len(path))
-        V = np.repeat(path, 3, 0); w = ss(c[1] - .1, c[1] - .25, V[:, 1]) * .5
-        W = np.zeros((len(V), NB)); W[:, BI['head']] = 1 - w; W[:, BI['upper']] = w
-        lock(f, path, side, outs, (.02 + .01 * rng.random()) * (.6 + .4 * np.minimum(1, ts * 3)), col, tex, i % 4, W)
 
 
 def braids(f, col='#15120f', length=.3, tie='#8a1c1c'):
@@ -675,8 +643,8 @@ def pack(f, col='#5a4028', size=(.26, .34, .14), t=.6):
     """A box carried on the back, with straps."""
     y = at(f, t); z = f.surf(0, y, False) - size[2] / 2 - .01
     f.box((0, y, z), size, col, 'upper', .015, .7)
-    g = G(f)
-    mark(f, g['body'] & (np.abs(g['ax'] - .1) < .018) & (g['t'] > .35), '#2a2018', lift=1)
+    zf = TL.surface(f); sx = f.J['uaL'][0] / .2
+    for s in (-1, 1): TL.ribbon(f, [(s * .09 * sx, at(f, 1.05)), (s * .1 * sx, at(f, .8)), (s * .13 * sx, at(f, .5)), (s * .16 * sx, at(f, .38))], .016, '#2a2018', lift=.008, z=zf, rough=.6)
     return np.array([0, y, z])
 
 

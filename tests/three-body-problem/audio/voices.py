@@ -7,11 +7,16 @@ QUEUE/out/<phase>/<id>.zip holds meta.json and takes.flac; QUEUE/jobs/<phase>.js
 Each chapter becomes assets/voice/<chapter>.bin: one small mono MP3 per line, end to end,
 so the game fetches a chapter at once and decodes only the lines it is about to play.
 js/voices.js maps line id -> [byte offset, byte length, seconds].
+assets/lips/<chapter>.bin holds the mouth shapes of the lines spoken on screen (see lips.py),
+and ../voice-lines.jsonl lists every line for other tools.
 """
 import glob, io, json, os, subprocess, sys, zipfile
 from concurrent.futures import ThreadPoolExecutor
+import struct, zlib
 import numpy as np, soundfile as sf
 from scipy.signal import butter, sosfilt, resample_poly
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lips
 
 GAME = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../games/three-body-problem')
 SR = 44100
@@ -29,14 +34,18 @@ def loud(x):
     return 20 * np.log10(np.sqrt(np.mean(e ** 2)) + 1e-9)
 
 
-def trim(x):
+def bounds(x):
     n = SR // 100; fr = x[:len(x) // n * n].reshape(-1, n)
     e = np.sqrt((fr ** 2).mean(1)); on = np.where(e > max(e.max() * 0.012, 3e-4))[0]
-    if not len(on): return x
-    return x[max(0, (on[0] - 6) * n):(on[-1] + 18) * n]
+    if not len(on): return 0, len(x)
+    return max(0, (on[0] - 6) * n), (on[-1] + 18) * n
 
 
-def tighten(x, keep=1.3):
+def trim(x):
+    a, b = bounds(x); return x[a:b]
+
+
+def tighten(x, keep=1.3, cuts=None):
     """Shorten silences inside a line that outstay a dramatic pause."""
     n = SR // 100; e = np.sqrt((x[:len(x) // n * n].reshape(-1, n) ** 2).mean(1))
     if not len(e): return x
@@ -47,8 +56,20 @@ def tighten(x, keep=1.3):
         while j < len(quiet) and quiet[j]: j += 1
         if i > 0 and j < len(quiet) and (j - i) / 100 > keep:
             h = int(keep * 50); out.append(x[last:(i + h) * n]); last = (j - h) * n
+            if cuts is not None: cuts.append(((i + h) * n, last))
         i = j
     return np.concatenate(out + [x[last:]]) if out else x
+
+
+def mouth(x, t, text):
+    """Mouth shapes on the timeline of the mastered clip. The recogniser's clock starts just before speech."""
+    x = filt(x.astype(np.float64), 'high', 70); a, b = bounds(x); cuts = []
+    y = tighten(x[a:b], cuts=cuts); lead = max(0, t.get('lead', 0) - 0.05)
+    def at(s):
+        i = (s + lead) * SR - a
+        return max(0, (i - sum(min(max(i - c0, 0), c1 - c0) for c0, c1 in cuts)) / SR) + 0.02
+    words = [(w, at(s)) for w, s in t.get('words') or []] if t.get('cer', 1) < 0.25 else []
+    return lips.track(np.concatenate([np.zeros(SR // 50), y, np.zeros(SR // 25)]), SR, text, words)
 
 
 def room(x, wet, t60, seed=1):
@@ -151,23 +172,39 @@ def main(q, lines):
             x, sr = sf.read(io.BytesIO(zipfile.ZipFile(f).read('takes.flac')), dtype='float32'); assert sr == SR
             y = master(x[t['at']:t['at'] + t['n']], kind(l), jobs.get(l['id'], {}).get('gain', 0))
             open(c + '.mp3', 'wb').write(encode(y)); json.dump(round(len(y) / SR, 2), open(c + '.json', 'w'))
-        return open(c + '.mp3', 'rb').read(), json.load(open(c + '.json'))
+        seen = not kind(l) and l['who'] != 'narr' and not l.get('dir', '').startswith('thinking')
+        if seen and not os.path.exists(c + '.lips'):
+            x, sr = sf.read(io.BytesIO(zipfile.ZipFile(f).read('takes.flac')), dtype='float32')
+            open(c + '.lips', 'wb').write(mouth(x[t['at']:t['at'] + t['n']], t, l['text']))
+        return open(c + '.mp3', 'rb').read(), json.load(open(c + '.json')), open(c + '.lips', 'rb').read() if seen else b''
 
     todo, seen = [], set()
     for l in L:
         k = (l['ch'], l['id'])
         if l['id'] in best and k not in seen: seen.add(k); todo.append(l)
     with ThreadPoolExecutor(4) as ex: done = list(ex.map(one, todo))
-    packs = {}
-    for l, (b, d) in zip(todo, done):
-        p = packs.setdefault(l['ch'], [bytearray(), {}]); p[1][l['id']] = [len(p[0]), len(b), d]; p[0] += b
+    packs, mouths, manifest = {}, {}, []
+    for l, (b, d, m) in zip(todo, done):
+        p = packs.setdefault(l['ch'], [bytearray(), {}]); p[1][l['id']] = [len(p[0]), len(b), d]
+        manifest.append({'id': l['id'], 'file': f"assets/voice/{l['ch']}.bin", 'offset': 0, 'duration': d, 'byteOffset': len(p[0]), 'byteLength': len(b),
+                         'text': l['text'], 'speaker': l['who'], 'voice': l['voice'], 'direction': ', '.join(q for q in (l['emo'], l.get('dir')) if q)})
+        p[0] += b
+        q = mouths.setdefault(l['ch'], [bytearray(), {}])
+        if m: q[1][l['id']] = [len(q[0]), len(m)]; q[0] += m
+    os.makedirs(f'{GAME}/assets/lips', exist_ok=True)
+    for f in glob.glob(f'{GAME}/assets/lips/*.bin'): os.remove(f)
+    for ch, (b, idx) in mouths.items():
+        h = json.dumps({'hz': lips.HZ, 'lines': idx}, separators=(',', ':')).encode(); h += b' ' * ((-len(h)) % 4)
+        open(f'{GAME}/assets/lips/{ch}.bin', 'wb').write(zlib.compress(b'SNC1' + struct.pack('<I', len(h)) + h + bytes(b), 9))
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../voice-lines.jsonl'), 'w') as f:
+        for r in manifest: f.write(json.dumps(r, ensure_ascii=False) + '\n')
     for f in glob.glob(f'{GAME}/assets/voice/*.bin'): os.remove(f)
     out = ['// Generated by tests/three-body-problem/audio/voices.py. Chapter -> line -> [offset, bytes, seconds].', 'export const VOICES = {']
     for ch, (b, idx) in packs.items():
         open(f'{GAME}/assets/voice/{ch}.bin', 'wb').write(b); out.append(f'{ch}:{json.dumps(idx, separators=(",", ":"))},')
     open(f'{GAME}/js/voices.js', 'w').write('\n'.join(out) + '\n};\n')
     ids = {l['id'] for l in L}; miss = ids - set(best)
-    print(f'{len(ids) - len(miss)}/{len(ids)} lines, {sum(d for _, d in done) / 60:.1f} min, {sum(len(p[0]) for p in packs.values()) / 1e6:.1f} MB')
+    print(f'{len(ids) - len(miss)}/{len(ids)} lines, {sum(r[1] for r in done) / 60:.1f} min, {sum(len(p[0]) for p in packs.values()) / 1e6:.1f} MB')
 
 
 if __name__ == '__main__': main(*sys.argv[1:3])

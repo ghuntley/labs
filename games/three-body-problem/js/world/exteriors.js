@@ -1,31 +1,64 @@
 // Campuses, forests, villages and the places between.
-import { shader, fxMesh, ADD, PI, N, E, W, face, THREE, tree, pine, deadTree, tuft, terrain, fbm2, woods, undergrowth, basin, ribbon, block, works, skyline, streetlamp, motes, smoke, smooth, rng, damp, win, gap, frame, item, beams, crowd, CIV, eave, hall, hut, institute, column, rail, boulder, swarm, flock, FOG, curtain, flags } from './common.js';
+import { shader, fxMesh, ADD, PI, N, E, W, face, THREE, tree, pine, deadTree, tuft, fern, terrain, fbm2, woods, undergrowth, basin, ribbon, block, works, skyline, streetlamp, motes, smoke, smooth, rng, damp, win, gap, frame, item, beams, crowd, CIV, eave, hall, hut, institute, column, rail, boulder, swarm, flock, FOG, curtain, flags } from './common.js';
 import { Kit } from '../gfx/kit.js';
 import { slicedShip } from './slices.js';
+import * as X from './exteriors_kit.js';
+import * as A from './exteriors_arch.js';
 
 const WARM = 0xffc890;
 const GUARDS = ['guardm', 'guard', 'soldier67', 'corpsf', 'magang', 'cadre'];
 // A piece of scenery that moves as one.
 function mover(S, build) {
   const k = new Kit({ chunk: 1000 }); k.dry = S.dry; k.lo = S.k.lo; build(k); for (const n of k.need) S.k.need.add(n);
+  X.adopt(S, k);
   const g = new THREE.Group(); S.after(() => { k.build(g); S.group.add(g); }); return g;
 }
 
 // The sports ground at Tsinghua.
 function ground(S, era) {
   const k = S.k, old = era === 'late', F = [];
-  k.floor('dirt', old ? 0x9a9488 : 0xa89888, 0, 0, 0, 900, 900);
-  k.floor('gravel', 0x9a6a58, 0, 0.01, 0, 70, 110); k.floor(old ? 'drygrass' : 'dirt', old ? 0x9a9a80 : 0xb0a090, 0, 0.02, 0, 56, 96);
+  // a running track of cinders around a beaten earth field; years later grass has crept back over it
+  const oval = (x, z) => Math.hypot(x, Math.max(0, Math.abs(z) - 22)) - 27; // < 0 inside the field
+  const worn = old ? [new X.Path([[-30, 30], [-8, 12], [0, -6], [6, -30], [30, -52]], 1.3, { soft: 1.6, k: 0.85 }), new X.Path([[28, 20], [4, -4], [-28, -30]], 1.0, { soft: 1.6, k: 0.6 })]
+    : [new X.Path([[2, 60], [1, 30], [0, 10], [0, -8]], 6, { soft: 3 })];
+  X.land(S, {
+    id: old ? 'pitch' : 'field', core: [-70, -80, 70, 80], step: 4, ext: 900, grow: 1.3, texel: 0.3, like: 'dirt', paths: worn,
+    layers: old ? [{ n: 'turf', to: 0x80765a }, { n: 'meadow', to: 0x66683e }, { n: 'packed', to: 0x7a6c5c }, { n: 'cinder', to: 0x6a4a40 }, 'rock']
+      : [{ n: 'packed', to: 0x8a7660 }, { n: 'soil', to: 0x6e5c4a }, { n: 'packed', to: 0x6a5a4a }, { n: 'cinder', to: 0x74483a }, 'rock'],
+    cover: old ? 0.35 : 0.35, wet: 0.4, sharp: 0.5,
+    paint: (x, z, y, o) => {
+      const d = oval(x, z);
+      o[2] = smooth(-0.3, 0.3, d) * smooth(8.3, 7.7, d) * (old ? 0.75 + 0.3 * X.fbm(x * 0.2, z * 0.2) : 1);
+      if (old) { o[1] = Math.max(o[1], smooth(7, 2, Math.hypot(x, (Math.abs(z) - 42) * 1.3)) * 0.9, smooth(5, 1, Math.hypot(x, z)) * 0.5); }
+      else { o[1] = Math.max(o[1], smooth(26, 12, Math.hypot(x, (z + 2) * 1.4)) * 0.8); o[0] = smooth(8, 14, d) * 0.6; }
+    },
+    vert: (x, z, y, ny, o) => { o[0] = 0.6; },
+    glsl: `{ // lane lines and pitch markings in lime, mostly scuffed away
+      float od = length(vec2(lp.x, max(abs(lp.y) - 22.0, 0.0))) - 27.0, aa = max(fwidth(od), 0.01);
+      float ln = (1.0 - smoothstep(0.04, 0.04 + aa, abs(fract(od / 1.25 + 0.5) - 0.5) * 1.25)) * step(-0.1, od) * step(od, 7.6);
+      vec2 pq = abs(lp); float pm = min(min(abs(pq.x - 24.0) + step(46.0, pq.y) * 9.0, abs(pq.y - 46.0) + step(24.0, pq.x) * 9.0), min(abs(lp.y) + step(24.0, pq.x) * 9.0, abs(length(lp) - 9.0)));
+      pm = min(pm, min(abs(pq.x - 16.0) + step(pq.y, 32.0) * 9.0 + step(46.0, pq.y) * 9.0, abs(pq.y - 32.0) + step(16.0, pq.x) * 9.0));
+      ln = max(ln, 1.0 - smoothstep(0.05, 0.05 + aa, pm)) * min(1.0, 0.12 / aa);
+      col = mix(col, vec3(0.55, 0.53, 0.5), ln * ${old ? '0.16' : '0.3'} * smoothstep(0.35, 0.6, n4.r * 0.6 + n1.g * 0.5)); }`,
+  });
+  X.range(S, { r0: 900, r1: 2600, h: 260, arc: [PI * 0.9, PI * 1.75], kind: 'range', canopy: 0.6, canopyC: 0x3a4030, seed: 2 });
   institute(S, 0, -75, 0, 80, 16, 4, { wc: 0xd8c0b0, solid: false }); institute(S, -62, 0, E, 70, 14, 3, { solid: false, roof: false }); institute(S, 62, -10, W, 60, 14, 3, { solid: false });
   institute(S, -20, 90, PI, 60, 14, 3, { solid: false }); institute(S, 45, 84, PI, 40, 12, 2, { solid: false, roof: false, wc: 0xb0a8a0 });
-  woods(S, 60, -50, -64, 50, 70, { kind: 'tree', solid: false, avoid: (x, z) => Math.abs(x) < 38 && Math.abs(z) < 58, tint: old ? 0xd8b070 : 0xb8c0a0 });
-  // a line of poplars closing off the far side
-  if (!S.dry) { const R = rng(21); for (let i = 0; i < 16; i++) { const x = -52 + i * 7 + R.range(-1.5, 1.5); tree(k, R, x, 64 + R.range(-3, 3), R.range(1.1, 1.5), 0, old ? 0xd8b070 : 0xa8b090); } }
-  woods(S, 70, -220, -220, 220, 220, { kind: 'tree', s: 1.5, solid: false, far: 0, seed: 8, avoid: (x, z) => Math.abs(x) < 75 && Math.abs(z) < 100, tint: old ? 0xd0b080 : 0xa0a890 });
+  // poplars and scholar trees ring the ground
+  X.later(S, () => {
+    const R = rng(21), turn = () => (old ? R.range(0.2, 0.75) : 0), put = (sp, x, z, s, lod) => X.plant(k, sp, x, 0, z, { s, R, lod, turn: sp === 'oldpine' ? 0 : turn() });
+    for (let z = -56; z <= 56; z += 8) for (const s of [-1, 1]) { if (old && s > 0 && Math.abs(z) < 28) continue; put(R() < 0.6 ? 'poplar' : 'locust', s * (40 + R() * 3) + (old && s > 0 ? 6 : 0), z + R.range(-1, 1), R.range(0.9, 1.2), Math.abs(z) < 30 ? 0 : 1); }
+    for (let x = -52; x <= 52; x += 6.5) put('poplar', x + R.range(-1, 1), 66 + R.range(-1.5, 1.5), R.range(1, 1.3), 1);
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) put(i % 2 ? 'oldpine' : 'elm', s * (30 + i * 7), -62 + R.range(-1, 1), R.range(0.9, 1.2), 1);
+    for (let i = 0; i < 260; i++) { const x = R.range(-300, 300), z = R.range(-300, 300); if (Math.abs(x) < 75 && Math.abs(z) < 105) continue; put(R.pick(['poplar', 'elm', 'locust']), x, z, R.range(1, 1.5), 3); }
+  });
   if (old) {
     for (const z of [-44, 44]) { for (const s of [-1, 1]) k.cyl('satin', 0xcccccc, s * 3.6, 0, z, 0.06, 2.4); k.rod('satin', 0xcccccc, [-3.6, 2.4, z], [3.6, 2.4, z], 0.06); }
     for (let i = 0; i < 5; i++) k.box('concrete', 0x999999, 38 + i * 1.2, 0, 0, 1.2, 0.5 + i * 0.5, 50);
-    undergrowth(S, 300, -28, -48, 28, 48, { kinds: ['tuft'], tint: 0xc0b080, s: 0.6 });
+    const infield = (x, z) => smooth(0.5, -1.5, oval(x, z)) + smooth(8, 10, oval(x, z)) * 0.8;
+    X.cover(S, { box: [-48, -64, 48, 64], n: 50000, h: [0.12, 0.3], wide: 1.5, at: (x, z) => Math.min(1, infield(x, z)) * (0.35 + 0.65 * X.patchy(0.1, 0.35, 0.6)(x, z)), c0: [1.25, 1.1, 0.85], c1: [1.6, 1.3, 0.85], vary: (x, z) => X.fbm(x * 0.1, z * 0.1, 2), fade: 60 });
+    X.cover(S, { box: [-48, -64, 48, 64], n: 9000, cell: X.CELL.dry, h: [0.2, 0.5], wide: 1.3, at: (x, z) => Math.min(1, infield(x, z) + 0.1) * X.patchy(0.12, 0.5, 0.65, 7)(x, z), c0: [0.8, 0.78, 0.7], seed: 3 });
+    X.cover(S, { box: [-40, -60, 40, 60], n: 2000, cell: X.CELL.weeds, h: [0.2, 0.35], at: (x, z) => (oval(x, z) < 0 ? X.patchy(0.2, 0.55, 0.7, 2)(x, z) : 0), seed: 4 });
     return F;
   }
   // the platform, knocked together from planks and hung with cloth
@@ -45,6 +78,8 @@ function ground(S, era) {
   S.solid(0, -14, 14, 6);
   for (let i = 0; i < 6; i++) { const x = (i % 2 ? 1 : -1) * 24, z = -20 + (i >> 1) * 16; k.box('planks', 0xbbbbbb, x, 0, z, 0.15, 2.6, 8); S.pic('dazibao', x - Math.sign(x) * 0.09, 1.5, z, 4, -Math.sign(x) * E, { v: i }); S.pic('dazibao', x - Math.sign(x) * 0.09, 1.5, z + 2.5, 3, -Math.sign(x) * E, { v: i + 7 }); }
   for (let i = 0; i < 5; i++) S.pic('banner2', -24 + i * 12, 8, -66.9, 1.6, 0, { v: i });
+  X.cover(S, { box: [-50, -66, 50, 70], n: 14000, h: [0.15, 0.4], wide: 1.4, at: (x, z) => { const d = oval(x, z); return d > 8.5 ? 0.7 : d < -0.5 ? smooth(-8, -1, d) * X.patchy(0.15, 0.4, 0.6)(x, z) : 0; }, c1: [1.2, 1.1, 0.8] });
+  X.strew(S, 150, [-26, -40, 26, 45], (x, z, R) => X.stoneAt(S, R, x, 0, z, R.range(0.03, 0.09), { c: 0xa89888, sy: 0.7 }));
   return F;
 }
 const mob = (S, x0, z0, x1, z1, n, o = {}) => crowd(S, n, x0, z0, x1, z1, { at: [0, -14], bodies: GUARDS, cheer: 0.22, clips: ['idle', 'angry', 'crossed', 'listen'], stances: ['idle', 'crossed', 'angry', 'behind', 'listen', 'idle2'], raised: ['fist', 'fistL'], dye: 0.35, gap: 0.55, ...o });
@@ -67,34 +102,101 @@ function compound(S, night) {
 }
 
 function loess(S, felled) {
-  S.setMood(felled ? 'dusk' : 'haze', felled ? { az: 200, el: 8, fog: 0.002, sunK: 1.8 } : { az: 140, el: 30, fog: 0.002, top: '#5a7a9a', hor: '#d8c8a8' });
-  // terraced yellow hills; the grove stands on a rise to the north
-  const g = (x, z) => {
-    const up = smooth(10, -22, z) * 7, far = smooth(40, 300, Math.hypot(x, z)) * 160 * (0.3 + fbm2(x * 0.006, z * 0.006));
-    const t = far / 8, terr = (Math.floor(t) + smooth(0.6, 1, t % 1)) * 8;
-    return up + terr;
-  };
-  terrain(S.k, 'dirt', 0xe0c8a0, 0, 0, 2400, g, { n: 130, warp: 2.2, tint: (c, x, y, z) => { if (!felled && z < -14 && Math.abs(x) < 40 && z > -70) c.lerp(new THREE.Color(0x7a9a50), smooth(-14, -22, z) * (1 - smooth(30, 40, Math.abs(x)))); } });
+  S.setMood(felled ? 'golden' : 'day', felled ? { az: 285, el: 13, fog: 0.0011, fall: 0.006, sunK: 3.0, sun: '#ffc8a0', top: '#34486e', hor: '#c8b0a0', glow: '#ffa070', glowK: 0.3, fogC: '#9894a4', sat: 0.95, exp: 1.2, rays: 0.3, amb: 0.6, env: 1.3 }
+    : { az: 115, el: 34, fog: 0.0009, fall: 0.004, top: '#3a6aa0', hor: '#d8d0c0', fogC: '#c4c4c0', sunK: 3.6, exp: 1.0, amb: 0.5 });
+  // the grove stands on a rise to the north; this is the ground people walk on
+  const g = (x, z) => smooth(10, -22, z) * 7;
   S.zone(-12, -40, 12, 26, 0, 0, 'z', { fn: g });
-  ribbon(S, 'path', 0xdddddd, [[0, 40], [2, 20], [-3, 0], [1, -22]], 2.4, g, 0.05);
-  // cave dwellings cut into a bank
-  S.k.box('dirt', 0xe0c8a0, -24, -1, 16, 10, 8, 26);
-  for (let i = 0; i < 4; i++) { const z = 7 + i * 6; S.k.panel('satin', 0x3a2a1a, -18.95, 0, z, 3, 2.4, E); S.k.geo('satin', 0x3a2a1a, new THREE.CircleGeometry(1.5, 12, 0, PI), -18.95, 2.4, z, { ry: E }); S.pic('lattice', -18.9, 1.6, z, 1.6, E, { c: 0x888888 }); }
-  hut(S, 20, 14, -E, { wall: 'oldplaster', wc: 0xd8b888, rc: 0x8a7a68 }); S.prop('haystack', 16, 24, 0, undefined, { solid: false }); S.prop('cart', 9, 20, 0.5);
+  const trail = new X.Path([[4, 70], [0, 40], [2, 20], [-3, 0], [1, -14], [1, -25]], 2.2, { soft: 0.9 });
+  const grove = (x, z) => smooth(1.08, 0.85, Math.hypot(x / 44, (z + 46) / 31) + (X.fbm(x * 0.06, z * 0.06) - 0.5) * 0.5);
+  // after the felling only a ragged core of the wood is left standing
+  const left = (x, z) => (felled ? smooth(0.62, 0.5, Math.hypot((x + 14) / 40, (z + 62) / 22) + (X.fbm(x * 0.1, z * 0.1) - 0.5) * 0.6) : 1);
+  const drag = felled ? [new X.Path([[0, -20], [14, -30], [30, -40], [50, -44]], 3, { ruts: 0.8 }), new X.Path([[-2, -18], [-16, -26], [-30, -30], [-50, -26]], 3, { ruts: 0.8 })] : [];
+  const G = X.land(S, {
+    core: [-50, -80, 50, 50], step: 1.25, ext: 1800, grow: 1.06, like: 'dirt', likeC: 0xe0c8a0,
+    shape: () => (x, z) => {
+      const d = X.away(S, x, z), base = g(x, z);
+      if (d <= 0) return base;
+      // the knoll falls away behind the grove into a gully
+      const knoll = base * (1 - smooth(70, 120, -z + Math.abs(x) * 0.3)) * (1 - smooth(45, 90, Math.abs(x)));
+      const r = Math.hypot(x, (z + 10) * 0.8);
+      const small = smooth(1, 12, d) * (X.fbm(x * 0.05, z * 0.05) - 0.45) * 3;
+      // the bluff the caves are cut into runs the length of the valley side
+      const face = -19 - Math.max(0, Math.abs(z - 15) - 11) * 0.5 - (X.fbm(z * 0.08, 5.5) - 0.3) * 8 * smooth(10, 16, Math.abs(z - 15));
+      const bank = smooth(face - 0.8, face - 5, x) * (9 + 5 * X.fbm(z * 0.03, x * 0.03)) * smooth(-30, -5, z) + smooth(face - 6, face - 60, x) * 25 * smooth(-40, 0, z);
+      const f = X.form('loess', x, z, 1200, 0.13, 0.4), f2 = X.form('hills', x, z, 500, 0.5, 0.1);
+      let far = smooth(45, 330, r) * (20 + 150 * f) + smooth(20, 90, r) * (f2 - 0.4) * 14 + smooth(500, 1400, r) * 120 * X.form('hills', x, z, 3000);
+      // terraces on the lower slopes
+      const tw = smooth(60, 110, r) * smooth(260, 160, r) * smooth(0.4, 0.55, X.fbm(x * 0.01, z * 0.01));
+      const t = far / 5, terr = (Math.floor(t) + smooth(0.7, 1, t - Math.floor(t))) * 5;
+      far += (terr - far) * tw;
+      const gully = -smooth(90, 150, r) * smooth(260, 160, r) * 12 * (1 - f);
+      const yard = Math.max(smooth(14, 6, Math.hypot(x - 23, z - 9)), smooth(16, 8, Math.hypot((x + 14) * 1.5, (z - 15) * 0.6)), x < -14 ? smooth(-30, -5, z) : 0);
+      return knoll + (small + far + gully) * (1 - yard) * smooth(0, 10, d) * (1 - smooth(0.2, 0.8, grove(x, z)) * 0.85) + Math.max(0, bank - knoll) * (1 + (f2 - 0.5) * 0.5) + (x < -14 ? smooth(-30, -5, z) * far : 0);
+    },
+    layers: [{ n: 'loess', to: 0xc4a67c }, { n: 'cracked', to: 0xb89c74 }, { n: 'packed', to: 0x9c8262 }, felled ? { n: 'turf', to: 0x8a7a50 } : { n: 'meadow', to: 0x66702e }, { n: 'loesswall', to: 0xb89a70, t: 12 }], cover: 0.22, slope: 0.78, paths: [trail, ...drag], macro: 0.14, strata: 0.5,
+    far: { d0: 50, d1: 350, k: 8 },
+    paint: (x, z, y, o) => {
+      const w = grove(x, z);
+      o[2] = felled ? w * (0.35 + 0.5 * X.fbm(x * 0.2, z * 0.2)) : w * (0.55 + 0.6 * X.fbm(x * 0.15, z * 0.15));
+      o[0] = smooth(0.6, 0.75, X.fbm(x * 0.05 + 7, z * 0.05)) * 0.6;
+    },
+    vert: (x, z, y, ny, o, c) => {
+      const f = X.flowAt('loess', x, z, 1200, 0.13, 0.4), n = X.fbm(x * 0.02, z * 0.02);
+      o[1] = grove(x, z) * 0.8;
+      o[2] *= X.clamp(1.2 - f * 0.8, 0.65, 1);
+      c.multiplyScalar(0.9 + 0.2 * n);
+    },
+  });
+  const h = (x, z) => G.h(x, z);
+  // cave dwellings cut into the bluff, and more along the far side of the gully
+  A.yaodong(S.k, -17.5, 0, 15, E, { n: 4, lit: felled ? 0.6 : 0 });
+  A.farmhouse(S.k, 20, 0, 14, -E, { w: 8, d: 5, lit: felled ? 1 : 0, seed: 2 });
+  A.farmhouse(S.k, 27, 0, 2, -E - 0.3, { w: 6, d: 4.5, roof: 'thatch', rc: 0xcccccc, seed: 5 });
+  S.prop('haystack', 16, 24, 0, undefined, { solid: false }); S.prop('cart', 9, 20, 0.5);
   const R = rng(12), clear = (x, z) => Math.hypot(x - 1, z + 26) < 5 || Math.hypot(x + 6, z + 32) < 5;
+  // the same trunks stand, solid, where they always did inside the walkable ground
+  const keep = [];
+  if (!felled) { const Q = rng(3); for (let i = 0; i < 260; i++) { const x = Q.range(-40, 40), z = Q.range(-75, -16), sc = 0.55 * Q.range(0.8, 1.3); Q(); if (clear(x, z)) continue; if (S.L.zoneAt(x, z, 1)) { if (trail.dist(x, z) < 1.6) continue; S.solid(x, z, 0.6 * sc, 0.6 * sc); keep.push([x, z, sc]); } } }
+  const sp = R => { const q = R(); return q < 0.72 ? 'young' : q < 0.84 ? 'poplar' : 'locust'; };
+  const size = (n, R) => (n === 'young' ? R.range(0.9, 1.4) : n === 'poplar' ? R.range(0.4, 0.55) : R.range(0.5, 0.65)) * (felled ? 1.25 : 1);
+  X.later(S, () => {
+    const Q = rng(77), k = S.k, fresh = Q => { const v = Q.range(1.1, 1.5); return [v * Q.range(1.0, 1.25), v * 1.1, v * 0.9]; };
+    for (const [x, z, sc] of keep) { X.plant(k, 'young', x, h(x, z) - 0.05, z, { s: sc * 1.9, R: Q, lod: 0, c: fresh(Q) }); G.blob(x, z, 2, 3, 0.3); }
+    let n = 0;
+    for (let i = 0; i < 700; i++) {
+      const x = Q.range(-46, 46), z = Q.range(-80, -14), name = sp(Q), sc = size(name, Q), r = Q();
+      if (grove(x, z) < 0.5 || clear(x, z) || X.away(S, x, z) < 1.2) continue;
+      if ((i % 2) && k.lo) continue;
+      const d = X.away(S, x, z);
+      if (left(x, z) > 0.5) { if (r < 0.75) { X.plant(k, name, x, h(x, z) - 0.1, z, { s: sc, R: Q, c: fresh(Q), lod: n++ < (k.lo ? 10 : 30) && d < 12 ? 0 : d < 25 ? 1 : 2 }); G.blob(x, z, 2.5, 3, 0.3); } }
+      else if (r < 0.6) {
+        X.stumpAt(k, x, h(x, z), z, Q.range(0.07, 0.13), Q.range(0.2, 0.5), { bark: 'darkbark', seed: i });
+        if (r < 0.12) { const a = Q() * 6.28, L = Q.range(3, 5), ex = x + Math.cos(a) * L, ez = z + Math.sin(a) * L; X.log(k, [x + Math.cos(a) * 0.4, h(x, z) + 0.12, z + Math.sin(a) * 0.4], [ex, h(ex, ez) + 0.1, ez], 0.11, 0.05, { bark: 'darkbark', n: 6 }); X.slash(k, Q, ex, h(ex, ez), ez, 1.1, { cell: X.CELL.locust, turn: 0.3, n: 8 }); }
+      }
+    }
+  });
   if (!felled) {
-    woods(S, 260, -40, -75, 40, -16, { kind: 'tree', s: 0.55, ground: g, avoid: clear, tint: 0xc8e0a0, cz: -25 });
-    undergrowth(S, 300, -30, -60, 30, -16, { kinds: ['tuft', 'bush', 'fern'], ground: g, avoid: clear });
-    for (let i = 0; i < 10; i++) { const x = -10 + i * 2.2, z = -14 - (i % 2) * 2; S.prop('sapling', x, z, i, undefined, { y: g(x, z), s: 0.8 }); }
+    X.later(S, () => { const Q = rng(5); for (let i = 0; i < 14; i++) { const x = -13 + i * 2 + Q.range(-0.3, 0.3), z = -12.5 - (i % 2) * 2.2; if (trail.dist(x, z) < 1.8) continue; X.plant(S.k, 'sapling', x, h(x, z), z, { s: Q.range(0.7, 1.1), R: Q }); G.blob(x, z, 0.7, 1, 0.7); X.log(S.k, [x + 0.15, h(x, z) - 0.1, z], [x + 0.12, h(x, z) + 1.3, z], 0.02, 0.015, { bark: 'greybark', n: 4 }); } });
     flock(S, 24, 10, 40, -80, { r: 14, s: 2.5, speed: 0.5 });
   } else {
-    for (let i = 0; i < 110; i++) { const x = R.range(-35, 35), z = R.range(-70, -16), s = R.range(0.35, 0.6); if (clear(x, z)) continue; S.prop('stump', x, z, R() * 6, undefined, { y: g(x, z), s, solid: false }); }
-    for (const [x, z, a] of [[-9, -24, 0.3], [9, -36, 1.2], [14, -24, 0]]) S.prop('logpile', x, z, a, undefined, { y: g(x, z), s: 0.6 });
+    for (let i = 0; i < 110; i++) { const x = R.range(-35, 35), z = R.range(-70, -16), s = R.range(0.35, 0.6); if (clear(x, z)) continue; const a = R() * 6; if (!S.dry && Math.abs(x) < 14 && z > -42 && left(x, z) < 0.5) X.stumpAt(S.k, x, g(x, z), z, s * 0.25, s * 0.8, { bark: 'darkbark', seed: i + (a | 0) }); }
+    for (const [x, z, a] of [[-9, -24, 0.3], [9, -36, 1.2], [14, -24, 0]]) { S.solid(x, z, 1.4, 2.8, a); X.logStack(S.k, x, g(x, z) - 0.05, z, a + E, { len: 3, rows: 4, r: 0.1, bark: 'darkbark', seed: x + 50 }); }
     S.prop('stump', 2.5, -27.5, 0, undefined, { y: 7, s: 0.7 });
     for (let i = 0; i < 3; i++) S.extra(i % 2 ? 'civm' : 'civm2', -20 + i * 18, -50 - i * 3, i, 'idle', { y: g(-20 + i * 18, -50 - i * 3), chop: true });
-    smoke(S, 20, 8, -50, { size: 2, rate: 3, col: 0x555555, life: 8, up: 2 });
+    X.later(S, () => { const Q = rng(8); for (let i = 0; i < 26; i++) { const x = Q.range(-30, 30), z = Q.range(-50, -16); if (clear(x, z) || trail.dist(x, z) < 2.5 || Math.hypot(x - 6, z + 36) < 3) continue; X.slash(S.k, Q, x, h(x, z), z, Q.range(0.7, 1.3), { cell: X.CELL.locust, turn: Q.range(0.2, 0.8), n: 8 }); } });
+    smoke(S, 20, 8, -50, { size: 1.5, rate: 2, col: 0x777777, life: 8, up: 2, a: 0.18 });
   }
-  hut(S, -8, -36, 0.6, { w: 5, d: 4, h: 2.6, wall: 'planks', wc: 0xffffff, roof: 'thatch', rc: 0xcccccc, y: 7, lit: felled ? 1 : 0 });
+  // grass under the trees, thorn and scrub on the open slopes
+  X.cover(S, { box: [-40, -70, 40, 40], n: 22000, h: [0.2, 0.5], wide: 1.3, at: (x, z) => grove(x, z) * (felled ? 0.35 : 0.9) * (clear(x, z) ? 0.4 : 1), c0: [0.9, 1, 0.85], c1: [1.25, 1.1, 0.75] });
+  X.cover(S, { box: [-40, -40, 40, 45], n: 12000, cell: X.CELL.dry, h: [0.2, 0.5], wide: 1.2, at: (x, z) => (1 - grove(x, z)) * X.patchy(0.07, 0.52, 0.72, 3)(x, z) * (Math.hypot(x + 15, (z - 15) * 0.5) < 6 || x < -17 && z > 0 && z < 30 ? 0 : 1), c0: [0.95, 0.9, 0.8], c1: [0.8, 0.85, 0.6], seed: 4 });
+  if (!felled) X.cover(S, { box: [-30, -60, 30, -16], n: 2500, cell: X.CELL.weeds, h: [0.3, 0.5], at: X.patchy(0.2, 0.5, 0.65, 1), seed: 6 });
+  X.stand(S, 160, [-120, -120, 120, 100], (R, x, z) => (X.away(S, x, z) < 3 || grove(x, z) > 0.2 || Math.hypot(x + 20, z - 15) < 16 || Math.hypot(x - 23, z - 9) < 12 || trail.dist(x, z) < 3 ? null : 'scrub'), { s: [0.6, 1.6], turn: R => R.range(0, 0.5), cap: 16, near: 12, mid: 30, far: 90, seed: 12 });
+  X.stand(S, 60, [-200, -200, 200, 150], (R, x, z) => (Math.hypot(x, z) < 45 || grove(x, z) > 0 ? null : R() < 0.5 ? 'locust' : 'poplar'), { s: [0.6, 1], cap: 4, near: 10, mid: 40, far: 80, seed: 13 });
+  X.one(S, 'elm', -13, 36, { s: 0.8 }); X.one(S, 'locust', 19, -6, { s: 0.8 });
+  X.strew(S, 80, [-30, -40, 30, 40], (x, z, R) => { if (trail.dist(x, z) > 1 && !clear(x, z)) X.stoneAt(S, R, x, h(x, z), z, R.range(0.04, 0.14), { c: new THREE.Color(1.8, 1.5, 1.1) }); });
+  S.solid(-8, -36, 5, 4, 0.6);
+  A.farmhouse(S.k, -8, 7, -36, 0.6, { w: 5, d: 4, h: 2.6, roof: 'thatch', rc: 0xcccccc, lit: felled ? 1 : 0, seed: 9, rh: 1.5 });
   S.prop('woodtable', -4.5, -31.5, 0.6, undefined, { y: 7 }); S.on('books', -4.6, 7.775, -31.5, 0.3); S.on('books', -4.2, 7.775, -31.7, 1); S.on('book', -4.4, 7.775, -31.2, 2, 0x6a2a24);
   S.prop('telescope', 4, -28, 2.8, undefined, { y: 7, solid: false });
   S.start(1, 22, N); S.mark('a', -0.8, 20);
@@ -151,15 +253,37 @@ export const EXTERIORS = {
     S.L.amb = 'wind'; S.L.surface = 'soft'; S.cam('open', [10, 3, 10], [0, 1.5, -8], 45);
   },
   forest(S) {
-    S.setMood('golden', { az: 220, el: 22, fog: 0.008, fall: 0.02, rays: 0.8 });
-    const g = basin(30, 300, 120, 0.008);
-    terrain(S.k, 'needles', 0xb0a090, 0, 0, 1600, g, { n: 80, warp: 2 });
-    S.zone(-14, -16, 14, 14);
-    const clear = (x, z) => Math.hypot(x, z) < 20;
-    woods(S, 500, -160, -160, 160, 160, { kind: 'pine', s: 1.5, ground: g, avoid: clear, tint: 0xe0c890, far: 70 });
-    undergrowth(S, 300, -30, -30, 30, 30, { kinds: ['fern', 'tuft', 'bush'], tint: 0xd0b080, avoid: (x, z) => Math.abs(x) < 4 && Math.abs(z) < 12 });
+    S.setMood('golden', { az: 250, el: 26, fog: 0.0016, fall: 0.03, rays: 0.35, fogC: '#8494a4', sun: '#ffd8a8', hor: '#b8bcc0', glowK: 0.2, exp: 1.15, sat: 1.12, contrast: 1.08 });
+    S.zone(-14, -16, 14, 14); S.shadowR = 36; X.air(S, 0.55);
+    // the felling site opens south-east onto stripped slopes; standing forest closes in to the north and west
+    const felled = (x, z) => smooth(-0.1, 0.25, (x * 0.6 + z * 0.8) / 60 + (X.fbm(x * 0.03, z * 0.03) - 0.5) * 0.8) * smooth(18, 30, Math.hypot(x, z));
+    const edge = (x, z) => Math.hypot(x * 0.9, z) + (X.fbm(x * 0.08, z * 0.08) - 0.5) * 10;
+    const track = new X.Path([[30, 60], [16, 30], [9, 16], [7, 6], [8, -6], [14, -20], [30, -40]], 3.2, { ruts: 0.9, soft: 0.8 });
+    const G = X.land(S, {
+      core: [-40, -40, 40, 40], step: 1, ext: 1600, like: 'needles',
+      shape: () => (x, z) => {
+        const d = X.away(S, x, z); if (d <= 0) return 0;
+        const near = smooth(2, 14, d) * ((X.fbm(x * 0.07, z * 0.07) - 0.4) * 2.2);
+        const open = felled(x, z), r = Math.hypot(x, z);
+        const hills = smooth(30, 260, r) * (40 + 150 * X.form('hills', x, z, 1400)) * (1 - open * 0.75) - open * smooth(25, 120, r) * 14;
+        return near + hills + smooth(300, 1200, r) * 260 * X.form('range', x, z, 2600);
+      },
+      layers: ['duff', 'moss', 'mud', 'litter', 'rock'], cover: 0.45, paths: [track], canopy: 0.8, canopyC: 0x4a4a22,
+      paint: (x, z, y, o) => {
+        o[0] = smooth(14, 26, edge(x, z)) * 0.7;
+        o[2] = smooth(0.45, 0.65, X.fbm(x * 0.12 + 4, z * 0.12)) * 0.9;
+        o[1] = Math.max(o[1], smooth(5, 1, Math.hypot(x + 3, (z - 0) * 0.4)) * 0.5);
+      },
+      vert: (x, z, y, ny, o, c) => { const f = felled(x, z); o[0] = 0.6 * (1 - f); o[1] = f * 0.8; o[3] = f; },
+    });
+    const g = (x, z) => G.h(x, z);
+    const gold = (R, sp) => (sp === 'larch' ? R.range(0.1, 0.65) : sp === 'birch' ? R.range(0.3, 0.8) : sp === 'aspen' ? R.range(0.4, 0.9) : 0);
+    const mixF = (R, x, z) => { const q = R(), grove = X.fbm(x * 0.05 + 3, z * 0.05); return grove > 0.58 ? (q < 0.7 ? 'birch' : 'aspen') : q < 0.6 ? 'larch' : q < 0.8 ? 'pine' : q < 0.93 ? 'fir' : 'birch'; };
+    X.stand(S, 260, [-60, -60, 60, 60], (R, x, z) => (edge(x, z) < 21 || felled(x, z) > 0.4 || track.dist(x, z) < 4 ? null : mixF(R, x, z)), { s: [0.9, 1.35], gap: 4, turn: gold, cap: 40, near: 22, seed: 4 });
+    X.stand(S, 2600, [-400, -400, 400, 400], (R, x, z) => (Math.max(Math.abs(x), Math.abs(z)) < 58 || felled(x, z) > 0.5 ? null : mixF(R, x, z)), { s: [1.1, 1.6], turn: gold, cap: 10, near: 0, mid: 70, far: 120, seed: 5 });
+    X.stand(S, 90, [-40, -40, 40, 40], (R, x, z) => (edge(x, z) < 15 || track.dist(x, z) < 3 ? null : R() < 0.5 ? 'shrub2' : 'shrub'), { s: [0.7, 1.5], turn: R => R.range(0, 0.9), cap: 30, near: 10, mid: 30, far: 60, seed: 6 });
     // the larch that falls
-    const T = mover(S, k => pine(k, rng(5), 0, 0, 1.5, 0, 0xe0c890)); T.position.set(-3, 0.6, -9);
+    const T = mover(S, k => X.plant(k, 'larch', 0, -0.3, 0, { s: 1.15, v: 1, ry: 0.4, turn: 0.4, R: rng(5) })); T.position.set(-3, 0.6, -9);
     S.layer('fall', () => {}, { rate: 0.5 }); S.cam('fall', [12, 3, 12], [-3, 6, -2], 55);
     S.tick(() => { const v = S.lv('fall'); T.rotation.x = v * v * 1.5; });
     S.prop('stump', -3, -9, 0, undefined, { s: 1.2 }); S.solid(-3, 0, 0.8, 17);
@@ -169,6 +293,22 @@ export const EXTERIORS = {
     S.prop('stump', 5, -3, 0, undefined, { s: 0.8 }); item(S, 'book', 'book', 5, 0.5, -3, 0.4);
     S.extra('civm2', 9, -6, 2, 'idle', { chop: true, tint: [0.8, 0.9, 0.7] }); S.extra('corpsf', -9, -4, 1, 'idleF', { chop: true });
     S.start(1, 10, N); S.mark('stump', 8, -12, 0, { to: 'stumpIn', pace: 2.2 }); S.mark('stumpIn', 3.6, -2); S.mark('side', 13, 0, W, { to: 'sideIn', pace: 2.2 }); S.mark('sideIn', 4.5, 0.5); S.mark('exitFor', 10, -14, N);
+    X.later(S, () => {
+      const free = X.clearance(S), k = S.k, R = rng(31);
+      const lane = (x, z) => Math.abs(x + 3) < 2.5 && z > -11 && z < 14;
+      // stumps of the trees already taken
+      for (let i = 0; i < 160; i++) { const x = R.range(-30, 90), z = R.range(-30, 90); if (edge(x, z) < 17 && X.away(S, x, z) < 1) continue; if (felled(x, z) < 0.3 && edge(x, z) > 22) continue; if (track.dist(x, z) < 3 || !free(x, z, 1)) continue; X.stumpAt(k, x, g(x, z), z, R.range(0.18, 0.35), R.range(0.3, 0.6), { seed: i }); }
+      X.logStack(k, 20, 0, 14, 1.9, { len: 6, rows: 4, r: 0.24, ground: g }); X.logStack(k, 24, 0, 24, 2.1, { len: 6, rows: 3, r: 0.26, ground: g, seed: 5 });
+      X.logStack(k, -19, 0, 10, 0.3, { len: 5, rows: 3, r: 0.22, ground: g, seed: 8 });
+      for (const [x, z, a] of [[-8, 12, 0.4], [17, -2, 1.4], [-15, -14, 2.2], [2, -19, 0.1]]) { const dx = Math.cos(a) * 5, dz = Math.sin(a) * 5; if (X.away(S, x, z) < 0.5 && !free(x, z, 3)) continue; X.log(k, [x - dx, g(x - dx, z - dz) + 0.25, z - dz], [x + dx, g(x + dx, z + dz) + 0.2, z + dz], 0.3, 0.2); }
+      for (const [x, z] of [[-7, -12], [-6.5, 8], [12, 13], [-13, -6], [6, -15], [18, 4], [-17, 2], [10, 20], [26, 8]]) X.slash(k, R, x, g(x, z), z, R.range(1.3, 2.2));
+      for (let i = 0; i < 70; i++) { const x = R.range(-20, 20), z = R.range(-20, 20); if (free(x, z, 0.3) && !lane(x, z)) X.stick(k, R, x, g(x, z), z, R.range(0.6, 2), R.range(0.015, 0.04), { ground: g }); }
+      for (let i = 0; i < 40; i++) { const x = R.range(-35, 35), z = R.range(-35, 35); if (X.away(S, x, z) > 0.5 || (free(x, z, 1) && !lane(x, z) && i % 4 === 0)) X.stoneAt(S, R, x, g(x, z), z, X.away(S, x, z) > 0.5 ? R.range(0.3, 1.1) : R.range(0.1, 0.22), { mat: 'mossrock' }); }
+      for (let i = 0; i < (k.lo ? 80 : 220); i++) { const x = R.range(-32, 32), z = R.range(-32, 32); if (edge(x, z) < 12 + R() * 8 || !free(x, z) || track.dist(x, z) < 2.5) continue; fern(k, R, x, z, R.range(0.6, 1.2), g(x, z), R() < 0.3 ? 0xd8b070 : 0xffffff); }
+      X.cover(S, { box: [-36, -36, 36, 36], n: 26000, h: [0.2, 0.5], wide: 1.3, at: (x, z) => (lane(x, z) ? 0.1 : 0.3 + 0.7 * X.patchy(0.1, 0.35, 0.6)(x, z)), c0: [0.85, 0.95, 0.8], c1: [1.2, 1.05, 0.7] });
+      X.cover(S, { box: [-36, -36, 36, 36], n: 5000, cell: X.CELL.dry, h: [0.3, 0.7], c0: [0.8, 0.8, 0.75], at: X.patchy(0.08, 0.5, 0.65, 2), seed: 8 });
+      X.cover(S, { box: [-30, -30, 30, 30], n: 1500, cell: X.CELL.weeds, h: [0.3, 0.5], at: X.patchy(0.15, 0.55, 0.7, 4), seed: 9 });
+    }, 3);
     motes(S, -12, 0, -12, 12, 6, 12, 0xffd8a0, 10, 0.02);
     S.L.surface = 'soft'; S.L.amb = 'forest'; S.cam('open', [8, 1.5, 14], [-3, 8, -8], 55);
   },
@@ -192,22 +332,37 @@ export const EXTERIORS = {
     S.spot('p1', -4, -9, 1, { pad: 3 });
     // old wall and dead tree
     k.box('brick', 0xaaaaaa, 26, 0, -34, 30, 5, 1.2, { ry: -0.5 }); k.box('roof', 0x777777, 26, 5, -34, 30.5, 0.6, 1.8, { ry: -0.5 });
-    if (!S.dry) deadTree(k, rng(3), 17, -28, 1.6);
+    if (!S.dry) deadTree(k, rng(3), 17, -28, 1.3);
     S.spot('p3', 17, -28, 6, { far: 10, pad: 7 });
     S.prop('bicycle', 3, 5, 0.8, 0x222222); S.prop('rubble', -14, -16, 1, undefined, { solid: false });
     for (let i = 0; i < 3; i++) { const x = [-190, 150, 260][i], z = -180 - i * 30; k.box('satin', 0xc8a020, x, 0, z, 3, 90, 3); k.box('satin', 0xc8a020, x + 15, 88, z, 70, 2.5, 2.5); }
     S.start(0, 4, N); S.cam('aim', [0, 1.7, 4], [0, 10, -50], 60); S.cam('open', [5, 1.2, 9], [10, 20, -100], 55); S.L.amb = 'city';
   },
   miyun(S) {
-    S.setMood('dusk', { az: 160, el: 6, fog: 0.0015, fall: 0.004, sunK: 1.8, stars: 0.8 });
-    const g = (x, z) => smooth(60, 500, Math.abs(x) + Math.max(0, -z - 400) + Math.max(0, z - 100)) * 150 * (0.3 + fbm2(x * 0.005, z * 0.005));
-    terrain(S.k, 'drygrass', 0xa8a890, 0, -100, 3000, g, { n: 90, warp: 2 });
-    S.zone(-6, -50, 6, 20); ribbon(S, 'gravel', 0xaaaaaa, [[0, 60], [0, 0], [0, -400]], 4);
+    // the last of the dusk: a cool sky with an ember low in the west
+    S.setMood('dusk', { az: 235, el: 5, fog: 0.0012, fall: 0.004, sunK: 1.8, sun: '#b0bce8', top: '#101a38', hor: '#6a6480', glow: '#e08050', glowK: 0.3, cloudC: '#4a4a68', fogC: '#3c4460', stars: 1.0, cloud: 0.25, hdri: 'dawn', grade: 1, exp: 1.9, amb: 0.8, env: 1.8, sat: 0.9, tint: [[0.9, 0.97, 1.12], [1.06, 1.0, 0.94]] });
+    S.zone(-6, -50, 6, 20);
+    const road = new X.Path([[0, 80], [0.4, 30], [0, 0], [-0.5, -40], [0.5, -120], [0, -420]], 3.6, { soft: 0.8, ruts: 0 });
+    const G = X.land(S, {
+      core: [-40, -90, 40, 50], step: 1.5, ext: 2200, like: 'drygrass',
+      shape: () => (x, z) => {
+        const d = Math.max(0, Math.abs(x - 6) - 22) + Math.max(0, -z - 460) + Math.max(0, z - 60);
+        const near = smooth(0, 30, d) * (X.fbm(x * 0.03, z * 0.03) - 0.4) * 5;
+        return near + smooth(40, 700, d) * (60 + 260 * X.form('range', x, z, 2200, 0.3, 0.7));
+      },
+      layers: ['turf', { n: 'meadow', g: 0.9 }, { n: 'scree', to: 0x6e6a64 }, 'soil', 'rock'], cover: 0.45, paths: [road], canopy: 0.5, canopyC: 0x2a3226,
+      paint: (x, z, y, o) => { o[2] = smooth(4.5, 3, Math.abs(x - 14)) * 0.7 + smooth(12, 8, Math.hypot(x + 22, z - 24)); },
+    });
     for (let i = 0; i < 28; i++) S.prop('midish', 14, 20 - i * 16, -1.9, undefined, { solid: false });
-    S.k.floor('concrete', 0x888888, 14, 0.02, -200, 6, 460);
+    for (let i = 0; i < 28; i++) S.k.cyl('concrete', 0x888888, 14, -0.2, 20 - i * 16, 2.6, 0.4, { n: 16 });
+    S.k.box('concrete', 0x777777, 10.5, -0.1, -200, 0.5, 0.3, 460, { raw: true }); // cable duct
+    X.cover(S, { box: [-40, -90, 40, 45], n: 30000, h: [0.25, 0.6], wide: 1.4, at: (x, z) => (Math.abs(x - 14) < 3.5 || Math.hypot(x + 22, z - 24) < 11 ? 0 : 0.4 + 0.6 * X.patchy(0.08)(x, z)), c0: [0.9, 0.95, 0.85], c1: [1.2, 1.1, 0.8], fade: 80 });
+    X.cover(S, { box: [-40, -90, 40, 45], n: 8000, cell: X.CELL.dry, h: [0.4, 0.9], at: (x, z) => (Math.abs(x - 14) < 4 || Math.hypot(x + 22, z - 24) < 11 ? 0 : X.patchy(0.06, 0.45, 0.6, 5)(x, z)), seed: 3, fade: 80 });
+    X.stand(S, 500, [-400, -700, 400, 200], (R, x, z) => (Math.abs(x - 5) < 45 && z < 70 || (x > 0 && x < 90) ? null : R.pick(['poplar', 'poplar', 'elm', 'pine'])), { s: [0.9, 1.4], cap: 12, near: 40, mid: 80, far: 150 });
+    X.stand(S, 80, [-60, -120, 60, 60], (R, x, z) => (Math.abs(x) < 9 || Math.abs(x - 14) < 8 || Math.hypot(x + 22, z - 24) < 13 ? null : 'shrub'), { s: [0.7, 1.6], cap: 14, seed: 4 });
+    X.strew(S, 60, [-30, -70, 30, 30], (x, z, R) => { if (Math.abs(x) > 3 && Math.abs(x - 14) > 4) X.stoneAt(S, R, x, G.h(x, z), z, Math.abs(x) < 7 ? R.range(0.05, 0.15) : R.range(0.2, 0.7)); });
     block(S, -22, 24, 16, 10, 5, { mat: 'concrete', c: 0xb0b0a8, solid: false }); S.k.panel(1.4, 0xffd8a0, -13.95, 1.5, 24, 6, 1.5, E); S.light(-12, 2.5, 24, WARM, 12, 1, { p: 20 });
     for (let z = 10; z > -60; z -= 20) { S.k.cyl('metal', 0x444444, -3, 0, z, 0.06, 1); S.k.ball(3, 0xffd8a0, -3, 1.05, z, 0.1); S.light(-3, 1.2, z, WARM, 8, 0.8, { p: 8 }); }
-    undergrowth(S, 300, -30, -70, 30, 30, { kinds: ['tuft'], tint: 0xc0b090, avoid: x => Math.abs(x) < 2.5 || Math.abs(x - 14) < 4 });
     S.start(0, 16, N); S.mark('a', 1.4, 14); S.L.lead = true; S.spot('dishes', 0, -40, 1.5, { r: 3 }); S.L.speed = 1.3;
     S.L.surface = 'soft'; S.L.amb = 'night'; S.cam('open', [-10, 3, 30], [14, 6, -60], 50);
   },
@@ -245,7 +400,8 @@ export const EXTERIORS = {
   },
   moat(S) {
     S.setMood('sunset', { az: 230, el: 9, fog: 0.0012 });
-    const k = S.k; S.water = { y: -2, amp: 0.08, deep: 0x1a2420, shallow: 0x2a3a30 };
+    const k = S.k; { const sh = (x, z) => Math.min(-z, z + 50); S.water = { y: -2, amp: 0.04, deep: 0x14201a, shallow: 0x34402a, bed: 0x4a4430, murk: 0.9, chop: 0.55, scale: 0.7, flow: [0.15, 0.02], foam: 0.25, foamW: 0.5, refl: 1.25, distort: 0.8, scum: 0.5, gloss: 0.8,
+      map: { box: [-400, -52, 400, 2], depth: (x, z) => 0.6 + Math.min(3, Math.max(0, sh(x, z)) * 0.4), shore: sh, max: 6, reach: 25 } }; }
     k.box('block', 0x999999, 0, -4, 40, 800, 4, 80, { top: 'paving', topC: 0xaaaaaa }); S.zone(-14, 1, 14, 12);
     rail(S, -60, 0.3, 60, 0.3, 0, { c: 0xc8c4b8, mat: 'concrete', h: 1.1 });
     // the palace wall and a corner tower
@@ -264,8 +420,9 @@ export const EXTERIORS = {
   },
   temple(S) {
     S.setMood('gloom', { top: '#1a2440', hor: '#6a6a88', glow: '#c08060', sun: '#b0b8e0', sunK: 1.4, cloud: 0.4, stars: 1, fog: 0.004, wet: 0.1, el: 25, az: 200 });
-    const k = S.k, g = (x, z) => smooth(30, 300, Math.hypot(x, z + 10)) * 200 * (0.4 + fbm2(x * 0.006, z * 0.006)) * (z > 20 ? 0.2 : 1);
-    terrain(k, 'forest', 0x7a8a70, 0, 0, 2000, (x, z) => g(x, z) - 0.05, { n: 90, warp: 2 });
+    const k = S.k;
+    X.land(S, { core: [-40, -50, 40, 40], step: 2, ext: 1600, like: 'forest', layers: ['moss', 'litter', 'soil', 'duff', 'rock'], canopy: 0.8, canopyC: 0x26341e, slope: 0.7,
+      shape: () => (x, z) => { const r = Math.hypot(x, z + 10), back = 1 - 0.8 * smooth(0, 60, z); return -0.05 + smooth(32, 360, r) * 240 * (0.2 + X.form('hills', x, z, 1500, 0.4, 0.1)) * back; } });
     k.floor('paving', 0xa8a49c, 0, 0, -2, 30, 36); S.zone(-12, -14, 12, 14);
     // the main hall, open at the front
     const hz = -20; k.box('block', 0xa8a49c, 0, 0, hz, 20, 0.6, 11); S.stairs('block', 0xa8a49c, 0, -13.5, -14.5, 6, 0, 0.6, { walk: false });
@@ -277,8 +434,8 @@ export const EXTERIORS = {
     for (const s of [-1, 1]) { k.box('plaster', 0x8a2a20, s * 15, 0, -2, 0.6, 3.5, 36); k.box('roof', 0x666666, s * 15, 3.5, -2, 1.4, 0.4, 36.5); k.box('plaster', 0x8a2a20, s * 9, 0, 16, 12, 3.5, 0.6); k.box('roof', 0x666666, s * 9, 3.5, 16, 12.5, 0.4, 1.4); }
     for (const s of [-1, 1]) column(S, s * 3, 16, 4.5, 0.3, { solid: false }); eave(S, 0, 4.5, 16, 9, 4, 2);
     S.prop('censer', 0, -6); smoke(S, 0, 1.4, -6, { size: 0.3, rate: 4, col: 0xaaaaaa, a: 0.2 });
-    if (!S.dry) { pine(k, rng(2), -10, -2, 1.1); pine(k, rng(8), 10.5, 8, 0.9); } S.solid(-10, -2, 0.8, 0.8); S.solid(10.5, 8, 0.8, 0.8);
-    woods(S, 400, -200, -250, 200, 100, { kind: 'pine', s: 1.6, ground: g, solid: false, avoid: (x, z) => Math.abs(x) < 20 && z > -32 && z < 22, far: 60 });
+    X.one(S, 'oldpine', -10, -2, { s: 1.1, y: 0 }); X.one(S, 'oldpine', 10.5, 8, { s: 0.9, y: 0 }); S.solid(-10, -2, 0.8, 0.8); S.solid(10.5, 8, 0.8, 0.8);
+    X.stand(S, 1500, [-250, -300, 250, 150], (R, x, z) => (Math.abs(x) < 19 && z > -30 && z < 22 ? null : R.pick(['pine', 'fir', 'fir', 'elm'])), { s: [1, 1.5], cap: 20, near: 20 });
     S.prop('lowtable', 6, -1); S.on('scroll', 6, 0.43, -1); S.litter(12, 5, -2, 8, 1);
     S.start(4, 1, N); S.mark('a', -4, -11); frame(S, 'orbit', 3, 4, -6, 3, 3);
     S.mark('gate', 0, 13.5, N, { to: 'gateIn', pace: 2.4 }); S.mark('gateIn', 2.4, 1.6); S.mark('pray', 0.5, -12.8, N, { pose: 'pray', pace: 2.6 });
@@ -305,23 +462,35 @@ export const EXTERIORS = {
     S.L.amb = 'city'; S.cam('open', [6, 2.5, 9], [0, 1.5, -2], 48);
   },
   gatehouse(S) {
-    S.setMood('golden', { az: 200, el: 25, fog: 0.003 });
-    const g = basin(25, 300, 160, 0.008); terrain(S.k, 'dirt', 0xb0a898, 0, 0, 1600, g, { n: 80, warp: 2 });
-    S.zone(-8, -8, 8, 8); ribbon(S, 'gravel', 0xaaaaaa, [[-60, 4], [0, 3], [60, 6]], 5, g);
+    S.setMood('golden', { az: 110, el: 32, fog: 0.0015, fogC: '#a0a4a8', exp: 1.1 });
+    S.zone(-8, -8, 8, 8);
+    const road = new X.Path([[-200, 10], [-60, 4], [0, 3], [60, 6], [200, 0]], 5, { soft: 1.2, reach: 14 });
+    const G = X.hillLand(S, { r0: 25, amp: 150, seed: 3, core: [-40, -40, 40, 40], paths: [road], layers: ['turf', 'meadow', { n: 'scree', to: 0x8a8070 }, 'duff', 'rock'],
+      flat: (x, z) => smooth(1, 10, X.away(S, x, z)) * smooth(3, 14, road.dist(x, z)) * smooth(6, 12, Math.hypot(x, z + 8)) * smooth(3, 8, Math.hypot(x + 14, z + 12)),
+      paint: (x, z, y, o) => { o[1] = Math.max(o[1], smooth(8, 4, Math.hypot(x, z + 2)) * 0.8); o[2] = smooth(14, 24, Math.hypot(x, z)) * 0.8; } });
+    const g = (x, z) => G.h(x, z);
     hut(S, 0, -8, 0, { w: 7, d: 5, wall: 'brick', lit: 0 });
     S.prop('blackboard', 3.5, -3.5, -0.4); S.pic('chalk', 3.5 - Math.sin(0.4) * 0.03, 1.45, -3.5 + Math.cos(0.4) * 0.03, 2.35, -0.4);
     S.k.box('concrete', 0x888888, -8, 0, 0.2, 0.4, 1.2, 0.4); S.k.rod('satin', 0xdddddd, [-8, 1.1, 0.2], [-8, 2.4, 7], 0.06);
-    S.prop('watchtower', -14, -12, 0, undefined, { solid: false }); S.prop('bigdish', 60, -260, -0.5, undefined, { y: g(60, -260) + 20, s: 1.5, solid: false });
-    boulder(S, 60, -260, 60, { y: g(60, -260) - 30, sy: 1.2, solid: false });
-    woods(S, 300, -150, -150, 150, 150, { kind: 'pine', s: 1.4, ground: g, solid: false, avoid: (x, z) => Math.hypot(x, z) < 18 || Math.abs(z - 4) < 6 });
-    undergrowth(S, 150, -20, -20, 20, 20, { kinds: ['tuft', 'fern', 'rock'], avoid: (x, z) => Math.abs(z - 3.5) < 3 || Math.hypot(x, z + 2) < 5 });
+    S.prop('watchtower', -14, -12, 0, undefined, { solid: false });
+    const dish = S.prop('bigdish', 60, -260, -0.5, undefined, { y: 100, s: 1.5, solid: false });
+    X.later(S, () => { dish.y = g(60, -260) + 20; boulder(S, 60, -260, 60, { y: g(60, -260) - 30, sy: 1.2, solid: false }); });
+    const off = (x, z) => Math.hypot(x, z) < 16 || (x > 0 && x < 50 && Math.abs(z + 5) < 22) || road.dist(x, z) < 6 || Math.hypot(x + 14, z + 12) < 6 || Math.hypot(x - 60, z + 260) < 60;
+    X.stand(S, 1800, [-260, -300, 260, 200], (R, x, z) => (off(x, z) ? null : R.pick(['larch', 'larch', 'pine', 'fir', 'birch'])), { s: [0.9, 1.3], cap: 30, near: 25 });
+    X.stand(S, 80, [-35, -35, 35, 35], (R, x, z) => (Math.hypot(x, z) < 10 || road.dist(x, z) < 4 ? null : 'shrub2'), { cap: 20, seed: 5 });
+    X.cover(S, { box: [-36, -36, 36, 36], n: 20000, h: [0.2, 0.55], wide: 1.3, at: (x, z) => (Math.abs(x) < 4 && z < -5 && z > -11 ? 0 : 0.4 + 0.6 * X.patchy()(x, z)), c1: [1.3, 1.15, 0.8] });
+    X.strew(S, 200, [-30, -30, 30, 30], (x, z, R, i) => { if (off(x, z) && Math.hypot(x, z) < 10 || road.dist(x, z) < 3.5) return; if (i % 6) fern(S.k, R, x, z, R.range(0.6, 1.1), g(x, z)); else X.stoneAt(S, R, x, g(x, z), z, R.range(0.3, 1), { mat: 'mossrock' }); });
     for (const [x, z] of [[-1, 0], [0.5, 0.6], [-2, -1]]) S.prop('stool', x, z, 0, undefined, { solid: false });
     S.start(2, -2.2, -0.8); S.mark('a', 0, -0.8); S.mark('b', 1.2, 0.2); 
     S.L.surface = 'soft'; S.L.amb = 'forest'; S.cam('open', [-3.5, 1.8, 5], [1.5, 1.4, -3], 48);
   },
   village(S) {
     S.setMood('golden', { az: 200, el: 20, fog: 0.003 }); S.L.sky = 'stable'; S.skies = { stable: { el: 20, fog: 0.003, cloud: 0.4 }, dusk: { fog: 0.003, sunK: 1.6 } }; S.skyAz = 200;
-    const g = basin(40, 300, 140, 0.008); terrain(S.k, 'dirt', 0xb8a898, 0, 0, 1600, (x, z) => g(x, z) - 0.03, { n: 80, warp: 2 });
+    const yard = (x, z) => Math.max(Math.abs(x) - 11, z - 13, -12 - z);
+    const G = X.hillLand(S, { r0: 45, amp: 140, seed: 5, y0: -0.03, core: [-45, -45, 45, 50], like: 'dirt', layers: [{ n: 'packed', to: 0x7e6c58 }, 'turf', { n: 'soil', to: 0x6a5a48 }, 'meadow', 'rock'], cover: 0.3,
+      flat: (x, z) => smooth(30, 45, Math.hypot(x, z)), paths: [new X.Path([[0, 60], [0, 13], [1, 4], [1.5, -5]], 2, { k: 0.7 }), new X.Path([[-40, 18], [0, 17], [40, 16]], 3.5, { ruts: 0.9 })],
+      paint: (x, z, y, o) => { const d = yard(x, z); o[2] = smooth(0, 4, d) * (0.4 + 0.6 * X.fbm(x * 0.1, z * 0.1)); o[0] = smooth(-3, 0, d) * 0.6 + 0.25 * X.fbm(x * 0.3, z * 0.3); }, vert: (x, z, y, ny, o) => { o[1] = 0.8; } });
+    const g = (x, z) => G.h(x, z);
     // a farmhouse open to its yard
     const r = S.room(8, 6, 3.2, { cz: -8, wall: 'oldplaster', wc: 0xd8c8a8, floor: 'dirt', fc: 0xa89888, ceil: 'planks', cc: 0xcccccc, trim: null, holes: { s: [gap(5.5, 1.6, 2.3), win(2, 1.8, 1.1, 2.3)] } });
     S.zone(-10, -4.8, 10, 12); S.zone(0.8, -5.7, 2.2, -4.1, 0, 0, 'z', { h: 2.3, room: true });
@@ -333,10 +502,11 @@ export const EXTERIORS = {
     // the yard
     for (const [x, z, w, d] of [[-11, 3, 0.4, 20], [11, 3, 0.4, 20], [-6.5, 13, 9, 0.4], [6.5, 13, 9, 0.4], [-7.5, -7, 7, 0.4], [7.5, -7, 7, 0.4]]) { S.k.box('oldplaster', 0xc8b898, x, 0, z, w, 1.8, d); S.k.box('roof', 0x777777, x, 1.8, z, w + 0.3, 0.2, d + 0.3); }
     S.prop('well', -6, 6); S.spot('yard', -6, 6, 1.3, { r: 2.6 }); S.prop('haystack', 8, 9); S.prop('cart', 7, 1, 2.6); S.prop('logpile', -9, -3, 0, undefined, { s: 0.6 });
-    if (!S.dry) tree(S.k, rng(6), -7, 0, 1.1, 0, 0xd8c080); S.solid(-7, 0, 0.7, 0.7);
+    X.one(S, 'elm', -7, 0, { s: 1.05, turn: 0.45, y: 0 }); S.solid(-7, 0, 0.7, 0.7);
     hut(S, -24, 4, E, { wall: 'oldplaster', wc: 0xd0c0a0, roof: 'thatch', rc: 0xcccccc, lit: 1, solid: false }); hut(S, 24, -2, W, { wall: 'oldplaster', wc: 0xc8b8a0, lit: 1, solid: false }); hut(S, 6, 30, PI, { wall: 'oldplaster', wc: 0xd0c0a0, roof: 'thatch', rc: 0xcccccc, lit: 1, solid: false }); hut(S, -14, -24, 0.3, { wall: 'oldplaster', wc: 0xc8b8a0, lit: 1, solid: false });
     smoke(S, -24, 5.5, 6, { size: 0.8, rate: 2, life: 8, up: 1 }); smoke(S, 24, 5.5, 0, { size: 0.8, rate: 2, life: 8, up: 1 });
-    woods(S, 300, -200, -200, 200, 200, { kind: 'mixed', s: 1.3, ground: g, solid: false, avoid: (x, z) => Math.hypot(x, z) < 40, tint: 0xd8c890 });
+    X.stand(S, 1600, [-260, -260, 260, 260], (R, x, z) => (Math.hypot(x, z) < 38 ? null : R.pick(['larch', 'birch', 'birch', 'pine', 'elm', 'aspen'])), { s: [0.9, 1.3], cap: 16, near: 40, turn: (R, sp) => (sp === 'pine' ? 0 : R.range(0.2, 0.8)) });
+    X.cover(S, { box: [-40, -40, 40, 45], n: 20000, h: [0.2, 0.5], wide: 1.3, at: (x, z) => { const d = yard(x, z); return d > 0.5 ? 0.8 : d > -1.5 && z > -6 ? 0.35 : 0; }, c1: [1.35, 1.15, 0.75] });
     S.start(1, 6, N); S.mark('a', -0.8, 4.6); S.mark('b', 0.6, -8.6);
     S.L.surface = 'soft'; S.L.amb = 'garden'; S.cam('open', [8, 3.5, 12], [-1, 1.5, -6], 50);
   },
@@ -347,7 +517,8 @@ export const EXTERIORS = {
   felled(S) { loess(S, true); S.spot('stump', 1, -25.5, 1, { r: 2.5, a: N }); },
   deck(S) {
     S.setMood('golden', { az: 150, el: 16, fog: 0.0006, fall: 0.002 });
-    S.water = { y: -12, amp: 0.8, deep: 0x0a2030, shallow: 0x1a4050 };
+    { const hull = (x, z) => Math.max(Math.abs(x) - 15 + Math.max(0, -85 - z), z - 75, -100 - z); S.water = { y: -12, amp: 0.9, deep: 0x08202e, shallow: 0x1c5060, chop: 1.1, scale: 1.3, foam: 0.8, foamW: 4, caps: 0.8,
+      map: { box: [-80, -160, 80, 140], depth: () => 30, shore: hull, max: 30, reach: 40 } }; }
     const k = S.k;
     // the foredeck of Judgment Day; the bow points to -z
     k.box('plate', 0x9a6a60, 0, -14, 0, 30, 14, 150, { top: 'plate', topC: 0xa88a80 });
@@ -367,20 +538,47 @@ export const EXTERIORS = {
     S.L.surface = 'metal'; S.L.amb = 'sea'; S.L.speed = 1.3; S.cam('open', [40, 14, -70], [0, 4, 0], 50);
   },
   canal(S) {
-    S.setMood('golden', { az: 62, el: 17, fog: 0.0007, fall: 0.003, sat: 1.05, cloud: 0.5 });
-    S.water = { y: 0, amp: 0.1, deep: 0x1c2a20, shallow: 0x3a4a30 };
-    // the cut runs along x; the watchers stand on the south bank
+    S.setMood('golden', { az: 62, el: 20, fog: 0.0006, fall: 0.003, sat: 1.05, cloud: 0.5, sun: '#ffd6a8', hor: '#d8c4a8', glowK: 0.28, fogC: '#a8b0b0', rays: 0.4 });
+    // the cut runs along x; the watchers stand on the south bank. Beyond the works the channel bends away.
+    const bend = x => smooth(300, 1400, Math.abs(x)) * (x < 0 ? -320 : 260);
+    const wob = (x, s) => ((X.fbm(x * 0.012, s * 7.1, 3) - 0.5) * 16 + (X.vn(x * 0.08, s) - 0.5) * 2.5) * smooth(15, 70, Math.abs(x)) * (s < 0 && x > 0 && x < 260 ? 0.3 : 1);
+    const bankD = (x, z) => { const q = z - bend(x); return Math.abs(q) - 45 - smooth(300, 1200, Math.abs(x)) * 40 - wob(x, q < 0 ? -1 : 1); };
     const g = (x, z) => {
-      const d = Math.abs(z) - 45; if (d < 0) return Math.max(-15, d * 1.5);
-      const up = smooth(75, 450, d) * 180 * (0.5 + fbm2(x * 0.004, z * 0.004)), t = up / 14;
-      return Math.min(d * 0.5, 3) + smooth(25, 52, d) * 11.8 + (Math.floor(t) + smooth(0.4, 1, t % 1)) * 14;
+      const d = bankD(x, z); if (d < 0) return Math.max(-15, d * 0.6);
+      const nat = smooth(20, 90, Math.hypot(x, (z - 80) * 0.7));
+      return Math.min(d * 0.5, 3) * (1 - nat * 0.4) + smooth(25, 52, d) * 11.8 * (1 - nat) + smooth(5, 90, d) * 14 * nat;
     };
-    terrain(S.k, 'grass', 0x8aa870, 0, 0, 4000, g, { n: 160, warp: 2, tint: (c, x, y) => { if (y < 2) c.set(0xc0a080); } });
-    woods(S, 1600, -600, -420, 700, 420, { kind: 'tree', s: 2.4, ground: g, solid: false, avoid: (x, z) => Math.abs(z) < 115 || (Math.abs(x) < 30 && z < 160), far: 150, tint: 0xa8c890 });
-    woods(S, 160, -400, -110, 500, -62, { kind: 'palm', s: 1.6, ground: g, solid: false, avoid: x => Math.abs(x) < 25, seed: 8 });
-    woods(S, 60, -120, 60, 120, 130, { kind: 'palm', ground: g, solid: false, avoid: (x, z) => x > -60 && x < 160 });
-    undergrowth(S, 200, -40, 90, 40, 130, { kinds: ['broad', 'fern', 'bush'], ground: g, avoid: (x, z) => Math.hypot(x, z - 104) < 6 });
-    const Y = 15; S.k.box('concrete', 0x999999, 0, Y - 6, 104, 14, 6, 10); S.zone(-6, 100, 6, 108, Y); S.fieldY = Y;
+    // stretches of fresh cutting where the canal is being widened
+    const works = (x, z) => smooth(0.47, 0.56, X.fbm(x * 0.005 + 3, z * 0.006)) * smooth(320, 200, bankD(x, z)) * (z > 0 && Math.abs(x) < 80 ? 0.3 : 1);
+    X.land(S, {
+      core: [-60, 60, 60, 150], mesh: [-160, -180, 160, 180], step: 4, ext: 2400, grow: 1.06, like: 'grass', reflect: true, water: 0, shore: 2.5,
+      shape: () => (x, z) => {
+        const d = bankD(x, z), b = g(x, z); if (d < 20) return b;
+        const keep = smooth(10, 40, Math.hypot(x, z - 104));
+        const f = X.form('hills', x, z, 1600, 0.2, 0.6), f2 = X.form('range', x, z, 3200, 0.5, 0.2);
+        let up = smooth(50, 700, d) * (20 + 260 * f * f) + smooth(600, 2000, d) * 280 * f2;
+        // benches left by the excavators
+        const t = up / 12, terr = (Math.floor(t) + smooth(0.55, 1, t - Math.floor(t))) * 12;
+        up += (terr - up) * 0.85 * works(x, z);
+        return b + up + keep * smooth(20, 60, d) * (X.fbm(x * 0.04, z * 0.04) - 0.5) * 5;
+      },
+      layers: [{ n: 'meadow', to: 0x56682a, t: 4 }, { n: 'turf', to: 0x80783e }, { n: 'packed', to: 0x9a7a50 }, { n: 'soil', to: 0x9c8458, t: 6 }, { n: 'loesswall', to: 0x8a7656, t: 14 }],
+      cover: 0.4, slope: 0.62, canopy: 0.85, canopyC: 0x2c4418, far: { d0: 80, d1: 500, k: 8 }, strata: 0.7,
+      paths: [new X.Path([[-80, 112], [-20, 110], [0, 111], [30, 108], [80, 116]], 3, { ruts: 1 })],
+      paint: (x, z, y, o) => { o[2] = smooth(16, 8, Math.hypot(x, z - 104)) * 0.8; },
+      vert: (x, z, y, ny, o, c) => { const d = bankD(x, z), w = works(x, z); o[1] = Math.max(w, smooth(7 + X.vn(x * 0.05, 2) * 8, 2, d) * 0.9, smooth(14, 8, Math.hypot(x, Math.abs(z) - 54))); o[3] = Math.max(w, smooth(60, 30, d)); },
+    });
+    S.water = { y: 0, amp: 0.1, deep: 0x1e2c1c, shallow: 0x4a5430, bed: 0x7a6440, murk: 0.5, chop: 0.8, scale: 1.6, flow: [0.4, 0.05], foam: 0.3, foamW: 1.2, refl: 1.1,
+      map: { box: [-1600, -500, 1600, 500], depth: (x, z) => -g(x, z), shore: (x, z) => -bankD(x, z), max: 16, reach: 40 } };
+    const clearCut = (x, z) => Math.abs(x) < 30 && z < 170 && z > 0;
+    X.stand(S, 5200, [-1100, -800, 1100, 700], (R, x, z) => { const d = bankD(x, z); return d < 62 || clearCut(x, z) || works(x, z) > 0.4 || Math.hypot(x - 120, z - 80) < 20 || Math.hypot(x - 150, z - 95) < 20 ? null : R() < 0.8 ? 'jungle' : 'elm'; }, { s: [0.8, 1.5], from: [0, 104], cap: 24, near: 70, mid: 160, far: 320, seed: 3 });
+    X.stand(S, 900, [-500, -200, 500, 200], (R, x, z) => { const d = bankD(x, z); return d < 10 || d > 110 || (Math.abs(x) < 28) || (z > 0 && x > -60 && x < 170 && d < 75) || works(x, z) > 0.5 ? null : R() < 0.35 ? 'palm' : R() < 0.5 ? 'jungle' : 'elm'; }, { s: [0.5, 0.9], from: [0, 104], cap: 10, near: 50, mid: 120, far: 220, seed: 8 });
+    X.stand(S, 500, [-120, 60, 120, 180], (R, x, z) => (bankD(x, z) < 12 || Math.hypot(x, z - 104) < 11 || (Math.abs(x) < 14 + (104 - z) * 0.5 && z < 104) || Math.hypot(x - 10, z - 95) < 8 ? null : R() < 0.7 ? 'tropicbush' : 'palm'), { s: [0.8, 1.8], cap: 40, near: 25, mid: 60, far: 150, seed: 9 });
+    X.cover(S, { box: [-50, 70, 50, 140], n: 24000, h: [0.3, 0.8], wide: 1.4, at: (x, z) => smooth(7, 12, Math.hypot(x, (z - 104) * 1.2)), c0: [0.9, 1.05, 0.8], c1: [1.3, 1.2, 0.8], fade: 90 });
+    const Y = 15; S.zone(-6, 100, 6, 108, Y); S.fieldY = Y;
+    // a levelled pad of packed earth held by a timber edge
+    S.k.box('dirt', 0xc8a880, 0, Y - 6, 104, 14, 6, 10, { top: 'gravel', topC: 0xb8a080 });
+    for (let i = 0; i < 4; i++) X.log(S.k, [-7.2, Y - 0.2 - i * 0.4, 98.9], [7.2, Y - 0.2 - i * 0.4, 98.9], 0.2, 0.2, { bark: 'darkbark' });
     S.prop('canopy', -3, 106, 0, undefined, { y: Y }); S.prop('trestle', -3, 106.5, 0, undefined, { y: Y }); S.on('radio', -3, Y + 0.83, 106.5); S.on('laptop', -3.6, Y + 0.76, 106.5, PI);
     S.prop('telescope', 3, 101, PI, undefined, { y: Y }); S.prop('fieldkit', 4.5, 106, 0.3, undefined, { y: Y });
     S.start(0.5, 102, N); S.mark('a', -1.3, 102.3);
@@ -436,33 +634,74 @@ export const EXTERIORS = {
     S.L.amb = 'forest'; S.cam('open', [120, 45, 80], [-100, 5, -10], 50);
   },
   highway(S) {
-    S.setMood('golden', { az: 200, el: 14, fog: 0.0012 });
-    const g = (x, z) => smooth(60, 600, Math.abs(x)) * 120 * fbm2(x * 0.003, z * 0.003) * smooth(-200, -800, z);
-    terrain(S.k, 'drygrass', 0xc8b890, 0, -500, 3000, (x, z) => g(x, z) - 0.05, { n: 80, warp: 1.5 });
+    S.setMood('golden', { az: 200, el: 16, fog: 0.0009, fogC: '#b0aaa0' });
+    X.land(S, { core: [-40, -700, 40, -600], mesh: [-60, -1400, 60, 200], step: 8, ext: 1500, grow: 1.15, like: 'drygrass', layers: ['turf', 'meadow', 'packed', { n: 'turf', to: 0xa08a50 }, 'rock'],
+      shape: () => (x, z) => -0.05 - smooth(9, 13, Math.abs(x)) * smooth(20, 14, Math.abs(x)) * 0.8 + smooth(80, 900, -x) * 260 * X.form('range', x, z, 2600) * smooth(-100, -900, z),
+      vert: (x, z, y, ny, o) => { const q = X.vn(Math.floor(x / 90) * 3.7 + 0.5, Math.floor(z / 130) * 5.1 + 0.5); if (Math.abs(x) > 24 && y < 20) { o[1] = q > 0.5 ? 1 : 0; o[0] = q > 0.5 ? 0 : 1; } } });
     S.k.floor('asphalt', 0xaaaaaa, 0, 0, -600, 16, 1600);
     for (let z = 100; z > -1300; z -= 12) for (const x of [-2, 2]) S.k.floor('matte', 0xcccccc, x, 0.01, z, 0.15, 5);
     for (const s of [-1, 1]) { S.k.floor('matte', 0xcccccc, s * 7.2, 0.01, -600, 0.2, 1600); S.k.box('metal', 0x999999, s * 9, 0.5, -600, 0.1, 0.3, 1600, { raw: true }); }
     S.zone(-8, -1300, 8, 20); S.L.track = { x: 0, z: 0, a: PI }; S.start(0, 0, N);
-    woods(S, 500, -60, -1300, 60, 100, { kind: 'tree', s: 1.2, solid: false, avoid: x => Math.abs(x) < 13, far: 0, cz: -500 });
+    X.later(S, () => { // poplar shelterbelts line the expressway
+      const R = rng(4);
+      for (let z = 100; z > -1400; z -= 7) for (const s of [-1, 1]) for (let r = 0; r < (S.k.lo ? 1 : 2); r++) if (R() > 0.1) X.plant(S.k, 'poplar', s * (17 + r * 5) + R.range(-0.5, 0.5), -0.3, z + r * 3, { s: R.range(0.9, 1.2), R, lod: r ? 3 : 2 });
+      for (let i = 0; i < 500; i++) { const x = (R() < 0.5 ? -1 : 1) * R.range(60, 500), z = R.range(-1500, 100); X.plant(S.k, R.pick(['poplar', 'elm']), x, S.land.h(x, z) - 0.5, z, { s: 1.4, R, lod: 3 }); }
+    });
     skyline(S, 0, 150, 120, 450, 50, { h0: 30, h1: 120, arc: [-1.6, 1.6] });
     for (let z = -150; z > -1200; z -= 300) { for (const s of [-1, 1]) S.k.box('metal', 0x777777, s * 10, 0, z, 0.5, 8, 0.5); S.k.box('metal', 0x777777, 0, 7.5, z, 20, 0.5, 0.5, { skip: '' }); S.plate(z > -500 ? 'HEBEI  60' : 'HEBEI  20', 3, 7, z + 0.4, 7, 0, { bg: '#1a6a3a', fg: '#fff', wide: 3 }); }
     S.need.add('lorry'); S.need.add('veh');
     S.L.amb = 'wind'; S.cam('open', [8, 3, 12], [0, 1, -10], 50);
   },
   wheat(S) {
-    S.setMood('golden', { az: 190, el: 16, fog: 0.0015, fall: 0.006 });
-    const g = (x, z) => smooth(300, 1200, Math.hypot(x, z)) * 80 * fbm2(x * 0.003, z * 0.003);
-    terrain(S.k, 'drygrass', 0xe0c080, 0, 0, 3000, g, { n: 60, warp: 2 });
-    S.k.floor('asphalt', 0xaaaaaa, 0, 0.02, 14, 1200, 8); S.zone(-14, -30, 14, 10);
+    S.setMood('golden', { az: 215, el: 20, fog: 0.0009, fall: 0.006, sun: '#ffdcb0', hor: '#d8c8b0', glowK: 0.25, fogC: '#b8b4ac', rays: 0.4, sat: 1.0 });
+    S.zone(-14, -30, 14, 10);
+    const path = new X.Path([[0.3, 11], [0.7, 5], [0, 0], [-1.3, -10], [-1.4, -20], [-1, -25]], 1.7, { soft: 0.6 });
+    // 1 where wheat stands
+    const crop = (x, z) => {
+      const edgeN = (X.vn(x * 0.3, 1) - 0.5) * 0.8;
+      let a = smooth(8.6, 7.6, z + edgeN) + smooth(19.5, 20.5, z - edgeN);
+      a *= smooth(0.7, 1.5, path.dist(x, z) + edgeN * 0.5) * smooth(2.6, 3.8, Math.hypot(x, z - 5) + edgeN) * smooth(2.2, 3.4, Math.hypot(x + 1, z + 22.5) + edgeN);
+      // balks between holdings and a farm track
+      const bx = Math.abs(((x + 60) % 120 + 120) % 120 - 60), bz = Math.abs(((z + 110) % 160 + 160) % 160 - 80);
+      return Math.min(1, a) * smooth(0.8, 2, 60 - bx) * (z < -60 ? smooth(1.5, 3, bz) : 1);
+    };
+    const G = X.land(S, {
+      id: 'wheat', core: [-60, -80, 60, 40], step: 2, ext: 2200, grow: 1.12, like: 'drygrass',
+      shape: () => (x, z) => { const d = X.away(S, x, z), r = Math.hypot(x, z); return smooth(5, 60, d) * smooth(6, 20, Math.abs(z - 14)) * ((X.fbm(x * 0.01, z * 0.01) - 0.5) * 3) + smooth(700, 2000, r) * smooth(0, -800, x - 400) * 220 * X.form('range', x, z, 3000); },
+      layers: ['turf', 'meadow', { n: 'packed', to: 0x8a7458 }, { n: 'turf', to: 0xa88a48, t: 5 }, 'rock'], cover: 0.35, paths: [path],
+      paint: (x, z, y, o) => { o[2] = crop(x, z); o[3] = o[2] * 0.45; o[1] = Math.max(o[1], smooth(6.5, 4.5, Math.abs(z - 14)) * 0.8); },
+      vert: (x, z, y, ny, o, c) => {
+        // a patchwork of holdings running to the horizon
+        const i = Math.floor((x + 60) / 120), j = Math.floor((z + 110) / 160), q = X.vn(i * 7.3 + 0.5, j * 3.1 + 0.5);
+        const far = smooth(500, 900, Math.hypot(x, z));
+        o[1] = (Math.abs(z - 14) < 6 ? 0 : q > 0.62 && (Math.abs(i) > 0 || j < -1) ? 0.1 : 1) * (1 - far);
+        o[0] = 0.8; if (o[1] < 0.5 && Math.abs(z - 14) > 8) c.setRGB(0.8, 1.0, 0.7);
+      },
+      glsl: `{ // drill rows and the slow waves of the wind over the crop
+        float rows = sin(lp.x * 12.0) * 0.5 + 0.5, fine = texture2D(tNoise, lp * vec2(1.7, 0.9)).g;
+        float wave = sin(lp.x * 0.08 + lp.y * 0.05 - uTime * 1.2 + n2.r * 8.0) * 0.5 + 0.5;
+        col *= mix(1.0, (0.8 + 0.25 * mix(rows, 0.5, lFar) ) * (0.75 + 0.5 * fine) * (0.92 + 0.16 * wave), wD); }`,
+    });
+    S.k.box('asphalt', 0xaaaaaa, 0, -0.3, 14, 1600, 0.32, 8, { raw: true });
     S.prop('santana', -5, 11.5, E, undefined, { solid: false });
-    const R = rng(3);
-    if (!S.dry) {
-      for (let i = 0; i < 2600 * S.dens; i++) { const x = R.range(-45, 45), z = R.range(-60, 8); if (Math.abs(x - Math.sin(z * 0.1) * 1.5) < 1.1 && z > -24) continue; if (Math.hypot(x, z - 5) < 3) continue; tuft(S.k, R, x, z, R.range(0.9, 1.3), 0, R.pick([0xffd890, 0xf0c880, 0xffe0a0])); }
-      for (let i = 0; i < 500 * S.dens; i++) { const x = R.range(-16, 16), z = R.range(-32, 8); if (Math.abs(x - Math.sin(z * 0.1) * 1.5) < 1.3 || Math.hypot(x, z - 5) < 3) continue; S.prop('wheat', x, z, R() * 6, undefined, { s: R.range(0.9, 1.2), shadow: false }); }
-    }
-    ribbon(S, 'dirt', 0xc0a888, [[0, 10], [0.7, 5], [0, 0], [-1.3, -10], [-1.4, -20], [-1, -24]], 2);
-    woods(S, 80, -400, -200, 400, 200, { kind: 'tree', s: 1.4, solid: false, avoid: (x, z) => Math.hypot(x, z) < 90 || Math.abs(z - 14) < 8, far: 0 });
-    for (let x = -300; x < 300; x += 40) S.k.cyl('concrete', 0x888888, x, 0, 20, 0.15, 9);
+    const vary = (x, z) => X.fbm(x * 0.06, z * 0.06, 2);
+    X.meadow(S, { box: [-26, -44, 26, 9], n: 30000, grid: true, cell: X.CELL.wheat, h: [0.85, 1.1], aspect: 1.1, at: crop, size: (x, z, d) => 0.7 + 0.3 * d, c0: [0.95, 0.9, 0.8], c1: [1.25, 1.15, 0.95], vary, fade: 80, wind: 1.3, chunk: 16 });
+    X.meadow(S, { box: [-110, -170, 110, 9], n: 26000, grid: true, cell: X.CELL.wheat, h: [0.9, 1.15], aspect: 2.2, cards: 2, at: (x, z) => (Math.abs(x) < 25 && z > -43 ? 0 : crop(x, z)), c0: [0.95, 0.9, 0.8], c1: [1.25, 1.15, 0.95], vary, fade: 220, chunk: 60, seed: 6 });
+    X.meadow(S, { box: [-110, 19, 110, 120], n: 12000, grid: true, cell: X.CELL.wheat, h: [0.9, 1.15], aspect: 2.2, cards: 2, at: crop, c0: [0.95, 0.9, 0.8], c1: [1.25, 1.15, 0.95], vary, fade: 200, chunk: 60, seed: 7 });
+    X.cover(S, { box: [-50, 7, 50, 21], n: 5000, h: [0.2, 0.45], wide: 1.4, at: (x, z) => (Math.abs(z - 14) < 4.3 ? 0 : 0.8) });
+    // shelterbelts of poplar along the field boundaries, a village in the haze
+    X.later(S, () => {
+      const R = rng(3), k = S.k, g = G.h;
+      const row = (x0, z0, x1, z1, gap) => { const n = Math.floor(Math.hypot(x1 - x0, z1 - z0) / gap); for (let i = 0; i <= n; i++) { if (R() < 0.08) continue; const x = X.lerp(x0, x1, i / n) + R.range(-0.5, 0.5), z = X.lerp(z0, z1, i / n) + R.range(-0.5, 0.5), d = Math.hypot(x, z); X.plant(k, R() < 0.9 ? 'poplar' : 'willow', x, g(x, z) - 0.2, z, { s: R.range(0.9, 1.25), R, lod: d < 130 ? 1 : 3 }); } };
+      row(-500, -110, 500, -110, 5); row(-60, -110, -60, -600, 7); row(60, -110, 60, -600, 7); row(-180, -110, -180, -600, 9); row(180, -110, 180, -600, 9); row(-600, -270, 600, -270, 9); row(-600, -430, 600, -430, 12);
+      row(-500, 60, -60, 60, 8); row(60, 130, 500, 130, 8); row(-180, 20, -180, 400, 9);
+      for (let i = 0; i < 40; i++) { const x = R.range(-260, -150), z = R.range(-230, -170); if (i < 16) A.farmhouse(k, x, g(x, z), z, R.range(-0.1, 0.1), { w: 9, d: 5, wall: 'brick', wc: 0xd0c0b0, seed: i }); else X.plant(k, 'elm', x, g(x, z), z, { s: 1.3, R, lod: 3 }); }
+      // concrete poles and sagging wires beside the road
+      for (let x = -400; x <= 400; x += 40) {
+        k.cyl('concrete', 0x999999, x, 0, 20.5, 0.16, 9, { r2: 0.1, n: 8 }); k.box('metal', 0x555555, x, 8.2, 20.5, 0.1, 0.1, 1.8, { skip: '' });
+        for (const o of [-0.8, 0, 0.8]) { k.cyl('satin', 0xdddddd, x, 8.3, 20.5 + o, 0.05, 0.18, { n: 6 }); if (x < 400 && Math.abs(x) < 250) for (let i = 0; i < 8; i++) { const P = t => [x + 40 * t, 8.45 - Math.sin(t * PI) * 0.9, 20.5 + o]; k.rod('matte', 0x222222, P(i / 8), P(i / 8 + 0.125), 0.015, 3); } }
+      }
+    });
     S.layer('swarm', () => {}, { rate: 0.3 });
     swarm(S, 12000, { c: 0x2e2210, size: 0.05, spread: [16, 5, 16], at: [0, 4.5, 0], speed: 3, layer: 'swarm', follow: true, clear: 1.8 });
     swarm(S, 14000, { c: 0x2a2012, size: 0.55, spread: [170, 34, 50], at: [-20, 45, -170], speed: 1, layer: 'swarm', bands: 0.85 });

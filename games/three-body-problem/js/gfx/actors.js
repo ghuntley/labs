@@ -3,6 +3,8 @@ import * as THREE from './three.js';
 import { clamp, lerp, damp, smooth, wrap } from '../util.js';
 import { loadPack, loadBitmap, bitmapTexture, texOpts } from './assets.js';
 import { patch } from './mats.js';
+import { Face } from '../acting.js';
+import { T } from '../tuning.js';
 
 export const LIB = { clips: null, bodies: new Map(), jobs: new Map(), B: {}, NB: 27, PAR: [] };
 
@@ -63,12 +65,26 @@ export function loadBody(name) {
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1.6);
     const map = bitmapTexture(img, { repeat: false });
     const nmap = nimg && bitmapTexture(nimg, { srgb: false, repeat: false });
-    const def = { name, g, map, nmap, skin: skinTone(img, d), J: pk.meta.J, leg: pk.meta.J[1], female: !!pk.meta.f, eye: pk.meta.eye, top: pk.meta.top };
+    const face = pk.meta.shapes && texOpts.max > 256 ? faceShapes(pk, g) : null;
+    const def = { name, g, map, nmap, face, skin: skinTone(img, d), J: pk.meta.J, leg: pk.meta.J[1], female: !!pk.meta.f, eye: pk.meta.eye, top: pk.meta.top };
     LIB.bodies.set(name, def); return def;
   });
   job.catch(() => LIB.jobs.delete(name));
   LIB.jobs.set(name, job);
   return job;
+}
+// Facial shapes in a small table: one texel per shape for each moving vertex, several vertices to a row.
+const PER_ROW = 8;
+function faceShapes(pk, g) {
+  const m = pk.meta, si = pk.u16(m.si), sd = pk.i8(m.sd), n = si.length, K = m.shapes.length, rows = Math.ceil(n / PER_ROW);
+  const data = new Uint8Array(rows * PER_ROW * K * 4), row = new Float32Array(m.nv);
+  for (let i = 0, v = 0; i < n; i++) {
+    v += si[i]; row[v] = i + 1;
+    for (let k = 0; k < K; k++) for (let c = 0; c < 3; c++) data[(i * K + k) * 4 + c] = sd[(k * 3 + c) * n + i] + 128;
+  }
+  const tex = new THREE.DataTexture(data, K * PER_ROW, rows); tex.needsUpdate = true;
+  g.setAttribute('aFace', new THREE.BufferAttribute(row, 1));
+  return { tex, K, names: m.shapes };
 }
 // The chroma of this person's skin, read off the backs of the hands.
 function skinTone(img, d) {
@@ -92,7 +108,7 @@ export function trimBodies(keep, max = 14) {
   for (const [n, d] of LIB.bodies) {
     if (LIB.bodies.size <= max) break;
     if (keep.has(n)) continue;
-    d.g.dispose(); d.map.dispose(); d.map.image.close?.(); d.nmap?.dispose(); d.nmap?.image.close?.();
+    d.g.dispose(); d.map.dispose(); d.map.image.close?.(); d.nmap?.dispose(); d.nmap?.image.close?.(); d.face?.tex.dispose();
     LIB.bodies.delete(n); LIB.jobs.delete(n);
   }
 }
@@ -105,12 +121,16 @@ function bodyMaterial(def, o) {
   const m = new THREE.MeshStandardMaterial({ map: def.map, normalMap: def.nmap, roughness: def.nmap ? 1 : 0.72, metalness: def.nmap ? 1 : 0, alphaTest: 0.5 });
   m.normalScale.set(1, -1);
   if (o.ghost) { m.transparent = true; m.depthWrite = false; }
+  const K = def.face && !o.still ? def.face.K : 0;
+  if (K) { u.tFace = { value: def.face.tex }; u.uFace = { value: new Float32Array(K) }; }
   m.userData.u = u;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u, actorLook);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec4 uFx; uniform float uTime; varying vec3 vObj; attribute float aBare; varying float vBare;')
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec4 uFx; uniform float uTime; varying vec3 vObj; attribute float aBare; varying float vBare;' + (K ? `\nattribute float aFace; uniform sampler2D tFace; uniform float uFace[${K}];` : ''))
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vObj = position; vBare = aBare;
+        ${K ? `if (aFace > 0.5) { int r = int(aFace) - 1; ivec2 at = ivec2((r % ${PER_ROW}) * ${K}, r / ${PER_ROW});
+          for (int k = 0; k < ${K}; k++) if (uFace[k] != 0.0) transformed += (texelFetch(tFace, at + ivec2(k, 0), 0).xyz * 255.0 - 128.0) * (uFace[k] * ${(0.04 / 127).toFixed(8)}); }` : ''}
         if (uFx.w > 0.0) { float b = floor(position.y * 14.0 + floor(uTime * 12.0) * 3.1); float h = fract(sin(b * 91.7) * 437.5);
           transformed.x += (h - 0.5) * uFx.w * step(0.6, h) * 0.8; transformed.z += (fract(h * 7.3) - 0.5) * uFx.w * 0.3; }`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uFx; uniform vec3 uFlash, uTint, uRim, uSkin; uniform float uFill; varying vec3 vObj; varying float vBare;')
@@ -126,7 +146,7 @@ function bodyMaterial(def, o) {
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(clamp((nT.b - .25) / .75, .15, 1.), clamp((nT.b - .1) * 10., .12, .8), isMet);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = isMet * .85;')
       .replace('#include <normal_fragment_maps>', def.nmap ? `{ vec3 mapN; mapN.xy = nT.xy * 2.0 - 1.0; mapN.z = sqrt(max(0.0, 1.0 - dot(mapN.xy, mapN.xy)));
-        mapN.xy *= normalScale; normal = normalize(tbn * mapN); }` : '')
+        mapN.xy *= normalScale; vec3 pn = tbn * mapN; float pl = dot(pn, pn); if (pl > 1e-8 && pl < 1e8) normal = pn * inversesqrt(pl); }` : '')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += diffuseColor.rgb * 3.0 * isGlow;
         gSss = vec4(0.5, 0.25, 0.17, skin * 0.7); gSssN = normalize(mix(nonPerturbedNormal, normal, 0.35)); gThru = 0.12;
@@ -144,7 +164,7 @@ function bodyMaterial(def, o) {
           if (uFx.y > 0.0) { diffuseColor.a = clamp((1.0 - uFx.y) * (0.75 + fr), 0.0, 1.0); totalEmissiveRadiance += vec3(0.3,0.42,0.5) * fr * uFx.y; }
           if (uFx.z > 0.0) { float l = dot(diffuseColor.rgb, vec3(.3,.59,.11)); totalEmissiveRadiance += vec3(1.0, 0.82, 0.55) * (0.5 + l * 2.5 + fr * 4.0) * uFx.z; diffuseColor.rgb *= 1.0 - min(uFx.z, 1.0); } }`);
   };
-  return patch(m, 'actor', { prev: m.onBeforeCompile, u, sss: true, key: def.nmap ? '1' : '0' });
+  return patch(m, 'actor', { prev: m.onBeforeCompile, u, sss: true, key: (def.nmap ? '1' : '0') + K });
 }
 
 // ---------------------------------------------------------------- pose maths
@@ -288,9 +308,14 @@ export class Actor {
     this.act = null; this.speed = 0; this.sp = 0; this.move = 0; this.look = 0; this.lookT = 0; this.talk = 0; this.talkT = 0; this.jaw = -1; this.pitch = 0; this.pitchT = 0; this.tilt = 0; this.tiltT = 0; this.emo = 0;
     this.pose = null; this.pa = {}; this.flash = 0; this.lean = 0; this.held = {}; this.over = null; this.overW = 0;
     this.rate = 1; this.acc = 0; this.skip = 0;
+    this.face = this.u.uFace ? new Face(this.t) : null; this.speech = null; this.nodT = 0;
     this.update(0);
   }
   bone(n) { return this.bones[LIB.B[n]]; }
+  showFace(W) { const A = this.u.uFace.value, N = this.def.face.names; for (let i = 0; i < N.length; i++) { const v = W[N[i]] || 0; A[i] = Math.abs(v) < 0.01 ? 0 : v; } }
+  // Fix an expression, for previews.
+  holdFace(W) { if (this.face) { this.far = true; this.showFace(W); } }
+  nod() { if (this.nodT <= 0) this.nodT = 0.9; }
   clip(n) { return LIB.clips[n] || LIB.clips.idle; }
 
   // Switch the looping base clip.
@@ -372,7 +397,18 @@ export class Actor {
     if (Math.abs(this.tilt) > 0.005) turn(O, 'head', 0, 0, 1, this.tilt);
     this.talk = damp(this.talk, this.talkT, 10, dt);
     this.jawS = damp(this.jawS || 0, Math.max(0, this.jaw), 28, dt);
-    if (this.talk > 0.02) {
+    const Fc = this.face;
+    if (Fc) {
+      Fc.talking = this.talkT > 0; Fc.level = this.jaw; Fc.lead = clamp((clamp(wrap(this.lookT), -1.2, 1.2) - this.look) * 3, -0.8, 0.8);
+      if (!this.far) { this.showFace(Fc.update(dt)); }
+      const mv = (Fc.mood ? Fc.mood.move : 1) * this.talk;
+      if (this.talk > 0.02) {
+        turn(O, 'head', 1, 0, 0, Math.sin(this.t * 3.1) * 0.02 * mv + Fc.nod * T.nodRad);
+        turn(O, 'head', 0, 1, 0, Math.sin(this.t * 1.7) * 0.035 * mv + Fc.gx * 0.05 * mv);
+        turn(O, 'head', 0, 0, 1, Math.sin(this.t * 1.1 + 2) * 0.015 * mv);
+      }
+      if (this.nodT > 0) { this.nodT = Math.max(0, this.nodT - dt); turn(O, 'head', 1, 0, 0, Math.max(0, Math.sin(this.nodT / 0.9 * Math.PI * 4)) * 0.07 * Math.min(1, this.nodT * 3)); }
+    } else if (this.talk > 0.02) {
       const j = this.jaw >= 0 ? this.jawS * 1.2 : Math.max(0, Math.sin(this.t * 13) * 0.6 + Math.sin(this.t * 7.3 + 1) * 0.5);
       turn(O, 'jaw', 1, 0, 0, Math.min(1, j) * 0.085 * this.talk);
       turn(O, 'head', 1, 0, 0, (Math.sin(this.t * 3.1) * 0.03 + j * 0.015) * this.talk);

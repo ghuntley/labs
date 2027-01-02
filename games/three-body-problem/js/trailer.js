@@ -35,6 +35,7 @@ export async function installTrailer({ view, hud }) {
   view.R.fixed = devicePixelRatio || 1; view.resize(innerWidth, innerHeight, view.R.fixed);
   const style = document.createElement('style'); style.textContent = '#hud *, #bars i{transition:none!important;animation:none!important}'; document.head.append(style);
   view.voiceLevel = () => (env && g?.line ? env[Math.floor(g.line.t * 50)] || 0 : -1);
+  view.voiceClock = line => (env && g?.line === line ? line.t : -1);
   const input = h => (api.script ? api.script(g, h, clock, bot) || NO_INPUT : api.idle ? NO_INPUT : bot.think(h));
   const voiceOf = (s, id) => VOICES[s.ch.id]?.[id];
   async function loadEnv(s, id) {
@@ -108,7 +109,7 @@ export async function installTrailer({ view, hud }) {
       const u = new Uint8Array(o.buffer); let str = ''; for (let i = 0; i < u.length; i += 16384) str += String.fromCharCode(...u.subarray(i, i + 16384));
       return btoa(str);
     },
-    state: () => ({ id: g.scene.key, t: +g.t.toFixed(4), mode: g.mode, beat: g.beat?.k || '', progress: g.progress, score: g.score, pos: { x: g.p.x, y: g.p.y, z: g.p.z } }),
+    state: () => ({ id: g.scene.key, speaking: view.speaking(), t: +g.t.toFixed(4), mode: g.mode, beat: g.beat?.k || '', progress: g.progress, score: g.score, pos: { x: g.p.x, y: g.p.y, z: g.p.z } }),
   };
   window.__TRAILER__ = api;
 }

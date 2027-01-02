@@ -29,3 +29,6 @@ export const morse_chart_only_while_decoding = live(u => !u.keypad || (u.beat ==
 export const gauge_only_for_balance_or_tension = live(u => !u.gauge || u.beat === 'hold' || u.beat === 'zither');
 export const action_button_belongs_to_an_action = live(u => !u.tool || u.mode === 'act' || u.mode === 'play');
 export const countdown_reads_as_a_clock_or_a_verdict = live(u => u.count === null || /^\d+:\d\d:\d\d$/.test(u.count) || u.count === "YOU'RE BUGS");
+export const quality_is_a_known_tier = ok(u => ['min', 'low', 'medium', 'high', 'ultra'].includes(u.quality));
+export const play_happens_on_a_built_set = live(u => u.set.length > 0);
+export const only_named_speakers_move_their_lips = live(u => !u.speaker || (u.speaker !== 'narr' && /^[a-z0-9]+$/.test(u.speaker)));
