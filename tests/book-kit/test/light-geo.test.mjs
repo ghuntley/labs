@@ -71,3 +71,11 @@ test('bare interchange pack', () => {
     arrays: { pos: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0]), idx: new Uint32Array([0, 1, 2, 1, 3, 2, 0, 1, 2]) } });
   assert.equal(g.attributes.normal.getZ(0), 1); assert.equal(lodCount(g), 2); assert.equal(g.drawRange.count, 6);
 });
+
+test('groups tagged per LOD', () => {
+  const g = loadGeometry({ meta: { kind: 'mesh', lods: [[0, 6], [6, 3]], groups: [
+    { start: 0, count: 3, lod: 0, material: 'a' }, { start: 3, count: 3, lod: 0, material: 'b' }, { start: 6, count: 3, lod: 1, material: 'b' }] },
+  arrays: { pos: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0]), idx: new Uint32Array([0, 1, 2, 1, 3, 2, 0, 1, 2]) } }, { lod: 1 });
+  assert.equal(g.userData.groups.length, 2);
+  assert.deepEqual(g.groups, [{ start: 6, count: 3, materialIndex: 1 }]);
+});
