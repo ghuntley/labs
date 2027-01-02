@@ -39,7 +39,7 @@ const filesOf = n => n === 'land' ? [...LAND.flatMap(l => [l, l + '_n']), 'macro
 export function skins(S, names, o = {}) {
   if (S.dry) return;
   const jobs = names.flatMap(filesOf).map(fetchTex).filter(Boolean);
-  if (!S.inside) { jobs.push(loadSkyMaps()); S.air = true; }
+  if (!S.inside) { jobs.push(loadSkyMaps(true)); S.air = true; }
   const finish = S.finish.bind(S);
   const ready = Promise.all(jobs);
   S.finish = async (...a) => { await ready; return finish(...a); };

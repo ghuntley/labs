@@ -3,8 +3,7 @@ import * as THREE from './three.js';
 import { COMMON } from './glsl.js';
 import { U } from './mats.js';
 import { ENVS, HDRI_GLSL, envFor, envGain, domeMean } from './hdri.js';
-import { loadTex } from './assets.js';
-import { tier } from './relief.js';
+import { loadTex, texOpts } from './assets.js';
 
 const C = h => new THREE.Color(h);
 
@@ -50,9 +49,11 @@ export const MOODS = {
   office: o(OUT, { top: '#4a78b0', hor: '#c8d4dc', gnd: '#4a4844', glow: '#fff0d8', glowK: 0.15, sun: '#fff4e6', sunK: 1.7, el: 55, az: 160, cloud: 0.4, fog: 0.0012, fall: 0.004, exp: 1.05, env: 0.8, wet: 0.1, field: 1.8, fieldH: 6, amb: 0.55, inside: 1, rim: [0.15, 0.16, 0.18], night: 0.1, disc: 0.6 }),
 };
 
-const MAPS = { moon: { value: null }, air: { value: null }, job: null, users: new Set() };
+const MAPS = { moon: { value: null }, air: { value: null }, cloud: { value: null }, job: null, cloudJob: null, users: new Set() };
 // Maps for the moon's face and the air's clouds. Skies fall back to plainer noise until they arrive.
-export function loadSkyMaps() {
+export function loadSkyMaps(clouds = false) {
+  if (clouds) return MAPS.cloudJob ||= Promise.all([loadSkyMaps(), loadTex('trisolaris/clouds.webp', { srgb: false, max: texOpts.detail ? 4096 : texOpts.max > 256 ? 2048 : 512 })])
+    .then(([, c]) => { c.wrapT = THREE.ClampToEdgeWrapping; c.anisotropy = 1; MAPS.cloud.value = c; for (const u of MAPS.users) u.uAir.value.y = 1; }).catch(() => { MAPS.cloudJob = null; });
   return MAPS.job ||= Promise.all([loadTex('trisolaris/moon.webp', { srgb: false, repeat: false }), loadTex('trisolaris/skyfx.webp', { srgb: false, max: 512 })])
     .then(([m, a]) => { MAPS.moon.value = m; MAPS.air.value = a; for (const u of MAPS.users) u.uAir.value.z = 1; }).catch(() => { MAPS.job = null; });
 }
@@ -71,7 +72,7 @@ export function makeSky() {
     tEnv: { value: null }, uEnv: { value: new THREE.Vector4() }, // turn, share of the light, share of the visible sky, open sky
     uBand: { value: new THREE.Vector4(1, 1, 1, 1) }, uEnvG: { value: new THREE.Vector4(1, 0, 1, 0) }, // 1/span, grading, contrast, brightness
     uEnvGain: { value: new THREE.Vector3(1, 1, 1) }, uEnvMean: { value: new THREE.Vector3() },
-    tMoon: MAPS.moon, tAir: MAPS.air, uAir: { value: new THREE.Vector4() }, uAirL: { value: new THREE.Vector3() }, uAirD: { value: new THREE.Vector4(0, 1, 0, 1) },
+    tMoon: MAPS.moon, tAir: MAPS.air, tDeck: MAPS.cloud, uDeck: { value: 0 }, uAir: { value: new THREE.Vector4() }, uAirL: { value: new THREE.Vector3() }, uAirD: { value: new THREE.Vector4(0, 1, 0, 1) },
   };
   MAPS.users.add(u);
   const m = new THREE.ShaderMaterial({
@@ -84,7 +85,7 @@ export function makeSky() {
       float nz(vec3 p){ vec3 w = abs(p); w /= w.x + w.y + w.z; return texture2D(tNoise, p.yz).r * w.x + texture2D(tNoise, p.zx + .37).g * w.y + texture2D(tNoise, p.xy + .71).b * w.z; }
       float fb(vec3 p){ return nz(p) * .55 + nz(p * 2.7 + .3) * .3 + nz(p * 7.1 + .6) * .15; }
       vec2 tang(vec3 d, vec3 n){ vec3 t1 = normalize(cross(n, abs(n.y) > .99 ? vec3(1, 0, 0) : vec3(0, 1, 0))); return vec2(dot(d, t1), dot(d, cross(t1, n))); }
-      uniform sampler2D tMoon, tAir; uniform vec4 uAir; // scattering share, cloud steps, maps ready, haze
+      uniform sampler2D tMoon, tAir, tDeck; uniform float uDeck; uniform vec4 uAir; // scattering share, clouds ready, maps ready, haze
       uniform vec3 uAirL; uniform vec4 uAirD; // light that colours the air, and where it comes from
       vec3 air3(vec2 p){ return texture2D(tAir, p).rgb; }
       vec3 body(vec3 c, vec3 d, vec4 B, vec4 K){
@@ -182,16 +183,8 @@ export function makeSky() {
         vec3 sc = (bR * 8. * pR + bM * 1.6 * min(pM, 6.)) / od;
         return I * sunT * sc * (1. - ext) * 12.;
       }
-      float cloudD(vec3 p, float cov, float lod){
-        vec2 uv = p.xz * .11 + uTime * vec2(.0015, .0006);
-        float base = air3(uv).r, wide = texture2D(tNoise, uv * .21 + .4).b;
-        float h = p.y; // 0..1 through the layer
-        float prof = smoothstep(0., .18, h) * smoothstep(1., .35 + cov * .4, h);
-        float dn = base * .75 + wide * .45 - (1.02 - cov * .62) ;
-        dn = dn * 3.2 - (1. - prof) * 1.1;
-        if (lod > .5 && dn > -.3) dn -= (air3(uv * 4.3 + h * .3).r - .45) * .9;
-        return sat(dn);
-      }
+      // Photographed cloud: cover, shading and broad mass of one of two stacked decks.
+      vec3 deck(vec2 uv, vec2 gx, vec2 gy, float i){ return textureGrad(tDeck, vec2(uv.x, (clamp(uv.y, .004, .996) + i) * .5), gx * vec2(1., .5), gy * vec2(1., .5)).rgb; }
       vec3 omen(vec3 c, vec3 d){
         float k = uX.x, s = uX.y, T = uX.w;
         if (k < 1.5) { // the afterglow of creation
@@ -321,39 +314,29 @@ export function makeSky() {
           }
         }
         if (airy && uP.x > 0. && y > 0.) {
-          vec3 L = uAirD.xyz; float mu = dot(d, L);
-          // high cirrus
-          vec2 cp = d.xz / (y + .06);
-          float ci = air3(cp * vec2(.05, .16) + uTime * .0008).g * .7 + air3(cp * .04 + 3.).r * .5;
-          float cir = smoothstep(.62, .95, ci) * smoothstep(.02, .25, y) * (.35 + uP.x * .5);
-          vec3 sunL = uAirL * mix(vec3(1.), vec3(1., .55, .35), 1. - smoothstep(0., .35, L.y));
-          vec3 amb = mix(uTop, uHor, .4) * .9 + uCloudC * .12;
-          c = mix(c, amb + sunL * (.25 + 1.5 * pow(sat(mu), 8.)) * (.4 + .6 * uCloudC), cir * .6);
-          // a marched deck of cumulus
-          int N = uQ.x > .5 ? 3 : int(uAir.y);
-          float t0 = 1. / (y + .045), j = ign(gl_FragCoord.xy);
-          float ph = .55 + 2.2 * pow(sat(mu), 10.) + .5 * pow(sat(mu), 3.);
-          vec3 acc = vec3(0.); float tr = 1.;
-          float thick = .55;
-          for (int i = 0; i < 12; i++) {
-            if (i >= N || tr < .04) break;
-            float h = (float(i) + (N > 4 ? j : .5)) / float(N);
-            vec3 p = vec3(d.x * t0 * (1. + h * thick * .5), h, d.z * t0 * (1. + h * thick * .5)) ;
-            p.xz *= 1.6;
-            float dn = cloudD(p, uP.x, N > 4 ? 1. : 0.);
-            if (dn > .001) {
-              vec3 lp = vec3(L.x * .25, .3, L.z * .25);
-              float sh = cloudD(p + lp, uP.x, 0.) + (N > 6 ? cloudD(p + lp * 2.5, uP.x, 0.) * .7 : .3);
-              float li = exp(-sh * 2.6) * (.35 + .65 * h);
-              float powder = 1. - exp(-dn * 4.) * .5;
-              vec3 lc = amb * (.45 + .6 * h) + sunL * uCloudC * li * ph * powder * .9 + uGlow * (1. - h) * .5;
-              float al = 1. - exp(-dn * 7. / float(N) * 1.6);
-              acc += lc * al * tr; tr *= 1. - al;
-            }
+          if (uAir.y > .5) {
+            vec3 L = uAirD.xyz; float mu = sat(dot(d, L));
+            vec2 uv = vec2(atan(d.x, d.z) / 6.2831853 + uDeck + uTime * .0003, 1. - asin(clamp(y, 0., 1.)) / 1.5707963);
+            vec2 gx = dFdx(uv), gy = dFdy(uv); gx.x -= floor(gx.x + .5); gy.x -= floor(gy.x + .5);
+            if (uQ.x > .5) { gx = vec2(.01, 0.); gy = vec2(0., .04); }
+            // thin cover keeps only the heart of each cloud; heavy cover brings in the second deck
+            float k = uP.x, heavy = smoothstep(.45, .75, k);
+            vec3 A = deck(uv, gx, gy, 0.);
+            float keep = smoothstep(.45, .85, A.b + k * 1.8 - .25);
+            float a1 = A.r * mix(keep, 1., smoothstep(.3, .45, k)) * smoothstep(0., .12, k);
+            vec3 B = heavy > 0. ? deck(uv, gx, gy, 1.) : vec3(0.);
+            float a2 = B.r * heavy;
+            float al = 1. - (1. - a1) * (1. - a2), sh = mix(A.g, B.g, a2 / max(a1 + a2, 1e-3));
+            float lowSun = 1. - smoothstep(0., .4, L.y);
+            vec3 sunL = uAirL * mix(vec3(1.), vec3(1., .6, .4), lowSun);
+            vec3 amb = mix(uTop, uHor, .35) * .6 + uCloudC * .06;
+            float ph = .7 + 1.6 * pow(mu, 12.) * (1.3 - al) + .4 * pow(mu, 3.);
+            float li = sh * sh * 1.7 + sh * .15;
+            vec3 lc = amb * (.6 + .5 * sh) + sunL * uCloudC * li * ph * .8 + uGlow * (.1 + .6 * sh) * (.4 + .6 * exp(-y * 4.));
+            lc = mix(lc, c + uGlow * .3, exp(-y * 14.) * .7);
+            cov = al * smoothstep(0., .1, y) * .96;
+            c = mix(c, lc, cov);
           }
-          float fade = smoothstep(0., .14, y);
-          cov = (1. - tr) * fade;
-          c = c * (1. - cov) + mix(acc / max(1. - tr, 1e-3), uHor + uGlow * .5, exp(-y * 12.) * .6) * cov;
         } else if (uEnv.z > 0. && uQ.x < .5 && y > -.02) {
           // photographed cloud, graded to the mood
           vec3 raw = envAt(vec3(d.x, max(d.y, .004), d.z), 0.), h = raw * uEnvGain;
@@ -420,8 +403,8 @@ export function setSky(mesh, M) {
   u.uP.value.set(M.cloud, M.stars, M.neon ?? 0, M.disc ?? 1);
   u.uQ.value.set(0, M.panels || 0, 1, 0);
   u.uR.value.set(M.milky || 0, M.nebula || 0, 0, 0);
-  const st = tier().steps;
-  u.uAir.value.set(M.air || 0, st >= 20 ? 12 : st >= 10 ? 7 : st > 0 ? 4 : 3, MAPS.air.value ? 1 : 0, M.haze ?? 0.3);
+  u.uAir.value.set(M.air || 0, MAPS.cloud.value ? 1 : 0, MAPS.air.value ? 1 : 0, M.haze ?? 0.3);
+  u.uDeck.value = 0.62 - THREE.MathUtils.degToRad(M.deckAz ?? M.envAz ?? M.az) / (Math.PI * 2);
   if (M.air) {
     const el = THREE.MathUtils.degToRad(M.airEl ?? M.el), az = THREE.MathUtils.degToRad(M.airAz ?? M.az);
     u.uAirD.value.set(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az), M.phys ?? 1);

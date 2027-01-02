@@ -428,3 +428,147 @@ def bigscroll(m):  # the operating system of Qin I, unrolled on a stand
     for i in range(22):
         for j in range(12):
             if rr.random() < .7: m.box('ebony' if rr.random() < .9 else 'red', (-1.05 + i * .1, .68 + j * .085, .012), (.05, .04, .005), 0)
+
+
+# ---------------------------------------------------------------- the modern age and Trisolaris
+def tri(r, y, a0=0, n=3, k=1.):
+    return [(math.sin(a0 + i / n * TAU) * r, y, math.cos(a0 + i / n * TAU) * r * k) for i in range(n)]
+
+
+@model(ao=.25)
+def monument(m):  # the Pendulum Monument: lattice towers 170 m tall and a mirror weight on a nearly invisible line
+    for s in (1, -1):
+        X = s * 46
+        def sec(y):  # half width and lean of the tower at height y
+            t = y / 170; return 11 * (1 - t) ** 1.3 + 2.2, X - s * 8 * t ** 1.5
+        m.loft('basalt', [[(X + a * r, y, b * r) for a, b in ((1, .6), (.6, 1), (-.6, 1), (-1, .6), (-1, -.6), (-.6, -1), (.6, -1), (1, -.6))] for r, y in ((17, 0), (17, 3), (14, 5), (13, 8))], smooth=0)
+        ys = [8 + i * 13.5 for i in range(13)]
+        C = lambda y, i, k=1.: (lambda w, x: (x + (1 if i in (0, 1) else -1) * w * k, y, (1 if i in (0, 3) else -1) * w * k))(*sec(y))
+        for i in range(4):
+            m.tube('alloy2', [C(y, i) for y in ys], [1.5 - j * .09 for j in range(13)], 6)
+            for j in range(12):
+                a, b = ys[j], ys[j + 1]; n = (i + 1) % 4
+                m.cyl('steel', C(a, i), C(a, n), .45, n=4, cap=False)
+                m.cyl('steel', C(a, i), C(b, n), .35, n=4, cap=False); m.cyl('steel', C(a, n), C(b, i), .35, n=4, cap=False)
+        m.loft('alien', [[C(y, i, .45) for i in range(4)] for y in ys], smooth=0)
+        for j in (3, 7, 11):
+            y = ys[j]; m.loft('alien2', [[C(y + d, i, k) for i in range(4)] for d, k in ((-1, 1.25), (1.5, 1.25), (2.5, 1.0))], smooth=0)
+            m.loft('cool', [[C(y + d, i, 1.27) for i in range(4)] for d in (.1, .5)], smooth=0, cap=False)
+        w, x = sec(170); m.cyl('alloy', (x, 170, 0), (x, 200, 0), 2.2, .1, 8); m.ball('lred', (x, 200, 0), .8, 6)
+    # the arch that carries the pivot
+    for z in (-3, 3):
+        top = [(x, 158 + 16 * (1 - (x / 40) ** 2), z) for x in np.linspace(-40, 40, 17)]; low = [(x, 150 + 12 * (1 - (x / 40) ** 2), z) for x in np.linspace(-40, 40, 17)]
+        m.tube('alloy2', top, .9, 6); m.tube('alloy2', low, .9, 6)
+        for i in range(16): m.cyl('steel', top[i], low[i + (i % 2)], .3, n=4, cap=False); m.cyl('steel', low[i], top[i], .25, n=4, cap=False)
+    m.loft('alien', [tri(r, y, 0, 6) for r, y in ((1, 150), (5, 156), (6, 166), (3, 176), (.2, 184))], smooth=0)
+    # the elevated winch that draws the weight aside
+    m.cyl('alien2', (95, 0, 0), (88, 60, 0), 5, 2, 6, smooth=0); m.cyl('steel', (88, 62, -4), (88, 62, 4), 4, n=14); m.box('alien', (95, 3, 0), (16, 6, 16), .5, seg=1)
+    m.part('bob', (0, 152, 0))
+    m.cyl('steel', (0, 152, 0), (0, 62, 0), .12, n=4, cap=False)
+    prof = [(0, 14)] + [(13 * math.sin(t * math.pi) ** (.8 if t < .5 else 1.1) * (1 - .25 * t), 14 + t * 50) for t in np.linspace(.04, .97, 26)] + [(0, 64)]
+    m.lathe('chrome', prof, n=48, smooth=80)
+    m.ring('alien', (0, 36, 0), 11.6, .35, n=48, k=6)
+
+
+@model()
+def console(m):  # a crescent listening desk
+    def sweep(mat, prof, a0=-1.05, a1=1.05, n=16, **k):
+        m.loft(mat, [[(math.sin(a) * r, y, -math.cos(a) * r + 1.0) for r, y in prof] for a in np.linspace(a0, a1, n)], **k)
+    sweep('alien', [(1.25, 0), (1.5, 0), (1.62, .9), (1.7, 1.75), (1.6, 1.8), (1.42, 1.12), (.95, .98), (.95, .9), (1.3, .8)], smooth=35)
+    sweep('alloy2', [(.93, .9), (.97, .9), (.97, 1.0), (.93, .99)], smooth=35); sweep('grey', [(1.58, 1.78), (1.72, 1.74), (1.72, 1.8), (1.6, 1.84)])
+    sweep('cyan', [(1.3, .74), (1.32, .74), (1.32, .78), (1.3, .78)])
+    for i, a in enumerate(np.linspace(-.78, .78, 5)):
+        c, s = math.sin(a), -math.cos(a); d = -math.degrees(a)
+        m.box('gloss', (c * 1.49, 1.45, s * 1.49 + 1.0), (.5, .42, .02), 0, rot=(-15, d, 0))
+        k = mark(m); lit = 'dimg' if i == 2 else 'screen'
+        if i % 2: m.tube(lit, [(-.2 + j * .025, math.sin(j * (1.1 + i * .3)) * .08 * math.sin(j / 5), 0) for j in range(17)], .008, 3)
+        else:
+            for j in range(9): hh = .05 + .22 * abs(math.sin(j * 1.7 + i)); m.box(lit, (-.19 + j * .047, -.15 + hh / 2, 0), (.03, hh, .005), 0)
+        for j in range(3): m.box(lit, (-.12 + j * .01, .17 - j * .03, 0), (.16 - j * .04, .012, .005), 0)
+        moved(m, k, Matrix.Translation((c * 1.475, 1.45, s * 1.475 + 1.0)) @ Matrix.Rotation(-a, 4, 'Y') @ Matrix.Rotation(math.radians(-15), 4, 'X'))
+        m.box('glass', (c * 1.18, 1.065, s * 1.18 + 1.0), (.4, .02, .3), 0, rot=(17, d, 0))
+        for j in range(4): m.box('amber' if (i + j) % 5 == 0 else 'cyan', (c * (1.08 + j * .06) + math.cos(a) * .1, 1.05 + j * .018, s * (1.08 + j * .06) + 1.0 + math.sin(a) * .1), (.12 - j * .02, .012, .025), 0, rot=(17, d, 0))
+    for a in np.linspace(-1.05, 1.05, 6): m.tube('grey', [(math.sin(a) * r, y, -math.cos(a) * r + 1) for r, y in ((1.52, 0), (1.64, .9), (1.72, 1.78))], .035, 5)
+
+
+@model()
+def cradle(m):  # a seat grown for a long vigil
+    m.loft('alien', [tri(r, y, 0, 3) for r, y in ((.45, 0), (.4, .06), (.1, .2), (.1, .4))], smooth=0)
+    path = [(.35, .5), (.1, .46), (-.15, .48), (-.3, .7), (-.36, 1.1), (-.32, 1.5), (-.25, 1.7)]
+    m.loft('alloy', [[(x * w, y + abs(x) * .08, z + abs(x) * .1) for x in np.linspace(-1, 1, 7)] + [(x * w, y - .05 + abs(x) * .08, z - .04 + abs(x) * .1) for x in np.linspace(1, -1, 7)] for (z, y), w in zip(path, (.24, .3, .3, .28, .3, .24, .12))])
+    m.limb('alien2', [(0, .3, 0), (0, .45, -.3), (0, 1.0, -.45), (0, 1.6, -.36)], [.06, .05, .04, .02], 6)
+
+
+@model()
+def dais3(m):  # the princeps' dais; standing height .79
+    for i in range(3):
+        r = 3.1 - i * .55; y = i * .26
+        m.loft('alien' if i != 1 else 'alien2', [tri(r, y, 0, 6), tri(r, y + .2, 0, 6), tri(r - .08, y + .26, 0, 6)], smooth=0)
+        m.loft('amber', [tri(r + .01, y + .08, 0, 6), tri(r + .01, y + .11, 0, 6)], smooth=0, cap=False)
+    m.loft('alloy', [tri(1.9, .78, 0, 6), tri(1.85, .79, 0, 6)], smooth=0)
+    for i in range(9):  # a fan of blades behind
+        a = (i - 4) * .3; h = 4.6 - abs(i - 4) * .45; c, s = math.sin(a), -math.cos(a)
+        secs = []
+        for t, w in ((0, .22), (.3, .3), (.7, .2), (1, .01)):
+            r = 1.5 + t * 1.3 + math.sin(t * 3) * .2; y = .6 + t * h; px, pz = -s * w, c * w
+            secs.append([(c * r + px, y, s * r + pz), (c * (r + .12), y, s * (r + .12)), (c * r - px, y, s * r - pz), (c * (r - .1), y, s * (r - .1))])
+        m.loft('alloy2' if i % 2 else 'alien', secs, smooth=0)
+        if i % 2 == 0: m.cyl('amber', (c * 1.42, 1.2, s * 1.42), (c * 2.05, .6 + h * .6, s * 2.05), .025, n=4)
+
+
+@model()
+def emitter(m):  # projector table; top at 1.05
+    m.loft('alien', [tri(r, y, 0, 6) for r, y in ((.9, 0), (.9, .08), (.5, .2), (.38, .7), (1.0, .95), (1.0, 1.02))], smooth=0)
+    m.lathe('grey', [(1.0, 1.0), (1.02, 1.05), (.9, 1.07), (.85, 1.03), (0, 1.03)], n=36); m.lathe('glass', [(0, 1.04), (.8, 1.04)], n=36)
+    m.ring('cyan', (0, 1.06, 0), .86, .015, n=36, k=4); m.ring('cyan', (0, 1.05, 0), .4, .01, n=24, k=4)
+    for i in range(3):
+        a = i / 3 * TAU; c, s = math.sin(a), math.cos(a)
+        m.limb('alien2', [(c * .8, .05, s * .8), (c * .55, .5, s * .55), (c * 1.05, 1.0, s * 1.05), (c * 1.0, 1.3, s * 1.0)], [.07, .05, .05, .015], 6)
+
+
+@model()
+def keystone(m):  # the transmit key on a slim three-sided post; key at 1.0
+    m.loft('alien', [tri(r, y) for r, y in ((.34, 0), (.3, .08), (.12, .3), (.14, .8), (.3, .95), (.28, 1.0))], smooth=20)
+    m.loft('alloy', [tri(.29, .99), tri(.2, 1.03)], smooth=0); m.cyl('lred', (0, 1.02, 0), (0, 1.08, 0), .08, .07, 16); m.ring('chrome', (0, 1.04, 0), .11, .015, n=20, k=5)
+
+
+@model()
+def stack(m):  # a tall memory stack
+    m.loft('alien', [tri(r, y, .5) for r, y in ((.7, 0), (.7, .2), (.55, .3), (.55, 3.0), (.3, 3.4))], smooth=0)
+    for j in range(12):
+        y = .45 + j * .21; m.loft('alloy2' if j % 4 == 0 else 'alien2', [tri(.6, y, .5), tri(.6, y + .12, .5)], smooth=0)
+        if j % 3 == 1: m.loft('cyan' if j != 7 else 'amber', [tri(.565, y + .14, .5), tri(.565, y + .17, .5)], smooth=0, cap=False)
+
+
+@model()
+def pod(m):  # a life-support vessel
+    m.lathe('alien', [(0, 0), (.5, 0), (.5, .15), (.35, .3), (0, .3)], n=18); m.lathe('alien', [(0, 2.0), (.35, 2.0), (.45, 2.15), (.2, 2.4), (0, 2.4)], n=18)
+    m.cyl('dimg', (0, .5, 0), (0, 1.8, 0), .2, .2, 12)
+    for y in (.6, .9, 1.2, 1.5): m.ring('alien', (0, y, 0), .365, .06, n=18, k=4)
+    for p in around(3, .42): m.cyl('alloy2', (p[0], .1, p[2]), (p[0], 2.2, p[2]), .03, n=5)
+    for y in (.8, 1.5): m.ring('alloy2', (0, y, 0), .37, .02, n=18, k=4)
+
+
+@model()
+def tophat(m):
+    m.lathe('trim', [(0, .16), (.09, .16), (.085, .02), (.15, .015), (.15, 0), (0, 0)], n=18); m.cyl('velvet', (0, .02, 0), (0, .05, 0), .088, n=18)
+    for i in range(5): m.cyl('brass', (.2 + i * .05, 0, (i % 2) * .08 - .1), (.2 + i * .05, .006, (i % 2) * .08 - .1), .018, n=8)
+
+
+@model()
+def lumen(m):  # a slender plaza light, 5 m; lamp at 4.6
+    m.loft('alien', [tri(r, y) for r, y in ((.25, 0), (.2, .3), (.07, 1.0), (.05, 4.2))], smooth=0)
+    m.loft('cool', [tri(r, y) for r, y in ((.04, 4.2), (.13, 4.6), (.02, 5.1))], smooth=0)
+    for p in around(3, .16, 4.6): m.tube('alloy2', [(p[0] * .3, 4.1, p[2] * .3), p, (p[0] * .2, 5.2, p[2] * .2)], .015, 4)
+
+
+@model(ao=.3)
+def battery(m):  # an emplacement of the planetary defence; aimed up and toward +z
+    m.loft('alien', [tri(r, y, 0, 6) for r, y in ((11, 0), (11, 3), (8, 5), (7, 10), (5, 12))], smooth=0)
+    for i in range(6): a = i / 6 * TAU + TAU / 12; m.box('alien2', (math.sin(a) * 9, 5, math.cos(a) * 9), (1.5, 10, 5), .2, rot=(0, math.degrees(a), 0), seg=1, taper=(1, .4))
+    k = mark(m)
+    m.cyl('alloy2', (0, 0, -4), (0, 0, 24), 1.8, 1.0, 12)
+    for z in range(0, 24, 4): m.cyl('alien', (0, 0, z), (0, 0, z + 1), 2.4 - z * .04, n=12)
+    for i in range(3): a = i / 3 * TAU; m.cyl('steel', (math.cos(a) * 2.6, math.sin(a) * 2.6, -2), (math.cos(a) * 1.4, math.sin(a) * 1.4, 20), .4, n=6)
+    m.cyl('cyan', (0, 0, 24), (0, 0, 24.5), .9, n=10)
+    moved(m, k, T(0, 13, 0, rx=-58))
