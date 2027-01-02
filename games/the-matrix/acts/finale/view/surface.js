@@ -81,3 +81,8 @@ export function fitTextures(maps, budgetMB) {
   }
   return size;
 }
+
+// Finer names for the shared dressing, which would otherwise read the coarser `kind` above.
+const DRESS = { asphalt: 'asphalt', pave: 'paving', cobble: 'paving', carpet: 'carpet', lino: 'lino', paper: 'paper', roof: 'roof', roofs: 'roof',
+  fac1: 'facade', fac2: 'facade', fac3: 'facade', fac4: 'facade', bark: 'wood', rock: 'rock', dcard: 'plastic', shops: 'glass' };
+export const dressOf = name => (DRESS[name] ? { kind: DRESS[name] } : undefined);

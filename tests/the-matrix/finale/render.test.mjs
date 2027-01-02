@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import * as THREE from '../../../games/the-matrix/vendor/three.module.min.js';
 import { sets } from '../../../games/the-matrix/acts/finale/index.js';
 import { TEX } from '../../../games/the-matrix/acts/finale/view/tex.js';
-import { SURFACE, TILE, surfaceOf, reliefOn, isDetail, fitTextures, texBudgetMB } from '../../../games/the-matrix/acts/finale/view/surface.js';
+import { SURFACE, TILE, surfaceOf, reliefOn, isDetail, fitTextures, texBudgetMB, dressOf } from '../../../games/the-matrix/acts/finale/view/surface.js';
 import { projectUV } from '../../../games/the-matrix/acts/finale/view/project.js';
 import { beams, beamBudget } from '../../../games/the-matrix/acts/finale/view/beams.js';
 
@@ -132,6 +132,21 @@ test('phones and the low tier hold each model\'s textures to a memory budget', (
     assert.ok(mb <= texBudgetMB(q), `${f} holds ${mb.toFixed(0)} MB`);
     maps.forEach((m, i) => { if (m.slot === 'c' && (m.name === 'decal' || m.name === 'signs')) assert.equal(size[i], m.size, 'lettering stays sharp'); });
   }
+});
+
+test('shared dressing is kept off staged action', () => {
+  const dressed = ['fin-subway', 'fin-street', 'fin-tenement', 'hotel'];
+  const boxes = d => [...(d.env.dress?.keepOut || []), ...Object.values(d.variants || {}).flatMap(v => v.env?.dress?.keepOut || [])].map(k => k.box || k);
+  for (const id of dressed) {
+    const d = sets[id]; assert.ok(boxes(d).length, id);
+    assert.deepEqual(JSON.parse(JSON.stringify(d.env.dress)), d.env.dress);
+    for (const b of boxes(d)) assert.ok(b.length === 6 && b.every(Number.isFinite) && b[0] < b[3] && b[1] < b[4] && b[2] < b[5], `${id} ${b}`);
+  }
+  const kept = (id, [x, y, z]) => boxes(sets[id]).some(b => x > b[0] && x < b[3] && y >= b[1] && y < b[4] && z > b[2] && z < b[5]);
+  for (const [id, ...names] of [['fin-subway', 'mid', 'duel_neo', 'wall_a', 'wall_b', 'track', 'exit'], ['fin-street', 'suit', 'door', 'yard'], ['fin-tenement', 'hall', 'doors', 'kitchen', 'ledge', 'heap', 'alley1'], ['hotel', 'hall_mid', 'window', 'alley_mid', 'esc_mid']])
+    for (const n of names) assert.ok(kept(id, sets[id].anchors[n] || sets[id].variants.escape.anchors[n]), `${id} ${n}`);
+  assert.ok(kept('fin-street', [-40, 0.12, 11]), 'the run after the phone snatch');
+  for (const n in TEX) { const k = dressOf(n)?.kind; if (k) assert.ok('asphalt paving carpet lino paper roof facade wood rock plastic glass'.split(' ').includes(k), n); }
 });
 
 test('every set view loads', async () => {

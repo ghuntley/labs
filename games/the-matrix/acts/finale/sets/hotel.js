@@ -1,6 +1,7 @@
 // SHARED SET. Other acts rely on these anchor, prop and variant names and on this layout.
 import { N, S, E, W } from '../../../core/kit.js';
 import gen from './gen/hotel.js';
+import { hotel as dress, escape } from './dressing.js';
 
 // Heart O' the City Hotel, third floor, mid-renovation.
 // Corridor runs along Z (x -1.3..1.3, z -14..8.4) and widens into a lift vestibule (x -2.7..2.7, z 8.4..14).
@@ -25,7 +26,7 @@ export default {
     lift_l: { kind: 'lift', pos: [-0.5, 0, 14.12], size: [1, 2.4, 0.06] }, lift_r: { kind: 'lift', pos: [0.5, 0, 14.12], size: [1, 2.4, 0.06] } },
   emitters: [{ fx: 'dust_motes', pos: [0, 1.6, -8], size: [2.4, 2.6, 10] }, { fx: 'dust_motes', pos: [5, 1.6, 1.3], size: [6, 2.6, 6] }],
   // mid-renovation and long neglected
-  env: { interior: true, finish: { imperfect: 1.2, weather: 1.3, wear: 1.3 } },
+  env: { interior: true, finish: { imperfect: 1.2, weather: 1.3, wear: 1.3 }, dress },
   variants: {
     night: { look: 'matrix-noir' },
     day,
@@ -35,7 +36,7 @@ export default {
       // waypoints from the alley up the fire escape and in through the window
       climb: [[0.6, -7, -15], [7.25, -3.5, -15], [7.25, -3.5, -16.25], [0.8, 0, -16.25], [0, 0, -15.2], [0, 0, -13]],
       // a high sun reaches down the narrow alley
-      env: { interior: false, finish: { imperfect: 1.2, weather: 1.4, wear: 1.3 }, sun: { dir: [0.15, 0.9, -0.4] }, ambient: { intensity: 1.5, fill: 0.6 }, bounce: 1.2, key: 0.11, ev: [-1, 3.5],
+      env: { interior: false, finish: { imperfect: 1.2, weather: 1.4, wear: 1.3 }, dress: escape, sun: { dir: [0.15, 0.9, -0.4] }, ambient: { intensity: 1.5, fill: 0.6 }, bounce: 1.2, key: 0.11, ev: [-1, 3.5],
         grade: { contrast: 1.15, sat: 1.08, strength: 0.9, balance: [0.92, 1.02, 1.05] } } },
   },
   assets: ['assets/finale/hotel.glb'],

@@ -6,7 +6,7 @@ import { asShadow } from './lod.js';
 export const A = 'assets/finale/';
 // Which maps each runtime texture ships. c colour, n normal, o ao/rough/metal, e emissive.
 import { TEX } from './tex.js';
-import { surfaceOf, isDetail, DETAIL, TILE, texBudgetMB, fitTextures } from './surface.js';
+import { surfaceOf, isDetail, DETAIL, TILE, texBudgetMB, fitTextures, dressOf } from './surface.js';
 import { projectUV } from './project.js';
 export { TEX };
 
@@ -76,6 +76,7 @@ export function texMaterial(R, name, ex = {}, vc = true) {
     if (ex.color) m.color.set(ex.color);
     if (ex.gain) m.color.multiplyScalar(ex.gain);
     if (isDetail(name)) m.color.multiplyScalar(1 / DETAIL);
+    const dress = dressOf(name); if (dress) m.userData.dress = dress;
     if (surf) {
       m.userData.finish = surf.finish;
       if (surf.pom) { m.userData.pom = surf.pom; if (!surf.march) m.userData.still = true; }
