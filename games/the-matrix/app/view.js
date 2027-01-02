@@ -7,22 +7,26 @@ import { createFx } from '../fx/index.js';
 import { createCombatView } from '../combat/view.js';
 import { assets } from './assets.js';
 import { WEAPONS } from '../core/vocab.js';
+import { viewFov } from '../core/layout.js';
 
 const _v = new THREE.Vector3();
 
 export async function createView(canvas, o = {}) {
   const R = await createRenderer(canvas, { tier: o.tier, capture: o.capture, assets, settings: o.settings });
+  if (R.q.detail < 2 || (R.q.handheld && R.q.detail < 3)) assets.capTextures(R.q.detail < 2 ? 768 : 1024);
   const [cast, anim, fx] = await Promise.all([createCast(R), createAnim(R), createFx(R)]);
   const V = {
     THREE, R, scene: R.scene, camera: R.camera, cast, anim, fx, assets, audio: o.audio, settings: o.settings || {},
     get q() { return R.q; },
-    root: null, set: null, figs: new Map(), props: new Map(), emitters: new Map(), hooks: [], g: null, cuts: -1, models: {},
+    root: null, set: null, pending: new Set(), figs: new Map(), props: new Map(), emitters: new Map(), hooks: [], g: null, cuts: -1, models: {},
     figure: id => V.figs.get(typeof id === 'string' ? V.g?.actor(id) : id)?.fig || null,
     onUpdate(fn) { V.hooks.push(fn); return () => { V.hooks = V.hooks.filter(f => f !== fn); }; },
     // Shared or set-provided model factory: V.model('sentinel')
     async model(name, p) { const f = V.models[name] || V.g?.env.models?.[name]; if (f) return (await f())(V, p); return placeholder({ kind: name, size: [1, 1, 1] }); },
     held(id) { return WEAPONS[id] || WEAPONS[id.replace('dual_', '')] ? V.combat.weapon(id) : cast.prop(id) || V.set?.held?.(id) || null; },
     preload, loadSet, clearSet, frame,
+    // Between chapters: drop the old set and let go of what earlier chapters used.
+    sweep() { for (const a of [...V.figs.keys()]) dropFig(a); clearSet(); V.g = null; V.chapterOf = null; if (R.trim) R.trim(); else assets.trim(R.q.detail > 2 ? 2 : 1); cast.trim?.(); fx.trim?.(); },
     clearAll() { for (const a of [...V.figs.keys()]) dropFig(a); clearSet(); V.g = null; R.renderer.clear?.(); }, resize: (w, h) => R.resize(w, h),
   };
   V.combat = await createCombatView(V);
@@ -71,10 +75,12 @@ export async function createView(canvas, o = {}) {
     await R.endSet(def, root);
   }
   async function addProp(pr) {
+    const home = V.root;
     let obj = V.set?.props?.[pr.id] || V.set?.prop?.(pr) || V.root?.getObjectByName('prop_' + pr.id) || V.root?.getObjectByName(pr.id);
     if (obj instanceof Promise) obj = await obj;
     if (!obj && pr.model) obj = await V.model(pr.model, pr).catch(e => { console.error(e); V.g?.warn(`model ${pr.model} failed: ${e.message}`); return null; });
     if (!obj && pr.glb) obj = await R.loadModel(pr.glb);
+    if (!home || V.root !== home) return;   // the set went away while this loaded
     if (!obj) { if (pr.hidden3d || (V.set?.noPlaceholders && !pr.temp)) return; obj = placeholder(pr); }
     if (!obj.parent) V.root.add(obj);
     V.props.set(pr.id, { obj, pr, broken: false, own: !obj.userData.fixed });
@@ -112,7 +118,7 @@ export async function createView(canvas, o = {}) {
       case 'emitSet': V.emitters.get(e.id)?.set(e.o); break;
       case 'emitStop': V.emitters.get(e.id)?.stop(); V.emitters.delete(e.id); break;
       case 'break': { const p = V.props.get(e.prop.id); if (p) p.how = { dir: e.dir, point: e.point, force: e.force }; break; }
-      case 'propAdd': { const old = V.props.get(e.prop.id); if (old) old.obj.removeFromParent(); if (V.root) addProp(e.prop); break; }
+      case 'propAdd': { const old = V.props.get(e.prop.id); if (old) old.obj.removeFromParent(); if (V.root) { const p = addProp(e.prop).catch(err => console.error(err)).finally(() => V.pending.delete(p)); V.pending.add(p); } break; }
       case 'view': try { const r = e.fn(V, g); if (typeof r === 'function') V.hooks.push(r); } catch (err) { console.error(err); } break;
       case 'call': try { V.set?.hooks?.[e.name]?.(e.args, V); } catch (err) { console.error(err); } break;
       case 'beatReset': V.hooks = []; fx.clear(); V.combat.clear(); break;
@@ -133,11 +139,10 @@ export async function createView(canvas, o = {}) {
     const c = g.cam, cam = R.camera, sh = V.settings.shake ?? 1, sw = V.settings.motion ?? 1;
     cam.position.set(c.pos[0] + c.shake[0] * sh, c.pos[1] + c.shake[1] * sh, c.pos[2]);
     cam.up.set(0, 1, 0); cam.lookAt(_v.fromArray(c.look)); cam.rotateZ(c.roll * sw + c.shake[2] * sh);
-    // Portrait screens get a taller view so the sides are not cropped away.
-    const fov = cam.aspect < 1.2 ? Math.min(100, c.fov * (1 + (1.2 - cam.aspect) * 0.75)) : c.fov;
+    const fov = viewFov(c.fov, cam.aspect);
     if (Math.abs(cam.fov - fov) > 1e-3) { cam.fov = fov; cam.updateProjectionMatrix(); }
     cam.updateMatrixWorld();
-    const cut = c.cuts !== V.cuts; V.cuts = c.cuts;
+    const cut = c.cuts !== V.cuts; if (!noDraw) V.cuts = c.cuts;
     for (const a of [...V.figs.keys()]) if (a.removed || (g.actors.get(a.id) !== a && g.remotes.get(a.id) !== a)) dropFig(a);
     const ctx = { ground, camera: cam, world: g.world, g, wind: g.setDef?.env?.wind };
     for (const a of g.remotes.size ? [...g.actors.values(), ...g.remotes.values()] : g.actors.values()) {
@@ -161,7 +166,7 @@ export async function createView(canvas, o = {}) {
     for (const h of V.hooks) safe('view hook', () => h(dt, rdt, g));
     safe('fx', () => fx.update(dt, rdt, cam));
     if (V.audio) safe('audio', () => V.audio.update(rdt, { pos: c.pos, fwd: c.forward }, { scale: g.scale, paused: false, g }));
-    if (!noDraw) R.render({ dt, rdt, time: g.time, realTime: g.realTime, post: g.post, focus: c.focus, aperture: c.aperture, cut, g });
+    if (!noDraw) R.render({ dt, rdt, time: g.time, realTime: g.realTime, post: g.post, focus: c.focus, aperture: c.aperture, cut, g, figs: V.figs });
   }
   return V;
 }

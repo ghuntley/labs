@@ -68,6 +68,7 @@ export class Devices {
   unlock() { if (document.pointerLockElement) { this.locked = false; document.exitPointerLock(); } }
   setDevice(d) { if (d !== this.device) { this.device = d; if (d !== 'keys') this.unlock(); this.onDevice?.(d); } }
   label(a) {
+    const own = this.device === 'touch' && this.g?.ui.labels?.[a]; if (own) return own;
     if (a === 'move') { if (this.device !== 'keys') return 'left stick'; const k = ['up', 'left', 'down', 'right'].map(k => keyName(this.prefs.keys[k][0])); return k.join(k.every(c => c.length === 1) ? '' : '/'); }
     if (this.device === 'pad') return PAD[a] !== undefined ? PADN[PAD[a]] : '';
     if (this.device === 'touch') return a === 'attack' && this.fireLabel ? this.fireLabel : TOUCHN[a] || '';
@@ -98,7 +99,7 @@ export class Devices {
     if (LABELS[h.a] && !this.has(h.a)) this.g?.input.release(h.a);
   }
   tap(a) { if (this.enabled && this.g) this.g.input.tap(a); }
-  tapWorld() { const g = this.g; if (!g) return; if (g.ui.qte) this.tap(g.ui.qte.action); else if (g.cine) this.tap('interact'); }
+  tapWorld() { const g = this.g; if (!g) return; if (g.ui.qte) this.tap(g.ui.qte.action); else if (g.cine) this.tap('interact'); else if (g.ui.tap && g.ui.touch?.length) this.tap(g.ui.touch[0]); }
   // Touching anywhere answers a timed prompt at once, and holds it for as long as the finger stays.
   grabQte(id) { const q = this.g?.ui.qte; if (!q || !this.enabled) return false; this.down(q.action, 'q' + id); return true; }
   has(a) { for (const h of this.held.values()) if (h.a === a) return true; return false; }
@@ -154,19 +155,19 @@ export class Devices {
   bindTouch(root) {
     const zone = root.querySelector('#stickzone'), stick = root.querySelector('#stick'), knob = stick.firstElementChild, lookZ = root.querySelector('#lookzone');
     const cap = (el, id) => { try { el.setPointerCapture(id); } catch { /* synthetic */ } };
-    let id = null, cx = 0, cy = 0; const R = 56;
+    let id = null, cx = 0, cy = 0, moved = 0; const R = 56;
     const place = () => { stick.style.transform = ''; const r = stick.getBoundingClientRect(); stick.style.transform = `translate(${cx - r.left - r.width / 2}px,${cy - r.top - r.height / 2}px)`; };
     const reset = () => { id = null; this.stick = [0, 0]; this.stickFar = false; knob.style.transform = stick.style.transform = ''; stick.classList.remove('on'); };
     const move = e => {
-      let dx = e.clientX - cx, dy = e.clientY - cy; const d = Math.hypot(dx, dy); this.stickFar = d > R * 1.5;
+      let dx = e.clientX - cx, dy = e.clientY - cy; const d = Math.hypot(dx, dy); moved = Math.max(moved, d); this.stickFar = d > R * 1.5;
       if (d > R) { dx *= R / d; dy *= R / d; }
       knob.style.transform = `translate(${dx}px,${dy}px)`; this.stick = shape(dx / R, -dy / R, 0.1, 1.1);
     };
     const drop = e => this.up('q' + e.pointerId);
     for (const t of ['pointerup', 'pointercancel']) addEventListener(t, drop);
-    zone.addEventListener('pointerdown', e => { if (this.enabled && this.g?.ui.qte && (this.g.cine || !this.g.free)) { e.preventDefault(); this.grabQte(e.pointerId); return; } if (id !== null || !this.enabled) return; e.preventDefault(); this.setDevice('touch'); if (this.g?.cine) return this.tapWorld(); id = e.pointerId; cx = e.clientX; cy = e.clientY; cap(zone, id); stick.classList.add('on'); place(); move(e); });
+    zone.addEventListener('pointerdown', e => { if (this.enabled && this.g?.ui.qte && (this.g.cine || !this.g.free)) { e.preventDefault(); this.grabQte(e.pointerId); return; } if (id !== null || !this.enabled) return; e.preventDefault(); this.setDevice('touch'); if (this.g?.cine) return this.tapWorld(); moved = 0; id = e.pointerId; cx = e.clientX; cy = e.clientY; cap(zone, id); stick.classList.add('on'); place(); move(e); });
     zone.addEventListener('pointermove', e => { if (e.pointerId === id) move(e); });
-    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(t, e => { if (e.pointerId === id) reset(); });
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(t, e => { if (e.pointerId === id) { reset(); if (t === 'pointerup' && moved < 12 && this.g?.ui.tap) this.tapWorld(); } });
     let lid = null, lx = 0, ly = 0, lm = 0;
     lookZ.addEventListener('pointerdown', e => { if (lid !== null || !this.enabled) return; e.preventDefault(); lid = e.pointerId; lx = e.clientX; ly = e.clientY; lm = !this.g?.free && this.grabQte(e.pointerId) ? 99 : 0; cap(lookZ, lid); });
     lookZ.addEventListener('pointermove', e => { if (e.pointerId !== lid) return; const s = 0.0065 * this.prefs.sens, dx = e.clientX - lx, dy = e.clientY - ly; lm += Math.abs(dx) + Math.abs(dy); this.look[0] += dx * s; this.look[1] += dy * s * 0.8 * (this.prefs.invert ? -1 : 1); lx = e.clientX; ly = e.clientY; });
@@ -177,11 +178,14 @@ export class Devices {
   }
   // Lay out context buttons around the bottom-right corner.
   setPads(list, hot) {
-    const key = list.join() + '|' + hot + '|' + (this.fireLabel || ''); if (key === this.padKey) return;
-    const same = this.padKey?.split('|')[0] === list.join(); this.padKey = key;
+    const narrow = innerWidth < 560, sig = list.join() + (narrow ? '#' : '');
+    const own = this.g?.ui.labels;
+    const key = sig + '|' + hot + '|' + (this.fireLabel || '') + '|' + (own ? JSON.stringify(own) : ''); if (key === this.padKey) return;
+    const same = this.padKey?.split('|')[0] === sig; this.padKey = key;
     if (!same) {
       this.padOff.forEach(f => f()); this.padOff = [];
-      const SLOTS = [[0, 0], [100, 4], [84, 78], [10, 100], [168, 10], [156, 84], [118, 146], [40, 168]];
+      this.pads.classList.toggle('narrow', narrow);
+      const SLOTS = narrow ? [[0, 0], [88, 0], [80, 64], [10, 88], [150, 0], [142, 62], [72, 128], [8, 152]] : [[0, 0], [100, 4], [84, 78], [10, 100], [168, 10], [156, 84], [118, 146], [40, 168]];
       this.pads.replaceChildren(...list.slice(0, 8).map((a, i) => {
         const b = document.createElement('button'); b.dataset.act = a; b.className = i ? '' : 'big'; b.style.right = SLOTS[i][0] + 'px'; b.style.bottom = SLOTS[i][1] + 'px'; b.setAttribute('aria-pressed', 'false');
         let pid = null; const off = () => { pid = null; this.up('t' + a); b.setAttribute('aria-pressed', 'false'); }; this.padOff.push(off);
@@ -194,7 +198,7 @@ export class Devices {
         return b;
       }));
     }
-    for (const b of this.pads.children) { const a = b.dataset.act; b.textContent = a === 'attack' && this.fireLabel ? this.fireLabel : TOUCHN[a] || a; b.setAttribute('aria-label', LABELS[a] || a); b.classList.toggle('hot', a === hot); }
+    for (const b of this.pads.children) { const a = b.dataset.act; b.textContent = own?.[a] || (a === 'attack' && this.fireLabel ? this.fireLabel : TOUCHN[a] || a); b.setAttribute('aria-label', own?.[a] || LABELS[a] || a); b.classList.toggle('hot', a === hot); }
   }
 }
 const clampD = v => Math.max(-300, Math.min(300, v || 0));

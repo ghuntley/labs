@@ -10,6 +10,7 @@ import { NET, EMOTES, ROSTER, BOARD_STORY, BOARD_SIEGE, blankSave, validSave } f
 import * as P from '../core/progress.js';
 import { PAR } from '../core/par.js';
 import { LinkSession, SparSession, SiegeSession } from '../core/arena.js';
+import * as siegeKit from '../combat/siege.js';
 import { Devices, DEFAULT_KEYS, NAMES, keyName, TOUCHN } from './input.js';
 import { Live } from './live.js';
 import { Rain } from './rain.js';
@@ -54,7 +55,7 @@ function applyPrefs() {
   const r = document.documentElement.style; r.setProperty('--u', prefs.hud); r.setProperty('--subs', prefs.subSize);
   audio?.setVolumes({ master: prefs.muted ? 0 : prefs.master, music: prefs.music, sfx: prefs.sfx, voice: prefs.voice });
   app.audioSession?.mute(prefs.muted);
-  if (fightOpts) Object.assign(fightOpts, { aimAssistMul: prefs.aimHelp, holdToCombo: prefs.holdCombo, cinematic: prefs.cineCam });
+  if (fightOpts) Object.assign(fightOpts, { aimAssistMul: prefs.aimHelp, holdToCombo: prefs.holdCombo, cinematic: prefs.cineCam, hints: prefs.hints });
   if (app.g) tune(app.g);
 }
 function tune(g) { g.userScale = prefs.speed; g.opts.hints = prefs.hints; g.opts.autoMash = prefs.toggle || prefs.assist; g.opts.assist = prefs.assist; }
@@ -89,18 +90,20 @@ function newGame(o = {}) {
     voice: (c, id) => audio.voiceDur(c, id), mouth: l => audio.mouth(l),
   });
   const g = app.g = new Game(env, { auto: AUTO, quick: QUICK, seed: +(Q.get('seed') || 1), difficulty: prefs.diff, ...o });
-  tune(g); dev.g = g; hud.reset(); hud.g = g; captions.reset();
+  tune(g); g.aspect = innerWidth / innerHeight; dev.g = g; hud.reset(); hud.g = g; captions.reset();
   return g;
 }
 
 async function enter(idOrCh, beat, o, meta, sess) {
   const my = ++gen; show('loading'); curtain(true, meta.kicker, meta.title, meta.tip); loadBar(0.05);
+  const pending = app.g?.loading || app.entering; app.entering = my;
   teardown(); audio.stopAll(); audio.pause(false);
   const A = assets.progress, a0 = A.done, iv = setInterval(() => loadBar(0.1 + 0.8 * ((A.done - a0) / Math.max(1, A.total - a0))), 100);
   try {
     const ch = typeof idOrCh === 'string' ? await loadChapter(idOrCh) : idOrCh; if (my !== gen) return null;
     const pack = ch.mode ? 'barks' : ch.id;
     if (app.loaded && app.loaded !== pack) audio.unloadChapter(app.loaded);
+    if (!CAPTURE && !pending) V.sweep();
     const g = newGame({ carry: (app.carry ||= {}), ...o }); app.chapter = ch.id; session = sess || null;
     if (o.stats) Object.assign(g.stats, o.stats);
     if (session) session.bind(g, meta.index ?? 0);
@@ -113,7 +116,7 @@ async function enter(idOrCh, beat, o, meta, sess) {
     loadBar(1); V.frame(g, 0, 0);
     return g;
   } catch (e) { console.error(e); if (my === gen) fatal('This chapter failed to load. Check your connection and try again.'); return null; }
-  finally { clearInterval(iv); }
+  finally { clearInterval(iv); if (app.entering === my) app.entering = 0; }
 }
 const ranked = () => prefs.diff > 0 && prefs.speed === 1 && !AUTO;
 
@@ -150,7 +153,7 @@ function prefetch(i) {
 async function playMode(kind, fresh = false) {
   live.leave();
   if (kind === 'spar' || kind === 'siege') {
-    const spar = kind === 'spar', sess = new (spar ? SparSession : SiegeSession)(hooks, { who: prefs.who });
+    const spar = kind === 'spar', sess = new (spar ? SparSession : SiegeSession)(hooks, { who: prefs.who, help: siegeKit });
     run = { kind, skips: 0, ranked: ranked() };
     progress.start(BOARD_SIEGE);
     const g = await enter(sess.chapter(spar ? 'dojo' : 'construct'), 0, { quick: false }, { id: sess.mode, kicker: 'Training program', title: spar ? 'Sparring' : 'Siege', tip: spar ? 'Best of three. A program stands in until a challenger arrives.' : 'Hold out together against rising waves.' }, sess);
@@ -222,7 +225,7 @@ function again(g, skip) { result = null; endT = 0; g.post.fade = 0; if (skip) { 
 
 function finish(g) {
   const story = run?.kind === 'story', won = g.state === 'done', R = $('result');
-  R.classList.toggle('dead', !won); R.dataset.kind = g.state; R.dataset.score = 0; $('rgrade').hidden = !won; $('rstats').replaceChildren(); $('ralt').hidden = true;
+  R.classList.toggle('dead', !won); R.dataset.kind = g.state; R.dataset.score = 0; $('rgrade').hidden = !won; $('rstats').replaceChildren(); $('ralt').hidden = true; $('rquit').hidden = false;
   const stat = (k, v) => $('rstats').append(el('dt', '', k), el('dd', '', String(v)));
   const next = (t, s, fn) => { $('rnext').firstChild.textContent = t; $('rnext').lastChild.textContent = s || ''; result = { fn, t: performance.now() }; };
   const alt = (t, fn) => { $('ralt').hidden = false; $('ralt').textContent = t; $('ralt').onclick = () => { sfx('ui_ok'); fn(); }; };
@@ -246,7 +249,7 @@ function finish(g) {
       progress.finish(run.ranked && !run.skips ? t.score : null, P.complete(progress.data, run.i, t, g.carry));
       if (finale) { const d = progress.data, top = [...d.g].filter(x => x === '4').length; stat('Chapters cleared', `${P.cleared(d)} / ${CHAPTERS.length}`); if (top) stat('S grades', top); stat('Total score', d.total.toLocaleString('en-US')); }
       const n = CHAPTERS[run.i + 1], id = CHAPTERS[run.i].id;
-      next(n ? 'Continue' : 'Return to title', n ? `${run.i + 2}. ${n.title}` : '', () => (n ? play(n.id) : toTitle()));
+      $('rquit').hidden = !n; next(n ? 'Continue' : 'Return to title', n ? `${run.i + 2}. ${n.title}` : '', () => (n ? play(n.id) : toTitle()));
       alt('Replay chapter', () => play(id));
     } else { const id = run.id; if (P.resumeMode(progress.data, id)) progress.checkpoint(P.markMode(progress.data, null)); next('Play again', '', () => (LOADERS[id] ? playMode(id, true) : toTitle())); }
     sfx(lost ? 'fail' : 'success');
@@ -404,14 +407,15 @@ function buildHelp() {
   const tr = (cells, h) => { const r = el('tr'); for (const c of cells) { const d = el(h ? 'th' : 'td'); if (Array.isArray(c)) c.forEach(k => d.append(el('kbd', '', keyName(k)))); else d.textContent = c; r.append(d); } t.append(r); };
   tr(['', 'Keyboard & mouse', 'Touch', 'Gamepad'], true);
   tr(['Move', ['up', 'left', 'down', 'right'].map(k => prefs.keys[k][0]), 'Left stick', 'Left stick']); tr(['Look', 'Mouse', 'Drag on the right', 'Right stick']);
-  for (const a of ['interact', 'jump', 'sprint', 'attack', 'heavy', 'counter', 'dodge', 'focus', 'special', 'aim', 'lock', 'reload', 'swap', 'crouch', 'skip']) tr([NAMES[a], prefs.keys[a].slice(0, 2), a === 'sprint' ? 'Push stick far' : a === 'skip' ? 'Hold Skip' : ['aim', 'lock', 'crouch'].includes(a) ? '—' : TOUCHN[a], a === 'skip' ? 'Hold Y' : a === 'attack' ? 'X / RT' : PADN[PAD[a]] || '—']);
+  for (const a of ['interact', 'jump', 'sprint', 'attack', 'heavy', 'counter', 'dodge', 'focus', 'special', 'aim', 'lock', 'reload', 'swap', 'crouch', 'skip']) tr([NAMES[a], prefs.keys[a].slice(0, 2), ({ sprint: 'Push stick far', skip: 'Hold Skip', aim: 'Automatic', lock: 'Tap an enemy', crouch: 'Dodge by cover' })[a] || TOUCHN[a], a === 'skip' ? 'Hold Y' : a === 'attack' ? 'X / RT' : PADN[PAD[a]] || '—']);
   tr(['Choose a reply', '1–4', 'Tap', 'D-pad + A']); tr(['Signal crew', prefs.keys.emote, '!', 'Back']); tr(['Pause', ['Escape'], 'II', 'Start']);
 }
 async function loadCredits() {
   const box = $('creditlist'); if (box.textContent) return; box.textContent = 'Loading…';
   const owners = ['app', 'gfx', 'fx', 'cast', 'anim', 'combat', 'audio', ...ACTS.map(a => a.id)];
   const parts = await Promise.all(owners.map(o => fetch(assets.url(`assets/${o}/CREDITS.md`)).then(r => (r.ok ? r.text() : '')).catch(() => '')));
-  box.textContent = parts.filter(Boolean).join('\n\n').replace(/^#+ /gm, '');
+  box.textContent = parts.filter(Boolean).map(t => t.trim()).join('\n\n').replace(/^#+ /gm, '').replace(/\*\*|`/g, '')
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$1 ($2)').replace(/^\|[-| :]+\|\n/gm, '').replace(/^\| *(.*?) *\|$/gm, (_, r) => r.split(/ *\| */).join(' · '));
 }
 
 function bindUi() {
@@ -458,7 +462,7 @@ function bindUi() {
   addEventListener('pagehide', hide);
 }
 function emote() { const k = emoteI++ % EMOTES.length; if (live.emote(k)) hud.feed(`You: ${EMOTES[k]}`); }
-function resize() { V.resize(innerWidth, innerHeight); if (rain?.on) { rain.size(); rain.draw(0); } if (app.screen === 'paused' && app.g) V.frame(app.g, 0, 0); }
+function resize() { V.resize(innerWidth, innerHeight); if (app.g) app.g.aspect = innerWidth / innerHeight; if (rain?.on) { rain.size(); rain.draw(0); } if (app.screen === 'paused' && app.g) V.frame(app.g, 0, 0); }
 
 // ?set=<id>: walk around one set.
 function sandboxDef(id, o = {}) {
@@ -483,12 +487,18 @@ async function boot() {
   try { V = app.V = await createView($('scene'), { tier: wantTier(), capture: CAPTURE, settings: prefs, audio, sets: SETS }); }
   catch (e) { console.error(e); return fatal('The Matrix needs WebGL 2. Try a current browser with hardware acceleration turned on.'); }
   $('scene').dataset.quality = V.R.tier;
-  $('scene').addEventListener('webglcontextlost', e => { e.preventDefault(); fatal('The graphics context was lost. Your progress is saved, so reload to carry on.'); });
+  // Phones drop the context under memory pressure or in the background. Wait for it to return.
+  let lostT = 0;
+  const giveUp = () => { clearTimeout(lostT); lostT = setTimeout(() => { if (!V.R.contextLost) return; if (document.hidden) return giveUp(); fatal('The graphics context was lost. Your progress is saved, so reload to carry on.'); }, 6000); };
+  $('scene').addEventListener('webglcontextlost', e => { e.preventDefault(); if (CAPTURE || !('contextLost' in V.R)) return fatal('The graphics context was lost. Your progress is saved, so reload to carry on.'); autosave(app.g); pause(); giveUp(); });
+  $('scene').addEventListener('webglcontextrestored', () => { clearTimeout(lostT); if (app.screen === 'error') location.reload(); });
   dev = app.dev = new Devices($('scene'), prefs); dev.bindTouch($('touch'));
   hud = app.hud = new Hud(V, dev, prefs); hud.instant = QUICK || CAPTURE;
   live = app.live = new Live({ status: netLabel, emote: (n, t) => { hud.feed(`${n}: ${t}`); sfx('beep'); } });
   rain = new Rain($('rain'));
   applyPrefs(); resize(); addEventListener('resize', resize);
+  // iOS reports the old size for a moment after rotating.
+  addEventListener('orientationchange', () => { setTimeout(resize, 150); setTimeout(resize, 500); }); visualViewport?.addEventListener('resize', () => { if (visualViewport.scale === 1) resize(); });
   Object.defineProperties(app, { net: { get: () => session }, run: { get: () => run }, data: { get: () => progress.data } });
   Object.assign(app, { play, playMode, toTitle, pause, resume });
   // Test hook: swap the running chapter's scenes for the proving ground, keeping the session.

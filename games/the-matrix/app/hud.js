@@ -2,6 +2,7 @@
 import { SCREENS, drawActivity } from './screens.js';
 import { WEAPONS } from '../core/vocab.js';
 import { T } from '../core/tuning.js';
+import { shapeOf, thumbH } from '../core/layout.js';
 
 const $ = id => document.getElementById(id);
 const WNAME = { fists: '', pistol: 'Pistol', deagle: 'Hand cannon', dual_pistol: 'Twin pistols', dual_smg: 'Twin SMGs', smg: 'SMG', rifle: 'Rifle', shotgun: 'Shotgun', minigun: 'Minigun', lightning_rifle: 'Arc rifle' };
@@ -11,6 +12,11 @@ export class Hud {
   constructor(V, dev, prefs) {
     this.V = V; this.dev = dev; this.prefs = prefs; this.c = {}; this.v3 = new V.THREE.Vector3(); this.marks = [];
     this.root = $('hud'); this.ov = $('overlay'); this.reset();
+    // Measures the stacks so painters can dock beside them.
+    this.box = {}; this.safe = { t: 0, r: 0, b: 0, l: 0 };
+    const probe = el('div'); probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:var(--st) var(--sr) var(--sb) var(--sl)'; document.body.append(probe); this.probe = probe;
+    if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(() => { this.dirty = true; }); for (const id of ['tl', 'tc', 'tr', 'bc']) ro.observe($(id)); }
+    addEventListener('resize', () => { this.dirty = true; this.sized = false; });
     const q = $('qte');
     q.addEventListener('pointerdown', e => { e.preventDefault(); const a = this.g?.ui.qte?.action; if (a) { this.qa = a; try { q.setPointerCapture(e.pointerId); } catch { /* */ } this.g.input.press(a); } });
     for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) q.addEventListener(t, () => { if (this.qa) { this.g?.input.release(this.qa); this.qa = null; } });
@@ -20,8 +26,8 @@ export class Hud {
     for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) s.addEventListener(t, () => { this.skipHeld = false; });
     s.addEventListener('click', e => { if (e.detail === 0) this.g?.skip(); });
   }
-  reset() { this.c = {}; this.shown = 0; this.lag = 1; this.blag = 1; this.choices = null; this.sel = 0; this.skipT = 0; $('feed').replaceChildren(); $('crew').replaceChildren(); $('choices').hidden = true; }
-  set(id, v, fn) { if (this.c[id] === v) return false; this.c[id] = v; fn(v); return true; }
+  reset() { this.c = {}; this.shown = 0; this.lag = 1; this.blag = 1; this.choices = null; this.sel = 0; this.skipT = 0; this.dirty = true; this.lastSub = null; $('feed').replaceChildren(); $('crew').replaceChildren(); $('choices').hidden = true; document.body.classList.remove('choosing'); }
+  set(id, v, fn) { if (this.c[id] === v) return false; this.c[id] = v; fn(v); if (!/^(b:|lb$|sd$|hpd$|score$|markinfo$|cb$|ammov$)/.test(id)) this.dirty = true; return true; }
   text(id, v) { this.set(id, v, x => { $(id).textContent = x; }); }
   show(id, v) { this.set('h:' + id, !!v, x => { $(id).hidden = !x; }); }
   bar(e, id, v) { this.set('b:' + id, Math.round(v * 500) / 500, x => e.style.setProperty('--v', x)); }
@@ -38,7 +44,11 @@ export class Hud {
     this.g = g; const u = g.ui, dev = this.dev, h = g.combat?.hud;
     this.set('lb', Math.round(g.post.letterbox * 200) / 200, v => $('bars').style.setProperty('--lb', v));
     this.set('bright', g.lookId === 'construct' || g.post.whiteout > 0.4, v => document.body.classList.toggle('bright', v));
-    this.set('cine', g.cine, v => document.body.classList.toggle('cine', v));
+    this.set('cine', g.cine, v => { document.body.classList.toggle('cine', v); this.dirty = true; });
+    this.set('dev', dev.device, d => {
+      // Thumbs take the lower corners, so gauges move up on touch screens.
+      const t = d === 'touch'; (t ? $('tl') : $('bl')).append($('vitals')); (t ? $('tr') : $('br')).append($('combo'), ...(t ? [] : [$('keys')]), $('ammo')); this.dirty = true;
+    });
     this.text('where', x.where || '');
     this.set('objective', u.objective, v => { const o = $('objective'); o.textContent = v; o.classList.remove('new'); void o.offsetWidth; o.classList.add('new'); });
     this.show('meter', u.meter); if (u.meter) { this.set('ml', u.meter.label, v => { $('meter').firstChild.textContent = v; }); this.bar($('meter'), 'm', u.meter.v); }
@@ -72,18 +82,23 @@ export class Hud {
     this.text('toast', u.toast?.text || '');
     this.text('hint', this.prefs.hints || !g.free ? fmt(u.hint || h?.hint || '', dev) : '');
     this.text('caption', this.prefs.captions ? u.caption || x.caption || '' : '');
-    const sub = u.sub && (this.prefs.subs || !x.voiced) ? u.sub : null; this.show('sub', sub);
+    // Short recordings end before their subtitle can be read, so let it linger.
+    let cur = u.sub && (this.prefs.subs || !x.voiced) ? u.sub : null;
+    if (cur) { if (cur !== this.lastSub) { this.lastSub = cur; this.subT = 0; this.subMin = Math.max(T.subMinSec, cur.text.length / T.subReadCps); } this.subT += dt; }
+    else if (this.lastSub && !this.instant && !g.skipping && g.state === 'play' && !u.choices && (this.subT += dt) < this.subMin + T.subLingerSec) cur = this.lastSub;
+    else this.lastSub = null;
+    const sub = cur; this.show('sub', sub);
     this.set('subv', sub, s => { if (!s) return; const e = $('sub'); e.firstChild.textContent = s.id === 'narrator' ? '' : s.who; e.lastChild.textContent = s.text; e.className = s.radio ? 'radio' : s.id === 'narrator' ? 'narr' : ''; });
     // prompts
     const pr = !g.cine && u.prompt; this.show('prompt', pr);
     if (pr) this.set('pr', pr.action + pr.label + dev.device, () => { $('prompt').firstChild.textContent = dev.label(pr.action); $('prompt').lastChild.textContent = pr.label; });
     const q = u.qte; this.show('qte', q);
     if (q) {
-      this.set('q', q.action + q.label + q.kind + dev.device, () => { $('qte').children[1].textContent = dev.device === 'touch' ? (q.kind === 'hold' ? 'HOLD' : 'TAP') : dev.label(q.action); $('qte').children[2].textContent = (q.kind === 'mash' ? 'Tap fast · ' : q.kind === 'hold' ? 'Hold · ' : '') + q.label; $('qte').setAttribute('aria-label', q.label || q.kind); });
+      this.set('q', q.action + q.label + q.kind + dev.device, () => { const k = $('qte').querySelector('b'), t = dev.device === 'touch' ? (q.kind === 'hold' ? 'HOLD' : 'TAP') : dev.label(q.action); k.textContent = t; k.classList.toggle('long', t.length > 2); $('qte').lastElementChild.textContent = (q.kind === 'mash' ? (g.opts.autoMash ? 'Tap or hold · ' : 'Tap fast · ') : q.kind === 'hold' ? 'Hold · ' : '') + q.label; $('qte').setAttribute('aria-label', q.label || q.kind); });
       const v = q.kind === 'press' ? 1 - q.p : q.p; $('qtering').style.strokeDashoffset = 276.5 * (1 - Math.max(0, Math.min(1, v)));
     }
     if (u.choices !== this.choices) {
-      this.choices = u.choices; const c = $('choices'); c.hidden = !u.choices; this.sel = 0;
+      this.choices = u.choices; const c = $('choices'); c.hidden = !u.choices; this.sel = 0; document.body.classList.toggle('choosing', !!u.choices); this.dirty = true;
       if (u.choices) { dev.unlock(); c.children[0].textContent = u.choices.prompt; c.children[1].replaceChildren(...u.choices.items.map((t, i) => { const b = el('button'); b.append(el('kbd', '', String(i + 1)), el('span', '', t)); b.onclick = () => { g.input.choice = i; }; return b; })); this.markSel(); }
     }
     if (u.choices) $('choices').children[2].style.transform = `scaleX(${u.choices.limit ? Math.max(0, 1 - u.choices.t / u.choices.limit) : 0})`;
@@ -94,17 +109,46 @@ export class Hud {
     else this.skipT = 0;
     this.markers(g, x.peers);
     this.controls(g, h, gun);
+    this.measure(g);
     this.overlay(g);
     // crew
     this.show('signal', x.charge != null); if (x.charge != null) { this.bar($('signal'), 'sg', x.charge); this.set('sgon', !!x.surge, v => { $('signal').classList.toggle('on', v); $('signal').firstChild.textContent = v ? 'Free Mind' : 'Signal'; }); }
     this.show('emote', x.crew?.length);
     this.set('crew', JSON.stringify(x.crew || []), () => $('crew').replaceChildren(...(x.crew || []).map(c => el('li', c.here ? 'here' : '', c.text))));
   }
+  // Publish how much of each edge the HUD occupies (read by core/layout.js).
+  measure(g) {
+    if (!this.dirty && g.ui.frame && this.frameFor === g.ui) return;
+    this.dirty = false; this.frameFor = g.ui;
+    const w = innerWidth, h = innerHeight, shape = shapeOf(w, h), touch = this.dev.device === 'touch', body = document.body;
+    body.classList.toggle('tall', shape === 'tall'); body.classList.toggle('short', shape === 'short');
+    if (!this.sized) { this.sized = true; const c = getComputedStyle(this.probe); this.safe = { t: parseFloat(c.paddingTop) || 0, r: parseFloat(c.paddingRight) || 0, b: parseFloat(c.paddingBottom) || 0, l: parseFloat(c.paddingLeft) || 0 }; }
+    const pad = shape !== 'wide' || w < 760 ? 12 : 22, R = id => $(id).getBoundingClientRect();
+    const tl = R('tl'), tr = R('tr');
+    if (shape === 'tall') body.style.setProperty('--corners', Math.round(Math.max(tl.bottom, tr.bottom, 60)) + 'px');
+    const tc = R('tc'), bc = R('bc');
+    const thumbs = touch && !g.cine;
+    const topEdge = Math.max(tc.height ? tc.bottom : 0, shape === 'tall' ? Math.max(tl.bottom, tr.bottom) : 0);
+    const lowEdge = bc.height ? bc.top : h;
+    const floor = h - this.safe.b - (thumbs && shape === 'tall' ? thumbH(h) : pad);
+    g.ui.frame = { w, h, touch, safe: this.safe, scale: this.prefs.hud || 1, top: topEdge ? Math.max(0, topEdge - this.safe.t - pad + 8) : 0, bottom: lowEdge < floor ? floor - lowEdge + 8 : 0 };
+  }
+  // Markers are icons only. The main target's distance reads under the objective.
   markers(g, peers = []) {
     const u = g.ui, list = [];
     if (!g.cine) { if (u.marker) list.push(u.marker); for (const m of u.markers || []) list.push(m); for (const p of peers) if (!list.some(m => m.target === p.target)) list.push(p); }
-    while (this.marks.length < list.length) { const m = el('div', 'mk'); m.append(el('span')); $('markers').append(m); this.marks.push(m); }
+    while (this.marks.length < list.length) { const m = el('div', 'mk'); $('markers').append(m); this.marks.push(m); }
     const W = innerWidth, H = innerHeight, cam = this.V.camera;
+    const far = p => (g.player ? Math.round(Math.hypot(p[0] - g.player.pos[0], p[2] - g.player.pos[2])) : 0);
+    // One marker is named at the edge: the main target, a crewmate in need, or whichever is nearest the centre.
+    let main = g.cine ? null : u.marker || (u.markers || []).find(m => m.target?.remote), best = Infinity;
+    if (!g.cine && !main) for (const m of u.markers || []) {
+      if (!m.label) continue; const p = g.where(m.target).pos, v = this.v3.set(p[0], p[1] + 1.2, p[2]).project(cam), k = (v.z > 1 ? 10 : 0) + Math.hypot(v.x, v.y);
+      if (k < best) { best = k; main = m; }
+    }
+    let info = '';
+    if (main) { const d = far(g.where(main.target).pos); info = [main.label, d > 3 ? d + ' m' : ''].filter(Boolean).join(' · '); }
+    this.text('markinfo', info);
     this.marks.forEach((m, i) => {
       const d = list[i]; m.hidden = !d; if (!d) return;
       const w = g.where(d.target), p = w.pos, up = w.actor ? w.actor.height + 0.35 : d.up ?? 1.2;
@@ -114,10 +158,7 @@ export class Hud {
       if (d.peer && edge) { m.hidden = true; return; }
       if (edge) { const k = 1 / Math.max(Math.abs(sx) / 0.94, Math.abs(sy) / 0.88, 1e-3); sx *= k; sy *= k; }
       m.style.transform = `translate(${((sx * 0.5 + 0.5) * W).toFixed(1)}px,${((0.5 - sy * 0.5) * H).toFixed(1)}px)`;
-      const dist = g.player ? Math.round(Math.hypot(p[0] - g.player.pos[0], p[2] - g.player.pos[2])) : 0;
-      const t = d.peer ? d.label : [d.label, dist > 3 ? dist + ' m' : ''].filter(Boolean).join(' · ');
-      if (m._t !== t) { m._t = t; m.firstChild.textContent = t; }
-      const cls = 'mk' + (d.peer ? ' peer' : '') + (edge ? ' edge' : ''); if (m.className !== cls) m.className = cls;
+      const cls = 'mk' + (d.peer ? ' peer' : d.target?.remote ? ' help' : d === main && !u.marker ? ' pick' : '') + (edge ? ' edge' : ''); if (m.className !== cls) m.className = cls;
     });
   }
   controls(g, h, gun) {
@@ -131,9 +172,10 @@ export class Hud {
     } else if (u.activity) list = ['attack', 'interact', 'jump'];
     if (u.prompt && !list.includes(u.prompt.action)) list.unshift(u.prompt.action);
     if (g.cine) list = [];
+    this.set('still', !g.free && !u.activity, v => document.body.classList.toggle('still', v));
     if (dev.device === 'touch') { dev.fireLabel = gun ? 'Fire' : u.activity && g.ctrl === 'none' ? 'Act' : ''; dev.setPads([...new Set(list)], u.prompt?.action); }
     const keys = this.prefs.hints && dev.device !== 'touch' && (fight || u.touch) && !g.cine ? list.filter(a => a !== 'jump' || u.touch).slice(0, 6) : [];
-    this.set('keys', keys.join() + dev.device + gun, () => $('keys').replaceChildren(...keys.map(a => { const d = el('div'); d.append(a === 'attack' ? (gun ? 'Fire ' : u.activity ? 'Act ' : 'Strike ') : ({ heavy: 'Heavy ', dodge: 'Dodge ', counter: 'Counter ', focus: 'Bullet time ', special: 'Special ', reload: 'Reload ', interact: 'Use ', jump: 'Jump ', crouch: 'Crouch ', sprint: 'Sprint ', swap: 'Swap ', aim: 'Aim ', lock: 'Lock on ' }[a] || a + ' '), el('kbd', '', dev.label(a))); return d; })));
+    this.set('keys', keys.join() + dev.device + gun + (u.labels ? JSON.stringify(u.labels) : ''), () => $('keys').replaceChildren(...keys.map(a => { const d = el('div'); d.append(u.labels?.[a] ? u.labels[a] + ' ' : a === 'attack' ? (gun ? 'Fire ' : u.activity ? 'Act ' : 'Strike ') : ({ heavy: 'Heavy ', dodge: 'Dodge ', counter: 'Counter ', focus: 'Bullet time ', special: 'Special ', reload: 'Reload ', interact: 'Use ', jump: 'Jump ', crouch: 'Crouch ', sprint: 'Sprint ', swap: 'Swap ', aim: 'Aim ', lock: 'Lock on ' }[a] || a + ' '), el('kbd', '', dev.label(a))); return d; })));
   }
   overlay(g) {
     const u = g.ui, s = u.screen, paint = s && (this.V.set?.screens?.[s.kind] || s.paint || SCREENS[s.kind]), a = u.activity, act = a && (a.draw || a.bars || a.text || a.cursor);
@@ -144,7 +186,7 @@ export class Hud {
     this.painted = !!(paint || act);
     try { if (paint) { c.save(); paint(c, W, H, s, g); c.restore(); } if (act) { c.save(); (a.draw || drawActivity)(c, W, H, a, g); c.restore(); } } catch (e) { c.restore(); if (!this.warned) { this.warned = true; console.warn(e); } }
   }
-  clearOverlay() { if (this.painted) { const c = this.ov.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.ov.width, this.ov.height); this.painted = false; } $('bars').style.setProperty('--lb', 0); document.body.classList.remove('cine'); }
+  clearOverlay() { if (this.painted) { const c = this.ov.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.ov.width, this.ov.height); this.painted = false; } $('bars').style.setProperty('--lb', 0); document.body.classList.remove('cine', 'choosing'); }
 }
 // "{attack}" in a hint becomes the bound key.
 const fmt = (s, dev) => (s && s.includes('{') ? s.replace(/\{(\w+)\}/g, (m, a) => dev.label(a) || m) : s);
