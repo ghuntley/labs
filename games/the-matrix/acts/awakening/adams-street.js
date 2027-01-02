@@ -4,7 +4,7 @@ import { overlay, extract, swipe, tap, attend, spots } from './play.js';
 import { SEATS } from './sets/bridge.js';
 
 const PI = Math.PI;
-const HOME = { key: 0.45, rim: 0.8, color: '#dce8d0', rimColor: '#70d0c0' };
+const HOME = { key: 0.7, rim: 1.1, color: '#d0e8d0', rimColor: '#70d0c0', lamps: [{ from: [-0.5, 2.6, 0.5], at: [-2.6, 1.6, 2.6], k: 1.5, angle: 0.6, soft: 1, color: '#70c0a0', only: 'world' }] };
 const RAIN = { key: 0.45, rim: 1.0, color: '#b8e0d8', rimColor: '#60e0c8', spec: 0.15 };
 const CABIN = { key: 0.42, rim: 0.8, color: '#c0e4dc', rimColor: '#60d8c8', spec: 0.12, ang: 55 };
 const LIT = { key: 0.4, rim: 0.6, color: '#ffe0c0', rimColor: '#70d8d0', spec: 0.12, el: 40 };
@@ -54,7 +54,7 @@ export default {
   id: 'adams-street', lines, sets: ['awk-apartment', 'awk-bridge', 'awk-street'], cast: ['neo:casual', 'neo:shirtless', 'trinity', 'switch', 'apoc', 'civilian:old'], fx: ['rain', 'electric', 'splash'], clips: ['wake', 'lie_chair', 'spasm'],
   beats: [
     { id: 'wake', title: 'Only a dream', film: [1295, 1356], set: 'awk-apartment', async run(g) {
-      const st = begin(g, { screen: '', mood: HOME }); g.music('none');
+      const st = begin(g, { screen: '', mood: HOME, house: 1.8 }); g.music('none');
       const neo = seat(hero(g, 'neo:casual', 'bed', { control: 'none' }), 'bed', 'lie'); neo.effect('sweat', 0.7); neo.emote('fear', 0.7); still(neo);
       neo.anim('wake', { hold: true, from: 1.9 });
       frame(g, neo, 'ms', { ang: 50, el: 8, h: 1.0, x: -0.1, y: 0.38, track: 4 });

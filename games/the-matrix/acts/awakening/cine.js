@@ -92,6 +92,13 @@ export function solve(s, S, O, u = 0, asp = 16 / 9) {
     // On upright screens step wider so the shoulder only edges the frame.
     pos = madd(madd(O, dir, back), r, s.side * (s.wide + tall * (0.12 + back * 0.35))); pos[1] = O[1] + s.lift * (1 - tall * 0.5);
     d = dist(pos, S);
+    // `edge` steps sideways until the partner's head sits that far across the frame, whatever the lens.
+    if (s.edge && !tall) {
+      const hw = Math.tan(clamp(2 * Math.atan(h / 2 / d), 14 * RAD, 60 * RAD) / 2) * Math.min(1.78, asp), want = Math.atan(Math.abs(s.x) * hw) + Math.atan(s.edge * hw);
+      let lo = 0, hi = Math.sqrt(back * (back + sep));   // beyond this the pair closes up again
+      for (let i = 0; i < 16; i++) { const w = (lo + hi) / 2, sepA = Math.atan2(w, back) - Math.atan2(w, back + sep); if (sepA < want) lo = w; else hi = w; }
+      pos = madd(madd(O, dir, back), r, s.side * lo); pos[1] = O[1] + s.lift; d = dist(pos, S);
+    }
     fov = clamp(2 * Math.atan(h / 2 / d) / RAD, 14, 60);
   } else if (s.at) {
     pos = s.at1 ? mix3(s.at, s.at1, e) : [...s.at]; d = dist(pos, P);
@@ -121,7 +128,7 @@ const EASE = { smooth, inout: easeInOut, in: t => t * t, out: t => 1 - (1 - t) *
 // Frame an actor.
 // o: { ang, el (degrees; +ang swings the camera toward the subject's left), x, y (subject placement -1..1),
 //      fov, h, part, from (actor or point the subject addresses), yaw (world degrees), over (partner for an
-//      over-the-shoulder), with (partner for a two-shot), side, at (fixed camera position), dur, push, arc,
+//      over-the-shoulder; `edge` places the partner's head across the frame), with (partner for a two-shot), side, at (fixed camera position), dur, push, arc,
 //      rise, to:{...}, roll, soft, track, light, hide:[actors], clip:false, ease,
 //      tall:{...} overrides for upright screens, whose x and y apply as given }
 export function frame(g, who, kind = 'mcu', o = {}) {
@@ -167,7 +174,7 @@ function compose(g, a, kind, o, asp) {
     yaw, auto: !!pair && o.yaw === undefined, side, mix: o.mix ?? 0.5, fit: o.fit ?? 1,
     h, h1: to.h ?? h * (1 - push), push, fov, fov1: to.fov ?? fov,
     ang: o.ang ?? (over || pair || o.at ? 0 : 12 * side), el: o.el ?? 0, x, y, roll: o.roll ?? 0,
-    back: o.back ?? 0.75, wide: o.wide ?? 0.3, lift: o.lift ?? 0.02,
+    back: o.back ?? 0.75, wide: o.wide ?? 0.3, edge: o.edge, lift: o.lift ?? 0.02,
     at: o.at, at1: to.at, keepH: o.keepH ?? (o.at && o.fov === undefined), slide: o.slide,
     clean: o.clean === false || over || pair || o.at || h > 1.1 ? null : other,
     dur, t: 0, ease: EASE[o.ease || 'linear'] || o.ease, track: o.track ?? 0, light: o.light, hide: (o.hide || []).map(v => g.actor(v)).filter(Boolean),

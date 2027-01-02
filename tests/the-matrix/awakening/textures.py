@@ -293,6 +293,23 @@ def cash():
     d.rectangle([60, 0, 84, 112], fill=(200, 170, 90)); save(im, 'cash')
 
 
+
+def etch():
+    """Scratched glass lit from within: bright near the edges, falling off, crossed by fine scoring."""
+    W, H = 128, 512; g = random.Random(9); yy, xx = np.mgrid[0:H, 0:W] / np.array([H, W])[:, None, None]
+    n = noise(W, H, 4, 5, 21)
+    a = (0.25 + 0.75 * np.exp(-((xx - 0.15) / 0.3) ** 2)) * (0.5 + 0.8 * n) * (0.4 + 0.6 * np.sin(yy * math.pi))
+    im = Image.new('L', (W, H)); d = ImageDraw.Draw(im)
+    for _ in range(140):
+        x, y, t, l = g.uniform(0, W), g.uniform(0, H), g.uniform(0, 6.3), g.uniform(10, 70)
+        d.line([(x, y), (x + math.cos(t) * l * 0.6, y + math.sin(t) * l)], fill=g.randint(90, 255), width=1)
+    for _ in range(30):
+        x, y, t = g.uniform(0, W), g.uniform(0, H), g.uniform(0, 6.3); pts = [(x, y)]
+        for _ in range(6): t += g.uniform(-0.8, 0.8); x += math.cos(t) * 8; y += math.sin(t) * 14; pts.append((x, y))
+        d.line(pts, fill=g.randint(120, 220), width=1)
+    s = arr(im); v = np.clip(a * 0.35 + s * (0.25 + a), 0, 1)
+    save(img(np.dstack([v * 0.75, v, v * 0.9])), 'etch')
+
 if __name__ == '__main__':
-    for f in (screens, paper, signs, neon, dossier, bookcover, windows, roofsigns, cash): f()
+    for f in (screens, paper, signs, neon, dossier, bookcover, windows, roofsigns, cash, etch): f()
     print('textures ->', OUT)

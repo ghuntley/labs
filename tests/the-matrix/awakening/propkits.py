@@ -26,7 +26,6 @@ KITS = {
         'tape': ('cassette_player', 256, 700, dict(sat=0.5)),
         'box': ('cardboard_box_01', 256, 500, dict(sat=0.6)),
         'lamp': ('desk_lamp_arm_01', 256, 1600, dict(sat=0.25, gain=0.8)),
-        'shelf': ('wooden_bookshelf_worn', 256, 800, dict(sat=0.6, gain=0.8)),
         'crate': ('plastic_crate_02', 256, 1200, dict(sat=0.25, gain=0.6)),
         'notes': ('binder_notebook', 256, 700, dict(sat=0.5, only='closed')),
     }),

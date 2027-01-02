@@ -175,7 +175,7 @@ const MOOD = {
   interrogation: { key: 0.3, rim: 0.3, color: '#f4fff0' }, 'matrix-day': { key: 0.2, rim: 0.4 },
 };
 
-// How faces sit in a scene's light: { level, balance, tint: [r, g, b], lift }. The cast draws every face toward
+// How faces sit in a scene's light: { level, balance, tint: [r, g, b], lift }, on a shot's light, g.awk or its mood. The cast draws every face toward
 // one brightness and neutral colour; a dark, strongly coloured room asks for less of that. The cast rewrites
 // these values before each frame. What it wrote is kept, so a second call never compounds and the values
 // go back as soon as no beat asks for them.
@@ -200,6 +200,10 @@ export function installRig(V) {
   const full = !!R.fxAddLight;
   const mk = () => (full && V.q.detail > 0 ? R.fxAddLight({ type: 'spot', pos: [0, -500, 0], target: [0, -501, 0], intensity: 0, range: 6, angle: 0.7, penumbra: 0.9, only: 'chars', volumetric: 0, radius: 0.25, priority: 4, specular: 0.35 }) : null);
   const key = mk(), rim = mk();
+  // Lamps a shot brings with it, as a film crew relights between setups: [{ from, at, k, angle, soft, color,
+  // only, shadow, rel, range }]. `k` 1 lights a surface at `at` normally. With `rel`, from and at are
+  // [right, up, toward the lens] offsets from the subject. Read from light.lamps, g.awk.lamps or mood.lamps.
+  const lamps = key ? [0, 1, 2].map(() => R.fxAddLight({ type: 'spot', pos: [0, -500, 0], target: [0, -501, 0], intensity: 0, range: 8, angle: 0.5, penumbra: 0.7, volumetric: 0, radius: 0.1, priority: 5 })) : [];
   let cur = null, age = 0, fix = null, fix2 = null, hidden = [];
   const P = new THREE.Vector3(), L = new THREE.Vector3(), F = new THREE.Vector3(), Rt = new THREE.Vector3(), U = new THREE.Vector3(0, 1, 0);
 
@@ -213,6 +217,22 @@ export function installRig(V) {
   };
   const ease = (f, d, k) => (!f ? d : !d ? f : f.map((x, i) => x + (d[i] - x) * k));
   const off = () => { if (key) key.intensity = rim.intensity = 0; };
+  const dark = () => { for (const l of lamps) l.intensity = 0; };
+  const Fw = new THREE.Vector3(), Rw = new THREE.Vector3();
+  function place(list, S) {
+    if (!lamps.length) return;
+    const unit = 2.2 / (R.fxLight?.sceneExposure || 1);
+    if (list?.length && S) { Fw.subVectors(S, cam.position); Fw.y = 0; Fw.normalize(); Rw.crossVectors(Fw, U); }
+    lamps.forEach((l, i) => {
+      const d = list?.[i]; if (!d || d.rel && !S) { l.intensity = 0; return; }
+      const put = (o, p) => (d.rel ? o.copy(S).addScaledVector(Rw, p[0]).addScaledVector(U, p[1]).addScaledVector(Fw, -p[2]) : o.fromArray(p));
+      put(l.position, d.from); put(l.target.position, d.at || (d.rel ? [0, 0, 0] : [d.from[0], d.from[1] - 1, d.from[2]])); l.target.updateMatrixWorld();
+      const dist = Math.max(0.3, l.position.distanceTo(l.target.position));
+      l.color.set(d.color || '#ffffff'); l.angle = d.angle ?? 0.5; l.penumbra = d.soft ?? 0.7; l.distance = d.range ?? dist * 2.2 + 1;
+      l.only = d.only || null; l.specular = d.spec ?? 0.6; l.radius = d.radius ?? 0.1; l.castShadow = !!d.shadow && V.q.detail > 1;
+      l.intensity = unit * (d.k ?? 1) * dist * dist;
+    });
+  }
 
   function light(g, s, S) {
     if (!key) return;
@@ -224,11 +244,13 @@ export function installRig(V) {
     const ka = (m.ang ?? A.keyAngleDeg) * Math.PI / 180 * side, ke = (m.el ?? A.keyElevDeg) * Math.PI / 180;
     // key: swung off the lens axis toward one side
     v1.copy(F).negate().applyAxisAngle(U, ka); v1.y = 0; v1.normalize().multiplyScalar(Math.cos(ke)); v1.y = Math.sin(ke);
+    // `from` ties the key to the source that motivates it, such as a monitor or a window.
+    if (m.from) v1.fromArray(m.from).sub(S).normalize();
     key.position.copy(S).addScaledVector(v1, d); key.target.position.copy(S); key.target.position.y -= wide * 0.2;
-    key.color.set(m.color || '#ffffff'); key.intensity = unit * m.key * d * d; key.distance = d + 3 + wide;
+    key.color.set(m.color || '#ffffff'); key.intensity = unit * m.key * d * d; key.distance = d + (m.reach ?? 3 + wide);
     v2.copy(F).applyAxisAngle(U, (m.rimAng ?? 40) * Math.PI / 180 * side); v2.y = 0; v2.normalize(); v2.y = 0.55; v2.normalize();
     rim.position.copy(S).addScaledVector(v2, d); rim.target.position.copy(S); rim.target.position.y -= wide * 0.25;
-    rim.color.set(m.rimColor || '#d0f0ff'); rim.intensity = unit * m.rim * d * d; rim.distance = d + 3 + wide;
+    rim.color.set(m.rimColor || '#d0f0ff'); rim.intensity = unit * m.rim * d * d; rim.distance = d + (m.reach ?? 3 + wide);
     key.only = rim.only = m.world ? null : 'chars'; key.specular = m.spec ?? 0.3; rim.specular = m.spec ?? 0.5;
   }
 
@@ -236,7 +258,8 @@ export function installRig(V) {
     for (const f of hidden) f.root.visible = true; hidden = [];
     bend(g, V, rdt); economise(V);
     const s = live(g);
-    if (!s) { cur = null; const L0 = g.awk && g.awk.gen === g.gen && g.awk.lit; if (L0 && (g.cam.mode !== 'follow' || L0.follow)) { const a = g.actor(L0.who); const fig = a && V.figure(a); if (fig && pointOf(fig, L0.part || 'eyes', P)) light(g, { h: L0.h || 1, x: 0, light: L0 }, P); else off(); } else off(); return; }
+    const st = g.awk && g.awk.gen === g.gen ? g.awk : null, base = st && g.cam.mode !== 'follow' ? st.lamps || st.mood?.lamps : null;
+    if (!s) { cur = null; const L0 = st && st.lit; if (L0 && (g.cam.mode !== 'follow' || L0.follow)) { const a = g.actor(L0.who); const fig = a && V.figure(a); if (fig && pointOf(fig, L0.part || 'eyes', P)) { light(g, { h: L0.h || 1, x: 0, light: L0 }, P); place(L0.lamps || base, P); } else { off(); place(base); } } else { off(); place(base); } return; }
     const fresh = s !== cur; if (fresh) { cur = s; age = 0; fix = fix2 = null; }
     age += rdt;
     for (const a of s.hide) { const f = V.figure(a); if (f && f.root.visible) { f.root.visible = false; hidden.push(f); } }
@@ -262,14 +285,14 @@ export function installRig(V) {
       if (s.cut) { const f = V.figure(s.clean); if (f && f.root.visible) { f.root.visible = false; hidden.push(f); } }
     }
     c.focus = r.focus; c.aperture = aperture(s.soft, r.focus, r.fov);
-    light(g, s, P.fromArray(S));
+    light(g, s, P.fromArray(S)); place(s.light?.lamps || base, P);
   }
   // `late` on a set view runs once the camera and poses for the frame are final.
   V.awkRig = { update, off, hook: (dt, rdt, g) => { V.awkRig.seen = true; update(dt, rdt, g); V.set?.late?.(dt, rdt, g); } };
   // Lights must not linger once no beat drives the rig.
   if (full) {
-    R.onBeforeRender(() => { if (!V.awkRig.seen) off(); V.awkRig.seen = false; });
-    import('../../../cast/exposure.js').then(m => { skin = m.EXPOSURE; R.onBeforeRender(() => { const g = V.g, s = g?.awk; seatFaces(s && s.gen === g.gen ? s.faces || s.mood?.faces : null); }); }).catch(() => {});
+    R.onBeforeRender(() => { if (!V.awkRig.seen) { off(); dark(); } V.awkRig.seen = false; });
+    import('../../../cast/exposure.js').then(m => { skin = m.EXPOSURE; R.onBeforeRender(() => { const g = V.g, s = g?.awk; seatFaces(s && s.gen === g.gen ? live(g)?.light?.faces || s.faces || s.mood?.faces : null); }); }).catch(() => {});
   }
   return V.awkRig;
 }

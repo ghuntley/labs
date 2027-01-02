@@ -27,8 +27,14 @@ graffiti(b, 6, 2.2, 8.98, 6, 3, yaw=PI)
 graffiti(b, -11.98, 2.4, 6.5, 4, 2, yaw=PI / 2)
 graffiti(b, -7, 2.4, 8.98, 4, 2, yaw=PI)
 
-# I-beam columns
+# I-beam columns. The two nearest the quiet corner are cased in old plaster.
+plaster = L('plaster_peeling', 'clubplaster', tint='#8a8c80')
 for x, z in LY['pillars']:
+    if (x, z) == (5, 4) or (x, z) == (5, -3):
+        b.on(plaster, x, 0, z, 0.9, H, 0.9); b.on(conc, x, 0, z, 1.0, 0.4, 1.0); b.on(conc, x, 3.6, z, 1.05, 0.25, 1.05)
+        for k in range(4):
+            with b.at(x, 0, z, k * PI / 2): decal(b, ['drip', 'crack2', 'damp', 'rust'][k], 0, 1.8 + (k % 2) * 0.8, 0.455, 0.8, 1.6)
+        continue
     b.bx(iron, x - 0.25, 0, z - 0.25, x + 0.25, H, z - 0.2); b.bx(iron, x - 0.25, 0, z + 0.2, x + 0.25, H, z + 0.25); b.bx(iron, x - 0.03, 0, z - 0.2, x + 0.03, H, z + 0.2)
     b.bx(iron, x - 0.35, 0, z - 0.35, x + 0.35, 0.05, z + 0.35)
     for y in (1.2, 2.4, 3.6): b.bx(iron, x - 0.27, y, z - 0.27, x + 0.27, y + 0.1, z + 0.27)
@@ -76,24 +82,30 @@ for s in (-1, 1):
             for k in (-0.3, 0.3):
                 with b.at(k, 0.5, 0.45, rx=PI / 2): b.lathe(P['rubber'], [(0.27, 0.01), (0.24, 0.03), (0.08, -0.0), (0.001, 0.02)], n=14)
 # backlit mesh wall behind the stage
-amber, teal = E('club_amber', '#ff7a40', 0.22), E('club_teal', '#30d8c0', 0.3)
+amber, teal = E('club_amber', '#ff7a40', 0.22), E('club_teal', '#30e0b0', 0.3)
 for i in range(8):
     x = -10.5 + i * 3
     x = -8 + i * 4 if i < 5 else 0
     if i >= 5: break
-    b.panel(amber if i % 2 == 1 else teal, x, 2.6, -8.85, 3.2, 3.6, None)
+    # Only the middle bays glow; the outer ones stay dark brick behind their mesh.
+    if i in (1, 2, 3):
+        for k in range(6): b.panel(teal, x - 1.35 + k * 0.54, 2.9, -8.85, 0.4, 2.6 - (k % 2) * 0.5, None)
     for k in range(17): b.box(iron, x - 1.6 + k * 0.2, 2.6, -8.7, 0.03, 3.6, 0.03)
     for k in range(10): b.box(iron, x, 0.8 + k * 0.4, -8.68, 3.2, 0.03, 0.03)
 for i, z in enumerate((-6.0, -2.8)):
-    b.panel(teal if i % 2 else amber, 11.97, 1.9, z, 2.6, 3.6, None, -PI / 2)
+    b.panel(amber if i == 0 else teal, 11.97, 2.2, z, 1.6, 1.8, None, -PI / 2)
     for k in range(14): b.box(iron, 11.85, 1.9, z - 1.3 + k * 0.2, 0.03, 3.6, 0.03)
     for k in range(9): b.box(iron, 11.83, 0.3 + k * 0.4, z, 0.03, 0.03, 2.6)
 # free-standing brick pier beside the corner where Neo waits
 px, pz = LY['pier']
 b.on(brick, px, 0, pz, 0.7, H, 0.7); b.on(conc, px, 0, pz, 0.8, 0.3, 0.8); b.on(conc, px, 3.0, pz, 0.84, 0.2, 0.84)
-b.rod(L('metal_rust'), (px - 0.42, 0, pz + 0.2), (px - 0.42, H, pz + 0.2), 0.05, 8)
-for k in range(8):
-    with b.at(px + b.rnd(-0.2, 0.2), b.rnd(1.0, 2.4), pz - 0.355 - k * 0.001, PI, rz=b.rnd(-0.2, 0.2)): b.panel(PAPER(), 0, 0, 0, 0.22, 0.3, cell(b.r.choice([9, 0, 3, 4, 12])))
+b.rod(L('metal_rust'), (px - 0.42, 0, pz + 0.42), (px - 0.42, H, pz + 0.42), 0.05, 8)
+# A tall panel of scratched, backlit glass set into the pier beside Neo.
+etch = M('scr_etch', emit='tex', k=0.22, tex=tex('etch'), rough=0.2)
+for k, (ox, oz, yw) in enumerate(((0, -0.356, PI), (-0.356, 0, -PI / 2))):
+    with b.at(px + ox, 0, pz + oz, yw):
+        b.panel(etch, 0, 1.75, 0.004, 0.42, 2.3)
+        b.frame(iron, 0.42, 2.3, 0.05, 0.04, 0, 0.6, 0)
 
 # bar
 b.bx(iron, -10, 0, -4, -9.3, 1.05, 4); b.bx(L('wood_dark'), -10.1, 1.05, -4.1, -9.1, 1.12, 4.1, 0.02)
@@ -136,20 +148,26 @@ for i in range(12): floor_stain(b, b.rnd(-8, 10), 0.005 + i * 0.0005, b.rnd(-6, 
 for z in (-3, -1, 1, 3):
     b.rod(iron, (-9.6, H, z), (-9.6, 2.6, z), 0.01, 3); b.cyl(iron, -9.6, 2.4, z, 0.18, 0.2, 10, 0.05); b.ball(E('barlamp', '#ffa860', 4), -9.6, 2.4, z, 0.07, 8)
 # oil drums
+from scanmesh import Kit
+SK = Kit('kit_street')
 for x, z in ((11.4, -8.3), (10.7, -8.4), (11.4, 8.4), (-11.4, 8.3), (-11.4, -8.3)):
-    b.cyl(L('metal_rust'), x, 0, z, 0.3, 0.9, 12)
-    for y in (0.3, 0.6): b.cyl(L('metal_rust'), x, y, z, 0.315, 0.03, 12)
+    with b.rich(): SK.put(b, 'drum', x, 0, z, x)
+    with b.cheap():
+        b.cyl(L('metal_rust'), x, 0, z, 0.3, 0.9, 12)
+        for y in (0.3, 0.6): b.cyl(L('metal_rust'), x, y, z, 0.315, 0.03, 12)
 # brick arcade along the east wall, framing the corner where Neo waits
 from city import archway
 with b.at(11.5, 0, -9, -PI / 2):
     for c in (3.0, 6.2, 13.2, 16.4): archway(b, brick, 3.2, H, 1.25, 2.3, 0.5, 12, c)
     b.bx(brick, 7.8, 3.2, -0.5, 11.6, H, 0)
+    # voussoirs picked out around each arch
     for c in (3.0, 6.2, 13.2, 16.4):
-        for k in range(13):
-            a = PI * k / 12; b.box(E('pin_w', '#ffe0b0', 6), c + 1.4 * math.cos(a), 2.3 + 1.4 * math.sin(a), 0.03, 0.05, 0.05, 0.05)
+        for k in range(15):
+            a = PI * (k + 0.5) / 15
+            with b.at(c + 1.38 * math.cos(a), 2.3 + 1.38 * math.sin(a), 0.02, rz=a): b.box(conc, 0, 0, 0, 0.26, 0.24, 0.06, -1)
 # strings of small bulbs criss-crossing the room
 bulbs = [E('pin_b', '#60a0ff', 3), E('pin_g', '#60ffc0', 3), E('pin_w', '#ffe0b0', 3)]
-for i in range(7):
+for i in range(2):
     a = (b.rnd(-8, 11), 4.1, b.r.choice([-4, 0, 4])); c = (b.rnd(-8, 11.5), b.rnd(3.2, 4.1), b.rnd(-8, 8)); sag = b.rnd(0.4, 0.9)
     b.cable(P['rubber'], a, c, sag, 0.008, 10, 3)
     for k in range(1, 16):
@@ -158,18 +176,31 @@ for i in range(7):
 fab = CLOTH('clubfab', '#20302e', finish=dict(sss=0.7))
 for i in range(10):
     with b.at(b.rnd(-7, 9), 2.9, b.r.choice([-4, 0, 4]) + 0.2, b.rnd(-0.5, 0.5)): pr.drape(b, fab, b.rnd(0.4, 1.0), 1.3, 3, 0.05, 0, i)
-for x, z in LY['pillars']:
-    for s in (-1, 1): b.box(teal, x + s * 0.1, 2.4, z + 0.27, 0.03, 1.8, 0.03)
 # a row of blinders over the stage
 for i in range(8):
     x = -3.5 + i
     with b.at(x, 4.4, -7.6, rx=PI / 2 - 0.3): b.cyl(iron, 0, -0.2, 0, 0.2, 0.3, 10); b.cyl(E('lens', '#ffffff', 3), 0, 0.1, 0, 0.17, 0.01, 10)
 truss((-4.5, 4.7, -7.6), (4.5, 4.7, -7.6))
 # flyers pasted on the walls
-for i in range(30):
+for i in range(12):
     fx = b.r.choice([b.rnd(-11, -3.6), b.rnd(-0.4, 10.5)])
     with b.at(fx, b.rnd(1.2, 2.6), 8.97 - i * 0.0005, PI, rz=b.rnd(-0.2, 0.2)):
         b.panel(PAPER(), 0, 0, 0, 0.3, 0.4, cell(b.r.choice([9, 0, 3, 4, 12])))
+
+# A screen of dark timber posts and a lintel that the opening shot tracks past.
+timber = L('wood_dark', 'clubpost', tint='#2a2420')
+for x, z in LY['posts']:
+    b.on(timber, x, 0, z, 0.5, 3.4, 0.5); b.on(iron, x, 0, z, 0.56, 0.2, 0.56)
+(ax, az), (cx, cz) = LY['posts'][0], LY['posts'][-1]
+b.box(timber, (ax + cx) / 2, 3.5, (az + cz) / 2, math.hypot(cx - ax, cz - az) + 0.6, 0.35, 0.5, yaw=-math.atan2(cz - az, cx - ax))
+# A cluster of green-shaded pendants over the middle of the floor.
+gx, gz = LY['pendants']
+b.cyl(iron, gx, 3.5, gz, 0.9, 0.05, 16); b.rod(iron, (gx, 3.5, gz), (gx, H, gz), 0.03)
+for i in range(7):
+    a = i * 2 * PI / 6; r = 0.75 if i < 6 else 0; x, z, y = gx + math.cos(a) * r, gz + math.sin(a) * r, 3.0 + (i % 2) * 0.15 - (0.2 if i == 6 else 0)
+    b.rod(iron, (x, y + 0.2, z), (x, 3.5, z), 0.008, 3)
+    b.lathe(E('club_teal', '#30e0b0', 0.3), [(0.24, 0), (0.2, 0.1), (0.08, 0.2), (0.03, 0.24)], x, y, z, 14)
+    b.ball(E('lens', '#ffffff', 3), x, y + 0.02, z, 0.08, 8)
 
 # ---- construction joints, fixings, wear and litter
 import random
@@ -196,7 +227,7 @@ for i, z in enumerate((4.2, 7.4)):
 for i, z in enumerate((-4.4, -1.1, 2.6 + 0.0, 5.8)):
     if i != 2: decal(b, ['rust', 'drip', 'drip', 'poster'][i], 11.49, [1.6, 4.4, 0, 1.5][i], z, 0.5, 1.4 if i < 3 else 0.65, -PI / 2)
 decal(b, 'drip', 11.49, 4.4, 1, 3, 2, -PI / 2); decal(b, 'crack', 11.49, 4.6, 6, 1.6, yaw=-PI / 2)
-decal(b, 'rust', px - 0.425 + 0.07, 2.2, pz, 0.6, 1.4, -PI / 2); decal(b, 'poster', px, 1.6, pz + 0.356, 0.5, 0.65); decal(b, 'drip', px, 0.8, pz - 0.356, 0.6, 0.9, PI)
+decal(b, 'poster', px, 1.6, pz + 0.356, 0.5, 0.65)
 for i in range(14): floor_decal(b, ['oil', 'crack', 'damp', 'gum', 'crack2', 'patch'][i % 6], R.uniform(-8, 11), 0.012 + i * 0.0003, R.uniform(-6, 8), R.uniform(1.2, 2.4), yaw=R.uniform(0, 6))
 floor_decal(b, 'gum', -8.6, 0.013, 0, 1.2, 6); floor_decal(b, 'dirt', -2, 0.013, 10.5, 2.2, 3)
 decal(b, 'poster', -3.19, 1.6, 10.4, 0.7, 0.9, PI / 2); decal(b, 'poster', -3.19, 1.7, 11.3, 0.7, 0.9, PI / 2, 0.06); decal(b, 'tag', -0.81, 1.6, 10.8, 2, 1.5, -PI / 2)

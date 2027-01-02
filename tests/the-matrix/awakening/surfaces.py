@@ -546,6 +546,7 @@ def detail():
 if __name__ == '__main__':
     import decals; decals.register(sys.modules[__name__])
     import scansets; scansets.register(sys.modules[__name__])
+    import geartex; geartex.register(sys.modules[__name__])
     want = sys.argv[1:]
     old = {}
     if os.path.exists(LIST):

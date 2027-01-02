@@ -41,7 +41,7 @@ export const DRESSING = {
   'awk-booth': { replace: true, theme: 'street', density: 0.8, clutter: 0.6, budget: 9000, maxDecals: 140, area: [-16, -1, -12, 10, 8, 90], avoid: ['a_board', 'planter', 'cart', 'news_box'],
     keepOut: [solid([[7, 0, -2], [7, 0, 62]], 1.4), [6, -1, -3, 10, 3, 4], clear([0, -1, 54, 9.1, 3, 70]), solid([[-7, 0, 100], [-3, 0, 80], [5, 0, 64]], 3)] },
   'awk-club': { replace: true, theme: 'club', density: 0.6, clutter: 0.6, budget: 7000, maxDecals: 100, layers: { runs: false, ceil: false, 'decals.mid': 0.6 },
-    keepOut: [{ at: [8.96, 0, 5.72], r: 2.2, h: 3 }, solid([[2.5, 0, 1.5], [8.5, 0, 5.4]], 1), solid([[-2, 0, 11], [-1, 0, 2]], 1.1), [-9.3, -1, -3, -7.5, 2, 2]] },
+    keepOut: [{ at: [8.96, 0, 5.72], r: 2.2, h: 3 }, solid([[2.5, 0, 1.5], [8.5, 0, 5.4]], 1), solid([[-2, 0, 11], [-1, 0, 2]], 1.1), [-4, -1, 2, 1, 4, 3.6], [-9.3, -1, -3, -7.5, 2, 2]] },
   'awk-office': { replace: true, theme: 'office', density: 0.7, clutter: 0.7, budget: 9000, maxDecals: 100, area: [-20.5, -1, -12.5, 20.5, 4, 12.5],
     lanes: [lane([-10, 0, 7.4], [12, 0, 7.4], 1), lane([-13, 0, -3], [-13, 0, 7], 0.8), lane([-9, 0, -10.4], [10, 0, -10.4], 1)], layers: { 'decals.ceil': 0.4, ceil: false }, avoid: ['desk_lamp', 'desk_phone', 'filing_cabinet', 'sign_exit'],
     keepOut: [cell(NEO_CELL), cell(HIDE_CELL), cell(HIDE2_CELL), clear([-20.5, -1, -12.5, -11.9, 4, -3.9], 'all'), [14.4, -1, -12.5, 20.5, 4, -5.9], [-5, -1, 8, 5, 3, 12]] },
