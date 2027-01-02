@@ -39,7 +39,7 @@ export function isCharacter(o) {
 
 export function installHook(renderer, globals, lib) {
   installChunks();
-  const state = { q: null, key: '', gen: 0, target: null, scene: null, kept: [], units: 0 };
+  const state = { around: null, q: null, key: '', gen: 0, target: null, scene: null, kept: [], units: 0 };
   const base = THREE.Material.prototype;
 
   function definesFor(m, h) {
@@ -145,7 +145,7 @@ export function installHook(renderer, globals, lib) {
   }
 
   const draw = renderer.renderBufferDirect;
-  renderer.renderBufferDirect = function (camera, scene, geometry, material, object, group) {
+  const hooked = function (camera, scene, geometry, material, object, group) {
     let h = material[HOOK];
     if (h === undefined || (!h.skip && (h.key !== state.key || material.onBeforeCompile !== h.fn))) {
       // materials living in somebody else's offscreen scene keep stock lighting
@@ -167,6 +167,10 @@ export function installHook(renderer, globals, lib) {
     }
     if (h.card && h.card !== CARD.glow) state.wantDepth?.();
     return draw.call(this, camera, scene, geometry, material, object, group);
+  };
+  // `state.around` may adjust single draws during shadow and reflection passes.
+  renderer.renderBufferDirect = function (camera, scene, geometry, material, object, group) {
+    return state.around ? state.around(hooked, this, camera, scene, geometry, material, object, group) : hooked.call(this, camera, scene, geometry, material, object, group);
   };
   const pre = root => root.traverse(o => { const m = o.material; if (!m) return; if (Array.isArray(m)) m.forEach(x => x && !(x[HOOK]?.skip) && hook(x, o)); else if (!m[HOOK]?.skip) hook(m, o); });
   const rekey = () => { if (state.q) state.key = state.q.tier + (state.q.detail ? '' : state.ll ? 'l' : '') + (state.gen ? '#' + state.gen : ''); };

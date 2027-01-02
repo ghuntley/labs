@@ -66,6 +66,18 @@ export const TUNE = {
   // Lights.
   lightFadeSec: 0.25,          // fade when a light enters or leaves the active set
   flashDecayPow: 2,
+  // Severe light trimming on low and medium (lightshare.js). Shares are of a light's own range.
+  trimMild: 0.6,               // the median light keeps at least this: the plain trim stands
+  trimSevere: 0.42,            // keeps this or less: floors are separated and the cut is shared
+  trimLayerM: 2.5,             // thinnest layer of the grid
+  trimLayerSpanM: 4,           // lights spread over less height than this stay in one layer
+  trimBias: 0.3,               // how much longer stronger lights hold their range (0 = all alike)
+  trimCharsHold: 2,            // lights for characters only give up range this many times slower
+  trimReach: 1.4,              // a spot resists ending nearer than this multiple of its target's distance
+  trimReachHold: 1.6,
+  trimKeepPlain: 0.9,          // below this share of what the plain trim gave, a light resists too
+  trimKeepHold: 2.5,
+  trimEaseSec: 0.4,            // time over which ranges grow back after a change
   specularLimit: 16,           // exposed brightness at which highlights from lamps roll off
   charSpecularLimit: 0.7,      // ceiling for lamp highlights on characters (exposed)
   charLightLimit: 1.6,         // ceiling for lamp light on characters (exposed irradiance / pi)
@@ -82,6 +94,21 @@ export const TUNE = {
   // Character fill.
   charFill: true,
   charFillScale: 1,
+
+  // Characters in shadow maps and reflections on low and medium (figures.js).
+  // Distances are metres as seen through a 50 degree lens.
+  figCloseM: 3,                // nearer than this a face casts its shadow at full detail
+  figMidM: 7, figMidExtraM: 4.5, // beyond this the coarsest body casts (leads, extras)
+  figFineTexelM: 0.03,         // shadow texels larger than this cannot show a full-detail face
+  figCoarseTexelM: 0.05,       // nor anything finer than the coarsest body
+  figPropShadowM: 0.15,        // radius under which held props cast nothing from afar
+  figCrowd: 6, figCrowdLow: 4, // more casters than this and distant extras are limited
+  figKeepNearM: 7, figKeepNearLowM: 5,       // extras nearer than this always cast
+  figFarCasters: 3, figFarCastersLow: 1,     // how many of the others may
+  figFarM: 25, figFarLowM: 14,
+  figFloorNearM: 5,            // leads nearer than this keep a medium body in floor reflections
+  figMirrorNearM: 6,           // in clear mirrors, faces nearer than this keep eyes and glasses
+  figPropFloorM: 0.3, figPropMirrorM: 0.12,  // radius under which held props are not reflected
 
   // Lightning in storm skies.
   lightningMinGapSec: 5, lightningMaxGapSec: 13, lightningSec: 0.9,

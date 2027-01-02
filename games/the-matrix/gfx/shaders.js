@@ -35,7 +35,8 @@ export const G = {
   EXT1: 27,   // atmosphere cards (see cards.js)
   EXT2: 28,
   EXT3: 29,
-  COUNT: 30,
+  LAYERS: 30, // light grid layers: base height, 1/height, index of the last (0 = flat grid)
+  COUNT: 31,
 };
 // Shadow atlas: tiles 0..2 are sun cascades, the rest spots. Per tile: mat4, atlas rect, params.
 export const SH_TILES = 7, SH_STRIDE = 6, SH_SPOT0 = 3;
@@ -105,7 +106,9 @@ int mxCell(vec3 wp){
   vec2 c = floor((wp.xz - MX_GRID.xy) * MX_GRID.z);
   float n = MX_GRID.w;
   if (c.x < 0.0 || c.y < 0.0 || c.x >= n || c.y >= n) return -1;
-  return (int(c.y) * int(n) + int(c.x)) * int(MX_LIGHTS.y);
+  int at = int(c.y) * int(n) + int(c.x);
+  if (MX_LAYERS.z > 0.5) at += int(clamp(floor((wp.y - MX_LAYERS.x) * MX_LAYERS.y), 0.0, MX_LAYERS.z)) * int(n) * int(n);
+  return at * int(MX_LIGHTS.y);
 }
 vec4 mxCellFetch(int t){ return texelFetch(mxLights, ivec2(t % ${LIGHT_TEX_W}, ${LIGHT_ROWS} + t / ${LIGHT_TEX_W}), 0); }
 float mxAtten(float d2, float range, float rad){

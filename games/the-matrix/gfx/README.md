@@ -60,7 +60,7 @@ Extra ids beyond `MATERIALS`: `tile_check granite_dark water puddle gold paint v
 - Materials named `lib_<id>` or `lib_<id>__<tag>` are swapped for library materials. Their glTF extras accept every param above, plus `own: 1` for a per-model copy (found in `root.userData.mx.own[name]`) and `vcol: 1` to multiply by vertex colours.
 - Other materials are left untouched.
 - Lightmaps: scene extras `lm`, `lm_range`, node extra `lm: 1`, UVs in TEXCOORD_1. `lm_sun: 1` says the sun is in the bake.
-- Node extras: `noshadow`, `norecv`, `nogi`, `fixed`, `refl` (planar reflector), `mx_detail` (hidden below that `q.detail`), `shadow2` (two-sided shadow), `mx_inst` (repeated nodes become instances), `vbake`, `masks`. `col_*` nodes are hidden.
+- Node extras: `noshadow`, `norecv`, `nogi`, `norefl` (left out of planar reflections), `fixed`, `refl` (planar reflector), `mx_detail` (hidden below that `q.detail`), `shadow2` (two-sided shadow), `mx_inst` (repeated nodes become instances), `vbake`, `masks`. `col_*` nodes are hidden.
 - Marker nodes with JSON extras `mx_light`, `mx_volume`, `mx_probe` create lights, volumes and probes. Scene extras `mx_lights`, `mx_volumes`, `mx_probes` take arrays; `gi` names a baked probe grid.
 
 Options: `materials: {name: 'other_id' | {params} | Material}`, `params` (applied to all library materials), `own: [names]`, `shadow: false`, `lightmap: false | 'file'`, `lightmapIntensity`, `markers: false`, `instance: false`, `gi: false`, `keep: true` (never evict from the asset cache).
@@ -98,6 +98,8 @@ Every field is optional. The same fields work as overrides in `g.look(id, overri
 | `shadowRange`, `cascades`, `spotShadows`, `near`, `far` | Shadow distance, reserved shadowed spots, camera planes. |
 | `code`, `pulse` | Code vision and alarm pulsing. |
 | `fxShare` | Scales how much placed lights count toward `R.fxLight`; `0` leaves them out. See [Lights](#lights). |
+| `shareTrim` | `false` keeps the plain trim for crowded lights in this set. See [Lights](#lights). |
+| `leanFigures`, `figureShadows` | `leanFigures: false` draws characters in full in shadow and reflection passes. `figureShadows: false` only lifts the limit on distant extras' shadows. See [Characters in shadows and reflections](#characters-in-shadows-and-reflections). |
 
 The `code` and `construct` looks ignore a set's own sun, sky, fog and exposure. A set whose own `look` is that one keeps its exposure and grade settings (`exposure`, `key`, `ev`, `autoExposure`, `adapt`, `levels`, `range`, `grade`), and under `construct` its sun. `alarm` ignores a set's ambient and grade.
 
@@ -181,7 +183,13 @@ Extras: `flicker` (`'fire' 'candle' 'fluorescent' 'pulse' 'strobe' 'beacon' 'tv'
 
 The result is an Object3D. Animate `intensity`, `color`, `position`, `distance`, `visible`, `target.position` freely. It also has `set(desc)`, `lookAt(x,y,z)` and `remove()`. Dozens of lights are fine; the most relevant are drawn each frame.
 
-At most 8 lights overlap one spot on `medium` (6 on `low`, 12 on `high`, 16 on `ultra`). Beyond that every range in the set is shortened. The grid is flat, so lights on floors above one another count together. Keep ranges tight, and merge clusters of small lamps into one. Auto exposure makes up for most of what is lost. With fixed exposure (`autoExposure: false`) `low` and `medium` allow 12, as `high` does.
+At most 8 lights overlap one spot on `medium` (6 on `low`, 12 on `high`, 16 on `ultra`). Beyond that every range in the set is shortened, each to where its light falls to one shared level. The grid is flat, so lights on floors above one another count together. Keep ranges tight, and merge clusters of small lamps into one. Auto exposure makes up for most of what is lost. With fixed exposure (`autoExposure: false`) `low` and `medium` allow 12, as `high` does.
+
+When that would leave the median light on `low` or `medium` with less than 60% of its range, a second scheme takes over gradually, fully at 42%:
+
+- The grid is split into layers at least 2.5 m thick, so lights on floors far apart no longer compete. Spots claim only the cells their cone reaches.
+- Only lights that crowd the same place give up range, each in proportion to its own. Stronger lights, `only: 'chars'` lights, lights with `priority` above 1 and spots that would fall short of their `target` give up less.
+- `env.shareTrim: false` keeps the plain scheme. `high` and `ultra` always use it.
 
 `fxShare` (default 1) scales how much a light counts toward the light estimate effects read from `R.fxLight`. `0` or `false` leaves it out; its bounce light still counts. Use it for strong downlights that would make dust and smoke glow. `env.fxShare` scales all lights of a set, and native lights take `userData.fxShare`. Setting `light.fxOwned = true` also leaves a light out and keeps working.
 
@@ -192,6 +200,7 @@ Native three.js point and spot lights present when the set is built are drawn th
 ## Reflections, probes, volumes
 
 - `R.addReflector(mesh, {strength, normal, tolerance, distort, mirror, priority})` or `R.addReflector({y} | {pos, normal, size})`. One plane is live at a time. Polished and wet library floors and mirrors are found automatically. Returns `{enabled, strength, update(), remove()}`.
+- `object.userData.noReflect = true` (or the glTF extra `norefl`) leaves an object and its children out of planar reflections on every tier. It is still drawn and still casts shadows. The flag is read every frame.
 - `R.addProbe({pos, box: [x0,y0,z0,x1,y1,z1] | size, intensity})` captures reflections, box projected when bounded. Returns `{refresh(), remove()}`.
 - `R.addVolume(desc)` returns `{intensity, enabled, set(desc), remove()}`.
   - `type: 'fog' | 'sphere'`: `pos` + `size` or `box` or `radius`, `density`, `color`, `noise`, `wind`, `lit`, `emit`.
@@ -200,6 +209,17 @@ Native three.js point and spot lights present when the set is built are drawn th
   - `type: 'holes'`: beams through bullet holes, plus `grid: [x,y]`, `fill`.
   - `follow`: an Object3D to move with.
 - `R.rebake()` recomputes bounce light and probes after big changes. `R.lightAt(pos, normal)` returns irradiance there.
+
+## Characters in shadows and reflections
+
+On `low` and `medium`, characters passed as `R.render({figs})` are drawn more cheaply outside the main view. The shell passes its figures; without a list, top-level `fig:*` groups are used.
+
+- Shadow maps get a coarser level of detail. Faces within 3 m keep full detail where the shadow map can show it. Beyond 7 m (4.5 m for extras), out of view, and in coarse cascades the coarsest level is used. Weapons switch to their stand-in model.
+- With more than 6 characters casting (4 on `low`), extras beyond 7 m (5 m) are limited to the nearest 3 (1). The player, co-op partners, allies, named characters and bosses always cast.
+- Reflections get coarser bodies without eyes, mouths, lashes or small held props. Clear mirrors keep eyes and glasses on nearby faces.
+- Nothing is switched on that set code switched off, and no part is drawn finer than its owner chose. A figure whose meshes have their own `onAfterShadow` hook is left to that code, and a set that manages its casters that way keeps its own selection.
+
+Opt out with `fig.root.userData.keepDetail = true` for one figure, `fig.root.userData.ownShadows = true` to tell the renderer the set chooses casters itself, `userData.noReflect = false` on a part or held prop to keep it in reflections, or `env.leanFigures` and `env.figureShadows`. Distances and counts are in `tuning.js`.
 
 ## Post channels
 
@@ -243,7 +263,7 @@ You may keep library materials and their clones across chapters. Their textures 
 
 ## Quality
 
-Tiers `min low medium high ultra`. `R.q` has the contract fields plus `maxLights`, `perCell`, `texBudget`, `keep`, `probes`, `handheld` and `env`. `?gfx=noao,novol,nossr,norefl,nogi,nobloom,nodof,nomblur,noaa,nograin,noexp,nofill,nolevels,nolimits,nocards,nogov` switches features off for comparison. Tunables live in `tuning.js` (`R.tune`).
+Tiers `min low medium high ultra`. `R.q` has the contract fields plus `maxLights`, `perCell`, `texBudget`, `keep`, `probes`, `handheld` and `env`. `?gfx=noao,novol,nossr,norefl,nogi,nobloom,nodof,nomblur,noaa,nograin,noexp,nofill,nolevels,nolimits,nocards,nogov,nofig,noshare` switches features off for comparison. Tunables live in `tuning.js` (`R.tune`).
 
 With `auto`, a governor lowers resolution and then the tier, never below `low`. A steady 30 Hz that does not respond to lower resolution is taken as a frame cap (iOS Low Power Mode, battery savers) and accepted.
 

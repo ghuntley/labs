@@ -14,6 +14,7 @@ import { createSky, SKIES } from './sky.js';
 import { createProbes } from './probes.js';
 import { createReflections, meshPlane } from './reflect.js';
 import { createVolumes } from './volumes.js';
+import { createFigures } from './figures.js';
 import { createPost } from './post.js';
 import { createModelLoader } from './model.js';
 import { resolveLook, LOOK_DEFS, merge } from './looks.js';
@@ -53,6 +54,9 @@ export async function createRenderer(canvas, o = {}) {
   const hook = installHook(renderer, globals, lib); hook.state.scene = scene; hook.state.units = caps.units;
   const lights = createLights(R, globals), shadows = createShadows(R, globals), gi = createGI(R, globals), sky = createSky(R);
   const probes = createProbes(R, globals), refl = createReflections(R, globals), vols = createVolumes(R, globals), post = createPost(R, globals);
+  const figures = createFigures(R, fn => { hook.state.around = fn; });
+  shadows.figures = refl.figures = figures;
+  shadows.suspend = refl.suspend;
   hook.state.target = () => post.target;
   probes.measure = tex => post.measureCube(tex);
   const rig = new THREE.Group(); rig.name = 'mx:rig'; rig.add(lights.group, sky.mesh); scene.add(rig);
@@ -421,13 +425,13 @@ export async function createRenderer(canvas, o = {}) {
     const t = globals.get(G.TIME), code = t[3]; t[3] = 0;
     const m2 = globals.get(G.MISC2), ssr = m2[0]; m2[0] = 0; refl.disable();
     const camSave = camera.position.clone(), qSave = camera.quaternion.clone();
-    const pc = probes.capturing;
+    const pc = probes.capturing, figs = shadows.figures; shadows.figures = null;
     if (pc) { camera.position.copy(pc); camera.updateMatrixWorld(); }
-    lights.snap = true; lights.update(camera, 0, 0, shadows.assign(lights, camera, 0), true);
+    lights.snap = true; lights.shareTrim = S.env.shareTrim !== false; lights.update(camera, 0, 0, shadows.assign(lights, camera, 0), true);
     shadows.update(camera, true);
     const disc = sky.U.sk.value.y; sky.U.sk.value.y = Math.min(disc, 2);
     try { fn(); } finally {
-      sky.U.sk.value.y = disc;
+      sky.U.sk.value.y = disc; shadows.figures = figs;
       for (const c of hidden) c.visible = true;
       t[3] = code; m2[0] = ssr; camera.position.copy(camSave); camera.quaternion.copy(qSave); camera.updateMatrixWorld();
       lights.snap = true; forceCut = true;
@@ -763,6 +767,7 @@ export async function createRenderer(canvas, o = {}) {
     probes.update(camera.position);
     const shadowed = shadows.assign(lights, camera, clock);
     if (cut) lights.snap = true;
+    lights.shareTrim = S.env.shareTrim !== false; lights.easeDt = rdt;
     lights.update(camera, dt, clock, shadowed);
     shadows.update(camera, cut);
     vols.update();
@@ -773,6 +778,8 @@ export async function createRenderer(canvas, o = {}) {
     updateFxLight(st);
 
     renderer.info.reset();
+    figures.env = S.env;
+    figures.update(f.figs, f.g, camera, cut, !shadows.queued() && !(refl.list.length && R.q.refl));
     if (refl.list.length && R.q.refl) {
       const s2 = globals.get(G.MISC2), keep = s2[0]; s2[0] = 0;
       refl.render(camera); s2[0] = keep;
@@ -789,7 +796,7 @@ export async function createRenderer(canvas, o = {}) {
     renderer.setRenderTarget(post.target);
     renderer.clear();
     fxBuf.inMain = true; fxBuf.n++;
-    try { renderer.render(scene, camera); } finally { fxBuf.inMain = false; globals.set(G.EXT3, 1, 1, 0, 0); }
+    try { renderer.render(scene, camera); } finally { figures.done(); fxBuf.inMain = false; globals.set(G.EXT3, 1, 1, 0, 0); }
     renderer.setRenderTarget(null);
     hook.retain();
     stats.calls = renderer.info.render.calls; stats.tris = renderer.info.render.triangles;
@@ -943,7 +950,7 @@ export async function createRenderer(canvas, o = {}) {
       canvas?.removeEventListener?.('webglcontextlost', onLost); canvas?.removeEventListener?.('webglcontextrestored', onRestored);
       renderer.dispose();
     },
-    debug, sys: { lights, shadows, gi, sky, probes, refl, vols, post, lib, hook, globals, gov, get set() { return S; }, get state() { return cur; } },
+    debug, sys: { lights, shadows, figures, gi, sky, probes, refl, vols, post, lib, hook, globals, gov, get set() { return S; }, get state() { return cur; } },
   });
   R.fxScene = getSceneBuffers;
 

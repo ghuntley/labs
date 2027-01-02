@@ -46,11 +46,15 @@ export function createShadows(R, globals) {
     if (pending.length && scene === R.scene && atlas) {
       const list = pending; pending = [];
       const auto = sm.autoUpdate, en = sm.enabled; sm.autoUpdate = true; sm.enabled = true;
-      for (const t of list) {
-        clearing = t.rect; t.light.shadow.needsUpdate = true;
-        try { stock.call(sm, [t.light], scene, camera); } finally { clearing = null; }
-        upload(t);
-      }
+      // These may be drawn from inside the mirrored pass; what that pass leaves out still casts.
+      const resume = S.suspend?.();
+      try {
+        for (const t of list) {
+          clearing = t.rect; t.light.shadow.needsUpdate = true;
+          try { S.figures?.shadow(t); stock.call(sm, [t.light], scene, camera); } finally { clearing = null; S.figures?.end(); }
+          upload(t);
+        }
+      } finally { resume?.(); }
       sm.autoUpdate = auto; sm.enabled = en;
       S.ready = true;
       globals.get(G.SUN)[3] = S.sun.every(t => t.drawn) ? S.sun.length : 0;
@@ -191,6 +195,7 @@ export function createShadows(R, globals) {
       }
       return S.shadowed;
     },
+    queued: () => pending.length > 0,
     // Draw queued tiles now, outside a scene render.
     flush(camera) {
       if (!pending.length) return;

@@ -197,6 +197,7 @@ export function createModelLoader(R, lib) {
       n.castShadow = o.shadow !== false && !f.noshadow && !glassy;
       n.receiveShadow = !f.norecv;
       if (f.nogi || f.noGI) n.userData.noGI = true;
+      if (f.norefl || f.noReflect) n.userData.noReflect = true;
       if (f.fixed) n.userData.fixed = true;
       if (cfg && !n.userData.surface) n.userData.surface = cfg.surf;
       if (f.refl && o.markers !== false) info.refl = (info.refl || []).concat([[n, f.refl]]);
