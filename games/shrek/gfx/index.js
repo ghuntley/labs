@@ -13,6 +13,7 @@ import { createSky, HDRIS } from './sky.js';
 import { createLights } from './lights.js';
 import { createPost } from './post.js';
 import { createReflections } from './reflect.js';
+import { createShotLight } from './shotlight.js';
 import { createBounce, setAlbedo, albedoOf } from './bounce.js';
 import { terrainOf } from '../engine/terrain.js';
 import { collider } from '../engine/world.js';
@@ -109,6 +110,12 @@ export async function createRenderer(canvas, o = {}) {
   let from = null, to = null, blendT = 1, blendDur = 0, envAge = 0, def = null, setRoot = null, world = null, floorY = 0, fresh = true, frame = 0;
   let focusNow = 6, blurNow = 0, lastClock = null, giDirty = false, over = {};
   const amb = { sky: [0, 0, 0], ground: [0, 0, 0] }, sunCol = new THREE.Color();
+  const rigOf = () => over.rig ?? R.env.rig;
+  const shotRig = createShotLight(R, { lights, gi, shafts, amb,
+    rigOff: () => rigOf() === false,
+    rigScale: () => { const v = rigOf()?.level, m = MOODS[R.lightId]?.rig?.level ?? .8; return typeof v === 'number' ? v / m : 1; } });
+  R.shotInfo = shotRig.info; R.shotRig = shotRig;
+  R.shotLight = d => { shotRig.set(d); return shotRig.info; };
 
   // ---------------------------------------------------------------- look
   function applyLook(L) {
@@ -140,7 +147,7 @@ export async function createRenderer(canvas, o = {}) {
     const cap = Math.min(1, sl * TUNE.charFillMax / fl), tie = TUNE.charFillTie;
     set3(U.gFill, L.fill.map((v, i) => (v * (1 - tie) + scn[i] / sl * fl * tie) * cap * 1.6 * TUNE.charFill * ch), .6 * ch);
     set3(U.gRim, L.rim.map(v => v * .55 * TUNE.charRim * ch), 3.2);
-    U.gKey.value.set(-.55, .55, .63, ch);
+    U.gKey.value.w = ch;
     U.gChar.value.set(L.charK, L.charKnee, .55, .35);
     // In dim moods characters keep their own exposure, whatever it takes to show the dark set around them.
     const rig = ch * L.rig, lvl = L.rigLevel * L.charK / L.exposure;
@@ -362,7 +369,7 @@ export async function createRenderer(canvas, o = {}) {
       for (const pr of cubeProbes) pr.capture();
     },
     clearSet(root) {
-      lights.clear(); shafts.length = 0; hazes.clear(); refl.clear(); gi.clear();
+      shotRig.clear(); lights.clear(); shafts.length = 0; hazes.clear(); refl.clear(); gi.clear();
       for (const pr of cubeProbes.splice(0)) pr.dispose();
       setRoot = def = world = R.world = R.g = null; R.underGlow = null; R.underAt = null; R.underBox = null; R.setAlbedo = null; dropCover();
     },
@@ -443,7 +450,7 @@ export async function createRenderer(canvas, o = {}) {
 
       // characters
       // figures may fill in detail or swap materials later, so look again now and then
-      if (f.figures) for (const e of f.figures.values()) { const r = e.fig?.root; if (r && (!tagged.has(r) || frame % 45 === 0)) tagged.set(r, tagFigure(r)); }
+      if (f.figures) for (const e of f.figures.values()) { const r = e.fig?.root; if (r && (!tagged.has(r) || frame % 45 === 0)) { tagged.set(r, tagFigure(r)); shotRig.adopt(e.fig); } }
 
       shadows(f);
       const ua = R.underAt; if (ua) U.gEmber2.value.set(ua[0], ua[1], ua[2], Math.max(25, ua[2] * .5)); else U.gEmber2.value.z = 0;
@@ -455,12 +462,11 @@ export async function createRenderer(canvas, o = {}) {
       }
       camera.getWorldDirection(fwd); focusPt.copy(camera.position).addScaledVector(fwd, Math.min(f.focus || 6, 20));
       lights.update(dt, camera, focusPt, cut, usePost ? L.halo : 0, L);
-      if (L.rig > 0) {
-        // the rig's key comes from the side the scene's own key is on
-        tmpV.copy(lightDir).transformDirection(camera.matrixWorldInverse);
-        if (cut) rigSide = tmpV.x > .1 ? 1 : -1;
-        U.gKey.value.set(.7 * rigSide, .55, .45, U.gKey.value.w); tmpV.set(U.gKey.value.x, U.gKey.value.y, U.gKey.value.z).normalize(); U.gKey.value.set(tmpV.x, tmpV.y, tmpV.z, U.gKey.value.w);
-      }
+      renderer.info.reset(); for (const k in passes) passes[k].calls = passes[k].tris = 0;
+      enter('shadow');
+      try { shotRig.update(f, Math.max(rdt, el > rdt ? el : 0), cut, focusPt, over.shotLight !== undefined ? over.shotLight : R.env.shotLight, def?.look?.shotLight ?? f.g?.env?.sets?.[def?.id]?.look?.shotLight); }
+      catch (e) { if (!shotRig.failed) { shotRig.failed = true; console.error('gfx: shot light', e); } shotRig.clear(); }
+      enter(null);
       let nb = 0;
       if (L.beam > 0 && shafts.length) {
         const near = shafts.length > 4 ? [...shafts].sort((a, b) => a.b.distanceToSquared(focusPt) - b.b.distanceToSquared(focusPt)) : shafts;
@@ -475,7 +481,6 @@ export async function createRenderer(canvas, o = {}) {
 
       const exposure = L.exposure * Math.max(0, 1 + (p.exposure || 0)); R.exposure = exposure;
       const flash = (p.flash || 0) * (R.settings.flash ?? 1);
-      renderer.info.reset(); for (const k in passes) passes[k].calls = passes[k].tris = 0;
       enter('main');
 
       if (!usePost) {
@@ -526,14 +531,14 @@ export async function createRenderer(canvas, o = {}) {
       }
       const cs = cascades(), sm = cs[cs.length - 1];
       post.render({ camera, look: L, post: p, dt: rdt, cut, focus: focusNow, blur: blurNow, sunDir: lightDir, sunCol, shadow: sm?.shadow.map ? (cs[0].shadow.map && nearR > 6 && L.interior ? cs[0].shadow : sm.shadow) : null,
-        volRange: L.interior ? 30 : 50, shafts: shaftOut, halos: lights.halos, haze: hazeOut, time: R.time, exposure, flash });
+        volRange: L.interior ? 30 : 50, subject: shotRig.active, shafts: shaftOut, halos: lights.halos, haze: hazeOut, time: R.time, exposure, flash });
       enter(null); fresh = false;
     },
     async ready() { await Promise.all([lib.ready(), to && sky.load(to)]); if (sky.dirty) sky.bake(); if (giDirty && gi.grid) { giDirty = false; gi.bake(giLight(), true); } gi.flush(); gi.update(1); },
     trim() { lib.trim(1); refl.free(); renderer.renderLists.dispose(); },
     // `calls` and `tris` count the main pass, which is what set budgets measure; `total` adds shadows, reflections and post.
     stats: () => ({ calls: passes.main.calls, tris: passes.main.tris, total: { calls: info.calls, tris: info.triangles }, passes: Object.fromEntries(Object.entries(passes).map(([k, v]) => [k, { ...v }])), tier: R.tier, scale: +dyn.toFixed(2), programs: renderer.info.programs?.length, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures, light: R.lightId, ...lib.count() }),
-    dispose() { post.free(); refl.free(); grabRT?.dispose(); depthCopy?.dispose(); gi.clear(); renderer.dispose(); },
+    dispose() { shotRig.dispose(); post.free(); refl.free(); grabRT?.dispose(); depthCopy?.dispose(); gi.clear(); renderer.dispose(); },
   });
   function measure() {
     try {
@@ -542,7 +547,6 @@ export async function createRenderer(canvas, o = {}) {
     } catch { R.setAlbedo = null; }
     return R.setAlbedo;
   }
-  let rigSide = -1;
   let cover = null;
   function dropCover() { cover?.dispose(); cover = null; U.gCoverMap.value = open; U.gCover2.value.z = 0; }
   function buildCover(d) {

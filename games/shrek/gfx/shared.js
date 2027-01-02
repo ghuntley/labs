@@ -1,6 +1,7 @@
 // Uniforms and GLSL shared by every lit surface, the sky, water and particles.
 import * as THREE from '../vendor/three.module.min.js';
 
+export const SHOT_N = 3, SHOT_W = 10;
 const v4 = (x = 0, y = 0, z = 0, w = 0) => ({ value: new THREE.Vector4(x, y, z, w) });
 
 // Each vec4 packs related values; the GLSL names below say what they hold.
@@ -16,7 +17,7 @@ export const U = {
   gFog4: v4(2, 0, 0, 0),       // x low mist height, y mist noise, z glow of the pit in the air above it
   gRim: v4(0, 0, 0, 3),        // rgb character rim, w power
   gFill: v4(0, 0, 0, 0),       // rgb character fill, w wrap
-  gKey: v4(0, 0, 1, 0),        // xyz character key direction (view space), w strength
+  gKey: v4(0, 0, 1, 0),        // xyz character key direction (world space), w strength
   gDapple: v4(0, .05, 0, 0),   // x strength, y scale, z drift, w cloud shadow strength
   gCanopy: v4(0, 0, 0, 0),     // x broad canopy shade, y share of open sky, z scale, w number of openings
   gPools: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },   // openings under shafts: xy across the sun, z radius
@@ -42,6 +43,13 @@ export const U = {
   gPom: v4(16, 22, 6, .75),    // steps, reach, shadow steps, shadow strength
   gMisc: v4(1, 1, 0, 0),       // x emissive scale, y translucency scale, z night, w caustics
   gWater: v4(-1e4, 0, 0, 0),   // x water level for caustics
+  gShot: v4(0, 0, 0, 0),       // x strength of the shot rig, y subjects lit, z passing lights, w flattening of pale albedo
+  gShotS: { value: Array.from({ length: SHOT_N * SHOT_W }, () => new THREE.Vector4()) },   // per subject, see shotlight.js
+  gShotM: { value: [new THREE.Matrix4(), new THREE.Matrix4()] },   // world to key shadow
+  gShotK: { value: [new THREE.Vector4(), new THREE.Vector4()] },   // per shadow tile: x depth bias, y filter radius, z normal offset, w strength
+  gShotP: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] },   // passing lights that keep their full strength
+  gShotMap: { value: null },
+  gSlot: { value: -1 },        // per material: -1 found by place, 0 not lit, 1.. subject
   gNoise: { value: null },
   gGiA: { value: null },
   gGiB: { value: null },

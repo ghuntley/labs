@@ -40,6 +40,7 @@ env: {
   rim: 1.5 | { color, intensity }, fill: 1 | { color, intensity },   // character lighting
   charLight: 0.8,                                   // scales all light on characters
   rig: false | { tint, level, clean, lamps, under, key, flat },      // see "Dim moods"
+  shotLight: 'soft' | false | { ... },              // see "Shot light"
   under: { color: '#ff5a18', intensity: 1.5, height: 12, y: -20, cover: true },   // light from below (lava)
   ember: 1 | false | { intensity, dir },            // red glow raking across rock faces
   pitGlow: 0.5,  // glow in the air over a distant pit
@@ -51,7 +52,7 @@ env: {
 }
 ```
 
-When a scene picks a mood other than `def.light`, only `interior`, `wind`, `under`, `ember` and the sun's azimuth carry over from `def.env`, unless listed in `keep`. Put per-mood overrides in a variant's `env` or in `g.light(id, over, dur)`.
+When a scene picks a mood other than `def.light`, only `interior`, `wind`, `under`, `ember`, `shotLight` and the sun's azimuth carry over from `def.env`, unless listed in `keep`. Put per-mood overrides in a variant's `env` or in `g.light(id, over, dur)`.
 
 `g.light('sunset', {}, 20)` blends smoothly; the sun travels along an arc. For a continuous sunset chain `g.light('golden', {}, 10)` then `g.light('sunset', {}, 10)` then `g.light('moonlit', {}, 10)`.
 
@@ -61,7 +62,7 @@ Moods (`LIGHTS`): see `moods.js`.
 
 `lava`, `keep_dark`, `tower_room`, `lair`, `hearth`, `dungeon`, `bedchamber`, `windmill_night`, `cathedral`, `cathedral_dusk`, `moonlit` and `sunset` are lit for deep shade and pools of light. Leave `ambient`, `sun.intensity`, `exposure` and `key` unset in them unless the result needs adjusting.
 
-- **Character rig.** Characters keep their own exposure, so faces read without glowing. `level` sets their brightness (1 is normal), `tint` the colour of their light and `clean` (0..1) how far scene light is pulled toward it. `lamps` and `under` scale what they take from lamps and from glow below, `key` is a soft key from the camera's side, `flat` holds back pale cloth. `rig: false` lights them like the set.
+- **Character rig.** Outside staged shots characters keep a steadier exposure, so faces read without glowing. `level` sets their brightness (1 is normal), `tint` the colour of their light and `clean` (0..1) how far scene light is pulled toward it. `lamps` and `under` scale what they take from lamps and from glow below, `key` is a soft key from the direction of the scene's main light, `flat` holds back pale cloth. `level` also scales shot light. `rig: false` lights them like the set and turns shot light off unless `shotLight` is given.
 - **Dark stone.** `lava`, `keep_dark`, `tower_room` and `lair` measure the set's albedo at load and lift very dark surfaces, so a set built from near-black stone still reads. `adapt: false` turns that off for a set whose materials are already balanced; a number sets the albedo it aims for (default 0.08).
 - **Pools.** Lamps reach less far, and in `lair` strong lamps hung high (100+, over 7 m up) throw a cone downward. Each shaft lights what it lands on and spills a little around it; `light: 0` on a shaft turns that off.
 - **Pits.** On sets without terrain, floor colliders standing over the `under` height keep the glow off what stands on them, and walls beside those floors shut it out. `under: { ..., cover: false }` disables this.
@@ -76,6 +77,60 @@ Some moods rescale authored levels so that numbers written on the daylight scale
 | `cathedral_dusk` | ambient × 0.5, fog × 0.6, ambient colour pulled toward blue-violet |
 | `lava` | ambient × 0.9, sun × 1.5, under × 0.6 |
 | `keep_dark` | ambient × 0.9, sun × 1.4, key × 0.75, exposure × 0.9, ambient and fog colours pulled toward cool grey-blue |
+
+## Shot light
+
+In staged shots the renderer lights whoever the shot is about. It turns the scene's own light down on them and gives them a key from the side, a controlled fill and one restrained rim. The side, angle and colour of the key come from the strongest light of the set nearby: the sun, a torch or hearth, or a window shaft indoors. At night fires lead and the moon rims. The key's level follows the light measured at that spot part of the way, so a face in shade sits darker than one in the sun. On `medium` and up the key casts its own soft shadow across the face. The set itself is left alone.
+
+Up to three people in one shot are lit. Two who face each other are cross lit, each from the side they look toward. Donkey and Dragon are lit along their longer heads and necks. Without a description the rig works in close and medium shots and fades out in wide ones. It stays off behind the gameplay camera and on `min`.
+
+```js
+g.cam.frame('fiona', 'close', { light: 'soft' });
+g.cam.shot({ from, at, subject: 'shrek', light: { preset: 'side', side: 'left', key: 1.2, from: [4, 2, -3] } });
+g.cam.orbit('donkey', { light: false });
+g.talk('supper', { light: 'candle' });                 // or `light` on a single line
+g.cam.light({ ev: -0.5 });                             // the shot in progress
+g.cam.light({ preset: 'three', fill: 0.2 }, undefined, true);   // the rest of the scene
+env: { shotLight: { from: 'hearth', fill: 0.15 } }     // default for a set; also in g.light(id, { shotLight })
+R.shotLight('back'); R.shotLight(null);                // from view code, until the scene ends
+```
+
+Layers apply in this order, each overriding the fields it names: the mood's defaults (`shotcfg.js`), `env.shotLight`, `R.shotLight()`, the scene's light, the shot's light. A description is `false` (off), `true` (on), a number (`strength`), a preset name or an object. A shot that gives its own description is lit at any distance.
+
+Presets: `auto side back three front top under soft hard silhouette natural candle off`.
+
+| field | meaning |
+| --- | --- |
+| `preset` | One of the presets to start from. `'auto'` returns to the mood's defaults. |
+| `side` | `'left'` or `'right'` on screen. `'short'` lights the side of the face turned away, `'broad'` the near side. |
+| `angle`, `elevation` | Degrees. `angle` 0 is from the lens, 90 from the side, 180 from behind. `elevation` is above the face. |
+| `range` | `[min, max]` within which the set's light may move `angle`. |
+| `key` | Level of the key. 1 is normal for the mood. |
+| `fill` | Light on the shadow side as a share of the key. 0.15 is about 7:1, 0.3 is open daylight. |
+| `rim` | Level of the rim. 1 is the restrained default, 0 none. |
+| `color`, `fillColor`, `rimColor` | Colours. By default they come from the motivating light and the surroundings. |
+| `from` | What motivates the key: a world point, a mark, an actor or the `id` of a light. |
+| `ev` | Stops on the subject. |
+| `strength` | 0..1 blend between the scene's light and the rig. |
+| `soft`, `shadow`, `specular` | Softness of the key (1 normal), strength of its shadow (0..1 or `false`), highlight strength. |
+| `reach` | How far the key carries down the body. 1 is normal. |
+| `keep` | Share of the scene's own light left on the subject. `keepSun` and `keepAmbient` set parts of it. |
+| `motivate`, `tint`, `follow` | 0..1: how far the set's lights steer the key, how much of their colour it takes, how far its level follows theirs. |
+| `rimAngle`, `rimElevation`, `rimSide` | Rim placement. `rimSide` -1 is opposite the key, 1 the same side. |
+| `subject`, `with`, `second`, `cross` | Who to light, others to light too, their share of the key (0 for none), and `cross: false` to keep one side for all. |
+| `wide` | `true` keeps the rig at any distance. A number or `[full, none]` is the frame height, in head sizes, over which it fades (default `[9, 16]`). |
+| `play` | Share kept behind the gameplay camera. Default 0. |
+| `lock`, `track` | `lock: 'world'` holds the direction for the shot (orbits do by default). `track: true` keeps following the face, `false` ignores it. |
+| `flicker`, `fade` | Fire flicker on the key (0..1), and seconds to ease changes within a shot. Cuts are instant. |
+| `zones` | `[{ box: [x0, y0, z0, x1, y1, z1], light: {...} }]` chosen by where the camera looks. |
+
+Lights take part by themselves. On a light, `motivate: 2` doubles its pull, `motivate: false` (or `motive: false`) ignores it, and `keep: true` leaves it at full strength on lit subjects, as flashes and effect lights are.
+
+`look.shotLight` in a set built with the swamp kit is read the same way when `env.shotLight` is absent, with its `level` and `color` translated.
+
+`R.shotInfo` reports `{ on, strength, subject, with, side, angle, elevation, key, fill, rim, source, color, shadow, preset }`. `R.tune.on.shotLight = false` switches it off.
+
+For character shaders: the key arrives through `RE_Direct` like any other light, so custom responses apply. `fig.tone` (linear `[r, g, b]` of the skin) lets the rig even out exposure between pale and dark faces; without it the rig reads the `cCol` and `cSurf` attributes. Keep `castShadow` on heads and hair. `mesh.userData.noShotShadow = true` leaves a mesh out of the key's shadow. In GLSL added to a character material, `gSw` is the rig's weight at this pixel.
 
 ## Lights and effects
 

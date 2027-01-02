@@ -14,7 +14,7 @@ vec3 vpos(vec2 uv, float z){ return vec3((uv * 2. - 1.) * uProj.xy * z, -z); }
 `;
 
 const AO = `${HEAD}
-uniform sampler2D tColor; uniform vec4 uAo; uniform vec3 uSunV; uniform float uFrame;
+uniform sampler2D tColor; uniform vec4 uAo; uniform vec3 uSunV; uniform float uFrame; uniform vec4 uSubj; uniform vec3 uSubjV;
 // rgb: gathered bounce, a: visibility
 void main(){
   float d = textureLod(tDepth, vUv, 0.).x;
@@ -68,16 +68,19 @@ void main(){
   // contact shadows toward the sun
   float cs = 1.;
   #ifdef CONTACT
-  if (uAo.z > 0. && z < 40. && dot(N, uSunV) > 0.) {
-    float len = uAo.w * scale; vec3 Q = P + N * (.01 + z * .002);
+  // on a subject lit by the shot rig the key has its own shadow
+  float onS = uSubj.w > 0. ? 1. - smoothstep(uSubj.w * .7, uSubj.w, length(P - uSubj.xyz)) : 0.;
+  vec3 cdir = onS > .5 ? uSubjV : uSunV; float ck = mix(uAo.z, .3, onS);
+  if (ck > 0. && z < 40. && dot(N, cdir) > 0.) {
+    float len = uAo.w * scale * mix(1., .5, onS); vec3 Q = P + N * (.01 + z * .002);
     for (int i = 0; i < 10; i++) {
-      vec3 X = Q + uSunV * len * ((float(i) + n1) / 10.);
+      vec3 X = Q + cdir * len * ((float(i) + n1) / 10.);
       vec2 uv = X.xy / (-X.z * uProj.xy) * .5 + .5;
       float dz = -X.z - zAt(uv);
       if (dz > .004 * scale + z * .0015 && dz < .25 * scale + .05) { cs = 0.; break; }
     }
     cs = mix(cs, 1., smoothstep(25., 40., z));
-    cs = mix(1., cs, uAo.z);
+    cs = mix(1., cs, ck);
   }
   #endif
   gl_FragColor = vec4(gi, vis * cs);
@@ -341,7 +344,7 @@ export function createPost(renderer) {
   function build(l) {
     for (const m of mats) m.dispose(); mats.length = 0; level = l;
     P = {
-      ao: pass(AO, { tColor: u(null), uAo: V4(), uSunV: V3(), uFrame: u(0) }, { SLICES: l >= 4 ? 3 : 2, TAPS: l >= 3 ? 5 : 3, ...(l >= 3 ? { CONTACT: 1, BOUNCE: 1 } : {}) }),
+      ao: pass(AO, { tColor: u(null), uAo: V4(), uSunV: V3(), uFrame: u(0), uSubj: V4(), uSubjV: V3() }, { SLICES: l >= 4 ? 3 : 2, TAPS: l >= 3 ? 5 : 3, ...(l >= 3 ? { CONTACT: 1, BOUNCE: 1 } : {}) }),
       blur: pass(BLUR, { tIn: u(null), uDir: u(new THREE.Vector2()) }),
       vol: pass(VOL, { ...U, uCamW: u(new THREE.Matrix4()), uShM: u(new THREE.Matrix4()), tShadow: u(black), uVol: V4(), uVolC: V3(), uShA: arr(MAX_SHAFTS), uShB: arr(MAX_SHAFTS), uShC: arr(MAX_SHAFTS), uShD: arr(MAX_SHAFTS), uHaP: arr(MAX_HALOS), uHaC: arr(MAX_HALOS), uCount: u(new THREE.Vector2()) }, { VSTEPS: l >= 4 ? 28 : l >= 3 ? 18 : 10, ...(l >= 2 ? { MARCH: 1 } : {}) }),
       comp: pass(COMPOSE, { tColor: u(null), tAo: u(black), tVol: u(black), uK: V4(), uHaze: arr(4), uTime: u(0) }, l >= 2 ? { HAZE: 1 } : {}),
@@ -389,6 +392,8 @@ export function createPost(renderer) {
       const q = P.ao.uniforms; q.tColor.value = src;
       q.uAo.value.set(TUNE.aoRadiusM * (L.ao > 1 ? 1 + (L.ao - 1) : 1), TUNE.aoStrength * (L.ao ?? 1), on.contact ? .55 * L.shadow * Math.min(1, L.sunI / 2) : 0, TUNE.contactShadowM);
       q.uSunV.value.copy(f.sunDir).transformDirection(camera.matrixWorldInverse);
+      if (f.subject) { sv.lerpVectors(f.subject.at, f.subject.tail, .4).applyMatrix4(camera.matrixWorldInverse); q.uSubj.value.set(sv.x, sv.y, sv.z, f.subject.at.distanceTo(f.subject.tail) * .6 + f.subject.r); q.uSubjV.value.copy(f.subject.dir).transformDirection(camera.matrixWorldInverse); }
+      else q.uSubj.value.w = 0;
       draw(P.ao, T.ao); blur(T.ao, T.ao2);
     }
     const march = level >= 2 && on.volumetrics && f.shadow && L.vol > 0;

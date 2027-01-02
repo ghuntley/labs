@@ -1,7 +1,7 @@
 // Drives the bounce-light volume for the current set.
 import * as THREE from '../vendor/three.module.min.js';
 import { U } from './shared.js';
-import { makeGrid, splat, splatTri, baker } from './gi.js';
+import { makeGrid, splat, splatTri, baker, through } from './gi.js';
 import { LIBRARY } from './library.js';
 import { TUNE } from './tune.js';
 
@@ -19,7 +19,7 @@ export function albedoOf(m) {
 export function createBounce(R) {
   const empty = vol(new Uint8Array([0, 0, 0, 255]), [1, 1, 1]);
   U.gGiA.value = U.gGiB.value = empty;
-  let grid = null, job = null, texA = null, texB = null, fade = 0, goal = 0, probes = [], occl = .6, gain = 1;
+  let out = null, grid = null, job = null, texA = null, texB = null, fade = 0, goal = 0, probes = [], occl = .6, gain = 1;
 
   function voxelise(root, def, world) {
     grid = null;
@@ -84,7 +84,7 @@ export function createBounce(R) {
   }
   function finish(now) {
     texA?.dispose(); texB?.dispose();
-    texA = vol(job.A, grid.n); texB = vol(job.B, grid.n); job = null;
+    texA = vol(job.A, grid.n); texB = vol(job.B, grid.n); out = job.out; job = null;
     U.gGiA.value = texA; U.gGiB.value = texB;
     U.gGiMin.value.set(grid.min[0], grid.min[1], grid.min[2], 0); U.gGiInv.value.set(1 / grid.size[0], 1 / grid.size[1], 1 / grid.size[2], occl);
     goal = gain; if (now) fade = 1;
@@ -93,9 +93,20 @@ export function createBounce(R) {
     voxelise, bake, probes,
     get ready() { return !job; },
     get grid() { return grid; },
+    // Light at a world point as the shader sees it: { b: bounce irradiance, vis, dir }.
+    sample(p) {
+      const r = { b: [0, 0, 0], vis: 1, dir: [0, 0, 0] };
+      if (!grid || !out || !TUNE.on.gi) return r;
+      const n = grid.n, c = [0, 1, 2].map(i => (p[i] - grid.min[i]) / grid.size[i]);
+      if (c.some(v => v < 0 || v >= 1)) return r;
+      const o = ((Math.floor(c[2] * n[2]) * n[1] + Math.floor(c[1] * n[1])) * n[0] + Math.floor(c[0] * n[0])) * 8;
+      r.b = [0, 1, 2].map(i => Math.min(4, out[o + i]) * .62 * goal); r.vis = 1 + (out[o + 3] - 1) * occl; r.dir = [out[o + 4], out[o + 5], out[o + 6]];
+      return r;
+    },
+    through(p, d, len) { return grid ? through(grid, p, d, len) : 1; },
     update(dt) { if (job && job.step(700)) finish(false); fade = Math.min(1, fade + dt * 1.5); U.gGiMin.value.w = texA && TUNE.on.gi ? Math.max(1e-4, goal * fade) : 0; },
     flush() { if (job) { job.step(); finish(true); } },
-    clear() { grid = job = null; texA?.dispose(); texB?.dispose(); texA = texB = null; U.gGiA.value = U.gGiB.value = empty; U.gGiMin.value.w = 0; fade = 0; probes = []; this.probes = probes; },
+    clear() { grid = job = out = null; texA?.dispose(); texB?.dispose(); texA = texB = null; U.gGiA.value = U.gGiB.value = empty; U.gGiMin.value.w = 0; fade = 0; probes = []; this.probes = probes; },
   };
 }
 
