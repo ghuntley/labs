@@ -1,0 +1,12 @@
+[["s-city","city/kholinar","day","view",{"d":16,"h":4,"ly":4,"a":3.6}],
+["s-city2","city","dusk","view",{"d":18,"h":6,"ly":2,"a":4.2}],
+["s-camp","warcamp","day","view",{"d":20,"h":9,"ly":0,"a":4.0}],
+["s-forest","wilds/forest","day","view",{"d":8,"h":5,"ly":1,"a":4.0}],
+["s-village","village","dawn","view",{"d":16,"h":5,"ly":1,"a":5.4}],
+["s-feet","Kaladin",{"d":5,"up":1.2,"y":0.6},"fig"],
+["s-body","Adolin",{"d":1.8,"yaw":-0.6},"fig"],
+["s-face","Dalinar",{"d":1.1,"yaw":-0.5},"fig"],
+["s-wide","plains","day","view",{"d":30,"h":22,"ly":0,"a":4.6,"fov":60}],
+["s-wide2","wilds","day","view",{"d":24,"h":14,"ly":0,"a":4.6,"fov":60}],
+["s-over","market","overcast","view",{"d":14,"h":5,"ly":1,"a":4.0}],
+["market","wor-047",4,"play",1.5],["kholinar","ob-069",0,"play",1.5],["warcamp-walk","wor-002",0,"play",1.5],["plains-fight","wok-066",5,"play",3],["duel","wor-057",1,"play",2.5],["chasm-walk","wor-009",0,"play",1.5],["palace-walk","wok-024",0,"play",1.5],["face-kaladin","wok-056",6,"face","Kaladin"],["v-manor","chamber/manor","day","view",{"a":2.2,"d":8,"h":2.6,"ly":1.2}]]

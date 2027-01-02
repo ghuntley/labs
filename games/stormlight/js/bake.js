@@ -151,7 +151,8 @@ export function captureRoom(g, W, hide = []) {
   hide.forEach(o => { o.visible = false; });
   LIGHT.uReflC.value.w = 0; g.followSun(c);
   let rt = null;
-  try { rt = g.pmrem.fromScene(g.scene, 0, 0.3, 400, { size: 256, position: c }); } finally { hide.forEach((o, i) => { o.visible = was[i]; }); g.r.setRenderTarget(null); }
+  g.cascades.around = true; g.cascades.once = true;
+  try { rt = g.pmrem.fromScene(g.scene, 0, 0.3, 400, { size: 256, position: c }); } finally { g.cascades.around = false; hide.forEach((o, i) => { o.visible = was[i]; }); g.r.setRenderTarget(null); }
   W.refl?.dispose(); W.refl = rt;
   g.scene.environment = rt.texture; g.scene.environmentIntensity = 1; g.scene.environmentRotation.set(0, 0, 0);
   const top = R.h + (R.vault ? R.X * 0.3 : 0);
@@ -166,6 +167,7 @@ const SUNLIT = { night: 0.25, festive: 0.2, gloom: 0.3, highstorm: 0.15, eversto
 /** Relights a walled room from its windows and lamps. Called once the mood is set. */
 export function relight(g, W, mood) {
   unbind(); W.lampShare = 1; W.traced = false;
+  shadeFor(g, W, mood);
   if (W.pane) { const d = DAY[mood] ?? 1, c = OUTSIDE[mood]; W.pane.color.set(c || '#ffffff').multiplyScalar(3.5 * (0.1 + 0.9 * d ** 1.5)); }
   const S = W.style, R = W.room;
   splitLight(g, W, mood);
@@ -283,6 +285,26 @@ export function splitLight(g, W, mood) {
   W.baseI = g.sun.intensity; g.grade.volSun /= 1 + (a - 1) * k * 0.8;
   // firelight counts for less under a bright sky
   W.lampShare = clamp(1.15 - (W.lampK < 0.5 ? 0.7 : W.lampK < 0.9 ? 0.4 : 0), 0.4, 1.15);
+}
+
+// Per mood: softness of shadows, then strength, threshold, size and drift of passing cloud shadows.
+const SHADE = { day: [1, 0.6, 0.6, 45, 2.5], dawn: [1.2, 0.5, 0.62, 50, 2], dusk: [1.2, 0.5, 0.62, 50, 2], radiant: [1, 0.35, 0.64, 50, 2], overcast: [4, 0.55, 0.52, 40, 3], rain: [4, 0.45, 0.52, 40, 5], gloom: [3, 0.45, 0.54, 40, 2],
+  highstorm: [3.5, 0.65, 0.5, 35, 14], everstorm: [2.5, 0.65, 0.5, 35, 12], fire: [2.5, 0.55, 0.54, 35, 4], night: [2, 0.4, 0.6, 50, 2], festive: [2, 0.35, 0.6, 50, 2] };
+/** Fits shadows to the place and the weather. */
+function shadeFor(g, W, mood) {
+  const C = g.cascades, S = W.style, [soft, k, cover, size, speed] = SHADE[mood] || SHADE.day;
+  C.fit(W.room && S.indoor ? W.room : null);
+  C.soft = S.indoor ? 1.3 : S.mode ? 1 : soft;
+  // tufts of grass are too fine to cast shadows worth their cost
+  if (!S.indoor && !W.castersSet) {
+    W.castersSet = true;
+    W.root.traverse(o => {
+      if (!o.isInstancedMesh || !o.castShadow || !o.count || o.material.name !== 'cards' || !o.geometry.boundingSphere) return;
+      const e = o.instanceMatrix.array; if (o.geometry.boundingSphere.radius * Math.hypot(e[0], e[1], e[2]) < 0.9) o.castShadow = false;
+    });
+  }
+  const open = g.q.soft > 0 && !S.indoor && !S.mode && W.L.env !== 'chasm';
+  C.clouds(open ? (S.clouds ?? k) : 0, cover, W.L.env === 'sky' ? size * 4 : size, W.L.env === 'sky' ? speed * 3 : speed);
 }
 
 /** Window glass that follows the light outside. */

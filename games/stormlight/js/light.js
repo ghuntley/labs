@@ -1,5 +1,6 @@
 // Lighting shared by every lit surface: bounce, rim, subsurface scattering and the scene's weathering.
 import * as THREE from './three.js';
+import { CASCADE, CLOUDS, cascadeShader } from './cascades.js';
 
 const U = v => ({ value: v });
 const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); blank.needsUpdate = true;
@@ -7,6 +8,7 @@ export const NO_PROBES = new THREE.Data3DTexture(new Uint16Array(4), 1, 1, 1); N
 export const HOLES = 8;
 
 export const LIGHT = {
+  ...CASCADE,
   uSunW: U(new THREE.Vector3(0, 1, 0)),
   uBounce: U(new THREE.Color(0, 0, 0)), uFill: U(new THREE.Color(0, 0, 0)), uFillW: U(new THREE.Vector3(0, 0, 1)),
   uRimC: U(new THREE.Color(0.3, 0.3, 0.3)),
@@ -67,6 +69,7 @@ vec3 gScatter = vec3(0.0); float gThrough = 0.0; float gSunVis = 1.0;
 uniform highp sampler3D tProbe; uniform vec3 uProbeLo, uProbeK; uniform vec4 uProbeN, uProbeG, uReflC; uniform vec3 uReflLo, uReflHi; uniform float uBodyK; uniform vec3 uOpenA, uOpenB;
 vec3 gWP = vec3(0.0); float gProbe = 0.0; vec3 gAmb = vec3(0.0); vec3 gRatio = vec3(1.0);
 ${MASK}
+${CLOUDS}
 // Irradiance arriving at w on a surface facing n, and how much of the field applies there.
 vec3 probeAt(vec3 w, vec3 n){
   vec3 q = (w + n*uProbeG.y - uProbeLo)*uProbeK;
@@ -111,8 +114,8 @@ export function litShader(fs, scatter) {
   fs = fs.replace('#include <envmap_physical_pars_fragment>', ENV);
   const begin = THREE.ShaderChunk.lights_fragment_begin
     .replace('vec3 geometryPosition = - vViewPosition;', 'vec3 geometryPosition = - vViewPosition;\ngWP = cameraPosition + geometryPosition*mat3(viewMatrix);')
-    .replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= gSunVis*sunThrough(gWP, uSunW, 0.02);');
-  return fs.replace('#include <lights_fragment_begin>', begin);
+    .replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= gSunVis*sunThrough(gWP, uSunW, 0.02)*cloudOver(gWP);');
+  return cascadeShader(fs.replace('#include <lights_fragment_begin>', begin));
 }
 
 /** Indirect light, to follow lights_fragment_maps. Needs wN (world normal), wP (world position) and fld. */
