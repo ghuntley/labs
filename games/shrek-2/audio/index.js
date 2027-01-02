@@ -172,7 +172,17 @@ export function createAudio(o = {}) {
     const b = clip(e); if (b.then) b.then(go, () => {}); else go(b);
     return V;
   }
-  function dress(line, e) { const T = track(e[0], e[1]); if (T && line && !line.words) line.words = T.words; return T; }
+  const faces = new WeakMap();
+  function dress(line, e) {
+    const T = track(e[0], e[1]);
+    if (T && line && !faces.has(line)) {
+      if (!line.words) line.words = T.words;
+      const m = sample(T, line.t || 0); faces.set(line, m);
+      line.beats = T.beats; line.visemes = m.visemes; line.stress = m.stress;
+    }
+    return T;
+  }
+  const entry = line => line && lookup(line.audioCh || line.chapter || chapter, line.id);
 
   function say(ch, line) {
     if (!line) return;
@@ -198,11 +208,16 @@ export function createAudio(o = {}) {
   }
   function mouth(line) {
     if (!line) return null;
-    const e = lookup(line.audioCh || line.chapter || chapter, line.id); if (!e) return null;
+    const e = entry(line); if (!e) return null;
     const T = dress(line, e); if (!T) return null;
     let t = line.t || 0;
     if (voice?.line === line && voice.s && !paused) { const a = now() - voice.t0; if (Math.abs(a - t) < 0.25) t = a; }
-    const m = sample(T, t); line.viseme = m.viseme; return m.open;
+    const m = sample(T, t, faces.get(line)); line.viseme = m.viseme; line.visemes = m.visemes; line.stress = m.stress; return m.open;
+  }
+  /** The mouth at any moment of a line, in a fresh object; null when the line has no track loaded. */
+  function lipsAt(line, t) {
+    const e = entry(line), T = e && track(e[0], e[1]);
+    return T ? sample(T, t ?? line.t ?? 0) : null;
   }
 
   // ------------------------------------------------------------ effects
@@ -524,7 +539,7 @@ export function createAudio(o = {}) {
     volumes(v = {}) { for (const k in vol) if (typeof v[k] === 'number' && Number.isFinite(v[k])) vol[k] = clamp(v[k]); applyVolumes(); if (paused && N) pause(true); },
     load, unload,
     duration(ch, id) { const e = lookup(ch, id); return e ? e[3] / 48000 : 0; },
-    mouth, say, hush, sound,
+    mouth, lips: lipsAt, say, hush, sound,
     bark(id, actor) { const e = lookup('barks', id); if (!e) return false; const line = { id, body: actor || null, t: 0, dur: e[3] / 48000, audioCh: 'barks' }; dress(line, e); return sayBark(e, line); },
     music: playMusic, intensity: setLevel, ambience, update, pause, stopAll, find,
     /** Seconds into the current cue and its beat, for anything that wants to move in time. */

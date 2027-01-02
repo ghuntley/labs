@@ -127,7 +127,7 @@ export function shaft(S, from, to, r0 = 0.5, r1 = 1.5, color = '#ffe8c0', k = 0.
   if (realGfx()) { const v = S.volume({ kind: 'shaft', pos: from, to, radius: r0, radius2: r1, color, density: 0.5, intensity: k * 6 }); return v?.object || null; }
   const a = new THREE.Vector3(...from), b = new THREE.Vector3(...to), L = a.distanceTo(b);
   const g = new THREE.CylinderGeometry(r0, r1, L, 20, 1, true);
-  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { c: { value: new THREE.Color(color) }, k: { value: k }, uT: shared.time },
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { c: { value: new THREE.Color(color === 'sun' ? '#ffe8c0' : color) }, k: { value: k }, uT: shared.time },
     vertexShader: 'varying vec2 vU; varying float vF; void main(){vU=uv; vec4 mv=modelViewMatrix*vec4(position,1.); vF=abs(dot(normalize(normalMatrix*normal),normalize(-mv.xyz))); gl_Position=projectionMatrix*mv;}',
     fragmentShader: 'uniform vec3 c; uniform float k,uT; varying vec2 vU; varying float vF; void main(){ float s=0.75+0.25*sin(vU.x*40.+uT*0.3)*sin(vU.x*17.-uT*0.2); float a=pow(vF,2.)*smoothstep(0.,0.5,vU.y)*smoothstep(1.,0.85,vU.y)*s; gl_FragColor=vec4(c*a*k,1.); }' });
   const mesh = new THREE.Mesh(g, m); mesh.position.copy(a).lerp(b, 0.5); mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), a.clone().sub(b).normalize()); mesh.renderOrder = 6; mesh.userData.own = true;

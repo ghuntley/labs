@@ -13,7 +13,7 @@ const RULES = [
   [/\bg\.sound\(\s*'(\w+)'/g, I.SOUNDS], [/\b(?:sound|bumpSound|sfx)\s*[:(]\s*(?:g,\s*)?'(\w+)'/g, I.SOUNDS], [/\bblip\(g,\s*(?:o\.sound \|\| )?'(\w+)'/g, I.SOUNDS],
   [/\bg\.fx\(\s*'(\w+)'/g, I.EFFECTS], [/\b(?:fx|bumpFx):\s*'(\w+)'/g, [...I.EFFECTS, ...I.EMITTERS, ...I.BODY_FX]], [/\bg\.emit\(\s*'(\w+)'/g, I.EMITTERS],
   [/\bg\.music\(\s*'(\w+)'/g, I.MUSIC], [/\bmusic:\s*'(\w+)'/g, I.MUSIC], [/\bg\.ambience\(\s*'(\w+)'/g, I.AMBIENCE], [/\bg\.light\(\s*'(\w+)'/g, I.LIGHTING],
-  [/\.(?:play|idle)\(\s*'(\w+)'/g, I.MOVES], [/\b(?:pose|move):\s*'(\w+)'/g, I.MOVES], [/\.emote\(\s*'(\w+)'/g, I.FACES], [/\bface:\s*'(\w+)'/g, I.FACES],
+  [/\.(?:play|idle)\(\s*'(\w+)'/g, I.MOVES], [/\b(?:act|over)\(\w+,\s*'(\w+)'/g, I.MOVES], [/\bheld:\s*'(\w+)'/g, I.HAND_PROPS], [/\b(?:pose|move):\s*'(\w+)'/g, I.MOVES], [/\.emote\(\s*'(\w+)'/g, I.FACES], [/\bface:\s*'(\w+)'/g, I.FACES],
   [/\.hold\(\s*'(\w+)'/g, I.HAND_PROPS], [/hand_[rl]:\s*'(\w+)'/g, I.HAND_PROPS], [/\.effect\(\s*'(\w+)'/g, I.BODY_FX],
   [/\bprop\(g,\s*[^,]+,\s*'(\w+)'/g, MODEL_NAMES], [/\b(?:low|high):\s*'(\w+)'/g, MODEL_NAMES], [/\btype:\s*'(\w+)'/g, I.FOES],
 ];

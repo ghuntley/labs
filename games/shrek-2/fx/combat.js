@@ -8,7 +8,7 @@ const DUSTC = Object.fromEntries(Object.entries(DUSTS).map(([k, v]) => [k, color
 export const dustOf = (K, e) => e.c || DUSTC[e.surface || K.fx.surfaceAt(e.p)] || DUSTC.dirt;
 const tinted = (e, pal) => (e.c ? [e.c, mul(e.c, 0.75), pale(e.c, 0.25)] : pal);
 // Big things move faster but not in proportion, and take longer.
-const sp = s => (s > 1 ? s ** 0.75 : s ** 0.6);
+const sp = s => s ** 0.75;
 const tm = s => (s > 1 ? s ** 0.3 : Math.max(0.6, s ** 0.2));
 
 // A flat cartoon burst.
@@ -16,8 +16,11 @@ function pop(K, cell, p, c, size, life, o = {}) {
   return K.shape(cell, p, [0, 0, 0], c, size, life, { lit: 0, gain: 1.5, add: 0.1, k: 0.8, fin: 0, fout: 0.6, rot: K.r() * TAU, to: size * 1.25, grow: 3, pop: 0.05, ...o });
 }
 
+// Bursts stay inside the frame in a close shot.
+const fit = (K, p, s, reach) => s * clamp(K.room(p) * 0.75 / (reach * s), 0.35, 1);
+
 function impact(K, e, heavy) {
-  const r = e.r, s = e.s, c = e.c || (heavy ? HEAVY : HIT), p = e.at('chest'), life = heavy ? T.hitHeavySec : T.hitSec, push = 0.45 * s, k = heavy ? 1.5 : 1;
+  const r = e.r, s = fit(K, e.p, e.s, heavy ? 1.25 : 0.85), c = e.c || (heavy ? HEAVY : HIT), p = e.at('chest'), life = heavy ? T.hitHeavySec : T.hitSec, push = 0.45 * s, k = heavy ? 1.5 : 1;
   const d = e.dir || r.dir();
   pop(K, heavy ? C.burst : C.burst2, p, c, 0.42 * s * k, life * 0.7, { push });
   pop(K, C.burst2, p, WHITE, 0.24 * s * k, life * 0.5, { push: push + 0.03, gain: 2.2, add: 0.3 });
@@ -75,7 +78,7 @@ export const COMBAT_FX = {
   hit_heavy: { fast: true, fn: (K, e) => impact(K, e, true) },
 
   bonk: { fast: true, fn(K, e) {
-    const r = e.r, s = e.s, c = e.c || GOLD, p = e.body ? e.body.top() : e.p, push = 0.4 * s;
+    const r = e.r, c = e.c || GOLD, p = e.body ? e.body.top() : e.p, s = fit(K, p, e.s, 1.3), push = 0.4 * s;
     pop(K, C.burst, p, c, 0.45 * s, 0.22, { push });
     pop(K, C.spikes, p, WHITE, 0.55 * s, 0.25, { push, to: 0.9 * s, add: 0.6, pop: 0 });
     K.ring(p, pale(c, 0.4), 0.2 * s, 0.9 * s, 0.3, { push, gain: 1.5 });
@@ -90,7 +93,7 @@ export const COMBAT_FX = {
     K.run(dur, (t, dt, u) => {
       if (b && !b.shown) return b.alive ? undefined : false;
       const k = Math.min(outCubic(t / 0.2), clamp((dur - t) / 0.25));
-      if (b) { const q = crown(b), z = K.legible(q.at, Math.max(b.k, 0.8), 1.5); dizzy(K, q.at, q.R * z, q.size * z, t, k, c); }
+      if (b) { const q = crown(b), z = K.legible(q.at, Math.max(b.k, 0.5), b.k < 0.8 ? 2.2 : 1.5); dizzy(K, q.at, q.R * z, q.size * z, t, k, c); }
       else dizzy(K, e.p, 0.35 * s, 0.1 * s, t, k, c);
     }, { key: b ? 'st' + (b.a.uid ?? b.a.id) : undefined });
   },
@@ -256,9 +259,10 @@ export const COMBAT_FX = {
   sound_rings(K, e) {
     const s = e.s, c = e.c || color('#ffe8a0'), p = e.body ? e.body.mouth() : e.near ? up(e.base, 0.3 * s) : e.p, r = e.r;
     const d = e.dir || (e.to ? norm(sub(e.to, p)) : null);
-    for (let i = 0; i < 4; i++) {
-      if (d || i % 2 === 0) K.ring(p, c, 0.2 * s, (e.radius || 1.6 * s), 0.8, { delay: i * 0.16, n: d, v: d ? mul(d, 2.5 * s) : null, gain: 1.8, a: d ? 0.8 : 0.4, grow: 2, push: 0.4 * s });
-      if (!d) for (const sd of [-1, 1]) K.shape(C.arc, add(p, K.view(p).r, sd * 0.2 * s), mul(K.view(p).r, sd * 1.5 * s), c, 0.25 * s, 0.6, { to: 0.6 * s, grow: 2, rot: -sd * Math.PI / 2, lit: 0, gain: 1.6, add: 0.5, delay: i * 0.16, drag: 1.5, push: 0.4 * s, fout: 0.6 });
+    const v = K.view(p);
+    for (let i = 0; i < 3; i++) {
+      if (d || i === 0) K.ring(p, c, 0.2 * s, (e.radius || 1.3 * s), 0.8, { delay: i * 0.16, n: d, v: d ? mul(d, 2.5 * s) : null, gain: 1.6, a: d ? 0.7 : 0.25, grow: 2, push: 0.4 * s });
+      if (!d) for (const sd of [-1, 1]) K.shape(C.arc, add(p, v.r, sd * 0.15 * s), mul(v.r, sd * 1.3 * s), c, 0.2 * s, 0.6, { to: 0.5 * s, grow: 2, rot: -sd * Math.PI / 2, lit: 0, gain: 1.5, add: 0.5, a: 0.75, delay: i * 0.18, drag: 1.5, push: 0.4 * s, fout: 0.6 });
     }
     for (let i = 0, n = Math.max(2, K.n(4)); i < n; i++) K.shape(C.note, p, [r.sym(1.2) * s, r.range(1, 1.8) * s, r.sym(1.2) * s], i % 2 ? c : hue(c, 0.5, 0.7), 0.17 * s, 1.3, { lit: 0.2, gain: 1.5, drag: 1, pop: 0.2, delay: i * 0.15, rot: r.sym(0.3), turb: 0.4 * s, push: 0.4 * s });
   },

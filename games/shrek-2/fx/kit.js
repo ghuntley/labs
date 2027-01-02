@@ -245,6 +245,7 @@ export class Kit {
     };
     const st = {};
     return this.run(dur + 0.35, (t, dt) => {
+      const now = o.src?.(); if (now) from = now;
       const h = clamp(t / dur), tail = clamp((t - 0.3) / dur), fade = 1 - clamp((t - dur) / 0.35);
       if (h > tail) {
         const N = this.B.segs(18), pts = [];

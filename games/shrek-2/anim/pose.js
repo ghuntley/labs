@@ -134,7 +134,7 @@ export class Pose {
   foot(s, out = 0, up = 0, fwd = 0) {
     s = side(s); const B = this.B, L = B.leg, g = legAt(s), v = this.v;
     v[g] = s * (B.ankle.x + out * L); v[g + 1] = B.ankle.y + up * L; v[g + 2] = B.ankle.z + fwd * L;
-    v[g + G.kx] = s * 0.15; v[g + G.ky] = 0; v[g + G.kz] = 1; v[g + G.pitch] = 0; v[g + G.yaw] = 0.1 * s; v[g + G.roll] = 0; v[g + G.toe] = 0; v[g + G.free] = 0;
+    v[g + G.kx] = s * 0.15; v[g + G.ky] = 0; v[g + G.kz] = 1; v[g + G.pitch] = 0; v[g + G.yaw] = 0.1 * s; v[g + G.roll] = 0; v[g + G.toe] = 0; v[g + G.free] = 0; v[g + G.air] = 0;
     return this;
   }
   feet(out = 0, up = 0, fwd = 0) { return this.foot(1, out, up, fwd).foot(-1, out, up, fwd); }
@@ -155,7 +155,7 @@ export class Pose {
     const cs = Math.cos(spread);
     v[g] = s * (B.thigh.x + Math.sin(spread) * d); v[g + 1] = B.thigh.y - Math.cos(a) * d * cs; v[g + 2] = B.thigh.z + Math.sin(a) * d * cs;
     v[g + G.kx] = s * (Math.sin(spread) + 0.1); v[g + G.ky] = Math.sin(a); v[g + G.kz] = Math.cos(a);
-    v[g + G.pitch] = point - (a - half); v[g + G.yaw] = 0.1 * s; v[g + G.roll] = 0; v[g + G.toe] = 0; v[g + G.free] = 1; v[C.plant] = 0;
+    v[g + G.pitch] = point - (a - half); v[g + G.yaw] = 0.1 * s; v[g + G.roll] = 0; v[g + G.toe] = 0; v[g + G.free] = 1; v[g + G.air] = 0; v[C.plant] = 0;
     return this;
   }
   legs(swing, spread, bend, point) { return this.leg(1, swing, spread, bend, point).leg(-1, swing, spread, bend, point); }

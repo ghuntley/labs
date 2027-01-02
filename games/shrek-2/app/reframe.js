@@ -15,9 +15,10 @@ export function createReframe() {
   const cur = new THREE.Vector3(), want = new THREE.Vector3(), prev = new THREE.Vector3(), d = new THREE.Vector3(), look = new THREE.Vector3(), dir = new THREE.Vector3();
   let shot = null, age = 0, zoom = 1, from = 1, lens = 1, lensFrom = 1;
 
-  const pan = createPan();
+  const pan = createPan(), shoulder = createShoulder();
   return function reframe(V, g, rdt, cut) {
     const focus = settle(V, g, rdt, cut);
+    shoulder(V, g, rdt, cut);
     pan(V, g, rdt, cut);
     return focus;
   };
@@ -96,6 +97,43 @@ export function createReframe() {
     return c.focusAt ?? L;
   }
 }
+
+// Over-the-shoulder shots: slide the lens sideways until the drawn foreground head sits where it was composed,
+// then turn so the speaker keeps their place in the frame.
+function createShoulder() {
+  let shot = null, age = 0, slide = 0, goal = 0, turn = 0;
+  const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+  return (V, g, rdt, cut) => {
+    const c = g.cam, s = c.mode === 'shot' ? c.shotState : null, O = s?.faces?.over, cam = V.camera;
+    if (!O || c.blendState) { shot = null; return; }
+    const fresh = s !== shot; if (fresh) { shot = s; age = 0; slide = goal = 0; } else age += rdt;
+    const a = s.faces.list[0].a, e = drawnEyes(V.figs.get(a)), f = !O.a.gone && O.a.visible && drawnEyes(V.figs.get(O.a));
+    if (!e || !f) return;
+    const half = Math.tan((cam.fov * Math.PI) / 360) * cam.aspect, lead = Math.atan(O.lead * half);
+    const hx = f[0] - Math.sin(O.a.yaw) * O.back, hz = f[2] - Math.cos(O.a.yaw) * O.back;
+    const px = cam.position.x, pz = cam.position.z, v0 = Math.atan2(e[0] - px, e[2] - pz), rx = -Math.cos(v0), rz = Math.sin(v0);
+    const edgeAt = k => {
+      const x = px + rx * k, z = pz + rz * k, v = Math.atan2(e[0] - x, e[2] - z) + lead, dh = Math.max(0.1, Math.hypot(hx - x, hz - z));
+      return Math.tan(clamp(-wrap(v - Math.atan2(hx - x, hz - z)) * O.s - Math.atan(O.r / dh), -1.3, 1.3)) / half;
+    };
+    if (fresh || age < SETTLE) {
+      // Moving toward screen right shifts the foreground head left.
+      const lim = O.r * 3; let lo = -lim, hi = lim;
+      for (let n = 0; n < 12; n++) { const k = (lo + hi) / 2; if ((edgeAt(k) < O.want) === (O.s > 0)) lo = k; else hi = k; }
+      goal = (lo + hi) / 2;
+      const to = [px + rx * goal, cam.position.y, pz + rz * goal];
+      if (room(g, e, to) < Math.hypot(to[0] - e[0], to[1] - e[1], to[2] - e[2]) - 0.02) goal = 0;
+    }
+    slide = fresh || cut || age < 0.15 ? goal : slide + (goal - slide) * (1 - Math.exp(-8 * rdt));
+    cam.position.x += rx * slide; cam.position.z += rz * slide;
+    cam.getWorldDirection(D2);
+    const now = Math.atan2(D2.x, D2.z), want = Math.atan2(e[0] - cam.position.x, e[2] - cam.position.z) + lead;
+    const t = clamp(wrap(want - now), -0.3, 0.3);
+    turn = fresh || cut || age < 0.15 ? t : turn + (t - turn) * (1 - Math.exp(-(age < SETTLE ? 10 : 2) * rdt));
+    cam.rotateOnWorldAxis(UP, turn); cam.updateMatrixWorld();
+  };
+}
+const D2 = new THREE.Vector3();
 
 // Authored shots are composed wide. On a tall screen, turn toward a speaker who would fall off the side.
 function createPan() {

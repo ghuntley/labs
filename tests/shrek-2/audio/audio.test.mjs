@@ -10,10 +10,10 @@ import * as extra from '../../../games/shrek-2/audio/extra.js';
 import * as opus from '../../../games/shrek-2/audio/opus.js';
 import { layerGains, syncRate } from '../../../games/shrek-2/audio/music.js';
 import { ROOMS, roomFor, impulse } from '../../../games/shrek-2/audio/space.js';
-import { unpack, sample } from '../../../games/shrek-2/audio/lips.js';
+import { unpack, sample, VISEMES, LEGACY } from '../../../games/shrek-2/audio/lips.js';
 import { Steps, body, footfall, family } from '../../../games/shrek-2/audio/steps.js';
 import { EMITTERS, vehicle } from '../../../games/shrek-2/audio/world.js';
-import { MIX } from '../../../games/shrek-2/audio/tuning.js';
+import { MIX, LIPS } from '../../../games/shrek-2/audio/tuning.js';
 import * as ids from '../../../games/shrek-2/core/ids.js';
 import { CHAPTERS } from '../../../games/shrek-2/core/chapters.js';
 import { STAGES } from '../../../games/shrek-2/core/registry.js';
@@ -88,6 +88,67 @@ test('every line of dialogue is voiced, with lip sync', async () => {
   assert.deepEqual(missing, []);
 });
 
+const total = v => VISEMES.reduce((s, k) => s + v[k], 0);
+
+test('every voiced line has blended visemes and stressed beats', () => {
+  const seen = new Set(); let beats = 0, secs = 0, shut = 0, closures = 0;
+  for (const [ch, L] of Object.entries(LINES)) {
+    const lip = JSON.parse(readFileSync(join(DIR, `voice/${ch}.json`), 'utf8'));
+    for (const [id, [, len]] of Object.entries(L)) {
+      const raw = lip[id], dur = len / 48000, at = `${ch}/${id}`;
+      assert.equal(raw.length, 6, at); assert.match(raw[4], /^([A-Za-z_]\d+)+$/, at);
+      const T = unpack(raw), o = sample(T, 0);
+      assert.ok(T.segs.length && T.segs.at(-1).b <= dur + 0.15, `${at} phones`);
+      assert.ok(T.beats.length && T.beats.every(([t, s], i) => t >= 0 && t <= dur + 0.05 && s > 0 && s <= 1 && (!i || t > T.beats[i - 1][0])), `${at} beats`);
+      beats += T.beats.length; secs += dur;
+      let top = 0;
+      for (let t = 0; t < dur; t += 0.03) {
+        sample(T, t, o); const sum = total(o.visemes); top = Math.max(top, sum);
+        if (!(sum <= 1.001 && o.stress >= 0 && o.stress <= 1)) assert.fail(`${at} out of range at ${t}`);
+        for (const k of VISEMES) if (o.visemes[k] > 0.4) seen.add(k);
+      }
+      assert.ok(top > 0.4, `${at} lips never move`);
+      for (const s of T.segs) if (s.c === 'm') { closures++; if (sample(T, (s.a + s.b) / 2 - LIPS.leadSec, o).visemes.M > 0.8) shut++; }
+    }
+  }
+  assert.deepEqual(VISEMES.filter(k => !seen.has(k)), []);
+  assert.ok(shut > closures * 0.97, 'lips close on m, b and p');
+  assert.ok(beats / secs > 0.5 && beats / secs < 2.5, `${(beats / secs).toFixed(2)} beats a second`);
+});
+
+test('visemes blend, anticipate and depend on time alone', () => {
+  assert.deepEqual(Object.keys(LEGACY), VISEMES); assert.ok(Object.values(LEGACY).every(k => 'AEIOUMF'.includes(k)));
+  const env = '0'.repeat(5) + 'p'.repeat(30) + '0'.repeat(15);
+  // rest, s t, oo, m, ah, rest
+  const T = unpack([env, 'M5I5U10M2A13M15', [20], 'stooma', '_20S10D10V20M8A52', [70, 80]]);
+  const at = t => sample(T, t - LIPS.leadSec);
+  assert.equal(total(at(0).visemes), 0); assert.equal(total(at(1.9).visemes), 0);
+  assert.ok(total(at(0.16).visemes) > 0.1, 'lips get ready before the sound');
+  assert.ok(at(0.35).visemes.U > 0.2 && at(0.35).visemes.S > 0.2, 'rounding reaches back into the consonants');
+  assert.ok(at(0.5).visemes.U > 0.7); assert.ok(at(0.64).visemes.M > 0.95, 'lips shut'); assert.ok(at(0.95).visemes.A > 0.8);
+  const mid = at(0.7).visemes; assert.ok(Object.values(mid).filter(w => w > 0.1).length >= 2, 'neighbours overlap');
+  let prev = at(0).visemes;
+  for (let t = 0; t < 2; t += 1 / 120) { const v = at(t).visemes; for (const k of VISEMES) assert.ok(Math.abs(v[k] - prev[k]) < 0.3, `${k} jumps at ${t}`); prev = v; }
+  assert.deepEqual(sample(T, 0.5), (sample(T, 1.1), sample(T, 0.5)));
+  assert.deepEqual(T.beats, [[0.7, 0.8]]);
+  assert.ok(Math.abs(sample(T, 0.7).stress - 0.8) < 1e-9 && sample(T, 0.63).stress > 0.2 && sample(T, 0.5).stress === 0 && sample(T, 1.5).stress < 0.05);
+  const old = unpack(['0vvvv0', 'M1A4M1', [4], 'ah']); assert.ok(sample(old, 0.08).visemes.A > 0.5, 'older tracks still blend');
+});
+
+test('the runtime dresses a line with its lip sync', async () => {
+  const real = globalThis.fetch, ch = Object.keys(LINES).find(c => c !== 'barks'), id = Object.keys(LINES[ch])[0];
+  globalThis.fetch = async u => new Response(readFileSync(new URL(u)));
+  try {
+    const a = createAudio({ manual: true, capture: true }), L = { id, t: 0, dur: a.duration(ch, id) };
+    a.say(ch, L); await new Promise(r => setTimeout(r, 50)); a.say(ch, L);
+    assert.ok(L.words.length && L.beats.length); assert.deepEqual(Object.keys(L.visemes), VISEMES);
+    const keep = L.visemes; L.t = L.beats[0][0]; a.mouth(L);
+    assert.equal(L.visemes, keep); assert.ok(L.stress >= L.beats[0][1] - 1e-9);
+    const m = a.lips(L, L.t); assert.deepEqual(m.visemes, L.visemes); assert.notEqual(m.visemes, L.visemes); assert.equal(m.viseme, L.viseme);
+    assert.equal(a.lips({ id: 'nope.1' }, 0), null);
+  } finally { globalThis.fetch = real; }
+});
+
 test('lookup, duration and find agree', () => {
   const a = createAudio({ manual: true }), [ch] = Object.keys(LINES).filter(c => c !== 'barks'), id = Object.keys(LINES[ch])[0], b = Object.keys(LINES.barks)[0];
   const f = a.find('voice', id, ch); assert.ok(Math.abs(f.dur - a.duration(ch, id)) < 1e-9); assert.match(f.url, new RegExp(`voice/${ch}.ogg`));
@@ -143,8 +204,8 @@ test('footsteps depend on surface and body', () => {
 test('assets fit the budget and are credited', () => {
   const walk = d => readdirSync(d, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]));
   const size = walk(DIR).reduce((n, f) => n + statSync(f).size, 0) / 2 ** 20;
-  assert.ok(size <= 40, `${size.toFixed(1)} MB`);
+  assert.ok(size <= 44, `${size.toFixed(1)} MB`);
   assert.ok(existsSync(join(DIR, 'CREDITS.md')));
   const c = readFileSync(join(DIR, 'CREDITS.md'), 'utf8');
-  for (const k of ['Built with Fish Audio', 'VSCO', 'MuseScore', 'Freesound']) assert.ok(c.includes(k), k);
+  for (const k of ['Built with Fish Audio', 'CMUdict', 'VSCO', 'MuseScore', 'Freesound']) assert.ok(c.includes(k), k);
 });
