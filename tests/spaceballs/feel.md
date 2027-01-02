@@ -2,7 +2,7 @@
 
 **Feeling:** You are inside a lovingly built space epic that keeps falling apart around you, and you are the one who lands the joke.
 
-Numbers live in `games/spaceballs/js/core/tuning.js` (`T`, `ON`, `DIFF`) and, for set pieces, `js/play/tuning.js` (`FEEL`, `SWITCH`). Bodies, faces and craft have their own in `js/anim/tune.js`, `js/cast/tune.js` and `js/fleet/feel.js`. `tests/spaceballs/core.test.mjs`, `tests/spaceballs/play/*.test.mjs` and `tests/spaceballs/anim/anim.test.mjs` check the timing rules.
+Numbers live in `games/spaceballs/js/core/tuning.js` (`T`, `ON`, `DIFF`) and, for set pieces, `js/play/tuning.js` (`FEEL`, `SWITCH`). Bodies, faces, craft and effects have their own in `js/anim/tune.js`, `js/cast/tune.js`, `js/fleet/feel.js` and `js/fx/tuning.js`. `tests/spaceballs/core.test.mjs`, `tests/spaceballs/play/*.test.mjs` and `tests/spaceballs/anim/anim.test.mjs` check the timing rules.
 
 | Area | Status and evidence |
 | --- | --- |

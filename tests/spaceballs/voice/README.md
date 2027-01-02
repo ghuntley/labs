@@ -9,7 +9,7 @@ Built with Fish Audio. Every line in `../script/*.txt` carries a direction such 
 - `kit/audition.py` designs reference voices with Qwen3-TTS VoiceDesign. `kit/batch.py` performs the lines with [Fish Audio Drama 3](https://huggingface.co/fishaudio/drama-3) in its [pruned 4-bit build](https://huggingface.co/ps-naman/drama-3-en-hi-gguf) through [audio.cpp](https://github.com/0xShug0/audio.cpp). The shipped recordings came from a modified audio.cpp that performs many takes at once. That build is not kept here; without it, stock audio.cpp performs one take at a time.
 - `kit/listen.py` and `kit/hear.py` measure each take: words (Parakeet TDT 0.6B), likeness to the reference (WeSpeaker ResNet34), naturalness (UTMOS22), arousal and valence (wav2vec2 MSP-Podcast), emotion (emotion2vec+) and pitch. `kit/judge.py` weighs those and decides when a line needs another take.
 - `collect.py` gathers the best take of every line.
-- `master.py` trims and levels, layers group lines, adds the visor, viewscreen, intercom, bullhorn, echo and droid treatments, encodes MP3 and writes the packs. It also records the prompt and seed of each shipped take in `takes.jsonl`.
+- `master.py` trims and levels, nudges dawdling takes up to a tenth quicker, layers group lines, adds the visor, viewscreen, intercom, bullhorn, echo and droid treatments, encodes MP3 and writes the packs. It also records the prompt and seed of each shipped take in `takes.jsonl`.
 
 ## Recording again
 

@@ -78,7 +78,10 @@ const aboard = scene('aboard', 'A genuine Druish princess', 25, [1431, 1530], 'r
     await g.sitDown(barf, 'copilot');
     starr.hold('mic'); g.music('none');
     const cover = cabin(g);
-    await g.talk('intercom', { turn: false, cover: (a, L, pre) => (a === starr || a === barf ? cover(a, L, pre) : false),
+    const both = (a, L, pre) => (a === starr || a === barf ? cover(a, L, pre) : false);
+    await g.talk('intercom', { upto: 2, turn: false, cover: both });
+    await g.act('Snatch the intercom', null, { limit: 4, pass: true });
+    await g.talk('intercom', { after: 2, turn: false, cover: both,
       each: L => { if (L.id === 'intercom.3') { vespa.hold('mic'); vespa.do('grab'); } if (L.id === 'intercom.5') g.sfx('sting', { vol: 0.5 }); } });
     starr.hold(null); vespa.hold(null); dot.do('facepalm'); await g.wait(0.8);
   });

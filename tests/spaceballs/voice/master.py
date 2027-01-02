@@ -1,12 +1,12 @@
 """Master chosen takes and pack them per chapter (adapted from the Hammers' Slammers mastering in this repository).
 python master.py lines.json TAKEDIR   (needs numpy, scipy, soundfile, pyloudnorm, ffmpeg)
 Writes games/spaceballs/assets/voice/<chapter>.mp3 and js/lines/voice.js."""
-import hashlib, json, os, sys, subprocess, zlib, collections, statistics
+import hashlib, json, os, re, sys, subprocess, zlib, collections, statistics
 from multiprocessing import Pool
 import numpy as np, soundfile as sf, pyloudnorm as pyln
 from scipy import signal
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-from direct import expand
+from direct import expand, loose, core
 SR = 44100
 GAME = os.path.join(HERE, '../../../games/spaceballs')
 OUT = os.path.join(GAME, 'assets/voice')
@@ -75,7 +75,7 @@ def fx(a, kind, seed=0):
 def frames(a, n=441):
     m = len(a) // n; return 20 * np.log10(np.sqrt((a[:m * n].reshape(m, n) ** 2).mean(1)) + 1e-9)
 
-def tidy(a, maxgap=1.1, keep=0.8):
+def tidy(a, maxgap=0.9, keep=0.7):
     """Trim the ends and shorten dead air inside a take."""
     a = filt(a, 'high', 70)
     db = frames(a); thr = max(np.percentile(db, 95) - 38, -60)
@@ -163,13 +163,23 @@ def kind_for(l):
 
 def level(a): a = tidy(a); return a * 10 ** ((-20 - loud(a)) / 20)
 
+SLOW = {'sleepy', 'weary', 'sad', 'tender', 'solemn', 'menace', 'think', 'sneaky'}
+def pace(l, secs):
+    """Farce wants a brisk delivery: nudge dawdling takes along, by a tenth at most."""
+    if l['mood'] in SLOW or l['voice'] in ('narrator', 'computer', 'valium', 'ape', 'ape2', 'pizza') or loose(l) or core(l['text']) != l['text'] or '[' in l['body']: return 1.0
+    if re.search(r'sing|chant|slow|drawl|count|stall|stretch|halting|pause|beat', l['dir']) or len(l['text']) < 25: return 1.0
+    want = 0.3 + len(l['text']) / (12.5 if l['voice'] in ('yogurt', 'vinnie') else 14)
+    return float(np.clip(secs / want, 1.0, 1.1))
+
 def render(arg):
-    l, d, g = arg; seed = zlib.crc32(l['key'].encode()); r = np.random.default_rng(seed)
+    l, d, g, f0 = arg; seed = zlib.crc32(l['key'].encode()); r = np.random.default_rng(seed)
     a = load(f"{d}/{l['key']}.flac"); kind = kind_for(l)
+    a = tidy(a); k = pace(l, len(a) / SR)
+    if k > 1.02: a = tempo(a, k)
     others = [f"{d}/{c['key']}.flac" for c in expand([l])[1:]]
     others = [level(load(p)) for p in others if os.path.exists(p)]
     if l['voice'] == 'dink':
-        a = shift(level(a), 5)
+        a = shift(level(a), float(np.clip(12 * np.log2(460 / (f0 or 300)), 1, 5)))  # chirpy takes need less lift
         if l['who'] == 'dinks': others = [shift(a, s) for s in (-2.5, 2, 3.5)]
     if others:
         a = level(a); parts = [(a, 0, 1.0)]
@@ -177,7 +187,7 @@ def render(arg):
             o = tempo(o, len(o) / len(a)); parts.append((o, int(r.uniform(.01, .05) * SR), .75 if len(others) < 3 else .6))
         if l['who'] == 'crowd': parts += [(shift(a, s), int(r.uniform(.03, .09) * SR), .4) for s in (-2, 1.5)]
         a = mix(parts)
-    if l['voice'] == 'dink': kind = 'room'
+    if l['voice'] == 'dink': kind = l['fx'] or 'room'
     y, n = master(a, g, kind, seed)
     return l, (encode(y), round(n / SR, 2))  # the next line need not wait for the echo
 
@@ -190,7 +200,7 @@ if __name__ == '__main__':
     for l in todo: lv[l['voice']].append(best[l['key']].get('lvl', 0))
     base = {v: statistics.median(x) for v, x in lv.items()}
     uniq = list({l['key']: l for l in todo}.values())
-    with Pool(int(os.environ.get('JOBS', 4))) as pool: R = {l['key']: c for l, c in pool.map(render, [(l, d, gain_for(l, best[l['key']], base)) for l in uniq], chunksize=4)}
+    with Pool(int(os.environ.get('JOBS', 4))) as pool: R = {l['key']: c for l, c in pool.map(render, [(l, d, gain_for(l, best[l['key']], base), best[l['key']].get('f0')) for l in uniq], chunksize=4)}
     os.makedirs(OUT, exist_ok=True); ch = collections.defaultdict(dict)
     for l in todo: ch[l['ch']][l['key']] = R[l['key']]
     index = {}

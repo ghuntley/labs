@@ -166,16 +166,21 @@ def job(l, least, salt=0):
 def drift(k, r): return 12 * math.log2(k['f0'] / r['f0']) if k.get('f0') and r.get('f0') else 0.0
 
 def wants_again(l, k, r):
-    if loose(l) or put_on(l) or 'whisper' in l['dir'] or 'singing' in l['dir'] or l.get('of'): return False
-    tiny = k['speech'] < 1.6
+    if loose(l) or 'whisper' in l['dir'] or 'singing' in l['dir'] or l.get('of'): return False
     if not k['ok'] and k['why'] != 'length': return True
-    return not tiny and (k['mos'] < 2.7 or k['sim'] < .3 or k['feel'] < -.5)
+    if put_on(l): return False
+    tiny = k['speech'] < 1.6
+    if tiny: return k['speech'] > 1.2 and k['mos'] < 2.6 and l['mood'] != 'sneaky'
+    return k['mos'] < (3.0 if l.get('beat') else 2.8) or k['sim'] < .3 or k['feel'] < -.5
 
 def again(l, k, r, least, salt):
     j = job(l, least, salt); mild, base, strong = M[l['mood']][:3]
     say, plain, d = spoken(l['body']), spoken(l['text']), vocal(l['dir'])
     T = lambda x, s=say: f'[{x}] {s}'
-    if not k['ok'] or k['mos'] < 3 or k['sim'] < .35:
+    if put_on(l): reads = [T(f'{d}, comic but clear', held(say)), T(f'{base}, comic but clear', held(say)), T(TAME.get(l['mood'], mild), held(plain)), T(f'{d}, grounded', held(plain))]
+    elif k['ok'] and k['feel'] < -.5 and k['aro'] - r.get('aro', .5) > j['aim'].get('aro', 0) + .1:
+        reads = [T(f'{mild}, {d}' if d else f'{mild}, restrained', held(say)), T(f'{d or mild}, low and steady', held(plain)), T(f'{mild}, quietly', held(plain)), T('understated, ' + (d or mild), held(plain))]
+    elif not k['ok'] or k['mos'] < 3 or k['sim'] < .35:
         if l['mood'] in TAME: base = TAME[l['mood']]
         reads = [T(f'{base}, clear and grounded', held(say)), T(f'{d or base}, steady voice', held(plain)), T(mild, held(plain)), T(f'{base}, natural', held(plain))]
     else: reads = [T(f'{strong}, {d}' if d else strong, held(say)), T(f'{strong}, with real feeling', held(say)), T(f'expressive comedic acting, {base}', held(say)), T(strong, held(plain))]
