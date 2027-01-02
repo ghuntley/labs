@@ -60,12 +60,13 @@ Use `g.addProp(id, {model: 'sentinel', pos, data: {...}})` and change `prop.data
 - The street set is split into zones (`zone_*`) that are drawn only when visible. It and the city set cast shadows from merged stand-ins (`shade_*`).
 - The city darkens its sun with a baked shade map, so towers shadow each other on every tier. `g.fin.clear`, `throng` and `wedge` steer the crowd around Neo.
 - `view/sleeper.js` poses the old man in the subway alcove and drapes his blanket.
+- Smith's end in `the-one` is staged for `light_burst` and `shatter_body`: arms spread in a medium shot, then the burst seen from behind the other Agents. Both shots leave the lighting to the effects, with no full-screen flash.
 
 ## Phones, tablets and overlays
 
 - Mechanic HUD goes through `hud(c, w, h, g)` in `lib/screens.js`, which claims slots in the edge docks of `core/layout.js`. Captions sit at the top, gauges and bars at the bottom. World markers are icons; their words go in a dock.
 - Only opaque full-frame displays shown in cutscenes (`code`, `transmission`, full `ecg`, `title` on black) set `diegetic`.
-- Every mechanic works by touch alone. `btn` names its touch button, and the timed mechanics answer a tap anywhere. Cursors follow a drag or the stick and targets are at least 56 px across. The turret fires while held and pulls toward nearby targets. In flight a tap on Run latches boost and holding it boosts for as long as the thumb stays.
+- Every mechanic works by touch alone. `btn` names its touch button, and the timed mechanics answer a tap anywhere. Cursors follow a drag or the stick and targets are at least 56 px across. The turret fires while held and pulls toward nearby targets. In flight a tap on Boost latches it and holding it boosts for as long as the thumb stays.
 - `shot(..., {keep: [a, b]})` refits a shot on narrow screens so those subjects stay in frame. `shot(..., {tall: {pos, look, fov}})` gives a separate portrait shot. Other shots pan and widen a little to hold whoever the 16:9 frame held, unless `keep: false`.
 - Sets free the GPU copies of their textures in `dispose()`. On `medium` and below, textures are capped at the tier's `texSize` (twice that for the sign and decal atlases).
 
@@ -77,7 +78,7 @@ node tests/the-matrix/tools/overlay.mjs finale
 MX_ONLY=finale node --test tests/the-matrix/contract.test.mjs
 node tests/the-matrix/tools/play.mjs finale
 node tests/the-matrix/finale/live.mjs chase --shots        # real keyboard and mouse in Chrome
-node tests/the-matrix/finale/live.mjs flight --touch       # real touch input at phone size
+node tests/the-matrix/finale/live.mjs flight --touch       # real touch input at phone size; --anywhere taps empty space
 node tests/the-matrix/finale/shots.mjs tests/the-matrix/finale/devices.mjs --devices 1280x720,390x844t,844x390t --q low --dir /tmp/dev
 node tests/the-matrix/finale/board.mjs subway --beats 0,1  # one frame per camera cut
 node tests/the-matrix/finale/shots.mjs tests/the-matrix/finale/review.mjs --dir /tmp/review

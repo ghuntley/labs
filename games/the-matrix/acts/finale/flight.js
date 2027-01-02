@@ -104,7 +104,7 @@ export default S.chapter({
       await scene(g, async () => {
         // pull back out of the receiver
         const ear = neo.at(0.12, neo.height * 0.92, 0.02), E = show(g, earpiece, { k: 0 });
-        shot(g, neo.at(0.42, neo.height * 0.92, 0.12), ear, { fov: 40, dur: 5, to: { pos: neo.at(1.4, 1.62, 0.05), look: neo.at(0, 1.55, 0.05) }, ease: easeOut, aperture: 0.6 });
+        shot(g, neo.at(0.42, neo.height * 0.92, 0.12), ear, { fov: 40, dur: 5, to: { pos: neo.at(1.25, 1.62, 0.75), look: neo.at(0, 1.55, 0.05) }, ease: easeOut, aperture: 0.6 });
         await g.tween(q(g, 2.2), u => { E.k = u; }, u => u); g.screen(null);
         await hold(g, 1.6);
         const done = neo.anim('phone_hangup'); neo.pose(null);

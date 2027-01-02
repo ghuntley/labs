@@ -240,7 +240,8 @@ export default S.chapter({
     { id: 'absorb', title: 'The end of Smith', film: [7569, 7616], set: 'hotel', stage: DAY, async run(g) {
       const F = hall(g); g.music('finale', { level: 0.9 });
       const neo = neoAt(g, [0, 0, 0, 0], { kit: ONE, style: 'one' }), A = trio(g, 7); neo.effect('blood', 0.3); const sm = A[0];
-      sm.hold(null); sm.pose('fight_idle_agent'); A[1].place([-1.6, 0, 12.5, PI]); A[2].place([1.6, 0, 12.5, PI]);
+      sm.hold(null); sm.glasses = false; sm.pose('fight_idle_agent'); A[1].place([-1.6, 0, 12.5, PI]); A[2].place([1.6, 0, 12.5, PI]);
+      for (const a of [A[1], A[2]]) { a.hold(null); a.pose('idle_tense'); }
       g.hint('Nothing can touch you now. {attack} to strike, {counter} to deflect.', 5);
       await duel(g, sm, { text: 'Break Agent Smith', sec: 14, max: 30, floor: 0.8, taken: 0.1, dmg: 0.3, bounds: [-1.0, -6, 1.0, 11], meter: 'Dominance', foe: { absorb: false }, kit: ONE });
       g.abilities([], {}); g.control('none');
@@ -267,16 +268,23 @@ export default S.chapter({
         onTap: s => { if (s.n % 6 === 0) g.fx('light_burst', { actor: sm, scale: 0.2 + s.v * 0.3, kind: 'pulse' }); } });
       g.grade({ aberration: 0 });
       await scene(g, async () => {
-        on(g, sm, [0, 0, 0.8], { fov: 34, dur: 2, push: 0.2 }); g.fx('light_burst', { actor: sm, dur: 1.8, kind: 'full' }); g.sfx('riser'); await hold(g, 1.6);
-        shot(g, [0.8, 1.4, 4.5], sm.chest, { fov: 55 });
+        // arms flung wide while the light tears out; the effects own the lighting of these two shots
+        sm.emote('rage'); sm.anim('burst_out', { from: 0.25, speed: 0.3, fade: 0.2 });
+        shot(g, [0, 1.45, 5.9], [0, 1.4, 8], { fov: 42, dur: 2.2, push: 0.1, aperture: 0.3, lit: false, tall: { pos: [0, 1.4, 5.1], look: [0, 1.35, 8], fov: 52 } });
+        g.fx('light_burst', { actor: sm, dur: 2.2, kind: 'full' }); g.sfx('riser'); await hold(g, 2.0);
+        // seen from behind the other two Agents. No full-screen flash: the burst carries its own.
+        A[1].place([-0.75, 0, 11.0]); A[2].place([0.75, 0, 10.8]);
+        for (const a of [A[1], A[2]]) { a.stopAnim(); a.pose(null); a.turn(sm, true); }
+        shot(g, [0, 1.6, 12.5], [0, 1.4, 8], { fov: 55, aperture: 0.3, lit: false, tall: { pos: [0.5, 1.5, 3.6], look: [0, 1.4, 8], fov: 50 } });
         g.fx('shatter_body', { actor: sm }); g.fx('light_burst', { pos: sm.chest, scale: 1.2, kind: 'release' }); g.fx('code_burst', { pos: sm.chest });
-        g.sfx('glass_break'); g.sfx('boom_low'); g.sfx('explosion', { vol: 0.6 }); g.shake(0.9); g.flash(0.35);
+        g.sfx('glass_break'); g.sfx('boom_low'); g.sfx('explosion', { vol: 0.6 }); g.shake(0.9);
         const at = [...sm.pos, sm.yaw]; await g.wait(0.05); sm.remove();
         stand(neo, at); neo.show(true); neo.effect('blood', 0); neo.anim('burst_out'); neo.emote('sleep'); g.score(500);
         A[1].anim('recoil'); A[2].anim('recoil'); await hold(g, 2.4);
         g.music('none');
+        A[1].place([-0.8, 0, 12.6]); A[2].place([0.8, 0, 12.4]); for (const a of [A[1], A[2]]) a.turn(neo, true);
         on(g, neo, [0.2, 0, 1.2], { fov: 32, dur: 4, push: 0.2 }); g.sfx('breath'); await hold(g, 1.8); neo.emote('focus'); await hold(g, 1.0);
-        neo.turn(0); shot(g, [0.4, 1.7, 10.2], A[2].eye, { fov: 36 }); A[2].emote('fear'); await g.say('flee.1');
+        neo.turn(0); shot(g, [0.1, 1.6, 10.2], [0.15, 1.55, 12.5], { fov: 40, tall: { pos: [0.45, 1.65, 10.6], look: A[2].eye, fov: 36 } }); A[2].emote('fear'); await g.say('flee.1');
         shot(g, neo.at(0.6, 1.8, -1.5), [0, 1.3, 13], { fov: 50, tall: { pos: neo.at(0.4, 2.1, -2.0) } });
         F.torn = 1; g.prop('lift_l').to({ state: 1 }, 0.6); g.prop('lift_r').to({ state: 1 }, 0.6); g.sfx('elevator_ding');
         for (const a of [A[1], A[2]]) { a.hold(null); a.mode = 'fixed'; a.walk([a.pos[0] * 0.3, 0, 15.2], { speed: 5, direct: true }); }
