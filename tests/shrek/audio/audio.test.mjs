@@ -7,11 +7,12 @@ import { createAudio } from '../../../games/shrek/audio/index.js';
 import { TUNE } from '../../../games/shrek/audio/tune.js';
 import { TEMPO, METER, CHAPTER_CUES } from '../../../games/shrek/audio/cues.js';
 import { VOICE, PACKS, CUES } from '../../../games/shrek/audio/manifest.js';
-import { readPack, lips, mouthAt, textHash, place, pickVariant, layerMix, nextBar } from '../../../games/shrek/audio/pack.js';
+import { readPack, lips, PHONES, mouthAt, textHash, place, pickVariant, layerMix, nextBar } from '../../../games/shrek/audio/pack.js';
 import { SPACES, spaceFor, impulse } from '../../../games/shrek/audio/space.js';
 import { Steps, EMITTER_SOUNDS, surfaceOf, underfoot, waterOver, waterSounds, gait } from '../../../games/shrek/audio/world.js';
-import { behaviour, ALIAS, STREAK, toKey, SPRINKLE } from '../../../games/shrek/audio/bank.js';
+import { behaviour, ALIAS, BEAT, STREAK, toKey, SPRINKLE } from '../../../games/shrek/audio/bank.js';
 import { MUSIC, AMBIENCE, SFX, SURFACES, EMITTERS, LIGHTS, CAST } from '../../../games/shrek/engine/vocab.js';
+import { makeSpeech, LIPS } from '../../../games/shrek/engine/speech.js';
 import { CHAPTERS } from '../../../games/shrek/engine/chapters.js';
 import { SOURCES, linesOf } from '../tools/lines.mjs';
 
@@ -25,7 +26,12 @@ function fakePack(index, n = 64) {
   out.set(j, n); new DataView(out.buffer).setUint32(n + j.length, j.length, true); out.set([...'SHRK'].map(c => c.charCodeAt(0)), n + j.length + 4);
   return out.buffer;
 }
-const clip = (text, dur = 0.4) => [0, 32, dur, 0, '0vvv000000', 'rA3M2r4', text.split(' ').map(() => 4), 0, textHash(text)];
+const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+const num = v => '_'.repeat(Math.floor(v / 63)) + ABC[v % 63];
+// words: [[gap, stress, [[phone, centiseconds], ...]], ...]
+const phones = (words, extra = []) => words.map(([g, st, P]) => num(g) + ABC[Math.round(st * 63)] + num(P.length) + P.map(([p, d]) => ABC[PHONES.indexOf(p)] + num(d)).join('')).join('')
+  + (extra.length ? '~' + extra.map(([g, p, d]) => num(g) + ABC[PHONES.indexOf(p)] + num(d)).join('') : '');
+const clip = (text, dur = 0.4) => [0, 32, dur, 0, '0vvv000000', phones([[4, 1, [['AA', 12]]], [0, 0.2, [['M', 8]]]]), 'g_AAA', 0, textHash(text)];
 
 test('packs round-trip and reject other data', () => {
   assert.deepEqual(readPack(fakePack({ clips: { a: [0] } })).index, { clips: { a: [0] } });
@@ -35,8 +41,20 @@ test('packs round-trip and reject other data', () => {
 test('lip tracks decode', () => {
   const L = lips(clip('hello there'), 'Hello, there!');
   assert.equal(L.env.length, 10); assert.equal(L.env[1], 1); assert.deepEqual(L.vis.slice(0, 6), ['rest', 'A', 'A', 'A', 'M', 'M']);
-  assert.deepEqual(L.words, [[0.04, 'Hello'], [0.08, 'there']]);
+  assert.deepEqual(L.words, [[0.04, 'Hello'], [0.16, 'there']]);
   assert.equal(mouthAt(L, 0.09).viseme, 'A'); assert.deepEqual(mouthAt(L, 5), { open: 0, viseme: 'rest' }); assert.equal(mouthAt(L, -1).open, 0);
+});
+
+test('speech tracks carry phonemes, stress, loudness and pitch', () => {
+  const c = [0, 32, 3, 0, 'v'.repeat(75), phones([[10, 0.3, [['M', 10], ['AY', 20]]], [0, 1, [['K', 8], ['EY', 80], ['K', 8]]], [100, 0.6, [['N', 6], ['OW', 20]]]], [[300 - 38, 'AA', 20]]), 'A' + '_'.repeat(10) + 'AA' + 'B'.repeat(24), 0, ''];
+  const S = lips(c, 'My cake... no?').speech;
+  assert.deepEqual(S.words.map(w => [w.word, w.t0, w.t1]), [['My', 0.1, 0.4], ['cake', 0.4, 1.36], ['no', 2.36, 2.62]]);
+  assert.equal(S.words[1].stress, 1); assert.deepEqual(S.segs[0], [0.1, 0.2, 'M', 1]); assert.deepEqual(S.segs.at(-1).slice(0, 3), [2.62, 2.82, 'AA']);
+  assert.deepEqual(S.beats.map(b => b[0]), [0.54, 2.48]); assert.deepEqual(S.phrases, [{ t0: 0.1, t1: 1.36, end: '.' }, { t0: 2.36, t1: 2.62, end: '?' }]);
+  assert.equal(S.fps, 25); assert.equal(S.loud.length, 75); assert.equal(S.pitch.length, 75);
+  assert.equal(S.pitch[4], 1); assert.equal(S.pitch[40], -1); assert.ok(Math.abs(S.pitch[23]) < 0.5, 'pitch bridges gaps');
+  const T = makeSpeech({ text: 'My cake... no?' }, S);
+  assert.ok(T.measured); assert.equal(T.at(0.15 - LIPS.leadSec).shape, 'PP'); assert.equal(T.at(0.6).pitch, 1);
 });
 
 test('text hash ignores case and punctuation only', () => {
@@ -111,7 +129,7 @@ test('ground and water underfoot', () => {
 });
 
 test('sound behaviour and cues name real things', () => {
-  for (const v of Object.values(ALIAS)) assert.ok(SFX.includes(v), v);
+  for (const v of [...Object.values(ALIAS), ...Object.entries(BEAT).flatMap(([k, b]) => [k, b[0]])]) assert.ok(SFX.includes(v), v);
   for (const e of Object.keys(EMITTER_SOUNDS)) assert.ok(e === 'stream' || EMITTERS.includes(e), e);
   for (const [a, list] of Object.entries(SPRINKLE)) { assert.ok(AMBIENCE.includes(a), a); for (const [n] of list) assert.ok(SFX.includes(n), n); }
   assert.deepEqual(Object.keys(TEMPO).sort(), MUSIC.filter(m => m !== 'none').sort());
@@ -127,6 +145,9 @@ test('without a sound card, lengths, lips and locations still work', async () =>
   assert.equal(A.length('mob', 'a.1'), 0.4); assert.equal(A.length('mob', 'zz'), 0); assert.equal(A.length('barks', 'hit.1'), 0.4);
   const line = { id: 'a.1', text: 'Hello there', t: 0.06 };
   A.say('mob', line); assert.ok(A.mouth(line) > 0.5); assert.equal(line.viseme, 'A'); assert.equal(line.words.length, 2);
+  assert.equal(line.heard, 0.06); const S = A.speech(line);
+  assert.equal(S.words[0].word, 'Hello'); assert.equal(A.speech(line), S); assert.equal(A.speech({ id: 'a.1', chapter: 'mob', text: 'Hello there' }), S);
+  assert.equal(A.speech({ id: 'a.1', text: 'Something else' }), null); assert.equal(A.speech({ id: 'hit.1', text: 'take that', bark: true }).words[1].word, 'that');
   assert.equal(A.mouth({ id: 'a.1', text: 'Something else', t: 0.06 }), null);
   assert.equal(A.mouth({ id: 'hit.1', text: 'Take that', t: 0.06, bark: true }) > 0.5, true);
   assert.equal(A.locate('line', 'a.1', 'mob').dur, 0.4); assert.equal(A.locate('music', 'title').start, 0.5); assert.equal(A.locate('sound', 'punch'), null);
@@ -165,14 +186,18 @@ test('voice packs hold sound, lips and words for each line', { skip: !Object.key
     for (const [id, c] of Object.entries(index.clips)) {
       const at = `${s.id}/${id}`, T = lips(c, L?.[id]?.text || '');
       assert.ok(isMp3(buf, c), at); assert.ok(c[2] > 0.1 && c[2] < 40, at);
-      assert.ok(Math.abs(T.env.length - c[2] * 25) <= 2, `${at}: envelope`); assert.equal(T.vis.length, T.env.length, at);
-      assert.ok(T.vis.every(v => SHAPES.has(v)), at); assert.ok(Math.max(...T.env) > 0.5, `${at}: silent`);
+      assert.equal(typeof c[6], 'string', at); assert.ok(Math.abs(T.env.length - T.speech.dur * 25) <= 2, `${at}: envelope`); assert.ok(T.speech.dur - c[2] < 2, at); assert.equal(T.vis.length, T.env.length, at);
+      assert.ok(T.vis.every(v => SHAPES.has(v)), at); assert.ok(Math.max(...T.speech.loud) > 0.5, `${at}: silent`);
     }
     for (const [id, l] of real) {
       const c = index.clips[id]; if (!c) continue;
       if (c[8] !== textHash(l.text)) { stale.push(`${s.id}/${id}`); continue; }
       have++; assert.equal(!!(c[7] & 1), !!l.sung || l.mood === 'singing', `${s.id}/${id}`);
-      assert.equal(lips(c).words.length, c[6].length, `${s.id}/${id}: words`);
+      const S = lips(c).speech, at = `${s.id}/${id}`, guess = makeSpeech({ ...l, id, dur: c[2] });
+      assert.deepEqual(S.words.map(w => w.word), guess.words.map(w => w.word), `${at}: words`);
+      assert.ok(S.beats.length && S.phrases.length, at); assert.equal(S.pitch.length, S.loud.length, at);
+      assert.ok(S.segs.every(([a, b, p]) => b > a && PHONES.includes(p)), at); assert.ok(S.pitch.every(v => v >= -1 && v <= 1), at);
+      const T = makeSpeech({ ...l, id, dur: c[2] }, S); assert.ok(T.measured && T.segs.length, at);
     }
   }
   if (stale.length) console.warn(`${stale.length} lines were rewritten after recording: ${stale.slice(0, 8).join(' ')}`);

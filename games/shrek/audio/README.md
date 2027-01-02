@@ -4,9 +4,9 @@ Voices, layered score, ambience and sound effects on one Web Audio mixer. Scenes
 
 ## For scene authors
 
-**Dialogue.** Every line in `realms/*/lines/` has a recording. `actor.line.viseme` is one of `A E I O U M F L rest` and `actor.mouth` is 0..1. `actor.line.words` lists `[[seconds, word], ...]`. A line whose text changed after recording stays silent, with subtitles, until it is recorded again. `fx` (`muffled`, `echo`, `magic`, `crowd`) is baked into the recording. `key: true` asks for extra takes. Combat barks play a little under story dialogue and never over it.
+**Dialogue.** Every line in `realms/*/lines/` has a recording. Each recording carries a measured speech track for `engine/speech.js`, so `actor.line.speech` and `actor.line.lips` follow the real phonemes, stress, loudness and pitch. `actor.line.viseme` is one of `A E I O U M F L rest` and `actor.mouth` is 0..1. `actor.line.words` lists `[[seconds, word], ...]`. A line whose text changed after recording stays silent, with subtitles, until it is recorded again. `fx` (`muffled`, `echo`, `magic`, `crowd`) is baked into the recording. `key: true` asks for extra takes. Combat barks play a little under story dialogue and never over it.
 
-**Songs.** `sung: true` lines carry their own accompaniment and push the score well down. Consecutive lines of one song keep time with each other. Songs in the tempo of the playing cue (`party`, `folkdance`) start on its beat.
+**Songs.** `sung: true` lines carry their own accompaniment and push the score well down. Consecutive lines of one song keep time with each other. A song in the tempo of a running rhythm game or the playing cue (`party`, `folkdance`) starts on its beat.
 
 | Song | Tempo |
 | --- | --- |
@@ -37,20 +37,21 @@ Voices, layered score, ambience and sound effects on one Web Audio mixer. Scenes
 | `load(chapter)`, `unload(chapter)` | Fetches or frees a chapter's voice pack. `barks` stays. |
 | `length(chapter, id)` | Seconds of a recorded line, or 0. |
 | `say(chapter, line)`, `hush(line?)` | Starts or ends a line. `hush()` ends all lines and loops. |
-| `mouth(line)` | Mouth opening now; also writes `line.viseme`. |
+| `mouth(line)` | Mouth opening now; also writes `line.viseme` and `line.heard`, the playback time in seconds. |
+| `speech(line)` | The measured track `{ dur, segs, words, beats, phrases, fps, loud, pitch }`, or null. `segs` use ARPAbet phonemes. The same object comes back for the same line. Pass `{ id, chapter, text }` to read a line that isn't playing. |
 | `sound(name, o)`, `music(id, o)`, `energy(v)`, `ambience(id)` | As above. |
 | `update(dt, { pos, fwd }, { speed, g })` | Once a frame. |
 | `pause(on)`, `stopAll()` | Holds speech and muffles music; clears everything. |
 | `locate(kind, id, chapter)` | For offline mixing: `{ url, start, dur, offset, bytes, loop, bpm, layer }`. `kind` is `line`, `music`, `ambience` or `sound`. `start` is seconds into the whole file; `offset` and `bytes` cut out that clip as a standalone MP3. For a footstep, `chapter` may name the surface. |
 | `tune`, `debug()` | Live tuning values and mixer state. |
 
-With `capture`, nothing plays but lengths, lips and `locate` work.
+With `capture`, nothing plays but lengths, lips, speech tracks and `locate` work.
 
 ## Inside
 
 - `tune.js`: every level, time and limit, and an `on` switch per behaviour.
 - `index.js`: buses (voice, music, effects, ambience, interface), ducking, voice limits, caches.
-- `pack.js`: pack format, lip tracks, panning, layer mix. `space.js`: reverb. `world.js`: footsteps and emitters. `bank.js`: how each effect behaves.
+- `pack.js`: pack format, speech tracks, panning, layer mix. `space.js`: reverb. `world.js`: footsteps and emitters. `bank.js`: how each effect behaves.
 - Phones decode at a lower rate and keep fewer sounds and cues in memory.
 
 Assets live in `assets/audio/`: `voice/<chapter>.mp3`, `sfx.mp3`, `amb.mp3` and `music/<cue>.mp3` with `<cue>.hi.mp3` for the intensity layer. A pack is MP3 clips end to end followed by a JSON index, its length and the tag `SHRK`.

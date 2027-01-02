@@ -5,7 +5,7 @@ import { VOICE, PACKS, CUES } from './manifest.js';
 import { readPack, clipBytes, lips, mouthAt, textHash, db, clamp, place, pickVariant, layerMix, nextBar } from './pack.js';
 import { spaceFor, impulse } from './space.js';
 import { Steps, EMITTER_SOUNDS, surfaceOf, underfoot, gait, waterSounds } from './world.js';
-import { behaviour, ALIAS, STREAK, toKey, SPRINKLE } from './bank.js';
+import { behaviour, ALIAS, STREAK, BEAT, toKey, SPRINKLE } from './bank.js';
 
 const ROOT = 'assets/audio/';
 const STEP = /^(step|step_run|step_heavy|hoof)$/;
@@ -95,7 +95,7 @@ export function createAudio(o = {}) {
     let m = !on ? 0 : sung ? T.duckSungDb : story ? T.duckMusicDb : bark ? T.duckBarkDb : 0;
     if (on && now < impactUntil) m = Math.min(m, T.duckImpactDb);
     if (paused) m = Math.min(m, T.pauseMusicDb);
-    const a = !on ? 0 : story ? T.duckAmbDb : 0, s = !on ? 0 : story ? T.duckSfxDb : 0;
+    const a = !on ? 0 : story ? T.duckAmbDb : 0, s = !on ? 0 : sung ? T.duckSfxSungDb : story ? T.duckSfxDb : 0;
     const key = `${m}|${a}|${s}|${paused}`; if (key === duckKey) return;
     const down = m < (B.duckNow || 0); B.duckNow = m; duckKey = key;
     const t = down ? T.duckAttackSec : T.duckReleaseSec;
@@ -165,7 +165,7 @@ export function createAudio(o = {}) {
     s.onended = () => { if (v.src === s) { v.src = null; v.done = true; } };
     s.start(wait ? ctx.currentTime + wait : 0, clamp(from, 0, Math.max(0, v.buf.duration - 0.01)));
   }
-  // Songs keep time: a line follows on from the one before it, or comes in on the score's beat when they share a tempo.
+  // Songs keep time: a line follows on from the one before it, or comes in on the beat of a rhythm game or the score when they share a tempo.
   let chain = null;
   function onBeat(c) {
     const S = c[9], prev = chain; chain = null;
@@ -177,12 +177,13 @@ export function createAudio(o = {}) {
       const v = prev.v; if (v.src) { const s = v.src, end = Math.max(now, at + S[1]); ramp(v.out.gain, 0, 0.08, end - 0.04 > now ? end - 0.04 : now); try { s.stop(end + 0.1); } catch {} }
       return Math.max(0, at - now);
     }
-    if (Math.abs((TEMPO[want.id] || 0) - S[0]) > 1) return 0;
-    let at;
-    if (cur?.id === want.id) at = (now - cur.t0) * cur.rate + S[1];
+    let at, grid = beat; const G = g?.ui?.game, N = G?.kind === 'rhythm' ? G.lane?.notes : null, gap = N?.length > 1 ? N[1].t - N[0].t : 0;
+    if (gap > 0 && Math.round(gap / beat) >= 1 && Math.abs(gap - Math.round(gap / beat) * beat) < 0.01) { grid = gap; at = G.t - N[0].t + S[1]; }
+    else if (Math.abs((TEMPO[want.id] || 0) - S[0]) > 1) return 0;
+    else if (cur?.id === want.id) at = (now - cur.t0) * cur.rate + S[1];
     else if (want.o.sync) at = clock() - want.at - (typeof want.o.sync === 'number' ? want.o.sync : T.rhythmLeadSec) + S[1];
     else return 0;
-    const w = nextBar(at, beat); return w > beat - 0.02 ? 0 : w;
+    const w = nextBar(at, grid); return w > grid - 0.02 ? 0 : w;
   }
   function placeLine(v, now) {
     const a = v.line.by; let gn = v.bark ? T.barkGain : 1, pan = 0;
@@ -220,7 +221,8 @@ export function createAudio(o = {}) {
       startLine(v, late > T.voiceLateSec && !f.c[9] ? Math.max(0, line.t || 0) : 0, v.lag); stats.said++;
       if (f.c[9]?.[2]) chain = { bpm: f.c[9][0], at: v.t0 + f.c[9][2], v };
     };
-    if (e.buf) go(e.buf); else e.p.then(go, () => endLine(v, true));
+    if (e.buf && f.c[9] && !chain) setTimeout(() => go(e.buf), 30);   // a rhythm game often starts in the same tick
+    else if (e.buf) go(e.buf); else e.p.then(go, () => endLine(v, true));
     if (!bark) { const i = f.pk.ids.indexOf(line.id); warm(f.pk, f.pk.ids[i + 1], T.preloadLines); }
   }
   function endLine(v, cut) {
@@ -229,6 +231,7 @@ export function createAudio(o = {}) {
     v.ended = true; v.holdUntil = now + (cut ? 0.15 : v.sung ? T.sungHoldSec : T.duckHoldSec);
     const early = v.c[2] - at > 0.25 + (v.lag || 0) + (v.c[9] ? 0.6 : 0);
     if ((cut || early) && chain?.v === v) chain = null;
+    if (cut && v.buf) v.cut = true;
     if (v.src && (cut || early)) {
       const s = v.src; v.src = null; ramp(v.out.gain, 0, T.hushFadeSec); try { s.stop(now + T.hushFadeSec + 0.02); } catch {}
     } else if (v.src) { const s = v.src; try { s.stop(now + T.tailSec + 1); } catch {} }
@@ -239,16 +242,25 @@ export function createAudio(o = {}) {
     for (const v of talking.values()) endLine(v, true);
     chain = null; stopLoops();
   }
-  function mouth(line) {
+  function clipOf(line) {
     if (!line) return null;
-    const v = talking.get(line), f = v ? { c: v.c } : find(line.bark ? 'barks' : line.chapter || g?.chapter?.id || chapter, line.id);
-    if (!f || (!v && !fresh(f.c, line.text))) return null;
-    const L = lips(f.c, line.text); if (!line.words) line.words = L.words;
+    const v = talking.get(line); if (v) return v;
+    const f = find(line.bark ? 'barks' : line.chapter || g?.chapter?.id || chapter, line.id);
+    return f && fresh(f.c, line.text) ? f : null;
+  }
+  // Measured phonemes, stress, loudness and pitch of a line, for engine/speech.js.
+  function speech(line) { const f = clipOf(line); if (!f) return null; const S = lips(f.c, line.text).speech; return S.segs.length ? S : null; }
+  function mouth(line) {
+    const v = clipOf(line); if (!v) return null;
+    const L = lips(v.c, line.text); if (!line.words) line.words = L.words;
     let t = line.t || 0;
-    if (v && ctx && !paused) {
-      if (v.src) t = ctx.currentTime - v.t0 - Math.min(0.1, ctx.outputLatency || 0) * 0.5;
-      else if (!v.buf && ctx.currentTime - v.asked < T.voiceLateSec) t = -1;
+    if (v.line && ctx) {
+      if (v.cut || v.done) t = Math.max(t, L.speech.dur + 1);
+      else if (paused) { if (v.held !== undefined) t = v.held; }
+      else if (v.src) t = ctx.currentTime - v.t0 - Math.min(0.1, ctx.outputLatency || 0) * 0.5;
+      else if (!v.buf && !v.ended && ctx.currentTime - v.asked < T.voiceLateSec) t = -1;
     }
+    line.heard = t;
     const m = mouthAt(L, t + T.lipLeadSec); line.viseme = m.viseme; return m.open;
   }
 
@@ -289,6 +301,12 @@ export function createAudio(o = {}) {
       const G = a && !o.auto ? gait(a) : null, heavy = name === 'land_heavy' || G?.gain > 1.2;
       return { id: heavy ? 'land_heavy' : 'land', name, vol: heavy && name === 'land' ? 0.7 : 1, also: [`step.${surf()}`, 0.9, 0.9] };
     }
+    if (g?.ui?.game && !o.loop) {
+      if (C[name + '.tap']) return { id: name + '.tap', name };   // one knock per tap
+      // A long sound on every beat of a rhythm game would pile up.
+      const B = g.ui.game.kind === 'rhythm' && o.rate && BEAT[name];
+      if (B) return { id: B[0], name: B[0], vol: B[1], rate: B[2], beat: true };
+    }
     return C[name] ? { id: name, name } : null;
   }
 
@@ -327,7 +345,15 @@ export function createAudio(o = {}) {
       }
     }
     let rate = (o.rate || 1) * (R.rate || 1), gn = (o.vol ?? 1) * (R.vol || 1);
+    if (R.beat && H.tonal) {   // the game steps through four pitches; play them as notes of the key
+      const k = Math.max(0, Math.round((o.rate - 1) / 0.12)) % 4, song = [...talking.values()].find(v => v.c[9] && !v.ended);
+      rate = R.rate * Math.pow(2, (STREAK[k] + toKey(song?.c[9][3] ?? M.cues[cur?.id]?.key)) / 12);
+    }
     if (T.on.variation && !H.fixed && !o.loop) { const j = H.jitter ?? 1; rate *= 1 + (Math.random() * 2 - 1) * T.pitchJitter * j; gn *= db((Math.random() * 2 - 1) * T.gainJitterDb * j); }
+    if (T.on.fatigue && !o.loop && !o.auto && !H.ui && !H.fixed && !R.layer) {   // hammering one sound gets tiring, so it eases off
+      st.heat = Math.max(0, (st.heat || 0) - (now - st.at) * T.fatigueCoolPerSec) + 1;
+      gn *= db(-Math.min(T.fatigueMaxDb, Math.max(0, st.heat - T.fatigueAfter) * T.fatigueDb));
+    }
     if (H.tonal && T.on.inKey && cur && !o.rate) rate *= Math.pow(2, toKey(M.cues[cur.id]?.key) / 12);
     if (H.streak && T.on.streaks && !o.rate) { st.n = now - st.at < T.streakResetSec ? Math.min(st.n + 1, STREAK.length - 1) : 0; rate *= Math.pow(2, STREAK[st.n] / 12); }
     if (T.on.slowPitch && !H.ui && speed < 0.95) rate *= 1 - T.slowPitch * (1 - speed);
@@ -573,7 +599,7 @@ export function createAudio(o = {}) {
     volumes(v = {}) { for (const k in vol) if (typeof v[k] === 'number') vol[k] = clamp(v[k]); levels(false); },
     load, unload,
     length(ch, id) { const f = find(ch, id); if (!f) return 0; const G = g || (typeof window !== 'undefined' ? window.__SHREK__?.g : null), l = G?.chapter?.id === ch ? G.lines?.[id] : null; return l && !fresh(f.c, l.text) ? 0 : f.c[2]; },
-    mouth, say, hush, sound, music,
+    mouth, speech, say, hush, sound, music,
     energy(v) { energy = clamp(+v || 0); if (cur) shape(cur, false); },
     ambience, update, pause, stopAll, locate,
     tune: T,
