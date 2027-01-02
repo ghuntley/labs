@@ -1499,7 +1499,11 @@ class Fig:
 
 
 def delta(a):
-    return np.diff(np.asarray(a).astype('<i4').T, axis=1, prepend=0).astype('<i2')
+    """Channel-major differences, zigzag coded with low bytes ahead of high bytes."""
+    d = np.diff(np.asarray(a).astype(np.int64).T, axis=1, prepend=0).ravel()
+    d = ((d + 32768) % 65536) - 32768
+    z = ((d << 1) ^ (d >> 63)).astype(np.uint16)
+    return np.concatenate([(z & 255).astype(np.uint8), (z >> 8).astype(np.uint8)])
 
 
 def simplify_index(P, UV, I, share):
@@ -1538,7 +1542,7 @@ def write_fig(path, parts, J, eye, female, scale, dyed, shapes, extra, lod=.3):
     q8 = lambda v, n=255: np.round(np.clip(v, 0, 1) * n) * (255 // n)
     rec = np.zeros(len(P), [('p', '<i2', 3), ('n', 'i1', 3), ('m', 'u1', 4), ('uv', '<u2', 2), ('j', 'u1', 4), ('w', 'u1', 4), ('c', 'u1', 4)])
     sc = max(2.5, float(np.ceil(np.abs(P).max() * 2 + .1) / 2))
-    rec['p'] = np.round(P / sc * 8191) * 4; rec['n'] = np.round(N * 63) * 2
+    rec['p'] = np.round(P / sc * 8191); rec['n'] = np.round(N * 63) * 2
     rec['m'] = np.stack([q8(cat('rough')), cat('mat'), q8(cat('sway'), 51), q8(cat('ao'), 51)], 1)
     rec['uv'] = np.round(np.clip(UV, 0, 1) * 8191); rec['j'] = idx; rec['w'] = w8
     hasc = any(p.get('C') is not None or p['fur'].any() for p in parts)
@@ -1551,7 +1555,7 @@ def write_fig(path, parts, J, eye, female, scale, dyed, shapes, extra, lod=.3):
     assert len(v) < 65536, len(v)
     pk = Pack()
     meta = {'J': np.round(J, 4).ravel().tolist(), 'eye': np.round(eye, 3).tolist(), 'f': int(female), 'sc': sc, 's': scale, 'n': len(v), 'dyed': int(dyed),
-            'p': pk.add(delta(v['p'])), 'nr': pk.add(v['n'].T), 'mt': pk.add(v['m'].T), 'uv': pk.add(delta(v['uv'])),
+            'z': 1, 'p': pk.add(delta(v['p'])), 'nr': pk.add(v['n'].T), 'mt': pk.add(v['m'].T), 'uv': pk.add(delta(v['uv'])),
             'j': pk.add(v['j'].T), 'w': pk.add(v['w'].T), 'i': pk.add(delta(I[:, None].astype('<i4'))), 'op': n_op, **extra}
     if hasc: meta['c'] = pk.add(v['c'].T)
     if lod and n_op > 3000:

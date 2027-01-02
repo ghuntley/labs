@@ -1,6 +1,6 @@
 // Quick multi-angle captures for reviewing models and sets.
 //   node tests/spaceballs/fleet/shoot.mjs jobs.json [--q high] [--size 960x540]
-// jobs: [{ query, out, eval, cams: { name: [x,y,z,ax,ay,az,fov] | 'shotName' | { cam, eval, wait } }, wait }]
+// jobs: [{ query | ch, scene, out, eval, until, cams: { name: [x,y,z,ax,ay,az,fov] | 'shotName' | { cam, eval, until, wait } }, wait }]
 import { readFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { serve } from '../tools/serve.mjs';
@@ -24,10 +24,13 @@ try {
     const settle = () => p.evaluate(async () => { const C = window.__CAP__; for (let i = 0; i < 400; i++) { C.V.sync(0); if ([...C.g.props.values()].every(q => !(q.model || q.shape || q.o.build || q.o.item) || C.V.objs.get(q)?.inner) || i > 200) break; await new Promise(r => setTimeout(r, 50)); } await C.ready(); });
     await settle();
     if (j.eval) { const r = await p.evaluate(e => window.__CAP__.eval(e), j.eval); if (r !== undefined) console.log(JSON.stringify(r)); await settle(); }
+    const until = async e => { if (e && await p.evaluate(e => window.__CAP__.until(e), e) >= 120) console.log('TIMEOUT', e); };
+    await until(j.until);
     await p.evaluate(s => window.__CAP__.skip(s), j.wait ?? 0.3);
     for (const [name, c0] of Object.entries(j.cams || { '': null })) {
       const c = c0 && !Array.isArray(c0) && typeof c0 === 'object' ? c0 : { cam: c0 };
       if (c.eval) { const r = await p.evaluate(e => window.__CAP__.eval(e), c.eval); if (r !== undefined) console.log(JSON.stringify(r)); await settle(); }
+      await until(c.until);
       if (typeof c.cam === 'string') await p.evaluate(s => { window.__CAP__.cam(null); window.__CAP__.g.cam.shot(s); }, c.cam);
       else await p.evaluate(a => window.__CAP__.cam(a || null), c.cam);
       const info = await p.evaluate(async s => {

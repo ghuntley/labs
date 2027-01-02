@@ -4,9 +4,11 @@ from multiprocessing import Pool
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from roster_reg import R, HERO
 
+LEAN = ('aa', 'oo', 'ee', 'blink', 'smile', 'frown', 'sad', 'wide', 'gaze', 'jaw')
+
 
 def load():
-    for m in ('leads', 'folk', 'beasts'):
+    for m in ('leads', 'costumes', 'folk', 'beasts'):
         if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), m + '.py')): importlib.import_module(m)
 
 
@@ -14,7 +16,14 @@ def build(n):
     try:
         out = R[n](); f, o = out if isinstance(out, tuple) else (out, {})
         o = dict(o); hero = n in HERO
-        o.setdefault('res', 1.0 if hero else .625); o.setdefault('q', 80 if hero else 74)
+        o.setdefault('res', 1.0 if hero else .5); o.setdefault('q', 80 if hero else 74)
+        if o.pop('lean', 0):   # background players keep only the shapes that read at a distance
+            keep = [i for i, s in enumerate(f.shapes) if s in LEAN]
+            f.shapes = [f.shapes[i] for i in keep]
+            for a in ('hS', 'hairS'):
+                if getattr(f, a, None) is not None: setattr(f, a, getattr(f, a)[:, keep])
+            for p in f.parts + getattr(f, 'cards', []):
+                if p.get('S') is not None: p['S'] = p['S'][:, keep]
         f.save(n, **o); return None
     except Exception:
         return n + '\n' + traceback.format_exc()

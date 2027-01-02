@@ -3,7 +3,7 @@
 All models, procedural textures and markings were made for this game with the scripts in `tests/spaceballs/fleet/`.
 
 ## Scanned textures (CC0 1.0, Poly Haven, https://polyhaven.com)
-rough_linen, leather_white, sandstone_cracks, rock_face_03, oak_veneer_01, rust_coarse_01.
+rough_linen, leather_white, sandstone_cracks, oak_veneer_01, rust_coarse_01.
 
 ## Fonts (subset for in-world signage)
 - Michroma, Copyright 2011 The Michroma Project Authors. SIL Open Font License 1.1.

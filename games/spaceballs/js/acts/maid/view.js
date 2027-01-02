@@ -151,7 +151,7 @@ async function diner(B) {
   for (const [x, z, w, d] of [[0, 5.97, 18, 0.05], [0, -7.97, 18, 0.05], [-8.97, -1, 0.05, 14], [8.97, -1, 0.05, 14]]) { B.box('enamel', x, 0, z, w * 1.001 + 0.02, 1.1, d + 0.02, 0x8a2020); }
   for (const [a, b, n] of [[[-9, 3.64, 5.97], [9, 3.64, 5.97], [0, 0, -1]], [[-9, 3.64, -7.97], [9, 3.64, -7.97], [0, 0, 1]], [[-8.97, 3.64, -8], [-8.97, 3.64, 6], [1, 0, 0]], [[8.97, 3.64, -8], [8.97, 3.64, 6], [-1, 0, 0]]]) B.lightStrip(a, b, { n, color: 0xff2010, m: 'neon', w: 0.07, wash: 0.5 });
   B.model('maid/counter', 0, 0, 2, { yaw: PI });
-  STOOLS.forEach((x, i) => { B.model('maid/stool', x, 0, 1.05); B.model('maid/setting', x, 0.85, 1.8, { yaw: PI }); if (i % 2) B.model('maid/caddy', x - 0.6, 0.85, 2.3, { yaw: PI }); });
+  STOOLS.forEach((x, i) => { B.model('maid/stool', x, 0, 1.05); B.model('maid/setting', x, 0.85, 1.8, { yaw: PI }); if (i % 2) B.model('maid/caddy', x - 0.6, 0.85, 1.7, { yaw: PI }); });
   for (const x of [-6, -2, 2, 6]) B.model('maid/kitchen', x, 0, 5.5, { yaw: PI });
   B.sign(['SPACE SOUP ........ 3', 'SPACE SPECIAL ..... 5', 'MOONFISH .......... 6'], 0, 2.9, 5.95, 5, 1.1, { yaw: PI, bg: '#181818', fg: '#ffe8b0', border: '#c02020', font: 'retro' });
   B.stencil(['NO CREDIT', 'IN ANY GALAXY'], -5.5, 2.9, 5.99, PI, 1.6, { style: 'label' }); B.stencil(['TRY OUR', 'COMET PIE'], 5.5, 2.9, 5.99, PI, 1.4, { style: 'danger', font: 'retro' });

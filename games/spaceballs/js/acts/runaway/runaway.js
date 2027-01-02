@@ -1,9 +1,9 @@
 // 2. Going to the Chapel.
-import { scene, wedding, holdWalk, rideOf } from '../../core/blocking.js';
+import { scene, wedding, holdWalk, rideOf, setFx } from '../../core/blocking.js';
 import { v3, vmix } from '../../core/util.js';
 
 const outside = scene('outside', 'Tomorrow, bingo', 4, [433, 447], 'grounds', async g => {
-  g.music('royal');
+  g.music('royal'); setFx(g, 'petals', 0.6);
   const folk = g.crowd(['guest', 'guestf', 'guest:b', 'guestf:b'], [-8, 8, 8, 20], { n: 8, face: 'door' });
   folk.forEach((f, i) => f.go(g.free(g.at('door', (i % 4 - 1.5) * 1.2, 3 + (i >> 2) * 2)), { speed: 1.2 }));
   await g.cut(async () => {
@@ -46,8 +46,8 @@ const aisle = scene('aisle', 'Left foot first', 5, [447, 545], 'chapel', async g
         g.cam.frame(vespa, 'close'); g.emote(vespa, 'resolve'); await g.wait(0.6);
         g.toss(null, vespa, minister, { color: 0xff8090, shape: 'ball', size: [0.3, 0.3, 0.3] }); vespa.hold(null);
         g.music('chase'); g.sfx('gasp'); g.react(guests, 'gasp', { pose: 'idle', face: vespa });
-        vespa.run(g.free(g.at('exit', 0, -4))); dot.run(g.free(g.at('exit', 0, -6)));
-        await g.wait(1.2);
+        g.door('door', 1, 0.6); g.cam.shot({ pos: [1.6, 2.2, -9], at: [0, 1.3, 10], fov: 50 }); vespa.run(['door', 'outside']).then(() => vespa.hide()); dot.run(['door', 'outside']).then(() => dot.hide());
+        await g.wait(2.2);
       },
     });
     g.cam.frame(roland, 'medium'); await g.wait(0.4);
@@ -73,7 +73,7 @@ const getaway = scene('getaway', 'The getaway', 6, [545, 578], 'grounds', async 
         g.shipShot(car, { a: 1.0, a2: 1.3, d: 2.2, dur: 2, wait: 0 });
         g.sfx('door'); await car.tween({ door: 1 }, 0.5); vespa.hide(); dot.hide(); await car.tween({ door: 0 }, 0.4); g.sfx('doorSlam');
         car.set('thrust', 1); g.sfx('ignite'); g.fx('smoke', { at: car.mark('tail'), scale: 2 }); g.shake(0.3);
-        const ramp = g.props.get('ramp'); if (ramp) { g.sfx('gears'); ramp.tween({ tilt: 1 }, 1); }
+        g.sfx('gears'); g.prop('ramp').tween({ tilt: 1 }, 1);
         await car.move({ pitch: 0.35, y: car.y + 1 }, 1);
         const roland = g.spawn('roland', 'roland', g.at('steps', 0, -2)), valium = g.spawn('valium', 'valium', g.at('steps', 1.2, -2.3), { mood: 'sleepy' });
         g.spawn('minister', 'minister', g.at('steps', -1.4, -3));

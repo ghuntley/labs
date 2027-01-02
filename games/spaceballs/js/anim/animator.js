@@ -7,6 +7,7 @@ import { ACTS } from './acts.js';
 import { STYLES, TICS, doze } from './styles.js';
 import { GESTURES, LISTEN } from './gestures.js';
 import { carry } from './carry.js';
+import { onHips } from './poses.js';
 import { holdOf, isBlade } from './holds.js';
 import { feeling, echo } from './feel.js';
 import { Face } from './face.js';
@@ -151,7 +152,7 @@ export class Animator {
     if ((this.vT -= dt) < 0) { this.vT = 8 + this.rnd() * 10; if (name === 'idle' && !talk && this.mv < 0.1) { this.v++; this.crossfade(0.6); } }
 
     // ---- action
-    const act = a.act && ACTS[a.act.name] ? a.act : null, D = act ? ACTS[act.name] : null;
+    const act = a.act && ACTS[a.act.name] ? a.act : null, D = act ? style.acts?.[act.name] || ACTS[act.name] : null;
     if (act && act.n !== this.actN) {
       this.actN = act.n; this.crossfade(Math.min(D.in ?? A.actInS, 0.12) * (act.t > 0.05 ? 0.6 : 1));
       this.actWas = this.lt < 0.3 ? this.was : this.loop; this.visor0 = +st.visor || 0; this.tic = null;
@@ -264,11 +265,12 @@ export class Animator {
         }
       }
       // what is carried
+      if (style.vaude && heldL === 'hat') { p.arms.L.w = 0; if (L.idle) onHips(p, 'L', 0.9); }
       const owns = L.idle || (L.talk && !p.drive.propR) || name === 'attention' || name === 'limp' || name === 'swagger' || name === 'sneak' || name === 'look';
       if (owns || (held && isBlade(held) && !L.low && !['guard', 'aim', 'strain', 'shield'].includes(name))) {
         p.w = bw;
         if (held) carry(p, c, 'R', held, L.idle || name === 'sit' ? 1 : 0.9);
-        if (heldL) carry(p, c, 'L', heldL);
+        if (heldL && !(style.vaude && heldL === 'hat')) carry(p, c, 'L', heldL);
       }
       p.w = 1;
     }

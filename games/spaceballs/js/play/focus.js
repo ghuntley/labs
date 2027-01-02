@@ -10,6 +10,7 @@ export const FOCUS = {
   reverse: { label: 'Reverse', color: '#ffc040', hex: 0xffc040, beam: 'schwartzGold', loop: 'schwartz', pose: 'strain', btn: 'Push', fx: 'shockwave', surges: 1.4, hint: 'Hold on and wrestle that switch over. It pushes back!' },
   beam: { label: 'Transporter', color: '#70c0ff', hex: 0x70c0ff, beam: 'tractor', loop: 'tractor', pose: 'type', btn: 'Energize', fx: 'beamIn', hint: 'Keep the beam aligned while the signal locks.' },
   dock: { label: 'Alignment', color: '#80ffb0', hex: 0x80ffb0, beam: null, loop: 'engine', pose: null, btn: 'Thrust', fx: 'steam', path: 'dock', hint: 'Line up the docking clamps and hold thrust.' },
+  romance: { label: 'Romance', color: '#ff7ab0', hex: 0xff7ab0, beam: null, loop: 'heartbeat', pose: null, btn: 'Lean in', fx: 'hearts', calm: true, hint: 'Hold on and drift closer, gently.' },
   tractor: { label: 'Tractor beam', color: '#60ff90', hex: 0x60ff90, beam: 'tractor', loop: 'tractor', pose: null, btn: 'Pull', fx: 'flash' },
 };
 const SLIPS = ['Lost the thread. Was that lunch you were thinking of?', 'Concentrate. Pretend it matters.', 'The power flickers, unimpressed.'];
@@ -19,7 +20,7 @@ export const focus = activity({
   init(g, s, o) {
     const named = FOCUS[o.style || o.preset] ? o.style || o.preset : o.lift ? 'lift' : null, words = `${o.label || ''} ${o.text || ''}`;
     s.guess = !named;
-    s.style = named || (/tractor/i.test(words) ? 'tractor' : /transport|teleport|beam/i.test(words) ? 'beam' : /dock|align|land|park/i.test(words) ? 'dock' : 'schwartz');
+    s.style = named || (/tractor/i.test(words) ? 'tractor' : /transport|teleport|beam/i.test(words) ? 'beam' : /dock|align|land|park/i.test(words) ? 'dock' : /romanc|kiss|lean in|\blove\b/i.test(words) ? 'romance' : 'schwartz');
     const S = s.S = FOCUS[s.style];
     Object.assign(s, { cx: 0, cy: 0, k: o.from || 0, inside: 0, sweet: 0, ph: 0, grace: 0, stage: 0, floor: o.from || 0, surgeT: F.surgeEveryS, warn: 0, surge: 0, sx: 0, sy: 0, on: false, offT: 0, slips: 0, glow: 0, trail: [] });
     s.dur = o.dur || F.durS; s.stages = o.stages ?? (s.dur >= 5 ? F.stages : 1);
@@ -116,11 +117,11 @@ export const focus = activity({
     s.on = P.on = on; s.isSweet = sweet; s.holding = !!holding;
     if (on) {
       s.k += dt / s.dur * (sweet ? F.sweetGainK : F.edgeGainK) * (g.assist ? 1.2 : 1); s.inside += dt; if (sweet) s.sweet += dt;
-      if (gate(s, 'rise', 0.5)) g.sfx('tick', { vol: 0.15, rate: 0.7 + s.k });
+      if (!s.S.calm && gate(s, 'rise', 0.5)) g.sfx('tick', { vol: 0.15, rate: 0.7 + s.k });
     } else {
       s.offT += dt; s.k = Math.max(s.floor, s.k - dt * (o.decay ?? F.decayPerS) * (g.assist ? 0.5 : 1));
       if (s.offT > 0.8 && !s.slipped && s.inside > 0.5) {
-        s.slipped = true; s.slips++; g.sfx('fizzle', { vol: 0.5 }); cue(s, 'slip'); say(g, s, 'slip'); o.onSlip?.(g, s);
+        s.slipped = true; s.slips++; g.sfx(s.S.calm ? 'gulp' : 'fizzle', { vol: s.S.calm ? 0.35 : 0.5 }); cue(s, 'slip'); say(g, s, 'slip'); o.onSlip?.(g, s);
         if (s.who && s.posed) { g.fx('sweat', { at: s.who.head }); mood(s.who, 'nervous', 1.2); }
         if (s.target) g.fx('fizzle', { at: g.cam.P(s.aimPt || s.target) });
         if (!has(s, 'slip') && !s.guess && s.slips === 2 && /schwartz|lift|reverse|dark/.test(s.style)) quip(g, s, SLIPS);
@@ -147,19 +148,19 @@ export const focus = activity({
     }
     if (s.k >= 1) {
       const at = s.target ? g.cam.P(s.aimPt || s.target) : s.who?.chest;
-      g.sfx(o.doneSfx || (s.style === 'dock' ? 'lock' : s.style === 'beam' ? 'powerUp' : s.style === 'reverse' ? 'lever' : 'magic'), { vol: 0.8 });
+      g.sfx(o.doneSfx || (s.style === 'dock' ? 'lock' : s.style === 'beam' ? 'powerUp' : s.style === 'reverse' ? 'lever' : s.S.calm ? 'chime' : 'magic'), { vol: 0.8 });
       if (at && (!s.guess || o.fx)) g.fx(o.fx || s.S.fx, { at, color: s.hex, scale: o.fxScale || 1 });
-      g.shake(0.25); cue(s, 'done', { at }); say(g, s, 'done');
+      if (!s.S.calm) g.shake(0.25); cue(s, 'done', { at }); say(g, s, 'done');
       if (s.posed && s.who) { s.who.pose(s.kept.loop); s.who.do('cheerOnce'); }
       if (s.who && !s.guess) mood(s.who, 'triumph', 2);
       s.panel = null; s.P = P;
-      return done(g, s, s.inside / Math.max(0.1, s.t - 0.5) + 0.15 + (s.sweet / Math.max(0.1, s.inside)) * 0.1, { t: 0.8 });
+      return done(g, s, s.inside / Math.max(0.1, s.t - 0.5) + 0.15 + (s.sweet / Math.max(0.1, s.inside)) * 0.1, { t: 0.8, ...(s.S.calm ? { sfx: null, crowd: false } : {}) });
     }
   },
   apply(g, s, dt) {
     s.glow = damp(s.glow, s.on ? (s.isSweet ? 1 : 0.75) : 0.2, 8, dt);
     if (s.em) s.em.k = s.glow;
-    s.hum.set(0.12 + s.glow * 0.3, 0.8 + s.k * 0.6);
+    s.hum.set(0.12 + s.glow * 0.3, 0.8 + s.k * (s.S.calm ? 0.3 : 0.6));
     if (s.who && s.o.glow !== false && (s.posed || s.em)) s.who.st.glow = s.glow * (0.4 + s.k * 0.6);
     const L = s.lift;
     if (L) {

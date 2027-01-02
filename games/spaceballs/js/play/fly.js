@@ -118,6 +118,8 @@ function layout(g, s, o) {
     } while (tries < 14 && (clearance(hx, hy, c, tall) < r + (nearRing ? ringR + 1 * k : (dare ? 2.2 : 3.5) * k) || s.items.some(q => q.kind === 'rock' && Math.abs(q.d - d) < sp * 0.5 && Math.hypot(q.x - hx, q.y - hy) < r + q.r + 5 * k)));
     if (tries >= 14) { hx = c.x > 0 ? c.x - r - ringR - 3 * k : c.x + r + ringR + 3 * k; }
     if (tall) hy = 0;
+    // leave the way to hidden merch open
+    if (s.prize && Math.abs(d - s.prize.d) < sp * 0.8 && clearance(hx, hy, s.prize, tall) < r + 8 * k) hx = s.prize.x - r - 10 * k;
     add(s, 'rock', d, hx, hy, { r, look: kind, tall, seed: R(), spin: R.range(-1, 1) });
   }
   for (const q of o.hazardAt || []) add(s, 'rock', q.at <= 1 ? q.at * L : q.at, (q.x || 0) * s.bw, (q.y || 0) * s.bh, { r: (q.r || o.hazardR || F.rockRM) * k, look: q.kind || kind, tall: q.tall ?? tall, seed: R(), spin: 0.5, spec: q.spec });
@@ -146,6 +148,8 @@ function layout(g, s, o) {
   s.total = s.items.filter(q => q.kind === 'ring' || (q.kind === 'foe' && s.canFire)).length;
 }
 const clearance = (x, y, c, tall) => (tall ? Math.abs(x - c.x) : Math.hypot(x - c.x, y - c.y));
+// A bare tint for rock keeps the sculpted boulders.
+const plainRock = h => h.mat === 'rock' && Object.keys(h).every(k => k === 'mat' || k === 'color');
 function add(s, kind, d, x, y, extra) { const it = { kind, d, x, y, r: 4, ...extra }; s.items.push(it); return it; }
 
 function craft(g, s, spec, model, at) {
@@ -165,8 +169,10 @@ export const fly = activity({
     s.cabin = cabin; s.cockpit = !!o.cockpit || cabin;
     s.speed = o.speed || s.T.speed || F.speedMps;
     const L = o.len || (o.dur ? o.dur * s.speed : F.lenM);
-    let pts = course(o, L);
-    s.ground = o.ground ?? (s.T.ground && !cabin && g.set.floor !== null ? true : false);
+    // core/blocking.js lays merch along a straight course when no path is given
+    const straight = !o.path && g.props.has('flymerch');
+    let pts = course(straight ? {} : o, L);
+    s.ground = o.ground ?? (s.T.ground && !cabin && !straight && g.set.floor !== null ? true : false);
     if (s.ground !== false && !o.path && !cabin) {
       // skim the land
       const gy = (x, z) => (typeof s.ground === 'number' ? s.ground : g.world.ground(x, z));
@@ -200,6 +206,11 @@ export const fly = activity({
     if (s.mode === 'escort' && o.foes === undefined) o = { ...o, foes: 8 };
     if (s.mode === 'escort' && o.fire === undefined) s.canFire = true;
     if (s.mode === 'chase' && o.foes === undefined) o = { ...o, foes: 0 };
+    // merch that core/blocking.js tucks beside the course
+    const prize = g.props.get('flymerch');
+    if (prize && !cabin) {
+      const [w, h] = o.box || [14, 8]; s.prize = { d: s.path.len * 0.62, x: w * 0.85, y: h * 0.6 };
+    }
     layout(g, s, o);
     s.events = (o.onAt || []).map(e => ({ ...e }));
     const b = {}; if (s.canFire) b.a = 'Fire'; b.b = 'Roll'; if (s.canBoost) b.c = o.boostLabel || 'Boost';
@@ -316,7 +327,7 @@ export const fly = activity({
   spawn(g, s, it) {
     const o = s.o, w = this.world(s, it.d, it.x, it.y), h = this.heading(s, it.d);
     if (it.kind === 'foe') it.p = temp(g, s, 'foe', { at: w, yaw: h.yaw, model: o.foe || 'fighter', scale: o.foeScale || 0.8 * Math.max(0.6, s.k) });
-    else if (it.kind === 'rock' && (it.spec || o.hazard)) it.p = temp(g, s, 'rock', { at: w, yaw: h.yaw, shape: 'ball', mid: true, size: [it.r * 2, it.r * 2, it.r * 2], color: 0x6a6058, mat: 'rock', ...(it.spec || o.hazard) });
+    else if (it.kind === 'rock' && (it.spec || (o.hazard && !plainRock(o.hazard)))) it.p = temp(g, s, 'rock', { at: w, yaw: h.yaw, shape: 'ball', mid: true, size: [it.r * 2, it.r * 2, it.r * 2], color: 0x6a6058, mat: 'rock', ...(it.spec || o.hazard) });
     else if (it.kind === 'ring' && o.ringModel) it.p = temp(g, s, 'ring', { at: w, yaw: h.yaw, model: o.ringModel, scale: it.r });
     else it.p = dressed(g, s, it.kind, { at: w, yaw: h.yaw, pitch: h.pitch, size: [it.r * 2, it.r * 2, it.r * 2], color: o.ringColor || s.T.ring });
     it.p.data.it = it;

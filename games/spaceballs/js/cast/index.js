@@ -54,7 +54,7 @@ class Body {
     this.scale = this.height / def.h;
     // props keep their true size on most bodies; small folk and toys get smaller ones
     const toy = actor.scale || 1, nat = this.height / toy;
-    this.propK = def.meta.propK || ((nat > 1.4 ? 1 : Math.max(0.3, nat / 1.4)) * toy) / this.scale;
+    this.propK = (def.meta.propK || ((nat > 1.4 ? 1 : Math.max(0.3, nat / 1.4)) * toy) / this.scale) * (def.meta.propS || 1);
     this.mesh.scale.setScalar(this.scale);
     this.mesh.frustumCulled = false; this.mesh.castShadow = true;
     this.inner.add(this.mesh); this.held = {}; this.flash = 0; this.t = (actor.seed || 0) * 10;
@@ -156,9 +156,12 @@ class Body {
     const sq = this.ease('squash', clamp(num(st.squash) + d.squash, -0.6, 1.2), dt, 20, snap);
     const sy = 1 - sq * TUNE.squashK, sx = 1 / Math.sqrt(Math.max(0.3, sy));
     this.inner.scale.set(sx, sy, sx);
-    const hatless = num(st.hatless) > 0.5;
+    // some performers wear the hat they are handed
+    const given = m.wearHat && (a.held?.L === 'hat' || a.held?.R === 'hat' || d.propL === 'hat');
+    const hatless = num(st.hatless) > 0.5 || (m.wearHat && !given);
     if (X.hat) X.hat.scale.setScalar(hatless ? 1e-4 : 1);
     if (X.under) X.under.scale.setScalar(hatless ? 1 : 1e-4);
+    if (m.hideEars) for (const n of ['earL0', 'earR0']) if (X[n]) X[n].scale.setScalar(hatless ? 1 : 1e-4);
     if (X.frizz) { X.frizz.scale.setScalar(singe > 0.5 ? 1 : 1e-4); if (X.locks) X.locks.scale.setScalar(singe > 0.5 ? 1e-4 : 1); }
     // a tongue cannot come out through a closed visor
     const visor = this.ease('visor', clamp(Math.max(num(st.visor ?? e.visor ?? m.visor ?? 0), num(st.tongue) > 0.1 ? 1 : 0), 0, 1), dt, 16, snap);
@@ -196,7 +199,8 @@ class Body {
 
     // ---- what is held
     for (const s of ['R', 'L']) {
-      const want = a.held?.[s] || d['prop' + s] || null, cur = this.held[s];
+      let want = a.held?.[s] || d['prop' + s] || null; const cur = this.held[s];
+      if (m.wearHat && want === 'hat') want = null;
       if ((cur?.id || null) !== want) {
         if (cur) { cur.o.removeFromParent(); this.dropLight(cur); }
         this.held[s] = want ? { id: want, o: heldProp(want, true), t: 0 } : null;

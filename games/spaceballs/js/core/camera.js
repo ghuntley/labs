@@ -60,7 +60,7 @@ export class Camera {
   frame(t, kind = 'medium', o = {}) {
     const a = this.g.thing(t); if (!a) return Promise.resolve();
     const other = o.from ? this.g.thing(o.from, true) : null;
-    const eye = a.isActor ? a.eye : this.P(a), h = a.isActor ? a.h : 1.8, k = clamp(h / 1.8, 0.55, 1.3) * (a.def?.wide > 1.2 ? 1.15 : 1);
+    const eye = a.isActor ? a.eye : this.P(a), h = a.isActor ? a.h : 1.8, k = clamp(h / 1.8, 0.7, 1.3) * (a.def?.wide > 1.2 ? 1.15 : 1);
     const facing = a.faceTo ?? a.yaw;
     let base = other ? Math.atan2(other.x - a.x, other.z - a.z) : facing + (a.st?.backwards ? Math.PI : 0);
     // seated people are covered from the front quarter
@@ -71,7 +71,10 @@ export class Camera {
     const tall = this.g.aspect < 1 ? 1.25 : 1;
     if (kind === 'two' && other) {
       const e2 = other.isActor ? other.eye : this.P(other), mid = mix(eye, e2, 0.5), sep = Math.hypot(other.x - a.x, other.z - a.z);
-      const ang = base + side * (Math.PI / 2 - (o.angle ?? 0.25)), d = Math.max(2.6, sep * 1.5 + 1.2) * tall * (this.g.aspect < 1 ? 1.5 : 1);
+      let ang = base + side * (Math.PI / 2 - (o.angle ?? 0.25));
+      // two people side by side are seen from the front
+      if (a.isActor && other.isActor) { const fx = Math.sin(facing) + Math.sin(other.yaw), fz = Math.cos(facing) + Math.cos(other.yaw); if (Math.hypot(fx, fz) > 1.4 && Math.cos(ang - Math.atan2(fx, fz)) < 0) ang = base - side * (Math.PI / 2 - (o.angle ?? 0.25)); }
+      const d = Math.max(2.6, sep * 1.5 + 1.2) * tall * (this.g.aspect < 1 ? 1.5 : 1);
       at = V(mid.x, mid.y - 0.3, mid.z); fov = o.fov || 40;
       pos = this.free(at, ang, d, 0.05, side);
     } else if (kind === 'ots' && other) {

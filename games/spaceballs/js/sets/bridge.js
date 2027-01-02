@@ -13,7 +13,7 @@ const TAPES = [
   [['RETURN OF', 'THE DEPOSIT'], ['#102040', '#3080c0', '#ffd040'], 2], [['BE KIND,', 'REWIND', 'TIME'], ['#f0c020', '#e06020', '#111'], 1],
 ];
 
-const art = {
+export const art = {
   mrMocha: head('MR. MOCHA'), mrRadar: head('MR. RADAR'), mrRental: head('MR. RENTAL'), mrVideo: head('MR. VIDEO'),
   mrSnack: head('MR. SNACK'), mrFiles: head('MR. FILES'), mrNav: head('MR. NAV'), mrZoo: head('MR. ZOO'), mrCircus: head('MR. CIRCUS'), mrMall: head('MR. MALL'),
   mocha: ink('MOCHA-MATIC', '#111', { px: 192 }),

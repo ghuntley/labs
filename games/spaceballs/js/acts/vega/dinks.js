@@ -1,5 +1,5 @@
 // 13. One More Dune.
-import { scene, drive } from '../../core/blocking.js';
+import { scene, drive, setFx } from '../../core/blocking.js';
 import { party, tag, halt, dinks, cruiser, along, lead } from './common.js';
 import { v3, vadd } from '../../core/util.js';
 
@@ -10,7 +10,7 @@ const march = scene('march', 'Water. Water.', 37, [2446, 2525], 'desert', async 
   g.music('desert');
   const start = along(g, 'camp', 'trek2', 0.2), mid = along(g, 'trek2', 'trek3', 0.2), end = along(g, 'trek2', 'trek3', 0.8);
   const { starr, barf, vespa, dot } = party(g, start, { pose: 'exhausted' });
-  g.emitter('sandBlow', g.pos(mid), { scale: 4 });
+  g.emitter('sandBlow', g.pos(mid), { scale: 4 }); setFx(g, 'wind', 1.6);
   await g.cut(async () => {
     g.cam.shot({ pos: vadd(g.pos(start), v3(0, 2, 0)), at: vadd(g.pos(start), v3(20, 30, 30)), fov: 40 }); g.post({ white: 0.25 }, 0); await g.wait(1.5); g.post({ white: 0 }, 0.5);
     for (const a of [starr, barf, vespa, dot]) { a.pose('stagger'); a.go(g.by(a, 0, 12), { speed: 0.8 }); }
@@ -65,12 +65,22 @@ const rescue = scene('rescue', 'Dink, dink, dink', 38, [2525, 2608], 'desert', a
 const patrol = scene('patrol', 'Drive the thing!', 39, [2608, 2626], 'desert', async g => {
   g.music('villain');
   const { c, helmet, sandurz, driver } = cruiser(g, 'cruiser');
-  await g.chat('cruiser', { turn: false, upto: 7 });
-  g.possess(driver, { control: 'none' });
+  // His lordship insists on standing.
+  const bk = c.def.marks.back; helmet.pose('idle'); helmet.ride(c, bk[0], bk[1] - 0.4, bk[2] + 0.38);
+  let n = 0;
+  const wide = () => g.rel(c, [3.0, 2.8, 3.6], [0, 1.75, -0.2], { fov: 45 });
+  const cover = (a, L, pre) => {
+    if (!pre && !L.beat && n++ % 3 === 0) { wide(); return true; }
+    const e = a.eye, side = a === sandurz ? 1 : a === driver ? -1 : 1.3, d = pre || L.beat ? 1.7 : 2.3, p = a.rel(side * 0.9, 0, d);
+    g.cam.shot({ pos: [p.x, e.y + (a === helmet ? 0.5 : 0.25), p.z], at: [e.x, e.y - 0.15, e.z], fov: 38, dof: 0.5 }); g.cam.s.auto = true; return true;
+  };
+  await g.chat('cruiser', { turn: false, cover, lurch: () => {} });
+  g.possess(driver, { control: 'none' }); wide();
   await g.act('Floor it', null, { kind: 'tap', quiet: false });
   await g.cut(async () => {
-    g.shipShot(c, { a: 1.2, a2: 1.8, d: 2, h: 0.4, dur: 3, wait: 0 });
+    g.shipShot(c, { a: 1.2, a2: 1.8, d: 2, h: 0.5, dur: 3, wait: 0 });
     c.set('thrust', 1); g.sfx('ignite'); g.sfx('skid'); g.fx('sand', { at: c, scale: 3 });
+    helmet.ride(c, bk[0], bk[1] - 0.45, bk[2]); helmet.pose('sit');
     helmet.do('recoil'); g.tween(1.2, u => { helmet.pitch = -0.6 * (1 - u); }, 'elastic');
     const to = c.rel(0, 0, 14); await c.move({ to: [to.x, to.z] }, 1.3, 'in');
   });
@@ -78,7 +88,7 @@ const patrol = scene('patrol', 'Drive the thing!', 39, [2608, 2626], 'desert', a
   const f = g.mark('field'), P = (x, z) => [f.x + x, f.z + z];
   await g.play(drive, { text: 'Drive the thing across the dunes', car: c, riders: [helmet, sandurz], path: [P(10, 10), P(30, 40), P(-10, 50), P(-60, 20), P(-80, -40), P(-70, -110)], speed: 15, rocks: 10, goalLabel: 'Grid seventy-eight',
     onBump: () => { g.toast(g.rand.pick(['Lord Helmet felt that.', 'Sandurz makes a note.', 'The suspension files a complaint.'])); } });
-  await g.cut(async () => { g.cam.frame(helmet, 'close'); g.emote(helmet, 'annoy'); g.fx('dust', { at: c, scale: 2 }); await g.wait(1.2); });
+  await g.cut(async () => { cover(helmet, {}, true); g.emote(helmet, 'annoy'); g.fx('dust', { at: c, scale: 2 }); await g.wait(1.2); });
 });
 
 export default { id: 'dinks', cast: ['starr', 'barf', 'vespa', 'dot', 'dink', 'dink:chief', 'helmet:desert', 'sandurz:desert', 'trooper:desert'], models: ['cruiser', 'play/boulder'], scenes: [march, rescue, patrol] };

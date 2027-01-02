@@ -16,7 +16,7 @@ const office = scene('office', 'No shortage of air', 9, [826, 929], 'space', asy
   const drawer = g.prop('drawer');
   await g.use(g.free(g.at('chair', 0.9, 0)), 'Open the secret drawer', { text: 'Sneak some of the good air', act: 'reach' });
   await g.cut(async () => {
-    g.sfx('creak', { vol: 0.5 }); g.insert(drawer, { yaw: skroob.yaw + Math.PI, d: 1.2, up: 0.6 }); await drawer.tween({ open: 1 }, 0.5); await g.wait(0.5);
+    g.sfx('creak', { vol: 0.5 }); g.push('drawer', 1.5, 0.12); await drawer.tween({ open: 1 }, 0.5); await g.wait(0.5);
     skroob.hold('aircan'); g.sfx('can'); g.fx('puff', { at: skroob.eye, scale: 0.3 }); skroob.do('drink');
     await g.talk('air');
     g.sfx('intercom'); g.emote(skroob, 'panic'); g.cam.frame(skroob, 'close'); skroob.do('startle'); await g.wait(0.8);
@@ -30,10 +30,10 @@ const office = scene('office', 'No shortage of air', 9, [826, 929], 'space', asy
     await g.talk('summon', {
       screen: async () => { g.sfx('intercom'); g.feed('main', 'comms', { zircon: 'host' }).close('zircon', 1.8); g.cam.shot('feed'); await g.wait(0.7); },
       hide: async () => { g.cam.frame(skroob, 'medium'); skroob.do('startle'); g.toss(null, skroob, g.by(skroob, 0.5, -2), { shape: 'cyl', size: [0.08, 0.2, 0.08], color: 0x40a060 }); drawer.tween({ open: 0 }, 0.2); g.sfx('doorSlam', { vol: 0.4 }); await g.wait(0.6); skroob.face('wall'); },
-      pod: async () => { g.cam.shot('est'); await skroob.hurry(['pod', 'podIn'], { speed: 3 }); skroob.face(g.mark('podIn').yaw); g.prop('pod').set('on', 1); },
+      pod: async () => { g.cam.shot('pod'); await skroob.hurry(['pod', 'podIn'], { speed: 3 }); skroob.face(g.mark('podIn').yaw); g.prop('pod').set('on', 1); },
     });
   });
-  g.cam.frame(skroob, 'full');
+  g.cam.shot('pod');
   const e = g.emitter('electric', skroob, { off: [0, 1, 0] });
   await g.play('focus', { text: 'Hold still for the transporter', style: 'beam', pose: null, hint: 'Hold still and keep the spark in the ring.', label: 'Transporter lock', color: '#60c0ff', dur: 4, button: 'Hold still', onK: (g, s, k) => { skroob.effect('dissolve', k * 0.8); e.k = 0.3 + k; } });
   e.stop();
@@ -71,10 +71,10 @@ const backwards = scene('backwards', 'Facing the wrong way', 10, [929, 984], 'co
     snotty.pose('idle'); await g.say('backwards.7'); g.cam.frame(skroob, 'full'); await g.beam(skroob, false);
     await g.stage('office');
     const s2 = g.spawn('skroob', 'skroob', 'podIn', { visible: false });
-    g.cam.frame(s2, 'full'); await g.beam(s2, true);
+    g.cam.shot('pod'); g.prop('pod').set('on', 1); await g.beam(s2, true); g.prop('pod').set('on', 0);
     g.feed('main', 'comms', { zircon: 'host' }).close('zircon', 1.8);
     await g.talk('fixed');
-    g.cam.shot('est'); g.door('door', 1); await s2.hurry('door', { speed: 3.5 });
+    g.cam.shot('door'); g.door('door', 1); await s2.hurry(['door', 'outside'], { speed: 4.5 });
   });
 });
 
@@ -89,7 +89,7 @@ const arrive = scene('arrive', 'Central Control', 12, [984, 1019], 'control', as
   await g.cut(async () => {
     skroob.face(t1); t1.face(skroob); t2.face(skroob); t1.do('wave'); t2.do('wave');
     await g.talk('arrive', { from: 3, upto: 7 });
-    g.walkOff(t1, 'door'); g.walkOff(t2, 'door');
+    g.walkOff(t1, ['door', 'outside']); g.walkOff(t2, ['door', 'outside']);
     await g.meet(skroob, zircon, 1.8, { speed: 3 });
     await g.talk('arrive', { from: 8, each: L => { if (L.id === 'arrive.8') { zircon.do('point'); g.screen({ kind: 'radar', mode: 'chase' }); g.cam.shot('screen'); } }, cams: { 8: 'hold' } });
     g.screen(null);
