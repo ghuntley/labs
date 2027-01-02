@@ -270,7 +270,6 @@ def jumpsuit(F, base, dark, accent, style=0, loose=0.3, glove=None, glove_paint=
         # chest module with a status light
         p, n = seat(0.095, 1.24, 0.004)
         hard.append(attach(fitting(p, n, [0.046 * s, 0.032 * s, 0.012], 0.004), raw))
-        metal.append(attach(fitting(p + n * 0.007 + [-0.012, 0, 0], n, [0.014, 0.02, 0.004], 0.0015), raw))
         out.append(Piece(attach(fitting(p + n * 0.0075 + [0.012, 0.006, 0], n, [0.012, 0.005, 0.003], 0.001), raw), np.minimum(Ac * 1.1 + 0.1, 1), 'glow', density=0.4))
         # wrist unit on the left forearm
         if not glove: wrist(F, raw, out, hard, web, Ac)

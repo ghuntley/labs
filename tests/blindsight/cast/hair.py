@@ -59,7 +59,7 @@ def atlas(n=1024):
     strands('wispy', 45, 2.0, clump=0.3, lenvar=0.45, wave=0.03, alpha=0.85, root=0.3, fade=0.5)
     strands('clump', 230, 2.4, clump=0.85, nclump=3, lenvar=0.3, wave=0.015, root=0.2)
     strands('curl', 150, 2.8, clump=0.6, nclump=6, curl=0.035, freq=5, lenvar=0.35)
-    strands('short', 170, 2.4, spread=0.8, clump=0.7, nclump=4, lenvar=0.5, root=0.3, fade=0.5)
+    strands('short', 200, 2.0, spread=0.85, clump=0.6, nclump=6, lenvar=0.5, root=0.35, fade=0.5)
     strands('wave', 180, 2.6, clump=0.65, nclump=4, wave=0.05, freq=1.2, lenvar=0.35, root=0.2)
     strands('fuzz', 90, 2.0, clump=0.0, wave=0.05, freq=3, lenvar=0.6, alpha=0.8, root=0.3, fade=0.5)
     # underlayer: opaque, feathered at the root, sides and tip
@@ -238,7 +238,7 @@ def short(V, seed=1, L=0.05, side=0.022, vol=0.010, svol=0.004, sweep=0.3, back=
     def thick(P):
         t = top(P, 0.33, 0.38); fr = ss(-0.02, 0.1, P[:, 2]); return svol + (vol - svol) * t + quiff * t * fr
     cp = Cap(S, lambda P: thick(P) * cap, recede, low, seed=seed)
-    lays = ((0.5, n, ['clump', 'short', 'mid'], 1.0, 0.85, 0.006), (0.75, n, ['short', 'clump', 'mid'], 0.85, 1.0, 0.003),
+    lays = ((0.5, n, ['short', 'mid'], 1.0, 0.85, 0.006), (0.75, n, ['short', 'mid', 'wispy'], 0.9, 1.0, 0.003),
             (1.0, n // 2, ['mid', 'wispy', 'short'], 0.8, 1.15, 0.004), (0.7, n // 2, ['wispy'], 0.7, 0.5, -0.003))
     if cap >= 1: lays = ((0.7, n * 2, ['mid', 'wispy'], 1.0, 1.15, 0.004), (0.9, n, ['wispy'], 1.0, 1.3, 0.004), (0.7, n, ['wispy'], 0.8, 0.6, -0.003))
     for layer, cnt, tiles, w, vk, inset in lays:
@@ -249,7 +249,7 @@ def short(V, seed=1, L=0.05, side=0.022, vol=0.010, svol=0.004, sweep=0.3, back=
         ramp = 0.3 + 0.7 * ss(0.0, 0.025, e)
         ln = (side + (L - side) * t * (0.6 + 0.4 * fr)) * (0.85 + 0.3 * cv) * rng.uniform(0.9, 1.1, cnt) * (0.7 + 0.3 * ramp) * 1.5
         v = thick(P) * vk * ramp * (0.85 + 0.3 * cv)
-        paths = grow(S, P + N * (v * 0.4)[:, None], N, flow, ln, K, lift=lift * (0.3 + 0.5 * layer), vol=lambda s, p: v * (0.75 + 0.25 * np.sin(min(s * 1.5, 1) * 1.57)) * (1 - 0.25 * s), stiff=0.6, rng=rng, jitter=mess * 0.6, gap=0.002, hug=0.5)
+        paths = grow(S, P + N * (v * 0.4)[:, None], N, flow, ln, K, lift=lift * (0.2 + 0.4 * layer), vol=lambda s, p: v * (0.75 + 0.25 * np.sin(min(s * 1.5, 1) * 1.57)) * (1 - 0.25 * s), stiff=0.6, rng=rng, jitter=mess * 0.6, gap=0.002, hug=0.5)
         cen = np.zeros_like(paths); cnts = np.bincount(cid, minlength=cnt); np.add.at(cen, cid, paths); cen /= np.maximum(cnts, 1)[:, None, None]
         paths = lerp(paths, cen[cid], (ss(0.3, 1, np.linspace(0, 1, K)) * 0.3)[None, :, None])
         r = paths - [0, 0.31, 0.02]; r[..., 1] *= 1.1
@@ -287,7 +287,7 @@ def bob(V, seed=2, end=0.185, part=0.025, vol=0.014, n=130, curl=0.016, frame=0.
         for k in range(70):
             x, y, z = p.T; o = np.ones(m)
             fr = ss(0.03, 0.10, z)
-            across = norm(V3(sg, -0.1 * o, -0.45 - 1.2 * fr))
+            across = norm(V3(sg, -0.25 * o, -0.45 - 0.9 * fr))
             aa = np.arctan2(x, z - c[2])
             # swing back around the temples
             tang = V3(np.cos(aa) * sg, 0 * o, -np.sin(aa) * sg)
@@ -324,7 +324,7 @@ def bob(V, seed=2, end=0.185, part=0.025, vol=0.014, n=130, curl=0.016, frame=0.
               (0.45, n, ['dense', 'clump'], 0.032, 0.6, (0.004, 1, None)),
               (0.8, n, ['mid', 'clump', 'dense'], 0.03, 0.9, (0.0, 1, None)),
               (0.85, n // 2, ['dense', 'mid', 'clump'], 0.026, 0.95, (0.004, 1, near)),
-              (0.65, n // 2, ['dense', 'mid'], 0.026, 0.7, (0.0, 0.014, None)),
+              (0.6, n * 2 // 3, ['dense', 'mid'], 0.026, 0.65, (-0.002, 0.014, None)),
               (1.0, n // 3, ['wispy'], 0.026, 1.25, (0.0, 1, None)), (0.75, n // 4, ['wispy'], 0.02, 0.6, (0.0, 0.006, None)))
     for layer, cnt, tiles, w, vk, (lo, hi, wh) in layers:
         P = roots(cnt, lo, hi, wh); sg = np.where(P[:, 0] > part, 1.0, -1.0)
