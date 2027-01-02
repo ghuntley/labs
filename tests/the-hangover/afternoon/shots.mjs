@@ -28,7 +28,7 @@ try {
         }
         if (j.until) await c.skipTo(400, new Function('g', `return (${j.until})`));
         if (j.at) await c.skipTo(j.at);
-        if (j.eval) await new Function('g', 'view', 'cap', j.eval)(c.g, c.view, c);
+        if (j.eval) await new Function('g', 'view', 'cap', `return (async () => { ${j.eval} })()`)(c.g, c.view, c);
         if (j.cam) c.camera(j.cam.slice(0, 3), j.cam.slice(3, 6), j.cam[6] || 50, j.cam[7] || 0);
         return c.step(1 / 30, j.warm || 4);
       }, { j, fresh: key !== cur });

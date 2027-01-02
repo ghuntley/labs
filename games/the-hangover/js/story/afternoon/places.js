@@ -1,5 +1,5 @@
 // Sets of the afternoon act. North is -Z.
-import { plan, block, post, wall, fence, M, PI, thing, door, toward as T } from './plan.js';
+import { plan, block, wall, fence, M, door } from './plan.js';
 import { VIEWS } from './views.js';
 const view = VIEWS;
 
@@ -41,7 +41,7 @@ const apartment = plan({
     start: M(-14, 1.3, 'e'), s2: M(-14.8, 0.8, 'e'), s3: M(-14.9, 1.9, 'e'),
     d823: M(-10.4, 0.6, 'n'), d824: M(-6.6, 0.6, 'n'), d826: M(9.6, 0.6, 'n'),
     door: M(1.6, 0.9, 'n'), jade_door: M(1.6, 0.15, 's'), jade_in: M(1.6, -1.2, 's'),
-    w1: M(1.5, 1.25, 'n'), w2: M(0.2, 1.5, 2.2), w3: M(2.9, 1.6, -2.3), w4: M(-0.6, 1.2, 'e'), w5: M(0.4, 2.0, 'e'),
+    w1: M(1.0, 1.5, 2.7), w2: M(-0.1, 1.2, 2.2), w3: M(3.0, 1.5, -2.3), w4: M(-0.6, 1.2, 'e'), w5: M(0.4, 2.0, 'e'),
     cops: M(-9, 1.3, 'e'),
     inside: M(1.4, -1.6, 'n'), seat1: M(-4.3, -3.15, 'e'), seat2: M(-4.3, -2.3, 'e'), seat3: M(-4.3, -1.45, 'e'),
     chair: M(-1.1, -1.5, 'w'), jade: M(-1.9, -3.9, -0.9), kitchen: M(1.0, -4.2, 'n'),
@@ -169,12 +169,12 @@ const mansion = plan({
     ['column', -4.4, 3.2, 0, 0.8, 7, 0.8, { round: true }], ['column', 4.4, 3.2, 0, 0.8, 7, 0.8, { round: true }],
     ['lounger', -15.5, 12, 'w', 0.8, 0.4, 2], ['lounger', -15.5, 14.5, 'w', 0.8, 0.4, 2], ['lounger', -15.5, 20, 'w', 0.8, 0.4, 2],
   ],
-  things: { frontdoor: door(0, -0.1, 's', 2.2, { h: 3, style: 'grand', double: true }) },
+  things: { frontdoor: door(0, -0.1, 's', 2.2, { h: 3, style: 'grand', double: true, swing: -1 }) },
   marks: {
     start: M(0, 6, 'n'), car: M(-8, 10, 2.6), steps: M(0, 1.6, 'n'), st1: M(0, 1.7, 'n'), st2: M(-1.2, 2.4, 2.8), st3: M(1.2, 2.5, -2.8),
     leo_door: M(0, -1.0, 's'), foyer: M(0, -2.2, 'n'), den_door: M(5.4, -4.5, 'e'),
     d1: M(9.0, -3.1, 'n'), d2: M(10, -3.1, 'n'), d3: M(11, -3.1, 'n'), champ: M(12.9, -5.2, 'w'), champ_tv: M(12.8, -9.6, -0.5), leo: M(6.2, -8.5, 0.9),
-    out: M(-1.5, -3, 0.4), trophies: M(14.6, -6, 'e'),
+    out: M(-1.5, -3, 0.4), trophies: M(14.4, -7.4, 'e'),
     // grounds for the footage
     cruiser: M(12, 12, 2.2), drive1: M(-8, 26, 2.6), drive2: M(-6, 14, 2.8), drive3: M(6, 24, -2.4),
     fount_s: M(0, 21.6, 'n'), fount_in: M(0, 19.2, 's'), fount_e: M(4.8, 18, 'w'), fount_w: M(-4.6, 19, 'e'),

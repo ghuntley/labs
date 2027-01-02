@@ -4,7 +4,7 @@ import { KIT, storefront, pylon, parked, streetLamp, palm, skyline, tower, facad
 export async function build(ctx) {
   const k = new Kit(ctx, 18); await k.load(KIT);
   const r = k.rand;
-  k.env({ wet: 0.3, ambient: 0.28, haze: 0.01, autoLight: false, fog: { density: 0.0025 },
+  k.env({ wet: 0.3, ambient: 0.28, haze: 0.006, autoLight: false, fog: { color: '#0c1018', density: 0.0015 }, skyGlow: 0.012, skyGlowColor: '#6070a0', skyK: 0.03, exposure: -0.2,
     probes: [{ pos: [4, 2, 5], color: '#8090c0', power: 0.25, radius: 10 }] });
   const white = k.m('plastic', { color: '#8a8a84', rough: 0.8 }), yellow = k.m('plastic', { color: '#d0a030', rough: 0.7 }), walk = k.m('sidewalk');
   k.flat(() => {
@@ -58,7 +58,7 @@ export async function build(ctx) {
     for (let z = 70; z < 260; z += 50) for (const s of [-1, 1]) {
       k.at(s * 30, 0, z, -s * PI / 2, () => storefront(k, 34, 5.5, 12, { seed: q * 10 + z, night: true, cheap: true, lights: false }));
       if (!k.lo) k.at(s * 14, 0, z + 22, 0, () => pylon(k, r.range(8, 13), [r.int(0, 15), r.int(0, 15)], true, { light: false }));
-      palm(k, s * 13, z - 20, 1.2);
+      if (z < 100) palm(k, s * 13, z - 20, 1.2); else k.model('palm_lo', s * 13, 0, z - 20, z, 1.3);
     }
   });
   for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + 0.4, d = r.range(180, 260); tower(k, facade(k, i % 2, true, { key: 'dim', glow: 0.8, lit: 0.05 }), Math.cos(a) * d, 0, Math.sin(a) * d, 30, r.range(15, 40), 30, a); }

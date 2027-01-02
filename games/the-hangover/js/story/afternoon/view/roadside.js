@@ -4,7 +4,8 @@ import { KIT, rock, powerPole, wires, skyline, mountains, ground, terrain, noise
 export async function build(ctx) {
   const k = new Kit(ctx, 15); await k.load(KIT);
   const r = k.rand, nz = noise2(6);
-  k.env({ sky: 'clouds', sun: { az: 235, el: 34, color: '#fff0dc', power: 4 }, shadowRange: 45, fog: { density: 0.0006 } });
+  k.env({ sky: 'clear', skyK: 0.7, skySat: 1.2, sun: { az: 235, el: 34, color: '#fff0dc', power: 4 }, shadowRange: 45, fog: { density: 0.0004 },
+    exposure: -0.25, autoExposure: 0.3, contrast: 1.16, sat: 0.95, glare: 0.06, ambient: 0.65 });
   ground(k, k.m('dirt', { color: '#b0a088' }), 2600);
   const far = (x, z) => { const d = Math.max(Math.abs(x) - 60, Math.abs(z) - 90, 0); return Math.min(1, d / 80) * nz(x / 50, z / 50, 3) * 8 - 0.1; };
   k.flat(() => { terrain(k, k.m('dirt', { color: '#b0a088', relief: false }), 60, -400, 400, 400, 30, far, 60); terrain(k, k.m('dirt', { color: '#b0a088', relief: false }), -400, -400, -60, 400, 30, far, 60); });
@@ -30,13 +31,13 @@ export async function build(ctx) {
   k.box('corrugated', -70, 0, -60, 30, 7, 18, { b: 0 }); k.box(k.m('stucco', '#c8b8a0'), -60, 0, 50, 20, 5, 12, { b: 0 }); k.box('corrugated', 70, 0, 60, 24, 6, 14, { b: 0 });
   for (let i = 0; i < 4; i++) k.at(-52 + i * 3.5, 0, -46, 0, () => parked(k, 2, 1.5, 4.6, { seed: i, car: 'pickup' }));
   // the Strip on the horizon, north and east
-  skyline(k, 60, -420, { spread: 480, s: 1.3, n: 18 });
-  k.at(0, 0, 0, -PI / 2, () => skyline(k, -80, -600, { spread: 420, s: 1.1, n: 10, seed: 12 }));
-  mountains(k, k.vc('rock', '#857468', { relief: false, scale: 10, mapping: 'world' }), { r0: 1000, r1: 1800, h: 280, seed: 11 });
+  skyline(k, -40, -700, { spread: 700, s: 1.35, n: 24 });
+  k.at(0, 0, 0, -PI / 2, () => skyline(k, -80, -720, { spread: 560, s: 1.25, n: 14, seed: 12 }));
+  mountains(k, k.vc('rock', '#857468', { relief: false, scale: 10, mapping: 'world' }), { r0: 1000, r1: 1800, h: 150, seed: 11 });
 
   const avoid = [[-16, -200, 12, 200], [8, -30, 28, 0], [13.5, 9.5, 1.5]];
   k.clutter('desert', [-50, -70, 60, 70], { count: 260, avoid });
   k.clutter('desert', [-5, -20, 14, 20], { count: 50, only: ['pebbles', 'stick', 'tuft'], decals: false });
-  for (let i = 0; i < 14; i++) { const a = r() * TAU, d = r.range(28, 70), x = Math.cos(a) * d, z = Math.sin(a) * d; if (Math.abs(x + 10) > 8) { if (i % 3) rock(k, x, 0, z, r.range(0.4, 1.2)); else k.model('yucca', x, 0, z, a, r.range(1, 1.6)); } }
+  for (let i = 0; i < 14; i++) { const a = r() * TAU, d = r.range(28, 70), x = Math.cos(a) * d, z = Math.sin(a) * d; if (Math.abs(x + 10) > 8) { if (i % 3) rock(k, x, z, r.range(0.4, 1.2)); else k.model('yucca', x, 0, z, a, r.range(1, 1.6)); } }
   return k.done();
 }

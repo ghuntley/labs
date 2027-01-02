@@ -156,10 +156,10 @@ const RELIEF = new Set(['brick', 'stucco', 'sandstone', 'limestone', 'rock', 'he
 // ---------------------------------------------------------------- the builder
 export class Kit {
   constructor(ctx, seed = 1) {
-    Object.assign(this, { R: ctx.R, V: ctx.V, root: ctx.root, def: ctx.def, q: ctx.q || ctx.R.q, people: ctx.people, props: ctx.props, g: ctx.g });
+    Object.assign(this, { R: ctx.R, V: ctx.V, root: ctx.root, def: ctx.def, q: ctx.q || ctx.R.q, people: ctx.people, g: ctx.g });
     this.detail = this.q.detail ?? 2; this.lo = this.detail <= 1; this.min = this.detail === 0;
     this.rand = random(seed); this.batches = new Map(); this.mats = new Map(); this.own = []; this.stack = [new THREE.Matrix4()];
-    this.ticks = []; this.lights = []; this.crowds = []; this.handles = []; this.models = {}; this.chunk = 0; this.noShadow = false;
+    this.ticks = []; this.lights = []; this.crowds = []; this.models = {}; this.chunk = 0; this.noShadow = false;
   }
   // ---- materials
   m(id, p) {
@@ -415,14 +415,6 @@ export class Kit {
       return c;
     } catch (e) { console.warn(e); return null; }
   }
-  // A shared prop from js/props, placed statically.
-  shared(model, x, y, z, ry = 0, o = {}) {
-    const t = { id: 'k' + this.handles.length, model, pos: [x, y, z], heading: ry, size: o.size || [1, 1, 1], state: o.state || 'clean', open: 0, speed: 0, steer: 0, lights: !!o.lights, siren: false, brake: false, doors: 0, pitch: 0, roll: 0, visible: true, data: o.data || {}, def: { model, data: o.data || {} } };
-    let h = null; try { h = this.props?.create(t); } catch {}
-    if (!h?.root) return null;
-    h.root.position.set(x, y, z); h.root.rotation.y = ry; if (o.scale) h.root.scale.setScalar(o.scale);
-    this.root.add(h.root); h.update?.(0.016, t); this.handles.push(h); return h;
-  }
   tick(fn) { this.ticks.push(fn); }
 
   // Dress every prop in the plan with a table of builders.
@@ -438,7 +430,7 @@ export class Kit {
     return {
       ...api,
       update: (dt, g, rdt) => { t += dt; for (const f of this.ticks) f(dt, t, g); for (const c of this.crowds) c.update?.(dt, g); api.update?.(dt, g, rdt); },
-      dispose: () => { api.dispose?.(); for (const c of this.crowds) c.dispose?.(); for (const h of this.handles) h.dispose?.(); for (const o of this.own) o.dispose?.(); this.own = []; },
+      dispose: () => { api.dispose?.(); for (const c of this.crowds) c.dispose?.(); for (const o of this.own) o.dispose?.(); this.own = []; },
     };
   }
 }

@@ -96,7 +96,7 @@ export default {
 
     { id: 'charm', title: 'Lucky charm', place: 'hom-crash', script: [2202, 2226], film: [4220, 4267], async run(g) {
       const f = standoff(g, 'phil', 'hurt'); k.open(g, 'menace');
-      await g.cut(async () => { await k.talk(g, ['swap.1', 'swap.2']); f.chow.hold('satchel'); await k.talk(g, 'swap.3'); });
+      await g.cut(async () => { await k.talk(g, ['swap.1', 'swap.2']); f.chow.hold('satchel'); await k.talk(g, 'swap.3'); }, { keepCam: true });
       await g.play('inspect', { title: 'The other satchel', paint: C.satchel, spots: [
         { x: 0.45, y: 0.28, label: 'Gummy worms', text: 'Assorted. Slightly melted.', line: 'swap.4' },
         { x: 0.67, y: 0.78, label: 'Initials “A.G.”', text: 'This is Alan’s real bag. So where is the one full of chips?', clue: 'swapped' },
@@ -132,7 +132,7 @@ export default {
       await g.reach([3, 0, 6.2], { text: 'Block the SUV', r: 1.5 });
       f.stu.place([3, 0, 6.2, k.E]); f.stu.setPose('hands_up');
       await k.talk(g, 'block', { keepCam: true });
-      k.cam(g, [-1.5, 1.3, 9.5], [7, 1.2, 6], { fov: 50 });
+      k.cam(g, [0, 1.5, 3.6], [7, 1.2, 6], { fov: 50 });
       g.sound('engine_rev', { at: f.suv }); f.suv.set({ solid: false });
       await k.nerve(g, { text: 'Hold your ground', label: 'Stand firm', sec: 3, step: (s, dt) => { f.suv.pos[0] -= dt * 0.5; } });
       await k.press(g, 'Dive clear!', { slow: 0.4 });
@@ -167,7 +167,7 @@ export default {
         await k.talk(g, 'plan.1');
         f.alan.hold('book'); g.music('heist', { energy: 0.6 });
         await k.talk(g, 'plan.2');
-      });
+      }, { keepCam: true });
       await g.play('inspect', { title: 'Alan’s discovery', paint: C.book, spots: [{ x: 0.52, y: 0.25, label: 'Count Your Way to Riches', text: 'A well-thumbed guide to counting cards.' }, { x: 0.5, y: 0.7, label: 'The plan', text: 'Turn Stu’s $10,000 into $80,000 at the blackjack tables.' }] });
       await g.fadeOut(0.5);
     } },

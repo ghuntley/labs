@@ -1,13 +1,14 @@
 // Staging helpers shared by the afternoon and homecoming acts. Pure simulation.
 import { K } from './tuning.js';
-import { clamp, mix, mixV, flat, headingTo, offset, wrapAngle, toward, follow, hash } from '../../core/math.js';
+import { PEOPLE } from '../../core/catalog.js';
+import { clamp, mix, mixV, flat, headingTo, offset, wrapAngle, toward, follow, hash, sub, unit, along } from '../../core/math.js';
 
-export { K, clamp, mix, flat, headingTo, offset, toward, follow };
-export const PI = Math.PI;
+export { K, clamp, mix, follow };
+const PI = Math.PI;
 export const N = PI, S = 0, E = PI / 2, W = -PI / 2;
 
 // ---------------------------------------------------------------- wardrobe through the story
-// rough: afternoon. hurt: after the tiger. night2: after the satchel is taken. heist: casino to the roof.
+// rough: afternoon. hurt: after the tiger. robbed: after the satchel is taken. heist: casino to the roof.
 // found: with Doug. tux: the wedding. lost: the night nobody remembers.
 const ERA = {
   rough: { look: {}, marks: { alan: ['satchel'], stu: ['tooth'] }, base: 'rough' },
@@ -19,7 +20,7 @@ const ERA = {
   tux: { look: {}, marks: { stu: ['tooth'] }, base: 'tux' },
   lost: { look: {}, marks: { alan: ['satchel'] }, base: 'night' },
 };
-export const lookOf = (who, era) => `${who}:${ERA[era].look[who] || ERA[era].base}`;
+const lookOf = (who, era) => `${who}:${ERA[era].look[who] || ERA[era].base}`;
 export const castOf = (era, ...who) => (who.length ? who : ['phil', 'stu', 'alan']).map(w => lookOf(w, era));
 const dress = (a, era, extra = []) => { for (const m of [...(ERA[era].marks[a.who] || []), ...extra]) a.mark(m, 1); return a; };
 
@@ -36,7 +37,7 @@ export function npc(g, id, who, at, o = {}) { return g.add(id, who, at, { seed: 
 export function baby(g, host) { const b = g.actors.get('baby') || g.add('baby', host.pos); b.carriedBy(host); return b; }
 
 const FIDGET = { phil: ['check_watch', 'look_around', 'rub_head'], stu: ['adjust_glasses', 'sigh', 'look_around'], alan: ['sniff', 'look_around', 'think'], doug: ['rub_head', 'sigh'] };
-export function idle(g, list) {
+function idle(g, list) {
   const t = list.map(() => g.rand.range(K.idleMinSec, K.idleMaxSec));
   return g.every(dt => list.forEach((a, i) => {
     if ((t[i] -= dt) > 0) return; t[i] = g.rand.range(K.idleMinSec, K.idleMaxSec);
@@ -50,8 +51,6 @@ const body = (g, a) => g.find(a);
 // A layout mark, even when a body shares its name (g.where prefers bodies).
 export const mark = (g, t) => (typeof t === 'string' && g.placeDef.marks?.[t]) || (Array.isArray(t) && t.length && typeof t[0] !== 'number' ? t.map(p => mark(g, p)) : t);
 export const P = (g, t, dx = 0, dz = 0, h) => { const w = g.where(mark(g, t)); return [w.pos[0] + dx, w.pos[1], w.pos[2] + dz, h ?? w.heading ?? 0]; };
-export const up = (g, t, y = 1.5) => { const p = g.where(t).pos; return [p[0], p[1] + y, p[2]]; };
-export const facing = (g, t, to) => { const p = g.where(t).pos; return [p[0], p[1], p[2], headingTo(p, g.where(to).pos)]; };
 export function hold(...list) { for (const a of list.flat()) { a.stay = true; a.stop(); } }
 export function release(g, ...list) { for (const a of list.flat()) a.stay = false; g.regroup(); }
 export function put(g, map, to) {
@@ -68,22 +67,6 @@ export function go(g, map, o = {}) {
 export function look(list, t, snap) { for (const a of list) if (a && a !== t) a.turn(t, snap); }
 export function sit(a, t, pose = 'sit', seat = 0.45) { a.stop(); return a.sit(mark(a.g, t), { pose, seat }); }
 export function stand(g, a, t) { const p = mark(g, t) ?? g.world.free(a.at(0, 0, 0.8)); a.stand(Array.isArray(p) && p.length === 3 ? [...p, a.heading] : p); return a; }
-// Bring the others into a loose arc beside the player.
-export async function huddle(g, focus, o = {}) {
-  const me = g.me; if (!me || !K.on.gather) return;
-  const f = g.where(focus ?? me.at(0, 0, 1.5)).pos;
-  if (flat(me.pos, f) > 0.3) me.turn(f, true);
-  const h = headingTo(me.pos, f), moves = [];
-  g.party.filter(a => a !== me && !a.fixed && !a.stay).forEach((a, i) => {
-    const side = i % 2 ? -1 : 1, r = (o.r ?? K.gatherM) * (1 + (i >> 1) * 0.7);
-    const p = g.world.free(offset(me.pos, h, side * r, 0, -0.2 - (i >> 1) * 0.6)), d = flat(a.pos, p);
-    a.stop();
-    if (o.snap || g.quick || d > K.gatherSnapM) { a.place(p); a.turn(f, true); }
-    else if (d > 0.5) moves.push(a.go([...p, headingTo(p, f)], { speed: 2.8, limit: 2 }));
-    else a.turn(f);
-  });
-  if (moves.length) await g.race(g.all(moves), g.wait(1.4));
-}
 export function lead(g, a, cam) { a = body(g, a); a.stay = false; if (!g.party.includes(a)) g.party.push(a); if (g.me !== a) g.become(a, cam || { blend: 0.4 }); g.hold(false); return a; }
 export function solo(g, a, cam) { a = body(g, a); for (const p of [...g.party]) if (p !== a) g.leave(p); a.stay = false; g.become(a, cam || { snap: true }); return a; }
 
@@ -96,40 +79,152 @@ export const wait = (g, s) => g.wait(g.quick ? Math.min(s, 0.03) : s);
 export async function establish(g, from, at, to, o = {}) {
   await g.cam.shot({ from, at, fov: o.fov ?? 48, sec: g.quick ? 0.03 : o.sec ?? K.establishSec, blur: 0.05, ease: 'inOut', to: { from: to || mixV(from, at, 0.15), at: o.at2 || at, fov: o.fov2 ?? o.fov ?? 48 } });
 }
-export const frame = (g, a, kind = 'medium', o = {}) => g.cam.frame(a, kind, { sec: 4, ...o });
+// ---------------------------------------------------------------- coverage
+// Like g.cam.frame, but tries other angles when a wall or another body is in the way.
+// distance, look drop, fov, angle off the subject's facing
+const LENS = { tight: [1.0, -0.03, 30, 0.3], close: [1.5, -0.08, 32, 0.35], medium: [2.4, -0.3, 38, 0.45], full: [4.4, -0.7, 42, 0.45], wide: [7.5, -0.6, 50, 0.5], low: [2.7, -0.25, 42, 0.4], high: [3.6, -0.5, 44, 0.4] };
+const bulk = a => ({ big: 1.18, heavy: 1.12 }[PEOPLE[a.who]?.build] || 1);
+const lying = a => /^(down|lie)/.test(a.pose) || !!(a.act?.hold && /knock|fall|collapse|tackled|faint|lie/.test(a.act.clip));
+// Where someone will be facing once they finish turning.
+const facingOf = a => (a.fixed || a.facing == null ? a.heading : typeof a.facing === 'number' ? a.facing : headingTo(a.pos, a.facing.pos));
+const SPREAD = /^(plant|planter|urn|flowers|sidetable|tentpost)$/;
+// How badly other bodies crowd the line from `pos` to `at`.
+function crowdIn(g, pos, at, skip) {
+  const d = sub(at, pos), L = Math.hypot(...d) || 1, u = d.map(v => v / L); let cost = 0;
+  for (const o of g.actors.values()) {
+    if (!o.visible || o.ride || o.creature || skip.includes(o) || lying(o)) continue;
+    const e = o.eye, t = (e[0] - pos[0]) * u[0] + (e[2] - pos[2]) * u[2], h = Math.hypot(u[0], u[2]) || 1, s = t / (h * h);
+    if (s < -0.3 || s > L - 0.25) continue;
+    const y = pos[1] + u[1] * s; if (y > e[1] + 0.3 || y < o.pos[1]) continue;
+    const q = Math.hypot(pos[0] + u[0] * s - e[0], pos[2] + u[2] * s - e[2]), r = (0.42 + 0.3 * (1 - s / L)) * bulk(o);
+    if (q < r) cost += 0.6 + (r - q) * 10;
+  }
+  // Leaves, blooms and lampshades spread wider than their collision.
+  for (const o of g.world.solids) {
+    if (!o.tag || !SPREAD.test(o.tag)) continue;
+    const h = Math.hypot(u[0], u[2]) || 1, s = clamp(((o.x - pos[0]) * u[0] + (o.z - pos[2]) * u[2]) / (h * h), 0, L * 0.7);
+    const q = Math.hypot(pos[0] + u[0] * s - o.x, pos[2] + u[2] * s - o.z) - o.ext;
+    if (q < 0.6 && pos[1] + u[1] * s < o.y1 + 0.6) cost += 1 + (0.6 - q) * 6;
+  }
+  return cost;
+}
+export function frame(g, a, kind = 'medium', o = {}) {
+  a = body(g, a); if (!a) return g.now(false);
+  let b = o.with ? body(g, o.with) : null; if (b === a) b = null;
+  const side = o.side ?? 1, sec = o.sec ?? 4, eye = a.eye, head = facingOf(a);
+  if ((kind === 'over' || kind === 'two') && !b) kind = 'medium';
+  const seated = a.fixed || b?.fixed, toB = b ? headingTo(a.pos, b.pos) : head, off = wrapAngle(toB - head);
+  // Shoot from in front of the face, leaning toward whoever is being spoken to.
+  const face = head + clamp(off, a.fixed ? -0.7 : -1.0, a.fixed ? 0.7 : 1.0);
+  const cands = [];
+  if (lying(a) && kind !== 'group') {
+    const at = mixV(eye, [a.pos[0], eye[1] - 0.1, a.pos[2]], 0.2);
+    for (const [i, t] of [0.6, -0.6, 1.3, -1.3, 0, 2.2, -2.2].entries()) cands.push({ p: offset(at, a.heading + t * side, 0, 1.5, 1.5), at, fov: 40, skip: [a], pen: i * 0.2 });
+    kind = 'down';
+  }
+  if (kind === 'group') {
+    const all = (o.all || [a, b, ...g.party]).map(x => x && body(g, x)).filter((x, i, l) => x && l.indexOf(x) === i && flat(x.pos, a.pos) < 6);
+    const m = [0, 1, 2].map(i => all.reduce((s, x) => s + x.eye[i], 0) / all.length), r = Math.max(1, ...all.map(x => flat(x.eye, m)));
+    const base = o.yaw ?? head + 0.5 * side, at = [m[0], m[1] - 0.35, m[2]];
+    for (const [i, t] of [0, 0.5, -0.5, 1, -1, 1.6, -1.6].entries()) cands.push({ p: offset(m, base + t, 0, 0.3, r * 2.4 + 2.2), at, fov: 44, skip: all, pen: i * 0.25 });
+  }
+  if (kind === 'over') {
+    if (seated || lying(b) || flat(a.pos, b.pos) < 1.2 || Math.abs(off) > 1.3 || g.aspect < 1) kind = 'medium';
+    else for (const s of [side, -side]) {
+      // Keep the near shoulder at the edge of the frame.
+      const h = headingTo(b.pos, a.pos), at = [eye[0], eye[1] - 0.12, eye[2]], back = 1.3, L = flat(a.pos, b.pos) + back;
+      const fov = clamp(2 * Math.atan(0.5 * bulk(a) / L) * 180 / PI, 22, 44), half = Math.atan(Math.tan(fov * PI / 360) * (g.aspect || 1.78));
+      const p = offset(b.pos, h, s * (Math.tan(half * 0.95) * back + 0.22 * bulk(b)) * L / (L - back), 0, -back); p[1] = b.eye[1] + 0.06;
+      cands.push({ p, at, fov, skip: [a, b], pen: s === side ? 0 : 0.6, over: true });
+    }
+  }
+  if (kind === 'two') {
+    const m = mixV(eye, b.eye, 0.5), D = clamp(flat(a.pos, b.pos) * 1.7, 2.8, 4.6), at = [m[0], m[1] - 0.25, m[2]];
+    const apart = Math.abs(wrapAngle(facingOf(b) - head));
+    // Side by side: from the front. Face to face: in profile.
+    const base = seated || apart < 1.4 ? head + wrapAngle(facingOf(b) - head) / 2 : toB + PI / 2 * side;
+    for (const [i, t] of [0, 0.4, -0.4, 0.8, -0.8, PI, PI - 0.5, PI + 0.5].entries()) cands.push({ p: offset(m, base + t, 0, -0.05, D), at, fov: 40, skip: [a, b], pen: i * 0.25 + (apart < 1.4 && i > 4 ? 3 : 0) });
+  }
+  if (LENS[kind] || kind === 'over') {
+    const [D, drop, fov, ang] = LENS[kind] || LENS.medium, s = clamp(a.height / 1.8, 0.6, 1.1), at = [eye[0], eye[1] + drop * s, eye[2]];
+    const first = o.angle ?? ang * side, late = kind === 'over' ? 2.5 : 0;
+    for (const [i, t] of [first, -first, first * 1.9, -first * 1.9, 0, first * 2.8, -first * 2.8, 1.9 * side, -1.9 * side].entries())
+      cands.push({ p: offset(at, face + t, 0, kind === 'low' ? -0.8 : kind === 'high' ? 1.6 : 0.05, D * bulk(a) * (o.zoom ?? 1)), at, fov, skip: [a], pen: late + i * 0.2 + (i > 6 ? 1.5 : 0) });
+  }
+  let best = null;
+  for (const c of cands) {
+    if (best && c.pen >= best.cost) continue;
+    const d = sub(c.p, c.at), L = Math.hypot(...d), u = unit(d), from = Math.min(0.6, L * 0.5), hit = g.world.ray(along(c.at, u, from), u, L - from + 0.15);
+    let cost = c.pen;
+    if (hit) {
+      const l = Math.max(0.6, from + hit.t - 0.2); c.p = along(c.at, u, l);
+      c.fov = Math.min(62, 360 / PI * Math.atan(Math.tan(c.fov * PI / 360) * L / l)); cost += (1 - l / L) * 8 + (c.over ? 4 : 0);
+    }
+    cost += crowdIn(g, c.p, c.at, c.skip);
+    if (!best || cost < best.cost) best = { ...c, cost };
+    if (cost < 0.5) break;
+  }
+  return g.cam.shot({ from: best.p, at: best.at, fov: o.fov ?? best.fov, sec, blend: o.blend, ease: 'linear', blur: o.blur ?? (/wide|full|group/.test(kind) ? 0.2 : 0.5), track: a.trip ? a : undefined, to: K.on.pushIn ? { from: mixV(best.p, best.at, 0.06) } : undefined });
+}
+async function cover(g, ids, o) {
+  const kinds = o.shots || ['over', 'close', 'medium', 'two', 'close', 'over'];
+  const cast = [...new Set(ids.filter(i => typeof i === 'string').map(i => g.speaker(g.lineOf(i))).filter(Boolean))];
+  let n = o.n || 0, prev = null;
+  for (const id of ids) {
+    if (typeof id === 'function') { await id(g); continue; }
+    if (typeof id === 'number') { await g.wait(id); continue; }
+    const l = g.lineOf(id), a = g.speaker(l);
+    const b = (l.to && g.actors.get(l.to)) || (prev && prev !== a ? prev : cast.find(c => c !== a)) || (a && a !== g.me ? g.me : null);
+    if (a && b && b !== a && o.gaze !== false) {
+      a.watch(b); b.watch(a);
+      if (o.turn) { a.turn(b); b.turn(a); }
+      // Nobody delivers a line with their back to the listener.
+      else if (o.turn !== false && !a.fixed && !a.trip && !a.act && a.pose !== 'phone' && !lying(a) && flat(a.pos, b.pos) < 6 && Math.abs(wrapAngle(headingTo(a.pos, b.pos) - facingOf(a))) > 1.3) a.turn(b, true);
+    }
+    if (a?.ride && !a.ride.socket && !g.skipping) mount(g, a.ride.host, 'hood');
+    else if (a && !g.skipping) {
+      let k = l.cam || kinds[n % kinds.length];
+      if ((k === 'over' || k === 'two') && (!b || b === a || flat(a.pos, b.pos) > 4.5)) k = 'medium';
+      frame(g, a, k, { with: b !== a ? b : null, side: o.side ?? 1, sec: g.length(l) + 0.4 });
+    }
+    n++;
+    await g.say(id, { gap: o.gap ?? K.lineGapSec });
+    if (a) prev = a;
+  }
+  if (o.gaze !== false) for (const c of [...cast, g.me]) c?.watch(null);
+}
 export async function beat(g, a, face, o = {}) {
   a = body(g, a); if (!a) return;
   if (face) a.emote(face, 0.9);
   if (o.clip) a.play(o.clip, { upper: o.upper });
-  if (g.cine && o.cam !== false) g.cam.frame(a, o.cam || 'close', { sec: 2, side: o.side ?? 1, with: o.with, angle: o.angle });
+  if (g.cine && o.cam !== false) frame(g, a, o.cam || 'close', { sec: 2, side: o.side ?? 1, with: o.with, angle: o.angle });
   await wait(g, o.sec ?? K.beatSec);
   if (!o.keep) a.emote('neutral');
 }
 
 // ---------------------------------------------------------------- dialogue
-export const L = (g, ...parts) => parts.flat(3).filter(p => p !== null && p !== undefined && p !== false && p !== '').flatMap(p => (typeof p === 'string' && !g.lines[p] ? g.group(p) : [p]));
+const L = (g, ...parts) => parts.flat(3).filter(p => p !== null && p !== undefined && p !== false && p !== '').flatMap(p => (typeof p === 'string' && !g.lines[p] ? g.group(p) : [p]));
 // Speak with coverage. Wraps a cutscene when not already in one.
 export function talk(g, parts, o = {}) {
-  const l = L(g, parts);
-  if (g.cine) return g.talk(l, o);
-  return g.cut(async () => { if (o.focus !== undefined) await huddle(g, o.focus); await g.talk(l, o); }, o);
+  const l = L(g, parts), run = () => (o.cam === false ? g.talk(l, o) : cover(g, l, o));
+  return g.cine ? run() : g.cut(run, o);
 }
 export const over = (g, parts, o = {}) => g.talk(L(g, parts), { cam: false, ...o });
 export const bg = (g, parts, o) => g.chatter(L(g, parts).filter(x => typeof x === 'string'), o);
 export const bark = (g, id) => { if (!g.line) g.say(id, { wait: false }); };
 export const quiet = (g, limit = 10) => g.until(() => !g.line, g.quick ? 0.5 : limit);
-// Run fn inside a cutscene, reusing the current one.
-export const cut = (g, fn, o) => (g.cine ? fn(g) : g.cut(fn, o));
 
 // opts: [[line, then?, { need, good, text, value }]]
 export async function ask(g, title, opts, o = {}) {
   const list = opts.map((c, i) => { const [line, then, x = {}] = Array.isArray(c) ? c : [c]; return { line, then, value: i, ...x }; });
   const best = Math.max(0, list.findIndex(c => c.good));
+  const first = list.find(c => c.line), who = first && g.cine && !g.skipping && o.cam !== false && g.speaker(g.lineOf(first.line));
+  if (who && !who.ride) { const to = g.lineOf(first.line).to; frame(g, who, 'medium', { with: to && g.actors.get(to) }); }
   const i = await g.choose(list.map((c, i) => ({ line: c.line || undefined, text: c.text, need: c.need, tag: c.tag, value: i })), { title, limit: o.limit ? o.limit * (g.easy ? K.easyScale : 1) : 0, auto: best, timeout: best });
   const c = list[i];
   if (o.key) g.memo[o.key] = c.value;
   if (c.good) { g.points(K.choicePts, 'choice'); g.sound('good'); }
-  if (typeof c.then === 'function') await c.then(g); else if (c.then) await g.talk(L(g, c.then), o.talk || {});
+  if (typeof c.then === 'function') await c.then(g); else if (c.then) await (g.cine ? talk(g, c.then, o.talk || {}) : g.talk(L(g, c.then), o.talk || {}));
   return c.value;
 }
 
@@ -143,7 +238,6 @@ export async function dip(g, fn, sec = K.fadeSec) { await g.fadeOut(sec); await 
 export async function travel(g, place, o = {}) { await g.fadeOut(o.sec ?? 0.35); await g.go(place, { ...o, fade: false }); }
 export async function card(g, c, sec = K.cardSec) { g.card(c); await wait(g, sec); g.card(null); }
 export const press = (g, label, o = {}) => g.react({ label, ...o });
-export async function still(g, fn) { const had = g.control; g.hold(true); const r = await fn(g); if (had) g.hold(false); return r; }
 export function hit(g, pos, o = {}) {
   g.sound(o.sound || 'thud', { pos }); g.shake(o.shake ?? K.shakeLight); g.hitStop(o.stop ?? K.hitStopSec);
   g.effect(o.fx || 'hit', { pos, scale: o.scale || 1 });
@@ -153,7 +247,7 @@ export const slowmo = (g, k = 0.35, s = 0.6) => { if (K.on.slowmo && !g.quick) g
 export async function strike(g, a, b, o = {}) {
   a.turn(b, true); a.play(o.clip || 'punch');
   await wait(g, o.at ?? 0.3);
-  hit(g, b.chest, { sound: o.sound || 'punch', shake: o.shake ?? 0.5 });
+  hit(g, b.chest, { sound: o.sound || 'punch', shake: o.shake ?? K.shakeHeavy });
   if (o.slow) slowmo(g);
   const p = b.play(o.react || 'knockdown');
   if (/knock|fall|collapse/.test(o.react || 'knockdown')) g.after(0.6, () => g.sound('body_fall', { at: b }));
@@ -164,11 +258,7 @@ export async function getUp(g, a) { a.setPose('idle'); await a.play('get_up', { 
 
 // ---------------------------------------------------------------- props
 export const item = (g, id, what, pos, o = {}) => g.thing(id, { model: 'aft-item', at: pos, size: [0.2, 0.15, 0.2], solid: false, data: { item: what, scale: o.scale || 1, lie: o.lie ?? true, tilt: o.tilt || 0 } });
-export const prop = (g, id, kind, pos, size = [0.5, 0.5, 0.5], o = {}) => g.thing(id, { model: 'aft-prop', at: pos, size, solid: !!o.solid, ...o, data: { kind, ...(o.data || {}) } });
-export async function take(g, a, t, what, hand = 'R') {
-  await a.play(!t || t.pos[1] < 0.5 ? 'pickup' : 'take', { sec: g.quick ? 0.05 : 0.8 });
-  t?.hide(); g.sound('grab', { vol: 0.5 }); if (what) a.hold(what, hand);
-}
+export const prop = (g, id, kind, pos, size = [0.5, 0.5, 0.5]) => g.thing(id, { model: 'aft-prop', at: pos, size, solid: false, data: { kind } });
 export async function give(g, a, b, what) {
   a.hold(what); a.play('give'); b.play('take'); await wait(g, 0.6); a.hold(null); b.hold(what); g.sound('grab', { vol: 0.4 }); await wait(g, 0.4);
 }
@@ -176,7 +266,6 @@ export function door(g, id, open = 1, sec = 0.7) {
   const t = g.things.get(id); g.sound(open ? 'door_open' : sec < 0.35 ? 'door_slam' : 'door_close', t ? { at: t } : {});
   return t ? t.tween({ open }, sec, open ? 'out' : 'inOut') : g.now(true);
 }
-export function toss(g, t, to, sec = 0.8, arc = 1.2) { g.sound('whoosh', { vol: 0.6 }); return t.glide(to, sec, { arc, ease: 'linear' }); }
 
 // ---------------------------------------------------------------- vehicles
 export function car(g, id, model, at, state, o = {}) { return g.car(id, model, mark(g, at), { ...(state ? { state } : {}), ...o }); }
@@ -196,7 +285,7 @@ export function cruise(g, c, mps = 22) {
   const len = g.placeDef.road?.length || 1600, st = { mps, x: c.pos[0] };
   st.stop = g.every(dt => {
     c.speed = st.mps; c.pos[2] -= st.mps * dt; c.pos[0] = follow(c.pos[0], st.x, 2, dt); c.heading = follow(c.heading, N, 3, dt);
-    if (c.pos[2] < -len + 150) { c.pos[2] += len - 500; c.jumps++; g.cam.cuts++; for (const a of g.actors.values()) if (a.ride) a.jumps++; st.onWrap?.(len - 500); }
+    if (c.pos[2] < -len + 150 && !st.towed) { c.pos[2] += len - 500; c.jumps++; g.cam.cuts++; for (const a of g.actors.values()) if (a.ride) a.jumps++; st.onWrap?.(len - 500); }
   });
   return st;
 }
@@ -220,7 +309,7 @@ export function roll(g, c, points, o = {}) {
   }, 'linear').then(() => { c.pos = [...pts[pts.length - 1]]; if (!o.through) c.speed = 0; c.steer = 0; c.brake = false; if (o.face !== undefined) c.heading = o.face; c.solid = solid; c.sync(); return true; });
 }
 const MOUNT = {
-  hood: { rel: [0, 1.45, 3.6], relAt: [0, 1.1, -0.3], fov: 34 },
+  hood: { rel: [0.5, 1.75, 3.0], relAt: [0, 1.2, -0.4], fov: 30 },
   side: { rel: [4.2, 1.3, 0.4], relAt: [0, 1.0, -0.3], fov: 38 },
   left: { rel: [-4.2, 1.3, 0.4], relAt: [0, 1.0, -0.3], fov: 38 },
   low: { rel: [1.6, 0.6, 5.5], relAt: [0, 0.8, 0], fov: 40 },
@@ -235,8 +324,8 @@ export async function carTalk(g, c, parts, o = {}) {
     const a = g.speaker(g.lineOf(id)), s = a?.ride?.host === c ? a.ride.off : null;
     if (!g.skipping) {
       if (!s || n % 4 === 3) mount(g, c, ['hood', 'side', 'low'][n % 3]);
-      else if (s[2] < -0.5) mount(g, c, 'hood', { rel: [s[0] * 0.5, 1.7, 1.5], relAt: [s[0], 1.2, s[2]], fov: 34 });
-      else mount(g, c, 'hood', { rel: [-s[0] * 0.4, 1.4, 2.1], relAt: [s[0], 1.2, s[2]], fov: 32 });
+      else if (s[2] < -0.5) mount(g, c, 'hood', { rel: [s[0] * 0.5, 1.85, 1.4], relAt: [s[0], 1.22, s[2]], fov: 32 });
+      else mount(g, c, 'hood', { rel: [-s[0] * 0.4, 1.6, 2.0], relAt: [s[0], 1.22, s[2]], fov: 30 });
     }
     n++; await g.say(id, { gap: 0.2 });
   }

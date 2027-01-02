@@ -4,10 +4,10 @@ import { KIT, FURN, parked, fenceRun, palm, powerPole, wires, streetLamp, skylin
 export async function build(ctx) {
   const k = new Kit(ctx, 14); await k.load(KIT);
   const r = k.rand;
-  k.env({ sun: { az: 140, el: 50 }, shadowRange: 45 });
+  k.env({ sky: 'clear', skyK: 0.75, skySat: 1.15, sun: { az: 140, el: 50 }, shadowRange: 45, exposure: -0.2, contrast: 1.14, sat: 0.95 });
   ground(k, k.m('dirt', { color: '#a89c88' }), 2400);
-  k.flat(() => k.floor('asphalt_worn', -8.5, -26, 10.5, 16, 0.012));
-  k.flat(() => k.floor('asphalt_worn', 0.5, -120, 7.5, -26, 0.012));
+  const tar = k.m('asphalt', { tint: '#c8bcae', bump: 0.6, relief: 0.006 });
+  k.flat(() => { k.floor(tar, -8.5, -26, 10.5, 16, 0.012); k.floor(tar, 0.5, -120, 7.5, -26, 0.012); });
   k.flat(() => k.floor('concrete', -8.6, -7.5, -6.8, 4, 0.03));
 
   const teal = k.m('corrugated', { color: '#3f8a8c', metal: 0.2, wear: 1.5, dirt: 1.5 }), white = k.m('painted_metal', { color: '#d8d4c8', wear: 1.5 }), glass = k.m('lacquer', { color: '#26303a', rough: 0.08 });
@@ -59,7 +59,7 @@ export async function build(ctx) {
     k.at(x, 0, -32 - row * 12, row % 2 ? PI : 0, () => parked(k, 2, 1.5, 4.6, { seed: row * 20 + i, car: r.pick(kinds), cheap: row > 0 }));
   }
   for (let i = 0; i < 12; i++) k.at(32 + (i % 2) * 7, 0, -24 + (i >> 1) * 7, PI / 2, () => parked(k, 2, 1.5, 4.6, { seed: 100 + i, car: r.pick(kinds), cheap: i % 2 }));
-  for (let i = 0; i < 8; i++) k.at(-26 - (i % 2) * 6, 0, -20 + (i >> 1) * 8, -PI / 2, () => parked(k, 2, 1.5, 4.6, { seed: 200 + i, car: r.pick(kinds) }));
+  for (let i = 0; i < 8; i++) k.at(-26 - (i % 2) * 6, 0, -20 + (i >> 1) * 8, -PI / 2, () => parked(k, 2, 1.5, 4.6, { seed: 200 + i, car: r.pick(kinds), cheap: i % 2 }));
   for (const [x, z, a] of [[-19, -25, 0.8], [25, -25, -0.8], [25, 15, -2.3], [-19, 15, 2.3]]) k.at(x, 0, z, a, () => streetLamp(k, false, { h: 10 }));
   for (let x = -90; x <= 90; x += 30) { k.at(x, 0, 22, PI / 2, () => powerPole(k, 11)); if (x < 90) wires(k, [x, 22], [x + 30, 22], 11); }
   for (let i = 0; i < 12; i++) palm(k, -60 + i * 11 + r.range(-3, 3), 28 + r.range(0, 10), r.range(1.1, 1.6));

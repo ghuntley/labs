@@ -5,7 +5,7 @@ import { KIT2, festoon, swag, tiedDrape, hedge, houseFront } from './common.js';
 export async function build(ctx) {
   const k = new Kit(ctx, 25); await k.load(KIT, KIT2);
   const r = k.rand;
-  k.env({ skyK: 0.35, ambient: 0.4, sun: { az: 300, el: 35, color: '#8fa8ff', power: 0.6 }, autoLight: false, shadowRange: 30, probes: [{ pos: [0, 1.5, 1], color: '#ffb070', power: 0.4, radius: 7 }] });
+  k.env({ skyK: 0.35, ambient: 0.38, ambientTint: [0.6, 0.8, 1.4], sun: { az: 300, el: 35, color: '#7090ff', power: 0.9 }, exposure: -0.4, contrast: 1.15, sat: 0.88, shadows: [-0.01, 0, 0.02], autoLight: false, shadowRange: 30, probes: [{ pos: [0, 1.5, 1], color: '#ffb070', power: 0.4, radius: 7 }] });
   ground(k, 'grass', 500, -0.02);
   k.floor(k.m('limestone', { color: '#b8ac98', seams: [1.2, 1.2] }), -8, -6, 8, 12, 0.01);
   k.floor(k.m('pavers'), -1.2, -30, 1.2, -6, 0.005);

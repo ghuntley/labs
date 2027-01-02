@@ -5,8 +5,7 @@ import { KIT, storefront, pylon, house, parked, streetLamp, powerPole, wires, sk
 export async function build(ctx) {
   const k = new Kit(ctx, 16); await k.load(KIT);
   const r = k.rand, night = ctx.variant !== 'day', Z0 = 200, Z1 = -1900, U0 = -420, U1 = -520;
-  k.env({ fog: { density: night ? 0.0012 : 0.001 }, autoLight: false, ...(night ? { ambient: 0.3, haze: 0.006 } : {}) });
-  const inU = z => z < U0 + 30 && z > U1 - 30;
+  k.env({ fog: { density: night ? 0.0012 : 0.001 }, autoLight: false, ...(night ? { ambient: 0.3, haze: 0.005, looks: { vegas_night: { skyGlow: 0.012, skyGlowColor: '#6070a0', skyK: 0.03, fog: { color: '#0c1018' }, exposure: -0.2 } } } : {}) });
 
   // ---- road
   const asphalt = k.m('asphalt'), walk = k.m('sidewalk', { relief: false, tint: night ? '#8a8a8a' : '#ffffff' }), white = k.m('plastic', { color: night ? '#9a9a94' : '#cfcfc8', rough: 0.8 }), yellow = k.m('plastic', { color: '#d0a030', rough: 0.8 });
@@ -60,8 +59,10 @@ export async function build(ctx) {
   if (night) for (let z = U0 - 10; z > U1; z -= 20) k.light([0, 5.5, z], '#ffd0a0', 70, 24);
   for (const z of [U0, U1]) { k.box(conc, 0, 8, z, 300, 1.1, 0.5, { b: 0 }); }
   k.quad(k.text('CANYON GATE RD   NEXT RIGHT', 8, 1.6, { fg: '#fff', bg: '#1a6a3a', border: '#fff', font: SANS }), 4, 8.4, U0 + 0.3, 7, 1.4);
-  for (const s of [-1, 1]) k.grid(k.m('gravel', { relief: false }), 1, 1, (u, v) => [s * (13 + u * 140), 8 * v, U0 + 30 - 30 * v], { su: 100, sv: 30, flip: s < 0 });
-  for (const s of [-1, 1]) k.grid(k.m('gravel', { relief: false }), 1, 1, (u, v) => [s * (13 + u * 140), 8 * v, U1 - 30 + 30 * v], { su: 100, sv: 30, flip: s > 0 });
+  const bank = k.m('dirt', { color: '#6e6254', relief: false, scale: 4 });
+  for (const s of [-1, 1]) k.grid(bank, 1, 1, (u, v) => [s * (13 + u * 140), 8 * v, U0 + 30 - 30 * v], { su: 100, sv: 30, flip: s < 0 });
+  for (const s of [-1, 1]) k.grid(bank, 1, 1, (u, v) => [s * (13 + u * 140), 8 * v, U1 - 30 + 30 * v], { su: 100, sv: 30, flip: s > 0 });
+  for (let x = -140; x < 140; x += 35) if (Math.abs(x) > 20) { k.cyl('steel', x, 9, U0 - 2, 0.12, 9, { seg: 6 }); k.box(night ? k.glow('#ffb060', 5) : 'steel', x, 18, U0 - 2, 1.2, 0.3, 0.6, { b: 0 }); }
 
   // ---- estates
   const wallM = k.vc('stucco', '#c8b49a', { relief: false }), cap = k.m('limestone', { color: '#d8ccb8', relief: false });

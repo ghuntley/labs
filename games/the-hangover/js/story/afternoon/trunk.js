@@ -20,7 +20,7 @@ export default {
       k.sit(f.alan, 'seat1'); k.sit(f.phil, 'seat2'); f.stu.place('pace1'); f.stu.turn(f.phil, true);
       k.open(g, 'morning', 'Impound lot');
       await g.cut(async () => {
-        await k.establish(g, [10, 7, 14], [-6, 1, 0], [2, 3, 8], { sec: 3 });
+        await k.establish(g, [8, 8, 15], [-7, 1.5, -4], [2, 3.2, 8], { sec: 3 });
         await k.talk(g, 'fume');
         f.stu.walk('vend', { speed: 2 }); await k.wait(g, 1);
         f.alan.emote('sad', 0.7);
@@ -89,7 +89,7 @@ export default {
       k.open(g, 'none');
       let chow;
       await g.cut(async () => {
-        k.cam(g, [3.5, 1.0, 7.5], [0, 1.0, 2.6], { fov: 45 });
+        k.cam(g, [4.5, 1.3, 5.5], [0, 1.0, 3.4], { fov: 48 });
         g.sound('trunk_open'); c.tween({ open: 1 }, 0.25, 'out');
         chow = g.add('chow', 'chow:robe', 'burst', { hold: 'crowbar', name: 'Stranger' });
         chow.glide([0.6, 0, 4.6, 0.4], 0.5, { arc: 0.8 }); g.music('chase', { energy: 1 });
@@ -131,8 +131,8 @@ export default {
         await k.talk(g, ['why.r', 'erupt']);
         f.stu.setPose('brawl_idle');
       });
-      k.frame(g, f.phil, 'two', { with: f.stu });
       f.phil.place(g.world.free(f.stu.at(0.3, 0, 0.8))); f.phil.turn(f.stu, true);
+      k.frame(g, f.phil, 'two', { with: f.stu });
       await g.play('effort', { label: 'Hold Stu back', text: 'Keep Stu off Alan', sec: 3, act: 'grab', actor: f.phil, sound: 'shove' });
       f.stu.setPose('idle');
       await g.cut(async () => {

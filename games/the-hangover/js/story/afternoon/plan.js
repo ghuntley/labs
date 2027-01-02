@@ -38,5 +38,3 @@ export function solidOf([kind, x, z, f, w, h, d, o = {}]) {
 
 export const thing = (model, x, z, f = 0, o = {}) => { const { y = 0, ...rest } = o; return { model, pos: [x, y, z], heading: face(f), ...rest }; };
 export const door = (x, z, f, w = 1.1, o = {}) => { const { h = 2.15, open = 0, solid = false, ...data } = o; return thing('aft-door', x, z, f, { size: [w, h, 0.08], open, solid, data }); };
-// A mark at (x,z) facing (tx,tz).
-export const toward = (x, z, tx, tz) => [x, 0, z, Math.atan2(tx - x, tz - z)];

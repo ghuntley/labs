@@ -49,7 +49,8 @@ export default {
         const m = { foltz: 'tour' }; recs.forEach((r, i) => { m[r.id] = 'rec' + (i + 1); });
         for (const id in m) g.find(id).place(k.P(g, m[id], 5, 0));
         await k.go(g, m, { speed: 2.4 });
-        await k.talk(g, 'tour.1'); cheer(g, { crowd: recs });
+        guide.turn([-6, 0, 6], true); k.cam(g, [-8.6, 1.5, 5.6], [-4.2, 1.4, 3.6], { fov: 45 });
+        await k.talk(g, 'tour.1', { cam: false }); cheer(g, { crowd: recs });
         recs[0].hold('phone'); await k.talk(g, 'tour.2');
       });
       k.frame(g, f.alan, 'medium');
@@ -108,7 +109,7 @@ export default {
         if (i % 2 && ids[(i - 1) / 2]) g.say(ids[(i - 1) / 2], { wait: false });
       } });
       await k.quiet(g, 3);
-      await g.cut(() => k.go(g, { phil: [-4.2, 0, 0.8], stu: [-4.6, 0, 1.6], alan: [-3.9, 0, 2.2] }, { speed: 1.8, limit: 3 }));
+      await g.cut(() => { k.cam(g, [-9.5, 1.8, 2.5], [-5, 1.2, 2.8], { fov: 50 }); return k.go(g, { phil: [-4.2, 0, 0.8], stu: [-4.6, 0, 1.6], alan: [-3.9, 0, 2.2] }, { speed: 1.8, limit: 3 }); });
     } },
 
     { id: 'interview', title: 'Good news, bad news', place: 'aft-station', script: [1519, 1558], film: [2852, 2922], async run(g) {
@@ -121,7 +122,7 @@ export default {
         k.sit(fr, 'o1', 'sit_table'); k.sit(ga, 'o2', 'sit_table'); fr.hold(null);
         await k.talk(g, 'news.3'); g.clue('towed');
         ga.hold('paper'); await k.talk(g, 'news.4'); ga.hold(null);
-      });
+      }, { keepCam: true });
       await g.play('inspect', { title: 'The parking note', paint: C.note, spots: [
         { x: 0.36, y: 0.4, label: 'Four dollars enclosed', text: 'Exact change for a meter that did not exist.', clue: 'fourbucks' },
         { x: 0.36, y: 0.18, label: 'Palace stationery', text: 'Torn from the notepad in the villa.' },
@@ -165,7 +166,6 @@ export default {
         f.stu.setPose('sit_floor'); f.alan.setPose('sit_floor');
         await k.talk(g, 'plead');
       });
-      g.music('chase', { energy: 0.6 });
       await g.play('dodge', { from: 'garden', kind: 'zap', count: 5, scripted: true, text: 'Dodge Officer Garden', onDodge: () => g.sound('crowd_gasp', { vol: 0.4 }) });
       await g.cut(async () => {
         await zap(g, f.ga, f.phil); cheer(g, f); g.sound('applause');

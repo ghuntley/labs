@@ -1,6 +1,6 @@
 // Pieces shared by the homecoming sets.
 import { PI, TAU } from '../../afternoon/view/kit.js';
-import { bush, tree } from '../../afternoon/view/parts.js';
+import { bush } from '../../afternoon/view/parts.js';
 
 export const KIT2 = 'assets/homecoming/kit.glb';
 
@@ -80,4 +80,3 @@ export function houseFront(k, w, o = {}) {
   if (!k.min) for (let i = 0; i <= 20; i++) k.model('baluster', -3.5 + i * 0.35, 4.1, 2.5, 0, 1, { stone: trim });
   k.box(trim, 0, 4.8, 2.5, 7.4, 0.1, 0.3);
 }
-export function treeLine(k, pts, s = 1.4) { for (const [x, z, q] of pts) tree(k, x, z, (q || s) * k.rand.range(0.85, 1.2)); }

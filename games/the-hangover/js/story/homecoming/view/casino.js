@@ -1,5 +1,5 @@
 // The Bellavista: blackjack at the origin, craps west, the cage north, escalators south.
-import { Kit, THREE, PI, TAU, label, random, canvasTex } from '../../afternoon/view/kit.js';
+import { Kit, PI, TAU, label, random } from '../../afternoon/view/kit.js';
 import { KIT, FURN, bottles, blooms, SANS } from '../../afternoon/view/parts.js';
 import { KIT2 } from './common.js';
 
@@ -70,7 +70,7 @@ export async function build(ctx) {
   const flash = ctx.variant === 'flashback', r = k.rand;
   k.env({ ceiling: H, box: [-E, 0, -E, E, H, E], autoLight: false, probe: { pos: [0, 2, 4], box: [-E, 0, -E, E, H, E] },
     probes: [{ pos: [0, 2.5, 0], color: '#ffb060', power: 0.3, radius: 9 }, { pos: [-11, 2, 10], color: '#ff60c0', power: 0.35, radius: 8 }, { pos: [11, 2, 10], color: '#ff60c0', power: 0.35, radius: 8 }, { pos: [0, 2, -12], color: '#ffc080', power: 0.4, radius: 7 }],
-    haze: 0.008, ambient: 0.3, exposure: -0.2 });
+    haze: 0.006, ambient: 0.3, exposure: -0.25, tint: [1.02, 1.0, 0.94], ambientTint: [1.12, 1.0, 0.86], highlights: [0.015, 0.01, -0.005], contrast: 1.16 });
   const F = felts(k), scr = screens(k);
   const cream = k.m('plaster', '#a89070'), dark = k.m('plaster', '#2a1c1c'), wallM = k.m('damask', { color: '#5a1c22', scale: 1.4 }), gold = k.m('gold'), bronze = k.m('lacquer', '#24140e');
   const cove = k.neon('#ff3aa0', 2), cove2 = k.neon('#ffb050', 1.6), bulb = k.glow('#ffc878', 4);
@@ -273,7 +273,7 @@ export async function build(ctx) {
   for (const [x, z] of [[-11, -8], [-12, -3], [11, -6], [15.5, -2], [10, -13], [-9, -14.5]]) spots.push([x, z, r() * 6, 'talk']);
   k.crowd(40, { kind: 'casino' }, r.shuffle(spots));
 
-  // a slow pulse in the cove light; it reddens when the pit boss is watching
+  // spinning wheels, flickering slots, and a red light while the pit boss watches
   let watch = 0;
   const eye = k.light([0, 3.4, -2.5], '#ff3020', 0.01, 8, { glow: 0, bake: false, priority: 3 });
   k.tick((dt, t) => { for (const w of wheels) w.rotation.y += dt * 1.5; scr.mat.emissiveIntensity = 1.1 + Math.sin(t * 3) * 0.1; });

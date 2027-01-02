@@ -10,7 +10,7 @@ export const PHOTOS = {
   bags: ['homecoming', 'Twins', 'Two identical satchels side by side on a craps rail.'],
   tower: ['homecoming', 'Chip tower', 'Doug balances a stack of chips on his head.'],
   twodougs: ['homecoming', 'Doug meets Doug', 'Two men named Doug shake hands at the Bellavista.'],
-  mattress: ['homecoming', 'Moving day', 'Three friends wrestle a mattress up a stairwell.'],
+  mattress: ['homecoming', 'Moving day', 'Three friends wrestle a mattress toward the stairs.'],
   joyride: ['homecoming', 'Top down', 'Four friends howl at the moon from the convertible.'],
   conga: ['homecoming', 'Conga for four', 'A four-man conga line crosses the casino floor.'],
   toast: ['homecoming', 'One more toast', 'The wolf pack raises a final glass.'],

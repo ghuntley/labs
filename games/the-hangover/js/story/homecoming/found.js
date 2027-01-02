@@ -30,7 +30,7 @@ export default {
     { id: 'deduce', title: 'Look up', place: 'highway', with: DAY, script: [2547, 2582], film: [5007, 5066], async run(g) {
       const f = k.aboard(g, ['stu', 'phil', 'alan'], 'dawn', { state: 'ruined', lane: 1 });
       const od = g.add('otherdoug', 'otherdoug:casual', f.car.pos); f.car.seat(od, 3);
-      k.open(g, 'race', 'Sunday morning'); g.energy(0.7);
+      k.open(g, 'race', 'Sunday morning'); g.energy(0.7); g.cue('skyline', 1);
       await g.play('drive', { car: f.car, distance: 700, traffic: 0.35, maxSpeed: 38, hazards: 1, text: 'Race back to the city', rolling: true, lines: ['explain.1', 'explain.2'] });
       const cr = k.cruise(g, f.car, 30); k.mount(g, f.car, 'hood');
       await g.play('inspect', { title: 'Where did the mattress come from?', paint: C.roofmap, spots: [
@@ -46,7 +46,7 @@ export default {
       const f = k.crew(g, ['phil', 'stu', 'alan'], 'start', 'dawn', { spots: [[7, 0, 6.3, k.N], [9, 0, 6.3, k.N]] });
       const d = k.pal(g, 'doug', HIDE, 'found'); d.lie(HIDE, { seat: 0.02 }); d.emote('asleep');
       k.open(g, 'mystery'); g.energy(0.8); g.sound('door_slam');
-      await g.cut(async () => { await k.establish(g, [12, 6, 10], [-2, 0, -2], [10, 3, 4], { sec: 2.5 }); await k.talk(g, 'hunt'); });
+      await g.cut(async () => { await k.establish(g, [13, 7, 13], [-2, 0, -2], [10, 3, 4], { sec: 2.5 }); await k.talk(g, 'hunt'); });
       g.photo('mattress', [12.8, 0, 10.5]);
       k.item(g, 'bottle', 'bottle', [-1, 0.05, -8.6]);
       await g.play('search', { text: 'Search the roof for Doug', items: {
@@ -59,16 +59,16 @@ export default {
       await g.cut(async () => {
         k.frame(g, f.alan, 'medium'); await k.talk(g, 'found', { cam: false }); g.clue('foundhim');
         g.music('triumph', { energy: 0.6 });
-        k.cam(g, [-13.5, 2.6, 1.5], [-11.6, 0.3, 5], { fov: 50 });
+        k.cam(g, [-13.2, 2.8, 8.5], [-11.6, 0.3, 5], { fov: 50 });
         await k.go(g, { phil: [-12.4, 0, 3.4], stu: [-11, 0, 3.2] }, { speed: 5, limit: 3 });
-        k.put(g, { phil: [-12.6, 0, 3.6], stu: [-11, 0, 3.4], alan: [-12.8, 0, 6.6] }, d);
+        k.put(g, { phil: [-12.6, 0, 3.6], stu: [-11, 0, 3.4], alan: [-10.8, 0, 6.4] }, d);
         d.stand([-11.6, 0, 5, k.N]); d.setPose('sit_floor'); d.emote('tired');
         await k.talk(g, 'alive');
       });
     } },
 
     { id: 'swing', title: 'Nice tan', place: 'roof', with: DAY, script: [2603, 2623], film: [5110, 5146], async run(g) {
-      const f = k.crew(g, ['phil', 'stu', 'alan'], [-6, 0, 0.5, k.W], 'found', { spots: [[-5.6, 0, -0.8, k.W], [-5.8, 0, 1.9, k.W]], swap: false, still: true });
+      const f = k.crew(g, ['phil', 'stu', 'alan'], [-6, 0, 0.5, k.W], 'found', { spots: [[-5.4, 0, -2.2, k.W], [-5.6, 0, 2.6, k.W]], swap: false, still: true });
       const d = k.pal(g, 'doug', [-7.4, 0, 0.5, k.E], 'found', { pose: 'idle_tired' });
       k.open(g, 'none');
       await g.cut(async () => {
@@ -107,7 +107,7 @@ export default {
       k.go(g, { phil: 'a', alan: 'd', doug: [-0.2, 0, -2.4, 0] });
       await g.reach([7.4, 0, -5.2], { text: 'Say goodbye to Jade', r: 1.3 });
       await g.cut(async () => {
-        k.sit(f.stu, [7.5, 0, -6.45, 0.5]); j.turn(f.stu, true); j.heading = -0.5;
+        k.sit(f.stu, [7.5, 0, -6.45, 0.3]); j.turn(f.stu, true); j.heading = -0.3;
         await k.talk(g, ['bye.1', 'bye.2']);
         j.mark('ring', 0); j.hold('ring'); await k.talk(g, 'bye.3');
       });
@@ -122,12 +122,12 @@ export default {
     } },
 
     { id: 'date', title: 'A date to remember', place: 'forecourt', with: DAY, script: [2675, 2700], film: [5248, 5305], async run(g) {
-      const { stu, j } = bench(g); j.mark('ring', 0); k.sit(stu, [7.5, 0, -6.45, 0.5]); j.heading = -0.5;
+      const { stu, j } = bench(g); j.mark('ring', 0); k.sit(stu, [7.5, 0, -6.45, 0.3]); j.heading = -0.3;
       const o = others(g, 'car');
       k.open(g, 'sentimental');
       k.solo(g, o.alan); o.alan.turn(o.c, true); o.phil.turn(o.c, true);
-      await k.talk(g, 'top.1', { keepCam: true });
       k.cam(g, [4, 2.2, -2.5], [0, 1, 3], { fov: 45 });
+      await k.talk(g, 'top.1', { keepCam: true, cam: false });
       await g.play('effort', { label: 'Force the top down', text: 'Wrestle the convertible top down', sec: 3.5, actor: o.alan, act: 'shove', sound: 'bump', onStep: (g, s) => { o.c.roll = Math.sin(s.t * 25) * 0.01 * s.kick; } });
       o.c.roll = 0; o.c.state = 'ruined'; g.sound('crunch');
       await k.talk(g, 'top.2');
@@ -145,7 +145,7 @@ export default {
       });
       await g.cut(async () => {
         o.c.seat(stu, 1); g.sound('car_door'); g.music('race', { energy: 0.8 });
-        k.cam(g, [10, 1.6, -4], [0, 1, 3], { track: o.c, fov: 45 });
+        k.cam(g, [9.5, 1.7, 0.6], [0, 1, 3], { track: o.c, fov: 45 });
         k.roll(g, o.c, ['car_out'], { sec: 3.5, through: true }); await k.wait(g, 2.5); await g.fadeOut(0.6);
       });
     } },

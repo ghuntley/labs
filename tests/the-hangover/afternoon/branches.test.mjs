@@ -39,6 +39,7 @@ for (const id of ids) test(`${id}: other paths`, async () => {
   const ch = await loadChapter(id);
   const a = await play(ch, { quick }, 1); fine(a, 'alternate');
   fine(await play(ch, { quick: true }, 2), 'second alternate');
+  fine(await play(ch, { quick: true }, 3), 'third alternate');
   fine(await play(ch, { autoSkip: true, dt: 1 / 20 }), 'skipped cutscenes');
   if (!quick) { const b = await play(ch, {}); fine(b, 'default'); const heard = new Set([...a.said, ...b.said]); console.log(id, 'unheard on both paths:', Object.keys(ch.lines).filter(l => !heard.has(l)).join(' ')); }
 });
@@ -54,5 +55,14 @@ test('scripted drives end on their marks', async () => {
       assert.ok(off !== null && off < 0.5, `${id}/${scene}: car stopped ${off} m from its mark`);
       assert.deepEqual(r.warnings, []);
     }
+  }
+});
+
+test('every hidden snapshot has its picture', async () => {
+  const { existsSync } = await import('node:fs');
+  for (const id of ids) {
+    const ch = await loadChapter(id);
+    assert.ok(ch.photos?.length, `${id} hides no snapshot`);
+    for (const p of ch.photos) assert.ok(existsSync(new URL(`../../../games/the-hangover/${p.art}`, import.meta.url)), `${p.art} is missing`);
   }
 });

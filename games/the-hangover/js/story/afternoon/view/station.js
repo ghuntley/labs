@@ -86,7 +86,7 @@ export async function build(ctx) {
   onWall(k, br.r, 's', 7, () => { k.quad(map, 0, 1.3, 0.03, 2.4, 1.6); k.decal('poster', [-3, 1.9, 0.02], [0, 0, 1]); k.decal('poster3', [3, 1.9, 0.02], [0, 0, 1]); k.decal('vent', [4.5, 2.9, 0.02], [0, 0, 1]); });
   onWall(k, br.r, 'w', -2, () => k.decal('poster2', [0, 1.9, 0.02], [0, 0, 1]));
   const flagM = k.sign('flag', 3, 2, flag, { double: true, px: 256, kind: 'cloth' }), stateM = k.m('fabric', { color: '#1c3a8a', double: true });
-  for (const [x, m] of [[3.4, flagM], [8.6, stateM]]) {
+  for (const [x, m] of [[0.0, flagM], [12.2, stateM]]) {
     k.cyl('brass', x, 0, -10.6, 0.18, 0.05); k.cyl('wood_dark', x, 0, -10.6, 0.02, 2.7); k.ball('gold', x, 2.75, -10.6, 0.05);
     k.grid(m, 10, 6, (u, v) => [x + 0.03 + u * 0.35, 2.6 - v * 0.5 - u * 1.1, -10.6 + Math.sin(u * 9) * 0.06 * u + u * 0.1]);
   }

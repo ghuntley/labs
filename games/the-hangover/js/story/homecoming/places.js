@@ -1,5 +1,5 @@
 // Sets of the homecoming act. North is -Z.
-import { plan, block, post, wall, fence, M, PI, thing, door, toward as T } from '../afternoon/plan.js';
+import { plan, block, fence, M, PI, door } from '../afternoon/plan.js';
 import { VIEWS as view } from './views.js';
 
 // ---------------------------------------------------------------- casino

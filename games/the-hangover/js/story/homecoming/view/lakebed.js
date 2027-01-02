@@ -9,18 +9,20 @@ export async function build(ctx) {
   const k = new Kit(ctx, 20); await k.load(KIT, KIT2);
   const r = k.rand, nz = noise2(21), day = ctx.variant === 'day';
   k.env({ shadowRange: 60, ground: '#a89a84', fog: { density: 0.0005, falloff: 0.004, max: 0.8 },
-    looks: { desert_dawn: { sun: { az: 110, el: 16, color: '#ffdcb8', power: 4.2 }, ambient: 0.8, fog: { color: '#a4b2c0', density: 0.00055 }, haze: 0.0012, contrast: 1.1, sat: 0.9 } } });
+    looks: { desert_dawn: { sky: 'desert', skyK: 0.62, skySat: 1.1, skyTint: [0.9, 0.97, 1.06], sun: { az: 110, el: 14, color: '#ffd0a0', power: 4.6 }, ambient: 0.6,
+      fog: { color: '#94a2ae', density: 0.0004, sun: 0.5 }, haze: 0.001, rays: 0.25, exposure: -0.35, autoExposure: 0.3, contrast: 1.18, sat: 0.88, lift: [0, 0.002, 0.003] } } });
 
   // ---- the playa, in rings that coarsen with distance
   const clay = k.vc('dry_lake', '#ffffff', { scale: 1.5, tint: '#f0dcc0', bump: 1.1 });
   const shore = (x, z) => Math.hypot(x * 0.9, z) + (nz(x / 160, z / 160, 3) - 0.5) * 160;
-  const height = (x, z) => { const s = shore(x, z); return s < 260 ? 0 : Math.min(14, (s - 260) * 0.03) + nz(x / 60, z / 60, 3) * smooth(260, 450, s) * 5; };
+  const height = (x, z) => { const s = shore(x, z); return s < 260 ? 0 : smooth(260, 900, s) * 16 + nz(x / 220, z / 220, 2) * smooth(260, 600, s) * 6; };
   {
     const rings = [0, 6, 12, 20, 30, 42, 56, 72, 90, 110, 135, 160, 190, 220, 250, 280, 310, 350, 400, 460, 530, 620, 750, 950, 1300], N = k.lo ? 48 : 96, P = [], U = [], I = [], C = [];
     rings.forEach((R, j) => { for (let i = 0; i <= N; i++) {
       const a = (i % N) / N * TAU, x = Math.cos(a) * R, z = Math.sin(a) * R, y = height(x, z) - (j ? 0 : 0);
       P.push(x, y, z); U.push(x, -z);
-      const v = 0.92 + (nz(x / 25, z / 25, 3) - 0.5) * 0.35 + (nz(x / 7, z / 7, 2) - 0.5) * 0.12, e = smooth(200, 330, shore(x, z));
+      // Detail fades with distance so that the long outer quads don't streak.
+      const v = 0.92 + (nz(x / 25, z / 25, 3) - 0.5) * 0.35 * (1 - smooth(50, 140, R)) + (nz(x / 7, z / 7, 2) - 0.5) * 0.12 * (1 - smooth(15, 45, R)), e = smooth(200, 420, shore(x, z));
       C.push(v * (1 - e * 0.25), v * (1 - e * 0.32), v * (1 - e * 0.4));
     } });
     for (let j = 0; j < rings.length - 1; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + N + 1; I.push(a, a + 1, b, a + 1, b + 1, b); }
@@ -30,8 +32,8 @@ export async function build(ctx) {
 
   // ---- ranges, near and far
   const far = k.vc('rock', '#6a7088', { relief: false, scale: 12, mapping: 'world' }), near = k.vc('rock', '#7a6454', { relief: false, scale: 8, mapping: 'world' });
-  mountains(k, far, { r0: 1300, r1: 2100, h: 360, seed: 5, scale: 0.8 });
-  mountains(k, near, { r0: 600, r1: 1100, h: 170, seed: 9, mask: a => 0.35 + 0.65 * smooth(-0.6, 0.8, Math.sin(a * 2 + 1)) });
+  mountains(k, far, { r0: 1300, r1: 2100, h: 250, seed: 5, scale: 1.1 });
+  mountains(k, near, { r0: 600, r1: 1100, h: 120, seed: 9, mask: a => 0.35 + 0.65 * smooth(-0.6, 0.8, Math.sin(a * 2 + 1)) });
 
   // ---- Big Rock
   const rockM = k.m('rock', { color: '#8c7462', scale: 2.2, mapping: 'world', relief: 0.05 });
@@ -72,7 +74,7 @@ export async function build(ctx) {
   // ---- scrub, sparse on the playa and thick along the track and shore
   const scrub = [[], []], put = (x, z, s) => scrub[r() < 0.5 ? 0 : 1].push([x, height(x, z) - 0.05, z, r() * 6, s]);
   const clear = (x, z) => (x > -12 && x < 65 && z > -45 && z < 45) || Math.abs(x) < 6 || (x > -27 && x < -16.5) || (z < 0 && Math.abs(x - (-z) * 0.22) < 8);
-  const n = [60, 140, 260, 360, 400][k.detail];
+  const n = [50, 110, 200, 260, 300][k.detail];
   for (let i = 0; i < n; i++) { const a = r() * TAU, d = 30 + Math.pow(r(), 0.7) * 330, x = Math.cos(a) * d, z = Math.sin(a) * d; if (!clear(x, z) && (d > 180 || r() < 0.3)) put(x, z, r.range(0.6, 1.3) * (d > 150 ? 1.6 : 1)); }
   for (let i = 0; i < n / 4; i++) put(r.range(-45, -28), r.range(-80, 90), r.range(0.5, 1.2));
   for (const [x, z, s] of [[-14, 22, 1.1], [-13.5, -6, 1], [-14.2, 31, 1.3], [-13.8, 13, 0.8], [24, -22, 1.2], [-9, -28, 1.1], [36, 30, 1]]) put(x, z, s);

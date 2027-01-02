@@ -13,7 +13,7 @@ export default {
   photos: [photo('kitty')],
   scenes: [
     { id: 'steak', title: 'Rock, paper, scissors', place: 'villa', with: V, script: [1923, 1939], film: [3667, 3712], async run(g) {
-      const f = k.crew(g, ['stu', 'phil', 'alan'], [4.6, 0, 2.9, 1.9], 'rough', { spots: [[5.8, 0, 3.1, -1.9], [4.4, 0, 1.4, 0.6]], swap: false, still: true });
+      const f = k.crew(g, ['stu', 'phil', 'alan'], [4.7, 0, 2.6, 1.6], 'rough', { spots: [[6.1, 0, 2.7, -1.6], [4.6, 0, 1.2, 0.8]], swap: false, still: true });
       f.alan.mark('bruise'); f.alan.setPose('dazed'); bathdoor(g, 0);
       const steak = k.item(g, 'steak', 'steak', [5.4, 1.12, 4.2], { scale: 1.4 });
       k.open(g, 'sneak', 'Forty minutes on the clock');
@@ -42,8 +42,10 @@ export default {
       const hb = g.hum('heartbeat', { vol: 0.6 });
       await g.reach([7.9, 0, -2.5], { text: 'Creep inside', r: 0.7 });
       t.setPose('idle');
-      await k.talk(g, 'feed', { keepCam: true });
-      await g.play('toss', { item: 'steak', at: [9.4, 0, -2.6], up: 0.05, from: f.stu, label: 'Toss steak', text: 'Toss the steak to the tiger' });
+      f.stu.place([7.9, 0, -2.5, k.E]);
+      k.cam(g, [9.6, 1.5, -3.3], [7.9, 1.5, -2.5], { fov: 40 }); await k.over(g, 'feed');
+      k.cam(g, [7.6, 2.3, -1.3], [9.5, 0.3, -2.7], { fov: 55, push: 0 });
+      await g.play('toss', { cam: false, item: 'steak', at: [9.4, 0, -2.6], up: 0.05, from: f.stu, label: 'Toss steak', text: 'Toss the steak to the tiger' });
       const s = k.item(g, 'steak2', 'steak', [9.4, 0.02, -2.6], { scale: 1.4 });
       await g.cut(async () => {
         k.cam(g, [7.6, 1.0, -1.4], [10, 0.8, -2.6], { fov: 50 });
@@ -62,11 +64,11 @@ export default {
 
     { id: 'lullaby', title: 'A song for the tiger', place: 'villa', with: V, script: [1953, 1972], film: [3744, 3808], async run(g) {
       const f = k.crew(g, ['stu', 'phil', 'alan'], 'piano', 'rough', { swap: false, still: true });
-      k.sit(f.stu, [-5, 0, -2.0, k.N], 'sit_piano', 0.5); k.sit(f.phil, 'sofa_w', 'sit_slump'); k.sit(f.alan, 'sofa_e', 'sit_slump');
+      k.sit(f.stu, [-5, 0, -2.15, k.N], 'sit_piano', 0.5); k.sit(f.phil, 'sofa_w', 'sit_slump'); k.sit(f.alan, 'sofa_e', 'sit_slump');
       bathdoor(g, 0);
       const t = g.add('tiger', [9.8, 0, -2.6, k.W], { pose: 'lie' });
       k.open(g, 'none'); g.sound('piano_chord');
-      const home = () => { g.look('villa_wreck'); g.grade({ mono: 0 }, true); k.cam(g, [-2.6, 1.5, -1.2], [-5, 1.2, -2.2], { fov: 42, sec: 5 }); };
+      const home = () => { g.look('villa_wreck'); g.grade({ mono: 0 }, true); k.cam(g, [-3.3, 1.6, -2.9], [-5, 1.2, -2.15], { fov: 40, sec: 5 }); };
       home();
       // Monochrome flashes of the night before, staged in the same room.
       const ghosts = ['phil', 'stu', 'alan', 'doug'].map((w, i) => g.add('m_' + w, `${w}:night`, [i - 1.5, 0, -3.2, 0], { visible: false, solid: false }));
@@ -93,7 +95,7 @@ export default {
         k.cam(g, [8, 1.2, -1.6], [9.8, 0.6, -2.6], { fov: 48 });
         t.setPose('sleep'); g.sound('body_fall', { at: t }); g.shake(0.3); g.music('none'); await k.wait(g, 1.2);
         g.sound('tiger_snore', { at: t });
-        await k.talk(g, 'thud');
+        home(); await k.talk(g, 'thud', { cam: false });
       });
     } },
 
@@ -106,7 +108,7 @@ export default {
         onStep: (g, s) => { f.stu.pos[0] = -0.95; f.alan.pos[0] = 0.95; f.stu.pos[2] = cart.pos[2] - 2.0; f.alan.pos[2] = cart.pos[2] - 2.4; },
         onWarn: () => g.effect('puff', { at: cart, scale: 0.4 }) });
       g.clue('cargo');
-      await g.cut(async () => { g.sound('elevator'); k.cam(g, [0.8, 1.6, 13], [0, 1.2, 19], { fov: 50 }); await k.talk(g, 'haul.2', { cam: false }); });
+      await g.cut(async () => { g.sound('elevator'); g.things.get('liftdoors')?.tween({ open: 1 }, 1); k.cam(g, [1.0, 2.3, 14.5], [0, 1.1, 19], { fov: 55 }); await k.talk(g, 'haul.2', { cam: false }); });
     } },
 
     { id: 'elevator', title: 'Going down', place: 'elevator', script: [1982, 2006], film: [3822, 3828], async run(g) {
@@ -115,12 +117,12 @@ export default {
       f.phil.place([-0.2, 0, 0.9, k.N]); f.stu.place([0.9, 0, 0.75, -2.6]); f.alan.place([0.35, 0, 0.85, k.N]);
       for (const a of f.all) a.solid = false;
       const doors = g.things.get('doors'); if (doors) doors.open = 0;
-      const view = () => k.cam(g, [0.9, 2.2, -1.05], [-0.1, 1.2, 0.6], { fov: 68, push: 0, blur: 0 });
+      const view = () => k.cam(g, [1.15, 2.45, -1.1], [-0.1, 1.15, 0.6], { fov: 70, push: 0, blur: 0 });
       k.open(g, 'lounge'); view();
       let o;
       await g.cut(async () => {
         view(); await k.wait(g, 1); g.sound('elevator'); doors?.tween({ open: 1 }, 0.8);
-        o = g.add('oddball', 'out'); await o.walk([0.6, 0, -0.5, -2.6], { speed: 1.6, direct: true, limit: 3 });
+        o = g.add('oddball', 'out'); await o.walk([0.45, 0, -0.25, -2.9], { speed: 1.6, direct: true, limit: 3 });
         doors?.tween({ open: 0 }, 0.8);
         await k.talk(g, 'lift', { cam: false });
       }, { keepCam: true });
@@ -162,8 +164,8 @@ export default {
     { id: 'push', title: 'The last mile', place: 'outskirts', with: { variant: 'night' }, script: [2039, 2049], film: [3905, 3927], async run(g) {
       const c = k.car(g, 'car', 'classic', [6, 0, -700, k.N], 'wrecked', { lights: true });
       const t = g.add('tiger', c.pos); t.fixed = true; t.solid = false; t.setPose('lie'); t.mount(c, [0, 0.45, -1.0], k.E);
-      const f = k.crew(g, ['phil', 'alan', 'stu'], [8, 0, -698, k.W], 'hurt', { spots: [[8.2, 0, -700, k.W], [8.6, 0, -696.8, k.W]], swap: false, still: true });
-      k.look(f.all, [8.3, 0, -698.4], true);
+      const f = k.crew(g, ['phil', 'alan', 'stu'], [9.6, 0, -698.4, k.W], 'hurt', { spots: [[10.2, 0, -700, k.W], [10.8, 0, -697.2, k.W]], swap: false, still: true });
+      k.look(f.all, [10.2, 0, -698.5], true);
       k.open(g, 'sneak');
       await g.cut(async () => {
         await k.talk(g, 'steer');

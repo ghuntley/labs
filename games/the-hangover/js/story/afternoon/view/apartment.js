@@ -47,7 +47,7 @@ export async function build(ctx) {
   k.span('roof_tile', X0 - 0.5, 6, -8, X1 + 0.5, 6.4, 3.3); k.box('roof_tile', (X0 + X1) / 2, 6.3, 1.5, X1 - X0 + 1, 0.2, 5, { rx: 0.3, b: 0 });
   const doorM = k.m('painted_metal', '#4a4e58');
   const fake = (x, y, num) => {
-    k.box(white, x, y, 0.02, 1.2, 2.2, 0.05); k.box(doorM, x, y, 0.04, 1.02, 2.12, 0.05); k.ball('brass', x + 0.38, y + 1, 0.1, 0.035);
+    k.box(white, x, y, 0.02, 1.2, 2.2, 0.05); k.box(doorM, x, y, 0.04, 1.02, 2.12, 0.05); if (y === 0) k.ball('brass', x + 0.38, y + 1, 0.1, 0.035, 1, 8);
     if (y !== 0) return;
     k.quad(k.text(num, 0.3, 0.14, { fg: '#f0d890', bg: '#2a2420', px: 128 }), x, y + 1.6, 0.07, 0.26, 0.12);
     k.box(k.m('carpet', '#6a5a40'), x, y, 0.45, 0.9, 0.015, 0.5, { b: 0 }); k.box(k.glow('#ffe0b0', 0.6), x + 0.85, y + 1.9, 0.06, 0.14, 0.24, 0.12);
@@ -55,7 +55,7 @@ export async function build(ctx) {
   const win = (x, y, z = 0.02) => { k.box(white, x, y + 0.9, z, 1.6, 1.3, 0.05); k.box(dark, x, y + 0.96, z + Math.sign(z + 3) * 0.02, 1.46, 1.18, 0.03, { b: 0 }); };
   for (const [y, lvl] of [[-6, 6], [-3, 7], [0, 8], [3, 9]]) {
     k.span('concrete', X0, y - 0.25, 0, X1, y - (y === 0 ? 0.001 : 0), 2.95);
-    railing(k, X0, 2.85, X1, 2.85, 1.05, iron, y);
+    railing(k, X0, 2.85, X1, 2.85, 1.05, iron, y, y === 0 ? undefined : 0.4);
     [[-22, 820], [-18.2, 821], [-14.4, 822], [-10.4, 823], [-6.6, 824], [1.6, 825], [9.6, 826], [15, 827], [21, 828]].forEach(([x, n]) => { if (!(y === 0 && n === 825)) fake(x, y, String(n + (lvl - 8) * 100)); });
     for (const x of [-26, -12.4, 5.5, 12.3, 18, 24]) win(x, y);
     if (y !== 0) win(-2.4, y);
@@ -69,9 +69,9 @@ export async function build(ctx) {
 
   // ---- surroundings
   ground(k, 'asphalt_worn', 2400, G);
-  for (let i = 0; i < 16; i++) if (i % 5 !== 3) k.at(-34 + i * 3.4 + (i > 7 ? 10 : 0), G, 13, i % 2 ? 0 : PI, () => parked(k, 2, 1.5, 4.6, { seed: i, car: i % 4 ? 'sedan' : 'suv' }));
+  for (let i = 0; i < 16; i++) if (i % 5 !== 3) k.at(-34 + i * 3.4 + (i > 7 ? 10 : 0), G, 13, i % 2 ? 0 : PI, () => parked(k, 2, 1.5, 4.6, { seed: i, car: i % 4 ? 'sedan' : 'suv', cheap: i % 2 === 0 }));
   for (const [x, z] of [[-30, 7], [-22, 8], [8, 7], [16, 8], [24, 7], [-26, 24], [-10, 25], [4, 24], [20, 25]]) palm(k, x, z, 1.4 + k.rand() * 0.4, G);
-  for (let i = 0; i < 8; i++) palm(k, -34 + i * 9, -16 - (i % 3) * 6, 1.4 + k.rand() * 0.5, G);
+  for (let i = 0; i < 8; i++) k.model('palm_lo', -34 + i * 9, G, -16 - (i % 3) * 6, i, 1.5 + k.rand() * 0.5);
   for (const z of [40, -60]) {
     k.span(k.m('plaster', '#cbb89c'), -70, G, z - 6, 70, 2, z + 6); k.span('roof_tile', -71, 2, z - 7, 71, 2.5, z + 7);
     const f = z > 0 ? -1 : 1; for (let x = -66; x < 68; x += 5) for (let y = G + 1; y < 1; y += 3) k.quad(dark, x, y, z + f * 6.05, 2, 1.4, { ry: f < 0 ? PI : 0 });

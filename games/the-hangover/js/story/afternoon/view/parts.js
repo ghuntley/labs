@@ -97,10 +97,6 @@ export function picture(k, x, y, z, w, h, i = 0, o = {}) {
 }
 export function sconce(k, x, y, z, power = 3, color = '#ffb870') { k.model('sconce', x, y, z); if (power) k.light([x, y + 0.15, z + 0.35], color, power, 6); }
 export function lamp(k, x, y, z, power = 3, s = 1) { k.model('lamp', x, y, z, 0, s); if (power) k.light([x, y + 0.5 * s, z], '#ffb870', power, 7); }
-export function downlight(k, x, y, z, power = 12, color = '#ffd8a8', o = {}) {
-  k.cyl(k.glow(color, 3), x, y - 0.012, z, o.r || 0.08, 0.012); k.torus('chrome', x, y - 0.01, z, (o.r || 0.08) + 0.01, 0.012);
-  if (power) k.light([x, y - 0.1, z], color, power, o.range || 8, { at: o.at || [x, 0, z], angle: o.angle || 0.9, pen: 0.8, shadow: o.shadow });
-}
 export function panelLight(k, x, y, z, power = 14, color = '#e8f4ff', ry = 0) {
   k.at(x, y, z, ry, () => { k.box('steel', 0, -0.03, 0, 1.25, 0.03, 0.65); k.box(k.glow(color, 2.2), 0, -0.04, 0, 1.15, 0.02, 0.55, { b: 0 }); });
   if (power) k.light([x, y - 0.3, z], color, power, 10);
@@ -305,11 +301,11 @@ export function fenceRun(k, x0, z0, x1, z1, h = 2.4, o = {}) {
     if (o.wire) for (let i = 1; i <= 3; i++) k.rod(post, [-L / 2, h + i * 0.13, i * 0.08], [L / 2, h + i * 0.13, i * 0.08], 0.008, 3);
   });
 }
-export function railing(k, x0, z0, x1, z1, h = 1.05, mat = 'iron', y = 0) {
+export function railing(k, x0, z0, x1, z1, h = 1.05, mat = 'iron', y = 0, gap = k.lo ? 0.3 : 0.13) {
   const L = Math.hypot(x1 - x0, z1 - z0);
   k.at((x0 + x1) / 2, y, (z0 + z1) / 2, Math.atan2(-(z1 - z0), x1 - x0), () => {
     k.box(mat, 0, h - 0.04, 0, L, 0.05, 0.06); k.box(mat, 0, 0.1, 0, L, 0.03, 0.03, { b: 0 });
-    const n = Math.floor(L / (k.lo ? 0.3 : 0.13)); for (let i = 0; i <= n; i++) k.box(mat, -L / 2 + L * i / n, 0.1, 0, 0.018, h - 0.12, 0.018, { b: 0 });
+    const n = Math.floor(L / gap); for (let i = 0; i <= n; i++) k.box(mat, -L / 2 + L * i / n, 0.1, 0, 0.018, h - 0.12, 0.018, { b: 0 });
   });
 }
 export function powerPole(k, h = 10) {
@@ -365,7 +361,7 @@ export function skyline(k, cx, cz, o = {}) {
     // a needle and a pyramid for a familiar horizon
     const m = night ? k.glow('#c8b8ff', 0.8) : k.m('concrete', '#c8c0b8'), px = cx + spread * 0.42;
     k.cyl(m, px, 0, cz, 7 * s, 230 * s, { rt: 4 * s, seg: 8 }); k.cyl(m, px, 200 * s, cz, 16 * s, 18 * s, { rt: 18 * s, seg: 12 }); k.cyl(m, px, 218 * s, cz, 2 * s, 60 * s, { rt: 0.5, seg: 6 });
-    k.add(new THREE.ConeGeometry(90 * s, 100 * s, 4), night ? k.m('lacquer', { color: '#1a1a20', glow: '#302818', glowK: 0.5 }) : k.m('lacquer', '#2a2a30'), cx - spread * 0.4, 48 * s, cz + 40, 0.6);
+    k.add(new THREE.ConeGeometry(70 * s, 80 * s, 4), night ? k.m('lacquer', { color: '#1a1a20', glow: '#302818', glowK: 0.5 }) : k.m('concrete', '#5a5c64'), cx - spread * 0.4, 38 * s, cz + 40, 0.6);
   });
 }
 

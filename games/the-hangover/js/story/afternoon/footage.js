@@ -48,11 +48,16 @@ export default {
       k.open(g, 'menace', 'The Champ’s estate');
       await g.cut(() => k.establish(g, [14, 5, 32], [0, 3.5, 0], [9, 2.5, 20], { at2: [0, 3, 0], sec: 3.5 }));
       g.photo('splash', 'photo');
-      await g.use('steps', 'Ring the doorbell', { text: 'Ring the Champ’s doorbell', act: 'press', sound: 'doorbell', hint: 'The front doors are straight ahead' });
+      await g.gather({
+        steps: { at: 'steps', label: 'Ring the doorbell', act: 'press', sound: 'doorbell' },
+        fountain: { at: 'fount_w', label: 'Study the fountain', need: 'stu', extra: true, run: () => k.card(g, { title: 'A single wet sock', text: 'Draped over the rim. It matches the one Alan is missing.' }) },
+        pen: { at: 'pen', label: 'Sniff the enclosure', need: 'alan', extra: true, run: () => k.card(g, { title: 'Home sweet home', text: 'The gate hangs open. Someone tied a party hat to it.' }) },
+      }, { text: 'Ring the Champ’s doorbell', hint: 'The front doors are straight ahead' });
       for (const a of f.all) a.gait = '';
       await g.cut(async () => {
         k.hold(f.all); k.put(g, { phil: 'st1', stu: 'st2', alan: 'st3' });
-        const le = g.add('leonard', 'leo_door'); await k.wait(g, 0.6); await k.door(g, 'frontdoor', 1, 1);
+        const le = g.add('leonard', 'leo_door'); k.cam(g, [0.4, 2.3, 6], [0, 1.5, 0.5], { fov: 45 });
+        await k.wait(g, 0.6); await k.door(g, 'frontdoor', 1, 1); await le.walk([0, 0, 0.3, k.S], { limit: 2 });
         await k.talk(g, ['door.1', 'door.2', 'door.3']);
         g.sound('tiger_growl', { at: c }); await k.talk(g, 'door.4');
         le.go([[2, 0, -3], 'den_door']); await k.wait(g, 1); await g.fadeOut(0.5);
@@ -70,7 +75,7 @@ export default {
       };
       onTape(g, 'drive'); seek1(0, 0);
       await g.cut(() => tv(g, 'strut.1')(), { keepCam: true });
-      await k.scrub(g, { seek: seek1, clock: CLOCK, label: 'CAM 1 · DRIVE', marks: [{ at: 0.62, text: 'Scrub the tape until Doug comes into view' }] });
+      await k.scrub(g, { seek: seek1, clock: CLOCK, label: 'CAM 1 · DRIVE', marks: [{ at: 0.62, text: 'Scrub the tape until Doug comes into view' }, { at: 0.95, text: 'Follow them to the front door' }] });
       g.clue('tape');
       await g.cut(async () => { offTape(g); await k.talk(g, 'doug'); });
 
@@ -83,9 +88,9 @@ export default {
       };
       onTape(g, 'fountain'); seek2(0, 0);
       await g.cut(() => tv(g, 'cannon.1')(), { keepCam: true });
-      await k.scrub(g, { seek: seek2, clock: CLOCK + 200, label: 'CAM 2 · FOUNTAIN', marks: [{ at: 0.56, text: 'Freeze the tape at the top of Alan’s jump' }] });
+      await k.scrub(g, { seek: seek2, clock: CLOCK + 200, label: 'CAM 2 · FOUNTAIN', marks: [{ at: 0.3, text: 'Find Alan lining up his run' }, { at: 0.54, text: 'Freeze the tape at the top of Alan’s jump' }] });
       await g.cut(async () => {
-        await g.tween(g.quick ? 0 : 0.6, u => seek2(0.56 + u * 0.2, 1), 'linear');
+        await g.tween(g.quick ? 0 : 0.6, u => seek2(0.54 + u * 0.22, 1), 'linear');
         g.effect('splash', { pos: [0, 0.8, 19.4], scale: 2 }); g.sound('splash');
         await k.talk(g, [tv(g, 'cannon.3'), tv(g, 'cannon.4')], { cam: false });
         offTape(g); await k.talk(g, ['cannon.2', 'shame.1', 'shame.2']);
@@ -101,13 +106,16 @@ export default {
         T.all.forEach((a, i) => { a.show(u > 0.5); along(a, [[13.5, 12 + i], [16.5, 15 + i * 1.6]], seg(u, 0.5, 1), Math.abs(v) > 0.05); });
       };
       onTape(g, 'gate'); seek1(0, 0);
-      await k.scrub(g, { seek: seek1, from: 0.9, clock: CLOCK - 300, label: 'CAM 3 · GATE', marks: [{ at: 0.45, text: 'Rewind to see how you arrived' }] });
+      await k.scrub(g, { seek: seek1, from: 0.9, clock: CLOCK - 300, label: 'CAM 3 · GATE', marks: [{ at: 0.45, text: 'Rewind to see how you arrived' }, { at: 0.7, text: 'See who got out of the cruiser' }] });
       g.clue('heist');
       await g.cut(async () => {
         offTape(g); await k.talk(g, 'cruiser');
         g.memo.bragged = (await k.ask(g, 'Where did the cruiser come from?', [['brag.a', null, { need: 'phil', good: true }], ['brag.b']])) === 0;
-        await k.talk(g, 'brag.r'); f.ch.play('high_five', { upper: true }); f.phil.play('high_five', { upper: true }); await k.wait(g, 0.8);
-        await k.talk(g, 'praise');
+        await k.talk(g, 'brag.r'); f.ch.play('high_five', { upper: true, sec: 3 }); k.cam(g, ...DEN, { fov: 50 });
+      }, { keepCam: true });
+      await g.play('timing', { rounds: 1, label: 'High five', text: 'Don’t leave the Champ hanging', actor: f.phil, act: 'high_five', sound: 'slap' });
+      await g.cut(async () => {
+        f.ch.rest(); await k.talk(g, 'praise');
       });
       T.car.place('cruiser'); T.car.siren = false;
       const seek2 = (u, v) => {
@@ -120,6 +128,7 @@ export default {
       onTape(g, 'lawn'); seek2(0, 0);
       await g.cut(() => tv(g, 'serenade.1')(), { keepCam: true });
       await k.scrub(g, { seek: seek2, clock: CLOCK + 500, label: 'CAM 4 · LAWN', marks: [
+        { at: 0.15, text: 'Find the opening bow' },
         { at: 0.4, text: 'Find the dip', run: () => g.cut(() => tv(g, 'serenade.2')(), { keepCam: true }) },
         { at: 0.8, text: 'See how the dance ends' },
       ] });
@@ -130,8 +139,13 @@ export default {
       const f = den(g, false); k.open(g, 'lounge');
       await g.cut(async () => {
         await k.talk(g, ['end.1', 'end.2']);
-        k.stand(g, f.phil, [11.2, 0, -6.4, k.E]); k.stand(g, f.ch, [12.3, 0, -6.4, k.W]); k.stand(g, f.stu, [10.2, 0, -7.0, 1.3]); f.ch.hold(null);
+        k.stand(g, f.phil, [9.5, 0, -6.6, k.E]); k.stand(g, f.ch, [12.3, 0, -6.4, k.W]); k.stand(g, f.stu, [10.2, 0, -7.6, 1.3]); f.ch.hold(null);
       });
+      await g.gather({
+        champ: { at: f.ch, label: 'Face the Champ', r: 1.8 },
+        belts: { at: 'trophies', label: 'Admire the belts', extra: true, up: 1.6, r: 2, run: () => k.card(g, { title: 'Twelve title defences', text: 'One belt has teeth marks. Nobody mentions them.' }) },
+      }, { text: 'Make peace with the Champ' });
+      k.put(g, { phil: [11.2, 0, -6.4, k.E], champ: [12.3, 0, -6.4, k.W] });
       k.frame(g, f.phil, 'two', { with: f.ch });
       await k.press(g, 'Apologise to the Champ');
       await g.cut(async () => {

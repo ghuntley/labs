@@ -7,7 +7,8 @@ import { seatAt } from '../places.js';
 export async function build(ctx) {
   const k = new Kit(ctx, 23); await k.load(KIT, KIT2);
   const party = ctx.variant === 'party', r = k.rand;
-  k.env({ sun: party ? { az: 250, el: 16, color: '#ffbc80', power: 3.4 } : { az: 235, el: 24, color: '#ffd0a0', power: 3.8 }, shadowRange: 50, haze: 0.005, fog: { density: 0.0016 }, ground: '#5a5a3a', wind: 0.6 });
+  k.env({ sun: party ? { az: 250, el: 16, color: '#ffbc80', power: 3.4 } : { az: 235, el: 24, color: '#ffd0a0', power: 3.8 }, shadowRange: 50, haze: 0.002, fog: { density: 0.0006, sun: 0.6 }, ground: '#5a5a3a', wind: 0.6,
+    exposure: party ? -0.45 : -0.3, autoExposure: 0.3, ambient: 0.7, contrast: 1.16, sat: 0.95, bloom: 0.07, rays: 0.3 });
   const white = k.m('plastic', { color: '#ece8de', rough: 0.5 }), cloth = k.m('linen', { color: '#f4eee2', double: true, scatter: 0.8, trans: 0.9 });
   const blush = k.m('linen', { color: '#e6cfb8', double: true, scatter: 0.8, trans: 0.9 });
   const lantern = k.m('lampshade', { color: '#fff0d8', glow: '#ffc080', glowK: party ? 2.2 : 1.1 });
@@ -33,9 +34,9 @@ export async function build(ctx) {
   k.at(31, 0, -17, 0, () => hedge(k, 34, 2.8, 1.4)); k.at(48.5, 0, 3, PI / 2, () => hedge(k, 40, 2.8, 1.4));
   for (let x = 15; x < 48; x += 2.5) bush(k, x, -15.8, r.range(1.3, 2));
   for (let z = -14; z < 20; z += 3) bush(k, 47, z, r.range(1.3, 2));
-  k.clutter('garden', [-13, -13, 14, -11.3], { count: 60, only: ['blooms', 'grass'], colors: ['#ffffff', '#f4e0e0'] });
-  k.clutter('garden', [-13, -11, -11.6, 18], { count: 50, only: ['blooms', 'grass'] });
-  k.clutter('garden', [14, -16, 48, -14.5], { count: 60, only: ['blooms', 'grass'] });
+  k.clutter('garden', [-13, -13, 14, -11.3], { count: 40, only: ['blooms', 'grass'], colors: ['#ffffff', '#f4e0e0'] });
+  k.clutter('garden', [-13, -11, -11.6, 18], { count: 30, only: ['blooms', 'grass'] });
+  k.clutter('garden', [14, -16, 48, -14.5], { count: 30, only: ['blooms', 'grass'] });
 
   // ---- ceremony
   k.floor(k.m('linen', '#f2eee6'), -0.9, -7.5, 0.9, 15, 0.015);
@@ -110,7 +111,7 @@ export async function build(ctx) {
       for (let i = 0; i < 8; i++) {
         const a = i / 8 * TAU + 0.2, c = Math.sin(a), s = Math.cos(a);
         chairs.push([p[0] + c * 1.25, 0, p[2] + s * 1.25, a + PI]);
-        if (!k.min && (!k.lo || i % 2)) k.model('setting', c * 0.68, 0.78, s * 0.68, a + PI);
+        if (party && !k.min && (!k.lo || i % 2)) k.model('setting', c * 0.68, 0.78, s * 0.68, a + PI);
         if (party && r() < 0.35) spots.push([p[0] + c * 1.25, p[2] + s * 1.25, a + PI, 'sit_table']);
       }
       for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; k.cyl('wax', Math.sin(a) * 0.3, 0.78, Math.cos(a) * 0.3, 0.03, 0.1 + (i % 2) * 0.06, { seg: 8 }); k.ball(bulb, Math.sin(a) * 0.3, 0.91 + (i % 2) * 0.06, Math.cos(a) * 0.3, 0.012, [1, 1.6, 1], 6); }
@@ -134,7 +135,7 @@ export async function build(ctx) {
       k.model('roseball', 0, 1.45, 0, 0, 0.9);
     },
   });
-  k.instances('chiavari', chairs);
+  k.instances('chiavari', chairs.filter(c => (c[0] > 15) === party)); k.instances('chiavari', chairs.filter(c => (c[0] > 15) !== party), {}, { cast: false });
   k.instances('globe', globes, { lantern }, { cast: false });
   k.instances('posy', posies, {}, { cast: false });
 
@@ -150,7 +151,7 @@ export async function build(ctx) {
     }
     for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; if (Math.sin(a) < -0.5 && Math.cos(a) < 0) continue; spots.push([30 + Math.sin(a) * 6.6, 4.4 + Math.cos(a) * 6.4, a + PI, i % 3 ? 'talk' : 'clap']); }
   }
-  k.crowd(party ? 36 : 60, { kind: 'wedding' }, r.shuffle(spots));
+  k.crowd(party ? 44 : 60, { kind: 'wedding' }, r.shuffle(spots));
   k.shaft([-16, 8, 8], [-3, 0, -1], [6, 3], '#ffd0a0', 0.2);
   return k.done();
 }

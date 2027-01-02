@@ -18,7 +18,7 @@ function altar(g) {
 function party(g) {
   const out = ['fl1', 'fl2', 'fl5', 'fl6', [30, 0, 1, 0.5], [31, 0, 8.5, 2.5]].map((m, i) => k.npc(g, 'dancer' + i, guest(i), m, { pose: i % 3 ? 'dance' : 'dance_silly', solid: false }));
   const s = k.npc(g, 'singer', 'man:guest', 'singer', { pose: 'sing', fixed: true }); s.place(g.spot('singer'));
-  [[24.8, -8.4], [35.4, -5.2], [24.6, 10.6], [35.6, 11.4]].forEach(([x, z], i) => k.npc(g, 'chat' + i, guest(i + 1), [x, 0, z, i * 1.7], { pose: 'talk', hold: 'glass_wine' }));
+  [[24.8, -8.4], [35.4, -5.2], [24.6, 10.6], [39.8, 11]].forEach(([x, z], i) => k.npc(g, 'chat' + i, guest(i + 1), [x, 0, z, i * 1.7], { pose: 'talk', hold: 'glass_wine' }));
   return out;
 }
 
@@ -43,10 +43,11 @@ export default {
         await k.wait(g, 2); await k.talk(g, 'aisle'); await walk;
         k.put(g, { tracy: 'bride', doug: 'groom' }); sid.remove(); k.sit(g.add('sid', 'sid:tux', 'sid_seat'), 'sid_seat');
         await k.talk(g, ['altar', 'vows']);
-        await k.ask(g, 'Doug’s vow', [['vow.a', null, { need: 'doug', good: true }], ['vow.b']]);
+        k.cam(g, [0.2, 1.6, -1.8], [0, 1.5, -5.2], { fov: 38 });
+        await k.ask(g, 'Doug’s vow', [['vow.a', null, { need: 'doug', good: true }], ['vow.b']], { cam: false });
         await k.talk(g, ['vow.r', 'vow.y']);
-        t.hold(null);
-      });
+        t.hold(null); k.cam(g, [0, 1.6, -1.5], [0, 1.5, -5.2], { fov: 38 });
+      }, { keepCam: true });
       await k.press(g, 'Seal it with a kiss', { kind: 'hold', hold: 0.7 });
       await g.cut(async () => {
         const t = g.find('tracy'); await k.talk(g, 'kiss');
@@ -64,18 +65,20 @@ export default {
       const st = g.add('stephanie', 'steph', { hold: 'glass_wine' }), son = g.add('son', 'kid:suit', 'son', { name: 'Phil’s son' });
       k.pal(g, 'doug', 'couple', 'tux'); g.add('tracy', 'tracy:bride', 'couple2');
       k.open(g, 'party', 'The reception');
-      await g.cut(() => k.establish(g, [24, 2.9, 15.5], [31, 1, 0], [23.5, 2.1, 11.5], { sec: 3 }));
+      await g.cut(() => k.establish(g, [24, 3.0, 15.5], [31, 1, 0], [25.5, 2.5, 12.5], { sec: 3 }));
       g.photo('conga', 'photo2'); g.photo('toast', 'photo');
       await g.gather({
+        bar: { at: 'bar', label: 'Order something sensible', extra: true, run: async () => { f.phil.hold('water'); await k.card(g, { title: 'Sparkling water', text: 'Phil has learned exactly one thing this weekend.' }); f.phil.hold(null); } },
+        gifts: { at: 'gifts', label: 'Shake a present', extra: true, run: () => k.card(g, { title: 'A fondue set', text: 'The fourth one. The card reads “From Phil, sorry it’s late.”' }) },
         cake: { at: 'cake', label: 'Eye the cake', extra: true, run: () => k.card(g, { title: 'Five tiers', text: 'Fourteen hundred dollars of buttercream.' }) },
         couple: { at: 'couple', label: 'Toast the couple', extra: true, act: 'toast', run: () => { g.sound('glass_clink'); g.find('doug').play('thumbs_up'); return k.wait(g, 1); } },
         fam: { at: 'fam', label: 'Find your family', r: 3 },
       }, { text: 'Find Stephanie and your son', hint: 'They’re by the tables past the dance floor' });
       await g.cut(async () => {
-        f.phil.place('fam'); await son.run(f.phil.at(0.3, 0, 0.9), { limit: 2 }); son.turn(f.phil, true);
+        f.phil.place('fam'); await son.run(f.phil.at(0.6, 0, 1.3), { limit: 2 }); son.turn(f.phil, true);
         await k.talk(g, ['family.1', 'family.2']); f.phil.play('high_five'); son.play('jump_joy');
-        await st.walk(f.phil.at(-0.4, 0, 1.1), { limit: 2 }); st.turn(f.phil, true);
-        await k.talk(g, ['family.3', 'family.4']); f.phil.play('hug'); st.play('hug'); await k.wait(g, 1.2);
+        await st.walk(f.phil.at(-0.6, 0, 1.5), { limit: 2 }); st.turn(f.phil, true);
+        await k.talk(g, ['family.3', 'family.4']); await st.walk(f.phil.at(0, 0, 0.7), { limit: 1 }); st.turn(f.phil, true); f.phil.turn(st, true); f.phil.play('hug'); st.play('hug'); await k.wait(g, 1.2);
         await k.talk(g, ['family.5', 'family.6']);
       });
     } },
@@ -159,9 +162,12 @@ export default {
         await k.talk(g, ['gift.1', 'gift.2', 'gift.3']);
         g.music('sentimental', { energy: 0.6 }); sid.hold(null); sid.hold('keys'); g.sound('keys');
         await k.beat(g, f.doug, 'shocked');
+      });
+      await k.press(g, 'Take the keys');
+      await g.cut(async () => {
         await k.give(g, sid, f.doug, 'keys');
         await k.talk(g, 'gift.4');
-        f.doug.place(sid.at(0, 0, 0.7)); f.doug.turn(sid, true); f.doug.play('hug'); sid.play('hug'); await k.wait(g, 1.8);
+        k.frame(g, f.doug, 'two', { with: sid }); f.doug.place(sid.at(0, 0, 0.7)); f.doug.turn(sid, true); f.doug.play('hug'); sid.play('hug'); await k.wait(g, 1.8);
         await g.fadeOut(0.5);
       });
     } },
@@ -173,6 +179,10 @@ export default {
       await g.cut(async () => {
         await k.establish(g, [6, 3, 7], [0, 0.8, -1], [3, 1.6, 5], { sec: 3 });
         await k.talk(g, 'patio');
+      });
+      k.frame(g, f.alan, 'medium');
+      await g.use(null, 'See what Alan found');
+      await g.cut(async () => {
         f.alan.hold('camera'); await k.talk(g, 'camera');
         k.stand(g, f.alan, [0.5, 0, 2.6, k.N]); k.stand(g, f.doug, [-0.5, 0, 2.6, 2.6]); k.stand(g, f.phil, [1.4, 0, 3.0, -2.4]); k.stand(g, f.stu, [-1.4, 0, 3.1, 2.4]);
         for (const a of f.all) a.turn([0, 0, 1.8], true);

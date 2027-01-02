@@ -2,11 +2,10 @@
 export const K = {
   establishSec: 3.2,
   beatSec: 0.9,
+  lineGapSec: 0.22,
   fadeSec: 0.4,
   cardSec: 2.6,
   walkMps: 2.2,
-  gatherM: 1.25,
-  gatherSnapM: 9,
   idleMinSec: 5,
   idleMaxSec: 11,
   choicePts: 80,
@@ -38,5 +37,5 @@ export const K = {
   // flashes of memory
   flashSec: 1.6,
 
-  on: { idle: true, gather: true, slowmo: true, mercy: true, pushIn: true },
+  on: { idle: true, slowmo: true, pushIn: true },
 };

@@ -17,8 +17,8 @@ export async function build(ctx) {
   const k = new Kit(ctx, 17); await k.load(KIT);
   const [foyer, den] = ctx.def.rooms, r = k.rand;
   k.env({ indoor: false, sky: 'night', hdri: 'city_night', skyK: 0.06, skyTint: [0.6, 0.75, 1.2], skyGlow: 0.05, sun: { az: 160, el: 45, color: '#9fb8ff', power: 0.5 }, ambient: 0.3, ambientTint: [0.8, 0.88, 1.15],
-    fog: { color: '#1a1c2a', density: 0.002, max: 0.9 }, haze: 0.008, autoLight: false, shadowRange: 40, key: 0.07,
-    probes: [{ pos: [0, 2, -4], color: '#ffc890', power: 0.6, radius: 7 }, { pos: [10, 2, -6], color: '#ffb070', power: 0.6, radius: 9 }] });
+    fog: { color: '#1a1c2a', density: 0.002, max: 0.9 }, haze: 0.008, autoLight: false, shadowRange: 40, key: 0.06, exposure: -0.3, contrast: 1.16, sat: 0.85,
+    probes: [{ pos: [0, 2, -4], color: '#ffc890', power: 0.6, radius: 7 }, { pos: [10, 2, -6], color: '#ffc890', power: 0.45, radius: 9 }] });
   const cream = k.m('plaster', '#e6dcc8'), stone = k.m('limestone', { color: '#d8ccb4' }), stucco = k.m('plaster', { color: '#d8c8ae', wear: 1.5, dirt: 1.5 }), gold = k.m('gold');
 
   // ---- foyer
@@ -43,7 +43,7 @@ export async function build(ctx) {
   });
   for (let x = 6; x < 16; x += 2.5) k.box(dwood, x, 3.75, -6.1, 0.25, 0.25, 11.8); for (let z = -10; z < 0; z += 2.6) k.box(dwood, 10.1, 3.76, z, 11.8, 0.24, 0.25);
   rug(k, 10, -5, 7.5, 5.5);
-  k.model('chandelier', 10, 4, -6.5, 0, 0.8); k.light([10, 3.0, -6.5], '#ffb878', 26, 12, { priority: 3 });
+  k.model('chandelier', 10, 4, -6.5, 0, 0.8); k.light([10, 3.0, -6.5], '#ffc890', 16, 12, { priority: 3 });
   k.light([10, 3.6, -8], '#ffc890', 22, 10, { at: [10, 0.8, -3.5], angle: 0.7, shadow: true, priority: 2 });
   k.light([14.5, 3, -6], '#ffd090', 12, 7, { at: [15.6, 1.5, -6], angle: 0.9 });
   const tv = k.sign('tv', 16, 9, (c, W, H) => {
@@ -130,7 +130,7 @@ export async function build(ctx) {
   for (let x = -23; x < 28; x += 2.4) if (Math.abs(x) > 6) bush(k, x, 0.9, r.range(1, 1.5));
   k.box('hedge', -35, 0, 20, 1.5, 3.5, 50, { b: 0 }); k.box('hedge', 35, 0, 20, 1.5, 3.5, 50, { b: 0 }); k.box('hedge', -15, 0, 45, 40, 3.5, 1.5, { b: 0 }); k.box('hedge', 25, 0, 45, 22, 3.5, 1.5, { b: 0 });
   for (let i = 0; i < 18; i++) { const a = i / 18 * TAU, x = Math.cos(a) * 48, z = 15 + Math.sin(a) * 45; if (Math.abs(x - 9.5) > 8 || z < 0) (i % 2 ? cypress : tree)(k, x, z, 1.6); }
-  for (let i = 0; i < 6; i++) bush(k, -2 + i * 1.2 - (i > 2 ? 0 : 0), 31.5 + (i % 2), 1.1);
+  for (let i = 0; i < 6; i++) bush(k, -2 + i * 1.2, 31.5 + (i % 2), 1.1);
   k.scatter(['pawprints', 'leaves'], 6, [8, 20, 18, 30], { opacity: 0.5 });
   skyline(k, -200, 700, { spread: 800, s: 1.4, night: true });
   mountains(k, k.vc('rock', '#5a5460', { relief: false, scale: 12, mapping: 'world' }), { r0: 900, r1: 1600, h: 260 });
