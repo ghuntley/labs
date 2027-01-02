@@ -7,6 +7,7 @@ import { U, solid } from './shared.js';
 import * as L from './glsl.js';
 import * as SG from './surface-glsl.js';
 import * as L2 from './glsl2.js';
+import { stockId, surfaceFiles, onSurface, meanColour, measured, needsMeasure } from './registry.js';
 
 const inc = n => `#include <${n}>`;
 const before = (s, n, code) => s.replace(inc(n), `${code}\n${inc(n)}`);
@@ -15,7 +16,13 @@ const swap = (s, n, code) => s.replace(inc(n), code);
 const MAPS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap', 'bumpMap', 'lightMap', 'clearcoatMap', 'clearcoatNormalMap', 'clearcoatRoughnessMap', 'sheenColorMap', 'sheenRoughnessMap', 'specularIntensityMap', 'specularColorMap', 'transmissionMap', 'thicknessMap', 'iridescenceMap', 'anisotropyMap'];
 const DEFAULTS = { color: [1, 1, 1], edge: [0, 0, 0, 0], surf: [0, 0, 0, 0], uv: [0, 0] };
 
-export const resolve = id => (SURFACES[id] ? id : ALIASES[id] || null);
+export const resolve = id => stockId(id);
+
+function pixels(t, n = 32) {
+  const c = typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(n, n) : Object.assign(document.createElement('canvas'), { width: n, height: n });
+  const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(t.image, 0, 0, n, n);
+  return x.getImageData(0, 0, n, n).data;
+}
 const toColor = c => (c && c.isColor ? c.clone() : Array.isArray(c) ? new THREE.Color().setRGB(c[0], c[1], c[2]) : new THREE.Color(c));
 const sideOf = s => (s === 'double' || s === 'both' ? THREE.DoubleSide : s === 'back' ? THREE.BackSide : s === 'front' ? THREE.FrontSide : s ?? THREE.FrontSide);
 const keyOf = o => JSON.stringify(o, (k, v) => (v && v.isColor ? '#' + v.getHexString() : v && v.isTexture ? v.uuid : v));
@@ -61,7 +68,7 @@ function lightsBegin(C, o) {
         ${o.rig ? 'if (gRigW > 0.0) c *= mix(gRigKeep(uRig[8].x), 1.0, X.z);' : ''}
         float vis = 1.0;
         ${o.bake ? 'if (X.y > 0.0) vis = bkVis(X.y);' : ''}
-        ${o.shade ? `if (X.x != 0.0 && receiveShadow && vis > 0.01 && ${o.through ? 'true' : 'dot(Lw, gWN) > -0.2'}) vis = min(vis, gqLampShade(X, gP, gWN, Lw));` : ''}
+        ${o.shade ? `if (X.x != 0.0 && receiveShadow && vis > 0.01 && ${o.through ? 'true' : 'dot(Lw, gWN) > -0.2'}${o.fig && o.bodies ? ' && !(X.x > 0.0 && gqS(int(X.x) - 1, 7).z > 0.5)' : ''}) vis = min(vis, gqLampShade(X, gP, gWN, Lw));` : ''}
         c *= vis;` : ''}
         directLight.color = c; directLight.direction = mat3(viewMatrix) * Lw; directLight.visible = true;
         ${run}
@@ -145,8 +152,14 @@ export class Materials {
     this.reflect = T.reflect ? (this.level >= 3 ? 2 : 1) : 0;
     this.ext = !this.simple;
     this.lp = L.lightPars(C) + (this.ext ? L2.extPars(C) + L2.POOL_PARS + L2.RIG_PARS : '');
-    this.seam = null;
+    this.seam = null; this.swaps = null;
+    this.unwatch = onSurface((id, was) => {
+      for (const [k, m] of this.cache) if (this.info.get(m)?.name === id) this.cache.delete(k);
+      const s = this.sets.get(was.tex); if (s && was.files) this.sets.delete(was.tex); // materials already handed out keep their maps
+    });
   }
+  // The surface `id` stands for in the present set.
+  idOf(id) { const to = this.swaps?.[id]; return (to && resolve(to)) || resolve(id); }
   // Takes on the code through which light traced ahead of time reaches every surface.
   seamFor(spec) { return this.seam && spec.bake !== false ? this.seam : null; }
   // Whether a compiled-to-be shader has samplers to spare for the seam.
@@ -165,7 +178,7 @@ export class Materials {
 
   // ---- textures
   load(path, o) {
-    return assets.texture(`gfx/${path}`, o).then(t => { t.anisotropy = this.aniso; return t; });
+    return assets.texture(path, o).then(t => { t.anisotropy = this.aniso; return t; });
   }
   loadShared() {
     if (this.simple) return Promise.resolve();
@@ -201,17 +214,45 @@ export class Materials {
   fill(s) {
     const { name, S } = s, decal = name === 'decals', turn = ++s.turn;
     s.live = true;
-    const broad = ['stone', 'tar', 'ground', 'roof', 'floor', 'plaster', 'paper'].includes(S.kind) || ['tileGreen', 'tileWhite', 'checker', 'terrazzo', 'paneling', 'parquet', 'alienStone', 'alienMetal', 'carpet', 'damask'].includes(name);
+    const broad = S.hero || S.atlas || ['stone', 'tar', 'ground', 'roof', 'floor', 'plaster', 'paper'].includes(S.kind) || ['tileGreen', 'tileWhite', 'checker', 'terrazzo', 'paneling', 'parquet', 'alienStone', 'alienMetal', 'carpet', 'damask'].includes(name);
     const T = this.T;
-    const cmax = decal ? (this.level >= 3 ? 0 : this.level === 2 ? 1536 : 1024) : this.level === 2 && !broad ? 512 : T.tex;
-    const nmax = decal ? (this.level >= 3 ? 0 : 768) : this.level < 3 && (S.depth || 0) < 0.008 && !S.metalMap ? Math.min(T.ntex, 256) : T.ntex;
-    const rep = !decal;
+    let cmax = decal ? (this.level >= 3 ? 0 : this.level === 2 ? 1536 : 1024) : this.level === 2 && !broad ? 512 : T.tex;
+    let nmax = decal ? (this.level >= 3 ? 0 : 768) : this.level < 3 && !S.hero && (S.depth || 0) < 0.008 && !S.metalMap ? Math.min(T.ntex, 256) : T.ntex;
+    if (S.hero && this.level >= 3) cmax = nmax = Math.max(cmax, 2048);
+    if (S.max) { cmax = Math.min(cmax, S.max); nmax = Math.min(nmax, S.max); }
+    const rep = !decal && !S.atlas;
     const put = (u, t) => { if (turn !== s.turn) { assets.release(t); return; } u.value = t; s.own.push(t); };
-    s.ready = this.track(Promise.all([
-      this.load(`tex/${name}.webp`, { repeat: rep, max: cmax }).then(t => put(s.a, t)),
-      this.load(`tex/${name}_n.webp`, { repeat: rep, srgb: false, max: nmax }).then(t => put(s.n, t)),
-      this.load(`tex/${name}_h.webp`, { repeat: rep, srgb: false, max: nmax }).then(t => put(s.h, t)),
-    ]).catch(e => console.warn('gfx:', e.message)));
+    const get = F => Promise.all([
+      this.load(F.color, { repeat: rep, max: cmax }),
+      F.normal ? this.load(F.normal, { repeat: rep, srgb: false, max: nmax }) : null,
+      F.height ? this.load(F.height, { repeat: rep, srgb: false, max: nmax }) : null,
+    ]);
+    let job = get(surfaceFiles(name, S));
+    if (S.files && S.like) job = job.catch(e => {
+      console.warn('gfx:', e.message, `- ${S.like} stands in`);
+      const L = SURFACES[S.like], tex = L.tex || S.like;
+      return get(surfaceFiles(tex, L)).then(t => { if (META.tex[tex]) this.remean(s, META.tex[tex]); return t; });
+    });
+    s.ready = this.track(job.then(([a, n, h]) => {
+      if (turn === s.turn && S.measure && needsMeasure(name)) {
+        try {
+          let r = META.tex[name][3];
+          if (n) { const p = pixels(n); r = 0; for (let i = 2; i < p.length; i += 4) r += p[i]; r /= 255 * p.length / 4; }
+          measured(name, [...meanColour(pixels(a)), r]); this.remean(s, META.tex[name]);
+        } catch { /* keep the guess */ }
+      }
+      put(s.a, a); if (n) put(s.n, n); if (h) put(s.h, h);
+    }).catch(e => console.warn('gfx:', e.message)));
+  }
+  // Brings the materials of a set of maps in line with a mean learned late.
+  remean(s, avg) {
+    for (const m of this.all) {
+      const spec = this.info.get(m); if (spec?.set !== s || !spec.opts) continue;
+      const S = SURFACES[spec.name], u = spec.uniforms, o = spec.opts;
+      u.gAvg.value.set(avg[0], avg[1], avg[2]); u.gUI.value.x = avg[3];
+      if (!S.plain) { u.gUA.value.w = (o.rough ?? avg[3]) - avg[3]; m.roughness = o.rough ?? avg[3]; }
+      spec.albedo = this.albedo(spec.name, o); m.color.copy(spec.albedo);
+    }
   }
   empty(s) {
     s.turn++; s.live = false; s.ready = Promise.resolve();
@@ -220,7 +261,7 @@ export class Materials {
   }
   preload(ids) {
     if (this.simple) return Promise.resolve();
-    return Promise.all(ids.map(id => { const k = resolve(id); if (!k) return id === 'decals' ? this.texSet('decals').ready : null; const S = SURFACES[k]; return S.glass || S.mirror ? null : this.texSet(S.tex || k, S).ready; }));
+    return Promise.all(ids.map(id => { const k = this.idOf(id); if (!k) return id === 'decals' ? this.texSet('decals').ready : null; const S = SURFACES[k]; return S.glass || S.mirror ? null : this.texSet(S.tex || k, S).ready; }));
   }
 
   // ---- patching
@@ -289,11 +330,11 @@ export class Materials {
     for (const k in spec.repl || {}) f = swap(f, k, spec.repl[k]);
     // lighting goes in last, around whatever the extensions left
     const A = this.T.atlas, seam = std && this.seamFor(spec) && this.seamFits(spec.mat, f) ? this.seam : null;
-    o = { ...o, ext: this.ext, rig: this.ext && std, fig: !!spec.actor, shade: !!A, bake: !!seam, through: !spec.lib || !!o.sss || spec.ext.length > 0 };
+    o = { ...o, ext: this.ext, rig: this.ext && std, fig: !!spec.actor, shade: !!A, bodies: !!A?.body, bake: !!seam, through: !spec.lib || !!o.sss || spec.ext.length > 0 };
     // the cast's own names for skin, eye and hair
     if (o.fig && /\bfloat\s+cSkin\b/.test(f) && /\bcEye\b/.test(f) && /\bcHair\b/.test(f)) o.kinds = 'gSkin = max(gSkin, cSkin); gEye = max(gEye, cEye); gHair = max(gHair, min(cHair, 1.0));\n';
     let more = '';
-    if (A) more += L2.shadePars(A.taps);
+    if (A) more += L2.shadePars(A.taps, A.search || 0);
     if (seam) { more += seam.pars + '\n'; Object.assign(sh.uniforms, seam.uniforms || {}); }
     if (more) f = f.replace(/void\s+main\s*\(\s*(void)?\s*\)\s*\{/, m => `${more}\n${m}`);
     const lb = lightsBegin(this.C, { ...o, std });
@@ -378,7 +419,7 @@ export class Materials {
 
   // ---- library materials
   get(id, o = {}) {
-    const name = resolve(id);
+    const name = this.idOf(id);
     if (!name) { if (!this.warned?.has(id)) { (this.warned ||= new Set()).add(id); console.warn(`gfx: unknown material "${id}"`); } return this.get('matte', o); }
     const k = name + keyOf(o);
     let m = this.cache.get(k);
@@ -403,7 +444,7 @@ export class Materials {
   }
 
   make(name, o) {
-    const S = SURFACES[name], K = KINDS[S.kind], texName = S.tex || name, avg = META.tex[texName] || [0.5, 0.5, 0.5, 0.5];
+    const S = SURFACES[name], K = KINDS[S.kind] || KINDS.chalk, texName = S.tex || name, avg = META.tex[texName] || [0.5, 0.5, 0.5, 0.5];
     const side = sideOf(o.side);
     const alb = this.albedo(name, o);
     const emit = o.emit !== undefined && o.emit !== null && o.emit !== false ? toColor(o.emit === true ? (o.color ?? 0xffffff) : o.emit) : null;
@@ -423,7 +464,7 @@ export class Materials {
     const meanR = avg[3];
     const rough = o.rough ?? (S.plain || mirror ? S.rough : meanR);
     let metalMap = S.metalMap ? 1 : 0, metal = S.metalMap ? 1 : S.metal || 0;
-    if (o.metal !== undefined) { metal = o.metal; if (!['rust', 'corrugated', 'alienMetal', 'wallpaper2', 'terrazzo'].includes(name)) metalMap = 0; }
+    if (o.metal !== undefined) { metal = o.metal; if (!S.own && !S.files && !['rust', 'corrugated', 'alienMetal', 'wallpaper2', 'terrazzo'].includes(name)) metalMap = 0; }
     const wearK = o.wear !== undefined ? (K[3] || 0.5) * o.wear : K[3];
     const grime = o.grime ?? 1;
     let seam = o.seam === undefined ? S.seam : o.seam;
@@ -457,7 +498,7 @@ export class Materials {
     const defs = [];
     if (proj === 'box' || proj === 'object' || proj === 'world' || proj === 'triplanar') defs.push('G_PROJ');
     if (proj === 'world') defs.push('G_WORLD');
-    if (o.local) defs.push('G_LOCAL');
+    if (o.local ?? S.atlas) defs.push('G_LOCAL');
     const so = { pom, clip, steps: T.steps, reach: T.reachM, weather: T.weather, rshadow: pom && depth >= 0.004 ? T.rshadow : 0, sss: sss > 0 || trans > 0, reflect: this.reflect, streak: pool > 0 };
     if (mirror) uniforms.gUI.value.set(meanR, 0, 0, 1);
     const spec = this.libSpec(so, uniforms, defs);
@@ -714,7 +755,7 @@ export class Materials {
     for (const [n, s] of this.sets) if (s.live && s.used <= this.gen - keep && n !== 'decals') this.empty(s);
   }
   dispose() {
-    this.dead = true;
+    this.dead = true; this.unwatch();
     for (const s of this.sets.values()) { this.empty(s); s.ph[0].dispose(); s.ph[1].dispose(); }
     for (const m of [...this.all, ...this.cache.values()]) m.dispose();
     this.sets.clear(); this.cache.clear();

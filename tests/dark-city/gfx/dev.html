@@ -4,7 +4,7 @@
 #ui{position:fixed;left:8px;top:8px;display:flex;gap:6px;flex-wrap:wrap;opacity:.8}#ui[hidden]{display:none}</style>
 <canvas></canvas><div id="ui"></div>
 <script type="module">
-// ?scene=street|room|gallery|decals|extend|city  &q=high  &look=night  &cam=0  &fx=warp:1,memory:.5  &off=ao,bloom  &ap=0.5  &live=1
+// ?scene=street|room|gallery|decals|extend|relief|shadows  &q=high  &look=night  &cam=0  &fx=warp:1,memory:.5  &off=ao,bloom  &ap=0.5  &live=1
 const P = new URLSearchParams(location.search);
 const { createRenderer, LOOKS } = await import('/games/dark-city/js/gfx/index.js');
 const scenes = await import('./scenes.js');

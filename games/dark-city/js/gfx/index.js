@@ -7,6 +7,7 @@ import { TUNE, TIERS } from './tuning.js';
 import { makeShared, installFog, FOG_FN, solid } from './shared.js';
 import { Materials, resolve } from './materials.js';
 import { SURFACES, KINDS } from './surfaces.js';
+import { registerSurface, registerSurfaces, hasSurface } from './registry.js';
 import { LOOKS, resolveLook, mixLook } from './looks.js';
 import { Sky } from './sky.js';
 import { Post } from './post.js';
@@ -24,7 +25,7 @@ import { RIG_PRESETS } from './rigspec.js';
 import { TRIMS, trimsFor, joinTrims, trimLook, addTrim, neutral, balance, ownedBy } from './trims.js';
 import { refit, fitStrength, REFIT, ADAPT } from './grade.js';
 
-export { LOOKS, SURFACES, RIG_PRESETS, TRIMS };
+export { LOOKS, SURFACES, RIG_PRESETS, TRIMS, registerSurface, registerSurfaces, hasSurface };
 
 // ?gfx=norig,notaa,notrim,noshadows,handheld,desktop,upscale=0.7
 function flags() {
@@ -85,7 +86,7 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
   const taa = useTaa ? (post.taa = new TAA(R, post, post.mk, T.taa)) : null;
   if (taa) { R.taa = true; R.settleFrames = tune.taaSettle; }
   const shafts = new Shafts(R), refl = new Reflections(R, G, T, mats), contacts = new Contacts(), ripples = new Ripples();
-  scene.add(contacts.mesh); refl.hide = [contacts.mesh];
+  scene.add(contacts.mesh); refl.hide = [contacts.mesh]; lamps.bodies = () => contacts.list;
 
   const key = new THREE.DirectionalLight(0xffffff, 0); key.name = 'key';
   scene.add(key, key.target);
@@ -138,6 +139,8 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
   const shadows = q.shadows > 0;
   const casts = m => shadows && !m.userData?.noShadow && !m.transparent;
   R.material = (id, o) => mats.get(id, o || {});
+  R.registerSurface = (id, def) => (id && typeof id === 'object' ? registerSurfaces(id, def) : registerSurface(id, def));
+  R.hasSurface = hasSurface;
   R.glow = (color, k, o) => mats.glow(color, k, o);
   R.preload = ids => mats.preload(ids || []);
   R.ready = async () => { while (pending.size) await Promise.allSettled([...pending]); };
@@ -151,7 +154,7 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
     const asked = typeof want === 'number' ? want : undefined;
     if (!S) return asked;
     if (info.o?.clip && (asked === undefined || asked <= Math.max(0.02, info.uniforms.gUA.value.y * 1.5))) return 0;
-    return asked ?? KINDS[S.kind][6];
+    return asked ?? (KINDS[S.kind] || KINDS.chalk)[6];
   };
   R.mesh = (g, mat, o = {}) => {
     const m = typeof mat === 'string' ? mats.get(mat) : mat || mats.get('matte');
@@ -178,7 +181,7 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
 
   // ------------------------------------------------------------ adopting foreign meshes
   const prepared = new WeakMap();
-  const libOf = m => { const r = /^lib_([A-Za-z0-9]+?)(?:__.*|\.\d+)?$/.exec(m?.name || ''); return r && resolve(r[1]) ? r[1] : null; };
+  const libOf = m => { const n = m?.name || '', r = /^lib_([A-Za-z0-9]+?)(?:__.*|\.\d+)?$/.exec(n) || /^lib_(.+?)(?:__.*|\.\d+)?$/.exec(n); return r && resolve(r[1]) ? r[1] : null; };
   const OPTS = ['color', 'tint', 'rough', 'metal', 'scale', 'wear', 'grime', 'wet', 'emit', 'emitK', 'pom', 'sss', 'side', 'seam', 'opacity', 'bump', 'coat', 'sheen', 'trans', 'offset', 'worn', 'clip', 'rim'];
   const metric = (g, sc) => { // are the UVs already in metres?
     const P = g.attributes.position, Uv = g.attributes.uv; if (!Uv) return false;
@@ -228,7 +231,7 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
       c.castShadow = o.shadow ?? o.castShadow ?? (casts(m0) && !c.userData.noShadow);
       c.receiveShadow = shadows && (o.receiveShadow ?? true);
     });
-    if ((o.contact ?? (skinned || o.actor)) && o.contact !== false) contacts.add(obj, typeof o.contact === 'object' ? o.contact : typeof o.contact === 'number' ? { radius: o.contact } : {});
+    if ((o.contact ?? (skinned || o.actor)) && o.contact !== false) contacts.add(obj, { body: !!(skinned || o.actor), ...(typeof o.contact === 'object' ? o.contact : typeof o.contact === 'number' ? { radius: o.contact } : {}) });
     if (o.dynamic || o.fx || skinned || o.actor) obj.userData.dynamic = true;
     return obj;
   };
@@ -338,6 +341,7 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
     const bk = sunI * Math.max(0.2, sunDir.y) * 0.12;
     setC(G.uBounce, ins ? [0, 0, 0] : L.sunCol.map((c, i) => c * bk * [1, 0.92, 0.8][i]));
     G.uShape.value.x = L.fPool || 0;
+    lamps.bodyGain = E.bodyShadows === false ? 0 : typeof E.bodyShadows === 'number' ? E.bodyShadows : 1;
     if (vol) { G.uVolP.value.x = vol.max * bounceK; G.uVolP.value.w = bounceK; }
     const fk = 1 + boost; G.uRim.value.set(L.rim[0] * fk, L.rim[1] * fk, L.rim[2] * fk, L.rimL); G.uFillL.value.set(L.fill[0] * fk, L.fill[1] * fk, L.fill[2] * fk, 1);
     lamps.gain = L.lamps; lamps.tint = L.lampTint; lamps.cast = L.lampCast || 0; lamps.castTo = L.lampCol || [1, 1, 1];
@@ -414,7 +418,7 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
   const blankVol = G.tVol.value;
   R.beginSet = (def = {}) => {
     if (R.set) R.clearSet();
-    R.set = def; setGen++; mats.gen++; wetOver = rainOver = null; liveTrim = null;
+    R.set = def; setGen++; mats.swaps = def.env?.surfaces && typeof def.env.surfaces === 'object' ? def.env.surfaces : null; mats.gen++; wetOver = rainOver = null; liveTrim = null;
     R.setLook(def.look || (def.interior ? 'interior' : 'night'), def.lookOver || def.overrides || {});
     return R.set;
   };
@@ -434,7 +438,7 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
     world.clear();
     lamps.clear(false, world); shafts.clear(); refl.clear(); contacts.clear(scene); ripples.list = [];
     for (const g of boxCache.values()) g.dispose(); boxCache.clear();
-    R.set = null; setGen++; rig?.clear(); taa?.clear(); trims = []; trimLight = undefined; liveTrim = null;
+    R.set = null; setGen++; mats.swaps = null; rig?.clear(); taa?.clear(); trims = []; trimLight = undefined; liveTrim = null;
     if (q.level <= 2 && q.level > 0) mats.trim(2);
   };
 
@@ -739,6 +743,7 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
       if (Math.abs(nb - boost) > 0.002 || (snapNow && nb !== boost)) { boost = nb; applyLook(); }
     } else if (boost) { boost = 0; applyLook(); }
     const shot = f.shot || null, cutNow = snapNow || !!shot?.cut;
+    G.uShape.value.y = on.soft ? 1 : 0;
     lamps.update(dt, time, cam, snapNow);
     const wantCine = shot ? (shot.cine ? 1 : 0) : 1;
     cine = cutNow ? wantCine : damp(cine, wantCine, 3, dt);
@@ -847,7 +852,7 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
     }
   };
 
-  R.stats = () => ({ calls: lastCalls, tris: lastTris, callsTotal: renderer.info.render.calls, lights: lamps.list.length, live: lamps.live.length, shadowed: lamps.atlas ? lamps.atlas.slots.filter(s => s.cur).length : 0, rig: rig?.info.on ? rig.info.subject || 'at' : null,
+  R.stats = () => ({ calls: lastCalls, tris: lastTris, callsTotal: renderer.info.render.calls, lights: lamps.list.length, live: lamps.live.length, shadowed: lamps.atlas ? lamps.atlas.slots.filter(s => s.cur).length : 0, bodyShadows: lamps.atlas ? lamps.atlas.bodies.filter(s => s.cur).length : 0, rig: rig?.info.on ? rig.info.subject || 'at' : null,
     programs: renderer.info.programs?.length || 0, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, materials: mats.cache.size, width: W, height: H, look: lookId, quality: q.name });
 
   R.dispose = () => {

@@ -28,6 +28,11 @@ export const TUNE = {
   rigEye: 0.12,              // light for the eyes alone, against key
   rigAdapt: 0.75,            // how far faces are held against the exposure meter
   rigLegacy: 0,              // share left of the acts' own camera-side fills while the rig works
+  // shadows of lamps
+  shadowSizeSpotM: 0.08, shadowSizeOmniM: 0.1, shadowSizeWindowM: 0.15, shadowSizeBodyM: 0.1, // radius of the source, which sets how fast shadows soften
+  shadowMostUv: 0.025, shadowMostBodyUv: 0.05, // widest penumbra, as a share of the tile
+  bodyShadow: 0.9,           // strength of the shadows people throw from lamps without a full shadow map
+  bodyReachM: 28, bodyNearM: 1.3,
   // relief
   reliefShadow: 0.85,
   // reflections
@@ -66,7 +71,7 @@ export const TUNE = {
   motionBlurShutter: 0.3,    // share of a sixtieth of a second
   motionBlurMaxPx: 24,       // at 1080p
   // switches, for comparing with and without
-  on: { pom: true, reliefShadow: true, ao: true, contact: true, gi: true, vol: true, bloom: true, dof: true, reflect: true, grain: true, adapt: true, rim: true, bounce: true, weather: true, shadows: true, rig: true, taa: true, blur: true, trim: true, grade: true },
+  on: { pom: true, reliefShadow: true, ao: true, contact: true, gi: true, vol: true, bloom: true, dof: true, reflect: true, grain: true, adapt: true, rim: true, bounce: true, weather: true, shadows: true, rig: true, taa: true, blur: true, trim: true, grade: true, bodies: true, soft: true },
 };
 
 // Per tier, indexed by R.q.level.
@@ -89,12 +94,12 @@ export const TIERS = [
 ];
 
 // The shadow atlas of each tier: size, the tile for the face in close-up, [count, pixels] of spot tiles and
-// of omni lamps (six faces each), how many views may be redrawn in a frame, and filter taps.
+// of omni lamps (six faces each), of views that hold only the shadows of people (`body`), how many views may be redrawn in a frame, and filter taps.
 const ATLAS = [null,
   { w: 512, h: 512, face: 0, big: [1, 512], budget: 1, taps: 4, cache: false },
-  { w: 2048, h: 1024, face: 512, big: [1, 512], small: [2, 512], omni: [1, 256], budget: 6, taps: 6, cache: true },
-  { w: 4096, h: 2048, face: 1024, big: [3, 1024], small: [8, 512], omni: [2, 256], budget: 10, taps: 8, cache: true },
-  { w: 4096, h: 4096, face: 1024, big: [7, 1024], small: [8, 512], omni: [4, 512], budget: 16, taps: 12, cache: true },
+  { w: 2048, h: 2048, face: 512, big: [1, 512], small: [3, 512], body: [3, 512], omni: [1, 256], omni2: [2, 256], budget: 8, taps: 6, search: 6, bodyCount: 4, perBody: 2, cache: true },
+  { w: 4096, h: 4096, face: 1024, big: [3, 1024], small: [8, 512], body: [8, 512], omni: [2, 512], omni2: [6, 256], budget: 12, taps: 8, search: 8, bodyCount: 8, perBody: 3, cache: true },
+  { w: 4096, h: 4096, face: 1024, big: [7, 1024], small: [8, 512], body: [8, 512], omni: [2, 512], omni2: [2, 256], budget: 18, taps: 12, search: 10, bodyCount: 12, perBody: 3, cache: true },
 ];
 TIERS.forEach((t, i) => { t.atlas = ATLAS[i]; });
 // Temporal antialiasing on desktops: internal scale and taps of motion blur.

@@ -338,3 +338,20 @@ export async function relief(R, P) {
   await R.endSet();
   return { cams: [[[0.5, 1.5, 4.2], [0, 1.2, 0], 55], [[-1.6, 1.1, 1.9], [-2.4, 0.8, 0], 50], [[1.5, 0.5, 3.5], [0, 0, 1.5], 55]] };
 }
+
+// Shadows: posts and a table under one shadowed spot, and two figures under lamps that ask for none.
+export async function shadows(R, P) {
+  R.beginSet({ id: 'shadows', look: 'interior', interior: true, bounds: [-5, 0, -4, 5, 4, 4], env: { adapt: false, autoFill: false, probe: false } });
+  const B = R.geo.builder(), wall = R.material('plaster', { color: 0x9a9488 }), floor = R.material('floorboards'), wood = R.material('wood');
+  B.box(floor, 10, 0.1, 8, 0, -0.05, 0); B.box(wall, 10, 4, 0.1, 0, 2, -4); B.box(wall, 0.1, 4, 8, -5, 2, 0);
+  for (let i = 0; i < 4; i++) B.box(wood, 0.08, 0.6 + i * 0.5, 0.08, -3.6 + i * 0.7, 0.3 + i * 0.25, -1.5);
+  B.box(wood, 1.2, 0.05, 0.7, -2.6, 0.8, 0.2); for (const [x, z] of [[-0.55, -0.3], [0.55, -0.3], [-0.55, 0.3], [0.55, 0.3]]) B.box(wood, 0.05, 0.8, 0.05, -2.6 + x, 0.4, 0.2 + z);
+  B.box(wood, 0.5, 0.5, 0.5, -1.4, 0.25, 0.4);
+  B.build(R.world);
+  R.light({ type: 'spot', pos: [-0.8, 3.2, 1.6], target: [-2.6, 0, -1], angle: 0.8, intensity: 40, range: 12, shadow: true, haze: 0, vol: 0 });
+  figure(R, 1.8, -1.8, { yaw: 0.4 }); figure(R, 3.0, -0.6, { yaw: -0.8, coat: 0x4a3a2a });
+  R.light({ pos: [1.0, 2.8, 0.8], intensity: 22, range: 9, haze: 0 });
+  R.light({ pos: [4.2, 2.4, 0.6], intensity: 14, range: 8, color: 0x90b0ff, haze: 0 });
+  await R.endSet();
+  return { cams: [[[0, 3.0, 3.9], [0, 0.4, -1.2], 70], [[-1.2, 2.2, 2.2], [-2.6, 0.2, -1.2], 55], [[2.2, 2.4, 2.6], [2.4, 0.6, -2], 60]], focus: 5 };
+}
