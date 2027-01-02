@@ -271,7 +271,7 @@ export const BURSTS = {
     }
     sparks(fx, { ...e, hasDir: true, d: UP }, 50, 12);
     BURSTS.embers(fx, e);
-    if (near(e)) { K.dustRing(x, e.floor, z, r * 0.5, 18, { size: e.s, speed: r * 3, a: 0.35, c: [0.3, 0.27, 0.24] }); fx.decal('soot', [x, e.floor, z], UP, r * 1.6); }
+    if (near(e)) { K.dustRing(x, e.floor, z, r * 0.5, 18, { size: e.s, speed: r * 3, a: 0.35, c: [0.3, 0.27, 0.24] }); fx.decal('soot', [x, e.floor, z], UP, r * 1.6); fx.X.mark([x, e.floor, z], Math.min(12, r * 1.3), { dark: 0.7, light: 0, delay: 0.2 }); }
     fx.blast(e.p, r * 3, 0.6, 30); fx.debris.world.push(x, y, z, r * 4, 12);
     fx.trauma(e.p, 0.9);
   },
@@ -336,6 +336,7 @@ export const BURSTS = {
     }
     if (!e.hasDir && !e.hasN && e.p[1] - e.floor < 0.3) fx.K.dustRing(e.p[0], e.floor, e.p[2], 0.15 * e.s, 10, { c: e.c || DUST, size: 0.45 * e.s, speed: 1.6 * e.s });
     else dust(fx, e, 9);
+    if (e.s >= 1.5) fx.X.linger(e.p, 0.8 * e.s, 3, { c: e.c || DUST, size: 1.3 * e.s });
   },
   debris(fx, e) {
     if (onWall(e) && e.o.count === undefined) { // grit shaken off a wall
@@ -347,18 +348,27 @@ export const BURSTS = {
     }
     const kind = MATTER[e.o.kind] ? e.o.kind : 'stone', d = outward(fx, e), sp = fx.T.debrisSpeedMs * Math.sqrt(e.s);
     fx.debris.spawn({ pos: e.p, count: e.o.count ?? 12, kind, size: MATTER[kind].size * e.s, vel: [d[0] * sp, d[1] * sp + 1, d[2] * sp], spread: 0.5 * e.s });
-    dust(fx, e, 8, { c: e.c || MATTER[kind].dust, size: 0.6 });
-    chips(fx, e, 20, MATTER[kind].dust.map(v => v * 0.6), 4);
+    if (kind === 'glass') glassBits(fx, e.p, d, e.s, e.floor, 20);
+    else fx.X.burst(e.p, d, e.s * 0.8, kind, { floor: e.floor, speed: 3, amt: 0.8, c: e.c });
   },
   rubble(fx, e) {
-    const { rand: R } = fx, s = e.s, d = e.hasDir ? e.d : e.buried ? [e.buried.n[0], 0.3, e.buried.n[2]] : [0, 0.3, 0];
-    const v = [d[0] * 2.5, d[1] * 2.5 + 0.5, d[2] * 2.5];
-    fx.debris.spawn({ pos: e.p, count: 14, kind: e.o.kind || 'stone', size: 0.32 * s, vel: v, spread: 1.4 * s });
-    fx.debris.spawn({ pos: e.p, count: 10, kind: 'brick', size: 0.23 * Math.min(1.5, s), vel: v, spread: 1.4 * s });
-    for (let i = 0; i < 3; i++) dust(fx, { ...e, p: [e.p[0] + R.s(0.8 * s), e.p[1] + R() * 0.5 * s, e.p[2] + R.s(0.8 * s)] }, 5, { size: 1.0, speed: 1.4, a: 0.45, life: 3, spread: 1.5 });
-    if (near(e)) fx.K.dustRing(e.p[0], e.floor, e.p[2], 0.8 * s, 14, { size: 0.8 * s, speed: 2.5 * s, a: 0.35, life: 2.8 });
-    chips(fx, e, 40, [0.28, 0.26, 0.24], 3.5, 0.04);
+    const s = e.s, d = e.hasDir ? e.d : e.buried ? [e.buried.n[0], 0.3, e.buried.n[2]] : null, kind = MATTER[e.o.kind] ? e.o.kind : 'stone';
+    const v = d ? [d[0] * 2.5, d[1] * 2.5 + 0.5, d[2] * 2.5] : [0, 1.2, 0];
+    fx.debris.spawn({ pos: e.p, count: 12, kind, size: 0.34 * s, vel: v, spread: 1.4 * s, delay: 0.2 });
+    fx.debris.spawn({ pos: e.p, count: 10, kind: 'brick', size: 0.23 * Math.min(1.5, s), vel: v, spread: 1.4 * s, delay: 0.3 });
+    fx.X.burst(e.p, d, 1.3 * big(s), kind, { floor: e.floor, speed: 3, amt: s > 2 ? 0.8 : 1.2, c: e.c, box: 0.8 * s });
+    fx.X.pour([e.p[0], e.p[1] + 0.8 * s, e.p[2]], 1.6 * s, [1, 0, 0], 1.5, { c: e.c || fx.X.dustOf(kind), floor: e.floor, size: 0.08 * big(s), rate: 14 });
     fx.trauma(e.p, 0.3 * s);
+  },
+  // A whole building coming down. `size` [w, h, d] with pos at the middle of its foot.
+  collapse(fx, e) {
+    const z = Array.isArray(e.o.size) ? e.o.size : [16 * e.s, 50 * e.s, 16 * e.s], y = e.floor > -1e5 ? e.floor : e.p[1];
+    fx.X.collapse({ x: e.p[0], y, z: e.p[2], w: z[0], h: z[1], d: z[2] ?? z[0], yaw: e.o.yaw || 0 }, { to: e.o.to ?? z[1] * 0.4, dur: e.o.dur ?? 3 });
+  },
+  // A tank's worth of water let go over the floor.
+  spill(fx, e) {
+    const d = e.hasDir ? e.d : [fx.camPos[0] - e.p[0], 0, fx.camPos[2] - e.p[2]], y = e.floor > -1e5 ? e.floor : e.p[1];
+    fx.spills.add([e.p[0], y, e.p[2]], d, { width: e.o.width ?? 2 * e.s, reach: e.o.reach ?? 4 * e.s, height: e.o.height ?? Math.max(0.5, e.p[1] - y), c: e.c });
   },
   crumble(fx, e) {
     // masonry giving way over a second or so, sifting down before the heavier pieces follow
@@ -373,7 +383,7 @@ export const BURSTS = {
         const p = K.chip(q[0] + R.s(0.3 * s), q[1], q[2] + R.s(0.3 * s), R.range(0.012, 0.035), 2, c.map(v => v * 0.6));
         vel(p, out[0] * 0.6 + R.s(0.3), -R(), out[2] * 0.6 + R.s(0.3)); p.floor = e.floor; p.t = -R() * 0.4;
       }
-      for (let j = 0, n = K.n(3); j < n; j++) { const p = K.streak(q[0] + R.s(0.4 * s), q[1], q[2] + R.s(0.4 * s), 0, -2.5, 0, 0.08 * s, 0.35, Math.min(1.5, Math.sqrt(Math.max(0.2, y - e.floor) / 3)), c, 0.3); p.grav = 5; p.t = -R() * 0.3; }
+      fx.X.pour(q, 0.8 * s, t, 0.3, { c, floor: e.floor, size: 0.08 * s, rate: 14 });
     } finally { K.share = 1; } });
     fx.trauma(e.p, 0.15 * s);
   },
@@ -382,6 +392,7 @@ export const BURSTS = {
     const { K, rand: R } = fx, [x, , z] = e.p, y = e.p[1] - e.floor < 2 ? Math.max(e.floor, Math.min(e.p[1], e.floor + 0.5)) : e.p[1], s = e.s, c = e.c || DUST;
     if (onWall(e) && !e.o.size) { // one stretch of wall foot
       const [t] = basis(e.n);
+      if (fx.level > 0) for (let i = 0; i < 3; i++) fx.after(i * 0.3, () => fx.X.grind(x, y, z, e.n[0], e.n[2], 4 * s, 0.8));
       for (let i = 0, n = K.n(5, 1); i < n; i++) {
         const o = R.s(2 * s), sp = R.range(1, 3) * s, px = x + t[0] * o, pz = z + t[2] * o;
         const p = K.puff(px + e.n[0] * 0.5, y + 0.4 * s, pz + e.n[2] * 0.5, R.range(1.2, 2) * s, R.range(2.5, 4), c, 0.3, 2.8);
@@ -402,10 +413,11 @@ export const BURSTS = {
       let u = R() * per * 2, px, pz, nx = 0, nz = 0;
       if (u < 2 * hx) { px = u - hx; pz = hz; nz = 1; } else if ((u -= 2 * hx) < 2 * hz) { px = hx; pz = u - hz; nx = 1; } else if ((u -= 2 * hz) < 2 * hx) { px = u - hx; pz = -hz; nz = -1; } else { u -= 2 * hx; px = -hx; pz = u - hz; nx = -1; }
       const sp = R.range(1, 3.5) * big;
-      const p = K.puff(x + px, y + 0.4 * big, z + pz, R.range(1.2, 2.2) * big, R.range(2.5, 4.5), c, 0.4, 2.8);
-      vel(p, nx * sp + R.s(0.5), R.range(0.5, 2.5) * big, nz * sp + R.s(0.5)); p.drag = 1.2; p.t = -R() * 0.8; p.fin = 0.15; p.wind = 0.4;
+      const p = K.puff(x + px, y + 0.4 * big, z + pz, R.range(1.2, 2.2) * big, R.range(3, 5.5), c, 0.36, 2.8);
+      vel(p, nx * sp + R.s(0.5), R.range(0.5, 2.5) * big, nz * sp + R.s(0.5)); p.drag = 1.2; p.t = -R() * 1.2; p.fin = 0.15; p.wind = 0.4; p.seq = i % 4 === 3 ? 2 : i & 1; p.play = 1;
       if (i % 2 === 0) { const q = K.chip(x + px, y + 0.1, z + pz, R.range(0.03, 0.08) * big, 1.8); vel(q, nx * sp, R.range(2, 5), nz * sp); q.floor = y; q.t = -R() * 0.6; }
     }
+    if (big > 1) fx.X.linger([x, y + 2 * big, z], Math.max(hx, hz), 5, { c, a: 0.14, size: 3 * big });
     fx.trauma(e.p, 0.2 * big);
   },
   splinters(fx, e) {
@@ -416,7 +428,8 @@ export const BURSTS = {
       const p = fx.P.spawn(S.FLAKE, x, y, z, R.range(0.8, 1.5), R.range(0.03, 0.07) * Math.sqrt(s)); tint(p, e.c || [0.55, 0.4, 0.25], R.range(0.6, 1.2));
       p.aspect = 0.3; vel(p, v[0] * sp, v[1] * sp + 1, v[2] * sp); p.grav = 9.8; p.drag = 1; p.spin = R.s(15); p.floor = e.floor; p.bounce = 0.2; p.fin = 0;
     }
-    dust(fx, e, 5, { c: MATTER.wood.dust, size: 0.4, a: 0.3 });
+    fx.X.billow(e.p, d, 4, 0.45 * s, { c: MATTER.wood.dust, speed: 1.5, a: 0.25, life: 2 });
+    fx.X.chips(e.p, d, 20, 4, { kind: 'wood', size: 0.015 * Math.sqrt(s), floor: e.floor });
   },
   glassShatter(fx, e) {
     const { K } = fx, d = outward(fx, e), [x, y, z] = e.p, s = e.s;
@@ -447,7 +460,8 @@ export const BURSTS = {
     else {
       const c = e.c || (MATTER[kind]?.dust ?? DUST);
       dust(fx, ev, 5, { c, size: 0.22, speed: 2.2, a: 0.4, life: 0.9, spread: 0.6 });
-      chips(fx, ev, 10, c.map(v => v * 0.55), 3.5, 0.018);
+      fx.X.chips(e.p, d, 18, 3.5, { kind: MATTER[kind] ? kind : 'stone', size: 0.014 * Math.sqrt(s), floor: e.floor, box: 0.03, spread: 0.7 });
+      fx.X.jets(e.p, d, 3, 6, 0.25 * s, { c, spread: 0.5 });
       if (!kind || kind === 'stone') sparks(fx, ev, 4, 4);
     }
     const g = K.glow(x, y, z, 0.3 * s, 0.08, [1, 0.85, 0.65], 1.5 * fx.flashK(0.2)); g.s1 = 0.45 * s;
@@ -644,6 +658,6 @@ export function glassBits(fx, p, d, s, floor, count, c) {
     const v = K.cone(d, 0.9), sp = R.range(1, 5) * Math.sqrt(s);
     const x = p[0] + R.s(0.25 * s), y = p[1] + R.s(0.25 * s), z = p[2] + R.s(0.25 * s);
     if (i % 3 === 0) { const g = K.glint(x, y, z, R.range(0.04, 0.1), R.range(0.3, 0.9), col, 2.5); vel(g, v[0] * sp, v[1] * sp + 1, v[2] * sp); g.grav = 9.8; g.t = -R() * 0.15; }
-    else { const q = fx.P.spawn(S.FLAKE, x, y, z, R.range(0.8, 1.6), R.range(0.012, 0.03)); tint(q, col, 1.6); q.emit = 0.35; vel(q, v[0] * sp, v[1] * sp + 1, v[2] * sp); q.grav = 9.8; q.drag = 0.4; q.floor = floor + 0.003; q.bounce = 0.25; q.fin = 0; q.fout = 0.3; q.spin = R.s(10); }
+    else { const q = fx.P.spawn(S.FLAKE, x, y, z, i % 5 === 1 && fx.level >= 2 ? R.range(5, 10) : R.range(0.8, 1.6), R.range(0.01, 0.035) * clamp(Math.sqrt(s), 0.7, 2)); tint(q, col, 1.6); q.emit = 0.35; vel(q, v[0] * sp, v[1] * sp + 1, v[2] * sp); q.grav = 9.8; q.drag = 0.4; q.floor = floor + 0.003; q.bounce = 0.25; q.fin = 0; q.fout = 0.3; q.spin = R.s(10); }
   }
 }
