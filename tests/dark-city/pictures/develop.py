@@ -126,7 +126,7 @@ def board(w, h, seed, name, desk=False):
         x, y = int(cx * K - im.width / 2), int(cy * K - im.height / 2)
         base.alpha_composite(sh, (max(0, x + 6), max(0, y + 8))) if x + 6 >= 0 and y + 8 >= 0 else None
         base.paste(im, (x, y), im)
-    pics = [f'portrait{i}' for i in (0, 1, 2, 4, 5, 7)] + ['may', 'portrait0']  # the victims are all women; docs = ['letter0', 'letter1', 'letter2', 'letter3', 'news0', 'news1', 'news2', 'print']
+    pics = [f'portrait{i}' for i in (0, 1, 2, 4, 5, 7)] + ['may', 'portrait0']; docs = ['letter0', 'letter1', 'letter2', 'letter3', 'news0', 'news1', 'news2', 'print']  # the victims are all women
     if desk:
         lay(load('citymap'), w * .3, h * .5, w * .6, 4); lay(load('letter0'), w * .72, h * .45, w * .3, -6); lay(load('news1'), w * .15, h * .7, w * .25, 12)
         lay(load('print'), w * .5, h * .55, w * .24, 5)
