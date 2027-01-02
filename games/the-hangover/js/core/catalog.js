@@ -166,6 +166,6 @@ export const SOUNDS = words(`knack cheer ui_move ui_ok ui_back ui_no goal clue f
   door_open door_close door_slam knock doorbell lock elevator phone_ring phone_buzz dial hangup voicemail camera_shutter keys zipper paper cash register
   glass_clink gulp pour cork bottle_break glass_break crunch rummage drawer switch beep buzzer
   engine_start engine_rev horn truck_horn skid crash bump car_door trunk_open trunk_thump siren siren_whoop pa_click
-  tiger_growl tiger_roar tiger_snore chicken baby_coo baby_fuss baby_laugh
+  tiger_growl tiger_roar tiger_snore chicken goat baby_coo baby_fuss baby_laugh
   chips_clack chips_win cards_deal card_flip dice_shake dice_roll slot_spin jackpot crowd_cheer crowd_gasp crowd_laugh applause
   taser zap cuffs bat_hit crowbar_clang splash sizzle piano_chord sting_reveal sting_comic sting_dread heartbeat whoosh_cut riser boom flashbulb`);

@@ -21,7 +21,7 @@ function ambushers(g, car) {
   const t2 = g.add('thug2', [4.2, 0, 5.8, K.PI], { hold: 'bat', pose: 'threaten' });
   return { suv, t1, t2 };
 }
-const bleat = g => { g.sound('horn', { rate: 1.9, vol: 0.35, at: 'pen' }); g.cue('goat'); g.note('A goat bleats next door', 1.8); };
+const bleat = g => { g.sound('goat', { vol: 0.8, at: 'pen' }); g.cue('goat'); g.note('A goat bleats next door', 1.8); };
 
 export default {
   id: 'chapel', lines, places: ['mor-lot', 'mor-chapel'], cast: ['stu:rough', 'phil:rough', 'alan:rough', 'baby', 'eddie', 'assistant', 'thug1', 'thug2'],

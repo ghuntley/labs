@@ -114,7 +114,7 @@ export class Actor extends Placed {
   }
   rest() { this.act?.end?.(false); this.act = null; return this; }
   // Sit on a seat whose floor point and heading are given.
-  sit(t, o = {}) { this.place(t, o.heading); this.fixed = true; this.solid = false; this.seat = o.seat ?? 0.45; return this.setPose(o.pose || 'sit'); }
+  sit(t, o = {}) { this.leader = null; this.place(t, o.heading); this.fixed = true; this.solid = false; this.seat = o.seat ?? 0.45; return this.setPose(o.pose || 'sit'); }
   lie(t, o = {}) { return this.sit(t, { seat: 0.5, pose: 'lie', ...o }); }
   stand(t) { this.ride = null; this.fixed = false; this.solid = true; this.seat = null; this.act = null; this.pose = 'idle'; if (t) this.place(t); return this; }
   // Be carried by someone, as the baby is in a front carrier. carriedBy(null, at) sets down.

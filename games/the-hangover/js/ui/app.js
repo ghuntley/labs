@@ -251,7 +251,7 @@ export async function boot(q) {
   }
 
   // ------------------------------------------------------------ frame
-  let shownLoad = false;
+  let shownLoad = false, drawn = 0;
   function frame(now) {
     requestAnimationFrame(frame);
     const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
@@ -265,6 +265,8 @@ export async function boot(q) {
       while (acc >= TUNE.stepSec && n++ < max) { controls.poll(TUNE.stepSec); g.step(TUNE.stepSec); acc -= TUNE.stepSec; if (g.loading) break; }
       if (n >= max || g.loading) acc = 0;
       if (app.online) pack.update(dt);
+      // Automated runs on software GL draw sparingly.
+      if (TEST && (QUICK || AUTO)) view.skipDraw = (drawn = (drawn + 1) % 6) !== 0;
       present(view, sound, g, dt);
       if (!!g.loading !== shownLoad) { shownLoad = !!g.loading; body.classList.toggle('moving', shownLoad); }
       if ((capT -= dt) <= 0) caption = '';
