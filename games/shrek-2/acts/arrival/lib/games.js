@@ -7,7 +7,7 @@ const press = g => T.easyMul[g.difficulty] ?? 1, wide = g => T.windowMul[g.diffi
 // None of the button mechanics use jump for anything else, so Space works as well.
 const hit = (i, a = 'act') => { const r = i.take(a) | (a === 'act' ? i.take('use') | i.take('jump') : 0); return !!r; };
 const held = (i, a = 'act') => !!(i.down[a] || (a === 'act' && (i.down.use || i.down.jump)));
-const blip = (g, n, k = 0, vol = 0.6) => g.sound(n, { vol, rate: 1 + Math.min(k, 12) * 0.05 });
+const blip = (g, n, k = 0, vol = 0.6) => n && g.sound(n, { vol, rate: 1 + Math.min(k, 12) * 0.05 });
 // 0..1 help that grows once a mechanic drags on.
 const help = (s, after = T.assistAfterSec) => clamp((s.t - after) / 15);
 
@@ -33,7 +33,7 @@ export function strike(g, o = {}) {
       o.update?.(s, dt);
       if (s.wait <= 0 && hit(i, a)) {
         const e = Math.abs(s.v - s.c);
-        if (e <= z) { const pf = e <= core; s.k++; s.pips[0] = s.k; g.score(pf ? 100 : 50); if (pf) g.stats.perfect++; blip(g, o.sound || 'prompt_hit', s.k); o.onHit?.(s.k, pf, s); place(s); s.wait = 0.25; if (s.k >= n) return { won: true, score: clamp(1 - s.miss * 0.15, 0.3, 1) }; }
+        if (e <= z) { const pf = e <= core; s.k++; s.pips[0] = s.k; g.score(pf ? 100 : 50); if (pf) g.stats.perfect++; blip(g, o.sound ?? 'prompt_hit', s.k); o.onHit?.(s.k, pf, s); place(s); s.wait = 0.25; if (s.k >= n) return { won: true, score: clamp(1 - s.miss * 0.15, 0.3, 1) }; }
         else { s.miss++; s.wait = Q.missPauseSec; g.sound('prompt_miss', { vol: 0.5 }); o.onMiss?.(s.miss, s); }
       }
     },
@@ -186,7 +186,7 @@ export function drive(g, body, o) {
       g.cam.drive((cam, dt, rdt) => {
         if (o.cam && o.cam(cam, s, dt) !== false) { if (cp || !s.cut) cam.cut(); s.cut = true; cp = null; return; }
         if (s.cut) { s.cut = false; cam.cut(); }
-        const want = R.side(s.d - Q.camBackM, s.x * 0.7, Q.camUpM + s.y * 0.4), look = R.side(s.d + Q.camLookM, s.x * 0.8, 1.4);
+        const want = R.side(s.d - Q.camBackM, s.x * 0.7, Q.camUpM + s.y * 0.4), look = R.side(s.d + Q.camLookM, s.x * 0.8, Q.camLookUpM ?? 1.4);
         if (s.d < Q.camBackM) { const y = R.yaw(s.d); want[0] -= Math.sin(y) * (Q.camBackM - s.d); want[2] -= Math.cos(y) * (Q.camBackM - s.d); }
         cp = cp && rdt ? mix(cp, want, 1 - Math.exp(-10 * rdt)) : want; cam.pos = [...cp]; cam.look = look; cam.roll = 0;
         cam.fov = damp(cam.fov || Q.camFovDeg, Q.camFovDeg + Q.camFovBoostDeg * clamp((s.v - Q.cruiseMps) / (Q.boostMps - Q.cruiseMps)), 4, rdt || 1);
@@ -361,15 +361,17 @@ export function herd(g, a, to, o = {}) {
 }
 
 // ---------------------------------------------------------------- carrying
-// Fetch items one at a time and bring them to a drop point. items: [{ prop, label, onGet, onDrop }]
+// Fetch items one at a time and bring them to a drop point. items: [{ prop, label, onGet, onDrop }]. o.held: a hand prop carried in place of the item.
 export async function carry(g, items, drop, o = {}) {
   const left = [...items]; let n = 0; const a = g.player;
   while (left.length) {
     g.counter(o.counter || 'Loaded', n, items.length);
     const k = await g.useAny(Object.fromEntries(left.map((it, i) => [i, { at: it.at || it.prop.pos, label: it.label || 'Pick up', r: 2 }])), { text: o.text || 'Fetch the luggage' });
     const it = left.splice(+k, 1)[0]; a.play('pickup', { dur: 0.5 }); g.sound('pickup');
-    const stop = g.every(() => { it.prop.pos = a.at(0, a.height * (o.lift ?? 0.55), a.radius + 0.25); it.prop.rot[1] = it.prop.yaw = a.yaw; });
-    a.play('carry', { loop: true, upper: true }); await it.onGet?.(g, n);
+    let stop;
+    if (o.held) { it.prop.show(false); a.hold(o.held); stop = () => { a.hold(null); it.prop.show(true); }; }
+    else { stop = g.every(() => { it.prop.pos = a.at(0, a.height * (o.lift ?? 0.45), a.height * 0.32); it.prop.rot[1] = it.prop.yaw = a.yaw; }); a.play('carry', { loop: true, upper: true }); }
+    await it.onGet?.(g, n);
     await g.use(drop, o.dropLabel || 'Load', { text: o.dropText || 'Carry it over', r: o.r || 2.8 });
     stop(); a.stopMove(); a.play('put_down', { dur: 0.5 }); g.sound('thud', { vol: 0.6 }); g.score(60); n++;
     g.counter(o.counter || 'Loaded', n, items.length); await it.onDrop?.(g, n);

@@ -78,7 +78,7 @@ export async function build(ctx) {
     S.light([BATH[0] - 4, 3.5, BATH[1] + 1], '#ffc890', 22, 14, { haze: 0.1, always: true });
   } else {
     glowW.visible = false;
-    for (const [x, z] of [[-8, 4], [6, 10], [12, -4], [-4, 20], [2, -2]]) shaft(S, [x - 24, 18, z + 14], [x, 0, z], 1.2, 3, '#ffe0a0', 0.05);
+    for (const [x, z] of [[-8, 4], [6, 10], [12, -4], [-4, 20], [2, -2]]) shaft(S, [x - 24, 18, z + 14], [x, 0, z], 1.2, 3, 'sun', 0.05);
   }
   await standIn(S);
   const party = halos(S, [[-3.6, 1.9, -9.6, 2.5, '#ff80c0'], [0, 1.8, -8.3, 3, '#ffc060']], { k: 0.6, flicker: 0.4 }); party.visible = false;
