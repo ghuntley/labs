@@ -1,5 +1,5 @@
 // Batch capture in one browser session.
-// node tests/the-matrix/betrayal/shots.mjs <list.json> <outdir> [--q medium] [--size 960x540] [--hud]
+// node tests/the-matrix/betrayal/shots.mjs <list.json> <outdir> [--q medium] [--size 960x540] [--hud] [--touch]
 // list: [{name, set, variant, cast, cam:[x,y,z,lx,ly,lz,fov], eval} | {name, ch, beat, at:[s,...], until, hud}
 //        | {name, ch, beat, survey: maxShots, every}]  (survey grabs each new camera setup and activity in the beat)
 import { createRequire } from 'node:module';
@@ -22,7 +22,7 @@ await page.waitForFunction(() => window.__TRAILER__?.ready, null, { timeout: 120
 let cur = '';
 for (const s of JSON.parse(readFileSync(list, 'utf8'))) {
   const key = s.set ? `${s.set}/${s.variant || ''}/${s.cast || ''}` : Math.random() + '';
-  if (key !== cur) { cur = key; await page.evaluate(async ([s, hud]) => { const T = window.__TRAILER__; if (s.set) await T.sandbox(s.set, { variant: s.variant || '', cast: s.cast ?? '' }); else await T.load(s.ch, s.beat || 0, { hud: s.hud ?? hud }); }, [s, !!A.hud]); }
+  if (key !== cur) { cur = key; await page.evaluate(async ([s, hud, touch]) => { const T = window.__TRAILER__; if (s.set) await T.sandbox(s.set, { variant: s.variant || '', cast: s.cast ?? '' }); else await T.load(s.ch, s.beat || 0, { hud: s.hud ?? hud }); if (touch) T.touch(true); }, [s, !!A.hud, !!A.touch]); }
   if (s.survey) {
     await page.evaluate(s => { window.__sv = { beat: window.__TRAILER__.app.g.beat, key: '', n: 0, last: -9, seen: new Set(), t: 0 }; }, s);
     for (;;) {

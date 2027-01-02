@@ -28,7 +28,7 @@ export default chapter({
       const M = seat(hero(g, COAT.mouse, 'chair_a', { control: 'none' }), 'chair_a', 'sit');
       // A creased fold-out held open in front of him.
       // Point on the sheet: `x` across, `v` up from its lower edge.
-      const on = (x, v) => M.at(x, 0.74 + v * Math.cos(0.5), 0.4 + v * Math.sin(0.5));
+      const on = (x, v) => M.at(x, 0.66 + v * Math.cos(0.5), 0.42 + v * Math.sin(0.5));
       const fold = kit(g, 'btr_poster', 'poster', [...on(0, 0), M.yaw + Math.PI], { size: [0.35, 0.5, 0.02], rot: [-0.5, M.yaw + Math.PI, 0], data: { scale: 0.5 } });
       M.ik = { handL: on(-0.18, 0.22), handR: on(0.18, 0.22) }; M.hands = { L: 'pinch', R: 'pinch' }; M.look(on(0, 0.3));
       g.music('noir', { level: 0.25 });
@@ -208,21 +208,23 @@ export default chapter({
       let neo = hero(g, COAT.neo, 'l4c');
       let A = crew(g, COAT, { trinity: 'l4', morpheus: 'l4b', apoc: 'l4d', switch: 'l4e', cypher: 'l4f' });
       g.music('chase', { level: 0.6 });
-      // Troopers climb the flights below, beams raking across the well.
-      [[-2.4, -4, 2.6], [-3.0, -4, 1.4], [-2.5, -8, 2.0], [2.6, -6, -2.6]].forEach(([x, y, z], i) => {
-        const d = x < 0 ? -1 : 1, at = zz => [x, y + (zz * d + 3) / 3, zz];
-        const t = trooper(g, 'up' + i, [...at(z), d < 0 ? Math.PI : 0], { mode: 'fixed', data: { sweep: -0.35, pitch: 0.15 } });
-        t.walk(at(d * 3), { speed: 0.6, direct: true });
+      // Troopers climb the flight one storey below, beams raking ahead of them.
+      const below = [[-2.4, 2.8], [-3.2, 2.0], [-2.5, 1.0]].map(([x, z], i) => {
+        const at = zz => [x, (3 - zz) / 3, zz];
+        const t = trooper(g, 'up' + i, [...at(z), Math.PI], { mode: 'fixed', data: { sweep: -0.25 - i * 0.15, pitch: 0.05 } });
+        t.walk(at(-3), { speed: 0.5, direct: true }); return t;
       });
-      [[-1.6, -2, -3.8], [-0.2, -2, -4.4]].forEach((p, i) => { const t = trooper(g, 'land' + i, [...p, Math.PI / 2], { mode: 'fixed', data: { sweep: -0.5, pitch: 0.2 } }); t.walk([2.6, -2, p[2]], { speed: 0.6, direct: true }); });
+      below.push(trooper(g, 'up3', [-1.8, 2, -4.2, Math.PI / 2], { mode: 'fixed', data: { sweep: -0.4, pitch: 0.1 } }));
+      below[3].walk([2.4, 2, -4.0], { speed: 0.5, direct: true });
       await scene(g, async () => {
         for (const a of [neo, A.trinity, A.morpheus]) a.look([0, -6, 0]);
         shot(g, [1.3, 3.6, 0.6], [0, 5.3, 3.5], { fov: 46, fit: [A.trinity, A.morpheus, neo] }); await pause(g, 1.4);
-        drift(g, [1.2, 5.6, 2.6], [-1.6, -2.2, -2.2], { fov: 55, aperture: 0.1 });
+        drift(g, [1.3, 5.7, 1.6], [-2.4, 1.4, -1.8], { fov: 58, aperture: 0.1 });
         await say(g, 'down.1');
         frame(g, A.morpheus, 'close'); await say(g, 'down.2');
         for (const a of [neo, A.trinity, A.morpheus]) a.look(null);
       });
+      for (const t of below) t.remove();
       Object.values(A).forEach((a, i) => g.after(i * 0.25, () => run(g, a, 'exit8b').then(() => a.show(false))));
       const stopT = g.countdown(sec(g, 20) * ease(g) + (g.quick ? 5 : 0), () => g.fail('The troopers reached your landing.'), 'Troopers');
       await g.reach('exit8', { text: 'Get off the stairs', r: 1.4 });

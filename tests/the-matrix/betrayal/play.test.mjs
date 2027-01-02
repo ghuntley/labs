@@ -3,9 +3,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game, flush } from '../../../games/the-matrix/core/game.js';
-import { makeEnv } from '../../../games/the-matrix/core/headless.js';
+import { makeEnv, autoplay } from '../../../games/the-matrix/core/headless.js';
 import * as P from '../../../games/the-matrix/acts/betrayal/play.js';
-import { D, visibleX } from '../../../games/the-matrix/acts/betrayal/draw.js';
+import { D, visibleX, project } from '../../../games/the-matrix/acts/betrayal/draw.js';
 import { recorder, problems, SIZES } from '../tools/overlay.mjs';
 
 const clamp = v => Math.max(-1, Math.min(1, v));
@@ -85,4 +85,14 @@ test('overlays keep to the edges in every state', async () => {
   for (const [k, s] of extra) for (const ui of busy) audit(k, s, ui);
   audit('vitals', { t0: 8, name: 'SWITCH', after: 0.3 }, {}, true); audit('vitals', { t0: 10.5 }, { sub: {} }, true);
   audit('dial', { t0: 10 }, { sub: {} }, true);
+});
+
+test('chapters play through on a portrait screen with every target in view', async () => {
+  for (const ch of ['back-in', 'oracle', 'ambush', 'walls', 'unplugged']) {
+    const r = await autoplay(ch, { quick: true, aspect: 390 / 844, each(g) {
+      const s = g.ui.activity; if (!s?.aim || s.t < 0.05) return;
+      assert.ok(project(g, s.aim, 390, 844).on, `${ch}/${g.chapter.beats[g.beat].id}: ${s.kind} target off screen`);
+    } });
+    assert.equal(r.state, 'done', `${ch}: ${r.error?.stack || r.reason}`);
+  }
 });

@@ -376,7 +376,7 @@ export default chapter({
       breach(g); g.world.enable('plaster', true);
       const M = hero(g, SHED.morpheus, 'b_morph', { glasses: false, kit: ['melee', 'block', 'dodge', 'counter', 'focus'], hp: TUNE.duelHp, style: 'morpheus', cam: { dist: 3, shoulder: 0.4 } });
       const S = npc(g, 'smith', 'smith', 'b_smith', { team: 'foe', base: 'fight_idle_agent', glasses: false });
-      M.pose('fight_idle');
+      M.pose('fight_idle'); M.data.gestures = S.data.gestures = false;
       await scene(g, async () => {
         await talk(g, ['duel.1', 'duel.2'], { kinds: ['ots', 'close'] });
       });

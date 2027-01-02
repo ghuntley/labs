@@ -100,7 +100,7 @@ function thinHaze(root) {
 function guest(V) {
   const g = new THREE.Group(), S = { V, R: V.R, root: g, def: {}, q: V.q, ups: [], t: 0, fb: isFallback(V.R), guest: true }, worn = new Map();
   import('./set.js').then(m => m.torches(S));
-  if (V.g?.setId === 'neb-core') shotRig(S, { key: '#cfe4ff', rim: '#70b8ff', k: 4, r: 7 });
+  if (V.g?.setId === 'neb-core') shotRig(S, { key: '#e4ecff', rim: '#70b8ff', k: 3, r: 6, at: 4 });
   let undo = null;
   if (V.g?.setId === 'lafayette') { shotRig(S, { key: '#fff0d8', rim: '#d8f0e0', k: 3, r: 4 }); if (!S.fb) undo = thinHaze(V.root); }
   const release = retain();

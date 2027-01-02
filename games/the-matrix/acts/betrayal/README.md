@@ -45,4 +45,5 @@ node tests/the-matrix/betrayal/trace.mjs <chapter>         # autoplay with timin
 node tests/the-matrix/betrayal/shots.mjs list.json out/    # batch captures
 node tests/the-matrix/betrayal/clutter.mjs neb-core        # regenerate clutter.js
 node --test tests/the-matrix/betrayal/play.test.mjs        # touch play and overlay placement
+node tests/the-matrix/betrayal/touch.mjs [--size 844x390]  # the same mechanics in a real browser
 ```

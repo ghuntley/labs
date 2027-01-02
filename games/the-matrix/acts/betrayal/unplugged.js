@@ -444,7 +444,7 @@ export default chapter({
       await scene(g, async () => {
         const e = eyeOf(A.dozer); drift(g, [e[0] + 0.5, 0.5, e[2] + 1.5], mix3(e, up(A.dozer.pos, 0.2), 0.3), { fov: 40 }); await pause(g, 1.6);
         // Leaning over the console in half light, he takes the call.
-        g.btr.rig = 1.5; g.sfx('beep');
+        g.btr.rig = 1.2; g.sfx('beep');
         cy.mode = 'fixed'; cy.place([1.5, 0, -5.3, -2.6]); bend(cy, 0.45); cy.ik = { handL: cy.at(-0.25, 1.05, 0.45) };
         const ce = eyeOf(cy);
         drift(g, [ce[0] - 1.0, ce[1] - 0.12, Math.max(-6.0, ce[2] - 0.45)], up(ce, -0.08), { fov: 32, roll: 0.06, dur: 5, push: 0.1 });

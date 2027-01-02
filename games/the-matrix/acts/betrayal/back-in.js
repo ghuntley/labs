@@ -163,13 +163,15 @@ export default chapter({
       const onT = () => single(T, [-0.3, 1.13, -0.3], 0.1);
       const onM = () => single(M, [0.2, 1.2, 0.95], -0.04, 38);
       const cover = id => ({ neo: onNeo, trinity: onT, morpheus: onM })[g.lineDef(id).who]();
-      const talk = async (...ids) => { for (const id of ids) { cover(id); const w = g.lineDef(id).who; await say(g, id, { to: w === 'neo' ? T : neo }); } };
+      // Morpheus glances back over his inboard shoulder.
+      const back = [0.8, 1.25, -0.5];
+      const talk = async (...ids) => { for (const id of ids) { cover(id); const w = g.lineDef(id).who; await say(g, id, { to: w === 'neo' ? T : w === 'morpheus' ? back : neo }); } };
       g.cam.handheld = 0.25;
       await scene(g, async () => {
         neo.look([-8, 1.5, -0.5]);
         await shot(g, [0.25, 1.16, -0.95], [-6, 1.3, -0.2], { fov: 40, to: { pos: [0.3, 1.16, -0.5], look: [-6, 1.4, -1.6] }, dur: 2.4, aperture: 0.5, focus: 0.8 });
         g.sfx('car_pass');
-        onM(); await say(g, 'drive.1', { to: neo });
+        onM(); await say(g, 'drive.1', { to: back });
       }, { keepCamera: true });
 
       // Spot the places Neo remembers.

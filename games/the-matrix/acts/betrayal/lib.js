@@ -163,7 +163,7 @@ export async function cut(g, set, o = {}) {
   fresh(g);
 }
 // Shared sets, graded toward the act 3 footage: less haze, deeper shadows.
-const MOOD = { 'neb-core': { fill: { key: 0.25, rim: 0.7 }, vol: { density: 0.012 }, grade: { contrast: 1.18, balance: [0.86, 1.02, 1.1] } }, lafayette: { vol: { density: 0.004, lights: 0.5 }, fog: { density: 0.003 }, key: 0.09, grade: { contrast: 1.15, teal: 0.8 } } };
+const MOOD = { 'neb-core': { fill: { key: 0.2, rim: 0.6 }, grade: { contrast: 1.1, balance: [0.93, 1.0, 1.06] } }, lafayette: { vol: { density: 0.006, lights: 0.5 }, fog: { density: 0.003 }, key: 0.09, grade: { contrast: 1.1, teal: 0.8 } } };
 /** Reset per-beat prop data, which survives beat boundaries on the same set. */
 export function fresh(g) {
   for (const p of g.props.values()) if (!p.temp) p.data = { ...(g.setDef.props[p.id]?.data || {}) };

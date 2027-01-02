@@ -31,7 +31,8 @@ export function shotRig(S, o) {
     if (fig?.bones?.head) fig.bones.head.getWorldPosition(at); else at.fromArray(eyeOf(subj));
     f.set(at.x - C.pos[0], 0, at.z - C.pos[2]); if (f.lengthSq() < 1e-4) f.set(0, 0, 1); f.normalize();
     side.set(-f.z * flip, 0, f.x * flip);
-    const k = g.btr?.rig ?? 1;
+    // Follow the exposure partway, so faces keep the same modelling in dark and bright sets.
+    const k = (g.btr?.rig ?? 1) * Math.min(1.5, Math.max(0.4, Math.sqrt((o.at || 3) / (S.R.exposure || 3))));
     key.position.copy(at).addScaledVector(f, -0.7).addScaledVector(side, 1.3); key.position.y += 0.8;
     rim.position.copy(at).addScaledVector(f, 1.1).addScaledVector(side, -0.9); rim.position.y += 0.7;
     key.target.position.copy(at); rim.target.position.copy(at);
