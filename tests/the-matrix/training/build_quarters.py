@@ -2,10 +2,10 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ship import *
 
 k = shipkit('neb-quarters', 21, clear_=0.6)
-m = mats()
-wall = L('metal_painted', 'cell', tint='#72705f', grime=0.8, macro=0.7, wear=0.6)
-sheet = L('fabric', 'sheet', tint='#a8a496')
-blanket = L('fabric', 'blanket', tint='#6a4a3a')
+m = wornmats(k, '#5e625e', '#5a5e54')
+wall = SC('hull', 'cell', tint='#6a6a60', macro=0.6, scale=0.8)
+sheet = L('fabric', 'sheet', tint='#8a887e', grime=0.4)
+blanket = L('fabric', 'blanket', tint='#5a4638', grime=0.3)
 H = 2.6
 
 
@@ -15,7 +15,6 @@ def frame(w, h, y=0.1, d=0.06):
     o2 = rrect(w - 0.03, h - 0.03, 0.24)
     k.loft(m['dark'], [R(o, 0), R(o, d - 0.015), R(o2, d), R(i, d + 0.02), R(i, 0)], smooth=False, caps=False)
     # the field inside the frame is split into plates
-    plating(k, wall, -w / 2 + 0.1, y + 0.1, w / 2 - 0.1, y + h - 0.1, 0, (0.8, 0.85), 0.012, 0.008, 0.5)
     for a, b in o[::2]: k.rod(m['steel'], (a * .96, b * .96 + y + h / 2, d), (a * .96, b * .96 + y + h / 2, d + .02), 0.014, 5)
 
 
@@ -28,6 +27,8 @@ def shellwall(l):
         clamp(k, m['dark'], (x, H - 0.15, 0.1), (1, 0, 0), 0.05, (x, H - 0.15, 0))
         clamp(k, m['dark'], (x + .4, H - 0.3, 0.06), (1, 0, 0), 0.025, (x + .4, H - 0.3, 0))
     for s in (-1, 1): gusset(k, m['dark'], s * (l / 2 - 0.05), H, 0, 0.25, 0.03, flip=True)
+    stains(k, -l / 2 + .4, l / 2 - .4, 0.5, 2.0, 0, 4)
+    swag(k, m['hanks'], (-l / 2 + .2, H - .2, 0.14), (-0.2, H - .2, 0.14), 0.18, 3, 0.03, 0.009)
 
 
 # ---- cell
@@ -37,12 +38,12 @@ for z in (-1.2, 0, 1.2): k.box(m['dark'], 0, H - 0.06, z, 4, 0.12, 0.1)
 k.box(m['grate'], 0.4, 0.005, 0.2, 1.2, 0.01, 1.6)
 for s in (-1, 1):
     k.box(m['dark'], 0.4 + s * 0.62, 0.008, 0.2, 0.04, 0.016, 1.68); k.box(m['dark'], 0.4, 0.008, 0.2 + s * 0.82, 1.2, 0.016, 0.04)
-ceiling(k, wall, -2, -2, 2, 2, H, cell=(1.0, 1.2), stagger=0)
+overhead(k, m, -1.9, -1.9, 1.9, 1.9, H - 0.1, 5, 0.14)
 for z in (-1.2, 0, 1.2):
     for s in (-1, 1): gusset(k, m['dark'], s * 2, H - 0.1, z, 0.3, 0.03, -s * PI / 2, True)
 # a grille in the ceiling lets a little light down
 with k.at(0.8, H - 0.016, -0.6, pitch=PI / 2):
-    recess(k, m['dark'], 0, 0, 0, 0.8, 0.7, 0.05, 0.04, E('grille', '#b4d4dc', 1.2))
+    recess(k, m['dark'], 0, 0, 0, 0.8, 0.7, 0.05, 0.04, E('grille', '#b4d4dc', 0.8))
     for i in range(7): k.box(m['dark'], -0.3 + i * 0.1, 0, 0.02, 0.03, 0.62, 0.03)
 with k.at(-2, 0, 0, PI / 2):  # behind the bunk; local +x = -z
     shellwall(4); 
@@ -107,10 +108,11 @@ with k.at(2, 0, 0, -PI / 2):
         decal(k, 'vent', 1.3 + s * .2, 0.35, 0.43, 0.22)
     decal(k, 's_num', 1.1, 1.3, 0.43, 0.16); decal(k, 'label', 1.5, 1.35, 0.43, 0.12)
     k.blk(m['dark'], 1.3, 1.9, 0.22, 0.84, 0.03, 0.46, bev=0.008)
-    k.rbox(m['cloth2'], 0.2, 1.3, 0.12, 0.5, 0.9, 0.12, 0.05, 2)
-    # sleeves, collar and a rail of hooks
-    for s in (-1, 1): k.rbox(m['cloth2'], 0.2 + s * 0.27, 1.25, 0.12, 0.12, 0.7, 0.11, 0.05, 2, roll=s * 0.08)
-    k.rbox(m['cloth2'], 0.2, 1.76, 0.12, 0.26, 0.08, 0.14, 0.03, 2)
+    # a coat slumping off its hook
+    with k.at(0.2, 1.8, 0.1, pitch=PI / 2):
+        cushion(k, m['cloth2'], [(0, .06, -.03, .03), (.06, .16, -.06, .06), (.18, .24, -.07, .08), (.5, .23, -.07, .09), (.95, .26, -.06, .08), (1.0, .25, -.04, .05)], 14, 2.5)
+        for s in (-1, 1):
+            with k.at(s * .25, 0, .15, yaw=s * .06): cushion(k, m['cloth2'], [(0, .05, -.05, .05), (.1, .065, -.06, .06), (.6, .05, -.05, .05), (.64, .04, -.04, .04)], 8, 2.2)
     plate(k, m['dark'], 0.2, 1.8, 0.012, 0.8, 0.07, 0.015)
     decal(k, 'switches', -0.5, 1.24, 0.1, 0.22); decal(k, 'warn', -0.5, 1.7, 0.012, 0.16)
     junction(k, m, -1.4, 1.4, 0, 0.3, 0.4, 0.6)
@@ -125,7 +127,7 @@ with k.at(-1.0, 0, 2.0, PI):
     crate(k, m, 0.4, 0, 0.3, (0.8, 0.5, 0.5)); k.rbox(blanket, 0.4, 0.58, 0.3, 0.6, 0.16, 0.4, 0.06, 2)
     k.box(m['steel'], -0.5, 1.5, 0.02, 0.4, 0.55, 0.02)
     recess(k, m['dark'], -0.5, 1.5, 0, 0.48, 0.63, 0.04, 0.04)
-    plating(k, wall, -1.0, 0.1, 1.0, 2.5, 0, (1.0, 1.2), 0.014, 0.008, 0)
+    stains(k, -0.7, 0.7, 0.6, 2.0, 0, 2)
     decal(k, 'leak', 0.5, 1.9, 0.012, 0.9); decal(k, 'note', 0.1, 1.3, 0.012, 0.25, roll=0.1)
 # chair
 with k.at(1.3, 0, -1.3, -0.6):
@@ -139,20 +141,20 @@ with k.group('prop_bed', origin=(-1.3, 0, -0.5)):
         k.blk(m['steel'], 0, 0.3, 0, 1.0, 0.1, 2.15, bev=0.015)
         for i in range(12): k.rod(m['black'], (0.5, 0.35, -0.95 + i * .17), (0.505, 0.35, -0.95 + i * .17), 0.02, 8)
         k.rbox(sheet, 0, 0.45, 0, 0.94, 0.11, 2.05, 0.04)
-        k.rbox(sheet, 0, 0.56, -0.78, 0.6, 0.13, 0.36, 0.06)
+        pillow(k, sheet, 0, 0.56, -0.78, 0.38, 0.14, 0.62, 0.9, 12, 6, yaw=PI / 2)
         with k.at(0.4, 0, 0, PI / 2):
             for i in range(3):
                 plate(k, m['olive'], -0.62 + i * 0.62, 0.15, 0, 0.56, 0.22, 0.012)
                 handle(k, m['steel'], -0.62 + i * 0.62, 0.17, 0.012, 0.14, 0.02)
-        k.grid(blanket, lambda u, v: (-0.47 + u * 0.97 + max(0, u - .9) * 0.3, 0.515 + 0.03 * math.sin(u * 9 + v * 5) * math.sin(v * PI) + 0.02 - max(0, u - .9) * 2.5, 0.15 + v * 0.85), 14, 10)
+        k.grid(blanket, lambda u, v: (-0.47 + u * 0.97 + max(0, u - .9) * 0.3, 0.52 + (0.035 + 0.05 * n3(u * 3, v * 3, 1.7)) * math.sin(v * PI) * (1 - sstep(.8, .95, u)) + 0.01 - max(0, u - .9) * 2.5, 0.15 + v * 0.85), 22, 18)
 with k.group('prop_door', origin=(0.8, 0, 2.1)):
     with k.at(0.8, 0.05, 2.1): hatch_door(k, m, 1.1, 2.2)
 
 # ---- corridor
 k.span(m['grate'], -10.1, -0.1, 2.2, 10.1, 0, 4.3)
 k.span(m['hull'], -10.1, H, 2.2, 10.1, H + .1, 4.3)
-k.span(m['hull'], -10.1, 0, 4.2, 10.1, H, 4.3)
-k.span(m['hull'], -10.1, 0, 2.1, -2.1, H, 2.2); k.span(m['hull'], 2.1, 0, 2.1, 10.1, H, 2.2)
+k.span(m['skin'], -10.1, 0, 4.2, 10.1, H, 4.3)
+k.span(m['skin'], -10.1, 0, 2.1, -2.1, H, 2.2); k.span(m['skin'], 2.1, 0, 2.1, 10.1, H, 2.2)
 for s in (-1, 1):
     k.span(m['hull'], s * 10, 0, 2.2, s * 10.1, H, 4.2)
     hatch(k, m, s * 10, 0, 3.2, 1.1, 2.1, -s * PI / 2)
@@ -174,7 +176,14 @@ for z, y, r, mt in ((2.75, 2.4, 0.07, m['steel']), (2.95, 2.42, 0.04, m['copper'
     for i in range(7): flange(k, m['dark'], (-9 + i * 3, y, z), (1, 0, 0), r)
 for i in range(10):
     for c in range(2): k.cable(k.pick([m['rubber'], m['cable']]), (-10 + i * 2, 2.45, 3.3 + c * .1), (-8 + i * 2, 2.45, 3.3 + c * .1), k.rand(.1, .25), 0.015, 6, 4)
-for x in (-8, -4, 0, 4, 8): caged(k, m, x, 2.0, 4.2, PI, m['warm'] if abs(x) == 4 else m['tube'])
+for x in (-8, -4, 0, 4, 8): caged(k, m, x, 2.0, 4.2, PI, m['tube'])
+for i in range(10):
+    x = -10 + i * 2
+    swag(k, m['hanks'], (x, 2.46, 2.45), (x + 2, 2.46, 2.5), k.rnd(.12, .25), 4, 0.05, 0.011)
+    swag(k, m['hanks'], (x, 2.46, 3.95), (x + 2, 2.46, 3.9), k.rnd(.12, .25), 4, 0.05, 0.011)
+with k.at(0, 0, 4.2, PI): stains(k, -9.5, 9.5, 0.6, 1.9, 0, 12)
+with k.at(-6, 0, 2.2): stains(k, -3.5, 3.5, 0.6, 1.9, 0, 5)
+with k.at(6, 0, 2.2): stains(k, -3.5, 3.5, 0.6, 1.9, 0, 5)
 for x in (-1.0 - 4, 3.0):
     k.box(m['dark'], x, 1.3, 2.26, 0.5, 0.7, 0.12, 0.01); k.box(m['red'], x + .15, 1.55, 2.325, 0.04, 0.04, 0.01)
     k.pipe(m['steel'], [(x, 1.65, 2.26), (x, 2.3, 2.26), (x, 2.4, 2.7)], 0.02, 6)
@@ -194,16 +203,13 @@ for x, z, yaw in ((7, 2.2, 0), (-7, 4.2, PI), (-3, 4.2, PI), (5, 4.2, PI)):
         hullwall(k, m, 1.8, 0.4, 2.3, [m['hull'], m['hull'], m['olive']], ('s_deck', 's_o2', 's_core', 's_bay'), (0.9, 0.95), 0.8)
 for x in (-7, -3, 5, 9):
     for s in (-1, 1): decal(k, k.any(['leak', 'rust']), x + s * 0.78, 1.6, 2.2, 0.3, 1.2)
-    strip(k, 'hazard', (x - 0.6, 2.5), (x + 0.6, 2.5), 0.12)
 for x in (-5, 1, 7):
-    strip(k, 'hazard', (x - 0.6, 3.9), (x + 0.6, 3.9), 0.12)
     with k.at(x, 0, 4.2, PI):
         for s in (-1, 1): decal(k, k.any(['leak', 'rust']), s * 0.78, 1.6, 0, 0.3, 1.2)
 ceiling(k, [m['hull'], m['dark']], -10, 2.2, 10, 4.2, H, cell=(2.0, 1.0), stagger=0)
 for i in range(-9, 10, 2): k.box(m['dark'], i, 0.006, 3.2, 0.05, 0.012, 2.0)
 floormarks(k, 14, (-9, 2.7, 9, 3.7), 0.012, size=(0.7, 1.2))
 floormarks(k, 5, (-0.4, -1.2, 1.4, 1.4), 0.012, ('scuff', 'grime'), (0.6, 1.1))
-strip(k, 'hazard', (0.25, 1.75), (1.35, 1.75), 0.12)
 # loose gear in the corners
 with k.detail(2, name='clutter'):
     coil(k, m['rubber'], -1.65, 0, 1.0, 0.18)
