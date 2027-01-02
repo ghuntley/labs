@@ -6,13 +6,21 @@ import { load, halos, autoAnimate, texMaterial, bare, envMap, sprite, shaft } fr
 const opts = p => ({ ...(p?.data || {}), ...(p || {}) });
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 
+// The view calls userData.set(prop.data) once and userData.update(dt, prop.data, prop) every frame.
+// Models created directly with V.model animate themselves until someone calls update.
 function wire(V, root, st, tick, o) {
-  const auto = autoAnimate(V, root, dt => { if (o.g && o.data) read(o.data); tick(dt); });
+  const defaults = { ...st };
+  let src = o.g && o.data ? o.data : null;
   const read = s => { if (s) for (const k in st) if (s[k] !== undefined) st[k] = s[k]; };
+  const auto = autoAnimate(V, root, dt => { read(src); tick(dt); });
   read(o);
   root.userData.state = st;
-  root.userData.set = s => { read(s); return root; };
-  root.userData.update = (dt, s) => { auto.manual(); if (o.g && o.data) read(o.data); read(s); tick(dt); };
+  root.userData.set = s => {
+    // A cached set hands the same model a fresh prop: start again from the defaults.
+    if (src && s && s !== src) { Object.assign(st, defaults); src = s; read(s); tick(0); } else read(s);
+    return root;
+  };
+  root.userData.update = (dt, s, prop) => { auto.manual(); if (prop?.data) src = prop.data; if (s) read(s); else read(src); tick(dt); };
   tick(0);
 }
 

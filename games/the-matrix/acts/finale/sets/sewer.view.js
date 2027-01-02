@@ -1,5 +1,5 @@
 import * as THREE from '../../../vendor/three.module.min.js';
-import { load, halos, shaft, bareEnv, envMap, drive, fin } from '../view/kit.js';
+import { load, halos, shaft, bareEnv, envMap, fin } from '../view/kit.js';
 import { mist, water, fall, arcs, shell } from '../view/atmos.js';
 
 export async function build(ctx) {
@@ -42,10 +42,11 @@ export async function build(ctx) {
   const shipObj = () => V.props.get('ship')?.obj;
 
   return {
-    noPlaceholders: true, fx,
+    noPlaceholders: true, fx, cache: true,
+    resume() { fx.F = undefined; },
     hooks: { emp(a = {}) { fx.emp = 0; fx.at = a.pos || shipObj()?.position.toArray() || [0, 0, 0]; } },
     update(dt, rdt, g) {
-      t += dt; drive(V, dt);
+      t += dt;
       for (const o of live) o.userData.update(dt);
       const s = shipObj(), pw = s?.visible ? (s.userData.state?.power ?? 1) : 0;
       if (s) glowL.position.set(s.position.x, s.position.y - 7, s.position.z);

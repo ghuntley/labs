@@ -266,8 +266,6 @@ export function canvasTex(w, h, draw) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.userData.redraw = fn => { fn(x, w, h); t.needsUpdate = true; }; return t;
 }
 
-// Advance every self-animating model bound to a prop.
-export function drive(V, dt) { for (const e of V.props.values()) e.obj.userData.update?.(dt); }
 // Per-beat presentation state written by the simulation (see ../lib/stage.js).
 export const fin = g => (g.fin && g.fin.gen === g.gen ? g.fin : EMPTY);
 const EMPTY = {};
