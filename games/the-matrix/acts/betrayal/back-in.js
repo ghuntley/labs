@@ -303,7 +303,9 @@ export default chapter({
         const k = g.prop('knob').pos;
         await shot(g, [k[0] + 0.12, k[1] + 0.06, k[2] - 0.4], k, { fov: 30, to: { pos: [k[0] + 0.06, k[1] + 0.03, k[2] - 0.25] }, dur: 1.0, aperture: 0.8 });
         P.show(true); g.sfx('door_open', { pos: k });
-        drift(g, [0.1, UP + 1.65, 27.4], [-0.5, UP + 1.45, 30.8], { fov: 42 });
+        // Between their shoulders, so the priestess is seen in the doorway.
+        neo.stopAnim(); neo.place([-0.95, UP, 29.0, 0.4]); M.place([0.15, UP, 28.6, -0.4]); neo.look(P); M.look(P);
+        drift(g, [-0.45, UP + 1.65, 26.8], [-0.5, UP + 1.45, 30.8], { fov: 36, push: 0.08 });
         await door.to({ state: 1 }, sec(g, 1.1));
         await say(g, 'door.2', { to: neo });
         await g.fadeOut(sec(g, 0.6));

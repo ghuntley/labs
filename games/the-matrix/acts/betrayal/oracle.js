@@ -117,7 +117,7 @@ export default chapter({
         // The boy's spoon folds over in front of him.
         boy.hold(null); boy.data.glance = false; boy.data.fidget = false; boy.look(local(eyeOf(boy), boy.yaw, 0.08, -0.08, 0.4));
         insert(boy, { ang: 0.1, d: 1.0, lift: 0.15, fov: 20, sx: 0.4, sy: 0.25, ap: 0.1, spoon: { dist: 0.6, x: -0.35, y: 0.3, size: 0.56, back: true, turn: 0.7, bend: [-0.6, 0, 0.8], max: 2.3, hold: 0.6, see: [-1.0, 1.4, -1.5], span: 80 },
-          tall: { sx: 0.2, sy: 0.45, fov: 24, spoon: { x: -0.1, y: 0.0, size: 0.28 } } });
+          tall: { sx: 0.2, sy: 0.5, fov: 24, spoon: { x: 0.1, y: -0.05, size: 0.26 } } });
         await pause(g, 0.4);
         g.sfx('spoon'); await sp.to({ state: 1 }, sec(g, 1.4)); await pause(g, 0.5); await sp.to({ state: 0 }, sec(g, 0.6));
         neo.show(true); boy.look(null);
@@ -141,13 +141,13 @@ export default chapter({
       const E = eyeOf(neo);
       const beside = (o = {}) => { neo.look(local(E, neo.yaw, 0.1, -0.04, 0.6)); insert(neo, { ang: -0.12, d: 1.25, fov: 12, sx: 0.28, sy: 0.02, ap: 0.06, ...o,
         spoon: { dist: 0.8, x: -0.55, y: 0.22, size: 0.62, back: true, turn: -0.4, tilt: 0.1, bend: [-0.3, 0, 1], max: 0.7, hold: 0.8, see: 'spoonboy', span: 0.7, glint: 1 },
-        tall: { sx: 0.25, sy: 0.3, fov: 20, spoon: { x: -0.5, y: -0.05, size: 0.3 } } }); };
+        tall: { sx: 0.2, sy: 0.4, fov: 20, spoon: { x: -0.45, y: -0.2, size: 0.28 } } }); };
       const within = () => { neo.look(local(E, neo.yaw, 0, -0.05, 0.4)); insert(neo, { ang: 2.9, d: 0.05, fov: 30, ap: 0.6, focus: 0.4,
         spoon: { x: 0.15, y: 0.25, size: 0.62, turn: -0.2, bend: [-0.8, 0, 0.6], max: 1.3, hold: 0.7, see: 'neo', hide: 'neo' },
         tall: { spoon: { x: 0.15, y: 0.15, size: 0.36 } } }); };
       const folding = () => { neo.look(local(E, neo.yaw, 0, -0.05, 0.4)); boy.look(E); insert(boy, { ang: 0.15, d: 1.05, lift: 0.22, fov: 20, sx: 0.5, sy: 0.05, ap: 0.1,
         spoon: { dist: 0.6, x: -0.42, y: 0.12, size: 0.62, turn: 0.6, tilt: -0.1, bend: [-1, 0, 0.5], base: 0.4, max: 1.3, hold: 0.15, see: 'neo', hide: 'neo' },
-        tall: { sx: 0.3, sy: 0.35, fov: 24, spoon: { x: -0.15, y: -0.12, size: 0.3 } } }); };
+        tall: { sx: 0.3, sy: 0.45, fov: 24, spoon: { x: -0.15, y: -0.15, size: 0.28 } } }); };
       // Cooler, harder light for the close work, as in the film.
       g.look(g.lookId, { fill: { key: 0.5, rim: 0.6, color: '#e8f0f0', rimColor: '#f0f4e8' }, grade: { sat: 0.8, contrast: 1.15, strength: 0.3, balance: [0.92, 1.03, 0.98] } });
       let view = 0;

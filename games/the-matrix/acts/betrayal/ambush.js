@@ -1,9 +1,9 @@
 // Chapter 18: Déjà Vu (4666–4878 s).
 import lines from './lines/ambush.js';
-import { TUNE, talk, COAT, SHIP, castOf, chapter, hero, npc, crew, seat, walk, run, face, up, sec, pause, scene, shot, drift, frame, around, ask, say, radio, cut, sfx, impact, slow, glitch, caption, award, secret, ring, fire, optional, deck, tankShot, bodyShot, kit, clearSpot, spots, lastStand, revive, ease, aim, consoleShot } from './lib.js';
+import { TUNE, talk, COAT, SHIP, castOf, chapter, hero, npc, crew, seat, walk, run, face, up, sec, pause, scene, shot, drift, frame, around, ask, say, radio, cut, sfx, impact, slow, glitch, caption, award, secret, ring, fire, optional, deck, tankShot, bodyShot, kit, clearSpot, spots, lastStand, revive, ease, aim, consoleShot, mark, isTall } from './lib.js';
 import { lookAround, scan, patrols, sneak } from './play.js';
 import { D } from './draw.js';
-import { yawTo } from '../../core/util.js';
+import { local, yawTo } from '../../core/util.js';
 
 const lin = t => t;
 /** The black cat crosses the doorway and shivers halfway. Identical every time. */
@@ -36,7 +36,7 @@ export default chapter({
         M.show(false);
         await shot(g, M.at(0.04, 1.3, 0.1), on(0, 0.2), { fov: 44, to: { pos: M.at(0.02, 1.4, 0.2), look: on(0, 0.34) }, dur: 2.4, aperture: 0.2 });
         M.show(true); fold.data.by = M.id;
-        drift(g, M.at(1.3, 1.25, 1.7), M.at(0, 0.95, 0.15), { fov: 38 });
+        drift(g, M.at(1.3, 1.25, 1.7), M.at(0, 0.95, 0.15), { fov: 38, fit: 1.2 });
         await pause(g, 1.4);
       }, { keepCamera: true });
       g.banner('Mouse', 'Room 1313, Hotel Lafayette', 2.5);
@@ -236,12 +236,15 @@ export default chapter({
       A = crew(g, COAT, { cypher: 'a_win', morpheus: 'a1', trinity: 'a2', apoc: 'a3', switch: 'a5' });
       g.music('tension', { level: 0.6 });
       await scene(g, async () => {
-        A.cypher.place([-8.7, 0, 8.6, -1.57]);
+        A.cypher.place([-8.7, 0, 8.6, -1.57]); A.switch.place([-5.2, 0, 6.6, -1.3]);
         drift(g, [-7.3, 1.7, 6.6], [-9.4, 1.7, 8.2], { fov: 50, fit: 1.8 });
         A.cypher.anim('shove'); sfx(g, 'cloth'); await g.prop('drape').to({ state: 1 }, sec(g, 0.5));
         g.sfx('boom_low'); await pause(g, 0.6);
-        A.cypher.turn(A.morpheus);
-        drift(g, [-8.6, 1.65, 9.6], [-6.2, 1.4, 7.8], { fov: 40, fit: [A.morpheus, A.trinity] });
+        // The crew gathered in front of the bricks.
+        const gc = [-8.9, 1.6, 9.3], gy = yawTo(gc, [-6.2, 0, 7.8]), wide = isTall(g) ? 0.8 : 1;
+        for (const [a, d, sx] of [[A.morpheus, 2.1, -0.28], [A.trinity, 2.5, 0.32], [neo, 3.6, 0.7], [A.apoc, 4.0, 0.02], [A.switch, 3.5, -0.7]]) { const p = mark(g, gc, gy, 42, d, sx * wide); a.place(p, yawTo(p, [-8.9, 0, 7.6])); }
+        A.cypher.place([-8.9, 0, 7.6], yawTo([-8.9, 0, 7.6], A.morpheus.pos)); A.cypher.turn(A.morpheus); A.morpheus.turn(A.cypher, true);
+        drift(g, gc, local(gc, gy, 0, -0.2, 3), { fov: 42, push: 0.06 });
         await say(g, 'bricked.1');
         for (const id of ['apoc', 'switch', 'trinity']) { A[id].hold('pistol'); A[id].anim('draw'); }
         g.sfx('cock');
