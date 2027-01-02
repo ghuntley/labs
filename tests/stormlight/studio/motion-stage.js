@@ -78,6 +78,15 @@
       await T.chapter(o.id, o.beat, { seed: 3 }); const m = T.m;
       T.until(() => m.phase === 'talk' || m.phase === 'play', 20); T.hold(true);
       const u = m.ui; if (u?.kind !== 'lines') throw new Error('no lines: ' + m.phase);
+      if (o.near) {
+        // hold the conversation right beside an obstacle
+        const L = m.w.L, p = m.w.p, list = L.solids.filter(q => new RegExp(o.near).test(q.model)), q = list[(o.k || 0) % Math.max(1, list.length)];
+        if (q) {
+          const a = Math.atan2(-q.x, -q.z) + (o.a || 0), d = q.r + 0.9, x = q.x + Math.sin(a) * d, z = q.z + Math.cos(a) * d;
+          for (const n of m.w.actors) if (n !== p && Math.hypot(n.x - p.x, n.z - p.z) < 9) { n.x += x - p.x; n.z += z - p.z; }
+          p.x = x; p.z = z; p.yaw = a + (o.turn ?? 1.6); V.clearActors(); V.cam.snap = true;
+        }
+      }
       const res = [];
       for (const i of o.lines) {
         u.i = Math.min(i, u.lines.length - 1); const [who, text] = u.lines[u.i];

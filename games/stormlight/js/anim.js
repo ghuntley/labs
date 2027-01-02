@@ -10,7 +10,7 @@ import { sample } from '../core/visemes.js';
 export const MOVE = {
   breathHz: 0.24, breathRad: 0.018, shiftEverySec: 9, shiftM: 0.022, shiftRate: 1.2,
   handLeadSec: 0.3, handTailSec: 0.45, handHz: 2.6, handDamp: 0.72, reachRate: 7, beatM: 0.07, beatLeadSec: 0.06,
-  nodRad: 0.065, shakeRad: 0.1, headRate: 9, browGain: 0.35, lipGain: 1.1, listenDelaySec: 0.35, listenNodRad: 0.08, awayRad: 0.16,
+  nodRad: 0.065, shakeRad: 0.1, browGain: 0.35, lipGain: 1.1, listenDelaySec: 0.35, listenNodRad: 0.08, awayRad: 0.16,
   chestShare: 0.3, lookMaxRad: 1.15, lookRate: 6,
   gaitFadeSec: 0.18, stopFadeSec: 0.22, warpMaxRad: 0.9, accelLean: 0.006, accelLeanMax: 0.16, bankGain: 0.035, bankMaxRad: 0.22,
   lockMaxM: 0.3, lockFadeSec: 0.12, lockRangeM: 22, flinchRad: 0.22, flinchHz: 3.2, coilRad: 0.12, stepDipM: 0.05,
@@ -19,7 +19,7 @@ export const MOVE = {
 const PAR = [-1, 0, 1, 2, 3, 4, 3, 6, 7, 8, 3, 10, 11, 12, 0, 14, 15, 16, 0, 18, 19, 20], N = 22;
 const V3 = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
 const q1 = Q(), q2 = Q(), q3 = Q(), q4 = Q(), v1 = V3(), v2 = V3(), v3 = V3(), v4 = V3(), v5 = V3(), v6 = V3(), m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4(), E = new THREE.Euler();
-const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), DOWN = new THREE.Vector3(0, -1, 0);
+const Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), DOWN = new THREE.Vector3(0, -1, 0);
 const smooth = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 const euler = (q, x, y, z) => q.setFromEuler(E.set(x, y, z, 'YXZ'));
 
@@ -119,7 +119,7 @@ export function enliven(fig, name = '', anims = null) {
   fig.anim = {
     rig: new Rig(fig), base: Array.from({ length: N }, Q), baseP: V3(), R, t: R() * 20, on: 0, name,
     hands: [0, 1].map(() => ({ w: 0, s: null, x: spring(), y: spring(), z: spring(), f: V3(), p: V3(), e: V3(), pose: null })),
-    car: [0.5, 0, 0, 0, 0], head: [spring(), spring(), spring()], body: [spring(), spring(), spring()], up: 0, shift: R() < 0.5 ? -1 : 1, shiftTo: 0, shiftT: 4 + R() * 6,
+    car: [0.5, 0, 0, 0, 0], head: [spring(), spring(), spring()], body: [spring(), spring()], up: 0, shift: R() < 0.5 ? -1 : 1, shiftTo: 0, shiftT: 4 + R() * 6,
     plan: null, planOf: null, anims, vel: V3(), last: null, acc: 0, bank: 0, warp: 0, yawWas: 0, moving: false, ground: true, near: true, feet: [0, 1].map(() => ({ on: false, at: V3(), off: V3(), w: 0 })), kick: [spring(), spring()], coil: 0, coilTo: 0, two: null, twoW: 0, look: null, lookYaw: 0, lookPitch: 0, listen: null, side: R() < 0.5 ? -1 : 1, arms: true,
   };
   fig.anim.shiftTo = fig.anim.shift; return fig.anim;
@@ -309,12 +309,12 @@ export const natural = (fig, anims, name) => { const g = measure(fig, anims, nam
 
 /**
  * Picks the gait and playback rate for moving at (vx, vz) while facing `yaw`.
- * `only` forces one clip. Returns { clip, rate, from } or null when standing.
+ * `only` forces one clip; `sideways` allows strafing and backing up. Returns { clip, rate, from } or null when standing.
  */
-export function stride(fig, anims, vx, vz, yaw, only) {
+export function stride(fig, anims, vx, vz, yaw, only, sideways = true) {
   const sp = Math.hypot(vx, vz), cur = fig.cur, rel = angDiff(yaw, Math.atan2(vx, vz));
   const nat = g => natural(fig, anims, g);
-  const clip = only || sideGait(rel, sp) || chooseGait(sp, nat, cur.name), g = measure(fig, anims, clip); if (!g) return null;
+  const clip = only || (sideways && sideGait(rel, sp)) || chooseGait(sp, nat, cur.name), g = measure(fig, anims, clip); if (!g) return null;
   const was = cur.c.speed ? cur.c : null;
   // keep step across a change of gait
   const from = was ? ((((cur.t * was.fps) / was.frames) % 1) + 1) % 1 * g.dur : g.dur * 0.92;
@@ -336,7 +336,7 @@ export function keepStep(fig, anims, dt) {
 export function strike(fig, clip, windup, total, quick) {
   const c = fig.anim.anims.clips[clip], S = { c: { hit: c.hit, pre: c.pre, len: (c.frames - 1) / c.fps }, t: 0, windup, total, quick };
   fig.play(clip, quick ? 0.05 : 0.12, { restart: true, from: strikeTime(S.c, 0, windup, total), speed: 0 });
-  fig.anim.blow = S; fig.cur.blow = S;
+  fig.cur.blow = S;
 }
 export function paceBlow(fig, dt) {
   const S = fig.cur.blow; if (!S) { fig.anim.coilTo = 0; return; }

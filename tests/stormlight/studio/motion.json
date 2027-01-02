@@ -20,5 +20,15 @@
   ["g5", "talk", { "id": "wor-040", "beat": 2, "lines": [0, 1, 3], "over": true }],
   ["g6", "talk", { "id": "wok-033", "beat": 4, "lines": [0, 1, 4], "over": true }],
   ["g7", "talk", { "id": "wok-025", "beat": 4, "lines": [1, 2, 3], "over": true }],
-  ["g8", "talk", { "id": "ob-058", "beat": 1, "lines": [0, 1, 2], "over": true }]
+  ["g8", "talk", { "id": "ob-058", "beat": 1, "lines": [0, 1, 2], "over": true }],
+  ["o1", "talk", { "id": "wor-017", "beat": 1, "lines": [0, 1, 2, 3], "near": "tree", "k": 0 }],
+  ["o2", "talk", { "id": "wor-017", "beat": 1, "lines": [0, 1, 2, 3], "near": "tree", "k": 3 }],
+  ["o3", "talk", { "id": "wor-037", "beat": 2, "lines": [0, 1, 2, 3], "near": "pillar", "k": 2 }],
+  ["o4", "talk", { "id": "wor-001", "beat": 1, "lines": [0, 1, 2, 3], "near": "mast", "k": 0 }],
+  ["o5", "talk", { "id": "wok-009", "beat": 2, "lines": [0, 1, 2, 3], "near": "tent|pavilion", "k": 1 }],
+  ["o6", "talk", { "id": "wor-040", "beat": 0, "lines": [0, 1, 2, 3], "near": "stall|statue", "k": 0 }],
+  ["o7", "talk", { "id": "ob-024", "beat": 1, "lines": [0, 1, 2, 3], "near": "column", "k": 3 }],
+  ["o8", "talk", { "id": "wok-026", "beat": 0, "lines": [0, 1, 2, 3], "near": ".", "k": 0 }],
+  ["o9", "talk", { "id": "wor-049", "beat": 1, "lines": [0, 1, 2, 3], "near": "table", "k": 1 }],
+  ["o10", "talk", { "id": "wor-i14", "beat": 1, "lines": [0, 1, 2, 3], "near": "tree", "k": 1 }]
 ]

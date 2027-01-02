@@ -87,3 +87,44 @@ test('every gait carries its own speed and the nearest one is chosen', async () 
     assert.ok(strikeTime(c, 0.6, 1, 1.6) > c.pre - 0.06);
   }
 });
+
+test('sight lines stop at real geometry', async () => {
+  const { Sight, SOLID, LEAF } = await import('../../games/stormlight/core/sight.js');
+  const S = new Sight(20, 20);
+  // a thin pole and a broad wall
+  S.add([0, 0, 5, 0.1, 0, 5, 0.1, 4, 5, 0, 0, 5, 0.1, 4, 5, 0, 4, 5], null);
+  S.add([-15, 0, -8, 15, 0, -8, 15, 6, -8, -15, 0, -8, 15, 6, -8, -15, 6, -8], null);
+  S.add([0, 0, 0, 2, 0, 0, 0, 2, 0], [0, 1, 2], [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 8, 1, 0, 1], LEAF);
+  const o = { x: 0.05, y: 1.5, z: 0 };
+  assert.ok(Math.abs(S.cast(o, { x: 0, y: 0, z: 1 }, 10) - 5) < 0.3);
+  assert.equal(S.cast({ x: 1, y: 1.5, z: 0 }, { x: 0, y: 0, z: 1 }, 10), 10);
+  assert.ok(Math.abs(S.cast({ x: -7, y: 3, z: 0 }, { x: 0, y: 0, z: -1 }, 12) - 8) < 0.3);
+  assert.equal(S.cast({ x: 8.5, y: 1.5, z: -3 }, { x: 0, y: 0, z: 1 }, 6, SOLID), 6);
+  assert.ok(S.cast({ x: 8.5, y: 1.5, z: -3 }, { x: 0, y: 0, z: 1 }, 6, LEAF) < 3.3);
+  assert.ok(!S.open(0, -8) && S.open(0, 0));
+});
+
+test('groups gather in a ring and know who is addressed', async () => {
+  const { gather, addressees, coverage, SHOTS } = await import('../../games/stormlight/core/stage.js');
+  const { makeLayout, free, ENV_IDS } = await import('../../games/stormlight/core/layout.js');
+  for (const env of ENV_IDS) for (const n of [1, 2, 3, 4]) {
+    const L = makeLayout(env, 2), p = { x: 0, z: 0, yaw: 1 }, G = gather(L, p, n, { seed: n });
+    assert.equal(G.at.length, n);
+    G.at.forEach((q, i) => {
+      assert.ok(free(L, q.x, q.z, 0.4), env); const d = Math.hypot(q.x, q.z); assert.ok(d > 1.2 && d < 4.5, `${env} ${d}`);
+      for (const r of G.at.slice(0, i)) assert.ok(Math.hypot(q.x - r.x, q.z - r.z) > 0.9);
+      // everyone faces inward
+      assert.ok(Math.cos(q.yaw - Math.atan2(G.c.x - q.x, G.c.z - q.z)) > 0.5);
+    });
+  }
+  const here = n => ['Kaladin', 'Adolin', 'Shallan'].includes(n);
+  assert.deepEqual(addressees([['', 'Wind.'], ['Adolin', 'Ready?'], ['Kaladin', 'Shallan, stay close.'], ['Shallan', 'Always.'], ['Syl', 'Hm.']], 'Kaladin', here), [null, 'Kaladin', 'Shallan', 'Kaladin', null]);
+  const prev = [], seen = new Set();
+  for (let i = 0; i < 40; i++) {
+    const k = coverage({ i, n: 40, text: 'Line ' + 'x'.repeat((i * 37) % 160), mood: moodCode(MOODS[i % MOODS.length][0], 2), group: 3, pair: true, prev, seed: 9 });
+    assert.ok(k.every(s => SHOTS[s])); prev.push(k[0]); seen.add(k[0]);
+  }
+  assert.ok(seen.size >= 5, [...seen].join());
+  assert.ok(prev.filter((s, i) => s === prev[i - 1]).length < 8);
+  assert.ok(!coverage({ i: 1, n: 3, text: 'Hello', pair: false, seed: 1 }).some(s => s === 'ots' || s === 'two'));
+});
