@@ -19,7 +19,7 @@ const PRESETS = {
   off: { auto: false }, none: { auto: false },
   seat: { seat: 'auto' }, table: { hands: { on: 'table' } }, desk: { hands: { on: 'table' } }, counter: { hands: { on: 'table' } },
   rail: { hands: { on: 'rail' } }, keys: { hands: { on: 'table', grip: 'keys', play: 'keys' } },
-  wheel: { hands: { on: 'wheel' } }, glass: { R: { on: 'wall' } },
+  wheel: { hands: { on: 'wheel' } }, glass: { R: { on: 'glass' } },
 };
 
 // Brings any accepted form of `s.touch` to one shape.
@@ -33,7 +33,7 @@ export function readTouch(t) {
 }
 const hand = h => (h == null || h === false ? null : Array.isArray(h) || h.isVector3 || h.isObject3D || typeof h === 'function' ? { at: h }
   : typeof h === 'string' ? (SURF.has(h) ? { on: h } : h.includes(':') ? { who: h.split(':')[0], part: h.split(':')[1] } : { at: h }) : h);
-const SURF = new Set(['table', 'rail', 'wall', 'wheel', 'auto', 'lap', 'ground']);
+const SURF = new Set(['table', 'rail', 'wall', 'glass', 'wheel', 'auto', 'lap', 'ground']);
 
 // Places on another body: [bone, x, y, z] in metres in that body's frame, for its left side.
 const PARTS = { shoulder: ['upperArm', 0.0, 0.07, 0], arm: ['foreArm', 0.03, 0.12, 0], elbow: ['foreArm', 0.04, 0, 0], hand: ['hand', 0, 0, 0], wrist: ['hand', 0, 0.06, -0.04],
@@ -248,10 +248,11 @@ export class Contact {
   onSurface(spec, sd, i, sh, p, n, f) {
     const K = this.fit, u = 1 / this.scale, sg = sd === 'L' ? 1 : -1, on = spec.on;
     if (on === 'lap') { this.chain(this.B['thigh' + sd], q1, a3); this.chain(this.B['shin' + sd], q1, b3); p.lerpVectors(a3, b3, 0.6); p.y += 0.09 * u; n.set(0, -1, 0); f.set(-sg * 0.2, 0, 1).normalize(); return true; }
-    if (spec.h != null && on !== 'wall') { // a stated height needs no search
+    const upright = on === 'wall' || on === 'glass';
+    if (spec.h != null && !upright) { // a stated height needs no search
       p.set(sg * (spec.spread ?? 0.2) * u, spec.h * u, (spec.fwdM ?? spec.d ?? 0.4) * u); n.set(0, -1, 0); f.set(-sg * 0.25, 0, 1).normalize(); return true;
     }
-    if (on === 'wall' && spec.d != null) { p.set(sg * (spec.spread ?? 0.2) * u, (spec.h ?? sh.y * this.scale - 0.1) * u, spec.d * u); n.set(0, 0, 1); f.set(0, 1, 0); return true; }
+    if (upright && spec.d != null) { p.set(sg * (spec.spread ?? 0.2) * u, (spec.h ?? sh.y * this.scale - 0.1) * u, spec.d * u); n.set(0, 0, 1); f.set(0, 1, 0); return true; }
     if (!this.surfacesNear()) return false;
     const key = `${on}${K.gen}:${this.root.rotation.y.toFixed(2)}:${this.curName}`, M = (K.memo['h' + i] ||= { p: V(), n: V(), f: V() });
     if (M.key !== key || M.spec !== spec) {
@@ -266,9 +267,10 @@ export class Contact {
           M.p.set(x, y2 + 0.012 * u, z); M.n.set(0, -1, 0); M.f.set(-sg * (on === 'rail' ? 0.1 : 0.3), on === 'rail' ? -0.3 : -0.05, 1).normalize(); M.ok = true; break;
         }
       }
-      if (!M.ok && (on === 'wall' || on === 'auto')) {
+      if (!M.ok && (upright || on === 'auto')) {
         c3.set(x, sh.y - 0.12 * u, 0); b3.set(0, 0, 1);
-        if (this.probe(c3, b3, 1.0 * u, M.p, n3) >= 0) { M.p.addScaledVector(n3, 0.01 * u); M.n.copy(n3).negate(); M.f.set(-sg * 0.15, 1, 0).normalize(); M.ok = true; }
+        const P = on === 'glass' ? this.world.patch(K.at.x, K.at.y + 0.9, K.at.z, 1.3, 1.5, 1.3, null, 'glass') : K.patch;
+        if (this.probe(c3, b3, 1.0 * u, M.p, n3, P) >= 0) { M.p.addScaledVector(n3, 0.01 * u); M.n.copy(n3).negate(); M.f.set(-sg * 0.15, 1, 0).normalize(); M.ok = true; }
       }
       if (on === 'wheel') {
         // the nearest thing before the chest

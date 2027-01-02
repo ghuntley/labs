@@ -76,7 +76,7 @@ A hand target is a world point `[x, y, z]`, an actor, thing or mark id, `'actor:
 | Field | Meaning |
 | --- | --- |
 | `at` | World point, id, Object3D, or `fn(fig, s)`. `local: true` reads `at` in the body's own frame (x to its left, y up, z ahead). `anchor` names an anchor of a prop. |
-| `on` | `table rail wall wheel lap ground auto`: found in the built set. `h` and `d` state height and distance instead. |
+| `on` | `table rail wall glass wheel lap ground auto`: found in the built set. `h` and `d` state height and distance instead. |
 | `who`, `part`, `side` | Another actor. Parts: `shoulder arm elbow hand wrist chest back cheek head brow neck waist knee hip`, or any bone. `shoulderL` picks a side. |
 | `wheel` | `{ at, r, tilt, turn }` for a steering wheel. |
 | `grip` | `flat rest grip fist point pinch keys open hold`. |

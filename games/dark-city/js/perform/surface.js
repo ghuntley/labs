@@ -14,18 +14,21 @@ function solidLook(m) {
 }
 
 // Panes a back can lean on, though hands and eyes pass them by.
-const pane = m => !!m && !Array.isArray(m) && m.visible !== false && m.transparent && m.blending !== THREE.AdditiveBlending && !m.isShaderMaterial && /glass|pane|window/i.test(m.name || '');
+const clear = m => !!m && !Array.isArray(m) && m.visible !== false && m.transparent && m.blending !== THREE.AdditiveBlending && !m.isShaderMaterial;
+const pane = m => clear(m) && /glass|pane|window/i.test(m.name || '');
+// When a hand is sent to glass by name, any clear sheet will do.
+const sheet = m => clear(m) && !m.map && m.opacity > 0.01;
 
 // Every mesh under `root` a body could rest on.
 export class Surfaces {
   // `street` is the city's furniture ({ list: [{ x, y, z, yaw, K }] }), whose instances follow the camera.
   constructor(root, skip = [], street = null) {
     this.street = street?.list || [];
-    this.root = root; this.list = []; this.props = []; this.loose = []; this.panes = []; this.skip = new Set(skip.filter(Boolean)); this.budget = Infinity;
+    this.root = root; this.list = []; this.props = []; this.loose = []; this.panes = []; this.sheets = []; this.skip = new Set(skip.filter(Boolean)); this.budget = Infinity;
     this.scan();
   }
   scan() {
-    this.list.length = 0; this.props.length = 0; this.loose.length = 0; this.panes.length = 0;
+    this.list.length = 0; this.props.length = 0; this.loose.length = 0; this.panes.length = 0; this.sheets.length = 0;
     this.root.updateMatrixWorld(true);
     const walk = (o, moving) => {
       const u = o.userData;
@@ -40,7 +43,10 @@ export class Surfaces {
       } else if (o.isMesh && !o.isSkinnedMesh && !o.isBatchedMesh && A && (A.array || A.data?.array) && !u.noBake && !u.decal) {
         // copies a set moves about itself, and window glass, are looked at only when asked for
         if (o.isInstancedMesh && u.dynamic && o.count <= 1500 && solidLook(o.material)) { if (!g.boundingBox) g.computeBoundingBox(); if (g.boundingBox.getSize(S3).length() > 0.5) this.loose.push(o); }
-        else if (!o.isInstancedMesh && pane(o.material)) { if (!g.boundingBox) g.computeBoundingBox(); if (!g.boundingBox.isEmpty()) this.panes.push({ o, b: g.boundingBox.clone().applyMatrix4(o.matrixWorld) }); }
+        else if (!o.isInstancedMesh && (pane(o.material) || sheet(o.material))) {
+          if (!g.boundingBox) g.computeBoundingBox();
+          if (!g.boundingBox.isEmpty()) { const e = { o, b: g.boundingBox.clone().applyMatrix4(o.matrixWorld) }; this.sheets.push(e); if (pane(o.material)) this.panes.push(e); }
+        }
       }
       for (const c of o.children) walk(c, moving);
     };
@@ -49,7 +55,7 @@ export class Surfaces {
   }
   shown(o) { for (; o && o !== this.root; o = o.parent) if (!o.visible) return false; return !!o; }
 
-  // Triangles inside a world box, in world space. `more` adds 'loose' copies or 'panes'.
+  // Triangles inside a world box, in world space. `more` adds 'loose' copies, 'panes' or any 'glass'.
   patch(cx, cy, cz, rx, ry, rz, only = null, more = null) {
     const P = new Patch(cx - rx, cy - ry, cz - rz, cx + rx, cy + ry, cz + rz);
     if (only) { only.updateWorldMatrix(true, true); only.traverse(o => { if (o.isMesh && !o.isSkinnedMesh && o.geometry?.attributes?.position && !o.userData.fx && solidLook(o.material)) this.take(P, o); }); return P.done(); }
@@ -61,7 +67,7 @@ export class Surfaces {
       if (!e.moving) this.take(P, e.o, e); else { const n0 = P.n; this.take(P, e.o, e); if (P.n > n0) P.moving = true; }
     }
     if (more === 'loose') for (const o of this.loose) if (this.shown(o)) { o.updateWorldMatrix(true, false); this.take(P, o); }
-    if (more === 'panes') for (const e of this.panes) {
+    if (more === 'panes' || more === 'glass') for (const e of more === 'glass' ? this.sheets : this.panes) {
       const b = e.b; if (b.max.x < P.x0 || b.min.x > P.x1 || b.max.y < P.y0 || b.min.y > P.y1 || b.max.z < P.z0 || b.min.z > P.z1 || !this.shown(e.o)) continue;
       this.take(P, e.o, e);
     }

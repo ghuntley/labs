@@ -188,3 +188,10 @@ test('feet on stairs stand on the treads and ignore a slab beneath them', async 
   assert.equal((await run(true)).treads, true);
   const bare = await run(false); assert.equal(bare.treads, false); assert.ok(bare.drop > -0.1, `drop ${bare.drop}`);
 });
+
+test('a hand sent to glass finds a clear pane', async () => {
+  const W = await H.set([FLOOR]); const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.05, depthWrite: false }));
+  m.position.set(0, 1.2, 0.5); W.root.add(m); H.perform.rescan();
+  const r = await W.put('john', [0, 0, 0], 0, { touch: 'glass' }); W.step(1);
+  assert.ok(Math.abs(r.fig.bone('handR').z - 0.49) < 0.05, `hand at ${r.fig.bone('handR').z}`); W.done();
+});
