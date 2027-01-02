@@ -1,0 +1,1581 @@
+= 1 | The Deliverator | hiro | strip
+> drive strip car=pizza len=900 clock=none goal=chute | Run the Deliverator's car up CSV-5 to CosaNostra Pizza #3569
+1 ~ Epigraph: Snow is the white speckle on a weak TV signal. To crash is to fail suddenly. A virus can be venom, disease, or a poison of the mind.
+1 Hiro: Third run of the night. The Deliverator belongs to an elite order.
+1 ~ Deliverator's uniform: Charcoal-black arachnofiber weave that turns bullets, with sintered armorgel padding over every joint.
+2 ~ The glovebox: A tiny rechargeable sidearm lives in the glove compartment. It was fired once, in the Gila Highlands Burbclave, to turn a customer's baseball bat into burning sawdust.
+2 Hiro: Since Gila Highlands I stick with the swords. Swords need no demonstrations.
+2 ~ The chariot: Batteries with enough charge to fling a pound of bacon to the Asteroid Belt, and wide sticky tires that stop on a peseta.
+2 ~ Four exports: With cars built in Bolivia and Hong Kong dirigibles hauling freight for a nickel, America leads in four things: music, movies, microcode and high-speed pizza delivery.
+2 Hiro: Report card says I'm bright and creative but need to work on cooperation skills. This job needs none.
+3 Hiro: Thirty minutes or it's free. Six months on the job and I've never gone past twenty-one.
+3 ~ Smart boxes: CosaNostra Pizza University ended doorway arguments with corrugated smart boxes. Each slots in behind the driver's head and feeds the route to the windshield HUD.
+3 ~ Uncle Enzo: Capo of CosaNostra Pizza. A late pie means his personal apology, a jet helicopter on the lawn and a free trip to Italy.
+4 Hiro: Nobody knows what happens to a late driver. I've heard rumors.
+4 ~ No competition: CosaNostra doesn't compete. You work harder because your name, honor and life are on the line. Red digits blaze from the box: 12:32, 15:15, the odd 20:43.
+4 ~ Burbclaves: City-states with their own constitution, border, laws and cops. Fairlanes, Inc. bulldozes old neighborhoods to lay new roads.
+4 ~ Farms of Merryvale: Hiro was a corporal in its State Security Force until he pinned a burglar to vinyl siding with a sword. The burglar was the vice-chancellor's son. A Mafia loan covered the liability.
+5 ~ Family: The assistant vice-capo of the Valley handled the loan and later recommended Hiro for the Deliverator job.
+5 Hiro: Fairlanes CSV-5 for throughput. Cruiseways Cal-12 has nicer pavement, for Type B drivers.
+5 ~ The loglo: Twin contrails of franchise light over CSV-5. The black lozenge of the Deliverator's car churns orange fire across its grille so traffic pulls aside.
+5 ~ The billboard: Uncle Enzo in pinstripes, hair cut by Art the Barber. "The Mafia: you've got a friend in The Family!" Paid for by the Our Thing Foundation.
+> talk chute cast=manager | Pick up the next order in the chute
+6 Hiro: Past the Pearly Gates arches and the Buy 'n' Fly. Empty chute. Good.
+6 ~ The chute: The hatch folds back like a beetle's wing. By the binder, the dispatcher's window should never open.
+6 Manager: A fire. A little one.
+6 Hiro: The window's open and there's smoke. This is all going on tape for the University lab.
+7 Manager: New employee. Put his dinner in the microwave. Had foil in it. Boom!
+7 Hiro: Just give me one pie.
+7 Narrator: A Nipponese robot arm shoves a box into the top slot. The cockpit goes red. 20:00.
+7 Hiro: A twenty-minute-old pizza. Twelve miles out.
+= 2 | Thirty Minutes | hiro | strip
+> drive strip car=pizza len=1100 clock=1200 rate=14 poon=1 goal=gate | Deliver the twenty-minute-old pizza. Listen to Taxiscan.
+7 Hiro: Orange lights to max, headlights on autoflash. Stereo over to Taxiscan.
+7 ~ Taxilinga: The cab drivers' patter. Supposedly English, but not one word in a hundred is recognizable. Tonight they keep saying "fare."
+7 Hiro: 22:06 on the glass. All I can see is 30:01.
+8 Hiro: Slowdown at CSV-5 and Oahu. Only way around is through The Mews at Windsor Heights.
+8 ~ TMAWH: Every Mews at Windsor Heights shares one street plan, from Fairbanks to Shenzhen. One yard lets you cut straight through: Heritage Boulevard, Strawbridge Place, Number 15, across to 84 Mayapple Place, out on Bellewoode Valley Road.
+8 Hiro: Thunk. Perimeter breach. I've been pooned.
+8 ~ Kourier: A padded electromagnet on arachnofiber cable. The orange-and-blue coverall belongs to RadiKS, Radikal Kourier Systems.
+9 Hiro: Cut across that lane. Let's see you hold on.
+9 Narrator: The Kourier reels in tight and slaps a sticker on the window: THAT WAS STALE.
+> drive burbclave car=pizza len=800 clock=1463 rate=3 poon=1 goal=pool | Cut through The Mews at Windsor Heights
+9 ~ FOQNE: Franchise-Organized Quasi-National Entity. Kouriers carry goods between them and through customs. The Kourier waves to the border police.
+9 Narrator: A second sticker hits the windshield: SMOOTH MOVE, EX-LAX. 24:23.
+10 Hiro: Down Strawbridge. Light blue two-story, garage on the side. That's the driveway.
+10 ~ Twenty-six granddaughters: Hiro tries not to picture Uncle Enzo teaching Sicilian songs to one of them.
+10 Hiro: A Lexus in the drive. Through the hedge. Where's the shed? When did they put up a fence?
+10 Narrator: The car sails into an empty swimming pool. The airbag drops like a curtain. 25:17.
+> talk pool cast=yt | Meet the Kourier
+10 Y.T.: Where's it going?
+10 ~ Bar codes: The Kourier's coverall carries a hundred little bar codes, each an ID for a business, highway or FOQNE.
+10 Y.T.: Where's the pizza going?
+10 Hiro: White Columns. 5 Oglethorpe Circle.
+10 Y.T.: I can do that. Open the hatch.
+11 Hiro: Hey. Take this.
+11 ~ Business card: HIRO PROTAGONIST. Last of the freelance hackers. Greatest swordfighter in the world. Stringer, Central Intelligence Corporation. Specializing in software-related intel (music, movies & microcode).
+11 Y.T.: Stupid name.
+11 Hiro: But you'll never forget it.
+11 Y.T.: If you're a hacker...
+11 Hiro: How come I'm delivering pizzas? Because I'm a freelance hacker. Look, whatever your name is, I owe you one.
+11 Y.T.: Name's Y.T.
+> explore burbclave goal=escape foes=cops | Grab your swords and slip out of TMAWH toward Oakwood Estates
+11 Hiro: Thirty seconds ago I was the Deliverator. Swords out of the trunk. Oakwood Estates border is minutes away.
+11 ~ Pajamas: Kids in Ninja Raft Warrior pajamas watch from the window. Flameproof or noncarcinogenic, never both.
+= 3 | U-Stor-It | hiro | ustorit
+> explore ustorit goal=inspect items=3 | Look around the 20-by-30, then goggle in
+12 Narrator: Hiro Protagonist and Vitaly Chernobyl share a 20-by-30 in an Inglewood U-Stor-It. The roll-up door faces northwest, catching red sunset over LAX.
+12 ~ Haunted units: Rumor says old tenants left drums of toxic waste in padlocked 10-by-10s. Parents tell the story to keep kids out.
+12 ~ Possessions: Hiro owns two Nipponese swords and a computer. Vitaly owns half a carton of cigarettes, an electric guitar and a hangover.
+12 Hiro: Table's a cargo pallet on cinderblocks. Vitaly's out cold on the futon.
+12 ~ Hiro: Short spiky dreadlocks, high cheekbones, wraparound goggles with noise-cancelling earphones that tame jumbo jets but not Vitaly's guitar.
+13 ~ Heritage: His mother is Korean by way of Nippon. His father was African by way of Texas and the Army, before it split into General Jim's Defense System and Admiral Bob's National Security.
+13 ~ On the pallet: A Puget Sound beer he can't afford, a katana and wakizashi his father took from Japan after the war, and a black wedge computer on a hair-thin fiber line.
+13 Hiro: Talented drifter sounded romantic five years ago. Now I'm broke. Back to stringing for the CIC.
+13 ~ The Library: The Library of Congress merged with the CIA into the Central Intelligence Corporation. Stringers upload fragments and get paid when clients use them.
+14 ~ Lean times: A stolen Burbank film script fed Hiro for six months. His study of Ukrainian nuclear fuzz-grunge collectives has earned nothing. 99 percent of the Library goes unused.
+14 ~ Goggles: A fisheye lens tracks him. Red, green and blue lasers paint 2K stereo images seventy-two times a second.
+14 Hiro: The Metaverse. Beats the U-Stor-It.
+> explore street goal=walk | Walk out of the hacker neighborhood toward the Street
+15 Narrator: The Street. The Broadway of the Metaverse, where millions walk tonight.
+15 ~ 65,536 km: The Street circles a black sphere. Its protocol was set by the ACM's Global Multimedia Protocol Group. Developers buy frontage, permits and zoning.
+15 Hiro: Ten years ago my buddies and I bought one of the first licenses. It was just a necklace of streetlights then.
+15 Hiro: Big house here. Shared storage unit in Reality. Real estate sense doesn't cross universes.
+16 ~ Downtown: Always night. A dozen Manhattans stacked in neon, a hundred meters wide, with a free monorail down the middle. Twice the population of New York at any moment.
+16 Hiro: Before the monorail we wrote our own cars and motorcycles and raced them in the black desert.
+= 4 | Kourier | yt | burbclave
+> skate burbclave len=900 clock=1560 rate=6 goal=exit whip=1 | Poon a ride out of TMAWH with the pizza
+16 Y.T.: Seen plenty of Clints face-plant in an empty pool. Never in a car.
+16 ~ CHISELED SPAM: The Thrasher ad that sold Y.T. on RadiKS Smartwheels. That's what you'll see in the mirror after hitting a muffler on dumb wheels.
+17 ~ Smartwheels: Sonar, laser and radar read the road. Five-section spokes with rubber feet absorb every bump. Y.T. rides Mark IVs in Converse high-tops.
+17 Y.T.: Cop car heading for Hiro. Knight Visions cut the glare. Now, who's my victim?
+17 ~ Hexagonal tracks: Each spoke foot stamps a mirrored RadiKS logo into the lawn.
+17 Y.T.: Minivan. Hardly any steel in those. Gotta go low for the frame.
+18 ~ MagnaPoon: Y.T.'s poon sticks to steel, iron and a little to nickel. Superconducting poons that bite aluminum are for hardcore Burbclave surfers.
+18 Y.T.: Some Burbclave kid at the wheel. Let's call him Studley. Pumping the gas, hitting POWER.
+18 ~ TMAWH hydrants: Brass, robot-polished every Thursday, beside DynaVictorian houses and marble street signs like headstones.
+19 Y.T.: He's going for the handbrake. Wants to whip me into a hydrant and go return Raft Warriors V. Obvious.
+19 Y.T.: Slack out. Reel in hard. Thanks for the momentum, Studley.
+> skate strip len=900 clock=1700 rate=3 goal=columns | Cross Oahu Road and ride into White Columns
+19 Y.T.: Under the gate, between two BMWs, under a semi, up the Jersey barrier. Like they built it for surfers.
+19 ~ White Columns: A segregated, antebellum-styled Burbclave. Its iron gate snaps open on an electromagnetic rail when the laser reads Y.T.'s visa.
+19 Y.T.: World's full of energy. You can go far skimming off a tiny bit.
+19 ~ The welcome party: Mr. Pudgely and his neighbors, the Pinkhearts, wait on the lawn at 29:32, hoping for a late pizza.
+> talk columns cast=pudgely chopper=1 | Deliver the pizza
+20 Y.T.: 29:54. Enjoy your pizza, Mr. Pudgely.
+20 Narrator: A blinding light drops from the sky, then cuts out.
+20 ~ Black chopper: Through Knight Vision infrared, a silent twin-rotor Mafia helicopter hovers thirty feet up, taping the delivery in case of a suit in Judge Bob's Judicial System.
+20 Narrator: A red laser fans through the dusty air and scans her bar codes.
+21 Y.T.: Great. Now the Mafia knows my blood type.
+21 ~ News chopper: A loud, logo-covered news helicopter films stock footage. Videotape is cheap.
+21 Y.T.: Intel guys like Hiro get paid for knowing stuff. Maybe I can make a deal with him.
+21 Y.T.: One thing I know: the Mafia owes me a favor.
+= 5 | The Street | hiro | street
+> explore street goal=blacksun | Walk the Street to The Black Sun
+21 Narrator: Four teenagers climb down out of Port Zero, the local monorail stop.
+21 ~ Avatars: Audiovisual bodies drawn from data on the fiber. You can be a gorilla or a dragon. Hiro looks like Hiro, in a black leather kimono.
+22 ~ Ports: No beaming in. You arrive in your own House or at a Port. 256 Express Ports sit 256 km apart, with Local Ports every kilometer.
+22 ~ Brandy and Clint: Off-the-shelf avatars from the Wal-Mart games aisle. Brandy's eyelashes are solid chips. Clint is craggy with very few expressions.
+22 Hiro: Early morning in Europe. Dark blue suits from Asia, party costumes from America.
+22 Hiro: Step over the line and here come the animerda.
+23 ~ Animercial: A fighter plane crashes and blooms into flame, then freezes for a job pitch. A bearded recruiter in a silk windbreaker offers Kongbucks and yen to code a swords-and-sorcery game.
+23 Recruiter: Hiro, why are you holding out on me? We're making Kongbucks and yen. Come talk to me, okay?
+23 Hiro: White shirts, cubicles, eight a.m. meetings. Software comes out of factories now. I need real intel tonight. I owe the Mafia a car.
+23 ~ The Black Sun: A squat, truncated black pyramid with one door and a matte black hemisphere above it. Da5id, Hiro and the others wrote it when they couldn't afford architects.
+24 ~ Ghost crowds: On the Street avatars pass through each other and turn translucent. Only a couple of thousand people may cross into The Black Sun.
+24 Hiro: Cross the line and ten thousand groupies scream. They have no idea who I am.
+24 ~ The crowd: Would-be stars, tornadoes of light, Nipponese suits, and grainy black-and-white users on public terminals. One towers over the rest, long hair parted over a forehead tattoo.
+> talk door cast=ravenbw | Face the tall stranger at the door
+25 Stranger: Hey, Hiro. You want to try some Snow Crash?
+25 ~ Snow crash: Hacker slang for a crash so deep the monitor's pixels dissolve into a gyrating blizzard.
+25 Hiro: I don't get this. What is Snow Crash?
+25 Stranger: It's a drug. What do you think?
+25 Hiro: You think I'll pay you here and wait for the mail?
+25 Stranger: I said try, not buy. Free sample. You can have it now.
+26 ~ Hypercard: An avatar for a chunk of data. It could hold every episode of Hawaii Five-O, or a nest of viruses.
+26 Hiro: That's a hypercard. Does it mess up your brain or your computer?
+26 Stranger: Both. Neither. What's the difference?
+26 Hiro: Sixty seconds wasted. I'm going inside.
+= 6 | MetaCops Unlimited | yt | columns
+> skate columns len=500 goal=closedgate | Coast down to the White Columns exit
+26 ~ MetaCops Unlimited: DIAL 1-800-THE COPS. All major credit cards. They police White Columns, TMAWH and every Fairlanes road.
+26 ~ Franchise security: Metazania and New South Africa draft their own. Nova Sicilia has its own. Narcolombia needs none. Mr. Lee's Greater Hong Kong uses robots. WorldBeat covers Cruiseways.
+27 ~ The Enforcers: Expensive and hard to supervise. Their rumored unofficial crest is a fist with a nightstick: SUE ME.
+27 Y.T.: Gate's not opening. In a Burbclave, not mowing your lawn is a national security issue.
+> talk gate cast=metacop,metacop2 | Deal with the MetaCops
+27 Y.T.: Jack this barrier to commerce, man. I got deliveries to make.
+27 ~ Loogie gun: A Short-Range Chemical Restraint Projector. Miles of sticky fiber that set like rubber. MetaCops carry it because their chandelier of gear makes running hopeless.
+28 MetaCop: You are hereby warned that any movement not explicitly endorsed by verbal authorization may pose a direct physical risk.
+28 MetaCop 2: Or as we used to say, freeze, sucker!
+28 Y.T.: You can't even rez what Y.T. says.
+28 MetaCop: You are an Investigatory Focus of a Registered Criminal Event in The Mews at Windsor Heights.
+28 Y.T.: That's another country, man. This is White Columns!
+28 MetaCop 2: You're busted.
+29 Y.T.: Just unglom my hand.
+> talk copcar cast=metacop,metacop2 | Ride in the back of the Unit
+29 MetaCop: What's it gonna be, the Hoosegow or The Clink?
+29 Y.T.: The Hoosegow, please.
+29 MetaCop 2: The Clink!
+29 Y.T.: Y.T. is card-carrying. What does it cost to get off?
+29 MetaCop: Y.T. Let me guess. Yolanda Truman?
+29 MetaCop 2: Yvonne Thomas? What's it stand for?
+30 Y.T.: Nothing.
+30 ~ Yours Truly: That's what it stands for. If they can't figure it out, too bad.
+30 MetaCop 2: Pay us a trillion bucks and we'll take you to a Hoosegow.
+30 Y.T.: Half a trillion.
+30 MetaCop 2: Seven hundred fifty billion. Final.
+> talk hoosegow cast=cowboy,metacop | Check in at The Hoosegow
+30 ~ The Hoosegow: Premium incarceration and restraint services. We welcome busloads! A saguaro in a cowboy hat, coin-op TV and private phones.
+30 Cowboy: Sorry, boys. Full up. No space for females tonight.
+31 Cowboy: Riot at Snooze 'n' Cruise. Bad batch of Vertigo. Enforcers brought in thirty. Try The Clink down the street.
+31 ~ Campfire Chili: Y.T. was looking forward to a Hoosegow meal. Instead, a narrow sign under the Buy 'n' Fly bar code: THE CLINK.
+31 Y.T.: Good thing you like The Clink, 'cause that's where you'll be tomorrow, loogie-man. For credit card fraud. RadiKS protects its own.
+31 MetaCop 2: RadiKS tell you to deliver that pizza?
+32 Y.T.: ...
+32 ~ Boxes: Drivers assign a Kourier to a little box in the lane. Y.T. zags out of it. She is not fond of boxes.
+32 Narrator: They cuff her to a cold-water pipe in the basement and lean her plank just out of reach.
+33 Y.T.: Where you from?
+33 Clerk: Tadzhikistan.
+33 Narrator: Papers signed. Lights out. Y.T. is in The Clink.
+= 7 | The Black Sun | hiro | blacksun
+> explore blacksun goal=bigboard items=3 | Run Bigboard and cross the Hacker Quadrant
+33 ~ Inside The Black Sun: Black tabletops hover in a grid around a sixteen-meter circular bar. Four quadrants. Here avatars are solid and can't collide.
+33 ~ Daemons: Software spirits with jobs. They serve imaginary drinks, and bouncer daemons drop giant mallets and safes on anyone disruptive or contagious.
+33 Hiro: Bigboard.
+33 ~ Bigboard: Hiro's unauthorized map of who's here and who they're talking to. Gossip ex machina.
+34 ~ Quadrants: Hacker, Movie Star, Rock Star and Nipponese. The Nipponese rapper Sushi K is in tonight.
+34 Hiro: All these sharp twenty-one-year-olds. Software makes a thirty-year-old feel decrepit.
+34 Hiro: That black-and-white at Da5id's table. The way she folds her arms. Juanita.
+34 ~ Juanita Marquez: Hiro's freshman physics lab partner at Berkeley. At Black Sun Systems he built bodies and she built faces, which the bit-heads dismissed as trivial.
+34 ~ Army brat: Hiro's father enlisted in 1944 at sixteen and spent most of a year as a POW in the Pacific. Hiro grew up in base towns from Tacoma to Seoul.
+35 Hiro: Back then I understood two things: samurai movies and the Macintosh. It took me years to see her clearly.
+35 Juanita: It's my late grandmother. My role model.
+35 Hiro: Why? Was she a programmer?
+36 Juanita: No. Once, when I was hiding something, she read the whole situation across the dinner table in ten minutes. She could condense fact from the vapor of nuance.
+36 Juanita: The mind can absorb an incredible amount of information if it comes in the right format. If you put the right face on it. Want some coffee?
+36 ~ The cornerstone: On their first date Hiro asked whether she thought he was a jerk. The question defined their stormy relationship until they drifted apart.
+37 ~ Da5id Meier: Brooklyn family, Stanford master's, certain of everything even when wrong. Hiro quit over it. Juanita married Da5id and divorced him two years later.
+37 ~ Golden Gate Park: Hiro missed the wedding in jail, after slicing picnickers' Frisbees in half with a katana.
+38 ~ Stock: Juanita held her Black Sun stock. Hiro sold his to settle his mother in Korea after his father died. She golfs every day. That's his fortune.
+= 8 | Babel | hiro | blacksun
+> explore blacksun goal=gossip items=3 | Orbit the bar and collect intel
+38 Hiro: Forgot to swallow my beer. Ironic, Juanita in black and white. She taught avatars to feel. We're the Adam and Eve of the Metaverse.
+38 ~ Faces: The Black Sun succeeded because of Juanita's faces. When the bit-heads called her methods mysticism, she quit and came to see the Metaverse as a distortion.
+38 Hiro: Da5id flicks his eyes. Not a good time.
+39 Screenwriter: He wants to swap the dumpster scene for a guy blowing up cars with a bazooka. Whoom! Whoom!
+39 Producer: Nice scene. But a bazooka doesn't do the same thing as a dumpster.
+39 Hiro: Recorded. Within weeks that director will be buried in bazooka scripts.
+39 ~ Quadrant life: Rock stars wear impossible hair. Actors mingle free of kidnappers, paparazzi and process servers.
+40 Hiro: Partition in the Nipponese Quadrant. Bigboard. L. Bob Rife, the cable monopolist, meeting a raft of honchos.
+> talk blacksun cast=juanitabw | Talk to Juanita
+40 Juanita: Secret Agent Hiro! Hope you don't mind this ugly fax-of-life avatar.
+40 Juanita: I hope you're not going to mess around with Snow Crash. Da5id won't listen to me.
+40 Hiro: I'm exactly the kind of guy who would.
+40 Juanita: You're impulsive, but clever. You have sword-fighting reflexes. You see bad things coming.
+40 Hiro: I thought you didn't talk to people in the Metaverse.
+40 Juanita: You and I are the only two who can have an honest conversation here.
+40 Hiro: Same mystical crank you always were.
+41 Juanita: I have an associate I'd like you to meet. A gentleman and a scholar named Lagos.
+41 ~ Missionary: Juanita funds her own branch of the Catholic church, aimed at the intelligent atheists of the world.
+41 Juanita: Religion is not for simpletons.
+41 Hiro: I sang in the choir in high school.
+42 Juanita: That's the problem. Ninety-nine percent of what happens in churches has nothing to do with the religion, so smart people throw out all of it.
+42 Juanita: Here. Take this.
+42 Narrator: BABEL. The world stutters as the hypercard floods his machine.
+= 9 | Free Sample | hiro | blacksun
+> talk blacksun cast=juanitabw glitch=1 | Take the Babel hypercard
+42 Hiro: What's in this card? Half the Library?
+42 Juanita: And a librarian to boot. Plus lots of MPEG of L. Bob Rife.
+42 Juanita: Stay away from Raven. And stay away from Snow Crash. Okay?
+42 Hiro: Who's Raven?
+> talk blacksun cast=da5id | Join Da5id at his table
+42 Da5id: Every time you walk in I feel a blip. Throw Bigboard away. It's like working on a fusion reactor with a stone ax.
+43 Hiro: There's no place for a freelance hacker anymore.
+43 Da5id: You're always part of The Black Sun to me, Hiro.
+43 ~ The Conversation: Over beer and oysters years ago, Hiro realized three-quarters through that Da5id was firing him.
+43 Hiro: Most of the gossip you give me never goes in the Library. Why do you think I'm broke?
+43 Da5id: She's worried about a really large guy peddling something called Snow Crash.
+44 Da5id: He's right outside. I got this from him.
+44 ~ SNOW CRASH: Tear this card in half to release your free sample.
+44 Hiro: You took a hypercard from a black-and-white?
+44 Da5id: I've got so much antiviral medicine nothing could get through. Think I should?
+44 Hiro: Go for it.
+44 Narrator: A cheap knockoff daemon appears on the table, whispers in Da5id's ear, and unrolls a scroll.
+45 Hiro: I just glimpsed some snow at the end.
+45 Da5id: A fixed pattern of black-and-white pixels. A few hundred thousand ones and zeroes.
+45 Hiro: All information looks like noise until you break the code.
+45 Da5id: I'm not a computer. I can't read a bitmap.
+45 Hiro: What did it whisper?
+45 Da5id: Just a bunch of babble.
+45 Hiro: Babble. Babel.
+> explore blacksun goal=rockstar follow=da5id | Walk with Da5id toward Sushi K
+46 Da5id: Want to see what your competitors are up to? Sushi K is here.
+46 Hiro: The hairdo the size of a galaxy. He needs exposure to some actual biomass.
+46 ~ Rising Sun hairdo: Orange rays fan across the Rock Star Quadrant. The Street would clip them; Da5id allows free expression.
+46 Da5id: I do not understand.
+46 Hiro: The Industry feeds off America's biomass like a whale straining krill.
+46 ~ Neo-traditional: A businessman in a dark kimono with two swords eyes Hiro's blades. A fight is coming.
+47 Hiro: Bouncer daemons. Gorillas in tuxedos. Da5id, call them off!
+47 Narrator: Where Da5id stood is a jittering cloud of lines and polygons. The gorillas haul it out and drop-kick it over the horizon.
+47 ~ Da5id Meier: Supreme hacker overlord, thrown out of his own bar by his own daemons.
+= 10 | The Clink | yt | clink
+> talk clink cast=none | Make some calls from The Clink
+47 ~ A hundred pockets: Pens, penlights, picks, scanners, flares, screwdrivers, Liquid Knuckles, stunners, lightsticks, a calculator that doubles as a taxi meter, and a phone.
+47 Y.T.: Hi, Mom. I'm at Tracy's. We went to an arcade on the Street. Yes, a nice avatar. Love you too.
+48 Roadkill: Yo, Y.T. 'Sup?
+48 Y.T.: Maxing The Clink. MetaCops loogied me. Can you swing by and give me a hand?
+48 Y.T.: Buy 'n' Fly number 501,762.
+48 Roadkill: I'm on my way to Bernie with a super-ultra.
+48 Y.T.: Thanks for nothing. Surfing safety.
+48 Roadkill: Keep breathing.
+48 Y.T.: One other person owes me one. Hiro Protagonist?
+49 Hiro: In a Safeway lot on Oahu. Kind of busy.
+49 Y.T.: You can help bust me out of The Clink.
+49 Hiro: The binder says the manager checks after half an hour. Wait five more minutes, then move.
+> puzzle clink kind=lock | Slip the handcuffs and time your escape
+49 Y.T.: Five minutes on the watch. Lightstick. And... free. I'll keep the cuffs. Mom wore them like this back in her punk days.
+50 ~ Emergency exit: Buy 'n' Fly safety regs require a barred basement window with a multilingual fire alarm. It all looks like Taxilinga.
+50 Y.T.: Something black past the window. Hiro. Go time.
+> explore lot goal=taxi foes=cabbies | Get past the manager and grab the empty taxi
+50 Y.T.: The front lot's full of cab drivers around a giant hookah. Plan's wrecked.
+50 Y.T.: He actually drew a sword on them. Not bad.
+50 Y.T.: Liquid Knuckles for the manager. And that cab's empty, keys in the ignition.
+> drive strip car=taxi len=1000 chase=6 goal=hongkong | Outrun the taxis to Mr. Lee's Greater Hong Kong
+51 Y.T.: Get in!
+51 ~ No asylum: New South Africa won't take Hiro. Metazania won't take Y.T.
+51 Hiro: Mr. Lee's Greater Hong Kong. Half a mile ahead on the right.
+51 Y.T.: They won't let you in with swords.
+51 Hiro: Yes. Because I'm a Citizen.
+51 Narrator: Seventy-five into the lot. The tire spikes shred the radials and the cab stops on bare rims.
+52 Security: Welcome to Mr. Lee's Greater Hong Kong, Mr. Protagonist. And welcome to your guest, Ms. Y.T.
+52 ~ Lawngrid: Carbon-eating turf you can park on, watched by millimeter-wave radar fine enough to count your pocket change. Guns are illegal here.
+52 Y.T.: Any more of these guys and they can form a government.
+= 11 | Greatest Swordfighter | hiro | blacksun
+> talk blacksun cast=swordsman | Answer the neo-traditional swordsman
+52 Swordsman: These. Very nice.
+52 Hiro: Thank you, sir. Please feel free to speak Nipponese.
+53 Swordsman: You do not carry such weapons in Reality. How did you come by such heirlooms?
+53 Hiro: They are my family heirlooms now. My father won them in single combat.
+53 Swordsman: Men of your race were not allowed to fight in that war.
+53 Hiro: My father was a truck driver. He escaped a prison camp outside Nagasaki, very late in the war.
+53 Swordsman: Then you will not object to losing them in the same fashion.
+54 Hiro: Nor will you object to losing yours.
+> duel blacksun foe=swordsman | Win the duel in The Black Sun
+54 ~ Zanshin: Roughly "emotional intensity." Hiro considers most of it pseudomystical, like a coach demanding 110 percent.
+54 Hiro: Overhead cut. Make a roof with the blade, let it slide off like rain.
+54 ~ Kendo: A tidy game with legal targets and subjective judges. Hiro has no zanshin. He just wants it over.
+54 Hiro: Kendo rules say legs are off limits. This isn't kendo.
+55 Hiro: Didn't anyone tell you that I was a hacker?
+55 Hiro: Safe.
+55 ~ Hall of Fame: The loser, somewhere in London, Tokyo or the L.A.-Tokyo Hypersonic, sees he ranks 863 of 890. Number one: Hirohito Protagonist.
+= 12 | The Rat Thing | fido | hongkong
+> hound hongkong foes=4 | Protect the yard. Disarm the bad strangers.
+55 ~ Guard Unit #A-367: Ng Security Industries Semi-Autonomous Guard Unit lives in a black-and-white Metaverse where steaks grow on trees and Frisbees fly until caught.
+55 Fido: My yard. My job. Protect the yard. Other nice doggies far away. A big pack.
+56 ~ The bark: Strangers can't hear it. The whole pack does, and with it come the stranger's look, smell and sound.
+56 Fido: Two scared people. Little one carries naughty things. Big one carries bad things, but he lives here. Bark!
+56 Fido: Strangers! Angry strangers with bad things. Only two feelings: sleeping and overdrive. Go!
+> talk hongkong pov=yt cast=hiro | See what just happened
+57 ~ One second: A doggie door bangs open, sparks skitter across the lawngrid and back. The cabbies are down and unarmed. No blood. The Rat Thing is precise.
+57 Y.T.: Look out, they got guns.
+57 Hiro: No, they don't. Guns are illegal in Hong Kong, remember? The Rat Thing has them now.
+58 Hiro: That was nice of you. You paying for his tires?
+58 Y.T.: No. Are you?
+58 Hiro: Cash flow problems.
+58 Y.T.: I was thinking we should be business partners. Intel gathering.
+58 Hiro: Same thing occurred to me. I'd have to think about how it would work.
+58 Narrator: Something thrown from a passing taxi bounces off Y.T.'s ribs. A grenade. Her feet go out from under her, and a bang cracks across the lot.
+> explore hongkong pov=yt goal=rescue | Drag the wounded Rat Thing back to its hutch
+59 ~ Rat Thing: Rottweiler-sized, overlapping plates like a rhino, cheetah legs, and a long tail of hundreds of vertebrae.
+59 Hiro: Y.T., don't. They say it has biological components.
+59 Y.T.: I like animals.
+59 ~ Radiators: Stubby fins along its spine unfold into fractal foil, glowing like a stove element.
+60 Hiro: It's got isotopes inside. You can't turn it off. It makes heat until it melts.
+60 Y.T.: It's got radiators. Like a car in traffic. It has to keep moving or it boils over.
+60 Y.T.: This thing is real. It's got blood in its veins. That's intel for my pod, Hiro.
+61 Y.T.: Poor thing's burning itself alive.
+61 Hiro: Don't touch it, Y.T.
+61 Y.T.: Jerk! I offer to be your partner and you want to think about it?
+61 ~ The hutch: A black box like a washing machine. Coolant blasts into steam, the tail snaps inside, and a janitor robot cleans the floor.
+62 ~ Mr. Lee's Three Principles: 1. Information, information, information! 2. Totally fair marketeering! 3. Strict ecology! Dial 1-800-HONG KONG. Join us instantly!
+62 Fido: Hot in the yard. Hurt. Howl for the vet. Tell all the doggies: the nice girl took me back to my cool house.
+> talk hongkong pov=yt cast=hiro | Seal the partnership
+63 ~ Town Car: A black Mafia sedan waits outside. You see them everywhere and never see them move.
+63 Hiro: Okay. Sorry. Partnership on any intel you dig up. Fifty-fifty.
+63 Y.T.: Deal. Hey, you heard of Vitaly Chernobyl and the Meltdowns? Next big thing.
+> skate burbclave pov=yt len=600 goal=home | Poon an Audi home to Blooming Greens
+63 ~ The stash: Y.T. keeps her school clothes above a ceiling tile in a McDonald's near Blooming Greens, where carrying a plank is legal but riding one isn't.
+63 ~ Mom: Works for the Feds. A fresh bruise above her elbow from the weekly polygraph cuff.
+63 Mom: Is that you?
+63 Y.T.: Yeah, Mom. How was your day?
+63 Mom: I'm tired.
+64 Y.T.: Long night. Time to crash.
+= 13 | The Librarian | hiro | blacksun
+> talk blacksun cast=none daemons=1 | Watch the Graveyard Daemons clean up
+64 ~ Hollow shells: Cut avatars show only the inside of their skin. It breaks the metaphor, and people hate that.
+64 Hiro: I wrote the sword-fighting code. The whole Metaverse adopted it. Nobody had planned for the aftermath.
+64 ~ Graveyard Daemons: Silent figures swathed in black carry fallen avatars through hidden tunnels to the Pyre. Only they can use the tunnels. And Hiro.
+65 Narrator: The cheering crowd fades to gauze. Hiro is standing in the U-Stor-It lot holding a bare katana.
+> talk ustorit cast=vitaly | Meet Vitaly Chernobyl
+65 Hiro: You're blocking me.
+65 Vitaly: It's time to go.
+65 Hiro: I've been waiting an hour for you to wake up.
+65 Vitaly: Did you win your sword fight?
+65 Hiro: Of course. I'm the greatest swordfighter in the world.
+65 Vitaly: And you wrote the software.
+65 Hiro: Yeah. That, too.
+65 ~ The Meltdowns: Arrived in Long Beach on a hijacked ex-Soviet freighter and sought out concrete as barren as Kiev's. Vitaly's pop-top Vanagon is jointly disputed property.
+> explore corridor goal=collect items=3 follow=vitaly | Haul the band's gear out of Vitaly's locker
+66 ~ Red caps: Among the litter in the U-Stor-It halls lie thumb-sized clear tubes with red caps still on. Something new.
+66 Hiro: Vitaly drives thirty-five on surface streets. Time to goggle in over the radio link.
+> research office cast=librarian | Meet the Librarian in your office
+66 ~ Hiro's office: Tatami mats, a mahogany slab desk, rice-paper walls and a garden brook stocked with steelhead trout.
+67 ~ Earth: A grapefruit-sized globe. CIC's interface to every map, weather feed, floor plan and satellite image it owns. A gift from Juanita.
+67 ~ The Librarian: Fiftyish, silver-bearded, in a V-neck and loosened tweed tie. The only CIC software pricier than Earth. The only thing he can't do is think.
+67 Hiro: Babel's a city in Babylon, right? They built a tower and God knocked it down.
+67 Librarian: Babel means "Gate of God." The tower was not knocked down. Their language was confused and they left off building.
+67 Hiro: So the tower just went on hiatus.
+68 Librarian: "Its top with the heavens" likely meant astrological diagrams carved on a ziggurat.
+68 Hiro: An informational disaster. They couldn't talk to each other.
+68 Librarian: "Disaster" means "bad star." Sorry. I'm a sucker for non sequiturs.
+68 Hiro: Who wrote you?
+68 Librarian: A Library of Congress researcher who taught himself to code. Dr. Emanuel Lagos.
+68 Hiro: Find everything free on L. Bob Rife. Chronological.
+69 Hiro: That gnat over the globe is a CIC satellite in polar orbit.
+69 Hiro: Make a little more noise when you walk. How'd you move all this video over a cell link?
+69 Librarian: Dr. Lagos already placed it in the Babel/Infopocalypse stack.
+= 14 | Lord of Bandwidth | hiro | office
+> research office cast=librarian kind=archive | Sift the L. Bob Rife archive
+69 ~ Rife, Lawrence Robert: Dozens of fingernail icons. The first is silent eight-millimeter football footage.
+70 Librarian: Odessa, Texas. Fullback, number eight. Rice, communications major. Houston sports reporter. Then business with an oil-money great-uncle, and five silent years.
+70 ~ Donations: From $500 to Reverend Wayne Bedford's church up to $100 million for Rife Bible College's computer science department, all before hyperinflation.
+70 Hiro: Rife owns Reverend Wayne?
+70 Librarian: A majority share in Pearlygate Associates.
+71 ~ Fiber empire: Rife spent $10 million turning Americans against the Nipponese until they let him corner East Asia's fiber market.
+71 Rife: Rockefeller bought a dinky little yacht. Said, "What do you think I am, a Vanderbilt?" Haw! Welcome aboard my yacht.
+71 ~ The yacht: The former U.S. Navy carrier Enterprise. Rife muses about covering the deck in dirt and raising cattle.
+71 Rife: A monopolist's work is never done. Never can get that last tenth of a percent.
+72 Rife: Bustin' up Ma Bell while I built cable in thirty states. Like regulating horses just as the Model T showed up.
+72 ~ Surveillance: Rife's programmers unionized and sued over round-the-clock bugs in their homes.
+72 Rife: The entire Street exists on a network I own. My programmers carry my information home in their heads.
+73 Rife: We're refining our techniques to control that information wherever it is. Even inside their heads.
+73 ~ Infoastronomy: Rife linked auctioned radio observatories into one Earth-sized antenna. Why? "I just about got this planet all sewn up."
+73 ~ First Raft: Bangladeshi flood refugees crowd the Enterprise deck, with a few hundred boats glommed on below. Rife hands out Bible comics.
+74 Rife: The Raft is a media event. In a much more profound sense than you can imagine.
+74 Rife: The Industry feeds off biomass like a whale straining krill. That's my expression. An expression's just like a virus.
+74 ~ The minotaur: Rife compares America to Crete, receiving tribute from the poor of the world.
+75 Rife: The Raft's just a big old krill carrier.
+75 Voice: a ma la ge zen ba dam gal nun ka aria su su na an da...
+75 Reporter: Cut. The Babble Brigade has started up again.
+75 Rife: This is the miracle of tongues. I can understand every word. Can you, brother?
+75 Y.T.: Yo! Snap out of it, pod! Try a little Reality, man.
+75 Hiro: Where we're going, we'll get more Reality than I can handle.
+= 15 | Under the Overpass | hiro | overpass
+> explore overpass goal=patrol items=3 | Patrol the fringe of the concert
+75 ~ The venue: A vast freeway overpass. The steel Vanagon draws MagnaPoons like a Twinkie draws roaches.
+76 ~ Sound check: The stage is a flatbed semi. Vitaly tunes speaker delays to maximize nasty, clashing echoes. Blunt Force Trauma opens with speed reggae.
+76 Hiro: If Sushi K shows, the mike's his. Interesting things happen along borders.
+76 ~ Security: This is Crips turf. Remembering Altamont, Hiro hired The Enforcers, whose green electropigment jackets turn black at a switch.
+77 ~ The general: A small, stout Enforcer commander pacing like a sideline coach. Nearby, a Crip in charcoal with "Crips" in sapphires on his tie pin.
+77 Hiro: Laser light on my face. Step into the smoke from that trash fire and trace the beam.
+77 ~ Gargoyles: CIC stringers who wear their computers and record everything. Embarrassing, and always in the Metaverse.
+> talk overpass cast=lagos | Confront the gargoyle
+78 Lagos: Hiro Protagonist. CIC stringer eleven months. Former hacker, security guard, pizza deliverer, concert promoter.
+78 ~ Retinal scanner: The laser above his goggles reads your retina and queries CIC.
+78 Lagos: Name's Lagos. Here on the Raven thing? Or that fuzz-grunge tip, thirty-six days approximately?
+78 Hiro: You work with Juanita?
+78 Lagos: Or she works with me. Freelance hacker. Exactly right.
+79 Lagos: Corporate hackers will go down by the thousands, like Sennacherib's army.
+79 Lagos: Raven's knives are sharp as a molecule. Don't mess with him. Don't upset the balance of terror.
+79 Lagos: Learning binary built deep structures in your brain. Now you're vulnerable to a nam-shub. Don't stare into any bitmaps.
+79 Lagos: A servant of Asherah, spreading the disease. To Mesopotamians, evil was a synonym for disease.
+80 Lagos: It tells you that evil is a virus! Don't let the nam-shub into your operating system!
+80 Narrator: The set ends. A slow Harley thuds through the crowd, towing a sleek black sidecar with no one in it.
+80 ~ Raven: Enormous, waist-length black mane, slit goggles. On his forehead: POOR IMPULSE CONTROL.
+80 Hiro: That's him. The guy who gave Da5id the card.
+= 16 | Radiation Burn | hiro | overpass
+> explore overpass goal=tail follow=raven | Shadow Raven along the edge of the crowd
+81 ~ Radiation Burn: The Meltdowns open with a tornado of distortion, like being flung through a wall of fishhooks.
+81 ~ Warning tattoos: Franchulates too small for jails mark dangerous offenders on a prominent body part.
+81 Hiro: A red grid on Raven's face. Lagos just scanned him. That's why Lagos is here.
+81 Hiro: Y.T., something big's going on. I'm watching a biker named Raven.
+81 Y.T.: You hackers never stop working. I'll watch him sometime when I am working.
+82 ~ The search: Raven flicks switches on his handlebars. Metal wands find nothing. A student in wire-rims circles him with a clicking box that races near the sidecar.
+82 Hiro: That was a Geiger counter.
+82 Narrator: A plain handshake. Raven hands over a metal briefcase and putts away.
+> talk overpass cast=sushik | Greet Sushi K in his limo
+83 ~ Eye Spy: CIC's reality show. A gargoyle spy on the Raft is infiltrating the Bruce Lee pirate band.
+83 Handler: Bruce Lee's men have trapped the spy in an old Korean factory ship in the Core.
+84 Hiro: I'm Hiro Protagonist. You got my message.
+84 Sushi K: Fabul! Hiro-san, I am deeply indebted for this once-in-a-lifetime chance.
+84 Hiro: I'm embarrassed to say these aren't exactly ghetto homeboys. They're thrashers. But there are Crips here.
+84 ~ Biomass: Five thousand potential market shares. Sushi K's face shows joy and terror at once.
+> explore overpass goal=climb follow=squeaky | Follow Squeaky up the embankment
+84 Squeaky: Yo! Dude with the swords. Squeaky.
+85 Squeaky: Your friend Y.T. called. There's a situation with that bug you were talking to. Easier to show than tell.
+85 Sushi K: I'm Sushi K and I'm here to say, I like to rap in a different way. My hair is big as a galaxy, 'cause I attain greater technology!
+86 Sushi K: Start investing now, Sushi K stock! It on Nikkei stock exchange. Waxes; other rappers wane!
+86 ~ The track: One deep wide rut and a narrow one beside it, climbing the embankment.
+86 Narrator: Lagos lies dead across the track. His gear lies in the dust.
+87 Sushi K: Speed of Sushi K growth stock put U.S. rappers into shock!
+= 17 | The Iron Pumper | jason | sicilia
+> puzzle sicilia kind=turfnet | Assign the morning's Turfnet jobs
+87 ~ Jason Breckinridge: Terracotta blazer, the color of Sicily. 10,000 Goombata Points earn a free cruise there. He started with 3,833.
+87 ~ Thesis: A case study of Nova Sicilia versus Narcolombia in Aurora. The subject, Enrique Cortazar, celebrated Jason's graduation by shooting up his house. Mr. Caruso warned the family in time.
+87 Caruso: Hey, it was just a neighbor kinda thing, Jasie boy.
+88 Caruso: Hong Kong? Here in America we're all foreign devils. You want an outfit that respects your identity.
+88 Caruso: In Japan if you screw up, you cut off a finger.
+88 Jason: That's just the Yakuza. The Japanese Mafia.
+89 Caruso: Ever hear anyone call our thing "the Sicilian Yakuza"? 'Cause there's only one, son.
+89 ~ Turfnet: Nova Sicilia's listing service for "opportunity zones." Jason picked the Valley: franchise #5328.
+89 ~ The Iron Pumper: Jason's chosen nickname, embroidered under the Gambino "G." He drives an Oldsmobile. If it's good enough for Uncle Enzo...
+90 ~ Job types: Deliveries go to Kouriers. First notices in person. Later ones to Deadbeaters International. Code Hs come from regional.
+90 Jason: Uncle Enzo's in the area. And a red priority job: my records, to #4649 in Compton.
+90 ~ Mafia Watch: A Young Mafia group drove Narcolombia off one Compton block. Uncle Enzo is coming to congratulate them this afternoon.
+91 Jason: Uncle Enzo is interested in me. No punk on a skateboard is carrying this. I'll drive it myself.
+= 18 | Compton | jason | compton
+> drive compton car=olds len=1000 fire=1 goal=checkpoint | Drive the Oldsmobile down Alameda to #4649
+91 ~ Alameda Street: A gout of yellow franchise logos: Uptown, Narcolombia, Caymans Plus, Metazania, The Clink.
+91 ~ Narcolombia: Most of the gross goes to Medellin. Skimmers face flying justice squads.
+91 ~ Billboards: RELAX, YOU ARE ENTERING A MAFIA WATCH NEIGHBORHOOD! UNCLE ENZO FORGIVES AND FORGETS.
+92 Jason: They're shooting at me! Good thing I sprang for full armor. This is the real thing!
+92 ~ Perimeter: War wagons block three blocks around the franchise. Snipers in MAFIA windbreakers on the roofs.
+> talk compton cast=guard,fisheye | Present yourself at the checkpoint
+92 Guard: Bud, you ain't on the list.
+92 Jason: Yes I am. Priority delivery. Got the papers right here.
+92 Narrator: A man in a perfect black suit crosses the charred lot. One eye is glass.
+93 Fisheye: Jason Breckinridge.
+93 Jason: The Iron Pumper.
+93 Fisheye: Shut up. Don't nod. That's how much you annoy me.
+93 Fisheye: All you had to do was read the job sheet. We don't want your documents. We wanted the Kourier. Name of Y.T.
+93 Fisheye: Uncle Enzo likes Y.T. Now he don't get his wish. Too late to save your franchise, Iron Pumper.
+= 19 | The Hop Field | hiro | overpass
+> talk overpass cast=squeaky | Examine the scene with Squeaky
+93 Hiro: This wasn't done with a sword.
+94 Squeaky: Killed a lot of people with swords, Mr. Protagonist?
+94 Hiro: Yes. In the Metaverse.
+94 Squeaky: Looks like a strength move.
+94 Hiro: The Crips frisked him. He was clean. And watch the dust. His lasers gave away his position.
+94 Squeaky: Did this guy do anything to make Raven feel threatened?
+94 Hiro: Who cares if Raven felt threatened?
+94 Squeaky: I do. He doesn't like surveillance. You should remember that.
+95 Squeaky: Y.T. saw him leave. She's following him into Chinatown.
+95 Hiro: I'll behave. I know. Don't mess with Raven.
+95 ~ T-Bone Murphy: The Crip with the sapphire tie pin. He and Raven are now trying to kill each other.
+96 Squeaky: They did a deal? Then I ain't surprised.
+> drive chinatown car=enforcer len=900 goal=hops | Connect the ambulances toward Chinatown
+96 ~ Trail of wreckage: A dead Crip, a MetaCop run over by the motorcycle, and a complaint about a trashed hop field.
+96 Squeaky: Local microbrewery. Three blocks.
+> duel hops foe=spears | Cut through the hops and deflect Raven's spears
+96 ~ Hop field: Eight-foot bamboo trellises thick with resiny vines. Perfect cover.
+97 Squeaky: Yo, T-Bone! It's The Enforcers! Let's go home!
+97 Narrator: Gunfire strobes through the vines. The Enforcer driver staggers out into the street, struck by a bamboo spear.
+98 Hiro: Something's torn open in the world. Lost in the biomass.
+98 Hiro: Squeaky! He's throwing spears! He's good at it!
+98 ~ No gun: Raven sharpens a trellis pole with a flick of his knife. He came to this fight without a firearm.
+98 T-Bone: He hit me with a stick, man!
+99 Hiro: Maybe you should forget it.
+99 T-Bone: We don't forget nothing. Is that you?
+99 Hiro: No. I'm not there yet.
+99 ~ The knife: It punches straight through body armor, which should be impossible. T-Bone goes down.
+100 Narrator: Raven flattens a charging Crip with one backhand and rides off into Chinatown.
+100 Crip: He ripped us off. The suitcase burned.
+100 Squeaky: Why didn't you write it off?
+100 Crip: Nobody does that and lives.
+100 Squeaky: Well, Raven just did.
+= 20 | Sovereign | hiro | chinatown
+> talk chinatown cast=yt,squeaky | Hear Squeaky out
+100 ~ Aftermath: The Enforcers turn the block into a mobile headquarters. Techs sweep the hops with Geiger counters.
+101 Y.T.: Yo, pod. Spicy chicken, black bean sauce. I figure we got good intel tonight.
+101 Hiro: You didn't see it? Good. If I'd known, I wouldn't have involved you. Stay away from Raven.
+101 Y.T.: Sure.
+101 ~ The briefcase: Scorched from the inside. Five rows of red-capped tubes over a keyboard, small screen, tethered pen, lens and tube socket.
+102 ~ The vial: A strange little device with an LED in the cap. Nobody explains how it works.
+102 Squeaky: T-Bone was the registered owner. Got more than ten feet away and, foosh.
+102 Squeaky: They call it Countdown, or Redcap, or Snow Crash. Whoever makes it guards trade secrets.
+102 Hiro: I thought you were chasing Raven. He's the bad guy.
+103 Squeaky: I'm not a cop. I'm an Enforcer. I enforce order. So we protect Raven.
+103 Y.T.: Wait, he killed your colleague?
+103 Squeaky: He's a Sovereign. Bad idea to declare war on a nuclear power.
+103 Squeaky: That sidecar is a warhead off an old Soviet sub. Wired to his skull. If Raven dies, it goes off. So we make the man feel welcome.
+103 Y.T.: Okay. Speaking for my partner and myself, we'll stay away from him.
+= 21 | Uncle Enzo | yt | compton
+> skate compton len=1000 goal=sicilia | Poon the bullet-pocked Oldsmobile into Compton
+103 ~ Ramp turd: Waiting hours on an unused off-ramp. No pizza chain delivers here, so the usual trick won't work.
+103 Y.T.: This franchisee's paying stupid money for one delivery.
+104 Y.T.: And here he comes in a shot-up Olds. Why's he giving me a ride?
+104 Y.T.: Nice slingshot through the checkpoint, though.
+> talk compton cast=yoma | Get past the Young Mafia
+104 ~ Young Mafia: Black suits and macaroons on silver plates. Duller than the Deseret Burbclave.
+104 Y.T.: Y.T. Young and fast. Where's Enzo?
+105 YoMa: It's a good neighborhood now. Maybe you could learn some manners.
+105 Y.T.: Try surfing the Ventura at rush hour. Maybe you'd learn your limitations.
+105 YoMa: He came across the country for us.
+105 Y.T.: Then why are you standing outside?
+> talk sicilia cast=enzo | Meet Uncle Enzo
+105 ~ Support system: A traveling espresso machine, Italian Roast decaf, Havana cigars, and a gargoyle in the corner.
+105 Enzo: I can't tell you how much I've looked forward to meeting you, Y.T.
+105 Y.T.: Hi. What's in the bag that's so valuable?
+106 Enzo: Absolutely nothing. I simply wanted to thank you for delivering that pizza.
+106 Enzo: You're fifteen, you live in the Valley with your mother. What does she think of your career?
+106 Y.T.: She doesn't totally know. She works for the Feds. Lots of polygraph tests.
+107 Y.T.: The cuff leaves a bruise. It bothers me. And the house is bugged.
+107 Enzo: It should bother you. And I can relate to the bugs.
+107 Enzo: Why don't Kouriers wear helmets?
+107 Y.T.: Cervical airbag. And helmets mess with your hearing.
+107 ~ Vietnam: Enzo volunteered for Special Forces to spite his father. His unit went bareheaded too, to hear better.
+108 Enzo: Sometimes I wonder who'll come after me. Those Young Mafia lack a certain fiber.
+108 Y.T.: That's sad.
+109 Enzo: These are my old dog tags. If you're ever in trouble, show them and things will change quickly.
+109 Y.T.: Thanks, Uncle Enzo.
+109 Enzo: Be good to your mother. She loves you.
+= 22 | A Spy Thing | yt | compton
+> talk compton cast=fisheye | Hear out the man with the glass eye
+109 Fisheye: Y.T. Got a job for ya.
+109 Y.T.: I'm busy. And we're centrally dispatched.
+109 Fisheye: You lie like a mattress. Our gargoyle's in the RadiKS computer.
+109 Y.T.: What happened to your eye?
+109 Fisheye: Ice pick. Bayonne, 1985.
+110 Fisheye: We don't do 1-800 numbers. On my momma's birthday I don't dial 1-800-CALL-MOM.
+110 Dispatch: Pickup in Griffith Park. Deliver to Reverend Wayne's Pearly Gates, Van Nuys.
+110 Y.T.: You want me to steal something.
+110 Fisheye: Kid, we're the Mafia. We know how to steal. This is a covert operation.
+110 Y.T.: A spy thing.
+111 Fisheye: Make the delivery. Take I-5.
+> skate freeway len=1100 goal=valley draft=1 | Ride the 405 north past LAX and Fedland
+111 ~ Magic Hoover Poon: Riding the vacuum behind a semi without a poon. Slip and you're stranded; give in and you're axle dressing. Like Y.T.'s life lately.
+111 Y.T.: Business is booming. I'll have to sub work out to Roadkill.
+111 ~ Landmarks: LAX and Hiro's U-Stor-It, Hughes Airport now Hong Kong's, Santa Monica Airport bought by Admiral Bob.
+111 ~ Fedland: The old VA and federal buildings, fenced in rubble and wire around the 405. Beyond it, UCLA, run by a corporate consortium.
+112 ~ CIC West: A big building above the ocean in Pacific Palisades. Y.T. decides she can't sell out the Mafia. They trusted her.
+112 ~ EBGOC: Executive Branch General Operational Command. FBI, Marshals, Secret Service and Special Forces rolled into "the Feds," watching from the Federal Building roof.
+112 ~ The U.S. exit: A slalom of Jersey barriers and an inspection pit checking for nuclear, biological, chemical or informational agents.
+112 ~ D.C.: The monuments are concessioned out as a tourist park. Government should govern.
+113 Y.T.: Feds. Serious people in wool suits at a hundred and ten degrees.
+= 23 | Falabalas | yt | canyon
+> skate canyon len=700 goal=camp traffic=0 | Coast down the NO OUTLET road into Griffith Park
+113 ~ Griffith Park: Just driving through counts as bravery for Burbclave boys. A NO OUTLET sign means reverse all the way home.
+113 ~ Falabalas: A new gang in a dead-end canyon, named for the babble they speak.
+113 Y.T.: Gun nests. Hold up the RadiKS paperwork with the cybernetic radish. And... they let me in.
+> talk canyon cast=priest | Make the pickup
+113 ~ The camp: Ragged thirty-somethings kneel and mumble. A man in suspenders pounds a cracked, dead terminal.
+114 ~ The Happy Wanderer: A crowd claps and sings it with childlike glee.
+114 Priest: You're here to pick up a suitcase, right?
+114 Y.T.: I'm here to pick up something.
+114 Priest: I understand. Stay for a drink? We've got Kool-Aid.
+114 Y.T.: I'd love to, but my diabetes is acting up.
+114 Priest: We have things that could change your life.
+114 Y.T.: Sorry, Jack. Thanks for the suitcase. I'm out.
+114 Falabala: Hi. ba ma zu na la amu pa go lu ne me a ba du.
+114 Y.T.: Yo.
+> skate freeway len=800 goal=mall | Take I-5 toward the Valley
+115 Y.T.: Can't get that Happy Wanderer song out of my head.
+115 Y.T.: Jason again, pointing at his bumper. Fine. Wait, a ghost mall? Wrong way.
+> talk truck cast=fisheye,techie | Board the Salducci Bros. truck
+115 Fisheye: It's fine if you don't like Jason. But your pal Uncle Enzo needs your help.
+115 Fisheye: I need you, your board and that suitcase in this truck.
+115 ~ Odds: Double-crossing God might be forgivable. The Mafia definitely exists.
+116 Y.T.: Ever think of introducing yourself?
+116 Fisheye: Nah. People forget names.
+116 Techie: It's a noninvasive procedure.
+116 ~ The scanner: A frosted cylinder bleeding fog. Like a CAT scan, but it reads everything.
+117 Y.T.: Who makes it? What for?
+117 Fisheye: We made it. Last couple weeks. Don't go thinking you're too important at this stage.
+117 Y.T.: At this stage. Hmm.
+= 24 | Next! | hiro | ustorit
+> duel ustorit foe=drill | Drill with the redneck katana
+117 ~ Redneck katana: A meter of heavy rebar with a taped handle. Hiro drills barefoot at 3 a.m.
+117 Hiro: Snap it to a stop after impact, or the blade sticks. Next!
+118 Hiro: I slapped that spear away without thinking. Maybe that's how great warriors do it. Maybe I'm flattering myself.
+> talk ustorit cast=clem chopper=1 | Meet Major Clem
+118 ~ The chopper: Dark green, subdued markings, probably General Jim's Defense System.
+118 Clem: Hiro Protagonist? Juanita sent me to pick you up.
+118 Hiro: I don't work for Juanita.
+118 Clem: She says you do now.
+118 Hiro: Five minutes? I need to run next door.
+119 ~ The Rest Stop: From Special Limited Facilities to the Lavatory Grande Royale. Tonight Hiro splurges on gold fixtures, pseudomarble and a butler.
+119 Butler: You want shave?
+119 Hiro: Love to. No time.
+> fly basin len=900 goal=hospital | Fly low across the basin to the Mercy hospital
+119 ~ Mercy: The hospital chain makes its roof Vatican airspace. Juanita's fingerprints everywhere.
+119 Clem: Neurology. Fifth floor, east wing, room 564.
+> talk hospital cast=nun,da5id | See Da5id
+120 ~ Da5id: Strapped down, eyes drifting, heartbeat stuttering on the monitor.
+120 Nun: We put in a temporary pacemaker. His ex-wife called. He was convulsing on his office floor.
+120 Hiro: Was he goggled in?
+120 Nun: I don't know. Imaging hasn't found anything.
+120 Hiro: Let me know when he comes out of it.
+120 Da5id: e ne em ma ni a gi a gi ni mu ma ma da am...
+121 Da5id: i ge en i ge en nu ge en nu ge en us sa tur ra lu ra ze em men...
+> explore villa goal=inspect items=3 | Search Da5id's house in Beachwood Canyon
+121 Clem: We took the precaution of securing the area.
+121 Hiro: His goggles. A wall of static. You can't get hurt looking at a bitmap. Or can you?
+121 ~ The turret: Where the hackers grilled shrimp and drank beer all night. The hibachi is rusted under ash.
+122 ~ Franchise as virus: What thrives in one place thrives in another. Condense it into a three-ring binder, its DNA, and plant it by a highway.
+122 ~ No surprises: The motto of the franchise ghetto. Out past it, house farms: a culture medium for a medium culture.
+122 Hiro: Only the young and reckless stay in the city. We thought we could handle the stimulation.
+= 25 | Pearly Gates | yt | strip
+> skate strip len=800 goal=church jam=1 | Launch out of the truck and weave through gridlock
+122 Y.T.: Y.T. must get under way now.
+123 Fisheye: One other thing. Just a little something. Now get going.
+123 ~ Smart landing: Tossed, the plank lands on its feet and steers itself to her. She banks off a Pontiac's windshield. Gridlock is the whole point of Kouriers.
+123 ~ Pearly Gates #1106: Low serial number, big old lot, now full of Burbclave minivans. Next door, a Chop Shop: "We turn any vehicle into CASH in minutes!"
+123 Y.T.: Little vials all over the asphalt behind the dumpster. Same as Raven's.
+> talk church cast=usher,thorpe | Deliver the case to Reverend Dale T. Thorpe
+124 ~ Waiting room: Vinyl chairs, take-a-number, a toy corner, and Reverend Wayne's bestseller: How America Was Saved from Communism: ELVIS SHOT JFK.
+124 ~ The envelope: Snapshots of Uncle Enzo wobbling on a skateboard. "I tried to train for this assignment, but it's going to take some practice. Your friend, Uncle Enzo."
+124 ~ The sacrament: A Visa on the fake-wood altar, a signature and daytime phone, then heavenly chimes.
+125 Usher: Thankyouforyourdonation.
+125 ~ The trinity: A light-box window of Jesus, Elvis and Reverend Wayne. Jesus gets top billing.
+125 Worshipper: ar ia an ar is ye na ami ria i sa...
+125 Usher: The Kourier's here.
+125 Thorpe: Gimme that.
+125 Y.T.: You have to sign for it!
+125 Usher: I can sign.
+125 Y.T.: Has to be him. Reverend Dale T. Thorpe.
+126 ~ Countdown: Thorpe slots an ID card from around his neck. The case arms a vial. 5, 4, 3, 2, 1. A hiss.
+126 Usher: Reverend? Would you do mine now, please?
+126 Narrator: Thorpe slumps back, staring at a neon-framed Elvis in Army uniform.
+= 26 | Metavirus | hiro | blacksun
+> talk blacksun cast=juanita | Meet Juanita in a private room
+126 ~ Midday: Hiro wakes on the turret, drinks L.A. tap water, microwaves bacon and locks every door. In The Black Sun it's Bombay film industry hours.
+127 Hiro: I'm at Da5id's. Where are you?
+127 Juanita: On a plane to Astoria, Oregon.
+127 Hiro: Any diagnosis?
+127 Juanita: There won't be one. It's a software problem. Da5id had a snow crash inside his head.
+127 Hiro: He used a Snow Crash card from Raven.
+127 Juanita: I tried to warn him.
+128 Juanita: That scroll flashed binary straight into his optic nerve. Hackers have binary wired into deep structures. So do you.
+128 Juanita: It's a metavirus. A virus that makes any system infect itself with new viruses.
+128 Hiro: Why not me?
+128 Juanita: Too far away to resolve it.
+128 Hiro: And the street drug?
+128 Juanita: Not a drug. It's made from infected blood, disguised so people take it. Rife's private church spreads it.
+128 Hiro: Make up your mind. Is it a virus, a drug, or a religion?
+128 Juanita: What's the difference?
+129 ~ Three rescues: Enki four thousand years ago, Hebrew scholars in the eighth century B.C., and Jesus, hijacked within fifty days. The current epidemic began in Kansas in 1900.
+129 Hiro: Do you believe in God?
+129 Juanita: Definitely.
+129 Juanita: Read the Babel stack. Then visit me, if I get back from Astoria.
+130 Juanita: Read about Inanna, a Sumerian goddess. You won't understand what I'm doing until you understand her.
+130 Hiro: When you get back, I want to spend time with you.
+130 Juanita: Mutual. But we have to get out of this first. We're all in it.
+> duel blacksun foe=clint | Stop the Clint before he opens the scroll
+130 Hiro: A clumsy Clint in the Hacker Quadrant. He's holding a scroll.
+130 Hiro: Don't look. Sidestep. Take the arms.
+131 Hiro: Into the tunnels with it. Y.T.! Chase that guy with no arms!
+131 Hiro: Hey, bud. Roll that up and leave it in my workshop.
+= 27 | Glossolalia | hiro | office
+> research office cast=librarian | Research speaking in tongues
+131 Y.T.: Pod! I'm on a plusbound express past Port 35. Your armless Clint's two cars ahead.
+131 Hiro: And in Reality?
+131 Y.T.: Public terminal across from a Reverend Wayne's. Just delivered an aluminum suitcase.
+132 Hiro: Same babbling as in the park?
+132 Y.T.: Sure. Everybody there does that speaking in tongues.
+132 Hiro: What can you tell me about speaking in tongues?
+132 Librarian: Glossolalia. A neurological phenomenon exploited in ritual. Greeks, Siberian shamans, Tongan mediums. The Tungus call it the language of Nature.
+133 ~ Symptoms: Observed at the 1906 L.A. revival: loss of rational control, hysteria, automatic speech, amnesia, twitching.
+133 Librarian: Pentecost, the fiftieth day. Each listener heard them in his own language.
+133 Hiro: Sounds like Babel in reverse.
+133 Librarian: Xenoglossy. Saint Louis Bertrand allegedly converted up to three hundred thousand that way.
+134 ~ Three sects: Legalistic Pharisees, materialist Sadducees, and the Essenes.
+134 Hiro: He wanted a contract renegotiation with God. Sadducees were materialists? Drove BMWs?
+134 Librarian: Philosophically. Monists. Dualists believe in a binary universe.
+134 Hiro: As a computer geek, I have to believe in the binary universe.
+134 Librarian: How droll. Yet one and zero, being and nonbeing, underlie many creation myths. "Science" comes from a root meaning to cut.
+135 Hiro: How about "sword"?
+135 Librarian: To cut or pierce. A post or rod. And, simply, to speak.
+135 ~ Essenes: Purity obsessives who equated parasites with demons.
+135 Librarian: Nam-shub is Sumerian, the oldest written language. No descendants. Agglutinative.
+135 Hiro: A long stream of short syllables. Like glossolalia?
+135 Librarian: Judgment call. Ask someone real.
+136 Librarian: About ten people can read Sumerian. Five work at Rife Bible College.
+136 Librarian: A nam-shub is a speech with magical force.
+136 ~ Kramer and Maier: In Mesopotamia, religion, magic and medicine are too intertwined to separate.
+136 Hiro: The Metaverse is made of code, and code is speech. One vast nam-shub running on Rife's fiber.
+= 28 | The Nam-shub of Enki | hiro | babel
+> research babel cast=librarian | Explore Lagos's research room
+137 Y.T.: Stumps got off at Express Port 127.
+137 Hiro: The antipode of Downtown. Two to the seventh minus...
+137 Y.T.: Spare me. There's a black cube exactly twenty miles on a side.
+137 Hiro: How'd you measure it?
+137 Y.T.: Counted thirty-two local ports while it blocked the stars. Times point six.
+137 Hiro: Good intel. I'm guessing L. Bob Rife.
+138 ~ The room: 10,463 hypercards hang like a frozen blizzard around three artifacts: a clay envelope from Eridu, the Code of Hammurabi, and an asherah.
+138 Librarian: Biblical, Sumerian, neurolinguistic, and intel on Rife.
+138 Hiro: What was Lagos getting at?
+138 Librarian: What do I look like, a psychologist?
+139 Librarian: The envelope is in Rife's personal collection. His college digs at Eridu, cult center of Enki.
+139 Librarian: Egypt left art. Sumer wrote on clay. Its legacy is its megabytes.
+139 Librarian: The envelope warns: "This envelope contains the nam-shub of Enki."
+140 Librarian: "Once upon a time there was no snake, no scorpion... To Enlil in one tongue gave speech. Then Enki, lord of Eridu, changed the speech in their mouths."
+140 Librarian: Both story and incantation. A self-fulfilling fiction.
+140 Hiro: A Babel story. Did Lagos think it really happened?
+140 Librarian: He was sure. Afterward, languages tend to diverge, a tendency coiled like a serpent around the brainstem.
+141 Hiro: Like a virus damaging every computer the same way.
+141 Librarian: Lagos called it a neurolinguistic virus.
+141 ~ Sin-samuh the Scribe: A complaint letter to Enki. "I, a writer who knows many things, am made a fool. My hand has stopped writing. There is no talk in my mouth."
+= 29 | Ng | yt | delta
+> explore delta goal=walk | Walk from Port 2 to Ng's villa
+141 ~ Mom's Truck Stop: Y.T. would never be caught dead here. Coffee and cherry pie a la mode at the public terminal.
+142 Y.T.: Everybody stares at a black-and-white. My ride's some mystery guy named Ng.
+142 ~ My Tho, 1955: Ng's French colonial villa overlooks rice paddies worked by hundreds of individually rendered villagers.
+> talk delta cast=ng | Meet Ng
+143 Ng: They told me a little bit about you.
+143 Y.T.: Shouldn't listen to nasty rumors.
+143 ~ Ostentation: Each drop of condensation on Ng's mint julep reflects the office windows.
+143 Ng: Are you a Nova Sicilia citizen?
+143 Y.T.: No. I just chill sometimes with Uncle Enzo.
+143 Ng: Ah. Very unusual. I do occasional small security jobs.
+143 Y.T.: Is that your thing? Security?
+144 Ng: Yes. Mostly under contract with Mr. Lee. A nation's structure is set by its security arrangements. Mr. Lee prefers nonhuman systems.
+144 Ng: Excuse me. A minivan cut me off.
+144 Y.T.: You're driving?
+144 Ng: Coming to pick you up. The van is voice-commanded. I removed the wheel and pedals.
+> drive freeway car=ngvan len=1000 goal=zone | Ride Ng's armored van down to Long Beach
+145 ~ Ng's van: Eight feet tall and wider, welded from diamond plate, six tractor tires, twin red stacks and a grille of railroad rail.
+145 ~ Ng in Reality: Suspended in a neoprene pouch of cables and lines where the driver's seat should be.
+145 Ng: Thank you, all my needs are taken care of. My helicopter caught fire evacuating Saigon.
+146 Ng: Why must wheelchairs be tiny pathetic things? This was a German airport fire truck. In America everything is drive-through.
+146 ~ Comforts: Electrocontractive gel for massage, and a nonalcoholic mint julep through a tube.
+146 Ng: We go to the Terminal Island Sacrifice Zone. You buy some drugs and throw them in the air.
+146 Y.T.: Who's "we"? Nonhuman systems?
+146 Ng: A sufficiently all-inclusive term.
+147 Y.T.: You tired? Want me to drive?
+= 30 | Asherah | hiro | babel
+> research babel cast=librarian | Trace the cult of Asherah
+147 Librarian: A totem of Asherah, consort of El. Also Elat, Tannit, Hawwa, which is Eve. Ninhursag to the Sumerians. Her sign is a serpent coiled on a staff.
+147 Hiro: I thought the Hebrews were monotheists.
+147 Librarian: Monolatrists. The deuteronomic school purged her after Sargon II took Samaria.
+148 ~ Deuteronomists: Nationalist centralizers who rewrote the old tales and made the king copy the written Torah.
+148 Hiro: So the Torah is like a virus. The host copies it and more people read it.
+148 Librarian: Lagos called it a benign virus, like a vaccine. Asherah spread from person to person.
+148 Hiro: So book religion inoculated them.
+149 Librarian: Exacting care in copying the Torah. Informational hygiene.
+149 Hiro: And now we're postrational?
+149 Librarian: Juanita said as much.
+149 ~ A lasting virus: Lagos compared Asherah to a virus that lives in nerves forever, turning DNA into behavior.
+149 Hiro: Back to an earlier fork. Asherah and Eve.
+150 Librarian: Both ophidian mother goddesses, tied to serpents and trees.
+150 Hiro: The forbidden fruit is data. Maybe the Fall remembers the arrival of the metavirus.
+150 ~ Demons: Sumerian demons are hard to tell from the diseases they personify, many seemingly psychosomatic.
+151 ~ Eden as allegory: Wyatt reads Adam as King Hosea, led astray by Asherah before Sargon II's conquest in 722 B.C.
+151 Hiro: And good and evil were the hook. What happened when Sennacherib came for Jerusalem?
+151 Librarian: Hezekiah reformed the religion and cut a seventeen-hundred-foot water tunnel. That night 185,000 Assyrians died.
+152 Hiro: Interesting. I wonder what got into their water.
+= 31 | Sacrifice Zone | yt | zone
+> drive zone car=ngvan len=800 goal=pit | Plow through the fence and follow the sensor
+152 ~ Sacrifice Zone: An abandoned shipyard on Terminal Island whose cleanup would cost more than the land is worth.
+152 ~ Night in the Zone: Glittering broken glass, migrating rats, tire runes carved in the clay cap.
+153 Y.T.: What's that irritating noise?
+153 Ng: A bioelectronic sensor. Like a Geiger counter for compounds that pass through cell walls.
+153 Ng: A place where young men gather to take drugs. There's a toxics mask behind your seat.
+> explore zone goal=collect items=3 | Search the fire pit for a sample
+154 Y.T.: Gloves are way too big. Just cheap junk and designer junk.
+154 Ng: Hold it up. Ah. A false alarm. Bodybuilding supplements.
+154 Ng: Instead of Snow Crash we found the Ring of Seventeen.
+154 Y.T.: Is that a rock group?
+155 Ng: The detector is useless. Back to the original plan.
+> drive zone car=ngvan len=700 goal=docks | Cross the Zone to the waterfront
+155 ~ Life in the Zone: Vegetable plots, baseball on drum-lid bases, a bar in a trailer, and a Pearly Gates in a boxcar.
+155 Ng: Our man is the biggest Chill wholesaler on the West Coast.
+155 Y.T.: You buy your Freon from him. I'm riding with the world's only Freon junkie.
+156 ~ Ed Meeses: One and a half quadrillion in worn trillion-dollar bills. Gippers would be less bulky.
+156 Ng: Fourth warehouse on the left. When you get the tube, throw it up.
+156 ~ Whirlwind Reaper: A miniature helicopter unfolds from a cocoon on the van's roof.
+= 32 | Whirlwind Reaper | yt | docks
+> skate docks len=500 goal=deal traffic=0 | Slalom through the container maze
+156 Y.T.: Containers in a herringbone. Gunmen on top. Real welcoming.
+> talk docks cast=dealer,ukod | Make the buy
+157 Y.T.: "THE UKOD SEZ: TRY SOME COUNTDOWN TODAY!" What's the UKOD?
+157 Dealer: Undisputed King of the Ozone Destroyers. Emilio.
+157 Y.T.: What does Snow Crash cost?
+157 Dealer: One point seven five Gippers.
+157 Y.T.: I've got one and a half quadrillion.
+157 Dealer: Guys, she wants to pay in Meeses!
+157 UKOD: Better get a wheelbarrow. Fine. Do it.
+158 Dealer: When it hits one, breathe in. You got a problem, little girl?
+158 Y.T.: Not yet.
+158 Narrator: She hurls the tube skyward. The Whirlwind Reaper blurs past. The tube never comes down.
+158 UKOD: Cool plan. But why volunteer for a one-way mission?
+> skate docks len=700 goal=van raid=1 | Escape through the raid back to Ng's van
+158 ~ Raid: Half a dozen suns ignite overhead. Rat Things crest the maze like a cybernetic tsunami.
+159 Y.T.: Sniper on the roof. The Reaper got him. Don't think about it.
+159 ~ Counterfire: A rocket from Ng's van hovers, darts like a minnow, and silences the water tower.
+159 Y.T.: A Rat Thing's clearing the maze for me. Nice!
+> talk truck cast=ng | Debrief with Ng
+159 Y.T.: Smooth move, Ex-Lax. Didn't know about the snipers?
+159 Ng: Not the water tower. We back-traced his rounds. Any other criticisms?
+159 Y.T.: Did it work?
+160 Ng: Flash-frozen in liquid helium. The first intact sample anyone has taken.
+160 Ng: Three Rat Things stay behind. They'll catch up. Seven hundred miles an hour on a straightaway.
+160 Y.T.: Made from dogs. That's cruel.
+160 Ng: In his hutch he chases Frisbees through the surf forever. Imagine a pit bull that can run seven hundred miles an hour.
+161 Ng: Mechanically assisted organisms like me are better than before.
+161 Y.T.: Roadkill and I had a pit bull. Fido. Somebody took him. Do they remember?
+161 Ng: We have no way to erase memories.
+161 Y.T.: So maybe Fido's a Rat Thing somewhere.
+161 Ng: I would hope so, for his sake.
+> talk dogyard pov=fido cast=none | Listen with Fido
+161 Fido: They call me B-782. I am Fido. Lots of barking far away. Bad men trying to hurt a nice girl.
+162 Fido: Once a nice girl loved me. I love her very much. The barking says she's safe now. Sleep.
+= 33 | The Operating System | hiro | babel
+> talk babel cast=ytbw,librarian | Hear Y.T.'s intel
+162 Y.T.: 'Scuse me, pod. This place looks like a snow globe. Snow Crash gets into cells like a steroid and messes with DNA.
+162 Hiro: Who told you?
+162 Y.T.: Ng. The Mafia has a sample now. Maybe they'll make an antidote.
+162 Hiro: Or reproduce it. If we had laws, they'd be criminals.
+162 Y.T.: We don't. So it's just another chain.
+163 Y.T.: And you're doing this for humanity? I've got work too.
+> research babel cast=librarian | Study Enki and the me
+163 Librarian: Asherah began in Sumer. The language died, but scholars kept reading it, like Latin.
+163 ~ Sumerian myths: Fragmentary and strange. Rife holds many intact tablets. Lagos likened them to a feverish toddler's imaginings.
+163 Hiro: What made one city better? A bigger ziggurat?
+163 Librarian: Better me. Rules that run society at a fundamental level.
+164 ~ Dilmun: A pure land without sickness. Enki brought it water and forbade anyone near it.
+165 Librarian: Ninhursag defied him. Eight plants grew. Enki ate them and learned their secrets. She cursed him and eight organs sickened, until eight healing gods were made.
+166 Librarian: Creation myths begin in unity. The world starts when heaven and earth separate. Enki conquered Kur, the primeval chaos.
+166 Hiro: Every hacker can identify with that.
+166 Librarian: Enki was the en of Eridu, custodian of the me. His wisdom is know-how. "You bring down the stars of heaven, you have computed their number."
+167 Librarian: "Enki, master of all the right commands." He taught his son Marduk.
+167 Hiro: Why is Marduk handing Hammurabi a one and a zero?
+167 Librarian: Emblems of royal power. Origin obscure.
+167 ~ Inanna's theft: She tricked Enki out of ninety-four me and brought their perfect execution to Uruk.
+168 Hiro: Programs for kingship, war, carpentry, lighting fires. The operating system of society.
+168 Hiro: Enki sounds like a hacker. So why Babel?
+168 Hiro: That myth is a recursive information process. Enki's water is data. Baked clay makes it immutable. Do I sound like a maniac?
+168 Librarian: You sound a little like Lagos.
+= 34 | The Word | yt | canyon
+> skate canyon len=800 goal=camp traffic=0 night=1 | Drop off the embankment into the Falabala camp
+168 Y.T.: New plank, new Knight Visions. Gotta spend money to make money. Trust gravity.
+169 ~ Electropigment: A click at the collar and the coverall shimmers to black.
+169 Y.T.: That's more of a cliff than I remembered.
+169 ~ Infrared: Pink fog and white-hot campfires on cold blue pavement. A jamboree without merit badges.
+> talk canyon cast=falabala,priest | Question the woman from the camp
+170 Falabala: Look! Our friend the Kourier!
+170 ~ Loadout: Liquid Knuckles, high-voltage cuffs, a bundy stunner. Only throwbacks carry guns.
+170 Y.T.: Let's talk about what's left of your brain. Where'd you come from?
+170 Falabala: The Enterprise. We're helping spread the Word.
+170 Falabala: I was a systems programmer for 3verse Systems in Mountain View.
+171 Falabala: My system crashed. I saw static. I got sick. A man at the hospital said I'd been washed in the blood.
+171 Falabala: All programmers. We gave blood. Sometimes we coded. They send us here when our veins give out.
+171 Y.T.: I can get you out.
+171 Falabala: I've never been so happy.
+172 Priest: I really have to object. That's not the right decision for you.
+172 Y.T.: Back off before Y.T. goes into self-defense mode.
+172 Narrator: Infrared shows something warm in the third man's hand. A syringe of fresh blood.
+> skate freeway len=1000 goal=home | Race home to warn Mom
+172 Y.T.: Mom, never mind the noise. Yes, I'm skating in traffic. Listen!
+173 Hiro: How are you doing?
+173 Y.T.: Why do I hear horns? Oh my God, you turned into a gargoyle.
+173 Hiro: It's a beltpack. Smallest ever made.
+173 Y.T.: You're a gargoyle. They take hackers' blood on the Enterprise. She saw static and got sick.
+173 Hiro: Yeah. It's true.
+174 Hiro: Don't worry. It only affects hackers.
+174 Y.T.: My mother is a programmer for the Feds! Why didn't you warn me?
+> talk home cast=mom | Save Mom
+174 Narrator: Y.T. grabs Mom's loyalty award and puts it through the monitor.
+174 Mom: What is that uniform? That's government property!
+174 Y.T.: I just saved your life, Mom. You could at least offer me an Oreo.
+= 35 | Black Land Torpedo | hiro | office
+> research office cast=none kind=earth | Find the Raft on Earth
+174 Hiro: Oregon. Clear the clouds. There it is, south of Astoria. That's why Juanita went.
+175 ~ The Core: The Enterprise lashed to an oil tanker, walled in by freighters, inside miles of sampans, dhows, junks and flotsam.
+175 Hiro: Rife's in the middle. Time to go find out.
+> talk lot cast=lagerquist | Buy a motorcycle
+175 Hiro: Scott Wilson Lagerquist! How you doing?
+175 Lagerquist: Fabulous! Haven't seen you since, uh...
+175 Hiro: Is Pinky here? Mark Norman. Oh right, Corsica. Ajaccio Hyatt, room 543.
+176 Hiro: I want the new Yamaha with smartwheels.
+176 Lagerquist: Nobody has them.
+176 Hiro: You ordered one a month ago. Here comes the truck. It sort of has my name on it.
+176 ~ The bike: A black land torpedo on heavy-duty smartwheels. 120 mph on rubble, with a shape-shifting cowling and a bios tied to CIC weather.
+177 ~ The outfit: Top-of-the-line black bulletproof coverall with neck airbags. Hiro tips a few hundred Kongbucks over invoice and does something unauthorized to the bios.
+177 Lagerquist: You look like one bad dude.
+177 Hiro: Thanks, I guess. Say hi to your brand-new niece.
+> drive freeway car=bike len=1100 goal=north day=1 | Ride north out of L.A.
+177 Hiro: Until twenty-five, every man thinks he could be the baddest in the world. Then I met Raven. The position is taken.
+177 Hiro: Sometimes it's all right to be a little bad.
+177 ~ The Raft's orbit: Clockwise around the Pacific inside its own slick, past the Philippines, Siberia and the Aleutians. Now off Port Sherman, Oregon.
+178 ~ Life cycle: Off California a few hundred thousand Refus cut loose and paddle ashore. Like army ants crossing a river. A new wave every five years.
+178 ~ Raft Report: Beachfront owners subscribe to CIC's round-the-clock feed and mount guns on their yachts.
+= 36 | The Tongue of Eden | hiro | freeway
+> drive freeway car=bike len=1400 goal=north hazards=1 | Ride I-5 north while the Librarian talks
+178 Hiro: More digging. Verbal only. I'm doing incredible speed up I-5.
+178 Librarian: Mind the jackknifed truck south of Santa Clarita. Lagos thought the gods were humans with special powers. Or aliens.
+179 Librarian: If Enki invented the nam-shub, he had linguistic power beyond normal.
+179 ~ Eye writing: Practical Kabbalists used an archangelic alphabet of lines and circles.
+179 Hiro: Ones and zeroes.
+179 Librarian: Relativists hold that language determines thought. Its evolution is the evolution of mind.
+180 Librarian: Universalists seek traits shared by all languages, rooted in deep structures. Every rule has an exception.
+180 Hiro: Same hardware, different software.
+180 Librarian: Draw the creature up from the deep and it disintegrates.
+181 Librarian: Lagos said learning a language is like blowing code into PROMs.
+181 Hiro: Written once, frozen into hardware. So Enki was a neurolinguistic hacker writing digital nam-shubs.
+181 ~ Tongue of Eden: The language of Adam, where naming created. Steiner: "Babel was a second Fall." Sorcerers were Ba'al Shem, master of the divine name.
+181 Hiro: The machine language of the world.
+182 Hiro: Higher languages are a Babel. A great hacker sees through to the binary. A Ba'al Shem.
+182 Librarian: Lagos thought Sumerian brains were different, ideally suited to spreading viruses.
+182 Hiro: Maybe Enki knew. Maybe Babel was the best thing that ever happened to us.
+= 37 | Fedland | mom | fedoffice
+> explore fedoffice goal=desk | Take the stairs and find the nearest free workstation
+182 ~ The commute: A parking slot costs a tenth of her salary. Walk up the middle of the ramp so nobody thinks you're loitering.
+182 ~ Marietta: Her supervisor. Modest grade, excellent connections. Questioning her once earned a month of punitive searches.
+183 ~ Duty: Elevators work, but taking one would be noticed. No partitions, no desks, no paper. Workers are interchangeable.
+183 Mom: Closest free station to the door. Whoever's in back is having problems.
+> puzzle fedoffice kind=memo | Read Marietta's memo for exactly the right time
+184 ~ Flatland: The Feds use flat screens and log every keystroke to the microsecond. She signs on at 6:45.
+184 Marietta: NEW TP POOL REGULATIONS. A single, one-time exception for a joint bathroom-tissue strategy.
+185 ~ BTDUs: Since Austerity Phase XVII staff bring their own Bathroom Tissue Distribution Units. Depots are allowed on trial. Estimated reading time 15.62 minutes.
+186 Marietta: No scented BTDUs. No yen or Kongbucks. Using old billions as tissue clogs the plumbing and is a federal crime. Happy pooling!
+186 ~ Marietta's scale: Under 10 minutes, attitude counseling. Exactly 15.62, smartass. 14 to 15.61, efficient.
+187 Mom: Fourteen-something. Page back once. The computer approves of rereading.
+187 ~ The Project: Classified. She writes fragments. Monday's new rules mean a third full rewrite in three months.
+187 Mom: I just had mine on Thursday.
+= 38 | Polygraph | mom | polygraph
+> puzzle polygraph kind=polygraph | Keep calm through the interrogation
+188 Marietta: Time for another one. Let's get this show on the road.
+188 Proctor: Hands out where I can see them.
+188 ~ The chair: A beige room, a cuff that seizes her arm, a crown of electrodes and supercooled sensors. A shot of stimulant. This is no routine test.
+188 Voice: What is your name?
+189 Voice: Have you ever been to Scotland? Is white bread more expensive than wheat?
+189 Voice: What is your daughter's nickname?
+189 Mom: Y.T. She insists on it.
+189 Voice: Has Y.T. broken anything in the house recently?
+189 Mom: My computer. She was afraid I'd catch a virus from it. Only programmers can.
+190 Voice: Did you believe Y.T.'s explanation?
+190 Mom: That's it. The one thing they can't tap. And now they can see me thinking.
+190 Mom: Why don't you just ask me directly? Sit down like adults.
+190 Voice: What is your name?
+= 39 | The Alcan | hiro | alcan
+> drive alcan car=bike len=1200 goal=snooze | Weave through the bagos on the road north
+190 ~ The Alcan: The world's longest franchise ghetto, two thousand miles long and a hundred feet wide, fed from Prince George.
+191 ~ Migration: Manic engineers without a blueprint, staying one step ahead of their own waste. Someday ten million bagos at the pole.
+191 ~ Snooze 'n' Cruise: "We Have Pull-Thrus." Customers burned the rustic signs, so now everything is smooth polycarbonate.
+> explore camp goal=find | Find Chuck Wrightson in the Glade
+191 ~ The Glade: Everyone calls it the Body Lot. A canopy over sand, with mushroom vents breathing warm air.
+192 Hiro: Chuck Wrightson. Mr. President?
+192 Chuck: Who's that? Raven?
+192 Hiro: Not Raven. Former President of the Temporary Republic of Kenai and Kodiak?
+192 Chuck: I need a drink.
+> talk bar cast=chuck | Interview the ex-president at Kelley's Tap
+192 ~ Towne Hall: An inflatable Derelict Las Vegas, staff sealed behind yellowed glass, Enforcers on patrol.
+192 Chuck: President of TROKK for two years. Still head of the government in exile.
+193 Chuck: The Orthos. Russian Orthodox, fifty thousand across the Dateline. A Pentecostal sect tied to Reverend Wayne.
+193 Chuck: One morning there's an Airstream in Government Square. Gurov, ex-KGB, opens the door.
+194 Chuck: A ten-megaton warhead off a missile. So we capitulated.
+194 ~ Ovchinnikov: A Soviet sub commander who meant to scuttle his boat, then agreed to ferry starving refugees. The Orthos slipped Raven aboard.
+194 Hiro: I'm familiar with him.
+195 Chuck: Raven's an Aleut whale killer. They surf between islands in kayaks.
+195 Chuck: Glass knives. Sharpest edge in the universe. Metal detectors are useless.
+195 Chuck: He killed nearly everyone aboard. Survivors say it was quite a night.
+196 Chuck: We had no idea until a warhead showed up in our yard.
+196 Brawler: Excuse me, sir? Pardon me for just a second?
+= 40 | Just a Chase Scene | hiro | bar
+> talk bar cast=brawler | Face the New South Africans
+196 ~ The tattoo: MOOD SWINGS. RACIALLY INSENSITIVE. Under a New South Africa Franchulate cap.
+196 Brawler: Me and my friends were wondering what exactly you are.
+196 Hiro: Is that a trick question? Isn't there an NSA franchise down the road?
+196 Brawler: It's heaven.
+197 Brawler: One problem. Nobody there to beat up.
+197 Hiro: Thank you. For announcing your intentions.
+> duel bar foe=brawlers | Fight your way out of Kelley's Tap
+197 Hiro: The blade went through like nothing. Forgot to stop it. Bad form.
+197 Hiro: Across the tables. A bare katana makes everyone very polite.
+> explore dome goal=escape foes=enforcers | Run the Towne Hall and cut through the wall
+198 ~ Gargoyle time: Radar tags every weapon. The Meltdowns' chart hit "My Heart Is a Smoking Hole in the Ground" blares overhead.
+198 Hiro: Shot in the back. Vest held. Ribs didn't. And now a loogie gun.
+198 Hiro: Turn the overlays off. I'm reading statistics about my own death.
+199 Hiro: Grate's down. It's an inflatable building. Cut a door.
+> drive alcan car=bike len=1100 chase=5 goal=escape | After that, it's just a chase scene
+199 Narrator: Pickups and Enforcer cars scream onto the highway behind him. After that it's just a chase scene.
+= 41 | United States of America | yt | freeway
+> skate freeway len=900 goal=fedland day=1 | Carry the envelope to the U.S. border
+199 Y.T.: A delivery to the United States of America. You sure you don't want to mail it?
+199 ~ The address: ROOM 968A, MAIL STOP MS-1569835, BUILDING LA-6, UNITED STATES OF AMERICA. No return address.
+200 Client: And your name is?
+200 Y.T.: We don't give out names. Why? You said it wasn't important.
+200 ~ RARE: Rife Advanced Research Enterprises placed the order. Probably chasing a government contract.
+> talk fedoffice cast=fed,fed2 | Deliver to Room 968A
+201 Y.T.: I read this form two weeks ago.
+201 Fed 2: It might have changed.
+201 ~ Customs: Ten pages certifying she isn't a terrorist, Communist or national-symbol desecrator.
+201 Fed 2: This is EBGOC central. Nobody's stealing your skateboard.
+201 Y.T.: You Feds are always confiscating stuff.
+202 Fed: You're Y.T.?
+202 Y.T.: How do you know my name?
+202 Fed: I know your mother.
+202 Y.T.: Do you have any relatives in Afghanistan?
+202 ~ Code phrase: It wakes every piece of spook gear in her suit and plank.
+202 Fed: I'm sorry, Y.T. I have to place you under arrest.
+202 Y.T.: You guys are dead.
+> explore fedoffice goal=escape foes=feds stun=1 | Break out of EBGOC headquarters
+203 ~ Second time's the trigger: Saying it twice floods her cuffs with current. Four Feds hit the floor.
+203 Y.T.: Liquid Knuckles on wide angle. Bundy stunner. To smartwheels, stairs are just a ramp.
+204 ~ Shock wave projector: A one-shot panic button. The revolving doors gush down the marble steps.
+204 Y.T.: One guy on the roof aiming something huge. In front of me.
+205 Narrator: The stun bunny bursts twenty feet up. She sees the shock wave coming like a ball of ice. She's passing through it.
+= 42 | Inanna | hiro | office
+> research office cast=librarian | Ask the Librarian about Inanna
+205 ~ Port Sherman: Yellow loglo in a glacier-carved valley, wrapped around a cold black fjord. Hiro is back on the Rim.
+205 Hiro: Librarian? Inanna.
+205 Librarian: Later known as Ishtar or Esther. A beloved goddess. Queen of all the great me.
+206 Librarian: She went to the Abzu, Enki's watery fortress in Eridu, and got him to give her the me while he was drunk.
+206 Hiro: The Raft is Rife's watery fortress. Juanita's trying to pull an Inanna.
+206 Librarian: In another myth Inanna descends to the netherworld. Ereshkigal strips away her me and the judges strike her dead.
+206 Librarian: After three days her messenger begs the gods. Only Enki helps. He sends two beings to revive her.
+206 Hiro: So the hacker god bails her out of Hell. Juanita left three days ago. Time to get hacking.
+> research office cast=none kind=earth | Scout Port Sherman from orbit
+207 ~ Ortho quarter: Thousands of white fiberglass pleasure boats looted from TROKK, around two Soviet freighters.
+207 Hiro: Spectrum 2000. Rooms booked under Russian names. Top suite: Gurov.
+207 ~ The harbor: Marinas choked with refugee boats. One private pier ringed with sandbags.
+208 ~ Kodiak Queen: A looted fishing boat flying the Ortho cross and flame. Beside it, a cruise vessel under Hong Kong's green flag.
+208 Hiro: Hong Kong has a real proconsul here. Fifties, crusty. Good to know.
+= 43 | Taken | yt | truck
+> puzzle truck kind=resist | Hold on to yourself through the long ride
+208 ~ The van: Locked in the back of an old Ford for eight hours. This doesn't feel like a Fed operation.
+208 Bonnie: Welcome aboard.
+209 ~ Marla and Bonnie: They never leave her side. Two days in a windowless van with twenty beaming youths, singing until her brain turns to tapioca.
+209 Y.T.: Everybody's babbling. It's embarrassing. I'll just fake it.
+209 ~ Empty houses: Meals of cake and cookies in stripped Burbclave bedrooms. Furniture scrapes and old crayon marks.
+210 Y.T.: I smell the coast. Ramps. And now everything's rocking. We're on a ship.
+210 ~ The ferry: A rusty car carrier. Same food, same songs, no sleep. It starts to feel comforting.
+210 Y.T.: The Raft. They trust me now. And where's Mom? After Dad left she folded up like an origami bird in a fire.
+> puzzle galley kind=galley | Work the line in the Russian galley
+210 Y.T.: White boats, rusty Russian ships. Terrible skating territory. And they put me on fish duty.
+211 Y.T.: Salmon. The orange stuff from mall sushi. Clears my head a little.
+211 ~ Like 99 percent: Meaningless work among people you can't understand, or cut loose and be swallowed.
+211 ~ Antennas: Short black rubber whips rising behind the ear. Thousand-yard stares and mumbling.
+211 Y.T.: Those kids from my van look right through me. Brainwashed. Like I was. Now I'm really mad.
+= 44 | Port Sherman | hiro | harbor
+> explore harbor goal=walk | Walk down to the waterfront
+212 ~ Boomtown: A couple thousand residents, now fifty thousand, sleeping in the streets.
+212 Hiro: Spokes locked. Snow on the bios. Asherah's possessed my bike.
+212 ~ Flares: A chopper painted with crosses over old red stars drops magnesium flares down the fjord. Gurov's dawn evacuation.
+212 Narrator: A missile from an old rooftop passes clean through the helicopter.
+212 Hiro: Guess I'm not the only one who hates Gurov.
+> talk consulate cast=proconsul | Charter the Kowloon
+213 ~ The pier: Gurov must reach the Kodiak Queen. Beside it sits Hong Kong's Kowloon. Three Rat Thing hutches guard the consulate.
+213 Proconsul: We are very busy.
+213 Hiro: Now you're busier. I want to charter the Kowloon. I just abandoned a new motorcycle in the street.
+213 Proconsul: It's broken. It's not available.
+214 Hiro: Then I'll tell the Refus it sails for L.A. in an hour with twenty seats. First come, first served.
+214 Proconsul: Where do you want to go?
+214 Hiro: The Raft.
+214 Proconsul: Why didn't you say so? That's where our other passenger is going. After this I never want to see you.
+214 Hiro: Not the best service I've had at a Mr. Lee's.
+> explore pier goal=walk | Head down the pier to the Kowloon
+214 Hiro: Some of these refugees are too alert. Bulky jackets. Styling gel.
+215 ~ The pier: Floating platforms, an armed watcher on every boat. Russians sprint for the Kodiak Queen. On the Kowloon, white-gloved stewards and one man in a suit.
+215 Steward: You Hiro Protagonist?
+216 Narrator: A lapel switch clicks. Across every windbreaker, in neon green: MAFIA.
+= 45 | Phases of the Plan | hiro | dining
+> talk dining cast=fisheye,livio | Sit down with the man with the glass eye
+216 Hiro: I was going to complain about that proconsul. Now I see why he wouldn't bump you.
+216 Fisheye: Oh! Because we're the Mafia.
+217 Fisheye: Hate machine guns. One round in a thousand hits anything. Coffee?
+217 Livio: Boss, we're moving into phase three.
+217 Fisheye: Phase one, take out the chopper. Phase two, make 'em think we're killing them. And get you in here.
+217 Hiro: I'm part of the plan?
+217 Fisheye: If you weren't, you'd be dead. That kid Y.T. you used to spy on us? We used her to spy on you.
+217 Livio: Phase Four!
+> talk pier cast=fisheye blast=1 | Watch Phase Four
+218 Fisheye: Bigwigs. Check this out.
+218 Narrator: Twin geysers lift under the Kodiak Queen. The pier segment holding the bigwigs blows free and is towed out to sea.
+218 Fisheye: Time for Phase Five. A big breakfast.
+> talk dining cast=fisheye,livio | Learn about Lagos's gang
+219 Fisheye: Let 'em freeze. Then maybe they talk.
+219 Hiro: Why are you interested in me?
+219 Fisheye: Same happy gang. Lagos's gang. He pitched Rife on an old virus aimed at elite thinkers.
+219 Hiro: The infocracy of Sumer.
+220 Fisheye: Wanted to modify it to control programmers. Rife stole the idea. Then Lagos got worried.
+220 Hiro: Pearly Gates. Eridu.
+220 Fisheye: And the radio astronomy. So he came to us, to Juanita, to Mr. Lee.
+= 46 | Rapidly Evolving | hiro | sea
+> boat sea craft=kowloon len=700 goal=float | Turn the Kowloon back toward the drifting float
+220 Hiro: Where'd they go?
+220 Fisheye: Cable was steel, under water. No way they cut it.
+220 Livio: Where the hell did he come from?
+221 ~ Surfing: The kayaker catches a swell and doubles everyone's speed. The speedboat explodes.
+221 Livio: What's he gonna do, tow them with his kayak?
+221 Hiro: You know Raven carries a nuke.
+221 Fisheye: That kayak's too small.
+> boat sea craft=liferaft len=600 goal=away shells=1 | Abandon ship and get clear of the submarine
+221 Narrator: A black mountain rises from the sea. A nuclear missile submarine.
+221 Fisheye: Uncle Enzo's gonna be pissed. Okay, rapidly evolving situation. Hiro, with me.
+222 ~ The end of the Kowloon: It sinks, burns and disintegrates at once. Survivors zip into orange suits.
+222 Narrator: Raven lifts an eight-foot harpoon with a translucent leaf-shaped head, then vanishes below.
+222 Fisheye: That guy gives me the creeps.
+= 47 | Dmitri Ravinoff | yt | galley
+> talk galley cast=raven | Face the stranger at the counter
+222 Y.T.: Nobody here ever looks up. Except this one. POOR IMPULSE CONTROL.
+222 Y.T.: One fish head or two?
+222 Raven: Whatever you've got.
+223 Y.T.: Where are you from?
+223 Raven: I am an Aleut. You've never heard of us because we've been wronged worse than anyone in history.
+223 Raven: You're leaving this galley. I have orders to move you.
+223 Y.T.: And skip out on this cool job?
+223 Narrator: The head cook starts to object, sees who it is, and takes over vat number nine.
+> explore raft goal=follow follow=raven | Follow him out across the Raft
+224 ~ Twilight: The Enterprise's tower black against slate. A canal patrolled by blackrobes divides the Russian quarter from the rest.
+224 Y.T.: What's your name, anyway?
+224 Raven: Dmitri Ravinoff. Better known as Raven.
+224 Y.T.: Oh no.
+224 Raven: These are Hong Kong Vietnamese. Generations on sampans. Keep walking.
+224 Y.T.: When'd you get the tattoo?
+224 Raven: I'm an alcoholic. Sober eight years.
+224 Y.T.: Then why's everyone scared of you?
+224 Raven: Because I'm an incredibly ruthless, efficient, cold-blooded killer.
+225 Y.T.: What's your job?
+225 Raven: I'm a harpooner.
+225 Y.T.: Like Moby Dick? What do you harpoon?
+225 Raven: You name it.
+225 ~ No privacy: Crossing the Raft means walking through three dozen people's living rooms per boat.
+225 Y.T.: They're not staring at me. They're terrified of him.
+= 48 | Flatland | hiro | liferaft
+> talk liferaft cast=fisheye,vic,eliot | Drift with the survivors
+225 ~ Four men: Hiro, whose dry practice has turned very wet.
+226 ~ Crew: Vic, sniper. Eliot Chung, ex-skipper from Watts, fluent in Cantonese and Taxilinga. And Fisheye, with an enormously heavy black suitcase.
+226 ~ The suitcase: A finned heat sink trails in the sea, boiling it day and night. Nobody mentions the obvious.
+227 ~ Adrift: Life rafts were designed for an age with coast guards. Vic rereads a soaked paperback. Eliot fishes. Fisheye studies a cheap binder of docs.
+227 Hiro: What was your mission?
+227 Fisheye: Get a fifteen-year-old girl back. Take their bigwigs and trade. It's Y.T.
+228 Fisheye: The Mafia pursues big goals through personal relationships. Ideology is a virus. We like concrete. Right, Vic?
+228 Fisheye: I think Uncle Enzo is real mad at L. Bob Rife.
+> puzzle flatland kind=hack | Isolate the virus and write SnowScan
+228 ~ Flatland: Below the pretty surface, everything is text. Real hackers don't snap Tinkertoys together.
+228 Hiro: Guns have come to Paradise. We left the Metaverse wide open.
+229 Hiro: A freelance hacker can get a lot done before the factories wake up.
+229 ~ SnowScan: Handle the scroll blind, extract the payload, and write medicine that blocks any match.
+229 ~ Invisible avatar: Zero size crashes real estate. Pure transparency trips alarms. It must be unseen by people but valid to the software.
+230 ~ Old vehicles: Victorian houses on treads and dragon chariots gave way to motorcycles. Hit a wall and you stop dead. One mistake and you lose.
+> drive void car=metabike len=900 goal=practice | Practice on your old Metaverse motorcycle
+230 Hiro: Nothing but black past the yard. Like floating on a life raft in the Pacific.
+231 ~ Pirates: Clint Eastwood's band and the Magnificent Seven look them over and miss the meaning of the steam.
+231 Narrator: One morning a big trawler congeals out of the fog.
+= 49 | Reason | hiro | liferaft
+> talk liferaft cast=fisheye,vic,eliot | Parley with the pirates
+231 Fisheye: Who are they?
+231 Eliot: That is Bruce Lee.
+231 ~ Colors: A silver fist over crossed nunchuks on red.
+232 Fisheye: I want to talk to this Bruce Lee. He interests me.
+232 Eliot: Who do you think you are?
+232 Fisheye: President of the boat. Second?
+232 Vic: Yup.
+232 Fisheye: All in favor?
+232 Vic: Aye.
+233 ~ The fleet: Zodiacs, a missile, deck guns, speedboats in tow and a motor yacht.
+233 Eliot: What are you gonna do, hand them a papal encyclical?
+233 Fisheye: I'm sure they'll listen to reason.
+233 Bruce Lee: Jammin' boat. Maybe you, me swap? Where you goin'? Key West?
+234 Eliot: Want one zode, one kicker, fillerup.
+234 ~ Raft pidgin: Poonmissile is an antiship missile. A bug is a microchip.
+234 Pirate: ba ka na zu ma lay ga no ma la a ri a ma na...
+> shoot liferaft pov=fisheye weapon=reason foes=8 | Let them listen to Reason
+235 Fisheye: See, I told you they'd listen to Reason.
+235 ~ REASON v1.0B7: Gatling-type hypervelocity railgun, Ng Security Industries. PRERELEASE, NOT FOR FIELD USE. ULTIMA RATIO REGUM.
+235 Hiro: I thought you hated machine guns.
+235 Fisheye: I hate this raft more.
+236 Vic: Cut it out, boss.
+236 Eliot: We could've used that trawler.
+236 Fisheye: Guess the little bullets go through everything.
+> boat sea craft=yacht len=900 goal=raft night=1 | Steer the salvaged yacht toward the Raft's lights
+236 Hiro: Hear them babbling at the end?
+236 Eliot: That's a Raft thing. One starts, the rest follow.
+237 Eliot: It's like the Tower of Babel out there. I figure they're imitating each other.
+237 Eliot: That's the Raft, twenty miles. Not enough fuel for land.
+237 Fisheye: Should've set it on whip or chop. Policy decision. We go for an extraction. Of Y.T.
+238 Hiro: I'm in. But I'm extracting Juanita too. We're all Lagos's gang.
+238 Fisheye: Drive the boat, Eliot. I'm sick of all this water.
+= 50 | Amchitka | yt | riverboat
+> talk riverboat cast=raven | Hear Raven's history
+238 ~ The riverboat: A floating bar and gambling den. Deafening distortion and a two-color cartoon of a rabid wolf meeting violent ends.
+238 Y.T.: A whole table clears out the second he walks in. He checks under the chair for bombs.
+239 Y.T.: A cheeseburger!
+239 Raven: You see any cows around here?
+239 Y.T.: Anything but fish!
+239 Raven: I ordered you squid. That's a mollusk.
+239 Raven: Russians enslaved us. Smallpox killed ninety percent. The Nipponese took my father in '42.
+239 Raven: Then America nuked us. Amchitka. My father was nuked twice. Nagasaki, and 1972.
+239 Raven: Once I passed out floating in my survival suit. My crew forgot me.
+240 Raven: Washed up on Kodiak. The Orthodox took me in. No booze, no television.
+240 Y.T.: So why stop here?
+240 Raven: Only place on the Raft with decent food.
+240 Waiter: Sir, you're wanted on the radio. It's very important.
+= 51 | Gunwale Patrol | hiro | sea
+> boat sea craft=yacht len=900 goal=raft night=1 fire=1 | Run dark toward the Raft
+240 ~ Approach: Searchlights and lasers wave off the Enterprise like a premiere. Fires burn in the tangle.
+240 Eliot: Gang warfare, maybe.
+240 Hiro: Energy source.
+240 Fisheye: Entertainment. No cable on the Raft.
+241 Eliot: Lights out. Vic, kill any spotlight. Hiro, gunwale patrol. Fisheye, sink anything within a hundred feet.
+241 Eliot: Shoot the ones with antennas first. They talk to each other. And never cross the Raft without a guide.
+241 Fisheye: Can I go home now?
+242 ~ Wrath of God: The Enterprise's deck guns ignore small trouble. Rocket duels get their attention.
+242 Vic: Five guys. Correction, four. Correction, no boat.
+242 Fisheye: You recording this, Hiro?
+242 Hiro: No. Wouldn't come out.
+> duel deck foe=boarders | Repel the boarders
+243 Eliot: Third wave's early. Hiro, I've got three rounds left and I'm saving the last for you.
+243 ~ Spiders: Grease-coated swimmers with grappling hooks. A dozen boats circle with firebombs.
+244 Narrator: A glass-headed harpoon flashes like a meteor. Fisheye is gone over the side.
+244 Hiro: Mental note: Raven's weapons don't show on radar.
+244 Hiro: Parry. Stop the blade. Next!
+245 ~ The snare: Nets foul the prop. Eliot is gone. Vic is dead. Stripped yachts bob as decoys beside a buoy marked FUEL.
+245 ~ Fatal error: "Sorry, a fatal system error occurred. Please reboot and try again." Then Reason snow-crashes.
+245 Guide: I go with you. I be your guide. ba ia zin ka nu pa ra ta...
+= 52 | Surfing | yt | raft
+> explore raft goal=follow follow=raven | Follow Raven toward the Core
+245 Y.T.: Hours waiting. Same cartoon on loop. Couldn't find my way out if I tried.
+245 Y.T.: You get your job done?
+245 Raven: Sort of. I did enough.
+246 Raven: Let's go to the Core. The people who run this place. Most can't go. I can.
+246 Y.T.: Why aren't you wacked out? You haven't mentioned the Word once.
+246 Raven: We surf kayaks between islands. The world's full of things more powerful than us. Catch a ride and you go places.
+246 Y.T.: Same with cars. So you're surfing on the Orthos.
+246 Raven: Yeah.
+247 Y.T.: What's your real goal?
+247 Raven: Long term? I used to plan to nuke America.
+247 Y.T.: That'd be kind of harsh.
+247 Raven: In a few hours the Raft breaks up for California. My job's getting people ashore. I'm going to war.
+> explore core goal=escape foes=guards | Slip away while Raven is called off
+250 Y.T.: Another radio call pulls him away. He leaves a guard on the door. Time to go.
+= 53 | Wireheads | hiro | deck
+> explore deck goal=collect items=3 | Gather supplies and recover Reason
+250 ~ The guide: Transubstanciacion, a Filipino boy Bruce Lee took from the Raft. Water, food, ammo and a grappling hook.
+251 Hiro: One boarder's still babbling. That antenna won't come off. It's grafted to his skull.
+251 ~ Coiled around the tree: A hair-thin wire runs to the brainstem and branches into a net.
+252 Hiro: Rife's wired into where Asherah lives. It's a Pentecostal radio broadcast.
+252 Hiro: Hard power off. Most of Reason's weight was ammo.
+> boat canals craft=zodiac len=1000 goal=home chase=3 | Run the Raft's beltway to the guide's home
+252 Guide: No motor. It snag bad.
+252 ~ Beltway: A clear channel rings the Raft. Every neighborhood cables itself to others, terrified of being cut loose.
+253 Guide: Apartment building.
+253 ~ Container condos: A Nipponese freighter webbed with ladders, lights burning in the boxes. Pricey.
+253 Guide: Gang. Home.
+253 ~ Homecoming: Cutting torches on a scrapped trawler, then a prodigal-son welcome on lashed houseboats. A wirehead watches from the dark.
+253 Eunice: You come in, too.
+254 Hiro: Compadre, who's the guy with the antenna? Friend of yours?
+254 Old man: Nah. He's a jerk.
+= 54 | Eyes Ahead | yt | core
+> explore core goal=walk | Walk through the containership like you belong
+254 ~ It's all in the eyes: Look straight ahead, never tense. A Kourier skill, like picking cuffs and vaulting barriers.
+254 Y.T.: I need a Street terminal. Put it on the tab.
+254 Clerk: Yes, ma'am.
+254 Y.T.: Respect for once. Too bad it only comes from being seen near a homicidal mutant.
+= 55 | Ultima Ratio Regum | hiro | street
+> drive street car=metabike len=1200 goal=tower | Ride to Ng Security Industries near Port One
+254 Hiro: Reason rebooted. It'll crash again when I need it. Maybe there's a patch. What does ultima ratio regum mean?
+255 Librarian: The last argument of kings. Louis XIV stamped it on his cannons.
+255 Hiro: Downtown's back. Rife must have uplinks on the Enterprise.
+> talk ngoffice cast=ng,enzo | Ask Ng for a patch
+255 Receptionist: Sales or customer service? Whom are you with?
+255 Hiro: CIC, the Mafia, and Mr. Lee's Greater Hong Kong. It's about Reason.
+255 ~ 397th floor: Receptionist daemons match each visitor. Ng's desk is littered with model helicopters.
+256 Ng: You working with Fisheye?
+256 Hiro: Dead. Reason crashed and he took a harpoon.
+256 Ng: I told him it was beta. Big weapons act like drugs. They skew judgment. Where will you use it?
+256 Hiro: I need to take over an aircraft carrier tomorrow morning.
+256 Enzo: Too late for discretion, Hiro.
+256 Hiro: I'm really sorry about the car, sir.
+256 Enzo: It's forgotten.
+= 56 | Twenty-Five Million | hiro | ngoffice
+> research ngoffice cast=ng,enzo,lee kind=brief | Brief Ng, Uncle Enzo and Mr. Lee
+257 ~ Mr. Lee: The face from every poster. His English is flawless; the daffy persona is a front.
+257 Lee: We would all like to know what is going on.
+257 Hiro: I've got almost all of it.
+257 Enzo: Twenty-five million Hong Kong dollars. You'll take care of the split with Y.T.
+257 Hiro: I'm after medicine written five thousand years ago by Enki, a neurolinguistic hacker.
+257 Enzo: Linguistic infrastructure.
+258 Hiro: Glossolalia is the output. There's an input too. The right words bypass your defenses, like a cracker in the core.
+258 ~ Temples as databases: The en dispensed me for plowing and baking, timed by observatories atop ziggurats.
+258 Hiro: Any complex information system infects itself with viruses. That's the metavirus.
+259 Lee: Civilization started as an infection?
+259 Hiro: Sumer was a franchise. Ziggurats for golden arches, clay tablets for binders.
+259 Hiro: In Sumerian, "mind" is the same word as "ear." Enki could write new me. The first conscious man. His nam-shub was a countervirus.
+259 Enzo: Why didn't everyone starve without the bread me?
+260 Hiro: They had to think. Babel, Gate of God, opened consciousness. A binary world.
+260 Hiro: Asherah is both idea and biology, coiled on the brainstem. Only the Babel factor walls it off.
+261 ~ Monoculture: A cornfield catches blight; a prairie resists. The deuteronomists made data a controlled substance.
+261 ~ Echoes: Hiro reads Christ's gospel as a new nam-shub, later bent back into hierarchy.
+262 ~ 1900: Purged at Constantinople in 381, glossolalia revived in Kansas and rode mass media worldwide.
+262 Hiro: The cult of Asherah lives. Reverend Wayne's Pearly Gates is the cult of Asherah.
+= 57 | Ozymandias | hiro | ngoffice
+> research ngoffice cast=ng,enzo,lee kind=brief | Lay out Rife's plan
+262 Hiro: Lagos thought too small. Rife stole the idea and made Reverend Wayne bigger than the Pope.
+263 Hiro: Missionaries abroad, Snow Crash at home, and the Raft to carry a million followers here.
+263 Hiro: One wirehead in a hundred acts as a local en, relaying Rife's me.
+263 Ng: How did he put it in binary?
+263 Hiro: I think he found it in space. It rides radio waves between civilizations.
+264 Ng: So he controls believers with me and breaks hackers with binary. What does he want?
+264 Hiro: To be Ozymandias, King of Kings. We're his stumbling block.
+264 Ng: Napalm on wildflowers.
+264 Hiro: The antidote is in that clay envelope from Eridu.
+265 Hiro: Broadcast it to every en before the Raft breaks up and Rife can't program them.
+265 Ng: He will retaliate with Snow Crash.
+265 Hiro: Get choppers nearby. Anything.
+265 Enzo: We'll see what we can come up with.
+265 Ng: New software for Reason. A little less buggy.
+265 Enzo: I guess there's a little Asherah in all of us.
+= 58 | Reunion | hiro | street
+> talk street cast=ytbw | Meet Y.T. on the Street
+266 Y.T.: Where are you?
+266 Hiro: On the Raft too. We just made twenty-five million dollars.
+266 Y.T.: That'll buy a happening funeral when they mail me home in Tupperware.
+266 Hiro: Why?
+266 Y.T.: Raven.
+266 Hiro: If he meant to kill you, you'd be dead. I'm not the safest company either.
+266 Y.T.: Any word from Juanita?
+266 Hiro: I think I understand her now. Sort of.
+267 Y.T.: Hiro, you're such a geek. She wants you to understand yourself.
+267 Y.T.: Greatest swordfighter in the world, delivering pizzas. How do you expect...
+267 Hiro: Stay tuned. I think I just got into a Gatling gun duel.
+> boat canals craft=zodiac len=1200 goal=open shells=1 wires=1 | Flee the Enterprise's guns through the canals
+267 ~ Meteorite: One burst folds the scrap trawler in half. It drags the neighborhood down like a black hole.
+268 Hiro: Cut the lines. Leave a few thousand Kongbucks under the gas can. Go.
+268 Hiro: That wirehead's calling in my position. The gunners don't care who else they hit.
+269 ~ Radar guns: Deadly against metal, sloppier against flesh.
+269 Y.T.: Hiro? What's going on?
+269 Hiro: Can't talk. Drive me to my office.
+269 Y.T.: I don't know how to drive a motorcycle!
+269 ~ Gargoyle mode: Pink people, red engines, neon-green metal. A piano wire snaps taut at neck height.
+269 Y.T.: We overshot it about six times.
+270 Y.T.: Okay, we're home.
+270 Hiro: Librarian, blueprints of the Enterprise. YOU ARE HERE.
+270 Y.T.: Gee, thanks for all your help. Scary guys are watching me.
+270 Hiro: It's okay. I'm sure they'll listen to Reason.
+= 59 | Boarding the Enterprise | hiro | core
+> shoot core weapon=reason foes=4 turrets=1 | Knock out the deck guns and breach the hull
+271 ~ Getting ready: Half an hour of overexposed training video. Reason has a body mount and goggle crosshairs. Fisheye never used them.
+271 Librarian: These blueprints predate the private owner.
+271 Hiro: Who may have made changes. Gotcha.
+272 Hiro: One dome down. Recoil shoved me behind a yacht. Move!
+272 ~ Steel canyon: The tanker and the Enterprise ride side by side, cabled together and fendered with giant airbags.
+272 Hiro: Armor's thick at the waterline. Higher up. WARDROOM.
+273 Hiro: Empty it and dump it. Hong Kong can fish it out later.
+> duel passage foe=wireheads | Fight through the passageways to the flight deck
+273 Hiro: Hot metal, melted soles. PASSAGEWAY. Seems like a good time to draw the katana.
+= 60 | Another Delivery | yt | core
+> explore core goal=struggle foes=wireheads | Fight the wireheads dragging you to the Core
+273 Y.T.: His avatar keeps looking astonished. Hey, who's tapping me? Okay, what do you want?
+273 Y.T.: Let go! I'll come.
+274 ~ Action figures: Eyes like busted headlights. Breaking one's nose gets no reaction.
+274 ~ RARE chopper: A corporate helicopter drops onto the pad as she's hauled past.
+274 Y.T.: A crane cage. Down there, an empty zodiac bouncing between the hulls.
+> talk carrier cast=rife | Face L. Bob Rife
+275 Y.T.: Best skating territory I've ever seen. Imagine riding a steam catapult.
+275 Rife: Well, don't you look like a forlorn lil' thang. Like a drowned rat dried out again.
+275 Y.T.: Thanks. You look like chiseled Spam.
+275 Rife: I grew up and got old specifically to avoid this banter. You know who I am?
+275 Y.T.: You know who I am? Personal buddy of Uncle Enzo.
+275 Rife: I know. That's why you're here. He won't shoot down my chopper with you aboard.
+> talk gunship cast=rife,frost,tony,ritchie | Board Rife's gunship
+276 Rife: You comin'? We're wastin' jet fuel. Bad for the environment.
+276 Rife: Meet Frank Frost, my tech director, and Tony Michaels, security chief.
+276 Tony: Ma'am.
+276 Frost: Don't step on that. It's an ancient artifact.
+276 Y.T.: Homemade bread from Mom?
+276 Ritchie: Greg Ritchie.
+277 Ritchie: President of the United States.
+277 Y.T.: Don't mind me. I'm a hostage.
+277 Rife: Torque this baby. Let's go to L.A.
+277 Rife: You're stuck here! I got a million Myrmidons!
+277 Hiro: Swords don't run out of ammo. Give me the tablet or I empty this into your windshield.
+277 Rife: It's bulletproof! Haw!
+277 Pilot: He is right.
+277 Rife: I got the Kourier here.
+> puzzle gunship kind=push | Shove the tablet out the door
+278 Y.T.: Another delivery made. Another satisfied customer.
+= 61 | Ba'al Shem | hiro | hangar
+> talk hangar cast=juanitaw | Reunite with Juanita
+278 ~ Pinned: Wireheads pile on and carry Hiro like pallbearers down the elevator to the hangar deck.
+278 Juanita: me lu lu mu al nu um me en ki me en me lu lu mu...
+279 Juanita: Get up, lazybones. Just a little nam-shub I whipped up. They'll be fine.
+279 Juanita: I'm going to hug you. Watch the antenna. It's been lonely here.
+279 Hiro: Aren't you one of the bad guys now?
+279 Juanita: If so, I'm doing a poor job. The brain has an immune system. Years with Jesuits.
+279 Hiro: You came voluntarily. Like Inanna.
+279 Juanita: This is the birth of a faith. Rife's the Antichrist, but he has Eridu.
+280 Juanita: I came for the me. And I can do it now. I'm a ba'al shem. I can hack the brainstem.
+280 Hiro: You know what we have to do.
+280 Juanita: Release the nam-shub. Do the Babel thing. I'll take the tower.
+> puzzle carrier kind=tablet | Reassemble the nam-shub of Enki
+280 Hiro: Dozens of fragments. Envelope pieces in one pile, tablet in another.
+281 Librarian: That's how it looks, sir. And yes, I can read it aloud.
+281 Juanita: Live to the Raft. Go for it.
+281 Hiro: Librarian, read it back.
+281 Narrator: From all around rises the roar of a million unchained voices in a confusion of tongues.
+281 Hiro: You're bleeding.
+281 Juanita: I cut the wire.
+282 Juanita: I went through hell for this knowledge. Don't expect me to give it up.
+282 Hiro: If we get out of this, will you be my girl?
+282 Juanita: Naturally. Now let's get out of it.
+= 62 | Just Doing My Job | yt | gunship
+> talk gunship cast=rife | Ride out over the Pacific
+282 Y.T.: I was just doing my job. This Enki dude wanted a message to Hiro, and I delivered it.
+282 Rife: Shut up.
+282 Y.T.: Gray ocean forever. Raven's in the other chopper, goggled in. Pulling the shade.
+= 63 | Rifeland | hiro | street
+> drive street car=metabike len=1400 goal=cube | Race 32,768 kilometers to Port 127
+282 Hiro: Halfway around the Metaverse. Only hard part is clearing Downtown.
+283 ~ Benefit concert: A million-seat amphitheater hosts a graphics concert for Da5id Meier. Half full of hackers.
+283 Juanita: Rife's only link is his chopper's uplink. Could we block it?
+283 Hiro: Too much medicine. There it is. Just like Y.T. said.
+> explore rifeland goal=infiltrate foes=daemons | Go invisible and slip inside the cube
+283 ~ Security daemons: Six identical guards in blue. Nothing to shove on an invisible avatar.
+284 ~ The wall hack: Blades can penetrate walls. Ride the satellite lag through on the katana's tail.
+284 ~ Rifeland: Primary-colored solids and helices. The boiler room of the Metaverse. Red fiber, and an older blue network overgrown like kudzu.
+285 Juanita: It's the Government of the United States.
+285 Hiro: Where hackers go to die. I think they've been building something big for Rife.
+285 Hiro: Raven. Loading a blue ellipsoid into his sidecar. The Big One.
+285 Juanita: Rife's revenge.
+285 Hiro: Headed for the amphitheater. He'll burn every hacker at once.
+= 64 | Fifty Thousand Miles an Hour | hiro | void
+> drive void car=metabike len=1500 goal=raven rival=1 | Chase Raven back toward Downtown
+286 Hiro: Missed. He hit a stanchion.
+286 Raven: Damn!
+286 ~ Lockstep: Fifty thousand miles an hour. Streetlights smear into twin yellow streaks.
+286 Hiro: Kill him once and he's locked out until the Graveyard Daemons finish. And I control them.
+286 Juanita: Once they land, someone else can take over.
+286 Hiro: Enzo and Lee are waiting on land. It's this hour or never.
+= 65 | Code | yt | lot
+> explore lot goal=escape foes=guards | Break out at the Buy 'n' Fly
+287 Rife: What's going on with my comm net?
+287 Pilot: No one answers. Not Raft, not L.A., not Houston. We're jammed.
+287 Ritchie: I might get a line.
+287 Rife: Anybody got a quarter? Me, using a telephone?
+287 Y.T.: Fire extinguisher. Nothing. Fine, have the whole thing.
+288 Y.T.: NeoAquarian Temple's useless. Mr. Lee's next door. Over the fence.
+288 Y.T.: Hey! I'm a Kourier! My name's Y.T.! These maniacs kidnapped me! They're taking me to LAX!
+288 Kourier: Wow. What a drag.
+288 ~ Code: Twenty-five hundred Kouriers at a Meltdowns show in the L.A. River, mid "Control Rod Jam," light up like an orange-red galaxy.
+> drive desert pov=fido car=fido len=1400 goal=lax | Jump the fence and run from Phoenix to LAX
+289 Fido: Urgent bark. Bad strangers in a flying thing. Hurting the nice girl who loves me!
+289 Fido: Fence is tall. I used to jump things taller than my head. Jump.
+289 Fido: Big flat place with flying things. Like a field for Frisbees. I know the streets.
+290 ~ Good neighbor policy: Rat Things never break the sound barrier in populated areas. Fido is in a hurry. Jack the sound barrier. Bring the noise.
+= 66 | Two Fathers | hiro | void
+> drive void car=metabike len=1800 goal=raven rival=1 joust=1 | Tell Raven the story and run him down
+290 Hiro: Raven, let me tell you a story before I kill you.
+290 Raven: I'll listen. It's a long ride.
+290 Hiro: My dad was captured in the Pacific. In the camp were two men nobody could place.
+290 Raven: Aleuts. The mayor of Attu and our chief harpooneer.
+290 Hiro: One day after lunch every guard fell sick.
+290 Raven: Something in the fish stew.
+291 Raven: He dove into an irrigation ditch. He'd hidden harpoons there.
+291 Hiro: My father grabbed a rifle and followed him across the minefield.
+291 Raven: He meant to build a kayak and surf home, island to island.
+291 Hiro: Mine wanted the mountains. He didn't know what a kayak was.
+291 Raven: Ignorance is no excuse.
+292 Hiro: Caught outside Nagasaki. A lieutenant raised this sword over my father.
+292 Raven: My father saw your father's skeleton. The last thing he ever saw.
+292 Hiro: Half-blind samurai against a man with tied hands. My father won.
+292 Raven: Amchitka, 1972. Nuked twice by you people.
+292 Hiro: Haven't you had enough revenge?
+292 Raven: There's no such thing as enough.
+= 67 | Ahab | yt | strip
+> skate strip len=1200 goal=ground air=1 swarm=1 | Drop from the gunship and help ground it
+293 Y.T.: A poon on the belly. Then six more. Soviet steel holds them like glue.
+293 Radio: Take it up, Sasha. You're picking up parasites.
+293 Y.T.: This hostage thing works two ways. Out the door and down the cable.
+294 ~ Michelin Man mode: Airbags fire around neck and torso. Ten bounces and a quarter-mile skid.
+294 ~ Tethered: A hundred Kouriers pour off a double-bottom semi and haul the gunship down.
+> talk strip cast=tony chopper=1 | Finish the gunship
+295 Tony: Get away from our chopper! Get back in!
+295 Y.T.: There was this dude named Ahab. Got his poon cable wrapped around what he was pooning. Big mistake.
+295 Rife: Go to LAX! Go to LAX!
+295 Y.T.: Borrow a plank. Find a Buy 'n' Fly. Call Mom for a ride.
+= 68 | Bombs Away | hiro | arena
+> duel arena foe=raven | Duel Raven on the amphitheater stage
+295 ~ Joust: Hiro loses his left arm, Raven a leg. They carve through the financial district.
+296 Hiro: He doesn't need to beat me. And he just figured that out.
+296 ~ The show: A quarter million hackers cheer, sure it's Hiro's tribute to Da5id.
+296 Raven: Bombs away.
+296 Hiro: All avatars are equally strong. Wait for the opening.
+297 Hiro: How do I stop this thing?
+297 Raven: Beats me. I just deliver 'em.
+297 Hiro: Do you know what you just did?
+297 Raven: Realized my lifelong ambition. I nuked America.
+> puzzle arena kind=snowscan | Fall into the egg and run SnowScan
+297 Hiro: SnowScan.
+297 ~ The light show: A mile high. Dogfights, Michelangelo, a thousand films, false climax after false climax, narrowing to four figures unrolling scrolls.
+298 Narrator: IF THIS WERE A VIRUS YOU WOULD BE DEAD NOW. FORTUNATELY IT'S NOT. THE METAVERSE IS A DANGEROUS PLACE; HOW'S YOUR SECURITY? CALL HIRO PROTAGONIST SECURITY ASSOCIATES FOR A FREE INITIAL CONSULTATION.
+= 69 | LAX | enzo | lax
+> talk lax cast=lieutenant | Wait for Rife at LAX
+298 Enzo: Exactly the high-tech nonsense that never worked in Vietnam.
+298 Ky: I can see your straight razor and your change. Why the skateboard?
+298 Enzo: A replacement for the one Y.T. lost. Long story.
+298 Lieutenant: The second chopper picked up Rife from the pizza car.
+298 Enzo: Recover the car. Give the driver a day off.
+299 ~ Quiet LAX: Town Cars on every runway. Rife's pilots have sworn new oaths. You can hear the surf.
+299 Enzo: More jungle than desert. I don't like it.
+300 Ky: Chopper's approaching. Only maintenance workers. No guns, no knives.
+300 Enzo: You remind me of a lieutenant in Vietnam. One day I shot him.
+301 Lieutenant: The pizza car's gone. Someone drove it off.
+301 Enzo: Take off your headset. You need your ears.
+= 70 | Steel | enzo | lax
+> explore lax goal=stalk | Stalk the assassin between the jets
+301 ~ Barefoot: Shoes off, trouser legs cut away for silence. Enzo crouches on a wing and listens.
+301 Lieutenant: Al is down!
+302 Enzo: Rock the wing. Let him think I climbed up. Then under the belly.
+> duel lax foe=raven weapon=razor | Fight Raven with a straight razor
+302 Enzo: Take what you can get. His Achilles.
+302 ~ Glass: A clear blade in his ribs. No wonder radar missed him.
+303 Enzo: Can't stand. Can still crawl. The skateboard.
+303 Raven: Hope you've done your last rites. No time for a priest.
+303 Enzo: There is no need for one.
+303 Narrator: The shock wave projector fires. A thousand glass splinters rain from Raven's jacket.
+303 Enzo: I prefer steel myself. Would you like a shave?
+= 71 | Home | fido | lax
+> drive runway car=fido len=1200 goal=jet | Run down Rife's jet
+303 ~ Chrysanthemum: The tank farm blooms in orange. A dark four-legged shape cuts through the flame like a cosmic ray.
+304 Rife: It's not after the jet. It's after me!
+304 Fido: Chase it down. Like a fat mailman. Jump!
+304 Narrator: The jet bursts ten feet off the runway, taking Fido, Rife and his virus in one sterilizing flame.
+> skate runway pov=yt len=700 goal=terminal day=1 | Coast back to the terminal
+304 Y.T.: Whoa.
+304 ~ Aftermath: Medics rush in. A pizza car squeals away with a Mafia car behind it.
+304 Mom: Home?
+304 Y.T.: Yeah. Home seems about right.
+305 ~ Acknowledgements: Snow Crash began as a graphic novel with artist Tony Sheeder. The Metaverse grew from talks with Jaime Taaffe. Stephenson kept "Built-In Operating System" for the pun.
+306 ~ Habitat: F. Randall Farmer and Chip Morningstar had used "avatar" years earlier in Habitat, a virtual world on the Commodore 64.

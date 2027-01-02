@@ -1,0 +1,101 @@
+// Owns the renderer and the scene for the current beat.
+import * as THREE from './gfx/three.js';
+import { Renderer } from './gfx/renderer.js';
+import { loadCommon, loadSurfs } from './gfx/mats.js';
+import { loadModels } from './gfx/models.js';
+import { loadClips, trimBodies } from './gfx/actors.js';
+import { Fx } from './gfx/fx.js';
+import { Stage } from './world/stage.js';
+import { buildRoute } from './world/routes.js';
+import { loadCast } from './world/cast.js';
+import { RideView } from './view/rideview.js';
+import { T, FEEL } from '../core/tuning.js';
+import { damp } from '../core/util.js';
+
+const VIEWS = { ride: [RideView, buildRoute] };
+export const register = (k, cls, build) => { VIEWS[k] = [cls, build]; };
+const kindOf = g => (g.track ? 'ride' : g.mode === 'explore' || g.mode === 'hound' ? 'walk' : g.mode === 'duel' ? 'duel' : g.mode === 'shoot' ? 'shoot' : 'scene');
+
+export class View {
+  constructor(canvas, level) {
+    this.R = new Renderer(canvas, level);
+    this.opts = { shake: 1, flash: 1, motion: 1 };
+    this.camPos = new THREE.Vector3(); this.camLook = new THREE.Vector3(); this.fov = 60; this.roll = 0;
+    this.trauma = 0; this.kickV = 0; this.lights = []; this.fade = 0; this.slow = 0; this.cine = null; this.gen = 0;
+    this.glitch = 0; this.snow = 0; this.hurtV = 0; this.flashV = 0;
+  }
+  async load() { await Promise.all([loadCommon(), loadClips(), loadModels(['props'])]); this.fx = new Fx(this.R.scene, this.R.q.fx); }
+  setQuality(q) { this.R.setQuality(q); this.fx.dispose(); this.fx.group.removeFromParent(); this.fx = new Fx(this.R.scene, this.R.q.fx); }
+
+  // Build the scene for a simulation. Resolves false if superseded.
+  async enter(g) {
+    const gen = ++this.gen, [Cls, build] = VIEWS[kindOf(g)];
+    const need = Cls.needs(g, this);
+    await Promise.all([loadModels(need.models || []), loadCast(need.cast || []), loadSurfs(need.surfs || []), ...(need.wait || [])]);
+    if (gen !== this.gen) return false;
+    const S = new Stage(this.R, g.seed);
+    build(S, g);
+    const extras = [...new Set(S.crowd.map(c => c.body))];
+    await loadCast(extras);
+    if (gen !== this.gen) { S.dispose(); return false; }
+    this.clear();
+    await S.finish();
+    if (gen !== this.gen) { S.dispose(); return false; }
+    trimBodies(new Set([...(need.cast || []), ...extras]), this.R.q.detail ? 16 : 10);
+    this.S = S; this.g = g; this.v = new Cls(this, g, S);
+    this.trauma = this.kickV = this.glitch = this.snow = this.hurtV = this.flashV = this.slow = 0; this.roll = 0;
+    Object.assign(this.R.fx, { blur: 0, hurt: 0, flash: 0, glitch: 0, snow: 0, mono: 0, thermal: S.thermal || 0, warp: 0 });
+    this.fx.smokeTint.setScalar(S.night ? 0.12 : 0.6);
+    this.R.time = 10;
+    return true;
+  }
+  clear() {
+    if (this.v) { this.v.dispose?.(); this.v = null; }
+    if (this.S) { this.S.dispose(); this.S = null; }
+    this.fx?.clear(); this.fx?.dispose(); this.g = null;
+  }
+  shake(a) { if (FEEL.shake) this.trauma = Math.min(1, this.trauma + a); }
+  kick(a) { this.kickV = Math.max(this.kickV, a); }
+  slowmo(s = T.slowMoS) { if (FEEL.slowMo) this.slow = s; }
+
+  handle(e) {
+    if (!this.v) return;
+    if (e.type === 'hurt' && e.n > 0) { this.hurtV = Math.min(1, this.hurtV + 0.3 + e.n / 30); this.shake(0.2 + e.n / 50); }
+    this.v.handle?.(e);
+  }
+
+  render(dt) {
+    const R = this.R, cam = R.cam;
+    if (!this.v) return;
+    this.lights.length = 0; this.fx.begin();
+    this.trauma = Math.max(0, this.trauma - T.traumaDecayPerS * dt); this.kickV = damp(this.kickV, 0, 4, dt);
+    this.hurtV = damp(this.hurtV, 0, 3, dt); this.flashV = damp(this.flashV, 0, 6, dt); this.glitch = damp(this.glitch, 0, 2.5, dt); this.snow = damp(this.snow, 0, 3, dt);
+    this.roll = 0;
+    this.v.update(dt);
+    if (this.cine) this.cine(this, dt);
+    cam.position.copy(this.camPos); cam.up.set(0, 1, 0); cam.lookAt(this.camLook);
+    if (this.roll) cam.rotateZ(this.roll);
+    const s = this.trauma * this.trauma * this.opts.shake, t = R.time * 30;
+    if (s > 0.001) {
+      const n = k => Math.sin(t * 1.1 + k) * 0.6 + Math.sin(t * 2.3 + k * 2) * 0.4;
+      cam.translateX(n(1) * s * T.shakeMaxM); cam.translateY(n(2) * s * T.shakeMaxM); cam.rotateZ(n(3) * s * T.shakeMaxDeg * 0.0175);
+    }
+    // keep a usable horizontal view on tall screens
+    let fov = this.fov; if (cam.aspect < 1.2) fov = Math.min(100, fov * (1 + (1.2 - cam.aspect) * 0.55));
+    if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
+    this.S.update(dt, R.time, cam, this.fx, R.focus);
+    this.fx.update(dt);
+    R.extra = [...this.fx.lights, ...this.lights];
+    const f = this.opts.flash;
+    R.fx.hurt = this.hurtV * 0.6 * Math.max(0.3, f); R.fx.flash = this.flashV * f; R.fx.fade = this.fade;
+    R.fx.glitch = Math.min(1, this.glitch + (this.S.glitch || 0)) * (0.25 + 0.75 * f) * (f > 0 ? 1 : 0); R.fx.snow = this.snow * f;
+    R.render(dt);
+  }
+  // Screen position of a world point, or null behind the camera.
+  project(x, y, z, out = {}) {
+    _p.set(x, y, z).project(this.R.cam);
+    out.x = (_p.x * 0.5 + 0.5) * this.R.cssW; out.y = (-_p.y * 0.5 + 0.5) * this.R.cssH; out.behind = _p.z > 1; out.vis = !out.behind && Math.abs(_p.x) < 1 && Math.abs(_p.y) < 1;
+    return out;
+  }
+}
+const _p = new THREE.Vector3();

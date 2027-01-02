@@ -1,0 +1,41 @@
+Snow Crash: credits and licences
+
+An unofficial fan adaptation of the novel Snow Crash by Neal Stephenson.
+Dialogue is condensed and paraphrased. Some passages of the novel are left out.
+
+Vehicles, vessels, props, architecture, signage, music and sound were made
+for this game. The following freely licensed assets were adapted, recoloured,
+costumed, simplified or retargeted for it.
+
+CHARACTERS AND MOTION CAPTURE
+Microsoft Rocketbox Avatar Library
+https://github.com/microsoft/Microsoft-Rocketbox
+Copyright (c) 2020 Microsoft. MIT License, see MIT-rocketbox.txt.
+
+ANIMATION
+Universal Animation Library and Universal Animation Library 2 by Quaternius
+https://quaternius.com
+CC0 1.0 Universal.
+
+TEXTURES
+Poly Haven, https://polyhaven.com, CC0 1.0 Universal.
+aerial_sand, asphalt_02, bark_brown_02, blue_metal_plate, ceiling_interior,
+clay_roof_tiles_02, concrete_block_wall, concrete_floor_worn_001,
+concrete_pavement, concrete_wall_008, container_side, corrugated_iron_02,
+dark_paneled_wood, dirty_carpet, dry_ground_rocks, forest_ground_04,
+grass_ground, grey_roof_01, hangar_concrete_floor, long_white_tiles,
+marble_01, metal_plate, mud_cracked_dry_03, natural_walnut_veneer,
+painted_metal_shutter, red_brick_03, rock_face_03, rough_linen,
+rusty_metal_04, tatami_mat, weathered_planks, white_planks_clean,
+white_stucco, wood_floor
+
+EARTH IMAGERY
+NASA Visible Earth, Blue Marble "land_ocean_ice_2048". Public domain.
+
+FONTS
+Barlow, Copyright 2017 The Barlow Project Authors.
+VT323, Copyright 2011 The VT323 Project Authors.
+SIL Open Font License 1.1, see fonts/OFL.txt.
+
+RENDERING
+three.js, MIT License, see MIT-three.txt.

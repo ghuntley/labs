@@ -206,6 +206,9 @@ buildNpmPackage {
     cp ${../games/xwing/core/coast.js} "$xw/coast.js"
     cp ${../games/xwing/core/battle.js} "$xw/battle.js"
     cp ${../games/xwing/core/net.js} "$xw/net.js"
+    # Snow Crash's shared uplink and race referee run identically offline and on the hub.
+    mkdir -p $out/games/snow-crash/core
+    cp ${../games/snow-crash/core/net.js} $out/games/snow-crash/core/net.js
     # The live music scene and its career checkpoint format.
     scene=$out/games/music-tycoon/js
     mkdir -p "$scene"

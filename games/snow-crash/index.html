@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Snow Crash · A playable adaptation</title>
+<meta name="description" content="Play through Neal Stephenson's Snow Crash: deliver pizza at speed, poon rides as a Kourier, duel in the Metaverse and storm the Raft across 71 chapters. Solo, on the live CIC network, or in live Street Run races.">
+<meta name="theme-color" content="#0a0a0f">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
+<link rel="preload" href="assets/fonts/display.woff2?v=7c0cd668" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=fcddd57d">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{
+"./core/bot.js":"./core/bot.js?v=ee6994b0",
+"./core/campaign.js":"./core/campaign.js?v=9b4dc3ce",
+"./core/duel.js":"./core/duel.js?v=0d6e33b9",
+"./core/game.js":"./core/game.js?v=9537dc4d",
+"./core/levels.js":"./core/levels.js?v=94ff2f70",
+"./core/net.js":"./core/net.js?v=44ce6f0b",
+"./core/puzzle.js":"./core/puzzle.js?v=9811b758",
+"./core/race.js":"./core/race.js?v=835f4782",
+"./core/ride.js":"./core/ride.js?v=75f6da7f",
+"./core/shoot.js":"./core/shoot.js?v=53a9fccf",
+"./core/sim.js":"./core/sim.js?v=70fa3091",
+"./core/talk.js":"./core/talk.js?v=3e0dd274",
+"./core/track.js":"./core/track.js?v=268f44c4",
+"./core/tuning.js":"./core/tuning.js?v=8d8f31c3",
+"./core/util.js":"./core/util.js?v=31c7f4a1",
+"./core/walk.js":"./core/walk.js?v=44b52a74",
+"./js/audio.js":"./js/audio.js?v=24d39d0e",
+"./js/cues.js":"./js/cues.js?v=725fcc5d",
+"./js/director.js":"./js/director.js?v=b066fc5b",
+"./js/gfx/actors.js":"./js/gfx/actors.js?v=0388222e",
+"./js/gfx/assets.js":"./js/gfx/assets.js?v=9290c4c2",
+"./js/gfx/fx.js":"./js/gfx/fx.js?v=c619bc5c",
+"./js/gfx/glsl.js":"./js/gfx/glsl.js?v=9048df02",
+"./js/gfx/kit.js":"./js/gfx/kit.js?v=8c7a5dcb",
+"./js/gfx/mats.js":"./js/gfx/mats.js?v=545dd5c2",
+"./js/gfx/models.js":"./js/gfx/models.js?v=3f11e4d7",
+"./js/gfx/post.js":"./js/gfx/post.js?v=e348c92a",
+"./js/gfx/renderer.js":"./js/gfx/renderer.js?v=9d6c8939",
+"./js/gfx/scenery.js":"./js/gfx/scenery.js?v=8f50d071",
+"./js/gfx/signs.js":"./js/gfx/signs.js?v=077efa22",
+"./js/gfx/sky.js":"./js/gfx/sky.js?v=c7a7e608",
+"./js/gfx/three.js":"./js/gfx/three.js?v=730c7ba1",
+"./js/gfx/water.js":"./js/gfx/water.js?v=6c30db60",
+"./js/hud.js":"./js/hud.js?v=9decc7a3",
+"./js/input.js":"./js/input.js?v=3b3d8fdc",
+"./js/live.js":"./js/live.js?v=404d3299",
+"./js/main.js":"./js/main.js?v=7504799b",
+"./js/musicworker.js":"./js/musicworker.js?v=2008c30c",
+"./js/synth.js":"./js/synth.js?v=44afcb23",
+"./js/trailer.js":"./js/trailer.js?v=b5be29f0",
+"./js/view.js":"./js/view.js?v=852ab908",
+"./js/view/all.js":"./js/view/all.js?v=125aae7d",
+"./js/view/common.js":"./js/view/common.js?v=a74908ac",
+"./js/view/duelview.js":"./js/view/duelview.js?v=08e02f91",
+"./js/view/rideview.js":"./js/view/rideview.js?v=4a117c13",
+"./js/view/sceneview.js":"./js/view/sceneview.js?v=c3e200c1",
+"./js/view/shootview.js":"./js/view/shootview.js?v=700cf6a8",
+"./js/view/walkview.js":"./js/view/walkview.js?v=8b1f4a1d",
+"./js/world/cast.js":"./js/world/cast.js?v=4fd9cb77",
+"./js/world/routes.js":"./js/world/routes.js?v=5c26d94d",
+"./js/world/sets.js":"./js/world/sets.js?v=d91d0d75",
+"./js/world/stage.js":"./js/world/stage.js?v=4493388e",
+"./story/chapters.js":"./story/chapters.js?v=16016cd5"
+}}</script>
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js?v=7504799b"></script>
+</head>
+<body data-screen="loading">
+<div id="game">
+  <canvas id="scene" aria-label="Game view"></canvas>
+
+  <div id="hud" hidden>
+    <div id="marks" aria-hidden="true"></div>
+    <section id="tl">
+      <div id="chap" class="lbl"></div>
+      <div id="objective"></div>
+      <div class="bar"><i id="objbar"></i></div>
+      <div id="info"></div>
+    </section>
+    <section id="tc"><div id="clock" hidden></div><div id="boss" hidden><span class="lbl"></span><div class="bar"><i class="lag"></i><i></i></div></div></section>
+    <section id="tr">
+      <div class="row"><span id="net" class="pill">Solo</span><button id="emote" aria-label="Signal other players" title="Signal (G)" hidden>!</button><button id="pause" aria-label="Pause" title="Pause (Esc)"><svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button></div>
+      <div id="scorebox"><span class="lbl">Score</span> <b id="score">0</b></div>
+      <div id="chargebox"><span class="lbl" id="chargelbl">CIC uplink</span><div class="bar"><i id="chargebar"></i></div></div>
+      <ol id="roster" aria-label="Other players"></ol>
+    </section>
+    <section id="meters"></section>
+    <div id="feed" aria-live="polite"></div>
+    <div id="warn" role="alert"></div>
+    <div id="reticle" hidden></div>
+    <div id="banner"><div id="bkicker" class="lbl"></div><div id="btitle"></div><div id="bsub"></div></div>
+    <aside id="card" aria-live="polite"><div class="lbl">CIC intel</div><h3></h3><p></p></aside>
+    <div id="prompt"></div>
+    <div id="hint"></div>
+    <div id="keys"></div>
+    <div id="sub" aria-live="polite"><b></b><span></span></div>
+
+    <section id="puzzle" hidden>
+      <header><h2 id="ptitle"></h2><p id="phelp"></p></header>
+      <div id="pbody"></div>
+      <div id="pmsg" aria-live="polite"></div>
+    </section>
+
+    <section id="talk" hidden>
+      <div id="choices"></div>
+      <div id="line" role="button" tabindex="-1" aria-live="polite"><b id="who"></b><p id="text"></p><span id="more"></span></div>
+      <div id="talkbar"><button id="auto" aria-pressed="false">Auto</button><button id="skip">Skip scene</button></div>
+    </section>
+
+    <div id="debrief" hidden>
+      <div class="lbl" id="dkicker"></div>
+      <h2 id="dtitle"></h2>
+      <div id="dstars"></div>
+      <div id="dscore">0</div>
+      <dl id="dstats"></dl>
+      <p id="dnext"></p>
+      <div class="row"><button id="dgo" class="primary">Continue</button><button id="dalt" hidden>Skip this scene</button><button id="dquit">Main menu</button></div>
+    </div>
+  </div>
+
+  <div id="touch" data-game-controls hidden>
+    <div id="stickzone"><div id="stick" aria-label="Move stick"><i></i></div></div>
+    <div id="lookzone"></div>
+    <div id="pads">
+      <button data-act="c" aria-pressed="false"><span></span></button>
+      <button data-act="b" aria-pressed="false"><span></span></button>
+      <button data-act="a" aria-pressed="false"><span></span></button>
+    </div>
+  </div>
+
+  <main id="title" class="screen" hidden>
+    <div class="brand">
+      <div class="kicker">After the novel by Neal Stephenson</div>
+      <h1 data-t="Snow Crash">Snow Crash</h1>
+    </div>
+    <nav class="menu" aria-label="Main menu">
+      <button id="play" class="primary"><b id="playlbl">Start story</b><small id="playsub"></small></button>
+      <div class="row"><button id="chapters"><b>Chapters</b></button><button id="race"><b>Street Run</b><small>Live races</small></button></div>
+      <div class="row"><button id="online" aria-pressed="true">Online</button><button id="library">Library</button></div>
+      <div class="row"><button id="settings">Settings</button><button id="help">How to play</button></div>
+      <span id="host"></span>
+    </nav>
+    <footer id="record"></footer>
+  </main>
+
+  <section id="pausemenu" class="screen modal" hidden aria-label="Paused">
+    <div class="panel">
+      <h2>Paused</h2>
+      <p id="pausenote"></p>
+      <div id="joinlist"></div>
+      <nav class="menu">
+        <button id="resume" class="primary"><b>Resume</b></button>
+        <div class="row"><button id="restart">Restart scene</button><button id="skipbeat">Skip scene</button></div>
+        <div class="row"><button id="settings2">Settings</button><button id="help2">How to play</button></div>
+        <button id="quit"><b>Save and quit</b></button>
+      </nav>
+    </div>
+  </section>
+
+  <dialog id="dlg-chapters" aria-labelledby="h-chapters">
+    <header><h2 id="h-chapters">Chapters</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="chlist"></div>
+  </dialog>
+  <dialog id="dlg-library" aria-labelledby="h-library">
+    <header><h2 id="h-library">CIC Library</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="liblist"></div>
+  </dialog>
+  <dialog id="dlg-settings" aria-labelledby="h-settings">
+    <header><h2 id="h-settings">Settings</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="opts"></div>
+  </dialog>
+  <dialog id="dlg-help" aria-labelledby="h-help">
+    <header><h2 id="h-help">How to play</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll help">
+      <table id="helptable"></table>
+      <h3>On the road</h3>
+      <ul>
+        <li><b>Driving.</b> Your ride cruises on its own. Push forward for top speed and pull back to brake. Near misses and intel pickups refill boost. Your second action clears traffic ahead.</li>
+        <li><b>Skating.</b> Poon a car ahead to get towed, hold Reel to close in, then let go for a slingshot. Jump obstacles and ride the draft behind trucks.</li>
+        <li>Red marks on the ground are incoming fire. Chasers pull alongside before they ram: swerve, or boost through them.</li>
+      </ul>
+      <h3>Fights</h3>
+      <ul>
+        <li>Tap to chain strikes and hold for a heavy blow that breaks guards.</li>
+        <li>A <b>gold</b> wind-up can be parried just before it lands. A <b>red</b>, striped wind-up must be dodged.</li>
+        <li>Hits and parries build Focus. When it fills you hit harder for a few seconds.</li>
+        <li>Reason overheats. Fire in bursts and take cover when a red beam finds you.</li>
+      </ul>
+      <h3>Story</h3>
+      <ul>
+        <li>Progress saves after every scene. Any chapter can be opened from the chapter list, and any scene can be skipped from the pause menu.</li>
+        <li>Intel cards you pass are kept in the CIC Library once you finish their chapter.</li>
+        <li>Good play charges the CIC uplink. When it fills you get ten seconds of extra power and bonus score.</li>
+      </ul>
+      <h3>Playing together</h3>
+      <ul>
+        <li><b>CIC network.</b> With Online on, up to eight players share one uplink. You see where everyone is, and players in the same scene appear beside you. Damage in a shared fight carries over. Open the pause menu to jump to another player's scene.</li>
+        <li><b>Street Run.</b> A rotating series of live races. Grab the gold hypercards before anyone else. AI racers fill empty slots, so it works offline too.</li>
+      </ul>
+      <h3>Credits</h3>
+      <p class="note">An unofficial fan adaptation of <i>Snow Crash</i> by Neal Stephenson. Dialogue is condensed and paraphrased, and some passages are left out. Vehicles, props, music and sound were made for this game. Characters and some motion come from the Microsoft Rocketbox Avatar Library (MIT). Animation from Quaternius' Universal Animation Library (CC0). Surface textures from Poly Haven (CC0). Earth imagery from NASA (public domain). Fonts: Barlow and VT323 (SIL OFL). Rendering with three.js (MIT). <a href="assets/CREDITS.txt" target="_blank" rel="noopener">Full credits</a></p>
+    </div>
+  </dialog>
+
+  <div id="loading"><div class="lbl" id="loadkicker">Snow Crash</div><div id="loadtext">Goggling in</div><div class="bar"><i id="loadbar"></i></div></div>
+  <div id="error" hidden><h2>Crashed</h2><p id="errmsg"></p><button id="reload" class="primary">Try again</button></div>
+</div>
+<noscript><p class="noscript">Snow Crash needs JavaScript and WebGL 2.</p></noscript>
+</body>
+</html>
