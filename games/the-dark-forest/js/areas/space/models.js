@@ -1,3 +1,30 @@
 // Written by tests/the-dark-forest/art/area.py.
-export const MODELS = {};
+export const MODELS = {
+  "fighter": ["space/kit/craft",-5.0,-1.1,-6.21,5.0,1.97,6.5,"space_fighter_m"],
+  "space_fighter_m": ["space/kit/craft",-5.0,-1.1,-6.21,5.0,1.97,6.5],
+  "shuttle": ["space/kit/craft",-4.32,-1.25,-7.71,4.32,2.44,7.1,"space_shuttle_m"],
+  "space_shuttle_m": ["space/kit/craft",-4.32,-1.25,-7.71,4.32,1.76,7.1],
+  "mantis": ["space/kit/craft",-5.71,-4.08,-10.52,5.71,7.2,7.46,"space_mantis_m"],
+  "space_mantis_m": ["space/kit/craft",-5.65,-4.08,-10.52,5.65,5.8,7.46],
+  "claw": ["space/kit/craft",-1.69,-1.5,-9.02,1.69,1.5,1.19,"space_claw_m"],
+  "space_claw_m": ["space/kit/craft",-1.69,-1.5,-9.0,1.69,1.5,1.19],
+  "lifeboat": ["space/kit/craft",-1.54,-1.54,-2.2,1.54,1.54,2.63,"space_lifeboat_m"],
+  "space_lifeboat_m": ["space/kit/craft",-1.54,-1.54,-2.2,1.54,1.54,2.63],
+  "turret": ["space/kit/craft",-3.0,-3.0,-3.0,3.0,1.48,9.1,"space_turret_m"],
+  "space_turret_m": ["space/kit/craft",-3.0,-3.0,-3.0,3.0,1.48,9.1],
+  "warship1": ["space/kit/fleet",-12.58,-6.19,-20.09,12.58,7.33,19.58,"space_warship1_m"],
+  "space_warship1_m": ["space/kit/fleet",-12.58,-6.11,-20.09,12.58,6.11,19.58],
+  "far1": ["space/kit/fleet",-13.09,-6.11,-19.32,11.96,6.11,19.09],
+  "warship2": ["space/kit/fleet",-10.08,-4.84,-20.06,10.08,9.2,22.0,"space_warship2_m"],
+  "space_warship2_m": ["space/kit/fleet",-10.0,-4.3,-20.06,10.0,6.7,22.0],
+  "far2": ["space/kit/fleet",-10.0,-4.53,-20.04,10.0,5.87,22.0],
+  "warship3": ["space/kit/fleet",-11.44,-6.86,-20.04,11.44,7.4,21.2,"space_warship3_m"],
+  "space_warship3_m": ["space/kit/fleet",-11.38,-6.8,-20.04,11.38,6.8,21.2],
+  "far3": ["space/kit/fleet",-11.28,-5.82,-20.02,11.28,6.19,21.3],
+  "wreck1": ["space/kit/wrecks",-1.27,-2.86,-5.3,1.27,2.86,5.3],
+  "wreck2": ["space/kit/wrecks",-1.6,-2.75,-4.6,1.6,2.75,4.6],
+  "wreck3": ["space/kit/wrecks",-1.17,-2.36,-3.82,1.17,2.36,3.82],
+  "shard": ["space/kit/wrecks",-0.95,-0.55,-0.9,0.95,0.55,0.9],
+  "shard2": ["space/kit/wrecks",-1.73,-0.46,-1.14,1.73,0.46,1.14],
+};
 export const BODIES = {};
