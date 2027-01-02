@@ -275,3 +275,11 @@ test('only the nearest emitters sound', async () => {
   const L = ctx.live().filter(s => s.loop); assert.equal(L.length, MIX.maxEmitterLoops);
   assert.ok(L.every(s => s.out[0].gain.value > 0.1), 'the near ones');
 });
+
+test('actors steered by script get footsteps only on the floor', async () => {
+  const run = { pos: [0, 0, 1], visible: true, mode: 'fixed', speed: 5, base: 'idle' }, rider = { pos: [0, 3, 1], visible: true, mode: 'fixed', speed: 5, base: 'idle' };
+  const g = { actors: new Map([['r', rider]]), state: 'play', world: { ground: () => ({ y: 0, mat: 'concrete' }) } };
+  const { ctx, run: go } = await setup(g);
+  await go(1); assert.equal(ctx.sources.length, 0);
+  g.actors.set('a', run); await go(1); assert.ok(ctx.sources.some(s => s.off === 6));
+});

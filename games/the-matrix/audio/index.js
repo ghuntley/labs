@@ -578,8 +578,14 @@ export function createAudio(o = {}) {
       otherStepAt = now(); v = MIX.otherStepGain * (extra ? 0.6 : 1);
     }
     const run = speed > MIX.runSpeed;
-    v *= (a.crouch ? 0.4 : 1) * clamp(0.6 + speed * 0.15, 0.6, 1.3);
+    v *= (a.crouch || /crouch|sneak/.test(a.base || '') ? 0.4 : 1) * clamp(0.6 + speed * 0.15, 0.6, 1.3);
     play(run ? 'step_run' : 'step', { pos, surface: a.surface === 'concrete' ? undefined : a.surface, vol: v }, true);   // 'concrete' is also the default of actors moved by script
+  }
+  // Set pieces often steer actors by script. Count those upright and on the floor, not riders or leapers.
+  function onFoot(g, a) {
+    if (/sit|lie|drive|ride|fly|fall|hang|swim|kneel|crawl|car/.test(a.base || '') || /leap|vault|jump|dive|fall|fly/.test(a.act?.clip || '')) return false;
+    const gr = g.world?.ground?.(a.pos[0], a.pos[1] + 0.2, a.pos[2]);
+    return !!gr && Math.abs(gr.y - a.pos[1]) < 0.3;
   }
   function foley(g, dt) {
     if (!g?.actors || dt <= 0) return;
@@ -590,8 +596,9 @@ export function createAudio(o = {}) {
     }
     // Actors the animator is not stepping get steps by distance covered.
     if (MIX.autoSteps) for (const a of g.actors.values()) {
-      if (!a.visible || a.mode !== 'ground' || a.grounded === false || !(a.speed > 0.5) || a.alive === false) continue;
+      if (!a.visible || a.mode === 'fly' || a.grounded === false || !(a.speed > 0.5) || a.alive === false) continue;
       if (now() - (seenStep.get(a) ?? -9) < 1.2) continue;
+      if (a.mode === 'fixed' && !onFoot(g, a)) continue;
       const stride = (a.speed > MIX.runSpeed ? MIX.runStrideM : MIX.stepStrideM) * (0.85 + a.speed * 0.06) * (hooked ? 1.6 : 1);
       let d = (steps.get(a) ?? stride * 0.6) + a.speed * dt * (a.timeScale || 1);
       if (d >= stride) { d = 0; footstep(a, a.pos, a.speed); }

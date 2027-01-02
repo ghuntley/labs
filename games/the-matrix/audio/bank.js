@@ -207,5 +207,5 @@ export const BANK = {
 "wasteland":{"off":0.25,"len":20.0},
 "wind_high":{"off":0.25,"len":20.0}
 },
-"voice":{"bullet-time":17,"construct":50,"cypher":63,"dojo":49,"interrogation":25,"metacortex":42,"oracle":52,"plan":67,"red-pill":61,"rooftops":20,"subway":55,"the-one":30,"trace":39,"unplugged":58,"white-rabbit":57}
+"voice":{"adams-street":38,"ambush":40,"back-in":44,"barks":69,"bullet-time":17,"chase":34,"construct":50,"cypher":63,"dojo":49,"fire-escape":30,"flight":16,"helicopter":33,"interrogation":25,"jump":25,"lobby":22,"metacortex":42,"neb":38,"oracle":52,"plan":67,"pod":12,"red-dress":28,"red-pill":61,"rooftops":20,"sentinel":22,"subway":55,"the-one":30,"trace":39,"unplugged":58,"walls":32,"white-rabbit":57}
 };

@@ -7,6 +7,7 @@ import judge as J
 SR = 44100
 TARGET = -18.0  # LUFS for a neutral line
 ENV_HZ = 30
+MASTER = 3      # bump to re-master cached takes
 
 
 def biquad(kind, f, g=0.0, q=0.707, sr=SR):
@@ -140,8 +141,12 @@ def master(x, gain=0.0, who='', g='m'):
         y = y + 0.35 * np.concatenate([np.zeros(d), y[:-d]]) * (0.6 + 0.4 * np.sin(2 * np.pi * 70 * t))
     if who == 'pa':
         y = sosfilt(butter(2, [250, 5000], 'band', fs=SR, output='sos'), y)
+    # Boomy takes lose level on phone speakers: trim some of the excess and make up part of the rest.
+    full = lufs(y); loss = full - lufs(sosfilt(butter(4, 300, 'high', fs=SR, output='sos'), y))
+    if loss > 3.5:
+        y = eq(y, 'low', 220, -min(5.0, (loss - 3.5) * 1.5)); full = lufs(y); gain += min(1.5, (loss - 3.5) * 0.4)
     want = TARGET + gain
-    y = y * 10 ** ((want - lufs(y)) / 20)
+    y = y * 10 ** ((want - full) / 20)
     # Keep about 14 dB of crest, so dialogue stays even on phone speakers.
     ceil = min(0.89, 10 ** ((want + 14) / 20))
     return limit(y, ceil).astype(np.float32)

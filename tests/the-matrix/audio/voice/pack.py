@@ -1,5 +1,6 @@
 """Pack rendered lines into one Ogg Opus stream and index per chapter.
-python pack.py --lines DIR [--takes DIR] [--kbps 36] [--only ch,...]"""
+python pack.py --lines DIR [--takes DIR] [--kbps 36] [--only ch,...] [--budget 29.5]
+--budget lowers the bitrate, if needed, so that all audio assets fit in that many MB."""
 import argparse, collections, json, os, sys
 import numpy as np, soundfile as sf
 
@@ -17,11 +18,17 @@ def main():
     ap.add_argument('--lines', required=True)
     ap.add_argument('--takes', default=os.path.join(dsp.WORK, 'takes'))
     ap.add_argument('--kbps', type=int, default=36)
-    ap.add_argument('--only', default='')
+    ap.add_argument('--only', default=''); ap.add_argument('--budget', type=float, default=0)
     a = ap.parse_args()
     out = os.path.join(GAME, 'assets/audio/voice'); os.makedirs(out, exist_ok=True)
     chs = collections.defaultdict(list)
     for l in load_lines(a.lines): chs[l['ch']].append(l)
+    if a.budget:
+        root = os.path.dirname(out)
+        other = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(root) if os.path.abspath(d) != os.path.abspath(out) for f in fs)
+        secs = sum(json.load(open(f))['len'] + GAP for f in {os.path.join(a.takes, key(l) + '.json') for L in chs.values() for l in L} if os.path.exists(f))
+        fit = int((a.budget * 2 ** 20 - other) * 8 / max(1, secs) / 1000 * 0.97) - 1
+        if fit < a.kbps: print(f'bitrate {a.kbps} -> {fit} kbps to fit {a.budget} MB'); a.kbps = max(24, fit)
     total = size = 0; missing = []
     report = []
     for ch, L in chs.items():

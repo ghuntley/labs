@@ -53,11 +53,13 @@ HEARD = {'apock': 'apoc', 'epoch': 'apoc', 'apac': 'apoc', 'apok': 'apoc', 'aypo
          'cipher': 'cypher', 'nio': 'neo', 'morphius': 'morpheus', 'doser': 'dozer', 'choy': 'choi', 'squidy': 'squiddy', 'squiddie': 'squiddy',
          'raygun': 'reagan', 'regan': 'reagan', 'reagen': 'reagan', 'bee': 'b', 'savaht': 'savate', 'savat': 'savate', 'dialing': 'dialling',
          'gray': 'grey', 'traveled': 'travelled', 'trinn': 'trin', 'practiced': 'practised', 'blondes': 'blonds', 'blonde': 'blond',
-         'maam': 'mam', 'ma': 'mam', 'ok': 'ok', 'ya': 'you', 'em': 'them'}
+         'maam': 'mam', 'yup': 'yep', 'ma': 'mam', 'ok': 'ok', 'ya': 'you', 'em': 'them'}
 NAMES = {'apoc', 'dujour', 'savate', 'cypher', 'choi', 'squiddy', 'trin', 'nebuchadnezzar', 'dejavu', 'emp', 'reagan', 'dozer', 'wabash', 'balboa', 'jujitsu'}
 
 
 def canon(t):
+    for a, b in SAY:
+        if a[2:3].isdigit(): t = re.sub(a, b, t)
     t = re.sub(r'\bE\.?\s?-?M\.?\s?-?P\b\.?', 'emp', t, flags=re.I)
     t = re.sub(r'\bA\.?\s?-?I\b\.?', 'ai', t)
     t = re.sub(r'\bT\.?\s?V\b\.?', 'tv', t)

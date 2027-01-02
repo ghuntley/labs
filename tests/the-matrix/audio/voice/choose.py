@@ -3,7 +3,7 @@
   python choose.py --lines DIR --queue Q [--out DIR] [--only ch,..]
 Writes OUT/<key>.flac and <key>.json for pack.py.
 """
-import argparse, collections, difflib, glob, json, os, pickle, re
+import argparse, collections, difflib, glob, json, os, pickle
 import numpy as np, soundfile as sf
 import judge as J, score as S, text as T, post as P, worker as W
 from cast import CAST
@@ -84,10 +84,9 @@ def rehear(takes):
                 if not _judge: _judge.append(J.Judge(mos=False))
                 x = J.resample(W.read(f)[1][i], 44100, 16000).astype(np.float32); z = np.zeros(10000, np.float32)
                 cache[k] = _judge[0].asr(np.concatenate([z, x, z]))
-            same = lambda s: re.sub(r'\byup\b', 'yep', s, flags=re.I)
-            wer, cer, lost = T.errors(same(job['want']), same(cache[k]))
-            w0, c0, l0 = T.errors(same(job['want']), same(t['asr']))
+            w0, c0, l0 = T.errors(job['want'], t['asr'])   # the comparison may have learned new spellings since
             if c0 < t['cer'] - 0.001: t.update(wer=round(w0, 3), cer=round(c0, 3), lost=l0)
+            wer, cer, lost = T.errors(job['want'], cache[k])
             if cer < t['cer']: t.update(asr=cache[k], wer=round(wer, 3), cer=round(cer, 3), lost=lost)
     if len(cache) > n:
         json.dump(cache, open(cache_f + f'.{os.getpid()}', 'w')); os.replace(cache_f + f'.{os.getpid()}', cache_f)
@@ -118,7 +117,12 @@ def calibrate(takes, refs):
     then centred per emotion so that feelings the judges read poorly are not all marked weak.
     `cent` is similarity to the speaker's average rendered voice, which is steadier than one reference clip."""
     rows = [x for ts in takes.values() for x in ts]
-    for _, _, t, e, job, _ in rows: S.rate(job, t, e, refs[job['voice']]); strict(job, t, refs[job['voice']])
+    for _, _, t, e, job, _ in rows:
+        if job.get('whis') and 'mos' in t and 'mos0' not in t:
+            # The naturalness judge marks every true whisper down, so a clear whisper is scored as passable.
+            t['mos0'] = t['mos']
+            if t['voiced'] < 0.45 and t['cer'] < 0.1: t['mos'] = max(t['mos'], 3.0 + 0.3 * t['mos'])
+        S.rate(job, t, e, refs[job['voice']]); strict(job, t, refs[job['voice']])
     rows = [x for x in rows if 'attr' in x[2]]
     if len(rows) < 40:
         for _, _, t, _, _, _ in rows: t['feel'] = t['fit']; t['cent'] = t['sim']
@@ -204,7 +208,7 @@ def main():
         rec['takes'] = len(R)
         if not a.force and os.path.exists(dst + '.json'):
             old = json.load(open(dst + '.json'))
-            if old.get('src') == src: json.dump({**old, **rec}, open(dst + '.json', 'w')); continue
+            if old.get('src') == src and old.get('mv') == P.MASTER: json.dump({**old, **rec}, open(dst + '.json', 'w')); continue
         x = W.read(f)[1][i]
         a0 = max(0, J.speech_bounds(J.resample(x, 44100, 16000), 16000)[0] - 800) / 16000
         z = P.tighten(x, gap_for(job, job['takes'][t['i']]['text']))
@@ -212,7 +216,7 @@ def main():
         y = P.master(z, job['gain'], l['who'], CAST[l['who']]['g'])
         words = [[w, max(0, s0 + off)] for w, s0 in t.get('words', [])] if len(z) == len(x) else None
         env, vis = P.envelope(y, l['text'], words)
-        rec.update(key=k, src=src, who=l['who'], text=l['text'], emo=l.get('emo'), int=l.get('int'), ch=l['ch'], id=l['id'], len=round(len(y) / 44100, 3),
+        rec.update(key=k, src=src, mv=P.MASTER, who=l['who'], text=l['text'], emo=l.get('emo'), int=l.get('int'), ch=l['ch'], id=l['id'], len=round(len(y) / 44100, 3),
                    takes=len(R), env=env, vis=vis, lufs=round(P.lufs(y), 1), prompt=job['takes'][t['i']]['text'], genuine=t['attr']['genuine'] if 'attr' in t else 0)
         sf.write(dst + '.flac', y, 44100, subtype='PCM_16'); json.dump(rec, open(dst + '.json', 'w')); n += 1
     print(f'{n} lines mastered, {len(seen)} available')
