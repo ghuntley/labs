@@ -1,8 +1,8 @@
 // Composed coverage: shot size by how much of the body shows, longer lenses, subjects off centre, foreground shoulders.
-import { clamp, mix3, dist, flat, heading, offset, sub, unit, along, angle } from '../../../engine/math.js';
+import { clamp, mix3, dist, flat, heading, offset, sub, unit, along, angle, toSegment } from '../../../engine/math.js';
 import { viewFov } from '../../../engine/layout.js';
 import { tallLift } from '../../../engine/camera.js';
-import { facingOf, settleTurns } from './stage.js';
+import { facingOf, ground, settleTurns } from './stage.js';
 
 // [frame height in head heights, share of the body height it never exceeds, where the eyes sit below the top, vertical fov]
 export const SHOT_SIZES = {
@@ -18,8 +18,9 @@ const aspectOf = g => g.aspect || 1.78;
 // Share of the frame height hidden by each letterbox bar.
 const barOf = g => (g.cine ? (aspectOf(g) < 1 ? 0.06 : 0.09) : 0);
 const sizeOf = s => SHOT_SIZES[s] || SHOT_SIZES.close;
-const headOf = a => Math.max(0.04, a.headSize);
-// Where the eyes really are in seated, lying and crouching poses, until the engine has measurements of its own.
+// Sizes were tuned against the nominal head heights in engine/vocab.js, so they stay put when measurements are refined.
+const headOf = a => Math.max(0.04, a.info?.head ? a.info.head * a.k * a.size : a.headSize);
+// Where the eyes really are in seated, lying and crouching poses, for characters the engine has no measurements of.
 // [up, forward] as shares of standing eye height, above the seat.
 const POSED = {
   ogre: { idle: [1.01, 0.13], sit: [0.57, 0.15], sit_table: [0.585, 0.18], sit_ground: [0.665, 0.12], lie: [0.32, -0.47], sleep: [0.31, -0.46], cower: [0.63, 0.32], kneel: [0.79, 0.2], shiver: [0.94, 0.22] },
@@ -211,4 +212,38 @@ export function coverage(o = {}) {
     else if (k === 'over') frameOver(g, a, b, { ...c, fov: undefined, side: s });
     else frameOn(g, a, k, { ...c, toward: b, ang: (o.ang ?? 0.55) * s });
   };
+}
+
+// Step bystanders out of the line of sight of the shot just taken, on the same frame as the cut.
+// makeWay(g, list, { keep: [actors], width, from, at, face })
+export function makeWay(g, list, o = {}) {
+  const c = o.from || g.cam.pos, at = o.at || g.cam.look, keep = [].concat(o.keep || [], g.cam.lit?.subject || []), w = o.width ?? 0.55;
+  const yaw = heading(c, at), L = flat(c, at);
+  for (const a of list) {
+    if (!a || a.gone || keep.includes(a)) continue;
+    const q = toSegment(a.pos[0], a.pos[2], c, at), need = w + a.r * a.size * 0.5;
+    const dx = a.pos[0] - c[0], dz = a.pos[2] - c[2], z = dx * Math.sin(yaw) + dz * Math.cos(yaw);
+    if (z < -0.6 || z > L - 0.2 || q.d >= need) continue;
+    const side = -dx * Math.cos(yaw) + dz * Math.sin(yaw), s = side >= 0 ? 1 : -1;
+    const p = offset(c, yaw, s * (need + 0.1), 0, Math.max(0.3, z));
+    a.place(ground(g, p[0], p[2], a.pos[1])); if (o.face) a.turn(o.face, true);
+  }
+}
+
+// A light that belongs to the scene: lamp(g, { at, actor, off: [right, up, fwd], color, intensity, range, flicker }).
+// Returns a handle whose fields may be changed; `to(intensity, sec)` eases it and `off()` removes it.
+export function lamp(g, o = {}) {
+  const { at, actor, off = [0, 0, 0], ...d } = { color: '#ffb060', intensity: 10, range: 10, flicker: 0, halo: 0.3, ...o };
+  const L = { ...d, actor: actor ? g.actor(actor) : null, pos: at ? g.pos(at) : [0, 0, 0], off3: off, gone: false };
+  let n = 0;
+  L.where = () => (L.actor ? L.actor.at(...L.off3) : L.pos);
+  L.to = (v, sec = 0.5) => { const a = L.intensity, k = ++n; return g.tween(sec, u => { if (k === n) L.intensity = a + (v - a) * u; }); };
+  L.off = () => { n++; L.gone = true; };
+  g.paint?.(V => {
+    const l = V.R?.addLight?.({ type: 'point', priority: 2, dynamic: true, ...d, pos: L.where() }); if (!l) return null;
+    let c = L.color;
+    const f = () => { if (L.gone || L.actor?.gone) { l.intensity = 0; return; } l.position.fromArray(L.where()); l.intensity = L.intensity; l.distance = L.range; if (c !== L.color) l.color.set(c = L.color); };
+    f.end = () => l.remove(); return f;
+  });
+  return L;
 }

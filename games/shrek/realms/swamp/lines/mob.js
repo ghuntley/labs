@@ -24,7 +24,7 @@ export default {
   'run.3': { who: "shrek", text: "And don't come back!", mood: "shouting", power: 0.9, dir: "Bellowed after them with a laugh in it; stress \"back\". Victory and a good night's entertainment.", stress: "back", anim: "fist_pump", fx: "echo" },
 
   'poster.1': { who: "shrek", text: "\"Reward offered for fairy tale creatures.\"", mood: "confused", power: 0.4, dir: "Reading slowly and flatly; stress \"fairy tale\". Puzzled for half a second.", stress: "fairy tale" },
-  'poster.2': { who: "shrek", text: "Not my problem.", mood: "weary", power: 0.5, dir: "On a heavy sigh as he tosses it away; stress \"my\". Determined to stay out of the world's business.", stress: "my", anim: "shrug" },
+  'poster.2': { who: "shrek", text: "Not my problem.", mood: "weary", power: 0.5, dir: "On a heavy sigh as he tosses it away; stress \"my\". Determined to stay out of the world's business.", stress: "my" },
 
   'gag.1': { who: "shrek", text: "Dropped his pitchfork. And one boot.", mood: "sarcastic", power: 0.5, dir: "Dry, with a pause before the second item; stress \"boot\". Amused contempt for the mob.", stress: "boot" },
 };
