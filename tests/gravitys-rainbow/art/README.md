@@ -63,3 +63,52 @@ Light units follow three.js: `power` of a point or spot is irradiance at 1 m. Th
 ## Output
 
 `games/gravitys-rainbow/assets/sets/<id>/` and `js/sets/data/<id>.js`. HDR values are stored as `log2(1 + 256x) / 14`. `lm` is irradiance without direct sun, `lmdir` the dominant direction, `lmaux` = sun visibility, occlusion, sky visibility. Optional behaviour goes in `js/sets/hooks/<id>.js`. A rebake replaces the folder except `CREDITS.md` and an `extra/` subfolder for files the hook loads.
+
+## Renderer keys
+
+Everything below is optional. Strengths run 0–1 unless noted; colours are `'#rrggbb'` or linear `[r,g,b]`.
+
+### More material keys
+- Weathering: `wear` (edges and high points), `wearColor`, `wearMetal`, `wearRough`; `dirt` (low on walls, corners, streaks), `dirtColor`, `ground` (height dirt rises from); `moss`, `mossColor`; `snow`.
+- Water on surfaces: `wet`, `puddle` (share of standing water, default 0.6), `rain` (ripples, drops on glass).
+- Variation: `macro` (default 0.35 on tiled surfaces), `detile` (stochastic offsets; automatic for organic names with `macro`), `imperf` (smudges in the gloss), `vary` (tint per instance or patch), `gain`, `sat`.
+- Response: `spec` (1 = 4 % reflectance) or `ior`, `refl` (reflection weight), `clearcoat`, `coatRough`, `aniso` (brushed along u), `sss`, `sssColor`, `sheen`, `sheenColor`.
+- Relief: `pom` scales `depth` at runtime, `silhouette: 0` keeps edges uncut.
+- Motion: `wind`, `windHeight` (metres; non-instanced meshes then sway by uv v), `flicker` (on emission), `scroll: [u, v]` per second.
+- Glass: `opacity` (default 0.15), `frost`, `refract`.
+- Other: `cutoff`, `fog` (weight), `clue: 1` (keeps its colour under the suspect look), `emitRaw: 1` (no roll-off of bright emission), `nocast`.
+- Water (`kind: 'water'`, or defaults for the set in `scene.json` `water`): `deep`, `shallow`, `clarity` (metres), `waves`, `waveScale`, `flow: [x, z]`, `speed`, `swell` (metres of vertex motion), `foam`, `caustic`, `rain`, `refl`.
+
+### Lights
+- `bake: false` real-time light. `shadow: true` gives it a shadow map (one on medium, two on high; best on spots). `flicker` 0–1.
+- `vol` scales its glow in volumetric haze. `set.lights` holds real `THREE` lights for these; hooks may change `intensity`, `color`, `visible` and position.
+- Point and spot lights that other code adds to the scene light the set too.
+
+### More `look` keys
+- Grade: `grade` = `neutral winter dawn tungsten noir night summer bleach dusk sickly sepia` or an object of the keys here. `temp` (-1..1), `green`, `lift`, `gamma`, `gain`, `shadows`, `highlights` (split toning), `grain`, `aberration`, `sharpen`, `bloomThreshold`.
+- Exposure: `autoExposure: {key: 0.13, min: 0.55, max: 1.7, strength: 0.6, speed: 1.5}`, a number for strength, or `false`. `localTone` 0–1 compresses broad bright and dark areas. `autoBase: 0` turns off the gentle base correction.
+- Light balance: `sun`, `sunTint`, `sunLimit` (knee above which strong sun is rolled off), `sunMax`, `bake` (baked light), `emit`, `emitKnee`, `specular`, `reflections`, `autoBox: false` (do not guess room boxes for reflections).
+- Shadows: `shadowSoft`, `shadowFar`, `shadowReach`, `contact`.
+- Screen effects: `ao`, `aoRadius`, `ssr`, `gi`, `motionBlur`, `scatter` (screen-space diffusion in skin).
+- Fog `fog`: `color`, `density`, `height` (falloff height), `base`, `start`, `max`, `sun` (inscatter), `sunColor`, `g`, `sky`.
+- Volumetric light `vol`: a density or `{density, height, base, far, g, noise, ambient, sun, lights, color}`; `0` turns it off. A light default applies when omitted.
+- Sky: `skyGain`, `skyTint`, `skyCap`, `sunDisc`, `skyAuto: false`. A sky far above the exposure is dimmed as a whole unless `sky.showGain` was given. `sky: {top, horizon, bottom, clouds, sun, gain, tint}` draws a gradient sky instead.
+- Whole-set weather: `wet`, `rain`, `snow`, `wind`, `windDir: [x, z]`, `windStrength`, `macro`, `ground`.
+- Characters: `figures: {gain, fill, rim, floor}`.
+- Camera and rides: `near`, `far`, `tileFar` (metres of repeated tunnel).
+
+## Lighting characters and props
+
+`const lit = set.attach(root, opts)` feeds the set's light (probe volume, sun and its shadows, local reflections, real-time lights) into every lit material under `root`. Node materials are kept as they are, so later edits show; classic materials are converted once and follow edits to the common properties. Meshes added later and swapped materials are picked up. `lit()` refreshes, `lit.light` holds this object's uniforms (`c0 cx cy cz sun keyDir key fillDir fill rimDir rim`), `lit.detach()` releases.
+
+Options: `offset`, `person`, `crowd` (read the volume per vertex; automatic for spread-out instanced or very large objects), `gain`, `fill`, `rim`, `shadow`, `receiveShadow`, `occlude`, `radius`, `height`.
+
+`MeshStandard`, `MeshPhysical`, `MeshSSS`, `MeshLambert`, `MeshPhong` and `MeshToon` materials work with all their features, as do subclasses with their own `setupLightingModel`. Custom models receive `lightDirection`, `lightColor`, `reflectedLight`, `lightNode` plus `shadow`, `unshadowedColor`, `kind` (`sun key fill light`) and `softness`. Basic and unlit materials are left alone.
+
+Hints in `material.userData` (or `userData.gr`):
+- `shade`: `'skin' | 'hair' | 'eye' | 'cloth'` adds built-in shading. Skin: `sss` (number, node or `{wrap, color, thickness}`), `sssColor`, `thickness` (thinness for transmission), `scatter`. Hair: `strand` (`'v'`, `'u'` or a world-space node), `shift`, `shine`.
+- `direct(l, acc, s)` replaces per-light shading: `l = {L, Lview, color, unshadowed, shadow, kind, soft, base()}`, `acc = {diffuse, specular}`, `s = {P, N, Ng, V, Nview, Vview, albedo, rough, field}`. `indirect(i, acc, s)` with `i = {E, radiance(R, rough), R, sh, ao, base()}`. Give `key` so equal hooks share a program.
+- `alphaToCoverage` or `softAlpha: true` gives soft cut-out edges resolved by temporal antialiasing. Ordinary transparent blending works as usual.
+- `backLight`, `rim`, `keepEnv`, `castShadow`, `receiveShadow`, `ssr: false`, `clue`, `noAttach`.
+
+For shaders that light themselves, `set.field` offers TSL: `irradiance(N)`, `each(fn, {P, N, back})` (inside an `Fn`), `sunVisibility(P, N)`, `sunDir`, `sunColor`, `reflection(R, rough)`, `fog(c)`, `dither()`, `sh`, `keyDir`, `key`, `fillDir`, `fill`, `rimDir`, `rim`. `set.field.at` is the same read from the volume at each point, for crowds and effects. `figureLight` in `js/gfx/figure.js` holds the per-object nodes independently of the set. `set.surface(desc, maps)` builds a material like the set's own.
