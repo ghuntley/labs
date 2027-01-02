@@ -167,10 +167,23 @@ export function analyze(pos, nrm, I, o = {}) {
   const cW = new Float32Array(nc);
   for (let c = 0; c < nc; c++) cW[c] = cPer[c] > 0 ? (2 * cArea[c]) / cPer[c] : 0;
   const strip = c => cW[c] < O.bevel;
-  // A wide flat face framed by smooth bevels is still flat.
-  const cFr = new Float32Array(nc);
-  for (let e = 0; e < ne; e++) if (kind[e] === SMOOTH) { const c = chart[(e / 3) | 0]; if (cW[c] >= O.bevel * 2 && strip(chart[(twin[e] / 3) | 0])) cFr[c] += elen(e); }
+  // A flat face framed by smooth bevels is still flat. Faces shaded with their own normal are
+  // flat too, however narrow: that is how bevels with weighted normals are built.
+  const cFr = new Float32Array(nc), own = new Uint8Array(nc);
+  if (nrm) for (let c = 0; c < nc; c++) {
+    if (!cSm[c]) continue;
+    let ok = 1;
+    for (let r = start[c]; r < start[c + 1] && ok; r++) { const t = order[r]; for (let k = 0; k < 3; k++) { const v = I[t * 3 + k] * 3; if (nrm[v] * FN[t * 3] + nrm[v + 1] * FN[t * 3 + 1] + nrm[v + 2] * FN[t * 3 + 2] < 0.995) { ok = 0; break; } } }
+    own[c] = ok;
+  }
+  for (let e = 0; e < ne; e++) if (kind[e] === SMOOTH) { const c = chart[(e / 3) | 0], u = chart[(twin[e] / 3) | 0]; if (strip(u) && (cW[c] >= O.bevel * 2 || (own[c] && !own[u]))) cFr[c] += elen(e); }
   const curved = c => cSm[c] - cFr[c] > cPer[c] * 0.3;
+  // Narrow faces that are themselves flat sides between bevels.
+  const side = c => strip(c) && own[c] === 1 && !curved(c) && cW[c] >= O.minFace;
+  // Rough faceted models (rock, grown shapes) are mostly lone triangles. Creases between their
+  // small facets are surface texture and are left unmarked.
+  let lone = 0; for (let c = 0; c < nc; c++) if (start[c + 1] - start[c] === 1) lone++;
+  const rough = nc > 300 && lone > nc * 0.6;
 
   // Extent of a chart behind a plane, for thickness.
   const cBox = new Float32Array(nc * 6);
@@ -202,7 +215,7 @@ export function analyze(pos, nrm, I, o = {}) {
     for (let hop = 0; hop < 24; hop++) {
       const t = (f / 3) | 0, c = chart[t];
       if (c === c0) return -1;
-      if (!strip(c)) return f;
+      if (!strip(c) || (hop > 0 && side(c))) return f;
       if (path[path.length - 1] !== c) path.push(c);
       // direction of travel over this face
       const nx = FN[t * 3], ny = FN[t * 3 + 1], nz = FN[t * 3 + 2];
@@ -258,9 +271,10 @@ export function analyze(pos, nrm, I, o = {}) {
 
   // Wide faces go first, so the strips their walks cross need no walk of their own.
   const seq = new Int32Array(nc); { let a = 0, b = nc; for (let c = 0; c < nc; c++) if (strip(c)) seq[--b] = c; else seq[a++] = c; }
+  const pending = [];
   for (let ci = 0; ci < nc; ci++) {
     const c = seq[ci], t0 = order[start[c]], nx = FN[t0 * 3], ny = FN[t0 * 3 + 1], nz = FN[t0 * 3 + 2];
-    if (strip(c)) {
+    if (strip(c) && !side(c)) {
       // A narrow strip between two wider faces that turn the same way is a bevel.
       let cv = 0, cc = 0, any = 0;
       for (let r = start[c]; r < start[c + 1]; r++) for (let k = 0; k < 3; k++) {
@@ -269,7 +283,7 @@ export function analyze(pos, nrm, I, o = {}) {
         const b = bend(e, f); if (Math.abs(b) < 1e-7) continue;
         if (b > 0) cv += l; else cc += l; any += l;
       }
-      if (any > 0 && !curved(c) || (any > 0 && cW[c] < O.bevel * 0.6)) {
+      if (!rough && (any > 0 && !curved(c) || (any > 0 && cW[c] < O.bevel * 0.6))) {
         // confirm it sits between wider faces
         let wide = crossed[c] === 1, tries = crossed[c] === 2 ? 2 : 0;
         for (let r = start[c]; r < start[c + 1] && !wide && tries < 2; r++) for (let k = 0; k < 3 && tries < 2; k++) {
@@ -283,6 +297,7 @@ export function analyze(pos, nrm, I, o = {}) {
       if (isBevel[c] || cW[c] < O.minFace) continue;
     }
     if (curved(c) && cW[c] < 0.5) continue;
+    if (rough && cW[c] < 0.1) continue;
     let list = null;
     for (let r = start[c]; r < start[c + 1]; r++) {
       const t = order[r];
@@ -290,10 +305,12 @@ export function analyze(pos, nrm, I, o = {}) {
         const e = t * 3 + k; let kd = kind[e];
         if (kd === NONE || kd === OPEN) continue;
         let f = twin[e], viaBevel = false;
-        if (kd === SMOOTH) { const u = chart[(f / 3) | 0]; if (!strip(u) || cW[c] < O.bevel * 2) continue; kd = bend(e, f) > 0 ? CONVEX : CONCAVE; }
+        if (kd === SMOOTH) { const u = chart[(f / 3) | 0]; if (!strip(u) || (cW[c] < O.bevel * 2 && !(own[c] && !own[u]))) continue; kd = bend(e, f) > 0 ? CONVEX : CONCAVE; }
         let u = (f / 3) | 0, oddEdge = !!odd[e];
-        if (strip(chart[u]) && !strip(c)) {
+        if (rough && cW[chart[u]] < 0.1) continue;
+        if (strip(chart[u]) && (!strip(c) || side(c))) {
           const g = across(e, kd);
+          if (g < 0 && kind[e] === SMOOTH) continue;
           if (g >= 0) { f = g; u = (g / 3) | 0; viaBevel = true; oddEdge ||= !!odd[g]; if (dotF(t, u) < O.crease) for (const s of path) crossed[s] = 1; }
           else for (const s of path) if (!crossed[s]) crossed[s] = 2;
         }
@@ -350,18 +367,22 @@ export function analyze(pos, nrm, I, o = {}) {
       if (o.cut) for (const L of out) {
         if (!L.cut) continue;
         if (L.s1 - L.s0 < 0.08) { L.cut = false; continue; }
-        if (!o.blocked) continue;
-        // the other side of this edge may have been tested already
-        const k = L.own < L.other ? L.own * 1048576 + L.other : L.other * 1048576 + L.own;
-        let hit = false;
-        for (const M of pairs.get(k)) if (M !== L && M.own !== c && M.tested && M.own === L.other && Math.abs((L.px - M.px) * L.ix + (L.py - M.py) * L.iy + (L.pz - M.pz) * L.iz) < 0.005 && Math.abs(M.dx * L.dx + M.dy * L.dy + M.dz * L.dz) > 0.999 && Math.abs((M.s1 - M.s0) - (L.s1 - L.s0)) < 0.02) { L.cut = M.cut; hit = true; break; }
-        L.tested = true;
-        if (hit) continue;
-        if (o.blocked(L.px + L.dx * L.s0, L.py + L.dy * L.s0, L.pz + L.dz * L.s0, L.px + L.dx * L.s1, L.py + L.dy * L.s1, L.pz + L.dz * L.s1, nx, ny, nz, L.m[0], L.m[1], L.m[2])) { L.cut = false; stats.blocked++; }
+        if (o.blocked) { L.n = [nx, ny, nz]; pending.push(L); }
       }
       lines[c] = out;
       for (const L of out) { if (L.convex) stats.convex++; else stats.concave++; }
     }
+  }
+
+  // Longest edges first, in case the caller's budget for contact tests runs out.
+  pending.sort((p, q) => (q.s1 - q.s0) - (p.s1 - p.s0));
+  for (const L of pending) {
+    const k = L.own < L.other ? L.own * 1048576 + L.other : L.other * 1048576 + L.own, [nx, ny, nz] = L.n;
+    let hit = false;
+    for (const M of pairs.get(k)) if (M !== L && M.own !== L.own && M.tested && M.own === L.other && Math.abs((L.px - M.px) * L.ix + (L.py - M.py) * L.iy + (L.pz - M.pz) * L.iz) < 0.005 && Math.abs(M.dx * L.dx + M.dy * L.dy + M.dz * L.dz) > 0.999 && Math.abs((M.s1 - M.s0) - (L.s1 - L.s0)) < 0.02) { L.cut = M.cut; hit = true; break; }
+    L.tested = true;
+    if (hit) continue;
+    if (o.blocked(L.px + L.dx * L.s0, L.py + L.dy * L.s0, L.pz + L.dz * L.s0, L.px + L.dx * L.s1, L.py + L.dy * L.s1, L.pz + L.dz * L.s1, nx, ny, nz, L.m[0], L.m[1], L.m[2])) { L.cut = false; stats.blocked++; }
   }
 
   // Both sides of an edge must agree, or one face would open a crack onto the other.

@@ -10,7 +10,7 @@ export const triCount = g => ((g.index ? g.index.count : g.attributes.position?.
 
 // Whether a geometry is the plain, static kind that can be analysed.
 export function eligible(o, g) {
-  if (!g?.isBufferGeometry || g.isInstancedBufferGeometry || o.isSkinnedMesh || o.isBatchedMesh || o.isInstancedMesh && o.morphTexture) return false;
+  if (!g?.isBufferGeometry || g.isInstancedBufferGeometry || o.customDepthMaterial || o.isSkinnedMesh || o.isBatchedMesh || o.isInstancedMesh && o.morphTexture) return false;
   const P = g.attributes.position;
   if (!P || P.itemSize < 3 || P.isGLBufferAttribute || P.count < 3) return false;
   if (g.morphAttributes && (g.morphAttributes.position || g.morphAttributes.normal)) return false;

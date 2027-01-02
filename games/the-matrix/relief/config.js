@@ -33,3 +33,13 @@ export function pomOf(raw, base = null, scale = 1) {
 }
 
 export function libPom(id, raw, scale = 1) { return pomOf(raw, LIB[id] || LIB_OTHER, scale); }
+
+// Whether relief of this depth is worth marching on tier T. Authors may keep `pom` set on
+// surfaces they do not want marched, only so the packed normal is decoded.
+export const worthMarching = (pom, T) => !!pom && !!T.on && pom.depth >= T.minDepthM * 0.999;
+
+// Distance at which relief of this depth has faded out.
+export function reachOf(depth, T) {
+  const cap = T.fadeM * clamp(depth / TUNE.deepM, 1, TUNE.deepReach);
+  return clamp(depth * TUNE.depthReach, Math.min(TUNE.minReachM, T.fadeM), cap);
+}

@@ -120,7 +120,9 @@ ${hasNoise ? 'vec3 rlNz = texture(mxNoise, mxPl * 0.043 + 0.17).rgb, rlNz2 = tex
     if (wet > 0.001 && mxNw.y > 0.85) {
       float lvl = 1.0 - (rlNz.b * 0.55 + rlNz.r * 0.25 + rlNz2.b * 0.2), cover = mix(0.8, 0.6, wet) - mxM[8].z;
       float gate = smoothstep(0.85, 0.97, mxNw.y) * smoothstep(0.2, 0.6, wet);
-      rlWater = clamp((rlM[1].w + (lvl - cover - 0.025) / ${f(TUNE.puddleFill)}) * gate, 0.0, 1.0);
+      float over = lvl - cover - 0.025;
+      // water stands in the joints just outside a puddle and covers the tops inside it
+      rlWater = clamp(rlM[1].w + over / ${f(TUNE.puddleFill)}, 0.0, 1.0) * smoothstep(-0.12, -0.04, over) * gate;
       rlFill = gate;
     }` : ''}
     tuv += rlMarch(tuv, D, c);
@@ -140,7 +142,7 @@ ${hasNoise ? 'vec3 rlNz = texture(mxNoise, mxPl * 0.043 + 0.17).rgb, rlNz2 = tex
   if (o.finish) {
     surf += `
 {
-  float cav = saturate((1.0 - mxAO) * 1.6), top = 0.5;
+  float cav = saturate((1.0 - mxAO - 0.08) * 2.0), top = 0.5;
   ${o.pom ? `if (rlM[7].w > 0.5 && rlG[3].y * rlO.z > 0.0 && mxDist < rlG[3].w) {
     float hh = rlAmt > 0.0 ? rlHit : rlNorm(rlRaw(tuv, 2.0));
     float rel = hh - rlM[1].w;
@@ -206,7 +208,7 @@ if (rlG[3].y * rlO.z > 0.0 && rlM[2].x + rlM[2].y + rlM[2].z > 0.0) {
   mat3 toW = transpose(mat3(viewMatrix));
   float cav = 0.0, top = 0.5;
   #ifdef USE_AOMAP
-  cav = saturate((1.0 - texture2D(aoMap, vAoMapUv).r) * aoMapIntensity * 1.6);
+  cav = saturate(((1.0 - texture2D(aoMap, vAoMapUv).r) * aoMapIntensity - 0.08) * 2.0);
   #endif
   ${o.pom ? `if (rlAmt > 0.0) { float rel = rlHit - rlM[1].w; cav = max(cav * 0.7, saturate(-rel * 2.2 - 0.1) * rlAmt); top = saturate(0.5 + rel * 1.5); }` : ''}
   vec3 fw = cameraPosition + toW * rlP, fn = toW * nonPerturbedNormal;

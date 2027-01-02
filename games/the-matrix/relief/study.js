@@ -32,22 +32,22 @@ export function studyArrays(P0, N0, I, F, o) {
     for (let i = 0; i < N.length; i += 3) { const x = N0[i] / s[0], y = N0[i + 1] / s[1], z = N0[i + 2] / s[2], l = Math.sqrt(x * x + y * y + z * z) || 1; N[i] = x / l; N[i + 1] = y / l; N[i + 2] = z / l; }
   }
   const R = F.R, t = F.t, S = o.space;
-  const opt = { cut: !!o.cut, depth: o.depth || 0.015, up: [R[1], R[4], R[7]], bevelCut: TUNE.bevelCut };
+  const opt = { cut: !!o.cut, depth: o.depth || 0.015, up: [R[1], R[4], R[7]], bevelCut: TUNE.bevelCut, reach: Math.max(0.3, (o.depth || 0) * 8) };
   if (S) {
     const X = (x, y, z) => R[0] * x + R[3] * y + R[6] * z, Y = (x, y, z) => R[1] * x + R[4] * y + R[7] * z, Z = (x, y, z) => R[2] * x + R[5] * y + R[8] * z;
     if (o.floor) opt.floor = (x, y, z) => S.floor(X(x, y, z) + t[0], Y(x, y, z) + t[1], Z(x, y, z) + t[2]) - t[1];
     if (o.cut) {
-      let tests = 0; const d = opt.depth, r = Math.max(0.03, d * 2.5);
+      let tests = 0, probes = 0; const d = opt.depth, r = Math.max(0.03, d * 2.5);
       opt.blocked = (ax, ay, az, bx, by, bz, ux, uy, uz, vx, vy, vz) => ++tests > TUNE.maxContactTests ||
         S.touches(X(ax, ay, az) + t[0], Y(ax, ay, az) + t[1], Z(ax, ay, az) + t[2], X(bx, by, bz) + t[0], Y(bx, by, bz) + t[1], Z(bx, by, bz) + t[2],
           X(ux, uy, uz), Y(ux, uy, uz), Z(ux, uy, uz), X(vx, vy, vz), Y(vx, vy, vz), Z(vx, vy, vz), d);
       // Curved surfaces: sample contacts on a coarse lattice so dense meshes stay cheap.
-      const memo = new Map(), cell = Math.max(0.08, d * 4);
+      const memo = new Map(), cell = Math.max(0.12, d * 6);
       opt.blockedAt = (x, y, z, nx, ny, nz, k, m) => {
         const wx = X(x, y, z) + t[0], wy = Y(x, y, z) + t[1], wz = Z(x, y, z) + t[2];
         const key = ((Math.round(wx / cell) & 1023) * 1048576 + (Math.round(wy / cell) & 1023) * 1024 + (Math.round(wz / cell) & 1023)) * 2 + (m ? 1 : 0);
         let hit = memo.get(key); if (hit !== undefined) return hit;
-        if (++tests > TUNE.maxContactTests * 2) return true;
+        if (++probes > 1200) return true;
         const a = X(nx, ny, nz), b = Y(nx, ny, nz), c = Z(nx, ny, nz), e = 0.001;
         hit = S.any(wx + a * e, wy + b * e, wz + c * e, a, b, c, r);
         if (!hit && m) {

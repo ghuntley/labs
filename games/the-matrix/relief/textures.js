@@ -1,5 +1,6 @@
 // Loads and holds the height maps and the detail texture.
 import * as THREE from '../vendor/three.module.min.js';
+import { rippleOf } from './ripple.js';
 
 let scratch = null;
 function pixels(img, w, h) {
@@ -21,23 +22,35 @@ function setup(t, aniso) {
   return t;
 }
 
-// Mean and spread of the blue channel of a custom normal map, read from a few texels.
-const means = new WeakMap();
-export function meanHeight(t) {
-  const img = t?.image; if (!img) return 0.6;
-  const key = t.source || t; if (means.has(key)) return means.get(key);
-  let sum = 0, n = 0;
+// Mean height and fine ripple of the blue channel of a custom normal map, read from a few texels.
+const surveys = new WeakMap();
+const UNKNOWN = { mean: 0.6, ripple: null };
+export function surveyHeight(t) {
+  const img = t?.image; if (!img) return UNKNOWN;
+  const key = t.source || t; if (surveys.has(key)) return surveys.get(key);
+  let sum = 0, n = 0, ripple = null;
   try {
-    if (img.data && img.width) {
-      const d = img.data, ch = d.length / (img.width * img.height), k = d instanceof Uint8Array || d instanceof Uint8ClampedArray ? 1 / 255 : 1;
-      if (ch >= 3) { const st = Math.max(1, ((img.width * img.height) / 2048) | 0); for (let i = 0; i < img.width * img.height; i += st) { sum += d[i * ch + 2] * k; n++; } }
-    } else if (img.width && !t.isCompressedTexture) {
-      const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d', { willReadFrequently: true });
-      x.drawImage(img, 0, 0, 32, 32); const d = x.getImageData(0, 0, 32, 32).data;
+    const w = img.width, h = img.height;
+    if (img.data && w) {
+      const d = img.data, ch = d.length / (w * h), k = d instanceof Uint8Array || d instanceof Uint8ClampedArray ? 1 / 255 : 1;
+      if (ch >= 3 && Number.isInteger(ch)) {
+        const at = (x, y) => d[(y * w + x) * ch + 2] * k;
+        // scattered, so that a regular pattern cannot bias the mean
+        for (let i = 0; i < 2048; i++) { sum += at(((i * 0.7548776662) % 1) * w | 0, ((i * 0.5698402910) % 1) * h | 0); n++; }
+        ripple = rippleOf(at, w, h);
+      }
+    } else if (w && !t.isCompressedTexture) {
+      const S = Math.min(128, w, h), c = document.createElement('canvas'); c.width = c.height = S * 2; const x = c.getContext('2d', { willReadFrequently: true });
+      x.drawImage(img, 0, 0, 32, 32); let d = x.getImageData(0, 0, 32, 32).data;
       for (let i = 2; i < d.length; i += 4) { sum += d[i] / 255; n++; }
+      if (S >= 64) {
+        for (let q = 0; q < 4; q++) x.drawImage(img, Math.floor((w - S) * (q & 1 ? 0.71 : 0.23)), Math.floor((h - S) * (q & 2 ? 0.67 : 0.29)), S, S, (q & 1) * S, (q >> 1) * S, S, S);
+        d = x.getImageData(0, 0, S * 2, S * 2).data;
+        ripple = rippleOf((i, j) => d[(j * S * 2 + i) * 4 + 2] / 255, S * 2, S * 2);
+      }
     }
-  } catch { n = 0; }
-  const m = n ? sum / n : 0.6; means.set(key, m); return m;
+  } catch { n = 0; ripple = null; }
+  const r = { mean: n ? sum / n : 0.6, ripple }; surveys.set(key, r); return r;
 }
 
 export function createTextures(R) {

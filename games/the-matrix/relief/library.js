@@ -32,7 +32,7 @@ export const LIB = {
   metal_dark: L(6, 0.15, 0.85),
   metal_rust: L(5, 0.12, 0.62, { shadow: 0.6 }),
   metal_diamond: L(3, 0.03, 0.88),
-  corrugated: L(18, 0.04, 0.93),
+  corrugated: L(14, 0.04, 0.93),
   roof_tar: L(12, 0.12, 0.64),
   roof_gravel: L(20, 0.24, 0.82),
   curtain: L(25, 0.03, 0.92, { shadow: 0.4, cut: false }),

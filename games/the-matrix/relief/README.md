@@ -15,6 +15,8 @@ material.userData.pom = { depth: 0.02, silhouette: true, shadow: 0.8 };
 - `silhouette: false` keeps outlines uncut.
 - `shadow`: strength of self-shadowing from the sun and the strongest lamps, 0..1 (default 0.8).
 
+Keeping `pom` set always decodes the packed normal. Relief shallower than the tier's minimum (table below) is decoded but not marched. Relief deeper than 5 cm, as on facades and cavern walls, stays visible up to four times further. Fine ripple that covers a whole map, such as woven reeds, is filtered out where it spans only a few pixels, so it cannot shimmer.
+
 All maps on the material follow the same offset. Texture repeat, offset and rotation, mirrored UVs, `normalScale` signs, instancing and quantized attributes are handled. Leave the stock `#include <map_fragment>`, `<normal_fragment_begin>` and `<normal_fragment_maps>` chunks in any `onBeforeCompile` hook. Code added after `<metalnessmap_fragment>` runs before surface finish.
 
 ### Library materials
@@ -40,7 +42,7 @@ R.material('metal_dark', { finish: { wear: 0.8 } });
 - `wear`: chipped paint, bare metal, rubbed wood and leather, worn stone on convex edges and bevels.
 - `sss`: subsurface scattering from the sun and lamps. Cloth, paper and leaves let light through; wax and flesh carry it around the terminator. `thin: 0..1` overrides that choice.
 
-Amounts are 0..1. Characters, effects, emissive and transparent surfaces, screens, decals and mirrors are skipped. A transparent material that sets `sss` explicitly gets scattering only.
+Amounts are 0..1. Characters, effects, emissive and transparent surfaces, screens, decals, mirrors and hand-built shaders that replace the stock surface chunks are skipped unless they set `finish`. A transparent material that sets `sss` explicitly gets scattering only.
 
 ### Per set
 `env.finish = { imperfect, weather, wear }` scales each layer for the whole set, where 1 is the neutral amount. `env.finish = false` turns it off. Without it, each set gets a scale that suits its look: less in the interrogation room, offices and the lobby, more on the ship, in alleys and the subway, none in the Construct. Optional `damp` and `dust` (0..1) tune those two.
@@ -49,13 +51,13 @@ Amounts are 0..1. Characters, effects, emissive and transparent surfaces, screen
 `mesh.userData.pom = false` turns relief off for that mesh and its children. `mesh.userData.finish = false` does the same for finish.
 
 ## Cost
-| Tier | March steps | Relief reach | Self-shadow | Silhouettes |
-| --- | --- | --- | --- | --- |
-| min | off | | | |
-| low | 4–10 | 7 m | off | 3 m, deep relief on small meshes |
-| medium | 5–16 | 12 m | sun + 1 lamp | 6 m |
-| high | 6–28 | 22 m | sun + 2 lamps | 14 m |
-| ultra | 8–40 | 32 m | sun + 3 lamps | 20 m |
+| Tier | March steps | Shallowest relief | Relief reach | Self-shadow | Silhouettes |
+| --- | --- | --- | --- | --- | --- |
+| min | off | | | | |
+| low | 4–10 | 8 mm | 7 m | off | 3 m, from 20 mm on small meshes |
+| medium | 5–16 | 4 mm | 12 m | sun + 1 lamp | 6 m, from 12 mm |
+| high | 6–28 | 2 mm | 22 m | sun + 2 lamps | 14 m, from 8 mm |
+| ultra | 8–40 | 1.5 mm | 32 m | sun + 3 lamps | 20 m, from 6 mm |
 
 `discard` exists only in a second program used for nearby meshes that have cuttable edges. Depth is never written. Reflection and probe passes skip relief. Library materials keep sharing one program. Geometry analysis runs in a worker. All values are in `tuning.js`.
 
@@ -63,6 +65,7 @@ Amounts are 0..1. Characters, effects, emissive and transparent surfaces, screen
 - `?gfx=nopom`, `?gfx=nofinish`, `?gfx=nocut`, `?gfx=nogeo` disable parts. `?gfx=rlwear` shows wear, grime and damp as red, green and blue.
 - `R.ext.live` has `pom`, `shadow`, `reach`, `cut`, `finish` and `sss` for live comparison.
 - `R.ext.refresh(material)` rereads settings changed after the first draw.
+- `R.ext.libPom(id, pom, scale)` gives the relief a library material gets on the current tier, before it is drawn.
 - `R.ext.info(m)`, `R.ext.finish(m)`, `R.ext.geometry(mesh)` and `R.ext.stats()` report what was chosen. `await R.ext.settle()` waits for loading and analysis.
 
 ## Tools

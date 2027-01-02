@@ -149,6 +149,19 @@ const SCENES = {
     SCENES.sss.build(K, o);
     R.addLight({ pos: [0.2, 1.2, -0.8], color: '#ffd8a8', intensity: 8, range: 8 });
   } },
+  // Close views used for review pictures.
+  corner: { cam: [0.75, 1.22, 0.95, 0.3, 0.95, -0.35, 40], build(K, o) {
+    K.floor('pavement', 0, 0, 0, 20, 20);
+    K.box(o.mat || 'brick', 0, 0, 0, 1, 1, 1, { p: o.p });
+    K.cyl(o.mat || 'brick_dark', -0.2, 0, -1.3, 0.3, 1.8, { p: o.p });
+  } },
+  worn: { cam: [0.55, 0.95, 1.05, 0, 0.55, 0, 45], env: { ...SUN, finish: { imperfect: 1.2, weather: 1.3, wear: 1.3, damp: 0.5, dust: 0.8 } }, build(K) {
+    K.floor('concrete', 0, 0, 0, 20, 20);
+    K.box('plaster', 0, 0, -0.8, 6, 3, 0.2);
+    K.box(plain('painted_locker', '#3d5a4a', 0.45), -0.35, 0, 0, 0.5, 0.9, 0.45, { ry: 0.25 });
+    K.box('wood_dark', 0.3, 0, 0.1, 0.5, 0.5, 0.5, { ry: -0.2 });
+    K.box('metal_dark', 0.3, 0.5, 0.1, 0.3, 0.25, 0.3, { r: 0.01, ry: 0.3 });
+  } },
   wet: { cam: [0, 0.7, 1.5, 0, 0, -1, 55], build(K, o) { K.floor(o.mat || 'pavement', 0, 0, 0, 30, 30, { p: { wet: 1, ...(o.p || {}) } }); } },
 };
 

@@ -26,6 +26,8 @@ export const TUNE = {
   fadeShare: 0.4,          // share of fadeM over which relief fades out
   depthReach: 900,         // fade distance per metre of depth, capped by the tier's fadeM
   minReachM: 5,
+  deepM: 0.05,             // relief deeper than this (facades, caverns) reaches further than fadeM
+  deepReach: 4,            // by at most this factor
   maxSlope: 7,             // longest sideways travel per unit of depth on flat surfaces
   maxDepthM: 0.5,
   defaultDepthM: 0.02,
@@ -35,19 +37,24 @@ export const TUNE = {
   shadowFade: 0.6,         // share of the fade distance over which self-shadowing runs
   scaleFollow: [0.6, 1.6], // how far library depth follows a material's texture scale
   cavity: 0.25,            // extra occlusion in deep recesses of custom materials without an aoMap
-  puddleFill: 0.55,        // how strongly low areas collect water
+  puddleFill: 0.3,         // how strongly low areas collect water
   stepTexels: 1.5,         // log2 of the texels one march step may span before the height is blurred
+  ripplePx: [5, 11],       // pixels per period of fine ripple between which it is filtered out
+  rippleShift: [0.12, 0.3], // shift of that ripple, as a share of its period, at which filtering sets in
   depthPerWidth: 0.12,     // relief is held below this share of a face's width
   depthPerRadius: 0.2,     // and below this share of a curved surface's radius
   cutFade: 0.3,            // share of cutM over which cutting eases out
   bevelCut: 1.6,           // bevels up to this many relief depths wide are cut as one sharp edge
-  maxContactTests: 1500,   // contact tests per mesh; edges beyond stay uncut
+  maxContactTests: 2500,  // contact tests per mesh; edges beyond stay uncut
 
   detailM: 1.6,            // size of one tile of the detail texture
   macroM: 9.7,             // size of its broad second reading
-  wearShare: 0.08,         // width of edge wear as a share of face width
-  wearMinM: 0.006,
-  wearMaxM: 0.028,
+  wearShare: 0.09,         // width of edge wear as a share of face width
+  wearMinM: 0.007,
+  wearMaxM: 0.032,
+  wearPatchM: 2.6,         // size of the tile whose noise gathers wear into stretches
+  wearThreshold: 1.62,     // noise level wear starts at; higher leaves more of an edge intact
+  wearGain: 0.95,          // how far that level drops per unit of wear
 
   sssWrap: 1.3,            // light carried past the terminator
   sssThrough: 0.45,        // light passing through thin surfaces

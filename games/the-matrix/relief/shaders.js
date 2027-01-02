@@ -10,12 +10,13 @@
 //   2 imperfect, weather, wear, sss       3 smudge, scratch, grain, wear style
 //   4 grime, dust, streak, damp           5 rust, porosity, thin, seed
 //   6 wear colour, has wear colour        7 height in blue, library grime kept, library wear kept, has height
+//   8 period in texels and height of fine ripple along u, then along v
 
 export const f = v => { const s = (+v).toFixed(5).replace(/0+$/, ''); return s.endsWith('.') ? s + '0' : s; };
 
 export const COMMON_PARS = /* glsl */`
 uniform vec4 rlG[4];
-uniform vec4 rlM[8];
+uniform vec4 rlM[9];
 uniform vec4 rlO;
 `;
 
@@ -126,6 +127,16 @@ bool rlSetup(vec3 P, vec3 q0, vec3 q1, vec2 s0, vec2 s1, vec3 Ns, out vec3 D, ou
   vec2 a = s0 * ts, b = s1 * ts;
   float la = dot(a, a), lb = dot(b, b);
   rlLod = max(0.5 * log2(max(max(sqrt(la * lb), max(la, lb) / 16.0), 1e-8)) + ${f(T.lodBias)}, 0.0);
+  ${o.lib ? '' : `if (rlM[8].y + rlM[8].w > 0.0) {
+    // Fine ripple a few pixels wide would beat against the pixel grid. Fade it out where the
+    // shift it causes is a fair share of its period.
+    vec2 per = rlM[8].xz, amp = rlM[8].yw;
+    vec2 perPx = per / max(vec2(length(vec2(a.x, b.x)), length(vec2(a.y, b.y))), vec2(1e-4));
+    vec2 rel = abs(rlMap(D + rlNw * c)) * ts * (rlDepth / max(c, ${f(1 / K.maxSlope)})) * amp / per;
+    vec2 k = (1.0 - smoothstep(${f(K.ripplePx[0])}, ${f(K.ripplePx[1])}, perPx)) * smoothstep(${f(K.rippleShift[0])}, ${f(K.rippleShift[1])}, rel);
+    vec2 l = mix(vec2(rlLod), max(log2(per), vec2(rlLod)), k);
+    rlLod = max(l.x, l.y);
+  }`}
   rlShK = rlM[0].w * rlG[0].w * amt * (1.0 - smoothstep(reach * ${f(K.shadowFade * 0.6)}, reach * ${f(K.shadowFade)}, dist));
   return true;
 }

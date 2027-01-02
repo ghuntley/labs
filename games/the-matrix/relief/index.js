@@ -26,11 +26,11 @@
 // Library materials mark insertion points with /*mx:uv*/ (after `vec2 tuv` is known) and
 // /*mx:surface*/ (after albedo, roughness, metalness and normals are read, before weathering).
 import { TUNE, TIERS } from './tuning.js';
-import { pomOf, libPom, parse, clamp } from './config.js';
+import { pomOf, libPom, parse, clamp, worthMarching, reachOf } from './config.js';
 import { HEIGHTS } from './heights.js';
-import { finishOf, setFinish } from './finish.js';
+import { finishOf, setFinish, bespoke } from './finish.js';
 import { splice, decodeOnly, usesLight, NO_LIGHT } from './splice.js';
-import { createTextures, meanHeight } from './textures.js';
+import { createTextures, surveyHeight } from './textures.js';
 import { eligible, triCount, standIn, createUploader, frameOf, matrixAt, placements, arrays, read3, readIndex, makeSpace } from './meshes.js';
 import { frameFrom, occupyWith, runJob } from './study.js';
 import { MATLIB } from '../gfx/matlib.js';
@@ -43,6 +43,7 @@ const NAMES = ['min', 'low', 'medium', 'high', 'ultra'];
 const tierOf = q => TIERS[q?.tier] || TIERS[NAMES[clamp(q?.detail | 0, 0, 4)]];
 const MAPS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap', 'lightMap', 'bumpMap', 'clearcoatMap', 'clearcoatNormalMap', 'clearcoatRoughnessMap', 'sheenColorMap', 'sheenRoughnessMap', 'specularMap', 'specularIntensityMap', 'specularColorMap', 'transmissionMap', 'thicknessMap', 'iridescenceMap', 'anisotropyMap'];
 const SKIP_HOOK = /crowd|people|garment|tentacle|liquid|cast|skin|hair|cloth-sim/i;
+const GLOWING = new Set(['paper_screen', 'curtain', 'flesh_pod']); // lit from behind by design
 const hash = s => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return ((h >>> 0) % 997) / 997; };
 const now = () => performance.now();
 const off = v => { const p = parse(v); return p === false || p === 0; };
@@ -82,7 +83,7 @@ export async function install(R) {
   wrapState();
 
   // ------------------------------------------------------------ materials
-  const rec = m => m[REC] || (m[REC] = { u: { value: new Float32Array(32) }, pom: null, fin: null, o: null, on: false, key: '', clip: false, canCut: false, progs: [null, null], hm: null, onH: null });
+  const rec = m => m[REC] || (m[REC] = { u: { value: new Float32Array(36) }, pom: null, fin: null, o: null, on: false, key: '', clip: false, canCut: false, progs: [null, null], hm: null, onH: null });
   const hookKey = (m, h) => { if (!h?.inner) return ''; try { return String(h.innerKey ? h.innerKey.call(m) : h.innerStr || ''); } catch { return ''; } };
 
   function pomFor(m) {
@@ -102,7 +103,7 @@ export async function install(R) {
     if (c) {
       if (c.kind !== 'std') return null;
       const saved = c.relief || {}, raw = u.finish !== undefined ? u.finish : saved.finish;
-      if (raw === undefined && (m.transparent || glows(m))) return null;
+      if (raw === undefined && (m.transparent || (glows(m) && !GLOWING.has(c.id)))) return null;
       return libFinish(c, raw, MATLIB[c.id] || {}, m);
     }
     const raw = u.finish, asked = raw !== undefined && raw !== null && !off(raw);
@@ -113,14 +114,22 @@ export async function install(R) {
     }
     const col = Array.isArray(u.avg) ? u.avg : [m.color.r, m.color.g, m.color.b];
     const mapped = !!m.metalnessMap && m.metalness > 0.3;
-    const t = typeof u.tex === 'string' ? u.tex : m.map?.name || '';
-    const f = finishOf({ name: m.name, tex: t, hint: hint || '', rough: m.roughnessMap && m.roughness >= 1 ? 0.6 : m.roughness, metal: m.metalness, color: col, mapped, textured: !!m.normalMap, palette: !!m.vertexColors && !m.map, double: m.side === THREE.DoubleSide, raw });
+    const t = typeof u.tex === 'string' ? u.tex : typeof u.surf === 'string' ? u.surf : m.map?.name || '';
+    const rough = u.avgRough > 0 ? m.roughness * u.avgRough : m.roughnessMap && m.roughness >= 1 ? 0.6 : m.roughness;
+    const f = finishOf({ name: m.name, tex: t, hint: hint || '', rough, metal: m.metalness, color: col, mapped, textured: !!m.normalMap, palette: !!m.vertexColors && !m.map, double: m.side === THREE.DoubleSide, raw });
     if (!f) return null;
     if (clear) {
       // See-through surfaces take only the scattering their author asked for.
       if (!f.askedSSS) return null;
       f.imperfect = f.weather = f.wear = 0;
     } else if (m.alphaTest > 0 && !f.asked) { f.wear = 0; f.weather *= 0.5; }
+    else if (m.polygonOffset || u.kind === 'd') {
+      // Pictures and plates laid on a wall: light handling only.
+      const g = parse(raw) || {};
+      if (g.wear === undefined) f.wear = 0;
+      if (g.weather === undefined) f.weather *= 0.4;
+      if (g.imperfect === undefined) f.imperfect *= 0.6;
+    }
     return f;
   }
   function libFinish(c, raw, def, m) {
@@ -128,16 +137,16 @@ export async function install(R) {
     if (!f) return null;
     const saved = c.relief || {}, o = parse(raw), given = k => o && typeof o === 'object' && o[k] !== undefined;
     f.keepG = 0.35; f.keepW = 0.3;
-    // Grime and wear an author set on the library material stay in charge.
-    if (saved.grime !== undefined && !given('weather')) { f.keepG = 1; f.weather *= saved.grime > 0 ? 0.5 : 0; }
-    if (saved.wear !== undefined && !given('wear')) { f.keepW = 1; f.wear = Math.max(f.wear, clamp(saved.wear)) * (saved.wear > 0 ? 1 : 0); }
+    // Grime and wear an author set through the library's own parameters steer this layer.
+    if (saved.grime !== undefined && !given('weather')) { f.keepG = 0.5; f.weather = saved.grime > 0 ? clamp(f.weather * 0.5 + saved.grime) : 0; }
+    if (saved.wear !== undefined && !given('wear')) { f.keepW = 0.5; f.wear = saved.wear > 0 ? clamp(Math.max(f.wear * 0.7, saved.wear * 1.2)) : 0; }
     if (def.wearColor) { f.wearColor = [c.P[16], c.P[17], c.P[18]]; if (def.wearMetal) f.style = 1; }
     if (def.porous !== undefined) f.porous = def.porous;
     if (c.masks) { f.keepG = f.keepW = 1; }
     return f;
   }
 
-  const pomOn = pom => !!pom && !debug.nopom && T.on && (pom.asked || pom.depth >= T.minDepthM);
+  const pomOn = pom => !debug.nopom && worthMarching(pom, T);
   const cuttable = (m, pom) => !!pom && pom.cut && T.cutM > 0 && pom.depth >= T.cutDepthM && !m.transparent && !(m.alphaTest > 0) && m.side === THREE.FrontSide && !debug.nocut;
 
   function units(m, d, h) {
@@ -177,11 +186,16 @@ export async function install(R) {
 
     let pom = pomFor(m); if (!pomOn(pom)) pom = null;
     let fin = debug.nofinish ? null : finishFor(m, r?.hint);
+    // Hand-built shading that replaces the stock surface keeps its own look unless finish is asked for.
+    if (fin && !lib && !fin.asked && h.inner && bespoke(h.innerStr || '')) fin = null;
     const o = { lib, pom: !!pom, finish: !!fin && fin.imperfect + fin.weather + fin.wear > 0, sss: !!fin && fin.sss > 0, geo: true, cut: false, decode: packed, debug: dbg };
     if (uber) {
       // Every ordinary library material shares one program; uniforms switch features per material.
       o.pom = !debug.nopom; o.finish = o.sss = !debug.nofinish; o.geo = true;
     } else {
+      // Plain opaque materials that take no finish share the finish program with nothing applied,
+      // which saves building a second one.
+      if (!o.pom && !o.finish && !debug.nofinish && !h.inner && !packed && !m.transparent && m.depthWrite !== false && !m.wireframe && !(m.transmission > 0) && m.blending === THREE.NormalBlending) o.finish = true;
       if (o.finish && units(m, d, h) < 1) o.finish = false;
       if (!o.pom && !o.finish && !o.sss) return;
       // Scattering rides along in the shared finish program.
@@ -193,10 +207,10 @@ export async function install(R) {
     r.pom = pom; r.fin = fin; r.o = o; r.on = true;
     if (pom) {
       a[0] = pom.depth; a[1] = 1 / Math.max(pom.hi - pom.lo, 0.05); a[2] = pom.lo; a[3] = pom.shadow;
-      a[4] = clamp(pom.depth * TUNE.depthReach, Math.min(TUNE.minReachM, T.fadeM), T.fadeM);
+      a[4] = reachOf(pom.depth, T);
       r.canCut = cuttable(m, pom); a[5] = r.canCut ? 1 : 0;
       a[6] = !lib && !m.aoMap ? TUNE.cavity : 0;
-      if (!lib) { a[7] = meanHeight(m.normalMap); a[31] = 1; }
+      if (!lib) { const s = surveyHeight(m.normalMap); a[7] = s.mean; a[31] = 1; if (s.ripple && m.normalMap.minFilter !== THREE.LinearFilter && m.normalMap.minFilter !== THREE.NearestFilter) a.set(s.ripple, 32); }
     }
     if (lib) bindHeight(m, r);
     a[29] = a[30] = 1;
@@ -431,7 +445,7 @@ export async function install(R) {
   }
 
   // ---- background analysis
-  let worker = null, noWorker = !!R.capture || !!debug.noworker || typeof Worker === 'undefined', batch = 0, active = null;
+  let worker = null, noWorker = (!!R.capture && !debug.rlworker) || !!debug.noworker || typeof Worker === 'undefined', batch = 0, active = null;
   function getWorker() {
     if (worker || noWorker) return worker;
     try {
@@ -636,6 +650,8 @@ export async function install(R) {
     live,
     refresh(m) { R.sys.hook.refresh(m); },
     info: m => m[REC]?.pom || null,
+    // Relief a library material gets on this tier, known before it is first drawn.
+    libPom: (id, raw, scale) => { const p = libPom(id, raw, scale); return pomOn(p) ? p : null; },
     finish: m => m[REC]?.fin || null,
     geometry: o => { const e = cur?.geos.get(o.geometry); return e?.rec ? Object.defineProperty({ ...e.rec.stats, clipping: e.rec.cut, shared: e.rec.shared }, 'stand', { value: e.rec.geo }) : null; },
     async settle() {

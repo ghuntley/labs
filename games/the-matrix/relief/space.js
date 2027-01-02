@@ -2,7 +2,7 @@
 // where the floor is. Pure functions.
 
 export class Space {
-  constructor(cell = 1, box = null) { this.cell = cell; this.box = box; this.levels = [{ cell, cells: new Map() }, { cell: cell * 8, cells: new Map() }, { cell: cell * 64, cells: new Map() }]; this.big = []; this.floors = new Map(); this.n = 0; this.T = new Float32Array(9 * 4096); this.own = new Int32Array(4096); this.stamp = new Uint32Array(4096); this.tick = 1; this.N = new Float32Array(3 * 4096); }
+  constructor(cell = 1, box = null) { this.cell = cell; this.box = box; this.levels = [0.25, 1, 8, 64].map(k => ({ cell: cell * k, cells: new Map() })); this.big = []; this.floors = new Map(); this.n = 0; this.T = new Float32Array(9 * 4096); this.own = new Int32Array(4096); this.stamp = new Uint32Array(4096); this.tick = 1; this.N = new Float32Array(3 * 4096); }
 
   key(x, y, z) { return ((x + 2048) & 4095) * 16777216 + ((y + 2048) & 4095) * 4096 + ((z + 2048) & 4095); }
 
@@ -25,10 +25,10 @@ export class Space {
       const lx = Math.min(T[o], T[o + 3], T[o + 6]), hx = Math.max(T[o], T[o + 3], T[o + 6]), ly = Math.min(T[o + 1], T[o + 4], T[o + 7]), hy = Math.max(T[o + 1], T[o + 4], T[o + 7]), lz = Math.min(T[o + 2], T[o + 5], T[o + 8]), hz = Math.max(T[o + 2], T[o + 5], T[o + 8]);
       const B = this.box; if (B && (hx < B[0] || lx > B[3] || hy < B[1] || ly > B[4] || hz < B[2] || lz > B[5])) { this.n--; continue; }
       let placed = false;
-      for (let v = 0; v < 3 && !placed; v++) {
+      for (let v = 0; v < 4 && !placed; v++) {
         const L = this.levels[v], k1 = 1 / L.cell;
         const x0 = Math.floor(lx * k1), x1 = Math.floor(hx * k1), y0 = Math.floor(ly * k1), y1 = Math.floor(hy * k1), z0 = Math.floor(lz * k1), z1 = Math.floor(hz * k1);
-        if ((x1 - x0 + 1) * (y1 - y0 + 1) * (z1 - z0 + 1) > 48) continue;
+        if ((x1 - x0 + 1) * (y1 - y0 + 1) * (z1 - z0 + 1) > (v ? 48 : 8)) continue;
         placed = true;
         for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) {
           const k = this.key(x, y, z); let c = L.cells.get(k); if (!c) L.cells.set(k, (c = [])); c.push(i);
@@ -56,7 +56,7 @@ export class Space {
       const t = (vx * qx + vy * qy + vz * qz) * f;
       if (t >= 0 && t < best) { best = t; hit = i; return any; }
     };
-    scan: for (let v = 0; v < 3; v++) {
+    scan: for (let v = 0; v < 4; v++) {
       const L = this.levels[v]; if (!L.cells.size) continue;
       const inv = 1 / L.cell;
       const x0 = Math.floor(Math.min(ox, ex) * inv), x1 = Math.floor(Math.max(ox, ex) * inv), y0 = Math.floor(Math.min(oy, ey) * inv), y1 = Math.floor(Math.max(oy, ey) * inv), z0 = Math.floor(Math.min(oz, ez) * inv), z1 = Math.floor(Math.max(oz, ez) * inv);
@@ -106,9 +106,21 @@ export class Space {
       for (let a = 0; a < 3; a++) for (const sg of [1, -1]) { n = clip(s, n, d, a, H[a], sg); if (n < 3) return false; s = d; d = d === Q ? Q2 : Q; }
       return true;
     };
-    for (let l = 0; l < 3; l++) {
+    for (let l = 0; l < 4; l++) {
       const L = this.levels[l]; if (!L.cells.size) continue;
       const inv = 1 / L.cell;
+      if (l === 0 && hu > 0.3) {
+        // walk along long boxes instead of sweeping their bounds
+        const steps = Math.ceil((hu * 2) / 0.4), seen = new Set();
+        for (let s = 0; s <= steps; s++) {
+          const t = -hu + (2 * hu * s) / steps, px = cx + u[0] * t, py = cy + u[1] * t, pz = cz + u[2] * t, rr = 0.2 + hv + hw;
+          for (let x = Math.floor((px - rr) * inv); x <= Math.floor((px + rr) * inv); x++) for (let y = Math.floor((py - rr) * inv); y <= Math.floor((py + rr) * inv); y++) for (let z = Math.floor((pz - rr) * inv); z <= Math.floor((pz + rr) * inv); z++) {
+            const k = this.key(x, y, z); if (seen.has(k)) continue; seen.add(k);
+            const c = L.cells.get(k); if (c) for (let j = 0; j < c.length; j++) if (test(c[j])) return true;
+          }
+        }
+        continue;
+      }
       for (let x = Math.floor((cx - ex) * inv); x <= Math.floor((cx + ex) * inv); x++) for (let y = Math.floor((cy - ey) * inv); y <= Math.floor((cy + ey) * inv); y++) for (let z = Math.floor((cz - ez) * inv); z <= Math.floor((cz + ez) * inv); z++) {
         const c = L.cells.get(this.key(x, y, z)); if (c) for (let j = 0; j < c.length; j++) if (test(c[j])) return true;
       }

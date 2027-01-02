@@ -171,3 +171,15 @@ test('space queries', () => {
   assert.ok(Math.abs(S.ray(-5, -0.5, 0, 1, 0, 0, 10) - 3) < 1e-5);
   assert.equal(S.ray(-5, 3, 0, 1, 0, 0, 10), -1);
 });
+
+test('chamfers with weighted normals read as edges, even on narrow sides', () => {
+  // An octagonal prism whose chamfer vertices carry the normals of the faces beside them.
+  const w = 0.5, d = 0.03, c = 0.008, ring = [[w - c, -d, 0, -1], [w, -d + c, 1, 0], [w, d - c, 1, 0], [w - c, d, 0, 1], [-w + c, d, 0, 1], [-w, d - c, -1, 0], [-w, -d + c, -1, 0], [-w + c, -d, 0, -1]];
+  const P = [], N = [], I = [];
+  for (const [x, z, nx, nz] of ring) for (const y of [0, 2]) { P.push(x, y, z); N.push(nx, 0, nz); }
+  for (let i = 0; i < 8; i++) { const a = i * 2, b = ((i + 1) % 8) * 2; I.push(a, a + 1, b + 1, a, b + 1, b); }
+  const r = analyze(new Float32Array(P), new Float32Array(N), new Uint32Array(I), { cut: true, depth: 0.01 });
+  assert.equal(r.stats.convex, 8, JSON.stringify(r.stats));
+  assert.equal(r.stats.bevels, 4);
+  assert.equal(r.stats.cut, 8);
+});

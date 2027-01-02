@@ -163,9 +163,13 @@ export function finishOf(d) {
     wear: clamp(num(o.wear, base.wear * k[2])),
     sss: clamp(sss), thin,
   };
-  if (/rust/.test(name) && !d.lib) { out.rust = 0.6; out.smudge *= 0.4; }
-  if (/chrome|gold|brass|silver|copper|bronze/.test(name) || (!d.lib && !d.mapped && d.metal > 0.7 && d.rough < 0.25)) out.rust = 0;
-  if (/marble|granite/.test(name) && !d.lib) { out.smudge = 1; out.porous = 0.25; out.weather *= o.weather === undefined ? 0.6 : 1; }
+  const called = name + ' ' + words(d.tex);
+  if (/lacquer|varnish|panell?ing|wainscot|skirting|trim|dado/.test(called) && !d.lib && kind === 'painted') { out.style = 3; out.rust = 0; }
+  // One palette shared by props of every sort: its edges scuff, since few of them are painted steel.
+  else if (!d.lib && kind === 'painted' && /(^|\s)(noise|none|pal|pal_satin|pal_matte|palette|atlas|props?)([.\s_]|$)/.test(called) && !/paint|metal/.test(called)) { out.style = 0; out.rust = 0.05; }
+  if (/rust/.test(called) && !d.lib) { out.rust = 0.6; out.smudge *= 0.4; }
+  if (/chrome|gold|brass|silver|copper|bronze|galv|brushed|alumin/.test(called) || (!d.lib && (!d.mapped || d.rough < 0.6) && d.metal > 0.7 && d.rough < 0.25)) out.rust = 0;
+  if (/marble|granite/.test(called) && !d.lib) { out.smudge = 1; out.porous = 0.25; out.weather *= o.weather === undefined ? 0.6 : 1; }
   delete out.k;
   if (!(out.imperfect > 0 || out.weather > 0 || out.wear > 0 || out.sss > 0)) return null;
   return out;
@@ -215,4 +219,13 @@ export function setFinish(id = '', look = 'neutral', variant = '', raw) {
   for (const k of ['imperfect', 'weather', 'wear']) b[k] = clamp(b[k], 0, 3);
   b.off = !(b.imperfect > 0 || b.weather > 0 || b.wear > 0);
   return b;
+}
+
+// True when the source of a shader hook swaps out a stock surface chunk instead of adding to it.
+export function bespoke(src) {
+  for (const c of ['map_fragment', 'roughnessmap_fragment', 'metalnessmap_fragment']) {
+    const tag = `#include <${c}>`, n = src.split(tag).length - 1;
+    if (n === 1 && !src.includes('ShaderChunk.' + c) && !src.includes(`ShaderChunk['${c}']`)) return true;
+  }
+  return false;
 }
