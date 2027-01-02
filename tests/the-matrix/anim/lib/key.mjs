@@ -132,7 +132,7 @@ function handW(h, i, fr, X) {
     const palm = norm(xd(dirSpace(osp, h.palm || [-g, 0, 0], fr)));
     q = Q.align([g, 0, 0], [0, -1, 0], d0, palm);
   }
-  return { at, pole, q, wr: h.wr || [0, 0, 0], f: handCh(h.f), grip: h.grip ? 1 : 0 };
+  return { at, pole, q, wr: h.wr || [0, 0, 0], f: handCh(h.f), grip: h.grip ? 1 : 0, lim: h.lim || 1.45 };
 }
 
 function footW(f, i, fr, X) {
@@ -190,7 +190,7 @@ function applyHand(p, i, h) {
   let r = Q.mul(Q.inv(fq), w);
   const twq = M.qnorm([r[0], 0, 0, r[3]]);
   let sw = Q.mul(r, Q.inv(twq)); const sv = Q.log(sw), sa = len(sv);
-  if (sa > 1.45) { sw = Q.exp(mul(sv, 1.45 / sa)); r = Q.mul(sw, twq); }
+  const lim = h.lim || 1.45; if (sa > lim) { sw = Q.exp(mul(sv, lim / sa)); r = Q.mul(sw, twq); }
   setL(p, L.e, r);
   setHand(p.c, i, h.f);
 }
@@ -327,7 +327,7 @@ export function anim(dur, keys, o = {}) {
       if (Bq.via) { const w = Math.sin(Math.PI * clamp(u, 0, 1)); for (let d = 0; d < 3; d++) at[d] += Bq.via[d] * w; }
       let q = null, qw = 1;
       if (a.q && b.q) q = Q.slerp(a.q, b.q, clamp(u, 0, 1)); else if (a.q) { q = a.q; qw = 1 - clamp(u, 0, 1); } else if (b.q) { q = b.q; qw = clamp(u, 0, 1); }
-      return { at, pole: norm(mix(a.pole, b.pole, u)), q, qw, wr: mix(a.wr, b.wr, u), f: mix(a.f, b.f, clamp(u, 0, 1)), grip: lerp(a.grip, b.grip, clamp(u, 0, 1)) };
+      return { at, pole: norm(mix(a.pole, b.pole, u)), q, qw, wr: mix(a.wr, b.wr, u), f: mix(a.f, b.f, clamp(u, 0, 1)), grip: lerp(a.grip, b.grip, clamp(u, 0, 1)), lim: Math.max(a.lim, b.lim) };
     });
     s.ch = {}; if (cCh) { const v = cCh(t).v; chans.forEach((c, i) => (s.ch[c] = v[i])); }
     fr.push(finish(p, { ...s, fit: false }, hs, fs));

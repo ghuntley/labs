@@ -36,3 +36,19 @@ export function strike(m, o) {
   return K(m, keys, { lag: { hip: -0.025, spine: -0.012, head: 0.02 }, ...o.opt });
 }
 export const sh = (v, x, y, z) => [v[0] + x, v[1] + y, v[2] + z];
+
+// ------------------------------------------------------------------ whole-body helpers
+import { sym, legs, mx, Pv } from './common.mjs';
+export const NOLAG = { lag: { hip: 0, spine: 0, head: 0.02 } };
+export const RIGID = { lag: { hip: 0, spine: 0, head: 0 } };
+// Body-relative limbs (rest-body coordinates), for airborne and tumbling poses.
+export const arm = (at, o = {}) => H(at, { pole: [0.5, -0.6, -0.6], f: 'relaxed', ...o });
+export const leg = (at, o = {}) => AirP(at, { pole: [0.1, 0.2, 1], pitch: 30, ...o });
+export const arms = (at, o) => sym(arm(at, o));
+export const bothLegs = (at, o) => legs(leg(at, o));
+// An airborne body.
+export const fly = (o, base) => P(base || FLYB, o);
+import { STAND as _S } from './common.mjs';
+const FLYB = P(_S, { fit: false, look: null, lookW: 0, ch: { look: 0 }, ...arms([0.3, 1.0, 0.05]), ...bothLegs([0.12, 0.12, 0]) });
+export const AIRB = FLYB;
+export const TUCK = { ...bothLegs([0.14, 0.62, 0.3], { pole: [0.1, 0.8, 1], pitch: 40 }), ...arms([0.16, 1.05, 0.38], { pole: [1, -0.3, 0], f: 'loose' }), spine: [35, 0, 0], head: [25, 0, 0] };

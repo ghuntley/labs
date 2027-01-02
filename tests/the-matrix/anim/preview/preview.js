@@ -62,14 +62,13 @@ function dress(name, fig) {
   if (/^(lie|lie_front|lie_down|wake)$/.test(name)) box(0, 0.25, 0, 0.9, 0.5, 2);
   if (/lie_chair|chair_/.test(name)) { box(0, 0.3, 0, 0.6, 0.6, 0.4); box(0, 0.72, -0.55, 0.6, 0.08, 0.85, 0x8a6a50, 25 * Math.PI / 180); box(0, 0.45, 0.55, 0.5, 0.08, 0.8, 0x8a6a50, 0.3); }
   if (/^(type|operate)$/.test(name)) box(0, 0.52, 0.7, 1, 1.04, 0.5);
-  if (/lean_wall|wall_slam/.test(name)) box(0, 1.2, -0.35, 2, 2.4, 0.1, 0x777777);
-  if (/wall_run_l/.test(name)) box(0.55, 1.5, 0, 0.1, 3, 4, 0x777777);
-  if (/wall_run_r/.test(name)) box(-0.55, 1.5, 0, 0.1, 3, 4, 0x777777);
+  if (/lean_wall|wall_slam/.test(name)) box(0, 1.2, -0.35, 2, 2.4, 0.1, 0x777777).material.opacity = 0.35;
+  if (/wall_run_l/.test(name)) box(0.5, 1.5, 0, 0.05, 3, 3, 0x777777).material.opacity = 0.3;
+  if (/wall_run_r/.test(name)) box(-0.5, 1.5, 0, 0.05, 3, 3, 0x777777).material.opacity = 0.3;
   if (/^(hang|climb|shimmy)$/.test(name)) box(0, 2.1, 0.3, 1.5, 0.04, 0.04);
-  if (/vault/.test(name)) box(0, 0.5, 0.6, 1.5, 1, 0.3);
-  if (/pistol|reload$|quickdraw|standoff|aim_hold|shoot_dodge/.test(name) && !/rifle/.test(name)) fig.attach('handR', gun(0.2));
-  if (/dual|dive_shoot/.test(name)) { fig.attach('handR', gun(0.25)); fig.attach('handL', gun(0.25)); }
-  if (/rifle/.test(name)) fig.attach('handR', gun(0.75));
+  if (/pistol|^reload$|quickdraw|standoff|aim_hold|deagle|^cover_idle|^draw|holster/.test(name)) fig.attach('handR', gun(0.2));
+  if (/dual|dive_shoot|shoot_dodge/.test(name)) { fig.attach('handR', gun(0.25)); fig.attach('handL', gun(0.25)); }
+  if (/rifle|shotgun/.test(name)) { const w = gun(0.75), b = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.08, 0.25), w.children[0].material); b.position.set(0, 0.02, -0.15); w.add(b); fig.attach('handR', w); }
   if (/smg/.test(name)) fig.attach('handR', gun(0.4));
   if (/minigun/.test(name)) fig.attach('handR', gun(0.9));
 }

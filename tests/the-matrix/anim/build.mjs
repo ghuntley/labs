@@ -37,8 +37,10 @@ for (const [n, d] of Object.entries(DEFS)) {
     if (Math.abs(seq.dur - m.dur) > 1e-3) { if (m.free) m.dur = r3(seq.dur); seq = seq.retime(m.dur, m.fps || Math.min(60, Math.max(15, Math.round(seq.fps)))); }
     seq.loop = !!m.loop;
     if (seq.loop) seq.f[seq.n - 1] = seq.f[0].clone();
-    for (const k of ['face', 'mask', 'add', 'seat', 'noik', 'air', 'aim', 'gun', 'fade', 'fadeOut', 'end', 'start', 'kind', 'noLook', 'phys', 'loco', 'keepHands', 'layer']) if (m[k] !== undefined) m.info[k] = m[k];
+    for (const k of ['face', 'mask', 'add', 'seat', 'noik', 'air', 'aim', 'gun', 'fade', 'fadeOut', 'end', 'start', 'kind', 'noLook', 'phys', 'loco', 'keepHands', 'layer', 'abs', 'full', 'lift', 'hang', 'comp', 'alt', 'loopable']) if (m[k] !== undefined) m.info[k] = m[k];
     if (m.hits.length) m.info.hits = m.hits;
+    if (m.pair) m.info.pair = m.pair.clip;
+    if (m.pair) m.info.pd = m.pair.dist;
     if (m.hold) m.info.h = 1;
     if (seq.travel) m.info.tr = 1;
     r = { seq, info: m.info, meta: m }; save(n, r); built++;
@@ -59,7 +61,7 @@ for (const [n, d] of Object.entries(DEFS)) {
     out.limb = m.limb; out.reach = r2(e[2] + (m.limb.startsWith('hand') ? 0.08 : 0.1)); out.at = e.map(r2);
   }
   if (out.hits.length && !out.loop && m.cancel === undefined && /strikes|pairs/.test(d.group)) out.cancel = r2(Math.min(out.dur, out.hits[out.hits.length - 1] + Math.max(0.1, (out.dur - out.hits[out.hits.length - 1]) * 0.4)));
-  for (const k of ['cancel', 'pair', 'speed', 'end', 'start', 'fade', 'fadeOut', 'events', 'reach', 'limb', 'kind', 'note', 'turn']) if (m[k] !== undefined) out[k] = m[k];
+  for (const k of ['cancel', 'pair', 'speed', 'end', 'start', 'fade', 'fadeOut', 'events', 'reach', 'limb', 'kind', 'note', 'turn', 'pose']) if (m[k] !== undefined) out[k] = m[k];
   if (info.v) out.speed = r2(info.v);
   if (!m.hidden) meta[n] = out;
   sources[n] = seq.src;

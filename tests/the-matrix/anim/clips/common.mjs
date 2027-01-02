@@ -134,3 +134,59 @@ export function take(src, a, b, o = {}) {
   if (o.look !== undefined) s.ch('look', o.look);
   return s;
 }
+
+// ------------------------------------------------------------------ more authoring helpers
+import { DEFS as _DEFS } from '../lib/registry.mjs';
+// Build another clip's sequence (for transitions that must match it).
+const _built = new Map();
+export function built(name) {
+  if (!_built.has(name)) { const d = _DEFS[name]; if (!d) throw new Error('no clip ' + name); const m = structuredClone(d.m); m.info = {}; _built.set(name, d.build(m)); }
+  return _built.get(name).clone();
+}
+// Mirror a left-side limb spec for the right side.
+export const mx = l => { const r = { ...l }; for (const k of ['at', 'pole', 'dir', 'palm', 'up', 'via']) if (r[k]) r[k] = [-r[k][0], r[k][1], r[k][2]]; if (r.yaw !== undefined) r.yaw = -r.yaw; if (r.roll !== undefined) r.roll = -r.roll; return r; };
+export const sym = l => ({ L: l, R: mx(l) });
+export const legs = l => ({ fL: l, fR: mx(l) });
+// Transform a spec rigidly: rotate yaw (deg) about the origin, then translate.
+export function xf(s, d = [0, 0, 0], yaw = 0) {
+  const o = structuredClone(s), a = yaw * L.DEG, R = v => L.rotY(v, a), T = v => add(R(v), d);
+  o.hip = T(o.hip); o.rot = [o.rot[0], o.rot[1] + yaw, o.rot[2]];
+  if (o.look) o.look = T(o.look);
+  if (o.pivot) o.pivot = T(o.pivot);
+  for (const k of ['L', 'R', 'fL', 'fR']) {
+    const l = o[k], sp = l.sp || 'w';
+    if (sp === 'w') { l.at = T(l.at); for (const q of ['pole', 'dir', 'palm', 'up', 'via']) if (l[q]) l[q] = R(l[q]); if (k[0] === 'f' && !l.dir) l.yaw = (l.yaw || 0) + yaw; }
+    else if (sp === 'o' || sp === 'm') { l.at = R(l.at); if (sp === 'o') l.at[1] += d[1]; for (const q of ['pole', 'dir', 'palm', 'up']) if (l[q]) l[q] = R(l[q]); if (k[0] === 'f' && !l.dir) l.yaw = (l.yaw || 0) + yaw; }
+    else if (sp === 'b') l.at = [l.at[0], l.at[1] + d[1], l.at[2]];
+  }
+  return o;
+}
+// Move a spec forward (and sideways), carrying planted feet.
+export const fwd = (s, z, x = 0) => xf(s, [x, 0, z]);
+// Joint position of a solved spec.
+export const at = (s, b) => pos(solve(s), b);
+// Piecewise travel curve: keys [[t, [x,y,z], ease?]].
+import { EASE as _E } from '../lib/key.mjs';
+export function path(s, keys) {
+  s.travel = s.f.map((p, i) => {
+    const t = s.t(i);
+    if (t <= keys[0][0]) return [...keys[0][1]];
+    for (let k = 1; k < keys.length; k++) if (t <= keys[k][0]) { const [a, A] = keys[k - 1], [b, Bv, e] = keys[k]; return mix(A, Bv, (_E[e || 'io'])((t - a) / (b - a))); }
+    return [...keys[keys.length - 1][1]];
+  });
+  return s;
+}
+// Keyed one-shot that goes out to a pose and returns: base -> pose -> [hold] -> base.
+export function gest(m, base, pose, o = {}) {
+  const d = m.dur, tin = o.in ?? d * 0.3, tout = o.out ?? d * 0.72;
+  const keys = [[0, o.start || base]];
+  if (o.pre) keys.push(...o.pre);
+  keys.push([tin, pose, o.e || 'out']);
+  if (o.mid) keys.push(...o.mid);
+  if (tout > keys[keys.length - 1][0] + 1e-3) keys.push([tout, o.hold || keys[keys.length - 1][1]]);
+  if (o.post) keys.push(...o.post);
+  keys.push([d, o.end || base, o.endE]);
+  return K(m, keys, o.opt || {});
+}
+// Deterministic jitter.
+export const jit = (t, f = 20, seed = 0) => Math.sin(t * f * 6.283 + seed) * 0.6 + Math.sin(t * f * 9.71 + seed * 2.3) * 0.4;
