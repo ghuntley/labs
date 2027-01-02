@@ -11,7 +11,7 @@ function staff(g) {
 function huddle(g, x) {
   K.stage(g, { valsh: [x, 0, 4.8, -K.PI / 2], phil: [x - 1.5, 0, 4.2, 1.3], stu: [x - 1.4, 0, 5.5, 1.9], alan: [x - 2.6, 0, 4.9, 1.57] });
 }
-const hall = (g, x) => K.shot(g, [x + 3.2, 1.7, 5.6], [x - 1.2, 1.4, 4.7], { fov: 48, sec: 8 });
+const hall = (g, x) => K.shot(g, [x + 3.2, 1.7, 5.6], [x - 1.2, 1.4, 4.7], { fov: 48, sec: 8, fit: 2.4 });
 
 export default {
   id: 'hospital', lines, places: ['mor-hospital'], cast: ['phil:rough', 'stu:rough', 'alan:rough', 'baby', 'valsh', 'felix', 'woman:nurse'],
@@ -31,7 +31,7 @@ export default {
       const doc = g.add('valsh', 'doc', { hold: 'clipboard' }); staff(g);
       K.open(g, 'Bedside Manner', 'Desert Valley Medical', 'mystery'); g.energy(0.2);
       await g.cut(async () => {
-        K.shot(g, [2.6, 1.9, 2.6], [-1, 1.1, -1.5], { fov: 55, sec: 5 });
+        K.shot(g, [2.0, 1.75, -2.2], [-1, 1.2, -1.1], { fov: 55, sec: 5 });
         await g.wait(1); doc.turn(phil); await g.talk('exam');
       });
       await g.use(doc, 'Ask about Doug', { text: 'Ask Dr. Valsh about last night', r: 2.6 });
@@ -81,7 +81,7 @@ export default {
       await g.cut(async () => {
         // walk and talk
         for (const a of [doc, ...c.all]) { a.place([a.pos[0] - 6, 0, a.pos[2], K.PI / 2]); a.walk([a.pos[0] + 6, 0, a.pos[2], K.PI / 2], { speed: 1.1, direct: true }); }
-        g.cam.manual(cam => { cam.pos = [doc.pos[0] + 3.4, 1.65, 5.3]; cam.look = [doc.pos[0] - 1, 1.45, 4.8]; cam.fov = 46; });
+        g.cam.manual(cam => { cam.pos = [doc.pos[0] + 3.0, 1.65, 5.2]; cam.look = [doc.pos[0] - 1, 1.5, 4.8]; cam.fov = 40; });
         await g.talk('chart', { cam: false });
         huddle(g, 20); await g.talk('doctor');
       }, { keepCam: true });

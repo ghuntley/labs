@@ -98,6 +98,7 @@ const pool = {
     post(0, 2, 0.65, 0.76, { tag: 'table' }),
     post(-6.5, 1, 0.6, 0.76, { tag: 'table2' }), post(6.5, 0.5, 0.6, 0.76, { tag: 'table2' }),
     post(-7, 7, 0.6, 0.76, { tag: 'table2' }), post(7, 6.5, 0.6, 0.76, { tag: 'table2' }),
+    ...[[-3.6, -1.2], [4.2, -1.3], [10.5, 2.5], [-9.6, -1.0]].map(([x, z]) => post(x, z, 0.6, 0.76, { tag: 'table2' })),
     block(-11.5, 4, 1.2, 1.1, 5, { tag: 'buffet' }),
     post(11.8, -1.5, 0.6, 1.2, { tag: 'planter' }), post(-11.8, -1.5, 0.6, 1.2, { tag: 'planter' }),
     post(-3.5, 9.5, 0.5, 6, { tag: 'column' }), post(3.5, 9.5, 0.5, 6, { tag: 'column' }),
@@ -106,8 +107,8 @@ const pool = {
     start: M(0, 10.5, 'n'), door: M(0, 11.3, 'n'),
     // seats around the hero table
     s_w: M(-1.05, 2, 'e'), s_e: M(1.05, 2, 'w'), s_n: M(0, 0.95, 's'), s_s: M(0, 3.05, 'n'),
-    approach: M(0.9, 4.2, 'n'), waiter: M(-3, 5, 'e'), buffet: M(-10.2, 4, 'w'), rail: M(3, -2.6, 'n'),
-    o1: M(-7.5, 1, 'e'), o2: M(7.5, 0.5, 'w'), o3: M(-7, 8, 'n'), o4: M(8, 6.5, 'w'),
+    approach: M(0.9, 4.2, 'n'), waiter: M(-3, 5, 'e'), buffet: M(-10.2, 4, 'w'), rail: M(1.8, -2.6, 'n'),
+    o1: M(-7.5, 1, 'e'), o2: M(7.5, 0.5, 'w'), o3: M(-7, 8, 'n'), o4: M(8, 6.5, 'w'), o5: M(-5.5, 1, 'w'), o6: M(5.5, 0.5, 'e'),
     photo: M(11.5, 9.5, 'w'), photo2: M(-10, -2.2, 'e'),
   },
 };
@@ -128,6 +129,7 @@ const hospital = {
     block(15, 5.95, 2.4, 1.1, 0.8, { tag: 'station' }),
     block(22, 3.6, 1.4, 1.1, 0.7, { tag: 'cart' }),
     block(28, 6.0, 2.0, 0.9, 0.8, { tag: 'gurney' }),
+    ...[[20.2, 3.45], [12.6, 6.15], [33, 3.45]].map(([x, z]) => block(x, z, 1.2, 1.9, 0.45, { tag: 'rack' })), block(25.5, 3.6, 0.9, 0.9, 0.7, { tag: 'wheelchair' }),
   ],
   marks: {
     start: M(1.5, 2.2, 'n'), bed: M(-1.05, -1.4, 'e'), doc: M(0.1, -1.3, 'w'), doc2: M(0.4, -0.4, 0.6),

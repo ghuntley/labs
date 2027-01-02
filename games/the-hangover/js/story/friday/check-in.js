@@ -18,7 +18,7 @@ function bedroom(g, lead = 'stu') {
   const order = [lead, ...['stu', 'phil', 'doug'].filter(n => n !== lead)];
   const c = K.crew(g, order, 'doug_room', 'night', { swap: false, idle: false });
   c.phil.sit([-11.2, 0, 0.75, K.PI / 2], { seat: 0.62, pose: 'sit_slump' });
-  c.doug.place([-10.6, 0, 3.4, 2.4]); c.doug.stay = true;
+  c.doug.place([-10.6, 0, 3.4, 2.4]); K.stay(c.doug);
   c.stu.place([-9.0, 0, 0.6, -1.6]);
   return c;
 }
@@ -37,7 +37,7 @@ export default {
       const car = g.car('classic', 'classic', 'car_in', { state: 'topdown', lights: true });
       const c = K.crew(g, FOUR, 'curb', 'day', { swap: false });
       K.load(g, car, [c.doug, c.phil, c.alan, c.stu]);
-      const valet = g.add('valet', [-2, 0, -0.5, 0]);
+      const valet = g.add('valet', [-3.0, 0, 0.2, 1.2]);
       K.open(g, 'The Villa', 'Las Vegas, Friday evening', 'arrival');
       await g.cut(async () => {
         g.cam.shot({ from: [22, 9, 26], at: [-4, 4, -6], fov: 50, sec: 6, to: { from: [14, 4, 16], at: [0, 2, 0] } });
@@ -51,7 +51,7 @@ export default {
       await g.fadeOut(0.4);
       await g.go('lobby');
       K.crew(g, FOUR, 'start', 'day', { swap: false }); desk(g);
-      await g.cut(() => K.establish(g, [-9, 5.5, 11], [0, 2, -6], [-5, 3, 8], { sec: 3 }));
+      await g.cut(() => K.establish(g, [-4.5, 5, 12], [0, 2, -6], [-2.5, 3, 8.5], { sec: 3 }));
       await g.reach('desk', 'Check in at the front desk', { r: 2.2 });
       await g.cut(async () => { atDesk(g); await g.talk('desk', D); });
     } },
@@ -97,9 +97,9 @@ export default {
         await g.talk(['villa.2', 'villa.3'], { cam: false });
       });
       g.thing('frontdoor').open = 0;
-            const see = (title, text, snd) => async () => { if (snd) g.sound(snd); await K.show(g, { title, text }, 2.6); };
+      const see = (title, text, snd) => async () => { if (snd) g.sound(snd); await K.show(g, { title, text }, 2.6); };
       await g.play('search', { text: 'Explore the villa', hint: '{swap} switches between friends. {clue} uses their knack', lateHint: 'Each marker belongs to one friend', items: {
-        view: { at: 'window', label: 'Take in the view', need: 'doug', run: async () => { await g.cut(() => K.establish(g, [0, 1.7, -2.5], [0, 0, -60], [0.5, 1.7, -4.2], { sec: 2.5, fov: 55 })); } },
+        view: { at: 'window', label: 'Take in the view', need: 'doug', run: async () => { for (const a of g.party) a.hide(); await g.cut(() => K.establish(g, [0, 1.7, -2.5], [0, 0, -60], [0.5, 1.7, -4.2], { sec: 2.5, fov: 55 })); for (const a of g.party) a.show(); } },
         piano: { at: 'piano', label: 'Plink the grand piano', need: 'stu', act: 'press', run: see('Grand piano', 'Nobody here can play. Stu suspects that won’t stop anyone.', 'piano_chord') },
         bar: { at: 'bar', label: 'Inspect the bar', need: 'phil', run: see('Fully stocked bar', 'Phil counts forty bottles and zero regrets.', 'glass_clink') },
         tub: { at: 'tub', label: 'Marvel at the tub', need: 'alan', run: see('Roman tub', 'Eleven jets. Alan wonders if it came with the emperor.', 'splash') },
@@ -140,12 +140,13 @@ export default {
     } },
 
     { id: 'cabin', title: 'A very rustic cabin', place: 'villa', with: EVE, script: [530, 547], film: [999, 1042], async run(g) {
-      const c = K.crew(g, ['stu', 'phil', 'doug'], [-8.6, 0, 1.5, K.PI / 2], 'night', { spots: [[-11.2, 0.75], [-10.6, 3.4]], swap: false });
-      c.phil.sit([-11.2, 0, 0.75, K.PI / 2], { seat: 0.62, pose: 'sit_slump' }); c.doug.stay = true;
+      const c = K.crew(g, ['stu', 'phil', 'doug'], [-5.0, 0, 1.6, K.PI / 2], 'night', { spots: [[-11.2, 0.75], [-11.0, 3.6]], swap: false });
+      c.phil.sit([-11.2, 0, 0.75, K.PI / 2], { seat: 0.62, pose: 'sit_slump' }); K.stay(c.doug);
       c.stu.hold('phone'); g.music('sneak', { energy: 0.2 }); g.sound('phone_ring');
+      K.shot(g, [-3.6, 1.65, 3.4], [-5.0, 1.45, 1.6], { fov: 42, sec: 12 });
       await g.use(null, 'Answer Melissa', { text: 'Melissa is calling' });
-      await K.over(g, 'cabin');
-      const fib = (line, from, look) => async () => { await g.cut(async () => { K.shot(g, from, look, { fov: 50, sec: 4 }); await g.talk(line, { cam: false }); }); g.memo.cabin++; };
+      await K.over(g, 'cabin'); g.cam.chase({ yaw: K.PI / 2 });
+      const fib = (line, from, look) => async () => { await g.cut(async () => { c.stu.hide(); K.shot(g, from, look, { fov: 50, sec: 4 }); await g.talk(line, { cam: false }); }); c.stu.show(); g.memo.cabin++; };
       await g.gather({
         tv: { at: 'tv', label: 'Describe the giant TV', solo: true, run: fib('tv', [2.2, 1.6, 2.4], [3.0, 1.6, 4.9]) },
         marble: { at: 'table', label: 'Describe the marble', solo: true, run: fib('marble', [1.8, 1.7, 3.4], [0, 0.5, 0.3]) },

@@ -511,9 +511,12 @@ export class Kit {
     h.root.position.set(x, y, z); h.root.rotation.y = ry; if (o.s) h.root.scale.setScalar(o.s);
     this.root.add(h.root); this.extra.push({ remove: () => h.dispose() }); h.update?.(0, t); this.tick(dt => h.update?.(dt, t)); return h.root;
   }
-  crowd(n, o) {
+  // Background extras. With spots [[x, y, z, heading, clip]] each is pinned in place.
+  crowd(n, o, spots) {
     const P = this.ctx.people; if (!P?.crowd || this.lite) return null;
-    const c = P.crowd(Math.max(1, Math.round(n * (this.lo ? 0.5 : 1))), o); if (!c) return null;
+    n = Math.max(1, Math.round(n * (this.lo ? 0.5 : 1))); if (spots) n = Math.min(n, spots.length);
+    const c = P.crowd(n, o); if (!c) return null;
+    if (spots && c.set) for (let i = 0; i < n; i++) { const [x, y, z, h, clip] = spots[i]; c.set(i, [x, y, z], h, clip || 'idle'); }
     this.root.add(c.root); this.tick(dt => c.update(dt)); this.extra.push({ remove: () => c.dispose() }); return c;
   }
   // Build a separate object from kit calls.

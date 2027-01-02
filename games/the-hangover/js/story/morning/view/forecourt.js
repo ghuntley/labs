@@ -109,6 +109,6 @@ export const build = place(async (k, { variant, def }) => {
   else k.light([0, 6, 0], '#fff0e0', 25, 26);
   k.crowd(16, { kind: 'tourist', area: [-30, -9, 30, -5], seed: 7 });
   return {
-    env: { shadowRange: 60 },
+    env: { shadowRange: 60, looks: { vegas_day: { sky: 'clear', skySat: 1.1, sat: 0.98, fog: { density: 0.0006 } } } },
   };
 });

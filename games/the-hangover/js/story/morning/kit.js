@@ -25,6 +25,8 @@ export function crew(g, names, at, era = 'rough', o = {}) {
   const out = { me, all: [] };
   for (const n of names) { out[n] = dress(g.find(n), era); out.all.push(out[n]); }
   if (o.baby) out.baby = carry(g, out.alan);
+  // Sitting down ends any following already under way.
+  for (const a of out.all) if (!a.planted) { const sit = a.sit.bind(a); a.planted = true; a.sit = (t, p) => { a.stop(); return sit(t, p); }; }
   if (FEEL.on.idle && o.idle !== false) liven(g, out.all);
   return out;
 }
@@ -81,8 +83,13 @@ export function moveAll(g, map, o = {}) {
 // A hand-placed shot with an optional slow push toward the subject.
 export function shot(g, from, look, o = {}) {
   const L = Array.isArray(look) ? look : g.cam.point(look);
-  const push = o.push ?? 0.08, sec = o.sec ?? 6;
-  return g.cam.shot({ from, at: L, fov: o.fov ?? 45, sec, blur: o.blur ?? 0.15, ease: o.ease || 'linear', to: o.to || (push ? { from: mixV(from, L, push) } : undefined), ...o.x });
+  let push = o.push ?? 0.08, fov = o.fov ?? 45; const sec = o.sec ?? 6;
+  // `fit`: metres of width to keep in view on narrow screens.
+  if (o.fit && g.aspect < 1.2) {
+    const d = Math.hypot(from[0] - L[0], from[1] - L[1], from[2] - L[2]), k = 1 + (1.2 - g.aspect) * 0.75;
+    fov = Math.max(fov, Math.min(75, 2 * Math.atan(o.fit / 2 / d / g.aspect) * 180 / PI) / k); push = 0;
+  }
+  return g.cam.shot({ from, at: L, fov, sec, blur: o.blur ?? 0.15, ease: o.ease || 'linear', to: o.to || (push ? { from: mixV(from, L, push) } : undefined), ...o.x });
 }
 // Establishing move that the scene waits on.
 export async function establish(g, from, look, to, o = {}) {
@@ -173,7 +180,7 @@ export async function carTalk(g, car, ids, o = {}) {
     if (!g.skipping && o.cam !== false) {
       const s = a?.ride?.host === car ? a.ride.off : null;
       if (!s || n % 4 === 3) carCam(g, car, closed ? (n % 2 ? 'side' : 'dash') : ['hood', 'side', 'grille'][n % 3]);
-      else if (closed) carCam(g, car, 'dash', s[2] < -0.4 ? { rel: [-s[0] * 0.6, 1.32, 0.35], relAt: [s[0], 1.2, s[2]], fov: 50 } : { rel: [-s[0] * 0.5 + 0.05, 1.3, 0.85], relAt: [s[0], 1.22, s[2]], fov: 52 });
+      else if (closed) carCam(g, car, 'dash', s[2] < -0.4 ? { rel: [-s[0] * 0.9, 1.3, -0.15], relAt: [s[0], 1.2, s[2]], fov: 62 } : { rel: [-s[0] * 0.5 + 0.05, 1.3, 0.85], relAt: [s[0], 1.22, s[2]], fov: 52 });
       else carCam(g, car, 'hood', s[2] < -0.5 ? { rel: [s[0] * 0.4, 1.75, 1.6], relAt: [s[0], 1.2, s[2]], fov: 34 } : { rel: [-s[0] * 0.3, 1.4, 2.0], relAt: [s[0], 1.2, s[2]], fov: 32 });
     }
     n++;

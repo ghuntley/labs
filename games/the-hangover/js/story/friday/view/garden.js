@@ -81,5 +81,5 @@ export const build = place(async k => {
   mountains(k, { r: 1400, h: 180, seed: 3, low: '#8a8468', color: '#6a6a60' });
   k.clutter('garden', [-18, -15, 18, 10], { density: 0.12, only: ['grass', 'leaves'], avoid: [[-9, -14, 9, 11]] });
   k.clutter('wedding', [-1.6, -10, 1.6, 4], { density: 0.6, only: ['petals'], y: 0.016 });
-  return { env: { sun: { az: 120, el: 30 } } };
+  return { env: { sun: { az: 120, el: 34 }, fog: { density: 0.0012 }, sat: 1.05, sky: 'clear', skySat: 0.9, exposure: -0.15 } };
 });

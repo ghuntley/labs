@@ -8,6 +8,7 @@ import { loadChapter } from '../../../games/the-hangover/js/core/registry.js';
 import { autoplay } from '../../../games/the-hangover/js/core/autoplay.js';
 import { SOUNDS, EFFECTS } from '../../../games/the-hangover/js/core/catalog.js';
 import * as K from '../../../games/the-hangover/js/story/morning/kit.js';
+import { cover, clutter } from '../../../games/the-hangover/js/story/morning/cover.js';
 
 const P = Game.prototype, orig = { menu: P.menu, pick: P.pick, job: P.job, play: P.play, timer: P.timer, minigame: P.minigame, photo: P.photo };
 let mode = null, log = null;
@@ -100,4 +101,46 @@ test('K.drive sends a car to the mark that shares its name', async () => {
   const ch = { id: 't', lines: {}, scenes: [{ id: 's', title: 's', place: 'forecourt', async run(g) { const car = g.car('car', 'classic', 'car_in'); await K.drive(g, car, 'car', { sec: 1 }); end = [...car.pos]; } }] };
   await autoplay(ch, { quick: true });
   assert.deepEqual(end, [0, 0, 3]);
+});
+
+test('the arriving cars reach their marks', async () => {
+  for (const [id, scene, car] of [['check-in', 0, 'classic'], ['cruiser', 2, 'cruiser'], ['chapel', 0, 'cruiser']]) {
+    let gap = Infinity;
+    await autoplay(id, { scene, single: true, limit: 6, each: g => { const c = g.things.get(car); if (c) gap = Math.min(gap, K.flat(c.pos, g.placeDef.marks.car)); } });
+    assert.ok(gap < 0.05, `${id}: stopped ${gap} m short`);
+  }
+});
+
+test('coverage steps around a bystander', async () => {
+  let before, after;
+  const ch = { id: 't', lines: {}, scenes: [{ id: 's', title: 's', place: 'yard', async run(g) {
+    const a = g.add('phil', [0, 0, 0, 0]), o = { sec: 1 };
+    g.cam.frame(a, 'medium', o); const p = g.cam.shotNow.A.pos;
+    g.add('stu', [p[0] * 0.6, 0, p[2] * 0.6, 0]);
+    before = clutter(g, a, null, 'medium', p, a.eye);
+    cover(g); g.cam.frame(a, 'medium', o);
+    after = clutter(g, a, null, 'medium', g.cam.shotNow.A.pos, a.eye);
+  } }] };
+  await autoplay(ch, {});
+  assert.ok(before > 2 && after < 0.5, `${before} -> ${after}`);
+});
+
+test('K.strain lasts its set time at any step rate and clears its meter', async () => {
+  for (const dt of [1 / 30, 1 / 60, 1 / 144]) {
+    let took, left, res;
+    const ch = { id: 't', lines: {}, scenes: [{ id: 's', title: 's', place: 'yard', async run(g) { g.lead('phil', [0, 0]); const t = g.clock; res = await K.strain(g, { sec: 2 }); took = g.clock - t; left = g.ui.game; } }] };
+    await autoplay(ch, { dt });
+    assert.ok(Math.abs(took - 2) < 0.1 && res.won && !left, `${dt}: ${took}`);
+  }
+});
+
+test('seated and waiting friends stay put', async () => {
+  let moved;
+  const ch = { id: 't', lines: {}, scenes: [{ id: 's', title: 's', place: 'yard', async run(g) {
+    const c = K.crew(g, ['stu', 'phil', 'doug'], [0, 0], 'day', { spots: [[-4, 0], [4, 0]] });
+    c.phil.sit([-4, 0, 0, 0]); K.stay(c.doug);
+    await g.wait(1.5); moved = K.flat(c.phil.pos, [-4, 0, 0]) + K.flat(c.doug.pos, [4, 0, 0]);
+  } }] };
+  await autoplay(ch, {});
+  assert.ok(moved < 0.01, `moved ${moved}`);
 });

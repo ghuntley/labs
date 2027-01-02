@@ -16,10 +16,10 @@ function table(g, o = {}) {
   return c;
 }
 function diners(g) {
-  [['o1', 'woman:tourist'], ['o2', 'man:tourist'], ['o4', 'man:old']].forEach(([m, w], i) => K.extra(g, 'diner' + i, w, m).sit(m, { pose: i % 2 ? 'sit_eat' : 'sit_table' }));
+  [['o1', 'woman:tourist'], ['o2', 'man:tourist'], ['o4', 'man:old'], ['o5', 'man:casual'], ['o6', 'woman:casual']].forEach(([m, w], i) => K.extra(g, 'diner' + i, w, m).sit(m, { pose: i % 2 ? 'sit_eat' : 'sit_table' }));
 }
-const wide = (g, sec = 6) => K.shot(g, [0.4, 1.6, 5.6], [0, 1.05, 1.6], { fov: 44, sec });
-const T = { shots: ['close', 'medium', 'two', 'close', 'over'] };
+const wide = (g, sec = 6) => K.shot(g, [0.4, 1.6, 5.6], [0, 1.05, 1.6], { fov: 44, sec, fit: 3 });
+const T = { shots: ['close', 'close', 'medium', 'close'], side: -1 };
 
 export default {
   id: 'clues', lines, places: ['elevator', 'lobby', 'mor-pool'], cast: ['phil:rough', 'stu:rough', 'alan:rough', 'baby', 'woman:guest', 'man:clerk', 'woman:old'],
@@ -39,19 +39,19 @@ export default {
   ],
   scenes: [
     { id: 'lift', title: 'Going down', place: 'elevator', script: [872, 877], film: [1727, 1737], async run(g) {
-      const { phil, stu, alan, baby } = K.crew(g, ['phil', 'stu', 'alan'], [0.75, 0, 0.55, K.PI], 'rough', { spots: [[-0.75, 0, 0.6, K.PI], [0, 0, 0.1, K.PI]], swap: false, baby: true, idle: false });
+      const { phil, stu, alan, baby } = K.crew(g, ['phil', 'stu', 'alan'], [0.8, 0, 0.8, K.PI], 'rough', { spots: [[-0.8, 0, 0.85, K.PI], [0, 0, 0.55, K.PI]], swap: false, baby: true, idle: false });
       K.stay([stu, alan]); g.hold(true);
       const guest = K.extra(g, 'guest', 'woman:guest', 'out', { name: 'Guest' });
       const doors = g.thing('doors'); doors.open = 0;
       K.open(g, 'Empty Your Pockets', '', 'lounge');
-      const cam = () => g.cam.shot({ from: [0, 1.65, -1.05], at: [0, 1.35, 0.6], fov: 68, blur: 0.2 });
+      const cam = () => g.cam.shot({ from: [0, 1.6, -1.15], at: [0, 1.4, 0.8], fov: 58, blur: 0.15 });
       await g.cut(async () => {
         cam(); await g.wait(1.2);
-        g.sound('elevator'); g.cam.shot({ from: [0.9, 1.7, 1.0], at: [0, 1.4, -3], fov: 60 });
+        g.sound('elevator'); g.cam.shot({ from: [0.4, 2.05, 1.1], at: [-0.1, 1.3, -3], fov: 60 });
         await doors.tween({ open: 1 }, 1);
-        await guest.walk([-0.7, 0, -0.55, 0.9]); await doors.tween({ open: 0 }, 0.8);
+        await guest.walk([-0.85, 0, -0.2, 1.3]); await doors.tween({ open: 0 }, 0.8);
         alan.turn(guest, true); guest.watch(baby);
-        g.cam.shot({ from: [1.1, 1.6, -1.0], at: [-0.3, 1.35, 0.1], fov: 62 });
+        g.cam.shot({ from: [1.15, 1.6, -1.05], at: [-0.3, 1.4, 0.3], fov: 60 });
         await g.talk('lift', { cam: false });
       }, { keepCam: true });
       cam();
@@ -61,7 +61,7 @@ export default {
       ], { key: 'name', limit: 7 });
       g.carry.babyName = v;
       await g.cut(async () => {
-        g.cam.frame(alan, 'medium', { angle: 0.1, sec: 2 }); await g.talk('carlos', { cam: false });
+        g.cam.shot({ from: [0.35, 1.6, -1.1], at: [0, 1.4, 0.55], fov: 40, sec: 2 }); await g.talk('carlos', { cam: false });
         cam(); if (v === 'ben') await g.talk(['named.1'], { cam: false }); else { phil.emote('confused'); await g.wait(0.8); phil.emote('neutral'); }
         baby.setPose('wave'); g.sound('baby_laugh'); guest.emote('laugh');
         await g.talk(['named.2'], { cam: false });

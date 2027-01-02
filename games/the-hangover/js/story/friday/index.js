@@ -1,7 +1,8 @@
 // Places load eagerly and hold plain data. Chapters load on demand.
+import { directed } from '../morning/cover.js';
 export { places } from './places.js';
 export const models = {};
-export const chapters = {
+const load = {
   'cold-open': () => import('./cold-open.js'),
   'fitting': () => import('./fitting.js'),
   'pickup': () => import('./pickup.js'),
@@ -9,3 +10,4 @@ export const chapters = {
   'check-in': () => import('./check-in.js'),
   'rooftop': () => import('./rooftop.js'),
 };
+export const chapters = Object.fromEntries(Object.entries(load).map(([id, l]) => [id, directed(l)]));

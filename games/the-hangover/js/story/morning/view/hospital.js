@@ -57,7 +57,7 @@ export const build = place(async k => {
     if (px > 35 || (s === 'n' && px > -0.5 && px < 3.5) || (s === 's' && Math.abs(px - 15) < 2.6) || (s === 'n' && (Math.abs(px - 8) < 2 || Math.abs(px - 22) < 1.8)) || (s === 's' && Math.abs(px - 28) < 2)) continue;
     k.on(s, s === 'n' ? 3.2 : 6.4, px, () => {
       if (i % 3 === 0) { F.wallDoor(k, 0, { w: 1.3, h: 2.3, m: tealD, frame: tealD, panels: false, handle: trim }); k.box(k.glass('#a0c0c8', 0.8), 0.3, 0.7, 0.06, 0.3, 1.2, 0.03, 0); F.sign(k, `ER ${i + 2}`, 0.4, 0.16, 1.05, 1.7, 0.03, { bg: '#2a6470', fg: '#ffffff', px: [128, 52] }); }
-      else if (i % 3 === 1) { k.box(tealD, 2.6, 1.7, 0.04, 0, 0.95, 0.02, 0); k.pic(bay, 2.4, 1.5, 0, 1.8, 0.045, 0, { glow: 0.5 }); k.box(tealD, 0.05, 1.5, 0.03, 0, 1.05, 0.05, 0); }
+      else if (i % 3 === 1) { k.box(tealD, 2.6, 1.7, 0.04, 0, 0.95, 0.02, 0); k.pic(bay, 2.4, 1.5, 0, 1.8, 0.045, 0, { glow: 0.5 }); if (!k.lite) k.at(0, 0, 0.08, 0, () => F.blinds(k, 2.4, 1.5, 0, 1.05, { open: 0.9, m: k.c('#c8d4d8') })); k.box(tealD, 0.05, 1.5, 0.03, 0, 1.05, 0.05, 0); }
       else if (i % 2) { F.board(k, wb, 1.8, 0.9, 0, 1.6); F.clock(k, 1.4, 2.3); }
       else { F.picture(k, A.art(i % 5, 'land'), 1.1, 0.75, 0, 1.65, { frame: trim }); k.box(white, 0.14, 0.24, 0.1, 1.1, 1.1, 0.05, 0.02); }
     }, 0.02);
@@ -72,6 +72,11 @@ export const build = place(async k => {
   });
   k.on('s', 6.4, 15, () => { F.board(k, wb, 2.2, 1.0, 0, 1.95, { tray: false }); F.sign(k, 'NURSES’ STATION', 2.2, 0.28, 0, 2.7, 0.03, { bg: '#2a6470', fg: '#ffffff' }); });
   F.put(k, 'wheelchair', -5.3, 3.9, 1.2, { cloth: k.c('#2a3a5a', 'cloth') });
+  // wire shelving and equipment along the walls
+  const wire = k.m('chrome'), linen = ['#e8eef0', '#8ab0c8', '#a8c8b8', '#e8e0c8'];
+  for (const [x, z] of [[20.2, 3.45], [12.6, 6.15], [33, 3.45]]) F.rack(k, 1.2, 1.9, 0.4, x, z, 0, { m: wire, shelf: wire, n: 5, fill: (bx, y, w, h) => { for (let i = 0; i < 3; i++) k.box(k.c(linen[(i + Math.round(y * 5)) % 4], 'cloth'), w - 0.08, 0.07, 0.3, bx, y + i * 0.075, 0, 0); } });
+  for (const [x, z] of [[16.6, 3.4], [24.5, 6.2], [6.5, 6.2]]) k.piece('ivpole', x, 0, z);
+  F.put(k, 'wheelchair', 25.5, 3.6, PI / 2, { cloth: k.c('#2a3a5a', 'cloth') });
   for (const [x, z] of [[4, 3.4], [18.5, 6.2], [31, 3.4]]) { k.cyl(k.c('#c8ccd0'), 0.18, 0.6, x, 0, z, { seg: 12 }); }
   for (const x of [11.5, 26]) k.on('s', 6.4, x, () => F.extinguisher(k, 0), 0.02);
   for (const x of [12, 30]) k.on('n', 3.2, x, () => k.pic(A.poster(x > 20 ? 4 : 5), 0.45, 0.6, 0, 1.6, 0.01), 0.02);
@@ -83,5 +88,5 @@ export const build = place(async k => {
   for (let x = -4; x < 36; x += 3) F.troffer(k, x, H, 4.8, 1.2, 0.6, '#eef6ff', 2);
   for (let x = -3; x < 36; x += 5.5) k.down(x, 2.8, 4.8, '#e4f2ff', 16, 9);
   for (let i = 0; i < 12; i++) k.decal('scuff', [r.range(-5, 35), 0.002, r.range(3.5, 6.1)], [0, 1, 0], { size: 1.2, opacity: 0.5 });
-  return { env: { ceiling: H, box: [-6, 0, -3, 36, H, 6.4], probe: { pos: [0.5, 1.6, 0.5], box: [-3, 0, -3, 3, H, 3] } } };
+  return { env: { ceiling: H, exposure: -0.2, ambient: 0.7, box: [-6, 0, -3, 36, H, 6.4], probe: { pos: [0.5, 1.6, 0.5], box: [-3, 0, -3, 3, H, 3] } } };
 });

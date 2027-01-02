@@ -75,7 +75,7 @@ export const build = place(async (k, { V, variant, def }) => {
   k.on('s', 5, -3.3, () => F.mirror(k, 1.5, 1.1, 0, 1.75, { frame: M.bronze }));
   if (!wreck) { F.on(k, 'orchid', -3.9, 0.85, 4.72); F.on(k, 'vase', -2.7, 0.85, 4.72, 0, { ceramic: k.c('#b4521e', 'gloss') }); }
   // television wall
-  k.on('s', 5, 3.0, () => { k.box(M.inlay, 2.2, 2.6, 0.06, 0, 0.3, 0.03); F.tv(k, 1.7, 0, 1.65, { on: night || wreck }); });
+  k.on('s', 5, 3.0, () => { k.box(M.inlay, 2.2, 2.6, 0.06, 0, 0.3, 0.03); k.at(0, 0, 0.06, 0, () => F.tv(k, 1.9, 0, 1.65, { on: night || wreck })); });
   // closet
   k.span(M.dark, -6.8, 0, 4.8, -4.8, 2.5, 5); k.span(M.dark, -6.8, 0, 4.0, -6.7, 2.5, 4.8); k.span(M.dark, -4.9, 0, 4.0, -4.8, 2.5, 4.8); k.span(M.dark, -6.8, 2.3, 4.0, -4.8, 2.6, 5);
   k.span(M.wood, -6.7, 0, 4.05, -4.9, 0.55, 4.8); k.span(k.m('wood_light', '#8a6a4a'), -6.7, 0.55, 4.78, -4.9, 2.3, 4.8, 0);
@@ -215,17 +215,17 @@ export const build = place(async (k, { V, variant, def }) => {
     k.light([-10, 2.7, 1.5], '#ffd8b0', 12, 9); k.light([10, 2.7, 3], '#ffd8b0', 10, 9); k.light([9.5, 2.7, -2.5], '#fff0e0', 10, 7);
     k.light([-5, 2.6, -3], '#ffc890', 8, 7); k.light([0, 1.5, -4.5], '#6080ff', 6, 8);
   } else {
-    k.light([0, 3, 1], '#fff4e8', 14, 14, { pri: 30 }); k.light([0, 2.7, 7.5], '#fff0e0', 8, 7);
+    k.light([0, 3, 1], '#fff4e8', wreck ? 8 : 14, 14, { pri: 30 }); k.light([0, 2.7, 7.5], '#fff0e0', 8, 7);
     k.light([-10, 2.7, 1.5], '#fff0e0', 10, 9); k.light([10, 2.7, 3], '#fff0e0', 12, 9); k.light([9.5, 2.7, -2.5], '#f0f4ff', 12, 7);
-    k.light([0, 2.5, -3.5], '#e8f0ff', 12, 10);
-    for (const x of [-5, -1.6, 1.8, 5.2]) k.shaft([x, 3.0, -5], [x - 2.2, 0, 0.5], 1.3, '#fff4e0', wreck ? 1.4 : 0.8);
+    k.light([0, 2.5, -3.5], '#e8f0ff', wreck ? 7 : 12, 10);
+    for (const x of [-5, -1.6, 1.8, 5.2]) k.shaft([x, 3.0, -5], [x - 2.2, 0, 0.5], 1.3, '#fff4e0', wreck ? 0.9 : 0.8);
   }
   if (!wreck) k.clutter('hotel', [-3.9, 4.6, -2.7, 4.85], { y: 0.85, count: 3, only: ['candle', 'books', 'bowl'], seed: 2 });
 
   // ------------------------------------------------------------ bound things
   const things = { bathdoor: door(V, { size: [1.4, 2.5], data: { style: 'bath', swing: 1 } }) };
   return {
-    things, env: { ceiling: 3.6, probe: { pos: [0, 1.6, 2.5], box: [-7, 0, -5, 7, 3.6, 5] }, windows: [{ pos: [-4, 1.8, -4], radius: 7 }, { pos: [0, 1.8, -4], radius: 7 }, { pos: [4, 1.8, -4], radius: 7 }, { pos: [-10.2, 1.6, -1.4], radius: 5 }] },
+    things, env: { ceiling: 3.6, looks: { villa_wreck: { exposure: -0.5, haze: 0.01, shafts: 0.9, ambient: 0.3, sat: 0.9, contrast: 1.16 } }, probe: { pos: [0, 1.6, 2.5], box: [-7, 0, -5, 7, 3.6, 5] }, windows: [{ pos: [-4, 1.8, -4], radius: 7 }, { pos: [0, 1.8, -4], radius: 7 }, { pos: [4, 1.8, -4], radius: 7 }, { pos: [-10.2, 1.6, -1.4], radius: 5 }] },
     thing(t) {
       if (t.data?.scale && V.props.has(t.model)) { const h = V.props.create(Object.assign(Object.create(t), { size: [1.2, 3, 1.2] })); if (h) { const g = new k.THREE.Group(); h.root.scale.setScalar(t.data.scale); g.add(h.root); g.userData.update = dt => h.update?.(dt, t); g.userData.dispose = () => h.dispose(); return g; } }
     },

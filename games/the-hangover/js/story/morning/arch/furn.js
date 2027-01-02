@@ -1,6 +1,7 @@
 // Furniture and fittings. Each takes the kit first; pieces face +Z before rotation.
 import { arch } from './kit.js';
 import { fuzz } from './green.js';
+import { SERIF } from './art.js';
 
 const PI = Math.PI;
 // Footprints for the cheap stand-ins used on the lowest tier: [w, h, d, colour].

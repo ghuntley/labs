@@ -35,6 +35,16 @@ export const build = place(async k => {
     if (r() < 0.6) k.box(k.c(r.pick(['#c03a30', '#f0f0e8', '#3a7a4a']), 'matte'), 0.22, 0.03, 0.28, x + 0.1, 0.75, z, { ry: r(), b: 0 });
     if (r() < 0.4) k.soft(k.c(r.pick(['#2a4a8a', '#a02a2a', '#333333']), 'cloth'), 0.3, 0.4, 0.18, x + 0.5, 0, z - 0.5, 0.06);
   }
+  // more of a lived-in classroom
+  k.on('n', -14, -0.25, () => F.shelves(k, 1.1, 2.0, 0, { m: wood, d: 0.3 }));
+  k.on('n', -14, 4.25, () => { F.files(k, 0.2, 3); k.ball(k.c('#4a7aa8', 'gloss'), 0.16, 0.2, 1.25, 0.3, null, 14); k.cyl(k.m('brass'), 0.06, 0.08, 0.2, 1.02, 0.3); });
+  k.on('w', -5, -7.4, () => { F.board(k, cork, 1.6, 0.9, 0, 1.95, { frame: wood, tray: false }); F.files(k, -0.3, 3); F.files(k, 0.3, 3); F.stack(k, 0.3, 1.02, 0.3, 6, ['#f4f0e0', '#e8d8a0']); });
+  k.on('w', -5, -13.3, () => F.shelves(k, 1.0, 2.0, 0, { m: wood, d: 0.3 }));
+  k.on('e', 5, -8.6, () => { for (let i = 0; i < 3; i++) k.pic(A.poster(4, ['READ', 'VOTE', 'RECYCLE'][i]), 0.45, 0.6, (i - 1) * 0.55, 1.75 + (i % 2) * 0.1, 0.01); });
+  k.on('s', -6, 1.7, () => { k.pic(A.poster(4, 'EXAMS'), 0.5, 0.66, 0, 1.9, 0.01); F.extinguisher(k, 0, 0.95); });
+  for (const x of [-2.5, 2]) k.on('n', -14, x, () => k.at(0, 0, -0.03, 0, () => F.blinds(k, 2.9, 0.5, 0, 2.2, { m: k.c('#e0dcc8') })));
+  bin(k, -3.6, -6.4, '#5a6a5a');
+  if (!k.lite) { F.papers(k, 6, [-4, -12.5, 3, -9.5]); for (let i = 0; i < 6; i++) k.soft(k.c(r.pick(['#2a4a8a', '#a02a2a', '#333333', '#3a6a4a', '#c88a20']), 'cloth'), 0.3, 0.4, 0.18, -1.5 + i * 0.42, 0, -13.75, 0.06); }
   for (const x of [-2.5, 2.5]) for (const z of [-12, -8.5]) { F.troffer(k, x, H, z); }
   k.down(-2, 3, -10, '#f4f6ff', 16, 10); k.down(2, 3, -10, '#f4f6ff', 16, 10); k.light([0, 2, -8], '#fff4e4', 8, 8);
 
@@ -80,10 +90,12 @@ export const build = place(async k => {
   const flag = k.object(() => { for (let i = 0; i < 7; i++) k.grid(k.c(i % 2 ? '#f0f0f0' : '#b02a30', 'cloth'), 8, 1, (u, v) => [u * 1.8, -i * 0.16 - v * 0.16 - u * 0.1, Math.sin(u * 7) * 0.08 * u]); k.grid(k.c('#2a3a7a', 'cloth'), 4, 1, (u, v) => [u * 0.75, -v * 0.6 - u * 0.04, Math.sin(u * 2.9) * 0.08 * u * 0.42 + 0.01]); k.grid(k.c('#2a3a7a', 'cloth'), 4, 1, (u, v) => [u * 0.75, -v * 0.6 - u * 0.04, Math.sin(u * 2.9) * 0.08 * u * 0.42 - 0.01]); });
   flag.position.set(12.05, 8.8, 10); k.add(flag); k.tick((dt, t) => { flag.rotation.y = 0.4 + Math.sin(t * 0.8) * 0.25; });
   for (const [x, z, s] of [[-15, 6, 1.4], [17, 2, 1.3], [-24, 4, 1.5], [25, 8, 1.4], [-32, 9, 1.2], [33, 3, 1.5], [-5, -24, 1.4], [6, -26, 1.3]]) G.tree(k, 'oak', x, z, s);
+  for (const [x, z] of [[-12, -0.2], [13, 0.5], [16, 9], [-12, 10]]) G.tree(k, 'tree', x, z, 0.9);
+  k.at(-8, 0, 10.8, 1.0, () => { for (const s of [-1, 1]) k.box(wood, 0.12, 2.6, 0.12, s * 1.1, 0, 0); F.sign(k, 'OWLS PRIDE\nFRIDAY RALLY 3 PM', 2.4, 1.0, 0, 2.2, 0.08, { bg: '#f4f0e4', fg: '#a02a24', border: '#a02a24', back: wood }); });
   for (let x = -60; x <= 60; x += 20) { cottage(k, x, 40, PI); G.many(k, x % 40 ? 'palm2' : 'tree', x + 9, 0, 29.5, 1.2); }
-  carProxy(k, 22, 16.2, PI / 2, '#e0a818', 0, 'bus'); carProxy(k, -16, 16, PI / 2, '#6a2a2a'); carProxy(k, -24, 16, PI / 2, '#8a8e94', 0, 'suv'); carProxy(k, 8, 24.6, -PI / 2, '#2a3a5a'); carProxy(k, -8, 24.6, -PI / 2);
+  carProxy(k, 26, 24.2, -PI / 2, '#e0a818', 0, 'bus'); carProxy(k, -16, 16, PI / 2, '#6a2a2a'); carProxy(k, -24, 16, PI / 2, '#8a8e94', 0, 'suv'); carProxy(k, 8, 24.6, -PI / 2, '#2a3a5a'); carProxy(k, -8, 24.6, -PI / 2);
   for (let i = 0; i < 6; i++) k.decal(i % 2 ? 'crack' : 'leaves', [r.range(1, 4), 0.013, r.range(0, 13)], [0, 1, 0], { size: 1.2, opacity: 0.6 });
   k.clutter('litter', [-18, -5.5, 18, -2.5], { density: 0.05, y: 0.01 });
   k.crowd(14, { kind: 'street', area: [-30, -1, -21, 11], seed: 8 }); k.crowd(10, { kind: 'street', area: [21, 0, 30, 11], seed: 9 });
-  return { env: { sun: { az: 230, el: 36 }, probes: [{ pos: [0, 1.6, -10], color: '#f0f4ff', power: 0.8, radius: 7 }] } };
+  return { env: { sun: { az: 230, el: 36 }, fog: { density: 0.0015 }, sky: 'clear', skyTint: [1.04, 1.0, 0.95], skySat: 0.9, probes: [{ pos: [0, 1.6, -10], color: '#f0f4ff', power: 0.8, radius: 7 }] } };
 });

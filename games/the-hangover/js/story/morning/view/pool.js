@@ -32,15 +32,23 @@ export const build = place(async k => {
   for (const x of [-13, -4.33, 4.33, 13]) { F.put(k, 'urn', x, -3.4, 0, { stone: marble }, 0.8, 0.94); G.blooms(k, Array.from({ length: 10 }, () => [x + r.range(-0.3, 0.3), 1.8 + r() * 0.25, -3.4 + r.range(-0.3, 0.3)]), r.pick(['#f0d040', '#ffffff', '#f08a60']), 0.18); }
 
   // tables
-  const chairS = { cloth: k.m('fabric', '#e8e0c8'), cloth2: k.c('#2a2a28') }, umb = { cloth: k.c('#f4f0e0', 'cloth'), cloth2: k.c('#d8c840', 'cloth') };
+  const chairS = { cloth: k.m('fabric', '#e8e0c8'), cloth2: k.c('#2a2a28') }, umb = { cloth: k.c('#d8d040', 'cloth'), cloth2: k.c('#c8b830', 'cloth') }, umb2 = { cloth: k.c('#f4f0e0', 'cloth'), cloth2: k.c('#d8c840', 'cloth') };
   const set = (x, z, seats, hero) => {
     F.put(k, 'rtable', x, z, 0, { stone: k.m('marble', '#e8e4dc') }, hero ? 1 : 0.92);
     for (const a of seats) F.put(k, 'cchair', x + Math.sin(a) * (hero ? 1.1 : 1.05), z + Math.cos(a) * (hero ? 1.1 : 1.05), a + PI, chairS);
-    if (hero) { F.on(k, 'flowers', 0.05, 0.76, z - 0.25, 0, { petal: k.c('#f0c020', 'leaf'), petal2: k.c('#e86a20', 'leaf') }, 0.45); F.tumbler(k, 0.38, 0.76, z + 0.2); F.plate(k, -0.42, 0.76, z - 0.05, '#e8c060'); }
+    if (hero) { F.tumbler(k, 0.42, 0.76, z + 0.25); F.plate(k, 0, 0.76, z - 0.4, '#e8c060'); }
     else { F.put(k, 'umbrella', x, z, r() * 3, umb, 1.05); for (const a of seats) { F.plate(k, x + Math.sin(a) * 0.35, 0.76, z + Math.cos(a) * 0.35, r.pick(['#e8c060', '#c87a40', '#80a040'])); F.tumbler(k, x + Math.sin(a + 0.6) * 0.3, 0.76, z + Math.cos(a + 0.6) * 0.3); } }
   };
   set(0, 2, [-PI / 2, PI / 2, PI], true);
   set(-6.5, 1, [-PI / 2, PI / 2, PI]); set(6.5, 0.5, [PI / 2, -PI / 2, 0]); set(-7, 7, [0, PI, PI / 2]); set(7, 6.5, [PI / 2, -PI / 2, PI]);
+  // busier tables toward the rail, filled by background diners
+  const spots = [];
+  for (const [x, z] of [[-3.6, -1.2], [4.2, -1.3], [10.5, 2.5], [-9.6, -1.0]]) {
+    const seats = [-PI / 2, PI / 2, PI]; set(x, z, seats);
+    for (const a of seats) if (r() < 0.8) spots.push([x + Math.sin(a) * 1.0, 0, z + Math.cos(a) * 1.0, a + PI, r.pick(['sit_table', 'sit_eat', 'sit_talk'])]);
+  }
+  spots.push([-6.5, 0, 0, 0, 'sit_eat'], [6.5, 0, 1.5, PI, 'sit_talk'], [-7, 0, 8, PI, 'sit_table'], [6, 0, 6.5, PI / 2, 'sit_eat']);
+  k.crowd(spots.length, { kind: 'tourist', area: [-11, -2.5, 12, 9], seed: 12 }, spots);
 
   // buffet
   k.at(-11.5, 0, 4, PI / 2, () => {
@@ -67,7 +75,7 @@ export const build = place(async k => {
   const lng = { linen: k.c('#f4f0e8', 'cloth') };
   for (let x = -12; x <= 12; x += 1.6) { if (Math.abs(x) < 2) continue; k.rep('lng', () => F.put(k, 'lounger', 0, 0, 0, lng), x, -0.3, -6.4, PI); k.rep('lng', () => F.put(k, 'lounger', 0, 0, 0, lng), x, -0.3, -28.5, 0); }
   for (let z = -24; z <= -11; z += 1.8) for (const s of [-1, 1]) k.rep('lng', () => F.put(k, 'lounger', 0, 0, 0, lng), s * 16.5, -0.3, z, -s * PI / 2);
-  for (let x = -11; x <= 11; x += 4.4) k.rep('umb', () => F.put(k, 'umbrella', 0, 0, 0, umb, 1.1), x, -0.3, -29.8);
+  for (let x = -11; x <= 11; x += 4.4) k.rep('umb', () => F.put(k, 'umbrella', 0, 0, 0, umb2, 1.1), x, -0.3, -29.8);
   const cabana = (x, z, ry) => k.at(x, -0.3, z, ry, () => {
     for (const a of [-1.6, 1.6]) for (const b of [-1.4, 1.4]) k.box(white, 0.15, 2.8, 0.15, a, 0, b);
     k.box(white, 3.6, 0.3, 3.2, 0, 2.8, 0); k.cyl(k.c('#f4f0e8', 'cloth'), 2.5, 0.9, 0, 3.1, 0, { r2: 0.1, seg: 4, ry: PI / 4 });
@@ -85,6 +93,6 @@ export const build = place(async k => {
   tower(k, 0, -110, 160, 26, 100, 'cream', { shape: 'curve', ry: PI });
   tower(k, -110, -20, 100, 24, 80, 'white', { ry: PI / 2 + 0.2 }); tower(k, 115, -30, 100, 24, 90, 'sand', { ry: -PI / 2 - 0.2 });
   tower(k, 0, 70, 120, 24, 90, 'cream');
-  k.crowd(12, { kind: 'tourist', area: [-13, -8.4, 13, -7.7], y: -0.3, seed: 3 });
-  return { env: { sun: { az: 300, el: 48 }, shadowRange: 45 } };
+  k.crowd(20, { kind: 'tourist', area: [-13, -8.4, 13, -7.7], y: -0.3, seed: 3 }); k.crowd(14, { kind: 'tourist', area: [-13, -27.4, 13, -26.7], y: -0.3, seed: 4 });
+  return { env: { sun: { az: 300, el: 48 }, shadowRange: 45, looks: { vegas_day: { sky: 'clear', sat: 1.0, exposure: -0.15, fog: { density: 0.0006 } } } } };
 });

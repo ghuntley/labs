@@ -7,11 +7,13 @@ import { skyline, tower, needle, carProxy, poles, bin, block, billboard, ad, str
 import { text, heart, SERIF } from '../arch/art.js';
 
 const PI = Math.PI;
+// One lot is small enough to merge its repeats.
+const many = (k, kind, x, y, z, s) => G.tree(k, kind, x, z, s, { y });
 
 export const build = place(async k => {
   const r = k.rand, A = k.atlas;
   const stucco = k.m('stucco', '#f2f0ec', { dirt: 0.6 }), white = k.c('#f6f4f0'), pink = k.m('painted_metal', '#e04a80', { wear: 0.8 }), red = k.c('#d8283a', 'cloth');
-  const slate = k.m('roof_tile', '#5a6068', { recolor: 1 }), conc = k.m('concrete', '#b8b2a8', { dirt: 1.2 }), grass = k.m('grass', '#5c7a34'), iron = k.c('#1e1e20', 'metal');
+  const slate = k.m('roof_tile', '#5a6068', { recolor: 1 }), conc = k.m('concrete', '#b8b2a8', { dirt: 1.2 }), grass = k.m('grass', '#5c7a34');
 
   // ---------------- ground
   k.floor(k.m('asphalt', '#6a6a6c', { scale: 2, wear: 1.5, dirt: 1.4 }), -60, -40, 70, 24, 0);
@@ -62,7 +64,7 @@ export const build = place(async k => {
     const P = [[-1.55, 0.2, 0.42], ...Array.from({ length: 13 }, (_, i) => { const a = PI - i / 12 * PI; return [Math.cos(a) * 1.55, 1.9 + Math.sin(a) * 1.55, 0.42]; }), [1.55, 0.2, 0.42]];
     k.tube(white, P, 0.06); G.garland(k, P, { colors: ['#ffffff', '#f8c0d0', '#f07a9a'], size: 0.22, step: 0.1 });
     // dome awning
-    k.lathe(red, [[1.25, 0], [1.25, 0.2], [1.1, 0.6], [0.7, 0.95], [0, 1.1]], 0, 2.35, 0.1, { a0: -PI / 2, a1: PI / 2, seg: 16, s: [1, 0.8, 0.8] });
+    k.lathe(red, [[1.2, 0], [1.2, 0.18], [1.1, 0.5], [0.8, 0.85], [0.4, 1.05], [0, 1.1]], 0, 2.3, 0.05, { a0: -PI / 2, a1: PI / 2, seg: 20, s: [1, 0.7, 0.75] }); k.lathe(white, [[1.21, 0], [1.21, 0.05]], 0, 2.3, 0.05, { a0: -PI / 2, a1: PI / 2, seg: 20, s: [1, 1, 0.75] });
     for (const s of [-1, 1]) {
       lancet(s * 3.1, 1.2, 0.9, 1.8); lancet(s * 4.8, 1.2, 0.9, 1.8);
       k.box(k.c('#d8b060', 'metal'), 0.16, 0.36, 0.16, s * 2.15, 1.9, 0.12); k.box(k.glow('#ffd8a0', 1.2), 0.12, 0.26, 0.18, s * 2.15, 1.95, 0.12, 0);
@@ -114,12 +116,12 @@ export const build = place(async k => {
     for (const s of [-0.5, 0.5]) F.put(k, 'wchair', s, -0.3, 0, {}, 1, 0.25);
   });
   // garden west of the chapel
-  for (let z = -12; z > -22; z -= 1.6) for (const s of [-1, 1]) for (let i = 0; i < 3; i++) k.rep('wch', () => F.put(k, 'wchair', 0, 0), -13 + s * (1.2 + i * 0.7), 0, z, PI);
+  for (let z = -12; z > -22; z -= 1.6) for (const s of [-1, 1]) for (let i = 0; i < 3; i++) F.put(k, 'wchair', -13 + s * (1.2 + i * 0.7), z, PI);
   k.at(-13, 0, -23.5, 0, () => { const P = [[-1.4, 0, 0], ...Array.from({ length: 11 }, (_, i) => { const a = PI - i / 10 * PI; return [Math.cos(a) * 1.4, 1.8 + Math.sin(a) * 1.2, 0]; }), [1.4, 0, 0]]; k.tube(white, P, 0.05); G.garland(k, P, { size: 0.2 }); });
   F.picketFence(k, -19.4, -8, -19.4, -26); F.picketFence(k, -19.4, -26, -6.5, -26);
   for (const [x, z] of [[-17.5, -10], [-17.8, -18], [-17, -24], [-8, -24.5], [-18.6, -3.5], [-12.5, -4.2]]) G.tree(k, 'palm', x, z, r.range(0.8, 1.1));
   for (const [x, z] of [[12.2, -12.8], [7, -13], [12.5, -7.2]]) G.tree(k, x > 12 && z > -8 ? 'bush' : 'palm', x, z, 0.8);
-  for (let z = -9; z > -22; z -= 2.5) G.many(k, 'rose', -7.2, 0, z, 1);
+  for (let z = -9; z > -22; z -= 2.5) many(k, 'rose', -7.2, 0, z, 1);
   G.bed(k, -16, 2.2, -12.8, 3.2, ['#ffffff', '#f07a9a']);
 
   // ---------------- roadside sign
@@ -137,8 +139,8 @@ export const build = place(async k => {
   // kerbside planting between the entrances
   for (const [x0, x1] of [[-11, -4], [2, 12], [28, 40], [-42, -29]]) {
     k.span(conc, x0, 0, 22.2, x1, 0.15, 23.8, 0.02); k.floor(k.m('gravel', '#b09a80'), x0 + 0.15, 22.35, x1 - 0.15, 23.65, 0.16);
-    for (let x = x0 + 1; x < x1 - 0.5; x += 2.2) G.many(k, (x | 0) % 2 ? 'agave' : 'bush', x, 0.15, 23, 0.9);
-    G.many(k, 'palm2', (x0 + x1) / 2, 0.15, 23, r.range(0.8, 1.0));
+    for (let x = x0 + 1; x < x1 - 0.5; x += 2.2) many(k, (x | 0) % 2 ? 'agave' : 'bush', x, 0.15, 23, 0.9);
+    many(k, 'palm2', (x0 + x1) / 2, 0.15, 23, r.range(0.8, 1.0));
   }
   for (let i = 0; i <= 3; i++) k.floor(paint, 1 + i * 3, 17.5, 1.12 + i * 3, 22, 0.012);
   // a second, smaller board near the door
@@ -151,7 +153,7 @@ export const build = place(async k => {
   rail(-20, 9, -20, -5); rail(-20, -5, -29.5, -5); rail(-29.5, -5, -29.5, 9); rail(-29.5, 9, -20, 9);
   k.at(-27.5, 0, -2.5, PI / 2, () => { const barn = k.m('wood_panel', '#9a3a2a', { wear: 1.5 }); k.box(barn, 4, 2.4, 3, 0, 0, 0, 0); roof(k, k.m('corrugated', '#8a8a88'), 3, 4, 1.2, 0, 2.4, 0, { ry: PI / 2, gable: true, wall: barn, eave: 0.3 }); k.box(k.c('#2a2018', 'matte'), 1.4, 1.9, 0.05, 0, 0, 1.51, 0); k.frame(white, 0, 0, 1.4, 1.9, { d: 0.05 }); });
   const hay = k.c('#c8a860', 'matte'); for (const [x, y, z, a] of [[-25, 0, 6.5, 0.2], [-24, 0, 7.2, 0.5], [-24.6, 0.45, 6.8, 0.3], [-22.5, 0, -3.5, 1.2]]) k.box(hay, 1.0, 0.45, 0.5, x, y, z, { ry: a, b: 0.05 });
-  k.box(k.m('steel', '#8a8e90'), 0.6, 0.4, 1.8, -23, 0, 1, 0.02); k.floor(k.c('#4a6a78', 'gloss'), -23.25, 0.15, -22.75, 1.85, 0.41);
+  k.box(k.c('#8a8e90', 'metal'), 0.6, 0.4, 1.8, -23, 0, 1, 0.02); k.floor(k.c('#4a6a78', 'gloss'), -23.25, 0.15, -22.75, 1.85, 0.41);
   k.at(-20, 0, 2, PI / 2, () => { for (const s of [-1.3, 1.3]) k.box(wood, 0.14, 3, 0.14, s, 0, 0); F.sign(k, 'GOAT PATCH\nPETTING ZOO', 3.0, 0.9, 0, 2.9, 0.1, { bg: '#f0e0b0', fg: '#7a3a1a', f: SERIF, worn: true, back: wood, px: [384, 116] }); });
   const goats = [[-20.9, 2.4, 1.4, '#eee6d8', '#d8284a'], [-23.5, 5, 0.8, '#8a6a4a', '#2a4aa0'], [-21.5, -1.2, 2.0, '#5a4a40', '#d8284a']].map(([x, z, a, fur, tie], i) => {
     const o = k.object(() => { if (!k.piece('goat', 0, 0, 0, 0, { fur: k.c(fur, 'matte'), accent: k.c(tie, 'gloss') })) k.box(k.c(fur, 'matte'), 0.4, 0.8, 1, 0, 0.2, 0); });
@@ -186,12 +188,12 @@ export const build = place(async k => {
   block(k, 60, 14, 16, 20, 5.5, -PI / 2, { wall: tint('#c8d0c8'), sign: 'DESERT BLOOMS', awning: '#3a8a5a' });
   const shops = [['BAIL BONDS 24/7', '#f4f0e4', '#b02030', '#8a2a2a'], ['RINGS R US', '#1a2a5a', '#ffd860', '#2a3a8a'], ['SOUVENIRS', '#f0c040', '#a01818', '#c83030'], ['MOTEL SUNSET', '#f8e8e0', '#d05a30', '#d07a40'], ['TATTOO & TAN', '#201020', '#ff70c0', '#603060'], ['DRIVE-THRU DONUTS', '#f8d0e0', '#a02a60', '#e070a0']];
   shops.forEach(([sign, signBg, signFg, awning], i) => block(k, -75 + i * 30, 58 + (i % 2) * 4, 22, 16, i === 3 ? 9 : 5.5, PI, { wall: tint(['#e0d0b8', '#d8d8d0', '#e8c8b0'][i % 3]), sign, signBg, signFg, awning }));
-  for (let x = -90; x < 100; x += 13) { G.many(k, x % 2 ? 'palm2' : 'palm', x + r() * 3, 0.14, 40.5, r.range(0.9, 1.2)); }
-  for (let x = -50; x < 60; x += 9) G.many(k, x % 2 ? 'palm' : 'tree', x + r() * 3, 0, -40 - r() * 2, r.range(0.9, 1.3));
-  for (let z = -30; z < 20; z += 8) { G.many(k, 'palm', 36 + r() * 3, 0, z, r.range(0.9, 1.2)); if (z < -6 || z > 10) G.many(k, 'palm2', -27 - r() * 3, 0, z, r.range(0.9, 1.2)); }
+  for (let x = -90; x < 100; x += 13) { many(k, x % 2 ? 'palm2' : 'palm', x + r() * 3, 0.14, 40.5, r.range(0.9, 1.2)); }
+  for (let x = -50; x < 60; x += 9) many(k, x % 2 ? 'palm' : 'tree', x + r() * 3, 0, -40 - r() * 2, r.range(0.9, 1.3));
+  for (let z = -30; z < 20; z += 8) { many(k, 'palm', 36 + r() * 3, 0, z, r.range(0.9, 1.2)); if (z < -6 || z > 10) many(k, 'palm2', -27 - r() * 3, 0, z, r.range(0.9, 1.2)); }
   for (let i = 0; i < 6; i++) cottage(k, -80 + i * 32, -80, 0, { two: i % 2 === 0 });
   billboard(k, 48, -70, -0.4, ad(k, 2), { w: 16, y: 12 }); billboard(k, -60, 80, PI + 0.4, ad(k, 3), { w: 16, y: 10 });
   k.in('far', () => { needle(k, -260, 0, -700, 330); tower(k, 300, -800, 90, 26, 130, 'gold', { far: true, shape: 'curve', ry: -0.4 }); tower(k, 520, -600, 80, 24, 110, 'white', { far: true, shape: 'y' }); });
   skyline(k, { y: -0.3, seed: 12, near: 500, clear: 260, count: 40, landmarks: false, heroes: [[200, 700, 90, 24, 140, 'bronze', 'curve'], [-300, 800, 90, 24, 120, 'blue', 'slab'], [600, 500, 80, 24, 110, 'rose', 'step']] });
-  return { env: { sun: { az: 215, el: 50 }, shadowRange: 50 } };
+  return { env: { sun: { az: 215, el: 50 }, shadowRange: 50, looks: { vegas_day: { sky: 'clear', sat: 1.0, fog: { density: 0.0006 } } } } };
 });

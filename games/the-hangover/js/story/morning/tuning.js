@@ -5,6 +5,7 @@ export const FEEL = {
   reactHoldSec: 0.9,
   gatherRadiusM: 1.5,
   gatherWalkM: 7,          // friends further than this are placed instead of walked
+  shoulderEdge: 0.95,      // where the listener's head sits in an over-the-shoulder shot, as a share of half the frame
 
   // idle life
   idleMinSec: 5,
@@ -48,5 +49,5 @@ export const FEEL = {
   pointsChoice: 80,
   pointsBonus: 150,
 
-  on: { idle: true, slowmo: true, gather: true },
+  on: { idle: true, slowmo: true, gather: true, clearShots: true },
 };

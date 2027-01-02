@@ -20,7 +20,7 @@ function swag(k, m, w, y, z, n = 2, drop = 0.45) {
 
 export const build = place(async k => {
   const H = 4.0, r = k.rand, A = k.atlas;
-  const wall = k.m('plaster', '#e2d6bc'), white = k.c('#f2eee4'), gold = k.m('gold'), drape = k.m('velvet', '#c0a070', { double: true }), sheer = k.m('linen', '#fbf8f0', { opacity: 0.55, glow: '#fff6e8', glowK: 0.5 });
+  const wall = k.m('plaster', '#e2d6bc'), white = k.c('#f2eee4'), gold = k.m('gold'), drape = k.m('velvet', '#b08a50', { double: true }), sheer = k.m('linen', '#fbf8f0', { opacity: 0.55, glow: '#fff6e8', glowK: 0.5 });
   const ceil = k.m('plaster', '#efe8da'), pink = '#e86a9a', bulb = k.glow('#ffd890', 4);
   const wz = [-1.5, 1.5, 4.5];
   const doors = [{ side: 'e', at: -4.5, w: 1.2, h: 2.2 }, ...wz.flatMap(z => [{ side: 'w', at: z, w: 1.6, y0: 0.7, h: 3.1 }, { side: 'e', at: z, w: 1.6, y0: 0.7, h: 3.1 }])];
@@ -35,7 +35,7 @@ export const build = place(async k => {
     for (let y = 8; y < h; y += 22) for (const x of [28, 100]) { c.fillStyle = '#7a9a6a'; c.beginPath(); c.ellipse(x + 8, y + 8, 9, 4, 0.6, 0, 7); c.fill(); c.beginPath(); c.ellipse(x - 8, y + 4, 9, 4, -0.6, 0, 7); c.fill(); c.fillStyle = q() < 0.5 ? '#e08a9a' : '#e8b0a0'; c.beginPath(); c.arc(x, y, 8, 0, 7); c.fill(); c.fillStyle = '#b85a6a'; c.beginPath(); c.arc(x, y, 3, 0, 7); c.fill(); }
   });
   const lattice = (w, h, x = 0, y = 0.9) => {
-    k.quad(k.c('#b8a48c', 'matte'), w, h, x, y, 0.012);
+    k.quad(k.c('#3e4a30', 'matte'), w, h, x, y, 0.012);
     G.mesh(k, w, h, x, y, 0.05, { cell: 'lattice', tile: 0.6 });
     k.frame(white, x, y, w, h, { d: 0.05, w: 0.07, sill: true });
     if (!k.lite) for (let i = 0; i < w * h * (k.lo ? 8 : 16); i++) k.ball(bulb, 0.014, x + r.range(-w / 2, w / 2) * 0.95, y + r.range(0.05, h - 0.05), 0.08, null, 4);
@@ -129,8 +129,8 @@ export const build = place(async k => {
 
   // ceiling and light
   k.in('ceil', () => { for (const z of [-4, 2.2]) k.cyl(white, 0.6, 0.04, 0, H - 0.04, z, { seg: 20 }); for (const z of [-1, 5.2]) k.box(white, 10, 0.15, 0.25, 0, H - 0.15, z, 0.02); });
-  for (const z of [-4, 2.2]) { k.piece('chandelier', 0, H, z, 0, { shade: k.glow('#ffd8a0', 2.5) }, 0.85); k.light([0, 2.7, z], '#ffdcb8', 16, 11, { pri: 10 }); }
-  k.light([0, 2.4, -6.0], '#ffe8d8', 8, 7); k.light([-3, 2.6, -5.5], '#ffe8d8', 7, 6); k.light([0, 2.8, 6.5], '#ffe8d0', 8, 8);
+  for (const z of [-4, 2.2]) { k.piece('chandelier', 0, H, z, 0, { shade: k.glow('#ffd8a0', 2.5) }, 0.85); k.light([0, 2.7, z], '#ffdcb8', 12, 11, { pri: 10 }); }
+  k.light([0, 2.4, -6.0], '#ffe8d8', 6, 7); k.light([-3, 2.6, -5.5], '#ffe8d8', 5, 6); k.light([0, 2.8, 6.5], '#ffe8d0', 8, 8);
   for (const s of [-1, 1]) F.stringLights(k, [s * 4.8, 3.75, -3], [s * 4.8, 3.75, 6], 0.15, 40);
 
   // ---------------- office
@@ -153,5 +153,5 @@ export const build = place(async k => {
   F.fan(k, 7.3, 3, -4.5, '#f0ece4'); k.down(7.3, 2.5, -4.5, '#fff0e0', 12, 7);
 
   outside(k, { ground: 'asphalt', kind: 'palm', near: 16 });
-  return { env: { sun: { az: 105, el: 36 }, ceiling: H, box: [-5, 0, -8, 9.5, H, 8], probe: { pos: [0, 1.6, -3], box: [-5, 0, -8, 5, H, 8] } } };
+  return { env: { sun: { az: 105, el: 36 }, ceiling: H, looks: { chapel_day: { ambient: 0.55, exposure: -0.25, contrast: 1.12, lift: [0, 0, 0], sat: 0.95 } }, box: [-5, 0, -8, 9.5, H, 8], probe: { pos: [0, 1.6, -3], box: [-5, 0, -8, 5, H, 8] } } };
 });

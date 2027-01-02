@@ -9,6 +9,7 @@ function waiting(g) {
   return { car, doug, alan };
 }
 function students(g) {
+  [[-3.4, -13], [2.6, -13], [0.6, -11.4]].forEach(([x, z], i) => K.extra(g, 'seat' + i, 'teen', [x, 0, z - 0.55, 0], { name: 'Student' }).sit([x, 0, z - 0.55, 0], { pose: i % 2 ? 'sit_slump' : 'sit_table' }));
   return ['k1', 'k2', 'k3', 'k4'].map((m, i) => K.extra(g, 'kid' + (i + 1), 'teen', m, { name: 'Student', hold: i < 3 ? 'envelope' : null }));
 }
 
@@ -26,7 +27,7 @@ export default {
       const max = K.extra(g, 'max', 'teen', 'max', { name: 'Max', pose: 'idle_nervous' });
       K.open(g, 'The Getaway', 'Friday, last period', 'swagger'); g.energy(0.3);
       g.sound('doorbell', { rate: 1.4 });
-      await g.cut(async () => { K.shot(g, [3.5, 2.0, -13.5], [-1.5, 1.3, -7], { fov: 55, sec: 6 }); await g.talk('bell', { cam: false }); });
+      await g.cut(async () => { K.shot(g, [4.4, 2.1, -13.6], [-1.5, 1.2, -7], { fov: 55, sec: 6 }); await g.talk('bell', { cam: false }); });
       await g.gather(Object.fromEntries(kids.slice(0, 3).map((k, i) => [k.id, { at: k, label: 'Collect $90', r: 1.8, solo: true, run: async () => {
         k.turn(phil); k.play('give'); await g.wait(0.4); k.hold(null); g.sound('cash', { rate: 1 + i * 0.08 }); g.points(90, 'cash');
         K.bg(g, 'pay' + (i + 1));
@@ -128,7 +129,7 @@ export default {
       await g.reach([-1.5, 0.0], 'Say goodbye to Melissa', { r: 1.6 });
       await g.cut(async () => {
         await g.fadeOut(0.25); stu.hold(null, 'L'); stu.sit('s1'); g.fadeIn(0.3);
-        K.shot(g, [-1.85, 1.25, -0.6], [-1.85, 1.05, 2.5], { fov: 40, sec: 20, push: 0.15 });
+        K.shot(g, [-1.85, 1.25, 0.2], [-1.85, 1.15, 2.5], { fov: 34, sec: 20, push: 0.12, fit: 2.1 });
         await g.talk('worry', { cam: false });
         const r = await g.play('bluff', { with: 'melissa', label: 'Melissa’s suspicion', rounds: [
           { q: 'Calm her down', options: [{ line: 'napa.1', heat: -0.5 }, { line: 'slip.1', heat: 0.7 }] },
@@ -138,7 +139,7 @@ export default {
         await g.talk(K.seq(g, 'threat', 'mature'), { shots: ['close', 'two', 'close'] });
         g.clue('napa');
         g.music('none'); g.sound('horn');
-        K.shot(g, [-1.85, 1.25, -0.4], [-1.85, 1.1, 2.5], { fov: 38, sec: 6, push: 0.05 });
+        K.shot(g, [-1.85, 1.25, 0.4], [-1.85, 1.15, 2.5], { fov: 34, sec: 6, push: 0.05, fit: 2.1 });
         await g.talk('holler', { cam: false });
         stu.emote('pained'); mel.emote('smug'); await g.wait(1);
         await g.talk('leave', { shots: ['close', 'close', 'two'] });

@@ -113,7 +113,7 @@ export default {
       await g.reach('edge', 'Go to the edge', { r: 2.2 });
       await g.cut(async () => {
         K.stage(g, { stu: 'v1', doug: 'v2', phil: 'v3' });
-        K.shot(g, [-0.5, 1.6, -12.5], [-0.6, 1.5, -9], { fov: 40, sec: 5 });
+        K.shot(g, [-0.5, 1.6, -12.5], [-0.6, 1.5, -9], { fov: 40, sec: 5, fit: 3.2 });
         await g.talk(['view.2'], { cam: false });
       });
       K.stay([c.stu, c.doug]);

@@ -88,7 +88,7 @@ export default {
         await g.wait(1.6); await g.talk(['glasses.2'], { cam: false });
       });
       g.grade({ glare: 0.1, daze: 0 });
-      const look = (line, from, to) => async () => { await g.cut(async () => { K.shot(g, from, to, { fov: 42, sec: 4 }); await g.talk(line, { cam: false }); }); g.memo.surveyed++; };
+      const look = (line, from, to) => async () => { await g.cut(async () => { stu.hide(); K.shot(g, from, to, { fov: 42, sec: 4 }); await g.talk(line, { cam: false }); }); stu.show(); g.memo.surveyed++; };
       await g.play('search', { text: 'Survey the damage', count: 3, lateHint: 'Follow the markers. {clue} sharpens Stu’s eye', items: {
         chair: { at: 'chair', label: 'Inspect the burnt chair', run: look('chair', [2.6, 1.3, -2.2], [4.6, 0.5, -3.9]) },
         statue: { at: [-5.4, -0.6], label: 'Inspect the statue', run: look('statue', [-3.9, 1.5, 0.4], [-6.4, 1.4, -1.0]) },
@@ -243,7 +243,7 @@ export default {
       stop(); g.meter('coo', null); g.ui.pins = []; g.goal('');
       await g.use('closet', 'Open the closet', { text: 'See what’s in the closet', r: 2.6 });
       await g.cut(async () => {
-        K.stage(g, { alan: [-5.8, 0, 3.0, 0], phil: [-4.7, 0, 2.5, -0.4], stu: [-6.5, 0, 2.3, 0.3] });
+        K.stage(g, { alan: [-4.9, 0, 3.0, -0.6], phil: [-4.6, 0, 2.0, -0.5], stu: [-6.6, 0, 2.4, 0.4] });
         K.door(g, 'closetdoor', 1, 0.9);
         g.cam.shot({ from: [-5.8, 1.1, 2.2], at: [-5.8, 0.85, 4.45], fov: 40, sec: 3, to: { from: [-5.8, 1.0, 3.3] } });
         g.sound('baby_laugh', { at: seat }); g.music('sentimental', { energy: 0.2 });

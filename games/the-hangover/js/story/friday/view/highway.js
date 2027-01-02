@@ -21,14 +21,14 @@ export const build = place(async (k, { def, R, THREE }) => {
     const hills = ridged(x * 0.004 + 11, z * 0.004, 4) * 150 * ramp(pass > 0.1 ? 260 - pass * 170 : 260, 800, d) + pass * ridged(x * 0.01, z * 0.01 + 5, 3) * 40 * ramp(60, 200, d);
     return -0.06 + roll - 0.5 * ramp(13, 20, d) * (1 - ramp(20, 30, d)) + hills;
   };
-  const ground = k.m('sand', '#c4ab88', { scale: 3, vertexColors: true, edges: false });
-  const sandC = new THREE.Color(1, 1, 1), rockC = new THREE.Color(0.62, 0.52, 0.48), dryC = new THREE.Color(0.86, 0.82, 0.74), c = new THREE.Color();
+  const ground = k.m('sand', '#b09470', { scale: 3, vertexColors: true, edges: false });
+  const sandC = new THREE.Color(1, 1, 1), rockC = new THREE.Color(0.5, 0.38, 0.34), dryC = new THREE.Color(0.72, 0.68, 0.56), c = new THREE.Color();
   const tint = (x, y, z, ny) => { c.copy(sandC).lerp(dryC, fbm2(x * 0.02, z * 0.02, 2)).lerp(rockC, Math.min(1, (1 - ny) * 4 + Math.max(0, y - 15) / 60)); return [c.r, c.g, c.b]; };
   const fx = u => { const s = u * 2 - 1; return Math.sign(s) * (Math.abs(s) ** 2.2) * 1300; };
   for (let z = Z0; z > Z1; z -= CH) k.in('noshadow', () => terrain(k, ground, 0, z - CH, 0, z, { n: k.lite ? 12 : k.lo ? 36 : 56, nz: k.lite ? 4 : k.lo ? 12 : 20, fx, H, tint }));
 
   // ---- carriageway
-  const asph = k.m('asphalt', '#6a6866', { scale: 1.6 }), gravel = k.m('gravel', '#a89a88', { edges: false });
+  const asph = k.m('asphalt', '#55534f', { scale: 1.6 }), gravel = k.m('gravel', '#a89a88', { edges: false });
   for (let z = Z0; z > Z1; z -= CH) {
     k.floor(asph, -11.5, z - CH, 11.5, z, 0);
     for (const s of [-1, 1]) k.grid(gravel, 1, 1, (u, v) => { const x = s * (11.5 + (s > 0 ? u : 1 - u) * 5); return [x, -0.01 - (Math.abs(x) - 11.5) * 0.03, z - v * CH]; }, 0, 0, (u, v, p) => [p[0], -p[2]]);
@@ -62,7 +62,8 @@ export const build = place(async (k, { def, R, THREE }) => {
     if (k.lite) break;
     for (const s of [-1, 1]) {
       const x = s * (16 + r() ** 2.2 * 160), zz = z + r() * 4;
-      G.many(k, 'scrub', x, H(x, zz) - 0.08, zz, r.range(0.8, 2.2));
+      G.many(k, 'scrub', x, H(x, zz) - 0.08, zz, r.range(1.0, 2.6));
+      if (r() < 0.5) { const x5 = s * r.range(17, 70), z5 = zz + 2; G.many(k, 'scrub', x5, H(x5, z5) - 0.08, z5, r.range(0.8, 1.8)); }
       if (r() < 0.25) { const x2 = s * r.range(14, 40); G.many(k, 'grass', x2, H(x2, zz) - 0.05, zz, r.range(1, 2), { vars: 1 }); }
       if (r() < 0.035) { const x3 = s * r.range(25, 220); k.rep('joshua', () => k.piece('joshua', 0, 0, 0, 0, jos), x3, H(x3, zz) - 0.1, zz, r() * 6, r.range(0.8, 1.5)); }
       if (r() < 0.06) { const x4 = s * r.range(18, 200), sc = r() < 0.15 ? r.range(3, 8) : r.range(0.4, 1.5); k.rep('rock', () => k.piece('rock', 0, 0, 0, 0, { stone2: rock }), x4 + (sc > 3 ? s * 30 : 0), H(x4 + (sc > 3 ? s * 30 : 0), zz) - sc * 0.2, zz, r() * 6, sc); }
@@ -98,7 +99,7 @@ export const build = place(async (k, { def, R, THREE }) => {
   // ---- distance
   k.chunk = 0;
   k.in('farfollow', () => k.floor(k.c('#b09a7c', 'far'), -2600, -2600, 2600, 2600, -8));
-  mountains(k, { r: 1500, h: 330, depth: 900, seed: 15, layer: 'farfollow', low: '#a08a70', color: '#5e5460', mask: a => 0.45 + 0.55 * ramp(0.05, 0.5, Math.abs(Math.sin(a))) });
+  mountains(k, { r: 1400, h: 300, depth: 800, seed: 15, layer: 'farfollow', low: '#8a7058', color: '#4a3c40', mask: a => 0.45 + 0.55 * ramp(0.05, 0.5, Math.abs(Math.sin(a))) });
   k.follow('farfollow', 0.92);
   // the city on the northern horizon, brought forward for the arrival
   k.in('farcity', () => {
@@ -111,5 +112,5 @@ export const build = place(async (k, { def, R, THREE }) => {
   k.cues.skyline = v => { ahead = !!v; };
 
   if (!dusk && !k.lo && R.haze) { const hz = R.haze([0, 1, -120], 30, 0.6); k.tick(() => hz.set([0, 1.2, R.camera.position.z - 140], 0.6)); }
-  return { env: { fog: { density: dusk ? 0.0009 : 0.00045 }, ...(k.look === 'desert_day' ? { sun: { az: 235, el: 42 } } : {}) } };
+  return { env: { fog: { density: dusk ? 0.0009 : 0.0003 }, ...(k.look === 'desert_day' ? { sun: { az: 235, el: 40 }, exposure: -0.25, sat: 1.05, contrast: 1.18, haze: 0.0006, skySat: 1.1 } : {}) } };
 });

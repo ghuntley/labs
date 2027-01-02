@@ -8,7 +8,7 @@ const PI = Math.PI;
 export const build = place(async k => {
   const H = 3.4;
   const green = k.m('lacquer', '#1f3a36', { rough: 0.45, coat: 0.3 }), green2 = k.m('plaster', '#24403a'), wood = k.m('wood_dark', '#3a2216'), brass = k.m('brass');
-  const ceil = k.m('plaster', '#d8d0c0'), tartan = k.m('fabric', '#7a5a30'), plaid = k.m('curtain', '#8a7448', { relief: false });
+  const ceil = k.m('plaster', '#a89c88'), tartan = k.m('fabric', '#7a5a30'), plaid = k.m('curtain', '#8a7448', { relief: false });
 
   const wins = [{ side: 'n', at: -2.6, w: 1.5, y0: 0.7, h: 2.8 }, { side: 'e', at: -1.6, w: 1.6, y0: 0.7, h: 2.8 }];
   k.room(green2, -5, -4, 5, 4, H, { floor: k.m('wood_floor', '#6a4630'), base: green, bh: 0.2, crown: green, wains: green, wh: 0.65, frame: green, fw: 0.12, doors: [...wins, { side: 's', at: 2.8, w: 1.6, h: 2.5 }] });
@@ -62,9 +62,9 @@ export const build = place(async k => {
   k.soft(k.m('leather_black'), 0.6, 0.32, 0.32, 4.5, 0, -0.8, 0.08, { ry: 1.4 }); // Doug's bag
   k.torus(k.c('#222222'), 0.12, 0.012, 4.5, 0.32, -0.8, { rx: PI / 2, ry: 1.4, arc: PI });
   k.piece('chandelier', -0.5, H, 0, 0, { shade: k.glow('#ffd8a0', 2.5) }, 0.6);
-  k.light([-0.5, 2.6, 0], '#ffd8a8', 12, 10, { pri: 20 }); k.light([2.5, 2.6, -1.5], '#ffd8a8', 8, 8);
+  k.light([-0.5, 2.6, 0], '#ffd8a8', 7, 9, { pri: 20 }); k.light([2.5, 2.6, -1.5], '#ffd8a8', 4, 7);
   for (const x of [-4, 1.2]) k.on('s', 4, x, () => F.sconce(k, 0, 1.9));
   k.shaft([-2.6, 2.4, -4], [-1.2, 0, -0.8], [1.4, 1.8], '#ffe8c8', 0.6);
   outside(k, { near: 12 });
-  return { env: { sun: { az: 335, el: 32 }, ceiling: H, ambient: 0.55 } };
+  return { env: { sun: { az: 335, el: 32 }, ceiling: H, ambient: 0.4, exposure: -0.45, contrast: 1.16, vignette: 0.5 } };
 });

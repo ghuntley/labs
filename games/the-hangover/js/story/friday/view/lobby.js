@@ -51,7 +51,7 @@ export const build = place(async (k) => {
   k.box(k.m('wood_dark'), 12, 0.05, 0.6, 0, 0.85, -8.4); k.box(dark, 12.02, 0.2, 0.02, 0, 0.72, -7.495, 0);
   for (let i = 0; i < 8; i++) k.pic(key, 1.5, 0.19, -5.25 + i * 1.5, 0.82, -7.48);
   for (let i = -3; i <= 3; i++) { k.box(gold, 0.05, 0.55, 0.03, i * 1.9, 0.16, -7.49, 0); }
-  for (const x of [-3.5, 0, 3.5]) { F.monitor(k, x + 0.7, 0.9, -8.3, PI); k.box(white, 0.25, 0.12, 0.06, x - 0.6, 1.13, -7.6, 0.01); k.cyl(gold, 0.04, 0.03, x + 0.4, 1.13, -7.55); k.ball(gold, 0.035, x + 0.4, 1.16, -7.55, [1, 0.7, 1]); }
+  for (const x of [-3.5, 0, 3.5]) { F.monitor(k, x + 1.3, 0.8, -8.3, PI); k.box(white, 0.25, 0.12, 0.06, x - 0.6, 1.13, -7.6, 0.01); k.cyl(gold, 0.04, 0.03, x + 0.4, 1.13, -7.55); k.ball(gold, 0.035, x + 0.4, 1.16, -7.55, [1, 0.7, 1]); }
   for (const x of [-5.5, 5.5]) F.on(k, 'flowers', x, 1.13, -7.65, 0, { petal: k.c('#f8f4e8', 'leaf'), petal2: k.c('#e0a030', 'leaf') }, 1.3);
   // mosaic behind the desk
   k.on('n', -12, 0, () => {

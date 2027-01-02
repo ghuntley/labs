@@ -5,6 +5,8 @@ const M = { variant: 'mattress' };
 function workers(g) {
   const foreman = K.extra(g, 'foreman', 'man:worker', 'foreman', { name: 'Foreman', hold: 'clipboard' });
   const w2 = K.extra(g, 'worker2', 'man:worker', 'worker', { pose: 'look_out' });
+  const crane = g.thing('crane'), [rx, ry, rz] = crane.data.reach;
+  K.extra(g, 'worker3', 'man:worker', [...crane.at(-rx, ry - 0.5, rz), crane.heading], { fixed: true, pose: 'look_out' });
   g.hum('crane', { at: 'crane', vol: 0.5 });
   return { foreman, w2 };
 }
@@ -44,7 +46,7 @@ export default {
       await g.cut(() => K.establish(g, [16, 6, 14], [0, 2, -6], [8, 3, 8], { sec: 3 }));
       await g.reach([-1.5, -5], 'Walk out to the valet stand');
       await g.cut(async () => {
-        K.stage(g, { phil: [-1.6, 0, -5.4, 1.4], alan: [0, 0, -5.2, -1.6], stu: [-0.6, 0, -6.6, -0.3] });
+        K.stage(g, { phil: [-1.9, 0, -5.4, 1.4], alan: [0.3, 0, -5.2, -1.6], stu: [-0.7, 0, -6.9, -0.2] });
         await g.talk('valet');
       });
       await g.use('valet_front', 'Hand over the valet ticket', { text: 'Give the ticket to the valet', r: 2.2 });
@@ -97,7 +99,7 @@ export default {
         g.cam.shot({ from: [6, 1.0, -0.5], at: [-10, 1, 3], fov: 40, track: car });
         await K.drive(g, car, 'car', { sec: g.quick ? 0.1 : 4 });
         g.sound('car_door'); car.unseat(valet); valet.place([-1.2, 0, 0.6, K.PI]); valet.hold('keys');
-        g.cam.shot({ from: [-5, 1.5, -4.5], at: [0, 1, 2.5], fov: 50 });
+        g.cam.shot({ from: [-3.4, 1.8, 0.2], at: [0, 1.1, 1.0], fov: 58 });
         await g.talk('arrive', { cam: false });
         g.sound('sting_comic');
         g.cam.shot({ from: [0.5, 1.6, 1.6], at: [0, 1.6, -1.8], fov: 55 });
