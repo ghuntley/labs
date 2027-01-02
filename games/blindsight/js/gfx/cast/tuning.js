@@ -28,7 +28,7 @@ export const TUNING = {
   shineGain: 6.0,          // retroreflective eyeshine
   shineFloor: 0.35,
   mouthLight: 1.0,
-  glowGain: 3.0,
+  glowGain: 2.2,
   helmetLight: 0.5,        // lamp inside a helmet
   // eyes and face
   gazeYawMaxRad: 0.6,

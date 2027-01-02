@@ -57,8 +57,8 @@ def hands(F, col, glove=False, paint=None):
     if glove:
         g.V = g.V + g.N * 0.0025 * F.s; g.decimate(1500)
         return Piece(g, col, 'leather', 0.55, paint=paint, density=0.8)
-    g.decimate(1500)
-    return Piece(g, col, 'skin', 0.5, paint=paint or hand_paint(col), density=0.7)
+    g.decimate(2200)
+    return Piece(g, col, 'skin', 0.5, paint=paint or hand_paint(col), density=1.0)
 
 
 def hand_paint(col):
@@ -67,8 +67,10 @@ def hand_paint(col):
         uv = c.src_uv
         pic = sample(load_img(S.mh_skin('young_caucasian_male'), size=2048), uv).astype(float)
         nail = sample(load_img(f'{mh.DATA}/textures/mpfb_fingernails.jpg', 'L', 1024), uv)
-        l = lum(pic); c.shade *= np.clip(l / np.median(l), 0.75, 1.2)
-        c.fill(nail * 0.5, c.col * [1.05, 1.08, 1.1], rough=0.3)
+        l = lum(pic); c.shade *= np.clip(l / np.median(l), 0.7, 1.2)
+        rel = pic / np.median(pic, 0); c.col = c.col * np.clip(rel / np.maximum(l / np.median(l), 0.2)[:, None], 0.8, 1.2)
+        c.h += (l - np.median(l)) * 0.002
+        c.fill(nail * 0.6, c.col * [1.05, 1.1, 1.12], rough=0.28)
     return f
 
 
@@ -209,6 +211,18 @@ def fitting(c0, n, size, r=0.003, up=(0, 1, 0), k=1):
     return rbox(c0, size, r, k, R=np.stack([x, y, z], 1))
 
 
+def wrist(F, raw, out, hard, web, Ac):
+    J = F.J
+    w = lerp(J['faL'], J['handL'], 0.68); q = raw.V[np.abs(raw.V[:, 0] - w[0]) < 0.01]
+    top_ = q[:, 1].max(); cen = np.array([w[0], (q[:, 1].max() + q[:, 1].min()) / 2, (q[:, 2].max() + q[:, 2].min()) / 2])
+    ry, rz = np.ptp(q[:, 1]) / 2 + 0.004, np.ptp(q[:, 2]) / 2 + 0.004
+    a = np.linspace(0, 2 * np.pi, 16, endpoint=False)
+    ring = np.array([cen + np.stack([0 * a + o, np.cos(a) * ry, np.sin(a) * rz], 1) for o in (-0.015, 0.015)])
+    out.append(Piece(attach(solidify(orient(grid(ring, True), cen), 0.003), bone='faL'), web, 'rubber', 0.6, density=0.6))
+    hard.append(attach(rbox([w[0], top_ + 0.008, cen[2]], [0.045, 0.012, 0.036], 0.004, 1), bone='faL'))
+    out.append(Piece(attach(rbox([w[0], top_ + 0.0145, cen[2]], [0.03, 0.002, 0.022], 0.0008, 1), bone='faL'), Ac * 0.6 + 0.05, 'glow', density=0.4))
+
+
 def jumpsuit(F, base, dark, accent, style=0, loose=0.3, glove=None, glove_paint=None, skin='#c09880', seed=1, neck=0.042, neckP=None, kit=1):
     s = F.s; J = F.J
     field = lambda C: both(neckline(F, C, front=0.0, rise=0.01), sleeves(C, 1.97), np.where(C['leg'] > 0.3, (1.72 - C['tl']) * 0.42, 1.0))
@@ -227,7 +241,7 @@ def jumpsuit(F, base, dark, accent, style=0, loose=0.3, glove=None, glove_paint=
     def cpaint(c):
         gv = c.get(c.g.va['gv']); gu = c.get(c.g.va['gu'])
         c.h += 0.0006 * np.sin(c.C['th'] * 110)
-        c.fill(inside(0.06 - np.abs(gv - 0.86), 0.02), Ac * 0.85, rough=0.6)
+        c.fill(inside(0.04 - np.abs(gv - 0.86), 0.02), Ac * 0.8, rough=0.6)
         c.shade *= 1 - 0.3 * np.exp(-((gv - 0.12) / 0.04) ** 2)
         c.fill(inside(0.012 - np.minimum(gu, 1 - gu), 0.004), '#55575a', rough=0.4, metal=0.7)
     out.append(Piece(col, lerp(B, D, 0.7), 'knit', 0.85, paint=cpaint, density=1.4))
@@ -257,16 +271,9 @@ def jumpsuit(F, base, dark, accent, style=0, loose=0.3, glove=None, glove_paint=
         p, n = seat(0.095, 1.24, 0.004)
         hard.append(attach(fitting(p, n, [0.046 * s, 0.032 * s, 0.012], 0.004), raw))
         metal.append(attach(fitting(p + n * 0.007 + [-0.012, 0, 0], n, [0.014, 0.02, 0.004], 0.0015), raw))
-        out.append(Piece(attach(fitting(p + n * 0.0075 + [0.012, 0.006, 0], n, [0.012, 0.005, 0.003], 0.001), raw), np.minimum(Ac * 1.6 + 0.1, 1), 'glow', density=0.4))
+        out.append(Piece(attach(fitting(p + n * 0.0075 + [0.012, 0.006, 0], n, [0.012, 0.005, 0.003], 0.001), raw), np.minimum(Ac * 1.1 + 0.1, 1), 'glow', density=0.4))
         # wrist unit on the left forearm
-        w = lerp(J['faL'], J['handL'], 0.68); q = raw.V[np.abs(raw.V[:, 0] - w[0]) < 0.01]
-        top_ = q[:, 1].max(); cen = np.array([w[0], (q[:, 1].max() + q[:, 1].min()) / 2, (q[:, 2].max() + q[:, 2].min()) / 2])
-        ry, rz = np.ptp(q[:, 1]) / 2 + 0.004, np.ptp(q[:, 2]) / 2 + 0.004
-        a = np.linspace(0, 2 * np.pi, 16, endpoint=False)
-        ring = np.array([cen + np.stack([0 * a + o, np.cos(a) * ry, np.sin(a) * rz], 1) for o in (-0.015, 0.015)])
-        out.append(Piece(attach(solidify(orient(grid(ring, True), cen), 0.003), bone='faL'), web, 'rubber', 0.6, density=0.6))
-        hard.append(attach(rbox([w[0], top_ + 0.008, cen[2]], [0.045, 0.012, 0.036], 0.004, 1), bone='faL'))
-        out.append(Piece(attach(rbox([w[0], top_ + 0.0145, cen[2]], [0.03, 0.002, 0.022], 0.0008, 1), bone='faL'), np.minimum(Ac * 1.2 + 0.05, 1), 'glow', density=0.4))
+        if not glove: wrist(F, raw, out, hard, web, Ac)
     # zip pull
     p, n = seat(0.0 if style != 2 else 0.025, 1.40, 0.006)
     metal.append(attach(fitting(p, n, [0.01, 0.022, 0.004], 0.0015), raw))

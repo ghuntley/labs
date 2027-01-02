@@ -16,7 +16,7 @@ const panel = (c, x, y, z, s) => { const m = new THREE.Mesh(new THREE.PlaneGeome
 panel(new THREE.Color(6, 6, 6), 3, 4, 3, 3); panel(new THREE.Color(1.5, 1.7, 2), -4, 1, 1, 4); panel(new THREE.Color(3, 3, 3), 0, 5, -3, 3);
 scene.environment = new THREE.PMREMGenerator(r).fromScene(envS, 0.02).texture; scene.environmentIntensity = 0.8;
 const key = new THREE.DirectionalLight(0xfff0e0, 2.6); key.position.set(2, 3, 2.5); scene.add(key);
-const rim = new THREE.DirectionalLight(0xc0d0ff, 1.5); rim.position.set(-2, 2, -3); scene.add(rim);
+const rim = new THREE.PointLight(0xc0d0ff, 30, 0, 2); rim.position.set(-2, 3.5, -3); scene.add(rim);
 look.fill.value.setScalar(0.1); look.rim.value.setScalar(0.15);
 hub.R = { r, scene, cam, q: { msaa: 4 } }; setTier(q.get('q') || 'high');
 const cast = hub.services.cast = await install(hub, reg); await loadClips();

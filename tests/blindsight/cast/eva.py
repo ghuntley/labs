@@ -23,7 +23,10 @@ def plate_paint(col, wear_=1.0):
         if 'gu' in c.g.va:
             u, v = c.get(c.g.va['gu']), c.get(c.g.va['gv']); e = np.minimum(np.minimum(u, 1 - u), np.minimum(v, 1 - v))
             c.line((e - 0.1) * 0.2, stitch=0)
-            c.fill(ss(0.05, 0.0, e) * 0.6, col * 0.6)
+            c.fill(ss(0.06, 0.0, e + n1 * 0.05) * 0.7, '#5a5a58', rough=0.35, metal=0.7)
+            # rivets along the edges
+            rv = np.hypot(((u * 8) % 1 - 0.5) / 8, np.minimum(v, 1 - v) - 0.06)
+            c.fill(inside((0.012 - rv) * 0.2), '#3c3d40', rough=0.4, metal=0.8, lift=0.0015)
     return f
 
 
@@ -40,10 +43,19 @@ def pad_paint(accent):
         # faraday mesh showing between plates
         mesh = (np.sin((c.x + c.y) * 900) * np.sin((c.x - c.y + c.z) * 900)) > 0.3
         c.fill(mesh * ss(0.3, 0.7, joint) * 0.35, '#6d6a60', rough=0.5, metal=0.5)
-        c.fill(inside(np.where(arm, 0.02 - np.abs((C['ta'] - 0.62) * 0.28), -1)), accent, rough=0.6)
-        c.fill(inside(np.where(leg, 0.02 - np.abs((C['tl'] - 1.3) * 0.43), -1)), accent, rough=0.6)
+        c.fill(inside(np.where(arm, 0.012 - np.abs((C['ta'] - 1.15) * 0.28), -1)), accent, rough=0.6)
+        c.fill(inside(np.where(leg, 0.012 - np.abs((C['tl'] - 1.15) * 0.43), -1)), accent, rough=0.6)
         c.shade *= 1 + (fbm3(c.P, 10, 3, 2) - 0.5) * 0.3
     return f
+
+
+def ring_paint(nc):
+    def f(c):
+        q = c.P - nc; a = np.arctan2(q[:, 0], q[:, 2])
+        c.line(q[:, 1] + 0.005, stitch=0); c.line(q[:, 1] + 0.07, stitch=0)
+        c.fill(inside(0.012 - np.abs(q[:, 1] + 0.037)), '#2a2b2e', rough=0.6, metal=0.2)
+        bolt = np.hypot(((a * 16 / (2 * np.pi)) % 1 - 0.5) * 0.06, q[:, 1] + 0.08)
+        c.fill(inside(0.006 - bolt), '#a09a88', lift=0.003)
 
 
 def hose(c):
@@ -99,14 +111,14 @@ def helmet(F, hd, shellc, dark, accent, armour=0):
     sh = orient(grid(V, True), c)
     def hp(cv):
         plate_paint(shellc)(cv); q = (cv.P - c) / R
-        cv.fill(inside(0.07 - np.abs(q[:, 0])), accent)
+        cv.fill(inside(0.05 - np.abs(q[:, 0])), accent)
         cv.line((np.abs(q[:, 0]) - 0.55) * 0.17, stitch=0)
         cv.line((q[:, 2] + 0.3) * 0.17, stitch=0)
     out.append(Piece(attach(sh, bone='head'), shellc, 'hard', 0.42, 0.1, paint=hp, density=1.3))
     lin_ = G(c + (sh.V - c) * 0.96, sh.T[:, ::-1].copy(), sh.UV[:, ::-1].copy())
     out.append(Piece(attach(lin_, bone='head'), '#15161a', 'cloth', 0.9, density=0.15))
     rim = c + D0 * R
-    out.append(Piece(attach(tube(rim, 0.016 * k, 8, closed=True, up=[0, 0, 1]), bone='head'), '#8d8a80', 'metal', 0.35, 1.0, density=0.6))
+    out.append(Piece(attach(tube(rim, 0.016 * k, 8, closed=True, up=[0, 0, 1]), bone='head'), '#8a7f66', 'metal', 0.38, 1.0, density=0.6))
     out.append(Piece(attach(tube(c + sl(0.07) * R * 1.01, 0.008 * k, 6, closed=True, up=[0, 0, 1]), bone='head'), dark, 'metal', 0.4, 0.8, density=0.4))
     bolts = [ellipsoid(c + sl(0.035)[i] * R * 1.04, np.array([0.006] * 3) * k, 6, 4) for i in range(0, 40, 4)]
     out.append(Piece(attach(merge(bolts), bone='head'), '#a8a498', 'metal', 0.3, 1, density=0.3))
@@ -154,7 +166,7 @@ def eva(F, hd, accent, armour=0, shellc='#8b8a84', dark='#34363a', pad='#4a4a48'
     # chest unit
     p, n = on_surface(S_, np.array([[0.0, y(1.27), 0.3]]), 0.06)
     out.append(Piece(attach(rbox(p[0], [0.15 * s, 0.09 * s, 0.05], 0.01, 1), bone='chest2'), '#3b3e43', 'hard', 0.4, 0.4, density=0.6))
-    out.append(Piece(attach(rbox(p[0] + [-0.03, 0.012, 0.026], [0.06, 0.03, 0.006], 0.002, 1), bone='chest2'), accent, 'glow', density=0.3))
+    out.append(Piece(attach(rbox(p[0] + [-0.03, 0.012, 0.026], [0.06, 0.03, 0.006], 0.002, 1), bone='chest2'), hexc(accent) * 0.7, 'glow', density=0.3))
     for i in range(3): MT(tube([p[0] + [0.025 + i * 0.018, -0.02, 0.02], p[0] + [0.025 + i * 0.018, -0.02, 0.034]], 0.007, 8), bone='chest2')
     # limbs
     for sd, sg in (('L', 1), ('R', -1)):
@@ -173,9 +185,9 @@ def eva(F, hd, accent, armour=0, shellc='#8b8a84', dark='#34363a', pad='#4a4a48'
     gl.g.V = gl.g.V + gl.g.N * 0.006 * s; out.append(gl)
     b = boots(F, '#3a3b3e', 0.36, 0.035)
     for sd in 'LR':
-        f0 = J['ft' + sd]; q = b.g.V[np.abs(b.g.V[:, 0] - f0[0]) < 0.1 * s]
+        f0 = J['ft' + sd]; q = b.g.V[(np.abs(b.g.V[:, 0] - f0[0]) < 0.1 * s) & (b.g.V[:, 1] < 0.06)]
         lo, hi = q.min(0), q.max(0)
-        out.append(Piece(attach(rbox([(lo[0] + hi[0]) / 2, 0.02, (lo[2] + hi[2]) / 2], [hi[0] - lo[0] + 0.01, 0.04, hi[2] - lo[2] + 0.01], 0.012, 1), bone='ft' + sd), '#1c1c1e', 'rubber', 0.7, density=0.4))
+        out.append(Piece(attach(rbox([(lo[0] + hi[0]) / 2, 0.02, (lo[2] + hi[2]) / 2], [hi[0] - lo[0] - 0.004, 0.035, hi[2] - lo[2] - 0.004], 0.016, 2), bone='ft' + sd), '#1c1c1e', 'rubber', 0.7, density=0.4))
     out.append(b)
     # life support
     q = g.V[(np.abs(g.V[:, 0]) < 0.1) & (np.abs(g.V[:, 1] - y(1.25)) < 0.1)]; bz = q[:, 2].min() - 0.11 * s; pc = np.array([0, y(1.24), bz])
@@ -184,14 +196,14 @@ def eva(F, hd, accent, armour=0, shellc='#8b8a84', dark='#34363a', pad='#4a4a48'
         t0 = pc + [sg * 0.1 * s, -0.2 * s, -0.1 * s]; t1 = pc + [sg * 0.1 * s, 0.2 * s, -0.1 * s]
         MT(tube([t0, t1], 0.05 * s, 16), '#9a9c9e', 'chest2')
         for t in (t0, t1): MT(ellipsoid(t, np.array([0.05, 0.03, 0.05]) * s, 12, 5), '#9a9c9e', 'chest2')
-    out.append(Piece(attach(rbox(pc + [0, 0.12 * s, -0.09 * s], [0.05, 0.12 * s, 0.02], 0.005, 1), bone='chest2'), accent, 'glow', density=0.3))
+    out.append(Piece(attach(rbox(pc + [0, 0.12 * s, -0.09 * s], [0.03, 0.12 * s, 0.02], 0.005, 1), bone='chest2'), hexc(accent) * 0.7, 'glow', density=0.3))
     # helmet, collar ring, hoses
     hp, c, R, lamp = helmet(F, hd, shellc, dark, accent, armour); out += hp
     nc = np.array([0, c[1] - R[1] * 0.80, c[2] - 0.01])
-    ring = lathe([(0.20, -0.09), (0.19, -0.05), (0.15, -0.01), (0.145, 0.02), (0.13, 0.03), (0.11, 0.03), (0.10, -0.05)], nc, 32, 1.05)
+    ring = lathe([(0.175, -0.10), (0.17, -0.06), (0.155, -0.045), (0.155, -0.03), (0.145, -0.02), (0.145, 0.02), (0.13, 0.03), (0.11, 0.03), (0.10, -0.05)], nc, 32, 1.05)
     ring.V = nc + (ring.V - nc) * s
-    MT(ring, '#7d7a70', 'chest2')
+    out.append(Piece(attach(ring, bone='chest2'), '#6e6c66', 'metal', 0.45, 0.9, paint=ring_paint(nc), density=0.8))
     for sg in (1, -1):
         path = spline([pc + [sg * 0.12 * s, 0.22 * s, 0.03], nc + [sg * 0.17 * s, 0.0, -0.12], nc + [sg * 0.2 * s, -0.05, 0.05], nc + [sg * 0.14 * s, -0.16 * s, 0.2 * s], p[0] + [sg * 0.07 * s, 0.02, 0]], 24)
         out.append(Piece(attach(tube(path, 0.017, 8), bone='chest2'), '#26272a', 'rubber', 0.6, paint=hose, density=0.6))
-    return out, dict(suit=True, noHair=True, lamp=1.0, sockets={'lamp': dict(bone='head', pos=r4(lamp))})
+    return out, dict(suit=True, noHair=True, lamp=0.8, sockets={'lamp': dict(bone='head', pos=r4(lamp))})

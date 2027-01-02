@@ -11,8 +11,8 @@ def sensor_glove(c):
     c.panel(np.where(top, box(u, v, 0.05, 0.0, 0.022, 0.026, 0.006), -1), '#8a9096', rough=0.35, metal=0.7, lift=0.002)
     for f in ('idx', 'fing', 'ring', 'pinky'):
         fz = (J[f + 'L'][2] - J['handL'][2]) / s; fx = (J[f + 'tipL'][0] - J['handL'][0]) / s
-        tr = np.where(top & (u > 0.06) & (u < fx - 0.01), inside(0.0018 - np.abs(v - fz * np.clip((u - 0.05) / 0.05, 0.5, 1)), 0.001), 0)
-        c.fill(tr, '#4fae62', rough=0.4, lift=0.0008)
+        tr = np.where(top & (u > 0.06) & (u < fx - 0.01), inside(0.0012 - np.abs(v - fz * np.clip((u - 0.05) / 0.05, 0.5, 1)), 0.001), 0)
+        c.fill(tr, '#4c7a58', rough=0.4, lift=0.0008)
         c.fill(inside(0.012 - (fx - u)), '#9aa0a6', rough=0.3, metal=0.8)
 
 
@@ -22,9 +22,12 @@ def glove_lights(F, col='#60ff90'):
         p = F.J['hand' + sd] + np.array([g * 0.05, 0.022, 0]) * F.s
         q = F.V[:mh.NB]; k = np.linalg.norm(q[:, [0, 2]] - p[[0, 2]], axis=1) < 0.01
         p[1] = q[k][:, 1].max() + 0.004
-        out.append(Piece(attach(rbox(p, [0.012, 0.004, 0.02], 0.0015), bone='hand' + sd), col, 'glow', density=0.3))
+        out.append(Piece(attach(rbox(p, [0.006, 0.004, 0.012], 0.0015, 1), bone='hand' + sd), hexc(col) * 0.6, 'glow', density=0.3))
         w = F.J['hand' + sd] - [g * 0.01, 0, 0]
-        out.append(Piece(attach(tube([w - [g * 0.012, 0, 0], w + [g * 0.012, 0, 0]], 0.034 * F.s, 16, flat=0.8, up=[0, 1, 0]), bone='fa' + sd), '#3a4046', 'hard', 0.4, 0.5, density=0.4))
+        q = q[np.abs(q[:, 0] - w[0]) < 0.008]; cy, cz = (q[:, 1].max() + q[:, 1].min()) / 2, (q[:, 2].max() + q[:, 2].min()) / 2
+        a = np.linspace(0, 2 * np.pi, 16, endpoint=False); ry, rz = np.ptp(q[:, 1]) / 2 + 0.014, np.ptp(q[:, 2]) / 2 + 0.014
+        ring = np.array([np.stack([0 * a + w[0] + o, cy + np.cos(a) * ry, cz + np.sin(a) * rz], 1) for o in (-0.012, 0.012)])
+        out.append(Piece(attach(solidify(orient(grid(ring, True), np.array([w[0], cy, cz])), 0.004), bone='fa' + sd), '#3a4046', 'hard', 0.4, 0.5, density=0.4))
     return out
 
 
@@ -57,4 +60,4 @@ def implant(F, hd, col, sg=1):
     N = vnormals(hd.W, lids.skin_tris()); H = gnmh.head()
     i = np.argmin(np.where(H.g('skin_exterior'), np.linalg.norm(H.V - [sg * 0.066, 0.318, 0.075], axis=1), 9)); p, n = hd.W[i], N[i]
     return [Piece(attach(tube([p - n * 0.004, p + n * 0.0015], [0.007, 0.006], 12), bone='head'), '#8c9298', 'metal', 0.35, 1, density=1),
-            Piece(attach(tube([p, p + n * 0.0022], 0.0022, 8), bone='head'), col, 'glow', density=1)]
+            Piece(attach(tube([p, p + n * 0.0022], 0.0022, 8), bone='head'), hexc(col) * 0.7, 'glow', density=1)]
