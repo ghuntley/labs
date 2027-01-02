@@ -4,7 +4,7 @@
 // node tests/the-matrix/tools/shot.mjs --set hotel --variant day --cam 0,1.6,-5,0,1.2,0,50 --out /tmp/shots/hotel
 // --eval "<js run in page with (g, V, T)>" before capture; --each "<js body (g, dt)>".
 import { createRequire } from 'node:module';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, existsSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { serve } from './serve.mjs';
 const req = createRequire(import.meta.url);
@@ -12,8 +12,10 @@ let pw; for (const p of [process.env.PW, 'playwright-core', 'playwright', '/tmp/
 if (!pw) { console.error('playwright-core missing: npm i --prefix /tmp/pw playwright-core'); process.exit(1); }
 const A = {}; const av = process.argv.slice(2); for (let i = 0; i < av.length; i++) if (av[i].startsWith('--')) A[av[i].slice(2)] = av[i + 1] && !av[i + 1].startsWith('--') ? av[++i] : true;
 const [w, h] = (A.size || '1280x720').split('x').map(Number);
+// Mesa llvmpipe is several times faster than SwiftShader where it is installed.
+const GL = !process.env.SWIFTSHADER && existsSync('/usr/lib/x86_64-linux-gnu/libEGL_mesa.so.0') ? ['--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist'] : ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-angle=swiftshader'];
 const srv = await serve(0), port = srv.address().port;
-const browser = await pw.chromium.launch({ executablePath: process.env.CHROME || '/usr/local/bin/google-chrome', args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-angle=swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+const browser = await pw.chromium.launch({ executablePath: process.env.CHROME || '/usr/local/bin/google-chrome', args: [...GL, '--autoplay-policy=no-user-gesture-required'] });
 const page = await browser.newPage({ viewport: { width: w, height: h } });
 const errs = [];
 page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') { errs.push(m.text()); console.log(`[${m.type()}]`, m.text().slice(0, 500)); } });
