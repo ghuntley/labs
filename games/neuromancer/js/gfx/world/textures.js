@@ -58,6 +58,10 @@ function packer(G = 16) {
   };
 }
 
+// Surfaces without a regular pattern, whose repeats can be hidden by shifting patches of them.
+const LOOSE = /^(asphalt2?|cfloor2?|polish|garage|concrete2?|grime|plaster2?|stucco|oldplaster|peel|damaged|bitumen|rust|d?carpet|hcarpet|w?sand|grass2?|soil|gravel|pebbles|[ds]?rock|srock|cliff|snow|moss|leaves|moon|marble|[bg]marble|terrazzo)$/;
+export const loose = n => LOOSE.test(n);
+
 // table: { name: entry }. budget: { size, data, mb }.
 // Returns { alb, dat, info: Map(name -> {layer, rect|null, e}), params: DataTexture, dispose }.
 export async function buildBank(renderer, table, budget) {
@@ -138,9 +142,9 @@ export async function buildBank(renderer, table, budget) {
   for (const v of plan.info.values()) if (v.cell) { const c = v.cell; v.rect = [c.x + pad, c.y + pad, c.w - 2 * pad, c.h - 2 * pad]; }
   // per-layer parameters: mean roughness, relief depth in uv units, flags
   const P = new Float32Array(256 * 4);
-  for (const v of plan.info.values()) {
+  for (const [n, v] of plan.info) {
     if (v.rect) { P.set([0.5, 0, 1, 0], v.layer * 4); continue; }
-    P.set([v.e.r, v.e.d && budget.pom ? v.e.d : 0, 0, v.e.cut ? 1 : 0], v.layer * 4);
+    P.set([v.e.r, v.e.d && budget.pom ? v.e.d : 0, 0, v.e.cut ? 1 : loose(n) ? 2 : 0], v.layer * 4);
   }
   const params = new THREE.DataTexture(P, 256, 1, THREE.RGBAFormat, THREE.FloatType); params.needsUpdate = true;
   return { alb: alb.texture, dat: dat?.texture || null, info: plan.info, params, layers: plan.layers, size, mb: cost(size, plan.layers), dispose() { alb.dispose(); dat?.dispose(); params.dispose(); } };

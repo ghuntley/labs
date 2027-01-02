@@ -81,6 +81,9 @@ uniform vec4 uOcc[${MAXO}]; uniform int uNO;  // capsule occluders: x, y, z, rad
 uniform sampler2D tSh; uniform mat4 uShM; uniform vec4 uShK;
 uniform sampler2D tRefl; uniform mat4 uReflM; uniform vec4 uReflK;
 uniform vec4 uMisc;                          // x: probe intensity, y: spec from baked, z: debug, w: sss
+#ifdef RICH
+uniform vec4 uRich;                          // x: relief under baked light, y: broken tiling, z: wet ground, w: soft shadows
+#endif
 ${PROBE_GLSL}
 in vec3 vW; in vec3 vN; in vec2 vUv; in vec4 vC; in float vAO; flat in vec4 vS; flat in vec4 vX;
 #ifdef LM
@@ -115,6 +118,13 @@ float shadowAt(vec3 p, vec3 n){
   vec4 c = uShM*vec4(p+n*0.03,1.0); vec3 s = c.xyz/c.w*0.5+0.5;
   if (s.x<0.0||s.x>1.0||s.y<0.0||s.y>1.0||s.z>1.0) return 1.0;
   float o = 0.0; float a = h21(gl_FragCoord.xy)*6.283; vec2 dir = vec2(cos(a),sin(a))*uShK.y;
+#ifdef RICH
+  if (uRich.w>0.0){ // sharp where the body meets the floor, softer further off
+    float b = 0.0, n = 0.0; vec2 q = dir*4.0;
+    for (int i=0;i<4;i++){ float z = texture(tSh, s.xy+q).r; if (z<s.z-0.0015){ b += z; n += 1.0; } q = vec2(-q.y,q.x); }
+    if (n>0.0) dir *= clamp((s.z-b/n)*39.5*2.2, 0.7, 4.5); else dir *= 1.5;
+  }
+#endif
   for (int i=0;i<SHADOW_TAPS;i++){ o += step(s.z-0.0015, texture(tSh, s.xy+dir).r); dir = mat2(-0.737,0.676,-0.676,-0.737)*dir*1.08; }
   vec2 e = abs(s.xy-0.5)*2.0; return mix(o/float(SHADOW_TAPS), 1.0, smoothstep(0.8,1.0,max(e.x,e.y)));
 }
@@ -287,6 +297,15 @@ void main(){
   vec4 par = texelFetch(tPar, ivec2(int(layer),0), 0);
   mat3 T = tbn(N0, vW, uv);
   float pz = 0.0; float relief = 0.0;
+#ifdef RICH
+  vec2 uv2 = vec2(0.0); float mix2 = 0.0;
+  if (par.w>1.5 && uRich.y>0.0){ // each patch of a loose surface starts somewhere else in the tile
+    float k = textureLod(tNoise, uv*0.11+layer*0.37, 0.0).b*9.0; float i = floor(k), f = fract(k);
+    vec2 o1 = sin(vec2(3.0,7.0)*i), o2 = sin(vec2(3.0,7.0)*(i+1.0));
+    uv2 = uv+o2; uv += o1; mix2 = smoothstep(0.35,0.65,f);
+    if (mix2>0.5){ vec2 t = uv; uv = uv2; uv2 = t; mix2 = 1.0-mix2; }
+  }
+#endif
 #ifdef POM
   vec3 dpx = dFdx(vW), dpy = dFdy(vW);
   if (par.y > 0.0 && dist < PFAR && (int(vX.w*255.0+0.5)&32)==0){
@@ -299,6 +318,9 @@ void main(){
   }
 #endif
   vec4 tx = textureGrad(tAlb, vec3(uv,layer), gx, gy);
+#ifdef RICH
+  if (mix2>0.0) tx.rgb = mix(tx.rgb, textureGrad(tAlb, vec3(uv2,layer), gx, gy).rgb, mix2);
+#endif
 #if defined(CUT) || defined(LEAF)
   float alpha = tx.a;
   #ifdef A2C
@@ -318,6 +340,9 @@ void main(){
   vec4 dt = textureGrad(tDat, vec3(uv,layer), gx, gy);
   if (vS.y>254.5) rough = dt.b; else if (layer>0.5) rough = par.z>0.5 ? dt.b*(rough*2.0) : rough+(dt.b-par.x);
   if (vS.z>254.5) metal = dt.a;
+#ifdef RICH
+  if (mix2>0.0) dt = mix(dt, textureGrad(tDat, vec3(uv2,layer), gx, gy), mix2);
+#endif
   vec3 tn = vec3(dt.rg*2.0-1.0, 0.0); tn.z = sqrt(max(1.0-dot(tn.xy,tn.xy),0.04));
   if (layer>0.5) N = normalize(T*tn);
   #ifdef POM
@@ -372,6 +397,9 @@ void main(){
     float wear = uWear.x*vX.y*2.0, grime = uWear.y*(mode==20?1.5:1.0)*(par.z>0.5?0.35:1.0), imp = uWear.z;
     // large-scale breakup of tiling
     if (par.z<0.5 && layer>0.5) alb *= 0.86+0.28*g2.b;
+    #ifdef RICH
+    if (par.w>1.5 && uRich.y>0.0){ float m = nz(wp*0.011).r*0.6+nz(wp*0.037).g*0.4; alb *= mix(vec3(0.8,0.8,0.82), vec3(1.14,1.11,1.06), smoothstep(0.3,0.7,m)); rough = clamp(rough+(m-0.5)*0.2,0.03,1.0); }
+    #endif
     // smudges and fine scratches in the gloss
     rough = clamp(rough + (g.r-0.5)*0.28*imp + (g2.g-0.5)*0.2*imp, 0.03, 1.0);
     // worn edges: bevels are where the shading normal leaves the true face normal
@@ -392,6 +420,25 @@ void main(){
   }
 #endif
   if (mode==1){ refl = 1.0-smoothstep(0.12,0.55,rough); }
+#ifdef RICH
+  else if (mode==2 && uWet>0.0 && N0.y>0.5 && uRich.z>0.0){
+    float p = nz(vW.xz*0.045).r*0.65+nz(vW.xz*0.19).g*0.35; float hgt = relief>0.0 ? tx.a : 0.5;
+    // water stands in the hollows and creeps up the sides of stones
+    float lvl = p+(uWet-0.7)*0.2;
+    #ifdef POM
+    if (relief>0.0) hgt = mix(hgt, H(uv,layer,gx*6.0,gy*6.0), 0.7);
+    #endif
+    float pud = smoothstep(0.52,0.62,lvl+(0.5-hgt)*0.22)*sat(uWet*1.5);
+    float w = sat(uWet*(0.75+0.35*smoothstep(0.3,0.6,p)));
+    float film = w*mix(1.0, 0.75, smoothstep(0.5,0.9,hgt));
+    alb *= mix(1.0,0.5,w); alb = max(mix(vec3(lum(alb)), alb, 1.0+0.2*w), 0.0);
+    rough = mix(rough,0.14,film*0.9); rough = mix(rough,0.04,pud); flatK = max(pud,film*0.6); refl = w;
+    #ifdef RAIN
+    if (pud>0.1 && dist<25.0){ vec2 q = vW.xz*3.0; vec2 id = floor(q); vec2 f = fract(q)-0.5; float t = fract(uTime*1.3+h21(id)); vec2 o = (vec2(h21(id+3.1),h21(id+7.7))-0.5)*0.5;
+      float r = length(f-o); float ring = sin((r-t*0.4)*60.0)*sat(1.0-abs(r-t*0.4)*12.0)*(1.0-t); N = normalize(N+vec3(f.x,0.0,f.y)*ring*0.6); flatK *= 0.9; N0 = normalize(N0+vec3(f.x,0.0,f.y)*ring*0.25*pud); }
+    #endif
+  }
+#endif
   else if (mode==2 && uWet>0.0 && N0.y>0.5){
     float p = nz(vW.xz*0.045).r*0.65+nz(vW.xz*0.19).g*0.35; float hgt = relief>0.0 ? tx.a : 0.5;
     float pud = smoothstep(0.54,0.64,p+(0.5-hgt)*0.12+(uWet-0.7)*0.2)*sat(uWet*1.5);
@@ -402,6 +449,12 @@ void main(){
       float r = length(f-o); float ring = sin((r-t*0.4)*60.0)*sat(1.0-abs(r-t*0.4)*12.0)*(1.0-t); N = normalize(N+vec3(f.x,0.0,f.y)*ring*0.6); flatK *= 0.9; N0 = normalize(N0+vec3(f.x,0.0,f.y)*ring*0.25*pud); }
     #endif
   }
+#if defined(RICH) && defined(RAIN)
+  else if ((mode==0 || mode==20) && uRich.z>0.0 && an.y<0.6 && par.z<0.5){ // rain runs down walls in sheets
+    float run = smoothstep(0.35,0.75,texture(tGrime, vec2(wp.x*0.5, wp.y*0.06)).g*0.6+nz(wp*vec2(0.2,0.03)).r*0.5)*uWet;
+    alb *= 1.0-0.3*run; rough = mix(rough, 0.25, run*0.7);
+  }
+#endif
   else if (mode==6){
     float w = 1.0-smoothstep(0.0,0.45,vW.y-uWear.w+(nz(vW.xz*0.05).r-0.5)*0.4);
     alb *= mix(1.0,0.55,w)*(0.88+0.24*nz(vW.xz*0.01).g); rough = mix(rough,0.2,w); refl = w*0.8; flatK = w*0.6;
@@ -418,6 +471,17 @@ void main(){
   float dl = length(D);
   float lam = (dot(N,D)*0.5+0.5)/max(dot(N0,D)*0.5+0.5,0.25);
   vec3 Ed = E*clamp(lam,0.4,1.8);
+#ifdef RICH
+  if (uRich.x>0.0 && dl>0.05){
+    // the share of the light that comes from one side shades the relief like a lamp would
+    vec3 L = D/dl; float k = sat((dl-0.3)*1.5)*uRich.x; float n0 = max(dot(N0,L),0.3);
+    float r = clamp(max(dot(N,L)+0.1,0.0)/(n0+0.1), 0.0, 2.2);
+    #ifdef POM
+    if (relief>0.0 && k>0.2 && dist<14.0) r *= mix(1.0, 0.35+0.75*pomShadow(uv,pz,layer,vec3(dot(L,T[0]),dot(L,T[1]),dot(L,N0)),relief,gx,gy), (1.0-smoothstep(8.0,14.0,dist)));
+    #endif
+    Ed = E*mix(clamp(lam,0.4,1.8), r, sat(k));
+  }
+#endif
 #ifdef DYN
   float ao = cav*mix(0.55,1.0,vAO);
 #else
@@ -459,7 +523,18 @@ void main(){
   if (refl>0.01 && uReflK.x>0.0 && abs(vW.y-uReflK.y)<0.35 && N0.y>0.7){
     vec4 rc = uReflM*vec4(vW,1.0); vec2 ruv = rc.xy/rc.w + (N.xz-N0.xz*0.0)*0.08*(1.0-flatK*0.7)*vec2(1.0,1.0);
     float lod = rough*10.0; float st = 0.002+rough*0.06;
-    vec3 rr = textureLod(tRefl,ruv,lod).rgb*0.4 + textureLod(tRefl,ruv+vec2(0,st),lod).rgb*0.2 + textureLod(tRefl,ruv-vec2(0,st),lod).rgb*0.2 + textureLod(tRefl,ruv+vec2(0,st*2.2),lod+1.0).rgb*0.2;
+    vec3 rr;
+#ifdef RICH
+    if (uRich.z>0.0){ // rough ground draws each light out into a long streak toward the eye
+      vec3 dn = N-N0; vec3 fw = normalize(vec3(-V.x,0.0,-V.z)+1e-5); vec3 sd = vec3(fw.z,0.0,-fw.x);
+      ruv = rc.xy/rc.w + vec2(dot(dn,sd)*0.04, dot(dn,fw)*0.07);
+      float len = (0.004+rough*0.2)*(0.4+0.6*(1.0-sat(V.y))); float j = (fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(0.06711056,0.00583715))))-0.5)*0.6; float ws = 0.0; rr = vec3(0.0);
+      float l2 = min(rough*8.0, 4.0);
+      for (int i=-3;i<=4;i++){ float o = (float(i)+j)/3.5; float w = exp(-o*o*2.0); rr += min(textureLod(tRefl, ruv+vec2(0.0,o*len+len*0.2), l2+abs(o)).rgb, vec3(24.0))*w; ws += w; }
+      rr /= ws;
+    } else
+#endif
+    rr = textureLod(tRefl,ruv,lod).rgb*0.4 + textureLod(tRefl,ruv+vec2(0,st),lod).rgb*0.2 + textureLod(tRefl,ruv-vec2(0,st),lod).rgb*0.2 + textureLod(tRefl,ruv+vec2(0,st*2.2),lod+1.0).rgb*0.2;
     env = mix(env, min(rr,vec3(40.0)), sat(refl*uReflK.x));
   }
   float so = sat(mix(1.0, ao*body, 0.5+0.5*rough) + (1.0-rough)*0.0);
@@ -603,6 +678,7 @@ export function worldMaterial(kind, lit, U, q) {
   if (lit === 'dyn' || q.dyn) { d.DYN = 1; d.SUN = 1; }
   if (q.pom && (lit === 'lm' || lit === 'dyn') && kind === 'opaque') d.POM = q.pom;
   if (q.nowear) d.NOWEAR = 1;
+  if (q.rich && (lit === 'lm' || lit === 'vl')) d.RICH = 1;
   const o = { glslVersion: THREE.GLSL3, uniforms: U, defines: d, vertexShader: VERT, fragmentShader: FRAG };
   if (kind === 'unlit') d.UNLIT = 1;
   if (kind === 'add') { d.UNLIT = 1; d.ADD = 1; Object.assign(o, { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }); }

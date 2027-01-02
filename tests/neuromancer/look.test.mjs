@@ -83,3 +83,11 @@ test('metering leaves a well exposed view alone and rescues poor ones within lim
   for (let s = -12; s < 4; s += 0.1) assert.ok(remap(s + 0.1, flat) > remap(s, flat));
   const off = correct(-6, -6.5, -5.5, 0); assert.deepEqual([off.ev, off.low, off.high], [0, 1, 1]);
 });
+
+test('only surfaces without a pattern have their repeats broken up', async () => {
+  const { loose } = await import('../../games/neuromancer/js/gfx/world/textures.js');
+  const { readFileSync } = await import('node:fs');
+  const lib = readFileSync(new URL('./art/world/tex.py', import.meta.url), 'utf8');
+  for (const n of ['asphalt', 'sand', 'grass', 'concrete', 'plaster']) { assert.ok(loose(n)); assert.ok(lib.includes(`T('${n}'`)); }
+  for (const n of ['brick', 'tiles', 'cobble', 'raked', 'parquet', 'corr']) assert.ok(!loose(n));
+});
