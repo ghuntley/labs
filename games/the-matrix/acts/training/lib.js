@@ -50,7 +50,7 @@ const EYES = { kneel: [1.26, 0.15], kneel_both: [1.15, 0.15], cower: [1.19, 0.2]
   sit_type: [1.26, 0.22, 0.45], sit_eat: [1.26, 0.2, 0.45], sit_table: [1.22, 0.22, 0.45], sit_offer: [1.29, 0.14, 0.45], sit_drive: [1.29, 0.04, 0.45], sit_floor: [0.83, 0.06, 0],
   lie: [0.76, -0.76, 0.5], lie_front: [0.69, -0.8, 0.5], lie_chair: [1.07, -0.67, 0.6], down: [0.27, -0.67], dead_back: [0.23, -0.71], dead_front: [0.2, 0.72],
   tread: [1.63, 0.08], swim: [1.44, 0.7], hang: [1.75, 0], choked: [1.69, -0.15], choke: [1.6, 0.3], struggle: [1.58, 0.28], operate: [1.64, 0.18], fight_idle: [1.54, 0.1], fight_idle_b: [1.5, 0],
-  stance_wide: [1.49, 0.1], pistol_aim: [1.63, 0.16], lean_wall: [1.6, -0.11], idle_tense: [1.66, 0.12] };
+  stance_wide: [1.49, 0.1], guard_one: [1.5, 0.02], pistol_aim: [1.63, 0.16], lean_wall: [1.6, -0.11], idle_tense: [1.66, 0.12] };
 export function eyeOf(a) {
   if (a.data?.eye) return a.data.eye;
   const e = EYES[a.base]; if (!e) return a.eye;
@@ -118,6 +118,12 @@ function lead(g, pos, look, fov, toward, k) {
   return [look[0] + rx * o, look[1], look[2] + rz * o];
 }
 
+// What a set would rather not have filling the frame behind a face: a cost for looking from `pos` through `look`.
+const BACKDROP = {
+  // In the dojo, timber and the gallery read better than a wall of glowing paper.
+  dojo: (pos, look) => { const dx = look[0] - pos[0], dz = look[2] - pos[2], l = Math.hypot(dx, dz) || 1; return 0.9 * Math.max(0, Math.abs(dz / l) - 0.45) * 1.8 + (dx < 0 ? 0.1 : 0); },
+};
+
 // Choose a camera for a conversation shot, avoiding walls, dressing and bystanders.
 export function frameFor(g, a, other, kind = 'close', o = {}) {
   const eye = eyeOf(a), oe = other && eyeOf(other), lying = isLying(a), side = o.side ?? 1, skip = lying ? 0.6 : a.base.startsWith('sit') ? 0.5 : 0.4, bars = g.cine !== false;
@@ -148,7 +154,8 @@ export function frameFor(g, a, other, kind = 'close', o = {}) {
       const ang = a0 + k * side; if (Math.abs(ang) > 1.5) continue;
       // Stay on the near side of the listener unless swung well clear of them.
       const dd = Math.max(0.6, Math.min(d * m, Math.abs(ang) < 0.6 ? Math.max(0.9, gap * 0.95) : 9));
-      offer(local(look, yaw + ang, 0, up * dd / 1.5, dd), look, Math.min(55, fovFor(h, dd, bars)), extra + Math.abs(k) * 0.5 + (1 - m) * 1.2 + (ang * side < -0.1 && o.angle === undefined ? 0.3 : 0));
+      const at = local(look, yaw + ang, 0, up * dd / 1.5, dd), back = BACKDROP[g.setId]?.(at, look) || 0;
+      offer(at, look, Math.min(55, fovFor(h, dd, bars)), extra + back + Math.abs(k) * 0.5 + (1 - m) * 1.2 + (ang * side < -0.1 && o.angle === undefined ? 0.3 : 0));
     }
     if (best && !best.two) {
       const toward = oe && !lying ? oe : local(eye, a.yaw, 0, 0, 1);
@@ -221,7 +228,7 @@ export async function talk(g, list, o = {}) {
     if (a && other && o.look !== false) { a.look(other); other.look(a); if (o.turn && a.mode === 'ground') a.turn(other); }
     if (camOn && a) {
       const k = (typeof o.kind === 'function' ? o.kind(a, id) : o.kind) || l.cam || kinds[n % kinds.length];
-      (o.frame || cover)(g, a, other, k, { side: sideFor(g, a, other, o.side ?? 1), dur: g.lineDur(l) + 0.5, cant: o.cant, light: o.light, ...o.cover });
+      (o.frame || cover)(g, a, other, k, { side: sideFor(g, a, other, o.side ?? 1), dur: g.lineDur(l) + 0.5, cant: o.cant, light: o.light, id, ...o.cover });
     }
     n++;
     if (o.polite && (g.line || g.asides?.busy)) await asidesDone(g);

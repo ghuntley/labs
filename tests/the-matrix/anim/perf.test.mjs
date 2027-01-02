@@ -56,3 +56,16 @@ test('most acting is performed', () => {
   const done = fam.filter(n => USED[n] !== 'keyed');
   assert.ok(done.length > fam.length * 0.9, `${done.length}/${fam.length}`);
 });
+
+test('heavy blows still throw the body about', async () => {
+  const { Pose, Skel, B } = await import('../../../games/the-matrix/anim/skeleton.js');
+  const sk = new Skel(), p = new Pose();
+  // least travel of the head and of the hands, close to what the first release showed
+  const LEAST = { hit_heavy: [0.6, 0.62], hit_heavy_v4: [0.6, 0.62], hit_heavy2: [0.34, 0.8], hit_heavy3: [0.28, 0.75], stagger: [0.55, 0.7], stagger_v4: [0.55, 0.7], stagger2: [0.4, 0.8], stagger3: [0.32, 0.85], guard_break: [0.5, 0.72] };
+  for (const [n, [head, hands]] of Object.entries(LEAST)) {
+    const c = C[n], at = i => { sk.fk(c.frame(i, p)); return [B.head, B.handL, B.handR].map(b => Array.from(sk.wp.subarray(b * 3, b * 3 + 3))); };
+    const z = at(0), d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); let h = 0, a = 0;
+    for (let i = 1; i < c.n; i++) { const q = at(i); h = Math.max(h, d(q[0], z[0])); a = Math.max(a, (d(q[1], z[1]) + d(q[2], z[2])) / 2); }
+    assert.ok(h >= head && a >= hands, `${n}: head ${h.toFixed(2)}, hands ${a.toFixed(2)}`);
+  }
+});

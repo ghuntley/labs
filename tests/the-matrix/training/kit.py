@@ -47,6 +47,11 @@ def SC(sid, tag=None, **kw):
     return m
 
 
+def VC(name, rough=0.5, metal=0.0, **kw):
+    """Plain material painted per vertex (Kit.add(..., col=...))."""
+    return mxb.mat(name, '#ffffff', rough, metal, **_extras({'vcol': 1, **kw}))
+
+
 def V(*a):
     return Vector(a[0] if len(a) == 1 else a)
 
@@ -168,10 +173,11 @@ class Kit:
 
     def wraps(self, mat):
         mat = mat or self.mat
+        if self.alias and mat.name in self.alias: mat = self.alias[mat.name][0]
         return (bool(self.wrap) and mat.name in self.wrap) or mat.name.startswith('sc_')
 
-    def add(self, mat, verts, faces, smooth=False, uv=None, fuv=None, nrm=None):
-        """uv, nrm: one per vertex. fuv: one list per face."""
+    def add(self, mat, verts, faces, smooth=False, uv=None, fuv=None, nrm=None, col=None):
+        """uv, nrm, col: one per vertex. fuv: one list per face."""
         mat = mat or self.mat
         tint = None
         if self.alias and mat.name in self.alias: mat, tint = self.alias[mat.name]
@@ -181,7 +187,9 @@ class Kit:
         if P is None:
             P = self.parts[key] = [[], [], [], []]
         o = len(P[0])
-        if tint is not None or mat.name in self.shaded or key in self.col:
+        if col is not None:
+            C = self.col.setdefault(key, [(1, 1, 1)] * o); C.extend(tuple(c[:3]) for c in col)
+        elif tint is not None or mat.name in self.shaded or key in self.col:
             C = self.col.setdefault(key, [(1, 1, 1)] * o); C.extend([tint or (1, 1, 1)] * len(verts))
         xf = self.xf
         P[0].extend(tuple(xf @ Vector(v)) for v in verts)

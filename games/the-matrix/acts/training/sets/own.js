@@ -77,10 +77,11 @@ export const own = [
 
   def('tr-restaurant', { look: 'warm-interior', ambience: 'restaurant', floorMat: 'carpet', bounds: [-14, -2, -14, 14, 8, 14],
     colliders: [...room(-10, -9, 10, 9, 5, { mat: 'wood' }), pillar(0, 0, 0.65, 0.76)],
-    anchors: { start: [0, 0, -1.05, S], cypher: [0, 0, -1.05, S], smith: [0, 0, 1.05, N], harp: [-6.75, 0, 5.95, 0.75], d1: [4.5, 0, 3, -1.2], d2: [4.5, 0, -4, -2], d3: [-4.5, 0, -3.5, 1.8], d4: [-5, 0, 0.5, 1.5], d5: [5.5, 0, 6.5, -0.6] },
-    // A narrow exposure range keeps the linen from burning out when the meter reads the dark room.
-    env: { interior: true, ambient: { sky: '#6a8a78', ground: '#3a2a1c', intensity: 0.75, fill: 0.4 }, key: 0.075, ev: [0.5, 1.6], charLimit: 0.6,
-      grade: { balance: [0.94, 1.04, 1.0], teal: 0.4, warm: -0.15, sat: 0.95, contrast: 1.12 }, fill: { key: 0.25, rim: 0.8, color: '#ffe8d0', rimColor: '#ffd8b0' }, finish: { imperfect: 0.8, weather: 0.4, wear: 0.6, damp: 0, dust: 0.3 } } }),
+    anchors: { start: [0, 0, -1.05, S], cypher: [0, 0, -1.05, S], smith: [0, 0, 1.05, N], harp: [-5.52, 0, -2.25, 1.3], d1: [4.5, 0, 3, -1.2], d2: [4.5, 0, -4, -2], d3: [-6.5, 0, -3.5, 1.8], d4: [-5, 0, 2.6, 1.5], d5: [5.5, 0, 6.5, -0.6] },
+    // Low-key: faces and linen carry the frame, the room sinks into green shadow.
+    env: { interior: true, ambient: { sky: '#4a7a68', ground: '#2a2014', intensity: 0.35, fill: 0.3 }, key: 0.042, ev: [1.4, 1.7], gi: 0.7, fog: { color: '#08100c', density: 0.004, exact: true }, vol: { density: 0.003, ambient: 0.03, lights: 0.3 },
+      grade: { bands: [[0.6, 0.6], [0.72, 0.62], [1.1, 0.68], [1.25, 0.7], [1.06, 0.84]], strength: 0.5, balance: [1.0, 1.02, 0.96], teal: 0.4, sat: 0.95, contrast: 1.15, skin: 0.6 },
+      fill: { key: 0.2, rim: 0.6, color: '#ffe8d0', rimColor: '#ffd8b0' }, vignette: 0.5, dof: 1.2, bloom: 0.12, finish: { imperfect: 0.8, weather: 0.4, wear: 0.6, damp: 0, dust: 0.3 } } }),
 
   // Mess hall, 9.6 x 7.2 m. Table runs along X at the origin, top at 0.76. Galley on -Z, hatch on +X.
   def('neb-mess', { look: 'real-world', ambience: 'ship', floorMat: 'metal', bounds: [-6, -2, -5, 6, 5, 5],

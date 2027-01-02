@@ -35,7 +35,8 @@ export default {
   colliders: [...room(-8, -8, 8, 8, 6, { mat: 'metal' }), pillar(0, 0, 1.6, 6, { mat: 'metal' }), block(0, -6.6, 3, 1.1, 1, { mat: 'metal' }),
     chamfer(1, 1), chamfer(1, -1), chamfer(-1, 1), chamfer(-1, -1)],
   anchors, props,
-  env: deck({ dress: DRESS['neb-core'], fxShare: 0.6 }),
+  // Other acts light their scenes here with the room's own lamps and character fill.
+  env: deck({ dress: DRESS['neb-core'], fxShare: 0.6, fill: { key: 0.75, rim: 1.1, color: '#eceeee' } }),
   assets: ['assets/training/neb-core.glb'], view: () => import('../view/neb-core.js'),
   emitters: [{ fx: 'dust_motes', pos: [0, 2.5, 0], size: [12, 5, 12] }],
   variants: { night: { look: 'real-world', env: { dim: 0.4, key: 0.05, ev: [-2, 2], grade: { bands: [[0.45, 0.9], [0.45, 0.95], [0.5, 1.05], [0.55, 1.05], [0.68, 1.15]], strength: 0.8, balance: [0.95, 1.0, 1.04], contrast: 1.2, sat: 0.95, skin: 0.5, warm: -0.2, teal: 0.6 } } }, alarm: { look: 'alarm', ambience: 'ship_alarm', env: stock() }, wrecked: { look: 'alarm', ambience: 'ship_alarm', env: stock({ wrecked: true }), emitters: [{ fx: 'sparks', pos: [-4, 5.3, 2], dir: [0, -1, 0] }, { fx: 'smoke', pos: [-6.4, 0.6, -0.5], scale: 0.8, opacity: 0.5 }, { fx: 'fire', pos: [-6.6, 0, -0.5], radius: 0.4, smoke: 0.5 }] }, dark: { env: stock({ dim: 0.15 }), ambience: 'hum' } },

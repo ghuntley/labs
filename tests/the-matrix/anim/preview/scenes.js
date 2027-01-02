@@ -21,6 +21,17 @@ const fight = (o = {}) => ({
 });
 
 export const SCENES = {
+  // setoff:cast/speed/dist
+  setoff: { view: 'side', follow: 1, dist: 4.5, at: [0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.3], setup(g, S) { const [c, v, d] = (S.arg || 'neo/1.6/4').split('/'); S.v = +v; S.d = +d; return (S.a = g.spawn('a', c, [0, 0, 0, 0], { seed: 3 })); },
+    tick(g, t, S) { once(S, 1, t > 0.5, () => S.a.walk([0, 0, S.d], { direct: true, speed: S.v })); } },
+  // dash:cast/speed — driven like a player, stopping dead after a second
+  dash: { view: 'side', follow: 1, dist: 4.5, at: [0.55, 0.65, 0.8, 1.5, 1.6, 1.7, 1.8, 2.0], setup(g, S) { const [c, v] = (S.arg || 'neo/3.6').split('/'); S.v = +v; return (S.a = g.spawn('a', c, [0, 0, 0, 0], { seed: 3 })); },
+    tick(g, t, S) { once(S, 1, t > 0.5, () => drive(S.a, S.v)); once(S, 2, t > 1.5, () => drive(S.a, 0)); } },
+  // spin:cast/angle
+  spin: { view: 'q', dist: 4.5, at: [0.5, 0.65, 0.8, 0.95, 1.1, 1.25, 1.4, 1.8], setup(g, S) { const [c, y] = (S.arg || 'neo/1.6').split('/'); S.y = +y; return (S.a = g.spawn('a', c, [0, 0, 0, 0], { seed: 3 })); },
+    tick(g, t, S) { once(S, 1, t > 0.5, () => S.a.turn(S.y)); } },
+  // pace:cast/speed/angle/base
+  pace: { view: 'q', follow: 1, dist: 4.5, at: [1, 1.15, 1.3, 1.45, 1.6, 1.75], setup(g, S) { const [c, v, y = 0, b] = (S.arg || 'neo/1.6').split('/'); S.a = g.spawn('a', c, [0, 0, 0, 0], { seed: 3, base: b || 'idle' }); drive(S.a, +v, [Math.sin(+y), 0, Math.cos(+y)]); return S.a; } },
   walk: { view: 'side', follow: 1, at: [0.1, 0.3, 0.6, 1.0, 1.3, 1.6, 2.2, 2.6], setup(g, S) { S.a = g.spawn('a', 'neo:casual', [0, 0, 0, 0]); S.a.walk([0, 0, 3]); return S.a; } },
   run: { view: 'side', follow: 1, at: [0.1, 0.25, 0.5, 0.8, 1.0, 1.15, 1.3, 1.6], setup(g, S) { S.a = g.spawn('a', 'trinity', [0, 0, 0, 0]); S.a.run([0, 0, 5]); return S.a; } },
   turn: { view: 'q', at: [0.4, 0.6, 0.75, 0.9, 1.05, 1.2, 1.5, 2], setup(g, S) { return (S.a = g.spawn('a', 'morpheus', [0, 0, 0, 0])); }, tick(g, t, S) { once(S, 'k', t > 0.5, () => S.a.turn(2.2)); } },

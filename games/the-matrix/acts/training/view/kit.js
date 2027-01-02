@@ -9,7 +9,7 @@ import { decalMat } from './decals.js';
 import { useRenderer } from './pbr.js';
 import { shotRig } from './rig.js';
 import { loadScreens, loadPlaque } from './screens.js';
-import { loadScans, scanMat, scanId, holdScans } from './scans.js';
+import { loadScans, scanMat, scanId, holdScans, propMat, propId } from './scans.js';
 
 let fallback = null;
 // True while gfx/ is still the engine skeleton's stand-in renderer.
@@ -76,6 +76,8 @@ export async function stage(ctx, name, o = {}) {
   S.scanMaps = {};
   S.scans = async ids => { if (!S.scanHold) S.scanHold = S.keep(holdScans()); return Object.assign(S.scanMaps, await loadScans(V.assets, ids, q)); };
   S.scan = (id, x) => S.keep(scanMat(id, S.scanMaps[id], x, q));
+  // A picture painted for this set (tests/the-matrix/training/art.py).
+  S.art = async id => { try { const t = await V.assets.texture(`assets/training/art_${id}.webp`, { srgb: true, flipY: false, aniso: 4 }); S.keep({ dispose: () => t.dispose() }); return t; } catch (e) { console.warn('art', id, e); return null; } };
   // Library materials belong to the renderer.
   const own = m => (m.userData?.mx ? m : S.keep(m));
   S.load = async (n, parent = root) => {
@@ -87,16 +89,19 @@ export async function stage(ctx, name, o = {}) {
       model.traverse(c => { if (!c.isMesh) return; const m = c.material; if (m.name.startsWith('lib_')) c.material = TX.fallbackMaterial(m.name.slice(4).split('__')[0], m.userData); c.castShadow = !c.userData.noshadow && !c.parent?.userData.noshadow; c.receiveShadow = true; });
     } else model = await R.loadModel(path);
     // Detail groups above this tier are dropped outright.
-    const drop = [], atlases = new Set(), scans = new Set(), want = new Set();
+    const drop = [], atlases = new Set(), scans = new Set(), want = new Set(), props = new Set();
     model.traverse(c => {
       // `tr_below` marks stand-ins that only lower tiers draw.
       if (c.userData.mx_detail > S.tier || c.userData.tr_below <= S.tier) drop.push(c);
       else if (c.isMesh && c.material.name?.startsWith('rt_decal_')) atlases.add(c.material.name.slice(9).split('.')[0]);
       else if (c.isMesh && scanId(c.material.name)) scans.add(scanId(c.material.name));
+      else if (c.isMesh && propId(c.material.name)) props.add(propId(c.material.name));
       else if (c.isMesh && c.material.name?.startsWith('rt_')) want.add(c.material.name.slice(3).split('.')[0]);
     });
     for (const c of drop) c.removeFromParent();
     const maps = scans.size ? await S.scans([...scans]) : {};
+    if (props.size && !S.scanHold) S.scanHold = S.keep(holdScans());
+    await Promise.all([...props].map(async id => { S.mats['sp_' + id] ||= S.keep(await propMat(V.assets, id, q, o.props)); }));
     for (const [key, make] of [['screen', loadScreens], ['plaque', loadPlaque]]) if (want.has(key) && !S.mats[key] && !o.rt?.[key]) { const m = await make(S); if (m) S.mats[key] = S.keep(m); }
     for (const a of atlases) if (!S.mats['decal_' + a]) {
       try { S.mats['decal_' + a] = S.keep(await decalMat(S, a)); } catch (e) { console.warn('decals', e); S.mats['decal_' + a] = S.keep(new THREE.MeshBasicMaterial({ visible: false })); }
@@ -105,7 +110,8 @@ export async function stage(ctx, name, o = {}) {
       if (c.name) S.nodes[c.name] ||= c;
       if (!c.isMesh) return;
       const nm = c.material.name || '';
-      if (scanId(nm)) {
+      if (propId(nm)) c.material = S.mats['sp_' + propId(nm)];
+      else if (scanId(nm)) {
         const key = nm.split('.')[0], u = c.material.userData || {};
         c.material = S.mats[key] ||= S.keep(scanMat(scanId(nm), maps[scanId(nm)], { ...u, vcol: !!c.geometry.attributes.color, name: key.slice(3), ...(o.scan?.[key.slice(3)] || o.scan?.[scanId(nm)] || {}) }, q));
         c.userData.surface ||= c.material.userData.surface;
@@ -268,10 +274,14 @@ export async function stage(ctx, name, o = {}) {
     const L = s && c.s.from.look, at = c.reframer?.out && c.pos === c.reframer.out.pos ? c.reframer.raw.look : c.look, home = L && Math.hypot(at[0] - L[0], at[1] - L[1], at[2] - L[2]) < 0.5;
     if (!home || !s.a.visible) { fixFor = null; return; }
     const e = S.bone(s.a, 'head', 0, 0.08, 0.08); if (!e) return;
+    // `between` frames the gap from another actor's hand to this head.
+    const h = s.between && S.bone(s.between[0], s.between[1]); if (h) for (let i = 0; i < 3; i++) e[i] = (e[i] + h[i]) / 2;
     want.set(e[0] - s.eye[0], e[1] - s.eye[1], e[2] - s.eye[2]).clampLength(0, 0.7).multiplyScalar(s.k);
     if (fixFor !== s) { fixFor = s; fix.copy(want); } else fix.lerp(want, 1 - Math.exp(-3 * rdt));
     const cam = R.camera; cam.position.addScaledVector(fix, 0.5);
     lookV.set(c.look[0] + fix.x, c.look[1] + fix.y, c.look[2] + fix.z);
+    // Focus on the eyes themselves; long lenses have little depth to spare.
+    if (c.focusOverride === undefined && s.k >= 1) c.focus = Math.hypot(e[0] - cam.position.x, e[1] - cam.position.y, e[2] - cam.position.z);
     cam.lookAt(lookV); cam.rotateZ(c.roll * (V.settings?.motion ?? 1) + c.shake[2] * (V.settings?.shake ?? 1)); cam.updateMatrixWorld();
   };
   // A follow camera squeezed into someone's head would show only hair or coat. The engine restores visibility next frame.

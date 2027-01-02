@@ -6,6 +6,7 @@ import { KINDS, LEGACY, kindOf, roster, rng, outfit, weighted, lin, dealer } fro
 import { Animator, resolve, GAITS, wrap } from './anim.js';
 import { Sim, inZone, outOfZone } from './sim.js';
 import { dye } from './render.js';
+import { buildOf } from './rig.js';
 import { PROPS } from './props.js';
 
 const TAU = Math.PI * 2;
@@ -89,9 +90,12 @@ export class Crowd {
       s: 1, w: 1, vis: true, shown: true, alpha: 1, lod: -1, from: -1, fadeT: 0, d: 0, k: r(), moved: 0, dph: 0, ph: null, clip: o.anim || null, forced: false,
       placed: false, jump: true, look: new Float32Array(32), ox: 0, oz: 0, gazeAt: null, sun: 1, amb: 1 };
     // women in the source stand 1.73 m; bring the spread nearer life
-    const base = M.sex === 'f' ? 0.965 : 0.985;
-    p.s = spec.height ? spec.height / M.h : spec.scale ?? base * r.range(0.95, 1.05) * (o.size ?? 1);
-    p.w = spec.build ?? r.range(0.95, 1.07);
+    const base = M.sex === 'f' ? 0.965 : 0.985, bell = () => (r() + r() + r() - 1.5) / 1.5;
+    p.s = spec.height ? spec.height / M.h : spec.scale ?? base * (1 + bell() * TUNE.heightSpread) * (o.size ?? 1);
+    p.w = 1; p.G = null;
+    if (typeof spec.build === 'number') p.w = spec.build;
+    else if (spec.build) p.G = buildOf(spec.build);
+    else if (o.builds !== false) { const b = figure(r, M); p.G = buildOf(b); p.girth = b.girth; }
     this.dress(p, outfit(r, this.kind, id, { colors: o.colors, coat: o.coat, ...spec }));
     // belongings
     const table = o.props === false ? {} : { ...this.K.props, ...(o.props || {}) };
@@ -208,7 +212,7 @@ export class Crowd {
   /** Adjust one person: {height, scale, build, top, legs, acc, hair, prop, wear, clip, frozen, lod, rate, look}. */
   edit(i, s) {
     const p = this.people[i]; if (!p) return this;
-    if (s.height) p.s = s.height / PEOPLE[p.id].h; if (s.scale) p.s = s.scale; if (s.build) p.w = s.build;
+    if (s.height) p.s = s.height / PEOPLE[p.id].h; if (s.scale) p.s = s.scale; if (s.build) { if (typeof s.build === 'number') { p.w = s.build; p.G = null; } else p.G = buildOf(s.build); p.cacheOk = false; }
     if (s.top || s.legs || s.acc || s.hair || s.gloss !== undefined) { const F = { ...p.fit }; for (const k of ['top', 'legs', 'acc', 'hair']) if (s[k]) F[k] = [...lin(s[k]), 1]; if (s.gloss !== undefined) F.gloss = s.gloss; this.dress(p, F); }
     if (s.prop !== undefined) this.give(p, s.prop, s.propColor);
     if (s.wear !== undefined) { p.wear = null; for (const w of [].concat(s.wear || [])) this.give(p, w); }
@@ -337,7 +341,7 @@ export class Crowd {
         } else if (infer && a.want === 'walk') a.follow = true;
         if (dist > 1e-4) p.everMoved = true;
         // a gait asked for on someone who is never moved plays on the spot
-        a.treadmill = !p.everMoved && p.ph === null && GAITS.has(a.want) && !infer;
+        a.treadmill = !p.everMoved && p.ph === null && GAITS.has(a.want) && !infer && !this.filler;
         p.moved = 0; p.dph = 0;
       }
       if (p.jump) { a.fresh = true; a.prev = null; a.mix = 1; a.turn = null; p.yaw = p.face; p.snapLod = true; p.cacheOk = false; }
@@ -403,4 +407,12 @@ export class Crowd {
   }
 }
 const _c = [0, 0, 0];
+/** A build for one person: mostly middling, some slight, some heavy. */
+function figure(r, M) {
+  const k = TUNE.buildSpread, bell = () => (r() + r() + r() - 1.5) / 1.5, heavy = M.tags.includes('heavy') ? 0.5 : 1;
+  const u = r(), girth = 1 + (u < 0.16 ? r.range(0.1, 0.2) : u < 0.32 ? r.range(-0.1, -0.05) : bell() * 0.09) * k * heavy;
+  if (M.sex === 'f') return { girth, belly: Math.max(0, girth - 1.06) * 0.8, hips: 1 + bell() * 0.08 * k, shoulders: 1 + bell() * 0.05 * k };
+  const old = M.tags.includes('older') ? 0.06 : 0;
+  return { girth, belly: Math.max(0, (girth - 1.02) * 1.3 + old * r() + (r() < 0.15 ? 0.08 * k : 0)), shoulders: 1 + bell() * 0.08 * k, hips: 1 + bell() * 0.04 * k };
+}
 function stubGeometry() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(9), 3)); return g; }

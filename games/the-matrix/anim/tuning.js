@@ -5,7 +5,7 @@ export const TUNE = {
   autoGestures: true, autoStance: true, autoAir: true, flinch: true, ragdoll: true, deathPhysics: true, turnSteps: true, throttle: true,
   autoPair: true, autoPhone: true, meet: true, liftComp: true, keepSeat: true, fitProps: true, contact: true,
   variety: true, easeTurns: true, autoShift: true, bearing: true, trueSpeed: true, strain: true, aerial: true, touch: true,
-  stressSync: true, listening: true, faceLife: true,
+  stressSync: true, listening: true, faceLife: true, transitions: true, matchSteps: true, sectors: true,
 
   // blending
   fadeSec: 0.15, fadeOutSec: 0.22, baseFadeSec: 0.3, strikeFadeSec: 0.07, hitFadeSec: 0.05, layerFadeSec: 0.35,
@@ -16,6 +16,10 @@ export const TUNE = {
   moveStartMps: 0.15, moveStopMps: 0.08, speedDampK: 12, moveBlendSec: 0.18, dirDampK: 10,
   maxWarpRad: 0.9, strideMin: 0.7, leanPerAccel: 0.012, leanMaxRad: 0.16, turnLeanPerRad: 0.035, leanHalflifeSec: 0.12,
   stopDipM: 0.05, flyMps: 5, flyPitchMaxRad: 1.1, flyBankPerRad: 0.12, climbMps: 0.62, airDelaySec: 0.12, landMinMps: 5, landHardMps: 13,
+
+  // setting off and pulling up
+  jogTransitMps: 2.6, runTransitMps: 4.6, goRateMax: 2.4, goInSec: 0.15, goOutSec: 0.1, haltMatch: 0.12, haltLatestM: 0.4, haltWithinM: 0.75,
+  sectorHoldRad: 0.15, sectorWarpRad: 1.1, strideMax: 1.15,
 
   // turning in place
   turnStartRad: 0.7, turnStepSec: 0.32, turnMaxLagRad: 1.6, turnSnapRad: 1.0, stepLiftM: 0.07,

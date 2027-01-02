@@ -231,3 +231,34 @@ def terrain(k, mat, x0, z0, x1, z1, nx, nz, h, warp=None, uvk=1.0):
     v = [(x, h(x, z), z) for z in Z for x in X]
     F = [(j * (nx + 1) + i, (j + 1) * (nx + 1) + i, (j + 1) * (nx + 1) + i + 1, j * (nx + 1) + i + 1) for j in range(nz) for i in range(nx)]
     k.add(mat, v, F, True, [(p[0] * uvk, p[2] * uvk) for p in v])
+
+
+# ------------------------------------------------------------------ painted surfaces
+def rgb(h): return tuple(mxb._hex(h)[:3])
+def mixc(a, b, t): t = clampf(t); return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t)
+
+
+def painted(k, mat, f, nu, nv, closed=False, flip=False, smooth=True):
+    """Grid f(u, v) -> ((x, y, z), (r, g, b)) with per-vertex colour. `closed` wraps u."""
+    w = nu if closed else nu + 1; P, C, F = [], [], []
+    for j in range(nv + 1):
+        for i in range(w):
+            p, c = f(i / nu, j / nv); P.append(p); C.append(c)
+    for j in range(nv):
+        for i in range(nu):
+            a, b = j * w + i, j * w + (i + 1) % w
+            q = (a, b, b + w, a + w); F.append(q[::-1] if flip else q)
+    k.add(mat, P, F, smooth, col=C)
+
+
+def blob(k, mat, x, y, z, r, s=(1, 1, 1), col=(1, 1, 1), n=10, m=6, jag=0.0, seed=0.0, var=0.15):
+    """Lumpy painted ellipsoid. `col` is rgb or fn(direction) -> rgb."""
+    def f(u, v):
+        a, b = u * TAU, (v - .5) * PI
+        d = (math.sin(a) * math.cos(b), math.sin(b), math.cos(a) * math.cos(b))
+        q = fbm3(d[0] + seed, d[1] + seed * .3, d[2], 1.5, 2) if jag or var else 0
+        e = 1 + jag * q
+        c = col(d) if callable(col) else col
+        g = clampf(1 + var * q * 2, 0, 1.2)
+        return (x + d[0] * r * s[0] * e, y + d[1] * r * s[1] * e, z + d[2] * r * s[2] * e), tuple(min(1, t * g) for t in c)
+    painted(k, mat, f, n, m, True)

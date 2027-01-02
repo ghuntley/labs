@@ -2,5 +2,10 @@
 export const SCANS = {
   "hull": {"src": "rusty_metal_sheet", "tile": 2.4, "depth": 0.012, "kind": "painted", "avg": [0.0968, 0.1004, 0.0994], "rough": 0.611, "metal": 0.0, "size": 1024},
   "shutter": {"src": "rusted_shutter", "tile": 1.8, "depth": 0.03, "kind": "metal", "avg": [0.0862, 0.0912, 0.0946], "rough": 0.532, "metal": 0.403, "size": 1024},
-  "deck": {"src": "metal_plate", "tile": 2.4, "depth": 0.008, "kind": "metal", "avg": [0.0834, 0.0852, 0.0928], "rough": 0.545, "metal": 0.469, "size": 1023}
+  "deck": {"src": "metal_plate", "tile": 2.4, "depth": 0.008, "kind": "metal", "avg": [0.0834, 0.0852, 0.0928], "rough": 0.545, "metal": 0.469, "size": 1023},
+  "tatami": {"src": "tatami_mat_borderless", "tile": 3.0, "depth": 0.01, "kind": "fabric", "avg": [0.3427, 0.3021, 0.1522], "rough": 0.612, "metal": 0.0, "size": 1024},
+  "timber": {"src": "dark_wood", "tile": 2.2, "depth": 0, "kind": "wood", "avg": [0.1445, 0.0682, 0.0345], "rough": 0.5, "metal": 0.0, "size": 1024},
+  "boards": {"src": "wood_floor_worn", "tile": 2.4, "depth": 0.008, "kind": "wood", "avg": [0.1117, 0.0578, 0.0319], "rough": 0.36, "metal": 0.0, "size": 1024},
+  "reeds": {"src": "bamboo_wall", "tile": 1.6, "depth": 0.02, "kind": "wood", "avg": [0.2539, 0.1443, 0.065], "rough": 0.6, "metal": 0.0, "size": 512},
+  "clay": {"src": "clay_plaster", "tile": 2.0, "depth": 0.006, "kind": "plaster", "avg": [0.3189, 0.2132, 0.0961], "rough": 0.859, "metal": 0.0, "size": 1024}
 };

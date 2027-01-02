@@ -259,7 +259,7 @@ window.P = {
         g2.drawImage(renderer.domElement, i * W, r * H);
         g2.fillStyle = 'rgba(0,0,0,.55)'; g2.fillRect(i * W, r * H, W, 26); g2.fillStyle = '#fff'; g2.font = '10px sans-serif';
         g2.fillText(`${i === 0 ? name + ' ' : ''}${t.toFixed(2)}`, i * W + 3, r * H + 10);
-        g2.fillText([...live.values()].map(L => ((L.an.actClip || L.an.auto?.clip)?.name || (L.an.ragW > 0.5 ? 'ragdoll' : L.an.moveW > 0.5 ? 'moving' : L.an.cur?.name)) + (L.an.upClip && L.an.upW > 0.3 ? '+' + L.an.upClip.name : '')).join(' | '), i * W + 3, r * H + 22);
+        g2.fillText([...live.values()].map(L => ((L.an.actClip || L.an.auto?.clip || L.an.tr?.clip)?.name || (L.an.ragW > 0.5 ? 'ragdoll' : L.an.moveW > 0.5 ? 'moving' : L.an.cur?.name)) + (L.an.upClip && L.an.upW > 0.3 ? '+' + L.an.upClip.name : '')).join(' | '), i * W + 3, r * H + 22);
         g2.strokeStyle = '#222'; g2.strokeRect(i * W, r * H, W, H);
         i++;
       }

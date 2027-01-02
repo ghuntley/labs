@@ -38,7 +38,7 @@ Steer a view for the current beat with `g.call('set', {...})`. Values reset at t
 - `tv` prop state: 0 off, 1 city, 2 ruins, 3 static, 4 towers. `g.call('set', { tv, appear: 0..1 })` overrides the channel and scales the furniture in. `tvShot` holds one picture of the channel (city: 0 skyline, 1 crowd, 2 night traffic turning to code; towers: 0 towers, 1 fields).
 
 ### `dojo`
-- Hall x −11..9.5, z −7..7, ceiling 7 m, shrine in the +X wall. Posts at z = ±5, plus two flanking the shrine at x = 7. Extra anchors `shrine`, `entry`, `wall_n`, `wall_s`.
+- Hall x −11..8.6, z −7..7, ceiling 7.4 m. The shrine alcove and two weapon bays stand on a plinth from x = 7.2 at the +X end. Posts at z = ±5, plus two flanking the shrine at x = 7. Extra anchors `shrine`, `entry`, `wall_n`, `wall_s`.
 
 ### `neb-quarters`
 - `door` prop state 0 open (default), 1 closed. Non-solid. Variant `night`. `g.call('set', { power })`.
@@ -66,8 +66,9 @@ Mechanics in `play.js`: `struggle`, `steady`, `timing`, `lookAround`, `balance`,
 ## Rendering
 
 - `view/scans.js` loads scanned CC0 surfaces packed by `scans.py` into `assets/training/tex/`. Builders name them with `SC(id, tag, ...)`; views call `await S.scans([...])` and `S.scan(id, o)`. Phones and lower tiers hold smaller maps.
-- `view/rig.js` lights the subject of this act's cutscenes. `S.shotLight(desc)` sets a set's default, `ch(g, { light })` a beat's, and `light` and `subject` on any camera call one shot's. The fields are those of the renderer's shot lighting, which takes over where `R.shotLight` exists. Other acts using the shared sets are left alone.
-- `view/screens.js` animates the ship's monitors.
+- Scanned CC0 props share one atlas per set (`assets/training/props_<set>_*.webp`, material `sp_<set>`). `scanprops.py` fetches and packs them and `propkit.py` places them in a build. `joinery.py` builds grain-aligned timber and draws several tints of one surface in a single call. `S.art(set)` loads pictures assembled by `art.py` from public-domain museum scans.
+- `view/rig.js` hands this act's shot lighting to the renderer's rig. `S.shotLight(desc)` sets a set's default, `ch(g, { light })` a beat's, and `light` and `subject` on any camera call one shot's. Other acts using the shared sets are left alone.
+- `view/screens.js` animates the ship's monitors. `view/bokeh.js` opens small bright sources into discs when a long lens defocuses them.
 - `view/pbr.js` bakes tileable PBR sets (chitin, hose, iron, plating, membrane, flesh, soil, gunk, asphalt, bark, leaf, paper, ripple). `surface(kind, { color, rough, metal, tile, pom, cut, finish, hook })` returns a standard material for UVs in metres. Kinds with relief pack height into the normal map's blue channel and set `userData.pom` for `relief/`. `extend()` adds shader code after the stock chunks and leaves those in place.
 - `finish.sss` or `scatter()` adds subsurface scattering. The shared finish does it where the renderer offers it; otherwise a pass of our own does.
 - Every set scales weathering, imperfections and edge wear with `env.finish`.
@@ -92,6 +93,8 @@ node tests/the-matrix/training/tv.mjs                     # recapture the televi
 node tests/the-matrix/training/occluders.mjs              # after rebuilding interiors
 node tests/the-matrix/training/spots.mjs                  # after moving anchors or props
 python3 tests/the-matrix/training/scans.py [--sync]      # fetch and pack the scanned surfaces in use
+python3 tests/the-matrix/training/scanprops.py [set]      # fetch and pack scanned props
+python3 tests/the-matrix/training/art.py [set]            # assemble hung pictures from museum scans
 python3 tests/the-matrix/training/screens.py              # repaint the monitors and the plaque
 node tests/the-matrix/training/sightlines.mjs             # record guest cameras that build_core.py keeps clear
 python3 tests/the-matrix/training/decals.py               # repaint the decal atlases (numpy, scipy, Pillow)

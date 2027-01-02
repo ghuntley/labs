@@ -17,12 +17,14 @@ const add = (f, names) => {
 const U = [...used];
 add('cmu.txt', U.filter(n => /^c\d+_\d+$/.test(n)).map(n => n.slice(1)));
 add('rocketbox.txt', U.filter(n => /^r[mf]_/.test(n)).map(n => n.slice(1)));
-// whole sets are fetched for Project Motion, because limb calibration is shared across a set
+// whole sets are fetched for Project Motion, because limb calibration is shared across a set.
+// Of the long 100STYLE takes only those in use are fetched.
 const pm = join(SRC, 'pm');
 if (existsSync(pm)) {
   const all = readdirSync(pm, { withFileTypes: true }).filter(d => d.isDirectory()).flatMap(d => readdirSync(join(pm, d.name)).map(f => `${d.name}/${f}`));
-  const sets = new Set(all.filter(f => used.has('p_' + f.split('/')[1].slice(0, -4))).map(f => f.split('/')[0]));
-  add('pm.txt', all.filter(f => sets.has(f.split('/')[0])));
+  const hit = f => used.has('p_' + f.split('/')[1].slice(0, -4));
+  const sets = new Set(all.filter(hit).map(f => f.split('/')[0]));
+  add('pm.txt', all.filter(f => sets.has(f.split('/')[0]) && (!f.startsWith('100style/') || hit(f))));
 }
 }
 if (process.argv[1] === import.meta.filename) recordSources();
