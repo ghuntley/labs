@@ -412,7 +412,7 @@ function buildHelp() {
 }
 async function loadCredits() {
   const box = $('creditlist'); if (box.textContent) return; box.textContent = 'Loading…';
-  const owners = ['app', 'gfx', 'fx', 'cast', 'anim', 'combat', 'audio', ...ACTS.map(a => a.id)];
+  const owners = ['app', 'gfx', 'relief', 'dress', 'fx', 'cast', 'anim', 'combat', 'audio', ...ACTS.map(a => a.id)];
   const parts = await Promise.all(owners.map(o => fetch(assets.url(`assets/${o}/CREDITS.md`)).then(r => (r.ok ? r.text() : '')).catch(() => '')));
   box.textContent = parts.filter(Boolean).map(t => t.trim()).join('\n\n').replace(/^#+ /gm, '').replace(/\*\*|`/g, '')
     .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$1 ($2)').replace(/^\|[-| :]+\|\n/gm, '').replace(/^\| *(.*?) *\|$/gm, (_, r) => r.split(/ *\| */).join(' · '));
