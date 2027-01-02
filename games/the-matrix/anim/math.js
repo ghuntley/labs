@@ -6,6 +6,8 @@ export const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 export const smooth = t => { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); };
 export const wrap = a => { a = (a + Math.PI) % (Math.PI * 2); if (a < 0) a += Math.PI * 2; return a - Math.PI; };
 export const DEG = Math.PI / 180;
+// How much longer this frame is than one at 60 fps, for thresholds on change within a frame.
+export const frames = dt => (dt > 1 / 60 ? dt * 60 : 1);
 
 export function qid(o, i = 0) { o[i] = 0; o[i + 1] = 0; o[i + 2] = 0; o[i + 3] = 1; return o; }
 export function qcopy(o, i, a, j = 0) { o[i] = a[j]; o[i + 1] = a[j + 1]; o[i + 2] = a[j + 2]; o[i + 3] = a[j + 3]; return o; }
@@ -141,9 +143,13 @@ export function spring(s, i, target, halflife, dt) {
 }
 // Under-damped spring: freq in rad/s, zeta damping ratio.
 export function wobble(s, i, target, freq, zeta, dt) {
-  let n = Math.ceil(dt / 0.008); if (n > 12) n = 12; if (n < 1) return s[i];
+  if (s[i] === target && s[i + 1] === 0) return target;
+  let n = Math.ceil(dt / 0.008); if (n > 32) n = 32; if (n < 1) return s[i];
   const h = dt / n;
-  for (let k = 0; k < n; k++) { s[i + 1] += ((target - s[i]) * freq * freq - 2 * zeta * freq * s[i + 1]) * h; s[i] += s[i + 1] * h; }
+  const kk = freq * freq, cc = 2 * zeta * freq; let x = s[i], v = s[i + 1];
+  for (let k = 0; k < n; k++) { v += ((target - x) * kk - cc * v) * h; x += v * h; }
+  if (Math.abs(x - target) < 1e-6 && Math.abs(v) < 1e-5) { x = target; v = 0; }
+  s[i] = x; s[i + 1] = v;
   return s[i];
 }
 // Smooth 1D value noise in -1..1.

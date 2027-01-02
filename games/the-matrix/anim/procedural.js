@@ -1,5 +1,5 @@
 // Procedural layers mixed into Animator: lean, breathing, flinches, look, aim, IK, physics and output.
-import { clamp, lerp, damp, smooth, wrap, qmul, qinvmul, qmulinv, qrot, qirot, qaxis, qeuler, qexp, qnlerp, qfromto, qalign, qcopy, qscale, spring, wobble, noise } from './math.js';
+import { clamp, lerp, damp, smooth, wrap, qmul, qinvmul, qmulinv, qrot, qirot, qaxis, qeuler, qexp, qnlerp, qfromto, qalign, qcopy, qscale, spring, wobble, noise, frames } from './math.js';
 import { NB, B, CH, HC, Skel, HIPS, SPINE, CHEST, UCHEST, NECK, HEAD } from './skeleton.js';
 import { HAND_POSES, PROP_GRIP, fingerPose } from './hands.js';
 import { Ragdoll } from './ragdoll.js';
@@ -66,7 +66,7 @@ export const procedural = {
 
     // ---- turning in place: the body trails the actor's yaw, then steps round
     if (a.f && this.easeTurn(a, dt)) { /* eased */ }
-    else if (Math.abs(this.dyaw) > T.turnSnapRad) {
+    else if (Math.abs(this.dyaw) > Math.min(2.4, T.turnSnapRad + T.turnFastRadPerSec * (frames(dt) - 1) / 60)) {
       // an instant about-face is a cut: take the feet along
       this.lag = 0; this.turning = false; for (const f of this.feet) { f.planted = false; f.lock = false; f.w = 0; f.step = -1; }
     } else if (T.turnSteps && standing && this.lod < 2) {
@@ -122,14 +122,14 @@ export const procedural = {
     if (T.flinch) {
       const F = a.flinch;
       if (F && F.seq !== this.flinchSeq) { if (this.flinchSeq !== undefined || !this.fresh) this.flinch(F.dir || [-Math.sin(a.yaw), 0, -Math.cos(a.yaw)], F.k ?? 1); this.flinchSeq = F.seq; }
-      else if (a.hp < this.hp - 0.01 && !this.fresh && !(this.actClip && this.actT < 0.1 && /hit|stagger|knock|launch|death|thrown|slam/.test(this.actClip.name))) {
+      else if (a.hp < this.hp - 0.01 && !this.fresh && !(this.actClip && this.actT < 0.1 + Math.max(0, dt - 1 / 60) * (this.act?.speed || 1) && /hit|stagger|knock|launch|death|thrown|slam/.test(this.actClip.name))) {
         const src = this.lib.lastHit?.get(a);
         const d = src || [-Math.sin(a.yaw || 0), 0, -Math.cos(a.yaw || 0)];
         this.flinch(d, clamp(0.4 + (this.hp - a.hp) / 30, 0.4, 1.2));
       }
       if (F === undefined && this.flinchSeq === undefined) this.flinchSeq = null;
       this.hp = a.hp;
-      for (const s of [FL_X, FL_Y, FL_Z, HD_X, HD_Y]) wobble(sp, s, 0, T.flinchFreq, T.flinchZeta, dt);
+      for (let s = FL_X; s <= HD_Y; s += 2) wobble(sp, s, 0, T.flinchFreq, T.flinchZeta, dt);
       const fx = clamp(sp[FL_X], -0.6, 0.6), fy = clamp(sp[FL_Y], -0.6, 0.6), fz = clamp(sp[FL_Z], -0.6, 0.6);
       if (Math.abs(fx) + Math.abs(fy) + Math.abs(fz) > 2e-3) {
         turn(sk, P, SPINE, fx * 0.3, fy * 0.3, fz * 0.3); turn(sk, P, CHEST, fx * 0.35, fy * 0.35, fz * 0.35); turn(sk, P, UCHEST, fx * 0.35, fy * 0.35, fz * 0.35);
@@ -515,7 +515,15 @@ export const procedural = {
     // absorb sudden steps of the root so the body glides up stairs
     const jump = this.lastBase === null || this.fresh ? 0 : base - this.lastBase; this.lastBase = base;
     const run = Math.hypot(this.vel[0], this.vel[2]) * dt;
-    if (Math.abs(jump) > 0.03 && Math.abs(jump) < T.stepMaxM + 0.05 && Math.abs(jump) > run * 1.2) this.stepOff = clamp(this.stepOff - jump, -T.stepMaxM, T.stepMaxM);
+    if (Math.abs(jump) > 0.03 && Math.abs(jump) < T.stepMaxM + 0.05) {
+      // over a long frame, judge the rise against one 60 Hz step of travel, unless the ground slopes
+      let over = run;
+      if (dt > 0.02 && Math.abs(jump) <= run * 1.2 && this.ctx.world?.ground) {
+        const g = this.ctx.world.ground(this.rp[0], base, this.rp[2], 0.05);
+        if (g && Math.abs(g.y - base) < 0.02 && g.col?.type !== 'ramp') over = run / frames(dt);
+      }
+      if (Math.abs(jump) > over * 1.2) this.stepOff = clamp(this.stepOff - jump, -T.stepMaxM, T.stepMaxM);
+    }
     this.stepOff = damp(this.stepOff, 0, T.stepGlideK, dt);
     // grade of the ground along the path
     let grade = 0; const hv = Math.hypot(this.vel[0], this.vel[2]), vx = hv > 0.2 ? this.vel[0] / hv : 0, vz = hv > 0.2 ? this.vel[2] / hv : 0;
@@ -647,7 +655,7 @@ export const procedural = {
         // a target that jumps is glided to, except just after a teleport, when scripts are catching up
         this.toModel(t[0], t[1], t[2], _v, 0);
         const M = (this.ikM ||= [0, 1, 2, 3].map(() => [0, 0, 0]))[i];
-        if (cur > 0 && this.ikAge > 0.1 && Math.hypot(_v[0] - M[0], _v[1] - M[1], _v[2] - M[2]) > T.ikJumpM * k) for (let d = 0; d < 3; d++) O[d] += M[d] - _v[d];
+        if (cur > 0 && this.ikAge > 0.1 && Math.hypot(_v[0] - M[0], _v[1] - M[1], _v[2] - M[2]) > T.ikJumpM * k * frames(dt)) for (let d = 0; d < 3; d++) O[d] += M[d] - _v[d];
         else if (cur <= 0 || this.ikAge <= 0.1) O[0] = O[1] = O[2] = 0;
         M[0] = _v[0]; M[1] = _v[1]; M[2] = _v[2];
         p[0] = t[0]; p[1] = t[1]; p[2] = t[2];
@@ -741,8 +749,8 @@ export const procedural = {
 
     if (this.hasFingers && (this.lod < 2 || this.fresh)) {
       for (let s = 0; s < 2; s++) {
-        const side = s ? 'R' : 'L', held = a.held?.['hand' + side];
-        let over = a.hands?.[side];
+        const held = a.held ? a.held[s ? 'handR' : 'handL'] : null;
+        let over = a.hands ? a.hands[s ? 'R' : 'L'] : null;
         if (!over && held && !this.cur?.m.keepHands && !(this.actClip?.m.keepHands && this.layerW > 0.3)) over = PROP_GRIP[held] || 'grip';
         if (!over && !s && this.gun?.grip && P.c[CH.grip] > 0.5) over = 'grip';
         const src = over ? HAND_POSES[over] || HAND_POSES.relaxed : P.c, o = over ? 0 : s * HC;

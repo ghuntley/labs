@@ -247,7 +247,7 @@ export const context = {
     if (!V) return null;
     if (!V.free) {
       const downed = a.alive === false || f.state === 'down';
-      const reached = V.act.t > V.last - 0.25;
+      const reached = V.act.t > V.last - 0.25 - Math.max(0, dt - 1 / 60) * V.act.speed;
       if (reached && V.clip.m.h && downed && V.clip.name !== 'throw_hip_v') { V.free = true; V.after = a.act; V.act.t = Math.max(V.act.t, V.last); }
       else { this.vic = null; return null; }
     }

@@ -21,6 +21,8 @@ export const HC = 7;
 export const CH = { handL: 0, handR: HC, plantL: 14, plantR: 15, grip: 16, look: 17, face: 18, mouth: 19 };
 export const NCH = 20;
 
+const _mq = new Float32Array(NB * 4), _mc = new Float32Array(NCH);
+
 export class Pose {
   constructor() {
     this.q = new Float32Array(NB * 4); this.p = new Float32Array(3); this.c = new Float32Array(NCH);
@@ -40,7 +42,7 @@ export class Pose {
     return this;
   }
   mirror() {
-    const q = this.q.slice(), c = this.c.slice();
+    const q = _mq, c = _mc; q.set(this.q); c.set(this.c);
     for (let b = 0; b < NB; b++) { const s = MIRROR[b] * 4, d = b * 4; this.q[d] = q[s]; this.q[d + 1] = -q[s + 1]; this.q[d + 2] = -q[s + 2]; this.q[d + 3] = q[s + 3]; }
     this.p[0] = -this.p[0];
     for (let i = 0; i < HC; i++) { this.c[i] = c[HC + i]; this.c[HC + i] = c[i]; }

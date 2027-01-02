@@ -1,6 +1,6 @@
 // Runtime animator. See README.md.
 import { CLIPS } from '../core/vocab.js';
-import { inflate, readPack } from './codec.js';
+import { inflate, readPack, decoded } from './codec.js';
 import { PACKS } from './clips.gen.js';
 import { CLIP_META } from './meta.js';
 import { Animator } from './animator.js';
@@ -16,7 +16,7 @@ const FALLBACK = [[/kick|knee|sweep/, 'kick_front'], [/death|die/, 'death_back']
 export async function createAnim(R = {}) {
   let assets = R.assets;
   const lib = {
-    clips: {}, live: new Map(), loaded: {}, lastHit: new WeakMap(), blows: new WeakMap(), onStep: null, low: false,
+    clips: {}, live: new Map(), loaded: {}, lastHit: new WeakMap(), blows: new WeakMap(), onStep: null,
     get(n) { return this.clips[n] || null; },
     fallback(n) { for (const [re, c] of FALLBACK) if (re.test(n) && this.clips[c]) return this.clips[c]; return null; },
     load(name) {
@@ -43,14 +43,32 @@ export async function createAnim(R = {}) {
     });
   };
 
+  const tier = () => R.tier || R.q?.tier;
+  // Hand back frames decoded for earlier chapters once they add up. Gaits are always wanted.
+  const trim = keep => {
+    const t = tier(), cap = (t === 'min' || t === 'low' || t === 'medium' ? TUNE.decodedMobileMB : TUNE.decodedMB) * 1048576;
+    let held = 0; for (const c of decoded) if (lib.clips[c.name] === c) held += c.bytes;
+    for (const c of decoded) {
+      if (lib.clips[c.name] !== c) continue;
+      if (held > cap && !c.used && !c.m.v && !keep.has(c)) { held -= c.bytes; c.release(); }
+      c.used = false;
+    }
+  };
+
   return {
     lib, tuning: TUNE, meta: CLIP_META,
-    async preload(clips) { await all(); for (const n of clips || []) lib.get(n)?.decode(); },
+    async preload(clips) {
+      await all();
+      const want = new Set();
+      const add = n => { const c = n && lib.get(n); if (!c || want.has(c)) return; want.add(c); add(c.m.pair); add(c.m.up); add(c.m.end); if (c.m.alt) for (const k in c.m.alt) add(c.m.alt[k]); };
+      for (const n of clips || []) add(n);
+      trim(want);
+      for (const c of want) { c.decode(); c.used = true; }
+    },
     has: clip => !!(lib.clips[clip] || CLIPS[clip]),
     list: () => Object.keys(CLIP_META),
     // fig comes from cast.create(). Returns a per-figure animator.
     bind(fig, actor) {
-      lib.low = (R.tier || R.q?.tier) === 'min' || (R.tier || R.q?.tier) === 'low';
       const an = new Animator(lib, fig, actor);
       if (actor) lib.live.set(actor, an);
       const up = an.update.bind(an);
@@ -61,6 +79,6 @@ export async function createAnim(R = {}) {
     sample(clip, t, out = new Pose()) { const c = lib.get(clip); return c ? c.sample(t, out) : null; },
     // fn(actor, 'L'|'R', [x,y,z], speed) on each footfall of nearby figures.
     set onStep(fn) { lib.onStep = fn; }, get onStep() { return lib.onStep; },
-    dispose() { unhook?.(); for (const an of [...lib.live.values()]) an.dispose(); lib.live.clear(); },
+    dispose() { unhook?.(); unhook = hooked = null; for (const an of [...lib.live.values()]) an.dispose(); lib.live.clear(); for (const n in lib.clips) if (lib.clips[n].q) lib.clips[n].release(); },
   };
 }

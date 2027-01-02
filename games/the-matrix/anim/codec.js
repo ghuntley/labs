@@ -7,10 +7,21 @@ import { qnorm } from './math.js';
 export async function inflate(buf) {
   const u8 = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
   if (u8[0] === 0x4d && u8[1] === 0x58) return u8;
-  const ds = new DecompressionStream('deflate');
-  const out = await new Response(new Blob([u8]).stream().pipeThrough(ds)).arrayBuffer();
-  return new Uint8Array(out);
+  if (typeof DecompressionStream === 'function' && typeof Blob === 'function' && Blob.prototype.stream) {
+    try {
+      const ds = new DecompressionStream('deflate');
+      const out = await new Response(new Blob([u8]).stream().pipeThrough(ds)).arrayBuffer();
+      return new Uint8Array(out);
+    } catch { /* fall through to the script decoder */ }
+  }
+  // Safari before 16.4 has no DecompressionStream
+  const { unzlibSync } = await import('../vendor/addons/libs/fflate.module.js');
+  return unzlibSync(u8);
 }
+
+// Decoded clips, so memory can be handed back between chapters.
+export const decoded = new Set();
+const _kt = { t: new Int32Array(256), v: new Float32Array(1024) };
 
 export const QS = 1 / 16383;   // rotation quantum
 export const PS = 1 / 2000;    // position quantum (0.5 mm)
@@ -37,7 +48,9 @@ export class Clip {
     const n = this.n, m = this.m, dv = new DataView(this.bin.buffer, this.bin.byteOffset, this.bin.byteLength);
     let o = m.o;
     this.q = new Float32Array(n * NB * 4); this.p = new Float32Array(n * 3); this.c = new Float32Array(n * NCH);
-    const kt = new Int32Array(n), kv = new Float32Array(n * 4);
+    if (_kt.t.length < n) { _kt.t = new Int32Array(n); _kt.v = new Float32Array(n * 4); }
+    const kt = _kt.t, kv = _kt.v;
+    decoded.add(this);
     const track = (dst, stride, at, dim, scale, rot) => {
       const cnt = dv.getUint16(o, true); o += 2;
       let f = 0;
@@ -62,9 +75,14 @@ export class Clip {
     for (let c = 0; c < NCH; c++) track(this.c, NCH, c, 1, CS, false);
     return this;
   }
+  // Bytes held while decoded.
+  get bytes() { return this.q ? this.q.byteLength + this.p.byteLength + this.c.byteLength : 0; }
+  // Drop the decoded frames; the next sample decodes them again.
+  release() { this.q = this.p = this.c = null; decoded.delete(this); }
   // Sample at time t (seconds) into pose. Catmull-Rom keeps slow motion free of kinks.
   sample(t, out, cubic = true) {
     if (!this.q) this.decode();
+    this.used = true;
     const n = this.n, last = n - 1;
     let f;
     if (this.loop) { f = (t * this.rate) % last; if (f < 0) f += last; }

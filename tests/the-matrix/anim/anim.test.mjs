@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { rig, scene, loadAnim, fakeFig } from './harness.mjs';
+import { rig, scene, loadAnim, fakeFig, assets, PACE } from './harness.mjs';
 import { CLIPS, CAST, FACES, HANDS, HAND_PROPS, EMOTIONS } from '../../../games/the-matrix/core/vocab.js';
 import { META } from '../../../games/the-matrix/anim/clips.gen.js';
 import { CLIP_META, rootAt, rootDelta, playRoot, playPair, pairSpot, eventAt, throwFor } from '../../../games/the-matrix/anim/meta.js';
@@ -15,6 +15,8 @@ import { MASKS } from '../../../games/the-matrix/anim/blend.js';
 import { TUNE } from '../../../games/the-matrix/anim/tuning.js';
 import { createAnim } from '../../../games/the-matrix/anim/index.js';
 import { VESSELS } from '../../../games/the-matrix/anim/props.js';
+import { inflate } from '../../../games/the-matrix/anim/codec.js';
+import { readFileSync } from 'node:fs';
 
 const A = await loadAnim(), C = A.lib.clips, sk = new Skel();
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -464,7 +466,7 @@ test('impacts show through hit stop and bodies struck on the floor stay down', (
   for (let i = 0; i < 4; i++) r.an.update(0.0003, r.a, r.ctx);
   assert.ok(r.an.actT > 0.03, `lead ${r.an.actT}`);
   r.a.f.stop = 0; r.a.act.speed = 1; r.step(0.5); assert.ok(Math.abs(r.an.actT - r.a.act.t) < 1e-6);
-  r.a.f.state = 'down'; r.a.f.thud = 0.35; own('knockdown', { hold: true }); r.step(0.35);
+  r.a.f.state = 'down'; r.a.f.thud = 0.35; own('knockdown', { hold: true }); r.step(0.35, (_, dt) => { r.a.f.thud -= dt; });
   assert.ok(Math.abs(r.an.actT - C.knockdown.m.thud) < 0.03, 'lands with the thud');
   r.a.f.thud = 0; r.step(1); r.a.f.state = 'getup'; own('get_up'); r.step(0.1); assert.equal(r.an.actClip.name, 'get_up_f');
   r.a.f.state = 'down'; own('knockdown', { hold: true }); r.step(0.1); assert.ok(r.at('hips')[1] < 0.4);
@@ -537,6 +539,81 @@ test('gait bases settle into their idle and jumping IK targets glide', () => wit
   r.a.ik.handL = r.a.at(-0.3, 1.2, 0.4); r.step(0.5); const h = r.at('handL');
   r.a.ik.handL = r.a.at(-0.4, 1.7, 0.3); r.step(); assert.ok(dist(h, r.at('handL')) < 0.25);
 }));
+
+// ---------------------------------------------------------------- devices
+const UNEVEN = [1, 3, 2, 1, 5, 2, 2, 6];
+const paced = async (list, fn) => { PACE.list = list; try { await fn(); } finally { PACE.list = null; } };
+
+test('motion holds up at 30 fps and with uneven frames', async () => {
+  for (const list of [[2], [3], UNEVEN]) await paced(list, async () => {
+    const tag = list.join();
+    await withRig({}, r => {
+      r.drive(3.6); r.step(1);
+      let slide = 0, n = 0, prev = null;
+      r.after = (_, dt) => { const p = r.at('toeL'), on = r.an.feet[0].lock && r.an.fin.c[CH.plantL] > 0.9; if (on && prev) { slide += Math.hypot(p[0] - prev[0], p[2] - prev[2]) / dt; n++; } prev = on ? p : null; };
+      r.step(4); assert.ok(n > 4 && slide / n < 0.1, `${tag}: slide ${slide / n} over ${n}`);
+      r.after = null; r.drive(0); r.step(1.5); assert.ok(Math.abs(r.at('footL')[2] - r.at('footR')[2]) < 0.25, tag);
+      const h = r.at('head'); r.a.flinch = { dir: [0, 0, -1], k: 1, seq: 1 }; let back = 0;
+      r.after = () => { back = Math.max(back, h[2] - r.at('head')[2]); }; r.step(0.4); r.after = null; r.step(1.5);
+      assert.ok(back > 0.02 && back < 0.4 && dist(r.at('head'), h) < 0.06, `${tag}: flinch ${back}`);
+      r.a.ragdoll = { impulse: [0, 2, -4], t: 0 }; r.step(5);
+      assert.ok(finite(r.an) && r.at('hips')[1] < 0.3 && r.at('hips')[2] < h[2] - 0.5 && r.an.ragdoll.asleep, `${tag}: ragdoll`);
+    });
+    await withRig({ colliders: stairs }, r => {
+      r.drive(5); let off = 0; r.after = () => { off = Math.min(off, r.an.stepOff); }; r.step(0.6);
+      assert.ok(off < -0.1, `${tag}: stairs glide ${off}`);
+    });
+    await withRig({ spawn: { base: 'fight_idle' } }, r => {
+      // an ordinary fast turn is not mistaken for a snap; a snap still is
+      r.a.f = { state: 'attack', seq: -1 }; r.step(0.2); r.a.anim('kick_round', { root: false, speed: 0.5 }); r.a.f.seq = r.a.act.seq;
+      let lag = 0; r.after = () => { lag = Math.max(lag, Math.abs(r.an.lag)); };
+      r.step(0.3, (_, dt) => { r.a.yaw += 22 * dt; }); assert.ok(lag < 0.01, `${tag}: turn treated as snap`);
+      r.a.yaw += 2.5; r.step(0.1); assert.ok(lag > 0.05, `${tag}: snap eased`);
+    });
+    for (const [name, want] of [['duel:2', 'counter_a_up_v'], ['throw:180', 'throw_shoulder_v'], ['knock:sweep', 'knockdown_swept']]) await withScene(name, async s => {
+      const t = track(s, () => s.S.e); await s.step(1.6, () => { t.each(); assert.ok(finite(s.an(s.S.e)) && finite(s.an(s.S.a))); });
+      assert.ok(t.seen.includes(want), `${tag} ${name}: ${t.seen.join()}`);
+    });
+    await withRig({}, r => {
+      r.step(0.2); r.ctx.dist = TUNE.lodFarM + 10; let n = 0; const ev = r.an.evaluate.bind(r.an); r.an.evaluate = (...a) => { n++; ev(...a); };
+      r.step(2); assert.ok(n >= 20 && n <= 34, `${tag}: ${n} distant updates`);
+    });
+  });
+});
+
+test('hitches, pauses and bad frame times are survived', () => withRig({ spawn: { held: { handR: 'pistol' } } }, r => {
+  r.drive(4); r.a.aim = { yaw: 0.5, pitch: 0.2, w: 1 }; r.step(0.5);
+  r.a.anim('pistol_fire'); r.a.flinch = { dir: [1, 0, 0], k: 1, seq: 1 };
+  for (const dt of [0, -1, NaN, undefined, 1e-6, 0.25, 5, 0.1, 0]) { r.an.update(dt, r.a, r.ctx); assert.ok(finite(r.an), `dt ${dt}`); }
+  r.a.ragdoll = { impulse: [3, 3, 0], t: 0 };
+  for (let i = 0; i < 40; i++) { r.an.update(i % 2 ? 0.25 : 0.004, r.a, r.ctx); assert.ok(finite(r.an)); }
+}));
+
+test('phones get the same animation as desktops', async () => {
+  const low = await createAnim({ assets, tier: 'low' });
+  await withRig({}, r => {
+    const an = low.bind(fakeFig(), r.a); r.ctx.dist = 10; let n = 0; const ev = an.evaluate.bind(an); an.evaluate = (...a) => { n++; ev(...a); };
+    for (let i = 0; i < 30; i++) an.update(1 / 30, r.a, r.ctx);
+    assert.equal(an.lod, 0); assert.equal(n, 30);
+  });
+  // decoded frames from earlier chapters are handed back
+  for (const c of Object.values(low.lib.clips)) c.decode();
+  await low.preload(['counter_a']); await low.preload(['counter_a']);
+  const held = Object.values(low.lib.clips).reduce((s, c) => s + c.bytes, 0);
+  assert.ok(held <= TUNE.decodedMobileMB * 1048576 && low.lib.get('counter_a_up_v').q && low.sample('kick_axe', 0.2));
+  low.dispose(); assert.ok(Object.values(low.lib.clips).every(c => !c.q));
+});
+
+test('packs load without DecompressionStream and avoid APIs Safari lacks', async () => {
+  const buf = await assets.buffer('assets/anim/core.mxa'), native = await inflate(buf);
+  const D = globalThis.DecompressionStream; globalThis.DecompressionStream = undefined;
+  try { assert.deepEqual(Buffer.from(await inflate(buf)), Buffer.from(native)); } finally { globalThis.DecompressionStream = D; }
+  const dir = resolve(import.meta.dirname, '../../../games/the-matrix/anim');
+  for (const f of readdirSync(dir).filter(f => f.endsWith('.js'))) {
+    const src = readFileSync(resolve(dir, f), 'utf8');
+    assert.ok(!/\(\?<[=!]|requestIdleCallback|deviceMemory|OffscreenCanvas|\.findLast|\.toSorted|\.toReversed|Object\.groupBy|withResolvers|structuredClone|document\.|window\./.test(src), f);
+  }
+});
 
 // ---------------------------------------------------------------- housekeeping
 test('distant figures update less often', () => withRig({}, r => {

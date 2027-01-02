@@ -133,3 +133,7 @@ Origins are on the floor; offsets are in the actor's frame.
 Weapon models may set `userData.gripL` for the support hand. Switches in `tuning.js` include `contact`, `autoPair`, `variety`, `easeTurns`, `autoShift`, `bearing`, `fitProps` and `liftComp`.
 
 Rebuild with `tests/the-matrix/anim/` (see its README).
+
+## Devices and frame rate
+
+Every quality tier gets the same animation. One nearby figure costs roughly 20 µs a frame on a desktop core. Figures beyond 28 m update 30 times a second and beyond 55 m 15 times, at any frame rate. Motion is driven by elapsed time and holds up at 30 fps, with uneven frames and through hitches. Packs decode with `DecompressionStream`, or with the vendored `fflate` where Safari lacks it. `preload` hands back decoded frames left over from earlier chapters.

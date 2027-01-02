@@ -25,4 +25,4 @@ node review.mjs /tmp/review [filter]                    # the standard review se
 
 The preview page lives in `preview/` and is not shipped. `--cast` uses whatever character models are in `games/the-matrix/cast`.
 
-`lib/key.mjs` is the key-pose solver, `lib/motion.mjs` edits mocap, `lib/gait.mjs` builds cycles, `lib/weight.mjs` and `lib/feel.mjs` add secondary motion, and `clips/` defines every clip. `sources/used.json` records where each clip came from. `harness.mjs` runs the animator headless, alone or inside the real combat system.
+`lib/key.mjs` is the key-pose solver, `lib/motion.mjs` edits mocap, `lib/gait.mjs` builds cycles, `lib/weight.mjs` and `lib/feel.mjs` add secondary motion, and `clips/` defines every clip. `sources/used.json` records where each clip came from. `harness.mjs` runs the animator headless, alone or inside the real combat system. Set `PACE.list` (simulation steps per drawn frame, such as `[2]` for 30 fps) to try other frame rates.

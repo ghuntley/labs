@@ -14,6 +14,8 @@ const LINKS = [[SL, EL], [EL, HL], [SR, ER], [ER, HR], [TL, KL], [KL, FL], [TR, 
 const SPINES = [[PEL, CHE], [TL, CHE], [TR, CHE], [PEL, SL], [PEL, SR], [TL, SL], [TR, SR], [TL, SR], [TR, SL]];
 
 const WALLS = [PEL, CHE, TOP];
+const JB = J.map(n => B[n] * 3);
+const SIDE = ['L', 'R'].map(s => ['shoulder', 'upperArm', 'foreArm', 'hand', 'thigh', 'shin', 'foot', 'toe'].map(n => B[n + s]));
 const _q = new Float64Array(4), _q2 = new Float64Array(4), _v = new Float64Array(3), _w = [0, 0, 0];
 
 export class Ragdoll {
@@ -32,7 +34,7 @@ export class Ragdoll {
   // Read particle positions from the skeleton's current FK (model space) through xf(x,y,z,out,i).
   read(X, xf) {
     const sk = this.sk;
-    for (let i = 0; i < 16; i++) { const b = B[J[i]] * 3; xf(sk.wp[b], sk.wp[b + 1], sk.wp[b + 2], X, i * 3); }
+    for (let i = 0; i < 16; i++) { const b = JB[i]; xf(sk.wp[b], sk.wp[b + 1], sk.wp[b + 2], X, i * 3); }
     sk.point(_v, 0, HEAD, 0, 0.16 * this.k, 0.02 * this.k); xf(_v[0], _v[1], _v[2], X, TOP * 3);
   }
   frame(X, out, i, chest) {
@@ -76,7 +78,7 @@ export class Ragdoll {
     if (!this.on || dt <= 0) return;
     this.t += dt;
     if (this.asleep && power <= 0.01) return;
-    const n = Math.min(4, Math.max(1, Math.ceil(dt / (1 / 60) - 0.01))), h = Math.min(dt, 1 / 15) / n;
+    const n = Math.min(6, Math.max(1, Math.ceil(dt / (1 / 60) - 0.01))), h = Math.min(dt, 0.1) / n;
     const X = this.x, O = this.o, V = this.v, k = this.k;
     for (let i = 0; i < N; i++) {
       const j = i * 3, g = ground(X[j], X[j + 1], X[j + 2]);
@@ -86,8 +88,8 @@ export class Ragdoll {
     let energy = 0;
     // bodies calm down as they settle
     const calm = TUNE.ragdollDamp + clamp((this.t - 1) * 1.5, 0, 5);
-    for (let s = 0; s < n; s++) {
-      const dm = Math.exp(-calm * h); let e0 = 0, e1 = 0;
+    const fr = Math.pow(1 - TUNE.ragdollFriction * 0.5, h * 60), dm = Math.exp(-calm * h);
+    for (let s = 0; s < n; s++) { let e0 = 0, e1 = 0;
       for (let i = 0; i < N * 3; i += 3) {
         V[i] *= dm; V[i + 1] = V[i + 1] * dm - TUNE.gravity * h; V[i + 2] *= dm;
         if (power > 0) { const g = power * 60 * h; for (let d = 0; d < 3; d++) V[i + d] += ((this.ref[i + d] - X[i + d]) * 12 - V[i + d]) * Math.min(1, g * 0.25); }
@@ -97,7 +99,7 @@ export class Ragdoll {
       }
       for (let it = 0; it < TUNE.ragdollIters; it++) {
         for (let c = 0; c < this.cons.length; c++) {
-          const [a, b, lo, hi, st] = this.cons[c], A = a * 3, Bi = b * 3;
+          const C = this.cons[c], a = C[0], b = C[1], lo = C[2], hi = C[3], st = C[4], A = a * 3, Bi = b * 3;
           const dx = X[Bi] - X[A], dy = X[Bi + 1] - X[A + 1], dz = X[Bi + 2] - X[A + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6;
           const tgt = d < lo ? lo : d > hi ? hi : d; if (tgt === d) continue;
           const wa = 1 / MASS[a], wb = 1 / MASS[b], f = ((d - tgt) / d) * st / (wa + wb);
@@ -115,7 +117,7 @@ export class Ragdoll {
       for (let i = 0; i < N; i++) {
         const j = i * 3;
         let vx = (X[j] - O[j]) / h, vy = (X[j + 1] - O[j + 1]) / h, vz = (X[j + 2] - O[j + 2]) / h;
-        if (X[j + 1] <= this.ground[i] + RAD[i] * k + 0.005) { const fr = 1 - TUNE.ragdollFriction * 0.5; vx *= fr; vz *= fr; vy = clamp(vy, 0, Math.max(0, V[j + 1]) + 0.5); }
+        if (X[j + 1] <= this.ground[i] + RAD[i] * k + 0.005) { vx *= fr; vz *= fr; vy = clamp(vy, 0, Math.max(0, V[j + 1]) + 0.5); }
         // constraints may not add much energy in one step
         const was = Math.sqrt(V[j] * V[j] + V[j + 1] * V[j + 1] + V[j + 2] * V[j + 2]) + 2.5, now = Math.sqrt(vx * vx + vy * vy + vz * vz);
         if (now > was) { vx *= was / now; vy *= was / now; vz *= was / now; }
@@ -177,10 +179,10 @@ export class Ragdoll {
     place(NECK); swing(NECK, NEC, TOP); qslerp(W, NECK * 4, W, UCHEST * 4, W, NECK * 4, 0.6);
     place(HEAD); swing(HEAD, HED, TOP);
     for (let i = 0; i < 2; i++) {
-      const s = i ? 'R' : 'L', sh = B['shoulder' + s], ua = B['upperArm' + s], fa = B['foreArm' + s], th = B['thigh' + s], sn = B['shin' + s], ft = B['foot' + s];
+      const D8 = SIDE[i], sh = D8[0], ua = D8[1], fa = D8[2], th = D8[4], sn = D8[5], ft = D8[6];
       const S = i ? SR : SL, T = i ? TR : TL;
-      place(sh); follow(sh); place(ua); swing(ua, S, S + 1); place(fa); swing(fa, S + 1, S + 2); follow(B['hand' + s]);
-      place(th); swing(th, T, T + 1); place(sn); swing(sn, T + 1, T + 2); follow(ft); follow(B['toe' + s]);
+      place(sh); follow(sh); place(ua); swing(ua, S, S + 1); place(fa); swing(fa, S + 1, S + 2); follow(D8[3]);
+      place(th); swing(th, T, T + 1); place(sn); swing(sn, T + 1, T + 2); follow(ft); follow(D8[7]);
     }
     qmul(pose.q, 0, rootInv, 0, W, 0);
     for (let b = 1; b < NB; b++) qinvmul(pose.q, b * 4, W, PAR[b] * 4, W, b * 4);

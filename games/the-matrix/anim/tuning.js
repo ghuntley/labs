@@ -17,6 +17,8 @@ export const TUNE = {
 
   // turning in place
   turnStartRad: 0.7, turnStepSec: 0.32, turnMaxLagRad: 1.6, turnSnapRad: 1.0, stepLiftM: 0.07,
+  // thresholds below hold at 60 fps; longer frames allow for this much ordinary turning
+  turnFastRadPerSec: 24,
 
   // feet
   ikJumpM: 0.25, ikGlideK: 14,
@@ -49,6 +51,9 @@ export const TUNE = {
   // ragdoll
   gravity: 13, ragdollIters: 8, ragdollDamp: 0.6, ragdollFriction: 0.5, deathPowerSec: 0.5, ragdollSleepSec: 1.0, ragdollRestSec: 6, ragdollMaxM: 6,
 
-  // level of detail (metres from camera)
-  lodNearM: 14, lodMidM: 28, lodFarM: 55,
+  // level of detail (metres from camera) and how often distant figures update
+  lodNearM: 14, lodMidM: 28, lodFarM: 55, lodMidSec: 1 / 30, lodFarSec: 1 / 15,
+
+  // decoded clip frames kept between chapters
+  decodedMB: 16, decodedMobileMB: 6,
 };

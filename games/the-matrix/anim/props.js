@@ -48,6 +48,8 @@ export function faceMarks(fig, k, fit) {
   return { mouth, ear };
 }
 
+function unhook(st) { if (st.h && st.h.up === st.up) st.h.up = st.h.level; st.h = st.up = null; }
+
 export const props = {
   // Bring the grip point of arm i to g with the hand turned to q and the elbow toward p.
   holdAt(P, i, g, q, w, p) {
@@ -135,7 +137,7 @@ export const props = {
       const st = (this.seats ||= [{ q: new Float64Array(4), w: 0 }, { q: new Float64Array(4), w: 0 }])[i];
       const sq = obj.parent.quaternion;
       if (st.obj !== obj) {
-        st.obj = obj; st.w = 0; st.hooked = false;
+        unhook(st); st.obj = obj; st.w = 0; st.hooked = false;
         if (e.id === 'handset' && ud.hold === 'fist') {
           const iq = ud.inner.quaternion;
           qinvmul(_q, 0, [sq.x, sq.y, sq.z, sq.w], 0, RECEIVER_SEAT[i], 0); qmulinv(_q, 0, _q, 0, [iq.x, iq.y, iq.z, iq.w], 0);
@@ -154,7 +156,8 @@ export const props = {
     if (!h) return false;
     const up = h.level || h.up, inner = obj.userData.inner, tmp = inner.quaternion.clone();
     h.level = up;
-    h.up = () => { up(); if (st.w > 0 && st.obj === obj) inner.quaternion.slerp(tmp.set(st.q[0], st.q[1], st.q[2], st.q[3]), st.w); };
+    st.h = h; st.up = h.up = () => { up(); if (st.w > 0 && st.obj === obj) inner.quaternion.slerp(tmp.set(st.q[0], st.q[1], st.q[2], st.q[3]), st.w); };
     return true;
   },
+  unseatProps() { if (this.seats) for (const st of this.seats) { unhook(st); st.obj = null; } this.seats = null; },
 };

@@ -10,6 +10,11 @@ import { B } from '../../../games/the-matrix/anim/skeleton.js';
 
 const GAME = resolve(import.meta.dirname, '../../../games/the-matrix');
 export const assets = { buffer: async p => { const b = await readFile(resolve(GAME, p)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); } };
+// Pacing of animator updates: a list of simulation steps per drawn frame, repeated. null draws every step.
+// PACE.list = [2] is 30 fps over a 60 Hz simulation, as the game's own loop runs it.
+export const PACE = { list: null };
+const pacer = () => { let i = 0, left = 0, acc = 0; return (dt, last) => { if (!PACE.list) return dt; acc += dt; if (--left > 0 && !last) return -1; left = PACE.list[i++ % PACE.list.length]; const d = acc; acc = 0; return d; }; };
+
 let shared;
 export const loadAnim = () => (shared ||= createAnim({ assets, tier: 'high' }));
 
@@ -31,7 +36,7 @@ export async function rig(o = {}) {
   const fig = fakeFig(o.k || 1), an = anim.bind(fig, a);
   const ctx = { g, world: g.world, ground: (x, y, z) => g.world.ground(x, y, z)?.y ?? y, dist: 2, held: {} };
   const v = new THREE.Vector3(), q = new THREE.Quaternion();
-  const others = [];
+  const others = [], pace = pacer();
   const R = {
     anim, g, a, fig, an, ctx, others,
     // a second animated actor in the same world
@@ -44,10 +49,11 @@ export async function rig(o = {}) {
       const n = Math.max(1, Math.round(sec / dt));
       for (let i = 0; i < n; i++) {
         each?.(i * dt, dt); g.step(dt);
+        const d = pace(dt, i === n - 1); if (d < 0) continue;
         fig.root.position.fromArray(a.pos); fig.root.rotation.set(a.pitch, a.yaw, a.roll, 'YXZ');
-        an.update(dt, a, ctx);
-        for (const O of others) { O.fig.root.position.fromArray(O.a.pos); O.fig.root.rotation.set(O.a.pitch, O.a.yaw, O.a.roll, 'YXZ'); O.an.update(dt, O.a, ctx); }
-        R.after?.(i);
+        an.update(d, a, ctx);
+        for (const O of others) { O.fig.root.position.fromArray(O.a.pos); O.fig.root.rotation.set(O.a.pitch, O.a.yaw, O.a.roll, 'YXZ'); O.an.update(d, O.a, ctx); }
+        R.after?.(i, d);
       }
     },
     at(b) { fig.root.updateMatrixWorld(true); fig.bones[b].getWorldPosition(v); return [v.x, v.y, v.z]; },
@@ -64,7 +70,7 @@ export async function rig(o = {}) {
 export async function scene(name) {
   const anim = await loadAnim(), { runScene } = await import('./preview/scenes.js');
   const R = await runScene(name), g = R.g, live = new Map();
-  const ctx = { g, world: g.world, ground: (x, y, z) => g.world.ground(x, y, z)?.y ?? y, dist: 2, held: {} };
+  const ctx = { g, world: g.world, ground: (x, y, z) => g.world.ground(x, y, z)?.y ?? y, dist: 2, held: {} }, pace = pacer();
   const S = {
     ...R, live,
     an: a => live.get(a),
@@ -73,10 +79,11 @@ export async function scene(name) {
     async step(sec, each) {
       for (let i = 0, n = Math.round(sec * 60); i < n; i++) {
         const t0 = g.time; await R.step();
+        const d = pace(g.time - t0, i === n - 1); if (d < 0) continue;
         for (const a of g.actors.values()) {
           let an = live.get(a); if (!an) live.set(a, (an = anim.bind(fakeFig(), a)));
           an.fig.root.position.fromArray(a.pos); an.fig.root.rotation.set(a.pitch, a.yaw, a.roll, 'YXZ');
-          an.update((g.time - t0) * a.timeScale, a, ctx);
+          an.update(d * a.timeScale, a, ctx);
         }
         each?.(R.S.t);
       }

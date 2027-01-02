@@ -8,27 +8,31 @@ const VIS = {};
 for (const [v, s] of [['A', 'a'], ['E', 'e'], ['I', 'iy'], ['O', 'o'], ['U', 'uwq'], ['M', 'mbp'], ['F', 'fv']]) for (const c of s) VIS[c] = v;
 const OPEN = { A: 1, E: 0.7, I: 0.55, O: 0.85, U: 0.55, M: 0.05, F: 0.25, C: 0.45, sil: 0 };
 
+const KEYS = FACES.filter(f => f !== 'neutral');
+
 export class Face {
   constructor(rand, blinkRate = 1) {
-    this.w = {}; for (const f of FACES) if (f !== 'neutral') this.w[f] = 0;
+    this.w = {}; for (const f of KEYS) this.w[f] = 0; this.live = false;
     this.out = {}; this.rand = rand; this.rate = blinkRate;
     this.next = 1 + rand() * TUNE.blinkEverySec; this.bt = -1; this.mouth = 0; this.vis = 'sil'; this.visT = 0; this.sent = false;
   }
-  reset() { for (const k in this.w) this.w[k] = 0; this.mouth = 0; this.bt = -1; }
+  reset() { for (const k in this.w) this.w[k] = 0; this.mouth = 0; this.bt = -1; this.live = true; }
   blink() { if (this.bt < 0 && this.rate > 0) this.bt = 0; }
   // extra/extraW: an expression the current clip asks for.
   update(dt, a, fig, extra, extraW, snap) {
     const face = a.face || 'neutral', fw = a.faceW ?? 1;
-    const out = this.out; let any = false;
-    for (const k in this.w) {
+    const out = this.out, W = this.w; let any = false;
+    if (this.live || face !== 'neutral' || extra) for (let i = 0; i < KEYS.length; i++) {
+      const k = KEYS[i], cur = W[k];
+      if (cur === 0 && k !== face && k !== extra) { if (out[k] !== undefined) delete out[k]; continue; }
       let tgt = k === face ? fw : 0;
       if (k === extra) tgt = Math.max(tgt, face === 'neutral' || !face ? extraW : extraW * 0.5);
-      const cur = this.w[k];
       let v = snap ? tgt : damp(cur, tgt, tgt > cur ? TUNE.faceInK : TUNE.faceOutK, dt);
       if (v < 0.004 && tgt === 0) v = 0;
-      this.w[k] = v;
-      if (v > 0) { out[k] = v; any = true; } else if (k in out) delete out[k];
+      W[k] = v;
+      if (v > 0) { out[k] = v; any = true; } else if (out[k] !== undefined) delete out[k];
     }
+    this.live = any;
     // blink
     const shut = Math.max(this.w.sleep, a.alive === false ? 1 : 0);
     let b = 0;

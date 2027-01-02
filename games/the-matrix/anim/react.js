@@ -1,7 +1,7 @@
 // How bodies answer blows in combat. Mixed into Animator.
 // Picks the reaction that fits the blow that landed, shows the impact through hit stop,
 // lands falls with their sound, and eases the instant turns combat makes.
-import { clamp, lerp, damp, smooth, wrap } from './math.js';
+import { clamp, lerp, damp, smooth, wrap, frames } from './math.js';
 import { TUNE as T } from './tuning.js';
 
 // Character of each blow, seen from the one taking it face on.
@@ -145,7 +145,7 @@ export const react = {
     const f = a.f; this.lead = 0; this.leadTo = 0; this.sync = 0; this.carry = null; this.whirl0 = this.whirl || 0;
     if (!c || !act) return;
     const own = f && act.seq === f.seq;
-    if (own && T.impactLeadSec > 0 && f.stop > 0 && STRUCK.test(c.name) && (act.t || 0) < 0.05) this.leadTo = T.impactLeadSec * (f.stop > 0.09 ? 1.3 : 1);
+    if (own && T.impactLeadSec > 0 && f.stop > 0 && STRUCK.test(c.name) && (act.t || 0) < 0.05 + Math.max(0, this.rdt - 1 / 60) * (act.speed || 1)) this.leadTo = T.impactLeadSec * (f.stop > 0.09 ? 1.3 : 1);
     const thud = c.m.thud;
     if (own && thud && f.thud > 0 && !this.fallFrom && !/death_knees/.test(c.name)) {
       // land the body with combat's thud
@@ -179,8 +179,9 @@ export const react = {
   carryTime(a, act, c, t, dt, C) {
     const thud = c.m.thud, v = this.rawV || 0, sp = act.speed || 1;
     if (!C.on && !C.done) {
-      if (v > 2 && t < 0.25) { C.on = true; C.t = t; }
-      else if (t >= 0.25) { this.carry = null; return t; }
+      const late = t - Math.max(0, dt - 1 / 60) * sp >= 0.25;
+      if (v > 2 && !late) { C.on = true; C.t = t; }
+      else if (late) { this.carry = null; return t; }
       else return t;
     }
     const apex = thud * 0.47, near = thud * 0.9;
@@ -230,7 +231,7 @@ export const react = {
     if (!T.easeTurns || !f || f.puppet || this.fresh || a.mode !== 'ground' || this.ctx.g?.cine || this.staged || this.vic || this.link) { this.snapT = 0; return false; }
     const d = this.dyaw;
     const own = this.act && this.act.seq === f.seq;
-    if (Math.abs(d) > T.turnEaseMinRad && (own || this.actClip) && !(this.actClip?.name === 'wall_kick')) {
+    if (Math.abs(d) > T.turnEaseMinRad + T.turnFastRadPerSec * (frames(dt) - 1) / 60 && (own || this.actClip) && !(this.actClip?.name === 'wall_kick')) {
       const lag = wrap(this.lag - d);
       this.lag = lag; this.turning = false;
       for (const ft of this.feet) { ft.planted = false; ft.lock = false; ft.w = 0; ft.step = -1; }

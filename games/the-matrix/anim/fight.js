@@ -155,7 +155,7 @@ export const fight = {
     if (!V?.link) return null;
     const L = V.link, act = a.act;
     if (!V.free) {
-      const landed = V.act.t > V.last - 0.3 && act;
+      const landed = V.act.t > V.last - 0.3 - Math.max(0, dt - 1 / 60) * V.act.speed && act;
       const downed = a.alive === false || f.state === 'down';
       if (landed && L.kind === 'throw' && downed && act.clip === 'thrown') {
         V.free = true; V.rate = clamp(V.act.speed, 1, 1.5);
