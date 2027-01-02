@@ -2,7 +2,7 @@
 // anything that needs these assets is queued on the kit and runs in settle(), before the kit is built.
 import * as THREE from './three.js';
 import { loadTex, loadBitmap, loadPack, texOpts } from './assets.js';
-import { SURF, surf, loadSurfs, LOOK } from './mats.js';
+import { SURF, surf, loadSurfs, LOOK, patch } from './mats.js';
 import { LAND, MEAN } from './exteriors_index.js';
 
 export const EXT = { land: null, tex: {} };
@@ -86,7 +86,7 @@ export const layerOf = n => { const i = LAND.indexOf(n); if (i < 0) throw new Er
 const OWN = {
   larchbark: ['bark', 1.6, 1], greybark: ['bark', 1.4, 1], darkbark: ['bark', 1.4, 1], palmbark: ['bark', 1.5, 1], birchbark: ['bark', 1.3, 0.9], endgrain: ['wood', 1, 1],
   rooftile: ['roof', 2.4, 1], greybrick: ['brick', 2.2, 1.2], ashlar: ['block', 4, 1], flagstone: ['paving', 4, 1], redwall: ['plaster', 6, 1], adobe: ['oldplaster', 3, 1],
-  crag: ['rock', 6, 1], mossrock: ['rock', 5, 1], earthwall: ['cliff', 8, 1], brickfloor: ['paving', 2.5, 1],
+  crag: ['rock', 6, 1], mossrock: ['rock', 5, 1], earthwall: ['cliff', 8, 1], brickfloor: ['paving', 2.5, 1], glaze: ['roof', 3.2, 0.6, 'rooftile'], citybrick: ['brick', 5, 1.2, 'greybrick'],
 };
 const own = new Map();
 export const ownTile = n => OWN[n]?.[1] || SURF[n]?.[0] || 2;
@@ -100,7 +100,7 @@ export function skin(k, name, ground = false) {
   k.need.add(o[0]);
   const hi = texOpts.max > 256;
   want(k, 's:' + name, async () => {
-    const [a, d, h] = await Promise.all([loadTex(`ext/${name}.webp`), hi ? loadTex(`ext/${name}_n.webp`, { srgb: false }) : null, hi ? loadTex(`ext/${name}_h.webp`, { srgb: false }) : null, loadSurfs([o[0]])]);
+    const f = o[3] || name, [a, d, h] = await Promise.all([loadTex(`ext/${f}.webp`), hi ? loadTex(`ext/${f}_n.webp`, { srgb: false }) : null, hi ? loadTex(`ext/${f}_h.webp`, { srgb: false }) : null, loadSurfs([o[0]])]);
     EXT.tex['s:' + name] = { a, d, h };
   });
   k.custom[key] = own.get(key) || stand();
@@ -124,7 +124,7 @@ function ownMat(name, ground) {
       s.uniforms.uTileK = { value: 2 / tile };
     },
     // the kit lays custom surfaces out at two metres a tile
-    edit: s => { s.vertexShader = 'uniform float uTileK;\n' + s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_MAP\nvMapUv *= uTileK;\n#endif\n#ifdef USE_NORMALMAP\nvNormalMapUv *= uTileK;\n#endif'); },
+    edit: s => { s.vertexShader = 'uniform float uTileK;\n' + s.vertexShader.replace('vEdge = aEdge; vForm = aForm;', 'vEdge = vec4(4096.0); vForm = vec2(0.06, 0.0);').replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_MAP\nvMapUv *= uTileK;\n#endif\n#ifdef USE_NORMALMAP\nvNormalMapUv *= uTileK;\n#endif'); },
   });
   m.userData.shared = true; own.set(key, m); return m;
 }
@@ -139,4 +139,67 @@ export function derive(base, key, { map, normalMap, u, edit, props = {} } = {}) 
   return m;
 }
 
-export const meanOf = n => MEAN[n] || [0.2, 0.2, 0.2];
+export const meanOf = n => MEAN[OWN[n]?.[3] || n] || [0.2, 0.2, 0.2];
+
+// Ship's plating under weathered paint: the shared steel without its bare-metal sheen, streaked with rust.
+export function painted(k) {
+  if (k.dry) return 'steel';
+  const key = 'x:painted';
+  if (k.custom[key]) return key;
+  k.need.add('steel'); want(k, 'painted', () => loadSurfs(['steel']));
+  k.custom[key] = own.get(key) || stand();
+  defer(k, () => {
+    if (!own.has(key)) {
+      const base = surf('steel');
+      const m = derive(base, 'painted', {
+        props: { metalness: 0.08 },
+        u: s => { if (s.uniforms.uRel) { const r = s.uniforms.uRel.value.clone(); r.y = 4; r.z = 6; r.w = 2.5; s.uniforms.uRel = { value: r }; } },
+        edit: s => {
+          s.vertexShader = s.vertexShader.replace('vEdge = aEdge; vForm = aForm;', 'vEdge = vec4(4096.0); vForm = vec2(0.06, 0.0);').replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_MAP\nvMapUv *= 0.5;\n#endif\n#ifdef USE_NORMALMAP\nvNormalMapUv *= 0.5;\n#endif');
+          s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', `{
+            float wall = 1.0 - smoothstep(0.5, 0.8, abs(vWN.y)); vec2 q = wall > 0.5 ? vec2(vW.x + vW.z, vW.y) : vW.xz;
+            float broad = texture2D(tCloud, q * 0.021).r, fine = texture2D(tNoise, q * 0.23).g;
+            float run = texture2D(tNoise, vec2(q.x * 0.11, q.y * 0.006)).r * 0.7 + texture2D(tNoise, vec2(q.x * 0.4, q.y * 0.02)).g * 0.4;
+            float rust = mix(smoothstep(0.62, 0.8, broad * 0.6 + fine * 0.55), smoothstep(0.64, 0.82, run) * smoothstep(0.4, 0.65, broad), wall);
+            diffuseColor.rgb *= 0.86 + 0.28 * broad;
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.065, 0.025) * (0.6 + 0.8 * fine), rust * 0.4);
+            roughnessFactor = clamp(0.52 + (roughnessFactor - 0.5) * 0.5 + rust * 0.3 + (fine - 0.5) * 0.15, 0.35, 1.0);
+          }
+          #include <lights_physical_fragment>`);
+        },
+      });
+      if (base.map) { m.userData.shared = true; own.set(key, m); }
+      k.custom[key] = m;
+    } else k.custom[key] = own.get(key);
+  }, -10);
+  return key;
+}
+
+// Painted ornament, glazing and signs share one atlas. `glow` > 0 lights it from within.
+export function orn(k, glow = 0) {
+  if (k.dry) return 'matte';
+  const key = 'x:orn' + glow;
+  if (k.custom[key]) return key;
+  tex(k, 'orn', { repeat: false, max: texOpts.detail ? 2048 : 1024 }); if (texOpts.detail) tex(k, 'orn_d', { repeat: false, srgb: false });
+  k.custom[key] = own.get(key) || stand();
+  defer(k, () => {
+    if (!own.has(key)) {
+      const map = EXT.tex.orn || null, d = EXT.tex.orn_d || null;
+      const m = patch(new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.6 }), 'surf', {
+        key: 'orn' + (d ? 'd' : '') + (glow ? 'g' : ''), macro: 0.08, u: { tOrn: { value: d }, uOrnG: { value: glow } }, fpars: 'uniform sampler2D tOrn; uniform float uOrnG;\n',
+        frag: [
+          ...(d ? [['float roughnessFactor = clamp(roughness * uM.x, 0.05, 1.0);', 'vec3 od = texture2D(tOrn, vMapUv).rgb; float roughnessFactor = od.b;'],
+            ['#include <normal_fragment_maps>', `{ vec2 q = od.xy * 2.0 - 1.0; vec3 dp1 = dFdx(-vViewPosition), dp2 = dFdy(-vViewPosition); vec2 du1 = dFdx(vMapUv), du2 = dFdy(vMapUv);
+              vec3 T = dp1 * du2.y - dp2 * du1.y, B = dp2 * du1.x - dp1 * du2.x; float sg = sign(du1.x * du2.y - du2.x * du1.y);
+              T *= inversesqrt(max(dot(T, T), 1e-20)) * sg; B *= inversesqrt(max(dot(B, B), 1e-20)) * sg;
+              normal = normalize(normal + (T * q.x + B * q.y) * 0.8); }`]] : []),
+          ...(glow ? [['#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * uOrnG; diffuseColor.rgb *= 0.3;']] : []),
+        ],
+      });
+      m.userData.noShadow = true;
+      if (map) { m.userData.shared = true; own.set(key, m); }
+      k.custom[key] = m;
+    } else k.custom[key] = own.get(key);
+  }, -10);
+  return key;
+}

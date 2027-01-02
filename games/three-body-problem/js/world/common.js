@@ -10,6 +10,7 @@ import { windowOn } from './interiors_kit.js';
 import { plant } from '../gfx/exteriors_flora.js';
 import { defer } from '../gfx/exteriors_assets.js';
 import { Path, range } from '../gfx/exteriors_land.js';
+import { skyline as citySkyline } from './exteriors_city.js';
 
 export { THREE, tree, pine, deadTree, bush, tuft, fern, rock, rockGeo, terrain, fbm2, palm, broadleaf, card, Fleet, model, smooth, rng, clamp, damp, U, TEX, O };
 export const PI = Math.PI, N = PI, S_ = 0, E = PI / 2, W = -PI / 2;
@@ -134,14 +135,8 @@ export function works(S, x, z, d, h, a, seed, lit = 0.4) {
   });
 }
 export function skyline(S, cx, cz, r0, r1, n, { y = 0, h0 = 15, h1 = 80, arc = [-PI, PI], seed = 5 } = {}) {
-  if (S.dry) return; const R = rng(seed);
-  for (let i = 0; i < n; i++) { const a = R.range(...arc), r = R.range(r0, r1), w = R.range(14, 34); const m = 'fac' + R.int(0, 2), c = R.pick([0x9a948a, 0x7a8088, 0xb0a898, 0x60666e, 0x8a7a6a]), h = R.range(h0, h1), d = w * R.range(0.7, 1.3), ry = R() * 0.3, X = cx + Math.sin(a) * r, Z = cz + Math.cos(a) * r;
-    S.k.box(m, c, X, y, Z, w, h, d, { ry });
-    if (S.k.lo) continue;
-    const q = (i * 0.618) % 1; // setbacks, crowns and masts
-    if (q < 0.4) S.k.box(m, c, X, y + h, Z, w * 0.6, h * 0.18, d * 0.6, { ry });
-    else if (q < 0.6) { S.k.box('concrete', 0x555555, X, y + h, Z, w * 0.4, h * 0.08, d * 0.4, { ry, raw: true }); S.k.cyl('concrete', 0x555555, X, y + h, Z, w * 0.03, h * 0.35, { r2: 0.1, n: 5 }); }
-    else if (q < 0.8) S.k.box('concrete', 0x666666, X, y + h, Z, w + 1.5, 1.5, d + 1.5, { ry, raw: true }); }
+  if (S.dry) return;
+  citySkyline(S.k, { cx, cz, r0, r1: r1 * 1.3, n: Math.round(n * 1.3), y, h0, h1: Math.min(h1, 90), arc, seed, mix: h1 > 80 ? 0.5 : 0.25 });
 }
 export function fenceRun(S, x0, z0, x1, z1, solid = true) {
   const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(len / 4)), a = Math.atan2(-(z1 - z0), x1 - x0);
