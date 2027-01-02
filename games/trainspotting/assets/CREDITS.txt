@@ -6,69 +6,151 @@ All dialogue is newly written for this game. Some of the film's material is
 changed or left out. Voices are original synthetic voices and the characters
 are not likenesses of the actors.
 
-CHARACTERS AND ANIMALS
+VOICES
+Built with Fish Audio.
+All voices are synthetic. Every line was performed offline with Fish Audio
+Drama 3 (https://huggingface.co/fishaudio/drama-3), in the pruned 4-bit
+edition drama-3-en-hi-gguf (https://huggingface.co/ps-naman/drama-3-en-hi-gguf),
+run through audio.cpp (https://github.com/0xShug0/audio.cpp, Apache License 2.0).
+These Fish Audio Materials are licensed under the Fish Audio Community
+License, Version 1.0. Copyright (c) 39 AI, INC. All Rights Reserved.
+Fish Audio does not sponsor or endorse this game.
+
+Each character's reference voice is a new blend of timbres, made with
+ZONOS3-Mini by Zyphra (https://huggingface.co/Zyphra/ZONOS3-Mini,
+Apache License 2.0). One voice was designed from a written description with
+Qwen3-TTS 12Hz 1.7B VoiceDesign by the Qwen team
+(https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign, Apache License 2.0).
+Timbres were drawn from:
+- CSTR VCTK Corpus: English Multi-speaker Corpus for CSTR Voice Cloning
+  Toolkit (version 0.92), by Junichi Yamagishi, Christophe Veaux and
+  Kirsten MacDonald (2019), University of Edinburgh, The Centre for Speech
+  Technology Research. https://doi.org/10.7488/ds/2645
+  Licensed under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/.
+- Mozilla Common Voice 17 (https://commonvoice.mozilla.org), CC0 1.0 Universal.
+The recordings were blended, altered and re-synthesised. No speaker in
+either corpus performed any line in this game, and no actor's voice was used.
+
+MUSIC
+Original score composed for this game and rendered with FluidSynth and the
+GeneralUser GS soundfont by S. Christian Collins
+(https://www.schristiancollins.com).
+
+SOUND EFFECTS AND AMBIENCE
+Synthesised for this game or adapted from recordings on Freesound
+(https://freesound.org), all CC0 1.0 Universal. With thanks to these
+recordists (freesound.org/s/<number>):
+13GPanska_Lakota_Jan (378355), 14FPanskaBubik_Lukas (418551 418552),
+99021905683 (571348), abstraktgeneriert (233605), Adielees9 (331167),
+aidansamuel (540127), aldenroth2 (272029), alegemaate (364690 667271),
+AmberdeMeillon (443067), areniporgen (712084), AUDACITIER (621234), AudioSea
+(581281), baidonovan (187352), bassboybg (201637), beansqueso31 (233715),
+BeatsbyCasper (170243), BenjaminNelan (353125), BennettFilmTeacher (610190),
+bertiehs (271245), blaukreuz (252699), blukotek (245445), bmacphail
+(795866), BonnyOrbit (645851), Breviceps (445970 448084 462362), Bricklover
+(532888 560953), brunoboselli (478248 634880), cabled_mess (350875),
+Caitlin_100 (365525 365540), ch_ase (423798), ChrisTutorials (440499),
+CJspellsfish (609569), cMilan (426769), craigsmith (438795), CraigSnedeker
+(221680), cribbler (370877), Daphne_in_Wonderland (383486), dasebr (212698),
+dastudiospr (537150), dazza007 (433721), deathpie (19244 19245), Defaultv
+(534336), deleted_user_10023915 (478049), deleted_user_2104797 (164523
+324894 346695), denalwa (57918), deraj (218083), DesignDean (397314),
+dnlburnett (360783), domasmo (376456), dr_skitz (353923), DylanTheFish
+(417994), ehohnke (242244), el_boss (571577), ElevatorFan2020 (861043),
+erkanozan (51754), esperri (119128 119133), Ev-Dawg (336000),
+Evil_Ear_Recordings (523967), Fission9 (466310), Flem0527 (629987 630018),
+florianreichelt (459964 459970 459981 683101), Fupicat (534123), GiocoSound
+(401558), harrisonlace (886454), HogantheLogan (466792), HonorHunter
+(271659), iamaviolin (439499), IENBA (828203), impulse94 (267496),
+Islabonita (178529), j1987 (123003), Jace (35291), jacobzeier (163164),
+Jarryd28 (655899), jawbutch (344402 344407 344415), jcdecha (235473),
+joe_anderson22 (439747), Jofae (362953), Johnny2810 (507756 559531),
+JonasTisell (496187), joseph.larralde (352721), jrssandoval (68139),
+justinstroud (180148), kermite607 (362622 362623 362624), keweldog (181774),
+Kinoton (387426), Kneeling (448004), kwahmah_02 (277058), LampEight
+(178016), Lightnessko (390324), LilMati (348112), lmbubec (118808),
+lolamadeus (144173), Luisa_Sanchez (813410), MarcusGraham325 (330829),
+mariiao2 (240676), martian (19291), mattfinarelli (533147), Mediasaur
+(789038), MegaPenguin13 (118198), meisterleise (332073), Mikes-MultiMedia
+(368711), misjoc (400590), mlsulli (234855), morganveilleux (390005),
+moxobna (32260), MrFossy (589613), mrrap4food (619007), msx2plus (678345),
+musita182 (261267), mywhats (175516), NachtmahrTV (571797), NatalieTre
+(425904), NeoSpica (504617), newagesoup (348244), nicholasdaryl (563465),
+nick121087 (234315), Nicolas4677 (446639), Nox_Sound (554907), Olby
+(265356), oldhiccup (567605), OleSouWester (434779), olliehahn12 (264309),
+patchytherat (531566), peoplearehappy (841274), peridactyloptrix (210897),
+Pfannkuchn (457605), pfranzen (522596), Philip_Berger (788643), phmiller42
+(124996), pushkin (149302), qubodup (59988 442857 743360 816237), ra_gun
+(75544), radioactive_blueberry (368298), ristooooo1 (539823), Rocotilos
+(245782), roofusj (217236), Rosa-Orenes256 (538422), Rudmer_Rotteveel
+(506665 536238), RutgerMuller (104026), Rvgerxini (476017), Ryding (125958),
+saha213131 (724123), SamuelGremaud (536963), Sandermotions (530296),
+scholzi982 (566189), se2001 (521779), sgrowe (342535), shelbyshark (455580),
+snakebarney (138099), SnowFightStudios (643661), SomeoneCool15 (423767),
+SoundsForHim (395655), spanrucker (466559), SpliceSound (150441 218318
+338115), spottieleonard (698643), steenish (528962), stephenbist (434783),
+stondi (248258), swhic (425045), tbrook (348224), TheDJoe93 (97373), TheWah
+(104815), Timmeh515 (413289 413291), Tineidae (244382), Tonik1105 (520684),
+TriqyStudio (653370), UberBosser (421582), Under7dude (163383), unfa
+(221528), vero.marengere (524512), Video-Beb (749880), visionear (565536
+723607), Vrymaa (734641), Walter_Odington (18623 26764), WasabiWielder
+(334219), wjb_88 (828864), wjoojoo (197751), wjtaylor (268500), wlabarron
+(494129), Yarmonics (441857), yottasounds (380135), Za-Games (539854),
+zembacraftworks (428334), zepurple (540272), Zott820 (209578)
+
+CHARACTERS
 Microsoft Rocketbox Avatar Library
 https://github.com/microsoft/Microsoft-Rocketbox
 Copyright (c) 2020 Microsoft. MIT License, see MIT-rocketbox.txt.
+
+Avatars were reshaped, re-dressed and re-textured. The dog and the kitten
+are original models made for this game.
 
 ANIMATION
 Microsoft Rocketbox motion capture (MIT License, as above).
 Universal Animation Library and Universal Animation Library 2 by Quaternius
 https://quaternius.com
 CC0 1.0 Universal.
+Other clips were keyed by hand for this game.
 
 TEXTURES, SKIES AND SCANNED MODELS
 Poly Haven, https://polyhaven.com, CC0 1.0 Universal.
-ArmChair_01, Chandelier_01, ClassicConsole_01, GothicBed_01,
-GothicCabinet_01, GothicCommode_01, GreenChair_01, Rockingchair_01,
-Sofa_01, Television_01, WoodenTable_03, afrikaans_church_interior,
-antique_ceramic_vase_01, asphalt_02, autumn_field_puresky, bark_brown_02,
-beige_wall_001, belfast_sunset_puresky, black_painted_planks,
-brown_leather, caban, checkered_pavement_tiles, clean_pebbles,
-coast_sand_01, cobblestone_floor_04, corrugated_iron, damaged_plaster,
-dark_paneled_wood, dark_wood, dining_chair_02, dirty_carpet,
-dry_decay_leaves, evening_road_01_puresky, farm_soil, forest_leaves_04,
-forrest_ground_01, gothic_statue, gravel_floor_02, green_metal_rust,
-grey_plaster, herringbone_parquet, kloofendal_48d_partly_cloudy_puresky,
+afrikaans_church_interior, antique_ceramic_vase_01, ArmChair_01, asphalt_02,
+autumn_field_puresky, bark_brown_02, beige_wall_001, belfast_sunset_puresky,
+black_painted_planks, brown_leather, caban, checkered_pavement_tiles,
+ClassicConsole_01, clean_pebbles, coast_sand_01, cobblestone_floor_04,
+concrete_floor_02, concrete_wall_006, corrugated_iron, cotton_jersey,
+damaged_plaster, dark_paneled_wood, dark_wood, denim_fabric_03,
+dining_chair_02, dirty_carpet, dirty_concrete, dry_decay_leaves,
+evening_road_01_puresky, farm_soil, forest_leaves_04, forrest_ground_01,
+gravel_floor_02, green_metal_rust, GreenChair_01, grey_plaster,
+grey_plaster_02, herringbone_parquet, kloofendal_48d_partly_cloudy_puresky,
 kloofendal_misty_morning_puresky, kloofendal_overcast_puresky,
-kloppenheim_02_puresky, knitted_fleece, large_grey_tiles, large_iron_gate,
-lythwood_lounge, marble_01, marble_bust_01, medieval_blocks_05,
-metal_jerrycan_green, monastery_stone_floor, mossy_stone_wall,
-muddy_tracks, oak_veneer_01, old_tyre, old_wood_floor,
-painted_wooden_bench, planter_pot_clay, polar_fleece,
-poly_wool_herringbone, precast_stone_paving, qwantani_dawn_puresky,
-qwantani_dusk_2_puresky, red_brick, reed_roof_04, road_damaged,
-rock_moss_set_01, rock_surface, rocky_terrain_02, roof_07, roof_slates_03,
+kloppenheim_02_puresky, knitted_fleece, large_iron_gate, leafy_grass,
+leather_white, linoleum_brown, lythwood_lounge, marble_01,
+medieval_blocks_05, metal_jerrycan_green, monastery_stone_floor,
+mossy_stone_wall, muddy_tracks, oak_veneer_01, old_linoleum_flooring_01,
+old_tyre, old_wood_floor, painted_metal_shutter, painted_wooden_bench,
+planter_pot_clay, plywood, polar_fleece, poly_wool_herringbone,
+precast_stone_paving, qwantani_dawn_puresky, qwantani_dusk_2_puresky,
+red_brick, reed_roof_04, road_damaged, road_damaged_2, rock_moss_set_01,
+rock_surface, Rockingchair_01, rocky_terrain_02, roof_07, roof_slates_03,
 rough_linen, rust_coarse_01, rusted_spade_01, rusty_metal_02,
-rusty_metal_04, sandstone_blocks_05, seaworn_sandstone_brick,
-side_table_01, stacked_stone_wall, stony_dirt_path, street_lamp_01,
-tree_stump_01, trident_maple_bark, velour_velvet, vintage_day_bed,
+rusty_metal_04, sandstone_blocks_05, sandstone_cracks,
+seaworn_sandstone_brick, side_table_01, Sofa_01, stacked_stone_wall,
+stony_dirt_path, street_lamp_01, Television_01, tree_stump_01,
+trident_maple_bark, velour_velvet, vintage_day_bed,
 vintage_grandfather_clock_01, vintage_suitcase, weathered_planks,
-wheelchair_01, white_planks_clean, white_plaster_02, wooden_bookshelf_worn,
-wooden_crate_01.
+wheelchair_01, white_planks_clean, white_plaster_02, white_stucco_02,
+withered_grass, wooden_bookshelf_worn, wooden_crate_01, WoodenTable_03,
+worn_cracked_plaster, yellow_brick.
 
 Scanned leaves from ambientCG, https://ambientcg.com, CC0 1.0 Universal.
 LeafSet014, LeafSet016, LeafSet019, LeafSet024.
 
-PAINTINGS, PRINTS, GLASS AND TEXTILES
+TEXTILES AND STAINED GLASS
 Art Institute of Chicago, https://www.artic.edu, CC0 1.0 Universal.
-- William Turner of Oxford, An April Shower: A View from Binsey Ferry Near Oxford (1842) (artic.edu/artworks/183043)
-- John Constable, Stoke-by-Nayland (1836) (artic.edu/artworks/4758)
-- J. M. W. Turner, Fishing Boats with Hucksters Bargaining for Fish (1837-38) (artic.edu/artworks/4796)
-- Hippolyte Bellangé, Battle Scene (c. 1825) (artic.edu/artworks/93394)
-- Sir Joshua Reynolds, Sir Thomas Rumbold, Bt. (1788) (artic.edu/artworks/84707)
-- Thomas Gainsborough, Sarah Dupont (c. 1777-79) (artic.edu/artworks/105600)
-- Dante Gabriel Rossetti, Beata Beatrix (1871-72) (artic.edu/artworks/16551)
-- Hans Memling, Virgin and Child (c. 1485) (artic.edu/artworks/16295)
-- William Powell Frith, The Lovers (1855) (artic.edu/artworks/180709)
-- John Constable, Landscape with Cottages (1809-10) (artic.edu/artworks/49651)
-- Follower of Canaletto, The Terrace (c. 1745) (artic.edu/artworks/5292)
-- Claude Monet, Houses of Parliament, London (1900-01) (artic.edu/artworks/16584)
-- William Holman Hunt, Father's Leave-Taking (1879) (artic.edu/artworks/129473)
-- William Holman Hunt, The Day in the Country (1865) (artic.edu/artworks/129471)
-- Jacques Callot, The Naval Battle (1618-20) (artic.edu/artworks/77788)
 - Saints and Worshippers in Adoration, stained glass (1510-15) (artic.edu/artworks/6607)
-- Louis Comfort Tiffany, Lilies (1892-95) (artic.edu/artworks/192781)
 - William Morris, Peacock and Dragon (1878) (artic.edu/artworks/103918)
 - William Morris, "Swan House" Carpet (1887) (artic.edu/artworks/47947)
 - Ella Maria Deacon, Friendship Quilt (1842) (artic.edu/artworks/54071)
@@ -78,5 +160,28 @@ Art Institute of Chicago, https://www.artic.edu, CC0 1.0 Universal.
 FONTS
 Anton and Archivo Narrow, SIL Open Font License 1.1. See fonts/.
 
+Lettering in posters, labels, signs and graffiti was drawn with:
+- Anton by Vernon Adams, SIL Open Font License 1.1.
+- Bebas Neue by Ryoichi Tsunekawa, SIL Open Font License 1.1.
+- Alfa Slab One by JM Solé, SIL Open Font License 1.1.
+- Archivo Black by Omnibus-Type, SIL Open Font License 1.1.
+- Bungee by David Jonathan Ross, SIL Open Font License 1.1.
+- Covered By Your Grace by Kimberly Geswein, SIL Open Font License 1.1.
+- DM Serif Display by Colophon Foundry, SIL Open Font License 1.1.
+- Pacifico by Vernon Adams, Jacques Le Bailly, Botjo Nikoltchev, Ani
+  Petrova, SIL Open Font License 1.1.
+- Righteous by Astigmatic, SIL Open Font License 1.1.
+- Sedgwick Ave Display by Pedro Vergani, Kevin Burke, SIL Open Font License
+  1.1.
+- Shrikhand by Jonny Pinhorn, SIL Open Font License 1.1.
+- Permanent Marker by Font Diner, Apache License 2.0.
+- Special Elite by Astigmatic, Apache License 2.0.
+- DejaVu Serif Bold, Bitstream Vera and DejaVu licence.
+
+SETS, PROPS AND ARTWORK
+Apart from the scans above, the sets, vehicles, props, posters, labels,
+graffiti and decals were made for this game.
+
 ENGINE
-three.js, MIT License, Copyright 2010-2024 three.js authors.
+three.js r170, MIT License, Copyright 2010-2024 three.js authors. Tone
+mapping uses Stephen Hill's fit of the ACES transforms.
