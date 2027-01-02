@@ -4,6 +4,8 @@ import canal from './canal.js';
 import sky from './sky.js';
 import pier from './pier.js';
 import station from './station.js';
+import grill from './grill.js';
+import visit from './visit.js';
 import scenes from './scenes.js';
 
 const rebuild = build => base => ({ ...base, build });
@@ -16,6 +18,8 @@ export default {
     sky: rebuild(sky),
     pier: rebuild(pier),
     station: rebuild(station),
+    grill: rebuild(grill),
+    visit: rebuild(visit),
   },
   dress: {
   },

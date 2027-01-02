@@ -3,5 +3,6 @@ import canal from './scenes/canal.js';
 import duel from './scenes/duel.js';
 import dawn from './scenes/dawn.js';
 import station from './scenes/station.js';
+import rooms from './scenes/rooms.js';
 
-export default { ...edge, ...canal, ...duel, ...dawn, ...station };
+export default { ...edge, ...canal, ...duel, ...dawn, ...station, ...rooms };
