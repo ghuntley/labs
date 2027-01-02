@@ -3,6 +3,7 @@
 // The scene talks to the network through ctx.link (see app/live.js) and must work with no network at all.
 import { bowl } from './index.js';
 import { total } from './score.js';
+import lines from './heckle.js';
 
 export const LEAGUE = 'league-v1';
 
@@ -17,7 +18,7 @@ export function league(ctx) {
     },
   };
   return {
-    id: 'league', title: 'League Night', lines: '', session: ctx.live ? session : null,
+    id: 'league', title: 'League Night', lines, session: ctx.live ? session : null,
     scenes: [{
       id: 'league', title: 'League Night', set: 'alley', look: 'night', music: 'lounge', amb: 'alley', me: ['dude', 'lane0'],
       *run(g) {
