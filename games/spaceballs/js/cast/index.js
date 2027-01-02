@@ -25,7 +25,7 @@ function entries(kind, c) { const r = ROSTER[kind] || ROSTER.extra, e = r[c] ?? 
 // Build a body for an actor, or return null and keep loading.
 // A Body is { root, height, def, bones, extra, bone(name), socket(name), worldOf(name, v3), setFace(shape, v), hit(k), update(dt, actor, V), wear(costume), dispose() }.
 export function create(actor, V) {
-  let e = actor.o?.body ? { b: actor.o.body, ...actor.o.look } : pick(actor.kind, actor.costume, actor.seed);
+  let e = actor.o?.body ? { b: actor.o.body, ...actor.o.look } : pick(actor.kind, actor.costume, actor.seed, actor.g?.setId);
   if (failed.has(e.b)) e = pick('extra', '', actor.seed);
   const def = ready.get(e.b);
   if (!def || def.gone) { if (!failed.has(e.b)) fetchBody(e.b); return null; }
@@ -119,7 +119,7 @@ class Body {
   hit(k = 1) { this.flash = k; this.flinch = k; }
   // Costumes that share a body change in place.
   wear(c) {
-    const e = pick(this.kind, c, this.actor.seed);
+    const e = pick(this.kind, c, this.actor.seed, this.actor.g?.setId);
     if (e.b !== this.e.b) { fetchBody(e.b); return false; }
     this.e = this.o = e; this.costume = c; this.style = e.style || this.def.meta.style || this.kind;
     if (e.dye !== undefined) { _c.set(e.dye).multiplyScalar(e.dyeK || 3.2); this.u.uDye.value.set(_c.r, _c.g, _c.b, 1); } else this.u.uDye.value.w = 0;
@@ -153,7 +153,8 @@ class Body {
 
     // ---- state channels
     const flat = this.ease('flat', num(st.flat), dt, 18, snap); u.uFlat.value.y = flat;
-    const sq = this.ease('squash', clamp(num(st.squash) + d.squash, -0.6, 1.2), dt, 20, snap);
+    if (this.def.sways) { const dr = this.ease('drape', d.drape || 0, dt, 6, snap); u.uDrape.value.x = dr; u.uDrape.value.y = dr > 0.8 ? TUNE.drapeSagM * dr : 0; }
+    const sq = this.ease('squash', clamp(num(st.squash) + d.squash * (V?.opts?.motion ?? 1), -0.6, 1.2), dt, 20, snap);
     const sy = 1 - sq * TUNE.squashK, sx = 1 / Math.sqrt(Math.max(0.3, sy));
     this.inner.scale.set(sx, sy, sx);
     // some performers wear the hat they are handed
@@ -178,12 +179,13 @@ class Body {
     const L1 = m.lamp || [1, 0.7, 0.3, 1.5], L2 = m.lamp2 || [1, 0.1, 0.05, 0];
     let k1 = L1[3] * d.lamp * (m.lampTalk ? 0.7 + d.talk * 0.8 : 1);
     if (sleep) k1 *= 0.12 + 0.08 * Math.sin(t * 1.5);
-    if (alarm) u.uLamp.value.set(1, 0.12, 0.05, 1.5 + 2.5 * (Math.sin(t * 16) > 0 ? 1 : 0.2) * Math.max(0.4, flashK));
+    const strobe = (hz, lo) => lerp(0.6, Math.sin(t * hz) > 0 ? 1 : lo, flashK);
+    if (alarm) u.uLamp.value.set(1, 0.12, 0.05, 1.5 + 2.5 * strobe(16, 0.2));
     else if (scan) u.uLamp.value.set(0.3, 1, 0.5, 2.5);
     else u.uLamp.value.set(L1[0], L1[1], L1[2], k1 + glow * 2);
-    const blink = alarm ? (Math.sin(t * 14) > 0 ? 5 : 0.3) * Math.max(0.4, flashK) : sleep ? 1.2 + Math.sin(t * 1.6) : L2[3];
+    const blink = alarm ? 5 * strobe(14, 0.06) : sleep ? 1.2 + Math.sin(t * 1.6) : L2[3];
     if (sleep && !alarm) u.uLamp2.value.set(0.3, 0.5, 1, blink); else u.uLamp2.value.set(L2[0], L2[1], L2[2], blink);
-    u.uScr.value.set(alarm ? 1 : sleep ? 2 : scan ? 3 : 0, d.talk, scan, 0);
+    u.uScr.value.set(alarm ? 1 : sleep ? 2 : scan ? 3 : 0, d.talk, scan, flashK);
     if (X.beacon) { const on = this.ease('beacon', alarm || sleep ? 1 : 0, dt, 10, snap); X.beacon.scale.setScalar(Math.max(1e-4, on)); X.beacon.rotation.y = alarm ? t * 12 : 0; }
     this.scanBeam(scan, t);
 
@@ -204,7 +206,7 @@ class Body {
       if ((cur?.id || null) !== want) {
         if (cur) { cur.o.removeFromParent(); this.dropLight(cur); }
         this.held[s] = want ? { id: want, o: heldProp(want, true), t: 0 } : null;
-        if (want) { const o = this.held[s].o; this.socket('hand' + s).add(o); o.scale.setScalar(this.propK); if (s === 'L') o.scale.x *= -1; }
+        if (want) { const o = this.held[s].o; this.socket('hand' + s).add(o); o.scale.setScalar(this.propK * (m.wearHat && want === 'cane' ? TUNE.showCaneK : 1)); if (s === 'L') o.scale.x *= -1; }
       }
       const h = this.held[s];
       if (h) { h.t += dt; driveProp(h, dt, { blade: st.blade ?? d.blade ?? 1, glow, t, fire: d.fire, recoil: d.recoil, snap, a }); this.light(h, V, a); }
@@ -216,7 +218,7 @@ class Body {
     const i = L && h.o.visible ? L.i * (h.k ?? 1) * Math.min(1, this.propK * this.scale) * (0.92 + 0.08 * Math.sin(this.t * 31)) : 0;
     if (i <= 0.01) { this.dropLight(h); return; }
     // hidden actors are not updated, so the light asks for itself
-    if (!h.light) h.light = { pos: new THREE.Vector3(), color: L.color, v: 0, get i() { return a.visible === false ? 0 : this.v; }, range: (L.range || 6) * this.propK * this.scale, flicker: !!L.flicker };
+    if (!h.light) h.light = { pos: new THREE.Vector3(), color: L.color, v: 0, get i() { return a.visible === false ? 0 : this.v; }, range: (L.range || 6) * this.propK * this.scale, flicker: !!L.flicker, fx: true, pri: 0.6, haze: 0.4 };
     if (!V.R.lights.includes(h.light)) V.R.lights.push(h.light);
     (h.o.userData.sockets.mid || h.o).getWorldPosition(h.light.pos); h.light.v = i;
   }

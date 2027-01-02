@@ -20,7 +20,7 @@ export const FEELINGS = {
   command: E({ frown: 0.7, wide: 0.2 }, 'sayProud', 'listen', -0.05, { g: 'command', e: 1, lean: 0.04, ears: 0.5 }),
   resolve: E({ frown: 0.55, squint: 0.3, mm: 0.4 }, 'sayProud', 'listen', 0.02, { g: 'resolve', e: 0.6, lean: 0.05, blink: 0.6 }),
   annoy: E({ frown: 0.75, sneer: 0.25, squint: 0.4, blink: 0.15 }, 'sayAngry', 'seethe', 0.03, { g: 'annoy', e: 0.7, roll: -0.08, ears: -0.5 }),
-  anger: E({ frown: 1, sneer: 0.5, grin: 0.3 }, 'sayAngry', 'seethe', 0.1, { g: 'anger', e: 1.2, lean: 0.14, sh: 0.1, ears: -0.8 }),
+  anger: E({ frown: 1, sneer: 0.35, grin: 0.35, wide: 0.25 }, 'sayAngry', 'seethe', 0.05, { g: 'anger', e: 1.2, lean: 0.14, sh: 0.1, ears: -0.8 }),
   outrage: E({ frown: 1, wide: 0.9, sneer: 0.4, jaw: 0.2 }, 'sayAngry', 'seethe', -0.06, { g: 'outrage', e: 1.3, lean: -0.08, sh: 0.15, ears: 0.6 }),
   disgust: E({ sneer: 1, frown: 0.4, squint: 0.4 }, 'sayAngry', 'seethe', -0.08, { g: 'disgust', e: 0.7, lean: -0.14, roll: -0.1, ears: -0.6 }),
   whine: E({ sad: 1, frown: 0.35, pout: 0.3 }, 'saySad', 'fret', -0.06, { g: 'whine', e: 0.9, roll: 0.14, sh: 0.12, bob: 0.5, ears: -1 }),

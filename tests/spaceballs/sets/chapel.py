@@ -183,7 +183,7 @@ def build():
         m.proto('big', big)
         for s in (-1, 1):
             m.put('big', (s * 4.6, D, 15.8), s * 40); m.put('topi2', (s * 6.8, D, 16.5)); m.put('topi', (s * 3.6, D, 17.2)); m.put('topi', (s * 9.2, D, 16.8))
-            m.put('topi2', (s * 3.2, 0, -19.3), 30); m.put('big', (s * 7.5, 0, -19), 80)
+            m.put('topi2', (s * 3.2, 0, -19.3), 30); m.put('big', (s * (8.6 if s > 0 else 7.5), 0, -19), 80)
             # altar rail with garlands
             xs = [s * (2.5 + i * 1.8) for i in range(4)]
             for x in xs: stanchion(m, (x, 0, 10.3), 1.0)
@@ -226,6 +226,33 @@ def build():
                     with m.at((s * 8, 5.6, 0)): pipes(m, 2.6, 3.6, 15)
             garland(m, (-6, 6.6, 2.7), (-2, 6.6, 2.7), .5, .1, seed=1); garland(m, (2, 6.6, 2.7), (6, 6.6, 2.7), .5, .1, seed=2)
             m.cyl(GILT, (0, 6.1, 2.6), .6, .08, 32, axis='z'); m.label('sun', (0, 6.1, 2.69), 1.15, 1.15)
+        # dress the plain walls under the loft and beside the sanctuary
+        with m.place((0, 0, Z0), 0), m.shell():
+            for s in (-1, 1):
+                picture(m, 'hymns' if s > 0 else 'notice', (s * 5.6, 2.7, .02), 1.3, 1.7, frame=OAK2, t=.1)
+                banner(m, 'royal', (s * 9.0, 4.6, .02), 1.0, 2.6, mt=VELV('#7a1424'))
+                sconce(m, (s * 4.6, 2.6, .02)); sconce(m, (s * 6.6, 2.6, .02))
+                moulding(m, OAK, 5.8, 4.9, 'crown', 1.2, s * 7.1)
+        for s in (-1, 1):
+            with m.place((s * X, 0, -18.4), -90 * s), m.shell():
+                picture(m, 'portrait', (0, 2.8, .02), 1.3, 1.7, frame=GILT, t=.12, v=1 if s > 0 else 2)
+                for q in (-1, 1): sconce(m, (q * 1.1, 2.6, .02))
+            with m.place((s * X, D, 17.4 - (0 if s > 0 else 1.0)), -90 * s), m.shell():
+                banner(m, 'royal', (0, 6.5, .02), 1.0 if s > 0 else 1.2, 3.6, mt=VELV('#7a1424'))
+        with m.place((-X, D, 10.9), 90), m.shell(): banner(m, 'royal', (0, 6.5, .35), 1.0, 3.6, mt=VELV('#7a1424'))
+        # a table of wedding presents
+        with m.place((6.6, 0, -18.9), 0):
+            table(m, 2.4, .8, .8, OAK, OAK2); m.box(soft('cloth', '#f4f0e8'), (0, .6, 0), (2.45, .42, .85))
+            r = random.Random(6)
+            for i in range(9):
+                w_, h_ = r.uniform(.22, .4), r.uniform(.15, .35); x, z = -.95 + (i % 5) * .47, (i % 2) * .3 - .15
+                y = .81 + (.3 if i > 4 else 0)
+                if i > 4: x, z, y = -.7 + (i - 5) * .47, 0, 1.12
+                c = ['#e8a0b8', '#a8c0e8', '#f0e0a0', '#c0a0d8', '#f4f0e8'][i % 5]
+                with m.at((x, y, z), (0, r.uniform(-20, 20), 0)):
+                    m.slab(paint(c, .5, wear=0, grime=0), (0, 0, 0), (w_, h_ if i > 4 else .31, w_), .01)
+                    hh = h_ if i > 4 else .31
+                    m.box(GILT, (0, hh / 2, 0), (w_ + .01, hh + .01, .04)); m.box(GILT, (0, hh / 2, 0), (.04, hh + .01, w_ + .01))
         # vestibule dressing: sheers and a guest book
         for s in (-1, 1):
             with m.place((s * X, 0, -14.4), -90 * s): sheers(m, 4.2, 0, 6.0, .4)

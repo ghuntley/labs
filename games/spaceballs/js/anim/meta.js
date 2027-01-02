@@ -20,4 +20,4 @@ export const META = {
 // Ids added beyond core/vocab.js, e.g. { ACTS: [], LOOPS: [] }.
 export const extra = { ACTS: ['beckon', 'present', 'dismiss', 'fistpump', 'shush', 'lick', 'dizzy', 'holdNose'], LOOPS: ['behind', 'pockets', 'clasp', 'lounge', 'march', 'sulk', 'ludicrous', 'sitGround', 'dogBeg'] };
 // Distances in metres at which paired motions meet. See README.md.
-export const PAIRS = { hug: 0.4, kiss: 0.42, handshake: 0.95, highfive: 0.8, smooch: 0.5, carry: [0, 0.9, 0.35, Math.PI / 2], seat: 0.45 };
+export const PAIRS = { hug: 0.4, kiss: 0.42, handshake: 0.95, highfive: 0.8, smooch: 0.4, carry: [0, 0.9, 0.35, Math.PI / 2], seat: 0.45 };

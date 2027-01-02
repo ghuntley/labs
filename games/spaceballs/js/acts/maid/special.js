@@ -84,11 +84,11 @@ const show = scene('show', 'The house special', 95, [4985, 5070], 'diner', async
   await g.chat('joke', { turn: false, each: L => { if (L.id === 'joke.4') trucker.do('laugh', { upper: true }); } });
   await g.chat('sick', { turn: false,
     groan: async () => { g.music('none'); g.cam.frame(kane, 'close'); kane.pose('sit'); kane.do('hit', { upper: true }); g.emote(kane, 'pain', 3, 3); g.sfx('gulp'); await g.wait(0.8); },
-    collapse: async () => { g.cam.shot('bar2'); g.music('tension'); kane.place([4.8, 0.85, 2, -Math.PI / 2]); kane.fixed = true; kane.pose('lie'); g.sfx('crash'); g.sfx('dishes'); g.react([trucker, patron], 'gasp'); await g.wait(0.6); },
+    collapse: async () => { g.cam.shot('bar2'); g.music('tension'); kane.place([4.8, 0.85, 2, -Math.PI / 2]); kane.fixed = true; kane.pose('faint'); g.sfx('crash'); g.sfx('dishes'); g.react([trucker, patron], 'gasp'); await g.wait(0.6); },
     each: L => { if (L.id === 'sick.5') waitress.place('serve'); } });
   let alien;
   await g.chat('alien', { upto: 1, turn: false,
-    burst: async () => { waitress.place([7.6, 0, 3.4, -1.2]); g.cam.shot({ pos: [4.8, 1.9, 3.9], at: [4.8, 1.15, 2], fov: 45 }); g.rumble(1, 0.3, 'heartbeat'); alien = g.spawn('alien', 'alien', [4.8, 1.1, 2, 0], { fixed: true, solid: false }); g.sfx('splat'); g.sfx('pop'); g.fx('crumbs', { at: alien, scale: 1.5 }); g.fx('confetti', { at: alien, scale: 0.5 }); g.sfx('gasp'); g.react([...folk, trucker, patron, starr, barf], 'recoil'); await g.wait(0.8); },
+    burst: async () => { waitress.place([7.6, 0, 3.4, -1.2]); g.cam.shot({ pos: [4.8, 1.9, 3.9], at: [4.8, 1.15, 2], fov: 45 }); g.rumble(1, 0.3, 'heartbeat'); alien = g.spawn('alien', 'alien', [5.0, 1.1, 2, 0], { fixed: true, solid: false }); g.sfx('splat'); g.sfx('pop'); g.fx('crumbs', { at: alien, scale: 1.5 }); g.fx('confetti', { at: alien, scale: 0.5 }); g.sfx('gasp'); g.react([...folk, trucker, patron, starr, barf], 'recoil'); await g.wait(0.8); },
     cover: a => { if (a !== kane) return false; g.cam.shot({ pos: [4.8, 2.3, 3.4], at: [4.8, 1.0, 2], fov: 45 }); return true; } });
   await g.cut(async () => {
     await g.talk('alien', { after: 1, upto: 2, turn: false, cover: a => { if (a !== alien) return false; stage(g, alien); return true; }, hat: async () => { g.music('ragtime'); g.cam.shot({ pos: [3.6, 1.5, 3.8], at: [3.8, 1.15, 2], fov: 45 }); await g.leap(alien, [3.4, 0.85, 2.25], 0.6, 0.5); alien.face(0, true); alien.hold('cane'); alien.hold('hat', 'L'); g.sfx('boing'); g.fx('glitter', { at: alien, scale: 0.5 }); await alien.do('twirl'); } });

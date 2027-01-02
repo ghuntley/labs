@@ -9,7 +9,7 @@ const quarters = {
   walls: [box(0, 0, 2.4, 1.2, 0.78, { cam: false }), box(-3.3, 1.5, 1.2, 2.4, 0.6, { cam: false }), box(3.6, -1, 0.7, 3, 2.4)],
   marks: { chair: [0, 0, 1.05, S], desk: [0, 0.78, 0.15, S], door: [2, 0, 3.5, S], doorIn: [1.9, 0, 2.4, S], mid: [0, 0, -2, N], shelf: [2.8, 0, -1, E], bunk: [-2.3, 0, 1.5, W] },
   props: { door: { at: [2, 0, 4, S], size: [1.6, 2.6, 0.2], st: { open: 0 } } },
-  shots: { est: { pos: [-2.6, 2, -3.4], at: [0.3, 1, 0.8], fov: 50 }, desk: { pos: [0, 1.25, -1.5], at: [0, 1.05, 0.8], fov: 40 }, toys: { pos: [0.15, 1.0, -0.75], at: [0, 0.92, 0.2], fov: 40 } },
+  shots: { est: { pos: [-2.6, 2, -3.4], at: [0.3, 1, 0.8], fov: 50 }, desk: { pos: [0, 1.25, -1.5], at: [0, 1.05, 0.8], fov: 40 }, toys: { pos: [-0.05, 1.12, -0.8], at: [-0.15, 0.95, 0.2], fov: 42 } },
 };
 
 // The presidential washroom.

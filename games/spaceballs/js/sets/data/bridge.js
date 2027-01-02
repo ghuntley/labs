@@ -6,7 +6,7 @@ const marks = {
   helmet: [0.8, 0, 8, N], sandurz: [-0.9, 0, 7.6, N], skroob: [2.4, 0, 7.2, N], rico: [-1.2, 0, 5.5, N],
   coffee: [-5.5, 0, 9.8, N], radar: [5.5, 0, 9.8, N], radarTech: [4.4, 0, 10.1, 0.5], rental: [-7.2, 0, -13, W],
   seat: [-2.5, 0, 4, N], seat2: [2.5, 0, 4, N], brake: [-3.9, 0, 5, E], console: [0, 0, 12.4, N],
-  gunner: [6.2, 0, 4.9, E], major: [5, 0, 2.5, E], drums: [-6.4, 0, -10, E], cancel: [2.6, 0, -1.2, S],
+  gunner: [6.2, 0, 4.9, E], major: [5, 0, 2.5, E], drums: [-6.05, 0, -10, E], cancel: [2.6, 0, -1.2, S],
   ...many('crew', 8, crew),
   ...many('pod', 4, i => [-6 + i * 4, 3, -19.6, S]), ladder: [8, 0, -9.5, S],
   window: [0, 4, 30, S],

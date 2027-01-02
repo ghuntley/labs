@@ -178,18 +178,20 @@ def skullcap(f, col, kind='cloth', dy=.045, pad=.01, puff=.0, back=0., n=32, til
 
 
 def ballcap(f, col, front=None, peak=None, tilt=-6, back=False):
-    c, R = f.cranium(); b0, a, b = f.brimline(.04, .012); f.tuck(b0[1] + .01)
-    H = c[1] + R[1] - b0[1] + .025
+    c, R = f.cranium(); b0, a, b = f.brimline(.04, .016); f.tuck(b0[1] + .01)
+    H = c[1] + R[1] - b0[1] + .03
     with f.hat(tilt, at=b0):
-        prof = [(a * math.cos(t) ** .7, H * math.sin(t)) for t in np.linspace(0, math.pi / 2, 9)]
-        m = revolve(prof, b0, 1, b / a, 32)
-        C = mixc(col, front or col, sstep(.3, .5, (m[0][:, 2] - b0[2]) / b * (-1 if back else 1)))
+        prof = [(a * math.cos(t) ** .6, H * math.sin(t)) for t in np.linspace(0, math.pi / 2, 11)]
+        m = revolve(prof, b0, 1, b / a, 40)
+        q = m[0] - b0; an = np.abs(np.arctan2(q[:, 0] / a, q[:, 2] / b * (-1 if back else 1)))
+        C = mixc(col, front or col, sstep(.75, .65, an) * sstep(.85, .75, q[:, 1] / H))
         f.mesh(m, ('#ffffff', 'cloth'), col=C)
         f.mesh(geo.ball(b0 + [0, H, 0], .01, 8, 4), (col, 'cloth'))
         t, u = np.meshgrid(np.linspace(0, 1, 4), np.linspace(-1.1, 1.1, 15), indexing='ij')
         ext = .075 * np.cos(u / 1.1 * 1.4) ** .6; s = -1 if back else 1
-        G = np.stack([np.sin(u) * (a + ext * t * .3), -.012 * t - .015 * (u / 1.1) ** 2 * t, s * np.cos(u) * (b + ext * t)], -1) + b0
+        G = np.stack([np.sin(u) * (a + ext * t * .3), .004 - .012 * t - .015 * (u / 1.1) ** 2 * t, s * np.cos(u) * (b - .005 + ext * t)], -1) + b0
         f.mesh(geo.outward(geo.grid(G), b0 - [0, 1, 0]), (peak or col, 'cloth'), two=True)
+        f.mesh(geo.outward(geo.grid(G - [0, .006, 0]), b0 - [0, 1, 0]), (peak or col, 'cloth'), two=True)
 
 
 def brimmed(f, col, band=BLACK, brim=.06, H=.11, kind='cloth', pinch=.25, curl=.0, droop=0., tilt=-6, roll=0., dy=.04, top=.85, flat=False, pad=.01):
@@ -583,16 +585,15 @@ def sling(t, col='#151515', w=.035, sg=1, kind='leather'):
     t.put(line(sling_d(t.f, t.x, t.y, sg), w / 2) * t.torso, col, kind, h=.004)
 
 
-def vest_on(f, col, kind='cloth', depth=.2, gap=.0, hem=None, fn=None, pad=.01, dye=0):
-    """A waistcoat or jerkin over the trunk."""
-    hem = f.hy + .04 if hem is None else hem; sh = f.J[B['uaL']]; cz = f.J[0, 2]
-    def d(P, W):
-        x, y, z = np.abs(P[:, 0]), P[:, 1], P[:, 2]
-        o = gap + np.maximum(y - (f.nk - depth), 0) * .5
-        fr = np.where(z > cz + .02, x - o if (gap or depth) else 1., 1.)
-        hole = np.hypot((x - sh[0] - .03) / 1., (y - sh[1] + .06) / 1.3) - .09
-        return np.minimum.reduce([y - hem + .0 * x, fr, hole])
-    return f.shell(d, soft(col, kind, fn, .0015, dye=dye) if (fn or dye) else (col, kind), kind, pad, 12, TORSO + ('thL', 'thR'), sub=0, big=False)
+def vest(t, col, kind='cloth', depth=.2, gap=.04, hem=None):
+    """A waistcoat or jerkin painted over the trunk. Returns its mask."""
+    hem = t.hy + .1 if hem is None else hem
+    o = gap + np.maximum(t.y - (t.nk - depth), 0) * .5
+    sh = t.f.J[B['uaL']]
+    hole = sstep(.1, .11, np.hypot(t.ax - sh[0] - .02, (t.y - sh[1] + .06) / 1.3))
+    m = t.torso * np.maximum(sstep(0, .005, t.ax - o), t.bk) * t.above(hem) * hole
+    t.put(m, col, kind, h=.004)
+    return m
 
 
 def wide_hat(f, col, band=GOLD, brim=.13, H=.1, kind='velvet', droop=.03, tilt=-8, roll=8, plume=None, poms=None, flat=False):

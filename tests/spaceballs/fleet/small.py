@@ -135,7 +135,7 @@ def cruiser(m):
         m.cyl(DK, (s * .2, .55, -2.9), .07, .06, 10, axis='-z')
     m.decal('plate', (0, .8, -2.905), .4, .2, (0, 0, -1))
     # a low lip where a windscreen would be
-    m.box(CHR, (0, 1.33, 1.16), (2.2, .04, .06), .01)
+    m.box(SAND3, (0, 1.33, 1.16), (2.2, .04, .08), .01)
     # dashboard and wheel
     m.box(DK, (0, 1.2, 1.1), (2.14, .24, .14), .02)
     m.box(SAND3, (0, .8, 1.12), (2.14, .6, .06))

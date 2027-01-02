@@ -77,7 +77,7 @@ const shop = scene('shop', 'Where the real money is made', 41, [2768, 2819], 'sh
   g.take(P.starr, { walk: true });
   g.merch('m', [-6, 0, -7], 'Spaceballs: the toilet paper');
   const pitch = k => async () => {
-    await g.cut(async () => { yogurt.place(g.free(g.at(k, 1.1, -0.2))); yogurt.face(P.starr, true); P.starr.face(yogurt); yogurt.do('point'); await g.talk(k); });
+    await g.cut(async () => { yogurt.place(g.free(g.at(k, 1.1, -0.2))); yogurt.face(P.starr, true); P.starr.face(yogurt); yogurt.do('present'); await g.talk(k); });
   };
   await g.errands({ shirt: { at: 'shirt', label: 'The undershirt', fn: pitch('shirt') }, book: { at: 'book', label: 'The coloring pages', fn: pitch('book') }, lunch: { at: 'lunch', label: 'The lunch pail', fn: pitch('lunch') }, cereal: { at: 'cereal', label: 'The breakfast flakes', fn: pitch('cereal') } }, { text: 'Browse the merchandise' });
   await g.use('flamer', 'The flamethrower', { text: 'See Yogurt’s personal favorite' });

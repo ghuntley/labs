@@ -42,7 +42,7 @@ export class Secondary {
         switch (g.kind) {
           case 'tail': {
             const amp = A.wagRad * (0.15 + this.wag * 0.85) * (0.6 + f * 0.6);
-            y = g.a[i].step(Math.sin(this.wagT - i * 0.9) * amp - spin * 0.06 - vx * 0.05, dt, -ax * 0.01);
+            y = g.a[i].step(Math.sin(this.wagT - i * 0.9) * amp - spin * 0.06 - vx * 0.05 + (d.swipe || 0) * 0.6, dt, -ax * 0.01);
             // +x rotation lifts a tail that points backward
             x = g.b[i].step((this.ears < 0 ? this.ears * 0.25 : this.wag * 0.08) + (seated ? 0.25 : 0) - Math.min(0.3, Math.abs(vz) * 0.03), dt, ay * 0.02);
             break;

@@ -51,6 +51,7 @@ const lift = scene('lift', 'Mind the foot', 44, [2925, 2995], 'temple', async g 
     await g.talk('rescue', { after: 1, free: async () => {
       yogurt.pose('castHold'); g.cam.shot({ pos: [5, 2, 3], at: [-1, 2, 9], fov: 50 }); g.sfx('magic');
       const e = g.emitter('schwartzGold', yogurt, { to: target, off: [0.1, 0.7, 0.3] }); await idol.move({ y: 1.5 }, 1); barf.pose('hop'); await barf.go(g.at('under', 0, 3), { speed: 1.5 }); await idol.move({ y: 0 }, 0.8); e.stop(); yogurt.pose('idle'); g.sfx('thud');
+      const f = barf.rel(-0.15, 0.1, 0.1); g.cam.shot({ pos: barf.rel(-0.9, 0.9, 1.5), at: f, fov: 40, dof: 0.5 }); await g.wait(1.2);
     } });
     await g.merchChance('Spaceballs: the novelty Schwartz ring', 'Pocket a spare ring', starr);
   });

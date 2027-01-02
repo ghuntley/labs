@@ -297,110 +297,75 @@ def vinnie():
 
 
 # ------------------------------------------------------------------ Dinks
-def lame(col, col2, s=.1, kind='silk', fn=None):
-    """Crinkled metallic brocade."""
+def lame(col, col2, fn=None):
+    """Crinkled copper lamé. The glitter itself is drawn by the shader."""
     def p(q):
-        u, v = uv(q)
-        b = np.maximum(brocade(u, v, s), scroll(u, v, s * 1.3) * .6)
-        q.put(b * .7, col2, kind, h=.002, gl=.8)
-        q.creases(.006, 8, (2, 1, 2))
-        cr = n3(q.P, 35, 6, 2); q.h = q.h + cr * .003; q.col = q.col * (1 + cr * .2)[:, None]
+        lame_on(q, 1., col, col2)
         if fn: fn(q)
-    return fabric(col, kind, .1, p)
+    return fabric(col, 'lame', .08, p)
 
 
-def pointed_hood(f, paint, kind, H=.3, open_=.7, lean=.03, trim=None, rows=16, cols=28, pad=.035):
-    """A tall pointed hood framing the face and falling to the shoulders."""
+def lame_on(q, m, col, col2):
+    w = n3(q.P, 10, 4, 3); cr = ridge(n3(q.P * [1.4, .8, 1.4], 40, 6, 2)) ** 3
+    q.put(m, mixc(col, col2, np.clip(.4 + w * .25 + cr * .4, 0, 1)), 'lame', h=cr * .005 + w * .003, grain=.12)
+
+
+def pointed_hood(f, paint, kind, H=.26, open_=.85, lean=.05, trim=None, rows=18, cols=30, pad=.03):
+    """A pointed hood framing the face, its peak folded forward, falling over the shoulders."""
     c, R = f.cranium(); e = f.e0
-    c = V(0, e[1] - .01, c[2]); a, b = R[0] + pad, R[2] + pad
-    y0, y1 = f.nk - .07, e[1] + .12 + H
-    t = np.linspace(0, 1, rows)[:, None] ** 1.0; Y = y1 + (y0 - y1) * t
-    brow = e[1] + .075
-    op = open_ * np.sqrt(sstep(brow + .04, brow - .05, Y)) * (1 - sstep(e[1] - .09, f.nk - .03, Y))
+    c = V(0, e[1] - .01, c[2] + .005); a, b = R[0] + pad, R[2] + pad
+    y0, y1 = f.nk - .09, e[1] + .1 + H
+    t = np.linspace(0, 1, rows)[:, None]; Y = y1 + (y0 - y1) * t
+    brow = e[1] + .055
+    op = open_ * np.sqrt(sstep(brow + .05, brow - .04, Y)) * (1 - sstep(e[1] - .1, f.nk - .04, Y))
     u = np.linspace(0, 1, cols)[None]; A = op + (2 * math.pi - 2 * op) * u
     up_ = np.clip((Y - e[1]) / (y1 - e[1]), 0, 1); dn = np.clip((e[1] - Y) / (e[1] - y0), 0, 1)
-    r = np.where(Y > e[1], (1 - up_ ** 1.8) ** .9, 1 + .05 * dn + .75 * sstep(.5, 1, dn) ** 1.3)
-    r = r * (1 + .05 * np.sin(A * 6 + t * 6) * (.4 + dn))
+    r = np.where(Y > e[1], (1 - up_ ** 1.6) ** .85, 1 + .1 * dn + .6 * sstep(.5, 1, dn) ** 1.2)
+    r = r * (1 + .06 * np.sin(A * 7 + t * 5) * (.2 + dn))
     fr = np.maximum(np.cos(A), 0); bk = np.maximum(-np.cos(A), 0)
-    edge = np.exp(-(np.minimum(u, 1 - u) / .1) ** 2) * (op > .05)
-    # the peak leans forward over the brow, the back falls in a long fold
-    z = c[2] + np.cos(A) * b * r * (1 + .35 * bk * up_) + lean * up_ ** 1.5 + .025 * edge * (1 - dn) + .02 * fr * (1 - up_) * (1 - dn)
-    G = np.stack([np.sin(A) * a * r * (1 + .25 * sstep(.6, 1, dn)), Y + 0 * A - .04 * fr * dn ** 3, z], -1)
+    edge = np.exp(-(np.minimum(u, 1 - u) / .12) ** 2) * (op > .05)
+    z = c[2] + np.cos(A) * b * r * (1 + .3 * bk * up_) + lean * up_ ** 2 + .02 * edge * (1 - dn) + .03 * fr * sstep(.0, .3, up_) * (1 - up_)
+    G = np.stack([np.sin(A) * a * r * (1 + .3 * sstep(.6, 1, dn)) + .02 * up_ ** 2, Y + 0 * A - .05 * fr * dn ** 3, z], -1)
     W = wfun(lambda P: (lambda k: {'head': 1 - k, 'chest2': k})(sstep(e[1] - .1, f.nk - .02, P[:, 1])))
-    f.baked(geo.outward(geo.grid(G), c - [0, .1, 0]), paint, kind, W, two=True, inner=.3)
+    f.baked(geo.outward(geo.grid(G), c - [0, .1, 0]), paint, kind, W, two=True, inner=.35)
     i = np.nonzero(op[:, 0] > .02)[0]; i = np.arange(max(i[0] - 1, 0), i[-1] + 1)
     rim = np.concatenate([G[i[::-1], 0], G[i[1:], -1]])
-    f.mesh(geo.tube(rim, .011, 5), trim or ('#6a3a1c', kind), W)
+    f.mesh(geo.tube(rim, .013, 6), trim, W)
     return G
 
 
-def gnome_face(f, skin, shapes_k=1., tris=2000, old=False):
-    """A small round weathered face with a bulb of a nose."""
-    e = f.e0.copy(); at = lambda x, y, z: e + V(x, y, z)
-    sc = geo.Sculpt()
-    sc.ball(at(0, .01, -.08), (.075, .09, .09), .02)
-    sc.ball(at(0, -.05, -.04), (.065, .065, .065), .03)
-    for sg in (1, -1):
-        sc.ball(at(sg * .038, -.038, -.002), (.026, .024, .024), .025)
-        sc.limb(at(sg * .012, .022, .012), at(sg * .05, .02, -.005), .011, .01, .012)
-    sc.ball(at(0, -.03, .03), (.019, .018, .02), .012)
-    sc.limb(at(0, .0, .01), at(0, -.025, .03), .01, .014, .01)
-    sc.ball(at(0, -.1, -.005), (.03, .022, .025), .02)
-    sc.limb(f.J[4] - [0, .03, 0], at(0, -.07, -.08), .05, .05, .02)
-    er = .014; eye = at(.032, 0, .002)
-    for sg in (1, -1): sc.ball(eye * [sg, 1, 1] + [0, 0, .01], (.018, .015, .02), .008, sub=True)
-    my = e[1] - .07
-    lip = [front(sc, x, my + .008 * (x / .03) ** 2) for x in (0, .015, .03)]
-    face = Maw(f, lip, at(0, -.04, -.07), eye, er, at(0, -.115, 0), deep=.04, gap=.0035, cav=.014, under=.03, reach=.03, open_=.4, k=1.1 * shapes_k, brow=at(.032, .024, .012))
-    face.carve(sc)
-    def paint(p, n):
-        w = n3(p, 80, 3, 2); col = hexc(skin) * (1 + w * .12)[:, None]
-        col = over(col, '#a04a30', face.g(p, at(0, -.03, .05), .03, False) * .5 + face.g(p, at(.045, -.04, .02), .025) * .4)
-        col = over(col, '#2a0e08', face.inside(p))
-        wr = np.sin((p[:, 1] - e[1]) * 600 + w * 3) * sstep(.03, .05, p[:, 1] - e[1])
-        return {'col': col, 'h': w * .0008 + wr * .0008, 'gloss': .5}
-    f.clay(sc, .005, tris, paint, 'flesh', 'head', S=face.shapes, ao=1.)
-    face.eyes('#2a1a10', '#d8c8a8', shade(skin, .85), ir=.7, open_=.5, seg=12, lash='#2a140c')
-    brows(f, face, sc, '#c8c0b0' if old else '#4a2c18', w=.006 if old else .0045)
-    if old:
-        o = at(0, -.11, .0)
-        m = geo.tube([o + [0, .015, -.015], o + [0, -.03, .005], o + [0, -.08, .015]], [.03, .024, .004], 8, .6, (0, 0, 1), n=6)
-        f.mesh(m, ('#b8b0a0', 'hair'), 'head', S=face.shapes(m[0], jaw=1., only=('aa', 'jaw', 'oo', 'ee')))
-    f.cran = (at(0, .01, -.07), V(.078, .095, .1)); f.set_eye(eye)
-    sockets(f, face)
-    return face
-
-
 def dink_(chief=False):
-    f = behead(Person(MAN), ['aa', 'oo', 'ee', 'blink', 'smile', 'frown', 'sad', 'wide', 'jaw', 'gaze'])
-    gnome_face(f, '#a07450' if not chief else '#96704e', old=chief)
-    col, col2 = ('#5e2c14', '#b06a30') if not chief else ('#5a1a14', '#d09a40')
-    kind = 'silk'
+    f = person(MAN, 'Female_Adult_02' if chief else 'Female_Adult_05', hair='#2a1a12', face=dict(skin='#c08a64', k=.5, ruddy=.5),
+               morph=dict(cheek=.8, eyes=.5, bulb=.3, face=-.6, chin=-.3) if not chief else dict(cheek=.6, eyes=.4, bulb=.5, nose=.3, face=-.4))
+    f.hair = None; f.strip(); f.scalp('#2a1a12', 1., .012)
+    f.makeup('#a04a40', .4, .5)
+    col, col2 = ('#5c2a16', '#a85a2c') if not chief else ('#6a2a14', '#c07a34')
+    kind = 'lame'
     t = f.cloth(.3)
-    b = brocade(t.pu, t.pv, .1); t.put(t.all, mixc(col, col2, b * .7), kind, h=b * .002)
-    t.put(t.hands, '#4a2c18', 'leather'); t.put(t.feet, '#3a2414', 'leather')
-    f.inflate(.012, TORSO + ARMS)
-    trim = (lambda q: q.put(np.maximum(sstep(.14, .13, q.y), line(q.x, .025) * (q.z > 0)), GOLD, 'gold', h=.003)) if chief else None
-    f.gown(lame(col, col2, fn=trim), kind, f.hy + .22, .06, .17, .3, 9, .03, rows=10, cols=36, follow=.75, sway=.4)
+    lame_on(t, t.all, col, col2)
+    t.put(t.hands, '#3a2418', 'leather'); t.put(t.feet, '#2e1c12', 'leather')
+    f.neckline(col, .0, .02)
+    f.inflate(.015, TORSO + ARMS)
+    trim = (lambda q: q.put(np.maximum(sstep(.15, .14, q.y), line(q.x, .03) * (q.z > 0)), GOLD, 'gold', h=.003)) if chief else None
+    f.gown(lame(col, col2, trim), kind, f.hy + .22, .05, .17, .3, 9, .03, rows=11, cols=40, follow=.75, sway=.4)
     f.hide_legs(.25)
-    f.girdle('#2e1a0e' if not chief else GOLD, f.hy + .2, .04, GOLD if chief else None, 'leather' if not chief else 'gold', .015)
-    sw = f.swatch(col, kind, pattern='brocade')
-    bell_sleeves(f, sw, 2.0, .015)
-    if chief: cuffs(f, GOLD, 'gold', .06, .018, 2.0)
-    f.mantle(lame(col, col2), kind, .12, 1.0, .02, .0, rows=6, cols=28, trim=((GOLD, 'gold'), .01) if chief else None)
-    H = .32 if chief else .24
-    G = pointed_hood(f, lame(col, col2), kind, H, .72, trim=(GOLD, 'gold') if chief else (shade(col, 1.3), kind))
+    tie_belt(f, GOLD if chief else '#3a2014', f.hy + .2, 'gold' if chief else 'cloth', .25)
+    sw = f.swatch('#8a4a24' if chief else '#7a3e20', kind, pattern='folds')
+    bell_sleeves(f, sw, 2.2, .018)
+    if chief: cuffs(f, GOLD, 'gold', .06, .02, 2.2)
+    f.mantle(lame(col, col2), kind, .1, 1.0, .018, .0, rows=7, cols=30, trim=((GOLD, 'gold'), .012) if chief else None,
+             mod=lambda t, A: .006 * np.sin(A * 9) * t)
+    f.turtle('#4a2414', .05, 'cloth', .012, False)
+    G = pointed_hood(f, lame(col, col2), kind, .3 if chief else .24, trim=(GOLD, 'gold') if chief else sw)
     if chief:
-        f.chain_of_office(GOLD, 7, .16, .018, .045)
-        tip = G[0, 0]
-        f.mesh(geo.ball(tip, .028, 10, 8), (GOLD, 'gold'))
-        f.mesh(geo.tube([tip, tip + [0, .03, -.07], tip + [0, -.08, -.15]], [.01, .02, .035], 6, n=6), ('#c02030', 'silk'), sway=lambda P: sstep(tip[2], tip[2] - .15, P[:, 2]))
-    f.prop = dict(head=1.4, legs=.62, torso=.8, arms=.75, width=.95, depth=1.1, thick=1.15, hands=1.2, neck=.7)
-    f.meta.update(style='dink', hover=.1)
+        f.chain_of_office(GOLD, 7, .16, .02, .05)
+        f.mesh(geo.ball(G[0, 0], .03, 10, 8), (GOLD, 'gold'))
+    f.prop = dict(head=1.35, legs=.62, torso=.8, arms=.75, width=1., depth=1.1, thick=1.15, hands=1.2, neck=.7)
+    f.meta.update(style='dink', hover=.02)
     return f
 
 
-@role('dink', .5, lod=.25)
+@role('dink', .5, lod=.25, lean=1)
 def dink(): return dink_()
 
 

@@ -37,7 +37,8 @@ MAT = {'plain': (0, .6, .4), 'cloth': (1, .88, .3), 'leather': (2, .5, .5), 'fur
        'flesh': (22, .45, .5),     # thick translucent skin
        'rubber': (23, .55, .4),
        'mouth': (24, .4, .5),      # glows with speech
-       'gold': (25, .24, .6)}      # polished metal
+       'gold': (25, .24, .6),      # polished metal
+       'lame': (26, .45, .6)}      # crinkled metallic cloth full of glitter
 TORSO = ('hips', 'spine', 'chest', 'chest2', 'clavL', 'clavR')
 ARMS = ('uaL', 'faL', 'uaR', 'faR')
 LEGS = ('thL', 'shL', 'thR', 'shR')
@@ -746,7 +747,7 @@ class Fig:
             hgt = n2 * .3; v = 1 + hgt * .03; bump = .08; gl = gl + n2 * .08
         elif kind in ('lamp', 'lamp2', 'glow', 'screen', 'mouth'):
             hgt = n2 * 0; v = 1 + hgt; bump = 0
-        elif kind == 'sparkle':
+        elif kind in ('sparkle', 'lame'):
             hgt = n1 + n3 * .5; v = 1 + hgt * .15; bump = 1.; gl = gl + n1 * .2
         elif kind == 'velvet':
             hgt = n2 * .8 + n3 * .4; v = 1 + hgt * .08; bump = .3
@@ -1509,23 +1510,42 @@ def delta(a):
 def simplify_index(P, UV, I, share):
     """A coarser index over the same vertices, for crowds and distance."""
     import fast_simplification
-    F = I.reshape(-1, 3)
-    idx, inv = weld(P); V = P[idx]; W = inv[F]
+    F = np.asarray(I).reshape(-1, 3)
+    used = np.unique(F)
+    # weld only the solid surface
+    _, first, inv0 = np.unique(np.round(P[used] * 2000).astype(np.int64), axis=0, return_index=True, return_inverse=True)
+    inv = np.full(len(P), -1); inv[used] = inv0.ravel(); V = P[used[first]].astype(np.float32); W = inv[F]
     ok = (W[:, 0] != W[:, 1]) & (W[:, 1] != W[:, 2]) & (W[:, 0] != W[:, 2])
-    _, _, col = fast_simplification.simplify(V.astype(np.float32), W[ok].astype(np.int32), target_reduction=1 - share, return_collapses=True)
-    _, _, mp = fast_simplification.replay_simplification(V.astype(np.float32), W[ok].astype(np.int32), col)
+    F, W = F[ok], W[ok].astype(np.int32)
+    _, _, col = fast_simplification.simplify(V, W, target_reduction=1 - share, return_collapses=True)
+    Q, _, mp = fast_simplification.replay_simplification(V, W, col)
     G = mp[W]
     keep = (G[:, 0] != G[:, 1]) & (G[:, 1] != G[:, 2]) & (G[:, 0] != G[:, 2])
     F, G = F[keep], G[keep]
-    # each corner takes the vertex of its cluster nearest in texture space, so seams hold
-    grp = mp[inv]
-    order = np.argsort(grp, kind='stable'); starts = np.searchsorted(grp[order], np.arange(grp.max() + 2))
+    # islands of the texture: vertices joined through shared texture coordinates
+    _, uvi = np.unique(np.column_stack([inv[used], np.round(UV[used] * 4000)]).astype(np.int64), axis=0, return_inverse=True)
+    uvi = uvi.ravel(); key = np.full(len(P), -1); key[used] = uvi
+    A = key[np.asarray(I).reshape(-1, 3)]
+    e = np.concatenate([A[:, :2], A[:, 1:]])
+    nk = uvi.max() + 1
+    _, comp = connected_components(sparse.coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), (nk, nk)), directed=False)
+    isl = np.full(len(P), -1); isl[used] = comp[uvi]
+    # one point stands for each cluster, so that no cracks open; prefer points that sit on several islands
+    pairs = np.unique(np.column_stack([inv[used], isl[used]]), axis=0)
+    cover = np.bincount(pairs[:, 0], minlength=len(V))
+    cost = np.linalg.norm(V - Q[mp], axis=1) - .004 * np.minimum(cover, 3)
+    rep = np.full(len(Q), -1)
+    o = np.argsort(-cost); rep[mp[o]] = o
+    at = {}
+    for v in used[rep[mp[inv[used]]] == inv[used]]: at.setdefault(inv[v], []).append(v)
+    at = {k: np.array(v) for k, v in at.items()}
     out = F.copy()
     for t in range(len(F)):
         for k in range(3):
-            v, g = F[t, k], G[t, k]
-            cand = order[starts[g]:starts[g + 1]]
-            if len(cand) > 1: out[t, k] = cand[np.argmin(((UV[cand] - UV[v]) ** 2).sum(1) + ((P[cand] - P[v]) ** 2).sum(1) * .01)]
+            v = F[t, k]; cand = at[rep[G[t, k]]]
+            if len(cand) == 1: out[t, k] = cand[0]; continue
+            d = ((UV[cand] - UV[v]) ** 2).sum(1) + (isl[cand] != isl[v])
+            out[t, k] = cand[np.argmin(d)]
     return out.ravel()
 
 

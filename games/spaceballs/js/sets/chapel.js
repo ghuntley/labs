@@ -10,6 +10,8 @@ export const art = {
   guest: { px: 192, draw(c, w, h) { fill(c, w, h, '#f8f4e8'); c.fillStyle = '#ccc'; c.fillRect(w / 2, 0, 2, h); text(c, ['Guests', '', 'V.I.P.s', 'only'], w * 0.05, h * 0.1, w * 0.4, h * 0.8, { f: 'script', fill: '#334', size: 0.9 }); text(c, ['Gifts', 'non-', 'refundable'], w * 0.55, h * 0.15, w * 0.4, h * 0.7, { f: 'script', fill: '#822', size: 0.9 }); } },
   exitl: ink('BRIDES’ EMERGENCY EXIT', '#6a4a28', { f: 'serif', px: 512 }),
   again: ink('Welcome Back, Everyone', '#7a1424', { f: 'script', px: 768 }),
+  hymns: { px: 256, draw(c, w, h) { fill(c, w, h, '#3a2414'); text(c, 'HYMNS', w * 0.1, h * 0.05, w * 0.8, h * 0.16, { f: 'serif', fill: '#e0c070', size: 1 }); ['12', '345', '7', '404'].forEach((n, i) => { c.fillStyle = '#1c1008'; c.fillRect(w * 0.15, h * (0.27 + i * 0.17), w * 0.7, h * 0.14); text(c, n, w * 0.2, h * (0.28 + i * 0.17), w * 0.6, h * 0.12, { f: 'serif', fill: '#f4ecd8', size: 1 }); }); } },
+  notice: { px: 256, draw(c, w, h) { fill(c, w, h, '#a07a50'); [['BINGO', 'TOMORROW', '#f8f0d0'], ['LOST:', 'ONE GROOM', '#f8e080'], ['CAKE', 'TASTING', '#f0c8d0'], ['CHOIR', 'NEEDS TENORS', '#c8e0f0']].forEach(([a, b, col], i) => { c.save(); c.translate(w * (0.28 + (i % 2) * 0.44), h * (0.27 + (i >> 1) * 0.46)); c.rotate((i % 3 - 1) * 0.08); c.fillStyle = col; c.fillRect(-w * 0.19, -h * 0.18, w * 0.38, h * 0.36); text(c, [a, b], -w * 0.16, -h * 0.1, w * 0.32, h * 0.2, { fill: '#222', size: 1 }); c.fillStyle = '#c02020'; c.fillRect(-3, -h * 0.16, 6, 6); c.restore(); }); } },
   lock: sign(['THIS DOOR', 'IS NOW LOCKED'], { bg: '#f4ecd8', fg: '#a01818', f: 'marker', px: 256 }),
 };
 

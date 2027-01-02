@@ -957,13 +957,54 @@ class Person(Tailor, Wear, Fig):
         return Q
 
     def tache(s, col, w=.032, h=.011, thick=.006, droop=0., curl=0., gap=.004, kind='hair'):
-        m = s.rel('mouth'); top = s.rel('MNose')[1] - .016
-        def d(Q):
-            x, y = np.abs(Q[:, 0]), Q[:, 1]; t = x / w
-            lo = m[1] + gap - droop * t ** 2 + curl * sstep(.6, 1.1, t); hi = np.minimum(lo + h * (1.15 - .6 * t ** 2), top + .004 - .004 * (1 - t))
-            hi = np.maximum(hi, lo + h * .5)
-            return np.minimum.reduce([y - lo, hi - y, (w - x) * .7, Q[:, 2] - (m[2] - .04)])
-        return s.fuzz(d, col, thick, kind)
+        """A moustache swept as one soft band above the lip. It rides on the upper lip as a whole, so it bends without tearing."""
+        m, lip, cn = s.rel('mouth'), s.rel('MUpperLip'), s.rel('LMouthCorner'); top = s.rel('MNose')[1] - .016
+        c = np.repeat((s.hisle == 0) & s.hkeep, 3); T = (s.hP[c] - s.e0).reshape(-1, 3, 3)
+        near = (np.abs(T[:, :, 0]).min(1) < w + .02) & (np.abs(T[:, :, 1].mean(1) - lip[1]) < .05) & (T[:, :, 2].mean(1) > m[2] - .06)
+        D = dense(T[near].reshape(-1, 3), 5); tree = cKDTree(D[:, :2])
+        def z(x, y):
+            out = np.zeros(len(x))
+            for i, ids in enumerate(tree.query_ball_point(np.stack([x, y], 1), .0035)):
+                out[i] = D[ids if ids else tree.query([x[i], y[i]], 8)[1], 2].max()
+            return out
+        N = 41; u = np.linspace(-1, 1, N); t = np.abs(u); x = u * w
+        # the lower edge clears the lip in the middle and comes down toward the corners
+        edge = lip[1] + .0015 + (cn[1] - lip[1]) * np.clip(np.abs(x) / cn[0], 0, 1) ** 1.6
+        lo = np.maximum(m[1] + gap, edge) - droop * t ** 2 + curl * sstep(.6, 1.1, t)
+        hi = np.maximum(np.minimum(lo + h * (1.15 - .6 * t ** 2), top + .004 - .004 * (1 - t)), lo + h * .6)
+        mid, half = (lo + hi) / 2, (hi - lo) / 2 * np.sqrt(np.clip(1 - t ** 6, .02, 1))
+        mid = ndimage.gaussian_filter1d(mid, 1.2, mode='nearest')
+        zc = np.maximum(z(x, mid), np.maximum(z(x, mid - half * .6), z(x, mid + half * .6)) - .001)
+        zc = ndimage.gaussian_filter1d(ndimage.maximum_filter1d(zc, 5, mode='nearest'), 2., mode='nearest')
+        # motion of the skin beneath, one smooth value per slice
+        idx, _ = weld(s.hP[c]); Q, S = s.hP[c][idx] - s.e0, s.hS[c][idx]
+        drop = -S[:, s.shapes.index('jaw'), 1]; keep = (drop < drop.max() * .25) & (Q[:, 2] > m[2] - .035) & (np.abs(Q[:, 1] - lip[1]) < .04)
+        Q, S = Q[keep], S[keep]
+        probe = np.stack([x, np.maximum(mid, edge + .004), zc], 1)
+        d, i = cKDTree(Q).query(probe, 8); wt = 1 / (d + .003) ** 2; wt /= wt.sum(1, keepdims=True)
+        M = ndimage.gaussian_filter1d((S[i] * wt[..., None, None]).sum(1), 3., axis=0, mode='nearest')
+        for n, k in (('oo', .6), ('pout', .6), ('ch', .7)):
+            if n in s.shapes: M[:, s.shapes.index(n)] *= k
+        for n in ('smile', 'grin', 'ee', 'smirk'):
+            if n in s.shapes: M[:, s.shapes.index(n), 0] *= .6
+        # cross-section: a rounded band whose edges tuck into the skin
+        a = np.linspace(-1, 1, 9); th = thick * 1.15 * (.45 + .55 * np.sqrt(np.clip(1 - t ** 4, 0, 1)))
+        prof = np.cos(a * math.pi / 2) ** .7; prof[0] = prof[-1] = -.6
+        G3 = np.zeros((N, len(a), 3))
+        G3[..., 0] = x[:, None] + (u * .002)[:, None] * prof[None]
+        G3[..., 1] = mid[:, None] + half[:, None] * a[None] * 1.1
+        G3[..., 2] = zc[:, None] + th[:, None] * prof[None] - .0008 * np.abs(a)[None]
+        P, F, UV = geo.grid(G3 + s.e0)
+        P, F, UV = geo.outward((P, F, UV), s.e0 + [0, lip[1], m[2] - .06])
+        rng = np.random.default_rng(s.seed); st = rng.uniform(.9, 1.1, N)
+        C = hexc(col) * (st[:, None, None] * (.85 + .25 * np.clip(prof, 0, 1))[None, :, None])
+        s.mesh((P, F, UV), ('#ffffff', kind), 'head', col=np.clip(C.reshape(-1, 3), 0, 1), S=np.repeat(M * .9, len(a), 0))
+        # a shadow of hair on the skin around it
+        fx, fy, fz = s.fx, s.fy, s.fz
+        lo2, hi2 = np.interp(fx, x, mid - half), np.interp(fx, x, mid + half)
+        mk = span(fy, lo2, hi2, .0025) * sstep(w + .003, w - .002, np.abs(fx)) * sstep(m[2] - .04, m[2] - .03, fz) * s.fmask()
+        s.fpaint(mk * (noise(HS, 1., s.seed) * .2 + .8), col, .6, .4)
+        return P
 
     def goatee(s, col, w=.03, L=.05, thick=.01, full=False):
         m = s.rel('mouth')
