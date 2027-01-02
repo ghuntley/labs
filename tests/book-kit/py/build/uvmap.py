@@ -250,11 +250,14 @@ def _strips(P, I, maxlen, out_e, out_t, out_I, fill):
         if L[1] < L[k]: k = 1
         if L[2] < L[k]: k = 2
         a, b, c = I[f, k], I[f, (k + 1) % 3], I[f, (k + 2) % 3]   # a-b short, c apex
-        n = int(math.ceil(max(L[(k + 1) % 3], L[(k + 2) % 3]) / maxlen - 1e-6))
+        n = min(200, int(math.ceil(max(L[(k + 1) % 3], L[(k + 2) % 3]) / maxlen - 1e-3)))
         m = int(math.ceil(L[k] / maxlen - 1e-6))
         if n <= 1:
             if fill: out_I[nt, 0] = I[f, 0]; out_I[nt, 1] = I[f, 1]; out_I[nt, 2] = I[f, 2]
             nt += 1; continue
+        if m > 1 and n > 3 * m:
+            # long but not thin: cut into strips now; the strips are refined on the next pass
+            m = 1
         if m <= 1:
             pa, pb = a, b
             for i in range(1, n):
@@ -269,6 +272,7 @@ def _strips(P, I, maxlen, out_e, out_t, out_I, fill):
             nt += 1
         else:
             # broad triangle: barycentric grid of n x n
+            n = max(m, int(round(math.sqrt(n * m * 1.0) * 1.1)))
             base = nv
             for i in range(n + 1):
                 for j in range(n + 1 - i):
@@ -287,7 +291,7 @@ def _strips(P, I, maxlen, out_e, out_t, out_I, fill):
     return nv, nt
 
 
-def tessellate_strips(P, attrs, I, maxlen):
+def tessellate_strips(P, attrs, I, maxlen, passes=3):
     """Subdivide so that no edge is much longer than maxlen. Slivers become strips; cost grows linearly with length."""
     P = np.asarray(P, np.float64); I = np.asarray(I, np.int64)
     z = np.zeros((1, 2), np.int64); nv, nt = _strips(P, I, maxlen, z, np.zeros(1), np.zeros((1, 3), np.int64), False)
@@ -304,4 +308,5 @@ def tessellate_strips(P, attrs, I, maxlen):
     P2 = ext(P); A2 = [ext(np.asarray(a, np.float64)) for a in attrs]
     key = np.round(np.hstack([P2 * 1e4] + [a[:, :3] * 1e3 for a in A2[:2]]), 0).astype(np.int64)
     _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
-    return P2[first], [a[first] for a in A2], inv.ravel()[J]
+    P2, A2, J = P2[first], [a[first] for a in A2], inv.ravel()[J]
+    return tessellate_strips(P2, A2, J, maxlen, passes - 1) if passes > 1 else (P2, A2, J)

@@ -46,12 +46,12 @@ export async function install(engine, options = {}) {
   const texSeen = new Set();
 
   // ------------------------------------------------------------ materials
-  async function textures(p, dir, repeat = false) {
+  async function textures(p, dir, repeat = false, caps = null) {
     const o = { ...p }, max = Math.min(tier(TUNING.texMaxPx, engine.q), options.maxTex || 4096);
     await Promise.all(TEX.map(async k => {
       if (typeof p[k] !== 'string') return;
       if (engine.q.level === 0 && k === 'normalMap') { delete o[k]; return; }
-      const path = join(dir, p[k]), t = await assets.texture(path, { srgb: k === 'map' || k === 'emissiveMap', repeat, max });
+      const path = join(dir, p[k]), t = await assets.texture(path, { srgb: k === 'map' || k === 'emissiveMap', repeat, max: Math.min(max, caps?.get(p[k]) || max) });
       if (!texSeen.has(t)) { texSeen.add(t); stats.texBytes += (t.image?.width || 0) * (t.image?.height || 0) * 5.33; }
       o[k] = t;
     }));
@@ -74,12 +74,13 @@ export async function install(engine, options = {}) {
         if (s) return s.material(id, { ...params, ...(extra.bake ? { bake: extra.bake } : {}) });
         return engine.material('prop', { color: params.avg || params.recolor || [0.45, 0.43, 0.4], roughness: params.rough ?? 0.7, metalness: params.metal ?? 0, bake: extra.bake, vertexColors, ...extra.more });
       }
-      const p = await textures(params, dir, !!params.sizeM);
+      const p = await textures(params, dir, !!(params.sizeM || params.repeat), extra.caps);
       if (id === 'glass') p.kind = 'glass'; else if (id === 'emissive') p.kind = 'emissive'; else if (id === 'unlit') p.kind = 'unlit'; else if (id === 'foliage') p.kind = 'foliage';
+      if (p.tiled) p.mask = !!geom.attributes.mask;
       return engine.material('prop', { ...p, tangents, vertexColors, bake: extra.bake, tint: extra.tint, ...extra.more });
     }));
   }
-  const casts = g => !['glass', 'unlit', 'decal', 'backdrop'].includes(g.params?.kind) && g.params?.cast !== false;
+  const casts = g => !['glass', 'unlit', 'decal', 'backdrop', 'additive'].includes(g.params?.kind) && g.params?.cast !== false;
 
   // ------------------------------------------------------------ loading
   function resolve(q, seed) { const e = catalog.pick(q, seed ?? 0); return e ? e.id : typeof q === 'string' ? q : null; }
@@ -125,7 +126,7 @@ export async function install(engine, options = {}) {
     const root = new THREE.Group(); root.name = id;
     const inner = new THREE.Group(); root.add(inner);
     let mats = custom || r.mats, own = !!custom;
-    const geom = lodGeometry(r.geom, lodFor(r, 0, o.lod));
+    const geom = lodGeometry(r.geom, lodFor(r, o.pos ? engine.camera.position.distanceTo(new THREE.Vector3(...o.pos)) : 1, o.lod));
     const mesh = new THREE.Mesh(geom, matOf(mats)); mesh.name = id;
     mesh.castShadow = shadowOn(r, o); mesh.receiveShadow = o.receiveShadow ?? true; inner.add(mesh);
     let sockets = { ...(info.sockets || {}) };
@@ -284,7 +285,8 @@ export async function install(engine, options = {}) {
       engine.impl?.invalidate?.();
       return h;
     })();
-    h.then = (a, b) => h.ready.then(v => { h.then = undefined; return v; }).then(a, b);
+    // awaitable: drop `then` before resolving, or the promise would adopt the handle again
+    h.then = (a, b) => { h.then = undefined; return h.ready.then(a, b); };
     h.show = on => { root.visible = on; };
     h.dispose = () => { dead = true; pop?.dispose(); wear?.userData.dispose?.(); root.removeFromParent(); };
     return h;

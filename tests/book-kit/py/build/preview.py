@@ -62,7 +62,7 @@ def compile_light(L):
         ty = 3; b = A(L['to']) if 'to' in L else p + A(L.get('axis', (1, 0, 0))) * L.get('length', 1) / 2
         a = p if 'to' in L else p - (b - p); p = (a + b) / 2; u = (b - a) / 2
         if 'dir' in L: soft = 0.8
-    return [ty, *p, *c, rng, *d, rad, *u, co, *v, ci, fl, soft, near, 0]
+    return [ty, *p, *c, rng, *d, rad, *u, co, *v, ci, fl, soft, near, L.get('soft', 0.0 if t in ('rect', 'area') else 0.25)]
 
 
 @functools.lru_cache(256)
@@ -83,7 +83,7 @@ class World:
     def mat(s, mid, p, base, vis=False, tint=None):
         """-> (index or -1, uv scale)."""
         kind = p.get('kind', 'opaque')
-        if mid == 'glass' or kind in ('glass', 'decal', 'unlit', 'backdrop') or mid.startswith('glass'): return -1, 1.0
+        if mid == 'glass' or kind in ('glass', 'decal', 'unlit', 'backdrop', 'additive') or mid.startswith('glass'): return -1, 1.0
         key = (mid, json.dumps(p, sort_keys=True), base, vis, str(tint))
         if key in s.mk: return s.mk[key]
         tint = np.array(tint or (1, 1, 1), float); flags = 0; op = 1.0; em = np.zeros(3); etex = 0; t = -1; k = 1.0; metal = 0.0
@@ -97,8 +97,9 @@ class World:
             if e.get('cut'): op = 0.98; flags |= trace.M_TWO
             if p.get('side') == 'double': flags |= trace.M_TWO
             if p.get('scatter'): op = 1 - 0.4 * min(1, p['scatter'])
+            if p.get('sheer'): op = 0.25
         else:
-            alb = np.array(p.get('color', (1, 1, 1))) * tint; metal = p.get('metalness', 0) * (0.5 if p.get('ormMap') else 1)
+            alb = np.array(p.get('color', (1, 1, 1))) * tint; metal = 0.0 if p.get('custom') else p.get('metalness', 0) * (0.5 if p.get('ormMap') else 1)
             if p.get('map'): t = s.tex(os.path.normpath(os.path.join(base, p['map'])), lambda: _small(os.path.normpath(os.path.join(base, p['map']))))
             if kind in ('cutout', 'foliage') or p.get('alphaTest'): op = 0.98; flags |= trace.M_TWO
             if p.get('doubleSide'): flags |= trace.M_TWO
@@ -109,8 +110,11 @@ class World:
                     # emission shares the atlas with albedo: approximate with the mean of the emission map
                     em = em * _small(os.path.normpath(os.path.join(base, p['emissiveMap'])))[..., :3].mean((0, 1)) * 4 if p['emissiveMap'] != p.get('map') else em
                     etex = 1 if p['emissiveMap'] == p.get('map') else 0
+                if p.get('glaze'): em = em * p['glaze']
                 if vis or p.get('emit') is False: flags |= trace.M_VISONLY
             if p.get('cast') is False: flags |= trace.M_NOSHADOW
+            if p.get('transmission') and p.get('custom'): op = 1 - 0.6 * min(1, p['transmission'])
+            if p.get('sheer'): op = 0.25
         s.mats.append(trace.bmat(np.minimum(alb, 4), t, em, flags, op, 0.5, metal, etex)); s.mk[key] = (len(s.mats) - 1, k)
         return s.mk[key]
 
@@ -173,6 +177,19 @@ def _smooth(P, N, V, r, k=8):
     return (V[j] * w[..., None]).sum(1)
 
 
+def _inset(m, d):
+    """Vertices pulled a little into their own faces, so that samples at corners are not buried in neighbours."""
+    P = np.asarray(m.pos, float); I = np.asarray(m.idx); C = P[I].mean(1); acc = np.zeros_like(P); cnt = np.zeros(len(P))
+    for k in range(3): np.add.at(acc, I[:, k], C); np.add.at(cnt, I[:, k], 1)
+    v = (acc / np.maximum(cnt, 1)[:, None] - P) * (cnt > 0)[:, None]
+    return P + v * np.minimum(0.5, d / np.maximum(np.linalg.norm(v, axis=1), 1e-6))[:, None]
+
+
+def _grade(E, sat=1.0, wb=None):
+    if sat != 1.0: l = (E @ LUMW)[..., None]; E = np.maximum(l + (E - l) * sat, 0)
+    return E * wb if wb is not None else E
+
+
 def _rolloff(E, knee=6.0):
     l = E @ LUMW; over = np.maximum(l - knee, 0)
     return (E * np.where(l > knee, (knee + over / (1 + over / (knee * 2.5))) / np.maximum(l, 1e-6), 1.0)[..., None]).astype(np.float32)
@@ -187,7 +204,7 @@ def _rebase(m, prefix):
 def _through(mid, p): return float(p.get('transmission') or (p.get('scatter', 0) if mid != 'prop' else 0) or 0)
 
 
-def _unlit(mid, p): return mid in ('prop', 'standard') and p.get('kind') in ('emissive', 'unlit', 'glass', 'backdrop')
+def _unlit(mid, p): return mid in ('prop', 'standard') and p.get('kind') in ('emissive', 'unlit', 'glass', 'backdrop', 'additive')
 
 
 def _split(m, lit):
@@ -202,7 +219,7 @@ def _split(m, lit):
         I = m.idx; n = len(m); _, wid = geo.weld(m.pos, 1e-4); W = wid[I]
         G = coo_matrix((np.ones(len(I) * 2), (np.r_[W[:, 0], W[:, 1]], np.r_[W[:, 1], W[:, 2]])), shape=(n, n)); nc, comp = connected_components(G, directed=False)
         tc = comp[W[:, 0]]; ar = m.areas(); A_ = np.bincount(tc, ar, nc); C_ = np.bincount(tc, minlength=nc)
-        tiled = np.array([a != 'prop' for a, _ in m.materials])[tm]
+        tiled = np.array([a != 'prop' or bool(p.get('custom')) for a, p in m.materials])[tm]
         lm = ~un & tiled & (A_[tc] > 1.0) & (C_[tc] / np.maximum(A_[tc], 1e-6) < 150)
     return [m.subset(k) if k.any() else None for k in (lm, ~lm & ~un, un)]
 
@@ -217,6 +234,39 @@ def _tess(m, maxlen):
         d = {k: (np.round(v).astype(np.uint8) if m.a[k].dtype == np.uint8 else v) for k, v in zip(names, at)}
         d['nrm'] = norm(d['nrm']); out.append(kitgeo.Mesh(P, J, material=mid, params=p, **d))
     return kitgeo.merge(out)
+
+
+def _keep_groups(m, keep):
+    """The groups of m selected by `keep` (one bool per group), with their LODs."""
+    tm = m.tri_mat(); u = np.unique(m.idx[keep[tm]]); out = m.subset(keep[tm])
+    if not m.lods: return out
+    inv = np.full(len(m), -1, np.int64); inv[u] = np.arange(len(u))
+    for l in range(1, len(m.lods) + 1):
+        parts = [inv[t] for t, k in zip(m.split(l), keep) if k]
+        parts = [t[(t >= 0).all(1)] for t in parts]
+        out.lods.append(np.concatenate(parts)); out.lod_counts.append([len(t) for t in parts])
+    out.lod_err = list(m.lod_err); return out
+
+
+def _lods(m, prop):
+    """Exactly two reduced levels, so that merged scenery can thin out on slower devices."""
+    if not m.lods and len(m.idx) > 200:
+        if prop: kitgeo.make_lods(m, ratios=(0.45, 0.18), err=(0.02, 0.06), min_tris=80)
+        else: kitgeo.make_lods(m, ratios=(0.5, 0.25), err=(0.012, 0.04), min_tris=200, flags=kitgeo.ABSOLUTE)
+    m.lods, m.lod_counts = m.lods[:2], m.lod_counts[:2]
+    while len(m.lods) < 2:
+        m.lods.append(m.lods[-1] if m.lods else m.idx); m.lod_counts.append(m.lod_counts[-1] if m.lod_counts else list(m.counts))
+    m.lod_err = []; return m
+
+
+def _tex_sizes(folder, mats):
+    from PIL import Image
+    out = {}
+    for _, p in mats:
+        for k in ('map', 'normalMap', 'ormMap', 'emissiveMap'):
+            f = p.get(k)
+            if isinstance(f, str) and f not in out and os.path.exists(os.path.join(folder, f)): out[f] = list(Image.open(os.path.join(folder, f)).size)
+    return out
 
 
 def load(folder):
@@ -296,14 +346,15 @@ def bake(scene, folder, quality='draft', **over):
     jobs = []
     for m, rec in vls:
         # cloth lets light through, so it is lit on its own
-        tr = np.array([_through(a, p) for a, p in m.materials])[m.tri_mat()] > 0
-        if tr.any() and not tr.all(): jobs += [(m.subset(~tr), rec, cell, 40000), (m.subset(tr), rec, cell, 40000)]
-        else: jobs.append((m, rec, cell, 40000))
+        tr = np.array([(2 if p.get('sheer') else 1 if _through(a, p) else 0) for a, p in m.materials])[m.tri_mat()]
+        for k in np.unique(tr): jobs.append((m if (tr == k).all() else m.subset(tr == k), rec, cell, 40000))
     for it, m, info in insts:
-        ext = float(max(info.get('size', [1]))); jobs.append((m, it, float(np.clip(ext / 7, 0.06, 0.4)), int(np.clip(80 + ext * 150, 80, 600))))
+        ext = float(max(info.get('size', [1]))); c = float(np.clip(ext / 8, 0.05, 0.35))
+        if len(m.idx) < 3000 and ext > 0.5: m = _tess(m, c * 1.5)   # broad flat faces need samples between their corners
+        jobs.append((m, it, c, int(np.clip(120 + ext * 220, 120, 800))))
     pts, nrms, spans = [], [], []; n = 0
     for m, rec, c, mx in jobs:
-        sp, sn, la, lw = uvmap.light_points(m.pos, m.nrm, c, mx); pts.append(sp + sn * 0.012); nrms.append(sn); spans.append((n, len(sp), la, lw, c)); n += len(sp)
+        sp, sn, la, lw = uvmap.light_points(_inset(m, min(0.03, c * 0.4)), m.nrm, c, mx); pts.append(sp + sn * 0.008); nrms.append(sn); spans.append((n, len(sp), la, lw, c)); n += len(sp)
     if n:
         t = time.time(); VP, VN = np.concatenate(pts), np.concatenate(nrms)
         vo = B.surface(VP, VN, spp=max(24, spp // 2), dspp=max(8, dspp // 2)); vo = _fix(VP, VN, vo, vo[:, 11] > 0.4); log(f'{n} vertex samples, {time.time() - t:.0f}s')
@@ -313,32 +364,59 @@ def bake(scene, folder, quality='draft', **over):
             if k <= 0 or 'prop' in rec: continue
             q, nn = VP[s0:s0 + cnt], VN[s0:s0 + cnt]
             bo = B.surface(q - nn * 0.03, -nn, spp=max(24, spp // 2), dspp=8); E = bo[:, 0:3] + bo[:, 3:6]
-            if sun_: E = E + (bo[:, 10] * np.clip(-nn @ A(sun_['dir']), 0, 1) * 0.35)[:, None] * np.array(sun_['color']) * sun_['intensity']
-            vo[s0:s0 + cnt, 3:6] += E * 0.45 * k
+            if sun_: E = E + (bo[:, 10] * np.clip(-nn @ A(sun_['dir']), 0, 1) * 0.25)[:, None] * np.array(sun_['color']) * sun_['intensity']
+            vo[s0:s0 + cnt, 3:6] += E * 0.4 * k
     # ---- exposure
     b = A(D['bounds']); pr = (D.get('probes') or [dict(pos=[(b[0] + b[3]) / 2, b[1] + min(1.6, (b[4] - b[1]) / 2), (b[2] + b[5]) / 2], box=list(b))])[0]
     X = S.get('exposure', 'auto')
+    gx, gy, gz = np.meshgrid(np.linspace(b[0], b[3], 8)[1:-1], b[1] + np.array([0.6, 1.2, 1.8]), np.linspace(b[2], b[5], 8)[1:-1], indexing='ij')
+    po = B.probes(np.c_[gx.ravel(), gy.ravel(), gz.ravel()], spp=64, dspp=16); ok = po[:, 25] < 0.2
+    if ok.sum() <= 3: ok[:] = True
+    # partial chromatic adaptation, as eyes and cameras do indoors
+    mean = (po[ok, 0:3] + po[ok, 12:15]).mean(0) + 1e-6; wb = np.clip((mean @ LUMW / mean) ** S.get('whiteBalance', 0.5 if D.get('indoor') else 0.0), 0.7, 1.5)
+    sat = S.get('bounceSat', 0.75)
+    G = lambda E: _grade(E, sat, wb)
     if X == 'auto':
-        gx, gy, gz = np.meshgrid(np.linspace(b[0], b[3], 8)[1:-1], b[1] + np.array([0.6, 1.2, 1.8]), np.linspace(b[2], b[5], 8)[1:-1], indexing='ij')
-        po = B.probes(np.c_[gx.ravel(), gy.ravel(), gz.ravel()], spp=64, dspp=16); ok = po[:, 25] < 0.2
-        E = ((po[:, 0:3] + po[:, 12:15]) @ LUMW)[ok if ok.sum() > 3 else slice(None)]
+        E = ((po[:, 0:3] + po[:, 12:15]) @ LUMW)[ok]
         avg = 0.5 * math.exp(np.mean(np.log(np.maximum(E, 1e-4)))) + 0.5 * np.percentile(E, 75)
         X = float(np.clip(S.get('exposureKey', 0.16) / max(avg * 0.25 / math.pi, 1e-5), 0.05, 30))
     X *= 2 ** S.get('exposureBias', 0)
     log(f'gain {X:.2f}')
     pk = kitpack.Pack(**{k: v for k, v in meta.items() if k not in ('meshes', 'instances', 'surfaces')})
-    baked = dict(gain=X, exposure=1.0, emitGain=S.get('emitGain', 1.0)); out = []
-    knee = S.get('knee', 6.0)
+    baked = dict(gain=X, exposure=1.0, emitGain=round(float(S.get('emitGain', np.clip(X, 0.5, 8) ** S.get('emitFollow', 0.6))), 3), viewGain=S.get('viewGain', 1.0)); out = []
+    knee = S.get('knee', 5.0)
+    # coarse irradiance volume for anything moving through the set
+    ext = b[3:] - b[:3]; step = max(S.get('volStep', 0.6), float(np.prod(ext) / 1500) ** (1 / 3)); dims = np.maximum(2, np.ceil(ext / step).astype(int))
+    st = ext / dims; lo = b[:3] + st / 2
+    gz, gy, gx = np.meshgrid(*[lo[i] + np.arange(dims[i]) * st[i] for i in (2, 1, 0)], indexing='ij')
+    GP = np.c_[gx.ravel(), gy.ravel(), gz.ravel()]; go = B.probes(GP, spp=96, dspp=16)
+    go = _fix(GP, np.zeros_like(GP), go, go[:, 25] > 0.25)
+    # Local adaptation, as eyes and interior photographers do: dim corners open up and bright ones hold back,
+    # while shading within each region keeps its contrast.
+    comp = S.get('compress', 0.35 if D.get('indoor') else 0.0)
+    adapt = lambda P: np.ones((len(P), 1), np.float32)
+    if comp > 0:
+        lvl = ((go[:, 0:3] + go[:, 12:15]) @ LUMW).reshape(dims[2], dims[1], dims[0])
+        lvl = np.exp(ndimage.gaussian_filter(np.log(np.maximum(lvl, 1e-5)), 1.0, mode='nearest'))
+        ref = float(np.exp(np.mean(np.log(lvl))))
+        gainv = np.clip((lvl / ref) ** -comp, 0.6, 2.5)
+        def adapt(P):
+            c = ((np.asarray(P) - lo) / st)[:, ::-1].T
+            return ndimage.map_coordinates(gainv, c, order=1, mode='nearest')[:, None].astype(np.float32)
 
+    seen = []
     def emit(m, rec, lit):
+        seen.extend(m.materials)
         r = dict(id=rec.get('id') or rec.get('prop'), lit=lit, geo=kitgeo.encode(pk, m, key=f'm{len(out)}', bits={'bakeLight': 14, 'bakeDir': 8}))
         if rec.get('detail'): r['detail'] = rec['detail']
+        if rec.get('cast') is False: r['cast'] = False
         out.append(r)
 
     if R:
         g, rs, o = R; valid = o[:, 11] < 0.25; ok = valid if valid.any() else np.ones(len(valid), bool)
         mask = rs['img'](ok.astype(np.float32)) > 0
-        Dd, Ii, dv = o[:, 0:3] * X, o[:, 3:6] * X, o[:, 6:9] / np.maximum(o[:, 9:10], 1e-6)
+        ad = adapt(rs['P'] + rs['N'] * 0.3)
+        Dd, Ii, dv = _grade(o[:, 0:3] * X, 1, wb) * ad, G(o[:, 3:6] * X) * ad, o[:, 6:9] / np.maximum(o[:, 9:10], 1e-6)
         if ok.sum() > 64:
             P, N = rs['P'][ok].astype(np.float32), rs['N'][ok].astype(np.float32); tx = np.maximum(np.linalg.norm(rs['Tu'][ok], axis=1), np.linalg.norm(rs['Tv'][ok], axis=1)).astype(np.float32)
             tx = np.clip(tx, 0.01, 4 * np.median(tx)); Jn = uvmap.neighbours(P, N, tx, 32)
@@ -352,45 +430,57 @@ def bake(scene, folder, quality='draft', **over):
     groups = {}
     sun = D.get('sun')
     for (m, rec, c, mx), (s0, cnt, la, lw, _) in zip(jobs, spans):
-        o = vo[s0:s0 + cnt]; E = (o[:, 0:3] + o[:, 3:6]) * X; dv = o[:, 6:9] / np.maximum(o[:, 9:10], 1e-6)
+        o = vo[s0:s0 + cnt]; E = (_grade(o[:, 0:3] * X, 1, wb) + G(o[:, 3:6] * X)) * adapt(VP[s0:s0 + cnt]); dv = o[:, 6:9] / np.maximum(o[:, 9:10], 1e-6)
+        if 'prop' in rec and cnt > 8:
+            # samples wedged between touching parts read black; lift them toward the prop's own level
+            l = E @ LUMW; floor_ = np.percentile(l, 60) * S.get('lift', 0.3); E = E + (np.maximum(floor_ - l, 0) / max(l.mean(), 1e-6))[:, None] * E.mean(0)
         V = _smooth(VP[s0:s0 + cnt], VN[s0:s0 + cnt], np.c_[E, dv, o[:, 10]], c * 1.2)
         V = V[la[:, 0]] * (1 - lw[:, None]) + V[la[:, 1]] * lw[:, None]
-        m = m.copy(); m.lods, m.lod_counts, m.lod_err = [], [], []; m.meta = {}; m.sockets = {}
+        m = m.copy(); m.meta = {}; m.sockets = {}
         m['bakeLight'] = np.c_[_rolloff(V[:, :3], knee), V[:, 6] if sun else np.ones(len(V))].astype(np.float32); m['bakeDir'] = V[:, 3:6].astype(np.float32)
         if rec.get('tint'):
             m.materials = [(a, dict(p, color=r3(np.array(p.get('color', (1, 1, 1))) * rec['tint'], 3))) for a, p in m.materials]
         # unlit parts of props join the glow mesh so that they neither cast shadows nor need light
-        tm = m.tri_mat(); un = np.array([_unlit(a, p) for a, p in m.materials])[tm]
+        ug = np.array([_unlit(a, p) for a, p in m.materials]); un = ug[m.tri_mat()]
         if un.any():
             nls.append((m.subset(un), rec))
             if un.all(): continue
-            m = m.subset(~un)
-        groups.setdefault((rec.get('detail', 0), 'tan' in m.a), []).append(m)
-    for (lvl, tg), ms in sorted(groups.items()): emit(kitgeo.merge(ms), dict(id=f'props{lvl}{"t" if tg else ""}', detail=lvl), 'vertex')
+            m = _keep_groups(m, ~ug)
+        sheer = all(p.get('sheer') for _, p in m.materials)
+        groups.setdefault((rec.get('detail', 0), 'tan' in m.a, sheer), []).append(_lods(m, 'prop' in rec))
+    for (lvl, tg, sheer), ms in sorted(groups.items()): emit(kitgeo.merge(ms), dict(id=f'props{lvl}{"t" if tg else ""}{"s" if sheer else ""}', detail=lvl, cast=not sheer), 'vertex')
     if sun: baked['sunVis'] = True
-    if nls: emit(kitgeo.merge([m for m, _ in nls]), dict(id='glow'), 'none')
+    block = []
+    for i, (m, rec) in enumerate(list(nls)):
+        gz = np.array([bool(p.get('glaze')) for _, p in m.materials])[m.tri_mat()]
+        if gz.any(): block.append(m if gz.all() else m.subset(gz)); nls[i] = (None if gz.all() else m.subset(~gz), rec)
+    nls = [x for x in nls if x[0] is not None]
+    if nls: emit(kitgeo.merge([m for m, _ in nls]), dict(id='glow', cast=False), 'none')
+    if block: emit(kitgeo.merge(block), dict(id='glazing', cast=True), 'none'); out[-1]['blocker'] = True   # stained glass stops the sun
     # ---- probe and sky
     pano = B.pano(pr['pos'], 256, 128, 24 if quality != 'final' else 64)
-    pano = trace.denoise(np.minimum(pano, 60 / max(X, 0.05))) * X
+    pano = G(trace.denoise(np.minimum(pano, 30 / max(X, 0.05))) * X)
+    # windows in the probe should reflect about as brightly as they are shown
+    pano = _rolloff(pano, S.get('probeKnee', 1.5 if D.get('indoor') else 8.0))
     pk.add('probe', (enc(np.maximum(pano, 0)) * 255 + 0.5).astype(np.uint8))
     baked['probe'] = dict(w=256, h=128, pos=r3(pr['pos']), box=r3(pr.get('box') or b), scale=1)
     if sky is not None:
-        pk.add('sky', (enc(sky * X) * 255 + 0.5).astype(np.uint8)); baked['sky'] = dict(w=sky.shape[1], h=sky.shape[0], scale=1)
-    if sun: baked['sun'] = dict(sun, intensity=sun['intensity'] * X * S.get('sunGain', 1.0))
-    # coarse irradiance volume for anything moving through the set
-    ext = b[3:] - b[:3]; step = max(S.get('volStep', 0.6), float(np.prod(ext) / 1500) ** (1 / 3)); dims = np.maximum(2, np.ceil(ext / step).astype(int))
-    st = ext / dims; lo = b[:3] + st / 2
-    gz, gy, gx = np.meshgrid(*[lo[i] + np.arange(dims[i]) * st[i] for i in (2, 1, 0)], indexing='ij')
-    GP = np.c_[gx.ravel(), gy.ravel(), gz.ravel()]; go = B.probes(GP, spp=96, dspp=16)
-    go = _fix(GP, np.zeros_like(GP), go, go[:, 25] > 0.25)
-    pk.add('volSH', (go[:, 0:12] * X).astype(np.float32)); pk.add('volSun', go[:, 24].astype(np.float32))
+        sk = sky * X * wb
+        if D.get('indoor'): sk = _rolloff(sk, S.get('probeKnee', 1.5))
+        pk.add('sky', (enc(sk) * 255 + 0.5).astype(np.uint8)); baked['sky'] = dict(w=sky.shape[1], h=sky.shape[0], scale=1)
+    if sun:
+        si = sun['intensity'] * X * S.get('sunGain', 1.0)
+        baked['sun'] = dict(sun, color=r3(np.array(sun['color']) * wb), intensity=round(float(min(si, S.get('sunMax', 14.0))), 3))
+    pk.add('volSH', ((go[:, 0:12] + go[:, 12:24]).reshape(-1, 4, 3) * X * wb * adapt(GP)[:, :, None]).reshape(-1, 12).astype(np.float32)); pk.add('volSun', go[:, 24].astype(np.float32))
     baked['volume'] = dict(min=r3(lo), step=r3(st), dims=[int(v) for v in dims])
     used = {a for a in meta.get('surfaces', {})}
-    pk.meta.update(meshes=out, instances=[], baked=jclean(baked), surfaces={i: surfaces.export(i, folder, 1024) for i in sorted(used)})
+    surf = {i: surfaces.export(i, folder, 1024) for i in sorted(used)}
+    pk.meta.update(meshes=out, instances=[], baked=jclean(baked), surfaces=surf)
     for i in used:   # replace the half-size copies written by save()
         f = f'{folder}/surf/{i}_o.webp'
         from PIL import Image
         if Image.open(f).width < 1024: os.remove(f); surfaces.export(i, folder, 1024)
+    pk.meta['baked']['textures'] = _tex_sizes(folder, seen + [('', r) for r in surf.values()])
     pk.save(os.path.join(folder, 'scene.bin'), 6)
     log(f'done in {time.time() - t0:.0f}s -> {folder}/scene.bin')
     return os.path.join(folder, 'scene.bin')

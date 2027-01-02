@@ -33,8 +33,17 @@ def grade(c, sat=1.0, gain=1.0, tint=None, lo=0.02, hi=0.85):
     return lin2srgb(np.clip(l, lo * 0.5, hi))
 
 
+def _dye(c, color, lo=0.35, hi=1.0):
+    """Re-dye the texels whose brightness lies in lo..hi (upholstery, say), keeping their weave and shading."""
+    l = c @ np.float32([0.3, 0.59, 0.11]); w = np.clip((l - lo) / 0.08, 0, 1) * np.clip((hi - l) / 0.08, 0, 1) if hi < 1 else np.clip((l - lo) / 0.08, 0, 1)
+    if w.sum() < 10: return c
+    L = srgb2lin(c); lum = L @ np.float32([0.2126, 0.7152, 0.0722]); mu = float((lum * w).sum() / w.sum())
+    d = lin2srgb(np.clip(lin(color) * (lum / max(mu, 1e-3))[..., None], 0, 0.9))
+    return (c * (1 - w[..., None]) + d * w[..., None]).astype(np.float32)
+
+
 def load(id, src, tris=4000, res=1024, only=None, drop=None, yaw=0.0, scale=1.0, mount='floor', height=None, glass=True, emit=None,
-         tint=None, sat=1.0, gain=1.0, rough=None, metal=None, foliage=False, pitch=0.0, roll=0.0, origin=None, swap=None, flames=None, **_):
+         tint=None, sat=1.0, gain=1.0, rough=None, metal=None, foliage=False, pitch=0.0, roll=0.0, origin=None, swap=None, flames=None, arrange=None, dye=None, glow=None, **_):
     ph = None
     if src.startswith(('polyhaven:', 'ph:')):
         ph = src.split(':', 1)[1]; path = sources.ph_model(ph, '2k' if res > 1024 else '1k')
@@ -42,6 +51,15 @@ def load(id, src, tris=4000, res=1024, only=None, drop=None, yaw=0.0, scale=1.0,
     parts, mats = gltf.read(path)
     if only: parts = [p for p in parts if re.search(only, p['name']) or re.search(only, p['top'] or '')]
     if drop: parts = [p for p in parts if not (re.search(drop, p['name']) or re.search(drop, mats[p['mat']]['name']))]
+    if arrange:
+        # compose a group from separate pieces of one source: [(pattern, x, y, z, yaw degrees)]
+        made = []
+        for pat, x, y, z, a in arrange:
+            ps = [p for p in parts if re.search(pat, p['name'])]
+            Q = np.concatenate([p['P'] for p in ps]); lo_, hi_ = Q.min(0), Q.max(0)
+            F = geo.xf(x, y, z, math.radians(a)) @ geo.T(-(lo_[0] + hi_[0]) / 2, -lo_[1], -(lo_[2] + hi_[2]) / 2)
+            made += [dict(p, P=geo.tp(F, p['P']), N=geo.td(F, p['N'])) for p in ps]
+        parts = made
     if not parts: raise ValueError(f'{id}: nothing selected in {src}')
     total = sum(len(p['I']) for p in parts)
     if foliage: total = max(1, sum(len(p['I']) for p in parts if mats[p['mat']]['mode'] != 'OPAQUE'))
@@ -122,6 +140,11 @@ def load(id, src, tris=4000, res=1024, only=None, drop=None, yaw=0.0, scale=1.0,
             if a is not None and a.min() > 0.9: a = None
         e = load_img(m['e'], 'RGB', S) if m['e'] else None
         c = grade(c, sat, gain, tint)
+        if dye: c = _dye(c, *dye)
+        if glow:
+            # pale, matte texels (lampshades) glow from within
+            l = c.mean(2); k = np.clip((l - glow[2]) / 0.15, 0, 1) * (orm[..., 2] < 0.3)
+            e = (lin2srgb(lin(glow[0])) * k[..., None]).astype(np.float32)
         if swap and re.search(swap[0], mn):
             from .bake import _image
             im = _image(swap[1]); c = cv2.resize(lin2srgb(im['c']), (S, S)); n = np.dstack([np.zeros((S, S, 2)), np.ones((S, S))]).astype(np.float32); orm[:] = (1, 0.6, 0)
@@ -131,7 +154,7 @@ def load(id, src, tris=4000, res=1024, only=None, drop=None, yaw=0.0, scale=1.0,
             if (uv - sh).max() <= 1.01: uv -= sh
         tiled = uv.min() < -0.01 or uv.max() > 1.01
         km.uv = uv if tiled else np.clip(uv, 0, 1)
-        sets.append(dict(km=km, c=c, n=n, orm=orm, a=a, e=e, tiled=tiled, two=m['two'], es=max(m['em']) * m.get('estr', 1) if e is not None else 0))
+        sets.append(dict(km=km, c=c, n=n, orm=orm, a=a, e=e, tiled=tiled, two=m['two'], es=glow[1] if glow else max(m['em']) * m.get('estr', 1) if e is not None else 0))
 
     # several opaque sets of one model share an atlas, so the prop stays one draw call
     packs = []

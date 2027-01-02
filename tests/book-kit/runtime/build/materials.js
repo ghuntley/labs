@@ -12,6 +12,8 @@ export function color(c, d = [1, 1, 1]) {
 }
 
 // Turns stored params into fields every MeshStandardMaterial-like class understands.
+export const gainOf = p => ((p.kind === 'unlit' || p.kind === 'backdrop') ? p.viewGain ?? p.gain ?? 1 : p.gain ?? 1);
+
 export function standardParams(p, q, hasTangents) {
   const kind = p.kind || 'opaque', lvl = q?.level ?? 3;
   const o = { color: color(p.color), roughness: p.roughness ?? 0.7, metalness: p.metalness ?? 0 };
@@ -57,9 +59,10 @@ export function plainMaterial(p, engine) {
   const kind = p.kind || 'opaque';
   const o = standardParams(p, engine.q, p.tangents);
   let m;
-  if (kind === 'unlit' || kind === 'backdrop') {
-    const c = color(p.emissive ?? p.color).multiplyScalar((p.emissiveIntensity ?? 1) * (p.gain ?? 1));
+  if (kind === 'unlit' || kind === 'backdrop' || kind === 'additive') {
+    const c = color(p.emissive ?? p.color).multiplyScalar((p.emissiveIntensity ?? 1) * gainOf(p));
     m = engine.material('unlit', { color: [c.r, c.g, c.b], map: p.map || null });
+    if (kind === 'additive') Object.assign(m, { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
     if (m.isMeshStandardMaterial || m.isMeshStandardNodeMaterial) { m.emissive = c; m.emissiveMap = p.map || null; m.map = null; m.color.setRGB(0, 0, 0); }
   } else {
     m = engine.material('standard', { ...o, color: [o.color.r, o.color.g, o.color.b], emissive: o.emissive && [o.emissive.r, o.emissive.g, o.emissive.b], bake: p.bake });

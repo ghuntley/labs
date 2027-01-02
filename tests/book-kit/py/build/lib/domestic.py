@@ -13,8 +13,8 @@ def S(id, src, role, tris=4000, res=1024, era='period midcentury modern', **k):
 S('armchair_leather', 'mid_century_lounge_chair', 'seat', 6000, 1024, 'midcentury modern', tags='armchair leather', themes='library office', name='Leather lounge chair')
 S('armchair_classic', 'ArmChair_01', 'seat', 5000, 1024, 'period', tags='armchair', themes='library throne', name='Upholstered armchair')
 S('sofa_leather', 'sofa_02', 'sofa', 3000, 1024, 'period midcentury modern', tags='leather chesterfield', themes='library office', scale=1.12, gain=1.6, tint='#ffd8c0', name='Leather chesterfield sofa')
-S('sofa_classic', 'sofa_03', 'sofa', 7000, 1024, 'period', tags='upholstered', themes='library', scale=0.85, sat=0.8, name='Upholstered parlour sofa')
-S('ottoman_leather', 'Ottoman_01', 'bench', 3000, 512, 'period midcentury modern', tags='ottoman leather', themes='library', scale=0.8, gain=1.4, name='Leather ottoman')
+S('sofa_classic', 'sofa_03', 'sofa', 7000, 1024, 'period', tags='upholstered', themes='library', scale=0.85, sat=0.85, gain=1.7, rough=0.8, name='Upholstered parlour sofa')
+S('ottoman_leather', 'Ottoman_01', 'bench', 3000, 512, 'period midcentury modern', tags='ottoman leather', themes='library', scale=0.8, gain=1.8, tint='#ffd0b0', rough=0.5, name='Leather ottoman')
 S('plant_tall', 'potted_plant_01', 'plant', 10000, 1024, 'any', tags='plant', themes='office', foliage=True, drop='pebbles', name='Tall potted plant')
 S('teapot_china', 'tea_set_01', 'vessel', 2500, 512, 'period midcentury', tags='teapot', mount='surface', only='teapot', name='China teapot')
 S('photo_frame', 'standing_picture_frame_01', 'clutter', 800, 512, 'period midcentury modern', tags='photo ornament', mount='surface', yaw=-90, glass=False, name='Standing photo frame')
@@ -32,27 +32,42 @@ S('vase_ceramic', 'ceramic_vase_01', 'vessel', 1500, 512, 'any', tags='vase orna
 S('clock_mantel', 'mantel_clock_01', 'clutter', 3000, 512, 'period midcentury', tags='clock ornament', themes='library', mount='surface', name='Mantel clock')
 S('basket_wicker', 'wicker_basket_02', 'container', 3000, 512, 'any', tags='basket', themes='market tavern', drop='lid', name='Wicker basket')
 
-WALNUT = lambda **k: M.wood('#5a3c28', 0.4, **{'tex': 'walnut', 'con': 0.7, **k})
+WALNUT = lambda **k: M.wood('#5e3c26', 0.45, **{'tex': 'figured', 'con': 0.9, **k})
 OAK = lambda **k: M.wood('#8a6440', 0.5, tex='oak', **k)
 
 
 @prop('bookcase_walnut', role='shelf', era='period midcentury', tags='wood bookcase', themes='library', res=1024, name='Walnut bookcase')
 def bookcase(g):
-    w, h, d = 1.2, 2.2, 0.36; m = WALNUT()
-    g.box(m, -w / 2, 0.08, -d / 2, w / 2, 0.1, d / 2)
-    g.box(m, -w / 2 + 0.01, 0, -d / 2, w / 2 - 0.01, 0.08, d / 2 - 0.02, bev=0.004)
+    """A library bookcase: moulded plinth, reeded pilasters, a dentilled cornice and nosed shelves."""
+    w, h, d = 1.2, 2.2, 0.36; m = WALNUT(); t = 0.035; zf = d / 2
+    # plinth
+    g.box(m, -w / 2 - 0.015, 0, -d / 2, w / 2 + 0.015, 0.09, zf + 0.015, bev=0.004)
+    K.moulding(g, m, w, d, 0.09, [(0.015, 0)] + [(0.015 - a, b) for a, b in K.ogee(0.015, 0.03, 4)[1:]], back=False)
+    g.box(m, -w / 2, 0.09, -d / 2, w / 2, 0.12, zf, bev=0)
+    top = h - 0.16
     for s in (-1, 1):
-        g.box(m, s * w / 2 - (0.03 if s > 0 else 0), 0.08, -d / 2, s * w / 2 + (0.03 if s < 0 else 0), h - 0.1, d / 2, bev=0.004)
-        for k in (-1, 0, 1): g.box(m, s * (w / 2 - 0.015) + k * 0.009 - 0.003, 0.2, d / 2, s * (w / 2 - 0.015) + k * 0.009 + 0.003, h - 0.2, d / 2 + 0.005, bev=0.002)
+        x0, x1 = sorted((s * w / 2, s * (w / 2 - t)))
+        g.box(m, x0, 0.12, -d / 2, x1, top, zf - 0.02, bev=0.003)
+        # pilaster on the front edge
+        px0, px1 = sorted((s * (w / 2 + 0.005), s * (w / 2 - 0.06)))
+        g.box(m, px0, 0.12, zf - 0.025, px1, top, zf + 0.005, bev=0.003)
+        g.box(m, px0 - 0.006, 0.12, zf - 0.025, px1 + 0.006, 0.24, zf + 0.014, bev=0.004)
+        g.box(m, px0 - 0.006, top - 0.07, zf - 0.025, px1 + 0.006, top, zf + 0.014, bev=0.004)
+        K.flutes(g, m, px0 + 0.008, px1 - 0.008, 0.28, top - 0.11, zf + 0.005, 3)
     for i in range(6):   # back boards
-        x = -w / 2 + 0.03 + i * (w - 0.06) / 6; g.box(m.shade(0.8), x + 0.001, 0.1, -d / 2, x + (w - 0.06) / 6 - 0.001, h - 0.1, -d / 2 + 0.012, bev=0.002)
-    ys = [0.1, 0.52, 0.92, 1.3, 1.68, h - 0.1]
+        x = -w / 2 + t + i * (w - 2 * t) / 6; g.box(m.shade(0.85), x + 0.001, 0.12, -d / 2, x + (w - 2 * t) / 6 - 0.001, top, -d / 2 + 0.012, bev=0.002)
+    ys = [0.12, 0.54, 0.93, 1.31, 1.68, top]
     for a, b in zip(ys[:-1], ys[1:]):
-        if a > 0.1: g.box(m, -w / 2 + 0.03, a - 0.025, -d / 2 + 0.012, w / 2 - 0.03, a, d / 2 - 0.005, bev=0.004)
-        g.top(-w / 2 + 0.04, -d / 2 + 0.03, w / 2 - 0.04, d / 2 - 0.02, a, b - a - 0.03)
-    g.box(m, -w / 2, h - 0.1, -d / 2, w / 2, h - 0.03, d / 2 + 0.01, bev=0.004)
-    K.moulding(g, m, w, d + 0.01, h - 0.1, [(0, 0), (0.012, 0.005), (0.015, 0.02), (0.03, 0.04), (0.045, 0.06), (0.05, 0.065), (0.05, 0.09), (0, 0.1)], z=0.005, back=False)
-    g.box(m, -w / 2 - 0.05, h - 0.02, -d / 2, w / 2 + 0.05, h, d / 2 + 0.06, bev=0.005)
+        if a > 0.12:
+            g.box(m, -w / 2 + t, a - 0.025, -d / 2 + 0.012, w / 2 - t, a, zf - 0.03, bev=0)
+            g.add(m, geo.cyl(0.015, w - 2 * t, 10, caps=''), T(-w / 2 + t, a - 0.014, zf - 0.03) @ Rz(-PI / 2))
+        g.top(-w / 2 + 0.065, -d / 2 + 0.03, w / 2 - 0.065, zf - 0.035, a, b - a - 0.03)
+    # frieze, dentils and cornice
+    g.box(m, -w / 2, top, -d / 2, w / 2, h - 0.03, zf + 0.01, bev=0.003)
+    K.moulding(g, m, w, d + 0.01, top, [(0, 0), (0.012, 0.004), (0.014, 0.012), (0, 0.018)], z=0.005, back=False)
+    K.dentils(g, m, -w / 2, w / 2, top + 0.05, zf + 0.01, 0.018, 0.012)
+    K.moulding(g, m, w, d + 0.01, top + 0.075, [(0, 0), (0.018, 0), (0.02, 0.01)] + [(0.02 + a, 0.01 + b) for a, b in K.ogee(0.035, 0.045, 6)[1:]] + [(0.06, 0.06), (0.06, 0.085), (0, 0.085)], z=0.005, back=False)
+    g.box(m, -w / 2 - 0.055, h - 0.02, -d / 2, w / 2 + 0.055, h, zf + 0.065, bev=0.003)
 
 
 @prop('table_coffee_oak', role='coffee_table', era='midcentury modern period', tags='wood', themes='office library', name='Oak coffee table')
@@ -70,23 +85,43 @@ def coffee_table(g):
     g.top(-w / 2 + 0.04, -d / 2 + 0.04, w / 2 - 0.04, d / 2 - 0.04, h)
 
 
+@prop('table_coffee_walnut', role='coffee_table', era='period classical', tags='wood', themes='library', name='Walnut coffee table')
+def coffee_table_period(g):
+    """Low table with a moulded top, two drawers, turned legs and a shaped undertier."""
+    m = WALNUT(); b = M.brass(); w, d, h = 1.15, 0.62, 0.46
+    K.moulded_top(g, m, w, d, 0.035, h - 0.035)
+    lx, lz = w / 2 - 0.07, d / 2 - 0.07
+    for sx in (-1, 1):
+        for sz in (-1, 1): K.leg(g, m, sx * lx, sz * lz, h - 0.035, 0.03, 'turned', block=0.26)
+    g.box(m, -lx, h - 0.14, -lz, lx, h - 0.035, lz - 0.01, bev=0.003)
+    for sx in (-1, 1):
+        x0, x1 = sorted((sx * 0.015, sx * (lx - 0.04)))
+        K.drawer(g, m, x0, h - 0.13, x1, h - 0.045, lz - 0.01, 0.015, b, 'knob')
+    g.box(m, -lx + 0.01, 0.12, -lz + 0.01, lx - 0.01, 0.14, lz - 0.01, bev=0.006)
+    g.top(-w / 2 + 0.04, -d / 2 + 0.04, w / 2 - 0.04, d / 2 - 0.04, h)
+
+
 @prop('desk_writing', role='desk', era='period midcentury', tags='wood', themes='library office', res=2048, name='Writing desk')
 def desk(g):
+    """Single-pedestal writing desk with a tooled leather top, bail handles and panelled sides."""
     m = WALNUT(); b = M.brass(); w, d, h = 1.4, 0.7, 0.76
-    K.slabtop(g, m, w, d, 0.035, h - 0.035, 0.012, 0.015)
-    g.box(M.leather('#2c3a2e', 0.7, con=0.6), -0.5, h - 0.001, -0.24, 0.5, h + 0.001, 0.26, bev=0)
-    # pedestal on the right, legs on the left
-    px0, px1 = w / 2 - 0.48, w / 2 - 0.04
-    g.box(m, px0, 0.1, -d / 2 + 0.04, px1, h - 0.035, d / 2 - 0.05)
-    for i, (a, c) in enumerate(((0.12, 0.36), (0.37, 0.55), (0.56, 0.71))):
-        g.box(m, px0 + 0.015, a, d / 2 - 0.05, px1 - 0.015, c, d / 2 - 0.03, bev=0.005); K.pull(g, b, (px0 + px1) / 2, (a + c) / 2, d / 2 - 0.03, 0.1, 0.022, 0.005)
-    g.box(m, -w / 2 + 0.06, h - 0.15, -d / 2 + 0.05, px0, h - 0.035, d / 2 - 0.06)
-    g.box(m, -w / 2 + 0.12, h - 0.14, d / 2 - 0.06, px0 - 0.04, h - 0.05, d / 2 - 0.045, bev=0.004)
-    for x in (-0.4, 0.0): K.knob(g, b, x, h - 0.095, d / 2 - 0.045, 0.012)
+    K.moulded_top(g, m, w, d, 0.035, h - 0.035)
+    g.box(M.leather('#4a2a20', 0.62, con=0.5, wear=0.2), -0.58, h - 0.002, -0.25, 0.58, h + 0.001, 0.25, bev=0)
+    g.decal('art:tooled', (0, h + 0.001, 0), (1.16, 0.5), normal=(0, 1, 0), up=(0, 0, -1), rough=0.4, metal=0.8, wear=0.5, depth=0.01)
+    px0, px1 = w / 2 - 0.5, w / 2 - 0.04; zf = d / 2 - 0.05
+    g.box(m, px0, 0.1, -d / 2 + 0.04, px1, h - 0.035, zf, bev=0.003)
+    K.moulding(g, m, px1 - px0, d - 0.09, 0.1, [(0, 0), (0.012, 0), (0.012, 0.012), (0, 0.025)], x=(px0 + px1) / 2, z=-0.005)
+    with g.at(px1, 0, -0.005, PI / 2): K.raised_panel(g, m, -0.26, 0.16, 0.26, h - 0.07, 0, 0.06, 0.012, 0.006)
+    with g.at(px0, 0, -0.005, -PI / 2): K.raised_panel(g, m, -0.26, 0.16, 0.26, h - 0.07, 0, 0.06, 0.012, 0.006)
+    for a, c in ((0.14, 0.37), (0.385, 0.56), (0.575, 0.71)):
+        K.drawer(g, m, px0 + 0.02, a, px1 - 0.02, c, zf, 0.018, b)
+    g.box(m, -w / 2 + 0.06, h - 0.15, -d / 2 + 0.05, px0, h - 0.035, zf - 0.01)
+    K.drawer(g, m, -w / 2 + 0.13, h - 0.14, px0 - 0.03, h - 0.048, zf - 0.01, 0.015, b)
     for z in (-1, 1):
-        K.leg(g, m, -w / 2 + 0.08, z * (d / 2 - 0.08), h - 0.035, 0.032, 'turned', block=0.16)
+        K.leg(g, m, -w / 2 + 0.08, z * (d / 2 - 0.08), h - 0.035, 0.034, 'turned', block=0.17)
         for x in (px0 + 0.05, px1 - 0.05): K.leg(g, m, x, z * (d / 2 - 0.1), 0.1, 0.04, 'bun')
-    g.box(m, -w / 2 + 0.08, 0.3, -d / 2 + 0.06, px0, h - 0.15, -d / 2 + 0.08)
+    with g.at(0, 0, -d / 2 + 0.07, PI): K.raised_panel(g, m, -px0, 0.28, w / 2 - 0.1, h - 0.15, 0, 0.07, 0.018, 0.008)
+    g.box(m, -w / 2 + 0.1, 0.28, -d / 2 + 0.07, px0, h - 0.15, -d / 2 + 0.08, bev=0)
     g.top(-w / 2 + 0.03, -d / 2 + 0.03, w / 2 - 0.03, d / 2 - 0.03, h + 0.001)
     g.socket('use', -0.2, 0, d / 2 + 0.3, fwd=(0, 0, -1))
 
@@ -95,18 +130,23 @@ def desk(g):
 def chair(g):
     m = WALNUT(wear=0.4); sh = 0.45
     K.slabtop(g, m, 0.44, 0.42, 0.03, sh - 0.03, 0.01, 0.04)
-    g.add(M.leather('#5a2e22', 0.5), K.soft(0.38, 0.04, 0.36, 0.018, 0.3), T(0, sh + 0.015, 0.01))
+    g.box(m, -0.19, sh - 0.08, -0.18, 0.19, sh - 0.03, 0.18, bev=0.004)
+    g.add(M.velvet('#5a2a24', con=0.5), K.soft(0.4, 0.05, 0.38, 0.022, 0.35, wrinkle=0.003), T(0, sh + 0.018, 0.01))
+    K.piping(g, M.cloth('#8a7048'), 0.4, 0.38, sh + 0.02, 0.03, 0.004)
     for s in (-1, 1):
-        K.leg(g, m, s * 0.18, 0.17, sh - 0.03, 0.02, 'turned')
-        g.tube(m, geo.spline([(s * 0.18, 0, -0.22), (s * 0.18, sh, -0.18), (s * 0.19, 0.92, -0.24)], 6), 0.018, 8)
-        g.rod(m, (s * 0.18, 0.16, -0.2), (s * 0.18, 0.16, 0.17), 0.01)
-    g.rod(m, (-0.18, 0.2, 0.17), (0.18, 0.2, 0.17), 0.01)
-    arc = [(x, 0, -0.235 - 0.03 * (1 - (x / 0.2) ** 2)) for x in np.linspace(-0.2, 0.2, 9)]
-    g.sweep(m, geo.rrect(0.022, 0.09, 0.008, 2), [(x, 0.87, z) for x, _, z in arc], closed=True)
-    g.sweep(m, geo.rrect(0.02, 0.03, 0.006, 2), [(x, 0.6, z + 0.03) for x, _, z in arc], closed=True)
-    for x in (-0.1, -0.035, 0.035, 0.1):
-        z = -0.235 - 0.03 * (1 - (x / 0.2) ** 2); g.rod(m, (x, 0.6, z + 0.03), (x, 0.84, z + 0.005), 0.008)
-    g.socket('seat', 0, sh + 0.03, 0.03)
+        K.leg(g, m, s * 0.18, 0.17, sh - 0.03, 0.022, 'turned', block=0.14)
+        g.tube(m, geo.spline([(s * 0.18, 0, -0.23), (s * 0.18, sh, -0.18), (s * 0.19, 0.95, -0.25)], 6), [0.014 + 0.006 * math.sin(i / 12 * PI) for i in range(13)], 10)
+        g.rod(m, (s * 0.18, 0.16, -0.21), (s * 0.18, 0.16, 0.17), 0.01)
+    g.rod(m, (-0.18, 0.2, 0.17), (0.18, 0.2, 0.17), 0.011)
+    arc = [(x, 0, -0.245 - 0.03 * (1 - (x / 0.2) ** 2)) for x in np.linspace(-0.2, 0.2, 9)]
+    g.sweep(m, geo.rrect(0.022, 0.08, 0.008, 2), [(x, 0.9, z) for x, _, z in arc], closed=True)
+    g.sweep(m, geo.rrect(0.02, 0.03, 0.006, 2), [(x, 0.58, z + 0.04) for x, _, z in arc], closed=True)
+    # vase-shaped splat
+    with g.at(0, 0.59, -0.215, pitch=-0.13):
+        half = geo.spline([(0.03, 0), (0.025, 0.06), (0.06, 0.14), (0.045, 0.22), (0.03, 0.28)], 4)
+        out = np.r_[half, (half * [-1, 1])[::-1]]
+        g.add(m, geo.extrude(out, 0.014, bev=0.004, z0=-0.007))
+    g.socket('seat', 0, sh + 0.04, 0.03)
 
 
 def _shade(g, y, r0, r1, h, col='#c8b898', e=0.9):
@@ -210,18 +250,18 @@ V('rug_persian', rug, 'rug', 2.8, 2.1, role='rug', era='period midcentury modern
 
 
 def _books(g, length, seed, old=False, hmax=0.27):
-    K.book_row(g, length, random.Random(seed), hmax, 0.2, old)
+    K.book_row(g, length, random.Random(seed), hmax, 0.2, old, lean=False)
 
 
-for i, L in enumerate((0.36, 0.48, 0.2)):
-    V(f'books_row_{i + 1}', _books, L, 10 + i, role='book', era='period midcentury modern', tags='books', themes='library office', mount='surface', res=512, weight=3, name='Row of books')
+for i, L in enumerate((0.36, 0.48, 0.2, 0.11, 0.28)):
+    V(f'books_row_{i + 1 if i < 3 else i + 3}', _books, L, 10 + i, role='book', era='period midcentury modern', tags='books', themes='library office', mount='surface', res=512, weight=3, name='Row of books')
 
 
 def _stack(g, n, seed, old=False, y=0.0):
     R = random.Random(seed)
     for i in range(n):
         t = R.uniform(0.025, 0.05); h = R.uniform(0.2, 0.27) * (1 - i * 0.02); w = h * 0.68
-        K.book_flat(g, w, h, t, R.randrange(16), None, old, R.uniform(-0.01, 0.01), y, R.uniform(-0.01, 0.01), R.uniform(-0.25, 0.25)); y += t
+        K.book_flat(g, w, h, t, R.randrange(32), None, old, R.uniform(-0.01, 0.01), y, R.uniform(-0.01, 0.01), R.uniform(-0.25, 0.25)); y += t
 
 
 V('books_stack', _stack, 3, 4, role='book', era='period midcentury modern', tags='books', themes='library office', mount='surface', res=512, name='Stack of books')
@@ -278,35 +318,40 @@ def sideboard(g):
     g.top(-w / 2 + 0.03, -d / 2 + 0.03, w / 2 - 0.03, d / 2 - 0.03, h)
 
 
-@prop('radiator_iron', role='fixture', era='period midcentury', tags='radiator', themes='office', place='wall', manual=True, tris=5000, name='Cast iron radiator')
+@prop('radiator_iron', role='fixture', era='period midcentury', tags='radiator', themes='office', place='wall', manual=True, res=1024, ao_in_albedo=0.1, bevel=0, ao=0.12, name='Cast iron radiator')
 def radiator(g):
-    m = M.paint('#b8b2a4', 0.5, 0.3); n = 14
+    """Two-column cast iron radiator: each section is a pair of rounded columns joined by headers."""
+    m = M.paint('#c4bdae', 0.5, 0.0, dirt=0.15, con=0.3, tex='paint'); n = 14; sp = 0.065
+    col = [(0.016, 0.14), (0.024, 0.18), (0.021, 0.26), (0.021, 0.58), (0.024, 0.66), (0.016, 0.7)]
+    sec = geo.join([geo.lathe([(0, 0.13)] + col + [(0, 0.71)], 8, angle=70).xf(T(0, 0, z) @ geo.Sc(1, 1, 1.5)) for z in (-0.05, 0.05)] +
+                   [geo.superellipsoid(0.05, 0.075, 0.19, 0.6, 0.6, 8, 6).move(0, y, 0) for y in (0.17, 0.67)])
     for i in range(n):
-        x = (i - (n - 1) / 2) * 0.065
-        for z in (-0.05, 0.05): g.add(m, geo.rbox(0.045, 0.56, 0.07, 0.02, 1), T(x, 0.42, z))
-        for y in (0.16, 0.68): g.add(m, geo.rbox(0.05, 0.07, 0.17, 0.02, 1), T(x, y, 0))
-        if i in (0, n - 1): g.box(m, x - 0.02, 0, -0.07, x + 0.02, 0.14, 0.07, bev=0.008)
-    for y in (0.16, 0.68): g.cyl(m, -n * 0.0325, y, 0, 0.025, n * 0.065, 10, axis='x')
-    g.pipe(M.brass(), [(n * 0.0325, 0.16, 0), (n * 0.0325 + 0.08, 0.16, 0), (n * 0.0325 + 0.08, 0, 0)], 0.014)
-    g.cyl(M.iron(), n * 0.0325 + 0.08, 0.16, 0, 0.008, 0.08, 8); g.cyl(M.wood('#3a2a20'), n * 0.0325 + 0.08, 0.24, 0, 0.03, 0.02, 12, bev=0.005)
+        x = (i - (n - 1) / 2) * sp; g.add(m, sec, T(x, 0, 0))
+        if i in (0, n - 1):
+            for z in (-0.06, 0.06): K.solid(g, m, x, 0, z, [(0.022, 0), (0.02, 0.02), (0.014, 0.07), (0.02, 0.15)], 10, 2)
+    for y in (0.17, 0.67): g.cyl(m, -n * sp / 2 - 0.01, y, 0, 0.024, n * sp + 0.02, 10, axis='x', bev=0.005)
+    e = n * sp / 2
+    g.pipe(m.shade(0.9), [(e, 0.17, 0), (e + 0.07, 0.17, 0), (e + 0.07, 0, 0)], 0.013)
+    g.cyl(M.brass(), e + 0.07, 0.15, 0, 0.02, 0.06, 10, bev=0.004); g.cyl(M.brass(), e + 0.07, 0.21, 0, 0.007, 0.05, 8)
+    g.cyl(M.wood('#3a2a20'), e + 0.07, 0.26, 0, 0.03, 0.018, 14, bev=0.006)
 
 
 @prop('lamp_desk', role='lamp', era='period midcentury', tags='banker brass', themes='library office', mount='surface', res=512, name="Banker's desk lamp")
 def lamp_desk(g):
     b = M.brass()
     K.solid(g, b, 0, 0, 0, [(0.08, 0), (0.08, 0.012), (0.05, 0.025), (0.015, 0.04), (0.01, 0.06)], k=3)
-    g.tube(b, geo.spline([(0, 0.05, 0), (0, 0.25, -0.01), (0, 0.36, -0.03), (0, 0.4, 0.02), (0, 0.39, 0.06)], 5), 0.008, 8)
+    g.tube(b, geo.spline([(0, 0.05, 0), (0, 0.25, -0.02), (0, 0.33, -0.03), (0, 0.36, -0.01), (0, 0.36, 0.015)], 5), 0.008, 8)
     # half-round green glass shade along x
     a = np.linspace(-0.15, PI + 0.15, 14); xs = np.linspace(-0.13, 0.13, 9)
     def shade(r):
         return np.array([[(x, 0.33 + math.sin(t) * r * (1 - 0.25 * (abs(x) / 0.13) ** 6), 0.07 + math.cos(t) * r * (1 - 0.25 * (abs(x) / 0.13) ** 6)) for t in a] for x in xs])
-    g.add(M.ceramic('#1c3a2a', 0.15, glow='#40a060', glow_e=0.06), geo.grid(shade(0.065), flip=True))
+    g.add(M.ceramic('#17301f', 0.22, glow='#50a060', glow_e=0.03), geo.grid(shade(0.065), flip=True))
     g.add(M.ceramic('#e0d8c0', glow='#ffc080', glow_e=1.2), geo.grid(shade(0.06)))
     for sx in (-1, 1):
-        c = geo.cap([(0.07 + math.cos(t) * 0.049, 0.33 + math.sin(t) * 0.049) for t in a]); g.add(M.ceramic('#1c3a2a', 0.15, two=True), c, T(sx * 0.13, 0, 0) @ Ry(-PI / 2))
+        c = geo.cap([(0.07 + math.cos(t) * 0.049, 0.33 + math.sin(t) * 0.049) for t in a]); g.add(M.ceramic('#17301f', 0.22, two=True), c, T(sx * 0.13, 0, 0) @ Ry(-PI / 2))
     g.rod(M.glow('#ffd8a0', 6), (-0.08, 0.345, 0.07), (0.08, 0.345, 0.07), 0.015, 8)
     g.rod(b, (0.05, 0.33, 0.08), (0.05, 0.22, 0.08), 0.0015, 4); g.ball(b, 0.05, 0.22, 0.08, 0.006, 6)
-    g.light('spot', (0, 0.33, 0.07), 2700, 3.0, dir=(0, -1, 0.1), angle=1.2, penumbra=0.6, radius=0.05, near=0.08); g.socket('light', 0, 0.34, 0.07)
+    g.light('spot', (0, 0.33, 0.07), 2700, 1.5, dir=(0, -1, 0.1), angle=1.2, penumbra=0.6, radius=0.05, near=0.08); g.socket('light', 0, 0.34, 0.07)
 
 
 @prop('table_side_walnut', role='side_table', era='period midcentury', tags='wood nightstand', themes='library', name='Walnut side table')
@@ -349,12 +394,51 @@ def tray(g):
     K.vessel(g, M.ceramic('#6a4a3a'), 0.12, 0.012, 0.04, [(0.03, 0), (0.04, 0.04), (0.028, 0.09), (0.032, 0.11)], 20, 0.004)
 
 
-def _cushion(g, col, tex, seed):
-    c = K.soft(0.44, 0.13, 0.44, 0.05, 0.45, wrinkle=0.012, seed=seed, n=12, pinch=0.06)
-    g.add(M.cloth(col, tex=tex), c, xf(0, 0.2, 0, 0, 1.25))
+def _cushion(g, col, tex, seed, pipe=None):
+    """A stuffed scatter cushion: pinched seams, puffed middle, creases running in from the corners, slumped at the base."""
+    n = 26; s, t = np.meshgrid(np.linspace(-1, 1, n + 1), np.linspace(-1, 1, n + 1))
+    R = np.random.default_rng(seed); W = 0.23
+    x = s * W * (1 - 0.07 * (1 - t ** 2)); y = t * W * (1 - 0.07 * (1 - s ** 2))
+    e = np.clip((1 - np.abs(s) ** 2.6) * (1 - np.abs(t) ** 2.6), 0, 1)
+    b = 0.11 * e ** 0.5 * (1 + 0.15 * -t)
+    cr = np.zeros_like(s)
+    for cx in (-1, 1):
+        for cy in (-1, 1):
+            dx, dy = (s - cx) * -cx, (t - cy) * -cy; r = np.hypot(dx, dy); a = np.arctan2(dy, dx)
+            cr += np.sin(a * R.uniform(12, 18) + R.uniform(0, 6)) * np.exp(-r * 2.6) * np.clip(r * 5, 0, 1)
+    nz = geo.fbm(np.stack([s * 2.0, t * 2.0, s * 0 + seed], -1), 3, seed) - 0.5
+    dent = np.exp(-((s - 0.15) ** 2 / 0.2 + (t - 0.25) ** 2 / 0.1)) * 0.018
+    b = np.maximum(b + (cr * 0.016 + nz * 0.035) * e ** 0.5 - dent * 1.5 * e, 0)
+    # the base spreads under its own weight and the top corners droop
+    low = np.clip((-t - 0.4) / 0.6, 0, 1)
+    y = y + 0.05 * low ** 1.5 - 0.015 * np.abs(s) ** 3 * np.clip(t, 0, 1); x = x * (1 + 0.05 * low)
+    lean = -0.06 * np.clip(t, 0, 1) ** 2 * 0.5
+    UV = np.stack([(s + 1) / 2, (t + 1) / 2], -1)
+    front = geo.grid(np.stack([x, y, b + lean], -1), UV); back = geo.grid(np.stack([x, y, -b * 0.8 + lean], -1), UV, flip=True)
+    m = geo.resmooth(geo.join([front, back]))
+    mat = M.image('art:' + tex, 0.92, **{'as': 'cloth', 'dirt': 0.1}) if tex in ('chintz', 'knit') else M.cloth(col, tex=tex, con=0.5, scale=1.5)
+    F = xf(0, 0.19, 0, 0, -0.28); g.add(mat, m, F)
+    edge = np.r_[np.c_[x[0], y[0], lean[0]], np.c_[x[1:, -1], y[1:, -1], lean[1:, -1]], np.c_[x[-1, -2::-1], y[-1, -2::-1], lean[-1, -2::-1]], np.c_[x[-2:0:-1, 0], y[-2:0:-1, 0], lean[-2:0:-1, 0]]]
+    g.add(M.cloth(pipe or col, tex='fabric'), geo.tube(edge[::2], 0.005, 5, loop=True), F)
 
 
-V('cushion_velvet', _cushion, '#7a5a2a', 'velvet', 1, role='clutter', era='any', tags='cushion pillow', mount='surface', manual=True, res=512, name='Velvet cushion')
-V('cushion_wool', _cushion, '#5a6268', 'wool', 2, role='clutter', era='any', tags='cushion pillow', mount='surface', manual=True, res=512, name='Wool cushion')
+V('cushion_velvet', _cushion, '#6a3a2c', 'velvet', 1, '#9a8460', role='clutter', era='any', tags='cushion pillow', mount='surface', manual=True, res=512, name='Velvet cushion')
+V('cushion_wool', _cushion, '#8c8474', 'chintz', 2, '#7a6a50', role='clutter', era='any', tags='cushion pillow', mount='surface', manual=True, res=512, name='Floral cushion')
 V('books_row_4', _books, 0.6, 31, False, 0.3, role='book', era='period midcentury modern', tags='books', themes='library office', mount='surface', res=1024, weight=3, name='Long row of books')
 V('books_row_5', _books, 0.5, 37, False, 0.24, role='book', era='period midcentury modern', tags='books', themes='library office', mount='surface', res=512, weight=3, name='Row of books')
+
+
+# A matched parlour suite.
+S('sofa_settee', 'Sofa_01', 'sofa', 4200, 1024, 'period classical', tags='upholstered settee', themes='library throne', scale=1.15, name='Carved settee')
+S('armchair_carved', 'GreenChair_01', 'seat', 4300, 1024, 'period classical', tags='armchair', themes='library throne', name='Carved armchair')
+S('table_side_classic', 'ClassicNightstand_01', 'side_table', 2100, 1024, 'period classical', tags='wood nightstand', themes='library', gain=1.5, name='Carved side table')
+S('table_console', 'ClassicConsole_01', 'table', 6000, 1024, 'period classical', tags='console wood', themes='library throne', place='wall', gain=1.5, scale=0.9, name='Carved console table')
+S('table_pedestal', 'round_wooden_table_01', 'table', 6000, 1024, 'period', tags='wood round', themes='library tavern', height=0.76, name='Round pedestal table')
+S('chandelier_shaded', 'Chandelier_01', 'lamp_ceiling', 9000, 1024, 'period classical midcentury', tags='chandelier', themes='library', mount='ceiling', emit=('lamps', '#ffc080', 8), glow=('#ffb070', 1.2, 0.55),
+  lights=[dict(pos=[0, -0.5, 0], color=2700, intensity=10, radius=0.25, near=0.5, range=12)], name='Shaded chandelier')
+S('tea_service', 'tea_set_01', 'vessel', 5000, 1024, 'period midcentury', tags='teapot cup tea', mount='surface', manual=True, name='China tea service',
+  arrange=[('teapot', -0.08, 0, -0.02, 60), ('saucer_circular_03', 0.12, 0, 0.08, 0), ('cup_small_01', 0.12, 0.008, 0.08, 20), ('saucer_circular_04', 0.1, 0, -0.12, 0),
+           ('cup_small_02', 0.1, 0.008, -0.12, 140), ('sugar', -0.1, 0, 0.14, 0)])
+S('teacup_china', 'tea_set_01', 'vessel', 1200, 512, 'period midcentury', tags='cup', mount='surface', weight=0.6, name='China cup and saucer', arrange=[('saucer_circular_03', 0, 0, 0, 0), ('cup_small_01', 0, 0.008, 0, 0)])
+S('painting_ornate', 'fancy_picture_frame_02', 'art', 6000, 1024, 'period classical', tags='painting', themes='library throne', mount='wall', scale=1.3, name='Painting in a carved gilt frame')
+S('mirror_ornate', 'ornate_mirror_01', 'art', 5000, 512, 'period classical', tags='mirror', themes='throne', mount='wall', scale=1.3, name='Gilt wall mirror')

@@ -29,12 +29,12 @@ def _split(m, maxlen):
     return kitgeo.merge(out)
 
 
-def apply(meshes, paths=(), ground=0.0, cell=0.4, wet=0.0, occluders=()):
+def apply(meshes, paths=(), ground=0.0, cell=0.5, wet=0.0, occluders=(), fine=()):
     """meshes: list of kitgeo.Mesh. Returns new meshes carrying `mask`."""
     if not meshes: return meshes
     area = sum(float(m.areas().sum()) for m in meshes)
-    cell = max(cell, (area / 60000) ** 0.5)
-    out = [_split(m, cell) for m in meshes]
+    cell = max(cell, (area / 5000) ** 0.5)
+    out = [_split(m, cell * (2.5 if i in fine else 1.0)) for i, m in enumerate(meshes)]
     Ps, Is, off = [], [], 0
     for m in list(out) + list(occluders):
         Ps.append(np.asarray(m.pos, float)); Is.append(np.asarray(m.idx) + off); off += len(m)

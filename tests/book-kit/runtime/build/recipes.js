@@ -11,7 +11,7 @@ const W = (q, rel, o = {}) => ({ q, rel, ...o });
 
 export const CLUTTER = {
   home: ['#book', '#vessel', '#clutter', '#paper', '#plant_small'],
-  desk: ['#paper', '#book', '#vessel', '#device', '#clutter'],
+  desk: ['#paper', '#book', '#stationery', ['#mug', '#cup', '#vessel'], '#device', '#paper'],
   shelf: ['#books', '#book', '#vessel', '#clutter', '#ornament'],
   kitchen: ['#vessel', '#food', '#cookware', '#clutter'],
   office: ['#paper', '#device', '#vessel', '#clutter'],

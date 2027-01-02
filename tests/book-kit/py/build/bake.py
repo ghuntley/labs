@@ -433,7 +433,7 @@ def separate(parts):
             if 'a' in im: a = np.dstack([a, im['a']])
             key = f's{i}'; tex[key] = TexSet(a, im.get('n'), np.dstack([np.ones_like(im['r']), im['r'], im.get('m', np.zeros_like(im['r']))]) if 'r' in im else None)
         kind = m.mode; extra = {}
-        if kind == 'flame': kind = 'emissive'; extra = dict(flame=True, emit=False)
+        if kind == 'flame': kind = 'additive' if key else 'emissive'; extra = dict(flame=True, emit=False, doubleSide=True)
         if kind == 'glass': extra = dict(opacity=m.get('opacity', 0.2))
         if kind in ('cutout', 'foliage'): extra = dict(alphaTest=0.5, doubleSide=True)
         if kind == 'decal': extra = dict(opacity=m.get('opacity', 1.0))
@@ -465,7 +465,9 @@ def finish(g, id='prop', res=1024, tris=None, high=None, mount='floor', lods=Tru
         main = max(kinds, key=kinds.get)
         if any(p.mat.get('two') for p in solid): extra['doubleSide'] = True
         if g.lights and ei > 0: extra['emit'] = False
-        km.materials = [prop_params('main', kind='cloth' if main == 'cloth' and kinds[main] > 0.7 * sum(kinds.values()) else 'opaque', **extra)]
+        cloth = main == 'cloth' and kinds[main] > 0.7 * sum(kinds.values())
+        if cloth and any(p.mat.get('tex') == 'velvet' for p in solid): extra['velvet'] = 0.7
+        km.materials = [prop_params('main', kind='cloth' if cloth else 'opaque', **extra)]
         meshes.append(km); tex['main'] = ts
     sm, st = separate(other); meshes += sm; tex.update(st)
     mesh = meshes[0] if len(meshes) == 1 else kitgeo.merge(meshes)

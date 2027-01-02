@@ -65,7 +65,7 @@ def slabtop(g, m, w, d, t, y, edge=0.01, r=0.01, x=0, z=0):
 
 def moulding(g, m, w, d, y, profile, x=0, z=0, back=True):
     """Run profile [(out, up)] around a w x d rectangle. back=False leaves out the side against a wall."""
-    p = [(-w / 2, -d / 2), (-w / 2, d / 2), (w / 2, d / 2), (w / 2, -d / 2)]
+    p = [(w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2), (-w / 2, -d / 2)]
     path = [(x + a, y, z + b) for a, b in p]
     g.add(m, geo.sweep(profile, path, closed=False, loop=back, fixed_up=True, caps=False))
 
@@ -106,6 +106,53 @@ def pull(g, m, x, y, z, w=0.12, out=0.03, r=0.006, vertical=False):
         for s in (-1, 1): g.cyl(m, s * w / 2, 0, 0, r * 1.8, r * 0.6, 10, axis='z')
 
 
+def bail(g, m, x, y, z, w=0.1):
+    """Swinging brass bail handle on two rosettes."""
+    for s in (-1, 1): g.lathe(m, x + s * w / 2, y, z, [(0.016, 0), (0.016, 0.003), (0.007, 0.006), (0.006, 0.014), (0, 0.016)], 12, axis='z')
+    pts = [(-w / 2, 0), (-w * 0.56, -0.02), (-w * 0.4, -0.038), (0, -0.042), (w * 0.4, -0.038), (w * 0.56, -0.02), (w / 2, 0)]
+    g.tube(m, geo.spline([(x + a, y + b, z + 0.012 + 0.004 * (-b / 0.04)) for a, b in pts], 4), 0.004, 6)
+
+
+def escutcheon(g, m, x, y, z, r=0.014):
+    g.lathe(m, x, y, z, [(r, 0), (r, 0.002), (r * 0.8, 0.003), (0, 0.003)], 12, axis='z')
+    g.box(M.flat('#151210'), x - 0.002, y - 0.008, z + 0.003, x + 0.002, y + 0.004, z + 0.0035, bev=0)
+
+
+def moulded_top(g, m, w, d, t, y, r=0.02, x=0, z=0, back=True):
+    """Table top with an ogee-moulded edge, underside at y."""
+    e = min(t * 0.7, 0.025)
+    g.add(m, geo.extrude(geo.rrect(w - 2 * e, d - 2 * e, max(r - e, 0.002), 3), t, bev=0), T(x, y, z) @ Rx(-PI / 2))
+    pr = [(0, 0), (e * 0.3, 0), (e * 0.35, t * 0.2)] + [(e * 0.35 + a, t * 0.2 + b) for a, b in ogee(e * 0.65, t * 0.45, 5)[1:]] + [(e, t * 0.8), (e * 0.85, t * 0.95), (e * 0.6, t), (0, t)]
+    moulding(g, m, w - 2 * e, d - 2 * e, y, pr, x, z, back)
+
+
+def flutes(g, m, x0, x1, y0, y1, z, n=3, d=0.006):
+    """Reeding on the face of a stile."""
+    w = (x1 - x0) / n
+    for i in range(n): g.add(m, geo.cyl(w * 0.45, y1 - y0, 8, caps=''), T(x0 + (i + 0.5) * w, y0, z) @ Sc(1, 1, d / (w * 0.45)))
+
+
+def dentils(g, m, x0, x1, y, z, s=0.02, gap=0.012):
+    n = max(1, int((x1 - x0) / (s + gap))); step = (x1 - x0) / n
+    for i in range(n): g.box(m, x0 + i * step + gap / 2, y, z, x0 + (i + 1) * step - gap / 2, y + s * 1.2, z + s * 0.7, bev=0.002)
+
+
+def drawer(g, m, x0, y0, x1, y1, z, d=0.02, handle=None, kind='bail'):
+    """Cock-beaded drawer front with a handle."""
+    g.box(m, x0, y0, z, x1, y1, z + d, bev=0.003)
+    b = 0.008
+    for a in ((x0 + 0.004, y0 + 0.004, x1 - 0.004, y0 + 0.004 + b), (x0 + 0.004, y1 - 0.004 - b, x1 - 0.004, y1 - 0.004), (x0 + 0.004, y0 + 0.012, x0 + 0.004 + b, y1 - 0.012), (x1 - 0.004 - b, y0 + 0.012, x1 - 0.004, y1 - 0.012)):
+        g.box(m, *a[:2], z + d, *a[2:], z + d + 0.004, bev=0.002)
+    if handle is None: return
+    cx, cy, w = (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0
+    xs = [cx - w * 0.25, cx + w * 0.25] if w > 0.6 else [cx]
+    for hx in xs:
+        if kind == 'bail': bail(g, handle, hx, cy + 0.015, z + d)
+        elif kind == 'pull': pull(g, handle, hx, cy, z + d, 0.1, 0.022, 0.005)
+        else: knob(g, handle, hx, cy, z + d, 0.013)
+    if w > 0.6 and kind == 'bail': escutcheon(g, handle, cx, cy, z + d)
+
+
 def carcass(g, m, w, h, d, t=0.02, y=0.0, shelves=0, back=True, top=True):
     """Open box of boards standing on y, front at +z. Returns shelf heights."""
     g.box(m, -w / 2, y, -d / 2, -w / 2 + t, y + h, d / 2); g.box(m, w / 2 - t, y, -d / 2, w / 2, y + h, d / 2)
@@ -138,23 +185,24 @@ def piping(g, m, w, d, y, r=0.05, t=0.005):
 
 
 # ------------------------------------------------------------------ small goods
-def _spine_mat(old=False): return M.image('art:spines_old' if old else 'art:spines', 0.6, wear=0.2, dirt=0.3)
+def _spine_mat(old=False): return M.image('art:spines_old' if old else 'art:spines', 0.65, wear=0.1, dirt=0.2)
 
 
 def book(g, w, h, t, i=0, cover=None, old=False, x=0, y=0, z=0):
     """Upright book: thickness t along x, height h, depth w along z, spine facing +z, standing on y."""
+    from .art import spine_colors, NSPINES
+    i %= NSPINES
     if cover is None:
-        from .art import spine_colors
-        c = spine_colors(2 if old else 1, old)[i % 16]; cover = M.leather(c, 0.55) if old else M.cloth(c, 0.7)
+        c = spine_colors(2 if old else 1, old)[i]; cover = M.leather(c, 0.55, con=0.6) if old else M.cloth(c, 0.75, con=0.5, wear=0.4)
     sm = _spine_mat(old); b = min(0.003, t * 0.12); o = 0.003
     with g.at(x, y, z):
         g.box(cover, -t / 2, 0, -w / 2, -t / 2 + b, h, w / 2, bev=0); g.box(cover, t / 2 - b, 0, -w / 2, t / 2, h, w / 2, bev=0)
-        pg = geo.rbox(t - 2 * b, h - 2 * o, w - o - b, 0).copy(); pg.UV = np.c_[(pg.P[:, 0] / max(t, 1e-3) + 0.5) * 0.3 + (i % 7) * 0.1, 0.03 + (pg.P[:, 1] / h + pg.P[:, 2] / w + 1) * 0.09]
+        pg = geo.rbox(t - 2 * b, h - 2 * o, w - o - b, 0).copy(); pg.UV = np.c_[(pg.P[:, 0] / max(t, 1e-3) + 0.5) * 0.15 + (i % 7) * 0.1, 0.03 + (pg.P[:, 1] / h + pg.P[:, 2] / w + 1) * 0.09]
         g.add(sm, pg, T(0, h / 2, o / 2 - b / 2))
         # rounded spine
-        k = 5; a = np.linspace(-1, 1, k); bulge = min(t * 0.18, 0.006)
+        k = 5; a = np.linspace(-1, 1, k); bulge = min(t * 0.16, 0.006)
         P = np.array([[(s * t / 2, yy, w / 2 - b + bulge * (1 - s * s) + b) for s in a] for yy in (0, h)])
-        u0 = (i % 16) / 16; UV = np.array([[(u0 + (s + 1) / 2 / 16 * 0.96 + 0.001, 0.25 + yy / h * 0.75) for s in a] for yy in (0, h)])
+        u0 = i / NSPINES; UV = np.array([[(u0 + ((s + 1) / 2 * 0.94 + 0.03) / NSPINES, 0.25 + yy / h * 0.75) for s in a] for yy in (0, h)])
         g.add(sm, geo.grid(P, UV))
 
 
@@ -163,20 +211,32 @@ def book_flat(g, w, h, t, i=0, cover=None, old=False, x=0, y=0, z=0, yaw=0.0):
         with g.at(-h / 2, 0, 0, roll=-PI / 2): book(g, w, h, t, i, cover, old)
 
 
-def book_row(g, length, R, hmax=0.28, depth=0.2, old=False, fill=0.9, x0=None):
-    """A run of upright books along x, spines toward +z, centred on the origin."""
-    x = -length / 2 if x0 is None else x0; end = x + length; start = x; prev = 0.0
-    while x < end - 0.02:
-        t = R.uniform(0.02, 0.05); h = hmax * R.uniform(0.74, 1.0); w = min(depth, h * R.uniform(0.64, 0.75))
-        if x + t > end: break
-        i = R.randrange(16); z = (depth - w) / 2 - R.uniform(0, 0.012)
-        if prev and end - x < 0.16 and end - x > 0.08:
+def book_row(g, length, R, hmax=0.28, depth=0.2, old=False, fill=0.9, x0=None, lean=None):
+    """A run of upright books along x, spines toward +z, centred on the origin. Books come in matched sets and
+    loose groups of similar height, as on a real shelf."""
+    x = -length / 2 if x0 is None else x0; end = x + length; prev = 0.0
+    if lean is None: lean = R.random() < 0.35
+    order = list(range(32)); R.shuffle(order); n = 0; grp = 0
+    while x < end - 0.016:
+        if grp <= 0:
+            matched = R.random() < 0.3; grp = R.randint(3, 7) if matched else R.randint(2, 5)
+            gh = hmax * R.uniform(0.76, 0.98); gt = R.uniform(0.024, 0.045); gi = order[n % 32]; n += 1; gz = R.uniform(0, 0.012)
+        grp -= 1
+        if matched: t, h, i, dz = gt, gh, gi, gz
+        else:
+            t = float(np.clip(R.gauss(0.033, 0.01), 0.017, 0.06)); h = min(hmax, gh * R.uniform(0.93, 1.06)); i = order[n % 32]; n += 1; dz = gz + R.uniform(0, 0.008)
+        w = min(depth, h * (0.68 if matched else R.uniform(0.64, 0.74)))
+        if x + t > end:
+            t = end - x
+            if t < 0.016: break
+        z = (depth - w) / 2 - dz
+        if lean and prev and 0.08 < end - x < 0.14:
             # the last book leans back against its neighbour
             a = R.uniform(0.2, 0.3); h = min(h, prev * 1.05); run = math.sin(a) * h * 0.9 + t
             if x + run <= end + 0.02:
                 with g.at(x + run - t * 0.5, math.sin(a) * t / 2, z, roll=a): book(g, w, h, t, i, None, old)
             break
-        book(g, w, h, t, i, None, old, x + t / 2, 0, z); x += t + R.uniform(0, 0.0015); prev = h
+        book(g, w, h, t, i, None, old, x + t / 2, 0, z); x += t + R.uniform(0, 0.001); prev = h
 
 
 def candle(g, x, y, z, h=0.15, r=0.012, lit=True, light=0.0, wax=None, fx=True, R=None):
@@ -193,9 +253,11 @@ def candle(g, x, y, z, h=0.15, r=0.012, lit=True, light=0.0, wax=None, fx=True, 
         if light: g.light('point', (x, fy + 0.04, z), 1900, light, radius=0.02, flicker='candle', range=6)
 
 
-def flame(g, x, y, z, h=0.03):
-    """Stand-in flame, hidden at runtime when fx draws a real one."""
-    g.lathe(M.glow('#ffb050', 12, mode='flame', cast=False), x, y, z, [(0, 0), (h * 0.14, h * 0.12), (h * 0.17, h * 0.3), (h * 0.1, h * 0.65), (0, h)], 8, angle=80)
+def flame(g, x, y, z, h=0.03, fire=False, e=None):
+    """Stand-in flame on crossed cards, hidden at runtime when fx draws a real one."""
+    m = M.image('art:fire' if fire else 'art:flame', e=e or (9.0 if fire else 8.0), mode='flame', cast=False)
+    w = h * (1.0 if fire else 0.5)
+    for i in range(3 if fire else 2): g.panel(m, x, y + h / 2, z, w, h, i * PI / (3 if fire else 2) + 0.3)
 
 
 def sheet(g, m, w, d, x=0, y=0, z=0, yaw=0.0, curl=0.004, n=6, seed=0):

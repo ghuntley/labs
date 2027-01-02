@@ -90,8 +90,8 @@ def _shared(mod, src):
 def stamp(id):
     r = registry()[id]; h = hashlib.md5((VERSION + json.dumps([r['meta'], r['o'], r['res'], r['tris'], r.get('src'), r.get('args')], sort_keys=True, default=str)).encode())
     if r['kind'] == 'fn':
-        src = _src(r['fn']); h.update(src.encode()); h.update(_shared(r['fn'].__module__, src).encode())
-        for d in ('bake.py', 'kitbash.py', 'texlib.py', 'mat.py') + (('model.py',) if 'model.' in src else ()):
+        src = _src(r['fn']); shared = _shared(r['fn'].__module__, src); h.update(src.encode()); h.update(shared.encode()); src = src + shared
+        for d in ('bake.py', 'kitbash.py', 'texlib.py', 'mat.py') + (('model.py',) if 'model.' in src else ()) + (('elements.py',) if 'E.' in src else ()):
             p = os.path.join(HERE, d)
             if os.path.exists(p): h.update(open(p, 'rb').read())
     else: h.update(open(os.path.join(HERE, 'scan.py'), 'rb').read())

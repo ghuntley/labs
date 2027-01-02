@@ -18,11 +18,11 @@ BASE = dict(
 )
 
 STYLES = {
-    'gothic': dict(thick=0.8, reveal=0.4, bay=5.0, mats=dict(wall=S('stone_ashlar', recolor='#8f877a'), floor=S('flagstone', recolor='#6f6a62', rough=0.5), ceiling=S('stone_ashlar', recolor='#9a9284'),
-                   trim=S('stone_smooth', recolor='#a39a8a'), column=S('stone_smooth', recolor='#a39a8a'), frame=S('stone_smooth', recolor='#a39a8a'), door=S('wood_rough', recolor='#4a3222'),
+    'gothic': dict(thick=0.9, reveal=0.5, bay=5.0, splay=0.22, mats=dict(wall='build_limestone', floor=S('build_flagstones', recolor='#7c766c', rough=0.42), ceiling='build_webbing',
+                   trim='build_dressed', column='build_dressed', frame='build_dressed', door=S('wood_rough', recolor='#4a3222'),
                    accent='metal_gold', outside='stone_grey', roof='roof_slate'),
                    skirt='plinth', crown=None, rail='string', wainscot=0, window='gothic', door='gothic', arch='pointed', ceiling='ribbed', column_kind='clustered', pilasters=True,
-                   win=(2.0, 5.0, 2.5), doorway=(2.0, 3.6), age=0.5, casing=0.3),
+                   glazing='grisaille', win=(2.0, 5.0, 2.5), doorway=(2.0, 3.6), age=0.45, casing=0.3),
     'classical': dict(thick=0.6, reveal=0.3, bay=4.0, mats=dict(wall='marble_white', floor='marble_floor', ceiling=S('plaster_white', recolor='#d8d0c0'), trim='marble_white', column='marble_white',
                       frame='marble_white', door=S('wood_walnut'), metal='metal_bronze', accent='metal_gold', outside='stone_ashlar', roof='roof_clay'),
                       skirt='plinth', crown='entablature', rail='string', window='arched', door='grand', arch='round', ceiling='coffered', column_kind='ionic', pilasters=True, win=(1.6, 3.2, 1.2), doorway=(1.8, 3.2), age=0.2, casing=0.2),

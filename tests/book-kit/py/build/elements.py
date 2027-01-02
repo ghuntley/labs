@@ -1,5 +1,5 @@
 """Architectural elements. Wall-mounted ones work in wall space: x along the wall, y up, +z out of the face."""
-import math, random
+import math, random, functools
 import numpy as np
 from . import geo, mat as Mt
 from .geo import A, PI, TAU, norm, xf, T, Rx, Ry, Rz, Sc, join, Mesh, quad
@@ -78,7 +78,7 @@ def head(kind, w, n=12, rise=None):
 def outline(kind, w, h, cx=0.0, y0=0.0, n=12, rise=None, bottom=None):
     """Counter-clockwise outline of an opening whose total height is h."""
     hd = head(kind, w, n, rise); top = hd[:, 1].max()
-    if top > h * 0.9: hd = hd * [1, h * 0.9 / top]; top = h * 0.9
+    if top > 0 and top > h * 0.9: hd = hd * [1, h * 0.9 / top]; top = h * 0.9
     spring = h - top
     if bottom and kind in ('chamfer', 'rounded'):
         c = bottom
@@ -126,7 +126,7 @@ def face(g, m, x0, x1, y0, y1, holes=(), z=0.0, back=False, off=0.0, top=None):
     """Wall face with polygonal holes. Rectangular holes give clean quads."""
     from shapely.geometry import Polygon, box
     from shapely.ops import unary_union
-    outer = Polygon(top) if top is not None else box(x0, y0, x1, y1)
+    outer = Polygon(top).buffer(0) if top is not None else box(x0, y0, x1, y1)
     H = [Polygon(h).buffer(0) for h in holes]
     shape = outer.difference(unary_union(H)) if H else outer
     ms = []
@@ -172,36 +172,155 @@ def glazing(g, frame, glass, x0, y0, x1, y1, z, cols=2, rows=2, t=0.05, d=0.05, 
     if glass is not None: g.quad(glass, (ix0, iy0, z), (ix1 - ix0, 0, 0), (0, iy1 - iy0, 0))
 
 
-def pane(g, m, P, z):
-    """Fill an outline with one sheet, UVs fitted to its bounds."""
-    c = geo.cap(P, z); lo, hi = A(P).min(0), A(P).max(0); c.UV = (c.P[:, :2] - lo) / np.maximum(hi - lo, 1e-6); g.add(m, c)
+def pane(g, m, P, z, aspect=None):
+    """Fill an outline with one sheet, UVs fitted to its bounds (cropped to keep `aspect` when given)."""
+    c = geo.cap(P, z); lo, hi = A(P).min(0), A(P).max(0); ext = np.maximum(hi - lo, 1e-6); uv = (c.P[:, :2] - lo) / ext
+    if aspect:
+        k = np.array([min(1, ext[0] / ext[1] / aspect), min(1, aspect * ext[1] / ext[0])]); uv = (uv - 0.5) * k + 0.5
+    c.UV = uv; g.add(m, c)
 
 
-def tracery(g, m, cx, y0, w, h, z, lights=None, d=0.12, t=None):
-    """Gothic bar tracery: mullions, cusped lancets and a foiled roundel."""
+def tracery_layout(w, h, lights=None, t=None):
+    """Where the lights, lancet heads and roundel of a gothic window fall, relative to its bottom centre."""
+    from shapely.geometry import Polygon
     lights = lights or max(2, round(w / 0.8)); t = t or max(0.06, w * 0.045)
     lw = (w - t * (lights - 1)) / lights; sp = springline('pointed', w, h)
-    sub_h = sp + lw * 0.55
-    for i in range(lights):
-        c = cx - w / 2 + lw / 2 + i * (lw + t)
-        if i: x = c - lw / 2 - t / 2; g.box(m, x - t / 2, y0, z - d / 2, x + t / 2, y0 + sp, z + d / 2, bev=t * 0.3)
-        hd = head('pointed', lw + t, 8) + [c, y0 + sp - lw * 0.2]
-        _bar(g, m, hd, t * 0.8, d, z)
-        # cusps
-        for s in (-1, 1):
-            _bar(g, m, geo.arc(lw * 0.2, (PI * 0.75 if s > 0 else -PI * 0.25), (PI * 1.25 if s > 0 else PI * 0.25), 6, c + s * lw * 0.5, y0 + sp + lw * 0.05), t * 0.45, d * 0.7, z)
-    top = y0 + sp + lw * 0.85 * 0.9 - lw * 0.2 + lw * 0.25
-    R = min(w * 0.26, (y0 + h - top) * 0.48)
-    if R > 0.12:
-        cy = top + R * 0.95
-        _bar(g, m, geo.circle(R, 28, cx, cy), t * 0.8, d, z, True)
-        k = 6 if R > 0.35 else 4
+    clip = Polygon(outline('pointed', w, h, 0, 0)).buffer(t * 0.3)
+    rise = min(lw * 0.85, (h - sp) * 0.6); base = sp - rise * 0.25
+    top = base + rise * 0.8; room_ = h - top
+    R = min(w * (0.27 if lights == 2 else 0.22), room_ * 0.42); cy = top + R * 0.75
+    while R > 0.12 and not clip.contains(Polygon(geo.circle(R, 16, 0, cy))): R *= 0.93; cy = top + R * 0.75
+    n = int(base / 0.9)
+    return dict(w=w, h=h, n=lights, t=t, lw=lw, rise=rise, base=base, xs=[-w / 2 + lw / 2 + i * (lw + t) for i in range(lights)],
+                R=R if R > 0.12 else 0.0, cy=cy, bars=[j * base / (n + 1) for j in range(1, n + 1)])
+
+
+@functools.lru_cache(64)
+def _web(lw, rise, n):
+    """Stone filling between a pointed head and the trefoil cut inside it, as polygons."""
+    from shapely.geometry import Polygon, Point
+    from shapely.ops import unary_union
+    from shapely import affinity
+    hd = head('pointed', lw, 10, rise); drop = rise * 0.12
+    outer = Polygon(np.vstack([[(-lw / 2, -drop)], hd[::-1], [(lw / 2, -drop)]])).buffer(0)
+    r1 = lw * 0.3; c1 = (lw * 0.5 - r1 * 1.02, rise * 0.06)
+    lobes = [Point(s * c1[0], c1[1]).buffer(r1, n) for s in (-1, 1)]
+    top = affinity.scale(Point(0, rise * 0.5).buffer(lw * 0.25, n), 1.0, 1.25)
+    neck = Polygon([(-lw * 0.5, -drop - 0.1), (lw * 0.5, -drop - 0.1), (lw * 0.5, c1[1]), (0, rise * 0.5), (-lw * 0.5, c1[1])])
+    inner = unary_union([*lobes, top, neck])
+    web = outer.difference(inner).buffer(-lw * 0.004).buffer(lw * 0.004)
+    return tuple(np.array(q.simplify(lw * (0.006 if n > 4 else 0.012)).exterior.coords)[:-1] for q in getattr(web, 'geoms', [web]) if q.geom_type == 'Polygon' and q.area > lw * lw * 0.002)
+
+
+def cusping(g, m, cx, y, lw, rise, d, z, n=5, bev=0.0):
+    """Solid trefoil cusping filling the head of a lancet that springs at height y."""
+    for q in _web(round(lw, 4), round(rise, 4), n):
+        g.add(m, geo.extrude(q + [cx, y], d, bev=bev, z0=z - d / 2, caps='tb' if bev else 't'))
+
+
+def tracery(g, m, cx, y0, w, h, z, lights=None, d=0.12, t=None, iron=None):
+    """Gothic bar tracery: mullions, lancet heads and a foiled roundel, kept inside the opening."""
+    from shapely.geometry import Polygon, LineString
+    L = tracery_layout(w, h, lights, t); t, lw, rise, base = L['t'], L['lw'], L['rise'], y0 + L['base']
+    clip = Polygon(outline('pointed', w, h, cx, y0)).buffer(t * 0.3)
+    def bar(path, k=1.0, loop=False):
+        path = A(path)
+        if loop and clip.contains(Polygon(path)): return _bar(g, m, path, t * k, d, z, True)
+        q = LineString(np.vstack([path, path[:1]]) if loop else path).intersection(clip)
+        for seg in getattr(q, 'geoms', [q]):
+            if seg.geom_type == 'LineString' and seg.length > t: _bar(g, m, np.array(seg.coords), t * k, d * (0.6 + 0.4 * k), z)
+    for i, x in enumerate(L['xs']):
+        c = cx + x
+        if i: _bar(g, m, [(c - lw / 2 - t / 2, y0), (c - lw / 2 - t / 2, base + 0.02)], t, d, z)
+        bar(head('pointed', lw + t, 10, rise) + [c, base], 0.85)
+        cusping(g, m, c, base, lw + t * 0.3, rise, d * 0.6, z, 5, t * 0.08)
+    R, cy = L['R'], y0 + L['cy']
+    if R:
+        bar(geo.circle(R, 40, cx, cy), 0.85, True)
+        k = 6 if R > 0.35 else 4; r = R * math.sin(PI / k) / (1 + math.sin(PI / k)) * 1.05
         for i in range(k):
-            a = i * TAU / k; _bar(g, m, geo.arc(R * 0.36, a + PI * 0.45, a + PI * 1.55, 8, cx + math.cos(a) * R * 0.62, cy + math.sin(a) * R * 0.62), t * 0.45, d * 0.7, z)
+            a = i * TAU / k + PI / 2; o = R - r
+            _bar(g, m, geo.arc(r, a - PI * 0.62, a + PI * 0.62, 10, cx + math.cos(a) * o, cy + math.sin(a) * o), t * 0.4, d * 0.7, z)
+        # struts tying the roundel to the lancets
+        for s in (-1, 1):
+            if L['n'] > 2: bar([(cx + s * R * 0.8, cy - R * 0.6), (cx + s * (w / 2 - lw * 0.5), base + rise)], 0.7)
+        bar([(cx, cy + R), (cx, y0 + h)], 0.7)
+        # smaller foiled eyes in the spandrels either side
+        from shapely.geometry import Point
+        from shapely.ops import unary_union, polylabel
+        solid_ = [Point(cx, cy).buffer(R + t * 0.4, 8), LineString([(cx, cy), (cx, y0 + h + 1)]).buffer(t * 0.4)]
+        for x in L['xs']: solid_.append(Polygon(outline('pointed', lw + t, L['base'] + rise, cx + x, y0, 8, rise)).buffer(t * 0.4))
+        if L['n'] > 2: solid_ += [LineString([(cx + s * R * 0.8, cy - R * 0.6), (cx + s * (w / 2 - lw * 0.5), base + rise)]).buffer(t * 0.4) for s in (-1, 1)]
+        free = Polygon(outline('pointed', w, h, cx, y0)).buffer(-t * 0.6).difference(unary_union(solid_))
+        for q in getattr(free, 'geoms', [free]):
+            if q.geom_type != 'Polygon' or q.area < 0.05: continue
+            o = polylabel(q, 0.01); r = q.exterior.distance(o)
+            if r < 0.11: continue
+            r = min(r, R * 0.6)
+            _bar(g, m, geo.circle(r, 20, o.x, o.y), t * 0.5, d * 0.8, z, True)
+            if r > 0.16: _bar(g, m, foil(r * 0.92, 3, o.x, o.y, 6, PI / 2), t * 0.3, d * 0.6, z, True)
+    # saddle bars across the lights
+    for y in L['bars']: g.box(iron or m, cx - w / 2, y0 + y - 0.012, z - 0.03, cx + w / 2, y0 + y + 0.012, z - 0.005, bev=0)
+    return L
 
 
-def _bar(g, m, path, t, d, z, loop=False):
+def foil(r, k=4, cx=0.0, cy=0.0, n=8, rot=PI / 4):
+    """Outline of a trefoil, quatrefoil or cinquefoil."""
+    from shapely.geometry import Point
+    from shapely.ops import unary_union
+    lr = r * (0.5 if k <= 4 else 0.4); o = r - lr
+    u = unary_union([Point(cx, cy).buffer(o * 1.05, 6)] + [Point(cx + math.cos(rot + i * TAU / k) * o, cy + math.sin(rot + i * TAU / k) * o).buffer(lr, max(2, n // 2)) for i in range(k)])
+    return geo.ccw(np.array(u.simplify(r * 0.01).exterior.coords)[:-1])
+
+
+def arcade(g, m, x0, x1, y0, h, pitch=0.7, d=0.1, z=0.0, back=None, shaft=None, kind='pointed', foils=True, n=None, lit=None):
+    """Blind arcading on a wall: recessed cusped arches between slender shafts on a moulded sill."""
+    n = n or max(1, round((x1 - x0) / pitch)); pw = (x1 - x0) / n; t = min(0.09, pw * 0.14); back = back or m; shaft = shaft or m
+    sill = min(0.12, h * 0.08); top = y0 + h; cap_ = min(0.1, h * 0.07)
+    aw, ah = pw - 2 * t, h - sill - cap_ - t * 0.8
+    holes = [outline(kind, aw, ah, x0 + (i + 0.5) * pw, y0 + sill, 6) for i in range(n)]
+    outer = A([(x0, y0), (x1, y0), (x1, top), (x0, top)])
+    g.add(m, geo.cap(outer, z + d, holes), lit=lit)
+    lite = [(0, 0), (0.25, 0.8), (0.5, 1.0), (0.8, 0.7), (1, 0.3), (1, 0)]
+    sp = springline(kind, aw, ah)
+    for i, P in enumerate(holes):
+        c = x0 + (i + 0.5) * pw
+        reveal(g, m, P, z + d, z + 0.004, skip_bottom=True); g.add(back, geo.cap(P, z + 0.004), lit=lit)
+        surround(g, m, open_path(P, y0 + sill), t * 0.7, d * 0.35, z + d, [(t * 0.7 * (1 - a), b * d * 0.35) for a, b in lite])
+        if foils and kind == 'pointed':
+            cusping(g, m, c, y0 + sill + sp, aw, ah - sp, d * 0.7, z + d * 0.35, 4)
+    r = t * 0.55
+    for i in range(n + 1):
+        x = x0 + i * pw; x = min(max(x, x0 + r), x1 - r); yb = y0 + sill
+        half = dict(a0=-PI / 2, a1=PI / 2)   # only the half standing out of the wall
+        g.lathe(shaft, x, yb, z + d, [(r, 0), (r, sp)], 6, **half)
+        g.lathe(m, x, yb, z + d, [(r * 1.5, 0), (r * 1.5, r), (r * 1.2, r * 1.4), (r * 1.3, r * 1.8), (r, r * 2.4)], 6, **half)
+        g.lathe(m, x, yb + sp - r * 2.5, z + d, [(r, 0), (r * 1.3, r * 0.3), (r, r * 0.6), (r * 1.6, r * 2.2), (r * 1.7, r * 2.8), (0, r * 2.8)], 6, **half)
+    for x in (x0, x1): g.box(m, x - 0.005, y0, z, x + 0.005, top, z + d, bev=0)
+    moulding(g, m, [(d + 0.05, 0), (d + 0.05, sill * 0.6), (d + 0.02, sill), (0, sill)], x0, x1, y0, z)
+    moulding(g, m, [(d, -cap_), (d + 0.03, -cap_ * 0.8), (d + 0.06, -cap_ * 0.4), (d + 0.06, 0), (0, 0.01)], x0, x1, top, z)
+
+
+def pinnacle(g, m, x, y, z, w, h, crockets=True):
+    """A square gothic pinnacle with gablets and a crocketed spire."""
+    b = h * 0.4
+    g.cb(m, x, y, z, w, b, w, bev=w * 0.06)
+    for i in range(4):
+        with g.at(x, y + b, z, i * PI / 2):
+            g.add(m, geo.extrude([(-w / 2, -w * 0.3), (w / 2, -w * 0.3), (w / 2, 0), (0, w * 0.9), (-w / 2, 0)], w * 0.12, z0=w * 0.4))
+    sh = h - b
+    g.add(m, geo.lathe([(w * 0.62, 0), (w * 0.05, sh), (0, sh)], 4, a0=PI / 4, a1=PI / 4 + TAU, angle=20), T(x, y + b, z))
+    g.ball(m, x, y + h, z, w * 0.12, 8, sy=1.6)
+    if crockets:
+        for j in range(3):
+            f = 0.25 + j * 0.22; rr = w * 0.62 * (1 - f)
+            for i in range(4):
+                a = PI / 4 + i * PI / 2; g.ball(m, x + math.sin(a) * rr, y + b + sh * f, z + math.cos(a) * rr, w * 0.1 * (1.2 - f), 6)
+
+
+def _bar(g, m, path, t, d, z, loop=False, lite=False):
     pr = [(-t / 2, -d / 2), (t / 2, -d / 2), (t / 2, d * 0.1), (t * 0.2, d / 2), (-t * 0.2, d / 2), (-t / 2, d * 0.1)]
+    if lite: pr = [(-t / 2, -d / 2), (t / 2, -d / 2), (t * 0.25, d / 2), (-t * 0.25, d / 2)]
     g.add(m, geo.sweep(pr, np.c_[A(path), np.full(len(path), z)], closed=True, loop=loop, fixed_up=True, up=(0, 0, 1), miter=True))
 
 
@@ -292,6 +411,11 @@ def pilaster(g, m, x, h, w=0.4, d=0.1, y=0.0, kind='classic', cap=None):
             g.cyl(m, x + dx, y, dz, rr, h, 14, caps='')
             g.lathe(cap, x + dx, y, dz, [(rr * 1.6, 0), (rr * 1.6, 0.3), (rr * 1.4, 0.34), (rr * 1.45, 0.4), (rr * 1.2, 0.46), (rr * 1.25, 0.5), (rr, 0.56)], 14)
             g.lathe(cap, x + dx, y + h - 0.45, dz, [(rr, 0), (rr * 1.25, 0.03), (rr, 0.07), (rr * 1.1, 0.2), (rr * 1.6, 0.36), (rr * 1.7, 0.38), (rr * 1.7, 0.45), (0, 0.45)], 14)
+            for yy in np.arange(2.4, h - 1.0, 2.4):   # annulets binding the shafts
+                g.lathe(cap, x + dx, y + yy, dz, [(rr, 0), (rr * 1.25, 0.03), (rr * 1.25, 0.06), (rr, 0.09)], 14)
+            if dx == 0:
+                for i in range(5):   # carved leaves under the abacus
+                    a = (i - 2) * 0.6; g.ball(cap, x + math.sin(a) * rr * 1.35, y + h - 0.2 + 0.06 * (i % 2), dz + math.cos(a) * rr * 1.35, rr * 0.32, 8, sy=1.3)
         return
     g.box(m, x - w / 2, y, 0, x + w / 2, y + h, d, bev=0.01)
     g.box(cap, x - w / 2 - 0.03, y, 0, x + w / 2 + 0.03, y + 0.3, d + 0.03, bev=0.01)
@@ -317,11 +441,17 @@ RIB = [(-0.5, 0.1), (-0.5, -0.3), (-0.35, -0.45), (-0.38, -0.6), (-0.2, -0.75), 
 
 def rib(g, m, path, w=0.25, h=0.3):
     """Moulded vault rib hanging below a 3D path."""
-    pr = [(a * w, b * h) for a, b in RIB]
-    g.add(m, geo.sweep(pr, path, closed=False, up=(0, 1, 0), angle=50))
+    pr = [(a * w, b * h) for a, b in RIB]; path = A(path)
+    # start from the crown so that the frame is upright even where the rib springs vertically
+    run = path[-1] - path[0]; run[1] = 0
+    if np.linalg.norm(run) < 1e-3: run = path[len(path) // 2] - path[0]; run[1] = 0
+    side = norm(np.cross((0, 1, 0), run))
+    t = norm(np.gradient(path, axis=0)); up = norm(np.cross(t, side))
+    if up[len(up) // 2][1] < 0: up = -up
+    g.add(m, geo.sweep(pr, path, closed=False, up=tuple(up[0]), angle=50))
 
 
-def vault(g, m, x0, z0, x1, z1, y, rise=None, kind='ribbed', ribm=None, n=16, rw=None, edges='nsew'):
+def vault(g, m, x0, z0, x1, z1, y, rise=None, kind='ribbed', ribm=None, n=12, rw=None, edges='nsew', tiercerons=False, boss=None):
     """One bay of vaulting springing at height y. kind: ribbed, groin, barrel (running along the longer side)."""
     cx, cz, hx, hz = (x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2
     pointed = kind == 'ribbed'; rise = rise or (max(hx, hz) * (1.5 if pointed else 1.0))
@@ -347,17 +477,38 @@ def vault(g, m, x0, z0, x1, z1, y, rise=None, kind='ribbed', ribm=None, n=16, rw
                 u, v = [(a, d), (d, -a), (-a, -d), (-d, a)][k]
                 row.append((cx + u * hx, y + float(H(u, v)), cz + v * hz))
             P.append(row)
-        P = np.array(P); g.add(m, _down(geo.grid(P)), lit='lightmap')
+        P = np.array(P)
+        # courses follow the arch: v is the distance travelled up the web, u the distance across it
+        across, half = (P[..., 0] - cx, hx) if k % 2 == 0 else (P[..., 2] - cz, hz)
+        uu = np.linspace(0, half, 64); arc = np.r_[0, np.cumsum(np.hypot(np.diff(uu), np.diff(arch_y(uu, half, rise, pointed))))]
+        g.add(m, _down(geo.grid(P, np.stack([across, np.interp(np.abs(across), uu, arc)], -1))), lit='lightmap')
     if kind == 'ribbed':
-        tt = np.linspace(0, 1, 25); tt = 1 - (1 - tt) ** 1.4
+        tt = np.linspace(0, 1, 17); tt = 1 - (1 - tt) ** 1.4
         for sx in (-1, 1):
             for sz in (-1, 1):
                 d = 1 - tt; rib(g, ribm, np.c_[cx + sx * d * hx, y + H(d, d), cz + sz * d * hz], rw, rw * 1.3)
-        g.lathe(ribm, cx, y + rise - rw * 1.8, cz, [(0, 0), (rw * 0.6, rw * 0.1), (rw * 1.1, rw * 0.6), (rw * 1.3, rw * 1.2), (rw * 1.1, rw * 2.2)], 16)
-        q = np.linspace(-1, 1, 33); q = np.sign(q) * (1 - (1 - np.abs(q)) ** 1.4)
+        def knob(x, yy, z, k=1.0):
+            b = boss or ribm; q = rw * k
+            g.lathe(b, x, yy - q * 1.8, z, [(0, 0), (q * 0.6, q * 0.1), (q * 1.1, q * 0.6), (q * 1.3, q * 1.2), (q * 1.1, q * 2.2)], 12)
+            if boss is not None:
+                for i in range(8): a = i * TAU / 8; g.ball(b, x + math.sin(a) * q * 0.95, yy - q * 1.25, z + math.cos(a) * q * 0.95, q * 0.42, 6)
+        knob(cx, y + rise, cz)
+        if tiercerons:
+            # ridge ribs along both crowns, and a pair of tiercerons from each corner to each ridge
+            for ax in (0, 1):
+                l = np.linspace(-1, 1, 9); u, v = (l, l * 0) if ax == 0 else (l * 0, l)
+                rib(g, ribm, np.c_[cx + u * hx, y + H(u, v), cz + v * hz], rw * 0.8, rw)
+                for e in (-1, 1):
+                    tu, tv = (e * 0.55, 0.0) if ax == 0 else (0.0, e * 0.55)
+                    for f in (-1, 1):
+                        su, sv = (e, f) if ax == 0 else (f, e)
+                        u, v = su + (tu - su) * tt, sv + (tv - sv) * tt
+                        rib(g, ribm, np.c_[cx + u * hx, y + H(u, v), cz + v * hz], rw * 0.75, rw)
+                    knob(cx + tu * hx, y + float(H(tu, tv)), cz + tv * hz, 0.7)
+        q = np.linspace(-1, 1, 25); q = np.sign(q) * (1 - (1 - np.abs(q)) ** 1.4)
         for e, (fixed, alongx) in dict(n=(-1, True), s=(1, True), w=(-1, False), e=(1, False)).items():
             if e not in edges: continue
-            P = np.c_[cx + q * hx, y + arch_y(q * hx, hx, rise, True), np.full(33, cz + fixed * hz)] if alongx else np.c_[np.full(33, cx + fixed * hx), y + arch_y(q * hz, hz, rise, True), cz + q * hz]
+            P = np.c_[cx + q * hx, y + arch_y(q * hx, hx, rise, True), np.full(25, cz + fixed * hz)] if alongx else np.c_[np.full(25, cx + fixed * hx), y + arch_y(q * hz, hz, rise, True), cz + q * hz]
             rib(g, ribm, P, rw * 1.3, rw * 1.5)
     return rise
 

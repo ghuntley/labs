@@ -5,14 +5,14 @@
 """
 import math, random
 import numpy as np
-from shapely.geometry import Polygon, box as sbox
+from shapely.geometry import Polygon, Point, box as sbox
 from shapely.ops import unary_union
 from . import geo, mat as Mt, elements as E, kitbash as K
 from .geo import A, PI, TAU, norm, xf, T, Rx, Ry, Rz, tp, join
 from .styles import style as _style, STYLES, Style
 style = _style
 from .elements import (moulding, column, pilaster, vault, dome, coffers, beams, roof, stairs, balustrade, railing, pipes, cables, duct, tray,
-                       tech_panels, glazing, tracery, rib, PROF)
+                       tech_panels, glazing, tracery, tracery_layout, arcade, pinnacle, cusping, foil, rib, PROF)
 
 
 def _footprint(fp):
@@ -83,6 +83,7 @@ def _opening(o, st, i, H):
     o = dict(o); k = o.setdefault('kind', 'door'); win = k == 'window'
     dw, dh, ds = (st.win if win else (*st.doorway, 0.0))
     if k == 'arch': dw, dh = max(dw, 1.6), max(dh, 2.8)
+    if win and 'sill' not in o and ds > H - 1.0: ds = max(0.3, H * 0.45)
     o.setdefault('w', dw); o.setdefault('h', min(dh, H - o.get('sill', ds) - 0.3)); o.setdefault('sill', ds if win else 1.0 if k == 'niche' else 0.0)
     o.setdefault('id', f'{"window" if win else "door"}{i}')
     if 'shape' not in o:
@@ -94,6 +95,10 @@ def _opening(o, st, i, H):
 
 
 # ------------------------------------------------------------------ fitted openings
+def _splayed(P, sp):
+    return geo.offset2(P, sp)
+
+
 def window(g, st, o, depth):
     """Dress a window opening in wall space. o: x, w, h, sill, shape."""
     x, w, h, y0, shape = o['x'], o['w'], o['h'], o['sill'], o['shape']; kind = o.get('style', st.window)
@@ -103,11 +108,27 @@ def window(g, st, o, depth):
     cols, rows = o.get('bars', st.bars); cas = st.casing
     x0, x1, y1 = x - w / 2, x + w / 2, y0 + h
     if kind == 'gothic':
-        E.surround(g, tr, P, cas, 0.12, 0, 'gothic', closed=True)
+        sp = o.get('splay', 0.0)
+        if sp:
+            # splayed reveal: the opening widens toward the room, with a sloping sill
+            Q = _splayed(P, sp); E.surround(g, tr, E.open_path(Q, Q[:, 1].min()), cas * 0.7, 0.1, 0, 'gothic')
+            E.reveal(g, tr, Q, 0, z + 0.08, splay=sp)
+            E.reveal(g, tr, P, z + 0.08, -depth)
+            # a second order of moulding halfway down the splay
+            E.surround(g, tr, E.open_path(geo.offset2(P, sp * 0.5 - 0.03), y0 - sp * 0.5 + 0.03), 0.08, 0.07, (z + 0.08) * 0.5, 'chamfer')
+        else:
+            E.surround(g, tr, P, cas, 0.12, 0, 'gothic', closed=True)
+            g.box(tr, x0 - cas - 0.05, y0 - 0.14, -0.05, x1 + cas + 0.05, y0, 0.16, bev=0.03)
         E.surround(g, tr, geo.offset2(P, -0.02), 0.14, 0.1, z + 0.02, 'gothic', closed=True)
-        E.tracery(g, tr, x, y0, w, h, z, o.get('lights'))
-        E.pane(g, gl, P, z - 0.02)
-        g.box(tr, x0 - cas - 0.05, y0 - 0.14, -0.05, x1 + cas + 0.05, y0, 0.16, bev=0.03)
+        L = E.tracery(g, tr, x, y0, w, h, z, o.get('lights'), iron=me)
+        gz = o.get('glazing', None if o.get('glass') else st.get('glazing'))
+        if gz:
+            o['glazing'] = gz; deep = gz == 'stained'
+            # stained glass stops the sun and lights the room in its own colours; pale glass lets daylight through
+            gl = Mt.image(f"art:glazing:{gz}|{w:.2f}|{h:.2f}|{L['n']}|{o.get('seed', 0)}", 1.0, e=o.get('glow', 4.0 if deep else 1.6), mode='emissive',
+                          glaze=o.get('spill', 5.0 if deep else 0.0), **({} if deep else dict(nocast=True, noemit=True)))
+            E.pane(g, gl, P, z - 0.02)
+        else: E.pane(g, gl, P, z - 0.02, 0.5625 if isinstance(o.get('glass'), str) else None)
         return
     if kind in ('port', 'round'):
         E.surround(g, fr, P, max(cas, 0.08), 0.06, 0, 'chamfer', closed=True); E.surround(g, fr, geo.offset2(P, -0.05), 0.06, 0.05, z, 'chamfer', closed=True)
@@ -144,46 +165,76 @@ def window(g, st, o, depth):
         if kind == 'french' or o.get('pediment'): E.moulding(g, tr, 'crown', x0 - cas - 0.08, x1 + cas + 0.08, y1 + cas + 0.14, 0, 0.8)
     elif cas > 0: E.surround(g, tr, P, cas, 0.012, 0, 'plain', closed=True)
     if o.get('curtains', st.curtains) and o.get('inside', True):
-        cm = o.get('curtain') or Mt.surface(o.get('curtain_fabric', 'fabric_linen'), recolor=o.get('curtain_color', '#b8ab94'), side='double', scatter=0.6)
+        cm = o.get('curtain') or Mt.surface(o.get('curtain_fabric', 'fabric_linen'), recolor=o.get('curtain_color', '#b8ab94'), side='double', scatter=o.get('curtain_scatter', 0.25 if 'velvet' in o.get('curtain_fabric', '') else 0.6))
         top = y1 + cas + 0.12
         if o.get('H'): top = min(top, o['H'] - (0.36 if st.crown == 'crown2' else 0.2 if st.crown else 0.08))
-        o['curtain_w'] = curtains(g, cm, x, w, max(top, y1 + 0.04), me, sheer=o.get('sheer', False), limit=o.get('limit', 9), seed=int(abs(x) * 10) + 3)
+        o['curtain_w'] = curtains(g, cm, x, w, max(top, y1 + 0.04), me, sheer=o.get('sheer', False), limit=o.get('limit', 9), seed=int(abs(x) * 10) + 3, tie=o.get('tie'), **o.get('curtain_opts', {}))
 
 
-def curtain_panel(w, h, seed=0, folds=None, depth=0.05, pool=0.0, sway=0.0):
-    """A hung curtain in xy from y=h down to y=0: uneven pleats that wander, merge and open toward the hem."""
-    R = np.random.default_rng(seed); folds = folds or max(3, round(w / 0.13))
-    nx, ny = folds * 10, max(10, int(h / 0.12))
+def curtain_panel(w, h, seed=0, folds=None, depth=0.05, pool=0.0, sway=0.0, tie=None, res=1.0):
+    """A hung curtain in xy from y=h down to y=0: uneven pleats that wander, merge and open toward the hem.
+    tie=(height, side) gathers the cloth toward that side at that height."""
+    R = np.random.default_rng(seed); folds = folds or max(3, round(w / 0.12))
+    nx, ny = max(8, int(folds * 8 * res)), max(10, int(h / (0.07 if tie else 0.12) * res))
     u, v = np.meshgrid(np.linspace(0, 1, nx + 1), np.linspace(0, 1, ny + 1))
-    knots = np.r_[0, np.cumsum(R.uniform(0.65, 1.4, folds))]; knots /= knots[-1]
+    knots = np.r_[0, np.cumsum(R.uniform(0.6, 1.45, folds))]; knots /= knots[-1]
     ph0 = np.interp(u[0], knots, np.arange(folds + 1)) * TAU
-    amps = R.uniform(0.7, 1.25, folds + 1); amp = np.interp(u[0], knots, amps)
+    amp = np.interp(u[0], knots, R.uniform(0.65, 1.3, folds + 1))
     fall = 1 - v
-    drift = (geo.fbm(np.stack([u * 2.2 + seed, v * 1.1, u * 0 + 0.3], -1), 2, seed) - 0.5) * 5.0 * fall ** 0.8
+    drift = (geo.fbm(np.stack([u * 2.5 + seed, v * 1.3, u * 0 + 0.3], -1), 2, seed) - 0.5) * 6.0 * fall ** 0.7
     ph = ph0[None] + drift
-    prof = np.sin(ph) + 0.25 * np.sin(2 * ph + 0.8)
-    z = prof * depth * amp[None] * (0.75 + 0.45 * fall)
-    z += (geo.fbm(np.stack([u * 7, v * 3, u * 0 + 1.7], -1), 3, seed + 9) - 0.5) * depth * 0.8 * fall
-    x = (u - 0.5) * w * (1 + 0.08 * fall ** 1.5) + 0.15 * depth * np.cos(ph) * fall + sway * fall ** 1.5
-    y = v * h + (geo.fbm(np.stack([u * 3, u * 0, u * 0 + seed], -1), 2, seed + 2) - 0.5) * 0.03 * fall ** 4
+    prof = np.sin(ph + 0.6 * np.sin(ph)) + 0.18 * np.sin(2 * ph + 0.8)
+    z = prof * depth * amp[None] * (0.7 + 0.5 * fall)
+    z += (geo.fbm(np.stack([u * 6, v * 4, u * 0 + 1.7], -1), 3, seed + 9) - 0.5) * depth * 1.0 * fall
+    x = (u - 0.5) * w * (1 + 0.05 * fall ** 1.5) + 0.1 * depth * np.cos(ph) * fall + sway * fall ** 1.5
+    y = v * h
+    if tie:
+        ty, side = tie; tv = ty / h; anchor = side * w / 2
+        above = np.clip((v - tv) / (1 - tv), 0, 1); below = np.clip((tv - v) / tv, 0, 1)
+        # the free edge sweeps down in a catenary to the tie, then flares gently to the floor
+        sweep = 1 - (1 - above) ** 1.8
+        k = np.where(v > tv, TIE_K + (1 - TIE_K) * (0.55 * sweep + 0.45 * above ** 1.2), TIE_K + 0.2 * (1 - (1 - below) ** 2))
+        inner = (0.5 - side * (u - 0.5))                       # 0 at the anchored edge, 1 at the free edge
+        x = anchor + (x - anchor) * k
+        squeeze = 1 - k
+        z = z * (1 + 0.25 * squeeze) * np.where(v > tv, 1.0, 0.9) + 0.03 * squeeze * np.sin(inner * PI)
+        # cloth pulled sideways rides up on the free edge
+        y = y + inner ** 2 * 0.05 * np.clip(below, 0, 1) * (v < tv)
     if pool:
-        k = np.clip(1 - v * h / 0.3, 0, 1) ** 2; z = z + k * pool * (0.7 + 0.3 * np.sin(ph)); x = x * (1 + 0.03 * k)
-    return geo.grid(np.stack([x, np.maximum(y, 0.004), z], -1), np.stack([u * w * 2.0, v * h], -1))
+        k = np.clip(1 - y / 0.2, 0, 1) ** 2; z = z + k * pool
+    return geo.grid(np.stack([x, y, z], -1), np.stack([u * w * 2.0, v * h], -1))
 
 
-def curtains(g, m, x, w, top, rod=None, y0=0.01, cover=0.14, z=0.13, sheer=False, limit=9.0, seed=3):
-    """Rod, rings and two drawn-back curtains. Returns the full width they occupy."""
-    rod = rod or Mt.surface('metal_brass'); cw = 0.28 + w * cover
-    ext = max(w / 2 + 0.08, min(w / 2 + cw * 0.62, limit - abs(x) - 0.12))
+TIE_K = 0.34
+
+
+def curtains(g, m, x, w, top, rod=None, y0=0.012, cover=0.12, z=0.14, sheer=False, limit=9.0, seed=3, tie=None, sheer_y=None, reach=None):
+    """Rod, rings and two drawn-back curtains. `tie` gathers them at that height; `sheer` adds voile behind
+    (True across the window, 'side' at its edges). Returns the full width they occupy."""
+    rod = rod or Mt.surface('metal_brass'); cw = (0.42 if tie else 0.28) + w * cover
+    reach = reach if reach is not None else (0.26 if tie else cw * 0.75)
+    ext = max(w / 2 + 0.1, min(w / 2 + reach, limit - abs(x) - 0.12))
     g.rod(rod, (x - ext - 0.04, top, z), (x + ext + 0.04, top, z), 0.013, 10)
     for s in (-1, 1):
         g.ball(rod, x + s * (ext + 0.06), top, z, 0.026, 10); g.rod(rod, (x + s * (ext - 0.03), top, 0), (x + s * (ext - 0.03), top, z), 0.008)
-        c = curtain_panel(cw, top - y0 - 0.03, seed + s, sway=-s * 0.03, pool=0.02 if y0 < 0.05 else 0)
-        g.add(m, c, T(x + s * (ext - cw / 2 - 0.02), y0, z), lit='vertex')
-        n = max(3, round(cw / 0.13))
-        for i in range(n + 1): g.torus(rod, x + s * (ext - cw / 2 - 0.02) + (i / n - 0.5) * cw, top - 0.008, z, 0.022, 0.004, 10, 4, axis='x')
+        cx = x + s * (ext - cw / 2 - 0.02)
+        c = curtain_panel(cw, top - y0 - 0.03, seed + s, sway=-s * 0.02, pool=0.01 if y0 < 0.05 else 0, tie=(tie, s) if tie else None)
+        g.add(m, c, T(cx, y0, z), lit='vertex')
+        if tie:
+            # a band of the same cloth hugging the gathered bundle
+            near = c.P[np.abs(c.P[:, 1] - tie) < 0.06]
+            lo, hi = near.min(0), near.max(0); mid = (lo + hi) / 2; rx, rz = (hi[0] - lo[0]) / 2 + 0.008, (hi[2] - lo[2]) / 2 + 0.008
+            a = np.linspace(0, TAU, 21); ring = [(cx + mid[0] + math.cos(t) * rx, y0 + tie + 0.02 * math.cos(t) * s, z + mid[2] + math.sin(t) * rz) for t in a]
+            g.add(m, geo.tube(ring, 0.016, 6, caps=False), lit='vertex')
+            g.rod(rod, (cx + mid[0] + s * rx * 0.8, y0 + tie, 0), (cx + mid[0] + s * rx * 0.8, y0 + tie, z), 0.007, 6)
+        n = max(3, round(cw / 0.12))
+        for i in range(n + 1): g.torus(rod, cx + (i / n - 0.5) * cw, top - 0.008, z, 0.022, 0.004, 8, 4, axis='x')
     if sheer:
-        g.add(Mt.surface('fabric_linen', recolor='#d8d4cc', side='double', scatter=1.0), curtain_panel(w + 0.1, top - y0 - 0.05, seed + 7, int(w * 9), 0.018), T(x, y0 + 0.02, z - 0.08), lit='vertex')
+        sm = Mt.surface('fabric_linen', recolor='#d8d4cc', side='double', scatter=1.0, sheer=0.4)
+        full = sheer is True or sheer == 'full'; sw = w * 0.5 + 0.1 if full else w * 0.22
+        sb = sheer_y if sheer_y is not None else y0 + 0.03
+        for s in (-1, 1):
+            g.add(sm, curtain_panel(sw, top - sb - 0.05, seed + 7 + s, max(3, int(sw * 10)), 0.018, res=0.7), T(x + s * (w / 2 - sw / 2 + 0.1), sb, z - 0.09), lit='vertex')
     return 2 * ext
 
 
@@ -257,7 +308,10 @@ def wall(g, st, length, h, openings=(), depth=None, outside=False, top=None, see
     for o in ops:
         o.setdefault('x', 0.0); o['H'] = h; o['limit'] = hw
         if o['shape'] in ('chamfer', 'rounded') and o['kind'] == 'window': o.setdefault('bottom', min(o['w'], o['h']) * 0.18)
-        o['poly'] = o.pop('custom') if 'custom' in o else E.outline(o['shape'], o['w'], o['h'], o['x'], o['sill'], bottom=o.get('bottom')); holes.append(o['poly'])
+        o['poly'] = o.pop('custom') if 'custom' in o else E.outline(o['shape'], o['w'], o['h'], o['x'], o['sill'], bottom=o.get('bottom'))
+        if o['kind'] == 'window' and o.get('style', st.window) == 'gothic': o.setdefault('splay', st.get('splay') or 0.0)
+        else: o.pop('splay', None)
+        holes.append(_splayed(o['poly'], o['splay']) if o.get('splay') else o['poly'])
     off = float(g.w(0, 0, 0)[[0, 2]].sum())
     wsk = st.wainscot if st.m('wainscot') is not None and top is None else 0
     if wsk:
@@ -269,32 +323,38 @@ def wall(g, st, length, h, openings=(), depth=None, outside=False, top=None, see
         rv = tr if k in ('door', 'window') and st.window in ('sash', 'french') else wm
         if k == 'niche':
             d = o.get('depth', min(0.4, depth)); E.reveal(g, wm, P, 0, -d); g.add(wm, geo.cap(P, -d)); E.surround(g, tr, P, max(st.casing, 0.08) * 0.7, 0.05, 0, 'gothic' if o['shape'] == 'pointed' else 'classic', True); continue
-        E.reveal(g, rv, P, 0, -depth, skip_bottom=floor)
+        if not o.get('splay'): E.reveal(g, rv, P, 0, -depth, skip_bottom=floor)
         if floor: g.box(st.m('floor'), o['x'] - o['w'] / 2, -0.05, -depth, o['x'] + o['w'] / 2, 0.0, 0, bev=0)
         if k == 'window': window(g, st, o, depth)
         elif k in ('door', 'hatch'): door(g, st, o, depth)
         elif k == 'arch': arch_(g, st, o, depth)
     if not trim: return ops
     pad = st.casing
-    cut = lambda y0, y1: [(o['x'] - o['w'] / 2 - pad, o['x'] + o['w'] / 2 + pad) for o in ops if o['sill'] < y1 and o['sill'] + o['h'] > y0]
+    cut = lambda y0, y1: [(o['x'] - o['w'] / 2 - pad - o.get('splay', 0), o['x'] + o['w'] / 2 + pad + o.get('splay', 0)) for o in ops if o['sill'] - o.get('splay', 0) < y1 and o['sill'] + o['h'] > y0]
     if st.skirt:
         if st.skirt == 'glowline':
             for a, b in E.spans(-hw, hw, cut(0, 0.1)): g.box(Mt.glow('#bfe0ff', 3), a, 0.02, 0, b, 0.05, 0.01, bev=0)
         else:
             for a, b in E.spans(-hw, hw, cut(0, 0.2)): E.moulding(g, tr, st.skirt, a, b)
     if st.crown and top is None: E.moulding(g, tr if st.crown not in ('crown', 'crown2', 'cove') or st.name == 'baroque' else (st.m('ceiling') or tr), st.crown, -hw, hw, h, caps=False)
-    ry = wsk or st.get('rail_y') or (min(o['sill'] for o in ops if o['kind'] == 'window') - 0.2 if st.rail == 'string' and any(o['kind'] == 'window' for o in ops) else 0)
+    ry = wsk or st.get('rail_y') or (min(o['sill'] - o.get('splay', 0) for o in ops if o['kind'] == 'window') - 0.2 if st.rail == 'string' and any(o['kind'] == 'window' for o in ops) else 0)
     if st.rail and ry > 0.3:
         for a, b in E.spans(-hw, hw, cut(ry - 0.1, ry + 0.1)): E.moulding(g, tr, st.rail, a, b, ry)
     if st.get('picture_rail') and top is None:
         py = h - st.picture_rail
-        for a, b in E.spans(-hw, hw, [(o['x'] - o['w'] / 2 - 0.5, o['x'] + o['w'] / 2 + 0.5) for o in ops if o['sill'] + o['h'] > py - 0.4]): E.moulding(g, tr, 'rail', a, b, py, 0, 0.6)
+        for a, b in E.spans(-hw, hw, [(o['x'] - o['w'] / 2 - pad, o['x'] + o['w'] / 2 + pad) for o in ops if o['sill'] + o['h'] + pad > py - 0.05]): E.moulding(g, tr, 'rail', a, b, py, 0, 0.6)
     if st.panels == 'raised' and wsk:
         for a, b in E.spans(-hw, hw, cut(0, wsk)):
             n = int((b - a - 0.1) / 0.7)
             for i in range(n):
                 pw = (b - a - 0.1) / n; x = a + 0.05 + i * pw
                 E.surround(g, st.m('wainscot'), geo.rrect(pw - 0.16, wsk - 0.5, 0, cx=x + pw / 2, cy=0.3 + (wsk - 0.42) / 2 + 0.02), 0.035, 0.015, 0, 'classic', True)
+    if st.panels == 'arcade' and ry > 1.6:
+        # blind arcading below the string course, bay by bay
+        piers = [(x - 0.4, x + 0.4) for x in (getattr(g, '_piers', None) or (-hw, hw))]
+        y0_ = st.get('arcade_y') or 0.56; ah_ = ry - 0.18 - y0_
+        for a, b in E.spans(-hw + 0.3, hw - 0.3, cut(0, ry) + piers):
+            if b - a > 0.8 and ah_ > 0.8: E.arcade(g, tr, a + 0.03, b - 0.03, y0_, ah_, st.get('arcade_pitch') or 0.75, 0.1, back=st.m('recess') or wm, shaft=st.m('shaft'), lit='lightmap')
     if st.panels == 'tech':
         for a, b in E.spans(-hw, hw, cut(0, h)):
             if b - a > 0.5: E.tech_panels(g, wm, tr, a, b, 0.2, h - 0.1, R.randrange(999), accent=st.m('accent'))
@@ -343,42 +403,53 @@ def room(s, footprint, height=3.0, style=None, openings=(), y=0.0, thickness=Non
             pts = [(-w.half, 0), (w.half, 0)]
             segs = []
             for b in bays:
-                c = w.local((b[0] + b[2]) / 2, (b[1] + b[3]) / 2)[0]; half = ((b[2] - b[0]) if abs(w.n[1]) > 0.5 else (b[3] - b[1])) / 2; segs.append((c, half))
+                c = round(w.local((b[0] + b[2]) / 2, (b[1] + b[3]) / 2)[0], 4); half = ((b[2] - b[0]) if abs(w.n[1]) > 0.5 else (b[3] - b[1])) / 2; segs.append((c, half))
             if ck == 'barrel':
                 if abs(w.n[0 if alongx else 1]) > 0.5: segs = [(0, w.half)]
                 else: segs = []
             arc = []
-            for c, half in sorted(segs, reverse=True):
+            for c, half in sorted(set(segs), reverse=True):
                 u = np.linspace(half, -half, 33); arc += [(c + uu, height + float(E.arch_y(uu, half, r.top - height, ck == 'ribbed'))) for uu in u]
             if arc: top = pts + [(min(w.half, max(-w.half, a)), b) for a, b in arc]
         with w:
             ops = per[w.i]
             for o in ops:
                 if o['kind'] == 'breach': o['custom'] = _jag(o, R)
-            built = wall(s, st, w.length, w.height, ops, th, outside, top, R.randrange(9999), back=outside)
+            xs = []
             if st.pilasters and w.length > st.bay * 0.8:
                 xs = sorted({round(w.local(b[0], b[1])[0], 3) for b in bays} | {round(w.local(b[2], b[3])[0], 3) for b in bays}) if bays else [-w.half + k * w.length / max(1, round(w.length / st.bay)) for k in range(max(1, round(w.length / st.bay)) + 1)]
+            s._piers = xs
+            built = wall(s, st, w.length, w.height, ops, th, outside, top, R.randrange(9999), back=outside)
+            s._piers = None
+            if xs:
                 for x in xs:
-                    if any(abs(x - o['x']) < o['w'] / 2 + st.casing + 0.25 for o in built): continue
+                    if any(abs(x - o['x']) < o['w'] / 2 + o.get('splay', 0) + st.casing + 0.25 for o in built): continue
                     if st.column_kind == 'clustered': E.pilaster(s, st.m('column'), x, height, 0.5, 0.16, kind='shaft', cap=st.m('trim'))
                     else: E.pilaster(s, st.m('column'), float(np.clip(x, -w.half + 0.25, w.half - 0.25)), height - (1.0 if st.crown == 'entablature' else 0.3 if st.crown else 0), 0.45, 0.1, cap=st.m('trim'))
                     w.take(x, 0.6)
                     p = w.point(x, 0, 0.15); r.blocks.append([round(p[0] - 0.3, 2), round(p[2] - 0.3, 2), round(p[0] + 0.3, 2), round(p[2] + 0.3, 2)])
         for o in built:
-            p = w.point(o['x'], 0, 0); o['at'] = [round(float(p[0]), 3), round(float(p[2]), 3)]; o['wall'] = w; o['pad'] = max(st.casing * 2, o.get('curtain_w', 0) - o['w'])
+            p = w.point(o['x'], 0, 0); o['at'] = [round(float(p[0]), 3), round(float(p[2]), 3)]; o['wall'] = w; o['pad'] = max(st.casing * 2 + o.get('splay', 0) * 2, o.get('curtain_w', 0) - o['w'])
             w.openings.append(o); w.take(o['x'], o['w'] + st.casing * 2)
             if o['kind'] != 'breach': r.openings.append(o)
             c = w.point(o['x'], o['sill'] + o['h'] / 2, 0)
-            if o['kind'] == 'window' and hasattr(s, 'portal'): s.portal(c, (w.n[0], 0, w.n[1]), (o['w'], o['h']))
+            if o['kind'] == 'window' and hasattr(s, 'portal'): s.portal(c, (w.n[0], 0, w.n[1]), (o['w'], o['h']), **({'stained': True} if isinstance(o.get('glass'), str) or o.get('glazing') == 'stained' else {}))
             if o['kind'] == 'breach': rubble(s, st.m('wall'), *w.point(o['x'], 0, 0.6)[[0, 2]], r=o['w'] * 0.7, n=int(20 + 40 * damage), y=y, seed=R.randrange(999))
         # collision
         with w:
             for a, b in E.spans(-w.half, w.half, [(o['x'] - o['w'] / 2, o['x'] + o['w'] / 2) for o in built if o['sill'] < 0.3 and (o['kind'] in ('open', 'arch', 'breach') or o.get('open') or o.get('leaf') is False)]):
                 s.collider(a, 0, -th, b, height, 0)
+    # fill the corners between walls so that sunlight cannot leak through the joints
+    for i, w in enumerate(r.walls):
+        v = r.walls[(i + 1) % len(r.walls)]
+        if w.skipped or v.skipped or w.n @ v.n > 0.95: continue
+        d = w.n + v.n; c = A(w.b) - d * th * 0.5 - d * 0.02
+        if Polygon(P).contains(Point(*c)): continue
+        s.box(st.m('wall'), c[0] - th * 0.45, y, c[1] - th * 0.45, c[0] + th * 0.45, y + height, c[1] + th * 0.45, bev=0, lit='vertex')
     if floor: s.poly(st.m('floor'), P, y, lit='lightmap')
     cm = st.m('ceiling') or st.m('wall'); (x0, z0), (x1, z1) = r.lo, r.hi; yc = y + height
     if bays:
-        for i, b in enumerate(bays): E.vault(s, cm, *b, yc, r.top - height, ck, st.m('trim'), edges='nsew' if i == 0 else ('nse' if alongx else 'sew'))
+        for i, b in enumerate(bays): E.vault(s, cm, *b, yc, r.top - height, ck, st.m('trim'), edges='nsew' if i == 0 else ('nse' if alongx else 'sew'), tiercerons=bool(st.get('tiercerons')), boss=st.m('boss'))
     elif ck:
         s.poly(cm, P, yc, down=True, lit='lightmap')
         if st.get('rose') and ck == 'flat':

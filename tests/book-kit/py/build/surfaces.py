@@ -49,6 +49,19 @@ def custom(id, make, size=1.0, kind='plaster', rough=0.8, metal=0.0):
     CUSTOM[id] = dict(make=make, size=size, kind=kind, rough=rough, metal=metal); info.cache_clear(); maps.cache_clear()
 
 
+def scanned(id, src, size=2.0, kind='stone', sat=1.0, gain=1.0, rough=(0.3, 0.9), contrast=1.0):
+    """A tiled surface straight from a CC0 scan ('ph:<id>' or 'acg:<id>'), graded to taste."""
+    def make():
+        from . import sources
+        t = sources.tex(src, '1k'); S = 1024; W = np.float32([0.2126, 0.7152, 0.0722])
+        c = srgb2lin(load_img(t['c'], 'RGB', S)); l = (c @ W)[..., None]; c = (l + (c - l) * sat); mu = c.mean((0, 1)); c = np.clip((mu + (c - mu) * contrast) * gain, 0.01, 0.9)
+        n = load_img(t['n'], 'RGB', S) * 2 - 1
+        if 'arm' in t: a = load_img(t['arm'], 'RGB', S); ao, r = a[..., 0], a[..., 1]
+        else: r = load_img(t['r'], 'L', S) if 'r' in t else np.full((S, S), 0.5, np.float32); ao = load_img(t['ao'], 'L', S) if 'ao' in t else np.ones((S, S), np.float32)
+        return dict(albedo=c.astype(np.float32), normal=n, rough=rough[0] + (rough[1] - rough[0]) * r, ao=ao)
+    custom(id, make, size, kind)
+
+
 def _custom(id):
     if id not in CUSTOM and id.startswith('build_'):
         from . import art  # noqa: registers the built-in ones
@@ -115,6 +128,31 @@ def export(id, folder, res=1024):
         save_img(a, f'{folder}/{stem}_a.webp', 85); save_img(m['normal'] * 0.5 + 0.5, f'{folder}/{stem}_n.webp', 88)
         save_img(np.dstack([m['ao'], m['rough'], m['metal']]), f'{folder}/{stem}_o.webp', 85)
     return rec
+
+
+def baked(id, over, folder, res=1024):
+    """Write a custom surface with its overrides applied, as 'prop' params with UVs in tiles."""
+    import hashlib
+    e = info(id); m = maps(id, res); avg = np.maximum(np.float32(e['avg']), 0.02)
+    k = np.float32(over.get('tint', (1, 1, 1)))
+    if 'recolor' in over: k = k * np.float32(over['recolor']) / avg
+    shift = over['rough'] - e['rough'] if 'rough' in over else 0.0
+    stem = f'tex/{id}_' + hashlib.md5(json.dumps([r3(k), round(shift, 3)]).encode()).hexdigest()[:6]
+    if not os.path.exists(f'{folder}/{stem}_o.webp'):
+        save_img(lin2srgb(np.clip(m['albedo'] * k, 0, 1)), f'{folder}/{stem}_a.webp', 86)
+        save_img(np.dstack([m['ao'], np.clip(m['rough'] + shift, 0.04, 1), m['metal']]), f'{folder}/{stem}_o.webp', 85)
+    if not os.path.exists(f'{folder}/tex/{id}_n.webp'): save_img(m['normal'] * 0.5 + 0.5, f'{folder}/tex/{id}_n.webp', 88)
+    p = dict(color=[1, 1, 1], roughness=1, metalness=1, map=f'../{stem}_a.webp', normalMap=f'../tex/{id}_n.webp', ormMap=f'../{stem}_o.webp', repeat=True, tileM=e['sizeM'],
+             avg=r3(np.clip(avg * k, 0, 1), 3), custom=id, tiled=dict(kind=e['finish'], wear=over.get('wear', 0.2), dirt=over.get('dirt', 0.2), macro=over.get('macro', 0.5)))
+    if 'normal' in over: p['normalScale'] = over['normal']
+    if over.get('side') == 'double': p['doubleSide'] = True
+    if 'specular' in over: p['tiled']['specular'] = over['specular']
+    if e['finish'] == 'fabric':
+        p['kind'] = 'cloth'; p['tiled'].update(wear=0, dirt=0)
+        if 'velvet' in over: p['velvet'] = over['velvet']
+    if over.get('scatter'): p['transmission'] = round(over['scatter'] * 0.6, 3)
+    if over.get('sheer'): p.update(opacity=over['sheer'], cast=False, transmission=1, sheer=over['sheer'])
+    return p
 
 
 # finish -> nearest library surface, for finishes used directly on architecture

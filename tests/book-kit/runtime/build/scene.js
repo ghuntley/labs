@@ -3,6 +3,24 @@ import * as THREE from '../three.js';
 import { loadGeometry } from '../core/geo.js';
 import { makeLights, makeFx } from './fixtures.js';
 import { color } from './materials.js';
+import { TUNING, tier } from './tuning.js';
+
+// Per-texture size caps that bring a scene's textures ({ path: [w, h] }) within `mb`, halving the largest first.
+// Colour keeps its resolution longer than normal and roughness maps.
+export function fitTextures(sizes, mb, max = 4096, skipNormals = false) {
+  const T = Object.entries(sizes || {}).filter(([f]) => !(skipNormals && /_n\.webp$/.test(f))).map(([f, [w, h]]) => {
+    const big = Math.max(w, h), cap = Math.min(big, max);
+    return { f, cap, aspect: Math.min(w, h) / big, w: /_[no]\.webp$/.test(f) ? 1.6 : 1 };
+  });
+  const bytes = t => t.cap * t.cap * t.aspect * 5.33;
+  let total = T.reduce((s, t) => s + bytes(t), 0);
+  while (total > mb * 1048576) {
+    let t = null; for (const c of T) if (c.cap > 64 && (!t || c.cap * c.w > t.cap * t.w)) t = c;
+    if (!t) break;
+    total -= bytes(t) * 0.75; t.cap = Math.floor(t.cap / 2);
+  }
+  return new Map(T.map(t => [t.f, t.cap]));
+}
 
 const dec = v => (Math.pow(2, (v / 255) * 14) - 1) / 256;
 
@@ -27,14 +45,15 @@ export async function loadScene(api, path, o = {}) {
     lm = { map, dirMap, encoding: 'log', scale: B.lightmap.scale || 1, channel: 1, hasSun: !!B.sunVis && !!dirMap && !engine.q.shadow, ao: 0.6, probe: B.probe };
   }
   const vb = B ? { vertex: true, hasSun: !!B.sunVis && !engine.q.shadow, ao: 0.8, probe: B.probe } : null;
-  const more = !B ? {} : !kitLit ? { own: true, envMap: env?.texture, gain: B.emitGain ?? 1 } : { gain: B.emitGain ?? 1 };
+  const more = !B ? {} : !kitLit ? { own: true, envMap: env?.texture, gain: B.emitGain ?? 1, viewGain: B.viewGain ?? 1 } : { gain: B.emitGain ?? 1, viewGain: B.viewGain ?? 1 };
 
   // Tiled surfaces carried by the scene itself, used when the surface module cannot draw them lit by this bake.
   const useOwn = !engine.services.surface || o.ownSurfaces || (B && o.ownSurfaces !== false);
   const cache = new Map();
+  const caps = B?.textures ? fitTextures(B.textures, o.texMB ?? tier(TUNING.sceneTexMB, engine.q), tier(TUNING.texMaxPx, engine.q), engine.q.level === 0) : null;
   const fallback = S.surfaces ? async (id, p) => {
     const s = S.surfaces[id]; if (!s || !(useOwn || s.custom)) return null;
-    if (!cache.has(id)) cache.set(id, api._textures({ map: s.map, normalMap: s.normalMap, ormMap: s.ormMap }, dir, true));
+    if (!cache.has(id)) cache.set(id, api._textures({ map: s.map, normalMap: s.normalMap, ormMap: s.ormMap }, dir, true, caps));
     const t = await cache.get(id), k = 1 / s.sizeM, rep = x => { if (!x) return x; const c = x.clone(); c.repeat.set(k, k); c.needsUpdate = true; owned.push(c); return c; };
     let c = color(p.tint);
     if (p.recolor) { const r = color(p.recolor); c = c.multiply(new THREE.Color(r.r / Math.max(s.avg[0], 0.02), r.g / Math.max(s.avg[1], 0.02), r.b / Math.max(s.avg[2], 0.02))); }
@@ -44,8 +63,9 @@ export async function loadScene(api, path, o = {}) {
     if (kitLit) out.tiled = { shift, metal: p.metal ?? -1, wear: p.wear ?? 0.2, dirt: p.dirt ?? 0.2, macro: p.macro ?? 0.5, ground: S.bounds?.[1] ?? 0, kind: s.kind, specular: p.specular ?? (s.kind === 'wood' ? 0.7 : 1) };
     else if (p.rough != null) out.roughness = Math.min(1, p.rough / Math.max(s.rough, 0.05));
     if (p.metal != null && s.metal > 0) out.metalness = p.metal;
-    if (s.kind === 'fabric') out.kind = 'cloth';
+    if (s.kind === 'fabric') { out.kind = 'cloth'; if (/velvet|velour/.test(id)) out.velvet = 0.6; if (p.velvet != null) out.velvet = p.velvet; }
     if (p.scatter) out.transmission = p.scatter * 0.6;
+    if (p.sheer) Object.assign(out, { opacity: p.sheer, cast: false, transmission: 1 });
     if (s.cut) Object.assign(out, { alphaTest: 0.5, doubleSide: true });
     if (p.side === 'double') out.doubleSide = true;
     return out;
@@ -54,13 +74,13 @@ export async function loadScene(api, path, o = {}) {
   const sun = B ? B.sun : S.sun || S.env?.sun;
   const meshes = await Promise.all((S.meshes || []).map(async m => {
     if ((m.detail || 0) > engine.q.level || m.hidden) return null;
-    const g = loadGeometry(m.geo ? pack : await assets.pack(dir + m.file), { mesh: m.geo, lod: engine.q.level === 0 ? 2 : engine.q.level === 1 ? 1 : 0 });
+    const g = loadGeometry(m.geo ? pack : await assets.pack(dir + m.file), { mesh: m.geo, lod: o.lod ?? tier(TUNING.sceneLod, engine.q) });
     const bake = !B ? null : m.lit === 'lightmap' ? lm : g.attributes.bakeLight ? vb : null;
-    const mats = await api._materials(g, m.geo ? dir : dir + m.file.slice(0, m.file.lastIndexOf('/') + 1), { bake, fallback, more, own: id => !!S.surfaces?.[id] && (useOwn || S.surfaces[id].custom) });
+    const mats = await api._materials(g, m.geo ? dir : dir + m.file.slice(0, m.file.lastIndexOf('/') + 1), { bake, fallback, more, caps, own: id => !!S.surfaces?.[id] && (useOwn || S.surfaces[id].custom) });
     const mesh = new THREE.Mesh(g, mats.length === 1 ? mats[0] : mats); mesh.name = m.id || '';
     if (m.matrix) new THREE.Matrix4().fromArray(m.matrix).decompose(mesh.position, mesh.quaternion, mesh.scale);
     const kinds = g.userData.groups.map(x => x.params?.kind);
-    mesh.castShadow = m.cast !== false && !kinds.every(k => k === 'glass' || k === 'unlit' || k === 'decal'); mesh.receiveShadow = true;
+    mesh.castShadow = m.cast !== false && (m.blocker || !(B && m.lit === 'none') && !kinds.every(k => ['glass', 'unlit', 'backdrop', 'decal', 'additive', 'emissive'].includes(k))); mesh.receiveShadow = true;
     if (mesh.castShadow && B) mesh.userData.kit = { static: true };
     owned.push(g, ...mats.filter(x => x.userData.prop)); root.add(mesh); return mesh;
   }));
@@ -91,7 +111,7 @@ export async function loadScene(api, path, o = {}) {
       else if (sun && S.indoor && S.bake?.shafts && S.portals?.length) {
         // one sun shaft per window that faces the sun
         const d = new THREE.Vector3(...sun.dir).normalize();
-        e.volumes = S.portals.filter(p => d.dot(new THREE.Vector3(...p.normal)) < -0.1).map(p => ({ type: 'shaft', sun: true, pos: p.pos, size: p.size, length: Math.min(12, p.pos[1] / Math.max(d.y, 0.2) + 1), intensity: S.bake.shafts, softness: 0.6 }));
+        e.volumes = S.portals.filter(p => !p.stained && d.dot(new THREE.Vector3(...p.normal)) < -0.1).map(p => ({ type: 'shaft', sun: true, pos: p.pos, size: p.size, length: Math.min(12, p.pos[1] / Math.max(d.y, 0.2) + 1), intensity: S.bake.shafts, softness: 0.6 }));
       }
       const look = o.look || S.look || (B ? { preset: 'filmic', exposure: { auto: false, fixed: B.exposure || 1 } } : null);
       engine.setEnvironment(e); if (look) engine.setLook(look);

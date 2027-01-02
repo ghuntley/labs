@@ -282,15 +282,23 @@ export function plan(desc, catalog) {
       if (t.clear < 1.5 && w > 0.4) {
         // a shelf: runs of the leading kind, broken now and then by something else
         const ok = e => fitsTop(e) && e.size[2] <= d + 0.01;
-        const fillK = Math.min(0.98, 0.9 * k); let u = t.x0 + U(0.005, 0.04), guard = 0;
+        const fillK = Math.min(1, 0.9 * k); let u = t.x0 + U(0.002, 0.02), guard = 0, other = false;
         const front = e => t.z1 - e.size[2] / 2 - Math.min(0.02, Math.max(0, d - e.size[2]));
+        const runs = cands(set[0], ok), least = runs.length ? Math.min(...runs.map(e => e.size[0])) : 1, books = runs.some(shelved);
         while (u < t.x1 - 0.06 && guard++ < 40) {
-          const room = t.x1 - u - 0.005, lead = rand() < 0.72;
-          const fitsHere = e => ok(e) && e.size[0] <= room;
-          const e = (lead ? choose(set[0], fitsHere) : choose(pickOne(set), e => fitsHere(e) && fresh(e))) || choose(set[0], fitsHere) || set.map(q => choose(q, e => fitsHere(e) && fresh(e))).find(Boolean);
+          const room = t.x1 - u - 0.002, lead = other || rand() < 0.8;
+          // prefer a run that leaves either nothing or room for another
+          const fitsHere = e => ok(e) && e.size[0] <= room, neat = e => fitsHere(e) && (room - e.size[0] < 0.07 || room - e.size[0] > least + 0.02);
+          // between books only ornaments and stacks belong
+          const alt = e => fitsHere(e) && fresh(e) && !shelved(e) && e.size[0] < 0.4 && (!books || (e.size[1] > 0.08 && (e.role === 'book' || e.tags?.some(t => t === 'ornament' || t === 'plant_small'))));
+          const main = e => fitsHere(e) && (room < 0.25 || e.size[0] > 0.15 || !books);
+          let e = (lead ? null : choose(pickOne(set), alt)) || choose(set[0], e => neat(e) && main(e)) || choose(set[0], fitsHere) || (books ? null : set.map(q => choose(q, e => fitsHere(e) && fresh(e))).find(Boolean));
           if (!e) break;
-          if (rand() < fillK) onTop(r, t, e, u + e.size[0] / 2, shelved(e) ? front(e) - U(0, 0.015) : t.z0 + d / 2, shelved(e) ? 0 : U(-0.15, 0.15), { detail: shelved(e) ? 0 : 1 });
-          u += e.size[0] + (shelved(e) && rand() < 0.8 ? 0.016 : U(0.03, 0.1));
+          if (fillK < 0.95 && rand() > fillK) { u += U(0.05, 0.15) + (1 - fillK) * 0.5; continue; }
+          const row = shelved(e), c = onTop(r, t, e, u + e.size[0] / 2, row ? Math.max(t.z0 + e.size[2] / 2, front(e) - U(0, 0.01)) : t.z0 + d / 2, 0, { detail: row ? 0 : 1 });
+          if (!c) { u += 0.03; continue; }
+          other = !row;
+          u += e.size[0] + T.clutterGapM * 0.5 + (row ? 0.001 : U(0.015, 0.045));
         }
         continue;
       }
@@ -302,7 +310,7 @@ export function plan(desc, catalog) {
       for (let c = 0; c < nC; c++) {
         if (c && rand() > 0.8 * Math.min(1, k + 0.2)) continue;
         const cu = t.x0 + w * ((c + U(0.25, 0.75)) / nC), cv = U(t.z0 + d * 0.3, t.z1 - d * 0.35);
-        const chosen = []; for (let i = 0; i < per; i++) { const e = choose(pickOne(kinds), ok); if (e && !chosen.includes(e)) chosen.push(e); }
+        const chosen = []; for (let i = 0; i < per; i++) { const e = choose(pickOne(kinds), ok); if (e && (!chosen.includes(e) || (!DISTINCT.has(e.role) && kinds.length < 4 && chosen.filter(x => x === e).length < 2))) chosen.push(e); }
         chosen.sort((a, b) => b.size[1] * b.size[0] - a.size[1] * a.size[0]);
         for (const e of chosen) if (fresh(e)) for (let i = 0; i < 16; i++) {
           const flatish = e.size[1] < 0.08, yaw = flatish ? U(-0.35, 0.35) * (i < 8 ? 1 : 0.3) + (e.size[2] > d * 0.9 ? Math.PI / 2 : 0) : U(-0.8, 0.8);

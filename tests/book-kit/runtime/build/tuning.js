@@ -7,6 +7,8 @@ export const TUNING = {
   // Small props vanish beyond radius * this.
   cullRatio: [40, 90, 140, 260, 400],
   texMaxPx: [256, 512, 1024, 2048, 2048],
+  sceneTexMB: [24, 56, 110, 360, 640],   // texture memory one baked scene may take
+  sceneLod: [2, 1, 0, 0, 0],
   shadowMinRadiusM: [1e9, 0.6, 0.3, 0.12, 0.05],
   maxLights: [0, 3, 6, 12, 16],
   maxShadowLights: [0, 0, 1, 2, 3],

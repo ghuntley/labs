@@ -1,7 +1,7 @@
 // gl backend of the `prop` family.
 import * as THREE from '../../three.gl.js';
 import { registerMaterial } from '../../core/engine.js';
-import { standardParams, describe, color } from '../materials.js';
+import { standardParams, describe, color, gainOf } from '../materials.js';
 
 // Baked light for renderers without the kit's lighting. Same descriptor as render's `bake`.
 const BAKE_PARS = /* glsl */`
@@ -124,10 +124,13 @@ const GLASS_OUT = `float gF = 0.04 + 0.96 * pow(1.0 - saturate(dot(normal, geome
 float gA = clamp(diffuseColor.a + gF * (1.0 - diffuseColor.a), 0.0, 1.0);
 gl_FragColor = vec4(totalDiffuse * diffuseColor.a + totalSpecular + totalEmissiveRadiance, gA);`;
 
+const ADD = { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false };
+
 function fallback(p, engine) {
   const q = engine.q, kind = p.kind || 'opaque';
+  if (kind === 'additive') return new THREE.MeshBasicMaterial({ color: color(p.emissive ?? p.color).multiplyScalar((p.emissiveIntensity ?? 1) * gainOf(p)), map: p.map || null, ...ADD });
   if (kind === 'unlit' || kind === 'backdrop') {
-    const m = new THREE.MeshBasicMaterial({ color: color(p.emissive ?? p.color).multiplyScalar((p.emissiveIntensity ?? 1) * (p.gain ?? 1)), map: p.map || null, fog: false });
+    const m = new THREE.MeshBasicMaterial({ color: color(p.emissive ?? p.color).multiplyScalar((p.emissiveIntensity ?? 1) * gainOf(p)), map: p.map || null, fog: false });
     if (p.doubleSide) m.side = THREE.DoubleSide;
     if (p.alphaTest) m.alphaTest = p.alphaTest;
     return m;
@@ -193,28 +196,87 @@ s.rough = mix(s.rough, s.rough * 0.7, worn * bAge.z);
 s.ao *= bm.a;
 #endif`;
 
+// Woven cloth: almost no dielectric gloss, light that wraps a little through the fibres, and a soft rim of
+// scattered light tinted by the dye. bCloth: x rim strength, y face-on darkening (velvet), z wrap.
+const CLOTH_PARS = `uniform vec4 bCloth;
+vec3 bRim(vec3 a) { return mix(a, vec3(kitLum(a)), 0.25) * 1.4 + 0.03; }`;
+const CLOTH_SURF = `s.rough = max(s.rough, 0.85); s.specular = 0.25; s.metal = 0.0;
+#if KIT_Q > 0
+{ float nv = kitSat(dot(s.N, s.V)); s.albedo *= 1.0 - bCloth.y * nv * nv; }
+#endif`;
+const CLOTH_DIRECT = `#if KIT_Q == 0
+kitBRDF(s, l, diffuse, specular);
+#else
+float nl = dot(s.N, l.L), nv = max(dot(s.N, s.V), 1e-3), w = bCloth.z;
+float dif = kitSat((nl + w) / (1.0 + w)); dif *= dif;
+vec3 E = l.color * l.diffuse * KIT_INV_PI;
+diffuse += s.albedo * E * dif;
+float rim = pow(1.0 - nv, 3.0) * kitSat(nl * 0.6 + 0.4);
+specular += min(bRim(s.albedo) * E * (rim * bCloth.x), vec3(KG_MISC.z));
+if (kit_lobe.z > 0.0) diffuse += s.albedo * sqrt(s.albedo) * E * (kitSat(-nl) * 0.5 * kit_lobe.z);
+#endif`;
+const CLOTH_INDIRECT = `#if KIT_Q == 0
+kitAmbient(s, i, diffuse, specular);
+#else
+float nv = max(dot(s.N, s.V), 1e-3);
+vec3 irr = i.E * KIT_INV_PI * kitMultiBounce(i.ao, s.albedo);
+diffuse += s.albedo * irr;
+specular += bRim(s.albedo) * irr * (pow(1.0 - nv, 3.0) * bCloth.x * 0.8);
+#endif`;
+// Sheer voile: thin face-on, denser where folds turn edge-on.
+const SHEER_OUT = 'float g = 1.0 - kitSat(abs(dot(s.Ng, s.V))); alpha = clamp(alpha + (1.0 - alpha) * g * g * 0.8, 0.0, 1.0);';
+
+// Baked sets carry a reflection probe, which already holds the windows and lamps. The extra directional lobe
+// would count them twice, so it only steers the probe's energy. Satin finishes (wood, leather, paint) keep a
+// softer grazing sheen than a perfect dielectric, as worn, porous surfaces do.
+const BAKED_INDIRECT = `float dl = length(s.bakeD);
+#if KIT_Q > 0
+if (dl > 0.05) {
+  float k = kitSat(dl) * smoothstep(0.2, 0.6, s.rough);
+  float aim = kitSat(dot(i.R, s.bakeD / dl) * 0.5 + 0.5);
+  i.radiance *= mix(1.0, 0.6 + 0.9 * aim * aim, k);
+}
+#endif
+s.bakeD = vec3(0.0);
+vec3 sp = vec3(0.0); kitAmbient(s, i, diffuse, sp);
+specular += sp * mix(1.0, 0.55, smoothstep(0.25, 0.6, s.rough) * (1.0 - s.metal));`;
+const SOFT_DIRECT = `vec3 sp = vec3(0.0); kitBRDF(s, l, diffuse, sp);
+float soft = smoothstep(0.25, 0.55, s.rough) * (1.0 - s.metal);
+if (soft > 0.0) { float lim = kitLum(l.color) * 0.05 + 1e-4, x = kitLum(sp); sp *= mix(1.0, 0.6 / (1.0 + x / lim), soft); }
+specular += sp;`;
+
 function kitMaterial(p, engine) {
   const q = engine.q, kind = p.kind || 'opaque';
+  if (kind === 'additive') {
+    const c = color(p.emissive ?? p.color);
+    return engine.material('unlit', { color: [c.r, c.g, c.b], intensity: (p.emissiveIntensity ?? 1) * gainOf(p), map: p.map || null, ...ADD });
+  }
   if (kind === 'unlit' || kind === 'backdrop') {
     const c = color(p.emissive ?? p.color);
-    return engine.material('unlit', { color: [c.r, c.g, c.b], intensity: (p.emissiveIntensity ?? 1) * (p.gain ?? 1), map: p.map || null, side: p.doubleSide ? THREE.DoubleSide : THREE.FrontSide, fog: false, alphaTest: p.alphaTest || 0 });
+    return engine.material('unlit', { color: [c.r, c.g, c.b], intensity: (p.emissiveIntensity ?? 1) * gainOf(p), map: p.map || null, side: p.doubleSide ? THREE.DoubleSide : THREE.FrontSide, fog: false, alphaTest: p.alphaTest || 0 });
   }
   const o = standardParams(p, q, p.tangents), hooks = { key: 'prop', bake: p.bake || undefined };
   if (p.bake && o.aoMap) o.aoMapIntensity = p.ao ?? 1;   // the kit applies bake.ao itself
   if (p.cast === false) hooks.castShadow = false;
+  if (p.bake?.probe && q.level > 0) Object.assign(hooks, { key: 'propb', indirect: BAKED_INDIRECT, direct: SOFT_DIRECT });
   if (kind === 'glass') {
     o.color.multiplyScalar(0.5);
     Object.assign(o, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
     return engine.impl.lit(o, { ...GLASS, bake: hooks.bake });
   }
   if (kind === 'foliage' || p.transmission) { o.translucency = p.transmission ?? 0.35; o.thickness = 0.2; }
-  if (kind === 'cloth' && q.level >= 2) { const a = p.avg || [0.3, 0.3, 0.3]; Object.assign(o, { sheen: 0.5, sheenRoughness: 0.5, sheenColor: new THREE.Color(a[0] * 0.8 + 0.08, a[1] * 0.8 + 0.08, a[2] * 0.8 + 0.08) }); }
-  if (kind === 'emissive') hooks.castShadow = false;
+  if (kind === 'emissive' && !p.glaze) hooks.castShadow = false;
   if (p.tiled) {
     const t = p.tiled;
     Object.assign(hooks, { key: p.mask ? 'proptiledm' : 'proptiled', pars: TILED_PARS, surface: TILED,
-      uniforms: { bTile: { value: new THREE.Vector4(t.shift, t.metal, t.macro, t.ground) }, bAge: { value: new THREE.Vector4(t.wear, t.dirt, t.kind === 'wood' || t.kind === 'stone' || t.kind === 'marble' ? 1 : 0.3, t.specular ?? 1) } } });
+      uniforms: { bTile: { value: new THREE.Vector4(t.shift ?? 0, t.metal ?? -1, t.macro ?? 0.5, t.ground ?? 0) }, bAge: { value: new THREE.Vector4(t.wear ?? 0.2, t.dirt ?? 0.2, t.kind === 'wood' || t.kind === 'stone' || t.kind === 'marble' ? 1 : 0.3, t.specular ?? (t.kind === 'wood' ? 0.7 : 1)) } } });
     if (p.mask) Object.assign(hooks, { defines: { B_MASK: '' }, vertexPars: 'attribute vec4 mask; varying vec4 vBMask;', vertex: 'vBMask = mask;' });
+  }
+  if (kind === 'cloth') {
+    const v = p.velvet ?? 0, sheer = p.opacity != null && p.opacity < 1;
+    Object.assign(hooks, { key: (hooks.key || 'prop') + (sheer ? 'sheer' : 'cloth'), pars: (hooks.pars || '') + '\n' + CLOTH_PARS, surface: (hooks.surface || '') + '\n' + CLOTH_SURF,
+      direct: CLOTH_DIRECT, indirect: CLOTH_INDIRECT, uniforms: { ...hooks.uniforms, bCloth: { value: new THREE.Vector4(p.sheen ?? 0.35 + v * 1.2, v * 0.6, 0.25, 0) } } });
+    if (sheer) { hooks.output = SHEER_OUT; hooks.castShadow = false; o.depthWrite = false; }
   }
   return engine.impl.lit(o, hooks);
 }
