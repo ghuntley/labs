@@ -58,6 +58,8 @@ class Look:
     def pack(self, name, size=1024, groups=None, ssize=None, lods=((0.45, 0.01), (0.15, 0.05)), q=86, **ex):
         """Export the listed groups as one pack; returns nothing, records parts in meta."""
         P = Pack(name, size, ssize); groups = groups or sorted({g for g, _, _ in self.items})
+        only = os.environ.get('CAST_ONLY')     # while iterating: rebuild only packs whose name contains this
+        skip = only and not any(o in name for o in only.split(',')) and os.path.exists(os.path.join(out_dir(name), name + '.glb'))
         for g in groups:
             it = [(m, mo) for gg, m, mo in self.items if gg == g]
             if not it: continue
@@ -71,8 +73,10 @@ class Look:
             if tag.endswith('cards'): e.setdefault('lods', ()); e.setdefault('maxLod', 1)
             if kind in ('card', 'glass', 'wing'):
                 for m, _ in it: m.meta['notex'] = True; m.a.setdefault('kuv', m.a.get('uv'))
-            P.part(g.replace(':', '_'), [m for m, _ in it], self.sk, kind, [mo for _, mo in it], lods=e.pop('lods', lods), **e)
             self.meta['parts'].append(f'{name}/{g.replace(":", "_")}')
+            if skip: continue
+            P.part(g.replace(':', '_'), [m for m, _ in it], self.sk, kind, [mo for _, mo in it], lods=e.pop('lods', lods), **e)
+        if skip: return P
         P.extras.update(ex.get('_pack', {}))
         P.build(q, debug=bool(os.environ.get('CAST_DEBUG')))
         return P
@@ -178,7 +182,8 @@ def emit(b, lk, base, name, size=1024, **kw):
             dn = lk.meta.get('body', {}).get('armDown', 65) * 0.8
             rebind(b.sk, lk.meshes(), {'upperarm_l': (0, 0, -dn), 'upperarm_r': (0, 0, dn)}, shoulder_region(b), amount=getattr(b, 'rebind', 0.8))
     extra = (base.meshes() if base is not None else []) + getattr(lk, 'borrowed', [])
-    lk.ao(extra=extra)
+    only = os.environ.get('CAST_ONLY')
+    if not (only and not any(o in name for o in only.split(','))): lk.ao(extra=extra)
     if PREVIEW or os.environ.get('CAST_PREVIEW'):
         ms = preview_cols([m for g, m, _ in lk.items if not g.endswith('cards') and not m.meta.get('strand')] + [m for m in extra if not m.meta.get('strand')])
         if lk.sk.kind == 'biped': ms = posed(lk.sk, ms, rest_pose(lk.meta.get('body', {}).get('armDown', 65)))

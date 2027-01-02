@@ -64,7 +64,7 @@ export function createLibrary(R, o = {}) {
     R, level, minLod: TUNE.minLod[level] ?? 0,
     material(g, U, def, fur) {
       if (g.ex.strand) {
-        const soft = !!g.ex.soft, H = { ...(soft ? TUNE.brow : TUNE.hair), ...(g.ex.hair || {}) };
+        const soft = !!g.ex.soft, H = { ...(soft && !g.ex.hair ? TUNE.brow : TUNE.hair), ...(g.ex.hair || {}) };
         const m = castMaterial({ R, U, low: level === 0, strand: { map: g.pack.strands, soft, p: [H.gloss, H.shift, H.wrap, H.shadow] } });
         if (!soft) m.onBeforeRender = r => { const f = r.info.render.frame; if (f !== lib.frame) { lib.frame = f; tickCover(R); } };
         return m;

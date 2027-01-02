@@ -5,10 +5,11 @@ from props import *
 from hair import *
 import hairdos as hd
 import skin as skinlib
+import groom
 
 ADAPTED = True
 OG = '#9a9a3a'
-AUBURN = '#5e2410'
+AUBURN = '#703c24'
 
 
 def ogre_face(sk, o, k):
@@ -28,63 +29,85 @@ def ogre_face(sk, o, k):
                    lashes=dict(length=0.5, col='#24140c', lower=0.16, flare=0.5))
     S, line = ogre_scalp(fp); fp.extra_paint.append(scalp_paint(S, line, '#5a2a14', 0.9, 5))
     base = fp.I['ear'] + A(-0.004, 0.004, 0.004); d = norm((1, 0.30, 0.15))
-    e = trumpet_ear(base, d, 0.058, 0.017, 0.011, 0.019, bend=(0, 0.008, 0.02))
+    e = trumpet_ear(base, d, 0.064, 0.017, 0.011, 0.020, bend=(0, 0.008, 0.02))
     e.a['p1'] = 0.2 + 0.4 * e.a['t']
     fp.ears(e, base, base + d * 0.05, skinlib.ear(OG, '#b08a3c', '#5a4a1c', 0.4, 0.85))
     return fp
 
 
 def ogre_scalp(fp):
-    return Scalp(fp.h.clay, (0, 0.0, -0.012), 0.1), hairline(front=40, temple=30, side=12, back=-48, burn=10)
+    return hd.scalp_of(fp), hd.soft_line(41, 32, 10, -48)
 
 
-def ogre_hair(fp, avoid=(), braid_len=0.36, tie=True):
-    """Centre-parted, swept back over the ears into a braid."""
-    S, line = ogre_scalp(fp)
-    A_ = lambda a: np.abs((np.asarray(a) + 180) % 360 - 180)
-    vol = lambda a, el: (0.030 + 0.012 * gauss(A_(a) - 50, 35) * gauss(el - 35, 30)) * (0.55 + 0.45 * sstep(80, 55, el)) * (1 - 0.55 * sstep(120, 180, A_(a)) * sstep(0, -40, el))
-    g = Groom(S, line, vol, 4)
-    g.shell(flow=lambda P: np.stack([P[:, 1] * 0.8 + P[:, 2] * 0.5, np.abs(P[:, 0]) - P[:, 2] * 0.7], 1))
-    N = 15
+def auburn(seed): return groom.Groom(AUBURN, '#96563a', root='#482618', tip='#9a6442', seed=seed, center=(0, 0.0, -0.02))
+
+
+def ogre_hair(fp, avoid=(), braid_len=0.34):
+    """A full rounded mass parted in the middle, a loose plait before each ear, gathered low into a braid."""
+    S, line = ogre_scalp(fp); W = hd.Sculpt(fp, line, 0.016, 5, S); c = W.c
+    c.ell((0, 0.010, -0.040), (0.112, 0.106, 0.112), k=0.04)
+    c.ell((0.058, -0.015, -0.025), (0.056, 0.075, 0.088), k=0.04, sym=True)
+    c.ell((0.028, 0.082, 0.042), (0.050, 0.030, 0.056), rot=(-8, 20, -10), k=0.04, sym=True)
+    c.ell((0, 0.086, 0.015), (0.07, 0.030, 0.08), k=0.04)
+    root = A(0, -0.050, -0.128)
+    g = auburn(5)
+    def course(f):
+        a1 = lerp(26, 176, f); a2 = lerp(54, 179, f ** 1.05); a3 = lerp(70, 180, f ** 1.1); a4 = lerp(115, 180, f)
+        return [(a1, pchip([(0, 0.095), (0.5, 0.105), (1, 0.055)], f)), (a2, lerp(0.03, 0.01, f)), (a3, lerp(-0.025, -0.030, f)), (a4, lerp(-0.072, -0.055, f))]
+    def gather(s):
+        def fn(u, t, G):
+            ang = lerp(np.pi * 0.95, 0.05, u[0]); tgt = root + np.stack([s * np.sin(ang) * 0.024, np.cos(ang) * 0.022, 0.004 + 0 * ang], 1)
+            k = sstep(0.70, 1.0, t) ** 1.4; G = groom.hug(W, G, u, t, 0.22, 0.45, 0.010)
+            return lerp(G, tgt[None], k[..., None]) + groom.radial(W, G) * (0.012 * np.sin(np.pi * k))[..., None]
+        return fn
+    bound = ('bound', 'bound2', 'bound2', 'clump')
+    FS = []
     for s in (1, -1):
-        for i in range(N):
-            f = i / (N - 1); a0, e0 = part_pt(s, f, 41, -10)
-            via = [(s * lerp(38, 172, f ** 0.8) + g.jit(3), lerp(36, 10, f) + 16 * math.sin(f * 3.1)), (s * lerp(95, 174, f ** 0.8) + g.jit(3), lerp(8, -15, f))]
-            keys = slerp_keys(a0, e0, s * 176, -36 + g.jit(3), via, 5)
-            lay = 0.92 + 0.12 * ((i * 0.618) % 1)
-            P = g.path(keys, 14, lay, sink=(0.3, 0.7))
-            g.lock(P, 0.024 + g.jit(0.004), 0.0075, taper=(0.55, 1.0, 0.4))
-            if i % 2 == 0: g.card(g.path(keys, 10, lay + 0.08, 0.006, sink=(0.7, 0.9)), 0.022)
-        # face-framing sweep
-        for i in range(5):
-            f = i / 4
-            keys = slerp_keys(s * (4 + i * 7), 41 - i * 1.5, s * (120 + i * 5), -22 - i * 2, [(s * (40 + i * 4), 32 - i * 2), (s * (72 + i * 3), 14 - i * 3)], 4)
-            P = g.path(keys, 13, 1.08 + 0.05 * i, 0.004, sink=(0.2, 0.5))
-            g.lock(P, 0.017, 0.006, taper=(0.5, 1, 0.2))
-            g.card(g.path(keys, 10, 1.15 + 0.04 * i, 0.008, sink=(0.6, 0.8)), 0.016)
-        # wisp before the ear
-        for i in range(2):
-            P = over(S, [(s * 62, 22, 0.012), (s * 70, 8, 0.016), (s * (72 + i * 4), -8 - i * 6, 0.012)], 8); g.card(P, 0.008)
-    for i in range(6):
-        o = (i - 2.5) * 16
-        g.lock(g.path([(180 + o * 1.5, 70), (180 + o * 1.3, 35), (180 + o, 0), (180 + o * 0.3, -36)], 12, 1.05 + 0.04 * (i % 2), sink=(0.5, 0.7)), 0.024, 0.007, taper=(0.5, 1, 0.4))
-    for s in (1, -1): g.lock(g.path(slerp_keys(s * 1, 38, s * 60, 30, [(s * 25, 40)], 3), 8, 0.8, sink=(0.0, 0.6)), 0.016, 0.005)
-    H = g.mesh(0.6)
-    root = S.at(180, -36, 0.012)
-    path = hang(root, (0, -0.5, -1), braid_len, 24, grav=1.0, stiff=0.25, avoid=[fp.h.clay, *avoid], gap=0.03)
-    path = smooth_path(path, 4)
-    br = braid(path, 0.036, taper=0.55, tuft=0.16); br = groom_merge([br])
-    d = norm(path[4] - path[1]); tm = sweep([path[2] - d * 0.004, path[2] + d * 0.008, path[2] + d * 0.022], [0.030, 0.034, 0.030], 14, capn=1)
-    e = path[int(len(path) * 0.82)]; d2 = norm(path[-3] - path[-6]); tm2 = sweep([e - d2 * 0.008, e + d2 * 0.008], 0.022, 10, capn=1)
-    return H, br, path, merge([tm, tm2]), g.cardmesh()
+        F = groom.bend(W, groom.parted(W, s, course, e1=45, groove=0.15, ramp=0.05, tuck=0.6, tuck_w=0.10, lift=0.008, spring=1.0), gather(s), 2); FS.append(F)
+        groom.shell(W, F, 0.004, u=(0.01, 1.0), sidelip=(0.01, 0.0), t01=(0, 0.85))
+        groom.fill(g, W, F, 0.3, (0.15, 0.95), tiles=bound, t01=(0.1, 0.8))
+        g.clumps(F, 12, 4, bulge=0.008, lift=0.002, rows=16, rag=0.02, gather=0.3, overlap=1.8, wave=0.35, wf=1.3, swell=0.002, tiles=bound, loose=0.1, fly=8, end_sink=0.006, t01=(0.0, 0.85), u=(0.0, 1.02))
+        # a lock laid across the others over the back
+        q = np.linspace(0, 1, 16)
+        uu, tt = np.meshgrid(np.linspace(-1, 1, 9), q); X = groom.Flow(F.at(lerp(0.28, 0.60, tt) + uu * 0.07 * (0.6 + 0.4 * np.sin(np.pi * tt)), lerp(0.10, 0.97, tt), 0.004 + 0.008 * np.sin(np.pi * tt) * (1 - uu ** 2))[0], out=W.S.c)
+        g.clumps(X, 3, 3, bulge=0.005, lift=0.002, rows=14, rag=0.02, gather=0.4, tiles=bound, loose=0.1, fly=2, end_sink=0.01, sink=0.012, root=0.3, t01=(0.15, 0.85), rank=0.1, wisp=0.6)
+        # loose plait before the ear, half sunk into the mass
+        q = np.linspace(0, 1, 14)
+        P, N = F.at(lerp(0.06, 0.05, q), lerp(0.30, 0.90, q), 0.008 + 0.008 * np.sin(np.pi * q) - 0.012 * (1 - sstep(0, 0.25, q)))
+        g.plait(P, 0.014, up=norm(N + A(0, 0, 0.4)), taper=0.85, tuft=0.0, turns=2.4, per=3, flat=0.75, grow=0.6, shrink=0.5, seg=6, t01=(0.25, 0.7), loose=3)
+        g.edge(F, 0, 8, (0.0, 0.35), 0.008, W=W)
+    groom.backing(W, 0.016, 4)
+    g.hairline(W, 50, (-65, 65), flow=lambda a: (np.sign(a) * 9, 5))
+    core = g.core(*W.shells)
+    path = smooth_path(hang(root + A(0, 0.004, 0.012), (0, -0.6, -1), braid_len, 24, grav=1.0, stiff=0.25, avoid=[fp.h.clay, *avoid], gap=0.03), 4)
+    b = auburn(6); b.plait(path, 0.033, taper=0.55, tuft=0.16, per=4, loose=6, grow=0.15, seg=6, res=8)
+    ties = [groom.cuff(path, 2, 0.031, 0.036, 0.004), groom.cuff(path, int(len(path) * 0.82), 0.017, 0.014, 0.003, 12)]
+    return dict(g=g, core=core, W=W, b=b, path=path, ties=ties)
 
 
-def tiara(fp, off=0.030, el=60):
-    S, _ = ogre_scalp(fp)
-    a = np.linspace(-50, 50, 30); P = S.at(a, el - 16 * (np.abs(a) / 50) ** 1.5, off)
-    P = P + A(0, 0.004, 0)
-    m, J = crown(P, h=lambda j: [0.018, 0.028, 0.040, 0.028, 0.018][j], points=5, r=0.0028, band_h=0.006, style='arch', closed=False, flare=0.25)
-    return m
+def seat(over, w, z, bow=0.03, n=31, sink=0.012, lift=0.002):
+    """An arc resting across the top of a hair mesh, bridging the parting with its ends tucked in."""
+    bv = over.bvh(); xs = np.linspace(-w, w, n); u = xs / w
+    O = np.stack([xs, np.full(n, 0.5), z - bow * u ** 2], 1); t, i, _ = bv.cast(O, np.tile([0, -1., 0], (n, 1)), 1)
+    P = O - A(0, 1, 0) * t[:, None]
+    top = np.percentile(P[:, 1], 90); P[:, 1] = np.maximum(ndsmooth(P[:, 1], 4), top - 0.5 * w * u ** 2) + lift - sink * u ** 4
+    return P
+
+
+def tiara(fp, over):
+    """A small open tiara of gold wire: a tall central loop between two scrolls on each side."""
+    P = seat(over, 0.042, 0.030, 0.028, lift=0.001, sink=0.010); up = norm((0, 1, 0.3)); r = 0.0021; ms = [sweep(P, r * 1.3, 6, capn=1)]
+    at = lambda f: P[int(round((f + 1) / 2 * 30))]
+    def loop(f0, f1, h, lean=0.0):
+        a, b = at(f0), at(f1); m = (a + b) / 2; d = b - a; tip = m + up * h + d * lean
+        Q = curve([a, a + up * h * 0.45 - d * 0.12, lerp(a, tip, 0.8) - d * 0.05, tip, lerp(b, tip, 0.8) + d * 0.05, b + up * h * 0.45 + d * 0.12, b], 16)
+        ms.append(sweep(Q, r, 5, capn=1)); return tip
+    tip = loop(-0.3, 0.3, 0.034); loop(-0.14, 0.14, 0.018)
+    ms.append(sphere(tip + up * 0.002, r * 1.8, 8, 5))
+    for s in (1, -1):
+        loop(s * 0.3, s * 0.68, 0.023, 0.25); loop(s * 0.68, s * 0.95, 0.014, 0.3)
+        ms.append(sphere(at(s * 0.3) + up * 0.006, r * 1.6, 6, 4))
+    return merge(ms)
 
 
 OGRE_BODY = dict(H=1.95, head=0.35, hair=0.05, neck=0.075, leg=0.465, sh=0.255, chest=(0.24, 0.165, 0.155), waist=(0.225, 0.185, 0.145), hip=(0.28, 0.195, 0.195),
@@ -92,15 +115,11 @@ OGRE_BODY = dict(H=1.95, head=0.35, hair=0.05, neck=0.075, leg=0.465, sh=0.255, 
                  neckr=0.11, hand=0.23, handw=0.125, handt=0.05, foot=0.24, slope=0.05, headz=0.04, nf=3)
 
 
-def dress_hair(c, lk, crown_=True, tie='#b8b0c8'):
-    H, br, path, tm, cd = ogre_hair(c.fp, [local_clay(c, 0.01)])
-    hm = hair_mat(AUBURN, '#84381a', dens=0.8)
-    wear_head(c, lk, H, hm, name='hair'); wear_head(c, lk, cd, card_mat(AUBURN, '#84381a'), name='wisps', group='body:cards')
-    W = c.fp.W(path); pts = resample(W, 5)
-    m = to_world(c.fp, br); ch = dangle(c, m, pts, 'head', 'braid', 'braid', col=1, rad=0.04); lk.add(m, hm, name='braid')
-    t = bind_to(c, to_world(c.fp, tm), m); lk.add(t, fabric(tie, 'silk'), name='tie')
+def dress_hair(c, lk, tie='#3e5a58'):
+    h = ogre_hair(c.fp, [local_clay(c, 0.01)]); c.wig = h['core']
+    groom.wear(c, lk, h['g'], h['core'])
+    groom.tail(c, lk, h['b'], h['path'], h['ties'], fabric(tie, 'cloth', extra=[folds(0.001, 200, (0, 1, 0), 2, 1, 0.1)]), name='braid')
     lk.meta.setdefault('colliders', leg_colliders(c.b, 1.05))
-    if crown_: wear_head(c, lk, tiara(c.fp), metal(GOLD, 0.25), name='tiara')
 
 
 def medieval(c, lk, col, col2, trimc, trim2, cls='velvet', belt_c='#6a4a2a', neck_drop=0.0):
@@ -175,8 +194,8 @@ def build_ogre(looks):
              eyes=dict(iris='#36649c', iris2='#7898a8', size=0.6, pupil=0.32, sclera='#d8d0c4'), sss='#e0a040', ears=dict(down=[0, 0, -0.3], back=[0, 0.4, -0.1]), draft=True)
     b = c.b
     c.finish(yoke=(b.Y(0.60), b.sy - 0.06, b.Y(0.42)))
-    c.share('hair', lambda lk: dress_hair(c, lk, False), 512)
-    c.share('tiara', lambda lk: wear_head(c, lk, tiara(c.fp), metal(GOLD, 0.25), name='tiara'), 128)
+    c.share('hair', lambda lk: dress_hair(c, lk), 512)
+    c.share('tiara', lambda lk: wear_head(c, lk, tiara(c.fp, c.wig), metal(GOLD, 0.25), name='tiara'), 128)
     run(c, looks, TABLE)
 
 

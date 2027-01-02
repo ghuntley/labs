@@ -39,7 +39,8 @@ export const STRAND_SURF = /* glsl */`
   // keep thin strands alive in the smaller mips
   vec2 tx = vCUv * vec2(textureSize(uStrands, 0)); vec2 gx = dFdx(tx), gy = dFdy(tx);
   float mip = max(0.0, 0.5 * log2(max(dot(gx, gx), dot(gy, gy))));
-  cov = saturate(cov * (1.0 + mip * 0.22));
+  // fading cards thin out strand by strand
+  cov = saturate(sa.r * (1.0 + mip * 0.22)) * smoothstep(0.0, 0.3, vSurf.w * 1.3 - fract(sa.g * 3.7 + sa.b * 1.3));
   if (uDither.x > 1.5) {
     vec2 fc = gl_FragCoord.xy + 5.588238 * mod(uDither.y + floor(vSurf.z * 16.0), 64.0);
     if (cov < fract(52.9829189 * fract(dot(fc, vec2(0.06711056, 0.00583715)))) * 0.9 + 0.05) discard;
@@ -53,9 +54,9 @@ export const STRAND_SURF = /* glsl */`
   }
   #endif
   cAlong = vDuv.y; cDepth = sa.b; cGloss = vCol.a * 2.0 * uHair.x;
-  cShift = (sa.g - 0.5) * 0.5 + (vSurf.z - 0.5) * 0.3;
+  cShift = (sa.g - 0.5) * 0.6 + (vSurf.z - 0.5) * 0.15;
   vec3 sc = vCol.rgb * vCol.rgb * (vCol.rgb * 0.305 + 0.682) + vCol.rgb * 0.0125;   // sRGB to linear
-  alb = sc * uTint * (0.72 + 0.56 * sa.g) * mix(1.0 - 0.45 * uHair.w, 1.05, sa.b);
+  alb = sc * uTint * (0.82 + 0.36 * sa.g) * mix(1.0 - 0.4 * uHair.w, 1.08, sa.b);
   rgh = 0.5; cAniso = 1.0; cSpec = 1.0; cSheen = 0.0; cMetal = 0.0; cTrans = 0.0; cSss = 0.0;
 }
 #endif
@@ -77,19 +78,22 @@ export const STRAND_LIGHT = /* glsl */`
   // wrapped diffuse of the volume, blended with the response of single fibres
   float vol = saturate((nl + uHair.z) / (1.0 + uHair.z));
   float fib = sqrt(max(0.0, 1.0 - tl * tl));
-  float dif = mix(vol * vol * (3.0 - 2.0 * vol) * 0.5 + vol * 0.5, fib * vol, 0.35);
+  float dif = mix(mix(vol, vol * vol, 0.4), fib * vol, 0.3);
   vec3 alb_ = material.diffuseColor;
-  // multiple scattering deepens the colour inside the volume
-  vec3 deep = alb_ * mix(vec3(1.0), saturate(alb_ * 2.5 + 0.35), (1.0 - vol) * 0.6);
-  reflectedLight.directDiffuse += lc * dif * deep * RECIPROCAL_PI;
+  // light filters through the outer layers, so cast shadows stay soft; multiple scattering deepens the colour inside
+  vec3 lcs = cShadow < 0.999 ? mix(lc, cRaw, 0.35 * uHair.w) : lc;
+  vec3 deep = alb_ * mix(vec3(1.0), saturate(alb_ * 2.0 + 0.55), (1.0 - vol) * 0.5);
+  reflectedLight.directDiffuse += lcs * dif * deep * RECIPROCAL_PI;
   vec3 H = normalize(L + V);
-  float vis = smoothstep(-0.25, 0.35, nl) * mix(0.35, 1.0, cDepth);
-  float s1 = cLobe(normalize(cStrand + N * 0.10), H, 110.0), s2 = cLobe(normalize(cStrand - N * 0.16), H, 24.0);
-  float glint = 0.6 + 0.8 * fract(cShift * 7.31);
-  reflectedLight.directSpecular += lc * vis * cGloss * (vec3(s1 * 0.045) + (alb_ * 1.6 + 0.01) * s2 * 0.22 * glint);
+  float vis = smoothstep(-0.25, 0.35, nl) * mix(0.5, 1.0, cDepth);
+  float s1 = cLobe(normalize(cStrand + N * 0.10), H, 80.0), s2 = cLobe(normalize(cStrand - N * 0.16), H, 20.0);
+  float glint = 0.7 + 0.6 * fract(cShift * 7.31);
+  // the first highlight takes a little of the hair's colour, as groomed hair in animation does
+  vec3 tint1 = mix(vec3(1.0), normalize(alb_ + 0.02) * 1.7, 0.35);
+  reflectedLight.directSpecular += lcs * vis * cGloss * (tint1 * s1 * 0.045 + (alb_ * 1.6 + 0.01) * s2 * 0.28 * glint);
   // light passing through the fringe
-  float back = pow(saturate(dot(V, -L)), 6.0) * (0.3 + 0.7 * cAlong);
-  reflectedLight.directDiffuse += lc * back * alb_ * 0.25 * cGloss;
+  float back = pow(saturate(dot(V, -L)), 5.0) * (0.3 + 0.7 * cAlong) * (1.0 - 0.6 * saturate(dot(N, V)));
+  reflectedLight.directDiffuse += lcs * back * alb_ * 0.3 * cGloss;
   return;
 }
 #endif

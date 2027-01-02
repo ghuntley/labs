@@ -367,7 +367,7 @@ if (ci == 6 || ci == 7 || ci == 24) gRim *= 1.25;
 #ifdef CAST_STRAND
 gRim *= 0.8 * cAo; gAO = mix(1.0, cAo, 0.6);
 #ifdef CAST_SOFT
-gRim = 0.0;
+gRim *= 0.3;
 #endif
 #endif
 if (ci == 12) gCoat = 0.6;

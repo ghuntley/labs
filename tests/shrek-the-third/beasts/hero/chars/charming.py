@@ -3,10 +3,11 @@ import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from props import *
 import hairdos as hd
+import groom
 
 ADAPTED = True
 SKIN = '#c89070'
-HAIR, HAIR2 = '#a47c3c', '#d8b46a'
+HAIR, HAIR2 = '#8a6a40', '#b0905c'
 LINE = hd.soft_line(40, 32, 8, -45)
 
 def planes(c, p):
@@ -35,17 +36,43 @@ def face(sk, o, k):
 
 
 def mane(fp):
-    def build(c, W):
-        c.loft([(-0.2, 0.135, 0.09, 0.135, -0.02), (-0.13, 0.122, 0.09, 0.125, -0.02), (-0.095, 0.102, 0.085, 0.110, -0.02), (-0.05, 0.106, 0.09, 0.118, -0.02),
-                (0.0, 0.106, 0.095, 0.122, -0.02), (0.05, 0.094, 0.09, 0.108, -0.02), (0.09, 0.06, 0.07, 0.07, -0.02)], k=0.035)
-        # the two swept waves rising off the forehead
-        c.ell((0.036, 0.088, 0.062), (0.052, 0.040, 0.062), rot=(-10, 20, -20), k=0.035, sym=True)
-        c.ell((0, 0.088, 0.03), (0.05, 0.03, 0.07), k=0.04)
-    def wave(s, u, t, G, W):
-        rad = norm((G - W.S.c) * A(1, 0, 1))
-        return G + rad * (0.006 * np.sin(t * 12 + u * 5) * sstep(0.4, 0.7, t))[..., None]
-    W, ps = hd.sculpt_falling(fp, build, lambda u: -0.125 + 0.03 * (1 - u) ** 2, LINE, vol=0.016, open_=lambda t: 52 + 22 * t, shape=wave, n=16, w=0.022, th=0.004, over=0.02, amp=0.004)
-    return W
+    """Two full rolls rising off a centre parting, swept back over the ears in an S and flicked out at the jaw."""
+    W = hd.Sculpt(fp, LINE, 0.014, 3); c = W.c
+    c.loft([(-0.20, 0.118, 0.09, 0.120, -0.02), (-0.14, 0.108, 0.09, 0.110, -0.02), (-0.10, 0.094, 0.085, 0.100, -0.02), (-0.06, 0.092, 0.09, 0.102, -0.02),
+            (-0.01, 0.100, 0.095, 0.110, -0.02), (0.04, 0.098, 0.09, 0.106, -0.02), (0.09, 0.065, 0.07, 0.075, -0.02)], k=0.035)
+    c.ell((0.038, 0.088, 0.054), (0.048, 0.035, 0.058), rot=(-10, 20, -22), k=0.03, sym=True)
+    c.ell((0, 0.09, 0.02), (0.05, 0.03, 0.07), k=0.04)
+    g = groom.Groom(HAIR, HAIR2, root='#5a4022', tip='#c4a470', seed=7, center=(0, -0.01, -0.015))
+    def course(f):
+        # front strands sweep back over the temple; back strands fall straight
+        a1 = lerp(34, 176, f ** 1.0); a2 = lerp(68, 179, f ** 1.1); a3 = lerp(80, 180, f ** 1.15); a4 = lerp(86, 180, f ** 1.15)
+        hem = -0.140 + 0.04 * (1 - f) ** 3
+        return [(a1, pchip([(0, 0.085), (0.5, 0.10), (1, 0.05)], f)), (a2, lerp(0.025, 0.0, f)), (a3, lerp(-0.04, -0.065, f)), (a4, hem)]
+    def wave(u, t, G):
+        k = (0.016 * gauss(t - 0.42, 0.10) - 0.004 * gauss(t - 0.70, 0.10) + 0.016 * sstep(0.78, 1.0, t)) * (1 - 0.6 * u)
+        back = 0.012 * np.sin((t - 0.3) * 9) * sstep(0.3, 0.5, t) * (1 - u) ** 2
+        return groom.hug(W, G + groom.radial(W, G) * k[..., None] + A(0, 0, -1) * back[..., None], u, t, 0.15, 0.3, 0.010, 0.3)
+    for s in (1, -1):
+        F = groom.bend(W, groom.parted(W, s, course, e1=40, groove=0.45, ramp=0.08, tuck=0.5, tuck_w=0.10, lift=0.008, spring=0.8), wave)
+        groom.shell(W, F, 0.004, t=(0, 0.92), u=(0.01, 1.0), lip=0.012, sidelip=(0.01, 0.0), t01=(0, 0.9))
+        groom.fill(g, W, F, 0.3, (0.08, 0.95), t01=(0.1, 0.95))
+        g.clumps(F, 11, 5, bulge=0.009, lift=0.002, rows=18, over=0.025, rag=0.12, gather=0.6, overlap=1.8, wave=0.6, wf=1.5, swell=0.004, flick=0.010, fly=8, phase=1.0, u=(0.0, 1.02))
+        # a shorter layer over the temples
+        g.clumps(F, 6, 3, bulge=0.007, lift=0.010, t=(0.05, 0.66), u=(0.0, 0.6), rows=12, rag=0.2, gather=0.8, wave=0.5, flick=0.016, fly=3, t01=(0.1, 0.9), layer=0.2, rank=0.2, sink=0.012)
+        # the rolled front wave, with its underside showing
+        q = np.linspace(0, 1, 18)
+        for k, (u0, u1, t1, w_, th) in enumerate(((0.03, 0.10, 0.80, 0.020, 0.011), (0.14, 0.22, 0.70, 0.018, 0.009))):
+            P, N = F.at(lerp(u0, u1, q), lerp(0.0, t1, q), 0.004 + 0.006 * np.sin(np.pi * q) - 0.006 * (1 - sstep(0, 0.15, q)))
+            N = norm(N + A(0, 0, 0.5) * (1 - q)[:, None])
+            g.lock(P, N, w_, th, 7, 18, prof=((0, 0.45), (0.2, 1.0), (0.6, 0.9), (1, 0.25)), t01=(0.0, 0.9), arc=1.3, rank=0.05)
+    groom.backing(W, 0.010, 6)
+    g.hairline(W, 30, (-50, 50), L=0.012, flow=lambda a: (np.sign(a) * 8, 8), alpha=0.45)
+    return dict(g=g, core=g.core(*W.shells), W=W)
+
+
+def wear_mane(c, lk):
+    h = mane(c.fp); c.wig = h['core']
+    groom.wear(c, lk, h['g'], h['core'], (0.0, -0.14, 'hair', 1.4))
 
 
 EYES = dict(iris='#3a6aa0', iris2='#7c9aa8', size=0.6)
@@ -81,7 +108,7 @@ def build(looks):
     c = lead('charming', MALE, BODY, face, HEAD, SKIN, EYES, yoke=(0.85, 0.0, 0.9), draft=True)
     c.meta['face'] = dict(rest=dict(smileL=0.25, smileR=0.1, browUpL=0.15))
     c.ready()
-    c.share('hair', lambda lk: wear_hair(c, lk, mane(c.fp), HAIR, HAIR2, (0.0, -0.13, 'hair', 1.4)))
+    c.share('hair', lambda lk: wear_mane(c, lk))
     run(c, looks, TABLE)
 
 

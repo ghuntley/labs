@@ -13,7 +13,7 @@ W, H = 2048, 2048
 TILES = {
     'dense': (0, 0, 256, 1024), 'clump': (256, 0, 256, 1024), 'clump2': (512, 0, 256, 1024), 'wave': (768, 0, 256, 1024),
     'loose': (1024, 0, 128, 1024), 'loose2': (1152, 0, 128, 1024), 'wisp': (1280, 0, 128, 1024), 'fly': (1408, 0, 128, 1024),
-    'sheet': (1536, 0, 512, 1024),
+    'bound': (1536, 0, 256, 1024), 'bound2': (1792, 0, 256, 1024),
     'tuft': (0, 1024, 256, 512), 'tuft2': (256, 1024, 256, 512), 'curl': (512, 1024, 256, 512), 'fuzz': (768, 1024, 512, 256),
     'short': (768, 1280, 256, 256), 'short2': (1024, 1280, 256, 256),
     'brow_fine': (1280, 1024, 768, 256), 'brow_full': (1280, 1280, 768, 256), 'brow_bushy': (1280, 1536, 768, 256),
@@ -35,25 +35,37 @@ def uv(name, a, t):
 tone = lambda rng, s=0.22: float(np.clip(rng.normal(0.5, s), 0, 1))
 
 
-def _lock(S, rng, w, h, n, width=1.6, spread=0.8, gather=0.5, groups=3, wobble=0.02, wave=0.0, freq=2.0, length=(0.6, 0.98), root=0.06, taper=0.5, alpha=1.0, seg=24, flat=0.0, point=0.18):
-    """One clump of strands. gather pulls strands into sub-clumps toward the tips."""
+def _bundle(S, rng, w, h, n, groups=6, width=1.5, spread=0.9, gather=0.6, inner=0.6, length=(0.6, 0.98), root=0.05, drift=0.03, wobble=0.006,
+            wave=0.0, freq=1.5, taper=0.6, seg=32, point=0.15, alpha=1.0, cross=0.08, even=1.0, feather=0.0):
+    """A lock built from sub-clumps. Strands of one sub-clump run together, share a tone and gather to a shared tip,
+    so the structure survives at a distance. gather: sub-clumps converge on the centre; inner: strands converge inside each."""
     cx = w / 2; t = np.linspace(0, 1, seg)
-    gc = (np.arange(groups) + 0.5) / groups * 2 - 1 + rng.uniform(-0.3, 0.3, groups) / groups
-    gl = rng.uniform(length[0] + (length[1] - length[0]) * 0.4, length[1], groups); gph = rng.uniform(0, 6.28, groups); gt = rng.normal(0, 0.1, groups)
-    for d in np.sort(rng.uniform(0, 1, n)):
-        x0 = rng.uniform(-1, 1) if flat else float(np.clip(rng.normal(0, 0.5), -1, 1))
-        g = int(np.argmin(np.abs(gc - x0)))
-        L = min(0.985, gl[g] * rng.uniform(0.84, 1.04) * (1 - (1 - flat) * point * abs(x0)))
-        r0 = rng.uniform(0, root)
-        pull = gather * sstep(0.05, 0.9, t)
-        x = (x0 + (gc[g] * (1 - 0.5 * gather) + (x0 - gc[g]) * 0.25 - x0) * pull) * spread * w / 2
-        ph = rng.uniform(0, 6.28); f = rng.uniform(0.7, 2.2)
-        x = x + wobble * w * np.sin(t * 6.28 * f + ph) * (0.3 + t) + wobble * w * 0.6 * np.sin(t * 5 + gph[g])
-        if wave: x = x + wave * w * np.sin(t * 6.28 * freq + gph[g] * 0.2 + ph * 0.04) * sstep(0, 0.3, t)
-        x = np.clip(cx + x, 5, w - 5); y = 5 + (r0 + (L - r0) * t) * (h - 10)
-        ww = width * rng.uniform(0.7, 1.25) * (1 - taper * t ** 1.5)
-        a = alpha * rng.uniform(0.8, 1.0) * (0.3 + 0.7 * sstep(0, 0.05, t)) * (1 - sstep(0.85, 1.0, t) * 0.6)
-        S.add(np.stack([x, y], 1), ww, a, id=float(np.clip(tone(rng, 0.18) + gt[g], 0, 1)), depth=float(d))
+    order = rng.permutation(groups)
+    edges = np.cumsum(rng.uniform(0.6, 1.4, groups)); edges = np.r_[0, edges / edges[-1]] * 2 - 1
+    gw = np.diff(edges) / 2; gc = (edges[:-1] + edges[1:]) / 2
+    gl = rng.uniform(length[0] + (length[1] - length[0]) * 0.35, length[1], groups) - point * np.abs(gc)
+    gph = rng.uniform(0, 6.28, groups); gt = rng.uniform(-0.22, 0.22, groups); gd = rng.uniform(-1, 1, groups); gr = rng.uniform(0, root, groups)
+    half = spread * w / 2
+    for layer, g in enumerate(order):
+        k = max(2, int(n * gw[g])); base = (layer + 0.5) / groups
+        pull = gather * sstep(0.1, 1.0, t)
+        cen = gc[g] * (1 - 0.75 * pull) + gd[g] * drift * 2 * t ** 1.5 + drift * np.sin(t * 5 + gph[g]) * t
+        if wave: cen = cen + wave * 2 * np.sin(t * 6.28 * freq + gph[g] * 0.08) * sstep(0, 0.35, t)
+        wid = gw[g] * (1.25 - inner * sstep(0.15, 1.0, t))
+        for i in np.argsort(rng.random(k)):
+            o = (i + rng.random()) / k * 2 - 1 if even else float(np.clip(rng.normal(0, 0.5), -1, 1))
+            L = min(0.985, gl[g] * rng.uniform(0.86, 1.03) * (1 - 0.10 * abs(o) * inner))
+            r0 = gr[g] * 0.5 + rng.uniform(0, root) * 0.6 + feather * abs(gc[g] + o * gw[g]) ** 2
+            tt = r0 + (L - r0) * t
+            c_ = np.interp(tt, t, cen); w_ = np.interp(tt, t, wid)
+            x = c_ + o * w_
+            if rng.random() < cross: x = x + rng.normal(0, 0.25) * tt ** 1.5
+            x = cx + x * half + wobble * w * np.sin(tt * 6.28 * rng.uniform(0.8, 2.0) + rng.uniform(0, 6.28)) * (0.4 + tt)
+            x = np.clip(x, 5, w - 5); y = 5 + tt * (h - 10)
+            ww = width * rng.uniform(0.75, 1.25) * (1 - taper * t ** 2)
+            a = alpha * rng.uniform(0.85, 1.0) * (0.5 + 0.5 * sstep(0, 0.05, t)) * (1 - 0.5 * sstep(0.88, 1.0, t))
+            ridge = 1 - abs(o) ** 1.5
+            S.add(np.stack([x, y], 1), ww, a, id=float(np.clip(0.5 + gt[g] + rng.normal(0, 0.12), 0, 1)), depth=float(np.clip(0.15 + 0.45 * base + 0.4 * ridge + rng.normal(0, 0.06), 0, 1)))
 
 
 def _short(S, rng, w, h, n, width=3.0, spread=0.8, gather=0.3, bend=0.1, length=(0.6, 0.97), taper=0.85, root=0.15, seg=12, alpha=1.0, jit=0.04):
@@ -106,19 +118,21 @@ def _lash(S, rng, w, h, n, width, gather=0.5, group=5, length=(0.7, 1.0), lean=0
 
 def make():
     rng = np.random.default_rng(21); out = np.zeros((H, W, 3)); out[..., 1] = 0.5; out[..., 2] = 0.5
+    B = lambda name, *a, **k: (lambda S, w, h: _bundle(S, np.random.default_rng(sum(map(ord, name)) * 7 + len(name)), w, h, *a, **k))
     spec = {
-        'dense': lambda S, w, h: _lock(S, rng, w, h, 520, 2.0, 0.93, 0.3, 5, 0.012, length=(0.72, 0.98), flat=1, root=0.03),
-        'clump': lambda S, w, h: _lock(S, rng, w, h, 300, 1.8, 0.9, 0.6, 4, 0.018, length=(0.62, 0.98), flat=1),
-        'clump2': lambda S, w, h: _lock(S, rng, w, h, 240, 1.8, 0.88, 0.75, 3, 0.025, length=(0.58, 0.98)),
-        'wave': lambda S, w, h: _lock(S, rng, w, h, 240, 1.8, 0.62, 0.65, 3, 0.015, wave=0.1, freq=2.5, length=(0.65, 0.98), seg=48),
-        'loose': lambda S, w, h: _lock(S, rng, w, h, 70, 1.7, 0.8, 0.7, 2, 0.04, length=(0.55, 0.98)),
-        'loose2': lambda S, w, h: _lock(S, rng, w, h, 45, 1.7, 0.8, 0.5, 3, 0.06, length=(0.5, 0.98)),
-        'wisp': lambda S, w, h: _lock(S, rng, w, h, 14, 1.6, 0.75, 0.5, 2, 0.08, length=(0.5, 0.98), root=0.15),
-        'fly': lambda S, w, h: _lock(S, rng, w, h, 4, 1.4, 0.6, 0.1, 2, 0.14, length=(0.6, 0.98), root=0.2),
-        'sheet': lambda S, w, h: _lock(S, rng, w, h, 1300, 2.2, 0.97, 0.25, 10, 0.008, length=(0.8, 0.99), flat=1, root=0.02),
-        'tuft': lambda S, w, h: _lock(S, rng, w, h, 220, 2.2, 0.9, 0.8, 2, 0.02, length=(0.65, 0.98), flat=1, taper=0.7, seg=16),
-        'tuft2': lambda S, w, h: _lock(S, rng, w, h, 150, 2.2, 0.88, 0.6, 4, 0.035, length=(0.5, 0.98), taper=0.7, seg=16, flat=1),
-        'curl': lambda S, w, h: _lock(S, rng, w, h, 170, 2.1, 0.55, 0.7, 3, 0.02, wave=0.16, freq=2.0, length=(0.6, 0.98), seg=40, taper=0.6),
+        'dense': B('dense', 560, 7, 1.9, 0.95, 0.25, 0.5, (0.75, 0.98), 0.02, 0.02, point=0.08),
+        'clump': B('clump', 340, 5, 1.7, 0.92, 0.6, 0.7, (0.65, 0.98), 0.10, 0.03, feather=0.08),
+        'clump2': B('clump2', 280, 4, 1.7, 0.9, 0.75, 0.8, (0.62, 0.98), 0.12, 0.04, feather=0.1),
+        'wave': B('wave', 300, 5, 1.7, 0.72, 0.6, 0.7, (0.68, 0.98), 0.10, 0.02, wave=0.05, freq=1.5, seg=48, feather=0.08),
+        'loose': B('loose', 80, 3, 1.6, 0.85, 0.6, 0.7, (0.6, 0.98), 0.15, 0.06, 0.012, feather=0.1),
+        'loose2': B('loose2', 50, 4, 1.6, 0.85, 0.4, 0.5, (0.55, 0.98), 0.15, 0.08, 0.015, feather=0.1),
+        'wisp': B('wisp', 16, 2, 1.5, 0.7, 0.5, 0.6, (0.55, 0.98), 0.15, 0.12, 0.02, cross=0.2),
+        'fly': B('fly', 5, 2, 1.4, 0.6, 0.1, 0.2, (0.6, 0.98), 0.2, 0.2, 0.04, cross=0.3),
+        'bound': B('bound', 480, 7, 1.9, 0.93, 0.15, 0.35, (0.97, 0.99), 0.02, 0.02, taper=0.1, point=0.0),
+        'bound2': B('bound2', 260, 4, 1.8, 0.9, 0.5, 0.55, (0.96, 0.99), 0.12, 0.03, taper=0.2, point=0.0, feather=0.1),
+        'tuft': B('tuft', 240, 4, 2.1, 0.92, 0.8, 0.8, (0.7, 0.98), 0.10, 0.03, taper=0.7, seg=16, feather=0.1),
+        'tuft2': B('tuft2', 170, 5, 2.1, 0.9, 0.5, 0.7, (0.55, 0.98), 0.12, 0.05, taper=0.7, seg=16, feather=0.1),
+        'curl': B('curl', 180, 4, 2.0, 0.6, 0.7, 0.7, (0.65, 0.98), 0.08, 0.02, wave=0.12, freq=2.0, seg=48),
         'fuzz': lambda S, w, h: _short(S, rng, w, h, 160, 1.8, 0.94, 0.0, 0.03, length=(0.3, 0.97), root=0.3),
         'short': lambda S, w, h: _short(S, rng, w, h, 22, 4.0, 0.8, 0.45, 0.08),
         'short2': lambda S, w, h: _short(S, rng, w, h, 12, 4.2, 0.8, 0.25, -0.06, length=(0.5, 0.97)),
@@ -128,15 +142,19 @@ def make():
         'lash': lambda S, w, h: _lash(S, rng, w, h, 150, 3.6, 0.6, 5, (0.72, 1.0), 0.3, root=5),
         'lash_short': lambda S, w, h: _lash(S, rng, w, h, 110, 3.2, 0.4, 4, (0.6, 1.0), 0.2, root=4),
         'lash_low': lambda S, w, h: _lash(S, rng, w, h, 60, 2.6, 0.4, 3, (0.5, 1.0), 0.2, 0.8),
-        'solid': lambda S, w, h: _lock(S, rng, w, h, 1400, 2.6, 0.99, 0.1, 12, 0.006, length=(0.97, 0.99), flat=1, root=0.0, seg=8, taper=0.0),
+        'solid': B('solid', 1500, 16, 2.6, 1.0, 0.0, 0.1, (0.97, 0.99), 0.0, 0.005, taper=0.0, seg=8, point=0.0, cross=0.0),
     }
     for name, (x, y, w, h) in TILES.items():
         S = Strokes(); spec[name](S, w, h); im = S.draw(w, h)
         yy, xx = np.mgrid[0:h, 0:w] / np.array([h, w])[:, None, None]
         if name == 'solid': im[..., 0] = 1; im[..., 2] = 0.3 + 0.6 * im[..., 2]
-        if name in ('dense', 'sheet'):
-            core = sstep(0.7, 0.45, yy) * sstep(0.46, 0.40, np.abs(xx - 0.5)) * sstep(0.0, 0.06, yy)
+        if name in ('dense', 'bound'):
+            side = sstep(0.47, 0.38, np.abs(xx - 0.5))
+            core = (sstep(0.72, 0.5, yy) if name == 'dense' else sstep(1.0, 0.95, yy)) * side * sstep(0.0, 0.04, yy)
             im[..., 2] = np.where(im[..., 0] < 0.3, 0.1, im[..., 2]); im[..., 0] = np.maximum(im[..., 0], core)
+        if name in ('clump', 'clump2', 'wave', 'bound2', 'tuft', 'tuft2', 'curl'):
+            # fill pinholes inside the body of the lock
+            body = ndimage.gaussian_filter(im[..., 0], (10, 3)); im[..., 0] = np.maximum(im[..., 0], sstep(0.55, 0.8, body) * sstep(0.8, 0.5, yy))
         if name.startswith('brow'):
             # a soft bed of shadow under the hairs
             bed = ndimage.gaussian_filter(im[..., 0], 7); im[..., 0] = np.maximum(im[..., 0] * 0.92, np.clip(bed * 1.0 - 0.2, 0, 0.6))
