@@ -20,7 +20,7 @@ export const LOTS = [
   [1, 36, 46, 10, 10, 'arch', 'Saxon Fifth Avenue'],
   [1, 46, 56, 10, 12, 'stone', ''],
   [-1, -50, -43, 10, 10, 'stone', ''],
-  [-1, -37, -25, 10, 11, 'gothic', 'Bard 'Prada-ish' Noble'],
+  [-1, -37, -25, 10, 11, 'gothic', 'Bard and Noble'],
   [-1, -25, -15, 10, 10, 'arch', 'Burger Prince'],
   [-1, -15, -5, 10, 12, 'palace', 'Tiffany & Squire'],
   [-1, -5, 4, 10, 10, 'arch', 'Banana Kingdom'],
