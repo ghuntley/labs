@@ -194,6 +194,8 @@ export function adoptShadows(root) {
   root.traverse(o => { if (o.material) adoptAll(o.material); });
 }
 const adopted = new WeakSet();
+/** Further changes to every adopted lit shader: (fragmentShader, shader, material) => fragmentShader. */
+export const HOOKS = [];
 const adoptAll = m => { if (Array.isArray(m)) m.forEach(adopt); else adopt(m); };
 const BODY_V = /uSunW\s*\*\s*(0?\.\d+)\s*\+\s*shadowWorldNormal/;
 const BODY_F = /mix\(\s*0\.25\s*,\s*1\.0\s*,\s*(getShadow\( directionalShadowMap\[ i \],[^)]*\))\s*\)/;
@@ -214,6 +216,7 @@ function adopt(m) {
     } else if (this.alphaTest > 0 || this.userData.o?.cards || this.userData.leafy) fs = '#define CASC_FLAT\n' + fs;
     // any dithering averages out over frames
     if (fs.includes('uTaaPhase;')) fs = fs.replaceAll('dot(gl_FragCoord.xy, vec2(0.06711056', 'dot(gl_FragCoord.xy + uTaaPhase*5.588238, vec2(0.06711056');
+    for (const h of HOOKS) fs = h(fs, sh, this);
     if (this.isMeshStandardMaterial) fs = splitShader(fs, fs.includes('uKeyC'));
     sh.fragmentShader = fs;
   };

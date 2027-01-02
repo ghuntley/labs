@@ -138,7 +138,8 @@ export function bakeRoom(g, W, L) {
   const raw = meanOf(P, 0, 3.5), adapt = clamp((0.2 / Math.max(G.mean, 0.03)) ** 0.6, 0.85, 1.7), target = K.target * (L.want ?? 1) * adapt;
   level(P, { target: target * (1 - K.floor), contrast: K.contrast, sat: K.sat, floor: L.fill.map(v => v * target * K.floor), y1: 3.5, most: 40 });
   W.probes?.tex.dispose();
-  W.probes = { P, tex: upload(P), raw, adapt, alb: G.mean, ms: Math.round(performance.now() - t0), at: (x, y, z, nx = 0, ny = 0, nz = 0) => sample(P, x, y, z, nx, ny, nz) };
+  W.mask = L.mask && !L.mask.open ? L.mask : null;
+  W.probes = { P, tex: upload(P), raw, adapt, target, alb: G.mean, ms: Math.round(performance.now() - t0), at: (x, y, z, nx = 0, ny = 0, nz = 0) => sample(P, x, y, z, nx, ny, nz) };
   bind(P, W.probes.tex, 1, 1, Math.min(0.8, sp * 0.4), 0, target);
   // people keep their own tones in dark rooms
   LIGHT.uBodyK.value = adapt ** -K.body;
@@ -166,7 +167,7 @@ const SUNLIT = { night: 0.25, festive: 0.2, gloom: 0.3, highstorm: 0.15, eversto
 
 /** Relights a walled room from its windows and lamps. Called once the mood is set. */
 export function relight(g, W, mood) {
-  unbind(); W.lampShare = 1; W.traced = false; g.world = W;
+  unbind(); W.lampShare = 1; W.traced = false; g.world = W; W.mask = null;
   shadeFor(g, W, mood);
   if (W.pane) { const d = DAY[mood] ?? 1, c = OUTSIDE[mood]; W.pane.color.set(c || '#ffffff').multiplyScalar(3.5 * (0.1 + 0.9 * d ** 1.5)); }
   const S = W.style, R = W.room;

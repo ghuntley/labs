@@ -145,7 +145,7 @@ export class Meter {
     u.uSpot.value.set(0.5 - (g.sx || 0), 0.5 + (g.sy || 0));
     g.pass(this.mAdapt, to);
     F.tMeter.value = to.texture;
-    if (local) { F.tNear.value = g.blur(a, a2, 1.2); g.blur(c, c2, 1.5); F.tBroad.value = g.blur(c, c2, 2.5); F.uLocal.value.set(G.open, G.hold, G.clarity * (g.dof.cine ? 0.4 : 1), 0); }
+    if (local) { F.tNear.value = g.blur(a, a2, 1.2); g.blur(c, c2, 1.5); F.tBroad.value = g.blur(c, c2, 2.5); F.uLocal.value.set(G.open * (g.dof.cine ? 0.6 : 1), G.hold, G.clarity * (g.dof.cine ? 0.4 : 1), 0); }
     else { F.tNear.value = a.texture; F.tBroad.value = c.texture; F.uLocal.value.set(0, 0, 0, 0); }
     F.uTone.value.set(G.toe, G.shoulder, G.vibrance, 0); F.uShadeC.value.copy(G.shade); F.uHighC.value.copy(G.high); F.uWb.value.copy(G.wb);
   }

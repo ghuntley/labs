@@ -63,3 +63,17 @@ test('surfaces record their share of sunlight, and bodies shade away from the li
   const e = dominant({ q: { lights: 1 }, lights: [lamp], world: { probes: { at: () => [0.2, 0.2, 0.2] } } }, 0, 1, 0);
   assert.ok(e[2] < -0.8 && e[1] >= 0.44, 'a low lamp still throws a bounded shadow');
 });
+
+test('the key lights faces from the side and never from behind', async () => {
+  const { keyAzimuth, lightAt } = await import('../../games/stormlight/js/rig.js');
+  const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+  for (let f = -3; f <= 3; f += 0.3) for (let l = -3; l <= 3; l += 0.5) for (const side of [0, 0.8]) {
+    const { az } = keyAzimuth(0.4, 0.4 + f, l, side), rel = Math.abs(wrap(az - 0.4));
+    assert.ok(rel >= 0.49 && rel <= 1.76, `${f} ${l} ${rel}`);
+  }
+  // it follows the side the light comes from
+  assert.ok(keyAzimuth(0, 0, 1.2, 0.8).az > 0 && keyAzimuth(0, 0, -1.2, 0.8).az < 0);
+  const lamp = new THREE.PointLight(0xff8000, 200, 15); lamp.position.set(3, 2, 0);
+  const g = { scene: new THREE.Scene(), hemi: new THREE.HemisphereLight(), sun: new THREE.DirectionalLight(0xffffff, 0), lightDir: new THREE.Vector3(0, 1, 0), q: { lights: 1 }, lights: [lamp] };
+  const A = lightAt(g, null, 0, 1.5, 0); assert.ok(A.dir[0] > 0.9 && A.col[0] > A.col[2] && A.sun === 0);
+});
