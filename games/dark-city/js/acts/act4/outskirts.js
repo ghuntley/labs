@@ -70,7 +70,7 @@ export default function outskirts(k) {
   T('door', { at: [0, 0, DOOR + 0.5], lift: 1.2, size: 1 }, (m, c) => {
     const g = part(m, p => p.at(0.65, 0, 0, 0, () => { A.doorLeaf(p, ['woodDark', { color: 0x3a2c22, wear: 1.6 }], 1.3, 2.5, { plain: true }); for (const y of [0.5, 2.0]) p.box(M.iron, 1.2, 0.1, 0.03, 0, y, 0.04); }), -0.65, 0, 0);
     const L = light(c, { type: 'spot', pos: [0, 1.6, -3], target: [0, 0.5, 8], color: 0xd8e0c0, intensity: 0, range: 16, angle: 0.5, cast: false, vol: 1 });
-    return { set(v) { g.rotation.y = v * 1.7; L.set({ intensity: v * 40 }); } };
+    return { set(v) { g.rotation.y = -v * 1.6; L.set({ intensity: v * 40 }); } };
   });
   // a little light that keeps with the walkers
   model(k, (m, c) => {
