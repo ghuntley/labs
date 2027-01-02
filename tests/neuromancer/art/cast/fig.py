@@ -488,17 +488,6 @@ class Fig:
         s.bimg = mix(s.bimg, np.clip(out, 0, 1), mask); s.bn = mix(s.bn, s.bn * .4 + h2n(f, 2.0), mask)
         s.bskin = s.bskin * (1 - mask); s.brough = mix(s.brough, ROUGH[kind], mask); return s
 
-    def neckline(s, col, y=-.165, depth=.03):
-        """Carry the garment up over the chest that belongs to the head's mesh."""
-        k = s.fk; edge = (y - depth * np.exp(-(s.fx / (.05 * k)) ** 2) * ss(-.1 * k, -.03 * k, s.fz)) * k
-        m = (1 - ss(edge - .003, edge + .003, s.fy)) * ~s.h_inner * (s.fz > -.16 * k)
-        l = lum(s.himg0); sel = m > .5
-        if sel.sum() < 20: return s
-        rel = np.clip(blur(l, s.S / 100) / np.median(l[sel]), .75, 1.15)
-        s.himg = mix(s.himg, hexc(col) * rel[..., None], m); s.hn = s.hn * (1 - m[..., None] * .7)
-        s.hskin = (s.hskin * (1 - m)).astype(np.float32); s.hrough = mix(s.hrough, .8, m); s.hairm = s.hairm * (1 - m)
-        c = s.head.P[s.head.F].mean(1) - s.eye; s.head.cls[s.head.F[(c[:, 1] < (y - .01) * k) & (c[:, 2] > -.16 * k)]] = CLS['cloth']; return s
-
     def expose(s, mask):
         """Turn cloth into bare skin (sleeves torn off)."""
         s.match(); S = s.S; q = S / 1024; mask = np.clip(mask, 0, 1).astype(np.float32)
@@ -915,22 +904,30 @@ class Fig:
     # ------------------------------------------------------------ output
     def _layout(s):
         S = s.S; h = S // 2; e = S // 8
-        big = [w for w in s.swatches if w['big']]; small = [w for w in s.swatches if not w['big']]
+        full = [w for w in s.swatches if w.get('full')]
+        big = [w for w in s.swatches if w['big'] and not w.get('full')]; small = [w for w in s.swatches if not w['big']]
         slots = (['hair'] if s.hair is not None else []) + (['strand'] if s.strand else []) + big
         nsmall = (len(small) + 15) // 16; total = len(slots) + nsmall
-        if s.hires:
-            # a head twice the size on top; body and swatches share the rows beneath
-            cells = [(S + (i % 2) * h, 2 * S + (i // 2) * h) for i in range(4)]
-            rows = (max(0, total - 4) + 3) // 4
-            cells += [((i % 4) * h, 3 * S + (i // 4) * h) for i in range(rows * 4)]
-            s.AW, s.AH = 2 * S, 3 * S + rows * h
-            at = lambda i: (*cells[i], h, h)
-            s.R = {'body': (0, 2 * S, S, S), 'head': (0, 0, 2 * S, 2 * S)}
+        cells = []
+        if s.hires or full:
+            # squares of side S flow two abreast; half-size cells fill whatever is left of the last row
+            if s.hires: s.R = {'head': (0, 0, 2 * S, 2 * S)}; y0 = 2 * S; sq = ['body'] + full
+            else: s.R = {}; y0 = 0; sq = ['body', 'head'] + full
+            for i, w in enumerate(sq):
+                r = ((i % 2) * S, y0 + (i // 2) * S, S, S)
+                if isinstance(w, str): s.R[w] = r
+                else: w['at'] = r
+            y = y0 + ((len(sq) + 1) // 2) * S
+            if len(sq) % 2: cells = [(S + (i % 2) * h, y - S + (i // 2) * h) for i in range(4)]
+            rows = (max(0, total - len(cells)) + 3) // 4
+            cells += [((i % 4) * h, y + (i // 4) * h) for i in range(rows * 4)]
+            s.AW, s.AH = 2 * S, y + rows * h
         else:
             rows = (total + 3) // 4
             s.AW, s.AH = 2 * S, S + rows * h
-            at = lambda i: ((i % 4) * h, S + (i // 4) * h, h, h)
+            cells = [((i % 4) * h, S + (i // 4) * h) for i in range(rows * 4)]
             s.R = {'body': (0, 0, S, S), 'head': (S, 0, S, S)}
+        at = lambda i: (*cells[i], h, h)
         for i, w in enumerate(slots):
             if isinstance(w, str): s.R[w] = at(i)
             else: w['at'] = at(i)
@@ -1013,6 +1010,10 @@ class Fig:
         if s.hair is not None:
             a = s.hairimg; put(s.R['hair'], fillout(a[..., :3], a[..., 3] > .3), None, .45, 0, 1, 0, a[..., 3]); cut = True
         if s.strand: put(s.R['strand'], fillout(s.strand['c'], s.strand['a'] > .3), None, .45, 0, 1, 0, s.strand['a']); cut = True
+        for m in s.parts:
+            w = getattr(m, 'bake_ao', None)
+            if w is not None:
+                (a,), cov = raster(m, A, m.ao); n = w['c'].shape[0]; w['ao'] = w['ao'] * rs(blur(a, 1.5), n)
         for w in s.swatches:
             put(w['at'], w['c'], w['n'], w['r'], w.get('skin', 0.), w.get('ao', 1.), w.get('x', 0.), w.get('a'))
             if w.get('a') is not None: cut = True
