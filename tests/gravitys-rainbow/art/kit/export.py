@@ -86,6 +86,8 @@ class Out:
         return s.w.material(m)
     def attrs(s, P, N, UV, C=None):
         UV = np.c_[UV[:, 0], 1 - UV[:, 1]]
+        # snapping away float noise lets the compressor do far better
+        P = np.round(np.asarray(P, np.float64) * 1024) / 1024; UV = np.round(UV * 4096) / 4096
         a = {'POSITION': np.asarray(P, np.float32), 'NORMAL': np.asarray(N, np.float32), 'TEXCOORD_0': np.asarray(UV, np.float32)}
         if C is not None: a['COLOR_0'] = (u8(C), True)
         return a
@@ -146,12 +148,48 @@ def classify(p, d):
     if mode == 'glass': return 'probe'
     if p.grp: return 'vertex'
     if p.lit == 'lm': return 'lightmap'
+    if p.lit == 'far': return 'vertex'
+    if p.lit == 'probe': return 'probe'
     if p.lit in ('vl', 'pr'): return 'vertex'
     if p.lit == 'nl': return 'none'
     if p.lod or mode in VL_ONLY: return 'vertex'
     lo, hi = p.mesh.bounds(); ext = np.sort(hi - lo); area = p.mesh.area(); dens = len(p.mesh.I) / max(area, 1e-6)
     if (ext[1] > 0.5 and area > 0.6 and dens < 400) or (ext[2] > 3 and ext[1] > 0.25 and dens < 200): return 'lightmap'
     return 'vertex'
+
+
+def split_long(m, step, maxn=12):
+    """Cut long thin or broad pieces across their longest axis so that vertex light can vary along them."""
+    lo, hi = m.bounds(); ext = hi - lo; ax = int(ext.argmax())
+    n = int(min(maxn, ext[ax] / step))
+    if n < 2: return m
+    P, N, UV, I = m.P, m.N, m.UV, m.I
+    cuts = lo[ax] + ext[ax] * np.arange(1, n) / n
+    Ps, Ns, Us, out = [P], [N], [UV], []
+    cnt = len(P); cache = {}
+    def mid(a, b, k):
+        nonlocal cnt
+        key = (min(a, b), max(a, b), k)
+        if key not in cache:
+            t = (cuts[k] - P[a, ax]) / (P[b, ax] - P[a, ax]); cache[key] = cnt; cnt += 1
+            Ps.append((P[a] + (P[b] - P[a]) * t)[None]); Ns.append((N[a] + (N[b] - N[a]) * t)[None]); Us.append((UV[a] + (UV[b] - UV[a]) * t)[None])
+        return cache[key]
+    c = P[I][:, :, ax]; band = np.searchsorted(cuts, c)
+    same = (band == band[:, :1]).all(1); out = [tuple(t) for t in I[same]]
+    for t, tri in enumerate(I):
+        if same[t]: continue
+        b0, b1 = band[t].min(), band[t].max()
+        for b in range(b0, b1 + 1):
+            poly = []
+            for e in range(3):
+                i, j = int(tri[e]), int(tri[(e + 1) % 3]); bi, bj = band[t][e], band[t][(e + 1) % 3]
+                if bi == b: poly.append(i)
+                if bi != bj:
+                    ks = [k for k in (b - 1, b) if min(bi, bj) <= k < max(bi, bj)]
+                    if bj < bi: ks = ks[::-1]
+                    poly += [mid(i, j, k) for k in ks]
+            for q in range(1, len(poly) - 1): out.append((poly[0], poly[q], poly[q + 1]))
+    return geo.Mesh(np.concatenate(Ps), norm(np.concatenate(Ns)), np.concatenate(Us), np.array(out))
 
 
 def tinted(d, t):
@@ -164,7 +202,7 @@ def canon(d):
     k = kind_of(d); o = dict(d)
     if k not in ('decal', 'glass'): o['x'] = 0.0
     elif k == 'decal': o['x'] = round(d['x'] * 5) / 5 or 0.2
-    else: o['x'] = round(min(d['x'], 0.6), 1)
+    else: o['x'] = 0.1 if d['x'] < 0.2 else 0.3; o['c'] = [0.4, 0.46, 0.5]
     o['y'] = o['z'] = 0.0
     if k == 'glow': o['mode'] = 'emit'; o['e'] = round(d['e'] * 4) / 4 or 0.25; o['r'] = 0.5; o['m'] = 0.0; o['rk'] = True; o['mm'] = False
     if k == 'add': o['e'] = round(d['e'] * 4) / 4 or 0.25
@@ -183,9 +221,12 @@ def gather(S):
         d = cache.get(p.mat.key) or cache.setdefault(p.mat.key, surf.resolve(p.mat))
         mode = classify(p, d); m = p.mesh
         if d['e'] > 0 and d['mode'] in ('emit', 'screen', 'flick', 'pulse') and d.get('z', 0) < 0.5 and p.grp not in hidden: emit.append((m, d))
-        if mode == 'vertex' and m.C is None and d['mode'] not in ('water',):
+        if mode == 'vertex' and m.C is None and d['mode'] not in ('water', 'decal') and p.lit != 'far':
             lo, hi = m.bounds(); ext = (hi - lo).max()
-            if ext > S.cell * 4 and len(m.I) < 3000: m = geo.subdivide(m, max(S.cell * (5 if d['mode'] in ('decal',) else 3), ext / 30))
+            if ext > S.cell * 5 and len(m.I) < 600: m = split_long(m, max(S.cell * 4, 1.0))
+        elif mode == 'vertex' and d['mode'] == 'decal':
+            lo, hi = m.bounds(); ext = (hi - lo).max()
+            if ext > 1.5: m = geo.subdivide(m, max(1.0, ext / 6))
         key = (mode, p.grp or '', int(p.lod), round(float(p.tag or 1), 2) if mode == 'lightmap' else 1.0, bool(d['cast']) or mode == 'hidden' or d['mode'] in VL_ONLY)
         if mode == 'lightmap': chunks.append((clean(flatten([p])), dict(bake='lightmap', **({'density': key[3]} if key[3] != 1 else {}), **({} if key[4] else {'cast': 0})), None, None))
         else: groups[key].append(geo.Part(m, p.mat))
@@ -201,16 +242,30 @@ def gather(S):
     # placed pieces
     count = defaultdict(int)
     for it in S.insts: count[it.name] += 1
-    merged = defaultdict(list); budget = getattr(S, 'instmin', 24000)
+    merged = defaultdict(list); budget = getattr(S, 'instmin', 14000)
+    # keep merged geometry inside a triangle budget by stepping the heaviest pieces down a level
+    level = {}; cap = getattr(S, 'trimax', 110000)
+    fixed = sum(len(c[0].I) for c in chunks)
+    def instanced(name):
+        pc = kit.get(name); n = count[name]
+        return n >= 5 and len(pc.g.I) * n > budget or (n >= 16 and any(q['mode'] == 'leaf' for q in pc.g.surfs))
+    cost = {n: len(kit.get(n).g.I) * count[n] for n in count if not instanced(n)}
+    total = fixed + sum(cost.values())
+    for n in sorted(cost, key=lambda n: -cost[n]):
+        if total <= cap: break
+        pc = kit.get(n)
+        if len(pc.g.I) < 500 or pc.meta.get('nolod'): continue
+        level[n] = 1; total -= cost[n] - len(pc.lods[1]) * count[n]
     for it in S.insts:
         pc = kit.get(it.name); o = it.o; g = pc.g
-        I = pc.lods[2] if o.get('far') == 2 else pc.lods[1] if o.get('far') else g.I
+        lv = o.get('far', level.get(it.name, 0))
+        I = pc.lods[min(2, int(lv))]
         t = lin(o['tint']) if o.get('tint') else None
         grp = o.get('grp') or o.get('tag') or ''; lod = int(o.get('lod', 0)); det = min(4, lod + 1) if lod > 0 else 0
         cast = not o.get('nocast') and grp not in hidden
         leafy = any(q['mode'] == 'leaf' for q in g.surfs)
         use = o.get('inst')
-        if use is None: use = not grp and count[it.name] >= 6 and (len(I) * count[it.name] > budget or (leafy and count[it.name] >= 12))
+        if use is None: use = not grp and instanced(it.name)
         x = {}
         if det: x['detail'] = det
         if not cast: x['cast'] = 0
@@ -236,9 +291,15 @@ class Mats:
     def __init__(s, S, out, chunks, nown=26, texmax=1024, budget=14e6):
         s.S, s.out = S, out; s.plan = {}
         area = defaultdict(float); D = {}; ext = defaultdict(float); seen = set(); uvr = {}
+        A_ = np.array(S.L['areas'], float); lo2, hi2 = A_[:, :2].min(0), A_[:, 2:].max(0); reach = getattr(S, 'reach', 12.0)
+        def weight(P):
+            # surfaces far from where the player walks count for little
+            q = P[:, [0, 2]]; dd = np.linalg.norm(np.maximum(np.maximum(lo2 - q, q - hi2), 0), axis=1) + np.maximum(np.abs(P[:, 1] - 3) - 12, 0)
+            return 1 / (1 + (dd / reach) ** 2)
         for g, x, M, sk in chunks:
             if x.get('bake') == 'hidden': continue
             a = g.areas() * (abs(np.linalg.det(M[:3, :3])) ** (2 / 3) if M is not None else 1)
+            a = a * (weight(M[None, :3, 3]) if M is not None else weight(g.P[g.I[:, 0]]))
             tot = np.bincount(g.S[g.I[:, 0]], a, len(g.surfs))
             for i, d in enumerate(g.surfs):
                 if tot[i] <= 0: continue
@@ -265,11 +326,14 @@ class Mats:
         # texture budget for dedicated layers
         layers = {}
         for k in own: layers[D[k]['t']] = layers.get(D[k]['t'], 0) + area[k]
-        rank = sorted(layers, key=lambda t: -layers[t]); hero = getattr(S, 'hero', 6)
+        rank = sorted(layers, key=lambda t: -layers[t]); hero = getattr(S, 'hero', 5)
+        peak = defaultdict(lambda: np.zeros(3))
+        for k in own: peak[D[k]['t']] = np.maximum(peak[D[k]['t']], D[k]['c'])
+        s.shared = {}
         for k in own:
             d = D[k]; i = surf.info(d['t']); r = rank.index(d['t'])
             size = min(i['res'], getattr(S, 'sizes', {}).get(d['t'], texmax if r < hero else min(texmax, 512)))
-            s.plan[k] = ('own', s.dedicated(d, size, area[k]))
+            s.plan[k] = ('own', s.dedicated(d, size, layers[d['t']], peak[d['t']]))
         rest = [k for k in tiles if k not in ownset]
         s.swatches(rest)
         for k, k2 in alias.items(): s.plan[k] = s.plan[k2]
@@ -281,17 +345,26 @@ class Mats:
         if d['mode'] == 'wet': x.setdefault('wet', getattr(s.S, 'wet', 0.5))
         return x
 
-    def dedicated(s, d, size, area):
-        i = surf.info(d['t']); B = baked(d, size, size); kind = kind_of(d); x = s.extra(d)
+    def dedicated(s, d, size, area, peak=None):
+        """One material per tint; tints of a layer share their textures and differ only in the colour factor."""
+        i = surf.info(d['t']); kind = kind_of(d); x = s.extra(d)
+        peak = np.maximum(np.asarray(d['c'] if peak is None else peak, float), 1e-4)
         depth = x.pop('depth', i.get('d', 0) if area > getattr(s.S, 'pommin', 12) else 0)
-        if depth and B['h'] is not None and kind == 'opaque': x['depth'] = depth; x['height'] = s.out.w.g['images'][s.out.image(B['h'], 'h')['index']]['uri']
+        if depth < getattr(s.S, 'mindepth', 0.008) and 'depth' not in s.S.opts.get(d['t'], {}): depth = 0
+        key = (d['t'], size, d['r'], d['rk'], d['m'], d['mm'], bool(depth))
+        if key not in s.shared:
+            B = baked(dict(d, c=list(peak)), size, size)
+            full = (depth and B['h'] is not None and kind == 'opaque') or getattr(s.S, 'fulln', False)
+            ns = min(size, getattr(s.S, 'nmax', 768)) if full else min(size, 512); hs = min(size, 512) if full else 256
+            h = s.out.w.g['images'][s.out.image(rs(B['h'], hs, hs), 'h')['index']]['uri'] if depth and B['h'] is not None and kind == 'opaque' else None
+            s.shared[key] = (srgba(B), rs(nrgb(B['n']), ns, ns), rs(orm_of(B), hs, hs), h)
+        c, n, orm, h = s.shared[key]
+        if h: x['depth'] = depth; x['height'] = h
         if kind == 'opaque': x.setdefault('macro', 0.5)
-        if kind == 'foliage': x.setdefault('wind', 0.5)
-        full = 'depth' in x or getattr(s.S, 'fulln', False); ns = size if full else min(size, 512); hs = min(size, 512) if full else 256
-        orm = rs(orm_of(B), hs, hs); n = rs(nrgb(B['n']), ns, ns)
-        x.setdefault('q', 80)
+        if kind == 'foliage': x.setdefault('wind', getattr(s.S, 'wind', 0.4))
+        x.setdefault('q', 78); x['tile'] = 1.0
         em = [d['e'] * s.S.emitk] * 3 if d['e'] > 0 else None
-        return s.out.material(f"{d['t']}_{len(s.out.w.g['materials'])}", kind, c=srgba(B), n=n, orm=orm, emit=em, **x)
+        return s.out.material(f"{d['t']}_{len(s.out.w.g['materials'])}", kind, col=np.asarray(d['c']) / peak, c=c, n=n, orm=orm, emit=em, **x)
 
     def swatches(s, keys):
         """Minor tiling surfaces share sheets of horizontal strips; u runs freely along a strip."""
@@ -307,7 +380,7 @@ class Mats:
                     B = baked(d, 256, 256, (0, 0, src, src))
                     rep = lambda a: np.tile(a[:H], (1, 2) + (1,) * (a.ndim - 2))
                     C[j * H:(j + 1) * H] = rep(lin2srgb(B['c'])); N[j * H:(j + 1) * H] = rep(nrgb(B['n'])); O[j * H:(j + 1) * H] = rep(orm_of(B))
-                mi = s.out.material(f'swatch_{kind}{p0}', kind, c=C, n=N, orm=O, **getattr(s.S, 'all', {}))
+                mi = s.out.material(f'swatch_{kind}{p0}', kind, c=C, n=N, orm=rs(O, W // 2, rows * H // 2), q=76, **getattr(s.S, 'all', {}))
                 for j, k in enumerate(grp): s.plan[k] = ('strip', mi, 1 - (j + 1) * H / (rows * H) + 4 / (rows * H), (H - 8) / (rows * H))
 
     def pictures(s, keys, uvr, budget):
@@ -347,9 +420,10 @@ class Mats:
                 name = f'atlas_{kind}{p}'
                 if lit:
                     x = dict(getattr(s.S, 'all', {})) if kind == 'opaque' else {}
-                    if kind == 'foliage': x['wind'] = getattr(s.S, 'wind', 0.5)
-                    mi = s.out.material(name, kind, c=C, n=rs(N, N.shape[1] // 2, N.shape[0] // 2) if anyn else None, orm=rs(O, O.shape[1] // 2, O.shape[0] // 2), q=80, **x)
-                else: mi = s.out.material(name, 'add' if kind == 'add' else 'opaque', c=C, metal=0.0, emit=[peak * s.S.emitk] * 3, unlit=1)
+                    if kind == 'foliage': x['wind'] = getattr(s.S, 'wind', 0.4)
+                    x.update(s.S.opts.get(kind, {}))
+                    mi = s.out.material(name, kind, c=C, n=rs(N, N.shape[1] // 2, N.shape[0] // 2) if anyn else None, orm=rs(O, O.shape[1] // 2, O.shape[0] // 2), q=76, **x)
+                else: mi = s.out.material(name, 'add' if kind == 'add' else 'opaque', c=C, metal=0.0, emit=[peak * s.S.emitk] * 3, unlit=1, q=76, **s.S.opts.get(kind, {}))
                 for k in mine:
                     _, u0, v0, du, dv = A.rect(idx[k]); s.plan[k] = ('atlas', mi, u0, v0, du, dv)
 
@@ -366,12 +440,12 @@ class Mats:
             E = np.array([np.array(s.D[k]['c']) * s.D[k]['e'] for k in ks]); peak = float(E.max())
             n = int(math.ceil(math.sqrt(len(ks)))); C = np.zeros((n * 8, n * 8, 3), np.float32)
             for j in range(len(ks)): C[(j // n) * 8:(j // n) * 8 + 8, (j % n) * 8:(j % n) * 8 + 8] = lin2srgb(E[j] / peak)
-            mi = s.out.material(f'flat_{kind}', 'add' if kind == 'add' else 'opaque', c=C, metal=0.0, emit=[peak * s.S.emitk] * 3, unlit=1)
+            mi = s.out.material(f'flat_{kind}', 'add' if kind == 'add' else 'opaque', c=C, metal=0.0, emit=[peak * s.S.emitk] * 3, unlit=1, **s.S.opts.get('flat' + kind, {}))
             for j, k in enumerate(ks): s.plan[k] = ('flat', mi, (j % n + 0.5) / n, 1 - (j // n + 0.5) / n)
         for k in keys:
             if k in s.plan: continue
             d = s.D[k]; kind = kind_of(d)
-            if kind == 'glass': s.plan[k] = ('own', s.out.material('glass', 'glass', d['c'], rough=0.05, metal=0.0, opacity=max(0.06, d['x'])))
+            if kind == 'glass': s.plan[k] = ('own', s.out.material('glass', 'glass', d['c'], rough=0.05, metal=0.0, opacity=max(0.06, d['x']), two=1, **s.S.opts.get('glass', {})))
             elif kind == 'water': s.plan[k] = ('own', s.out.material('water', 'water', d['c'], rough=0.06, metal=0.0, **s.S.opts.get('water', {})))
             else: s.plan[k] = ('own', s.out.material('flat', kind, np.minimum(d['c'], 1), rough=d['r'], metal=d['m'], m1=1))
 
@@ -406,7 +480,7 @@ def light_json(L):
     c = L['c']; c = c if isinstance(c, (int, float)) else r3(lightc(c), 4)
     o = dict(type=L['kind'], color=c, power=round(float(L['i']), 4))
     if L.get('rng'): o['range'] = round(float(L['rng']), 2)
-    if L.get('shadow') is False: o['shadow'] = False
+    if L.get('shadow') is not None: o['shadow'] = bool(L['shadow'])
     if L.get('rad'): o['radius'] = round(float(L['rad']), 3)
     k = L['kind']
     if k == 'tube': o.update(a=r3(L['a']), b=r3(L['b']))
@@ -418,7 +492,7 @@ def light_json(L):
     if L.get('two'): o['two'] = True
     if L.get('live') or L.get('vol'): o['live'] = True
     if L.get('bake') is False: o['bake'] = False
-    for a in ('flick', 'flicker', 'vol', 'name'):
+    for a in ('flicker', 'vol', 'name'):
         if a in L: o[a] = L[a]
     return o
 
@@ -465,7 +539,7 @@ def save(S, build=None, own=None, texmax=1024, budget=None):
     t0 = time.time(); d = f'{OUTW}/{S.id}'; os.makedirs(d, exist_ok=True)
     chunks, emit = gather(S)
     out = Out(d)
-    mats = Mats(S, out, chunks, own or getattr(S, 'own', 26), getattr(S, 'texmax', texmax), budget or getattr(S, 'budget', 6e6))
+    mats = Mats(S, out, chunks, own or getattr(S, 'own', 24), getattr(S, 'texmax', texmax), budget or getattr(S, 'budget', 4e6))
     shared = {}; hide = None; tris = 0
     for g, x, M, sk in chunks:
         if x.get('bake') == 'hidden':
@@ -506,7 +580,7 @@ def save(S, build=None, own=None, texmax=1024, budget=None):
         w = min(img.shape[1], spec.get('w', 2048)); img = rs(img, w, w // 2)
         gain = spec.get('showk', 1.0) if show else 1.0
         np.save(f'{d}/sky.npy', (img / gain).astype(np.float32))
-        cfg['sky'] = dict(file=f'{d}/sky.npy', sun=False, show=show, showGain=gain, width=w, clamp=spec.get('clamp', 60), **spec.get('cfg', {}))
+        cfg['sky'] = dict(file=f'{d}/sky.npy', sun=False, show=show, width=w, clamp=spec.get('clamp', 60), **({'showGain': gain} if 'showk' in spec else {}), **spec.get('cfg', {}))
     if sun:
         c = np.array(sun['c']); pk = float(c.max()); cfg['sun'] = dict(dir=r3(sun['d'], 4), color=r3(c / pk, 4), power=round(pk, 4), angle=sun.get('ang', 0.012))
     A = np.array(S.L['areas'], float); lo, hi = A[:, :2].min(0), A[:, 2:].max(0)

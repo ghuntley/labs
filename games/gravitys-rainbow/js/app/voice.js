@@ -1,5 +1,5 @@
 // Recorded voices, one pack per chapter plus the shared calls in pack 0. Each line is its own MP3 inside a pack.
-const REV = 'da39a3ee'; // set by tests/gravitys-rainbow/stamp.mjs
+const REV = '850c95ec'; // set by tests/gravitys-rainbow/stamp.mjs
 export const ENV_HZ = 25;
 
 export class Voices {
