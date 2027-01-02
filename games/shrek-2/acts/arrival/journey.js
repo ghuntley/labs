@@ -33,12 +33,12 @@ async function leg(g, name, o) {
 
 function cabin(g) {
   const sh = sit(g.hero('shrek', 'shrek', { control: 'none' }), null, 0.5), fi = sit(npc(g, 'fiona', 'fiona'), null, 0.5), d = npc(g, 'donkey', 'donkey', { mode: 'fixed' });
-  d.pos[1] = 0.35;
+  d.pos[1] = 0.45;
   g.every(() => { g.cam.sway = 1.5; });
   return { sh, fi, d };
 }
 const FRONT = { pos: [0, 1.55, 2.6], look: [0, 1.35, -1], fov: 55 };
-const ANG = { '*': FRONT, donkey: [{ pos: [0.5, 1.8, 0.9], look: [0, 1.6, -0.8], fov: 40 }, FRONT], shrek: [{ pos: [-0.2, 1.6, 1.2], look: [0.95, 1.5, -0.9], fov: 40 }, FRONT], fiona: [{ pos: [0.2, 1.55, 1.2], look: [-0.95, 1.45, -0.9], fov: 40 }, FRONT] };
+const ANG = { '*': FRONT, donkey: [{ pos: [0.3, 1.9, 0.6], look: [0, 1.75, -1.4], fov: 40 }, FRONT], shrek: [{ pos: [-0.2, 1.6, 1.2], look: [0.95, 1.5, -0.9], fov: 40 }, FRONT], fiona: [{ pos: [0.2, 1.55, 1.2], look: [-0.95, 1.45, -0.9], fov: 40 }, FRONT] };
 
 export default chapter({ id: 'journey', lines, vars: { calm: 1 }, stages: ['arr-road', 'arr-cabin'], cast: ['shrek', 'fiona', 'donkey', 'horse:white', 'dwarf:driver'], fx: ['rain', 'snow', 'waterfall'],
   scenes: [
@@ -80,8 +80,8 @@ export default chapter({ id: 'journey', lines, vars: { calm: 1 }, stages: ['arr-
         g.shake(0.6); await converse(g, ['end.1'], { shrek: { pos: [0.6, 1.6, 0.4], look: [0.95, 1.55, -0.9], fov: 40 } });
         g.music('kingdom'); g.hook('vista', true);
         await converse(g, ['end.2', 'end.3'], { fiona: ANG.fiona[0], donkey: ANG.donkey[0] });
-        fi.turn(2.6); sh.turn(-2.6);
-        await g.cam.shot({ pos: [0, 1.7, 1.5], look: [0, 1.8, -3], fov: 50, dur: 2.5, to: { pos: [0, 1.8, -1.2], look: [0, 2, -10] } });
+        fi.turn(2.6); sh.turn(-2.6); d.show(false);
+        await g.cam.shot({ pos: [0, 1.7, 1.5], look: [0, 1.8, -3], fov: 50, dur: 2.5, to: { pos: [0, 1.9, -1.6], look: [0, 2.6, -10] } });
         await g.fadeOut(0.5, [1, 0.9, 0.7]);
       });
     } },
