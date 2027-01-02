@@ -1,58 +1,8 @@
 // Baseline skill set pieces: rhythm, focus, balance, sneak, search, run, scrub, keypad, steps.
-import { clamp, damp, lerp, wrap, approach } from '../core/util.js';
-import { K, hpBar, finish, damage, cursor, fire, temp, actor, sweep, say } from './util.js';
-
-const LANE_BTN = [['a'], ['a', 'b'], ['b', 'a', 'c']];
-
-// Hit notes on the beat. o: { bpm, pattern:'x..x.x..' or lanes 'a.b.c', beats, onBeat(g,s,i,rating), sfx, need, act }
-export const rhythm = {
-  id: 'rhythm', buttons: { a: 'Hit' }, stick: false, hint: 'Hit each note as it reaches the line.',
-  init(g, s, o) {
-    const spb = 60 / (o.bpm || 100) / (o.div || 1), pat = o.pattern || 'x'.repeat(o.beats || 12);
-    s.lanes = /[c]/.test(pat) ? 3 : /b/.test(pat) ? 2 : 1; s.btn = LANE_BTN[s.lanes - 1];
-    const names = o.names || ['Left', 'Hit', 'Right'];
-    g.activity.buttons = Object.fromEntries(s.btn.map((b, i) => [b, o.names?.[i] || (s.lanes === 1 ? 'Hit' : names[i])]));
-    s.notes = []; [...pat].forEach((ch, i) => { if (ch === '.' || ch === ' ') return; s.notes.push({ t: 1.6 + i * spb, lane: ch === 'x' ? 0 : 'abc'.indexOf(ch), i: s.notes.length }); });
-    s.score = 0; s.end = (s.notes.at(-1)?.t || 0) + 0.8; s.spb = spb;
-    s.panel = { kind: 'lanes', n: s.lanes, btn: s.btn, notes: [], lead: K.laneLeadS };
-  },
-  update(g, s, dt, I) {
-    const o = s.o, w = g.diff.window * (g.assist ? 1.5 : 1);
-    const judge = (n, r) => { n.done = r; s.score += { perfect: 1, good: 0.7, ok: 0.4, miss: 0 }[r]; g.rate(r, 0.2); if (r !== 'miss') { g.sfx(o.sfx?.[n.lane] || (typeof o.sfx === 'string' ? o.sfx : 'tick')); if (o.act && g.player) g.player.do([].concat(o.act)[n.i % [].concat(o.act).length]); } o.onBeat?.(g, s, n.i, r); if (r === 'miss') say(g, s, 'miss'); };
-    s.btn.forEach((b, lane) => {
-      if (!I.take(b) && !(s.lanes === 1 && I.take('n'))) return;
-      const n = s.notes.find(q => !q.done && q.lane === lane && Math.abs(q.t - s.t) < 0.3 * w);
-      if (n) { const e = Math.abs(n.t - s.t); judge(n, e < 0.09 * w ? 'perfect' : e < 0.18 * w ? 'good' : 'ok'); }
-    });
-    for (const n of s.notes) if (!n.done && s.t - n.t > 0.3 * w) judge(n, g.assist ? 'ok' : 'miss');
-    s.panel.notes = s.notes.filter(n => !n.done && n.t - s.t < K.laneLeadS).map(n => ({ lane: n.lane, t: n.t - s.t }));
-    s.panel.pulse = (s.t - 1.6) / s.spb;
-    if (s.t > s.end) { const k = s.score / s.notes.length; if (o.need && k < o.need && !g.assist) { g.fail(o.fail || 'Cut! Find the rhythm.'); return; } return finish(g, k); }
-  },
-  bot(g, s, I) { for (const n of s.notes) if (!n.done && Math.abs(n.t - s.t) < 0.03) I.press(s.btn[n.lane]); },
-};
-
-// Keep a wandering point inside a drifting zone to build power. o: { dur, drift, r, onK(g,s,k), label, beam:{from,to,fx}, decay }
-export const focus = {
-  id: 'focus', buttons: { a: 'Focus' }, stick: true, aim: true, hint: 'Hold focus and keep the spark inside the ring.',
-  init(g, s, o) { s.cx = 0; s.cy = 0; s.k = 0; s.inside = 0; s.panel = { kind: 'zone', x: 0, y: 0, tx: 0, ty: 0, r: 0.3 }; if (o.beam) s.em = g.emitter(o.beam.fx || 'schwartzGold', g.thing(o.beam.from, true) || o.beam.from, { to: o.beam.to, off: o.beam.off || [0.2, 1.3, 0.5] }); },
-  update(g, s, dt, I) {
-    const o = s.o, P = s.panel, dr = (o.drift ?? 1) * g.diff.foe, t = s.t * 0.6 * dr;
-    cursor(s, I, dt, 1.8);
-    P.tx = Math.sin(t) * 0.5 * Math.min(1, dr); P.ty = Math.sin(t * 1.37 + 1) * 0.45 * Math.min(1, dr); P.r = (o.r || 0.32) * g.diff.window * (g.assist ? 1.3 : 1);
-    // the power pushes back
-    if (!I.pointer) { s.cx = clamp(s.cx + Math.sin(s.t * 1.9) * 0.35 * dr * dt, -1, 1); s.cy = clamp(s.cy + Math.cos(s.t * 1.3) * 0.35 * dr * dt, -1, 1); }
-    P.x = s.cx; P.y = s.cy;
-    const on = Math.hypot(s.cx - P.tx, s.cy - P.ty) < P.r && (fire(I) || o.noHold || g.assist); P.on = on;
-    if (on) { s.k += dt / (o.dur || 6); s.inside += dt; } else s.k = Math.max(0, s.k - dt * (o.decay ?? 0.06));
-    s.k = Math.min(1, s.k); if (s.em) s.em.k = on ? 1 : 0.2;
-    o.onK?.(g, s, s.k, on);
-    s.bars = [hpBar(o.label || 'Schwartz', s.k, o.color || '#ffc040')];
-    if (s.k >= 1) return finish(g, s.inside / s.t + 0.15);
-  },
-  bot(g, s, I) { const P = s.panel; I.x = clamp((P.tx - s.cx) * 5, -1, 1); I.y = clamp((P.ty - s.cy) * 5, -1, 1); I.down.a = true; },
-  end(g, s) { s.em?.stop(); },
-};
+import { clamp, lerp, wrap } from '../core/util.js';
+import { hpBar, finish, temp, actor, sweep, say } from './util.js';
+export { rhythm } from './rhythm.js';
+export { focus } from './focus.js';
 
 // Keep a tipping load level, standing or while carried along a path. o: { dur, path, speed, tip, onLean(g,s,v), label, drops }
 export const balance = {
