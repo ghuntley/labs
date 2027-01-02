@@ -246,12 +246,12 @@ async function boulevard(C, wrecked) {
         B.decals(Array.from({ length: 26 }, (_, i) => [['scorch', 'crack', 'ash', 'dirt', 'papers'][i % 5], r.range(-8, 8), r.range(-40, 18), r.range(2, 4.5), 0]));
         B.put('c_sandwich_board', -3.5, 5, 0.5, { scale: 1.3 }); B.put('c_lumber', 7, -16, -1.3, { scale: 1.5 });
         B.emit('fire', [-6, 0.2, -14], { scale: 1.3 }); B.emit('smoke', [-6, 1, -14], { scale: 2.5, color: '#4a4440' });
-        B.emit('smoke', [14, 10, -70], { scale: 5, color: '#5a5450' }); B.emit('smoke', [-16, 12, -90], { scale: 6, color: '#5a5450' });
+        B.emit('smoke', [12, 9, -45], { scale: 3, color: '#3a3432' });
         B.emit('embers', [-6, 1.5, -14], { size: [3, 3, 3] });
       } else {
         B.put('carriage:coach', -6.5, -10, 0.25); B.put('stall:fruit', 11, -14, -PI / 2, { y: 0.18 }); B.put('cart:apples', 7, -30, 2.8);
         B.batch(Array.from({ length: 10 }, (_, i) => [i % 2 ? 'c_planter:round' : 'urn:planted', (i % 2 ? 1 : -1) * 12.3, 0.18, 16 - i * 8, 0, 1.1]));
-        B.emit('smoke', [-30, 10, -40], { scale: 7, color: '#3e3a3c', rate: 1.5 }); B.emit('smoke', [-14, 14, -100], { scale: 6, color: '#55504e' });
+        B.emit('smoke', [-24, 10, -40], { scale: 4.5, color: '#3e3a3c' }); B.emit('smoke', [-12, 12, -80], { scale: 4, color: '#45403e' });
         const spots = Array.from({ length: 26 }, (_, i) => { const s = i % 2 ? 1 : -1; return [s * r.range(2, 8), 0, r.range(-45, 6), r.range(-0.6, 0.6) + (i % 3 ? PI : 0)]; });
         B.crowd('townsfolk', spots, 'panic');
       }
