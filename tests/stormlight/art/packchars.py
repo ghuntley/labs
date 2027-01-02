@@ -4,7 +4,7 @@ import numpy as np
 from pack import Pack
 from scipy.spatial import cKDTree
 from kit import M, join, sstep, norm
-import head as hd, hair
+import head as hd, hair, crown
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else '../../../games/stormlight/assets'
 CH = os.environ.get('SL_CHARS', '/tmp/chars')
@@ -65,7 +65,8 @@ def far_head(v, t, uv, eye):
 
 
 # Triangles each rebuilt piece may keep at a distance.
-FAR = dict(shirt=600, tunic=520, tails=220, trousers=360, boots=300, belt=280, coat=1700, vest=1100, gown=2100, robe=1500, skirt=520, sash=260, cape=580, bracers=140)
+FAR = dict(shirt=600, tunic=520, tails=220, trousers=360, boots=300, belt=280, coat=1700, vest=1100, gown=2100, robe=1500, skirt=520, sash=260, cape=580, bracers=140,
+           plate=2600, helm=320, carapace=1900, cuirass=800, cap=120, spines=320, train=380, hide=900, ridges=400, warcrest=500, cords=900)
 FIELDS = ('v', 't', 'n', 'uv', 'w', 'slot', 'layer', 'shade', 'ao')
 SKIN = ('head', 'hands', 'handR', 'forearms', 'upperarms')
 # Pieces the builder makes for every body that nobody of that build wears.
@@ -92,8 +93,9 @@ def parts_of(key):
     z = np.load(f'{CH}/{key}.npz'); h = hd.Head(key); out = {}
     for n in sorted({k.split('|')[0] for k in z.files} - UNUSED[key]):
         g = {f: z[f'{n}|{f}'] for f in FIELDS}; g['cut'] = z[f'{n}|cut'] if f'{n}|cut' in z.files else np.zeros(len(g['v']))
+        g['tan'] = z[f'{n}|tan'] if f'{n}|tan' in z.files else np.zeros((len(g['v']), 3))
         g['w'] = np.pad(g['w'], ((0, 0), (0, BONES - g['w'].shape[1])))
-        m = M(g['v'], g['t'], g['n'], **{f: g[f] for f in (*FIELDS[3:], 'cut')})
+        m = M(g['v'], g['t'], g['n'], **{f: g[f] for f in (*FIELDS[3:], 'cut', 'tan')})
         if n in SKIN:
             m = m.sub(m.a['layer'][m.t[:, 0]] == 0); m.a['uv'] = hd.remap(m.a['uv'], m.t, n == 'head')
         out[n] = m
@@ -107,14 +109,16 @@ def parts_of(key):
         m.a['slot'] = np.round(np.clip(m.a.get('cover', np.ones(len(m.v))) / 1.25, 0, 1) * 255)  # cards keep their coverage here
         if n not in hair.BEARDS: drape_w(m, h)
         out[n] = m
-    def worn(m, slot, layer, hang=False):
-        m = rigid(m, slot, layer); m.a['uv'] = np.zeros((len(m.v), 2)); m.a['ao'] = np.full(len(m.v), 0.85)
+    def worn(m, hang=False):
+        slot, layer = m.a['slot'], m.a['layer']
+        m = rigid(m, 0, 0); m.a['slot'], m.a['layer'] = slot, layer; m.a['uv'] = m.a.pop('hang')
+        m.a['ao'] = 0.6 + 0.4 * np.clip(m.a['shade'], 0, 1)
         if hang: drape_w(m, h)
         return m
     if key != 'c':
-        out['ridges'] = worn(hair.crest(sc), 10, 4)
-        out['carapace'] = join([out['carapace'], worn(hair.crest(sc, True), 10, 4)])
-        out['cords'] = worn(hair.singer_strands(sc, 0.32 if key == 'f' else 0.2), 6, 7, True)
+        out['ridges'] = worn(crown.crest(sc))
+        out['warcrest'] = worn(crown.crest(sc, True))
+        out['cords'] = worn(crown.cords(sc, 0.34 if key == 'f' else 0.22), True)
     if key == 'f':
         m = rigid(hair.spikes(sc), 3, 3); m.a['uv'] = np.zeros((len(m.v), 2)); out['spikes'] = m
     return h, out
@@ -157,7 +161,7 @@ def chars(which='mfc'):
         pk.add('uv', np.round(np.clip(C['uv'], 0, 1) * 65535), 'u2'); pk.add('j', top, 'u1'); pk.add('w', wq, 'u1'); pk.add('m', np.round(C['m']), 'u1')
         pk.add('cut', C['cut'], 'u1'); pk.add('idx', C['t'], 'u2')
         pk.save(f'{OUT}/body_{key}.slk')
-        np.savez(f'{CH}/{key}.parts.npz', **{f'{n}|{f}': (getattr(m, f) if f in ('v', 't', 'n') else m.a[f]) for n, m in parts.items() if n in ('head', 'lashes') or n in hair.BEARDS for f in ('v', 't', 'n', 'layer', 'src', 'uv') if f in ('v', 't', 'n') or f in m.a})
+        np.savez(f'{CH}/{key}.parts.npz', **{f'{n}|{f}': (getattr(m, f) if f in ('v', 't', 'n') else m.a[f]) for n, m in parts.items() if n in ('head', 'lashes', 'ridges', 'warcrest') or n in hair.BEARDS for f in ('v', 't', 'n', 'layer', 'src', 'uv') if f in ('v', 't', 'n') or f in m.a})
 
 
 def hair_tex():

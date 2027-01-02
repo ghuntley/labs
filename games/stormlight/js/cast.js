@@ -1,6 +1,7 @@
 // Shading for the cast: living skin, wet eyes, the inside of the mouth and tailored cloth.
 // js/chars.js splices these pieces into the body material.
 import * as THREE from './three.js';
+import { armourUniforms, armUniforms } from './armour.js';
 
 /** Which relief map goes with each skin. */
 export const reliefOf = skin => (skin === 'skin_of' ? 'skin_nof' : /^skin_o/.test(skin) ? 'skin_no' : /^skin_(f|c)/.test(skin) ? 'skin_nf' : 'skin_n');
@@ -14,11 +15,12 @@ export function skinTint(c, base) {
 
 /** Uniforms that differ from person to person. */
 export function castUniforms() {
-  return { uFace: { value: new THREE.Vector4(0, 0, 0, 1) }, uBody: { value: new THREE.Vector4(1.126, 1.443, 0.2226, 0.488) }, uBody2: { value: new THREE.Vector4(0.76, 0.113, 0.525, 0.97) }, uTrim: { value: new THREE.Color(0.5, 0.4, 0.2) } };
+  return { uFace: { value: new THREE.Vector4(0, 0, 0, 1) }, uBody: { value: new THREE.Vector4(1.126, 1.443, 0.2226, 0.488) }, uBody2: { value: new THREE.Vector4(0.76, 0.113, 0.525, 0.97) }, uTrim: { value: new THREE.Color(0.5, 0.4, 0.2) }, ...armourUniforms() };
 }
 /** Fills them for one look. uFace: x seed, y 1 when fine tailoring is worn, z 1 for people of flesh, w strength of relief. */
 export function dressUniforms(u, look, B) {
   if (!look) return;
+  armUniforms(u, look);
   const seed = Math.abs((look.face || []).reduce((a, w, i) => a + w * (i * 7.31 + 1.7), 0.37) * 3.1) % 1;
   const fine = look.parts.some(p => p === 'coat' || p === 'gown');
   u.uFace.value.set(seed, fine ? 1 : 0, look.kind || look.lurk ? 0 : 1, look.body === 'c' ? 0.4 : 1);
@@ -89,6 +91,13 @@ void RE_Direct_Cast(const in IncidentLight L, const in vec3 P, const in vec3 N, 
       sp += BRDF_GGX(L.direction, V, N, s) * 0.25;
       out_.directSpecular += L.color * ndl * sp * gCav * gCav;
     }
+    return;
+  }
+  if (gArm > 0.5) {
+    RE_Direct(L, P, N, V, CN, m, out_);
+    // a clear coat over enamel and chitin
+    float ndl = clamp(dot(N, L.direction), 0.0, 1.0);
+    if (gCoat > 0.0 && ndl > 0.0) { PhysicalMaterial s = m; s.roughness = 0.22; s.specularColor = vec3(0.04); s.specularColorBlended = vec3(0.04); s.specularF90 = 1.0; out_.directSpecular += L.color * ndl * BRDF_GGX(L.direction, V, N, s) * gCoat; }
     return;
   }
   if (gMouth > 0.5) { IncidentLight l = L; l.color *= 0.85; RE_Direct(l, P, N, V, CN, m, out_); return; }

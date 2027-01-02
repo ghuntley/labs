@@ -240,7 +240,7 @@ def main():
         near = cKDTree(h.v[h.face_i])
         for name in sorted({f.split('|')[0] for f in z.files} - {'head', 'lashes'}):
             dd, j = near.query(z[f'{name}|v'], 6); w = 1 / (dd + 0.004) ** 2; w /= w.sum(1, keepdims=True); j = h.face_i[j]
-            fall = sstep(0.12, 0.03, dd[:, 0])[None, :, None]
+            fall = (sstep(0.05, 0.015, dd[:, 0]) if name in ('ridges', 'warcrest') else sstep(0.12, 0.03, dd[:, 0]))[None, :, None]
             fol = lambda X: np.stack([(x[j] * w[..., None]).sum(1) for x in X]) * fall
             store(name, fol(D)); store_p(name, fol(A))
         # teeth

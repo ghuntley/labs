@@ -2,6 +2,7 @@
 import * as THREE from './three.js';
 import { pack, image } from './assets.js';
 import { LIGHT, LIGHT_PARS, litShader, BOUNCE, KEY, rim } from './light.js';
+import { ARMOUR_CELLS, MARBLE, ARMOUR_PARS, ARMOUR, ARMOUR_N, outfit, armourTint } from './armour.js';
 import { EYE, CAST_PARS, CAST_LIGHT, TAILOR_PARS, TAILOR, RELIEF, reliefOf, skinTint, castUniforms, dressUniforms } from './cast.js';
 
 const SLOTS = ['skin', 'main', 'second', 'trim', 'leather', 'metal', 'hair', 'glow', 'under', 'eye', 'shell', 'dark', 'accent'];
@@ -37,17 +38,17 @@ function wearSkin(mat, name) {
 
 export async function loadKit(low = false, coarse = low) {
   const names = low ? SKINS.slice(0, 2) : SKINS.slice(0, 10);
-  const [m, f, c, anims, faces, hair, detail, nrm, rel, tailor, fuzz, fuzz2, wear, ...skins] = await Promise.all([pack('body_m'), pack('body_f'), pack('body_c'), pack('anims'), pack('faces').catch(() => null), image('tex/hair'), image('tex/detail'),
-    image('tex/skin_n'), low ? [] : Promise.all(RELIEFS.map(n => image('tex/' + n))), coarse ? null : image('tex/tailor'), image('tex/skin_h'), image('tex/skin_h2'), image('tex/wear'), ...names.map(n => image('tex/' + n))]);
+  const [m, f, c, anims, faces, hair, detail, nrm, rel, tailor, fuzz, fuzz2, wear, armour, ...skins] = await Promise.all([pack('body_m'), pack('body_f'), pack('body_c'), pack('anims'), pack('faces').catch(() => null), image('tex/hair'), image('tex/detail'),
+    image('tex/skin_n'), low ? [] : Promise.all(RELIEFS.map(n => image('tex/' + n))), coarse ? null : image('tex/tailor'), image('tex/skin_h'), image('tex/skin_h2'), image('tex/wear'), coarse ? null : image('tex/armour'), ...names.map(n => image('tex/' + n))]);
   kit.bodies = { m, f, c }; kit.anims = anims; kit.faces = faces; kit.low = low; kit.coarse = coarse; kit.texK = low ? 0.5 : 1;
   anims.q = new Float32Array(anims.v.rot.length); for (let i = 0; i < anims.q.length; i++) anims.q[i] = anims.v.rot[i] / 32767;
   names.forEach((n, i) => { kit.skins[n] = skinTex(skins[i]); });
   kit.skinN = skinTex(nrm, false); kit.relief = { skin_n: kit.skinN }; rel.forEach((img, i) => { kit.relief[RELIEFS[i]] = skinTex(img, false); }); kit.fuzz = tex(fuzz, false); kit.fuzz2 = tex(fuzz2, false);
   kit.tailor = tailor ? tex(tailor, false) : null; kit.wear = tex(wear, false); kit.wear.wrapS = kit.wear.wrapT = THREE.RepeatWrapping;
   for (const k in kit.bodies) kit.bodies[k].wear = convexity(kit.bodies[k]);
-  const px = pixels(detail), C = 256, NC = 11, arr = new Uint8Array(C * C * 4 * NC);
+  const px = pixels(detail), C = 256, NC = 11 + (armour ? ARMOUR_CELLS : 0), arr = new Uint8Array(C * C * 4 * NC), ap = armour && pixels(armour);
   for (let i = 0; i < NC; i++) for (let y = 0; y < C; y++) {
-    const s = (((i >> 2) * C + y) * C * 4 + (i & 3) * C) * 4; arr.set(px.subarray(s, s + C * 4), (i * C + y) * C * 4);
+    const j = i < 11 ? i : i - 11, src = i < 11 ? px : ap, s = (((j >> 2) * C + y) * C * 4 + (j & 3) * C) * 4; arr.set(src.subarray(s, s + C * 4), (i * C + y) * C * 4);
   }
   const dt = new THREE.DataArrayTexture(arr, C, C, NC); dt.wrapS = dt.wrapT = THREE.RepeatWrapping; dt.magFilter = THREE.LinearFilter; dt.minFilter = THREE.LinearMipmapLinearFilter; dt.generateMipmaps = true; dt.needsUpdate = true;
   kit.detail = dt;
@@ -99,7 +100,7 @@ function bodyMaterial(skin) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 precision highp sampler2DArray; uniform sampler2DArray uDetail; uniform sampler2D uSkinN; uniform sampler2D tWear; uniform sampler2D tFuzz, tFuzz2; uniform vec3 uFuzz2; uniform vec3 uGlow, uFlash, uHairC; uniform vec3 uKeyC; uniform float uWeave, uClock, uMarble, uFade, uDirt, uEyeGlow, uBrow;
 uniform vec4 uFuzz, uGaze; uniform mat3 uHeadInv;
-varying vec4 vSurf; varying vec2 vFin;${LIGHT_PARS} varying vec3 vRest; varying vec3 vRestN; varying vec3 vPX; varying vec3 vPY;${CAST_PARS}${EYE}${kit.coarse ? '' : TAILOR_PARS}`)
+varying vec4 vSurf; varying vec2 vFin;${LIGHT_PARS} varying vec3 vRest; varying vec3 vRestN; varying vec3 vPX; varying vec3 vPY;${CAST_PARS}${EYE}${MARBLE}${kit.coarse ? '' : TAILOR_PARS + ARMOUR_PARS}`)
       .replace('#include <map_fragment>', `
 float lay = floor(vSurf.z + 0.5); vec3 tx = texture2D(map, vMapUv).rgb; vec3 dn = vec3(0.0); float isSkin = lay < 0.5 ? 1.0 : 0.0; float rgh = vSurf.x;
 bool isEye = lay > 5.5 && lay < 6.5; float fuzz = 0.0, inIris = 0.0; vec3 sn = vec3(0.5, 0.5, 0.55);
@@ -109,17 +110,11 @@ if (lay < 0.5) {
   sn = texture2D(uSkinN, vMapUv).rgb; rgh = sn.b;
   vec3 fm = texture2D(tFuzz2, vMapUv).rgb; gThin = fm.g * uFace.z;
   if (uMarble > 0.0) {
-    // marbled singer skin: flowing bands mirrored about the midline, sweeping out from the nose
-    vec3 p = vec3(abs(vRest.x), vRest.y - uBrow, vRest.z) * 30.0; float sd = uMarble * 40.0;
-    // smooth warping, so the bands flow like poured paint
-    vec3 w3 = p + 0.9 * sin(p.yzx * vec3(0.9, 1.1, 0.8) + sd) + 0.35 * sin(p.zxy * vec3(2.3, 1.9, 2.1) + sd * 1.7);
-    float ph = (w3.x * 1.5 - w3.y * 1.0 + w3.z * 0.7) * 1.3 + sd + 1.2 * sin(w3.y * 0.7 + w3.x * 0.5 + sd * 0.3);
-    float w = sin(ph * 1.25) + 0.35 * sin(ph * 0.43 + w3.z + sd), fine = sin(ph * 2.5 + 1.3);
-    float l = clamp(dot(tx, vec3(0.33)) * 2.5, 0.55, 1.15);
-    vec3 a = vec3(0.21, 0.058, 0.042), b = uMarble > 0.5 ? vec3(0.04, 0.03, 0.032) : vec3(0.4, 0.33, 0.28);
-    float aa = max(fwidth(w), 0.1), band = smoothstep(0.5 - aa, 0.5 + aa, w);
-    band = max(band, smoothstep(0.85, 0.97, fine) * smoothstep(-0.5, 0.4, w) * 0.6);
-    base = mix(a * (0.9 + 0.15 * sin(ph * 0.5)), b, band * 0.9) * l;
+    // marbled singer skin: flowing bands mirrored about the midline
+    bool hide = vCut.x > 24.5;
+    if (hide) { sn = vec3(0.5, 0.5, 0.5); rgh = 0.5; gThin = 0.0; }
+    float l = hide ? 0.75 : clamp(dot(tx, vec3(0.33)) * 2.5, 0.55, 1.15);
+    base = marbleColor(marble(vRest, uMarble), uMarble, l);
   } else {
     // brows, the hair under the hair and the shadow of a beard
     vec3 fz = texture2D(tFuzz, vMapUv).rgb * uFuzz.xyz, fz2 = fm * uFuzz2;
@@ -169,9 +164,9 @@ ${kit.coarse ? '' : `if (isCloth || isHide) {
     float seam = 1.0 - smoothstep(0.0008, 0.0008 + w * 1.5, abs(e - 0.028));
     base *= (1.0 - 0.35 * seam) * (e < 0.028 ? 0.9 : 1.0);
   }
-}${TAILOR}`}
+}${TAILOR}${ARMOUR}`}
 float worn = 0.0, dirt = 0.0;
-if (isSkin > 0.5 || isMetal || isHide || isShell || isCloth) {
+if (${kit.coarse ? '' : 'gArm < 0.5 && '}(isSkin > 0.5 || isMetal || isHide || isShell || isCloth)) {
   vec3 an = abs(vRestN); vec2 wq = an.x > an.z ? vRest.zy : vRest.xy; wq += vRest.y*an.y;
   vec3 wm = texture2D(tWear, wq*1.7).rgb;
   // oil on skin, scuffs on leather and plate
@@ -194,7 +189,7 @@ diffuseColor.rgb = base;
 if (uFade < 1.0 && fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453) > uFade) discard;`)
       .replace('#include <color_fragment>', '')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rgh;')
-      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vSurf.y*(1.0 - dirt*0.8);')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vSurf.y*(1.0 - dirt*0.8);' + (kit.coarse ? '' : ' if (gMetal >= 0.0) metalnessFactor = gMetal;'))
       .replace('#include <normal_fragment_maps>', kit.coarse ? '' : `
 mat3 posed = mat3(normalize(vPX), normalize(vPY), normalize(cross(vPX, vPY)));
 if (isSkin > 0.5) {
@@ -214,11 +209,12 @@ if (isSkin > 0.5) {
   vec2 cq = (vMapUv * 2.0 - 1.0 - uGaze.xy) / 0.4; float bulge = (1.0 - smoothstep(0.6, 1.3, length(cq))) * 0.45;
   normal = normalize(normal + posed * vec3(cq * bulge, 0.0));
 }
-${RELIEF}
+${kit.coarse ? '' : ARMOUR_N}${RELIEF}
 if (isSkin < 0.5 && !isEye) normal = normalize(normal + (posed * dn) * 0.9);`)
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
 if (isSkin > 0.5) { material.specularColor = vec3(0.028); material.specularF90 = 0.7; }
 if (isEye) material.specularColor = vec3(0.03);
+${kit.coarse ? '' : 'if (gArm > 0.5) material.specularColor = vec3(0.04);'}
 if (gMouth > 0.5) { material.specularColor = vec3(0.03); material.specularF90 = 0.3; }
 if (isCloth) { material.specularColor = vec3(0.02); material.specularF90 = 0.4; ${kit.coarse ? '' : 'if (gilt > 0.0) { material.specularColor = mix(material.specularColor, diffuseColor.rgb * 0.8 + 0.05, gilt); material.specularF90 = mix(0.4, 1.0, gilt); material.roughness = mix(material.roughness, 0.45, gilt); }'} }
 material.specularColorBlended = mix(material.specularColor, diffuseColor.rgb, metalnessFactor);`)
@@ -235,7 +231,7 @@ if (uGlow.r + uGlow.g + uGlow.b > 0.0 && !isEye) {
   if (uWeave > 0.0) totalEmissiveRadiance += uGlow * uWeave * (0.25 + 0.5 * smoothstep(0.4, 0.8, th)) * (0.4 + dot(base, vec3(0.33)) * 2.0);
 }
 totalEmissiveRadiance += uFlash * (0.12 + fr2 * 2.4) * (0.6 + min(base, vec3(0.5)) * 1.5);
-if (lay > 4.5 && lay < 5.5) totalEmissiveRadiance += vColor.rgb * 4.0;
+${kit.coarse ? 'if (lay > 4.5 && lay < 5.5) totalEmissiveRadiance += vColor.rgb * (vCut.x > 15.5 ? 1.5 : 4.0);' : 'if (gArm > 0.5) totalEmissiveRadiance += gEmit; else if (lay > 4.5 && lay < 5.5) totalEmissiveRadiance += vColor.rgb * 4.0;'}
 if (isEye) {
   // a catchlight keeps eyes alive in any light
   vec3 rv = reflect(-normalize(vViewPosition), normal);
@@ -365,7 +361,7 @@ function build(look, low) {
   const bk = look.body || 'm', B = kit.bodies[bk], V = B.v;
   const pal = SLOTS.map(s => new THREE.Color(look[s] || DEFAULT[s]));
   if (look.kind || look.lurk) pal[0].setRGB(pal[0].r / SKIN_BASE.r, pal[0].g / SKIN_BASE.g, pal[0].b / SKIN_BASE.b); else skinTint(pal[0], SKIN_BASE);
-  const names = look.parts.map(nameOf), list = names.includes('brows') && !low ? [...look.parts, 'lashes'] : look.parts;
+  const names = look.parts.map(nameOf), worn = outfit(look.parts), list = names.includes('brows') && !low ? [...worn, 'lashes'] : worn, mailed = names.includes('plate');
   const make = card => {
     const parts = list.map(p => (typeof p === 'string' ? [p] : p)).filter(([n]) => B.parts[n] && !!B.parts[n][4] === card);
     if (!parts.length) return null;
@@ -394,6 +390,16 @@ function build(look, low) {
         if (isClothLayer(layer) && !look.kind) dye(col, slot === 3);
         if (look.kind === 'spren' && layer !== 6) col.multiplyScalar(look.scale > 0.5 ? 0.5 : 0.8);
         const lit = layer !== 5 && layer !== 6, f = (lit ? (layer === 0 ? 0.7 + 0.3 * ao : 0.4 + 0.6 * ao) : 1) * shade; fin[d * 4] = lit ? 0.55 + 0.45 * ao : layer === 6 ? ao : 1; fin[d * 4 + 1] = B.wear[s]; fin[d * 4 + 2] = V.cut && !look.kind ? V.cut[s] : 0;
+        let kind = fin[d * 4 + 2];
+        // mail shows in the gaps of Shardplate
+        if (n === 'suit' && mailed) { kind = fin[d * 4 + 2] = 24; layer = 2; }
+        if (kind > 15.5) {
+          const [r, mt] = armourTint(col, kind, slot), g = kind === 25 ? (0.7 + 0.3 * ao) * shade : f;
+          c[d * 3] = col.r * g; c[d * 3 + 1] = col.g * g; c[d * 3 + 2] = col.b * g; surf[d * 4 + 2] = layer;
+          if (kit.coarse || kind === 25) { surf[d * 4] = r; surf[d * 4 + 1] = mt; }
+          else { surf[d * 4] = V.tan[s * 3] / 127 * 1.2; surf[d * 4 + 1] = V.tan[s * 3 + 1] / 127 * 1.2; fin[d * 4 + 3] = V.tan[s * 3 + 2] / 127; }
+          continue;
+        }
         c[d * 3] = col.r * f; c[d * 3 + 1] = col.g * f; c[d * 3 + 2] = col.b * f;
         const L = LAYERS[layer]; surf[d * 4] = L[0]; surf[d * 4 + 1] = L[1]; surf[d * 4 + 2] = layer; surf[d * 4 + 3] = L[2] < 0 ? 0 : L[2] * 16 + L[3];
       }
