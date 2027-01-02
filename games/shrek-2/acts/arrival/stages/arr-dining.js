@@ -4,7 +4,9 @@ import { walls, block, NORTH as N, SOUTH as S, EAST as E, WEST as W } from '../.
 import { box } from '../lib/geo.js';
 
 export const TOP = 0.9;
-export default { id: 'arr-dining', lighting: 'palace_night', ambience: 'dining', floor: 0, surface: 'stone', bounds: [-12, -2, -12, 12, 12, 12],
+export default { id: 'arr-dining',
+  assets: ['assets/arrival/arr-dining.glb'], view: () => import('./arr-dining.view.js'),
+  lighting: 'palace_night', ambience: 'dining', floor: 0, surface: 'stone', bounds: [-12, -2, -12, 12, 12, 12],
   surfaceAt: (x, z) => (Math.abs(x) < 4 && Math.abs(z) < 7 ? 'carpet' : 'stone'),
   solids: [...walls(-8, -11, 8, 11, 10, { doors: [{ side: 'w', at: 0, w: 3.2, h: 4.5 }, { side: 'e', at: 0, w: 3.2, h: 4.5 }] }),
     ...walls(-12, -2.5, -8.3, 2.5, 5, { skip: ['e'] }), ...walls(8.3, -2.5, 12, 2.5, 5, { skip: ['w'] }),
@@ -14,5 +16,5 @@ export default { id: 'arr-dining', lighting: 'palace_night', ambience: 'dining',
     hall: [-11, 0, 0, E], door: [-7, 0, 0, E], kitchen: [11, 0, 0, W], kdoor: [7, 0, 0, W], top: [0, TOP, 0, S], waiter: [2.2, 0, -4.5, W], exit: [-4, 0, -1, W] },
   props: { doors: { kind: 'door', pos: [-8.15, 0, 0], yaw: E, size: [3.2, 4.5, 0.15] }, kdoors: { kind: 'door', pos: [8.15, 0, 0], yaw: W, size: [3.2, 4.5, 0.15] },
     feast: { kind: 'feast', pos: [0, TOP, 0], size: [2, 0.6, 7.5], visible: false } },
-  emitters: [{ fx: 'fire', pos: [0, 0.4, -9.6], size: 1.6 }],
-  env: { interior: true, reverb: 'hall' } };
+  emitters: [{ fx: 'fire', pos: [0, 0.3, -10.3], size: 1.4 }],
+  env: { interior: true, reverb: 'hall', outside: 'dusk', sun: { dir: [0.3, 0.9, 0.3], intensity: 1.5, shadow: 0.5 }, ambient: { color: '#d8b090', intensity: 0.55 }, fog: { density: 0.004, max: 0.3 } } };

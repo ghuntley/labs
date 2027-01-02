@@ -30,8 +30,9 @@ export default chapter({ id: 'deal', lines, stages: ['arr-royal', 'arr-sky', 'ar
     { id: 'bedchamber', title: 'The Royal Bedchamber', film: [1424, 1474], stage: 'arr-royal', async run(g) {
       const { k, q } = chamber(g, 'balcony'); g.music('tension', { level: 0.3 });
       await g.cinema(async () => {
+        g.light('moonlit');
         await g.cam.shot({ pos: [16, 8, -30], look: [-2, 2, -8], fov: 40, dur: 3, to: { pos: [4, 3, -18] } });
-        k.walk('start'); await g.cam.shot({ pos: [2, 2.2, 3], look: [-2, 1.5, -5], fov: 50, dur: 2.5 });
+        g.light('palace_night'); k.walk('start'); await g.cam.shot({ pos: [2, 2.2, 3], look: [-2, 1.5, -5], fov: 50, dur: 2.5 });
       });
       k.place('start');
       secret(g, 'trophy', 'Admire the trophy', 'Croquet champion', 'secret.1');
