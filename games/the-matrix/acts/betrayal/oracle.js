@@ -1,10 +1,323 @@
+// Chapter 17: The Oracle (4248–4666 s).
 import lines from './lines/oracle.js';
-// PLACEHOLDER
-export default {
-  id: 'oracle', lines, sets: ['greybox'], cast: ['neo'],
-  beats: [{ id: 'start', title: "The Oracle", film: [4248,4666], set: 'greybox', async run(g) {
-    g.hero('neo', 'start');
-    await g.say('intro.1');
-    await g.reach('c', 'Walk to the marker');
-  } }],
-};
+import { TUNE, COAT, chapter, hero, npc, seat, sitDown, standUp, walk, face, up, sec, pause, scene, shot, drift, frame, around, ask, say, sfx, slow, award, secret, notice, explore, lead, caption } from './lib.js';
+import { bendSpoon, weighLives, haul } from './play.js';
+import { damp } from '../../core/util.js';
+
+const CAM = { dist: 2.0, shoulder: 0.35 };
+const neoAt = (g, at, o = {}) => hero(g, COAT.neo, at, { walkOnly: true, cam: CAM, ...o });
+
+function potentials(g) {
+  const K = {
+    girl: seat(npc(g, 'girl', 'child:girl', 'girl', { seed: 11 }), 'girl', 'sit_floor'),
+    reader: seat(npc(g, 'reader', 'child:girl', 'sofa_a', { seed: 12, held: { handR: 'book' } }), 'sofa_a', 'sit'),
+    woman: seat(npc(g, 'woman', 'civilianf:casual', 'sofa_b', { seed: 5 }), 'sofa_b', 'sit'),
+    monk: seat(npc(g, 'monk', 'child:boy', 'meditate', { seed: 13 }), 'meditate', 'meditate'),
+    boy: seat(npc(g, 'spoonboy', 'spoonboy', 'boy', { held: { handR: 'spoon' } }), 'boy', 'sit_floor'),
+  };
+  g.emit('tv_glow', { pos: [1.4, 0.7, 2.1], dir: [0, 0, -1] });
+  return K;
+}
+const oracle = (g, at, o = {}) => npc(g, 'oracle', 'oracle', at, { glasses: false, ...o });
+const cover = (g, neo, O, kinds) => id => { const n = g.lineDef(id).who === 'neo'; frame(g, n ? neo : O, kinds || 'close', { from: n ? O : neo }); };
+const broken = g => { g.prop('vase').show(false); g.prop('shards').show(true); };
+const kneel = (g, neo) => seat(neo, 'boy_at', 'kneel');
+/** Conversation with a fixed pair, framed by hand so the kitchen walls stay out of the way. */
+async function chat(g, neo, O, ids, kinds = ['ots', 'close', 'medium', 'close']) {
+  let n = 0;
+  for (const id of ids) {
+    if (typeof id === 'number') { await pause(g, id); continue; }
+    if (typeof id === 'function') { await id(); continue; }
+    const isN = g.lineDef(id).who === 'neo', a = isN ? neo : O, b = isN ? O : neo;
+    frame(g, a, kinds[n++ % kinds.length], { from: b, side: 1 });
+    a.look(b); b.look(a);
+    await say(g, id);
+  }
+}
+
+export default chapter({
+  id: 'oracle', lines, sets: ['btr-oracle'],
+  cast: [COAT.neo, COAT.morpheus, 'priestess', 'oracle', 'spoonboy', 'child:girl', 'child:boy', 'civilianf:casual'],
+  clips: ['sit_floor', 'meditate', 'kneel', 'sit', 'smoke', 'look_hands'], fx: ['glass_shatter'],
+  beats: [
+    { id: 'welcome', title: 'The other Potentials', film: [4248, 4268], set: 'btr-oracle', async run(g) {
+      const neo = neoAt(g, 'start'), M = npc(g, 'morpheus', COAT.morpheus, 'start2', { team: 'hero' }), P = npc(g, 'priestess', 'priestess', 'greet');
+      potentials(g); g.music('oracle', { level: 0.3 });
+      await scene(g, async () => {
+        g.sfx('door_close');
+        drift(g, [-8.3, 1.75, -4.9], up(P.eye, -0.2), { fov: 42 });
+        await say(g, 'welcome.1', { to: neo, gesture: 'beckon' });
+        g.bg(() => sitDown(g, M, 'bench'));
+      });
+      g.banner('The Oracle', '', 2.5);
+      await lead(g, P, ['hall_end', [-1.6, 0, -1.2, 0.8]], 'Follow the priestess', { speed: 1.5, r: 3 });
+      await scene(g, async () => {
+        seat(M, 'bench'); M.glasses = false;
+        walk(g, neo, 'w_door');
+        await shot(g, [-3.4, 1.6, -2.6], [1.5, 0.9, 1.5], { fov: 55, to: { pos: [-2.6, 1.5, -1.4], look: [0.5, 0.8, -1.5] }, dur: 3, aperture: 0.2 });
+        face(P, neo); frame(g, P, 'ots', { from: neo });
+        await say(g, 'welcome.3', { to: neo });
+        P.look(null); neo.look(null);
+      });
+      g.bg(async () => { await walk(g, P, ['k_door', 'k_in']); P.show(false); });
+      await pause(g, 0.5);
+    } },
+
+    { id: 'potentials', title: 'Waiting room', film: [4268, 4288], set: 'btr-oracle', async run(g) {
+      const neo = neoAt(g, 'w_door'), K = potentials(g), blocks = g.prop('blocks');
+      seat(npc(g, 'morpheus', COAT.morpheus, 'bench', { glasses: false }), 'bench').emote('sleep');
+      g.music('oracle', { level: 0.35 });
+      const stop = notice(g, [K.woman, K.boy, K.reader], 3.5);
+      const opts = {
+        blocks: { at: 'girl_at', label: 'Watch the floating blocks', r: 1.3, look: K.girl, run: async () => {
+          g.control('none');
+          drift(g, [-0.2, 0.75, 0.2], [1.15, 0.75, 1.2], { fov: 45, blend: 0.5 });
+          blocks.to({ state: 2 }, 1.2); g.sfx('spoon', { rate: 0.6 });
+          await say(g, 'pot_blocks.1', { to: neo });
+          await g.qte({ kind: 'hold', action: 'interact', label: 'Let go', holdSec: 1, window: 4 });
+          blocks.to({ state: 3 }, 1.5); g.sfx('whoosh_cine', { vol: 0.4 }); await pause(g, 1.4); blocks.to({ state: 1 }, 2);
+          secret(g, 'blocks', 'Let go'); g.control('walk'); g.cam.follow({ ...CAM, blend: 0.5 });
+        } },
+        reader: { at: 'sofa_at', label: 'Peek at her book', r: 1.2, look: K.reader, run: async () => { await say(g, 'pot_read.1', { to: neo }); secret(g, 'reader', 'Shh'); } },
+        tv: { at: 'tv_at', label: 'Look at the television', r: 1.1, look: [1.4, 0.7, 2.4], run: async () => {
+          g.control('none'); g.prop('tvscreen').set({ state: 2 });
+          drift(g, [1.9, 0.9, 1.2], [1.4, 0.7, 2.35], { fov: 40, blend: 0.4 });
+          await say(g, 'pot_tv.1'); g.prop('tvscreen').set({ state: 1 });
+          secret(g, 'tv', 'Rabbits again'); g.control('walk'); g.cam.follow({ ...CAM, blend: 0.5 });
+        } },
+        chess: { at: 'chess_at', label: 'Study the chessboard', r: 1.1, look: [-3.45, 0.7, -1.3], run: async () => { g.toast('Mid-game. Every white piece is a spoon.', 3.5); secret(g, 'chess', 'Curious'); } },
+      };
+      await explore(g, { at: 'boy_at', label: 'Approach the boy with the spoons', text: 'Wait with the other Potentials', r: 1.3 }, opts, { auto: 2 });
+      stop();
+    } },
+
+    { id: 'spoon', title: 'There is no spoon', film: [4288, 4354], set: 'btr-oracle', async run(g) {
+      const neo = neoAt(g, 'boy_at', { control: 'none' }), K = potentials(g), boy = K.boy, sp = g.prop('spoon');
+      g.music('oracle', { level: 0.4 });
+      const onBoy = (o = {}) => around(g, boy, 0.35, 0.12, 0.95, { fov: 36, ...o });
+      const onNeo = (o = {}) => around(g, neo, -0.35, -0.15, 1.0, { fov: 38, ...o });
+      // Spoon held up between them, bowl toward whoever studies it.
+      const hold = (who, side = 0.12) => { const e = who.eye, p = who.at(side, 0, 0.36); sp.set({ pos: [p[0], e[1] - 0.2, p[2]], yaw: who.yaw + Math.PI, visible: true }); who.ik = { handR: [p[0], e[1] - 0.2, p[2]] }; };
+      await scene(g, async () => {
+        await shot(g, [-2.0, 1.5, 1.0], [-2.4, 0, 1.4], { fov: 45, to: { look: up(boy.eye, 0) }, dur: 1.6 });
+        boy.hold(null); hold(boy);
+        const s0 = [...sp.pos];
+        drift(g, boy.at(0.3, s0[1] + 0.2, 0.75), up(s0, 0.13), { fov: 30, aperture: 0.8 });
+        g.sfx('spoon'); await sp.to({ state: 0.8 }, sec(g, 1.2)); await sp.to({ state: 0 }, sec(g, 0.8));
+        kneel(g, neo); onNeo({ push: 0.1 }); await pause(g, 0.8);
+      }, { keepCamera: true });
+      kneel(g, neo); boy.ik = {}; boy.hold('spoon'); sp.set({ visible: false, state: 0 });
+      onBoy();
+      await g.interact(null, 'Take the spoon');
+      boy.anim('give', { upper: true }); neo.anim('take', { upper: true }); await pause(g, 0.6);
+      boy.hold(null); hold(neo); g.sfx('glass_clink', { vol: 0.4 });
+      await scene(g, async () => {
+        onBoy(); await say(g, 'spoon.1', { to: neo });
+        onNeo(); await say(g, 'spoon.3', { to: boy });
+        onBoy({ fov: 28, push: 0.15 }); await say(g, 'spoon.4', { to: neo });
+        await pause(g, 0.4);
+        await say(g, 'spoon.6', { to: neo });
+      }, { keepCamera: true });
+      // Over Neo's shoulder onto the bowl, where his reflection lives.
+      const S = [...sp.pos];
+      let view = 0;
+      const camA = () => shot(g, neo.at(-0.16, S[1] + 0.2, 0.08), up(S, 0.12), { fov: 34, aperture: 0.7, blend: 0.6 });
+      const camB = () => shot(g, neo.at(0.2, S[1] + 0.17, 0.62), [S[0] * 0.5 + neo.eye[0] * 0.5, S[1] + 0.15, S[2] * 0.5 + neo.eye[2] * 0.5], { fov: 36, aperture: 0.7 });
+      camA(); neo.look(up(S, 0.14)); neo.emote('focus', 0.6); sp.data.live = true;
+      const r = await bendSpoon(g, {
+        onForce: () => { if (!g.line) g.say('force.1', { wait: false }); },
+        tick: (s, dt) => {
+          sp.state = damp(sp.state, s.v, 6, dt); sp.data.sway = s.x; sp.data.shake = s.forcing ? 1 : 0;
+          g.intensity(0.3 + s.v * 0.6); g.grade({ vignette: s.v * 0.4 });
+          if (view === 0 && s.v > 0.55) { view = 1; camB(); }
+        },
+      });
+      g.carry.btrSpoon = r.forced === 0;
+      if (!r.forced) award(g, TUNE.scoreClean, 'No spoon');
+      await scene(g, async () => {
+        sp.data.shake = 0; sp.to({ state: 1.3 }, 1); g.sfx('spoon', { rate: 0.7 });
+        camB(); neo.emote('awe'); await say(g, 'bent.1');
+        const P = npc(g, 'priestess', 'priestess', neo.at(-0.7, 0, -0.5)); P.turn(neo, true); P.anim('reach');
+        await say(g, 'call.1', { to: neo });
+        g.sfx('spoon', { rate: 1.5 }); sp.to({ state: 0 }, 0.15); neo.anim('gasp', { upper: true });
+        g.grade({ vignette: 0 });
+        boy.emote('smile'); onBoy({ fov: 30 }); await pause(g, 1.4);
+      }, { keepCamera: true });
+    } },
+
+    { id: 'kitchen', title: 'Cookies in the oven', film: [4354, 4382], set: 'btr-oracle', async run(g) {
+      const neo = neoAt(g, [-1.5, 0, 0.6, 2.3]); potentials(g).boy.emote('smile');
+      const O = seat(oracle(g, 'stool'), 'stool', 'sit', 0.5);
+      g.music('oracle', { level: 0.3 });
+      await g.reach('k_door', { text: 'Go through to the kitchen', r: 1.2 });
+      g.control('none');
+      g.prop('beads').to({ state: 1 }, 0.6); sfx(g, 'glass_clink', { vol: 0.5, rate: 0.7 });
+      await scene(g, async () => {
+        neo.place('passage'); walk(g, neo, 'k_in', { speed: 1.2 });
+        drift(g, [3.6, 1.6, -7.6], [2.8, 1.5, -4.8], { fov: 45 });
+        await pause(g, 1.5); g.prop('beads').to({ state: 0 }, 1);
+        drift(g, [3.3, 1.45, -5.6], [3.0, 1.1, -9.3], { fov: 52, aperture: 0.2 });
+        await say(g, 'kitchen.1');
+        frame(g, neo, 'medium', { from: O }); await say(g, 'kitchen.2', { to: O });
+        drift(g, [3.6, 1.4, -6.6], [2.8, 1.2, -8.8], { fov: 45 });
+        await standUp(g, O, 'o_range'); O.turn(neo);
+        await say(g, 'kitchen.3', { to: neo });
+        await say(g, 'kitchen.4', { gesture: 'laugh' });
+      });
+    } },
+
+    { id: 'vase', title: 'The vase', film: [4382, 4415], set: 'btr-oracle', async run(g) {
+      const neo = neoAt(g, 'k_in', { control: 'none' }), O = oracle(g, 'o_range'), vase = g.prop('vase');
+      neo.place([2.35, 0, -5.75, 2.9]); face(neo, O); neo.turn(O, true); O.turn(neo, true);
+      g.music('oracle', { level: 0.3 });
+      await scene(g, async () => { drift(g, [3.4, 1.5, -5.7], up(O.eye, -0.3), { fov: 45 }); await say(g, 'vase.1', { to: neo }); }, { keepCamera: true });
+      frame(g, neo, 'medium', { from: O });
+      await g.interact(null, 'Look for the vase');
+      await scene(g, async () => {
+        g.say('vase.2', { wait: false }); neo.turn(vase.pos); neo.anim('turn_l');
+        await pause(g, 0.7);
+        shot(g, [2.9, 1.2, -6.3], [1.85, 0.8, -5.3], { fov: 45 });
+        slow(g, 0.8, 0.35);
+        await vase.to({ pos: [2.0, 0.05, -5.55], rot: [1.4, 0.5, 0.6] }, 0.4, t => t * t);
+        vase.destroy({ dir: [0.3, 0.5, -0.5], force: 3 }); g.prop('shards').show(true);
+        g.sfx('glass_break', { pos: vase.pos }); caption(g, '[glass shatters]'); g.shake(0.2);
+        neo.anim('recoil'); await pause(g, 0.8);
+        neo.turn(O);
+        await chat(g, neo, O, ['vase.3', 'vase.5', 'vase.6'], ['medium', 'ots', 'close']);
+        walk(g, O, 'o_sink2');
+        O.hold('cigarette');
+        await chat(g, neo, O, ['vase.7'], ['medium']);
+      }, { keepCamera: true });
+    } },
+
+    { id: 'look', title: 'Know thyself', film: [4415, 4475], set: 'btr-oracle', async run(g) {
+      broken(g);
+      const neo = neoAt(g, [2.4, 0, -5.8, 2.6]), O = oracle(g, 'o_sink2', { held: { handR: 'cigarette' } });
+      g.music('oracle', { level: 0.35 });
+      await g.reach('k_mid', { text: 'Step closer to the Oracle', r: 0.6 });
+      g.control('none');
+      await scene(g, async () => {
+        await walk(g, neo, 'k_mid'); await walk(g, O, 'o_near'); face(neo, O);
+        g.cam.orbit(O, { from: -0.9, to: 0.5, radius: 1.2, height: 1.5, up: 1.45, dur: 6, fov: 36 });
+        await say(g, 'look.4', { to: neo });
+      }, { keepCamera: true });
+      face(neo, O); frame(g, neo, 'close', { from: O });
+      const a = await ask(g, ['ans_no.1', 'ans_deny.1'], { prompt: 'Are you the One?', key: 'answer', cover: cover(g, neo, O) });
+      g.carry.btrAnswer = a;
+      await scene(g, async () => { O.anim('point', { upper: true }); frame(g, O, 'medium', { from: neo }); await pause(g, 0.6); }, { keepCamera: true });
+      drift(g, [3.5, 1.7, -7.4], [2.8, 2.0, -4.8], { fov: 45 });
+      await g.interact(null, 'Read the sign');
+      await scene(g, async () => {
+        neo.turn([2.8, 0, -4.8]); neo.look([2.8, 2.4, -4.8]);
+        shot(g, [3.3, 1.6, -6.6], [2.8, 1.7, -4.8], { fov: 40, to: { look: [2.8, 2.4, -4.83] }, dur: 1.5 });
+        await say(g, 'sign.1');
+        neo.look(O); neo.turn(O);
+        await chat(g, neo, O, ['sign.3'], ['close']);
+      }, { keepCamera: true });
+    } },
+
+    { id: 'exam', title: 'The examination', film: [4475, 4528], set: 'btr-oracle', async run(g) {
+      broken(g);
+      const neo = neoAt(g, 'k_mid', { control: 'none' }), O = oracle(g, 'o_near');
+      face(neo, O); neo.turn(O, true); O.turn(neo, true);
+      g.music('oracle', { level: 0.3 });
+      await scene(g, async () => {
+        frame(g, O, 'medium', { from: neo }); O.anim('glasses_on'); g.after(0.5, () => { O.glasses = true; });
+        await say(g, 'exam.1', { to: neo });
+        await chat(g, neo, O, ['exam.2'], ['ots']);
+      }, { keepCamera: true });
+      frame(g, neo, 'ots', { from: O });
+      await g.qte({ kind: 'hold', action: 'interact', label: 'Say ahh', holdSec: TUNE.examHoldSec, window: 4 });
+      await scene(g, async () => { neo.emote('surprise'); await say(g, 'exam.3'); }, { keepCamera: true });
+      frame(g, O, 'two', { from: neo });
+      await haul(g, { text: 'Hold out your hands', sub: 'Palms up', sec: 0.8, col: '#ffd890', sfx: 'cloth', onStart: () => neo.pose('offer_hands') });
+      await scene(g, async () => {
+        neo.pose('offer_hands'); O.look(neo.at(0, 1.1, 0.4)); O.anim('nod');
+        drift(g, neo.at(0.9, 1.9, 0.5), neo.at(0, 1.1, 0.4), { fov: 40 }); await pause(g, 1.6);
+        neo.pose('idle');
+        await chat(g, neo, O, ['verdict.1'], ['ots']);
+      }, { keepCamera: true });
+      frame(g, neo, 'ots', { from: O });
+      await ask(g, [{ line: 'verdict.2', value: 1 }], { prompt: 'She is waiting for your line', limit: 6 });
+      await scene(g, async () => {
+        await chat(g, neo, O, ['verdict.3', 'verdict.4', 'verdict.5', 'verdict.7'], ['ots', 'close', 'ots', 'medium']);
+        O.anim('glasses_off'); g.after(0.5, () => { O.glasses = false; });
+        g.grade({ desat: 0.25 });
+        neo.look(null); frame(g, neo, 'medium', { from: O }); neo.anim('look_hands'); await pause(g, 1.8);
+        g.grade({ desat: 0 });
+      }, { keepCamera: true });
+    } },
+
+    { id: 'fate', title: 'One life in each hand', film: [4528, 4603], set: 'btr-oracle', async run(g) {
+      broken(g);
+      const neo = neoAt(g, [2.6, 0, -6.6, 1.9]), O = oracle(g, 'o_sink');
+      g.music('oracle', { level: 0.25 });
+      g.say('verdict.9', { wait: false }); neo.anim('laugh', { upper: true });
+      await g.until(() => !g.line, 5);
+      await g.interact(O, 'Talk to the Oracle', { text: 'Ask about Morpheus', r: 2.2 });
+      g.control('none');
+      await scene(g, async () => {
+        g.music('sorrow', { level: 0.3, fade: 2 }); g.grade({ exposure: -0.2, vignette: 0.4 });
+        O.turn(neo); await chat(g, neo, O, ['fate.1', 'fate.2'], ['close', 'medium']);
+        drift(g, [2.2, 1.6, -7.8], [4.8, 1.0, -6.2], { fov: 48 });
+        walk(g, neo, 'k_seat_at');
+        await sitDown(g, O, 'o_seat'); O.hold('cigarette');
+        await chat(g, neo, O, ['fate.3'], ['medium']);
+      }, { keepCamera: true });
+      neo.place('k_seat_at'); seat(O, 'o_seat'); O.hold('cigarette');
+      frame(g, neo, 'close', { from: O });
+      await ask(g, ['fate_yes.1', 'fate_no.1'], { cover: cover(g, neo, O), key: 'fate' });
+      await scene(g, async () => {
+        g.emit('smoke', { pos: O.at(0.15, 1.2, 0.3), scale: 0.15 });
+        await chat(g, neo, O, ['fate.4', 'fate.5', 'fate.6', 'fate.7', 'fate.8'], ['close', 'close', 'close', 'medium', 'ecu']);
+      }, { keepCamera: true });
+      neo.anim('look_hands', { hold: true });
+      shot(g, neo.at(0, 1.75, 0.15), neo.at(0, 1.0, 0.6), { fov: 55, aperture: 0.3 });
+      g.carry.btrHand = await weighLives(g);
+      await scene(g, async () => { neo.stopAnim(); await chat(g, neo, O, ['hand.1'], ['close']); }, { keepCamera: true });
+    } },
+
+    { id: 'cookie', title: 'Take a cookie', film: [4603, 4645], set: 'btr-oracle', async run(g) {
+      broken(g);
+      const neo = neoAt(g, 'k_seat_at', { control: 'none' }), O = seat(oracle(g, 'o_seat'), 'o_seat'), plate = g.prop('cookies');
+      g.music('oracle', { level: 0.3, fade: 2 });
+      await scene(g, async () => { await chat(g, neo, O, ['comfort.1', 'comfort.3'], ['close', 'medium']); }, { keepCamera: true });
+      await scene(g, async () => {
+        drift(g, [4.4, 1.25, -6.5], up(plate.pos, 0.03), { fov: 38 });
+        await say(g, 'comfort.4', { to: neo });
+      }, { keepCamera: true });
+      g.control('walk');
+      await g.interact([4.5, 0, -6.5], 'Take a cookie', { text: 'Take a cookie', r: 1.6 });
+      g.control('none');
+      await scene(g, async () => {
+        neo.turn(plate.pos, true); frame(g, neo, 'ots', { from: O });
+        neo.anim('take'); await pause(g, 0.5); plate.set({ state: 1 }); neo.hold('cookie'); g.sfx('click', { vol: 0.4 });
+        O.emote('smile'); frame(g, O, 'close', { from: neo }); await pause(g, 1.2);
+        await g.fadeOut(sec(g, 0.6));
+      }, { keepCamera: true });
+    } },
+
+    { id: 'leave', title: 'For you alone', film: [4645, 4666], set: 'btr-oracle', stage: { variant: 'dim' }, async run(g) {
+      const neo = neoAt(g, 'hall_end'); neo.hold('cookie');
+      const M = seat(npc(g, 'morpheus', COAT.morpheus, 'bench', { glasses: false }), 'bench'); M.emote('sleep');
+      g.music('mystery', { level: 0.25 });
+      await scene(g, async () => {
+        walk(g, neo, [-4.2, 0, -4.2], { speed: 1.1 });
+        await shot(g, [-6.6, 1.0, -4.3], [-4.5, 1.3, -4.6], { fov: 45, to: { pos: [-6.5, 1.05, -4.4] }, dur: 2 });
+      });
+      await g.interact('bench_at', 'Tell Morpheus', { text: 'Return to Morpheus', r: 1.5 });
+      g.control('none');
+      await scene(g, async () => {
+        neo.place('bench_at'); M.emote('neutral'); M.look(neo);
+        await standUp(g, M); face(neo, M);
+        g.cam.orbit(M, { from: 0.9, to: 0.2, radius: 1.5, height: 1.7, up: 1.6, dur: 6, fov: 36 });
+        await say(g, 'leave.1', { to: neo });
+        M.anim('glasses_on'); await pause(g, 0.6); M.glasses = true; await pause(g, 0.4);
+        M.look(null); M.turn(null); walk(g, M, 'start');
+        neo.turn(null); neo.look(neo.at(0.1, 1.1, 0.4)); neo.emote('sad', 0.6);
+        around(g, neo, 0.4, 0, 1.6, { fov: 38 });
+        await pause(g, 2.2); await g.fadeOut(sec(g, 0.8));
+      }, { keepCamera: true });
+    } },
+  ],
+});
