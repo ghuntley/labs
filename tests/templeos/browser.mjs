@@ -186,7 +186,8 @@ try {
     await p1.waitForSelector('.lb.peer:not([hidden])');
     await p2.keyboard.press('KeyG'); await text(p1, '#toasts', 'waves at you');
     await station(p1, 'offering'); await p1.click('#prompt'); await p1.click('#offer'); await wait(p2, () => TOS.live.world.fire >= 2); await p1.click('#m-close');
-    await go(p2, 'oracle'); await p2.click('#okay'); await text(p1, '#toasts', 'asked the oracle');
+    await go(p2, 'oracle'); await ev(p1, () => TOS.voice.stop()); await p2.click('#okay'); await text(p1, '#toasts', 'asked the oracle');
+    await wait(p1, () => document.body.dataset.voice === 'god');
     // follow a friend into a shared world
     await go(p2, 'elephant'); await wait(p1, () => [...TOS.live.peers.values()][0].g > 8);
     await p1.click('#b-net'); await p1.click('#roster .peer button'); await ready(p1, 'elephant');
@@ -212,7 +213,7 @@ try {
     const quiet = () => wait(v, () => !document.body.dataset.voice && !TOS.voice.busy && document.getElementById('subs').hidden);
     // help speaks on the title screen and stops when closed
     await v.click('#help'); await speaks('guide'); await v.click('#m-close'); await quiet();
-    await enter(v, '#solo'); await speaks('guide'); await text(v, '#subs', 'Welcome, pilgrim');
+    await enter(v, '#solo'); await wait(v, () => document.body.dataset.voice === 'guide' && TOS.voice.cur?.src && /Welcome, pilgrim/.test(document.getElementById('subs').textContent));
     assert.deepEqual(packs, ['hub']);
     await wait(v, () => TOS.sound.ducked);
     // the line is audible and pauses with the game
@@ -224,11 +225,26 @@ try {
     // lore
     await station(v, 'sea'); await v.click('#prompt'); await speaks('narr'); await v.click('#m-close'); await quiet();
     // oracle, shell, library, demos
-    await go(v, 'oracle'); await speaks('guide');
-    await v.keyboard.press('Shift+F7'); await speaks('god');
+    await go(v, 'oracle'); await speaks('god'); await text(v, '#answer .greet', 'Call unto me');
+    await v.keyboard.press('Shift+F7'); await wait(v, () => TOS.voice.cur?.src && TOS.voice.now === document.querySelector('#answer blockquote')?.textContent); await speaks('god');
     assert.equal(await ev(v, () => TOS.voice.now), await v.textContent('#answer blockquote'));
     await v.keyboard.press('F7'); await speaks('god'); assert.equal(await ev(v, () => TOS.voice.now), '@w:' + (await v.textContent('#answer .word')).trim());
+    // a whole run of words, each lit as it is spoken
+    await v.click('[data-ask=words]'); await v.click('#okay'); await wait(v, () => TOS.voice.cur?.src && TOS.voice.cur.l.run?.length === 17);
+    assert.equal(await ev(v, () => TOS.voice.now), '@w:' + (await v.textContent('#answer .words')).trim());
+    await wait(v, () => [...document.querySelectorAll('#answer .words span')].findIndex(e => e.classList.contains('now')) >= 1);
     await go(v, 'shell'); await shell(v, 'GodBiblePassage;'); await speaks('god');
+    await shell(v, 'GodWord(4);'); await wait(v, () => TOS.voice.cur?.src && TOS.voice.cur.l.run?.length === 4);
+    // hymns are sung in step with the music
+    await go(v, 'jukebox'); await v.click('[data-hymn=service]'); await v.waitForSelector('.roll[data-sung=service]');
+    assert.ok(await ev(v, () => { const t = TOS.sound.fg; return !!t.vox && t.vox.src.buffer.duration > t.seq.len && t.vox.src.buffer.getChannelData(0).some(x => Math.abs(x) > .05); }));
+    await v.click('[data-r="9"]'); assert.ok(await ev(v, () => !TOS.voice.busy));
+    await ev(v, () => { TOS.sound.fg.t0 -= 30; }); await speaks('god');
+    assert.equal('God says… ' + (await ev(v, () => TOS.voice.now)).slice(3), await v.textContent('.reward'));
+    await v.click('#jb-next'); await wait(v, () => document.querySelector('.roll').dataset.sung && !TOS.voice.busy);
+    await v.click('#jb-sing'); await wait(v, () => TOS.sound.fg && !TOS.sound.fg.vox && !TOS.sound.fg.wait && !document.querySelector('.roll').dataset.sung);
+    await v.click('[data-r="8"]'); await speaks('god');
+    await v.click('#jb-sing'); await wait(v, () => TOS.sound.fg?.vox); await v.click('#jb-play'); assert.ok(await ev(v, () => !TOS.sound.fg));
     await go(v, 'library'); await speaks('guide'); assert.match(await ev(v, () => [...CSS.highlights.get('reading')][0].toString()), /Welcome to TempleOS/); await v.click('#listen'); await quiet(); await text(v, '#listen', 'Listen');
     await v.click('#next-doc'); assert.ok(await ev(v, () => !TOS.voice.busy)); await v.click('#listen'); await speaks('guide');
     await go(v, 'demos'); await speaks('guide'); await v.click('#app-close'); await screen(v, 'hub');
@@ -237,6 +253,9 @@ try {
     await go(v, 'egypt', { scene: 'camp' }); await ev(v, () => { const g = TOS.sim, s = g.spots.find(e => e.deed === 'court'); Object.assign(g.me, { x: s.x, z: s.z + 4 }); });
     await speaks('aaron'); await text(v, '#subs b', 'Aaron');
     await go(v, 'egypt', { scene: 'court' }); await speaks('narr'); await v.click('#simui [data-cmd="0"]'); await wait(v, () => /Mercy/.test(TOS.voice.now)); await speaks('aaron');
+    await go(v, 'egypt', { scene: 'horeb' }); await ev(v, () => { const g = TOS.sim; g.oracle.bits = () => 1; Object.assign(g.me, { x: g.bush.x + 1, z: g.bush.z + 1 }); });
+    await speaks('god'); await wait(v, () => document.getElementById('card').className === 'god');
+    await ev(v, () => { TOS.sim.talkT = 14.1; TOS.voice.stop(); }); await wait(v, () => TOS.voice.cur?.src && TOS.voice.cur.l.run?.length === 16); await text(v, '#card', 'God says'); await tidy(v, 'bush');
     await go(v, 'egypt', { scene: 'comics' }); await v.waitForSelector('.strip p.now'); await v.click('#simui [data-cmd=again]'); await v.waitForSelector('.strip p.now');
     await v.click('#simui [data-cmd=done]'); await quiet();
     // a game and its result
@@ -250,9 +269,10 @@ try {
     await go(v, 'egypt', { scene: 'camp' }); await ev(v, () => { const g = TOS.sim, s = g.spots.find(e => e.deed === 'map'); Object.assign(g.me, { x: s.x, z: s.z + 4 }); });
     await text(v, '#subs', 'How much farther'); assert.ok(await ev(v, () => TOS.voice.cur.mute && !TOS.voice.cur.src));
     await go(v, 'library'); await quiet(); assert.ok(await v.isHidden('#listen'));
-    assert.ok(['egypt', 'comics', 'games', 'demos', 'words', 'docs0'].every(p => packs.includes(p)) && !packs.includes('docs6'), packs.join());
+    await go(v, 'jukebox'); assert.ok(await v.isHidden('#jb-sing')); await v.click('#jb-play'); await v.waitForSelector('.lyrics span.on'); assert.ok(await ev(v, () => !TOS.sound.fg.vox));
+    assert.ok(['egypt', 'comics', 'games', 'demos', 'docs0'].every(p => packs.includes(p)) && packs.some(p => p.startsWith('words')) && packs.some(p => p.startsWith('hymns')) && !packs.includes('docs6'), packs.join());
     await v.context().close();
-    console.log('voice: narration, subtitles, pause, volume, oracle, library, cast, comics, results, per-chapter loading OK');
+    console.log('voice: narration, subtitles, pause, volume, oracle words, sung hymns, library, cast, comics, results, per-chapter loading OK');
   }
 
   if (want('resume')) {
@@ -344,6 +364,7 @@ try {
     assert.ok(Math.abs(one.dt - 2.5) < .05); assert.deepEqual(one, two); assert.deepEqual(net, []);
     assert.ok(await f.evaluate(async () => (await __TRAILER__.music('theme', .5)).length > 1000 && __TRAILER__.app('oracle')));
     assert.ok(await f.evaluate(async () => { const l = await __TRAILER__.voice('"Trust Me!"'); __TRAILER__.sub('"Trust Me!"'); return l.who === 'god' && l.pcm.length > 1000 && !document.getElementById('subs').hidden; }));
+    assert.ok(await f.evaluate(async () => (await __TRAILER__.hymn('exalt', .5)).length > 1000 && (await __TRAILER__.voice('@w:light glory')).who === 'god'));
     console.log('capture: deterministic and offline OK');
   }
   assert.deepEqual(errors, []);

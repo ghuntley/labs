@@ -1,7 +1,6 @@
 // The oracle, after Adam/God: a bit FIFO fed 24 bits per key press.
 import { WORDS, PASSAGES } from './data/words.js';
 import { rng } from './util.js';
-import { SPOKEN } from './lines.js';
 
 export const VOCAB = WORDS.split(' ');
 export const GOOD_BITS = 24;
@@ -20,8 +19,6 @@ export class Oracle {
     return r;
   }
   wordIndex() { return this.bits(17) % VOCAB.length; }
-  /** A word the oracle can say aloud, drawn from the same bits. */
-  spokenIndex() { return SPOKEN_AT[this.bits(17) % SPOKEN_AT.length]; }
   word() { return VOCAB[this.wordIndex()]; }
   words(n) { return Array.from({ length: n }, () => this.word()); }
   passage() { return PASSAGES[this.bits(21) % PASSAGES.length]; }
@@ -56,6 +53,5 @@ export class Oracle {
 }
 
 const AT = new Map(VOCAB.map((w, i) => [w, i]));
-/** Indices of the words that have a recording. */
-export const SPOKEN_AT = SPOKEN.map(w => AT.get(w)).filter(i => i !== undefined);
+export const indexOf = w => AT.get(w) ?? -1;
 export const wordAt = i => VOCAB[((i % VOCAB.length) + VOCAB.length) % VOCAB.length];

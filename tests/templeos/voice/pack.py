@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np, soundfile as sf
 from scipy.signal import butter, sosfilt, fftconvolve
 from scipy.ndimage import maximum_filter1d, uniform_filter1d
+from divine import divine
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../games/templeos')
 SR = 24000
@@ -40,6 +41,7 @@ def master(x):
     a, sr = sf.read(f"{takes}/{x['id']}.flac", dtype='float64')
     assert sr == SR
     a = tighten(a)
+    if x['who'] == 'god': a = divine(a)
     a = sosfilt(HP, a)
     h = SR // 50; m = len(a) // h
     e = np.sqrt((a[:m * h].reshape(m, h) ** 2).mean(1)) if m else np.array([1e-3])
@@ -52,8 +54,9 @@ def master(x):
     a = a * np.convolve(g, np.ones(SR // 50) / (SR // 50), 'same')
     f = min(len(a) // 4, SR // 100); a[:f] *= np.linspace(0, 1, f); f = min(len(a) // 4, SR // 20); a[-f:] *= np.linspace(1, 0, f)
     if x['who'] == 'god':
-        wet = .1 if x['pack'] == 'comics' else .22
-        a = np.concatenate([a, np.zeros(int(SR * (.4 if wet < .2 else .9)))])
+        # the game adds the longer hall around this
+        wet = .08 if x['pack'] == 'comics' else .16
+        a = np.concatenate([a, np.zeros(int(SR * (.4 if wet < .1 else .7)))])
         a = a + wet * fftconvolve(a, IR)[:len(a)]
         f = SR // 5; a[-f:] *= np.linspace(1, 0, f)
     # look-ahead limiter, so one spike does not quieten the whole line
@@ -72,10 +75,11 @@ for x, (mp3, d) in zip(have, done):
     if x['who'] not in cast: cast.append(x['who'])
     k = line_key(x['key']); assert k not in lines
     row = [list(packs).index(x['pack']), len(p), len(mp3), round(d * 100), cast.index(x['who'])]
-    if x['key'] != x['text'] and not x['key'].startswith('@w:'): row.append(x['text'])
+    if x['key'] != x['text']: row.append(x['text'])
     lines[k] = row; p += mp3; total += d
 os.makedirs(f'{ROOT}/assets/voice', exist_ok=True)
-for f in os.listdir(f'{ROOT}/assets/voice'): os.remove(f'{ROOT}/assets/voice/{f}')
+for f in os.listdir(f'{ROOT}/assets/voice'):
+    if not f.startswith(('words', 'hymns')): os.remove(f'{ROOT}/assets/voice/{f}')
 idx = []
 for name, b in packs.items():
     open(f'{ROOT}/assets/voice/{name}.bin', 'wb').write(b); idx.append([name, hashlib.sha1(b).hexdigest()[:8]])

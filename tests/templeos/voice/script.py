@@ -20,6 +20,7 @@ def add(pack, text, who, d, key=None, **kw):
 
 # 1. the temple
 for k, (w, d) in D.HUB.items(): add('hub', T['hub'][k], w, d, **({'best': 2} if k in ('welcome', 'hall') else {}))
+for k, d in D.GOD.items(): add('hub', T['god'][k], 'god', d, best=2)
 for k, v in T['lore'].items(): add('hub', v[1], 'narr', D.LORE[k])
 for k, t in T['tour']: add('hub', t, 'guide', D.TOUR[k])
 
@@ -50,8 +51,7 @@ for k, t in T['demos']: add('demos', t, 'guide', D.DEMOS[k])
 # 5. oracle
 for i, ((ref, t), m) in enumerate(zip(T['passages'], D.PASSAGE_MOOD)): add(f'oracle{i % 4}', t, 'god', D.MOOD[m])
 assert len(D.PASSAGE_MOOD) == len(T['passages'])
-WM = ['solemn and resonant', 'mysterious, weighty', 'warm and knowing', 'majestic', 'gentle and wise', 'wry and knowing']
-for i, w in enumerate(T['spoken']): add('words', w, 'god', WM[i % len(WM)] + '|' + w.capitalize() + '.', key='@w:' + w)
+# single oracle words are read in lists: see bank.py
 
 # 6. library
 for doc in T['docs']:

@@ -19,9 +19,11 @@ export const ui = extract(({ document: d, window: w }) => {
   const clicks: Record<string, any> = {};
   if (here) {
     for (const id of ['continue', 'play', 'solo', 'browse', 'settings', 'help', 'b-net', 'b-classic', 'b-menu', 'b-pause', 'tour', 'prompt', 'app-menu', 'app-close', 'resume', 'restart', 'p-menu', 'leave', 'settings2', 'help2', 'quit',
-      'r-next', 'r-again', 'r-assist', 'r-home', 'r-menu', 'l-close', 'm-close', 'offer', 'term-run', 'okay', 'next-doc', 'plain', 'listen', 'o-subs', 'next-demo', 'jb-play', 'jb-next', 'ps-play', 'ps-inspire', 'fopen', 'o-muted']) clicks[id] = click(el(id));
+      'r-next', 'r-again', 'r-assist', 'r-home', 'r-menu', 'l-close', 'm-close', 'offer', 'term-run', 'okay', 'next-doc', 'plain', 'listen', 'o-subs', 'next-demo', 'jb-play', 'jb-next', 'jb-sing', 'ps-play', 'ps-inspire', 'fopen', 'o-muted']) clicks[id] = click(el(id));
     clicks.lesson = click(d.querySelector('[data-lesson="0"]'));
     clicks.dir = click(d.querySelector('[data-dir]'));
+    clicks.words = click(d.querySelector('[data-ask=words]'));
+    clicks.praise = click(d.querySelector('[data-r="9"]'));
   }
   const canvas = here ? (el('scene') as HTMLCanvasElement | null) : null;
   const small = here ? [...d.querySelectorAll<HTMLElement>('.menu button, #tools button, #app header button, #l-close, #simui button')].filter(b => {
@@ -61,6 +63,8 @@ export const ui = extract(({ document: d, window: w }) => {
     out: here ? text('term-out').slice(-400) : '', typed: (el('term-in') as HTMLInputElement | null)?.value ?? '',
     answer: el('answer')?.dataset.kind ?? '', doc: el('doc')?.dataset.doc ?? '', hymn: (d.querySelector('.roll') as HTMLElement | null)?.dataset.hymn ?? '',
     notes: text('ps-code'),
+    sung: (d.querySelector('.roll') as HTMLElement | null)?.dataset.sung ?? '', singing: el('jb-sing')?.getAttribute('aria-pressed') ?? '',
+    lit: here ? d.querySelectorAll('#answer .words span.now').length : 0, reward: here ? d.querySelector('.reward')?.textContent ?? '' : '',
     voice: body.voice ?? '', subs: shown('subs'), subText: text('subs'), listen: text('listen'), carry: shown('continue') ? text('continue') : '',
     tileClicks: some('#l-grid .tile'), catClicks: some('#l-cats button', 10), appClicks: some('#app-body button:not(.dd-link)', 24), simClicks: some('#simui button'), rosterClicks: some('#roster button'),
   };

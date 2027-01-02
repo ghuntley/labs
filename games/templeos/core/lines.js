@@ -50,12 +50,20 @@ export const dispute = (i, again) => { const [who, what] = DISPUTES[i]; return `
 export const EGYPT_HELP = 'Add your own story-line, like old school toys. Each turn the camp grows or shrinks. Finish six different deeds to reach Canaan. When a golden calf appears, walk up to it and cast it down.';
 export const CANAAN = 'And so the people came at last to the borders of Canaan.';
 
-/** Two comic lines belong to Aaron. */
+/** Two comic lines belong to Aaron, and one reply of God's was run together with Moses' complaint. */
 const AARON = new Set(['Moses, the ranger says you can\'t talk with God, today.', 'No, Moses, I\'m not going to be your salesman!']);
-export const comicLines = lines => lines.map(([w, t]) => [AARON.has(t) ? 'a' : w, t]);
+const SPLIT = { 'Let\'s go back to Egypt. We\'re starving! The promised land will be like Eden with all manner of things to eat.': [['m', 'Let\'s go back to Egypt. We\'re starving!'], ['g', 'The promised land will be like Eden with all manner of things to eat.']] };
+export const comicLines = lines => lines.flatMap(([w, t]) => SPLIT[t] || [[AARON.has(t) ? 'a' : w, t]]);
 
-/** Words the oracle speaks aloud. */
-export const SPOKEN = 'light glory temple wisdom rejoice covenant behold kingdom mercy peace create wonder fire heaven gold faith hope joy grace truth love courage patience music song mountain garden harvest morning star sun moon bread honey water stone eagle lion shepherd king crown shield psalm praise bless forgive remember journey home friend brother child angel spirit dream vision mystery secret answer question speak write learn teach seek find begin finish rise shine sing laugh rest wait trust believe follow return gather reap plant grow open knock ask receive give share serve lead guide protect comfort heal restore renew humble gentle bold steadfast faithful righteous holy eternal infinite bright golden silver pearl treasure gift promise law justice freedom liberty victory triumph strength power might honour beauty delight gladness laughter kindness compassion charity sanctuary altar candle flame dawn evening spring summer seed root fruit fig wheat field valley wilderness fountain stream ocean shore sky cloud thunder wind storm'.split(' ');
+/** What God says to those who come before the oracle. */
+export const GOD = {
+  meet: 'And there I will meet with thee, from between the two cherubims.',
+  greet: 'Call unto me, and I will answer thee.',
+};
+
+/** The key under which the voice player speaks a run of oracle words. */
+export const wordsKey = ws => '@w:' + ws.join(' ');
+export const keyWords = k => (typeof k === 'string' && k.startsWith('@w:') ? k.slice(3).split(' ') : null);
 
 /** Banners and outcomes that carry changing numbers. */
 export const PATTERNS = [
@@ -122,7 +130,9 @@ export function locate(shown, chunks) {
 /** Break a long passage into caption-sized pieces at natural pauses. */
 export function chunks(text, max = 150) {
   if (text.length <= max) return [text];
-  const parts = text.match(/[^,;:.!?]+[,;:.!?]*["')]*\s*/g) || [text], n = Math.ceil(text.length / max), want = text.length / n, out = []; let cur = '';
+  const n = Math.ceil(text.length / max), want = text.length / n, out = []; let cur = '';
+  // a run of words with no punctuation, such as an oracle answer, breaks between words
+  const parts = (text.match(/[^,;:.!?]+[,;:.!?]*["')]*\s*/g) || [text]).flatMap(p => (p.length > max * 1.3 && !/[,;:.!?]/.test(p) ? p.match(/\S+\s*/g) || [p] : [p]));
   for (const p of parts) {
     if (cur && (cur.length + p.length > max || cur.length >= want * .85) && out.length < n + 1) { out.push(cur.trim()); cur = ''; }
     cur += p;

@@ -40,6 +40,9 @@ Casting: Qwen3-TTS 1.7B VoiceDesign by the Qwen team, Alibaba Cloud,
 Apache License 2.0, https://github.com/QwenLM/Qwen3-TTS
 Performance: VoxCPM2 by OpenBMB, Apache License 2.0,
 https://github.com/OpenBMB/VoxCPM
+Singing: SoulX-Singer by Soul AI Lab, Apache License 2.0,
+https://github.com/Soul-AILab/SoulX-Singer
+Pronunciations: CMU Pronouncing Dictionary, Carnegie Mellon University.
 
 ENGINE
 three.js r170, MIT License, https://threejs.org

@@ -5,7 +5,7 @@ from cast import CAST
 import os
 script, Q = json.load(open(sys.argv[1])), sys.argv[2]
 os.makedirs(f'{Q}/jobs', exist_ok=True)
-order = ['hub', 'egypt', 'comics', 'games', 'demos', 'oracle0', 'oracle1', 'oracle2', 'oracle3', 'words'] + [f'docs{i}' for i in range(7)]
+order = ['hub', 'egypt', 'comics', 'games', 'demos', 'oracle0', 'oracle1', 'oracle2', 'oracle3'] + [f'docs{i}' for i in range(7)]
 groups = collections.defaultdict(list); count = collections.Counter(); ids = set()
 for x in script:
     if x['id'] in ids: continue
@@ -14,8 +14,6 @@ for x in script:
              group=f"{w}{count[w] // 6}", alt=[f"({x['mood']}, expressive){x['say']}", x['say']])
     if x.get('best'): j['best'] = x['best']
     if len(x['say']) > 14: j['f0'] = [round(f0 * .75), round(f0 * 1.45)]
-    # a lone word holds steadier when continued from the audition clip
-    if x['pack'] == 'words': j.update(text=x['say'], alt=[x['say']], prompt=CAST[w][1], tries=2, need=.7)
     if x['pack'].startswith('docs'): j['need'] = .8
     groups[x['pack']].append(j)
 for i, p in enumerate(order):

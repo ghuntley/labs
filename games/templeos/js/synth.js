@@ -13,7 +13,25 @@ export function makeBus(ctx, out) {
   for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < len; i++) { lp += (rnd() - lp) * .35; d[i] = lp * (1 - i / len) ** 3; } }
   const verb = ctx.createConvolver(); verb.buffer = ir; const send = ctx.createGain(); send.gain.value = .5; send.connect(verb); verb.connect(master);
   const nb = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = rnd();
-  return { ctx, master, sfx, music, duck, amb, send, nb, voices: 0 };
+  return { ctx, master, sfx, music, duck, amb, send, nb, ir, voices: 0 };
+}
+
+/** A hall of its own for voices, so that its tail follows the voice volume. */
+export function hall(B, dest) {
+  if (!B.hall) { B.hall = B.ctx.createConvolver(); B.hall.buffer = B.ir; B.hall.connect(dest); }
+  return B.hall;
+}
+
+/** Spans [from, to] in seconds where a vocal recording is sounding. `lead` is the silence before the first beat. */
+export function sungSpans(d, sr, lead = 0) {
+  const hop = Math.floor(sr / 20), e = []; let top = 0;
+  for (let i = 0; i + hop <= d.length; i += hop) { let s = 0; for (let k = 0; k < hop; k += 8) s += d[i + k] * d[i + k]; s = Math.sqrt(s / (hop / 8)); e.push(s); if (s > top) top = s; }
+  const out = [];
+  e.forEach((v, i) => {
+    if (v < top * .08 || !top) return; const t = i / 20 - lead, l = out[out.length - 1];
+    if (l && t - l[1] < .5) l[1] = t + .05; else out.push([t, t + .05]);
+  });
+  return out;
 }
 
 function env(g, t, a, peak, d, hold = 0) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); if (hold) g.gain.setValueAtTime(peak, t + a + hold); g.gain.exponentialRampToValueAtTime(0.0001, t + a + hold + d); }
@@ -145,13 +163,15 @@ function drum(B, dest, t, kind, v = 1) {
   else noise(B, dest, t, { type: 'highpass', f: 7000, v: .035 * v, d: .04 });
 }
 /** Turn a sequence into a time-sorted list of playable events. */
-export function arrange(seq, { style = 'temple', inst = 'flute', drums = 0, v = 1 } = {}) {
-  const ev = seq.notes.filter(n => n.ona).map(n => ({ t: n.t, play: (B, D, t) => note(B, D, t, n.ona, n.on, style, v, inst) }));
+export function arrange(seq, { style = 'temple', inst = 'flute', drums = 0, v = 1, under = null } = {}) {
+  // `under` lists the spans a singer covers; the instruments make room there
+  const sung = t => !!under && under.some(([a, b]) => t >= a - T.singDuckInSec && t < b);
+  const ev = seq.notes.filter(n => n.ona).map(n => { const k = sung(n.t) ? T.singLeadDuck : 1; return { t: n.t, play: (B, D, t) => note(B, D, t, n.ona, n.on, style, v * k, inst) }; });
   if (style !== 'speaker' && seq.len > 1) {
-    const beat = 1 / seq.tempo;
+    const beat = 1 / seq.tempo, bed = under ? v * T.singBedDuck : v;
     for (const ch of harmony(seq)) {
-      ev.push({ t: ch.t, play: (B, D, t) => pad(B, D, t, ch, v) });
-      [0, 7, 12, ch.third + 12].forEach((iv, i) => { const t = ch.t + i * beat; if (t < seq.len) ev.push({ t, play: (B, D, at) => note(B, D, at, ch.root + 12 + iv, beat, style, .35 * v, 'harp') }); });
+      ev.push({ t: ch.t, play: (B, D, t) => pad(B, D, t, ch, bed) });
+      [0, 7, 12, ch.third + 12].forEach((iv, i) => { const t = ch.t + i * beat; if (t < seq.len) ev.push({ t, play: (B, D, at) => note(B, D, at, ch.root + 12 + iv, beat, style, .35 * bed, 'harp') }); });
       if (drums) for (let i = 0; i < 8; i++) { const t = ch.t + i * beat / 2; if (t < seq.len) ev.push({ t, play: (B, D, at) => drum(B, D, at, i % 4 === 0 ? 0 : i % 4 === 2 ? 1 : 2, drums * v) }); }
     }
   }

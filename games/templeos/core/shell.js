@@ -97,7 +97,7 @@ export class Shell {
       Help: () => P(HELP), Dir: U('Dir', m => this.dir(m ? js(m) : '')), Cd: U('Cd', p => this.cd(p ? js(p) : '~')),
       Type: f => this.type(js(f)), Ed: f => (f && findFile(resolve(this.cwd, js(f))) ? this.type(js(f)) : io.open?.('editor')), Plain: f => this.type(js(f)),
       FileMgr: open('files'), Man: s => this.man(s ? js(s) : ''), DocHelp: open('library', 'welcome'),
-      GodWord: U('GodWord', (n = 1) => { const ws = []; for (let i = 0; i < Math.min(50, Math.max(1, num(n))); i++) { const k = num(n) <= 1 && io.voiced ? this.oracle.spokenIndex() : this.oracle.wordIndex(); ws.push(k); } P(`$GREEN$God says... $RED$${ws.map(k => VOCAB[k]).join(' ')}$FG$\n`); io.word?.(ws); }),
+      GodWord: U('GodWord', (n = 1) => { const ws = []; for (let i = 0; i < Math.min(50, Math.max(1, num(n))); i++) { ws.push(this.oracle.wordIndex()); } P(`$GREEN$God says... $RED$${ws.map(k => VOCAB[k]).join(' ')}$FG$\n`); io.word?.(ws); }),
       GodBiblePassage: U('GodWord', () => { const [r, t] = this.oracle.passage(); io.passage?.(t); P(`$RED$${r}$FG$\n${esc(t)}\n`); }),
       JukeBox: open('jukebox'), Psalmody: open('psalmody'), AfterEgypt: open('egypt'), Menu: open('menu'), PersonalMenu: open('menu'), Demos: open('demos'),
       GodDoodle: U('GodWord', () => io.doodle?.()),

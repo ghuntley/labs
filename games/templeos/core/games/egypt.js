@@ -4,7 +4,7 @@ import { G, T } from '../tuning.js';
 import { clamp, damp, smooth, fbm, ridged, dist, yawTo, turnTo, TAU, rng, lerp } from '../util.js';
 import { VERSES, COMICS } from '../data/words.js';
 import { Oracle } from '../oracle.js';
-import { INTRO, DISPUTES, ELDERS, EGYPT_HELP, dispute, comicLines } from '../lines.js';
+import { INTRO, DISPUTES, ELDERS, EGYPT_HELP, dispute, comicLines, wordsKey } from '../lines.js';
 
 const K = G.egypt;
 export const DEEDS = [
@@ -44,7 +44,7 @@ export default class AfterEgypt extends Sim {
   /** Seconds a line takes to say, or 0 without voices. */
   secs(t) { return this.o.secs && t ? this.o.secs(t) : 0; }
   get left() { return DEEDS.filter(d => !this.done.has(d[0])); }
-  verse(k) { const v = VERSES[k]; this.card = { ref: v[0], text: v[1] }; }
+  verse(k) { const v = VERSES[k]; this.card = { ref: v[0], text: v[1], who: k === 'bush' || k === 'water' ? 'god' : '' }; }
   go(scene) {
     this.rebuild(); this.scene = scene; this.st = 0; this.card = null; this.me = null; this.setUI(null); this.hint = ''; this.song = scene === 'clouds' ? 'clouds' : 'egypt';
     this.ctl = { stick: true, a: '', b: '', c: '' }; this.obs = []; this.camYaw = Math.PI;
@@ -238,8 +238,8 @@ export default class AfterEgypt extends Sim {
       if (this.st > 20) this.tag('✦', b.x, b.y + 5, b.z, 'deed');
       if (d < K.bushFindM) {
         this.talking = true; this.talkT = 0; this.sfx('holy'); this.fx('white', 0, 0, 0, { v: .3, c: [1, .8, .5] });
-        const pass = this.o.voiced || !this.oracle.bits(1) ? this.oracle.passage() : null;
-        this.said = pass ? { ref: pass[0], text: pass[1] } : { text: this.oracle.words(16).join(' ') };
+        const pass = !this.oracle.bits(1) ? this.oracle.passage() : null;
+        if (pass) this.said = { ref: pass[0], text: pass[1] }; else { const ws = this.oracle.words(16); this.said = { text: ws.join(' '), say: wordsKey(ws) }; }
         this.verse('bush');
         this.cam = { mode: 'fixed', pos: [b.x + 3, b.y + 2.4, b.z + 9], at: [b.x, b.y + 1.6, b.z + 2], fov: 50, k: 1.5 };
         this.seer = this.add({ p: 'moses', x: b.x - 1.5, z: b.z + 4.5, y: this.h(b.x - 1.5, b.z + 4.5), ry: Math.PI - .3, clip: 'crouch' });
@@ -248,7 +248,7 @@ export default class AfterEgypt extends Sim {
       }
     } else {
       this.talkT += dt; this.snake.rz = Math.sin(this.st * 3) * .2; this.snake.ry = 1.2 + Math.sin(this.st * 2) * .4;
-      const lead = clamp(this.secs(VERSES.bush[1]) + .4, 2.5, 14), stay = Math.max(16, this.secs(this.said.text) + 3);
+      const lead = clamp(this.secs(VERSES.bush[1]) + .4, 2.5, 14), stay = Math.max(16, this.secs(this.said.say || this.said.text) + 3);
       if (this.talkT > lead || this.quick) this.card = { who: 'god', title: 'God says…', ...this.said };
       if ((this.talkT > 4 && (I.pa || I.cmd)) || this.talkT > (this.quick ? .2 : stay + (lead > 2.5 ? lead : 0))) this.finish('god', 150);
     }

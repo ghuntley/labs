@@ -22,6 +22,10 @@ export const T = {
   pitchJitter: .07, streakResetSec: .8, duckDb: 5, duckSec: .35,
   // voices
   voiceGapSec: .28, comicGapSec: .45, voiceFadeSec: .08, voiceDuck: .5, voiceDuckSfx: .8, barkGapSec: 6, barkStaleSec: 1.5, elderGapSec: 40, elderHearM: 5.5, introWaitSec: 4, lossGapSec: 120, captionWide: 170, captionNarrow: 110,
+  // oracle words spoken in a run, and the hall around God's voice
+  wordGapSec: .04, wordBreathSec: .26, wordBreathEvery: 4, wordVary: .012, godHall: .32, godHallComic: .1, sharedWordGapSec: 8,
+  // sung hymns
+  singGain: 1, singHall: .22, singLeadDuck: .42, singBedDuck: 1, singWaitSec: 2.5, singTailSec: .6, singDuckInSec: .15,
   // progress
   autosaveSec: 4, keepRunSec: 3,
   sealPoints: 100, visitPoints: 10, masteryPoints: 50,

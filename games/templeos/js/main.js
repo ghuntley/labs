@@ -18,7 +18,7 @@ import { Live, MODE, FIRE_GOAL } from './live.js';
 import { APPS, newOracle, forgetShell } from './apps.js';
 import * as Keep from '../core/resume.js';
 import { Voice } from './voice.js';
-import { LORE, HUB, NAMES, outcomeKey, chunkAt } from '../core/lines.js';
+import { LORE, HUB, GOD, NAMES, outcomeKey, chunkAt, wordsKey } from '../core/lines.js';
 import { VERSES } from '../core/data/words.js';
 
 const params = new URLSearchParams(location.search), QUICK = params.has('quick'), TRAILER = params.has('trailer'), AUTO = QUICK || params.has('auto');
@@ -26,7 +26,7 @@ const body = document.body, STEP = 1 / T.stepHz;
 
 // ---------------------------------------------------------------- preferences
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const prefs = { q: 'auto', classic: false, muted: false, music: .7, sfx: .8, voice: 1, subs: true, speaker: false, shake: calm ? 0 : 1, flash: calm ? .3 : 1, motion: calm ? 0 : 1, assist: false, speed: 1, rumble: true, scale: 1, tour: true, look: 1, invert: false, ratings: {} };
+const prefs = { q: 'auto', classic: false, muted: false, music: .7, sfx: .8, voice: 1, subs: true, sing: true, speaker: false, shake: calm ? 0 : 1, flash: calm ? .3 : 1, motion: calm ? 0 : 1, assist: false, speed: 1, rumble: true, scale: 1, tour: true, look: 1, invert: false, ratings: {} };
 try { Object.assign(prefs, JSON.parse(localStorage.getItem('templeos.prefs-v1') || '{}')); } catch { /* defaults */ }
 const savePrefs = () => { try { localStorage.setItem('templeos.prefs-v1', JSON.stringify(prefs)); } catch { /* private mode */ } };
 
@@ -35,7 +35,7 @@ let R, view, input, hud, sound, voice, live, progress = { data: S.blank(), check
 let save = S.blank(), screen = 'loading', hub, sim = null, prog = null, app = null, appId = '', wrev = 0, busy = false, token = 0;
 let vTalk = false, vCard = '', vSaid = '', vBanner = '', vUI = -1, hold = null, greeted = false, tourSaid = '', seen = new Set();
 let online = false, acc = 0, last = 0, stopT = 0, slowT = 0, fire = 0, blaze = 0, runs = 0, overlay = '', fails = {}, ended = false, frameN = 0, cat = 'all';
-const heard = [];
+const heard = []; let sharedAt = -1e9;
 const DEEDS = ['god', 'water', 'quail', 'court', 'battle', 'clouds', 'map', 'comics'];
 const DEED_NAMES = { god: 'Talk with God', water: 'Make Water', quail: 'Beg for Meat', court: 'Hold Court', battle: 'Battle', clouds: 'View Clouds', map: 'View Map', comics: 'Moses Comics' };
 
@@ -117,7 +117,7 @@ function showSub(l) {
 }
 const caption = t => chunkAt(t, voice.progress, innerWidth < 600 || innerHeight < 500 ? T.captionNarrow : T.captionWide);
 function speakSim() {
-  const c = sim.card, ck = c && !c.log ? c.text || '' : '', eg = prog.id === 'egypt';
+  const c = sim.card, ck = c && !c.log ? c.say || c.text || '' : '', eg = prog.id === 'egypt';
   const fresh = vUI === -1, banner = sim.banner !== vBanner ? sim.banner : ''; vBanner = sim.banner;
   if (eg) {
     const opening = fresh || (ck && ck !== vCard && banner && sim.st < .5);
@@ -132,7 +132,7 @@ function speakSim() {
     vCard = ck;
     if (ck && ck !== vSaid) {
       const card = c, big = !!c.big;
-      if (ck === VERSES.bush[1]) voice.preloadFor(sim.said?.text);
+      if (ck === VERSES.bush[1]) voice.preloadFor(sim.said?.say || sim.said?.text);
       const cut = big || ck === VERSES.bush[1];
       if (voice.say(ck, { mode: cut ? 'cut' : 'queue', gap: ck === VERSES.calf[1] ? 120 : 0, each: () => { hold = big ? null : card; }, done: () => { if (hold === card) hold = null; } })) { vSaid = ck; if (cut) hold = null; }
     }
@@ -159,9 +159,9 @@ function speakHub() {
   if (t && t[0] !== tourSaid && !overlay) { tourSaid = t[0]; voice.say(t[1], { mode: 'queue', sub: true }); }
   const m = hub.me;
   if (!seen.has('hall') && m.z < 10 && Math.abs(m.x) < 9) { seen.add('hall'); voice.say(HUB.hall, { mode: 'queue', sub: true, only: true }); }
-  if (!seen.has('oracle') && m.z < -18 && Math.abs(m.x) < 9) { seen.add('oracle'); voice.say(HUB.oracle, { mode: 'queue', sub: true, only: true }); }
+  if (!seen.has('oracle') && m.z < -18 && Math.abs(m.x) < 9) { seen.add('oracle'); voice.say([HUB.oracle, GOD.meet], { mode: 'queue', sub: true, only: true }); }
 }
-const PACKS_FOR = { oracle: ['words', 'oracle0'], library: ['docs0'], shell: ['words'], demos: ['demos'] };
+const PACKS_FOR = { oracle: ['oracle0'], library: ['docs0'], demos: ['demos'] };
 
 // ---------------------------------------------------------------- moving between places
 const AMB = { desert: 'wind', golden: 'wind', warm: 'wind', dusk: 'wind', snow: 'wind', snownight: 'wind', night: 'wind', sea: 'sea', space: 'space', dungeon: 'cave', indoor: 'hall', overcast: 'wind' };
@@ -204,7 +204,7 @@ async function open(id, arg, opts = {}) {
     const C = await loadSim(id); if (my !== token) return;
     const shared = live.seed, seed = opts.seed ?? (shared !== null ? (shared ^ hashStr(id)) >>> 0 : QUICK ? 1 : (Math.random() * 1e9) >>> 0);
     const eg = id === 'egypt' ? (S.level(save, id) > 1 ? (opts.scene ? { free: true, done: DEEDS.filter((d, i) => S.has(save, 'egypt', i)) } : {}) : { done: DEEDS.filter((d, i) => S.has(save, 'egypt', i)), kept: again ? null : place.egypt }) : {};
-    const talk = id === 'egypt' && voice.on && !QUICK ? { voiced: true, secs: t => (voice.on ? voice.dur(t) : 0) } : {};
+    const talk = id === 'egypt' && voice.on && !QUICK ? { secs: t => (voice.on ? voice.dur(t) : 0) } : {};
     if (id === 'egypt') voice.preload('egypt', 'comics'); else voice.preload('games');
     let back = null;
     if (kept) {
@@ -236,7 +236,8 @@ async function openApp(id, arg) {
   setText($('app-title'), p.title); setText($('app-src'), '::/' + p.src); $('app').dataset.app = id;
   setScreen('app'); view.override = APP_CAMS[id] || null; hub.me.hide = !!view.override;
   hush(); voice.preload(...(PACKS_FOR[id] || []));
-  if (id !== 'library' && id !== 'demos' && !seen.has(id) && !arg) { seen.add(id); voice.say(id === 'oracle' ? HUB.ask : p.blurb, { sub: id !== 'oracle', stale: T.introWaitSec }); }
+  if (id === 'oracle') { if (!seen.has('@greet')) { seen.add('@greet'); voice.say([GOD.greet, HUB.ask], { stale: T.introWaitSec }); } }
+  else if (id !== 'library' && id !== 'demos' && !seen.has(id) && !arg) { seen.add(id); voice.say(p.blurb, { sub: true, stale: T.introWaitSec }); }
   app = APPS[id](ctx, $('app-body'), arg); keepPlace();
 }
 const cam = (pos, at, fov = 55) => ({ mode: 'fixed', pos, at, fov, k: 2.5 });
@@ -361,7 +362,7 @@ function help() {
   modal(h('h2', null, 'How to play'), h('p', null, HUB.help1),
     h('p', null, HUB.help2),
     h('dl', null, rows.flatMap(([a, b]) => [h('dt', null, a), h('dd', null, b)])),
-    h('p', { class: 'dim' }, 'Models built in Blender. Textures and skies from Poly Haven (CC0). Characters from Microsoft Rocketbox (MIT), animation by Quaternius (CC0) and mocap.cs.cmu.edu. Hymns, font and ideas from the public-domain TempleOS sources. Original synthetic voices made with Qwen3-TTS and VoxCPM2.'), closeB('Got it'));
+    h('p', { class: 'dim' }, 'Models built in Blender. Textures and skies from Poly Haven (CC0). Characters from Microsoft Rocketbox (MIT), animation by Quaternius (CC0) and mocap.cs.cmu.edu. Hymns, font and ideas from the public-domain TempleOS sources. Original synthetic voices made with Qwen3-TTS and VoxCPM2; hymns sung with SoulX-Singer.'), closeB('Got it'));
   modalSay(HUB.help1, HUB.help2);
 }
 function altar() {
@@ -501,7 +502,7 @@ function frame(now) {
     if (sim === hub) speakHub(); else if (prog) speakSim();
     if (!voice.busy) hold = null;
     if (sim.perform && prog) sim.perform(voice.line?.who || '', voice.now, voice.level(), dt);
-    hud.update(sim, view, dt, peers, { hub: sim === hub, nudge: T.hintAfterSec, hold: hold && hold.text === voice.now ? { ...hold, text: caption(hold.text), full: hold.text } : hold, sub: !$('subs').hidden });
+    hud.update(sim, view, dt, peers, { hub: sim === hub, nudge: T.hintAfterSec, hold: hold && (hold.say || hold.text) === voice.now ? { ...hold, text: caption(hold.text), full: hold.text } : hold, sub: !$('subs').hidden });
     sound.tone(sim.state === 'play' ? sim.tone || 0 : 0, 'drone', sim.tone > 500 ? .015 : .05);
     if (prog && prefs.speed < 1 && !sim.pvp) sim.assisted = true;
     if (prog && sim.state !== 'play' && !ended && sim.endT > (QUICK ? .2 : T.endDelaySec)) finish();
@@ -541,7 +542,7 @@ async function boot() {
   input = new Input($('surface'), $('controls'), { key: onKey }); hud = new Hud(input);
   live = new Live({
     status: drawNet, change: drawNet,
-    words(who, ws) { const w = ws.map(wordAt); heard.push([who, w]); if (heard.length > 8) heard.shift(); if (ws.length === 1 && (app?.hear || screen === 'hub')) voice.say('@w:' + w[0], { mode: 'drop', gap: 5, stale: 2 }); if (app?.hear) app.hear(who, w); else if (screen === 'hub') toast(`${who} asked the oracle: “${[...new Set(w)].join(' ')}”`); },
+    words(who, ws) { const w = ws.map(wordAt); heard.push([who, w]); if (heard.length > 8) heard.shift(); const now = performance.now() / 1000; if ((app?.hear || screen === 'hub') && now - sharedAt > T.sharedWordGapSec && voice.say(wordsKey([...new Set(w)]), { mode: 'drop', stale: 3 })) sharedAt = now; if (app?.hear) app.hear(who, w); else if (screen === 'hub') toast(`${who} asked the oracle: “${[...new Set(w)].join(' ')}”`); },
     blaze: onBlaze, fire: k => hub?.setOffering(k), table: syncTable,
     sealed: (p, g) => g && toast(`${p.name} earned the ${g.title} seal`), waved: p => { if (screen === 'hub' && p.g === 0) toast(`${p.name} waves at you`); },
   });

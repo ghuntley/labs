@@ -20,7 +20,7 @@ E = {
 # Moses Comics: one direction per spoken line; "dir|spoken form" overrides the wording.
 COMICS = {
  1: ['coax', 'wry|I\'ll give it to the backup people.'],
- 2: ['desperate, then wistful and dreamy', 'excite|Hey, look! There\'s a snake! He\'s mine! I saw him first!'],
+ 2: ['weary, desperate pleading', 'grand and benevolent', 'excite|Hey, look! There\'s a snake! He\'s mine! I saw him first!'],
  4: ['awe', 'casual, suddenly remembering'],
  5: ['cmd|I want Hananiah and his twelve sons to lead the expedition.', 'nervous, correcting politely|He has three sons and a daughter.', 'casual, dismissive'],
  7: ['desperate and frantic|God! Life is worse than when we were slaves! What can we...', 'warm', 'frantic, still rushing|...do to win Your favor?', 'shock|Huh?!'],
@@ -79,6 +79,7 @@ PASSAGE_MOOD = 'ajtfcbtrww gmqscwmmht jjtfsawfwj ttfwkwwhwf jjhwkwwjbw hklawpjpp
 HUB = {'welcome': ('guide', 'warm, inviting'), 'back': ('guide', 'warm and pleased'), 'hall': ('guide', 'admiring, then amused'), 'oracle': ('guide', 'hushed, mysterious'),
  'altarLive': ('guide', 'warm'), 'altarSolo': ('guide', 'warm'), 'blaze': ('guide', 'triumph'), 'blazeLive': ('guide', 'triumph'), 'toured': ('guide', 'proud and delighted'),
  'help1': ('guide', 'fond, welcoming'), 'help2': ('guide', 'cheer'), 'ask': ('guide', 'hushed and intriguing')}
+GOD = {'meet': 'hushed, majestic and mysterious|And there I will meet with thee, from between the two cherubim.', 'greet': 'warm, solemn and majestic'}
 LORE = {'sea': 'admiring, stately', 'pillars': 'stately and proud'}
 TOUR = {'shell': 'inviting', 'oracle': 'hushed, intriguing', 'egypt': 'adventurous', 'library': 'warm', 'jukebox': 'fond', 'talons': 'exhilarated', 'varoom': 'excite',
  'demos': 'curious', 'wenceslas': 'tender', 'xcaliber': 'bold and thrilling', 'psalmody': 'encouraging', 'castle': 'spooky, playful'}

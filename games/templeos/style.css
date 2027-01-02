@@ -224,6 +224,7 @@ canvas.px { display: block; width: 100%; image-rendering: pixelated; background:
 .answer { min-height: 240px; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-shadow: 0 2px 10px #000; } .answer.in { animation: glow 1.2s ease-out; }
 .says { font: italic 1.2em var(--serif); color: var(--gold); } .answer .word { font: 600 clamp(2.6em, 8vw, 4.6em) var(--serif); color: #fff3cc; text-shadow: 0 0 30px rgba(255, 190, 80, .9), 0 2px 6px #000; margin: .1em 0; }
 .answer .words { font: 1.5em/1.6 var(--serif); color: #ffeab8; max-width: 30ch; } .answer .words span { display: inline-block; margin-right: .3em; animation: fade .6s backwards; }
+.answer .words span { transition: opacity .25s, color .15s; } .answer .words span.later { opacity: .5; } .answer .words span.now { color: #ffd060; text-shadow: 0 0 18px rgba(255, 170, 50, 1), 0 0 6px rgba(255, 220, 140, .9), 0 2px 6px #000; } .answer .greet { font: italic 1.5em/1.4 var(--serif); color: #fff0c4; margin: .3em 0; text-shadow: 0 0 20px rgba(255, 190, 80, .7), 0 2px 6px #000; }
 .answer canvas { width: min(360px, 80vw); margin-top: 10px; border: 2px solid var(--gold); } .answer blockquote { max-width: 36ch; font-size: 1.4em; }
 .latch { font: 1.3em var(--mono); color: var(--gold); letter-spacing: .15em; font-variant-numeric: tabular-nums; }
 .heard { list-style: none; padding: 0; margin: 0; font-size: .85em; color: var(--dim); }
@@ -244,7 +245,7 @@ code.notes { display: block; font: 13px/1.5 var(--mono); overflow-wrap: anywhere
 /* voices */
 #subs { width: fit-content; max-width: 100%; margin: 0 auto; padding: 6px 16px; border-radius: 8px; background: rgba(10, 8, 6, .8); text-align: center; font: max(1.15em, 2.3vh)/1.35 var(--serif); color: #fff6e0; pointer-events: none; }
 body > #subs { position: fixed; left: 0; right: 0; bottom: calc(var(--sb) + 10px); z-index: 30; max-width: min(720px, 94vw); }
-#subs b { color: var(--gold); font: 600 .72em var(--sans); text-transform: uppercase; letter-spacing: .1em; margin-right: .7em; } #subs b:empty { display: none; }
+#subs b { color: var(--gold); font: 600 .72em var(--sans); text-transform: uppercase; letter-spacing: .1em; margin-right: .7em; } #subs b:empty { display: none; } body[data-voice=god] #subs { color: #ffe9a8; text-shadow: 0 0 12px rgba(255, 180, 60, .6); }
 
 body.touch #subs { font-size: 1.02em; padding: 5px 12px; }
 

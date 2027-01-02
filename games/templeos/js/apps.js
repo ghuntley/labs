@@ -3,7 +3,8 @@ import { h, btn, setText, show, doldoc } from './dom.js';
 import { blit } from './screen.js';
 import { Shell, LESSONS, DIRS, isDir, subdirs, filesIn, join, target, noteFor, findFile } from '../core/shell.js';
 import { Oracle, VOCAB } from '../core/oracle.js';
-import { HUB, docParas, locate } from '../core/lines.js';
+import { HUB, GOD, docParas, locate, wordsKey } from '../core/lines.js';
+import { sungClip, LEAD } from '../core/sung.js';
 import { DC, doodle } from '../core/dc.js';
 import { esc } from '../core/doldoc.js';
 import { DOCS, SHELVES, docById } from '../core/docs.js';
@@ -52,7 +53,7 @@ function shell(ctx, root, arg) {
   const gfx = h('div', { class: 'term-gfx', hidden: true }), cv = h('canvas', { class: 'px' });
   const input = h('input', { id: 'term-in', type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'go', maxlength: 2000, 'aria-label': 'HolyC command', placeholder: 'Type HolyC, e.g. 2+2;' });
   const prompt = h('span', { class: 'prompt' }), ac = h('div', { class: 'ac' }), lessons = h('ol', { class: 'lessons' }), m = meter(ctx, 'shell', 'shell', 'lessons');
-  let pending = '', dirty = false, reply = null, hi = -1, dd = null, later = null;
+  let said = 0, pending = '', dirty = false, reply = null, hi = -1, dd = null, later = null;
   const on = { link: ctx.link, run: c => run(c), song: ctx.song };
   const flush = () => {
     if (!pending) return; if (pending.length > 30000) pending = '…\n' + pending.slice(-30000);
@@ -63,7 +64,7 @@ function shell(ctx, root, arg) {
     print: s => { pending += s; }, clear: () => { pending = ''; out.replaceChildren(); },
     open: (id, a) => { later = [id, a]; },
     draw: dc => { if (!dc) return show(gfx, false); if (gfx.firstChild !== cv || gfx.hidden) { dd = null; showGfx(cv); } dirty = true; },
-    snd: o => ctx.sound.ona(o), doodle: () => { dd = doodler(S.oracle); showGfx(dd.cv); }, word: ws => { ctx.live.ask(ws); if (ws.length === 1) ctx.voice?.say('@w:' + VOCAB[ws[0]]); }, passage: t => ctx.voice?.say(t), get voiced() { return !!ctx.voice?.on; },
+    snd: o => ctx.sound.ona(o), doodle: () => { dd = doodler(S.oracle); showGfx(dd.cv); }, word: ws => { ctx.live.ask(ws); ctx.voice?.say(wordsKey(ws.map(k => VOCAB[k])), { mode: said++ ? 'queue' : 'cut' }); }, passage: t => ctx.voice?.say(t, { mode: said++ ? 'queue' : 'cut' }),
   };
   const fresh = !kept; const S = kept ||= new Shell(io, Date.now() & 0xfffff); S.host = io;
   const mem = ctx.place?.shell;
@@ -76,7 +77,7 @@ function shell(ctx, root, arg) {
   function run(src) {
     if (R.busy) { if (reply) { const r = reply; reply = null; input.value = ''; io.print(esc(src) + '\n'); r(src); } return; }
     input.value = ''; hi = -1; ac.replaceChildren(); if (!src.trim()) return;
-    flush(); out.append(h('div', { class: 'echo' }, S.prompt + src)); S.oracle.press(now());
+    flush(); out.append(h('div', { class: 'echo' }, S.prompt + src)); S.oracle.press(now()); said = 0;
     R.start(S.run(src), r => {
       reply = null; prompt.textContent = S.prompt; input.placeholder = 'Type HolyC, e.g. 2+2;';
       if (!r) io.print('$RED$Break!$FG$\n');
@@ -87,7 +88,7 @@ function shell(ctx, root, arg) {
     });
     flush(); sync(); remember();
   }
-  const stopB = btn('Break', () => R.stop(), { id: 'term-stop', hidden: true });
+  const stopB = btn('Break', () => { R.stop(); if (said) ctx.voice?.stop(); }, { id: 'term-stop', hidden: true });
   const sync = () => show(stopB, R.busy);
   input.addEventListener('keydown', e => {
     if (e.key === 'Enter') { e.preventDefault(); run(input.value); }
@@ -133,7 +134,8 @@ const onButton = e => !!e.target.matches?.('button:focus-visible');
 function oracle(ctx, root, arg) {
   const O = ctx.oracle, m = meter(ctx, 'oracle', 'oracle', 'kinds of answer');
   const first = arg || ctx.place?.apps.oracle; let mode = ASKS.some(a => a[0] === first) ? first : 'word', dd = null, cx = 1;
-  const clock = h('div', { class: 'latch' }), ans = h('div', { class: 'answer', id: 'answer', 'aria-live': 'polite' }, h('p', { class: 'dim' }, HUB.ask));
+  const clock = h('div', { class: 'latch' }), ans = h('div', { class: 'answer', id: 'answer', 'aria-live': 'polite' }, ctx.voice?.on ? [h('div', { class: 'says' }, 'God says…'), h('p', { class: 'greet' }, GOD.greet)] : null, h('p', { class: 'dim' }, HUB.ask));
+  let lit = [], litKey = '';
   const heard = h('ul', { class: 'heard' });
   const tabs = h('div', { class: 'row chips', role: 'tablist' }, ASKS.map(([id, l, k]) => btn([l, k && !matchMedia('(pointer: coarse)').matches ? h('kbd', null, k) : null], () => { mode = id; mark(); ctx.sound.sfx('click'); }, { 'data-ask': id, role: 'tab' })));
   const opts = h('div', { class: 'row chips' }, h('span', { class: 'dim' }, 'Complexity'), ['Simple', 'Normal', 'Complex'].map((l, i) => btn(l, e => { cx = i; for (const b of opts.querySelectorAll('button')) b.classList.toggle('on', b === e.currentTarget); }, { class: i === 1 ? 'on' : '' })));
@@ -141,7 +143,8 @@ function oracle(ctx, root, arg) {
   function ask(k = mode) {
     mode = k; mark(); O.press(now()); dd = null; ctx.sound.stop(); ctx.voice?.stop(); ctx.sound.sfx('holy', .7); ctx.glory();
     const head = h('div', { class: 'says' }, 'God says…');
-    if (k === 'word' || k === 'words') { const ws = Array.from({ length: k === 'word' ? 1 : 17 }, () => (k === 'word' && ctx.voice?.on ? O.spokenIndex() : O.wordIndex())); if (k === 'word') ctx.voice?.say('@w:' + VOCAB[ws[0]]); ans.replaceChildren(head, h('p', { class: k }, ws.map((w, i) => h('span', { style: `animation-delay:${i * 60}ms` }, VOCAB[w] + ' ')))); ctx.live.ask(ws); }
+    lit = []; litKey = '';
+    if (k === 'word' || k === 'words') { const ws = Array.from({ length: k === 'word' ? 1 : 17 }, () => O.wordIndex()); litKey = wordsKey(ws.map(w => VOCAB[w])); ctx.voice?.say(litKey); lit = ws.map((w, i) => h('span', { style: `animation-delay:${i * 60}ms` }, VOCAB[w] + ' ')); ans.replaceChildren(head, h('p', { class: k }, lit)); ctx.live.ask(ws); }
     else if (k === 'passage') { const [r, t] = O.passage(); ctx.voice?.say(t); ans.replaceChildren(head, h('blockquote', null, t), h('cite', null, r)); }
     else if (k === 'song') { const s = O.song({ complexity: cx }); const play = () => ctx.sound.play(sequence([[s]], 2.5), { inst: 'harp' }); ans.replaceChildren(head, h('code', { class: 'notes' }, s), h('div', { class: 'row center' }, btn('▶ Again', play), btn('Edit in Psalmody', () => ctx.open('psalmody', s)))); play(); }
     else { dd = doodler(O); ans.replaceChildren(head, dd.cv); }
@@ -154,7 +157,10 @@ function oracle(ctx, root, arg) {
   root.append(h('div', { class: 'oracle-box scroll' }, m, tabs, opts, ans, h('div', { class: 'row center' }, clock, btn('OKAY', () => ask(), { id: 'okay', class: 'main big' })), heard));
   mark();
   return {
-    frame(dt) { setText(clock, (Math.floor(now()) % 2 ** 24).toString(16).toUpperCase().padStart(6, '0')); dd?.step(dt); },
+    frame(dt) {
+      setText(clock, (Math.floor(now()) % 2 ** 24).toString(16).toUpperCase().padStart(6, '0')); dd?.step(dt);
+      if (lit.length > 1) { const w = ctx.voice?.now === litKey ? ctx.voice.word : -1; lit.forEach((e, i) => { e.classList.toggle('now', i === w); e.classList.toggle('later', w >= 0 && i > w); }); }
+    },
     key(e) { if (e.key === 'F7') ask(e.shiftKey ? 'passage' : 'word'); else if (e.key === 'F6') ask(e.shiftKey ? 'doodle' : 'song'); else if ((e.key === ' ' || e.key === 'Enter') && !e.repeat && !onButton(e)) ask(); else return false; return true; },
     hear, where: () => mode, close() { ctx.sound.stop(); ctx.voice?.stop(); },
   };
@@ -237,7 +243,7 @@ function demos(ctx, root, arg) {
       q.addEventListener('keydown', e => { if (e.key === 'Enter') answer(); });
       const go = () => {
         R?.stop(); buf = ''; stale = true; show(g, false); show(qrow, false);
-        const S = new Shell({ print: put, clear: () => { buf = ''; stale = true; }, draw: dc => { if (dc) { show(g, true); stage.gfx = dc; } }, snd: o => ctx.sound.ona(o), open: (i, a) => { if (i !== 'editor') setTimeout(() => ctx.open(i, a)); } });
+        const S = new Shell({ print: put, clear: () => { buf = ''; stale = true; }, draw: dc => { if (dc) { show(g, true); stage.gfx = dc; } }, snd: o => ctx.sound.ona(o), open: (i, a) => { if (i !== 'editor') setTimeout(() => ctx.open(i, a)); }, word: ws => ctx.voice?.say(wordsKey(ws.map(k => VOCAB[k])), { mode: 'queue' }), passage: t => ctx.voice?.say(t, { mode: 'queue' }) });
         stage.gfx = null;
         R = new Runner(ctx, (k, c) => { cb = c; show(qrow, true); if (!ctx.touch) q.focus(); }); R.paint = () => { paint(); if (stage.gfx) blit(stage.gfx, g); };
         R.start(S.run(area.value), r => { if (!r) put('$RED$Break!$FG$'); paint(); });
@@ -255,7 +261,7 @@ function demos(ctx, root, arg) {
 const TUNE_NAMES = { castle: 'Castle Frankenstein', circletrace: 'CircleTrace', flapbat: 'FlapBat', rawhide: 'RawHide', squirt: 'Squirt', talons: 'Talons', thedead: 'TheDead', wenceslas: 'Wenceslas', zoneout: 'ZoneOut', span: 'Span', elephant: 'Elephant', waterfowl: 'To a Waterfowl', theme: 'TOSTheme', egypt: 'AfterEgypt', clouds: 'AfterEgypt: Clouds' };
 function jukebox(ctx, root, arg) {
   const m = meter(ctx, 'jukebox', 'hymns', 'hymns'), list = h('div'), title = h('h2'), meta = h('p', { class: 'dim' }), lyr = h('div', { class: 'lyrics' }), roll = h('canvas', { class: 'roll', width: 720, height: 200 }), reward = h('p', { class: 'reward' });
-  let cat = 'all', cur = null, tr = null, spans = [], auto = true, counted = false;
+  let cat = 'all', cur = null, tr = null, spans = [], auto = true, counted = false, owed = '', after = null;
   const ratings = ctx.prefs.ratings ||= {};
   const all = [...HYMNS.map((y, i) => ({ i, name: y[0], rating: y[1], cat: y[2], tempo: y[3], parts: y[4] })), ...Object.entries(SONGS).map(([k, [t, s]]) => ({ i: -1, name: TUNE_NAMES[k] || k, key: k, cat: 'games', tempo: t, parts: [[s]] }))];
   const shown = () => all.filter(s => (cat === 'all' ? s.i >= 0 : s.cat === cat));
@@ -264,30 +270,46 @@ function jukebox(ctx, root, arg) {
   const rate = h('div', { class: 'row rate' }, h('span', { class: 'dim' }, 'Rate'), Array.from({ length: 10 }, (_, i) => btn(String(i), () => vote(i), { 'data-r': i })));
   const playB = btn('▶ Play', () => (tr && !tr.done ? halt() : play(cur || shown()[0])), { id: 'jb-play', class: 'main' });
   const step = d => { const L = shown(); play(L[(L.indexOf(cur) + d + L.length) % L.length]); };
+  const sings = s => !!s && s.i >= 0 && ctx.prefs.sing !== false && !!ctx.voice?.on && !!sungClip(s.name);
   const markRate = () => { for (const b of rate.querySelectorAll('button')) b.classList.toggle('on', +b.dataset.r === ratings[cur.name]); };
-  function halt() { ctx.sound.stop(); tr = null; setText(playB, '▶ Play'); }
+  function halt() { ctx.sound.stop(); tr = null; after = null; owed = ''; delete roll.dataset.sung; setText(playB, '▶ Play'); }
   function count() { if (counted || !cur || cur.i < 0) return; counted = true; ctx.mark('jukebox', cur.i, goal(ctx, 'hymns'), 20); m.upd(); }
   function play(s) {
-    if (!s) return; ctx.voice?.stop(); cur = s; counted = false; const seq = sequence(s.parts, s.tempo); reward.textContent = '';
+    if (!s) return; ctx.voice?.stop(); cur = s; counted = false; owed = ''; after = null; delete roll.dataset.sung; const seq = sequence(s.parts, s.tempo); reward.textContent = '';
     title.textContent = s.name; meta.textContent = s.i >= 0 ? `Terry rated it ${s.rating}/10 · ${s.cat} · ${s.tempo} beats/s` : 'A tune from the games and demos';
+    const vocal = sings(s) && ctx.sound.B ? ctx.voice.song(s.name) : null;
+    const next = () => { count(); tr = null; after = null; delete roll.dataset.sung; setText(playB, '▶ Play'); if (auto) step(1); };
     spans = []; lyr.replaceChildren();
     for (const n of seq.notes) if (n.word) { const e = h('span', { class: n.god ? 'god' : '' }, n.word); spans.push([n.t, e]); lyr.append(e); }
     if (!spans.length) lyr.append(h('span', { class: 'dim on' }, 'No words. Just the tune.'));
     show(rate, s.i >= 0); markRate();
-    tr = ctx.sound.play(seq, { inst: ['flute', 'harp', 'reed', 'bell'][Math.max(0, s.i) % 4], onend: () => { count(); tr = null; setText(playB, '▶ Play'); if (auto) step(1); } });
+    tr = ctx.sound.play(seq, { inst: ['flute', 'harp', 'reed', 'bell'][Math.max(0, s.i) % 4], vocal, lead: LEAD,
+      onsing: () => { roll.dataset.sung = s.name; meta.textContent += ' · sung'; const L = shown(), n = L[(L.indexOf(s) + 1) % L.length]; if (auto && sings(n)) ctx.voice.song(n.name); },
+      onend: () => {
+        // God answers a high rating once the singing is over
+        if (!owed) return next();
+        count(); tr = null; delete roll.dataset.sung; setText(playB, '▶ Play'); after = next;
+        if (!ctx.voice?.say(owed, { done: () => { if (after === next) next(); } })) next();
+        owed = '';
+      } });
     setText(playB, '■ Stop'); drawList(); root.classList.remove('list'); roll.dataset.hymn = s.name;
   }
-  function vote(n) { if (!cur || cur.i < 0) return; ratings[cur.name] = n; ctx.savePrefs(); markRate(); ctx.oracle.press(now()); reward.textContent = n >= 7 ? `God says… ${ctx.oracle.words(5).join(' ')}` : `Noted: ${n}/10.`; ctx.sound.sfx('confirm'); count(); drawList(); }
+  function vote(n) { if (!cur || cur.i < 0) return; ratings[cur.name] = n; ctx.savePrefs(); markRate(); ctx.oracle.press(now()); const ws = n >= 7 ? ctx.oracle.words(5) : null; reward.textContent = ws ? `God says… ${ws.join(' ')}` : `Noted: ${n}/10.`; ctx.sound.sfx('confirm'); count(); drawList();
+    owed = '';
+    if (ws && tr && !tr.done && (tr.vox || tr.wait)) owed = wordsKey(ws);
+    else if (ws) { const k = after; if (!ctx.voice?.say(wordsKey(ws), { done: () => { if (k && after === k) k(); } }) && k) k(); }
+    else if (after) after(); }
   const autoB = btn('Autoplay', () => { auto = !auto; autoB.classList.toggle('on', auto); }, { class: 'on' });
   const spk = btn('PC speaker', () => { ctx.setPref('speaker', !ctx.prefs.speaker); spk.classList.toggle('on', !!ctx.prefs.speaker); if (tr && !tr.done) play(cur); }, { class: ctx.prefs.speaker ? 'on' : '' });
-  split(root, side(m, cats, list), main(h('div', { class: 'row bar' }, btn('☰ Hymns', () => root.classList.toggle('list'), { class: 'only-narrow' }), btn('◀◀', () => step(-1), { 'aria-label': 'Previous' }), playB, btn('▶▶', () => step(1), { 'aria-label': 'Next', id: 'jb-next' }), btn('Shuffle', () => { const L = shown(); play(L[Math.random() * L.length | 0]); }), autoB, spk), title, meta, roll, lyr, rate, reward));
+  const singB = btn('♪ Vocals', () => { ctx.setPref('sing', ctx.prefs.sing === false); singB.classList.toggle('on', ctx.prefs.sing); singB.setAttribute('aria-pressed', String(ctx.prefs.sing)); if (tr && !tr.done && sungClip(cur.name)) play(cur); }, { id: 'jb-sing', class: ctx.prefs.sing !== false ? 'on' : '', 'aria-pressed': String(ctx.prefs.sing !== false), hidden: !ctx.voice?.on });
+  split(root, side(m, cats, list), main(h('div', { class: 'row bar' }, btn('☰ Hymns', () => root.classList.toggle('list'), { class: 'only-narrow' }), btn('◀◀', () => step(-1), { 'aria-label': 'Previous' }), playB, btn('▶▶', () => step(1), { 'aria-label': 'Next', id: 'jb-next' }), btn('Shuffle', () => { const L = shown(); play(L[Math.random() * L.length | 0]); }), singB, autoB, spk), title, meta, roll, lyr, rate, reward));
   title.textContent = 'JukeBox'; meta.textContent = `${HYMNS.length} of Terry's hymns. Red words are God's replies. Rating a hymn highly earns a few words from the oracle.`; show(rate, false);
   drawList(); drawRoll(roll, null, 0);
   const first = arg && all.find(s => s.name === arg || s.key === arg); if (first) play(first);
-  else { const was = all.find(s => s.name === ctx.place?.apps.jukebox); if (was) { cur = was; title.textContent = was.name; drawList(); } }
+  else { const was = all.find(s => s.name === ctx.place?.apps.jukebox); if (was) { cur = was; title.textContent = was.name; drawList(); } const n = cur || shown()[0]; if (sings(n)) ctx.voice.song(n.name); }
   return {
     where: () => cur?.name || '',
-    frame() { if (!tr) return; const t = tr.time(); drawRoll(roll, tr.seq, t); for (const [at, e] of spans) e.classList.toggle('on', at <= t); if (t > Math.min(ctx.quick ? .5 : 4, tr.seq.len * .5)) count(); },
+    frame() { if (after && !ctx.voice?.busy) after(); if (!tr) return; const t = tr.time(); drawRoll(roll, tr.seq, t); for (const [at, e] of spans) e.classList.toggle('on', at <= t); if (t > Math.min(ctx.quick ? .5 : 4, tr.seq.len * .5)) count(); },
     key(e) { if (/^[0-9]$/.test(e.key)) vote(+e.key); else if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1); else if (e.key === ' ' && !onButton(e)) playB.click(); else return false; return true; },
     close: halt,
   };

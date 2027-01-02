@@ -28,3 +28,5 @@ export const the_title_screen_is_quiet = ok(u => u.screen !== 'title' || u.modal
 export const the_library_offers_narration = ok(u => u.app !== 'library' || /^(▶ Listen|■ Stop)$/.test(u.listen));
 export const continue_names_a_program = ok(u => !u.carry || /^Continue: .+/.test(u.carry));
 export const text_stays_at_the_edges = ok(u => !u.stray);
+export const only_the_chosen_hymn_is_sung = ok(u => !u.sung || (u.app === 'jukebox' && u.sung === u.hymn && u.singing === 'true'));
+export const one_oracle_word_is_lit_at_a_time = ok(u => u.lit <= 1 && (!u.lit || u.answer === 'words'));

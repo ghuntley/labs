@@ -3,7 +3,10 @@ import { loadSim, byId, PROGRAMS } from '../core/catalog.js';
 import { blankInput } from '../core/sim.js';
 import * as S from '../core/save.js';
 import { $, setText, show } from './dom.js';
-import { makeBus, playSfx, arrange, ambience } from './synth.js';
+import { makeBus, playSfx, arrange, ambience, hall, sungSpans } from './synth.js';
+import { HYMNS } from '../core/data/hymns.js';
+import { sungClip, LEAD } from '../core/sung.js';
+import { T } from '../core/tuning.js';
 import { songFor } from './audio.js';
 import { sequence } from '../core/music.js';
 import { CAST } from '../core/data/voice.js';
@@ -61,9 +64,21 @@ export async function trailer(G) {
     /** The recording of a line: {who, text, sec, pcm} with 16-bit stereo PCM at 44.1 kHz, base64. */
     async voice(text) {
       const l = G.voice.find(text); if (!l) return null;
-      const pack = await G.voice.load(l[0]), buf = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(pack.slice(l[1], l[1] + l[2]));
+      const buf = await G.voice.decode(l, new OfflineAudioContext(1, 1, 44100));
       const m = buf.getChannelData(0), o = new Float32Array(m.length * 2); for (let i = 0; i < m.length; i++) o[i * 2] = o[i * 2 + 1] = m[i];
       return { who: CAST[l[4]], text: l[5] || text, sec: buf.duration, pcm: b64(o) };
+    },
+    /** A hymn with its vocal, mixed as the JukeBox plays it. */
+    async hymn(name, sec, o = {}) {
+      const y = HYMNS.find(q => q[0] === name), c = sungClip(name); if (!y || !c) return null;
+      const buf = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await G.voice.bank.get(c)), from = o.from || 0;
+      return offline(sec, B => {
+        const bus = B.ctx.createGain(); bus.gain.value = 1.1; bus.connect(B.master);
+        const src = B.ctx.createBufferSource(), g = B.ctx.createGain(), s = B.ctx.createGain(); src.buffer = buf; g.gain.value = T.singGain; s.gain.value = T.singHall;
+        src.connect(g); g.connect(bus); g.connect(s); s.connect(hall(B, bus)); src.start(0, LEAD + from);
+        if (o.dry) return;
+        for (const e of arrange(sequence(y[4], y[3]), { inst: o.inst || 'harp', under: sungSpans(buf.getChannelData(0), buf.sampleRate, LEAD) })) if (e.t >= from && e.t - from < sec) e.play(B, B.master, e.t - from);
+      });
     },
     /** Show the subtitle of a line, or clear it. */
     sub(text) { const l = text && G.voice.find(text); G.showSub(l ? { who: CAST[l[4]], text: l[5] || text, sub: true } : null); },
