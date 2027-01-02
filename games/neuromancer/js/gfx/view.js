@@ -6,7 +6,7 @@ import { buildSet } from './sets.js';
 import { CourseView } from './course.js';
 import { Fx } from './fx.js';
 import { Stage, DECK_VOICES } from './stage.js';
-import { person, preload, lightPerson, dropPerson, arm, receiver, crowdFor, bodiesOf, trimCast } from './people.js';
+import { person, preload, lightPerson, dropPerson, arm, receiver, holdLine, crowdFor, bodiesOf, trimCast } from './people.js';
 import { instance } from './models.js';
 import { caster, makeLight } from './world/light.js';
 import { loadBody } from './actors.js';
@@ -271,7 +271,7 @@ export class View {
     const fighting = g.goal?.t === 'fight' && g.mode === 'play';
     let look = 0, lookP = 0;
     const phone = isMe && this.call;
-    if (phone) receiver(f);
+    if (phone) receiver(f, K.W.phone && Math.hypot(K.W.phone.cord.x - x, K.W.phone.cord.z - z) < 3 ? K.W.phone : null);
     if (!a.d && !talk && !fighting && !phone) {
       // listeners turn toward whoever is speaking; the player glances at what is in reach
       let o = null;
@@ -306,6 +306,7 @@ export class View {
     if (isMe) { const dc = Math.hypot(this.R.cam.position.x - x, this.R.cam.position.z - z); if (a.cloaked) target = 0.25; if (this.hideMe && this.talking) { target = 0; e.alpha = 0; } if (dc < 0.7 && !this.talking) target = Math.min(target, sat((dc - 0.3) / 0.4)); if (a.safe > 0 && a.st !== 'dash' && fighting && Math.floor(this.t * 16) % 2) target *= 0.6; }
     if (!(big && st.duelEnd)) e.alpha = this.snap ? target : damp(e.alpha, target, e.leaving ? 6 : 8, dt);
     f.u.uAlpha.value = e.alpha; f.root.visible = e.alpha > 0.03;
+    if (f.cord) holdLine(f);
     e.flash = Math.max(0, e.flash - dt * 8);
     if (a.d && a.st === 'wind') { const w = sat(a.stT / a.d.wind); f.u.uFlash.value.set(1, 0.25, 0.1, 0.3 + w * 0.9); }
     else f.u.uFlash.value.set(1, isMe ? 0.2 : 0.9, isMe ? 0.2 : 0.8, e.flash * this.opt.flash * (isMe ? 1 : T.hitFlash));
@@ -624,7 +625,7 @@ export class View {
       world: cv ? 'run:' + cv.c.id : K ? K.id + (K.v ? '-' + K.v : '') : '',
       tris: cv ? cv.group.children.length : K ? K.W.tris : 0,
       tex: W ? Math.ceil(W.bank.mb) : 0,
-      track: cv?.trackWhole ? (cv.trackWhole() ? 1 : -1) : 0,
+      track: cv?.trackWhole ? (cv.trackWhole() && (!cv.d.ground || cv.model?.userData.wheels?.length) ? 1 : -1) : 0,
       cast: cv ? (cv.craftId && !cv.kit.has('c_' + cv.craftId) ? -1 : cv.peers.size) : cast,
       sane: Number.isFinite(c.x + c.y + c.z + R.cam.quaternion.w) && (cv ? !K?.group.visible : !!K && W === K.W && K.group.visible) ? 1 : 0,
     };
