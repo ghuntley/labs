@@ -18,6 +18,7 @@ await g.brawl({
 ```
 Foe: `{ type, who, at, n, id, actor, hp, floor (0..1), boss, name, held, stats: { mps, dmg, … }, dmgMul }`. Types are `FOES`.
 Nobody dies: beaten foes are knocked out and stay on the ground unless `clear`. On normal and tough, foes are sturdier than their listed `hp`, carry committed blows through light hits and hit back after several in a row. Allow about 2.5 s per ordinary foe.
+Combos rotate through several strings of moves, an attack from a run opens with a charge, and the blow after a perfect dodge lands harder. The ogre lifts and hurls; the kung-fu style throws from the hip. The camera frames the pair trading blows from the side and waiting foes circle into view; `cam: { dist, fov, fixedYaw, autoTurn: false }` on `g.hero` overrides it.
 Breakable props (`breakable: true`) smash when hit. Props with `wield: 'chair'` can be grabbed and swung (`uses`).
 Fighters trade short voiced shouts between story lines; `barks: false` turns them off. `g.bark(actor, 'shrek_win')` plays one group from `play/lines/barks.js`.
 Events: `hurt {target, src, dmg, dir, heavy}`, `ko {target, src}`, `windup {actor, dur}`, `wave`, `foe`, `roar`.
@@ -64,3 +65,10 @@ For anything else write `g.minigame({...})`.
 
 ## Touching and carrying
 `await a.closeIn(b); a.touch('near', b, 'shoulder')` walks up and keeps a hand on someone. `a.clasp(b)` holds hands. `prop.carry(a)` puts a world prop in both hands. `donkey.attach(shrek, { hold: 'under' })` tucks a creature under one arm. Parts and options are in `anim/README.md`.
+
+## Light for a shot
+`g.cam.shot`, `frame`, `cover`, `orbit` and `drive` accept `light` and `subject` (an actor or a list). `g.talk(ids, { light })` and `light` on a line do the same for conversation coverage. `g.cam.light(desc, subject)` changes the shot in progress, which suits kit helpers that don't pass options on; `g.cam.light(desc, undefined, true)` sets a default for the rest of the scene. `false` turns shot lighting off. `gfx/README.md` describes what `desc` holds. Without `subject` the engine picks whoever the shot is about.
+The renderer receives `shot: { mode, kind, cine, subject, subjects, figure, figures, light, take }` in `R.render`. `mode` is `follow`, `stroll`, `shot`, `drive` or `lens`.
+
+## Speech
+Every spoken line carries `line.speech` (the whole track: `segs`, `words`, `beats`, `phrases`) and `line.lips` (this instant: coarticulated weights `w` for fourteen shapes, `jaw`, `loud`, `stress`, `pitch`, `round`, `wide`, `shut`). See `engine/speech.js`. `audio.speech(line)` may supply measured data and `audio.mouth(line)` may set `line.heard` to the playback time.

@@ -36,7 +36,7 @@ for (const id of ids) {
       let now = 0;
       for (let k = 0; k < per; k++) {
         const t = Math.max(0.8, len * (k + 0.4) / per), u = (k + 0.4) / per;
-        const st = await page.evaluate(async d => { const T = window.__TRAILER__; await T.skip(Math.max(0, d), Math.min(0.6, Math.max(0, d))); await T.step(1 / 60, 2); const g = T.app.g; return { ...T.state(), goal: g.ui.goal, line: g.line?.text, cine: g.cine }; }, t - now);
+        const st = await page.evaluate(async d => { const T = window.__TRAILER__; await T.skip(Math.max(0, d), Math.min(0.6, Math.max(0, d))); await T.step(1 / 60, 2); await T.converge(); const g = T.app.g; return { ...T.state(), goal: g.ui.goal, line: g.line?.text, cine: g.cine }; }, t - now);
         now = t; if (st.scene !== i) break;
         const file = `${String(i).padStart(2, '0')}-${sc.id}-${k}.jpg`;
         await page.screenshot({ path: `${dir}/${file}`, type: 'jpeg', quality: 85, timeout: 240000 });

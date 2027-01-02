@@ -19,7 +19,7 @@ export const sets = {
   'look-sunflowers': look('sunflowers', 'meadow_day', { terrain: { hills: { amp: 1.5, scale: 50, seed: 3 } } }),
   'look-farmland': look('farmland', 'meadow_day', { terrain: { hills: { amp: 1.5, scale: 50, seed: 3 } } }),
   'look-volcanic': look('volcanic', 'volcano', { terrain: { hills: { amp: 5, scale: 30, seed: 4 }, surface: 'stone' } }),
-  'look-crater': look('volcanic', 'lava', { terrain: { size: [260, 260], hills: { amp: 4, scale: 25, seed: 6 }, surface: 'stone', shapes: [{ flat: [0, 0, 8, 0], edge: 8 }, { flat: [0, 60, 34, -26], edge: 16 }, { path: [[0, -70], [0, 8]], width: 3 }] }, water: [{ kind: 'lava', y: -18, disc: [0, 60, 50] }] }),
+  'look-crater': { ...look('volcanic', 'lava', { terrain: { size: [260, 260], hills: { amp: 4, scale: 25, seed: 6 }, surface: 'stone', shapes: [{ flat: [0, 0, 8, 0], edge: 8 }, { flat: [0, 60, 34, -26], edge: 16 }, { path: [[0, -70], [0, 8]], width: 3 }] }, water: [{ kind: 'lava', y: -18, disc: [0, 60, 50] }] }), id: 'look-crater' },
   'look-waste': look('waste', 'overcast', { terrain: { hills: { amp: 4, scale: 35, seed: 9 }, surface: 'sand' } }),
 };
 export const models = {};

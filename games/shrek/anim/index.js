@@ -65,7 +65,7 @@ export async function createAnimator(R, lib) {
         update(dt, a, ctx) {
           real ||= fig.animate ? own() : ready() ? new Puppet(lib, fig, actor, R) : null;
           if (real) return real.update(dt, a, ctx);
-          fig.setFace?.({ [a.face]: a.faceW }); fig.setMouth?.(a.mouth, a.line?.viseme);
+          fig.setFace?.({ [a.face]: a.faceW }); fig.setMouth?.(a.mouth, a.line?.viseme, a.line?.lips || null);
         },
         reset() { real?.reset(); }, dispose() { real?.dispose(); },
       };
@@ -699,7 +699,7 @@ class Puppet {
       vis = this.vis; if (vis === 'M') open *= 0.2; else if (vis === 'rest') open *= 0.4;
     }
     if (!a.line && this.wantMouth > open) { open = this.wantMouth; vis = 'A'; }
-    fig.setMouth?.(open, open > 0.03 || a.line ? vis || 'A' : 'rest');
+    fig.setMouth?.(open, open > 0.03 || a.line ? vis || 'A' : 'rest', a.line?.lips || null);
     fig.setGaze?.(gp || null);
   }
 }

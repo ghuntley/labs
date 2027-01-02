@@ -45,7 +45,7 @@ export async function createRenderer(canvas, o = {}) {
   const tier0 = pickTier(o.tier);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: false, preserveDrawingBuffer: !!o.capture, powerPreference: 'high-performance' });
   const floatRT = renderer.extensions.has("EXT_color_buffer_float"), hdr = floatRT || renderer.extensions.has('EXT_color_buffer_half_float');
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.BasicShadowMap; renderer.shadowMap.autoUpdate = false; // plain depth, filtered in lighting.js and read by the volumetric pass
   renderer.info.autoReset = false;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, 16 / 9, 0.05, 3000);
   scene.fog = new THREE.Fog(0x808080, 10, 500);
