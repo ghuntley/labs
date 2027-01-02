@@ -14,6 +14,8 @@ export const M = {
   holdSec: 6, holdGainPerSec: 0.32, holdSlipPerSec: 0.16, holdSurgeEverySec: 1.8, holdSurgeSec: 0.7, holdSurgeMul: 2.6, holdWarnSec: 0.5, holdRangeM: 1.2,
   // making yourself heard over the music
   heardN: 3, heardFillPerSec: 0.75, heardZone: 0.24, heardMisses: 4, heardCoolSec: 0.6,
+  // the morning after
+  huntNagSec: 7, wrangleMaxSec: 16,
   // brawling in the background
   scuffleEverySec: 0.9,
 };

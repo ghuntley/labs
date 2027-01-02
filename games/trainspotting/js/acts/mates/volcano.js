@@ -7,7 +7,7 @@ import { disco } from './fx.js';
 
 const CLUB = { set: 'club', look: 'night', inside: 'club', amb: 'club', music: 'club', loud: true, place: 'The Volcano, Leith Walk',
   ins: { bake: [0.22, 0.38, 1.0], bakeI: 1.1, lamp: [1.0, 0.6, 0.3], lampI: 1.0, amb: 0.12, exp: 1.5 }, lookMod: { sat: 1.1, con: 1.1 }, grade: { grain: 0.2, haze: 0.12 } };
-const CROWD = ['clubber', 'clubber2', 'man3', 'clubber4', 'clubber3', 'woman3', 'gav', 'woman'];
+const CROWD = ['clubber', 'clubber2', 'man3', 'clubber4', 'clubber3', 'woman3', 'man', 'woman'];
 const GIRLS = { gail: ['gail_club', 'w1', 'idle'], lizzy: ['lizzy_club', 'w2', 'idle'] };
 
 // Dancing, with the friends taking turns to comment and the lights following how it goes.
@@ -197,7 +197,7 @@ export default chapter({ id: 'volcano', lines, games: { groove: Groove, heard: H
         show.slow = 1; show.k = 0.8; g.intensity = 0.15; g.music('drift');
         for (const p of L) p.remove();
         C1 = couple(g, tom, liz, 1.0, -0.5, 1.2); C2 = couple(g, spud, gail, -1.2, 1.2, 0.4); couple(g, sb, g.add('sbp', 'woman3', [0, 0], { extra: true }), -0.6, -2.6, 2.0);
-        [[2.8, 1.6], [-2.6, -1.0], [2.4, -3.0], [0.6, 3.0], [-2.8, -3.6]].slice(0, Math.max(2, Math.round(5 * (g.crowdK ?? 1)))).forEach(([x, z], i) => couple(g, g.add('ca' + i, ['clubber', 'man3', 'clubber3', 'gav', 'clubber'][i], [x, z], { extra: true }), g.add('cb' + i, ['clubber2', 'woman', 'clubber4', 'woman3', 'clubber2'][i], [x, z], { extra: true }), x, z, i * 1.3));
+        [[2.8, 1.6], [-2.6, -1.0], [2.4, -3.0], [0.6, 3.0], [-2.8, -3.6]].slice(0, Math.max(2, Math.round(5 * (g.crowdK ?? 1)))).forEach(([x, z], i) => couple(g, g.add('ca' + i, ['clubber', 'man3', 'clubber3', 'man', 'clubber'][i], [x, z], { extra: true }), g.add('cb' + i, ['clubber2', 'woman', 'clubber4', 'woman3', 'clubber2'][i], [x, z], { extra: true }), x, z, i * 1.3));
         beg.show(); pal.show(); beg.place([-2.4, 3.4, 0], 'arms'); pal.place([-1.6, 3.2, 0], 'listen'); face(beg, pal);
         me.place('edge', 'idle'); me.hold(g.flags.vodka ? 'whisky' : 'halfpint'); me.mood('wistful');
         g.cam(camAt([5.6, 1.8, 6.2], [0, 1.2, 0], 50));

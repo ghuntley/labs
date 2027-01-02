@@ -138,7 +138,7 @@ export function* over(g, ref, cam, o = {}) {
 // Lines with a shot chosen per line: cuts(g, 'block', [cam0, cam1, ...]).
 export function* cuts(g, ref, cams, o = {}) {
   const on_ = {};
-  g.lines(ref).forEach((_, i) => { const c = cams[i] ?? (o.cycle ? cams[i % cams.length] : null); on_[i] = () => { if (typeof c === 'function') c(); else if (c) g.cam(c); o.on?.[i]?.(); }; });
+  g.lines(ref).forEach((_, i) => { const c = cams[i] ?? (o.cycle ? cams[i % cams.length] : null); on_[i] = () => { if (typeof c === 'function') { const r = c(); if (r && r.mode) g.cam(r); } else if (c) g.cam(c); o.on?.[i]?.(); }; });
   yield g.say(ref, { cam: false, on: on_, gap: o.gap });
   if (!o.keep) g.autoCam();
 }
