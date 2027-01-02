@@ -142,7 +142,7 @@ def('balance', (P, t) => { const w = sin(t * 3.5), w2 = sin(t * 2.3); P.arm(L, 0
 // Cross-fade between successive variations of a pose.
 let ALT;
 function vary(P, t, every, fn, fade = 0.35) {
-  const i = Math.floor(t / every), w = (t - i * every) / fade;
+  const n = Math.floor(t / every), w = (t - n * every) / fade, i = n + 6000;
   if (w >= 1) return fn(P, i);
   ALT ||= new Pose(P.B); ALT.B = P.B; ALT.copy(P);
   fn(ALT, i - 1); fn(P, i); mix(P.v, ALT.v, P.v, ease(w));

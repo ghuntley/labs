@@ -78,13 +78,16 @@ export async function createView(canvas, o = {}) {
     const ctx = { V, R, THREE, root, def, variant: g.variant, g, q: R.q, opts: p };
     let S = {};
     try { if (def.view) S = (await (await def.view()).build(ctx)) || {}; else greybox(ctx); }
-    catch (e) { console.error(e); g.warn(`stage ${def.id} view failed: ${e.message}`); root.clear(); greybox(ctx); S = {}; }
+    catch (e) { if (V.root !== root) return; console.error(e); g.warn(`stage ${def.id} view failed: ${e.message}`); root.clear(); greybox(ctx); S = {}; }
+    // The player left while this stage was loading.
+    if (V.root !== root) { safe('dispose', () => S.dispose?.()); return; }
     V.stage = S;
     await Promise.all([...g.props.values()].map(addProp));
+    if (V.root !== root) return;
     await R.endStage(def, root);
   }
   async function addProp(pr) {
-    const home = V.root; let obj;
+    const home = V.root; let obj; if (!home) return;
     try {
       obj = await (V.stage?.props?.[pr.id] || V.stage?.prop?.(pr) || home.getObjectByName('prop_' + pr.id));
       if (!obj && pr.model) obj = await V.model(pr.model, pr);

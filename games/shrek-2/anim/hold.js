@@ -29,7 +29,7 @@ export function holdProp(P, s, id, c, m = 0) {
     case 'club': P.arm(s, o + 0.12, -0.55, 0.42 + sw).elbow(s, 0.5, -0.3, -1).wield(s, 0.1, 1, 0.25, 0, -0.2, 1).fist(s); break;
     case 'pole': P.arm(s, o + 0.15, -0.5, 0.35).elbow(s, 0.6, -0.2, -1).wield(s, 0.03, 1, 0.05 + m * 0.15, -0.2, 0, 1).fist(s); break;
     case 'staff':
-      if (id === 'cane') P.arm(s, o + 0.15, -0.62, 0.42 + sw * 2).elbow(s, 0.5, 0, -1).wield(s, 0.05, 1, -0.4, 0, 0.4, 1);
+      if (id === 'cane') P.arm(s, o + 0.1, -0.5, 0.5 + sw).elbow(s, 0.5, -0.3, -1).wield(s, 0.1 + sin(c.t * 3) * 0.15 * m, 0.65, -0.75, 0, 0.75, 0.65);
       else P.arm(s, o + 0.1, -0.5, 0.4).elbow(s, 0.6, -0.2, -1).wield(s, 0.1, 1, -0.1, -0.2, 0, 1);
       P.fist(s); break;
     case 'wand': P.arm(s, o + 0.1, -0.45, 0.5 + sw).elbow(s, 0.5, -0.5, -0.6).wield(s, 0.25, 0.8, 0.55, -0.2, -0.4, 1).grip(s, 0.8); break;
@@ -44,6 +44,10 @@ export function holdProp(P, s, id, c, m = 0) {
       if (id === 'crossbow') {
         P.mid(s, 0.6, -0.5, 0.2).elbow(s, 0.6, -0.5, -0.6).aim(s, -0.3, -0.3, 1, -1, 0, 0).fist(s);
         if (s < 0 && !c.propL) P.mid(1, -0.2, -0.62, 0.55).elbow(1, 0.5, -1, 0).aim(1, -0.5, 0, 1, 0, 1, 0).grip(1, 0.6);
+      } else if (id === 'megaphone') {
+        // Held up beside the chin while speaking, lowered otherwise.
+        const on = Math.min(1, c.life.talk || 0);
+        P.arm(s, o + 0.12 - on * 0.12, lerp(-0.7, -0.2, on), 0.4 + on * 0.15).elbow(s, 0.6, -0.6, -0.6).aim(s, 0.35 - on * 0.1, lerp(-0.35, 0.15, on), 1, -1, 0, 0).fist(s);
       } else P.arm(s, o + 0.05, -0.55, 0.45).elbow(s, 0.5, -0.4, -0.8).aim(s, -0.1, 0.2, 1, -1, 0, 0).fist(s);
       break;
     case 'read': P.mid(s, 0.6, -0.45, 0.42).elbow(s, 0.5, -0.6, -0.5).aim(s, -0.6, 0.5, 0.6, -0.3, 0.6, -0.7).grip(s, 0.4); break;

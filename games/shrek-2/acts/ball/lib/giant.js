@@ -1,8 +1,9 @@
 // Mongo: a 22 m gingerbread man with passengers on his shoulders.
 import { T } from './tuning.js';
+import * as K from './kit.js';
 import { HERO, npc, prop, flatDist, clamp } from './kit.js';
 
-export const GIANT = { kit: 'giant', speed: T.giantSpeedMul, cam: { dist: T.giantCamM, height: 15, shoulder: 0, pitch: -0.22, fov: 58 }, data: { radius: 3.2 } };
+export const GIANT = { kit: 'giant', speed: T.giantSpeedMul, cam: { dist: T.giantCamM, height: 15, shoulder: 0, pitch: -0.22, fov: 58 }, data: { radius: 3.2, seats: { shoulder_l: [-3.7, 15.3, 1], shoulder_r: [3.7, 15.3, 1] } } };
 
 // giant(g, at, { npc, look, riders, control }) -> { a, s, gi, face() }
 export function giant(g, at, o = {}) {
@@ -21,7 +22,11 @@ export function giant(g, at, o = {}) {
   });
   // Over-the-shoulder close shot of the riders.
   M.face = (who = M.s) => g.cam.shot({ pos: who.at(who === M.s ? 1.2 : -0.8, who === M.s ? 1.2 : 0.4, who === M.s ? 3.2 : 1.3), look: who, fov: 45 });
-  if (g.stageId === 'city') { g.world.enable('palm', false); g.world.enable('gate', false); }
+  if (g.stageId === 'city') {
+    g.world.enable('palm', false); g.world.enable('gate', false);
+    // Keep the lens over the street, clear of the rooftops.
+    if (!o.npc) g.every(dt => { const c = g.cam; if (c.mode !== 'follow' || g.player !== a) return; const off = K.angle(c.yaw - Math.PI); if (Math.abs(off) > 0.2) c.yaw = K.dampAngle(c.yaw, Math.PI + Math.sign(off) * 0.2, 6, dt); });
+  }
   return M;
 }
 

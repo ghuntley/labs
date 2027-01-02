@@ -9,9 +9,11 @@ const LYING = /^(lie|sleep|knocked_out|writhe)/, FALLEN = /collapse|faint|knockd
 
 // eye height, face forward, framing size of the head, half width, drop, and eye height above a seat; shares of height
 const BUILDS = {
-  ogre: [0.9, 0.13, 0.28, 0.26, 0.14, 0.56], fiona: [0.89, 0.07, 0.23, 0.17, 0.04, 0.48], puss: [0.85, 0.09, 0.46, 0.22, 0, 0.56],
-  godmother: [0.84, 0.07, 0.3, 0.24, 0.05, 0.52], gingy: [0.84, 0.07, 0.39, 0.2, 0.05, 0.58], pinocchio: [0.79, 0.09, 0.3, 0.16, 0.1, 0.42],
-  heavy: [0.89, 0.09, 0.23, 0.23, 0.12, 0.48], small: [0.84, 0.08, 0.32, 0.2, 0.1, 0.52], plain: [0.92, 0.06, 0.19, 0.17, 0.12, 0.45],
+  ogre: [0.9, 0.13, 0.28, 0.26, 0.14, 0.56], fiona: [0.89, 0.07, 0.23, 0.17, 0.04, 0.48], puss: [0.85, 0.09, 0.46, 0.22, -0.12, 0.56],
+  godmother: [0.86, 0.06, 0.26, 0.2, 0.05, 0.52], gingy: [0.84, 0.07, 0.39, 0.2, 0.05, 0.58], mongo: [0.84, 0.08, 0.33, 0.22, 0.05, 0.58],
+  pinocchio: [0.79, 0.09, 0.3, 0.16, 0.1, 0.42], wolf: [0.86, 0.11, 0.27, 0.17, 0.1, 0.46], pig: [0.81, 0.13, 0.42, 0.25, 0.05, 0.55],
+  mouse: [0.84, 0.1, 0.34, 0.2, 0.08, 0.52], dwarf: [0.86, 0.1, 0.29, 0.22, 0.1, 0.52], tiny: [0.91, 0.06, 0.2, 0.17, 0.12, 0.45],
+  heavy: [0.9, 0.08, 0.21, 0.21, 0.12, 0.48], small: [0.87, 0.08, 0.26, 0.17, 0.1, 0.48], plain: [0.91, 0.06, 0.19, 0.17, 0.12, 0.45],
 };
 // Proportions in metres: eye height, how far forward the face sits, framing size of the head, half width of the body.
 export function build(a) {
@@ -22,7 +24,7 @@ export function build(a) {
   }
   if (c === 'dragon') return { eye: h * (a.data.eye ?? 0.45), fwd: h * (a.data.eyeFwd ?? 0.75), face: h * 0.22, half: h * 0.25, drop: 0.15, custom: true, neck: true };
   if (a.rig === 'custom') return { eye: h * (a.data.eye ?? 0.75), fwd: h * (a.data.eyeFwd ?? 0.2), face: h * 0.7, half: h * 0.4, drop: 0.2, custom: true };
-  const [e, f, s, w, drop, sit] = BUILDS[c === 'shrek' && !human ? 'ogre' : c === 'fiona' && !human ? 'fiona' : c !== 'fiona' && BUILDS[c] ? c : BUILDS[b] ? b : 'plain'];
+  const [e, f, s, w, drop, sit] = BUILDS[c === 'shrek' && !human ? 'ogre' : c === 'fiona' && !human ? 'fiona' : c !== 'fiona' && BUILDS[c] ? c : BUILDS[b] && !human ? b : 'plain'];
   return { eye: h * e, fwd: h * f, face: h * s, half: h * w, drop, sit: h * sit };
 }
 
@@ -150,7 +152,7 @@ function sideOf(g, a, b, o) {
 }
 
 // Remember where the shot expects each face, so the view can settle it on the drawn body.
-function fitting(list, kind) {
+export function fitting(list, kind) {
   return { kind, live: true, fit: true, list: list.map(a => {
     const B = build(a), e = sub(eyes(a, B), a.pos), y0 = heading(a), loose = isDown(a) || isSeated(a) || !!a.mount || !!a.crouch || a.pose === 'shackled';
     return { a, face: B.face, loose, at: () => { const t = heading(a) - y0, c = Math.cos(t), n = Math.sin(t); return [a.pos[0] + e[0] * c + e[2] * n, a.pos[1] + e[1], a.pos[2] - e[0] * n + e[2] * c]; } };
@@ -278,6 +280,7 @@ export function pair(g, a, b, o = {}, list) {
     const pos = mix(look, want, Math.max(0.35, k));
     let cost = pen + Math.abs(t) * 0.8 + (1 - k) * 6 + (inside(g, pos) ? 3 : 0);
     for (const p of [e, f]) { if (room(g, p, pos) < dist(p, pos) - 0.05) cost += 3; cost += crowd(list, pos, p, skip).w * 3; }
+    if (Math.abs(angle(yawTo(a.pos, pos) - heading(a))) > 1.75 && o.angle === undefined) cost += 1.5;
     // Neither should hide the other.
     const sep = Math.abs(angle(yawTo(pos, e) - yawTo(pos, f))) * dist(pos, look); if (sep < (A.half + B.half) * 0.8) cost += 2;
     if (!best || cost < best.cost) best = { cost, pos, look, fov: clamp(fovFor(size, dist(pos, look)), 20, 72) };
