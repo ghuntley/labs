@@ -13,9 +13,13 @@ export const TUNE = {
   camDistM: 4.6, camHeightFrac: 0.82, camShoulderM: 0.35, camFovDeg: 55, camFollowRate: 12, camRadPerPx: 0.0028,
   camPitchMin: -1.15, camPitchMax: 0.75, camAutoTurnRate: 1.2, camAutoTurnDelaySec: 1.5,
   fightPitchRad: 0.13, fightBackM: 0.5, fightShoulderM: 1.1, fightTurnRate: 1.4, fightEaseRate: 2.5,
+  // gameplay camera that keeps a second character in view
+  watchTurnRate: 1.6, watchBackMul: 1.35, watchSideRad: 0.45, watchFovMaxDeg: 72, watchBias: 0.45,
   // walking-and-talking camera
-  strollCam: true, strollAfterSec: 0.8, strollMinM: 7, strollNearM: 9, strollSpanM: 4.5, strollGapM: 0.7, strollLingerSec: 4, strollCutSec: 9, strollFovDeg: 38, strollZoom: 1, strollBlur: 0.25,
+  strollCam: true, strollAfterSec: 0.8, strollMinM: 7, strollNearM: 9, strollSpanM: 4.5, strollGapM: 0.7, strollHallM: 30, strollLingerSec: 4, strollCutSec: 9, strollFovDeg: 38, strollZoom: 1, strollBlur: 0.25,
   strollLookRad: 0.6, strollLeaveSec: 0.6, talkLean: 0.3,
+  // the same camera for talk in one place, with ordinary steering
+  chatCam: true, chatAfterSec: 0.7, chatMinSec: 2.2, chatNearM: 6.5, chatFarM: 10, chatWanderM: 5, chatCutSec: 6, chatLingerSec: 1.5, chatSpanM: 7,
   // framed shots keep their subjects in view; walkers step round one another
   keepInFrame: true, keepInFrameRate: 4, avoidOthers: true, avoidLookM: 1.6, glanceInPlay: true,
   shakeDecayPerSec: 1.8, shakeMaxM: 0.14, shakeMaxRad: 0.03,

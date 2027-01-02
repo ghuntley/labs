@@ -91,7 +91,7 @@ export class Hud {
     const safe = fn => { c.save(); try { fn(); } catch (e) { if (!this.err) { this.err = e; console.error(e); } } c.restore(); };
     if (!g.cine && u.show && g.state === 'play') {
       for (const m of u.marks) safe(() => this.marker(c, g, m.at, w, h, 0.7));
-      if (u.mark) safe(() => this.marker(c, g, u.mark.at, w, h, g.cam.stroll?.active ? 0.9 : 1));
+      if (u.mark) safe(() => this.marker(c, g, u.mark.at, w, h, g.cam.stroll?.guided ? 0.9 : 1));
       for (const m of x.guests || []) safe(() => this.guest(c, g, m, w, h));
       if (g.sys?.fight && g.player) for (const f of g.sys.fighters) if (f.up && f.side === 'foe' && f.f?.st === 'windup') safe(() => this.threat(c, g, f, w, h));
     }
