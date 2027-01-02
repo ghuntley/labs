@@ -128,31 +128,36 @@ export function drape(S, path, centre, pad, closed = false, relax = 3) {
 }
 
 // Measurements of the baby held in front, in its own space. Defaults fit the shared baby model.
-export const BABY = { w: 0.085, back: -0.055, front: 0.122, chest: 0.085, low: 0.015, arm: 0.26, neck: 0.31, top: 0.47, head: -0.07 };
+// rim: where the hands rest over the front edge; knee: the top of the thighs.
+export const BABY = { w: 0.092, back: -0.063, front: 0.105, chest: 0.085, low: 0.03, arm: 0.278, neck: 0.324, top: 0.5, head: -0.075, rim: 0.238, knee: 0.13 };
 const measured = new WeakMap();
 export function measureBaby(root) {
   if (!/baby/.test(root.name)) return null;
   let mesh = null; root.traverse(o => { if (o.isSkinnedMesh && (!mesh || o.geometry.attributes.position.count > mesh.geometry.attributes.position.count)) mesh = o; });
   if (!mesh) return null;
   const g = mesh.geometry; if (measured.has(g)) return measured.get(g);
-  const bones = mesh.skeleton.bones, trunk = bones.map(b => /^(hips|spine|chest|pelvis|torso|body)/i.test(b.name)), head = bones.map(b => /^head/i.test(b.name));
+  const bones = mesh.skeleton.bones, trunk = bones.map(b => /^(hips|spine|chest|pelvis|torso|body)/i.test(b.name)), head = bones.map(b => /^head/i.test(b.name)), thigh = bones.map(b => /^thigh/i.test(b.name));
+  const hands = bones.filter(b => /^hand/i.test(b.name));
   const armB = bones.find(b => /arm.*l$|^l.*arm/i.test(b.name)), neckB = bones.find(b => /neck/i.test(b.name));
   if (!trunk.some(Boolean) || !armB || !neckB) { measured.set(g, BABY); return BABY; }
   root.updateMatrixWorld(true); mesh.skeleton.update();
   const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), v = new THREE.Vector3();
   const arm = armB.getWorldPosition(v).applyMatrix4(inv).y, neck = neckB.getWorldPosition(v).applyMatrix4(inv).y;
   const P = g.attributes.position, J = g.attributes.skinIndex, W = g.attributes.skinWeight, step = Math.max(1, Math.floor(P.count / 3000));
-  const m = { w: 0, back: 0, front: 0, chest: 0, low: 1, arm, neck, top: 0, head: 0 };
+  const m = { w: 0, back: 0, front: 0, chest: 0, low: 1, arm, neck, top: 0, head: 0, rim: arm - 0.05, knee: 0 };
+  // the lower hand, in case the other is waving
+  if (hands.length) m.rim = clamp(Math.min(...hands.map(b => b.getWorldPosition(v).applyMatrix4(inv).y)) - 0.012, arm - 0.07, arm - 0.02);
   for (let i = 0; i < P.count; i += step) {
     let bj = 0, bw = -1; for (let q = 0; q < 4; q++) { const w = W.getComponent(i, q); if (w > bw) { bw = w; bj = J.getComponent(i, q); } }
-    if (!trunk[bj] && !head[bj]) continue;
+    if (!trunk[bj] && !head[bj] && !thigh[bj]) continue;
     mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld).applyMatrix4(inv);
+    if (thigh[bj]) { m.knee = Math.max(m.knee, v.y); continue; }
     if (head[bj]) { m.top = Math.max(m.top, v.y); m.head = Math.min(m.head, v.z); continue; }
     m.low = Math.min(m.low, v.y); m.back = Math.min(m.back, v.z); m.front = Math.max(m.front, v.z);
     if (v.y < arm - 0.04) m.w = Math.max(m.w, Math.abs(v.x));
     if (Math.abs(v.y - (arm - 0.03)) < 0.02) m.chest = Math.max(m.chest, v.z);
   }
   const ok = m.w > 0.05 && m.w < 0.16 && m.front > 0.05 && m.front < 0.22 && arm > 0.15 && arm < 0.4 && m.chest > 0.03;
-  const out = ok ? { ...m, top: m.top || neck + 0.16, head: m.head || m.back } : BABY;
+  const out = ok ? { ...m, top: m.top || neck + 0.16, head: m.head || m.back, knee: clamp(m.knee || m.low + 0.09, m.low + 0.06, m.low + 0.12) } : BABY;
   measured.set(g, out); return out;
 }

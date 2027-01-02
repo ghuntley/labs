@@ -238,15 +238,14 @@ export function chestFit(F, mesh, baby = BABY) {
 function carrier(K, F, at, S) {
   const T = torso(F), k = F.k, [, cy, cz] = at, M = at.baby || BABY, tilt = at.tilt || 0, ct = Math.cos(tilt), st = Math.sin(tilt);
   const shY = F.J[B.upperArmL * 3 + 1], shX = F.J[B.upperArmL * 3], sk = [[B.upperChest, 1]];
-  const body = S ? follow(S, T) : T.skin;
   // baby space -> figure space
   const P = (x, y, z) => [x, cy + y * ct + z * st, cz - y * st + z * ct];
   const chestZ = (x, y) => (S && S.depth(x, y, 1, 0.03)) ?? T.face(x, y, 1, 0)[2];
   const H = M.arm, mid = (M.front + M.back) / 2, gap = 0.018;
   // half width and depths of the baby's trunk by height
   const prof = y => {
-    const u = clamp(y / H, 0, 1.2);
-    const w = M.w * mix(0.95, 1.05, smooth(0, 0.4, u)) * mix(1, 0.9, smooth(0.7, 1, u));
+    const u = clamp((y - M.low) / (H - M.low), 0, 1.2);
+    const w = M.w * 1.05 * mix(1, 0.9, smooth(0.7, 1, u));
     const f = mix(M.front * 0.8, M.front, smooth(0.15, 0.45, u)) - (M.front - M.chest) * smooth(0.55, 0.9, u);
     return [w + gap, f + gap, M.back - gap];
   };
@@ -255,9 +254,9 @@ function carrier(K, F, at, S) {
     return [sq(Math.sin(a)) * (w + grow), y, c + sq(Math.cos(a)) * d];
   };
   // top edge: high bib in front, dipped under the arms, rising again behind
-  const topAt = a => { const s = Math.abs(Math.sin(a)); return mix(H + 0.01, H - 0.08, smooth(0.55, 0.97, s)) + (Math.cos(a) < 0 ? 0.1 * smooth(0.95, 0.5, s) : 0); };
+  const topAt = a => { const s = Math.abs(Math.sin(a)); return mix(M.rim, Math.min(M.rim, H - 0.085), smooth(0.55, 0.97, s)) + (Math.cos(a) < 0 ? (H + 0.02 - M.rim) * smooth(0.95, 0.5, s) : 0); };
   // bottom edge: down between the legs, up over the thighs
-  const botAt = a => { const s = Math.abs(Math.sin(a)); return mix(M.low - 0.015, M.low + 0.07, smooth(0.35, 0.85, s)); };
+  const botAt = a => { const s = Math.abs(Math.sin(a)); return mix(M.low - 0.02, M.knee - 0.025, smooth(0.3, 0.8, s)); };
   const cols = 36, rows = 12, G = [];
   for (let r = 0; r <= rows; r++) {
     const t = r / rows, row = [];
@@ -284,28 +283,28 @@ function carrier(K, F, at, S) {
   for (let r = 0; r <= 6; r++) { const t = r / 6, row = []; for (let c = 0; c <= 8; c++) { const a = ((c / 8) * 2 - 1) * mix(0.5, 0.62, t), y = mix(botAt(a) + 0.05, topAt(a) - 0.03, t); row.push(P(...ring(a, y, 0.011 + 0.004 * Math.sin(t * Math.PI) * Math.cos(a * 2)))); } panel.push(row); }
   K.use('carrier3', sk).hull(panel, P(0, H * 0.5, mid));
   K.use('carrier2').tube([...panel[0], ...panel.slice(1).map(r => r[8]), ...panel[6].slice(0, 8).reverse(), ...panel.slice(1, 6).reverse().map(r => r[0])], 0.003, 4, true);
-  K.use('tab').box(P(0.03, H - 0.06, ring(0.3, H - 0.06, 0.016)[2]), [0.016, 0.009, 0.003], 0.4, [-tilt, 0.25, 0], 8);
+  K.use('tab').box(P(0.03, M.rim - 0.06, ring(0.3, M.rim - 0.06, 0.016)[2]), [0.016, 0.009, 0.003], 0.4, [-tilt, 0.25, 0], 8);
 
   // back pad between baby and chest
   const pad = [];
-  for (let r = 0; r <= 8; r++) { const t = r / 8, y = mix(M.low, M.neck + 0.01, t), row = []; for (let c = 0; c <= 8; c++) { const u = (c / 8) * 2 - 1, p = P(u * mix(0.1, 0.13, smooth(0, 0.6, t)), y, M.back - 0.012); p[2] = Math.max(chestZ(p[0], p[1]) + 0.012, mix(chestZ(p[0], p[1]) + 0.012, p[2], 1 - Math.abs(u) * 0.6)); row.push(p); } pad.push(row); }
+  for (let r = 0; r <= 8; r++) { const t = r / 8, y = mix(M.low, H, t), row = []; for (let c = 0; c <= 8; c++) { const u = (c / 8) * 2 - 1, p = P(u * mix(0.09, 0.115, smooth(0, 0.6, t)), y, M.back - 0.012); p[2] = Math.max(chestZ(p[0], p[1]) + 0.012, mix(chestZ(p[0], p[1]) + 0.012, p[2], 1 - Math.abs(u) * 0.6)); row.push(p); } pad.push(row); }
   K.use('carrier', sk).hull(pad, [0, cy + 0.15, S ? S.cz : T.cz], false, true);
 
   const beltY = Math.max(F.hip + 0.06 * k, cy + 0.03), x = clamp(shX * 0.62, 0.1, 0.14);
   for (const sg of [1, -1]) {
     // broad padded shoulder straps, crossing on the back
-    const start = P(sg * 0.1, M.neck - 0.02, M.back - 0.01);
-    const over = strapOver(T, F, sg, x, Math.min(start[1] + 0.03, shY - 0.04), beltY + 0.02, 0.012);
+    const start = P(sg * 0.09, H - 0.02, M.back - 0.01);
+    const over = strapOver(T, F, sg, x, Math.min(start[1], shY - 0.06), beltY + 0.02, 0.012);
     const path = [...over.slice(0, 7), T.face(sg * x * 0.7, shY - 0.1 * k, -1), T.face(0, mix(shY, beltY, 0.5), -1), T.face(-sg * x, beltY + 0.03, -1)];
     let d;
     if (S) d = band(K, S, T, F, path, 44, u => mix(0.034, 0.022, smooth(0.55, 0.8, u)), 0.009, 'carrier', false, sg > 0 ? 0.004 : 0.008);
     else { d = { P: curve(path, 36) }; K.use('carrier', T.skin).tube(d.P, 0.032, 8, false, 0.28, shoulderUp(T, F)); }
-    K.use('carrier', sk).tube(curve([P(sg * 0.1, H - 0.06, M.back - 0.012), start, d.P[1]], 6), 0.03, 8, false, 0.3, [0, 0.3, 1]);
+    K.use('carrier', sk).tube(curve([P(sg * 0.08, H - 0.1, M.back - 0.012), start, d.P[2]], 6), 0.026, 8, false, 0.3, [0, 0.3, 1]);
     // short straps from the bib, under the arms, back to the wearer's sides
-    const a = sg * 1.25, from = P(...ring(a, topAt(a) - 0.02, 0.004)), side = S ? [sg * (S.girth(from[1] - 0.02, 1.2) + 0.01), from[1] - 0.03, S.cz + 0.05] : T.on(sg * 1.2, from[1] - 0.03, 0.012);
-    const to = [sg * Math.max(Math.abs(from[0]) + 0.03, x + 0.02), from[1] - 0.01, 0]; to[2] = chestZ(to[0], to[1]) + 0.012;
-    K.use('strap', (px, py, pz) => (pz > to[2] + 0.03 ? sk : body(px, py, pz))).tube(curve([from, to, side], 10), 0.016, 6, false, 0.3, [sg, 0, 0.4]);
-    K.use('black', sk).box([mix(from[0], to[0], 0.5) + sg * 0.006, mix(from[1], to[1], 0.5), mix(from[2], to[2], 0.5)], [0.008, 0.02, 0.016], 0.4, null, 8);
+    const a = sg * 1.3, from = P(...ring(a, topAt(a) - 0.02, 0.002)), back = P(...ring(sg * 2.1, topAt(a) - 0.03, 0.004));
+    const to = [sg * (Math.abs(from[0]) + 0.025), from[1] - 0.02, 0]; to[2] = Math.min(back[2], chestZ(to[0], to[1]) + 0.01);
+    K.use('strap', sk).tube(curve([from, back, to], 8), 0.015, 6, false, 0.3, [sg, 0, 0.2]);
+    K.use('black', sk).box([back[0] + sg * 0.006, back[1], back[2]], [0.007, 0.019, 0.014], 0.4, null, 8);
   }
   // waist belt
   const belt = []; for (let i = 0; i < 16; i++) belt.push(T.on((i / 16) * Math.PI * 2, beltY, 0.01));
