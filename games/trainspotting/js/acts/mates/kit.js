@@ -16,6 +16,13 @@ export const M = {
   heardN: 3, heardFillPerSec: 0.75, heardZone: 0.24, heardMisses: 4, heardCoolSec: 0.6,
   // the morning after
   huntNagSec: 7, wrangleMaxSec: 16,
+  // herding three hungover men across a moor
+  herdMps: 3.0, herdRunMul: 1.45, herdFollowMps: 2.4, herdKeenMul: 1.35, herdKeenSec: 3.5, herdWillSec: 10, herdNearM: 5, herdFarM: 11, herdFarMul: 1.8, herdNearMul: 0.6,
+  herdFlagAt: 0.35, herdCallM: 8, herdBreath: 0.34, herdBreathPerSec: 0.16, herdCheer: 0.4, herdBogMul: 0.6, herdBogDrain: 2, herdPatienceSec: 80, herdSatDrain: 1.5, herdArriveM: 9, herdMaxSat: 2,
+  // building a tirade
+  rantPickSec: 9, rantWindowSec: 0.22, rantPerfectSec: 0.09, rantLeadSec: 1.5, rantBeatGapSec: 1.15, rantGain: 0.04, rantLoss: 0.05, rantQuick: 0.04,
+  // the train
+  trainMps: 11, trainPullSec: 9,
   // brawling in the background
   scuffleEverySec: 0.9,
 };

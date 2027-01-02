@@ -105,6 +105,15 @@ export const FORMS = {
   // ---- holding a partner in a slow dance
   hold(t) { return { level: true, over: { spine: [0.04, 0, S(t * 2) * 0.05] }, reach: both([[0.2, -0.12, 0.42], [1, -1, 0], [-0.6, 0, 0.8], [-1, 0, -0.3], 0.4]) }; },
   holdUp(t) { return { level: true, over: { spine: [0.04, 0, S(t * 2) * 0.05] }, reach: both([[0.16, 0.14, 0.42], [1, -1, 0], [-0.6, 0.1, 0.8], [0, -1, 0], 0.4]) }; },
+  // ---- one hand up, without much enthusiasm
+  vote(t, k) { return { reach: { R: [[-0.34, 0.36 + k * 0.1 + S(t * 2) * 0.01, 0.14], [-1, -0.6, 0], [-0.1, 1, 0.1], [0.2, 0, 1], 0.3] } }; },
+  // ---- holding forth. k: the force of the latest jab.
+  rant(t, k) { const a = S(t * 6) * 0.03; return { level: true, over: { spine: [0.08 + k * 0.14, -0.15 * k, 0], chest: [0.05, -0.1 * k, 0], head: [-0.05 - k * 0.08, 0, 0] },
+    reach: { L: [[0.2 + k * 0.22, -0.2 + k * 0.3 + a, 0.3 + k * 0.2], [1, -1, 0], [0.2 + k * 0.5, 0.3, 1], [-0.6, 0.6, 0.2], 0.5 - k * 0.3], R: [[-0.2, -0.25 + k * 0.15 - a, 0.28], [-1, -1, 0], [0.2, 0.2, 1], [1, 0, 0], 1.0] } }; },
+  // ---- arms spread to take in the view
+  behold(t) { return { over: { chest: [-0.12, 0, 0], head: [-0.12, 0, 0] }, reach: both([[0.55, 0.05 + S(t * 1.5) * 0.03, 0.3], [0.5, -1, -0.2], [0.8, 0.2, 0.6], [0, 0.6, 0.8], 0.2]) }; },
+  // ---- waving someone on over the shoulder
+  beckon(t) { const a = S(t * 10); return { reach: { R: [[-0.3, 0.35 + a * 0.06, 0.25 + a * 0.1], [-1, -0.6, 0], [0, 1, -0.3 * a], [0, 0, -1], 0.4] } }; },
   // ---- sprawled on the back, limbs flung out
   sprawl() { return { y: 0.13, lie: -H, full: { thighL: [-0.1, 0, 0.25], shinL: [0.3, 0, 0], thighR: [-0.5, 0, -0.2], shinR: [0.9, 0, 0], head: [0.1, 0.4, 0] }, reach: { L: [[0.6, 0.25, 0], [0.3, -1, 0], [1, 0.4, 0], [0, 0, 1], 0.4], R: [[-0.55, -0.15, 0.02], [-0.3, -1, 0], [-1, -0.3, 0], [0, 0, 1], 0.4] } }; },
   // ---- lying back with hands behind the head
