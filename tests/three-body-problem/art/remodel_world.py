@@ -163,7 +163,7 @@ def dish_plain(m, R, depth):
 
 @model(lod=.15)
 def lorry(m):  # a long-nosed army truck of the 1950s pattern
-    from vehicles import tyre
+    from vehicles import cheap_tyre
     G = 'olive'
     for s in (1, -1): m.box('dark', (s * .45, .85, .2), (.12, .25, 8.2), .01, seg=1)
     for z in (-3.5, -1, 1.5, 3.8): m.box('dark', (0, .85, z), (1, .15, .12), 0)
@@ -180,10 +180,10 @@ def lorry(m):  # a long-nosed army truck of the 1950s pattern
     cx = np.cos(A); cy = np.sin(A)
     X = 1.2 * np.sign(cx) * np.abs(cx) ** .5 * (1 - sag); Y = 1.72 + 1.0 * np.abs(cy) ** .6 - sag
     P = np.stack([X, Y, Z], -1); P[..., 1] += nz(P, 1.5, 3) * .02
-    surf(m, 'army', P[:, ::-1], two=True, smooth=80)
-    m.mesh('army2', [tuple(p) for p in P[-1]], [tuple(range(15))], two=True, smooth=0)
-    m.mesh('void', [(p[0] * .97, p[1], -3.3) for p in P[0]], [tuple(range(15))], two=True, smooth=0)
-    m.cyl('army', (-.9, 2.55, -3.82), (.9, 2.55, -3.82), .1, n=8)
+    surf(m, 'canvas', P[:, ::-1], two=True, smooth=80, tint=np.broadcast_to(np.array([.2, .24, .15]), P.shape) * (.85 + .3 * nz(P, 1.2, 5) + .15 * cy)[:, ::-1, None])
+    m.mesh('canvas', [(0, 1.72, 1.5)] + [tuple(p) for p in P[-1]], [(0, i + 1, i + 2) for i in range(14)], two=True, smooth=0, tint=(.16, .19, .12))
+    m.mesh('void', [(0, 1.3, -3.3)] + [(p[0] * .97, p[1], -3.3) for p in P[0]], [(0, i + 1, i + 2) for i in range(14)], two=True, smooth=0)
+    m.tint(m.cyl('canvas', (-.9, 2.55, -3.82), (.9, 2.55, -3.82), .1, n=8), (.2, .24, .15))
     # cab
     m.extrude(G, [(1.7, 1.0), (3.05, 1.0), (3.05, 1.75), (2.9, 2.4), (2.75, 2.52), (1.85, 2.52), (1.7, 2.4)], 2.1, bevel=.08, seg=2)
     for s in (1, -1):
@@ -203,7 +203,7 @@ def lorry(m):  # a long-nosed army truck of the 1950s pattern
         arc = [(s * .95, .55 + math.sin(t) * .72, 3.55 + math.cos(t) * .75) for t in np.linspace(.1, math.pi - .1, 12)]
         sweep(m, G, arc, [(-.02, -.28), (.02, -.28), (.03, .28), (-.02, .28)], up=(1, 0, 0))
         m.cyl(G, (s * .85, 1.42, 3.95), (s * .85, 1.42, 4.15), .14, n=14); m.cyl('lampoff', (s * .85, 1.42, 4.15), (s * .85, 1.42, 4.17), .11, n=14)
-        for z in (3.55, -1.6, -2.9): tyre(m, (s * 1.02, .52, z), .52, .36, s, G, 6, 20)
+        for z in (3.55, -1.6, -2.9): cheap_tyre(m, (s * 1.02, .52, z), .52, .36, s, G, 20)
     for z in (3.55, -1.6, -2.9): m.cyl('dark', (-1, .52, z), (1, .52, z), .07, n=6)
     m.cyl('army2', (-.85, .85, .8), (-.85, .85, 1.5), .25, n=12)
 
@@ -229,98 +229,16 @@ class Strands:
         return m.mesh(mat, self.V, self.F, tint=np.array(self.T), smooth=0, wear=0, **k)
 
 
-def face_out(S, start, centre):
-    """Turn the faces added since `start` away from a vertical axis."""
-    for i in range(start, len(S.F)):
-        f = S.F[i]; a, b, c = (S.V[j] for j in f[:3]); n = np.cross(b - a, c - a); d = a - centre; d[1] = 0
-        if n @ d < 0: S.F[i] = f[::-1]
-
-
-@model(lod=.3)
-def haystack(m):  # straw ricked around a pole in overlapping courses, combed down and roped
-    rr = random.Random(8)
-    prof = spline([(1.22, -.04), (1.36, .4), (1.4, .9), (1.28, 1.5), (1.0, 2.05), (.6, 2.5), (.25, 2.78), (.04, 2.9)], 4)
-    rad = lambda y: np.interp(y, prof[:, 1], prof[:, 0])
-    def lump(a, y): return 1 + .045 * np.sin(a * 3 + y * 1.3) + .03 * np.sin(a * 5 - y * 2.1 + 1) + .02 * np.sin(a * 11 + y * 4)
-    n = 40; a = np.linspace(0, TAU, n, endpoint=False)
-    A, Y = np.meshgrid(a, prof[:, 1]); R = rad(Y) * lump(A, Y) * .97
-    P = np.stack([np.sin(A) * R, Y, np.cos(A) * R], -1)
-    surf(m, 'hay2', P, wrap=True, tint=.55 + .35 * ss(0, 1.5, Y), smooth=80, grain=1, wear=0)
-    # courses, each hanging over the one below
-    S = Strands()
-    courses = [(.05, .75), (.55, 1.25), (1.05, 1.75), (1.55, 2.2), (2.0, 2.6), (2.4, 2.9)]
-    for j, (y0, y1) in enumerate(courses):
-        rows = np.linspace(0, 1, 5); T, A = np.meshgrid(rows, a, indexing='ij')
-        rag = np.array([rr.uniform(-.07, .07) for _ in a])[None, :]
-        Y = np.minimum(y0 + (y1 - y0) * T + rag * (1 - T), 2.9)
-        out = .09 * (1 - T) ** 1.3 * (1 - .5 * j / 6) - .01 * T
-        R = rad(Y) * lump(A, Y) + out + .02 * np.sin(A * 17 + j)
-        P = np.stack([np.sin(A) * R, Y, np.cos(A) * R], -1)
-        tone = (1.12 - .55 * T ** .8) * (.75 + .25 * ss(0, 1.2, Y)) * (1 + .12 * np.sin(A * 7 + j * 2))
-        surf(m, 'hay', P, wrap=True, tint=tone, smooth=80, grain=1, wear=0)
-        # loose ends along the hem
-        for i in range(int(150 * (1 - j / 9))):
-            b = rr.uniform(0, TAU); y = y0 + rr.uniform(.1, .4); L = rr.uniform(.25, .5); d = np.array([math.sin(b), 0, math.cos(b)]); side = np.array([d[2], 0, -d[0]])
-            pts = []
-            for k in (0, .5, 1):
-                yy = max(.0, y - L * k); r = rad(yy) * lump(b, yy) + .06 + .08 * k
-                pts.append(d * r + side * rr.uniform(-.03, .03) + (0, yy, 0))
-            s0 = len(S.F); g = rr.uniform(.85, 1.2); S.blade(pts, rr.uniform(.012, .022), side, g * .8, g * 1.1); face_out(S, s0, np.zeros(3))
-    # straw fallen about the foot
-    for i in range(90):
-        b = rr.uniform(0, TAU); r = rr.uniform(1.2, 1.5); c = np.array([math.sin(b) * r, .015 + rr.uniform(0, .03), math.cos(b) * r]); q = rr.uniform(0, TAU); d = np.array([math.sin(q), 0, math.cos(q)]) * .14
-        S.blade([c - d, c, c + d], .012, (-d[2] / .14, 0, d[0] / .14), .8, 1.0)
-    with fine(m): S.done(m, 'hay', grain=1)
-    # ropes over the crown, weighted with bricks
-    for i in range(4):
-        b = i / 4 * TAU + .4; d = np.array([math.sin(b), 0, math.cos(b)])
-        pts = [d * (rad(y) * lump(b, y) + .07) + (0, y, 0) for y in np.linspace(2.75, 1.3, 9)]
-        sweep(m, 'rope', pts, circle(.014, 4), caps=False)
-        e = pts[-1]; m.box('terracotta', e - (0, .1, 0), (.22, .11, .1), .01, rot=(0, math.degrees(b), 8), seg=1)
-    m.ring('rope', (0, 2.72, 0), .36, .025, n=16, k=4)
-    m.cyl('timber2', (0, 2.6, 0), (.03, 3.15, .01), .045, .035, 7)
-
-
-@model(ao=0)
-def wheat(m):  # a clump of ripe wheat, repeated by the hundred: stay under 400 triangles
-    rr = random.Random(9); S = Strands(); E = Strands()
-    def ear(base, d, L, tone):
-        # a spindle of six faces, kinked to suggest grains
-        d = d / np.linalg.norm(d); u = np.cross(d, (0, 0, 1.)); u /= np.linalg.norm(u); v = np.cross(d, u); o = len(E.V)
-        E.V.append(base); E.T.append(tone * .7)
-        for k, (t, r) in enumerate(((.35, .02), (.75, .016))):
-            c = base + d * L * t + np.array([d[0], 0, d[2]]) * .03 * t
-            for i in range(3):
-                q = i / 3 * TAU + k * .9; E.V.append(c + (u * math.cos(q) + v * math.sin(q)) * r); E.T.append(tone * (.85 + .25 * k))
-        E.V.append(base + d * L * 1.25 + np.array([d[0], 0, d[2]]) * .05); E.T.append(tone * 1.2)
-        F = []
-        for i in range(3):
-            a, b = o + 1 + i, o + 1 + (i + 1) % 3
-            F += [(o, b, a), (a, b, b + 3, a + 3), (a + 3, b + 3, o + 7)]
-        E.F += F
-    for i in range(13):
-        ang = i * 2.4; r = .34 * math.sqrt((i + .5) / 13); x, z = math.cos(ang) * r - .05, math.sin(ang) * r * .85
-        h = rr.uniform(.74, .94); lean = np.array([math.cos(ang), 0, math.sin(ang)]) * rr.uniform(.06, .14); side = np.array([-math.sin(ang + .7), 0, math.cos(ang + .7)])
-        b = np.array([x, 0, z]); top = b + lean + (0, h, 0); mid = b + lean * .35 + (0, h * .55, 0)
-        tone = rr.uniform(.85, 1.15)
-        S.blade([b, mid, top], .009, side, .45 * tone, tone, two=True)
-        if i % 2 == 0:
-            q = ang + 1.3; o = np.array([math.cos(q), 0, math.sin(q)]); s0 = b + lean * .2 + (0, h * .4, 0)
-            S.blade([s0, s0 + o * .1 + (0, .16, 0), s0 + o * .2 + (0, .1, 0)], .014, (-o[2], 0, o[0]), .6, .95, two=True)
-        ear(top - (0, .02, 0), lean * 3.5 + (0, 1, 0), .13, tone)
-    S.done(m, 'stalk', grain=1); m.mesh('ear', E.V, E.F, tint=np.array(E.T), smooth=180, recalc=True, wear=0, grain=1)
-
-
 def block(m, mat, a0, a1, r0, r1, y0, y1, seed, tone=1, seg=3):
     """One curved, roughly dressed stone of a round wall."""
-    rr = random.Random(seed); b = .025; da = b / r1
+    rr = random.Random(seed); b = .03; da = b / r1
     def ring(ins, y, grow=0):
         A = np.linspace(a0 + ins / r1, a1 - ins / r1, seg + 1)
         o = [(math.sin(t) * (r1 - ins + grow), y, math.cos(t) * (r1 - ins + grow)) for t in A]
         i = [(math.sin(t) * (r0 + ins), y, math.cos(t) * (r0 + ins)) for t in A[::-1]]
         return o + i
     R = np.array([ring(b, y0), ring(0, y0 + b), ring(0, (y0 + y1) / 2, .012), ring(0, y1 - b), ring(b, y1)])
-    R = R + nz(R, 6, seed)[..., None] * np.array([.008, .006, .008])
+    R = R + np.stack([nz(R, 5, seed), nz(R, 5, seed + 50), nz(R, 5, seed + 90)], -1) * np.array([.02, .012, .02])
     return surf(m, mat, R, wrap=True, caps=True, recalc=True, smooth=50, tint=tone)
 
 
@@ -336,12 +254,13 @@ def bucket_(m, c, r=.13, h=.26, mat='timber', water=True):
 def well(m):  # a village well of dressed stone with a windlass and a tiled roof
     rr = random.Random(3)
     revolve(m, 'soil', [(.86, 0), (.86, .7), (.72, .7), (.72, 0)], n=20)
+    ys = [0, .2, .36, .55, .7]
     for j in range(4):
-        n = 11; y = j * .175
+        n = 10 + j % 2; w = np.array([rr.uniform(.6, 1.5) for _ in range(n)]); e = np.concatenate([[0], np.cumsum(w / w.sum() * TAU)]) + rr.uniform(0, 1)
         for i in range(n):
-            a = (i + .5 * (j % 2)) / n * TAU
-            g = rr.uniform(.75, 1.15) * (.8 + .08 * j); tone = (g * .85, g * 1.0, g * .75) if j == 0 and rr.random() < .6 else g
-            block(m, 'fieldstone', a + .006, a + TAU / n - .006, .7, .89 + rr.uniform(-.01, .015), y + .004, y + .172, j * 20 + i, tone)
+            g = rr.uniform(.7, 1.15) * (.75 + .08 * j); warm = rr.uniform(-.08, .1)
+            tone = (g * .8, g * 1.0, g * .65) if j < 2 and rr.random() < .4 else (g * (1 + warm), g, g * (1 - warm))
+            block(m, 'fieldstone', e[i] + .008, e[i + 1] - .008, .7, .89 + rr.uniform(-.015, .02), ys[j] + .006, ys[j + 1] - .004, j * 20 + i, tone)
     for i in range(8):
         a = i / 8 * TAU; block(m, 'fieldstone', a + .005, a + TAU / 8 - .005, .68, .95, .7, .8, 100 + i, rr.uniform(1.05, 1.25), 4)
     revolve(m, 'fieldstone', [(.71, .72), (.71, .1)], n=20, tint=.4)
@@ -369,7 +288,7 @@ def well(m):  # a village well of dressed stone with a windlass and a tiled roof
     for d in (1, -1):
         for x in np.linspace(-1.08, 1.08, 8): rod(m, 'timber2', (x, 2.58, 0), (x, 2.1, d * .86), .05, .06)
         with at(m, 0, 2.38, d * .43, rx=d * 29):
-            m.box('timber', (0, 0, 0), (2.3, .03, 1.02), 0)
+            m.tint(m.box('fieldstone', (0, 0, 0), (2.3, .03, 1.02), 0), .35)
             for i in range(13):
                 x = -1.08 + i * .18
                 sweep(m, 'fieldstone', [(x, .03, -.5), (x, .03, .52)], [(.06, 0), (.045, .045), (0, .06), (-.045, .045), (-.06, 0)], tint=rr.uniform(.42, .55), smooth=70)
@@ -413,16 +332,29 @@ def cart(m):  # a two-wheeled handcart, bed at .84
     m.cyl('castiron', (-.85, .55, 0), (.85, .55, 0), .03, n=8)
 
 
-@model(ao=.4)
+@model(ao=.5, lod=.15)
 def stump(m):  # cut flat at .62; a book rests on one of these
-    n = 15; a = np.linspace(0, TAU, n, endpoint=False); ys = np.array([-.1, .05, .2, .4, .6, .62])
-    A, Y = np.meshgrid(a, ys); flare = (1 - ss(-.1, .45, Y)) ** 1.5
-    root = (np.cos(A * 5) * .5 + .5) ** 2
-    R = .4 + .08 * (1 - ss(0, .6, Y)) + flare * (.05 + .22 * root) + .012 * np.sin(A * 7)
-    R = np.where(Y > .61, .375, R)
+    rr = random.Random(4); n = 36; a = np.linspace(0, TAU, n, endpoint=False)
+    ys = np.array([-.11, -.02, .06, .14, .22, .3, .4, .5, .58, .605, .62])
+    A, Y = np.meshgrid(a, ys); flare = (1 - ss(-.1, .5, Y)) ** 1.4
+    roots = np.zeros_like(A)
+    for k in range(6):
+        c = k / 6 * TAU + rr.uniform(-.3, .3); d = np.angle(np.exp(1j * (A - c)))
+        roots += rr.uniform(.7, 1.1) * np.exp(-(d / (.22 + .1 * (1 - flare))) ** 2)
+    R = .4 + .05 * (1 - ss(0, .6, Y)) + flare * (.03 + .17 * roots)
+    P0 = np.stack([np.sin(A) * R, Y, np.cos(A) * R], -1)
+    fur = nz(P0 * [5, .8, 5], 1, 3); R = R + fur * .03 * (1 - ss(.55, .62, Y))
+    R = np.where(Y > .615, .385, R)
     P = np.stack([np.sin(A) * R, Y, np.cos(A) * R], -1)
-    surf(m, 'bark', P, wrap=True, tint=.7 + .5 * ss(-.1, .6, Y), smooth=80, grain=1)
-    m.decal('endgrain', (0, .62, 0), .77, .77, '+y', n=15, lift=0)
+    moss = ss(.1, .4, nz(P, 3, 8)) * (1 - ss(.1, .45, Y))
+    t = (.75 + .45 * ss(-.1, .6, Y) + fur * .4)[..., None] * (1 - moss[..., None] * np.array([.3, -.25, .45]))
+    surf(m, 'bark', P, wrap=True, tint=t, smooth=80, grain=1, wear=0)
+    m.tint(m.decal('endgrain', (0, .62, 0), .79, .79, '+y', n=36, lift=0, sub=(.06, .06, .94, .94)), (.62, .58, .55))
+    with fine(m):
+        # sawdust and chips
+        for i in range(14):
+            b = rr.uniform(0, TAU); d = rr.uniform(.5, .68)
+            m.box('endgrain', (math.sin(b) * d, .01, math.cos(b) * d), (.06, .015, .03), 0, rot=(rr.uniform(-20, 20), rr.uniform(0, 180), 0))
 
 
 def log_(m, a, b, r0, r1, seed, n=10, seg=4, tone=1.0, ends=(1, 1)):
@@ -439,23 +371,6 @@ def log_(m, a, b, r0, r1, seed, n=10, seg=4, tone=1.0, ends=(1, 1)):
         F = [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)]
         if sg < 0: F = [f[::-1] for f in F]
         m.mesh('decal', V, F, uv, 'endgrain', smooth=0, tint=tone)
-
-
-@model(lod=.3)
-def logpile(m):
-    rr = random.Random(11)
-    for j in range(4):
-        for i in range(6 - j):
-            x = (i - (5 - j) / 2) * .42; y = .2 + j * .36; r = rr.uniform(.18, .21); o = rr.uniform(-.15, .15)
-            flip = rr.random() < .5; r0, r1 = (r, r * .88) if flip else (r * .88, r)
-            log_(m, (x, y, -2.4 + o), (x + rr.uniform(-.02, .02), y, 2.4 + o), r0, r1, i + j * 7, 10, 5, rr.uniform(.8, 1.2))
-            if j == 3 or i in (0, 5 - j):
-                with fine(m):
-                    z = rr.uniform(-1.8, 1.8); q = rr.uniform(-1, 1); d = np.array([math.sin(q), math.cos(q), .2])
-                    c = np.array([x, y, z]); m.cyl('bark', c + d * .15, c + d * .27, .04, .03, 5)
-    for z in (-1.6, 1.6):
-        m.box('timber2', (0, .04, z), (2.6, .08, .16), 0)
-        for s in (1, -1): m.cyl('timber2', (s * 1.28, 0, z), (s * 1.3, .8, z), .05, .04, 6)
 
 
 @model(lod=.5)
@@ -475,7 +390,7 @@ def trunk(m):  # a felled larch lying along z, its needles turning gold
             q = d * .6 + np.array([rr.uniform(-.8, .8), rr.uniform(-.7, .2), rr.uniform(-.5, .8)]); q /= np.linalg.norm(q)
             side = np.cross(q, (0, 1, .3)); side /= np.linalg.norm(side); g = rr.uniform(.7, 1.2); ln = rr.uniform(.3, .5)
             S.blade([c - q * .1, c + q * ln * .4, c + q * ln - (0, .08, 0)], .07, side, g * .7, g, two=True)
-    S.done(m, 'leaf2', grain=1)
+    m.mesh('leaf2', S.V, S.F, tint=np.array(S.T)[:, None] * np.array([2.0, 1.15, .6]), smooth=0, wear=0)
 
 
 @model(lod=.6)
@@ -563,3 +478,109 @@ def barrel(m):
     prof = [(0, .01), (.27, .01), (.28, 0), (.295, 0), (.3, .015), (.29, .03), (.29, .28), (.305, .3), (.305, .32), (.29, .34), (.29, .58), (.305, .6), (.305, .62), (.29, .64), (.29, .87), (.3, .885), (.295, .9), (.28, .9), (.275, .885), (0, .885)]
     revolve(m, 'paint', prof, n=28, wob=lambda A, T: 1 - .03 * np.exp(-((A - 2) / .3) ** 2) * np.exp(-((T - .5) / .06) ** 2))
     m.cyl('steel', (.18, .885, 0), (.18, .9, 0), .035, n=10); m.cyl('steel', (-.2, .885, .05), (-.2, .895, .05), .02, n=8)
+
+
+# ---------------------------------------------------------------- field equipment
+@model(lod=.1)
+def generator(m):  # a skid-mounted diesel set in its canopy
+    for s in (1, -1): m.box('crinkle', (s * .42, .1, 0), (.14, .2, 2.1), .01, seg=1)
+    m.box('crinkle', (0, .14, 0), (.9, .12, 2.0), .01, seg=1)
+    m.tint(m.box('mustard', (0, .72, 0), (.98, 1.04, 1.96), .03, seg=2), (.8, .75, .7))
+    m.box('mustard', (0, 1.25, 0), (1.02, .05, 2.0), .015, seg=1)
+    for s in (1, -1):
+        f = '+x' if s > 0 else '-x'; x = s * .49
+        m.decal('vent', (x, .75, .55), .6, .6, f, mat='mustard')
+        m.box('mustard', (x, .72, -.35), (.02, .8, .8), .008, seg=1)
+        with fine(m):
+            m.box('trim', (x + s * .015, .75, -.05), (.02, .14, .04), .005, seg=1)
+            for y in (.45, 1.0): m.cyl('steel', (x + s * .012, y, -.74), (x + s * .012, y + .1, -.74), .012, n=6)
+        m.decal('warn', (x + s * .011, .95, -.35), .16, .16, f)
+        m.box('void', (s * .495, .1, .4), (.01, .08, .25), 0); m.box('void', (s * .495, .1, -.4), (.01, .08, .25), 0)
+    m.decal('vent', (0, .72, .98), .8, .8, '+z', mat='mustard')
+    m.box('crinkle', (0, .85, -.985), (.6, .4, .03), .01, seg=1); m.decal('panel1', (0, .85, -1.001), .54, .34, '-z')
+    m.cyl('signal', (.2, .55, -.98), (.2, .55, -1.03), .04, n=10)
+    revolve(m, 'castiron', [(.09, 1.27), (.09, 1.3), (.05, 1.31), (.05, 1.66), (.04, 1.66), (.04, 1.5)], (.2, 0, -.6), 12)
+    m.box('castiron', (.2, 1.69, -.6), (.14, .01, .14), 0, rot=(15, 0, 0))
+    m.ring('steel', (0, 1.32, 0), .05, .015, 'x', 10, 4)
+
+
+@model(lod=.08)
+def fieldkit(m):
+    for i, (x, y, z, s, ry) in enumerate([(0, 0, 0, 1, 0), (.9, 0, .1, .8, 8), (.1, .6, 0, .7, -10)]):
+        c = 'olive' if i != 1 else 'crinkle'; w, h, d = .8 * s, .6 * s, .6 * s
+        with at(m, x, y, z, ry=ry):
+            m.box(c, (0, h * .36, 0), (w, h * .72, d), .025, seg=2); m.box(c, (0, h * .86, 0), (w, h * .27, d), .025, seg=2)
+            m.box('rubber', (0, h * .72, 0), (w + .006, .012, d + .006), 0)
+            for k in (-.3, 0, .3): m.box(c, (k * w, h, 0), (.05, .02, d * .8), .008, seg=1)
+            for k in (-.28, .28):
+                m.box('trim', (k * w, h * .7, d / 2 + .008), (.06, .1, .02), .005, seg=1)
+            pull(m, (0, h * .45, d / 2), .16, 'trim', out=.03, r=.012)
+            with fine(m):
+                for a in (1, -1):
+                    for b in (1, -1): m.box('rubber', (a * (w / 2 - .03), h * .5, b * (d / 2 - .03)), (.075, h * .98, .075), .02, seg=1)
+            if i == 0: m.decal('stencil', (0, h * .22, d / 2), .24, .12, mat=c)
+
+
+@model(lod=.1)
+def canopy(m):  # a folding field shelter with a taut, slightly sagging roof
+    for sx in (1, -1):
+        for sz in (1, -1):
+            m.box('alu', (sx * 1.6, 1.15, sz * 1.6), (.04, 2.3, .04), .005, seg=1); m.box('dark', (sx * 1.6, .01, sz * 1.6), (.14, .02, .14), 0)
+            m.box('trim', (sx * 1.6, 1.1, sz * 1.6), (.055, .08, .055), .005, seg=1)
+    tone = np.array([.32, .38, .28])
+    for i in range(4):
+        with at(m, ry=i * 90):
+            def f(u, v):
+                w = 1.7 * (1 - v) + .03; x = (u * 2 - 1) * w; z = w
+                sag = np.sin(u * math.pi) * np.sin(v * math.pi) * .07
+                return np.stack([x, 2.3 + v * .6 - sag, z - sag * .3], -1)
+            u, v = np.meshgrid(np.linspace(0, 1, 9), np.linspace(0, 1, 6))
+            cloth(m, 'canvas', f, 9, 6, tint=tone * (.9 + .1 * np.cos(u * TAU * 4))[..., None])
+            cloth(m, 'canvas', lambda u, v: np.stack([(u * 2 - 1) * 1.7, 2.08 + v * .22 + np.sin(u * 18) * .008 * (1 - v), 1.7 + np.sin(u * 18) * .01], -1), 25, 2, tint=(.28, .33, .25))
+            rod(m, 'alu', (1.6, 2.28, 1.6), (0, 2.86, 0), .025)
+            with fine(m):
+                for k in (-1, 0):
+                    rod(m, 'alu', (k * 1.6, 2.0, 1.6), ((k + 1) * 1.6, 2.26, 1.6), .015); rod(m, 'alu', (k * 1.6, 2.26, 1.6), ((k + 1) * 1.6, 2.0, 1.6), .015)
+
+
+@model(lod=.08)
+def trestle(m):  # folding table, top at .755
+    slab(m, 'putty', (0, .74, 0), 1.8, .75, .03, .04, .008)
+    m.box('steel', (0, .715, 0), (1.7, .02, .65), 0)
+    for s in (1, -1):
+        pipe(m, 'steel', [(s * .75, .72, -.3), (s * .8, .015, -.33), (s * .8, .015, .33), (s * .75, .72, .3)], .014, 8, bend=.05)
+        m.cyl('steel', (s * .78, .3, -.32), (s * .78, .3, .32), .01, n=6)
+        m.cyl('steel', (s * .78, .35, 0), (s * .4, .71, 0), .008, n=6)
+        for z in (1, -1): m.cyl('rubber', (s * .8, .016, z * .2), (s * .8, .016, z * .28), .018, n=8)
+
+
+@model(lod=.06)
+def telescope(m):  # a spotting scope on a tripod
+    for i in range(3):
+        a = i * 2.09 + .5; foot = np.array([math.cos(a) * .45, 0, math.sin(a) * .45]); head = np.array([math.cos(a) * .05, 1.2, math.sin(a) * .05]); mid = head + (foot - head) * .55
+        m.cyl('dark', head, mid, .018, n=8); m.cyl('alu', mid, foot, .012, n=6); m.cyl('trim', mid - (foot - head) * .03, mid + (foot - head) * .03, .024, n=8)
+        m.cyl('rubber', foot, foot + (head - foot) * .04, .018, n=8)
+        m.cyl('dark', (0, .75, 0), head + (foot - head) * .4, .006, n=4)
+    m.cyl('dark', (0, .7, 0), (0, 1.3, 0), .02, n=8); m.cyl('trim', (0, 1.17, 0), (0, 1.24, 0), .06, n=10); m.box('trim', (0, 1.3, 0), (.08, .06, .12), .01, seg=1)
+    m.cyl('trim', (0, 1.3, -.05), (0, 1.2, -.35), .012, n=6)
+    with at(m, 0, 1.4, .1, rx=73.3):
+        revolve(m, 'army', [(0, -.5), (.03, -.5), (.035, -.45), (.03, -.42), (.06, -.3), (.065, .2), (.085, .35), (.09, .55), (.08, .55), (.08, .5), (0, .5)], n=20)
+        revolve(m, 'rubber', [(.066, -.1), (.07, -.08), (.07, .1), (.066, .12)], n=20)
+        revolve(m, 'carglass', [(.08, .51), (0, .52)], n=20)
+
+
+@model(lod=.3)
+def pillar(m):  # one post of the zither, 24 m
+    m.box('concrete', (0, .6, 0), (4, 1.2, 4), .08, seg=1)
+    revolve(m, 'steel', [(1.3, 1.2), (1.3, 1.4), (.8, 1.5), (.7, 3), (.45, 23.5), (.3, 24), (0, 24)], n=20)
+    for y in range(3, 24, 3):
+        r = .7 - (y - 3) / 20.5 * .25; revolve(m, 'dark', [(r, y - .15), (r + .1, y - .12), (r + .1, y + .12), (r, y + .15)], n=20)
+    for i in range(8):
+        a = i / 8 * TAU; rod(m, 'dark', (math.sin(a) * 1.2, 1.4, math.cos(a) * 1.2), (math.sin(a) * .7, 2.6, math.cos(a) * .7), .08, .3)
+    # the rail that carries the filaments
+    m.box('dark', (.75, 12, 0), (.3, 20, .4), 0)
+    for i in range(40): m.box('steel', (.95, 2.2 + i * .5, 0), (.35, .12, .5), 0)
+    for s in (1, -1):
+        m.cyl('dark', (-.4, 16, 0), (-7.8, .4, s * 4.8), .05, n=5); m.cyl('dark', (-.3, 22, 0), (-7.8, .4, s * 4.8), .04, n=5)
+        m.box('concrete', (-7.8, .3, s * 4.8), (.8, .6, .8), 0)
+    m.ball('dimred', (0, 24.2, 0), .2, 8)

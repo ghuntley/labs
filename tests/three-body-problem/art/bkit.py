@@ -47,7 +47,7 @@ MAT = {
     'castiron': ('#34302c', .65, .8, 0, 0), 'oldbronze': ('#7a5c36', .42, 1, 0, 0), 'gilt': ('#c09a48', .32, 1, 0, 0), 'soot': ('#1c1a18', .95, 0, 0, 0),
     'sheet': ('#d4d6d4', .45, .1, 0, 0), 'sheet2': ('#8e9498', .5, .3, 0, 0), 'hullp': ('#23262b', .6, .2, 0, 0), 'keelp': ('#6e241a', .65, .1, 0, 0),
     'deckp': ('#5a4a40', .7, .1, 0, 0), 'shipw': ('#cfccc2', .6, .05, 0, 0),
-    'carpaint': ('#0e0f12', .35, .3, 0, 0), 'carpaint2': ('#ffffff', .35, .1, 0, 1), 'carglass': ('#10161c', .06, .7, 0, 0),
+    'carpaint': ('#0e0f12', .35, .3, 0, 0), 'carpaint2': ('#ffffff', .32, .25, 0, 1), 'carglass': ('#10161c', .06, .7, 0, 0),
     'hay': ('#b89a58', .95, 0, 0, 0), 'hay2': ('#8e7440', .95, 0, 0, 0), 'stalk': ('#a89458', .8, 0, 0, 0), 'ear': ('#c8a458', .75, 0, 0, 0),
     'wicker': ('#a88a58', .8, 0, 0, 0), 'rope': ('#9a845c', .95, 0, 0, 0), 'fieldstone': ('#8a8478', .9, 0, 0, 0), 'moss': ('#4e5a34', .95, 0, 0, 0),
     'parchment': ('#9a7a58', .7, 0, 0, 0), 'tea': ('#4a2a10', .08, 0, 0, 0), 'amberglass': ('#4a2408', .08, .3, 0, 0), 'greenglass': ('#16301c', .08, .3, 0, 0),
@@ -277,8 +277,8 @@ class Model:
                     for f in F: more.append(U[k:k + len(f)][::-1]); k += len(f)
                     U = np.vstack([U, *more])
                 else: U = np.vstack([U, U])
-            if tint is not None and np.ndim(tint) == 2: tint = np.vstack([tint, tint])
-            elif tint is not None and np.ndim(tint) == 1: tint = np.concatenate([tint, tint])
+            if tint is not None and not isinstance(tint, tuple) and np.ndim(tint) == 2: tint = np.vstack([tint, tint])
+            elif tint is not None and not isinstance(tint, tuple) and np.ndim(tint) == 1: tint = np.concatenate([tint, tint])
             if wear is not None and np.ndim(wear) == 1: wear = np.concatenate([wear, wear])
             F = F + G
         me = bpy.data.meshes.new('m'); me.from_pydata(V.tolist(), [], F); me.update()

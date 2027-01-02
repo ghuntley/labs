@@ -40,7 +40,7 @@ test('props keep their bounds, moving parts and marks', async () => {
 test('tables and seats keep their heights', async () => {
   const { MODELS } = await ready;
   const tops = { desk: [-0.3, 0.1, 0.76], table: [0.13, 0.07, 0.76], longtable: [0.1, 0.3, 0.775], woodtable: [0.1, 0.01, 0.775], wooddesk: [-0.2, 0.1, 0.785], pooltable: [0.3, 0.1, 0.8],
-    drawers: [0.1, 0.05, 0.9], roundtable: [0.1, 0.05, 0.76], lowtable: [0.1, 0.05, 0.43], stool: [0.03, 0.02, 0.46], woodchair: [0.03, 0.02, 0.47] };
+    drawers: [0.1, 0.05, 0.9], roundtable: [0.1, 0.05, 0.76], lowtable: [0.1, 0.05, 0.43], stool: [0.03, 0.02, 0.46], trestle: [0.1, 0.05, 0.755], stump: [0.05, 0.03, 0.62], woodchair: [0.03, 0.02, 0.47] };
   for (const [n, [x, z, y]] of Object.entries(tops)) assert.ok(Math.abs(heightAt(MODELS[n].g, x, z) - y) < 0.012, `${n} top is ${heightAt(MODELS[n].g, x, z)}`);
   const seats = { sofa: [0, 0.15, 0.52], armchair: [0, 0.15, 0.56], officechair: [0.02, 0.05, 0.5], chair: [0.02, 0.05, 0.485] };
   for (const [n, [x, z, y]] of Object.entries(seats)) assert.ok(Math.abs(heightAt(MODELS[n].g, x, z, 0.8) - y) < 0.05, `${n} seat is ${heightAt(MODELS[n].g, x, z, 0.8)}`);

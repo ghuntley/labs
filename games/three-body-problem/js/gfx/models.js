@@ -18,7 +18,7 @@ const DENSITY = [1, 1.1, 1.6, 0.7, 5, 2.6, 1.1, 1.2, 0.6, 1.1, 0.9, 1.1, 1.4, 1.
 const DEPTH = [0, 0.002, 0, 0.04, 0.003, 0.004, 0, 0.015, 0.02, 0.008, 0.04, 0.025, 0.004, 0.01, 0.003, 0, 0, 0.02, 0]; // relief as a share of a tile
 const BUMP = [0, 0.6, 0.8, 0.8, 0.6, 0.8, 0.35, 0.8, 0.8, 0.8, 1, 1, 0.7, 0.5, 0.7, 0.8, 0.8, 1, 0.6];
 const GRAINY = new Set([1, 2, 9, 10, 11, 13, 15]);
-const KEPT = new Set('car carlo limo van heli violin bow cello'.split(' '));
+const KEPT = new Set('limo heli violin bow cello'.split(' '));
 const srgb = v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 const hash = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
@@ -244,7 +244,7 @@ function modelFrag() {
           vec3 wr = texture2D(tWear, wm * 0.8).rgb, wr2 = ${T.steps > 12 ? 'texture2D(tWear, wm * 2.3 + 0.4).rgb' : 'vec3(wr.b, wr.g, wr.r)'};
         if (vS.z < 0.3) {
           float gloss = 1.0 - smoothstep(0.3, 0.8, rbase);
-          radd = ((wr.r - 0.5) * 0.16 * (0.4 + gloss) + wr2.g * 0.12 * gloss) * (look == 7 ? 0.6 : 1.0);
+          radd = ((wr.r - 0.5) * 0.16 * (0.4 + gloss) + wr2.g * 0.12 * gloss) * (look == 7 ? 0.6 : look == 10 || look == 11 ? 0.3 : 1.0);
           float age = uAgeW.x;
           // convex arrises and handled places wear through
           float edge = max(smoothstep(14.0, 50.0, curv * scale * clamp(1.2 / dens, 1.0, 40.0)), vAux.z);

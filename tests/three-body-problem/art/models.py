@@ -6,7 +6,7 @@ import bpy, bmesh
 import numpy as np
 from mathutils import Vector
 from bkit import Model, export, M
-from vehicles import car, van, heli, boat_hull, rail, wheel, santana, ambulance
+from vehicles import car, van, heli, boat_hull, rail, wheel, santana, ambulance, saloon, minibus
 
 OUT = os.environ.get('AM_OUT', os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../games/three-body-problem/assets'))
 REG = {}
@@ -615,7 +615,7 @@ def telescope(m):
     m.cyl('white', (0, 1.2, -.4), (0, 1.5, .6), .07, .09, 14); m.cyl('black', (0, 1.5, .6), (0, 1.52, .66), .1, n=14)
 
 
-VEH = {'car': lambda: car('car'), 'carlo': lambda: car('carlo', lod=0), 'santana': santana, 'van': lambda: van('van', lod=0),
+VEH = {'car': saloon, 'carlo': lambda: saloon('carlo', 0), 'santana': santana, 'van': minibus,
        'ambulance': ambulance, 'heli': lambda: heli('heli', 'civ')}
 
 

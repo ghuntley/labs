@@ -5,8 +5,6 @@ b-pool       @models pooltable,longtable,bed
 b-redcoast   @models rcconsole,mainframe,teletype,radiocab,groundcab,redkey
 b-machines   @models reactor,bigdish,midish
 b-ancient    @models throne,cauldron,brazier,armillary,monument,husk
-b-vehicles   @models santana,ambulance,tanker
-b-land       @models haystack,well,wheat
 b-hand       @models mug,teapot,papers,folder,rotary,thermos
 s-command    frontiers/command     open cam=2.6,1.7,3.6/-0.2,0.6,-0.6/55
 s-yeflat     yewenjie/yeflat       open cam=0.3,1.45,1.3/0.5,0.65,-2.2/58
@@ -17,14 +15,20 @@ s-hall       kingwen/hall          open cam=-2.5,2.2,-5.5/0.5,2.2,-15/55
 s-peak       redcoast6/dawn        open
 s-cliff      redcoast2/cliff       open cam=-5.6,1.6,2.6/-8,0.8,0/50
 s-summit     mozi/summit           open cam=4.5,2.6,7/0,2.2,1/50
-b-small      @models bottles,meal,camera,radio,book,birchbook,oilamp,vsuit,hourglass
-b-farm       @models cart,lorry,logpile,stump,watchtower,loudspeaker
-s-ambulance  rebellion/ambulance   open
+# Loop 3: vehicles, the ship and outdoor props.
+b-vehicles   @models santana,ambulance,car
+b-traffic    @models lorry,van,carlo
+b-tanker     @models tanker ry=1.1
+b-land       @models well,cart,stump
+b-works      @models watchtower,generator,trestle,canopy,fieldkit,telescope
 s-car        dashi/moat            open cam=-1.5,1.6,13/-6,0.7,9.5/45
-s-ship       guzheng/canal         track:0:1.5
-s-cut        guzheng/canal         track:0:6.5
-s-wheat      bugs/field            open cam=0.5,1.5,6/-1,0.6,-6/55
+s-drive      bugs/highway          drive:0:6
+s-ambulance  rebellion/ambulance   open
+s-lorry      madness/campus        open cam=-5,2.2,27/-11,1.3,19/50
+s-ship       guzheng/canal         line:11:1.5 cam=-60,16,40/-230,16,0/34
+s-track      guzheng/canal         track:0:6.5
+s-cut        guzheng/canal         line:18:5 cam=10,50,95/150,6,-10/52
 s-village    repent/village        open cam=-2.5,2.0,10.5/-6,1.1,6/50
-s-hay        evans/loess           open cam=13,2.6,30/12,1.2,22/55
-s-desk       redcoast2/office      open cam=-0.3,1.35,-0.6/-0.55,0.8,-1.6/50
-s-diner      dashi/diner           open cam=0.3,1.5,1.0/0,0.8,0/50
+s-cart       evans/loess           open cam=12.5,1.8,24/9,0.7,20.5/50
+s-stump      spring/forest         open cam=6.3,1.3,-1.4/5,0.35,-3/50
+s-post       guzheng/canal         open cam=1.5,16.8,101.5/-3,15.9,106.5/60

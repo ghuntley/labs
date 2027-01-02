@@ -304,7 +304,7 @@ def santana():
         m.box('chrome', (s * (hw + .07), 1.0, .744), (.12, .075, .005), 0)
         # lamps
         m.box('trim', (s * .55, .66, F - .005), (.44, .17, .04), .01, seg=1)
-        m.box('lamp', (s * .52, .66, F + .012), (.32, .13, .02), .008, seg=1)
+        m.box('lampoff', (s * .52, .66, F + .012), (.32, .13, .02), .008, seg=1); m.decal('headlamp', (s * .52, .66, F + .023), .3, .115)
         m.box('amberlens', (s * .735, .66, F + .005), (.08, .13, .03), .008, seg=1)
         m.box('tail', (s * .52, .76, B - .004), (.46, .15, .03), .01, seg=1)
         m.box('amberlens', (s * .66, .76, B - .012), (.14, .13, .02), 0); m.box('lampoff', (s * .36, .76, B - .012), (.1, .13, .02), 0)
@@ -379,4 +379,122 @@ def ambulance():
         for k in range(3): m.box(c, (s * (.22 + k * .21), H + .06, 1.05), (.19, .12, .26), .03, seg=2)
     m.box('white', (0, H + .06, 1.05), (.2, .12, .26), .02, seg=1)
     m.marks = {'head': [2.1 * .33, .85, L / 2], 'tail': [2.1 * .42, 1.0, -L / 2], 'roof': 2.4}
+    return m
+
+
+def cheap_tyre(m, c, r, w, side, rim='alu', n=16):
+    rot = (0, 0, -90 * side); h = w / 2
+    revolve(m, 'rubber', [(r * .62, -h * .85), (r * .95, -h), (r, -h * .6), (r, h * .6), (r * .95, h), (r * .62, h * .85)], c, n, rot, smooth=70)
+    revolve(m, rim, [(r * .64, h * .85), (r * .55, h * .7), (r * .25, h * .62), (r * .15, h * .75), (0, h * .78)], c, n, rot)
+    for i in range(5):
+        a = i / 5 * math.tau; p = (c[0] + side * h * .66, c[1] + math.cos(a) * r * .4, c[2] + math.sin(a) * r * .4)
+        m.box('void', p, (.01, r * .2, r * .14), 0, rot=(math.degrees(a), 0, 0))
+
+
+def saloon(name='car', lod=1):
+    """An ordinary four-door saloon of about 2000. Same measures and marks as car()."""
+    m = Model(name); m.lod = .12
+    L, W, r, wb = 4.6, 1.82, .34, 2.7; F, B, hw = L / 2, -L / 2, W / 2
+    keys = [(B, .84, .36, .8), (B + .08, .92, .3, .92), (B + .35, .98, .26, .97), (-1.5, 1, .24, .98), (0, 1, .22, .95), (1.0, 1, .22, .91), (F - .4, .98, .24, .82), (F - .12, .94, .27, .76), (F, .88, .32, .7)]
+    K = spline(keys, 4)
+    g = lambda z: [np.interp(z, K[:, 0], K[:, i]) for i in (1, 2, 3)]
+    top = lambda z: g(z)[2]
+    def half(wf, y0, y1):
+        w = hw * wf; h = y1 - y0
+        return [(0, y0), (w * .88, y0), (w * .96, y0 + .04), (w * .995, y0 + h * .3), (w, y0 + h * .6), (w * .99, y0 + h * .72), (w * .96, y1 - .07), (w * .92, y1 - .02), (w * .85, y1), (w * .45, y1 + .02), (0, y1 + .028)]
+    zs = np.unique(np.concatenate([np.linspace(B, F, 30 if lod else 14), [B + .04, B + .1, F - .04, F - .1]]))
+    body = shell(m, 'carpaint2', [(z, *g(z)) for z in zs], half, 45)
+    for z in (wb / 2, -wb / 2):
+        m.cut(body, m.cyl('trim', (-W, r, z), (W, r, z), r * 1.13, n=24 if lod else 14)); m.cyl('trim', (-hw + .3, r, z), (hw - .3, r, z), r * 1.1, n=14)
+    z0, z1, z2, z3, roof = -1.6, -.9, .3, 1.05, 1.42
+    gb, gt = hw * .86, hw * .68
+    def ct(z): return float(np.interp(z, [z0, z1, z2, z3], [0, 1, 1, 0]))
+    def ct_top(z):
+        t = ct(z); yb = top(z) - .02; crown = .02 * math.sin(math.pi * np.clip((z - z1) / (z2 - z1), 0, 1))
+        return yb + max(.005, (roof - .02 + crown - yb) * t)
+    def side(z, t, s, o=0):
+        yb = top(z) - .02; return (s * (gb + (gt - gb) * t + o), yb + (roof - .05 - yb) * t, z)
+    def cab(z):
+        t = ct(z); yb = top(z) - .02; yt = ct_top(z); wt = gb + (gt - gb) * t
+        return [(0, yb), (gb, yb), (wt, yt - .03 * t), (wt * .9, yt), (wt * .5, yt + .015 * t), (0, yt + .02 * t)]
+    cz = [z0, z0 + .35, z1, (z1 + z2) / 2, z2, z3 - .37, z3]
+    m.loft('carglass', [[(x, y, z) for x, y in cab(z)] + [(-x, y, z) for x, y in cab(z)[-2:0:-1]] for z in cz], smooth=50)
+    # roof skin
+    rr = []
+    for z in np.linspace(z1 - .03, z2 + .03, 6):
+        yt = ct_top(min(max(z, z1), z2)); H = [(0, yt - .03), (gt + .012, yt - .05), (gt + .012, yt - .02), (gt * .92, yt + .012), (gt * .5, yt + .03), (0, yt + .035)]
+        rr.append([(x, y, z) for x, y in H] + [(-x, y, z) for x, y in H[-2:0:-1]])
+    m.loft('carpaint2', rr, smooth=60)
+    for s in (1, -1):
+        P = lambda z, t, o=.008: side(z, t, s, o)
+        quad(m, 'carpaint2', [P(z0 - .02, 0), P(z0 + .5, 0), P(z1 + .22, 1), P(z1 - .01, 1)])
+        rod(m, 'carpaint2', P(z3, 0, 0), P(z2, 1, 0), .05, .07, .01 if lod else 0)
+        quad(m, 'trim', [P(-.36, 0), P(-.24, 0), P(-.24, 1), P(-.36, 1)])
+        x = s * hw
+        m.box('carpaint2', (s * (hw + .05), 1.0, .8), (.16, .1, .09), .03, seg=2 if lod else 1); rod(m, 'trim', (s * (hw - .1), .93, .85), (s * (hw + .02), .98, .81), .03)
+        if lod:
+            sweep(m, 'chrome', [P(z0 + .5, .02, .01), P(z3 - .05, .02, .01)], rect(.012, .018))
+            m.box('trim', (x, .55, 0), (.02, .04, wb - .9), .008, seg=1)
+            with fine(m):
+                for zz, y0 in ((.9, .3), (-.3, .3), (-.92, .66)): m.box('void', (x, (y0 + .9) / 2, zz), (.012, .9 - y0, .008), 0)
+                for zz in (-.15, -.8): m.box('carpaint2', (x + s * .008, .83, zz), (.03, .03, .16), .01, seg=1)
+        # swept headlamps follow the nose
+        with at(m, s * .57, .62, F - .04, ry=s * 10):
+            m.box('trim', (0, 0, 0), (.4, .13, .1), .02, seg=1)
+            if lod: m.decal('headlamp', (0, 0, .051), .37, .11)
+            else: m.box('lamp', (0, 0, .05), (.34, .09, .02), 0)
+            m.box('amberlens', (s * .2, 0, -.01), (.05, .1, .08), 0)
+        with at(m, s * .56, .74, B + .03, ry=-s * 12):
+            m.box('taillens' if lod else 'tail', (0, 0, 0), (.42, .15, .08), .02, seg=1)
+            m.box('lampoff', (-s * .1, -.02, -.04), (.14, .05, .01), 0)
+    m.box('trim', (0, .61, F - .01), (.7, .11, .05), .01, seg=1); m.decal('cargrille', (0, .61, F + .016), .66, .1)
+    m.box('trim', (0, .36, F - .02), (.9, .08, .08), .01, seg=1)
+    m.decal('numberplate', (0, .46, F + .012), .44, .13); m.decal('numberplate', (0, .66, B - .006), .44, .13, '-z')
+    for z, d in ((F - .1, 1), (B + .1, -1)):
+        path = fillet([(-hw + .02, .42, z - d * .4), (-hw + .08, .42, z + d * .07), (hw - .08, .42, z + d * .07), (hw - .02, .42, z - d * .4)], .25, 3)
+        sweep(m, 'trim', path, rect(.06, .035))
+    m.marks = {'head': [0.52836, 0.52, 2.3], 'tail': [0.52503, 0.68, -2.3], 'roof': 1.44}
+    for i, z in enumerate((wb / 2, -wb / 2)):
+        for s in (1, -1):
+            c = (s * .785, r, z)
+            if lod: m.part(f'w{i}{"l" if s > 0 else "r"}', c); tyre(m, c, r, .22, s, 'alu', 6, 24); m.part('body')
+            else: cheap_tyre(m, c, r, .22, s)
+    return m
+
+
+def minibus(name='van'):
+    """A light van. Same measures and marks as van()."""
+    m = Model(name); m.lod = .15
+    L, W, H = 5.0, 2.0, 2.0; F, B, hw = L / 2, -L / 2, W / 2; wb, r = L * .62, .38
+    keys = [(B, .96, .42, H - .1), (B + .08, 1, .38, H - .05), (1.2, 1, .38, H - .05), (1.35, 1, .38, H - .12), (1.95, 1, .38, 1.15), (F - .12, .97, .4, 1.05), (F, .9, .45, .95)]
+    def half(wf, y0, y1):
+        w = hw * wf; k = min(1, max(0, (y1 - 1.15) / .6)); sh = 1.1 if y1 > 1.25 else y1 - .1
+        return [(0, y0), (w * .94, y0), (w, y0 + .08), (w, sh), (w * (1 - .06 * k), y1 - .1 * k - .05), (w * (1 - .08 * k) - .03, y1 - .02), (w * .84, y1), (0, y1 + .02)]
+    zs = np.unique(np.concatenate([np.linspace(B, F, 12), [k[0] for k in keys]]))
+    body = shell(m, 'carpaint2', [(z, *lerp_keys(keys, z)) for z in zs], half, 40)
+    for z in (wb / 2, -wb / 2):
+        m.cut(body, m.cyl('trim', (-W, r, z), (W, r, z), r * 1.13, n=18)); m.cyl('trim', (-hw + .3, r, z), (hw - .3, r, z), r * 1.1, n=12)
+    sx = lambda y: hw * (1 - .06 * np.clip((y - 1.1) / .7, 0, 1))
+    ws = lambda x, t, o=.03: (x * (.86 - .06 * t), 1.18 + t * .66 + o * .6, 1.93 - t * .56 + o)
+    quad(m, 'trim', [ws(-1.02, -.03, .022), ws(1.02, -.03, .022), ws(1.02, 1.02, .022), ws(-1.02, 1.02, .022)])
+    quad(m, 'carglass', [ws(-.97, .02), ws(.97, .02), ws(.97, .97), ws(-.97, .97)])
+    for s in (1, -1):
+        S = lambda z, y, o=.01: (s * (sx(y) + o), y, z)
+        for pts in ([(.95, 1.22), (1.82, 1.22), (1.36, 1.75), (.95, 1.75)], [(-.2, 1.25), (.8, 1.25), (.8, 1.75), (-.2, 1.75)],
+                    [(-1.3, 1.25), (-.32, 1.25), (-.32, 1.75), (-1.3, 1.75)], [(-2.25, 1.25), (-1.42, 1.25), (-1.42, 1.75), (-2.2, 1.75)]):
+            cz, cy = np.mean(pts, 0); quad(m, 'trim', [S(cz + (z - cz) * 1.06, cy + (y - cy) * 1.1, .006) for z, y in pts]); quad(m, 'carglass', [S(z, y, .012) for z, y in pts])
+        x = s * (hw + .005)
+        m.box('trim', (x, .7, 0), (.02, .05, wb - 1.0), 0); m.box('trim', (x, 1.15, -1.2), (.02, .03, 1.8), 0)
+        with fine(m):
+            for zz in (.88, -.26): m.box('void', (x, .8, zz), (.01, .7, .01), 0)
+            for zz in (1.05, .7): m.box('trim', (x + s * .01, 1.05, zz), (.03, .035, .15), 0)
+        m.box('trim', (s * (hw + .09), 1.3, 1.75), (.08, .22, .1), .02, seg=1); rod(m, 'trim', (s * (hw - .05), 1.2, 1.8), (s * (hw + .07), 1.25, 1.76), .03)
+        m.box('lamp', (s * .66, .85, F - .01), (.34, .14, .05), .015, seg=1); m.box('amberlens', (s * .87, .85, F - .05), (.08, .13, .08), 0)
+        m.box('tail', (s * .86, 1.0, B - .005), (.12, .4, .04), .01, seg=1)
+        for z in (wb / 2, -wb / 2): cheap_tyre(m, (s * (hw - .15), r, z), r, .25, s, 'steel')
+    m.box('trim', (0, .82, F - .005), (.86, .2, .05), 0); m.decal('cargrille', (0, .82, F + .021), .82, .18)
+    for z, d in ((F, 1), (B, -1)):
+        m.box('trim', (0, .48, z - d * .02), (W, .2, .2), .04, seg=1); m.decal('numberplate', (0, .48, z + d * .082), .44, .14, '+z' if d > 0 else '-z')
+    m.box('carglass', (0, 1.5, B - .004), (1.5, .5, .012), 0)
+    m.marks = {'head': [W * .33, .85, L / 2], 'tail': [W * .42, 1.0, -L / 2], 'roof': H}
     return m
