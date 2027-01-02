@@ -3,7 +3,7 @@ narrator amused 0.5 | Their only hope was a retired wizard with a very shaky wan
 ## meditate
 merlin dreamy 0.6 | I am a gentle bumblebee. Bzzz. | Serene meditative chant. | say=I am a gentle bumblebee. Buzz.
 artie urgent 0.6 | Mister Merlin, we need a spell to get us home. | Earnest and hurried.
-merlin weary 0.6 | No chance. My magic days are done. Fancy a cuddle? | Dismissive, then sweet.
+merlin weary 0.6 | No chance. My magic days are done. Fancy a cup of tea? | Dismissive, then sweet.
 ## ask1
 merlin annoyed 0.7 | Off you pop. I'm healing. | Grumpy and dismissive.
 ## yes1
@@ -13,13 +13,13 @@ merlin awkward 0.6 | Oh dear. There, there. | Deeply uncomfortable.
 artie determined 0.6 | Come on, I believe in you! | Earnest pep talk.
 merlin annoyed 0.8 | I said no! | Snapping.
 ## ask2
-merlin nervous 0.6 | Please stop leaking on my robe. | Squirming.
+merlin nervous 0.6 | Please stop dripping on my rug. | Squirming.
 ## yes2
 artie crying 1 | Why won't you help them? Why? | Wailing melodramatically.
 shrek pleading 0.6 | Show some mercy, grandad. | Playing along.
 ## no2
-artie smug 0.5 | I'll pay you in exposure. | Cheeky offer.
-merlin bored 0.5 | I have plenty of exposure. | Dry and deadpan.
+artie smug 0.5 | I'll name a sandwich after you. | Cheeky offer.
+merlin bored 0.5 | I don't even eat bread. | Dry and deadpan.
 ## cave
 merlin weary 0.6 | All right! My spellbook's somewhere in the cave. | Caving in.
 artie smug 0.7 | Too easy. | Instantly cheerful.
