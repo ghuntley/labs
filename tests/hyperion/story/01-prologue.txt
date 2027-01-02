@@ -9,6 +9,7 @@
 7|-||Dedication|The book is dedicated to Ted.
 
 @ balcony | swamp | rhythm | consul | Prelude in the Storm
+> before=1
 > goal=Play Rachmaninoff's Prelude on the balcony
 > song=prelude
 > notes=16

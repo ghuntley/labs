@@ -41,7 +41,87 @@ export class Game {
     const s = this.L.spawn;
     this.p = { x: s.x, y: this.L.ground(s.x, s.z), z: s.z, vx: 0, vz: 0, yaw: s.yaw, speed: 0, hp: T.playerHp, maxHp: T.playerHp, act: null, actT: 0, key: 0, inv: 0, combo: 0, comboT: 0, cd: 0, rollCd: 0, heat: 0, over: 0, hurtT: 9, shift: 0, shiftCd: 0, sinceRoll: 9 };
     this.beats = scene.beats;
+    // spoken(beat) gives the length in seconds of its recording; with it every line is heard in full
+    this.spoken = o.spoken || null; this.holdBark = false; this.intro = o.intro !== false;
     this.init();
+    if (o.resume) this.restore(o.resume);
+  }
+
+  // ------------------------------------------------------------------ autosave
+  // Where the player has got to inside this scene, small enough to keep in local storage.
+  snapshot() {
+    if (this.done) return null;
+    const s = { id: this.scene.id, score: this.score, stats: { ...this.stats }, at: +this.progress.toFixed(3) };
+    const k = this.talk, p = this.p, r = v => Math.round(v * 100) / 100;
+    if (k) s.line = this.beats.indexOf(this.line);
+    if (this.stops.length) {
+      s.stops = this.stops.filter(x => x.done).map(x => x.i);
+      s.got = this.pickups.flatMap((x, i) => (x.got ? [i] : []));
+      s.pos = [r(p.x), r(p.z), r(p.yaw)];
+      if (k?.at) s.stop = k.at.i;
+    } else if (this.script) {
+      if (this.closed) s.closed = true;
+      else if (k) return { id: s.id, score: 0, stats: {}, at: 0 };
+      else if (this.mode === 'trek') { s.pos = [r(p.x), r(p.z), r(p.yaw)]; s.got = this.pickups.flatMap((x, i) => (x.got ? [i] : [])); }
+      else if (this.mode === 'flight') s.dist = r(Math.min(this.dist, this.len));
+      else if (this.fighting && this.mode !== 'survive') {
+        s.wave = Math.max(0, this.alive.length ? this.wave : this.wave + 1);
+        if (s.wave >= this.waves.length) s.wave = this.waves.length - 1;
+        s.stats.kills = this.waves.slice(0, s.wave).reduce((n, w) => n + w.length, 0);
+        s.at = +(s.stats.kills / this.total).toFixed(3);
+      } else return { id: s.id, score: 0, stats: {}, at: 0 };
+    }
+    return s;
+  }
+  restore(s) {
+    const p = this.p, num = (v, max = T.maxScore) => (Number.isFinite(v) ? clamp(v, 0, max) : 0), list = v => (Array.isArray(v) ? v : []);
+    const put = () => {
+      const [x, z, yaw] = list(s.pos); if (![x, z, yaw].every(Number.isFinite)) return false;
+      const q = this.L.confine({ x, z }, T.bodyRadiusM); Object.assign(p, { x: q.x, z: q.z, y: this.L.ground(q.x, q.z), yaw }); return true;
+    };
+    const seek = () => {
+      const k = this.talk, i = k?.beats.findIndex(b => this.beats.indexOf(b) === s.line);
+      if (!(i > k?.i)) return;
+      for (let j = k.i; j < i; j++) if (k.beats[j].p) this.emit('lore', { b: k.beats[j] });
+      this.events = this.events.filter(e => e.type !== 'line');
+      k.i = i - 1; k.reply = k.beats[i - 1].q ? "-" : null; this.advance();
+    };
+    const take = () => { for (const i of list(s.got)) if (this.pickups[i]) this.pickups[i].got = true; };
+    const keep = () => { this.score = Math.floor(num(s.score)); for (const n in this.stats) this.stats[n] = Math.floor(num(s.stats?.[n], 1000)); };
+    if (this.mode === 'talk') { keep(); seek(); return; }
+    if (this.stops.length) {
+      keep(); take(); put();
+      for (const i of list(s.stops)) { const st = this.stops[i]; if (st && !st.done && this.stops.filter(x => !x.done).length > 1) { for (const b of st.beats) if (b.p) this.emit('lore', { b }); this.leave(st); } }
+      const st = this.stops[s.stop];
+      if (st && this.open(st)) { this.visit(st); seek(); }
+      this.events = this.events.filter(e => e.type !== 'visit');
+      return;
+    }
+    if (!this.script) return;
+    const begin = () => { if (this.talk) { for (const b of this.talk.beats) this.emit('lore', { b }); this.talk = null; this.events = this.events.filter(e => e.type !== 'line'); } };
+    const skipTold = () => {
+      const n = this.script.length, due = Math.min(n, Math.floor(this.progress * n));
+      for (; this.told < due; this.told++) this.emit('lore', { b: this.script[this.told] });
+    };
+    if (s.closed) {
+      begin(); keep(); this.told = this.script.length; this.closed = true; this.settle();
+      if (this.mode === 'flight') { this.dist = this.len; this.place(); }
+      const c = this.choices || []; this.choices = null;
+      if (c.some(b => this.beats.indexOf(b) === s.line)) { this.openTalk(c, () => this.finish()); seek(); }
+      else this.finish();
+    } else if (this.mode === 'trek' && s.pos) {
+      begin(); keep(); take();
+      if (!put()) return;
+      this.progress = this.along; skipTold();
+      this.allies.forEach((a, i) => { a.z = p.z + 1.5 + i * 0.4; a.x = this.L.path.x(a.z) + (i % 2 ? 1 : -1); a.y = this.L.ground(a.x, a.z); });
+      if (this.quarry) { const q = this.quarry; q.z = Math.max(-this.len, p.z - T.chaseGapM); q.x = this.L.path.x(q.z); q.y = this.L.ground(q.x, q.z); }
+    } else if (this.mode === 'flight' && s.dist > 0) {
+      begin(); keep(); this.dist = num(s.dist, this.len * 0.95); this.speed = this.cruise; this.progress = this.dist / this.len; this.place(); skipTold();
+      for (const g of this.rings) if (g.d <= this.dist) g.missed = true;
+      for (const o of this.rocks) if (o.d < this.dist + this.cruise) o.hit = true;
+    } else if (this.fighting && s.wave > 0 && s.wave < this.waves.length) {
+      begin(); keep(); this.wave = Math.floor(s.wave) - 1; this.spawned = this.stats.kills; this.progress = this.spawned / this.total; skipTold();
+    }
   }
 
   emit(type, d = {}) { this.events.push({ type, ...d }); }
@@ -116,11 +196,20 @@ export class Game {
     // action scenes narrate as you go
     this.script = spoken.filter(b => b.t); this.told = 0;
     this.choices = this.beats.filter(b => b.q);
+    let before = [];
+    if (this.spoken) {
+      const n = this.script.length, a = Math.min(n, o.after || 0), b = Math.min(n - a, o.before || 0);
+      before = this.script.slice(0, b); this.choices = [...this.script.slice(n - a), ...this.choices]; this.script = this.script.slice(b, n - a);
+      this.spokenS = this.script.reduce((s, x) => s + this.sayS(x), 0);
+      this.barkT = T.voiceBarkLeadS;
+    }
     if (this.fighting) this.initFight();
     else if (mode === 'trek' || mode === 'stealth') this.initTrek();
     else if (mode === 'flight') this.initFlight();
     else if (mode === 'rhythm') this.initRhythm();
+    if (before.length) { if (this.intro) this.openTalk(before, () => this.emit('begin')); else for (const b of before) this.emit('lore', { b }); }
   }
+  sayS(b) { return (this.spoken?.(b) || Math.max(T.barkMinS, b.t.length * T.barkPerCharS)) + T.voiceBarkGapS; }
 
   placeNpc(st) {
     const a = this.actor(st.who, st.x, st.z, { role: 'npc' });
@@ -138,7 +227,7 @@ export class Game {
     const k = this.talk; if (!k) return;
     const cur = k.beats[k.i];
     if (cur?.q && !k.reply) return; // waiting for an answer
-    k.reply = null; k.wrong = []; k.t = 0; k.i++;
+    k.reply = null; k.pick = null; k.wrong = []; k.t = 0; k.i++;
     while (k.i < k.beats.length && !k.beats[k.i].q && !k.beats[k.i].t) { this.emit('lore', { b: k.beats[k.i] }); k.i++; }
     if (k.i >= k.beats.length) { this.talk = null; this.emit('talkEnd'); k.then?.(); return; }
     const b = k.beats[k.i];
@@ -161,7 +250,7 @@ export class Game {
       if (!b.opts[i]) return false;
       k.reply = b.opts[i][1]; this.emit('chose', { i });
     }
-    k.t = 0; this.emit('line', { b, reply: k.reply });
+    k.t = 0; k.pick = i; this.emit('line', { b, reply: k.reply, pick: i });
     return true;
   }
   // Skip ahead to the next question or the end.
@@ -173,6 +262,7 @@ export class Game {
 
   narrate(dt) {
     if (!this.script) return;
+    if (this.spoken) return this.recite(dt);
     const n = this.script.length, due = Math.min(n, Math.floor(this.progress * n * 1.05) + 1);
     while (this.told < due) this.barks.push(this.script[this.told++]);
     this.barkT -= dt;
@@ -187,23 +277,62 @@ export class Game {
     }
   }
 
+  // Voiced narration: each line runs its full length and none is dropped.
+  recite(dt) {
+    const n = this.script.length;
+    // spread the lines over the scene, but start early enough for the last to finish in time
+    let due = 0, left = this.spokenS;
+    for (let i = 0; i < n; i++) {
+      const at = this.spanS ? Math.max(0, Math.min(i / n, 1 - (left + 1) / this.spanS)) : i / n * 0.8;
+      if (this.progress >= at) due = i + 1;
+      left -= this.sayS(this.script[i]);
+    }
+    while (this.told < due) this.barks.push(this.script[this.told++]);
+    this.barkT -= dt;
+    if (this.barkT > 0 || this.holdBark) return;
+    if (this.barks.length) {
+      this.bark = this.barks.shift(); this.barkT = this.sayS(this.bark);
+      this.emit('bark', { b: this.bark }); this.emit('lore', { b: this.bark });
+    } else if (this.bark) { this.bark = null; this.emit('bark', { b: null }); }
+  }
+
   finish() {
     if (this.done || this.failed) return;
-    if (this.choices?.length) { const c = this.choices; this.choices = null; this.openTalk(c, () => this.finish()); return; }
+    if (this.spoken && this.script && !this.closed) {
+      this.closed = true;
+      // whatever the player outran is told now, after the line still being spoken
+      const rest = [...this.barks, ...this.script.slice(this.told)];
+      this.barks = []; this.told = this.script.length;
+      this.choices = [...rest, ...(this.choices || [])];
+      this.settle();
+      if (this.choices.length && this.bark && (this.barkT > T.voiceBarkGapS || this.holdBark)) this.choices.unshift(this.bark);
+    }
+    if (this.choices?.length) { const c = this.choices; this.choices = null; if (this.spoken) { this.bark = null; this.emit('bark', { b: null }); } this.openTalk(c, () => this.finish()); return; }
+    const last = this.spoken && this.bark;
     for (const b of this.beats) if (b.p) this.emit('lore', { b });
-    this.done = true; this.progress = 1; this.bark = null;
+    this.done = true; this.progress = 1; this.bark = last || null;
     this.add(T.scoreClear);
     if (this.fighting || this.mode === 'trek' || this.mode === 'flight') { if (!this.stats.hits) this.add(T.scoreFlawless, 'Untouched'); }
     this.emit('done');
+  }
+  // The action is over: clear what is still in the air.
+  settle() {
+    this.bolts = []; this.hazards = this.hazards.filter(h => h.kind !== 'strike'); if (this.locks) this.locks = [];
+    if (this.gust) this.gust.st = 'calm'; if (this.glance) this.glance.st = 'walk';
+    this.boosting = false; this.stopT = 0; this.slowT = 0; this.p.shift = 0; this.p.aimT = 0; this.p.crouch = false; this.progress = 1;
+    if (this.p.act) this.setAct(this.p, null);
+    for (const a of this.actors) if (a.st !== 'dead' && a.act) this.setAct(a, null);
   }
   fail(why) { if (this.done || this.failed) return; this.failed = why; this.buffer = null; this.setAct(this.p, 'down'); this.emit('fail', { why }); }
   setAct(a, act, extra) { a.act = act; a.actT = 0; a.key++; if (extra) Object.assign(a, extra); }
 
   // ------------------------------------------------------------------ frame
   step(dt, inp = NO_INPUT) {
-    if (this.talk) { this.talk.t += dt; this.t += dt; this.idle(dt); return; }
-    if (this.done || this.failed) { this.endT += dt; this.p.actT += dt; for (const a of this.actors) { a.actT += dt; a.speed = damp(a.speed, 0, 8, dt); } if (this.mode === 'flight') this.coast(dt); return; }
+    if (this.talk) { this.talk.t += dt; this.t += dt; this.idle(dt); if (this.mode === 'flight' && this.closed) this.coast(dt); return; }
+    if (this.done || this.failed) { this.endT += dt; this.p.actT += dt; for (const a of this.actors) { a.actT += dt; a.speed = damp(a.speed, 0, 8, dt); } if (this.mode === 'flight' && this.closed) this.coast(dt); return; }
+    if (this.spoken && (this.stopT > 0 || this.slowT > 0)) this.recite(dt);
     if (this.stopT > 0) { this.stopT -= dt; this.queue(inp); return; }
+    const real = dt;
     if (this.slowT > 0) { this.slowT -= dt; this.queue(inp); inp = this.takeQueued(inp); dt *= T.slowMoScale; }
     else if (this.held) inp = this.takeQueued(inp);
     this.t += dt; this.rallyCd -= dt;
@@ -213,7 +342,7 @@ export class Game {
     else if (m === 'trek' || m === 'stealth') this.stepTrek(dt, inp);
     else if (m === 'flight') this.stepFlight(dt, inp);
     else if (m === 'rhythm') this.stepRhythm(dt, inp);
-    if (!this.done && !this.failed) this.narrate(dt);
+    if (!this.done && !this.failed && !this.talk && !(this.spoken && real !== dt)) this.narrate(dt);
   }
   // Presses made during hit stop are kept for the next live step.
   queue(inp) { for (const k of ['actP', 'altP', 'dodgeP', 'specialP', 'useP']) if (inp[k]) (this.held ||= {})[k] = true; }
@@ -339,16 +468,19 @@ export class Game {
     if (this.shrike?.hidden && idx >= Math.floor(this.stops.length / 2)) this.reveal();
     this.emit('visit', { st });
     this.openTalk(st.beats, () => {
-      st.done = true; this.add(T.scoreStop);
-      this.progress = this.stops.filter(s => s.done).length / this.stops.length;
-      if (st.npc) {
-        const later = this.stops.find(s => !s.done && s.who === st.who);
-        if (later) { const a = st.npc; st.npc = null; Object.assign(a, { x: later.x, z: later.z, y: later.y }); later.npc = a; a.yaw = Math.atan2(p.x - a.x, p.z - a.z); }
-        else st.npc.role = 'idle';
-      }
+      this.add(T.scoreStop); this.leave(st);
       this.emit('visited', { st });
       if (this.stops.every(s => s.done)) this.finish();
     }, st);
+  }
+  leave(st) {
+    const p = this.p; st.done = true;
+    this.progress = this.stops.filter(s => s.done).length / this.stops.length;
+    if (st.npc) {
+      const later = this.stops.find(s => !s.done && s.who === st.who);
+      if (later) { const a = st.npc; st.npc = null; Object.assign(a, { x: later.x, z: later.z, y: later.y }); later.npc = a; a.yaw = Math.atan2(p.x - a.x, p.z - a.z); }
+      else st.npc.role = 'idle';
+    }
   }
 
   // ------------------------------------------------------------------ combat
@@ -358,7 +490,7 @@ export class Game {
     const list = o.boss ? [o.boss] : o.foes || ['thug'];
     const waves = this.mode === 'survive' ? 99 : o.waves || 1;
     this.waves = [];
-    if (this.mode === 'survive') { this.clock = o.time || 45; this.limit = this.clock; this.core = { ...L.core, hp: 100 }; this.roster = list; }
+    if (this.mode === 'survive') { this.clock = o.time || 45; this.limit = this.spanS = this.clock; this.core = { ...L.core, hp: 100 }; this.roster = list; }
     else { for (let w = 0; w < waves; w++) this.waves.push(list.filter((_, i) => i % waves === w)); this.total = list.length; }
     this.wave = -1; this.waveT = 0.8; this.misses = FEEL.firstMiss ? T.firstMisses : 0; this.spawned = 0;
     (o.allies || []).forEach((who, i) => {
@@ -731,6 +863,12 @@ export class Game {
     if (this.hz === 'chase') { const q = at(-T.chaseGapM, 0); this.quarry = this.actor(o.target, q.x, q.z, { role: 'quarry', yaw: Math.PI }); }
     if (this.hz === 'tail') { const q = at(-14, 0); this.quarry = this.actor(o.target, q.x, q.z, { role: 'quarry', yaw: Math.PI }); this.alert = 0; this.glance = { t: 6, st: 'walk' }; this.lost = 0; }
     if (this.hz === 'tesla' || this.hz === 'debris') this.hazT = 2;
+    if (this.spoken) {
+      const pace = this.hz === 'none' ? T.walkMps * 1.5 : this.hz === 'tail' ? T.tailMps * 0.7 : this.hz === 'chase' ? T.chaseMps : T.runMps * 0.85;
+      // an unhurried walk keeps step with what is being told
+      this.paceK = this.hz === 'none' ? clamp(this.len / pace / (this.spokenS + 4), T.voiceTrekMinK, 1) : 1;
+      this.spanS = this.len / (pace * this.paceK);
+    }
   }
   get along() { return clamp(-this.p.z / this.len, 0, 1); }
 
@@ -743,6 +881,7 @@ export class Game {
     if (p.act === 'hurt' && p.actT > 0.35) this.setAct(p, null);
     let top = hz === 'none' ? T.walkMps * 1.5 : hz === 'tail' ? (inp.sprint ? T.runMps : T.runMps * 0.7) : hz === 'chase' ? T.sprintMps : inp.sprint ? T.sprintMps : T.runMps;
     if (hz === 'none' && inp.sprint) top = T.runMps;
+    if (this.paceK) top *= this.paceK;
     p.px = p.pz = 0; this.slowed = false;
 
     for (const h of this.hazards) {
@@ -865,8 +1004,9 @@ export class Game {
     const V = this.veh = VEHICLES[o.vehicle] || VEHICLES.ship;
     this.F = F; this.len = o.len || 900;
     // long passages of narration get a longer, gentler flight
-    const want = clamp(this.script.length * T.flightPerLineS, T.flightMinS, T.flightMaxS);
-    this.cruise = Math.min(F.speed, this.len / want * 1.1);
+    const want = this.spoken ? clamp(this.spokenS + T.voiceBarkLeadS + 2, T.flightMinS, T.voiceFlightMaxS) : clamp(this.script.length * T.flightPerLineS, T.flightMinS, T.flightMaxS);
+    this.cruise = Math.min(F.speed, this.len / want * (this.spoken ? 0.95 : 1.1));
+    if (this.spoken) this.spanS = this.len / this.cruise * 0.95;
     this.fx = 0; this.fy = 0; this.fvx = 0; this.fvy = 0; this.boost = 1; this.speed = this.cruise * 0.6; this.dist = 0; this.evade = 0; this.evadeCd = 0;
     this.steer = Math.max(F.w, 14) * 0.95 * clamp(this.cruise / F.speed + 0.3, 0.7, 1); this.ringR = V.ring;
     this.rings = []; this.rocks = []; this.locks = []; this.lockT = 3;
@@ -902,7 +1042,7 @@ export class Game {
     return { x: (F.path ? F.path(z) : 0) + ox, y: (F.alt || 0) + d * (F.climb || 0) + oy, z };
   }
   place() { const q = this.lane(this.dist, this.fx, this.fy), p = this.p; p.x = q.x; p.y = q.y; p.z = q.z; p.yaw = Math.PI; }
-  coast(dt) { this.speed = damp(this.speed, this.failed ? 0 : this.cruise * 0.7, 1.2, dt); this.dist += this.speed * dt; this.fvx = damp(this.fvx, 0, 3, dt); this.fvy = damp(this.fvy, 0, 3, dt); this.place(); }
+  coast(dt) { this.speed = damp(this.speed, this.failed ? 0 : this.cruise * (this.spoken ? 0.5 * clamp(1 - (this.dist - this.len) / (this.cruise * 4), 0.05, 1) : 0.7), 1.2, dt); this.dist += this.speed * dt; this.fvx = damp(this.fvx, 0, 3, dt); this.fvy = damp(this.fvy, 0, 3, dt); this.place(); }
   stepFlight(dt, inp) {
     const F = this.F, V = this.veh, p = this.p;
     p.inv -= dt; p.hurtT += dt; this.evade -= dt; this.evadeCd -= dt;

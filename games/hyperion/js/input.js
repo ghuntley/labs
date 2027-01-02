@@ -72,6 +72,7 @@ export class Input {
         e.preventDefault(); if (!e.repeat) this.onMenu?.('next'); return;
       }
       if (e.code === 'KeyX') { e.preventDefault(); if (!e.repeat) this.onMenu?.('skip'); return; }
+      if (e.code === 'KeyT' && !a) { e.preventDefault(); if (!e.repeat) this.onMenu?.('auto'); return; }
     }
     if (this.mode === 'rhythm' && LANES[e.code] !== undefined) { e.preventDefault(); if (!e.repeat) this.lanes.push(LANES[e.code]); return; }
     if (this.mode === 'rhythm' && e.code === 'Space') { e.preventDefault(); if (!e.repeat) this.lanes.push(-2); return; }

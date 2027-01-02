@@ -21,7 +21,7 @@
 544*|hoyt|Het Masteen!|A figure on the dunes|The fighting is at least three AU out. Kilometres away a lone robed figure casts multiple shadows under the fragmented sky.
 545*|consul|Toward the Tombs.|Seven again|If it is Masteen they are seven again. Kassad asks how he could have arrived ahead of them.
 546*|brawne|But that's exactly what we're doing, isn't it, Colonel?|A dud?|The fields won't stop cruise missiles or mech infantry. A burning ember falls behind the mountains without an explosion, perhaps a crippled FORCE scout.
-? "But we will hear yours, won't we?" | "Yes. I'll tell mine." => Even as you say it, you realize you have finally decided. | Look once more at the sky, then agree => "Yes."
+? "But we will hear yours, won't we?" | Agree at once => Your heart races. You realize you have finally decided. | Look once more at the sky, then agree => The battle burns on overhead. You turn to face the others.
 547*|consul|Yes. I'll tell mine.|An antique comlog|Lit only by the battle outside, the Consul produces an ornate comlog from the days of the Hegira.
 548*|consul|Like Father Hoyt, I have to tell someone else's story before my own can be understood.|One more word|The Consul slams Silenus against the wall. Kassad separates them. "We know," says Brawne. "We all felt the same." The recording is about fifty years old.
 549|-|No image. A young man's voice, a breeze through grass, and far off the sound of surf.|The recording|The Consul closes his eyes and listens with the others.
@@ -35,6 +35,7 @@
 553|merin|They want me to say good-bye so they can open the farcaster and join the waiting Worldweb.|Festival night|Years ago, torches smoked in the harbour breeze and flautists on the breakwater played for the passing islands.
 
 @ nightflight | maui | flight | merin | Flight to Firstsite
+> after=1
 > goal=Fly Mike's hawking mat through the night to Firstsite
 > vehicle=mat
 > len=1000
@@ -56,6 +57,7 @@
 568|-|Why did our ancestors take eighty years shiptime to reach Maui-Covenant when you can make the trip in a hundred and thirty days?|A shadow on the horizon|Perhaps a cloud, perhaps the first of the returning islands. To the colonists, Garden, the Ousters and Lusus meant little.
 
 @ deep | deep | flight | merin | The Sea Folk
+> before=3
 > goal=Dive beneath the motile isle and speak with the dolphins
 > vehicle=swim
 > len=500
@@ -68,6 +70,8 @@
 575|dolphin|miss Shark/miss Shark/miss Shark/Shark/Shark/Shark.|An old dirge|What do you miss most from the oceans of Old Earth? I did not understand. There was so much I did not understand.
 
 @ festival | festival | brawl | merin | The Festival
+> before=4
+> after=2
 > goal=Get to Mike before the separatists strike
 > foes=separatist,separatist,separatist
 > allies=mike
@@ -82,6 +86,7 @@
 583|merin|No. I'll go in alone. Thank you, Donel.|Alón|Alón has been dead thirty-three years. For a moment I indulge the fantasy that the old leader of the Covenant is not truly gone.
 
 @ ginnie | storm | flight | merin | The Ginnie Paul
+> after=2
 > goal=Sail the old fishing boat through the storm
 > vehicle=boat
 > len=900
@@ -102,7 +107,7 @@
 592*|donel|Her ashes were scattered in the Great South Sea. She left instructions. They activate the farcaster in twenty minutes.|A steel box|Only Magritte knew the details, and she died last winter.
 593*|merin|Well, I'll be damned.|What she left|A Steiner-Ginn hand laser wired to a fusion cell, an antique comlog, and a neatly rolled hawking mat.
 594|merin|A written reprimand and a temporary reduction in rank. That was what Mike's life had been worth.|Leave|Esperance, Lusus, samurai fights on Fuji, and ten days in the dusty corridors of the megalith in Hellas Basin.
-595*|officer|You're going down. In the past eleven years the groundlings have made a legend out of your foul-up with Osho.|The grey star|From a balcony on Mars I watched the pale grey star that had been Old Earth and thought of brave, foolish idealists carrying embryos and ideologies into the dark.
+595*|shipmaster|You're going down. In the past eleven years the groundlings have made a legend out of your foul-up with Osho.|The grey star|From a balcony on Mars I watched the pale grey star that had been Old Earth and thought of brave, foolish idealists carrying embryos and ideologies into the dark.
 596*|siri|Hello, Merin. Either I have said it already and you have heard, or there is nothing left to say.|The recording|A holo with blurred edges. The elder stateswoman speaks of the years that passed on Maui-Covenant while the Los Angeles was away.
 ? Siri's journal holds hundreds of entries. Only a few remain. | Play the next entry => Siri appears in her late forties, on the heights above South Tern. | Sit in silence a moment, then play it => The crowd is barely audible through the walls.
 597*|siri|It was no accident. Alón was with the separatists when the Council police arrived. He chose to stay.|South Tern|He was twenty-one. They had prepared an alibi together.
@@ -162,6 +167,7 @@
 = epilogue | Epilogue | Into the Valley | consul
 
 @ balalaika | keep | rhythm | hoyt | Before Dawn
+> after=2
 > goal=Play the balalaika in duet with the mountain wind
 > song=balalaika
 > notes=20

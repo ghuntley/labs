@@ -8,7 +8,8 @@ export const T = {
   bufferMs: 180, interactM: 3.0, pickupM: 1.6, magnetM: 4,
 
   // camera
-  camDistM: 4.2, camFightDistM: 5.6, camShoulderM: 0.55, camFollowPerS: 14, camAutoPerS: 1.6, camAutoDelayS: 1.2,
+  camDistM: 4.2, camLiftFrac: 0.09, camFightDistM: 5.6, camShoulderM: 0.55, camFollowPerS: 14, camAutoPerS: 1.6, camAutoDelayS: 1.2,
+  dofTalkK: 0.7, dofWideK: 0.3, dofPlayK: 0.16, dofPlayFromM: 28, dofRhythmK: 0.35,
   mouseRadPerPx: 0.0026, stickRadPerS: 2.8, touchRadPerPx: 0.006, fovDeg: 55, sprintFovDeg: 6, shakeM: 0.25, shakeDeg: 1.5, traumaPerS: 1.6,
 
   // fighting
@@ -36,7 +37,13 @@ export const T = {
   beatS: 0.62, leadS: 1.8, hitWindowS: 0.2, perfectWindowS: 0.07, passFrac: 0.4,
 
   // story
-  barkMinS: 3.2, barkPerCharS: 0.055, hintAfterS: 40, retryS: 0.8,
+  autosaveS: 3, barkMinS: 3.2, barkPerCharS: 0.055, hintAfterS: 40, retryS: 0.8,
+
+  // voices
+  voiceLeadS: 0.12, voiceOpenS: 1.1, voiceVisitS: 0.35, voiceRightS: 0.6, voiceGapS: 0.55, voiceEndGapS: 0.9, voiceBarkGapS: 0.5, voiceBarkLeadS: 0.8,
+  voiceFadeS: 0.06, voiceWaitS: 6, voiceGraceS: 1.5, voiceCacheClips: 16, voiceGain: 1.15, voiceDuckMusic: 0.4, voiceDuckSfx: 0.6, voiceDuckAmb: 0.5,
+  voiceFlightMaxS: 80, voiceTrekMinK: 0.6, voiceLoreS: 2.5, voiceLingerS: 12, voiceGuardS: 0.8,
+  mouthHz: 50, mouthLeadS: 0.04, jawOpenRad: 0.1, browLiftM: 0.0015, lidDropM: 0.009, blinkS: 0.16, blinkEveryS: 4, nodRad: 0.05,
 
   // scoring
   scoreStop: 100, scoreLore: 50, scoreKill: 100, scoreRing: 50, scorePerfect: 75, scoreNote: 40, scoreQuiz: 150, scoreClear: 500, scoreFlawless: 250, maxScore: 20000,

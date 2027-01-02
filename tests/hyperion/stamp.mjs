@@ -13,7 +13,7 @@ const hash = (...parts) => { const h = createHash('sha1'); for (const p of parts
 export function stamped() {
   const rev = ext => hash(...list('assets/').filter(f => ext.test(f)).flatMap(f => [f, read(f)]));
   const next = {};
-  for (const [f, ext] of [['js/gfx/assets.js', /\.(bin|webp|png)$/], ['js/audio.js', /\.mp3$/]]) next[f] = String(read(f)).replace(/const REV = '[^']*'/, `const REV = '${rev(ext)}'`);
+  for (const [f, ext] of [['js/gfx/assets.js', /\.(bin|webp|png)$/], ['js/audio.js', /^assets\/audio\/.*\.mp3$/]]) next[f] = String(read(f)).replace(/const REV = '[^']*'/, `const REV = '${rev(ext)}'`);
   const v = f => `${f}?v=${hash(next[f] ?? read(f))}`;
   const mods = list('js/').filter(f => f.endsWith('.js'));
   const map = `<script data-cfasync="false" type="importmap">{"imports":{\n${mods.map(f => `"./${f}":"./${v(f)}"`).join(',\n')}\n}}</script>\n`;

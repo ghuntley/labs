@@ -132,3 +132,27 @@ test('rhythm windows', () => {
 });
 
 test('repeated failure eases the scene', () => { assert.ok(make('woods', { fails: 3 }).ease < make('woods').ease); });
+
+test('a scene left partway resumes where it was', () => {
+  const spoken = b => b.t.length / 14;
+  for (const s of SCENES) {
+    const g = new Game(s, { spoken }), b = new Bot(g, { talkS: 0.05 });
+    let snap = null;
+    for (let i = 0; i < 200 * 60 && !g.done && !g.failed; i++) {
+      g.step(1 / 60, b.think(1 / 60)); g.events.length = 0;
+      if (g.progress > 0.45 || (g.closed && g.talk)) { snap = JSON.parse(JSON.stringify(g.snapshot())); break; }
+    }
+    if (!snap) continue;
+    const h = new Game(s, { spoken, resume: snap, layout: g.L });
+    if (g.stops.length) {
+      assert.deepEqual(h.stops.map(x => x.done), g.stops.map(x => x.done), s.id);
+      assert.ok(Math.hypot(h.p.x - g.p.x, h.p.z - g.p.z) < 1.5, `${s.id} position`);
+      assert.equal(h.score, g.score);
+    }
+    if (g.talk && (g.mode === 'talk' || g.stops.length || g.closed)) assert.equal(h.line, g.line, `${s.id} line`);
+    if (g.mode === 'trek' && !g.closed && !g.talk) assert.ok(Math.abs(h.along - g.along) < 0.02, s.id);
+    if (g.mode === 'flight' && !g.closed && !g.talk) assert.ok(Math.abs(h.dist - g.dist) < 0.1, s.id);
+    assert.ok(play(h).done, `${s.id} finishes after resuming: ${h.failed}`);
+  }
+  for (const id of ['table', 'keats', 'flame', 'liftoff', 'agincourt']) for (const bad of [{}, { line: 999, stops: 'x', pos: [NaN, 1], dist: 'a', wave: 99, stop: 50, score: -5 }]) assert.ok(play(make(id, { resume: bad })).done);
+});

@@ -1,17 +1,35 @@
 // Turns a layout into lit geometry.
 import * as THREE from './three.js';
-import { model, instance, Batch } from './kit.js';
-import { material, U, noiseTexture } from './materials.js';
-import { terrain, water, grass } from './ground.js';
+import { model, instance, Batch, attach } from './kit.js';
+import { material, U, noiseTexture, measured, carved, tierKey } from './materials.js';
+import { chamferBox } from '../relief.js';
+import { terrain, terrainSurface, water, grass } from './ground.js';
+import { buildDressing } from './dressing.js';
+import { dress, floorOf } from '../clutter.js';
+import { ALBEDO } from './baked.js';
 import { rng } from '../util.js';
 
 const TILE = { cloth: 1, wood: 1.5, deck: 2.5, planks: 2.5, brick: 2.2, concrete: 6, cliff: 10, rock: 6, bark: 3 };
 const toColor = t => (t === undefined ? null : Array.isArray(t) ? new THREE.Color(t[0], t[1], t[2]) : new THREE.Color(t));
+// Average colour of a surface, as it is drawn.
+function albedo(m, tint) {
+  const a = ALBEDO[m], c = toColor(tint) || new THREE.Color(1, 1, 1);
+  if (!a) return c.multiplyScalar(m === 'gloss' || m === 'steel' ? 0.5 : 0.4);
+  const k = Math.min(2.2, Math.max(0.8, Math.sqrt(0.22 / (a[0] * 0.3 + a[1] * 0.6 + a[2] * 0.1))));
+  return c.multiply(new THREE.Color(a[0] * k, a[1] * k, a[2] * k));
+}
 const Q = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3(), V = new THREE.Vector3();
 
 function primGeometry(it) {
   let g; const tile = it.tile || TILE[it.m] || 3;
-  if (it.prim === 'box') {
+  if (it.prim === 'box' && measured(it.m)) {
+    // micro-bevelled edges; deeply carved stone keeps square edges for its traced silhouette
+    const thin = Math.min(it.w, it.h, it.d), r = carved(it.m) ? 0 : Math.min(0.04, Math.max(0.004, thin * 0.08));
+    const b = chamferBox(it.w, it.h, it.d, r, tile, [it.x * 0.37, it.z * 0.21]);
+    g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(b.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(b.nrm, 3)); g.setAttribute('uv', new THREE.BufferAttribute(b.uv, 2));
+    g.setIndex(new THREE.BufferAttribute(b.idx, 1)); attach(g, b);
+  } else if (it.prim === 'box') {
     g = new THREE.BoxGeometry(it.w, it.h, it.d);
     const uv = g.attributes.uv, dims = [[it.d, it.h], [it.d, it.h], [it.w, it.d], [it.w, it.d], [it.w, it.h], [it.w, it.h]];
     for (let f = 0; f < 6; f++) for (let i = 0; i < 4; i++) { const k = f * 4 + i; uv.setXY(k, uv.getX(k) * dims[f][0] / tile + it.x * 0.37, uv.getY(k) * dims[f][1] / tile + it.z * 0.21); }
@@ -35,6 +53,7 @@ function primGeometry(it) {
     col.set([c.r, c.g, c.b, ao], i * 4);
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 4));
+  if (measured(it.m) && !g.attributes.aEdge) attach(g);
   return g;
 }
 function flipInside(g) {
@@ -87,11 +106,18 @@ export class Scenery {
     for (const m of L.movers) if (m.m !== 'ember') names.add(m.m);
     for (const m of L.banks?.models || []) names.add(m);
     if (L.extras.some(e => e.k === 'sail')) mats.add('sail');
+    const D = q.dress ? dress(L, q.dress) : null;
+    if (D) { for (const it of D.kit) names.add(it.m); for (const it of D.trim) mats.add(it.m); }
     const [mods, mt] = await Promise.all([Promise.all([...names].map(async n => [n, await model(n)])), Promise.all([...mats].map(async n => [n, await material(n)]))]);
     const K = Object.fromEntries(mods), MT = Object.fromEntries(mt);
     if (!alive()) return false;
     this.dispose();
     this.dome = null;
+    const F = D?.floor || (L.flight ? null : floorOf(L)), indoors = !!(L.roomSize || (L.ceil && L.circle));
+    let groundC = null;
+    if (F?.m) { groundC = albedo(F.m, F.tint); if (F.land && L.terrain.b) groundC.lerp(albedo(L.terrain.b, L.terrain.tintB), 0.35); }
+    else if (L.flight && L.terrain) groundC = albedo(L.terrain.a || 'grass', L.terrain.tintA);
+    R.setPlace({ ground: groundC, y: F ? F.y : L.flight ? (L.flight.alt || 0) - 40 : 0, age: D?.age ?? 0.8, indoors, aloft: !!L.flight, follow: !!F?.land });
     await R.setEnv(L.backdrop ? { ...L.env, ...L.backdrop, noSky: false, fogSky: 0 } : L.env);
     const root = new THREE.Group(); this.root = root; this.L = L; this.movers = []; this.tick = []; this.offset = 0;
     const own = (geo, mat, parent = root) => { const m = new THREE.Mesh(geo, mat); m.userData.own = m.userData.ownMat = true; parent.add(m); return m; };
@@ -112,6 +138,23 @@ export class Scenery {
       else if (it.shadow === false) batch.many(K[it.m], m, toColor(it.tint), false);
       else batch.add(K[it.m], m, toColor(it.tint));
     }
+    this.culled = []; this.dressed = { decals: D?.decals.length || 0, props: (D?.props.length || 0) + (D?.kit.length || 0), trim: D?.trim.length || 0, tier: tierKey() };
+    if (D?.floor?.m) {
+      const surf = F.land ? terrainSurface({ height: L.height, ...L.terrain }) : (x, z) => L.ground(x, z);
+      // loose stones take after the ground they lie on
+      const earth = F.land ? albedo(L.terrain.rock || 'rock', L.terrain.tintR).lerp(groundC, 0.6) : groundC.clone();
+      const rock = albedo('rock'); earth.setRGB(earth.r / rock.r, earth.g / rock.g, earth.b / rock.b).multiplyScalar(1.15);
+      const mx = Math.max(earth.r, earth.g, earth.b, 1e-3); if (mx > 2.5) earth.multiplyScalar(2.5 / mx);
+      earth.lerp(new THREE.Color(1, 1, 1), 0.25);
+      for (const p of D.props) if (F.land && Math.abs(p.y - L.ground(p.x, p.z)) < 0.01) p.y = surf(p.x, p.z);
+      for (const it of D.kit) { E.set(0, it.ry, 0); batch.many(K[it.m], new THREE.Matrix4().compose(V.set(it.x, surf(it.x, it.z) + it.y - L.ground(it.x, it.z), it.z), Q.setFromEuler(E), S.setScalar(it.s)), null, true); }
+      for (const it of D.trim) {
+        const md = { name: 'prim', parts: [{ name: it.m, geo: primGeometry(it), mat: MT[it.m] }] };
+        const m = new THREE.Matrix4().compose(V.set(it.x, it.y, it.z), Q.setFromEuler(E.set(it.rx || 0, it.ry || 0, it.rz || 0, 'YXZ')), S.setScalar(1));
+        if (indoors || it.far) pending.push([md, m]); else batch.add(md, m);
+      }
+      jobs.push(buildDressing(D, surf, { earth, shadows: !!q.detail, strength: q.ao ? 0.35 : 0.5 }).then(list => { for (const m of list) { root.add(m); if (m.userData.cull) this.culled.push(m); } }));
+    }
     // Indoors the key light shines through the shell so that figures and furniture still cast shadows.
     const shell = new Batch();
     for (const it of pending) shell.add(it[0], it[1]);
@@ -122,7 +165,7 @@ export class Scenery {
     for (const e of L.emitters) this.fx.emitter(e.kind, e.x, e.y, e.z, e.s, e.color);
     this.fx.setWeather(L.env.weather);
 
-    for (const e of L.extras) this.extra(e, own, MT, root);
+    for (const e of L.extras) if (!(D && e.k === 'scorch')) this.extra(e, own, MT, root);
     for (const mv of L.movers) {
       if (mv.m === 'ember') { this.tick.push((dt, t) => { const [x, y, z] = mv.at; if (Math.random() < 0.5) this.fx.emit(x + t * 4, y - t * 1.5, z, { color: 0xff6020, i: 8, s0: 14, s1: 2, life: 1.5, vx: -10, vy: 6 }); }); continue; }
       const o = instance(K[mv.m], { shadow: !mv.orbit }); o.scale.setScalar(mv.s || 1); root.add(o);
@@ -164,7 +207,7 @@ export class Scenery {
         break;
       }
       case 'eyes': for (const s of [-1, 1]) {
-        const m = own(new THREE.SphereGeometry(e.s, 24, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 0.25, 0.06) })); m.scale.set(1.6, 0.6, 0.5); m.position.set(e.x + s * e.s * 2.6, e.y, e.z); m.rotation.z = -s * 0.25;
+        const m = own(new THREE.SphereGeometry(e.s, 24, 12), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: new THREE.Color(1, 0.0625, 0.015), emissiveIntensity: 4, roughness: 0.2 })); m.scale.set(1.6, 0.6, 0.5); m.position.set(e.x + s * e.s * 2.6, e.y, e.z); m.rotation.z = -s * 0.25;
         this.tick.push(() => { if (Math.random() < 0.3) fx.emit(m.position.x, m.position.y, m.position.z + e.s, { color: 0xff2010, i: 1, s0: e.s * 3, s1: e.s * 3.5, life: 0.4, a: 0.4 }); });
       } break;
       case 'rope': { const a = new THREE.Vector3(...e.a), b = new THREE.Vector3(...e.b), mid = a.clone().lerp(b, 0.5); mid.y -= a.distanceTo(b) * 0.04; own(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a, mid, b), 8, 0.03, 4), new THREE.MeshStandardMaterial({ color: 0x2a2018, roughness: 1 })); break; }
@@ -208,6 +251,8 @@ export class Scenery {
   update(dt, t, focus) {
     if (!this.root) return;
     for (const f of this.tick) f(dt, t);
+    const cam = this.R.cam.position;
+    for (const m of this.culled) { const s = m.geometry.boundingSphere; m.visible = s.center.distanceTo(cam) - s.radius < m.userData.cull; }
     for (const m of this.movers) {
       const o = m.o;
       if (m.spin) o.rotation.y += m.spin * dt;

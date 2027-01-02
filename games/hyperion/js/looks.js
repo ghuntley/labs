@@ -21,7 +21,7 @@ export const LOOKS = {
   warm: { sky: 'grad', noSky: true, ibl: 'bar', iblGain: 1.3, amb: 1, az: -0.8, el: 1.0, power: 1.0, sun: 0xffc890, fog: 0x120a06, dens: 0.015, fall: 0, fogSun: 0, exp: 1.35, hemi: 0.6, hemiC: 0xc09060, fill: 0.22, rim: 0.4, rays: 0, flare: 0, shadowR: 18 },
   lab: { sky: 'grad', noSky: true, ibl: 'lab', iblGain: 1.2, amb: 1.1, az: -0.8, el: 1.1, power: 1.4, sun: 0xe8f0ff, fog: 0x101418, dens: 0.01, fall: 0, fogSun: 0, exp: 1.1, hemi: 0.6, hemiC: 0xb0c0d0, fill: 0.18, rim: 0.3, rays: 0, flare: 0, shadowR: 18 },
   works: { sky: 'grad', noSky: true, ibl: 'works', iblGain: 1.2, amb: 0.9, az: -0.8, el: 1.0, power: 1.0, sun: 0xffd0a0, fog: 0x0c0c0e, dens: 0.02, fall: 0, fogSun: 0, exp: 1.4, hemi: 0.6, hemiC: 0x8090a0, fill: 0.22, rim: 0.45, rays: 0, flare: 0, shadowR: 22 },
-  space: { sky: 'space', az: -0.7, el: 0.35, power: 3.4, sun: 0xfff4e8, dens: 0, amb: 1.6, ibl: 'works', iblGain: 0.8, iblTint: [0.7, 0.8, 1.1], hemi: 0.25, hemiC: 0x8090c0, exp: 1.1, bloom: 0.09, streak: 0.8, flare: 0.8, rays: 0.3, shadowR: 60, fill: 0.15, rim: 0.4 },
+  space: { sky: 'space', az: -0.7, el: 0.35, power: 3.4, sun: 0xfff4e8, fog: 0x0a0c18, dens: 0.00012, fall: 0, fogMax: 0.3, fogStart: 150, fogSky: 0, fogSun: 0, amb: 1.6, ibl: 'works', iblGain: 0.8, iblTint: [0.7, 0.8, 1.1], hemi: 0.25, hemiC: 0x8090c0, exp: 1.1, bloom: 0.09, streak: 0.8, flare: 0.8, rays: 0.3, shadowR: 60, fill: 0.15, rim: 0.4 },
 };
 const MOODS = { dusk: 'dusk', overcast: 'overcast', red: 'red', night: 'night', autumn: 'autumn', rain: 'rain', storm: 'storm', dawn: 'dawn', winter: 'winter', predawn: 'predawn' };
 

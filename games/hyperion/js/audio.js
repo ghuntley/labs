@@ -1,6 +1,7 @@
 // Score playback, ambience and synthesized effects.
 import { audioSession } from '../../audio-session.js';
 import { TRACKS } from './tracks.js';
+import { T } from './tuning.js';
 
 const REV = '8a3ec564'; // set by tests/hyperion/stamp.mjs
 const url = n => new URL(`../assets/audio/${n}.mp3?v=${REV}`, import.meta.url).href;
@@ -155,6 +156,8 @@ export class Sound {
     const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(out);
     this.music = c.createGain(); this.sfx = c.createGain(); this.amb = c.createGain();
     this.music.connect(comp); this.sfx.connect(comp); this.amb.connect(this.sfx);
+    // voices bypass the effects compressor so they stay clear and steady
+    this.vox = c.createGain(); this.vox.connect(out);
     this.syn = new Synth(c, this.sfx);
     // two continuous beds: weather and engine
     const bed = (type, f) => { const s = c.createBufferSource(); s.buffer = this.syn.noise; s.loop = true; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; const g = c.createGain(); g.gain.value = 0; s.connect(fl).connect(g).connect(this.amb); s.start(0, Math.random()); return { fl, g }; };
@@ -165,11 +168,21 @@ export class Sound {
   apply() {
     this.session.mute(this.prefs.muted);
     if (!this.c) return;
-    this.music.gain.setTargetAtTime(this.prefs.music * 0.8 * (this.duck ? 0.35 : 1), this.c.currentTime, 0.3);
-    this.sfx.gain.setTargetAtTime(this.prefs.sfx, this.c.currentTime, 0.05);
+    const t = this.c.currentTime, v = this.voicing, ease = v ? 0.12 : 0.5;
+    this.music.gain.setTargetAtTime(this.prefs.music * 0.8 * (this.duck ? 0.35 : v ? T.voiceDuckMusic : 1), t, this.duck ? 0.3 : ease);
+    this.sfx.gain.setTargetAtTime(this.prefs.sfx * (v ? T.voiceDuckSfx : 1), t, v ? 0.08 : 0.3);
+    this.amb.gain.setTargetAtTime(v ? T.voiceDuckAmb : 1, t, ease);
+    this.voxLevel = (this.prefs.voice ?? 1) * T.voiceGain; this.vox.gain.setTargetAtTime(this.voxLevel, t, 0.03);
   }
   setDuck(d) { if (d !== this.duck) { this.duck = d; this.apply(); } }
-  load(n) { return (this.bufs[n] ||= fetch(url(n)).then(r => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); }).then(b => this.c.decodeAudioData(b)).catch(() => { delete this.bufs[n]; return null; })); }
+  setVoice(v) { if (v !== !!this.voicing) { this.voicing = v; this.apply(); } }
+  load(n) {
+    // decoded music is large, so only the last few tracks stay in memory
+    const had = this.bufs[n]; delete this.bufs[n];
+    this.bufs[n] = had || fetch(url(n)).then(r => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); }).then(b => this.c.decodeAudioData(b)).catch(() => { delete this.bufs[n]; return null; });
+    const ks = Object.keys(this.bufs); for (const k of ks.slice(0, Math.max(0, ks.length - 3))) delete this.bufs[k];
+    return this.bufs[n];
+  }
   async score(mood) {
     const n = TRACKS[mood] ? mood : MOOD[mood] || (mood ? 'theme' : null);
     this.want = n; if (!this.c || this.cur?.n === n) return;
@@ -192,6 +205,7 @@ export class Sound {
     if (!g) { set(this.wind.g.gain, 0); set(this.rain.g.gain, 0); set(this.engG.gain, 0); return; }
     for (const e of evs) {
       if (e.type === 'note') { if (!this.prefs.muted) this.syn.voice(g.song.voice, e.n.pitch, t); continue; }
+      if (e.type === 'line' && g.voice) continue;
       for (const [n, v, r] of cuesFor(g, e)) this.play(n, v, r);
     }
     const L = g.L, w = L.env.weather, out = !L.ceil;

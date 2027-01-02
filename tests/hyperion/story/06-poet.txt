@@ -25,6 +25,8 @@
 247*|mother|The family will not die in debt.|Collateral|She banked a quarter million marks in the Ring Bank and froze him aboard a sublight ramship bound for Heaven's Gate around Vega: 129 ship years and well over a century and a half of time-debt.
 
 @ gate | gate | rhythm | silenus | Heaven's Gate
+> before=4
+> after=5
 > goal=Make yourself understood in the mud pits with the few words you have left
 > song=mud
 > notes=18
@@ -39,6 +41,8 @@
 256|silenus|The difference between the right word and the almost right one is being struck by lightning or merely watching it.|A recipe discarded|Milton, Byron, Keats, Yeats, Pound, Eliot, Dylan Thomas, Delmore Schwartz, Steve Tem, Brevy, Daton, Wu, Edmond Ki Ferarra. He threw the mixture out and wrote in his own style.
 
 @ unk | gate | brawl | silenus | The Only Manuscript
+> before=1
+> after=1
 > goal=Fend off Unk's thugs on the way to the library
 > foes=thug,thug,thug
 > nonlethal=1
@@ -81,7 +85,7 @@
 279*|billy|Am I g-g-going to the palace or f-from it? Oh, g-good. Then I've had l-lunch.|Glennon-Height|A lifelong bachelor nearing sixty who loves every art and can practise none. General Horace Glennon-Height's rebellion now threatens Asquith.
 280|billy|I've d-decided to begin our own m-modest Hegira.|Ships at Parvati|Fomalhaut has fallen. The seedships wait at Parvati. In ten years Silenus has gone from protégé to tutor to friend.
 281*|billy|I ordered twenty thousand copies of the C-Cantos for the k-kingdom.|The bad parts left in|Billy found The Dying Earth interesting because someone had clearly abridged it and left in all the bad parts.
-? Who is the purest poet who ever lived? | Keats => "John Keats," whispers Billy. "Ahh." | Shakespeare? No... Keats => "Keats." The king smiles sadly.
+? Who is the purest poet who ever lived? | Keats => "John Keats," whispers Billy. "Ahh." | Shakespeare? No... Keats => The king smiles sadly.
 282*|billy|Do you know why the name is so appropriate for our venture?|Named for a moon|The first colonists came from a freehold on Saturn's moon Hyperion. Android seedships have been preparing the way for years.
 283*|billy|Behold Hyperion. Not technology. Mystery.|Utopia and pagan mystery|Absorbed, Billy forgets to stutter. A holo shows a hill city whose monuments echo the Time Tombs.
 284|billy|P-pack your bags, my boy. We're going to Hyperion.|White cities|Keats, Endymion, Port Romance and the City of Poets rise. The androids are promised freedom when the work is done. Glennon-Height is dead before they arrive, but there is no going back.
@@ -107,6 +111,7 @@
 296|silenus|I can tell you who and what the Shrike really is. It's my Muse.|Hyperion Cantos|He believes his poem summoned it. The Cantos tell of the passing of the self-styled Titans called humankind, facing a god they helped create.
 
 @ alone | poets | trek | silenus | Alone with the Muse
+> after=1
 > goal=Walk the emptying city by night and skirt the time tides
 > hazard=tide
 > len=200

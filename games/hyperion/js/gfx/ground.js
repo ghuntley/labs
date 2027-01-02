@@ -1,18 +1,41 @@
 // Terrain, water and wind-blown grass.
 import * as THREE from './three.js';
 import { tex } from './assets.js';
-import { patch, U, settings, noiseTexture } from './materials.js';
+import { patch, U, settings, noiseTexture, RELIEF, MARCH, POM_TIERS, hasRelief, loadLayers } from './materials.js';
 import { ALBEDO, } from './baked.js';
 import { rng } from '../util.js';
 
 const gain = n => { const a = ALBEDO[n], l = a[0] * 0.3 + a[1] * 0.6 + a[2] * 0.1; return Math.min(2.2, Math.max(0.8, Math.sqrt(0.22 / l))); };
 
+let flat = null;
+const flatH = () => { if (!flat) { flat = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); flat.needsUpdate = true; } return flat; };
+
+const warpGrid = (t, inn, size) => { const s = Math.sign(t), u = Math.abs(t); return s * (u < 0.6 ? (u / 0.6) * inn : inn + ((u - 0.6) / 0.4) ** 2.2 * (size - inn)); };
+
+// Height of the terrain mesh itself, which cuts across the function it samples. Lets decals lie on it.
+export function terrainSurface({ height, cx = 0, cz = 0, size = 1600, inner = 120, innerZ = inner, n = 160 }) {
+  const N = settings.detail ? n : Math.round(n * 0.6);
+  const axis = (c, inn) => Float64Array.from({ length: N + 1 }, (_, i) => c + warpGrid(i / N * 2 - 1, inn, size));
+  const X = axis(cx, inner), Z = axis(cz, innerZ), H = new Map();
+  const at = (i, j) => { const k = j * (N + 1) + i; let h = H.get(k); if (h === undefined) H.set(k, (h = height(X[i], Z[j]))); return h; };
+  const cell = (A, v) => { let a = 0, b = N - 1; while (a < b) { const m = (a + b + 1) >> 1; if (A[m] <= v) a = m; else b = m - 1; } return a; };
+  return (x, z) => {
+    const i = cell(X, x), j = cell(Z, z), u = (x - X[i]) / (X[i + 1] - X[i]), v = (z - Z[j]) / (Z[j + 1] - Z[j]);
+    const b = at(i, j + 1), c = at(i + 1, j);
+    return u + v <= 1 ? b * v + c * u + at(i, j) * (1 - u - v) : b * (1 - u) + c * (1 - v) + at(i + 1, j + 1) * (u + v - 1);
+  };
+}
+
 // A grid that is dense near the focus path and sparse toward the horizon.
 export async function terrain({ height, cx = 0, cz = 0, size = 1600, inner = 120, innerZ = inner, n = 160, a = 'grass', b = 'dirt', rock = 'rock', tintA, tintB, tintR, scale = 1, mask, snow = 0 }) {
-  const det = settings.detail;
-  const [ta, tb, tr, na, nr] = await Promise.all([tex(`tex/${a}.webp`), tex(`tex/${b}.webp`), tex(`tex/${rock}.webp`), det ? tex(`tex/${a}_n.webp`, { srgb: false }) : null, det ? tex(`tex/${rock}_n.webp`, { srgb: false }) : null]);
+  const det = settings.detail, maps = settings.maps;
+  const tier = hasRelief(a) || hasRelief(b) ? POM_TIERS[settings.pom] : null;
+  const hmap = n => (hasRelief(n) ? tex(`tex/${n}_h.webp`, { srgb: false }) : flatH());
+  const [ha, hb] = tier ? await Promise.all([hmap(a), hmap(b), loadLayers()]) : [null, null];
+  const depth = tier ? Math.min(0.06, (Math.max(RELIEF[a] || 0, RELIEF[b] || 0) * 0.8) / (0.28 / scale)) : 0;
+  const [ta, tb, tr, na, nr] = await Promise.all([tex(`tex/${a}.webp`), tex(`tex/${b}.webp`), tex(`tex/${rock}.webp`), maps ? tex(`tex/${a}_n.webp`, { srgb: false }) : null, maps ? tex(`tex/${rock}_n.webp`, { srgb: false }) : null]);
   const N = det ? n : Math.round(n * 0.6);
-  const warp = (t, inn) => { const s = Math.sign(t), u = Math.abs(t); return s * (u < 0.6 ? (u / 0.6) * inn : inn + ((u - 0.6) / 0.4) ** 2.2 * (size - inn)); };
+  const warp = (t, inn) => warpGrid(t, inn, size);
   const cnt = (N + 1) * (N + 1), P = new Float32Array(cnt * 3), Mk = new Float32Array(cnt);
   for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
     const x = cx + warp(i / N * 2 - 1, inner), z = cz + warp(j / N * 2 - 1, innerZ), k = j * (N + 1) + i;
@@ -25,12 +48,18 @@ export async function terrain({ height, cx = 0, cz = 0, size = 1600, inner = 120
   g.computeVertexNormals();
   const c = (t, nme) => new THREE.Color(t ?? 0xffffff).multiplyScalar(gain(nme));
   const mat = new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0 });
-  patch(mat, 'terrain' + (det ? 'd' : ''), {
-    uniforms: { tA: { value: ta }, tB: { value: tb }, tR: { value: tr }, tNA: { value: na }, tNR: { value: nr }, cA: { value: c(tintA, a) }, cB: { value: c(tintB, b) }, cR: { value: c(tintR, rock) }, uTS: { value: new THREE.Vector2(0.28 / scale, snow) } },
+  patch(mat, 'terrain' + (det ? 'd' : '') + (maps ? 'm' : '') + (tier ? settings.pom : ''), {
+    sun: tier?.shade ? 'pomLit' : '',
+    light: tier ? 'reflectedLight.indirectDiffuse *= 1. - pomZ * .2;' : '',
+    uniforms: { tHA: { value: ha }, tHB: { value: hb }, uDepth: { value: depth }, tA: { value: ta }, tB: { value: tb }, tR: { value: tr }, tNA: { value: na }, tNR: { value: nr }, cA: { value: c(tintA, a) }, cB: { value: c(tintB, b) }, cR: { value: c(tintR, rock) }, uTS: { value: new THREE.Vector2(0.28 / scale, snow) } },
     vhead: 'attribute float mask; varying float vMask; varying vec3 vWN;',
     vbegin: 'vMask = mask; vWN = normal;',
     fhead: `uniform sampler2D tA,tB,tR,tNA,tNR; uniform vec3 cA,cB,cR; uniform vec2 uTS; varying float vMask; varying vec3 vWN; 
 ${det ? '#define TDET' : ''}
+${maps ? '#define TMAPS' : ''}
+${tier ? `#define POM
+uniform sampler2D tHA, tHB, uWear; uniform float uDepth; float pomMix;
+${MARCH(tier.steps, tier.shade, 'return mix(textureGrad(tHA, p, dx, dy).r, textureGrad(tHB, p * 1.13, dx, dy).r, pomMix);')}` : ''}
       #ifndef TDET
       vec3 tap(sampler2D t, vec2 uv, float far){ return texture2D(t,uv).rgb; }
 #else
@@ -44,34 +73,47 @@ vec3 tap(sampler2D t, vec2 uv, float far){ vec3 a=texture2D(t,uv).rgb; vec3 b=te
       float mk = vMask < -.5 ? smoothstep(.42,.62,nz) : vMask;
       mk = smoothstep(.3,.7, mk + (nz2-.5)*.5);
       float slope = smoothstep(.82,.62, wn.y + (nz2-.5)*.15);
+      float pomLit = 1., pomZ = 0.;
+      #ifdef POM
+      {
+        vec2 dx = dFdx(uv), dy = dFdy(uv);
+        float reach = uPom.y * .7;
+        float D = uDepth * (1. - smoothstep(reach * .5, reach, dist)) * (1. - slope);
+        vec3 V = (cameraPosition - vW) / dist; float cs = dot(wn, V);
+        if (D > 1e-3 && cs > .02 && uPom.x > 0.) {
+          pomMix = mk;
+          vec3 o = -(V - wn * cs) / max(cs, .2) * D;
+          vec4 hit = pomMarch(uv, o.xz * uTS.x, 0., clamp(floor(mix(uPom.x * .7, 4., cs)), 4., uPom.x), dx, dy);
+          uv = hit.xy; pomZ = hit.z;
+          vec3 L = inverseTransformDirection(uSunV, viewMatrix); float ls = dot(wn, L);
+          if (ls > .05 && uPom.z > 0.) pomLit = mix(.55, 1., pomShade(uv, pomZ, ((L - wn * ls) / max(ls, .2) * D).xz * uTS.x, uPom.z, dx, dy));
+        }
+      }
+      #endif
       vec3 gcol = mix(tap(tA,uv,far)*cA, tap(tB,uv*1.13,far)*cB, mk);
       vec2 ruv = (abs(wn.x) > abs(wn.z) ? vW.zy : vW.xy) * uTS.x * .35;
       if (slope > .01) gcol = mix(gcol, tap(tR,ruv,far)*cR, slope);
       gcol *= .8 + .4*texture2D(uNoise, vW.xz*.0023).b;
       if (uTS.y > 0.) gcol = mix(gcol, vec3(.85,.88,.95), smoothstep(uTS.y, uTS.y+60., vW.y + nz*80.) * smoothstep(.5,.8,wn.y));
+      #ifdef POM
+      float stain = texture2D(uWear, vW.xz * .09).r;
+      gcol *= .9 + .2 * stain;
+      #endif
       diffuseColor.rgb = gcol * (1.-uWet*.35);`,
-    rough: `#ifdef TDET
+    rough: `#ifdef TMAPS
       vec3 tn = mix(texture2D(tNA,uv).xyz, texture2D(tNR,ruv).xyz, slope); roughnessFactor = mix(.95, tn.b, .6); nT = tn;
+      #endif
+      #ifdef POM
+      roughnessFactor += (stain - .5) * .2;
       #endif`,
-    normal: `#ifdef TDET
+    normal: `#ifdef TMAPS
       vec2 dn = (nT.xy*2.-1.) * (1.-far*.8);
       vec3 pw = slope > .5 ? (abs(wn.x)>abs(wn.z) ? vec3(0.,dn.y,dn.x) : vec3(dn.x,dn.y,0.)) : vec3(dn.x,0.,-dn.y);
       normal = normalize((viewMatrix*vec4(normalize(wn+pw*.9),0.)).xyz);
       #endif`,
   });
+  mat.userData.relief = !!tier;
   const mesh = new THREE.Mesh(g, mat); mesh.receiveShadow = true; mesh.userData.own = true; mesh.userData.ownMat = true;
-  return mesh;
-}
-
-// Flat floor slab.
-export async function floor(name, w, d, { x = 0, y = 0, z = 0, tile = 4, tint = 0xffffff, rough } = {}) {
-  const { material } = await import('./materials.js');
-  const g = new THREE.PlaneGeometry(w, d, 1, 1).rotateX(-Math.PI / 2);
-  const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w / tile, uv.getY(i) * d / tile);
-  const c = new THREE.Color(tint); g.setAttribute('color', new THREE.Float32BufferAttribute(Array(4).fill([c.r, c.g, c.b, 1]).flat(), 4));
-  let mat = await material(name);
-  if (rough !== undefined) { const m2 = mat.clone(); m2.onBeforeCompile = mat.onBeforeCompile; m2.customProgramCacheKey = mat.customProgramCacheKey; m2.roughness = rough; mat = m2; }
-  const mesh = new THREE.Mesh(g, mat); mesh.position.set(x, y, z); mesh.receiveShadow = true; mesh.userData.own = true;
   return mesh;
 }
 
@@ -157,7 +199,10 @@ export function grass({ density = 1, height, cx = 0, cz = 0, span = 256, spanZ =
         vec3 transformed=vec3(wp.x+dir.x*position.x*(1.+d*.05)*(.8+uG.y*.5)+bend.x, hm.x-.05+t*H*(1.-push*.4), wp.y+dir.y*position.x*(1.+d*.05)*(.8+uG.y*.5)+bend.y);
         vG=mix(uC1*.25,mix(uC1,uC2,off.w*.8+gust*.3),t)*(.7+.6*nz);`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vG;')
-      .replace('#include <color_fragment>', 'diffuseColor.rgb=vG;').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);');
+      .replace('#include <color_fragment>', 'diffuseColor.rgb=vG;').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);')
+      // sunlight shining through the blades
+      .replace('#include <common>', '#include <common>\nuniform vec3 uSunV;')
+      .replace('#include <aomap_fragment>', 'reflectedLight.directDiffuse *= 1. + .8 * pow(saturate(dot(normalize(vViewPosition), -uSunV)), 4.); reflectedLight.directSpecular *= .5;');
   };
   mat.customProgramCacheKey = () => 'grass';
   const mesh = new THREE.Mesh(base, mat); mesh.frustumCulled = false; mesh.receiveShadow = true;

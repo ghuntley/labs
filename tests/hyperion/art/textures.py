@@ -1,6 +1,7 @@
 # Fetches CC0 scanned materials and skies from Poly Haven and packs them for the game.
-#   python3 tests/hyperion/art/textures.py <cache dir>
-# Materials: <name>.webp colour (occlusion folded in), <name>_n.webp = normal x, normal y, roughness.
+#   python3 tests/hyperion/art/textures.py <cache dir> [relief]
+# Materials: <name>.webp colour (occlusion folded in), <name>_n.webp = normal x, normal y, roughness,
+# <name>_h.webp = height for parallax occlusion mapping (white is the top of the surface).
 # Skies: <name>.webp holds sqrt(radiance / range) of the upper hemisphere; js/gfx/baked.js keeps sun and horizon data.
 import sys, os, json, urllib.request, math
 from concurrent.futures import ThreadPoolExecutor
@@ -83,6 +84,35 @@ def tex(item):
     return name, mean
 
 
+# Surfaces too smooth to carry relief.
+FLAT = {'marble', 'wood', 'plaster', 'leather', 'floor', 'cloth'}
+# Cycles per tile below which broad drift in a scan is removed, so only local relief is kept.
+DRIFT = {'tiles': 10, 'concrete': 6, 'metal': 8, 'sand': 5, 'adobe': 6, 'pale': 6, 'rust': 8, 'snow': 5, 'ash': 6, 'mud': 6, 'thatch': 6, 'grass': 8, 'dirt': 8,
+         'cobble': 8, 'gravel': 10, 'brick': 6, 'planks': 6, 'deck': 5, 'slate': 5, 'cracked': 5, 'bark': 4, 'cliff': 3, 'rock': 3, 'flag': 3, 'old': 3}
+# Built surfaces: flatten the faces and keep the joints cut in.
+BUILT = {'cobble', 'blocks', 'castle', 'flag', 'tiles', 'brick', 'planks', 'deck', 'concrete', 'metal', 'cracked', 'old', 'slate'}
+
+
+def relief(item):
+    name, (src, size) = item
+    if name in FLAT: return
+    f = files(src)['Displacement']['1k']
+    h = Image.open(get(f['jpg']['url'], f'{CACHE}/tex/{src}_Displacement.jpg')).convert('L')
+    ns = 512 if name in ('rock', 'cliff', 'blocks', 'cobble', 'castle', 'old', 'brick', 'bark', 'gravel') else 256
+    a = np.asarray(h.resize((ns, ns), Image.LANCZOS), np.float32) / 255
+    # filter in frequency space, which keeps the tile seamless
+    k = np.fft.fftfreq(ns) * ns; r2 = k[:, None] ** 2 + k[None, :] ** 2
+    soft = ns / (5 if name in BUILT else 7)
+    band = np.exp(-r2 / (2 * soft ** 2))
+    if name in DRIFT: band = band * (1 - np.exp(-r2 / (2 * (DRIFT[name] / 2) ** 2)))
+    a = np.fft.ifft2(np.fft.fft2(a) * band).real
+    # most of the surface sits at the top, so the traced relief hugs the mesh
+    lo, hi = np.percentile(a, [2, 75 if name in BUILT else 90])
+    a = np.clip((a - lo) / max(hi - lo, 1e-3), 0, 1)
+    a = a ** (.8 if name in BUILT else .9)
+    Image.fromarray((a * 255 + .5).astype(np.uint8), 'L').save(f'{GAME}/assets/tex/{name}_h.webp', quality=80, method=6)
+
+
 def read_hdr(path):
     b = open(path, 'rb').read()
     i = b.index(b'\n\n') + 2; j = b.index(b'\n', i)
@@ -156,6 +186,9 @@ def room(item):
 
 if __name__ == '__main__':
     os.makedirs(f'{GAME}/assets/tex', exist_ok=True); os.makedirs(f'{GAME}/assets/sky', exist_ok=True)
+    with ThreadPoolExecutor(8) as ex:
+        list(ex.map(relief, TEX.items()))
+    if sys.argv[2:] == ['relief']: sys.exit()
     with ThreadPoolExecutor(8) as ex:
         means = dict(ex.map(tex, TEX.items()))
     with ThreadPoolExecutor(4) as ex:

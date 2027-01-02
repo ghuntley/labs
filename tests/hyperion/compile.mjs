@@ -1,7 +1,8 @@
 // Compiles tests/hyperion/story/*.txt into games/hyperion/js/story.js.
 //   = id | Title | Subtitle | player          chapter
 //   @ id | place | mode | player | Title      scene
-//   > key=value                               scene option
+//   > key=value                               scene option; before=N and after=N hold lines
+//                                             back to be spoken before or after the action
 //   page[*]|speaker|line|title|detail         one beat; * marks a required stop
 //   ? prompt | choice => reply | ...          a choice
 //   ! question | right | wrong | wrong        a deduction

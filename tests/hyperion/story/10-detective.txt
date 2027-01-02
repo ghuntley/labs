@@ -27,6 +27,7 @@
 440|brawne|Who knows what's important?|A variable enigma|He is an ongoing work of art for the Core. They may try again. He gives me a secure access chip.
 
 @ tail | tail | stealth | brawne | Tailing the Client
+> before=1
 > goal=Follow Johnny through the portals without being seen
 > target=johnny
 > trail=1
@@ -48,6 +49,8 @@
 450*|johnny|You remind me of someone. A woman I once knew. Fanny.|Fragments of the original|Keats asked that Fanny's unopened letters and a lock of her hair be buried with him. Johnny is searching for fragments of an original poem he needs to touch.
 
 @ plane | cyber | flight | brawne | The Datumplane
+> before=2
+> after=1
 > goal=Ride the data highways with Johnny
 > vehicle=data
 > len=900
@@ -70,6 +73,7 @@
 462*|brawne|It wasn't what the news said. My father was murdered.|Senator Lamia|Raised on TC², daughter of a senator whose death everyone else accepted. "Do you like being a detective?" "When I do it well."
 
 @ chase | chase | trek | brawne | The Templar Excursion
+> before=2
 > goal=Chase the man with the queue across the worlds
 > hazard=chase
 > target=queue
@@ -83,6 +87,7 @@
 469|brawne|Maui-Covenant. Air like the tropics.|A motile isle|Treesails billowing, indigo rudder tendrils trailing behind one of the few isles the Templars saved.
 
 @ isle | isle | duel | brawne | The Man with the Queue
+> after=1
 > goal=Bring down the man with the queue
 > arms=fists
 > boss=queue
@@ -115,6 +120,8 @@
 485|johnny|Why are you so tough?|Candlelight|Perhaps the UI already exists and all this is its function. He lit a candle. That night we stopped keeping our distance.
 
 @ dawn | rome | brawl | brawne | Dawn Raid
+> before=1
+> after=4
 > goal=Fight off the five men who come for Johnny
 > foes=goonda,goonda,goonda,goonda,goonda
 > allies=johnny
@@ -158,6 +165,8 @@
 509*|brawne|I realize I'm a messenger, not a confidante.|War|No more civilian spinships. "With the Ousters?" "Initially." A way to force the issue with the Core. She did not say who had incited the Ousters to attack.
 
 @ core | cyber | flight | brawne | Into the Core
+> before=1
+> after=2
 > goal=Break into the TechnoCore and steal the data on Hyperion
 > vehicle=data
 > len=1300
@@ -180,12 +189,13 @@
 520*|johnny|Hyperion is a hole in the entire predictive fabric of the Core's existence.|The Ultimates|Obsessed with the UI, the Ultimates now lean toward the Volatiles. The Tombs come from at least ten thousand years in the future. Elsewhere the Core predicts 98.9995 percent of two centuries.
 521*|johnny|So there are two futures. In one the Shrike is a weapon of the Volatiles. In the other, a human first strike back through time.|War either way|The Ousters, ex-colonials and other remnants who escaped extinction. Johnny himself is part of the Hyperion unknown.
 522*|johnny|They failed to consider two things. That I could invest all my consciousness in my cybrid. And that I would go to you.|The neural shunt|The Volatiles killed him. I too am part of the unknown. Behind my left ear I found a shunt socket.
-? "Trust me, Brawne." | Open your fist and take his hand => I hadn't trusted anyone in twenty years. I trusted him. | Demand to know why first => "Not with the Core. With me." You take his hand.
+? "You have to trust me." | Open your fist and take his hand => I hadn't trusted anyone in twenty years. I trusted him. | Demand to know why first => "Not with the Core. With me." You take his hand.
 523*|johnny|A Schrön loop. Trust me, Brawne.|Courier storage|No larger than a thumbnail, holding near-infinite information in field-bubble memories, inaccessible to the carrier.
 524|johnny|The Shrike Temple is our best chance. A hundred and twenty flights on foot.|Armour|Polymerized titanium, a mirrored Goonda helmet, an Ouster hellwhip, and a Steiner-Ginn minigun slaved to my visor. We looked at each other and giggled.
 525|johnny|I love you, Brawne.|Third Shift|"Screw Meina Gladstone," said my poet lover. I forgot my visor was up.
 
 @ concourse | concourse | combat | brawne | Run to the Temple
+> after=2
 > goal=Fight through the Concourse ambush to the Shrike Temple
 > arms=rifle
 > foes=goonda,goonda,trooper2,goonda,trooper2,goonda,trooper2,goonda,trooper2

@@ -1,0 +1,844 @@
+# Performance direction for every voiced line in Hyperion.
+#   @scene
+#   <line> <emotion><1-3> [modifiers] | note for the actor
+#   <line> who:<emotion><1-3> ...            another speaker says the whole line
+#   <line> = who:dir {words | note} / who:dir {words | note}   several speakers or moods in turn
+# Lines: 0, 1, ... are beats; 7q a question; 7r0, 7r1 replies; 7a a deduction.
+# Modifiers: whisper soft loud shout slow fast breath sigh laugh gasp emph=word
+
+@balcony
+0 resolve2 slow | brooding defiance, a man daring the storm
+@holopit
+0 flat2 | calm synthetic ship announcement
+1 solemn2 | grave, formal summons from a head of state
+2 tense2 | measured urgency, delivering grave news
+3 tense2 emph=one | confiding a dangerous secret
+4 command3 emph=any | cold, absolute order
+5 = consul:wry2 {Wagner is only good in thunderstorms. | dry, weary irony} / consul:dread2 {And still I see the ice crystals over the ruins, and that hundred-faceted red gaze. | haunted, hushed dread}
+6 dread2 slow | ominous, hushed foreboding
+7q tense1 | waiting in suspense
+7r0 consul:bitter1 | quiet, stubborn refusal
+7r1 guilt2 | heavy regret
+@liftoff
+0 awe2 | quiet wonder at a marvel in space
+
+@climb
+0 calm2 | serene, formal courtesy
+1 wry2 | dry self-appraisal in the mirror
+2 wry1 | polite, dry and pointed
+3 solemn1 | calm, deliberate statement
+4 think1 | reflective, weighing an odd fact
+@table
+0 solemn1 | formal introduction
+1 solemn2 | formal introduction with respect
+2 wry1 | formal, faintly dry
+3 calm1 | formal introduction
+4 resolve2 | solemn declaration of commitment
+5 triumph3 loud | booming, theatrical, drunken declamation
+6 cold3 | quiet, chilling certainty
+7 calm1 | curt and practical
+8 weary1 | experienced, cautionary
+9 dread2 | grave scholarly warning
+10 curious2 | earnest, searching question to the group
+11 warm2 | gentle, persuasive proposal
+12 wry2 emph=Correct | blunt, hard-boiled skepticism
+13 hope2 | earnest conviction
+14q think1 | weighing a decision
+14r0 consul:solemn1 | announcing the result of a vote
+14r1 = narr:surprise2 {You surprise yourself. | mildly surprised, amused} / narr:solemn1 {Four in favour. The motion carries. | formal, matter-of-fact}
+15 resolve2 | firm, unyielding condition
+16 weary2 soft | resigned dread
+17 sad2 | tired, halting sincerity
+18 joke2 | theatrical, mocking flourish
+
+@oleg
+0 think2 | somber, careful reflection
+1 tense1 | hushed, conspiratorial
+2 resolve2 | assured, scholarly determination
+3 sly2 | knowing, gently correcting
+4 wry2 | dry, humane wit
+5 awe3 | rapturous wonder
+6q curious1 | probing
+6r0 = hoyt:curious2 {Why the Bikura? | puzzled, probing} / dure:warm2 {Why not? So little is known about them. | warm, gently amused}
+6r1 = hoyt:nervous1 {What if they are already gone? | hesitant worry} / dure:resolve2 {Precisely. | crisp, satisfied} / narr:calm1 {says Duré, and puffs his pipe. | light, wry narration}
+7 sad2 | troubled recollection
+8 command2 | impatient, gruff demand
+@keats
+0 weary2 | resigned, recording the start of exile
+1 wry2 | rueful, defiant amusement
+2 = dure:hope1 {There is a cathedral in Keats. | hopeful} / dure:sad2 {Or rather, there was. | sorrowful, deflated}
+3 awe2 | moved, quietly astonished
+4 sad2 soft | hushed, lonely mystery
+@airship
+0 joke2 | amused, wry observation
+1 smug1 | pedantic, dry correction
+2 guilt3 soft | anguished confession
+3 grief2 | mournful lament
+@romance
+0 weary2 | grim, journal entry
+1 sad1 | quiet, sober recollection
+2 bitter3 | cynical, contemptuous
+3 disgust1 | weary distaste
+@kans
+0 tense1 | uneasy journal entry
+1 warm1 | folksy, gruff advice
+2 = dure:awe2 soft {Meteors weave the stars together. | hushed wonder} / dure:tense2 {Somewhere in the forest an animal screams. | uneasy, chilled}
+3 pain2 slow | feverish, exhausted
+4 warm1 | practical, helpful
+@flame
+0 awe2 | breathless wonder at the view
+1 urgent2 | nervous, pressing to move on
+2 tender1 | nostalgic, wistful
+3 fear3 fast | panicked warning
+4 relief2 | exhausted relief
+@cleft
+0 awe3 loud | overwhelmed exultation
+1 annoy2 | grumbling complaint
+2 awe2 soft | reverent, hushed
+3 fear3 | shocked horror
+4 = dure:grief2 {Nothing taken but the arrestor rods. | numb grief} / dure:tender2 soft {"Lord, have mercy on him. Grant him safe passage." | sorrowful, heartfelt prayer}
+5 resolve2 | grim reckoning
+6 grief2 | desolate, empty
+7 bitter1 | bleak disappointment
+8 surprise2 | astonished curiosity
+9 flat2 slow | soft, toneless, eerie
+10q tense2 | held breath
+10r0 = dure:nervous2 {Yes. I wear the cross. | nervous, careful admission} / narr:awe1 {As one, they genuflect. | hushed astonishment}
+10r1 = dure:nervous2 soft {Yes. | quiet, reluctant} / narr:tense1 {you say at last. They genuflect in perfect unison. | hushed suspense}
+@village
+0 flat2 | toneless and simple
+1 flat2 | chillingly matter-of-fact
+2 flat2 | toneless recitation
+3 flat2 | toneless
+4 tense2 | uneasy suspicion
+5 confuse2 | baffled frustration
+6 flat2 slow | ritual monotone
+7 excite2 | eager discovery
+8 flat2 | toneless refusal
+9 flat2 | chilling calm threat
+10 flat2 | toneless
+11 surprise3 | sudden realization
+12 wry1 | skeptical reasoning
+13 resolve2 | scolding himself into action
+14q think2 | puzzling it out
+14a surprise2 | the answer clicks
+15q curious2 | probing question
+15a resolve2 | decisive plan
+16 resolve2 | brisk, determined logic
+@descent
+0 tense2 | taut concentration
+1 awe2 | astonished disbelief
+2 awe3 | breathless amazement
+@basilica
+0 awe2 soft | enchanted wonder
+1 awe3 | overwhelmed, trembling reverence
+2 triumph1 | vindicated wonder
+3 joy2 soft | grateful, tearful prayer
+4 urgent2 | feverish impatience
+@captive
+0 fear2 | stark, frightened
+1 flat2 | toneless verdict
+2q fear3 | mortal danger
+2r0 = dure:plead3 shout {I have been below the cliff and prayed at your altar! | desperate, shouting for his life} / narr:tense1 {The crowd hesitates, struggling with a new thought. | uneasy suspense}
+2r1 dure:plead3 | desperate, earnest plea
+3 flat1 | faint puzzlement in a flat voice
+4 flat1 | a rare, slow question
+5 bitter2 | despairing self-pity
+6 flat2 slow | inexorable sentence
+@labyrinth
+0 dread2 soft | hushed, eerie recollection
+1 fear2 | strained, frightened memory
+2 flat2 | toneless
+3 think2 | unsettled musing
+4 awe2 | wonder in the dark
+5 = dure:awe2 {Crosses. Thousands of them, alive like soft coral. | hushed, astonished awe} / dure:fear3 {And something moving among the kneeling Bikura. | rising terror}
+6 fear3 whisper | stunned, breathless terror
+7 flat2 slow | ritual pronouncement
+8 pain3 | dazed, desperate exhaustion
+9 weary2 | drained, foggy recollection
+@cage
+0 disgust3 | horrified revulsion
+1 dread3 slow | devastating realization
+2 confuse2 | clinical bewilderment
+3 grief2 | stunned sorrow
+4 flat2 | toneless refusal
+5 flat2 | toneless summons
+6 = beta:flat2 {There is no reason to stay. | toneless} / dure:resolve2 {I wish to. | quiet, stubborn} / dure:dread2 {And then it began. | ominous, heavy foreboding}
+7 dread3 | hollow, appalled
+8 resolve3 | grim defiance
+9 flat2 | toneless finality
+10q think2 | searching
+10a dread2 | grim conclusion
+11q think1 | reasoning
+11a dread2 | bleak deduction
+@chapel
+0 bitter3 | sorrowful, damning judgment
+1 solemn3 | deep conviction
+2 weary3 | exhausted despair
+3 weary1 | quiet endurance
+4 tender2 slow | peaceful farewell
+5 calm3 slow | serene acceptance
+@sonofflames
+0 weary2 | guarded, evasive
+1 nervous2 | strained, rehearsed lie
+2 confuse2 | incredulous, unimpressed
+3 pain3 | writhing, begging
+4q tense2 | grave
+4r0 = consul:cold2 {First, the rest of the story. | cold, unyielding} / hoyt:anger2 {You bastard. | bitter, pained anger} / narr:tense1 {he gasps. Then, with something like relief. | tense, then easing} / hoyt:weary2 {All right. The truth. | exhausted surrender}
+4r1 = narr:tense1 {He cannot hold out. | grave tension} / hoyt:weary2 {All right. The truth. | exhausted surrender}
+5 resolve2 | firm, insistent
+6 fear2 fast | anguished confession pouring out
+7 grief3 | heartbroken, awed
+8 dread2 soft | horrified whisper
+9 command2 | brisk, urgent
+
+@landing
+0 warm1 | curt courtesy
+1 cold2 | grim, flat recognition
+2 solemn1 | terse observation
+3 solemn2 slow soft | hushed, mournful recitation, barely above a whisper
+4 surprise3 | startled, eager respect
+5 wry2 | tired, ironic welcome
+@skimmer
+0 nervous3 | overwhelmed, strained
+1 fear2 | shaken, anxious
+2 plead3 | desperate appeal
+3 sad2 | regretful but firm
+@temple
+0 surprise3 soft | appalled shock
+1 cold1 | clipped professional assessment
+2 bitter2 | weary reproach
+3 joke2 | breezy, sly suggestion
+4q sad1 | heavy moment
+4r0 = consul:sad2 {I'm sorry. I can't. | sorrowful, regretful} / narr:sad2 {Theo turns away without another word. | quiet sorrow}
+4r1 sad2 | quiet sorrow
+@ciceros
+0 warm2 | fond nostalgia
+1 surprise3 loud | booming, delighted disbelief
+2 smug2 | cocky, eager for a fight
+3 calm1 | polite, formal
+4 surprise3 | startled exclamation
+@benares
+0 calm2 | easy, familiar observation
+1 relief1 | tentative, gentle
+2 warm2 | genial, professorial
+3 joke2 | deadpan comic aside
+4 annoy2 | impatient prodding
+5 = kassad:resolve2 {I am. | curt, decisive} / kassad:solemn2 {"If it were done when 'tis done, then 'twere well it were done quickly." | grave, deliberate recitation}
+
+@agincourt
+0 solemn2 | measured, fateful opening
+1 wry1 | cool tactical appraisal
+2 command3 shout | barked battlefield order
+3 annoy2 | grumbling soldier
+4 tense3 fast | clipped, urgent calculation
+5 cold2 | blunt, unsentimental
+6 bitter2 | rueful hindsight
+@woods
+0 wry2 | grim irony
+1 urgent3 | sudden violence
+2 nervous1 breath | winded, cautious concern
+3 curious2 | intrigued fascination
+4 = kassad:wry2 {I was twenty-three and thought I knew everything about love. | wry, self-mocking} / kassad:sad2 {I was wrong. | quiet, rueful}
+5 sad2 soft | quiet loss
+6 think1 | distant, reflective
+@olympus
+0 nervous1 | whiny, eager know-it-all
+1 plead2 | yearning, insistent
+2 sad2 | stark loss
+3 cold2 | stern judicial ultimatum
+4 tender2 | wistful longing
+5 resolve1 | disciplined, spare
+@qom
+0 anger2 | controlled moral outrage
+1 urgent2 | tense, high stakes
+2 cold3 slow | inexorable
+3 tender1 | haunted longing
+4 solemn2 | grave historical reflection
+@bressia
+0 dread2 | foreboding
+1 dread3 slow | heavy, fateful
+2 solemn2 | grave chronicle
+3 awe2 | dark, rapt fascination
+4 bitter2 | grim realization
+5 weary2 | grinding endurance
+6 bitter2 slow | cold, bitter acceptance
+7 tender2 soft | dreamlike tenderness
+@merrick
+0 calm2 | brisk bedside manner
+1 calm1 | routine, matter-of-fact
+2 tense2 | clipped, practical
+3 dread2 slow | eerie, mournful
+4 bitter1 | grim awe
+5 tense2 | calculating the odds
+6 dread2 | grim recognition
+@ambush
+0 urgent2 | urgent self-command
+1 resolve2 | steely gamble
+2 menace3 | cold ruthlessness
+3 joke2 | dry, self-mocking humor
+4 surprise1 | unsettled recognition
+5 anger2 fast | frustrated urgency
+6 wry2 | sardonic humor
+@reentry
+0 urgent2 fast | breathless action
+1 sly2 | calculating confidence
+2 tense2 | strained hope
+3 fear2 fast | mounting alarm
+4 surprise3 shout | shocked outcry
+5 = kassad:urgent3 fast {A D-ring. Something out of the history books. | frantic, urgent} / kassad:urgent3 shout {Pull! | desperate, explosive shout}
+6 tender2 soft | soothing reassurance
+@poets
+0 tender2 whisper | intimate, knowing
+1 sly1 | enigmatic, alluring calm
+2 solemn2 | mysterious revelation
+3 awe2 soft | hushed command to witness
+4 solemn2 slow | oracular, enigmatic
+@harvest
+0 solemn3 slow | reverent dread
+1 awe2 | stunned realization
+2 disgust2 | moral revulsion
+3 surprise3 | astonished disbelief
+4 excite2 | exhilarated discovery
+5 cold2 | serene, chilling indifference
+@vision
+0 fear3 | horrified vision
+1 fear3 whisper | appalled horror
+2 plead2 whisper | eerie, longing call
+3 bitter2 | weary, bitter confession
+@afterkassad
+0 think2 | sharp deduction
+1q consul:tense2 | grave, careful reasoning
+1r0 = consul:tense2 {Did you see any of us on it? | tense, dreading the answer} / narr:dread2 slow {A long minute passes. | heavy, ominous suspense}
+1r1 tense2 | mounting suspense
+2 solemn3 slow breath | heavy, reluctant admission
+3 menace3 slow emph=kill | cold, murderous vow
+
+@naiad
+0 weary1 | grim speculation
+1 disgust1 | restrained, pained disapproval
+2 smug2 | lazy, sardonic
+3 calm2 | patient, reasonable
+@oldearth
+0 smug2 | grand, mocking sermon
+1 wry2 | theatrical irony
+2 annoy1 | impatient, lecturing
+3 anger2 loud | proud, belligerent defiance
+4 think1 | expansive storytelling
+5 sad1 | sober recollection
+6 tender2 | wistful, gracious
+7 command2 | stern, pedantic tutor
+8 joke2 laugh | boastful self-mockery
+9 grief2 slow | bare, unadorned grief
+10 resolve3 | proud, imperious
+@gate
+0 bitter2 | caustic, sardonic
+1 bitter2 | harsh, gallows humor
+2 joke1 | gruff, teasing
+3 wry2 | sardonic aphorism
+4 triumph1 | wry, defiant pride
+5 awe2 | searching, rhapsodic
+6 triumph3 | ecstatic, megalomaniac conviction
+7 solemn2 | earnest conviction
+8 excite2 | passionate, emphatic
+@unk
+0 menace2 | thuggish demand
+1 joke2 | breezy, battered bravado
+@webhouse
+0 smug2 | boastful showmanship
+1 joy1 | languid, luxurious
+2 sly2 | decadent, coaxing
+3 fear2 | shaken, haunted
+4 fear3 | raw, traumatized
+5 joke3 laugh | raucous self-mockery
+@transline
+0 smug2 | blunt dismissal
+1 wry2 | breezy cynicism
+2 joke2 | amused, knowing cynicism
+3 awe2 soft | genuinely moved
+4q tender1 | a rare soft moment
+4r0 = silenus:hope2 {Do you think it will sell? | eager, hopeful} / tyrena:joke2 {Not a chance in hell. | amused, blunt dismissal}
+4r1 = silenus:nervous1 {Is it ready? | shy, uncertain} / tyrena:awe2 {It's perfect. A masterpiece. | genuinely moved, admiring} / narr:wry2 {It will not sell. | dry, deadpan irony}
+5 wry2 emph=is | dry, pointed correction
+6 joke2 | wry amusement
+7 annoy2 | hard ultimatum
+8 joke2 | amused shrug
+9 sad2 | melancholy
+10 grief2 | desolate longing
+11 smug3 loud | gleeful, grotesque recitation
+12 anger2 | icy, imperious command
+13 smug3 | savoring, triumphant farewell
+@asquith
+0 joke2 | mocking, affectionate caricature
+1 confuse2 | befuddled, endearing
+2 hope2 | hesitant but hopeful
+3 warm2 | fond, generous
+4q billy:curious2 | earnest, searching
+4r0 = silenus:solemn1 {Keats. | sure and simple} / billy:awe2 whisper {John Keats. | awed, reverent whisper} / narr:calm1 {whispers Billy. | hushed narration} / billy:relief2 soft {Ahh. | contented, blissful sigh}
+4r1 = silenus:confuse1 {Shakespeare? No... Keats. | unsure, then correcting himself} / narr:tender1 {The king smiles sadly. | gentle, bittersweet}
+5 excite1 | eager, conspiratorial
+6 awe3 slow | rapt, visionary
+7 joy2 | warm, excited invitation
+@grendel
+0 smug2 | louche, self-satisfied
+1 disgust2 | shaken, grim
+2 dread2 | stark, ominous
+3 curious1 | quiet, probing observation
+4 plead2 | anguished appeal
+5 wry3 | flippant, sardonic
+6 cold2 slow | grave accusation
+7 dread2 | hushed horror
+8 command2 | tense, focused
+9 anger1 | controlled accusation
+10 awe3 slow | grand, ominous proclamation
+11q tense2 | searching
+11a dread2 | grim answer
+12q think2 | probing
+12a surprise1 | unsettling conclusion
+13 triumph2 | fevered, proud confession
+@alone
+0 solemn2 | somber chronicle
+1 tense1 | lonely vigil
+2 awe2 | obsessive, fatalistic
+3 sad2 | sorrowful reproach
+@pyre
+0 disgust2 | anguished accusation
+1 sad3 | heartbroken resolve
+2 grief3 slow | weeping recitation
+3 anger3 shout | defiant, terrified command
+4 plead3 shout | desperate, agonized cry
+5q dread3 | unbearable choice
+5r0 grief3 | broken, weeping
+5r1 grief2 | crushed defeat
+6 awe3 | terrible, rapturous beauty
+7 resolve3 | obsessive, unbreakable vow
+
+@edge
+0 weary2 | bleak, tired
+1 solemn2 | dignified, enigmatic
+2 annoy2 | flat, irritated
+3 wry1 | dry warning
+4 command3 | sharp, decisive order
+5 think2 | measured, probing
+6 sly2 | insinuating, knowing
+7q tense2 | confrontation
+7r0 = consul:resolve2 {Wait until morning. | firm, calm refusal} / narr:tense2 {Kassad steps between you and the poet. | sudden tension}
+7r1 = consul:annoy1 {We couldn't land north of the Range. | exasperated, reasonable} / silenus:anger3 shout {We could cross this lawn! | furious, exasperated shout} / narr:resolve1 {You hold firm until morning. | steady resolve}
+8 warm1 | courteous, a little reluctant
+@wagon
+0 calm1 loud | calling out calmly
+1 annoy2 | uneasy frustration
+2 joy2 | gleeful, roguish
+3 warm1 | easygoing offer
+4 surprise2 | uneasy disbelief
+5 smug2 | mocking, ominous recitation
+6 annoy2 | prim, stern rebuke
+7 joke2 | lazy, cutting wit
+
+@crawford
+0 warm2 | fond, glowing remembrance
+1 joke2 | gentle, self-deprecating humor
+2 joke2 laugh | amused, teasing reproach
+3 tender2 | tender realization
+4 warm2 | loving pride
+5 resolve2 | plucky, determined child
+6 curious2 | earnest, searching
+7 grief2 | weary, sorrowful
+8q rachel:curious2 soft | intimate, sincere question
+8r0 = sol:wry1 {I'm waiting to. | wry, gentle humor} / narr:warm1 {The same answer you have given a million times. | fond, familiar}
+8r1 sol:hope1 soft | gentle, wistful
+9 excite2 | bright enthusiasm
+10 nervous1 | fond, worried
+@dream
+0 command3 loud slow | thundering, bombastic divine command
+1 annoy2 | weary, stubborn refusal
+2 smug2 | petulant, theatrical dismissal
+@sphinx
+0 excite1 | brisk, eager field notes
+1 annoy1 | puzzled frustration
+2 curious2 | wondering
+3 weary1 | mild disappointment
+4 surprise3 | astonished alarm
+5 fear3 fast | rising panic
+6 fear3 shout | terrified calling into the dark
+@merlin
+0 nervous2 | stricken, hesitant
+1 solemn2 | careful, grave
+2 solemn2 slow | grave, disbelieving diagnosis
+3 confuse3 | frightened, bewildered
+4 resolve2 | bracing herself, steadying her voice
+5q sad1 | a painful question
+5r0 = sol:tender2 {It's her choice. | gentle, accepting} / narr:sad1 {You watch the red sun together in silence. | quiet melancholy}
+5r1 = sol:resolve1 {She has her life to live. | steady, reasonable} / narr:sad2 {Sarai looks out at the harvest fields. | quiet sorrow}
+6 tender2 | gentle, sorrowful acceptance
+7 grief2 | heartbroken resignation
+8 tender3 | brave, tearful farewell
+@home
+0 warm2 | rueful, loving humor
+1 plead2 | ashamed, pleading
+2 anger3 shout | anguished fury at God
+3 anger3 loud | frantic, outraged
+4 nervous2 | helpless, apologetic
+5 weary1 | tired, needing company
+6 confuse2 | stunned disbelief
+7 plead3 | desperate, tearful plea
+8q grief2 | heartbreaking
+8r0 = sol:grief2 soft {Yes. I understand. | heartbroken, barely audible} / narr:grief2 soft {You hold her while she cries. | aching, tender sorrow}
+8r1 = sol:grief2 soft {Yes. | heartbroken whisper} / narr:sad1 {you say. | soft, sad} / sol:tender2 soft {I understand. | tender, aching}
+9 warm1 | gently puzzled
+10 tender2 | careful, soothing
+@abraham
+0 curious1 | earnest, probing
+1 anger2 | fierce moral challenge
+2 guilt2 | hesitant, pained
+3 bitter1 | frustrated suspicion
+5 resolve2 | determined promise
+@bishop
+0 sly2 | oily, welcoming courtesy
+1 solemn2 | sonorous, ceremonial
+2 cold1 | smooth refusal
+3q bishop:curious2 | probing, courteous
+3r0 = sol:solemn2 {An illness related to time. | grave, careful} / narr:surprise2 {The bishop rises so fast his papers scatter. | startled, sudden}
+3r1 bishop:fear3 shout | panicked, shrill dismissal
+4 awe2 | fervent, fanatical
+5 bitter2 | bleak defeat
+@leaving
+0 sad2 | quiet, aching
+1 grief3 loud | anguished outburst
+2 warm2 | fond gratitude
+3 smug3 shout | crass, jeering
+4 warm1 | gentle, kind invitation
+5 tender2 | coaxing, reassuring
+6 grief2 soft | quiet, broken agreement
+@hebron
+0 warm2 | gentle, soothing storytelling
+1 warm2 | kind encouragement
+2 plead1 | wistful, homesick child
+3 sly2 | amused, querulous
+4 nervous2 | worried confidence
+5 solemn2 | grave, searching
+6 resolve3 | fierce, sacrificial resolve
+@desert
+0 cold2 | dismissive, knowing
+1 plead2 | anguished searching
+2 hope1 | tentative suggestion
+3 dread2 | shaken certainty
+4 tender2 | gentle urging
+@grief
+0 tender2 | fervent promise
+1 solemn2 | grave, awkward
+2 grief3 slow | hoarse, heartbroken
+3 grief2 soft | helpless tenderness
+4 bitter2 | smoldering defiance
+5 sad2 soft | a gentle lie
+6 tender3 | patient, breaking heart
+7 smug2 | amused, condescending
+8 hope2 | quiet, hard-won hope
+9 warm2 | practiced, sentimental appeal
+@answer
+0 awe1 | wondering, fragile
+1q tense3 | fateful moment
+1r0 = sol:resolve3 {There will be no more offerings. | unshakable, defiant resolve} / sol:triumph2 loud {The time of obedience and atonement is past. | ringing, triumphant declaration}
+1r1 = sol:anger2 {Neither children nor parents should suffer for this. | indignant, fierce} / sol:resolve3 loud {No more sacrifices for anyone but our fellow humans. | ringing, unshakable vow}
+2 anger3 shout | defiant, thundering ultimatum to God
+3 tender3 soft | bittersweet wonder
+
+@watch
+0 awe2 slow | hushed, spellbound recitation
+1 cold1 | clipped assessment
+2 grief2 soft | stricken whisper
+3 = kassad:command2 {Make a circuit. Keep the lanterns lit. | curt, clipped orders} / kassad:bitter2 soft {A waste. | quiet, bitter regret}
+@missing
+0 calm1 | practical reassurance
+1 fear3 shout | horrified cry
+2 command2 | crisp, taking charge
+3 menace2 | menacing sarcasm
+4 calm1 | terse report
+5 dread1 | pointed, ominous
+6 urgent3 shout | sharp alarm
+7 surprise2 | sudden insight
+8 solemn1 | grave discovery
+9q think2 | investigating
+9a resolve1 | firm conclusion
+10q curious2 | probing
+10a think1 | considered guess
+11 disgust2 | grim distaste
+@tram
+0 calm1 | observant, steady
+1 tender1 | wistful fondness
+2 nervous2 | anxious objection
+3 annoy2 | cranky grumbling
+4 urgent3 shout | desperate urging
+5 wry1 | dry understatement
+6 relief2 sigh | hearty relief
+7 resolve1 | resigned, settling in
+
+@office
+0 nervous1 | polite, tentative
+1 nervous1 | earnest, quiet
+2 solemn2 | grave request
+3 solemn2 | calm, startling revelation
+4 surprise1 | guarded recognition
+5 anger1 | intense, insistent
+6q curious2 | testing
+6r0 = brawne:smug2 {Transfer a million marks to my account. | smug, testing him} / narr:surprise2 {Your phone rings at once. | startled surprise}
+6r1 = brawne:wry2 {Show me something only an AI could do. | skeptical challenge} / narr:surprise2 {A million marks land in your TransWeb account. | stunned surprise}
+7 wry2 | brisk, hard-boiled
+@madhya
+0 solemn1 | quiet naming
+1 tense2 | grave explanation
+2 sad2 | haunted, distant
+3 wry2 | dry, unimpressed
+4q think2 | deducing
+4a resolve2 | crisp deduction
+5 disgust2 | curt distaste
+6 think2 | analytical
+7 sad1 | wistful admission
+8 think1 | careful disclosure
+9 wry1 | offhand shrug
+@tail
+0 solemn2 | measured, solemn recitation
+1 smug2 | sly satisfaction
+2 resolve1 | brisk narration
+@bb
+0 joke2 | teasing, nerdy banter
+1 curious2 | intrigued gossip
+2 smug2 | breezy, dismissive confidence
+3 excite1 | animated, blunt
+4q curious1 | one more probe
+4r0 = brawne:curious2 {Ever hear of a retrieval of John Keats? | curious, probing} / bb:warm1 {Sure. Marti Carollus did that about fifty years ago. | casual, offhand}
+4r1 think1 | noting a coincidence
+5 excite2 | sudden recollection
+6 wry1 | evasive, faintly amused
+7 tender2 | wistful, searching
+@plane
+0 wry1 | self-deprecating melancholy
+1 tender2 soft | gentle invitation
+2 resolve2 | confident promise
+@witness
+0 sly2 | suspicious, gravelly
+1 disgust1 | gruff, dismissive recollection
+2 think1 | squinting recollection
+3 annoy2 | frustrated
+4 fear3 fast | shaken, urgent plea
+5 fear2 | rattled, breathless
+6q think2 | deducing
+6a resolve2 | firm conclusion
+7 resolve2 | tough, protective
+8 sad2 | quiet, wistful
+9 bitter3 | hard, buried pain
+@chase
+0 tense2 | alert, focused
+1 menace2 | mocking, dangerous
+2 urgent3 shout | barked order
+3 urgent3 shout | shouting pursuit
+4 tense2 fast | breathless chase
+5 smug2 | predatory confidence
+6 relief1 | catching breath
+@isle
+0 think1 | wry observation
+1 menace2 | menacing, sardonic
+2 fear2 fast | shocked urgency
+@mat
+0 smug1 | brisk satisfaction
+1 calm1 | polite, unflappable
+2 urgent2 | calm urgency
+@rome
+0 awe3 | stunned disbelief
+1 calm2 | matter-of-fact explanation
+2 warm2 | softening, inviting
+3 wry1 | precise, faintly wry
+4 solemn2 soft | quiet realization
+5 sad2 slow | mournful epitaph
+6 bitter2 | quiet conviction
+7 solemn2 | earnest, grave
+8 surprise3 | incredulous
+9 tender2 | gentle, curious
+@dawn
+0 tense2 fast | taut, urgent
+1 smug2 | tough, laconic
+2 pain3 | gasping, coerced confession
+3 pain2 | sullen, beaten
+4 think2 | intrigued reasoning
+5 resolve2 | grim determination
+@audience
+0 wry2 | sardonic resignation
+1 sly2 | smooth, reproachful courtesy
+2 solemn1 | measured disclosure
+3q think2 | weighing doubt
+3r0 = brawne:wry2 {Recordings can be faked. | skeptical, dry} / johnny:solemn2 {Yes. But that one wasn't. | grave, certain}
+3r1 think1 | unresolved
+4 solemn2 | formal pronouncement
+5 bitter2 | grim realization
+6 think2 | intense reasoning
+7 awe1 | building to a revelation
+8 surprise2 soft | dawning realization
+9 resolve3 | heartfelt, yearning
+10q johnny:plead2 | hopeful, vulnerable plea
+10r0 = brawne:tender2 {Yes. I'll go. | tender, decisive} / narr:warm2 {The answer fills you like warmth. | warm, glowing}
+10r1 = brawne:wry2 {Sounds like megalomania. | dry, teasing} / brawne:tender2 {Yes. | soft, sincere} / johnny:joke2 laugh {Almost certainly. | amused, laughing warmly} / narr:warm1 {he laughs. | warm narration} / johnny:joy3 {And I've never been happier! | overjoyed, exuberant}
+11 awe2 | inspired conviction
+@savanna
+0 joke2 | wry, hard-boiled humor
+1 warm2 | gracious, affectionate
+2 curious2 | direct, probing
+3 solemn2 | grave candor
+4 tense2 | weighty concern
+5q tense1 | pressing
+5r0 = brawne:resolve2 {The Ultimate Intelligence Project. | firm, pointed} / narr:surprise1 {This time she is startled. | mild surprise} / gladstone:surprise3 {How do you know about that? | shocked, alarmed}
+5r1 gladstone:dread2 slow | ominous revelation
+6 dread2 | halting, ominous
+7 = gladstone:think2 {One hypothesis is that the Tombs relate to some future war. | guarded, speculative} / gladstone:cold3 {No. There will be no pilgrimage. | abrupt, cold refusal}
+8 bitter2 | cool resentment
+@core
+0 sly1 | scheming, thoughtful
+1 excite3 | reckless glee
+2 tense3 | taut concentration
+3 grief2 slow | stark, devastating
+4 triumph3 shout | exultant cry
+5 urgent3 fast | breathless escape
+@dregs
+0 weary1 | grim recognition
+1 grief1 | earnest consolation
+2 curious1 | blunt question
+3 solemn2 | grave exposition
+4 awe2 | intense revelation
+5 dread2 | ominous explanation
+6 triumph1 | quiet, tender triumph
+7q johnny:plead2 | earnest appeal
+7r0 brawne:tender2 | vulnerable, deeply moved
+7r1 = johnny:tender2 {Not with the Core. With me. | tender, earnest} / narr:tender1 {You take his hand. | soft, tender}
+8 tender2 | gentle, earnest
+9 resolve2 | determined
+10 tender3 soft | heartfelt confession
+@concourse
+0 urgent3 fast | sudden ambush
+1 urgent3 shout | warning shout
+2 anger2 | fierce, protective
+3 resolve3 | straining determination
+4 tender3 | desperate reassurance
+@goodbye
+0 tender3 whisper | fading, dying breath
+1 grief3 | grieving recitation
+2 grief3 slow | aching, intimate farewell
+3 awe3 loud slow | fervent ritual chant
+4 dread2 soft | hushed realization
+
+@keep
+0 dread2 | uneasy awe
+1 joke2 | gleeful, macabre
+2 weary2 | tired pragmatism
+3 wry2 | sheepish, self-deprecating
+4 tense2 | suspicious
+5 wry1 | dismissive, dry
+6 joke3 laugh | raucous, mocking humor
+@war
+0 cold3 slow | grave, utterly without emotion
+1 surprise3 loud | astonished cry
+2 dread2 | hushed realization
+3 wry2 | pointed, sardonic
+4q hoyt:hope1 | tentative, hopeful
+4r0 nervous2 | racing heart, resolve settling
+4r1 resolve2 | solemn turning point
+5 resolve2 | quiet, fateful decision
+6 solemn2 | grave, controlled
+7 calm2 soft | hushed, evocative
+@tomb
+0 bitter3 | bitter, grieving resentment
+1 anger2 | scornful defiance
+2 bitter2 | sullen resentment
+3 disgust2 | resentful contempt
+@nightflight
+0 smug2 | cocky, conspiratorial
+1 joke2 | roguish confidence
+2 solemn2 | admiring chronicle
+3 nervous2 | nervous, half-thrilled
+4 joke1 | sly, teasing
+5 smug1 | casual pride
+6 annoy2 | impatient coaxing
+7 solemn2 | reflective hindsight
+9 think2 | wistful wisdom
+10 joy3 loud | exuberant delight
+11 awe2 | enchanted wonder
+12 excite1 | pleased with himself
+13 nervous2 soft | anxious self-doubt
+14 curious2 | wondering
+@deep
+0 calm2 | serene description
+1 nervous1 | mild worry
+2 joke2 | a shipman's joke before the dive
+3 awe2 | enchanted discovery
+4 curious2 | strange, lilting, inquisitive
+5 sad2 slow | mournful, lilting
+6 sad3 slow | keening lament
+@festival
+0 anger2 | tense, recounting a defiant call to resist
+1 anger3 shout | drunken, hostile challenge
+2 joke2 | mock-indignant bravado
+3 anger3 shout | furious demand
+4 joke2 | wry, wounded bravado
+5 confuse2 soft | fading, bewildered
+6 grief2 | numb despair
+7 resolve1 | quiet, courteous firmness
+@ginnie
+0 urgent3 shout | shouting over the storm
+1 joke2 loud | exhilarated bravado
+2 nervous2 | anxious questioning
+3 bitter2 | grim litany
+4 solemn2 | grave explanation
+5 weary2 | counting down the days of exile
+6 sly2 | dangerous, probing
+7 dread2 | heavy realization
+@crypt
+0 surprise2 | stunned
+1 solemn2 | formal, grave
+2 surprise2 | astonished amusement
+3 bitter3 | seething bitterness
+4 disgust2 | gruff, contemptuous
+5 solemn2 | composed, formal address
+6q calm1 | hushed
+6r0 calm1 | quiet observation
+6r1 calm1 soft | hushed stillness
+7 grief2 | composed grief
+8 resolve3 | steely, prophetic conviction
+9 solemn2 | a quiet, formal farewell
+@nova
+0 awe2 | hushed, momentous
+1 triumph3 shout | exultant, defiant cry
+@confession
+0 solemn2 | measured confession
+1 grief3 slow | devastated
+2 cold2 slow | patient, buried hatred
+3 guilt3 | self-loathing confession
+4 bitter2 | cold, accusing revelation
+@swarm
+0 solemn2 | grave disclosure
+1 awe2 | admiring wonder
+2 dread3 slow | shattering revelation
+3 guilt2 | quiet admission
+@device
+0 cold2 | calm, firm refusal
+1 solemn2 | precise, unyielding
+2q dread3 | point of no return
+2r0 dread2 | eerie finality
+2r1 dread1 | desolate stillness
+3 solemn2 | fatalistic calm
+4 anger3 loud | furious, passionate defiance
+@verdict
+0 guilt1 | guarded admission
+1 plead1 | uneasy protest
+2 think2 | troubled insight
+3q tense3 | judgment hangs
+3r0 = kassad:resolve2 {We've come this far. We'll go the rest of the way together. | gruff, steady loyalty} / narr:relief1 {You thumb the safety on. | quiet relief}
+3r1 kassad:resolve2 | gruff mercy
+4 hope2 | humbled, resolved
+5 tender2 soft | gentle absolution
+
+@balalaika
+0 guilt1 soft | sheepish apology
+1 resolve2 | brisk, fearless
+@valley
+0 warm2 | fond, stately procession
+1 awe3 soft | breathless wonder
+2 confuse2 | dry, comically puzzled
+3 triumph2 | stirring, defiant farewell

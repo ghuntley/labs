@@ -1,6 +1,8 @@
 = soldier | The Soldier's Tale | The War Lovers | kassad
 
 @ agincourt | agincourt | combat | archer | Agincourt
+> before=2
+> after=1
 > goal=Hold the English right flank at Agincourt
 > arms=medieval
 > foes=knight,knight,soldier,knight,soldier,knight
@@ -15,6 +17,8 @@
 167|kassad|The day of the armoured knight was over. That was the lesson. I learned none of it.|Into the woods|Henry later orders prisoners killed. Kassad chases a fleeing French horseman toward the trees, alone.
 
 @ woods | woods | duel | archer | The Woman in the Woods
+> before=1
+> after=5
 > goal=Survive the knight's ambush
 > arms=medieval
 > boss=knight
@@ -39,6 +43,8 @@
 180|kassad|While the others went into town, I read history and ran the perimeter.|Peregrine|He kept her secret from the psych reports. He led the breakout through the asteroid mineshaft at Peregrine in the Lambert Ring war.
 
 @ qom | qom | survive | kassad | Qom-Riyadh
+> before=1
+> after=2
 > goal=Hold the dropship's shield in the Great Mosque until 17:30
 > hazard=siege
 > time=45
@@ -50,6 +56,8 @@
 185|-|The New Bushido joined honour and courage to the sparing of civilians: limited wars, agreed ground.|The code|Born of revulsion after the total wars of Old Earth, the code served four centuries while the farcaster monopoly let FORCE be everywhere in time.
 
 @ bressia | bressia | combat | kassad | South Bressia
+> before=3
+> after=2
 > goal=Break out of the landing zone on South Bressia
 > arms=rifle
 > foes=ouster,ouster,ouster2,ouster,ouster2,ouster,ouster
@@ -65,6 +73,7 @@
 193|kassad|She walked through the withered burr plants in a pale blue dress and called my name.|The booby trap|Unscratched in ninety-seven days, Kassad is caught two days later by a microchip-sized plasma trap in Buckminster.
 
 @ merrick | wreck | trek | kassad | Wreck of the Merrick
+> before=2
 > goal=Escape through the breaking hospital ship
 > hazard=debris
 > len=180
@@ -77,6 +86,8 @@
 200|kassad|Squids. Ouster boarding craft.|No surrender|FORCE intelligence holos of prisoners taken off Bressia have taught him what capture means.
 
 @ ambush | wreck | combat | kassad | Operating Room 3
+> before=2
+> after=2
 > goal=Ambush the Ouster boarders and seize their craft
 > arms=rifle
 > foes=ouster,ouster,ouster2,ouster,ouster
@@ -91,6 +102,7 @@
 207|kassad|In the holodramas the hero always knew how to fly the alien ship.|The cockpit|A squid carries about twenty troopers. Only the pilot remains. On the monitors, Ousters trade fire with surgical lasers.
 
 @ reentry | reentry | flight | kassad | Stolen Squid
+> after=1
 > goal=Wrestle the stolen squid down into Hyperion's atmosphere
 > vehicle=squid
 > len=1200
@@ -101,7 +113,7 @@
 211|kassad|No ejection circuit. No chute. Nothing bigger than a medkit.|Old fears|FORCE shuttles keep escape systems out of eight-hundred-year-old habit. The Ousters, apparently, do not.
 212|kassad|By Allah!|Archaic couches|The control couches look like something from a textbook on early spaceflight. Tail-first in its death dive, the squid makes him climb at three g.
 213|kassad|A D-ring. Something out of the history books. Pull!|Ejection|The seat fires through the heart of the fireball inside its own containment field.
-214|moneta|No.|Am I dead?|Eight g across two thousand kilometres in a column of blue-white flame. He wakes to a woman bending over him. This time it is she, and for the first time she speaks.
+214|moneta|You are not dead.|Am I dead?|Eight g across two thousand kilometres in a column of blue-white flame. He wakes to a woman bending over him. This time it is she, and for the first time she speaks.
 
 @ poets | poets | explore | kassad | The City of Poets
 > goal=Follow Moneta through the dead city to the Time Tombs
@@ -115,6 +127,8 @@
 219*|moneta|My past. Your future. The shock waves of events move across time like ripples on a pond.|Quicksilver|In a hidden room behind blue slate she touches him with a golden wand and his flesh becomes a mirror. A bronze sphere and a blue toroid arm him. "The enemy is always important."
 
 @ harvest | moor | combat | chrome | The Lord of Pain
+> before=2
+> after=1
 > goal=Bend time and break the Ouster perimeter
 > arms=chrome
 > foes=ouster,ouster,ouster2,ouster,ouster2,ouster,ouster,ouster2,ouster
@@ -136,12 +150,12 @@
 226*|kassad|More dead to come. Thousands. Millions. Continents burning on a hundred worlds.|The vision|In her embrace he sees farcasters opening to cold warships and fleets dying like dust in a whirlwind.
 227*|kassad|A steel thorn. Skin gone to mirror. Eyes like red jewels.|Steel|As suns die in his mind, the woman before him becomes thorns and blades.
 228|moneta|Kassad...|Sand across bone|He tears free and waits for the killing stroke. It does not come. He flees and is found two days later near the abandoned Chronos Keep.
-229|-|I swore I remembered nothing. I resigned from FORCE and spoke for disarmament. No one listened.|Forgotten|The Ousters had scoured their own ships from orbit. For sixteen years the Butcher of Bressia faded from memory.
+229|kassad|I swore I remembered nothing. I resigned from FORCE and spoke for disarmament. No one listened.|Forgotten|The Ousters had scoured their own ships from orbit. For sixteen years the Butcher of Bressia faded from memory.
 
 @ afterkassad | barge | talk | consul | Did You See Any of Us?
 > goal=Ask Kassad the question no one wants answered
 > cast=kassad,hoyt,sol,brawne,silenus,masteen
 230|brawne|Then you met this Moneta in her past and your future. A meeting yet to come.|Shape-shifting|Sol confirms backward time is possible and that no Shrike myth speaks of it changing shape. Kassad does not know whether she was the Shrike.
-? If the tree travels backward with the Tombs, its victims are from our future. | "Did you see any of us on it?" => A long minute passes. "Yes." | Ask whether he brought the force field back, then ask about the tree => He shakes his head. You ask anyway. "Yes."
+? "If the tree travels backward with the Tombs, its victims are from our future." | "Did you see any of us on it?" => A long minute passes. | Ask whether he brought the force field back, then ask about the tree => He shakes his head. You ask anyway.
 231*|kassad|Yes.|Who?|Masteen asks about the combat suit; Kassad shakes his head. He will not say whom he saw on the tree.
 232*|kassad|I will make no request. I will ask nothing of them. When I meet them this time, I will kill them.|A cold smile|He believes the Shrike, or the woman, means to use him to start that war.

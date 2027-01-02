@@ -28,6 +28,7 @@
 416|brawne|I have number six. Let's wait until we're off this damned ship. It smells of death.|Pilgrim's Rest|Sol insists this is different: this is the Shrike Pilgrimage. They dock in midafternoon under storm light.
 
 @ tram | tram | flight | kassad | Over the Bridle Range
+> after=1
 > goal=Ride the tramcar up through the storm and above the clouds
 > vehicle=tram
 > len=1100

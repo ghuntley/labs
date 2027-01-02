@@ -147,9 +147,9 @@ def('spinship', 'lab', 'mystery', L => {
 });
 
 // ------------------------------------------------------------------ the priest's tale
-def('keats', { base: 'lapis', az: -1.75, minEl: 0.75, hemi: 0.8, amb: 1.6, exp: 1.15 }, 'journey', L => {
+def('keats', { base: 'lapis', az: -1.75, minEl: 0.75, hemi: 0.6, amb: 1.25, exp: 1.1 }, 'journey', L => {
   L.area(-13, 13, -48, 22).start(0, 18);
-  L.land({ amp: 30, rim: 220, rimAt: 300, margin: 120, bumps: 0, tex: { a: 'cobble', b: 'dirt', rock: 'cliff', scale: 0.8, mask: (x, z) => smooth((Math.max(Math.abs(x) - 30, Math.abs(z + 20) - 70)) / 10) } });
+  L.land({ amp: 30, rim: 220, rimAt: 300, margin: 120, bumps: 0, tex: { a: 'cobble', b: 'dirt', rock: 'cliff', tintA: 0xe8d8c8, scale: 0.8, mask: (x, z) => smooth((Math.max(Math.abs(x) - 30, Math.abs(z + 20) - 70)) / 10) } });
   L.stop(-6, 8, 7, -4, -7, -18, 6, -30, 0, -42);
   L.row(['house1', 'house2', 'house1'], 14, 26, -50, 1); L.row(['house2', 'house1', 'house4'], -14, 26, -50, -1);
   L.put('cathedral', 0, -66, { ghost: true }); L.put('fountain', 0, -10); L.put('obelisk2', 0, -30, { s: 0.6 });
@@ -700,7 +700,7 @@ def('dive', { base: 'warm', fog: 0x0a0808, exp: 1.7, hemi: 1, power: 1.4, fill: 
   L.box('glow', 9.9, 1.2, -10, 0.05, 2.4, 3, { tint: 0x301848 }); L.light(0, 3.4, -8, 0xc0c8ff, 20, 14); L.light(8, 2.5, -10, 0xa040ff, 14, 10);
   L.start(1, 11).stop(-4.5, 7, 4.5, 7, 4, 2, -4, 2.5, 0.5, -5, -5, -8, 5.5, -8);
 });
-def('chase', { base: 'clouds', az: -1.6, minEl: 0.9, dens: 0.003, hemi: 0.9, amb: 1.6, exp: 1.15 }, 'battle', (L, o) => {
+def('chase', { base: 'lapis', az: -1.6, minEl: 0.9, dens: 0.003, hemi: 0.6, amb: 1.3, exp: 1.05 }, 'battle', (L, o) => {
   // four preserved worlds strung along one path, joined by portals
   const len = o.len || 240; L.trail(len, 8, 5);
   const seg = len / 4, zone = z => clamp(Math.floor(-z / seg), 0, 3);

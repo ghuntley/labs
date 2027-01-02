@@ -3,7 +3,7 @@
 import { rng, hashStr, fbm, noise, clamp, smooth, lerp } from './util.js';
 
 // Collision footprints: r (circle) or [halfW, halfD] (box).
-const SOLID = {
+export const SOLID = {
   oak: 0.6, elm: 0.5, olive: 0.4, acacia: 0.4, pine: 0.5, redwood: 3.5, jungle: 1.6, palm: 0.4, deadtree: 0.4, charred: 0.45, tesla: 2, bestos: 0.4,
   rock1: 1.5, rock2: 1.5, rock3: 2.2, spire: 6, anthill: 2.2, log: [3, 0.4],
   house1: [4.6, 4.1], house2: [6.1, 4.6], house3: [5.6, 5.1], house4: [3.1, 4.1], farmhouse: [5, 4.2], college: [13, 6], adobe: [4, 3.5], whitehouse: [3.5, 3],
@@ -133,11 +133,13 @@ export class Layout {
     } else W(0, cz - d / 2 - t / 2, w, t);
     if (o.trim !== false) for (const s of [-1, 1]) { this.box(o.trim || 'wood', s * (w / 2 - 0.05), 0, cz, 0.12, 0.25, d, { tint: o.ttint }); this.box(o.trim || 'wood', s * (w / 2 - 0.08), h - 0.3, cz, 0.18, 0.3, d, { tint: o.ttint }); }
     this.roomSize = { w, d, h, cz };
+    this.shell = { wall, floor: fl, ceil: o.ceil || wall, wtint: o.wtint, ftint: o.ftint, window: o.window, trim: o.trim, ttint: o.ttint, open: !!o.open, tile: o.wtile || 3.5 };
     return this;
   }
   // A round chamber.
   rotunda(r, h, o = {}) {
     this.kind = 'room'; this.height = () => 0; this.ceil = h; this.circle = r - 0.8;
+    this.shell = { wall: o.wall || 'marble', floor: o.floor || 'tiles', wtint: o.wtint, ftint: o.ftint, round: r, arc: o.arc };
     this.area(-r, r, -r, r);
     this.cyl(o.floor || 'tiles', 0, -0.5, 0, r + 0.5, 0.5, { n: 48, tint: o.ftint, tile: 4 });
     this.cyl(o.wall || 'marble', 0, 0, 0, r, h, { n: 48, open: true, tint: o.wtint, tile: 4, arc: o.arc });

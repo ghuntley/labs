@@ -40,6 +40,7 @@
 56*|dure|In two days a boat leaves up the Kans. I will not be sorry to leave.|The mouth of the Kans|Yellow weirwood buildings on scaffolds over the tidal flats of Toschahi Bay. Dredgers pound all night. Duré cannot afford a company skimmer for his crates.
 
 @ kans | jungle | flight | dure | Up the Kans
+> after=2
 > goal=Steer the Emporotic Girandole upriver through the jungle
 > vehicle=barge
 > len=700
@@ -50,6 +51,7 @@
 60|orlandi|If you can travel in ten days, my guide can get you to the Cleft before the teslas are fully active.|Semfa and Tuk|Semfa, widowed when her husband Mikel died in a harvest accident, stays on at the matrix paddies. Overseer Orlandi waives the fees. Duré sets out with Tuk and two pack brids. Domine, dirige nos.
 
 @ flame | flameforest | trek | dure | The Flame Forest
+> after=1
 > goal=Cross the flame forest between tesla discharges
 > hazard=tesla
 > len=260
@@ -97,6 +99,7 @@
 89|dure|Problem: what is below the cliff? Solution: climb down and see.|Day 105|In the journal the discovery comes first as pure rapture: proof, Duré believes, of God's existence. He packs his discs in a bag woven of bestos leaves.
 
 @ descent | descent | trek | dure | Beneath the Overhang
+> after=1
 > goal=Climb down the vines to the hidden ledge
 > hazard=wind
 > len=150

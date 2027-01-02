@@ -43,6 +43,18 @@ Original score rendered with FluidSynth and the FluidR3_GM soundfont by
 Frank Wen (MIT License). The opening piano passage adapts the Prelude in
 C-sharp minor, Op. 3 No. 2, by Sergei Rachmaninoff (1892, public domain).
 
+VOICES
+All voices are synthetic and were designed from written descriptions for
+this game. No recording of a real actor or narrator was used.
+Voice design: Qwen3-TTS 12Hz 1.7B VoiceDesign by the Qwen team, Alibaba
+Cloud (Apache License 2.0), run with audio.cpp (Apache License 2.0).
+https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign
+Performance: Built with Fish Audio. Fish Audio Drama 3 (Fish Audio
+Community License 1.0), in the compressed drama3-small build by
+pentacoxian-dev, run with audio.cpp.
+https://huggingface.co/fishaudio/drama-3
+https://huggingface.co/pentacoxian-dev/drama3-small-GGUF
+
 FONTS
 Cinzel and Alegreya Sans, SIL Open Font License 1.1.
 See OFL-Cinzel.txt and OFL-AlegreyaSans.txt.

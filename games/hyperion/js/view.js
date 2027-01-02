@@ -5,9 +5,11 @@ import { FX } from './gfx/fx.js';
 import { Scenery, beamMaterial, domeMaterial } from './gfx/scenery.js';
 import { model, instance } from './gfx/kit.js';
 import { loadBody, loadClips, Figure, LIB } from './gfx/actors.js';
-import { U } from './gfx/materials.js';
+import { U, settings, tierKey } from './gfx/materials.js';
+import { Contacts } from './gfx/contact.js';
 import { CAST, same, PILGRIMS } from './cast.js';
 import { T } from './tuning.js';
+import { clipFor, clipOfTalk } from './voice.js';
 import { ACT } from './net.js';
 import { clamp, lerp, damp, turn, wrap, dist2, rng, smooth } from './util.js';
 
@@ -36,16 +38,27 @@ export class View {
     this.R = new Renderer(canvas, level);
     this.fx = new FX(this.R); this.sc = new Scenery(this.R, this.fx);
     this.sc.onCue = c => this.onCue?.(c);
-    this.opts = { shake: 1, flash: 1, motion: 1 };
+    this.contact = new Contacts(240); this.R.scene.add(this.contact.mesh);
+    this.opts = { shake: 1, flash: 1, motion: 1, focus: 1 };
     this.yaw = Math.PI; this.pitch = 0.16; this.lookT = 9; this.zoom = 1;
     this.camPos = V3(); this.camAt = V3(); this.focus = V3(); this.fov = T.fovDeg;
-    this.trauma = 0; this.hurtV = 0; this.flashV = 0; this.fade = 1; this.shiftV = 0; this.time = 0; this.dof = 0; this.dofAt = 5;
+    this.trauma = 0; this.hurtV = 0; this.flashV = 0; this.fade = 1; this.shiftV = 0; this.time = 0; this.dof = 0; this.dofAt = 5; this.dofFar = 0;
     this.figs = new Map(); this.objs = new Map(); this.extras = []; this.peerFigs = new Map(); this.peers = [];
     this.K = {}; this.B = {}; this.gen = 0;
     this.glowGeo = new THREE.SphereGeometry(1, 10, 8);
   }
   resize(w, h, dpr) { this.R.resize(w, h, dpr); this.w = w; this.h = h; }
-  setQuality(l) { this.R.setQuality(l); this.fx.k = this.R.q.fx; }
+  setQuality(l) { this.R.setQuality(l); this.fx.k = this.R.q.fx; if (this.g) this.R.canvas.dataset.fx = this.features().join(' '); }
+  // The rendering features at work in this scene.
+  features() {
+    const R = this.R, q = R.q, P = R.post, d = this.sc.dressed || {}, built = d.tier === tierKey();
+    let relief = false; this.sc.root?.traverse(o => { if (!relief && o.material?.userData.relief) relief = true; });
+    return Object.entries({
+      pbr: 1, hdri: R.scene.environment, aces: 1, fog: P.grade.uFog.value.w > 0, ao: 1, contact: 1, bounce: 1, rim: 1,
+      bloom: P.mips.length, dof: q.dof || q.lights, relief: relief && settings.pom, wear: built && settings.maps, scatter: settings.maps,
+      volume: P.volRT || q.lights, gi: P.giRT, decals: d.decals, clutter: d.props, trim: d.trim,
+    }).filter(([, v]) => v).map(([k]) => k);
+  }
 
   // ------------------------------------------------------------------ loading
   needs(g) {
@@ -80,10 +93,11 @@ export class View {
     const gen = ++this.gen, alive = () => gen === this.gen;
     const pre = this.preload(g); pre.catch(() => {});
     this.clear();
-    if (!(reuse && this.sc.root && this.sc.L === g.L)) { if (!await this.sc.build(g.L, alive)) return false; }
+    if (!(reuse && this.sc.root && this.sc.L === g.L && this.sc.dressed?.tier === tierKey())) { if (!await this.sc.build(g.L, alive)) return false; }
     await pre;
     if (!alive()) return false;
     this.setup(g);
+    this.R.canvas.dataset.fx = this.features().join(' ');
     return true;
   }
   clear() {
@@ -92,10 +106,10 @@ export class View {
     for (const p of this.peerFigs.values()) p.f?.dispose();
     this.figs.clear(); this.extras = []; this.peerFigs.clear(); this.objs.clear();
     if (this.root) { this.root.traverse(o => { if (o.userData.own) o.geometry.dispose(); if (o.userData.ownMat) o.material.dispose(); }); this.R.scene.remove(this.root); this.root = null; }
-    this.hero = this.craft = null; this.g = null;
+    this.hero = this.craft = null; this.g = null; this.contact.begin(); this.contact.end();
   }
   own(geo, mat, parent = this.root) { const m = new THREE.Mesh(geo, mat); m.userData.own = m.userData.ownMat = true; parent.add(m); return m; }
-  glow(color, i = 4) { return new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(i) }); }
+  glow(color, i = 4) { return new THREE.MeshStandardMaterial({ color: 0x000000, emissive: color, emissiveIntensity: i, roughness: 0.35 }); }
   prop(name, s = 1, parent = this.root) { const o = instance(this.K[name]); o.scale.setScalar(s); parent.add(o); return o; }
 
   figure(who, extra = {}) {
@@ -299,9 +313,16 @@ export class View {
   }
 
   // ------------------------------------------------------------------ per frame
-  speaker(g) {
+  // `frame` asks for the main speaker of the line, to hold one shot through it.
+  speaker(g, frame = false) {
     const b = g.line || g.bark; if (!b) return null;
-    const who = g.talk?.reply ? g.scene.who : b.s; if (!who) return null;
+    const c = g.talk ? clipOfTalk(g) : clipFor(b);
+    let who = !c ? (g.talk?.reply ? g.scene.who : b.s) : c.who;
+    if (c && g.voice?.c === c) {
+      // the camera stays with the last character heard while the narrator fills in
+      who = frame ? ([...c.turns].reverse().find(([at, w]) => w && at <= g.voice.t + 0.05) || c.turns.find(x => x[1]) || [0, ''])[1] : g.voice.who;
+    }
+    if (!who) return null;
     if (same(who, g.scene.who)) return g.p;
     let best = null, bd = 1e9;
     for (const a of g.actors) if (!a.hidden && same(a.who, who)) { const d = dist2(a, g.p); if (d < bd) { bd = d; best = a; } }
@@ -331,11 +352,12 @@ export class View {
 
   place(dt) {
     const g = this.g, p = g.p, L = g.L, fx = this.fx, t = this.time;
-    const spk = this.speaker(g), cam = this.R.cam.position;
+    const spk = this.speaker(g), cam = this.R.cam.position, saying = spk && (!g.voice || g.voice.on) ? spk : null;
     const lookAt = (a, b) => (b && b !== a ? wrap(Math.atan2(b.x - a.x, b.z - a.z) - a.yaw) : 0);
     const frozen = g.stopT > 0 ? 0 : 1;
+    const mouth = a => (g.voice ? (a === saying ? g.voice.mouth || 0 : 0) : undefined);
     if (this.hero) {
-      const s = { speed: p.speed, act: p.act, actT: p.actT, key: p.key, move: p.move, lead: p.lead, combat: g.fighting && g.arms !== 'rifle' && !g.done, aim: p.aimT > 0, talk: spk === p && !!g.talk, crouch: p.crouch || (g.hz === 'wind' && g.holding && g.gust.st === 'blow'), look: g.talk ? lookAt(p, spk) : 0 };
+      const s = { speed: p.speed, act: p.act, actT: p.actT, key: p.key, move: p.move, lead: p.lead, combat: g.fighting && g.arms !== 'rifle' && !g.done && !g.talk, aim: p.aimT > 0, talk: saying === p && !!g.talk, mouth: mouth(p), crouch: p.crouch || (g.hz === 'wind' && g.holding && g.gust.st === 'blow'), look: g.talk ? lookAt(p, spk) : 0 };
       if (g.mode === 'rhythm') {
         const k = p.act === 'play' ? Math.max(0, 1 - p.actT * 4) : 0;
         s.act = null;
@@ -356,9 +378,9 @@ export class View {
       let vis = !a.hidden;
       if (a.st === 'dead' && a.actT > 6) vis = false;
       f.root.visible = vis; if (!vis) continue;
-      const s = { speed: a.speed, act: a.act, actT: a.actT, key: a.key, move: a.move, lead: a.lead, wind: a.wind, talk: spk === a, look: g.talk ? lookAt(a, spk || p) : 0 };
+      const s = { speed: a.speed, act: a.act, actT: a.actT, key: a.key, move: a.move, lead: a.lead, wind: a.wind, talk: saying === a, mouth: mouth(a), look: g.talk ? lookAt(a, spk || p) : 0 };
       if (a.role === 'foe' || a.role === 'ally') {
-        s.combat = !f.gun && a.st !== 'dead'; s.aim = !!f.gun && (a.st === 'wind' || a.act === 'shoot' || a.role === 'ally');
+        s.combat = !f.gun && a.st !== 'dead' && !g.talk; s.aim = !!f.gun && !g.talk && (a.st === 'wind' || a.act === 'shoot' || a.role === 'ally');
         if (a.act === 'wind' && a.move2 === 'shoot') { s.act = null; }
         if (a.act === 'wind' && a.move2 === 'charge') { s.clip = 'lungeWind'; s.clipT = a.actT; }
         if (a.act === 'follow' && a.move2 === 'charge') { s.clip = 'lunge'; s.clipT = a.actT; }
@@ -386,7 +408,7 @@ export class View {
     // bystanders
     for (const e of this.extras) {
       const f = e.f, far = Math.hypot(e.x - cam.x, e.z - cam.z) > 90; f.root.visible = !far; if (far) continue;
-      if (e.kind === 'holo') { f.root.rotation.y = turn(f.root.rotation.y, Math.atan2(p.x - e.x, p.z - e.z), 2, dt); f.update(dt, { talk: g.line?.s === 'gladstone' }); continue; }
+      if (e.kind === 'holo') { f.root.rotation.y = turn(f.root.rotation.y, Math.atan2(p.x - e.x, p.z - e.z), 2, dt); const on = g.voice ? g.voice.on && g.voice.who === 'gladstone' : g.line?.s === 'gladstone'; f.update(dt, { talk: on, mouth: g.voice ? (on ? g.voice.mouth || 0 : 0) : undefined }); continue; }
       if (e.kind === 'duel') { e.t += dt; const k = Math.floor(e.t / 1.1); this.animate(f, { x: e.x, y: L.ground(e.x, e.z), z: e.z, yaw: e.yaw }, dt, { combat: true, act: 'strike', move: k % 2 ? 'slash' : 'slash2', actT: e.t % 1.1, lead: 0.3, key: k, rate: 1 }); continue; }
       if (e.roam) {
         const dx = e.tx - e.x, dz = e.tz - e.z, d = Math.hypot(dx, dz);
@@ -449,7 +471,7 @@ export class View {
 
     if (this.craft) this.placeFlight(g, dt);
     this.placePeers(g, dt);
-    this.focus.set(p.x, p.y, p.z);
+    this.focus.set(p.x, p.y, p.z); U.uPlayer.value.copy(this.focus);
   }
 
   placeFlight(g, dt) {
@@ -553,12 +575,12 @@ export class View {
 
   // A framed shot of whoever is speaking.
   talkShot(g) {
-    const p = g.p, spk = this.speaker(g), key = g.talk.i + (g.talk.reply ? 'r' : '');
+    const p = g.p, spk = this.speaker(g, true), key = g.talk.i + (g.talk.reply ? 'r' : '') + (spk ? ':' + (spk.id ?? 'p') : '');
     if (this.shot?.key === key && this.shot.talk === g.talk) return this.shot;
     const L = g.L, i = g.talk.i;
     let subj = spk, other;
     const cast = g.actors.filter(a => !a.hidden && a.role !== 'shrike' && a.st !== 'dead');
-    if (g.mode === 'talk') other = subj === p ? cast[i % Math.max(1, cast.length)] : p;
+    if (g.mode === 'talk' || g.script) other = subj === p ? cast[i % Math.max(1, cast.length)] : p;
     else other = subj === p ? (g.talk.at?.npc || g.guide || cast.find(a => dist2(a, p) < 6)) : p;
     const prev = this.shot;
     let pos, look, fov = 40, framed = false;
@@ -609,13 +631,14 @@ export class View {
   camera(dt) {
     const g = this.g, p = g.p, cam = this.R.cam, L = g.L;
     const portrait = this.w < this.h, wide = portrait ? 1.25 : 1;
-    let pos, look, fov = T.fovDeg * (portrait ? 1.25 : 1), k = T.camFollowPerS, dof = 0, roll = 0;
+    let pos, look, fov = T.fovDeg * (portrait ? 1.25 : 1), k = T.camFollowPerS, dof = 0, roll = 0, far = 0;
     this.lookT += dt; this.revealT = (this.revealT || 0) - dt;
     if (this.cine) { const c = this.cine(this, g, dt); pos = c.pos; look = c.look; fov = c.fov || 50; k = c.k || 1000; dof = c.dof || 0; roll = c.roll || 0; this.dofAt = c.focus || pos.distanceTo(look); }
-    else if (g.talk && g.mode !== 'flight') {
+    else if (g.talk && g.mode !== 'flight' && g.mode !== 'rhythm') {
       const s = this.talkShot(g); s.t += dt;
       pos = s.pos.clone().lerp(s.look, Math.min(0.08, s.t * 0.008) * this.opts.motion); look = s.look; fov = s.fov * (portrait ? 1.3 : 1); k = 6;
-      if (s.subj) { dof = 0.7; this.dofAt = pos.distanceTo(look); }
+      if (s.subj) { dof = T.dofTalkK; this.dofAt = pos.distanceTo(look); }
+      else if (!L.vista && this.R.q.dof) { dof = T.dofWideK; far = 1; this.dofAt = Math.max(8, pos.distanceTo(look) * 1.6); }
     } else if (g.mode === 'flight') {
       const v = g.veh, c = this.craft.root.position, d = v.cam * (portrait ? 1.5 : 1);
       const cx = g.lane(g.dist, g.fx * 0.8, g.fy * 0.8);
@@ -631,6 +654,7 @@ export class View {
       pos = V3(p.x + Math.sin(a) * r, p.y + 1.7, p.z + Math.cos(a) * r); look = at(p, portrait ? 0.2 : 1.1);
       if (!portrait) look.add(V3(Math.cos(a) * 1.6, 0, -Math.sin(a) * 1.6)); // leave room for the lanes on the right
       k = 3; fov = 50 * wide;
+      if (this.R.q.dof && !L.vista) { dof = T.dofRhythmK; far = 1; this.dofAt = r * 2.5; }
     } else {
       // follow camera
       const gun = g.fighting && g.arms === 'rifle';
@@ -653,6 +677,8 @@ export class View {
       this.clampCam(this.pivot, pos);
       look = V3(this.pivot.x + fx_ * 4, this.pivot.y - sp * 4 + 0.3, this.pivot.z + fz * 4);
       k = 1000;
+      // in play only the far distance softens, and never while aiming
+      if (this.R.q.dof && !gun) { dof = T.dofPlayK; far = 1; this.dofAt = T.dofPlayFromM; }
       if (p.speed > 6.8 || p.shift > 0) fov += T.sprintFovDeg * this.opts.motion;
       if (this.hero) this.hero.root.visible = !this.hideHero && pos.distanceTo(this.pivot) > 0.9;
       if (g.done && g.endT > 0) this.yaw += dt * 0.15 * this.opts.motion;
@@ -666,7 +692,33 @@ export class View {
     if (s > 0.001) { const t = this.time * 30, m = T.shakeM * s * (g.veh ? g.veh.cam / 8 : 1); cam.position.x += Math.sin(t * 1.1) * m; cam.position.y += Math.sin(t * 1.3 + 1) * m; cam.rotateZ(Math.sin(t * 0.9) * s * T.shakeDeg / 57); }
     this.trauma = Math.max(0, this.trauma - T.traumaPerS * dt);
     if (Math.abs(cam.fov - this.fov) > 0.01) { cam.fov = this.fov; cam.updateProjectionMatrix(); }
+    // held upright, raise the picture clear of the thumbs
+    const lift = this.thumbs && portrait && !g.talk && !this.cine && g.mode !== 'rhythm' ? Math.round(this.h * T.camLiftFrac) : 0;
+    if (lift !== (this.lift || 0) || (lift && (cam.view.fullWidth !== this.w || cam.view.fullHeight !== this.h))) {
+      this.lift = lift;
+      if (lift) cam.setViewOffset(this.w, this.h, 0, lift, this.w, this.h); else cam.clearViewOffset();
+    }
+    if (dof && this.dof < 0.02) this.dofFar = far;
+    if (dof) this.dofFar = damp(this.dofFar, far, 8, dt);
     this.dof = damp(this.dof, dof, 8, dt);
+  }
+
+  groundShadows(g) {
+    const C = this.contact, L = g.L, cam = this.R.cam.position, q = this.R.q;
+    C.begin(); C.strength = q.ao ? 0.8 : 1;
+    const one = f => {
+      if (!f?.root.visible || f.o.holo) return;
+      const p = f.root.position, d = Math.hypot(p.x - cam.x, p.z - cam.z);
+      if (d < 45) C.figure(f, L, d < (q.detail ? 18 : 10));
+    };
+    if (g.mode !== 'flight') {
+      one(this.hero);
+      for (const f of this.figs.values()) one(f);
+      for (const o of this.peerFigs.values()) one(o.f);
+      for (const o of this.objs.values()) if (o.f) one(o.f);
+      for (const e of this.extras) one(e.f);
+    }
+    C.end();
   }
 
   render(g, dt) {
@@ -686,7 +738,8 @@ export class View {
     this.shiftV = damp(this.shiftV, g.p.shift > 0 ? 1 : g.perfectT > 0 || g.slowed ? 0.5 : 0, 8, dt);
     G.uShift.value = this.shiftV < 0.01 ? 0 : this.shiftV;
     G.uFx.value.set(g.veh && (g.boosting || g.kick > 0) ? 0.05 * this.opts.motion : 0, Math.max(this.hurtV * 0.8, low, heat) * Math.max(0.3, fl), this.flashV * fl * 0.6, this.fade);
-    G.uDof.value.set(this.dofAt, this.dof);
+    G.uDof.value.set(this.dofAt, this.dof * this.opts.focus, this.dofFar);
+    this.groundShadows(g);
     R.render(dt, this.focus);
   }
 

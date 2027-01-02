@@ -43,6 +43,7 @@ export class Bot {
     this.t += dt; this.cool -= dt;
     if (g.talk) {
       this.talkT += dt;
+      if (this.o.listen && g.voice && !(g.line.q && !g.talk.reply && !g.voice.on)) return inp; // let the line be heard
       if (this.talkT > (this.o.talkS ?? 0)) {
         this.talkT = 0; const b = g.line;
         if (b.q && !g.talk.reply) g.choose(0); else g.advance();

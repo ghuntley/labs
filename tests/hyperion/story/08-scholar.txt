@@ -8,7 +8,7 @@
 326*|sarai|You spilled fruit salad all over my dress.|Long sunsets|Farm-born Sarai, a music theorist, came home from New Lyons homesick for sunsets where Barnard's Star hangs like a tethered red balloon. Sol arrived at Dean Moore's party carrying Detresque's Variations in Loneliness.
 327*|sol|I hadn't known I was lonely until I met her.|Rachel Sarah Weintraub|A honeymoon on a motile isle of Maui-Covenant. Five years later, at 2:01 a.m., Rachel was born. Late at night both parents would tiptoe in just to look at her.
 328*|sol|Her nature became my touchstone. What Melville would have called my Greenwich Standard.|Beatrice|Curious, empathetic, fiercely fair. Reading about Dante's Beatrice, Sol thinks of those whose goodness makes us uncomfortably aware when we lie.
-329|sol|"Dad, I was five metres from the top. I'll make it next time."|Not insufferably perfect|At five she cut her dolls' hair and her own shorter. At seven she gave away the pantry to migrant workers. At ten, on Stubby Berkowitz's dare, she fell from Crawford's oldest elm.
+329|rchild|Dad, I was five metres from the top. I'll make it next time.|Not insufferably perfect|At five she cut her dolls' hair and her own shorter. At seven she gave away the pantry to migrant workers. At ten, on Stubby Berkowitz's dare, she fell from Crawford's oldest elm.
 330*|rachel|Dad, do you still consider yourself a Jew?|Archaeology|At two she dug under the porch for potsherds and pennies. She chose Nightenhelser over Harvard on New Earth, then graduate work at Reichs University on Freeholm.
 331*|sol|So much of the dream has died. God broke His word. And this Diaspora is... forever.|Temple Beth-El|Sol has not been to the synagogue in Bussard since his bar mitzvah. Communities on Hebron seem to him like theme parks. He agrees to take her tomorrow.
 ? "Dad, do you believe in God?" | "I'm waiting to." => The same answer you have given a million times. | Pause under the elms, then answer => "I'm waiting to."
@@ -16,6 +16,8 @@
 333|sarai|I hope it's not too exciting.|Moral Turning Points|Rachel blames the old deaths on rock eels. Dirigibles now serve the hotel at Chronos Keep. During her four years in transit Sol's second book makes him sought after.
 
 @ dream | dream | trek | sol | The Dream
+> before=1
+> after=1
 > goal=Walk toward the two red lights
 > hazard=tide
 > len=140
@@ -24,6 +26,8 @@
 336|voice|Well, you had your chance, Sol Weintraub. If you change your mind, you know where to find me.|Jewels the size of small worlds|Sol hurls the bone knife into the dark and wakes half laughing, half shivering.
 
 @ sphinx | sphinx | trek | rachel | Inside the Sphinx
+> before=1
+> after=1
 > goal=Find your way through the shifting corridors of the Sphinx
 > hazard=tide
 > len=170
@@ -44,7 +48,7 @@
 345*|singh|Your daughter is ageing at a normal rate. But as near as we can tell, she is ageing backward.|Mom! Dad!|Rachel wakes asking whether they are in Keats.
 346|rachel|Daddy? Where am I? What happened?|Five weeks|Each time she wakes she remembers less. Sol thinks medicine has changed little since leeches, except the bills.
 347*|rachel|Okay, Rachel, you've just awakened. You're ageing backward. Every time we sleep, you lose another day.|Yesterday's Rachel|Recorded on the twelfth of Tenmonth, A.H. 457. Like a tapeworm virus eating data from the last entry back. Staying awake only brings catatonia.
-? Sarai asks why Rachel left with Melio. | "Let her be happy." => You watch the red sun together in silence. | "She has her life to live." => Sarai looks out at the harvest fields.
+? Sarai asks why Rachel left with Melio. | "It's her choice." => You watch the red sun together in silence. | "She has her life to live." => Sarai looks out at the harvest fields.
 348|sol|She's twenty-five and in love. Let her be happy.|The twenty-fifth night|Sol holds her while she cries, the twenty-fifth consecutive night. After eight weeks she leaves with Melio.
 349*|rachel|You can't start a relationship from scratch every day.|From Freeholm|By Tuesday she had forgotten Monday's lectures. Each morning Melio was a stranger. She turned down a research honorarium from Tau Ceti.
 350|rachel|Is my old room still there, Mom? See you later, alligators. I love you both.|Twenty-two again|Sol meets her by the floral clock at Bussard's terminex. She stares at him, stricken.
@@ -87,6 +91,7 @@
 371|sol|Every Shrike temple in the Web was closed to me.|Anne of Green Gables|Thrown into the street with his crumpled hat. New Earth, Renaissance Vector, Fuji, TC² and both Denebs refuse him. He comes home with a boxed set of books.
 
 @ leaving | crawford | trek | sol | Leaving Crawford
+> before=2
 > goal=Get your family past the press and away from Crawford
 > hazard=crowd
 > len=150
@@ -95,7 +100,7 @@
 373|sarai|Goddamn it, there is no later! It's just not fair.|On the crest of the wave|"Come on, dear. We'll look together." Rachel rides each day's twelve to fifteen hours of now.
 374|sol|Crawford folded its protective wings around us like an awkward mother bird.|New friends every day|Few children will play along. Then one spring day seven-year-old Rachel comes home from the park surrounded by reporters.
 375|reporter|Hey, Solly! What are you and the missus going to do when the kid's gone?|The siege|Sol flings a reporter aside by his ponytail. After seven weeks under siege he goes on the offensive.
-376|-|IF IT GETS TO BE TOO MUCH, COME.|K'far Shalom|Eighty worlds in ten months bring faith healers, endorsements and cultists. One fatline from a kibbutz on Hebron catches his eye. The tabloids dub him the Wandering Jew.
+376|elder|"If it gets to be too much, come."|K'far Shalom|Eighty worlds in ten months bring faith healers, endorsements and cultists. One fatline from a kibbutz on Hebron catches his eye. The tabloids dub him the Wandering Jew.
 377|sol|You'll like Hebron. There are lots of parks.|The Doomed Child|Souvenir shops and tour buses, and after 438 years a farcaster terminex in Crawford. Ten days before her sixth birthday they leave in the rain.
 378|sol|No. It's not fair.|Hebron|Rachel clutches a teddy bear from the attic. Hebron is a desert world with one terminex, in New Jerusalem, and no tourists beyond it.
 
@@ -104,13 +109,14 @@
 > cast=sarai,elder
 379*|sol|We 'casted and flew and walked a little. Not so far, but far enough to be an adventure.|The homesick toad|A curved adobe house above orange and olive groves, glowing pink after sunset. Each morning Sol is the first thing she sees.
 380*|elder|The house is a gift of the state. Work on your book, Sol.|First calluses|Avner, Robert and Ephraim urge him to write. Instead he clears stones and mends walls, pondering Kierkegaard, Kant and Vandeur. At seventy-three he gets his first calluses.
-381*|sol|I like it here, Daddy, but can we go home tomorrow?|Arguing with God|Under Hebron's two moons Sol finds himself in angry dialogue with God.
+381*|rchild|I like it here, Daddy, but can we go home tomorrow?|Arguing with God|Under Hebron's two moons Sol finds himself in angry dialogue with God.
 382*|voice|Then define "innocent."|Obedience|Any allegiance that puts obedience above decent behaviour toward an innocent human being is evil. "A child is innocent. Isaac was. Rachel is."
 383|sarai|She was looking at her Pooh book and said, "I hear a voice in my head."|Days of the week|Rachel learned to read at four. Now she recites the days but cannot count from Monday to Thursday.
 384*|sarai|Do you think you're the only one who's had the dream?|What's minus?|Doctors say Rachel cannot survive fugue. Sarai insists she must return to Hyperion.
 385*|sarai|Both our names. We must go and offer ourselves instead.|Since her fifth birthday|Sarai has known for a year, waiting for Sol to see it.
 
 @ desert | desert | trek | sol | Three Days in the Mountains
+> after=1
 > goal=Walk out into the barren mountains and wrestle with God
 > hazard=heat
 > len=160
@@ -139,6 +145,6 @@
 > cast=
 > eyes=1
 400*|sol|For the first time I held Rachel in the dream.|Awake in transit|Nausea, vertigo, hallucinations. They are the only conscious passengers aboard.
-? The voice demands your daughter once more. Rachel's eyes give an unspoken yes. | "There will be no more offerings." => "The time of obedience and atonement is past." | "Leave us alone, or join us as a father." => "You have Abraham's choice!"
+? The voice demands your daughter once more. Rachel's eyes give an unspoken yes. | "There will be no more offerings." => "The time of obedience and atonement is past." | "Neither children nor parents should suffer for this." => "No more sacrifices for anyone but our fellow humans."
 401*|sol|Now either leave us alone or join us as a father, not a receiver of sacrifices. You have Abraham's choice!|No more offerings|Neither children nor parents. No more sacrifices for anyone but our fellow humans. The floor rumbles, the red glow dies, and from far off comes the boom of gigantic footsteps.
 402|sol|She smiled back. It was her last or her first smile.|Seven weeks old|At Parvati they will transfer to the treeship Yggdrasil.

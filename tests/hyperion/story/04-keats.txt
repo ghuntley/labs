@@ -29,6 +29,8 @@
 ? Theo asks you once more to stay, if only as an adviser. | "I'm sorry. I can't." => Theo turns away without another word. | Say nothing => He reads the answer in your face and leaves.
 
 @ ciceros | bar | brawl | brawne | Cicero's
+> before=2
+> after=2
 > goal=Help Stan clear the balcony table
 > foes=thug,thug,thug
 > allies=stan

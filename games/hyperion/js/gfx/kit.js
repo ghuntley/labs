@@ -1,7 +1,8 @@
 // Models built in Blender by tests/hyperion/art.
 import * as THREE from './three.js';
 import { pack } from './assets.js';
-import { material } from './materials.js';
+import { material, measured, tierKey } from './materials.js';
+import { measure } from '../relief.js';
 import { undelta, interleave } from '../pack.js';
 
 const lin = new Float32Array(256).map((_, i) => { const c = i / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
@@ -25,7 +26,7 @@ export function model(name) {
         geo.setAttribute('color', new THREE.BufferAttribute(col, 4));
         geo.setIndex(new THREE.BufferAttribute(g.big ? pk.u32(g.i) : undelta(pk.i16(g.i), 1, Uint16Array), 1));
         geo.computeBoundingSphere(); geo.computeBoundingBox();
-        return { name: g.m, geo, mat: await material(g.m) };
+        return { name: g.m, geo, mat: null };
       }));
       const box = new THREE.Box3(new THREE.Vector3(...m.lo), new THREE.Vector3(...m.lo).add(new THREE.Vector3(...m.ext)));
       return { name, parts, marks: m.marks, box };
@@ -33,7 +34,25 @@ export function model(name) {
     job.catch(() => models.delete(name));
     models.set(name, job);
   }
-  return models.get(name);
+  return models.get(name).then(dress);
+}
+// Give a model the surfaces of the current quality.
+async function dress(md) {
+  const k = tierKey();
+  if (md.tier === k) return md;
+  await Promise.all(md.parts.map(async p => {
+    if (measured(p.name) && !p.geo.attributes.aEdge) attach(p.geo);
+    p.mat = await material(p.name);
+  }));
+  md.tier = k;
+  return md;
+}
+
+// Edge distances and curvature for the surface shader.
+export function attach(geo, m) {
+  m ||= measure(geo.attributes.position.array, geo.attributes.normal.array, geo.attributes.uv.array, geo.index.array);
+  geo.setAttribute('aEdge', new THREE.BufferAttribute(m.edge, 4)); geo.setAttribute('aSurf', new THREE.BufferAttribute(m.surf, 4));
+  return geo;
 }
 
 const noShadow = n => n === 'glow' || n === 'glass';
@@ -73,6 +92,7 @@ export class Batch {
       const P = new Float32Array(b.nv * 3), N = new Float32Array(b.nv * 3), T = new Float32Array(b.nv * 2), C = new Float32Array(b.nv * 4);
       const I = b.nv > 65535 ? new Uint32Array(b.ni) : new Uint16Array(b.ni);
       let ov = 0, oi = 0;
+      const Ed = b.list.every(l => l.geo.attributes.aEdge) ? new Float32Array(b.nv * 4) : null, Sf = Ed && new Float32Array(b.nv * 4);
       for (const { geo, matrix, tint } of b.list) {
         const a = geo.attributes, n = a.position.count, e = matrix.elements; nm.getNormalMatrix(matrix); const f = nm.elements;
         const s = Math.hypot(e[0], e[1], e[2]), keepUv = b.p.name === 'leaf';
@@ -89,12 +109,18 @@ export class Batch {
         }
         const flip = matrix.determinant() < 0, idx = geo.index.array;
         for (let i = 0; i < idx.length; i += 3) { I[oi + i] = idx[i] + ov; I[oi + i + 1] = idx[i + (flip ? 2 : 1)] + ov; I[oi + i + 2] = idx[i + (flip ? 1 : 2)] + ov; }
+        if (Ed) {
+          const e = a.aEdge.array, f4 = a.aSurf.array;
+          for (let i = 0; i < n * 4; i++) Ed[ov * 4 + i] = e[i] * s;
+          for (let i = 0; i < n * 4; i += 4) { const o = ov * 4 + i; Sf[o] = f4[i] / s; Sf[o + 1] = f4[i + 1] / s; Sf[o + 2] = f4[i + 2] * s; Sf[o + 3] = f4[i + 3] * s; }
+        }
         ov += n; oi += idx.length;
       }
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
       g.setAttribute('uv', new THREE.BufferAttribute(T, 2)); g.setAttribute('color', new THREE.BufferAttribute(C, 4));
       g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeBoundingSphere();
+      if (Ed) attach(g, { edge: Ed, surf: Sf });
       const mesh = new THREE.Mesh(g, b.p.mat);
       mesh.castShadow = !noShadow(b.p.name); mesh.receiveShadow = b.p.name !== 'glow' && b.p.name !== 'leaf';
       mesh.matrixAutoUpdate = false; mesh.userData.own = true;
