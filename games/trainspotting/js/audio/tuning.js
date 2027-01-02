@@ -5,7 +5,7 @@ export const A = {
   limitDb: -6, limitRatio: 6,
 
   // ducking under speech
-  duckInSec: 0.1, duckOutSec: 0.5, ambDuckShare: 0.6, sfxDuckDb: 3, duckToneHz: 9000,
+  duckInSec: 0.1, duckHoldSec: 0.6, duckOutSec: 0.5, ambDuckShare: 0.6, sfxDuckDb: 3, duckToneHz: 9000,
 
   // intensity: 0.5 is the cue as written
   calmGain: 0.7, calmToneHz: 1400, openToneHz: 20000, pushGain: 1.12, toneSec: 0.5,

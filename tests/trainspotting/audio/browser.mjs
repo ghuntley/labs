@@ -92,12 +92,15 @@ try {
   const voiced = await p.evaluate(async () => (await import('/games/trainspotting/js/audio/voiced.js')).VOICED);
   if (voiced.length) {
     const v = await p.evaluate(async id => {
-      const V = TS.voices, S = TS.sound; await V.load(id, 20); const key = Object.keys(V.pack.index)[3];
+      const V = TS.voices, S = TS.sound; await V.load(id, 20); const I = V.pack.index, key = Object.keys(I).find(k => I[k][2] > 250);
       await V.say({ key, vo: false }); await new Promise(r => setTimeout(r, 300));
       const a = { playing: !!V.cur, duck: S.duck, t: V.time }; V.pause(); const b = !V.cur && !!V.held; V.resume(); await new Promise(r => setTimeout(r, 200));
-      const c = !!V.cur; V.stop(); return { ...a, held: b, resumed: c, stopped: !V.cur && !S.duck };
+      const c = !!V.cur; V.stop(); const stopped = !V.cur && !S.duck;
+      await V.say({ key, vo: true }, I[key][2] / 100 - 0.3); await new Promise(r => setTimeout(r, 500));
+      const bridged = !V.cur && S.duck; await new Promise(r => setTimeout(r, 900));
+      return { ...a, held: b, resumed: c, stopped, bridged, released: !S.duck };
     }, voiced[0]);
-    assert.ok(v.playing && v.duck && v.t > 0 && v.held && v.resumed && v.stopped, JSON.stringify(v)); console.log('voice: plays, ducks, pauses and resumes');
+    assert.ok(v.playing && v.duck && v.t > 0 && v.held && v.resumed && v.stopped && v.bridged && v.released, JSON.stringify(v)); console.log('voice: plays, ducks, pauses and resumes');
   }
   // ---- phones
   await p.goto(base + '?debug&lean&q=min&game=pool');

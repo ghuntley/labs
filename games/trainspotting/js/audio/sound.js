@@ -134,7 +134,9 @@ export class Sound {
     if (this.paused) { g *= A.pausedGain; f = Math.min(f, A.pausedToneHz); }
     this.set(this.under.gain, g, sec); this.set(this.tone.frequency, Math.min(f, this.c.sampleRate / 2 - 100), Math.min(sec, 0.3));
   }
-  setDuck(d) { if (d !== this.duck) { this.duck = d; this.apply(); } }
+  setDuck(d) { clearTimeout(this.duckT); if (d !== this.duck) { this.duck = d; this.apply(); } }
+  // Lets the music back up unless another line follows at once.
+  release() { clearTimeout(this.duckT); this.duckT = setTimeout(() => this.setDuck(false), A.duckHoldSec * 1000); }
   ready(names) { if (this.shelf) for (const n of names) this.shelf.want(n); }
   bytes(f) { return fetch(asset(f, 'music')).then(r => { if (!r.ok) throw new Error(f); return r.arrayBuffer(); }); }
   load(f) {

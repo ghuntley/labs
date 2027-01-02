@@ -37,22 +37,23 @@ export class Voices {
     return pk.clips.get(key);
   }
   async say(l, from = 0) {
-    this.stop(); const tok = this.token, S = this.sound;
-    if (!S.c || !this.entry(l) || S.prefs.voice <= 0) return;
+    this.cut(); const tok = this.token, S = this.sound;
+    if (!S.c || !this.entry(l) || S.prefs.voice <= 0) return S.setDuck(false);
     const t0 = S.c.currentTime, c = await this.clip(l.key);
-    if (!c || tok !== this.token) return;
-    const off = from + Math.max(0, S.c.currentTime - t0 - 0.05); if (off >= c.b.duration - 0.05) return;
+    if (tok !== this.token) return;
+    if (!c) return S.setDuck(false);
+    const off = from + Math.max(0, S.c.currentTime - t0 - 0.05); if (off >= c.b.duration - 0.05) return S.setDuck(false);
     const s = S.c.createBufferSource(), g = S.c.createGain(); s.buffer = c.b;
     g.gain.setValueAtTime(0, S.c.currentTime); g.gain.linearRampToValueAtTime(1, S.c.currentTime + 0.015);
     s.connect(g).connect(l.vo ? S.voice : S.spoken); s.start(0, off);
     this.cur = { s, g, c, l, at: S.c.currentTime - off }; this.played++; S.setDuck(true);
-    s.onended = () => { if (this.cur?.s === s) { this.cur = null; S.setDuck(false); } };
+    s.onended = () => { if (this.cur?.s === s) { this.cur = null; S.release(); } };
   }
-  stop() {
+  cut() {
     this.token++; const c = this.cur; if (!c) return; this.cur = null;
     const t = this.sound.c.currentTime; c.g.gain.cancelScheduledValues(t); c.g.gain.setTargetAtTime(0, t, 0.02); try { c.s.stop(t + 0.1); } catch { /* ended */ }
-    this.sound.setDuck(false);
   }
+  stop() { this.cut(); this.sound.setDuck(false); }
   get time() { return this.cur ? this.sound.c.currentTime - this.cur.at : 0; }
   get level() { const c = this.cur; return c ? lipsAt(c.c.env, this.time, this.mouth) : null; }
   pause() { this.held = this.cur ? { l: this.cur.l, from: this.time } : null; this.stop(); }
