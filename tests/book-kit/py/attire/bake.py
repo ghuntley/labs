@@ -14,6 +14,7 @@ from .mesh import *
 from .field import Rays, occlusion, sample_surface
 from . import block as bk
 from .folds import FoldSet, strokes, Strokes
+from . import wrinkle
 from .recipe import FABRICS
 
 
@@ -194,39 +195,32 @@ def _auto_paint(t, g, gm):
     # fine wrinkles
     fs = m.get('folds')
     if fs is not None and soft:
-        fine = FoldSet(F, fs.kind, seed + 17, fine=True, **m.get('foldargs', {}))
         fw = t.attr('foldw') if 'foldw' in g.va else 1.0
         # the authored creases again at texel resolution, for the sharpness geometry cannot hold
-        main = fs(t.P, t.C) * fw
-        t.h = t.h + main * m.get('crisp', 0.35) + fine(t.P, t.C) * m.get('fine', 1.0) * fw
-        t.foldh = main
-        # micro crumple: sparse, stretched creases
+        R0 = t.attr('rest') if 'rest' in g.va else t.P; C0 = bk.coords(F, R0)
+        main = fs(R0, C0) * fw
         cr = m.get('crumple', 1.0) * (0.5 if cls == 'silk' else 1.0)
-        q = t.P * [1, 2.2, 1]
-        r = 1 - np.abs(fbm3(q, 16, 3, seed + 5) * 2 - 1)
-        t.h = t.h - ss(0.86, 1.0, r) * 0.0009 * cr
+        rh, rs, rf = fs.relief(R0, C0)
+        t.h = t.h + main * m.get('crisp', 0.35) + (rh + rs) * m.get('fine', 0.8) * fw + rf * cr * (0.5 + 0.5 * fw)
+        t.foldh = main + (rh + rs) * 1.3 * fw
     elif soft and kind in ('skirt', 'cape', 'cloth'):
         cr = m.get('crumple', 1.0); u, v = t.uv[:, 0], t.uv[:, 1]
-        S = Strokes(seed + 3, 1.3, 0.8 * cr); lo, hi = t.uv.min(0), t.uv.max(0); ext = hi - lo
-        n = int(ext[0] * ext[1] * 40) + 4
-        S.many(n, (lo[0], hi[0]), (lo[1], hi[1]), (1.35, 1.8), (0.1, 0.3), (0.012, 0.03), 0.003, 0.08)
-        S.many(n // 2, (lo[0], hi[0]), (lo[1], hi[1]), (0.3, 2.8), (0.04, 0.1), (0.008, 0.015), 0.0015)
-        t.h = t.h + strokes(u, v, 0, S.S)
-        r = 1 - np.abs(fbm3(t.P * [1, 0.6, 1], 20, 3, seed + 5) * 2 - 1); t.h = t.h + (r - 0.7) * 0.001 * cr
+        t.h = t.h + (wrinkle.at('hang', u, v, 0.8, 0, seed, 1.5, 1.3) * 0.0016 + wrinkle.at('fine', u, v, 0.45, 0, seed + 1) * 0.0005) * cr
+    elif soft and kind in ('patch', 'band', 'collar', 'ribbon') and m.get('crumple', 0.7) > 0 and not m.get('zip'):
+        cr = m.get('crumple', 0.7); u, v = t.uv[:, 0], t.uv[:, 1]
+        t.h = t.h + (wrinkle.at('hang', u, v, 0.4, 0, seed + 3, 2.0) * 0.0007 + wrinkle.at('fine', u, v, 0.3, 0, seed + 4, 1.5) * 0.0006) * cr
     # seams
     if st:
-        for name, f in g.meta.get('seams', []):
+        for name, f, *keep in g.meta.get('seams', []):
             if name in st.get('skip', ()): continue
             ls = t.iso(f)
-            if kind == 'top' and name == 'side':   # keep side seams off the sleeves
-                ls = [l for l in (_clip(l, bk.armness(F, l) < 0.5) for l in ls) for l in l]
-            if kind == 'top' and name == 'centre': ls = [l for l in (_clip(l, bk.armness(F, l) < 0.5) for l in ls) for l in l]
+            if keep: ls = [l for l in (_clip(l, keep[0](l)) for l in ls) for l in l]
             if not ls: continue
             d, a = t.lines(ls, 0.03)
             k2 = st.get(name, st.get('kind', 'plain'))
             if k2: t.seam(d, a, k2); t.pucker(d, a, 0.0005 * st.get('pucker', 1.0), seed=len(name))
         if st.get('hem'):
-            t.hemline(st['hem'], st.get('rows', 1), thread)
+            t.hemline(st['hem'], st.get('rows', 1), thread, where=st['hem_where'](t) if st.get('hem_where') else 1.0)
     # wear and dirt placement
     d, _ = t.edge
     wk = m.get('wear', 1.0)
@@ -283,7 +277,7 @@ def bake(F, garments, res=2048, budget=0.45, body=True, log=print, occluders=())
         src = high or low
         q = G(src.V, src.T, src.UV + [i * 37.0, 0.0]); allg.append(q)
     # pack using unique offsets; then map lows through the same per-island transform
-    A = merge(allg); dens = np.concatenate([np.full(len(q.T), p[4].meta['density'] * (0.6 if p[4].meta.get('trimmed') else 1.0)) for q, p in zip(allg, pieces)])
+    A = merge(allg); dens = np.concatenate([np.full(len(q.T), p[4].meta['density'] * (0.6 if p[4].meta.get('trimmed') and p[4].meta['density'] == 1.0 else 1.0)) for q, p in zip(allg, pieces)])
     before = A.UV.copy(); atlas(A, res, pad=max(4, res // 256), scale=dens)
     k = 0; xf = []
     for q, p in zip(allg, pieces):
@@ -319,7 +313,8 @@ def bake(F, garments, res=2048, budget=0.45, body=True, log=print, occluders=())
     cache = {}
     def attr(name):
         if name not in cache:
-            a = np.concatenate([np.asarray(g.va[name])[src] if name in g.va else np.zeros(len(src)) for g, src, _ in HX]); cache[name] = hm.get(a)
+            sh = next(np.shape(g.va[name])[1:] for g, _, _ in HX if name in g.va)
+            a = np.concatenate([np.asarray(g.va[name])[src] if name in g.va else np.zeros((len(src),) + sh) for g, src, _ in HX]); cache[name] = hm.get(a)
         return cache[name]
     B.attr = attr
     log(f'  atlas {res}px, {B.texel*1000:.2f} mm/texel, {n/1e6:.2f}M texels, {time.time()-t0:.1f}s')
@@ -359,7 +354,7 @@ def bake(F, garments, res=2048, budget=0.45, body=True, log=print, occluders=())
     H = hm.img(ch['h']); H = ndimage.gaussian_filter(H, 0.6)
     # metres per texel per piece
     tx = np.ones(len(pieces))
-    for i, p in enumerate(pieces): tx[i] = B.texel / (p[4].meta['density'] * (0.6 if p[4].meta.get('trimmed') else 1.0))
+    for i, p in enumerate(pieces): tx[i] = B.texel / (p[4].meta['density'] * (0.6 if p[4].meta.get('trimmed') and p[4].meta['density'] == 1.0 else 1.0))
     pimg = hm.img(B.pid.astype(float)).astype(int)
     scale = tx[pimg]
     dx = ndimage.sobel(H, 1) / 8 / scale; dy = ndimage.sobel(H, 0) / 8 / scale

@@ -18,12 +18,12 @@ def footwear(F, under, id, upper=('leather', '#4a3022'), base=('rubber', '#2a262
             if shaft > 0:
                 S = Strokes(5); S.zigzag(5, 0.0, 0.09, 0.17, 0.06, 0.008, 0.0015)
                 a = np.arctan2(t.x - L.ank[0], t.z - L.ank[2]); t.h = t.h + strokes(a * 0.05, t.y, TAU * 0.05, S.S)
-            t.wear = np.maximum(t.wear * 0.5, np.maximum(ss(0.82, 1.0, q), ss(0.12, 0.0, q)) * 0.8)
+            t.wear = np.maximum(t.wear * 0.4, np.maximum(ss(0.86, 1.0, q), ss(0.1, 0.0, q)) * 0.7)
             t.dirt = np.maximum(t.dirt * 0.5, ss(0.05, 0.0, yb))
         gm.add(g, 'main', thick=0.004, collide=True, paint=paint, kind='shoe', tris=2000, stitch=dict(kind=None, hem=0.008, rows=1), reach=0.05, margin=0.02, density=1.2)
         gm.add(so, 'sole', hard=True, paint=lambda t: t.groove(((t.z * 80) % 1 - 0.5) * 0.0125, 0.002, 0.001, 0.3, where=t.N[:, 1] < -0.5), density=0.6)
         if laced:
-            l, e, tg = laces(F, L, g, n=nl, q0=0.64)
+            l, e, tg = laces(F, L, g, n=nl, q0=0.66, width=0.019, r=0.0019)
             gm.add(tg, 'main', walls=0.003, paint=chain(stitches(1, 0.004), lambda t: t.fill(1.0, shade=0.8)), stitch=False)
             gm.add(l, 'trim', density=0.5, nopaint=True); gm.add(e, 'metal', density=0.4, nopaint=True)
     gm.hide.append(lambda P: (P[:, 1] < (F.y(shaft) - 0.03 if shaft else 0.05)) & (np.abs(P[:, 0]) < 0.4))
@@ -31,25 +31,26 @@ def footwear(F, under, id, upper=('leather', '#4a3022'), base=('rubber', '#2a262
 
 
 @item()
-def boots_work(F, under, **o): return footwear(F, under, 'boots_work', ('leather', '#553826'), ('rubber', '#3b3029'), '#7a6248', 0.19, sole=0.022, heel=0.012, toe_h=1.1, shaft_ease=0.008)
+def boots_work(F, under, **o): return footwear(F, under, 'boots_work', ('leather', '#4e3426'), ('rubber', '#2e2824'), '#5a4634', 0.19, nl=9, sole=0.016, heel=0.012, toe_h=1.0, shaft_ease=0.006, ease=0.006, width=0.97, grow=0.003)
 
 
 @item()
-def tshirt(F, under, color='#8d8f8a', inner=False, **o):
+def tshirt(F, under, color='#7c7d7a', inner=False, **o):
     gm = Garment(F, 'tshirt', under, main=('jersey', color))
     g = top(F, hem=0.90, sleeve=0.55, ease=0.006 if inner else 0.010, fit=0.7 if inner else 0.5, fall=0.3, sleeve_fit=0.8 if inner else 0.6, sleeve_ease=0.006 if inner else 0.010,
             neck=dict(width=0.012, front=0.025), under=under, panels='tee')
-    drape_top(F, gm, g, 'light', 0.6 if inner else 0.9, 3)
-    gm.add(g, thick=0.003, collide=True, stitch=dict(kind='plain', hem=0.02, rows=2, thread=0.3))
-    gm.add(binding(g, F.nk['c'], 0.016, 0.002), 'main', thick=0.003, follow=g, kind='band', stitch=False)
+    drape_top(F, gm, g, 'light', 0.8 if inner else 0.9, 3)
+    gm.add(g, thick=0.003, collide=True, stitch=dict(kind='plain', hem=0.02, rows=2, thread=0.3), density=1.1 if inner else 1.0)
+    gm.add(binding(g, F.nk['c'], 0.016, 0.002), 'main', thick=0.003, follow=g, kind='band', stitch=False, crumple=0.2,
+           paint=lambda t: (t.groove(t.attr('pv') - 0.014, 0.001, 0.001, 0.3), setattr(t, 'h', t.h + 0.0003 * np.sin(t.uv[:, 0] * TAU / 0.004))))
     return gm
 
 
 @item()
-def jeans(F, under, color='#2c3850', **o):
-    gm = Garment(F, 'jeans', under, main=dict(fabric='denim', color=color, color2='#9a7448', wear=0.32), metal=('bronze', '#a8703c'))
+def jeans(F, under, color='#2e3a50', **o):
+    gm = Garment(F, 'jeans', under, main=dict(fabric='denim', color=color, color2='#9a7448', wear=0.35), metal=('bronze', '#a8703c'))
     s = F.s; waist = 1.03
-    g = trousers(F, waist=waist, length=1.93, ease=0.007, leg_ease=0.010, fit=0.5, taper=0.78, under=under)
+    g = trousers(F, waist=waist, length=1.93, ease=0.007, leg_ease=0.010, fit=0.4, taper=0.76, under=under, edge=0.011)
     drape_legs(F, gm, g, 'medium', 0.9, 5, stack=1.0)
     Mf, Mb = front(g), front(g, back=True)
     wy = float(F.y(waist)); cy = F.L['crotch'][1]
@@ -74,7 +75,7 @@ def jeans(F, under, color='#2c3850', **o):
         d = t.y - (wy - 0.07 * s - 0.03 * s * (1 - np.abs(t.x) / 0.17))
         t.seam(d, t.x, 'flat', where=~fr)
         # fading follows the crests of the folds
-        t.wear = np.clip(t.wear * 0.8 + np.clip(t.foldh / 0.006, -0.6, 1) * 0.18, 0, 1)
+        t.wear = np.clip(t.wear * 0.9 + np.clip(t.foldh / 0.006, -0.6, 1) * 0.15, 0, 1)
     gm.add(g, thick=0.004, collide=True, paint=paint, stitch=dict(kind='flat', hem=0.016, rows=1, thread=0.75, side='top'))
     wb = belt(g, F, (wy - 0.022,), 0.04, 0.003, tilt=0.008, stiff=False)
     gm.add(wb, 'main', thick=0.004, follow=g, paint=lambda t: [t.stitch(np.minimum(t.attr('pv'), 0.04 - t.attr('pv')), t.attr('pu'), 0.005, thread=0.75)], stitch=False)
@@ -101,57 +102,72 @@ def belt_leather(F, under, color='#3e2a1e', y=1.005, width=0.036, **o):
 
 
 @item()
-def jacket_field(F, under, color='#5c5a40', open=True, **o):
-    """M-65 style field jacket."""
+def jacket_field(F, under, color='#5d5b45', open=True, **o):
+    """M-65 style field jacket in cotton sateen."""
     s = F.s
-    gm = Garment(F, 'jacket_field', under, main=dict(fabric='canvas', color=color, color2='#77725a', wear=0.3), lining=('cotton', '#3a3a2c'), metal=('iron', '#4a4640'),
-                 trim=dict(fabric='nylon', color='#2c2c28', color2='#8a8478'))
-    hem_y = 0.82
-    of = [(0.8, 0.062), (1.1, 0.045), (1.3, 0.04), (1.5, 0.048)] if open else None
-    g = top(F, hem=hem_y, sleeve=1.96, ease=[(0.8, 0.026), (1.1, 0.026), (1.3, 0.02), (1.45, 0.014)], body_ease=0.011, fit=0.15, fall=0.2, square=0.3,
-            sleeve_fit=0.45, sleeve_ease=0.012, cuff=0.010, neck=dict(width=0.012, front=0.008, ring=True), open_front=of, under=under, structure=0.6, panels='jacket', yoke=1.37)
-    # cloth under the pockets stays flatter
-    cy = F.y_chest; py = float(F.y(1.02))
-    calm = np.ones(len(g.V))
-    for (px, yy, w, h) in ((0.112, cy + 0.05 * s, 0.10, 0.13), (0.125, py, 0.13, 0.16)):
-        inside = ss(w / 2 * s + 0.02, w / 2 * s - 0.01, np.abs(np.abs(g.V[:, 0]) - px * s)) * ss(yy - h * s - 0.02, yy - h * s + 0.01, g.V[:, 1]) * ss(yy + 0.03, yy, g.V[:, 1]) * (g.V[:, 2] > F.zc)
+    gm = Garment(F, 'jacket_field', under, main=dict(fabric='sateen', color=color, color2='#6a6750', wear=0.3), lining=('sateen', '#4a4838'), metal=('iron', '#4a4640'),
+                 trim=dict(fabric='nylon', color='#34342c', color2='#8a7a58'))
+    hem_y = 0.84; waist = 1.09
+    # an open jacket parts from the chest down and swings a little wider at the hem
+    of = [(0.8, 0.052), (1.0, 0.042), (1.2, 0.034), (1.38, 0.032), (1.5, 0.045)] if open else None
+    g = top(F, hem=hem_y, sleeve=1.97, ease=[(0.8, 0.018), (1.1, 0.02), (1.3, 0.02), (1.45, 0.012)], body_ease=0.009, fit=0.1, fall=0.15, square=0.25, boxy=0.55,
+            cinch=(waist, 0.008, 0.03), sleeve_fit=0.45, sleeve_ease=0.012, cuff=0.011, neck=dict(width=0.010, front=0.012, ring=True), open_front=of, under=under,
+            structure=1.0, panels='jacket', yoke=('back', 1.36), edge=0.011)
+    cy = F.y_chest; py = float(F.y(1.04))
+    # pockets sit between the storm flap and the side of the chest; laid out round the body
+    P_ = [(0.122, cy + 0.035 * s, 0.115, 0.15), (0.138, py, 0.14, 0.16)]
+    calm = np.ones(len(g.V)); th = F.theta(g.V) * 0.16 * s
+    for (px, yy, w, h) in P_:
+        inside = ss(w / 2 * s + 0.02, w / 2 * s - 0.01, np.abs(np.abs(th) - px * s)) * ss(yy - h * s - 0.02, yy - h * s + 0.01, g.V[:, 1]) * ss(yy + 0.03, yy, g.V[:, 1])
         calm = np.minimum(calm, 1 - 0.7 * inside)
-    drape_top(F, gm, g, 'heavy', 0.95, 7, hang=1.1, stack=0.9, mask=calm, open=1.0 if open else 0.0)
-    T_ = torso_only(F, g); Mf = front(T_); Mw = around(T_, F)
+    drape_top(F, gm, g, 'medium', 1.0, 7, hang=1.2, stack=1.0, mask=calm, open=1.0 if open else 0.0)
+    if open:
+        # the free fronts curl outward a little toward the hem
+        ed = edge_distance(g); fr = (g.V[:, 2] > F.zc) * ss(0.14 * s, 0.05 * s, np.abs(g.V[:, 0])) * ss(F.y(1.3), F.y(0.85), g.V[:, 1])
+        g.V = g.V + norm(smooth(g.N, g.A, 6)) * (0.006 * s * fr * ss(0.08, 0.0, ed))[:, None]
+    T_ = torso_only(F, g); Mw = around(T_, F)
+    wy = float(F.y(waist))
+
+    edges_ = [front_edge(F, g, sg, 56, top=0.004, bottom=0.003) for sg in (1, -1)] if open else []
 
     def paint(t):
-        # waist drawcord channel
-        y = F.y(1.075); w = (t.C['arm'] < 0.3) * 1.0
-        for dy in (-0.012, 0.012): t.stitch(t.y - y - dy, t.C['th'] * 0.16, 0.0, where=w)
-        t.h = t.h + w * np.exp(-((t.y - y) / 0.010) ** 2) * (0.0012 + 0.0008 * np.sin(t.C['th'] * 90))
-        t.groove(np.abs(t.y - y) - 0.015, 0.0015, 0.001, 0.2, w)
+        w = (t.C['arm'] < 0.3) * 1.0
+        # storm flap over the zip on the left front, a narrow facing on the right
+        for (P, N, I), wd in zip(edges_, (0.04, 0.025)):
+            d, a_ = t.lines([P], 0.07); k = (t.z > F.zc) * (np.sign(t.x) == np.sign(P[0, 0])) * w
+            t.h = t.h + ss(wd + 0.002, wd - 0.002, d) * 0.0012 * k
+            t.groove(d - wd - 0.001, 0.0013, 0.0012, 0.35, k)
+            t.stitch(d, a_, wd - 0.004, where=k); t.stitch(d, a_, 0.006, where=k)
+            t.pucker(d - wd, a_, 0.0005, 0.012, k)
+        # waist drawcord channel with gathers above and below
+        a = t.C['th'] * 0.16; dy = t.y - wy
+        for o_ in (-0.011, 0.011): t.stitch(dy - o_, a, 0.0, where=w)
+        ch = np.exp(-(dy / 0.012) ** 2) * w
+        t.h = t.h + ch * 0.0008 + wrinkle.at('hang', a, dy, 0.16, 0, 5, 3.0, 1.5) * 0.0011 * np.exp(-(dy / 0.045) ** 2) * w
+        t.groove(np.abs(dy) - 0.014, 0.0015, 0.0006, 0.12, w)
+        # bi-swing pleats behind the shoulders
+        bk_ = (t.z < F.J['uaL'][2]) * w * ss(F.y(1.2), F.y(1.24), t.y) * (t.y < F.y(1.36))
+        q = np.abs(t.x) - 0.13 * s
+        t.groove(q, 0.0015, 0.002, 0.4, bk_); t.ridge(q + 0.006, 0.006, 0.0012, bk_); t.stitch(q, t.y, 0.004, where=bk_ * (q < 0))
         t.wear = np.clip(t.wear + np.clip(t.foldh / 0.008, 0, 1) * 0.3, 0, 1)
-    gm.add(g, thick=0.006, lip=0.03, collide=True, paint=paint, lining='lining', stitch=dict(kind='top', hem=0.03, rows=2, thread=0.45, centre=None if open else 'top'))
+    gm.add(g, thick=0.004, lip=0.03, collide=True, paint=paint, lining='lining', stitch=dict(kind='top', hem=0.025, rows=1, thread=0.35, centre=None if open else 'top', hem_where=(lambda t: 1 - ((t.z > F.zc) * (np.abs(t.x) < 0.1 * s) * (t.y > F.y(hem_y) + 0.03))) if open else None))
     trim_hidden(gm, g, 0.05)
-    # storm flaps along the opening, with the zip beneath
-    if open:
-        for sg in (1, -1):
-            P, N, I = front_edge(F, g, sg, 48, top=0.0, bottom=0.003)
-            fl = facing(g, P, N, I, 0.036, 0.0035, start=0.004)
-            gm.add(fl, 'main', thick=0.004, follow=g, paint=stitches(1, 0.005, 0.45), stitch=False)
-            gm.add(zipper(P - I * 0.003 - N * 0.003, N, 0.010, 0.0), 'trim', follow=g, paint=paint_zip, stitch=False)
-            if sg > 0:
-                ii = np.linspace(3, 43, 5).astype(int)
-                gm.add(studs(P[ii] + I[ii] * 0.022 + N[ii] * 0.004, N[ii], 0.0065, 'snap', 10), 'metal', follow=g)
-    c = collar(F, g, stand=0.048, fall=0.0, gap=0.3 if open else 0.05, lean=0.0, off=0.012, tip=0.2)
-    gm.add(c, 'main', thick=0.006, solid=True, lining='lining', paint=stitches(1, 0.006, 0.45), stitch=False)
-    for sg in (1, -1):
-        pocket(gm, Mf, g, sg * 0.112 * s, cy + 0.05 * s, 0.10 * s, 0.13 * s, flap=0.045, puff=0.005, pleat=True, thread=0.45)
-        pocket(gm, Mw, g, sg * 0.13 * s, py, 0.14 * s, 0.16 * s, flap=0.05, puff=0.009, bellows=0.008, thread=0.45)
+    for P, N, I in edges_:
+        gm.add(zipper(P - I * 0.0025 - N * 0.002, N, 0.008, 0.0), 'trim', follow=g, paint=paint_zip, stitch=False)
+    c = soft_collar(F, g, stand=0.036, fall=0.06, point=0.4, roll=0.005, open_=0.6 if open else 0.0, reach=0.25, seed=3)
+    gm.add(c, 'main', thick=0.004, solid=True, stitch=False, crumple=0.8,
+           paint=chain(stitches(1, 0.005, 0.35), lambda t: t.stitch(t.attr('pv'), t.attr('pu'), 0.011, thread=0.35)))
+    for i, sg in enumerate((1, -1)):
+        (px, yy, w, h), (qx, qy, qw, qh) = P_
+        soft_pocket(gm, Mw, g, sg * px * s, yy, w * s, h * s, flap=0.035 * s, depth=0.005, point=0.02 * s, seed=3 + i, pleat=0.018)
+        soft_pocket(gm, Mw, g, sg * qx * s, qy, qw * s, qh * s, flap=0.04 * s, depth=0.006, point=0.02 * s, seed=8 + i)
     for sd, sg in (('L', 1), ('R', -1)):
-        cf = limb_ring(g, F, 'arm' + sd, 1.80, 1.97, 0.004, 24, 4)
-        gm.add(cf, 'main', thick=0.004, follow=g, paint=stitches(1, 0.006, 0.45), stitch=False)
-        tab = limb_ring(g, F, 'arm' + sd, 1.84, 1.93, 0.008, 10, 3, arc=(0.6, 2.2))
-        gm.add(tab, 'main', thick=0.003, follow=g, paint=stitches(1, 0.004, 0.45), stitch=False)
-        # epaulette
-        a, b = F.nk['c'] + [sg * 0.10 * s, -0.01, -0.01], F.J['ua' + sd] + [sg * 0.015, 0.06 * s, 0]
-        ep = strap(g, [a + [0, 0.03, 0], (a + b) / 2 + [0, 0.05, 0], b], 0.04, 0.004, 12)
-        gm.add(ep, 'main', thick=0.004, follow=g, paint=stitches(1, 0.005, 0.45), stitch=False)
+        tab = limb_ring(g, F, 'arm' + sd, 1.85, 1.95, 0.003, 10, 3, arc=(0.4, 2.0))
+        gm.add(tab, 'main', thick=0.0025, follow=g, paint=stitches(1, 0.004, 0.35), stitch=False)
+        x0, y0 = shoulder_point(F)
+        a, b = F.nk['c'] + [sg * 0.11 * s, 0.0, -0.01], np.array([sg * (x0 - 0.005), y0 + 0.01, F.J['uaL'][2]])
+        ep = strap(g, [a + [0, 0.03, 0], (a + b) / 2 + [0, 0.05, 0], b], 0.04, 0.003, 12)
+        gm.add(ep, 'main', thick=0.003, follow=g, paint=stitches(1, 0.005, 0.35), stitch=False)
     return gm
 
 

@@ -10,7 +10,6 @@ from .recipe import CAT
 N = 512
 # weave: (source, crop fraction of the scan, normal gain, tone gain)
 SCAN = {
-    'denim': ('ph/denmin_fabric_02', 0.5, 1.4, 1.1),
     'tweed': ('ph/poly_wool_herringbone', 0.4, 1.6, 1.2),
     'knit': ('acg/Fabric019', 0.5, 1.2, 1.0),
     'rib': ('ph/ribbed_corduroy', 0.3, 1.3, 0.8),
@@ -192,6 +191,11 @@ satin_p = lambda i, j: (i * 2 + j) % 4 != 0
 
 def plain(): h, t = woven(64, plain_p, 1, 0.4); return scaled(h, 0.10, t, 0.8)
 def twill(): h, t = woven(64, twill_p, 2, 0.3); return scaled(h, 0.11, t, 0.8)
+def denim():
+    # 3/1 warp-faced twill: indigo warp over pale weft, with slubs running down the warp
+    h, t = woven(64, lambda i, j: (i + j) % 4 != 0, 26, 0.7, 0.1, 0.05, 1.2)
+    slub = grain(27, 1.6, 40) * 0.7 + grain(28, 4, 60) * 0.5
+    return scaled(h + 0.12 * slub, 0.11, t * 0.8 + slub * 0.45, 1.1)
 def nylon(): h, t = woven(96, plain_p, 3, 0.1, 0.02, 0.05); return scaled(h, 0.07, t, 0.5)
 def silk(): h, t = woven(96, satin_p, 4, 0.15, 0.0, 0.0); return scaled(h + 0.3 * grain(5, 20, 2), 0.06, t + grain(6, 30, 1.5) * 0.5, 0.5)
 def carbon():
@@ -251,7 +255,7 @@ def ripstop():
 
 
 PROC = dict(quilt=quilt, webbing=webbing, fur=fur, metal=metal, paint=paint, rubber=rubber, ripstop=ripstop,
-            plain=plain, twill=twill, nylon=nylon, silk=silk, carbon=carbon, wool=wool, jersey=jersey, velvet=velvet, suede=suede)
+            plain=plain, twill=twill, denim=denim, nylon=nylon, silk=silk, carbon=carbon, wool=wool, jersey=jersey, velvet=velvet, suede=suede)
 
 
 def marks(n=1024):
@@ -269,18 +273,24 @@ def marks(n=1024):
     return np.dstack([eq(grime), sc, eq(chips)])
 
 
+def layer(k):
+    src = SCAN.get(k)
+    return cached(f'weave3_{k}_{digest(src)}', lambda: (PROC[k]() if k in PROC else from_scan(*src, k)).astype(np.float32))
+
+
+def sheet_of(ids, path, size=N, q=80):
+    """Lays layers out in a grid of 6 columns."""
+    layers = [layer(k) if size == N else cv2.resize(layer(k), (size, size), interpolation=cv2.INTER_AREA) for k in ids]
+    cols = 6; rows = -(-len(layers) // cols)
+    while len(layers) < rows * cols: layers.append(np.full((size, size, 3), 0.5))
+    img = np.vstack([np.hstack(layers[r * cols:(r + 1) * cols]) for r in range(rows)])
+    return save_img(img, path, q), img
+
+
 def build(out=None):
     out = out or f'{OUT}/shared'
-    layers = []
-    for k in CAT['weaves']:
-        layers.append(PROC[k]() if k in PROC else from_scan(*SCAN[k], k))
-        print(k, flush=True)
-    # layers laid out in a grid of 6 columns
-    cols = 6; rows = -(-len(layers) // cols)
-    while len(layers) < rows * cols: layers.append(np.full((N, N, 3), 0.5))
-    img = np.vstack([np.hstack(layers[r * cols:(r + 1) * cols]) for r in range(rows)])
-    print('weave', save_img(img, f'{out}/weave.webp', 85))
-    print('marks', save_img(marks(), f'{out}/marks.webp', 88))
+    n, img = sheet_of(list(CAT['weaves']), f'{out}/weave.webp'); print('weave', n)
+    print('marks', save_img(marks(), f'{out}/marks.webp', 85))
     return img
 
 

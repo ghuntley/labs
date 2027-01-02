@@ -4,7 +4,7 @@ import * as THREE from '../../three.gl.js';
 export const fxUniforms = () => ({
   uFxA: { value: new THREE.Vector4(0, 0, 0, 0) },   // fade, dissolve, flash, glow
   uFxB: { value: new THREE.Vector4(0, 0, 0, 0) },   // hologram, tint, mono, glitch
-  uFxC: { value: new THREE.Vector4(0, 1, 0, 0) },   // soft hologram, comfort, 0, 0
+  uFxC: { value: new THREE.Vector4(0, 1, 0, 0) },   // soft hologram, comfort, shimmer, 0
   uFlash: { value: new THREE.Color(1, 1, 1) }, uGlow: { value: new THREE.Color(1, 0.55, 0.25) },
   uHolo: { value: new THREE.Color(0.25, 0.65, 1) }, uBurn: { value: new THREE.Color(1, 0.5, 0.15) }, uTint: { value: new THREE.Color(1, 1, 1) },
 });
@@ -38,8 +38,9 @@ void fxSurface(inout KitSurface s, vec3 P) {
     s.emissive += uBurn * 3.0 * ex * (1.0 - smoothstep(0.0, 0.06, e));
   }
   if (uFxB.y > 0.0) s.albedo = mix(s.albedo, uTint * (0.25 + 1.6 * fxL(s.albedo)), uFxB.y);
-  if (uFxB.x > 0.0) {
-    float keep = 1.0 - uFxB.x * mix(0.55, 0.4, uFxC.x);
+  if (uFxB.x + uFxC.z > 0.0) {
+    float hk = max(uFxB.x, uFxC.z), sf = uFxC.z > uFxB.x ? 1.0 : uFxC.x;
+    float keep = 1.0 - hk * mix(0.55, 0.4, sf);
     if (keep < kitNoise()) discard;
   }
   s.emissive += uFlash * uFxA.z * ex;
@@ -47,11 +48,12 @@ void fxSurface(inout KitSurface s, vec3 P) {
 }`;
 
 export const FX_OUT = /* glsl */`
-if (uFxB.x > 0.0) {
+if (uFxB.x + uFxC.z > 0.0) {
+  float hk = max(uFxB.x, uFxC.z), sf = uFxC.z > uFxB.x ? 1.0 : uFxC.x;
   float r = 1.0 - abs(dot(s.N, s.V)), l = fxL(color), ex = 1.0 / max(kitExposure(), 1e-3);
-  float scan = mix(0.65 + 0.35 * step(0.5, fract(s.P.y * 90.0 - kitTime() * 1.5 * uFxC.y)), 0.8 + 0.2 * sin(s.P.y * 9.0 + kitTime()), uFxC.x);
+  float scan = sf > 0.5 ? 0.7 + 0.6 * fxN(vKitLocal * 7.0 + vec3(0.0, -kitTime() * 0.8 * uFxC.y, 0.0)) : 0.65 + 0.35 * step(0.5, fract(s.P.y * 90.0 - kitTime() * 1.5 * uFxC.y));
   vec3 h = uHolo * ex * (0.25 + 1.4 * r * r + min(l / ex, 1.5) * 0.6) * scan;
-  color = mix(color, h, uFxB.x);
+  color = mix(color, h, hk);
 }
 if (uFxB.z > 0.0) {
   float ex = 1.0 / max(kitExposure(), 1e-3), g = fxH(vec3(floor(gl_FragCoord.xy / 2.0), floor(kitTime() * 24.0 * uFxC.y)));
@@ -60,8 +62,8 @@ if (uFxB.z > 0.0) {
 }`;
 
 const SLOT = { fade: ['uFxA', 'x'], dissolve: ['uFxA', 'y'], flash: ['uFxA', 'z'], glow: ['uFxA', 'w'], aura: ['uFxA', 'w'],
-  hologram: ['uFxB', 'x'], tint: ['uFxB', 'y'], mono: ['uFxB', 'z'], glitch: ['uFxB', 'w'], hologramSoft: ['uFxC', 'x'] };
-const COL = { flashColor: 'uFlash', glowColor: 'uGlow', auraColor: 'uGlow', hologramColor: 'uHolo', dissolveColor: 'uBurn', tintColor: 'uTint' };
+  hologram: ['uFxB', 'x'], tint: ['uFxB', 'y'], mono: ['uFxB', 'z'], glitch: ['uFxB', 'w'], hologramSoft: ['uFxC', 'x'], shimmer: ['uFxC', 'z'] };
+const COL = { flashColor: 'uFlash', glowColor: 'uGlow', auraColor: 'uGlow', hologramColor: 'uHolo', shimmerColor: 'uHolo', dissolveColor: 'uBurn', tintColor: 'uTint' };
 
 /** Sets one effect. Returns false when `n` is not an effect. A colour given for `tint` or `glow` sets both colour and amount. */
 export function fxSet(U, n, v, colorOf, gain = {}) {

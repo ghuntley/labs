@@ -143,10 +143,21 @@ def coords(F, P):
     return C
 
 
+def shoulder_point(F):
+    """Where a set-in sleeve meets the body on the left: (x of the seam, height of the shoulder top there)."""
+    def make():
+        sh = F.J['uaL']; s = F.s
+        cw = float(F.torso.r(sh[1] - 0.17 * s, np.pi / 2))
+        x = float(np.clip(max(sh[0] + 0.004 * s, cw + 0.012 * s), sh[0] - 0.01 * s, sh[0] + 0.03 * s))
+        _, t, q = F.rays.hit(np.array([[x, sh[1] + 0.3, sh[2]]]), [0, -1, 0])
+        return x, (q[0, 1] if t[0] >= 0 else sh[1] + 0.05 * s)
+    return F.memo('shpt', make)
+
+
 def armhole_plane(F, drop=0.0):
     """Plane of the armhole seam on the left side: point and outward normal."""
-    sh = F.J['uaL']; s = F.s
-    return sh + np.array([-0.012 * s + drop, -0.04 * s, 0]), norm([1, -0.30, 0])
+    sh = F.J['uaL']; s = F.s; x, _ = shoulder_point(F)
+    return np.array([x + drop, sh[1] - 0.04 * s, sh[2]]), norm([1, 0.08, 0])
 
 
 def arm_side(F, P, drop=0.0):
@@ -154,10 +165,28 @@ def arm_side(F, P, drop=0.0):
     return (Q - c) @ n
 
 
+def scye(F, P, drop=0.0):
+    """> 0 on the sleeve side of the armhole. The seam drops from the shoulder point, curves in a little
+    over the chest and turns under the armpit along the crease between arm and flank."""
+    sh = F.J['uaL']; s = F.s; x0, y0 = shoulder_point(F)
+    P = np.asarray(P, float); ax = np.abs(P[..., 0]); y = P[..., 1]; dz = P[..., 2] - sh[2]
+    cw = F.memo('cw', lambda: float(F.torso.r(sh[1] - 0.17 * s, np.pi / 2)))
+    # depth below the shoulder point, 0 at the top and 1 at the armpit
+    t = np.clip((y0 - y) / (y0 - (sh[1] - 0.12 * s)), 0, 1.2)
+    bow = 0.005 * s * np.sin(np.pi * np.minimum(t, 1)) * np.clip(0.6 + dz / (0.1 * s), 0.3, 1.0)
+    xs = lerp(x0, min(x0, cw + 0.02 * s), t) - bow + drop
+    f = ax - xs
+    # bisector between the hanging direction and the arm
+    d = norm(F.J['faL'] - sh); bis = norm(d + np.array([0, -1.0, 0]))
+    nb = np.array([-bis[1], bis[0], 0.0])
+    if nb @ d < 0: nb = -nb
+    c = sh + np.array([-0.01 * s, -0.01 * s, 0])
+    g = (ax - c[0]) * nb[0] + (y - c[1]) * nb[1]
+    return smin(f, g, 0.03 * s)
+
+
 def armness(F, P):
-    s = F.s; sh = F.J['uaL'][1]
-    low = np.maximum(P[..., 1] - (sh - 0.24 * s), np.abs(P[..., 0]) - 0.30 * s)
-    return ss(-0.03 * s, 0.03 * s, np.minimum(arm_side(F, P), low))
+    return ss(-0.03 * F.s, 0.03 * F.s, scye(F, P))
 
 
 def leg_dummy(F):

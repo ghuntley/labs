@@ -3,7 +3,24 @@ import * as THREE from '../three.js';
 import { FABRICS, WEAVES, WEAVE_IDS, CLASSES } from './fabrics.js';
 import { colorOf, hexToLinear, fabricOf } from './recipe.js';
 
-export const PAL_W = 8;
+export const PAL_W = 10;
+
+// Prints drawn by the shader, with the default size of one repeat in metres.
+export const PATTERNS = { stripes: 0.03, hoops: 0.04, pinstripe: 0.012, gingham: 0.02, plaid: 0.09, check: 0.03, dots: 0.025, floral: 0.06,
+  paisley: 0.08, bandanna: 0.07, camo: 0.3, chevron: 0.04, argyle: 0.08, houndstooth: 0.03 };
+const PATTERN_IDS = ['none', ...Object.keys(PATTERNS)];
+const PATTERN_ALIAS = { breton: 'hoops', tartan: 'plaid', flannel: 'plaid', checker: 'check', polka: 'dots', bandana: 'bandanna', camouflage: 'camo', stripe: 'stripes', flowers: 'floral' };
+export const patternId = p => { const id = typeof p === 'string' ? p : p?.id || p?.type; return PATTERN_ALIAS[id] || id; };
+
+function printOf(p, c) {
+  const id = patternId(p), i = PATTERN_IDS.indexOf(id);
+  if (i <= 0) return [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  if (typeof p === 'string') p = {};
+  const l = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  const a = colorOf(p.color ?? p.hex ?? p.colors?.[0]) || (id === 'camo' ? c.map(v => v * 0.45) : l > 0.25 ? c.map(v => v * 0.25) : c.map(v => Math.min(0.8, v * 2.5 + 0.25)));
+  const b = colorOf(p.color2 ?? p.hex2 ?? p.colors?.[1]) || (id === 'floral' ? [0.06, 0.12, 0.04] : id === 'camo' ? c.map((v, k) => v * [0.8, 0.6, 0.4][k] + 0.05) : c.map((v, k) => (v + a[2 - k]) * 0.5));
+  return [i, 1 / (PATTERNS[id] * (p.scale || 1)), (p.angle || 0) * Math.PI / 180, p.strength ?? 1, a[0], a[1], a[2], 0, b[0], b[1], b[2], 0];
+}
 
 function fadeOf(f, c) {
   if (f.fade) return hexToLinear(f.fade);
@@ -27,8 +44,8 @@ export function writeSlot(data, i, e) {
     layer, 1 / size, (e.detail ?? 1) * f.detail, e.wear ?? f.wear,
     fade[0], fade[1], fade[2], e.dirt ?? 0,
     e.damage ?? 0, e.fray ?? 0, e.glow ?? f.glow ?? 0, e.locked ? 1 : 0,
-    f.relief || 0, e.tone ?? f.tone ?? 1, 0, 0,
-    0, 0, 0, 0], o);
+    f.relief || 0, e.tone ?? f.tone ?? 1, e.spec ?? f.spec ?? 0, e.slub ?? f.slub ?? 0,
+    ...printOf(e.pattern, c)], o);
   return c;
 }
 

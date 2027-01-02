@@ -41,3 +41,9 @@ def fit(F, assets, pad=0.0):
     """Positions of shared assets refitted to F, in bind space."""
     m, a = _run(F, dict(op='fit', assets=[os.path.abspath(p) for p in assets], pad=pad))
     return [a.get(f'pos{i}') for i in range(len(assets))]
+
+
+def covered(F, assets, skip=()):
+    """Vertices of F hidden by shared assets."""
+    if not assets: return np.zeros(len(F.V), bool)
+    return _run(F, dict(op='cover', assets=[os.path.abspath(p) for p in assets], skip=list(skip)))[1]['mask'].astype(bool)

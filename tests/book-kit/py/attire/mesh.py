@@ -457,18 +457,36 @@ def lscm(V, T, up=None):
     return uv - uv.min(0)
 
 
+def _tidy_labels(g, label, small=24):
+    """Hands stray fragments of a panel to the neighbour they touch most."""
+    label = label.copy(); T = g.T
+    E = np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1); F = np.tile(np.arange(len(T)), 3)
+    key = E[:, 0].astype(np.int64) * len(g.V) + E[:, 1]; o = np.argsort(key); key, F = key[o], F[o]
+    same = key[1:] == key[:-1]; a, b = F[:-1][same], F[1:][same]
+    for _ in range(3):
+        m = label[a] == label[b]
+        _, comp = sparse.csgraph.connected_components(sparse.coo_matrix((np.ones(m.sum()), (a[m], b[m])), shape=(len(T), len(T))), directed=False)
+        size = np.bincount(comp); moved = False
+        for c in np.where(size < small)[0]:
+            x = (comp[a] == c) & (comp[b] != c); y = (comp[b] == c) & (comp[a] != c)
+            nb = np.concatenate([label[b[x]], label[a[y]]])
+            if len(nb): label[comp == c] = np.bincount(nb).argmax(); moved = True
+        if not moved: break
+    return label
+
+
 def unwrap(g, label, up=None):
     """Assign each triangle to a panel and flatten every panel. up: direction or {label: dir}."""
-    label = np.asarray(label); UV = np.zeros(g.T.shape + (2,))
+    label = _tidy_labels(g, np.asarray(label)); UV = np.zeros(g.T.shape + (2,)); n = 0
     for l in np.unique(label):
         k = np.where(label == l)[0]
         comp = components(g.T[k], len(g.V))[g.T[k, 0]]
         for c in np.unique(comp):
             kk = k[comp == c]; u, inv = submesh(g.T[kk])
             d = up.get(l, [0, 1, 0]) if isinstance(up, dict) else (up if up is not None else [0, 1, 0])
-            if len(kk) < 2: uv = g.V[u][:, :2]
+            if len(kk) < 2: uv = g.V[u][:, :2] - g.V[u][:, :2].min(0)
             else: uv = lscm(g.V[u], inv, d)
-            UV[kk] = uv[inv] + [l * 10.0 + (c % 7) * 100, 0]
+            UV[kk] = uv[inv] + [l * 10.0, n * 10.0]; n += 1
     g.UV = UV; return g
 
 

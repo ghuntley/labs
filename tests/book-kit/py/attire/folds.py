@@ -6,6 +6,7 @@ from .geo import *
 from .block import coords, dummy, leg_dummy, torso_dummy, soft_dummy
 from .sim import drape
 from .mesh import G
+from . import wrinkle
 
 # stroke row: u, v, angle, half length, half width, amplitude, bend, asym, kind
 # kind 0: compression fold (rounded swell with a sharp crease on the +q side)
@@ -84,14 +85,18 @@ class Strokes:
 
     def zigzag(self, n, u, v0, v1, span, hw, amp, tilt=0.35, wander=0.35):
         """Stacked compression folds that alternate in slope, as behind a knee or above a cuff."""
-        step = (v1 - v0) / max(n, 1)
-        vs = v0 + (np.arange(n) + 0.5) * step + self.r.normal(0, step * 0.18, n)
-        sg = 1 if self.r.random() < 0.5 else -1; off = 0.0
-        for v in vs:
-            sg = -sg if self.r.random() < 0.85 else sg
+        # uneven spacing: folds bunch where the cloth is pushed together
+        gaps = self.r.uniform(0.6, 1.5, n); vs = v0 + (np.cumsum(gaps) - gaps / 2) / gaps.sum() * (v1 - v0)
+        sg = 1 if self.r.random() < 0.5 else -1; off = self.u(-0.3, 0.3) * span
+        for i, v in enumerate(vs):
+            sg = -sg if self.r.random() < 0.75 else sg
             off = np.clip(off + self.u(-wander, wander) * span, -span, span)
-            self.add(u + off + sg * 0.15 * span, v, sg * tilt * self.u(0.5, 1.3), span * self.u(0.7, 1.15), hw * self.u(0.85, 1.2),
-                     amp * self.u(0.65, 1.25), self.u(-0.12, 0.12), self.u(0.6, 1.8))
+            mid = 0.7 + 0.5 * np.sin(np.pi * (i + 0.5) / n)
+            a = sg * tilt * self.u(0.4, 1.4); L = span * self.u(0.6, 1.2); A = amp * self.u(0.55, 1.3) * mid
+            self.add(u + off + sg * 0.15 * span, v, a, L, hw * self.u(0.8, 1.35), A, self.u(-0.16, 0.16), self.u(0.5, 2.0))
+            if self.r.random() < 0.35:   # a branch splitting off one end
+                e = self.r.choice([-1, 1]); bu = u + off + e * np.cos(a) * L * 0.8; bv = v + e * np.sin(a) * L * 0.8
+                self.add(bu, bv, a + self.u(0.3, 0.6) * self.r.choice([-1, 1]), L * 0.45, hw * 0.7, A * 0.5, 0.0, 1.0)
         return self
 
     def fan(self, n, u, v, ang, spread, length, hw, amp, jitter=0.01):
@@ -115,10 +120,11 @@ CLOTH = {
 
 class FoldSet:
     """Folds for one garment, evaluable at any points (vertices or texels)."""
-    def __init__(self, F, kind='top', seed=0, cloth='medium', amt=1.0, hem=None, sleeve=1.95, length=1.97, belt=None, stack=1.0, drag=1.0, hang=1.0, fine=False, open=0.0):
+    def __init__(self, F, kind='top', seed=0, cloth='medium', amt=1.0, hem=None, sleeve=1.95, length=1.97, belt=None, stack=1.0, drag=1.0, hang=1.0, fine=False, open=0.0, relief=1.0):
         self.F, self.kind = F, kind; c = CLOTH[cloth]; self.c = c
-        self.args = dict(cloth=cloth, amt=amt, hem=hem, sleeve=sleeve, length=length, belt=belt, stack=stack, drag=drag, hang=hang, open=open)
-        k, a = c['scale'] * (0.5 if fine else 1.0), c['amp'] * amt * (0.4 if fine else 1.0)
+        self.args = dict(cloth=cloth, amt=amt, hem=hem, sleeve=sleeve, length=length, belt=belt, stack=stack, drag=drag, hang=hang, open=open, relief=relief)
+        self.seed = seed
+        k, a = c['scale'] * (0.5 if fine else 1.0), c['amp'] * amt * (0.4 if fine else 1.0) * (1 - 0.2 * min(relief, 1))
         m = 2 if fine else 1
         cnt = lambda n: max(1, int(round(n * m / (1.0 if fine else k ** 0.7))))
         self.parts = {}
@@ -129,11 +135,11 @@ class FoldSet:
                 S = Strokes(seed * 7 + sd + 11, k, a)
                 # u = 0 front (inside of the elbow), -ca/4 underside, +ca/4 top
                 if sleeve > 1.1:
-                    S.zigzag(cnt(6), 0.0, 0.72 * la, 1.28 * la, 0.075 * s, 0.011 * s, 0.0075 * s * stack, 0.5, 0.5)
+                    S.zigzag(cnt(5), 0.0, 0.74 * la, 1.26 * la, 0.08 * s, 0.013 * s, 0.0075 * s * stack, 0.5, 0.6)
                     S.many(2 * m, (ca * 0.3, ca * 0.7), (0.9 * la, 1.3 * la), (0.5, 1.0), (0.05, 0.08), (0.010, 0.014), 0.004 * stack)
                 if sleeve > 1.5:
                     e = sleeve * la
-                    S.zigzag(cnt(5), ca * 0.05, e - 0.17 * s, e - 0.03 * s, 0.085 * s, 0.011 * s, 0.007 * s * stack, 0.38, 0.9)
+                    S.zigzag(cnt(4), ca * 0.05, e - 0.18 * s, e - 0.03 * s, 0.09 * s, 0.013 * s, 0.007 * s * stack, 0.4, 0.9)
                     S.many(2 * m, (0, ca), (1.3 * la, e - 0.15), (0.7, 1.2), (0.06, 0.1), (0.011, 0.016), 0.0035, kind=1)
                 # drag from the underarm
                 S.fan(3 * m, -ca * 0.25, 0.12 * la, np.pi / 2, 1.3, 0.08 * s, 0.013 * s, 0.005 * s * drag)
@@ -175,12 +181,12 @@ class FoldSet:
             for sd in (1, -1):
                 S = Strokes(seed * 7 + sd + 21, k, a)
                 if length > 1.1:
-                    S.zigzag(cnt(6), cl / 2, 0.86 * ll, 1.16 * ll, 0.085 * s, 0.011 * s, 0.008 * s * stack, 0.4, 0.4)   # behind the knee
+                    S.zigzag(cnt(5), cl / 2, 0.86 * ll, 1.16 * ll, 0.09 * s, 0.013 * s, 0.008 * s * stack, 0.4, 0.5)   # behind the knee
                     S.many(3 * m, (-0.08, 0.08), (0.82 * ll, 1.2 * ll), (-0.6, 0.6), (0.06, 0.1), (0.013, 0.018), 0.004 * stack, kind=1)
                 if length > 1.6:
                     e = length * ll
-                    S.zigzag(cnt(6), 0.02, e - 0.2 * s, e - 0.03 * s, 0.10 * s, 0.012 * s, 0.0085 * s * stack, 0.35, 0.8)
-                    S.zigzag(cnt(4), cl / 2, e - 0.16 * s, e - 0.03 * s, 0.09 * s, 0.012 * s, 0.0065 * s * stack, 0.35, 0.6)
+                    S.zigzag(cnt(5), 0.02, e - 0.2 * s, e - 0.03 * s, 0.11 * s, 0.014 * s, 0.0085 * s * stack, 0.38, 0.8)
+                    S.zigzag(cnt(3), cl / 2, e - 0.16 * s, e - 0.03 * s, 0.1 * s, 0.014 * s, 0.0065 * s * stack, 0.35, 0.6)
                 # whiskers fanning from the crotch (inside is u = -cl/4) across the front
                 for i in range(cnt(4)):
                     v0 = (0.30 + i * 0.08 / m + S.u(-0.02, 0.02)) * ll; L = S.u(0.05, 0.10) * s; ang = 0.6 - i * 0.12 / m + S.u(-0.12, 0.12)
@@ -206,6 +212,12 @@ class FoldSet:
                 d[k] += w[k] * strokes(C['al'][k] * self.rl, C['tl'][k] * self.ll, c, S)
         return d
 
+    def relief(self, P, C=None, blur=1.0):
+        """Measured wrinkle relief (hanging, stacked, fine) in metres."""
+        k = self.args['relief']
+        if not k: z = np.zeros(len(P)); return z, z, z
+        return tuple(r * k for r in wrinkle.garment(self.F, self, P, C or coords(self.F, P), self.seed, blur))
+
 
 def edge_distance(g):
     from scipy.spatial import cKDTree
@@ -218,6 +230,7 @@ def edge_distance(g):
 def rumple(F, g, fs, sdf=None, hold=None, slack=0.03, steps=40, gap=0.006, gravity=3.0, sag=1.0, seed=0, edge_keep=0.5, mask=None):
     """Apply a FoldSet to a shell and let the solver settle it. hold: per-vertex 0..1 pinning."""
     C = coords(F, g.V); d = smooth(fs(g.V, C), g.A, 1, 0.5) * 1.15
+    rh, rs, _ = fs.relief(g.V, C, 8.0); d = d + rh * 1.3 + rs * 1.0
     ed = edge_distance(g)
     w = lerp(edge_keep, 1.0, ss(0.0, 0.04, ed))
     if mask is not None: w = w * mask
@@ -232,7 +245,7 @@ def rumple(F, g, fs, sdf=None, hold=None, slack=0.03, steps=40, gap=0.006, gravi
         else: hold = ss(0.3, 0.8, N[:, 1]) * ss(F.y(1.36), F.y(1.42), g.V[:, 1]) * (1 - ss(0.3, 0.8, C['ta']) * C['arm'])
     grow = 1 + slack * 0.5 * np.clip(np.abs(smooth(d, g.A, 4)) / 0.004, 0, 1.5)
     att = 30 + 200 * hold
-    g.meta['base'] = g.V.copy()
+    g.meta['base'] = g.V.copy(); g.va['rest'] = g.V.copy()
     X = drape(init, g.T, sdf, rest=lerp(init, g.V, 0.25), grow=grow, att=att, pin=(hold > 0.98).astype(float), maxd=0.04, gap=gap, bend=fs.c['bend'] * 0.6, stiff=fs.c['stiff'] * 0.5,
               steps=steps, gravity=gravity * sag, seed=seed, ramp=10, damp=6)
     g.V = X

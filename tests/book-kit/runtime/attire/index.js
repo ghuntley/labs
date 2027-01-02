@@ -12,7 +12,7 @@ import { makePalette, writeSlot, weaveArray } from './material.js';
 
 export { CATALOG, FABRICS, HAIR_COLORS, TUNING, normalize, isMinor };
 
-const STATE_SLOT = { wear: ['A', 'x'], dirt: ['A', 'y'], fray: ['A', 'z'], wet: ['A', 'w'], snow: ['B', 'x'], damage: ['B', 'y'], fade: ['B', 'z'], dissolve: ['B', 'z'], flash: ['B', 'w'], frost: ['B', 'x'] };
+const STATE_SLOT = { wear: ['A', 'x'], dirt: ['A', 'y'], fray: ['A', 'z'], wet: ['A', 'w'], snow: ['B', 'x'], damage: ['B', 'y'], frost: ['B', 'x'] };
 
 export async function install(engine, options = {}) {
   if (engine.services.attire) return engine.services.attire;
@@ -64,11 +64,13 @@ export async function install(engine, options = {}) {
     const st = {};
     kit.uniforms = U;
     kit.set = (n, v) => {
-      if (n === 'flashColor') { U.uFlash?.value.setRGB(...colorOf(v)); return; }
-      const s = STATE_SLOT[n]; if (!s) return n === 'bakeIntensity' || n === 'bakeScale' ? inner?.(n, v) : kit;
+      const s = STATE_SLOT[n];
+      if (!s) {
+        if (gl.fxSet(U, n, v, colorOf, gain(o))) { st[n] = v; return kit; }
+        return n === 'bakeIntensity' || n === 'bakeScale' ? inner?.(n, v) : kit;
+      }
       v = Math.min(1, Math.max(0, +v || 0));
       if (o.modest && MODEST_LIMITS[n] != null) v = Math.min(v, MODEST_LIMITS[n]);
-      if (n === 'flash') v *= T.flashGain * (o.attireOwned ? 1 : (engine.comfort?.flash ?? 1));
       st[n] = v; const u = U['uState' + s[0]]; if (u) u.value[s[1]] = v;
     };
     kit.get = n => st[n] ?? 0;
@@ -89,7 +91,7 @@ export async function install(engine, options = {}) {
     return m;
   });
 
-  const gain = o => ({ flash: T.flashGain * (o.attireOwned ? 1 : (engine.comfort?.flash ?? 1)), glow: T.glowGain, aura: T.glowGain });
+  const gain = o => ({ flash: T.flashGain * (o.attireOwned ? 1 : (engine.comfort?.flash ?? 1)), glow: T.glowGain, aura: T.glowGain, glitch: engine.comfort?.motion ?? 1 });
 
   // ------------------------------------------------------------ loading
   function loadAsset(file) {

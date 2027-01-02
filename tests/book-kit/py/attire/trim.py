@@ -262,7 +262,7 @@ def neck_ring(F, g, n=64, gap=0.0):
     return ndimage.gaussian_filter1d(R, 1.5, axis=0, mode='wrap'), Aq
 
 
-def collar(F, g, stand=0.03, fall=0.045, gap=0.10, spread=0.5, point=0.0, n=64, lean=0.15, off=0.006, tip=0.0, roll=0.004, shape=None, lift=0.0, back=1.0, S=None):
+def collar(F, g, stand=0.03, fall=0.045, gap=0.10, spread=0.5, point=0.0, n=64, lean=0.15, off=0.006, tip=0.0, roll=0.004, shape=None, lift=0.0, back=1.0, S=None, soft=0.0):
     """Shirt or jacket collar. stand: height of the band. fall: length of the turned-down leaf (0 = stand collar).
     point: extra leaf length at the front ends. spread: how far the leaf stands off."""
     s = F.s; nk = F.nk; up, f = nk['up'], nk['f']; closed = gap <= 0
@@ -284,10 +284,14 @@ def collar(F, g, stand=0.03, fall=0.045, gap=0.10, spread=0.5, point=0.0, n=64, 
     if not closed and gap > 0.3: rtop = rtop + 0.010 * s * ss(0.3, 0.0, end)
     rtop = np.maximum(rtop, rn * 0.98)
     axisP = lambda hh, rr: nk['c'] + up * hh[:, None] + D * rr[:, None]
+    if soft and not closed:
+        # unfastened, the ends of a tall collar roll outward and down
+        k = ss(0.28, 0.0, end) * soft
+        rtop = rtop + 0.03 * s * k ** 1.5; htop = htop - 0.012 * s * k
     rows = []
-    for t in np.linspace(0, 1, 5):
-        base = lerp(B0 - up * 0.004, axisP(htop, rtop), t ** 0.9)
-        rows.append(base + D * (np.sin(t * np.pi) * 0.002))
+    for t in np.linspace(0, 1, 8 if soft else 5):
+        base = lerp(B0 - up * 0.004, axisP(htop, rtop), t ** (1.4 if soft else 0.9))
+        rows.append(base + D * (np.sin(t * np.pi) * (0.002 + 0.003 * soft)))
     nstand = len(rows)
     if fall > 0:
         top = rows[-1]
@@ -319,9 +323,109 @@ def collar(F, g, stand=0.03, fall=0.045, gap=0.10, spread=0.5, point=0.0, n=64, 
     # orientation check on the stand only
     k = c.V[c.T].mean(1); fn = fnormals(c.V, c.T); rr = k - nk['c']; rr -= np.outer(rr @ up, up)
     first = (c.va['gv'][c.T[:, 0]] < 3 / len(P))
-    if (fn[first] * rr[first]).sum() < 0: c.flip()
+    if ((fn[first] * rr[first]).sum() < 0) != (fall > 0): c.flip()
     c.meta.update(kind='collar')
     W = surf(g).weights(c.V); 
+    for b in ('neck', 'head'):
+        W[:, B['chest2']] += W[:, B[b]] * 0.7; W[:, B[b]] *= 0.3
+    c.W = smooth(W, c.A, 4)
+    return c
+
+
+def neckline_path(F, g, n=72, gap=0.0):
+    """The neckline of shell g as a smooth path lying on its edge, from the left front round the back.
+    Returns points and their angles in the neck frame."""
+    l = loop_near(g, F.nk['c']); P = g.V[l]
+    h, x, z = neck_frame(F, P); a = np.arctan2(x, z) % TAU
+    k = (h > -0.2 * F.s) & (np.hypot(x, z) < 0.16 * F.s)
+    if g.meta.get('open') is not None:
+        ends = np.array([front_edge(F, g, sg, 8)[0][0] for sg in (1, -1)])
+        _, ex, ez = neck_frame(F, ends); ea = np.arctan2(ex, ez) % TAU
+        k &= (a > ea[0] + 0.04) & (a < ea[1] - 0.04) & ~on_front_edge(F, g, P)
+        P, a = np.concatenate([P[k], ends]), np.concatenate([a[k], ea]); a0, a1 = ea
+    else:
+        P, a = P[k], a[k]; a0, a1 = gap, TAU - gap
+    o = np.argsort(a); P, a = P[o], a[o]
+    A = np.linspace(a0, a1, n)
+    per = None if g.meta.get('open') is not None else TAU
+    R = np.stack([np.interp(A, a, P[:, i], period=per) for i in range(3)], 1)
+    Q = ndimage.gaussian_filter1d(R, 3, axis=0, mode='nearest')
+    u = np.linspace(0, 1, n); keep = ss(0.12, 0.0, np.minimum(u, 1 - u))[:, None]   # the ends stay on the front edges
+    return lerp(Q, R, keep), A
+
+
+def soft_collar(F, g, stand=0.03, fall=0.06, point=0.5, roll=0.006, spread=0.0, n=72, gap=0.05, lean=0.2, open_=0.0, seed=0, wave=1.0, reach=0.0, S=None):
+    """A turned collar that lies on the shoulders like cloth. stand: rise before the fold. fall: length of the leaf.
+    point: extra leaf at the front ends. open_: 0..1 lets the ends fall open and outward. reach: how far the
+    points swing forward over the chest. fall=0 gives a stand collar."""
+    s = F.s; nk = F.nk; up, f = nk['up'], nk['f']
+    S = surf(S or g)
+    B0, A = neckline_path(F, g, n, gap)
+    h0, x0, z0 = neck_frame(F, B0); r0 = np.hypot(x0, z0)
+    D = (x0 / r0)[:, None] * np.array([1, 0, 0.]) + (z0 / r0)[:, None] * f
+    u = np.linspace(0, 1, n); end = np.minimum(u, 1 - u)
+    fr = np.maximum(np.cos(A), 0); tipk = ss(0.3, 0.0, end)
+    rng = np.random.default_rng(seed); ph = rng.uniform(0, 6.28, 4)
+    wob = (np.sin(A * 3 + ph[0]) * 0.6 + np.sin(A * 7 + ph[1]) * 0.4) * wave
+    # the fold line is a fair curve above the neckline
+    hs = stand * s * (1 - 0.45 * tipk * (0.5 + open_)) * (1 + 0.06 * wob)
+    hsm = ndimage.gaussian_filter1d(h0, 5, mode='nearest')
+    htop = np.maximum(hsm, h0 - 0.006) + hs
+    rn = 1 / np.sqrt(((x0 / r0) / (nk['rx'] + 0.012 * s)) ** 2 + ((z0 / r0) / (nk['rz'] + 0.014 * s)) ** 2)
+    rtop = np.maximum(r0 - lean * hs, np.minimum(rn, r0)) + 0.012 * s * open_ * tipk
+    at = lambda hh, rr: nk['c'] + up * hh[:, None] + D * rr[:, None]
+    T0 = at(htop, rtop)
+    rows = []
+    ns = 5
+    for t in np.linspace(0, 1, ns):
+        rows.append(lerp(B0 - up * 0.006 * s, T0, t) - D * (np.sin(t * np.pi) * 0.002 * s))
+    if fall > 0:
+        L = fall * s * (1 + point * tipk ** 1.6) * (1 + 0.05 * wob)
+        rr = roll * s
+        # direction the leaf travels: outward and down, swinging forward at the points
+        out = norm(D + f * (reach * tipk)[:, None] * 0.8 - np.array([0, 1.0, 0]) * (reach * tipk * 0.3)[:, None])
+        for a_ in np.linspace(0, 1, 4)[1:]:
+            th = a_ * np.pi * 0.75
+            rows.append(T0 + out * (rr * (1 - np.cos(th))) + up * (rr * np.sin(th)))
+        start = rows[-1]; n0 = len(rows)
+        nl = 8
+        # walk the leaf down over the shoulders, keeping its length
+        lift = 0.006 * s + 0.002 * s * (0.5 + 0.5 * wob) + 0.005 * s * tipk * open_
+        cur = start.copy(); dirn = norm(out * (0.8 + spread) - up * 0.6)
+        leaf = []
+        for i in range(nl):
+            t = (i + 1) / nl; step = (L / nl)[:, None]
+            nxt = cur + dirn * step
+            q, N = S.near(nxt)
+            # drawn toward the body more as it goes
+            tgt = q + N * (lift * (1 + 1.5 * (1 - t) ** 2))[:, None]
+            nxt = lerp(nxt, tgt, min(1.0, 0.35 + t))
+            nxt = ndimage.gaussian_filter1d(nxt, 1.0, axis=0, mode='nearest')
+            dirn = norm(nxt - cur); cur = cur + dirn * step
+            dirn = norm(dirn * 0.5 + norm(out * 0.6 - up) * 0.5)
+            leaf.append(cur)
+        P = np.array(rows + leaf)
+        for _ in range(4):
+            Q, N = S.near(P[n0:]); d = ((P[n0:] - Q) * N).sum(-1)
+            need = np.maximum(0.0055 * s - d, 0)
+            P[n0:] += gsm(N * need[..., None], 1.0)
+        P[ns:] = gsm(P[ns:], 0.7)
+    else:
+        P = np.array(rows)
+    # clear the neck
+    for _ in range(3):
+        need = np.maximum(0.008 * s - F.sdf.d(P[1:ns]), 0)
+        need = ndimage.gaussian_filter(ndimage.maximum_filter(need, 3, mode='nearest'), 1.0, mode='nearest')
+        P[1:ns] += D[None] * need[..., None]
+    # metric UVs
+    du = np.concatenate([np.zeros((len(P), 1)), np.cumsum(np.linalg.norm(np.diff(P, axis=1), axis=2), 1)], 1)
+    dv = np.concatenate([np.zeros((1, n)), np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=2), 0)], 0)
+    c = grid(P, False, uv=np.stack([du - du[:, -1:] / 2, -dv], -1))
+    k = c.V[c.T].mean(1); fn = fnormals(c.V, c.T); rad = k - nk['c']; rad -= np.outer(rad @ up, up)
+    first = c.T.max(1) < ns * n
+    if ((fn[first] * rad[first]).sum() < 0) != (fall > 0): c.flip()   # the visible face of a turned leaf is the inside of the stand
+    c.meta.update(kind='collar'); c.va['pu'] = du.ravel(); c.va['pv'] = (dv[-1] - dv).ravel()   # pv: distance from the free edge
+    W = surf(g).weights(c.V)
     for b in ('neck', 'head'):
         W[:, B['chest2']] += W[:, B[b]] * 0.7; W[:, B[b]] *= 0.3
     c.W = smooth(W, c.A, 4)
@@ -415,7 +519,8 @@ def paint_zip(t):
 
 def on_front_edge(F, g, P):
     w = curve(g.meta.get('open') or 0.0, F.yref(P[:, 1])) * F.s
-    return (P[:, 2] > F.zc) & (np.abs(P[:, 0]) < w + 0.006 * F.s) & (neckline(F, P, **g.meta.get('neck', {})) > np.abs(P[:, 0]) - w + 0.002)
+    e = np.abs(P[:, 0]) - w
+    return (P[:, 2] > F.zc - 0.05) & (e < 0.02 * F.s) & (neckline(F, P, **g.meta.get('neck', {})) > e - 0.002) & (P[:, 1] > F.y(g.meta.get('hem', 0.9)) + 0.004)
 
 
 def front_edge(F, g, sg, n=60, top=0.0, bottom=0.0):
@@ -426,11 +531,15 @@ def front_edge(F, g, sg, n=60, top=0.0, bottom=0.0):
         if k.sum() > 3 and (best is None or k.sum() > best[1].sum()): best = (l, k)
     l, k = best; st = np.argmin(k); l, k = np.roll(l, -st), np.roll(k, -st)
     # longest contiguous run
+    k = ndimage.binary_closing(np.r_[k, [False] * 6], np.ones(5))[:len(k)] | k
     b = np.flatnonzero(np.diff(np.r_[0, k.astype(int), 0])); runs = b.reshape(-1, 2); i0, i1 = runs[np.argmax(runs[:, 1] - runs[:, 0])]
     l = l[i0:i1]
     if g.V[l[0], 1] < g.V[l[-1], 1]: l = l[::-1]
-    P = resample(g.V[l], n, False); P = ndimage.gaussian_filter1d(P, 2, axis=0, mode='nearest')
-    S = surf(g); P, N = S.near(P); N = norm(ndimage.gaussian_filter1d(N, 4, axis=0, mode='nearest'))
+    P = resample(g.V[l], max(n, 80), False); ends = P[[0, -1]].copy()
+    P = ndimage.gaussian_filter1d(P, 2.5, axis=0, mode='nearest')
+    u = np.linspace(0, 1, len(P)); P = P + (ends[0] - P[0]) * ss(0.1, 0, u)[:, None] + (ends[1] - P[-1]) * ss(0.9, 1, u)[:, None]
+    P = resample(P, n, False)
+    S = surf(g); P, N = S.near(P); N = norm(ndimage.gaussian_filter1d(N, max(n / 14, 0.5), axis=0, mode='nearest'))
     if top or bottom:
         L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; t = np.linspace(top, L[-1] - bottom, n)
         P = np.stack([np.interp(t, L, P[:, i]) for i in range(3)], 1); N = norm(np.stack([np.interp(t, L, N[:, i]) for i in range(3)], 1))

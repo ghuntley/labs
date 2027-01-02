@@ -141,9 +141,11 @@ def volume_of(F, g, depth=0.03):
     ref = F.sdf; lo, hi = ref.o, ref.o + (np.array(ref.G.shape) - 1.5) * ref.h
     P, ti, bw = sample_surface(g.V, g.T, spacing=ref.h * 0.5)
     N = vnormals(g.V, g.T); PN = norm((N[g.T[ti]] * bw[..., None]).sum(1))
-    n = np.array(ref.G.shape); occ = np.zeros(n, bool)
+    n = np.array(ref.G.shape); occ = np.zeros(n, bool); live = np.ones(len(P), bool)
     for d in np.arange(0, depth, ref.h * 0.7):
-        ijk = np.round((P - PN * (d + ref.h * 0.5) - lo) / ref.h).astype(int); ok = ((ijk >= 0) & (ijk < n)).all(1); ijk = ijk[ok]
+        Q = P - PN * (d + ref.h * 0.5)
+        if d > 0.015: live &= ref.d(Q) > -0.01   # stop inside the body
+        ijk = np.round((Q[live] - lo) / ref.h).astype(int); ok = ((ijk >= 0) & (ijk < n)).all(1); ijk = ijk[ok]
         occ[ijk[:, 0], ijk[:, 1], ijk[:, 2]] = True
     idx = np.argwhere(occ)
     out = np.full(n, 1.0, np.float32)

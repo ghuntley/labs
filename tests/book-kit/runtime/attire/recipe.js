@@ -24,7 +24,7 @@ const unit = v => Math.min(1, Math.max(0, +v || 0));
 // ---------------------------------------------------------------- minors
 export const MODEST_BASE = 'base_modest';
 export const MODEST_LIMITS = { wear: 0.5, dirt: 0.6, fray: 0.3, damage: 0.25 };
-const MODEST_OPTS = new Set(['hood', 'variant', 'pattern', 'emblem', 'insignia']);
+const MODEST_OPTS = new Set(['hood', 'variant', 'pattern', 'emblem', 'insignia', 'decals', 'outgrown', 'up']);
 const MODEST_FALLBACK = ['#3d4a5c', '#5a4a3c', '#44523f', '#5c3b3b'];
 
 /** True when a figure (or its meta) is under 18. */
@@ -61,7 +61,25 @@ function item(e, base) {
   const fabrics = { ...(e.fabrics || {}) }; if (e.fabric) fabrics.main = e.fabric;
   const state = {};
   for (const s of STATES) { const v = e[s] ?? base[s]; if (v != null) state[s] = unit(v); }
-  return { id: e.id, colors, fabrics, state, opts: { ...(e.opts || {}) } };
+  const opts = { ...(e.opts || {}) };
+  const pattern = e.pattern ?? opts.pattern ?? null;
+  const decals = [].concat(e.decals || opts.decals || [], e.decal || [], opts.emblem || e.emblem || [], opts.insignia || []).filter(Boolean);
+  return { id: e.id, colors, fabrics, state, opts, pattern, decals };
+}
+
+// On minors the only changes of cut allowed are a slight shortening of long sleeves and hems and raised goggles.
+function modestPattern(p, skin, seed) {
+  if (!p || typeof p !== 'object') return p;
+  p = { ...p };
+  for (const k of ['color', 'hex', 'color2', 'hex2']) if (p[k] != null) p[k] = modestColor(colorOf(p[k]), skin, seed);
+  if (p.colors) p.colors = p.colors.map(c => modestColor(colorOf(c), skin, seed));
+  return p;
+}
+function modestOpts(o) {
+  const out = Object.fromEntries(Object.entries(o).filter(([k]) => MODEST_OPTS.has(k)));
+  if ('outgrown' in out) out.outgrown = unit(out.outgrown === true ? 1 : out.outgrown);
+  if ('up' in out) out.up = !!out.up;
+  return out;
 }
 
 function groom(e, fallback) {
@@ -114,7 +132,8 @@ export function normalize(recipe, who = {}) {
       for (const k in it.fabrics) it.fabrics[k] = modestFabric(it.fabrics[k]);
       if (coversBody(id)) for (const k in it.colors) if (k !== 'metal' && k !== 'thread') it.colors[k] = modestColor(it.colors[k], skin, seed);
       for (const s in MODEST_LIMITS) if (it.state[s] != null) it.state[s] = Math.min(it.state[s], MODEST_LIMITS[s]);
-      it.opts = Object.fromEntries(Object.entries(it.opts).filter(([k]) => MODEST_OPTS.has(k)));
+      it.opts = modestOpts(it.opts);
+      if (coversBody(id)) it.pattern = modestPattern(it.pattern, skin, seed);
       out.push(it);
     }
     // The modest base layer is always worn underneath and is locked on.
@@ -124,7 +143,7 @@ export function normalize(recipe, who = {}) {
     if (beard) { refused.push(beard.style); beard = null; }
     if (hair && !CATALOG[hair.style]?.minor) { refused.push(hair.style); hair = { ...hair, style: 'crop' }; }
   }
-  return { outfit, items: list, palette, state: base, hair, beard, seed, vary: recipe.vary ?? 0.04, minor, refused };
+  return { outfit, items: list, palette, state: base, hair, beard, seed, vary: recipe.vary ?? 0.04, minor, refused, decals: [].concat(recipe.decals || []), pattern: (minor ? modestPattern(recipe.pattern, who.skin ? colorOf(who.skin) : null, seed) : recipe.pattern) || null };
 }
 
 export const fabricOf = id => FABRICS[id] || FABRICS.cotton;

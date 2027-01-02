@@ -13,6 +13,7 @@ from ..garment import Garment, Layers, Surf, surf
 from ..trim import *
 from ..feet import shoe, laces
 from ..sim import drape
+from .. import wrinkle
 
 ITEMS, OUTFITS = {}, {}
 
@@ -110,3 +111,33 @@ def edge_strip(g, sel, width=0.03, off=0.003, n=60, rows=4):
     return o
 
 
+
+
+def soft_pocket(gm, M, follow, x, y, w, h, flap=0.05, depth=0.004, point=0.018, slot='main', btn=None, thread=0.35, seed=0, rot=0.0, skew=0.0, body=True, pleat=0.0):
+    """Sewn-on pocket of light cloth: a nearly flat bag that sags a little, under a pointed flap."""
+    rng = np.random.default_rng(seed); ph = rng.uniform(0, 6.28, 3)
+    def sag(U, V):
+        e = ss(0, 0.3, 1 - np.abs(U)) * ss(1.0, 0.85, V)
+        return e * (depth * (0.35 + 0.65 * V) + 0.0012 * np.sin(U * 4 + ph[0] + V * 2) * V)
+    def pp(t):
+        d, a = t.edge; u, v = t.attr('pu'), t.attr('pv')
+        t.stitch(d, a, 0.003, thread=thread); t.stitch(d, a, 0.008, thread=thread)
+        t.pucker(d - 0.01, a, 0.0004, 0.01, seed=seed)
+        t.shade = t.shade * (1 - 0.3 * ss(flap + 0.025, flap, v))   # shade under the flap
+        if pleat:   # inverted pleats at the sides of a bellows pocket
+            q = np.abs(u) - w * 0.5 + pleat; k = ss(h, h - 0.03, v)
+            t.groove(q, 0.0012, 0.0015, 0.35, k); t.ridge(q + 0.005, 0.005, 0.001, k)
+    out = None
+    if body:
+        out = patch(M, x, y, w, h, 0.0012, 0.0, r=0.0, rb=0.004, lift=sag, edge=0.012, rot=rot, smooth=2.0)
+        gm.add(out, slot, walls=0.004, follow=follow, paint=pp, stitch=False, seed=seed, crumple=1.0)
+    if flap:
+        def shape(U, V):
+            # straight sides, then two edges meeting in a low point
+            xx = U * (w + 0.006) / 2; yy = V * (flap + point * (1 - np.minimum(np.abs(U - skew), 1)))
+            return xx, yy
+        def lift(U, V): return (depth * 0.6 + 0.0022) * ss(0.0, 0.4, V) + 0.0025 * V ** 2 * (0.5 + 0.5 * np.sin(U * 2.5 + ph[1])) + 0.0015 * np.abs(U) ** 3 * V
+        fl = patch(M, x, y + 0.006, w + 0.006, flap, 0.0015, 0.0, shape=shape, lift=lift, nu=13, nv=6, rot=rot, smooth=2.0)
+        gm.add(fl, slot, thick=0.0025, follow=follow, paint=chain(stitches(2, 0.0035, thread, 0.005), lambda t: t.groove(t.attr('pv') - 0.012, 0.0012, 0.0006, 0.2)), stitch=False, seed=seed + 1, crumple=0.5)
+        if btn: gm.add(buttons(M, [(x, y + 0.006 - (flap + point) * 0.8)], 0.0055, 'snap', depth + 0.007), btn, follow=follow, rigid=True)
+    return out

@@ -1,13 +1,14 @@
 // The `cloth` material family for WebGL2: fabric and worn gear in one shader, driven by a palette.
 import * as THREE from '../../three.gl.js';
 import { lit } from './lit.js';
+import { fxUniforms, FX_VPARS, FX_VERT, FX_PARS, FX_OUT } from './fx.js';
+import { PRINT_PARS } from './print.js';
 
-const PARS = /* glsl */`
+const PARS = FX_PARS + PRINT_PARS + /* glsl */`
 uniform highp sampler2D tPal;
 uniform vec4 uStateA;   // wear, dirt, fray, wet
-uniform vec4 uStateB;   // snow, damage, fade, flash
+uniform vec4 uStateB;   // snow, damage, 0, 0
 uniform vec4 uMisc;     // metres per uv, detail strength, normal strength, seed
-uniform vec3 uFlash;
 varying vec4 vAux;
 #ifdef A_MAPS
 uniform sampler2D tN; uniform sampler2D tS; uniform sampler2D tM;
@@ -17,6 +18,9 @@ uniform mediump sampler2DArray tWeave; uniform sampler2D tMarks;
 #endif
 #ifdef A_VMASK
 varying vec4 vMask;
+#endif
+#ifdef A_DECAL
+varying vec3 vBindN;
 #endif
 
 // per-fragment extras shared between hooks
@@ -85,6 +89,12 @@ float cav = 0.5; vec3 marks = vec3(0.5, 0.0, 0.5), marks2 = marks;
   cav = mix(0.5, wv.b, min(dk, 1.5));
   nT.xy += (wv.xy * 2.0 - 1.0) * dk;
   marks = texture2D(tMarks, m * 1.7 + uMisc.w).rgb;
+  if (p6.w > 0.0) {
+    // slubs: long streaks down the warp, as in denim and linen
+    float sl = texture2D(tMarks, vec2(m.x * 14.0, m.y * 1.3) + uMisc.w).r - 0.5;
+    sl += (texture2D(tMarks, vec2(m.x * 31.0, m.y * 3.1) + uMisc.w).b - 0.5) * 0.5;
+    cav += sl * 0.12 * p6.w; mk.r += sl * 0.05 * p6.w;
+  }
   #if KIT_Q >= 2
   marks2 = texture2D(tMarks, m * 5.3 + uMisc.w * 1.7).rgb;
   #else
@@ -93,7 +103,21 @@ float cav = 0.5; vec3 marks = vec3(0.5, 0.0, 0.5), marks2 = marks;
 #endif
 nT = normalize(nT);
 
-vec3 col = mix(base, p1.rgb, mix2) * shade;
+vec4 p7 = pal(si, 7);
+if (p7.x > 0.5) {
+  vec4 p8 = pal(si, 8), p9 = pal(si, 9);
+  vec2 pq = prR(p7.z) * m * p7.y;
+  float pw = max(length(fwidth(pq)), 1e-4);
+  vec2 pr = prPattern(int(p7.x + 0.5), pq, pw);
+  base = mix(mix(base, p8.rgb, pr.x * p7.w), p9.rgb, pr.y * p7.w);
+}
+float dglow = 0.0; vec4 dec = vec4(0.0);
+#ifdef A_DECAL
+  dec = prDecal(floor(vAux.w * 255.0 + 0.5), normalize(vBindN), dglow);
+  dec.a *= 1.0 - inner;
+  base = mix(base, dec.rgb, dec.a);
+#endif
+vec3 col = mix(base, p1.rgb, mix2 * (1.0 - dec.a)) * shade;
 float tone = cav - 0.5;
 tone *= p6.y;
 if (soft) { col *= 1.0 + tone * (aCls > 2.5 && aCls < 3.5 ? 0.5 : 0.7); rough -= tone * 0.25; }
@@ -103,7 +127,7 @@ else { col *= 1.0 + tone * 0.25; rough += tone * 0.2 + (marks.r - 0.5) * 0.08; }
 // ---- wear: where the surface rubs
 float wn = marks.r * 0.6 + marks2.r * 0.4;
 // cloth fades in broad, soft gradients; hard surfaces wear in patches
-float wm = soft ? aSat(mk.r * (0.35 + wear * 1.5) + wear * 0.25 - 0.12 + (wn - 0.5) * 0.35 * wear * 2.0 * aSat(mk.r * 3.0)) * aSat(wear * 8.0)
+float wm = soft ? aSat(mk.r * (0.35 + wear * 1.5) + wear * 0.25 - 0.12 + (wn - 0.5) * 0.22 * wear * 2.0 * aSat(mk.r * 3.0)) * aSat(wear * 8.0)
                 : aSat((mk.r * 0.9 + wear * 0.75 - 0.75 + (wn - 0.5) * 0.7) * 3.0) * step(0.001, wear);
 wm *= 1.0 - mix2 * 0.7;
 if (soft) {
@@ -182,12 +206,14 @@ else if (aCls < 2.5) { s.specular = 0.2; aSheen = mix(tint, s.albedo * 3.0, 0.5)
 else if (aCls < 3.5) { s.specular = 1.0; }
 else if (aCls < 4.5) { s.specular = 0.4; aWrap = 0.5; aFuzz = 1.0; s.albedo *= 0.75 + 0.5 * cav; }
 else if (aCls < 5.5) { s.specular = 0.9; aWrap = 0.1; }
-if (aCls > 8.5) { s.emissive += base * max(p5.z, 0.0) * (0.6 + 0.4 * shade); }
-s.emissive += uFlash * uStateB.w;
+if (p6.z > 0.0) s.specular = p6.z;
+float expo = 1.0 / max(kitExposure(), 1e-3);
+if (aCls > 8.5) { s.emissive += base * max(p5.z, 0.0) * (0.6 + 0.4 * shade) * expo * 0.5; }
+if (dglow > 0.0) s.emissive += dec.rgb * dec.a * dglow * expo;
 #if defined(A_MAPS)
 s.sunVis = mix(1.0, ao, 0.35);
 #endif
-if (uStateB.z > 0.0 && locked < 0.5 && uStateB.z > kitNoise()) discard;
+fxSurface(s, vKitLocal);
 `;
 
 const DIRECT = /* glsl */`
@@ -230,19 +256,24 @@ export function clothMaterial(engine, o) {
   if (o.weave && q >= 1) defines.A_DETAIL = 1;
   if (o.vmask) defines.A_VMASK = 1;
   if (o.tears && q >= 1) defines.A_TEARS = 1;
+  if (o.decals) defines.A_DECAL = 1;
   const U = {
+    ...fxUniforms(),
     tPal: { value: o.palette }, uStateA: { value: new THREE.Vector4(0, 0, 0, 0) }, uStateB: { value: new THREE.Vector4(0, 0, 0, 0) },
-    uMisc: { value: new THREE.Vector4(o.uvm || 1, o.detail ?? 1, o.normalScale ?? 1, o.seed || 0) }, uFlash: { value: new THREE.Color(1, 1, 1) },
+    uMisc: { value: new THREE.Vector4(o.uvm || 1, o.detail ?? 1, o.normalScale ?? 1, o.seed || 0) },
   };
+  U.uFxC.value.y = engine.comfort?.motion ?? 1;
+  if (o.decals) Object.assign(U, { tDecal: { value: o.decals.texture }, uDec: { value: o.decals.u } });
   if (o.maps) Object.assign(U, { tN: { value: o.maps.n }, tS: { value: o.maps.s }, tM: { value: o.maps.m } });
   if (defines.A_DETAIL) Object.assign(U, { tWeave: { value: o.weave }, tMarks: { value: o.marks } });
   const base = { color: 0xffffff, roughness: 0.8, metalness: 0, side: o.side ?? THREE.DoubleSide };
   if (!o.maps) { if (o.map?.isTexture) base.map = o.map; if (o.normalMap?.isTexture) base.normalMap = o.normalMap; if (o.vertexColors) base.vertexColors = true; }
   const m = lit(engine, base, {
-    key: 'attire-cloth', defines, uniforms: U, samplers: 6, character: o.character ?? true, backLight: true, bake: o.bake,
-    vertexPars: `${o.maps || o.aux ? 'attribute vec4 aAux;' : ''} varying vec4 vAux; ${o.vmask ? 'attribute vec4 mask; varying vec4 vMask;' : ''}`,
-    vertex: `${o.maps || o.aux ? 'vAux = aAux;' : 'vAux = vec4(0.0);'} ${o.vmask ? 'vMask = mask;' : ''}`,
-    pars: PARS, surface: SURFACE, direct: q >= 1 ? DIRECT : undefined, indirect: q >= 1 ? INDIRECT : undefined,
+    key: 'attire-cloth', defines, uniforms: U, samplers: o.decals ? 7 : 6, character: o.character ?? true, backLight: true, bake: o.bake,
+    vertexPars: `${FX_VPARS}
+${o.maps || o.aux ? 'attribute vec4 aAux;' : ''} varying vec4 vAux; ${o.vmask ? 'attribute vec4 mask; varying vec4 vMask;' : ''} ${o.decals ? 'varying vec3 vBind; varying vec3 vBindN;' : ''}`,
+    vertex: `${o.maps || o.aux ? 'vAux = aAux;' : 'vAux = vec4(0.0);'} ${o.vmask ? 'vMask = mask;' : ''} ${o.decals ? 'vBind = position; vBindN = normal;' : ''}${FX_VERT}`,
+    pars: PARS, surface: SURFACE, direct: q >= 1 ? DIRECT : undefined, indirect: q >= 1 ? INDIRECT : undefined, output: FX_OUT,
   });
   return m;
 }

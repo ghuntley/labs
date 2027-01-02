@@ -29,9 +29,12 @@ def neck_seam(F):
         i = np.where(flare.any(0), flare.argmax(0), len(hs) - 1)
         H = np.clip(hs[i], -0.025 * s, 0.02 * s); R = r0 + 0.012 * s
         # keep only the low harmonics so the seam is a fair curve
-        M = np.stack([np.ones(n), np.cos(A), np.cos(2 * A)], 1)
+        # one tilted ring: the back sits a little higher than the front in the world, never dipping behind
+        H = np.clip(H, -0.02 * s, 0.015 * s)
+        M = np.stack([np.ones(n), np.cos(A)], 1)
         fit = lambda y: M @ np.linalg.lstsq(M, y, rcond=None)[0]
-        return fit(H), fit(R)
+        c = np.linalg.lstsq(M, H, rcond=None)[0]; c[1] = np.clip(c[1], -0.012 * s, 0.0)
+        return M @ c, fit(R)
     return F.memo('seam', make)
 
 
@@ -65,7 +68,7 @@ def neckline(F, P, width=0.012, front=0.015, back=0.0, rise=0.0, v=0.0, vw=None,
     return f
 
 
-def torso_block(F, ease=0.012, fall=0.25, fit=0.0, top=None, bottom=0.5, flare=0.0, hem=0.9, square=0.0, chest=0.0, smooth_=2.0, under=None):
+def torso_block(F, ease=0.012, fall=0.25, fit=0.0, top=None, bottom=0.5, flare=0.0, hem=0.9, square=0.0, chest=0.0, smooth_=2.0, under=None, boxy=0.0):
     """Tube describing a tailored torso. ease: metres or curve over reference height.
     fall: how quickly cloth tucks back in below the chest (m per m). fit: 0 hangs straight .. 1 follows the waist."""
     tb = F.torso; t = tb.t; R = tb.R.copy(); s = F.s
@@ -85,6 +88,13 @@ def torso_block(F, ease=0.012, fall=0.25, fit=0.0, top=None, bottom=0.5, flare=0
         H[i] = np.maximum(H[i], H[i + 1] - rate * dy)
     # cloth also bridges upward hollows a little (under the seat, above the belly)
     for i in range(np.searchsorted(t, F.L['crotch'][1]), i0): H[i] = np.maximum(H[i], H[i - 1] - (0.5 + fit) * dy)
+    if boxy:
+        # a straight cut: the section between chest and hem approaches the widest it has anywhere
+        k = (t > F.y(hem) - 0.05) & (np.arange(len(t)) <= i0)
+        if k.any():
+            wide = H[k].max(0)
+            H[k] = lerp(H[k], wide[None], boxy)
+            lo_ = t <= F.y(hem) - 0.05; H[lo_] = np.maximum(H[lo_], lerp(H[lo_], wide[None], boxy))
     if flare:
         H = H + (flare * s * np.clip((F.y(1.08) - t) / max(F.y(1.08) - F.y(hem), 0.05), 0, 1.5) ** 1.2)[:, None]
     if chest: H = H + chest * s * np.exp(-((t - F.y_chest) / (0.08 * s)) ** 2)[:, None] * np.maximum(np.cos(tb.ang), 0)[None]
@@ -140,13 +150,17 @@ def settle_boundary(g, field, S=None, it=6):
 # ------------------------------------------------------------------ tops
 def top(F, hem=0.92, sleeve=1.95, ease=0.014, fall=0.25, fit=0.2, flare=0.0, square=0.2, neck=None, sleeve_ease=0.012, sleeve_r=None,
         sleeve_fit=0.5, shoulder=0.0, pad=0.0, chest=0.0, edge=0.013, hem_curve=None, open_front=None, under=None, extra=None, drop=0.0,
-        panels='shirt', armhole=0.0, blend=0.03, yoke=None, body_ease=None, min_gap=None, cuff=None, structure=0.0):
+        panels='shirt', armhole=0.0, blend=0.03, yoke=None, body_ease=None, min_gap=None, cuff=None, structure=0.0, boxy=0.0, cinch=None):
     """Upper-body garment. sleeve: end along the arm (0 shoulder, 1 elbow, 2 wrist), or None for sleeveless.
     sleeve_r: radius curve over t in reference metres. open_front: half width of a front opening (number or curve over yr)."""
     s = F.s; neck = neck or {}
     sh = F.J['uaL'][1]
     under = under if under else None
-    tb = torso_block(F, ease, fall, fit, flare=flare, hem=hem, square=square, chest=chest, under=under.tube if under else None)
+    tb = torso_block(F, ease, fall, fit, flare=flare, hem=hem, square=square, chest=chest, under=under.tube if under else None, boxy=boxy)
+    if cinch:   # (height, depth, width): a drawcord pulls the shell in
+        cy_, cd, cw_ = cinch; k_ = np.exp(-((tb.t - F.y(cy_)) / (cw_ * s)) ** 2)[:, None]
+        floor_ = (under.tube.R if under else F.torso.R) + 0.006
+        tb = tb.copy(np.maximum(tb.R - cd * s * k_, np.minimum(tb.R, floor_)))
     B_ = Block(F)
     e0 = float(np.mean(curve(ease, np.array([1.3, 1.4])))) * s if body_ease is None else body_ease * s
     D = soft_dummy(F, sleeve is not None)
@@ -164,10 +178,10 @@ def top(F, hem=0.92, sleeve=1.95, ease=0.014, fall=0.25, fit=0.2, flare=0.0, squ
             def top_at(x, z):
                 d, _, q = F.rays.hit(np.array([[x, j[1] + 0.3, z]]), [0, -1, 0]); return q[0, 1]
             r = 0.03 * s
-            x0, x1 = g_ * (F.nk['rx'] + 0.035 * s), j[0] + g_ * (0.005 + shoulder) * s
-            y0 = top_at(x0, j[2]) + e0 * 0.6; y1 = top_at(j[0], j[2]) + e0 + (0.008 * k + pad) * s
-            root = np.array([x0, y0 - r - 0.004, j[2]]); tip = np.array([x1, y1 - r, j[2]])
-            vol = smin(vol, B_.cone(root, tip, r, r), 0.03 * s)
+            x0, x1 = g_ * (F.nk['rx'] + 0.05 * s), j[0] + g_ * (0.005 + shoulder) * s
+            y0 = top_at(x0, j[2]) + e0 * 0.5; y1 = top_at(j[0], j[2]) + e0 + (0.006 * k + pad) * s
+            root = np.array([x0, y0 - r - 0.008, j[2]]); tip = np.array([x1, y1 - r, j[2]])
+            vol = smin(vol, B_.cone(root, tip, r, r), 0.025 * s)
             vol = smin(vol, B_.ellipsoid(tip - [g_ * 0.035 * s, 0.0, 0], np.array([0.065 * s, r, 0.06 * s + e0 * 0.5])), 0.035 * s)
     if sleeve is not None:
         for sd in 'LR':
@@ -193,6 +207,10 @@ def top(F, hem=0.92, sleeve=1.95, ease=0.014, fall=0.25, fit=0.2, flare=0.0, squ
             t, _ = F.limb_t('arm' + sd, P[m]); d = np.linalg.norm(P[m] - F.limb('arm' + sd).centre(t), axis=1)
             oa = (C_arm[m] > -0.02) & (d < 0.2 * s) & (t > -0.1)
             oa &= ~((P[m][:, 1] < sh - 0.2 * s) & (t < 0.5))
+            if sleeve is not None and sleeve < 1.2:
+                # short sleeves: the flank below the armpit belongs to the body
+                side = np.abs(P[m][:, 0]) - tb.r(P[m][:, 1], F.theta(P[m]))
+                oa &= ~((P[m][:, 1] < sh - 0.1 * s) & (side < 0.025 * s) & (d > 0.07 * s))
             onarm[m] = oa
             if sleeve is not None:
                 fm = f[m]; f[m] = np.where(oa, np.minimum(fm, (sleeve - t) * 0.27 * s), fm)
@@ -207,29 +225,65 @@ def top(F, hem=0.92, sleeve=1.95, ease=0.014, fall=0.25, fit=0.2, flare=0.0, squ
     g.meta.update(kind='top', block=B_, tube=tb, field=field, hem=hem, sleeve=sleeve, open=open_front, neck=neck)
     g.W = F.weights(g.V, k=10, sigma=0.02)
     g.W = smooth(g.W, g.A, 8)
+    hold_shoulders(F, g, max(structure, 1.0 if (pad or shoulder) else 0.0))
     if panels: panel_top(F, g, panels, drop, yoke)
     return g
 
 
+def hold_shoulders(F, g, k):
+    """A structured shoulder stays with the collarbone instead of rolling down with the arm."""
+    if k <= 0: return
+    s = F.s; x0, y0 = shoulder_point(F); sh = F.J['uaL']
+    own = np.array(F.owner)
+    for sd, sg in (('L', 1), ('R', -1)):
+        cols = np.where(np.isin(own, ix(ARM[sd])))[0]
+        P = g.V * [sg, 1, 1]
+        m = ss(x0 + 0.05 * s, x0 - 0.01 * s, P[:, 0]) * ss(sh[1] - 0.02 * s, sh[1] + 0.04 * s, P[:, 1]) * 0.6 * min(k, 1.0)
+        take = g.W[:, cols] * m[:, None]
+        g.W[:, cols] -= take; g.W[:, B['clav' + sd]] += take.sum(1)
+    g.W = smooth(g.W, g.A, 4)
+
+
 def panel_top(F, g, style='shirt', drop=0.0, yoke=None):
-    """Cut UV panels along tailoring seams: fronts, back, sleeves, optional yoke."""
+    """Cut UV panels along tailoring seams: fronts, back, sleeves, optional yoke.
+    yoke: reference height of a seam across front and back, or ('back', height)."""
     s = F.s; has_sl = g.meta.get('sleeve') is not None
-    zc = F.J['uaL'][2]
+    zc = F.J['uaL'][2]; sh = F.J['uaL'][1]
+    back_only = isinstance(yoke, (tuple, list))
+    if back_only: yoke = yoke[1]
     side = lambda P: P[:, 2] - zc
+    armf = lambda P: _armf(F, P, drop)
     # seams are painted from these fields; UV panels follow them loosely
-    seams = [('side', side)]
-    if has_sl: seams.append(('armhole', lambda P: _armf(F, P, drop)))
-    if style in ('shirt', 'jacket'): seams.append(('centre', lambda P: np.where(P[:, 2] > zc, P[:, 0], 1.0)))
+    # the side seam runs from the armpit down the middle of the flank
+    tb = g.meta.get('tube') or F.torso
+    mid = tb.C[:, 2] + (tb.R[:, 0] - tb.R[:, tb.n // 2]) / 2
+    mid = lerp(ndimage.gaussian_filter1d(mid, 4, mode='nearest'), zc, ss(sh - 0.35 * s, sh - 0.12 * s, tb.t))
+    body = lambda P: armf(P) < 0.0
+    seams = [('side', lambda P: P[:, 2] - np.interp(P[:, 1], tb.t, mid), lambda P: (P[:, 1] < sh - 0.04 * s) & body(P))]
+    if has_sl:
+        seams.append(('armhole', armf))
+        d = norm(F.J['faL'] - F.J['uaL']); upn = np.array([-d[1], d[0], 0.0])
+        if upn[1] < 0: upn = -upn
+        rel = lambda P: P * [-1, 1, 1] * (P[:, :1] < 0) + P * (P[:, :1] >= 0) - F.J['uaL']
+        seams.append(('sleeve', lambda P: rel(P)[:, 2], lambda P: (rel(P) @ upn < 0) & (armf(P) > 0)))   # underarm seam
+    if style in ('shirt', 'jacket', 'coat', 'tee'):
+        # shoulder seam from the neck to the shoulder point, a little behind the ridge
+        def shoulder(P):
+            x0, y0 = shoulder_point(F); k = np.clip((np.abs(P[:, 0]) - F.nk['rx']) / (x0 - F.nk['rx']), 0, 1)
+            return P[:, 2] - lerp(F.nk['c'][2] - 0.012 * s, zc, k)
+        seams.append(('shoulder', shoulder, lambda P: (P[:, 1] > sh - 0.02 * s) & body(P)))
+    if style in ('shirt', 'jacket'): seams.append(('centre', lambda P: P[:, 0] + 0 * P[:, 1], lambda P: (P[:, 2] > zc) & body(P)))
     if style == 'coat': seams.append(('centre', lambda P: P[:, 0] + 0 * P[:, 1]))
-    if yoke is not None: seams.append(('yoke', lambda P: np.where(_armf(F, P, drop) < 0, P[:, 1] - F.y(yoke), 1.0)))
+    if yoke is not None:
+        seams.append(('yoke', lambda P: P[:, 1] - F.y(yoke), lambda P: body(P) & ((P[:, 2] < zc) | (not back_only))))
     g.meta['seams'] = seams
     C = g.V[g.T].mean(1)
-    arm = (_armf(F, C, drop) > 0) & has_sl
+    arm = (armf(C) > 0) & has_sl
     front = side(C) > 0; left = C[:, 0] > 0
     lab = np.where(front, 0, 2)
     if style in ('shirt', 'jacket'): lab = np.where(front, np.where(left, 0, 1), 2)
     if style == 'coat': lab = np.where(front, 0, 2) + np.where(left, 0, 1)
-    if yoke is not None: lab = lab + np.where(C[:, 1] > F.y(yoke), 10, 0)
+    if yoke is not None: lab = lab + np.where((C[:, 1] > F.y(yoke)) & (~front | (not back_only)), 10, 0)
     lab = np.where(arm, np.where(left, 4, 6) + np.where(front, 0, 1), lab)
     up = {i: [0, 1, 0] for i in range(20)}
     for sd, i in (('L', 4), ('R', 6)):
@@ -240,9 +294,7 @@ def panel_top(F, g, style='shirt', drop=0.0, yoke=None):
 
 def _armf(F, P, drop=0.0):
     """> 0 on the sleeve side of the armhole."""
-    sh = F.J['uaL'][1]; s = F.s
-    low = np.maximum(P[:, 1] - (sh - 0.24 * s), np.abs(P[:, 0]) - 0.30 * s)
-    return np.minimum(arm_side(F, P, drop), low)
+    return scye(F, P, drop)
 
 
 def _adopt(g, o):
