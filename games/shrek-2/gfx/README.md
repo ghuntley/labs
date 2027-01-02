@@ -67,7 +67,7 @@ env: {
 }
 ```
 
-- `sun.dir` points from the ground toward the light. When a stage fixes `sun.dir` and a low-sun preset (`golden sunset dusk sunrise`) is used, the bearing is kept and the sun is lowered; `sun.keep: true` prevents that. `az` 0 is +Z (south), 90 is +X. Daylight intensity is about 3.5, moonlight 1–2. `sun.shadow` 0..1 is shadow strength.
+- `sun.dir` points from the ground toward the light. When a stage fixes `sun.dir` and a low-sun preset (`golden sunset dusk sunrise`) is used, the bearing is kept and the sun is lowered; `sun.keep: true` prevents that. `az` 0 is +Z (south), 90 is +X. Daylight intensity is about 3.5, moonlight 1–2. `sun.shadow` 0..1 is shadow strength. Shadows are crisp where things touch and soften with distance; `sun.penumbra` scales that spread (0 keeps an even edge).
 - `sky` also takes a single colour, the name of another preset (`sky: 'night'`), or `false`. `sky.sunDir`/`moonDir` place the disc apart from the light; sizes are radii in degrees.
 - `fog` also takes a number (density), a colour or `false`. `falloff` is how fast it thins with height.
 - `ambient.intensity` is the mean surrounding light (0.3 night … 0.7 bright day). `hdri` picks the probe: `meadow golden dusk night overcast forest woods snow desert beach city city_night studio cottage hearth palace ballroom tavern hall cellar factory barn forge magic room`.
@@ -88,7 +88,7 @@ A stage view may call `R.setLighting` during `build`; its choice stands until th
 
 ### Shot lighting
 
-In directed shots the subject gets a key light from the side or three-quarter, a soft fill opposite it and a restrained rim from behind. It is automatic. The subject is the shot's own (`g.cam.subject`), else the speaker (`g.line?.body`), else whoever fills the frame; companions at the same depth share the light. The key takes its side and colour from the strongest source nearby: the sun, a window or a lamp. Outdoors, a sun that already models the face well is kept as the key. In play a gentler version follows the player.
+In directed shots the subject gets a key light from the side or three-quarter, a soft fill opposite it and a restrained rim from behind. It is automatic. The subject is the shot's own (`g.cam.subject`), else the speaker (`g.line?.body`), else whoever fills the frame; companions at the same depth share the light. The key takes its side and colour from the strongest source nearby: the sun, a window or a lamp. Outdoors, a sun that already models the face well is kept as the key, and in close-up it casts through the same sharp shadow map. In play a gentler version follows the player.
 
 ```js
 g.cam.frame('shrek', 'close', { light: 'drama' });
@@ -138,7 +138,10 @@ const l = R.addLight({ type: 'point'|'spot', kind: 'torch', pos, target, color, 
 l.intensity = 5; l.color.set('#f00'); l.position.x = 3; l.visible = false; l.set({...}); l.remove();
 ```
 
-`kind` fills in defaults: `candle torch fire lamp lantern window magic moon`. Any number may exist; the most relevant few are lit. `parent` attaches the light to an object. `priority` biases selection, `haze` scales its glow in the air, `always: true` ignores the preset's lamp gain. `shadow: true` works for one spot on high. Indoors, lamps hidden behind a collision wall rank lower and dim; `through: true` exempts one.
+`kind` fills in defaults: `candle torch fire lamp lantern window magic moon`. Any number may exist; the most relevant few are lit. `parent` attaches the light to an object. `priority` biases selection, `haze` scales its glow in the air, `always: true` ignores the preset's lamp gain. Indoors, lamps hidden behind a collision wall rank lower and dim; `through: true` exempts one.
+
+**Shadows from lamps.** From `medium` up, the lamps that matter most around the subject cast soft shadows (one on medium, two on high, three on ultra), and figures throw a soft shadow on the set away from the leading lamp. This is automatic indoors and at night. `shadow: true` puts a lamp first and is needed for spots; `shadow: false` exempts one. `size` (m) sets how broad the source is, and `shadowNear` (m) how far from the lamp things start to cast, which by default clears the fitting it sits in. `env.lampShadows` scales or disables all of it. Fires, windows and lamps with a `kind` are preferred over fills (`haze` 0.35 or less).
+
 `follow: actorOrObject` tracks something, with `pos` as the offset. Giving `target` implies a spot.
 Emitters `fire torch candle embers cauldron magic_aura alarm_light lava_bubbles`, fixed or started by a scene, get a light automatically unless another light is within about 3 m. `{ light: false }` on the emitter or `env.autoLights: false` prevents it.
 `R.flash(pos, color, intensity, dur, range)` (or one object with those fields) is a brief flash, limited for safety.

@@ -1,7 +1,7 @@
 // Sun shadows fitted to the view, and a fixed pool of real lights shared among every lamp in a stage.
 import * as THREE from '../vendor/three.module.min.js';
 import { GFX_TUNE } from './tiers.js';
-import { toColor, toVec3 } from './shared.js';
+import { toColor, toVec3, SHADOW_U } from './shared.js';
 
 const V = new THREE.Vector3(), F = new THREE.Vector3(), C = new THREE.Vector3(), M = new THREE.Matrix4(), MI = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(), PL = new THREE.Plane(), DOWN = new THREE.Vector3(0, -1, 0);
 
@@ -22,7 +22,7 @@ export class SunShadows {
     }
     this.sun.castShadow = this.cascades > 0; this.far.castShadow = this.cascades > 1;
     if (this.cascades > 1) this.scene.add(this.far); else this.far.removeFromParent();
-    this.size = q.shadows || 512; this.force = true;
+    this.size = q.shadows || 512; this.force = true; this.hard = q.level >= 2 && !!q.taa; SHADOW_U.value.w = 0; SHADOW_U.value.x = 0;
   }
   // cut: a height above which nothing casts (ceilings and beams of a room lit through its roof).
   fit(l, center, R, dir, reach, cut = null) {
@@ -47,6 +47,7 @@ export class SunShadows {
       range = far / Math.max(-n.z, 0.2); s.cut = true;
     }
     s.bias = -(texel * 1.2) / range; s.normalBias = texel * 1.6;
+    s.grow = range / (2 * R); s.half = R;
     s.needsUpdate = true;
   }
   // focus: point of interest. scale: size of the hero relative to a person.
@@ -72,7 +73,9 @@ export class SunShadows {
       const fl = room ? room.floor : focus.y - 1.2, head = room?.ceiling ?? 6;
       cut = fl + Math.min(GFX_TUNE.shadowIndoorCutM * Math.max(k, 0.6) + Math.max(0, head - 6) * 0.5, head * 0.78);
     }
-    for (const l of [this.sun, this.far]) { l.shadow.intensity = L.shadow; l.shadow.radius = L.soft * (this.size / 2048) * 1.2 + 0.6; }
+    // softer-edged shadows indoors can afford to be firmer
+    const firm = inside && this.hard && L.shadow > 0.2 ? L.shadow + (1 - L.shadow) * (this.firm || 0) : L.shadow;
+    for (const l of [this.sun, this.far]) { l.shadow.intensity = firm; l.shadow.radius = L.soft * (this.size / 2048) * 1.2 + 0.6; }
     const c = new THREE.Vector3().copy(cam.position).addScaledVector(fwd, Math.min(dist, near) * 0.5 + near * 0.25);
     c.lerp(focus, 0.35);
     this.fit(this.sun, c, near, dir, reach, cut);
@@ -82,6 +85,13 @@ export class SunShadows {
     }
     this.force = false;
     this.reach = two ? far : near;
+    // angular size of the source: the sun is small, a window or an overcast sky is broad
+    // pools of sun under a canopy keep their shape
+    const woods = 1 + (GFX_TUNE.penumbraWoods - 1) * Math.min(1, Math.max(L.gaps || 0, L.dapple || 0) * 2);
+    const spread = (inside ? GFX_TUNE.penumbraIn : GFX_TUNE.penumbra) * Math.min(3, Math.max(0.5, L.soft / 1.6)) * woods * (L.penumbra ?? 1);
+    const a = this.sun.shadow, b = this.far.shadow;
+    SHADOW_U.value.y = (a.grow || 0) * spread; SHADOW_U.value.z = (b.grow || 0) * spread;
+    if (this.hard) SHADOW_U.value.w = spread > 0 ? Math.min(GFX_TUNE.penumbraMaxM * k * (inside ? 2 : 1) * (0.5 + 0.5 * woods) * Math.min(1.6, Math.max(0.7, L.soft / 1.6)), a.half * 0.06) / (2 * a.half) : 0;
   }
 }
 
@@ -109,7 +119,7 @@ export class Lamp extends THREE.Object3D {
     this.distance = d.range ?? d.distance ?? K.range ?? (this.spot ? 20 : 15);
     this.angle = d.angle > 1.6 ? d.angle * Math.PI / 180 : d.angle ?? 0.6; this.penumbra = d.penumbra ?? 0.5; this.decay = d.decay ?? 2;
     this.flicker = d.flicker === true ? 0.3 : +(d.flicker ?? K.flicker ?? 0) || 0;
-    this.wantsShadow = !!d.shadow; this.haze = d.haze ?? 1; this.priority = d.priority ?? 1; this.fixedGain = d.gain === false || d.always;
+    this.wantsShadow = !!d.shadow; this.noShadow = d.shadow === false; this.haze = d.haze ?? 1; this.priority = d.priority ?? 1; this.fixedGain = d.gain === false || d.always;
     this.castShadow = false;
     toVec3(d.pos || d.position || [0, 0, 0], this.position);
     this.target = new THREE.Object3D();
@@ -159,7 +169,7 @@ export class LightPool {
     const add = (l, spot, shadow) => { l.name = 'gfx:lamp'; this.scene.add(l); if (l.target) this.scene.add(l.target); this.slots.push({ l, spot, shadow, lamp: null }); };
     for (let i = 0; i < q.lights; i++) add(new THREE.PointLight(0xffffff, 0, 10, 2), false, false);
     for (let i = 0; i < (q.spots || 0); i++) {
-      const l = new THREE.SpotLight(0xffffff, 0, 10, 0.6, 0.5, 2), sh = i < (q.shadowLights || 0);
+      const l = new THREE.SpotLight(0xffffff, 0, 10, 0.6, 0.5, 2), sh = i < (q.shadowLights || 0) && !q.lampShadows;
       if (sh) { l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -0.0005; l.shadow.normalBias = 0.03; l.shadow.autoUpdate = false; l.shadow.needsUpdate = true; l.shadow.camera.near = 0.3; }
       add(l, true, sh);
     }

@@ -253,3 +253,37 @@ test('baked light', async () => {
   const out = unpack(bytes); out.indoor = false; const day = relight(out, resolve('golden'), new Float32Array(N * 24));
   assert.ok(day.every(Number.isFinite)); assert.equal(day.gains.key, 0, 'the sun outdoors is never reshaped');
 });
+
+test('lamp shadows and contact hardening', async () => {
+  const THREE = await import(G + 'vendor/three.module.min.js');
+  const { SunShadows, LightPool } = await import(G + 'gfx/lights.js');
+  const { LampShadows, LAMP_U, rankCasters, gather } = await import(G + 'gfx/lampshadow.js');
+  const { SHADOW_U } = await import(G + 'gfx/shared.js');
+  const [a, b] = gather(1, 1); assert.ok(a > 1 && b < 1 && Math.abs(a + b - 2) < 1e-6, 'moving light keeps the total');
+  assert.deepEqual(gather(0, 1), [1, 1]);
+  const c = [{ e: 1, d: 4, dir: [1, 0.3, 0] }, { e: 0.9, d: 4, dir: [1, 0.3, 0.05] }, { e: 0.7, d: 4, dir: [-1, 0.3, 0] }];
+  assert.deepEqual(rankCasters(c, 2), [c[0], c[2]], 'a second caster comes from another side');
+
+  const scene = new THREE.Scene(), drawn = [];
+  const r = { shadowMap: { autoUpdate: true, render(l, root) { if (l.length) drawn.push(root); } } };
+  const cam = new THREE.PerspectiveCamera(); cam.position.set(0, 2, 6); cam.lookAt(0, 1, 0); cam.updateMatrixWorld();
+  const S = new LampShadows(r, scene); S.cam = cam; S.setTier(TIERS.low); assert.equal(S.n, 0);
+  S.setTier(TIERS.high); assert.equal(S.n, 3);
+  const P = new LightPool(scene); P.setTier(TIERS.high);
+  const fire = P.add({ kind: 'fire', pos: [3, 1.5, 0] }), off = P.add({ pos: [-3, 2, 0], intensity: 60, shadow: false }), weak = P.add({ pos: [0, 3, -6], intensity: 4 });
+  const at = new THREE.Vector3(0, 1, 0), L = resolve('tavern'), fig = new THREE.Group();
+  const run = (look, snap = true) => { P.update(0.1, 0, cam, at, snap); S.update({ pool: P, L: look, cam, focus: at, floor: 0, dt: 0.1, snap, figs: new Map([[{}, { root: fig }]]) }); r.shadowMap.render([], scene, cam); };
+  run(L);
+  assert.equal(S.tiles[0].lamp, fire); assert.ok(!S.tiles.some(t => t.lamp === off));
+  assert.ok(drawn.includes(scene) && drawn.some(d => d !== scene), 'set and figures are drawn');
+  const q = at.clone().applyMatrix4(LAMP_U.s2LSM.value[0]); assert.ok(q.x > 0.1 && q.x < 0.9 && q.y > 0.1 && q.y < 0.9 && q.z > 0 && q.z < 1);
+  assert.ok(fire.slot.l.intensity > fire.out && S.keyK < 1);
+  run(resolve('tavern', { lampShadows: false })); assert.equal(LAMP_U.s2LSD.value.w, 0); assert.equal(S.keyK, 1);
+  fire.remove(); weak.remove(); run(resolve('day')); assert.equal(LAMP_U.s2LSD.value.w, 0);
+
+  const sun = new SunShadows(scene); sun.setTier(TIERS.high);
+  sun.update(cam, new THREE.Vector3(0, 1, 0.2).normalize(), resolve('day'), at, 1, true);
+  const day = SHADOW_U.value.y; assert.ok(day > 0 && SHADOW_U.value.w > 0);
+  sun.update(cam, new THREE.Vector3(0, 1, 0.2).normalize(), resolve('overcast'), at, 1, true); assert.ok(SHADOW_U.value.y > day);
+  sun.update(cam, new THREE.Vector3(0, 1, 0.2).normalize(), resolve('day', { sun: { penumbra: 0 } }), at, 1, true); assert.equal(SHADOW_U.value.w, 0);
+});

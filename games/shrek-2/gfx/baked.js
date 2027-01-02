@@ -148,7 +148,7 @@ export function unpack(bytes) {
 // How strongly each traced term shows under look L. `live` is the share of lamp light left to real lights.
 // `unseen` is the average lamp light the same lamps would give with nothing in their way.
 // `own` marks a set that shapes its light by hand: the bake then only adds gentle occlusion and bounce.
-export function gains(G, L, lampNow = G.power || 0, unseen = 0, own = false) {
+export function gains(G, L, lampNow = G.power || 0, unseen = 0, own = false, directK = 1) {
   const inside = G.indoor, A = G.avg || {};
   const t = { ...(own ? { direct: 0, lamp: 0.5, amb: 0.9, occ: inside ? 1 : 0.8, sky: 0.3, sun: 0.8, key: 0.4, pool: 0, even: 0 } : null), ...G.mix, ...L.bake };
   const d = G.dir[0] * L.dir[0] + G.dir[1] * L.dir[1] + G.dir[2] * L.dir[2];
@@ -160,7 +160,7 @@ export function gains(G, L, lampNow = G.power || 0, unseen = 0, own = false) {
   const trust = G.lamps ? clamp(1 - Math.abs(Math.log2(Math.max(ratio, 1e-3))) * 1.2) : 0;
   // a coarse grid would smear the pools of light
   const fine = inside ? clamp(1.7 - G.cell[0], 0.45, 1) : 1;
-  const share = clamp(k(t.direct, (inside ? K.bakeDirectIn : K.bakeDirect) * fine)) * trust;
+  const share = clamp(k(t.direct, (inside ? K.bakeDirectIn : K.bakeDirect) * fine * directK)) * trust;
   // shadows take light away that the set was dressed with; give part of it back
   const back = unseen > 0 && A.direct > 0 ? clamp((unseen / A.direct) ** 0.5, 1, 1.6) : 1;
   const amb = lum(...L.amb), sunL = lum(...L.sun);
@@ -242,8 +242,8 @@ const pctOf = (arr, q) => { const v = Float32Array.from(arr).sort(); return v[Ma
 
 // Writes rgb added light and a scale on the surroundings for every probe and axis.
 // Layout: x fastest, then y, then z, then axis.
-export function relight(G, L, out, lampNow, unseen, own) {
-  const n = G.count, g = gains(G, L, lampNow, unseen, own), inside = G.indoor, [nx, ny, nz] = G.n, [cx, cy, cz] = G.c, m = cx * cy * cz;
+export function relight(G, L, out, lampNow, unseen, own, directK) {
+  const n = G.count, g = gains(G, L, lampNow, unseen, own, directK), inside = G.indoor, [nx, ny, nz] = G.n, [cx, cy, cz] = G.c, m = cx * cy * cz;
   const { ref, around, lamps, band, X, Y, Z } = prepare(G);
   // sum the sources on the coarse grid
   const S = G.sum ||= new Float32Array(m * 18); S.fill(0);
@@ -294,7 +294,7 @@ export function relight(G, L, out, lampNow, unseen, own) {
   let pool = null;
   if (g.pool > 0 && g.key > 0) {
     pool = G.pool ||= new Float32Array(n);
-    const lw = g.direct > 0 ? g.direct / Math.max(1 - g.live, 0.3) : 0;
+    const lw = g.direct > 0 ? g.direct / Math.max(1 - g.live, 0.3 * (directK ?? 1)) : 0;
     if (!P.near) { P.near = new Int32Array(n); let i = 0; for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) { const b = (Y.I[y] + Z.I[z]) / 3 + (Y.F[y] > 0.5 ? cx : 0) + (Z.F[z] > 0.5 ? cx * cy : 0); for (let x = 0; x < nx; x++, i++) P.near[i] = b + X.I[x] / 3 + (X.F[x] > 0.5 ? 1 : 0); } }
     for (let i = 0; i < n; i++) pool[i] = E[P.near[i]] + lamps[i] * lw;
     blur(pool, G.n, Math.max(1, Math.round(K.bakePoolM / G.cell[0])));

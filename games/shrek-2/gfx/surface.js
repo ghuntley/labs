@@ -4,6 +4,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { U, GLSL_UNIFORMS, GLSL_COMMON } from './shared.js';
 import { EDGE_BIAS } from './geometry.js';
 import { PROBE_U, PROBE_PARS, probeVert, probeFrag } from './probes.js';
+import { LAMP_U, lampPars } from './lampshadow.js';
 import { RIG_U, RIG_PARS, RIG_BEGIN, RIG_POST } from './rig.js';
 
 // Ray march through a height field. H(uv) gives height, 1 at the top.
@@ -517,6 +518,15 @@ let rigTaps = 0;
 export const setRigTaps = n => { rigTaps = n; };
 let bakeMode = 0; // 0 off, 1 per vertex, 2 per pixel
 export const setBakeMode = n => { bakeMode = n; };
+let lampMode = null; // { n, taps, body, room }
+export const setLampMode = m => { lampMode = m && m.n ? m : null; };
+const OWN = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap', 'bumpMap', 'lightMap', 'clearcoatMap', 'clearcoatNormalMap', 'clearcoatRoughnessMap', 'sheenColorMap', 'sheenRoughnessMap'];
+// Rough count of the samplers a surface brings itself.
+function samplers(mat, uni, f) {
+  let n = 1 + OWN.filter(k => mat[k]).length + (f.lite ? 0 : 1) + (f.char ? 1 : 0);
+  for (const k in uni) if (!U[k] && !LAMP_U[k] && !RIG_U[k] && !PROBE_U[k] && (uni[k]?.value?.isTexture || (uni[k]?.value === null && /^s2C\d/.test(k)))) n++;
+  return n;
+}
 export function install(mat, f, uni, hook) {
   const prev = hook ? hook.prev : mat.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile ? mat.onBeforeCompile : null;
   const prevKey = hook ? hook.prevKey : prev ? mat.customProgramCacheKey() : '';
@@ -525,7 +535,7 @@ export function install(mat, f, uni, hook) {
     hook = { prev, prevKey };
     const h = hook;
     mat.onBeforeCompile = h.outer = function (sh, r) { h.run.call(this, sh, r); };
-    mat.customProgramCacheKey = () => h.key + (mat.s2?.f.char ? '|r' + rigTaps : '') + '|b' + bakeMode;
+    mat.customProgramCacheKey = () => h.key + (mat.s2?.f.char ? '|r' + rigTaps : '') + '|b' + bakeMode + (lampMode ? '|l' + lampMode.n + lampMode.taps : '');
   }
   const state = { f, base: f, uni, prev, prevKey, hook, ext: null };
   const swap = (src, inc, code) => swap0(src, inc, code, prev);
@@ -540,7 +550,7 @@ export function install(mat, f, uni, hook) {
     const many = lit && f.lite && !f.char && ((s + (f.fpars || '')).match(/sampler2D/g) || []).length > 6;
     const perV = lit && (bakeMode === 1 || kind === 'terrain' || kind === 'scatter' || many);
     // always bound: returning to an earlier tier reuses a program with the uniforms of the last compile
-    Object.assign(sh.uniforms, PROBE_U);
+    Object.assign(sh.uniforms, PROBE_U, LAMP_U);
     v = swap(v, 'common', '#include <common>\n' + VERT_PARS(f) + (perV ? PROBE_PARS + 'varying vec4 vS2Vol;\n' : ''));
     v = swap(v, 'begin_vertex', '#include <begin_vertex>\n' + VERT_BEGIN(f));
     v = swap(v, 'project_vertex', '#include <project_vertex>\n' + VERT_WORLD(f) + (perV ? probeVert(kind === 'scatter') : ''));
@@ -556,6 +566,9 @@ export function install(mat, f, uni, hook) {
       const cast = /\bcRaw\b/.test(s) && /\bcShadow\b/.test(s), eye = !!f.eye || !!mat.userData.eye;
       rig = RIG_PARS(hooked ? rigTaps : 0, eye, cast) + (hooked ? RIG_BEGIN(eye) : '');
     }
+    // lamp shadows, unless the surface already fills its samplers
+    const lamps = lampMode && kind !== 'water' && !f.eye && !mat.userData.eye && (s.includes('#include <lights_fragment_begin>') || s.includes('S2_LAMP_VIS')) && samplers(mat, sh.uniforms, f) + (lit && !perV ? 1 : 0) <= lampMode.room;
+    if (lamps) rig = lampPars(lampMode.n, lampMode.taps, lampMode.body, f.char) + rig;
     if (lit) rig = probeFrag(perV, f.char, !/s2Mirror/.test(f.maps2 || '')) + rig;
     s = swap(s, 'lights_physical_pars_fragment', '#include <lights_physical_pars_fragment>\n' + rig + (own ? LIGHT_PARS({}).replace(/#undef RE_Direct\n#define RE_Direct s2Direct/, '') + SUN_HOOK({ sunHook: f.sunHook }) : LIGHT_PARS(f) + SUN_HOOK(f)));
     if (f.lite) {
@@ -578,7 +591,7 @@ export function install(mat, f, uni, hook) {
       s = swap(s, 'opaque_fragment', output(f) + '\n#include <opaque_fragment>');
     }
     if (f.maps2) s = swap(s, 'lights_fragment_maps', '#include <lights_fragment_maps>\n' + f.maps2);
-    s = swap(s, 'aomap_fragment', '#include <aomap_fragment>\n' + (f.pre || '') + LIGHT_POST(f, lit) + (f.lite ? '' : afterLight(f)) + (f.light || ''));
+    s = swap(s, 'aomap_fragment', '#include <aomap_fragment>\n' + (f.pre || '') + LIGHT_POST(f, lit) + (f.lite ? '' : afterLight(f)) + (f.light || '') + (lamps ? '\n#ifdef S2_LAMP_BODY\nS2_LAMP_BODY\n#endif\n' : ''));
     sh.vertexShader = v; sh.fragmentShader = s;
   };
   Object.defineProperty(mat, 's2', { value: state, configurable: true, writable: true, enumerable: false });

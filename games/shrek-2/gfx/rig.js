@@ -5,39 +5,59 @@ import { mergeLight, chooseSubject, planLight } from './shotlight.js';
 import { luma } from './look.js';
 
 const u = value => ({ value });
-const N = 13;
+const N = 14;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
 // 0 centre, radius | 1 key dir, weight | 2 key in shade, falloff | 3 key in sun, falloff length | 4 fill dir, shadow
 // 5 fill in shade, softness | 6 fill in sun, texels | 7 rim dir, loose fill | 8 rim colour, loose rim
 // 9 scales in shade (sun, lamps, ambient, rim) | 10 scales in sun | 11 probe offset, depth bias | 12 loose fill dir, uv per metre
+// 13 sun shadow from the face map, strength of the sun's own shadow, depth per metre, metres to look past the body
 export const RIG_U = {
   s2Rig: u(Array.from({ length: N }, () => new THREE.Vector4())),
   s2RigM: u(new THREE.Matrix4()), s2RigMap: u(null), s2RigSun: u(new THREE.Matrix3()),
 };
 RIG_U.s2Rig.value[7].set(0, 1, 0, 1); RIG_U.s2Rig.value[8].w = 1; RIG_U.s2Rig.value[12].set(-0.6, 0.5, 0.62, 0);
-RIG_U.s2Rig.value[9].set(1, 1, 1, 1); RIG_U.s2Rig.value[10].set(1, 1, 1, 1);
+RIG_U.s2Rig.value[13].set(0, 1, 1, 1); RIG_U.s2Rig.value[9].set(1, 1, 1, 1); RIG_U.s2Rig.value[10].set(1, 1, 1, 1);
 
 export const RIG_PARS = (taps, eye, cast) => /* glsl */`
 uniform vec4 s2Rig[${N}]; uniform mat4 s2RigM; uniform mat3 s2RigSun;
 ${taps ? 'uniform highp sampler2D s2RigMap;' : ''}
 float s2RigW = 0., s2RigV = 1., s2RigSh = 1.; vec4 s2RigK = vec4(1.);
-float s2RigShadow(vec3 w, vec3 n){
-  ${taps ? `if (s2Rig[4].w <= 0.) return 1.;
+float s2RigIn = 0.; // how far inside the face map this pixel lies
+float s2RigShadow(vec3 w, vec3 n, float k){
+  ${taps ? `if (k <= 0.) return 1.;
   float tx = 1. / s2Rig[6].w, m = s2Rig[12].w;
   vec3 s = (s2RigM * vec4(w + n * (tx / m) * 2., 1.)).xyz;
   vec2 e = min(s.xy, 1. - s.xy); float edge = min(e.x, e.y);
   if (edge <= 0. || s.z >= 1.) return 1.;
-  float rad = tx * (2. + 5. * s2Rig[5].w), z = s.z - s2Rig[11].w;
+  float rad = tx * (1.5 + 4. * s2Rig[5].w) * max(s2Rig[6].w / 1024., 1.) * .8, z = s.z - s2Rig[11].w;
   float a = 6.2831853 * fract(s2Ign(gl_FragCoord.xy) + s2Frame.x * .618034);
   mat2 rot = mat2(cos(a), sin(a), -sin(a), cos(a));
+  ${taps > 8 ? `// sharper where the blocker is close, as under a nose or a brow
+  float bs = 0., bc = 0.;
+  for (int i = 0; i < 6; i++) {
+    float t = float(i) * 2.39996, r = sqrt((float(i) + .5) / 6.);
+    float d = textureLod(s2RigMap, s.xy + rot * vec2(cos(t), sin(t)) * r * rad * 2.2, 0.).r;
+    if (d < z) { bs += d; bc += 1.; }
+  }
+  if (bc > 0.) rad = clamp((z - bs / bc) / s2Rig[13].z * m * .06 * s2Rig[5].w, tx * 1.3, rad * 2.2);` : ''}
   float acc = 0.;
   for (int i = 0; i < ${taps}; i++) {
     float r = sqrt((float(i) + .5) / ${taps}.), t = float(i) * 2.39996;
     acc += step(z, textureLod(s2RigMap, s.xy + rot * vec2(cos(t), sin(t)) * r * rad, 0.).r);
   }
-  return mix(1., acc / ${taps}., s2Rig[4].w * smoothstep(0., .08, edge));` : 'return 1.;'}
+  s2RigIn = smoothstep(0., .08, edge);
+  return mix(1., acc / ${taps}., k * s2RigIn);` : 'return 1.;'}
 }
+${taps && !eye ? `#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0 && !defined( SHADOWMAP_TYPE_PCF )
+// In close-up the sun's shadow on the subject comes from the sharp map; the coarse one only says what stands beyond the body.
+#define S2_FACE_TAP(x, y) step(fc.z, textureLod(directionalShadowMap[0], fc.xy + vec2(x, y) * fp, 0.).r)
+#define S2_FACE_SUN if (s2RigW > 0. && s2Rig[13].x > 0.) { s2RigIn = 0.; float fs = s2RigShadow(vS2W, inverseTransformDirection(nonPerturbedNormal, viewMatrix), 1.); \
+  if (s2RigIn > 0.) { vec3 fc = vDirectionalShadowCoord[0].xyz / vDirectionalShadowCoord[0].w + s2RigSun * (s2SunDir * s2Rig[13].w); float fp = length(s2RigSun[0]) * s2Rig[13].w * .12; \
+  float fe = (fc.x > 0. && fc.y > 0. && fc.x < 1. && fc.y < 1.) ? .25 * (S2_FACE_TAP(1., .4) + S2_FACE_TAP(-1., -.4) + S2_FACE_TAP(-.4, 1.) + S2_FACE_TAP(.4, -1.)) : 1.; \
+  s2SunVis = mix(s2SunVis, mix(1., fs * fe, s2Rig[13].y), s2RigIn * s2RigW * s2Rig[13].x); } }
+#endif
+` : ''}
 #define S2_LAMP_HOOK directLight.color *= s2RigK.y; ${cast ? 'cRaw *= s2RigK.y;' : ''}
 #define S2_RIG_SUN directLight.color *= s2RigK.x; s2SunFull *= s2RigK.x; ${cast ? 'cRaw *= s2RigK.x;' : ''}
 #define S2_AMB_HOOK irradiance *= s2RigK.z; iblIrradiance *= s2RigK.z;
@@ -47,7 +67,7 @@ float s2RigShadow(vec3 w, vec3 n){
   vec3 kc = mix(s2Rig[2].rgb, s2Rig[3].rgb, s2RigV) * s2RigW * PI; \
   vec3 rel = vS2W - s2Rig[0].xyz; \
   kc *= 1. - s2Rig[2].w * smoothstep(.15, 1., -rel.y / s2Rig[3].w); \
-  ${eye ? 'kd = normalize(mix(kd, geometryViewDir + vec3(0., .25, 0.), .45));' : 'if (dot(kc, kc) > 1e-6 && dot(nonPerturbedNormal, kd) > -.6) s2RigSh = s2RigShadow(vS2W, inverseTransformDirection(nonPerturbedNormal, viewMatrix));'} \
+  ${eye ? 'kd = normalize(mix(kd, geometryViewDir + vec3(0., .25, 0.), .45));' : 'if (dot(kc, kc) > 1e-6 && dot(nonPerturbedNormal, kd) > -.6) s2RigSh = s2RigShadow(vS2W, inverseTransformDirection(nonPerturbedNormal, viewMatrix), s2Rig[4].w);'} \
   ${cast ? 'cRaw = kc; cShadow = s2RigSh;' : ''} \
   directLight.direction = kd; directLight.color = kc * s2RigSh; directLight.visible = true; \
   ${eye ? '' : 'float kr = material.roughness; material.roughness = max(kr, .32); vec3 ks = reflectedLight.directSpecular;'} \
@@ -106,9 +126,9 @@ export const RIG_POST = eye => /* glsl */`
     vec3 rv = normalize((viewMatrix * vec4(s2Rig[7].xyz, 0.)).xyz);
     vec3 rn = normalize(mix(nonPerturbedNormal, normal, .5));
     float facing = saturate(dot(rn, rv) * 1.4 - .05), edge = 1. - saturate(dot(rn, V));
-    float rim = smoothstep(.4, .95, edge); rim *= rim;
+    float rim = smoothstep(.5, 1., edge); rim *= rim;
     float low = 1. - .6 * smoothstep(.3, 1.2, (s2Rig[0].y - vS2W.y) / s2Rig[3].w);
-    reflectedLight.directDiffuse += s2Rig[8].rgb * (rim * 1.8 + .12) * facing * rimAlb * s2RigW * s2RigK.w * low * saturate(wN.y * .5 + .9);
+    reflectedLight.directDiffuse += s2Rig[8].rgb * (rim * 1.5 + .08) * facing * (.16 + alb * 1.7 + material.specularColor * .4) * s2RimK * mix(.4, 1., s2Occ) * s2RigW * s2RigK.w * low * saturate(wN.y * .5 + .9);
   }`}
 `;
 
@@ -152,7 +172,7 @@ export class ShotRig {
       RIG_U.s2RigMap.value = this.rt.depthTexture;
     }
   }
-  reset() { this.w = 0; this.cur = null; this.held = null; this.shot = null; this.plan = null; this.subject = null; RIG_U.s2Rig.value[1].w = 0; }
+  reset() { this.w = 0; this.cur = null; this.held = null; this.shot = null; this.plan = null; this.subject = null; RIG_U.s2Rig.value[1].w = 0; RIG_U.s2Rig.value[13].x = 0; }
 
   // f: the frame. o: { L, pool, shadows, env, over, dt, time, cut, calm }
   update(f, cam, o) {
@@ -249,13 +269,18 @@ export class ShotRig {
     R[11].set(L.dir[0] * clear, L.dir[1] * clear, L.dir[2] * clear, 0);
     if (sun.castShadow) { if (sun.shadow.needsUpdate && sun.shadow.map) sun.shadow.updateMatrices(sun); RIG_U.s2RigSun.value.setFromMatrix4(sun.shadow.matrix); }
 
-    // the key's own shadow
-    let cast = 0;
-    if (this.rt && sh > 0 && !play && Math.max(luma(k0), luma(k1)) > 0.01 && S.seen > 0.25) {
-      cast = sh * 0.92;
-      const half = clamp(Math.max(size * 2.2, Math.min(S.z * Math.tan(cam.fov * Math.PI / 360) * 1.1, h * 0.6)), 0.25, 30);
-      this.drawShadow(C.at, kd, half, size, S);
+    // a sharp shadow of its own for whichever light models the face: the rig's key or the sun
+    let cast = 0, face = 0;
+    if (this.rt && sh > 0 && !play && S.seen > 0.25) {
+      const view = S.z * Math.tan(cam.fov * Math.PI / 360);
+      const half = clamp(Math.max(size * 1.8, Math.min(view * 1.25, h * 0.6)), 0.25, 30);
+      const keyE = Math.max(luma(k0), luma(k1)), sunE = sun.castShadow ? luma(L.sun) / Math.PI * s1[0] : 0;
+      const forSun = S.seen > 0.5 && sunE > 0.05 && sunE > luma(k1) * (this.forSun && !snap ? 0.8 : 1.2) && luma(k0) < sunE * 2;
+      this.forSun = forSun;
+      if (forSun) { face = sh; this.drawShadow(C.at, L.dir, half, size, S); }
+      else if (keyE > 0.01) { cast = sh * 0.92; this.drawShadow(C.at, kd, half, size, S); }
     }
+    R[13].x = face; R[13].y = L.shadow; R[13].w = Math.max(h * 0.7, size * 3);
     set(4, fd, cast);
   }
 
@@ -268,8 +293,8 @@ export class ShotRig {
     cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     RIG_U.s2RigM.value.multiplyMatrices(BIAS, cam.projectionMatrix).multiply(cam.matrixWorldInverse);
     const range = cam.far - cam.near, texel = 2 * half / this.size;
-    RIG_U.s2Rig.value[11].w = (texel * 2.5 + size * 0.012) / range;
-    RIG_U.s2Rig.value[12].w = 1 / (2 * half);
+    RIG_U.s2Rig.value[11].w = (texel * 2.5 + size * 0.008) / range;
+    RIG_U.s2Rig.value[12].w = 1 / (2 * half); RIG_U.s2Rig.value[13].z = 1 / range;
     const kids = this.casters; kids.length = 0;
     for (const h of this.list) {
       // only the subject and those touching it; nobody off screen throws the face into darkness

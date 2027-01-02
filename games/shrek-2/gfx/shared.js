@@ -134,37 +134,72 @@ export async function loadShared(T) {
 // ---------------------------------------------------------------- global shader patches
 // These reach every lit material in the scene, including ones gfx never sees.
 let patched = false;
-export function patchChunks(soft = 12) {
+// Shared with every lit material, patched or not. Plain objects survive three's cloning by reference.
+// x: noise phase. y: penumbra growth of the near map (uv per unit depth). z: same for the far map. w: widest penumbra of the near map in uv (0 = off).
+export const SHADOW_U = { value: { x: 0, y: 0, z: 0, w: 0 } };
+export function patchChunks(soft = 12, hard = false) {
   if (patched) return; patched = true;
   const C = THREE.ShaderChunk;
+  for (const k of ['standard', 'physical', 'lambert', 'phong', 'toon', 'shadow']) if (THREE.ShaderLib[k]) THREE.ShaderLib[k].uniforms.s2Sh = SHADOW_U;
 
   // Softer sun shadows: a rotated disc of taps.
   if (soft > 0) {
     const sm = C.shadowmap_pars_fragment, at = sm.lastIndexOf('float getShadow(');
+    const disc = (i, n) => `float r = sqrt( ( float( ${i} ) + 0.5 ) / ${n}.0 ), t = float( ${i} ) * 2.39996; vec2 o = rot * vec2( cos( t ), sin( t ) ) * r;`;
+    const bil = `vec2 st = ( shadowCoord.xy + o ) * shadowMapSize - 0.5, f = fract( st ), b = ( floor( st ) + 0.5 ) / shadowMapSize, e = 1.0 / shadowMapSize;
+			float c0 = texture2DCompare( shadowMap, b, shadowCoord.z ), c1 = texture2DCompare( shadowMap, b + vec2( e.x, 0.0 ), shadowCoord.z );
+			float c2 = texture2DCompare( shadowMap, b + vec2( 0.0, e.y ), shadowCoord.z ), c3 = texture2DCompare( shadowMap, b + e, shadowCoord.z );
+			s += mix( mix( c0, c1, f.x ), mix( c2, c3, f.x ), f.y );`;
+    const one = 's += texture2DCompare( shadowMap, shadowCoord.xy + o, shadowCoord.z );';
+    const N = soft > 8 ? 16 : 10, B = soft > 8 ? 10 : 8;
     C.shadowmap_pars_fragment = sm.slice(0, at) + sm.slice(at).replace('float getShadow( sampler2D shadowMap', `
+	uniform vec4 s2Sh;
 	float texture2DCompare( sampler2D depths, vec2 uv, float compare ) { return step( compare, textureLod( depths, uv, 0.0 ).r ); }
-	float s2Shadow( sampler2D shadowMap, vec2 shadowMapSize, float shadowIntensity, float shadowBias, float shadowRadius, vec4 shadowCoord ) {
+	float s2Shadow( sampler2D shadowMap, vec2 shadowMapSize, float shadowIntensity, float shadowBias, float shadowRadius, vec4 shadowCoord, float grow, float most ) {
 		shadowCoord.xyz /= shadowCoord.w; shadowCoord.z += shadowBias;
 		if ( shadowCoord.x < 0.0 || shadowCoord.x > 1.0 || shadowCoord.y < 0.0 || shadowCoord.y > 1.0 || shadowCoord.z > 1.0 ) return 1.0;
 		vec2 texel = shadowRadius / shadowMapSize;
-		float a = 6.2831853 * fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) );
+		float a = 6.2831853 * fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) + s2Sh.x * 0.618034 );
 		mat2 rot = mat2( cos( a ), sin( a ), - sin( a ), cos( a ) );
 		float s = 0.0;
+		${hard ? `if ( s2Sh.w > 0.0 && grow > 0.0 ) {
+			// Contact hardening: find how far off the blockers are and widen the penumbra with that distance.
+			float px = 1.0 / shadowMapSize.x, reach = max( most, texel.x * 2.0 ), sum = 0.0, cnt = 0.0;
+			// depth per uv for a surface at 45 degrees; keeps sloped ground from shadowing itself
+			float lean = abs( shadowBias ) * 0.5 / ( px * 1.2 );
+			for ( int i = 0; i < ${B}; i ++ ) {
+				${disc('i', B)}
+				float d = textureLod( shadowMap, shadowCoord.xy + o * reach, 0.0 ).r;
+				if ( d < shadowCoord.z - r * reach * lean ) { sum += d; cnt += 1.0; }
+			}
+			float mid = textureLod( shadowMap, shadowCoord.xy, 0.0 ).r;
+			if ( mid < shadowCoord.z ) { sum += mid; cnt += 1.0; }
+			if ( cnt == 0.0 ) return 1.0;
+			float rad = clamp( ( shadowCoord.z - sum / cnt ) * grow, max( px * 1.1, texel.x * 0.55 ), reach );
+			if ( cnt > ${B}.5 && rad < reach * 0.8 ) return 1.0 - shadowIntensity;
+			if ( rad > px * 3.0 ) {
+				for ( int i = 0; i < ${N}; i ++ ) {
+					${disc('i', N)}
+					s += texture2DCompare( shadowMap, shadowCoord.xy + o * rad, shadowCoord.z - r * rad * lean * 0.6 );
+				}
+				return mix( 1.0, s / ${N}.0, shadowIntensity );
+			}
+			texel = vec2( rad );
+		}` : ''}
 		for ( int i = 0; i < ${soft}; i ++ ) {
 			float r = sqrt( ( float( i ) + 0.5 ) / ${soft}.0 ), t = float( i ) * 2.39996;
 			vec2 o = rot * vec2( cos( t ), sin( t ) ) * r * texel;
 			// bilinear comparison keeps edges smooth
-			vec2 st = ( shadowCoord.xy + o ) * shadowMapSize - 0.5, f = fract( st ), b = ( floor( st ) + 0.5 ) / shadowMapSize, e = 1.0 / shadowMapSize;
-			${soft > 8 ? `float c0 = texture2DCompare( shadowMap, b, shadowCoord.z ), c1 = texture2DCompare( shadowMap, b + vec2( e.x, 0.0 ), shadowCoord.z );
-			float c2 = texture2DCompare( shadowMap, b + vec2( 0.0, e.y ), shadowCoord.z ), c3 = texture2DCompare( shadowMap, b + e, shadowCoord.z );
-			s += mix( mix( c0, c1, f.x ), mix( c2, c3, f.x ), f.y );` : 's += texture2DCompare( shadowMap, shadowCoord.xy + o, shadowCoord.z );'}
+			${soft > 8 ? bil : one}
 		}
 		return mix( 1.0, s / ${soft}.0, shadowIntensity );
 	}
 	float getShadow( sampler2D shadowMap`);
   }
   const SH = soft > 0 ? 's2Shadow' : 'getShadow';
-  const args = i => `directionalShadowMap[ ${i} ], directionalLightShadows[ ${i} ].shadowMapSize, directionalLightShadows[ ${i} ].shadowIntensity, directionalLightShadows[ ${i} ].shadowBias, directionalLightShadows[ ${i} ].shadowRadius, vDirectionalShadowCoord[ ${i} ]`;
+  const args = (i, x = '') => `directionalShadowMap[ ${i} ], directionalLightShadows[ ${i} ].shadowMapSize, directionalLightShadows[ ${i} ].shadowIntensity, directionalLightShadows[ ${i} ].shadowBias, directionalLightShadows[ ${i} ].shadowRadius, vDirectionalShadowCoord[ ${i} ]${x}`;
+  // the far map's penumbra follows from the ratio of the two maps' scales
+  const sun = i => args(i, soft > 0 ? (i ? ', s2Sh.z, s2Sh.w * 0.25' : ', s2Sh.y, s2Sh.w') : '');
 
   // Two cascades: the second shadow-casting directional light carries no light of its own and
   // only extends the first one's shadow into the distance.
@@ -189,10 +224,13 @@ export function patchChunks(soft = 12) {
 			float s2e0 = ${edge(0)}, s2e1 = ${edge(1)};
 			float s2w = smoothstep( 0.02, 0.12, s2e0 );
 			float s2far = 1.0;
-			if ( s2w < 1.0 ) s2far = mix( 1.0, ${SH}( ${args(1)} ), smoothstep( 0.0, 0.1, s2e1 ) );
-			s2SunVis = s2w > 0.0 ? mix( s2far, ${SH}( ${args(0)} ), s2w ) : s2far;
+			if ( s2w < 1.0 ) s2far = mix( 1.0, ${SH}( ${sun(1)} ), smoothstep( 0.0, 0.1, s2e1 ) );
+			s2SunVis = s2w > 0.0 ? mix( s2far, ${SH}( ${sun(0)} ), s2w ) : s2far;
 			#else
-			s2SunVis = mix( 1.0, ${SH}( ${args(0)} ), smoothstep( 0.0, 0.08, ${edge(0)} ) );
+			s2SunVis = mix( 1.0, ${SH}( ${sun(0)} ), smoothstep( 0.0, 0.08, ${edge(0)} ) );
+			#endif
+			#ifdef S2_FACE_SUN
+			S2_FACE_SUN
 			#endif
 			directLight.color *= s2SunVis;
 		}
@@ -224,10 +262,12 @@ export function patchChunks(soft = 12) {
   // Hooks for shot lighting on characters (rig.js). They live in the shared chunks so that shaders
   // which expand those chunks themselves still get them.
   const hook = n => `#ifdef ${n}\n${n}\n#endif\n`;
-  const lamps = C.lights_fragment_begin.slice(0, a).replace('IncidentLight directLight;', 'IncidentLight directLight;\n' + hook('S2_BAKE_PRE') + hook('S2_LIGHT_PRE'))
-    .replace(/RE_Direct\( directLight,/g, m => '\n' + hook('S2_LAMP_HOOK') + m);
+  const cut = C.lights_fragment_begin.indexOf('#if ( NUM_SPOT_LIGHTS > 0 )');
+  const vis = (src, at) => src.replace(/RE_Direct\( directLight,/g, m => `\n#ifdef S2_LAMP_VIS\n#define S2_LAMP_AT ${at}\nS2_LAMP_VIS\n#undef S2_LAMP_AT\n#endif\n` + hook('S2_LAMP_HOOK') + m);
+  const lamps = vis(C.lights_fragment_begin.slice(0, cut), 'pointLight.position').replace('IncidentLight directLight;', 'IncidentLight directLight;\n' + hook('S2_BAKE_PRE') + hook('S2_LAMP_PRE') + hook('S2_LIGHT_PRE'))
+    + vis(C.lights_fragment_begin.slice(cut, a), 'spotLight.position');
   C.lights_fragment_begin = lamps + block + C.lights_fragment_begin.slice(b);
-  C.lights_fragment_maps = C.lights_fragment_maps.replace('#if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )', m => `#if defined( RE_IndirectDiffuse )\n${hook('S2_BAKE_HOOK')}${hook('S2_AMB_HOOK')}#endif\n` + m) + `\n#if defined( RE_IndirectSpecular )\n${hook('S2_BAKE_SPEC')}${hook('S2_SPEC_HOOK')}#endif\n`;
+  C.lights_fragment_maps = C.lights_fragment_maps.replace('#if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )', m => `#if defined( RE_IndirectDiffuse )\n${hook('S2_BAKE_HOOK')}${hook('S2_LAMP_AMB')}${hook('S2_AMB_HOOK')}#endif\n` + m) + `\n#if defined( RE_IndirectSpecular )\n${hook('S2_BAKE_SPEC')}${hook('S2_SPEC_HOOK')}#endif\n`;
   C.alphatest_fragment = `
 #ifdef S2_ALPHA_HOOK
 S2_ALPHA_HOOK

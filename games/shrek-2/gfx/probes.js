@@ -60,9 +60,19 @@ export function bakeFor(id, variant) {
   return BAKES[id] || null;
 }
 
+// A set whose materials shape the key light themselves was lit by hand.
+export function handLit(stage) {
+  if (stage.handLit === undefined && stage.root) {
+    let own = false;
+    stage.root.traverse(o => { const f = !own && o.isMesh && o.material?.s2?.f; if (f && !f.char && /directDiffuse\s*\*=/.test(f.pre || '')) own = true; });
+    stage.handLit = own;
+  }
+  return !!stage.handLit;
+}
+
 export class Probes {
   constructor(T) { this.T = T; this.cache = new Map(); this.cur = null; this.on = true; this.since = 0; this.level = 2; }
-  setTier(q) { this.level = q.bake ?? 0; if (this.cur) this.cur.dirty = true; this.bind(); }
+  setTier(q) { this.level = q.bake ?? 0; this.direct = q.lampShadows ? K.lampShadowDirect : 1; if (this.cur) this.cur.dirty = true; this.bind(); }
 
   load(file) {
     let p = this.cache.get(file);
@@ -92,9 +102,7 @@ export class Probes {
     const fit = likeness(G.sig, signature(stage.root, G.box));
     const w = clamp01((fit - K.bakeFitMin) / (K.bakeFitFull - K.bakeFitMin));
     if (w <= 0) { stage.bakeFit = fit; return; }
-    // a set whose materials shape the key light themselves was lit by hand
-    let own = false;
-    stage.root.traverse(o => { const f = !own && o.isMesh && o.material?.s2?.f; if (f && !f.char && /directDiffuse\s*\*=/.test(f.pre || '')) own = true; });
+    const own = handLit(stage);
     G.near = Object.values(stage.def.marks || {}).filter(m => m && m.length >= 3); G.prep = null;
     const [nx, ny, nz] = G.n, vol = new Float32Array(G.count * 24), half = new Uint16Array(vol.length);
     const tex = new THREE.Data3DTexture(half, nx, ny, nz * 6);
@@ -130,7 +138,7 @@ export class Probes {
     c.look = L; c.power = power; c.dirty = false;
     if (c.unseen === undefined) c.unseen = unseen(c.G, lamps, L);
     const t0 = performance.now();
-    relight(c.G, L, c.vol, power, c.unseen, c.own);
+    relight(c.G, L, c.vol, power, c.unseen, c.own, this.direct);
     const v = c.vol, h = c.half, to = THREE.DataUtils.toHalfFloat;
     for (let i = 0; i < v.length; i++) h[i] = to(v[i]);
     this.cost = this.fixed ? 0 : Math.min(40, performance.now() - t0); // ms; long fades relight less often on slow machines
