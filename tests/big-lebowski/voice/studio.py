@@ -1,265 +1,266 @@
-"""Records queued voice jobs and keeps the best take of each line.
+#!/usr/bin/env python3
+"""Records queued voice jobs. Any number of machines may share one queue.
 
-  python studio.py QUEUE NAME
+  studio.py QUEUE NAME [KIT]        (setup.sh QUEUE NAME installs everything and runs this)
 
-QUEUE/jobs/<phase>.json   lists of jobs, taken in name order. Any number of workers may share a queue.
-QUEUE/refs/<voice>.flac   one designed reference per character, with refs.json {voice: {text, aro, val, f0}}
-QUEUE/out/<phase>/        <id>.flac and <id>.json
-A STOP file in QUEUE ends every worker. Editing the scripts in QUEUE/kit reloads them.
+QUEUE/jobs/<phase>.json      a list of jobs; phases run in name order
+QUEUE/refs/<voice>.flac      the designed reference of each voice, with refs.json {voice: {text, ...measurements}}
+QUEUE/out/<phase>/<id>.zip   meta.json, takes.flac (every take end to end) and emb.npy
+QUEUE/STOP                   ends every worker. Editing the scripts in KIT reloads them.
 
-Audition: {id, w, kind: 'cast', text, design, seed}                       (Qwen3-TTS VoiceDesign)
-Line:     {id, w, voice, want, exp, words, feel, takes: [{text, seed, opt, ref, prev}], min, floor}   (Fish Audio Drama 3)
+Casting job  {id, kind: 'cast', text, desc, seed}                    Qwen3-TTS VoiceDesign invents a voice
+Line job     {id, voice, want, exp, cap, takes: [{text, seed, opt}], ...}   Fish Audio Drama 3 performs a line
+  A take may carry `push`, a relative note used against the best good take so far; `prev` {src, i, text},
+  an earlier recorded take to build on; or `also` {src, i, text}, a second reference clip of the same voice.
 """
-import glob, hashlib, io, json, math, os, subprocess, sys, time, traceback, urllib.error, urllib.request, zlib
+import glob, hashlib, io, json, os, signal, subprocess, sys, time, traceback, urllib.error, urllib.request, zipfile, zlib
 import numpy as np, soundfile as sf
-import listen as L
+import ears
 
-Q, ME = sys.argv[1], sys.argv[2]
-H = os.environ.get('STUDIO', '/tmp/dr'); W = H + '/w'; os.makedirs(W + '/refs', exist_ok=True)
-PORT = 8097; URL = f'http://127.0.0.1:{PORT}'
-IDLE = float(os.environ.get('STUDIO_IDLE', 3600))
-SESSION = {'moe_cpu_expert_layers': 40, 'moe_cpu_expert_mmap': True, 'fish_drama3.context_length': 1792, 'fish_drama3.codec_window_frames': 32,
-           'fish_drama3.reuse_reference_prefill': True, 'fish_drama3.reuse_prefill': True,
-           'fish_drama3.backbone_prefill_cache_mb': 64, 'fish_drama3.tower_prefill_cache_mb': 64}
-srv = kind = None
+H = os.environ.get('STUDIO', '/tmp/hv'); W = H + '/work'
+PORT = int(os.environ.get('STUDIO_PORT', 8141)); URL = f'http://127.0.0.1:{PORT}'
+IDLE = float(os.environ.get('STUDIO_IDLE', 2400)); STALE = 600
+FPS = 44100 / 2048
+GAP = 4410
+# Experts stay memory-mapped so the 10 GB model shares 16 GB with the listening models.
+SESSION = {'moe_cpu_expert_layers': 40, 'moe_cpu_expert_mmap': True, 'fish_drama3.context_length': 2048, 'fish_drama3.codec_window_frames': 32,
+           'fish_drama3.reuse_reference_prefill': True, 'fish_drama3.reuse_prefill': True, 'fish_drama3.reference_cache_slots': 16,
+           'fish_drama3.backbone_prefill_cache_mb': 64, 'fish_drama3.tower_prefill_cache_mb': 64, 'fish_drama3.reference_cache_dir': W + '/cache'}
 
 
 def log(*a): print(time.strftime('%H:%M:%S'), *a, flush=True)
 
 
 def put(path, data):
-    tmp = f'{path}.{ME}.tmp'
-    for i in range(5):
+    tmp = f'{path}.{os.getpid()}.tmp'
+    for i in range(6):
         try:
-            with open(tmp, 'wb') as f: f.write(data if isinstance(data, bytes) else json.dumps(data).encode())
+            with open(tmp, 'wb') as f: f.write(data)
             return os.replace(tmp, path)
         except OSError:
-            if i == 4: raise
+            if i == 5: raise
             time.sleep(2 + 3 * i)
 
 
-def status(**k):
-    try: put(f'{Q}/status/{ME}.json', {'t': int(time.time()), **k})
-    except Exception: pass
+# ------------------------------------------------------------------ storage
+def save(path, meta, takes=(), embs=(), sr=44100):
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, 'w') as z:
+        if len(takes):
+            at, parts = 0, []
+            for m, x in zip(meta['takes'], takes):
+                m['at'], m['n'] = at, len(x); parts += [x, np.zeros(GAP, np.float32)]; at += len(x) + GAP
+            f = io.BytesIO(); sf.write(f, np.concatenate(parts), sr, format='FLAC', subtype='PCM_16'); z.writestr('takes.flac', f.getvalue())
+            f = io.BytesIO(); np.save(f, np.asarray(embs, np.float16)); z.writestr('emb.npy', f.getvalue())
+        meta['sr'] = sr
+        z.writestr('meta.json', json.dumps(meta, separators=(',', ':')))
+    put(path, b.getvalue())
 
 
-def halt():
-    global srv, kind
-    if srv:
-        srv.terminate()
-        try: srv.wait(20)
-        except Exception: srv.kill(); srv.wait()
-    srv = kind = None
+def read(path, audio=True):
+    """-> meta, [audio of each take], embeddings"""
+    with zipfile.ZipFile(io.BytesIO(open(path, 'rb').read())) as z:
+        meta = json.loads(z.read('meta.json')); names = z.namelist(); takes, emb = [], None
+        if 'emb.npy' in names: emb = np.load(io.BytesIO(z.read('emb.npy'))).astype(np.float32)
+        if audio and 'takes.flac' in names:
+            x, _ = sf.read(io.BytesIO(z.read('takes.flac')), dtype='float32')
+            takes = [x[m['at']:m['at'] + m['n']] for m in meta['takes']]
+    return meta, takes, emb
 
 
-def start(k):
-    global srv, kind
-    if kind == k and srv and srv.poll() is None: return
-    halt()
-    try:
-        pid = int(open(f'{W}/srv.pid').read())
-        if pid > 1 and 'audiocpp_server' in open(f'/proc/{pid}/cmdline').read(): os.kill(pid, 9); time.sleep(3)
-    except Exception: pass
-    if k == 'cast': m = {'id': 'm', 'family': 'qwen3_tts', 'path': f'{H}/m/qwen.gguf', 'task': 'vdes', 'mode': 'offline'}
-    else:
-        while not os.path.exists(f'{H}/m/drama.gguf'):
-            if os.path.exists(f'{H}/m/drama.failed'): raise RuntimeError('model download failed')
-            status(phase='download'); time.sleep(5)
-        m = {'id': 'm', 'family': 'fish_drama3', 'path': f'{H}/m/drama.gguf', 'task': 'clon', 'mode': 'offline', 'session_options': SESSION}
-    json.dump({'host': '127.0.0.1', 'port': PORT, 'backend': 'cpu', 'threads': os.cpu_count(), 'lazy_load': False, 'ui': False, 'models': [m]}, open(f'{W}/srv.json', 'w'))
-    cmd = [f'{H}/acpp/audiocpp_server', '--config', f'{W}/srv.json', '--no-ui']
-    if 'avx512' in open('/proc/cpuinfo').read(): cmd += ['--backend-impl', 'optimized_v1']
-    srv = subprocess.Popen(cmd, stdout=open(f'{W}/srv.log', 'a'), stderr=subprocess.STDOUT); open(f'{W}/srv.pid', 'w').write(str(srv.pid))
-    for _ in range(400):
-        if srv.poll() is not None: raise RuntimeError('server died: ' + open(f'{W}/srv.log').read()[-600:])
-        try: urllib.request.urlopen(URL + '/health', timeout=2); kind = k; return
-        except Exception: time.sleep(1)
-    raise RuntimeError('server did not start')
+# ------------------------------------------------------------------ model server
+_srv = None
 
 
-def gen(body):
-    r = urllib.request.Request(URL + '/v1/audio/speech', json.dumps({'model': 'm', 'response_format': 'wav', **body}).encode(), {'Content-Type': 'application/json'})
-    try: data = urllib.request.urlopen(r, timeout=1200).read()
-    except urllib.error.HTTPError as e: raise RuntimeError(e.read().decode()[:300])
-    a, sr = sf.read(io.BytesIO(data), dtype='float32')
-    return (a.mean(1) if a.ndim > 1 else a), sr
+def alive():
+    try: urllib.request.urlopen(URL + '/health', timeout=3); return True
+    except Exception: return False
 
 
-def wav(src, dst):
-    a, sr = sf.read(io.BytesIO(open(src, 'rb').read()), dtype='float32'); sf.write(dst, a, sr, subtype='PCM_16'); return a, sr
-
-
-REFS = {}
-def ref(v):
-    if v not in REFS:
-        p = f'{W}/refs/{v}.wav'; a, sr = wav(f'{Q}/refs/{v}.flac', p)
-        REFS[v] = dict(json.load(open(f'{Q}/refs/refs.json'))[v], path=p, secs=len(a) / sr, vp=L.voiceprint(L.rs(a, sr)))
-    return REFS[v]
-
-
-def flac(a, sr):
-    b = io.BytesIO(); sf.write(b, np.clip(a, -1, 1), sr, format='FLAC', subtype='PCM_16'); return b.getvalue()
-
-
-def save(phase, jid, audio, meta):
-    d = f'{Q}/out/{phase}'; os.makedirs(d, exist_ok=True)
-    if audio is not None: put(f'{d}/{jid}.flac', flac(*audio))
-    put(f'{d}/{jid}.json', meta)
-
-
-def feeling(o, f, r):
-    """How well a take lands on its direction, roughly -1.5..1.2.
-    f.aro and f.val are shifts from the speaker's resting voice. Falling short costs more than going too far."""
-    if not f or not o.get('speech'): return 0.0
-
-    def off(k, mid, trust):
-        rest = mid + trust * (r.get(k, mid) - mid); want = f.get(k, 0); e = o[k] - (rest + want)
-        return abs(e) * (0.3 if abs(want) > 0.03 and e * want > 0 else 1.0 if abs(want) > 0.03 else 0.5)
-    s = -min(1.0, max(0, off('aro', 0.48, 0.6) - 0.03) * 4) - f.get('vw', 0.6) * min(1.0, max(0, off('val', 0.42, 0.25) - 0.04) * 3)
-    if f.get('emo'): s += 0.4 * min(1, sum(o['emo'].get(e, 0) for e in f['emo']))
-    if f.get('avoid'): s -= 0.25 * min(1, sum(o['emo'].get(e, 0) for e in f['avoid']))
-    s += f.get('live', 0.3) * min(o['rng'], 12) / 12
-    return s * f.get('w', 1.0)
-
-
-def score(o, j, r):
-    sp, w = o['speech'], j['words']
-    if sp < 0.15: return -99, False, 'silent'
-    need = j.get('need', 0.6 if w <= 2 else 0.75 if w <= 4 else 0.86)
-    ratio = (sp - o['idle']) / j['exp']
-    tiny, hot = sp < 1.6, j.get('hot')
-    simmin = j.get('simmin', 0.0 if tiny else 0.2 if sp < 3 or hot else 0.32)
-    mosmin = j.get('mosmin', 0.0 if tiny else 2.0 if sp < 3 or hot else 2.8)
-    drift = 12 * math.log2(o['f0'] / r['f0']) if o['f0'] and r.get('f0') else 0
-    why = [n for n, bad in (('words', o['acc'] < need or o['lost'] > j.get('lost', 12)), ('length', not 0.5 <= ratio <= (3.2 if w <= 3 else 2.1)),
-                            ('pause', o['gap'] > 5), ('voice', o['sim'] < simmin or (not hot and not tiny and abs(drift) > 11)),
-                            ('quality', o['mos'] < mosmin), ('cutoff', o.get('capped'))) if bad]
-    o['feel'] = round(feeling(o, j.get('feel'), r), 3)
-    s = 6 * o['acc'] + 0.4 * min(o['mos'], 4.3) + 1.8 * min(o['sim'], 0.72) + o['feel']
-    s -= max(0, ratio - 1.5) * 2 + max(0, 0.65 - ratio) * 4 + max(0, o['gap'] - 1.3) * 0.5 + (3 if o.get('capped') else 0)
-    if not hot: s -= 0.1 * max(0, abs(drift) - 6)
-    return round(s, 3), not why, ','.join(why)
-
-
-def trim(a, sr, o, pre=0.08, post=0.2):
-    return a[max(0, int((o['t0'] - pre) * sr)):int((o['t1'] + post) * sr)] if o['speech'] else a
-
-
-def cast(phase, j):
-    start('cast'); t0 = time.time()
-    a, sr = gen({'input': j['text'], 'instruct': j['design'], 'language': 'English', 'seed': j['seed'], 'max_tokens': 320, **j.get('opt', {})})
-    o = L.listen(L.rs(a, sr), [j['text']], keep=True); o['wall'] = round(time.time() - t0, 1)
-    log(j['id'], f"acc={o['acc']} mos={o['mos']} f0={o['f0']} aro={o['aro']} {o['speech']}s in {o['wall']}s")
-    save(phase, j['id'], (trim(a, sr, o), sr), o)
-
-
-def line(phase, j):
-    start('drama'); r = ref(j['voice'])
-    cap = int(min(900, 1500 - r['secs'] * 21.5, (j['exp'] * 2.4 + 3) * 21.5)); takes, audio, prints = [], {}, {}
-    for i, t in enumerate(j['takes']):
-        good = [x for x in takes if x['ok']]
-        if good and (i >= j.get('min', 1) or max(x['feel'] for x in good) >= j.get('sure', 9)) and (max(x['feel'] for x in good) >= j.get('floor', -9) or i >= j.get('min', 1) + j.get('extra', 1)): break
-        t0 = time.time(); c = ref(t['ref']) if t.get('ref') else r
-        opt = {'max_tokens': cap, 'text_chunk_size': 700, **t.get('opt', {})}
-        if t.get('prev'):
-            wav(f"{Q}/out/{t['prev']['f']}", f'{W}/prev.wav')
-            opt['previous_takes'] = json.dumps([{'text': t['prev']['text'], 'audio_path': f'{W}/prev.wav'}])
-        try: a, sr = gen({'input': t['text'], 'voice_ref': c['path'], 'reference_text': c['text'], 'seed': t['seed'], 'options': opt})
-        except Exception as e:
-            log('failed', j['id'], e); takes.append({'i': i, 'ok': False, 'score': -100, 'err': str(e)[:200]})
-            if srv.poll() is not None: start('drama')
-            continue
-        o = L.listen(L.rs(a, sr), j['want'], r['vp'], keep=True)
-        prints[i] = o.pop('vp', None)
-        o['capped'] = o['dur'] * 21.5 > cap - 4; o['feel'] = -9
-        o['score'], o['ok'], o['why'] = score(o, j, r); o['score'] += t.get('bias', 0)
-        o['i'] = i; o['wall'] = round(time.time() - t0, 1)
-        takes.append(o); audio[i] = (trim(a, sr, o), sr)
-        log(j['id'], i, f"acc={o['acc']} sim={o['sim']} mos={o['mos']} aro={o['aro']} feel={o['feel']} {o['speech']}/{j['exp']}s {o['why'] or 'ok'} in {o['wall']}s")
-    if not audio:
-        if len(takes) > 1 and not any('no audio' in x['err'].lower() for x in takes): raise RuntimeError(takes[0]['err'])
-        return save(phase, j['id'], None, {'takes': takes, 'best': None, 'w': ME})
-    b = max((x for x in takes if x['i'] in audio), key=lambda x: (x['ok'], x['score']))
-    if j.get('all'):
-        os.makedirs(f'{Q}/out/{phase}', exist_ok=True)
-        for i, au in audio.items():
-            if i != b['i']: put(f"{Q}/out/{phase}/{j['id']}.t{i}.flac", flac(*au))
-    save(phase, j['id'], audio[b['i']], {'takes': takes, 'best': b['i'], 'w': ME, 'vp': prints[b['i']]})
-
-
-def version(d):
-    try: return hashlib.sha1(b''.join(open(f'{d}/{f}', 'rb').read() for f in ('listen.py', 'studio.py'))).hexdigest()
+def running():
+    try: return json.load(open(W + '/srv.json'))['models'][0]['family'] if alive() else None
     except Exception: return None
 
 
-MINE = version(os.path.dirname(os.path.abspath(__file__)))
-def stale():
-    v = version(f'{Q}/kit'); return v is not None and v != MINE
+def stop():
+    global _srv
+    try:
+        pid = int(open(W + '/srv.pid').read())
+        if pid > 1 and b'audiocpp_server' in open(f'/proc/{pid}/cmdline', 'rb').read():
+            os.kill(pid, signal.SIGTERM)
+            for _ in range(40):
+                if (_srv and _srv.poll() is not None) or not os.path.exists(f'/proc/{pid}'): break
+                time.sleep(0.5)
+            else: os.kill(pid, signal.SIGKILL); time.sleep(2)
+    except (OSError, ValueError): pass
+    _srv = None
 
 
-def team():
-    """Workers heard from lately, and the jobs they hold."""
-    now, out, held = time.time(), {ME}, set()
-    for f in glob.glob(f'{Q}/status/*.json'):
-        w = os.path.basename(f)[:-5]
-        if w == ME: continue
-        try:
-            d = json.load(open(f))
-            if now - d['t'] < 600 and d.get('phase') not in ('stopped', 'error'):
-                out.add(w)
-                if d.get('job'): held.add((d['phase'], d['job']))
-        except Exception: pass
-    return sorted(out), held
+def start(kind):
+    global _srv
+    fam = 'fish_drama3' if kind == 'drama' else 'qwen3_tts'
+    if running() == fam: return
+    stop(); os.makedirs(W + '/cache', exist_ok=True)
+    m = {'id': 'm', 'family': fam, 'path': f'{H}/m/drama.gguf', 'task': 'clon', 'mode': 'offline', 'session_options': SESSION} if kind == 'drama' else \
+        {'id': 'm', 'family': fam, 'path': f'{H}/m/qwen.gguf', 'task': 'vdes', 'mode': 'offline'}
+    json.dump({'host': '127.0.0.1', 'port': PORT, 'backend': 'cpu', 'threads': os.cpu_count(), 'lazy_load': False, 'ui': False, 'models': [m]}, open(W + '/srv.json', 'w'))
+    cmd = [H + '/acpp/audiocpp_server', '--config', W + '/srv.json', '--no-ui', '--peak-policy', 'lookahead']
+    if 'avx512f' in open('/proc/cpuinfo').read(): cmd += ['--backend-impl', 'optimized_v1']
+    _srv = subprocess.Popen(cmd, stdout=open(W + '/srv.log', 'a'), stderr=subprocess.STDOUT, start_new_session=True)
+    open(W + '/srv.pid', 'w').write(str(_srv.pid))
+    for _ in range(600):
+        if _srv.poll() is not None: raise RuntimeError('server died: ' + open(W + '/srv.log').read()[-800:])
+        if alive(): return
+        time.sleep(1)
+    raise RuntimeError('server did not start')
 
 
-def main():
-    os.makedirs(f'{Q}/status', exist_ok=True); status(phase='ready')
-    idle = done = 0; failed = set(); cache = {}
-    stop = lambda: os.path.exists(f'{Q}/STOP') or os.path.exists(f'{Q}/STOP.{ME}')
-    while not stop():
-        if stale(): halt(); sys.exit(3)
-        did = False
-        for pf in sorted(glob.glob(f'{Q}/jobs/*.json')):
-            phase = os.path.basename(pf)[:-5]
-            try:
-                mt = os.path.getmtime(pf)
-                if cache.get(pf, (0,))[0] != mt: cache[pf] = (mt, json.load(open(pf)))
-                jobs = cache[pf][1]
-            except Exception: continue
-            d = f'{Q}/out/{phase}'; have = set(os.listdir(d)) if os.path.isdir(d) else set()
-            todo = [j for j in jobs if j['id'] + '.json' not in have and (phase, j['id']) not in failed]
-            if not todo: continue
-            crew, held = team(); me = crew.index(ME); own = {}
+def gen(**body):
+    r = urllib.request.Request(URL + '/v1/audio/speech', json.dumps({'model': 'm', 'response_format': 'wav', **body}).encode(), {'Content-Type': 'application/json'})
+    try: data = urllib.request.urlopen(r, timeout=900).read()
+    except urllib.error.HTTPError as e: raise RuntimeError(f'{e.code} {e.read().decode(errors="replace")[:300]}')
+    x, sr = sf.read(io.BytesIO(data), dtype='float32')
+    return (x.mean(1) if x.ndim > 1 else x), sr
 
-            def owner(j):
-                b = j['w']
-                if b not in own: own[b] = max(crew, key=lambda w: zlib.crc32(f'{w}/{b}'.encode()))
-                return own[b]
-            todo = [j for j in todo if (phase, j['id']) not in held]
-            mine = [j for j in todo if owner(j) == ME]; order = mine
-            if not mine and todo:  # lend a hand from the far end of the busiest share
-                load = {}
-                for j in todo: load[owner(j)] = load.get(owner(j), 0) + 1
-                busy = sorted(load, key=lambda w: -load[w])
-                order = [j for j in todo if owner(j) == busy[me % min(4, len(busy))]][::-1]
+
+def wav(path, x, sr=44100):
+    sf.write(path, x, sr, subtype='PCM_16'); return path
+
+
+# ------------------------------------------------------------------ worker
+class Studio:
+    def __init__(s, q, name, kit=None):
+        s.q, s.name, s.kit = q, name, kit or os.path.dirname(os.path.abspath(__file__))
+        s.refs, s.done, s.failed, s.jobs = {}, 0, set(), {}
+        os.makedirs(W + '/refs', exist_ok=True); os.makedirs(q + '/status', exist_ok=True)
+
+    def status(s, **k):
+        try: put(f'{s.q}/status/{s.name}.json', json.dumps({'t': int(time.time()), 'done': s.done, **k}).encode())
+        except OSError: pass
+
+    def ref(s, v):
+        if v not in s.refs:
+            meta = json.load(open(f'{s.q}/refs/refs.json'))[v]
+            s.refs[v] = (wav(f'{W}/refs/{v}.wav', *sf.read(f'{s.q}/refs/{v}.flac', dtype='float32')), meta)
+        return s.refs[v]
+
+    def clip(s, c):
+        p = f"{W}/refs/{c['src'].replace('/', '_')}.{c.get('i', 0)}.wav"
+        if not os.path.exists(p):
+            meta, takes, _ = read(f"{s.q}/out/{c['src']}.zip"); wav(p, takes[c.get('i', 0)], meta['sr'])
+        return p
+
+    def cast(s, j, out):
+        start('cast')
+        x, sr = gen(input=j['text'], instruct=j['desc'], language='English', seed=j['seed'], max_tokens=int(len(j['text']) * 2 + 60))
+        r, e = ears.measure(x, sr, j['text'])
+        log(j['id'], f"f0 {r.get('f0')} mos {r.get('mos')} cer {r.get('cer')} {r['dur']}s")
+        save(out, {'id': j['id'], 'job': j, 'takes': [r]}, [x], [e], sr)
+
+    def line(s, j, out, phase):
+        import judge
+        start('drama'); path, ref = s.ref(j['voice'])
+        metas, auds, embs, errs = [], [], [], []
+        for i, t in enumerate(j['takes']):
+            if judge.enough(j, metas): break
+            text, prev = t['text'], None
+            good = [k for k, m in enumerate(metas) if m['ok']]
+            if t.get('prev'): prev = (s.clip(t['prev']), t['prev']['text'])
+            elif t.get('push') and good:
+                k = max(good, key=lambda k: metas[k]['score']); prev = (wav(W + '/prev.wav', auds[k]), metas[k]['said']); text = t['push']
+            elif t.get('more') and good: text = t['more']
+            opt = {'max_tokens': int(j['cap'] * FPS), 'text_chunk_size': 700, **t.get('opt', {})}
+            body = {'input': text, 'voice_ref': path, 'reference_text': ref['text'], 'seed': t['seed'], 'options': opt}
+            if prev: opt['previous_takes'] = json.dumps([{'text': prev[1], 'audio_path': prev[0]}])
+            if t.get('also'):
+                del body['voice_ref'], body['reference_text']; body['input'] = '<|speaker:0|> ' + text
+                opt['multi_reference_cond'] = json.dumps([{'text': '<|speaker:0|> ' + ref['text'], 'audio_path': path},
+                                                          {'text': '<|speaker:0|> ' + t['also']['text'], 'audio_path': s.clip(t['also'])}])
             t0 = time.time()
-            for k, j in enumerate(order):
-                if stop(): break
-                if k and (time.time() - t0 > 120 or (glob.glob(f'{Q}/jobs/*.json') and min(glob.glob(f'{Q}/jobs/*.json')) < pf and k % 3 == 0)): break
-                if k and stale(): halt(); sys.exit(3)
-                if os.path.exists(f"{d}/{j['id']}.json"): continue
-                status(phase=phase, job=j['id'], done=done, left=len(mine) - k)
-                try: (cast if j.get('kind') == 'cast' else line)(phase, j); done += 1
-                except Exception:
-                    traceback.print_exc(); failed.add((phase, j['id']))
-                    if len(failed) > 8: status(phase='error', err=traceback.format_exc()[-600:]); halt(); sys.exit(4)
-                did = True
-                if not mine: break
-            if did: break
-        if did: idle = 0; continue
-        status(phase='idle', done=done); idle += 10; time.sleep(10)
-        if idle > IDLE: break
-    halt(); status(phase='stopped', done=done)
+            try: x, sr = gen(**body)
+            except Exception as e:
+                log('failed', j['id'], i, e); errs.append(str(e)[:200])
+                if not alive(): start('drama')
+                continue
+            wall = time.time() - t0
+            a, b, _ = ears.bounds(x, sr, rel=45, floor=-68)
+            cut = len(x) / sr > j['cap'] - 0.25 and (len(x) - b) / sr < 0.8
+            if b > a: x = x[max(0, a - sr // 10):b + sr // 4]
+            r, e = ears.measure(x, sr, j['want'])
+            r.update(i=i, said=text, wall=round(wall, 1), cut=bool(cut))
+            judge.rate(j, r, e, ref)
+            metas.append(r); auds.append(x); embs.append(e)
+            log(j['id'], i, f"{r['why'] or 'ok'} s{r['score']:.1f} cer{r.get('cer', 1):.2f} sim{r.get('sim', 0):.2f} mos{r.get('mos', 0):.1f} feel{r.get('feel', 0):+.2f} "
+                f"{r['dur']:.1f}/{j['exp']:.1f}s in {wall:.0f}s | {text}" + (f" => {r.get('heard')}" if r.get('cer', 1) > 0.06 else ''))
+            s.status(phase=phase, job=j['id'])
+        if not metas: raise RuntimeError(f"{j['id']}: no take recorded: {errs[-1:]}")
+        save(out, {'id': j['id'], 'w': s.name, 'takes': metas, **({'errs': errs} if errs else {})}, auds, embs)
+
+    def stamp(s):
+        try: return hashlib.sha1(b''.join(open(f, 'rb').read() for f in sorted([f'{s.kit}/{n}.py' for n in ('batch', 'ears', 'judge', 'studio')]))).hexdigest()
+        except OSError: return None
+
+    def peers(s):
+        live = {}
+        for f in glob.glob(s.q + '/status/*.json'):
+            try:
+                st = json.load(open(f))
+                if time.time() - st['t'] < STALE and st.get('phase') != 'stopped': live[os.path.basename(f)[:-5]] = st
+            except (OSError, ValueError, KeyError): pass
+        live.setdefault(s.name, {})
+        return live
+
+    def phase(s, f):
+        m = os.path.getmtime(f)
+        if s.jobs.get(f, (0,))[0] != m: s.jobs[f] = (m, json.load(open(f)))
+        return s.jobs[f][1]
+
+    def choose(s, last):
+        """The next job: earliest phase first, staying with the voice whose reference is loaded."""
+        live = s.peers(); names = sorted(live); me = names.index(s.name)
+        held = {(p.get('phase'), p.get('job')) for n, p in live.items() if n != s.name}
+        for f in sorted(glob.glob(s.q + '/jobs/*.json')):
+            ph = os.path.basename(f)[:-5]
+            if os.environ.get('STUDIO_CAST') and not ph.startswith('a'): continue
+            try: jobs = s.phase(f)
+            except (OSError, ValueError): continue
+            d = f'{s.q}/out/{ph}'; have = set(os.listdir(d)) if os.path.isdir(d) else set()
+            todo = [j for j in jobs if j['id'] + '.zip' not in have and (ph, j['id']) not in held and (ph, j['id']) not in s.failed]
+            if not todo: continue
+            grp = lambda j: j.get('grp', j.get('voice', j['id']))
+            mine = [j for j in todo if zlib.crc32(grp(j).encode()) % len(names) == me]
+            same = [j for j in (mine or todo) if last and grp(j) == last]
+            if mine: return ph, (same or mine)[0]
+            if same: return ph, same[-1]
+            size = {}   # nothing of my own: help with the largest group left, from its far end
+            for j in todo: size[grp(j)] = size.get(grp(j), 0) + 1
+            big = sorted(size, key=lambda g: -size[g]); g = big[me % min(3, len(big))]
+            return ph, [j for j in todo if grp(j) == g][-1]
+        return None, None
+
+    def run(s):
+        st, idle, last, errs = s.stamp(), 0, None, 0
+        while not os.path.exists(s.q + '/STOP'):
+            now = s.stamp()
+            if now and st and now != st: log('kit changed'); return 3
+            ph, j = s.choose(last)
+            if not j:
+                if os.environ.get('STUDIO_CAST'): break
+                s.status(phase='idle'); time.sleep(10); idle += 10
+                if idle > IDLE: break
+                continue
+            idle = 0; d = f'{s.q}/out/{ph}'; os.makedirs(d, exist_ok=True); out = f"{d}/{j['id']}.zip"
+            s.status(phase=ph, job=j['id'])
+            if os.path.exists(out): continue
+            try:
+                s.cast(j, out) if j.get('kind') == 'cast' else s.line(j, out, ph)
+                s.done += 1; last = j.get('grp', j.get('voice')); errs = 0
+            except Exception:
+                traceback.print_exc(); s.failed.add((ph, j['id'])); errs += 1
+                if errs > 4: s.status(phase='error', err=traceback.format_exc()[-800:]); stop(); return 4
+        stop(); s.status(phase='stopped')
+        return 0
 
 
-if __name__ == '__main__': main()
+if __name__ == '__main__':
+    sys.exit(Studio(*sys.argv[1:4]).run())

@@ -1,7 +1,7 @@
 # Sound
 
 Voices: built with Fish Audio. All voices are original synthetic performances by Fish Audio Drama 3
-(https://huggingface.co/fishaudio/drama-3, drama3-small build), run through audio.cpp (https://github.com/0xShug0/audio.cpp).
+(https://huggingface.co/fishaudio/drama-3, pruned 4-bit build of the V2 checkpoint), run through audio.cpp (https://github.com/0xShug0/audio.cpp).
 These Fish Audio Materials are licensed under the Fish Audio Community License, Version 1.0. Copyright © 39 AI, INC. All Rights Reserved.
 Each character's reference voice was designed from a text description with Qwen3-TTS VoiceDesign (Apache-2.0).
 

@@ -1,25 +1,27 @@
-"""Queues the chapters' dialogue for studio.py, reviews the takes and packs them into the game.
+"""Directs the chapters' dialogue for Fish Audio Drama 3, queues it, reviews the takes and packs them into the game.
 
   python produce.py plan
-  python produce.py record PHASE [chapters,voices]
-  python produce.py watch            queue each chapter as its lines are exported
-  python produce.py review
-  python produce.py retake PHASE [limit] [reasons]
+  python produce.py record PHASE [chapters,voices] [most]
+  python produce.py watch [settle]        queue each chapter as its lines are exported
+  python produce.py review [all]
+  python produce.py retake PHASE [limit] [round] [feel]
+  python produce.py status
   python produce.py pack [chapters]
 
-QUEUE is the shared recording queue. LINES is a folder of <chapter>.json exported by ../tools/lines.mjs;
-without it the lines come from the finished chapters in this checkout.
+QUEUE is the shared recording queue (see studio.py and batch.py). LINES is a folder of <chapter>.json exported
+by ../tools/lines.mjs; without it the lines come from the finished chapters in this checkout.
 """
-import glob, json, math, os, re, struct, subprocess, sys, time, zlib
+import collections, glob, json, os, re, struct, subprocess, sys, time, zlib
 from concurrent.futures import ThreadPoolExecutor
 from num2words import num2words
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from moods import MOODS, HOT, HUSHED, COMIC, LEVEL
+from moods import MOODS, RAW, CLEAR, AIRY, LEVEL, HUSHED
 
 Q = os.environ.get('QUEUE', 'queue')
 LINES = os.environ.get('LINES', '')
+PICKS = os.path.join(HERE, 'picks.json')   # by hand: {key: {"take": "phase:i", "tol": 0.3, "heard": [accepted spelling], "say": prompt}}
 GAME = os.path.normpath(os.path.join(HERE, '../../../games/big-lebowski'))
 NAMES = {'Jesus Quintana': 'Hay-soos Keentana', 'the Jesus': 'the Hay-soos', 'The Jesus': 'The Hay-soos', 'with Jesus': 'with Hay-soos',
          'Uli': 'Oolie', 'Kieffer': 'Keefer', 'Kiefer': 'Keefer', 'Da Fino': 'Dah Feeno', 'DaFino': 'Dah Feeno', 'Dafino': 'Dah Feeno',
@@ -29,7 +31,8 @@ NAMES = {'Jesus Quintana': 'Hay-soos Keentana', 'the Jesus': 'the Hay-soos', 'Th
          'Franziska': 'Frantsiska', 'Rolvaag': 'Rollvog', 'Vidal': 'Veedal', 'In-N-Out': 'In and Out', 'Dak To': 'Dak Toe',
          'L.A.': 'L A', 'LA': 'L A', 'LAPD': 'L A P D', 'TV': 'T V', 'VCR': 'V C R', 'VHS': 'V H S', 'DMV': 'D M V', 'P.I.': 'P I', 'UCLA': 'U C L A',
          'Khe Sanh': 'Kay Sahn', 'Achtung': 'Ahktoong', 'Wunderbar': 'Voonderbar', 'Ia Drang': 'Eeah Drang',
-         'a.m.': 'A M', 'p.m.': 'P M', 'O.K.': 'okay', 'OK': 'okay', 'Esq.': 'Esquire', 'Jr.': 'Junior', 'Sr.': 'Senior'}
+         'Knudsens': 'Kanootsens', 'Knudsen': 'Kanootsen', 'shamus': 'shaymus', 'Seamus': 'Shaymus', 'Erev': 'Ehrev', 'Duderino': 'Dooderino',
+         'bona fide': 'bona fied', 'Elfranco': 'El Franco', 'a.m.': 'A M', 'p.m.': 'P M', 'O.K.': 'okay', 'OK': 'okay', 'Esq.': 'Esquire', 'Jr.': 'Junior', 'Sr.': 'Senior'}
 NAMES = {k: v for k, v in NAMES.items() if k != v}
 RX = re.compile(r'(?<![\w])(' + '|'.join(re.escape(k) for k in sorted(NAMES, key=len, reverse=True)) + r')(?![\w])')
 # A standing note that keeps a manner or an accent from drifting.
@@ -70,7 +73,8 @@ def plain(t):
     t = re.sub(r'\s*(—|–|--)\s*$', '--', t)
     t = re.sub(r'\s*(—|–)\s*', '-- ', t)
     t = re.sub(r'\s+', ' ', t).strip()
-    t = re.sub(r'^\.\.\.\s*(\w?)', lambda m: m[1].upper(), t); t = re.sub(r'\s\.\.\.\s', ' ', t)
+    t = re.sub(r'(^|\s)\.\.\.\s*(\w?)', lambda m: m[1] + m[2].upper(), t)
+    t = re.sub(r'(\w)\1{3,}', r'\1\1\1', t); t = re.sub(r'\s\.\.\.\s', ' ', t)
     if t and t[-1] not in '.!?-\'': t = t.rstrip(',;:') + '.'
     return t
 
@@ -82,7 +86,8 @@ def respell(m):
 
 def spoken(t, role=''):
     t = RX.sub(respell, t.replace('’', "'"))
-    if role == 'quintana': t = re.sub(r'\bJesus\b', 'Hay-soos', t)
+    # in this script the name only ever means Quintana
+    t = re.sub(r'\bJesus\b', 'Hay-soos', t)
     return plain(t)
 
 
@@ -104,11 +109,10 @@ def prepare(l, c):
         return m[1] + ', '
     note = re.sub(r'[\[(]([^\]\)]*)[\])]', take, note)
     note = re.sub(r'[\[\]{}<>]', '', note).strip(' ,;.')
-    m = MOODS[l['mood']]
     if l['mood'] == 'laugh' and not ev: ev = ['laughs']
     if l['mood'] == 'groan' and not ev: ev = ['groans']
-    return dict(l, ch=c['id'], id=f"{c['id']}.{l['block']}", voice=l['role'], dir=note or m['plain'], ev=ev[:1],
-                say=spoken(l['text'], l['role']), shown=plain(l['text']))
+    say = spoken(l['text'], l['role'])
+    return dict(l, ch=c['id'], id=f"{c['id']}.{l['block']}", voice=l['role'], dir=note, ev=ev[:1], say=say, shown=plain(l['text']), cut=say.endswith('--'))
 
 
 def plan(unique=True):
@@ -121,201 +125,300 @@ def plan(unique=True):
     return out
 
 
-FEEL = {'joy': 'overjoyed', 'awe': 'awestruck', 'surprise': 'surprised', 'menace': 'menacing', 'contempt': 'contemptuous', 'fear': 'frightened',
-        'panic': 'panicking', 'grief': 'grief-stricken', 'pain': 'in pain', 'laugh': 'laughing', 'shout': 'shouting', 'groan': 'groaning',
-        'smile': 'smiling', 'folksy': 'folksy storytelling'}
+# ---------------------------------------------------------------- direction
+TAME = [(r'(?i)\b(shriek|screech)\w*', 'crying out'), (r'(?i)\bscream\w*', 'calling out'), (r'(?i)\b(bellow|roar|holler)\w*', 'calling loudly'),
+        (r'(?i)\bhysteric\w*', 'frantic'), (r'(?i)\b(shout|yell)\w*', 'calling out'), (r'(?i)\bwail\w*', 'lamenting'), (r'(?i)\bexplosive\b', 'forceful')]
+SENT = re.compile(r'(?<=[.!?])\s+(?=[A-Z"])')
+LOW = ', keeping the voice low and grounded'
+CALM = {'temperature': 0.85, 'top_p': 0.85}
+SUNG = r'\b(half singing|singing along|singing to|sings|crooning|sung)\b'
 
 
-def script(l, d=None, turns=True):
-    d = d or l['dir']
-    # Many directions describe blocking. Name the feeling too, so the actor always has it.
-    if d == l['dir'] and d != MOODS[l['mood']]['plain'] and l['mood'] not in ('calm', 'whisper'): d = f"{FEEL.get(l['mood'], l['mood'])}, {d}"
-    if l['mood'] == 'whisper' and 'whisper' not in d: d = 'whispering quietly, ' + d
-    if l['voice'] in MANNER and l['mood'] not in HOT and MOODS[l['mood']]['aro'] < 0.1: d = f"{MANNER[l['voice']]}, {d}"
-    if l['voice'] in PERSONA: d = f"{PERSONA[l['voice']]}, {d}"
-    ev = ''.join(f'[{e}] ' for e in l['ev']) if turns else ''
-    body = f"<whisper>{l['say']}</whisper>" if l['mood'] == 'whisper' and turns else l['say']
-    return f'[{d}] {ev}{body}'
+ANCHOR = {'menace': 'menacing', 'flustered': 'flustered', 'whisper': 'whispering', 'shout': 'calling out loudly', 'laugh': 'laughing', 'pain': 'in pain', 'groan': 'groaning'}
 
 
-def target(l):
-    a = MOODS[l['mood']]['aro']
-    if a > 0 and re.search(HUSHED, l['dir'], re.I) and not re.search(r'fierce|fury|rage|urgent|bellow|shout', l['dir']): a = min(a, 0.08 if l['mood'] in HOT else 0.02)
-    return round(a * (0.8 if l['voice'] == 'stranger' else 1), 3)
+def tame(n):
+    for a, b in TAME: n = re.sub(a, b, n)
+    return n
 
 
-def seconds(l):
-    t = l['say']; m = MOODS[l['mood']]
-    stops = max(0, len(re.findall(r'[.!?]+(?:\s|$)', t)) - 1)
-    s = (0.2 + len(t) / 15.5 + 0.3 * stops + 0.12 * len(re.findall(r'[,;:]|--', t))) / (m['pace'] * PACE.get(l['voice'], 1))
-    return round(max(0.7, s) + (0.7 if l['ev'] else 0), 2)
+def soften(t): return re.sub(r'\?!|!\?', '?', t).replace('!', '.')
+def named(note, m): return any(c in note.lower() for c in m['cues'].split())
+def join(*p): return ', '.join(x for x in p if x)
 
 
-def job(l, jid=None, takes=None, **kw):
-    m = MOODS[l['mood']]; say = l['say']; words = len(say.split())
-    names = sum(len(n) for n in RX.findall(l['text']))
-    need = (0.6 if words <= 2 else 0.75 if words <= 4 else 0.86) - min(0.35, names / max(1, len(say)) * 0.6)
-    if l['voice'] in ('uli', 'kiefer', 'franz', 'franziska'): need -= 0.06
-    feel = dict(aro=target(l), val=round(m['val'] * (0.8 if l['voice'] == 'stranger' else 1), 3), emo=m['emo'], avoid=m['avoid'], live=0.1 if l['mood'] in LEVEL else 0.3)
-    if l['mood'] in HOT: feel['vw'] = 0.25
-    jid = jid or l['key']; seed = zlib.crc32(jid.encode()) % 100000
-    both = f"{m['plain']}, {l['dir']}" if l['dir'] != m['plain'] else m['plain']
-    push = dict(text=script(l, both), seed=seed + 1)
-    j = dict(id=jid, key=l['key'], voice=l['voice'], want=list(dict.fromkeys([say, l['shown']])), words=words, need=round(max(0.45, need), 2),
-             exp=seconds(l), feel=feel, hot=l['mood'] in HOT,
-             takes=takes or [dict(text=script(l), seed=seed), dict(text=script(l), seed=seed + 1, opt={'temperature': 0.9}),
-                             dict(text=script(l, both, False), seed=seed + 2, opt={'temperature': 0.85, 'top_p': 0.85}),
-                             dict(text=script(l, m['plain'], False), seed=seed + 3, opt={'temperature': 0.75, 'top_p': 0.8})])
-    if not takes:
-        heat = abs(feel['aro'])
-        if l['mood'] in HOT and heat >= 0.1:
-            j.update(min=2, sure=0.8, floor=-0.1, extra=1); feel['w'] = 2.0; j['takes'][1] = push
-            j['takes'][2] = dict(text=script(l, f"intensely, {m['plain']}", False), seed=seed + 2)
-        elif l['mood'] in COMIC or l.get('how') in ('cue', 'cut'): j.update(floor=-0.1, extra=1); feel['w'] = 1.6; j['takes'][1] = push
-        elif heat >= 0.09: j.update(floor=-0.25, extra=1); feel['w'] = 1.5; j['takes'][1] = push
-    if names: j['lost'] = 12 + min(10, names // 2)
-    if l['ev']: j['lost'] = max(j.get('lost', 12), 16)
-    if l['mood'] == 'whisper' or re.search('whisper|hiss', l['dir']): j.update(mosmin=1.8, simmin=0.1)
-    if re.search(r'\b(sing|singing|sung|humming|mumbling an old)', l['dir']): j.update(mosmin=2.0, simmin=0.15, need=min(j['need'], 0.7))
-    j.update(kw)
+def lead(l, note=None):
+    """The direction for the first take: the written note, anchored to its mood."""
+    m, note = MOODS[l['mood']], l['dir'] if note is None else note
+    anchor = ANCHOR.get(l['mood']) or m['say'].split(' and ')[0].split(',')[0]
+    if not note: s = m['say']
+    elif named(note, m) or l['mood'] == 'calm': s = note
+    else: s = f'{anchor}, {note}'
+    if l['voice'] in MANNER and len(s) < 90 and 'drawl' not in s and m['heat'] == 1 and l['mood'] not in ('grief', 'sad', 'tender', 'whisper'): s = join(s, MANNER[l['voice']])
+    return tame(s) if l['mood'] == 'shout' else s
+
+
+def voice(l, s): return join(s, PERSONA.get(l['voice']))
+
+
+def turned(l, body):
+    """'first, then second' changes delivery partway through the line."""
+    parts = re.split(r',? then ', l['dir'], maxsplit=1); sents = SENT.split(body)
+    if len(parts) != 2 or len(sents) < 2 or len(parts[1]) < 4: return None
+    k = len(sents) - 1 if len(sents) > 2 and len(sents[-1]) > 12 else max(1, len(sents) // 2)
+    return f"[{voice(l, lead(l, parts[0]))}] {' '.join(sents[:k])} [{parts[1]}] {' '.join(sents[k:])}"
+
+
+def job(l, rnd=0):
+    mood, v = l['mood'], l['voice']; m = MOODS[mood]
+    seed = zlib.crc32(l['key'].encode()) % 100000 + rnd * 1000
+    text = re.sub(r'--$', '...', l['say']); words = len(text.split())
+    body = ''.join(f'[{e}] ' for e in l['ev']) + text
+    narr = v == 'stranger'; whis = mood == 'whisper'; sung = bool(re.search(SUNG, l['dir']))
+    hush = bool(re.search(HUSHED, l['dir'], re.I)) and not re.search(r'fierce|fury|rage|urgent|bellow|shout|loud', l['dir'])
+    key = l.get('how') in ('cue', 'cut')
+    g = 0.8 if narr else 1.0
+    prof = {a: round(x * g, 2) for a, x in m['prof'].items()}; st = m['st'] * g
+    if hush and prof.get('aro', 0) > 0: prof['aro'] = round(prof['aro'] * 0.5, 2); st = min(st, 1.5)
+    if 'laughs' in l['ev'] or 'chuckles' in l['ev']: prof['amuse'] = max(prof.get('amuse', 0), 1.0)
+    stops = len(re.findall(r'[.?!;:]+\s', text)) + text.count('...')
+    exp = (0.3 + len(text) / 15) / (m['pace'] * PACE.get(v, 1)) + 0.25 * stops + (0.8 if l['ev'] else 0)
+    d0 = voice(l, lead(l)); first = turned(l, body) or f'[{d0}] {body}'
+    P = lambda s, t=text: f'[{voice(l, s)}] {t}'
+    second = P(m['say'] if not l['dir'] or (named(l['dir'], m) and len(l['dir']) > 60) else join(m['say'], l['dir']), body)
+    even = soften(text)
+    T = lambda t, i, **k: dict(text=t, seed=seed + i, **k)
+    j = dict(id=l['key'], voice=v, emo=mood, want=list(dict.fromkeys([text, l['shown']])), plain=text, min=2, prof=prof, exp=round(exp, 2),
+             cap=round(min(40, exp * 2.2 + 3), 1), words=words, st=round(st, 1), raw=mood in RAW, whis=whis, live=mood not in LEVEL,
+             gap=1.8 if mood in ('grief', 'sad', 'pain', 'weary', 'dazed', 'mellow', 'folksy') or '...' in text or re.search(r'\bslow', l['dir']) else 1.3)
+    if narr: j['narr'] = 1
+    heat = m['heat']
+    if heat == 1 and '!' in text and not whis and mood not in LEVEL and m['prof'].get('aro', 0) >= -0.3 and mood not in ('mellow', 'weary', 'dazed'): heat = 0.85
+    if hush and heat < 1: heat = min(0.88, heat + 0.1)
+    if whis:
+        j['takes'] = [T(f'[{d0}] <whisper>{text}</whisper>', 0), T(f'[{d0}] {text}', 1), T(P('hushed, low and confidential'), 2),
+                      T(P(m['say'], f'<whisper>{text}</whisper>'), 3, opt=CALM)]
+    elif heat < 1 and not sung:
+        r1 = round(min(0.9, heat), 2); r3 = round(max(0.42, heat - 0.2), 2)
+        held = f'[{tame(d0)}{LOW}] {soften(body)}'
+        j.update(plain=even, hot=1, start=1.0 if heat < 0.75 else 0.6,
+                 rungs=[{'text': first}, {'text': first, 'mix': r1}, {'text': held}, {'text': f'[{d0}] {body}', 'mix': r3}, {'text': P(m['soft'] + LOW, even), 'mix': 0.6}])
+        j['takes'] = [T(first, 0, step=0), T(held, 1, step=1), T(held, 2, step='fix'), T(held, 3, step='fix'),
+                      T(P(m['soft'], even), 4, opt=CALM, mix=0.6), T(P(m['soft'] + LOW, even), 5, **{'if': 'last'}, opt={'temperature': 0.8, 'top_p': 0.8})]
+    else:
+        j['takes'] = [T(first, 0), T(second, 1), T(P(m['strong'], body), 2, **{'if': 'good'}), T(f'[{d0}{LOW}] {even}', 3, **{'if': 'soft'}),
+                      T(f'[{d0}] {text}', 4, opt=CALM), T(P(m['soft'], even), 5, **{'if': 'soft'}, opt=CALM),
+                      T(P(m['say']), 6, **{'if': 'last'}, opt={'temperature': 0.8, 'top_p': 0.8})]
+    if mood in AIRY: j['airy'] = 1
+    if l['ev']: j['event'] = 1
+    if key: j['keep'] = 4
+    if words > 2 and not whis and (mood in CLEAR or key): j['floor'] = 0.3 if key else 0.15
+    names = sum(len(n) for n in RX.findall(l['text'])) + (5 if 'Jesus' in l['text'] else 0)
+    tol = 0.1 if words > 5 else 0.16 if words > 3 else 0.3 if words > 1 else 0.5
+    if v in ('uli', 'kiefer', 'franz', 'franziska'): tol += 0.05; j['tol'] = round(tol, 2)
+    if names: j.update(tol=round(tol + min(0.3, names / max(1, len(text)) * 0.6), 2), lost=12 + min(10, names // 2))
+    if sung: j.update(tol=0.25, lost=16, simmin=0.15, mosmin=1.8, cap=round(min(40, exp * 3 + 4), 1), wild=1)
+    j['desc'] = f"A person speaking in a {m['say']} way. {l['dir']}."
+    hand = picks().get(l['key'], {})
+    if hand.get('heard'): j['want'] += hand['heard']
+    for k in ('tol', 'lost', 'simmin', 'mosmin'):
+        if k in hand: j[k] = hand[k]
     return j
 
 
-def queue(phase, jobs, size=10):
+def again(l, j, good):
+    """Takes for a later round."""
+    m = MOODS[l['mood']]; seed = j['takes'][0]['seed']; text = re.sub(r'--$', '...', l['say'])
+    hand = picks().get(l['key'], {}).get('say')
+    if hand: return [{'text': hand, 'seed': seed + n} for n in range(3)]
+    if 'rungs' in j:
+        if not good: return j['takes']
+        return [{'text': j['takes'][0]['text'], 'seed': seed, 'step': -1}, {'text': j['takes'][0]['text'], 'seed': seed + 1, 'step': 0},
+                {'text': f"[{voice(l, m['strong'])}] {text}", 'seed': seed + 2, 'mix': round(min(0.9, m['heat'] + 0.1), 2)}]
+    if not good or j['whis']: return [t for t in j['takes'] if t.get('if') != 'good']
+    return [{'text': f"[{voice(l, m['strong'])}] {text}", 'seed': seed}, {'text': f"[{voice(l, join(m['strong'], l['dir']))}] {text}", 'seed': seed + 1},
+            {'text': f"[{voice(l, lead(l))}, more expressive] {text}", 'seed': seed + 2}]
+
+
+_picks = None
+def picks():
+    global _picks
+    if _picks is None: _picks = json.load(open(PICKS)) if os.path.exists(PICKS) else {}
+    return _picks
+
+
+# ---------------------------------------------------------------- queueing
+_mean = None
+def vectors(jobs):
+    global _mean
+    import ears
+    if _mean is None: _mean = ears.describe([f"A person speaking in a {m[k]} way. ." for m in MOODS.values() for k in ('say', 'strong')]).mean(0)
+    for j, t in zip(jobs, ears.describe([j['desc'] for j in jobs])): j['tvec'] = [round(float(v), 3) for v in t - _mean]
+    return jobs
+
+
+def queue(phase, jobs, vec=True):
+    import studio
     if not jobs: print(phase, 'nothing to queue'); return
-    runs = {}
-    for j in jobs: runs.setdefault(j['voice'], []).append(j)
-    blocks = []
-    for v, r in runs.items():
-        k = math.ceil(len(r) / size)
-        for b in range(k):
-            part = r[b * size:(b + 1) * size]
-            for j in part: j['w'] = f'{v}{b}'
-            blocks.append(((b + 0.5) / k, part))
-    jobs = [j for _, part in sorted(blocks, key=lambda x: x[0]) for j in part]
-    p = f'{Q}/jobs/{phase}.json'
-    json.dump(jobs, open(f'{Q}/{phase}.tmp', 'w')); os.replace(f'{Q}/{phase}.tmp', p)
-    print(phase, len(jobs), 'jobs,', round(sum(j['exp'] for j in jobs) / 60, 1), 'min of audio', flush=True)
+    seen = collections.Counter()
+    for j in jobs: j['grp'] = f"{j['voice']}-{seen[j['voice']] // 12}"; seen[j['voice']] += 1
+    os.makedirs(f'{Q}/jobs', exist_ok=True)
+    studio.put(f'{Q}/jobs/{phase}.json', json.dumps(vectors(jobs) if vec else jobs).encode())
+    print(phase, len(jobs), 'lines,', round(sum(j['exp'] * j['min'] for j in jobs) / 60, 1), 'min of speech', flush=True)
 
 
 def refs(): return json.load(open(f'{Q}/refs/refs.json'))
 
 
-def queued(): return {j['key'] for p in glob.glob(f'{Q}/jobs/*.json') for j in json.load(open(p)) if 'key' in j}
+def phases():
+    for f in sorted(glob.glob(f'{Q}/jobs/*.json')):
+        ph = os.path.basename(f)[:-5]
+        if ph.startswith('a'): continue
+        d = f'{Q}/out/{ph}'
+        yield ph, json.load(open(f)), (set(os.listdir(d)) if os.path.isdir(d) else set())
 
 
-def record(phase, f=''):
-    R = refs(); want = set(f.split(',')) if f else None; done = queued()
-    queue(phase, [job(l) for l in plan() if l['voice'] in R and l['key'] not in done and (not want or {l['ch'], l['voice']} & want)])
+def queued(): return {j['id'] for _, J, _ in phases() for j in J}
 
 
-def idle():
-    for f in glob.glob(f'{Q}/jobs/*.json'):
-        d = f'{Q}/out/{os.path.basename(f)[:-5]}'; have = set(os.listdir(d)) if os.path.isdir(d) else set()
-        if any(j['id'] + '.json' not in have for j in json.load(open(f))): return False
-    return True
+def record(phase, f='', most='0'):
+    R = refs(); want = set(f.split(',')) if f and f != '*' else None; done = queued()
+    L = [l for l in plan() if l['voice'] in R and l['key'] not in done and (not want or {l['ch'], l['voice'], l['mood']} & want)]
+    queue(phase, [job(l) for l in (L[:int(most)] if int(most) else L)])
+
+
+def idle(): return all(j['id'] + '.zip' in have for _, J, have in phases() for j in J)
 
 
 def watch(settle='120'):
     """Queues each exported chapter once its file has been left alone for a while."""
     while not os.path.exists(f'{Q}/STOP'):
         try:
-            import casting
-            if os.path.exists(f'{Q}/HOLD'): time.sleep(30); continue
-            casting.auto(Q)
+            if os.path.exists(f'{Q}/HOLD'): time.sleep(20); continue
             R, done = refs(), queued()
-            for f in sorted(glob.glob(f'{LINES}/*.json')):
-                if time.time() - os.path.getmtime(f) < float(settle): continue
-                c = json.load(open(f)); jobs = []
+            for c in chapters():
+                f = f"{LINES}/{c['id']}.json"
+                if LINES and time.time() - os.path.getmtime(f) < float(settle): continue
+                jobs = []
                 for l in c['lines']:
                     if l['key'] in done or l['role'] not in R or l['mood'] not in MOODS: continue
                     done.add(l['key']); jobs.append(job(prepare(l, c)))
-                if jobs: queue(f"b{c['n'] or 99:02d}-{c['id']}-{int(time.time())}", jobs)
-            # once everything queued is recorded, give failed takes another go
+                if jobs: queue(f"c{c['n'] or 99:02d}-{c['id']}-{int(time.time())}", jobs)
+            # once everything queued is recorded, give failed lines another go
             if not os.path.exists(f'{Q}/NORETAKE') and done and idle():
-                retake(f'r{int(time.time())}', '80', 'missing,words,length,pause,voice,quality,cutoff')
-        except Exception as e: print('watch:', e, flush=True)
+                n = len(glob.glob(f'{Q}/jobs/r*.json'))
+                if n < 2: retake(f'r{n + 1}', '120', str(n + 1))
+        except Exception as e: print('watch:', repr(e), flush=True)
         time.sleep(60)
 
 
-def results():
-    R = {}
-    for p in sorted(glob.glob(f'{Q}/jobs/*.json')):
-        d = f'{Q}/out/{os.path.basename(p)[:-5]}'
-        have = set(os.listdir(d)) if os.path.isdir(d) else set()
-        if not have: continue
-        for j in json.load(open(p)):
-            if 'key' in j and j['id'] + '.json' in have:
-                r = json.load(open(f"{d}/{j['id']}.json"))
-                t = next((t for t in r['takes'] if t['i'] == r['best']), None)
-                R.setdefault(j['key'], []).append((t, f"{d}/{j['id']}.flac"))
-    return R
-
-
-def best(c):
-    c = [x for x in c if x[0]]
-    return max(c, key=lambda x: (x[0]['ok'], x[0]['score'])) if c else (None, None)
-
-
-def weak(l, t, ref):
-    if not t: return 'missing'
-    if not t['ok']: return t['why']
-    want = target(l); rest = 0.48 + 0.6 * (ref['aro'] - 0.48)
-    if t['speech'] > 1.2 and abs(want) >= 0.1 and not any(t['emo'].get(e, 0) > 0.5 for e in MOODS[l['mood']]['emo']) and (t['aro'] - rest) / want < 0.25: return 'underplayed'
-    if t['speech'] > 3 and l['mood'] not in LEVEL and t['rng'] < 3.5: return 'monotone'
-    if t['speech'] > 3 and t['mos'] < (2.5 if l['mood'] in HOT else 3.2) and l['mood'] != 'whisper' and not re.search('whisper|hiss', l['dir']): return 'rough'
-    return ''
-
-
-def review(show=True):
-    R, F, out = results(), refs(), []
+# ---------------------------------------------------------------- choosing
+_seen = {}
+def gather():
+    """-> {key: (line, job, [(phase, index, take)])}, every take re-rated against its voice's usual delivery."""
+    import numpy as np, ears, judge, studio
+    R = refs(); tv, files = {}, collections.defaultdict(list)
+    for ph, J, have in phases():
+        for j in J:
+            if j.get('tvec'): tv[j['id']] = j['tvec']
+            if j['id'] + '.zip' in have: files[j['id']].append((ph, f"{Q}/out/{ph}/{j['id']}.zip"))
+    new = [f for fs in files.values() for _, f in fs if f not in _seen]
+    with ThreadPoolExecutor(16) as ex:
+        for f, r in zip(new, ex.map(lambda f: studio.read(f, audio=False), new)): _seen[f] = r
+    out, acc = {}, collections.defaultdict(list)
     for l in plan():
-        if l['key'] not in R: continue
-        t = best(R[l['key']])[0]; w = weak(l, t, F[l['voice']])
-        if w:
-            out.append((l, w, len(R[l['key']])))
-            if show: print(f"{l['id']:24} {l['voice']:9} {l['mood']:11} {w:12} " + (f"aro={t['aro']} sim={t['sim']} mos={t['mos']} | {l['text'][:60]} => {t['heard'][:60]}" if t else l['text'][:60]))
-    if show: print(len(out), 'weak of', len(R))
+        if l['key'] not in files or l['voice'] not in R: continue
+        j = job(l); j['tvec'] = tv.get(l['key']); j['first'] = j['takes'][0]['text']; out[l['key']] = (l, j, [])
+        for _, f in files[l['key']]:
+            meta, _, e = _seen[f]
+            for k, t in enumerate(meta['takes']):
+                if not t.get('silent') and t['dur'] > 1.5: acc[l['voice']].append((t['attr'], e[k]))
+    for v, xs in acc.items():
+        w = min(1, len(xs) / 12); r = R[v]
+        r['base'] = {h: (1 - w) * r['attr'][h] + w * float(np.mean([a[h] for a, _ in xs])) for h in r['attr']}
+        r['cmean'] = ((1 - w) * np.array(r['cmean']) + w * np.mean([e[192:] for _, e in xs], 0)).tolist()
+        if len(xs) >= 8: own = np.mean([e[:192] for _, e in xs], 0); r['own'] = own / np.linalg.norm(own)
+    for key, (l, j, takes) in out.items():
+        for ph, f in files[key]:
+            meta, _, e = _seen[f]
+            for k, t in enumerate(meta['takes']):
+                t = dict(t)
+                if not t.get('silent'): t['cer'], t['lost'] = ears.errors(j['want'], t['heard'])
+                takes.append((ph, k, judge.rate(j, t, e[k], R[l['voice']])))
     return out
 
 
-def retake(phase, limit='60', only=''):
-    W = [w for w in review(False) if w[2] < 3 and (not only or any(o in w[1] for o in only.split(',')))]
-    W.sort(key=lambda w: (w[1] in ('underplayed', 'monotone', 'rough'), -abs(MOODS[w[0]['mood']]['aro'])))
-    jobs = []
-    for l, w, n in W[:int(limit)]:
-        m = MOODS[l['mood']]; jid = f"{l['key']}r{n}"; s = zlib.crc32(jid.encode()) % 100000
-        strong = f"intensely, {l['dir']}" if w in ('underplayed', 'monotone') else l['dir']
-        j = job(l, jid, [dict(text=script(l, strong), seed=s), dict(text=script(l, f"{m['plain']}, {l['dir']}", False), seed=s + 1),
-                         dict(text=script(l, m['plain'], False), seed=s + 2, opt={'temperature': 0.85})], min=2)
-        j['feel']['w'] = 1.5; jobs.append(j)
-    queue(phase, jobs)
+def choose(key, takes):
+    want = picks().get(key, {}).get('take')
+    for t in takes:
+        if want == f'{t[0]}:{t[1]}': return t
+    return max(takes, key=lambda t: (t[2]['ok'], t[2]['score'])) if takes else None
+
+
+def review(show=''):
+    import numpy as np
+    G = gather(); rows = []
+    for key, (l, j, takes) in G.items():
+        t = choose(key, takes)
+        if not t: continue
+        r = t[2]; rows.append((l, r, len(takes)))
+        if show == 'all' or show == l['voice'] or show == l['ch'] or not r['ok']:
+            print(f"{'  ' if r['ok'] else '!!'} {key} {l['id']:22} {l['voice']:9} {l['mood']:11} [{t[0][:6]}:{t[1]}/{len(takes)}] cer{r.get('cer', 1):.2f} sim{r.get('sim', 0):.2f} mos{r.get('mos', 0):.1f} "
+                  f"feel{r.get('feel', 0):+.2f} {r['dur']:.1f}/{j['exp']:.1f}s st{r.get('dst', 0):+.0f} {r['why']} | {r.get('said', '')}" + (f" => {r.get('heard', '')}" if r.get('cer', 1) > 0.05 else ''))
+    if rows:
+        m = lambda k: np.mean([r.get(k, 0) for _, r, _ in rows])
+        print(f"{len(rows)} lines, {sum(not r['ok'] for _, r, _ in rows)} below target, {sum(n for *_, n in rows) / len(rows):.2f} takes kept each, "
+              f"cer {m('cer'):.3f}, mos {m('mos'):.2f}, sim {m('sim'):.2f}, feel {m('feel'):+.2f}, {sum(r['dur'] for _, r, _ in rows) / 60:.1f} min")
+        by = collections.defaultdict(list)
+        for l, r, _ in rows: by[l['voice']].append(r)
+        if show == 'voices':
+            for v, rs in sorted(by.items(), key=lambda x: -len(x[1])):
+                print(f"  {v:10} {len(rs):4} bad {sum(not r['ok'] for r in rs):3} " + ' '.join(f"{k} {np.mean([r.get(k, 0) for r in rs]):+.2f}" for k in ('sim', 'mos', 'feel', 'dst', 'q')))
+    return G
+
+
+def retake(phase, limit='120', rnd='1', feel='-0.2'):
+    G = gather(); need = []
+    for key, (l, j, takes) in G.items():
+        t = choose(key, takes)
+        if 'take' in picks().get(key, {}): continue
+        if not t or not t[2]['ok']: need.append((-9, key, t))
+        elif j['words'] > 2 and not j['whis'] and (l['mood'] in CLEAR or 'keep' in j) and t[2]['feel'] < float(feel): need.append((t[2]['feel'], key, t))
+    need.sort(key=lambda x: x[0]); jobs = []
+    for _, key, t in need[:int(limit)]:
+        l = G[key][0]; j = job(l, int(rnd)); j['tvec'] = G[key][1].get('tvec'); good = bool(t and t[2]['ok'])
+        j['takes'] = again(l, j, good); j.update(min=3 if good else 2, floor=-9)
+        if picks().get(key, {}).get('say'): j.pop('rungs', None)
+        jobs.append(j)
+    queue(phase, jobs, vec=False)
 
 
 def status():
-    R = results(); L = plan(False); by = {}
-    for l in L:
-        a = by.setdefault(l['ch'], [0, 0]); a[1] += 1; a[0] += bool(best(R.get(l['key'], []))[0])
-    for ch, (a, b) in by.items(): print(f'{ch:16} {a}/{b}')
-    print('total', sum(a for a, _ in by.values()), '/', len(L))
+    have = {j['id'] for _, J, h in phases() for j in J if j['id'] + '.zip' in h}; by = {}
+    for l in plan(False):
+        a = by.setdefault(l['ch'], [0, 0]); a[1] += 1; a[0] += l['key'] in have
+    print('  '.join(f'{ch} {a}/{b}' for ch, (a, b) in by.items()))
+    print('total', sum(a for a, _ in by.values()), '/', sum(b for _, b in by.values()))
+    for f in glob.glob(f'{Q}/status/*.json'):
+        d = json.load(open(f)); print(' ', os.path.basename(f)[:-5], int(time.time() - d['t']), 's ago', {k: v for k, v in d.items() if k not in ('t', 'held')}, len(d.get('held', [])), 'held')
 
 
 def pack(only=''):
-    import soundfile as sf, master
-    R = results(); out = os.path.join(GAME, 'assets/voice'); os.makedirs(out, exist_ok=True)
+    import master, studio
+    G = gather(); out = os.path.join(GAME, 'assets/voice'); os.makedirs(out, exist_ok=True)
     cache = os.environ.get('VOICE_CACHE', '/tmp/bl/voicecache'); os.makedirs(cache, exist_ok=True)
     want = set(only.split(',')) if only else None
 
     def one(l):
-        t, f = best(R.get(l['key'], []))
+        t = choose(l['key'], G[l['key']][2]) if l['key'] in G else None
         if not t: print('MISSING', l['id'], l['text'][:50]); return None
+        ph, k, r = t; cut = l['cut']
         fx = l.get('fx') or {'tv': 'tv', 'salnicker': 'tape', 'rolvaag': 'tape', 'stranger': 'narr'}.get(l['voice'], '')
         db = MOODS[l['mood']]['db'] * (0.6 if l['voice'] == 'stranger' else 1) + FX_DB.get(fx, 0)
-        cut = l['say'].endswith('--')
-        c = f"{cache}/{zlib.crc32(f'{f}|{fx}|{db}|{cut}'.encode()):08x}-{l['key']}"
+        c = f"{cache}/{zlib.crc32(f'{ph}|{k}|{fx}|{db}|{cut}'.encode()):08x}-{l['key']}"
         if os.path.exists(c + '.mp3'): return l, open(c + '.mp3', 'rb').read(), int(open(c + '.cs').read())
-        a, sr = sf.read(f, dtype='float32')
-        y = master.master(master.tidy(a, sr, cut, 1.4 if l['voice'] in ('dude', 'stranger') else 1.1), fx, ['cut'] if cut else [], db)
+        meta, takes, _ = studio.read(f"{Q}/out/{ph}/{l['key']}.zip")
+        y = master.master(master.tidy(takes[k], meta['sr'], cut, 1.4 if l['voice'] in ('dude', 'stranger') else 1.1), fx, ['cut'] if cut else [], db)
         data, cs = master.mp3(y), round(len(y) / master.SR * 100)
         open(c + '.cs', 'w').write(str(cs)); open(c + '.mp3', 'wb').write(data)
         return l, data, cs
@@ -334,5 +437,5 @@ def pack(only=''):
 if __name__ == '__main__':
     cmd, args = sys.argv[1], sys.argv[2:]
     if cmd == 'plan':
-        for l in plan(): print(l['id'], script(l))
+        for l in plan(): print(l['id'], job(l)['takes'][0]['text'])
     else: globals()[cmd](*args)
