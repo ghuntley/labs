@@ -1,5 +1,5 @@
 // 10. Crash Landing.
-import { scene, cab, cabin, planet, jolt, flight } from '../../core/blocking.js';
+import { scene, cab, cabin, planet, jolt, flight, rideOf } from '../../core/blocking.js';
 import { party, tag, halt, parked, along, lead } from './common.js';
 import { v3, vadd } from '../../core/util.js';
 
@@ -16,7 +16,7 @@ const descent = scene('descent', 'Nose up!', 32, [1860, 1898], 'space', async g 
   await flight(g, { text: 'Bring Eagle 5 down in one piece', merch: 'Spaceballs: the emergency parachute', ship, path: [P(900, 260), P(650, 170, 60), P(420, 100, -40), P(220, 50, 20), P(90, 22)], speed: 60, rings: 9, hazards: 8, hazard: { color: 0xb08860, mat: 'rock' }, fire: false, soft: true, barks: { hit: 'descentBarks' },
     onAt: [{ at: 0.05, fn: () => g.bark('descent.1', { force: true }) }, { at: 0.5, fn: () => g.bark('descentBarks.3') }] });
   await g.cut(async () => {
-    const h = ship.size[1] / 2, end = v3(L.x, L.y + h, L.z);
+    const h = rideOf(g), end = v3(L.x, L.y + h, L.z);
     g.cam.shot({ pos: vadd(end, v3(Math.cos(L.yaw) * 22, 3, -Math.sin(L.yaw) * 22)), at: ship, fov: 50 });
     const hit = P(60, h); await ship.move({ to: hit, pitch: 0 }, 0.8, 'in');
     g.sfx('crash'); g.shake(1); g.fx('sand', { at: hit, scale: 8 }); const dust = g.emitter('sandBlow', ship, { scale: 5 }); g.sfx('skid');

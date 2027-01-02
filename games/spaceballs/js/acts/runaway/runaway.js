@@ -1,5 +1,5 @@
 // 2. Going to the Chapel.
-import { scene, wedding, holdWalk } from '../../core/blocking.js';
+import { scene, wedding, holdWalk, rideOf } from '../../core/blocking.js';
 import { v3, vmix } from '../../core/util.js';
 
 const outside = scene('outside', 'Tomorrow, bingo', 4, [433, 447], 'grounds', async g => {
@@ -56,7 +56,7 @@ const aisle = scene('aisle', 'Left foot first', 5, [447, 545], 'chapel', async g
 
 const getaway = scene('getaway', 'The getaway', 6, [545, 578], 'grounds', async g => {
   g.music('chase');
-  const cm = g.mark('car'), car = g.ship('car', 'mercedes', [cm.x, cm.y + 0.8, cm.z], { yaw: cm.yaw, st: { thrust: 0 } });
+  const cm = g.mark('car'), car = g.ship('car', 'mercedes', [cm.x, cm.y + rideOf(g, 'mercedes'), cm.z], { yaw: cm.yaw, st: { thrust: 0 } });
   const vespa = g.hero('vespa', g.at('door', 0, 1)), dot = g.spawn('dot', 'dot', g.at('door', 1.5, 0));
   dot.follow(vespa, 3);
   g.merch('m', g.free(g.at('sign', 0, 1.5)), 'Spaceballs: the commemorative plate');

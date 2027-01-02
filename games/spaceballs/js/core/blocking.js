@@ -209,3 +209,18 @@ export async function flight(g, o) {
   stop(); if (!m.gone) m.remove(); glow.stop();
   return r;
 }
+
+// Height of a craft's origin above the floor when parked.
+export const rideOf = (g, model = 'eagle5') => { const M = g.models[model] || { size: [0, 0, 0] }; return M.ground ? 0 : M.ride ?? M.size[1] / 2; };
+// A craft resting on the ground.
+export function park(g, name, model, at, o = {}) {
+  const m = g.spot(at), { st, ...rest } = o;
+  return g.prop(name, { model, at: [m.x, m.y + rideOf(g, model), m.z], yaw: m.yaw || 0, ...rest, st: { thrust: 0, gear: 1, ...st } });
+}
+// A spot on the ground beside a parked craft's door. out: metres away from the hull; along: toward the nose.
+export function beside(g, ship, out = 1, along = 0, o = {}) {
+  const d = ship.def?.marks?.door || [-1.3, 0, 0], side = (d[0] < 0 ? 1 : -1) * (o.other ? -1 : 1);
+  return g.by(ship, side * (Math.abs(d[0]) + out), d[2] + along, (o.turn ?? 0) + (side > 0 ? -Math.PI / 2 : Math.PI / 2));
+}
+// Keep walkers out of a parked craft's hull.
+export function hull(g, ship) { const d = ship.def?.marks?.door || [-1.3, 0, 0]; return g.world.add({ box: [ship.x, ship.z, Math.abs(d[0]) * 2, ship.size[2] * 0.95], yaw: ship.yaw, y0: -1, y1: 3 }); }

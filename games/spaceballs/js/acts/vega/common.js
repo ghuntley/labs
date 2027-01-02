@@ -1,5 +1,6 @@
 // Shared blocking for the second act.
 import { v3 } from '../../core/util.js';
+import { park } from '../../core/blocking.js';
 
 export const FOUR = ['starr', 'barf', 'vespa', 'dot'];
 // The four travellers around a point.
@@ -19,8 +20,7 @@ export function dinks(g, at, n = 6, o = {}) {
 }
 // Eagle 5 parked on the sand.
 export function parked(g, mark = 'landing', o = {}) {
-  const m = g.mark(mark), h = g.models.eagle5.size[1];
-  return g.prop('eagle', { model: 'eagle5', at: [m.x, m.y + h / 2, m.z], yaw: m.yaw, st: { thrust: 0, gear: 1, ...o.st }, ...o });
+  return park(g, 'eagle', 'eagle5', mark, o);
 }
 // Seat riders in Helmet's desert cruiser.
 export function cruiser(g, at) {
