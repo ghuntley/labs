@@ -290,6 +290,10 @@ const ARMS = {
   wash: t => { const u = 0.5 + 0.5 * S_(t * 6); const r = s => [[s * 0.08, -0.35 + u * 0.4, 0.4 - u * 0.16], [s, -1, 0], [-s * 0.3, 0.3 + u, 1 - u], [-s * 0.3, 1 - u, -u], 0.4]; return { L: r(1), R: r(-1) }; },
   // hands up, backing off
   calm: t => { const r = s => [[s * 0.26, -0.14 + S_(t * 4) * 0.02, 0.32], [s, -1, 0], [0, 1, 0.2], [0, 0, 1], 0.15]; return { L: r(1), R: r(-1) }; },
+  // a toy pistol held out at arm's length
+  pistol: t => ({ R: [[-0.16, 0.06 + S_(t * 3) * 0.006, 0.55], [-0.8, -1, 0], [0.1, 0.05, 1], [1, 0, 0], 1.3] }),
+  // the same pistol lowered and waggled to show it off
+  showoff: t => ({ R: [[-0.16, -0.08 + S_(t * 12) * 0.008, 0.42], [-0.8, -1, 0], [0.1, 0.3, 1], [1, 0, 0], 1.3] }),
   // pointing
   point: t => ({ R: [[-0.2, 0.04 + S_(t * 8) * 0.015, 0.52], [-0.8, -1, 0], [0.1, 0.05, 1], [0.6, -0.8, 0], 0.9] }),
   // a fist drawn back
@@ -303,7 +307,7 @@ const LEAN = { light: { spine: [0.08, 0, 0], head: [0.15, 0, 0] }, clutch: { spi
 
 export function arms(g) {
   return g.gfx(kit => {
-    const { THREE } = kit, hooked = new Set(), p3 = new THREE.Vector3(), q = new THREE.Quaternion();
+    const { THREE } = kit, hooked = new Set(), p3 = new THREE.Vector3(), q = new THREE.Quaternion(), d = new THREE.Vector3(), up = new THREE.Vector3(), side = new THREE.Vector3(), M = new THREE.Matrix4();
     const hook = (f, id) => {
       const base = f.update.bind(f), reach = f.reach.bind(f), qi = new THREE.Quaternion(), qb = new THREE.Quaternion(), v = new THREE.Vector3(); let mine = null;
       // targets are upright in the body's frame, however the chest leans
@@ -316,12 +320,18 @@ export function arms(g) {
       };
       f.update = dt => {
         const p = g.cast[id], A = p?.arms && ARMS[p.arms];
-        if (f.grip && f.grip.o.name === 's_slung') f.grip.kind = 'sling';
+        if (f.grip && (f.grip.o.name === 's_slung' || f.grip.o.name === 's_toy')) f.grip.kind = 'sling';
         if (A) { f.reachOver = A(f.time, p.armsK || 0); f.overlay = LEAN[p.arms] || null; f.overClip = null; f.overOn = true; f.overName = 'arms'; if (mine === null && f.fresh) f.overW = 1; mine = p.arms; }
         else if (mine) { mine = null; f.setOverlay(p?.overlay || null); }
         base(dt);
         if (mine === 'sling' && f.grip && f.grip.o.name === 's_slung') {
           f.fk('upperChest', p3, q); f.grip.o.position.copy(p3); f.grip.o.quaternion.copy(q); f.grip.o.scale.setScalar(1);
+        } else if (f.grip && f.grip.o.name === 's_toy') {
+          // the grip sits in the fist and the barrel runs on along the fingers
+          f.fk('handR', p3, q); d.set(-1, 0, 0).applyQuaternion(q); up.set(0, 0, 1).applyQuaternion(q); if (up.y < 0) up.negate();
+          side.crossVectors(up, d).normalize(); up.crossVectors(d, side); M.makeBasis(side, up, d);
+          const o = f.grip.o; o.quaternion.setFromRotationMatrix(M); o.scale.setScalar(1.15);
+          p3.addScaledVector(d, 0.08); o.position.set(0, -0.06, 0.06).applyQuaternion(o.quaternion).add(p3);
         }
       };
       hooked.add(f);

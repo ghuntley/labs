@@ -1,5 +1,5 @@
 // Chapter 16: postcards, a tie, and the most respectable racket in town.
-import { chapter, scene, Play, K, cam, move, fnCam, angle, ots, track, cover, cycle, ask, round, parley, press, errand, drive, quiet, out, group, street, traffic, walkers, orbit, handheld, lug, rumble, clamp, damp, lerp, TRAFFIC, HEAVY, FOLK, PI, N, S, E, W } from './kit.js';
+import { chapter, scene, Play, K, cam, move, fnCam, angle, ots, track, cover, cycle, ask, round, parley, press, errand, drive, quiet, out, group, street, traffic, walkers, orbit, handheld, rumble, clamp, damp, lerp, TRAFFIC, HEAVY, FOLK, PI, N, S, E, W } from './kit.js';
 import { veil, scrap } from '../fall/fx.js';
 import lines from './lines/london.js';
 
@@ -66,8 +66,8 @@ function flock(g, x, z, n = 10) {
   return () => { go = true; g.burst('feathers', [x, 0.6, z], 24, 1.5); g.sfx('whoosh', 0.8, 0.7); };
 }
 
-const BEN = [16, 40, -179], BRIDGE = [-95, 14, -123];
-const CITY = { set: 'london', look: 'day', lookMod: { sat: 1.25, con: 1.08, tint: [1.05, 1.0, 0.93], fog: 0.0015 }, sun: [48, 40], amb: 'street' };
+const BEN = [16, 40, -179], BRIDGE = [-95, 17, -123];
+const CITY = { set: 'london', look: 'day', lookMod: { sat: 1.25, con: 1.12, tint: [1.05, 1.0, 0.93], fog: 0.0011 }, sun: [38, 55], amb: 'street' };
 
 const sights = scene({
   id: 'sights', title: 'Boom town', place: 'London', ...CITY, music: 'boom', need: [...TRAFFIC, 'tourbus'], extra: FOLK,
@@ -76,7 +76,7 @@ const sights = scene({
   *run(g) {
     const me = g.me, tour = g.who('tourist'), pal = g.who('pal');
     const T = traffic(g, [{ x: -4.8, dir: -1, n: 3, speed: 7, models: ['redbus', 'cab', 'tourbus'] }, { x: 1.6, dir: 1, n: 4, speed: 9 }, { x: 4.8, dir: 1, n: 4, speed: 8, models: ['tourbus', 'cab', 'redbus', 'hatch'] }]);
-    const bag = lug(g, me, 's_case', { u: 0.36 });
+    me.hold('s_case');
     g.crowd(8, [-26, -60, -10, -36], { models: ['tourist', 'woman3', 'man', 'woman', 'londoner2'], anims: ['look', 'idle', 'talk'], wander: true, gap: 2 });
     walkers(g, 5, 8.3, -55, -5);
     const bus = g.prop('tourbus', [-3.2, 4, N]); drive(g, bus, [[-3.2, 4], [-3.2, -62]], 7, { gone: true });
@@ -84,13 +84,13 @@ const sights = scene({
     yield cover(g, 'open', { '*': cam([-7.2, 0.5, -8], [0, 3, 6], 60, { to: [-7.4, 1.2, -10], atTo: [10, 22, -150], dur: 7, dof: 0 }) });
     me.walk([-8, -40], { speed: 1.5 });
     yield cover(g, 'postcard', { 0: track(g, me, [0.8, 1.5, 3.2], [0, 1.45, 0], 45), 1: cam([-6, 2, -20], [60, 30, 20], 60, { to: [-6, 2.5, -24], atTo: [70, 80, 40], dur: 7, dof: 0 }) });
-    bag.remove();
+    me.hold(null);
     const lift = flock(g, -14, -51);
     g.beat = 'sights';
     const stand = (a, f) => () => { me.place(a, 'idle'); me.face(f, true); };
     yield g.play(Snap, { goal: 'Do the sights', shots: [
       { name: 'Big Ben', pos: [-6, 1.7, -77], at: BEN, fov: 55, before: stand([-6, -76], [16, -179]), after: () => g.over('sights.0', { now: true }) },
-      { name: 'Tower Bridge', pos: [-18, 2.2, -80.5], at: BRIDGE, fov: 40, before: stand([-17, -79.5], [-95, -123]), after: () => g.over('sights.1', { now: true }) },
+      { name: 'Tower Bridge', pos: [-18, 2.2, -80.5], at: BRIDGE, fov: 48, before: stand([-17, -79.5], [-95, -123]), after: () => g.over('sights.1', { now: true }) },
       { name: 'the pigeons', goal: 'Photograph the pigeons', pos: [-11.5, 0.9, -48.5], at: [-14.5, 0.3, -51.5], fov: 50, before: stand([-11, -48], [-15, -52]), after: () => { lift(); g.over('sights.2', { now: true }); } },
       { name: 'the guardsman', goal: 'Photograph the guardsman', pos: [-39.3, 1.6, -47.6], at: [-42.9, 1.5, -48.5], fov: 45, before: stand([-38.8, -47.5], [-43, -48.5]), after: () => g.over('sights.3', { now: true }) },
     ] });
@@ -217,7 +217,7 @@ const rush = scene({
     let said = 0;
     const phone = (k, label, call) => ({ at: k, prop: 's_officephone', dy: 0.75, label, sfx: 'ring', okSfx: 'phone', call, over: 'jug', every: 4 });
     yield g.play('juggle', { goal: 'Keep up with the Monday rush', sec: 40, strikes: 4, patience: 9, soft: true, missBarks: 'bossBark.0',
-      cam: fnCam(() => ({ pos: [me.x * 0.4, 2.65, 4.4], at: [me.x * 0.6, 0.6, me.z * 0.6 - 0.8], fov: 68 }), { yaw: N }),
+      cam: fnCam(() => ({ pos: [me.x * 0.2, 2.7, 4.5], at: [me.x * 0.3, 0.5, -1.0 + me.z * 0.15], fov: 66, k: 4 }), { yaw: N }),
       demands: [phone('ph1', 'Answer line one', 'jug_phone.0'), phone('ph2', 'Answer line two', 'jug_phone.1'), phone('ph3', 'Answer line three', 'jug_phone.2'),
         { at: 'keys', label: 'Find the Crouch End keys', sfx: 'keys', okSfx: 'keys', call: 'keys', every: 6 },
         { at: 'copier', label: 'Run off the particulars', sfx: 'ding', okSfx: 'paper', every: 6 },

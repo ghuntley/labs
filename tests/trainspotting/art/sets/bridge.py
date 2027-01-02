@@ -112,7 +112,7 @@ def deck(s, r):
         for x in (-3.5, 3.5):
             for z in np.arange(-L, L, 9): paintline(s, x - .07, z, x + .07, z + 3, '#c8c8c0', .03)
         for sg in (-1, 1): paintline(s, sg * (ROAD - .4) - .06, -HALF, sg * (ROAD - .4) + .06, HALF, '#b8b8b0', .03)
-                with s.at(5.25, .035, 60, rx=-H90): text(s, 'SLOW', 0, 0, 0, 1.6, 2.6, 'matte', '#b8b8b0', bold=.05)
+        with s.at(5.25, .035, 60, rx=-H90): text(s, 'SLOW', 0, 0, 0, 1.6, 2.6, 'matte', '#b8b8b0', bold=.05)
         with s.at(-5.25, .035, -70, ry=PI, rx=-H90): text(s, 'SLOW', 0, 0, 0, 1.6, 2.6, 'matte', '#b8b8b0', bold=.05)
         # lifebuoys on the parapet
         for z in (-50, 50):

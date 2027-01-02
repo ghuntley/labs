@@ -31,8 +31,8 @@ def build():
             for k in range(8):
                 with s.at(-.75 + i * .65, .79, 0, ry=k * .785): s.m('matte', ('#e8dcc0', '#d8b070', '#c8a060')[i]); s.prism([(.02, 0), (.13, -.05), (.13, .05)], 0, .03)
         for k in range(6): plate_(s, .95, .775 + k * .015, .22, .1)
-    with rm.on('n', 0): frame_pic(s, 0, 2.0, 1.3, None, 'harbour', '#8a7040', 'gold')
-    with rm.on('n', -2.4): frame_pic(s, 0, 1.95, .8, None, 'team', '#3a2014')
+    with rm.on('n', 0): frame_pic(s, 0, 2.0, 1.3, None, 'harbour', '#8a7040', 'gold', painted=True)
+    with rm.on('n', -2.4): frame_pic(s, 0, 1.95, .8, None, 'glen', '#3a2014', painted=True)
     with rm.on('n', 2.4): frame_pic(s, 0, 1.95, .8, None, 'brewery', '#3a2014')
     for x in (-1.25, 1.25, -3.5, 3.5):
         with rm.on('n', x): sconce(s, 2.0, .7, 6, light=abs(x) < 2)

@@ -56,7 +56,12 @@ def build():
     # the terrace across the street
     outside(s, 'e', 17, 80, 16, ('render', '#d8d0bc'), -5, .1, 4)
     with fine(s, 0):
-        s.m('asphalt'); F(s, 3.5, -60, 30, 60, -5); s.m('paving'); s.box(3.4, -5, -60, 7, -4.88, 60, skip='d'); s.box(16.5, -5, -60, 20.5, -4.88, 60, skip='d')
+        s.m('asphalt'); F(s, 3.5, -60, 30, 60, -5); s.m('paving'); s.box(3.4, -5, -60, 8, -4.88, 60, skip='d'); s.box(16.5, -5, -60, 26, -4.88, 60, skip='d')
+        # the hotel's own front below the windows
+        s.m('render', '#d8d0bc'); s.face([(3.45, -5, -20), (3.45, -5, 20), (3.45, .55, 20), (3.45, .55, -20)], (1, 0, 0)); F(s, 3.1, -20, 3.45, 20, .55)
+        for z in (-12, -8, -4, 0, 4, 8): s.m('window', '#1c2228'); s.face([(3.48, -3.8, z - .6), (3.48, -3.8, z + .6), (3.48, -1.6, z + .6), (3.48, -1.6, z - .6)], (1, 0, 0))
+        s.m('matte', '#c8a020')
+        for o in (.2, .4): F(s, 8 + o, -60, 8.1 + o, 60, -4.98)
         s.m('matte', '#d8d8d0')
         for z in range(-60, 60, 8): F(s, 11.7, z, 11.85, z + 3, -4.98)
 

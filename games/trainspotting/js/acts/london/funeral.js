@@ -59,8 +59,8 @@ const chapel = scene({
     const folk = seatAll(g, [1, 2, 5, 6, 9, 10, 12, 13, 17, 18, 25, 33, 41].map(i => 'p' + i), MOURNERS, ['sit', 'sit', 'sitThink']);
     const x = (me.x + gav.x) / 2, z = me.z;
     const two = cam([x + 0.1, 1.62, z - 1.15], [x, 1.2, z], 50, { dof: 0.7, push: 0.05 });
-    const onG = cam([me.x + 0.2, 1.4, z - 1.0], [gav.x, 1.22, z + 0.05], 34, { dof: 0.8, push: 0.06 });
-    const onR = cam([gav.x - 0.2, 1.4, z - 1.0], [me.x, 1.22, z + 0.05], 34, { dof: 0.8, push: 0.06 });
+    const onG = cam([gav.x + 0.25, 1.36, z - 0.8], [gav.x - 0.04, 1.22, z + 0.05], 32, { dof: 0.8, push: 0.06 });
+    const onR = cam([me.x - 0.25, 1.36, z - 0.8], [me.x + 0.06, 1.22, z + 0.05], 32, { dof: 0.8, push: 0.06 });
     const pulpit = cam([x - 0.3, 1.6, z + 1.0], [min.x, 1.8, min.z], 30, { dof: 0.5, push: 0.05 });
     const nave = cam([0.3, 1.9, 6.5], [0, 1.4, -6], 55, { to: [0.3, 1.8, 5], dur: 8 });
     const C = { gav: onG, renton: onR, panel1: pulpit, oldwoman: two, oldman: two, '*': two };
@@ -101,12 +101,11 @@ const chapel = scene({
 const empty = scene({
   id: 'empty', title: 'The kitten', place: "Tommy's flat", set: 'tommyruin', look: 'overcast', inside: 'squalid', ins: { bakeI: 1.1, exp: 1.3 }, amb: 'flat', music: 'grief', grade: { drain: 0.5 }, card: false,
   me: ['renton_funeral', 'door', 'idle', { hidden: true }], cast: { kitten: ['kitten', [0.0, -1.5, 0.5], 'idle', { fixed: true }] },
-  props: { ball: ['g_flatball', [0.5, -1.6, 0], { s: 1.0 }], food: ['s_catfood', [-0.4, -1.6, 0.4]], tabby: ['s_kitten', [0.0, -1.5, 0.5], { hidden: true }] },
+  props: { ball: ['g_flatball', [0.9, -1.9, 0], { s: 1.0 }], food: ['s_catfood', [-0.4, -1.6, 0.4]] },
   *run(g) {
     const k = g.who('kitten');
-    // Until the cast has a kitten of its own, a modelled tabby sits in for it.
-    g.gfx(kit => { const f = kit.figure('kitten'); if (!f || f.hipY > 0.2) { k.hide(); g.props.tabby.hidden = false; } return {}; });
-    yield cover(g, 'story6', { 0: move([2.0, 1.6, 2.6], [1.4, 1.3, 2.2], [-1.0, 0.5, -1.5], 7, 55), 1: cam([0.55, 0.3, -0.55], [0.05, 0.17, -1.5], 40, { dof: 0.8, push: 0.15 }) }, { 1: () => g.sfx('meow', 0.6) }, { gap: 0.8 });
+    k.fixed = false; k.place([-0.9, -1.2, 1.6]); k.walk([0.0, -1.5], { speed: 0.35, direct: true, face: 0.5 });
+    yield cover(g, 'story6', { 0: move([2.0, 1.6, 2.6], [1.4, 1.3, 2.2], [-1.0, 0.5, -1.5], 7, 55), 1: cam([0.45, 0.25, -0.75], [0.02, 0.13, -1.5], 40, { dof: 0.8, push: 0.15 }) }, { 1: () => g.sfx('meow', 0.6) }, { gap: 0.8 });
     g.cam(cam([-0.6, 0.25, -0.7], [0.2, 0.15, -1.45], 45, { to: [-0.4, 0.25, -0.6], dur: 4, dof: 0.8 }));
     yield 3; yield out(g, 0.8);
   },
@@ -122,7 +121,7 @@ const committal = scene({
     const folk = seatAll(g, [1, 2, 6, 9, 10, 12, 13, 17, 18, 20, 21].map(i => 'p' + i), MOURNERS, ['sit']);
     yield cover(g, 'eulogy5', { '*': cam([-1.0, 1.9, -3.6], [min.x, 1.85, min.z], 36, { dof: 0.6 }) });
     gav.look(me);
-    yield cover(g, 'kitten', { '*': cam([me.x + 0.2, 1.4, me.z - 1.0], [gav.x, 1.22, me.z + 0.05], 34, { dof: 0.8 }) });
+    yield cover(g, 'kitten', { '*': cam([gav.x + 0.3, 1.38, me.z - 0.85], [gav.x, 1.22, me.z + 0.05], 36, { dof: 0.8 }) });
     gav.look(null);
     yield cover(g, 'rise', { '*': cam([0.3, 1.8, 5.5], [0, 1.4, -6], 55) });
     yield press(g, 'Stand', { goal: 'Stand for the committal' });
@@ -187,7 +186,7 @@ const wake = scene({
   *run(g) {
     const me = g.me, spud = g.who('spud');
     const front = cam([0, 1.4, 2.2], [0, 1.05, -2.8], 62, { push: 0.05 });
-    const on = id => { const p = g.who(id); return cam([p.x * 0.85, 1.35, -1.0], [p.x, 1.2, -2.85], 34, { dof: 0.7, push: 0.06 }); };
+    const on = id => { const p = g.who(id); return cam([p.x * 0.85 + (p.x > 0.5 ? -0.3 : 0.3), 1.25, -1.3], [p.x, 1.12, -2.8], 28, { dof: 0.7, push: 0.06 }); };
     const G = group(g, ['renton', 'spud', 'begbie'], { wide: front, cams: { renton: on('renton'), spud: on('spud'), begbie: on('begbie') } });
     yield cover(g, 'wake', { '*': move([-2, 1.5, 1.5], [1.5, 1.5, 1.5], [0, 1.0, -2.8], 7, 55) });
     spud.look(me); me.look(spud);
@@ -219,7 +218,7 @@ const offer = scene({
     yield errand(g, 'Join the others', [{ at: [0.6, 0.9], label: 'Raise a toast', sfx: 'clink' }]);
     me.place([0.6, 0.9], 'idle'); me.face([0, -0.3], true);
     const wide = cam([3.2, 1.9, 3.4], [-0.3, 1.2, -0.6], 58, { push: 0.05 });
-    const G = group(g, all, { wide, dist: 1.6 });
+    const G = group(g, all, { wide, dist: 1.6, vary: true });
     me.overlay = 'offer';
     yield G.say('toast', { 0: wide }, { 1: () => { spud.overlay = 'offer'; }, 2: () => { beg.overlay = 'offer'; sb.overlay = 'offer'; } });
     for (const id of all) g.who(id).overlay = null;
@@ -248,7 +247,7 @@ const offer = scene({
     const P = [['press1', 'press1A', 'press1B', 'press1R', sb], ['press2', 'press2A', 'press2B', 'press2R', beg], ['press3', 'press3A', 'press3B', 'press3R', spud]];
     let i = 0;
     for (const [q, a, b, r, who] of P) {
-      i++; me.face(who, true); who.face(me, true); g.intensity = 0.5 + i * 0.15; g.grade({ warp: i * 0.06, fever: i * 0.05 }, 1); g.sfx('heartbeat', 0.6);
+      i++; me.face(who, true); who.face(me, true); g.intensity = 0.5 + i * 0.15; g.grade({ warp: i * 0.06, drain: i * 0.1 }, 1); g.sfx('heartbeat', 0.6);
       const c = angle(g, who, 0.35, 1.5 - i * 0.15, -0.05, 36, { roll: (i % 2 ? 1 : -1) * 0.04 * i });
       yield cover(g, q, { '*': c });
       yield G.choose([a, b], { reply: r, limit: 8 });

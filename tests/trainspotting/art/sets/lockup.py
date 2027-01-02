@@ -20,11 +20,11 @@ def build():
                      'street', 1.0, 167, ('plaster', '#8a8070'), 1.4, 9, dict(cols=2, rows=3, frame='#8a8070'), skirt='#4a3a2c', meta=dict(street=0))
     # the ragged hole in the north wall
     with rm.on('n', 1.6), fine(s, 0):
-        s.m('glow', '#050a18'); Q(s, -1.6, .6, 1.6, 2.8, -1.2)
+        s.m('glow', '#0a0e12'); Q(s, -1.6, .6, 1.6, 2.8, -1.2)
         s.m('matte', '#101420')
         for a in ((-1.6, .6, -1.55, 2.8), (1.55, .6, 1.6, 2.8)): s.box(a[0], a[1], -1.2, a[2], a[3], -.3)
         s.box(-1.6, .55, -1.2, 1.6, .6, -.3); s.box(-1.6, 2.8, -1.2, 1.6, 2.85, -.3)
-        s.m('glow', '#0a1434')
+        s.m('glow', '#141a20')
         for i in range(4): Q(s, -1.0 + i * .55, .8, -.9 + i * .55, 2.6, -1.1)
         Q(s, -1.4, 1.6, 1.4, 1.7, -1.1)
         edge = []
@@ -34,13 +34,13 @@ def build():
             edge.append(((ox * 1.02, 1.65 + oy * 1.03), (ox * f, 1.65 + oy * f * r.uniform(.8, 1.05))))
         for (o1, i1), (o2, i2) in zip(edge, edge[1:] + edge[:1]):
             M(s, BROWN); s.face([(*o1, .005), (*o2, .005), (*i2, .005), (*i1, .005)], (0, 0, 1))
-            s.m('plaster', '#b8b0a0'); s.face([(*i1, .008), (*i2, .008), (i2[0] * 1.08, 1.65 + (i2[1] - 1.65) * 1.12, .008), (i1[0] * 1.08, 1.65 + (i1[1] - 1.65) * 1.12, .008)], (0, 0, 1))
+            s.m('plaster', '#8a7c6c'); s.face([(*i1, .008), (*i2, .008), (i2[0] * 1.08, 1.65 + (i2[1] - 1.65) * 1.12, .008), (i1[0] * 1.08, 1.65 + (i1[1] - 1.65) * 1.12, .008)], (0, 0, 1))
         s.m('wood', '#6a5440')
         for y in (1.2, 1.45, 2.0, 2.15): s.box(-1.1, y, -.06, -1.1 + r.uniform(.3, .8), y + .03, -.04)
         for x in (-.5, .4): s.box(x, 1.0, -.12, x + .05, 2.3, -.07)
         s.m('plaster', '#a8a090')
         for i in range(14): s.ball(r.uniform(-1.2, 1.2), .03, r.uniform(.1, .8), r.uniform(.03, .09), 5, sy=.5)
-    s.light(1.6, 1.7, -3.6, '#3060ff', .9, 5)
+    s.light(1.6, 1.7, -3.6, '#8098b0', .4, 4)
     # the orange glazed door in the corner
     with s.at(-2.9, 0, -3.3, ry=PI / 4), fine(s):
         M(s, BROWN); s.box(-1.3, 0, -.1, 1.3, H, 0)
@@ -85,5 +85,5 @@ def build():
     ringa(s, 't', 5, 0, -.5, 1.4, .3)
     anc(s, 'chair', 2.2, -3.2, -.5); anc(s, 'start', -2.4, 3.4, N); anc(s, 'door', -2.4, 3.7, S_); anc(s, 'mid', -.6, -.5, E); anc(s, 'mid2', .6, -.5, W_)
     anc(s, 'mural', -2.6, -1.2, 1.9); anc(s, 'hole', 1.4, -3.0, -.3); anc(s, 'orange', -2.0, -2.3, .8)
-    age(s, 1.0, 9); wash(s, (1.6, 1.6, -4), '#3060ff', 3, .4)
+    age(s, 1.0, 9)
     return done(s, ('t0', 't1', 't2', 't3', 't4', 'mural', 'hole', 'orange'))

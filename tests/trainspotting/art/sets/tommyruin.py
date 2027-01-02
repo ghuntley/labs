@@ -51,7 +51,7 @@ def build():
         armchair_(s, ('tweed', '#5e5040'), seed=4)
         s.m('matte', '#c8b890'); cush(s, .36, .6, .1, .12, .05, .2, .5, 4, .01, 2)
         s.m('knit', '#7a3a2a'); drape(s, .5, .3, .86, .35, .03, 8, 5, .03, 'fb', z0=-.25)
-    with s.at(1.25, 0, -.5, ry=-1.2): chair_(s, ('wood', '#6a5038'), kind='bar')
+    with s.at(1.25, 0, -.5, ry=-1.93): chair_(s, ('wood', '#6a5038'), kind='bar')
     with s.at(-2.35, 0, -.2, ry=E):
         table_(s, .8, .45, .5, ('wood', '#5a4430'))
         for i in range(6): can_(s, -.3 + i * .11, .5, r.uniform(-.12, .12), r.choice(('#b0b0b0', '#c8a030')), r.choice(('#a01c1c', '#204080')), r.uniform(0, 6) if i == 4 else None)
@@ -101,7 +101,7 @@ def build():
     with rm.on('s', .6): papers(s, 0, 0, .35, 6, .25, 4, '#b8b0a0'); switch(s, .65)
     with rm.on('s', 1.9): socket(s, 0)
 
-    anc(s, 'chair', -1.57, -1.56, .8); anc(s, 'chair2', 1.25, -.5, -1.2); anc(s, 'wall', -2.0, 1.0, W_); anc(s, 'kitten', .7, -1.65, 0)
+    anc(s, 'chair', -1.57, -1.56, .8); anc(s, 'chair2', 1.25, -.5, -1.93); anc(s, 'wall', -2.0, 1.0, W_); anc(s, 'kitten', .7, -1.65, 0)
     anc(s, 'start', .6, 2.4, N); anc(s, 'door', .6, 2.7, S_); anc(s, 'mid', -.5, .3, E); anc(s, 'mid2', .6, .5, W_)
     anc(s, 'bed', .55, -2.55, E); anc(s, 'table', -1.7, -.2, W_); anc(s, 'sink', 2.2, 1.9, E); anc(s, 'window', .4, -1.6, N); anc(s, 'ball', .3, -.9, 0)
     anc(s, 'kick', -.2, 1.2, W_); anc(s, 'floor', .2, -1.2, 1.2)

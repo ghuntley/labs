@@ -3,7 +3,7 @@ import { chapter, scene, cam, move, angle, ots, track, cover, cycle, ask, press,
 import lines from './lines/lucky.js';
 
 const clinic = scene({
-  id: 'clinic', title: 'The result', place: 'The clinic', set: 'clinic', look: 'overcast', inside: 'clinical', amb: 'hospital', music: null, grade: { drain: 0.3 },
+  id: 'clinic', title: 'The result', place: 'The clinic', set: 'clinic', look: 'overcast', inside: 'clinical', ins: { exp: 1.0, lampI: 0.9 }, amb: 'hospital', music: null, grade: { drain: 0.3 },
   me: ['renton', 'start', 'nervous'], cast: { nurse: ['nurse', 'nurse', 'idle', { voice: 'woman' }], doctor: ['doctor', 'door', 'idle', { hidden: true, hold: 's_folder' }] },
   *run(g) {
     const me = g.me, nurse = g.who('nurse'), doc = g.who('doctor');
@@ -18,7 +18,7 @@ const clinic = scene({
     me.place('patient', 'sit'); me.fixed = true;
     const onMe = cam([0.75, 1.45, -1.55], [0.2, 1.25, -0.05], 34, { dof: 0.7, push: 0.08 }), onDoc = cam([-0.3, 1.45, 0.2], [0.3, 1.27, -1.8], 34, { dof: 0.7, push: 0.06 });
     const side = cam([-1.0, 1.5, -0.9], [0.3, 1.15, -0.9], 62);
-    yield cover(g, 'wait', { '*': cam([0.3, 1.3, -0.3], [0.2, 2.8, -0.9], 60, { to: [0.3, 1.3, -0.3], atTo: [0, 2.8, 1.2], dur: 6 }) });
+    yield cover(g, 'wait', { '*': cam([0.2, 1.3, -0.2], [1.3, 2.8, 0.4], 62, { to: [0.2, 1.3, -0.2], atTo: [-0.4, 2.8, 1.3], dur: 6, dof: 0 }) });
     g.sfx('door'); doc.place('start', 'idle').show();
     g.cam(cam([-0.9, 1.7, -2.2], [1, 1.3, 1.5], 50));
     yield g.say('doc.0', { cam: false });
@@ -113,7 +113,7 @@ const flat = scene({
     g.prop('g_flatball', [-1.6, 1.6, 0.4], { s: 1.2 });
     yield g.cut(() => { me.place('chair2', 'sit'); me.fixed = true; }, 0.3);
     const onT = ots(g, me, tom, 1, 26, { back: 0.5, off: 0.45 }), onR = ots(g, tom, me, -1, 26, { back: 0.5, off: 0.45 });
-    const cT = angle(g, tom, 0.45, 1.4, 0.05, 32), cR = angle(g, me, -0.45, 1.4, 0.05, 32), wide = cam([0.2, 1.3, 2.6], [-0.2, 0.9, -1.1], 58);
+    const cT = angle(g, tom, 0.45, 1.4, 0.05, 32), cR = cam([-0.15, 1.3, -0.35], [1.17, 1.2, -0.53], 34, { dof: 0.7, push: 0.06 }), wide = cam([0.2, 1.3, 2.6], [-0.2, 0.9, -1.1], 58);
     const C = { tommy: cycle(onT, cT), renton: cycle(onR, cR), '*': wide };
     const left = ['chat1', 'chat2', 'chat3'];
     for (let i = 0; i < 2; i++) { g.cam(cR); const k = yield ask(g, i ? 'Try something else' : 'Say something', left, { cam: false, onPick: j => g.cam(cT) }); left.splice(k, 1); }

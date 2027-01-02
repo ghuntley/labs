@@ -115,10 +115,10 @@ def build():
 
     # filing cabinets and the key board on the east wall
     for i in range(4):
-        with s.at(3.88, 0, -2.6 + i * .5, ry=W_):
+        with s.at(3.88, 0, 2.0 + i * .5, ry=W_):
             cabinet(s, .48, 1.32, .6, ('paint', '#8a8e90'), 4, 1, pull=('chrome', '#aaaaaa'))
             for j in range(4): label(s, 'files', 0, .3 + j * .3, .32, .15, .05)
-    with s.at(3.88, .0, -2.3, ry=W_):
+    with s.at(3.88, .0, 2.3, ry=W_):
         for i in range(8): s.m('plastic', r.choice(('#1c3a7a', '#8a1a1a', '#1c5a3a', '#222222', '#c8a020'))); B(s, -.6 + i * .08, 1.32, 0, .07, .32, .28)
         label(s, 'files', -.32, 1.5, .142, .6, .2)
     with rm.on('e', -3.6), fine(s, 0):
@@ -127,8 +127,8 @@ def build():
             for j in range(5):
                 x, y = -.36 + i * .103, 1.75 - j * .14; s.m('metal', '#aaaaaa'); B(s, x, y, .05, .01, .01, .03)
                 if r.random() < .8: s.m('plastic', r.choice(('#d02a20', '#e8c020', '#2a6ac0', '#30a050', '#f0f0f0'))); B(s, x, y - .07, .06, .03, .05, .006); s.m('gold', '#c8a850'); B(s, x, y - .11, .06, .01, .04, .004)
-    # photocopier and fax
-    with s.at(3.8, 0, 2.6, ry=W_), fine(s):
+    # photocopier (kept up the room, in view of the rush) and fax
+    with s.at(3.8, 0, -1.6, ry=W_), fine(s):
         s.m('plastic', '#d0c8b4'); R(s, 0, 0, 0, 1.0, .95, .65, .02); s.m('plastic', '#b8b0a0'); R(s, 0, .95, 0, .9, .08, .55, .02)
         s.m('matte', '#333333'); Q(s, -.45, .6, .45, .62, .327); Q(s, -.45, .3, .45, .32, .327); s.m('glow', '#40c060'); Q(s, .2, .85, .35, .9, .327)
         s.m('plastic', '#888888'); B(s, .65, .7, 0, .3, .02, .3); papers(s, .65, .72, 0, 3, .02, 3)
@@ -170,6 +170,6 @@ def build():
     anc(s, 'start', 2.4, 3.8, N); anc(s, 'door', 2.4, 4.2, S_); anc(s, 'mid', -.6, 1.6, E); anc(s, 'mid2', .6, 1.6, W_)
     anc(s, 'col1', 3.35, .6, W_); anc(s, 'col2', -2.2, -3.65, S_)
     anc(s, 'ph1', -2.6, .85, W_); anc(s, 'ph2', 2.7, .15, E); anc(s, 'ph3', -2.65, -3.0, N)
-    anc(s, 'keys', 3.4, -3.6, E); anc(s, 'copier', 3.1, 2.6, E); anc(s, 'fax', -3.3, -1.9, W_); anc(s, 'visit', -1.6, .2, W_)
+    anc(s, 'keys', 3.4, -3.6, E); anc(s, 'copier', 3.1, -1.6, E); anc(s, 'fax', -3.3, -1.9, W_); anc(s, 'visit', -1.6, .2, W_)
     ringa(s, 's', 6, 0, 1.2, 1.0)
     return done(s, ('map', 'keys', 'copier', 'fax', 'bossstand'))

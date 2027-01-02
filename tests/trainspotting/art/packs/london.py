@@ -268,34 +268,6 @@ def s_drape(m):
 
 
 @prop
-def s_kitten(m):
-    """A tabby kitten sitting up, for as long as the cast has none of its own."""
-    fur, dark, pale = '#8a7458', '#4a3a2a', '#d8ccb8'
-    m.m('fleece', fur); m.ball(0, .09, -.03, .075, 14, sy=1.2, sz=1.0); m.ball(0, .15, .02, .055, 12, sy=1.3)
-    for sx in (-1, 1):
-        m.ball(sx * .055, .06, -.04, .045, 10, sz=1.4)
-        m.rod((sx * .028, .15, .05), (sx * .028, .015, .07), .017, 8, .015)
-    m.m('fleece', pale); m.ball(0, .15, .055, .035, 10, sy=1.5, sz=.6)
-    for sx in (-1, 1): m.ball(sx * .028, .014, .08, .019, 8, sy=.7, sz=1.3); m.ball(sx * .06, .014, .02, .02, 8, sy=.7, sz=1.5)
-    m.m('fleece', dark)
-    for i in range(4):
-        yy = .05 + i * .03; rr = .075 * math.sqrt(max(0, 1 - ((yy - .09) / .09) ** 2)) + .002
-        for sx in (-1, 1): m.ball(sx * rr * .97, yy, -.03, .008, 5, sx=.5, sy=1, sz=4)
-    with m.at(0, .25, .04, rz=.12):
-        m.m('fleece', fur); m.ball(0, 0, 0, .062, 14, sx=1.1, sy=.92)
-        for sx in (-1, 1):
-            with m.at(sx * .04, .04, 0, rz=-sx * .35): m.m('fleece', fur); m.cyl(0, 0, 0, .026, .05, 6, 0); m.m('matte', '#c89a90'); m.cyl(0, .005, .012, .014, .03, 5, 0)
-        m.m('fleece', pale); m.ball(0, -.022, .05, .026, 10, sx=1.3, sy=.8)
-        m.m('matte', '#c87a78'); m.ball(0, -.01, .075, .008, 6)
-        for sx in (-1, 1):
-            m.m('gloss', '#a8b040'); m.ball(sx * .026, .008, .052, .013, 8); m.m('gloss', '#0a0a0a'); m.ball(sx * .027, .008, .063, .006, 6, sy=1.6, sz=.5)
-        m.m('fleece', dark)
-        for x in (-.015, 0, .015): m.ball(x, .045, .035, .006, 5, sy=2.2, sz=.6)
-    P = spline([(0, .03, -.1), (.1, .02, -.12), (.15, .02, -.02), (.1, .02, .08)], 5)
-    for i in range(len(P) - 1): m.m('fleece', dark if i % 4 < 2 else fur); m.rod(P[i], P[i + 1], .016, 6)
-
-
-@prop
 def s_cashcase(m):
     """The buyer's open suitcase, packed with bundles. Lid hinged at -Z."""
     r = random.Random(6); w, d, h = .72, .48, .16

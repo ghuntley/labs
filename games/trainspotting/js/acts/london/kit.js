@@ -1,5 +1,5 @@
 // Staging helpers for the London act, on top of those shared with `fall`.
-import { cam, fnCam, angle, ots, eyes, cover, cycle, ask, attach, clamp, damp, lerp, dist2, PI } from '../fall/kit.js';
+import { cam, fnCam, angle, cover, ask, lerp, PI } from '../fall/kit.js';
 export * from '../fall/kit.js';
 export { K } from '../fall/tuning.js';
 
@@ -49,20 +49,15 @@ export function walkers(g, n, x, z0, z1, models = FOLK) {
   return out;
 }
 
-// A holdall swinging from someone's right hand.
-export function lug(g, who, model = 's_holdall', o = {}) {
-  const p = g.who(who), P = o.prop || g.prop(model, p);
-  const h = attach(g, P, p, [o.r ?? 0.36, o.u ?? 0.42, o.f ?? 0.02], o.turn ?? PI / 2);
-  const sw = g.every(() => { P.rx = Math.sin(g.time * 7) * 0.08 * Math.min(1, p.b.speed); P.hidden = p.hidden; });
-  return { P, drop() { h.remove(); sw.remove(); P.rx = 0; P.hidden = false; return P; }, remove() { h.remove(); sw.remove(); P.remove(); } };
-}
-
+const VARY = [[1, 1, 0, 0], [-1.1, 0.8, 0.02, -4], [1.5, 1.3, -0.12, 6], [-0.6, 0.9, 0.15, -2]];
 // Coverage for a group: each speaker gets a clean single, alternating sides. Returns { cams, say, choose, on }.
 export function group(g, ids, o = {}) {
   const G = { cams: {}, on: {} }, d = o.dist ?? 1.7, fov = o.fov ?? 36;
   ids.forEach((id, i) => {
     const p = g.who(id), side = (i % 2 ? -1 : 1) * (o.side ?? 0.45);
-    G.on[p.id] = () => angle(g, p, side, d, o.lift ?? 0.03, fov);
+    let n = 0;
+    // with `vary`, each return to the same person takes another angle
+    G.on[p.id] = o.vary ? () => { const [s, k, up, f] = VARY[n++ % VARY.length]; return angle(g, p, side * s, d * k, (o.lift ?? 0.03) + up, fov + f); } : () => angle(g, p, side, d, o.lift ?? 0.03, fov);
     G.cams[p.id] = G.on[p.id]; G.cams[p.who] ||= G.on[p.id];
   });
   if (o.wide) G.cams['*'] = o.wide;
