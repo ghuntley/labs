@@ -6,13 +6,16 @@ import props as pr
 
 H = 4.2
 WINS = [-3.0, 0.0, 3.0]; WW, WS, WT = 1.5, 0.55, 3.5
+WELL = (-12.8, 5.5)
+CHAIR = (10.0, 0.8)
+VITALS = (11.0, 2.0, -2.3)
 
 
 def mats():
     return dict(wall=M('damask', tex=tex('damask'), rough=0.85), trim=PAINT('trim_old', '#c8c0a8'), trim2=PAINT('trim_dark', '#8a8068'),
                 gilt=L('brass', 'gilt', rough=0.45), plaster=L('plaster_dirty'), peel=L('plaster_peeling'), ceil=L('plaster_dirty', 'ceil', tint='#8a8474'),
                 floor=L('wood_floor', 'parquet', tint='#8a7058', rough=0.4), wood=L('wood_dark'), marble=L('marble_dark'), soot=M('soot', '#0a0908', 1),
-                drape=CLOTH('drape', '#7a5040'), lace=M('lace', '#9a9480', 0.9, alpha=0.35, double=True),
+                drape=CLOTH('drape', '#6e5a44'), lace=M('lace', '#9a9480', 0.9, alpha=0.35, double=True),
                 leather=L('leather_red'), glass=L('glass_dirty'))
 
 
@@ -159,7 +162,8 @@ def fireplace(b, T):
     for i in range(3): b.rod(T['soot'], (-0.3, 0.12 + i * 0.03, 0.12 + i * 0.07), (0.3, 0.14, 0.15 + i * 0.05), 0.05, 7, True)
     # overmantel mirror
     b.bx(W, -0.95, 1.38, 0, 0.95, 3.3, 0.12, 0.01)
-    b.panel(M('oldmirror', '#3a3c38', 0.12, 1.0), 0, 2.35, 0.125, 1.5, 1.6)
+    b.panel(L('marble_dark', 'overmantel', tint='#2a2622', rough=0.5), 0, 2.35, 0.125, 1.5, 1.6)
+    b.frame(T['gilt'], 1.1, 1.2, 0.02, 0.02, 0, 1.75, 0.125, bev=0)
     b.frame(T['gilt'], 1.5, 1.6, 0.08, 0.06, 0, 1.55, 0.12, bev=0.02)
     b.slab(T['gilt'], [(-0.6, 3.3), (0.6, 3.3), (0.3, 3.45), (0, 3.6), (-0.3, 3.45)], 0.02, 0.1)
     for s in (-1, 1):
@@ -272,26 +276,27 @@ def main_room():
 
 
 # ---------------------------------------------------------------- wings
-def rig(b, P, w, seed):
+def rig(b, P, w, seed, gap=None):
     """Trestle table crowded with monitors and rack gear. Top at 1.0 m."""
     pr.table(b, P['worn'], P['dark'], w, 0.85, 1.0)
     b.box(P['worn'], 0, 0.3, 0, w - 0.1, 0.03, 0.7)
     x = -w / 2 + 0.3; i = seed
     while x < w / 2 - 0.25:
         k = b.rnd()
-        if k < 0.55:
+        if gap is not None and abs(x - gap) < 0.65: pass
+        elif k < 0.55:
             with b.at(x, 1.0, 0.05, b.rnd(-0.15, 0.15)):
-                pr.crt(b, P, 0.42, SCR(), b.r.choice([P['beige'], P['black'], P['grey']]), cell(i % 8))
+                pr.crt(b, P, 0.42, SCR(0.9), b.r.choice([P['beige'], P['black'], P['grey']]), cell(i % 8))
                 if b.rnd() < 0.5:
-                    with b.at(0, 0.41, -0.02): pr.tv(b, P, 0.36, SCR(), uv=cell((i + 3) % 8))
+                    with b.at(0, 0.41, -0.02): pr.tv(b, P, 0.36, SCR(0.9), uv=cell((i + 3) % 8))
             with b.at(x, 1.0, 0.3, b.rnd(-0.1, 0.1)): pr.keyboard(b, P)
         elif k < 0.8:
             y = 1.0
             for j in range(b.r.randint(2, 5)):
                 hh = b.r.choice([0.06, 0.09, 0.13])
-                with b.at(x, y, 0.05, b.rnd(-0.05, 0.05)): pr.rack(b, P, 0.48, hh, 0.4, b.r.choice([P['dark'], P['grey']]))
+                with b.at(x, y, 0.05, b.rnd(-0.05, 0.05)): pr.rack(b, P, 0.48, hh, 0.4, b.r.choice([P['dark'], P['grey']]), b.rnd() < 0.5)
                 y += hh
-            with b.at(x, y, 0.15): pr.tv(b, P, 0.3, SCR(), uv=cell((i + 5) % 8))
+            with b.at(x, y, 0.15): pr.tv(b, P, 0.3, SCR(0.9), uv=cell((i + 5) % 8))
         else:
             with b.at(x, 1.0, 0.1): pr.mixer(b, P, 0.5)
         with b.at(x, 0.315, 0, b.rnd(-0.2, 0.2)):
@@ -299,6 +304,76 @@ def rig(b, P, w, seed):
             else: pr.rack(b, P, 0.45, 0.2, 0.4)
         for j in range(3): b.cable(b.r.choice([P['rubber'], P['rubber'], P['red'], P['blue'], P['grey']]), (x + b.rnd(-0.2, 0.2), 1.1, -0.3), (x + b.rnd(-0.6, 0.6), 0.02, b.rnd(0.3, 1.2)), 0.3, 0.008, 8, 4, 0.08)
         x += 0.58; i += 1
+
+
+def stairwell(b, T, glow, ch):
+    cx, cz = WELL
+    hx, hz, fw, fl, n = 0.85, 1.6, 1.35, 3.6, 7   # half extents of the well, flight width, storey height
+    D = fl * n
+    sx0, sx1, sz0, sz1 = cx - hx - fw, cx + hx + fw, cz - hz - fw, cz + hz + fw
+    chk = M('checker', '#8a8c84', tex=tex('checker'), rough=0.35)
+    tread = L('marble', 'tread', tint='#a8a294'); iron = L('metal_dark'); rail = T['wood']
+    wall = L('plaster_peeling', 'stairwall', tint='#6f7a70')
+    def tiles(x0, z0, x1, z1, y):
+        s = 0.5
+        b.quad(chk, (x0, y, z1), (x1, y, z1), (x1, y, z0), (x0, y, z0), (x0 / s, -z1 / s, x1 / s, -z0 / s))
+    b.room(wall, sx0, sz0, sx1, sz1, D + 8, {'e': [(5.5, 2.6, D, D + ch)]}, y=-D, ceil=T['ceil'])
+    b.room(T['plaster'], sx1, 4.2, -9, 6.8, ch, skip='we', ceil=T['ceil'])
+    tiles(sx0, sz0, sx1, sz1, -D)
+    b.bx(T['trim2'], cx - hx * 0.8, -D, cz - hz * 0.8, cx + hx * 0.8, -D + 0.01, cz + hz * 0.8, skip='y')
+    tiles(cx - hx * 0.7, cz - hz * 0.74, cx + hx * 0.7, cz + hz * 0.74, -D + 0.02)
+
+    def landing(x0, z0, x1, z1, y):
+        b.bx(T['trim2'], x0, y - 0.22, z0, x1, y - 0.005, z1, skip='Y'); tiles(x0, z0, x1, z1, y)
+
+    def balustrade(a, c, fine=True):
+        a, c = Vector(a), Vector(c); up = Vector((0, 0.95, 0))
+        b.rod(rail, a + up, c + up, 0.045, 6)
+        b.rod(iron, a + Vector((0, 0.12, 0)), c + Vector((0, 0.12, 0)), 0.015, 4)
+        cnt = max(2, int((c - a).length / (0.16 if fine else 0.4)))
+        for i in range(cnt + 1):
+            p = a.lerp(c, i / cnt)
+            b.rod(iron, p, p + up, 0.012, 4)
+            if fine and i < cnt and i % 2 == 0:
+                q = a.lerp(c, (i + 1) / cnt); m = (p + q) / 2 + Vector((0, 0.5, 0))
+                b.tube(iron, [p + Vector((0, 0.3, 0)), m + Vector((0, 0.25, 0)), q + Vector((0, 0.3, 0))], 0.01, 3)
+
+    def flight(a, c, side, fine):
+        """Steps descending from a to c along the well edge; `side` points out to the wall."""
+        a, c, side = Vector(a), Vector(c), Vector(side)
+        cnt = 12 if fine else 8
+        for i in range(cnt):
+            p0, p1 = a.lerp(c, i / cnt), a.lerp(c, (i + 1) / cnt); o = p1 + side * fw
+            b.bx(tread, p0.x, p1.y - 0.2, p0.z, o.x, p1.y, o.z, skip='y')
+        # stringer under the open edge
+        q = [a + Vector((0, 0.05, 0)), c + Vector((0, 0.05, 0)), c - Vector((0, 0.45, 0)), a - Vector((0, 0.45, 0))]
+        b.add(T['trim2'], q, [(0, 1, 2, 3), (3, 2, 1, 0)])
+        r = [a - Vector((0, 0.4, 0)), c - Vector((0, 0.4, 0)), c + side * fw - Vector((0, 0.4, 0)), a + side * fw - Vector((0, 0.4, 0))]
+        b.add(T['trim2'], r, [(0, 1, 2, 3), (3, 2, 1, 0)])
+        balustrade(a, c, fine)
+
+    E_, W_, S_, N_ = cx + hx, cx - hx, cz + hz, cz - hz
+    landing(E_, sz0, -9, sz1, 0)
+    balustrade((E_, 0, N_), (E_, 0, S_))
+    landing(sx0, S_, E_, sz1, 0)
+    balustrade((W_, 0, S_), (E_, 0, S_))
+    for f in range(n):
+        y = -f * fl; fine = f < 3; last = f == n - 1
+        # down the west side, across the north landing, down the east side
+        flight((W_, y, S_), (W_, y - fl / 2, N_), (-1, 0, 0), fine)
+        landing(sx0, sz0, sx1, N_, y - fl / 2); balustrade((W_, y - fl / 2, N_), (E_, y - fl / 2, N_), fine)
+        flight((E_, y - fl / 2, N_), (E_, y - fl, S_), (1, 0, 0), fine)
+        if not last:
+            landing(sx0, S_, sx1, sz1, y - fl); balustrade((W_, y - fl, S_), (E_, y - fl, S_), fine)
+        for (x, z, yy, yw) in ((cx, sz0, y - fl / 2, 0), (cx, sz1, y - fl, PI)):
+            with b.at(x, yy, z, yw):
+                b.bx(T['wood'], -0.55, 0, 0, 0.55, 2.3, 0.05)
+                if fine:
+                    b.frame(T['trim'], 1.1, 2.3, 0.1, 0.06, bottom=False)
+                    sconce(b, T, 1.3, 2.0, glow)
+                else: b.ball(glow, 1.3, 2.1, 0.15, 0.06, 6)
+    b.flat(E('skylight', '#9fc4d0', 1.5), cx, 7.98, cz, 3.0, 4.5, down=True)
+    for i in range(5): b.box(iron, cx - 1.5 + i * 0.75, 7.95, cz, 0.05, 0.05, 4.5)
 
 
 def wings():
@@ -331,96 +406,111 @@ def wings():
     b.quad(T['ceil'], (-9, ch, 4.2), (7, ch, 4.2), (7, ch, 6.8), (-9, ch, 6.8))
     b.flat(CLOTH('runner', '#6a2420'), -1.5, 0.006, 5.5, 15, 1.3, None)
     for z in (4.95, 6.05): b.flat(M('runner2', '#8a6a3a', 1), -1.5, 0.008, z, 15, 0.05, None)
-    # ---- stairwell: square spiral around an open well, descending 40 m
-    cx, cz, R0, R1, D = -12.6, 5.5, 2.0, 3.4, 24
-    sx0, sx1, sz0, sz1 = cx - R1, cx + R1, cz - R1, cz + R1
-    W = b.room(T['peel'], sx0, sz0, sx1, sz1, D + 7, {'e': [(5.5, 2.6, D, D + 3.4)]}, y=-D, ceil=T['ceil'])
-    b.flat(M('checker', emit='tex', k=0.8, tex=tex('checker'), rough=0.35), cx, -D, cz, 2 * R1, 2 * R1, (0, 0, 8, 8))
-    b.bx(T['wood'], cx + R0, -0.25, sz0, -9, 0, sz1)
-    # landing bridge from x=-9.2 to -9
-    b.room(T['plaster'], sx1, 4.2, -9, 6.8, ch, skip='we', ceil=T['ceil'])
-    fl = 4.0; n = 10
-    corners = [(1, 1), (-1, 1), (-1, -1), (1, -1)]
-    for f in range(int(D / fl)):
-        y0 = -f * fl
-        for s in range(4):
-            (ax, az), (bx_, bz) = corners[s], corners[(s + 1) % 4]
-            ya, yb = y0 - s * fl / 4, y0 - (s + 1) * fl / 4
-            mx, mz = (ax + bx_) / 2, (az + bz) / 2; dx, dz = (bx_ - ax) / 2, (bz - az) / 2
-            if f == 0 and s == 3: continue
-            mid = (R0 + R1) / 2
-            if not (f == 0 and s == 0): b.box(T['wood'], cx + ax * mid, ya - 0.1, cz + az * mid, R1 - R0, 0.2, R1 - R0)
-            steps = 8 if f < 3 else 4
-            for i in range(steps):
-                u = (i + 0.5) / steps * 2 - 1; yy = ya + (yb - ya) * (i + 1) / steps
-                px, pz = cx + mx * mid + dx * u * R0, cz + mz * mid + dz * u * R0
-                ln = 2 * R0 / steps
-                b.box(L('marble', 'tread', tint='#9a9488'), px, yy - 0.1, pz, ln if dx else R1 - R0, 0.2 + 0.0, ln if dz else R1 - R0)
-                if f < 4: b.rod(T['wood'], (cx + mx * R0 + dx * u * R0, yy, cz + mz * R0 + dz * u * R0), (cx + mx * R0 + dx * u * R0, yy + 0.95, cz + mz * R0 + dz * u * R0), 0.02, 4)
-            b.rod(T['wood'], (cx + ax * R0, ya + 0.95, cz + az * R0), (cx + bx_ * R0, yb + 0.95, cz + bz * R0), 0.04, 6)
-            b.rod(T['wood'], (cx + ax * R0, ya - 0.15, cz + az * R0), (cx + bx_ * R0, yb - 0.15, cz + bz * R0), 0.08, 4)
-    b.rod(T['wood'], (cx + R0, 1, cz - R0), (cx + R0, 1, cz + R0), 0.04)
-    for i in range(20): b.rod(T['wood'], (cx + R0, 0, cz - R0 + 0.1 + i * 0.2), (cx + R0, 1, cz - R0 + 0.1 + i * 0.2), 0.018, 4)
-    b.flat(E('skylight', '#9fc4d0', 2.5), cx, 6.98, cz, 3.6, 3.6, down=True)
+    # ---- stairwell: flights wind down around a tall rectangular well, checkerboard landings at each floor
+    with b.group('stairwell'):
+        stairwell(b, T, glow, ch)
 
     # ---- operations room
-    x0, z0, x1, z1 = 5.2, -4, 13.2, 4
-    ow = [(9.2, WW, WS, WT)]
-    for k, a, c, holes in (('n', (x0, z0), (x1, z0), [(4, WW, WS, WT)]), ('e', (x1, z0), (x1, z1), []), ('s', (x1, z1), (x0, z1), []), ('w', (x0, z1), (x0, z0), [(3, 1.2, 0, 2.6)])):
-        Lw, yaw = damask_wall(b, T, *a, *c, H, holes)
-        with b.at(a[0], 0, a[1], yaw):
-            boiserie(b, T, Lw, H, holes, False)
-            if k == 'n':
-                with b.at(4): tall_window(b, T)
-                with b.at(3.0, 0, 0.15): pr.drape(b, T['drape'], 0.7, 3.9, 5, 0.06, 0.3)
-            if k == 'w':
-                with b.at(3): casing(b, T, 1.2, 2.6, False)
-            for i in range(4): stain(b, b.rnd(1, 7), b.rnd(1.5, 3.2), 0.004, 2, 2, i % 4 if i % 4 != 2 else 0)
-    b.quad(T['floor'], (x0, 0, z1), (x1, 0, z1), (x1, 0, z0), (x0, 0, z0)); b.quad(T['ceil'], (x0, H, z0), (x1, H, z0), (x1, H, z1), (x0, H, z1))
-    with b.at(8.2, 0, -3.4): rig(b, P, 3.6, 0)
-    with b.at(12.6, 0, -1.6, -PI / 2): rig(b, P, 3.0, 3)
-    with b.at(8.6, 0, 3.4, PI): rig(b, P, 3.2, 5)
-    with b.at(11.6, 0, 3.5, PI):
-        b.on(P['dark'], 0, 0, 0, 1.2, 1.8, 0.6, 0.01)
-        for i in range(2):
-            y = 0.1
-            while y < 1.6:
-                hh = b.r.choice([0.09, 0.13, 0.18])
-                with b.at(-0.28 + i * 0.56, y, 0.12): pr.rack(b, P, 0.5, hh - 0.01, 0.4)
-                y += hh
-    for (x, z, yw) in ((6.2, -2.6, 0.9), (11.0, -3.2, -0.5), (12.7, 2.8, -2.2)):
-        with b.at(x, 0, z, yw): pr.worklight(b, P, 1.9)
-    # monitor on a stand beside the chair, cable looms, flight cases
-    with b.at(10.6, 0, -1.3, -0.9):
-        b.rod(P['dark'], (0, 0, 0), (0, 1.3, 0), 0.02); b.cyl(P['dark'], 0, 0, 0, 0.25, 0.03, 10)
-        with b.at(0, 1.3, 0.1, rx=0.2): pr.tv(b, P, 0.45, SCR(), uv=cell(2))
-    for i in range(14):
-        a = (b.rnd(6.8, 9.8), 1.0, -3.1); c = (b.rnd(7.2, 10), 1.0, 3.1) if i % 2 else (12.3, 1.0, b.rnd(-3, -0.3))
-        m1 = (lerp(a[0], c[0], 0.3) + b.rnd(-0.5, 0.5), 0.012, lerp(a[2], c[2], 0.3)); m2 = (lerp(a[0], c[0], 0.7) + b.rnd(-0.5, 0.5), 0.012, lerp(a[2], c[2], 0.7))
-        pts = [a, (a[0], 0.012, a[2] + 0.4), m1, ((m1[0] + m2[0]) / 2 + b.rnd(-0.4, 0.4), 0.012, (m1[2] + m2[2]) / 2), m2, (c[0] - (0.4 if not i % 2 else 0), 0.012, c[2] - (0.4 if i % 2 else 0)), c]
-        b.tube(b.r.choice([P['rubber'], P['rubber'], P['grey'], P['blue']]), smooth(pts), 0.01, 4)
-    for i in range(6): b.cable(P['rubber'], (6 + i * 0.3, H, -3.5 + i), (12.8, 2.5 + b.rnd(0, 1), 3.5 - i * 1.1), 0.8, 0.012, 12)
-    for (x, z, yw) in ((5.8, -1.2, 0.2), (12.6, 0.4, 1.4), (10.6, 3.5, -0.3)):
-        with b.at(x, 0, z, yw): b.on(P['black'], 0, 0, 0, 0.8, 0.5, 0.5, 0.02); b.box(P['steel'], 0, 0.25, 0, 0.82, 0.03, 0.52); b.box(P['steel'], 0, 0.5, 0, 0.82, 0.02, 0.52)
+    with b.group('opsroom'):
+        x0, z0, x1, z1 = 5.2, -4, 13.2, 4
+        ow = [(9.2, WW, WS, WT)]
+        for k, a, c, holes in (('n', (x0, z0), (x1, z0), [(4, WW, WS, WT)]), ('e', (x1, z0), (x1, z1), []), ('s', (x1, z1), (x0, z1), []), ('w', (x0, z1), (x0, z0), [(3, 1.2, 0, 2.6)])):
+            Lw, yaw = damask_wall(b, T, *a, *c, H, holes)
+            with b.at(a[0], 0, a[1], yaw):
+                boiserie(b, T, Lw, H, holes, False)
+                if k == 'n':
+                    with b.at(4): tall_window(b, T)
+                    with b.at(3.0, 0, 0.15): pr.drape(b, T['drape'], 0.7, 3.9, 5, 0.06, 0.3)
+                if k == 'w':
+                    with b.at(3): casing(b, T, 1.2, 2.6, False)
+                for i in range(4): stain(b, b.rnd(1, 7), b.rnd(1.5, 3.2), 0.004, 2, 2, i % 4 if i % 4 != 2 else 0)
+        b.quad(T['floor'], (x0, 0, z1), (x1, 0, z1), (x1, 0, z0), (x0, 0, z0)); b.quad(T['ceil'], (x0, H, z0), (x1, H, z0), (x1, H, z1), (x0, H, z1))
+        Q = dict(P, red=P['rubber'], blue=P['grey'], beige=L('plastic_beige', 'oldbeige', tint='#8a8676'), white=P['grey'])
+        with b.at(8.2, 0, -3.4): rig(b, Q, 3.6, 0, -0.6)
+        with b.at(12.6, 0, -1.6, -PI / 2): rig(b, Q, 3.0, 3)
+        with b.at(8.6, 0, 3.4, PI): rig(b, Q, 3.2, 5)
+        # Apoc's station: a large monitor whose picture the view draws.
+        with b.at(7.6, 1.0, -3.25):
+            b.bx(P['dark'], -0.36, 0, -0.5, 0.36, 0.62, 0.0, 0.02)
+            with b.at(0, 0, 0.17): pr.keyboard(b, Q, P['black'])
+        # telephone exchange: an open frame of relays and patch cords
+        with b.at(11.6, 0, 3.5, PI):
+            for x in (-0.6, 0, 0.6): b.on(P['dark'], x, 0, 0, 0.05, 2.1, 0.5)
+            b.on(P['dark'], 0, 2.1, 0, 1.25, 0.05, 0.5); b.on(P['dark'], 0, 0, 0, 1.25, 0.1, 0.5)
+            for i in range(2):
+                y = 0.15
+                while y < 1.95:
+                    hh = b.r.choice([0.09, 0.13, 0.18])
+                    with b.at(-0.3 + i * 0.6, y, 0.02): pr.rack(b, Q, 0.5, hh - 0.01, 0.4, P['dark'], b.rnd() < 0.4)
+                    y += hh
+            for i in range(10): b.cable(b.r.choice([P['rubber'], P['grey'], P['red']]), (b.rnd(-0.5, 0.5), b.rnd(1.0, 1.9), 0.24), (b.rnd(-0.5, 0.5), b.rnd(0.4, 1.4), 0.24), 0.25, 0.006, 8, 3)
+        # panelled backdrop behind the chair, with a hanging loom
+        with b.at(12.9, 0, 1.6, -PI / 2):
+            b.on(P['worn'], 0, 0, 0, 1.8, 0.9, 0.5)
+            with b.at(-0.4, 0.9, 0): pr.rotary_phone(b, Q)
+            with b.at(0.4, 0.9, 0): pr.rack(b, Q, 0.5, 0.2, 0.35, P['dark'])
+            with b.at(0.4, 1.1, 0.1): pr.tv(b, Q, 0.4, SCR(0.9), uv=cell(6))
+            for i in range(8):
+                x = -0.8 + i * 0.2; b.tube(P['rubber'], smooth([(x, 3.6, -0.25), (x + 0.1, 2.6, -0.2), (x - 0.05, 1.6, -0.22), (x * 0.6, 0.92, -0.1)], 3), 0.012, 4)
+        for (x, z, yw) in ((6.2, -2.6, 0.9), (11.2, -3.3, -0.6), (6.0, 3.2, 2.2)):
+            with b.at(x, 0, z, yw): pr.worklight(b, P, 2.1, E('work', '#d8f0f0', 2.2))
+        # vitals monitor on a stand beside the chair; its picture is drawn by the view
+        vx, vz, vy = VITALS
+        with b.at(vx, 0, vz, vy):
+            b.rod(P['dark'], (0, 0, -0.15), (0, 1.25, -0.15), 0.02); b.cyl(P['dark'], 0, 0, -0.15, 0.25, 0.03, 10)
+            b.bx(P['dark'], -0.25, 1.2, -0.4, 0.25, 1.6, 0.0, 0.015)
+        # coils and a loom rising behind the chair
+        cx, cz = CHAIR
+        with b.at(cx + 1.1, 0, cz + 0.55, -PI / 2):
+            b.rod(P['steel'], (0, 0, 0), (0, 2.2, 0), 0.018); b.cyl(P['dark'], 0, 0, 0, 0.22, 0.03, 10)
+            b.rod(P['steel'], (-0.3, 2.1, 0), (0.3, 2.1, 0), 0.012)
+            for s in (-1, 1):
+                b.tube(L('copper'), [(s * 0.25 + math.cos(i * 0.6) * 0.06, 1.5 + i * 0.008, math.sin(i * 0.6) * 0.06) for i in range(60)], 0.008, 4)
+                b.rod(P['steel'], (s * 0.25, 1.98, 0), (s * 0.25, 2.1, 0), 0.006)
+            b.on(P['dark'], 0, 0.9, 0.08, 0.3, 0.2, 0.15)
+        for i in range(14):
+            a = (b.rnd(6.8, 9.8), 1.0, -3.1); c = (b.rnd(7.2, 10), 1.0, 3.1) if i % 2 else (12.3, 1.0, b.rnd(-3, -0.3))
+            m1 = (lerp(a[0], c[0], 0.3) + b.rnd(-0.5, 0.5), 0.012, lerp(a[2], c[2], 0.3)); m2 = (lerp(a[0], c[0], 0.7) + b.rnd(-0.5, 0.5), 0.012, lerp(a[2], c[2], 0.7))
+            pts = [a, (a[0], 0.012, a[2] + 0.4), m1, ((m1[0] + m2[0]) / 2 + b.rnd(-0.4, 0.4), 0.012, (m1[2] + m2[2]) / 2), m2, (c[0] - (0.4 if not i % 2 else 0), 0.012, c[2] - (0.4 if i % 2 else 0)), c]
+            b.tube(b.r.choice([P['rubber'], P['rubber'], P['grey']]), smooth(pts), 0.01, 4)
+        for i in range(8): b.cable(P['rubber'], (5.3, 2.6 + b.rnd(0, 1.2), -3.5 + i * 0.9), (13.1, 2.6 + b.rnd(0, 1.2), 3.5 - i * 0.8), 0.5, 0.012, 12)
+        for (x, z, yw) in ((5.8, -1.2, 0.2), (10.6, 3.5, -0.3)):
+            with b.at(x, 0, z, yw): b.on(P['black'], 0, 0, 0, 0.8, 0.5, 0.5, 0.02); b.box(P['steel'], 0, 0.25, 0, 0.82, 0.03, 0.52); b.box(P['steel'], 0, 0.5, 0, 0.82, 0.02, 0.52)
     with b.group('opschair'):
-        lb = L('leather_black')
+        lb = L('leather_black', 'opslea', tint='#3a2c24')
         b.cyl(P['steel'], 0, 0, 0, 0.3, 0.04, 16, 0.25); b.cyl(P['chrome'], 0, 0.04, 0, 0.05, 0.3, 10)
         b.rbox(lb, 0, 0.39, 0, 0.56, 0.12, 0.56, 0.05, 2)
-        with b.at(0, 0.42, -0.28, rx=-0.3):
-            b.rbox(lb, 0, 0.38, 0, 0.54, 0.8, 0.12, 0.05, 2); b.rbox(lb, 0, 0.9, 0.02, 0.3, 0.2, 0.1, 0.04, 2); b.box(P['steel'], 0, 0.4, -0.07, 0.1, 0.9, 0.03)
-        for s in (-1, 1): b.rbox(lb, s * 0.34, 0.66, 0.02, 0.09, 0.06, 0.45, 0.02, 2); b.rod(P['chrome'], (s * 0.34, 0.4, -0.1), (s * 0.34, 0.64, -0.1), 0.015); b.rod(P['chrome'], (s * 0.25, 0.38, -0.1), (s * 0.34, 0.4, -0.1), 0.015)
+        with b.at(0, 0.42, -0.24, rx=-0.14):
+            b.rbox(lb, 0, 0.36, 0, 0.52, 0.74, 0.1, 0.05, 2); b.box(P['steel'], 0, 0.4, -0.06, 0.1, 1.0, 0.03)
+            b.rbox(lb, 0, 0.86, 0.0, 0.26, 0.16, 0.08, 0.04, 2)
+        for s in (-1, 1): b.rbox(lb, s * 0.33, 0.64, 0.0, 0.08, 0.05, 0.42, 0.02, 2); b.rod(P['chrome'], (s * 0.33, 0.4, -0.1), (s * 0.33, 0.62, -0.1), 0.015); b.rod(P['chrome'], (s * 0.25, 0.38, -0.1), (s * 0.33, 0.4, -0.1), 0.015)
     with b.group('leads'):
-        for i in range(8): b.cable(b.r.choice([P['red'], P['white'], P['rubber'], P['blue']]), (0.1 * (i - 4) * 0.5, 0.95 - (i % 3) * 0.12, -0.05), (b.rnd(-0.8, 0.8), 0.01, -1.2 - b.rnd(0, 0.6)), 0.25, 0.005, 10, 3, 0.05)
+        # Electrode leads from behind the neck, down the chair back to the floor.
+        for i in range(6):
+            s = -1 if i % 2 else 1; k = i // 2
+            pts = [(s * (0.03 + k * 0.02), 1.1 - k * 0.04, -0.17), (s * (0.1 + k * 0.04), 1.0 - k * 0.05, -0.3), (s * (0.14 + k * 0.05), 0.8, -0.42), (s * (0.2 + k * 0.06), 0.4, -0.55 - k * 0.05), (s * (0.3 + k * 0.12), 0.012, -0.75 - b.rnd(0, 0.3))]
+            b.tube([P['rubber'], P['grey'], P['red']][i % 3], smooth(pts, 4), 0.004, 4)
     with b.group('mirrorframe'):
-        g = T['gilt']; w, h, y0 = 0.9, 1.7, 0.35
-        b.frame(g, w, h, 0.1, 0.08, 0, y0, -0.04, bev=0.025); b.frame(T['wood'], w + 0.2, h + 0.2, 0.04, 0.06, 0, y0 - 0.1, -0.05, bev=0.01)
+        g = L('brass', 'oldgilt', tint='#8a7040', rough=0.5); w, h, y0 = 0.9, 1.7, 0.35
+        b.frame(g, w, h, 0.03, 0.05, 0, y0, -0.02, bev=0); b.frame(g, w + 0.06, h + 0.06, 0.08, 0.09, 0, y0 - 0.03, -0.04, bev=0.03)
+        b.frame(T['wood'], w + 0.22, h + 0.22, 0.04, 0.06, 0, y0 - 0.11, -0.05, bev=0.01)
         b.bx(T['wood'], -w / 2, y0, -0.06, w / 2, y0 + h, -0.03)
         for s in (-1, 1):
-            for yy in (y0 - 0.05, y0 + h + 0.05): b.ball(g, s * (w / 2 + 0.05), yy, 0.04, 0.08, 10, 1, 0.5)
-            for i in range(12): b.ball(g, s * (w / 2 + 0.05), y0 + 0.12 + i * 0.135, 0.045, 0.022, 6, 1.5, 0.6)
-            b.box(T['wood'], s * (w / 2 + 0.2), 1.1, -0.03, 0.06, 2.2, 0.06, 0.01); b.box(T['wood'], s * (w / 2 + 0.2), 0.04, -0.03, 0.08, 0.08, 0.6, 0.01)
-            b.ball(g, s * (w / 2 + 0.2), 2.24, -0.03, 0.05, 8); b.rod(g, (s * (w / 2 + 0.1), 1.3, -0.03), (s * (w / 2 + 0.2), 1.3, -0.03), 0.02)
-        b.slab(g, [(-0.4, y0 + h + 0.1), (0.4, y0 + h + 0.1), (0.25, y0 + h + 0.2), (0.08, y0 + h + 0.24), (0, y0 + h + 0.34), (-0.08, y0 + h + 0.24), (-0.25, y0 + h + 0.2)], -0.03, 0.03)
+            for yy in (y0 - 0.07, y0 + h + 0.07):
+                b.ball(g, s * (w / 2 + 0.07), yy, 0.05, 0.07, 12, 1, 0.5); b.ball(g, s * (w / 2 + 0.07), yy, 0.08, 0.03, 8, 1, 0.6)
+                b.rod(g, (s * (w / 2 + 0.07), y0, 0.05), (s * (w / 2 + 0.07), y0 + h, 0.05), 0.022, 10)
+            for i in range(34): b.ball(g, s * (w / 2 + 0.07), y0 + 0.03 + i * 0.05, 0.066, 0.014, 8, 1.3, 0.7)
+            b.box(T['wood'], s * (w / 2 + 0.21), 1.1, -0.03, 0.06, 2.2, 0.06, 0.01); b.box(T['wood'], s * (w / 2 + 0.21), 0.04, -0.03, 0.08, 0.08, 0.5, 0.01)
+            b.ball(g, s * (w / 2 + 0.21), 2.24, -0.03, 0.05, 8); b.rod(g, (s * (w / 2 + 0.12), 1.3, -0.03), (s * (w / 2 + 0.21), 1.3, -0.03), 0.02)
+        for yy in (y0 - 0.07, y0 + h + 0.07):
+            b.rod(g, (-w / 2, yy, 0.05), (w / 2, yy, 0.05), 0.022, 10)
+        b.slab(g, [(-0.4, y0 + h + 0.11), (0.4, y0 + h + 0.11), (0.25, y0 + h + 0.2), (0.08, y0 + h + 0.24), (0, y0 + h + 0.34), (-0.08, y0 + h + 0.24), (-0.25, y0 + h + 0.2)], -0.03, 0.03)
+        b.ball(g, 0, y0 + h + 0.2, 0.04, 0.07, 10, 1, 0.5)
+    # the small case Morpheus keeps the pills in
+    with b.group('pillcase'):
+        b.rbox(P['dark'], 0, 0.012, 0, 0.12, 0.024, 0.08, 0.008, 2)
+        with b.group('pillcase_lid', (0, 0.024, -0.04), parent='pillcase'):
+            b.rbox(P['dark'], 0, 0.006, 0.04, 0.12, 0.012, 0.08, 0.005, 2)
     b.export('lafayette_wings')
 
 

@@ -167,9 +167,10 @@ export function target(R, w, h) {
 
 // Wrap a set view with common plumbing.
 export function view(ctx, o) {
-  let t = 0;
+  let t = 0, due = false;
   return { noPlaceholders: true, cache: true, ...o,
-    update(dt, rdt, g) { t += dt; o.tick?.(dt, rdt, g, state(g), t); },
+    update(dt, rdt, g) { t += dt; o.tick?.(dt, rdt, g, state(g), t); if (o.late) { if (ctx.V.awkRig && ctx.V.hooks?.length) due = true; else o.late(dt, rdt, g, state(g), t); } },
+    late: o.late && ((dt, rdt, g) => { if (due) { due = false; o.late(dt, rdt, g, state(g), t); } }),
     onProp(p, obj) { if (obj.userData.leaves) setDoor(obj, p.state); o.sync?.(p, obj); },
     dispose() { o.dispose?.(); release(ctx.root); },
   };

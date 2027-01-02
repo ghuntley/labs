@@ -36,6 +36,8 @@ export function bodyPoint(a, part = 'eyes') {
   const lying = b.startsWith('lie') || /^(dead|down)/.test(b);
   const off = { eyes: [0, 0, 0], mouth: [0, -0.07, 0.01], chest: [0, -0.4, -0.06], belly: [0, -0.62, -0.05], navel: [0, -0.6, 0.04], neck: [0, -0.17, -0.08], hips: [0, -0.72, -0.08], body: [0, -0.75, -0.05], handR: [0.22, -0.6, 0.1], handL: [-0.22, -0.6, 0.1], hands: [0, -0.6, 0.15], shoulderL: [-0.18, -0.25, -0.12], bladeL: [-0.12, -0.3, -0.2], shoulderR: [0.18, -0.25, -0.12], feet: [0, -1.6, 0] }[part] || [0, 0, 0];
   if (part.startsWith('hand') && a.ik?.[part]) { const t = a.ik[part]; return [...(t.pos || t)]; }
+  const bent = part.startsWith('hand') && a.data?.bend?.reach?.[part[4]]; if (bent?.at) return [...bent.at];
+  if (b === 'sit_offer' && part.startsWith('hand')) return local(a.pos, a.yaw, (part === 'hands' ? 0 : off[0] * 1.15) * k, 0.93 * k, 0.42 * k);
   if (b === 'lie_chair') return local(a.pos, a.yaw, off[0] * k, up + off[1] * 0.42 * k, f - off[1] * 0.8 * k);
   if (lying) return local(a.pos, a.yaw, off[0] * k, up + (part === 'eyes' ? 0 : -0.08), f - off[1] * k);
   return local(a.pos, a.yaw, off[0] * k, Math.max(0.1, up + off[1] * k), f + off[2] * k);
@@ -140,7 +142,7 @@ export function frame(g, who, kind = 'mcu', o = {}) {
     at: o.at, at1: to.at, keepH: o.keepH ?? (o.at && o.fov === undefined), slide: o.slide,
     clean: o.clean === false || over || pair || o.at || h > 1.1 ? null : other,
     dur, t: 0, ease: EASE[o.ease || 'linear'] || o.ease, track: o.track ?? 0, light: o.light, hide: (o.hide || []).map(v => g.actor(v)).filter(Boolean),
-    soft: o.soft ?? soft, S, O, off: o.off, off2: o.off2, span: o.span,
+    soft: o.soft ?? soft, S, O, off: o.off, off2: o.off2, span: o.span, fixMax: o.fixMax,
   };
   s.ang1 = to.ang ?? s.ang + (o.arc || 0); s.el1 = to.el ?? s.el + (o.rise || 0); s.x1 = to.x ?? x; s.y1 = to.y ?? y; s.roll1 = to.roll ?? s.roll;
   if (s.off) s.S = local(S, a.yaw, ...s.off);

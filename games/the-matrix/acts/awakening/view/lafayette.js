@@ -1,47 +1,70 @@
-import { Reflector } from '../../../vendor/addons/objects/Reflector.js';
-import { THREE, load, node, take, own, lights, view, canvasTex, halo, pool, beam, aimBeam, door, screen, place, haze, damp, lerp, clamp, rng, flashK, skyline, target, release, gain as steady } from './kit.js';
+import { THREE, load, node, take, own, meshes, lights, view, canvasTex, halo, pool, shaft, door, screen, place, haze, damp, lerp, clamp, rng, flashK, gain, liveGain, lux, full } from './kit.js';
+import { chevalGlass, strands, lenses } from './mirrors.js';
+import { bend, pointOf } from './rig.js';
 
 const WINS = [-3, 0, 3];
 
 function stormTex(day) {
-  return canvasTex(512, 256, (c, w, h) => {
+  return canvasTex(1024, 512, (c, w, h) => {
     const g = c.createLinearGradient(0, 0, 0, h), r = rng(3);
-    if (day) { g.addColorStop(0, '#b8c8c0'); g.addColorStop(1, '#e4ece4'); } else { g.addColorStop(0, '#0a1a22'); g.addColorStop(0.7, '#2c5866'); g.addColorStop(1, '#4a7c88'); }
+    if (day) { g.addColorStop(0, '#b8c8c0'); g.addColorStop(1, '#e4ece4'); } else { g.addColorStop(0, '#0c1a1c'); g.addColorStop(0.55, '#3c6464'); g.addColorStop(1, '#6a8c84'); }
     c.fillStyle = g; c.fillRect(0, 0, w, h);
-    for (let i = 0; i < 60; i++) { const x = r() * w, y = r() * h * 0.7, s = 20 + r() * 60, q = c.createRadialGradient(x, y, 0, x, y, s); q.addColorStop(0, day ? 'rgba(255,255,255,0.25)' : 'rgba(120,170,190,0.16)'); q.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = q; c.fillRect(x - s, y - s, s * 2, s * 2); }
-    for (let x = 0; x < w;) { const bw = 15 + r() * 40, bh = 30 + r() * 110; c.fillStyle = day ? '#7d8c88' : '#08141a'; c.fillRect(x, h - bh, bw, bh); if (!day) for (let i = 0; i < 12; i++) { c.fillStyle = 'rgba(255,210,150,0.5)'; c.fillRect(x + r() * bw, h - r() * bh, 2, 2); } x += bw; }
+    for (let i = 0; i < 160; i++) { const x = r() * w, y = r() * h * 0.75, s = 30 + r() * 110, q = c.createRadialGradient(x, y, 0, x, y, s), dark = !day && r() < 0.5; q.addColorStop(0, day ? 'rgba(255,255,255,0.25)' : dark ? 'rgba(5,12,14,0.3)' : 'rgba(150,190,185,0.16)'); q.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = q; c.fillRect(x - s, y - s, s * 2, s * 2); }
+    // Two ranks of rooftops across the street.
+    for (const [k, col] of [[1.5, day ? '#a4b2ac' : '#2a4648'], [1, day ? '#7d8c88' : '#0e1a1c']]) {
+      for (let x = -20; x < w;) {
+        const bw = 40 + r() * 90, bh = (80 + r() * 170) * k; c.fillStyle = col; c.fillRect(x, h - bh, bw, bh);
+        if (r() < 0.4) c.fillRect(x + bw * 0.3, h - bh - 18, bw * 0.25, 18);
+        if (!day) for (let i = 0; i < 26; i++) { c.fillStyle = `rgba(255,214,160,${(0.15 + r() * 0.4) / k})`; c.fillRect(x + 6 + Math.floor(r() * (bw / 10 - 1)) * 10, h - bh + 10 + Math.floor(r() * (bh / 14 - 1)) * 14, 4, 6); }
+        x += bw;
+      }
+    }
   }, 'storm' + day);
 }
 function rainGlass() {
-  const t = canvasTex(256, 512, (c, w, h) => { const r = rng(5); c.clearRect(0, 0, w, h); for (let i = 0; i < 160; i++) { const x = r() * w, y = r() * h, l = 10 + r() * 60; const g = c.createLinearGradient(0, y, 0, y + l); g.addColorStop(0, 'rgba(180,220,230,0)'); g.addColorStop(1, 'rgba(200,235,245,0.7)'); c.fillStyle = g; c.fillRect(x, y, 1.5, l); } }, 'rainglass');
+  const t = canvasTex(256, 512, (c, w, h) => {
+    const r = rng(5); c.clearRect(0, 0, w, h);
+    for (let i = 0; i < 220; i++) { const x = r() * w, y = r() * h, l = 8 + r() * 50; const g = c.createLinearGradient(0, y, 0, y + l); g.addColorStop(0, 'rgba(180,220,220,0)'); g.addColorStop(1, 'rgba(200,235,235,0.6)'); c.fillStyle = g; c.fillRect(x, y, 1, l); }
+    for (let i = 0; i < 500; i++) { c.fillStyle = `rgba(200,235,235,${r() * 0.5})`; c.fillRect(r() * w, r() * h, 1.5, 2); }
+  }, 'rainglass');
   t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
 }
 
-// Mirror that starts as a mosaic of tilted shards, heals outward from a point and then ripples like liquid.
-const MIRROR = { name: 'AwkMirror', uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, time: { value: 0 }, ripple: { value: 0 }, heal: { value: 0 } },
-  vertexShader: `uniform mat4 textureMatrix; uniform float time; uniform float ripple; varying vec4 vUv; varying vec2 vP;
-    void main(){ vUv=textureMatrix*vec4(position,1.); vP=uv; vec3 p=position; float d=distance(uv*vec2(.53,1.),vec2(.265,.53)); p.z+=sin(d*60.-time*6.)*.004*ripple*exp(-d*4.); gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.); }`,
-  fragmentShader: `uniform vec3 color; uniform sampler2D tDiffuse; uniform float time; uniform float ripple; uniform float heal; varying vec4 vUv; varying vec2 vP;
-    vec2 h2(vec2 p){ p=vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))); return fract(sin(p)*43758.5453); }
-    vec3 cells(vec2 x){ vec2 n=floor(x), f=fract(x), mg=vec2(0.), mr=vec2(0.); float md=8.;
-      for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 g=vec2(float(i),float(j)); vec2 r=g+h2(n+g)-f; float d=dot(r,r); if(d<md){ md=d; mr=r; mg=g; } }
-      md=8.; for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 g=mg+vec2(float(i),float(j)); vec2 r=g+h2(n+g)-f; if(dot(mr-r,mr-r)>1e-5) md=min(md,dot(.5*(mr+r),normalize(r-mr))); }
-      return vec3(md,h2(n+mg+17.)); }
-    void main(){ vec2 q=(vP-vec2(.5,.53))*vec2(.53,1.); float d=length(q);
-      float w=sin(d*55.-time*6.)*exp(-d*7.)*ripple; w+=sin(vP.y*18.+time*1.5+sin(vP.x*9.))*.25*ripple;
-      vec2 off=q/(d+1e-4)*w*.012; float crack=0., seam=0., shade=1.;
-      if(heal<1.){ vec2 k=q-vec2(.06,.12); float r=length(k)+.04*sin(atan(k.y,k.x+1e-5)*5.); float front=heal*.95-.1;
-        float live=smoothstep(front,front+.08,r); seam=(1.-smoothstep(0.,.06,abs(r-front-.04)))*step(.001,heal);
-        if(live>0.){ vec3 c=cells(k/(.25+r*.8)*3.2); crack=(1.-smoothstep(.01,.035,c.x))*live; off+=(c.yz-.5)*.05*live; shade=1.-(c.y*.25)*live; } }
-      vec4 uv=vUv; uv.xy+=off*uv.w; vec3 c=texture2DProj(tDiffuse,uv).rgb*color*shade; c+=vec3(.5,.6,.65)*max(w,0.)*.06; c*=1.-crack*.75; c+=vec3(.6,.7,.75)*seam*.15;
-      gl_FragColor=vec4(c,1.);
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
-    }` };
+// Apoc's search display: a field of cells narrowing onto one signal.
+function drawScope(c, w, h, v = 0, t = 0, cur = 0.5, target = 0.5) {
+  c.fillStyle = '#02120a'; c.fillRect(0, 0, w, h);
+  const cols = 32, rows = 20, cw = w / cols, chh = (h * 0.72) / rows, r = rng(4), tx = 19, ty = 8;
+  const reach = lerp(34, 1.5, v);
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    const n = r(), d = Math.hypot(i - tx, (j - ty) * 1.2), live = d < reach;
+    const a = live ? 0.15 + 0.5 * ((n * 7 + t * (0.5 + n)) % 1) : 0.06;
+    c.fillStyle = `rgba(60,255,140,${a})`; c.fillRect(i * cw + 1, j * chh + 1, cw - 2, chh - 2);
+  }
+  c.strokeStyle = v > 0.98 ? '#fff' : '#bfffd8'; c.lineWidth = 2;
+  const bx = Math.min(w / 2 - 4, reach * cw), by = Math.min(h * 0.36, reach * chh * 0.8), cx = clamp((tx + 0.5) * cw, bx + 2, w - bx - 2), cy = clamp((ty + 0.5) * chh, by + 2, h * 0.72 - by);
+  c.strokeRect(cx - bx, cy - by, bx * 2, by * 2);
+  c.fillStyle = '#02120a'; c.fillRect(0, h * 0.72, w, h * 0.28);
+  for (const [f, col] of [[target, 'rgba(255,255,255,0.6)'], [cur, '#3f8']]) { c.strokeStyle = col; c.beginPath(); for (let i = 0; i <= 80; i++) c.lineTo(i / 80 * w, h * 0.86 + Math.sin(i / 80 * (2 + f * 5) * 6.28 + t * 3) * h * 0.09); c.stroke(); }
+}
+function drawVitals(c, w, h, alarm = 0, t = 0) {
+  c.fillStyle = '#03100c'; c.fillRect(0, 0, w, h);
+  c.strokeStyle = 'rgba(60,200,140,0.15)'; c.lineWidth = 1; for (let i = 0; i < w; i += 32) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, h); c.stroke(); } for (let i = 0; i < h; i += 32) { c.beginPath(); c.moveTo(0, i); c.lineTo(w, i); c.stroke(); }
+  const rate = alarm ? 2.6 : 1.3;
+  for (let k = 0; k < 3; k++) {
+    c.strokeStyle = k === 0 && alarm ? '#ff5030' : k === 2 ? '#ffc040' : '#40ff90'; c.lineWidth = 2.5; c.beginPath();
+    for (let i = 0; i <= 128; i++) {
+      const x = (i / 128 + t * rate * 0.4) * 4, ph = x % 1; let y;
+      if (k === 0) y = Math.exp(-(((ph - 0.3) * 40) ** 2)) * 1 - Math.exp(-(((ph - 0.34) * 40) ** 2)) * 0.4 + Math.exp(-(((ph - 0.55) * 10) ** 2)) * 0.2 + (alarm ? Math.sin(x * 50) * 0.12 : 0);
+      else if (k === 1) y = Math.sin(x * 6.28) * 0.4 * (0.6 + 0.4 * Math.sin(x)); else y = Math.sin(x * 20) * 0.15 + Math.sin(x * 7.3) * 0.2 * (1 + alarm);
+      c.lineTo(i / 128 * w, h * (0.25 + k * 0.3) - y * h * 0.16);
+    }
+    c.stroke();
+  }
+}
 
 export async function build(ctx) {
-  const { root, V, R, variant, q } = ctx;
-  const day = variant === 'day' || variant === 'bricked', bricked = variant === 'bricked';
+  const { root, V, R, variant, q, def } = ctx, LY = def.layout || {};
+  const day = variant === 'day' || variant === 'bricked', bricked = variant === 'bricked', rich = full(R);
   const [M, W] = await Promise.all([load(ctx, 'lafayette'), day ? null : load(ctx, 'lafayette_wings')]);
   node(M, 'vestibule').visible = day; node(M, 'bricks').visible = bricked;
   const chair = take(M, 'armchair');
@@ -49,162 +72,157 @@ export async function build(ctx) {
   const glow = own(M, /glow_candle/); const glow0 = glow.emissiveIntensity;
 
   // Outside the windows.
-  let sky = null, drops = null; const shafts = [];
+  let sky = null, drops = null; const shafts = [], pools = [];
   if (!bricked) {
-    sky = new THREE.Mesh(new THREE.PlaneGeometry(60, 30), new THREE.MeshBasicMaterial({ map: stormTex(day), fog: false })); place(sky, [3, 4, -22], 0, root);
-    if (!day) { drops = new THREE.Mesh(new THREE.PlaneGeometry(20, 4), new THREE.MeshBasicMaterial({ map: rainGlass(), transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending })); drops.material.map.repeat.set(8, 1); place(drops, [3, 2, -4.25], 0, root); }
-    if (q.detail > 0) for (const x of WINS) { const s = aimBeam(beam(day ? 0xdfeee0 : 0x6fb0c8, 6, 0.7, 1.5, day ? 0.12 : 0.16), [x, 2.6, -4], [x + 0.6, 0, 0.5]); root.add(s); shafts.push(s); root.add(pool(day ? 0xdfeee0 : 0x5fa0b8, 2.2, 3.5, day ? 0.12 : 0.16, [x + 0.4, 0.02, -1.6])); }
+    sky = new THREE.Mesh(new THREE.PlaneGeometry(70, 35), new THREE.MeshBasicMaterial({ map: stormTex(day), fog: false })); place(sky, [3, 6, -24], 0, root); sky.userData.noGI = true;
+    if (!day) { drops = new THREE.Mesh(new THREE.PlaneGeometry(20, 4), new THREE.MeshBasicMaterial({ map: rainGlass(), transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending })); drops.material.map.repeat.set(10, 1); place(drops, [3, 2, -4.22], 0, root); }
+    if (q.detail > 0) for (const x of WINS) {
+      shafts.push(shaft(ctx, { pos: [x, 2.3, -4.1], target: [x + 0.7, 0, 0.6], size: [1.3, 2.4], color: day ? 0xdfeee0 : 0x78b8c0, intensity: day ? 0.6 : 0.5, soft: 0.6 }));
+      const p = pool(day ? 0xdfeee0 : 0x5fa0b0, 2.2, 3.5, day ? 0.1 : 0.1, [x + 0.4, 0.02, -1.8]); root.add(p); pools.push(p);
+    }
   }
+  const [wx, , wz] = LY.well || [-12.8, 0, 5.5];
   const L = lights(ctx, day ? [
     { pos: [0, 3.2, -3.2], target: [0, 0, 0.5], color: 0xe6f0e4, intensity: bricked ? 12 : 40, range: 16, angle: 1.1, shadow: true },
     { pos: [0, 3.3, 1.5], color: 0xf0e8d8, intensity: 14, range: 12 }, { pos: [-3.5, 2.5, -0.5], color: 0xd8e0d0, intensity: 6, range: 8 },
   ] : [
-    { pos: [0.5, 3.6, -3.6], target: [0, 0.5, 0], color: 0x78b8d0, intensity: 38, range: 16, angle: 1.0, shadow: true },
-    { pos: [0, 2.9, -0.5], color: 0xffc890, intensity: 7, range: 9 },
-    { pos: [9.4, 2.6, 0.6], color: 0xd8ecff, intensity: 12, range: 10 },
+    { pos: [0.6, 3.8, -3.7], target: [0, 0.5, 0], color: 0x80b8c8, intensity: 40, range: 16, angle: 1.0, shadow: true },
+    { pos: [0, 2.9, -0.5], color: 0xffc890, intensity: 6, range: 9 },
+    { pos: [8.8, 3.2, 1.4], target: [10, 0.8, 0.8], color: 0xd8e8e4, intensity: 20, range: 10, angle: 0.9, penumbra: 0.8 },
     { pos: [-3, 2.6, 5.5], color: 0xffc890, intensity: 6, range: 10 },
-    { pos: [-3.8, 2.2, -0.5], color: 0xffb070, intensity: 5, range: 7 },
-    { pos: [8, 1.6, -2.4], color: 0x50ff9a, intensity: 4, range: 6 },
-    { pos: [1.5, 2.2, 3.2], color: 0xffb070, intensity: 4, range: 7 },
-    { pos: [-12.6, 5, 5.5], color: 0x9fc4d0, intensity: 30, range: 50 },
+    { pos: [-3.9, 2.3, 1.4], color: 0xffb070, intensity: 3.5, range: 7 },
+    { pos: [8, 1.7, -2.5], color: 0x80d0b0, intensity: 2.5, range: 6 },
+    { pos: [1.5, 2.3, 3.2], color: 0xffb070, intensity: 3.5, range: 7 },
+    { pos: [wx, 5, wz], color: 0x9fc4c8, intensity: 18, range: 40 },
+    { pos: [wx, -12, wz], color: 0x9fc4c8, intensity: 40, range: 30 },
+    { pos: [wx, -22, wz], color: 0xb0d0d0, intensity: 60, range: 16 },
+    { pos: [11.8, 1.8, -1.4], color: 0x60c8e0, intensity: 3, range: 5 },
+    { pos: [8.6, 1.7, 2.6], color: 0x90d0c0, intensity: 2, range: 5 },
+    { pos: [-7.5, 2.5, 5.5], color: 0xffc890, intensity: 3, range: 7 },
+    { pos: [7.2, 2.8, 0.5], color: 0xd0dcd8, intensity: 5, range: 8 },
   ]);
-  const hz = haze(q.detail ? 8 : 0, [-4, 1, -3, 4, 3, 2], day ? 0xcccccc : 0x6a90a0, 0.25, 4); root.add(hz);
+  // Lights that serve one shot. They are dark at load so they do not shift the room's exposure.
+  const spot = (color, o = {}) => (rich && q.detail > 0 ? R.addLight({ type: 'point', pos: [0, -60, 0], color, intensity: 0, range: 4, volumetric: 0, priority: 3, ...o }) : null);
+  const hz = haze(q.detail && !rich ? 8 : 0, [-4, 1, -3, 4, 3, 2], day ? 0xcccccc : 0x6a90a0, 0.25, 4); root.add(hz);
 
   // ---- operations room extras
-  let mirror = null, leads = null, strands = [], scope = null, alarm = null;
+  let glass = null, leads = null, web = null, scope = null, vitals = null, alarm = null, opsRoom = null, well = null, hall = null, pillcase = null, lid = null, keyL = null, fillL = null, alarmL = null;
   if (W) {
+    opsRoom = node(W, 'opsroom'); well = node(W, 'stairwell'); hall = node(W, 'static');
+    for (const m of meshes(W, /glow_led/)) m.material.emissiveIntensity = Math.min(m.material.emissiveIntensity, 1.2);
     props.opschair = take(W, 'opschair'); leads = take(W, 'leads'); props.opschair.add(leads); leads.visible = false;
     const mf = props.mirror = take(W, 'mirrorframe');
-    if (q.detail > 0) { mirror = new Reflector(new THREE.PlaneGeometry(0.9, 1.7, 24, 40), { textureWidth: 512, textureHeight: 512, color: 0x9aa4a4, shader: MIRROR, multisample: 0 }); }
-    else mirror = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.7), new THREE.MeshStandardMaterial({ color: 0x889999, metalness: 1, roughness: 0.1 }));
-    mirror.position.set(0, 1.2, 0); mf.add(mirror);
-    mirror.userData.noGI = true;
-    const chrome = new THREE.MeshStandardMaterial({ color: 0xdde6ea, metalness: 0.9, roughness: 0.12, emissive: 0x30383c });
-    for (let i = 0; i < 5; i++) { const prof = []; for (let j = 0; j <= 10; j++) { const u = j / 10; prof.push(new THREE.Vector2(0.45 + 1.8 * (2 * u - 1) ** 4, u - 0.5)); } const s = new THREE.Mesh(new THREE.LatheGeometry(prof, 10), chrome); s.visible = false; root.add(s); strands.push(s); }
-    scope = screen(0.5, 0.38, 256, (c, w, h, v = 0, t = 0) => { c.fillStyle = '#021a0c'; c.fillRect(0, 0, w, h); c.strokeStyle = '#2f8'; c.lineWidth = 2; for (let i = 1; i < 5; i++) { c.beginPath(); c.arc(w / 2, h / 2, i * 20, 0, 7); c.stroke(); } c.beginPath(); c.moveTo(w / 2, h / 2); c.lineTo(w / 2 + Math.cos(t * 4) * 85, h / 2 + Math.sin(t * 4) * 85); c.stroke(); c.strokeStyle = v > 0.95 ? '#fff' : '#f64'; c.strokeRect(w / 2 - 60 + v * 50, h / 2 - 60 + v * 50, 120 - v * 100, 120 - v * 100); c.fillStyle = '#2f8'; c.font = '16px monospace'; c.fillText(v > 0.95 ? 'LOCK' : 'SEEK ' + Math.round(v * 100), 8, h - 8); });
-    place(scope, [7.6, 1.75, -3.25], 0, root);
-    const back = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.44, 0.3), new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.5 })); back.position.z = -0.16; scope.add(back);
-    alarm = halo(0xff2010, 3, 0, [9, 3, 0]); root.add(alarm);
+    glass = chevalGlass(ctx, 0.9, 1.7); glass.mesh.position.set(0, 1.2, 0); mf.add(glass.mesh);
+    web = strands(ctx, 5);
+    scope = screen(0.64, 0.5, 384, drawScope, { k: 1 }); place(scope, LY.scope || [7.6, 1.32, -3.24], 0, root);
+    const [vx, vy, vz, va] = LY.vitals || [11, 1.4, 2, -2.3];
+    vitals = screen(0.44, 0.34, 256, drawVitals, { k: 1 }); place(vitals, [vx + Math.sin(va) * 0.01, vy, vz + Math.cos(va) * 0.01], va, root);
+    alarm = halo(0xff2010, 2.5, 0, [9.5, 3.2, 0.5]); root.add(alarm);
+    pillcase = take(W, 'pillcase'); lid = pillcase.getObjectByName('pillcase_lid'); pillcase.visible = false; root.add(pillcase);
+    keyL = spot(0xffe2c4, { only: 'chars', specular: 0.2 }); fillL = spot(0xcfe8e8, { specular: 0.4 }); alarmL = spot(0xff2a14, { range: 9, flicker: 'pulse', rate: 1.2 });
   }
 
   // ---- the pills and their reflection in Morpheus's lenses
-  const pillGeo = new THREE.CapsuleGeometry(0.011, 0.022, 6, 12);
-  const mk = (c) => { const m = new THREE.Mesh(pillGeo, new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.6, roughness: 0.15 })); m.rotation.x = Math.PI / 2; m.add(halo(c, 0.09, 0.5)); return m; };
-  const red = mk(0xff1010), blue = mk(0x1050ff); const pillsG = new THREE.Group(); pillsG.add(red, blue); pillsG.visible = false; root.add(pillsG);
-  let lens = null;
-  if (W) lens = makeLenses(ctx, mk);
+  const pillGeo = new THREE.CapsuleGeometry(0.0055, 0.013, 8, 16);
+  const mk = c => { const m = new THREE.Mesh(pillGeo, new THREE.MeshPhysicalMaterial({ color: c, emissive: c, emissiveIntensity: 0.25, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05 })); m.rotation.x = Math.PI / 2; return m; };
+  const red = mk(0xe00810), blue = mk(0x1040f0); const pillsG = new THREE.Group(); pillsG.add(red, blue); pillsG.visible = false; root.add(pillsG);
+  const lens = W ? lenses(ctx, { pill: k => (k > 0 ? red : blue), chair: props.chair_b, hide: [props.table1313, props.water, pillcase] }) : null;
 
-  let bolt = 0, fl = 0, dim = 0, lastScope = -1;
-  const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  let bolt = 0, fl = 0, dim = 0, lastScope = -1, lastVitals = -1, age = 0;
+  const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), nrm = new THREE.Vector3();
+  const TIPS = ['index3R', 'middle3R', 'ring3R', 'pinky3R', 'thumb3R'];
+  const aim = (l, p, k, d) => { if (!l) return; if (!p) { l.intensity = 0; return; } l.position.set(p[0], p[1], p[2]); l.intensity = lux(R, k, d); l.distance = d * 4; };
+
   return view(ctx, { props,
     sync(p, o) {
       if (p.id === 'curtains') for (const c of o.children) if (/^cur/.test(c.name)) c.scale.x = 1 + p.state * 0.9;
-      if (p.id === 'mirror' && mirror.material.uniforms) mirror.material.uniforms.heal.value = p.state;
+      if (p.id === 'mirror' && glass) glass.U.heal.value = p.state;
     },
     tick(dt, rdt, g, s, t) {
       hz.userData.tick(t);
       if ((s.bolt || 0) !== bolt) { if ((s.bolt || 0) > bolt) fl = 1; bolt = s.bolt || 0; }
       fl = Math.max(0, fl - rdt * 2.2); const f = fl > 0 ? (fl > 0.75 || (fl > 0.4 && fl < 0.6) ? fl : fl * 0.3) * flashK(ctx) : 0;
       dim = damp(dim, s.dim || 0, 3, rdt || 1);
+      const E = gain(R);
       if (!day) {
-        L[0].set(1 + f * 5 - dim * 0.5); L[1].set((1 - dim * 0.6) * (0.96 + Math.sin(t * 9) * 0.02 + Math.sin(t * 23) * 0.02)); L[4].set(1 - dim * 0.6); L[6].set(1 - dim * 0.5);
-        glow.emissiveIntensity = glow0 * (1 - dim * 0.5);
-        sky.material.color.setScalar(1 + f * 6); drops.material.map.offset.y = t * 0.35;
-        for (const b of shafts) b.material.uniforms.opacity.value = 0.16 + f * 0.5;
+        L[0].set(1 + f * 5 - dim * 0.45); L[1].set((1 - dim * 0.75) * (0.96 + Math.sin(t * 9) * 0.02 + Math.sin(t * 23) * 0.02)); L[4].set(1 - dim * 0.7); L[6].set(1 - dim * 0.6);
+        glow.emissiveIntensity = glow0 * (1 - dim * 0.6);
+        sky.material.color.setScalar((0.55 + f * 4) * E); drops.material.map.offset.y = t * 0.3; drops.material.color.setScalar(E * (0.8 + f * 2));
+        for (const b of shafts) b.set(1 + f * 2.5 - dim * 0.3);
+        for (const p of pools) p.material.opacity = 0.08 + f * 0.2;
       }
       if (!W) return;
+      bend(g, V, rdt);
+      // Rooms behind a shut door are not drawn.
+      const cx = V.camera.position.x, cz = V.camera.position.z;
+      const sideOpen = (g.props.get('sidedoor')?.state ?? 1) > 0.01, frontOpen = (g.props.get('door')?.state ?? 1) > 0.01;
+      const inOps = cx > 5.1, inHall = cz > 4.1 || cx < -5.1;
+      opsRoom.visible = inOps || sideOpen; scope.visible = vitals.visible = opsRoom.visible;
+      hall.visible = inHall || frontOpen; well.visible = hall.visible && (inHall || cx < 0);
+      M.visible = !(inOps && !sideOpen) && !(inHall && !frontOpen);
+      props.chair_a.visible = props.chair_b.visible = M.visible && (g.props.get('chair_a')?.visible ?? true);
+      if (!opsRoom.visible) { props.opschair.visible = props.mirror.visible = false; }
       leads.visible = !!s.wired;
-      if (mirror.material.uniforms) { const u = mirror.material.uniforms; u.time.value = t; u.ripple.value = damp(u.ripple.value, s.touch ? 1 : (g.props.get('mirror')?.state || 0) * 0.35, 4, rdt || 1); }
-      const neo = g.actor('neo'), hand = neo?.ik?.handR;
-      strands.forEach((m, i) => { m.visible = !!(s.touch && hand); if (!m.visible) return; const a = i * 1.3; v1.set(11.67 + Math.cos(a) * 0.02, 1.25 + Math.sin(a) * 0.06, 1.74 + Math.cos(a) * 0.05); const hb = V.figure(neo)?.bones?.handR; if (hb) hb.getWorldPosition(v2); else v2.fromArray(hand); v2.y += Math.sin(a) * 0.03; v2.z += Math.cos(a) * 0.03; const len = v1.distanceTo(v2), r = 0.022 * (1 - (s.pull || 0) * 0.7) * (i ? 0.4 + (i % 3) * 0.2 : 1.2); m.position.lerpVectors(v1, v2, 0.5); m.scale.set(r, len, r); m.quaternion.setFromUnitVectors(up, v2.sub(v1).normalize()); });
-      const lk = s.lock || 0; if (s.alarm || lastScope < 0) { if (Math.abs(t - lastScope) > 0.1) { scope.userData.draw(lk, t); lastScope = t; } }
-      alarm.material.opacity = s.alarm ? (0.25 + 0.25 * Math.sin(t * 8)) * Math.max(0.3, flashK(ctx)) : 0;
+
+      // the glass
+      const U = glass.U, mp = g.props.get('mirror');
+      U.time.value = t; U.heal.value = mp?.state || 0; U.lit.value = E;
+      age = s.touch ? age + dt : 0; if (s.touch) U.age.value = age;
+      U.ripple.value = damp(U.ripple.value, s.touch ? 1 : s.liquid ?? (U.heal.value >= 1 ? 0.25 : 0), s.touch ? 6 : 1.5, rdt || 1);
+      U.dent.value = damp(U.dent.value, s.touch ? 0.6 + (s.pull || 0) * 0.6 : 0, 8, rdt || 1);
+      if (s.touchAt) { glass.local(v1.fromArray(s.touchAt), v2); U.touch.value.set(v2.x, v2.y); }
+      const neo = g.actor('neo'), nf = neo && V.figure(neo);
+      if (s.touch && s.touchAt && nf?.bones?.handR) {
+        nf.root.updateMatrixWorld(true);
+        nrm.set(0, 0, 1).transformDirection(glass.mesh.matrixWorld);
+        const pull = s.pull || 0;
+        TIPS.forEach((n, i) => {
+          const b = nf.bones[n]; if (b) b.localToWorld(v2.set(-0.018, 0, 0)); else pointOf(nf, 'handR', v2);
+          // Each strand leaves the glass near the point of contact and snaps in its own time.
+          glass.local(v2, v3); v3.x = lerp(v3.x, U.touch.value.x, 0.5); v3.y = lerp(v3.y, U.touch.value.y, 0.5); v3.z = 0;
+          glass.mesh.localToWorld(v1.copy(v3));
+          const life = clamp(1 - (pull - i * 0.08) / (0.75 + (i % 2) * 0.2), 0, 1);
+          web.set(i, v1, v2, (i === 1 ? 0.011 : 0.007) * life * (0.9 + 0.1 * Math.sin(t * 9 + i)));
+        });
+      } else web.hide();
+
+      if (opsRoom.visible) {
+        if (t - lastScope > 0.08 || lastScope < 0) { scope.userData.draw(s.lock || 0, t, s.cur ?? 0.3, s.target ?? 0.7); lastScope = t; }
+        if (t - lastVitals > 0.1 || lastVitals < 0) { vitals.userData.draw(s.alarm ? 1 : 0, t); lastVitals = t; }
+        scope.material.color.setScalar(0.9 * E); vitals.material.color.setScalar(0.8 * E);
+      }
+      alarm.material.opacity = s.alarm ? (0.2 + 0.2 * Math.sin(t * 7)) * Math.max(0.3, flashK(ctx)) : 0;
+      if (alarmL) { alarmL.position.set(9.0, 2.8, 0.2); alarmL.intensity = s.alarm ? lux(R, 0.5 * Math.max(0.3, flashK(ctx)), 3) : 0; }
+      L[2].set(s.alarm ? 0.7 : 1);
+
       // pills rest in Morpheus's palms
       const mo = g.actor('morpheus'), fig = mo && V.figure(mo);
-      pillsG.visible = !!s.pills && !!mo && !s.reflect;
+      pillsG.visible = (!!s.pills && !!mo) || !!s.inHand;
       if (pillsG.visible) {
-        for (const [m, side, k] of [[blue, 'handR', -1], [red, 'handL', 1]]) {
-          const b = fig?.bones?.[side]; if (b && (mo.ik?.[side] || mo.base === 'sit_offer')) { b.localToWorld(m.position.set((k > 0 ? 0.085 : -0.085) * (fig.scale || 1), -0.035, 0)); m.position.y += 0.012; } else m.position.set(mo.pos[0] + 0.45, 0.98, mo.pos[2] + k * 0.25);
-          m.scale.setScalar(s.sel === k ? 1.3 : 1);
+        fig?.root.updateMatrixWorld(true);
+        for (const [m, sd, k] of [[blue, 'R', -1], [red, 'L', 1]]) {
+          const b = fig?.bones?.['hand' + sd], mid = fig?.bones?.['middle1' + sd];
+          if (b && mid) { b.localToWorld(m.position.set(mid.position.x * 0.7, -0.022 * (fig.scale || 1), mid.position.z)); }
+          else if (b) { pointOf(fig, 'hand' + sd, m.position); m.position.y += 0.015; }
+          else m.position.set(mo.pos[0] + 0.45, 0.98, mo.pos[2] - k * 0.25);
+          m.rotation.set(Math.PI / 2, 0, mo.yaw + 0.6 * k);
+          m.scale.setScalar(s.sel === k ? 1.15 : 1);
+          m.material.emissiveIntensity = (s.reflect ? 0.5 : 0.12) * liveGain(R);
+          m.visible = !(s.taken === k);
         }
+        const hb = s.inHand && V.figure(s.inHand)?.bones?.index3R;
+        if (hb) { hb.localToWorld(red.position.set(-0.02, -0.008, 0)); red.visible = true; red.scale.setScalar(1); }
       }
-      lens.update(s, fig, mo, t, rdt);
-      if (lens.group.visible && g.cam.mode === 'custom') { const c = R.camera, p = lens.group.position, off = c.position.z - (mo.pos[2]); c.position.set(p.x + 0.34 - (s.pick || 0) * 0.08, p.y, p.z + off); c.lookAt(p.x, p.y, p.z + off); c.updateMatrixWorld(); g.cam.focus = c.position.distanceTo(p); g.cam.aperture = 0; }
+      pillcase.visible = !!s.pillcase;
+      if (s.pillcase) { pillcase.position.fromArray(s.pillcase); pillcase.rotation.y = Math.PI / 2; if (lid) lid.rotation.x = -1.9 * (s.caseOpen || 0); }
+      aim(keyL, s.keyL, s.keyK ?? 0.6, 1.6); aim(fillL, s.fillL, s.fillK ?? 0.4, 1.2);
     },
-    dispose() { mirror?.dispose?.(); lens?.dispose(); },
+    late(dt, rdt, g, s) {
+      if (!W) return;
+      const mo = g.actor('morpheus');
+      lens.update(s, g, mo, mo && V.figure(mo), rdt);
+      if (opsRoom.visible && props.mirror.visible) glass.draw(rdt || 1, [props.mirror], s.glass ? 0 : q.detail > 1 ? 1 / 20 : 1 / 8);
+    },
+    dispose() { glass?.dispose(); lens?.dispose(); },
   });
 }
-
-// Two convex lenses that mirror Neo and the offered pills. Rendered from a private stage so the
-// composition matches the film whatever head the cast module supplies.
-function makeLenses(ctx, mk) {
-  const { V, R, root, q } = ctx;
-  const group = new THREE.Group(); group.visible = false; root.add(group);
-  const size = q.detail > 1 ? 512 : 256, items = [];
-  let fig = null, an = null;
-  const stage = new THREE.Scene(); stage.background = new THREE.Color(0x0b0f0d);
-  const bg = new THREE.Mesh(new THREE.SphereGeometry(8, 16, 8), new THREE.MeshBasicMaterial({ side: THREE.BackSide, map: canvasTex(256, 128, (c, w, h) => { c.fillStyle = '#3a3a2c'; c.fillRect(0, 0, w, h); for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? '#5a5440' : '#2c2a20'; c.fillRect(i * 16, 20, 12, 80); } c.fillStyle = '#ffcf90'; for (let i = 0; i < 6; i++) c.fillRect(20 + i * 42, 50, 4, 6); }, 'lensbg') }));
-  stage.add(bg, new THREE.HemisphereLight(0xc8d8d0, 0x403020, 3)); const key = new THREE.DirectionalLight(0xffe0c0, 4); key.position.set(1, 2, 3); stage.add(key);
-  const back = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.3, 0.2), new THREE.MeshStandardMaterial({ color: 0x5a1010, roughness: 0.5 })); back.position.set(0, 0.75, -0.4); stage.add(back);
-  const skin = new THREE.MeshStandardMaterial({ color: 0x8a6450, roughness: 0.6, emissive: 0x2a1810 });
-  const cam = new THREE.PerspectiveCamera(62, 1, 0.05, 30); cam.position.set(0, 1.3, 1.35); cam.lookAt(0, 1.08, 0);
-  const actor = { pos: [0, 0, 0], vel: [0, 0, 0], yaw: 0, base: 'sit', act: null, speed: 0, moveDir: [0, 0, 0], mode: 'fixed', grounded: true, held: {}, hands: {}, fx: {}, ik: {}, data: { gestures: false }, face: 'focus', faceW: 0.6, talk: 0, cast: 'neo', costume: 'casual', height: 1.85, lookAt: null, aim: null, timeScale: 1, visible: true, alive: true, hp: 100, maxHp: 100, id: 'lensneo' };
-  for (const k of [-1, 1]) {
-    const rt = target(R, size, size);
-    const hand = new THREE.Group(); const palm = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 10), skin); palm.scale.set(1, 0.35, 1.2); hand.add(palm);
-    for (let i = 0; i < 4; i++) { const f = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.06, 4, 8), skin); f.rotation.x = Math.PI / 2 - 0.3; f.position.set((i - 1.5) * 0.028, 0.01, 0.1); hand.add(f); }
-    const p = mk(k > 0 ? 0xff1010 : 0x1050ff); p.position.y = 0.045; p.scale.setScalar(2.4); p.rotation.set(0, 0, Math.PI / 2); hand.add(p); hand.position.set(k * 0.13, 0.98, 0.85); stage.add(hand);
-    const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: rt.texture }, k: { value: 1 } },
-      vertexShader: `varying vec2 v; void main(){ v=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-      fragmentShader: `uniform sampler2D map; uniform float k; varying vec2 v; void main(){ float r=length(v); if(r>1.) discard; vec2 uv=v*(.55+.45*r*r)*.5+.5; vec3 c=texture2D(map,vec2(1.-uv.x,uv.y)).rgb*k; c*=1.-smoothstep(.6,1.,r)*.7; c+=vec3(.9,.95,1.)*smoothstep(.25,0.,length(v-vec2(-.4,.5)))*.35; c=mix(c,vec3(.02),smoothstep(.93,.97,r)); gl_FragColor=vec4(c,1.);
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
-      }` });
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.052, 0.046), mat); m.position.x = k * 0.033; group.add(m);
-    items.push({ k, rt, hand, m, p });
-  }
-  const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.003, 0.003), new THREE.MeshStandardMaterial({ color: 0x888888, metalness: 1, roughness: 0.3 })); bridge.position.y = 0.006; group.add(bridge);
-  const a = new THREE.Vector3(), b = new THREE.Vector3(); let acc = 1, fit = null, fitFor = null;
-  // Measure the cast's own lenses so ours sit exactly over them.
-  function measure(f) {
-    const m = f.root.getObjectByName('glassesLens'), head = f.bones.head; if (!m?.isSkinnedMesh || !head) return null;
-    const bi = m.skeleton.bones.indexOf(head); if (bi < 0) return null;
-    const M = new THREE.Matrix4().multiplyMatrices(m.skeleton.boneInverses[bi], m.bindMatrix), pos = m.geometry.attributes.position, v = new THREE.Vector3();
-    const box = [new THREE.Box3(), new THREE.Box3()];
-    for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(M); box[v.x > 0 ? 1 : 0].expandByPoint(v); }
-    if (box[0].isEmpty() || box[1].isEmpty()) return null;
-    const c0 = box[0].getCenter(new THREE.Vector3()), c1 = box[1].getCenter(new THREE.Vector3()), sz = box[1].getSize(new THREE.Vector3());
-    const d = Math.max(sz.x, sz.y); return { mesh: m, c: c0.clone().lerp(c1, 0.5).setZ(Math.max(box[0].max.z, box[1].max.z) + 0.001), dx: (c1.x - c0.x) / 2, w: d, h: d };
-  }
-  return {
-    group,
-    update(s, mfig, mo, t, rdt) {
-      const on = !!s.reflect && !!mfig;
-      if (on && fitFor !== mfig) {
-        fitFor = mfig; fit = measure(mfig);
-        if (fit) { group.scale.setScalar(1); bridge.visible = false; for (const it of items) { it.m.position.x = it.k * fit.dx; it.m.scale.set(fit.w * 1.04 / 0.052, fit.h * 1.04 / 0.046, 1); } }
-      }
-      if (group.visible !== on) { group.visible = on; if (!fit) mfig?.setGlasses?.(!on); else if (!on) fit.mesh.visible = true; acc = 1; }
-      if (on && fit) fit.mesh.visible = false;
-      if (!on) return;
-      if (!fig) { try { fig = V.cast.create('neo:casual', { hero: false }); fig.setGlasses?.(false); stage.add(fig.root); an = V.anim.bind(fig, actor); } catch (e) { fig = null; } }
-      const eL = mfig.bones.eyeL, eR = mfig.bones.eyeR;
-      if (fit) { group.position.copy(mfig.bones.head.localToWorld(a.copy(fit.c))); mfig.bones.head.getWorldQuaternion(group.quaternion); }
-      else {
-        if (eL && eR) { eL.getWorldPosition(a); eR.getWorldPosition(b); group.position.lerpVectors(a, b, 0.5); const d = a.distanceTo(b); group.scale.setScalar(clamp(d / 0.064, 0.8, 1.3)); }
-        else group.position.set(mo.pos[0] + 0.08, mo.eye[1], mo.pos[2]);
-        group.rotation.set(0, mo.yaw, 0); group.translateZ(mfig.bones.head && !mfig.bones.eyeL ? 0.06 : 0.045); if (blocky(mfig)) group.translateZ(0.035);
-      }
-      acc += rdt; if (acc < 1 / 30) return; acc = 0;
-      try { an?.update(1 / 30, actor, { ground: () => 0, camera: cam, held: {}, dist: 2 }); fig?.update(1 / 30, { camera: cam, dist: 2 }); } catch (e) { }
-      const r = R.renderer, prev = r.getRenderTarget(), ac = r.autoClear; r.autoClear = true;
-      const gain = steady(R);
-      for (const it of items) { for (const o of items) o.hand.visible = o === it; const sel = s.sel === it.k; it.hand.position.set(-it.k * 0.04, 1.08 + (sel ? 0.02 + (s.pick || 0) * 0.03 : 0), 0.95); it.hand.rotation.x = 0.5; it.m.material.uniforms.k.value = (s.sel && !sel ? 0.55 : 1.15) * gain; r.setRenderTarget(it.rt); r.render(stage, cam); }
-      r.setRenderTarget(prev); r.autoClear = ac;
-    },
-    dispose() { for (const it of items) it.rt.dispose(); an?.dispose(); fig?.root.removeFromParent(); fig?.dispose(); release(stage); },
-  };
-}
-
-// The placeholder cast builds heads from boxes.
-const blocky = f => f.bones.head.children.some(c => c.geometry?.type === 'BoxGeometry');

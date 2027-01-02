@@ -1,6 +1,6 @@
 import lines from './lines/trace.js';
 import { frame, cov, range, bodyPoint, paired, travelAt, mood, lerp, clipOr, begin, hold, q, hero, scene, seat, npc, shot, cover, reply, explore, qte, reveal, impact, fire, drive, follow, local, dist2, yawTo, clamp, chatter, aside } from './lib.js';
-import { overlay, trace, holdFill, breathe, attend, swipe } from './play.js';
+import { overlay, trace, breathe, attend, swipe } from './play.js';
 
 const NIGHT = { variant: 'night' };
 const DARK = { ambient: { sky: '#5a8a90', ground: '#1a2424', intensity: 0.12 }, fog: { density: 0.01, color: '#0a1a1c' }, vol: false,

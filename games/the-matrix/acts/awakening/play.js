@@ -67,35 +67,6 @@ export function possessed(g, msg, label = 'Press any key to break out') {
   });
 }
 
-// Hold a button to fill a meter. o: {label, sec, onStep(v), drain, talk}
-export function holdFill(g, o) {
-  return act(g, { kind: 'hold', state: { v: 0, label: o.label, color: o.color, draw: DRAW.meter },
-    update(s, dt, g, inp) {
-      const on = held(inp);
-      if (on && !s.was) g.sfx(o.sfx || 'click'); s.was = on;
-      s.v = on ? fill(g, o.talk, s.v, K(g) / ((o.sec || 1.5) * diff(g, 0.7, 1, 1.2)), dt) : Math.max(0, s.v - dt * (o.drain ?? 0.4));
-      o.onStep?.(s.v, on, dt);
-      if (s.v >= 1) return true;
-    },
-    bot(s, inp) { inp.press('interact'); }, end() { g.input.release('interact'); },
-  });
-}
-
-// Keep a needle inside a moving band. o: {label, sec, width, onStep, talk}
-export function steady(g, o) {
-  const w = (o.width || 0.14) * diff(g, 1.5, 1, 0.8);
-  return act(g, { kind: 'steady', finger: 'drag', state: { v: 0.5, c: 0.5, p: 0, lo: 0.4, hi: 0.6, label: o.label, draw: DRAW.meter },
-    update(s, dt, g, inp, f) {
-      s.c = 0.5 + 0.28 * Math.sin(s.t * 0.8) + 0.08 * Math.sin(s.t * 2.1); s.lo = s.c - w; s.hi = s.c + w;
-      s.v = clamp(s.v + (inp.mx || inp.my) * 0.9 * dt + lx(inp) * 0.5 + f.mx * 1.6 + Math.sin(s.t * 3.3) * 0.08 * dt, 0, 1);
-      const on = Math.abs(s.v - s.c) < w; s.p = on ? fill(g, o.talk, s.p, K(g) / (o.sec || 4), dt) : Math.max(0, s.p - dt * 0.05);
-      o.onStep?.(s.p, on, s.v);
-      if (s.p >= 1) { g.sfx('success'); g.score(100); return true; }
-    },
-    bot(s, inp) { inp.mx = clamp((s.c - s.v) * 6, -1, 1); },
-  });
-}
-
 // Alternate left and right (or tap) to climb.
 export function climb(g, a, to, o = {}) {
   const from = [...a.pos], H = to[1] - from[1]; a.mode = 'fixed'; a.pose('climb');
@@ -240,7 +211,7 @@ export function signalLock(g, o = {}) {
       s.on = Math.abs(s.cur - s.target) < band * 0.6;
       const rate = A.lockFillPerSec * 1.6 * K(g);
       s.p = s.on ? fill(g, o.talk, s.p, rate, dt, s.stages - s.stage) : Math.max(0, s.p - A.lockDrainPerSec * dt);
-      o.onStep?.((s.stage + s.p) / s.stages);
+      o.onStep?.((s.stage + s.p) / s.stages, s, dt);
       if (s.p >= 1) { g.sfx('beep', { rate: 1 + s.stage * 0.2 }); o.onStage?.(s.stage); s.stage++; s.p = 0; if (s.stage >= s.stages) return true; }
     },
     bot(s, inp) { inp.mx = clamp((s.target - s.cur) * 10, -1, 1); },

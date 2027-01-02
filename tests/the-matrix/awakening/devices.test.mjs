@@ -66,7 +66,7 @@ const eye = [0, 1.6, 0];
 test('touch: holding and tapping anywhere drives press mechanics', async () => {
   for (const [w, h] of [[390, 844], [844, 390]]) {
     const T = await phone(w, h), { g } = T;
-    for (const f of [() => play.holdFill(g, { sec: 0.5 }), () => play.breathe(g, { n: 1 }), () => play.struggle(g, { need: 6 }), () => play.climb(g, g.spawn('x', 'trinity', [0, 0, 0]), [0, 3, 0])]) {
+    for (const f of [() => play.breathe(g, { n: 1 }), () => play.struggle(g, { need: 6 }), () => play.climb(g, g.spawn('x', 'trinity', [0, 0, 0]), [0, 3, 0])]) {
       const r = await T.ready(f());
       if (/climb/.test(T.s.kind)) await T.until(r, () => T.tap()); else { T.down(w / 2, h / 2); await T.until(r, () => {}); T.up(); }
       assert.ok(!g.input.down.interact, 'the hold is released');
@@ -85,8 +85,6 @@ test('touch: dragging steers the trace, the probe, the lock and the signature', 
   await T.until(r, s => { const B = traceBox(w, h, s); T.move(w / 2, B.y0 + B.bh * (1 - s.band)); }, 40);
   r = await T.ready(play.signalLock(g)); let x = w / 2; T.down(x, h / 2);
   await T.until(r, s => { x += (s.target - s.cur) / 1.2 * w; T.move(x, h / 2); });
-  r = await T.ready(play.steady(g, { sec: 2 })); x = w / 2; T.down(x, h / 2);
-  await T.until(r, s => { x += (s.c - s.v) / 1.6 * w; T.move(x, h / 2); });
   r = await T.ready(play.extract(g)); x = w / 2; let y = h / 2; T.down(x, y);
   while (!T.s.phase && T.t < 200) { const k = huntBox(w, h, g).R / 1.3; x += (T.s.bx - T.s.cx) * k; y -= (T.s.by - T.s.cy) * k; T.move(x, y); await T.step(); }
   assert.equal(T.s.phase, 1); T.up(); await T.step();
@@ -126,8 +124,8 @@ test('touch: the ledge can be walked with the stick alone', async () => {
 
 test('a finger held across two activities does not leak into the second', async () => {
   const T = await phone(), { g } = T;
-  const a = await T.ready(play.holdFill(g, { sec: 0.2 })); T.down(100, 100); await T.until(a, () => {});
-  const b = await T.ready(play.holdFill(g, { sec: 0.2 })); await T.step(0.5); assert.ok(!b.done);
+  const a = await T.ready(play.struggle(g, { need: 2 })); T.down(100, 100); await T.until(a, () => {});
+  const b = await T.ready(play.struggle(g, { need: 2 })); await T.step(0.5); assert.ok(!b.done);
   T.up(); T.down(100, 100); await T.until(b, () => {});
 });
 

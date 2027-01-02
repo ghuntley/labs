@@ -67,7 +67,7 @@ export function pointOf(fig, part, out = new THREE.Vector3()) {
 }
 
 // Staging adjustments laid over the animated pose, read from actor.data.bend:
-// { w, add: {bone: [pitch, yaw, roll]}, head: [pitch, yaw, roll], set: {bone: [x, y, z]}, reach, hand, curl } in degrees.
+// { w, add: {bone: [pitch, yaw, roll]}, head: [pitch, yaw, roll], set: {bone: [x, y, z]}, reach, hand, curl, jaw } in degrees.
 // `add` turns a bone in the actor's frame (+pitch leans forward, +yaw turns left, +roll leans right);
 // `head` aims the head outright in that frame; `set` replaces a bone's local rotation.
 // `reach: {R: {who, part, off, at, w, elbow}}` lays a palm on a point of a posed body (or a world point `at`); `legL`/`legR` place an ankle.
@@ -109,6 +109,7 @@ export function bend(g, V, rdt) {
     const B = a.data?.bend; if (!B || !a.visible) continue;
     if (B.tick) B.tick(B, g.realTime);
     const fig = V.figure(a); if (!fig?.bones) continue;
+    if (B.jaw) { fig.setFace?.({ jaw: B.jaw, surprise: 0.6 }); fig.setMouth?.(B.jaw, 'A'); }
     const st = B.now ? (B.k = B.w ?? 1) : (B.k = (B.k ?? 0) + ((B.w ?? 1) - (B.k ?? 0)) * (1 - Math.exp(-(B.rate || 6) * rdt)));
     if (st < 0.002) { if (B.w === 0) delete a.data.bend; continue; }
     fig.root.updateMatrixWorld(true); fig.root.getWorldQuaternion(br);
@@ -165,13 +166,13 @@ export function installRig(V) {
   let cur = null, age = 0, fix = null, fix2 = null, hidden = [];
   const P = new THREE.Vector3(), L = new THREE.Vector3(), F = new THREE.Vector3(), Rt = new THREE.Vector3(), U = new THREE.Vector3(0, 1, 0);
 
-  const measure = (a, part, est, off, out) => {
+  const measure = (a, part, est, off, out, max = A.rigMaxFixM) => {
     const fig = a && a.visible && V.figure(a); if (!fig) return null;
     fig.root.updateMatrixWorld(true);
     if (!pointOf(fig, part, out)) return null;
     let p = out.toArray(); if (off) p = local(p, a.yaw, ...off);
     const d = [p[0] - est[0], p[1] - est[1], p[2] - est[2]], l = Math.hypot(...d);
-    return l > A.rigMaxFixM ? d.map(x => x * A.rigMaxFixM / l) : d;
+    return l > max ? d.map(x => x * max / l) : d;
   };
   const ease = (f, d, k) => (!f ? d : !d ? f : f.map((x, i) => x + (d[i] - x) * k));
   const off = () => { if (key) key.intensity = rim.intensity = 0; };
@@ -203,7 +204,7 @@ export function installRig(V) {
     age += rdt;
     for (const a of s.hide) { const f = V.figure(a); if (f && f.root.visible) { f.root.visible = false; hidden.push(f); } }
     const k = fresh || age < A.rigSettleSec ? 1 : 1 - Math.exp(-(s.track ? (s.track === true ? 30 : s.track) : A.rigFollowK * 0.4) * rdt);
-    fix = ease(fix, measure(s.a, s.part, s.S, s.off, v1), k);
+    fix = ease(fix, measure(s.a, s.part, s.S, s.off, v1, s.fixMax), k);
     if (s.other) fix2 = ease(fix2, measure(s.other, s.part2, s.O, s.off2, v1), k);
     const S = fix ? s.S.map((x, i) => x + fix[i]) : s.S, O = s.O && fix2 ? s.O.map((x, i) => x + fix2[i]) : s.O;
     const r = solve(s, S, O, s.u || 0, cam.aspect), c = g.cam, sh = V.settings?.shake ?? 1, sw = V.settings?.motion ?? 1;
@@ -226,7 +227,8 @@ export function installRig(V) {
     c.focus = r.focus; c.aperture = aperture(s.soft, r.focus, r.fov);
     light(g, s, P.fromArray(S));
   }
-  V.awkRig = { update, off, hook: (dt, rdt, g) => { V.awkRig.seen = true; update(dt, rdt, g); } };
+  // `late` on a set view runs once the camera and poses for the frame are final.
+  V.awkRig = { update, off, hook: (dt, rdt, g) => { V.awkRig.seen = true; update(dt, rdt, g); V.set?.late?.(dt, rdt, g); } };
   // Lights must not linger once no beat drives the rig.
   if (full) R.onBeforeRender(() => { if (!V.awkRig.seen) off(); V.awkRig.seen = false; });
   return V.awkRig;

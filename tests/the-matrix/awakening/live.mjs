@@ -56,7 +56,6 @@ const look = () => page.evaluate(() => {
     const H = __hud, m = Math.min(w, h);
     if (s.kind === 'trace') { const B = H.traceBox(w, h, s); o.to = [w / 2, B.y0 + B.bh * (1 - s.band)]; }
     if (s.kind === 'lock') o.by = [(s.target - s.cur) / 1.2 * m, 0];
-    if (s.kind === 'steady') o.by = [(s.c - s.v) / 1.6 * m, 0];
     if (s.kind === 'hunt' && !s.phase) { const k = H.huntBox(w, h, g).R / 1.3; o.by = [(s.bx - s.cx) * k, -(s.by - s.cy) * k]; }
     if (s.kind === 'hunt' && s.phase) o.tapNow = s.t - s.t1 > 0.5 && Math.abs(s.needle - 0.5) < s.win * 0.8;
     if (s.kind === 'timing') o.tapNow = s.t > 0.4 && Math.abs(s.v - s.c) < s.w * 0.8;
@@ -96,7 +95,7 @@ for (const item of list) {
       else if (o.box) { const [x, y, w, h] = o.box; await down(1, x + 20, y + h / 2); for (let i = 1; i <= 16; i++) { await move(1, x + 20 + (w - 40) * i / 16, y + h * (i % 2 ? 0.2 : 0.8)); await sleep(30); } await up(1); await sleep(600); }
       else if (k === 'pills') { if (o.at && !fingers.has(1)) await down(1, ...o.at); }
       else if (k === 'spots' || k === 'look' || k === 'attend') { if (o.at) { await tap(...o.at); await sleep(500); } else if (o.turn) { await down(1, W / 2, H / 2); for (let i = 1; i <= 6; i++) { await move(1, W / 2 + o.turn * i * 15, H / 2); await sleep(30); } await up(1); } }
-      else if (['hold', 'breathe'].includes(k)) await press(true);
+      else if (k === 'breathe') await press(true);
       else { await tap(); await sleep(60); }
       await sleep(20); continue;
     }

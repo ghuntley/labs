@@ -62,14 +62,14 @@ test('lafayette keeps the shared anchors, props and variants', () => {
   for (const a of ['door', 'window', 'phone', 'a', 'b', 'c', 'd', 'e', 'f']) assert.ok(!w.collide([...L.anchors[a].slice(0, 3)], 0.3), `${a} is clear`);
 });
 
-test('hold meter fills in its stated time and drains when released', async () => {
+test('a swipe fills in its stated time and drains when released', async () => {
   const g = await sandbox();
-  const p = play.holdFill(g, { sec: 1, drain: 0.5 });
-  await run(g, p, i => i.press('interact'), 0.5);
+  const p = play.swipe(g, { dir: [0, 1], sec: 1, drain: 0.5 });
+  await run(g, p, i => { i.my = 1; }, 0.5);
   assert.ok(Math.abs(g.ui.activity.v - 0.5) < 0.03);
-  await run(g, p, () => {}, 0.5);
+  await run(g, p, i => { i.my = 0; }, 0.5);
   assert.ok(Math.abs(g.ui.activity.v - 0.25) < 0.03);
-  const r = await run(g, p, i => i.press('interact'));
+  const r = await run(g, p, i => { i.my = 1; });
   assert.ok(r.done && Math.abs(r.t - 0.75) < 0.05);
 });
 
@@ -95,7 +95,7 @@ test('pills need a side and a full hold', async () => {
 test('every mechanic completes under its autopilot at full length', async () => {
   const g = await sandbox({}, { auto: true });
   const a = g.spawn('x', 'neo', [0, 0, 0]);
-  for (const f of [() => play.trace(g), () => play.steady(g, { sec: 3 }), () => play.climb(g, a, [0, 8, 0]), () => play.sign(g), () => play.extract(g), () => play.signalLock(g),
+  for (const f of [() => play.trace(g), () => play.swipe(g, {}), () => play.struggle(g, {}), () => play.timing(g, { n: 2 }), () => play.rhythm(g, { n: 3 }), () => play.focus(g, { eye: [0, 1.6, 0], at: [0, 1.6, 5] }), () => play.spots(g, { spots: [{ xy: [0.3, 0.2] }] }), () => play.climb(g, a, [0, 8, 0]), () => play.sign(g), () => play.extract(g), () => play.signalLock(g),
     () => play.lookAround(g, [0, 1.6, 0], 0, [{ at: [3, 2, 3], label: 'x' }]), () => play.ledge(g, { onMove() {} })]) {
     const r = await run(g, f(), () => {}, 60); assert.ok(r.done, String(f));
   }
@@ -330,7 +330,7 @@ test('chatter handles queue in order and never talk over each other', async () =
 
 test('meters under dialogue last as long as the speech', async () => {
   const { g } = await voices(2);
-  for (const f of [talk => play.holdFill(g, { sec: 1, talk }), talk => play.pills(g, { talk }), talk => play.lookAround(g, [0, 1.6, 0], 0, [{ at: [0, 1.6, 3], label: 'x' }], { talk })]) {
+  for (const f of [talk => play.swipe(g, { sec: 1, talk }), talk => play.focus(g, { eye: [0, 1.6, 0], at: [0, 1.6, 5], sec: 1, talk }), talk => play.pills(g, { talk }), talk => play.lookAround(g, [0, 1.6, 0], 0, [{ at: [0, 1.6, 3], label: 'x' }], { talk })]) {
     const talk = chatter(g, ['a.1']);
     const r = await run(g, f(talk), i => { i.mx = g.ui.activity?.kind === 'pills' ? 1 : 0; i.press('interact'); });
     assert.ok(r.done && talk.over && r.t >= 2, String(f));
@@ -366,7 +366,7 @@ test('overlay and activity painters run against a stub canvas', async () => {
   const g = await sandbox({}, { auto: true });
   for (const k in SCREENS) SCREENS[k](c, 1280, 720, { t0: 0, lines: ['a', 'b'], text: 'T', title: 'T', sub: 's' }, g);
   const a = g.spawn('x', 'neo', [0, 0, 0]);
-  for (const f of [() => play.trace(g), () => play.possessed(g, 'hello'), () => play.holdFill(g, { label: 'x' }), () => play.steady(g, { sec: 1 }), () => play.climb(g, a, [0, 2, 0]), () => play.sign(g), () => play.extract(g), () => play.signalLock(g),
+  for (const f of [() => play.trace(g), () => play.possessed(g, 'hello'), () => play.swipe(g, { label: 'x' }), () => play.tap(g, 'x'), () => play.struggle(g, { label: 'x' }), () => play.timing(g, { label: 'x' }), () => play.rhythm(g, { label: 'x', n: 2 }), () => play.focus(g, { label: 'x', eye: [0, 1.6, 0], at: [0, 1.6, 5] }), () => play.spots(g, { label: 'x', spots: [{ xy: [0.3, 0.2], label: 'y' }] }), () => play.climb(g, a, [0, 2, 0]), () => play.sign(g), () => play.extract(g), () => play.signalLock(g),
     () => play.lookAround(g, [0, 1.6, 0], 0, [{ at: [3, 2, 3], label: 'x' }]), () => play.ledge(g, { onMove() {} }), () => play.pills(g)]) {
     let i = 0; await run(g, f(), (inp, s) => { if (s && i++ % 10 === 0) for (const [w, h] of [[1280, 720], [390, 800]]) s.draw(c, w, h, s, g); });
   }

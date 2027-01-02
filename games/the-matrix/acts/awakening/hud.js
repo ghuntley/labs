@@ -182,14 +182,6 @@ export const SCREENS = {
     }
     mono(c, Math.max(14, u * 0.4)); glow(c); c.textAlign = 'left'; c.fillText('searching' + '.'.repeat(1 + ((t * 3) | 0) % 3), w * 0.08, h * 0.9); scan(c, w, h);
   },
-  // Round mirror vignette.
-  mirror(c, w, h) {
-    const r = Math.min(h * 0.44, w * 0.46), x = w / 2, y = h / 2;
-    c.fillStyle = '#05080a'; c.beginPath(); c.rect(0, 0, w, h); c.moveTo(x + r, y); c.arc(x, y, r, 0, Math.PI * 2); c.fill('evenodd');
-    const v = c.createRadialGradient(x, y, r * 0.6, x, y, r); v.addColorStop(0, 'rgba(0,10,10,0)'); v.addColorStop(1, 'rgba(0,10,10,0.75)'); c.fillStyle = v; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
-    const m = c.createLinearGradient(x - r, y - r, x + r, y + r); m.addColorStop(0, '#dfe8e8'); m.addColorStop(0.4, '#56605f'); m.addColorStop(0.7, '#aab6b4'); m.addColorStop(1, '#2a3030');
-    c.strokeStyle = m; c.lineWidth = r * 0.06; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.stroke();
-  },
   // A page from Smith's dossier, held at the edge of the frame so the room stays in view.
   dossier(c, w, h, s, g) {
     const t = g.realTime - s.t0, L = lay(w, h, g), lines = s.lines || [];
@@ -309,16 +301,8 @@ export const DRAW = {
     for (let i = 0; i < 12; i++) { const on = s.hitK === i && s.t - s.hitT < 0.15; flat(c); c.strokeStyle = on ? '#fff' : DIM; c.fillStyle = on ? G : 'rgba(30,100,70,0.15)'; const kx = w / 2 + (i - 6) * k; c.fillRect(kx, ky, k * 0.83, k * 0.83); c.strokeRect(kx, ky, k * 0.83, k * 0.83); }
     scan(c, w, h); text(c, lay(w, h, g, true), 'bottom', s.label);
   },
-  // Generic timing or hold meter with a label, kept low and out of the picture.
-  meter(c, w, h, s, g) {
-    const L = lay(w, h, g, true);
-    if (s.lo !== undefined) {
-      const r = gauge(c, L, s, 34, 400), x = r.x, y = r.y + 8, bw = r.w;
-      flat(c); c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(x, y, bw, 6); c.fillStyle = 'rgba(77,255,160,0.55)'; c.fillRect(x + bw * s.lo, y - 4, bw * (s.hi - s.lo), 14);
-      glow(c, '#fff', 8); c.beginPath(); c.arc(x + bw * s.v, y + 3, 7, 0, 7); c.fill(); flat(c);
-      if (s.p !== undefined) bar(c, x, y + 20, bw, 3, s.p);
-    } else { const r = gauge(c, L, s, 12, 380); bar(c, r.x, r.y + 3, r.w, 6, s.v, s.color || G); }
-  },
+  // Progress meter with a label, kept low and out of the picture.
+  meter(c, w, h, s, g) { const L = lay(w, h, g, true), r = gauge(c, L, s, 12, 380); bar(c, r.x, r.y + 3, r.w, 6, s.v, s.color || G); },
   breathe(c, w, h, s, g) {
     const L = lay(w, h, g, true), R = L.short ? 20 : 28;
     vignette(c, w, h, '0,0,0', 0.7 - s.p * 0.5);
@@ -434,16 +418,20 @@ export const DRAW = {
     for (let i = 0; i < n; i++) { const on = s.p * n > i + 0.01; if (on) glow(c, s.phase || i > 7 ? '#ff6a50' : '#7cc4ff', 8); else { flat(c); c.fillStyle = 'rgba(255,255,255,0.1)'; } c.fillRect(lx + i * lw / n, y + R * 1.3, lw / n - 3, Math.max(8, u * 0.3)); }
     flat(c);
   },
+  // Oscilloscope docked low, so the room stays in view above it.
   lock(c, w, h, s, g) {
-    const L = lay(w, h, g, true), S = stage(L), bw = Math.min(L.tall ? w * 0.86 : w * 0.5, 620), bh = Math.min(bw * 0.36, h * 0.26), x = w / 2 - bw / 2, y = (L.tall ? S.top + 60 : h * 0.5 - bh / 2);
-    c.fillStyle = 'rgba(0,12,6,0.78)'; c.fillRect(x, y, bw, bh); c.strokeStyle = DIM; c.lineWidth = 1; c.strokeRect(x, y, bw, bh);
-    for (let i = 1; i < 8; i++) { c.beginPath(); c.moveTo(x + bw * i / 8, y); c.lineTo(x + bw * i / 8, y + bh); c.stroke(); }
-    const wave = (f, ph, col, amp, dash) => { glow(c, col, 10); c.lineWidth = 3; c.setLineDash(dash); c.beginPath(); for (let i = 0; i <= 120; i++) { const k = i / 120, v = Math.sin(k * f * 6.28 + ph) * amp; c.lineTo(x + k * bw, y + bh / 2 - v * bh * 0.4); } c.stroke(); c.setLineDash([]); };
+    const L = lay(w, h, g, true), bh = L.short ? 54 : L.tall ? 110 : 96, r = gauge(c, L, s, bh + 22, 520), x = r.x, y = r.y, bw = r.w;
+    c.fillStyle = 'rgba(0,12,6,0.82)'; c.fillRect(x, y, bw, bh); c.strokeStyle = 'rgba(29,107,69,0.6)'; c.lineWidth = 1;
+    c.beginPath(); for (let i = 1; i < 10; i++) { c.moveTo(x + bw * i / 10, y); c.lineTo(x + bw * i / 10, y + bh); } for (let i = 1; i < 4; i++) { c.moveTo(x, y + bh * i / 4); c.lineTo(x + bw, y + bh * i / 4); } c.stroke();
+    c.strokeStyle = s.on ? G : DIM; c.lineWidth = 1.5; c.strokeRect(x, y, bw, bh);
+    const wave = (f, ph, col, amp, dash) => { glow(c, col, 10); c.lineWidth = 2.5; c.setLineDash(dash); c.beginPath(); for (let i = 0; i <= 120; i++) { const k = i / 120, v = Math.sin(k * f * 6.28 + ph) * amp; c.lineTo(x + k * bw, y + bh / 2 - v * bh * 0.4); } c.stroke(); c.setLineDash([]); };
     wave(2 + s.target * 5, s.t * 3, 'rgba(255,255,255,0.6)', 0.8, [8, 6]); wave(2 + s.cur * 5, s.t * 3, s.on ? G : AMBER, 0.8, []);
+    // Which way to tune.
+    if (!s.on) { const d = s.target > s.cur ? 1 : -1; glow(c, AMBER, 6); arrow(c, d > 0 ? x + bw - 16 : x + 16, y + bh / 2, d, 9); }
+    flat(c);
     // One segment per stage.
     const seg = (bw - (s.stages - 1) * 8) / s.stages;
-    for (let i = 0; i < s.stages; i++) bar(c, x + i * (seg + 8), y + bh + 12, seg, 8, i < s.stage ? 1 : i === s.stage ? s.p : 0);
-    text(c, L, L.tall ? 'bottom' : 'top', s.label);
+    for (let i = 0; i < s.stages; i++) bar(c, x + i * (seg + 8), y + bh + 10, seg, 7, i < s.stage ? 1 : i === s.stage ? s.p : 0);
   },
   pills(c, w, h, s, g) {
     const L = lay(w, h, g, true), B = pillBox(w, h, g), k = B.k;

@@ -17,8 +17,6 @@ const eye = [0, 1.6, 0];
 export const CASES = {
   trace: [g => play.trace(g), s => Object.assign(s, { locked: 4, lock: 0.5, zoom: 0.4, camX: 4 })],
   keys: [g => play.possessed(g, 'Go after the white rabbit.'), s => { s.n = 20; }],
-  hold: [g => play.holdFill(g, { label: 'Hold {interact} to check that your mouth is still there', sec: 3 }), s => { s.v = 0.4; }],
-  steady: [g => play.steady(g, { label: 'Left and right: hold his stare' }), s => { s.p = 0.5; }, true],
   climb: [g => play.climb(g, g.spawn('x', 'trinity', [0, 0, 0]), [0, 6, 0]), s => { s.v = 0.3; }],
   look: [g => play.lookAround(g, eye, 0, [{ at: [0, 1.6, 5], label: 'A man in a suit, standing perfectly still' }], { dwell: 5 })],
   sign: [g => play.sign(g)],
@@ -45,12 +43,12 @@ export const CASES = {
 };
 export const OVERLAYS = {
   title: { text: 'THE MATRIX' }, term: { lines: ['inbound call logged  02-19-98 13:24:18  [rec]', 'trace daemon: active'], cps: 0, x: 0.06, y: 0.17 },
-  card: { text: 'The road you know', sub: 'Some choices only lead back.' }, search: {}, zero: { dur: 6 }, mirror: {},
+  card: { text: 'The road you know', sub: 'Some choices only lead back.' }, search: {}, zero: { dur: 6 },
   dossier: { title: 'ANDERSON, THOMAS A.', lines: ['Occupation: programmer', 'Employer: Metacortex', 'Taxes: filed, on time', 'Record: none', 'Notes: assists landlady'], stamp: 'COVER' },
 };
 export async function show(name, touch = false) {
   const g = await stage(); g.input.device = touch ? 'touch' : 'keys';
-  if (OVERLAYS[name]) { g.cine = name !== 'dossier' && name !== 'mirror'; if (name === 'dossier') g.ui.sub = { text: 'x' }; const s = play.overlay(g, name, OVERLAYS[name]); g.realTime += 2.3; return { g, draw: (c, w, h) => s.paint(c, w, h, s, g) }; }
+  if (OVERLAYS[name]) { g.cine = name !== 'dossier'; if (name === 'dossier') g.ui.sub = { text: 'x' }; const s = play.overlay(g, name, OVERLAYS[name]); g.realTime += 2.3; return { g, draw: (c, w, h) => s.paint(c, w, h, s, g) }; }
   const [start, tweak, sub] = CASES[name]; start(g); await flush(); await g.advance(20);
   const s = g.ui.activity; tweak?.(s); if (sub) g.ui.sub = { text: 'x' };
   return { g, s, draw: (c, w, h) => s.draw(c, w, h, s, g) };
