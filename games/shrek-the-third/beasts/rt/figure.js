@@ -69,7 +69,7 @@ export class Figure {
   }
   unmount() {
     for (const s of Object.values(this.sockets)) this.inner.add(s);
-    this.fx?.dispose(); if (this.fur) { this.fur.mesh.material.dispose(); this.fur = null; }
+    this.fx?.dispose(); this.sys.furOn?.delete(this); if (this.fur) { this.fur.mesh.material.dispose(); this.fur = null; }
     this.inner.remove(this.mesh); this.skel.dispose(); this.mat.dispose(); this.mesh = null;
   }
   placeSocket(n) {
@@ -125,13 +125,22 @@ export class Figure {
     // zoomed-in cameras make distant figures look close
     const fovK = ctx.camera?.fov ? clamp(ctx.camera.fov / 45, 0.25, 1.5) : 1;
     const dist = ctx.dist ?? 5, rel = dist * fovK / Math.max(0.6, (info.extent || info.height) * W);
-    const q = this.sys.R?.q?.detail ?? 3, bias = q <= 0 ? 0.35 : q === 1 ? 0.6 : q === 2 ? 0.8 : 1;
+    const q = this.sys.R?.q?.detail ?? 3, busy = this.o.hero ? 1 : clamp(Math.sqrt(TUNE.busyFrom / Math.max(1, ctx.V?.figs?.size || 0)), TUNE.busyMin, 1);
+    const bias = (q <= 0 ? 0.35 : q === 1 ? 0.6 : q === 2 ? 0.8 : 1) * busy;
     let lod = this.lod >= 0 ? this.lod : rel > TUNE.lod2 * bias ? 2 : rel > TUNE.lod1 * bias ? 1 : 0;
     if (this.lod < 0 && this.o.hero) lod = Math.min(lod, 1);
     if (this.lod < 0 && this.curLod >= 0 && lod < this.curLod && rel > (this.curLod === 2 ? TUNE.lod2 : TUNE.lod1) * bias * 0.9) lod = this.curLod; // hysteresis
     this.sys.work?.();
     if (lod !== this.curLod || (lod > 0 && !this.lodReady)) this.applyLod(lod);
-    if (this.fur) { const far = TUNE.furDist * bias; this.fur.mesh.visible = this.curLod === 0 && (this.lod >= 0 || rel < far); this.fur.U.uFur.value.x = this.fur.len * (this.lod >= 0 ? 1 : clamp((far - rel) / (far * 0.3))); }
+    if (this.fur) {
+      const far = TUNE.furDist * bias; let on = this.curLod === 0 && (this.lod >= 0 || rel < far);
+      if (this.lod < 0 && this.sys.furOn) { // only the nearest few wear fur
+        const F = this.sys.furOn;
+        if (on && !F.has(this) && F.size >= TUNE.furMax) { let worst = null; for (const o of F) if (!worst || o.furRel > worst.furRel) worst = o; if (worst && (worst.disposed || !worst.root.visible || rel < worst.furRel * 0.8)) { F.delete(worst); if (worst.fur) worst.fur.mesh.visible = false; } else on = false; }
+        if (on) F.add(this); else F.delete(this);
+      }
+      this.furRel = rel; this.fur.mesh.visible = on; this.fur.U.uFur.value.x = this.fur.len * (this.lod >= 0 ? 1 : clamp((far - rel) / (far * 0.3)));
+    }
     // far figures animate at a reduced rate
     this.skip = (this.skip || 0) + dt;
     if (lod >= 2 && !this.fresh && dt > 0 && this.lod < 0) { this.tick = ((this.tick || 0) + 1) % 3; if (this.tick) return; }

@@ -3,22 +3,36 @@ import * as K from '../build/kit.js';
 import { shrekHead, fionaHead, babyHead} from '../build/faces.js';
 const { M, W, wear, lerp, ss, add, col, shade, mat, frame, PI, TAU, rng, clamp} = K;
 
-// Towering powdered court wig with twin peaks, side rolls and little bows.
-const courtWig = (tall, bowC) => ({ style: 'custom', col: '#dcd8d0', fn(X, L) {
-  const { A, K: S, M: Mo, c } = X;
-  L.cap(A, { front: 0.5, side: -0.1, back: -0.7, vol: 0.16, clump: 0.1 });
-  const ridge = (p, d) => shade(c, 0.82 + 0.2 * (d[1] * 0.5 + 0.5) + 0.06 * Math.sin(d[1] * 20));
-  Mo.ball(A.W([0, 0.9, -0.15]), [0.85 * A.S, 0.6 * A.S, 0.75 * A.S], { c: ridge, k: d => 1 + 0.04 * Math.sin(d[1] * 20) });
+// Towering powdered court wig: a broad cone split into twin peaks, ringed with curls and dotted with bows.
+const courtWig = (tall, bowC, wide = 1) => ({ style: 'custom', col: '#d8d0c6', scale: 12, fn(X, L) {
+  const { A, K: S, M: Mo, c, lc } = X;
+  L.cap(A, { front: 0.5, side: -0.1, back: -0.7, vol: 0.14, clump: 0.1 });
+  const y0 = -0.62, y1 = 1.0 + tall, zc = -0.25, rows = 8 + Math.round(tall * 3);
+  // each half is a full, leaning cone; together one broad mass that parts into two peaks
+  const cone = y => { const t = clamp((y - y0) / (y1 - y0)), f = (1 - t) ** 0.8 * (1 - 0.12 * ss(0.15, 0, t)); return { cx: wide * lerp(0.45, 0.34, t), rx: wide * (0.08 + 0.92 * f), rz: 0.08 + 0.95 * f }; };
+  const at = (k, y, a, e = 0) => { const q = cone(y); return [k * q.cx + Math.sin(a) * (q.rx + e), y, zc + Math.cos(a) * (q.rz + e)]; };
+  const det = clamp(Mo.detail, 0.5, 1);
   for (const k of [1, -1]) {
-    const pts = [[k * 0.3, 0.6, -0.1], [k * 0.36, 1.0 + tall * 0.4, -0.15], [k * 0.3, 1.0 + tall, -0.2]];
-    Mo.tube(pts.map(A.W), t => lerp(0.68, 0.18, t ** 1.3) * A.S, { nu: Mo.seg(14, 8), nv: Mo.seg(16, 8), round1: 1, shape: (a, t) => 1 + 0.07 * Math.sin(t * 40 + a), c: t => shade(c, 0.85 + 0.12 * Math.sin(t * 40)) });
-    for (let i = 0; i < 4; i++) { const y = 0.45 - i * 0.3, x = k * (0.86 + i * 0.04); Mo.tube([A.W([x * 0.92, y, 0.35]), A.W([x, y, -0.1]), A.W([x * 0.85, y, -0.6])], 0.17 * A.S, { nu: 10, nv: 4, round0: 0.5, round1: 0.5, c: (t, a) => shade(c, 0.85 + 0.15 * Math.sin(a * 3 + t * 9)) }); }
+    Mo.grid(Math.round(30 * det), Math.round(rows * 3 * det), (u, v) => {
+      const y = lerp(y0, y1, v), a = k * lerp(lerp(0.5, -1.5, ss(0.35, 0.62, y)), PI + 1.5, u);
+      const row = v * rows, ri = Math.floor(row), fr = row - ri, curl = Math.sin(fr * PI) ** 0.7, bump = 0.5 + 0.5 * Math.cos(a * 9 + ri * 2.1);
+      const side = ss(0.55, 0.9, y) * (1 - ss(0.3, 1.1, Math.abs(a))); // smoother swept front
+      const e = (0.1 * curl * (0.6 + 0.4 * bump) - 0.04) * (1 - 0.7 * side) * lerp(0.3, 1, ss(0, 0.06, v)) * lerp(1, 0.4, ss(0.8, 1, v));
+      const g = lerp(curl * (0.7 + 0.3 * bump), 0.8, side * 0.7);
+      return { p: A.W(at(k, y, a, e)), c: shade(c, 0.8 + 0.2 * g), ao: 0.7 + 0.3 * g };
+    }, { flip: k < 0, cap1: true });
+    // locks swept up from the forehead toward each peak
+    for (let i = 0; i < 4; i++) { const t = i / 3, a = k * lerp(-0.5, 0.9, t);
+      L.lock(A, [S.at(k * lerp(0.02, 0.8, t), lerp(0.5, 0.25, t), 0.06), at(k, 0.85, a, 0.06), at(k, lerp(1.0, y1, 0.45), a, 0.05), at(k, y1 - 0.15, a, 0.0)], { w: 0.24, th: 0.1, ...lc(1.02), hold: 0.6, n: Mo.seg(10, 5), ctr: [k * 0.4, 0.6, zc] }); }
+    // rolled curls beside the face
+    for (let i = 0; i < 4; i++) { const y = 0.42 - i * 0.3, p = at(k, y, k * 0.5, 0.0);
+      Mo.tube([A.W(add(p, [-k * 0.05, 0, 0.12])), A.W(at(k, y, k * 1.1, 0.04)), A.W(at(k, y, k * 1.8, 0.0))], t => 0.16 * A.S * lerp(1, 0.7, t), { nu: 8, nv: 6, round0: 0.6, ncap: 2, c: (t, a) => shade(c, 0.82 + 0.18 * (0.5 + 0.5 * Math.sin(a))) }); }
   }
-  for (let i = 0; i < 5; i++) { const y = 0.6 - i * 0.32; Mo.tube([A.W([-0.7, y, -0.6]), A.W([0, y, -1.0 - i * 0.02]), A.W([0.7, y, -0.6])], 0.18 * A.S, { nu: 8, nv: 6, round0: 0.5, round1: 0.5, c: (t, a) => shade(c, 0.85 + 0.15 * Math.sin(a * 3)) }); }
   const r = rng(8); Mo.use(M.satin(bowC), 'head');
-  for (let i = 0; i < 9; i++) { const k = i % 2 ? 1 : -1, t = 0.15 + (i >> 1) * 0.2, y = lerp(0.75, 1.0 + tall, t), rad = lerp(0.68, 0.2, t ** 1.3) + 0.08 * (1 - t), a = (r() - 0.5) * 1.4 + k * 0.5;
-    const p = [k * 0.33 + Math.sin(a) * rad, y, -0.15 + Math.cos(a) * rad], F = frame([Math.sin(a), 0.2, Math.cos(a)]);
-    for (const q of [1, -1]) Mo.ball(A.W(K.inF(F, p, [q * 0.08, 0, 0.02])), [0.1 * A.S, 0.07 * A.S, 0.05 * A.S], { F, nu: 6, nv: 4 }); }
+  const bows = Mo.detail > 0.6 ? 10 : 6;
+  for (let i = 0; i < bows; i++) { const k = i % 2 ? 1 : -1, y = lerp(1.0, y1 - 0.4, (i >> 1) / (bows / 2 - 1)), a = k * ((i >> 1) % 2 ? 0.7 : -0.15) + (r() - 0.5) * 0.2;
+    const p = at(k, y, a, 0.16), F = frame([Math.sin(a), 0.3, Math.cos(a)]);
+    for (const q of [1, -1]) Mo.ball(A.W(K.inF(F, p, [q * 0.07, 0, 0])), [0.075 * A.S, 0.05 * A.S, 0.035 * A.S], { F, nu: 6, nv: 4 }); }
 } });
 
 function shackles(k) {
@@ -47,22 +61,22 @@ export function shrek(c) {
   };
   if (c.is('muddy')) D.info.fx = { mud: 0.8 };
   if (c.is('chained')) D.info.fx = { noChains: 1 };
-  if (royal) D.hair = courtWig(1.1, '#c04060');
+  if (royal) D.hair = courtWig(1.1, '#c8503a', 1.0);
   if (grad) D.hat = { k: 'mortar', col: '#2a3a8a', tassel: '#e0b040', b: 0.6, s: 0.95 };
   D.dress = wear(k => {
     const { B, H, M: Mo } = k;
     if (royal) {
-      const pur = M.brocade('#5e3480', '#9a78b8', { scale: 5, vary: 0.7 }), lil = M.satin('#8a6ab0'), wht = M.linen('#eeeae0'), gold = M.trim('#c8a040', '#f0d080');
-      k.top(pur, { neck: 'high', u0: 0.15, off: 0.012, sleeve: 0, puff: 0.03, smooth: true });
-      k.sleeves(lil, { len: 1.85, puff: 0.045, p0: -0.1, pl: 1.1, gather: 0.008, cuff: wht, cuffL: 0.25, cuffF: 0.02, off: 0.01 });
-      k.band('arm', gold, 0.95, { off: 0.016, w: 0.1 });
-      k.skirt(pur, { u0: 0.3, hem: 0.27, flare: 0.07, off: 0.016, open: 0.08, folds: 10, foldA: 0.004, trim: wht, trimH: 0.08, edge: gold });
-      for (const a of [-0.5, 0.5, -1.1, 1.1]) W.strip(B, gold, a, { u0: 0.3, u1: 1.0, w: 0.05, off: (u) => (0.016 + 0.03 * Math.sin(clamp((u - 0.15) / 0.9) * PI)) * H });
-      k.belt(gold, { u: 0.3, w: 0.07, off: 0.03, bs: 1.3 });
-      W.collar(B, wht, { kind: 'ruff', r: 0.14, r0: 0.08, th: 0.018, n: 36, u: 1.02, tilt: 0.02 });
-      k.pants(M.satin('#8a68b8'), { len: 0.95, puff: 0.05, pl: 0.95, gather: 0.008 });
+      const pur = M.brocade('#5a3a78', '#8a6aa4', { scale: 6, vary: 0.6 }), lil = M.satin('#6e4c92', { rough: 0.45 }), wht = M.linen('#e6e0d4'), gold = M.trim('#b89448', '#d8bc78');
+      k.top(pur, { neck: 'high', u0: 0.15, off: 0.012, sleeve: 0, puff: 0.012, smooth: true });
+      k.sleeves(lil, { len: 1.8, puff: 0.028, p0: -0.1, pl: 0.9, gather: 0.006, cuff: gold, cuffL: 0.3, cuffF: 0.03, off: 0.01, bell: 0.02, b0: 1.4 });
+      k.band('arm', gold, 0.8, { off: 0.016, w: 0.1 });
+      const S = k.skirt(pur, { u0: 0.3, hem: 0.27, flare: 0.08, off: 0.016, open: t => 0.04 + t * 0.12, folds: 10, foldA: 0.004, trim: gold, trimH: 0.07, facing: gold, facingW: 0.018 });
+      for (const a of [-0.55, 0.55, -1.15, 1.15]) { W.strip(B, gold, a, { u0: 0.3, u1: 1.05, w: 0.045, off: (u) => (0.015 + 0.012 * Math.sin(clamp((u - 0.15) / 0.9) * PI)) * H }); k.skirtPanel(S, gold, { a, w: 0.04, t1: 0.9 }); }
+      k.belt(gold, { u: 0.3, w: 0.07, off: 0.03, bs: 1.2 });
+      W.collar(B, wht, { kind: 'ruff', r: 0.16, r0: 0.08, th: 0.02, n: 40, u: 1.01, tilt: 0.03, pleat: 0.3, sz: 0.9 });
+      k.pants(M.satin('#5e4084'), { len: 0.95, puff: 0.045, pl: 0.95, gather: 0.008 });
       k.band('leg', gold, 0.95, { off: 0.014, w: 0.1 });
-      B.both(s => B.limb('leg', s, M.knit('#d8d0e8', { bump: 0.4 }), { t0: 0.9, t1: 2.05, off: 0.003 * H })); k.cover.legs = 2;
+      B.both(s => B.limb('leg', s, M.knit('#d8d0dc', { bump: 0.4 }), { t0: 0.9, t1: 2.05, off: 0.003 * H })); k.cover.legs = 2;
       k.shoes(M.leather('#3a2448'), { w: 0.46, buckle: '#d8a840' });
       return;
     }
@@ -83,7 +97,7 @@ export function shrek(c) {
       }
       return;
     }
-    const shirt = M.linen('#cfc3a6', { scale: 8, wear: 0.6 }), vest = mat('scales', '#5e3e28', { scale: 7, rough: 0.55, bump: 1.5 });
+    const shirt = M.linen('#c4b696', { scale: 8, wear: 0.7 }), vest = mat('scales', '#5e3e28', { scale: 7, rough: 0.55, bump: 1.5 });
     k.top(shirt, { neck: 'crew', depth: 0.06, u0: 0.1, sleeve: 1.85, sl: { loose: 0.12, baggy: 0.14 }, loose: 0.006, folds: 1.5 });
     k.skirt(shirt, { u0: 0.2, hem: 0.25, flare: 0.02, off: 0.008, folds: 9, foldA: 0.008, rag: 0.008 });
     k.pants(M.plaid('#5a4630', '#3a2c20', { scale: 10 }), { len: 1.6, baggy: 0.12 });
@@ -102,30 +116,31 @@ export function shrek(c) {
 
 export function fiona(c) {
   const skin = M.skin('#93a03a', { scale: 10, bump: 0.2, rough: 0.52 });
-  const red = '#96381a';
+  const red = '#8a3418';
   const D = {
     fem: 1, skinMat: skin, head: at => fionaHead(at, c.is('royal') ? { lipCol: '#c02838', lipK: 1, lidCol: '#7a5aa0', lidK: 0.8, blush: '#d06060', blushK: 0.55 } : {}),
     build: { heads: 5.0, leg: 0.44, sh: 0.125, hipW: 0.075, chestW: 0.118, chestD: 0.085, waistW: 0.112, waistD: 0.088, pelW: 0.14, pelD: 0.105, belly: 0.022, bellyY: 0.25, bust: 0.022, butt: 0.25,
       neck: 0.05, neckLen: 0.0, arm: 1.0, armR: 0.037, foreR: 0.031, wristR: 0.022, legR: 0.068, kneeR: 0.042, calfR: 0.043, ankR: 0.028, hand: 1.05, thick: 1.3, foot: 1.0, trap: 0.5 },
-    hair: { style: 'fiona', col: red, col2: '#b04e20' },
+    hair: { style: 'fiona', col: red, col2: '#a84a22' },
     hat: { k: 'tiara', b: 1.0, dy: 0.12, s: 0.65, h: 0.42, tx: 0.15, dz: 0.2, bone: false },
     style: { fight: 'kungfu', special: 'fury', sway: 1.2, noButt: 1, stride: 1.05 },
     info: { sss: '#c8a030', rest: { sm: 0.25 }, fidgets: ['_look', '_shift', 'hair_flip', '_stretch'] },
   };
-  if (c.is('royal')) { D.hair = courtWig(0.9, '#d04050'); D.hat = null; D.noEars = true; }
-  if (c.is('nightgown', 'battle')) D.hat = null;
+  if (c.is('royal')) { D.hair = courtWig(1.3, '#c8503a', 0.95); D.hat = null; D.noEars = true; }
+  if (c.is('nightgown')) D.hat = null;
+  if (c.is('battle')) D.hat = { ...D.hat, col: '#c8ccd8' };
   if (c.is('flowers')) D.hat = { k: 'flowers', b: 0.6, pad: 0.26, n: 14, size: 0.27, cols: ['#d8304a', '#f080a0', '#f4ece4', '#c02848', '#f0a0b8'], bone: false };
   if (c.is('battle')) { D.info.rest = { bi: -0.25, sm: 0.15 }; D.style.stance = 'hips'; }
   D.dress = wear(k => {
-    const { B, H, M: Mo, A } = k;
+    const { B, H } = k;
     if (c.is('royal')) {
-      const org = M.brocade('#b8602a', '#e8a860', { scale: 5 }), pnk = M.satin('#c87a78'), gold = M.trim('#c8a040', '#f0d080'), wht = M.linen('#eeeae0');
-      k.top(org, { neck: 'high', u0: 0.2, off: 0.01, sleeve: 1.85, sl: { puff: 0.03, pl: 0.9, cuff: wht, cuffF: 0.02, off: 0.008 } });
-      for (const a of [-0.6, -0.2, 0.2, 0.6]) W.strip(B, pnk, a, { u0: 0.3, u1: 1.05, w: 0.08, off: 0.014 * H });
-      const S = k.skirt(org, { u0: 0.32, hem: 0.01, flare: 0.2, off: 0.014, shape: t => Math.sin(t * PI / 2) ** 0.6, sx: 1.25, sz: 0.9, folds: 12, foldA: 0.006, trim: gold, band: [[0.8, 0.04, gold], [0.25, 0.04, gold]] });
-      k.skirtPanel(S, pnk, { w: t => 0.3 + 0.1 * t, edge: gold });
+      const rose = M.brocade('#9a4434', '#c48262', { scale: 6, vary: 0.6 }), pnk = M.satin('#c07a74', { rough: 0.45 }), gold = M.trim('#b89448', '#d8bc78'), wht = M.linen('#e6e0d4');
+      k.top(rose, { neck: 'high', u0: 0.2, off: 0.01, sleeve: 1.85, sl: { puff: 0.028, pl: 0.9, gather: 0.005, cuff: wht, cuffF: 0.018, off: 0.008 } });
+      for (const a of [-0.6, -0.2, 0.2, 0.6]) W.strip(B, pnk, a, { u0: 0.3, u1: 1.05, w: 0.07, off: 0.014 * H });
+      const S = k.skirt(rose, { u0: 0.32, hem: 0.01, flare: 0.2, off: 0.014, shape: t => Math.sin(t * PI / 2) ** 0.6, sx: 1.25, sz: 0.9, folds: 12, foldA: 0.006, trim: gold, band: [[0.82, 0.03, gold]] });
+      k.skirtPanel(S, pnk, { w: t => 0.28 + 0.1 * t, edge: gold });
       k.belt(gold, { u: 0.32, w: 0.06, off: 0.022 });
-      W.collar(B, wht, { kind: 'ruff', r: 0.11, r0: 0.05, th: 0.016, n: 32, u: 1.06, tilt: 0.015 });
+      W.collar(B, wht, { kind: 'ruff', r: 0.12, r0: 0.05, th: 0.02, n: 36, u: 1.07, tilt: 0.02, pleat: 0.3 });
       k.shoes('#6a3020'); return;
     }
     if (c.is('nightgown')) {
@@ -135,25 +150,23 @@ export function fiona(c) {
       k.shoes(M.fur('#d8b0b8'), { w: 0.42 }); return;
     }
     if (c.is('battle', 'flowers')) {
-      const blue = M.damask('#5878a0', '#7894b8', { scale: 7 }), under = M.satin('#4a6894', { rough: 0.5 }), edge = M.trim('#b8c4d0', '#e8eef4', { metal: 0.3 });
-      k.top(under, { neck: 'scoop', depth: 0.3, u0: 0.2, sleeve: 0 });
-      const S = k.skirt(under, { u0: 0.3, hem: c.is('battle') ? 0.08 : 0.015, flare: 0.08, sz: 0.85, back: -0.3, folds: 9, foldA: 0.01, hideLegs: !c.is('battle') });
-      if (c.is('battle')) { B.both(s => B.limb('leg', s, M.cloth('#4a5a78'), { t0: 0.3, t1: 2.05, off: 0.003 * H })); k.cover.legs = 2; }
-      W.vest(B, blue, { u0: 0.25, gap: 0.0, open: 0.55, vbot: 0.4, vtop: 1.12, off: 0.011, trim: edge, trimR: 0.008, arm: 0.7, strap: 1.1 });
-      k.sleeves(blue, { len: c.is('battle') ? 1.3 : 1.9, off: 0.008, loose: 0.15, cuff: edge, cuffL: 0.12 });
-      k.skirt(blue, { u0: 0.34, hem: c.is('battle') ? 0.16 : 0.04, flare: 0.12, sz: 0.85, back: -0.3, off: 0.016, open: t => 0.05 + t * 0.75, folds: 10, foldA: 0.01, edge, trim: edge, trimH: 0.03, follow: 'skirt', hideLegs: false });
-      k.belt(edge, { u: 0.36, w: 0.04, off: 0.02, buckle: '#c8ccd4', tilt: 0.03 });
-      W.necklace(B, '#b8bcc4', { low: 0.86, gem: '#2a8a6a' });
-      k.shoes('#3a4a68');
-      if (c.is('battle')) { // braided crown and a knotted sash
-        W.hat(A, 'headband', { col: '#2e4a7a', b: 0.5, pad: 0.3, tails: 1, bone: false, tx: -0.2 });
-        W.sash(B, M.cloth('#c8b890'), { off: 0.024, w: 0.05 });
-      }
+      // periwinkle damask overdress wrapped in a deep V over a plainer kirtle
+      const blue = M.damask('#56648a', '#7482a4', { scale: 6, vary: 0.7, rough: 0.65 }), under = M.cloth('#4a587e', { sheen: 0.6 }), edge = M.braid('#8e94a8', '#767c92', { vary: 0.5 });
+      const fight = c.is('battle');
+      k.top(under, { neck: 'square', depth: 0.34, u0: 0.2, sleeve: 1.92, sl: { loose: 0.05, off: 0.003 } });
+      k.skirt(under, { u0: 0.3, hem: fight ? 0.06 : 0.015, flare: 0.08, sz: 0.85, back: -0.3, folds: 9, foldA: 0.01, hideLegs: !fight });
+      if (fight) { B.both(s => B.limb('leg', s, M.cloth('#444c68'), { t0: 0.3, t1: 2.05, off: 0.003 * H })); k.cover.legs = 2; }
+      W.vest(B, blue, { u0: 0.25, gap: 0.0, open: 0.55, straight: true, vbot: 0.36, vtop: 1.12, off: 0.011, band: edge, bandW: 0.022, arm: 0.72, strap: 1.2 });
+      k.sleeves(blue, { len: 0.72, off: 0.009, loose: 0.12, cuff: edge, cuffL: 0.14, cuffF: 0.002 });
+      k.skirt(blue, { u0: 0.36, hem: fight ? 0.1 : 0.03, flare: 0.105, sz: 0.85, back: -0.3, off: 0.014, open: t => 0.02 + t ** 1.3 * (fight ? 0.6 : 0.4), folds: 10, foldA: 0.01, facing: edge, facingW: 0.022, trim: edge, trimH: 0.025, follow: 'skirt', hideLegs: false });
+      k.belt(edge, { u: 0.36, w: 0.035, off: 0.02, buckle: false, tilt: 0.04 });
+      W.necklace(B, '#b8bcc4', { low: 0.84, gem: '#2a6aa0', gr: 0.012 });
+      k.shoes('#3a4060');
       return;
     }
     const green = M.velvet('#24482a'), sage = M.damask('#6e7a58', '#8e946e', { scale: 8 }), edge = M.trim('#8a7c60', '#b8a880');
-    k.top(green, { neck: 'square', depth: 0.3, u0: 0.15, trim: edge, trimW: 0.05, sleeve: 1.92, sl: { puff: 0.022, pl: 0.95, gather: 0.004, cuff: edge, cuffL: 0.1 } });
-    k.band('arm', edge, 0.8, { off: 0.011, w: 0.07 });
+    k.top(green, { neck: 'square', depth: 0.3, u0: 0.15, trim: edge, trimW: 0.05, sleeve: 1.92, sl: { puff: 0.013, pl: 0.85, gather: 0.003, cuff: edge, cuffL: 0.1 } });
+    k.band('arm', edge, 0.75, { off: 0.011, w: 0.07 });
     k.panel(sage, { u0: 0.12, u1: 0.78, w: u => lerp(0.32, 0.52, ss(0.2, 0.78, u)), edge, off: 0.008 });
     const S = k.skirt(green, { u0: 0.24, hem: 0.02, flare: 0.1, sz: 0.88, back: -0.3, pow: 1.0, folds: 10, foldA: 0.011, trim: edge, trimH: 0.03 });
     k.skirtPanel(S, sage, { w: t => 0.32 + 0.12 * t, edge });

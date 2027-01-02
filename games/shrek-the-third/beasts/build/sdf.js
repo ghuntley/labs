@@ -8,7 +8,7 @@ const smax = (a, b, k) => -smin(-a, -b, k);
 export class Sculpt {
   constructor() { this.ops = []; this.lo = [1e9, 1e9, 1e9]; this.hi = [-1e9, -1e9, -1e9]; }
   _add(f, c, r, o = {}) {
-    const op = { f, c, r, k: o.k ?? 0.02, sub: !!o.sub, int: !!o.int, bone: o.bone, tag: o.tag, wb: o.wb ?? 1, paint: o.paint };
+    const op = { f, c, cx: c[0], cy: c[1], cz: c[2], r, k: o.k ?? 0.02, sub: !!o.sub, int: !!o.int, bone: o.bone, tag: o.tag, wb: o.wb ?? 1, paint: o.paint };
     this.ops.push(op);
     if (!op.sub && !op.int) for (let i = 0; i < 3; i++) { this.lo[i] = Math.min(this.lo[i], c[i] - r); this.hi[i] = Math.max(this.hi[i], c[i] + r); }
     return this;
@@ -74,7 +74,7 @@ export class Sculpt {
   d(x, y, z) {
     let d = 1e3; const ops = this.ops;
     for (let i = 0; i < ops.length; i++) {
-      const o = ops[i], dx = x - o.c[0], dy = y - o.c[1], dz = z - o.c[2], lim = o.r + o.k + (o.sub || o.int ? 0 : Math.max(d, 0));
+      const o = ops[i], dx = x - o.cx, dy = y - o.cy, dz = z - o.cz, lim = o.r + o.k + (o.sub || o.int ? 0 : Math.max(d, 0));
       const q = dx * dx + dy * dy + dz * dz;
       if (q > lim * lim) { if (o.int) d = Math.max(d, Math.sqrt(q) - o.r); continue; }
       const e = o.f(x, y, z);
@@ -110,10 +110,12 @@ export class Sculpt {
   }
   // Skin weights from proximity to tagged primitives.
   weights(p, bi, soft = 0.03, filter) {
-    const acc = new Map(); let best = 1e9; const ds = [];
-    for (const o of this.ops) { if (o.sub || o.int || o.bone === undefined || (filter && !filter(o))) continue; const d = o.f(p[0], p[1], p[2]); ds.push([o, d]); if (d < best) best = d; }
-    for (const [o, d] of ds) { const k = Math.exp(-(d - best) / (soft * o.wb)); if (k < 0.01) continue; const b = typeof o.bone === 'number' ? o.bone : bi[o.bone]; acc.set(b, Math.max(acc.get(b) || 0, k)); }
-    const out = []; let tot = 0; for (const v of acc.values()) tot += v; for (const [b, v] of acc) out.push(b, v / tot);
+    let best = 1e9; const ops = this.ops, ds = this._ds ||= new Float64Array(ops.length);
+    for (let i = 0; i < ops.length; i++) { const o = ops[i]; if (o.sub || o.int || o.bone === undefined || (filter && !filter(o))) { ds[i] = NaN; continue; } const d = ds[i] = o.f(p[0], p[1], p[2]); if (d < best) best = d; }
+    const out = [];
+    for (let i = 0; i < ops.length; i++) { const d = ds[i]; if (d !== d) continue; const o = ops[i], e = (d - best) / (soft * o.wb); if (e > 4.7) continue; const k = Math.exp(-e); if (k < 0.01) continue;
+      const b = typeof o.bone === 'number' ? o.bone : bi[o.bone]; let j = 0; for (; j < out.length; j += 2) if (out[j] === b) { if (k > out[j + 1]) out[j + 1] = k; break; } if (j >= out.length) out.push(b, k); }
+    let tot = 0; for (let j = 1; j < out.length; j += 2) tot += out[j]; for (let j = 1; j < out.length; j += 2) out[j] /= tot;
     return out.length ? out : [0, 1];
   }
   nearest(p) { let best = 1e9, bo = null; for (const o of this.ops) { if (o.sub || o.int) continue; const d = o.f(p[0], p[1], p[2]); if (d < best) { best = d; bo = o; } } return bo; }
@@ -143,6 +145,7 @@ export function surfaceNets(F, nx, ny, nz, lo, cell) {
   const O = [0, 1, nx, nx + 1, sxy, sxy + 1, sxy + nx, sxy + nx + 1], g = new Float32Array(8);
   for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
     const id = i + nx * j + sxy * k; let m = 0;
+    const f0 = F[id] < 0; if ((F[id + 1] < 0) === f0 && (F[id + nx] < 0) === f0 && (F[id + nx + 1] < 0) === f0 && (F[id + sxy] < 0) === f0 && (F[id + sxy + 1] < 0) === f0 && (F[id + sxy + nx] < 0) === f0 && (F[id + sxy + nx + 1] < 0) === f0) continue;
     for (let c = 0; c < 8; c++) { g[c] = F[id + O[c]]; if (g[c] < 0) m |= 1 << c; }
     if (m === 0 || m === 255) continue;
     let sx = 0, sy = 0, sz = 0, n = 0;
@@ -166,7 +169,7 @@ export function relax(V, A, it = 2, k = 0.5, lock) {
   for (let s = 0; s < it; s++) {
     const kk = s % 2 ? -k * 1.04 : k;
     for (let i = 0; i < n; i++) { const a = A[i]; if (!a.length || lock?.(i)) { nxt[i * 3] = cur[i * 3]; nxt[i * 3 + 1] = cur[i * 3 + 1]; nxt[i * 3 + 2] = cur[i * 3 + 2]; continue; }
-      let x = 0, y = 0, z = 0; for (const j of a) { x += cur[j * 3]; y += cur[j * 3 + 1]; z += cur[j * 3 + 2]; }
+      let x = 0, y = 0, z = 0; for (let q = 0; q < a.length; q++) { const j = a[q]; x += cur[j * 3]; y += cur[j * 3 + 1]; z += cur[j * 3 + 2]; }
       nxt[i * 3] = cur[i * 3] + (x / a.length - cur[i * 3]) * kk; nxt[i * 3 + 1] = cur[i * 3 + 1] + (y / a.length - cur[i * 3 + 1]) * kk; nxt[i * 3 + 2] = cur[i * 3 + 2] + (z / a.length - cur[i * 3 + 2]) * kk; }
     [cur, nxt] = [nxt, cur];
   }
@@ -183,10 +186,20 @@ export function vnormals(V, T) {
 }
 // Smooth sparse weights over the mesh.
 export function smoothW(W, A, it = 3) {
+  const acc = new Float64Array(512), ids = new Int32Array(512); let n = 0;
+  const addw = (q, k) => { for (let j = 0; j < q.length; j += 2) { const b = q[j]; if (acc[b] === 0) { ids[n++] = b; acc[b] = q[j + 1] * k + 1e-300; } else acc[b] += q[j + 1] * k; } };
   for (let s = 0; s < it; s++) {
-    W = W.map((w, i) => { const acc = new Map(); const addw = (q, k) => { for (let j = 0; j < q.length; j += 2) acc.set(q[j], (acc.get(q[j]) || 0) + q[j + 1] * k); };
-      addw(w, 1); const a = A[i]; for (const j of a) addw(W[j], 1.5 / a.length);
-      let e = [...acc].sort((x, y) => y[1] - x[1]).slice(0, 4), t = e.reduce((s, x) => s + x[1], 0); return e.flatMap(([b, v]) => [b, v / t]); });
+    const out = new Array(W.length);
+    for (let i = 0; i < W.length; i++) {
+      n = 0; addw(W[i], 1); const a = A[i], k = 1.5 / a.length; for (let j = 0; j < a.length; j++) addw(W[a[j]], k);
+      // keep the four strongest, strongest first
+      const m = Math.min(4, n), r = []; let t = 0;
+      for (let q = 0; q < m; q++) { let bi = q; for (let j = q + 1; j < n; j++) if (acc[ids[j]] > acc[ids[bi]]) bi = j; if (bi !== q) { const b = ids[bi]; for (let j = bi; j > q; j--) ids[j] = ids[j - 1]; ids[q] = b; } t += acc[ids[q]]; }
+      for (let q = 0; q < m; q++) r.push(ids[q], acc[ids[q]] / t);
+      for (let q = 0; q < n; q++) acc[ids[q]] = 0;
+      out[i] = r;
+    }
+    W = out;
   }
   return W;
 }

@@ -69,6 +69,7 @@ export class Springs {
           o.x.copy(root).addScaledVector(d1, o.len);
         }
       }
+      if (o.snap > 0.01) { o.x.lerp(tgt, Math.min(1, o.snap * (1 - Math.exp(-45 * dt)))); o.v.multiplyScalar(1 - 0.5 * o.snap); }
       d1.subVectors(o.x, root).normalize();
       tmp.copy(o.dir).applyQuaternion(S.wq[i]);
       qa.setFromUnitVectors(tmp, d1); qb.copy(S.wq[i]).premultiply(qa); S.setW(i, qb);

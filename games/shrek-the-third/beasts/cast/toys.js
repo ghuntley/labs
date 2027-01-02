@@ -27,7 +27,7 @@ function cookie(c, o = {}) {
     ends[s] = { tip, f, e, l1 };
   });
   const surf = (x, y, off = 0) => [x, y, sc.cast([x, y, 0], [0, 0, 1], 0.2 * u) + off];
-  sculptMesh(Mo, sc, { cell: 0.014 * u, tris: 2600, mat: dough, soft: 0.04 * u, smooth: 3, ao: 0.5, uv: p => [p[0], p[1]],
+  sculptMesh(Mo, sc, { cell: 0.02 * u, tris: 2600, mat: dough, soft: 0.04 * u, smooth: 3, ao: 0.5, uv: p => [p[0], p[1]],
     paint: (p, n, b) => shade(b, lerp(0.62, 1.05, ss(0.3, 0.95, Math.abs(n[2]))) * (1 + fbm(p[0] * 60, p[1] * 60, p[2] * 60) * 0.2)) });
 
   const icing = mat('gloss', '#f4f0ea', { rough: 0.45, bump: 0.3 }), ir = 0.011 * u;

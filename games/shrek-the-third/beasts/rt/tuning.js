@@ -23,6 +23,8 @@ export const TUNE = {
   // springs
   springStepSec: 1 / 60, windK: 1.0,
   // level of detail: distance in body heights
-  lod1: 9, lod2: 22, farAnim: 30, furDist: 7,
+  lod1: 9, lod2: 22, furDist: 7,
+  busyFrom: 12, busyMin: 0.55, // beyond this many figures on stage, background figures drop detail sooner
+  furMax: 3,                   // figures wearing shell fur at once
   ikK: 14,
 };

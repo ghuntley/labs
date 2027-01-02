@@ -160,3 +160,24 @@ test('crowds', () => {
   const low = createCrowd({ ...fakeR(0), q: { detail: 0, crowd: 0.3 } }, 100, { area: [0, 0, 9, 9] }); assert.equal(low.count, 100); assert.ok(low.drawn < 50); low.set(99, [0, 0, 0]);
   assert.equal(K.crowd(0, {}).count, 0);
 });
+
+test('skirts gather up a kicking leg and settle again', () => {
+  const s = spawn(K, 'fiona:battle'); s.step(0.3);
+  const act = play(s.a, 'kick_high'); while (act.t < act.hits[0]) s.step(0.01, 0.01);
+  assert.ok(s.f.bones.skirtF2.scale.y < 0.7);
+  s.step(1.5); assert.equal(s.f.bones.skirtF2.scale.y, 1);
+});
+
+test('preload warms extra variants and families outside capture', async () => {
+  const { createCast } = await import('../../../games/shrek-the-third/app/cast.js');
+  const L = await createCast({ ...fakeR(0), capture: false });
+  await L.preload(['pig', 'knight']);
+  const keys = [...L.beasts.sys.cache.keys()];
+  assert.ok(keys.includes('pig:dieter') && keys.includes('knight:royal:1'), keys.join(' '));
+});
+
+test('big crowds stay within a triangle budget', () => {
+  const c = createCrowd(fakeR(3), 250, { kind: 'audience', anim: 'sit', area: [-10, -10, 10, 10] });
+  assert.ok(c.tris < 150000, `${c.tris}`);
+  c.set(7, [1, 2, 3], 0); c.play('cheer', 7); c.hide(8); c.update(0.1); c.dispose();
+});

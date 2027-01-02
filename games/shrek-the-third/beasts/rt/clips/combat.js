@@ -57,7 +57,7 @@ X.sweep = (() => { const f = strike(0.7, 0.3, P => { st(P, { y: -0.55, lean: 0.5
   return (P, t, c) => { f(P, t, c); P[C.spin] = sweepSpin(t, 0.3, 0.7, 0.66); F()(P, t, c); }; })();
 // Fiona's flourish: a springing, twisting kick with a held silhouette at the top.
 S('flying_kick', 1.0, 0.45, P => { st(P, { y: -0.4, lean: 0.4, yaw: -0.4 }); A2(P, 0.4, -0.6, -0.5); },
-  P => { resetPose(P); P[C.air] = 1; body(P, 0, 0.7, 0.3, -0.55, 0.25, -0.25); foot(P, 'R', 0.0, 0.62, 0.9, 1.0, 0); foot(P, 'L', 0.1, 0.5, -0.1, 0.8); spine(P, 0.25, -0.2, 0.1); head(P, 0.2, -0.1, 0.1); A(P, 'L', 0.75, 0.45, 0.2); A(P, 'R', 0.5, -0.3, -0.6); grip(P, 'L', 0.1); grip(P, 'R', 0.1); wrist(P, 'L', -1, 0); wrist(P, 'R', -1, 0); },
+  P => { resetPose(P); P[C.air] = 1; body(P, 0, 0.7, 0.3, -0.5, 0.2, -0.15); foot(P, 'R', 0.0, 0.45, 0.95, 0.8, 0); foot(P, 'L', 0.1, 0.45, -0.35, 1.0); spine(P, 0.25, -0.2, 0.1); head(P, 0.2, -0.1, 0.1); A(P, 'L', 0.75, 0.45, 0.2); A(P, 'R', 0.5, -0.3, -0.6); grip(P, 'L', 0.1); grip(P, 'R', 0.1); wrist(P, 'L', -1, 0); wrist(P, 'R', -1, 0); },
   { windAt: 0.16, stick: 0.14, he: 'o', follow: P => { st(P, { y: -0.35, lean: 0.3 }); A(P, 'L', 0.8, 0, 0.2); A(P, 'R', 0.6, -0.4, -0.3); }, followAt: 0.82, post: (P, t, c) => { F('determined', 1)(P, t, c); P[C.spin] = -TAU * (1 - E.o(clamp((t - 0.14) / 0.28))) * (t > 0.14 ? 1 : 0); } });
 X.flying_kick.full = 1;
 X.flurry = (P, t, c) => { const e = env(c.u, 0.08, 0.15), hits = c.hits?.length ? c.hits : [0.15, 0.3, 0.45, 0.6, 0.8]; let i = 0; while (i < hits.length - 1 && t > hits[i] + 0.07) i++; const h = hits[i], k = t < h ? E.i2(clamp(1 - (h - t) / 0.08)) : 1 - clamp((t - h) / 0.1) * 0.6, s = i % 2 ? 'R' : 'L', last = i === hits.length - 1;
