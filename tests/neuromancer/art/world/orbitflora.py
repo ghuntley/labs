@@ -229,7 +229,9 @@ def skyland():
     import os
     from orbitart import src
     f = f'{OUT}/sky/ob_land.webp'
-    if not os.path.exists(f): save_img(rs(src('land'), 1024, 1024), f, 62)
+    if not os.path.exists(f):
+        c = src('land'); n = c.shape[0]; c = rs(c[int(n * 0.18):int(n * 0.78), int(n * 0.2):int(n * 0.8)], 1024, 1024)
+        l = lum(c)[..., None]; c = np.clip((l + (c - l) * 1.25 - 0.4) * 1.15 + 0.38, 0, 1); save_img(c.astype(np.float32), f, 65)
     return 'ob_land'
 
 def _ist():
