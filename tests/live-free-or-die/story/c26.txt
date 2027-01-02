@@ -1,0 +1,30 @@
+# 26 | The Courier | A last gift from a friend who expects to lose. | 3
+
+== courier | The courier
+set lounge
+music dread
+28.3 argus:brisk | A Gorku functionary requests a private meeting. Officially, he plans office parties.
+28.3 ty:wry | A spy, then. Send my yacht.
+28.4 temar:cold | A personal message.
+*28.4 gorku:solemn | Hello, my friend. War is coming, and we will not be ready.
+28.4 gorku:resolve | This courier carries the keys to all our technology, weapons included, and a hundred and seventeen minds for your machines.
+28.4 gorku:dread | Rangora dreadnoughts have slipped through to the Horvath. Devastators. Troy alone may not stop them. Good luck.
+! shatter
+28.4 temar:cold | Some at home think you are barbarians.
+28.4 ty:cold | Then let's get this unloaded before they notice.
+
+== faster | Faster
+set wolf
+music build
+29.1 ty:urgent | Faster, Byron. Without fuel, none of it matters.
+29.2 tom:nervous | Steren's expecting, and she hates it out here.
+29.2 ty:tender | You're both safer here. Now build me a steel shell big enough for a shipyard.
+29.3 gran:doubt | You want me to build copies of myself? Newer, shinier copies?
+29.3 ty:sly | Would you rather work for the Horvath?
+29.3 gran:brisk | I'll start immediately.
+
+play industry4 | Arm for the coming war
+@start gran:brisk | Missile works, shipyards, fuel. Choose wisely, dear.
+@half audler:tense | Fuel convoys for Sol are rolling.
+@win tom:relief | The twin's shell is finished.
+end

@@ -26,6 +26,7 @@ import { rendezvousWithRama } from './rendezvous-with-rama.mjs';
 import { templeos } from './templeos.mjs';
 import { endersGame } from './enders-game.mjs';
 import { wrinkleInTime } from './wrinkle-in-time.mjs';
+import { liveFreeOrDie } from './live-free-or-die.mjs';
 import { tombOfAnnihilation } from './tomb-of-annihilation.mjs';
 import { hitchhikersGuide } from './hitchhikers-guide.mjs';
 import { neuromancer } from './neuromancer.mjs';
@@ -733,6 +734,7 @@ export const registry = new Map([
   ['templeos', templeos(exact, integer)],
   ['enders-game', endersGame(exact, integer)],
   ['wrinkle-in-time', wrinkleInTime(exact, integer)],
+  ['live-free-or-die', liveFreeOrDie(exact, integer)],
   ['tomb-of-annihilation', tombOfAnnihilation(exact, integer)],
   ['hitchhikers-guide', hitchhikersGuide(exact, integer)],
   ['neuromancer', neuromancer(exact, integer)],
