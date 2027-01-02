@@ -38,7 +38,7 @@ function leavings(O, { r = 34, ok = () => true, n = 1 } = {}) {
   const { R, L } = O;
   clusters(O, Math.round(26 * n * O.k), 5, 3.5, anywhere(O, 6, r + 8), (x, z) => { if (!ok(x, z) || !O.open(x, z, 0.3)) return; strew(O, 'litter', litterT, 6, x, z, R.range(0.9, 1.15), { sink: 0, c: grey(R, 0.7, 1.05) }); });
   clusters(O, Math.round(12 * n * O.k), 5, 3, anywhere(O, 12, r + 6), (x, z) => { if (ok(x, z) && O.open(x, z)) strew(O, 'arrow', P.arrowT, 3, x, z, 1, { sink: 0.05 }); });
-  clusters(O, Math.round(14 * n * Math.max(0.6, O.k)), 3, 2.5, anywhere(O, L.hx - 5, r + 10), (x, z) => { if (ok(x, z) && O.open(x, z, 0.5)) strew(O, 'stuck', stuckT, 3, x, z, 1, { sink: 0, shadow: true }); });
+  clusters(O, Math.round(14 * n * Math.max(0.6, O.k)), 3, 2.5, anywhere(O, L.hx - 5, r + 10), (x, z) => { if (ok(x, z) && O.open(x, z, 0.5)) strew(O, 'stuck', stuckT, 3, x, z, 1, { sink: 0, shadow: O.hi }); });
   O.take('body', 'banner', 'weapon', 'bones');
   for (const d of O.decor('body', 'banner', 'weapon', 'bones')) {
     const e = Math.hypot(d.x, d.z) / L.hx;
@@ -102,7 +102,7 @@ export async function battlefield(O) {
     else { P.brokenColumn(g, R, { h: R.range(2.2, 4), c: '#a09890', fallen: false }); g.in(0.9, 0, 0.5, 1, g => g.box('ashlar', 0.8, 0.5, 0.7, 0, -0.05, 0, '#908880', { rx: 0.2 })); O.foot(s.x, s.z, 0.9, 0.9, 0, 0.6, true); }
   }
   leavings(O, { r: 36 });
-  gravel(O, { n: 1000, r: 50, slabs: 0.2, c: [0.8, 0.78, 0.76] });
+  gravel(O, { n: O.hi ? 800 : 500, r: 50, slabs: 0.2, c: [0.8, 0.78, 0.76] });
   // slabs heaved up along the scars
   for (const s of scars) for (let i = 0; i < 10 * O.k; i++) { const t = R(), k = t < 0.5 ? 0 : 1, u = (t * 2) % 1, x = lerp(s[k][0], s[k + 1][0], u) + R.range(-2, 2), z = lerp(s[k][1], s[k + 1][1], u) + R.range(-2, 2); if (O.open(x, z)) strew(O, 'slab', P.slabT, 3, x, z, R.range(0.3, 0.6), { sy: 0.8, tilt: [R.range(-0.25, 0.25), R.range(-0.25, 0.25)], c: [0.7, 0.68, 0.66] }); }
 

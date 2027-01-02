@@ -81,3 +81,20 @@ Furniture for interiors was modelled in Blender for this game. Paintings, tapest
 - White Plaster 02 by Rob Tuytel
 - Mixed Stone Tiles by Dimitrios Savva
 - Sandstone Blocks 05 by Rob Tuytel
+
+## Outdoors
+
+Foliage and ground cover atlases were generated for this game. Ground and paving from [Poly Haven](https://polyhaven.com), CC0:
+
+- Cobblestone Square by Rob Tuytel
+- Rock Tile Floor by Charlotte Baglioni
+- Floor Pattern 01 by Rob Tuytel
+- Grass Ground by Charlotte Baglioni
+- Forest Ground 01 by Rob Tuytel
+- Park Dirt by Christopher Melani
+- Gravelly Sand by Dario Barresi
+- Sand 01 by Rob Tuytel
+- Coast Sand 03 by Rob Tuytel
+- Rock Ground by Rob Tuytel
+- Snow 02 by Rob Tuytel
+- Forest Ground 04 by Rob Tuytel, Rico Cilliers

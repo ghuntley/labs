@@ -4,6 +4,7 @@ import { fb, gn, vn, ss, clamp, lerp, col, tint, rng } from './out-kit.js';
 import { landMat, upland, crag, Paint } from './out-land.js';
 import { paneMat, emberMat, clothMat, scan, hideMat, moodU } from './out-mats.js';
 import * as P from './out-props.js';
+import { lib } from './models.js';
 
 export const TAU = Math.PI * 2;
 export const face = (x, z) => Math.atan2(-x, -z);
@@ -15,6 +16,8 @@ export async function ready(O, rock = {}) {
   const [m] = await Promise.all([landMat({ solid: true, rtile: 7, slope: [2, 3], ...rock }), clothMat(O, 'flag', { amp: 0.22 }), clothMat(O, 'canvas', { amp: 0.06 }), clothMat(O, 'rag', { amp: 0.2, rag: true }),
     scan(O, 'crem', 'ground', { tile: 4, gain: 1.5, depth: 0.03, grow: 0.2, age: 0.6, cav: 0.4 }), hideMat(O, 'hide', { grain: 0.55, rough: 0.62 }), hideMat(O, 'vine', { tex: 'moss', grain: 0.3, rough: 0.6, sway: 0.03, sss: [0.5, 0.6, 0.25], through: 0.6, tile: 0.6 })]);
   O.mats.crag = m;
+  // near-alike stuffs share one surface, and so one draw
+  Object.assign(O.mats, { metal: lib.mats.iron, paper: lib.mats.plain });
 }
 
 /** Height of open country around a round arena. */
@@ -120,3 +123,19 @@ export function outcrops(O, n, e0, e1, { s = [0.8, 2.5], c, skip } = {}) {
   });
 }
 export { col, tint, rng, clamp, vn, ss, fb, THREE };
+
+/** Returns a function that stands a living creature in the scene, idling where it is put. */
+export async function beasts(O, name = 'chull') {
+  const { loadBeast, Beast } = await import('./beasts.js'), { lib } = await import('./models.js'), B = await loadBeast(name);
+  return (x, z, ry, s = 1) => {
+    const y = O.h(x, z);
+    if (!B) { O.B.add(name, x, y - 0.05, z, ry, s); return; }
+    const b = new Beast(B, s), root = new THREE.Group(); root.position.set(x, y, z); root.rotation.y = ry; root.add(b.group); O.W.add(root); root.updateMatrixWorld(true);
+    b.mesh.userData.shared = true; b.mesh.userData.noBake = true;
+    let t = O.R() * 20, last = lib.time.value;
+    for (let i = 0; i < 4; i++) b.update(0.05, (t += 0.05), 0, 0, false, root);
+    b.mesh.onBeforeRender = () => { const now = lib.time.value, dt = now - last; if (dt > 0.03 || dt < 0) { last = now; if (dt > 0) b.update(Math.min(dt, 0.1), (t += Math.min(dt, 0.1)), 0, 0, false, root); } };
+    // the geometry is shared with every other creature of its kind and outlives this world
+    O.W.root.addEventListener('removed', () => b.dispose());
+  };
+}

@@ -3,10 +3,11 @@ import * as THREE from './three.js';
 import { lib, loadTex, groundMat } from './models.js';
 import { LIGHT, LIGHT_PARS, litShader, BOUNCE } from './light.js';
 import { SURF_STATE } from './surface.js';
+import { tex as own, groundOpts } from './out-ground.js';
 import { vn, gn, fb, fb3, n3, ss, clamp, lerp, col, hash1, rng } from './out-kit.js';
 
 const f = v => (+v).toFixed(4);
-const lin = name => new THREE.Color().setRGB(...(lib.avg[name] || [0.5, 0.45, 0.4]), THREE.SRGBColorSpace);
+const lin = name => new THREE.Color().setRGB(...(lib.avg[own(name)] || [0.5, 0.45, 0.4]), THREE.SRGBColorSpace);
 /** Multiplier that turns a texture's average into the wanted colour. */
 export const toward = (name, c) => { if (!c) return new THREE.Color(1, 1, 1); if (Array.isArray(c)) return new THREE.Color(...c); const a = lin(name), b = col(c); return new THREE.Color(b.r / a.r, b.g / a.g, b.b / a.b); };
 
@@ -46,7 +47,7 @@ export class Paint {
  * o: tile, ca, cb (colours), stain (colour), glow (ember colour), rough.
  */
 export async function floorMat(a, b, P, o = {}) {
-  const sc = toward(b, o.cb), m = await groundMat(a, b, { rough: o.rough ?? 1.2, tile: o.tile || 5, splatC: [sc.r, sc.g, sc.b], ...(o.mat || {}) });
+  const sc = toward(b, o.cb), m = await groundMat(own(a), own(b), { rough: o.rough ?? 1.2, tile: o.tile || 5, splatC: [sc.r, sc.g, sc.b], ...groundOpts(a), ...(o.mat || {}) });
   m.color.copy(toward(a, o.ca));
   const t = P.tex(), u = { tPaint: { value: t }, uPaintS: { value: 1 / P.size }, uStain: { value: col(o.stain || [0.6, 0.55, 0.5]).clone() }, uEmber: { value: col(o.glow || [0, 0, 0]).clone() } };
   P.ember = u.uEmber.value;
@@ -60,6 +61,11 @@ export async function floorMat(a, b, P, o = {}) {
     fs = fs.replace(/gSpl = smoothstep\(([^;]*)vSplat([^;]*);/, 'gSpl = smoothstep($1pnt.r$2;');
     fs = fs.replace(/(float pool = [^;]*;)/, `$1
       float pN = texture2D(uMacro, vW.xz*0.23).b - 0.5;
+      ${o.lush ? `{ // drifts of fresher and drier growth
+        vec3 dr = texture2D(uMacro, vW.xz*0.031 + 0.4).rgb, dr2 = texture2D(uMacro, vW.xz*0.13).rgb;
+        float gk = ${o.lush === 2 ? 'spl' : '1.0 - spl'};
+        vec3 hue = mix(vec3(0.86, 1.02, 0.9), vec3(1.22, 1.04, 0.86), smoothstep(0.38, 0.62, dr.r))*(0.82 + 0.36*dr2.g);
+        diffuseColor.rgb *= mix(vec3(1.0), hue, gk); }` : ''}
       float stain = smoothstep(0.1, 0.9, pnt.g + pN*0.5*(pnt.g*4.0 > 1.0 ? 1.0 : pnt.g*4.0) + (dep - 0.4)*0.25*step(0.02, pnt.g));
       diffuseColor.rgb *= mix(vec3(1.0), uStain, stain);
       float pud = pnt.b + pN*0.25 + (dep - 0.5)*0.12;
@@ -72,7 +78,7 @@ export async function floorMat(a, b, P, o = {}) {
     else fs = fs.replace('float ao = vao', 'float ao = (1.0 - pnt.a*0.6)*vao');
     sh.fragmentShader = fs;
   };
-  m.customProgramCacheKey = () => key.call(m) + '|paint' + glow;
+  m.customProgramCacheKey = () => key.call(m) + '|paint' + glow + (o.lush || 0);
   m.addEventListener('dispose', () => t.dispose());
   return m;
 }
@@ -84,7 +90,7 @@ export async function floorMat(a, b, P, o = {}) {
  * o: a, b, rock (textures), ca, cb, cr (colours), tile, rtile, slope [lo, hi], strata, snow [y, k], top (cover colour on ledges), fog, deep [top, depth].
  */
 export async function landMat(o = {}) {
-  const a = o.a || 'ground', b = o.b || a, r = o.rock || 'cliff';
+  const a = own(o.a || 'ground'), b = own(o.b || o.a || 'ground'), r = own(o.rock || 'cliff');
   const [ta, na, tb, nb, tr, nr] = await Promise.all([loadTex(a, true), loadTex(a + '_n'), loadTex(b, true), loadTex(b + '_n'), loadTex(r, true), loadTex(r + '_n')]);
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, side: o.side ?? THREE.FrontSide });
   const avg = lin(r), lum = avg.r * 0.3 + avg.g * 0.6 + avg.b * 0.1, grey = new THREE.Color(lum, lum, lum).lerp(avg, 0.55);
@@ -229,9 +235,9 @@ export function upland(x, z, seed = 0, o = 5) {
 export async function layLand(O, o) {
   const { W } = O, hi = O.hi, inner = o.inner || 56, reach = o.reach || 1900;
   const [fm, lm] = await Promise.all([floorMat(o.floor.a, o.floor.b, o.paint, o.floor), landMat({ a: o.floor.a, b: o.floor.b, ca: o.floor.ca, cb: o.floor.cb, tile: o.floor.tile || 5, big: true, ...o.land })]);
-  W.groundTex = o.floor.a; W.h = o.h; O.land = lm; O.paint = o.paint;
+  W.groundTex = own(o.floor.a); W.h = o.h; O.land = lm; O.paint = o.paint;
   // axis samples: even inside, widening outside
-  const nIn = hi ? 72 : 44, nOut = hi ? 84 : 52, ax = [];
+  const nIn = hi ? 72 : 44, nOut = hi ? 72 : 44, ax = [];
   const step = (inner * 2) / nIn; let g = 1.05;
   for (let it = 0; it < 40; it++) { let s = 0, d = step; for (let i = 0; i < nOut; i++) { d *= g; s += d; } g += (inner + s < reach ? 1 : -1) * 0.02 / (1 + it * 0.3); }
   const outs = []; { let s = inner, d = step; for (let i = 0; i < nOut; i++) { d *= g; s += d; outs.push(s); } }
@@ -271,7 +277,7 @@ export async function layLand(O, o) {
     if (!four) G.setAttribute('splat', new THREE.BufferAttribute(S, 1)); G.setIndex(new THREE.BufferAttribute(idx, 1)); return G;
   };
   const A = new THREE.Mesh(cut(inI, false), fm); A.receiveShadow = true; W.add(A);
-  const Bm = new THREE.Mesh(cut(outI, true), lm); Bm.receiveShadow = true; Bm.castShadow = o.cast ?? (O.q.cascades?.length > 2); W.add(Bm);
+  const Bm = new THREE.Mesh(cut(outI, true), lm); Bm.receiveShadow = true; Bm.castShadow = !!o.cast; W.add(Bm);
   // what is drawn, so that things sit on the mesh rather than the function behind it
   const find = v => { if (Math.abs(v) <= inner) return nOut + (v + inner) / step; let a = 0, b = nOut - 1; const q = Math.abs(v); while (a < b) { const m = (a + b) >> 1; if (outs[m] < q) a = m + 1; else b = m; } const p = a ? outs[a - 1] : inner, t = a + clamp((q - p) / (outs[a] - p), 0, 1); return v > 0 ? hiI + t : lo - t; };
   O.surf = (x, z) => { const fi = find(x), fj = find(z), i = Math.min(N - 2, Math.floor(fi)), j = Math.min(N - 2, Math.floor(fj)), u = fi - i, v = fj - j; return lerp(lerp(at(i, j), at(i + 1, j), u), lerp(at(i, j + 1), at(i + 1, j + 1), u), v); };

@@ -3,11 +3,11 @@ import * as THREE from './three.js';
 import { fb, gn, vn, ss, clamp, mixc } from './out-kit.js';
 import { layLand, crag, upland } from './out-land.js';
 import * as P from './out-props.js';
-import { TAU, face, polar, ready, country, paintFor, around, gravel, buds, outcrops, stacks } from './out-field.js';
+import { beasts, TAU, face, polar, ready, country, paintFor, around, gravel, buds, outcrops, stacks } from './out-field.js';
 
 
 export async function warcamp(O) {
-  const { W, L, R, B } = O, kind = O.kind || 'camp', camp = kind === 'camp' || kind === 'lumber';
+  const { W, L, R } = O, kind = O.kind || 'camp', camp = kind === 'camp' || kind === 'lumber';
   W.style = { fog: 0.85 };
   W.tint = new THREE.Color(W.site.tint || (kind === 'caravan' ? '#8a6a48' : ['#2c4c9a', '#2f6a3a', '#8a2a2a'][L.seed % 3]));
   const flag = mixc(W.tint, '#5a5048', 0.4).multiplyScalar(0.75);
@@ -86,31 +86,33 @@ export async function warcamp(O) {
       const s0 = roads[i], s1 = roads[(i + 1) % 4] + (i === 3 ? TAU : 0), mid = (s0 + s1) / 2, c = Math.cos(mid), n = Math.sin(mid), ry = face(c, n);
       const W2 = (al, ac) => [c * al - n * ac, n * al + c * ac];
       if (i === 0) { const [x, z] = W2(118, 0); O.claim(x, z, 22); P.keep(O.at(x, z, ry, 1.25, -1), R, { flag }); for (const s of [-1, 1]) { const [px, pz] = W2(100, s * 12); P.standard(O.at(px, pz, ry), flag, { h: 10, w: 2.4, len: 5, ph: R() }); } }
-      if (i === 2 || i === 1) for (let k = 0; k < 3; k++) { const [x, z] = W2(54 + (k % 2) * 9, (k - 1) * 11); if (kind === 'lumber' || !off(x, z, 8) || !O.claim(x, z, 5)) continue; P.pavilion(O.at(x, z, ry), R, { r: 3.6 + (k === 1), h: 5.5 + (k === 1), c: flag }); }
-      for (let row = 0; row < 7; row++) for (let k = -8; k <= 8; k++) {
+      if (i === 2 || i === 1) for (let k = 0; k < 3; k++) { const [x, z] = W2(54 + (k % 2) * 9, (k - 1) * 11); if (kind === 'lumber' || !off(x, z, 8) || !O.claim(x, z, 5)) continue; P.pavilion(O.at(x, z, ry), R, { r: 3.6 + (k === 1), h: 5.5 + (k === 1), c: flag, lod: O.hi && k === 1 ? 0 : 1 }); }
+      for (let row = 0; row < 6; row++) for (let k = -8; k <= 8; k++) {
         const al = 53 + row * 18, [x, z] = W2(al, k * 10.5 + (row % 2) * 2), d = Math.hypot(x, z);
         if (d > rimR - 32 || (kind === 'lumber' && row < 2)) continue;
         let da = Math.atan2(z, x) - mid; da = Math.atan2(Math.sin(da), Math.cos(da)); if (Math.abs(da) > (s1 - s0) / 2) continue;
         if (!off(x, z, 9) || (row > 2 && R() > 0.45 + O.k * 0.5) || !O.claim(x, z, 5.2)) continue;
         const near = d < 75;
         if (R() < 0.025) { P.watchtower(O.at(x, z, ry), R, { h: 11, c: flag, lod: near ? 0 : 1 }); continue; }
-        P.barrack(O.at(x, z, ry, 1, -0.05), R, { c: R.pick(stone), flag: near ? flag : null, lod: near ? 0 : 1, l: R.range(12, 14) });
+        P.barrack(O.at(x, z, ry, 1, -0.05), R, { c: R.pick(stone), flag: near ? flag : null, lod: near ? (O.hi ? 0 : 1) : d < 110 ? 1 : 2, l: R.range(12, 14) });
         if (near && R() < 0.5 * O.k) { const [px, pz] = W2(al - 8.5, k * 10.5 + 2.5); P.stores(O.at(px, pz, ry), R, 3); }
       }
     }
     for (let i = 0; i < 4; i += 2) { const a = roads[i] + 0.16, [x, z] = polar(a, 52); O.taken.push([x, z, 3]); const y = P.watchtower(O.at(x, z, face(x, z)), R, { h: 10, c: flag }); if (i % 2 === 0) O.lamp(x, y + 1.5, z, '#ffa050', 40, 26); }
+    // a pair of draught chulls waiting by a road
+    if (O.hi) { const chull = await beasts(O); for (const i of [1, 3]) { const [x, z] = polar(roads[i] - 0.02, 58 + i * 3); chull(x, z, face(x, z) + 0.3); } }
     // broken teeth along the crater rim
     const teeth = Math.round(16 * clamp(O.k, 0.6, 1));
     for (let i = 0; i < teeth; i++) { const a = (i / teeth) * TAU + R() * 0.2, [x, z] = polar(a, rimR + gn(Math.cos(a) * 2 + O.seed, Math.sin(a) * 2) * 25 - 6); if (O.h(x, z) < 10) continue; crag(O.far.at(x, O.h(x, z) - 14, z, a), { r: R.range(10, 18), h: R.range(16, 26), seed: i + 7, top: R.range(0.3, 0.6), sx: 1.8, rough: 0.45, seg: 14, rings: 14, beds: 5, sink: 10 }); }
     buds(O, { n: 14, per: 5, r0: 31, r1: 60, mask: (x, z) => (O.free(x, z, 0.5) ? 1 : 0), vines: true });
   } else if (kind === 'caravan') {
     // wagons drawn up in a laager, chulls resting beside them
-    const n = 14;
+    const n = 14, chull = await beasts(O);
     for (let i = 0; i < n; i++) {
       const a = a0 + 0.3 + (i / n) * TAU, [x, z] = polar(a, 36 + (i % 2) * 2.5); if (!off(x, z, 5)) continue; O.taken.push([x, z, 4]);
       const ry = -a + R.range(-0.2, 0.2); P.stormwagon(O.at(x, z, ry), R, { c: R.pick(['#a89878', '#98886c', '#8a7458', '#7a7060']), caged: i % 4 === 1 }); O.foot(x, z, 1.3, 2.6, ry);
       const p = O.g.w(1.4, 2.6, 2.4); P.lampGlass(O.g, 1.4, 2.6, 2.6, '#ffb060', 1.2); if (i % 2 === 0) O.lamp(p.x, p.y, p.z, '#ffb070', 22, 16);
-      if (i % 3 === 0 && O.k > 0.4) { const [cx, cz] = polar(a + 0.2, 45); if (O.claim(cx, cz, 3)) B.add('chull', cx, O.h(cx, cz) - 0.05, cz, R() * TAU, 1); }
+      if (i % (O.hi ? 3 : 5) === 0) { const [cx, cz] = polar(a + 0.2, 44); if (O.claim(cx, cz, 3)) chull(cx, cz, R() * TAU); }
     }
     edge(3, 3, 5, 1.5, g => { g.cyl('wood', 0.07, 0.06, 1.2, -1.5, 0, 0, '#7a6450', 5); g.cyl('wood', 0.07, 0.06, 1.2, 1.5, 0, 0, '#7a6450', 5); g.box('wood', 3.4, 0.1, 0.1, 0, 1, 0, '#8a7058', { bev: 0 }); g.box('stone', 2, 0.5, 0.7, 0, 0, 0.9, '#8a8078'); });
     edge(9, 13, 22, 4, (g, x, z) => P.tent(g, R, { c: R.pick(['#8a7458', '#9a8a70', '#7a6a58']) }));
@@ -169,6 +171,6 @@ export async function arena(O, r) {
     O.g.at(0, 0, 0); if (i % 2 === 0) P.awning(O.g, [x, top + 4, z], [x2, top + 4, z2], [jx, top + 1.5, jz], [ix, top + 1.5, iz], i % 4 ? '#a09478' : mixc(flag, '#5a5048', 0.35), { drop: 0.5, ph: R() });
     if (i % 2 === 0) for (const [px, pz, qx, qz] of [[ix, iz, x, z], [jx, jz, x2, z2]]) { O.g.rod('wood', [qx, top + 1, qz], [px, top + 1.5, pz], 0.1, '#7a6450', 5); O.g.rod('plain', [qx, top + 4.4, qz], [px, top + 1.5, pz], 0.03, '#4a4034', 3); }
   }
-  for (let i = 0; i < 40 * O.k; i++) { const a = R() * TAU, [x, z] = polar(a, R.range(70, 150)); if (!O.claim(x, z, 8)) continue; if (i % 9 === 0) P.watchtower(O.at(x, z, face(x, z)), R, { h: 12, c: flag, lod: 1 }); else P.barrack(O.at(x, z, Math.round(a / 1.57) * 1.57), R, { lod: 1 }); }
+  for (let i = 0; i < 40 * O.k; i++) { const a = R() * TAU, [x, z] = polar(a, R.range(70, 150)); if (!O.claim(x, z, 8)) continue; if (i % 9 === 0) P.watchtower(O.at(x, z, face(x, z)), R, { h: 12, c: flag, lod: 1 }); else P.barrack(O.at(x, z, Math.round(a / 1.57) * 1.57), R, { lod: 2 }); }
   const [kx, kz] = polar(R() * TAU, 190); P.keep(O.at(kx, kz, face(kx, kz), 1.5, -2), R, { flag });
 }

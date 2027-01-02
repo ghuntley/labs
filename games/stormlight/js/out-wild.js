@@ -10,24 +10,34 @@ import { cottage, house, shellHut, stall, STYLES } from './out-build.js';
 import { TAU, face, polar, ready, country, paintFor, around, anywhere, clusters, gravel, buds, boulders, looseStones, strew, grey, stacks, outcrops } from './out-field.js';
 
 // ------------------------------------------------------------------ shared planting
-/** Ground cover wherever `dens(x, z)` allows, thicker near the middle of the view. */
-export function meadow(O, dens, { n = 5000, r = 60, h = 0.45, c = [1, 1, 1], dry = [1.25, 1.08, 0.7], tall = 0.15, bloom = 0, blooms = [[1.1, 1.05, 1.0], [1.3, 1.05, 0.5], [1.1, 0.7, 1.1]] } = {}) {
-  const { R } = O, N = Math.round(n * O.q.grass * (O.hi ? 1 : 0.8)), per = O.hi ? 7 : 5;
+/**
+ * Ground cover wherever `dens(x, z)` allows. Each kind keeps to drifts of its own, and what grows
+ * where people fight stays below the knee.
+ */
+export function meadow(O, dens, { n = 5000, r = 60, h = 0.45, c = [1, 1, 1], dry = [1.15, 1.05, 0.85], tall = 0.15, bloom = 0, arid = 0, blooms = [[1.0, 0.98, 0.95], [1.15, 1.0, 0.6], [0.95, 0.8, 1.05]] } = {}) {
+  const { R } = O, N = Math.round(n * O.q.grass * (O.hi ? 1.1 : 0.7)), per = O.hi ? 8 : 5, H = Math.round(clamp(h * 0.62, 0.16, 0.3) * 50) / 50;
+  const put = (fam, cell, cnt, hh, sp, x, z, s, cc) => { const k = fam === 'sward' && R() < 0.5 ? 1 : 0; O.put(`${fam}${k}-${hh}`, F.coverT(k, cell, cnt, hh, sp), x, O.h(x, z), z, R() * TAU, s, cc); };
   for (let i = 0; i < N; i++) {
-    const a = R() * TAU, d = r * R() ** 0.62, x = Math.cos(a) * d, z = Math.sin(a) * d, k = dens(x, z); if (R() > k) continue;
-    const v = vn(x * 0.08 + 3, z * 0.08), cc = mixc(c, dry, ss(0.45, 0.8, v)).multiplyScalar(R.range(0.85, 1.1)), s = R.range(0.8, 1.3) * (0.6 + 0.4 * k);
+    const a = R() * TAU, d = r * R() ** 0.7, x = Math.cos(a) * d, z = Math.sin(a) * d; let k = dens(x, z); if (k <= 0.02) continue;
+    const clump = vn(x * 0.45 + 11, z * 0.45), kind = vn(x * 0.11 + 5, z * 0.11), parched = clamp(ss(0.5, 0.8, vn(x * 0.07 + 3, z * 0.07)) + arid, 0, 1);
+    k *= 0.3 + 1.0 * ss(0.3, 0.7, clump); if (R() > k) continue;
+    const out = ss(-8, 6, O.out(x, z)), cc = mixc(c, dry, parched).multiplyScalar(R.range(0.85, 1.08)), s = R.range(0.8, 1.25) * (0.65 + 0.35 * Math.min(1, k)) * (0.85 + 0.35 * out);
     const u = R();
-    if (u < bloom * ss(0.5, 0.7, vn(x * 0.15, z * 0.15 + 7)) * 3) strew(O, 'bloom', q => F.turfT(q, F.BLOOM, 4, 0.55), 2, x, z, s, { c: blooms[Math.floor(vn(x * 0.1, z * 0.1) * 9) % blooms.length], sink: 0 });
-    else if (u > 1 - tall) strew(O, 'tall' + h, q => F.turfT(q, F.TALL, 5, h * 1.6), 2, x, z, s, { c: cc, sink: 0 });
-    else strew(O, 'turf' + h, q => F.turfT(q, F.GRASS, per, h), 2, x, z, s, { c: cc, sink: 0 });
+    if (u < bloom * ss(0.55, 0.75, vn(x * 0.15, z * 0.15 + 7)) * 3) put('posy', F.POSY, 3, 0.3, 0.5, x, z, s, blooms[Math.floor(vn(x * 0.1, z * 0.1) * 9) % blooms.length]);
+    else if (u > 1 - tall * (0.3 + out) * ss(0.4, 0.7, 1 - kind) * 2) put('seed', F.SEED, 4, 0.34, 0.6, x, z, s * (0.8 + 0.4 * out), cc);
+    else if (parched > 0.55 && R() < 0.7) R() < 0.5 ? put('straw', F.STRAW, per, H, 0.7, x, z, s, c) : put('tussock', F.TUSSOCK, 2, 0.3, 0.5, x, z, s, c);
+    else if (kind > 0.66 && R() < 0.4) put('herb', F.HERB, 4, 0.24, 0.6, x, z, s, cc);
+    else if (kind < 0.4 && R() < 0.25) put('tussock', F.TUSSOCK, 2, 0.3, 0.5, x, z, s, cc);
+    else put('sward', F.SWARD, per, H, 0.7, x, z, s, cc);
+    if (O.hi && R() < 0.06) { const q = kind > 0.6 ? F.CLOVER : F.MAT; O.put('mat' + q, F.matT(0, q), x, O.h(x, z) - 0.03, z, R() * TAU, R.range(0.8, 1.3), cc); }
   }
 }
 /** Plants one tree; those near the arena cast shadows. */
 export function plant(O, kind, x, z, s = 1, o = {}) {
-  const { R } = O, d = Math.hypot(x, z), near = d < (o.near || 62), lod = near && O.hi ? 0 : 1, k = Math.floor(R() * (lod ? 2 : 3));
+  const { R } = O, d = Math.hypot(x, z), near = d < (o.near || 62), lod = near && O.hi ? 0 : 1, k = Math.floor(R() * 2);
   // Rosharan trees all lean away from the storms
   const ry = o.ry ?? (kind === 'shin' || kind === 'palm' ? R() * TAU : Math.PI + R.range(-0.5, 0.5));
-  O.put(`tree-${kind}${k}-${lod}${near ? 'n' : 'f'}`, F.treeT(kind, k, lod), x, (o.y ?? O.h(x, z)) - 0.1, z, ry, s, o.c || grey(R, 0.85, 1.1), { shadow: near, keep: true, receive: near });
+  const one = lod && O.q.cascades?.length > 2; O.put(`tree-${kind}${k}-${lod}${near && !one ? 'n' : 'f'}`, F.treeT(kind, k, lod), x, (o.y ?? O.h(x, z)) - 0.1, z, ry, s, o.c || grey(R, 0.85, 1.1), { shadow: near, keep: true, receive: near });
   if (near) O.foot(x, z, 0.6 * s, 0.6 * s, 0, 0.5, true);
 }
 export function woods(O, kinds, n, e0, e1, { s = [0.8, 1.4], grove = 0.02, gap = 0.45, skip, c } = {}) {
@@ -42,7 +52,7 @@ export function undergrowth(O, { bush = 60, fern = 0, ros = 0, shale = 0, frill 
   const { R, L } = O, pick = (a, b) => () => polar(R() * TAU, L.hx + lerp(a, b, R() ** 1.4)), ok = (x, z) => R() < mask(x, z) && O.free(x, z, 0.3) && O.open(x, z, 0.3);
   const q = v => Math.round(v * O.k);
   clusters(O, q(bush / 3), 3, 2.5, pick(e0 + 1, e1), (x, z) => { if (!ok(x, z) || O.out(x, z) < e0) return; const lod = Math.hypot(x, z) > 55 || !O.hi ? 1 : 0; strew(O, `bush${lod}${cell}`, k => F.bushT(k, lod, cell), 2, x, z, R.range(0.7, 1.6), { c: tint(c, R.range(0.8, 1.1)), shadow: !lod, keep: true }); });
-  clusters(O, q(fern / 5), 5, 2.5, pick(e0 - 6, e1 * 0.6), (x, z) => { if (!ok(x, z)) return; const inn = O.out(x, z) < 0, lod = O.hi ? 0 : 1; strew(O, 'fern' + lod, k => F.fernT(k, lod), 2, x, z, R.range(0.7, 1.4) * (inn ? 0.6 : 1), { c: tint(c, R.range(0.8, 1.1)) }); });
+  clusters(O, q(fern / 5), 5, 2.5, pick(e0 - 3, e1 * 0.6), (x, z) => { if (!ok(x, z)) return; const inn = O.out(x, z) < 0, lod = O.hi ? 0 : 1; strew(O, 'fern' + lod, k => F.fernT(k, lod), 2, x, z, R.range(0.7, 1.3) * (inn ? 0.5 : 1), { c: tint(c, R.range(0.8, 1.1)) }); });
   clusters(O, q(ros / 4), 4, 2, pick(-14, 20), (x, z) => { if (ok(x, z)) strew(O, 'ros', F.rosetteT, 3, x, z, R.range(0.6, 1.2) * (O.out(x, z) < 0 ? 0.7 : 1), { sink: 0 }); });
   clusters(O, q(shale / 3), 3, 2, pick(e0, 25), (x, z) => { if (ok(x, z) && O.out(x, z) > -1) strew(O, 'shale' + !O.hi, k => P.shaleT(k, !O.hi), 3, x, z, R.range(0.7, 1.5)); });
   clusters(O, q(frill / 4), 4, 2, pick(e0 - 4, 25), (x, z) => { if (ok(x, z)) strew(O, 'frill' + !O.hi, k => F.frillT(k, !O.hi), 4, x, z, R.range(0.6, 1.3) * (O.out(x, z) < 0 ? 0.55 : 1), { sink: 0.02 }); });
@@ -61,12 +71,12 @@ export function replant(O, kinds, { s = 1, c } = {}) {
 
 // ------------------------------------------------------------------ wilds
 const WILDS = {
-  wilds: { a: 'ground', b: 'grass', cb: [0.85, 0.82, 1.0], cover: 0.5, amp: 16, trees: ['stump', 'spread', 'scrub'], n: 150, turf: 7000, bush: 110, fern: 60, ros: 80, shale: 20, creep: 30, buds: 22, crag: 10, green: [0.07, 0.09, 0.03] },
+  wilds: { a: 'trail', b: 'sward', cover: 0.47, amp: 16, trees: ['stump', 'spread', 'scrub'], n: 150, turf: 7000, bush: 90, fern: 15, arid: 0.15, ros: 80, shale: 20, creep: 12, buds: 22, crag: 10, green: [0.07, 0.09, 0.03] },
   barren: { a: 'ground', b: 'cracked', cb: [0.6, 0.58, 0.58], cover: 0.4, amp: 18, trees: ['scrub'], n: 14, turf: 900, tc: [1.3, 1.05, 0.7], dryOnly: true, bush: 14, ros: 70, shale: 16, buds: 40, crag: 22, step: 4 },
-  snow: { a: 'ground', b: 'sand', ca: [0.8, 0.85, 1.0], cb: [2.6, 3.1, 4.0], cover: 0.85, amp: 14, trees: [], n: 0, turf: 0, crag: 16, snow: true },
-  forest: { a: 'mud', b: 'moss', ca: [1.1, 1.05, 1.0], cb: [0.75, 0.95, 0.6], cover: 0.55, amp: 14, trees: ['tall', 'stump', 'tall', 'spread'], n: 320, gap: 0.2, turf: 4500, tc: [0.85, 1.0, 0.8], bush: 160, fern: 320, creep: 160, frill: 20, crag: 4, green: [0.05, 0.08, 0.03], fog: 1.6 },
+  snow: { a: 'bedrock', b: 'snow', ca: [0.9, 0.95, 1.05], cb: [1, 1, 1], cover: 0.85, amp: 14, trees: [], n: 0, turf: 0, crag: 16, snow: true },
+  forest: { a: 'litter', b: 'moss', ca: [1.1, 1.05, 1.0], cb: [0.75, 0.9, 0.65], cover: 0.55, amp: 14, trees: ['tall', 'stump', 'tall', 'spread'], n: 320, gap: 0.2, turf: 4500, tc: [0.85, 1.0, 0.8], bush: 160, fern: 320, creep: 160, frill: 20, crag: 4, green: [0.05, 0.08, 0.03], fog: 1.6 },
   jungle: { a: 'moss', b: 'mud', ca: [0.7, 1.0, 0.6], cb: [1, 1, 0.9], cover: 0.3, amp: 18, trees: ['palm', 'tall', 'palm', 'spread'], n: 280, gap: 0.2, turf: 5000, tc: [0.8, 1.1, 0.75], bush: 180, fern: 380, frill: 160, shale: 60, creep: 100, crag: 5, green: [0.04, 0.09, 0.03], fog: 2, cell: F.BROAD, lush: true },
-  meadow: { a: 'grass', b: 'dirt', ca: [0.9, 1.0, 1.0], cb: [0.8, 0.85, 0.9], cover: 0.1, amp: 12, trees: ['shin', 'shin'], n: 130, turf: 12000, th: 0.36, tc: [0.95, 1.05, 0.8], bloom: 0.06, bush: 70, cell: F.BROAD, crag: 0, shin: true },
+  meadow: { a: 'turf', b: 'trail', ca: [1, 1.03, 1], cb: [0.95, 0.95, 0.95], cover: 0.1, amp: 12, trees: ['shin', 'shin'], n: 130, turf: 11000, th: 0.4, tc: [1.0, 1.04, 0.95], bloom: 0.06, bush: 70, cell: F.BROAD, crag: 0, shin: true },
 };
 
 export async function wilds(O) {
@@ -79,18 +89,18 @@ export async function wilds(O) {
   const wa = R() * TAU, wc = Math.cos(wa), ws = Math.sin(wa), way = (x, z) => { const al = x * wc + z * ws; return Math.abs(-x * ws + z * wc - 6 - gn(al * 0.025, 3.3) * 14); };
   const cover = (x, z) => {
     const n = fb(x * 0.045 + O.seed, z * 0.045, 4) + fb(x * 0.2, z * 0.2, 2) * 0.25, e = O.out(x, z);
-    if (K.shin) return clamp((1 - ss(0.8, 2.2, way(x, z))) + ss(0.45, 0.6, n) * 0.8, 0, 1);
+    if (K.shin) return clamp((1 - ss(0.8, 2.2, way(x, z))) + ss(0.28, 0.45, n) * 0.85, 0, 1);
     if (K.lush) return clamp((1 - ss(1, 3, way(x, z))) * 0.9 + ss(0.2, 0.5, n), 0, 1);
     if (K.snow) return 0.55 + ss(-0.4, -0.1, n);
-    return clamp(ss(-0.1, 0.2, n + (K.cover - 0.5) * 1.5 + (green ? ss(-5, 20, e) * 0.35 - (1 - ss(1, 3.5, way(x, z))) * 0.6 : 0)), 0, 1);
+    return clamp(ss(-0.1, 0.2, n + (K.cover - 0.5) * 1.5 + (green ? ss(-10, 20, e) * 0.4 - (1 - ss(1, 3.5, way(x, z))) * 0.6 : 0)), 0, 1);
   };
   const grassy = K.shin || K.lush ? (x, z) => 1 - cover(x, z) : green ? cover : (x, z) => ss(0.55, 0.75, vn(x * 0.1, z * 0.1)) * 0.5;
-  const paint = paintFor(O, (x, z, o) => { o[0] = cover(x, z); o[1] = green && !K.shin ? (1 - ss(0.5, 2.5, way(x, z))) * 0.35 : ss(0.2, 0.6, fb(x * 0.1, z * 0.1, 2)) * 0.3; if (green) o[3] = grassy(x, z) * 0.35; });
+  const paint = paintFor(O, (x, z, o) => { o[0] = cover(x, z); o[1] = green && !K.shin ? (1 - ss(0.5, 2.5, way(x, z))) * 0.35 : ss(0.2, 0.6, fb(x * 0.1, z * 0.1, 2)) * 0.3; if (green) o[3] = grassy(x, z) * 0.2; });
   if (green && !K.shin) for (const s of L.solids) paint.blot(0, s.x - 1, s.z, s.r + 2.5, 0.95);
   const h = country(O, { flat: 3, rise: 50, amp: K.amp, far: K.snow ? 300 : 320, mount: K.snow ? 420 : K.shin ? 220 : 250, step: K.step || 0, f: K.shin ? 0.008 : 0.013,
     shape: K.snow ? (x, z, y) => y * (1 - 0.9 * (1 - ss(160, 320, Math.hypot(x + 170, z + 480)))) : undefined });
   const gc = K.shin || K.lush;
-  await layLand(O, { h, paint, floor: { a: K.a, b: K.b, ca: K.ca, cb: K.cb, stain: [0.7, 0.64, 0.58], tile: 5 },
+  await layLand(O, { h, paint, floor: { a: K.a, b: K.b, ca: K.ca, cb: K.cb, stain: [0.7, 0.64, 0.58], tile: K.a === 'ground' ? 5 : 3.2, lush: K.shin ? 1 : kind === 'wilds' ? 2 : 0 },
     land: { cr: rockC, fog: K.fog ? 0.8 : 0.6, haze: [0, 140, 0.35], snow: K.snow ? [-60, 1] : [240, 0.9], rtile: 16 },
     cover: (x, z, y, ny) => (gc ? 0.15 + fb(x * 0.01, z * 0.01, 2) * 0.5 : K.snow ? 1 : green ? 0.75 + fb(x * 0.01, z * 0.01, 2) * 0.6 - ss(80, 200, y) : 0.4 + fb(x * 0.02, z * 0.02, 2)) });
   if (K.snow) {
@@ -112,7 +122,7 @@ export async function wilds(O) {
   if (K.n) woods(O, K.trees, K.n, K.gap ? 3 : 6, 260, { gap: K.gap ?? 0.45, skip: clear, s: K.shin ? [0.9, 1.5] : [0.8, 1.5] });
   if (K.crag) { if (K.snow) stacks(O, 8, 60, 260, { h: [8, 22], r: [12, 22], top: [0.3, 0.6], sz: 0.75, rough: 0.4, skip: (x, z) => Math.abs(x + 0.35 * -z) < 60 && z < 0 }); else stacks(O, K.crag, 50, 260, { h: [10, 34], r: [6, 14], top: [0.3, 0.75], sz: 0.75, rough: 0.4 }); outcrops(O, 10 + K.crag, 3, 80); }
   const dens = (x, z) => (Math.abs(x) < 62 && Math.abs(z) < 62 ? (gc ? 1 - paint.at(0, x, z) : green ? paint.at(0, x, z) : grassy(x, z)) : grassy(x, z));
-  if (K.turf) meadow(O, (x, z) => ss(0.35, 0.7, dens(x, z)), { n: K.turf * 1.3, h: K.th || 0.32, c: K.tc || [1.0, 1.0, 0.8], bloom: K.bloom || 0, tall: K.shin ? 0.2 : 0.12 });
+  if (K.turf) meadow(O, (x, z) => ss(0.35, 0.7, dens(x, z)), { n: K.turf * 1.3, h: K.th || 0.32, c: K.tc || [1.0, 1.0, 0.95], bloom: K.bloom || 0, tall: K.shin ? 0.4 : 0.2, arid: K.dryOnly ? 1 : K.arid || 0 });
   if (!K.snow) undergrowth(O, { bush: K.bush, fern: K.fern, ros: K.ros, shale: K.shale, frill: K.frill, creep: K.creep, c: K.tc || [0.85, 0.88, 0.75], cell: K.cell || F.LEAF, mask: (x, z) => (clear(x, z) ? 0 : 1) });
   if (K.buds) buds(O, { n: K.buds, per: 5, r0: 10, r1: 60 });
   gravel(O, { n: K.shin ? 150 : 700, r: 45, mask: (x, z) => (green ? 1 - dens(x, z) * 0.8 : 1) });
@@ -224,11 +234,11 @@ export async function village(O) {
   // Highstorms come out of the east (+x): every house turns its back that way, in the lee of a ridge.
   const lanes = [R.range(2.6, 3.6), R.range(-0.5, 0.5) + (R() < 0.5 ? 1.6 : -1.6)];
   const lane = (x, z) => { let b = 1e9; for (const a of lanes) { const c = Math.cos(a), s = Math.sin(a), al = x * c + z * s; if (al > 0) b = Math.min(b, Math.abs(-x * s + z * c + gn(al * 0.04, a) * 6)); } return b; };
-  const cover = (x, z) => { const e = O.out(x, z); return clamp(ss(-0.15, 0.25, fb(x * 0.06 + O.seed, z * 0.06, 3) + lerp(-0.3, 0.5, ss(-16, 10, e))) - (1 - ss(1.5, 3.5, lane(x, z))), 0, 1); };
+  const cover = (x, z) => { const e = O.out(x, z); return clamp(ss(-0.15, 0.25, fb(x * 0.06 + O.seed, z * 0.06, 3) + lerp(-0.15, 0.5, ss(-16, 10, e))) - (1 - ss(1.5, 3.5, lane(x, z))), 0, 1); };
   const h = country(O, { flat: 22, rise: 60, amp: 12, far: 320, mount: 220, shape: (x, z, y, e) => y + (alien ? 0 : ss(45, 75, x + gn(z * 0.02, 4) * 10) * (1 - ss(120, 220, x)) * (16 + 10 * fb(z * 0.02, 1.3)) * (1 - ss(80, 160, Math.abs(z)))) });
   const paint = paintFor(O, (x, z, o) => { o[0] = alien ? cover(x, z) * 0.7 : cover(x, z); o[1] = (1 - ss(0.5, 2.5, lane(x, z))) * 0.4 + (1 - ss(3, 9, Math.hypot(x, z))) * 0.2; });
   for (const s of L.solids) paint.blot(1, s.x, s.z, s.r + 1.5, 0.4);
-  await layLand(O, { h, paint, floor: alien ? { a: 'ground', b: 'cracked', cb: [0.6, 0.58, 0.58], stain: [0.65, 0.58, 0.52] } : { a: 'dirt', b: 'grass', ca: [0.95, 0.95, 1.0], cb: [0.85, 0.82, 1.0], stain: [0.65, 0.6, 0.55] },
+  await layLand(O, { h, paint, floor: alien ? { a: 'ground', b: 'cracked', cb: [0.6, 0.58, 0.58], stain: [0.65, 0.58, 0.52] } : { a: 'trail', b: 'sward', ca: [1.0, 1.0, 1.05], stain: [0.68, 0.63, 0.58], tile: 3.2, lush: 2 },
     land: { cr: '#85705c', fog: 0.6, haze: [0, 120, 0.35], snow: [250, 0.8], rtile: 16 }, cover: (x, z, y) => (alien ? 0.4 : 0.8 - ss(60, 160, y) * 0.6) + fb(x * 0.01, z * 0.01, 2) * 0.5 });
   const lee = -Math.PI / 2;
   for (const s of O.take('house', 'hut')) {
@@ -272,8 +282,8 @@ export async function village(O) {
   } else around(O, 8, 4, 40, (x, z) => P.deadTree(O.at(x, z), R, R.range(4, 7)), { r: 2 });
   const ok = (x, z) => lane(x, z) > 4;
   woods(O, ['stump', 'spread', 'scrub'], ruin ? 50 : 110, 8, 220, { skip: (x, z) => !ok(x, z), gap: 0.4 });
-  meadow(O, (x, z) => ss(0.4, 0.75, Math.hypot(x, z) < 60 ? paint.at(0, x, z) : 1) * (O.free(x, z) ? 1 : 0.3), { n: 6000, h: 0.3, r: 60, bloom: 0.04 });
-  undergrowth(O, { bush: 80, ros: 40, shale: 14, creep: 0, fern: 20, e0: 3, mask: (x, z) => (ok(x, z) ? 1 : 0) });
+  meadow(O, (x, z) => ss(0.4, 0.75, Math.hypot(x, z) < 60 ? paint.at(0, x, z) : 1) * (O.free(x, z) ? 1 : 0.3), { n: 6000, h: 0.3, r: 60, bloom: 0.04, arid: 0.1 });
+  undergrowth(O, { bush: 70, ros: 30, shale: 14, creep: 8, fern: 0, e0: 3, mask: (x, z) => (ok(x, z) ? 1 : 0) });
   gravel(O, { n: 400, r: 35, mask: (x, z) => 1 - paint.at(0, x, z) });
   stacks(O, 5, 110, 260, { h: [10, 22], r: [10, 16], sz: 0.7 });
 }
