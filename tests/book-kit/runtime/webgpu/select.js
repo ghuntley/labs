@@ -14,6 +14,9 @@ export const REQUIRED_LIMITS = {
   maxStorageBufferBindingSize: 134217728,
 };
 
+// Modules whose gpu families are known to ship. Games pass `gpu.require: ['cast', 'fx']`.
+export const READY_MODULES = ['render', 'webgpu', 'light'];
+
 let decision = { backend: null, reason: 'undecided', adapter: null };
 export const lastDecision = () => decision;
 export const decide = (backend, reason, adapter = decision.adapter, detail) => (decision = { backend, reason, adapter, ...(detail ? { detail: String(detail).slice(0, 300) } : {}) });
@@ -85,6 +88,8 @@ export async function choose(o = {}, forced = false, env = {}) {
   const no = (reason, adapter = null, detail) => ({ ...decide('gl', reason, adapter, detail), handle: null });
   if (want === 'gl') return no('requested');
   if (!n.gpu) return no('no-webgpu');
+  // A game can hold `auto` on gl until the modules it needs ship gpu families.
+  if (!force && g.require?.length) { const miss = g.require.filter(m => !(g.ready || READY_MODULES).includes(m)); if (miss.length) return no('modules', null, miss.join(',')); }
   if (!force) {
     if (!g.mobile && isMobile(n)) return no('mobile');
     let t = String(q.get('tier') || o.tier || '').toLowerCase(); t = ALIAS[t] || t;

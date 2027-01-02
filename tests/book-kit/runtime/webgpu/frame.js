@@ -54,7 +54,7 @@ export class Frame {
     u.size.value.set(w, h, 1 / w, 1 / h);
     // G-buffer
     const g = this.g = this.T(w, h, { count: full ? 4 : 1, depth: true, name: 'output' });
-    if (full) { g.textures[1].name = 'gN'; g.textures[2].name = 'gS'; g.textures[3].name = 'velocity'; g.textures[3].format = THREE.RGFormat; }
+    if (full) { g.textures[1].name = 'gN'; g.textures[2].name = 'gS'; g.textures[3].name = 'velocity';  }
     this.tC = texture(g.textures[0]); this.tD = texture(g.depthTexture);
     if (full) { this.tN = texture(g.textures[1]); this.tS = texture(g.textures[2]); this.tV = texture(g.textures[3]); }
     // linear depth
@@ -384,7 +384,7 @@ export class Frame {
       const speed = C(v2.mul(osz).length()), gam = mix(float(1.5), float(1.0), speed.div(8).saturate()).add(u.still);
       const ext = C(sd.mul(gam).add(0.002)), d = C(h.sub(mean)), q = C(abs(d.div(ext))), mq = max(q.x, max(q.y, q.z));
       const hc = mean.add(d.div(max(mq, 1)));
-      let k = mix(u.taaK, float(0.25), speed.div(30).saturate());
+      let k = max(mix(u.taaK, float(0.25), speed.div(30).saturate()), this.tV.sample(base).level(0).z.saturate().mul(0.9));
       let cc = c;
       if (up) {   // weight by distance between this output pixel and the jittered input sample
         const off = st.sub(base).mul(u.size.xy).add(u.jit.mul(vec2(0.5, -0.5)).mul(u.size.xy));

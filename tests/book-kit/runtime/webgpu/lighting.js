@@ -11,8 +11,16 @@ export function kitLib(engine) {
   if (!k) throw new Error('kit: kitLib() needs an engine created on the gpu backend');
   return k;
 }
-export function defineFamily(name, make) { registerMaterial('gpu', name, (p, e) => make(p || {}, e, kitLib(e))); }
-export function defineFallback(name, make) { if (!hasMaterial('gpu', name)) defineFamily(name, make); }
+const standIns = new Set(), owners = new Set();
+export const fallbackUse = new Set();
+export function defineFamily(name, make) { standIns.delete(name); owners.add(name); registerMaterial('gpu', name, (p, e) => make(p || {}, e, kitLib(e))); }
+export function defineFallback(name, make, builtin = false) {
+  if (hasMaterial('gpu', name)) return;
+  if (!builtin) standIns.add(name);
+  registerMaterial('gpu', name, (p, e) => { if (standIns.has(name)) fallbackUse.add(name); return make(p || {}, e, kitLib(e)); });
+}
+// Families registered by their owners, stand-ins still in place, and stand-ins used so far.
+export const familyStatus = () => ({ owned: [...owners], standIns: [...standIns], used: [...fallbackUse] });
 
 // Module-level forms bound to the most recent engine.
 const fwd = n => (...a) => kitLib()[n](...a);

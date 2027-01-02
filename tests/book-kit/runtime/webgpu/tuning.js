@@ -29,7 +29,7 @@ export const TUNE = {
 // lights: drawn per frame. perCluster. cascades. shadowPx per cascade. localShadows, localPx.
 // ao: [slices, steps] or 0. ssr: steps or 0. vol: [scale, steps] or 0. gi: probes solved. bloom: levels.
 export const FEATURES = {
-  min:    { lights: 8,   perCluster: 8,  cascades: 0, shadowPx: 0,    taps: 0,  localShadows: 0, localPx: 0,    aa: 'none', ao: 0,      contact: 0,  ssr: 0,  planar: 0,    vol: 0,          dof: 0,  bloom: 0, motionBlur: 0,  gi: 0,    giRays: 0,  probes: 0, env: 128, scale: 1 },
+  min:    { lights: 8,   perCluster: 8,  cascades: 0, shadowPx: 0,    taps: 0,  localShadows: 0, localPx: 0,    aa: 'none', ao: 0,      contact: 0,  ssr: 0,  planar: 0,    vol: 0,          dof: 0,  bloom: 0, motionBlur: 0,  gi: 0,    giRays: 0,  probes: 0, env: 128, meter: 0, scale: 1 },
   low:    { lights: 24,  perCluster: 16, cascades: 2, shadowPx: 1024, taps: 4,  localShadows: 1, localPx: 256,  aa: 'fxaa', ao: [1, 4], contact: 6,  ssr: 0,  planar: 0,    vol: [0.25, 10], dof: 0,  bloom: 4, motionBlur: 0,  gi: 500,  giRays: 32, probes: 2, env: 128, scale: 1 },
   medium: { lights: 64,  perCluster: 32, cascades: 3, shadowPx: 1536, taps: 8,  localShadows: 2, localPx: 512,  aa: 'taa',  ao: [2, 4], contact: 8,  ssr: 16, planar: 0.5,  vol: [0.35, 16], dof: 16, bloom: 5, motionBlur: 6,  gi: 1000, giRays: 48, probes: 4, env: 256, scale: 1 },
   high:   { lights: 128, perCluster: 48, cascades: 3, shadowPx: 2048, taps: 12, localShadows: 4, localPx: 512,  aa: 'taa',  ao: [2, 6], contact: 12, ssr: 24, planar: 0.5,  vol: [0.5, 24],  dof: 28, bloom: 6, motionBlur: 8,  gi: 2000, giRays: 64, probes: 6, env: 512, scale: 1 },

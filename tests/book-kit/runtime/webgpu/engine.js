@@ -24,7 +24,7 @@ import { isCubeTex } from './env.js';
 import { infoOf, forget, OBJ } from './hints.js';
 import { equirectTexture, target, fromHalf } from './gfx.js';
 import { kitUniform, setUniform } from './tsl-kit.js';
-import { bindLib } from './lighting.js';
+import { bindLib, familyStatus } from './lighting.js';
 import { registerFamilies } from './families.js';
 
 const _v = new THREE.Vector3(), _up = new THREE.Vector3(), _sh = new Float32Array(12), _info = {};
@@ -319,6 +319,7 @@ export class GpuEngine {
   sync() {
     const e = this.engine.env, d = this.env, u = this.G.u, L = this.look, ex = this.expo.value || 1, s = this.envShadow;
     if (s && (e.sky.some((v, i) => v !== s.sky[i]) || e.ground.some((v, i) => v !== s.ground[i]))) { hemisphereSH(e.sky, e.ground, e.sh); this.envShadow = { sky: [...e.sky], ground: [...e.ground] }; }
+    if (this.curveFollow) this.curveFollow.value.copy(this.eye);
     u.time.value = this.engine.time; u.frame.value = this.F.aa === 'taa' ? this.frame.jitter % 64 : 0; u.exposure.value = ex;
     u.wind.value.copy(e.wind); u.weather.value.set(e.wet || 0, e.snow || 0, e.rain || 0, e.groundY || 0);
     const si = Math.max(0, e.sunIntensity), sc = [e.sunColor.r * si, e.sunColor.g * si, e.sunColor.b * si];
@@ -606,6 +607,7 @@ export class GpuEngine {
   baseExposure(E) { const b = this.engine.env.exposure ?? 1, sg = this.env.suggestedExposure; return sg ? (E.auto && this.F.meter ? 1 : b !== 1 ? b : sg / (E.auto ? 2 ** this.expo.ev : 1)) : b; }
   updateExposure(dt, cut) {
     const X = this.look.exposure;
+    if (this.debug && this.expo.ready) { this.applyExposure(0); return; }   // debug views keep the exposure of the lit image
     if (cut && X.auto) this.expo.reset();
     this.meterT -= dt;
     if (X.auto && this.F.meter && !this.engine.fixedStep && !this.meterBusy && this.frames > 0 && !cut && (this.meterT <= 0 || !this.expo.ready)) {
@@ -626,7 +628,7 @@ export class GpuEngine {
     if (!this.frames || this.needCut) this.render(0);
     if (this.jobs.size) { await Promise.all([...this.jobs]); if (this.engine.fixedStep) this.render(0, { settle: true }); }
     const fixed = this.engine.fixedStep; let n = settle ?? (fixed ? (this.F.aa === 'taa' ? TUNE.taaSettleFrames : 1) : 0);
-    if (this.look.exposure.auto && this.F.meter && (fixed ? !this.settled : !this.expo.ready)) {
+    if (this.look.exposure.auto && this.F.meter && (fixed && !this.debug ? !this.settled : !this.expo.ready)) {
       const was = this.expo.value; this.expo.reset(); this.meterNow(await this.frame.readMeter()); this.applyExposure(0, true);
       // bloom and volumetrics depend on exposure, so draw once more with the metered value
       if (fixed && !this.testing && Math.abs(Math.log2(this.expo.value / was)) > 0.05) { this.frame.cut(); n = Math.max(n, 1); }
@@ -715,7 +717,7 @@ export class GpuEngine {
       cpuMs: +s.cpuMs.toFixed(2), frameMs: +s.frameMs.toFixed(2), calls: s.calls, tris: s.tris, shadowCalls: s.shadowCalls,
       lights: this.G.u.lightCount.value, totalLights: this.lights.items.length, shadowedLights: this.G.shadows.locals.size, cascades: this.G.shadows.sunViews || 0, probes: this.probes.length,
       programs: m.programs, textures: m.textures, geometries: m.geometries, texMB: r.texMB, targetMB: r.targetMB, geoMB: r.geoMB,
-      exposure: +this.expo.value.toFixed(3), ev: +this.expo.ev.toFixed(2), hdr: true, giMs: Math.round(s.giMs), gpu: `${info.vendor || ''} ${info.architecture || ''}`.trim() };
+      exposure: +this.expo.value.toFixed(3), ev: +this.expo.ev.toFixed(2), hdr: true, giMs: Math.round(s.giMs), fallbackFamilies: familyStatus().used, gpu: `${info.vendor || ''} ${info.architecture || ''}`.trim() };
   }
   // Hands the camera back in the convention WebGL expects.
   releaseCamera() { const cam = this.engine.camera; if (cam.coordinateSystem === THREE.WebGPUCoordinateSystem) { cam.coordinateSystem = THREE.WebGLCoordinateSystem; cam.updateProjectionMatrix(); } }
@@ -769,6 +771,7 @@ export class GpuEngine {
       lit: (p, h) => lit(E.engine, p, h), kitShader: s => kitShader(E.engine, s), shader: s => kitShader(E.engine, s), adopt: root => root,
       setScale(s) { E.scale = s; E.resize(E.cssW, E.cssH, E.dpr); },
       setFeatures(f) { Object.assign(E.over, f); E.applyFeatures(); },
+      families: familyStatus,
       fallback: reason => E.fail?.('requested', reason || 'fallback requested'),
     });
     Object.defineProperties(I, {

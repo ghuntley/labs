@@ -18,7 +18,9 @@ import { rgb, resolveBake } from '../core/descriptors.js';
 export const gN = property('vec4', 'kitGN', vec4(0, 0, 1, 0));
 export const gS = property('vec4', 'kitGS', vec4(0));
 export const gA = property('float', 'kitGA', float(0));
-export const gbufferMRT = () => mrt({ output: vec4(output.rgb, gA), gN, gS, velocity });
+// velocity: xy motion in NDC, z how little TAA should trust history here
+export const gR = property('float', 'kitGR', float(0));
+export const gbufferMRT = () => mrt({ output: vec4(output.rgb, gA), gN, gS, velocity: vec4(velocity, gR, 0) });
 
 // ---------- bakes ----------
 const decoders = new Map();
@@ -136,6 +138,7 @@ function shadeTo(k, s, hooks, builder, { fog = true, additive = false, gbuf = tr
     gN.assign(vec4(packNormalToOctahedral(s.N), s.rough, share(r.sunLum, keep, L)));
     gS.assign(vec4(vec3(r.specW).mul(keep), kitLuma(r.is).mul(keep)));
     gA.assign(share(kitLuma(r.id), keep, L));
+    if (hooks.reactive) gR.assign(f1(hooks.reactive));
   }
   return vec4(col, f1(o.alpha));
 }
@@ -218,7 +221,7 @@ class KitMaterial extends THREE.MeshPhysicalNodeMaterial {
         if (h.output) { const r = h.output(s, o, k); if (r?.isNode) o.color = r; }
         let c = f3(o.color);
         if (h.fog !== false) c = st.additive ? c.mul(k.kitFog(P).a.oneMinus()) : k.kitApplyFog(c, P);
-        if (b.renderer.getMRT()?.has('gN')) { gN.assign(vec4(packNormalToOctahedral(s.N), 1, 0)); gS.assign(vec4(0)); gA.assign(0); }
+        if (b.renderer.getMRT()?.has('gN')) { gN.assign(vec4(packNormalToOctahedral(s.N), 1, 0)); gS.assign(vec4(0)); gA.assign(0); if (h.reactive) gR.assign(f1(h.reactive)); }
         outc = vec4(c, f1(o.alpha));
       } else outc = shadeTo(k, s, h, b, { fog: h.fog !== false, additive: st.additive });
       return opaque ? vec4(outc.rgb, 1) : outc;
@@ -302,13 +305,14 @@ export function lit(engine, params = {}, hooks = {}) {
   if (from) for (const q of ['wrap', 'sssColor', 'translucency', 'transColor', 'thickness', 'char']) st[q] = from[q];
   if (st.translucency) st.lobe = uniform(st.translucency);
   st.rim = hooks.rim ?? p.rim; st.receive = (hooks.receiveShadow ?? p.receiveShadow) !== false;
+  if (!hooks.reactive && p.reactive) st.hooks = { ...hooks, reactive: p.reactive };
   st.unlit = !!hooks.unlit; st.noCast = hooks.castShadow === false || p.castShadow === false; st.cast = hooks.castShadow === true;
   st.additive = m.blending === THREE.AdditiveBlending;
   if (hooks.scene && !m.transparent) { m.transparent = true; }
   const hooked = HOOKS.some(n => hooks[n]) || Object.keys(st.uniforms).length > 0 || !!st.lobe;
   st.rekey = () => {
     const b = st.bake;
-    st.cache = [hooked || b ? 'u' + st.id : 's', st.char, st.wrap, st.thickness, st.sssColor, st.translucency, st.transColor, st.rim, st.receive, st.unlit, hooks.fog, hooks.reflections, hooks.scene, hooks.dither, hooks.backLight, m.alphaTest, m.ior, m.specularIntensity, m.clearcoat > 0, m.sheen > 0, st.owner.curveId || 0].join(',');
+    st.cache = [hooked || b ? 'u' + st.id : 's', st.char, st.wrap, st.thickness, st.sssColor, st.translucency, st.transColor, st.rim, st.receive, st.unlit, hooks.fog, hooks.reflections, hooks.scene, hooks.dither, hooks.backLight, hooks.reactive, m.alphaTest, m.ior, m.specularIntensity, m.clearcoat > 0, m.sheen > 0, st.owner.curveId || 0].join(',');
   };
   st.rekey();
   st.makeLib = (mat, o) => st.owner.lib._for({ baked: !!st.bake || !!(mat || m).lightMap, mayBake: !!hooks.mayBake, bakeAO: st.bake?.ao ?? 0.5, char: st.char || (hooks.character === undefined && !!o && infoOf(o).char), rim: st.rim, back: !!hooks.backLight, reflections: hooks.reflections, receive: st.receive, scene: !!hooks.scene, defines: hooks.defines });
@@ -340,7 +344,7 @@ export function kitShader(engine, spec = {}) {
   const additive = m.blending === THREE.AdditiveBlending;
   const mk = () => st.owner.lib._for({ scene: !!scene, defines, char: !!spec.character, back: !!spec.backLight, reflections: spec.reflections, receive: spec.receiveShadow !== false, additive });
   if (sprite) { if (position) m.positionNode = position; if (scale) m.scaleNode = scale; }
-  else { st.vlib = () => st.owner.lib._for({ defines, global: true }); m.positionNode = flowNode(st); }
+  else { st.vlib = () => st.owner.lib._for({ defines, global: true }); st.reflow = x => { x.positionNode = flowNode(st); x.needsUpdate = true; }; m.positionNode = flowNode(st); }
   m.colorNode = Fn((b) => {
     const k = mk();
     let P;
@@ -351,7 +355,7 @@ export function kitShader(engine, spec = {}) {
     let c = fragment(f, k); c = vec4(c).toConst();
     let col = c.rgb.max(vec3(0)).min(vec3(256));
     if (fog) col = additive ? col.mul(k.kitFog(P).a.oneMinus()) : k.kitApplyFog(col, P);
-    if (b.renderer.getMRT()?.has('gN')) { gN.assign(vec4(packNormalToOctahedral(N), 1, 0)); gS.assign(vec4(0)); gA.assign(0); }
+    if (b.renderer.getMRT()?.has('gN')) { gN.assign(vec4(packNormalToOctahedral(N), 1, 0)); gS.assign(vec4(0)); gA.assign(0); if (spec.reactive) gR.assign(f1(spec.reactive)); }
     return vec4(col, c.a.mul(m.opacity !== 1 ? m.opacity : 1));
   })();
   if (name || key) m.name = name || key;

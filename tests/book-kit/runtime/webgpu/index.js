@@ -24,7 +24,8 @@ const simulated = o => o.gpu?.simulate || (typeof location !== 'undefined' ? new
 export async function create(o = {}) {
   const pick = pending?.handle ? pending : await choose(o, true); pending = null;
   if (!pick.handle) throw new GpuFail(pick.reason, pick.detail || '');
-  const g = o.gpu || {}, sim = simulated(o), timeout = g.timeoutMs || TUNE.initTimeoutMs;
+  const g = { ...(o.gpu || {}) }, sim = simulated(o), timeout = g.timeoutMs || TUNE.initTimeoutMs;
+  if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('gpuKeep')) g.health = false;   // keep running through errors, for tools
   let device = null, owner = null, renderer = null;
   const remember = (reason, detail) => { if (g.remember !== false && !pick.adapter.software) rememberFailure(reason, detail, pick.adapter); else if (g.remember === true) rememberFailure(reason, detail, pick.adapter); };
   try {
