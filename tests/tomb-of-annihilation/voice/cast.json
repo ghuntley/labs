@@ -1,0 +1,1025 @@
+{
+ "n": {
+  "name": "Narrator",
+  "sex": "f",
+  "age": [
+   38,
+   58
+  ],
+  "f0": [
+   165,
+   230
+  ],
+  "design": "Female voice. A mature woman in her late forties, a warm, rich and captivating fantasy audiobook narrator with a gentle, neutral accent. Vivid, intimate storytelling with a glint of humour, clear diction. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Beyond the harbour the jungle rises like a green wall. Somewhere inside it, an old city is waiting, and so is the thing that lives beneath it.",
+  "takes": 3,
+  "alt": "Female voice. A woman in her forties with a velvety, expressive mezzo voice, narrating an epic adventure story. Warm, engaging and full of wonder, with a light British accent. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "pick": "n.a2"
+ },
+ "tamsin": {
+  "name": "Tamsin Vale",
+  "sex": "f",
+  "age": [
+   28,
+   42
+  ],
+  "f0": [
+   160,
+   215
+  ],
+  "design": "Female voice. A woman in her mid thirties with a low, steady, slightly husky alto voice and a soft Scottish accent. Calm, dry and protective, with restrained warmth. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Stay close to me and keep your shield up. I've lost enough friends this year. I would much rather walk home with you.",
+  "takes": 3,
+  "pick": "tamsin.a1"
+ },
+ "dengo": {
+  "name": "Dengo Natombe",
+  "sex": "m",
+  "age": [
+   24,
+   36
+  ],
+  "f0": [
+   105,
+   150
+  ],
+  "design": "Male voice. A man in his late twenties with a bright, warm, easygoing baritone voice with a subtle, natural East African accent. Open, playful and affectionate, smiling as he speaks. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Listen to that. The birds have gone quiet, which means something big is close. Or something hungry. Usually both, out here.",
+  "takes": 3,
+  "pick": "dengo.a1"
+ },
+ "sable": {
+  "name": "Sable",
+  "sex": "x",
+  "age": [
+   26,
+   40
+  ],
+  "f0": [
+   130,
+   185
+  ],
+  "design": "An androgynous adult in their early thirties with a smoky, low mid-range voice and a light London accent. Wry, quick and teasing, with a guarded softness underneath. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Relax. I only took the map because they were holding it upside down. Honestly, I think I did everyone a favour.",
+  "takes": 4,
+  "alt": "A thirty-five year old woman with a very low, husky contralto voice, androgynous in tone, with a light London accent. Dry wit and quiet confidence. Speaking calmly at a relaxed, conversational volume. Clean studio recording, close microphone, natural like a professional voice actor.",
+  "pick": "sable.b0"
+ },
+ "bram": {
+  "name": "Bram Hollowell",
+  "sex": "m",
+  "age": [
+   36,
+   52
+  ],
+  "f0": [
+   85,
+   125
+  ],
+  "design": "Male voice. A man in his early forties with a deep, gravelly, gentle bass-baritone voice and a soft Northern English accent. Patient, kind and unhurried. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Hand me that buckle. There. A thing mended with care lasts longer than a thing made in haste. People are much the same.",
+  "takes": 3,
+  "pick": "bram.a2"
+ },
+ "ione": {
+  "name": "Ione Marrow",
+  "sex": "f",
+  "age": [
+   24,
+   36
+  ],
+  "f0": [
+   200,
+   270
+  ],
+  "design": "Female voice. A woman in her late twenties with a clear, bright, eager voice and a crisp English accent. Quick, precise and delighted by discovery. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Do you see these carvings? They're older than the city itself. Please, nobody touch anything until I've had a chance to sketch it.",
+  "takes": 3,
+  "pick": "ione.a0"
+ },
+ "syndra": {
+  "name": "Syndra Silvane",
+  "sex": "f",
+  "age": [
+   50,
+   75
+  ],
+  "f0": [
+   150,
+   230
+  ],
+  "design": "Female voice. An older woman in her sixties with a dry, raspy, frail but refined voice and an educated English accent. Tired, courteous and commanding. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Forgive the mask. This curse has taken a great deal from me, but it hasn't taken my manners. Please, sit down. We have very little time.",
+  "takes": 2,
+  "pick": "syndra.a1"
+ },
+ "wakanga": {
+  "name": "Wakanga O'tamu",
+  "sex": "m",
+  "age": [
+   40,
+   58
+  ],
+  "f0": [
+   110,
+   160
+  ],
+  "design": "Male voice. A man in his late forties with a smooth, charming, cultured tenor voice with a subtle, natural West African accent. Gracious, witty and amused. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Welcome, welcome. Any friend of hers is a friend of mine. Come along, the wine is cold and the whole city is waiting for you.",
+  "takes": 1,
+  "alt": "Male voice. A man in his late forties with a smooth, warm, medium-pitched voice and a subtle West African accent. Gracious and relaxed. Speaking calmly at a relaxed, conversational volume. Clean studio recording, close microphone, natural like a professional voice actor.",
+  "pick": "wakanga.b1"
+ },
+ "jobal": {
+  "name": "Jobal",
+  "sex": "m",
+  "age": [
+   45,
+   65
+  ],
+  "f0": [
+   80,
+   120
+  ],
+  "design": "Male voice. A man in his mid fifties with a rough, gravelly bass voice with a subtle, natural East African accent. Blunt, shrewd and charismatic. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Every guide in this city answers to me. You want to walk into that jungle and come back out again? Then we should talk business.",
+  "takes": 1,
+  "pick": "jobal.a0"
+ },
+ "kwayothe": {
+  "name": "Kwayothe",
+  "sex": "f",
+  "age": [
+   32,
+   50
+  ],
+  "f0": [
+   150,
+   200
+  ],
+  "design": "Female voice. A woman around forty with a slow, low, serene contralto voice with a subtle, natural West African accent. Calm and contemplative with an undertone of menace. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Sit with me by the coals for a while. Fire is honest, you see. It never pretends to be anything other than what it is.",
+  "takes": 1,
+  "pick": "kwayothe.a0"
+ },
+ "zhanthi": {
+  "name": "Zhanthi",
+  "sex": "f",
+  "age": [
+   55,
+   80
+  ],
+  "f0": [
+   150,
+   220
+  ],
+  "design": "Female voice. An elderly woman in her seventies with a dignified, weathered, regal voice with a subtle, natural East African accent. Measured, imperious and wise. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "I have watched empires come to this harbour and leave again. Sit down. Tell me what you hope to find in the old country.",
+  "takes": 1,
+  "alt": "Female voice. An elderly woman in her seventies with a low, weathered, dignified, aged voice and a subtle West African accent. Speaking calmly at a relaxed, conversational volume. Clean studio recording, close microphone, natural like a professional voice actor.",
+  "pick": "zhanthi.b0"
+ },
+ "ekene": {
+  "name": "Ekene-Afa",
+  "sex": "f",
+  "age": [
+   38,
+   55
+  ],
+  "f0": [
+   160,
+   230
+  ],
+  "design": "Female voice. A woman in her mid forties with a strong, booming, hearty voice with a subtle, natural West African accent. A boisterous, generous former champion. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Now that is a fighter's grip! Come down to the arena tonight and show the crowd what you're made of.",
+  "takes": 1,
+  "alt": "Female voice. A strong woman in her late forties with a rich, low, hearty alto voice and a subtle West African accent. Confident and generous. Speaking calmly at a relaxed, conversational volume. Clean studio recording, close microphone, natural like a professional voice actor.",
+  "pick": "ekene.b0"
+ },
+ "zindar": {
+  "name": "Zindar",
+  "sex": "m",
+  "age": [
+   40,
+   60
+  ],
+  "f0": [
+   75,
+   115
+  ],
+  "design": "Male voice. A man in his fifties with a deep, resonant, commanding bass voice and a neutral accent. Calm, fair and authoritative. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Pirates have been bleeding this coast for months. Bring me their ships and their captains, and I will pay you very well indeed.",
+  "takes": 1,
+  "pick": "zindar.a0"
+ },
+ "belym": {
+  "name": "Belym",
+  "sex": "m",
+  "age": [
+   26,
+   40
+  ],
+  "f0": [
+   115,
+   165
+  ],
+  "design": "Male voice. A man in his early thirties with a tender, earnest, anxious tenor voice with a subtle, natural East African accent. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "I know my husband better than anyone in this city. He has never taken a thing that wasn't his. Sit with me a moment, and I'll tell you everything.",
+  "takes": 1,
+  "alt": "Male voice. A man in his early thirties with a clear, gentle baritone voice and a subtle East African accent. Earnest and sincere. Speaking calmly at a relaxed, conversational volume. Clean studio recording, close microphone, natural like a professional voice actor.",
+  "pick": "belym.b1"
+ },
+ "draza": {
+  "name": "Draza",
+  "sex": "m",
+  "age": [
+   26,
+   40
+  ],
+  "f0": [
+   95,
+   135
+  ],
+  "design": "Male voice. A man in his early thirties with a warm, sturdy baritone voice with a subtle, natural West African accent. Brave and grateful. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "I thought that was the end of me. Tell him I'm coming home. No, wait. I'd like to tell him that myself.",
+  "takes": 1,
+  "pick": "draza.a0"
+ },
+ "volo": {
+  "name": "Volo",
+  "sex": "m",
+  "age": [
+   38,
+   55
+  ],
+  "f0": [
+   110,
+   165
+  ],
+  "design": "Male voice. A middle-aged man with a flamboyant, plummy, theatrical baritone voice and a posh English accent. Grandiose, cheerful and self-promoting. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Ah, fellow explorers! You have the unmistakable look of people who desperately need a signed copy of my latest masterpiece.",
+  "takes": 2,
+  "alt": "Male voice. A middle-aged man with a plummy, velvety baritone voice and a posh English accent. Self-satisfied and amused. Speaking calmly at a relaxed, conversational volume. Clean studio recording, close microphone, natural like a professional voice actor.",
+  "pick": "volo.b1"
+ },
+ "zitembe": {
+  "name": "Grandfather Zitembe",
+  "sex": "m",
+  "age": [
+   58,
+   85
+  ],
+  "f0": [
+   85,
+   140
+  ],
+  "design": "Male voice. An old man in his seventies with a gruff, deep, weathered voice with a subtle, natural West African accent. Blunt and impatient, but wise. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Another band of treasure hunters asking about the future. The future costs more than you think. Still, I will listen.",
+  "takes": 1,
+  "pick": "zitembe.a0"
+ },
+ "azaka": {
+  "name": "Azaka Stormfang",
+  "sex": "f",
+  "age": [
+   28,
+   42
+  ],
+  "f0": [
+   160,
+   220
+  ],
+  "design": "Female voice. A woman in her thirties with a fierce, husky, confident alto voice with a subtle, natural East African accent. Direct and proud. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Keep your coin. Help me take back what was stolen from my family, and I'll lead you anywhere in this jungle.",
+  "takes": 1,
+  "pick": "azaka.a0"
+ },
+ "eku": {
+  "name": "Eku",
+  "sex": "f",
+  "age": [
+   45,
+   65
+  ],
+  "f0": [
+   160,
+   220
+  ],
+  "design": "Female voice. A middle-aged woman in her fifties with a serene, gentle, musical voice with a subtle, natural West African accent. Kind, patient and quietly powerful. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "The jungle isn't cruel, traveller. It's only old, and very watchful. Walk softly beside me and you'll begin to see.",
+  "takes": 1,
+  "pick": "eku.a0"
+ },
+ "river": {
+  "name": "River Mist",
+  "sex": "f",
+  "age": [
+   25,
+   38
+  ],
+  "f0": [
+   190,
+   260
+  ],
+  "design": "Female voice. A woman around thirty with a purring, quick, sly voice and a neutral accent. Playful and secretive. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "My brother and I know every trail in the jungle. We're fast, we're quiet, and we're very reasonably priced.",
+  "takes": 1,
+  "pick": "river.a0"
+ },
+ "salida": {
+  "name": "Salida",
+  "sex": "f",
+  "age": [
+   25,
+   40
+  ],
+  "f0": [
+   170,
+   230
+  ],
+  "design": "Female voice. A woman around thirty with a cool, smooth, slightly sibilant voice and a neutral accent. Mocking and watchful. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "You ask a great many questions about the lost city. Hire me instead. I may know rather more than the others do.",
+  "takes": 1,
+  "pick": "salida.a0"
+ },
+ "faroul": {
+  "name": "Faroul",
+  "sex": "m",
+  "age": [
+   25,
+   40
+  ],
+  "f0": [
+   125,
+   180
+  ],
+  "design": "Male voice. A man around thirty with a pompous, slightly whiny tenor voice and a posh English accent. Spoiled and overconfident. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "We are, without question, the most experienced guides in the entire port. Pay no attention whatsoever to the rumours.",
+  "takes": 1,
+  "alt": "Male voice. A man in his mid thirties with a light, nasal baritone voice and a posh English accent. Smug and overconfident. Speaking calmly at a relaxed, conversational volume. Clean studio recording, close microphone, natural like a professional voice actor.",
+  "pick": "faroul.b0"
+ },
+ "hew": {
+  "name": "Hew Hackinstone",
+  "sex": "m",
+  "age": [
+   50,
+   75
+  ],
+  "f0": [
+   80,
+   130
+  ],
+  "design": "Male voice. An old dwarf in his sixties with a gruff, booming, gravelly voice and a broad Scottish accent. Obsessive and blustery. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "That dragon took my arm and my friends. Come with me down into the mine, and we'll make the beast pay for both.",
+  "takes": 1,
+  "alt": "Male voice. An old man in his sixties with a deep, gruff, gravelly bass voice and a Scottish accent. Stubborn and bitter. Speaking calmly at a relaxed, conversational volume. Clean studio recording, close microphone, natural like a professional voice actor.",
+  "pick": "hew.b0"
+ },
+ "niles": {
+  "name": "Niles Breakbone",
+  "sex": "m",
+  "age": [
+   42,
+   60
+  ],
+  "f0": [
+   100,
+   150
+  ],
+  "design": "Male voice. A middle-aged man with a stiff, pompous, blustering baritone voice and an upper-class English accent. A self-important officer. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Discipline, adventurers. Discipline is what holds this camp together. That, and a frankly heroic quantity of insect repellent.",
+  "takes": 1,
+  "pick": "niles.a0"
+ },
+ "liara": {
+  "name": "Liara Portyr",
+  "sex": "f",
+  "age": [
+   38,
+   55
+  ],
+  "f0": [
+   160,
+   220
+  ],
+  "design": "Female voice. A woman in her late forties with a crisp, hard, commanding alto voice and a neutral English accent. Ambitious and impatient. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "No one explores this land without my charter. Pay the fee, or explain yourself to my soldiers. I recommend the fee.",
+  "takes": 1,
+  "pick": "liara.a0"
+ },
+ "artus": {
+  "name": "Artus Cimber",
+  "sex": "m",
+  "age": [
+   36,
+   52
+  ],
+  "f0": [
+   95,
+   140
+  ],
+  "design": "Male voice. A man in his forties with a weary, earnest, warm baritone voice and a neutral American accent. Wry, guarded and decent. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "If you've come for the ring, you'll have to get in line. If you've come to help, pull up a log and tell me your name.",
+  "takes": 2,
+  "alt": "Male voice. A man around fifty with a deep, weathered, slightly rough baritone voice and a neutral American accent. Weary and decent. Speaking calmly at a relaxed, conversational volume. Clean studio recording, close microphone, natural like a professional voice actor.",
+  "pick": "artus.b0"
+ },
+ "saja": {
+  "name": "Saja N'baza",
+  "sex": "f",
+  "age": [
+   45,
+   75
+  ],
+  "f0": [
+   140,
+   200
+  ],
+  "design": "Female voice. An ageless woman with a slow, deep, resonant and serene contralto voice. Ancient, wise and majestic. Neutral accent. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "I have guarded this place for longer than your kingdoms have stood. What do you seek here? Speak truly, for I can hear your heart.",
+  "takes": 2,
+  "fx": "hall",
+  "pick": "saja.a0"
+ },
+ "asharra": {
+  "name": "Asharra",
+  "sex": "f",
+  "age": [
+   58,
+   85
+  ],
+  "f0": [
+   190,
+   300
+  ],
+  "design": "Female voice. A very old woman in her eighties with a thin, high, reedy voice. Wise, shrewd and dignified. Neutral accent. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Few climbers ever reach our monastery. Fewer still are invited to stay. Tell me why you have climbed so very high.",
+  "takes": 1,
+  "alt": "Female voice. A very elderly grandmother in her late eighties with a thin, frail, wavering, aged voice. Wise and dignified. Speaking calmly at a relaxed, conversational volume. Clean studio recording, close microphone, natural like a professional voice actor.",
+  "pick": "asharra.b0"
+ },
+ "mwax": {
+  "name": "Princess Mwaxanaré",
+  "sex": "f",
+  "age": [
+   18,
+   28
+  ],
+  "f0": [
+   200,
+   280
+  ],
+  "design": "Female voice. A young woman with a proud, imperious, haughty voice. Speaks as though she were already a queen. Neutral accent. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "You stand before the rightful heir to a lost throne. You may rise. Now, tell me what news you bring from the world below.",
+  "takes": 1,
+  "pick": "mwax.a0"
+ },
+ "valindra": {
+  "name": "Valindra Shadowmantle",
+  "sex": "f",
+  "age": [
+   32,
+   50
+  ],
+  "f0": [
+   165,
+   225
+  ],
+  "design": "Female voice. An elegant woman with an icy, silken alto voice and a refined English accent. Courteous, amused and cold. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Do come in. Visitors are so rare up here. I find that a little hospitality opens far more doors than fire ever could.",
+  "takes": 1,
+  "pick": "valindra.a0"
+ },
+ "pupu": {
+  "name": "Nanny Pu'pu",
+  "sex": "f",
+  "age": [
+   60,
+   90
+  ],
+  "f0": [
+   150,
+   280
+  ],
+  "design": "Female voice. A very old crone with a cracked, wheezing, cackling voice, falsely sweet. Neutral accent. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Come in, my pretties, come in out of the heat. Old Nanny has a pot of stew on the fire and a story for every one of you.",
+  "takes": 2,
+  "fx": "hag",
+  "pick": "pupu.a1"
+ },
+ "zalkore": {
+  "name": "Zalkore",
+  "sex": "f",
+  "age": [
+   38,
+   60
+  ],
+  "f0": [
+   150,
+   210
+  ],
+  "design": "Female voice. A mature woman with a regal, mournful contralto voice. Proud, bitter and lonely. Neutral accent. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Do not look upon me. The last visitor who did still stands in my garden. Now tell me why you have come.",
+  "takes": 1,
+  "fx": "hall",
+  "pick": "zalkore.a0"
+ },
+ "krrook": {
+  "name": "Krr'ook",
+  "sex": "f",
+  "age": [
+   30,
+   55
+  ],
+  "f0": [
+   170,
+   280
+  ],
+  "design": "Female voice. A woman with a croaky, throaty, urgent voice, speaking in a conspiratorial hush. Neutral accent. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "The king has lost his mind. The goddess will never come. Help us put on a show for him, or we all suffer for it.",
+  "takes": 1,
+  "fx": "croak",
+  "pick": "krrook.a0"
+ },
+ "laskilar": {
+  "name": "Laskilar",
+  "sex": "m",
+  "age": [
+   32,
+   50
+  ],
+  "f0": [
+   110,
+   165
+  ],
+  "design": "Male voice. A man around forty with a flamboyant, jovial, rolling voice and a faint Spanish accent. A charming rogue. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Welcome aboard, my friends! Mind the rigging, and do mind your purses. My crew has excellent taste in fine things.",
+  "takes": 1,
+  "alt": "Male voice. A man around forty with a warm, smooth baritone voice and a light Spanish accent. Charming and amused. Speaking calmly at a relaxed, conversational volume. Clean studio recording, close microphone, natural like a professional voice actor.",
+  "pick": "laskilar.b0"
+ },
+ "drufi": {
+  "name": "Drufi",
+  "sex": "f",
+  "age": [
+   35,
+   60
+  ],
+  "f0": [
+   120,
+   190
+  ],
+  "design": "Female voice. A powerful woman with a huge, slow, booming, very deep voice and a faint Nordic accent. Cold and imperious. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "I hate this steaming jungle. Tell me where the man with the frozen ring is hiding, little one, and be quick about it.",
+  "takes": 1,
+  "fx": "giant",
+  "pick": "drufi.a0"
+ },
+ "xandala": {
+  "name": "Xandala",
+  "sex": "f",
+  "age": [
+   24,
+   36
+  ],
+  "f0": [
+   200,
+   270
+  ],
+  "design": "Female voice. A young woman with a sweet, bright, persuasive voice that hides a sharp edge. Neutral American accent. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "I've been looking for my father for a long time now. They say he came this way. I'd be grateful if you let me travel with you.",
+  "takes": 1,
+  "alt": "Female voice. A woman in her mid thirties with a smooth, persuasive mezzo voice and a neutral American accent. Charming with a hidden edge. Speaking calmly at a relaxed, conversational volume. Clean studio recording, close microphone, natural like a professional voice actor.",
+  "pick": "xandala.b0"
+ },
+ "aremag": {
+  "name": "Aremag",
+  "sex": "m",
+  "age": [
+   45,
+   80
+  ],
+  "f0": [
+   65,
+   110
+  ],
+  "design": "Male voice. A monstrous ancient creature with an enormous, rumbling, guttural bass voice. Greedy and impatient. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Stop your ship. Throw your gold into my water. More. Throw more, or I will swallow you and your little boat.",
+  "takes": 1,
+  "fx": "giant",
+  "alt": "Male voice. An old man with an extremely deep, slow, rumbling bass voice. Heavy, patient and menacing. Speaking calmly at a relaxed, conversational volume. Clean studio recording, close microphone, natural like a professional voice actor.",
+  "pick": "aremag.b1"
+ },
+ "tinder": {
+  "name": "Tinder",
+  "sex": "f",
+  "age": [
+   25,
+   45
+  ],
+  "f0": [
+   160,
+   240
+  ],
+  "design": "Female voice. A haughty young dragon queen with a fierce, smoky, arrogant female voice. Vain and dangerous. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "You crawl into my lair and dare to wake me? Kneel before the flame, little thieves, and tell me what tribute you bring.",
+  "takes": 1,
+  "fx": "big",
+  "alt": "Female voice. A woman in her thirties with a low, smoky, velvety alto voice. Haughty, cold and amused. Speaking calmly at a relaxed, conversational volume. Clean studio recording, close microphone, natural like a professional voice actor.",
+  "pick": "tinder.b0"
+ },
+ "grabstab": {
+  "name": "Queen Grabstab",
+  "sex": "f",
+  "age": [
+   25,
+   60
+  ],
+  "f0": [
+   220,
+   340
+  ],
+  "design": "Female voice. A shrill, bossy, cackling goblin queen with a high, scratchy voice. Greedy and gleeful. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Shiny necklace is mine! I found it, I wear it, I keep it. What will you give the queen for it, hmm?",
+  "takes": 1,
+  "alt": "Female voice. A middle-aged woman with a scratchy, nasal, raspy character voice, like a greedy goblin in a fantasy film. Speaking calmly at a relaxed, conversational volume. Clean studio recording, close microphone, natural like a professional voice actor.",
+  "fx": "small",
+  "pick": "grabstab.b0"
+ },
+ "orvex": {
+  "name": "Orvex Ocrammas",
+  "sex": "m",
+  "age": [
+   38,
+   52
+  ],
+  "f0": [
+   105,
+   155
+  ],
+  "design": "Male voice. A man in his early forties with a dry, tired, pragmatic voice and a neutral English accent. Bookish and sardonic. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Thank you. Truly. I translate dead languages for a living, and I would very much like to go on living.",
+  "takes": 2,
+  "pick": "orvex.a1"
+ },
+ "zagmira": {
+  "name": "Zagmira",
+  "sex": "f",
+  "age": [
+   25,
+   45
+  ],
+  "f0": [
+   170,
+   240
+  ],
+  "design": "Female voice. A woman with a sharp, cold, precise voice with an unsettling rasp beneath its youth. Neutral accent. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "We both want the same door opened. Work with me, and some of you may even survive what is waiting behind it.",
+  "takes": 1,
+  "pick": "zagmira.a0"
+ },
+ "bag": {
+  "name": "Bag of Nails",
+  "sex": "m",
+  "age": [
+   58,
+   85
+  ],
+  "f0": [
+   90,
+   160
+  ],
+  "design": "Male voice. An old man in his seventies with a raspy, whispery, cracked voice. Unsettling, falsely courteous. Neutral accent. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "So many hunters come to this city. So few of them leave. Sit down and eat. Tell an old hunter where you're going.",
+  "takes": 1,
+  "pick": "bag.a0"
+ },
+ "rasnsi": {
+  "name": "Ras Nsi",
+  "sex": "m",
+  "age": [
+   45,
+   70
+  ],
+  "f0": [
+   70,
+   115
+  ],
+  "design": "Male voice. An ancient warlord with a deep, slow, sibilant, commanding bass voice. Proud, cruel and weary. Neutral accent. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "I was a champion of this land long before your kingdoms had names. Choose your words carefully. Why have you come to my city?",
+  "takes": 2,
+  "pick": "rasnsi.a0"
+ },
+ "fenthaza": {
+  "name": "Fenthaza",
+  "sex": "f",
+  "age": [
+   32,
+   50
+  ],
+  "f0": [
+   160,
+   230
+  ],
+  "design": "Female voice. A woman with a hissing, fervent, intense alto voice. A fanatical and scheming priestess. Neutral accent. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Our master grows weaker every night. The great serpent hungers. Help me end him, and I will give you what you came for.",
+  "takes": 1,
+  "alt": "Female voice. A woman around forty with a low, breathy, sibilant alto voice. Intense, scheming and controlled. Speaking calmly at a relaxed, conversational volume. Clean studio recording, close microphone, natural like a professional voice actor.",
+  "pick": "fenthaza.b0"
+ },
+ "withers": {
+  "name": "Withers",
+  "sex": "m",
+  "age": [
+   55,
+   85
+  ],
+  "f0": [
+   90,
+   160
+  ],
+  "design": "Male voice. An old man with a dry, dusty, whispery, fussy voice and a refined English accent. Polite and morbid. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Visitors. How very delightful. Do mind where you step. I have only just finished resetting the floors.",
+  "takes": 2,
+  "pick": "withers.a1"
+ },
+ "groat": {
+  "name": "Widow Groat",
+  "sex": "f",
+  "age": [
+   60,
+   90
+  ],
+  "f0": [
+   160,
+   300
+  ],
+  "design": "Female voice. A wicked old hag with a shrill, cackling, wheedling voice. Cruel and gleeful. Neutral accent. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Such lovely dreams you have, dearie. My sisters and I have watched every single one. Come a little closer now.",
+  "takes": 2,
+  "alt": "Female voice. A very elderly woman in her eighties with a cracked, raspy, aged voice. Falsely sweet and sly. Speaking calmly at a relaxed, conversational volume. Clean studio recording, close microphone, natural like a professional voice actor.",
+  "fx": "hag",
+  "pick": "groat.b0"
+ },
+ "acererak": {
+  "name": "Acererak",
+  "sex": "m",
+  "age": [
+   45,
+   80
+  ],
+  "f0": [
+   65,
+   115
+  ],
+  "design": "Male voice. An ancient lich with a hollow, cold, imperious, rasping deep voice. Arrogant and contemptuous. Neutral accent. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "You have broken into my house and spoiled my great work. Kneel before me, and I may grant you a merciful end.",
+  "takes": 3,
+  "fx": "lich",
+  "pick": "acererak.a0"
+ },
+ "ijin": {
+  "name": "I'jin",
+  "sex": "f",
+  "age": [
+   22,
+   40
+  ],
+  "f0": [
+   220,
+   320
+  ],
+  "design": "Female voice. A fickle, giddy trickster spirit with a high, quick, bubbly female voice. Capricious and playful. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Well, a warm body at last. I think we should go left. Or perhaps right. Let's try both and see what happens.",
+  "takes": 1,
+  "fx": "spirit",
+  "alt": "Female voice. A woman around thirty with a bright, light, playful voice and a hint of mischief. Speaking calmly at a relaxed, conversational volume. Clean studio recording, close microphone, natural like a professional voice actor.",
+  "pick": "ijin.b0"
+ },
+ "kubazan": {
+  "name": "Kubazan",
+  "sex": "m",
+  "age": [
+   35,
+   60
+  ],
+  "f0": [
+   75,
+   120
+  ],
+  "design": "Male voice. A wild, boisterous warrior spirit with a booming, fearless bass voice. Loud and jolly. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Fear is for the small. We open the door, we leap into the pit, and we never ask what waits at the bottom.",
+  "takes": 1,
+  "fx": "spirit",
+  "alt": "Male voice. A big man in his forties with a very deep, resonant bass voice. Bold, cheerful and confident. Speaking calmly at a relaxed, conversational volume. Clean studio recording, close microphone, natural like a professional voice actor.",
+  "pick": "kubazan.b0"
+ },
+ "moa": {
+  "name": "Moa",
+  "sex": "m",
+  "age": [
+   35,
+   60
+  ],
+  "f0": [
+   95,
+   140
+  ],
+  "design": "Male voice. A truthful, kindly spirit with a calm, gentle, sincere baritone voice. Honest and measured. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "I will not lie to you, friend. The road ahead is dark. But I will walk it beside you for as long as I am able.",
+  "takes": 1,
+  "fx": "spirit",
+  "pick": "moa.a0"
+ },
+ "nangnang": {
+  "name": "Nangnang",
+  "sex": "f",
+  "age": [
+   35,
+   60
+  ],
+  "f0": [
+   160,
+   250
+  ],
+  "design": "Female voice. A greedy, selfish spirit with a nasal, grasping, peevish female voice. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "That's mine. All of it is mine. Why should we share a single coin with those ungrateful fools?",
+  "takes": 1,
+  "fx": "spirit",
+  "alt": "Female voice. A woman in her fifties with a nasal, clipped, peevish voice and an English accent. Speaking calmly at a relaxed, conversational volume. Clean studio recording, close microphone, natural like a professional voice actor.",
+  "pick": "nangnang.b0"
+ },
+ "obolaka": {
+  "name": "Obo'laka",
+  "sex": "f",
+  "age": [
+   30,
+   55
+  ],
+  "f0": [
+   190,
+   280
+  ],
+  "design": "Female voice. A nervous, fussy, timid spirit with a quavering, anxious female voice. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Please be careful. Check the floor twice. Check it three times. I really think we should all go back the way we came.",
+  "takes": 1,
+  "fx": "spirit",
+  "alt": "Female voice. A fussy woman in her fifties with a precise, slightly nervous, prim voice and an English accent. Speaking calmly at a relaxed, conversational volume. Clean studio recording, close microphone, natural like a professional voice actor.",
+  "pick": "obolaka.b0"
+ },
+ "papazotl": {
+  "name": "Papazotl",
+  "sex": "m",
+  "age": [
+   40,
+   65
+  ],
+  "f0": [
+   90,
+   140
+  ],
+  "design": "Male voice. A shrewd, haughty, scheming spirit with a sharp, aristocratic, commanding male voice. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Stand up straight. We bow before no one. You there, carry my things, and be grateful for the honour.",
+  "takes": 1,
+  "fx": "spirit",
+  "alt": "Male voice. An older aristocrat with a deep, crisp, haughty baritone voice and a refined English accent. Speaking calmly at a relaxed, conversational volume. Clean studio recording, close microphone, natural like a professional voice actor.",
+  "pick": "papazotl.b0"
+ },
+ "shagambi": {
+  "name": "Shagambi",
+  "sex": "f",
+  "age": [
+   35,
+   60
+  ],
+  "f0": [
+   150,
+   210
+  ],
+  "design": "Female voice. A wise, virtuous warrior goddess with a rich, noble, steady alto voice. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Walk with honour, and show no mercy to those who prey upon the weak. My strength is yours while we share this road.",
+  "takes": 1,
+  "fx": "spirit",
+  "pick": "shagambi.a0"
+ },
+ "unkh": {
+  "name": "Unkh",
+  "sex": "f",
+  "age": [
+   35,
+   65
+  ],
+  "f0": [
+   150,
+   230
+  ],
+  "design": "Female voice. A dreamy, slow, indecisive spirit with a soft, languid, self-satisfied female voice. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Should we go on? Or should we stay? Oh, I simply can't decide. Let us admire my lovely shell a little longer.",
+  "takes": 1,
+  "fx": "spirit",
+  "pick": "unkh.a0"
+ },
+ "wongo": {
+  "name": "Wongo",
+  "sex": "m",
+  "age": [
+   30,
+   60
+  ],
+  "f0": [
+   110,
+   220
+  ],
+  "design": "Male voice. A deranged, violent trickster spirit with a manic, snarling, cackling male voice. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "You know what I think? I think we should break it. Who cares who gets hurt? Certainly not me. Go on, do it again.",
+  "takes": 1,
+  "fx": "spirit",
+  "alt": "Male voice. A man in his forties with a raspy, sly, mischievous voice. Amused and a little unhinged. Speaking calmly at a relaxed, conversational volume. Clean studio recording, close microphone, natural like a professional voice actor.",
+  "pick": "wongo.b0"
+ },
+ "herald": {
+  "name": "Race caller",
+  "sex": "m",
+  "age": [
+   30,
+   50
+  ],
+  "f0": [
+   110,
+   165
+  ],
+  "design": "Male voice. A loud, ringing, exuberant male announcer with a subtle, natural East African accent. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Ladies and gentlemen, friends of every kind! The racers are at the gate, and the betting closes at the bell!",
+  "takes": 1,
+  "alt": "Male voice. A radio announcer in his forties with a clear, rich, resonant baritone voice and a subtle East African accent. Speaking calmly at a relaxed, conversational volume. Clean studio recording, close microphone, natural like a professional voice actor.",
+  "from": "dengo",
+  "pick": "dengo.a2"
+ },
+ "qawasha": {
+  "name": "Qawasha",
+  "sex": "m",
+  "age": [
+   28,
+   45
+  ],
+  "f0": [
+   100,
+   145
+  ],
+  "design": "Male voice. A man in his thirties with a friendly, plain, everyday baritone voice with a subtle, natural West African accent. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Fresh fish this morning, and the best gossip in the market. What can I get for you today, friend?",
+  "takes": 1,
+  "alt": "Male voice. A man in his late thirties with a relaxed, friendly, low baritone voice and a subtle West African accent. Speaking calmly at a relaxed, conversational volume. Clean studio recording, close microphone, natural like a professional voice actor.",
+  "pick": "qawasha.b0"
+ },
+ "jessamine": {
+  "name": "Jessamine",
+  "sex": "f",
+  "age": [
+   28,
+   45
+  ],
+  "f0": [
+   180,
+   250
+  ],
+  "design": "Female voice. A woman in her thirties with a friendly, lively, everyday voice with a subtle, natural East African accent. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "If you're heading into the jungle, buy twice as much rope as you think you need. Trust me on that.",
+  "takes": 1,
+  "pick": "jessamine.a0"
+ },
+ "elok": {
+  "name": "Elok Jaharwon",
+  "sex": "m",
+  "age": [
+   35,
+   55
+  ],
+  "f0": [
+   90,
+   135
+  ],
+  "design": "Male voice. A weathered sailor in his forties with a rough, hearty voice and a West Country accent. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Storm's coming in off the bay tonight. Tie everything down and find yourself a dry corner, mate.",
+  "takes": 1,
+  "alt": "Male voice. A weathered sailor in his late forties with a deep, rough, gravelly voice and a West Country accent. Speaking calmly at a relaxed, conversational volume. Clean studio recording, close microphone, natural like a professional voice actor.",
+  "pick": "elok.b0"
+ },
+ "undril": {
+  "name": "Undril Silvertusk",
+  "sex": "f",
+  "age": [
+   28,
+   45
+  ],
+  "f0": [
+   165,
+   225
+  ],
+  "design": "Female voice. A tough woman mercenary in her thirties with a brusque, no-nonsense voice and a neutral American accent. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Keep your hand off that sword and state your business. I don't get paid enough for surprises.",
+  "takes": 1,
+  "pick": "undril.a0"
+ }
+}

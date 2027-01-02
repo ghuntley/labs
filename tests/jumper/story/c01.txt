@@ -1,0 +1,103 @@
+# 1 | The First Time | Part One · Beginnings
+@about A boy in Stanville, Ohio escapes the only way left to him.
+
+## Home | set=house look=dusk music=dread at=bed pose=sit
+N grave (quiet, reflective recollection): The first time it happened, I was lying on my bed with a book.
+@do sfx door
+dad angry (bellowing from down the hall): Davy! Where are you?
+davy nervous (calling back, trying to sound calm): In my room, Dad. I'm right here.
+N dread: I knew that voice. I knew the sound of his boots on the hall floor, too.
+@cast dad hall
+@do walk dad door
+dad angry: I told you to cut that grass today. Two hours you've been home, and you're lying around reading!
+davy plead: I'll do it now, Dad. I promise. Right now.
+dad menace (low and threatening): Oh, it's too late for that.
+N dread: He reached for his belt. I had seen that buckle before.
+>escape from=dad to=library | Get away
+<
+
+## The stacks | set=library look=day music=wonder at=stacks
+N surprise (breathless disbelief): And then my hands were on bookshelves. Dad was gone.
+>go at=window | Look around
+<
+N confused: This was the fiction aisle of the Stanville Public Library. I knew every shelf. My father had never once set foot inside.
+N think: I decided I'd blacked out and walked here. Dad blacked out all the time. It seemed like the only sane explanation.
+>go at=exit | Walk out of Stanville
+@0.4 N resolve: So I kept walking. Out the door, out of town, out of that life.
+<
+= Stanville Public Library | A granite building from 1910 with fourteen-foot ceilings. The librarian, Ms. Tonovire, used to rehearse her tour on Davy. It is the safest place he knows.
+
+## Nine hundred miles | set=road look=storm music=dread at=start
+N weary: Two weeks on the road. I hitchhiked, picked apples for a quarter a bushel, and turned seventeen somewhere in between.
+N weary: Nine hundred miles from home, and all I owned was what I had on.
+>go at=mid | Keep walking through the storm
+@0.5 N sad: A truck stop gave me lukewarm tea in a little metal pot. I spilled half of it and nearly cried.
+<
+@do sfx thunder
+N tense: Then the storm broke over an empty farm road, and headlights came swinging off the highway behind me.
+N fear: Something about the way that truck slowed down turned my stomach to ice.
+>escape from=truck to=library | Get away
+<
+
+## After hours | set=library look=night music=mystery at=stacks
+N confused (shaken, catching breath): Darkness. Still air. Moonlight on a row of spines.
+>use at=shelf | Check the stamp inside a book
+<
+N surprise: Stanville Public Library. Again.
+>use at=clock | Look at the clock
+<
+N dread: Two in the morning. An hour later than the clock I'd just seen. Nine hundred miles, undone in a heartbeat.
+N grief (exhausted and close to tears): I was fifteen minutes from his house. What did I ever do to deserve this?
+N weary (longing): All I wanted was my own bed. Just one night in my own bed.
+>use at=back | Try the emergency exit
+<
+N cross: Chained shut. Of course it was.
+>recall to=house | Think of your bed
+<
+
+## Home again | set=house look=night music=mystery at=bed
+@cast dad dadbed lie
+N awe: The smell told me first. Then the alarm clock Mom sent me, glowing by the pillow.
+@do sfx snore
+N wry: And down the hall, right on cue, my father was snoring.
+>sneak at=dadroom | Slip down the hall without waking him
+<
+N bitter: Secondhand clothes for me. Peanut butter sandwiches every day. And here, tucked in a hidden flap of his wallet, twenty-two hundred dollars.
+N cold (quiet and dangerous): There was a heavy bottle on the nightstand. I picked it up. I felt the weight of it.
+N resolve (after a long breath): I put it back down.
+= The wallet | Davy took the cash his father had hidden away. It paid for his way out, and it sat badly with him afterward.
+>fetch items=case,books to=bed | Pack Granddad's suitcase and Mom's Mark Twain books
+@0.5 N warm: Granddad gave me that old leather suitcase when he retired.
+<
+N think: If I could do it by accident, maybe I could do it on purpose. The kitchen. I used to sit in there telling Mom terrible jokes while she cooked.
+>recall to=kitchen | Picture the kitchen and jump
+<
+N awe (barely above a whisper): Even my breathing sounded different off these walls. I was in the kitchen.
+N wry: Beer, cigarettes, and half a pizza. Some things never change.
+>recall to=bed eyes=1 | Jump back with your eyes open
+<
+N surprise: Whoa. The whole room tilted. Note to self: the eyes don't like that.
+= Jumping | Davy can go to any place he remembers clearly. Whatever he is holding comes with him.
+>carry item=case to=library | Take the suitcase and jump to the library
+<
+
+## The elms | set=library look=night music=hope at=stacks carry=case
+>go at=front | Go to the front doors
+<
+N kind (fond memory): Last summer I read out there under the elms, until the words fell away and I was inside the story.
+>jump at=lawn | Jump out onto the lawn
+<
+N hope: Wind in my hair. The bus station was two blocks away.
+
+## Five thirty | set=station look=night music=hope at=start carry=case
+@cast office counter
+>use at=counter | Buy a ticket
+<
+davy nervous: One ticket to New York City, please.
+office flat: One twenty-two fifty-three. Bus leaves at five thirty. You've got three hours.
+N weary: The longest three hours of my life. Every shadow in the bushes was my father.
+@do look dawn
+@do sfx bus
+>go at=bus | Board the bus
+<
+N hope (tired relief): When we passed the city limits sign, I finally closed my eyes.

@@ -1,0 +1,70 @@
+# 11 | Monkey Business | Earth's first spaceship is five hundred years old and held together with hope. | 2
+
+== home | Home world, Terra
+set gate
+music triumph
+10.1 n:wry | Aliens, bombardment, a war over syrup. Earth still hadn't agreed on who ran space.
+*10.1 ty:smug/savoring every word | Space Command, this is the mining ship Monkey Business with four heavy tugs. Home world, Terra. Species, human.
+set port
+10.2 has:doubt | You bought a spaceship?
+10.2 ty:wry | Leased. Twenty billion dollars a day. And I'm flying it.
+10.2 has:doubt | How old?
+10.2 ty:joke | I almost named her the Santa Maria.
+10.2 n:wry | Manchester Spaceport sat in the crater where a shopping mall used to be.
+set office
+10.3 foster:awe | You leased a spaceship. When do I get a ride?
+10.3 ty:doubt | It's older than the Constitution. One spacesuit, and it's mine.
+10.3 foster:resolve | I'll quit.
+10.3 ty:brisk | Fine. Bring Nathan. The tugs pull a thousand gravities.
+10.3 foster:shock | A thousand?
+10.4 bell:think | Most inner rocks are rubble. We want metal. Nineteen eighty-six DA. Two kilometers of nickel iron.
+10.4 ty:wry | A mile of spinning steel. I'm calling her Connie, because she'll give everybody conniptions.
+10.5 ty:angry/into a phone | Bob, I don't need a pilot's license for a flying brick! Get me clearance. And find me a cook!
+10.6 foster:curious | Who's waiting on the tarmac?
+10.6 ty:bitter | Bureaucrats.
+
+== crew | The crew
+set port
+music build
+11.1 faa:cold | Mister Vernon, your experimental craft cannot cross our airspace unescorted.
+11.1 ty:annoy | It flies like a brick. A giant steel brick full of screaming people.
+11.1 astro:wry | Not helping your case.
+11.1 faa:brisk | Take this shuttle pilot along and we'll stand down.
+11.1 astro:warm | Steve Asaro. Call me Astro.
+11.2 ty:sly | Off the record, Astro? Once you learn the ropes, she's yours to fly.
+11.3 chu:warm | Conrad Chu, astrophysics, MIT. I understand you need a cook.
+11.3 ty:confuse | A professor wants to be my ship's cook?
+11.3 chu:joke | Is the job in space?
+11.3 astro:joke | You don't fly this tug. You wear it.
+11.3 chu:wry | I gave you an A in my class, Major. You deserved an A minus.
+
+play ascent | Fly Paw Four to orbit
+@start ty:brisk | Straight up through the junk belt. Mind the satellites.
+@half astro:awe | No vibration. No noise. Nothing.
+@late ty:annoy | Docking seal won't catch. Typical.
+@win ty:relief | No whistling. We're home.
+end
+
+== shakedown | Shakedown
+set bridge
+music wonder
+12.1 monkey:flat | Awaiting instructions.
+12.1 chu:warm | A galley this size? I expected a closet.
+12.1 ty:nervous | I, uh, forgot to turn on the windows on the way up.
+set earth
+! reveal
+12.2 foster:awe | Holy Hannah.
+12.2 bell:fear/squeaking | I don't want to breathe.
+12.2 chu:awe/reverent | I am lost in rapture.
+12.2 ty:smug | Four hundred twenty feet. Engines aft, smelter forward. Welcome aboard.
+
+play haul | Haul mirrors to orbit
+@start ty:think | Grab them by the frame, wrap them in a gravity bubble.
+@half astro:joke | A monkey could fly this.
+@half ty:joke | A Monkey is flying this. That's where the name came from.
+@win bell:joy | Twenty-three mirrors up in one trip!
+end
+
+12.3 ty:annoy | The big contractors want ten years and a hundred billion for a shuttle. Build it out of steel!
+12.3 foster:annoy | And for the last time, the beam is not a laser.
+12.3 ty:smug | Solar Array Pumped Laser. SAPL. My death ray, my name.

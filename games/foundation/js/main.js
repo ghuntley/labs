@@ -74,7 +74,7 @@ const app = {
 };
 let last = 0, timers = { toast: 0, hint: 0, banner: 0 }, perf = { t: 0, n: 0, good: 0 }, saveT = 0, refuseAt = 0, demoAcc = 0, ended = false, buffered = null, foundN = 0;
 
-function toast(t, bad) { const e = $('toast'); text(e, t); e.classList.add('on'); e.classList.toggle('bad', !!bad); timers.toast = bad ? 2.6 : T.toastSec; }
+function toast(t, bad, sec) { const e = $('toast'); text(e, t); e.classList.add('on'); e.classList.toggle('bad', !!bad); timers.toast = sec || (bad ? 2.6 : T.toastSec); }
 if (KEEP) { const t = store.get(TAUGHT); if (t && typeof t === 'object') app.taught = t; }
 function hint(k, html, sec = 7) { if (!prefs.hints || !FEEL.hints || app.taught[k] || TRAILER || QUICK) return; app.taught[k] = 1; store.set(TAUGHT, app.taught); $('hint').innerHTML = html; $('hint').classList.add('on'); timers.hint = sec; }
 function banner(k, t, sub = '', col = '') { text('bkicker', k); text('btitle', t); text('bsub', sub); $('banner').style.setProperty('--c', col || '#e6c27e'); $('banner').classList.add('on'); timers.banner = T.bannerSec; }
@@ -141,7 +141,7 @@ app.layout = () => { app.lay.mode(); app.lay.measure(); };
 function setBody(view) {
   app.view = view; data(document.body, 'view', view); subtitles(app.voice?.cur?.clip);
   if (view !== 'orbit') landing(null);
-  show('rad', view === 'radiant'); show('tools', view === 'map'); show('orbitbar', view === 'orbit');
+  show('rad', view === 'radiant'); show('tools', view === 'map' && !app.story?.trial.on); show('orbitbar', view === 'orbit');
   $('v-map').setAttribute('aria-selected', String(view !== 'radiant')); $('v-rad').setAttribute('aria-selected', String(view === 'radiant'));
   app.input.clear(); app.labels.clear(); app.stage.gal.hover = -1;
 }
@@ -157,6 +157,14 @@ app.setView = (v, o) => {
     app.sound?.ambience(0.05, 500);
   } else { if (app.chron) { timers.hint = 0; $('hint').classList.remove('on'); } app.stage.go('map'); app.stage.gal.sync(app.sim(), true); app.sound?.ambience(0.04, 220); if (app.stage.gal.mode === 'hold') app.setMode('political'); }
   app.layout(); if (app.session) app.hud.refresh();
+};
+// The scene behind a set piece.
+app.stageFor = st => {
+  timers.hint = 0; $('hint').classList.remove('on');
+  setBody('trial'); app.layout();
+  app.sound?.ambience(st.plate ? 0.025 : 0.05, st.dio === 'gold' ? 400 : 180);
+  data(document.body, 'stage', st.plate || st.space || (st.dio ? 'dio' : 'site'));
+  return app.stage.backdrop(st);
 };
 app.backdrop = st => {
   if (app.view !== 'scene') { timers.hint = 0; $('hint').classList.remove('on'); }
@@ -369,7 +377,7 @@ app.chapterDone = (r, c) => {
 
 function pause() {
   if (app.paused || (app.screen !== 'galaxy' && app.screen !== 'chronicle')) return;
-  app.paused = true; app.input.enabled = false; app.input.clear(); buffered = null;
+  app.paused = true; app.input.enabled = false; app.input.clear(); app.story.trial.release(); buffered = null;
   const S = app.session;
   if (S) {
     saveGalaxy();
@@ -378,7 +386,7 @@ function pause() {
     show('restart', app.mode === 'solo'); show('pparts', false); show('pagain', false);
   } else {
     const c = app.chron; app.checkpoint();
-    text('ptitle', 'Paused'); text('pausenote', `Part ${roman(c.part.n)}, chapter ${c.ch.n}: ${c.ch.title}. ${c.task && !c.task.done ? c.task.text : c.part.blurb}` + (KEEP ? ' Your place is saved automatically.' : ''));
+    text('ptitle', 'Paused'); text('pausenote', `Part ${roman(c.part.n)}, chapter ${c.ch.n}: ${c.ch.title}. ${c.due ? c.due.text : c.part.blurb}` + (KEEP ? ' Your place is saved automatically.' : ''));
     show('restart', false); show('pparts', true); show('pagain', true);
   }
   app.link.leave(); app.voice?.hold(true);
@@ -540,6 +548,7 @@ function frame(dt) {
   }
   app.lay.update(dt);
   app.stage.render(dt);
+  if (app.chron) app.story.trial.draw(app.paused ? 0 : dt);
   if (app.screen === 'title' || app.hideLabels) return;
   if (app.view === 'map' && app.stage.view === 'map') {
     const o = app.chron ? app.story.marks() : { peers: [...app.link.peers.values()].filter(p => p.s >= 0 && !p.m).map(p => [p.s, p.name]) };
@@ -611,6 +620,11 @@ const handlers = {
   key(a, e) {
     if (app.paused) { if (e.code === 'Escape' && !e.repeat) { resume(); return true; } return false; }
     if (app.screen === 'title') return false;
+    if (app.chron && app.story.trial.on) {
+      if (app.story.trial.key(e, e.repeat) || (!e.repeat && app.story.key(e))) return true;
+      // The camera holds still while a set piece is played.
+      if (e.code !== 'Escape') return !!a;
+    }
     if (app.chron && !e.repeat && app.story.key(e)) return true;
     if (e.code === 'Escape') { if (e.repeat) return true; if (app.view === 'orbit') app.setView('map'); else if (app.sel >= 0) app.select(-1); else setTimeout(pause, 0); return true; }
     if (app.view === 'scene') return false;
@@ -667,7 +681,7 @@ function buildOptions() {
   toggle('muted', 'Mute all'); slider('voice', 'Voices', 0, 1, 'Narration and the cast'); slider('music', 'Music'); slider('sfx', 'Effects'); toggle('rumble', 'Vibration');
   head('Play');
   toggle('auto', 'Turn pages automatically', 'In the Chronicle, continue once the voices finish');
-  toggle('hints', 'Guidance'); toggle('assist', 'Mark task targets', 'Always show where Chronicle targets lie on the map'); toggle('reveal', 'Show the historical choice', 'After a different choice, note what happened in the novel');
+  toggle('hints', 'Guidance'); toggle('assist', 'Easier Chronicle tasks', 'Show where targets lie on the map and ease the set pieces'); toggle('reveal', 'Show the historical choice', 'After a different choice, note what happened in the novel');
   select('text', 'Text', [['fade', 'Fade in'], ['instant', 'Instant']]);
   toggle('online', 'Share Chronicle echoes', 'Connect while reading so finished chapters reach live players');
   if (!coarse) {
@@ -685,7 +699,7 @@ function buildHelp() {
   const rows = [['Pan the map', `Drag · ${k('up', 'left', 'down', 'right')}`, 'Drag'], ['Zoom', `Wheel · ${k('zin', 'zout')}`, 'Pinch'], ['Rotate', `Right-drag · ${k('rotL', 'rotR')}`, 'Twist two fingers'],
     ['Select a sector', `Click · ${k('next')} next frontier`, 'Tap'], ['Intervene', '<kbd>1</kbd>–<kbd>5</kbd>', 'Tap an action'], ['Pause / speed', `${k('pause')} ${k('slower', 'faster')}`, 'Speed buttons'],
     ['Projection', k('view'), 'Projection tab'], ['Map overlay', k('mode'), 'Overlay buttons'], ['Whole Galaxy', k('home'), '◎'], ['Visit world', k('orbit'), 'Visit world'], ['Land on a world', `${k('land')} · drag to look around`, 'Land · drag and pinch'], ['Undo (solo)', k('undo'), 'Undo'], ['Signal (live)', `${k('ping')} · right-click`, 'Signal'],
-    ['Chronicle', '<kbd>Enter</kbd> continue · <kbd>1</kbd>–<kbd>3</kbd> choose · <kbd>E</kbd> examine · <kbd>G</kbd> map', 'Tap'], ['Voices', '<kbd>R</kbd> hear again · <kbd>A</kbd> auto · click a line', 'Tap a line'], ['Menu', '<kbd>Esc</kbd>', '☰']];
+    ['Chronicle', '<kbd>Enter</kbd> continue · <kbd>1</kbd>–<kbd>3</kbd> choose · <kbd>E</kbd> examine · <kbd>G</kbd> map', 'Tap'], ['Set pieces', 'Click or drag · arrows steer · <kbd>Space</kbd> act · <kbd>1</kbd>–<kbd>8</kbd> pick', 'Tap, hold or drag'], ['Voices', '<kbd>R</kbd> hear again · <kbd>A</kbd> auto · click a line', 'Tap a line'], ['Menu', '<kbd>Esc</kbd>', '☰']];
   $('helptable').innerHTML = '<tr><th></th><th>Keyboard & mouse</th><th>Touch</th></tr>' + rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
 }
 function buildParts(n) {

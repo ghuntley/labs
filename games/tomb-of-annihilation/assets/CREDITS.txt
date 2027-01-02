@@ -1,0 +1,84 @@
+Tomb of Annihilation: credits and licences
+
+An unofficial, non-commercial fan adaptation inspired by the adventure
+Tomb of Annihilation (Wizards of the Coast, 2017), designed by Christopher
+Perkins, Will Doyle and Steve Winter.
+All dialogue, narration, companions and maps in this game were written or
+drawn for it. No text, art or maps from the book are included. This game is
+not affiliated with or endorsed by Wizards of the Coast.
+
+Buildings, ruins, props, trees, foliage, creatures, effects, sound and the
+score were made for this game. The following freely licensed assets and
+models were used, adapted, recoloured, redressed or retargeted for it.
+
+VOICES
+Built with Fish Audio.
+Every line was performed with Fish Audio Drama 3 (https://huggingface.co/fishaudio/drama-3),
+in the compressed GGUF edition at https://huggingface.co/ps-naman/drama-3-en-hi-gguf,
+under the Fish Audio Community License 1.0. Fish Audio does not sponsor or endorse this game.
+Each character's voice is an original synthetic voice designed from a text description
+with Qwen3-TTS 12Hz 1.7B VoiceDesign (https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign),
+Apache License 2.0. No real person's voice was cloned.
+Both models ran on audio.cpp (https://github.com/0xShug0/audio.cpp), Apache License 2.0.
+
+CHARACTERS
+MakeHuman base mesh, targets, rig, skins and system assets, and the MPFB 2 data
+(https://static.makehumancommunity.org, https://github.com/makehumancommunity/mpfb2).
+CC0 1.0 Universal.
+Community assets from the MakeHuman CC0 packs by Rehman Polanski, Margaret
+Toigo, culturalibre, Elvaerwyn, Cortu, grinsegold, WDG and Mindfront, and
+face units by Mika Suominen.
+cortu_short_messy_hair, culturalibre_hair_02, culturalibre_hair_05,
+culturalibre_hero_boots_1, culturalibre_hero_boots_3, elvs_crude_t-shirt_male,
+elvs_french_braid_variation, grinsegold_beard_sigmund_wip,
+grinsegold_corinthian_helmet, mindfront_kimono, rehmanpolanski_beard_viking,
+rehmanpolanski_hair_bun_brown, rehmanpolanski_moustache_viking,
+rehmanpolanski_viking_boots, rehmanpolanski_viking_pants,
+rehmanpolanski_viking_tunic, toigo_ankle_boots_male, toigo_curled_under_bob,
+toigo_wool_pants, wdg_mycenaean_tunic, wdg_scruffy_beard
+
+ANIMATION
+Universal Animation Library and Universal Animation Library 2 by Quaternius
+https://quaternius.com
+CC0 1.0 Universal.
+
+TEXTURES, SKIES AND LIGHTING
+Poly Haven, https://polyhaven.com, CC0 1.0 Universal.
+aerial_grass_rock, bamboo_wall, bark_brown_02, belfast_sunset_puresky,
+blue_metal_plate, brown_leather, brown_mud_leaves_01, burned_ground_01,
+chapel_day, clay_plaster, clay_roof_tiles_02, coast_sand_01,
+cobblestone_floor_04, coral_ground_02, fireplace, forest_floor,
+forest_leaves_02, kloofendal_48d_partly_cloudy_puresky,
+kloofendal_overcast_puresky, knitted_fleece, large_sandstone_blocks,
+leafy_grass, marble_01, medieval_blocks_03, medieval_wood,
+monastery_stone_floor, mossy_rock, mossy_stone_wall, oak_veneer_01,
+palm_tree_bark, patterned_terracotta_tiling, qwantani_moonrise_puresky,
+rainforest_trail, reed_roof_04, rock_face, rock_wall_08, rough_linen,
+rustic_stone_wall, rusty_metal_02, seaworn_stone_tiles,
+sepulchral_chapel_basement, small_cave, velour_velvet, weathered_brown_planks,
+white_stucco, wood_floor_worn, worn_mossy_plasterwall
+
+SCANNED OBJECTS, ROCKS AND PLANTS
+Poly Haven, https://polyhaven.com, CC0 1.0 Universal. Simplified and
+combined for this game.
+antique_ceramic_vase_01, ArmChair_01, book_encyclopedia_set_01, boulder_01,
+brass_candleholders, brass_goblets, brass_pot_01, cannon_01, ceramic_pot,
+dead_tree_trunk_02, gothic_statue, GothicCabinet_01, jug_01, kite_shield,
+large_iron_gate, namaqualand_boulder_03, ornate_medieval_mace,
+ornate_war_hammer, rock_face_01, rock_moss_set_01, root_cluster_01,
+ship_pinnace, stone_fire_pit, treasure_chest, tree_stump_01,
+vintage_grandfather_clock_01, wicker_basket_01, wine_barrel_01,
+wooden_bookshelf_worn, wooden_bucket_01, wooden_crate_01, wooden_crate_02,
+wooden_ladder, wooden_lantern_01, wooden_stool_01, wooden_table_02
+
+MUSIC
+Original score rendered with FluidSynth and the FluidR3_GM soundfont by
+Frank Wen (MIT License).
+
+FONTS
+Cormorant Garamond (The Cormorant Project Authors), Literata (The Literata
+Project Authors) and Karla (The Karla Project Authors), SIL Open Font
+License 1.1. See fonts/OFL.txt.
+
+ENGINE
+three.js r170, MIT License.

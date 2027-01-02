@@ -17,8 +17,9 @@ export async function build(ctx) {
   const k = new Kit(ctx, 17); await k.load(KIT);
   const [foyer, den] = ctx.def.rooms, r = k.rand;
   k.env({ indoor: false, sky: 'night', hdri: 'city_night', skyK: 0.06, skyTint: [0.6, 0.75, 1.2], skyGlow: 0.05, sun: { az: 160, el: 45, color: '#9fb8ff', power: 0.5 }, ambient: 0.3, ambientTint: [0.8, 0.88, 1.15],
-    fog: { color: '#1a1c2a', density: 0.002, max: 0.9 }, haze: 0.008, autoLight: false, shadowRange: 40, key: 0.06, exposure: -0.3, contrast: 1.16, sat: 0.85,
-    probes: [{ pos: [0, 2, -4], color: '#ffc890', power: 0.6, radius: 7 }, { pos: [10, 2, -6], color: '#ffc890', power: 0.45, radius: 9 }] });
+    fog: { color: '#1a1c2a', density: 0.002, max: 0.9 }, haze: 0.008, autoLight: false, shadowRange: 40, key: 0.06, exposure: -0.2, autoExposure: 0.45, contrast: 1.18, sat: 0.72, tint: [0.9, 1.0, 1.1], charFill: 0.1, rim: { power: 0.4 }, vignette: 0.6,
+    shotLight: { preset: 'lowkey', zones: [{ box: [4, 0, -12, 16, 4, 0], light: { preset: 'lowkey', from: [7.6, 1.3, -2.9], color: '#ffd0a0' } }] },
+    probes: [{ pos: [0, 2, -4], color: '#ffd0a0', power: 0.35, radius: 7 }, { pos: [10, 1.6, -4], color: '#ffd0a0', power: 0.18, radius: 6 }] });
   const cream = k.m('plaster', '#e6dcc8'), stone = k.m('limestone', { color: '#d8ccb4' }), stucco = k.m('plaster', { color: '#d8c8ae', wear: 1.5, dirt: 1.5 }), gold = k.m('gold');
 
   // ---- foyer
@@ -42,21 +43,23 @@ export async function build(ctx) {
     k.trim(dwood, 0, 3.75, 0, 11.8, 'crown', 0.22, 0.25);
   });
   for (let x = 6; x < 16; x += 2.5) k.box(dwood, x, 3.75, -6.1, 0.25, 0.25, 11.8); for (let z = -10; z < 0; z += 2.6) k.box(dwood, 10.1, 3.76, z, 11.8, 0.24, 0.25);
-  rug(k, 10, -5, 7.5, 5.5);
-  k.model('chandelier', 10, 4, -6.5, 0, 0.8); k.light([10, 3.0, -6.5], '#ffc890', 16, 12, { priority: 3 });
-  k.light([10, 3.6, -8], '#ffc890', 22, 10, { at: [10, 0.8, -3.5], angle: 0.7, shadow: true, priority: 2 });
-  k.light([14.5, 3, -6], '#ffd090', 12, 7, { at: [15.6, 1.5, -6], angle: 0.9 });
+  rug(k, 10, -5, 7.5, 5.5, { tint: '#8a98a0' });
+  k.model('chandelier', 10, 4, -6.5, 0, 0.8); k.light([10, 3.0, -6.5], '#ffe0c4', 8, 10, { priority: 1, glow: 0.3, motivate: false });
+  // Pools of light on the seats; the corners stay dark.
+  k.light([8.6, 3.6, -6.4], '#ffe0c4', 26, 10, { at: [10, 0.8, -3.3], angle: 0.5, pen: 0.9, shadow: true, priority: 3, glow: 0.2 });
+  k.light([11.6, 3.6, -6.8], '#ffe0c4', 18, 9, { at: [12.9, 1.0, -5.2], angle: 0.4, pen: 0.9, priority: 2, glow: 0.2 });
+  k.light([14.5, 3.4, -6], '#ffd090', 8, 6, { at: [15.6, 1.5, -6], angle: 0.7 });
   const tv = k.sign('tv', 16, 9, (c, W, H) => {
     c.fillStyle = '#101410'; c.fillRect(0, 0, W, H); const q = random(4);
     for (let i = 0; i < 4; i++) { const x = (i % 2) * W / 2, y = (i >> 1) * H / 2; const g = c.createLinearGradient(0, y, 0, y + H / 2); g.addColorStop(0, '#1c241c'); g.addColorStop(1, '#6a7a6a'); c.fillStyle = g; c.fillRect(x + 3, y + 3, W / 2 - 6, H / 2 - 6);
       c.fillStyle = '#2a322a'; c.beginPath(); c.ellipse(x + W / 4, y + H * 0.33, W * 0.12, H * 0.07, 0, 0, 7); c.fill(); for (let j = 0; j < 5; j++) c.fillRect(x + q() * W * 0.45, y + H * 0.1, 8, H * 0.2); label(c, 'CAM ' + (i + 1), x + 40, y + 20, 16, '#cfe', { font: SANS }); }
   }, { glow: 1.2 });
-  k.quad(tv, 10, 1.08, -11.78, 3.14, 1.78); k.light([10, 2, -10.8], '#a0c0d0', 5, 7);
+  k.quad(tv, 10, 1.08, -11.78, 3.14, 1.78); k.light([10, 2, -10.8], '#a0c0d0', 8, 9, { at: [10, 1, -4], angle: 1.0, glow: 0.2 });
   onWall(k, den.r, 'n', 14.1, () => { picture(k, 0, 2.3, 0, 1.3, 1.8, 0, { mat: k.sign('fight1', 3, 4, fightPoster(1), { px: 256 }), frame: 'gold', t: 0.07 }); });
   onWall(k, den.r, 'n', 10, () => { for (const s of [-2.3, 2.3]) { k.model('belt', s, 2.6, 0.05, 0, 0.9); } });
   onWall(k, den.r, 's', 10, () => { for (let i = -1; i <= 1; i++) picture(k, i * 2.4, 2.3, 0, 1.3, 1.8, 0, { mat: k.sign('fight' + (i + 1), 3, 4, fightPoster(i + 1), { px: 256 }), frame: 'gold', t: 0.07 }); for (const s of [-3.8, 3.8]) sconce(k, s, 2.2, 0, 4); });
   onWall(k, den.r, 'w', -9.5, () => { picture(k, 0, 2.3, 0, 2.2, 1.5, 1, { frame: 'gold', t: 0.08 }); sconce(k, 1.8, 2.2, 0, 4); });
-  for (const x of [7.6, 12.4]) { k.model('sidetable', x, 0, -2.9); lamp(k, x, 0.6, -2.9, 4); }
+  for (const x of [7.6, 12.4]) { k.model('sidetable', x, 0, -2.9); lamp(k, x, 0.6, -2.9, 6); }
   k.box(k.glow('#ffb060', 0.5), 6.2, 1.3, -11.97, 3, 1.4, 0.03, { b: 0 });
   for (let j = 0; j < 2; j++) { k.box('glass', 6.2, 1.6 + j * 0.5, -11.85, 3, 0.03, 0.25, { b: 0 }); bottles(k, 6.2, 1.63 + j * 0.5, -11.85, 2.8, 14); }
   k.clutter('hotel', [9.3, -5.3, 10.7, -4.7], { y: 0.46, count: 4, only: ['books', 'bowl', 'candle', 'remote'] });

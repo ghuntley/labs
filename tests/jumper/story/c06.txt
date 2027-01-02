@@ -1,0 +1,100 @@
+# 6 | Passengers | Part Two · The Pursuit of Happiness
+@about Two parties, two bullies, and a new use for jumping.
+
+## Sue Kimmel's party | set=party look=night music=party at=start
+@cast rob near
+@cast kevin porch
+rob joke: Where do you even buy clothes like that? Mind the door, you have to slam it twice.
+kevin scorn: Hey, Werner. Who's your fancy friend?
+N wry: Kevin Giamotti used to take my lunch money. Now he just looked like a kid. I laughed in his face.
+>go at=bar | Find the host
+<
+@cast sue bar
+@cast tommy bar2
+sue curious: And who's this?
+davy shy: David. I brought something for the party.
+sue surprise: Fancy. Where'd you get that?
+davy wry: My refrigerator.
+@cast lester near2
+lester angry: Who invited this guy? Get lost!
+@do sfx pop
+N surprise: The bottle went off like a cannon, right in his face.
+>escape from=lester to=flat | Jump before he lands on you
+<
+
+## Second entrance | set=party look=night music=party at=start
+@cast tommy bar2
+N wry: I changed into black, slicked my hair back, and came right back in.
+tommy surprise: That was the fastest change I've ever seen. Sue threw Lester out, by the way.
+davy wry: Ginger ale, please.
+tommy joke: One ginger ale, monsieur.
+N sad: The band started playing oldies. Mom's music. I knew every word.
+>sneak at=patio | Slip out of the crowd to the patio
+<
+@cast trish patio2
+@cast rob patio3
+trish curious: You're the one who ran away? Would you recommend it?
+davy grave: Only if home is worse than the street.
+N weary: I decided I'd had enough of Stanville for one night.
+
+## One way | set=office look=day music=city at=start
+@cast black desk
+N wry: The bellhop came through. On paper I was now David Reece. The bank even threw in a toaster oven.
+davy calm: One ticket to Oklahoma City. One way.
+black confused: A round trip is much cheaper. Aren't you coming back?
+davy smug: I am. Just by other means.
+black surprise: A ten thousand dollar deposit? Well. I think we can accommodate you.
+
+## Will Rogers | set=airport look=day music=hope at=start
+@cast millie near follow
+millie surprise: You actually came. Where's your luggage?
+davy warm: Traveling light. Can we look at the observation deck for a minute?
+millie wry: It's no Empire State Building.
+>mark at=deck | Memorize the observation deck
+<
+millie kind: For the record, it's good to have a visitor. Come on, I'll show you the campus.
+
+## Lights out | set=party look=night music=party at=start
+@cast millie near
+@cast paul porch
+paul curious: Let me guess. Art history, freshman?
+davy wry: Out of town. No major.
+>go at=patio | Follow Millie to the patio
+<
+@cast guest patio2
+guest scorn: People on the street just don't want to work. It's that simple.
+davy defiant: It isn't simple at all. Some of them can't get hired without an address.
+@cast mark door
+millie nervous (quietly): That's Mark.
+mark menace: Move along, kid. Millie and I need to talk.
+millie angry: We really don't, Mark.
+@do sfx hit
+N tense: He shoved me. My stomach dropped, the way it used to at home.
+>use at=switch | Kill the lights
+<
+@do look dark
+>take who=mark to=airport | Grab Mark and drop him sixty miles away
+<
+@do look night
+= The fourth rule | A person Davy lifts comes along too.
+millie confused: Ow, your eye. Where did Mark go?
+davy flat: I think he left while the lights were out.
+@cast sissy phone
+sissy angry: You're where? That's impossible! You were here a minute ago!
+millie curious (suspicious, amused): Davy. What did you do?
+
+## Tea and ferns | set=den look=night music=home at=start
+@cast millie couch sit
+N warm: Millie's apartment was a jungle of houseplants. My mother used to keep ferns like those.
+millie kind: Sit down. I'll make tea. And then you're going to tell me something real for once.
+millie wry: You talk about books and movies and food. Never about you.
+? How much do you share?
+* Tell her about home
+davy sad (haltingly): My mom left when I was twelve. My dad drank. So I ran.
+* Start with New York
+davy sad: I got robbed my first week in New York. It's been a long road.
+<
+millie kind: Thank you for telling me. And it's all right to be upset about it.
+millie stern: One rule, though. Friends don't lie to each other.
+davy resolve: I won't lie to you.
+N nervous: I meant it. I just left out the jumping. And the bank.

@@ -1,0 +1,1430 @@
+# Per-line direction: <lineKey> <mood>[/<mood> | <split text>][@actor]  # speaker and opening words
+
+# chapter 1
+43018e73 narr  # n: Seattle. A Tuesday just past midnight, January 3
+92d287fc wry  # carl: Name's Carl. Twenty-seven, ex-Coast Guard, now I
+c662846d bitter/sad | I saw the photo  # carl: A few days ago my girlfriend Bea flew to the Bah
+97d80520 read  # n: "My parents can't get over the Cascades in this 
+98860d00 wry  # carl: Her cat has her own bedroom. Best in Show ribbon
+f3946b3b gruff/warm | But I'll admit  # carl: I don't do drama. But I'll admit I like the litt
+3f93a521 annoyed  # carl: Two in the morning, I crack the window for a smo
+5cf415d7 annoyed/sarc | Perfect.  # carl: Boots in the basement dryer. So it's boxers, a l
+14538be5 shout/sigh | I should have  # carl: Donut! Come on, you little menace! Pspsps. I sho
+d20c3c68 annoyed  # parsons: What in God's name is going on out here? Carl, i
+5fa85088 sheepish  # carl: Sorry, Mrs. Parsons. My cat got out. I'm trying 
+c1ef7c5e wry  # parsons: Looks to me like you're the one who's going to f
+5e3d943b dread  # n: The seven-storey building folds into the earth l
+e8fb48b8 shock  # carl: What the hell?
+9d60115c relieved/somber | Where your home  # n: Donut drops into your arms. Where your home stoo
+48a8ee4d curious  # n: The bicycles are untouched. So is Marjory Willia
+6e58f8ca uneasy  # n: The stop sign survived. The street sign beside i
+ad1aab3a dread  # n: Car-shaped pits in the asphalt, as if each car w
+a6626a7a formal@herald  # sys: Surviving humans, take note.
+e5bb19bb alarm  # carl: Who's there? What is this?
+2a166154 uneasy  # n: You kick at the floating words and lose a Croc. 
+febd161b formal@herald  # sys: Under the Precious Elemental Reserves Code, your
+8e7f3ce0 formal@herald  # sys: Survivors may try to reclaim what was taken. You
+9d31a776 formal@herald  # sys: Clear the eighteenth floor and regency of this p
+11544b5c formal@herald  # sys: Entrances open shortly and stay open for one hou
+63103b3e formal@herald  # sys: There are 150,000 entrances to floor one. You ha
+d3e62bdf formal@herald  # sys: When a floor's time runs out, it is reclaimed al
+71f85f50 formal@herald  # sys: Thank you for being part of the Syndicate. Have 
+ed562b3f strain/firm | Move, Carl  # carl: I can't feel my legs. There's a fire a few block
+324fb23d disbelief  # carl: A world dungeon. Like the tabletop games I playe
+2f3ca5cc awe  # carl: A horn. And that light, right where the thrift s
+3b7e6661 awe/hopeful | The light is warm  # n: More pillars of light rise across the ruins of t
+
+# chapter 2
+50709b79 grand  # sys: Dungeon Floor 1. Time to level collapse: five da
+688a7763 somber  # carl: A city of a million people, and I'm the only one
+f3f5d6b5 awe  # n: The wrought-iron steps are carved with fish, or 
+1e106c22 sly  # card: Kua-Tin relief This carving shows a Kua-Tin, rul
+d629c9d4 wonder  # carl: Tooltips. I can open and close them just by thin
+c8756951 narr  # n: The doors swing open on a torchlit tunnel wide e
+9009ed0d pain  # carl: Ow! Donut!
+aab2864d glee  # sys: Welcome, Crawler. Welcome to the First Floor!
+ 438d193 wonder  # carl: A countdown in the corner of my eye. And Donut's
+e4e21c0c formal  # card: Crawler #4,119 "Princess Donut" Level 1. Race: C
+f17d4a9a formal  # sys: You are Crawler Number 4,122, "Carl." Race: Huma
+fb262f53 mock  # ach: Crazy Cat Lady You brought a cat into the World 
+970db62f glee  # ach: Trailblazing Crazy Cat Lady You are the very fir
+82426edc mock  # ach: Early Adopter Among the first 5,000 through the 
+f257c100 mock  # ach: Empty Pockets No supplies at all. You do plan on
+6ef96b88 mock  # ach: Why Aren't You Wearing Pants? You came to the ap
+32cbf73e mock  # ach: Unarmed Combat No weapon either. Brave or foolis
+e16ce7ab mock  # ach: Loner Not one human friend came with you. Reward
+74724a25 confused/wary | The voice said  # carl: Menu? Stats? Nothing. The voice said find a tuto
+9bff8a5d ominous@n  # card: "Da Tutorial Guild" A blazing neon arrow points 
+a2e9aaee nervous  # carl: That has to be it. Right?
+72fa8439 glee  # ach: Fall Into an Obvious Trap Reward: perhaps a nice
+af14640d nervous/panic | Nope!  # carl: Nope. Nope! There go the Crocs.
+e5abef81 mock  # sys: Goblin Murder Dozer. A steam-powered contraption
+b009739c frantic/shout | Right it is  # carl: Left is too narrow and too obvious. Straight is 
+58ce28f3 mock/formal | Signs are now  # sys: You found and read an official dungeon sign. Wow
+df581b77 glee  # ach: Official Signage You discovered and read an offi
+cbdeb03e gruff  # mordecai: Whaddya want? Mobs aren't allowed in here!
+b5d77b29 urgent  # carl: I'm a crawler! Let me in!
+924ed20d shock/flustered | Nobody tells  # mordecai: A crawler? We opened? Nobody tells old Mordecai 
+f5216cf2 smug  # mordecai: Too slow, kid. Can't open up with mobs right out
+ 3ba1689 angry  # carl: Then tell me how to open these loot boxes!
+f82f7b06 smug  # mordecai: Awards and Boxes tab. Which you can't reach unti
+d9507a60 confused  # carl: Is that a pineapple on a stick?
+89921e23 action  # n: A jab, a hook. The Coast Guard drills more hand-
+7448995d mock  # ach: You've Inflicted Damage on a Mob Hopefully it wo
+90306399 mock  # ach: You've Killed a Mob! He probably had a family. R
+6aa1c8ee glee  # ach: Bare-Handed You killed an armed mob with your ba
+d3e231d1 glee  # ach: Punching Up You killed a mob of a higher level t
+ 21c96c1 alarm  # mordecai: Hey! Stop! You can't come in here!
+18cc14bd angry  # carl: Whose side are you on?
+94368ec8 wry  # n: He isn't yelling at you. Donut has slipped throu
+c3dd5983 panic  # mordecai: Kid, get your creature! I'll be in trouble if a 
+9cc750d4 urgent  # carl: Then open the door. It's clear for about five mo
+725a6d1c action  # n: You dive inside as the Murder Dozer thunders pas
+
+# chapter 3
+be53715a formal  # sys: Tutorial Guild Hall. This is a Safe Zone. Warnin
+59c3b132 mock  # ach: You've Entered a Guildhall! Congratulations, you
+10cece97 sly  # card: Mordecai, Rat Hooligan, Level 50 Guildmaster. No
+ca8dc42b annoyed  # carl: Is this the only way out, Morty?
+cae65556 annoyed  # mordecai: It's Mordecai, kid. And yes.
+9194728f shock/outrage | Your creature  # mordecai: Mom! Your creature knocked over my mother's urn!
+7ec99b08 annoyed  # carl: Come here, you. Mordecai, will those goblins wai
+7446f9a8 grim  # mordecai: One might. The other will fetch the clan. Give t
+ba9ec404 menace  # carl: Then don't you dare lock this door.
+972d493d outrage  # mordecai: You're tracking my mother's ashes everywhere!
+9452d3c4 hush  # n: The dozer has overshot and wedged its spiked dru
+52cb156f action  # n: The rungs bite into your bare feet. You haul the
+6c6e37f6 sneer  # engineer: You're not speaking your language, slave. You're
+3220e496 gruff  # carl: Gimme that pot.
+2d0821db menace  # carl: Six foot three, two hundred and thirty pounds. M
+4bf73fcc creep  # ach: Happy Feet You crushed an opponent with your bar
+3f49f69a alarm  # card: Goblin Murder Dozer Boiler breach imminent.
+c53565ac glee  # ach: Boom! You set off a wall-shaking explosion insid
+d1574737 hype  # ach: Level-Up, Baby! You earned enough experience to 
+71279915 shock  # mordecai: What did you do, kid? That door can stop a kinet
+47b52099 deadpan  # carl: The bulldozer got stuck and blew up.
+418d5d29 grim/disgust | Also, your cat  # mordecai: Boiler breach. Their shaman probably rigged it t
+2cf12a0b desperate  # carl: What is this place? Is everyone dead? Who are yo
+5d1736d8 calm/wistful | I was a crawler  # mordecai: Slow down. I was a crawler once, long ago. I rea
+c7d1c02a awe  # n: A golden, eagle-like being with wings folded beh
+94b56edb wistful/explain | I was born  # mordecai: My brother. I was born a Skyfowl and chose Chang
+faa70d88 weary  # mordecai: After floor three collapses I run a magic guild 
+a57b472b curious  # carl: Then how does this game know our jokes and our m
+90cbe83d explain/hush | I'm not supposed  # mordecai: Every dungeon is tailored to its world. They stu
+bfaeda50 weary/wry | Skyfowl last  # mordecai: This is the seventh or eighth human-seeded world
+e5dc965d disbelief  # carl: Human-seeded? Like a crop?
+f3193428 sigh  # mordecai: Fine. The short version. Pull up a chair.
+
+# chapter 4
+6d560bbd explain  # mordecai: The Syndicate seeds worlds with six starter spec
+585663ee wry  # mordecai: Your first contact was around when those pyramid
+dc44f0eb curious  # carl: How do you know so much about us?
+adfba87b explain/amused | Once walked  # mordecai: The advance team arrived in your 1930s. I starte
+3de8d50c grim  # mordecai: The minerals they take would fit on one transpor
+58395886 grand  # mordecai: Three billion star systems. Every season a new D
+ f902c18 deadpan  # carl: So it's a reality show.
+5f739280 amused  # mordecai: Closer to a death-match game show. I loved that 
+dadd681a wistful/somber | You push  # n: Bea always wanted to be on television. It was fi
+3e8f3e2d formal  # sys: You have been granted access to the Crawler Menu
+8afc3edd explain  # mordecai: Green dot is you. Blue is other crawlers, white 
+7deefa2f explain/smug | Except me  # mordecai: Nobody else sees your menus. Except me, while yo
+cac33842 disbelief/outrage | My buddy  # carl: Strength six. Intelligence three? My buddy Billy
+b27dc619 amused/grave | Wisdom is hidden  # mordecai: Intelligence told you whose bike it was. Wisdom 
+87e461c8 explain  # mordecai: You bank three stat points per level, but they s
+8d187695 curious  # carl: Why wait until floor three?
+ 66d3520 wry  # mordecai: Rebuilding someone cell by cell is expensive. Wh
+a4f44649 narr  # n: Training pays off early down here: you may assig
+6f8408ee grave  # mordecai: This is the most important menu in the game. You
+7f84f153 eager  # mordecai: No live viewers on floor one. But make the highl
+28addb84 eager/proud | I had thirty  # mordecai: Don't just kill the shambling acid impaler. Kill
+f2f7dd2a confused  # carl: The shambling what?
+e430a198 bossy  # mordecai: Focus! Views lead to followers. Followers lead t
+a446c023 eager  # mordecai: Chutzpah, kid! The "it" factor!
+77248c9a explain  # mordecai: Patrons sponsor you with boxes. Six tiers: Bronz
+63d99922 sarc  # carl: So I show off for aliens and maybe win a box of 
+53355522 amused  # mordecai: Exactly! Though toilet paper is free. Restrooms 
+a5f441a3 hush  # mordecai: Also. Whenever a crawler names the Syndicate or 
+57dd3311 wry  # n: Pages of skills: Breathing 3, Walking 4, operati
+17e64b93 amused/grave | There is no  # mordecai: Not bad. Skills grow with practice. Health regen
+3bec0177 explain  # mordecai: Shops come on floor three. For now, here's a bas
+25c3f906 chipper  # ann: Hello, Crawlers! The dungeon is sealed. Just und
+49593a9f chipper  # ann: Stairs to floor two appear when the premiere of 
+73769187 explain  # mordecai: Each floor usually adds about five days. This on
+5440ce4b bitter  # mordecai: Doesn't matter. It's different every crawl. I to
+ca0e7338 amused  # mordecai: Anyone who enters together is grouped. Shared ex
+a68fdd47 explain  # mordecai: Any creature over a certain weight gets a crawle
+aed60e1c hush  # carl: Are they always listening?
+c2a9e3ac wry/wary | Be careful  # mordecai: Listening, yes. Paying attention, rarely. Be car
+f6eaf7d8 wary  # carl: There were a lot of entrances in my city for a f
+ 95e58eb grim  # mordecai: Ten million at sealing is typical. However it ha
+fe0780d0 curious  # carl: And you? Stuck here forever?
+c9355d0f hopeful/wistful | My home world  # mordecai: This is my last tour. After it I'm a citizen wit
+ff6ad47b hopeful  # carl: Maybe one of your people beat floor eighteen and
+e6a91188 grave  # mordecai: Kid. A handful have ever reached eleven. One hum
+
+# chapter 5
+87185d94 explain  # mordecai: Your inventory's live. This season it's dimensio
+4a5ee3eb formal  # card: Standard Healing Potion Restores at least half y
+8010915e disgust  # mordecai: Put potions on your hotlist and you won't have t
+2f2a9254 shock  # mordecai: A Legendary Pet Box? On the way in? Why didn't y
+30bacea4 deadpan  # carl: You wouldn't let me look.
+4f0b9ee1 glee  # sys: Skill gained: Pugilism 4. The fine art of hittin
+a454e0af explain/impressed | Ten boxes  # mordecai: Boxes open only in safe areas, and it's all or n
+17ef504f hopeful  # carl: Please let there be pants.
+a051eb3c pain/disbelief | That goblin  # carl: Ow! That goblin skull just branded itself onto m
+f34ec6f5 shock/awe | That shirt  # mordecai: Oh my. That cloak. That shirt!
+c8e19e74 deadpan  # carl: A toe ring. I asked for shoes and got a toe ring
+f420d306 hopeful/disbelief | a cat treat  # carl: And the legendary prize is... a cat treat?
+ 64303b1 sly  # card: Enhanced Pet Biscuit Looks ordinary. Isn't. Feed
+5ed8c9ae explain/wry | If it goes bad  # mordecai: Over a hundred possible outcomes, about half of 
+  c6e68b tender/wry | Still, a treat  # n: She's all you have left of home, and you're all 
+9d667ea8 pain/annoyed | She snatched  # carl: Ow! She snatched it right out of my hand!
+ 1eb9b01 panic  # carl: Donut! What happened to my cat?
+282a4bfc flat  # sys: Waiting... Waiting...
+3c852275 calm  # mordecai: Transformation. She didn't teleport, so it isn't
+
+# chapter 6
+a10b12d1 explain  # mordecai: While we wait, look over your haul. That cloak i
+62bbc1fc formal  # card: Goblin Pass A tattoo on your forearm that shows 
+c60178f3 bitter/wry | And this cloak  # carl: My old man was covered in ink. I never wanted an
+35f80694 glee  # ach: Loot! You're wearing something you found in the 
+b5f21b8d glee  # ach: Oooh, Magic! Your first piece of magical gear. Y
+9de5c0dd impressed  # mordecai: Regeneration seven puts you back to full in a co
+cc66d8aa eager  # mordecai: Powerful Strike multiplies unarmed damage. Your 
+35449f31 deadpan  # carl: So, like a ninja. In a toe ring.
+ 59ea78e impressed  # carl: Okay. I felt that one.
+3e6d1366 narr  # n: The skills menu has a search box. What do you lo
+7e77efac amused  # sys: Frog-crossing arcade cabinet, 1981 edition. Skil
+5fe2bb42 mock  # sys: Lacing Boots. Skill: 3. Ironic, given your footw
+d9676983 haughty  # donut: Really, Carl. If you must wear that dreadful clo
+
+# chapter 7
+f23b357f confused  # carl: Uh. Donut?
+3fa022f0 haughty/smug | Given present  # donut: That is GC, BWR, NW Princess Donut the Queen Ann
+59f6993d disbelief/outrage | She's stronger  # carl: Strength eleven, Intelligence eleven, Charisma t
+410a8ff0 explain  # mordecai: Enhanced Growth. Four points a level, applied at
+dd815829 amused  # mordecai: Crawlers and I shrug off that Charisma. Other NP
+c79f30df disbelief  # carl: How is a cat talking?
+25f14c1e annoyed/haughty | The translation  # donut: I am standing right here. The translation system
+27ccd1d1 sigh  # mordecai: She's a full crawler now. I'll have to start the
+ 2b592cc bossy  # donut: Unnecessary. I heard everything you told my mans
+b7c880f1 disbelief  # carl: Manservant?
+a3cf470d smug  # donut: He's a bit dim. Intelligence three. But he's bee
+4e79fbe6 impressed  # mordecai: She got a Legendary Quadruped Box for being the 
+39555bd1 wary  # carl: That crown has an ominous name.
+63c45e67 ominous  # mordecai: Wait till you read it.
+c697dfac impressed/alarm | Now, about  # mordecai: Already learned Magic Missile. Good. Tomes teach
+26c192be sigh  # mordecai: ...read the warning.
+91e766b9 grand/ominous | WARNING  # card: Enchanted Crown of the Sepsis Sovereign Fleeting
+a553a6c5 wary  # carl: I'm not sure you should have put that on.
+3afec13c proud  # donut: It's purple. Purple is my color. Do you know wha
+146639c9 explain/grave | Anyone else  # mordecai: Fleeting means it crumbles if removed, and a new
+ece76e01 smug  # donut: Observe, Carl. This is what competence looks lik
+16227dd6 weary  # carl: What am I supposed to do now?
+ 5513a74 haughty/smug | You're promoted  # donut: Escort me to the eighteenth floor so I may resum
+ cda6b77 amused  # sys: Princess Donut has named your party The Royal Co
+bf3df787 deadpan  # carl: Really?
+79d919f5 explain/ominous | Though come  # mordecai: Highest stat total leads the party. Stick with h
+d67d13b5 narr  # n: Donut scratches once at the door, and it swings 
+
+# chapter 8
+dd7b392e explain  # mordecai: I'm your registered guide now. Any training guil
+b35a1903 grave  # mordecai: And kid. Whatever exit they offer, it isn't wort
+9d2961c7 bossy/disgust | First, trousers  # donut: The plan: you walk ahead and protect me. We have
+4b104f65 deadpan  # carl: You aren't wearing pants either.
+a60c0ddb haughty  # donut: I'm a cat, Carl. Don't be droll.
+acb86939 angry  # carl: That's enough. I'm going east. You go literally 
+6f76161c sorry/tender | Have you ever  # donut: Carl, wait. I'm sorry. Have you ever woken from 
+9014975e wistful/sorry | I'll try  # donut: I remember the window, the daytime television, t
+5543be50 fear/tender | I saw you  # donut: I'm scared. I don't want to be alone, and neithe
+3a881846 sigh  # carl: ...It wouldn't have worked. Bea's dad is a lawye
+6f15b782 chipper  # donut: Obviously. Shall we?
+6cd21772 annoyed  # carl: For the record, I'm in boxers because you jumped
+79778878 smug  # donut: And because I did, we're both alive.
+a68d29b7 hush  # donut: Stop. Something's down that alley.
+  f491a3 alarm/angry | What if that  # carl: What did you just shoot? What if that was a pers
+70f9013d haughty  # donut: That is quite obviously not a person, Carl.
+afa914ab deadpan  # card: Bad Llama, Level 3 It's a llama. It's bad. Might
+684d3c97 angry  # carl: Goddamnit, Donut!
+d5b6f443 panic  # donut: I'm out of mana!
+8c37abc0 urgent  # carl: Its throat glows before it spits. That's the wea
+1f39cf66 smug  # donut: I did seventy-one percent of the damage, so I pi
+8dc0667a wry  # n: Donut takes the hide and a steak. You're left wi
+777f757e glee  # ach: Finders Keepers You looted your first corpse.
+c9e7b666 glee  # ach: Sharing Is Caring You shared experience with a p
+617bc95e bossy  # donut: Sloppy. We need levels, fast. This main road is 
+b06e51fa narr  # n: A steel toilet, a roll of paper, no sink. You di
+26d841b8 wonder  # n: Same steel toilet. Same soggy paper. Every restr
+ff11010b chipper  # donut: Mine has a litter box. Oh good, I have to wee.
+b2f9980d weary  # carl: Status says Fatigued. We need a safe room.
+f82e8015 alarm/relieved | Gone already  # carl: One bit me. Poison? Gone already. Thanks, cloak.
+41a3a3c7 haughty  # donut: My mentorship clearly deserved a larger share of
+ece7f0b6 smug  # donut: One missile per fight from your shoulder. You're
+38170cb9 creep  # card: Smush, Level 3 Killing with your bare, beautiful
+f0c62193 amused  # donut: I suppose we won't be finding you shoes.
+a6907170 firm  # carl: Yes we are.
+ed486a8b sly  # donut: The computer fancies your feet, Carl. If that ke
+834505a4 tense  # n: A larger Scatterer scuttles off toward a round c
+
+# chapter 9
+ 261deca formal  # sys: Entering Safe Room.
+24dc7f6a joy  # donut: What is this magical place? The biggest cat tree
+5ee99784 deadpan/curious | They dropped  # carl: That's a playground. They dropped a whole fast-f
+2e11151e somber@n  # card: Dungeon Crawler World: Earth Premiere in 23 hour
+2f495fb5 grim  # carl: It was ten million a few hours ago.
+ b24f386 formal  # card: Safe Room, First Level Leaderboard opens when fl
+3f944231 mock  # card: Tally, Bopca Protector, Level 63 Caretaker of th
+e02a920f gruff  # tally: You wish for food? Tally has prepared many years
+8c6b43cc talk  # carl: She likes yogurt. And we'll take a room.
+46862bb6 gruff  # tally: What is it you wish for?
+4fbbcac0 gruff  # tally: You wish Tally to choose? Sit. Open boxes. Wait.
+b13487af smug  # tally: Mild. Tally will make it a four. Sit.
+e8bbf30d glee  # ach: Home Sweet Home You found your first safe room.
+879da62b joy  # donut: A silver butterfly! It jingles!
+2dd86acf wry  # carl: People put bells on cats so the birds can hear t
+238051a8 haughty  # donut: It's adorable and I'm wearing it.
+88964552 formal  # card: Talisman of the Slate Butterfly +4 Light on Your
+266e1f5b alarm  # carl: Careful up there! You still have to land!
+422f75b2 gruff/warm | And for Your  # tally: Chicken vindaloo, spice four, on biryani with ga
+53a565ca disbelief  # carl: Your Highness?
+15001aea haughty  # donut: Tally, do give us the finest room. It's not my f
+59587be6 bliss  # carl: This is the best thing I've ever eaten.
+126da3ed narr  # n: You reach for a cigarette.
+d17400ab deadpan  # tally: Nope.
+3a431cb6 firm  # carl: There's a Scatterer nest next door. We use this 
+9ec75f41 sigh/eager | But we kill  # donut: Fine. But we kill them with zest. Something exci
+99ccd51e joy  # donut: Millions of followers! Loot boxes! We are absolu
+af3ceac4 disgust  # donut: Absolutely not. Workshop it.
+bc84b314 amused  # donut: Now you're thinking. Needs more sparkle.
+
+# chapter 10
+dad37cce wry  # n: Ten hours of dreamless sleep. It took the end of
+23e1b911 sleepy  # donut: Back to bed. That is a royal order.
+c82d6d23 sly  # carl: Tally's making you salmon.
+495d2601 eager  # donut: I'm up.
+80dcfd7e warm/wistful | You wonder  # n: A hot shower, a shave, no towels, and pancakes a
+1f853b66 explain  # tally: Personal space follows you between floors and sa
+35ab96a7 disgust  # donut: Must you smoke, Carl? On this one policy Miss Be
+942f07bc wry  # carl: Only nine left. You'll survive.
+47c454c3 glee  # card: Scatterer Brood Guardian, Level 4 A cockroach ba
+fe0ca185 annoyed  # carl: The cudgel bounces off. The poker flies out of m
+a7bd5f96 firm  # carl: Fine. Feet it is.
+91418554 smug/disgust | Oh, he smells  # donut: Not so tough. Oh, he smells dreadful.
+8b19bbd1 urgent  # carl: Hit them with a missile as they lunge. It stuns 
+b4ffbbd6 curious  # carl: Got any claw attacks? You're stronger than me no
+c5c223b3 smug  # donut: Slice Attack four, Back Claw four, naturally.
+8aeb5fb0 hush  # n: Donut's butterfly charm jingles with every caref
+c93397b3 confused  # carl: "No entrar, por orden del Centro de Salud." Do n
+678e3a0d disgust/talk | It smells  # donut: Hundreds of little roaches. Piles of garbage. It
+dfc8468f shock  # carl: My gym bag? Some guy came over while I was at th
+59db7612 bossy  # donut: Focus, Carl. Light a torch.
+87fa4cb6 sly  # carl: I have a better idea.
+9107a12f sly/hype | BOOM!  # card: Goblin Dynamite Extremely volatile. Loud noises 
+63b08819 angry  # carl: You absolute jerk.
+48d70402 urgent  # carl: Run, Donut. I'm right behind you.
+
+# chapter 11
+ e9ca4b3 action  # n: It goes off the instant it lands. The blast thro
+e49c54e1 curious  # donut: Are you dead?
+9c531095 pain  # carl: Don't think so.
+3dd42454 bossy  # donut: Then get up. Let's see what we killed.
+ff41f0a4 disgust  # donut: The only thing worse than garbage is burning gar
+ 1e235ff uneasy  # n: Mountains of refuse fifteen feet high. Your bare
+6d6964fd hype  # ach: Kaboom Killed more than ten mobs with one explos
+c9955c3f hype  # ach: Crowd Control Killed more than fifteen mobs with
+637d3f53 curious  # donut: Do you hear music?
+520d2ac3 mock  # ach: Boss Babe You damaged a dungeon boss. For most c
+c089d9fd hype  # sys: Boss Battle! You have found the lair of a Neighb
+76e8670c panic  # donut: Carl! I don't like this! Open the door this inst
+3dfbab02 shout  # carl: Get ready! Hit it with missiles and drink mana w
+fefa7507 despair  # hoarder: Ayúdame, por favor! No sé dónde estoy. Tengo mie
+885172c0 horror  # carl: She's a person. They took her out of her house a
+970b5da7 urgent  # donut: She's also coughing up killer cockroaches, Carl.
+af50b315 firm/shout | Distract  # carl: A chain leash. That'll do. Distract her!
+b4eae1e1 outrage  # donut: It won't let me drink another potion yet! Carl, 
+6edb683a shout  # carl: Use your claws!
+95cde323 shout  # donut: She's nearly done! Handle them yourself!
+e7969282 angry  # carl: Goddamnit, Donut!!
+8d09c4ee despair  # hoarder: Lo siento... No quiero estar en el infierno.
+ab983ad9 sad  # carl: I'm sorry.
+8bd48c99 hype  # sys: And the winner is... The Royal Court of Princess
+23c9d067 somber  # n: The music cuts out. You lean against the wreckag
+
+# chapter 12
+d0d5ef48 ominous  # n: The Neighborhood Map fills in a square mile arou
+5520e026 eager  # donut: Let's go loot her!
+2753d213 firm  # carl: Mordecai first.
+35d49490 somber  # n: He's asleep on his cot among empty bottles, clut
+1cd0eaa8 sleepy  # mordecai: Six main boss tiers. Neighborhood, Borough, City
+e8706b08 grim  # carl: She was one of us. Will they all be like that?
+d3084e8a weary  # mordecai: Not always. Much is recycled from earlier season
+ec264518 explain  # mordecai: Nothing above City on the first three floors, bu
+905b3b9f outrage  # donut: A Bronze Boss Box? That performance deserved Leg
+ab1e206f explain  # mordecai: The early floors bury you in cheap loot and skil
+24bebf49 joy/letdown | ...It  # donut: A spell book! ...It's a stupid spell.
+8d820e54 warm  # mordecai: Read before you learn, little one. Torch is very
+6485ebd1 formal  # card: Iron Punch, Level 3 Gauntlets and knuckle guards
+8fb45728 explain  # mordecai: Wisp Armor blocks most magic and mind control, b
+4dcb4f29 eager  # donut: I'll take it. What is it?
+f9fa70d3 mock  # donut: Remember when I called you ridiculous? Mordecai,
+f9e12e0b explain  # mordecai: Sort of. After each episode there's an after-sho
+c81829fb eager  # donut: They interview people? Carl, get me on that show
+ee5ab6cd deadpan  # carl: I'm not your agent.
+184c8bac hopeful  # donut: No, Miss Beatrice is. We'll find her around floo
+4f1537f8 somber  # n: You trade a look with Mordecai.
+f6b61771 sigh  # carl: Sure. Let's get moving.
+
+# chapter 13
+  6ecfe5 hopeful  # donut: Maybe she'll have trousers for you.
+fb130d4c annoyed  # carl: Surface clothes don't resize. And you need to st
+31198124 nervous  # donut: I've never fought like that. What if it hits me 
+5ca9bb33 deadpan  # carl: I've read your pedigree. Your grandfather was al
+fdfa5167 cold  # card: Crawler Rebecca W, Level 3 Killed by Crawler Fra
+3ad636af grim  # carl: Shot. By another crawler. He took everything she
+5988c8d3 haughty  # donut: This Frank Q does not sound like a decent gentle
+9278df84 somber/menace | "I don  # n: An old memory surfaces uninvited: the last day y
+1d22a28f smug  # donut: Perhaps Frank Q is a cocker spaniel. This has co
+640e6b5a deadpan  # carl: It was a gun, Donut.
+9c3f120b haughty  # donut: Dogs can have guns. I could fire one from my inv
+a7d0e489 wary  # carl: If we meet other players, don't tell them what w
+6723290a fierce  # donut: Some fool with a gun doesn't frighten me. We sho
+683b3bc0 firm/grim | And for him  # carl: We clear this neighborhood while we have the map
+1a73d853 shock/flustered | I was only  # donut: Then you're unhinged! I was only being brave bec
+1618a30d nervous  # donut: Good. What if he's one of those murder hobos?
+d031f016 curious  # carl: How do you know any of this?
+298d010c smug  # donut: You two left the television on all day. She chos
+513287e6 firm  # carl: Come on, Donut. Let's hunt.
+
+# chapter 14
+408804c1 somber  # n: 4,006,002 crawlers remain. Tally pulls up a seat
+5c273062 gruff  # tally: This is bad way to watch. Real viewers stand ins
+c9d4fdda hype  # host: Last season! The Squim Conglomerate presents Bat
+d46cdcd2 somber/wry | before the feed  # n: A city-sized coliseum. Armies of ape-like warrio
+39717db5 bitter  # tally: Tally dislikes Squim's game. They promise your f
+ 4413f18 wary  # carl: And are they safe?
+ef573975 grave/sad | Squim strips  # tally: Safe, but not safe. Squim strips the air from th
+ 4b01c21 wry  # n: A montage of humanity at its worst, spliced with
+fb37a777 horror  # donut: I had no idea Earth was so dreadful.
+1e177875 bitter  # carl: They're selling themselves as the heroes who sav
+43a7fed4 grim/awe | Then the survivors  # n: Forty minutes of crawlers dying to spined wolves
+8a813f0e hype  # host: And meet Lucia Mar, with her rottweilers Cici an
+3e3253ff awe  # n: A fierce young crawler in a yellow and blue foot
+27145c7a outrage  # donut: That's it? Not one second of our epic battle? Un
+ba158454 chipper/wry | That went  # ann: Well done, everyone. Fifteen Borough Bosses and 
+4b9593b2 chipper  # ann: Patch notes: Fire Fingers is safe now. Sharing a
+26ad676f chipper/hype | Now get out  # ann: Stairs are live. Descend early and you'll wait i
+50a9007e eager  # donut: Clearly we must find a City Boss.
+364188f3 deadpan  # carl: Clearly we must find an exit. Three and a half d
+
+# chapter 15
+66480995 curious  # donut: We've been here. This is where we came in.
+3714d265 explain  # carl: The floor's a grid. Wide halls border big square
+55b04c85 pain  # carl: Punching it was a mistake! My glove! My whole sl
+44dffa76 mock  # ach: It Burns, Dunnit? You stuck your arm in a slime.
+201224d7 annoyed  # carl: No more slimes until I find something for my han
+56db8ce3 shout  # chat: YES O.K. THERE WILL BE MONSTERS IN THERE.
+a31d1692 annoyed  # carl: Stop using party chat when I'm standing next to 
+4f5822d3 bliss  # donut: I finally understand why Miss Beatrice lived on 
+499bd5dc shout  # carl: I have a pass! Free passage!
+d3fcc530 confused  # ba: Where you get that mark, human?
+d3106935 smug  # donut: He blew up one of your grubby tractors and flatt
+c05c5fea sigh  # carl: Goddamnit, Donut. Let me talk. I have the brand.
+ad74bef9 sly  # donut: And I have thirty-seven Charisma. You, sweethear
+f7e8b53a confused  # ba: I... don't think I have one.
+6f9bd0b3 sly/haughty | And it's Princess  # donut: Then you're B.A., and you two are Face and Murdo
+fd648c1a dopey  # ba: Yes, Princess Donut.
+75be09bb smug  # donut: If they aren't hostile or too strong, they'll do
+45b02d13 sly  # card: Goblin Bomb Bard, Level 5 Demolitions fanatics. 
+7b322de9 awe  # n: A cavernous workshop. A giant steam engine showe
+6af6a878 formal  # card: Goblin Shamanka, Level 7 Humorless clan leaders,
+49b8456e menace  # rory: Pass or no pass, you aren't welcome here, human.
+d1095b1d calm  # carl: I'd like to buy a vehicle. Something I can get d
+df8efa72 angry  # rory: You stupid, hairless ape, do you honestly think.
+a91e42dd sly  # donut: Oh, honey. Can we talk about all this face jewel
+80867096 amused  # n: The shamanka's fury melts. Moments later both sh
+c8c7d3fe sly  # donut: Exquisite cheekbones, though. I'll call you Rory
+613cf8dd alarm/sly | But we can  # rory: No dozers. The chieftain would kill us. But we c
+d63d211e annoyed  # rory: Well?
+42563745 sarc  # rory: Offering goblins funpowder is like offering wate
+473cd388 cold  # rory: Insulting.
+f8262f81 sly  # carl: How about these? Two bags of llama zoomies.
+8163a04f eager  # lorelai: Dungeon-made! Where did you get it? Is there mor
+968c53eb sly  # carl: I'll tell you, for the bike, fuel, and some of t
+99d10c21 bossy  # donut: Do it.
+a1e02c87 firm  # rory: Deal.
+3d87383c tender  # donut: Would you... like to come with us?
+1ffa61c8 firm/sad | Mobs who  # rory: I can't leave my clan, or this floor. Mobs who t
+22e78668 wistful  # rory: They tell us if we kill enough crawlers we'll wa
+
+# chapter 16
+563fd4a9 mock  # card: Goblin Copper Chopper with sidecar A junkyard bi
+e0802996 amused  # n: Patched copper frame, solid black wheels, an all
+b873908f nervous  # carl: This won't explode on me?
+f7a82fe4 nervous  # eng: Twist that valve if it's too hot, the other if p
+1efc0ddd outrage  # carl: There are no gauges!
+1416ab1e calm  # eng: Listen to the chopper. It will tell you.
+c4192aef sly  # n: You quietly pocket three stacks of 999 lumps bef
+1d808afe sly  # lorelai: Staying a while, handsome?
+4c073135 haughty  # donut: We're on a schedule, sweetie. That is not the st
+fe7e4b36 eager  # rory: Your bag of bangs. Now, where did you find the s
+ef5a1f06 chipper  # donut: One neighborhood over, across the road. From the
+a35f93ab shout  # rory: I knew it! Gear up! They've been holding out on 
+9b369fe7 disbelief  # carl: Did we just start a war between the goblins and 
+7f0e1fa5 smug  # donut: Exactly as planned. Shall we kill their chieftai
+d3236c2d narr  # n: Goblin tools, wire and cogs vanish into your inv
+ 226a18b narr  # n: Barrel after barrel of funpowder, each stamped X
+ cea47e0 narr  # n: Scrap plating, chains and a sack of fuses.
+c608638c eager  # donut: And then the chieftain?
+4c239935 sigh  # carl: ...Yeah. Then the chieftain.
+47ff7d4c bliss  # donut: This will make exquisite television.
+
+# chapter 17
+4354cfed strain  # n: Too heavy to lift full. Half full, you can heave
+f730cb4e narr  # n: You strap each barrel down with goblin chains.
+794fa297 smug  # donut: A little to the left, Carl. I'm supervising.
+de1d50cd tense  # n: Lids on before a stray spark ends the plan early
+8e964dd4 worried  # donut: Do you think Rory and Lorelai will be cross with
+403bc072 deadpan/wry | Let's never  # carl: Probably. Rory didn't seem fond of the chief. Le
+f2344c2e sly  # card: Hobgoblin Pus A rare, stable goblin explosive se
+c8a3172a firm  # carl: One charge in plain sight as a decoy, the rest b
+779c6404 tense  # carl: Ready, Princess?
+c396b315 tense/shout | Do it!  # donut: Ready. Opening... Do it!
+ff89f601 action  # n: You hit the cart like a tackling sled. It rocket
+f2d2ca15 urgent  # carl: Did you see him?
+f8d73404 frantic  # donut: Huge. Ugly. Reading a book. I hate running. Blow
+6cf2bf90 worried  # donut: There were an awful lot of unarmed villagers in 
+
+# chapter 18
+5d4d2b46 despair  # carl: Goddamnit, Donut.
+d0e5f3c4 talk/joy | And look  # donut: Cooks, porters, the whole household. Some still 
+bc517073 grim  # carl: They weren't fighters, Donut.
+cc901bfd defensive  # donut: You didn't ask to be here. Who keeps their villa
+d9a2670e urgent  # carl: Grab the map and go. The others heard that.
+ 353f1dc tense  # n: The boiler has split like a baked potato. Ankle-
+352ecb1d letdown  # donut: We should have taken all the coal. No reaching t
+72482a95 relieved/ominous | A line of white  # n: Part of you is relieved. A line of white dots ap
+ 24721cc shout  # carl: North, through unknown ground. Move!
+19460b3d bliss  # donut: I must confess, Carl. I do enjoy it when you blo
+
+# chapter 19
+ce89967f sly  # card: Rot Sticker, Level 2 Black, ravioli-shaped crawl
+5bf661aa urgent/shout | Knock them  # carl: They latch on before they pop. Knock them off fa
+34d77d59 smug  # donut: One missile, four ravioli. Marvelous.
+62e08713 somber  # n: A dingy waiting room, like a forgotten bus depot
+e97be92b mock  # sys: Limited services here. One experience cookie per
+6deed077 chipper/glee | That was a lie  # ach: You Monster! You killed a non-combatant. Don't w
+7082e160 glee  # ach: War Criminal More than twenty non-combatants in 
+5a7535dc glee  # ach: Pack Mule You stored over a ton of goods in your
+2d5ab548 formal  # card: Demolitions Workshop Locked. Stand at a Sapper's
+d44dff96 horror  # donut: A tattoo? On ME? That's a disqualifying mark, Ca
+bd6b7762 ominous  # card: Desperado Pass A dagger dripping blood. Grants e
+d111cd67 worried  # donut: How's the armor? Does it hide the tattoo?
+d0c476d6 deadpan/amused | But it looks  # carl: Not remotely. But it looks great.
+324d4f59 outrage  # donut: Minion Army costs fifty mana. I have twenty-four
+d48cd3fa calm  # carl: We'll trade it or save it.
+d067e860 narr/grim | Your own  # n: The skill potion lets you sort loot by worth. Wi
+216037b8 hush  # n: Someone once scratched the initials AMW into the
+57b2fad1 bitter  # n: The game wanted that room destroyed. The village
+279b7097 defiant  # carl: You will not break me. You can hurt me. You can 
+a1200936 tender  # n: Donut curls against your neck and purrs until yo
+
+# chapter 20
+f30c26ad hype  # host: Day two of Dungeon Crawler World!
+4539c3f4 eager  # donut: We blew up half the dungeon. Surely we're on ton
+85acc229 panic  # donut: Carl! He's here! In the women's restroom! The ma
+8cc42547 ominous  # card: Crawler #324,119 "Frank Q" Level 8 Human. No bos
+d58d0ea5 sheepish  # frank: Sorry I startled your cat. Hadn't slept in a day
+b4f98af1 wary  # carl: I never saw your dot.
+ea7c0469 sly  # frank: Sleeping crawlers don't show. Their bodies go se
+6efd6acd outrage  # donut: You murdered Rebecca W!
+de429617 disbelief/wary | Did you know  # frank: ...A talking cat. This place. Did you know Rebec
+4c89638f fierce  # donut: A confession! I'm firing a missile.
+9c535c5e calm/sly | Could you put  # frank: Easy. I had no choice. There were five of them. 
+5b210ed5 outrage  # donut: Put me DOWN?
+4bc57c75 wary  # carl: Not what he meant. Where's your partner?
+de4d3c45 flat  # frank: Dead. Shot.
+1169164e action  # n: On screen, forty crawlers battle a six-legged ar
+8b86bfd7 grim  # frank: Maggie and I were federal agents watching a wate
+e875a5c6 cold  # frank: Wong ran a trafficking ring. She put three round
+3c4a4d74 tender  # donut: You poor, brave man.
+b69e336c narr  # n: Frank takes a cookie. +9.8 EXP floats over his h
+8e36ea4b hush  # n: Something about Frank's story doesn't add up.
+27454abd firm  # n: Right. Two percent went to a living party member
+d8b5deb0 wry  # n: Plenty of crawlers carry axes. Look again at tha
+bc62b8e6 wry  # n: Suspicious, but the proof is the +9.8. He's stil
+26bb6117 sly  # carl: Got any spare pants off those guys?
+fedeae78 sly  # frank: Sure, boss. If a dead man's clothes don't bother
+a735134b hush  # cchat: Donut, say nothing. Frank is lying and someone's
+b06c8a8c hype  # chat: FRANK IS AN AMERICAN HERO.
+ 927b8e5 frantic  # chat: I DO NOT LIKE THIS CARL.
+c3876d99 tense  # n: You turn away and pretend to unstrap a kneepad.
+7e71ce10 mock  # sys: NAUGHTY.
+e79e5c08 smug/shout | Move!  # carl: No violence in safe rooms. First strike, frozen 
+bda27a3b ominous@n  # card: Crawler #324,116 "Maggie My" Level 9 Human. Five
+fa82d48e fierce  # donut: Why run? We can take them. If we don't stop them
+123639a8 sigh/sly | Leave that  # carl: Goddamnit, Donut. You're right. Leave that corps
+877e7a3d tense  # n: A lit fuse keeps burning inside a corpse's inven
+22392fb4 grim  # carl: Rebecca was level three with an apple core in he
+9d6100fe grim  # carl: And his finger kept twitching. He was typing in 
+b4cc92ee mock  # donut: You read strangers like a spy, yet missed that M
+ 56e32ae shock/annoyed | We are not  # carl: Angel's owner?! We are not discussing this now.
+b098b6b3 chipper  # ann: Another thrilling day! The exploding and, ah, su
+1bbd186e chipper  # ann: All missing languages are added and crawlers now
+fa1d3244 hype  # ann: Blender Fiends have been removed after blending 
+dee564db hopeful  # donut: Do you think we made the show?
+84c6a9b8 deadpan  # carl: Doubt it.
+aacb61a0 wry  # n: You swing onto the skull saddle. The engine is a
+
+# chapter 21
+31adeddb mock  # ach: Easy Meat Another crawler attacked you in a safe
+aa13f51f amused  # n: For the first time since the collapse, you laugh
+1fdf8968 wistful  # n: Three or four miles per lump of coal. Your fathe
+2ae25547 urgent  # carl: Keep your map zoomed out, Donut. Watch for stair
+49f9d334 glee  # card: Scat Thug, Level 3 Knee-high raccoon bandits wit
+129c4d0a wary  # carl: They were twenty feet off the road and invisible
+a6949d6e read@carl  # card: Red spray paint "Two crossroads east, three sout
+5421b503 wary  # donut: Trap?
+20ac61fc curious@n  # card: Chilly Goat corpse, Level 4 Slain by Crawler Bra
+d0795fa8 hopeful  # carl: Not a trap. Let's find them.
+2aa04058 joy  # donut: I see it! Stairwell to Floor Two, right in the m
+52d86126 read@carl  # card: Painted warning "Safe road. Our camp is a mile a
+44e406f6 confused  # carl: Mordecai said bosses don't guard stairs until fl
+c75fea7c dread  # n: Something pink, fleshy and as wide as the tunnel
+447a8d0c disgust  # donut: My heavens. This is going to be unpleasant.
+
+# chapter 22
+74167c23 somber  # n: Dozens of survivors. Then you see them properly:
+28f59ca1 relieved  # brandon: Oh thank God. You saw our signs?
+3f607dde calm  # carl: We did.
+6815dfa6 formal  # card: Crawler "Brandon An" Level 6. One bronze star. W
+d34f01c5 confused  # brandon: "We"? Is there someone else with you?
+75fa1ea8 haughty  # donut: Yes, we are a we. I'm right here. How rude.
+14cfd79f amused/warm | Pleased to meet  # brandon: Ha! Sorry, man. I read "Royal Bodyguard" and fig
+b33c112d haughty  # donut: Apology accepted.
+a7e7fdd4 ominous  # card: Crawler "Imani C" Level 10. One bronze star. Cra
+ae495309 shout  # chat: CARL IT IS ANOTHER VILE MURDERER.
+550ed33d hush  # cchat: I don't think so. And stop typing in caps. It so
+939bbcc4 shout  # chat: I AM YELLING CARL.
+d174305d weary  # brandon: We're night staff at Meadow Lark, an eldercare h
+205c52d3 shock  # carl: Two hundred and fifty? There are thirty-eight he
+609ad494 sad  # brandon: Not everyone came down. Not everyone who did is 
+ c20f2a4 uneasy  # brandon: The entrance opened in the middle of us. When Ag
+6e866be0 grim  # brandon: We only meant to warm up at the top. Halfway thr
+b8679596 sad  # brandon: The cops and firefighters who came with us charg
+c7a9a88d amused  # card: Crawler #7,450 "Agatha" Level 2. Wrapped in scar
+872ef299 angry  # agatha: It's mine! You stole my paint!
+415d2e01 sigh  # brandon: You stole it from the hardware store. Just don't
+63b5445d curious  # carl: Why not move everyone to the safe room?
+da937cf1 wry  # brandon: Full. It's a diner from Alabama with a singing g
+2273163c curious  # carl: Your brother doesn't say much.
+e5b58f17 amused  # brandon: When Chris talks, you listen.
+297d8c57 wary  # carl: And Imani?
+2e74ea75 grim  # brandon: We got ambushed moving residents. It was her swo
+9cef1eaa sad  # brandon: The dungeon cured what would kill them. It didn'
+7add36f3 firm/hopeful | If we reach  # brandon: I can't leave them. If we reach floor three they
+54573698 curious  # donut: Helpless?
+d68801df grave  # n: For these four, abandoning their duty was never 
+68f516df firm  # carl: I can rig a bomb to go off when that thing hits 
+8b72f21f weary  # yolanda: Won't work. The little viewing gates are sealed 
+4bddd92b grim  # brandon: Once it shut we couldn't even chat with the ones
+ 47a337d firm  # carl: Which way did your scouts go?
+da0270c0 sad  # brandon: West. The last one died five or six hours ago.
+ea1dd286 ominous  # n: Too soon and too far for Frank and Maggie. Somet
+cf222d03 grave  # n: If you're going to die down here, it may as well
+bfba8d1c talk  # brandon: There's a taco place from Peru further on, with 
+c6f942b7 disbelief  # brandon: You serious?
+c499705e warm  # brandon: Whatever you need.
+8341a276 firm/fierce | Then the six  # carl: Lend me some of Agatha's spray paint. We'll grin
+584d44b3 sarc  # imani: And how exactly are we doing that?
+5cd3205f sly  # carl: Don't worry. I have an idea.
+
+# chapter 23
+2b5a4e19 curious  # donut: So what is this grand plan?
+7b7a6b24 sheepish/firm | But they need  # carl: No idea. But they need to train, and we're out o
+247bcf70 grim  # n: You blot it out. Imani reached level ten partly 
+7f363882 sly  # n: "2 blocks south" becomes "12 blocks south."
+6916a756 worried  # donut: Surely nobody is that wicked. And what if good p
+77479670 grim  # carl: Out here it's only sharks and minnows.
+baf28521 curious  # donut: Which are we?
+aa9b3acd somber  # n: You don't have an answer.
+1111fa7a glee  # card: Troglodyte Pygmy, Level 2 Dim, fast and venomous
+1aa7c6cf disbelief  # carl: That wasn't a three-mana missile.
+fbf26247 haughty  # donut: If it intends to bite my face, it gets a six.
+7726ed82 action  # n: You can read her next move from the set of her s
+8d0f32bf annoyed  # carl: You're twice as strong as me. One swipe cracked 
+3850ff85 disgust  # donut: Claws are inelegant. I'd end up matted like Ferd
+bf16ffc1 curious  # carl: Who's Ferdinand?
+e5639b95 defensive  # donut: No one you'd know.
+4e10db71 wary  # carl: Antechamber before the main room. No bombing thi
+f4390953 read@carl  # card: Glass sliding doors "Open 24 Hours. Fitness, Wei
+9f980712 grave  # n: You smoke your second-to-last cigarette and step
+
+# chapter 24
+c4a1ba3d wry  # n: "Today is the day you gain." "Excuses don't burn
+7ef5482a disgust  # donut: The cheese in these boss intros is appalling. Wo
+9fb887c7 dopey  # juicer: Bro. I need a spot, bro.
+cb63d6a8 pain  # juicer: Bro... I can't see, bro.
+e4536890 panic  # donut: I'm nearly out of mana!
+5d6422f9 angry  # juicer: Not cool, bro. That was my bro.
+88033dd5 menace  # juicer: This is gonna hella burn.
+5e2fa94e desperate  # donut: Hold on, Carl!
+5ef0365a tender  # juicer: Proud of you, bro. You fought through the pain.
+cb51ba4f mock  # sys: Heal Critter: no valid target. You just wasted a
+f0ce3a28 tense/wry | You test it  # n: She drank mana moments ago. A second potion too 
+56ac1d0f desperate  # carl: Stay with me. You got him. You saved my life.
+9ad97979 melodrama  # donut: I have made the ultimate sacrifice, Carl. I feel
+db2a17a4 melodrama  # donut: I see the light. This mortal coil is shed.
+da8c975d deadpan  # carl: Your health bar is full. Get up and help me loot
+
+# chapter 25
+8cac26c1 annoyed  # donut: Why bother hauling all this junk?
+a7da6c78 firm  # carl: If we can lift it, we take it.
+5d36a4ab narr  # n: Into the inventory it goes.
+a110ee9e amused  # n: Hundreds of pounds of iron, filed neatly under M
+bfaf1f4a narr  # n: The system sorts it all for you.
+bbc1e2df impressed  # mordecai: Three stars! A level nine boss, just the two of 
+d9700553 wry  # carl: He was a caricature. A gym bro stitched onto a l
+1a3aaa4f explain  # mordecai: Every season does that. The whole galaxy is stud
+f466c612 bossy/wry | Your fog  # mordecai: Notes: that barbell hit no harder than your fist
+e73fc505 haughty  # donut: I was born a cat and shall die a cat. Carl must 
+ 14dc7a4 deadpan  # carl: I'm staying human.
+f30e20bb explain  # mordecai: Puddle Jumper. Teleports her and up to three oth
+72737d48 grave  # mordecai: And keep her out of melee. With that Constitutio
+539b00b3 curious  # carl: The only stairs we've found sit behind a Borough
+8d0407b8 annoyed/sly | But tell me  # mordecai: Telling you in advance is cheating, and six agai
+54d7253d annoyed/explain | Think about  # mordecai: No. Think about how they died. The throat. The v
+b0931b1a proud  # mordecai: Exactly. Most creatures have one.
+760552dc explain  # mordecai: The Hoarder's was her mouth. Kill a bug halfway 
+e7175016 grave  # mordecai: You've never gone in truly blind. There will alw
+c1e6cf1f glee  # ach: Two Birds, One Corpse You killed two mobs using 
+64307072 glee  # ach: Ten-Ton Hoarder Over ten tons in storage.
+c4b8d605 eager  # carl: Bloodlust shuriken. Is that eight percent compou
+538ff8ef amused  # mordecai: Compounding. Fragile, though.
+a76c2428 curious  # carl: How do I spot a follower of Grull?
+d5338ac6 wry  # mordecai: Horse folk, centaurs, tikbalangs. Blue war paint
+dd3da55f grave/bitter | There are no gods  # mordecai: You worry these monsters are victims like you. D
+1a95fde2 impressed  # carl: Awesome.
+
+# chapter 26
+aa1330c5 tense  # carl: Ready?
+9e8400b0 deadpan  # brandon: No.
+2e227c32 somber  # n: Episode three snubbed you again. 2,552,085 crawl
+85f7fba3 alarm  # yolanda: Agatha, no!
+28713b39 fierce  # agatha: You ain't doing this without ol' Agatha!
+8eebeca0 angry  # brandon: You'll get us all killed!
+818bb647 amused  # agatha: I reckon the roly-poly's got that covered.
+5ccbef0c hype  # sys: B-B-B-Boss Battle! Main event time! ARE YOU READ
+eef1a91a horror  # brandon: What in the holy hell is that?
+1007301a haughty  # donut: "Human bodies." I feel terribly excluded.
+1cdd4ad0 shout  # carl: The walls are moving! Find solid ground with no 
+29e92d42 tense  # n: Bloodlust shuriken bolted between planks. Each h
+f370af16 action  # n: The ball shrieks past like a race car. It's spee
+cfe2961b shout  # imani: There! That square!
+f9b7f006 firm/shout | Agatha, sit  # carl: Just like we drilled. Agatha, sit in the middle!
+30745a7d outrage  # agatha: Thief! My cart!
+  be9b6a narr  # n: Five hours of work with Brandon and Chris, Meado
+265f45da tense  # n: With Agatha crammed inside there's no room for t
+7c2f8dc3 wistful  # n: You remember a moving truck that met a low bridg
+815417d5 firm  # carl: It fills the tunnel floor to ceiling. We don't s
+7a8b3def shout  # carl: Brace!
+49676d5d shout  # carl: Stab! Hit it through the roof!
+bd5ef06c mock  # card: Tuskling Knight, Level 4 Decadent aristocrats of
+21005aa6 joy  # carl: Didn't feel a thing in my hand. Yes!
+aaa9a76a dread  # n: Imani stands over a wounded Yolanda, swinging an
+ca7bb476 mock  # ach: Borough Boss! You walked into the lair of the se
+902f255b glee  # ach: Battlefield Construction! You built a structure 
+8a8b2cca creep  # ach: This Little Piggy Over five boss-fight kills wit
+642c8449 mock  # ach: Bully and a Thief! You took property from a lowe
+
+# chapter 27
+6cdcb07c hype  # sys: Winner!
+c20574a5 somber  # n: The last Tuskling, their level eight matriarch, 
+1776df73 angry  # agatha: Give it back!
+212acd16 weary  # carl: Here. You know you could keep all that in your i
+bc8bad31 explain  # yolanda: She never did the tutorial. She doesn't have one
+450f9151 hush  # n: Then how did Agatha reach level two?
+825b7737 mock  # card: Borough Field Guide Fear not, intrepid explorer.
+d6471c68 warm  # randall: You kids all right? We heard a bang. My, it stin
+46122a8a alarm  # yolanda: Randall, stay back!
+c872bf72 confused  # carl: Aliens in tuxedos. Tuxedos are ours. Why?
+80ad79ff amused/explain | Tiatha says  # brandon: We fought fire-breathing monkeys in lederhosen. 
+322129ff curious  # donut: Everything, right?
+a09eb9e6 firm  # carl: Everything.
+f9f280c4 curious  # carl: Next floor's a fresh start. Stick with them, or 
+d21a6eb0 tender  # donut: Oh, Carl. How do I know your answer before you d
+b5874166 warm  # donut: Then a compromise. We find them a safe place, ke
+72a6bb38 warm/smug | I'd abandon  # donut: We settle them somewhere safe, roam on our own, 
+5bbce25a annoyed  # carl: I am not becoming a cat.
+ 24992be wistful  # n: You light your last cigarette, then grind it out
+1581b3a1 curious  # carl: So who's Ferdinand?
+959c2173 defensive  # donut: No idea. Sounds dreadful. Where did Agatha go?
+458fdd71 tender/amused | She's a menace  # brandon: Thank you. Truly. Find Agatha if you can. She's 
+d1a5a86c mock  # ach: You Found Stairs! This barely counts. Your rewar
+b27ee3aa wonder  # n: Blue velvet, a fruit basket, a bowl of cat food,
+5209403c confused  # carl: What is this?
+47d34dc5 joy  # donut: Carl! Carl! It's happening!
+973f0140 chipper  # lexis: Hello, Carl and Your Majesty. I'm Lexis, associa
+
+# chapter 28
+1df20e02 explain  # lexis: You're in a production trailer on your planet's 
+9adfb8e7 eager  # donut: Makeup? Live or taped? Editorial or fluff? Shall
+b0d2ed6a explain/chipper | It's a private  # lexis: Taped, airing in hours. No makeup; you'll look f
+26fb48a5 wary  # carl: Private?
+886c6567 flustered/proud | Ours is from  # lexis: The main crawl belongs to the Syndicate and is p
+380e9d4a haughty  # donut: Thank you, Lexis. That will be all.
+f39f6229 warm/wistful | The apple  # n: A real banana. Your inventory won't take the res
+274f6ecf joy  # donut: Purrfect Treats! They did their homework.
+28fbc9bf wistful  # n: Moonlight on open water and real stars. The wind
+cc6f4b4b wary  # carl: Careful out there. These people aren't our frien
+2361a67b proud  # donut: Out there with the punching is your world. This 
+960380ea bossy  # donut: Don't be surly. You can be surly sometimes.
+657f604a urgent  # lexis: Go! Smile and wave!
+63d9c622 awe  # n: A nebula swirls behind the desk. The host is a w
+21c4c71f grand  # odette: Welcome! Your Majesty, a pleasure.
+242150e0 grand  # donut: The pleasure is ours. Are you all enjoying the s
+82186705 curious  # odette: The official program ignored you, but you two ar
+1abc1901 smug  # donut: Humans rule through thumbs. It's all about the t
+5c68236b curious  # odette: And you won?
+43e649a8 smug  # donut: What do you think?
+b3438f06 sly  # odette: Carl, I promised my audience I'd get you to say 
+9d788198 amused  # odette: He doesn't know! Roll the clips.
+ d0d83d8 joy  # odette: There it is!
+4b594f50 curious  # odette: In that Hoarder fight, what went through your mi
+  d88a57 haughty  # donut: Had he been in real danger I'd have stepped in, 
+40a08497 smug  # donut: And yet here we are, darling.
+9b1aafed mock  # odette: And the trousers, Carl? Our viewers voted you wo
+74d227cd wry@n  # card: WORST DRESSED The caption hangs over a freeze-fr
+39e2ab54 hype  # donut: Follow us. Favorite us. Whatever comes next, we 
+eeb9d501 proud/ominous | One taste  # n: Donut stands tall on her cushion, eyes blazing a
+2b9984b2 sigh  # carl: ...Goddamnit, Donut.
+
+# chapter 29
+2cdf909a firm  # odette: Great show. Give us five minutes, and warn me if
+c27d5440 impressed/mock | Lucia Mar  # odette: Pretending to forget the Juicer's name? I do tha
+f342dad6 disbelief  # carl: The head's a helmet? Is the rest fake too?
+6fd96376 amused  # odette: Everything you see is fake. That's show business
+ad439b8b shock  # n: She hauls herself out of the crab shell onto a h
+28998abb wistful  # odette: That costume was my armor when I reached the sta
+d9d3a977 tender  # odette: Ask Mordecai to look me up when this is over. I 
+d41a6a1f calm  # carl: We'll tell him.
+56fb1e0d hush  # odette: Now some advice, and not a word of it back insid
+de30c25c eager/firm | Donut, stay  # odette: Your numbers are about to explode. Donut, stay a
+7851f2d1 haughty  # donut: I wouldn't dream of changing.
+91b1f850 firm/amused | And if you want  # odette: Carl, you have more leeway. Mordecai can't steer
+ fd428b9 grim  # carl: So loot isn't random.
+997d6b21 bitter/sly | It's a business  # odette: Never was. A Fiend Scythe took my legs on eleven
+7f84f5ae grave  # odette: Last thing. Never trust anyone until you know wh
+36fefa48 cold  # odette: He waits for the next Borant season, if Borant s
+a3482180 proud  # odette: Exactly. That's a motive you can rely on.
+5532f551 disgust  # donut: I own two hundred and thirty torches. It's obsce
+d223e5ae amused  # odette: And hissing at each one is why you keep getting 
+b50db846 amused  # n: Donut bats at the invisible wall where the proje
+16f2862c wry  # carl: Whatever you gave her is wearing off.
+e7a1a387 sly  # odette: A pinch of wisdom in the treats. Harmless. Every
+8d74c866 wary  # carl: Then what's your motive for helping us?
+ 46d6b1b sly/amused | Now go  # odette: My audience adores you. The longer you live, the
+
+# chapter 30
+4c1b178c grand  # sys: Floor Two.
+d9e13a1c melodrama  # donut: Nobody's following me yet!
+3a6f728e calm/wry | Cinderblock  # carl: It kicks in after the recap airs. Cinderblock wa
+d335af5a disgust  # donut: How dull. How am I to set the galaxy ablaze in t
+a51b3f89 eager  # donut: Oh! Northeast corner of the map. Stairs to floor
+60d0c8e9 glee/ominous | If you see  # card: Brindle Grub, Level 2 The janitors of floor two.
+23ee6922 amused  # card: Grub corpse Killed by Crawler Agatha. Flattened,
+9b3e678e firm  # carl: From now on we destroy every corpse we leave.
+a7f7106a disgust  # donut: My public will not enjoy watching me desecrate t
+f3436d72 glee  # card: Danger Dingo, Level 5 Mastiff-sized, sabre-fange
+13b8c544 shout  # donut: DIE!
+77133823 amused  # carl: Not a dog person, then.
+9080a3ba cold  # donut: Cocker spaniels deserve desecration.
+a0dc4227 pain/confused | Why aren't  # carl: Floating brains. My head is splitting. Why aren'
+d86a96a6 smug/urgent | Safe room  # donut: Superior intellect, obviously. Safe room's just 
+97ad577f narr  # n: A cavernous storm shelter with French signs and 
+98b5583c formal  # sys: Cheat Code Potion consumed. Pugilism +3. Pugilis
+6ebafeac hopeful/sarc | a pedicure  # carl: And the platinum prize is... a pedicure kit. Of 
+e02507cd creep  # card: Enchanted Pedicure Kit of the Sylph Barefoot onl
+1917969d joy  # donut: I've joined the Dungeon Book of the Floor Club! 
+93a5b77c disgust  # donut: Ew. What a ghastly spell.
+5f1b87d4 sigh  # carl: Read first, then learn. What is it?
+f9e48f72 disgust  # donut: Second Chance. Ten mana to raise a weaker monste
+b9668b12 sly  # carl: Picture raising a dingo to kill another dingo. T
+2bf75a76 glee  # donut: This is the best spell ever.
+
+# chapter 31
+e297975a grave/somber | Seven hundred  # n: Floor one collapses. The counter drops to 1,292,
+ae1ca3db tender  # elle: Thank you, honey. Could you put on that courtroo
+14a94739 tender  # carl: I don't think it's on anymore, Mrs. McGibbons.
+9d7952ae outrage  # brandon: Six days? Tiatha promised ten.
+848bdf31 firm  # brandon: After everyone rests, we're taking the residents
+6d473f38 warm  # carl: We'll scout and clear the route. Get anything go
+bc4a0c87 talk  # brandon: Magic boomerang. Chris got some book club thing,
+583a87f9 eager  # donut: Hush, everyone! The good part!
+61b4e8cb hype  # host: Le Mouvement, down from 150 soldiers to 80, with
+76e5a15f hype  # host: Lucia Mar clears another nest!
+c5e90a5d awe/action | The Speedbump  # n: Then, for fifteen seconds, it's you. The Speedbu
+a2fc3135 worried  # yolanda: They left Agatha's picture out. Is she dead?
+31021fd2 grave  # chris: There's more. She was cut from the footage. She 
+9207aa49 joy  # donut: Two shows in one day, Carl!
+5b558857 annoyed  # carl: Stop playing to the camera. It'll get us killed.
+5c3bd141 chipper  # ann: Welcome to floor two. Survivors are below projec
+b5a416dc chipper  # ann: Follows and favorites are now live. Each crawler
+9f83e702 chipper/hype | Kill, kill  # ann: Finally: any human-born crawler who relieves the
+c2433d6b amused  # brandon: Yolanda, you'd better tell Jack to quit going in
+b3524dba sigh  # yolanda: I have a few pads left. I'll see he wears one.
+7d769f0e annoyed  # imani: Cutting the clock because too few survived makes
+be1e9db7 grim  # carl: It's like they want us gone faster.
+fd60aa86 joy  # donut: Carl! A follower! My first follower! A view!
+fa5849df deadpan  # carl: Who is watching you right now.
+b7ebebbe stilted  # donut: Quite the battle today. Don't you think. Carl.
+
+# chapter 32
+24580808 wry  # n: Sixty-nine billion views overnight. Donut has tw
+5ffeefe9 amused  # n: Your toenails gleam. Imani, of all people, patie
+5e4eaccb mock  # card: Clurichaun Rev-Up Consultant, Level 3 Sniffling 
+e88107f2 disgust  # donut: This is deeply unpleasant. I don't like it, Carl
+6c36dacb disgust  # donut: Each one carries a jug of something called toile
+186378d2 narr/wistful | Your father  # n: You try a slingshot. Your father once broke your
+6422dcd8 hype/mock@n | Inside,  # card: Rev-Up pamphlet "Be your own boss! Move down a f
+879ce515 hopeful  # donut: Could we be consultants? It says we seize our ow
+353d6785 deadpan  # carl: It's a pyramid scheme. Like when Bea tried selli
+9dab7f27 defensive  # donut: It says right here it isn't a pyramid.
+7ceab1ef sly  # carl: Or we just take their stock.
+25db2cee smug  # donut: Simpler. No seed investment.
+9fd89b91 glee  # sys: You have been infected with the Taint. You canno
+4e47bea1 weary  # carl: No more getting close to these guys.
+c7f231cb explain/sly | One sip  # card: Rev-Up Moonshine Accelerant brewed from grub sli
+5b6c5511 sly  # carl: Don't suppose you have any spare torches?
+7e086710 mock  # card: Carl's Jug O' Boom Devised by an unstable, trous
+f658a7c5 joy  # donut: They named it after you!
+b2dd0dc9 impressed  # donut: Would you look at that!
+2a15bf6f impressed  # carl: That's pretty damn cool.
+bb572c74 hush  # n: A pipe runs from the boss chamber into a filthy 
+d863be25 sly  # card: Laminak Rev-Up Consultant Elite, Level 6 They do
+4f2f79c6 hush  # carl: No fire in there or we lose the stock. Can you P
+6160e512 smug  # donut: Easily.
+b472b89a sly  # carl: Then here's the plan.
+
+# chapter 33
+5ce1db54 hush  # carl: Twenty mana and a five-hour cooldown. Once you'r
+6e56c5ff fierce  # donut: Let's do this.
+ 189648d bossy  # caroline: Back to work! This is a client, not an enemy!
+ab8dc580 shout  # chat: CARL ONLY THE TWO FAIRIES TURNED WHITE.
+ f83c325 hush  # cchat: Then go to plan B.
+ff531596 shout  # chat: IT IS CALLED PLAN PIED PIPER.
+32f171e0 melodrama  # donut: Simply dreadful. Your whole sales team, slaughte
+e6eb1c64 confused  # caroline: The kobolds? We get along fine with the kobolds.
+3ae73700 sly  # donut: Come and see. All of you.
+a686ebae shout  # caroline: Everybody, we're taking a break!
+e04927ef dopey  # clurichaun: A... what?
+c817e08e hush  # cchat: In place.
+5a12df58 shout  # chat: WE ARE COMING.
+c6c49b6c chipper  # donut: Carl, meet Caroline and Max.
+c0aa836f outrage  # max: What have you done to our product?
+ed1c19f4 cold  # carl: Let me show you.
+822fc81b action  # n: Blue fire rolls across the room. Donut plucks Ca
+f7db0d6d panic  # laminak: Not fair! We were going to move down to the thir
+72f42618 sigh/smug | My first solo  # donut: Must I do everything? My first solo mission. I c
+ef6cc0e6 grave  # n: "We were going to move down." Remember who the r
+37dc06b6 defiant  # carl: You will not break me.
+7b7b287f curious  # donut: Hm?
+221306f8 flat  # carl: Nothing.
+589f2570 narr  # n: Sixty full jugs and eighty empties.
+4791e7aa narr  # n: Into storage, along with another table.
+fcbd4a06 wry  # n: Wooden letters spell "Live, Laugh, Love." You de
+e41fc784 formal  # card: Rev-Up Immunity Smoothie Blend Rev-Up moonshine 
+c5d5794a uneasy  # carl: No wonder they discontinued it. This is all setu
+5d0ed136 shock  # carl: This isn't even the boss room!
+d5ddc8aa mock  # ach: Wait, Bosses Can Leave Their Rooms? Welcome to f
+
+# chapter 34
+8a5d25d9 panic  # donut: Carl, it's enormous!
+b3b51d30 shout  # carl: Keep them off me! I have to make a smoothie!
+510a3a35 frantic  # donut: Carl, what on earth are you doing?
+b7d26e3e frantic  # carl: A splash of moonshine, a dash of fairy essence, 
+76acd3eb wry  # n: It tastes like something died in a swamp. Twice.
+c13f2e76 giddy/confused | Why am I  # carl: Death measles. Ha. That's funny. Why am I laughi
+ 4764d73 fierce  # donut: Sixteen mana! Now twelve! Perish, you fiends!
+979cda31 formal  # sys: Vigorous Measles! Infection negated by immunity.
+24939d3a tender/talk | Less than  # donut: If we die, know that I love you, Carl. Less than
+8f427c28 shout  # carl: Focus, Donut!
+bc9d5a90 urgent  # carl: Tell him to carry this jug over his head into th
+ 6ad5af4 frantic  # donut: I thought you said a blast in here would be too 
+86c33b00 wry/tender | I think you  # carl: Probably is. I think you'll be fine. Go back to 
+87d910e0 desperate  # donut: No! I lied before. I won't be fine alone. I need
+
+# chapter 35
+34170dc4 somber  # n: Deaf, blind, broken. Alive.
+a11a316c shout  # chat: STAND UP. THE ROOM IS ON FIRE. WE KILLED THE BOS
+1586d596 pain  # carl: Can't. My legs are gone.
+a2227ae2 strain  # chat: CARL YOU NEED TO WORK ON YOUR CARDIO. YOU ARE HE
+53d2260f tender  # carl: You saved me again.
+181fb542 smug  # donut: It's what I do.
+5b480a24 eager  # chat: I WON'T SAY THIS ALOUD BUT OUR VIEWS WENT WAY UP
+efc03ef1 impressed/hush | Indestructible  # carl: That pedicure kit saved my feet. And the alchemy
+fd345c03 disgust  # donut: It smells like the time you microwaved my dinner
+1978c238 amused  # carl: I was drunk. And you loved it.
+73ce84f6 narr/wry | The writers  # n: A twenty-foot bulk plumbed into a small still, b
+79ea4fc6 wary/urgent | And fifty  # carl: Something tells me we'll meet her again. And fif
+694ccbff outrage  # mordecai: She wants ME to seek HER out? I'd sooner rot in 
+bc6da8be deadpan  # donut: So that's a no.
+e09eb60d ominous  # card: Mordecai, Bugaboo, Level 50 A hulking, neckless 
+479869a9 grave  # mordecai: Floor three crawls with these. Stay out of alley
+ 8ee58ef curious  # carl: At night?
+cce6a29b cold  # mordecai: Can't discuss that.
+76648e53 bitter/firm | Still, take  # mordecai: Odette serves Odette. She'll help you right up u
+f7a2bb8d cold  # mordecai: First time I've seen the minimum. They gave thei
+b1d24e74 grave  # mordecai: Someone's coming to speak with you. Do not upset
+5bfdc1af wary  # carl: Can viewers see in here?
+65a10c8c explain  # mordecai: You, yes. Me, only those with press passes, like
+654bc3ea curious  # carl: Who's Damien?
+d1db4037 alarm/nervous | ...A fairy  # mordecai: Who said that name? ...A fairy. Of course. He's 
+a4949a91 curious  # carl: And Agatha being edited out?
+ db31e3f wry  # mordecai: Tidying the narrative, probably.
+4687c27c glee  # ach: Dungeonpreneur You invented a stackable device. 
+188c16c3 disbelief  # carl: Really? Seriously?
+b542faa8 amused/impressed | Oh.  # mordecai: Ha! Oh. That's actually excellent.
+c553c058 eager  # mordecai: Protective Shell. Saved my hide more than once. 
+6c8fc0d1 formal@herald  # sys: Warning. Weapons are forbidden in the presence o
+d0a0f5d6 ominous  # n: A small figure in a water-filled helmet stands i
+
+# chapter 36
+82dc6d81 uneasy  # n: Every menu vanishes. The Kua-Tin barely reaches 
+cead2f01 cold  # card: Zev, Borant Assistant Communications Representat
+ 7702c4a chipper  # zev: Mordecai. Lovely to meet in person at last.
+ 918e075 curious  # mordecai: A full water suit? I haven't seen one in centuri
+3a21127d nervous  # zev: I'm told the armor is unmatched. Twelve Site Pre
+6f275c0a curious  # mordecai: Can you walk in it?
+a2183cb6 sheepish  # zev: Not really. It's my first time in a dungeon.
+9254b413 amused  # zev: Other companies send holograms. Borant prefers a
+8b558af8 eager  # donut: Are you our agent? Do you book us gigs?
+dc7cb57c chipper  # zev: I am. Two dozen interview requests after one bos
+937679e5 amused  # zev: Within reason. I adore the enthusiasm.
+c42c7f4c formal  # zev: You may decline a given show, but you must pick 
+accdead3 chipper  # zev: I've booked a lighter round-table show for a new
+eb84ed5c confused  # carl: Minus what?
+13154040 chipper  # zev: Six hours before the recap after next. Do try to
+63389d64 angry  # carl: Enough! We're fighting for our lives. I'll smile
+25538c51 tense  # n: Mordecai freezes. Donut presses her head to Carl
+693efeeb sad/tender | Believe it or not  # zev: Look. I know. Nobody here is a fool. My boss bel
+ 96d8379 eager  # donut: This is exactly like the hotel breakup in Gossip
+a687db36 amused  # n: Carl laughs until he can't breathe.
+728c0bc8 joy  # zev: You've watched Gossip Girl? Fifteen solars out h
+c83de025 angry  # mordecai: That was reckless. She's the lowest admin there 
+49beac4f curious  # carl: What's the Party?
+bc8f9be7 grim/curious | She isn't  # mordecai: The Bloom. Ultra-nationalists who seized the Kua
+ee11c87f explain/grim | The Syndicate has  # mordecai: Borant can't collect its earnings until the seas
+4224dfa1 grim  # carl: So they're trying to kill us.
+c46e6f6e deadpan  # mordecai: Extra hard.
+e7f1f22b eager  # zev: Tell me you've seen Riverdale.
+3c7e010f amused  # carl: Nope. You two will be up all night.
+1e7f15c9 ominous  # n: Something heavy is pressed against the other sid
+dde9b4b9 alarm  # carl: Why has the whole map changed color?
+
+# chapter 37
+a2151dfb shout  # mordecai: Out! Get out of my room!
+9345512a frantic  # carl: Why aren't they being teleported away?
+4934f409 urgent  # mordecai: They won't be until they attack. They're being s
+21000451 frantic/grim | You've hit  # mordecai: One to fifteen grubs per corpse. Seven hundred a
+fecde467 bitter  # carl: We were set up.
+5ec7b67f firm  # mordecai: It keeps crawlers from camping. Keep moving.
+b08c92b4 urgent  # cchat: Brandon, get your people moving to the stairs. W
+efc0f0ed proud  # brandon: Ten-four. Wait till you see what we built.
+a63c0ead firm/wry | At least  # carl: Come on, Donut. At least they're all level two.
+ 94389cc sigh  # donut: This is taking forever.
+c9c2517b outrage  # chat: CARL PEOPLE ARE BORED. MY FOLLOWERS HAVE NOT MOV
+a1cacb0e sarc  # cchat: Relax. Something awful is bound to happen any se
+d14b8e25 awe  # n: At the main hall the grubs simply stop and settl
+e75bbcd2 proud  # brandon: Easier to steer than it looks. Spare wheelchair 
+ec86df46 curious  # carl: Where'd you find that chain?
+ca0a3f58 proud  # brandon: Imani's scroll. Yog's Special Chain. Up to a tho
+88a981fd impressed  # carl: You've got a new star.
+33518b90 warm  # brandon: Mind Horrors. Their boss was a giant blimp in a 
+47ad5422 tender/sly | If you'd been  # elle: Hi, Carl. Reminds me of the tunnel of love. Barr
+4366baa6 flustered  # carl: Uh. Thank you?
+2a2a9926 mock  # donut: A goblin shaman and now a ninety-nine-year-old. 
+f03b99bd tender  # elle: Oh, hello, pretty kitty.
+f649e333 eager  # jack: Bring that kitty over here!
+5e6c9935 bossy  # yolanda: Behave, Jack.
+ca91af80 tender  # brandon: Carl, thank you. You're hurting your own chances
+9ab66851 grave  # carl: The day we stop helping each other is the day we
+98d4a11c chipper  # zchat: Carl, that was perfect. Once more, without the c
+5ba5f1a0 outrage  # cchat: Are you serious? No. Have you been watching this
+81a3a309 chipper/panic | Oh no.  # zchat: You and my other clients. Saving the elderly tes
+2a207f1a desperate  # yolanda: Jack! Jack, no!
+3a74260f dread  # n: Jack is on his feet, Bengals cap askew, relievin
+
+# chapter 38
+1b29c353 shout  # brandon: Safe room! A hundred feet! Go, go, go!
+e31eea1c action  # n: The train lurches away and Randall tumbles off. 
+25fb3462 glee  # card: Rage Elemental, Level 93 If you're reading this,
+a8ab637b shock  # carl: It heals itself instantly!
+f16999dd sad  # n: Yolanda Martinez. A nurse all her life, sixty-ho
+6a38751b sad  # n: Terrified like everyone else, she stood her grou
+77310cd2 shout  # carl: It's coming straight through the fog!
+b93d5fd1 joy/shout | Twenty seconds  # carl: It worked! Its claws can't pass. Twenty seconds.
+9fc8286d hype  # sys: Reverse Gravity!
+fcc8ffe6 action/alarm | Ahead,  # n: You fall upward and slam into the ceiling. Donut
+6e7fa2b9 tender  # carl: I've got you. Drink this.
+5102a968 shout  # donut: Careful, Carl! The spell ends here!
+1ca27687 shout  # carl: Grab the wheelchairs and get inside!
+f53ba895 despair  # imani: Yolanda! YOLANDA!
+8f1db564 action  # n: The claws miss by inches, just like the murder d
+3c8fa030 narr/sad | Residents weep  # n: A greasy chicken joint called Big Shot Chicken. 
+4e6d4814 despair  # brandon: Damn you, Jack. We told him.
+fbd6fc39 somber/wistful | For a moment  # n: Remaining crawlers: 1,033,992. For a moment Carl
+2bbc1540 tender/sad | Jack was  # elle: You saved me. Thank you. Jack was always a jerk.
+4a6276ca worried  # donut: Do you think it'll go away?
+
+# chapter 39
+410e7e6b hype  # host: Trapped! Meadow Lark and the Royal Court of Prin
+7bd6cb7c despair  # imani: I can't watch this.
+6492316c amused/tense | Outside,  # n: The Bopca, Qwist, keeps brushing Donut long afte
+ f36a63a grim  # n: Carl's first plan needs Protective Shell, anothe
+2745bca3 mock  # ach: What Goes Up... You survived Reverse Gravity. Al
+d040e464 mock  # ach: Like a Moth to the Flame You hurt a mob more tha
+f3ead0e4 hype/mock | Or split  # card: Dungeon Gold Rush! Donut's six-spot scratch tick
+d5b41ecc firm  # carl: Don't use that until we've talked.
+a895d881 eager  # donut: Or I win five thousand coins. Why so gloomy, Car
+430abb83 glee  # card: Fireball or Custard? Five spots. Each one hits t
+b7a10155 joy  # donut: I love custard! Qwist, custard.
+f332f0e4 warm  # qwist: At once, Princess.
+bde64f45 hype  # host: Le Mouvement is out of ammunition and swinging r
+c8ee02ce ominous  # host: Lucia Mar now wears four player-killer skulls. H
+25be7f48 hype  # host: Hekla of Iceland and Brynhild's Daughters carve 
+330f1644 impressed  # donut: She's marvelous. We should join them.
+8ed0294f deadpan  # carl: I doubt I'd be welcome.
+ 9ff4889 narr/impressed | The elemental loses  # n: The show pauses on the Jug O' Boom recipe, then 
+a40e6840 deadpan  # chris: Well. That was something.
+f6658203 tender  # n: Imani hugs Chris, laughing and crying at once.
+4ceee8ab chipper/wry | Grub numbers  # ann: Hello, crawlers! The restroom penalty was a hit 
+d5df2325 chipper/hype | Kill, kill  # ann: Too many of you hid in safe rooms at collapse. F
+ 5bfa203 shout  # chat: OUR VIEWS! CARL, OUR VIEWS!
+83aa88ec grim  # n: The elemental tears through the arriving grubs, 
+e4f86243 ominous@n  # card: Grub, Pupa Stage Fifteen of them, a quarter mile
+e019e819 curious  # carl: Fire stuns it. And Rory told me something back o
+1e98e265 urgent  # cchat: Change of plan. We can't wait for the shield.
+bd29e036 confused  # brandon: What are you doing?
+ce55a044 firm  # carl: I need your help.
+
+# chapter 40
+  f9c40b calm  # chris: It'll hold. Trust us.
+e68b0078 amused  # brandon: MOAB is a mouthful. Call it the Bomb Chicken.
+62fdd0ce deadpan  # carl: Too late. It's painted on.
+eed660e2 tense  # n: In a safe room, dynamite reads "Inert." Its stab
+e1f4824c worried  # brandon: Will it kill that thing?
+a553b985 deadpan/sly | It's only part  # carl: A level 93? No chance. It's only part of the pla
+2357f9d8 curious  # imani: Why not just open the door? Mobs that attack in 
+7e87025a action  # n: A claw rakes at your face. Thwum. Gone.
+4ffd04f7 urgent/sly | It ignores  # carl: It's already racing back. Ninety seconds at most
+6453a483 smug  # donut: I prefer Bomb Chicken too.
+5a39c333 joy  # chat: I JUST HIT ONE TRILLION VIEWS, CARL. ONE TRILLIO
+8e427a95 deadpan  # carl: Focus, Donut.
+2b2c5894 shout  # imani: Three. Two. One!
+df8fd5e9 shout  # donut: Here it comes! Go, go, go!
+ab2e2c0b shout  # carl: Fire the first baby!
+1a1c9ecf glee  # donut: Bombs away!
+8ffaeb31 action  # n: Baby Uno rolls down the ramp on its back-weighte
+69fd7178 shout  # carl: Drop the bola!
+92acdc2f action  # n: Imani's weighted chain snakes across the hall an
+cc82d093 mock  # card: Cow-Tailed Brindle Grub, Level 3 The last stage 
+2701d8bc glee  # donut: Burn, baby, burn!
+ac5b43bb action  # n: Reverse Gravity clips the trailer. A bomb bursts
+9c732d14 shout  # carl: Shredder, wait a beat, then another boom!
+1bf96db1 dread  # n: Half-formed hornet things spill from the split p
+d061bd5c alarm  # sys: Goblin Copper Chopper: Boiler Breach Imminent.
+b5033fd1 frantic  # donut: I thought we were going to the other safe room!
+87805032 shout  # carl: Oil slick! Then jump!
+c33ea4e2 outrage  # donut: Jump? Are you mad?
+2e6b2e93 sigh/shout | Do it!  # carl: Goddamnit, Donut. Do it!
+36e2df83 action  # n: The chopper and its trailer sail into the glowin
+1e2e92cf urgent  # carl: Get Puddle Jumper ready. Aim for the far end of 
+7644b473 frantic  # donut: It's a ten-second cast!
+341ae395 shout  # carl: Cast now!
+f8f6ff34 panic  # donut: It's coming!
+1cab9002 dread  # n: Chain still trailing from one leg, its health in
+f9f53664 tender  # carl: Stay with me.
+c0df3321 outrage  # donut: No experience? Carl, you broke the game!
+9897ac7b proud  # carl: We didn't kill it. The dungeon did. Rory told us
+dbe0b4b9 urgent  # cchat: Brandon. Bring everyone to the stairs now. The w
+
+# chapter 41
+b317aab4 weary  # carl: With the chopper gone, we're walking from here o
+3bd9b84a amused  # brandon: Didn't need directions. We followed the scorch m
+d06642f1 warm  # carl: I'm sure. Grab anything of mine you find down th
+91c53a1a tender  # brandon: You two look after yourselves.
+b5f56fcc confused  # elle: Barry? Where are we?
+29d79f6e tender  # carl: It's Carl. You're going down to the next floor. 
+dfc3a176 sad  # elle: We should have had children, Barry. I wish I had
+3968ab85 tender  # carl: It's okay. It's going to be okay.
+45b6c10b bitter  # n: The same words his mother said the day she left.
+b16adb72 confused  # elle: I think I've had too much to drink. This cat kee
+6b30e31f sad  # donut: Will we see them again?
+93d52b89 sad  # carl: I don't know.
+9f2244ec mock/ominous | It's their mounts  # card: Kobold Rider, Level 5 Nearly identical to a chih
+5b2e2db5 horror  # donut: Dogs riding dogs. I've had nightmares about this
+afdcc6e2 smug/curious | Oh, and  # donut: I believe I get bonus damage against canines. Oh
+696cbabe confused  # carl: That's odd. I don't have one.
+40f8eb94 deadpan  # card: Mana Toast Toast. Refills mana. That's all. Go a
+fb553e1f narr/uneasy | Someone has  # n: A stripped industrial kitchen. Someone has taken
+42a550aa cold  # mchat: Crawlers Carl and Princess Donut. Transport to y
+9d3a05b2 shout  # chat: WHO ARE YOU? WHERE IS ZEV?
+bcad168e cold  # mchat: Your associate is in time-out until tomorrow. I 
+c08aac30 angry  # cchat: We were promised the right to refuse.
+505bce2c mock  # mchat: You appear to believe you have a say, crawler.
+edd9980a panic  # donut: I'm not ready! Brush me, quickly!
+ 71aa01d wistful  # n: Bea once taught you how to do this. It took mont
+e7297edf mock  # ach: Grease Monkey! You built and deployed a wheeled 
+f43f7a74 mock  # ach: You Call That a Trap? Something you left lying a
+94cd7ce7 narr@n  # card: Proximity Trigger A dime-sized black box on a wi
+425a459f cold  # mchat: Transferring now.
+2162c953 flat  # mexx: I am Mexx-55. This rental trailer is leased toda
+d62b7ed2 outrage  # donut: No green room? No snacks? Who's the host?
+447d1681 flat  # mexx: The Maestro.
+f0a7ed7b read/sarc | Dumbest  # carl: Death Watch Extreme Dungeon Mayhem. Dumbest name
+5d439ad2 deadpan  # mexx: Wait until you see the show.
+
+# chapter 42
+bead8ceb nervous  # donut: I'm going to be sick on television, Carl.
+b0ebb54e wry  # carl: You used to throw up on my pillow all the time.
+c44af09e smug  # donut: That was on purpose.
+d72c6bc9 outrage  # carl: I knew it!
+c33121b1 tense  # n: A curved table, a three-trunked beast looping on
+58587680 action  # n: "Glurp! Glurp!" the crowd howls.
+e1db5629 grim  # carl: This isn't Odette's crowd. These are cruel kids.
+cdcb5de5 hush  # donut: As agreed. You look angry, I talk.
+a7d4b441 hype  # maestro: ...gonna love today's surprise guests! Nothing's
+a6e9b41d hype  # maestro: Six guests! Two losers, two VIPs, and two surpri
+c6eda52f dread  # n: On screen, four crawlers flee troglodytes. A pup
+f0fa0ec3 smug  # maestro: Li Jun and Zhang. We plucked you out of certain 
+ a97330f nervous  # lijun: We work in the same warehouse. All but my sister
+5a9affd6 mock  # maestro: Would you do anything to save her? Zhang, who do
+d28df4d2 angry  # carl: Enough. Come on, Donut.
+ae87ff65 cold  # producer: Back in your seat. We paid for you. Refuse and w
+e4e90f5e defiant  # carl: You don't have that authority.
+98e9a7b7 nervous  # donut: Carl, you'll get us in trouble.
+a605a621 cold  # mukta: Administrator Mukta. Participate or we will acce
+e2c04c63 cold  # mukta: They paid for your appearance. Nothing more.
+c5a62f9d cold  # mukta: They paid for your appearance. That can be arran
+3c7bedc6 firm  # carl: Put us on before that segment ends.
+7af052d6 worried  # donut: What are you doing?
+7a3e2e03 defiant  # carl: This time I do the talking.
+4256d198 mock  # maestro: Two points. Choose, or nobody gets saved.
+6790b331 defiant  # lijun: Then nobody. We die together.
+bee80dd8 sad  # zhang: No. Save Li Jun and Li Na.
+ 915bdd5 defiant  # lijun: We stand together.
+fc576b04 hype  # maestro: Change of plans, piglets! These two just broke t
+f0a1cd12 defiant  # carl: We want in. Spend their two points to send me an
+c711a41c flustered  # maestro: That's against the rules.
+a7ba5d4e wry  # n: The crowd glurps for Carl. The Maestro's face da
+259631fe angry  # maestro: You're not part of the game!
+ec3b4659 uneasy/sly | He doesn't need  # n: Two empty chairs wait for guests Carl must know.
+b1e077d6 menace  # maestro: Maybe I will drop you in there alone. Five Brind
+dd2d04ce amused  # n: The Maestro looks ready to cry with rage.
+7c77b6bb action  # n: The crowd chants louder.
+9f3ee1a9 urgent  # carl: Listen. Grab your sister and your friend and run
+ 13301e6 angry  # maestro: Nobody tells me what to do on my show!
+5c45c8e3 shout  # zhang: Grab your sister!
+d2a9dacd shout  # lijun: Run!
+108be852 action  # n: The vespas spit on the troglodytes, the lizards 
+147e1135 smug  # carl: Glurp on that.
+
+# chapter 43
+ 3de2888 worried  # donut: You frighten me when you're that angry.
+ccec3e1f sorry/uneasy | Those empty  # carl: I'm sorry. I'm only trying to rattle him. Those 
+ 80a5884 hopeful  # donut: Miss Beatrice? And Ferdinand?
+a1a22b95 menace  # maestro: This is my show. Learn your place. My family was
+a8da5f28 wary  # carl: Are you Blood Sultanate?
+a1fde427 outrage/smug | The Skull Clan  # maestro: Do I look like a Naga? The Skull Clan won six of
+c3bc6780 menace  # maestro: I'm on my way to your planet now. War Leader Mae
+41fd3f01 angry  # maestro: You think you could even...
+f12066d8 joy  # donut: That's how it's done!
+967abe9d mock  # maestro: Some piglets say you're the AI's pet. Any guess 
+5167bca6 cold  # carl: Hi, Frank. Hi, Maggie. Shame you never found the
+d22d0359 somber  # n: They entered with their daughter Yvette. Their g
+a84cc157 bitter  # n: Every word of Frank's story was false. Rebecca W
+1c3012f5 grim  # n: Their rewards: a stationary stealth field for Ma
+1e56a378 fear  # yvette: Mom?
+5b1f9fbc grim/sad | Maggie ends  # n: Yvette had been hiding in that safe room all alo
+a163b8f8 horror  # carl: She would have healed. Why?
+1cf1d624 angry  # maggie: You don't know anything. You didn't see the whol
+c7ecb2de action  # n: Maggie lunges with a glowing black dagger. It pa
+ 64d0aac mock  # maestro: Children, children.
+20836678 sad  # carl: I'm sorry about your kid. She deserved better. W
+1e0ddb8b menace  # maggie: I'll find you and watch you die. You and the cat
+950bf0dd cold  # donut: Leave me out of it. I'm not the one who turned o
+ e11ecd3 wry  # n: The Maestro fumbles through leading questions. V
+f75fe358 mock  # donut: I once watched a cocker spaniel chase its tail f
+704fe245 hype  # maestro: Parting gifts! This one's just for Carl. Sorry, 
+bf0d49b7 joy  # donut: Carl! You have boots!
+ac982df3 mock  # maestro: Socks are in there too!
+ d0e6807 sarc  # carl: Thanks! Perfect for lounging in a safe room. Hop
+41190b7c glee  # maestro: And for you two, a Legendary Skill Potion. Find 
+94c65abd eager  # maggie: Can I be the one to drink it?
+a2a36331 defiant  # carl: We won't be back on this show. But I'll see you 
+1f424c6a somber/ominous | and, for the first  # n: Frank stares at the floor. Maggie clutches the p
+
+# chapter 44
+81eb02e5 sad  # donut: Why did she kill her daughter? I don't understan
+d4065287 explain  # carl: Trap modules. We can't tinker with them until we
+81a4f791 disgust/eager | But did  # donut: He was awful. But did you hear? We broke the rec
+ 4e1563d worried  # donut: Carl? I heard what Mordecai told you. About leav
+f22a57bd calm  # carl: Let's reach the third floor first.
+6d52ab61 sad  # donut: Okay.
+d5e1950e grim  # donut: Le Mouvement found a City Boss, a giant see-thro
+45ac5b3c hype  # host: Lucia Mar smashes a Brindled Vespa behind her pe
+7f79bffb action/deadpan | EXPERIENCE  # n: The elemental's health nearly hits zero before i
+ae4c4a4a outrage  # donut: That isn't fair! We would have killed it!
+ 11e3a67 wry  # n: Imani pauses at the stairs and raises a middle f
+21127012 chipper  # ann: Halfway there! Guides may now discuss race and c
+4d0148c8 wry  # ann: Non-sapient mobs that fall into stairwells will 
+ 678c511 chipper/hype | Kill, kill  # ann: Brindled Vespa numbers are halved and their acid
+c86cccb1 formal  # sys: Admin Notice. A new tab is available in your int
+163fdbd9 formal  # card: Creator's Fee Carl's Jug O' Boom: 1 gold per kil
+5d88301a outrage  # carl: Twenty-five percent? Robbery.
+113ffe0f worried  # donut: Are we running from Maggie?
+dfb70cad firm  # carl: No. I'd rather be ready. First we take the local
+b76ea182 formal@herald  # sys: Warning. Weapons are forbidden in the presence o
+dc444a9a relieved  # donut: Zev! I was so worried!
+200f3251 weary/nervous | It was overturned  # zev: The AI suspended me for warning you early. It wa
+5ec3206e formal  # zev: Borant commends you for your respect. That show 
+19fc3998 explain  # zev: Of the Skull Empire, one of the oldest and large
+7aa0d733 explain  # zev: Floors three, six, nine and every third after ar
+f50af315 nervous  # zev: Mukta shouldn't have. But Borant may not refuse 
+ 4cbefd1 chipper/eager | Your feud  # zev: Gain a few levels, take a boss or two, and don't
+611d2267 confused  # carl: The what?
+d4bf47ff explain/sly | It's rather  # zev: A snick is a fan-made video edit. This one repla
+2eb9dd94 amused  # donut: They've set his tantrum to circus music! Inspire
+809feedd curious/chipper | Your appearance  # zev: Nobody knows who made it. Some think it's real. 
+bdc1a0f4 sarc  # carl: Great. Now an empire wants me dead.
+c62ac543 explain/chipper | No such thing  # zev: Other governments can't touch you before floor s
+76b31dbb amused/mock | He did  # donut: Pork Boy. I adore it, Carl. He did squeal a lot.
+b0262822 sigh  # carl: Goddamnit, Donut...
+
+# chapter 45
+87bc873b outrage  # chat: THIS MUSIC HURTS MY HEAD. WHY NOT SOMETHING GOOD
+ac1209e5 disbelief  # cchat: Oasis? Even Bea didn't listen to Oasis.
+98bb7be7 disgust  # chat: MISS BEATRICE LIKES COUNTRY. JUST AS BAD.
+1fcc7d41 wry  # cchat: That should have been my first clue.
+657485c7 somber  # n: A municipal dog pound with Portuguese signs. Bat
+7ea4ebdb eager  # chat: SHOULD WE KILL THEM? WE SHOULD PROBABLY KILL THE
+a37c470a hush  # cchat: Not yet. Look for the clues.
+ece25fd3 hush/relieved | You toss  # n: Between songs you hear cheering from beyond the 
+7323c190 outrage  # chat: CARL THAT IS MY FOOD. THIS IS A BETRAYAL MOST FO
+e5b909e2 sigh  # cchat: The viewers can't read this chat. Quit being dra
+409838bc narr  # n: Fourteen dingoes fed. Fourteen white dots.
+445d13f0 hype  # sys: Boss Battle! Another Neighborhood Boss lair. Gam
+3a4cc758 tense  # n: Time freezes with the jug in midair. At the cent
+9f1e55f7 glee/mock | You might want  # card: Ralph, Frenzied Gerbil, Level 11 Neighborhood Bo
+4491bb6f action  # n: A fist-sized ball of fur sails over your head. I
+3ff895d6 action  # n: A wounded kobold slaps a switch and every cage o
+9acef840 amused  # donut: I suspect this boss was put here for a very spec
+b253d6e8 action  # n: The one-eyed dingo snaps Ralph up in a single gu
+5b064482 deadpan  # donut: Well. That was anticlimactic.
+6e8a243e wary  # carl: The music's still playing. This isn't over.
+547ac1d4 amused/smug | As Miss  # donut: A small rodent and your shiny feet. As Miss Beat
+7698efe0 disbelief  # carl: Did she actually say that?
+a54839d0 chipper  # donut: She meant the rent, if that helps. You paid it.
+7b0cdf4e deadpan  # carl: That is the opposite of helping.
+81498cd1 sorry  # carl: Sorry, Ralph.
+
+# chapter 46
+93580813 dread  # n: The whole dungeon groans. The surviving dingoes 
+f340d1f8 narr  # n: Another neighborhood map. Fresh grubs already sp
+361192db formal  # card: Master Pen Key Opens one cage in the kobold pits
+4411d881 glee/mock | Reward:  # ach: I'll Take the Ceramic Dalmatian, Pat! You found 
+37614f29 glee/mock | There are no  # ach: Menagerie! A pet reward room. From vodka-sweatin
+9db6437a amused  # carl: Guess we're getting a pet.
+24c608e2 bossy  # donut: I pick. It said the prize was mine.
+f22d068b deadpan  # carl: It told us both that.
+2752be01 amused  # n: A long-beaked parrot, red-tagged and louder than
+12f8d502 amused  # n: A meatball on two legs with a mohawk. Beside it,
+cb2e78c7 curious  # carl: This one grows into a vespa. Could be useful.
+cca01d90 amused  # n: Seven inches of raw-looking chicken with stray p
+11ec2474 joy  # donut: If he's a boy I'll call him Mongo. If she's a gi
+  46ea6e disgust  # carl: It looks like dinner. Let's take the grub.
+965365c4 alarm  # sys: Warning: the cages close permanently in thirty s
+aa17acd3 desperate  # donut: Please, please, please! I'll never ask for anyth
+b80560cc grave  # carl: One key. One cage.
+ c7a4891 joy  # donut: Yes! Thank you, Carl!
+9e665674 outrage/tender | ...Thank  # donut: Carl. CARL. ...Thank you, Carl.
+12a9777b joy  # donut: It's a boy! Sorry about the dress, Mongo. We'll 
+5b2ee18e pain/angry | Bad!  # donut: Ow! Bad! Bad Mongo!
+b99b06a2 formal/mock | Good luck  # card: Male Mongoliensis, Level 1 Pet-class, unbonded. 
+9ea8ec6d sigh/annoyed | We should  # carl: Goddamnit, Donut. We should have taken the grub.
+ 959a452 smug  # donut: You can't put a bow tie on a grub. Mongo and I a
+914da842 deadpan  # n: Mongo shrieks at her.
+
+# chapter 47
+6a8c2197 joy/annoyed | And please  # zchat: The pet is playing wonderfully! And please stop 
+ 4380f02 annoyed  # mordecai: Don't ask me about that thing yet. Get rid of it
+63c00b50 glee/mock | That is the reward  # ach: Animal Whisperer You calmed a hostile beast and 
+c8c562f9 weary  # carl: Another Determine Value potion. Now I have a His
+dc2bb600 explain  # mordecai: Down the stairs you'll land right back here. Rac
+1bedeab2 explain  # mordecai: The classics, plus new Earth-specific ones. Pick
+a8fbc513 explain  # mordecai: The AI, not Borant, recommends based on your ski
+e768f106 explain/wistful | I nearly  # mordecai: Changeling Arcanist, then Fire Mage on floor six
+78f126f0 explain  # mordecai: Donut, your Enhanced Growth means you can't assi
+40f0f1ce alarm  # donut: Mongo!
+2b9b5a35 defensive  # carl: I stood too close. He tried to bite me.
+e8787424 angry  # donut: You scared him! Mongo!
+97f5a2fe alarm  # carl: Goddamnit, Donut, don't go out alone!
+e5dc6938 tender  # donut: It's all right. Mommy's here.
+3829c572 amused  # n: Mongo runs to her with open arms and bites her o
+79cba48c firm  # carl: The recap host called him a pack hunter. Show hi
+ec16a243 disgust/sigh | Motherhood  # donut: With my claws? Fine. Motherhood is exhausting.
+fb89850c tender  # donut: See, Mongo? Cut here and all the insides fall ou
+48c10191 joy  # donut: Good boy!
+24ff7895 narr  # n: Mongo's dot turns white.
+3876f065 urgent  # mordecai: Right track. But hurry. If he isn't bonded befor
+ba66dd7c explain/grave | Teach him  # mordecai: Pets stay level one until bonded, then grow fast
+3423b4ad glee  # card: Brindled Vespa, Level 8 The adult form of the Br
+2a98dfce shout  # donut: Sic 'em, Mongo!
+8a32bc6d dread  # n: A half-dead vespa snatches Mongo up toward its j
+e90a0edd shout  # donut: Put Mongo down!
+ 5a9bfa2 grand  # sys: Mongo the Mongoliensis, Level 1, pet of Princess
+eef1a5c2 joy  # donut: We did it! We tamed Mongo!
+911d0f14 amused  # n: Mongo hops for joy and bites her on the nose.
+fd86e704 wistful/defiant | You will not  # n: Donut teaches Mongo to pounce. You think of Mord
+439d855b ominous@n  # card: Valtay Corp items A Trans Tunnel 7C Orator Relay
+cc3d8d0e wary  # donut: Someone's coming. A blue dot.
+fc453178 curious  # carl: Agatha's cart. I stashed the whole thing during 
+51e1c367 gruff  # agatha: You ain't dead.
+10b72012 curious  # carl: Where have you been?
+f212db21 angry  # agatha: Don't touch me, cart thief!
+ce31310e urgent/sheepish | And about  # carl: I gave it back. Wait ten minutes or you'll lose 
+58d47aab hush  # n: Her eyes flash a warning. Stop.
+481e7fa9 sheepish  # carl: I could fix that squeaky wheel.
+60f73f45 sly  # agatha: No need, boy. Them critters know I'm here. Just 
+81bc1e09 worried/chipper | Happens all  # zchat: You two okay? Your feed dropped for a couple of 
+2af0da5c wistful  # n: Ten days ago your biggest worry was keeping a st
+6aa6d9e1 warm  # carl: Come on, Donut. Let's see what floor three is ab
+a1253050 eager  # donut: Will it be as exciting as the second?
+182717a7 sigh  # carl: God, I hope not.
+
+# chapter 48
+93db5da6 amused  # n: Lexis gave Mongo a bow tie for the taping. It la
+2a6f2739 amused  # odette: Death Watch Extreme Dungeon Mayhem has gone on h
+dce31f24 sarc  # donut: I'm shocked. Truly shocked.
+3a712d9a formal/sly | His family  # odette: King Rust of the Skull Empire has reached Earth 
+edfb9bdd action  # n: The whole audience shouts the nickname back.
+a34f0585 sly  # odette: Your thoughts, Carl? Many believe the video is r
+e7e9a199 amused  # carl: Whoever made that video has a better editor than
+2c9c53bb sly  # odette: Yet you did challenge him.
+bd01ed80 defiant  # carl: The offer stands. I hope I get to face him one o
+7f4d28c7 amused  # n: Someone yells "Glurp!" and soon the entire studi
+6c551b6a wry/impressed | Still, Mongo  # odette: That creature will get you killed. You should ha
+18989703 wry  # carl: I passed on your message. Mordecai wasn't thrill
+3cda68b8 sad  # odette: I saw. Tell him I'd welcome the chance to explai
+80e74ec5 firm  # odette: Whatever you pick, get pathfinding or advanced m
+23e4f6f3 alarm  # odette: Where did you hear that name? Be very careful.
+841439f3 hush  # odette: Careful who you ask that.
+67cb3180 hush  # odette: A corporate government with a fleet outside the 
+79e7f50f disgust  # odette: Parasites, usually in aquatic hosts. Their crawl
+ 6f5faeb wry  # odette: Level him quickly, once she can control him. Tho
+4811f4f4 curious  # carl: How big does he get?
+50bc63bb disbelief/amused | They seed  # odette: You don't know? They seed every human world with
+d2832695 horror  # carl: Oh, hell.
+c6dda186 hopeful  # donut: Carl, is it time?
+9d0241b6 hush/ominous | It will also  # odette: One last thing. There's a choice, usually hidden
+b479acbb glee/mock | Reward:  # ach: You Finished the Crawl! You made it through the 

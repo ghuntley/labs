@@ -1,0 +1,151 @@
+# 13 | Sheet AL102 | Sol 114–119 | Mars
+= Mail from Earth, a clogged reclaimer, and the quiet history of one panel of Hab canvas.
+
+## talk mail | Mail call | set=cabin look=chat sol=114 pov=watney
+> Five walks a day to the rover for email. Earth can reach Mars but not the last ten metres.
+L 146 narr | Years earlier, at Deyo Plastics, double shifts wove carbon fibre between polymer layers, folded it fourfold and cured it under resin.
+L 146 watney | NASA never stops talking. A whole room on Earth wants to tell the best botanist on this planet how to grow potatoes.
+L 147 watney | My old university says growing crops somewhere counts as colonizing it. Technically, I colonized Mars. Take that, Neil.
+L 148 jpl | Supply probe confirmed. Hohmann window next year, arrival about Sol 856, with food, spare life support and three radios.
+L 149 lewis | We're overjoyed you survived. As the one responsible, I wish I could do more. I'll buy you a beer on Earth.
+? 149 Reply to the commander.
++ Bad luck did this, not you. You made the right call. Get them home. I'll take that beer. | narr | Sent.
+- You owe me more than a beer. | narr | You don't believe that, and she needs to hear the truth.
+L 150 venkat | The Cubs finished last. Music files are too big for the link. Also, a committee is reviewing whether your stranding was avoidable.
+? 151 How do you answer the inquiry?
++ Leave me out of it. Blame Lewis and I'll refute it in public. | narr | You add a colourful postscript about the committee's families.
+~ I'll cooperate, on the record that it was nobody's fault. | narr | Diplomatic. Uncharacteristically so.
+N 147 Mom's letter | Read fifty times in a row. Entirely normal for a grown astronaut.
+N 147 A job on Ares 4 | The detachable lander will carry all seven to Schiaparelli, and they're already drafting your duties.
+N 148 Inspected and approved | Test squares cut from each sheet, edges hemmed and resealed, a final sign-off on a clipboard.
+N 149 Presupply 309 | Sheet AL102, sealed in argon with twelve other panels, flown high and smooth to California and packed over five weeks.
+
+## code morse1 | Backup channel | set=base look=day sol=114 pov=watney at=rocks mode=morse
+> If the old probe fails, you'll spell in stones for the satellites. Dots and dashes are easier than letters. Practise.
+W 147 OK | Short, clear, readable from orbit.
+W 147 ARES | One-way only. Hopefully never needed.
+E 147 A miserable way to talk. Still, it's a way.
+
+## build clog | Ten litres a day | set=hab look=day sol=118 pov=watney at=reclaimer
+> The reclaimer is rated for 20 L a day and manages 10. NASA has spent days on theories and forbids you to open it.
+B 153 Label every part | Disobey carefully | Each piece tagged and laid out in order against the schematic.
+B 154 Open the internal tubing | Look for the blockage | Packed with mineral scale.
+B 154 Clear the scale | Diagnose and clean | Water cycled through soil came back mineral-laden. The unit was built for urine and breath.
+B 154 Reassemble and test | Put it back | Full flow restored. It'll need doing again in a hundred sols or so.
+D Wait for committee approval | Five hours of deliberation produced "no".
+D Replace the electronics | Already ruled out, along with cooling, sensors and temperature.
+E 154 You report the fix. NASA's reply, paraphrased, is a single unkind word.
+N 150 Four hundred plants | Harvest in ten days. You'll store the crop outside, where near-vacuum and cold make a perfect freezer.
+N 151 251 days in transit | Presupply 309 aerobraked, parachuted, bounced in on airbags and then waited twenty-three months.
+N 152 Closed loop | To NASA a failing reclaimer is terror. To you it's Tuesday. The water has nowhere to go.
+N 153 Why they picked you | Ares crews are chosen for initiative. Taking orders from a faceless committee grates.
+N 152-153 First breath | Lewis and Beck assembled the Hab from three probes' worth of canvas. AL102 framed Airlock 1 and held pressure for a full hour without loss.
+
+## field chores2 | After the night blow | set=base look=day sol=119 pov=watney start=airlock1 o2=260 st=+dusty
+> A 50 km/h blow rattled the Hab overnight. Check the gear.
+T 155 look bench | Confirm Pathfinder survived | Decades out here. A little wind was never going to bother it.
+T 155 sweep solar | The traditional sweeping of the cells | Like shovelling snow in Chicago. Snowblowers cost money; you were free.
+T 155 look solar2 | Inspect the array | No damage.
+T 156 go airlock1 | Step back into Airlock 1 | Hundreds of cycles. The one nearest the rover charger, every time.
+N 154 Four millimetres | In the Sol 6 storm AL102 flexed against the rigid airlock ring until its fibres parted. The weak spot hid under a seal strip.
+N 155 Every cycle | Each pressurization tugs the weakened weave a little further.
+N 155 Chores ahead | A hoe to make and a shed for the potatoes, or the next storm carries the harvest off.
+
+## proc breach | Breach | set=base look=day sol=119 pov=watney at=airlock1 mode=pulse n=3 fx=breach diff=1
+> The airlock cycles down. The canvas stretches one last time.
+K Hold on | Impact | Consciousness
+X -dusty,-crops,-field,-pflive,+breach,+dead
+E 157 The airlock flew forty metres and tumbled fifteen more. Your faceplate is shattered. Through the rear window the Hab lies flat, and somewhere close by, air is hissing out.
+N 156 One tenth of a second | A tear under a millimetre ran a metre and raced around the seal until the airlock came free.
+N 157 Alone in a toppled box | Blood from a cut forehead, a phone-booth-sized prison, and a leak.
+
+# 14 | Four Minutes | Sol 119–122 | Mars
+= Trapped in a severed airlock with a broken helmet, Watney has to think his way across fifty metres.
+
+## talk tantrum | Audio log, Sol 119 | set=lock look=day sol=119 pov=watney
+> Let it out. Then get to work.
+L 158 watney | That's it. I'm done. Done with this airlock, this Hab, this entire planet!
+L 158 watney | …Right. Tantrum over. Now figure out how to live.
+? 159 Take stock. What still works in your favour?
++ The rover is probably intact, and I have the suit's patch kit and my toolbox. | watney | Leaky phone booth or roomy rover. Easy choice, if I can get there.
+- The Hab will be fine once I walk over. | watney | The Hab is a collapsed heap. Try again.
+N 158 Hissing | Either a leak or snakes. Either way, trouble.
+N 159 Wrong size | The patch kit handles holes up to eight centimetres. With the visor gone, your suit is pressurizing the whole airlock.
+
+## build smoke | Find the leak | set=lock look=day sol=119 pov=watney
+> You can hear it near your feet but can't see it. You need smoke, in a box built from things that don't burn.
+B 160 Shaved arm hair | Fuel | The only truly flammable material aboard.
+B 160 Raise suit oxygen to 40% | Oxidizer | Enough to help a flame, hopefully not enough for anything worse.
+B 160 Static from plastic to a metal tool | Spark | The suit runs too low a voltage and the airlock ran on Hab power.
+B 161 Shut off the suit and hold your breath | Still the air | Your breath and the suit's flow scattered the first tries.
+B 161 Move very slowly | Light it | A thin thread of smoke bends toward the floor and vanishes into a hairline crack.
+D Burn the suit wiring | You need that suit to walk out.
+D Use the patch kit now | Its resin sets in sixty seconds once opened. Save it for the helmet.
+
+## build tape | Duct tape, again | set=lock look=day sol=119 pov=watney
+> Nitrogen is down to 40%. Stop the leak without spending the resin.
+B 162 Lick a palm over it | First idea | Partial seal. Getting cold fast. No.
+B 162 Duct tape | Second idea | Pressure holds steady.
+B 162 Wait fifteen minutes | Verify | Still holding. Almost disappointing.
+D Freeze it shut with drinking water | You had a whole plan involving ice. Tape was quicker.
+
+## build sleeve | One-armed suit | set=lock look=day sol=119 pov=watney
+> Tape can't hold an atmosphere across a faceplate. The only pressure-rated material here is the suit itself.
+B 163 Cut off the left forearm | Harvest material | Below the elbow, with the canvas shears.
+B 163 Slit it into a rectangle | Shape the patch | Big enough to cover the visor opening.
+B 163 Clear the broken glass | Prepare the rim | No shards near your face.
+B 163 Resin around rim and stump | Sixty seconds, go | Spread with your fingers. Press the patch with both hands and clamp the seam under a knee.
+B 164 Count to 120 | Let it cure | Strong bond. Also, your hand is now glued to the helmet.
+B 164 Pry free with a screwdriver | Delicate extraction | No blood drawn. A win.
+D Tape over the visor | It would balloon and burst in seconds.
+
+## calc leak | How long will it last? | set=lock look=day sol=119 pov=watney
+> Overpressured to 1.2 atm, the patched suit dumps 285 ml of gas a minute. Read the tanks: 410 ml oxygen, 738 ml nitrogen.
+V gas | Usable gas | pick full=Original 3,000 ml:3000; n2=Nitrogen only:738; both=Oxygen plus nitrogen:1148; o2=Oxygen only:410 | |
+V rate | Leak rate | 200..400/5=200 | ml/min |
+O mins | Minutes outside | round(gas/rate*10)/10 | min
+G 165 gas==1148 | Count both remaining tanks
+G 165 rate==285 | Use the measured leak
+S gas=1148 rate=285
+E 165 About four minutes. The rover only buys time; you need a spare suit from inside the Hab.
+N 165 Choosing a suit | Johanssen's is too small and Lewis's is full of ice. Martinez's was by your bunk.
+N 166 Fifty metres | At 2 m/s the walk costs an eighth of your air.
+
+## proc roll | Roll the airlock | set=base look=dusk sol=119 pov=watney at=locksite mode=pulse n=10 diff=2 fx=roll
+> Plant your feet, launch at the top of the far wall, hit with your back. One face per success. One metre per face.
+K Launch | Timing | Distance rolled
+X +rolled
+E 167 All night, one success in ten tries, and a wrecked back. You're ten metres out. Debris blocks the rest.
+N 166 Physics of self-propulsion | Pushing off one wall into another only slides it. You have to be airborne when you strike high.
+N 167 The plan once more | Vent manually, cross to the Hab, find Martinez's suit, reach the rover.
+
+## field dash | Four minutes | set=base look=dawn sol=120 pov=watney start=locknear o2=150 onearm=1
+> Seeing through a rippled arm-camera feed on patched fabric. Go.
+T 168 go airlock1 | Skip across the debris to the tear | A ragged, enormous hole where the airlock was.
+T 168 go inhab | Wade in under the fallen canvas | One arm holding up the roof. Tables and bunks flung everywhere.
+T 168 work inhab2 | Pull at Martinez's suit | Pinned under a table held down by canvas. It won't come free one-handed.
+T 168 look inhab2 | Take his helmet and patch kit | Ears popping. Time to go.
+T 168 go rover2 | Run for the rover | The rover lock fills with sweet air just as the suit gives out.
+N 167 Arm camera | Meant for glancing at things without turning your whole body. Now it's your only window.
+N 169 Sleep | Pathfinder is dark but undamaged. You've been awake a day.
+
+## field salvage2 | A whole suit | set=base look=day sol=121 pov=watney start=rover2 o2=240
+> Resealed stump, borrowed helmet, half an hour of oxygen.
+T 170 work rover2 | Refill from the rover's external hoses | Slow refilling only works with a suit that holds pressure.
+T 170 fix inhab2 | Lever the table off with a pole | Martinez's suit slides free.
+T 170 haul inhab2>rover2*1 | Drag it back to the rover | Two trips, but you own a two-armed suit again.
+T 170 work rocks | Spell A-OK in stones | That should reassure Houston.
+T 170 look airlock1 | Survey the structure | Poles intact, frame sound. It can be patched.
+
+## calc stores | What the farm left | set=cabin look=day sol=122 pov=watney
+> The soil is sterile and even the tent crops froze. Count what's left. Rations last to Sol 400.
+V n | Potatoes per plant | 1..10/1=2 | | Your best estimate is five.
+V kcal | Calories each | 50..300/25=100 | kcal | Small tubers: about 150.
+O tot | Potatoes | 400*n |
+O days | Sols of potatoes | floor(tot*kcal/1500) | sols
+O until | Food lasts until sol | 400+days |
+G 171 n==5 && kcal==150 | Use a realistic estimate
+S n=5 kcal=150
+E 171 Two thousand potatoes, 200 sols. Food until Sol 600. The rescue probe arrives on Sol 856.
+R food=600
+N 171 Extinct | No plant and no soil bacterium survives on Mars for as long as you're here.

@@ -1,0 +1,77 @@
+# 12 | El Solitario | Part Four · May You Live in Interesting Times
+@about In the West Texas desert, grief gives way to discovery.
+
+## Serenity Lodge | set=lodge look=dawn music=desert at=start
+@cast barton near
+barton kind: Is there anything you need, Mister Rice?
+davy weary: Just Davy. I'm going for a long walk.
+N weary: The first week I slept most of every day. Then I started walking toward El Solitario, the loneliest country on the map.
+
+## The long walk | set=desert look=dawn music=desert at=start
+>mark at=w1,w2,w3 rec=1 | Hike out and record each stopping point
+@0.5 N think: The desert all looked alike. A bent mesquite branch. A rock with a hole in it. I learned to see the differences.
+<
+@do sfx slip
+N surprise: On the fifth day I twisted my ankle and went off a ledge.
+
+## Falling | set=desert look=day music=wonder at=ledge
+N confused: I landed in the library, standing still. But I'd been falling. Where did the speed go?
+>fall n=3 | Step off the ledge and jump before you land
+@0.4 davy nervous: One thousand. Come on, Davy.
+@0.8 N joy: Nothing! Not even a bump!
+<
+= The eighth rule | Jumping sheds all momentum. Davy always arrives standing still.
+
+## Letters | set=lodge look=dusk music=sad at=start
+>use at=table | Open your mail
+<
+N sad: A photograph of Mom, smiling. I tucked it into the mirror. And a letter from Millie.
+millie sad (reading a letter): I didn't really want you to go. But you frighten me, Davy. Write to me.
+davy bitter: My mother's name was Mary Niles. She was on the news. I've been busy.
+>carry item=note to=campus | Slide your answer under her door
+<
+millie grief (reading a letter): I had no idea. I'm so sorry. Why didn't you come to me?
+N nervous: When she rang my bell, I ran.
+
+## Line of sight | set=desert look=day music=drive at=start
+N cross: My ankle was throbbing. The nearest shade was thirty yards off. So I jumped halfway, and then the rest.
+N joy (sudden realization): Why am I walking at all?
+>climb n=5 | Hop straight up the ridge
+<
+N eager: With binoculars from Manhattan, I could go even farther.
+>climb n=4 far=1 | Use the binoculars to reach the summit
+<
+N awe: By lunch I stood on top of La Mota. El Solitario spread out below me like the surface of the moon.
+
+## Oases | set=oasis look=day music=hope at=start
+N awe: And in the middle of all that rock, a hidden spring.
+>gather items=t1,t2,t3,t4 | Clear away the litter
+@0.5 N joke: I may have robbed a bank, but I'm no litterbug.
+<
+>jump at=far | Cross to the far side
+<
+
+## The pit | set=pit look=day music=mystery at=rim
+N awe: A hundred feet down, a ring of still water around one green island. No way in or out.
+>jump at=island far=1 | Study the island and jump down
+<
+N think: Nobody else would ever find this place.
+
+## A house in the cliff | set=cliff look=dusk music=hope at=start
+N think: Then I found it. A deep shelf under an overhang, two hundred feet up a sheer wall.
+>fetch items=s1,s2,s3,s4 to=wall | Haul stone up and build a wall
+@0.5 N warm: Hard work was its own kind of escape. I mixed mortar to match the rock.
+<
+>fetch items=stove,window from=yard to=inside | Bring in a stove and windows
+<
+N wry: I left cash on the lumberyard counter for everything I took.
+davy sad (writing): Millie, I'm sorry. There's too much pain right now. I'll come back when I can.
+
+## The will | set=office look=day music=think at=start
+@cast leo desk
+leo surprise: David! I didn't see you come up the walk.
+leo kind: Your mother left you her savings and a home. It's honest money. Let me get you proper papers.
+leo wry: The New York matter seems to have quietly gone away.
+davy resolve: Then do it. And can you get me a passport?
+leo curious: Certainly. Where do you want to go?
+davy cold: Algeria.

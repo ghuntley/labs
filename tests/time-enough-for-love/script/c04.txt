@@ -1,0 +1,92 @@
+# 4 | Something New Under the Suns | The Executive Palace, New Rome · 4272
+@about Accept a fresh start, help Minerva hunt for one thing you have never done, and earn your supper as a marketplace storyteller.
+@narr justin
+@kind frame
+
+## A fresh start | set=clinic mood=bright music=frame me=laz body=lazOld
+@cast ira b
+laz calm: All right, Ira. Go ahead and fix me up. Can't go looking for something new on these old legs.
+ira joy: Minerva, record that. The Senior consents to full rejuvenation.
+minerva warm: Recorded, Ira. And may I say I am very glad, Lazarus.
+laz curious: Well now. Who's the lady in the ceiling?
+= Minerva | The computer that runs Secundus for Ira, who privately calls her his Little Nag. She is curious, courteous and, Lazarus suspects, far more awake than her builders intended.
+laz sly: If Ira's off to a new planet, Minerva ought to come too. Put a copy of her aboard my yacht.
+minerva hope: I would like that very much.
+
+## The cottage on the roof | set=garden mood=golden music=hearth me=laz
+@cast ira b
+@cast ishtar c
+@cast galahad d
+N story: Some months later a much spryer Lazarus moved into Ira's private cottage, in a garden on the roof of the Executive Palace.
+ishtar warm: Welcome to your new quarters. Try not to unplug anything.
+galahad joke: We hid the monitors in the flowerpots.
+ishtar cross: Galahad!
+>explore goal="Look over your new home"
+*Inspect the bookshelves | s1
+laz warm: Real paper books. Somebody here has taste.
+= The rooftop cottage | Four plain rooms, shelves of old bound books, a stream that widens into a pool, and two trees just far enough apart for a hammock.
+*Meet the tomcat | s2
+@do sfx meow
+ira wry: That is El Diablo. He believes he owns the roof.
+laz joke: He's welcome to it. I never argue with a cat.
+= Notebook: cats | In any contest of sheer stubbornness, bet on the cat.
+*Check on the hammock | s3 | opt
+laz warm: Two trees, just the right distance apart. Ira, you old schemer.
+*Talk to Minerva | end | last
+minerva calm: Lazarus, I have sorted every possible human experience into three hundred forty-one thousand categories.
+<
+
+## Three hundred thousand pigeonholes | set=garden mood=dusk music=wonder me=laz v=holo
+@cast ira b
+>play rite kind=tune skin=search n=3 goal="Help Minerva sift the unexplored categories"
+@0.1 minerva calm: More than half you have already done.
+@0.6 laz wry: Only half? I must be slipping.
+<
+>parley with=minerva temper=machine need=2 goal="Judge Minerva's suggestions"
+! minerva curious: I will note that as a maybe.
+? minerva calm: Exploring the inside of a star, in person.
++ yarn | wry: Been there. Andy Libby and I did that once. | minerva shock: That is not in the Archives.
+- deal | curious: How much does it pay?
+- plain | warm: Sounds lovely. Book it.
+? minerva calm: Living on the sea floor, rebuilt as something like a very large frog.
++ quip | joke: If I'm going to be a fish, make me the meanest shark in the ocean. | minerva warm: I shall strike the frog.
+- plain | calm: I always liked frogs.
+- mum | (Croak thoughtfully.)
+? minerva calm: Going over a great waterfall in a barrel.
++ plain | grave: Once it starts, you're just cargo. Give me odds a sharp man can improve. | minerva calm: Understood. Novelty with room for skill.
+- bluff | proud: Easy. Done it standing on my head.
+- deal | sly: Only with a cushion.
+<
+= The search for novelty | Minerva's index held 341,640 categories. Lazarus threw out anything merely fatal, including being lost in n-space. Danger, he said, is nothing new. He wanted even odds and a chance to use his head.
+ira curious: Is there any trade you have never worked?
+laz story: Farmer, lawyer, judge, doctor, politician. Once I even told stories for my supper.
+
+## The brass bowl | set=bazaar mood=golden music=tale me=laz body=lazRobe v=bowl
+@cast laz a lotus
+@cast merchant b
+@cast crowd c
+laz story: My ship had been seized, and foreigners couldn't work without a permit. So I sat in the market with a brass bowl.
+>parley with=crowd temper=crowd need=2 goal="Win coins from the market crowd"
+! crowd cross: Get on with it! We've heard that one!
+? crowd curious: Storyteller! What tale have you got for us today?
++ yarn | proud: Gather round, friends, and hear of the captain who outsailed a comet! | crowd joy: A comet! Go on!
+- plain | calm: It's an educational talk about tax law.
+- dodge | weary: Come back tomorrow.
+? crowd cross: And how does the captain escape the comet's tail?
++ deal | sly: A coin in the bowl, and you'll find out. | crowd joke: {laugh} Here, take two!
+- plain | calm: He turns left. The end.
+- mum | (Fold your arms and wait.)
+? merchant sly: A fine story. Perhaps you would tell one for the magistrate, free of charge?
++ dodge | warm: For the magistrate, my best. And my best takes a year to prepare. | merchant wry: You will go far here, stranger.
+- bluff | proud: The magistrate can pay double.
+- quip | cross: Does the magistrate work for free?
+<
+@do sfx coins
+laz story: I fixed machines for the Tinkers' Guild, told fortunes on the side, and worked my way up until I had a ship again.
+merchant angry: Stop him! That ship is impounded!
+>play trek course=alleys chase=1 len=240 goal="Run for your ship before the guards close the port"
+@0.1 laz joke: Should've charged more for that last horoscope!
+@0.6 laz urgent: There's my ship. Keep the engines warm!
+<
+laz proud: Lifted off with the inspector still touring the hold. I dropped him somewhere civilized. Eventually.
+= The Tinkers' Guild | On a world that had slid backward, knowing how to mend a circuit passed for wizardry. Lazarus repaired electronics, sold horoscopes, and left in a hurry.

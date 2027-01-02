@@ -1,0 +1,2 @@
+// Written by tests/the-hangover/bake/bake.py. Baked grids in assets/bake/, named place[.variant].look.
+export const BAKED = [ "aft-station.office", "casino.casino", "casino.flashback.casino", "corridor.villa_day", "elevator.lobby", "fri-home.home_day", "fri-service.office", "fri-study.la_interior", "hom-study.la_interior", "lobby.lobby", "mor-chapel.chapel_day", "mor-hospital.clinical", "villa.evening.villa_night", "villa.night.villa_night", "villa.wrecked.villa_wreck" ];

@@ -1,0 +1,77 @@
+# 2 | Déjà Vu | Book One | Eleven years earlier, a neuroscientist running out of money receives an impossible offer.
+
+== house | San Jose | October 22, 2007
+set home dawn
+music wonder
+play helena start
+talk
+! deja
+8 n:eerie/intimate and curious | Eleven years earlier, in San Jose, Helena Smith wakes with the certainty that she has lived this morning before.
+end
+explore Get through the morning
+need kitchen | Make breakfast
+8 helena@inner:weary/muttering, anxious | A week and not a word from Mountainside Capital. Black beans and eggs again.
+done
+see laundry | Dig out clean clothes
+9 helena@inner:dry/self-mocking | A month without laundry. These jeans will have to do.
+done
+need window | Look out at the dawn
+9 n:calm/gentle morning light | Beyond the window the sky fills slowly. Her funding is nearly gone.
+done
+then phone | Answer the phone
+! sfx phone
+done
+end
+talk
+9 dad@phone:warm/beaming, fatherly | How's my girl? Any news on that proposal?
+9 helena:weary/fond but tired | Nothing, Dad. How's the weather in Colorado?
+9 dad@phone:warm/easy and warm | First snow. The Front Range is all white.
+10 helena:tense/pressing gently | And Mom? The truth.
+10 dad@phone:grief/holding back tears | {sigh} We sat down to gin rummy last night. Thirty years of that game, and she couldn't remember the rules.
+10 helena:firm/urgent and loving | I'm coming home.
+10 dad@phone:firm/tender but firm | No. If you want to help your mother, get that money and build your chair.
+10 helena:sad/barely holding together | Tell her I love her.
+10 dad@phone:tender/softly | She knows, sweetheart.
+end
+
+== lab | Palo Alto | October 22, 2007
+set office default
+music mystery
+play helena desk
+cast jee door
+talk
+11 n:think/crisp and intrigued | Four hours later, deep under Stanford's neuroscience building, a stranger in a white T-shirt appears in her doorway.
+end
+explore Look over Helena's work
+need screen | Study the mouse memory | A mouse's fear memory, lit up neuron by neuron.
+11 helena@inner:wonder/absorbed fascination | One memory of fear. Thousands of neurons, all firing together.
+done
+need boxes | Check the grant files | Stanford funding ends in six weeks.
+12 helena@inner:weary/grim | Six weeks of money left. How would a stranger know that?
+done
+see wall | Look at the brain scans
+11 n:calm/observant | The cinder-block walls are papered with scans of failing minds.
+done
+then guest | Hear the stranger out
+done
+end
+talk
+! go jee guest
+11 jee:sly/smooth and smiling | Jee-woon Chercover. My employer admired your paper on memory portraiture.
+11 helena:cross/wary and blunt | This is a secure lab. Who do you work for?
+11 jee:sly/playfully evasive | That depends on how this goes.
+end
+game deduce jee | Test the stranger's pitch
+pages 12-13
+tip Spot what he shouldn't know.
+ask 12 jee:scorn/condescending, needling | Your proposal is timid. Mountainside won't fund it. Nobody will. | How did you get my proposal? | Thanks for the advice. | I agree completely.
+ask 12 jee:firm/leaning in, persuasive | You need coders, a catalog of human memory, and the infrastructure for human trials. | I never wrote a word about human trials. | That sounds expensive. | Who are the coders?
+end
+talk
+13 jee:grand/quiet, irresistible offer | What if we gave you anything you asked for? No ceiling at all.
+13 n:wonder/rising wonder | She pictures the machine she has dreamed of for years, and the title of a patent she has never filed. An immersive platform for projecting long-term memories.
+13 helena:tense/breathless resolve | If I say yes, you tell me his name?
+13 jee:sly/smiling | Yes.
+13 helena:firm/decisive | Then yes.
+13 n:surprise/delighted disbelief | He says the name. Then he slides a contract across the boxes.
+end

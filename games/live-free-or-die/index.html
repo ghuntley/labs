@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Live Free or Die</title>
+<meta name="description" content="Play the whole of John Ringo's Live Free or Die with a full cast of voices. Trade maple syrup with aliens, melt asteroids with sunlight and build the battle station Troy, alone or with other crews.">
+<meta name="theme-color" content="#07090d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
+<link rel="preload" href="assets/fonts/michroma.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=7aea2321">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{
+"./js/audio.js":"./js/audio.js?v=41d83abc",
+"./js/campaign.js":"./js/campaign.js?v=bc9436d7",
+"./js/faces.js":"./js/faces.js?v=7a26e3f8",
+"./js/gfx/assets.js":"./js/gfx/assets.js?v=b38ea2bf",
+"./js/gfx/fx.js":"./js/gfx/fx.js?v=143e6681",
+"./js/gfx/glsl.js":"./js/gfx/glsl.js?v=80c4ccac",
+"./js/gfx/kit.js":"./js/gfx/kit.js?v=2f058ecf",
+"./js/gfx/lib.js":"./js/gfx/lib.js?v=6c2cb976",
+"./js/gfx/post.js":"./js/gfx/post.js?v=648b810f",
+"./js/gfx/renderer.js":"./js/gfx/renderer.js?v=2755e8d6",
+"./js/gfx/shapes.js":"./js/gfx/shapes.js?v=ea01688d",
+"./js/gfx/sky.js":"./js/gfx/sky.js?v=94dce47d",
+"./js/gfx/stage.js":"./js/gfx/stage.js?v=a2fadce7",
+"./js/gfx/surface.js":"./js/gfx/surface.js?v=8c28a18b",
+"./js/gfx/three.js":"./js/gfx/three.js?v=730c7ba1",
+"./js/hud.js":"./js/hud.js?v=70be8ca6",
+"./js/input.js":"./js/input.js?v=3a6609b7",
+"./js/live.js":"./js/live.js?v=ad66204d",
+"./js/main.js":"./js/main.js?v=d72e1ea7",
+"./js/net.js":"./js/net.js?v=96d714ff",
+"./js/scenes/backdrop.js":"./js/scenes/backdrop.js?v=7d0ae12e",
+"./js/scenes/battle.js":"./js/scenes/battle.js?v=dc174484",
+"./js/scenes/common.js":"./js/scenes/common.js?v=c34b8c26",
+"./js/scenes/flight.js":"./js/scenes/flight.js?v=4f2e15de",
+"./js/scenes/forge.js":"./js/scenes/forge.js?v=295b7de7",
+"./js/scenes/index.js":"./js/scenes/index.js?v=1b14bb8b",
+"./js/scenes/industry.js":"./js/scenes/industry.js?v=fc84cdb8",
+"./js/scenes/maps.js":"./js/scenes/maps.js?v=65ac5e29",
+"./js/scenes/rig.js":"./js/scenes/rig.js?v=58e0f781",
+"./js/scenes/survey.js":"./js/scenes/survey.js?v=384095dc",
+"./js/scenes/trade.js":"./js/scenes/trade.js?v=2d21e0cc",
+"./js/sim/base.js":"./js/sim/base.js?v=bdda0ca9",
+"./js/sim/command.js":"./js/sim/command.js?v=53bbba56",
+"./js/sim/deal.js":"./js/sim/deal.js?v=d30402b7",
+"./js/sim/fly.js":"./js/sim/fly.js?v=d22fcb9d",
+"./js/sim/forge.js":"./js/sim/forge.js?v=ef244cca",
+"./js/sim/free.js":"./js/sim/free.js?v=b636c7dd",
+"./js/sim/index.js":"./js/sim/index.js?v=32a41822",
+"./js/sim/industry.js":"./js/sim/industry.js?v=157e87e8",
+"./js/sim/market.js":"./js/sim/market.js?v=44ccf7fd",
+"./js/sim/missions.js":"./js/sim/missions.js?v=1837b4e1",
+"./js/sim/ops.js":"./js/sim/ops.js?v=8c471735",
+"./js/sim/rig.js":"./js/sim/rig.js?v=3ba20ba7",
+"./js/sim/scan.js":"./js/sim/scan.js?v=67e42feb",
+"./js/story.js":"./js/story.js?v=abe49f13",
+"./js/tracks.js":"./js/tracks.js?v=ec2547db",
+"./js/trailer.js":"./js/trailer.js?v=5ca55e03",
+"./js/tuning.js":"./js/tuning.js?v=ca92294d",
+"./js/util.js":"./js/util.js?v=c5a731b5",
+"./js/view.js":"./js/view.js?v=c63b4f9b",
+"./js/voice.js":"./js/voice.js?v=c99fbf82",
+"./story/c0.js":"./story/c0.js?v=e0c9a392",
+"./story/c1.js":"./story/c1.js?v=96930f5d",
+"./story/c10.js":"./story/c10.js?v=c33775e7",
+"./story/c11.js":"./story/c11.js?v=35dbbd2b",
+"./story/c12.js":"./story/c12.js?v=64d5d864",
+"./story/c13.js":"./story/c13.js?v=417ceb8b",
+"./story/c14.js":"./story/c14.js?v=dd4ee78f",
+"./story/c15.js":"./story/c15.js?v=5aee06cd",
+"./story/c16.js":"./story/c16.js?v=2a2f4bc8",
+"./story/c17.js":"./story/c17.js?v=624b8c3f",
+"./story/c18.js":"./story/c18.js?v=deb459ec",
+"./story/c19.js":"./story/c19.js?v=e5d43b79",
+"./story/c2.js":"./story/c2.js?v=4151298e",
+"./story/c20.js":"./story/c20.js?v=021e0366",
+"./story/c21.js":"./story/c21.js?v=123b057f",
+"./story/c22.js":"./story/c22.js?v=e734fec8",
+"./story/c23.js":"./story/c23.js?v=383ed195",
+"./story/c24.js":"./story/c24.js?v=e3b2c2d5",
+"./story/c25.js":"./story/c25.js?v=ff312216",
+"./story/c26.js":"./story/c26.js?v=6d847373",
+"./story/c27.js":"./story/c27.js?v=a8385a5b",
+"./story/c28.js":"./story/c28.js?v=58ee8e2b",
+"./story/c3.js":"./story/c3.js?v=e554a88b",
+"./story/c4.js":"./story/c4.js?v=af90646d",
+"./story/c5.js":"./story/c5.js?v=2de40dc0",
+"./story/c6.js":"./story/c6.js?v=1da40c71",
+"./story/c7.js":"./story/c7.js?v=c124235c",
+"./story/c8.js":"./story/c8.js?v=0678e78a",
+"./story/c9.js":"./story/c9.js?v=ab6ebf85",
+"./story/index.js":"./story/index.js?v=5e3d435c"
+}}</script>
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js?v=d72e1ea7"></script>
+</head>
+<body data-screen="loading">
+<div id="game">
+  <canvas id="scene" aria-label="Game view" data-game-controls></canvas>
+  <canvas id="marks" aria-hidden="true"></canvas>
+
+  <div id="touch" data-game-controls hidden>
+    <div id="stickzone"><div id="stick" aria-label="Steer"><i></i></div></div>
+    <div id="pads">
+      <button data-act="c" id="t-c" aria-pressed="false" hidden><span>Boost</span></button>
+      <button data-act="b" id="t-b" aria-pressed="false"><span>B</span></button>
+      <button data-act="a" id="t-a" aria-pressed="false"><span>A</span></button>
+    </div>
+  </div>
+
+  <div id="hud" hidden>
+    <section id="tl">
+      <div id="kicker" class="lbl"></div>
+      <div id="scenename"></div>
+      <div id="goal"></div>
+      <div id="goals" class="meters"></div>
+      <dl id="stats"></dl>
+      <div id="notes" aria-live="polite"></div>
+    </section>
+    <div id="banner"><div id="bkicker" class="lbl"></div><div id="btitle"></div><div id="bsub"></div></div>
+
+    <section id="tr">
+      <div class="row">
+        <span id="net" class="pill">Solo</span>
+        <button id="journalbtn" class="icon" aria-label="Log" title="Log (J)"><svg viewBox="0 0 24 24"><path d="M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2zm2 2v12h10V5zm2 2h6v2H9zm0 4h6v2H9z"/></svg></button>
+        <button id="pause" class="icon" aria-label="Pause" title="Pause (Esc)"><svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+      </div>
+      <div id="party" hidden>
+        <div class="lbl" id="partylabel">Common work</div>
+        <div class="bar"><i id="workbar"></i></div>
+        <ol id="roster" aria-label="Other crews"></ol>
+        <button id="give">Send supplies</button>
+      </div>
+      <div id="feed" aria-live="polite"></div>
+    </section>
+
+    <section id="side" hidden aria-label="Controls">
+      <div id="tabs" role="tablist"></div>
+      <div id="sidebody" class="scroll">
+        <div id="info"><div id="infoface" class="face" hidden></div><div><b id="infotitle"></b><p id="infotext"></p></div></div>
+        <p id="infolog"></p>
+        <div id="meters" class="meters"></div>
+        <div id="actions"></div>
+      </div>
+    </section>
+
+    <div id="dock">
+      <div id="caption"></div>
+      <div id="hint"></div>
+      <div id="bark" aria-live="polite"><div id="barkface" class="face"></div><div><b id="barkwho"></b><span id="barktext"></span></div></div>
+    </div>
+
+    <section id="talk" hidden aria-live="polite">
+      <div id="talkface" class="face" hidden></div>
+      <div id="talkbox">
+        <div id="said"><div id="talkwho" class="who"></div><p id="talktext"></p></div>
+        <div id="choices"></div>
+        <div id="talkbar">
+          <button id="autobtn" aria-pressed="true">Auto</button>
+          <button id="skiptalk">Skip</button>
+          <button id="next" class="primary">Continue</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="brief" class="card" hidden>
+      <div class="panel scroll">
+        <div class="lbl" id="fkicker"></div>
+        <h2 id="ftitle"></h2>
+        <p id="fgoal"></p>
+        <p id="ftip" class="note"></p>
+        <p id="fkeys"></p>
+        <div class="row"><button id="fgo" class="primary">Begin</button><button id="fskip">Skip</button></div>
+      </div>
+    </section>
+
+    <section id="result" class="card" hidden>
+      <div class="panel scroll">
+        <div class="lbl" id="rkicker"></div>
+        <h2 id="rtitle"></h2>
+        <div id="rstars"></div>
+        <div id="rscore">0</div>
+        <dl id="rstats"></dl>
+        <div id="rnext"></div>
+        <div class="row"><button id="rgo" class="primary">Continue</button><button id="ralt" hidden>Skip this</button><button id="rquit">Chapters</button></div>
+      </div>
+    </section>
+  </div>
+
+  <main id="title" class="screen" hidden>
+    <div class="brand">
+      <div class="kicker">After the novel by John Ringo</div>
+      <h1>Live Free <em>or Die</em></h1>
+      <div class="tag">Maple syrup, sunlight and two trillion tons of iron.</div>
+    </div>
+    <nav class="menu" aria-label="Main menu">
+      <button id="play" class="primary"><b id="playlabel">Begin</b><small id="playsub"></small></button>
+      <button id="chapters"><b>Chapters</b><small id="chapsub"></small></button>
+      <button id="free"><b>Open Frontier</b><small id="freesub">Build an orbital industry with other crews</small></button>
+      <div class="seg" role="radiogroup" aria-label="Company">
+        <button id="m-live" role="radio" aria-checked="true">Shared system</button>
+        <button id="m-solo" role="radio" aria-checked="false">Fly solo</button>
+      </div>
+      <div class="row"><button id="journal">Log</button><button id="settings">Settings</button><button id="help">Guide</button></div>
+      <span id="host"></span>
+    </nav>
+    <footer><span id="record"></span><span id="credit">Fully voiced · Built with Fish Audio</span></footer>
+  </main>
+
+  <section id="select" class="screen" hidden aria-label="Chapters">
+    <header><button id="back" class="icon" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8 1.5-1.5L10 12l6.5-6.5z"/></svg></button><h2>Chapters</h2><span id="selcount" class="lbl"></span></header>
+    <div id="selbody">
+      <ol id="chaplist" class="scroll"></ol>
+      <div id="chapdetail">
+        <div id="chaphead"><div class="lbl" id="chapkicker"></div><h3 id="chaptitle"></h3><p id="chapwho"></p></div>
+        <ol id="scenelist" class="scroll"></ol>
+      </div>
+    </div>
+  </section>
+
+  <section id="pausemenu" class="screen modal" hidden aria-label="Paused">
+    <div class="panel scroll">
+      <div class="lbl" id="pausekicker"></div>
+      <h2>Paused</h2>
+      <p id="pausenote"></p>
+      <nav class="menu">
+        <button id="resume" class="primary"><b>Resume</b></button>
+        <label class="opt quick"><span>Voice volume</span><input type="range" id="qvoice" min="0" max="1" step="0.05"></label>
+        <div class="row"><button id="restart">Restart</button><button id="skipscene">Skip scene</button></div>
+        <button id="skipgame" hidden>Skip this mission</button>
+        <div class="row"><button id="journal2">Log</button><button id="settings2">Settings</button><button id="help2">Guide</button></div>
+        <div id="follow"></div>
+        <div class="row"><button id="tochapters">Chapters</button><button id="quit">Main menu</button></div>
+      </nav>
+    </div>
+  </section>
+
+  <section id="ending" class="screen modal" hidden aria-label="The end">
+    <div class="panel scroll">
+      <div class="lbl">Born of Winter</div>
+      <h2>Troy holds</h2>
+      <p>The gate is guarded, the wreckage is being hauled home, and a man who once cut firewood for forty dollars a cord is already looking at what lies on the far side.</p>
+      <dl id="estats"></dl>
+      <nav class="menu"><button id="ehome" class="primary"><b>Return</b></button><button id="efree"><b>Open Frontier</b></button></nav>
+    </div>
+  </section>
+
+  <dialog id="dlg-journal" aria-labelledby="h-journal">
+    <header><h2 id="h-journal">Log</h2><select id="jchap" aria-label="Chapter"></select><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="jbody"></div>
+  </dialog>
+
+  <dialog id="dlg-settings" aria-labelledby="h-settings">
+    <header><h2 id="h-settings">Settings</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="opts"></div>
+  </dialog>
+
+  <dialog id="dlg-help" aria-labelledby="h-help">
+    <header><h2 id="h-help">Field guide</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll help">
+      <table id="helptable"></table>
+      <h3>The work</h3>
+      <ul>
+        <li><b>Trade.</b> Watch the other side’s stance. Press the eager, concede to the wary, and read them to learn their limit and earn leverage for bluffs and openings.</li>
+        <li><b>Industry.</b> Ten mirrors and one collector make a beam. Beams melt asteroids; tugs haul the melt home and burn volatiles doing it. Sell the output or build with it.</li>
+        <li><b>Forge.</b> Spread heat evenly, follow seams, keep spin and heat inside their bands, and hold drifting masses on the mark.</li>
+        <li><b>Flight.</b> Steer through gates, haul cargo and scan worlds. A dodge slips through enemy fire.</li>
+        <li><b>Battle.</b> Mass beams on heavy shields, split them against missiles, and vent heat before the mirrors lock up.</li>
+        <li><b>Operations.</b> Select a point on the map to send a crew. Take cover when watchers come near.</li>
+        <li><b>Survey and engineering.</b> Sort contacts, follow leads, fit parts that meet every requirement and route conduits with bends.</li>
+      </ul>
+      <h3>The story</h3>
+      <ul>
+        <li>Every line is voiced. With <b>Auto</b> on, the story carries itself. Turn it off to read at your own pace.</li>
+        <li>Your place is saved as you go. <b>Continue</b> picks up where you stopped.</li>
+        <li>Every chapter is open from the start. Any mission can be skipped, and each retry is a little gentler.</li>
+      </ul>
+      <h3>The shared system</h3>
+      <ul>
+        <li>Up to six crews share one system. Crews in the same mission appear beside you.</li>
+        <li><b>Send supplies</b> to strengthen every other crew for a few seconds.</li>
+        <li>Good work feeds a common great work. When it comes online, every crew benefits.</li>
+        <li>Now and then raiders come through the gate. Press the same button to lend your beams.</li>
+        <li>In the <b>Open Frontier</b> every crew builds its own array in the same system and faces the same raids.</li>
+      </ul>
+      <h3>Credits</h3>
+      <p class="note">An unofficial fan adaptation of <i>Live Free or Die</i> by John Ringo (2010). Dialogue is paraphrased and abridged, and living public figures are replaced by fictional stand-ins. Voices are original synthetic performances: Built with Fish Audio (Drama 3), cast with Qwen3-TTS. Aliens and interiors built in Blender for this game; ships and stations modelled for it and shaded in Blender. Human portraits from Microsoft Rocketbox (MIT). Textures, skies and props from Poly Haven (CC0). Earth, Moon and star maps from NASA. Terrain from Mapzen terrain tiles. Music rendered with the FluidR3 soundfont. Fonts: Michroma and Saira (OFL). Rendering with three.js (MIT). <a href="assets/CREDITS.txt" target="_blank" rel="noopener">Full credits</a></p>
+    </div>
+  </dialog>
+
+  <div id="loading"><div class="lbl" id="loadkicker">Live Free or Die</div><div id="loadtext">Aligning mirrors</div><div class="bar"><i id="loadbar"></i></div><p id="loadtip"></p></div>
+  <div id="error" hidden><h2>The array is dark</h2><p id="errmsg"></p><button id="reload" class="primary">Try again</button></div>
+</div>
+<noscript><p class="noscript">Live Free or Die needs JavaScript and WebGL 2.</p></noscript>
+</body>
+</html>

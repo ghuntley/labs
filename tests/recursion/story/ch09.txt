@@ -1,0 +1,90 @@
+# 9 | October Twenty-Fifth | Book One | Barry wakes inside the worst night of his life, with minutes to change it.
+
+== pod | Inside the pod | November 6, 2018
+set void dark
+music dread
+play barry start
+talk
+80-81 n:eerie/weightless, close | Darkness. Warm water. No edge to his body. The pod hums, and the deep recall takes hold.
+82 stranger@intercom:urgent/intense | Stay with it, Barry. If you reach the other side, don't let it happen this time.
+end
+game map rebuild | Rebuild the memory
+pages 83-84
+cfg {"goal":120,"order":1}
+tip A memory is rebuilt sense by sense.
+bit The smell of dinner | 83 n:tender/slowly dawning | First, smell. Julia's meatloaf. Cut grass. Home.
+bit The taste of beer | 83 n:warm/wondering | Then taste. Cold beer from a green bottle.
+bit Stadium lights | 83-84 n:wonder/color flooding in | Then sight, gray at first, then flooding with color. A ballgame under the lights.
+bit Footsteps in the hall | 84 n:hope/trembling | And last, sound. Footsteps on the hardwood.
+end
+
+== living | The living room | October 25, 2007
+set home jersey
+music tender
+play barry/barry2 recliner sit
+cast meg front
+opt {"passenger":1}
+talk
+84-85 n:sad/aching | She stands in front of the television. Turquoise sweater. Ponytail. He is a passenger behind his own younger eyes.
+85 meg:cross/teenage exasperation | Dad, you're not even listening. Mindy and I have a bio project.
+85 barry@inner:plead/screaming inside | Say no. Say no!
+86 meg:sly/bargaining | It's a ten-minute walk. Unless you want to drive me.
+86 barry:calm/distracted, easygoing | Honey, I'm watching the game. Ten thirty. Not a minute later.
+86 meg:warm/lightly | Yes, Dad.
+! go meg door
+! leave meg
+! sfx door
+end
+game hold embody | Take hold of your body
+pages 87
+cfg {"mode":"embody","time":6,"label":"Move"}
+tip Push against the memory until the body answers.
+cue 0.2 87 barry@inner:surprise/gasping | My finger. I moved it.
+cue 0.7 87 n:urgent/quickening | The hand. The arm. A breath that belongs to him.
+end
+explore Get your bearings, fast
+! pose barry idle
+need mirror | The mirror by the door
+87 n:wonder/astonished | In the mirror, a man eleven years younger stares back.
+done
+then door | Go after her
+88 barry@inner:urgent/fierce | She has a two-minute head start. Go!
+done
+end
+
+== chase | The run | October 25, 2007
+set suburb night
+music chase
+play barry/barry2 start
+game run chase | Catch Meghan before she crosses
+pages 92-94
+cfg {"mode":"foot","course":"suburb","len":420,"chase":"meg"}
+tip Run. Dodge what's in the way and keep to the line.
+cue 0.05 92-93 n:urgent/driving | Barefoot through the leaves. His old knee doesn't hurt. Her phone goes straight to voicemail.
+cue 0.45 93 barry:urgent/shouting at full stretch | Meghan!
+cue 0.75 93 n:fear/breathless | Headlights behind him. An engine roaring. She steps off the curb.
+cue 0.9 94 barry:urgent/desperate scream | Meghan, stop!
+end
+
+== curb | Under the streetlight | October 25, 2007
+set suburb night
+music tender
+play barry/barry2 curb
+cast meg curb2
+talk
+! sfx carby
+94 n:hope/release | She turns. A black Mustang tears past. And she is still standing there.
+94 meg:confused/baffled | Dad? You're not wearing shoes.
+94 barry:grief/sobbing with relief | That car. It would have hit you.
+95 meg:tender/awkward but kind | Hey. It's okay to cry. I'm fine.
+95 barry:tender/overflowing | I'm so proud of you.
+96 barry:tender/calling after her | I love you, Meghan.
+96 meg:warm/smiling | Love you too, Dad.
+! go meg shop
+! leave meg
+! enter vince/vince2 behind
+96 vince:calm/easy, almost friendly | Relax. I'm just here to finish my contract.
+96 barry:confused/reeling | This is real?
+96 vince:firm/laying down rules | It's real. Live it a little better. Don't play the system. And tell nobody. Not your wife, not your kid.
+97 vince:think/philosophical shrug | Time's something memory makes up. It's all happening now. Me, I run a fly shop these days. Good luck.
+end

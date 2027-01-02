@@ -1,0 +1,113 @@
+# 13 | Valentine | On a quiet lake, a sister asks her brother to go back to war.
+
+== unmasked | Unmasked
+set briefing
+music nets
+play analyst a
+cast official:officer b
+talk
+official:shock/incredulous | Children?
+analyst:explain/crisp | Brother and sister, hidden behind five layers of the nets. He's fourteen. She's twelve. And Demosthenes is the girl.
+official:joke/disbelieving laugh | {laugh} All this time we've been calming the Russians over a twelve-year-old!
+analyst:flat/dry | Their surname is Wiggin.
+official:grave/sobering | Ah. Leave them be. Give them a clean report. But watch them.
+end
+
+== masks | Wearing the mask
+set study
+music nets
+play val a
+cast peter b
+talk
+n:tell/brisk | Demosthenes was read across the country now. Donations poured in, and a secretary handled the mail.
+val:proud/pleased | The President's council on education wants Demosthenes.
+peter:bitter/cold resentment | Locke was supposed to be the respected one.
+val:cross/exasperated | Don't be angry because I did well at what you told me to do!
+vthink:dread/uneasy | Maybe you can't wear a mask this long without becoming it.
+end
+
+== lake | The lake
+set lake
+music lake
+play val a
+cast graff:graffciv b
+talk
+val:cold/guarded | I won't write another letter.
+graff:wry/dry | Not fond of medals, I take it. Come and see a young soldier on leave.
+val:shock/startled hope | Ender? He's only ten.
+graff:wry/wry | He skipped a few grades. And for the record, I know who Demosthenes is.
+graff:grave/earnest | He's been here two months and won't go back. This time there are no censors. We need him.
+end
+explore Walk down to the water
+see x1 | The white house
+n:tell/gentle | A white clapboard house stood on the hill above a private lake.
+done
+go x2 | The dock
+n:tender/tender | Ender didn't wave or smile, but his eyes never left her.
+done
+end
+
+== raft | On the raft
+set lake raft
+music lake
+play val a sit
+cast ender:enderciv b sit
+talk
+val:shy/awkwardly | You're bigger than I remembered.
+ender:calm/distant | So are you. Don't stand up on the raft. It's the first thing I've built with my hands since our blocks.
+val:warm/fond | The ones Peter couldn't knock down.
+ender:cold/curt | Let's not talk about him.
+val:ask/gently | Are we strangers now?
+ender:weary/tired | Aren't we?
+! act ender hit
+n:tense/sudden | She reached out to tease him as she used to, and he caught her wrist before he could stop himself.
+ender:bitter/weary bitterness | It's all games, Val, and they change the rules whenever they like. Can you see my strings?
+ender:tender*/quiet confession | I didn't want to see you. I was afraid I'd still love you.
+val:tender/soft | I hoped you would.
+ender:think/troubled | In the Second Invasion footage, the Formics are always already dead at their posts. I know nothing about them.
+ender:grief*/slow, raw confession | When I understand an enemy well enough to beat him, in that moment I love him. And in that same moment, I destroy him.
+end
+game quiz persuade | Bring him back
+cfg {"soft":true,"theme":"val"}
+tip Find the words that reach Ender.
+ask ender:weary/indifferent | Let somebody else be famous. Let Peter save the world. | This is about my life, Ender. | Think of the glory. | You're right, stay here.
+ask ender:fear/small and afraid | What if everyone depends on me and I can't do it? | If you try and fail, it isn't your fault. If you don't try, it is. | Then we'll manage without you. | Just pretend it's a game.
+ask ender:bitter/bitter | I could never beat Peter. | Then beat the Formics and come home. | Forget Peter exists. | Peter has already won.
+end
+talk
+ender:sad/quietly | You don't understand. I don't want to beat Peter.
+val:ask/softly | Then what do you want?
+ender:grief*/barely audible | I want him to love me.
+! look dusk
+val:tender*/tender farewell | I love you, Ender. More than ever. Whatever you decide.
+end
+
+== voyage | The Third Invasion
+set tug
+music mystery
+play ender:ender a
+cast graff b
+talk
+graff:think/reflective | Inside a metal shell, people forget what they're fighting for. The bond between you and your sister is real, and there are billions more like it. That's what you're defending.
+n:tell/moving on | They launched through the rain from Stumpy Point and boarded a tug bound three months out, to the asteroid Eros.
+ender:ask/eager | Tell me about the Formics.
+graff:explain/measured | We've never held one alive. They carry no radios. They speak mind to mind, instantly, across any distance. From that we built the ansible.
+graff:grave/confiding a secret | We put ansibles in our best ships and sent them toward the Formic worlds.
+ender:shock/dawning | So we aren't waiting for the Third Invasion.
+graff:grave*/weighty | We are the Third Invasion.
+end
+game quiz ansible | What Graff knows
+cfg {"soft":true}
+tip Piece together the truth about the war.
+ask graff:ask/testing | When will our fleets arrive? | Within five years. | In seventy years. | They arrived long ago.
+ask graff:ask/testing | How many warships guard Earth now? | None at all. | Thousands. | Half the fleet.
+ask graff:ask/testing | Why do you think they never developed language? | They share thoughts directly. | They have no intelligence. | They communicate only by radio.
+end
+talk
+ender:fear/overwhelmed | I can't be ready to command a fleet in five years.
+graff:wry/casual, then pointed | Do your best. We'll manage with what we have. Of course, right now what we have is nobody.
+ender:sad/wistful | I just want to go back to the lake.
+graff:warm/gruff kindness | After we win.
+ender:think/troubled | Then this entire war comes down to a failure to communicate.
+graff:grave/somber | If the other side can't tell you its story, you can never be sure it doesn't mean to kill you.
+end

@@ -1,0 +1,50 @@
+// 21. Stunt Doubles. Film 3654-3773. Player: Lone Starr, then Barf.
+
+== ambush
+guard (command3): Nobody move!
+guard (anger): Recognize us? Those are our uniforms you're stretching!
+guard2 (whine): And you clobbered us something awful!
+@shoot
+starr (nervous1): Terrific. Reinforcements.
+
+== pinned
+barf (anger): Perfect. They're sitting on the only exit.
+vespa (fear): There's no way out!
+* dot (disgust): This is exactly why I avoid this kind of picture.
+
+== fightBarks
+starr (command): Heads down!
+barf (excite): Got one! I think. Did I get one?
+trooper (pain): Ow! He shot my foot!
+trooper2 (confuse): Which side are we on again?
+
+== empty
+barf (panic): I'm dry! Not a shot left in it!
+starr (resolve): Fall back, all of you. I'll keep them busy.
+barf (hope: brightening): Hang on. I've got a notion.
+starr (confuse): Barf? What are you doing to the plumbing?
+dot (confuse): Is this the moment for home improvement?
+
+== pipe
+barf (smug): Return to sender!
+barf (jokey): You dropped this!
+barf (excite): Special delivery, postage due!
+== piped
+starr (triumph): Nice plumbing, buddy!
+@more
+starr (annoy): Round two. Everybody run for it!
+barf (panic1): Right behind you! Possibly in front of you!
+
+== door
+vespa (panic): The blast door! It's coming down!
+starr (command3): Dive! Everybody dive!
+@dive
+
+== doubles
+trooper (command) {as=guard}: Stay where you are or else! On your feet! Captain, we have them cornered!
+captain (smug: savoring): Dazzling acrobatics, truly. Wasted, I'm afraid. Do turn and face me.
+captain (pompous): [laughs] Such a shame. Did you honestly believe, Princess, that you could outrun the
+@turn
+| 1.2
+* captain (outrage3): Imbeciles! Look at them! These are the stunt doubles!
+captain (anger3): Find the real ones! Tear the place apart!

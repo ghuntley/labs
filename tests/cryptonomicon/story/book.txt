@@ -1,0 +1,1192 @@
+# 0|Prologue|shaftoe|28 November 1941|Shanghai
+@ shanghai|Kiukiang Road|Private Wiley
+6|Two tires fly|Corporal Bobby Shaftoe clings to the running board of a Marine truck, composing haiku as Private Wiley slews onto Kiukiang Road. It is 1645 on a Friday, and a gunboat waits two blocks away on the Bund.|Under the tarps ride a ton and a half of file cabinets, code books and Station Alpha's generator;Shaftoe's folks back home live in Oconomowoc, Wisconsin;The speedometer reads forty-three;Banks here print currency over old newspapers, with last year's polo scores showing through
+7|Fiduciary Judgment Day|Every banknote must be backed by silver. On Friday afternoons porters haul boxes of rival banks' notes to be redeemed, singing in pairs to keep step. Today everyone wants metal before the war comes.|Money boxes hang from long bamboo poles by ropes at four corners;A porter without his pole is like a China Marine without his nickel-plated bayonet;The captain follows in a car full of Marines and has ordered them not to stop
+! drive truck|Run Station Alpha's cargo down Kiukiang Road to the Bund|smash
+8|Leaves of Shanghai|Station Alpha was a plank shack on an International Settlement rooftop, its antennas turning toward the sea. The Marines burned it on Thursday. Now the gunboat fires, the porters scatter, and the truck bursts through the boxes in a blizzard of banknotes.|Shaftoe's second haiku likened the antennas to a retriever's nose in the wind;He ducks under his old Great War helmet;His closing haiku sees the flying notes as pale doorways in a steel sky and announces winter
+# 1|Barrens|lawrence|1910s–1940|Virginia, Iowa, Princeton, Pearl Harbor
+@ church|Bolger Christian College|The Organist
+9|The Waterhouse line|After three billion years of survival, Godfrey Waterhouse IV leaves his preacher father's path to teach Greek and Latin in West Point, Virginia. His son Lawrence is born with a strange sensitivity to sound.|Godfrey's parents are the Reverend Bunyan and Blanche Waterhouse of Murdo, South Dakota;Bolger Christian College enrolls 322 students beside a reeking paper mill;Lawrence's mother Alice Pritchard grew up in eastern Montana;A hornet's drone pains the boy, but the oversized chapel organ does not
+10|Inside the organ|At five Lawrence teaches himself a Bach fugue in three weeks to earn organ lessons. At twelve he helps the old organist open the machine and sees that a simple grid of stops and notes can make infinite complexity.|The curve of pipe lengths reveals mathematics to him like Bach's Fantasia and Fugue in G Minor;Presets throw out a chosen combination of stops at one touch;Polio leaves Lawrence with a faint drag in one foot and takes his mother's life
+! task tune|Repair the organ: set the stops and sound the chord|organ
+@ campus|Fine Hall, Princeton|Alan Turing
+11|The mathematical skeleton|Raised mostly alone in Moorhead, Minnesota, Lawrence enters Iowa State at sixteen. He neglects engineering for Atanasoff and Berry's computing machine, until a scholarship sends him to Princeton for a year.|The Naval ROTC band hands him a glockenspiel;He sees the math inside catenary arches and the capacitor drum of Atanasoff's machine;Grandmother Blanche quietly arranged the scholarship, endowed by a St. Paul oat heir;He wanders into Fine Hall, home of the Institute for Advanced Study
+12|A fellow named Al|An energetic Englishman building a gear machine for the Riemann zeta function helps Lawrence solve a sprocket problem. On long bicycle rides he describes a universal computing machine and asks to be called Alan.|Lawrence's exact solution needs a quintillion slide-rule operators for a quintillion years;The professor fails the solution as impractical;By a stream above the Delaware Water Gap, Alan makes a personal proposal, Lawrence declines, and their friendship holds;A German named Rudy joins their next ride
+! drive bike|Ride south with Alan and Rudy into the Pine Barrens|ride
+@ pines|The Pine Barrens|Alan Turing,Rudy von Hacklheber
+13|Where are the Pine Barrens?|Riding three abreast, Lawrence asks where the Pine Barrens are while already inside them. At a disappointing fire tower they camp by a rusty pond and argue over who wrote Principia Mathematica.|Lawrence reasons that societies, not individuals, now compete to survive;Rudy calls the forest one Kafka would imagine;Lawrence admits the angels he saw in Virginia came from inside his head;Alan means Russell and Whitehead's Principia, not Newton's
+14|Strings of symbols|Alan explains that all mathematics can be written as an ordering of symbols. Rudy insists Leibniz got there first with an alphabet of logic for the whole world.|Alan hands Rudy a stick to poke Lawrence when he drifts off;Leibniz worked on calculus notation, matrices, binary arithmetic and admired the I Ching;Alan pictures Lawrence as a farmer without a ticket, running beside the train of mathematics
+15|The physics of bottlecaps|Lawrence asks why Russell bothered, since two plus two is four. Alan lays out bottlecaps to show the old belief that math was a physics of counters.|Rudy notes there is also a locomotive named Leibniz;Rudy disowns the Anschluss and calls Hitler appalling;Lawrence says he counts nothing when he does math, which Rudy calls a very modern position
+16|Truth or a game?|Riemann's geometries, imaginary numbers and quaternions broke the link between math and physical counters. Is mathematics discovered truth, or only a game of symbols?|Einstein dodged Lawrence's sprocket question;Pi can be written as digits computed one by one;Alan scratches the Leibniz series for pi in the dirt to placate Rudy
+17|Gödel's trap|Gödel encoded formulas as numbers, so formulas could act on formulas, even on themselves. One can say "this statement cannot be proved." Alan has answered another of Hilbert's questions, the Entscheidungsproblem.|Gödel's encoding is simple, arbitrary encryption, like writing 538 for sigma;Hilbert asked a whole list of hard questions;The question is whether a mechanical process can separate provable from unprovable statements
+18|A false sunrise|Alan leaves Lawrence to work out the answer himself. From the fire tower Lawrence sees a flickering glow to the northeast and rides through the dark toward it.|The machine is the Universal Turing Machine, and Alan wants to build one to beat Rudy at chess;Lawrence throws his bike over barbed wire onto white sand;Vast hangars and steel mooring masts rise around a circular railway;A thousand sailors ring a long line of flame
+! hunt search|Follow the glow across the Barrens to the burning airship|glow
+19|The skeleton of a globe|Waved through by a sailor, Lawrence walks among the burning ribs of a zeppelin. Lost on the ride back, he solves Alan's problem and finds his friends asleep at dawn.|He tells the sailor "I am in the Navy also";Reporters in fedoras crowd a hut where a man chalks umlauted names;An aluminum vase holds charred roses;A wall map shows great circles arcing out from Berlin;Lawrence thinks of the machine's programs as organ presets
+! cipher turing|Run Alan's machine: program the tape head to invert every bit|invert
+20|Some numbers cannot be computed|Any machine and its input can be written as a number, so a Cantor diagonal argument shows some numbers are uncomputable. Lawrence concludes there is a point to being human. Alan replies that brains are Turing machines.|Atanasoff's capacitor drum would only scale so far;Gödel and Hardy side with Lawrence;Alan calls dreams noise in the neurons;Lawrence mentions dreaming of a burning zeppelin;Alan returns to England and soon stops writing letters of substance
+@ deck|U.S.S. Nevada|Navy Examiner
+21|The intelligence test|Back at Iowa State, Lawrence is eased out and joins the Navy. He turns the first test question, about a boat on a river, into ten pages of hydrodynamics and a new theorem. The Navy assigns him to the glockenspiel.|Port Smith lies 100 miles upstream of Port Jones, current 5 mph, boat 10 mph;His theorem appears in a Parisian journal;The fleet moves from San Diego to Pearl Harbor;In spare hours he works through the information theory plan he sketched with Alan and Rudy
+? How long should the Navy's boat take downstream, 100 miles at 10 mph with a 5 mph current?|About 6 hours 40 minutes|10 hours|20 hours
+22|Sunniest place|Lawrence's first year in Hawaii blazes by. Nowhere could be sunnier or more relaxing.|
+# 2|Novus Ordo Seclorum|randy|1990s|Tokyo and Manila
+@ airport|Tokyo airport|Gate Attendant
+24|A fingerprint on the palm|Randy Waterhouse ambles through Tokyo's airport on his new GSM phone with Avi. He reads out an Ordo key fingerprint inked on his palm and learns he is booked into the Manila Hotel.|Avi calls Filipinos warm and generous, which is fortunate since many are armed;The in-flight map lingered for hours over Midway;The fingerprint begins AF 10 06 E9;Avi jokes that lodging in Manila requires marrying into a family with a street named after it
+@ cabin|Flight to Manila|
+25|Inside the walls|Avi wants the office in Intramuros, the old walled city destroyed in 1945. Randy guesses the real reason is Avi's preoccupation with the Holocaust. Over the Pacific he opens Ordo to read Avi's encrypted mail.|Avi distrusts any airliner smaller than a 747;Modern business sits in Makati;Randy sips a green drink with bees on the can;Cumulonimbus erupt like exploding warships;Novus Ordo Seclorum puts bits in a new order for centuries
+26|Avi's guidelines|Ordo shows a pyramid with an eye at its apex. Randy decrypts in streaming mode so no plaintext touches the disk. Avi's rules: find exponential growth, pick networking, and keep control of the company.|Avi tracks his "independence money" figure in a live spreadsheet cell;Keep at least fifty percent of the shares and avoid big upfront costs;Luzon below is jungle, red swidden scars and towns gathered around churches
+! cipher subst|Decrypt Avi's first guideline in Ordo|WE LOOK FOR PLACES WHERE THE MATH IS RIGHT
+@ airport|Ninoy Aquino International Airport|Immigration Officer
+27|Epiphyte is born|Randy lands at NAIA over a bay streaked red with algae. His passport reads Randall Lawrence Waterhouse. Three days earlier Avi paged him out of a dinner with Charlene's crowd and told him to buy a ticket to Manila.|Outrigger boats crowd every cove like painted water skaters;Randy works at the Three Siblings Computer Center;He and Charlene have been together ten years without marrying
+28|The One-Note Flute|At passport control Randy studies the lane for Overseas Contract Workers, Epiphyte's market. Beyond it a glass case displays a pre-Magellan instrument labelled the one-note flute.|Avi calls the Philippines innately hedged;Avi's father's family escaped Prague;His mother's people are New Mexican crypto-Jews;Avi swings between courtly precision and wild improvisation
+29|Pinoy-grams|If the Philippines stays poor, overseas workers will pay for messages home. If it booms, telecoms boom with it. Either way Epiphyte wins.|Avi is typing the Pinoy-grams trademark application during the call;RDAE means Rapidly Developing Asian Economy;Avi hangs up to tend his son Shlomo's asthma;His fingerprint begins 67 81 A4 AE
+? Why does Avi call the Philippines innately hedged?|Epiphyte profits whether the economy stays weak or booms|The government guarantees telecom profits|Their costs are paid in dollars
+30|Out of California|Back at the table Randy orders good red wine. Charlene glowers, and he realizes he has to leave California.|
+# 3|Seaweed|shaftoe|December 1940 – December 1941|Shanghai to Manila
+@ shanghai|The Fourth Marines leave Shanghai|Sergeant Frick
+31|Marching out|The Fourth Marines march down to the Bund behind a Sousa band. With Sergeant Frick unfit, Corporal Shaftoe leads the platoon. Women holding their half-American children search the ranks in silence, knowing what happened at Nanjing.|Shaftoe's haiku pictures a mother and child with eyes pale as muzzle flash;Rowdies set off firecrackers while Europeans applaud;He has seen bodies in the Yangtze and refugees starving in the gutters;Something gives way in the eyes of the Marines who recognize their own children
+32|A farewell from Goto Dengo|From the gunboat bound for the cruiser Augusta, Shaftoe spots the tall figure of Goto Dengo among Japanese soldiers on the Bund and flings him his helmet. Goto throws back an unpinned grenade wrapped in a thousand-stitch headband.|Marines earn twenty-one dollars a month;Shaftoe's first haiku, in December 1940, adapted the Marine Creed;The Last Patrol ran a thousand miles up the Yangtze past Nanjing to Hankow
+@ bar|A Japanese restaurant, December 1940|Goto Dengo,Naval Lieutenant
+33|The dare|Back from the Last Patrol, Shaftoe is dared by Rhodes and Gowicki to enter a restaurant full of Japanese servicemen. A sniper scout by training, he scouts the room and walks in alone.|Rhodes is from Shreveport and Gowicki from Pittsburgh;Tsingtao beer reminds him of Wisconsin;In the corner a husky, pink-cheeked soldier reads aloud from a notebook
+34|What kind of seaweed, sir?|Shaftoe orders raw fish and enjoys it. When a dish arrives under a strange translucent sheet, a sullen lieutenant calls it seaweed. Shaftoe politely asks what kind, and is told to pay.|The man in the corner is reading unrhymed poetry;Shaftoe scratches a fresh dragon tattoo on his forearm;Glances fly around the room like semaphore before a battle
+! field brawl|Survive the street brawl outside the restaurant|brawl
+35|Calabash|Carried outside into a brawl, the wrestler Shaftoe meets a soldier built like a lineman who leaves him flat on the pavement. It is the poet, who explains the food was probably calabash. Shaftoe later seeks him out to learn judo.|He pays boys to follow Goto Dengo to a park where soldiers train each morning;The lessons cost him a few broken ribs and fingers;He learns four kinds of seaweed, three kinds of fish eggs and how to count syllables
+@ deck|Aboard the Augusta|Sergeant Frick
+36|Shining Frick's boots|In return Shaftoe taught Goto to throw a baseball properly. At sea, old China Marines like Frick have forgotten how to shine their own boots. Shaftoe loudly offers to do it, and the younger Marines turn on Frick's crew.|Frick once guarded mail trains and came to Shanghai in 1927;Sailors say the old Marines have "gone Asiatic";Frick's crew are short-sheeted and face a surprise inspection
+37|Two days from Manila|Frick tries to throw Shaftoe over the rail. Losing on points, Shaftoe asks how far Manila is, then uses Goto's judo to subdue Frick and dangle him over the side until he yields.|The hearing clears Shaftoe and sends Frick to the brig;The ship passes the Zambales Mountains, Subic Bay and Bataan;Corregidor, shaped like a bead of water on a waxed boot, carries Station Alpha's antennas on Topside
+! field brawl|Beat Sergeant Frick with Goto's judo|duel
+38|The Pearl of the Orient|Station Alpha's gear goes ashore at Corregidor. Under skies nested within skies the Augusta reaches Manila on Sunday evening, 7 December 1941. Shaftoe turns left toward Intramuros and buys roses.|Supplies piled on Corregidor's beach signal coming war;Cavite lies flat behind a picket of palms;A wedding party poses on the seawall;A crescent of flying fish vanishes under a pier;Across the Date Line in Hawaii it is just past midnight
+@ manila|Intramuros|Glory,Mr. Pascual,Mrs. Pascual
+39|Roses over the balcony|Too nervous for a taxi, Shaftoe walks to Magallanes Street and lobs his roses through the mother-of-pearl shutters. Glory, a nineteen-year-old nursing student, steps onto the balcony.|Magallanes means Magellan;Servants light gas lamps with long smoking poles;He compliments her cheekbones in his own blunt way;A porter leads him through the porte-cochère into a vine-covered courtyard
+! task tune|Toss the roses through the gap in the shutters|throw
+40|Tea with the Pascuals|Glory plays it by the book. Mr. and Mrs. Pascual keep Shaftoe at tea in the antesala. She wants assurance there will be no war; he quietly expects one.|The entresuelo is a floor between floors where students rent rooms;Mr. Pascual ships goods to Singapore with Bobby's Uncle Jack;The window frames the cathedral's green dome;Airplanes drone overhead
+41|The note|Kissing Glory's hand, Shaftoe receives a hidden note. Her friends help her slip out, and on the way to Malate she stops the carriage at the Church of San Augustin and asks to be carried up its granite stairs.|Shaftoe memorizes the note and destroys it;The Pascuals check on the couple every five minutes;Each stair tread is a single slab quarried in Mexico
+42|Ballast|The stones crossed the Pacific as ballast in the Manila galleons, laid one upon another over many years. Glory makes him carry her down again so he will remember. Later, beneath the seawall, sirens sound and searchlights rise. "It's war, baby."|Glory pronounces ballast "bayast";They slow dance at a waterfront hotel and walk the seawall under the stars;Shaftoe feels his whole life has led to this night
+# 4|Forays|randy|1990s|Manila Hotel
+@ hotel|The Manila Hotel|Bellman
+43|Shoes matter|Randy checks into the vast Manila Hotel in a polo shirt from a bankrupt startup. From his suite he watches a storm break over the black walls of Intramuros.|A metal detector guards the door for a visiting prime minister;An old bellman sprays insecticide along the baseboards;His bag is heavy with technical books;Four layers of shutters and curtains guard the windows;Dovetail notches in the walls give interlocking fields of fire
+44|War as Text|Back in California the Three Siblings colleges host a conference on the Second World War. Its poster defaced a photo of a veteran, who turned out to be alive and rebuilding burned churches, and who sued.|Charlene sits on the organizing committee;The artist claimed all art is derivative;Withdrawing the poster spread it across the Web;The artist has a thousand dollars and sixty-five thousand in debt
+45|Chain reaction|Randy had supplied the conference's computers and warned Charlene in vain. Sleepless at 2 a.m., he listens to container trucks set off one car alarm after another.|He and Charlene shared a Victorian house for seven years;Academics debated "the Spectacle" at his kitchen table;Lit-up jeepneys weave among the trucks on Rizal Boulevard
+46|A 4096-bit key|Epiphyte's only asset is information. Avi wants a 4096-bit key pair kept on a floppy disk. Randy taps the keyboard idly so Ordo can harvest randomness from the microseconds between keystrokes.|Each extra bit doubles the number of possible keys;Ordo accepts keys of unlimited length;Ordo discards the predictable digits of each interval
+! task entropy|Feed Ordo randomness for the 4096-bit key|entropy
+47|As long as men are capable of evil|Asked how long the secrets must last, Avi answers: for as long as men are capable of evil. Key length is itself a message, hinting at a planning horizon of a century.|Randy argued a cosmic computer could not break the key within the life of the universe;Avi worries about quantum computers and new factoring methods;Ordo hunts for two large primes;The same shipping containers once filled South Seattle
+@ campus|University of Washington, mid-1980s|Andrew Loeb,Chester,Avi
+48|Interlibrary Loan|After an astronomy degree Randy worked as a clerk in the library's loan office. He played fantasy games all weekend with Chester and Avi, until a graduate student named Andrew Loeb arrived with a stack of requests.|As a boy Randy coveted staple removers and built one into an Erector-set robot;Loeb studied the energy budgets of Northwest peoples such as the Salish and Cayuse
+49|Energy points|Randy saw a game in Loeb's research and began coding a realistic food system. Dating Charlene, whom he met at the loan desk, gave him a university computer account.|He copied data on Arctic rations and Army C-rations;Charlene kayaked and watched foreign films;They traded an apartment key for a computer password
+50|A thousand-dollar offer|Randy spent eighteen months writing the program on UNIX. Avi, nicknamed Avid, offered $1000 for it from a game publisher in Minneapolis. Randy offered Andrew a share.|On a survival trip with Andrew, Randy considered eating insects by the third night;He quit the Society for Creative Anachronism to code;Andrew, a lawyer's son, treated the deal like a merger
+! hunt forage|Forage in the mountains with Andrew Loeb|forage
+51|Fractally weird|Andrew claimed half, hired his father's law firm, and drew in the university's lawyers. The software was never sold and the fight cost Randy over five thousand dollars.|Andrew's parents had fought bitterly over custody;Randy later called Andrew's life fractally weird;He watched it unfold over stout with Chester
+52|Afterward|It was the lowest point of Randy's life. When it ended, Avi wrote by hand that he looked forward to working together again as friends and creative partners.|
+# 5|Indigo|lawrence|December 1941 – 1942|Pearl Harbor
+@ harbor|Pearl Harbor, 7 December|Bandsman
+53|One hundred and ninety airplanes|Playing the anthem on the Nevada's deck, Lawrence takes the swarm of unfamiliar planes for a realistic drill. Then a bomb pierces the Arizona and the blast rolls over him like a discordant chord.|He meets the eyes of a torpedo pilot skimming the water;The shock through the deck feels like a ten-foot drop onto concrete;The bomb leaves a neat hole before the Arizona's deck bulges into fire
+54|The last glockenspiel|With his glockenspiel ringing and one tassel burning, Lawrence wanders the deck with his hands over his ears. At last he throws the bent instrument overboard. The Nevada gets under way and is run aground to keep the channel open.|Fragments of the Arizona are welded to the bars;Stray antiaircraft shells fall on the town;The grounded Nevada is hit three more times
+! field escape|Cross the burning deck of the Nevada and help open the hatches|bombard
+55|Art of Fugue|Watching the dive bombers, Lawrence concludes his society must rethink things. He exercises his burned right hand by playing Bach on an upturned tray. The band is reassigned to a secretive office ashore.|Lawrence is left-handed;A fragment grazed his scalp;His neighbors in the ward complain when he works imaginary pedals;He has reconsidered his scorn for working in buildings
+@ hut|Station Hypo|Commander Schoen
+56|The man in the bathrobe|After days of secrecy drills, Commander Schoen enters in a worn bathrobe and chalks up thirty numbers. Lawrence is already tallying their frequencies on his desk.|Schoen's sleeve is grey with graphite and his robe flecked with punched chads;His pipe is only for biting;The chalkboard is suspiciously clean;Lawrence assumes no number exceeds 26
+57|Frequency count|Only sixteen symbols appear. The commonest, 18, is probably E. Lawrence retrains his mind to read it that way, like changing organ presets.|Ten of the twenty-six symbols go unused;He reckons the possible meanings in his head and snickers at the digits
+! cipher numeric|Break Commander Schoen's number cipher|ATTACK PEARL HARBOR DECEMBER SEVEN
+58|Attack Pearl Harbor|While Schoen lectures on cryptology, from Wilkins's Cryptonomicon to Paul Revere, Lawrence guesses the first word is ATTACK and shouts out the whole message.|Cryptography makes codes, cryptanalysis breaks them, cryptology covers both;Schoen calls "one if by land, two if by sea" an early use of binary;Lawrence topples across his neighbors' desks
+59|The Cryptonomicon|Schoen orders Lawrence a copy of the Cryptonomicon and a desk by the coffee machine. Over ten months he breaks code after code and writes new chapters. The book is really a guarded pile of Schoen's papers.|He breaks the meteorological code, the Coral attaché cipher, Water Transport Code 3A and the Greater East Asia Ministry Code;Cleaning is forbidden in Schoen's wing;Electrical Till Corporation machines count frequencies in the basement
+60|The Indigo machine|In a booby-trapped vault sits Schoen's reconstruction of the Japanese Indigo machine, deduced from intercepts alone. The effort broke his mind. Cleared for Ultra/Magic, Lawrence broods over the rule that no action may reveal the source.|Lawrence suspects Schoen's insight was a noncomputable process;Ultra is British intelligence from Enigma, Magic American intelligence from Indigo;At Midway he wonders what odds Yamamoto gives that Nimitz found his fleet by chance
+61|Loaded dice|Any action, even inaction, leaks information. If the Americans are too lucky too often, the enemy will deduce the code is broken. Lawrence's papers on the problem earn him orders marked ULTRA MEGA.|Dice that always roll seven are caught at once; dice one percent off take many throws;The orders arrive on blue tissue under a one-time pad;He is to reach London by the fastest means, with an Army uniform if needed
+! cipher traffic|Act on Magic intercepts without letting Yamamoto grow suspicious|pacific
+62|Never be captured|The one thing Lawrence must never do is risk capture. In that sense the war is over for him.|
+# 6|The Spawn of Onan|randy|1990s|Manila and California
+@ hotel|Morning in the Manila Hotel|
+63|The beard and the suit|Coal smoke wakes Randy each morning. Facing his greying beard in the mirror, he recalls telling Charlene "I'm the beard, Avi's the suit," which inspired her scholarly attack on beards.|Fighting cocks crow from every rooftop;His doctor suggests losing twenty pounds;Charlene cited razor-company statistics on time spent grooming
+64|Unshavenness as signifier|Charlene's paper cast beards as a symbol of distance between self and other. It made her career, and three Ivy League schools court her. Randy now reads it as a prophecy of their breakup.|Her conference talk is "Unshavenness as Signifier in World War II Movies";She argued nature itself is socially constructed;Randy considers shaving but keeps up his daily walks
+65|The UNIX guru|Bankrupt after the first venture, Randy followed Charlene to the Three Siblings and became the astronomy department's unpaid UNIX expert. He then joined Avi's game company in Gilroy, backed by ten million Hollywood dollars.|He left after three years with six hundred dollars and no degree;Chester had taken a job at a Seattle software company;Randy's photo appeared in Time in a story on "Siliwood";He came to see Hollywood as a specialized bank
+@ bar|The Night in Question|Charlene,Dr. Kivistik,Jon
+66|A Dwarf in the Shire|The backers seized the company and sold its technology to Japan. Randy put his proceeds into the house and ran campus computers for years, picturing himself among Charlene's friends as a Tolkien dwarf visiting the Shire.|Fragments of their code still surface in game console ads;Hackers tell each other they are wrong without offense;At dinner the talk turns to the Information Superhighway and Dr. G. E. B. Kivistik
+67|Just a metaphor|Kivistik asks how many slums will be bulldozed for the Information Superhighway and humiliates Jon for objecting. Randy blurts out that it is only a metaphor.|Kivistik is a Yale professor there to recruit Charlene;Randy's wish for children strained the relationship;Kivistik holds up a fork and says all discourse is metaphor
+68|Who decides what is bad?|"I do," says Randy. He argues that uninformed opinion on technical matters is worthless, and that he learned TCP/IP from textbooks on his own. Charlene asks about his family.|Some Internet experts have written sharply critical books;Kivistik calls the ability to read technical texts a privilege;Randy's father is an engineer who teaches at a state college
+? How does Randy answer Kivistik's question of who decides a metaphor is bad?|I do|The market does|Nobody can
+69|A mathematician|And his father? A mathematician. The table treats the case as closed. Tomas lectures Randy on privilege until dinner arrives, and ten minutes later Avi's page comes through.|Tomas and his wife Nina flew in from Prague;Tomas calls Randy's outlook Horatio Alger;Randy is served a wigwam of nearly raw tuna
+# 7|Burn|shaftoe|December 1941|Manila Bay
+@ manila|Malate, the night war began|Glory
+70|The Altamiras|As the Marines slip out past burning Cavite, Shaftoe remembers carrying Glory home to the vast Altamira clan in Malate. The family drops to its knees in thanks while small boys with wooden rifles stare.|Japan has struck Malaya, Guam, Wake and Hong Kong;Most Shaftoes live in Tennessee;Godparent ties crosslink the Altamiras like vines in a jungle
+! drive foot|Get Glory home through the panicked streets to Malate|carry
+@ harbor|Leaving Manila|Uncle Jack
+71|Uncle Jack|Shaftoe salutes the boys and leaves, meaning to return tomorrow. He never sees Glory again. Uncle Jack, last of the Manila Shaftoes, motors alongside in a cream suit and promises to check on him in a few days.|Nimrod "Lefty" Shaftoe of the Tennessee Volunteers was wounded near Quingua and founded an export business on the Pasig;The Shaftoes escaped indentured servitude in the 1700s;Jack introduced Bobby to Mr. Pascual;Shaftoe imagines a victory parade up Taft Avenue
+72|Cavite burning|A fuel dump explodes at Cavite and ends the daydream. Remembering Nanjing, Shaftoe begins to forget Manila and the girl there as fast as he can.|
+# 8|Pedestrian|randy|1990s|Intramuros
+@ intramuros|Rizal Park and the walls|Calesa Driver
+73|Respect the pedestrian|Randy spends his first weeks walking Manila with a GPS receiver, turning coordinates into Epiphyte equity. Every morning he refuses the taxis and cuts through Rizal Park.|A red-and-white helicopter lands in front of the hotel;The sidewalks are lids over open sewers;One carriage driver follows him for a quarter of an hour
+! hunt survey|Record GPS fixes around Intramuros for Epiphyte|gps
+74|Texture|Much of Intramuros is still rubble and weeds. Avi chose it over Makati for its "texture," and Randy suspects the real reason is lines of sight.|MacArthur's prewar headquarters stood on Calle Victoria;Squatters fish for mud crabs among lotus in the moat;Half-buried Spanish cannon lie in the rubble;Randy now asks whether each idea serves Epiphyte
+@ office|Epiphyte's office|
+75|No brownout|Epiphyte rents the top floor above a guarded bank near Fort Santiago. Cooling off, Randy circles the windows. His wallet holds the floppy disk with his key.|Phone cables drag poles over at corners;A generator blockhouse is stenciled NO BROWNOUT;Guards ask visitors to deposit their firearms;Across the Pasig lie Quiapo and the Post and Telecommunications Authority
+76|Lines of sight|On a rare clear day Randy sees Corregidor forty miles off and recalls the signal fire that announced the Acapulco galleon. He calls Avi. "Lines of sight." Avi admits he has figured it out.|Makati's crossing roads echo the runways at NAIA;Malacañang Palace lies upriver;Cargo ships fill the bay like logs in a boom
+! haven link|Plan a line-of-sight relay from Corregidor to Manila|relay
+# 9|Guadalcanal|shaftoe|1942|Guadalcanal
+@ beach|The cove on Guadalcanal|Enoch Root
+77|Hidden and unknown|Sole survivor of his Marine Raider platoon, Shaftoe crawls above the tide line with the corpsman's kit. Days later he staggers out and is found by a red-bearded man who tends him like a doctor and prays like a priest.|One of the shapes in the surf is a giant lizard;Japanese barges tow supply drums down the Slot;Creepers have grown over his limbs;The stranger's insignia read Societas Eruditorum and Ignoti et quasi occulti
+! field escape|Reach the corpsman's kit and crawl above the tide line|crawl
+78|Brother|A Marine Raider is "like a Marine, only more so." The stranger watches from the mountain and radios the good guys in code. Islanders salvage the drums, crosses rise on the beach, and Enoch Root carries Shaftoe into the jungle.|Marines blame a conspiracy between MacArthur and the enemy for their lack of supplies;Root was giving him last rites in Latin;Root drives the crosses in with his rifle butt;Two Zeros pass overhead
+# 10|Galleon|randy|1990s|Manila Bay
+@ intramuros|Fort Santiago|Avi
+79|A grownup's face|Randy shaves off his ten-year beard and rather likes the face beneath. A week earlier he and Avi arrived early to pitch the telecom authority and strolled along the Pasig.|Randy budgeted an hour for a two-mile taxi ride;Squatters beyond Fort Santiago burn plastic sieved from the river;Avi describes Mexican trees smothered in windblown plastic bags
+80|Doubting Thomas|At Fort Santiago's gate Avi probes the bullet scars in the carved conquistadors and murmurs in Hebrew. Now, clean-shaven, Randy waits at the hotel dock as a boat glides in with a tall woman poised on the prow.|Avi carries the pitch videotape;Shaving has, as Charlene claimed, erased the boundary between Randy and his surroundings;He wears boat shoes for once;An old Huey circles overhead
+@ office|The telecom authority|Avi,Mary Ann Carson
+81|The pitch|In a paneled conference room Avi charms officials from the authority, FiliTel, the 24 Jam convenience chain, AVCLA, the Subic Bay Free Port and a Japanese electronics giant. He starts the video that makes up most of Epiphyte's assets.|Satellite dishes on the roof point nearly straight up;Randy lays out business cards like solitaire;Mary Ann Carson of AVCLA wears lavender;The video opens on a galleon in the South China Sea, 1699
+82|One bit of light|The video retells how a beacon on Corregidor announced the silver galleon from Acapulco. That single bit of information meant everything. Each scene flatters one of the investors.|The authority chief's family runs a history museum;FiliTel's owners endowed a chapel, so a monk appears;Chinese merchants nod to 24 Jam's owners;Half of AVCLA's investors are yachtsmen
+! task order|Assemble the pitch: put the signal's journey in order|Lookout sights the galleon;Beacon lit on Corregidor;Fort Santiago sees the fire;Manila rushes to the seawall
+83|Welcome to Glory|The plan lands deep-sea fiber at Corregidor and beams it by microwave to Epiphyte's roof. At the dock Amy Shaftoe hauls Randy aboard the Glory IV.|The 3D city model was built from Randy's GPS walks;Relays reach Makati, Quezon City and an air base;Amy tips the dockhands with packs of cigarettes;The crew debug engines and dive gear
+@ boat|Aboard the Glory IV|Amy Shaftoe
+84|America Shaftoe|Amy asks to be repaid in information. Over coffee she slides across cards for Semper Marine Services and asks what is really going on.|Her accent mixes Midwest, South and the Philippines;A tattoo shows at the edge of her shirt;A boom box is bungeed down beside a shoebox of CDs;Divers, she says, always trade stories
+85|How Pinoy-grams work|Randy sticks to the press release: extend the North Luzon festoon from Subic to Corregidor. Overseas workers record compressed video greetings on a cheap device, sent through undersea cables when traffic is cheap.|Amy knows what an epiphyte is;The devices are assembled at Subic;Randy hints that many more cables will follow
+! haven cable|Route the festoon cable from Subic Bay to Corregidor|festoon
+86|Making license plates|24 Jam stores record the messages onto videotape for families to collect. Randy calls everything but the software "making license plates" and nearly reveals that Pinoy-grams only fund part two of the plan.|Each store needs a small dish, a decoder and a VCR;Tapes come back for reuse;Randy hates business because he wants to tell everyone everything;Amy judges the story worth three packs of cigarettes
+# 11|Nightmare|shaftoe|1942|Oakland, Oconomowoc, Washington
+@ hospital|Oakland naval hospital|Lt. Ronald Reagan
+87|Ask me a tough one|Shaftoe, a connoisseur of nightmares, wakes under klieg lights. A pompadoured lieutenant offers him a cigarette and calls for film to roll.|His favorite nightmare is "Torpedo Bombers at Two O'Clock!";Painkillers hold off the wounds in his arm
+88|The one with the sword|Lieutenant Ronald Reagan asks the youngest winner of both the Navy Cross and Silver Star for advice. Shaftoe says to kill the one with the sword first, because he has a sword.|Reagan reads from index cards and rejects twenty in a row;Naval guns at night blew twisting rings of glowing gas;The Raiders chased a Japanese unit for two weeks during Operation Shoestring;Shaftoe asks whether he mentioned the lizard
+@ beach|The last headland|Marine Raider
+! field assault|Relive the nightmare: round the headland and take the cove|raider
+89|Cut|Reagan cuts the interview and calls it a real morale booster. On leave in Oconomowoc, Shaftoe learns the family rule of never describing what happened.|America looks clean and orderly from the train;The cove was a hundred yards of mudflat under a cliff;Nimrod's brothers moved to Wisconsin lead mines and the family became hunting guides;He serves as grand marshal of the town parade
+@ study|Marine Barracks, Washington|The Major,The Colonel
+90|Gung-ho|Promoted to sergeant, Shaftoe reports to Washington expecting a recruiting tour. A major and a colonel question him about "gung-ho" and the Reagan interview. He offers no excuse.|Only his 94-year-old great-grandfather, a veteran of the Crater at Petersburg, is bearable company;He is the only survivor of his platoon;He explains gung-ho as a Chinese battle cry meaning all together
+91|Projection|Military etiquette, Shaftoe reflects, is a bargain: officers decide, Marines execute. Psychiatrists call the giant lizard a projection of his id. He asks how, then, the enemy was bitten in half.|He spent three days in the cove before the coastwatcher found him;The colonel peers through the blinds at Eye Street
+92|Something very special|His lizard story and his hatred of MacArthur rule out recruiting. Instead he will join a joint detachment of Marine Raiders and British SAS, a setup no military man would invent.|Shaftoe detects a strong odor of politics;The colonel glances toward the Capitol dome
+? Why does the Recruitment Office reject Shaftoe?|They fear he will talk about lizards on parade|His wounds have not healed|He refused to reenlist
+93|North Africa|The Corps fought to win this assignment from the Army. Lieutenant Ethridge, an Annapolis man, will handle politics while Shaftoe runs things on the ground. He ships out for North Africa.|Strings were pulled with former naval persons in high places;The colonel wants the Marines to outshine the SAS
+# 12|Londinium|lawrence|1942|London
+@ london|Westminster|Royal Marine
+94|Depth and ingenuity|In a commander's uniform, Waterhouse navigates London's left-hand traffic. He imagines his path over the curbs as a square wave. With enough such traces, depth, and ingenuity, a pattern emerges.|Heavy British coins clank in his pocket;Alan used to step off curbs in Princeton looking the wrong way;A hometown grid gives about twelve curbs a mile
+95|A map from noise|The right kind of mind, shuffling those traces for days, would walk out with an accurate street map of London.|
+! cipher depth|Find the shared pattern hidden across several traces|depth
+96|Broadway Buildings|Waterhouse is one of those people. Dodging a cycling Royal Marine and a taxi, he reaches the unremarkable intelligence headquarters opposite St. James's Park station.|He imagines counting pedestrians from the clicks of their heels;Every window is taped into eight triangles, which he considers superstition;He goes to the wrong floor
+@ study|The meeting room|The Main Guy,The Don
+97|Woe to Hice|All meetings follow the same ritual. Waterhouse forgets every name and slowly realizes "Woe to Hice" is how they say his. The word Ultra snaps him to attention.|British phone booths look built to survive dynamite;Half the room seems to have spoken with Churchill lately;Miss Stanhope brings coffee
+98|Ultra and Magic|Asked after Dr. Schoen, Waterhouse admits he is unwell. Being on the Magic list puts him on the Ultra list. Schoen rates him comparable to Turing, which Waterhouse disputes.|He idly invents a cipher based on pronunciation;Dr. Knox's team broke Enigma and devised the Bombe;They keep switching between calling him captain and commander
+99|The appearance of randomness|The Allies read Hitler's messages, but sinking every convoy would expose the source. They need to know exactly where information starts flowing back. Waterhouse names the German who must be fooled: Rudolf von Hacklheber.|The don likens information theory to fluid dynamics for a hull;Convoys sail from Taranto to supply Rommel;Rudy earned his doctorate last year and has a desk job
+! cipher traffic|Sink convoys from Taranto while keeping the appearance of randomness|med
+100|2701 becomes 2702|Twenty-four people know Ultra Mega. Under Churchill, Roosevelt and Colonel Chattan sits Waterhouse, with two squads at the coalface. He notes 2701 is 37 times 73, mirrored primes. The don amends it to 2702.|A dotted line on the chart leads to Dr. Alan Mathison Turing;Chattan distinguished himself in the Battle of Britain;The room looks satisfied with the parlor trick
+? Why is the number 2701 changed?|It is the product of two mirrored primes, which von Hacklheber would notice|Another unit already uses it|Churchill dislikes odd numbers
+# 13|Corregidor|randy|1990s|Corregidor
+@ boat|Crossing Manila Bay|Amy Shaftoe,Ernesto
+101|Doug|Glory IV threads past anchored freighters toward Bataan and Corregidor. The cabin photos show salvage divers hoisting barnacled vases. The crew-cut man in most of them is Amy's father, Douglas MacArthur Shaftoe.|Amy wears a frayed straw cowboy hat;Doug is a former SEAL who dislikes the label;He had fifteen minutes of fame in 1975
+102|Sidescan sonar|In 1975 Earl Comstock, architect of Vietnam policy, fell or was pushed from a ski lift while seated beside Doug. On the bridge Amy shows Randy a sonar image of what was once part of the Philippine treasury.|Earl's son, Attorney General Paul Comstock, hates crypto;Doug's presence usually means something weird is happening;The pilot Ernesto turns five degrees to starboard
+! hunt sonar|Sweep the seabed with sidescan sonar for the lost treasury crates|crates
+103|Silver on the seafloor|In 1942 submarines evacuated the gold and the codebreakers from Corregidor, and the silver was dumped at sea. Captured American divers smuggled much of it out, debasing the occupation currency. Treasure hunters prefer bigger game.|MacArthur left in March;Doug recovered silver as late as the 1970s;A Song dynasty vase can be worth more than its weight in gold;A sunken junk is easier to spot than a burst crate
+104|Sporadic income|A new microwave horn on Corregidor's tail points at Manila. Amy admits pottery from one junk paid for the Glory, and calls cable work making license plates. Then she asks why Randy is in business and walks off.|Caves at the waterline housed American guns and later Japanese attack boats;An outrigger banca of "business associates" pulls alongside
+105|Rui Faleiro|In the southern bay lies the superyacht Rui Faleiro of Santa Monica. Randy explains that Faleiro was Magellan's cosmographer, who stayed in Seville and went mad. He knows this because he knows about the Dentist.|Magellan died on Mactan;Avi forbade Randy ever to talk to the Dentist;Avi thinks the Manila Hotel is bugged;The Dentist owns a billion and manages ten more for orthodontists
+106|The Dentist and the Diva|Dr. Kepler, the Dentist, married the singer Victoria Vigo, who rose from Smoky Mountain, the dump in Tondo. Avi believes the Bolobolos, a power bloc from northern Luzon, hold sway over her.|Avi suspects Kepler sees himself as an instrument of providence;The yacht holds ten tons of marble;Kepler is financing a film of her life
+107|Aligned interests|According to Avi, the Bolobolos arranged the meeting while Kepler worked on the FiliTel deal, and Kepler does what his wife says. Randy avoids him, breakfasting at a hilltop inn among war veterans.|Victoria was introduced as a hotel concierge;Randy corrects her rank to 125th richest woman;He tracks Kepler by the movements of helicopter and speedboat
+! haven cable|Close the last gap between Corregidor and the festoon buoy|splice
+@ yacht|Aboard the Rui Faleiro|Doug Shaftoe,Avi
+108|The staged splice|Divers armor the cable in the surf while a barge plows it toward the festoon buoy. At the gala on the yacht a tuxedoed technician fakes a splice already made the day before. Doug Shaftoe, in dress uniform, introduces himself.|The chain runs from Taiwan down the Luzon coast to Manila;Avi brings tuxedos tailored in Shanghai;Doug wears his uniform because it is easier than finding a tuxedo
+109|A proposition|Doug offers to run the sonar surveys for future cables. Unlike his rivals, he will tell Epiphyte what he finds on the seabed and share the proceeds.|Randy notes businesses rarely plan to do a thing once;Doug declines to involve a second first-rate mind
+110|The barb|Every good hook has a barb. The finds must be kept secret from Hubert Kepler and the Bolobolos. Randy agrees to pass the offer to Avi.|
+? What is Doug Shaftoe's condition?|Keep any finds secret from the Dentist|Epiphyte pays double for surveys|Amy joins Epiphyte's board
+# 14|Tube|lawrence|1942|London to Bletchley Park
+@ tube|The Underground|Commuter
+111|Infotropic ivy|On the Tube, Waterhouse studies a gas-mask poster and the cable bundles along the tunnel walls. He sees them as a root system spreading from deep switching vaults up into the city's offices.|His American gas-mask bag draws stares;Paint on mailbox tops would blacken in a gas attack;The model demonstrates the chin thrust
+112|The guarded train|At Euston he is refused the direct Bletchley train, full of uniformed women knitting for convoy crews. His prepacked duffel holds wool sweaters, tropical uniforms and a ski mask.|A poster warns of eavesdroppers;He imagines Germans mapping soil chemistry from the spread of sheep;Bletchley's sidings far outnumber what the station needs
+@ bletchley|Bletchley Park|RAF Guard
+113|The smell of war|Wrestling his duffel past the locomotive works, Waterhouse wades against the outgoing shift of WAAFs and Wrens, who have killed more men than Napoleon. He tries to fool a spider by bowing its web with an elm leaf.|Barbed wire glints along the wood;Wartime lipstick is, to him, the smell of war;Radial strands of a web carry no glue
+114|The sun of the info world|He passes the gate as a Hut 8 man, since Hut 8 needs only mathematics. Cables climb the gabled mansion. The network is infotropic, drawn to Bletchley as to a sun.|A dispatch rider delivers intercepts in his panniers;Hut 4 analyzes what Hut 8 decrypts;The Sten gun looks like a school metalwork project
+@ study|Colonel Chattan's office|Colonel Chattan,Lt. Robson
+115|Chattan and Robson|Teleprinters clatter below. Upstairs, sunburned Colonel Chattan and Lieutenant Robson welcome the man they could have used in Algiers. Waterhouse corrects the unit number.|Rudy glimpses only fragments of Allied movements from Berlin;Weathered gryphons flank the door;Chattan has a wild accent and a fine tailor
+116|Widening the bell curve|Chattan accepts 2702 and promises to chaff the Prof, who recommended Waterhouse. The Ultra secret barely survived in North Africa, where the Marine squad is still "widening the bell curve."|Robson faces weeks of restenciling;Turing is busy on two other fronts
+117|Tall women at the bombes|The park sprawls with cross-shaped brick blocks. The Turing bombes are not universal machines. The tall women who wire their plugboards would put a suspicious bump on a histogram of heights.|Blast walls separate the buildings;Turing and Welchman adapted a Polish design;Chattan asks how to hide the anomaly from Rudy
+! cipher bell|Plant false records to widen the bell curve|bell
+118|Filling the notch|Over the ghosts of Alan's chalk, Waterhouse draws the curve and proposes fake records to fill the notch between the peak and the bump.|Closing the leak would itself tell Rudy something
+119|Perfectly normal|To make the tails right he must also invent a few extreme heights. A handful of bizarre anomalies makes everything look normal. That, says Chattan, is what the squad is doing now.|
+# 15|Meat|shaftoe|November 1942|Algiers
+@ locker|The Army meat locker|Lt. Ethridge
+120|PFC Gerald Hott|In a freezing Algiers meat locker, Shaftoe composes a eulogy for Gerald Hott, a Chicago Army butcher felled by a heart attack. He says a prayer and begins preparing the body for an unexplained mission.|Hott spent fifteen years in the Army and carved a fine loin roast;He died beside a frozen pig carcass;Shaftoe has orders not to scratch the skin
+121|Algiers|Warming in the sun above the harbor, where Operation Torch unloads beside a half-sunk French battleship, Shaftoe reports that Hott is blond, blue-eyed and fits Ethridge's checklist.|The Casbah crowds the hillside;The meat locker sits exposed because nobody minds losing meat;Hott has one tattoo
+122|Griselda|The name in the tattoo is Griselda, and Ethridge exults. In a shrouded cave above the docks the Marines repaint 2701 as 2702, until Ethridge goes through the wastebaskets again.|Ethridge refuses to hear the lizard story;Privates Daniels, Nathan and Branph handle black, green and white paint;The smell of paint means combat is near
+123|Paint every stencil|Only the numeral 2 stencils were used, which would betray the change to an enemy agent. Shaftoe orders paint on all of them, then takes three Marines to the locker.|Ethridge wears heavy black-rimmed glasses on a strap;The men have known him less than six hours;Branph starts a prayer and is told it has been done
+? Why must every stencil be painted?|So an enemy agent cannot tell which digit changed|The stencils are being reused|Paint protects them from the heat
+124|A Detachment 2702 chaplain|The bundle holds a European wetsuit. A praying stranger in a blanket turns out to be Lieutenant Enoch Root, who signals Shaftoe to keep quiet. The cover story is a rare food poisoning.|Root calls himself a Detachment 2702 kind of chaplain;The body is supposedly to be cremated to protect Chicago
+125|One hundred and thirty kilos|Hott gets a Swiss chronometer set to another time zone. Root and Ethridge fill the coffin with 130 kilograms of meat and seal it under dire medical warnings. Shaftoe guesses Root's origins suspiciously well.|Gloves go on first because fingers thaw first;Root debates ambiguities in the coffin-sealing manual;Shaftoe guesses Dutch or German missionary stock mixed with Australians, serving with ANZAC;Daniels bets five dollars he is wrong
+! task order|Prepare the decoy in the right order|Fit the Swiss chronometer;Put on the gloves;Dress him in the wetsuit;Weigh meat into the coffin;Seal the coffin
+@ med|The road through Algiers|Enoch Root
+126|Thawed mode|Ethridge wants the body thawed. In the truck Shaftoe calls a chaplain bad luck. Root asks whether not knowing the reason for this mission troubles him.|The talcum powder has umlauts on the label;On Guadalcanal Shaftoe at least knew he fought to stay alive
+127|Rank inflation|Root offers himself as someone who can help answer why. Officers carry the coffin into a power station furnace. Wherever 2702 goes, ranks inflate and paperwork vanishes.|Shaftoe compares the foot of the ramps to a pinball drain;Fritter vendors keep pace with the climbing truck
+! drive truck|Haul the decoy through Algiers to the airfield|haul
+128|Black tarps|Root trades chocolate for a lump of contraband and tells the legend of the hashishin. At the dusty airfield Shaftoe cannot name his unit, so he looks for the black tarps.|The word assassin descends from hashishin;British soldiers in shorts irritate him;Root suggests others might find him paranoid
+129|Now! No, wait!|Their sandblasted Dakota bristles with antennas like Station Alpha's. After many false starts waiting for an empty sky, they load Hott and fly toward a rendezvous with Rommel.|Shaftoe's memories blur into a figure carrying an antenna down the stairs in Manila
+# 16|Cycles|lawrence|November 1942|Bletchley Park
+@ hut|The huts of Bletchley Park|Wren
+130|An Olympian view|In November 1942 even Zeus would need an archive service. Waterhouse roams the huts reading decrypts: El Alamein won, Montgomery too slow, Operation Torch landing, Marines holding Guadalcanal.|He imagines caryatids tending card machines;Wrens in Hut 11 wire the bombes;Japanese torpedoes work and American ones often do not
+131|Shark|A hundred U-boats are sinking a million tons a month behind Shark, the four-wheel naval Enigma. A machine recovered by Chattan gives Bletchley the data to attack it. At dawn Waterhouse cycles out with Alan.|Germany calls it Triton;The Atlantic went dark on 1 February;Hitler occupies Vichy France and pours troops into Tunisia;Autumn woods remind Lawrence of fire
+! cipher rotor|Set the Enigma rotors to match the crib|WETTERBERICHT NORDSEE
+@ autumn|Buckinghamshire lanes|Alan Turing
+132|The weak link|Alan, in a gas mask against hay fever, complains that voice is too redundant to encrypt. He stops to ease his bicycle chain past the point where a weak link meets a bent spoke.|Churchill and Roosevelt love to hear themselves talk;The bike's state is the pair of wheel angle and chain position
+133|Modular arithmetic|Each wheel turn advances the chain by n links, modulo its length l. With 20 teeth and 100 links the chain drops every five turns. With 101 links it takes 101 turns.|Lawrence defines the least common multiple;A badly chosen bike could double as a theft deterrent
+! cipher cycle|Choose sprocket and chain so the cycle is as long as possible|cycle
+134|Period|Relatively prime numbers give a long period. A polyalphabetic cipher works the same way. Three-wheel Enigma repeats after 17,576 letters, and Shark after 456,976.|The 101-link bike visits every state;Each message starts from a random wheel setting
+135|Passengers on passing ships|Lawrence blames the two-tone drone of aircraft on odd cylinder counts and wonders whether society is a bicycle, an Enigma or an engine. Alan is leaving for Bell Labs, which is why Lawrence was summoned.|They communicate by dropping ideas and letting the other finish;Alan is crestfallen that 2701 was noticed
+136|The fools who use Ultra|Alan argues that having no product of primes would also look odd. Assembling a gadget in the woods, he condemns the reckless use of Ultra at Midway and against Rommel's convoys.|The zeta function turns up again;The Italian C38m gives sailing times and Chaffinch reveals Rommel's priorities;Alan requests tools by staring at them
+137|To be observed|The gadget is a metal detector for two silver bars Alan buried against invasion. He explains that spotter planes are sent out to be seen by convoys, an arrangement too improbable to last.|The detector yelps at Lawrence's belt buckle;Alan hid enciphered directions under a bridge;Each bar is worth about 125 pounds;He cannot recall whether he allowed for declination
+! hunt search|Sweep the woods with Alan's detector for the buried silver|silver
+138|In the fog|After a convoy was sunk in fog, a fake message to an imaginary agent in Naples misled Kesselring. Alan trusts the noise in German channels but worries about the men in the field. They ride home without silver.|Liaison officers gave themselves away by bringing helmets to lunch;Bell Labs splits the voice into bands;Dispatch riders pass in the early dark
+# 17|Aloft|shaftoe|1942|Over Tunisia to Malta
+@ plane|Inside the Dakota|Enoch Root,British Pilot
+139|The plane of a thousand names|Shaftoe rides a bare Dakota with Ethridge, Root and the body. A glimpse of the chart shows a route across the straits between Bizerte and Sicily toward Malta.|Ethridge snores louder than the engines;Root reads two books at once;Snowy peaks make Shaftoe fear they have reached the Alps
+140|Pinned in the cove|The taciturn British pilots are heavily armed. Shaftoe, who scorns such paranoia, unloads his own arsenal to lie down and dreams of the cove, where a machine gun cut down his sergeant.|He trusts his revolver from home more than the issue pistol;He runs when the muzzle flashes point elsewhere
+@ beach|The cove, remembered|
+! field assault|Cross the mudflat under fire and reach the cliff|cove
+141|The scream from the cave|Wounded, Shaftoe shelters behind a rotten log and fires a rifle grenade that bounces off netting. As he readies a final charge, the gun falls silent and a man screams inside the cave.|He grits his fingers with sand to tighten the wing nut
+@ plane|Under fire|Enoch Root,British Pilot
+142|He wasn't hit|Shaftoe wakes on the ceiling of the riddled plane. A British pilot examines the corpse with great care and is relieved it was not hit.|Sunbeams through bullet holes wheel around the cabin
+143|Get spotted|Ethridge is dead. The pilot says they must get spotted by a convoy before the delivery. Root takes over, tucks a wrapped bundle into the wetsuit, then reads it after they circle an Axis convoy under flak.|Shaftoe jokes about looting and Root does not laugh
+! drive plane|Circle the Axis convoy so the lookouts see you, then climb into cloud|spotted
+144|Why Root is here|Shaftoe decides Root works for a higher power. The islanders who helped on Guadalcanal were killed because Root's coded message was broken. His complaints in Brisbane landed him here. They drop Hott near a moonlit port.|Root is British, a priest, a doctor, a rifleman and a Morse operator;They land under bombardment and run for a shelter
+145|Welcome to Malta|In the shelter the Marines meet the SAS. Every man wears the number 2702.|
+# 18|Non-Disclosure|randy|1990s|Half Moon Bay, California
+@ house|The hacker house above Half Moon Bay|Avi,Eberhard Föhr,John Cantrell,Tom Howard,Beryl Hagen
+146|FILO|Avi arrives at a cliffside hacker house in ski goggles and unpacks two laptops. Randy and long-haired Eb wait while the machines boot.|Power outlets run every eighteen inches over posters and doorways;Avi keeps Windows 95 for games, NT for office work, BeOS for media and Finux for typesetting;Eb doodles on a stylus computer his defunct company programmed
+147|Epiphyte(2) Corp.|Avi's goggles and lamp-glasses keep his body on Asian time. The NDAs name a new company. Dr. Eberhard Föhr, John Cantrell in a black cowboy hat and Tom Howard gather around.|Eb's short beard signals a recent breakup and an appetite for risk;Whiteboard notes are fenced off with DO NOT ERASE;Cantrell and Howard wear silver bracelets
+148|The founders|The bracelets carry a cryonics protocol. Beryl Hagen, veteran CFO of twelve startups, arrives late. Avi explains that Epiphyte(1) will fold into the three-week-old Epiphyte(2).|The bracelet offers a $100,000 reward;Beryl was CFO of Randy's second venture;Springboard Capital holds a share of Epiphyte(1)
+149|A map instead of a flowchart|Avi projects a map of undersea cables. Few fat lines reach the Philippines and few run north to south. Since deep-sea cable is too costly, he shows a chain of short island hops.|Packets from Sydney to Tokyo often route through California;NRE means non-recoverable expense
+! haven cable|Link the Philippine islands with short hops around the Sulu Sea|sulu
+150|Oceans drained|Eb recognizes a radar map of Southeast Asia with the sea removed. Shallow water around the Sulu Sea lets the same network reach Borneo. Eb asks why software people are needed.|Avi notes Filipinos use ASCII and speak English;Palawan forms the northwest edge of the Sulu Sea
+151|The Sultanate of Kinakuta|Tom builds big installations, John wrote Ordo, Randy does Internet, Eb does weird stuff, Beryl does money. Others will lay the cable. Avi circles Kinakuta, an oil-rich sultanate between Borneo and Palawan.|Kinakuta passed from white sultans to Germany to a Japanese mandate;Its oil became reachable during the embargo;The sultan is second cousin to Brunei's
+152|A data haven|Avi has been helping Kinakuta's telecom minister draft a new law. Cantrell sees it first: a data haven. The sultan starts it, Avi corrects, and Epiphyte makes money from it.|
+? What is Avi really proposing?|A data haven under Kinakutan law|An undersea cable company|A takeover of FiliTel
+# 19|Ultra|lawrence|1942|Bletchley Park
+@ bletchley|Bletchley at dusk|Dispatch Rider
+153|All sections|Carrying a pass marked ALL SECTIONS, Waterhouse watches a copper aerial catch the sunset. Shortwave travels best at night, so the Y Service wakes as the Wehrmacht talks.|A copper wire runs from the mansion to a cypress;Pigeons fill the stable gables;A high mechanical whine comes from a low building
+! cipher morse|Copy a Y Service intercept in Morse|CONVOY
+154|Burning tape|Through a window he sees men run punched tape through a frame of drums so fast it smokes. Sitting on a blast wall, he reasons that only a calculating machine could use data at that speed.|Homing pigeons are another strand of Bletchley's web;Riders come in with headlights off
+155|One tool|The grey cylinders in the rack were vacuum tubes. Waterhouse hopes they are building a Turing machine, the single tool that can become any tool for information.|Turing, von Neumann and von Hacklheber dimly know the laws of that realm;A true Turing machine must move both ways and rewrite its tape
+@ hut|Hut 6|Harry Packard
+156|The headwaters|He concedes it is a special-purpose machine. In a sweltering hut Harry Packard checks his pass and shows him where intercepts from the Y Service arrive.|A night train carries ammunition to the sea;Women work at enormous electric typewriters
+157|Chaffinch|A priority intercept from Rommel's command goes into a Typex and comes out as a routine report from the 21st Panzer Division. The settings change at midnight like Cinderella's carriage.|The slip opens with the groups YUH and ABG;Breaking the day's key can take until evening or fail entirely
+! cipher rotor|Find today's Chaffinch settings before the key changes|NOTHING SPECIAL TO REPORT
+158|Your pull|Decrypts travel by string-pulled tray through a tunnel to Hut 3. Waterhouse treats the hut as a black box and asks whether a hidden vector of information points toward Rudolf von Hacklheber.|The bombes in Hut 11 wait for midnight;Today's key fell around sundown
+# 20|Kinakuta|randy|1990s|Kinakuta
+@ cabin|Approach to Kinakuta|
+159|The sultan's island|Kinakuta rises from the sea to snow-dusted peaks seven degrees north of the equator. Past flaring oil rigs lies a gleaming new city. Eliza Peak was blasted into fill for the airport, and only the old palace remains.|Randy carries a photocopied G.I. memoir from the Library of Congress;Technology City stands on the stump of Eliza Peak;Glass towers have pointed tops recalling vanished architecture
+160|The walled garden|Lining up the 1945 map, Randy spots a Japanese garden beside the old airfield. The elderly tour group aboard is bound there, to the mass grave of 3,500 Japanese soldiers who died on 23 August 1945.|Eliza Peak held a Japanese signals station built by forced labor;Through a passing window he glimpses a woman splitting a coconut
+? Where are the elderly Japanese passengers going?|The memorial garden over a mass grave|Technology City|The sultan's palace
+# 21|Qwghlm House|lawrence|1942|London
+@ london|A quiet side street|Home Guard
+161|Wool and guano|Among eccentric societies Waterhouse finds Qwghlm House, its window displaying a grey wool outfit, a heap of guano and a naval mannequin. The Encyclopedia Qwghlmiana has prepared him.|Neighbors include the Society for the Prevention of Cruelty to Vermin;The Three Sghrs dominate Outer Qwghlm;Qwghlmians scorn dyed wool as a Scottish vice
+162|The skrrgh|An ancient guard in traditional garters lets him through a series of ever grander doors. The garters recall the skrrgh, the hardy native rodent Qwghlmians admire.|The encyclopedia insists Qwghlmians are not Celts but invented the best of Celtic culture;A sculpture shows Fortitude and Adaptability driving out Adversity;Waterhouse says he is from South Dakota
+@ study|Qwghlm House|Lord Woadmire
+163|Where Caesar failed|Waiting for Lord Woadmire, born a German count and renamed in 1914, Waterhouse studies a painting of Caesar's apocryphal defeat. The duke asks what hope Hitler has.|The King's title includes Outer and Inner Qwghlm;The Moore line ended in 1888 through a string of improbable mishaps
+164|Huffduff|Avoiding every form of address, Waterhouse thanks the duke for the use of his castle and gives the cover story: high-frequency direction finding to locate U-boats, whose ciphers he calls unbreakable.|The promised tea never arrives;The duke imagines a transmitter crawling on rails
+! cipher huff|Demonstrate huffduff: triangulate the U-boat's transmitter|atlantic
+165|Give them hell|The duke accepts rotating aerials on his castle, provided there are lightning safeguards, and warns of ice storms as late as August.|
+# 22|Electrical Till Corporation|comstock|1942|Sydney Harbour
+@ docks|Sydney Harbour|Australian Guard
+166|The last pier|Major Comstock hunts through mountains of Allied supplies on a Sydney pier for equipment The General ordered in April. He carries a letter from Brisbane and a clipboard of stenciled numbers.|He assumes what he seeks is at the far end of the last pier;He has already finished his paperback
+! hunt search|Search the pier for the crates with the right stencil numbers|crates
+167|ETC|Near the end of the pier he recognizes the faded initials of the company he and his comrades worked for before joining Signal Intelligence: the Electrical Till Corporation.|
+# 23|Crypt|randy|1990s|Kinakuta
+@ airport|Kinakuta airport|Goto Furudenendu
+168|The Ministry of Information|Under a giant painting of the sultan playing polo, a Japanese businessman asks whether Randy spotted the Ministry of Information site. Randy had forgotten to look.|The terminal mimics a row of Malay longhouses;Randy wears a Hackers Conference T-shirt and sandals;The memoir is by Sergeant Sean Daniel McGee;Randy muses on the slurs in wartime writing
+169|Goto Furudenendu|The man is Goto Furudenendu, vice president at Goto Engineering. Randy catches his own slip and corrects Tokyo to Osaka. Goto offers a ride to the Foote Mansion.|Goto Engineering is based in Kobe;Randy's card names him VP for network technology development
+170|Into the cloud forest|Randy declines and takes a taxi to the site. Goto Engineering is building a disaster-proof ministry designed by Germans, with Epiphyte(2) as systems integrator. Dump trucks vanish into a cavern in the mountainside.|A halal doughnut shop accepts eight currencies;The road climbs a misty ravine
+@ crypt|The Crypt|Tom Howard,Steve
+171|The main chamber|Issued boots and a hard hat, Randy follows a guide called Steve into a vast chamber. Tom Howard leads him beside a roaring conveyor toward the systems chamber.|The taxi fare came to a dime;Three formidable Kinakutan women run the Epiphyte trailer;Deeper chambers will hold the power plant and the systems
+! haven build|Lay out the Crypt's first racks, power and cooling|crypt1
+172|The sealed shaft|This will be the world's largest router and RAID. Tom shows Randy a shaft the Japanese filled with rocks. At the bottom is a wartime office and a footlocker.|Randy's map marks the site as an air raid shelter and command post;A dozen laborers spent two weeks clearing the shaft;The wires led only to lightbulbs
+173|Déjà vu|The footlocker is full of books. Randy has seen this before, in his grandmother's attic. Outside, a silver-haired old man stands before the cavern holding flowers, and a Goto engineer bows deeply to him.|McGee was from South Boston and mostly fought in New Guinea and the Philippines
+174|McGee's memoir|V-J Day falls only two-thirds through the book. McGee's company disarmed the bypassed garrison. Islanders who had been enslaved to dig the cavern and build the airfield took revenge on the prisoners under a full moon.|A few holdouts refused to leave the cavern;Rifles were dumped at sea;The Americans were disarmed but unharmed;The bellhop at the hotel resembles the islanders McGee described
+175|Foote Mansion|From his balcony Randy can see the memorial garden. He opens the Epiphyte(2) business plan.|
+# 24|Lizard|shaftoe|1943|Bay of Naples
+@ italy|South of Naples|Private Flanagan,Corporal Benjamin
+176|A drive through Italy|A submarine lands Shaftoe's team on a dark coast with sacks of trash and a hidden weapon. Riding under a tarp, he sees a sign for Rome and realizes they are in Italy, south of Naples.|Local men are paid in crates;The driver bribes his way through checkpoints
+177|Orders that make no sense|Chattan's orders: camp for up to a week while the radioman transmits, and when the Germans come, send a message, burn the place and flee to an airstrip. The lavish weapons prove it is no joke.|Marines used to buy their own submachine guns;Capture is not an option;What bothers Shaftoe is not knowing why
+@ beach|The cove, remembered|
+178|The lizard|In his dream Shaftoe charges the cave. The gun stops, two terrified Japanese marines flee, and a giant lizard bursts out and runs one down in the surf.|He realizes the gunners were only using up ammunition;A forked red tongue flickers in the cave mouth
+! field escape|Survive the lizard's charge across the beach|lizard
+@ italy|The olive farm|Private Flanagan,Corporal Benjamin,Enoch Root
+179|Staging the outpost|At a ruined barn in an olive grove the Marines scatter months of annotated newspapers, cigarette butts and bottles. Shaftoe finds a lookout on the slope of a volcano.|Corporal Benjamin strings antennas in the olive trees;Shaftoe throws bottles like a Packers quarterback;Privates Flanagan and Kuehl scout with him
+! field plant|Dress the barn so it looks occupied for a year|stage
+180|Gibberish on the air|Each night Benjamin taps out pages of meaningless groups. The team ages the site further and stocks the lookout with recognition guides. Shaftoe finally corners Root, who says the butcher's papers were in German.|The men play Hearts all night;Root's mother was a German medical missionary
+181|Future convoys|The papers detailed convoys between Palermo and Tunis that had not yet sailed. Shaftoe walks back to the barn unsettled.|Root's father was Dutch;His Latin-tinged Italian would sound like a seventeenth-century alchemist
+# 25|The Castle|lawrence|1943|Qwghlm
+@ qwghlm|Utter Maurby|Harriett Qrtt
+182|Reveille in the stairwell|At storm-lashed Utter Maurby, Waterhouse plays bugle calls on the resonant footbridge. A matronly woman admires it and studies his insignia. He decides she is a German spy.|The stairwell draws a coherent tone from white noise;He wishes Alan were there
+! task tune|Play reveille on the stairwell's harmonics|bugle
+183|Hugh Hughes|Posing as sonar man Hugh Hughes, he lodges with Harriett Qrtt and her husband. Seasick on the ferry, he first sees Outer Qwghlm's three basalt Sghrs through a scupper.|Inner Qwghlm is joined to the mainland by a causeway;Mrs. Qrtt notices his limp and his organ playing;The British call sonar Asdic;The castle sits on a low fourth sghr
+184|The Town|The Town has one of everything. The Taxi shows him the Statue of Qwghlmians thrashing Vikings. The driver's rant against Inner Qwghlm sends Waterhouse the rest of the way on foot.|Qwghlmian runes use only straight strokes;A rooster chases a sheep down the street;Chattan warned that servants gossip
+@ castle|The Castle|Ghnxh
+185|The galvanick lucipher|The ancient butler Ghnxh disdains the Navy flashlight and fires up the galvanick lucipher, a blinding arc lamp. Together they drive skrrghs from the ruins.|Passages were walled up against migrating skrrghs;Ghnxh whittles a carbon electrode;The lamp lasts about two hours
+186|Mrs. Tenney's pads|Waterhouse picks the far, burned wing for the detachment and writes out a materials list. He enciphers it with a one-time pad typed by Mrs. Tenney from letters drawn in a bingo cage.|Corsairs, lightning, Napoleon and smoking in bed have each burned the castle;The letter J is replaced by I
+! cipher pad|Encipher the order with Mrs. Tenney's one-time pad|TWOBYFOURBOARDS
+187|Modulo 25|Adding each pad letter modulo 25 turns TWOBY into UQWQO. He phones it to the naval station, and Chattan will subtract the same pad to read it.|
+# 26|Why|randy|1990s|Foote Mansion, Kinakuta
+@ hotel|Randy's room|
+188|The business plan|Epiphyte's inch-thick plan wears handmade covers over logic worthy of Principia Mathematica. Randy knows Avi's template by heart: mission, dire warning, executive summary.|The warning demands the brains of Gauss and the resilience of a Red Sox fan
+189|A living document|Beryl keeps the spreadsheets tied to the bank accounts while Avi rewrites the words. Plan Five is due, and Randy, who skipped the draft, dials into California.|Graphs curve exponentially upward with plausible noise;If the ocean were as clear as optical fiber you could see Hawaii from California
+190|Tombstone|Epiphyte's own server, Tombstone, hums headless in a Los Altos closet. Randy downloads the plan and skims mail from his lawyer and former colleagues.|Avi had them audit the kernel line by line;Cantrell borrowed its monitor;The lawyer is untangling Randy's finances from Charlene's
+191|Admiral Isoroku Yamamoto|A TURING magazine cover put Randy in front of the Secret Admirers mailing list. One writer, signing as Yamamoto, argues for a network of data havens in case a government cuts the cable or seizes the disks.|The cover shows Randy beside a reel of orange cable;The number 56 is code for Yamamoto
+192|Why are you doing it?|A message from root@pallas.eruditorum.org asks only why. The domain belongs to Societas Eruditorum, with a Leipzig post box, Seattle forwarding numbers and a registration from 1990.|Avi forbids replying to Secret Admirers;laundry.org is an anonymizer
+? What does root@eruditorum.org ask Randy?|Why are you doing it?|Who funds the Crypt?|Where is your public key?
+193|Talk to Cantrell|Randy has forgotten his pass phrase. Trying biometric login returns a custom message telling him to talk to Cantrell.|Randy scorns Ordo's graphical interface;The pass phrase came from a war memoir
+@ bar|The Bomb and Grapnel|John Cantrell,Tom Howard,Goto Furudenendu
+194|Too big|In the pirate-themed bar Cantrell sips rum from a tureen. Both men think the Crypt is too big, and since serious technocrats like Mohammed Pragasu planned it, there must be a reason.|It is Thursday, 21 March;Cantrell compares it to Cheyenne Mountain;Secret Admirers are eager to work on a real haven
+195|Other cables|Randy explains how he routes traffic so a surge after a ferry disaster off Cebu cannot cut off a client. His routers cannot justify a Crypt this size. Cantrell suspects one or two other cables are coming in.|The biometric check analyzes the voice
+! haven route|Keep client traffic flowing when the Philippine network floods|route
+196|Leverage|The sultan may have used Epiphyte as leverage. Randy still has no answer for root. Goto's engineers arrive, the evening turns to karaoke, and Tom and Cantrell trade uneasy looks.|Randy sings "Me and You and a Dog Named Boo";He worries the engineers will ask about the Eutropian bracelets
+197|Andrew Loeb again|They ask about Andrew Loeb. Once the prime suspect in the Digibomber case, the former Luddite discovered the Internet and joined the Secret Admirers.|His manifestos shed flakes the recipients called Andy-grit
+198|Hive mind|Loeb split a collectivist faction off the Eutropians. Now a lawyer, he denounces the Crypt as a refuge for criminals and kleptocrats. Randy is glad to have some answer at last.|Eutropians hold that technology has made humanity post-human
+# 27|Retrograde Maneuver|radio|1943|Sio, New Guinea
+@ swamp|Sio|Radio Platoon Sergeant
+199|The march to Madang|Bombed by day and sick by night, the 20th Division is ordered by General Adachi to walk two hundred miles to Madang. Unable to burn their soaked codebooks, the radio platoon keeps the covers as proof and buries the trunk in a riverbank.|Without its transmitter a division is not a division;Smoke would draw P-38s
+! hunt search|Find a place on the riverbank to bury the codebook trunk|bury
+200|A ritual burial|Shattered by bombardment, the men cover the trunk more as ritual than procedure and climb into the mountains along a path marked by the fallen.|
+# 28|Huffduff|lawrence|Early 1943|Outer Qwghlm
+@ castle|The castle chapel|Margaret
+201|Keeping up appearances|The huffduff mast goes up before the roof. After an ice storm Waterhouse repairs it all night to cheers. Alone until the detachment arrives, he must keep the antenna moving day and night.|He sleeps in a high hammock to escape jumping skrrghs;The cover story is so plausible it would make him suspicious
+! cipher huff|Sweep the antenna and fix a bearing on a U-boat|atlantic
+202|Shark is broken|Between distractions, sharpened when young Margaret replaces the cook Blanche, Waterhouse works on Alan's notes. Bletchley has broken Shark and learned the Germans read Allied merchant codes.|Material from U-559 made the break possible on 13 December;Changing the codes too quickly would expose the secret
+203|The still antenna|Margaret notices the antenna has not moved for an hour. Waterhouse accepts her excuse that he napped, and she asks to try the hammock.|She is a farmer's daughter with green eyes and red nails
+204|Ram Norway|She insists he finish his duty first. He enciphers advice to stage a loss: put a codebook on a ship in a Murmansk convoy and run it aground in Norway. Then he burns the pad sheet.|Skrrghs steal the scones
+! cipher pad|Encipher the plan for Chattan|WAIT FOR FOG RAM NORWAY
+205|Clarity|Waterhouse climbs up to Margaret. Afterward he sees clearly again and privately blesses this supposed German spy.|
+# 29|Pages|comstock|January|Brisbane
+@ hut|The garage on Henry Street|Photographer
+206|Drying the pages|In a sweltering Brisbane garage behind a former brothel, codebreakers lift the 20th Division's sodden books from their trunk and hang each page to dry.|An Australian soldier's metal detector found the trunk;Enlisted men work in huts at Ascot racetrack;Each grid pairs Japanese characters with code groups
+! task order|Salvage the captured codebooks|Lift the books from the trunk;Cut away the rotten bindings;Hang the pages on lines;Photograph every page
+207|Crosshairs|The drying grids sharpen like the crosshairs of periscopes settling on Japanese troopships.|
+# 30|Ram|shaftoe|1943|Norway
+@ hold|The freighter's hold|Lt. Monkberg
+208|Ram and run|Aboard a decrepit freighter, seasick Lieutenant Monkberg sums up the mission: ram Norway, run to Sweden. The men wear civilian clothes yet carry heavy weapons.|Shaftoe unpacked his prepacked kit like an Eagle Scout
+209|The cover story|They are crew of a Murmansk convoy ship lost in fog, who arm themselves from the cargo. Shaftoe must make the crates look hastily opened.|Monkberg urges him to think of his family in Glasgow or Lubbock
+! field plant|Ransack the hold to look like a panicked crew|ransack
+210|A ransacked effect|Monkberg demonstrates with a fire axe and gashes his own leg, delighted by the realism. Hacking crates, Shaftoe remembers Italy, where Benjamin announced the Germans knew of their post.|
+@ italy|Plan Torus|Corporal Benjamin,Private Mikulski
+211|Positively sighted|Orders said to wait until the Germans had actually found them. When a Henschel spotter circled back, Shaftoe gave the word while the SAS hastily assembled their Vickers.|
+212|We are discovered|To settle any doubt Shaftoe shot the plane down. Benjamin radioed in clear that they were executing Plan Torus. Then they had hours to kill before pickup.|Root agreed it was a good question
+213|The Vickers|Private Mikulski's water-cooled Vickers cleared a roadblock. Shaftoe likened it to the tireless bandsaw at a mill where he once worked.|Raiders had already cleared the first crossroads
+! field hold|Break through the roadblocks and reach the airstrip|vickers
+214|The wheat field|Fighters destroyed the truck and killed Mikulski. The others carried him to a flare-lit strip and flew to Malta, where they met Monkberg.|
+@ hold|Aground in Norway|Enoch Root,Lt. Monkberg,Corporal Benjamin
+215|Abandon ship|A snowfield looms out of the fog and the freighter strikes granite. The skipper drinks in despair while an argument rages in the signals cabin.|
+216|The codebook|Benjamin demands to destroy the Allied merchant shipping code. Monkberg forbids it, and Benjamin accuses him of being a spy. Root quietly makes Shaftoe hand over the medicine he pocketed.|
+217|Verbal orders|Monkberg has only verbal orders from Chattan. Root observes that his injury makes capture likely, which would suit a spy.|Shaftoe sends an impatient SAS man back to the boats
+218|A calculus of death|Root weighs whether giving up the codes could save more lives than it costs, imagining a secret convoy slipping through.|Shaftoe admits he never got through algebra
+219|Implausible things|Perhaps the Germans already have the code. Root leans toward Benjamin until Shaftoe vouches that the injury was an accident. Root decides to leave the books and bring Monkberg along.|
+? Why does Root finally trust Monkberg?|Shaftoe saw that the axe wound was an accident|Monkberg produces written orders|Benjamin withdraws his accusation
+@ snow|Into Norway|Enoch Root
+220|Take us to Sweden|Root relieves Monkberg on medical grounds and gives his one order: Sergeant Shaftoe, take us to Sweden. They ski east as snow fills their tracks.|The SAS rig a sled for Monkberg
+! field escape|Lead Detachment 2702 east through the Norwegian forest|ski
+# 31|Diligence|randy|1990s|Foote Mansion
+@ hotel|Avi's map-covered room|Avi,Eberhard Föhr,Beryl Hagen,John Cantrell
+221|The triangle|Avi Halaby shows that Kinakuta sits near the center of a triangle joining Singapore, Taiwan and Australia. Two other carriers will now serve the Crypt. When Eb bristles, Randy takes him into the hall.|Eb notes that any three points form a triangle;Avi's starched shirt cracks when he moves
+222|Glove boxes|Randy explains why veterans prefer unwritten two-person talks: anything can surface in court. Avi and Beryl are their interface with an irrational world, like glove boxes for handling plutonium.|Eb grew up near the Danish border, son of two teachers
+223|A tiger in tall grass|Eb imagines hiding files and traffic inside constant noise so that documents cannot be shown to exist. Back inside, Beryl says Randy's Philippine work is no longer critical. He accepts it easily.|Tom fills the gap with talk of local sea snakes;Eb insists bandwidth is cheap
+! cipher depth|Hide a message inside a stream of noise, as Eb proposes|stego
+224|Below fifty percent|Leaving the litigious Dentist would cost cash flow and dilute the founders below half. Randy concludes they must stay in.|Avi says the plan is as true as it ever was
+225|For future juries|The founders perform diligence for hypothetical juries. AVCLA builds on spec with money from NOHGI, so delay would hurt the Dentist badly. Avi signals Randy to join him privately.|NOHGI is Niigata Overseas Holding Group
+226|The Dentist has arrived|Kepler is in the hotel. Randy mentions the odd email and admits he answered anonymously as dwarf@siblings.net, treating the sender as an old enemy. Or a new one, says Avi.|
+# 32|Spearhead|lawrence|1943|Caesar's Reef
+@ deck|Off Caesar's Reef|Colonel Chattan,Bobby Shaftoe
+227|Crystals of intention|As a boy in Dakota, Waterhouse could spot flint spearheads among stones. Now U-553 juts from Caesar's Reef. He remarks to Chattan that 553 is 7 times 79.|The reef is also called Viking's Grief and the Dutch-Hammer;A polar bear with a beer stein decorates the conning tower
+228|Sergeant Shaftoe|Fresh from Norway, wiry, intense Sergeant Shaftoe joins them. The U-boat captain threw his Enigma overboard. Waterhouse is hunting other arrowheads.|Shaftoe stands steady without holding on;Waterhouse jokes about non-Euclidean geometry
+229|Across the line|Hauled over on a cable, Waterhouse sees the pressure hull inside its slotted casing and descends into a pounding, flooded interior.|Mussels cover the exposed reef;The flood mixes wine, diesel and battery acid
+@ sub|Inside U-553|Bobby Shaftoe,Naval Officer
+230|The skipper's cabin|They wade forward to the captain's cabin, bag every paper and find a safe. Another U-boat is sighted. Waterhouse asks for a stethoscope.|He mistakes a torpedo under a bunk for a brass spaceship
+! hunt search|Search the flooded cabin for the skipper's papers and safe|cabin
+231|Torpedoes in the water|Lost in the lock, Waterhouse is roused by Shaftoe speaking into the stethoscope. A torpedo blast throws him out of the hatch. Shaftoe goes back down with explosives.|As a boy he opened a grocer's safe in Moorhead
+232|A Purple Heart|Enoch Root treats his arm and head and predicts medals for both men.|
+# 33|Morphium|shaftoe|1943|U-553
+@ sub|The draining wreck|Harvey
+233|The purple bottle|Rigging charges with a sailor named Harvey, Shaftoe fixates on a bottle labeled Morphium he passed over in the medical box. Freeing the safe is his own idea and an excuse to go back.|He screamed unheard when he understood the label
+234|Valves|He heads down toward the bow past walls of valve wheels, marveling at war fought blind inside a drum. He finds the bottle, then a wave tumbles him into darkness.|
+! field escape|Get through the tilting U-boat and back to the hatch|sub
+235|Yellow bricks|Through a grating above the sparking batteries he sees broken crates spilling more gold bars than he can believe. The blast goes off. He frees the safe and climbs out minutes before U-553 slides away.|Mercury beads roll down the deck
+# 34|Suit|randy|1990s|Foote Mansion
+@ hotel|The elevator lobby|Dr. Kepler,Avi,Eberhard Föhr
+236|Half-Windsor|Avi has suits made for everyone by his Shanghai tailor. Root's reply sees through the dwarf alias, denies being Loeb and asks again why Randy is building the Crypt.|A photocopied diagram of the half-Windsor came with the tie
+237|The Dentist|The elevator opens on Dr. Hubert Kepler, who asks for a quick huddle later. Randy agrees, subject to availability.|Kepler says Randy's open mouth reminds him of a patient
+? How should Randy answer Kepler's request for a meeting?|Yes, subject to availability|Let's discuss the Philippine delays now|I refuse to speak with you
+238|Hygienists|Kepler joins his aides. Avi compares him to a dentist who studies X-rays out of sight, and warns he may carry a hidden recorder.|Cantrell calls the aides hygienists
+239|Van Eck phreaking|Randy jokes that his voice held nothing but stress. Eb suggests they really could jam the device with van Eck phreaking. The team leaves for the palace.|
+# 35|Cracker|lawrence|1943|Qwghlm Castle
+@ castle|The chancel|Enoch Root,Colonel Chattan,Lt. Robson
+240|The Holy of Holies|Chattan wants the safe sent to London. Waterhouse wants to open it himself. While the others sleep he gathers razor blades and carbon behind the tarp where the unused radio sits on the altar.|Enlisted men sleep in the nave, officers in the transept
+241|Plugged into the universe|He builds a carbon microphone on the safe and wires it to the radio. Through the headphones he hears skrrghs, surf and distant ice.|When stuck he twiddles the antenna
+! task safe|Listen for the tumblers and open the U-boat safe|23,37,7,31,13
+242|The root of all evil|Inside are a gold bar and onionskin cipher sheets. Waterhouse cares about the cipher. Root cares about the bar, which bears Hanzi characters.|Solving it leaves Waterhouse bored again
+243|A Shanghai chop|Root reads the mark of a Shanghai bank and takes a rubbing. The sheets lack Enigma indicators and are not in the captain's hand, so Waterhouse copies them.|
+244|Assumptions|Chattan cautions against assuming the cipher is German or governmental. Asked for the combination, Waterhouse has forgotten it, except that all five numbers are primes.|
+# 36|Sultan|randy|1990s|The New Palace, Kinakuta
+@ palace|The sultan's conference room|Avi,Harvard Li,John Cantrell,The Sultan
+245|I smell a con job|Washed in rose water and seated before a glass wall onto the Old Palace, the founders admire the view. Avi warns that being impressed is a euphemism for being about to do something foolish.|Randy likens the Old Palace to the Taj Mahal crossed with Angkor Wat;He wonders what private romance drives Avi
+246|Harvard Li|Taiwanese PC magnate Harvard Li seeks out Cantrell, who ignored his unsigned emails. Li proves to be a serious student of cryptography. Avi mimes the reason: money.|Li owes Microsoft a huge judgment and claims bankruptcy;Cantrell studies the geometry of a giant carnivorous plant
+247|Electronic cash|Li needs strong electronic cash in an offshore haven. With Chinese missiles testing Taiwan and bank runs in Taipei, others may want the same. Cantrell refuses to exchange keys at the wired table.|Cantrell lectures on Euler's totient function;Grizzled mainland delegates contrast with polished Japanese ones
+248|The sultan enters|Cantrell explains van Eck phreaking. The sultan slips in unnoticed and speaks in Oxford English while the room holds perfectly still.|The throne looks designed by a Finn with doctorates in semiotics and engineering;Randy takes notes on graph paper
+249|Choke points|The sultan calls Kinakuta a historic crossroads, dismisses that, praises borderless cyberspace, then dismisses that too. Real intercontinental traffic passes through a few government-watched choke points.|He recalls Foote and the dynasty of white sultans;Only Cantrell and the Chinese delegates refuse to nod along
+! haven route|Find a path between continents that avoids watched choke points|choke
+250|Time to start over|Likening tangled privacy law to a crowded Go board, the sultan sweeps the stones away and abdicates all government power over the flow of data.|
+251|Among thieves|Information Minister Prag, once a casual Berkeley and Stanford man, takes over solemnly. A late arrival whispers descriptions of each delegation into a phone and locks eyes with Randy, who realizes they have fallen among thieves.|Prag is the sultan's second cousin;A heavyset Filipino delegate looks familiar
+# 37|Skipping|goto|March 1943|Bismarck Sea
+@ deck|Troop transport, Bismarck Sea|Kulu Soldier
+252|The boys of Kulu|On deck for calisthenics, Goto Dengo watches low American bombers approach. The young men of his village cheer, sure the planes are lost. One bomber drops its load flat over the sea.|At twenty-six Goto is a veteran ashamed of his doubts;He blames foreign ideas from Shanghai or an old family curse
+253|Like stones on a pond|The bomb skips across the water into a destroyer. Goto grasps that the Americans admitted failure and changed tactics, as Shaftoe once did. He shouts for life jackets.|Below decks the soldiers are still cheering
+254|The second wave|A neighbor throws his life jacket overboard. When the second wave hits, a few follow Goto. The ship rolls, and he goes under carrying a wounded man, surfacing blind with oil.|He reads a taunt to Tojo painted on an incoming bomb
+! drive swim|Swim beneath the burning oil and dodge the strafing fighters|fire
+255|A stone ceiling|Diving under the flames, Goto sheds his jacket and remembers the flooded copper mines of Kulu in Hokkaido, where he swam sumps the other boys feared.|His father, a mining engineer, taught him not to fear demons;He pretends the fire is a stone ceiling
+256|We have lost|He cuts off his boots and rises in a clear patch. Diving from a P-38, he catches a spent bullet and understands the war is lost. He must go home and tell the truth.|Bullets underwater tick like a sewing machine
+# 38|Mugs|randy|1990s|Kinakuta
+@ palace|The afternoon session|Tom Howard,John Cantrell,Dr. Kepler
+257|An immature market|Randy rehearses excuses for the Crypt's early clientele while Tom Howard demolishes every hired expert. Prag is showcasing Epiphyte, and the flow of information runs one way.|Randy compares it to the Wild West before Fresno
+! haven build|Harden the Crypt against the rival experts' challenges|defend
+258|Mugshot|Kepler looks as surprised as anyone. Randy quietly adapts the videoconference software to save a picture whenever a new face appears, disguising the process.|The pinhole camera is a camera obscura;The software transmits only differences between frames
+259|Mi fu|Cantrell lets slip the name Crypt, and Avi offers the Chinese delegates a better translation. The voice-verified cash demo rejects a recording. At lunch Kepler calls the morning informative.|Eb wrote a leading handwriting recognizer;Informative is a terrible word in Kepler's vocabulary
+@ hotel|Randy's room, that night|Dr. Kepler
+260|Over your heads|Delegates try the demo at lunch and are captured. That night Kepler arrives in a bathrobe and asks if Randy knows who those people were. Avi has sent the photos to an investigator in Hong Kong.|Randy drafts an answer to root: better him than someone evil
+261|Redundancy|Kepler asks how they can compete with the Australians and Singaporeans. Randy declines a real conversation and keeps the answer, redundancy, to himself.|Kepler leaves with a wink and a joke about the Crypt's name
+? What advantage does Randy keep to himself?|Redundancy|Lower prices|Faster satellites
+# 39|Yamamoto|yamamoto|18 April 1943|Rabaul to Bougainville
+@ plane|Over the Solomon Sea|Pilot
+262|Crude and clever|Boarding his bomber at Rabaul before dawn, Admiral Yamamoto broods on the Army's folly and the late declaration of war. Poker with Americans taught him they are crude but dreadfully cunning.|His sword scabbard knocks the narrow door
+263|The inspection tour|From the glass nose he sees Simpson Harbour and the Bismarck Sea. Since Midway the Americans have been everywhere they should not. He flies to Bougainville to pass on the emperor's congratulations.|He resents the American name Betty;More than half his planes were lost in the recent raids;Beriberi swells his feet
+! cipher vigenere|Break the intercept giving the admiral's itinerary|ADMIRAL ARRIVES BOUGAINVILLE AT DAWN
+264|The codes must be changed|At 9:35 P-38s strike. As his burning plane enters the jungle, Yamamoto understands the Americans broke every code. He dies gripping his sword.|Admiral Ugaki follows in the second bomber;He strikes an Octomelis sumatrana
+# 40|Antaeus|lawrence|Spring 1943|Bletchley and Shenley Brook End
+@ bletchley|Spring at Bletchley|
+265|Milchcows|Back from Qwghlm, Waterhouse is weary of inventing excuses for sunk German supply submarines. The U-553 cipher still defeats him and may be a one-time pad.|Pre-Cambrian cabbages bloom at Utter Maurby
+! cipher traffic|Cover the sinking of milchcows with plausible excuses|atlantic
+@ pub|The Crown Inn|Alan Turing
+266|Malaria, here I come|A headline announces Yamamoto's death, and Waterhouse foresees the Pacific. At the Crown Inn he finds Alan lost in a book.|Why would a U-boat captain need a private cipher if Triton was trusted?;Mrs. Ramshaw lodges stray mathematicians
+267|Valves|Alan is absorbed in the RCA Radio Tube Manual and dreams of a chess machine. He dismisses Colossus as old ideas. Waterhouse sees him as Antaeus, strong and weak for bridging pure math and the physical world.|Inventing new technology first can be faster;Alan plays chess with Donald Michie
+268|Thirty-two symbols|Bletchley has failed too. Waterhouse explains that the 32-symbol alphabet suggests Baudot code, turning each page into one enormous number.|Each page holds about three thousand binary digits
+! cipher baudot|Convert Rudy's groups through Baudot code|RUDY
+269|Pseudo-random|Waterhouse suspects an algorithm generating pads for distant correspondents, perhaps to hide messages from the German Navy itself. Alan demands the originals.|The U-boat carried gold from Asia
+270|Rudy's hand|Alan recognizes the handwriting of Rudolf von Hacklheber. In London, meetings fume over the Yamamoto blunder while Alan concludes the sheets are themselves pads.|Waterhouse proves a theorem during a meeting;The P-38s flew at the limit of their range
+271|The algorithm|If Rudy's pads come from a calculation seeded by a date or key, finding that calculation would open every message.|
+# 41|Phreaking|randy|1990s|Foote Mansion
+@ hotel|Cantrell's room|John Cantrell,Pekka
+272|The bet|Cantrell fetches Randy to meet Pekka, the Finn who got blown up. Tom Howard bet ten Epiphyte shares that van Eck phreaking cannot work outside a lab.|The BBC runs stories on locusts, typhoons and a disease in New Guinea;Pekka is writing a chapter for the modern Cryptonomicon
+273|Cello Guy|Once known for carrying his cello everywhere, radio specialist Pekka was the Digibomber's first victim when a rigged monitor exploded. He lost an eye and his voice and now speaks through a synthesizer.|Finux is a free operating system created by Finns;Fellow Eutropians waited at his bedside with coolant
+274|Through the wall|Pekka has taped wire loops to the wall shared with Tom's room. Randy pictures a screen being drawn line by line like a rubbing of a gravestone.|Pekka types on a one-handed chord board
+275|Timing|Even laptop screens keep the old rhythm of pauses between lines and frames. Every switching signal inside a computer leaks a little radio noise.|Textbooks draw these signals as perfect square waves
+276|The ideal|The textbook picture of a digital signal is a clean, square step.|
+277|Ringing|Real signals ring like a struck bell, and that ringing radiates. The steady beat of the screen stands out from the noise. Randy borrows a palmtop to browse.|
+! cipher phreak|Tune Pekka's receiver until Tom's screen locks in|TOM HOWARD
+278|RIST 9E03|Randy finds the site of hive mind RIST 11A4, where Andrew Loeb is RIST 9E03 and his law practice is defended as a way to hasten society's collapse.|The site grudgingly substitutes conventional names
+279|Relatively Independent Sub-Totality|A RIST is any entity that seems separate but belongs to a larger whole. A memome is the set of genetic and semantic memes defining it.|Loeb's old dissertation is cited as evidence
+280|Splinter hives|Members of a hive mind give up individual identity. Earlier hive minds split over whether numbering should start at 0000 or 0001 and what deserved first place.|Earth is designated 0577
+281|We've got bits|Randy writes to root that he now suspects the Dentist. Then Tom's desktop appears on Pekka's screen, and Tom begins typing a private confession.|
+282|Tom's confession|The document rambles through Tom's marriage to Virginia and an indiscretion at a trade show.|
+283|Granny's dresser|After Virginia's grandmother died, the couple inherited a black walnut dresser from her crowded house.|
+284|Moving up|Stock options paid for a house in the hills and better cars. A bad back finally drove Tom to shop for a new bed.|
+285|Gomer Bolstrood|Wondering where future heirloom furniture will come from, Tom visited the Gomer Bolstrood gallery, where a consultant named Margaret sold him a grand four-poster.|
+286|Enough|Pekka closes the window in disgust and wonders whether it was fiction. Cantrell has won the bet but cannot see how to collect.|
+# 42|Afloat|goto|1943|Bismarck Sea to New Guinea
+@ sea|Adrift|Okinawan Soldier,Tokyo Soldier
+287|Toward New Guinea|Torpedo boats finish the convoy. At dusk Goto sees glaciated peaks and swims for New Guinea, steering away from Polaris. Around midnight sharks arrive.|Few of the soldiers can swim;He ties a salvaged shirt over his sunburned head
+288|Observing|Goto eats from a severed shark tail and remembers his father observing the hills and planning imaginary mines. Noticing that thrashing men are taken first, he floats still. At dawn three others remain.|He and an Okinawan teach a Tokyo boy to swim;The Okinawan drinks seawater
+! drive swim|Swim south for New Guinea, keeping still when sharks pass|sharks
+289|The smell of vegetation|Guided by moonlight through cloud, they smell rotting plants. Surf throws them over coral into a lagoon. The laughing Tokyo boy is bitten by a snake.|
+@ swamp|The New Guinea shore|
+290|Fresh water|The Tokyo boy dies. Goto finds a stream and returns to find the Okinawan gone. Bare footprints lead to a stilt village where a captive sits bound.|
+! field stealth|Follow the tracks and approach the village unseen|creep
+291|Ulab|A sack Goto hoped held food holds skulls. The Okinawan is killed before his eyes. A woman finds a gold tooth and cries "Ulab!" as Goto hides in the jungle.|
+# 43|Shinola|shaftoe|1943|Mid-Atlantic
+@ deck|The Trinidadian steamer|Enoch Root,Commander Eden
+292|A third kind of man|Shaftoe has known men who act and men who talk. Root and Waterhouse seem a third kind. Flown to the Azores, the detachment sails on a hastily acquired tramp steamer.|The hold is full of coarse brown fiber
+293|Seeky|Root prefers the German notion of being "seeky" to the label addict, an adjective that leaves the man intact. Drunken Commander Eden orders everyone on deck to cover their skin.|A leaky roof is leaky even when it is dry;Waterhouse talks to think things out and hopes others join in
+294|Who is watching?|Shaftoe and Root deduce the disguise is meant for a U-boat periscope. After a search pattern Eden hands over shoe polish and sealed orders.|Shaftoe is a Protestant and can talk to God himself;He overstocks the lifeboats
+? Why must the crew stay disguised on deck?|A U-boat could be watching through its periscope|To protect against sunburn|The port authorities require it
+295|The milchcow|They "stumble" on a supply U-boat, flee and broadcast its position, giving the Allies a reason to find it.|
+! cipher morse|Send the SOS that reveals the milchcow's position|SOS
+@ sub|U-691|Oberleutnant Beck
+296|Capture surviving officers|The steamer is sunk after a flawless evacuation. U-691's captain Bischoff is confined in a straitjacket, so Oberleutnant Beck commands. An hour later Wilhelmshaven orders him to capture officers.|Bales of fiber bob up from the wreck
+297|Exceptionally broad responsibilities|Beck destroys a British submarine collecting survivors, then finds Root and Shaftoe clinging to a bale. Root talks Beck into taking both.|Shaftoe's disguise is washing off
+298|The week ahead|Beck must now survive a week of pursuit, haunted by Shaftoe's devotion to duty.|
+# 44|Hostilities|randy|1990s|Kinakuta
+@ crypt|The Crypt tour|Avi,Dr. Pragasu,German Engineer
+299|Other, Bad People's Money|Outside the cavern Cantrell frets about staking billions on his mathematics. Root writes that asking why is his occupation and that they have never met.|Prag spins a battered hard hat on one finger
+300|Gotcha|Randy catches root knowing that Geb is an academic. Avi's investigator identifies Marcos's bagman and a Taiwanese fixer.|Root says he has already given his name
+301|The assayer|The Chinese delegate is a general running army investments. Root attributes his knowledge to surveillance. When Randy questions their clients, Avi compares Epiphyte to Gold Rush assayers who turned dirt into money.|The phone man's photo has gone to Panama
+302|Opportunity|Individuals may cash out, but Epiphyte cannot leave. Kepler will be late on business in California.|Tom collects rare automatic weapons
+? To whom does Avi compare Epiphyte?|Gold Rush assayers|Swiss bankers|Wild West sheriffs
+303|Bombproof|A German engineer boasts that layered rock protects the Crypt from penetrating bombs. Randy needles him about Libya and trades a grin with Prag.|
+@ garden|The memorial garden|Avi,Beryl Hagen,Tom Howard
+304|A letter from the Dentist|In a corner safe from bugs, Avi reports that Kepler threatens suit for not disclosing events in Kinakuta. He likely wants a stake in Epiphyte.|Their lawyer is Annie-in-San-Francisco
+305|Pythons|A small, valuable company attracts predators. Under threat of suit Epiphyte is worthless, and Kepler holds the cards.|Avi advises acting as fast as the Dentist
+# 45|Funkspiel|lawrence|1943|Bletchley Park
+@ study|The mansion library|Colonel Chattan,Alan Turing,Elmer,Mr. Shales
+306|U-691|Summoned at night past gliding Rolls-Royces, Waterhouse grabs the file on U-691, a schnorkel-equipped boat with a fearsome record.|A percussionist arrives in a rumpled tuxedo
+307|Bischoff and Dönitz|Decrypts show Captain Bischoff sinking ships, doubting Enigma and finally taking an unauthorized Caribbean holiday until Beck reports him unfit.|Dönitz asks him to shorten his messages
+! cipher rotor|Decrypt Bischoff's latest signal to Dönitz|IS ENIGMA REALLY SAFE
+308|Two prisoners|Beck has captured Shaftoe and Root. Turing notes Dönitz cannot tell which vessel they came from.|More than half the Ultra Mega list is present
+309|Radio games|Rabbi Kahn insists what matters is whether Dönitz believes Beck. A loud American named Elmer bursts in shouting "Funkspiel!" Mr. Shales explains that every operator has a recognizable fist.|Elmer looks for a chalkboard
+310|The forged message|Shales will imitate U-691's operator and send a message implying British commandos seized the boat. Decoy traffic will swamp German direction finders.|Miss Lord vouches for his imitation
+! task tune|Match the fist of U-691's radio operator|fist
+311|The plan in a nutshell|A second milchcow will be sunk and blamed on U-691, so both navies hunt her. Waterhouse points out Shaftoe and Root will likely die.|Cricket scores on the phone start the smokescreen
+312|Applause|The room applauds politely. Waterhouse keeps his hands in his lap.|
+# 46|Heap|randy|1990s|Kinakuta City
+@ garden|The obsidian bench|Avi
+313|A man of the cloth|Root reveals he is a cleric who dabbles in cryptosystems and regards priests as the retail outlets of philosophy.|He hears gossip from former surveillance professionals
+314|HEAP's archive|Logging the site by GPS, Avi asks what the worst thing ever was and rails that history forgets massacres like those of the Aztecs.|Randy guesses the highest purpose is shareholder value
+315|Preventing future holocausts|This is Avi's pep talk for a bored Randy. Commemoration is not prevention, he says; the only hope is to educate potential victims.|Randy briefly suspects Avi is root
+316|The Holocaust Education and Avoidance Pod|The Crypt must exist to distribute Avi's HEAP beyond any government's reach. Randy then mentions an email from Doug containing a joke about Imelda Marcos.|Doug distrusts even Ordo
+@ kinakuta|Street food stalls|Avi
+317|War gold|Randy confesses Doug's offer of ten percent of any find. Rumors of Japanese war gold, and of Marcos recovering billions, seize Avi's attention.|
+! hunt sonar|Scan the survey corridor where Doug found his wreck|wreck
+318|A submarine|The joke signals a Japanese submarine. Doug took the hiring as acceptance. Telling Kepler betrays Doug, so they side with the man they would want in a bar fight.|
+? What did Doug's coded joke announce?|He found a wartime submarine|He found a Chinese junk|The survey is cancelled
+# 47|Seeky|shaftoe|1943|U-691, Atlantic to the North Sea
+@ sub|Aboard U-691|Günter Bischoff,Oberleutnant Beck,Enoch Root
+319|Withdrawal|Shaftoe dreams he is trapped between the hulls and wakes in withdrawal. Over Armagnac, Beck asks Root about his companion's habit and talk of giant lizards.|Beck calls the brandy a privilege of conquering France
+320|A bargain|Shackled among hanging hams, Shaftoe comes to. Beck presses Root to talk so he can focus on survival. Root notes that transmitting a long confession would doom them all.|Beck likens his orders to Kafka
+321|The numbered bottle|The medic dangles relief out of reach. Beck has radioed the serial number of Shaftoe's German bottle to Berlin. A voice from the opposite bunk declares the Enigma broken.|
+322|The man in the straitjacket|It is Captain Bischoff, who says warning Dönitz earned him this new overcoat. Berlin orders Beck to ask no more questions. Bischoff offers to fetch the medicine in exchange for the truth about Enigma.|
+323|The polar bear|Root deduces the order followed the serial number. Shaftoe asks whether U-boats carry gold and describes U-553, which Bischoff believes sank a year ago, down to the polar bear on its tower.|
+? What convinced Bischoff that Shaftoe had been aboard U-553?|The polar bear with a beer stein painted on the tower|The captain's name|The boat's home port
+324|German secrets for German medicine|Since only Beck is forbidden to question him, Bischoff trades relief for the story. Mention of Chinese markings stuns both officers and moves Beck to tears of shame.|
+325|Destroy on sight|Berlin announces U-691 has been seized by commandos and must be sunk. The crew frees Bischoff and cheers him back to command.|Beck slips away among the diesels
+326|The chart room|Bischoff reasons that gold and a course for Germany explain each other: someone powerful wanted it hidden even from other Germans. He drafts a message to Dönitz.|Fresh eggs from the milchcow sizzle on the griddle
+327|In the convoy's shadow|He threatens to broadcast what a drunken polar bear told him. For two days U-691 hides beneath an Allied convoy. Bischoff recalls when aircraft began finding him through cloud.|Before radar a U-boat was a rat in a dark cellar
+! drive sub|Hold U-691 in the shadow of the zigzagging transport|shadow
+328|Holz's schnorkel|Dönitz has rescinded the kill order. Chief engineer Holz keeps refining the schnorkel. Every route home looks hopeless.|Radar made the U-boat a wingless fly on a tablecloth
+329|Surface|Spotted, Bischoff sinks a destroyer with a homing torpedo, then surfaces instead of diving. A storm is due by evening.|
+! drive sub|Fight clear of the destroyers and escape into the storm|escape
+330|Up the Channel|Shielded by a troopship, the crew cripples another destroyer, endures eight hours of depth charges and heads for the English Channel.|Turning end-on to sonar shrinks the echo
+331|Charts of Sweden|U-691 runs the Straits of Dover on the surface. Shaftoe offers a Swedish bay he charted himself and rambles through the crossing of Norway and a Finnish smuggler's daughter.|Bischoff says he is now head up in the same depth of trouble
+332|The rock on a string|The wounded officer died. Root remembers every sounding, having grown up memorizing pi for fun.|
+# 48|Cannibals|goto|1943|New Guinea
+@ swamp|The river village|Villager
+333|Panning with a wok|Hiding in the trees, Goto steals a wok of starch from a smaller village and uses it to pan gold from a stream. At dawn he returns shouting "Ulab!"|The villagers call it patah
+! task tune|Swirl the wok to gather gold from the river sand|pan
+334|A bargain for gold|They bind him, debate, and let him demonstrate. Unable to learn the knack, they keep him. Malaria takes him as the months pass.|He sleeps in a woven grass sack against insects
+335|I am Nipponese|Time blurs. Goto watches the gold he gathers traded for a cruel purpose. One day he returns to find starving Japanese soldiers destroying the village and surrenders to them.|Coastal traders swap betel and rum for the dust
+336|We are the division|The lieutenant reveals six months have passed. His two dozen men are all that remain of a division. Spared as a porter, Goto carries the Nambu machine gun.|He claims he was found helpless
+@ ridge|The mountain pass|Sergeant
+337|The cassowary|Climbing toward snowy peaks, the men laugh when a huge crested bird knocks the lieutenant down. The kick proves fatal. That night a sergeant teaches Goto the Nambu.|Nineteen men cross an icy saddle above the clouds
+! field assault|Fight through the ambush on the fogbound ledge|ledge
+338|Ambush in the fog|Australian fire cuts the column down on a narrow trail. Goto fires into the mist and drops one enemy. By nightfall four survivors reach the jungle.|
+# 49|Wreck|randy|1990s|Off Palawan
+@ boat|The pamboat|Amy Shaftoe,Doug Shaftoe
+339|Why we build|Writing under his own name, Randy refuses to explain but assures root the Crypt has a purpose beyond money, and asks for an example of root's cipher.|His signature gives coordinates off Palawan
+340|Natural philosophers|Root traces both of their worlds to natural philosophers and agrees to share a scheme. Off Palawan, Randy joins Amy on an outrigger above a wreck 154 meters down.|Amy's knife has a kris handle;Doug's launch is the Mekong Memory;Doug left the family when Amy was nine
+341|Lucky for us|The wreck rests on a seamount flank above the Palawan Trough. Randy, long past hiding his fascination with Amy, wants to know her dream.|
+342|No umbilical|Doug explains the borrowed yellow ROV: self-powered, steered by blue-green laser, able to surface on its own.|Randy enjoys military people's habit of explaining everything
+! hunt dive|Pilot the ROV down the buoy line to the wreck|rov
+343|The calculator watch|Amy asks for the square root of 3823, slices off Randy's beeping watch and tosses it overboard. Doug advises him to learn ballroom dancing.|
+344|Due diligence|Randy explains due diligence with Alice and Bob, then reveals the Dentist now owns ten percent of Epiphyte.|
+@ dive|The wreck|
+345|A streamlined hull|The suit was dropped in exchange for stock. On screen a sleek hull juts from the seabed, which Doug matches to a late-war German design.|Randy told the auditors he was checking anchor scars
+! hunt dive|Circle the hull and find the conning tower hatch|hatch
+346|Someone opened the hatch|Doug reconstructs the sinking: damage aft, air trapped in the bow. An eel darts from a round hatch whose cover hangs open.|Fifteen atmospheres compressed the air to a fifteenth of its volume
+347|The Heraclitean fire|Shaken, Doug lights cigars to mark the moment. Someone got out of that U-boat.|
+# 50|Santa Monica|lawrence|1943|Santa Monica
+@ santamonica|The bluff above the pier|
+348|A disguise|Bound for Brisbane after Dönitz withdrew his U-boats, Waterhouse wanders Los Angeles unmoved. Watching servicemen on the pier, he feels his uniform is a disguise and their war a fiction.|He reassured his family he could never see combat;The bluff plants look like schematics
+349|The ocean as Turing machine|Patton and MacArthur are shrewd consumers of Ultra. Pacific islands once served only as cable relay stations. Wading, Waterhouse sees the surf reading and rewriting the sand like a tape.|Yamamoto's death warrant came off an ETC printer;He carries one shoe in each hand for symmetry
+! cipher turing|Let the surf rewrite the sand: run a tape that clears every mark|clear
+350|The General|The Pacific now seems an active carrier of information. He wonders what kind of man it makes of a commander tethered to the world by one copper thread.|
+# 51|Outpost|goto|1943|New Guinea
+@ swamp|The bombed outpost|Japanese Officer,Corporal
+351|Following the bombs|Mapless, Goto's group follows American bombing to a Japanese outpost, where a sentry shoots their most cheerful comrade. The camp is flooded craters and wreckage.|The smell of explosive reminds him of the mines at home
+352|An engineer|A skeletal officer asks what Goto can do. Tunnels in rock and the Nambu are useless here, but six months living off the jungle interests him.|The clerk sits on a crate lid stenciled MANILA
+! hunt forage|Gather grubs and bats for the starving garrison|forage
+353|Hiroshima|Months of foraging and bombardment split mind from body. One night Goto comes to on a beach, where a corporal expects him to carry a memorized message home.|He weaves bat nets from old rope
+354|The wrong message|Guessing the recipients, Goto boards a rubber boat and recites a noble farewell instead of the corporal's promised triumph.|The corporal's real request is strong thread to mend his boots
+355|Your message is better|A submarine waits offshore. Evacuated mechanics prefer Goto's version. He admits he never learned the boy's name.|
+# 52|Meteor|shaftoe|Autumn 1943|Norrsbruck, Sweden
+@ cabinwood|Otto's cabin|Julieta Kivistik
+356|Norrsbruck|For half a year Shaftoe has lived by the Gulf of Bothnia with Julieta, niece of the Finnish smuggler Otto.|Otto's map is crosshatched with Soviet offensives
+357|Coffee for Finland|Julieta sends him for coffee. Otto believes only smuggled coffee can rescue Finland from despair, and Shaftoe is his muscle.|Suomi ammunition is stacked beside the coffee bricks
+358|The snapshot|Each affair with Julieta Kivistik starts over from strangers. She finds Glory's photo in his wallet. Manila, he says, if she is alive.|He settles the grounds with an egg, Swedish style;He made the wallet for a merit badge
+@ baltic|The shore of the Gulf|
+359|Washed up|Walking past war debris, Shaftoe feels like a corpse washed ashore. Then a shrieking, burning craft streaks in from the gulf and crashes seven seconds' sound away.|His haiku calls each wave a shovel
+! hunt search|Walk the shoreline and fix where the burning craft fell|meteor
+# 53|Lavender Rose|randy|1990s|Glory IV
+@ boat|Aboard the Glory IV|Doug Shaftoe
+360|A dive plan|Randy wants to see the wreck himself. Doug requires a dive plan. After an hour Randy discovers his tables are in feet.|Divers bring up an aluminum briefcase;One book is inscribed to Amy by an admirer
+361|Pontifex|Root outlines Pontifex, a postwar cipher keyed by a 54-element permutation that generates a keystream. Divers recover a thin gold sheet punched like a computer card, one of thousands.|Doug is too old to dive that deep
+! cipher cards|Work the Pontifex deck to produce the first keystream letters|PONTIFEX
+362|Niz-Arch|A fizzing crate plank reads NIZ-ARCH. Cantrell compares Pontifex to RC4 and wonders why its author speaks of 26 letters and exactly 54 elements.|
+? Why does Cantrell suspect Pontifex's author is elderly?|He talks of letters modulo 26 like a pencil-and-paper cipher|He uses a very long key|He signs his mail by hand
+363|The briefcase|Beside a photo of a church staircase, Doug asks about the Waterhouse name. The case held gold-rimmed glasses and stationery of Rudolf von Hacklheber.|Doug found only a few 1930s math papers and businesses in Leipzig
+364|Lavender Rose|Randy refolds an envelope and reads two penciled words: WATERHOUSE and LAVENDER ROSE.|
+# 54|Brisbane|lawrence|1943|Brisbane
+@ study|Above the tobacconist|Army Major
+365|Unwanted|After a slow passage into MacArthur's theater and four idle weeks, Waterhouse is called to a typing office where it is plain he is not wanted.|Taxis run on charcoal burners
+366|The latest bone|A major says aloud that Marshall sent him to placate Churchill. The General believes the Japanese could never admit their codes are broken.|Waterhouse thanks him for boiling it down
+367|Over the watershed|Admitting Ultra would be like generals wearing confessions on their headbands. The war has passed its watershed, and The General is a conqueror. The major suggests Central Bureau and declares the mission accomplished.|Waterhouse mentions he too was shot at, at Pearl Harbor
+? What does the major suggest Waterhouse do instead?|Break codes at Central Bureau|Return to Washington|Brief The General in person
+368|Dismissed|Waterhouse asks whether he should see himself out.|
+# 55|Dönitz|shaftoe|October 1943|Norrsbruck
+@ cabinwood|Bischoff's room above the pub|Günter Bischoff
+369|Retired|Bischoff lives above a fishermen's pub writing his memoirs. His crew returned to Germany under Beck's deal and writes urging him home.|A cream-colored official letter lies on the table
+370|A handwritten summons|Shaftoe makes out Dönitz's signature. Bischoff believes the gold story and confesses a shameful secret of the Wehrmacht.|Shaftoe guesses invasions first
+371|Liquid loyalty|Hitler bribes generals with estates and, since Stalingrad, with gold. Japan pays in gold for strategic materials and blueprints carried by U-boat. Dönitz has made Bischoff an offer.|Bischoff laughs bitterly that Germany supplies Enigma machines
+? Why, in Bischoff's view, does Hitler need gold?|To buy the loyalty of senior generals now that Russian land is worthless|To pay Sweden for iron|To fund new U-boats
+372|An adventure|Bischoff has retired from killing but not from the sea. Hearing of the meteor, he insists they hunt it. Shaftoe, brooding on Glory, follows.|
+@ nightforest|The crash site|Günter Bischoff,Julieta Kivistik,Otto,Enoch Root
+! hunt search|Follow the sound of a hacksaw through the dark pines|hacksaw
+373|No propeller|Root cured Shaftoe's dependence and now tinkers with a radio. At the wreck Julieta fires on them before letting them help Otto saw a strange engine from a Luftwaffe wing.|Julieta asks whether he belongs in Manila
+374|Angelo|Shaftoe saws until dawn. Returning to bury the pilot, they find Root beside a grieving German mourning his Italian lover Angelo.|Manila holds what the drug made him forget and Root made him remember
+375|Mrs. Tenney|Root explains he is here because Mrs. Tenney forgot to close her eyes when drawing bingo balls.|
+# 56|Crunch|randy|1990s|Manila
+@ office|Randy's apartment|
+376|The condemned man's breakfast|Dressed for a dance, Randy prepares Cap'n Crunch from a pallet Avi shipped him, with near-frozen milk and a ballroom lesson video.|He keeps the milk in front of the fridge vents
+377|Golden nuggets|He opens the box with ritual care and eats in small batches before the cereal turns to slime. The dancers leap from basics to mastery with no transition, like a bad math class.|He has designed a spoon that pumps milk through the handle
+! task tune|Eat the Cap'n Crunch in the golden window before it goes soggy|cereal
+378|Chewing strategy|Randy grinds the nuggets against each other to spare his palate. Root sends the Pontifex transform for review.|He has grown a goatee
+379|Pontifex in Perl|The cipher arrives as a terse Perl script. His lawyer writes that Charlene has taken the Yale job and wants receipts for the house improvements.|He passes a crash beneath a NO SWERVING sign
+@ ballroom|The Manila Hotel ballroom|Amy Shaftoe,Doug Shaftoe,Aurora Taal
+380|Lavender roses|Carrying sampaguita, Randy recalls Grandma Waterhouse insisting on dance lessons over tea from china that may have borne lavender roses.|A mustached man watches alone with a phone
+381|Aurora Taal|Grandma met Lawrence at a dance in Brisbane. Doug's striking companion Aurora Taal catches Randy's wrist. Amy, in black, accepts the flowers. Randy reports von Hacklheber overlapped with his grandfather at Princeton.|
+382|The dance|Randy mentions cryptography and his grandfather's attic trunk. He and Amy shuffle through a song. Then a stranger claims him and asks about wealth in the Philippines.|Mathematicians avoid actual numbers, he says
+! task tune|Lead Amy through the first dance|dance
+383|A math problem|She asks the value of a set of coordinates in northern Luzon. It depends on what is there, Randy says.|15°17'41.32" N, 121°57'0.55" E
+# 57|Girl|lawrence|1943|Brisbane
+@ brisbane|Mrs. McTeague's boardinghouse|Mrs. McTeague,Mary Smith
+384|A lucky vacancy|Seeing a commando leave a boardinghouse, Waterhouse takes his room. Mrs. McTeague likes his looks. He longs to design a faster Turing machine.|Brisbane has become Bletchley Park Down Under
+@ hut|Central Bureau|Abraham Sinkov
+385|Can openers|His clearance is too secret to mention until Abraham Sinkov vouches for him. Comstock's ETC men have automated codebreaking. Waterhouse now understands why Alan left Bletchley.|Nisei translators read the output
+! cipher subst|Break one of the minor Japanese codes for Sinkov|SUPPLY CONVOY DELAYED AT RABAUL
+@ brisbane|The parlor|Mrs. McTeague,Mary Smith
+386|Mary Smith|His malarial roommate Smith returns. In the parlor Waterhouse meets Smith's cousin Mary, a petite redhead from the outback, and the universe narrows to her.|He spent two weeks in New Guinea with salvaged codebooks
+387|Bone china|She grows annoyed at his stare and leaves when her cousin stirs, leaving only the teacup.|
+# 58|Conspiracy|shaftoe|1943|Norrsbruck
+@ cellar|Root's church cellar|Rudy von Hacklheber,Enoch Root,Günter Bischoff
+388|Rudy tells his story|Two weeks after Angelo's burial, Rudy gathers Root, Shaftoe and Bischoff. He served in German naval and then army cryptanalysis.|Shaftoe kicked his habit in this cellar;Rudy's voice recalls a drafting teacher
+389|A trip through hell|As Rudy diagrams the Reich's bureaucracy, Shaftoe drifts into a nightmare of withdrawal with Root as his guide.|MacArthur walks giant lizards on leashes
+390|The hierarchy|The dream passes through a submarine in golden chains before Root's question wakes him. Rudy worked under Fenner and the ex-Tsarist astronomer Novopaschenny.|
+391|Human anomalies|Rudy proved Enigma weak and was ignored. Studying anomalies, he traced Waterhouse to Qwghlm and had a woman watch him.|Most anomalies were explained away by discovered spy posts
+392|Mostly random|Detachment 2702's pads were flawed because Mrs. Tenney let human habit skew her choices. Rudy proved the effect with volunteers.|
+! cipher depth|Exploit the bias in Mrs. Tenney's reused pads|reuse
+393|Göring's pawn|Rudy told his superiors nothing, for he was trapped by Göring. In late 1942 the Gestapo took him to an unlisted train.|Shaftoe finally understands what 2702 was for
+@ train|Göring's train|Angelo,Reichsmarschall Göring
+394|Reunion|In a velvet carriage hung with Dürers and Leonardos, a beaten Angelo is thrown aboard. His hands were spared so he could sign a confession. Göring wanders past in a robe.|
+395|The confession|Dressed in red leather, Göring lectures them over tea about the Führer's policy and wonders aloud how to patch it up.|
+396|The stakes|He lifts the curtain on a concentration camp, where a prisoner marked with a pink triangle looks toward the train. Then he asks Rudy to work for him, and Rudy requests one favor.|
+@ cellar|The conspiracy|Rudy von Hacklheber,Enoch Root,Günter Bischoff
+397|A crippled cipher|Rudy gave Göring a deliberately weakened cipher for U-boats, Manila and Tokyo. U-553 was Göring's treasure ship. After Italy fell, Rudy found Root's message and chose Norrsbruck.|Angelo volunteered to test the jet prototype
+398|The proposal|Rudy fled with the Leibniz archive Göring assembled. He proposes a conspiracy to take the Axis gold in Manila, with Bischoff inside and Root's Societas Eruditorum providing passage.|There are many deserving charities, Rudy says
+? What does Rudy propose?|Secretly take the gold hoarded in Manila|Sell the Enigma secret to Moscow|Return to Bletchley together
+399|Surprised|Root freezes. Shaftoe congratulates Rudy on surprising the padre.|
+# 59|Hoard|randy|1990s|Northern Luzon
+@ cabin|Flight out of Manila|
+400|Torpor|Flying to California, Randy sits frozen for ninety minutes. The jungle below is now just trees, and he half wishes to bulldoze it.|He wonders whether a sneeze at the currency counter infected him
+401|Kia's messages|Over the plane's satellite link he learns from Epiphyte's assistant Kia that Amy has called four times asking why he is going to California.|Kia describes herself as trans-ethnic
+402|OrdoEmacs|He faxes Amy an explanation, checks the cabin for eavesdroppers and opens Cantrell's encrypting editor to write a memo about his jungle trip.|A camera blanks the screen if the user leaves
+403|My trip to the jungle|The coordinates lie 250 km north of Manila inside General Yamashita's last perimeter. Doug declared someone was sending a message.|The precision is about the size of a dinner plate
+@ road|The road north|Doug Shaftoe,Bong-Bong Gad
+404|The Grace of God|Randy withheld the final digits as leverage. They hired an all-stainless jeepney named The Grace of God.|Doug keeps his wealth in precious metals at undisclosed sites
+405|Serious|Driver Bong-Bong Gad beat Randy to the obvious joke. Doug questioned Randy's seriousness, and Randy discloses to his partners that he is infatuated with Amy.|
+406|Disclosure|The open jeepney draws less attention. Amy stayed in Manila on the radio while Bong-Bong's son Fidel rode up front.|
+407|The pig truck|Two silent companions rode along. For miles they trailed an overloaded pig truck.|Randy theorizes pigs' ears are heat exchangers
+! drive jeep|Overtake the pig truck on the highway north|overtake
+408|Excretodynamics|Bong-Bong unleashed the roof horns, the pigs panicked and Randy took the consequences. The companions laughed helplessly.|
+409|John Wayne|One introduced himself as Jean Nguyen and invited Randy to call him John Wayne. The other was Jackie Woo. They stopped for the night at San Jose.|
+410|The size of space|Randy explains that jungle distance, like Manhattan distance, is effectively vast.|He concedes the butterflies are beautiful
+411|First roadblock|Soldiers waved them through, then radioed ahead.|Randy measures hardship in Lewis and Clark days, or LACs
+412|Nice People Around|The warning concerned the NPA, heirs of the wartime Huks. A second checkpoint took cigarettes and spare batteries Doug had packed for that purpose.|
+@ jungle|The mountain town|Doug Shaftoe,Jackie Woo
+413|Petitioners|Over an enormous omelette Doug heard locals with tales of Yamashita's gold while his guards watched.|Randy ate Cap'n Crunch from a pillow-shaped bag
+414|One in a thousand|Doug believes almost none of such stories. The town sits where three mountain peoples meet.|
+415|The pass|At a pass above rice terraces soldiers searched everyone and cared more about Randy's cereal than the weapons. For three days they skirted lahar-buried towns.|Church steeples jutted from grey mud
+416|On foot|Ten kilometers out, young armed guides led them into the forest. Ballpoint pens delighted them.|Doug travels with a crate of techno-thrillers
+! hunt survey|Navigate by GPS through the night jungle to the coordinates|hoard
+417|The stack|By moonlight Randy barked his knee on a thigh-high stack of gold bars, unguarded in the forest. Doug sat on it and lit a cigar.|Each bar weighs about 75 kg
+@ cabin|The memo concludes|
+418|A hundred and twenty million|Stamped by the Bank of Singapore, the 120 bars are worth roughly $120 million. Randy lists why moving them is impossible.|No landing site, and each bar weighs as much as a man
+419|The payment problem|Smuggling past checkpoints fails, and paying in pesos would take a truckload of banknotes.|Six million 500-peso notes would stack two-thirds of a kilometer
+420|The message|No bank values unassayed gold. The point was to show that money is worthless unless it can be spent, and that the owners want the Crypt to let them spend it.|Doug recalls a provincial bank blown open during such a sale
+? What message was the hoard meant to send?|Its owners need the Crypt to make their gold spendable|Epiphyte should buy the gold outright|The coordinates were a decoy
+421|Cheers|Happy or sad, those owners will share their feelings with Epiphyte. Randy sends the memo from over the Bonin Islands.|
+# 60|Rocket|shaftoe|Late 1943|Norrsbruck
+@ baltic|Norrsbruck harbor|Günter Bischoff
+422|A visitor at dawn|Julieta has grown distant and asks whether Glory might have borne Shaftoe a child. He suspects Julieta is pregnant. A strange German submarine glides into harbor while the Swedes pretend not to see it.|The crew sings a chanty he heard in the Bay of Biscay
+423|The rocket|The sleek, silent boat runs on rocket fuel. It is Bischoff's new command. Carrying his footlocker, Shaftoe nearly squares off with a Nazi officer before remembering the conspiracy.|Bischoff leaves gold coins for his landlords
+424|Ticket home|Calling him Jens, Bischoff tips him and reminds him to check his mail. The envelope holds plans for the new boat, enough to win forgiveness in Stockholm.|
+@ cabinwood|Otto's cabin|Otto,Enoch Root
+425|A knock in the night|Otto has buried the jet engine to sell to whoever arrives first. After unloading the boat, Shaftoe is woken by Root, who smells of Julieta's perfume.|Otto practices greeting Russians
+426|Worse than Finns|Root admits the affair and warns that Germans are coming to kill Shaftoe for knowing too much.|Germans, unlike Finns, communicate with millions of other Germans
+427|Otto's betrayal|Otto sold him out, then confessed to Julieta. Shaftoe fetches a Soviet crate from the attic.|The Kivistiks are debating the dilemma over schnapps
+428|One of us must marry her|Shaftoe produces a heavy mortar and insists someone marry Julieta. Since he is saving himself for Glory, Root volunteers.|Root proposes a trust fund for the conspiracy's children
+429|God doesn't issue passports|Root reasons he can marry without consummating. They set up behind the seawall as two black Mercedes arrive.|
+@ baltic|Behind the seawall|Enoch Root
+! field hold|Ambush the German hit squad at Otto's cabin|ambush
+430|Hit|Shaftoe clears the cabin through the trapdoor and finds Root shot in the chest. Driving a captured Mercedes, he hears Root ask for the church.|
+@ hospital|The doctor's office|Rudy von Hacklheber,Julieta Kivistik,Doctor
+431|The wedding|Before surgery Root marries Julieta, with Shaftoe as best man. Rudy brings an old Cuban cigar box. Root is pronounced dead, and Rudy sends Shaftoe to see the certificate filed.|Otto supplies a hidden diamond ring
+432|See you in Manila|Shaftoe watches Rudy lead out a figure wrapped in a blanket. He lies to Otto that he betrayed him too and tells him to sail for England and then Manila.|Otto considers the Göta Canal route
+# 61|Courting|lawrence|1943|Brisbane
+@ brisbane|Mrs. McTeague's|Rod
+433|A model of himself|Since meeting Mary, Waterhouse cannot break codes or even read the paper. He begins modeling his mental clarity like a Turing machine.|Happiness comes from codebreaking and pipe organs
+434|The sawtooth|In his model distraction climbs steadily past a threshold where work stops, then drops, tracing a sawtooth. Company, he notes, resets it lower than solitude.|
+435|The chart|His chart of May 1942 shows long productive stretches before Midway.|
+436|The Mary Smith proximity factor|Depending on others for clarity troubles him. Mary has broken the equations entirely, adding a new factor that turns his life into a differential equation.|Her cousin's name is Rod;Mrs. McTeague watches his comings and goings
+437|Opening lines|Now answerable to decent society, he prepares for a dance with openers about Japanese bulldozer output and canned-food bacteria.|
+@ ballroom|The volunteers' dance|Mary cCmndhd,Rod
+438|Gxnn bhldh sqrd m!|Hearing Mary's friends, he realizes they are Qwghlmian and their name is cCmndhd. He blurts a greeting and is floored by her date. They are from Inner Qwghlm.|
+439|Many translations|Each listener heard a different insult. Rod patches him up and explains that Britain uses Qwghlmian speakers as code talkers, like the Navajo.|
+? What was Waterhouse trying to say?|That Mary looked beautiful|That her aunt had a fungal infection|That a neighbor's dog had rabies
+440|The wrong glottal|Rod says he confused two glottal stops. On the radio they stick to basics. Rod assures him Mary knows what he meant.|
+# 62|I.N.R.I.|goto|1944|Luzon
+@ mission|The mountain hospital|Father Ferdinand,Nun
+441|Three nails|For six weeks Goto lies above glowing rice terraces, staring at a crucifix whose nails form an equilateral triangle. A robed visitor explains I.N.R.I.|He guesses "Initiate Nail Removal Immediately"
+442|A demon|On the veranda among broken Japanese patients he laughs: raised not to believe in demons, he has become one. Father Ferdinand denies trying to convert him.|
+443|A losers' religion|Goto argues that mercy is meant to make him low. Ferdinand wears a Societas Eruditorum medallion and says anyone may join.|La Pasyon speaks deeply to Filipinos, especially now
+@ road|South of Manila|Motorcycle Driver
+444|I dig holes|Declared cured, Goto is flown to Manila and driven south in a sidecar past Laguna de Bay. Asked if he is a soldier, he says he digs holes.|He drinks calamansi water with raw sugar
+! drive bike|Ride the sidecar south toward the volcanoes|ride
+445|I shall return|The shopkeeper wants silver. Inside the cigarettes and matches is MacArthur's portrait. They pass an abandoned village to a jungle checkpoint.|
+@ camp|The guarded clearing|Lt. Mori
+446|A very high person|The defenses face outward. Young Lieutenant Mori learns Goto mentioned digging and has the driver bayoneted. Goto, he says, is here for very important work.|Mori had been standing under a coconut palm
+447|Last words|Goto translates the dying driver's prayer: Father, into your hands I commend my spirit.|
+# 63|California|randy|1990s|San Francisco
+@ airport|SFO arrivals|Avi,Customs Officer
+448|The Internet|Customs searches the lone traveler until the magic word Internet releases him. Avi waits with a puzzled frown.|Authority now gives Randy the creeps
+449|A new currency|Avi rejects Doug's reading and asks how one would found a currency. Headlines show Southeast Asian money collapsing.|A photo shows a Thai child holding one dollar in a bank queue
+450|We are bankers|Electronic banking has swallowed the Crypt's other uses. Online, the world is local, so a bank can issue its own gold-backed currency. The jungle trip was a credit check.|
+! haven build|Set up the Crypt's gold-backed banking vaults|bank
+451|Satellites of satellites|Avi calls the hoard pocket change beside what Marcos found. He adds that Kia has bonded with Amy and now acts as her advocate.|
+? How does Avi interpret the jungle trip?|A credit check proving the owners hold gold|A trap set by the Dentist|An offer to sell the gold for cash
+452|Cerberus|Randy accepts that the ball is in his court. Avi's Range Rover bellows warnings from its cryptographically sound alarm.|
+@ house|Avi's house in Pacifica|Avi
+453|Going home|Over a bologna sandwich Randy plans to collect his papers and then visit the Palouse, where his grandmother is moving into care. Avi asks him to look into the Whitman missionaries.|A map of Sierra Leone lies under the dishes
+454|Why he is going|Randy mentions the note from the sunken U-boat and enjoys leaving Avi baffled.|
+# 64|Organ|lawrence|1944|Brisbane
+@ brisbane|Sunday dawn|Rod
+455|A fork in the road|Lying awake before dawn, Waterhouse imagines a worldwide conspiracy of respectable society governing courtship. Rod has polished his shoes for church.|
+456|Choosing church|He concludes that joining respectable society brings family and standing, and tells Rod he will come to church, privately meaning he will court Mary.|
+@ church|United Ecclesiastical Church|Mary cCmndhd,Rev. Dr. Mnrh,Mr. Drkh
+457|Ciphers|Across from the grander Outer Qwghlmian church, the Inner congregation sings gloriously while Mary stands among the altos. A stuck valve drones in the organ, a fault called a cipher. Waterhouse resolves to fix it.|
+458|Mr. Drkh|The old organist denounces equal temperament and Bach as an Illuminati plot. Waterhouse overwhelms him with number theory at the blackboard, accidentally proving a theorem.|
+! task tune|Play Bach's Toccata transposed to suit the organ's odd tuning|organ
+459|Electric memory|Blasting dust from long-silent ranks and pedaling barefoot, he sees the organ become a machine of tubes and relays. He knows how to build electric memory and runs out barefoot past an astonished Mary.|
+# 65|Home|randy|1990s|California coast
+@ quake|The ruined house|Amy Shaftoe,Robin Shaftoe,Marcus Aurelius Shaftoe
+460|The tilted floor|Randy wakes on the slanted floor of his wrecked house. Amy is there with her cousins Robin and Marcus Aurelius.|The cousins sleep beside guns, a Bible and a calculus text
+461|A tear-down|Yesterday's quake slid the house off its foundation. Charlene's things are at Dr. Kivistik's in New Haven. The receipts Randy came for sit in the basement.|The cousins insist on calling it a divorce
+! hunt search|Salvage what is left around the ruined house|salvage
+462|No insurance|Without earthquake cover he has lost three hundred thousand dollars. Amy apologizes for ramming his car with a rented truck after chasing him from Manila.|
+463|Cooler heads|She thought he was rushing back to Charlene. He had been leaving her a voicemail.|
+464|Emotion|Amy mocks his bloodless way of settling disputes with Charlene and tells him not to apologize for showing feeling.|She read the beard paper online
+465|Leaving town|The caravan pulls out. Most old friends took Charlene's side; the warmest welcome came from Scott and Laura, quiet churchgoers.|He plays Barber's Adagio for Strings
+! drive car|Lead the caravan out of town and head north|convoy
+466|Documentation|Randy decides believers are like system administrators with manuals, able to adapt. He presses the accelerator and leaves for good.|
+# 66|Bundok|goto|1944|Bundok, Luzon
+@ camp|Captain Noda's tent|Captain Noda,Lt. Mori
+467|The bedsheet map|Captain Noda unrolls a plan drawn on a Manila Hotel sheet. Three summits and diggings make Goto think of Golgotha.|Bundok simply means rugged mountain country
+468|Special security zone|A dam will form Lake Yamamoto. Goto commands the secret works under the jungle canopy; Mori runs the guarded workers' camp. Absolute secrecy is the first order.|Noda expects MacArthur, so Tokyo knows the war is lost
+469|Long-term storage|It is neither fort nor mine but a small, immensely strong store for vital war materials. That night Goto dreams he is building the emperor's tomb.|
+! tunnel survey|Survey the Bundok site and lay out the shafts|survey
+# 67|Computer|comstock|1944|Brisbane
+@ study|Comstock's briefing room|Lawrence Waterhouse,Sergeant Graves
+470|Preparing for Waterhouse|Lieutenant Colonel Earl Comstock readies recorders, stenographers, mathematicians and a chalkboard crew for Waterhouse's briefing, and orders that he get no coffee.|
+471|Azure and Pufferfish|A dazed Waterhouse announces that the Japanese cipher Azure and the German Pufferfish are one system, kin to a newer one he calls Arethusa, and all concern gold in the Philippines.|
+472|Corollaries|He drinks the coffee and sketches the Azure network from memory: Manila, Tokyo, Rabaul, Penang and a U-boat in the Indian Ocean.|He recognized the U-boat operator's fist
+473|Closing the loop|Comparing traffic before and after thirty-one Azure messages, he finds orders to collect mining engineers and carry them to Manila.|One submarine picked up three mechanics and one engineer from New Guinea
+! cipher huff|Trace the Azure network and close the loop to Manila|pacific
+474|The fish|He slams down a stack of cards his machine punched after analyzing nearly every intercept of the war. Comstock's experts insist no such machine exists.|
+@ lab|Waterhouse's lab|Lawrence Waterhouse
+475|Bury and disinter|Five hours of theory later Comstock is shown the RAM, a rack of pipes built on organ-maker principles.|Comstock's notes hold only the words BURY and DISINTER
+476|Standing waves|Speakers hold tones in long pipes while mercury contacts read the bits. The machine roars through the first hundred Fibonacci numbers.|Comstock has Waterhouse step out of the photographs
+! cipher turing|Store a pattern in the pipe memory and read it back|increment
+477|Digital computer|Waterhouse names it a digital computer. Comstock quietly keeps the photos for himself. Waterhouse adds that he is engaged.|
+# 68|Caravan|randy|1990s|Interstate 5
+@ highway|The road to Whitman|Robin Shaftoe,Marcus Aurelius Shaftoe,Amy Shaftoe
+478|An entourage|Amy and her cousins join the thousand-mile drive to Whitman. They sleep in the cars near Redding.|Marcus Aurelius is in ROTC; Robin attends a military prep school
+479|Charity case|After breakfast from mess kits, Randy realizes the boys think he is destitute and are economizing for his sake.|The trunk seems to hold two samurai swords
+480|Passing the word|Randy asks Amy to let them know he still has money. Robin has absorbed all his talk of digital currency.|Amy last saw the cousins as small children
+! drive car|Keep pace with the Impala up Interstate 5|convoy
+481|The Shaftoe mailing list|Amy explains that family obligations never lapse. An email from the Glory brought the boys racing from Tennessee.|
+482|Seventy miles an hour|They covered 2,100 miles in a day and a quarter. Now they like Randy. German media are fascinated by the wreck.|
+483|Electronic banknotes|Randy confides that Epiphyte will issue gold-backed electronic currency secured by cryptography.|
+? What backs Epiphyte's electronic currency?|Gold held in reserve|A government guarantee|Epiphyte stock
+484|Like a Shaftoe|Asked whether he shares the crypto believers' fears, Randy says better safe than sorry, and that he mainly wants to avoid humiliation. Amy says he sounds like a Shaftoe.|
+# 69|The General|shaftoe|1944|Nouméa, Brisbane, Hollandia
+@ docks|Nouméa|Airman
+485|Polishing his line|Barred from combat for knowing too much, Shaftoe stowed away across the Pacific to New Caledonia, where the boundary of MacArthur's theater stops him.|Marines on Kwajalein trade wild rumors about The General
+486|Tipsy Tootsie|Befriending airmen with cigarettes, he sneaks aboard a B-24 and freezes in the tail turret until dawn over Brisbane. Saying he works for The General changes everything.|
+! field stealth|Slip across the airfield at night and board the B-24|airfield
+487|The line|Outside Lennon's Hotel he recites his pitch to a two-star general: he knows Manila and has a wife and child there. Next morning he flies to Hollandia in Army green.|
+@ command|MacArthur's house, Hollandia|General MacArthur
+488|The mannequin|Assuming the white house is a decoy, Shaftoe makes a rude gesture at the robed figure on the balcony. It is MacArthur, who quizzes him as sirens wail.|North of Tarlac there are only rice paddies
+? What is wrong with The General's question about cane breaks north of Tarlac?|There are only rice paddies there|The road ends at Tarlac|Urdaneta lies to the south
+489|Standing fast|Both ignore strafing Zeros. The embroidered dragon on the robe makes Shaftoe yelp. MacArthur emerges carrying an unexploded shell.|
+490|Douglas|Driving down, Shaftoe names his imagined son Douglas, delighting The General.|
+! drive jeep|Drive The General across the strafed airfield|strafe
+491|Return to sender|MacArthur tosses the shell to the battery commander. He tells Shaftoe his new job is to use his head.|
+492|Tell them I am coming|The Filipinos need fighting spirit. Shaftoe's mission is to go and announce that MacArthur is coming.|
+# 70|Origin|randy|1990s|Whitman, Washington
+@ palouse|The Waterhouse House parking lot|Uncle Red,Aunt Nina,Robin Shaftoe
+493|Dust devils|As a boy on the Palouse Randy chased dust devils, fragile yet tenacious systems that textbook physics ignored.|He was once bounced off a Buick chasing one
+494|Downwind|Back at Christmas, he sees the vortices from the wind's point of view, as consequences of distant hills. Ice wakes trail from three abandoned cars below Waterhouse House.|
+495|The Origin|Beneath his grandfather's portrait, the family has laid out Grandma's furniture on the parking lot to divide it fairly among five children.|Lawrence is one of a dozen claimants to inventing the digital computer
+496|The knapsack problem|Uncle Red, a math chairman, explains fair division to Aunt Nina. Randy likens it to the knapsack problem. Nina wants the Gomer Bolstrood console from her childhood.|Aunt Nina teaches Qwghlmian linguistics
+497|Two axes|Each couple places items on the lot, with financial value along x and emotional value along y. Randy carries the console far up y.|Everyone fears Aunt Rachel will game the system
+! task divide|Place the heirlooms on the value grid and split them fairly|divide
+498|Subtle influences|Scores are scaled so hoarding preferences gains nothing. Watching from the lobby, Amy nearly twirls a finger at her temple. Randy reflects that small influences can have large effects downwind.|
+499|The Tera|A genetic algorithm on the college supercomputer will settle the split. The dreaded Qwghlmian blanket heads for the negative quadrant.|Randy's father raised the funds by invoking Lawrence's unpatented inventions
+500|The trunk|Randy's glance betrays his interest in the trunk of codebooks and cards. Nina has it carried far into the positive quadrant to secure her own wishes.|M.A. asks whether she wants radians or degrees
+501|Royal Albert|On the bottom of the gravy boat Randy reads "Royal Albert – Lavender Rose" and begins planning how to trade Nina what she wants for the trunk.|
+# 71|Golgotha|goto|1944|Bundok
+@ camp|Bundok|Lt. Ninomiya,Lt. Mori
+502|The surveyor|Lieutenant Ninomiya arrives with flawless instruments. After staking out the camp, he and Goto climb toward the secret zone.|Ninomiya has a single gold front tooth
+503|Calvary|Ninomiya was extracted from Rabaul by submarine. Climbing the peak Goto calls Calvary, he snaps that MacArthur will simply leave Rabaul to starve.|
+! hunt survey|Climb Calvary and fix the position of the main drift|transit
+504|The cinder cone|From the summit they map the old crater, fix their coordinates and sight a mirror flash over the main shaft. Goto privately notes the numbers and understands the place is meant to be lost.|Lake Yamamoto will be small but deep
+@ tunnel|The works|Wing,Captain Noda
+505|The gold tooth|The prisoners are Chinese from Shanghai. Ninomiya vanishes, and a month later diggers find his remains. Speaking their dialect, Goto has a calm bald prisoner rebury him in secret.|
+506|Hidden glade|Goto tells Noda that Golgotha is Tagalog for hidden glade. Noda promises he will rejoin his friend when the work is done.|
+! tunnel dig|Drive the inclined shaft from Lake Yamamoto down toward Golgotha|incline
+# 72|Seattle|randy|1990s|Washington State
+@ house|Grandma's care home|Grandma Waterhouse
+507|Grandma|The family cannot agree whether Lawrence served in the Army or Navy. Mary cCmndhd was raised for city gentility and never concerned herself with practical matters.|
+508|Old photographs|In a suitcase of snapshots Randy finds his grandfather in uniform among palms, and as a youth with two cyclists, one a blond in rimless glasses.|The Pattersons secretly maintained her Lincoln for decades
+509|Whichever was appropriate|Grandma says Lawrence had both uniforms. Driving west, Amy reports the wedding was in September 1945 and the china was Lavender Rose.|
+510|Turing|The U-boat sank in May 1945, so someone aboard knew Lawrence in Manila. Randy hands Amy the photo and apologizes for his family's bluntness.|
+! drive car|Cross the Cascades toward Seattle|highway
+511|Focus|Randy argues that obsessive focus is a male deficiency that nonetheless drives progress. They descend into rainy Seattle.|
+@ seattle|Chester's house|Chester,Amy Shaftoe
+512|His people|At a mall Randy shows Amy gamers playing fantasy cards, his younger self and Avi's.|
+513|Chester|His old friend Chester, now immensely rich, invites them home. Randy compares trading cards to banknotes.|
+514|LOHO|Chester's glass-roofed mansion on Lake Washington prompted the Ludicrously Oversized Home Ordinance and houses a museum of dead technology.|A locomotive was barged in for the foyer
+515|The museum|After a hand scan they enter a flex-space hall with a steam engine and reconstructed aircraft wreckage overhead.|
+516|A card reader|Randy asks to read some 1945 ETC cards. Chester has several readers.|
+? What does Randy want from Chester?|To read his grandfather's punched cards onto disk|Funding for Epiphyte|A replica of the first computer
+517|Arethusa intercepts|Weary, Amy books a flight home. Randy opens the trunk from a delighted Aunt Nina and finds bricks of cards labeled ARETHUSA INTERCEPTS.|
+# 73|Rock|goto|October 1944|Bundok
+@ lake|Lake Yamamoto|Wing
+518|A natural dam|In the strong basalt of Bundok, Chinese prisoners dig day and night. Goto has Wing's crew lever a boulder a kilometer downstream to dam the river and make a lake that looks natural.|Lanterns are kept dim so lowland Filipinos see nothing;The upper stub of the shaft is sealed with stones and mortar
+! tunnel dig|Build the dam and raise Lake Yamamoto|dam
+519|The river road|The dry bed of the Tojo serves as a road. Goto drives The General, his aide and Noda up it to a tiny arched opening, the main drift.|Trees are uprooted by hand as if a typhoon felled them;Two wires trail from the plug on the lake bottom
+@ vault|Golgotha|The General,Captain Noda
+520|The vault|Fifty meters in, a hundred meters under the ridge, lies a ribbed concrete vault the size of a tennis court. Above it a haulage level carries waste from the lake shaft.|The rails are perfectly level;A winch-drawn hoe rakes rubble downhill
+521|The fool's vault|Goto leads them through a maze of false drifts and past a plugged wall that will burst with lake water if broken. Beyond is a decoy vault half the size of the real one.|The General has his aide note ideas for other sites
+! tunnel trap|Lay out the decoy drifts and water traps|traps
+522|The sand stratum|Halfway up the vent shaft, pillared chambers will be packed with crushed sand holding back a dozen tarred manholes. At the lake, the aide asks how many workers there are: five hundred.|Green tea waits at a folding table on the surface
+523|The Decisive Battle|MacArthur has landed on Leyte and the Navy's Decisive Battle was yesterday. A thousand workers may come, and Noda orders more deep, wide shafts for them.|
+? What does Noda really want the new shafts for?|To bury the workers when the job is done|To cool the vault|To store more trucks
+# 74|The Most Cigarettes|randy|January, 1990s|Pacifica, California
+@ beach|The beach at Pacifica|Avi
+524|Pontifex verdict|Cantrell reports that the Secret Admirers find no flaw in the Pontifex transform. On a stormy beach walk Avi brings up Andrew Loeb.|The cipher's odd fixation on the number 54
+525|Guessing game|Randy guesses what became of Andrew, now a lawyer: he files minority-shareholder suits against tech companies.|
+526|Us|Andrew is suing Epiphyte's board for the Dentist, an old friend of his father. Randy calls him Gollum and recalls losing everything in their last lawsuit.|
+527|Due diligence|The Dentist suspects Semper Marine found war gold and claims Epiphyte was negligent for not securing salvage rights in its contract.|
+528|Control|The Dentist wants payment in stock and control of the Crypt. Every item the Shaftoes raise increases the damages, and the suit lists coordinates.|
+529|SPOT|Avi suspects the Bolobolos spotted salvage gear at the airport and located Glory IV with the French SPOT satellite.|The German producer was searched for a GPS
+! hunt survey|Estimate how precisely a satellite fix could locate the wreck|spot
+530|Tombstone|All of Epiphyte's mail sits on Tombstone in Los Altos, within subpoena range. Randy recalls Avi's old warning about prison: the most cigarettes.|
+@ house|Avi's house|Avi
+531|The paper trail|Tombstone is a donated Finux box in a closet at Novus Ordo Seclorum Systems, but its T1 line leaves a trail.|Randy drove from Seattle in one push
+532|The GPS signature|Avi prods Randy about committing to Amy. Randy admits his email signature recorded the exact coordinates over the wreck.|
+533|Kriegsmarine dinner plates|Doug's code message revealed the wreck is full of gold. In a cypress dell Avi plays Dave's frantic message on a child's tape recorder: men in suits want Tombstone.|Avi assumes his house is bugged
+534|Conscience|Dave's crew is backing up Ordo's data. Avi races to Los Altos while Randy decides to act from the Sultanate of Kinakuta.|
+! haven route|Reach Tombstone through a route from Kinakuta|tombstone
+# 75|Christmas 1944|goto|December 1944|Bundok
+@ tunnel|The diagonal shaft|Wing
+535|Fifty meters|Goto summons Wing from the rock face. Only fifty meters remain to the lake.|Wing taught Goto the Shanghainese word for ventilation
+536|Secret bends|Against the blueprints, Goto has had the shaft dug with a long flat stretch and a steep drop. Only he knows why.|
+537|Abandoned shafts|Several extra shafts were started upward from the diagonal and then abandoned, leaving blind pockets.|
+! tunnel secret|Dig the secret bends and air pockets off the plans|secret
+538|From the top down|New shafts will be dug from the surface by Filipino workers. Goto signals that these are the general's orders.|
+539|To nowhere|Goto tells Wing the shafts lead nowhere and promises a special shaft. Fewer than three hundred of five hundred Filipino prisoners survive the march. Goto picks Rodolfo to lead them.|Rodolfo salutes American-style
+@ camp|Bundok at night|Rodolfo,Juan
+540|The convoy|Told MacArthur is on Leyte, the Filipinos revive. Juan the interpreter and Agustin the pearl diver join the special crew. A convoy of fresh troops arrives at 2 a.m.|Juan draws characters on his palm;Compressors arrive on carabao carts
+541|Carols|Every twentieth crate goes to the fool's chamber while Wing and Rodolfo dig the secret works. Christmas carols reveal the date. At dawn gunfire sounds upriver.|
+542|Bank of Singapore|A dropped crate has split open and the soldiers have killed the witnesses. Goto lifts a gold bar stamped BANK OF SINGAPORE from the river.|
+# 76|Pulse|randy|1990s|Los Altos, California
+@ losaltos|The Park 'n' Lock across from Ordo|Bruce,Andrew Loeb
+543|Value Meal n|Avi's family prepares to leave. Randy drives to Los Altos, buys a random value meal and sets up his laptop on the roof of his dented Acura.|Avi's bumper sticker reads MEAN PEOPLE SUCK;The only 24 Jam in the Western Hemisphere
+544|Dwarves and Elves|Randy sorts the crowd into Tolkien's races. By packet radio he links through an anonymizer toward the Crypt while masked Secret Admirers gather.|Randy is a Dwarf and suspects his grandfather was an Elf
+! haven route|Chain encrypted hops from the car roof to Tombstone|chain
+545|Welcome to the Crypt|Armed Admirers in 56 T-shirts draw police. Randy reaches Tombstone's login across the street by way of Kinakuta.|56 is code for Yamamoto
+546|The superuser|The only account that can alter files is named randy. Bruce says rumor blames Attorney General Paul Comstock for a federal raid.|
+547|Cubist Gollum|On Ordo's choppy webcast Andrew Loeb rages at Avi. Hackers in a van hoist a boxy device, police bring a battering ram, and Randy logs in.|
+548|Wiping the disk|As police break through Ordo's barricade, Randy erases mail from the days over the wreck and starts wiping the whole drive.|
+! task entropy|Overwrite the incriminating blocks before the police arrive|wipe
+549|The pulse|The van fires an electromagnetic pulse that kills every chip nearby. The hackers assure Randy it leaves hard drives intact.|
+# 77|Buddha|goto|January 1945|Bundok
+@ camp|Bundok's main gate|Captain Noda
+550|The passenger|A curtained Mercedes arrives at night carrying a solid gold Buddha, which the strongest prisoners push inch by inch down the drift.|The running boards are clotted with coconut meat
+551|They have known|Two-thirds of the gold is from the Bank of Tokyo, stored for over a year: the leaders long expected defeat. The radio officer burns a code sheet each dawn.|Bars from Saigon, Batavia, Rangoon and Hong Kong
+@ vault|The Hall of Glory|Lt. Mori,Captain Noda
+552|Waiting|The diagonal is joined to the lake. In the wired Hall of Glory Goto waits until a final convoy arrives in the rain.|Tagged wires hang from the ceiling
+! tunnel secret|Finish the hidden air chambers before the order comes|chambers
+553|European gold|The last crates, damp from a U-boat, hold gold and diamonds from across Europe. Noda has already dammed the Tojo and equipment is being dumped down the shafts.|
+554|See you at Yasukuni|Mori is executing the prisoners. Goto claims responsibility for his six men and wades into the flooding entrance with four soldiers.|
+# 78|Pontifex|randy|1990s|Over the Pacific
+@ airport|The international concourse|Devorah
+555|x > y|Randy sells his dead Acura for cash and buys a first-class ticket. If the Dentist's damages exceed the cost of control, he wins.|
+556|Devorah|Randy imagines banking the jungle gold to raise Epiphyte's value. He meets Devorah taking the family to Israel.|
+557|Zero|He sends Avi one bit: zero, meaning the wipe failed. Keeping only his hard drive, he boards and calls Doug, who saw him on CNN.|
+@ cabin|Sultan-Class|
+558|An incoming call|Randy hints that Doug should call back from a pay phone. Instead an old man with a Northern European accent rings his seat.|
+559|Bridge builder|The caller is root@eruditorum.org, Pontifex, who watched the NSA watch Lawrence. He knows Randy is trying to crack Arethusa.|Pontifex literally means bridge builder
+560|AADAA FGTAA|Earl Comstock, Lawrence's wartime boss and a founder of the NSA, spent ten years trying to break Arethusa on the Harvest computer.|
+? Who tipped off Pontifex about the cards?|The retired ETC engineer at Chester's|Andrew Loeb|Doug Shaftoe
+561|The seed|Around 1959 a recruit showed Arethusa was the output of a zeta function seeded with C-O-M-S-T-O-C-K. Pontifex urges Randy to let it go.|
+! cipher cycle|Test the zeta-function seed behind Arethusa|zeta
+562|Build the best Crypt|Pontifex warns that some clients will make Randy rich or kill him. Doug calls back asking who tied up the line.|
+# 79|Glory|shaftoe|Late 1944|Luzon
+@ jungle|The Zambales Mountains|Pedro
+563|I shall return|Shaftoe creeps up on a Japanese truck and slaps MacArthur stickers on it. When news of Leyte arrives he volunteers, again, to go to Concepcion.|
+! field stealth|Plant the I SHALL RETURN stickers on the truck|stickers
+564|Tarpon|The submarine Tarpon delivers a transmitter. Shaftoe crosses to Concepcion alone, but the men carrying the radio were caught and killed.|
+@ study|Mr. Calagua's study|Mr. Calagua
+565|Douglas MacArthur Shaftoe|The bank manager reveals Glory bore a son here on 13 September 1942. She is said to be a heroine of the resistance. Shaftoe treks south.|
+! drive foot|Make your way south around Manila by night|carry
+@ lake|The sandbar on Laguna de Bay|Glory,Boatman
+566|Calamba|Rumors call Glory both nurse and fearless courier. Hiding in Calamba, Shaftoe is urged to go to Manila and told he does not want to see her.|The Shaftoes came to America as indentured servants
+567|The sandbar|At dawn a boatman rows him toward Glory, wrapped in a scarf. She turns, and he sees she has been ravaged by leprosy.|
+568|The oar|As Shaftoe screams, the boatman knocks him out with an oar.|
+# 80|The Primary|randy|1990s|Kinakuta
+@ airport|Kinakuta at dusk|John Cantrell
+569|Home again|Landing at sunset, Randy feels more at home in Kinakuta than in California. A clean-shaven Cantrell meets him; Avi is in a San Francisco hotel.|The new runway is built on fill from the Crypt
+570|Inner trust boundaries|Eb is finishing the Crypt's biometrics and Tom is testing its network. Cantrell admits that bad dreams about guns drew him to the Crypt.|
+571|Notes on a pad|In Tom's Humvee Randy writes that a former NSA man is watching them and that a Wizard contacted him.|Air Kinakuta's classes are Sultan, Vizier and Wallah
+572|The doorframe coil|Cantrell sketches a hidden electromagnet around Ordo's computer-room door that wiped every disk carried out.|
+@ range|Chez Howard|Tom Howard,Doug Shaftoe,John Cantrell
+573|Tom's fortress|At Tom's concrete hilltop house they find Doug testing a HEAP gun and recalling his father's story about the Springfield rifle.|Retractable steel shutters hide in the walls
+574|Item the first|Randy asks for a laptop and a screwdriver. Doug says Amy needs reliable companionship. Tom notes the Sultan owns the Crypt.|
+575|The Black Chamber|Governments meeting in Brussels under Comstock are forming IDTRO, nicknamed the Black Chamber, to clamp down on crypto and digital cash.|
+576|A second suit|Loeb is also suing Doug. Randy argues they cannot beat the Dentist in court and must strip the wreck in secret.|
+! haven build|Plan the flow from bullion to anonymous Crypt cash|cash
+577|The reason is gold|The gold could become electronic cash at Kinakuta's central bank. Hearing of Pontifex, Doug insists Comstock wanted Arethusa for gold.|
+578|No AADAA|Doug believes the Primary hoard is still hidden on Luzon. Randy searches his grandfather's files for AADAA and finds nothing: these are different messages.|
+? What does the missing AADAA group prove?|These are not the messages the NSA tried to break|The disk was wiped|Pontifex invented the story
+# 81|Deluge|goto|1945|Golgotha
+@ vault|The sealed vault|Wing,Rodolfo,Bong
+579|You four|In the dark drift Goto loudly warns his four soldiers, signaling their number to the waiting prisoners. He hands out cotton for their ears.|The treasure glitters like the core of a galaxy
+580|Sealed in|Goto collapses the main drift. Noda will flood the traps in two hours. After an unscheduled blast he finds Wing, Rodolfo and Bong waiting.|
+581|An escape machine|Agustin and two others died in the fight. The survivors retreat, collapsing tunnels behind them, to the Bubble. In despair Goto talks of staying behind.|
+582|The deluge|Bong shows a pouch of diamonds. Noda opens the plug, water floods Golgotha, and compressed air holds it back in the Bubble.|
+583|The bends|After two days they break into the diagonal and swim in darkness between air pockets, decompressing in stages.|Twenty-five strokes straight, forty strokes up
+! tunnel flood|Swim the flooded diagonal from air pocket to air pocket|escape
+@ lake|Lake Yamamoto at night|Bong
+584|Free|Rodolfo misses an opening and is lost. Goto, Wing and Bong surface in the lake. Wing vanishes, and Goto walks away a free man.|
+# 82|Bust|randy|1990s|Manila
+@ cabin|Over Palawan|
+585|Kopi nyahkafeina|Flying to Manila, Randy has encrypted the Arethusa data and downloaded the Cryptonomicon. The original cards sit in Tom's safe.|
+586|Gold is where you find it|William Friedman's introduction praises intuition and luck. The wartime exercises humble Randy.|
+! cipher vigenere|Work through a Cryptonomicon exercise|ONE PLANE REPORTED LOST AT SEA
+587|Theory and practice|Modern annotators prove weakness in theory; the old authors, perhaps his grandfather among them, had to read the messages. He lands at NAIA.|
+@ airport|Customs at NAIA|Customs inspector,Amy Shaftoe
+588|The unlocked pocket|Amy waits beyond customs in a dress. An inspector pulls a bag of white powder from the one pocket Randy left unlocked.|
+589|Abandoned shoes|Armed officers surround him. Amy has kicked off her shoes and is sprinting for the pay phones.|
+# 83|The Battle of Manila|shaftoe|February 1945|Manila
+@ boat|Crossing Laguna de Bay|The Padre,Fidel
+590|Myneela|Shaftoe wakes in a boat under a smoky sky. Manila is burning, and a priest sits beside him.|
+591|The will|The padre says his son is healthy. Shaftoe writes a will leaving everything to Douglas MacArthur Shaftoe and wraps it around his dog tags.|
+592|Uncle Robert|Fidel Altamira, one of the boys from 1941, thinks the children are still in Malate. Refugees crowd the shore.|
+@ burning|Burning Manila|Fidel,The Padre
+593|Lieutenant Morales|They ambush looters. Shaftoe wants to push to Malate, but Lieutenant Morales asserts command.|
+594|Squad leader|Artillery kills Morales at a fountain. Shaftoe leads the squad to Malate, where a survivor says the civilians were marched north.|
+! field assault|Lead the squad block by block toward Malate|street
+595|Ermita|Down to five men, they find the victims of a massacre in Ermita and carry the one survivor toward the occupied hospital.|
+# 84|Captivity|randy|1990s|Makati
+@ jail|The interview room|Attorney Alejandro
+596|Attorney Alejandro|Doug's recommended lawyer, a former colonel, tells Randy someone is trying to send him a message.|His lighter is encrusted with military regalia
+597|The crowded jail|Jail is nothing like Papillon. Inmates retell action films, and Alejandro explains that the country has no working means of execution.|
+598|Rich in friends|Everyone on death row is poor, Alejandro notes, and Randy has friends and connections.|
+599|A shadowy figure|Chester has offered money. Alejandro expects a baggage handler to recall a shadowy figure planting the contraband.|
+600|The laptop|An unknown benefactor has arranged a private cell, and Alejandro hands Randy his laptop, evidence sticker and all.|
+601|Emotional support|Randy dreads Amy's visit because he has survived by keeping up a front.|Keep something heavy on the drain against rats
+@ jail|The visiting room|Amy Shaftoe
+602|No news|Amy embraces him. Her lack of news means the salvage continues. Randy recalls her finding Charlene's hidden romance novels.|
+603|I love you|Recalling Friedman's words on intuition, Randy tells Amy he loves her. She says she will think about it.|
+? Which Cryptonomicon maxim does Randy quote to Amy?|The investigator works half the time by nonrational means|Gold is where you find it|AADAA FGTAA
+604|Still looking|At the door Amy turns to check he is watching. He is.|
+# 85|Glamor|shaftoe|February 1945|Intramuros
+@ burning|Rizal Park|Goto Dengo,General MacArthur
+605|Toward the seawall|Pursued past the ruins of the hotel where he danced with Glory, Shaftoe springs an ambush and is separated from his men near a hotel holding captive women.|
+! field hold|Spring the ambush in the ruined alley|ambush
+606|The baseball diamond|Americans advance from the south. Wounded and nearly out of ammunition, Shaftoe circles the ballfield where his men are pinned down.|Uncle Jack once took him to a game here
+607|Pineapple fastball|A dud grenade lands beside him, thrown by Goto Dengo. Shaftoe answers with a haiku. Goto says the women and children are in St. Agustin.|Pineapple fastball / Guns of Manila applaud / Hit by pitch, free base!
+608|Redemption|After his comrades die in a charge, a despairing Goto is stopped by Shaftoe, who asks him to help save the children. Outside stands General MacArthur.|
+609|Out in the world|MacArthur berates Shaftoe for leaving Concepcion. Shaftoe introduces Goto Dengo.|
+610|A counterexample|Shaftoe claims Goto has just converted. Moved to tears, MacArthur embraces him and invites him to Tokyo. From the wall they see Intramuros in ruins.|
+! field assault|Scale the walls and fight through to St. Agustin|ruins
+@ church|The Church of St. Agustin|Goto Dengo,The Padre
+611|Baptism|The padre baptizes Goto with MacArthur as godfather: do you reject the glamor of Evil? In the courtyard a grey-eyed boy says, "Bobby Shaftoe, you have boo boos."|
+612|Soooo big|Shaftoe carries his son up the granite stairs, built slab by slab. MacArthur has a parachute job for him, but first he must find Carlos.|MacArthur and Goto discuss rebuilding Japan
+613|Fort Santiago|In the liberated dungeons Shaftoe searches among the thousands dead, repeating the baptismal words like a prayer.|
+# 86|Wisdom|randy|1990s|Manila
+@ hospital|The oral surgeon's office|Oral surgeon
+614|The jaw map|Years ago Randy's panoramic X-ray showed enormous, deeply buried wisdom teeth. Surgeon after surgeon refused him.|
+615|The famous wisdom teeth|He lived with the pressure until he found a brilliant young surgeon who drove a pickup and read TURING magazine.|
+616|Windows NT|Asked about Windows 95 versus NT, Randy wakes mid-sentence to an exhausted surgical team and the maximum charge on all four teeth.|
+@ jail|The old cellblock|Enoch Root
+617|Relieved pressure|Amy, he reflects, is the one who said okay and dug out the truth. He is driven in chains to an old stone prison near Intramuros.|Marley's Ghost on the Information Superhighway
+618|The chained cabinet|With no battery and a short cord, the laptop works only on a chained, bottom-heavy cabinet. Randy suspects a Van Eck receiver inside.|
+! cipher depth|Hide your real work from the eavesdroppers|vaneck
+619|Fifty-four cards|An ageless priest with an amber rosary is put in the next cell: Enoch Root, the voice of Pontifex. He proposes a two-handed game needing fifty-four cards.|
+# 87|Fall|shaftoe|1945|Manila Bay
+@ fortress|The concrete fortress|
+620|The jump|Shaftoe parachutes toward a concrete island fortress near Corregidor, marked by red smoke.|
+! drive plane|Steer the parachute onto the fortress roof|chute
+621|Antennas|An explosive boat is destroyed near the landing craft carrying a huge tank. The roof bristles with wrecked antennas.|
+622|Waterhouse!|Realizing this is an intelligence headquarters, Shaftoe curses Waterhouse. Badly hurt, he hauls up the hose and completes the mission alone.|
+623|Semper Fidelis|Dawn star flares on disk of night / I fall, sun rises.|
+# 88|Metis|randy|1990s|Manila jail
+@ jail|The cellblock|Enoch Root
+624|Suits on his fingernails|Randy wakes to a rat eating his lunch and card suits inked on his nails: clubs 1-13, diamonds 14-26, hearts 27-39, spades 40-52.|The rat's stub tail waggles like a cellphone antenna
+625|In memory only|He reasons the bust was staged to make him decrypt Arethusa on screen. He can work on the files in memory, and plans a decoy storm of windows.|
+626|Rice and lechon|Over dinner Root plays solitaire and notes letters. A former priest working at a mountain mission, he describes land torn up by treasure hunters.|
+627|Epochs of ownership|Lahars in the 1950s redirected rivers, the church built the mission, and Marcos-era cronies dug in vain. Now northern Chinese buyers have arrived.|
+628|General Wing|The buyer is General Wing of Shanghai. Root passes a napkin reading OSKJJ JGTMW and a keyed deck.|Either joker counts as 53
+! cipher cards|Decrypt Root's napkin with the Pontifex deck|DO NOT USE PC
+629|DO|Wing's trucks ruin roads and foul the river. Randy suspects the location of the Primary is on his drive.|
+630|Ignoti et quasi occulti|The message warns DO NOT USE PC. Root says he stayed in jail in solidarity with arrested protesters. His medallion reads "unknown and partly hidden."|
+631|The Root Rep|The figure is Athena. Root explains that Randy recognized him through a mental representation, and that gods are representations of the same kind.|
+632|Plato's cave|As the lights go out, Root traces the gods from Chaos, a sea of white noise, through the Titans to Olympus.|Randy's screensaver shows colliding galaxies
+633|Arachne|Athena sprang from Zeus's head after he swallowed Metis. Unlike the other gods she met Arachne's challenge with a fair contest.|
+634|Metis|Athena's wisdom is metis, cunning, and her crafts are technology. Ares embodies mindless violence; Athena's chief weapon is the Aegis.|
+635|The Greeks liked their geeks|Root compares Enki, Loki and the tricksters: every culture is ambivalent about cunning people, as Americans are about hackers.|Erichthonius introduced silver as currency
+636|An Aegis|Civilization needs an Aegis. Root says the Allies won because the Germans worshipped Ares and they worshipped Athena.|
+? What does metis mean?|Cunning or craftiness|The wisdom of elders|Brute force
+637|Cribs|Randy lists cribs such as MANILA, GOLD and BULLION. Like Azure, Arethusa likely generates a daily pad from a zeta function.|
+! cipher depth|Drag the crib MANILA across same-day intercepts|crib
+638|Zeta papers|Needing his grandfather's papers, Randy asks for his lawyer while Root sleeps soundly.|
+# 89|Slaves|lawrence|1945|Manila Bay
+@ tunnel|Inside the burned fortress|Army escort
+639|Ten pounds|In the scorched fortress Waterhouse pockets a ten-pound note bearing Tojo, printed for a conquered Australia.|Imperial Reserve Bank, Manila
+640|What backs money|Currency rests on trust and ultimately on gold. He wonders how much gold Japan would need to back an empire, and where it would keep it.|Britain shipped its gold to Canada in 1940
+641|Abaci|Deep in the rock, forty people died at long tables. Before each chair sits an abacus frozen mid-calculation.|
+! cipher turing|Reconstruct the calculation left on the abaci|abacus
+642|Like an archaeologist|The door was locked from inside. Waterhouse orders that nothing be touched, especially the abaci.|
+# 90|Arethusa|randy|1990s|Manila jail
+@ jail|Weeks in the cell|Enoch Root,Dr. Kepler
+643|Passed notes|Randy asks Chester for the zeta papers and Avi whether Wing is a client. For a week he ports the Cryptonomicon's code to C++.|A tap on the jaw means the Dentist
+644|Titanomachia|Root argues science flourishes only where the young are free to tear down old dogmas, and Ares always returns.|
+645|A stable currency|Root would use the stolen gold to back a stable Asian currency. Avi confirms Wing is a Crypt client, and then the Dentist visits.|
+646|Kepler's surprise|Kepler denies framing him. His astonishment that Randy has a computer convinces Randy he is telling the truth.|
+647|Shekondar|A courier from Chester brings CDs. One gold disc is by Shekondar, a demon from their old role-playing games.|
+648|Hidden tracks|Behind a few songs the disc holds scans of the trunk's papers. Randy keeps his focus fixed on the code.|The lead guitarist looks like Chester in a wig
+649|4 April 1945|Randy concludes Wing framed him. After a forty-eight-hour coding binge his program breaks three messages sent on the same day.|Lawrence annotated a 1937 Turing paper
+! cipher cycle|Find the zeta keystream for 4 April 1945|arethusa
+650|A(x) = K|Frequency counts confirm the break. Randy derives the key for any date and builds a hidden channel, tapping Morse on the space bar.|
+651|Golgotha|He displays fake coordinates to mislead Wing while reading the true ones from a blinking keyboard LED: the Primary is code named Golgotha.|The fake Makati site is a luxury hotel
+! cipher morse|Read the message blinking on the keyboard LED|GOLGOTHA
+# 91|The Basement|lawrence|April 1945|Manila
+@ lab|The Basement|Mr. Gu,Earl Comstock
+652|Human computers|Waterhouse suspects the abacus operators worked together as one machine. Mr. Gu teaches him the abacus, and he maps the flow of slips between stations.|Logarithm tables were found at some stations
+! cipher turing|Wire the flow of numbers between the human computers|pipeline
+653|The Basement|The algorithm is a zeta function like those from Princeton. He descends to the guarded Basement, where a Marine once held Comstock at gunpoint.|Comstock pauses a full second around the words "the Basement"
+654|6081945|Feeding 6 August 1945 into his Digital Computer, he reproduces the abacus numbers exactly. Azure is broken, and he feels only letdown.|Down for zero, up for one
+! cipher cycle|Set the toggle switches to reproduce the Azure pad|azure
+655|Arethusa remains|Too tired to tackle Arethusa and lonely, he goes to talk to Alan.|
+# 92|Akihabara|randy|1990s|Tokyo
+@ hotel|A Tokyo hotel lobby|
+656|Expelled|Deported from the Philippines, Randy rides through a Goto Engineering tunnel into Tokyo and writes a memo in the middle of a vast lobby.|
+657|carpal|With aching wrists he types using a pencil eraser. The deal was deportation, and jail has left him harder and more intense.|
+658|Who owns these parcels|Leaner than he has been in years, he wanders Tokyo. Before leaving jail he sent Root four rounded locations, the real one second, and let a rat eat the plaintext.|Golgotha's fix is precise to a tenth of a second
+@ akihabara|Akihabara|Avi
+659|Nerdvana|Avi meets him at Mr. Donut and leads him into a maze of electronics stalls to talk about wires.|
+660|Cables are vulnerable|Private companies now own the cables. Only navies can cut them in deep water, and China has cut one between Korea and Japan.|
+! haven cable|Reroute traffic around a severed cable|reroute
+661|A genteel understanding|The Dentist must obey those who can cut his cables. IDTRO embodies the truce, and the Crypt will open on schedule.|
+662|The world needs it|Wing and others need a special bank. Root replies that the Church owns the land above Golgotha, but the way crosses Wing's land.|
+! cipher cards|Decrypt Root's reply|CHURCH LAND
+663|The old man|The founder of Goto Engineering wants to buy them dinner: Goto Dengo.|
+# 93|Project X|lawrence|April 1945|Corregidor
+@ lab|The Project X room, Corregidor|Engineer
+664|April 1945|An American battleship shells Kyushu. Patton crosses the Rhine, Okinawa is invaded, and codebreakers help sink the Yamato.|U-234 carries a secret cargo toward Tokyo
+665|Bury and disinter|Over a distorted line Turing describes subroutines and mercury memory. Lawrence tests his identity by asking about the lost silver.|
+666|A one-time pad on wax|Matched records of white noise mask their voices. Alan lectures on how hard pseudorandom numbers are.|
+! task tune|Synchronize the Project X turntables|turntable
+667|Because of Rudy|Alan never considered zeta functions because Rudy would expect them. Arethusa messages come mostly from a submarine, and from Sweden, London, Buenos Aires and Manila.|
+668|Did Rudy mean it?|Lawrence wonders whether Rudy wanted Azure broken and guesses it concerns gold. The record ends.|
+? Why did Turing avoid zeta functions for Delilah?|Rudy knew they had worked on them|They were too slow|They failed every test
+# 94|Landfall|bischoff|1 May 1945|A cove in the Philippines
+@ deck|Aboard the V-Million|Rudy von Hacklheber,Otto
+669|Pirates!|The battered Gertrude runs aground. Rudy, bearded and one-eyed, and Otto board Bischoff's rocket submarine, the V-Million.|Vergeltung can mean revenge, reward or blessing
+670|News|Hitler is dead and Dönitz rules. Shaftoe died gloriously, Root survived, and Julieta has a son, Günter Enoch Bobby Kivistik.|Bischoff collects mail as Mr. G. Bishop
+671|On wires|After losing men rounding Cape Horn, Rudy has five crates of perforated gold foil unloaded. One day, he says, he will export what is on them over wires.|
+! hunt search|Recover the five crates from Gertrude's bilge|crates
+# 95|Goto-sama|randy|1990s|Tokyo
+@ tokyo|Dinner above Tokyo|Goto Dengo,Avi,Goto Furudenendu
+672|The patriarch|Stocky, white-haired Goto Dengo hosts them in an empty skyscraper restaurant and recommends the Kobe beef.|
+673|A grave|He met the General in the Philippines and spent a hundred years there. He hears they want to dig a grave.|
+674|New resources|Avi lifts a gold bar from his briefcase. After a long silence Goto asks where, and proposes a little game.|
+675|35.2/59.0|Each writes only the seconds of the coordinates. The cards match. In the washroom Randy concludes Goto buried the gold.|
+! task safe|Exchange only the seconds and confirm the match|35,2,59,0
+676|The corpse of value|Over gold-dusted coffee Goto says the real gold is in people's minds and hands. Avi shows a 1937 photograph of his great-uncle's family in Warsaw.|
+677|It's us, then|Avi wants the gold used to prevent another Holocaust. Goto bows deeply and agrees to help before Wing finds Golgotha.|
+# 96|R.I.P.|goto|1945|Makati
+@ cemetery|The military cemetery|Enoch Root
+678|Earth on the coffin|In a new U.S. Army uniform Goto buries Bobby Shaftoe. Enoch Root knows he is a digger and mentions diamonds taken from a murdered traveler.|Root's sandals are cut from old jeep tires
+679|It is a grave|Goto weeps that he came to the Church to be freed of his sins. Two men wait on a rise to dig up the gold. Goto calls stored wealth dead.|
+680|The world remains|Goto's condition is that the gold prevent another such war. Root, expelled from the priesthood, tells him forgiveness does not turn the gold into dirt.|
+? What condition does Goto set for the gold?|That it be used to prevent more wars like this one|That it educate children|That it go to the Church outright
+# 97|Return|randy|1990s|Kinakuta to Luzon
+@ beach|Below Tom's citadel|Avi,Doug Shaftoe,Tom Howard
+681|I shall return|Shaved and shorn, Randy prepares to slip back into the Philippines. Leon's pamboat unloads the last of the submarine gold.|
+682|Perforated gold|A box spills coral-crusted gold leaves. Each person sees the gold differently; Randy sees only a link to Amy, and Tom's freedom as a cut flower.|
+683|Smooth sailing|After four days at sea Randy wades ashore in southern Luzon, forty kilometers from Golgotha, and finds his ride waiting beside a priest and a policeman.|
+! drive swim|Navigate the pamboat up the Sulu Sea|pamboat
+@ mission|Root's mission|Amy Shaftoe,Enoch Root,Doug Shaftoe
+684|Dawn|Matthew the fixer drives through the night. At dawn Amy climbs into the car, and after a long look they kiss.|
+685|Shave|Their reunion stays private. Amy tells him to shave, and he steps out into Root's mission with its cable-strung chapel.|
+686|4500 meters|A cargo helicopter heads for Wing's site. Avi and the Gotos were turned back at the airport. The six set off uphill.|
+@ gorge|The river gorge|Doug Shaftoe,Amy Shaftoe,Enoch Root
+687|Fact-finding|They push through ant-ruled jungle and cut across an old lahar path to the river. Root asks what the point is.|Octomelis sumatrana trees hold up the canopy
+! hunt survey|Follow the GPS heading through the jungle|gps
+688|Who says we have to move it?|Root has known the coordinates for fifty years. Randy proposes leaving the gold in Golgotha as the vault behind Crypt currency.|
+! haven build|Back the Crypt's currency with gold left in Golgotha|reserve
+689|Upstream|Doug accepts charge of the vault. A silent underground blast shakes the ground as they climb the narrowing gorge.|
+690|This is it|At a waterfall the GPS reads zero. An explosion and a scream come from above: they are in a minefield.|
+# 98|Cribs|lawrence|1945|Luzon
+@ cemetery|A knoll above the cemetery|Rudy von Hacklheber,Günter Bischoff
+691|A conspiracy|Through a telescope Waterhouse recognizes Rudy and Bischoff. Goto is the only surviving engineer named in the Azure traffic.|
+! cipher depth|Use FUNERAL as a crib on the Arethusa intercepts|funeral
+692|Will be there|The decrypted messages arranged the meeting. Goto walks over to join them, and Waterhouse wonders whether they are really his enemies.|
+@ jungle|The outlying cache|Rudy von Hacklheber,Otto
+693|Is that you, Lawrence?|A month later he stumbles out of hiding where Rudy's crew digs beside a red rock shaped like Africa. They wonder if Root meant the crib to be found.|
+694|The serial number|Rudy admits Azure was meant to be broken. Waterhouse guessed the key was Shaftoe's serial number from the headstone.|
+695|The Crocodile|He planted a fictional Huk leader in conversation with Goto to create cribs. No one else knows, because his machine did the work.|
+? Which word did Waterhouse plant as a crib?|Crocodile|Funeral|Manila
+696|Lavender Rose|He declines a fortune, asking only for an endowed chair at a college in the Palouse, and gives Rudy his china pattern.|
+697|I can keep a secret|The sealed envelope was a bluff. Waterhouse promises he can keep a secret.|
+# 99|Cayuse|randy|1990s|The gorge below Golgotha
+@ gorge|The minefield|Doug Shaftoe,Amy Shaftoe,Enoch Root
+698|Slowly now|They probe toward the bank. Randy realizes Wing is tunneling in from his own land. Doug asks what he would risk to stop it.|
+! hunt search|Find a safe path across the riverbed|mines
+699|Someone shadowing us|Jackie Woo is unhurt, so someone else was following them. Randy finds an old truck tire and Root finds remains.|
+700|The arrow|An arrow strikes Amy's thigh. Randy lunges toward her and lands on an old anti-tank mine.|
+701|I want you to marry me|Randy proposes and identifies the archer as Andrew Loeb. He reaches Amy and removes the arrow.|
+702|A change in the water|Root clears a path while Doug climbs after Loeb. Hearing the current change, Randy sees Loeb, badly wounded, coming at them with a knife.|
+703|Smoke on the water|Enoch Root shoots Loeb with an old .45 and murmurs in a dead language.|Loeb wears a cuff link shaped like a honey bee
+# 100|Black Chamber|lawrence|1945|Manila
+@ study|Colonel Comstock's office|Earl Comstock
+704|After the war|Comstock recruits Waterhouse for a new agency to be called the National Security Agency, heir to the old Black Chamber.|
+705|A confluence of interests|Electrical Till and the government will build a titanic digital computer at Fort Meade. Comstock asks about Arethusa.|
+706|Comstock's theory|Comstock decides Rudy is a Soviet spy and posts direction finders to trap the submarine the next time it transmits.|
+@ lab|The Basement, that night|Goto Dengo
+707|Only if they have them|On the ballfield Goto warns that a warning message will one day expose them both. Waterhouse notes the intercepts are in his office.|
+708|Replacement|Turing supplies a zeta function for near-perfect randomness. While Waterhouse programs it, two Arethusa messages collide on the air.|
+709|Trap repeat trap|The submarine transmitted first. Waterhouse gathers every original, packs the true cards in his case, and prepares blanks.|Cards are kept in ovens so they stay dry
+! cipher cycle|Seed the decoy intercepts with COMSTOCK|comstock
+710|A constellation of doorways|He seeds the decoys with COMSTOCK, shelves them as Arethusa intercepts and burns the paper originals.|
+# 101|Passage|bischoff|1945|Palawan Passage
+@ sub|The V-Million|Rudy von Hacklheber
+711|Tiefenmesser|Under depth-charge attack Bischoff dives. Rudy promises he will see light again.|Messer means both gauge and knife
+! drive sub|Evade the Catalinas until nightfall|escape
+712|Twenty-nine knots|The V-Million outruns pursuit until its oxidizer runs out. Found on the surface, it is holed and sinks onto a reef.|
+713|The briefcase|In a pocket of air Bischoff admits he gave Shaftoe the plans. Rudy has the only copy of Golgotha's coordinates aboard.|
+714|A promise kept|Rudy finds an open hatch and stays behind to destroy the message. Lit by the fire, Bischoff escapes and rises with a life ring.|
+! drive swim|Rise toward the disk of sunlight|rise
+715|Ascent|As he ascends, his knees begin to hurt.|
+# 102|Liquidity|randy|1990s|Golgotha
+@ mission|Blockaded at the mission|Amy Shaftoe,Doug Shaftoe
+716|A drill and two pumps|Blockaded by Wing, Randy gives blood for Amy and proposes a plan inspired by Bobby Shaftoe's last mission. Goto's crew images the whole complex.|
+! hunt sonar|Image Golgotha with earth-imaging sonar|earth
+@ goldriver|The river below Golgotha|Doug Shaftoe,Avi,Goto Dengo
+717|Doug throws the switch|After prayers for the dead, Doug remembers his father on the stairs of St. Agustin and starts the furnace inside the mountain.|
+! tunnel flood|Drill the three bores and bring Golgotha's gold to the river|melt
+718|A river of gold|Beneath the shallow water, spreading around Randy's boulder, flows a bright, thick river of gold.|
+# 103|Appendix: Solitaire|enoch|1999|The Pontifex table
+@ study|The Pontifex table|
+719|Solitaire|Bruce Schneier designed Solitaire, called Pontifex in the novel, so that a deck of cards can generate a keystream.|
+720|Modulo 26|Add the keystream to encrypt and subtract it to decrypt. DONOT USEPC plus KDWUP ONOWT gives OSKJJ JGTMW.|
+! cipher cards|Work the appendix example DO NOT USE PC|DO NOT USE PC
+721|Jokers and the triple cut|Move joker A down one and joker B down two, then swap the cards outside the two jokers.|A 54-card deck has about 2.31 x 10^71 orderings
+722|Count cut and output|Cut by the bottom card's value, keeping it at the bottom, then read the output card. Key the deck by shuffling or from bridge hands.|
+723|Passphrases|A passphrase can order the deck. The algorithm is meant to be secure even when the enemy knows it.|With key CRYPTONOMICON, SOLITAIRE becomes KIRAK SFJAN
+! cipher cards|Decrypt the CRYPTONOMICON sample|SOLITAIRE
+724|Never reuse a key|Two messages under one key cancel the key out. Keep messages short, and shuffle the deck if trouble comes.|
+! cipher depth|Break two messages that reused one keystream|reuse

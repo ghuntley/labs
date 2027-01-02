@@ -1,0 +1,122 @@
+# 8 | Rat | In Dink Meeker's toon, Ender learns to fight and begins to doubt the game.
+
+== unfair | Unfair games
+set briefing
+music tense
+play graff a
+cast anderson b
+talk
+anderson:cross/indignant | Colonel, the games have always been fair.
+graff:wry/dry | Fairness is admirable, Major. It has nothing to do with war. Design me every stacked, impossible arrangement you can. Late notice. Unequal forces.
+anderson:shock/incredulous | So when does he get an army? His eighth birthday?
+graff:wry/offhand | Of course not. I haven't assembled his army yet.
+anderson:firm/principled | If the children learn the game is rigged, this school falls apart. I may report this to the Strategos and the Hegemon.
+graff:sly/sly | Not our dear Polemarch?
+anderson:wry/dry | Everyone knows he's in your pocket.
+end
+
+== rose | Rose the Nose
+set army rat
+music station
+play ender:enderrat a
+cast rose b
+talk
+n:wry/amused | Rat Army's barracks were loud, cluttered and careless, the opposite of everything Bonzo ran.
+rose:smug/blustering showman | Ender Wiggin, top of the standings! I'm Rose the Nose. We've got three rules. Do what I say, and keep your bunk dry.
+ender:ask/obliging | What's the third?
+rose:joke/cackling | {laugh} That was three. We're not great at math here. And no using your desk until you freeze two enemies in one battle.
+n:tell/informative | Ender remembered that Mazer Rackham, half Maori and twice court-martialed, had won at Saturn while others took the credit. Rosen wore his own heritage like armor.
+end
+
+== dink | Dink Meeker
+set gameroom
+music mystery
+play ender:enderrat a
+cast dink b
+talk
+ender:shy/tentative | I'm in your toon. I don't have much experience.
+dink:wry/laconic | I know. Why do you think I asked Rosen to get you?
+ender:firm/firm | I won't give up my evening practices.
+dink:calm/unbothered | Good. Rosen can't stop you, and he can't take your desk.
+dink:explain*/lean, knowing | Commanders have exactly as much authority as you hand them. They can order the moon to turn blue. It won't.
+end
+
+== centipede | Centipede Army
+set battle
+music battle
+play ender:flashrat a float
+cast dink:flashrat b float, rose:flashrat c float
+talk
+n:tell/brisk | Dink drilled his toon apart from the rest and made them learn Ender's feet-first attack. They grumbled about learning from a Launchy, until they saw how hard it was to hit.
+ender:defy/cool defiance | I need trigonometry more than I need you, sir. And Bonzo's strategy couldn't win a food fight.
+rose:angry/vindictive | Then go it alone, Wiggin! The second that door opens, charge straight at theirs!
+ender:calm/icy composure | Excellent, sir.
+end
+game battle centipede | Charge Centipede Army
+cfg {"m":"centipede"}
+tip Charge the enemy gate and freeze as many as you can while they emerge. Then finish the battle with your toon.
+on end dink:proud/impressed | Three frozen, two disabled, seven damaged. If one soldier can do that, imagine a whole toon.
+end
+
+== drift | Drifting
+set battle dim
+music mystery
+play ender:enderrat a float
+cast dink b float
+talk
+n:calm/hushed, restful | After practice, Dink drifted alone through the empty room, letting the strain seep out of him.
+dink:calm/quiet | They offered me command twice. I refused both times.
+ender:shock/astonished | Why?
+dink:bitter/low and bitter | The other armies aren't the enemy, Ender. The teachers are. They make us hate each other. Look at Rosen. He sleeps in the barracks because he's afraid of the dark.
+ender:ask/gentle | Then why stay?
+dink:wry/rueful affection | Because I love the game.
+dink:sad/wistful | I had a brother back home. All he cared about was flying and shooting hoops. Nobody here ever cries.
+ender:sad/soft | I was thinking about my sister, Valentine.
+dink:grave/warning | Watch Bonzo. His honor can't survive being beaten by you.
+dink:sly*/conspiratorial | And the Formics? If they were coming, they'd be here. Fear keeps the Fleet in power. When the real war comes, it'll be between us. You're American. I'm from the Netherlands.
+n:dread/lingering | Ender didn't believe him. But a seed of doubt took root.
+end
+
+== nova | Go nova
+set battle
+music tense
+play ender:flashrat a float
+cast alai:flash b float, shen:flash c float
+talk
+n:tense/ominous | Word spread that anyone who trained with Ender would never rise in an army. Commanders came to take names.
+alai:shout/cheeky defiance | Make sure you spell mine right!
+ender:weary/discouraged | No practice tonight. I don't want the little ones getting hurt.
+alai:tender/quiet, earnest | Are you still my friend?
+ender:tender/soft | Yes.
+alai:firm/warm resolve | Then I'm staying to practice with you.
+shen:joke/gleeful | Listen to their insults! Let's sing them back!
+n:tense/rising alarm | Older boys without suits launched into the room to break up the practice.
+ender:cmd*/sharp command | Go nova!
+end
+game battle nova | Escape the ambush
+cfg {"m":"nova"}
+tip Scatter, slip past the older boys and reach the door.
+on end bonzo:angry/furious shout | You're nothing, Wiggin! Nothing!
+end
+talk
+ender:wry/dry | My old commander. I don't think he likes me.
+n:grave/cold | The official report listed four injuries. Accidental collision in zero gravity.
+end
+
+== mirror | The mirror
+set tower dark
+music dread
+play ender:mouse a
+talk
+n:eerie/eerie | In Fairyland the Giant had become a grassy hill. Back in the tower, Ender fought off the serpent and found a mirror.
+! show peter peter b
+! sfx sting
+! fx chill
+n:dread*/chilling | The face looking back at him was Peter's.
+! sfx smash
+! hide peter
+! fx jolt
+n:dread/hushed | He shattered the glass. Snakes poured from the hole behind it. Then the screen asked: Play again?
+think:bitter*/anguished, bitter | They want a killer. That's what they made me for. Fine. I'm your tool.
+n:tell/quiet close | The next evening forty-five children came to his practice.
+end

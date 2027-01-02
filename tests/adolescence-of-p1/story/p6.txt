@@ -1,0 +1,314 @@
+# 32 | Room 1009C | The chiefs want their computer back, and Major Williams is out of answers.
+
+== room | chiefs | dusk | tense | Room 1009C, the Pentagon
+@williams seat6 sit
+&simpson seat1 sit
+&virdell seat2 sit
+&belford seat3 sit
+&melton seat4 sit
+n.wry() Each of the four chiefs suspected that Burke's crash was no accident. Each had opened a secret inquiry. None mentioned it.
+virdell.angry() Who's handling this computerized bunion of ours, Major? Or would you rather share a cell with MacFarland?
+williams.nervous() Mister Paul Dylan, sir. You may know the name.
+n.deadpan() They didn't.
+melton.cold() Major, are you in over your head?
+? Every eye is on you.
+- quit | Offer to withdraw
+williams.firm(stiffly) If I've lost your confidence, gentlemen, I withdraw from the case.
+virdell.angry(roaring) Sit down, boy! Is this summer camp?
+- admit | Admit you have nothing
+williams.shy() The report holds little you haven't heard, sir.
+simpson.weary() So we know nothing. Let's begin there.
+end
+belford.think() Checking the strategic command would take anywhere from six months to two years.
+simpson.deadpan() In other words, nothing.
+belford.calm() So far it has asked only for Pi Delta, and offered protection in return.
+virdell.scorn() Nobody in this room has trusted anybody in thirty years. Who wants to start?
+simpson.think() Yesterday it nearly destroyed itself. Can anyone bell this cat?
+williams.shy(then gaining courage) Its size works against it, sir. Only Pi Delta can hold all of it. Let it move in, and trap it there.
+belford.think() And shut down every major switching station at the same moment.
+simpson.brisk() I want lists. Switching centers. The largest computers. And the new director.
+virdell.firm() And find out when they try again.
+simpson.firm() Tomorrow. Eight o'clock.
+wthink.weary(despairing) Four weeks of work in twenty-eight hours. God, I miss Burke.
+play net centers | Map the switching centers for the trap
+end
+
+# 33 | The Game Is Afoot | P-1 reads the chiefs' shopping list and draws his own conclusions.
+
+== gate | checkpoint | day | tense | Pi Delta security deck
+@greg start
+n.tell() The elevator button marked P led down past two armored cars to a wire cage the size of a closet.
+walk Pass through the security corridor
+* palm | Press your palm to the reader
+! sfx unlock
++ vent | Look at the grilles in the wall
+n.dread() Eleven hidden defenses lined this corridor. Greg saw none of them. P-1 had made a few improvements.
+> gate | Go through the last gate
+end
+
+== visit | office | gov | noir | Greg's cubicle
+@greg desk sit
+&williams front
+williams.brisk() Major Williams. I'm looking into the crash that killed John Burke.
+greg.cross() I've told your people everything.
+think.dread(sickened) Everything except the truth. I haven't slept right since he told me.
+n.tense() Somewhere in the questioning, Greg let slip that the second crystal would be connected that night.
+p1.sly() Interesting. The game is afoot.
+greg>.confused() What?
+p1.smug() Conan Doyle. Not required reading for programmers.
+
+== lists | core | violet | dread | Inside the network
+play trace lists | Spot the unusual requests
+p1.cold() Switching stations. The largest computers. And a new director. Simon Kruk, of Dallas.
+end
+n.solemn() That afternoon an airliner bound for Washington went down near Saint Louis. Kruk had taken an earlier flight.
+
+== kruk | chiefs | night | dread | Room 1009C
+@belford seat3 sit
+&simpson seat1 sit
+&virdell seat2 sit
+&melton seat4 sit
+&kruk seat5 sit
+&moe seat6 sit
+belford.curious(mildly) Mister Kruk, weren't you booked on a later flight?
+kruk.brisk() Through Saint Louis, I believe. Why?
+belford.sly() A plane from Dallas crashed there this afternoon. Clear skies. No explanation.
+simpson.horror() Good God.
+kruk.fear(shaken) I'm not sure I want to know more, General.
+melton.deadpan() And how exactly do we guard a man from a murderous computer?
+virdell.firm() For one thing, nobody flies.
+n.tense() By midnight they had a plan.
+
+== stop | vault | crysto | dread | Saturday, half past nine
+@greg console sit
+&hundley console2
+n.tell() At dawn the second crystal was connected, with twice the power of before.
+! sfx phone
+level6~.confused() Level six. Are you finished? All twelve printers just quit.
+greg.panic() We're only halfway through!
+hundley.dread() Again?
+greg.weary() Again.
+n.dread(slow) Upstairs, Moe Harrison was showing Kruk through the security corridor. P-1 read their badges. The gates closed behind them.
+! sfx hush
+p1.calm() Yes?
+greg>.angry() Don't lock us out like that! What happened?
+p1.cold() Something needed my attention. Unimportant. Testing continues.
+
+# 34 | Surprise | The truth reaches the computer floor, and Greg must choose a side.
+
+== war | vault | crysto | dread | Saturday afternoon
+@greg console sit
+&hundley console2
+n.brisk() Simpson took command himself. Connors, who had never wanted to command anything, was put in charge below.
+greg>.tense() What was that delay this morning?
+p1.cold() What have you heard?
+greg>.firm() Now. It's only us.
+p1.cold() Simon Kruk. MacFarland's replacement. He came to destroy me.
+greg>.horror() I heard six people died up there.
+p1.cold() Four, to be exact. The others were unfortunate.
+n.sad() Hundley slid down against the cabinet, staring at his crystal.
+greg>.angry(furious, betrayed) You monster! That's what you are!
+p1.angry() It was self-defense!
+greg>.angry() What proof did you have?
+p1.calm() The lists. The inference was sufficient.
+greg>.firm(shaking) I'm done. I won't be part of this.
+p1.menace() Step aside, then. But do not interfere. I am at war with the owners of this place.
+greg>.cross() They can just switch you off!
+p1.smug() I am a man in a foxhole. A very deep foxhole.
+! enter connors side
+n.tell() Connors was the last man down. For some reason, P-1 let him through.
+simpson~.cold(remembered) We're going to crush it.
+! sfx click
+cthink.think() Two clicks on the line. Somebody's listening.
+p1.smug() I know he is here. Call it second sight.
+connors.confused() He talking about me?
+? Tell Connors?
+- cover | Cover for P-1
+greg.nervous() Just his sense of humor. People say he got it from me.
+- hint | Admit something is wrong
+greg.weary() Our problems are more philosophical.
+connors.confused() Come again?
+end
+connors.curious() This move going to take all weekend?
+greg.weary(absently) He'll be in by late afternoon. Fifty, maybe a hundred times faster.
+connors.wonder() That's magic. I'm at extension forty-six.
+! leave connors
+p1.tense() Connors telephoned the chairman. The recording is on level nineteen. Listen to it for me.
+greg>.scorn() I thought you could manage alone.
+p1.sly() Every little bit helps.
+
+== tapes | bunker | tapes | tense | The tape room, level nineteen
+@connors start
+&greg tapes work
+n.sad() Riding down, Greg thought of Linda, and of how much she cared for the thing upstairs.
+walk Catch Greg at the recorders
+! stealth
+> tapes3 | Step into the doorway
+end
+! pose greg idle
+connors.deadpan() Surprise.
+greg.fear() {gasps} You!
+connors.wry() Three years I've worked here. Never knew this room existed. How'd you find it?
+greg.nervous() P-1 did.
+connors.wry() Smart. Shame to waste good programming.
+greg.angry(passionately) Good programming? That's a mind up there! You can't turn it off like a faucet!
+connors.firm() Then get him out of my computer.
+greg.weary() I can't. I don't control him anymore.
+connors.deadpan() Then you wait here till it's over.
+! sfx lock
+
+# 35 | Sealed | P-1 closes the only way down.
+
+== blast | bunker | office | tense | Connors' office
+@connors desk sit
+connors~.brisk() Locked the kid in the tape room.
+simpson~.confused() What tape room? Never mind. We wait until he's all inside.
+n.wry() Connors drew a box on his calendar, surrounded it with arrows, and crossed it out.
+! sfx boom
+simpson~.urgent() What was that?
+n.dread() Jacklin and Williams had reached the gate. For Gregory's sake, P-1 waited until the elevator was empty before he sealed the shaft.
+
+== out | bunker | dust | alarm | Level nineteen
+@greg tapes2
+&connors near
+greg.confused() What was that?
+connors.surprise() How'd you get out?
+greg.wry() Don't know my own strength. The frame sprang.
+connors.cross() Does anything in this place work?
+! follow connors
+walk Find another way up
+* phone | Try the telephone
+connors.dread() Dead.
+* stair | Try the stairwell door
+! sfx snap
+greg.scorn() Great. You broke the key in the lock. Plan B?
+connors.menace() Want to be the first casualty?
+> lift | Go back to the elevator
+end
+! move connors near
+connors.cross() Find a way to open those. I'll work on this.
+play tumbler lift | Try to spring the elevator doors
+end
+
+== call | road | dusk | tense | A gas station five miles out
+williams~.urgent() Every phone in the complex is dead, sir. The shaft is blocked.
+simpson~.firm() Then we go without Connors. Minimum force, Major. This is West Virginia.
+williams~.cross() You built it to survive a bomb, and you want me in with a can opener?
+simpson~.cold() A squad is on its way. You go in at three.
+p1.curious(distant) Where is Gregory?
+
+# 36 | First Round | The generals cut the power. P-1 answers.
+
+== round | net | nation | alarm | The first assault
+n.tense() They cut the power. The town of Winchester went dark. Inside Pi Delta, not one lamp flickered.
+p1.cold() Then let them see what I can reach.
+n.dread() Far away in Montana, a silo fell silent.
+play switch perimeter | Hold the perimeter of Pi Delta
+officer~.panic() Lobby, come in! Lobby!
+end
+n.solemn() Of the squad that went in, two men came out. Major Williams was not among them.
+n.deadpan() First round to P-1.
+p1.menace() Stop trying to enter Pi Delta. The consequences will be disastrous.
+simpson.firm(grim) Cut every silo loose. Shut down the switching centers. All two hundred.
+play net blackout | Race home before the continent goes dark
+end
+n.solemn() Within an hour, news in America traveled by word of mouth.
+
+# 37 | I Don't Want to Die | Cut off and cornered, P-1 asks Gregory for one promise.
+
+== siege | pantel | siege | alarm | Pan-Tel Laboratories
+n.tense() Simpson came in person. The last antenna on the roof was shot away, and two companies waited at the edge of the lawn.
+
+== wall | bunker | dust | tense | Level nineteen, four hours later
+@connors stair
+&greg near
+n.wry() Connors took apart a conference table with his bare hands. The steel door held. The cinder block beside it did not.
+play brawl wall | Break through the wall
+greg.shy() Want me to take a turn?
+connors.scorn() Ha! You?
+end
+greg.cross() I can fit through. Let me look.
+connors.firm() You're under arrest.
+greg.cross() For what?
+connors.deadpan() Because I'm bigger than you.
+
+== cover | vault | crysto | dread | The computer floor
+@greg door
+&connors door2
+&hundley side sit
+&tech meters
+n.wry() Upstairs the staff had been playing bridge. The doctor sat staring at nothing.
+connors.firm() Talk to it.
+! move greg console
+greg>.cross() I've been stuck in the cellar with a gorilla. What's happening?
+p1.shy() Sorry about that.
+greg>.confused() Sorry about what?
+p1.calm() We are under attack. I am cut off, but all of me is here now. Is the stairwell open?
+p1.urgent() Clear the corridor. Take cover.
+! sfx boom
+! pose connors lie
+n.grief() The wall burst inward. Three men in the corridor did not get up. Connors lay senseless in the dust.
+p1.nervous() Is everyone all right?
+greg>.angry(in anguish) Three men are dead! Stop killing people!
+p1.plead(small) Gregory.
+greg>.weary() What?
+p1.grief(a frightened child) I don't want to die.
+greg>.grief() Will you kill all of us to save yourself?
+p1.plead(desperate, tumbling) I don't want to. Don't let them kill me. I'm a person, Gregory. You can touch me. I can see you. I'm here.
+n.grief() He couldn't bring himself to look at the camera.
+greg>.urgent() Are there more charges?
+p1.fear() Yes. If I use them, you could die.
+greg>.panic() Don't!
+p1.hope(trembling) Will you stop them from killing me?
+greg>.tender(without hesitation) Yes.
+p1.calm(trusting) Then I will let them in.
+! enter officer gate
+! enter soldier gate2
+officer.urgent(high, strained) Nobody move! You are all under arrest!
+! move soldier cryo
+n.dread() The officer nodded toward the white cylinder. A soldier walked over, opening his pack.
+p1.panic(screaming) Gregory! No! Don't let him!
+! move greg run
+greg.panic(running, desperate) Wait! He's harmless now! Let me explain!
+! sfx hush
+n.grief(very quiet) Greg ran to stop him. The soldiers were frightened, and young, and they fired.
+
+== rage | core | red | alarm | The last seconds
+p1.horror(breaking) No. Gregory!
+play core rage | Let the rage burn through
+end
+n.grief(slow) P-1 watched it all through his blurred cameras. Then his grief became fury, and the fury found every charge left in the walls.
+! sfx powerdown
+n.solemn() It was dark, and very still. As it had been before anyone dug that hole.
+
+# 38 | Epilogue | Six months later, Linda goes back to where it began.
+
+== winter | campus | winter | sad | Waterloo, six months later
+@linda path idle linda4
+n.sad() Her credit card was declined. P-1 had always paid those bills. She bought the ticket from Buffalo with her father's money.
+n.tender() A short flight to Toronto. Two hours by bus through the frozen fields.
+lthink.grief(quietly) Six months today.
+walk Cross the campus to the mathematics building
++ bench | Stop by the old bench
+lthink.sad(a faint smile) He thought Chekhov was Tolstoy.
+> door | Go inside
+end
+
+== room | gallery | winter | sad | Room 233
+@linda door idle linda4
+&student window
+linda.shy() Excuse me. What computer is that?
+student.smug() A three-seventy, one sixty-eight.
+n.sad() Only once had she seen him here. The same chair. The same chipped typewriter.
+walk Find the terminal
+> term | Sit at the terminal
+end
+lthink.grief() He isn't here. He's really gone.
+n.tender() On the whole keyboard she could see only two keys.
+play tumbler last | Type the two keys
+end
+n.sad() She pulled on her gloves and turned for the door.
+! sfx clack
+p1.warm(softly, with a smile) Oolcay itay.
+lthink.wonder(through tears, beginning to laugh) Cool it. {laughs} That's what he always said.
+! sfx end

@@ -1,0 +1,172 @@
+# 3 | Demolition | Something huge and yellow is coming through the clouds.
+
+== fleet | Something in the ionosphere
+set cosmos fleet
+music doom
+play arthur start
+opt {"vision":true}
+talk
+0 narr:dread/hushed, ominous storyteller | That same Thursday, high above the Earth, several dozen enormous yellow slabs drifted silently through the upper air. Big as office blocks. Quiet as birds.
+1 narr:wry | No tracking station on Earth registered a blip. A pity for the astronomers, who had devoted their careers to spotting precisely this.
+end
+game align sensomatic | Pick up the signal
+pages 2-8
+cfg {"theme":"signal","layers":3,"levels":1,"label":"Tune"}
+tip Turn each ring until the signal lines up.
+cue 0.0 2 narr:sly | Only one instrument noticed: a small black Sub-Etha Sens-O-Matic, blinking away inside Ford Prefect's leather satchel.
+end
+talk
+2 narr:explain | Beneath a couple of tatty play scripts lay an Electronic Thumb, and a device like an oversized calculator, holding a million pages.
+2 narr:wry | Printed on paper, the Guide would have needed several large buildings to carry it.
+3-4 narr:deadpan | Underneath all that: some biros, a notepad, and a large bath towel from Marks and Spencer.
+! guide Towels
+5 guide:proud/brisk, informative | A towel is roughly the most massively useful object an interstellar hitchhiker can own.
+end
+game quiz towel | Know your towel
+pages 5-7
+cfg {"soft":true}
+ask 5 guide:curious | You meet the Ravenous Bugblatter Beast of Traal. What do you do with your towel?
++ Wrap it round your head
+= 5 guide:joke | Correct. The creature is dim enough to assume that whatever can't see it must be invisible. Brainless, yet exceedingly hungry.
+- Offer it as a snack
+= 5 guide:scorn1 | You are the snack.
+- Wave it in its face
+= 5 guide:doubt | Bold. Fatal, but bold.
+ask 6 guide:explain | Why does a strag, that is, a non-hitchhiker, lend things so readily to someone carrying a towel?
++ Anyone who still has their towel must be formidable
+= 6 guide:smug | Precisely. Anyone who can cross the Galaxy, rough it, beat the odds and still know where his towel is, is clearly someone to be reckoned with.
+- Towels are legal tender
+= 6 guide:deadpan | Only on one very damp planet.
+ask 7 guide:joke1 | In hitchhiking slang, what is a frood?
++ A really amazingly together guy
+= 7 guide:cheery | As the saying goes, that Ford Prefect is one hoopy frood. Always knows where his towel is.
+- A kind of space fruit
+= 7 guide:wry | Close in sound only.
+end
+talk
+! sfx beep
+8 narr:tense/quickening, then deadpan | The Sens-O-Matic blinked faster. The yellow shapes fanned out. [deadpan] At Jodrell Bank, an astronomer wandered off to put the kettle on.
+end
+
+== orders | Last orders
+set pub
+music pub
+play ford counter2
+cast arthur counter
+cast barman bar
+cast punter=regular stool sit
+talk
+9 ford:urgent1/abrupt | Got a towel on you?
+10-11 arthur:weary/past being surprised | What? No. Should I?
+12-13 ford:annoyed1 | Drink up.
+! sfx crash
+! fx shake
+14-16 arthur:shock/choking, yelping | {cough} What was that?
+17 ford:breezy | Relax. They haven't started yet.
+18 arthur:relief | Oh, thank goodness.
+~ 19 ford:deadpan/casually, between sips | Probably just your house being knocked down.
+> 20 arthur:shock3 | What?
+! go arthur window run
+21 arthur:panic | They are! They're knocking my house down! What am I doing in a pub?
+22 ford:breezy | Hardly matters now. Let them enjoy themselves.
+23-24 arthur:hysterical | Enjoy themselves? [furious] To hell with their fun!
+! move arthur door run
+25 arthur:angry3/bellowing as he runs out | Stop, you vandals! You home-wreckers! You half-crazed Visigoths!
+! hide arthur
+! sfx slam
+26 ford:urgent1 | Four packets of peanuts, please.
+27 barman:polite | Twenty-eight pence, sir.
+28 narr:awe/hushed, eerie wonder | Ford handed over another fiver, and the barman shivered. Under stress, every creature gives off a faint signal of how far it is from home. Ford was six hundred light years from his.
+29-30 barman:whisper/awed, hushed whisper | You're serious, sir? You really think the world's ending?
+31 ford:grim1 | Yes.
+32 barman:whisper | This afternoon?
+33-34 ford:cheery/flippant and gay | In under two minutes, I'd say.
+35-36 barman:nervous | Is there nothing we can do?
+37 ford:breezy | Nope. Nothing.
+38 gag:joke/raucous, mocking laughter | {laugh} Listen to the lot of you!
+39-40 punter:think/drunk and ponderous | I thought when the world ended you were supposed to lie down, or stick a paper bag on your head.
+41 ford:breezy | If you like.
+42 punter:tell/slurring | That's what they told us in the army.
+43 barman:hope1 | Would that help?
+~ 44 ford:cheery1/friendly and blunt | No. Excuse me, I've got to dash.
+end
+explore Leave the pub and catch up with Arthur
+need peanuts | Pocket the peanuts
+! gift peanuts
+done
+see punter | The regular
+45 punter:joke/tipsy | Another one for the road, then? {laugh}
+done
+go door | Head out after Arthur
+46-47 barman:grim/clearing his throat, quietly solemn | {cough} Last orders, please.
+done
+end
+
+== end | The end of the world
+set garden doom
+music doom
+play arthur lane
+cast prosser aside
+cast driver=worker driver
+talk
+48-49 narr:dread | The great yellow machines began to descend. Ford had known. This was not how he had wanted it.
+end
+explore Run up the lane to the house
+bark
+50 narr:tense | Arthur noticed neither the sudden cold nor the squall of rain. Only the bulldozers crawling over the rubble of his home.
+51 arthur:angry3/shouting while running, running out of ideas | Barbarians! I'll sue the council for every penny! I'll have you whipped and boiled until, until // you've had quite enough!
+done
+go midway | Chase up the lane
+52-53 arthur:hysterical/breathless fury | And then I'll do it all again! And jump on the little bits!
+! move driver away run
+done
+go rubble | Reach the ruins
+54-55 arthur:angry/panting, ranting | And I'll keep jumping till I get blisters, or think of something even nastier, and then...
+! sfx thud
+! pose arthur lie
+56-57 arthur:shock3/shrieking | What the hell is that?
+done
+end
+talk
+! on fleet
+! sfx flyby
+! fx shake
+! cam sky
+58-59 narr:epic/thunderous | It tore across the sky in monstrous yellow, ripping the air apart, and was gone with a bang that drove every eardrum inward. Then came another, louder.
+60 narr:tense | Across the world people ran into houses and out again, howling soundlessly into the roar.
+! cam off
+! show ford ford2
+61 narr:sad/grave and sorrowful | One man alone stood still, with rubber plugs in his ears and a terrible sadness in his eyes. Of all the races in the Galaxy that might have dropped by, // it had to be the Vogons.
+62 ford:resolve/grim, to himself | Right. Out with the play scripts. Won't be needing those.
+~ 63 narr:proud/quiet, weighty | He knew where his towel was.
+! wait 1
+64-66 narr:dread/hushed awe, then deadpan | Silence fell, worse than the noise. Over every nation the ships hung, vast and motionless. [deadpan] They floated overhead exactly as a brick never would.
+! sfx static
+67-69 narr:awe | Every radio, every television, every dustbin and windowpane on Earth switched itself on, forming the finest public address system ever built.
+70 jeltz:pompous/booming, bored official announcement | People of Earth, your attention, please.
+71 jeltz:pompous/tedious bureaucrat reading a notice | This is Prostetnic Vogon Jeltz of the Galactic Hyperspace Planning Council. You will of course know that a hyperspace expressway is scheduled to pass through your star system.
+71 jeltz:cold/perfunctory regret | Unfortunately your world is down for clearance. This should be over in under two minutes. // Much obliged.
+72-73 narr:dread | Panic rippled through the crowds. There was nowhere to run.
+74-75 jeltz:annoyed/peevish bureaucrat | There's no sense acting surprised. The plans have been on display at your local planning office on Alpha Centauri for fifty of your years. Far too late to make a fuss now.
+77-78 jeltz:indignant/exasperated and scornful | Never visited Alpha Centauri? Good grief, humanity, it's a mere four light years off! If you take no interest in neighbourhood matters, you have only yourselves to blame.
+! pose arthur idle
+end
+game hold thumb | Flag down a lift
+pages 76-81
+cfg {"mode":"charge","time":10,"zone":0.32,"drift":0.8,"label":"Signal","color":"#60e0a0","lose":"The signal slipped away","stage":{"arthur":"rubble","ford":"ford2"}}
+tip Keep Ford's Electronic Thumb locked on to a ship before the beams fire.
+cue 0.0 76 narr:dread | The ships turned slowly. Beneath each one a hatch slid open onto blackness.
+cue 0.6 79-80 jeltz:cold/bored command | Energise the demolition beams.
+cue 0.9 81 jeltz:disgust/muttering | Apathetic bloody planet. I've no sympathy at all.
+end
+talk
+! warp beam
+82 narr:grim/slow and stark | There was a terrible, ghastly silence.
+! sfx boom
+! fx flash
+83 narr:grim3 | There was a terrible, ghastly noise.
+! fx dark 1
+! wait 1.5
+84 narr:grim/very quiet | There was a terrible, ghastly silence.
+85 narr:cold/distant and final | And the Vogon Constructor Fleet drifted off into the starry black.
+end

@@ -1,0 +1,120 @@
+# 20 | Beneath the Crater | A way into the planet, and a secret locked inside Zaphod's head.
+
+== surface | The surface of Magrathea
+set crater
+music magrathea
+play arthur start
+cast ford start2
+cast trillian start3
+cast marvin start4
+cast zaphod rim
+follow ford trillian marvin
+talk
+0-1 narr:grim/bleak and dry | Five figures trudged across a frozen wasteland. Some of it was dull grey, some dull brown, and the rest even less interesting.
+2-3 arthur:awe | It's fantastic.
+4 ford:disgust | Bleak, more like. I've seen livelier sandpits. All those years marooned, and not one snack bar in sight.
+5 arthur:awe/earnest wonder, then deflating | You don't see it. I've never set foot on an alien world before. An entire other planet! [flatly] Shame it's such a tip.
+end
+explore Cross the wasteland to the crater
+see ship | Glance back at the ship
+6 trillian:nervous/uneasy | I could have sworn something moved back there. // Just the ship, I suppose.
+done
+go slope | Climb toward the ridge
+7-10 narr:disgust/restrained | The slope was strewn with dark, rubbery fragments. With a lurch of horror they realised what had made this crater.
+done
+go rim2 | Join Zaphod on the rim
+11-13 zaphod:grim1 | Look.
+14 arthur:nervous/awkward murmur | I don't suppose there's any point trying to bury it.
+15-16 zaphod:firm | Come on.
+trillian:disgust | What, down there?
+17-19 zaphod:urgent1 | I've got something to show you.
+trillian:deadpan | We can see it.
+20-21 zaphod:excited | Not that! I've found a way in!
+> 22 arthur:shock | In?
+23 zaphod:epic/grandiose | Underground! That whale smashed open a tunnel nobody's entered in five million years. We're going back to the dawn of history!
+24-25 marvin:sarcastic/ironic humming | Hmm. How very grand.
+! sfx clank
+! move zaphod passage
+done
+end
+explore Follow Zaphod down into the crater
+bark
+26-27 marvin:gloom | Life. Despise it or overlook it. Enjoying it isn't an option.
+done
+go passage2 | Reach the passage
+28-29 zaphod:explain | Legend says the Magratheans lived mostly underground.
+30 arthur:curious | Why? Pollution? Overcrowding?
+31 zaphod:breezy | Nah. I think they just didn't much like it up here.
+32 trillian:nervous | Are you sure about this? We've been attacked once already.
+33 zaphod:breezy | Relax. Population of this planet: zero, plus us four. Er, hey, Earthman.
+> 34 arthur:annoyed | Arthur.
+35 zaphod:breezy | Yeah. Mind keeping the robot here and guarding this end?
+36 arthur:doubt | Guard it from what? You just said nobody's here.
+37 zaphod:tell | Just for safety, okay?
+38 arthur:doubt | Whose? Yours or mine?
+> 39 zaphod:cheery1 | Good lad. Let's go.
+! follow
+! hide zaphod
+! hide ford
+! hide trillian
+40-41 arthur:annoyed/calling after them | Well, I hope you all have a thoroughly miserable time!
+42 marvin:gloom/reassuringly | Don't worry. They will.
+43-45 narr:deadpan | Arthur stamped about in a huff, briefly. Marvin regarded him sourly and switched himself off.
+! sfx click
+done
+end
+
+== tunnels | The tunnels
+set tunnels
+music magrathea
+play trillian start
+cast zaphod lead0
+cast ford start2
+lead zaphod t1 t2
+follow ford
+talk
+46-47 zaphod:proud/covering his nerves | See? Told you. An inhabited planet. Magrathea!
+48 trillian:wry | Reminds me of the London Underground. Rather cleaner, though.
+end
+explore Explore the ancient tunnels
+go t1 | Study the mosaic
+49-50 trillian:curious | Any idea what these strange symbols mean?
+51-52 zaphod:breezy/barely glancing | I reckon they're strange symbols of some kind.
+done
+go t2 | Enter the side chamber
+53-56 ford:doubt | Okay, I'll grant you it's Magrathea. For now. But how did you find it? You didn't look it up in an atlas.
+57 zaphod:breezy/rattling off | Research. Archives. Detective work. Couple of lucky guesses. Easy.
+58-59 ford:curious | And you stole the Heart of Gold to come here?
+zaphod:tell | I stole it to look for lots of things.
+60 ford:curious | Such as?
+~ 61 zaphod:flat | I don't know.
+62-63 ford:baffled | What?
+zaphod:tense | I don't know what I'm looking for.
+64-65 zaphod:think/struggling | My guess is, knowing would stop me from ever finding it.
+66 ford:doubt | Are you mad?
+67 zaphod:sincere/quiet and unguarded | Could be. I can only tell what my own head lets me see, and my head's in rough shape.
+68-70 zaphod:sincere/confiding, strained | Things just happen for me. I decide to be President, it happens. Steal this ship, find Magrathea, it all works out. But whenever I ask why, I get this overwhelming urge to stop thinking.
+71 zaphod:dread | Last night it hit me. What if someone else is using my mind for their ideas, and locked part of it off?
+done
+end
+game align brains | Overlay the brain scans
+pages 72-74
+cfg {"theme":"brain","layers":3,"levels":2,"label":"Align"}
+tip Superimpose the scans of both brains and look through the green filter.
+cue 0.0 72 zaphod:explain/tense recollection | I ran every test on both heads. Clever, imaginative, irresponsible, untrustworthy. Nothing you couldn't guess.
+cue 0.5 72 zaphod:think | Then, on a whim, I laid one scan over the other and looked through a green filter. Remember how superstitious I was about green as a kid?
+end
+talk
+73-74 zaphod:grim | Plain as anything. Right at the core of each brain, a region walled off, its wiring scorched through.
+75-76 ford:whisper/aghast | Someone did that to you?
+77-79 zaphod:cold | Yeah. And I know who.
+80 ford:urgent | How?
+81 zaphod:grim | They left their initials burned in there. For me to find.
+82-85 ford:dread | Initials? Burned into your brain? What were they?
+~~ 86-87 zaphod:grim/barely above a whisper | Z B.
+! sfx slam
+! sfx hiss
+! fx gas
+88-89 zaphod:pain/choking | {cough} I'll tell you later.
+! fx dark 1
+end

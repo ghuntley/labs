@@ -1,0 +1,74 @@
+# 24 | The Factory Floor | Deep inside Magrathea, Arthur sees something terribly familiar.
+
+== tunnel | Into the heart of Magrathea
+set tunnel
+music magrathea
+play arthur start
+opt {"ride":"aircar"}
+talk
+0-1 narr:tell/hushed | The aircar glided through absolute darkness, so smoothly that Arthur could hardly tell they were moving.
+end
+game fly dive | Plunge down the silver tunnel
+pages 2-6
+cfg {"course":"tunnel","craft":"aircar","gates":12,"speed":70,"color":"#c0e0ff"}
+tip Thread the aircar down the twisting silver tunnel.
+cue 0.0 2 arthur:panic | {gasp} We're going to hit that light!
+cue 0.2 3-4 narr:excited | They plunged into a tunnel mouth and hurtled down a blur of silver at hundreds of miles an hour.
+cue 0.6 5-6 narr:tell | At last they slowed, weaving through a warren of passages to a chamber where a strange circle of light refused to come into focus.
+end
+talk
+7-8 slarti:grim1 | We have reached the core of our world, Earthman.
+9 arthur:surprise | How do you know I'm an Earthman?
+10 slarti:tender/then doubtful | All will become clear. // Clearer than it is now, at any rate.
+11-12 slarti:explain | The chamber ahead does not strictly lie within our planet. It is a trifle too large. We pass through a gateway into hyperspace. It may unsettle you.
+13 slarti:deadpan/confiding | Scares the willies out of me. // Hold tight.
+! warp hyper
+end
+
+== factory | The factory floor
+set factory
+music wonder
+play arthur start
+opt {"ride":"aircar"}
+talk
+14-15 narr:awe | Suddenly Arthur had a fair notion of what infinity looked like. It wasn't infinity, merely so enormous that it did a better impression of infinity than the real thing.
+end
+game fly floor | Cross the factory floor
+pages 16-28
+cfg {"course":"factory","craft":"aircar","gates":12,"speed":50,"color":"#ffd890"}
+tip Glide between the half-built worlds toward the one still under construction.
+cue 0.0 16-19 narr:awe3/overwhelmed | A wall rose beyond sight in every direction, the inside of a hollow sphere three million miles across, flooded with unimaginable light.
+cue 0.25 20 slarti:proud/quietly grand | Welcome. Welcome to our factory floor.
+cue 0.38 21-22 slarti:explain | This is where we make most of our planets.
+cue 0.48 23 arthur:awe | You're starting it all up again?
+cue 0.58 24 slarti:tell/then confidential | Heavens, no. The Galaxy can't afford us yet. We've been woken for one extraordinary commission, for some very special clients. There, just ahead.
+cue 0.85 25-28 narr:tense/building recognition | Light flickered across a dark globe, revealing shapes as familiar to Arthur as the words of his own language.
+end
+talk
+29 arthur:whisper/awestruck | The Earth.
+30 slarti:cheery1 | The Earth Mark Two, in fact. A copy from our original blueprints.
+~ 31-32 arthur:tense/slowly, with great control | Are you telling me that you originally // made the Earth?
+33 slarti:warm | Oh yes. Did you ever visit a place called, I believe, Norway?
+34 arthur:flat | No. No, I didn't.
+35 slarti:proud/modest pride, then regret | Shame. I did that one myself. Took a prize for it. Such delightful crinkles. Dreadfully sorry when I heard it was gone.
+> 36 arthur:indignant3 | You were upset!
+37 slarti:sad1 | Five minutes later and it would hardly have mattered. A shocking muddle.
+38-39 slarti:tell | The mice were furious.
+> 40 arthur:doubt3 | The mice were furious?
+41 slarti:polite | Oh yes.
+42 arthur:sarcastic | Well, I expect the dogs and cats and duck-billed platypuses were too, but...
+43 slarti:explain/mildly reasonable | Ah, but they hadn't paid for it, had they?
+~ 44 arthur:deadpan/utterly defeated | Tell me, would it be quicker for everyone if I lost my mind right away?
+45-46 slarti:explain/patiently | Mice ordered your world, footed the bill and managed it. It was lost just five minutes short of finishing its task, hence the replacement.
+47-48 arthur:baffled | Mice?
+49 slarti:tell | Indeed.
+50 arthur:doubt | The little white furry things obsessed with cheese, that send women shrieking onto tables in old sitcoms?
+51-52 slarti:polite/delicate cough | {cough} I fear I've slept through your sitcoms. What you call mice are merely how vast, hyper-intelligent pan-dimensional beings protrude into our dimension. The cheese and the squeaking are just a front.
+53-54 slarti:tender/apologetic | They have been experimenting on you, I'm afraid.
+55-56 arthur:relief/patronising, then trailing off | Ah, no, I see the confusion. We experimented on them. Bells, mazes, all that. By watching them we learned all sorts of things about our own... [faltering] behaviour.
+57-58 slarti:awe1/admiring | Such subtlety. One has to admire it.
+59-60 slarti:explain | Running the wrong way down a maze, choosing the wrong cheese. Finely judged, the cumulative effect is immense.
+61-62 slarti:grim1 | Your world and its people formed an organic computer, running a ten-million-year research programme.
+63 slarti:warm | Let me tell you the whole story. It will take a little while.
+64 arthur:weary/faintly | Time is not currently one of my problems.
+end

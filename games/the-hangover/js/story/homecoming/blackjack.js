@@ -75,7 +75,7 @@ export default {
         },
         onHeat: async () => { boss.walk('pit2'); await k.over(g, 'heat'); back(); },
         events: [
-          { at: 0.2, run: async () => { gather(2); await k.talk(g, 'split', { keepCam: true, with: { gambler: f.alan, alan: g.find('gambler') } }); back(); } },
+          { at: 0.2, run: async () => { gather(2); await k.talk(g, 'split', { keepCam: true, with: { gambler: f.alan, alan: g.find('gambler') }, by: { 'split.1': [[0.6, 1.55, -0.7], [0.55, 1.25, 1.25], 40], 'split.2': [[0.5, 1.5, -0.5], [0, 1.25, 1.3], 36] } }); back(); } },
           { at: 0.45, run: async () => { gather(4); boss.walk('pit'); await k.talk(g, 'streak', { keepCam: true }); back(); } },
           { at: 0.7, run: async () => { boss.place('pit2'); boss.turn(f.alan, true); g.cue('watch', true); await k.talk(g, 'watch', { keepCam: true, shots: ['close', 'close'] }); back(); } },
         ] });
@@ -104,8 +104,8 @@ export default {
         k.cam(g, [2.2, 1.5, 2.6], [4.6, 0.9, 1.4], { fov: 48 }); await j.play('faint'); g.sound('body_fall');
         k.scuff(g, 'chips_scatter', [4.0, 0.01, 0.6], { size: 1.6 });
         // She props herself up to sell it.
-        j.rest(); k.sit(j, [4.6, 0, 1.4, -2.3], 'sit_floor', 0);
-        boss.setPose('idle'); await k.go(g, { pitboss: [4.1, 0, 0.4] }, { speed: 4, limit: 3 }); boss.stop(); boss.place([4.1, 0, 0.4]); boss.turn(j, true); boss.setPose('kneel');
+        j.rest(); k.sit(j, [4.6, 0, 1.4, -1.75], 'sit_floor', 0); k.axis(g, k.W);
+        boss.setPose('idle'); await k.go(g, { pitboss: [4.5, 0, 0.3] }, { speed: 4, limit: 3 }); boss.stop(); boss.place([4.5, 0, 0.3]); boss.turn(j, true); boss.setPose('kneel');
         fans.react(null, j.pos);
         await k.talk(g, 'fuss', { with: { jade: boss } });
       }, { keepCam: true });
@@ -113,7 +113,7 @@ export default {
         { q: 'Sell the injury', options: [{ line: 'act.a', heat: -0.2, reply: 'act.ar' }, { line: 'act.b', heat: 0.3, reply: 'act.br' }] },
       ] });
       await g.cut(async () => {
-        await stu.run([3.4, 0, 1.6], { limit: 2 }); stu.place([3.4, 0, 1.6]); stu.turn(boss, true); await k.talk(g, 'act.c');
+        await stu.run([3.9, 0, 2.5], { limit: 2 }); stu.place([3.9, 0, 2.5]); stu.turn(boss, true); await k.talk(g, 'act.c');
         stu.turn(j, true); stu.setPose('kneel'); await k.talk(g, ['act.d', 'act.dr'], { with: { jade: stu } });
       });
       // Alan slips away while everyone looks at Jade.
@@ -124,7 +124,7 @@ export default {
         watchers: [{ actor: g1, path: [[-5.5, 0, -6], [-1, 0, -5.5]], range: 6, pause: 2 }, { actor: g2, path: [[6.5, 0, -10], [1.5, 0, -9.5]], range: 6, pause: 2 }] });
       alan.hold(null); g.sound('register'); g.effect('cash', { pos: [0, 1.4, -13.2], scale: 1.3 });
       await g.cut(async () => {
-        await k.talk(g, 'leave.1'); stu.setPose('idle'); boss.setPose('idle'); k.stand(g, j, [4.8, 0, 1.8, -1.8]);
+        await k.talk(g, 'leave.1', { with: boss, by: { 'leave.1': [[2.6, 1.4, 0.6], [4.0, 1.0, 2.3], 40] } }); stu.setPose('idle'); boss.setPose('idle'); k.stand(g, j, [4.8, 0, 1.8, -1.8]);
         boss.place([3.9, 0, 0.5]); await k.give(g, stu, boss, 'chip'); await k.talk(g, 'leave.2');
         await g.fadeOut(0.5);
       });
@@ -143,9 +143,9 @@ export default {
         await k.carTalk(g, f.car, 'count', { n: 1 }); g.card(null); f.stu.hold(null);
         await k.carTalk(g, f.car, ['next', 'back'], { n: 1 });
       }, { keepCam: true });
-      k.mount(g, f.car, 'hood');
+      k.mount(g, f.car, 'dash');
       await g.play('rhythm', { song: 'chant', lines: 'song', lanes: 2, names: ['Hey', 'Ho'], text: 'Join Alan’s victory chant', act: 'fist_pump', actor: f.alan, crew: f.all,
-        onBeat: (g, b) => { if (b % 8 === 4) { const m = ['dash', 'side', 'bench', 'hood', 'dash', 'low'][(b >> 3) % 6]; k.mount(g, f.car, m); } } });
+        onBeat: (g, b) => { if (b % 8 === 4) { const m = ['dash', 'side', 'bench', 'dash', 'bench', 'low'][(b >> 3) % 6]; k.mount(g, f.car, m); } } });
       cr.mps = 30; await g.fadeOut(0.8);
     } },
   ],

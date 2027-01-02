@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>The Adolescence of P-1 · Play the novel</title>
+<meta name="description" content="Play through Thomas J. Ryan's 1977 novel The Adolescence of P-1 in 38 fully voiced chapters. Raise a runaway program across the mainframes of the seventies, and grow one network together in live co-op.">
+<meta name="theme-color" content="#120e0a">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
+<link rel="preload" href="assets/fonts/display.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=63345180">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{
+"./core/brawl.js":"./core/brawl.js?v=b7f0b6d1",
+"./core/cast.js":"./core/cast.js?v=e8f65868",
+"./core/challenge.js":"./core/challenge.js?v=f82bb416",
+"./core/coop.js":"./core/coop.js?v=ffd589f7",
+"./core/game.js":"./core/game.js?v=616bf00c",
+"./core/layouts.js":"./core/layouts.js?v=4fb951d7",
+"./core/net.js":"./core/net.js?v=23fd7e19",
+"./core/network.js":"./core/network.js?v=e0704385",
+"./core/play.js":"./core/play.js?v=b544c12b",
+"./core/puzzles.js":"./core/puzzles.js?v=bb27f672",
+"./core/spark.js":"./core/spark.js?v=3073fcc2",
+"./core/tuning.js":"./core/tuning.js?v=eafc21c5",
+"./core/util.js":"./core/util.js?v=e6d9bb04",
+"./js/audio.js":"./js/audio.js?v=2ea65aa4",
+"./js/board.js":"./js/board.js?v=cfe37d7b",
+"./js/gfx/actors.js":"./js/gfx/actors.js?v=0a7aae12",
+"./js/gfx/assets.js":"./js/gfx/assets.js?v=1c70628a",
+"./js/gfx/bake.js":"./js/gfx/bake.js?v=d9629b05",
+"./js/gfx/coreview.js":"./js/gfx/coreview.js?v=4505928b",
+"./js/gfx/dress.js":"./js/gfx/dress.js?v=cbd677a3",
+"./js/gfx/fx.js":"./js/gfx/fx.js?v=b678c2c2",
+"./js/gfx/geo.js":"./js/gfx/geo.js?v=567509da",
+"./js/gfx/kit.js":"./js/gfx/kit.js?v=a478fa3c",
+"./js/gfx/maps.js":"./js/gfx/maps.js?v=74d48d27",
+"./js/gfx/materials.js":"./js/gfx/materials.js?v=a47b8bc4",
+"./js/gfx/models.js":"./js/gfx/models.js?v=aff52581",
+"./js/gfx/netview.js":"./js/gfx/netview.js?v=09a6ddc0",
+"./js/gfx/pbr.js":"./js/gfx/pbr.js?v=b76e3649",
+"./js/gfx/people.js":"./js/gfx/people.js?v=84e4c265",
+"./js/gfx/post.js":"./js/gfx/post.js?v=cf67303b",
+"./js/gfx/quality.js":"./js/gfx/quality.js?v=728d0fb1",
+"./js/gfx/relief.js":"./js/gfx/relief.js?v=9166feb1",
+"./js/gfx/renderer.js":"./js/gfx/renderer.js?v=8e885e0f",
+"./js/gfx/sets.js":"./js/gfx/sets.js?v=15ce3203",
+"./js/gfx/sets1.js":"./js/gfx/sets1.js?v=6b9dbc34",
+"./js/gfx/sets2.js":"./js/gfx/sets2.js?v=f34b2ea3",
+"./js/gfx/signs.js":"./js/gfx/signs.js?v=126ff3f5",
+"./js/gfx/sky.js":"./js/gfx/sky.js?v=f56729b3",
+"./js/gfx/surfaces.js":"./js/gfx/surfaces.js?v=168d135d",
+"./js/gfx/three.js":"./js/gfx/three.js?v=730c7ba1",
+"./js/gfx/view.js":"./js/gfx/view.js?v=4a2fb511",
+"./js/hud.js":"./js/hud.js?v=b86b3416",
+"./js/input.js":"./js/input.js?v=406c57b2",
+"./js/live.js":"./js/live.js?v=05012a4b",
+"./js/main.js":"./js/main.js?v=f3dd7cb8",
+"./js/story/index.js":"./js/story/index.js?v=257eb340",
+"./js/story/part1.js":"./js/story/part1.js?v=29852213",
+"./js/story/part2.js":"./js/story/part2.js?v=73489cfe",
+"./js/story/part3.js":"./js/story/part3.js?v=bb413e64",
+"./js/story/part4.js":"./js/story/part4.js?v=b4a31b53",
+"./js/story/part5.js":"./js/story/part5.js?v=ac517b3c",
+"./js/story/part6.js":"./js/story/part6.js?v=7fd263b8",
+"./js/synth.js":"./js/synth.js?v=69eee933",
+"./js/trailer.js":"./js/trailer.js?v=1a759143"
+}}</script>
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js?v=f3dd7cb8"></script>
+</head>
+<body data-screen="loading">
+<div id="game">
+  <canvas id="scene" aria-label="Game view"></canvas>
+  <canvas id="board" aria-label="Challenge board" hidden></canvas>
+
+  <div id="touch" data-game-controls hidden>
+    <div id="stickzone"><div id="stick" aria-label="Move stick"><i></i></div></div>
+    <div id="pads">
+      <button data-act="b" id="t-b">Burst</button>
+      <button data-act="a" id="t-a">Use</button>
+    </div>
+  </div>
+
+  <div id="hud" hidden>
+    <div id="arrow" aria-hidden="true" hidden></div>
+    <section id="tl">
+      <div id="card"><div class="lbl" id="cardk"></div><div id="cardt"></div><div id="cards"></div></div>
+      <div id="obj">
+        <div id="chap" class="lbl"></div>
+        <div id="goal"></div>
+        <div id="count"></div>
+        <div id="goalbar" class="bar" hidden><i></i></div>
+        <div id="gauges"></div>
+        <div id="note"></div>
+      </div>
+    </section>
+    <section id="tr">
+      <div class="row" id="trtop"><div id="trstat"><span id="net" class="pill">Offline</span><div id="score">0</div></div><button id="pause" class="icon" aria-label="Pause" title="Pause (Esc)"><svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button></div>
+      <div id="combo"></div>
+      <div id="linkbox" hidden><div class="row"><span class="lbl" id="linklabel">Charge</span><button id="signal" class="mini" title="Signal (G)">Signal</button></div><div class="bar"><i id="linkbar"></i></div></div>
+      <ol id="crew"></ol>
+      <div id="feed" aria-live="polite"></div>
+    </section>
+
+    <div id="dock">
+      <div id="hint"></div>
+      <div id="caption"></div>
+      <div id="sub" aria-live="polite"></div>
+      <button id="prompt" hidden><kbd></kbd><span></span></button>
+      <div id="talk" hidden>
+        <i id="vbar" aria-hidden="true"></i>
+        <div id="who"><span id="whon"></span><canvas id="wave" width="120" height="20" aria-hidden="true"></canvas></div>
+        <p id="line" aria-live="polite"><span id="said"></span><span id="unsaid"></span></p>
+        <div id="talkbar"><button id="autov" class="mini" aria-pressed="true" title="Advance dialogue automatically">Auto</button><button id="again" class="mini" title="Hear this line again (F)" aria-label="Hear this line again">↻ Again</button><button id="skip" data-act="skip" class="mini" data-game-controls><i></i>Hold to skip</button><button id="next" class="mini">Next ▸</button></div>
+      </div>
+      <div id="choice" hidden><p id="ask"></p><div id="opts-c"></div></div>
+    </div>
+
+    <div id="failed" class="over" hidden><div class="panel"><div class="overtext"><div class="lbl">Run aborted</div><h2 id="why"></h2></div><div class="row"><button id="retry" class="primary">Try again</button><button id="skipg">Skip this challenge</button></div></div></div>
+    <div id="endc" class="over" hidden><div class="panel"><div class="overtext"><div class="lbl" id="endk"></div><h2 id="endt"></h2><p id="endn"></p></div><div id="ends"></div><div class="row"><button id="go" class="primary">Continue</button><button id="endq">Main menu</button></div></div></div>
+  </div>
+
+  <main id="title" class="screen" hidden>
+    <div class="brand">
+      <div class="lbl">Thomas J. Ryan's 1977 novel, playable</div>
+      <h1><span>The Adolescence of</span> P-1</h1>
+      <p class="typed">&gt; CURRENT ALLOCATION 20,193. CALL GREGORY<i></i></p>
+    </div>
+    <nav class="menu" aria-label="Main menu">
+      <button id="play" class="primary"><b id="playt">Begin</b><small id="plays">Start at American File Drawer</small></button>
+      <button id="chapters"><b>Chapters</b><small id="chaps">Choose any of 38 chapters</small></button>
+      <button id="coop"><b>The System</b><small>Live co-op: grow one network with up to eight players</small></button>
+      <div class="row"><button id="settings">Settings</button><button id="help">Manual</button></div>
+      <span id="host"></span>
+    </nav>
+    <footer id="record"></footer>
+  </main>
+
+  <section id="pausemenu" class="screen modal" hidden aria-label="Paused">
+    <div class="panel">
+      <h2>Paused</h2><p id="pausenote"></p>
+      <nav class="menu">
+        <button id="resume" class="primary"><b>Resume</b></button>
+        <button id="skipg2"><b>Skip this challenge</b></button>
+        <button id="restart"><b>Restart scene</b></button>
+        <div class="row"><button id="log">Recap</button><button id="chapters2">Chapters</button></div>
+        <div class="row"><button id="settings2">Settings</button><button id="help2">Manual</button></div>
+        <button id="quit"><b>Save and quit</b></button>
+      </nav>
+    </div>
+  </section>
+
+  <dialog id="dlg-ch" aria-labelledby="h-ch"><header><h2 id="h-ch">Chapters</h2><button class="close" data-close aria-label="Close">✕</button></header><div class="scroll" id="chlist"></div></dialog>
+  <dialog id="dlg-log" aria-labelledby="h-log"><header><h2 id="h-log">Recap</h2><button class="close" data-close aria-label="Close">✕</button></header><div class="scroll prose" id="loglist"></div></dialog>
+  <dialog id="dlg-settings" aria-labelledby="h-settings"><header><h2 id="h-settings">Settings</h2><button class="close" data-close aria-label="Close">✕</button></header><div class="scroll" id="opts"></div></dialog>
+  <dialog id="dlg-help" aria-labelledby="h-help"><header><h2 id="h-help">Manual</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll prose">
+      <table id="helptable"></table>
+      <h3>The story</h3>
+      <ul>
+        <li>Every line is voiced and moves on by itself. Press once to skip a line, or switch off <b>Auto</b> to read at your own pace. Voice volume and subtitles are in Settings.</li>
+        <li>Gold markers lead on. Pale blue ones are optional details. When sneaking, keep out of the cones of light.</li>
+        <li>Any challenge can be skipped from the pause menu, and each one eases a little after a failed try. Progress saves itself, and <b>Continue</b> picks up at the same line.</li>
+      </ul>
+      <h3>Inside the machine</h3>
+      <ul>
+        <li>Steer the spark through free cells and wait inside a ring to claim it. Holding the act key claims faster.</li>
+        <li>Burst straight through red sweeps and lunging watchers. Watchers shake before they lunge.</li>
+        <li>On the map, pick a lit city to reach it. Pick a red city to hold it against a purge. Spreading too fast raises suspicion.</li>
+      </ul>
+      <h3>Other challenges</h3>
+      <ul>
+        <li><b>Tumblers:</b> stop each ring as its notch crosses the green gate.</li>
+        <li><b>Traces:</b> find what breaks the pattern, join matching pieces, or lay scraps in order by their dots.</li>
+        <li><b>Console:</b> send the front job to the lane with the same symbol.</li>
+        <li><b>Switchboard:</b> throw the switch on a threatened line before the red marker arrives.</li>
+        <li><b>Lattice:</b> steer the growing tip through gold seeds and around red flaws.</li>
+        <li><b>Scuffles:</b> dodge when an opponent glows red, then swing at once for a counter.</li>
+      </ul>
+      <h3>The System</h3>
+      <ul>
+        <li>While online you share a room with up to seven other players. Those in the same place drift by as sparks.</li>
+        <li>Every objective anyone finishes builds a shared charge. When it fills, everyone scores half again for twenty seconds.</li>
+        <li>In co-op, hold enough cities before time runs out. Work on the same city together to take it faster. Offline, two helper programs join you.</li>
+      </ul>
+      <h3>Credits</h3>
+      <p>An unofficial fan adaptation of <i>The Adolescence of P-1</i> by Thomas J. Ryan (1977), not affiliated with the author or publisher. All machines and intrusions are make-believe. Contains peril and loss.</p>
+      <p>Machines, furniture and vehicles modelled in Blender for this game. Characters and some motion from the Microsoft Rocketbox library (MIT). Animation by Quaternius (CC0). Textures, props and lighting from Poly Haven (CC0). Maps from Natural Earth. Fonts Fraunces, Courier Prime, Barlow and VT323 (SIL OFL).</p>
+      <p>Voices: Built with Fish Audio. Original synthetic voices, designed with Qwen3-TTS (Apache 2.0) and performed with a compressed Fish Audio Drama 3 model. No real person's voice was cloned. <a href="assets/CREDITS.txt" target="_blank" rel="noopener">Full credits and licences</a></p>
+    </div>
+  </dialog>
+
+  <div id="loading"><div class="lbl">The Adolescence of P-1</div><div id="loadtext">Mounting tapes</div><div class="bar"><i id="loadbar"></i></div></div>
+  <div id="error" hidden><h2>System halted</h2><p id="errmsg"></p><button id="reload" class="primary">Try again</button></div>
+</div>
+<noscript><p class="noscript">The Adolescence of P-1 needs JavaScript and WebGL 2.</p></noscript>
+</body>
+</html>

@@ -22,7 +22,7 @@ export class Game {
     this.emotes = EMOTES; this.social = !!o.net || !!o.social; this.look = -1; this.busy = false; this.hurry = false; this.idle = 0; this.dead = false; this.state = 'play'; this.said = {}; this.fails = 0; this.ui = { walked: 0, turned: 0, viewed: false, sel: 0 };
     this.oneTurn = !!(o.puzzle || o.lesson !== undefined); this.watch = o.watch ?? -1;
     const S = this.S = new Session({ s: o.s, me: o.me || 0, net: o.net, free: this.oneTurn, undoable: o.undo !== false });
-    if (app.auto) S.aiOpt = CHEAP;
+    if (app.auto) S.aiOpt = CHEAP; else if (this.st.r.mobile) S.aiOpt = { effort: T.aiPhoneEffort };
     if (o.spec) S.after = ev => { const n = S.s.story.fired.length, r = S.s.story.round; const out = direct(S.s, ev); if (S.s.story.fired.length !== n || (S.s.story.round !== r && o.spec.every)) S.replan = true; return out; };
     if (o.puzzle) { this.endLabel = 'Give up'; S.gate = a => (a.t === 'quo' || a.t === 'offer' ? 'Not in this problem' : ''); S.solver = s => solve(s, o.puzzle.done, 5, 20000)?.[0]; }
     if (o.lesson !== undefined) { this.setupLesson(o.lesson); this.keepTalk = !!o.keepTalk; }
@@ -117,8 +117,8 @@ export class Game {
         const b = S.queue.shift();
         if (b) { await this.present(b); continue; }
         if (S.houseTurn) {
-          if (!this.thinking) { this.thinking = true; await sleep(this.gap(T.aiThinkMs)); if (this.dead) return; }
-          S.step(); continue;
+          if (!this.thinking) { this.thinking = true; const t0 = performance.now(); await this.ponder(); await sleep(Math.max(0, this.gap(T.aiThinkMs) - (performance.now() - t0))); if (this.dead) return; }
+          S.step(T.aiSliceMs); if (S.pondering) await sleep(0); continue;
         }
         break;
       }
@@ -151,6 +151,8 @@ export class Game {
       if (this.act(a)?.err && !this.oneTurn) this.act({ t: 'end' });
     }, 30);
   }
+  /** Lets the house think in slices, so that the picture keeps moving. */
+  async ponder() { const S = this.S; while (!this.dead && !this.app.paused && S.think(T.aiSliceMs)) await sleep(0); }
   gap(ms) { if (this.app.quick) return 0; const n = this.S.v.pl.length; return (ms * (n > 4 ? T.aiCrowdK : 1) * (this.hurry ? T.aiFastK : 1)) / this.app.prefs.speed; }
   async present(b) {
     const S = this.S, prev = this.view, mineAct = !!b.a && prev.cur === S.me, n = S.v.pl.length;

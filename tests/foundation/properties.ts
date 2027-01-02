@@ -12,7 +12,7 @@ export const exactly_one_screen_matches_state = ok(u => u.title === (u.screen ==
 export const scene_is_drawn_and_touch_locked = ok(u => u.drawn && u.locked);
 export const the_middle_of_the_screen_stays_clear = ok(u => u.screen === 'title' || u.middle.length === 0);
 export const buttons_are_touch_sized = ok(u => u.small.length === 0);
-export const view_panels_match_the_view = ok(u => u.screen === 'title' || (u.rad === (u.view === 'radiant') && u.tools === (u.view === 'map')));
+export const view_panels_match_the_view = ok(u => u.screen === 'title' || (u.rad === (u.view === 'radiant') && u.tools === (u.view === 'map' && !u.piece)));
 export const projection_reports_a_future = ok(u => u.screen === 'title' || u.view !== 'radiant' || u.projRuns === 0 || /F\.E\.|Never/.test(u.median));
 export const insight_stays_bounded = gal(u => Number.isInteger(u.ins) && u.ins >= 0 && u.ins <= 150 && u.shownIns === u.ins);
 export const galaxy_state_is_valid = gal(u => u.found >= 1 && u.found <= 180 && u.year >= 0 && u.speed >= 0 && u.speed <= 4 && u.doc >= 0 && u.doc <= 4 && u.score >= 0 && ['map', 'radiant', 'orbit'].includes(u.view));
@@ -30,6 +30,10 @@ export const chronicle_position_is_valid = story(u => u.ch >= 0 && u.ch < 48 && 
 export const meters_stay_bounded = story(u => u.meters.length === 3 && u.meters.every(m => m >= 0 && m <= 20));
 export const continue_only_when_the_page_is_settled = story(u => u.view !== 'scene' || u.chOver || u.next === u.canGo);
 export const excursions_always_offer_a_way_back = story(u => u.taskBox === (u.view !== 'scene'));
+export const set_pieces_belong_to_their_page = ok(u => u.field === !!u.piece && (u.view !== 'trial' || !!u.piece)
+  && (!u.piece || (u.screen === 'chronicle' && u.taskBox && u.piece === u.pieceDue && u.view === (['balance', 'embargo'].includes(u.piece) ? 'map' : 'trial'))));
+export const set_piece_progress_is_bounded = ok(u => !u.piece || (u.fieldLocked && u.prog >= 0 && u.prog <= 1 && u.controls === (u.phase !== 'won')));
+export const a_won_set_piece_settles_its_task = ok(u => !u.piece || ((u.phase === 'won') === (u.task === 'done') && (u.taskState !== 'done' || u.phase === 'won')));
 // With ?debug the saved journal always matches the open page.
 export const every_step_is_saved = story(u => !u.saved || u.saved.split('|').includes(u.sig));
 export const chapter_summary_only_at_its_end = story(u => !u.done || u.chOver);

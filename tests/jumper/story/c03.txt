@@ -1,0 +1,108 @@
+# 3 | Rules | Part One · Beginnings
+@about One long night of experiments, and one very bad idea.
+
+## Washington Square | set=park look=night music=mystery at=bench
+@cast sleeper bench2 sit
+sleeper fear (startled cry): Get away from me! Leave me alone!
+N kind: He was shivering under a pile of newspapers. I knew that kind of cold.
+>fetch items=blanket from=hotel to=bench2 | Bring him the blanket from your room
+<
+N hope: When I looked back, he'd wrapped it around himself.
+>go at=gate | Walk toward the street
+<
+@cast thug2 gate2
+thug2 menace: Wallet and watch. Now.
+davy smug (cool and quick): Too late.
+>escape from=thug2 to=library | Jump
+<
+
+## Experiments | set=library look=night music=mystery at=stacks
+N think: Whenever I jumped in a panic, I landed here. My safe place.
+N curious: Every place I'd reached was somewhere I'd been. So what if I only had a picture?
+>use at=catalog | Find a guidebook to New York
+<
+>recall to=photo fail=1 | Try to jump into the photograph
+<
+N wry: Nothing. Not the boathouse, not the zoo. Then I turned the page to the Empire State Building.
+mom kind (a fond, distant memory): Shh, Davy. Modulate your voice.
+>recall to=tower | Jump to the place you remember
+<
+
+## Eighty-six floors up | set=tower look=night music=wonder at=start
+N awe: My ears popped. Cold wind off the river. The whole city glittering below me.
+>use at=scope | Look through the telescope
+<
+N kind: Mom fed quarters into one of these so I could see the Statue of Liberty. She got seasick on boats.
+N sad: Where did you go, Mom?
+N think: I tried Granddad's house in Florida next. The memory was too blurry. I needed a clear picture, from having been there.
+= The first rule | A photograph is not enough, and neither is a faded memory. Davy has to have stood in a place and be able to picture it clearly.
+
+## Through the glass | set=street look=night music=tense at=start
+N curious: The electronics shops on Forty-fifth Street were locked up tight, but I could see right inside.
+>jump at=shop | Jump through the window to a spot you can see
+<
+@do sfx alarm
+>escape from=alarm to=library | Get out
+<
+= The second rule | If Davy can see a spot clearly and knows where it lies, he can jump there. Glass and bars don't stop him.
+
+## Morning after | set=house look=day music=think at=kitchen
+N wry: I fetched my quilt and slept till noon. On Wednesday I came back to do laundry in what I now called his house.
+N bitter: I felt guilty about his money. Then angry. Then guilty about being angry.
+>gather items=files,desk,drawer | Search Dad's den for your birth certificate
+<
+N cross: Nothing. No birth certificate anywhere.
+N dread: I thought about going to the government. I'd read enough novels to know how that ends. Nobody could ever find out.
+
+## Fifth Avenue | set=bank look=day music=tense at=start
+@cast kelly post
+@cast guard post2
+N nervous: Rent was due tomorrow. I walked into a bank on Fifth Avenue with a story ready.
+kelly kind (gruff but indulgent): End of the hall, son. If anybody asks, tell them Kelly sent you.
+>sneak at=hall | Get close enough to see inside
+<
+guard stern: Can I help you?
+davy nervous: Just looking for the restroom. Mister Kelly said it was all right.
+>mark at=vault | Memorize what you can see
+<
+guard cross: That's enough sightseeing. Back to the lobby.
+N tense (heart pounding): Got it.
+
+## Mrs. Johnson | set=library look=day music=think at=table pose=sit
+@cast teach near
+teach surprise: David? David Rice? Oh, I'm so glad you're all right.
+N nervous: Mrs. Johnson, my geography teacher. I hadn't been to school in three weeks.
+teach kind: Your father's been putting up posters all over town. Have you gone home?
+? What do you tell her?
+* Tell the truth
+davy resolve (quietly): No, ma'am. And I'm not going back.
+* Say nothing
+N resolve: For once, I didn't reach for the easy lie. I just shook my head.
+<
+teach kind (gently, carefully): We could talk to a counselor. You wouldn't have to go home. David, does he hurt you?
+N grief: The tears came out of nowhere. I thought I was fine until she asked.
+teach plead: Please, Davy. Let us help you.
+N bitter: Where were you for the last five years?
+davy sly (sudden and casual): Do you still drive that gray car? I think somebody just hit it.
+>escape from=teach to=hotel | Jump while she looks away
+<
+
+## After dark | set=house look=night music=tense at=oak
+N tense: That night I went back for a few things.
+>gather items=gloves,light,mask | Collect gloves, a flashlight and an old ski mask
+@0.6 N wry: The car alarm went off the second I landed inside. Right on schedule.
+<
+N wry: The ski mask itched like crazy.
+>recall to=vault | Jump to the vault
+<
+
+## The vault | set=vault look=dark music=tense at=start
+N dread: Pitch black. Dead air. I waited for sirens, or poison gas, or the walls to close in.
+>use at=switch | Find the light
+<
+@do look lit
+N awe (stunned): So much money.
+>fetch items=bag1,bag2,bag3 to=hotel | Carry the bags to your room
+<
+N nervous: I almost left a thank-you note. I decided morning would be exciting enough.
+= The vault | Desperate and out of options, Davy took money from a bank vault. The choice will follow him.

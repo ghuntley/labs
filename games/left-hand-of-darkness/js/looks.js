@@ -54,7 +54,9 @@ export function lookFor(mood, L) {
   if (L.snowy && o.snow === undefined) o.snow = 0.7;
   if (L.snowy && ['night', 'moon', 'rainnight', 'blaze'].includes(k)) { o.exp *= 0.55; o.power *= 0.6; o.amb *= 0.6; o.shade = [0.85, 0.95, 1.2]; }
   if (L.snowy && k === 'dusk') { o.exp *= 0.85; o.power *= 0.8; }
-  if (L.wood) { o.minEl = 0.85; o.hemi = (o.hemi ?? 0.3) + 1.1; o.hemiC ??= 0xb0c0d0; o.exp *= 1.3; o.fill = 0.25; o.amb *= 1.4; }
+  if (L.wood) { o.volK = 1.8; o.minEl = 0.85; o.hemi = (o.hemi ?? 0.3) + 1.1; o.hemiC ??= 0xb0c0d0; o.exp *= 1.3; o.fill = 0.25; o.amb *= 1.4; }
+  if (!L.indoor && !L.snowy && !o.snow) o.moss = L.green ? 1 : 0.5;
+  if (!L.indoor) o.albedo = L.snowy ? [0.8, 0.85, 0.95] : L.green ? [0.3, 0.3, 0.18] : [0.35, 0.32, 0.3];
   if (L.green) { o.snow = 0; o.frost = 0; o.cold = 0; if (o.weather === 'spindrift') o.weather = null; o.ground = [0.25, 0.25, 0.2]; o.bounce = 0x302820;
     // bare earth and turf return far less light than snow
     if (['overcast', 'mist', 'rain', 'storm'].includes(k)) { o.exp *= 1.2; o.amb *= 1.25; o.hemi = (o.hemi ?? 0.3) + 0.5; o.hemiC ??= 0xc0c8d4; o.bounce = 0x504838; }

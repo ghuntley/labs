@@ -1,0 +1,226 @@
+// Chapters XIV–XVII.
+import { act, chapter, scene, go, use, take, talk, meet, shoot, smash, listen, fight, boss, hold, flee, escort, choose, wait, measure, rhythm, seek, lead, carry, sneak, frame, beat, rooms, hallsOf, maze, vast, home, wild, street, arena, calm, quiet } from './dsl.js';
+
+act('Apart');
+
+chapter('XIV', 'Infidelity', 'Chapter XIV', 'Autumn in New York. Karen waits for a man who does not come.', [
+  scene('Between two thresholds', { who: 'karen', look: 'overcast', weather: 'leaves',
+    map: street('nyc', 5, { props: [['stairsdown', 1, -6, -2, 90, { s: 0.7, ghost: true }], ['', 1, -6, -2, 0, { fx: 'mist', fs: 0.4 }]] }),
+    intro: ['{tell: measured} Late October. Navidson goes north to Lowell to settle his brother’s affairs, promising to join his family by November.', '{grave: flat} Instead, he flies straight back to Virginia.'],
+    steps: [
+      go('Walk downtown', 1, { say: ['{sad: sympathetic} Karen has escaped the house. She still cannot face an elevator or a subway stair.', 'Karen: {tense: steadying herself} No. I’ll walk. I can walk.'] }),
+      fight('The dark follows her up from the stairs', 1, ['shade*2', 'echo wisp*3'], { now: true }),
+      take('Gather what spilled from your bag', 'letter', [[2, '{tell: recalling} A year before Virginia, hurrying to dine with her mother, she turned an ankle stepping off the curb.'], [2, 'Karen: {cross: flustered} Oh, perfect. Just perfect.', null, { prop: 'keys' }]], { spread: 4 }),
+      talk('Accept a stranger’s hand', 'fowler', 2, ['{wry: amused} Fowler. An aspiring actor who sells Italian tailoring on Fifth Avenue.', 'Fowler: {smug: smooth charm} Easy there. I’ve got you. Let me buy you a drink sometime.', 'Karen: {wry: guarded} I’m married, you know.', '{wry: knowing} She even wears one of her mother’s old rings to prove it.']),
+      use('Listen to the radio', 'boombox', [[3, ['Audrie~radio: {firm: blunt} Navy would’ve married her in a heartbeat. Karen’s the one who kept saying no.', 'Reston~radio: {angry: fiercely loyal} Will Navidson did everything for that woman. That punk wouldn’t have lasted a week. Give it a rest.']]], { verb: 'Listen', fx: 'static' }),
+      use('Call Fowler', 'payphone', [[4, ['{sad: resigned} Thanksgiving comes and goes without a word from Virginia.', 'Karen~phone: {weary: hesitant} Fowler? It’s Karen. I’m back in town.']]], { verb: 'Call', fx: 'phone' }),
+    ],
+    notes: ['Carried|{cross: indignant} Fowler boasted that no one had ever picked Karen up before. Navidson had carried her, and all her fears, for eleven years.',
+      'The ivory box|{hush: discreet} Karen kept her admirers’ letters in a carved ivory box. Navidson surely knew. He filmed the closed box, never its contents.',
+      'Wilderness|{muse: wistful} I begin with Enkidu, who once possessed in the wilderness, beside his wife, every treasure he desired.'] }),
+
+  scene('The deer locket', { who: 'johnny', look: 'golden', music: 'wonder',
+    map: street('euro', 5, { props: [['chess', 2, 1.5, -1], ['fountain', 3, 0, -6, 0, { s: 0.8 }], ['easel3', 1, -2.5, 0, 60, { s: 1.3 }]] }),
+    intro: ['{muse: reflective} My mother’s locket. A silver deer with platinum antlers and emerald eyes. I keep it locked in a drawer.', '{eager: restless youth} An essay on a Flemish painter won me a summer in Europe. I lasted two days with the program.'],
+    steps: [
+      frame('Stalk the halls of the Prado', null, [[1, '{eager: exhilarated} Hounds and stags in gilded frames. I tore through those galleries like one of the pack.']]),
+      choose('Chess under the stars in Toledo', 2, '{curio: amused} Midnight chess in Toledo. The old man across the board is waiting.', [['Sacrifice the queen', '{joy: laughing} [laughs] He cackled and took it. We played till the bells rang.'], ['Offer a draw', '{wry: shrugging} He just shook his head and kept playing.']], { prop: 'chess' }),
+      fight('Restlessness in Naples', 3, ['shade*2 stalker', 'echo shade*2']),
+      go('Catch the ferry to the Ionian islands', 4, { say: '{sad: wistful} Then Paris. Bistros at night. Days asleep by the Seine. Heartbroken, and I couldn’t even tell you why.' }),
+      use('Open the locket', 'locket', [[4, ['{sad: moved} On the back, my father’s vow. His heart for her. March fifth, 1966.', '{grief: quiet, overwhelmed} Inside, folded tiny, was the very first letter I ever wrote her. I was eleven. [pause] It’s the only one she kept.']]], { verb: 'Open the locket', hold: 1.5 }),
+    ],
+    notes: ['A relic|{firm: stubborn} I’m living on tuna and rice, but I’d never sell that locket.',
+      'Dragonfly|Lude: {smug: gleeful} Your Gdansk buddy cornered me at the Dragonfly. One good kick and the bouncers tossed him in the street.'] }),
+
+  scene('A handshake', { who: 'karen', look: 'dim', music: 'sorrow',
+    map: rooms(['bar', 'loft', 'edit'], 3, { sizes: [[12, 10], [12, 12], [9, 9]], closed: [1], props: [['screenproj', 1, 0, -5.5, 0, { s: 1.3, aside: 0 }], ['', 1, 0, 1, 180, { light: 'COOL', lr: 10 }]] }),
+    intro: ['Fowler~tape: {puzzle: recalling} She’d changed. Pale. Hardly ever smiled. And when she did, it was like something private.'],
+    steps: [
+      talk('Meet Fowler one last time', 'fowler', 0, ['Fowler: {smug: fishing} So, this film of yours. Any part in it for me?', 'Karen: {calm: politely final} It’s not that kind of film. I have to get back.', '{wry: perceptive} She shakes his hand and leaves. Even Fowler sees it. She needs the very man she fled.'], { dx: 2, dz: 0 }),
+      rhythm('Thread the projector', 1, 'crank', 4, { prop: 'projector', verb: 'Thread film', say: '{warm: gentle} Every day she sees Navidson again, cast in flickering light upon a white wall.' }),
+      fight('Old fears in the flicker', 1, ['echo*2', 'shade*3'], { now: true }),
+      frame('Find the frame', null, [[2, ['{hope: tender realization} For the first time, she sees him plainly. Free of her own fears. Simply Will Navidson.', 'Karen: {warm: soft, moved} There you are.'], null, { npc: 'navy', name: 'Navidson', dx: 0, dz: -2 }]], { late: true, after: 'hide:navy' }),
+    ],
+    notes: ['The tape|{wry: dry} Fowler’s account survives on a reporter’s tape, recorded for an article no one wished to print.'] }),
+]);
+
+chapter('XV', 'What Some Have Thought', 'Chapter XV', 'Karen asks the experts what the house means, then answers for herself.', [
+  scene('A bench in February', { who: 'karen', look: 'day', weather: 'snow', mods: quiet,
+    map: wild('park', 3, { props: [['bench', 0, 0, -3], ['arriflex', 0, 2, 2, 220]] }),
+    intro: ['{warm: bright} Central Park, on a sparkling February day. Karen sits in a russet sweater and a black scarf.'],
+    steps: [
+      use('Sit for the camera', 'bench', [[0, ['Karen~tape: {sad: composed, tired} It’s been four months since we got out. Four months since I’ve seen Navy.', 'Karen~tape: {weary: frank} He shipped me everything. Every negative, every tape. The whole mess.'], null, { dx: 0, dz: -1.5 }]], { verb: 'Record' }),
+      take('Post copies of the thirteen-minute cut', 'vhs', [[1, '{tell: brisk} To architects, physicians, poets.'], [2, '{wry: light} And to a handful of celebrated people Navidson once knew.'], ['s0', 'Karen: {shock: pleasantly surprised} They wrote back. Some of them actually wrote back.']], { verb: 'Send tape' }),
+    ],
+    notes: ['Patching the universe|{wry: amused} Heine pictured a philosopher stuffing the gaps in creation with his nightcap and the rags of his dressing gown.',
+      'Cut from release|{bitter: dry} When the studio released the film widely, Karen’s interviews were cut. Audiences, they claimed, wanted to get back to the house.',
+      'Crayon and tar|Johnny: {puzzle: suspicious} Somebody blacked out a whole chunk of this chapter with what looks like crayon and tar.'] }),
+
+  scene('What some have thought', { who: 'karen', look: 'interior',
+    map: rooms(['office', 'church', 'loft', 'diner', 'gym', 'museum', 'library'], 7, { sizes: [[9, 9], [14, 20], [10, 10], [10, 10], [14, 14], [14, 14], [12, 12]], sides: 2, props: [['piano', 2, 2.5, -2, 200], ['couch', 0, -2.5, 0, 90]] }),
+    intro: ['{tell: presenting a record} A partial transcript of what the experts told Karen about the house.'],
+    steps: [
+      talk('The psychiatrist', 'doctor', 0, ['Karen: {curio: earnest} Does it have some kind of meaning?', 'Psychiatrist: {wry: chuckling} Meaning again. I gave up on meaning years ago. Getting a table for dinner is hard enough.', 'Psychiatrist: {curio: gently probing} What do <emphasis>you</emphasis> think it means?'], { name: 'the psychiatrist', dx: 2, dz: 0 }),
+      talk('The structural engineer', 'critic2', 1, ['Engineer: {eager: rapid, high-strung} What foundation could possibly carry a structure that size? And if it floats in space, what holds up the core?', 'Engineer: {puzzle: deflating} All that mass. And somehow it adds up to nothing.'], { name: 'the engineer' }),
+      talk('The scientist at the piano', 'critic3', 2, ['Scientist: {eager: delighted} Your expedition modulates like a fugue! And Zeno’s arrow, halving the distance forever, never arrives.', 'Scientist: {smug: pleased with himself} Divide by infinity and you get zero. So a monster influenced by everything is influenced by nothing.'], { name: 'the scientist' }),
+      talk('The playwright', 'suit', 3, ['Playwright: {smug: pontificating} Your house resists interpretation the way a virus resists the immune system.', 'Karen: {puzzle: unsure} So it’s meaningless?', 'Playwright: {cross: blunt} Tie it to something. Politics, science, anything. And frankly, the monster needs work.'], { name: 'the playwright' }),
+      fight('The monster needs work', 4, ['shade*2 wisp*3', 'keeper'], { say: 'Essayist: {joke: amused} Oh, the monster’s the best part. A deranged housekeeper who won’t abide a single speck of dust.' }),
+      meet('Hear the rest', [['woman', 5, 'Novelist: {grave: serene} Darkness has no politics. It is only the absence of light. And we are creatures who require light.', { name: 'the novelist' }],
+        ['critic', 6, ['Critic: {muse: grandly} The uncanny. The familiar returned to us as strange.', 'Critic: {sad: pitying condescension} My dear girl. Were you truly so lonely that you had to invent this?'], { name: 'the critic' }],
+        ['guest2', 's0', 'Professor: {smug: combative glee} Notice only the men go in! Women don’t need to. We already know there’s nothing there.', { name: 'the critic on the patio' }]]),
+    ],
+    notes: ['Un-canny|{muse: etymological} At the root of canny lies knowing. The uncanny remains empty of knowledge, however often it returns.',
+      'No windows|Essayist: {joy: delighted} And not a single window. I adored that.'] }),
+
+  scene('A riddle', { who: 'karen', look: 'dusk',
+    map: wild('field', 6, { gap: 22, props: [['transformer', 1, 3, -2, -30, { s: 1.6 }], ['swing', 2, -4, 0, 40], ['bridge', 3, 40, 0, 0, { y: 8, ghost: true, extra: { far: true } }], ['fishtank', 4, 3, 1, 0, { s: 1.5 }], ['statue', 5, 0, -14, 0, { s: 6, ghost: true, tint: '#5a8a78', light: 'COOL', ly: 8, lr: 20 }]] }),
+    intro: ['{wry: light} The interviews wander further afield.'],
+    steps: [
+      meet('Collect more answers', [['reader', 1, 'Poet: {hush: dreamy recitation} I asked who was there in the dark. The echoes made a passage, and I followed them.', { name: 'the poet' }],
+        ['man2', 2, 'Storyteller: {joke: folksy} Symbols, schmimbols. Ahab’s whale can mean whatever you want. Folks forget it was also just a whale.', { name: 'the storyteller' }],
+        ['man3', 3, 'Inventor: {warm: easygoing} An icon stands for a program, but in a way it <emphasis>is</emphasis> the program. Same with your house. It’s also just a house. A pretty weird one.', { name: 'the inventor' }]]),
+      smash('The gonzo journalist’s wreckage', 'vase', [[4, 'Journalist: {manic: frantic} Your film did this! I smashed a jade penguin! A glass bullfrog!'], [4, 'Journalist: {plead: abrupt, sheepish} Say. Any chance I could crash at your place tonight?']], { spread: 3 }),
+      fight('Too many opinions', 4, ['echo*2 wisp*2', 'shade*3'], { now: true }),
+      meet('One last question', [['critic3', 's0', 'Mystery writer: {puzzle: baffled} Clues all over the place and not one solution. I’d sure hate to be stuck in there.', { name: 'the mystery writer' }],
+        ['woman2', 's1', 'Sculptor: {muse: tactile} With no colour, you attend to surfaces. Shapes. The feeling of a body inside that space.', { name: 'the sculptor' }]]),
+      talk('The magician', 'guest', 5, ['Magician: {awe: silky admiration} Levitation without wires. A hall of mirrors with no mirrors.', 'Karen: {curio: pressing} So what would you call it?', 'Magician: {smug: mysterious} A riddle.', '{wry: amused} Behind him, the great statue quietly disappears.'], { name: 'the magician', after: 'white' }),
+      choose('The psychiatrist asks again', 5, 'Psychiatrist: {warm: gently} The real question is for you, Karen. What does it mean in your eyes?', [['Loss', 'Karen: {sad: quietly} Everything it took from us.'], ['Home', 'Karen: {hope: softly} The people I lived there with.']], { dx: 3 }),
+    ],
+    notes: ['You didn’t invent this|Storyteller: {grave: studying her} You didn’t make this up, did you? [pause] I’d like to see that house.',
+      'Online|{wry: dry} A reclusive director types that the image is poor and the sound worse. Then admits he dreamed about the house.',
+      'The other|{joke: playful} A French philosopher offers a riddle about an inside without an outside, and then proposes a stroll.',
+      'One word each|{tell: rhythmic} Texture. Uncanny. An eight lying on its side. A vast circuit no one can read.'] }),
+
+  scene('No dial tone', { who: 'johnny', look: 'dark', mods: { candle: true }, map: rooms(['studio', 'hallway'], 2, { sizes: [[10, 10], [4, 16]], sides: 1 }),
+    intro: ['{weary: overwhelmed} So many voices. And then, out of nowhere, my phone rings.'],
+    steps: [
+      use('Answer the phone', 'phone', [[0, ['Thumper~phone: {warm: teasing concern} Johnny! Where’ve you been hiding? Even your boss misses you.', 'Thumper~phone: {warm: inviting} Come over. I’ll cook you dinner. I’ve still got pumpkin pie from Thanksgiving.'], null, { dx: 2, dz: 1 }]], { verb: 'Answer', fx: 'phone' }),
+      choose('Answer her', 0, '{sad: rueful} Eight months ago I’d have been halfway out the door.', [['Decline', 'Johnny: {sad: halting} No, that’s okay. Thanks, though. Really.'], ['Hesitate', '{guilt: helpless} I heard myself say no anyway.']], { prop: 'phone', dx: 2, dz: 1 }),
+      fight('What the voices mask', 0, ['wisp*4', 'shade*2'], { now: true }),
+      use('Ask her real name', 'phone', [[1, ['{sad: dawning regret} It hit me I’d never even asked her real name. Or her little boy’s.', 'Johnny: {hope: tentative} Hey, what’s your...', '{flat: hollow} Dead line. Phone company finally caught up with me.']]], { verb: 'Ask', after: 'static' }),
+    ],
+    notes: ['Silence|{sad: desolate} No voice. No dial tone. Not even a ceiling to carry a whisper.'] }),
+
+  scene('A Brief History of Who I Love', { who: 'karen', look: 'golden', mods: quiet, music: 'home',
+    map: wild('yard', 6, { gap: 16, props: [['farmhouse', 0, 0, 16, 180], ['grill', 2, 3, 0], ['grave', 1, 4, -2, -60], ['plane', 3, 8, -4, -60], ['crate', 4, 2, 0], ['trunk', 4, 3, 1.5, 30], ['', 5, 0, -6, 0, { fx: 'glow', fs: 4, fy: 4, light: 'WARM', ly: 4, lr: 20, lk: 3 }]] }),
+    cast: [['retriever', 0, -2.3, -3.1, { o: { exact: true } }], ['old', 0, -3, -2, { pose: 'sit', name: 'Father', yaw: 80, o: { seat: 'rocker', exact: true } }], ['tom', 2, 2, 0.9, { name: 'Tom' }], ['chad', 5, -1.5, -3], ['daisy', 5, 1.5, -3], ['navy', 5, 0, -4]],
+    intro: ['{warm: affectionate} Six minutes of film. Not a single frame of the hallway. Set to the saxophone of Charlie Parker.'],
+    steps: [
+      frame('Splice the home movies', null, [[0, '{warm: fond} A father with his iced tea. A mother’s portrait on the mantel. Tom watering the lawn while a retriever battles the hose.', null, { dx: 1, dz: -6, subject: '@old retriever' }],
+        [1, '{muse: gentle} A school dance. A grandmother’s funeral.', null, { subject: [4, 0.8, -2], face: -60 }], [2, '{joy: charmed} Tom hiding from the camera at a barbecue. Will plunging into a swimming hole.', null, { subject: '@tom' }],
+        [3, '{sad: tender} Graduation, and then goodbye. A weak heart kept Tom at home. Will enlisted.', null, { subject: [8, 1.6, -4], back: 11, face: -20 }]], { seq: true }),
+      use('Look through his photographs', 'easel2', [[4, ['{awe: moved} Thousands of frames, and every one of them holds a human being.', '{grief: hushed} Then a young soldier, alone beside a trunk marked valuables, weeping into his hands.']]], { verb: 'Look' }),
+      seek('Find the prize print', 'print', [['s1', ['{hush: revelatory} On the back, in faint pencil, a single word.', 'Karen: {shock: whispered realization} Delial.'], 'Turn over the print']]),
+      go('The last shot', 5, { r: 5, after: 'white', say: '{awe: luminous} Snow. Children lifted toward the sun, until the film burns white and all three dissolve into light.' }),
+    ],
+    outro: ['{warm: deeply moved} The house is empty. Her film is full. Against a house of darkness, she raised a house of light.', '{hope: with foreboding} Karen begins to prepare a reconciliation. She has no notion how far she will have to go.'],
+    notes: ['8,160 frames|{curio: precise} Eight thousand, one hundred and sixty frames. Enough to answer infinity.'] }),
+]);
+
+chapter('XVI', 'Science', 'Chapter XVI', 'The walls go under the microscope.', [
+  scene('What is known', { who: 'reston', look: 'cold', with: ['navy'],
+    map: rooms(['lab', 'lab', 'lab', 'lab'], 4, { size: [10, 13], corr: [4, 6], cw: 3, props: [['chalkboard', 0, 0, -4.5], ['filing', 's0', 0, -1.5], ['tv2', 's0', 0, -1.5, 0, { y: 1.35, s: 1.3 }]] }),
+    intro: ['{tell: brisk} As a favour to Reston, a geologist at Princeton agrees to examine every sample taken from those walls.'],
+    steps: [
+      use('Review the known facts', 'chalkboard', [[0, ['Reston: {firm: methodical} No light. No moisture. No air movement. Temperature hovers near freezing.', 'Navidson: {grave: grim} Compasses are useless. Nothing we leave behind lasts. Three people died in there.'], null, { dx: 0, dz: -2.5 }]], { verb: 'Read' }),
+      take('Lay out the samples in order', 'sample', [[1, "Dr. O'Geery: {curio: intrigued} Sample A. A few thousand years old."], [2, "Dr. O'Geery: {eager: growing excitement} K, hundreds of thousands. Q, millions!"], [3, "Dr. O'Geery: {awe: astonished} And these are billions of years old. Unmistakably meteoric."]], { seq: true }),
+      talk('Hear Dr. O’Geery’s verdict', 'ogeery', 3, ['{wry: fond sketch} A slight, birdlike man, sipping from a cartoon mug.', "Dr. O'Geery: {eager: careful but thrilled} Your last sample may, and I stress <emphasis>may</emphasis>, be older than our solar system. A lovely little vein of history.", "Dr. O'Geery: {curio: innocent} Where did you say you collected all this? Antarctica?"], { dx: 2, dz: -1 }),
+      fight('Deep time stirs in the samples', 3, ['shade*2 echo', 'keeper wisp*3'], { now: true }),
+    ],
+    notes: ['Life support|{wry: observant} Navidson films the coffee maker, a band poster on the vending machine, a cartoon flickering in the lounge.',
+      'Destiny|{prim: correcting} A slip of the typewriter. The universe began in a state of infinite density. Not destiny.',
+      'Upside down|{sad: perceptive} While he waits, Navidson sketches an inverted mushroom cloud in the margin of a magazine.',
+      'Theories|{wry: dismissive} Some enthusiasts credit extraterrestrials. Others, a portal or a hollow earth. That falling quarter disposes of anything inside this planet.'] }),
+
+  scene('Ink', { who: 'johnny', look: 'dark', mods: { candle: true },
+    map: rooms(['studio', 'hallway', 'market'], 3, { sizes: [[10, 10], [4, 18], [12, 12]], props: [['inkspill', 0, 1.5, 1, 0, { s: 2 }]] }),
+    cast: [['man', 1, 1, 2], ['woman', 1, -1, -3]],
+    intro: ['{cross: despairing} Knocked over a bottle of black ink. Forty pages, gone. A big black bloom across the carpet.'],
+    steps: [
+      take('Salvage the green index cards', 'page', [[0, '{relief: faint} Only the footnotes made it. Green index cards in a yellow rubber band.'], ['s0', '{weary: flat} Seventeen more pages are just missing.']], { tint: '#70c080', spread: 3 }),
+      go('Pass the neighbours', 1, { say: ['Neighbour: {hush: fearful gossip} That’s him. I’m sure of it. The one who screams at night.', '{weary: numb} Eviction notices piling up by my door.'] }),
+      take('Buy candles', 'candle', [[2, '{bitter: hollow} I sell my blood to pay for candles.']], { verb: 'Buy' }),
+      fight('Scratching at the door', 2, ['stalker*3', 'shade*2 echo'], { fx: 'knock', say: '{tense: hunted} I keep a weapon close and wait for something that never comes through the door.' }),
+      listen('Remember her voice', [[0, ['{warm: aching tenderness} I keep thinking about my mother. Her voice was like chapel bells in some foreign town at dawn.', '{sad: soft} And her letters. Always full of strange, coloured words.']]]),
+    ],
+    notes: ['Tests untaken|{fear: uneasy} Sometimes I wonder what that specialist would’ve found. I grew up hearing doctors’ words whispered about my mother.',
+      'The Zero folder|Editors: {prim: regretful} Exhibit Three is missing, as is the folder to which it refers.'] }),
+
+  scene('A vein of history', { who: 'navy', look: 'vast', weather: 'motes',
+    map: vast([[8, 8], [16, 18], [24, 26], [30, 34]], { great: true, lights: 'cold', props: [['ashrock', 1, 3, 2], ['ashrock', 2, -5, 3, 40, { s: 2 }], ['obelisk', 2, 6, -4], ['monolith', 3, 0, -10, 0, { light: 'BLUE', ly: 5, lr: 24, lk: 2 }]] }),
+    intro: ['{muse: intrigued} The glossary mingles the vocabulary of stone with that of language, as though both were a single study.'],
+    steps: [
+      take('Thousands of years', 'sample', [[1, '{tell: measured} Sediment. The smallest unit of meaning in a word.']]),
+      fight('Millions of years', 2, ['shade*3', 'keeper echo'], { say: '{grave: weighty} Stone transformed by heat and pressure.' }),
+      boss('Older than the sun', 3, 'Deep Time', { hpMul: 0.8, kind: 'colossus' }),
+    ],
+    notes: ['Canyon Diablo|{awe: informative} Fifty thousand years ago a meteor struck Arizona and carved a crater more than a kilometre wide.',
+      'Certainty|{wry: philosophical} As Einstein observed, mathematics is certain only for as long as it says nothing about reality.'] }),
+]);
+
+chapter('XVII', 'Reasons', 'Chapter XVII', 'Why did he go back?', [
+  scene('Here’s to going home', { who: 'reston', look: 'dim',
+    map: rooms(['living', 'study', 'hallway'], 3, { sizes: [[11, 10], [9, 9], [4, 10]], props: [['bookpile', 0, 1, 2], ['papers', 0, -1, 2]] }),
+    intro: ['{weary: sympathetic} For months Navidson has slept on Reston’s couch, buried in maps and theories. Reston is ready to move on.'],
+    steps: [
+      talk('Have it out with Navidson', 'navy', 0, ['Reston: {warm: careful, firm} Navy. We gave it everything. We’re at a dead end. It’s time to bring other people in.', 'Navidson: {calm: too agreeable} Okay. Tomorrow we open it up.', '{muse: observant} He glances at the photograph of Karen and the children.', 'Navidson: {warm: quiet, unreadable} And here’s to me going home.'], { dx: 2, dz: -1, after: 'hide:navy' }),
+      take('Morning. He is gone.', 'letter', [[1, ['{grave: spare} A note of thanks. A sealed envelope for Karen.', 'Reston: {dread: sinking} Oh, Navy. What did you do?']]], { fx: 'black' }),
+      go('Drive to Ash Tree Lane', 2, { say: ['Reston: {fear: confessing} His car was in the drive. Took me an hour and a half to work up the nerve to go in.', '{dread: chilling} The house was empty. The hallway had vanished.'] }),
+    ],
+    notes: ['Possession|{muse: weighing} One school holds that Navidson returned to possess the unfathomable. Another answers that the obsession possessed him.',
+      'Guilt and grief|{sad: grave} A second school looks to all he had witnessed, and all whom he had lost.',
+      'Into the evening|{muse: poetic} Rilke urges us to step from the familiar room at dusk. The house is the last thing before the infinite.'] }),
+
+  scene('March 31, 1991', { who: 'navy', look: 'dark', music: 'sorrow', mods: { candle: true },
+    map: maze(5, { corr: [5, 9], sides: 2, sizes: [null, [12, 12]], props: [['writingdesk', 0, 0, -2.5], ['sedan', 1, 2, 0, 30, { s: 0.8, aside: 1 }]] }),
+    intro: ['{sad: gentle} A letter written through the night. Misspelled, crossed out. He calls it a code for her to decipher.'],
+    steps: [
+      take('Page one', 'letter', [[1, ['Navidson: {guilt: raw, unsteady} Karen. I’m leaving tomorrow. I guess this is a will, too. Tell the kids their dad loves them.', 'Navidson: {bitter: self-mocking} Why? Because it’s there and I’m not. Lousy answer, I know.', 'Navidson: {warm: aching} But if I wasn’t like this, I’d never have stopped my car in traffic to meet you.']]]),
+      take('Page two', 'letter', [[2, ['Navidson: {awe: feverish confession} I think I believe in God now. And I think that house <emphasis>is</emphasis> God.', 'Navidson: {wry: broken laugh} Sounds crazy. I know.']]]),
+      fight('Page three: the names', 3, ['shade*3', 'echo*2 shade'], { waveSay: ['{grave: elegiac} He names the friends and soldiers he has lost, one by one.', 'Navidson: {grief: weeping} I miss them all. I even miss Holloway.'] }),
+      take('The last pages', 'letter', [[4, ['Navidson: {guilt: confessing at last} Delial. That’s the name I gave the little girl in the photo. That’s all she ever was.', '{grief: restrained} He spent three minutes taking that picture. Minutes he might have spent carrying her to help.', 'Navidson: {grief: devastated} There was no window to hand her through. No Tom. Maybe it’s Tom I’m looking for.']]]),
+    ],
+    notes: ['Albatross or Beatrice|{muse: considering} Critics liken Delial to the mariner’s burden, and to Dante’s guide.',
+      'No musical number|{wry: sardonic} One satirist imagines the Hollywood version, the dead reunited in a sunlit meadow. This film offers no such comfort.',
+      'Do not read me|{grave: solemn} The critics preface this letter with a Latin admonition. Do not touch. Do not read. Do not look.'] }),
+
+  scene('The first dream', { who: 'navy', look: 'dream',
+    map: arena({ style: 'concrete', span: 28, h: 14, props: [['bluewell', 1, 0, -2, 0, { fx: 'beam', fs: 1.2, light: 'BLUE', ly: 4, lr: 22, lk: 2.5 }]] }),
+    cast: [['robe', 1, -6, 3], ['robe', 1, 6, 2], ['robe', 1, 4, -8], ['robe', 1, -5, -7], ['robe', 1, 9, -3]],
+    intro: ['{hush: dreamlike} A vast chamber of damp concrete. Figures in soiled togas wander without aim.'],
+    steps: [
+      go('Approach the well', 1, { r: 6, say: '{grave: eerie calm} He understands that he has died. And that the only way out is down.' }),
+      meet('Ask the waiting', [['robe', 1, 'Voice~echo: {calm: distant} Some of us have waited thousands of years. You may stay forever.', { name: 'a waiting figure' }], ['robe', 1, '{muse: solemn} If a life was good, blue light bears the soul somewhere gentle. If not, it falls forever.', { name: 'another figure' }]]),
+      fight('Weigh the life you have led', 1, ['echo*2', 'shade*3 wisp*2'], { now: true }),
+      choose('Decide', 1, 'Navidson: {puzzle: searching himself} Was it a good life?', [['Stay on the edge', '{sad: quiet} He cannot decide. There the dream ends.'], ['Look down once more', '{muse: unresolved} He is still weighing it when he wakes.']], { dz: 2 }),
+    ],
+    notes: ['The scale|{tell: clinical} One theory scores each person’s distress from zero to ten. Karen, nine. Navidson, ten. Her symptoms eased once she began making films.'] }),
+
+  scene('The second dream', { who: 'navy', look: 'night', mods: { ...quiet, candle: true }, music: 'wonder',
+    map: wild('dream', 4, { gap: 22, props: [['feast', 0, 0, -4], ['feast', 0, -6, 0, 90], ['candles', 1, 2, 0], ['candles', 2, -2, 0], ['shell', 3, 0, -14, 0, { s: 1.6 }], ['', 3, 0, -4, 0, { light: 'CANDLE', ly: 8, lr: 40, lk: 4 }]] }),
+    cast: [['man', 0, 2, -2.5], ['woman', 0, -2, -2.5], ['old', 0, -4.5, 1]],
+    intro: ['{warm: dreamy delight} A town in the midst of a feast. Garlic and beer scent the air. There will be food enough for decades.'],
+    steps: [
+      take('Take up a candle', 'candle', [[0, '{calm: gentle} When the feast concludes, each person takes a candle and walks out of town.', null, { dx: 3, dz: 1 }]]),
+      lead('Follow the procession uphill', 'woman2', [1, 2, 3], { mid: ['{warm: serene} Laughter drifts up the path.'], say: '{awe: wonder} Upon the hill rests the shell of an immense snail. The town has fed upon it, and comes now to give thanks.' }),
+      wait('Climb past the last of the light', 3, 5, { say: '{calm: hushed} Walls white as pearl. Soon he climbs alone, and his candle dwindles.' }),
+      choose('The candle gutters', 3, '{muse: softly} Turn back, or remain?', [['Wait for dawn', '{hope: luminous} He wonders whether the dawn will fill the entire shell with light.', 'white'], ['Turn back', '{calm: reassured} Finding his way down, he knows, will be easy.']], { prop: 'candle' }),
+    ],
+    notes: ['Limaçon|{curio: delighted} In French, a single word names the snail, the spiral stair, and the coil of the inner ear.',
+      'An inverted stair|{warm: appreciative} This dream holds no menace. The shell nourishes, shelters, and promises still greater light.'] }),
+
+  scene('3:19 a.m.', { who: 'monster', look: 'red',
+    map: rooms(['hull', 'hull', 'kitchen', 'hull', 'market'], 5, { sizes: [[10, 10], [8, 14], [9, 9], [16, 16], [12, 12]], corr: [5, 8], cw: 4, corrStyle: 'hull', jitter: true }),
+    cast: [['thumper', 3, 0, -3, { hidden: true }]],
+    intro: ['{weary: confiding} Navidson’s third dream is missing. So here’s mine. The first one I can remember.', '{dread: dreamlike} Deep inside a rotting ship. I know every corridor. I walk them to forget.'],
+    steps: [
+      go('Wander the hull', 1, { say: '{tense: alert} For the first time in years, somebody else is down here.' }),
+      go('The deserted galley', 2, { say: '{muse: distant} Stainless steel, still shining. Haven’t been in here for ages.' }),
+      talk('Face the intruder', 'frat', 3, ['Frat boy: {shock: drunk, terrified bravado} Whoa! What the hell are you? Stay back!', '{bitter: pained} Some drunk frat kid with a trash can lid and an axe. I try to talk. All that comes out is groaning.', '{sad: hollow revelation} An old man put me here. A dead man. He called me son, but he was never my father.'], { after: 'hide:frat' }),
+      boss('This time you have a choice', 3, 'The Hero', { now: true, hpMul: 0.6, kind: 'hero', pre: '{firm: sudden power} Only this time, I get a choice.', look: { body: 'man3', human: true, plain: true, scale: 1.3, tool: 'h_axe', dye: [0.3, 0.4, 0.8, 0.8] }, after: 'show:thumper' }),
+      go('Step forward', 3, { dz: -1.5, r: 3, say: ['{awe: wondering} The face keeps changing. Until it’s someone looking at me like they understand everything.', '{calm: peaceful surrender} I can’t move. And for once, everything in me is quiet.'], heed: true, after: ['white', 'hide:thumper', 'become:johnny', 'warp:4'] }),
+      talk('November, in the canned goods aisle', 'kyrie', 4, ['Kyrie: {smug: breezy} Oh, that German? It means utter dismemberment. I’m marrying him, by the way.', 'Kyrie: {smug: coaxing} Want to go for another drive?', 'Johnny: {cross: incredulous} Aren’t you getting married? No. No thanks.', '{wry: shaken} A can of salmon came sailing down the aisle after me.']),
+    ],
+    notes: ['Jonah|{muse: speculative} Once Navidson went inside, everyone else recovered and the house grew ordinary. Did he know the sea would calm?',
+      'Writing it down|{wry: hopeful} The same theorists claim that those who write at length about the house sleep somewhat better.'] }),
+]);

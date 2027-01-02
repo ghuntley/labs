@@ -1,0 +1,41 @@
+<!doctype html><meta charset="utf-8"><title>Dark City sets</title><link rel="icon" href="data:,">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#000}canvas{width:100%;height:100%;display:block}</style><canvas></canvas>
+<script type="module">
+// Shows the game's own sets through this renderer. ?set=hotel&shot=main&q=medium&look=dim  or ?scene=waking:1:0
+const G = '/games/dark-city/js/', P = new URLSearchParams(location.search);
+const [{ createRenderer }, { createCast }, { createFx }, { createProps }, { createAudio }, { Stage }, { Game }, { sets, story }, { lines }] =
+  await Promise.all(['gfx/index.js', 'cast/index.js', 'fx/index.js', 'props/index.js', 'audio/index.js', 'view/stage.js', 'core/game.js', 'story/content.js', 'story/index.js'].map(m => import(G + m)));
+const R = await createRenderer(document.querySelector('canvas'), { quality: P.get('q') || 'medium', capture: true, settings: { shake: 1, flash: 1, motion: 1 } });
+R.resize(innerWidth, innerHeight);
+const [cast, fx, props] = await Promise.all([createCast(R), createFx(R), createProps(R)]);
+const stage = new Stage(R, { cast, fx, props, audio: createAudio({ capture: true }) });
+let g = null, live = false;
+const aspect = innerWidth / innerHeight;
+window.step = (n = 1, dt = 1 / 30) => {
+  for (let i = 0; i < n; i++) {
+    if (live && !g.leaving) { g.update(dt); g.events.splice(0).forEach(e => stage.handle(e)); }
+    if (i < n - 1) stage.rig.update(g, dt, null, aspect);
+  }
+  stage.fadeIn = 0; stage.frame(dt, null, aspect); return R.stats();
+};
+window.aim = (shot = 'main') => {
+  const s = typeof shot === 'string' ? g.kit.shots[shot] || Object.values(g.kit.shots)[0] : shot;
+  g.cam.shot = { ...s, to: undefined, at2: undefined, t: 0, n: ++g.cam.n }; g.cam.n++;
+};
+window.show = async (id, shot = 'main', o = {}) => {
+  live = false; g = window.g = new Game({ sets, lines: () => ({}) });
+  g.start({ id: 'view', scenes: [{ id: 'v', set: id, look: o.look, opts: o.opts, weather: o.weather, beats: [{ k: 'custom', update: () => false, start: () => {} }] }] });
+  g.script = {}; aim(shot);
+  const t0 = performance.now(); await stage.load(g); const ms = Math.round(performance.now() - t0);
+  step(4); stage.rig.cut = true; R.render({ dt: 1 / 30, time: stage.time, focus: stage.rig.focus, aperture: 0, cut: true, post: {} });
+  return { id, ms, ...R.stats() };
+};
+window.play = async (ch, sc = 0, bt = 0, secs = 2) => {
+  live = true; g = window.g = new Game({ sets, lines }); g.start(story[ch], { scene: sc, beat: bt });
+  await stage.load(g); step(Math.round(secs * 30)); return R.stats();
+};
+Object.assign(window, { R, stage, sets });
+if (P.get('set')) await show(P.get('set'), P.get('shot') || 'main', { look: P.get('look') || undefined });
+if (P.get('scene')) { const [c, s, b, t] = P.get('scene').split(':'); await play(c, +s || 0, +b || 0, +t || 2); }
+window.ready = true;
+</script>

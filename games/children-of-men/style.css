@@ -112,7 +112,7 @@ a { color: var(--gold); }
 
 /* hud: everything sits along an edge and leaves the middle of the picture clear */
 #hud { --pad: 20px; --side: min(400px, 33vw); --sub: calc(clamp(19px, 1.9vw, 26px) * var(--ts)); position: absolute; inset: 0; pointer-events: none; text-shadow: 0 0 2px rgba(0, 0, 0, .9), 0 1px 4px rgba(0, 0, 0, .85), 0 0 14px rgba(0, 0, 0, .6); }
-#tl::before { content: ''; position: absolute; z-index: -1; inset: -60px -70px -50px -80px; background: radial-gradient(closest-side, rgba(10, 8, 6, .62), rgba(10, 8, 6, .42) 60%, transparent); }
+#tl::before { content: ''; position: absolute; z-index: -1; top: calc(-40px - var(--st)); left: calc(-40px - var(--sl)); right: -200px; bottom: -110px; background: radial-gradient(farthest-side at 20% 15%, rgba(10, 8, 6, .52) 40%, rgba(10, 8, 6, .48) 50%, rgba(10, 8, 6, .39) 60%, rgba(10, 8, 6, .26) 70%, rgba(10, 8, 6, .13) 80%, rgba(10, 8, 6, .04) 90%, transparent); }
 #hud button { pointer-events: auto; text-shadow: none; }
 #tl { z-index: 1; position: absolute; left: calc(var(--pad) + var(--sl)); top: calc(16px + var(--st)); width: min(340px, 34vw); }
 #goal { font: calc(22px * var(--ts))/1.2 var(--serif); margin-top: 4px; }

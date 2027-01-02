@@ -1,0 +1,229 @@
+# 21
+s dread-
+## pack think
+b think
+i0 explain
+i1 explain
+i2 focus
+i3 @watney wry = Warmth would rot them. Luckily, Mars is a freezer.
+i4 focus
+i5 @watney wry = The toilet. Obviously.
+d0 @watney doubt = I'm going to need that.
+## watch curious
+b focus
+i0 @mindy curious = That's spy-satellite enhancement from the NSA. He seems to be loading cargo.
+i1 @mindy relief- = The balloon's held pressure for days.
+i2 @mindy think = Attached to the rover airlock. Houston thinks it's a workshop.
+i3 @mindy surprise- = It's gone. He must have moved life support aboard.
+e @venkat firm = From now on, watching Watney is your full-time job. // @mindy annoyed = That's a demotion. // @venkat wry = How long have you worked for the government?
+## transplant focus
+b focus
+i0 @watney annoyed = Reassembling these inside a packed trailer is miserable.
+i1 focus
+i2 proud-
+i3 @watney nervous = The computer's panicking… // @watney relief = and it's back to normal. Good regulator.
+n sad- explain warm
+## shakedown tense
+b tense
+c20 @watney nervous = Slowly now. Nice and smooth.
+c70 @watney hope = The seam's holding. Keep it steady.
+e relief-
+n0 joke
+## storm dread
+b tense-
+i0 grim-
+i1 doubt
+i2 tense = Explain what that storm really means.
+o2.0 grim
+r2.0 dread
+o2.1 nervous
+r2.1 firm-
+i3 grim
+i4 hope-
+i5 dread
+i6 grim
+## rec weary
+b tell
+i0 grim-
+i1 tense-
+i2 weary
+i3 wry
+o3.0 firm-
+r3.0 sheepish
+o3.1 cold- = He can stay in the airlock.
+r3.1 grim
+i4 wry
+n0 grim
+## trial focus
+b focus
+i0 @watney proud- = A salvaged fan blowing cabin heat through the hatch. Entropy's on my side for once.
+i1 @watney disgust = Revolting. But a microwave would cost me driving range.
+i2 weary
+i3 explain
+e proud-
+n0 wry
+## farewell sad
+b sad
+i0 explain
+i1 focus
+i2 sad
+i3 @watney awe- = No fans. No hum. Just my own heartbeat.
+i4 @watney resolve = Schiaparelli or bust.
+n0 tender
+
+# 22
+s dread-
+## depart awe-
+b resolve
+i0 @watney warm = You know, I've started looking forward to these days off.
+i1 awe
+i2 awe
+i3 @watney sad = 457 sols in Acidalia. I'll never see it again.
+e warm
+n grim dread
+## sextant think
+b curious
+e proud
+n explain explain
+## track dread-
+b focus
+i0 @watney firm- = On track for arrival on Sol 494. // @mindy dread = Five sols to storm entry.
+e warm-
+## arabia tense-
+b focus
+i0 explain
+i1 @watney nervous = Get this wrong and I'm backtracking from a cliff.
+i2 @watney smug = A hundred kilometres wide. I'll still take the credit.
+i3 @watney hope = Almost halfway there.
+e focus
+n tense- proud-
+## faith sad
+b sad-
+i0 sad
+i1 tense-
+o1.0 resolve
+r1.0 sad
+o1.1 grief- = You're right. We should start planning the memorial.
+r1.1 firm
+i2 smug
+i3 cold
+i4 smug
+## dim dread-
+b dread-
+i0 @watney smug- = Trouvelot, Becquerel and Marth. The Watney Triangle. Has a ring to it.
+i1 @watney doubt = Probably just age. Nothing to worry about.
+i2 @watney annoyed = Head on? I missed. Stop and wait for a fix.
+e dread
+## haze dread
+b weary
+i0 @watney awe = Spectacular. Someday my grandkids are going to hear about this walk.
+i1 @watney doubt = The far rim should be visible. It's lost in haze.
+i2 @watney curious = Clear and sharp. I can see a crater fifty kilometres off.
+i3 @watney shock = That's a dust storm. And I've been in it for sols!
+n0 urgent
+
+## msg tense
+b tense
+i0 @mindy nervous = He's still parked, well past morning.
+i1 @mindy dread > D, U, S, T. Dust storm. Making plan.
+e panic-
+
+# 23
+s resolve
+## stormcalc tense
+b tense
+e dread // resolve ^You need
+n0 resolve
+## logger focus
+b focus
+i0 explain
+i1 focus
+i2 focus
+i3 explain
+i4 @watney relief- = An hour outside, and both log cleanly.
+d0 @watney explain = The readings have to be taken at the same moment, in different places.
+d1 @watney doubt = I don't have a second spare. And it would freeze.
+## probe tense
+b focus
+i0 @watney focus = Logger one, left at camp.
+i1 @watney doubt = Brighter? Darker? My eyes can't tell.
+i2 @watney warm- = The rover's my third station. Time for that belated Halfway meal.
+e wry
+n0 joke
+## shape think
+b think
+e relief // weary ^After driving
+## flee urgent-
+b resolve
+i0 @watney hope = Better than yesterday's 17%. I'm gaining!
+i1 @watney wry = 90 km driven, 37 closer to the goal. Thanks, Pythagoras.
+i2 @watney sheepish = Eighty pages of Christie, and I guessed the wrong murderer. Again.
+i3 @watney joy = Clear sky! 540 km off course, but clear sky!
+e relief
+n0 dread-
+## opp think
+b curious
+i0 think
+o0.0 resolve
+r0.0 joke
+o0.1 sad- = Maybe a little detour. It'd be nice to have company.
+r0.1 sad
+i1 awe-
+n explain explain
+## ramp tense
+b dread-
+i0 hope
+i1 @watney joke = Sink to a new low. Reach rock bottom. The jokes write themselves.
+i2 @watney nervous = Dunes, boulders, uneven ground. Careful on every crest.
+i3 dread
+e shock+
+n0 dread-
+
+# 24
+s grim
+## crashsite tense
+b tense
+i0 @mindy focus = Coming in from the north.
+i1 @mindy tense = Here's where it went wrong. That trench marks the slide.
+i2 @mindy shock- = The trailer's flipped forward onto its roof.
+i3 @mindy hope- = No starburst in the sand. So probably no breach.
+i4 @mindy grim = Those are solar panels.
+e dread
+## assess grim
+b wry
+i0 @watney grim = Hull's sound. Three panels crushed. Tow hook sheared off.
+i1 @watney relief = Upside down, and the balloon held! Some god smiled on me.
+i2 @watney relief- = Twenty-six recovered. Out you go to charge.
+i3 @watney wry = Terse. Houston will cope.
+n wry joke warm
+## lever think
+b resolve
+e relief
+n0 joke
+## flip tense
+b tense
+c20 @watney focus = Steady. Nice and steady.
+c65 @watney excited- = It's tipping! Come on, over you go!
+e awe
+n0 joke
+## rehook focus
+b joke
+i0 @watney shock- = 41°C in here! The RTG's heat had nowhere to go.
+i1 relief-
+i2 @watney proud- = Released cleanly, just as designed.
+i3 @watney resolve = Four sols lost. But I'm rolling again.
+e @watney joy > All better now!
+## crawl focus
+b nervous-
+i0 @watney wry = Eight cautious hours. Just like Dad driving us to Sandusky.
+i1 @watney annoyed = Not one powder pit. Of course.
+i2 @watney joy- = Full sunlight again. Time for the Survived Something Awful meal.
+e hope
+n curious tell
+## arrive hope
+b hope
+i0 awe-
+i1 @watney excited = Got beacon! There aren't enough rocks for how excited I am.
+i2 @watney awe = Twenty-seven metres of gleaming cone. Look at you.
+i3 @watney joy- = Okay. Suit up. This is it.
+e joy

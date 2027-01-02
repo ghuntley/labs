@@ -1,3 +1,3 @@
 # Baked light
 
-Light for the game's places, traced offline by the scripts in `tests/the-hangover/bake/`.
+Light grids traced from the game's own geometry by `tests/the-hangover/bake/`, using Intel Embree 4 (Apache-2.0) as an offline tool.

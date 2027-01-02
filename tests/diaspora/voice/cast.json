@@ -1,0 +1,231 @@
+{
+ "n": {
+  "f0": [
+   85,
+   125
+  ],
+  "takes": 8,
+  "design": "A man in his fifties with a deep, warm, resonant baritone and a refined neutral accent. A captivating science-fiction storyteller: lucid, intimate, unhurried, with quiet wonder and vivid expression. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Far beyond the last of the stars, two travellers watched the sky bend around them. What would they say, when they finally arrived? No one had ever come this far.",
+  "alt": "A 55-year-old British man with a rich, velvety, low baritone. An eloquent audiobook narrator, thoughtful and atmospheric, with gentle gravity and a wide emotional range. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film."
+ },
+ "yat": {
+  "f0": [
+   140,
+   185
+  ],
+  "takes": 4,
+  "design": "A young man in his twenties with a light, soft, high tenor voice, gentle and androgynous. Curious, earnest and serene, with a quiet sense of wonder. Neutral accent. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Look at the way the light bends there. I thought I understood it, but I was wrong. Isn't that wonderful? Now I get to find out what's really going on.",
+  "alt": "A woman in her thirties with a very low, soft, husky contralto voice, androgynous and gentle. Calm, inquisitive and sincere. Neutral accent. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film."
+ },
+ "ino": {
+  "f0": [
+   150,
+   215
+  ],
+  "takes": 10,
+  "design": "An androgynous young adult with a bright, slightly raspy, energetic voice that is neither distinctly male nor female. Impulsive, sarcastic, restless and theatrical, quick and full of attitude. Neutral accent. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Oh, come on. You've been staring at that thing for hours. I've found something actually exciting, and you're coming with me. Don't give me that look!",
+  "alt": "A young man around twenty with a light, high, slightly husky androgynous tenor voice. Mischievous, impatient and dramatic, quick-witted and emotional. Neutral accent. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film."
+ },
+ "bla": {
+  "f0": [
+   150,
+   200
+  ],
+  "takes": 8,
+  "design": "An androgynous adult with a low, velvety, smoky voice that is neither distinctly male nor female. Patient, dry-witted, affectionate and unhurried, with understated amusement. Soft neutral accent. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Take your time. There's no hurry at all. Watch what happens when you turn it just a little. There. Did you see that? I thought you might like it.",
+  "alt": "A woman in her late thirties with a deep, husky, androgynous alto voice. Serene, wry and warmly patient, speaking slowly with quiet amusement. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film."
+ },
+ "gab": {
+  "f0": [
+   105,
+   140
+  ],
+  "takes": 6,
+  "design": "A man in his early thirties with a warm, gentle, medium-low voice. Kind, thoughtful and earnest, an idealistic engineer with a soft Australian accent. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "We've been working toward this for a very long time. If it holds, everything changes. Will you stay here with me until we know?"
+ },
+ "pao": {
+  "f0": [
+   115,
+   155
+  ],
+  "takes": 8,
+  "design": "A man around thirty with a clear, lively, medium-pitched voice and a faint Italian lilt. Charming, quick, skeptical and wry, with restless warmth underneath. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Three chimes. Do you hear that? I can't quite believe it. All right, show me what you've found, but I'm warning you, I'm not easily impressed."
+ },
+ "orl": {
+  "f0": [
+   85,
+   120
+  ],
+  "takes": 4,
+  "design": "A man in his late forties with a deep, warm, slightly gravelly baritone and a light Italian accent. Wry, earthy and good-humoured, speaking with relaxed confidence. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Well, look at you two. Nobody's come out of that forest in centuries. Come along, I'll show you the city. And try not to set anything else on fire."
+ },
+ "kar": {
+  "f0": [
+   95,
+   130
+  ],
+  "takes": 6,
+  "design": "A man in his forties with a dry, measured, slightly rough voice and a Scottish accent. A solitary astronomer: precise, understated, skeptical, with buried excitement. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Nine years I've been watching that signal. It never changes. Not like this. Let me check the numbers again. No. No, the numbers are right."
+ },
+ "lia": {
+  "f0": [
+   175,
+   230
+  ],
+  "takes": 5,
+  "design": "A woman in her late thirties with a warm, bright, melodic voice and a light Italian accent. Passionate, intelligent and kind, with an easy laugh. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "We're trying to keep everyone connected. It's slow work, I know. But I'm so glad you came. Promise me you won't forget about us."
+ },
+ "ele": {
+  "f0": [
+   190,
+   250
+  ],
+  "takes": 6,
+  "design": "A woman around thirty with a crisp, playful, confident voice and a light European accent. Spirited, teasing, sharp and independent. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "There you are, finally. I've been waiting ages. Come on, everyone's up there arguing again, and I need someone on my side."
+ },
+ "rad": {
+  "f0": [
+   120,
+   175
+  ],
+  "takes": 5,
+  "design": "An older androgynous speaker with a dry, reedy, deliberate voice. A patient, exacting mathematics teacher with faint amusement. Slow and precise. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Interesting. Now, can you do the same thing with a sphere? Don't guess. Turn it over in your mind, and tell me what you notice."
+ },
+ "koz": {
+  "f0": [
+   160,
+   210
+  ],
+  "takes": 4,
+  "design": "A woman in her sixties with a crisp, authoritative, slightly husky voice and a faint Eastern European accent. A brilliant, impatient physicist explaining her life's work. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "How long can a wormhole be? You know the answer already. Very well. Let us go back to the beginning, one more time."
+ },
+ "her": {
+  "f0": [
+   120,
+   170
+  ],
+  "takes": 4,
+  "design": "A man in his forties with a smooth, clear, medium-pitched voice and a refined accent. Eccentric, amused and mischievous, speaking with an easy, knowing smile and unhurried charm. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Welcome to our little hideaway. Do you like it? Oh, don't listen to her. I think this calls for a small celebration. Will you join me?"
+ },
+ "lie": {
+  "f0": [
+   200,
+   260
+  ],
+  "takes": 3,
+  "design": "A woman in her thirties with a soft, earnest, slightly breathy voice. Cautious, principled and quietly insistent. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Please, just listen for a moment. We've only just arrived. What do we lose by waiting a little longer and looking carefully?"
+ },
+ "fra": {
+  "f0": [
+   165,
+   215
+  ],
+  "takes": 4,
+  "design": "A woman in her forties with a firm, cool, controlled voice and a faint Italian accent. A skeptical, composed diplomat. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "You say you've been here before. Anyone could be inside those machines. So tell me exactly what you saw, and why you've come back."
+ },
+ "eni": {
+  "f0": [
+   130,
+   180
+  ],
+  "takes": 3,
+  "design": "An exuberant young man with a buoyant, breathless, enthusiastic voice. Giddy with delight, eager and guileless. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "You're awake! Exactly one year later! Come and look, you have to see this. The stars have moved, can you feel it?"
+ },
+ "mer": {
+  "f0": [
+   210,
+   280
+  ],
+  "takes": 3,
+  "design": "A dreamy young woman with a light, airy, rapturous voice. Blissful and enchanted, full of wonder. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Can't you tell? Everything has shifted since you were last here. That beautiful feeling of drifting through the stars."
+ },
+ "sta": {
+  "f0": [
+   80,
+   115
+  ],
+  "takes": 3,
+  "design": "An older man in his sixties with a deep, resonant bass voice. Proud, stern and contemptuous, speaking with deliberate authority. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "You come here with your stories, and you expect us to be afraid. This world belongs to us. It always has."
+ },
+ "gua": {
+  "f0": [
+   110,
+   150
+  ],
+  "takes": 3,
+  "design": "A young man in his twenties with a tense, hard-edged voice. Suspicious, frightened and aggressive. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Stay where you are. We don't know you. Whatever you've brought here, we don't want it. Say what you came to say and go."
+ },
+ "exo": {
+  "f0": [
+   170,
+   220
+  ],
+  "takes": 3,
+  "design": "A woman in her forties with a cool, precise, even voice. A calm and brilliant scientist, detached and exact. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "That explanation cannot be correct. The forces are far too weak. Nevertheless, the observations are clear, and we will prepare."
+ },
+ "cit": {
+  "f0": [
+   180,
+   240
+  ],
+  "takes": 3,
+  "design": "A friendly adult with a light, pleasant, airy voice. Polite and mildly amused, casual. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Oh, hello there, little one. You must be new here. Yes, hello to you too. Now run along and play."
+ },
+ "ado": {
+  "f0": [
+   95,
+   135
+  ],
+  "takes": 3,
+  "design": "A gentle adult with a deep, soft, soothing voice. Tender and compassionate, comforting a frightened creature. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "There, there. It's all right now. You poor little thing. Come here, I've got you. You're safe with me."
+ },
+ "gui": {
+  "f0": [
+   170,
+   220
+  ],
+  "takes": 3,
+  "design": "A polished, pleasant museum guide voice, clear and courteous, like a well-made exhibit recording. Calm, informative and faintly cheerful. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Observe the two models before you. When released from rest, both bodies fall inward. Now watch what changes when we add a little sideways motion."
+ },
+ "bri": {
+  "f0": [
+   160,
+   230
+  ],
+  "takes": 3,
+  "design": "A young adult with a light, clear, gentle voice and an unusual lilting accent. Curious and sincere, speaking calmly. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Tell me something. When you have no body at all, does it feel like falling forever, without ever moving?"
+ },
+ "mob": {
+  "f0": [
+   190,
+   260
+  ],
+  "takes": 3,
+  "design": "A woman in her thirties with a strong, clear, medium-pitched voice. Defiant and determined, speaking firmly. Clean studio recording, close microphone, natural and expressive like a professional voice actor in a film.",
+  "ref": "Stay back. We don't need your help. This is our home, and we're not leaving it for anyone."
+ }
+}

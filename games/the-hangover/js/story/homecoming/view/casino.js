@@ -69,20 +69,21 @@ export async function build(ctx) {
   const k = new Kit(ctx, 19); await k.load(KIT, KIT2);
   const flash = ctx.variant === 'flashback', r = k.rand;
   k.env({ ceiling: H, box: [-E, 0, -E, E, H, E], autoLight: false, probe: { pos: [0, 2, 4], box: [-E, 0, -E, E, H, E] },
-    probes: [{ pos: [0, 2.5, 0], color: '#ffb060', power: 0.3, radius: 9 }, { pos: [-11, 2, 10], color: '#ff60c0', power: 0.35, radius: 8 }, { pos: [11, 2, 10], color: '#ff60c0', power: 0.35, radius: 8 }, { pos: [0, 2, -12], color: '#ffc080', power: 0.4, radius: 7 }],
-    haze: 0.006, ambient: 0.3, exposure: -0.25, tint: [1.02, 1.0, 0.94], ambientTint: [1.12, 1.0, 0.86], highlights: [0.015, 0.01, -0.005], contrast: 1.16 });
+    probes: [{ pos: [0, 2.5, 0], color: '#ffe0c0', power: 0.3, radius: 9 }, { pos: [-11, 2, 10], color: '#c0a0d0', power: 0.25, radius: 8 }, { pos: [11, 2, 10], color: '#a0b0d0', power: 0.25, radius: 8 }, { pos: [0, 2, -12], color: '#ffe0c0', power: 0.35, radius: 7 }],
+    hdri: 'room_warm', haze: 0.005, ambient: 0.32, exposure: -0.05, tint: [0.93, 1.0, 1.08], ambientTint: [0.95, 1.0, 1.05], shadows: [-0.004, 0.002, 0.006], highlights: [0.012, 0.008, 0], contrast: 1.18, sat: 0.72,
+    rim: { color: '#ffe0c0', power: 0.4 }, charFill: 0.12, shotLight: { preset: 'three', fill: 0.25, tint: 0.5 } });
   const F = felts(k), scr = screens(k);
-  const cream = k.m('plaster', '#a89070'), dark = k.m('plaster', '#2a1c1c'), wallM = k.m('damask', { color: '#5a1c22', scale: 1.4 }), gold = k.m('gold'), bronze = k.m('lacquer', '#24140e');
-  const cove = k.neon('#ff3aa0', 2), cove2 = k.neon('#ffb050', 1.6), bulb = k.glow('#ffc878', 4);
+  const cream = k.m('plaster', '#a09888'), dark = k.m('plaster', '#242222'), wallM = k.m('damask', { color: '#4a3c34', scale: 1.4 }), gold = k.m('gold'), bronze = k.m('lacquer', '#24140e');
+  const cove = k.neon('#ff6a80', 1.4), cove2 = k.neon('#ffd8a0', 1.6), bulb = k.glow('#ffe0b0', 4);
   const spots = [];
 
   // ---- floor
-  k.floor(k.m('carpet_casino', { tint: '#b8a8a0' }), -E, -E, E, E);
-  const inlay = k.m('marble_floor', { tint: '#e8d0b0' });
+  k.floor(k.m('carpet_casino', { tint: '#98a0a8' }), -E, -E, E, E);
+  const inlay = k.m('marble_floor', { tint: '#d8d0c8' });
   k.floor(inlay, -2.2, 9, 2.2, E, 0.008);
   for (const s of [-1, 1]) k.box(gold, s * 2.2, 0, 13.5, 0.06, 0.014, 9, { b: 0 });
   const medal = k.sign('medal', 1, 1, (c, W) => {
-    const m = W / 2; c.fillStyle = '#3a1014'; c.fillRect(0, 0, W, W); c.translate(m, m);
+    const m = W / 2; c.fillStyle = '#2a2220'; c.fillRect(0, 0, W, W); c.translate(m, m);
     for (const [q, col, lw] of [[0.97, '#b88a40', 0.02], [0.9, '#7a2a20', 0.08], [0.84, '#b88a40', 0.008], [0.5, '#7a2a20', 0.05], [0.46, '#b88a40', 0.008]]) { c.strokeStyle = col; c.lineWidth = lw * m; c.beginPath(); c.arc(0, 0, q * m, 0, 7); c.stroke(); }
     for (let i = 0; i < 24; i++) { c.save(); c.rotate(i * TAU / 24); c.fillStyle = i % 2 ? '#8a5a28' : '#6a1c24'; c.beginPath(); c.moveTo(0.54 * m, 0); c.quadraticCurveTo(0.68 * m, 0.1 * m, 0.82 * m, 0); c.quadraticCurveTo(0.68 * m, -0.1 * m, 0.54 * m, 0); c.fill(); c.fillStyle = '#c8a060'; c.beginPath(); c.arc(0.9 * m, 0, 0.015 * m, 0, 7); c.fill(); c.restore(); }
   }, { px: 1024, rough: 1, kind: 'carpet' });
@@ -155,8 +156,8 @@ export async function build(ctx) {
   // ---- tables
   const over = (x, z, main) => {
     if (!main) { k.model('tiered', x, H, z, r() * 3, 1); }
-    k.light([x, 3.4, z + 0.3], '#ffc080', main ? 26 : 20, 8, { at: [x, 0, z], angle: 0.75, pen: 0.8, shadow: !!main, priority: main ? 4 : 1, glow: 0.5 });
-    if (main || !k.lo) k.shaft([x, 3.6, z], [x, 0.9, z], main ? 1.3 : 0.9, '#ffc080', main ? 0.35 : 0.2);
+    k.light([x, 3.4, z + 0.3], '#ffe2c0', main ? 26 : 20, 8, { at: [x, 0, z], angle: 0.75, pen: 0.8, shadow: !!main, priority: main ? 4 : 1, glow: 0.5 });
+    if (main || !k.lo) k.shaft([x, 3.6, z], [x, 0.9, z], main ? 1.3 : 0.9, '#ffe2c0', main ? 0.25 : 0.15);
   };
   const stool = (x, z, ry, lo) => k.model(lo || k.lo ? 'stool_lo' : 'stool', x, 0, z, ry);
   const bj = (seats, busy) => {
@@ -228,7 +229,7 @@ export async function build(ctx) {
       k.box(k.glow('#ff9a40', 0.9), 0, 1.2, -1.15, w, 2.2, 0.05, { b: 0 });
       for (let j = 0; j < 3; j++) { k.box('glass', 0, 1.5 + j * 0.55, -1.0, w, 0.03, 0.3, { b: 0 }); bottles(k, 0, 1.53 + j * 0.55, -1.0, w - 0.4, k.lo ? 14 : 30); }
       for (let i = 0; i < 6; i++) { stool(-2.5 + i, 1.0, PI); if (i % 2) { const p = k.world(-2.5 + i, 0, 1.0); spots.push([p[0], p[2], -PI / 2, 'sit']); } }
-      k.light([0, 3, 1], '#ff9040', 18, 9);
+      k.light([0, 3, 1], '#ffc890', 14, 9);
     },
     cagewall(k, w, h, d) { k.box(bronze, 0, 0, 0, w + 0.1, 3.6, d); k.box(gold, 0, 3.5, 0, w + 0.2, 0.12, d); },
   });
@@ -247,7 +248,7 @@ export async function build(ctx) {
   }
   k.box(k.glow('#ffd8a0', 0.25), 0, 1.3, -17.9, 7.6, 1.8, 0.05, { b: 0 });
   for (let j = 0; j < 3; j++) { k.box(bronze, 0, 1.4 + j * 0.5, -17.7, 7.6, 0.04, 0.4); for (let i = 0; i < 24; i++) k.box(k.vc('plastic', ['#a82020', '#1e6a40', '#202024', '#e0b020', '#5a3a90'][(i + j) % 5]), -3.5 + i * 0.3, 1.44 + j * 0.5, -17.7, 0.24, 0.08 + ((i * 7) % 3) * 0.04, 0.25, { b: 0 }); }
-  k.light([0, 2.8, -15.5], '#ffd8a0', 16, 8); k.light([0, 3.8, -12], '#ffc890', 24, 9, { at: [0, 1, -13.5], angle: 0.9 });
+  k.light([0, 2.8, -15.5], '#ffd8a0', 16, 8); k.light([0, 3.8, -12], '#ffe2c0', 24, 9, { at: [0, 1, -13.5], angle: 0.9 });
   for (const s of [-1, 1]) { for (let i = 0; i < 3; i++) k.model('stanchion', s * 2.4, 0, -12.6 + i * 1.5); for (let i = 0; i < 2; i++) { const z = -12.6 + i * 1.5; k.tube(k.m('velvet'), [[s * 2.4, 0.92, z], [s * 2.4, 0.72, z + 0.75], [s * 2.4, 0.92, z + 1.5]], 0.025); } }
 
   // ---- wall features: glowing murals and floral urns
@@ -265,8 +266,8 @@ export async function build(ctx) {
   for (const [x, z] of [[2.5, -2.5], [-3, 3], [-8, -7], [8, -7], [3, -12]]) k.ball(k.m('lacquer', '#0a0a0a'), x, H - 0.05, z, 0.16, 1, 10);
 
   // fill over the aisles
-  for (const [x, z] of [[0, 7], [0, 13], [-9, 4], [9, 5], [0, -6], [-13, -6], [14, -4]]) k.light([x, 4.4, z], '#ffb070', 12, 11, { at: [x, 0, z], angle: 1.2, pen: 1, glow: 0.2 });
-  k.light([0, 3, 4], '#ffc890', 6, 8, { glow: 0, priority: 2 });
+  for (const [x, z] of [[0, 7], [0, 13], [-9, 4], [9, 5], [0, -6], [-13, -6], [14, -4]]) k.light([x, 4.4, z], '#ffe0c0', 14, 11, { at: [x, 0, z], angle: 1.2, pen: 1, glow: 0.2 });
+  k.light([0, 3, 4], '#ffe4c8', 6, 8, { glow: 0, priority: 2 });
 
   k.clutter('casino', [-16, -16, 16, 16], { count: 50, only: ['ticket', 'chips', 'cards'], avoid: [[-5, -4, 6, 18], [-2.5, -14, 2.5, 0]] });
   for (let i = 0; i < 6; i++) spots.push([r.range(-15, -11) * (i % 2 ? 1 : -1), r.range(10, 12), r() * 6, i % 3 ? 'talk' : 'idle']);

@@ -1,0 +1,89 @@
+# 21 | Go for Gold | The Checker speaks.
+
+@ uplink | As Kendy, seize the link
+kendy:firm | Kendy for the State.
+voice:cold | Receiving.
+kendy:urgent/genuine alarm | They're leaking air. They're dying. Send me a copy of your program.
+kendy:sly | I erased the names of the mutineers long ago, so I would never punish their grandchildren. Now, let me erase this lock.
+> kendy:proud | After five hundred and twelve years. A window.
+
+@ breath | Find the leak with your breath
+jinny:warm | Here, Mark. A scarf.
+mark:joke | The suit keeps me warm. Though I'd be warmer with the helmet shut.
+grad:urgent | Forget the smoke. Breathe on the seams and watch where the mist goes!
+> merril:shout | Found it! The front window!
+
+@ seal | Seal the leak with mud
+lawri:firm | Bring gourds. The sludge from the water tank will freeze in the crack.
+merril:cross | That's filthy.
+lawri:cross | Complain when we've lived long enough to be thirsty.
+lawri:firm | I won't be anyone's apprentice. I saved you. Now take me home.
+clave:calm | Show me where home is.
+> lawri:grief/exhausted, breaking | I can't. I'm cold, Jeffer. I'm so tired.
+
+@ kendy | Face Kendy
+kendy:grand/immense and commanding | Citizens. I am Kendy, for the State. I brought your ancestors here. I can give you to Gold. Tell me why I shouldn't.
+lawri:firm/defiant | You're the Checker. Your duty is our welfare. If you can help, you must.
+kendy:menace | Are you mutineers?
+lawri:scorn | Certainly not. This vessel is mine.
+grad:sly/improvising fast | These are citizens and guests. And that one, tied up there, tried to steal the ship.
+> mark:angry/hamming it up | And I'd do it again! They'll never make a citizen of a man my size!
+
+@ refuse | Answer the Checker
+kendy:cold | You sealed the leak. Well done. Now put the mutineer to death.
+grad:firm | He'll stand trial when we're home.
+kendy:menace | In the State, justice is swift.
+grad:firm/ringing defiance | In Quinn Tribe, justice is careful.
+> kendy:urgent/rushing as the signal fades | I can give you power from sunlight, voices across the sky, one State to unite your tribes! Come to me as soon as you can!
+
+? lore1 | Kendy's doubt | kendy:think | Too tall, too thin, too fragile. Five centuries of falling have reshaped them. Are they still human enough to serve?
+
+# 22 | Citizens' Tree | Fall home, and choose a world.
+
+@ reentry | As Lawri, steer through reentry
+kendy:cross/private chagrin | I ordered a killing to bind them to me, and they refused. Clumsy.
+voice:cold | Keep the bow forward. Avoid large masses.
+grad:fear | Tree ahead! Lawri, the tree!
+lawri:shout | I see it!
+> mark:firm | I've got you, Clave. Hold on to me.
+
+@ arrive | Come to rest in clear air
+lawri:weary | It's over. Take the controls, Jeffer.
+merril:joy | {laugh} We lived long enough to get thirsty!
+jayan:sad | Open the doors. Horse should go free in the sky.
+> grad:sad | I'm sorry. I never even knew you.
+
+@ pond | Drink, swim and fill the tank
+n:wonder | Inside the pond, forests of green thread swayed, and silver waterbirds darted through the lamplight.
+grad:curious | Mark, why did you back my lie?
+mark:firm | Because it was none of his business. Whatever he is.
+lawri:scorn | He ordered us about like copsiks!
+> n:warm | And all twelve of them laughed, even Mark.
+
+@ decide | Choose a home
+debby:shy | Could we ever get back?
+lawri:dry | Back around Gold? Would anyone care to try?
+ilsa:hope | A jungle would suit us.
+clave:think | A jungle moves once in twenty years. Moor this ship to a tree and we go where we like.
+> anthon:warm | There are nine of you and three of us. Pick a good tree.
+
+@ land | Land in the treemouth and beat out the fires
+grad:tense | We should moor at the middle and climb down properly.
+clave:shout | Jeffer! Just put it down in the treemouth!
+> clave:shout | Beat out those flames!
+
+@ home | Name the tree
+minya:joy | Copter plants! Look at them fly!
+gavving:sad | Only six of us left from Quinn Tuft.
+minya:hope | Twelve of us. And here, citizen means everyone. Let's call it Citizens' Tree.
+grad:solemn | Lawri. I killed Klance. I won't pretend it was anything less.
+lawri:sad/after a long breath | I know what it was. I forgive you. Now help me build something.
+clave:shout | Citizens! We need shelters, a reservoir, tunnels!
+anthon:joke | Clave! Feed it to the tree!
+> clave:warm/laughing, at peace | {laugh} Take a rest, citizens. We're home.
+
+@ waits | Epilogue
+kendy:sly | The carm will remember everything now. One day one of them will want an empire, and will come asking.
+> n:solemn/final, lingering | Far beyond Gold, Kendy waited.
+
+? lore1 | The half tree | grad:wonder | Half a tree, its tuft run wild and its broken end healed into a knot. So the old Scientist was right. Half lives.

@@ -1,0 +1,46 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dark City gfx</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#ccc;font:12px sans-serif}canvas{width:100%;height:100%;display:block}
+#ui{position:fixed;left:8px;top:8px;display:flex;gap:6px;flex-wrap:wrap;opacity:.8}#ui[hidden]{display:none}</style>
+<canvas></canvas><div id="ui"></div>
+<script type="module">
+// ?scene=street|room|gallery|decals|extend|city  &q=high  &look=night  &cam=0  &fx=warp:1,memory:.5  &off=ao,bloom  &ap=0.5  &live=1
+const P = new URLSearchParams(location.search);
+const { createRenderer, LOOKS } = await import('/games/dark-city/js/gfx/index.js');
+const scenes = await import('./scenes.js');
+const live = P.has('live');
+const R = await createRenderer(document.querySelector('canvas'), { quality: P.get('q') || 'high', capture: !live, settings: { shake: 1, flash: 1, motion: 1 } });
+window.R = R;
+R.resize(innerWidth * (live ? devicePixelRatio : 1), innerHeight * (live ? devicePixelRatio : 1));
+for (const k of (P.get('off') || '').split(',').filter(Boolean)) R.tune.on[k] = false;
+const name = P.get('scene') || 'street';
+const S = await scenes[name](R, P);
+if (P.get('look')) await R.setLook(P.get('look'));
+const post = {};
+for (const kv of (P.get('fx') || '').split(',').filter(Boolean)) { const [k, v] = kv.split(':'); post[k] = +v; }
+const frame = { post, focus: S.focus || 8, aperture: +(P.get('ap') || 0) };
+window.frame = frame; window.S = S;
+window.view = i => { const c = S.cams[i] || S.cams[0]; R.camera.position.set(...c[0]); R.camera.lookAt(...c[1]); R.camera.fov = c[2] || 55; R.camera.updateProjectionMatrix(); if (c[3]) frame.focus = c[3]; frame.cut = true; };
+view(+(P.get('cam') || 0));
+let t = +(P.get('t') || 2);
+window.step = (n = 1, dt = 1 / 30) => { for (let i = 0; i < n; i++) { t += dt; S.update?.(dt, t); R.render({ dt, time: t, ...frame }); frame.cut = false; } return R.stats(); };
+const ui = document.getElementById('ui');
+if (!live) ui.hidden = true;
+else {
+  const sel = (k, opts, cur) => { const s = document.createElement('select'); for (const o of opts) s.add(new Option(o, o, false, o === cur)); s.onchange = () => { if (k === 'look') R.setLook(s.value, {}, 1); else { P.set(k, s.value); location.search = P; } }; ui.append(s); };
+  sel('scene', Object.keys(scenes), name); sel('q', ['min', 'low', 'medium', 'high', 'ultra'], R.q.name); sel('look', Object.keys(LOOKS), R.look);
+  let yaw = 0, pitch = 0, drag = null; const keys = new Set(), e = new R.THREE.Euler(0, 0, 0, 'YXZ'); e.setFromQuaternion(R.camera.quaternion); yaw = e.y; pitch = e.x;
+  onpointerdown = ev => { if (ev.target.tagName === 'CANVAS') drag = [ev.clientX, ev.clientY]; }; onpointerup = () => (drag = null);
+  onpointermove = ev => { if (!drag) return; yaw -= (ev.clientX - drag[0]) * 0.004; pitch -= (ev.clientY - drag[1]) * 0.004; drag = [ev.clientX, ev.clientY]; R.camera.quaternion.setFromEuler(e.set(pitch, yaw, 0)); };
+  onkeydown = ev => keys.add(ev.code); onkeyup = ev => keys.delete(ev.code);
+  onresize = () => R.resize(innerWidth * devicePixelRatio, innerHeight * devicePixelRatio);
+  let last = performance.now();
+  const loop = now => { const dt = Math.min(0.1, (now - last) / 1000); last = now; const sp = (keys.has('ShiftLeft') ? 12 : 4) * dt;
+    if (keys.has('KeyW')) R.camera.translateZ(-sp); if (keys.has('KeyS')) R.camera.translateZ(sp); if (keys.has('KeyA')) R.camera.translateX(-sp); if (keys.has('KeyD')) R.camera.translateX(sp);
+    if (keys.has('KeyE')) R.camera.position.y += sp; if (keys.has('KeyQ')) R.camera.position.y -= sp;
+    step(1, dt); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+}
+step(3);
+window.ready = true;
+</script>

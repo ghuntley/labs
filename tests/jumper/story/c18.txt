@@ -1,0 +1,107 @@
+# 18 | The Argos | Part Six · Playing Tag
+@about Matar seizes a cruise ship off Alexandria.
+
+## The headline | set=pit look=dawn music=tense at=island
+@cast cox island2 lie
+>fetch items=water,sign to=island2 | Leave Cox water and a sign
+<
+N wry: The sign read, keep the pond clean. It's your drinking water.
+news urgent: Breaking news. The cruise ship Argos has been seized off Alexandria, Egypt. The leader is believed to be Rashid Matar.
+N dread: Matar. And I'd never been to Alexandria.
+monitor grave: Over two hundred passengers and crew. Most are patrons of a New York museum. The crew is Greek.
+
+## A lift to Cairo | set=london look=overcast music=tense at=phone
+>use at=phone | Call Corseau's news desk
+<
+editor stern (on the phone): I'm afraid we don't disclose where our reporters are.
+davy sly: I gave him a lift to Cairo recently. Does that ring a bell?
+editor surprise: That wild story? It nearly got him sacked. All right. The press are at the old fort on the harbor in Alexandria.
+
+## Heliopolis | set=heli look=day music=drive at=seat pose=sit
+@cast george pilot sit
+N resolve: Three thousand dollars bought me a helicopter out of Cairo.
+george proud: That is Heliopolis below us. We fly over Heliopolis in my helicopter.
+davy flat: Heliopolis. Helicopter. Very clever.
+>ride n=3 | Follow the route across the desert to the sea
+@0.5 george proud: We follow the pipeline. Direct route. Very fast.
+<
+george proud: Alexandria. And there is the fort. Fifty-seven minutes.
+
+## The fort | set=fort look=day music=tense at=start
+>go at=wall | Find Corseau on the ramparts
+<
+@cast jp wall2
+N cold: Far out to sea, a white ship with a blue funnel.
+jp wry: My office called an hour ago. What took you so long?
+davy flat: Traffic.
+jp stern: I'll help. But this time I want a real interview.
+davy resolve: Deal.
+>take who=jp to=heli friend=1 | Bring him to the helicopter
+<
+
+## Circling | set=heli look=day music=drive at=seat
+@cast george pilot sit
+@cast jp back sit
+davy command: One wide circle around that ship.
+jp tense: They released a sick passenger yesterday. His wife says Matar is aboard.
+george fear: The army orders us to leave!
+@do sfx shots
+davy urgent: Get out of here!
+>jump at=stack far=1 timed=1 | Fix on a spot behind the funnel and jump
+<
+
+## Aboard the Argos | set=ship look=day music=tense at=stack
+N tense: The deck hummed under my feet. Two guards on the roof of the bridge.
+>sneak at=boats | Slip past the lifeboats
+<
+>sneak at=gallery | Search the gallery deck
+<
+>sneak at=lounge | Find the hostages
+<
+@cast matar lounge2
+N dread: The Golden Fleece lounge. Passengers in rumpled evening clothes, the crew huddled together. Five more captors.
+N cold: And there he was. Rashid Matar.
+N tense: Seven of them. I could have used a few more teleporters right about then.
+= More jumpers | Davy often wished there were others like him. In the co-op rescue, there are.
+N dread: Only Matar carried the trigger. I had to know what it was wired to.
+>use at=map | Check the deck plan
+<
+>gather items=plans | Find the blueprints in the engine room
+<
+>sneak at=galley | Search the galley
+<
+N dread: A chained door with brand new padlocks. No way to see inside.
+N resolve: The point was to keep anyone from dying. I'd have to take Matar first.
+>drop who=matar hard=1 | Take Matar before he can react
+<
+N cold: He was falling toward the pit before he knew what had happened.
+>drop who=c1,c2,c3,c4 sea=1 | Drop the others into the sea
+<
+>fetch items=jackets to=rail | Throw life jackets after them
+<
+
+## Standoff | set=ship look=day music=dread at=stairs
+@cast captain lounge2 sit
+@cast captor lounge3
+@cast captor2 lounge4
+@cast crew lounge5 lie
+N dread: The last two each held a hostage. The captain, and an elderly woman.
+>go at=middle | Walk slowly into the open between them
+<
+captor command: Get down!
+N resolve: I kept walking. One of them would break.
+>bait who=captor,captor2 | Wait for one to turn on you, then move
+<
+@do sfx shot
+captain hope (shaken): Thank you. I have him.
+N fear: Then someone screamed. A crew member lay on the carpet.
+davy urgent: Get back!
+>take who=crew to=clinic friend=1 | Carry her to Baltimore
+<
+
+## Two hours | set=clinic look=lit music=sad at=start
+>wait n=2 at=bench | Wait for news
+<
+@cast nurse door
+nurse sad: We did everything we could. I'm so sorry.
+N grief: They worked on her for two hours. She didn't make it.

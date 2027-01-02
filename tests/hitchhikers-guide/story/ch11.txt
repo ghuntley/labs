@@ -1,0 +1,129 @@
+# 11 | Brain the Size of a Planet | Aboard the Heart of Gold, a very depressed robot is sent to fetch the stowaways.
+
+== cabin | The control cabin
+set bridge
+music ship
+play trillian console
+cast zaphod zaphod
+cast marvin corner sit
+talk
+0 narr:explain | The bridge of the Heart of Gold was gleaming white and so new that some seats were still in their plastic wrapping. In one corner slumped a polished steel robot, head between its knees.
+1 zaphod:excited/giddy giggle | {chuckle} Look at this beauty. And it's all mine.
+end
+game hold normal | Bring improbability down to normal
+pages 2-3
+cfg {"mode":"steady","time":8,"zone":0.32,"drift":0.8,"label":"Stabilise","color":"#ffc040","lose":"Improbability spiked again"}
+tip Ease the drive back to a probability of one to one.
+cue 0.0 3 trillian:focus/calm, counting down | Five to one against and falling. Four to one. Three. Two.
+cue 0.8 3 trillian:relief | Evens. Normality restored. Repeat, we're back to normal.
+end
+talk
+3 trillian:wry/sweetly, with a smile | So whatever still bothers you is entirely your affair. Do relax.
+4 zaphod:annoyed | Who are these guys, Trillian?
+5-6 trillian:tell | Just a couple of people we picked up in open space. Sector ZZ9 Plural Z Alpha.
+7 zaphod:sarcastic/exasperated | Real sweet thought. Only we're on the run, half the cops in the Galaxy are after us, and we stop for hitchhikers? Ten out of ten for style, minus several million for brains.
+8 narr:wry | Trillian quietly moved his hand off the controls. She suspected Zaphod's wild success came from never grasping the significance of anything he did.
+9 trillian:firm1/patient | They were floating unprotected in space. You wouldn't have wanted them to die, would you?
+10 zaphod:sheepish/squirming | Well, no. Not as such. But...
+> 11 trillian:doubt | Not as such? Not die as such?
+12-13 zaphod:bluff | Maybe somebody else would've picked them up later.
+> trillian:flat | A second later they'd have been dead.
+14 zaphod:smug/pleased with his logic | See? Think about the problem a little longer and it goes away by itself.
+15-16 trillian:cold | You'd have been happy to let them die?
+zaphod:sheepish | Not happy, as such.
+17 trillian:tell | Anyway, I didn't pick them up.
+18-21 zaphod:baffled | Then who did?
+trillian:tell | The ship did. All by itself.
+22-24 zaphod:shock | But that's incredible!
+~ 25-26 trillian:deadpan | No, Zaphod. Just very, very improbable.
+27 trillian:warm | Don't fret. I'll send the robot for them. [calling] Hey, Marvin!
+! pose marvin idle
+! go marvin near
+! sfx clank
+28-29 marvin:gloom/low, hopeless drone | I think you ought to know that I'm feeling very depressed.
+30 zaphod:weary | Oh, God.
+31 trillian:cheery/forced brightness | Well, here's something to take your mind off things.
+32 marvin:gloom | It won't work. I have an exceptionally large mind.
+33-34 trillian:firm | Marvin!
+marvin:weary | All right. What do you want?
+35 trillian:firm1 | Fetch the two aliens from entry bay two and bring them up here.
+~ 36-37 marvin:scorn/exquisitely measured contempt | Just that?
+38 trillian:firm | Yes.
+39 marvin:gloom | I won't enjoy it.
+40-41 zaphod:angry | Nobody's asking you to enjoy it! Just do it!
+42-43 marvin:gloom3/like a tolling bell | Very well. I'll do it.
+44-45 marvin:sad/pathetically | I'm not getting you down, am I?
+46 trillian:cheery/through gritted teeth | Not at all, Marvin. It's fine.
+47-50 marvin:sad | You're quite sure you don't mind?
+trillian:cheery/strained | Quite sure. It's all part of life.
+~ 51-52 marvin:gloom3/bitter, withering | Life. // Don't talk to me about life.
+! move marvin door
+! sfx slide
+53-54 trillian:annoyed/growling | I can't take much more of that robot, Zaphod.
+55-57 guide:scorn/crisp contempt | Sirius Cybernetics markets its robots as cheerful plastic pals. The Guide describes that marketing department as a pack of brainless idiots, first in line when the revolution arrives.
+end
+
+== bay | The embarkation bay
+set bay
+music ship
+play arthur start
+cast ford ford
+talk
+58-59 ford:awe1 | I reckon this ship's brand new.
+60 arthur:curious | How can you tell? Some exotic metal-dating gadget?
+61 ford:deadpan | No. I found the sales brochure on the floor.
+62-64 ford:excited | Get this. Once the drive hits infinity, you're everywhere in the universe at once. Make rival governments jealous! This is serious kit.
+end
+explore Look around the bay
+need button | Press the large red button
+! sfx beep
+65 pa:polite/prim | Please do not press this button again.
+arthur:sheepish | Right. Sorry.
+done
+see hatch | The airlock
+58 narr:tell | The pink cubicle had vanished and the monkeys had departed for a better dimension.
+done
+then ford | Listen to Ford
+66 ford:curious | They go on about the cybernetics. New robots with the GPP feature.
+67 arthur:curious | GPP?
+68 ford:tell | Genuine People Personalities.
+69 arthur:disgust1 | Sounds ghastly.
+! show marvin doorway
+! lead marvin c1 c2
+! follow ford
+! sfx clank
+~ 70 marvin:gloom | It is.
+done
+end
+talk
+71-72 marvin:gloom/then mocking a sales brochure | Utterly ghastly. Don't even mention it. Look at this door. [mocking, sing-song] All the doors on this ship have a cheerful and sunny disposition.
+! sfx slide
+73 door:joy/blissful, satisfied sigh | {sigh} Mmmm. What a pleasure.
+74 narr:wry | Marvin's circuits briefly considered violence against the door, decided nothing was worth the effort, and measured the hydrogen in the surrounding cubic parsec out of boredom.
+75 marvin:gloom/bitter, droning complaint | Follow me. My orders are to escort you to the bridge. A mind the size of a planet, reduced to running errands. Is that fulfilling work? I think not.
+end
+explore Follow Marvin to the bridge
+go c1 | Follow Marvin
+! move marvin c1b
+76-78 ford:curious | Excuse me, which government owns this ship?
+79-80 marvin:disgust/muttering | Keep an eye on that door. Any second now. The self-satisfaction is unbearable.
+! sfx slide
+door:cheery/honeyed | Gladly! Do come through.
+81-83 marvin:sarcastic/gloomy sarcasm | Thank you, marketing division of the Sirius Cybernetics Corporation. Let's give robots Genuine People Personalities, they said. I'm the prototype. You can tell, can't you?
+84-85 arthur:flustered | Oh, er, no, not at all.
+done
+go c2 | Keep following
+! move marvin c2b
+86 ford:urgent1 | Which government...
+> 87 marvin:annoyed | No government. It's been stolen.
+88 arthur:shock | Stolen?
+> 89 marvin:sarcastic/flat mimicry | Stolen?
+90 ford:curious | By whom?
+91 marvin:flat | Zaphod Beeblebrox.
+! wait 0.8
+92-93 ford:shock/faint, stunned | Zaphod // Beeblebrox?
+94 marvin:gloom/rambling miserably | Oh dear, have I put my foot in it? Forgive me for breathing. Not that I breathe, so why I bother apologising is beyond me. I'm so terribly depressed.
+95 arthur:annoyed1 | Nobody mentioned life. [concerned] Ford, are you all right?
+96 ford:shock/dazed | Did that robot just say Zaphod Beeblebrox?
+done
+end

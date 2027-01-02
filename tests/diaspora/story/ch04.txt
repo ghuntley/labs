@@ -1,0 +1,73 @@
+# 4 | Lizard Heart | Bullialdus observatory, Moon · 2 April 2996 | A lone astronomer hears two dead stars falling together.
+
+== frame | The road to Weyl
+set starbow
+music pursuit
+body yat
+cast pao pao near
+talk
+yat:think/musing aloud | What should we say, when they want to know why we came after them?
+pao:bitter/with a grim laugh | Start with Lacerta.
+yat:calm/gently | They'll already know about Lacerta.
+pao:firm/hard and heartfelt | As a mark on a chart. Not what it did to us.
+yat:shy/carefully | You knew Karpal. Did he ever talk about that day on the Moon?
+pao:cross/defensive | He did all anyone could. The whole world was asleep.
+yat:tender/conciliatory | I know. I only wondered what it was like for him.
+pao:sad/relenting | {sigh} He told me. Once.
+end
+
+== moon | Bullialdus
+set moon
+music void
+body yat
+cast kar kar near
+talk
+n:calm/lonely and spacious | Twenty-one years after Atlanta, a gleisner named Karpal lay on his back in the lunar dust, daring the universe to surprise him.
+kar:weary/dry and restless | A whole month staring up. Not one supernova. Not one thing out of place.
+end
+roam Cross the crater to the observatory
+see laser | The laser station
+n:think/clear | Beneath the rim, laser light ran out along two arms and back again, measuring the faintest tremor in space itself.
+done
+see earth | The Earth
+kar:wry/dryly | Everyone else is out in the belt building starships. I prefer the quiet.
+done
+then shack | The instrument shack
+kar:weary/unimpressed | Another anomaly at Lacerta. There's always an anomaly at Lacerta.
+done
+end
+
+== signal | The signal
+set binary
+music dread
+body mote
+talk
+n:dread/low and foreboding | A hundred light years away, two neutron stars circled each other in silence. They were not due to meet for seven million years.
+kar:cross/irritated | The peaks are climbing. The detector must be drifting.
+end
+play tune terago | Compare the signal against other stars and fit the falling orbit
+@0.4 kar:confused/unsettled | The pulsar in Aquila is steady. So are the others. It's only Lacerta.
+end
+talk
+kar:surprise/incredulous | Three minutes faster in a month? It should be fourteen millionths of a second. That's absurd.
+kar:tense/thinking fast, alarmed | No X-rays. No neutrinos. All that energy, and not a glimmer of it anywhere.
+kar:dread/quietly horrified | But the strength matches the rhythm exactly. No fault could fake that. It's real.
+end
+
+== wheel | The backward wheel
+set binary
+music dread
+body mote
+talk
+kar:think/grasping at an old idea | Unless their cores have melted. Quarks drifting apart, firing jets of mesons against the spin.
+n:dread/ominous | Like a firework wheel turned backwards, braking itself, and whirling faster as it fell.
+end
+play orbit binary | Ride the decaying orbit as the dead stars spiral in
+@0.3 kar:tense/grim realisation | That would explain why we never hear these collisions coming.
+@0.7 kar:dread/hushed horror | They won't spiral at the end. They'll stop dead, and drop straight into each other.
+end
+talk
+kar:urgent/urgent and shaken | How long? How long do the fleshers have?
+n:solemn/stark and final | Every curve he fitted gave the same answer.
+kar:whisper/barely audible | Four days.
+end

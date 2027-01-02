@@ -1,0 +1,122 @@
+# 17 | Incoming | A five-million-year-old recording politely asks the crew to leave.
+
+== tape | A recorded announcement
+set bridge dawn
+music wonder
+play arthur nutri
+cast zaphod zaphod
+cast ford mid2
+cast trillian console
+talk
+0 narr:wry | The Nutri-Matic had analysed Arthur's taste buds, metabolism and brainwaves, and produced, as it always did, a cup of liquid almost, but not quite, entirely unlike tea.
+0 narr:deadpan | Its maker's complaints department now covers the major land masses of three planets.
+1 arthur:doubt1/sipping | Hm. Oddly reviving.
+! go arthur mid
+1 arthur:nervous | Is it safe?
+2-3 zaphod:breezy | Magrathea's been dead five million years. Even the ghosts have settled down and raised families by now.
+! sfx fanfare
+! music chase
+3 tape:polite/hollow, ancient courtesy | Greetings to you.
+4-7 zaphod:shock | Computer! What the photon is that?
+8-9 eddie:cheery | Oh, just some five-million-year-old tape being beamed at us!
+10 ford:whisper | Shh! There's more.
+11-12 tape:polite | You are hearing a recording. Sadly, no one is at home. Magrathea's trade council is honoured by your call.
+> 13 zaphod:excited | A voice from ancient Magrathea!
+> ford:annoyed | All right, all right!
+14 tape:polite/regretful | Sadly the world is shut until further notice. After the beep, please state who you are and on which planet we might find you.
+! sfx beep
+15-16 trillian:nervous | They want us gone. What do we do?
+17-18 zaphod:firm | It's a tape. Keep going.
+! sfx fanfare
+19-21 tape:polite/silken, hardening | When business resumes, announcements will appear in all fashionable magazines. Meanwhile we thank you for your kind interest, [cold and sharp] and would ask you to leave. // Now.
+22-23 arthur:nervous | Well, I suppose we'd better be off, then?
+24 zaphod:tense | There's absolutely nothing to worry about!
+25 arthur:doubt | Then why is everyone so tense?
+> 26 zaphod:angry | They're just interested! Computer, take us down!
+! sfx fanfare
+27-28 tape:menace/icy, exquisite courtesy | How gratifying that your enthusiasm persists. The guided missiles now converging on your ship are a special service for our keenest clients. The warheads are, of course, a mere courtesy.
+28 tape:polite | Do consider us again in your next incarnation. Good day.
+~ 29-30 trillian:shock1/small | Oh.
+31 arthur:nervous | Er.
+32 ford:flat | Well?
+33 zaphod:bluff | Ancient tape, guys! Nothing to do with us!
+34 trillian:cold/quietly | And the missiles?
+35 zaphod:scorn | Missiles? Don't make me laugh.
+! on missiles
+! sfx alarm
+36-37 ford:deadpan | I think they're going to have a jolly good go at applying to us.
+38-39 zaphod:manic/delighted | Hey, this is terrific! Somebody down there wants to kill us!
+40 arthur:deadpan | Terrific.
+41 zaphod:excited | Don't you see what it means?
+42 arthur:flat | Yes. We're going to die.
+43 zaphod:excited | Apart from that!
+> 44 arthur:indignant | Apart from that?
+45 zaphod:proud | It means we're onto something!
+> 46 arthur:urgent | How quickly can we get off it?
+47-48 trillian:deadpan | Purely out of interest, what are we going to do?
+49 zaphod:tense/forcing calm | Keep cool.
+> 50 arthur:hysterical | Is that all?
+51 zaphod:panic | No! Also, er, evasive action! Computer, what evasive action have we got?
+52-53 eddie:cheery/apologetic but upbeat | Er, none, I'm afraid, guys!
+54 eddie:cheery | Something's jamming my guidance. Impact in forty-five seconds. Call me Eddie, if that helps you relax!
+55 zaphod:urgent | Right! Manual control!
+56 ford:polite/pleasantly | Can you fly her?
+> 57 zaphod:tell | No. Can you?
+> 58 ford:tell | No.
+> 59 zaphod:tell | Trillian?
+> 60 trillian:tell | No.
+~ 61 zaphod:relief | Great. We'll do it together.
+62 arthur:firm1/asserting himself | I can't either.
+63 zaphod:deadpan | I'd guessed.
+! sfx slide
+64-65 narr:joke | Control panels sprang open in a shower of packaging foam. They had never been used.
+66-67 zaphod:bluff3 | Okay, Ford! Full retro thrust, ten degrees starboard! // Or something!
+end
+
+== evade | Evasive action
+set orbit
+music chase
+play ford start
+opt {"ride":"ship"}
+game fly missiles | Dodge the missiles
+pages 68-91
+cfg {"course":"orbit","craft":"ship","gates":14,"speed":60,"rocks":0.8,"color":"#ff6040","lose":"A missile clipped the hull"}
+tip Weave through the escape gaps and keep clear of the debris. Hold to boost.
+cue 0.0 68 eddie:cheery | Good luck, guys! Impact in thirty seconds!
+cue 0.1 69-70 narr:urgent | Ford yanked every lever he recognised. The ship screamed round and flew straight back at the missiles.
+cue 0.22 71 guide:explain/serenely oblivious | The best way to smuggle Antarean parakeet glands off Antares is...
+cue 0.3 72 narr:deadpan | It was about now that someone bruised an upper arm.
+cue 0.38 73-75 zaphod:panic3 | Turn the engines back on!
+cue 0.45 76-79 eddie:joy/crooning an earnest, wobbly ballad | Oh, keep on flying through the storm, little ship, and hold your nose up high!
+cue 0.6 80-84 narr:tense | The ship levelled out upside down. By sheer luck, both missiles shot past beneath it.
+cue 0.72 85-86 eddie:cheery | Revised impact, fifteen seconds, fellas! [crooning] Fly on, fly on!
+cue 0.85 87-90 arthur:grim | Now we're definitely going to die, aren't we?
+cue 0.93 ford:angry | Yes!
+end
+
+== switch | The Improbability switch
+set bridge alarm
+music chase
+play arthur floor lie
+cast zaphod zaphod
+cast ford mid2
+cast trillian console
+talk
+! pose arthur idle
+92-93 arthur:urgent/sudden idea | Why doesn't somebody switch on this Improbability Drive thing?
+94 zaphod:shock | Are you nuts? Without programming, anything could happen!
+> 95 arthur:hysterical | Does that matter right now?
+end
+game hold drive | Reach the Improbability switch
+pages 96-102
+cfg {"mode":"pull","time":7,"zone":0.32,"drift":1.0,"label":"Reach","color":"#ffc040","lose":"You slipped short of the switch","stage":{"arthur":"reach","zaphod":"zaphod2"}}
+tip Strain toward the switch while the ship lurches.
+cue 0.0 96-98 eddie:joy/crooning | Keep on soaring, with hope in your hull!
+cue 0.4 99 trillian:urgent | Does anyone know why Arthur shouldn't turn it on?
+cue 0.7 100-101 eddie:cheery/frantic farewell | Five seconds left! Been a blast, fellas! Take care!
+end
+talk
+! sfx boom
+! warp improb
+102 narr:epic | Then came a mind-mangling explosion of noise and light.
+end

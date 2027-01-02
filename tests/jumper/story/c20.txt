@@ -1,0 +1,111 @@
+# 20 | In Come Free | Part Seven · Olly, Olly, In Come Free
+@about The chase is over. Now comes the harder part.
+
+## Good faith | set=station look=day music=hope at=phone
+cox weary (on the phone): Millie Harrison and her roommate are home. Safe. Call it an act of good faith.
+davy nervous: How do I know you won't take her again?
+cox weary: You don't. But I talked them out of it. You have our number.
+>recall to=den | Go to Millie
+<
+
+## Boxes | set=den look=day music=home at=start
+@cast millie near
+millie joy (tearful): Davy! Are you all right? You look like you haven't eaten in days.
+davy hope: I haven't, much. What's with the boxes?
+millie wry: Sherry's moving out. Apparently I keep questionable company.
+davy kind: Did they hurt you?
+millie calm: No. They just kept us locked away. I'm moving into the graduate dorms.
+davy warm: I can store your extra things at the cliff house. And you can visit whenever you like.
+millie stern: Then put in a real bathroom. And a way out in an emergency.
+davy joke: Done.
+millie warm: Now quit standing there and help me pack.
+>fetch items=box1,box2,fern to=cliff | Carry Millie's spare things to storage
+<
+
+## What to do with him | set=pit look=day music=think at=rim
+@cast millie rim2
+@cast matar island3 sit
+millie whisper: What are you going to do with him?
+davy think: I could leave him down there. Bring him food now and then.
+millie stern: And be his jailer for the rest of your life?
+davy nervous: It's my decision. But it would change how you see me.
+millie grave: Yes. It would.
+davy resolve: Then he goes to trial. In Greece.
+davy surprise: The woman from the ship. She's still in Baltimore, and nobody knows who she is.
+millie sad: Her family.
+N grave: I knew exactly how they felt.
+
+## The exchange | set=tarmac look=dusk music=think at=start
+@cast cox near
+N grave: Her name was Maria Kalikos. With Cox's help, I brought her home to her family.
+>fetch items=jp from=terminal to=near2 person=jp | Collect Corseau from London
+<
+@cast jp near2
+davy wry: Brian Cox, meet Jean-Paul Corseau. Mister Cox will be an unidentified official.
+jp cross: Fine. But someday I want that interview.
+
+## Names | set=pit look=day music=tense at=island
+@cast matar island3 sit
+davy cold: What was my mother's name?
+matar fear: Mary Niles.
+davy cold: And the woman from the Argos?
+matar fear: Maria Kalikos.
+N grave: If you're responsible for someone's death, you should remember their name.
+>take who=matar to=tarmac | Hand him over
+<
+
+## Gate twenty-seven | set=tarmac look=dusk music=hope at=start
+@cast cox near
+@cast matar near2 sit
+davy cold: If you ever escape, I will find you.
+cox calm: Call this number. Stay out of sight.
+>use at=phone | Make the call
+<
+metaxos flat (on the phone): Metaxos.
+davy calm: Gate twenty-seven.
+metaxos stern: I will send them at once.
+N hope: Five minutes later they drove him away. And Maria Kalikos went home.
+cox weary: We still need a better way to reach you.
+davy calm: I'll check the classifieds. If I can help, I'll think about it. But I'm not a spy.
+cox curious: So what will you do?
+? What comes next?
+* Rescue people
+davy hope: Maybe I'll join a fire department.
+* Take a break
+davy wry: Maybe I'll take a vacation.
+<
+N wry: I didn't trust him an inch. But I shook his hand.
+
+## It doesn't feel over | set=pit look=day music=sad at=island
+@cast millie island2
+millie curious: Why did we come back here?
+davy cross: It's over, but it doesn't feel over. Dad said he was sorry, and nothing changed.
+>throw n=3 | Throw stones into the water
+@0.4 millie kind: He may never be able to give you what you need, Davy.
+<
+davy grief: I tried so hard. Is this what you meant? That I can't jump away from myself?
+millie sad: Yes.
+davy grief: It hurts.
+millie kind: I know.
+davy hope (hesitant): I'll talk to someone. If you'll help me find a good therapist.
+millie joy: Of course I will.
+N hope: It didn't seem impossible anymore. Just very hard.
+
+## Where it belongs | set=pit look=day music=hope at=island
+@cast millie island2
+>fetch items=lei from=hawaii to=island2 | Fetch something from far away
+<
+millie curious: What's that?
+davy eager: An orchid lei. Souvenir from Hawaii.
+millie joke: It looks a little out of place in a Texas sinkhole.
+davy joy: Then let's take a field trip. Grab my arm.
+millie joy: You bet.
+>take who=millie to=hawaii friend=1 | Jump
+<
+
+## Hawaii | set=hawaii look=dusk music=wonder at=start
+@cast millie near follow
+>go at=end | Walk down to the water
+<
+N hope: For the first time, I wasn't jumping away from anything.
+= The end | Davy Rice can go anywhere he has ever been. Learning to stay will take longer.

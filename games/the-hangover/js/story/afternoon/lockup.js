@@ -11,7 +11,7 @@ function bench(g) {
 function table(g, cops = true) {
   const f = k.crew(g, ['phil', 'stu', 'alan'], 'idoor', 'rough', { swap: false });
   k.sit(f.alan, 'i1', 'sit_table'); k.sit(f.phil, 'i2', 'sit_table'); k.sit(f.stu, 'i3', 'sit_table');
-  if (cops) { f.fr = k.sit(g.add('franklin', 'o1'), 'o1', 'sit_table'); f.ga = k.sit(g.add('garden', 'o2'), 'o2', 'sit_table'); }
+  if (cops) { g.thing('door3').open = 0; f.fr = k.sit(g.add('franklin', 'o1'), 'o1', 'sit_table'); f.ga = k.sit(g.add('garden', 'o2'), 'o2', 'sit_table'); }
   return f;
 }
 const RECRUITS = ['man:casual', 'woman:casual', 'man:worker', 'woman:tourist', 'man:clerk', 'man:tourist', 'woman:guest', 'man:casual'];
@@ -62,7 +62,7 @@ export default {
         await k.talk(g, 'tour.1', { cam: false }); g.sound('crowd_laugh'); recs.forEach((a, i) => i % 2 || a.play('laugh', { upper: true }));
         recs[0].hold('phone'); recs[0].turn(f.alan, true); await k.talk(g, 'tour.2', { with: f.alan });
       });
-      k.frame(g, f.alan, 'medium', { with: recs[0], lift: k.K.playLift });
+      k.frame(g, f.alan, 'play', { angle: -0.25, lift: k.K.playLift });
       const r = await k.press(g, 'Strike a pose', { once: true });
       await g.cut(async () => {
         if (r !== 'miss') { f.alan.emote('grin'); await k.talk(g, 'tour.3', { with: recs[0] }); }
@@ -141,8 +141,8 @@ export default {
       const fr = g.add('franklin', 'idoor', { hold: 'clipboard' }), ga = g.add('garden', [-4.2, 0, 0.8, k.N]);
       await g.cut(async () => {
         k.cam(g, [-9.4, 1.9, -6.4], [-6, 1.1, -3], { fov: 50 });
-        g.sound('door_open'); await k.go(g, { franklin: 'o_stand', garden: [-5.4, 0, -2.2, k.N] });
-        await k.talk(g, ['news.1', 'news.2']);
+        g.sound('door_open'); await k.go(g, { franklin: 'o_stand', garden: [-5.4, 0, -2.2, k.N] }); k.door(g, 'door3', 0);
+        await k.talk(g, ['news.1', 'news.2'], { by: { 'news.2': [[-6.7, 1.3, -0.6], [-6.5, 1.1, -4.4], 22, { blur: 0.4 }] } });
         k.sit(fr, 'o1', 'sit_table'); k.sit(ga, 'o2', 'sit_table'); fr.hold(null); k.item(g, 'board', 'clipboard', [-7.1, 0.765, -3.45, 0.3]);
         await k.talk(g, 'news.3'); g.clue('towed');
         ga.hold('paper'); await k.talk(g, 'news.4'); ga.hold(null);
@@ -190,7 +190,7 @@ export default {
       k.open(g, 'caper');
       await g.cut(async () => {
         await k.establish(g, [11.5, 2.4, -0.8], [6, 1.2, -9], [9, 2.0, -1.5], { sec: 2.5 });
-        await k.talk(g, ['demo.1', 'demo.2']);
+        await k.talk(g, ['demo.1', 'demo.2'], { with: { stu: f.fr }, shots: ['medium', 'medium'] });
         await f.ga.walk('close', { speed: 2.5 }); await k.talk(g, 'demo.3');
         await zap(g, f.ga, f.stu); cheer(g, f);
         await k.talk(g, 'zapped');
@@ -212,7 +212,7 @@ export default {
       k.open(g, 'caper');
       g.photo('mugshot', 'photo2');
       await g.cut(() => k.talk(g, 'alan.1'));
-      k.roam(g, { at: [4.2, 1.7, -6.5], fov: 52 });
+      k.roam(g, { at: [7.8, 1.7, -8.0], fov: 52 });
       await g.reach('front', { text: 'Step up to the whiteboard', r: 1 });
       await k.talk(g, 'alan.2');
       f.alan.place('front'); f.alan.turn(f.fr, true);

@@ -1,0 +1,72 @@
+# 3 | Too Lazy to Fail | Old Earth · the twentieth century
+@about Tell Ira about David Lamb, who dodged hard work all the way from a mule plow to an admiral's pension.
+@narr laz
+@kind tale
+
+## Behind the mule | set=hills mood=golden music=tale me=dave
+@cast dave a
+@do cam wide
+ira calm: I spent the morning abolishing three departments. Governing is exhausting.
+N wry: Every real invention, Ira, comes from somebody too lazy to do it the hard way. Let me tell you about David Lamb.
+= Affairs of state | Ira spends half his time pruning officials who enjoy ruling too much. What alarms him most about Secundus is that nobody there seems discontented at all.
+N story: Dave grew up in hill country so remote the sun arrived late. He hated plowing.
+dave weary: {sigh} There has got to be a job where a fella sits down.
+>play rite kind=hold skin=plow n=2 goal="Hold the plow straight for one last furrow"
+@0.2 dave gruff: Giddap, mule. One of us is quitting, and it ain't you.
+<
+N story: So Dave joined the Navy. The wet kind, with ships that float.
+
+## The easy way through | set=academy mood=summer music=tale me=dave
+@cast officer b
+N story: The Navy had a school that paid young men to read books. Dave figured that was heaven with a uniform on.
+N wry: He was short a few years of schooling, so he hid in a barracks for six weeks and read the whole lot.
+= Six weeks of school | Sent to a preparatory course, David Lamb arrived early, was told to keep out of sight, and taught himself four years of high school. By the time classes began he was tutoring geometry.
+>parley with=officer temper=brass need=2 goal="Get past the upperclassman without standing out"
+! officer angry: Wipe that look off your face, mister!
+? officer cross: Mister Lamb! How many seconds until graduation?
++ bluff | calm[rattling it off without effort]: Eight million, six hundred thousand, sir. Give or take. | officer shock: How on earth did you do that?
+- plain | weary: I couldn't rightly say, sir.
+- quip | joke: Too many, sir.
+? officer cross: Think you're a genius? Memorize the logarithm tables!
++ deal | warm: Twenty a day suit you, sir? | officer gruff: Hmph. Get started.
+- dodge | tense: My memory's awful, sir.
+- quip | joke: Only if you go first, sir.
+? officer sly: You're a big fellow. How about football?
++ dodge | sly: I'd love to, sir, but I'm already on the fencing squad. | officer gruff: Fencing. Of course you are.
+- plain | warm: Sure, sir. Sign me up.
+- mum | (Look at your boots.)
+<
+= The decimal clock | Dave worked out the seconds to graduation in advance and converted the day into round thousands. Everyone took him for a lightning calculator. He never corrected them.
+N wry: Football breaks bones. A fencing foil has a button on the end. Dave chose the foil.
+>play duel n=1 foe=fencer gear=foil sport=1 goal="Win the fencing bout"
+@0.1 N wry: He only meant to stay out of trouble.
+@0.6 N proud: Trouble was, he turned out to be good at it.
+<
+= Low profile | Dave finished his first term in the middle of the class and climbed only when the marks counted most. He let it be known he wanted no command, and was made regimental adjutant, the one cadet officer who walks to class alone.
+
+## Wings of cloth and wire | set=airfield mood=summer music=space me=dave
+@cast officer b
+N story: After graduation came night watches on a battleship. Standing up. So Dave volunteered to fly.
+N wry: Those airplanes were varnished cloth stretched over sticks, with the pilot sitting out in the wind.
+officer proud: You've got the touch, Lamb. Take her up!
+>play fly course=skies len=900 goal="Fly the training circuit over the bay"
+@0.1 dave joy: Well, I'll be. A job you do sitting down, with a view.
+@0.5 N story: Some folks are born to fly. Dave took to it like a duck to a pond.
+@0.8 officer proud: I'm putting you in for fighters!
+<
+>play rite kind=weave skin=signal n=3 goal="Follow the signal officer's flags onto the carrier deck"
+@0.1 N tense: Landing on a carrier meant trusting another man's flags instead of your own eyes. Dave hated that.
+@0.6 officer urgent: Watch my flags! Cut!
+<
+officer cross: What's this? You're asking for patrol boats? You're a fighter pilot!
+dave calm: I'd like to learn the big ones, sir.
+N wry: The big flying boats had bunks, a stove, and somebody else to take the controls.
+
+## Paid not to plow | set=hills mood=golden music=hearth me=dave v=hammock
+@cast dave hammock lounge
+N story: Dave came out of the war with a medal, dreamed up an automatic pilot, and retired.
+N joke: Then he bought a farm back in those same hills, and the government paid him not to grow anything on it.
+ira shock: Paid him not to farm? I don't believe it.
+N wry: Look it up. Dave strung a hammock between two trees and took off his shoes for good.
+dave warm: {sigh} Now this is what I call progress.
+= The lazy man's legacy | Every job David Lamb held, he simplified. His successors usually made three times as much work of it again. Whether Dave existed, the Archives cannot say.

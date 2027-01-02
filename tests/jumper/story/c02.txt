@@ -1,0 +1,101 @@
+# 2 | Next! | Part One · Beginnings
+@about New York has no place for a runaway without papers.
+
+## A room in Brooklyn | set=hotel look=day music=city at=lobby
+@cast clerk desk
+N think: When I was twelve, Mom and I spent a week in New York. Museums, Chinatown, the subway all the way to Coney Island.
+N sad: My parents fought every night of that trip. Two days after we got home, Mom was gone.
+N resolve: New York seemed like a good place to start over. Or to hide.
+davy nervous (trying to sound older): I'd like a room.
+clerk scorn (peering over his glasses): You're too young. Runaway, I bet.
+@do sfx cash
+clerk flat: Forty-eight a night, five for the key. Bathroom's down the hall. And no noise after ten.
+davy shy (flustered): I won't make a sound.
+>go at=room | Carry your bag up to the room
+@0.5 N wry: Six flights of stairs. The cab driver swore by this place.
+<
+N wry: Peeling wallpaper, a view of a brick wall, and a steel door with a brand new lock. Good enough.
+
+## No papers | set=street look=overcast music=city at=start
+@cast boss1 job1
+>use at=job1 | Ask about a job
+<
+boss1 flat: No diploma, no job. I don't care how bright you are. Next!
+@cast boss2 job2
+>use at=job2 | Try the next place
+<
+boss2 warm (brisk, then impatient): Sure, we hire kids. Just give me your Social Security number. You don't have one? Where are you from, Mars? Next!
+@cast office job3
+>use at=job3 | Apply for the number
+<
+office flat: I'll need your birth certificate. No exceptions. Next!
+@cast office2 job4
+>use at=job4 | Ask about the equivalency exam
+<
+office2 stern: Under eighteen, you need a parent's permission. Come back with your mother or father. Next!
+N bitter: Every door needed a key that was behind some other door.
+>go at=corner | Head back to the hotel
+@0.6 N weary: By late afternoon the sky was the same gray as my mood.
+<
+@cast thug corner2
+thug sly: Hey, kid. Spare some change?
+N kind: I remembered what it felt like when people walked past me. I reached into my pocket.
+@do sfx hit
+@do fade
+@do pose lie
+@do hide thug
+N weary (groggy, in pain): I woke up on the sidewalk. My head was pounding, and my money was gone.
+@cast woman near
+woman surprise (alarmed and concerned): Oh my God! Are you all right? Stay there, I'm calling for help!
+@do leave woman
+N tense: Help meant police. Police meant my father.
+>recall to=hotel | Jump somewhere safe
+<
+
+## The bathroom down the hall | set=hotel look=night music=tense at=bath
+N weary: Around midnight I cleaned myself up in the bathroom down the hall.
+@cast bruiser bathdoor
+@do sfx knock
+bruiser angry (pounding on the door): Hurry it up in there!
+davy cross: There are other bathrooms. Use one of those!
+bruiser menace: Open this door, or I'm coming through it.
+>recall to=room | Slip out without opening the door
+<
+N tense: Through the crack of my door I saw him pull a knife. I was scared. But mostly I was furious.
+>recall to=bath | Go back in
+<
+>use at=bucket | Fill the bucket and balance it over the door
+<
+>use at=lock | Unlock the door
+<
+>recall to=room | Get out
+<
+@do sfx splash
+@do pose bruiser lie
+N joke (stifling a laugh): He hit the floor like a sack of wet laundry. For the first time in days, I smiled.
+
+## The word | set=hotel look=night music=mystery at=room
+N think: So what was I? Dreaming in a hospital bed? Losing my mind? Or was it real?
+davy awe (saying it aloud for the first time): Teleportation.
+N curious: Did Mom leave that way? And then a worse thought.
+N fear: What if Dad could do it too?
+N wry: No. I'd watched him stagger half a mile for beer. He'd have used it.
+>recall to=yard | Jump to the oak in the backyard
+<
+
+## The oak | set=house look=night music=tense at=oak
+N wry: The lawn still needed mowing. I bet that drove him crazy. His car was gone.
+>gather items=medicine,food | Collect first aid and something to eat
+@0.5 N think: I left the kitchen exactly as messy as I found it.
+<
+@do sfx car
+N fear: Tires in the driveway. That old, familiar dread.
+>recall to=oak | Get back behind the oak
+<
+@cast dad backdoor
+dad cold (calling quietly into the dark): Davy? Are you out there?
+>hold kind=still | Stay perfectly still
+<
+@do hide dad
+N hope (exhaling): He went back inside. I took my sandwiches to the library and ate them in Periodicals.
+N resolve: My head hurt and I was exhausted. Sleep was the last thing on my mind. It was time to find out what I could do.

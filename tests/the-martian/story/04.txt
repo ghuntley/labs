@@ -1,0 +1,198 @@
+# 8 | The Watney Report | Houston | Earth
+= NASA scrambles to build a supply probe in half the usual time while Watney drives off in an unexpected direction.
+
+## talk cnn | On the air | set=press look=studio pov=venkat cast=cathy
+> Cathy Warner hosts a daily half hour devoted to one man on Mars.
+L 80 cathy | Dr. Kapoor, is Mark Watney the most watched man in the solar system?
+L 80 venkat | By NASA, certainly. All twelve of our orbiters and both of ESA's image him every few minutes.
+L 81 cathy | He's modified a rover. Is he heading for Ares 4?
+? 81 The audience wants to know what NASA hopes he does.
++ We hope he stays put. The drive is terribly dangerous, and JPL is studying a lander that can hop. | cathy | I understood that idea was rejected.
+- Yes, and we encourage him to leave immediately. | narr | Annie will have words. That is the opposite of the plan.
+L 81 venkat | The first proposal was. They're working on something safer.
+? 82 Is three and a half years enough to modify and test a lander?
++ We built a lunar lander from scratch in seven years. | cathy | Fair point. And his odds?
+- Absolutely guaranteed. | narr | Never promise that on live television.
+L 82 venkat | I couldn't say. We'll do everything we can to bring him home alive.
+
+## talk meeting | The big leagues | set=office look=meet pov=mindy cast=venkat,teddy,annie,bruce,mitch
+> Mindy Park has been summoned to a room full of directors.
+L 83 annie | Don't say "alive" on air. It reminds people of the alternative.
+L 83 mitch | Who's this?
+L 83 venkat | Mindy Park from SatCon. She worked out that he was alive, and now she runs his coverage. Be nice, Mitch.
+L 83 mitch | Huh. Sorry, Mindy.
+L 84 teddy | Does the public know about the RTG?
+L 84 annie | The pictures are public. Our analysis isn't. Nobody's caught on.
+L 84 bruce | Forget a bigger engine. Make the heat shield and outer hull detachable, drop them after landing, and hop light.
+L 84 teddy | Miss Park. Longest gap in our coverage?
+? 85 Answer the administrator.
++ Seventeen minutes, once every forty-one hours. | teddy | Prompt. I like that. Cut it to four. You have full authority over the orbits.
+- I'd have to look that up. | narr | You know this number by heart.
+- About an hour a day. | narr | That isn't what the orbits say.
+L 85 mitch | How long do we hide this from my crew? Morale is my call.
+L 85 teddy | When we have a real rescue plan, we tell them. They need hope along with the news.
+N 82 The room | JPL director Bruce Ng, in from Pasadena and exhausted. Flight director Mitch Henderson with Mission Control murmuring in one ear.
+N 84 Heat, probably | Venkat guesses the RTG warms the rover. Harmless while sealed; fatal if the pellets inside break.
+
+## calc supply | Three months | set=office look=meet pov=venkat cast=teddy,bruce
+> Watney has an estimated 350 days of food. A probe normally takes six months to build. Find a schedule and a booster that arrive in time.
+V build | Build time | 2..6/1=6 | months | JPL's pipeline is built for batches, not sprints.
+V booster | Booster | pick none=Choose…:0; wait=Order a new booster:1; small=Smaller spare rocket:2; delta=Take EagleEye 3's Delta IX:3 | |
+O transit | Transit time | booster==3?9:booster==2?14:booster==1?9:0 | months
+O arrive | Arrival | (build+(booster==1?8:0)+transit)*30 | days
+G 86 booster==3 | Secure a booster with enough energy now
+G 86 arrive<=360 | Arrive within twelve months, at the edge of his rations
+G 86 build>=3 | JPL can't do it in under three months
+S build=3 booster=3
+E 87 Three months to build, nine to fly, on a rocket borrowed from a Saturn probe. Teddy will find the overtime money.
+N 86 Four good years | The Hab itself should last, with someone aboard to fix it. Food is the wall.
+N 87 Emergency funding | Late-night coffee and letters to congressmen. For once every department is pulling the same way.
+
+## talk moving | He's on the move | set=office look=night pov=mindy cast=venkat
+> Mindy knocks after hours, in sweats.
+L 88 mindy | Two hours out, a short EVA, two more hours. Seventy-six kilometres from the Hab.
+L 88 venkat | He can't reach Ares 4 like that. No oxygenator, no reclaimer.
+? 88 What detail offers hope?
++ He went south-southwest. Schiaparelli is southeast. | venkat | Then maybe he isn't going there. Get some sleep.
+- He's driving in circles. | venkat | Seventy-six kilometres in a straight line isn't a circle.
+N 89 Collector's item | Twenty thousand memorial stamps were printed before he turned up alive. The Postal Service has never recalled a living person's stamp.
+N 89 The psychologist's view | Dr. Irene Shields describes a cheerful problem solver who jokes harder under stress, chosen partly to hold a crew together.
+N 90 The darker reading | She warns that someone who has lost hope might seek the radio only to say goodbye. The studio cuts to commercial.
+N 91 Green ribbons | Bruce plans to drop bright ribbons printed with a call to switch on the radio, then broadcast on suit and rover frequencies.
+
+## scan track | Follow the track | set=satcon look=day pov=venkat img=region line=1
+> 156 km out and still dead straight. Mark the Hab, mark his position, and extend the line across the gift-shop poster.
+F 92 0.449,0.154 | Hab: 31.2°N, 28.5°W | An X in pen on the break-room map.
+F 92 0.406,0.274 | Rover: 28.9°N, 29.6°W | A second X. A borrowed notebook serves as a ruler.
+F 93 0.266,0.784 | Where the line lands | The yellow dot marking Carl Sagan Memorial Station.
+E 94 Pathfinder, silent since 1997, with Sojourner beside it. Venkat calls Bruce: round up everyone who ever worked that mission.
+N 93 A new poster | The technician objects. Venkat promises to replace it. Digital maps can't be drawn on.
+N 94 Sneaky and brilliant | For the first time in weeks, Venkat is grinning.
+
+# 9 | The Road to Pathfinder | Sol 79–83 | Mars
+= Eight days into the desert, navigating by a moon, Watney reaches a lander that has been silent for decades.
+
+## drive lewis | Sirius 4, outbound | set=trail look=dawn sol=79 pov=watney km=240 len=900 route=out biome=valley nav=phobos swap=1
+> No beacon beyond 40 km and no magnetic field. Steer by Phobos, which crosses the sky from west to east.
+W 98 Lewis Valley | A rise on your western side. Follow its foot. Named for the commander, who'd adore the geology.
+W 98 Open plain | The valley widens and the landmarks vanish. Trust Phobos again.
+W 98 Lighthouse crater | An unnamed five-kilometre crater. To you it's the Lighthouse of Alexandria.
+W 98 Hamelin rim | Leaving Acidalia behind for the ejecta-strewn floor of Ares Vallis.
+E 98 Camp, 22 km short of Pathfinder. The next stretch is boulder country.
+N 95 Morning on the road | Check gases, eat, ration the toothbrush water. Every drop of waste is saved for the reclaimer and the farm.
+N 96 Thermostat by tape | Cutoffs and a T-shirt beside the RTG. Peel insulation off when hot, tape it on when cold.
+N 96 Homesick for the Hab | Twelve idle hours a day inside a space the size of a van, puzzling over how to haul life support 3,200 km.
+N 97 Why here | The Hab sits in an ancient river delta, ideal for geology and useless for navigation. A compass is pointless on Mars.
+N 97 King of Mars | Officially it's Carl Sagan Memorial Station. You'll call it what you like.
+
+## field first | First footprints | set=trail look=dusk sol=81 pov=watney biome=rocky start=rover o2=200
+> Panels out, you take a short walk rather than crawl straight back inside. Keep the rover in sight.
+T 99 go ridge | Climb a low rise | The first person ever to stand here.
+T 99 look rock | Nudge a stone | Unmoved for a million years, until now.
+T 99 go far | Walk to the edge of sight | Seventeenth human on Mars. First to be alone on a whole planet.
+T 100 go rover | Head back | Whoever reads the log is company of a sort. Tomorrow, another first: recovering a Mars probe.
+N 99 Mars numbers | Tattoos of each astronaut's place in line. Johanssen, who endured centrifuges and survival drills, balked at the needle for her 15.
+N 99 Five minutes | You would trade anything for five minutes of conversation with anybody about anything.
+
+## drive approach | Twin Peaks | set=trail look=day sol=82 pov=watney km=22 len=600 route=out biome=rocky goal=pathfinder
+> Dodge the larger boulders. Aim between the two small hills on the horizon.
+W 99 Ejecta field | Rocks too big to straddle. Spare the suspension.
+W 100 Twin Peaks | Two hills less than a kilometre beyond the landing site.
+W 100 Carl Sagan Memorial Station | There it is, half buried, exactly where it should be.
+E 100 You scramble out and hurry over.
+
+## field recover | Recovering Pathfinder | set=trail look=day sol=82 pov=watney biome=ares start=rover o2=320
+> The lander is a tetrahedron that came down wrapped in airbags. Take the central probe and the little rover.
+T 100 dig site | Dig out the lander | Careful work exposes most of the folded craft.
+T 100 find site2*1 | Locate Sojourner | Only two metres away. It probably circled the lander after contact was lost, waiting for orders.
+T 101 haul site2>rover*1 | Stow Sojourner in the cabin | Small, light, and through the airlock with ease.
+T 101 fix site | Pop the three side petals with a crowbar | JPL builds light. The hinges give at once.
+T 101 haul site>far*1 | Tow a petal clear with braided canvas rope | Like pulling a stump. Now there's room to dig.
+T 101 cut site | Cut away the sand-filled airbags | An hour later the central panel is free.
+T 102 haul site>rover*1 | Drag the probe to the rover | About 200 kg. Lifting it in a suit is out of the question.
+N 102 Six useful wheels | You can hold notes up to the lander's camera. For replies you imagine letters painted on Sojourner's wheels. Its crust of dust spared it decades of sun.
+
+## calc ramp | An Egyptian solution | set=trail look=day sol=83 pov=watney biome=ares at=rover
+> The roof is 2 m up. Build a rock ramp no steeper than the 30° you tested, without hauling more rock than needed.
+V ang | Ramp angle | 10..45/5=45 | ° |
+O len | Ramp length | round(20/sind(ang))/10 | m
+O vol | Rock to pile | round(10*(2*2/tand(ang))/2)/10 | m³
+G 103 ang<=30 | Safe enough to drag the probe
+G 103 ang>=30 | Don't move extra tonnes of rock
+S ang=30
+E 103 Thirty degrees, four metres of ramp. Ares Vallis has no shortage of rocks.
+
+## field ramp2 | Up the ramp | set=trail look=day sol=83 pov=watney biome=ares start=rover o2=300 st=+ramp
+> Hours of piling stone in a 20 kg suit.
+T 103 haul rock>rover*3 | Pile rocks against the rover | You nudge up your oxygen mix to keep going. Don't make it a habit.
+T 104 work rover | Stamp the ramp firm and drag the lander up | It slides up beautifully. Lash it down and stack every panel in one tall pile.
+T 104 dig rover | Tear the ramp back down | Driving off would drop those rocks onto your wheels. An hour of careless demolition.
+X -ramp,+cargo
+E 104 Tomorrow you head home with a 200 kg broken radio.
+
+# 10 | Signal Acquired | Sol 90–96 | Mars
+= Home again, Watney performs surgery on two 1990s robots and waits for an antenna to move.
+
+## drive home | North by Phobos | set=trail look=day sol=90 pov=watney km=200 len=850 route=out biome=plain nav=phobos goal=hab swap=1
+> Your outbound tracks held through Lewis Valley. On the plain, sixteen days of weather erased them. Get within 40 km of the beacon.
+W 105 Out of Lewis Valley | You wish you'd built cairns. Then you remember the ramp.
+W 105 Sample stop | A bag of soil and rock at every halt. Geologists will be grateful.
+W 106 Two seconds of beacon | A flicker from a hundred kilometres out, then nothing.
+W 106 24,718 metres | Solid lock. You could walk from here.
+E 107 Home tomorrow.
+N 106 An astronaut again | Collecting samples feels like the job you came to do.
+N 106 Expert review | A bionic hero fights a Venus probe that landed on Earth by mistake. Flawless science. Pathfinder hasn't attacked yet.
+N 107 Missing Beck | Your back aches for the crew doctor, lecture included. Three days crammed in the MAV simulator for a missed-orbit drill now sounds wonderful.
+
+## field homecoming | Home sweet home | set=hab look=humid sol=94 pov=watney start=lock1
+> Twenty-two sols in the rover. Run a lap first if you like.
+T 107 go center | Run a lap of the Hab, arms waving | Magnificent.
+T 107 work oxygenator | Restart oxygenator and regulator | CO2 to spare. The plants kept breathing without you.
+T 108 look farm2 | Inspect the crop | Healthy throughout.
+T 108 work reclaimer | Empty the waste containers | Manure to the pile, the rest to the reclaimer.
+T 108 work console | Full systems check | Three weeks of humidity could have hurt the electronics. It didn't.
+X -humid
+
+## field unload | Unloading | set=base look=day sol=94 pov=watney start=airlock1 o2=300
+> Put the panels back on the grid and get the lander down.
+T 108 haul rover2>solar*2 | Return the panels to the array | Wired back into the Hab grid.
+T 108 haul mav>rover2*1 | Fetch a strut from the MAV stage | Leaned on the hull and dug in at the foot: an instant ramp. You should have packed one.
+T 108 haul rover2>bench*1 | Slide Pathfinder down to its work site | It stays outside. The Hab canvas blocks the very radio waves you need.
+T 109 go rover2 | Return the RTG to its grave | Same hole, four kilometres out. Then a real cot.
+X -cargo,-rovermod,+pf
+
+## build sojourner | Sojourner on the bench | set=hab look=day sol=95 pov=watney at=lab st=+soj
+> Start with the little rover.
+B 109 Pry the access panel | Look inside | Dust everywhere, nothing obviously broken.
+B 109 Read the battery label | Identify the cell | Non-rechargeable lithium thionyl chloride, deduced from subtle clues such as the printing on the case.
+B 109 Clean the solar cells | Restore its power source | Decades of grime wiped away.
+B 109 Aim a desk lamp | Give it light | The battery is long dead, but Sojourner may run straight off its panels.
+D Jump-start at 28 volts | That would finish it off.
+
+## calc revive | Waking the lander | set=base look=dusk sol=95 pov=watney at=bench
+> Most landers die when a tired battery lets the electronics freeze. It's −63°C. Replace the dead cell and warm the core gently.
+V volt | Supply voltage | 0..28/0.5=28 | V | The label on the old 40 Ah silver-zinc cell.
+V heat | Heat source | pick none=None:0; direct=Wire into its own heaters:1; cabin=Rover 1 cabin heater:2; rtg=Fetch the RTG:3 | |
+V hrs | Hours of warming | 0..12/1=0 | h | A cabin heater struggles in thin air.
+O temp | Internal temperature | heat==2?min(-20,-63+hrs*4):heat==3?90:-63 | °C
+G 110 volt==1.5 | Match the battery's rated voltage
+G 111 heat==2 | Warm it without gambling on unknown wiring
+G 113 temp>=-40 | Bring electronics above −40°C
+S volt=1.5 heat=2 hrs=8
+E 111 A voltage controller on a spare line, and Rover 1's heater sitting where the battery was. Now wait.
+N 110 Bench from scrap | MDV leftovers make a table and ramp so you can work at waist height.
+N 110 Usual suspect | Dust, winter and a fading battery. You hope that's all that killed Pathfinder.
+N 111 Stripped rover | Poor Rover 1 looks parked in a rough neighbourhood.
+
+## build boot | Boot sequence | set=base look=dawn sol=96 pov=watney at=bench
+> The high-gain antenna hasn't moved. Inside the casing, though, something stirs. Step through the lander's wake-up.
+B 113 Power restored | Detect supply | Clock lost after decades without power. Proceeding.
+B 113 Load operating system | Boot | Vintage flight software loads into memory.
+B 113 Hardware check | Poll the subsystems | Imager, both antennas: OK. Weather sensors and all three solar panels: dead.
+B 113 Broadcast status | Call out | Transmitting on a frequency nobody has used in a generation.
+B 113 Listen | Wait for telemetry | Listening. Listening. Listening…
+B 113 Signal acquired | Lock on | Someone is answering.
+D Deploy rover ramp | Nonfunctional. Also, removed with a crowbar.
+X +pflive
+N 111 Who's listening | You pin your hopes on the Deep Space Network or SETI catching a stray blip. A moving high-gain antenna will be your proof.
+N 112 Reasons for delay | Slow warming, and Earth was below the horizon all night. Sojourner sits silent under its lamp.

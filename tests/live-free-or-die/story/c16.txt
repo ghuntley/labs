@@ -1,0 +1,58 @@
+# 16 | The Tub | Two weeks, a borrowed cockpit and a lot of rivets. | 2
+
+== tank | The Tank
+set warroom
+music dread
+18.13 ty:cold | My mirrors alone can't kill that cruiser. So, one question. Can your fighter's gun break their shields?
+18.13 afgen:angry | That's classified!
+18.13 chair:command | Answer him.
+18.13 afgen:annoy | Maybe! It's a gravity vortex. Doctor Givens found it by accident.
+18.13 ty:wry | With her hair.
+18.13 chair:solemn | We think they built the plague from medical scans. Yours, most likely.
+18.13 ty:grief/quietly | Then this is on me.
+*18.13 ty:resolve | Astro and I are the only trained pilots you've got. Recall him. I'll fly the other seat.
+18.13 gen:joy | Marine aviation leads the way!
+
+== build | Necessity
+set works
+music build
+18.14 gnad:shock | A two-seat cockpit takes six months!
+18.14 ty:angry | We have two weeks!
+18.14 ty:think/sudden idea | Get me an old Blackbird. And some crowbars.
+18.15 athel:cold | I may not assist with weapons.
+18.15 ty:sly | It's a civilian test craft. I just need it to fly.
+18.15 athel:wry | Glatun law is complex enough that almost any argument passes some test.
+
+play refit | Build The Tub
+@start 18.16 yanes:plead | We spent two years on that airframe! You can't just saw it open!
+@half 18.17 ty:brisk | Glue the chips together. More processors beat bad hardware.
+@late 18.18 gnad:shock | Rivets?
+@win ty:wry | Athelkau wouldn't fly in it. But it should fly.
+end
+
+18.18 gnad:grief | Nearly two hundred million dead already.
+18.18 ty:grief/flat and quiet | My mother died yesterday. You do the ugly job in front of you.
+18.19 ty:nervous | How come you get a spacesuit?
+18.19 astro:wry | So let's not spring a leak.
+18.19 ty:annoy | Stop pulling! I hereby christen this crate The Tub.
+18.19 astro:command | Fine. I lead. Straight up, slowly.
+
+== launch | Early
+set gate
+music battle
+! alarm
+18.20 chair:urgent | Horvath ship through the gate!
+18.20 ty:fear | They're firing already.
+18.20 chair:command | Get off the ground. Now!
+18.21 bell:tense | Fourteen impactors. Tell Ty it was fun.
+18.21 driver:command | Pass control down the chain. Somebody stays on those mirrors.
+18.22 secdef:weary | Three hours to impact. Anyone for cards?
+
+play sync | Fly in sync to the Moon
+@start 18.23 astro:annoy | Quit trying to lead!
+@start ty:think | It's like dancing. What music do you like?
+@start astro:smug | Heavy metal.
+@half ty:pain/crushed by g-forces | Seven gravities and no cushioning!
+@late 18.24 ty:think | Their shield specs are copied from a Glatun destroyer. They're bluffing.
+@win astro:command | Coming out of the sun. You've got the gun.
+end

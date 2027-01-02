@@ -1,0 +1,229 @@
+# 5 | Memories | Kendy remembers the day Discipline found the ring.
+
+@ signal | Track the CARM's main drive
+kendy:tense | The main drive, burning for hours, pushing something enormous. Have they forgotten me entirely?
+> n:tell | Kendy had cut away much of his own memory. What remained was as sharp as the day it happened.
+
+@ arrive | Approach the T3 system
+levoy:think/crisp lecture | An ancient neutron star, twenty kilometers wide. That is why our telescopes missed it.
+goldblatt:angry/outraged and excited | Prikazyvat, Kendy! Oxygen and water in that spectrum. Did the State send a seeder before us?
+kendy:calm | Life arose on its own once before, Sam.
+goldblatt:urgent | Then slow this ship down!
+> kendy:cold | Dangerous. I recommend against it.
+
+@ ring | Bring the Smoke Ring into view
+dalton:wonder/softly | It's like a Christmas wreath.
+goldblatt:joy/triumphant crowing | There's a planet in there! Record it, Kendy. Goldblatt's World!
+kendy:firm | We carry fuel to stop only once. We will need it to reach Earth.
+quinn:think | There's water in that ring. We could refuel.
+> dalton:firm/quiet defiance | Isn't this why we came? The strangeness of it all? If we pass this by, we may as well have stayed home.
+
+@ survey | Fly a CARM survey through the young ring
+levoy:think | A gas giant, captured after the supernova. For a billion years its air has bled into orbit around the neutron star.
+quinn:dry | In another ten million years it'll be too thin to breathe. Enjoy it while it lasts.
+n:wonder | The first scouts reported air that tasted sweet, and life in every direction.
+> dalton:urgent | This ship is wearing out. Out there is air, water, soil. We have to get out of this box.
+
+@ gap | Search the damaged records
+kendy:sly | Twenty crew, to start humanity again should Earth ever fall. That was the mission they were never told.
+kendy:confused/troubled | They took eight craft and stripped the gardens. Why can't I remember how? Did I let them?
+> n:dread | The drive flame died. Beneath Discipline, the ring glowed on, and kept its secret.
+
+? lore1 | A gas torus | levoy:think | Gas escaping a small world can stay bound to the larger one it circles. The thickest band of that torus is the Smoke Ring.
+? lore2 | The crew | n:tell | Twelve citizens and eight corpsicles, the recorded minds of the honored dead, given new bodies and no rights.
+
+# 6 | Middle Ground | Near the middle of the tree, the Triune Squad is on patrol.
+
+@ tend | As Minya, burn out the old-man's-hair
+smitta:warm | I love it up here. You can see the whole ring at once.
+n:tell | Minya of the Triune Squad had run as far from home as a person could. Halfway between two skies, she had almost found peace.
+> minya:tense | Movement. Outward and to windward. Triune.
+
+@ triune | Drive off the triune family with fire arrows
+smitta:firm | Tether your arrows and tip them with burning fungus. They're smarter than swordbirds.
+sal:shout | Here they come! It's splitting in three!
+smitta:urgent | Kill one and we fight all three. Aim for the big one!
+> smitta:proud | See? One arrow stopped short of their young, and they understand perfectly.
+> sal:cross | Where's Thanya with that water? I'm going to look.
+
+@ drift | Seventy days out, drift up toward the median
+n:hope | For Clave's expedition the tide had dwindled to a whisper. Merril had never moved so freely in her life.
+merril:joy | Look at the size of that fan fungus! Like a white hand against the sky!
+clave:tense | Hold on. This mark's been tended.
+> grad:fear | There's no stroke through the D. This isn't Quinn territory.
+
+@ jiovan | Tend the cookfire with Jiovan
+gavving:curious | Jiovan, why were you hunting alone that day?
+jiovan:weary | Because I was cruel to my apprentices, and they stopped sending me good ones.
+jiovan:dry | The day Glory freed the turkeys, I was under the branch. Caught three. Thought it was the funniest thing I'd ever seen.
+jiovan:dread | Then a triune came for the feast. It took a turkey on my mooring line, with my leg in the loop.
+> jiovan:sad/quietly | It spat the bird back up, and I climbed that line home. Don't tell Harp. I don't want to be famous that way.
+
+@ vote | Hear the vote
+grad:urgent | We all came from the far tuft once. Dalton-Quinn tribe. Our founders left after some quarrel.
+alfin:angry | They threw us out! For all we know we're still at war!
+clave:firm | Or they know how to grow food and find water. I want to meet them.
+merril:weary | Back. But we take that giant mushroom with us.
+glory:sad | Back. I miss the taste of foliage.
+> clave:grand/seamlessly changing course | Then it's settled. We take the fan, and we go home heroes!
+
+@ doubt | Meanwhile, above
+minya:shy | Smitta, I've been wondering if I belong in the Squad.
+smitta:tense | Don't say that to Sal. Nobody leaves the Triune Squad. We do the dying so the tribe will have us.
+> sal:shout/joyful battle cry | Invaders!
+
+? lore1 | The dark tuft | minya:think | From here our home is a smudge one way, and the Dark Tuft a black shadow the other. We were told nothing lived there.
+? lore2 | Fire without tide | n:think | With no tide, smoke never rises. A sheltered fire chokes itself, and boiling water bursts into scalding foam.
+
+# 7 | The Checker's Hand | Two tribes meet, and the world ends.
+
+@ stalk | As Minya, stalk the intruders through the bark
+thanya:tense | Six of them at the mark, in dark clothes. Maybe from the Dark Tuft.
+sal:sly/relishing it | Exiles. Their ancestors murdered a Chairman. I've waited my whole life for a real enemy.
+thanya:firm | Slowly. I'd like one alive for questions.
+> denisse:cold | They've reached the Checker's Hand.
+
+@ chop | As Gavving, cut down the giant fungus
+jiovan:joke | How do we even get this through the tuft?
+clave:joke | We don't. We bring the tribe to the mushroom.
+merril:firm | Tear the red fringe off first.
+> gavving:urgent | Fire! There's a fire up the trunk! And something's shooting at us!
+
+@ battle | Fight off the Triune Squad
+minya:angry | They're killing the Checker's Hand!
+sal:shout | Go for Gold!
+clave:shout | Scatter! Get to cover!
+> n:dread | Jiovan fell in the first volley. Gavving, fighting for his life, brought down Smitta and then Sal.
+
+@ quake | Hold your ground as the tree shudders
+thanya:urgent | The fire will cut us off! Get past it, now!
+minya:angry | He killed them both. I want Sal's bow!
+> merril:shout | Not today!
+> n:tense | Merril rose out of the bark and dropped her with one punch.
+
+@ jump | Grab the meat and jump clear of the tree
+grad:shout/panicked, shrill | Clave! Everyone has to jump! The tree is coming apart!
+clave:confused | Coming apart?
+grad:shout | It's how they survive! Jump!
+clave:shout/with total authority | Everybody jump! Away from the tree! Don't tie on!
+> n:grand/apocalyptic awe | With a sound like the sky tearing, the tree broke in two. Both halves fell away, burning, and a handful of small lives were left in empty air.
+
+? lore1 | The Checker's Hand | minya:warm | We found that fan twenty years ago and let it grow. White, with red along the edge like fingernails.
+? lore2 | Sal's bow | n:tell | Sal's bow was springy metal, handed down through the Squad for two hundred years.
+
+# 8 | Quinn Tribe | Adrift in the sky with what is left.
+
+@ escape | Jet clear of the debris
+gavving:pain | {gasp} The pod tore right out of my hands! Seeds all over my face.
+> gavving:wonder/terror turning to awe | Two clouds of fire, going opposite ways. That was my whole world.
+
+@ reach | As the Grad, jet over to Clave
+grad:tense | Spread out to slow the spin. Clave has the spare pods. Why isn't he moving?
+> clave:confused/dazed | What happened?
+
+@ explain | Gather the survivors
+clave:angry/savage, choking | You tell me why. Now!
+grad:fear/talking fast | When a tree drifts too far from the median, insects eat out its heart. It splits. Half falls away and half comes home.
+clave:tense | Which half?
+grad:grief/the realization hitting | Ours was too far in. Mister Chairman, you may call me Scientist. We are Quinn Tribe now.
+> alfin:grief | The children. All of them. Did the old man know?
+> grad:sad | He knew. He was too old to climb.
+
+@ gather | Pull in Jayan, Jinny and Merril
+clave:weary/steadying himself | Good work, Alfin. Welcome to what's left of Quinn Tribe.
+merril:sad | Glory never let go of the bark. And one of those killers is still alive.
+> clave:urgent | She's heading for Gavving.
+
+@ minya | As Gavving, face the stranger
+minya:plead | Don't cut the line! Let me live! I have water, I have pods!
+gavving:tense | Stay where you are. Why shouldn't you kill me and take the food?
+minya:firm | Here. My sword. My bow. I want to join you. There's no one else.
+gavving:cross | You killed Jiovan over a mushroom.
+minya:cold | Over the Checker's Hand. And for coming back from exile.
+> minya:calm | I am Minya Dalton-Quinn.
+> gavving:shy | Gavving Quinn.
+
+@ recruit | Rejoin the others
+alfin:angry | She tried to kill every one of us!
+clave:dry | A tribe of seven is a joke. I'm recruiting. Unless you've learned to like falling.
+> alfin:weary | {sigh} Bring her in.
+
+? lore1 | How things move | grad:think | Some plants fire seeds. Some throw out roots to catch whatever passes. Everything here has some way to stay near the thick air.
+
+# 9 | The Raft | Thirst, a stranger, and a sheet of bark.
+
+@ parley | Question Minya
+n:tell | Twenty kilometers off hung a perfect sphere of water, and it was going to pass them by.
+grad:hope | If we reach your tuft, could you get us accepted? Your drought should be ending.
+minya:angry/bursting out | I don't want to go back!
+clave:tense | Did you commit some crime?
+minya:plead | I was about to. Please. Find us any other tree.
+> minya:firm/composing herself | This fungus won't last. We need something solid. That sheet of bark.
+
+@ shoot | Shoot a tethered line to the drifting bark
+minya:cross | Too far. The line drags the arrow down.
+clave:pain | Ow! The string took the skin off my arm.
+minya:firm | Arm straight. Draw to your cheek. I'll throw the slack ahead of you. Now!
+> clave:proud | Well done, Minya. I'll be keeping the bow.
+
+@ raft | Cross to the raft and make it fast
+clave:firm | One side for sleeping, one side for everything else.
+alfin:dry/first words in hours | Let it spin. Stand at the rim and the spin carries the mess away.
+> grad:surprise | That's good thinking, Alfin.
+
+@ watch | Stand watch with Minya
+minya:sad | In the Squad you give up any other life. I asked to leave. At home, that alone could get me killed.
+minya:proud | See this scar? A swordbird's tail.
+gavving:sad | Three of us fought one. Two came back.
+gavving:grief/shaking | Your friends. I didn't hate them. They just came at us.
+minya:tender | I know. You had no choice. Neither did I.
+> gavving:firm | Then you're one of us now. I'll stand up for you.
+
+@ shadow | Watch the sky
+merril:tense | Grad. That mouth out there eats bugs, and we're sitting in a cloud of them.
+> grad:wonder | I know that shape. It's in the cassettes. It has the strangest name.
+
+? lore1 | Dalton-Quinn Tuft | minya:tell | A hundred and seventy-two of us. Twice your number, and hungry too. The Squad was a refuge as much as an army.
+? lore2 | Sizing them up | minya:sly/inner calculation | Merril I want as a friend. Clave I want to need me. And Gavving, who killed two of mine, is the only one I'm not afraid of.
+
+# 10 | The Moby | Hook a ride on an eight-hundred-ton mouth.
+
+@ record | Witness the Grad's first record
+alfin:cross | A few days ago she was trying to kill us!
+jayan:warm | I think it's hopeful.
+grad:solemn/formal recitation | Prikazyvat. Record. Year three seventy. Jeffer, speaking as Scientist. Quinn Tribe numbers eight.
+grad:grief/breaking down | {sob} He knew. Saying it aloud makes it true.
+clave:tender | Take your time. We're not dead. Only thirsty.
+> grad:firm | Minya Dalton-Quinn is a citizen of Quinn Tribe. There. My first act as Scientist.
+
+@ read | Search the cassettes
+clave:menace | If those secrets can keep us alive, share them. If they can't, why are we carrying you?
+grad:firm | Prikazyvat. Find moby.
+grad:think/reading | Seventy meters long. Filters insects. One great eye, one arm with four harpoon fingers. Avoids large creatures.
+clave:confused | Avoids our carms? Fights like some captain? What does any of that mean?
+> gavving:sly/an idea dawning | Maybe we don't want it to go around us.
+
+@ provoke | Sting the moby into charging
+clave:shout | Arrows into it! Make it angry, not scared!
+> alfin:fear | It's turning around! Do we want it this angry?
+
+@ hook | Harpoon the moby's tail and survive its hand
+clave:shout | I want this harpoon in its tail!
+minya:shout | The hand! Cut at the hand!
+> gavving:joy | It's running! And we're going with it!
+
+@ ride | Ride behind the moby
+clave:cross | It was supposed to dive into the pond.
+gavving:shy | It was my idea. Blame me.
+clave:warm | I'm Chairman. The blame's mine. And it was worth trying.
+grad:joy/reciting a childhood rhyme | East takes you out. Out takes you west. West takes you in. In takes you east. Port and starboard bring you back.
+> minya:wonder | Every child learns that. It's pulling us east, so we'll rise outward. Toward that cloud.
+
+@ cloud | Drink from the storm cloud
+merril:urgent | I can smell the water!
+clave:shout | Swing your shirts! Catch all you can!
+> n:joy | In the roaring dark, soaked and half drowned, Quinn Tribe laughed.
+
+@ cut | Cut loose
+clave:shout | Treefodder! Hold on!
+> n:tense | The line parted. Below the cloud waited a jungle, and they were falling straight into it.

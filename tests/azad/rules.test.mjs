@@ -157,3 +157,20 @@ test('stronger minds beat weaker ones', () => {
   }
   assert.ok(won >= 8, `master won ${won}/${N}`);
 });
+
+test('foresight plans in slices, changes nothing while thinking and ignores hidden cards', () => {
+  for (const n of [2, 3]) {
+    const s = E.createGame({ seed: 11, board: 0, players: [...Array(n)].map((_, i) => ({ pr: i, ai: { lv: 4, st: 'turtle' } })) });
+    for (let i = 0; i < n * 2; i++) AI.playTurn(s, { lv: 1 });
+    const before = JSON.stringify(s), it = AI.turn(s, { sliced: 1 });
+    let slices = 0, r; while ((r = it.next()).value !== AI.THOUGHT) { assert.equal(r.value, undefined); slices++; }
+    assert.ok(slices > 5); assert.equal(JSON.stringify(s), before);
+    const other = E.clone(s), foe = (s.cur + 1) % n; other.pl[foe].hand = [C.scorch]; other.rs = 99;
+    assert.deepEqual(AI.plan(s), AI.plan(other));
+    const whole = E.clone(s); AI.playTurn(whole);
+    while (!it.next().done);
+    assert.equal(JSON.stringify(s), JSON.stringify(whole));
+    let k = 0; while (!s.over && k++ < 60) { AI.playTurn(s, s.cur ? { lv: 1 } : { lv: 3 }); sane(s); }
+    assert.ok(s.over);
+  }
+});

@@ -13,7 +13,7 @@ PHRASES = [
     ('Glyptal IV', 'Glyptal Four'), ('Orsha II', 'Orsha Two'),
     ('three letters: K S P.', 'three letters: K, S, P.'), ('KSP', 'K S P'), ('with UV', 'with U V'),
     ('Q-beam', 'cue beam'), ('Dr. ', 'Doctor '), ("'visor", 'visor'), ('per cent', 'percent'),
-    ('Giddy-ap', 'Giddy up'), ('Ex-Minister', 'Ex Minister'), ('You ah looking', 'You are looking'), ("ahn't", "aren't"),
+    ('Giddy-ap', 'Giddy up'), ('Ex-Minister', 'Ex Minister'),
 ]
 # Respelt for the voice only; the listener still expects the ordinary spelling.
 SAY = {

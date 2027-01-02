@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Spaceballs · The Game</title>
+<meta name="description" content="Play the whole of Spaceballs: rescue a runaway princess, jam the radar, comb the desert and duel Dark Helmet. Land every punchline for spacebucks, alone or with a live studio audience.">
+<meta name="theme-color" content="#0a0710">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
+<link rel="stylesheet" href="style.css?v=0f6eee71">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{
+"./js/acts/city/breakout.js":"./js/acts/city/breakout.js?v=ef4f89b0",
+"./js/acts/city/combination.js":"./js/acts/city/combination.js?v=ee7bd869",
+"./js/acts/city/common.js":"./js/acts/city/common.js?v=fad29cdd",
+"./js/acts/city/disguise.js":"./js/acts/city/disguise.js?v=16c38d66",
+"./js/acts/city/dolls.js":"./js/acts/city/dolls.js?v=327ec41a",
+"./js/acts/city/index.js":"./js/acts/city/index.js?v=05c01b65",
+"./js/acts/city/rampage.js":"./js/acts/city/rampage.js?v=52bb5493",
+"./js/acts/city/sets.js":"./js/acts/city/sets.js?v=9d68fdeb",
+"./js/acts/city/view.js":"./js/acts/city/view.js?v=f19e62a7",
+"./js/acts/maid/common.js":"./js/acts/maid/common.js?v=bf01466a",
+"./js/acts/maid/countdown.js":"./js/acts/maid/countdown.js?v=f60d4b66",
+"./js/acts/maid/duel.js":"./js/acts/maid/duel.js?v=90be316b",
+"./js/acts/maid/finale.js":"./js/acts/maid/finale.js?v=8a548595",
+"./js/acts/maid/fortune.js":"./js/acts/maid/fortune.js?v=b756851a",
+"./js/acts/maid/index.js":"./js/acts/maid/index.js?v=fe0df396",
+"./js/acts/maid/infiltrate.js":"./js/acts/maid/infiltrate.js?v=5fbd0a84",
+"./js/acts/maid/metamorphosis.js":"./js/acts/maid/metamorphosis.js?v=674eb2a7",
+"./js/acts/maid/reverse.js":"./js/acts/maid/reverse.js?v=ac637faf",
+"./js/acts/maid/sets.js":"./js/acts/maid/sets.js?v=26092665",
+"./js/acts/maid/special.js":"./js/acts/maid/special.js?v=4c693ebc",
+"./js/acts/maid/view.js":"./js/acts/maid/view.js?v=c5c967da",
+"./js/acts/runaway/arrival.js":"./js/acts/runaway/arrival.js?v=586e0423",
+"./js/acts/runaway/beam.js":"./js/acts/runaway/beam.js?v=bb35454d",
+"./js/acts/runaway/deal.js":"./js/acts/runaway/deal.js?v=302ed08a",
+"./js/acts/runaway/debt.js":"./js/acts/runaway/debt.js?v=05990b80",
+"./js/acts/runaway/gunners.js":"./js/acts/runaway/gunners.js?v=230cfb95",
+"./js/acts/runaway/index.js":"./js/acts/runaway/index.js?v=e5c7ab1d",
+"./js/acts/runaway/jam.js":"./js/acts/runaway/jam.js?v=97235f5e",
+"./js/acts/runaway/ludicrous.js":"./js/acts/runaway/ludicrous.js?v=635b826a",
+"./js/acts/runaway/rescue.js":"./js/acts/runaway/rescue.js?v=f39f2663",
+"./js/acts/runaway/runaway.js":"./js/acts/runaway/runaway.js?v=2b6a83bb",
+"./js/acts/runaway/view.js":"./js/acts/runaway/view.js?v=91820347",
+"./js/acts/vega/campfire.js":"./js/acts/vega/campfire.js?v=2c4794b8",
+"./js/acts/vega/cassette.js":"./js/acts/vega/cassette.js?v=1e1d9067",
+"./js/acts/vega/comb.js":"./js/acts/vega/comb.js?v=592af285",
+"./js/acts/vega/common.js":"./js/acts/vega/common.js?v=6e93dc62",
+"./js/acts/vega/crash.js":"./js/acts/vega/crash.js?v=a4bb2fe1",
+"./js/acts/vega/dinks.js":"./js/acts/vega/dinks.js?v=4eae5e19",
+"./js/acts/vega/index.js":"./js/acts/vega/index.js?v=b1cbd9b0",
+"./js/acts/vega/kidnap.js":"./js/acts/vega/kidnap.js?v=d0eff793",
+"./js/acts/vega/sets.js":"./js/acts/vega/sets.js?v=53450657",
+"./js/acts/vega/temple.js":"./js/acts/vega/temple.js?v=6e991e47",
+"./js/acts/vega/training.js":"./js/acts/vega/training.js?v=630d027d",
+"./js/acts/vega/view.js":"./js/acts/vega/view.js?v=0107ee63",
+"./js/anim/acts.js":"./js/anim/acts.js?v=100eae31",
+"./js/anim/animator.js":"./js/anim/animator.js?v=9fe88730",
+"./js/anim/carry.js":"./js/anim/carry.js?v=38f0cce5",
+"./js/anim/context.js":"./js/anim/context.js?v=526932b7",
+"./js/anim/face.js":"./js/anim/face.js?v=53458a6b",
+"./js/anim/feel.js":"./js/anim/feel.js?v=acee7006",
+"./js/anim/figure.js":"./js/anim/figure.js?v=0df10ff5",
+"./js/anim/gestures.js":"./js/anim/gestures.js?v=cab3d83a",
+"./js/anim/holds.js":"./js/anim/holds.js?v=fc8cd57a",
+"./js/anim/index.js":"./js/anim/index.js?v=0081807a",
+"./js/anim/loops.js":"./js/anim/loops.js?v=3a9057ba",
+"./js/anim/meta.js":"./js/anim/meta.js?v=ac162461",
+"./js/anim/poses.js":"./js/anim/poses.js?v=b8d5edd2",
+"./js/anim/puppet.js":"./js/anim/puppet.js?v=21ba550d",
+"./js/anim/rig.js":"./js/anim/rig.js?v=5b3401b5",
+"./js/anim/secondary.js":"./js/anim/secondary.js?v=6649c2e1",
+"./js/anim/styles.js":"./js/anim/styles.js?v=9f5c4ff8",
+"./js/anim/tune.js":"./js/anim/tune.js?v=82b333c1",
+"./js/app/assets.js":"./js/app/assets.js?v=48fbdd37",
+"./js/app/capture.js":"./js/app/capture.js?v=f25dd141",
+"./js/app/controls.js":"./js/app/controls.js?v=f3e82a33",
+"./js/app/dev.js":"./js/app/dev.js?v=8d282ec6",
+"./js/app/hud.js":"./js/app/hud.js?v=59c5bd49",
+"./js/app/kit.js":"./js/app/kit.js?v=0b6b5150",
+"./js/app/lib.js":"./js/app/lib.js?v=6b4aeb60",
+"./js/app/link.js":"./js/app/link.js?v=b616982d",
+"./js/app/lips.js":"./js/app/lips.js?v=67e34089",
+"./js/app/live.js":"./js/app/live.js?v=5ebfdbcb",
+"./js/app/main.js":"./js/app/main.js?v=95166ffe",
+"./js/app/screens.js":"./js/app/screens.js?v=779204cd",
+"./js/app/session.js":"./js/app/session.js?v=e967e819",
+"./js/app/view.js":"./js/app/view.js?v=7485705c",
+"./js/app/voice.js":"./js/app/voice.js?v=dc86fb5b",
+"./js/audio/band.js":"./js/audio/band.js?v=4b29fa8f",
+"./js/audio/bank.js":"./js/audio/bank.js?v=f46cdd93",
+"./js/audio/ids.js":"./js/audio/ids.js?v=2e4343a0",
+"./js/audio/index.js":"./js/audio/index.js?v=16ab842d",
+"./js/audio/synth.js":"./js/audio/synth.js?v=ae991ef4",
+"./js/cast/body.js":"./js/cast/body.js?v=fba0993d",
+"./js/cast/ids.js":"./js/cast/ids.js?v=eec82bc1",
+"./js/cast/index.js":"./js/cast/index.js?v=9a44e281",
+"./js/cast/props.js":"./js/cast/props.js?v=76787c74",
+"./js/cast/roster.js":"./js/cast/roster.js?v=890c2cc1",
+"./js/cast/tune.js":"./js/cast/tune.js?v=7c115a89",
+"./js/core/actor.js":"./js/core/actor.js?v=86a40c8b",
+"./js/core/blocking.js":"./js/core/blocking.js?v=974f165f",
+"./js/core/camera.js":"./js/core/camera.js?v=4661c51e",
+"./js/core/chapters.js":"./js/core/chapters.js?v=1226403c",
+"./js/core/clips.js":"./js/core/clips.js?v=abe7086e",
+"./js/core/content.js":"./js/core/content.js?v=a000d468",
+"./js/core/direction.js":"./js/core/direction.js?v=f319978b",
+"./js/core/game.js":"./js/core/game.js?v=f601a33e",
+"./js/core/input.js":"./js/core/input.js?v=915da2f2",
+"./js/core/net.js":"./js/core/net.js?v=f49b8d35",
+"./js/core/pack.js":"./js/core/pack.js?v=ab01abfb",
+"./js/core/run.js":"./js/core/run.js?v=b156a5b4",
+"./js/core/save.js":"./js/core/save.js?v=02267ac1",
+"./js/core/staging.js":"./js/core/staging.js?v=c6196704",
+"./js/core/tuning.js":"./js/core/tuning.js?v=71eb9624",
+"./js/core/util.js":"./js/core/util.js?v=1528084b",
+"./js/core/vocab.js":"./js/core/vocab.js?v=962fc22a",
+"./js/core/world.js":"./js/core/world.js?v=392a24a1",
+"./js/fleet/beasts.js":"./js/fleet/beasts.js?v=eca0418f",
+"./js/fleet/craft.js":"./js/fleet/craft.js?v=186ef44a",
+"./js/fleet/decal.js":"./js/fleet/decal.js?v=ed5d9e31",
+"./js/fleet/feel.js":"./js/fleet/feel.js?v=21ea1a69",
+"./js/fleet/glow.js":"./js/fleet/glow.js?v=e1a51c08",
+"./js/fleet/index.js":"./js/fleet/index.js?v=92a675a1",
+"./js/fleet/layers.js":"./js/fleet/layers.js?v=626af604",
+"./js/fleet/maid.js":"./js/fleet/maid.js?v=2654cdf9",
+"./js/fleet/marks.js":"./js/fleet/marks.js?v=bbf5cf14",
+"./js/fleet/planets.js":"./js/fleet/planets.js?v=56cba63d",
+"./js/fleet/points.js":"./js/fleet/points.js?v=02326daa",
+"./js/fleet/props.js":"./js/fleet/props.js?v=21c26fa2",
+"./js/fleet/rig.js":"./js/fleet/rig.js?v=4dac0dfc",
+"./js/fleet/surf.js":"./js/fleet/surf.js?v=11672e47",
+"./js/fleet/view.js":"./js/fleet/view.js?v=886275dc",
+"./js/fx/bursts.js":"./js/fx/bursts.js?v=8008a133",
+"./js/fx/debris.js":"./js/fx/debris.js?v=a5f5e28f",
+"./js/fx/emitters.js":"./js/fx/emitters.js?v=4808e502",
+"./js/fx/icons.js":"./js/fx/icons.js?v=6859ae20",
+"./js/fx/ids.js":"./js/fx/ids.js?v=d8dfe11d",
+"./js/fx/index.js":"./js/fx/index.js?v=d2bb6ac6",
+"./js/fx/particles.js":"./js/fx/particles.js?v=4f8cf21e",
+"./js/fx/ribbons.js":"./js/fx/ribbons.js?v=7c9ea303",
+"./js/fx/sprites.js":"./js/fx/sprites.js?v=51201811",
+"./js/fx/tuning.js":"./js/fx/tuning.js?v=f3ee594c",
+"./js/fx/volumes.js":"./js/fx/volumes.js?v=e53d0f39",
+"./js/fx/warp.js":"./js/fx/warp.js?v=80bbb36f",
+"./js/fx/weather.js":"./js/fx/weather.js?v=bd41f05a",
+"./js/gfx/baked.js":"./js/gfx/baked.js?v=b1d045ac",
+"./js/gfx/baked2.js":"./js/gfx/baked2.js?v=1673781b",
+"./js/gfx/build.js":"./js/gfx/build.js?v=52b213de",
+"./js/gfx/cards.js":"./js/gfx/cards.js?v=cc56b14f",
+"./js/gfx/contact.js":"./js/gfx/contact.js?v=1365dddc",
+"./js/gfx/decals.js":"./js/gfx/decals.js?v=ad31eb04",
+"./js/gfx/dress.js":"./js/gfx/dress.js?v=11afdc9b",
+"./js/gfx/fit.js":"./js/gfx/fit.js?v=aeb5ec43",
+"./js/gfx/fonts.js":"./js/gfx/fonts.js?v=02dd4563",
+"./js/gfx/glsl.js":"./js/gfx/glsl.js?v=957be4c8",
+"./js/gfx/greybox.js":"./js/gfx/greybox.js?v=e8b3eff4",
+"./js/gfx/ground.js":"./js/gfx/ground.js?v=eae599a3",
+"./js/gfx/kit.js":"./js/gfx/kit.js?v=1984d18f",
+"./js/gfx/library.js":"./js/gfx/library.js?v=0af74641",
+"./js/gfx/light.js":"./js/gfx/light.js?v=609c8a65",
+"./js/gfx/looks.js":"./js/gfx/looks.js?v=bed143f6",
+"./js/gfx/marks.js":"./js/gfx/marks.js?v=4850f6d7",
+"./js/gfx/materials.js":"./js/gfx/materials.js?v=6ea2c1bf",
+"./js/gfx/meter.js":"./js/gfx/meter.js?v=25aff4de",
+"./js/gfx/mirror.js":"./js/gfx/mirror.js?v=be8fb777",
+"./js/gfx/post.js":"./js/gfx/post.js?v=6ccbb5e5",
+"./js/gfx/probe.js":"./js/gfx/probe.js?v=e7787e32",
+"./js/gfx/redraw.js":"./js/gfx/redraw.js?v=6e7e8dd1",
+"./js/gfx/relief.js":"./js/gfx/relief.js?v=eeb5024d",
+"./js/gfx/renderer.js":"./js/gfx/renderer.js?v=751ad2e9",
+"./js/gfx/seams.js":"./js/gfx/seams.js?v=fd9be944",
+"./js/gfx/shapes.js":"./js/gfx/shapes.js?v=9e70f1cd",
+"./js/gfx/shotlight.js":"./js/gfx/shotlight.js?v=7c490228",
+"./js/gfx/sky.js":"./js/gfx/sky.js?v=2652e962",
+"./js/gfx/taa.js":"./js/gfx/taa.js?v=12f4f69b",
+"./js/gfx/taashaders.js":"./js/gfx/taashaders.js?v=e6f17f10",
+"./js/gfx/three.js":"./js/gfx/three.js?v=2fdfea80",
+"./js/gfx/trims.js":"./js/gfx/trims.js?v=8703a9ca",
+"./js/gfx/tuning.js":"./js/gfx/tuning.js?v=9cbbabf0",
+"./js/gfx/velocity.js":"./js/gfx/velocity.js?v=b1462b34",
+"./js/gfx/vendor/addons/geometries/RoundedBoxGeometry.js":"./js/gfx/vendor/addons/geometries/RoundedBoxGeometry.js?v=7f24b6df",
+"./js/gfx/vendor/addons/libs/fflate.module.js":"./js/gfx/vendor/addons/libs/fflate.module.js?v=3c937996",
+"./js/gfx/vendor/addons/libs/meshopt_decoder.module.js":"./js/gfx/vendor/addons/libs/meshopt_decoder.module.js?v=f53041b4",
+"./js/gfx/vendor/addons/loaders/EXRLoader.js":"./js/gfx/vendor/addons/loaders/EXRLoader.js?v=3f7e26ed",
+"./js/gfx/vendor/addons/loaders/GLTFLoader.js":"./js/gfx/vendor/addons/loaders/GLTFLoader.js?v=57ac93aa",
+"./js/gfx/vendor/addons/loaders/HDRLoader.js":"./js/gfx/vendor/addons/loaders/HDRLoader.js?v=8c42000f",
+"./js/gfx/vendor/addons/math/ImprovedNoise.js":"./js/gfx/vendor/addons/math/ImprovedNoise.js?v=a4046dd1",
+"./js/gfx/vendor/addons/math/SimplexNoise.js":"./js/gfx/vendor/addons/math/SimplexNoise.js?v=587fc587",
+"./js/gfx/vendor/addons/utils/BufferGeometryUtils.js":"./js/gfx/vendor/addons/utils/BufferGeometryUtils.js?v=5a5f6a73",
+"./js/gfx/vendor/addons/utils/SkeletonUtils.js":"./js/gfx/vendor/addons/utils/SkeletonUtils.js?v=73d4b611",
+"./js/gfx/vendor/three.module.min.js":"./js/gfx/vendor/three.module.min.js?v=8dbb817a",
+"./js/lines/arrival.js":"./js/lines/arrival.js?v=4e05db96",
+"./js/lines/beam.js":"./js/lines/beam.js?v=76293560",
+"./js/lines/breakout.js":"./js/lines/breakout.js?v=985b05cd",
+"./js/lines/campfire.js":"./js/lines/campfire.js?v=61e60efc",
+"./js/lines/cassette.js":"./js/lines/cassette.js?v=f44cf189",
+"./js/lines/comb.js":"./js/lines/comb.js?v=d4912779",
+"./js/lines/combination.js":"./js/lines/combination.js?v=214b5c29",
+"./js/lines/common.js":"./js/lines/common.js?v=eac5e3ef",
+"./js/lines/countdown.js":"./js/lines/countdown.js?v=978a38c8",
+"./js/lines/crash.js":"./js/lines/crash.js?v=d39d7efb",
+"./js/lines/deal.js":"./js/lines/deal.js?v=6bf69208",
+"./js/lines/debt.js":"./js/lines/debt.js?v=cb8ece79",
+"./js/lines/dinks.js":"./js/lines/dinks.js?v=775f596c",
+"./js/lines/disguise.js":"./js/lines/disguise.js?v=d28450b5",
+"./js/lines/dolls.js":"./js/lines/dolls.js?v=3f637499",
+"./js/lines/duel.js":"./js/lines/duel.js?v=c9be8cb7",
+"./js/lines/finale.js":"./js/lines/finale.js?v=9d98275f",
+"./js/lines/fortune.js":"./js/lines/fortune.js?v=ca1d093e",
+"./js/lines/gunners.js":"./js/lines/gunners.js?v=3258cb28",
+"./js/lines/index.js":"./js/lines/index.js?v=6dfd05d8",
+"./js/lines/infiltrate.js":"./js/lines/infiltrate.js?v=646960e9",
+"./js/lines/jam.js":"./js/lines/jam.js?v=b08deb56",
+"./js/lines/kidnap.js":"./js/lines/kidnap.js?v=85132c51",
+"./js/lines/ludicrous.js":"./js/lines/ludicrous.js?v=4e5d30da",
+"./js/lines/metamorphosis.js":"./js/lines/metamorphosis.js?v=c6d15ade",
+"./js/lines/rampage.js":"./js/lines/rampage.js?v=ff1edee5",
+"./js/lines/rescue.js":"./js/lines/rescue.js?v=3063670a",
+"./js/lines/reverse.js":"./js/lines/reverse.js?v=6208573e",
+"./js/lines/runaway.js":"./js/lines/runaway.js?v=0dc0cf2f",
+"./js/lines/special.js":"./js/lines/special.js?v=f33a0170",
+"./js/lines/temple.js":"./js/lines/temple.js?v=1b820ee9",
+"./js/lines/training.js":"./js/lines/training.js?v=62390551",
+"./js/lines/voice.js":"./js/lines/voice.js?v=b99ff0dc",
+"./js/play/action.js":"./js/play/action.js?v=e21c9dad",
+"./js/play/aim.js":"./js/play/aim.js?v=1efac5ce",
+"./js/play/demo.js":"./js/play/demo.js?v=a5423b32",
+"./js/play/duel.js":"./js/play/duel.js?v=13b8849f",
+"./js/play/fight.js":"./js/play/fight.js?v=3fc5a92f",
+"./js/play/fly.js":"./js/play/fly.js?v=22a41df0",
+"./js/play/focus.js":"./js/play/focus.js?v=69a147f9",
+"./js/play/index.js":"./js/play/index.js?v=aa24a2de",
+"./js/play/panel.js":"./js/play/panel.js?v=29ea9a93",
+"./js/play/prowl.js":"./js/play/prowl.js?v=11ca3c37",
+"./js/play/rhythm.js":"./js/play/rhythm.js?v=afd13bce",
+"./js/play/skill.js":"./js/play/skill.js?v=ee70842d",
+"./js/play/trek.js":"./js/play/trek.js?v=b983ea29",
+"./js/play/tuning.js":"./js/play/tuning.js?v=7f1288fd",
+"./js/play/util.js":"./js/play/util.js?v=b495cb3d",
+"./js/play/view.js":"./js/play/view.js?v=1cad18b0",
+"./js/play/view/action.js":"./js/play/view/action.js?v=c73de45f",
+"./js/play/view/core.js":"./js/play/view/core.js?v=3a9c5014",
+"./js/play/view/fly.js":"./js/play/view/fly.js?v=5be14168",
+"./js/play/view/hud.js":"./js/play/view/hud.js?v=58e7f172",
+"./js/play/view/kit.js":"./js/play/view/kit.js?v=8d20d9f2",
+"./js/play/view/panel.js":"./js/play/view/panel.js?v=5775a8e2",
+"./js/play/view/panels.js":"./js/play/view/panels.js?v=e0d29475",
+"./js/play/view/skill.js":"./js/play/view/skill.js?v=41fcaefc",
+"./js/play/view/trek.js":"./js/play/view/trek.js?v=444284ad",
+"./js/sets/art.js":"./js/sets/art.js?v=021fab1b",
+"./js/sets/bake.js":"./js/sets/bake.js?v=4b447cc7",
+"./js/sets/booths.js":"./js/sets/booths.js?v=4d06403a",
+"./js/sets/bridge.js":"./js/sets/bridge.js?v=ce26aa33",
+"./js/sets/car.js":"./js/sets/car.js?v=a6694512",
+"./js/sets/chapel.js":"./js/sets/chapel.js?v=f882b53c",
+"./js/sets/common.js":"./js/sets/common.js?v=6bfc7e96",
+"./js/sets/control.js":"./js/sets/control.js?v=7514775c",
+"./js/sets/data/booths.js":"./js/sets/data/booths.js?v=783389da",
+"./js/sets/data/bridge.js":"./js/sets/data/bridge.js?v=c1ba74d9",
+"./js/sets/data/car.js":"./js/sets/data/car.js?v=20ab1783",
+"./js/sets/data/chapel.js":"./js/sets/data/chapel.js?v=06bdd9d4",
+"./js/sets/data/control.js":"./js/sets/data/control.js?v=de8a38d6",
+"./js/sets/data/desert.js":"./js/sets/data/desert.js?v=45369725",
+"./js/sets/data/grounds.js":"./js/sets/data/grounds.js?v=78a6b588",
+"./js/sets/data/office.js":"./js/sets/data/office.js?v=c7212c4a",
+"./js/sets/data/rv.js":"./js/sets/data/rv.js?v=4deb386a",
+"./js/sets/data/space.js":"./js/sets/data/space.js?v=57c003b6",
+"./js/sets/data/throne.js":"./js/sets/data/throne.js?v=c2d3fcfb",
+"./js/sets/data/util.js":"./js/sets/data/util.js?v=746446de",
+"./js/sets/desert.js":"./js/sets/desert.js?v=1ca50e5f",
+"./js/sets/fx.js":"./js/sets/fx.js?v=22ea3e43",
+"./js/sets/grounds.js":"./js/sets/grounds.js?v=17ad214d",
+"./js/sets/index.js":"./js/sets/index.js?v=98635a1b",
+"./js/sets/layers.js":"./js/sets/layers.js?v=246806fe",
+"./js/sets/office.js":"./js/sets/office.js?v=501ebdc1",
+"./js/sets/outside.js":"./js/sets/outside.js?v=d3055faf",
+"./js/sets/rv.js":"./js/sets/rv.js?v=d76808b6",
+"./js/sets/space.js":"./js/sets/space.js?v=a19bd193",
+"./js/sets/stage.js":"./js/sets/stage.js?v=7143340b",
+"./js/sets/terrain.js":"./js/sets/terrain.js?v=f8f6a9de",
+"./js/sets/throne.js":"./js/sets/throne.js?v=4fe78bb8",
+"./js/sets/view.js":"./js/sets/view.js?v=f75603f3",
+"./js/stage/assets.js":"./js/stage/assets.js?v=27524866",
+"./js/stage/batch.js":"./js/stage/batch.js?v=31e05fda",
+"./js/stage/built.js":"./js/stage/built.js?v=a859da00",
+"./js/stage/codec.js":"./js/stage/codec.js?v=c8e20115",
+"./js/stage/glow.js":"./js/stage/glow.js?v=9fc280f4",
+"./js/stage/index.js":"./js/stage/index.js?v=f3713ad2",
+"./js/stage/probes.js":"./js/stage/probes.js?v=47b96069",
+"./js/stage/sets/vault.js":"./js/stage/sets/vault.js?v=608a98fa",
+"./js/stage/shader.js":"./js/stage/shader.js?v=5016a7b2",
+"./js/stage/textures.js":"./js/stage/textures.js?v=4ea439d5",
+"./js/stage/view.js":"./js/stage/view.js?v=bb9ab17e",
+"./js/stage/world.js":"./js/stage/world.js?v=0c4bbd82"
+}}</script>
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/app/main.js?v=95166ffe"></script>
+</head>
+<body data-screen="boot">
+<div id="game">
+  <canvas id="scene" aria-label="Game view"></canvas>
+  <canvas id="over" aria-hidden="true"></canvas>
+  <div id="barT" class="letterbox"></div><div id="barB" class="letterbox"></div>
+
+  <div id="hud" hidden>
+    <div id="touch" data-game-controls hidden>
+      <div id="stickzone"><div id="stick"><i></i></div></div>
+      <div id="pad"><button data-btn="a" class="tb"></button><button data-btn="b" class="tb"></button><button data-btn="c" class="tb"></button></div>
+    </div>
+    <div id="tl">
+      <div id="where" class="kicker"></div>
+      <div id="goal"></div>
+      <div id="count"></div>
+      <div id="bars"></div>
+    </div>
+    <div id="tr">
+      <div class="row"><div id="bucks" aria-label="Spacebucks">$0</div><button id="cheer" class="chip" hidden title="Cheer">👏</button><button id="pauseBtn" class="chip" aria-label="Pause">II</button></div>
+      <div id="judge" aria-live="polite"></div>
+      <div id="live" hidden></div>
+      <div id="toasts" aria-live="polite"></div>
+    </div>
+    <div id="timer" hidden></div>
+    <div id="titlecard"><div id="tcTitle"></div><div id="tcSub"></div></div>
+    <div id="screenbox" hidden></div>
+    <div id="side"><div id="panel" hidden></div></div>
+    <div id="bottom">
+      <div id="hint"></div>
+      <div id="choices" hidden></div>
+      <button id="prompt" hidden data-game-controls><kbd></kbd><span></span><i></i></button>
+      <div id="cue" hidden data-game-controls><div id="cueRing"><i></i><b></b></div><div id="cueText"><kbd></kbd><span></span></div></div>
+      <div id="subs" aria-live="polite"><b id="subWho"></b><span id="subText"></span></div>
+      <div id="keys"></div>
+    </div>
+    <button id="skip" hidden data-game-controls><i></i><span>Hold to skip</span></button>
+    <div id="slate" hidden><div class="clap"></div><div id="slateHead">CUT!</div><div id="slateWhy"></div></div>
+  </div>
+
+  <section id="boot" class="screen"><div class="logo">SPACEBALLS</div><p id="bootMsg">Rolling film…</p></section>
+
+  <section id="menu" class="screen" hidden>
+    <div class="menuBox">
+      <div class="kicker">Now showing in a galaxy far, far, far, far away</div>
+      <h1 class="logo">SPACEBALLS</h1>
+      <div class="tag">The game. Finally, some real merchandising.</div>
+      <nav>
+        <button id="mContinue" class="big" hidden>Continue</button>
+        <button id="mPlay" class="big">Start the movie</button>
+        <button id="mScenes">Scene selection</button>
+        <button id="mSettings">Settings</button>
+        <button id="mHelp">How to play</button>
+        <button id="mCredits">Credits</button>
+      </nav>
+      <div id="mStats"></div>
+      <div id="labsHost"></div>
+    </div>
+  </section>
+
+  <section id="scenes" class="screen sheet" hidden><header><h2>Scene selection</h2><button class="back">Back</button></header><div class="scroll" id="sceneList"></div></section>
+  <section id="settings" class="screen sheet" hidden><header><h2>Settings</h2><button class="back">Back</button></header><div class="scroll" id="setList"></div></section>
+  <section id="help" class="screen sheet" hidden><header><h2>How to play</h2><button class="back">Back</button></header><div class="scroll prose" id="helpBody"></div></section>
+  <section id="credits" class="screen sheet" hidden><header><h2>Credits</h2><button class="back">Back</button></header><div class="scroll prose"><pre id="creditBody"></pre></div></section>
+
+  <section id="paused" class="screen" hidden>
+    <div class="menuBox narrow">
+      <div class="kicker" id="pWhere"></div><h2>Intermission</h2>
+      <nav>
+        <button id="pResume" class="big">Resume</button>
+        <button id="pRetry">Retake this scene</button>
+        <button id="pSkip">Skip this scene</button>
+        <div id="pJoin"></div>
+        <button id="pSettings">Settings</button>
+        <button id="pHelp">How to play</button>
+        <button id="pQuit">Save and quit</button>
+      </nav>
+    </div>
+  </section>
+
+  <section id="loading" class="screen" hidden><div class="loadBox"><div class="kicker" id="lKicker"></div><h2 id="lTitle"></h2><p id="lBlurb"></p><div class="reel"><i></i></div></div></section>
+
+  <section id="results" class="screen" hidden>
+    <div class="menuBox narrow">
+      <div class="kicker">That's a wrap</div><h2 id="rTitle"></h2>
+      <div id="rScore"></div><div id="rStars"></div><dl id="rStats"></dl>
+      <nav><button id="rNext" class="big">Next chapter</button><button id="rAgain">Play it again</button><button id="rMenu">Main menu</button></nav>
+    </div>
+  </section>
+</div>
+<noscript>Spaceballs needs JavaScript.</noscript>
+</body>
+</html>

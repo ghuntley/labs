@@ -1,0 +1,81 @@
+# 0 | Feed bank | Feed
+@about Shared advertisements, bulletins and chatter heard throughout the game.
+
+## style | set=void src=bank
+^adf perky: Your knees called. They want infrared knee bands.
+^adm hype: Nodule shirts! Feel every bump!
+^adf sly: This season, hems are up. Or down. Buy both.
+^adm hype: Glow kicks! Be seen from orbit!
+^nina perky: That jacket is so you. I ran the numbers!
+
+## tech | set=void src=bank
+^adm hype: Wrist-mounted weather! Never be rained on again!
+^nina perky: Upgrade to Feed Plus and think forty percent faster!
+^adm grand: The Laputa GT. Arrive before you leave.
+^adf lull: Drift off with a personal dream channel, tuned just for you.
+
+## food | set=void src=bank
+^adm hype: Fizz Cola! Now with seventeen percent more fizz!
+^toon hype: Moon Munchies! They crunch in any gravity!
+^adf warm: Dinner should feel like a hug. A microwavable hug.
+^adm hype: Mega Barn Buffet! Loosen that belt!
+
+## fun | set=void src=bank
+^adm hype: Sixty new levels of Skull Canyon! Enlist today, rookie!
+^adf perky: Tonight on Oh? Wow! Thing! Somebody pouts. Somebody cares.
+^adm hype: Beefquake's new album! Louder than your last headache!
+^toon joy: Captain Top Quark says hugs can fix any planet!
+
+## home | set=void src=bank
+^adf lull: Give your bedroom the scent of a forest. Forests sold separately.
+^nina perky: A self-fluffing sofa! You deserve to sink!
+^adm hype: Instant lawn! Just add subscription!
+
+## odd | set=void src=bank
+^nina confused/straining to stay cheerful: Still curious about industrial lard? We found more lard!
+^adm confused: You viewed antique bagpipes. Here are... tactical bagpipes?
+^nina perky: Fans of sea serpents also bought ergonomic staplers!
+^adf confused: Artisanal gravel. Because you seemed interested?
+
+## care | set=void src=bank
+^adf lull: Stressed? A scented candle understands.
+^nina perky: Rough day? Treat yourself. You've earned it!
+^adf warm: When words fail, a gift card speaks.
+^adm grand: Look your best with cosmetic lesions, fitted while you wait!
+
+## news1 | set=void src=bank
+^news news: Demonstrators gathered again today to protest the lunar annexation.
+^news news: Health officials report another rise in unexplained skin conditions.
+^prez grand: America is open for business, and the moon has a lovely gift shop.
+
+## news2 | set=void src=bank
+^news news: Coastal readings hit record toxicity. Officials advise enjoying the colors.
+^news news: The Global Alliance condemned new factory emissions in the southern hemisphere.
+^news news: Rolling outages struck three suburbs overnight. Residents describe it as boring.
+
+## news3 | set=void src=bank
+^news urgent: Contact has been lost with two more outer suburbs.
+^news news: Air factory output is up, though several districts report a metallic taste.
+^prez firm: There is no cause for alarm. Alarm is unpatriotic.
+
+## news4 | set=void src=bank
+^news urgent: The Alliance fleet has moved into position. Markets dipped, then rallied on helmet sales.
+^news grave: Scientists confirm the last wild honeybee colony collapsed this week.
+^news urgent: Shoppers clashed in dozens of malls today. No demands have been made.
+
+## crew | set=void src=bank
+~link cocky: Unit, you seeing this? Legendary.
+~marty joy: Drop everything and get over here!
+~calista scorn: Please tell me you didn't buy that.
+~loga joy: Oh my god, did you hear?
+~quendy awkward: Is anyone else coming tonight? Just checking.
+~link bored: I'm so null right now I could scream.
+~marty cross: Who keeps muting me?
+~violet curious: Are you watching the news right now?
+
+## thanks | set=void src=bank
+^nina perky: Great choice!
+^nina perky: Added to your profile!
+^adm hype: Sold!
+^nina confused: Hm. That's unusual for you.
+^nina perky: Customers like you also loved this!

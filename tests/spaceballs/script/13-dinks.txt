@@ -1,0 +1,47 @@
+// 13. One More Dune. Film 2446-2626. Player: Lone Starr, then the head Dink.
+
+== thirst
+starr (weary3: parched croak): Water. Water.
+barf (weary3: panting): Waaater.
+dot (weary3): Motor oil. Motor oil.
+* vespa (weary3: same croak): Room service. Room service.
+
+== carry
+barf (weary3: staggering): That's all I've got, boss. The tank is empty. My legs have resigned.
+starr (weary2: urging): One last dune, buddy. Just one.
+barf (annoy: exhausted): You promised me that three dunes back.
+* barf (weary: giving up politely): Check, please.
+@drop1
+starr (resolve: delirious): Keep going. Have to keep going. Can't quit now.
+~ starr (dry): Oh, who am I fooling.
+@drop2
+
+// The Dinks arrive. Their only word is "dink".
+== march
+dinks (joy: chanting in a bouncy rhythm) {crowd}: Dink, dink, dink, dink. Dink, dink, dink, dink.
+dinks (joy: chanting in a bouncy rhythm) {crowd}: Dinka dinka dink dink. Dinka dinka dink!
+== chief
+dink (surprise: nonverbal gasp then chirp): Dink?
+dink (command: chirpy orders): Dink dink! Dink, dink dink dink!
+== tend
+dink (warm: chirpy encouragement): Dink dink dink.
+dink (excite: chirpy): Dink! Dink dink!
+dink (jokey: giggling chirp): Dinky dink!
+
+== revive
+barf (relief: groggy gratitude): Aw, you're a lifesaver, little fella.
+starr (relief1): Much obliged.
+dinks (joy: chanting) {crowd}: Dink dink dink!
+* starr (confuse: looking around): Did somebody slip something in that water? When did we wander into a theme park?
+
+// Helmet's desert cruiser.
+== cruiser
+helmet (annoy) {mask}: Nothing but sand, Sandurz. Endless sand.
+sandurz (calm): The search parties are sweeping grid seventy-eight, sir.
+helmet (command1) {mask}: Fine. After them.
+sandurz (command): Driver. Make preparations to depart.
+> helmet (outrage) {mask}: Preparations! Always preparations with you! Drive the thing!
+sandurz (calm1): Belay preparations. Drive.
+driver (calm): Driving, sir.
+sandurz (nervous1): My lord, you may wish to be seated.
+@lurch

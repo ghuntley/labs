@@ -26,9 +26,11 @@ export function parsePart(src) {
       const [t, d] = line.slice(2).split(' :: '); beat.details.push({ t, d });
     } else if (line.startsWith('!! ')) { beat.ask = line.slice(3); beat.crisis = true; }
     else if (line.startsWith('? ')) beat.ask = line.slice(2);
-    else if (line.startsWith('! ')) {
-      const [head, text] = cols(); const [kind, ...args] = head.split(/\s+/);
-      beat.task = { kind, args, text };
+    else if (line.startsWith('! ') || line.startsWith('!> ')) {
+      // `!>` marks a task that follows the choice on its page.
+      const after = line[1] === '>';
+      const [head, text] = line.slice(after ? 2 : 1).split('|').map(x => x.trim()); const [kind, ...args] = head.split(/\s+/);
+      beat.task = { kind, args, text, after };
     } else if (/^[+~-] /.test(line)) {
       const m = line.match(/^(.) (.+?) => (.+?)(?: \{(.+)\})?$/);
       if (!m) throw new Error('Bad choice: ' + line);

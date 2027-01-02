@@ -1,0 +1,69 @@
+// 27. Abandon Ship. Film 4590-4810. Player: Lone Starr escaping, then Skroob hunting for a pod.
+
+== red
+skroob (confuse): Why is everything red? Did we land in a discotheque?
+computer (calm) {pa}: A courtesy reminder. Two minutes and forty-five seconds remain before self destruct.
+skroob (panic): Cancel it! There has to be a way to cancel it!
+sandurz (sad1): None, sir. The process can't be reversed.
+* skroob (sad1: nodding): Like my good winter coat.
+sandurz (command) {pa}: This is your colonel speaking. All hands, abandon ship! Make for the escape pods!
+sandurz (command) {pa}: Strike the circus tent! Release the petting zoo! I repeat, abandon ship!
+skroob (panic3: clinging): Sandurz, help me out here! Choosing things isn't in my skill set! I'm an elected official!
+computer (calm) {pa}: Two minutes remain. This is your two minute courtesy reminder.
+
+== aboard
+vespa (fear): What's keeping him? He should be back by now!
+starr (command): Right here. Under two minutes till this place is confetti. Grab something solid.
+starr (command2): Everything she's got!
+barf (excite): Everything, coming up!
+
+== pods
+skroob (outrage): Out of that pod! Who do you think you work for?
+pizzaguy (jokey): Large pepperoni, extra crispy! [laughs] Keep the change!
+@launch1
+helmet (outrage): Excuse me! That seat has my name on it! And you are?
+* lady (pompous): The Bearded Wonder of the Midway, dearie. Which act did you escape from?
+@knee
+helmet (pain3): Not again!
+@launch2
+helmet (whine3): Come back with my pod, you whiskered menace!
+
+== bear
+skroob (sly: counting): Three officers. One pod. And only one of us polled above forty percent.
+skroob (pompous1: fake sympathy): Gentlemen, it's a handsome vessel. Do it the honor of sinking along with it. Farewell!
+@sit
+skroob (confuse): Awfully furry upholstery in here.
+@roar
+skroob (panic3): Bear! There's a bear in the pod!
+@launch3
+
+== cancel
+computer (calm) {pa}: Twenty seconds remain. Final opportunity to press the cancellation switch.
+skroob (surprise3): There's a cancellation switch? Move!
+== hunt
+helmet (panic): Where do they keep it?
+sandurz (panic): Regulation says somewhere central!
+skroob (panic): Check under things! Villains always hide things under things!
+== broken
+@panel
+sandurz (confuse2): Out of service?
+* helmet (outrage3): Even a thousand years from now, you can't get a repairman!
+
+== ten
+computer (calm) {pa}: Ten seconds remain. Commencing final count. Ten. Nine. Eight. Six.
+skroob (confuse): Six? You skipped seven!
+* computer (jokey: playful) {pa}: Only teasing!
+
+== run
+vespa (excite): Daylight ahead! Faster, faster!
+computer (calm) {radio}: Seven. Six. Five.
+== last
+computer (calm) {pa}: Four. Three. Two. One. Have a pleasant afternoon.
+* villains (calm: meekly polite) {with=helmet,sandurz}: You too.
+
+== boom
+vespa (triumph3) {vo}: We made it! We actually made it!
+== cheer
+@hug
+| 1.0
+starr (warm: a little awkward): Team effort. Every one of us.

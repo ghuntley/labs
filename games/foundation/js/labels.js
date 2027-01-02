@@ -31,6 +31,7 @@ export class Labels {
     const p = this.p, at = (i, dy = -16) => { G.project(i, p); p.y += dy; return p.vis; };
     const done = new Set();
     const one = (i, cls, color, force) => { if (i < 0 || done.has(i)) return; if (at(i) && this.put(p.x, p.y, SECTORS[i].name, cls, color, '', force)) done.add(i); };
+    if (o.only) { for (const [i, dy, col] of o.only) if (at(i, dy) && !this.put(p.x, p.y, SECTORS[i].name, 'cap', col)) this.put(p.x, p.y - dy * 2, SECTORS[i].name, 'cap', col); return this.end(); }
     for (const [i, name] of o.peers || []) if (at(i, 18)) this.put(p.x, p.y, name, 'peer', '', '', true);
     for (const i of o.got || []) one(i, 'got', '', true);
     for (const i of o.goals || []) one(i, 'goal', '', true);

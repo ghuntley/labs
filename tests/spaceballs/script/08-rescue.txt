@@ -1,0 +1,71 @@
+// 8. Matched Luggage. Film 1361-1609. Player: Barf.
+
+== knock
+@thump
+vespa (surprise): What was that bump?
+@knock
+dot (nervous): Forget the bump. Who knocks in outer space?
+@open
+vespa (fear3) {with=dot}: Aaah!
+* barf (joy: sunny, upside down): Hiya!
+
+== meet
+vespa (disgust1): And you are?
+barf (warm): Barf.
+* dot (disgust): Take it outside, fella. This upholstery is imported.
+barf (weary1: used to this): No, no. Barf is what I'm called.
+vespa (curious): What sort of creature are you?
+barf (triumph1: proud): A mog, ma'am. Fifty percent man, fifty percent dog.
+* barf (jokey): I'm man's best friend, and I'm also the man.
+vespa (confuse): What brings you through my roof?
+barf (command1: friendly urgency): Your dad's paying Captain Lone Starr and yours truly to get you out. Up the ladder, quick now.
+dot (command): Move it, darling. Do as the dog says.
+barf (annoy): Mog. It's mog.
+vespa (panic): Hold everything. I can't abandon my matching luggage!
+@whimper
+
+// Hauling suitcases up the ladder.
+== haul
+barf (pain1: straining): What's in this one, anvils?
+vespa (command): Careful! Those are my travel shoes for my other shoes!
+barf (weary): Fourteen bags. For a one hour flight.
+dot (outrage): Eyes on the rungs, fuzzball!
+barf (nervous): Sorry, ma'am. Wasn't looking. Much.
+
+== aboard
+starr (confuse): Is this a hotel now? What on earth is all this?
+barf (calm: muffled, mumbling through clenched teeth): Her royal highness and her matching luggage.
+starr (confuse): Come again?
+* barf (annoy: spitting out the strap): Her Royal Highness refuses to travel light. It's matching luggage.
+starr (disgust): Matching, is it? Does she imagine we're running some kind of
+@tail
+starr (pain1): luxury cruise for princesses?
+barf (plead1): She dug her heels in, boss. No bags, no bride.
+
+== intercom
+starr (command) {pa}: Attention in the back. The moment we're clear, that matching luggage goes out the airlock.
+dot (surprise): Did he just say what I think he said?
+vespa (command: icy fury) {pa}: Now you pay attention, whoever is driving. Lay one finger on my luggage and you'll regret it. And have this sty scrubbed. Being rescued in squalor is out of the question.
+starr (smug) {pa}: Here's how it works aboard my ship, sweetheart. Orders come from me.
+~ vespa (outrage: dangerously quiet): Sweetheart?
+dot (fear1: under her breath): Here we go.
+vespa (outrage3): Nobody addresses me like that! You will call me Your Royal Highness. I am Princess Vespa, heir of Roland, sovereign of all Druids!
+* starr (weary: to Barf): Terrific. A genuine Druish princess. That's the cherry on top.
+barf (curious: innocent): Huh. Wouldn't have guessed she was Druish.
+
+// The captured car rises into Spaceball One.
+== speech
+helmet (menace) {mask}: Observe. Now she learns who rules this galaxy.
+@guard
+helmet (command1) {mask}: Stand aside. This pleasure is mine alone.
+trooper (nervous1) {as=guard}: As you wish, Lord Helmet.
+helmet (pompous: grand villain speech) {mask}: Princess Vespa! Did you imagine you could slip through the iron grip of Planet Spaceball? Foolish girl.
+helmet (menace) {mask}: You will remain my hostage until the final breath of your world's air belongs to us.
+@door
+@visor up
+~ helmet (confuse: deflated): The car's empty.
+@cower
+radar (calm) {vo pa}: Radar back in service, sir. We're tracking what looks like a motor home.
+helmet (surprise): A motor home?
+* helmet (outrage3): Lone Starr! Lone Starr!
+@slam

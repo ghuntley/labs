@@ -1,0 +1,223 @@
+# 1 | Orphanogenesis | Konishi polis, Earth · 15 May 2975 | A mind with no parents wakes beneath the Siberian tundra.
+
+== frame | The road to Weyl
+set starbow
+music pursuit
+body yat
+cast pao pao near sleep
+play flight pursuit | Follow the Transmuters' trail toward Weyl
+@0.02 n:wonder/hushed, vast and contemplative storytelling | Rings of colour stood frozen across the sky. Ahead, every star burned blue. Behind, every star had cooled to red.
+@0.3 n:solemn/measured, intriguing narration | For longer than anyone had meant to travel, Yatima had followed the Transmuters from one universe into the next.
+@0.58 think:think/quiet, searching inner thought | When we finally catch them, they'll ask why we came so far. Why we left everyone behind.
+@0.8 think:think/reflective, then a small dawning certainty | The answer isn't out here among the stars. It began somewhere very small.
+end
+
+== seed | The mind seed
+set seedmap
+music genesis
+body mote
+talk
+n:calm/lucid, intriguing storytelling | Two hundred metres under the Siberian ice, the city of Konishi grew its children from seeds of code.
+n:think/explaining with quiet fascination | Once in an age, the conceptory grew a child with no parents at all. It threw a thousand dice, and sent an explorer into unmapped country.
+end
+play flight seed | Trace a path through the uncharted fields of the mind seed
+@0.08 n:think/clear and gently guiding | Ochre islands mark the code every mind must share. Keep to them.
+@0.35 n:warm/lightly inviting | The green lands are safe to wander. Each path is a different temperament.
+@0.65 n:wonder/hushed and daring | And beyond the grey peaks lies cloud. Whatever is hidden there can only be found by going.
+end
+talk
+n:solemn/soft, with weight on the last words | Each orphan went exploring. Each orphan was also the land no one had mapped.
+end
+
+== womb | Four-dimensional dunes
+set womb
+music genesis
+body mote
+talk
+n:wonder/slow, spellbound storytelling | In the emptiness of the womb, the seed laid down a single frozen wave, like endless ranks of sand.
+end
+play flight womb | Lay down the waves that shape a mind
+@0.1 n:think/building gently | A second wave crossed the first. Then a third. Then a fourth.
+@0.45 n:wonder/gathering momentum and delight | Forty waves later, the dunes had folded into something as intricate as a fingerprint.
+@0.75 n:joy/bright and exhilarated | Now pulses raced along the ridges. The newborn mind had begun to stir.
+end
+
+== library | The library
+set library
+music genesis
+body mote
+talk
+n:curious/light and inquisitive | Blind and hungry for pattern, the orphan reached out for something to see.
+end
+roam Search the library for patterns
+need lion | The first image
+! sfx chime
+n:warm/delighted, with a smile | A lion. The very first thing the orphan ever found.
+yat:wonder/a newborn mind, simple and astonished, discovering speech | Lion.
+done
+need circle | Circles everywhere
+n:think/flowing, musical narration | Suns, eyes, fallen fruit, planets. Slowly the orphan discovered the circle.
+done
+need person | People
+n:think/thoughtful | Faces of flesh, faces of metal, faces of light. All of them meant one word. Person.
+yat:curious/simple, tentative, childlike wonder | Person.
+done
+see mars | A dust storm on Mars
+n:calm/distant and atmospheric | A storm of dust rolled over the polar dunes of Mars.
+done
+see uranus | A comet at Uranus
+n:sad/faint and wistful | A small comet came apart in the clouds of Uranus, decades ago, and was still remembered.
+done
+see moon | A footprint on the Moon
+n:solemn/reverent | A figure in a white suit, standing on grey rock beneath a black sky.
+done
+then chase | The chase
+n:tense/quickening, vivid | Birds wheeled. Grass swayed. Dust rose over the plain.
+yat:surprise/startled and clear, a first real thought | Lion chasing antelope!
+n:wonder/softly amazed | And for the first time, the orphan heard itself think.
+done
+end
+
+== forum | The flying-pig fountain
+set forum
+music forum
+body orphan
+cast cit cit near
+cast ino ino group
+cast gab gab group2
+cast bla bla group3
+talk
+n:warm/charmed and whimsical storytelling | Looking for someone to answer, the orphan wandered into a square beneath a burnt-orange sky, where a silver fountain burst into winged piglets.
+yat:joy/eager, calling out hopefully | People! Hello, people!
+end
+roam Find someone who will answer
+need cit | Call to the glass citizen
+cit:warm/kindly but briefly | Oh. Hello, little orphan.
+yat:joy/happily parroting | Hello, little orphan!
+done
+then ino | Copy the pewter citizen
+ino:angry/indignant and offended, snapping | Hey! Stop wearing my signature, you idiot!
+yat:joy/oblivious and cheerful | Hello!
+ino:weary/groaning with theatrical exhaustion | {sigh} Don't you even know who you are?
+gab:warm/gently amused, chiding | Go easy. That's the new orphan. Your newest neighbour, Inoshiro.
+yat:curious/innocently | Lion?
+bla:joke/laughing warmly | {laugh} Now it wants to be you, Gabriel.
+ino:tease/mischievous | If it hasn't got a name, let's call it Idiot.
+bla:cross/fond but warning | Be kind, little sibling. I remember what you were like.
+done
+end
+talk
+ino:proud/emphatic, teaching | Look. I'm Inoshiro.
+gab:warm/friendly | And I'm Gabriel.
+bla:warm/patient and clear | And I'm Blanca.
+ino:curious/puzzled | Fine. But who gives it a name?
+bla:calm/knowingly | Orphans choose their own.
+! cue point gab ino
+gab:curious/playfully testing | So who is this?
+end
+ask Gabriel is pointing. Who is that?
+> Inoshiro
+ino:proud/smug | That's me, obviously.
+> Blanca
+bla:joke/gently amused | Close. Look again. That's Inoshiro.
+ino:proud/smug | That's me, obviously.
+end
+talk
+! cue point gab yat
+gab:tender/gently, turning the question around | And who is that?
+! cue mirror
+n:wonder/hushed revelation | The orphan stepped back from itself, and saw a fourth figure standing in the square. A muddle of black fur and yellow metal.
+end
+roam Step outside yourself and watch the fourth figure move
+need mirror | Watch the fourth figure
+think:confused/bewildered, fascinated inner thought | When I move, it moves. When I change, it changes.
+ino:confused/baffled | What is it doing now?
+bla:calm/quietly amused | Hush and watch. You might learn something.
+ino:joke/mocking, dancing about in a silly voice | {hm} I'm bored! Look at me, I'm an orphan! I haven't got a clue what I look like!
+yat:joy/gleefully imitating, triumphant | I'm an orphan! I haven't got a clue what I look like!
+gab:joy/delighted | Exactly. That's an orphan!
+ino:weary/resigned | Yes, yes. Why does it have to be so slow?
+done
+end
+
+== name | A name
+set library
+music genesis
+body orphan
+talk
+n:sad/tender and subdued | Alone again, the orphan drifted through the library, until one old recording held it still.
+ado:tender/softly comforting, full of pity | Poor little Yatima. My poor little orphan.
+yat:whisper/whispering, entranced | Yatima. Yatima.
+end
+
+== chase | Follow the tag
+set forum
+music forum
+body yat
+cast ino ino group
+cast gab gab group2
+cast bla bla near
+talk
+ino:tease/mock pity | Poor orphan. Still no name.
+yat:shy/quietly, trying it out | Poor little Yatima.
+gab:warm/smiling | I believe it has one now.
+ino:joke/crowing gleefully | {laugh} Yatima! I have five whole parents, and you'll never catch up with me!
+bla:joy/bright and inviting | Yatima! The gleisners are about to nudge an asteroid. Come and see. Follow me!
+! cue vanish bla
+yat:confused/lost | Blanca?
+! cue appear bla
+bla:joke/giving in with a laugh | All right, all right. Here's a new game. Try to keep up.
+end
+roam Follow Blanca's jumps. Read each tag to arrive first.
+follow bla 5
+@1 bla:joy/playful | Over here!
+@3 think:surprise/sudden insight | The tag before each jump. It says where Blanca is going!
+@5 yat:joy/triumphant | I got here first!
+end
+talk
+bla:proud/warmly proud | Well done. You followed me.
+yat:joy/overjoyed | I followed you!
+end
+
+== asteroid | The trimming
+set asteroid
+music cosmos
+body yat
+cast ino ino near
+cast gab gab near2
+cast bla bla near3
+talk
+n:grand/sweeping and majestic | The cloisters fell away, and a billion stars blazed out in every colour from radio to gamma rays.
+yat:wonder/breathless | Is that the sun?
+gab:warm/kindly | That's the sun.
+ino:cross/whining | Why bring Yatima? It's far too young to understand.
+bla:wry/dry | Ignore that, Yatima.
+ino:proud/showing off, lecturing | Listen. If they don't nudge this rock now, it might hit the Earth in three hundred thousand years.
+ino:sly/gleefully ghoulish | If that laser slips once, all the fleshers are doomed!
+bla:wry/deadpan | With only three hundred thousand years left to try again.
+think:think/earnest and puzzled | Everyone is watching the rock. It will just go straight on. Maybe they don't know. I should show them.
+end
+play flight asteroid | Fly ahead of the asteroid and trace its path
+@0.1 n:wonder/awestruck by scale | Yatima leapt into the path of the asteroid, and a quarter of the sky turned to cratered stone.
+@0.5 n:joy/lively and amused | The crowd roared and cheered as the orphan led the mountain home.
+@0.8 n:surprise/sudden and dramatic | Then a point on the rock flared white, and a plume of fire poured into the dark.
+end
+talk
+think:firm/a fierce private vow | I don't understand any of it. But one day, I will.
+ino:angry/furious and embarrassed | What was that? You spoiled the whole thing!
+bla:tender/gentle curiosity | What did you see out there, Yatima?
+yat:shy/hesitant, working it out | The rock moved a little. And I was trying to make everyone think it wouldn't.
+gab:curious/carefully probing | Why does Inoshiro think you did it?
+yat:think/slowly, on the edge of discovery | I can't know what Inoshiro thinks.
+! cue awaken
+n:wonder/rising, accelerating, then settling into stillness | Mirrors turned to face mirrors. Thought folded back on thought. And then, all at once, it was simple.
+yat:wonder/quiet astonishment, the birth of a self | I know my own thoughts.
+ino:scorn/airy and dismissive | And who exactly cares?
+n:solemn/ceremonial and warm | The conceptory agreed. It gave the new citizen a signature, and let the cradle drift free.
+! sfx chime
+bla:grand/warm and ceremonial | Yatima, citizen. Konishi welcomes you.
+ino:cross/grudging mumble | Welcome. I suppose.
+gab:warm/heartfelt | So does the whole Coalition of Polises.
+think:wonder/soft, wondering | Whose eyes are these stars falling on? Who is asking?
+think:hope/with quiet, radiant certainty | I am.
+end

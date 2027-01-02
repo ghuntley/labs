@@ -3,9 +3,9 @@
 export const QUALITY = {
   min: { scale: 0.5, maxPx: 0.16e6, lights: 0, shadow: 0, bloom: 0, ao: 0, refl: 0, tex: 256, aniso: 1, crowd: 0.25, parts: 0.25, detail: 0, lite: true },
   low: { scale: 0.75, dense: 1.25, fillPx: 0.45e6, maxPx: 0.7e6, lights: 2, shadow: 1024, bloom: 3, ao: 0, refl: 0, tex: 512, skin: 768, aniso: 2, crowd: 0.5, parts: 0.5, detail: 1 },
-  medium: { scale: 1, dense: 1.75, fillPx: 0.9e6, maxPx: 1.4e6, lights: 4, shadow: 2048, bloom: 4, ao: 8, refl: 0.35, tex: 1024, aniso: 4, crowd: 0.8, parts: 0.8, detail: 2, msaa: 0 },
-  high: { scale: 1.5, dense: 2, fillPx: 1.4e6, maxPx: 2.4e6, lights: 6, shadow: 2048, bloom: 5, ao: 12, refl: 0.5, tex: 1536, aniso: 8, crowd: 1, parts: 1, detail: 2, msaa: 4, dof: true },
-  ultra: { scale: 2, maxPx: 4.2e6, lights: 8, shadow: 4096, bloom: 6, ao: 16, refl: 0.75, tex: 2048, aniso: 16, crowd: 1.2, parts: 1.3, detail: 2, msaa: 4, dof: true },
+  medium: { scale: 1, dense: 1.75, fillPx: 0.9e6, maxPx: 1.4e6, lights: 4, shadow: 2048, bloom: 4, ao: 8, refl: 0.35, tex: 1024, aniso: 4, crowd: 0.8, parts: 0.8, detail: 2, msaa: 0, dof: 0.5, vol: 12 },
+  high: { scale: 1.5, dense: 2, fillPx: 1.4e6, maxPx: 2.4e6, lights: 6, shadow: 2048, bloom: 5, ao: 12, refl: 0.5, tex: 1536, aniso: 8, crowd: 1, parts: 1, detail: 2, msaa: 4, dof: 1, vol: 20 },
+  ultra: { scale: 2, maxPx: 4.2e6, lights: 8, shadow: 4096, bloom: 6, ao: 16, refl: 0.75, tex: 2048, aniso: 16, crowd: 1.2, parts: 1.3, detail: 2, msaa: 4, dof: 2, vol: 32 },
 };
 export const TIERS = ['min', 'low', 'medium', 'high', 'ultra'];
 export const TIER_NAMES = { auto: 'Automatic', min: 'Lowest', low: 'Low', medium: 'Medium', high: 'High', ultra: 'Ultra' };

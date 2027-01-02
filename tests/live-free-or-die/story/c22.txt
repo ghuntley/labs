@@ -1,0 +1,35 @@
+# 22 | Troy Rises | Two trillion tons of iron take a breath. | 3
+
+== swell | Inflation
+set belt
+music triumph
+24.1 bell:excite | Ty! She's expanding!
+
+play balloon | Inflate Troy
+@start bell:tense | Keep the heat even or the wall goes thin.
+@half ty:awe | It's blowing up like a soap bubble made of iron.
+@late bell:confuse | She's slowing early.
+@win ty:triumph | Look at that. Just look at that.
+end
+
+24.2 degraff:doubt | Nine kilometers? You promised ten.
+24.2 ty:joke | Thicker armor. You're welcome.
+24.2 degraff:sly | Small enough to fit through the gate, I notice.
+
+== mine | The Wolf gas mine
+set wolf
+music build
+24.3 gvp:smug | Our newest refinery design. Two great rings joined by a tether from orbit down into the clouds.
+24.3 gran:scorn | Overpriced junk! Their last one runs at a fifth of capacity.
+24.3 audler:think | They're both right. It should work. So far it doesn't.
+24.3 ty:command | Build both. And I want fuel in three years, not five.
+24.3 audler:doubt | Then we need more carbon, more spinners, and two steel rings the size of a lake.
+24.4 gorku:joke | Are they pushing that contraption on you? Take it at cost.
+24.4 gorku:bitter | Eridani will go to the Horvath. Good luck, my friend.
+24.4 ty:resolve | We make our own.
+
+play industry3 | Build up Wolf 359
+@start gran:brisk | Mirrors first, then carbon, then the tether. Chop chop!
+@half audler:warm | Ahead of schedule for once.
+@win gran:joy | What a fine, productive little system!
+end

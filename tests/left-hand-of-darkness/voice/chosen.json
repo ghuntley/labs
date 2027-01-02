@@ -1,0 +1,231 @@
+{
+ "genly": {
+  "seed": 53101,
+  "desc": "Male speaker, about 32 years old. A young diplomat from another world. Warm, clear, resonant baritone with an educated, neutral accent. Earnest, intelligent and candid, with quiet humour and an open heart. A gifted storyteller recalling his own life, with a wide emotional range."
+ },
+ "estraven": {
+  "seed": 40365,
+  "desc": "Female speaker with a husky, medium-low alto voice and a gender-neutral quality, about 40 years old. A proud, exiled statesman. Soft, rather resonant androgynous voice in the middle register, neither deep nor high, with a slight huskiness. Formal, precise and controlled, speaking at a natural pace, with dry irony and great feeling held in check. Refined, faintly northern British accent."
+ },
+ "argaven": {
+  "seed": 70037,
+  "desc": "A person about 35 years old with a thin, sharp, androgynous voice of medium pitch and a clipped upper-class British accent. An imperious, suspicious and volatile monarch."
+ },
+ "tibe": {
+  "seed": 32461,
+  "desc": "Female speaker with a husky, medium-low alto voice and a gender-neutral quality, about 50 years old. A scheming courtier. Low, insinuating, silky voice with a faint insolence and a smile behind every word. Polished, theatrical and manipulative. Refined British accent."
+ },
+ "faxe": {
+  "seed": 85606,
+  "desc": "Androgynous, gender-neutral speaker with a medium-pitched voice that lies between male and female, neither clearly masculine nor feminine, about 40 years old. A serene mystic and seer. Soft, light, rather high voice, clear and unhurried, with deep calm and gentle warmth. Simple, luminous and quietly amused."
+ },
+ "ashe": {
+  "seed": 33074,
+  "desc": "Female speaker with a husky, medium-low alto voice and a gender-neutral quality, about 38 years old. A gentle, devoted former partner. Soft, warm, clear voice with quiet dignity and restrained sorrow. Courteous and sincere."
+ },
+ "obsle": {
+  "seed": 26895,
+  "desc": "Young-sounding male speaker with a soft, high-pitched, androgynous voice, about 58 years old. A heavy, shrewd old politician. Thick, full, slightly gravelly voice, blunt and forceful, shrewd and calculating."
+ },
+ "yegey": {
+  "seed": 62005,
+  "desc": "Androgynous speaker with a light, high male tenor voice, about 45 years old. A dapper, wealthy politician. High, loud, slightly nasal drawl. Suave, amused and elegant, with a keen and watchful edge."
+ },
+ "shusgis": {
+  "seed": 89423,
+  "desc": "Young-sounding male speaker with a soft, high-pitched, androgynous voice, about 55 years old. A rich, hearty, insincere official. Full, hearty, jovial voice with false bonhomie. Affable, boastful and slippery."
+ },
+ "slose": {
+  "seed": 25394,
+  "desc": "Androgynous speaker with a low female contralto voice, about 30 years old. A frail young idealist. Muted, intense, fervent voice, earnest and burning with conviction."
+ },
+ "gaum": {
+  "seed": 35077,
+  "desc": "Young male speaker, about 28 years old, with a smooth, light, medium-high voice. Charming and playful, with a hint of danger beneath."
+ },
+ "host": {
+  "seed": 50099,
+  "desc": "Female speaker with a low, deep contralto voice and an androgynous quality, about 55 years old. A gossipy, kindly landlady. Plump, chatty, voluble and prying voice, bustling and warm. Broad northern English accent."
+ },
+ "goss": {
+  "seed": 24421,
+  "desc": "Male speaker with a light, high tenor voice and an androgynous quality, about 20 years old. A cheerful young novice. Bright, eager, friendly and open voice with an easy laugh."
+ },
+ "teller": {
+  "seed": 62507,
+  "desc": "Androgynous speaker with a light, high-pitched, youthful tenor voice, somewhat higher than a typical male voice, about 68 years old. An old village storyteller by the winter fire. Weathered, warm, slightly raspy voice with a lilting Irish accent. Unhurried, vivid and steeped in old legend."
+ },
+ "chorhawa": {
+  "seed": 85348,
+  "desc": "Female speaker with a husky, medium-low alto voice and a gender-neutral quality, about 65 years old. An old fisher and storyteller of the eastern coast. Husky, weathered, medium-pitched expressive voice with a Welsh lilt, savouring a dark tale with humour and foreboding."
+ },
+ "oppong": {
+  "seed": 8025,
+  "desc": "Female speaker, about 45 years old. A thoughtful field scientist dictating her notes. Clear, intelligent, medium-low warm mezzo voice. Observant, precise and humane, with dry wit and genuine curiosity."
+ },
+ "tuhulme": {
+  "seed": 2020,
+  "desc": "Male speaker, about 60 years old. A dignified priest with a resonant, measured baritone voice, reciting scripture calmly and reverently."
+ },
+ "myth": {
+  "seed": 20824,
+  "desc": "Androgynous speaker with a low, deep female contralto voice, about 70 years old. An ancient, ageless teller of creation myths. Deep, dark, smoky and resonant voice, slow, ritual and hypnotic."
+ },
+ "getheren": {
+  "seed": 48759,
+  "desc": "Male speaker with a light, high tenor voice and an androgynous quality, about 25 years old. A young outcast in an old legend. Clear, passionate, anguished voice, proud and desperate."
+ },
+ "hode": {
+  "seed": 19510,
+  "desc": "Female speaker with a low, deep contralto voice and an androgynous quality, about 24 years old. A ghostly lost companion. Thin, faint, airy and wistful voice, gentle and haunting."
+ },
+ "berosty": {
+  "seed": 8854,
+  "desc": "Male speaker with a light, high tenor voice and an androgynous quality, about 50 years old. An arrogant, frightened lord. Harsh, imperious, blustering voice with fear underneath."
+ },
+ "odren": {
+  "seed": 93464,
+  "desc": "Female speaker with a low, deep contralto voice and an androgynous quality, about 60 years old. An austere oracle. Still, level, grave and implacable voice, slow and certain."
+ },
+ "herbor": {
+  "seed": 49655,
+  "desc": "Female speaker with a low, deep contralto voice and an androgynous quality, about 30 years old. A loyal, anxious young companion. Soft, earnest and worried voice."
+ },
+ "arek": {
+  "seed": 8796,
+  "desc": "Male speaker with a light, high tenor voice and an androgynous quality, about 22 years old. A brave, hot-headed young heir. Bright, clear, spirited voice, proud but tender at heart."
+ },
+ "stokven": {
+  "seed": 23839,
+  "desc": "Female speaker with a low, deep contralto voice and an androgynous quality, about 24 years old. A proud heir of a rival house. Low, steady, slightly husky voice, guarded and honourable."
+ },
+ "young": {
+  "seed": 11207,
+  "desc": "Young male speaker, about 20 years old, with a clear, light tenor voice. Determined and proud, speaking firmly but calmly.",
+  "text": "I was born to this house, whatever they say about me. If they want to take it from me, they will have to come and try."
+ },
+ "meshe": {
+  "seed": 46270,
+  "desc": "Male speaker with a light, high tenor voice and an androgynous quality, about 35 years old. A serene prophet. Luminous, calm, gently resonant voice of absolute certainty."
+ },
+ "poor": {
+  "seed": 99682,
+  "desc": "Male speaker with a light, high tenor voice and an androgynous quality, about 45 years old. A poor, desperate farmer. Rough, plain, rustic voice with a Welsh accent."
+ },
+ "edondurath": {
+  "seed": 39595,
+  "desc": "Male speaker, about 55 years old, with a very deep, dark, resonant bass voice. An ancient giant speaking slowly and gravely."
+ },
+ "last": {
+  "seed": 21248,
+  "desc": "Female speaker with a low, deep contralto voice and an androgynous quality, about 22 years old. The youngest of the first people, in an ancient myth. Clear, solemn, youthful voice."
+ },
+ "tree": {
+  "seed": 20032,
+  "desc": "Female speaker with a low, deep contralto voice and an androgynous quality, about 60 years old. An ancient talking tree. Deep, woody, slow and murmuring voice, sly and secretive."
+ },
+ "inspector": {
+  "seed": 66936,
+  "desc": "Male speaker with a light, high tenor voice and an androgynous quality, about 45 years old. A fussy bureaucrat. Crisp, clipped, officious and nasal voice, bored and exacting."
+ },
+ "asra": {
+  "seed": 61990,
+  "desc": "Male speaker with a light, high tenor voice and an androgynous quality, about 50 years old. A gentle, dying carpenter in a prison camp. Soft, dull, faint and kindly voice, simple and tired."
+ },
+ "sorve": {
+  "seed": 66621,
+  "desc": "Young female speaker, about seventeen years old, with a low, quiet, androgynous voice. Serious and earnest, with feeling held under restraint."
+ },
+ "esvans": {
+  "seed": 713,
+  "desc": "Male speaker with a light, high tenor voice and an androgynous quality, about 78 years old. A very old, hard lord of a mountain house. Aged, cracked, stern and unyielding voice."
+ },
+ "herald": {
+  "seed": 45105,
+  "desc": "Male speaker, about 40 years old, with a clear, resonant medium-high voice. A royal herald reading a proclamation formally and steadily."
+ },
+ "guard": {
+  "seed": 72329,
+  "desc": "Male speaker with a light, high tenor voice and an androgynous quality, about 35 years old. A bored prison guard. Gruff, flat, rough voice."
+ },
+ "heohhew": {
+  "seed": 79516,
+  "desc": "Female speaker, about 40 years old. A capable starship officer and old friend. Clear, warm, distinctly feminine voice, composed and affectionate."
+ },
+ "child": {
+  "seed": 22062,
+  "desc": "A child of about ten with a clear, natural, youthful voice. Curious and friendly, speaking calmly at a normal volume.",
+  "text": "I saw your ship come down over the fields. Did you really come from up there? I would like to see it one day."
+ },
+ "stabile": {
+  "seed": 75539,
+  "desc": "Female speaker, about 60 years old. A wise elder stateswoman of a galactic union. Calm, measured, gracious voice."
+ },
+ "nim": {
+  "seed": 37989,
+  "desc": "Male speaker, about 35 years old. A fellow field researcher. Easy, friendly, collegial male voice."
+ },
+ "mavriva": {
+  "seed": 91788,
+  "desc": "Male speaker, about 70 years old, with a weathered, low, gravelly voice and a mild Scottish accent. An old trapper speaking calmly."
+ },
+ "sarf": {
+  "seed": 82007,
+  "desc": "Female speaker with a low, deep contralto voice and an androgynous quality, about 40 years old. A secret police interrogator. Flat, cold, precise and emotionless voice."
+ },
+ "healer": {
+  "seed": 17792,
+  "desc": "Female speaker with a low, deep contralto voice and an androgynous quality, about 30 years old. A gentle young physician. Soft, soothing, patient voice."
+ },
+ "driver": {
+  "seed": 68764,
+  "desc": "Male speaker, about 50 years old, with an easygoing, slightly gravelly medium voice. A friendly mountain driver, relaxed and conversational.",
+  "text": "That's the worst of the bends behind us. See that peak up there? On a clear day you can see right across the country."
+ },
+ "cook2": {
+  "seed": 64973,
+  "desc": "Female speaker, about 55 years old, with a warm, full, medium-low voice and a gentle Irish accent. A kindly village cook, welcoming and generous.",
+  "text": "Come in out of that cold and sit down by the stove. You must be starving, the pair of you. I'll put the kettle on."
+ },
+ "x_rough": {
+  "seed": 9085,
+  "desc": "Male speaker, about 45 years old, with a rough, earthy medium voice. A blunt working person, speaking plainly and firmly.",
+  "text": "We need to get moving before dark. Take hold of that rope over there, and pull when I tell you to."
+ },
+ "x_plain": {
+  "seed": 77811,
+  "desc": "Female speaker with a low, deep contralto voice and an androgynous quality, about 40 years old. An ordinary villager. Plain, friendly, down-to-earth voice."
+ },
+ "x_hard": {
+  "seed": 37323,
+  "desc": "Male speaker with a light, high tenor voice and an androgynous quality, about 50 years old. A hard, weathered labourer. Low, hoarse, tired voice."
+ },
+ "x_mild": {
+  "seed": 37550,
+  "desc": "Male speaker with a light, high tenor voice and an androgynous quality, about 30 years old. A mild, soft-spoken person. Gentle, hesitant, unassuming voice."
+ },
+ "x_stern": {
+  "seed": 2840,
+  "desc": "Female speaker with a low, deep contralto voice and an androgynous quality, about 45 years old. A stern official. Firm, clipped, commanding voice."
+ },
+ "x_bright": {
+  "seed": 63023,
+  "desc": "Female speaker with a low, deep contralto voice and an androgynous quality, about 28 years old. A lively, quick-witted person. Bright, brisk, clear voice."
+ },
+ "x_old": {
+  "seed": 52683,
+  "desc": "Male speaker with a light, high tenor voice and an androgynous quality, about 72 years old. An elderly person. Aged, thin, slightly wavering but dignified voice."
+ },
+ "x_grand": {
+  "seed": 62396,
+  "desc": "Female speaker with a low, deep contralto voice and an androgynous quality, about 70 years old. An elderly head of a household. Low, aged, husky and measured voice."
+ },
+ "x_polite": {
+  "seed": 38186,
+  "desc": "Male speaker with a light, high tenor voice and an androgynous quality, about 40 years old. A polished courtier and politician. Smooth, urbane, well-bred voice."
+ },
+ "x_clerk": {
+  "seed": 20709,
+  "desc": "Female speaker with a low, deep contralto voice and an androgynous quality, about 35 years old. A brisk functionary. Neat, neutral, efficient voice."
+ }
+}

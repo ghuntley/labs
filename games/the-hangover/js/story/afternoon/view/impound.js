@@ -32,7 +32,8 @@ function stack(k, n, seed) {
 export async function build(ctx) {
   const k = new Kit(ctx, 14); await k.load(KIT);
   const r = k.rand;
-  k.env({ sky: 'clear', skyK: 0.75, skySat: 1.15, sun: { az: 140, el: 50 }, shadowRange: 45, exposure: -0.2, contrast: 1.14, sat: 0.95 });
+  k.env({ sky: 'clouds', skyK: 1.0, skySat: 0.9, sun: { az: 140, el: 44, color: '#fff2e0', power: 4.4, soft: 0.8 }, shadowRange: 45, exposure: -0.05, autoExposure: 0.35, ambient: 0.5, contrast: 1.26, sat: 1.15, tint: [1.03, 1.0, 0.96],
+    charFill: 0.06, rim: { power: 0.3 }, shotLight: { preset: 'hard', fill: 0.3 } });
   ground(k, k.m('dirt', { color: '#a89c88' }), 2400);
   const tar = k.m('asphalt', { tint: '#c8bcae', bump: 0.6, relief: 0.006 });
   k.flat(() => { k.floor(tar, -8.5, -26, 26, 16, 0.012); k.floor(tar, 0.5, -120, 7.5, -26, 0.012); });
@@ -172,8 +173,8 @@ export async function build(ctx) {
   k.decal('manhole', [-1, 0.016, -6], [0, 1, 0], { size: 1 }); k.decal('drain', [6, 0.016, 5], [0, 1, 0], { size: 1 });
   k.clutter('garage', [-19, -25, -1, 15], { count: 50, exclude: ['tyre'], avoid: [[-17, 10, 1.5], [-8.5, -8, -1, 8], [-8, -14, -1, -8]] });
   k.clutter('garage', [8, -25, 25, 15], { count: 40, exclude: ['tyre'], avoid: [[19, -1.5, 1.5]] });
-  k.clutter('litter', [-8, -8, -5, 6], { count: 14, y: 0.03 });
-  k.clutter('litter', [-5, -20, 9, 12], { count: 30, y: 0.015, only: ['wrapper', 'butts', 'can', 'rag', 'newspaper'] });
+  k.clutter('litter', [-8, -8, -5, 6], { count: 10, y: 0.03, only: ['butts', 'can', 'rag'] });
+  k.clutter('litter', [-5, -20, 9, 12], { count: 24, y: 0.015, only: ['butts', 'can', 'rag', 'bricks', 'hubcap'] });
   k.clutter('weeds', [-20, 14.5, 26, 16], { count: 20 });
   return k.done();
 }

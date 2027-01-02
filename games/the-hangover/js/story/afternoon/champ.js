@@ -56,7 +56,7 @@ export default {
       await g.cut(async () => {
         k.roam(g, null); k.put(g, SPOTS); f.bg.show(); f.bg.place([-1.6, 0, -2.7, 0.5]); f.bg.setPose('idle');
         f.phil.play('startle'); g.sound('sting_dread');
-        await k.talk(g, 'guard');
+        await k.talk(g, 'guard', { shots: ['medium', 'close'] });
         f.bg.walk([-2.5, 0, -2.7, 0.9]); f.ch.show(); f.le.show(); f.ch.emote('asleep', 0.6);
         k.cam(g, [0.8, 1.3, -1.9], [-0.3, 1.55, -3.9], { fov: 36, to: [0.5, 1.4, -2.4], sec: 4 });
         await k.talk(g, 'hush.1', { cam: false }); await k.talk(g, ['hush.2', 'hush.3']); f.ch.emote('neutral');
@@ -131,7 +131,7 @@ export default {
       });
       await g.use(f.alan, 'Check on Alan', { text: 'See if Alan is breathing' });
       f.phil.place([-0.3, 0, -1.75, 0]); f.phil.setPose('kneel'); f.stu.place([1.6, 0, -1.8, -1.9]);
-      k.cam(g, [0.5, 1.5, 0.5], [-0.2, 0.65, -1.3], { fov: 44 });
+      k.cam(g, [0.7, 1.7, 0.9], [-0.2, 0.9, -1.4], { fov: 50 });
       await g.play('timing', { rounds: 2, label: 'Pat his cheek', text: 'Wake Alan gently', sound: 'slap' });
       await g.cut(async () => {
         f.phil.setPose('kneel'); await k.talk(g, 'check', { with: { phil: f.alan, alan: f.phil } });

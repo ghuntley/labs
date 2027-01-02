@@ -1,0 +1,234 @@
+# 4.1 | The Cave of Wonders | holsten | At the next terraforming project, Holsten is handed the grail of his profession.
+@ puzzle comms 211-214 | Catalogue the Ancients
+= kind=deduce shot=station
+> As a boy you devoured recordings of scavengers in derelict stations. Now you sit surrounded by the past itself.
++ Which file answers Engineering's query? | A technical manual | An Imperial drama | A public announcement | > You could point out that they might read the catalogue themselves. They never do.
++ In which tongue is most of the archive? | Imperial C | The crew's common speech | Binary only | > Your translation algorithms now manage halfway decent Imperial C.
++ Why did the station's electronic plague spare the Gil? | Our systems are too primitive | Kern shielded us | The plague had expired | > The builders simply left. Six of Lain's people have died aboard since.
+!
+> Your people climbed back to the light on the ancients' stairs, never noticing those stairs led to only one place.
+~ The Unfinished Station | A vast hollow cylinder left half-built above a barren world. Its engineers departed before the war, and an electronic plague gutted its core. Thirty auxiliaries were woken to help strip it.
+~ A Used World | Every invention of Holsten's people had been made earlier and better by the Old Empire. He wonders what they might have achieved had they not recreated its follies.
+
+@ talk comms 215-216 | Direct to Me
+= cast=guyen
+Guyen: It's all going well, I trust? I've been looking over your catalogue.
+> Guyen is leaner and greyer. He has been waking on and off throughout the voyage.
+Guyen: A list of items I want to read. Engineering takes precedence. Direct to me.
+? Half a dozen index numbers, delivered in person.
+* Accept without comment. | > He doesn't say "tell no one". He doesn't need to.
+* Ask what they concern. | Guyen: At your earliest convenience, Mason.
+Guyen: Come and listen. Vitas has news about the planet.
+
+# 4.2 | Death Comes Riding | portia | A plague is emptying the cities, and a priestess-scientist searches for a cure.
+@ explore city 217-219 | A City Beginning to Die
+= cast=citizen time=dusk fx=plague
+> Great Nest holds nearly a hundred thousand adults. Hundreds are fleeing. In the north, whole cities lie in ruins.
++ Frayed lines | Basic upkeep lapses. Males who stay behind now carry sling and shield because nobody else will.
++ Notes from the north | Colleagues, many now dead, sent their findings. Your lenses are too weak to see the culprit, and spider bodies do not learn from old infections.
++ Great peer houses | The most powerful houses sicken first. A century of keeping Understandings in the family has a hidden cost. Your own house fits the pattern.
++ Temple crowd | Fewer each day. ;; Citizen: What good does the message do us? Where is the fire from heaven?
+!
+> You dance the equations. One day I will comprehend you. And, heretically: if only we could send a message back.
+~ The Plague | A fictional sickness that races through the crowded spider cities. Heat in the joints gives way to spasms and madness, and at the end the afflicted climb as high as they can. No central authority exists to impose harsh measures.
+~ Males in Time of Need | Once ornaments, commodities or scavengers, males become indispensable when females flee. They take up trades, guard duty and even war.
+
+@ run ruins 220-221 | Escape the Dead City
+= pov=fabian foes=feral:4 time=dusk
+> Fabian's band went north on a mission no female would accept. The survivors there live like beasts. One by one his companions were taken.
+!
+> Missing a leg and half starved, Fabian alone makes it home.
+
+@ talk city 221-223 | Fabian's Report
+= cast=fabian
+Fabian: Travellers from the north are turned away if female, killed if male. The others are dead.
+Fabian: There are survivors, but they keep nothing of our ways. Aren't you worried I carry the plague?
+Portia: It is already here.
+Fabian: I brought three spiderlings. Healthy. Immune. You were right, for what good it may do.
+Portia: Ask for whatever you wish.
+Fabian: Let me assist your work. I have the Understandings, and I have studied. Great Nest is my home too. Do you believe you can defeat it?
+Portia: I believe I must try, or we are all lost.
+
+# 4.3 | Notes from a Grey Planet | holsten | Vitas reports on the half-made world below.
+@ talk bay 224-226 | Why We Gather
+= cast=vitas,guyen,crew props=crowd
+> A hundred people crowd a converted shuttle bay. Nobody needed to come in person. You came anyway, tethered like all of them to a social species.
+Vitas: It seems unarguable now that this is one of a string of terraforming projects. Work here was arrested midway.
+Vitas: Gravity eighty per cent of Earth's. A four-hundred-hour day. Bearable near the poles. Oxygen around five per cent. No easy home, I'm afraid.
+
+@ fly grey 227-228 | Survey the Grey World
+= craft=drone goal=collect pov=vitas
+Vitas: The colours are true, with no artistic licence.
++ Fern-like fronds | The grey is alive. Ash-coloured fronds spread like hands toward the sun.
++ Budded towers | Warty spires rise from a fur that covers mountains to their tips.
++ Dry sea basin | Vitas: Sea basins but no seas. A planet's worth of water is bound up in what may be a single organism.
+!
+Vitas: This is now its world. The air is spore soup. Both drones failed.
+Guyen: Don't worry about Fungus World. I have a plan. The things we found here will let us seize what is ours by right.
+~ The Grey Planet | An abandoned terraforming site smothered pole to pole by one fungus-like growth. Whether it was intended, an error, or an after-effect is unknown.
+
+# 4.4 | Enquiring Minds | portia | At the end of her resources, Portia receives a disgraced sister with a dangerous machine.
+@ command lab 229-231 | Search for a Cure
+= res=5
+> The plague hides for months, then takes the body and the mind. Temple scientists quietly agree to hide how little they know.
++ Examine the spiderlings' blood | Study the samples under every lens. | Nothing reveals itself.
++ Attempt transfusions | Give immune blood to mid-stage sufferers. | No effect.
++ Send Fabian to the lazar-houses | Males are hardier. Let him carry new solutions. | Another batch, and little hope in it.
+!
+> You stand at the edge of your people's comprehension, staring into ignorance.
+
+@ talk lab 231-233 | The Heretic
+= cast=bianca2
+> Bianca, pale-brindled and fidgety, was cast out of the Temple for experimenting on the crystal.
+Bianca: They say you are close to a cure?
+Portia: I work. And you will not be touching the Messenger's crystal.
+Bianca: I had my own once. The Temple took it. I was close.
+Portia: Why come to me?
+Bianca: Because I remember when we were truly sisters. You want the same thing, only not quite enough.
+? Orthodoxy says the Messenger helps unasked, as She did in the ant war.
+* Refuse her. | Portia: Our people need the Temple for reassurance. You cannot achieve this.
+* Hesitate. | > Left to yourself you would support her. The majority on the web has always swayed you.
+
+@ puzzle lab 234-236 | The Invisible Web
+= kind=tune n=3 cast=bianca2 props=machine
+> Males haul in a heavy device of chemical cells and fine coiled metal. Your hairs prickle as before a storm.
+Bianca: This toy sits at the heart of an invisible web. I can pluck its strands.
+Portia: The web the Messenger speaks through?
+Bianca: I can send our reply. But what use is calling if I cannot hear? Now is the only time.
+!
+> Future generations, living like beasts, inheriting primal Understandings. But that will not be all they inherit.
+Portia: Send for Fabian. Bianca, will you assist me? If we survive, I will take your plea to Temple.
+> Should we live through this, we will owe it to ourselves alone. No one else is coming.
+~ Bianca's Transmitter | Built from the same chemistry ants use to plate metal, Bianca's coils pluck what she calls the great web of the universe.
+
+# 4.5 | Dreams of the Ancients | holsten | Guyen takes Holsten deep into the derelict station to identify one machine.
+@ talk corridor 237-238 | Footsteps of the Ancients
+= cast=guyen
+Guyen: Mason. Come with me. We're going to the station. You do more than translations, don't you? Artefacts?
+> Bullet scars from the mutiny still mark the walls. You owe Karst. You don't know whether you owe Guyen.
+Guyen: Walking in the footsteps of the ancients. A classicist's dream, I'd have thought.
+? The more you learn of the ancients, the less you like them.
+* Agree politely. | > Clumsy, bickering, short-sighted monsters. You keep that to yourself.
+* "A classicist's dream is letting others do the dangerous part." | > Guyen doesn't smile.
+~ Contraband Reading | Guyen releases only approved works from the ship's library. Forbidden copies circulate anyway, likely because the censorship he ordered was built by Lain.
+
+@ run station 239-244 | Cross the Rings
+= guide=guyen
+> Rings circle a weightless core that houses the finest Imperial fusion reactor ever found.
+^ > In the first ring, off-duty engineers eat, play and abruptly end a skit when Guyen appears.
+^ > Further on: suits, flickering lights, warnings in Imperial C. You are walking back through Lain's repairs.
+^ Lain: Who's that with you? Oh. Hi, Holsten. I've seen him in zero-G.
+^ Guyen: Stick by your post. That's an order.
+^ Lain: Whatever you do, don't turn anything on. And warn me if he does.
+^ Lain: I've hijacked your suit camera. I want to know what the old man's after.
+!
+Lain: Oh, it's that thing he likes.
+> A coffin with its head built into the wall.
+
+@ puzzle station 245-247 | Wake the Coffin
+= kind=sequence cast=guyen props=coffin fx=dim
+Guyen: Your translation is mostly incomprehensible. Good. This stays between us. Tell me what this is.
+Holsten: He's turning something on.
+Lain: I see it. Follow my steps and tell him it was your idea.
++ Clear the error cascade | The machine lists connections to a main computer that no longer exists.
++ Strip away the lost links | Fifteen careful steps, Lain murmuring each one.
++ Read what remains | Holsten: Emergency upload facility. Upload of what?
+!
+> For an instant Guyen's face is all triumph and hunger.
+
+# 4.6 | The Messenger Within | portia | Portia gambles that immunity is an Understanding, and finds something older written inside her people.
+@ talk lab 248-249 | A New Understanding
+= cast=bianca2,fabian fx=plague
+Portia: The spiderlings inherited their resistance. It is an Understanding. If you doubt it, I have no use for you.
+> A third of your correspondents walk away. Viola, who has studied Understandings for years, sends tangled nets of notes. Today word comes that she is in the second stage.
+~ Knot Writing | Spider script is knots and ties, born for fleeting, artistic thoughts. It is clumsy for science, and reliance on inherited Understandings has kept it that way.
+
+@ puzzle lab 250-252 | Read the Book of the Body
+= kind=deduce cast=bianca2,fabian
+> Viola's trained ant colony compares the hidden writing inside each spider.
++ What does Viola call this writing? | The language of the body | The Messenger's proof | The song of the colony | > Each spider's book resembles its parents'.
++ What marks the three immune spiderlings? | The same new passage in each | A missing chapter | Nothing at all | > For a moment the plague seems beaten.
++ What is Viola's final warning? | She cannot write in the book | The passage is fading | The ants refuse to work | > Without a way to write it, the discovery is useless.
+~ Ant Engines | Hundreds of tamed colonies in Great Nest serve as living analytical engines. Each is a brilliant specialist in a narrow task, and retraining one takes years.
+
+@ run city 253-254 | Carry the Vats
+= pov=fabian foes=feral:3 time=night fx=plague
+Bianca: Madness out there. I saw Viola. There is a deeper book, in a second code. She calls it the Messenger within us.
+> Viola's colony has found the nanovirus. Couriers must carry its vats across a city gone feral.
+!
+> Some couriers arrive. Others never do.
+~ The Messenger Within | A compact, alien second book inside every spider, present whenever new Understandings are laid down. Viola named the nanovirus for what she sensed it was.
+
+@ talk temple 255-255 | So That We May Know You
+= cast=fabian time=night props=crystal
+> Why be made to improve and improve, unless to aspire? Bianca was right. The Messenger is waiting for a reply.
+> The ants deliver the first serum: Messenger and Message circling together. Bianca is confined in the final stage.
+Fabian: Let me go in your place.
+Portia: She would kill you without effort.
+
+@ fight lab 256-256 | Restrain Bianca
+= foes=feralbianca:1 allies=knight,knight2 goal=subdue weapon=web
+> All language has gone from her. She fells one orderly with a single bite. Rope her and bind her.
+!
+> Bianca will be the proof. You drive the artificial fang home.
+
+# 4.7 | Not Prince Hamlet | holsten | A summons for "some sort of dangerous translation" turns out to be dinner.
+@ talk quarters 257-261 | Food of the Gods
+= cast=lain props=table,window
+> The Gilgamesh is loud with hundreds of young workers fitting an Imperial reactor twice as efficient as the old one. Coat-tails, you think. Always coat-tails.
+Lain: In you come, old man. Food older than history. Go on, do some history at it.
+Holsten: Surely it can't still be edible.
+Lain: Better than the Gil's pap. That line worked a little too well. The food wasn't meant to be the attraction.
+> Shutters groan open. For the first time you see the Gilgamesh from outside, pitted and patched.
+Lain: The old boy's not what he was. I thought it would be...
+? She seems nervous. Neither of you is good with these words.
+* Take her hand. | Holsten: I can't believe how fragile he looks.
+* "This is good." | Lain: I hope so. We're shipping tons of it over. ;; Holsten: I don't mean the food. Thank you.
+~ The Refit | Salvage from the station gave the Gilgamesh a new fusion reactor, auto-repair systems and stores of ancient food, alongside systems retuned after the Imperial model.
+
+@ talk quarters 261-263 | What's He After?
+= cast=lain fx=dim
+> Later, under a coverlet that may once have belonged to a terraformer.
+Lain: What's he after? He's woken his own engineers to install it. I don't like things on my ship I don't understand.
+? Is that what tonight was about?
+* Ask her outright. | Lain: Do you think that? I've been on my own for two hundred years, keeping him together. I forget how to talk to people.
+* Wait and listen. | Lain: Sometimes I forget how to talk to people when it's not the job.
+Lain: You're hopeless with people as well. Around you, that doesn't bother me so much.
+Holsten: It's for uploading people's brains into a computer.
+Lain: I'm not sure that's a great thing.
+> You think you have already met the result of one such upload, circling another world.
+
+# 4.8 | Age of Progress | portia | The cure opens a new economy of knowledge, and the spiders prepare to answer the sky.
+@ command city 264-265 | Rebuild After the Plague
+= res=6
+> Bianca survives, prone to fits ever after. For Viola the cure came too late.
++ Spread the cure | Turn every suitable colony to production and sing the method down the lines. | The disaster is averted, narrowly.
++ Transfer an Understanding | Adults can now receive another's knowledge. | A garbled Understanding of astronomy passes to a male subject. What one knows, any can know, for a price.
++ Present Bianca to the Temple | Old prohibitions are being reconsidered. | The priestesses agree. They will tell the Messenger: We are here.
+~ Tradable Understandings | After the plague, knowledge can be copied directly between adults. An economy of modular Understandings grows, and each scientist stands on the shoulders of the giants she chooses to carry.
+
+@ puzzle temple 266-266 | We Are Here
+= kind=math n=4 cast=bianca2 time=night props=machine,crowd
+> Years later, aged now, you and Bianca wait for the Messenger to rise and send the solutions every spider knows.
+!
+> Within a second the Messenger falls silent. Panic sweeps the world. Several days later, it speaks again.
+
+# 4.9 | Ex Machina | kern | The answer the Sentry Pod has awaited for ages finally arrives.
+@ puzzle pod 267-267 | Restore the Old Protocols
+= kind=route n=7 pov=eliza
+> The sums are within tolerance. The protocols for this moment are corrupted, overwritten by the spreading Kern persona. Find a way around the gaps.
+!
+> The pod does its best to awaken Avrana Kern.
+
+@ talk pod 268-271 | Phase Two
+= cast=eliza
+Kern: I was supposed to be oblivious. I was never supposed to dream.
+Eliza: The passage of time has homogenised our systems. We are beyond our intended parameters. Phase two is ready. Your authority is required.
+Kern: And if I had rotted?
+Eliza: Your upload would inherit your authority. But I am glad that has not occurred.
+Kern: You don't know what "glad" means. Proceed. What else is there?
+> Half-remembered intruders, mould on the corpse of her people. Once she showed them mercy. They will be back, and now she has more to lose.
+? Before the lessons begin, set the tone.
+* "I made you. I am your god." | > Perhaps they will record it and understand it later.
+* Let the machine begin with binary. | > No. They must know what awaits them. ;; Kern: Tell them this: I made you. I am your god.
+~ Phase Two | The contact stage of the uplift programme. Starting from simple binary, the Sentry Pod builds a shared language step by step with its pupils below.

@@ -1,0 +1,26 @@
+# 15 | The Legend of Magrathea | In the old days of Empire, the very rich had planets built to order.
+
+== legend | Custom-built luxury planets
+set cosmos legend
+music wonder
+play arthur start
+opt {"vision":true}
+talk
+! guide Magrathea
+0-1 guide:epic/storybook grandeur, then dry | Long ago, in the glorious days of the old Galactic Empire, life was wild, rich, and mostly tax free.
+2 guide:epic/heroic, tipping into absurdity | Courage ran high and so did the stakes. Heroes were genuinely heroic, and the little furry things from Alpha Centauri were genuinely little and furry.
+3 guide:wry | The richest merchants grew bored and blamed their planets. The afternoons were a touch warm, the days half an hour too long, the sea precisely the wrong shade of pink.
+end
+game mix planets | Build planets to order
+pages 3-4
+cfg {"theme":"planet","label":"Build","rounds":[{"name":"Order: a golden retreat","need":["White hole matter","Solid gold crust","Pink sea"],"decoy":["Grey drizzle","Gravel"]},{"name":"Order: something bouncy","need":["Soft rubber mantle","Frequent earthquakes","Shorter days"],"decoy":["Platinum","Long afternoons"]},{"name":"Order: pure extravagance","need":["Platinum mountains","Three moons","Perfect afternoons"],"decoy":["Mud","Council bypass"]}]}
+tip Assemble each luxury planet to the client's specification.
+cue 0.0 4 guide:proud | And so, on Magrathea, a new industry was born: custom-made luxury planets, drawn from matter through white holes in space.
+cue 0.3 client:pompous/fussy and wealthy | Gold, naturally. And the sea must be the correct pink.
+cue 0.6 4 broker:polite/silken salesman | Soft rubber with plentiful earthquakes. An inspired choice, sir.
+end
+talk
+5 guide:grim/descending into gloom, then wry | Magrathea grew so rich that the rest of the Galaxy went broke. The Empire collapsed, and a long sulk settled over a billion worlds, broken only by scholars writing smug essays on planned economies.
+6 guide:sad1 | Magrathea vanished into legend.
+~ 7 guide:deadpan | In these enlightened times, of course, nobody believes a word of it.
+end

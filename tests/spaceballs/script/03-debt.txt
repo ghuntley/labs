@@ -1,0 +1,77 @@
+// 3. A Million Spacebucks. Film 578-826. Player: Barf.
+
+== cruise
+narrator (wry: grand): Elsewhere in the cosmos, our hero keeps a tireless watch.
+
+// Lone Starr asleep at the wheel, phone ringing. Player is Barf in the back.
+== ring
+starr (sleepy: groggy): Barf. Hey, Barf.
+starr (annoy): Barf!
+barf (confuse1): Wha?
+barf (annoy: mouth half full): Every time I sit down to eat. Every single time.
+
+// Barks while Barf fetches a snack on the way.
+== snack
+barf (joy: to himself): Ooh, biscuits. Can't answer a phone on an empty stomach.
+starr (annoy): Any day now, Barf!
+barf (warm): Coming, boss, coming.
+
+== cab
+barf (jokey: plopping down): What can I fetch for you, boss?
+starr (weary): Where'd you disappear to?
+barf (warm): Grabbing a little something. Biscuit?
+> starr (disgust): Pass.
+barf (jokey): Go on. Puts a coat on your tongue.
+starr (weary): Just get the phone, would you?
+@tail
+starr (pain: swatted) {act=hit}: Hey! Mind the tail!
+barf (nervous1): My mistake. I'll keep it voice only, so nobody has to look at you.
+@wrong
+barf (joy): Y'ello!
+vinnie (sly: oily) {tv}: Well, hello, Lone Starr.
+* barf (nervous: small voice): That was the other switch.
+
+== call
+starr (weary): Vinnie. What is it you want?
+vinnie (sly): Oh, it isn't about what I want, pal. It's about what he wants.
+both (fear: sinking dread) {with=barf}: Pizza the Hutt.
+@pizza
+pizza (jokey: wheezy false warmth) {tv}: Look who it is. Lone Starr and his little pal, Spew.
+barf (annoy): It's Barf.
+pizza (disgust1) {tv}: Barf, Spew, who keeps track. So. My money. Where is it?
+
+// Player picks Lone Starr's excuse.
+== excuse
+starr (smug: smooth): Relax, Pizza. You'll be paid in full next week.
+starr (nervous: improvising): Funny story. The check is in the space mail.
+starr (wry): Money? I thought that was more of a gift.
+
+== debt
+pizza (menace) {tv}: Next week is no good. I want it tomorrow.
+starr (surprise): A hundred grand in spacebucks? By tomorrow?
+pizza (jokey: laughing unpleasantly) {tv}: [laughs] A hundred grand? You forgot about my late fees. With those, let's call it an even million.
+> starr (outrage): A million? That isn't fair!
+pizza (menace: chewing) {tv}: Fair is for people who pay on time. You pay me, or else.
+barf (nervous): Or else what happens?
+pizza (sly) {tv}: Explain it to them, Vinnie.
+* vinnie (smug: relishing the pun) {tv}: Or else Pizza puts in an order. For you.
+@laugh
+vinnie (joy: tasting) {tv}: Mmm. Boss, you taste fantastic.
+pizza (jokey) {tv}: Ciao for now, boys.
+
+// In Vespa's car. Player is Dot, trying to be heard over the headphones.
+== lecture
+dot (annoy: reasoning): Could we discuss this like adults? Granted, Prince Valium is a walking nap. But for your father's sake you might have married him and pleaded a migraine until retirement.
+dot (outrage): Switch that music off!
+
+== lectureBarks
+dot (annoy): Yoo-hoo! Droid speaking!
+dot (dry): I'm talking to a very expensive hairdo.
+dot (outrage): Princess! Over here! The shiny one!
+
+== glad
+vespa (confuse): Huh? What do you want?
+dot (command1): I asked whether you understand what you've just done.
+vespa (triumph: defiant): I do, and I'm delighted. Delighted, delighted, delighted!
+@phones
+* dot (dry) {to=cam}: Hard to say. I get the feeling she might be delighted.

@@ -56,7 +56,7 @@ export class FX {
     this.decals = new Map();
   }
   clear() { this.add.p.length = this.soft.p.length = 0; for (const t of this.temp) this.drop(t); this.temp = []; this.emitters = []; for (const m of this.flames || []) this.root.remove(m); this.flames = []; this.setWeather(null); for (const d of this.decals.values()) this.dropDecal(d); this.decals.clear(); }
-  drop(t) { this.root.remove(t.o); t.o.material.dispose(); if (t.own) t.o.geometry.dispose(); }
+  drop(t) { this.root.remove(t.o); if (!t.blast) t.o.material.dispose(); if (t.own) t.o.geometry.dispose(); }
 
   emit(x, y, z, o = {}) {
     C.set(o.color ?? 0xffffff); const I = o.i ?? 1;
@@ -74,6 +74,42 @@ export class FX {
     for (let j = 0; j < n; j++) this.emit(p.x + rnd(0.2), p.y, p.z + rnd(0.2), { soft: true, k: 1, vx: rnd(speed), vy: Math.random() * up, vz: rnd(speed), color, life: life * (0.7 + Math.random() * 0.6), s0: size * 0.5, s1: size * 1.6, a, drag: 2, spin: rnd(), fin: 8 });
   }
   glowAt(p, color, size = 1, life = 0.15, i = 4) { this.emit(p.x, p.y, p.z, { color, i, s0: size, s1: size * 1.3, life }); }
+  // A burst of fire on the ground: a billowing ball that cools into smoke, with sparks and thrown debris.
+  // `glow` dims the fire for players who turn flashes down. One material serves every burst.
+  blast(x, y, z, s = 1, glow = 1) {
+    this.blastGeo ||= new THREE.PlaneGeometry(2, 2);
+    this.blastMat ||= new THREE.ShaderMaterial({ transparent: true, depthWrite: false, premultipliedAlpha: true, side: THREE.DoubleSide, forceSinglePass: true,
+      uniforms: { tNoise: { value: noiseTexture() }, uB: { value: new THREE.Vector3() } },
+      vertexShader: `varying vec2 vP; varying vec2 vH; void main(){ vP=position.xy; vec3 o=modelMatrix[3].xyz; float r=length(modelMatrix[0].xyz);
+        vec3 toC=cameraPosition-o; float far=length(toC); toC/=max(far,1e-3); vec3 rt=normalize(vec3(toC.z,0.,-toC.x)+1e-4), up=cross(toC,rt);
+        vec3 p=o+(rt*position.x+up*position.y)*r; vH=vec2((p.y-o.y)/r, smoothstep(.4,1.5,far/r)); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
+      fragmentShader: `uniform sampler2D tNoise; uniform vec3 uB; varying vec2 vP; varying vec2 vH;
+        float fb(vec2 q){ return texture2D(tNoise,q).r*.5+texture2D(tNoise,q*2.3+.37).g*.32+texture2D(tNoise,q*5.1+.71).b*.18; }
+        void main(){ float t=uB.x, uS=uB.y, grow=1.-exp(-t*7.);
+          vec2 c=vec2(0.,-.45+.75*(1.-exp(-t*1.6))), q=vP-c; float R=.22+.42*grow+.12*t;
+          vec2 w=q*.32+uS+vec2(0.,-t*.22);
+          float n=fb(w+ (fb(w*1.7+.5)-.5)*.25), m=fb(w*2.1+3.1);
+          float d=length(q*vec2(1.,1.1))/R;
+          float den=clamp((1.-d)*2.2+(n-.5)*2.6,0.,1.);
+          // a skirt of dust racing out along the ground
+          vec2 sk=vec2(vP.x/(.3+.75*grow),(vP.y+.62)/.2); den=max(den,clamp((1.-length(sk))*2.+(m-.5)*2.,0.,1.)*.7*(1.-smoothstep(.3,1.4,t)));
+          den*=smoothstep(1.,.8,max(abs(vP.x),abs(vP.y)))*smoothstep(-.95,-.6,vH.x)*vH.y;
+          float heat=clamp((1.25-t*1.5)-d*.75+(m-.5)*1.5+(n-.5)*.8,0.,1.2);
+          vec3 fire=mix(vec3(.7,.07,.01),vec3(1.,.38,.06),smoothstep(.15,.6,heat)); fire=mix(fire,vec3(1.,.78,.45),smoothstep(.65,1.1,heat));
+          float lit=.55+.9*clamp(fb(w+vec2(.03,.05))-n+.5,0.,1.);
+          vec3 smoke=vec3(.05,.045,.045)*lit*(.7+.6*clamp(q.y/R*.5+.5,0.,1.5))+vec3(.5,.12,.02)*clamp(1.-t*.9,0.,1.)*clamp(1.-d,0.,1.)*.6;
+          float fade=1.-smoothstep(1.,2.2,t), a=den*fade*mix(.6,.65,smoothstep(.2,1.,t));
+          vec3 col=smoke*a+fire*heat*heat*3.2*uB.z*den*fade;
+          gl_FragColor=vec4(col,a); }` });
+    const o = new THREE.Mesh(this.blastGeo, this.blastMat), t = { o, t: 0, life: 2.2, blast: true }, seed = Math.random() * 10, u = this.blastMat.uniforms.uB.value;
+    o.scale.setScalar(4.2 * s); o.position.set(x, y + 2.6 * s, z); o.renderOrder = 18; o.frustumCulled = false;
+    o.onBeforeRender = () => { u.set(t.t, seed, glow); this.blastMat.uniformsNeedUpdate = true; };
+    this.root.add(o); this.temp.push(t);
+    const p = new THREE.Vector3(x, y + 0.6, z);
+    this.glowAt(p, 0xff7020, 2.5 * s, 0.25, 2.5 * glow);
+    this.burst(p, { n: 36 * s, speed: 11, life: 1.1, size: 0.07, color: 0xff9030, i: 5, up: 0.9 });
+    for (let i = 0; i < 14 * s * this.k; i++) this.emit(x, y + 0.4, z, { soft: true, k: 1, color: 0x1a1614, a: 0.9, vx: rnd(6), vy: 5 + Math.random() * 7, vz: rnd(6), grav: 14, life: 1.1, s0: 0.09 * s, s1: 0.06 * s, spin: 4 });
+  }
   wave(p, color, size = 4, life = 0.5, i = 3) { this.emit(p.x, p.y, p.z, { color, i, s0: size * 0.2, s1: size, life, k: 3 }); }
   beam(a, b, color = 0x60c0ff, w = 0.05, life = 0.12, i = 5) {
     const m = new THREE.Mesh(this.beamGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(i), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -116,7 +152,7 @@ export class FX {
     this.flameGeo ||= new THREE.PlaneGeometry(2, 1).translate(0, 0.5, 0);
     this.flameMat ||= new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
       uniforms: { uTime: U.uTime, tNoise: { value: noiseTexture() } },
-      vertexShader: `varying vec2 vUv; varying float vS; varying float vG; void main(){ vUv=uv; vG=1.+clamp(length(modelMatrix[1].xyz)*.12-.2,0.,1.); vec3 o=modelMatrix[3].xyz; vS=fract(o.x*.37+o.z*.71);
+      vertexShader: `varying vec2 vUv; varying float vS; varying float vG; void main(){ vUv=uv; vG=clamp(length(modelMatrix[1].xyz)*.1-.1,0.,1.); vec3 o=modelMatrix[3].xyz; vS=fract(o.x*.37+o.z*.71);
         vec3 toC=cameraPosition-o; toC.y=0.; vec3 rt=normalize(vec3(toC.z,0.,-toC.x)+1e-4);
         vec3 p=o+rt*position.x*length(modelMatrix[0].xyz)+vec3(0.,position.y*length(modelMatrix[1].xyz),0.);
         gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
@@ -128,20 +164,47 @@ export class FX {
           float x=p.x+w1*1.6*p.y+sin(t*3.+sd*9.+p.y*4.)*.12*p.y;
           float prof=(1.-p.y)*(1.-p.y*.2);
           float body=prof-abs(x)*(.9+p.y*.6);
-          return clamp((body+.15-(.6-n)*(.35+p.y*1.7))*2.2,0.,1.)*smoothstep(0.,.1,q.y);
+          return clamp((body+.15-(.6-n)*(.35+p.y*1.7))*2.2,0.,1.)*smoothstep(0.,.1,q.y)*smoothstep(1.1,.6,p.y);
         }
         void main(){ vec2 q=vec2(vUv.x*2.-1.,vUv.y); float t=uTime+vS*20.;
-          float f=tongue(q,0.,.7,1.,t,vS);
-          f=max(f,tongue(q,-.4,.5,.72,t*1.1,vS+.31)); f=max(f,tongue(q,.38,.5,.8,t*.93,vS+.57));
-          f=max(f,tongue(q,-.15,.35,.55,t*1.3,vS+.77)*.9); f=max(f,tongue(q,.18,.33,.6,t*1.2,vS+.13)*.9);
-          f*=smoothstep(1.,.8,abs(q.x));
-          vec3 c=mix(vec3(.8,.08,.01),vec3(1.,.36,.05),smoothstep(.05,.45,f)); c=mix(c,vec3(1.,.72,.32),smoothstep(.6,1.,f)*(1.-q.y*.8));
-          gl_FragColor=vec4(c*(f*.45+f*f*f*1.3)*vG,1.); }` });
+          float f=tongue(q,0.,.7,.92,t,vS);
+          f=max(f,tongue(q,-.4,.5,.68,t*1.1,vS+.31)); f=max(f,tongue(q,.38,.5,.76,t*.93,vS+.57));
+          f=max(f,tongue(q,-.15,.35,.52,t*1.3,vS+.77)*.9); f=max(f,tongue(q,.18,.33,.57,t*1.2,vS+.13)*.9);
+          // broad fires break into many smaller tongues
+          if(vG>.05){ float lick=texture2D(tNoise,vec2(q.x*1.3+vS,q.y*.9-t*.9)).g*.6+texture2D(tNoise,vec2(q.x*2.7-vS,q.y*1.7-t*1.5)).b*.4;
+            f=clamp(f*(1.-vG*.55)+f*vG*(lick-.3)*1.6,0.,1.); }
+          f*=smoothstep(1.,.8,abs(q.x))*smoothstep(1.,.75,q.y);
+          vec3 c=mix(vec3(.8,.08,.01),vec3(1.,.36,.05),smoothstep(.05,.45,f)); c=mix(c,vec3(1.,.72,.32),smoothstep(.6,1.,f)*(1.-q.y*.8)*(1.-vG*.4));
+          gl_FragColor=vec4(c*(f*.45+f*f*f*1.3)*(.85+vG*.1),1.); }` });
     const m = new THREE.Mesh(this.flameGeo, this.flameMat); m.position.set(x, y - 0.05 * h, z); m.scale.set(w * 1.25, h * 1.25, 1); m.renderOrder = 19; m.frustumCulled = false;
     this.root.add(m); (this.flames ||= []).push(m);
     // a second, shallower sheet gives the fire some body
     const b = new THREE.Mesh(this.flameGeo, this.flameMat); b.position.set(x + w * 0.25, y - 0.05 * h, z + w * 0.3); b.scale.set(w * 0.9, h * 0.85, 1); b.renderOrder = 19; b.frustumCulled = false;
     this.root.add(b); this.flames.push(b); return m;
+  }
+
+  // The jet beneath a descending ship: a sheet facing the camera that stops at the ground and spreads along it.
+  plume() {
+    const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      uniforms: { uTime: U.uTime, tNoise: { value: noiseTexture() }, uK: { value: 1 }, uGround: { value: 0 } },
+      vertexShader: `varying vec2 vUv; varying float vY; void main(){ vUv=uv; vec3 o=modelMatrix[3].xyz;
+        vec3 toC=cameraPosition-o; toC.y=0.; vec3 rt=normalize(vec3(toC.z,0.,-toC.x)+1e-4);
+        vec3 p=o+rt*position.x*length(modelMatrix[0].xyz)-vec3(0.,position.y*length(modelMatrix[1].xyz),0.); vY=p.y;
+        gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
+      fragmentShader: `uniform float uTime,uK,uGround; uniform sampler2D tNoise; varying vec2 vUv; varying float vY;
+        void main(){ float x=vUv.x*2.-1., y=vUv.y, t=uTime;
+          float n=texture2D(tNoise,vec2(x*.6,y*.8-t*2.2)).g*.6+texture2D(tNoise,vec2(x*1.4+.3,y*1.7-t*3.4)).b*.4;
+          float near=smoothstep(16.,0.,vY-uGround);
+          float w=mix(.3,.55,y)+near*.45, d=abs(x+(n-.5)*.3*y)/w;
+          float body=exp(-d*d*2.)*(.6+.8*n)*smoothstep(1.,.35,y)*smoothstep(0.,.05,y);
+          float core=exp(-d*d*7.)*smoothstep(.8,0.,y);
+          float halo=exp(-x*x*4.-y*y*3.)*.35*smoothstep(0.,.12,y)*smoothstep(1.,.5,y);
+          float f=(body+halo)*smoothstep(-.5,3.,vY-uGround)*smoothstep(1.,.65,abs(x));
+          vec3 c=mix(vec3(1.,.32,.07),vec3(1.,.62,.28),clamp(body,0.,1.))+vec3(1.,.85,.7)*core*1.5;
+          gl_FragColor=vec4(c*f*uK*3.2,1.); }` });
+    const m = new THREE.Mesh(this.flameGeo ||= new THREE.PlaneGeometry(2, 1).translate(0, 0.5, 0), mat);
+    m.renderOrder = 19; m.frustumCulled = false; this.root.add(m); (this.flames ||= []).push(m);
+    return m;
   }
 
   setWeather(kind, o = {}) {
@@ -195,7 +258,7 @@ export class FX {
         e.acc--; const s = e.s;
         if (e.kind === 'fire' || e.kind === 'hearth') {
           const w = e.kind === 'hearth' ? 0.4 : 0.25;
-          if (Math.random() < 0.2) this.emit(e.x + rnd(w * s), e.y + 0.25 * s, e.z + rnd(w * s * 0.6), { color: e.color ?? 0xff5a18, i: 0.22, vy: 0.3 * s, life: 0.6, s0: 0.8 * s, s1: 0.7 * s, fin: 3 });
+          if (Math.random() < 0.2) this.emit(e.x + rnd(w * s), e.y + 0.25 * s, e.z + rnd(w * s * 0.6), { color: e.color ?? 0xff5a18, i: 0.22 / Math.max(1, s * 0.6), vy: 0.3 * s, life: 0.6, s0: 0.8 * s, s1: 0.7 * s, fin: 3 });
           if (Math.random() < 0.12) this.emit(e.x, e.y + 0.3, e.z, { color: 0xff8030, i: 5, vx: rnd(0.8), vy: 1.5 + Math.random() * 2, vz: rnd(0.8), life: 1.3, s0: 0.02 * Math.max(1, s * 0.6), s1: 0 });
           if (e.kind === 'fire' && Math.random() < 0.1) this.emit(e.x, e.y + s, e.z, { soft: true, k: 1, color: 0x18161a, a: 0.3, vx: 0.4, vy: 1.5 * s, life: 3, s0: 0.4 * s, s1: 1.6 * s, fin: 4, spin: 0.3 });
         } else if (e.kind === 'smoke') this.emit(e.x + rnd(s), e.y, e.z + rnd(s), { soft: true, k: 1, color: e.color ?? 0x1c1a1a, a: 0.45, vx: 0.5 * s, vy: 1.2 * s + 1, life: 7, s0: 1.5 * s, s1: 6 * s, fin: 5, spin: 0.1 });
@@ -207,7 +270,7 @@ export class FX {
       }
     }
     this.add.update(dt); this.soft.update(dt);
-    this.temp = this.temp.filter(t => { t.t += dt; const u = t.t / t.life; if (u >= 1) { this.drop(t); return false; } t.o.material.opacity = 1 - u; if (t.w) t.o.scale.x = t.o.scale.y = t.w * (1 - u * 0.7); return true; });
+    this.temp = this.temp.filter(t => { t.t += dt; const u = t.t / t.life; if (u >= 1) { this.drop(t); return false; } if (t.blast) return true; t.o.material.opacity = 1 - u; if (t.w) t.o.scale.x = t.o.scale.y = t.w * (1 - u * 0.7); return true; });
     for (const [id, d] of this.decals) { if (!d.live) { this.dropDecal(d); this.decals.delete(id); } else d.live = false; }
   }
 }

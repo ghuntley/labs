@@ -1,0 +1,178 @@
+# 11 | Point Here for Yes | Sol 97–99 | Earth & Mars
+= A camera that can only rotate becomes a telephone line between two planets.
+
+## talk jpl | It's Pathfinder | set=jpl look=night pov=venkat cast=bruce,tim
+> A converted conference room at JPL, crammed with resurrected 1990s hardware and far too many people.
+L 114 tim | Incoming… yes. Yes! That's Pathfinder!
+L 114 venkat | Bruce, you pulled off a miracle.
+L 114 bruce | I just run the place. Thank the people who built this in twenty days.
+L 115 tim | Our reply takes a bit over eleven minutes each way. Twenty-two before we hear back.
+L 115 bruce | He has a doctorate in physics, Tim.
+L 115 tim | Can't be too careful with management.
+? 115 The self-check lists many dead systems. What matters?
++ Does the imager work? | tim | Imager's fine. We'll take a panorama as soon as we can.
+- Can we fix the wind sensor? | tim | The wind sensor was on a panel he pried off.
+N 114 One camera crew | A single wire-service team records the moment for the world's press.
+
+## field contact | They know | set=base look=day sol=97 pov=watney start=airlock1 o2=200
+> Check the lander.
+T 115 look bench | Look at the high-gain antenna | Tilted straight at Earth. Only a signal from home could have told it where to point.
+T 116 go airlock1 | Go back inside | You expected cheering. Instead you sit in the dirt and weep, and then a deep calm settles in.
+N 116 No delete key | Now that people may actually read this log, you'd like to remove that entry. There doesn't seem to be a way.
+
+## scan pano | The panorama | set=jpl look=night pov=venkat img=pano
+> The image crawls in from the left. Find what Watney left for the camera.
+F 118 0.22,0.55 | Edge of the Hab | White canvas against the plain.
+F 118 0.52,0.52 | First card | "Questions here. Are you receiving?"
+F 118 0.74,0.52 | Second card | "Point here for YES."
+E 118 Tim swings the camera to YES and schedules a frame every ten minutes.
+N 117 No word from Sojourner | Venkat tells reporters the little rover is probably inside the shielded Hab, and that Watney will have to invent the protocol.
+N 117 Long night | Half an hour per round trip. It's past 3 a.m. in Pasadena.
+
+## calc alphabet | An alphabet in a circle | set=hab look=day sol=97 pov=watney at=lab
+> About fifty sample cards, written indoors because marker ink would boil off outside. Choose an encoding whose cards sit far enough apart around the camera.
+V enc | Encoding | pick az=Letters A–Z:26; alnum=Letters and digits:36; hex=Hexadecimal 0–F:16; oct=Octal:8; bin=Binary:2 | |
+O cards | Cards including the question card | enc+1 |
+O arc | Degrees per card | round(3600/cards)/10 | °
+O per | Pointings per character | enc==16?2:enc==8?3:enc==2?8:1 |
+G 119 arc>20 | More than 20° of arc per card
+G 119 per<=2 | At most two pointings per character
+G 119 enc==16 | Any ASCII character, digits and punctuation included
+S enc=16
+E 119 Hex pairs for ASCII, looked up in a table on Johanssen's laptop. Seventeen cards at 21° apiece, mounted on scraps of the old antenna array.
+
+## code hex1 | Speak and spell | set=base look=day sol=97 pov=watney at=bench mode=hex st=+cards
+> Watch where the camera points. Two hex digits make one letter. Your replies go up on cards.
+W 120 HOW ALIVE | Impaled by debris, knocked out, woke after launch. Not the crew's fault.
+W 120 CROPS | Long story. Botany. 126 m² of potatoes. Not enough to reach Ares 4.
+W 120 BRING SJRNR | Sojourner placed one metre north. It never answers.
+E 120 Sign-off for the night: tell the family I'm fine, and tell Commander Lewis that disco is terrible.
+N 120 Tinfoil hat | Learning that satellites have been watching, you request headwear and a faster channel.
+N 120 Status | Healthy, Hab intact, three-quarter rations. Bad luck, nobody's fault.
+
+## build hack | Twenty instructions | set=jpl look=day pov=jack cast=venkat
+> Software engineer Jack Trevor finds Venkat at a folding table in the break room. Explain how to get a 20 MB patch into the rover.
+B 121 Update Pathfinder's OS | Which end can JPL change remotely? | The lander accepts remote software updates.
+B 121 Mimic the Hab beacon | How does the lander reach the rover? | Retune its Sojourner link to the rover frequency and pose as the Hab.
+B 122 Twenty-instruction hook | What does Watney type in by hand? | A tiny patch that logs incoming bytes to a file before validating them.
+B 122 Broadcast the real patch | Deliver the bulk | Pathfinder transmits the full update and the rover quietly records it.
+B 122 Run the log file | Finish the job | Watney executes the file and the rover patches itself.
+D Spell out 20 MB in hex | At one byte every four seconds that takes about three years.
+D Radio the Hab directly | The Hab's receiver is dead.
+N 121 Old hardware | The same duplicate machines that once chased down a near-fatal bug in the original mission.
+N 123 Payment | Venkat offers signed science-fiction memorabilia. Jack specifies the franchise and the trilogy. Then someone asks about the missing diet soda.
+
+## code hex2 | Prepare for a long message | set=base look=day sol=98 pov=watney at=bench mode=hex
+> Up before dawn like a kid at Christmas. You smooth a wide patch of dirt and take the longest rod.
+W 125 HACK RVR | Roger that.
+W 125 141 BYTES | Open the comms library in a hex editor, jump to the given offset, overwrite 141 bytes.
+W 125 STAY 4 PIC | They want a photo. Nobody can see anything through the visor.
+E 126 You give the camera a double thumbs-up beside a card bearing a 1970s catchphrase.
+N 124 Annie wants a face | One message an hour, and only while Acidalia faces Earth, yet the press demands a picture.
+N 124 Half a byte at a time | Glance down to scratch a letter and you can miss the next digit.
+
+## talk slow | The slow way | set=jpl look=day pov=venkat cast=jack
+> Annie is unimpressed by the thumbs-up. Jack has another idea.
+L 126 venkat | A picture of his face, Annie? Take the helmet off and he dies. I have to go.
+L 127 jack | Hermes is only four light-minutes out. Johanssen could walk him through this far faster.
+? 127 Your answer to Jack.
++ No. The crew still doesn't know, and I answer for five other lives too. | jack | Fine. The slow way it is.
+- Wake Johanssen and loop her in. | narr | That undoes the decision you fought for.
+N 127 Product review | A laptop carried outside dies at once. The L in LCD stands for liquid.
+
+## code patch | Patching the rover | set=cabin look=day sol=99 pov=watney mode=patch
+> You photographed the bytes in the sand and transcribed them. Enter a stretch of the patch at the right offset.
+W 128 2AAE5 | Offset located in habcomm.so.
+W 128 8B 0F C3 5A | Bytes written.
+W 128 E9 41 7D 02 | Hook installed. Execute the file and reboot.
+E 128 At JPL, Tim mentions without looking up that the system is online.
+N 128 A stale room | Too many engineers, too little ventilation, one joke that lands with nobody.
+
+## talk chat | [11:18] JPL | set=cabin look=chat sol=99 pov=watney
+> Text on the rover screen. Eleven minutes each way.
+L 129 jpl | Mark, Venkat Kapoor here. We've watched you since Sol 49. The world is behind you. Superb work recovering Pathfinder. We're planning a pickup and sending supplies.
+? 129 Your first words to humanity in three months.
++ Glad to hear it. Looking forward to not dying. It wasn't the crew's fault. | jpl | Glad you're glad. We're all cheering down here.
+~ Hi, Mom! | jpl | She says hi. So does everyone else.
+L 129 jpl | About the crew: we haven't told them yet. We wanted them focused on their flight.
+? 129 They kept it from the crew?
++ Tell them I'm alive. What is wrong with you people? | jpl | Please mind your language. Everything you type goes out live worldwide.
+- Fine, keep it quiet. | narr | That is not how you feel, and you know it.
+L 129 watney | The crop is potatoes from the Thanksgiving supplies. They carry me to about Sol 900.
+L 129 jpl | Sol 900 changes everything. It buys us time. We'll send botanists to check your numbers.
+? 129 You've been asked to watch your language on a global broadcast.
++ Reply with vintage ASCII art. | narr | Mission Control goes briefly silent.
+~ Apologize sincerely. | narr | Unlikely, but noted.
+R food=900
+N 130 Permission granted | Mitch corners Teddy while Venkat is in California. Teddy had already decided: tell the crew.
+N 131 A red dot | Teddy looks out at Mars in the night sky and quietly promises they're coming.
+
+# 12 | Sol 6 | Flashback & Hermes | Mars & Hermes
+= Watney dreams. The morning the storm came, seen through the eyes of the crew that left him.
+
+## talk morning | Good morning, crew | set=hab look=dawn sol=6 pov=watney flash=clean cast=lewis,martinez,johanssen,vogel,beck
+> Months later, asleep in his bunk, Watney dreams of an ordinary morning.
+L 132 lewis | Up, everyone. Sol 6. You got forty extra minutes over an Earth day.
+L 132 martinez | Morning, Commander.
+L 133 lewis | Watney. I've tipped heavier men out of bunks at one full g.
+L 133 watney | Eggs for the pilot. Sausages for Vogel. Sunshine, breakfast?
+L 133 johanssen | Mnrrn.
+? 134 Houston reports a storm inbound but clears surface ops. Beck objects.
++ Let the commander make the call. | lewis | Coming to Mars was dangerous. Vogel, Martinez, outside with me. Johanssen on weather. Watney, soil work.
+- Mutiny over breakfast. | lewis | Noted. Denied.
+N 132 Six waking styles | Air Force Martinez snaps up, ex-Navy Lewis commands, Vogel smooths his jumpsuit, Johanssen ends up on the floor.
+N 133 The bill | Lewis reminds you that each second here costs a fortune.
+
+## field samples | Before the storm | set=base look=front sol=6 pov=vogel flash=mav,clean start=airlock1 o2=150 cast=lewis,martinez
+> As Vogel, lead the chemistry sampling. A dark wall flickers on the eastern horizon.
+T 134 dig dig | Dig 30 cm for a sample | One hundred grams at least. Depth matters.
+T 135 dig east1 | Take another sample | Seven each should do.
+T 135 dig east2 | One more | Martinez has five, Lewis four. The Air Force is gloating.
+T 135 go airlock1 | Storm upgraded to severe. Back to base. | Fifteen minutes out.
+N 134 Closer than forecast | Vogel eyes the front. Only the EU flag on his shoulder sets him apart.
+
+## field evac | Abort | set=base look=storm sol=6 pov=watney flash=mav,clean start=airlock1 storm=1 cast=lewis,beck,johanssen,martinez,vogel
+> Gusts past 125 km/h. In flight suits, move in pairs toward the MAV. Brace against the gusts.
+T 136 go path1 | Follow Lewis and Beck into the murk | Visibility near zero. Home on the commander's telemetry.
+T 136 go path2 | Suggest guying the MAV with solar cables | Use the rovers as anchors, run a line around the—
+E 136 Something slams into you and the world goes away.
+N 135 Huddled in the middle | Six suited astronauts watching Johanssen read the wind while the Hab shudders.
+
+## field searchwest | Search west | set=base look=storm sol=6 pov=lewis flash=mav,clean start=path2 storm=1 o2=110 cast=beck,johanssen,vogel
+> Commander Lewis. Watney's telemetry is gone. Sweep west in a line.
+T 137 go west1 | Form a line and shuffle west | Small steps. He may be lying flat.
+T 138 go west2 | Keep sweeping | The last packet: blood pressure zero, pulse zero, temperature normal.
+T 138 go west3 | Send the others aboard and search on alone | Drag a rock drill bit in each hand to feel through the sand.
+T 139 look west3 | Ask for radar and infrared | Infrared can't pierce sand, and the docking radar can barely see the Hab.
+E 141 Martinez reports the tilt passing 11.6°. One good gust from tipping.
+N 137 Under a minute | That's how long Beck gives anyone after decompression.
+N 137 Stale orders | Houston's scrub came from data already nine minutes old.
+N 139 Grasping | The geologist commander knows infrared is useless here. She asks anyway.
+
+## proc tilt | Counter-thrust | set=base look=storm sol=6 pov=martinez flash=mav,clean at=mav mode=balance dur=22 diff=2 fx=tilt
+> The MAV passes 13°. Fire the nose thrusters to hold it upright while keeping enough propellant to dock.
+K OMS thrust | Tilt | Recovered | She went over. Thirty-two tonnes on its side can't be repaired.
+E 141 Back under 12.3° and settling at 11.5°, with 22% propellant left and the nose jets spent.
+N 140 One trick | Beck begs to let it fall. Martinez knows a toppled MAV never flies.
+N 141 An empty couch | Beck and Vogel both look at it. Nobody speaks.
+
+## fly ascent | Launch | set=base look=storm sol=6 pov=martinez flash=mav,clean mode=ascend rough=1
+> Lewis gives the order in one word. Hold the ascent against wind shear with three open ports in the hull.
+E 143 Eight minutes fourteen seconds to orbit. No celebration. Only Johanssen crying softly.
+N 142 Fighting the shear | The guidance leans into the wind. Acceleration climbs to the limit bodies can bear, then staging, then eerie calm.
+
+## talk news | Four months later | set=hermes look=day pov=beck cast=lewis,martinez,johanssen,vogel
+> Aboard Hermes, in the 0.4 g of the spinning section. The daily data dump is nearly in.
+L 144 martinez | My boy turned three. Expecting party pictures.
+L 144 johanssen | There's a voice message for the whole crew.
+L 144 mitch | Hermes, Mitch Henderson. No gentle way to say it. Mark Watney is alive.
+L 144 mitch | We knew two months ago and held it back. I disagreed. We have contact now and a rescue plan. He insists it wasn't your fault.
+L 145 martinez | He's… alive?
+L 145 vogel | He lives.
+? 145 The commander hasn't moved. What do you say?
++ Commander, we all left together. | lewis | You followed orders. I left him. Out there.
+~ Give her silence. | lewis | I left him behind.
+L 145 narr | Lewis walks off the bridge. Nobody finds anything to say.
+N 143 Watney's ferns | Beck tends the zero-g botany experiments and tries not to think about whose they were.
+N 143 Spin gravity | Climbing outward toward the rim brings weight back, keeping the crew fit for arrival.
+N 144 Cleared schedules | Tomorrow's science is cancelled so the crew can take it in.

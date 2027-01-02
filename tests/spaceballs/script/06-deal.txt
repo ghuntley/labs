@@ -1,0 +1,39 @@
+// 6. Save the Car. Film 1104-1189. Player: Lone Starr.
+
+== mayday
+roland (panic) {vo radio}: This is King Roland calling Lone Starr! Lone Starr, can you hear me?
+
+== plea
+roland (plead: desperate) {tv}: Lone Starr, I need your help. My daughter is under attack by Spaceballs. You have to rescue her.
+starr (dry: flat refusal): Spaceballs? No chance. Way too risky. I'm already at the top of Dark Helmet's naughty list.
+barf (nervous: overly diplomatic): Your Majesty, understand, it isn't cowardice. Nothing like that. We simply have a policy. It's a whole thing.
+roland (plead3) {tv}: I'm begging you. Nobody else can reach her in time. Name your price. Whatever you want!
+barf (curious: ears perking up): Whatever we want?
+roland (excite) {tv}: Whatever you want!
+
+// Player names a price.
+== price
+starr (smug: leaning back): All right. One million spacebucks.
+starr (wry): How about a million, and you throw in a car wash.
+starr (jokey): A million bucks. Small bills. Unmarked.
+
+== haggle
+roland (surprise3) {tv}: One million?
+* barf (sly: faking interference): Oh dear, Majesty, the signal's breaking up. You're going all fuzzy on us.
+roland (panic) {tv}: Fine! Fine, you'll get your million! Just bring her home!
+starr (triumph1): Then you've got yourself a rescue, Your Kingship.
+barf (joy): One princess, exchanged for one million spacebucks.
+
+== car
+starr (calm): So what kind of ship are we looking for?
+roland (excite: proud, rambling car talk) {tv}: A brand new white luxury sedan, limited edition. Sunroof, hand-stitched leather. Got a marvelous deal on it, paid in cash.
+roland (warm: still going) {tv}: My cousin runs the dealership, you see. Prince Murray. Lovely fellow. Threw in the floor mats.
+> starr (annoy): We have the picture. Where did you last hear from her?
+roland (calm1) {tv}: She'd just gone by Jupiter Two.
+starr (resolve): Leave it to us.
+roland (tender) {tv}: Bring my little girl back in one piece.
+* roland (hope: delicate afterthought) {tv}: And should the opportunity arise, do try to rescue the sedan as well.
+@off
+barf (excite): A million spacebucks! That's Pizza paid off, free and clear!
+starr (joy): Paw me, buddy.
+@howl

@@ -1,0 +1,95 @@
+# 21 | The Bottom of the World | Book Five | Alone beneath the Antarctic ice, Barry watches a message from the woman he has outlived.
+
+== station | The station | April 16, 2019
+set station default
+music ice
+play barry/barryw start
+talk
+298 n:eerie/hollow and quiet | A windowless room. A silent station. He knows his first name and almost nothing else.
+end
+explore Find out where you are
+need sign | The sign on the wall
+298-299 barry@inner:confused/lost | Wing two. Lab. Where is everybody?
+done
+need hatch | The outer hatch | Outside: fifty below, wind at fifty-six miles an hour.
+299 n:cold/biting | Beyond the hatch, polar night and screaming wind. Drills, tanks, a folded telescope.
+done
+then tv | Play the recording
+done
+end
+talk
+300 helena@tv:joke/nervous laugh | {laugh} This is weird. If you're watching, it's our least favorite day. Don't be scared. Pause me until you remember.
+end
+game sort lives | Gather every life
+pages 301
+tip Which of these did you live with Helena?
+cfg {"a":"Together","b":"Apart"}
+ask 301 barry@inner:think/remembering | Detectors sunk a mile into the ice, listening for the footprint of a crossing. | Together | Apart
+ask 301 barry@inner:sad/aching | A desk in the precinct. A phone call in Central Park. | Apart | Together
+ask 301 barry@inner:warm/softly | Sheep in the rain below the Highlands. | Together | Apart
+ask 301 barry@inner:tense/straining | A ranch near San Francisco. The end of it is missing. | Together | Apart
+end
+talk
+302 helena@tv:sad/gentle and steady | If you're seeing this, I'm gone. I'm sorry, love.
+302 n:grief/restrained | Too many crossings wore her mind down, as they did Slade's. The illness took her eight weeks ago.
+302 helena@tv:warm/glowing | But this was the best of all my lives. Remember the penguins?
+303 helena@tv:firm/tender but firm | No more crossings. We've tried everything.
+303-304 helena@tv:wonder/aching wonder | My moment feels as real as yours. I can almost reach through the glass.
+304 helena@tv:tender/pleading softly | Don't come back for me, Barry.
+304 n:sad/confiding | He already had. Ten times, one more month each time.
+304 helena@tv:hope/loving farewell | If the world survives, go and live. And if you're alone at the end, know that I'm with you. Just in a different moment.
+end
+
+== ice | Under the southern lights | April 16, 2019
+set ice night
+music ice
+play barry/barryw start
+talk
+305-306 n:think/meditative | What is time? A river. A record already pressed, with consciousness riding the groove. Or perhaps memory comes first, and time flows out of it.
+end
+explore Walk out to her marker
+go mid | Across the ice
+306 n:wonder/hushed awe | Half a mile from the station. Meteors. Green fire stirring on the horizon.
+done
+then grave | Helena's marker
+306-307 n:tender/reverent | He carved the oak himself. Helena Gray Smith. A brave and brilliant mind. Loved by Barry Sutton.
+307-308 n:wonder/expansive | Every star up there is old light. To look out is to look back.
+done
+end
+talk
+! shift
+308-309 slade@echo:firm/echoing | Go back to what happened first. Stop me.
+309 barry:surprise/gasping | I remember.
+309 n:hope/rising | Restart the original, and nothing before it exists to be remembered. A clean slate for everyone but him.
+end
+game run back | Race back before the station fails
+pages 309-310
+cfg {"mode":"foot","course":"ice","len":300}
+tip The station's reserve power is failing. Run.
+cue 0.3 310 n:urgent/driving | The cold has been eating the reserve cells all night. There may be one crossing left in them.
+end
+
+== last | One hundred twenty-one | April 16, 2019
+set lab ice
+music ice
+play barry/barryw seat recline
+talk
+310 n:think/searching | The oldest timeline lies darkest, like whiskey long in the cask. November fourth. He knows exactly where he was.
+end
+game map oldest | Map a dead memory
+pages 310-311
+cfg {"goal":121,"dark":1,"hard":1}
+tip Breathe life into the gray. You need every fragment.
+bit The café on the Hudson | 310 barry:tense/straining to remember | The café by the river.
+bit Julia waiting | 310 barry:sad/reaching | Julia, already at the table.
+bit The butterfly | 310 barry:tender/fragile | A butterfly, landing by my hand.
+bit Meghan's birthday | 310-311 barry:grief/fierce | Our daughter's birthday. Hold on to it.
+fake The Big Bend
+fake A bar in Portland
+fake The pod in the desert
+end
+talk
+310 comp:cold/serene | Synaptic index. One hundred twenty-one.
+311 barry@inner:firm/resolved | Keep trying. She'd want you to.
+! fade
+end

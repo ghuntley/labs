@@ -1,0 +1,79 @@
+# 8 | Short Cuts | Carter-Zimmerman polis, Earth · 7 August 3865 | Eight centuries of work come down to a single countdown.
+
+== garden | Blanca's world
+set crystals
+music crystals
+body yat
+cast bla bla near
+cast gab gab near2
+talk
+n:wonder/enchanted | Eight and a half centuries later, Blanca wandered a world grown from pure symmetry, where pyramids hung like chandeliers over eroding emerald cliffs.
+gab:warm/quietly thrilled | One of the rings has caught something. Will you wait with me for the other end?
+bla:tender/affectionate | Of course. Let's hurry the clock along.
+end
+roam Rush time forward in the cobalt snow until the signal arrives
+need wait | Wait with Gabriel
+rush 6
+gab:joy/restrained joy | Confirmed. We have both ends.
+bla:warm/fond | Congratulations.
+gab:think/wondering aloud | Could we ever truly have failed?
+bla:tease/dry | You've joined the two ends of your own machine. You're hardly looking at Procyon yet.
+gab:proud/confident | The principle holds. The rest is patience.
+done
+end
+
+== forge | The Forge
+set forge
+music forge
+body mote
+talk
+n:grand/majestic scale | The Forge ran straight for a hundred and forty billion kilometres. Fourteen trillion crystals, each smaller than a seed, riding on sails of light.
+end
+play flight forge | Race down the Forge and drive the beams together
+@0.2 n:think/brisk | Each crystal gave the passing electrons one more push.
+@0.6 gab:tense/eager | If two meet head on, they vanish, and a mouth opens at either end.
+end
+talk
+bla:curious/teasing | And if someone tried to send a message into the past through one of these?
+gab:wry/rueful | The vacuum itself would pile up and choke it shut. No time travel. We'll have to be careful with the network.
+end
+
+== count | Countdown
+set chamber
+music forge
+body yat
+cast bla bla near
+cast gab gab near2
+talk
+cit:joy/excited | Imagine the gleisners arriving at their next star and finding we got there first!
+gab:wry/diplomatic | We promised to leave their stars alone.
+n:tense/building | Half the polis crowded above the chamber and began to count.
+gab:tender/hurried and vulnerable | I'm sorry. I only wanted you here.
+gab:fear/confessing fear | This has been my whole life. When it's done, who am I?
+! sfx zero
+n:cold/stark silence | Zero. And nothing came through.
+bla:calm/soothing | The mouth must have drifted. One more fault to fix.
+gab:wry/shaky laugh of relief | {laugh} Saved by one last mistake.
+end
+
+== canyon | The long way round
+set canyon
+music grief
+body yat
+cast bla bla near
+cast gab gab near2
+talk
+gab:calm/too calm | The light is coming through now.
+bla:joy/bright | Wonderful! What was wrong?
+gab:bitter/flat | Nothing. It took five and a half days. Exactly as long as crossing ordinary space. Our shortcut is no shortcut at all.
+bla:confused/disbelieving | That's impossible. Kozuch's hidden dimensions are far too small.
+gab:bitter/hollow | First Lacerta. Now this. They're already talking about scattering a thousand copies of us to the stars.
+bla:tender/gently | You brought us nearer the truth. That is never defeat.
+gab:grief/broken | I meant to hand everyone the universe. What's left of me?
+bla:warm/softly decisive | Come on. Jump with me.
+gab:confused/wary | Jump where?
+bla:warm/smiling | Over the edge. It helps.
+gab:fear/uneasy | I really don't like this.
+end
+play flight canyon | Fall together through the green mist
+end

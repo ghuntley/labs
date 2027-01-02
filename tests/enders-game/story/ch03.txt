@@ -1,0 +1,118 @@
+# 3 | Graff | An officer of the International Fleet comes to the door with an invitation.
+
+== weak | The weak link
+set briefing
+music tense
+play graff a
+cast officer b
+talk
+officer:grave/concerned | His sister is the weak point. He loves her.
+graff:calm/matter of fact | She could undo everything. He won't want to leave her.
+officer:ask/probing | So how will you persuade him?
+graff:flat/deadpan | I'll lie to him.
+officer:ask/dry | And if lying fails?
+graff:wry/dry wit | Then I'll tell the truth. We're allowed to, in an emergency.
+end
+
+== breakfast | Breakfast
+set home
+music home
+play ender:enderhome s1 sit
+cast mom b, dad s2 sit, peter s3 sit
+talk
+mom:warm/worried, coaxing | Andrew, you haven't touched your breakfast.
+peter:smug/breezy insult | Our genius comes from your side, Mom. Certainly not from Dad's.
+dad:wry/not looking up | I heard that.
+! sfx chime
+dad:dread/stunned, low | An officer of the International Fleet. I thought this was finished.
+! hide dad
+! hide mom
+peter:tease/gloating | They found out about Stilson. They'll ship you off to the Belt.
+ender:wry/flat | I'm six. I'm a juvenile.
+! show val val c
+val:weary/sleepy, then curious | Where is everybody?
+peter:bitter/wounded pride | Talking to the Fleet. Don't look at him. Maybe they finally realized I'm the best.
+! show dad dad door
+dad:grave/stern | Ender. Come in here, please.
+end
+
+== why | Why he did it
+set parlor
+music tense
+play ender:enderhome a
+cast graff b, mom c, dad d
+talk
+mom:sad/distressed, disbelieving | Andrew, I never imagined you getting into a fight.
+dad:stern/stern, shaken | The Stilson boy is in the hospital.
+graff:cold/cold interrogation | You'd already knocked him down. Why did you keep going?
+ender:whisper/ashamed whisper | I didn't enjoy it.
+graff:stern/pressing harder | Then tell me why.
+ender:grief*/halting, then breaking into tears | Knocking him down won one fight. I wanted to win all the others too, so they'd leave me alone.
+! move graff ender
+graff:warm/suddenly formal and respectful | My name is Colonel Hyrum Graff. I direct primary training at Battle School. I've come to invite you to join us.
+ender:shock/astonished | But the monitor came out.
+graff:explain/measured | Taking it out was the last test.
+mom:angry/outraged | He put a boy in the hospital! Would you have given him a medal if it had been worse?
+graff:firm/firm, patient | What concerns us, Mrs. Wiggin, is the reason behind it.
+dad:bitter/trembling with anger | You let us believe you didn't want him. Are you taking him right now?
+graff:calm/calm | Only if he chooses to come. Conscripts fill the ranks. Officers have to volunteer.
+ender:ask/quick, sharp | How many get through the first year?
+graff:sly/smooth | Everyone who wants to.
+graff:firm/polite but immovable | Now I'd like a word with Ender alone.
+! hide mom
+! hide dad
+end
+game quiz recruit | The colonel's questions
+cfg {"soft":true}
+tip Answer Colonel Graff.
+ask graff:ask/probing gently | Your parents love you, and yet having a Third is hard for them. Do you know what ambiguous means? | They feel both ways. | They're confused. | They're pretending.
+ask graff:ask/testing | We hoped Valentine would be a gentler Peter. She was too gentle. So why did we ask for you? | To be half Peter and half Valentine. | To replace Peter. | To keep Valentine company.
+ask graff:ask/grave | Who saved humanity in the last invasion? | Mazer Rackham. | The Hegemon. | General Levy.
+end
+talk
+graff:explain/frank, unhurried | Training lasts until you're sixteen. Your first leave might come at twelve. No holidays, no visitors.
+graff:explain/confiding | Your father was born John Paul Wieczorek, the seventh of nine. Your mother hides that she comes from Utah. They love you, Ender. But you remind them of everything they ran from.
+ender:firm/quiet conviction | Valentine loves me.
+graff:tender/gently | With her whole heart. I never said this would be easy.
+ender:ask/curious despite himself | What's it like up there?
+graff:grand/building, enticing | Mathematics, history, strategy. And above all the Battle Room. Armies of children fighting war games in zero gravity. Nobody gets hurt, but winning matters.
+graff:grave*/leaning in, earnest and heavy | If I only cared about your happiness, I'd tell you to stay home. But the Formics nearly destroyed us. What saved us was one brilliant commander, Mazer Rackham. They've had eighty years to prepare. We need you.
+n:dread/ominous | Ender thought of the footage shown in every school. The Scathing of China. The Battle of the Belt.
+? What will you tell Colonel Graff?
+* I'm afraid, but I'll go.
+ender:shy/hesitant | I'm scared. But I'll come.
+graff:stern/unsatisfied | Say it again.
+* It's why I was born.
+ender:sad/hollow | It's what I was born for. What else am I here for?
+graff:stern/blunt | Not good enough.
+end?
+ender:firm*/quiet, honest resolve | I don't want to go. But I will.
+end
+
+== goodbye | Goodbye
+set home
+music sad
+play ender:enderhome a
+cast graff door, val b, mom c, dad d, peter e
+talk
+graff:explain/brisk | Nothing to pack. The school supplies everything. As for toys, there's only one game.
+end
+explore Say goodbye to your family
+need mom | Mother
+mom:grief/tearful, loving | Be careful, Andrew. I love you so much.
+done
+need dad | Father
+dad:warm/choked up, trying to be brave | We'll write to you, son. I promise.
+done
+need peter | Peter
+peter:bitter/grudging handshake | Lucky little twerp. Get a few Formics for me.
+done
+then val | Valentine
+n:sad/tender | Valentine held him, and left her tears on his cheek.
+done
+end
+talk
+! move ender door
+val:grief*/crying out across the room | Come back to me! I'll love you forever!
+! fade
+end

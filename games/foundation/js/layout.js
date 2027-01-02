@@ -8,7 +8,7 @@ import { $, data } from './dom.js';
 export const layoutFor = (w, h) => w < 560 || h > w * 1.05 ? 'tall' : h <= 540 ? 'short' : w < 860 ? 'tall' : 'wide';
 
 const TOP = ['top', 'stop'], LEFT = ['realm', 'task', 'page', 'cardin', 'done', 'readout'], RIGHT = ['seats', 'sector', 'crisis', 'ending', 'radpanel'];
-const ABOVE = ['top', 'stop', 'realm', 'seats', 'task', 'series', 'readout', 'orbitbar'], BELOW = ['realm', 'sector', 'crisis', 'ending', 'radpanel', 'page', 'cardin', 'done', 'modes', 'orbitbar', 'series', 'radlegend'];
+const ABOVE = ['top', 'stop', 'realm', 'seats', 'task', 'series', 'readout', 'orbitbar'], BELOW = ['realm', 'sector', 'crisis', 'ending', 'radpanel', 'page', 'cardin', 'done', 'task', 'modes', 'orbitbar', 'series', 'radlegend'];
 const WATCH = ['top', 'stop', 'realm', 'seats', 'sector', 'crisis', 'ending', 'radpanel', 'series', 'readout', 'task', 'page', 'card', 'done', 'tools', 'orbitbar', 'radlegend', 'notes'];
 
 function box(id) {
@@ -20,7 +20,7 @@ function box(id) {
 
 export class Layout {
   constructor(app) {
-    this.app = app; this.free = { l: 0, r: 0, t: 0, b: 0 }; this.due = true; this.t = 0;
+    this.app = app; this.free = { l: 0, r: 0, t: 0, b: 0 }; this.stamp = ''; this.due = true; this.t = 0;
     const ask = () => { this.due = true; };
     if (typeof ResizeObserver !== 'undefined') { const o = new ResizeObserver(ask); for (const id of WATCH) o.observe($(id)); }
     const m = new MutationObserver(ask);
@@ -49,16 +49,17 @@ export class Layout {
     set('--top', top || 60);
     body.toggle('muster', this.compact && app.screen === 'galaxy' && app.view === 'map' && $('realmhead').getAttribute('aria-expanded') === 'true');
     const f = { l: 0, r: 0, t: top, b: 0 };
+    const playing = !!document.body.dataset.piece;
     const N = $('notes'), gap = this.lay === 'wide' ? 12 : 8;
     let nl, nr, nb, nt = null, crowded = false;
     if (this.lay === 'tall') {
-      for (const id of ABOVE) { const r = box(id); if (r && r.top < h * 0.4) f.t = Math.max(f.t, r.bottom); }
-      for (const id of BELOW) { const r = box(id); if (r && (r.top >= h * 0.4 || (id === 'realm' && body.contains('muster')))) f.b = Math.max(f.b, h - r.top); }
+      for (const id of ABOVE) { const r = box(id); if (r && r.top < h * 0.4 && !(id === 'task' && playing)) f.t = Math.max(f.t, r.bottom); }
+      for (const id of BELOW) { const r = box(id); if (r && (r.top >= h * 0.4 || (id === 'realm' && body.contains('muster')) || (id === 'task' && playing))) f.b = Math.max(f.b, h - r.top); }
       nl = nr = 8; nb = f.b + gap;
       // Beside the camera buttons rather than over them.
       const cam = box('camctl'); if (cam) { if (cam.height > cam.width) nr = w - cam.left + gap; else nb = h - cam.top + gap; }
       // Hug whichever edge is nearer the outside of the screen.
-      if (nb > f.t + gap) { nb = null; nt = f.t + gap; nr = 8; }
+      if (nb > f.t + gap || playing) { nb = null; nt = f.t + gap; nr = 8; }
       if (app.screen === 'title') { nb = null; nt = 12; }
     } else {
       for (const id of LEFT) { const r = box(id); if (r && r.left < w * 0.3) f.l = Math.max(f.l, r.right); }
@@ -96,7 +97,7 @@ export class Layout {
     if (subs && N.offsetHeight > limit) N.classList.add('tight');
     const tall = N.offsetHeight;
     body.toggle('noting', tall > 0); body.toggle('crowded', crowded && tall > 0);
-    this.free = f;
+    this.free = f; this.stamp = [w, h, f.l, f.r, f.t, f.b].map(Math.round).join();
     this.frame(w, h, f);
   }
 
@@ -106,6 +107,7 @@ export class Layout {
     const cx = (f.l - f.r) / 2, cy = (f.t - f.b) / 2; // offset of the free centre from the screen centre
     if (app.screen === 'title') { gal.tx = tall ? 0 : -w * 0.17; gal.ty = tall ? h * 0.22 : 0; }
     else if (tall) { gal.tx = 0; gal.ty = -cy; }
+    else if (document.body.dataset.piece) { gal.tx = -cx; gal.ty = -cy; }
     else { gal.tx = app.sel >= 0 || !$('crisis').hidden || !$('ending').hidden || app.chron ? -cx : 0; gal.ty = 0; }
     rad.offsetX = -cx; rad.offsetY = -cy; rad.room = tall ? Math.max(0.4, (h - f.t - f.b) / h) : 1;
     const scene = app.view === 'scene' && app.chron;

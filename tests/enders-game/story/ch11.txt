@@ -1,0 +1,160 @@
+# 11 | Veni Vidi Vici | Seven battles in seven days, and then two in one.
+
+== schedule | The schedule
+set briefing
+music tense
+play graff a
+cast anderson b
+talk
+graff:shock/aghast | This schedule can't be right. Dragon Army is barely three weeks old.
+anderson:cross/exasperated | You ordered me to prepare it, Colonel. The computer says he'll cope.
+graff:weary/weary and bitter | Sacrificing children to save mankind is wearing thin. Writers on the nets are already plotting the next war among ourselves. Are we sure we ought to win this one?
+anderson:stern/stiff | That sounds like treason, sir.
+graff:wry/tired | Black humor.
+end
+
+== rabbit | Rabbit Army
+set battle dim
+music dragon
+play ender:flashdragon a float
+cast tom:flashdragon b float, soup:flashdragon c float, fly:flashdragon d float
+talk
+n:tell/brisk | Ender had split his army into five toons of eight, each able to divide in half and act on its own. Before dawn, a slip of paper came under his door.
+ender:cmd/energetic | Rabbit Army at seven hundred. No breakfast. Warm up in the gym and bring your suits!
+ender:cmd/calling out | Which way is the enemy's gate?
+tom:shout/laughing chorus | Down!
+n:tense/hushed anticipation | The light was dim as dusk. Seven or eight stars hung in an open grid.
+end
+game battle rabbit | Dragon against Rabbit
+cfg {"m":"rabbit"}
+tip Command your toons with orders. Freeze the enemy or take their gate.
+cue 0.05 tom:joy/wild enthusiasm | C toon, down the wall! Legs frozen, let's carve them up!
+cue 0.4 soup:ask/eager | How about flipping off the north wall and dropping on their faces?
+cue 0.5 ender:cmd/decisive | Do it. I'll take B toon south behind them!
+on end n:triumph/triumphant | One Dragon frozen, five disabled. Crazy Tom passed through the gate.
+end
+talk
+! hide tom
+! hide soup
+! hide fly
+! show carby flashrabbit b
+! pose carby float
+carby:warm/gracious in defeat | Well fought, Commander.
+think:warm/respectful | I'll remember that. Lose with dignity, and give honor where it's due.
+ender:joke/dry generosity | Fifteen minutes for breakfast. You have my permission to throw food.
+end
+
+== commanders | The commanders' mess
+set mess cmd
+music station
+play ender:ender a
+cast dink b
+talk
+dink:tease/wry, guarded | We're all trying to work out whether your scores are a miracle or a mistake.
+ender:smug/cool | A habit.
+dink:wry/warning | One win isn't a habit. You don't show promise, Ender. You show threat. And you won't beat me.
+ender:calm/mild | Probably not.
+! hide dink
+! show carby carby b
+carby:joke/frank and friendly | I'm in disgrace. Nobody believes what you did. So please flatten the next army too, as a favor to me.
+ender:warm/sincere | As a favor to you. Thanks for talking to me.
+end
+
+== phoenix | Phoenix Army
+set battle
+music battle
+play ender:flashdragon a float
+cast fly:flashdragon b float, bean:flashdragon c float, soup:flashdragon d float
+talk
+ender:wry/dry | I hope you learned something yesterday. We're doing it again. Petra Arkanian, Phoenix Army.
+fly:cmd/snapping to it | Flash suits! Move!
+bean:tease/insolent | Didn't find the orders until late, did you?
+ender:tease/cutting | Of course. I have a better view from up here.
+ender:firm/stirring | Expect battles any time now. I don't like what they're doing to us. But I like having an army that can handle it.
+end
+game battle phoenix | Dragon against Phoenix
+cfg {"m":"phoenix"}
+tip Petra's army adapts quickly. Mix your orders and keep moving.
+on end petra:bitter/stung and furious | I was your friend, Ender.
+end
+talk
+n:grand/mounting | Seven battles in seven days. Seven victories. Soon every army in the school was copying Dragon's tactics.
+end
+
+== vids | The video room
+set sim archive
+music fleet
+play ender:ender a
+opt {"vision":true}
+talk
+n:think/thoughtful | With no one left to learn from, Ender studied old war footage, piecing together battles the censors had cut apart.
+end
+game fleet archive | Study the Second Invasion
+cfg {"m":"archive"}
+tip Direct the squadrons and learn how the Formic fleets fight.
+cue 0.1 think:think/analyzing | Decoys. False retreats. And always the greatest mass at the decisive point.
+cue 0.6 think:ask/intrigued | They move as one. No subordinate ever surprises them.
+end
+talk
+think:ask/puzzled suspicion | And Mazer Rackham at Saturn. One shot, one ship destroyed, and the film always stops there. Why?
+end
+
+== interview | Seven days
+set office
+music tense
+play ender:ender a
+cast graff b, anderson c
+talk
+graff:ask/probing | Seven wins in seven days. To what do you owe it?
+ender:explain/crisp | Five toons of eight. No fixed formations. The same tricks won't work forever.
+graff:ask/curious | Why have you stopped playing the fantasy game?
+ender:flat/flat | Because I won.
+graff:wry/skeptical | Nobody wins everything in that game.
+ender:cold*/cold finality | I won everything. Now when will you give me a decent army?
+anderson:flat/curt | Now. Salamander Army, at noon.
+ender:shock/startled | That's ten minutes from now!
+graff:wry/amused | Then you'd better hurry.
+end
+
+== ambush | Two battles in one day
+set battle bright
+music battle
+play ender:flashdragon a float
+cast tom:flashdragon b float, bean:flashdragon c float, fly:flashdragon d float
+talk
+fly:weary/exhausted | We just beat Ferret this morning!
+tom:angry/outraged | Nobody fights two battles in one day!
+ender:defy/challenging | Nobody's ever beaten Dragon either. Is this your big chance to lose?
+ender:whisper/urgent whisper | Quiet. They're waiting around the door. Tom, kneel upright. Bean, get behind him with both guns.
+end
+game battle salamander | Break the ambush
+cfg {"m":"salamander"}
+tip No stars and an ambush at the door. Use frozen soldiers as shields.
+on end n:tell/breathless | Less than a minute. Their costliest victory yet.
+end
+talk
+! show anderson anderson e
+! pose anderson float
+ender:angry/furious | Bean! What would you have done in their place?
+bean:explain/quick and precise | Kept moving in front of the door. Never hold still when the enemy knows where you are.
+ender:angry/scathing | If you're going to cheat, at least teach the other side to cheat intelligently! Dragon Army, dismissed!
+think:dread/sinking realization | Bonzo will think that contempt was meant for him.
+end
+
+== squad | A special squad
+set cabin night
+music mystery
+play ender:ender a
+cast bean b
+talk
+ender:ask/quiet, probing | Bean, why do you think they sent you up so early?
+bean:grave/sober | Because they need somebody to beat the Formics. That's all they care about.
+ender:weary*/vulnerable, confiding | They're trying to break me. One day someone will surprise me, and I won't be ready. I can't lose. Not even once.
+ender:firm/earnest | I need you to invent answers to problems we haven't seen. Try things nobody tried because they seemed stupid.
+bean:ask/wary | Why me?
+ender:warm/honest | Because nobody thinks faster than you. Pick five soldiers, one from each toon. They're yours.
+bean:ask/uncertain | What if I can't think of anything?
+ender:flat/simple | Then I was wrong about you.
+bean:proud/grinning | You weren't wrong.
+n:wry/fond | Before he fell asleep, Bean had six ideas. Every one of them was stupid.
+end

@@ -4,6 +4,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { SURF, KINDS } from '../../games/children-of-men/js/gfx/surfaces.js';
 import { META } from '../../games/children-of-men/js/gfx/meta.js';
+import { Lamps } from '../../games/children-of-men/js/gfx/lamps.js';
 import { LOOKS } from '../../games/children-of-men/js/gfx/looks.js';
 import { unpack } from '../../games/children-of-men/js/gfx/assets.js';
 import { decode, Volume, Batch } from '../../games/children-of-men/js/gfx/geo.js';
@@ -74,4 +75,26 @@ test('leading faces can speak, feel and glance', async () => {
     assert.ok(d.v[h.k + '.o'].some(v => v > 0), `${id}: the mouth is unshaded`);
   }
   assert.ok(has('cast/infant.bin'));
+});
+
+test('moving torches hand their light over gently', () => {
+  const L = new Lamps(1), a = {}, b = {}, at = (da, db) => [{ l: a, d: da * da - 400 }, { l: b, d: db * db - 400 }];
+  const s = L.update(at(5, 6), 0, 0, 1 / 60)[0];
+  assert.equal(s.l, a); assert.equal(s.w, 1);
+  for (let i = 0; i < 30; i++) L.update(at(5, 4), 0, 0, 1 / 60);
+  assert.equal(s.l, a, 'a near tie changes nothing');
+  let last = 1;
+  for (let i = 0; i < 90; i++) { L.update(at(9, 2), 0, 0, 1 / 60); assert.ok(Math.abs(s.w - last) < 0.1); last = s.w; }
+  assert.equal(s.l, b); assert.equal(s.w, 1);
+  L.update(at(1, 9), 50, 0, 1 / 60);
+  assert.equal(s.l, a, 'a cut fills at once'); assert.equal(s.w, 1);
+});
+
+test('the fill on faces at night is not held back by torches', () => {
+  const L = new Lamps(1), a = {}, f = { k: 'fill' }, c = (l, d) => ({ l, d: d * d - 400 });
+  const s = L.update([c(a, 3)], 0, 0, 1 / 60)[0];
+  L.update([c(a, 3), c(f, 2)], 0, 0, 1 / 60);
+  assert.equal(s.l, f); assert.equal(s.w, 1);
+  L.update([c(a, 1), c(f, 2)], 0, 0, 0);
+  assert.equal(s.l, f, 'a frame of no length changes nothing');
 });

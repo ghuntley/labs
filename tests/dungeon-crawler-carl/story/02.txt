@@ -1,0 +1,646 @@
+# 15 | Free Passage | hall | lay=maze donut=follow clock="3d 2h" lvl=6 music=explore
+== 89 talk
+donut: We've been here. This is where we came in.
+carl: The floor's a grid. Wide halls border big squares, four neighborhoods to a square. Clear a boss and its mobs stop coming back.
+!codex Layout of floor one | A grid of square blocks divided by broad thoroughfares, each holding four neighborhoods. Mobs stop respawning once their boss falls, though neighbors wander in.
+
+== 89 fight slime:2 at=next tough=1.3 cue=hit | Deal with the slimes
+~carl: Punching it was a mistake! My glove! My whole sleeve!
+^!flag nosleeve
+>!ach It Burns, Dunnit? | You stuck your arm in a slime. Your Damage Reflect finished the job.
+>carl: No more slimes until I find something for my hands.
+
+== 90 go next | Head back to "Da Tutorial Guild"
+~chat: YES O.K. THERE WILL BE MONSTERS IN THERE.
+~carl: Stop using party chat when I'm standing next to you. And not in all caps.
+~donut: I finally understand why Miss Beatrice lived on her phone. I'd adore the internet.
+>!fx torch
+>!codex Party chat | Silent messages between party members, felt as a buzz in the skull. Donut types exclusively in capitals.
+
+== 91 talk
+!spawn ba:goblin near
+!spawn face:goblin near2
+carl: I have a pass! Free passage!
+ba: Where you get that mark, human?
+donut: He blew up one of your grubby tractors and flattened three of your friends. They're just south if you'd like to collect them.
+carl: Goddamnit, Donut. Let me talk. I have the brand.
+donut: And I have thirty-seven Charisma. You, sweetheart. Your name?
+ba: I... don't think I have one.
+donut: Then you're B.A., and you two are Face and Murdock. Take us to your engineers. And it's Princess Donut, not ma'am.
+ba: Yes, Princess Donut.
+
+== 92 escort ba end | Follow B.A. to the workshop
+~donut: If they aren't hostile or too strong, they'll do as I ask. How do you think I get five plates of salmon?
+~!card Goblin Bomb Bard, Level 5 | Demolitions fanatics. If one still has most of his fingers, he is very dangerous.
+
+== 93 talk
+!set workshop lay=hall2
+!spawn rory:shamanka npc1
+!spawn lorelai:shamanka npc2
+!spawn eng:engineer side
+n: A cavernous workshop. A giant steam engine showers sparks while two dozen engineers swarm over it. Six Murder Dozers sit parked in a row.
+!card Goblin Shamanka, Level 7 | Humorless clan leaders, second only to the War Chieftain.
+rory: Pass or no pass, you aren't welcome here, human.
+carl: I'd like to buy a vehicle. Something I can get down stairs.
+rory: You stupid, hairless ape, do you honestly think...
+donut: Oh, honey. Can we talk about all this face jewelry?
+
+== 94 talk
+n: The shamanka's fury melts. Moments later both shamankas are on the floor in tears, with Donut purring in a lap.
+donut: Exquisite cheekbones, though. I'll call you Rory, and you Lorelai. Now, about that vehicle?
+rory: No dozers. The chieftain would kill us. But we can build a human-sized chopper with a sidecar. What do you offer?
+
+== 94-95 ask | Haggle for a ride
+rory: Well?
+- 0 | Offer the satchel of funpowder. | rory: Offering goblins funpowder is like offering water to a fish.
+- 0 | Offer torches and biscuits. | rory: Insulting.
+carl: How about these? Two bags of llama zoomies.
+!take zoomies 2
+lorelai: Dungeon-made! Where did you get it? Is there more?
+carl: I'll tell you, for the bike, fuel, and some of those Bomb Bard grenades.
+donut: Do it.
+rory: Deal.
+
+== 95 talk
+donut: Would you... like to come with us?
+rory: I can't leave my clan, or this floor. Mobs who try the stairs dissolve halfway down. When the floor collapses only you die. We sleep until the next dungeon.
+rory: They tell us if we kill enough crawlers we'll wake deeper down. One day so deep no crawler comes, and we'll have peace.
+!codex What mobs believe | Sapient mobs like Rory believe that killing crawlers earns them a place on deeper floors, until one day they live beyond any crawler's reach.
+
+# 16 | The Copper Chopper | workshop | lay=hall2 donut=follow clock="3d 0h" lvl=6 music=explore
+@npc eng:engineer npc1
+@prop chopper mid
+== 96 use chopper at=mid | Inspect your new ride
+* Copper Chopper | card: Goblin Copper Chopper with sidecar | A junkyard bicycle welded to an unreliable steam engine. Favored by Bomb Bards. What it lacks in safety it makes up for in nothing at all.
+>n: Patched copper frame, solid black wheels, an alligator-skull saddle in a white fur wig. Donut has the engineers paint her sidecar backrest purple.
+
+== 97 use coal at=side | Load up on coal
+carl: This won't explode on me?
+eng: Twist that valve if it's too hot, the other if pressure's high. Mix them up and it's worse.
+carl: There are no gauges!
+eng: Listen to the chopper. It will tell you.
+* Coal heap | n: You quietly pocket three stacks of 999 lumps before the pile looks any smaller.
+>!give coal 999
+>!give chopper 1
+>!spawn rory npc2
+>!spawn lorelai near
+>lorelai: Staying a while, handsome?
+>donut: We're on a schedule, sweetie. That is not the story we're telling.
+>rory: Your bag of bangs. Now, where did you find the stuff?
+>!give dynamite 10
+>!give hoblobber 5
+>!give smoke 5
+
+== 98 talk
+donut: One neighborhood over, across the road. From the llamas.
+rory: I knew it! Gear up! They've been holding out on us. We roll in five!
+!fx engine
+!hide rory
+!hide lorelai
+!hide eng
+carl: Did we just start a war between the goblins and the llamas?
+donut: Exactly as planned. Shall we kill their chieftain? I could use another boss box.
+
+== 98 use crate at=spread | Loot everything in the workshop
+* Workbench | n: Goblin tools, wire and cogs vanish into your inventory.
+* Powder barrels | n: Barrel after barrel of funpowder, each stamped XXX.
+* Supply crates | n: Scrap plating, chains and a sack of fuses.
+>!give tools 1
+>!give funpowder 10
+>!give scrap 10
+>donut: And then the chieftain?
+>carl: ...Yeah. Then the chieftain.
+>donut: This will make exquisite television.
+
+# 17 | The Barrel Cart | workshop | lay=hall2 donut=follow clock="2d 23h" lvl=6 music=tense
+@prop cart mid
+== 99 use barrel at=spread | Load funpowder barrels onto the cart
+* Half-empty barrel | n: Too heavy to lift full. Half full, you can heave it onto the cart.
+* Another barrel | n: You strap each barrel down with goblin chains.
+* Third barrel | donut: A little to the left, Carl. I'm supervising.
+* Fourth barrel | n: Lids on before a stray spark ends the plan early.
+>!take funpowder 4
+>donut: Do you think Rory and Lorelai will be cross with me?
+
+== 100 craft barrelcart | Rig the cart with Hobgoblin Pus
+^!give pus 5
+^!give detonator 1
+carl: Probably. Rory didn't seem fond of the chief. Let's never find out.
+!card Hobgoblin Pus | A rare, stable goblin explosive set off by a snap-off detonator. Five-second fuse. One trigger can fire up to ten charges.
+>carl: One charge in plain sight as a decoy, the rest buried. Open, shove, slam, run, boom.
+
+== 101 use cart at=end | Shove the cart through the boss door
+carl: Ready, Princess?
+donut: Ready. Opening... Do it!
+* Barrel cart | n: You hit the cart like a tackling sled. It rockets inside and the door slams.
+
+== 101 flee start time=15 | Get clear of the blast
+>carl: Did you see him?
+>donut: Huge. Ugly. Reading a book. I hate running. Blow it up!
+>!fx click
+>donut: There were an awful lot of unarmed villagers in there too.
+>!fx bigboom
+
+# 18 | Fallout | ruins | lay=hall2 donut=follow clock="2d 23h" lvl=6 music=tense
+== 102 talk
+carl: Goddamnit, Donut.
+!star bronze
+!lvl 8
+!box bronze Boss | ring2
+donut: Cooks, porters, the whole household. Some still holding their ladles. And look, we're both level eight! You're welcome. Shame we missed the big versus screen.
+carl: They weren't fighters, Donut.
+donut: You didn't ask to be here. Who keeps their villagers in a boss room?
+carl: Grab the map and go. The others heard that.
+
+== 103 go mid | Search the wrecked workshop
+~n: The boiler has split like a baked potato. Ankle-deep water hisses against a wall of burning coal.
+>donut: We should have taken all the coal. No reaching that corpse now.
+>n: Part of you is relieved. A line of white dots appears at the edge of the map. They won't stay white.
+
+== 103 flee end chaser=bard mobs=goblin:3 | Escape before the war party returns
+~carl: North, through unknown ground. Move!
+>donut: I must confess, Carl. I do enjoy it when you blow things up.
+
+# 19 | You Will Not Break Me | tunnel | lay=maze donut=perch clock="2d 18h" lvl=8 music=tense
+== 104 fight sticker:6;sticker:7;sticker:8 at=next tough=1.6 cue=0,0.3 | Fight through the rot stickers
+^!card Rot Sticker, Level 2 | Black, ravioli-shaped crawlers that cling to walls and ceilings, latch on and detonate three seconds later.
+~carl: They latch on before they pop. Knock them off fast!
+~donut: One missile, four ravioli. Marvelous.
+
+== 105 use cookies at=table | Take an experience cookie
+^!set reststop lay=room
+^!donut follow
+^!safe 1
+n: A dingy waiting room, like a forgotten bus depot. The counter reads 3,594,517 and clinks with every death.
+* Plate of cookies | sys: Limited services here. One experience cookie per crawler per day. You deserve it. +9.8 EXP.
+>!xp 10
+>!codex Experience cookies | Each safe room has its own quirk. This one's stale cookies grant 10 experience, split 98/2 between the eater and their party.
+
+== 106 talk
+!ach You Monster! | You killed a non-combatant. Don't worry, they're whisked somewhere safe. Feel better? That was a lie. | gold Scoundrel | desperado
+!ach War Criminal | More than twenty non-combatants in a single blast. | silver Scoundrel | oil*5
+!ach Pack Mule | You stored over a ton of goods in your inventory. | gold Looter | valuepotion
+!skill explosives 5
+!skill ied 3
+!card Demolitions Workshop | Locked. Stand at a Sapper's Table, sold in safe room stores on deeper floors.
+!dbox bronze Boss | crupper
+!dbox silver Beguiler | minionarmy
+!dbox gold Scoundrel | desperado
+
+== 107 boxes | Open the spoils of the goblin war
+>donut: A tattoo? On ME? That's a disqualifying mark, Carl! I'm ruined!
+>!card Desperado Pass | A dagger dripping blood. Grants entry to the Desperado Club and bars you from ever holding a Vanquisher pass.
+>!equip crupper
+>donut: How's the armor? Does it hide the tattoo?
+>carl: Not remotely. But it looks great.
+>!codex The Desperado Club | A members-only club somewhere deeper in the dungeon, open to those branded with its pass. Holding it rules out the rival Vanquisher pass.
+
+== 108 talk
+donut: Minion Army costs fifty mana. I have twenty-four!
+carl: We'll trade it or save it.
+!skill value 1
+n: The skill potion lets you sort loot by worth. Wisp Armor tops the list, then the chopper. Your own Desperado mark burns on your neck.
+
+== 108-109 use cot at=bed | Lie down and rest
+* Cot | n: Someone once scratched the initials AMW into the ceiling tile.
+>n: The game wanted that room destroyed. The villagers were placed there to die. It was a trap, just like the dozer.
+>carl: You will not break me. You can hurt me. You can kill me. But you will not break me.
+>!heal
+>n: Donut curls against your neck and purrs until your teeth buzz.
+
+# 20 | Frank Q | reststop | lay=room donut=follow clock="2d 12h" lvl=8 safe=1 music=tense
+== 110 talk
+host: Day two of Dungeon Crawler World!
+donut: We blew up half the dungeon. Surely we're on tonight.
+!move donut side
+donut: Carl! He's here! In the women's restroom! The man who killed Rebecca W!
+!spawn frank side
+
+== 111 use frank | Confront Frank Q
+* Frank Q | card: Crawler #324,119 "Frank Q" | Level 8 Human. No boss stars. Three skulls: Crawler Killer x3.
+>frank: Sorry I startled your cat. Hadn't slept in a day, so I crashed in there.
+>carl: I never saw your dot.
+>frank: Sleeping crawlers don't show. Their bodies go see-through. You from Seattle?
+
+== 112 talk
+donut: You murdered Rebecca W!
+frank: ...A talking cat. This place. Did you know Rebecca Wong?
+donut: A confession! I'm firing a missile.
+frank: Easy. I had no choice. There were five of them. Could you put your cat down?
+donut: Put me DOWN?
+carl: Not what he meant. Where's your partner?
+frank: Dead. Shot.
+!move frank npc1
+
+== 113 talk
+n: On screen, forty crawlers battle a six-legged armored rhino with tentacles on its back.
+frank: Maggie and I were federal agents watching a waterfront warehouse. When it vanished, a crew outside opened fire. The dungeon opened mid-shootout and five of them followed us down.
+frank: Wong ran a trafficking ring. She put three rounds in me before I dropped her.
+donut: You poor, brave man.
+n: Frank takes a cookie. +9.8 EXP floats over his head.
+
+== 114 ask | Which detail gives Frank away?
+n: Something about Frank's story doesn't add up.
+- 3 | The cookie gave him 9.8 experience. | n: Right. Two percent went to a living party member.
+- 1 | He's carrying an axe. | n: Plenty of crawlers carry axes. Look again at that +9.8 over his head.
+- 1 | He sat near the exit. | n: Suspicious, but the proof is the +9.8. He's still in a party.
+carl: Got any spare pants off those guys?
+frank: Sure, boss. If a dead man's clothes don't bother you.
+cchat: Donut, say nothing. Frank is lying and someone's about to jump us. Don't fight back. Trust me.
+chat: FRANK IS AN AMERICAN HERO.
+chat: I DO NOT LIKE THIS CARL.
+
+== 115 use khakis at=near | Turn your back and bait the ambush
+* Bloodstained khakis | n: You turn away and pretend to unstrap a kneepad.
+>!spawn maggie side
+>!fx shot
+>!pose frank frozen
+>!pose maggie frozen
+>!give khakis 1
+>sys: NAUGHTY.
+>carl: No violence in safe rooms. First strike, frozen for a hundred seconds. Second, an hour. Third, stripped and dropped in a mob nest. Move!
+>!codex Three strikes | Violence or theft in a safe room freezes the offender for 100 seconds, then an hour. A third offence strips all gear and teleports them into a mob nest.
+
+== 116 flee door time=20 | Escape before they thaw
+^!card Crawler #324,116 "Maggie My" | Level 9 Human. Five skulls. Eight murders between the two of them, and some way to vanish from the map.
+
+== 117 fight rat:5;rat:6 at=next tough=1.8 | Clear the rats in the corridor
+^!set tunnel lay=corridor
+^!safe 0
+donut: Why run? We can take them. If we don't stop them they'll hurt someone else.
+>carl: Goddamnit, Donut. You're right. Leave that corpse. I have an idea.
+
+== 118 use corpse at=here | Booby-trap the rat corpse
+* Rat corpse | n: A lit fuse keeps burning inside a corpse's inventory. You tuck in your least stable stick of dynamite, 9 out of 50 and falling.
+>!take dynamite 2
+>!codex Corpse inventories | Dead mobs keep a small grid inventory that works like a chest. Lit fuses stored there stay lit.
+
+== 118-119 go end | Run for the main artery
+~carl: Rebecca was level three with an apple core in her inventory. She'd done the tutorial, so there was no shootout at the start.
+~carl: And his finger kept twitching. He was typing in chat.
+~donut: You read strangers like a spy, yet missed that Miss Beatrice was seeing other people. Including Angel's owner.
+~carl: Angel's owner?! We are not discussing this now.
+
+== 119-120 talk
+ann: Another thrilling day! The exploding and, ah, suction issues with the toilets are fixed. Please stop using the hallways, or we'll have to take measures.
+ann: All missing languages are added and crawlers now understand one another. Feral Rabies is curable and no longer airborne. Sorry, New Zealand.
+ann: Blender Fiends have been removed after blending 15,000 crawlers in a day. They'll return deeper down. Kill, kill, kill!
+!codex Patch notes, day two | Toilets repaired, universal translation enabled, Feral Rabies nerfed, and the Blender Fiends pulled after wiping out 15,000 crawlers.
+donut: Do you think we made the show?
+carl: Doubt it.
+!prop chopper here
+n: You swing onto the skull saddle. The engine is already scorching. You really need pants.
+
+# 21 | Eastbound | hall | lay=road donut=follow clock="47h" lvl=8 music=ride
+== 121 talk
+!ach Easy Meat | Another crawler attacked you in a safe zone and the system had to rescue you. Reward: none.
+n: For the first time since the collapse, you laugh at one of these.
+!ride on
+
+== 121-122 ride chopper len=500 | Ride the chopper east
+~n: Three or four miles per lump of coal. Your father was a weekend biker. He'd call you a fool. You haven't heard from him in twelve years.
+~carl: Keep your map zoomed out, Donut. Watch for stairs.
+>!skill pilot 5
+>!ride off
+>!codex Carl's father | A weekend motorcyclist and a hard man who walked out on Carl more than twelve years ago.
+
+== 122 fight thug:4;thug:5 at=here tough=1.5 | Fend off the Scat Thugs
+^!card Scat Thug, Level 3 | Knee-high raccoon bandits with needle spears.
+>carl: They were twenty feet off the road and invisible on the map. The faster we go, the less we see.
+
+== 123 use graffiti at=near | Read the spray paint
+* Graffiti | card: Red spray paint | "Two crossroads east, three south. Stairs + People."
+>donut: Trap?
+>!card Chilly Goat corpse, Level 4 | Slain by Crawler Brandon An, assisted by Crawler Chris Andrews 2. Fifteen different names on the kills around here.
+>carl: Not a trap. Let's find them.
+>!ride on
+
+== 123 ride chopper len=350 | Follow the painted arrows
+>!ride off
+>donut: I see it! Stairwell to Floor Two, right in the middle of that enormous circle.
+
+== 124 use graffiti at=near | Read the warning on the floor
+* Warning | card: Painted warning | "Safe road. Our camp is a mile and a half along. Keep OUT of the inner spiral, or you'll wake the borough boss."
+>carl: Mordecai said bosses don't guard stairs until floor four.
+>!fx rumble
+
+== 124 go end | Wait by the half-raised portcullis
+>!fx passby
+>n: Something pink, fleshy and as wide as the tunnel thunders past, grunting, trailing the stench of a sewer.
+>donut: My heavens. This is going to be unpleasant.
+
+# 22 | Meadow Lark | camp | lay=hall2 donut=follow clock="40h" lvl=8 music=calm
+@npc brandon npc1
+@npc chris npc2
+@npc yolanda npc3
+@npc imani npc4
+@npc agatha side
+@crowd elder 6
+== 125 go mid | Approach the encampment
+~n: Dozens of survivors. Then you see them properly: frail, elderly, nearly all level one, in wheelchairs and robes.
+>brandon: Oh thank God. You saw our signs?
+>carl: We did.
+>!card Crawler "Brandon An" | Level 6. One bronze star. Winter coat and a glittering warhammer the size of a tire.
+>brandon: "We"? Is there someone else with you?
+
+== 126 talk
+donut: Yes, we are a we. I'm right here. How rude.
+brandon: Ha! Sorry, man. I read "Royal Bodyguard" and figured you were nuts. Pleased to meet you, pretty girl.
+donut: Apology accepted.
+!card Crawler "Imani C" | Level 10. One bronze star. Crawler Killer x12.
+
+== 127 talk
+chat: CARL IT IS ANOTHER VILE MURDERER.
+cchat: I don't think so. And stop typing in caps. It sounds like yelling.
+chat: I AM YELLING CARL.
+brandon: We're night staff at Meadow Lark, an eldercare home in Wenatchee. Somebody's barrel fire set the building alight and we evacuated all 250 residents.
+carl: Two hundred and fifty? There are thirty-eight here.
+brandon: Not everyone came down. Not everyone who did is still with us.
+!codex Meadow Lark | Night-shift carers Brandon, Chris, Yolanda and Imani brought residents of their Wenatchee care home into the dungeon after a fire forced an evacuation.
+
+== 128 talk
+brandon: The entrance opened in the middle of us. When Agatha shoved her cart at the stairs, they turned into a ramp. Like it wanted her.
+brandon: We only meant to warm up at the top. Halfway through moving folks, it grabbed my foot and wouldn't let go.
+brandon: The cops and firefighters who came with us charged that maze. Five minutes later the gate opened and they were gone. The scouts we sent for other stairs got picked off one by one.
+!codex Mistress Tiatha | Meadow Lark's game guide. She explained that every Borough and City Boss guards a stairwell on the early floors.
+
+== 129 use agatha | Meet the others
+* Agatha | card: Crawler #7,450 "Agatha" | Level 2. Wrapped in scarves, pushing a cart that holds a pink flamingo with an arrow through its head.
+>agatha: It's mine! You stole my paint!
+>brandon: You stole it from the hardware store. Just don't waste it.
+>carl: Why not move everyone to the safe room?
+>brandon: Full. It's a diner from Alabama with a singing gnome. The folks there voted to stay and party till the end.
+>carl: Your brother doesn't say much.
+>brandon: When Chris talks, you listen.
+>carl: And Imani?
+>brandon: We got ambushed moving residents. It was her sword or letting those things burn them. I'd rather not talk about it.
+
+== 130 talk
+brandon: The dungeon cured what would kill them. It didn't make them young or bring back memories.
+brandon: I can't leave them. If we reach floor three they get classes. Maybe then they won't be so...
+donut: Helpless?
+n: For these four, abandoning their duty was never on the table.
+
+== 131 use yolanda | Talk tactics with Yolanda
+carl: I can rig a bomb to go off when that thing hits it.
+* Yolanda | yolanda: Won't work. The little viewing gates are sealed with something like thick clay. My arrows bounce off. The only way in is the big gate, and then you're locked inside.
+>brandon: Once it shut we couldn't even chat with the ones inside.
+
+== 132 talk
+carl: Which way did your scouts go?
+brandon: West. The last one died five or six hours ago.
+n: Too soon and too far for Frank and Maggie. Something else is hunting out there. An old veteran in an army cap pats a weeping woman's shoulder.
+n: If you're going to die down here, it may as well be for something worthwhile.
+brandon: There's a taco place from Peru further on, with coffee and good beer. Past it, poison lizards nobody wants to fight.
+
+== 133 ask | Make your decision
+- 3 | We're going in together and getting your people down those stairs. | brandon: You serious?
+- 1 | Give me a day to train first. | brandon: Whatever you need.
+carl: Lend me some of Agatha's spray paint. We'll grind today, rest, and come back. Then the six of us take that boss apart.
+!give paint 2
+imani: And how exactly are we doing that?
+carl: Don't worry. I have an idea.
+
+# 23 | Sharks and Minnows | tunnel | lay=maze donut=follow clock="39h" lvl=8 music=explore
+== 134 use graffiti at=spread | Paint over the signs pointing to camp
+donut: So what is this grand plan?
+carl: No idea. But they need to train, and we're out of time to find other stairs.
+* Painted arrow | n: You blot it out. Imani reached level ten partly through those mercy kills. Someone else might do the same math.
+* Second sign | n: "2 blocks south" becomes "12 blocks south."
+>donut: Surely nobody is that wicked. And what if good people miss it?
+>carl: Out here it's only sharks and minnows.
+>donut: Which are we?
+>n: You don't have an answer.
+
+== 135 fight pygmy:4;basher:1,pygmy:3 at=next tough=1.2 cue=0.15,0 | Hunt troglodytes
+^!card Troglodyte Pygmy, Level 2 | Dim, fast and venomous. Their bigger cousins are Bashers, and Virtuosos lash with a fifteen-foot tongue.
+~carl: That wasn't a three-mana missile.
+~donut: If it intends to bite my face, it gets a six.
+
+== 136 fight virtuoso:2,basher:2 at=next tough=1.1 cue=0.15 | Fight as a team
+~n: You can read her next move from the set of her shoulders. She fires from yours and ducks behind your cloak.
+>carl: You're twice as strong as me. One swipe cracked that wall. Use your claws.
+>donut: Claws are inelegant. I'd end up matted like Ferdinand.
+>carl: Who's Ferdinand?
+>donut: No one you'd know.
+>!codex Ferdinand | A dishevelled cat from Donut's past whom she cites as a cautionary tale and refuses to explain.
+
+== 137 go end | Enter the troglodyte boss lair
+~carl: Antechamber before the main room. No bombing this one from outside.
+>!card Glass sliding doors | "Open 24 Hours. Fitness, Weights, Gains."
+>n: You smoke your second-to-last cigarette and step inside.
+
+# 24 | The Juicer | gym | lay=arena donut=follow clock="36h" lvl=8 music=tense
+== 138 go mid | Push through the turnstile
+~n: "Today is the day you gain." "Excuses don't burn calories." Somewhere inside, iron clangs.
+>!fx red
+>donut: The cheese in these boss intros is appalling. Worse than that talking-car show you love.
+
+== 139-141 fight basher:3;virtuoso:3 at=here tough=0.85 live=1 cue=0,0.4 | Clear the Juicer's gym crew
+juicer: Bro. I need a spot, bro.
++!fx fog
++!give fogscroll 2
+~juicer: Bro... I can't see, bro.
+~donut: I'm nearly out of mana!
+
+== 142-143 boss juicer hp=0.8 live=1 cue=0.1,0.45 | Bring down the Juicer
+juicer: Not cool, bro. That was my bro.
+~juicer: This is gonna hella burn.
+~donut: Hold on, Carl!
+>juicer: Proud of you, bro. You fought through the pain.
+>!star bronze
+>!lvl 9
+>!donut down
+>!dskill claws 6
+
+== 143-144 use donut | Help Donut
+* Donut | sys: Heal Critter: no valid target. You just wasted a scroll, genius.
+>n: She drank mana moments ago. A second potion too soon is poison. You test it on yourself; it tastes of kiwi, and your cloak shrugs off the toxin.
+>!take healcritter 1
+>!codex Potion sickness | Drinking a second potion before the cooldown ends poisons the drinker. Higher Constitution shortens the wait. Healing potions taste faintly of kiwi.
+>carl: Stay with me. You got him. You saved my life.
+>donut: I have made the ultimate sacrifice, Carl. I feel myself circling the final drain...
+>!donut follow
+>!fx heal
+
+== 145 talk
+donut: I see the light. This mortal coil is shed.
+carl: Your health bar is full. Get up and help me loot.
+!codex The Juicer | A level 9 Neighborhood Boss, half troglodyte and half bodybuilder, who hurled flaming weight plates. Donut's first real claw attack ended him.
+
+# 25 | There Will Always Be Clues | gym | lay=arena donut=follow clock="35h" lvl=9 music=calm
+== 146 use weights at=spread | Loot the gym equipment
+donut: Why bother hauling all this junk?
+carl: If we can lift it, we take it.
+* Dumbbell rack | n: Into the inventory it goes.
+* Weight plates | n: Hundreds of pounds of iron, filed neatly under Miscellaneous.
+* Loaded barbell | n: The system sorts it all for you.
+>!give weights 20
+>!set guild lay=room
+>!safe 1
+>!spawn mordecai npc1
+>mordecai: Three stars! A level nine boss, just the two of you?
+
+== 147 talk
+carl: He was a caricature. A gym bro stitched onto a lizard.
+mordecai: Every season does that. The whole galaxy is studying your culture right now.
+mordecai: Notes: that barbell hit no harder than your fist. And let the smartest member read scrolls. Your fog lasted fifteen seconds. Hers would have lasted two minutes.
+!flag donutscrolls
+
+== 148 talk
+donut: I was born a cat and shall die a cat. Carl must become one too.
+carl: I'm staying human.
+!learn puddle
+!give healscroll 17
+mordecai: Puddle Jumper. Teleports her and up to three others anywhere in sight. Twenty mana, ten-second delay, five-hour cooldown.
+mordecai: And keep her out of melee. With that Constitution, one solid hit ends her.
+
+== 149 ask | Answer Mordecai's riddle
+carl: The only stairs we've found sit behind a Borough Boss. Any tips?
+mordecai: Telling you in advance is cheating, and six against a Borough Boss is madness. But tell me: what did the llama and the Juicer have in common?
+- 0 | Both were just big and angry. | mordecai: No. Think about how they died. The throat. The vein.
+- 3 | Both had a weak point. | mordecai: Exactly. Most creatures have one.
+mordecai: The Hoarder's was her mouth. Kill a bug halfway out and the next would have choked her.
+
+== 150 talk
+mordecai: You've never gone in truly blind. There will always be clues. Find them.
+!codex There will always be clues | Mordecai's rule for boss fights: every major foe has a weakness, and the dungeon always leaves hints.
+!skill ironpunch 5
+!skill pugilism 6
+!ach Two Birds, One Corpse | You killed two mobs using only each other. | gold Brawler | gauntlet
+!ach Ten-Ton Hoarder | Over ten tons in storage. | gold Looter | valuepotion,cowboyhat
+!box bronze Boss | shuriken*100
+!box bronze Survivor | healscroll*5
+
+== 150-151 boxes | Open your boxes
+>carl: Bloodlust shuriken. Is that eight percent compounding?
+>mordecai: Compounding. Fragile, though.
+>!learn shuriken
+>!skill value 2
+
+== 151 menu gear need=gauntlet | Equip the War Gauntlet of the Exalted Grull
+>carl: How do I spot a follower of Grull?
+>mordecai: Horse folk, centaurs, tikbalangs. Blue war paint, endless talk of glorious death. And Grull is no real god. None here are.
+
+== 152 do heavy n=1 at=side | Clench your fist and summon the gauntlet
+^!prop dummy side
+mordecai: You worry these monsters are victims like you. Deeper down, that won't always hold. There are no gods here. Only those who pay for the privilege.
+>!codex Grull | A war god worshipped by equine creatures. Mordecai insists the dungeon's gods are roles bought by paying outsiders.
+>carl: Awesome.
+
+# 26 | The Ball of Swine | rave | lay=arena donut=perch clock="6h 30m" lvl=9 music=tense
+@ally brandon
+@ally chris
+@ally yolanda
+@ally imani
+== 153 talk
+carl: Ready?
+brandon: No.
+n: Episode three snubbed you again. 2,552,085 crawlers left. Thirteen million, four days ago.
+!codex Episode three | Watched in a Peruvian taco shop while Sebastian the Bopca brushed Donut's fur. The featured groups, including 150 soldiers, were all camped by stairwells waiting for the six-hour mark.
+
+== 154 go mid | Cross into the courtyard
+>!spawn agatha near
+>yolanda: Agatha, no!
+>agatha: You ain't doing this without ol' Agatha!
+>brandon: You'll get us all killed!
+>agatha: I reckon the roly-poly's got that covered.
+>!fx bars
+>!fx rave
+>sys: B-B-B-Boss Battle! Main event time! ARE YOU READY? Here. We. Gooooo!
+
+== 155 talk
+!fx passby
+brandon: What in the holy hell is that?
+donut: "Human bodies." I feel terribly excluded.
+
+== 156-157 use spikes at=spread | Lay spike strips in the ball's path
+carl: The walls are moving! Find solid ground with no grooves!
+* Spike strip | n: Bloodlust shuriken bolted between planks. Each hit makes the next eight percent stronger.
+* Spike strip | n: The ball shrieks past like a race car. It's speeding up.
+* Spike strip | imani: There! That square!
+
+== 157-158 craft redoubt time=40 | Assemble the Speedbump before the ball returns
+carl: Just like we drilled. Agatha, sit in the middle!
+agatha: Thief! My cart!
+>n: Five hours of work with Brandon and Chris, Meadow Lark's maintenance men: goblin steel tables, gym racks and fist-sized bolts, shaped into a lopsided tortoise shell.
+>!codex The Speedbump | A modular wedge fortress built from goblin workbenches and gym equipment. Donut compared it to an old TV fix-it show. Chris said "I liked that show" and never clarified which.
+
+== 159-160 talk
+n: With Agatha crammed inside there's no room for the center support.
+n: You remember a moving truck that met a low bridge when you were a boy, its roof peeled back like a tin. Your father muttered "shame" and drove on.
+carl: It fills the tunnel floor to ceiling. We don't stop it. We wedge it.
+
+== 161 boss swineball live=1 cue=weak | Wedge the Ball of Swine and burst it
+carl: Brace!
+~carl: Stab! Hit it through the roof!
+>!fx pop
+>!donut follow
+
+== 162-163 fight tuskling:5,dame:3;tuskling:4,dame:4 at=here tough=1.4 cue=hit,0.3 | Finish the scattered Tusklings
+^!card Tuskling Knight, Level 4 | Decadent aristocrats of the Orcish Supremacy. Dangerous only when fused into a Ball of Swine. Their ladies in red are level 5.
+~carl: Didn't feel a thing in my hand. Yes!
+~n: Imani stands over a wounded Yolanda, swinging and sobbing.
+>!star silver
+>!lvl 10
+>!box silver Boss | cheatcode,gold*100
+>!give fieldguide 1
+>!ach Borough Boss! | You walked into the lair of the second-weakest boss. Prize for entering? No.
+>!ach Battlefield Construction! | You built a structure and deployed it mid-battle. | silver Mechanic | gooinator
+>!ach This Little Piggy | Over five boss-fight kills with your bare feet. I am absolutely thrilled. | platinum Shoe | pedicure
+>!ach Bully and a Thief! | You took property from a lower-level crawler. | bronze Scoundrel | ticket*3,gold*5
+>!codex The Ball of Swine | The "Porkchop Express," a level 15 Borough Boss: thirty Tuskling nobles fused by war magic and plucked from their own gala. Apart, they were dazed and unarmed.
+
+# 27 | Going Down | rave | lay=arena donut=follow clock="5h" lvl=10 music=calm
+@npc brandon npc1
+@npc chris npc2
+@npc yolanda npc3
+@npc imani npc4
+@npc agatha near
+@prop stairwell end
+== 164 talk
+sys: Winner!
+n: The last Tuskling, their level eight matriarch, falls under Brandon's hammer. Chris sinks to his knees.
+agatha: Give it back!
+carl: Here. You know you could keep all that in your inventory.
+yolanda: She never did the tutorial. She doesn't have one.
+n: Then how did Agatha reach level two?
+
+== 165 use corpse at=mid | Collect the boss drop
+* Tuskling matriarch | card: Borough Field Guide | Fear not, intrepid explorer. Nearby quadrants now list their monsters, so you'll know exactly what is eating you.
+>!spawn randall:elder start
+>randall: You kids all right? We heard a bang. My, it stinks in here.
+>yolanda: Randall, stay back!
+
+== 166 use brandon | Talk with Brandon
+* Brandon | carl: Aliens in tuxedos. Tuxedos are ours. Why?
+>brandon: We fought fire-breathing monkeys in lederhosen. Tiatha says the big guys keep agents on every seeded world, steering culture. Some things end up universal.
+>!give necklace 1
+>donut: Everything, right?
+>carl: Everything.
+>!codex Seeded culture | According to Mistress Tiatha, off-world agents have long nudged Earth's culture, which is why tuxedos and lederhosen turn up on alien mobs.
+
+== 167 ask | Decide Meadow Lark's future
+carl: Next floor's a fresh start. Stick with them, or go our own way?
+donut: Oh, Carl. How do I know your answer before you do?
+- 2 | We help them. | donut: Then a compromise. We find them a safe place, keep our own party, share a chat, and fetch them when we find stairs.
+- 1 | You decide, Donut. | donut: We settle them somewhere safe, roam on our own, and come back for them at the stairs. I'd abandon them, but you're soft. And we'll need thumbs once you're a cat.
+carl: I am not becoming a cat.
+!take smokes 1
+n: You light your last cigarette, then grind it out half-smoked.
+
+== 168 go end | Descend to floor two
+carl: So who's Ferdinand?
+donut: No idea. Sounds dreadful. Where did Agatha go?
+brandon: Thank you. Truly. Find Agatha if you can. She's a menace, but she's our menace.
+>!ach You Found Stairs! | This barely counts. Your reward is being alive to read it.
+>!fx teleport
+>!set greenroom lay=room
+>!hud off
+
+== 169 talk
+n: Blue velvet, a fruit basket, a bowl of cat food, and the gentle roll of a boat underfoot.
+carl: What is this?
+donut: Carl! Carl! It's happening!
+!spawn lexis door
+lexis: Hello, Carl and Your Majesty. I'm Lexis, associate producer of Dungeon Crawler After Hours with Odette. Odette would love to interview you both.

@@ -1,0 +1,24 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;height:100%;overflow:hidden;background:#000}canvas{width:100%;height:100%;display:block}</style><canvas></canvas>
+<script type="module">
+// Smoke test of every subsystem together. ?q=high&look=night
+const G = '/games/dark-city/js/', P = new URLSearchParams(location.search);
+const [{ createRenderer }, { createCityView, vehicle }, { City }, { createCast }, { createFx }, { createProps }] = await Promise.all(
+  ['gfx/index.js', 'city/view.js', 'core/city.js', 'cast/index.js', 'fx/index.js', 'props/index.js'].map(m => import(G + m)));
+const R = await createRenderer(document.querySelector('canvas'), { quality: P.get('q') || 'medium', capture: true, settings: { shake: 1, flash: 1, motion: 1 } });
+R.resize(innerWidth, innerHeight);
+const city = new City({ seed: 3, grid: { cols: 5, rows: 5, clear: [[-30, -30, 30, 30]] }, buildings: [{ id: 'hero', x: 0, z: -18, w: 16, d: 12, h: 14, style: 'deco', tunable: true }] });
+R.beginSet({ id: 'dev', look: P.get('look') || 'night', interior: false, bounds: [-60, 0, -60, 60, 80, 60] });
+R.setLook(P.get('look') || 'night');
+const [cv, cast, fx, props] = await Promise.all([createCityView(R, city, { fx: null }), createCast(R), createFx(R), createProps(R)]);
+const figs = await Promise.all(['john', 'hand', 'emma'].map(id => cast.create(id)));
+figs.forEach((f, i) => { f.root.position.set(i * 1.5 - 1.5, 0, 0); R.world.add(f.root); });
+const car = await vehicle(R, 'cab'); car.position.set(5, 0, -4); R.world.add(car);
+const chair = await props.get('chair'); chair.position.set(-4, 0, 0); R.world.add(chair);
+await R.endSet();
+R.camera.position.set(3, 2, 8); R.camera.lookAt(0, 3, -6);
+city.to('hero', { h: 30 }, 4);
+let t = 0;
+window.step = (n = 1, dt = 1 / 30) => { for (let i = 0; i < n; i++) { t += dt; city.update(dt); cv.update(dt, R.camera); figs.forEach(f => f.update(dt, { speed: 0, pose: null })); fx.update(dt, R.camera); } R.render({ dt, time: t, post: {}, focus: 8, aperture: 0 }); return R.stats(); };
+Object.assign(window, { R, city, cv, cast, fx, props, figs });
+step(10); window.ready = true;
+</script>

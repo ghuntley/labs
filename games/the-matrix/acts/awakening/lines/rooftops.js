@@ -1,0 +1,23 @@
+// Dialogue for rooftops. Written for this game; every line is voiced.
+export default {
+  'escape.1': { who: 'cop', text: 'She\'s heading for the window!', emo: 'shouting', int: 0.9, dir: 'Shouting down a long corridor.', actor: 'cop1' },
+  'alley.1': { who: 'trinity', text: 'Not down, then.', emo: 'whisper', int: 0.5, dir: 'To herself, seeing Smith below.' },
+  'chase.1': { who: 'cop', text: 'Up on the roof! Move!', emo: 'shouting', int: 0.9, dir: 'Winded, climbing.', actor: 'cop1' },
+  'chase.2': { who: 'cop', text: 'Stop right there!', emo: 'shouting', int: 0.8, dir: 'Running hard.', actor: 'cop2' },
+  'chase.3': { who: 'cop', text: 'She\'s jumping!', emo: 'urgent', int: 0.8, dir: 'Astonished.', actor: 'cop1' },
+  'chaser.1': { who: 'brown', text: 'You cannot outrun us.', emo: 'cold', int: 0.4, dir: 'Even, unhurried, not out of breath at all.' },
+  'gap.1': { who: 'cop', text: 'Dead end! We\'ve got her!', emo: 'triumphant', int: 0.7, dir: 'Relieved, slowing down.', actor: 'cop1' },
+  'leap.1': { who: 'cop', text: 'That\'s not humanly possible.', emo: 'awed', int: 0.9, dir: 'Stunned whisper that breaks into a gasp.', actor: 'cop2' },
+  'hide.1': { who: 'trinity', text: 'Come on. Think.', emo: 'whisper', int: 0.6, dir: 'Breathless, pressed against brick.' },
+  'stair.1': { who: 'trinity', text: 'Up, Trinity. Up.', emo: 'pained', int: 0.8, dir: 'Through gritted teeth, forcing herself.' },
+  'stair.2': { who: 'trinity', text: 'Move!', emo: 'determined', int: 0.9, dir: 'Commanding her own body.' },
+  'booth.1': { who: 'trinity', text: 'Hold on. Just hold on.', emo: 'desperate', int: 0.8, dir: 'Running, to the ringing phone.' },
+  'wreck.1': { who: 'jones', text: 'She slipped away.', emo: 'cold', int: 0.4, dir: 'Toneless report.' },
+  'wreck.2': { who: 'smith', text: 'Irrelevant.', emo: 'cold', int: 0.4, dir: 'Barely a glance.' },
+  'wreck.3': { who: 'jones', text: 'Our informant was telling the truth.', emo: 'cold', int: 0.5, dir: 'Flat.' },
+  'wreck.4': { who: 'smith', text: 'Evidently.', emo: 'smug', int: 0.4, dir: 'The faintest satisfaction.' },
+  'wreck.5': { who: 'brown', text: 'Their next recruit has been identified.', emo: 'cold', int: 0.5, dir: 'Measured.' },
+  'wreck.6': { who: 'jones', text: 'They call him Neo.', emo: 'cold', int: 0.6, dir: 'Let the name land.' },
+  'wreck.7': { who: 'smith', text: 'Begin looking for him.', emo: 'commanding', int: 0.5, dir: 'Turning away.' },
+  'wreck.8': { who: 'brown', text: 'The search is running.', emo: 'cold', int: 0.4, dir: 'Machine-like efficiency.' },
+};
