@@ -10,7 +10,7 @@ import { autoplay, makeEnv } from '../../../games/the-matrix/core/headless.js';
 import { Game, flush } from '../../../games/the-matrix/core/game.js';
 import { sets } from '../../../games/the-matrix/acts/rescue/index.js';
 import { SURFACES, PALETTE, BREAKUP, MARK } from '../../../games/the-matrix/acts/rescue/surfaces.js';
-import { DRESS, KINDS, scatter, clearance, density } from '../../../games/the-matrix/acts/rescue/clutter.js';
+import { DRESS, SHARED, KINDS, scatter, clearance, density } from '../../../games/the-matrix/acts/rescue/clutter.js';
 import { BEAMS, beamsFor } from '../../../games/the-matrix/acts/rescue/beams.js';
 import { city, gapTo, nearFacade, AIR_PATHS, NEAR_FACADE_M } from '../../../games/the-matrix/acts/rescue/city.js';
 import * as FR from '../../../games/the-matrix/acts/rescue/framing.js';
@@ -188,6 +188,22 @@ test('light shafts are wired to their sets and thin out on lower tiers', () => {
   const landing = R.vols.find(v => v.pos[1] === BEAMS['gov-shaft'].landing.pos[1]);
   assert.equal(landing.intensity, 0); assert.ok(!('when' in landing) && !('tier' in landing));
   rays.set('landing', 0.5); assert.equal(landing.intensity, BEAMS['gov-shaft'].landing.intensity / 2);
+});
+
+test('shared dressing keeps off the routes and fighting floors', () => {
+  const box = k => (Array.isArray(k) ? k : k.box), inside = (b, x, z) => x >= b[0] && z >= b[1] && x <= b[2] && z <= b[3];
+  for (const [id, def] of Object.entries(sets)) {
+    const d = def.env.dress;
+    assert.ok(id in SHARED && d === SHARED[id], id);
+    if (d === false) continue;
+    assert.deepEqual(JSON.parse(JSON.stringify(d)), d, `${id}: plain data`);
+    for (const k of d.keepOut) assert.ok(box(k).length === 4 && box(k).every(Number.isFinite), id);
+    for (const k of DRESS[id].keep) assert.ok(d.keepOut.includes(k), `${id} keeps ${k} clear`);
+  }
+  const roof = SHARED['gov-roof'].keepOut.map(box);
+  for (const a of ['duel', 'agent', 's1', 's3', 's7', 'board']) assert.ok(roof.some(b => inside(b, sets['gov-roof'].anchors[a][0], sets['gov-roof'].anchors[a][2])), a);
+  assert.ok(SHARED['gov-lobby'].keepOut.map(box).some(b => inside(b, 0, -7)));
+  assert.equal(sets['gov-lobby'].variants.wrecked.env.dress, SHARED['gov-lobby:wrecked']);
 });
 
 test('every set states how worn it is and keeps fog, occlusion and rim light', () => {

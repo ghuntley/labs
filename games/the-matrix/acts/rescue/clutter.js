@@ -118,3 +118,20 @@ export function scatter(id, def, share = 1) {
   }
   return { items, stains };
 }
+
+// What the shared dressing toolkit (dress/) may add on top, as `env.dress`. The sets bring their own
+// clutter and stains, so it mostly adds weathering and stays off the floors where people fight.
+const clear = (...boxes) => boxes.map(box => ({ box, what: 'solid' }));
+export const SHARED = {
+  'gov-roof': { theme: 'deck', density: 0.7, layers: { open: false, top: false },
+    keepOut: [...DRESS['gov-roof'].keep, ...clear([-11.5, F.z0, 11.5, 12], [-F.pad.x, F.pad.z0, F.pad.x, F.pad.z1])] },
+  'gov-office': { theme: 'office', density: 0.5, layers: { base: false, corner: false, litter: false, top: false, wall: false, ceil: false },
+    keepOut: DRESS['gov-office'].keep },
+  'gov-lobby': { theme: 'lobby', density: 0.5, layers: { base: false, corner: false, top: false },
+    keepOut: [...DRESS['gov-lobby'].keep, ...clear([-L.x, L.bank.z0, L.x, L.gate])] },
+  // After the gunfight: stone chips, dust and soot. The hall has no paper or ceiling tiles to shed.
+  'gov-lobby:wrecked': { theme: 'wreck', density: 0.5, layers: { open: false, ceil: false }, avoid: ['sheet', 'sheets', 'ceiling_tile', 'scraps'],
+    keepOut: clear([-L.bank.x, L.bank.z0, L.bank.x, L.z0]) },
+  'gov-shaft': false,
+  'gov-air': false,
+};

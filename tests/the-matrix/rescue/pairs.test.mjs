@@ -53,7 +53,7 @@ test('the driver hands the body back to the animator', () => {
   assert.equal(fa.fig.bones.hips.position.x, 0);
 });
 
-test('each moment plays in its chapter and end cleanly', async () => {
+test('each moment plays in its chapter and ends cleanly', async () => {
   for (const [beat, kind, ch = 'helicopter'] of [[4, 'hang'], [6, 'hold'], [4, 'grip', 'lobby']]) {
     let seen = false, left = null;
     const r = await autoplay(ch, { beat, single: true, quick: true, each(g) {

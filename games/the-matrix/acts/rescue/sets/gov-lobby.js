@@ -2,6 +2,7 @@
 import { block } from '../../../core/kit.js';
 import { LOBBY as L, N, S, E, W } from '../layout.js';
 import { LOBBY_GRADE } from '../looks.js';
+import { SHARED } from '../clutter.js';
 
 const wall = (min, max, o = {}) => ({ min, max, mat: 'stone', ...o });
 const B = L.bank, t = 0.4;
@@ -102,8 +103,9 @@ export default {
     probes: [{ pos: [0, 1.8, -7], box: [-8.5, 0, -24, 8.5, 5.4, 24] }, { pos: [0, 1.8, 16], box: [-8.5, 0, -24, 8.5, 8, 24] }, { pos: [0, 1.6, -31], box: [-2.5, 0, -38, 2.5, 4.2, -24] }],
     reflectors: [{ y: 0, strength: 1, distort: 0.3 }],
     finish: { imperfect: 0.8, weather: 0.5, wear: 0.7 },
+    dress: SHARED['gov-lobby'],
   },
   variants: {
-    wrecked: { props: { wreck: { ...props.wreck, state: 1 } } },
+    wrecked: { props: { wreck: { ...props.wreck, state: 1 } }, env: { dress: SHARED['gov-lobby:wrecked'] } },
   },
 };

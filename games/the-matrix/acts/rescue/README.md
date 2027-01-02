@@ -30,7 +30,7 @@ Every mechanic can be finished with the shell's stick and the buttons in its `to
 - `glass()` is a smooth dielectric with premultiplied reflections.
 - Towers within `NEAR_FACADE_M` of the cameras in `gov-air` and `gov-roof` use a renderer-lit skin (`view/cladding.js`, `nearMat` in `view/city.js`). Farther towers and the backdrops seen from inside `gov-office` and `gov-lobby` keep the cheaper backdrop shader.
 - `B(name, micro=...)` in `tests/the-matrix/rescue/art/kit.py` chamfers hard edges. Geometry under `b.fine()` goes to a `<part>_fine` part that the low tier leaves out.
-- `clutter.js` scatters clutter clear of anchors, props, cover and the `keep` rectangles. `view/dress.js` merges it into one mesh per set.
+- `clutter.js` scatters clutter clear of anchors, props, cover and the `keep` rectangles. `view/dress.js` merges it into one mesh per set. `SHARED` in the same file is `env.dress` for the shared dressing toolkit, which adds weathering and keeps off the same routes.
 - `beams.js` holds `R.addVolume` shafts. `beams(R, id).set(when, k)` drives those tied to a state.
 - `cam`, `push` and `ride` take `focus` (an actor, a point or metres) and `lens: false`. With an aperture above zero and someone at the focus, `framing.js` opens the lens to at least `lensBlurMinPx`, as far as the others in the shot stay sharp. `aperture: 0` keeps a shot fully sharp.
 - `view/budget.js` limits character and weapon detail in the lobby on `medium` and below and chooses who casts shadows and who is mirrored. The renderer draws the coarser bodies in those passes and skips objects marked `userData.noReflect`.
@@ -52,4 +52,4 @@ Every mechanic can be finished with the shell's stick and the buttons in its `to
 - Art sources and the rebuild script are in `tests/the-matrix/rescue/art/`.
 
 ## Memory
-Prepared models, materials, textures and skylines are cached in `view/cache.js`. Between chapters, whatever went unused for `R.q.keep` chapters (one on phones) is dropped. The cache follows the shared `assets.trim()` call, so it also empties after the act has ended. `trim()` and `residency()` in `view/kit.js` expose it. `node tests/the-matrix/rescue/memory.mjs` checks it across real chapter changes.
+Prepared models, materials, textures and skylines are cached in `view/cache.js`. Between chapters, whatever went unused for `R.q.keep` chapters (one on phones) is dropped. The cache follows the shared `assets.onTrim` hook, so it also empties after the act has ended. `trim()` and `residency()` in `view/kit.js` expose it. `node tests/the-matrix/rescue/memory.mjs` checks it across real chapter changes.
