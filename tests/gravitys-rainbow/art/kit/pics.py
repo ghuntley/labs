@@ -237,8 +237,8 @@ def _tally():
 def _tape():
     """Anti-blast tape across a window."""
     S = 256; im = Image.new('L', (S, S)); d = ImageDraw.Draw(im)
-    for o in range(-S, S, 64): d.line([o, 0, o + S, S], fill=255, width=9); d.line([o + S, 0, o, S], fill=255, width=9)
-    return dict(c=np.ones((S, S, 3), np.float32) * col('#a89878'), o=arr(im), r=0.8)
+    for o in range(-S, S, 128): d.line([o, 0, o + S, S], fill=255, width=7); d.line([o + S, 0, o, S], fill=255, width=7)
+    return dict(c=np.ones((S, S, 3), np.float32) * col('#6e6450'), o=arr(im), r=0.8)
 
 
 @made('chalkx')
