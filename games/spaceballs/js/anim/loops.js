@@ -39,22 +39,23 @@ function vaudeville(p, c) {
     p.hipAt(0.86, 0); p.lean(-0.2 * k, 0.1); p.head(-0.2);
     p.foot('L', 0.15, 0, 0.05); p.foot('R', 0.3, 0.02, 0.3, { p: -0.5 });
     p.hand('R', 0.4, 0.25, 0.15, { at: 'sh', up: [0, 0, 1], fw: [0.7, 0.7, 0], g: 'hold' });
-    p.hand('L', 0.4, 0.3, 0.1, { at: 'sh', up: [0.5, 1, 0], fw: [-1, 0, 0.3], g: 'cup' });
+    p.hand('L', 0.4, 0.3, 0.1, { at: 'sh', f: [0.6, 0.8, 0], n: [0, 0, 1], g: 'open', e: [1, -0.5, 0] });
   } else {
     p.hipAt(0.84 + kick * 0.06, 0, (side === 'L' ? -1 : 1) * 0.04);
     p.tilt(-0.1 * kick, 0, (side === 'L' ? -1 : 1) * 0.12 * kick);
     p.leg(side, 1.5 * kick, 0.25 * kick, 0.15 + (bar === 1 ? 1.2 * kick : 0), 0.3);
     p.leg(side === 'L' ? 'R' : 'L', 0.05, 0.08, 0.25 * (1 - kick), 0);
     const sw = S(b * Math.PI);
-    if (bar === 2) { p.lean(0.1, sw * 0.2, sw * 0.4); p.hand('R', 0.3, -0.1 + sw * 0.1, 0.35, { up: [0, 0, 1], fw: [0.8, sw * 0.6, 0.2], g: 'hold' }); p.hand('L', 0.3, -0.1 - sw * 0.1, 0.35, { up: [0.3, 1, 0], fw: [-1, 0, 0.3], g: 'cup' }); }
+    if (bar === 2) { p.lean(0.1, sw * 0.2, sw * 0.4); p.hand('R', 0.3, -0.1 + sw * 0.1, 0.35, { up: [0, 0, 1], fw: [0.8, sw * 0.6, 0.2], g: 'hold' }); p.hand('L', 0.3, -0.1 - sw * 0.1, 0.35, { f: [0.3, 0.5, 1], n: [0, 0.5, 1], g: 'open' }); }
     else {
       p.lean(-0.1, -sw * 0.12, sw * 0.3);
       p.hand('R', 0.3, 0.0 + sw * 0.15, 0.3, { at: 'sh', up: [0, 0, 1], fw: [0.6 + 0.4 * C(b * 6), S(b * 6), 0.3], g: 'hold' });
-      p.hand('L', 0.3, 0.25 - sw * 0.1, 0.2, { at: 'sh', up: [0.4, 1, 0], fw: [-1, 0, 0.3], g: 'cup', e: [1, -0.5, 0] });
+      if (bar === 1) p.hand('L', 0.1, 0.12, 0.02, { at: 'head', f: [-0.5, 0.5, 0.5], n: [0, -1, 0], g: 'cup', e: [1, 0, 0] });
+      else p.hand('L', 0.3, 0.25 - sw * 0.1, 0.2, { at: 'sh', f: [0.5, 1, 0], n: [0, 0, 1], g: 'open', e: [1, -0.5, 0] });
     }
     p.head(-0.1, 0, sw * 0.2);
   }
-  p.feel({ smile: 1, grin: 0.7, wide: 0.4 }); p.set('propR', 'cane'); p.set('propL', 'hat');
+  p.feel({ smile: 1, grin: 0.6, wide: 0.4 }); p.set('propR', 'cane'); p.set('propL', 'hat'); p.set('wag', 1);
 }
 
 export const LOOPS = {

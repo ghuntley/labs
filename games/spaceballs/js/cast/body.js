@@ -2,7 +2,7 @@
 // Model space: +y up, facing +z.
 import * as THREE from '../gfx/three.js';
 import { pack, tex, forget } from '../app/assets.js';
-import { undelta, interleave } from '../core/pack.js';
+import { interleave } from '../core/pack.js';
 import * as gfx from '../gfx/materials.js';
 
 const { U, settings, noiseTexture } = gfx;
@@ -71,26 +71,27 @@ export function loadBody(name) {
       const pk = await pack(`${name}.bin`), m = pk.meta;
       const [map, nmap] = await Promise.all([tex(`${name}.webp`, { repeat: false }), tex(`${name}_n.webp`, { srgb: false, repeat: false })]);
       const g = new THREE.BufferGeometry();
-      const p = undelta(pk.i16(m.p), 3), pos = new Float32Array(p.length);
-      for (let i = 0; i < p.length; i++) pos[i] = p[i] / 32767 * m.sc;
+      const un = (r, ch, T) => unzig(pk.u8(r), ch, T), unit = m.sc / 8191;
+      const p = un(m.p, 3), pos = new Float32Array(p.length);
+      for (let i = 0; i < p.length; i++) pos[i] = p[i] * unit;
       g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       g.setAttribute('normal', new THREE.BufferAttribute(interleave(pk.i8(m.nr), 3), 3, true));
       g.setAttribute('skinIndex', new THREE.BufferAttribute(interleave(pk.u8(m.j), 4), 4));
       g.setAttribute('skinWeight', new THREE.BufferAttribute(interleave(pk.u8(m.w), 4), 4, true));
-      g.setAttribute('uv', new THREE.BufferAttribute(undelta(pk.i16(m.uv), 2, Uint16Array).map(v => v * 8), 2, true));
+      g.setAttribute('uv', new THREE.BufferAttribute(un(m.uv, 2, Uint16Array).map(v => v * 8), 2, true));
       const mt = interleave(pk.u8(m.mt), 4); // roughness, surface class, sway, occlusion
       g.setAttribute('mt', new THREE.BufferAttribute(mt, 4, false));
       let sways = false; for (let i = 2; i < mt.length; i += 4) if (mt[i]) { sways = true; break; }
       const vc = m.c ? interleave(pk.u8(m.c), 4) : null;
       if (vc) g.setAttribute('vc', new THREE.BufferAttribute(vc, 4, true));
-      const face = m.shapes ? faceShapes(pk, m, g) : null;
-      const idx = undelta(pk.i16(m.i), 1, Uint16Array);
+      const face = m.shapes ? faceShapes(pk, m, g, un) : null;
+      const idx = un(m.i, 1, Uint16Array);
       g.setIndex(new THREE.BufferAttribute(idx, 1));
       g.addGroup(0, m.op, 0);
       if (idx.length > m.op) g.addGroup(m.op, idx.length - m.op, 1);
       let lo = null;
       if (m.lod) {
-        const li = undelta(pk.i16(m.lod), 1, Uint16Array), all = new Uint16Array(li.length + idx.length - m.op);
+        const li = un(m.lod, 1, Uint16Array), all = new Uint16Array(li.length + idx.length - m.op);
         all.set(li); all.set(idx.subarray(m.op), li.length);
         lo = new THREE.BufferGeometry();
         for (const k in g.attributes) lo.setAttribute(k, g.attributes[k]);
@@ -109,9 +110,16 @@ export function loadBody(name) {
   return bodies.get(name).then(def => { const h = held.get(name); if (h) h.gen = gen; return def; });
 }
 
+// Zigzag-coded differences, channel-major, with all low bytes stored ahead of the high bytes.
+function unzig(a, ch, T = Int16Array) {
+  const n = a.length / 2, per = n / ch, out = new T(n);
+  for (let c = 0; c < ch; c++) { let v = 0; for (let i = 0; i < per; i++) { const j = c * per + i, z = a[j] | (a[n + j] << 8); v = (v + ((z >>> 1) ^ -(z & 1))) << 16 >> 16; out[i * ch + c] = v; } }
+  return out;
+}
+
 // Facial shapes live in a small table: a run of texels per moving vertex, one texel per shape.
-function faceShapes(pk, m, g) {
-  const si = undelta(pk.i16(m.si), 1, Uint16Array), sd = pk.i8(m.sd), n = si.length, K = m.shapes.length;
+function faceShapes(pk, m, g, un) {
+  const si = un(m.si, 1, Uint16Array), sd = pk.i8(m.sd), n = si.length, K = m.shapes.length;
   const per = Math.max(1, Math.floor(1024 / K)), W = per * K, H = Math.ceil(n / per);
   const data = new Uint8Array(W * H * 4).fill(128), row = new Float32Array(m.n);
   for (let i = 0; i < n; i++) {
