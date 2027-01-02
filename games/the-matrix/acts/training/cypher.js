@@ -1,6 +1,7 @@
 import lines from './lines/cypher.js';
 import { ch, A, W, D, TUNE, npc, hero, posed, seat, stand, sit, shot, cut, talk, cover, reply, chatter, explore, go, to, black, shake, clamp, diff, blur, eyeOf, aimAt, mix3 } from './lib.js';
-import { act, hit, buffered, keyName, moveName, say, timing, steady, RED } from './play.js';
+import { act, hit, buffered, keyName, moveName, steerName, say, timing, steady, RED } from './play.js';
+import { glyphs } from '../../core/layout.js';
 
 const GLYPHS = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃ0123456789Z:.=*+-<>';
 const HAIR = [['Blonde', '#ffe9a0'], ['Brunette', '#c08850'], ['Redhead', '#ff5a3a']];
@@ -10,13 +11,15 @@ function readCode(g) {
   const cols = 14, rounds = g.quick ? 1 : TUNE.readRounds;
   const deal = s => { s.odd = g.rand.int(1, cols - 2); s.who = g.rand.int(0, 2); s.cool = 0.4; };
   return act(g, { kind: 'readcode', max: 60, timeout: { miss: 3 },
-    state: { sel: 7, k: 0, title: 'Read the code', sub: g => `Find the odd column with ${g.input.device === 'keys' ? 'the mouse or ' + moveName(g) : moveName(g)}, choose with ${keyName(g)}`, pips: [0, rounds],
-      paint(c, w, h, s, g, px) {
-        const pw = Math.min(w * 0.8, 640), ph = h * 0.4, x0 = w / 2 - pw / 2, y0 = h * 0.27, cw = pw / cols, fs = Math.min(cw * 0.8, 22); s.span = [x0 / w, pw / w];
+    state: { sel: 7, k: 0, title: 'Read the code', sub: g => `Find the odd column with ${g.input.device === 'keys' ? 'the mouse or ' + moveName(g) : g.input.device === 'touch' ? steerName(g) : moveName(g)}, choose with ${keyName(g)}`, pips: [0, rounds],
+      paint(c, w, h, s, g, px, F) {
+        // The board fills the open middle; only single glyphs are drawn on it.
+        const Z = F.stage, pw = Math.min(Z.w - 16, w * (F.tall ? 0.92 : 0.8), 640), ph = Math.min(Z.h - 16, F.tall ? h * 0.42 : Math.max(h * 0.4, 150), 420);
+        const x0 = clamp(w / 2 - pw / 2, Z.x + 8, Math.max(Z.x + 8, Z.r - 8 - pw)), y0 = clamp(h / 2 - ph / 2, Z.y + 8, Math.max(Z.y + 8, Z.b - 8 - ph)), cw = pw / cols, fs = Math.round(clamp(cw * 0.8, 12, 22)); s.span = [x0 / w, pw / w];
         c.fillStyle = 'rgba(0,8,2,.92)'; c.fillRect(x0 - 8, y0 - 8, pw + 16, ph + 16); c.strokeStyle = '#3a6'; c.strokeRect(x0 - 8, y0 - 8, pw + 16, ph + 16);
         c.save(); c.beginPath(); c.rect(x0, y0, pw, ph); c.clip(); c.font = `${fs}px monospace`; c.shadowBlur = 0;
         const rows = Math.ceil(ph / fs), strength = clamp(0.35 + s.k * -0.08 + (s.idle || 0) * 0.05, 0.2, 1) * diff(g);
-        for (let i = 0; i < cols; i++) {
+        glyphs(c, () => { for (let i = 0; i < cols; i++) {
           const head = ((s.t * TUNE.readSpeed * (0.7 + ((i * 7) % 5) * 0.15) + i * 0.37) % 1.4) * rows;
           for (let j = 0; j < rows; j++) {
             let d = head - j; if (d < 0) d += rows * 1.4; const a = clamp(1 - d / (rows * 0.8), 0.08, 1);
@@ -24,18 +27,19 @@ function readCode(g) {
             c.globalAlpha = odd ? Math.max(a, Math.min(1, strength)) : a; c.fillStyle = odd ? HAIR[s.who][1] : d < 1 ? '#dfd' : '#3f7';
             c.fillText(GLYPHS[(i * 31 + j * 17 + Math.floor(s.t * 4 + i)) % GLYPHS.length], x0 + (i + 0.5) * cw, y0 + (j + 0.5) * fs);
           }
-        }
-        c.restore(); c.globalAlpha = 1; c.strokeStyle = '#fff'; c.lineWidth = 2; c.strokeRect(x0 + Math.round(s.sel) * cw, y0, cw, ph);
+        } });
+        c.restore(); c.globalAlpha = 1; const sx = x0 + Math.round(s.sel) * cw; c.fillStyle = 'rgba(255,255,255,.1)'; c.fillRect(sx, y0, cw, ph); c.strokeStyle = '#fff'; c.lineWidth = 2; c.strokeRect(sx, y0, cw, ph);
+        c.fillStyle = '#fff'; c.beginPath(); c.moveTo(sx + cw / 2 - 6, y0 - 8); c.lineTo(sx + cw / 2 + 6, y0 - 8); c.lineTo(sx + cw / 2, y0); c.fill();
       } },
     init: deal,
     update(s, dt, g, inp) {
       s.idle = (s.idle || 0) + dt; s.cool -= dt; s.rep = (s.rep || 0) - dt;
-      if (Math.abs(inp.mx) > 0.4) { if (s.rep <= 0) { s.sel = clamp(s.sel + Math.sign(inp.mx), 0, cols - 1); s.rep = 0.14; g.sfx('ui_move', { vol: 0.4 }); } }
+      if (Math.abs(inp.mx) > 0.4) { if (s.rep <= 0) { s.sel = clamp(s.sel + Math.sign(inp.mx), 0, cols - 1); s.rep = inp.device !== 'keys' && !s.stepped ? TUNE.readFirstSec : TUNE.readRepeatSec; s.stepped = true; g.sfx('ui_move', { vol: 0.4 }); } }
       else {
-        s.rep = 0; let to = s.sel;
+        s.rep = 0; s.stepped = false; let to = s.sel;
         // The free mouse picks the column under it; a drag or the right stick steps across.
         if (inp.lookX && inp.device === 'keys' && s.span) to = Math.floor(((inp.ax + 1) / 2 - s.span[0]) / s.span[1] * cols);
-        else if (inp.lookX) { s.drag = (s.drag || 0) + inp.lookX; const n = Math.trunc(s.drag / 0.12); to += n; s.drag -= n * 0.12; }
+        else if (inp.lookX) { s.drag = (s.drag || 0) + inp.lookX; const n = Math.trunc(s.drag / TUNE.readDragRad); to += n; s.drag -= n * TUNE.readDragRad; }
         to = clamp(to, 0, cols - 1); if (to !== s.sel) { s.sel = to; g.sfx('ui_move', { vol: 0.3 }); }
       }
       if (buffered(s, inp, s.cool <= 0)) {
@@ -182,7 +186,7 @@ export default {
       // Let the table talk run while the player keeps eating or looks around.
       const c = chatter(g, ['wheat.4', 'wheat.5', 'protein']);
       let bites = 0;
-      await act(g, { kind: 'table', max: 60, state: { i: 0, title: '', sub: g => `Look around the table with ${moveName(g)}, eat with ${keyName(g)}`, gauges: [] },
+      await act(g, { kind: 'table', max: 180, state: { i: 0, title: '', sub: g => `Look around the table with ${g.input.device === 'touch' ? steerName(g) : moveName(g)}, eat with ${keyName(g)}`, gauges: [] },
         init(s) { neo.show(false); s.who = ['tank', 'trinity', 'switch', 'apoc', 'cypher', 'dozer', 'mouse']; g.cam.drive((cm, dt) => { const t = (s.manual > 0 ? C[s.who[s.i]] : g.line?.actorRef && g.line.actorRef !== neo ? g.line.actorRef : C[s.who[s.i]]).eye; cm.pos = [-0.5, 1.3, 1.15]; s.l = s.l && dt ? s.l.map((v, k) => v + (t[k] - v) * Math.min(1, dt * 4)) : [...t]; cm.look = s.l; cm.fov = 60; }); },
         end() { neo.show(true); },
         update(s, dt, g, inp) {

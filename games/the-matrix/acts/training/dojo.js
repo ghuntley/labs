@@ -1,6 +1,7 @@
 import lines from './lines/dojo.js';
-import { A, W, D, TUNE, WHITE, npc, hero, posed, seat, stand, sit, shot, cut, talk, cover, reply, go, use, to, black, shake, face, intercut, watchers, deckCam, move, paired, blow, square, clipOr, eyeOf, aimAt, mix3, lerp, clamp } from './lib.js';
-import { timing, struggle } from './play.js';
+import { A, W, D, TUNE, WHITE, npc, hero, posed, seat, stand, sit, shot, cut, talk, cover, reply, go, use, to, black, shake, face, intercut, watchers, deckCam, move, paired, blow, square, clipOr, eyeOf, aimAt, mix3, lerp, clamp, aside, asidesDone } from './lib.js';
+import { timing, struggle, hud } from './play.js';
+import { plan, fitLine, write, MONO } from './hud.js';
 
 const NEO = 'neo:dojo', MOR = 'morpheus:dojo';
 const pair = (g, kit = 'trainee') => { const neo = hero(g, NEO, 'neo', { kit }); const mor = npc(g, MOR, 'morpheus'); return [neo, mor]; };
@@ -143,29 +144,82 @@ async function stopFist(g, a, b, o = {}) {
 const PROGRAMS = ['Ju-jitsu', 'Drunken boxing', 'Savate', 'Karate', 'Escrima', 'Tae kwon do', 'Kenpo', 'Kung fu'];
 // Operator display: program list, a wireframe fighter and the upload bar.
 const POSES = [[0, -1, 0, 0, -0.5, 1.6, 0.5, 1.6, -0.6, -0.3, 0.7, -0.6], [0.1, -1, 0, 0, -0.4, 1.6, 1.5, 0.1, -0.7, 0.2, 0.5, -0.9], [0.3, -0.9, 0, 0.1, -0.9, 1.5, 0.8, 1.5, 1.4, -0.6, 1.2, -0.3], [-0.2, -1, 0, 0, -0.3, 1.6, 0.6, 0.7, -0.8, -1.2, 0.8, -1.3]];
-function loadScreen(c, w, h, s, g) {
-  const wideS = w > h * 1.2, pw = Math.min(480, w * (wideS ? 0.36 : 0.8)), ph = pw * 0.66, x = wideS ? w * 0.04 : w / 2 - pw / 2, y = wideS ? h * 0.24 : h * 0.17, u = pw / 28;
-  c.fillStyle = 'rgba(3,16,40,.86)'; c.fillRect(x, y, pw, ph);
-  c.strokeStyle = 'rgba(90,190,255,.18)'; c.lineWidth = 1; c.beginPath(); for (let i = 1; i < 14; i++) { c.moveTo(x + i * u * 2, y); c.lineTo(x + i * u * 2, y + ph); } for (let i = 1; i < 9; i++) { c.moveTo(x, y + i * u * 2); c.lineTo(x + pw, y + i * u * 2); } c.stroke();
-  c.strokeStyle = '#6cf'; c.lineWidth = 2; c.strokeRect(x, y, pw, ph);
-  c.fillStyle = '#6cf'; c.fillRect(x, y, pw, u * 1.7); c.fillStyle = '#031028'; c.font = `bold ${u}px monospace`; c.textAlign = 'left'; c.textBaseline = 'middle';
-  c.fillText('COMBAT UPLOAD', x + u * 0.6, y + u * 0.9); c.textAlign = 'right'; c.fillText(`${String(Math.floor(s.hours)).padStart(2, '0')}:${String(Math.floor(s.hours * 60) % 60).padStart(2, '0')} H`, x + pw - u * 0.6, y + u * 0.9); c.textAlign = 'left';
-  c.font = `${u * 0.85}px monospace`;
-  PROGRAMS.forEach((p, i) => { const on = i === s.i, done = i < s.i; if (on) { c.fillStyle = 'rgba(100,200,255,.25)'; c.fillRect(x + u * 0.5, y + u * (2.4 + i * 1.4), u * 12, u * 1.3); } c.fillStyle = on ? '#fff' : done ? '#5c9' : '#69c'; c.fillText(`${done ? '+' : on ? '>' : ' '} ${p.toUpperCase()}`, x + u * 0.8, y + u * (3.05 + i * 1.4)); });
-  // wire fighter in a perspective box
-  const cx = x + pw * 0.72, cy = y + ph * 0.42, k = u * 2.1, t = g.realTime * (s.loading ? 5 : 1.2), n = Math.floor(t), f = t - n, e = f * f * (3 - 2 * f);
+// Wire fighter turning inside a perspective box centred on (cx, cy), `k` pixels per unit.
+function wireFighter(c, cx, cy, k, s, g) {
+  const t = g.realTime * (s.loading ? 5 : 1.2), n = Math.floor(t), f = t - n, e = f * f * (3 - 2 * f);
   const A_ = POSES[(n + s.i) % 4], B_ = POSES[(n + s.i + 1) % 4], P = A_.map((v, i) => v + (B_[i] - v) * e), ry = Math.cos(t * 0.3) * 0.5 + 0.6;
   const pt = (a, b) => [cx + a * k * ry, cy + b * k];
-  c.strokeStyle = 'rgba(100,200,255,.4)'; c.lineWidth = 1; c.strokeRect(cx - k * 2.4, cy - k * 2.2, k * 4.8, k * 4.2);
-  c.beginPath(); for (let i = -2; i <= 2; i++) { c.moveTo(cx + i * k * 0.6, cy + k * 1.2); c.lineTo(cx + i * k * 1.2, cy + k * 2); } c.stroke();
+  c.strokeStyle = 'rgba(100,200,255,.4)'; c.lineWidth = 1; c.strokeRect(cx - k * 2.2, cy - k * 2.1, k * 4.4, k * 4.1);
+  c.beginPath(); for (let i = -2; i <= 2; i++) { c.moveTo(cx + i * k * 0.55, cy + k * 1.2); c.lineTo(cx + i * k * 1.1, cy + k * 2); } c.stroke();
   const seg = (a, b, bend) => { const m = [(a[0] + b[0]) / 2 + bend * k, (a[1] + b[1]) / 2]; c.moveTo(...a); c.lineTo(...m); c.lineTo(...b); };
   const sh = pt(P[0], P[1]), hp = pt(P[2], P[3]);
-  c.strokeStyle = s.loading ? '#dff' : '#7cf'; c.lineWidth = Math.max(2, u * 0.22); c.lineJoin = 'round'; c.beginPath();
+  c.strokeStyle = s.loading ? '#dff' : '#7cf'; c.lineWidth = Math.max(1.5, k * 0.11); c.lineJoin = 'round'; c.beginPath();
   c.moveTo(...sh); c.lineTo(...hp); seg(hp, pt(P[4], P[5]), 0.2); seg(hp, pt(P[6], P[7]), 0.25); seg(sh, pt(P[8], P[9]), -0.15); seg(sh, pt(P[10], P[11]), 0.15); c.stroke();
   c.beginPath(); c.arc(sh[0], sh[1] - k * 0.42, k * 0.28, 0, 7); c.stroke();
-  c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = `bold ${u}px monospace`; c.fillText(PROGRAMS[s.i].toUpperCase(), cx, cy + k * 2.5);
-  c.strokeStyle = '#6cf'; c.lineWidth = 1.5; c.strokeRect(x + u, y + ph - u * 2.3, pw - u * 2, u * 1.4);
-  for (let i = 0; i < Math.floor(s.p * 30); i++) { c.fillStyle = i > 24 ? '#cff' : '#4af'; c.fillRect(x + u * 1.2 + i * (pw - u * 2.4) / 30, y + ph - u * 2.1, (pw - u * 2.4) / 30 - 2, u); }
+}
+// The display docks beside the picture on wide screens and along an edge on narrow ones.
+function uploadBlock(c, F, s, g) {
+  const clock = `${String(Math.floor(s.hours)).padStart(2, '0')}:${String(Math.floor(s.hours * 60) % 60).padStart(2, '0')} H`;
+  const name = i => PROGRAMS[i].toUpperCase();
+  const row = (i, x, y, w, rh, fs) => {
+    const on = i === s.i, done = i < s.i;
+    if (on) { c.fillStyle = 'rgba(100,200,255,.25)'; c.fillRect(x, y, w, rh); }
+    const T = fitLine(c, `${done ? '+' : on ? '>' : ' '} ${name(i)}`, w - 8, fs, on ? 700 : 400, MONO);
+    write(c, T, x + 4, y + (rh - T.h) / 2, on ? '#fff' : done ? '#6d9' : '#7ad', 'left');
+  };
+  const meter = (x, y, w, h) => {
+    c.strokeStyle = '#6cf'; c.lineWidth = 1.5; c.strokeRect(x, y, w, h);
+    const n = Math.max(10, Math.min(30, Math.floor(w / 9))), sw = (w - 4) / n;
+    for (let i = 0; i < Math.floor(s.p * n); i++) { c.fillStyle = i > n * 0.8 ? '#cff' : '#4af'; c.fillRect(x + 2 + i * sw, y + 2, sw - 2, h - 4); }
+  };
+  const shell = (r, u) => {
+    c.fillStyle = 'rgba(3,16,40,.88)'; c.fillRect(r.x, r.y, r.w, r.h);
+    c.strokeStyle = 'rgba(90,190,255,.16)'; c.lineWidth = 1; c.beginPath();
+    for (let x = r.x + u; x < r.r - 1; x += u) { c.moveTo(x, r.y); c.lineTo(x, r.b); } for (let y = r.y + u; y < r.b - 1; y += u) { c.moveTo(r.x, y); c.lineTo(r.r, y); }
+    c.stroke(); c.strokeStyle = '#6cf'; c.lineWidth = 2; c.strokeRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
+  };
+  return {
+    docks: F.tall ? ['top', 'bottom'] : F.short ? ['left', 'bottom', 'top'] : ['left', 'top', 'bottom'],
+    anchor: d => (d === 'left' ? 'middle' : d === 'bottom' ? 'bottom' : 'top'),
+    make(mw, mh, level, dock) {
+      const fs = clamp(Math.round(F.px * 0.72), 12, 16), rh = Math.round(fs * 1.5), hh = Math.round(fs * 1.8), pad = 8, bh = Math.round(fs * 1.1);
+      const side = dock === 'left' || dock === 'right';
+      const w = Math.floor(Math.min(mw, side ? 320 : 460)); if (w < 150) return null;
+      const head = r => {
+        c.fillStyle = '#6cf'; c.fillRect(r.x, r.y, r.w, hh);
+        const K = fitLine(c, clock, 80, fs, 700, MONO), T = fitLine(c, 'COMBAT UPLOAD', r.w - K.w - 22, fs, 700, MONO);
+        write(c, T, r.x + 8, r.y + (hh - T.h) / 2, '#031028', 'left'); write(c, K, r.r - 8, r.y + (hh - K.h) / 2, '#031028', 'right');
+      };
+      if (side && level < 2) {
+        // Column: fighter over the program list.
+        const fixed = hh + pad * 3 + bh, rows = clamp(Math.floor((mh - fixed - (level ? 0 : 110)) / rh), 0, level ? 4 : 8);
+        const fig = Math.min(w * 0.8, mh - fixed - rows * rh - (rows ? pad : 0), 220);
+        if (fig >= 64 && rows >= 1) {
+          const h = fixed + fig + rows * rh + pad, i0 = clamp(s.i - Math.floor(rows / 2), 0, PROGRAMS.length - rows);
+          return { w, h, draw(r) {
+            shell(r, 24); head(r);
+            const k = Math.min(fig / 4.3, (w - 16) / 4.6); wireFighter(c, r.cx, r.y + hh + pad + fig / 2, k, s, g);
+            for (let j = 0; j < rows; j++) row(i0 + j, r.x + pad, r.y + hh + pad * 2 + fig + j * rh, w - pad * 2, rh, fs);
+            meter(r.x + pad, r.b - pad - bh, w - pad * 2, bh);
+          } };
+        }
+      }
+      // Strip: fighter at the left, the current programs and the bar beside it.
+      const rows = level === 0 ? 3 : level === 1 ? 2 : 1, top = level === 2 ? 0 : hh;
+      const h = top + pad * 2 + rows * rh + 6 + bh, fig = level < 2 && w > 260 ? h - top - pad * 2 : 0, i0 = clamp(s.i - (rows > 2 ? 1 : 0), 0, PROGRAMS.length - rows);
+      return { w, h, draw(r) {
+        shell(r, 20); if (top) head(r);
+        if (fig) wireFighter(c, r.x + pad + fig / 2, r.y + top + pad + fig / 2, fig / 4.5, s, g);
+        const x = r.x + pad + (fig ? fig + pad : 0), iw = r.r - pad - x;
+        for (let j = 0; j < rows; j++) row(i0 + j, x, r.y + top + pad + j * rh, iw, rh, fs);
+        meter(x, r.b - pad - bh, iw, bh);
+      } };
+    },
+  };
+}
+function loadScreen(c, w, h, s, g) {
+  const a = g.ui.activity, p = plan(c, w, h, a?.draw === hud ? a : null, g).below;
+  if (p) { c.save(); p.draw(p.r); c.restore(); }
 }
 // Shots around Neo's jack chair that keep clear of the core.
 const chairCam = (g, neo, dur = 4, k = 0) => { const e = eyeOf(neo); const p = k ? shot(g, neo.at(0.75, 1.55, 0.35), e, dur, neo.at(0.65, 1.5, 0.2), 34) : shot(g, neo.at(1.5, 1.7, 1.5), neo.at(0, 0.95, -0.3), dur, neo.at(1.3, 1.65, 1.3), 42); if (k) aimAt(g, neo); return p; };
@@ -217,7 +271,7 @@ export default {
         shot(g, [0.9, 1.5, -5.3], [0, 1.05, -6.3], 1.2, [0.8, 1.45, -5.4], 40); g.sfx('click'); await W(g, 0.8);
         chairCam(g, neo, 4, 1); await talk(g, 'load.3', { cam: false });
       }, { keepCamera: true });
-      const scr = g.screen({ kind: 'upload', paint: loadScreen, i: 0, p: 0, hours: 0, loading: false });
+      const scr = g.screen({ kind: 'upload', paint: loadScreen, block: uploadBlock, i: 0, p: 0, hours: 0, loading: false });
       const upload = async (i, dur = 1.6) => {
         scr.i = i; scr.loading = true; g.sfx('download'); neo.anim('spasm', { loop: true });
         await g.tween(D(g, dur), u => { scr.p = u; neo.emote('effort', u); g.grade({ code: u * 0.2 }, true); });
@@ -243,8 +297,8 @@ export default {
       await timing(g, { n: 5, title: 'Absorb the programs', label: 'Sync', sweep: 1.2,
         update: (s, dt) => { scr.loading = true; scr.p = (scr.p + dt * 0.8) % 1; scr.hours = Math.min(10, scr.hours + dt * 0.15); },
         onHit: k => { scr.i = order[k] ?? 7; scr.hours = Math.max(scr.hours, k * 2); scr.p = 0; g.sfx('download'); g.flash(0.12); neo.anim('spasm', { speed: 1.5 }); g.fx('electric', { actor: neo, kind: 'body', dur: 0.4 });
-          if (k === 1) g.say('more.2', { wait: false }); if (k === 3) g.say('more.3', { wait: false }); } });
-      await W(g, 0.4); g.screen(null); await g.until(() => !g.line, 3);
+          if (k === 1) aside(g, 'more.2'); if (k === 3) aside(g, 'more.3'); } });
+      await W(g, 0.4); g.screen(null); await asidesDone(g);
       neo.emote('sleep');
       const mor = npc(g, 'morpheus:ship', [-1.2, 0, -5.2, 1.9]);
       await cut(g, async () => {

@@ -17,6 +17,7 @@ export const TUNE = {
   deckCam: { dist: 2.8, shoulder: 0.4 },
   lensClearM: 0.6,            // figures nearer the follow camera than this are not drawn
   // struggle (membrane, cables)
+  struggleLead: 0.5,          // how far the ring may fill ahead of a line spoken over it
   strugglePerPress: 0.09, struggleDecayPerSec: 0.12, struggleHoldPerSec: 0.45,
   // steady (keep a marker inside a drifting band)
   steadyFillSec: 4, steadyDrainPerSec: 0.15, steadyPushPerSec: 1.1, steadyFallPerSec: 0.7, steadyBand: 0.26, steadyDriftHz: 0.18,
@@ -44,6 +45,8 @@ export const TUNE = {
   stillDriftPerSec: 0.5, stillFixPerSec: 1.3, stillNoisePerSec: 0.35, stillCalmPerSec: 0.25,
   // code reading
   readRounds: 3, readSpeed: 0.35,
+  readRepeatSec: 0.14, readFirstSec: 0.3, // stick stepping: a flick moves one column, holding runs on
+  readDragRad: 0.16,          // drag per column (about 25 px of finger travel)
   // safety timeouts so nobody is ever stuck
   activityMaxSec: 90, struggleMaxSec: 40, gaugeMaxSec: 60,
 };

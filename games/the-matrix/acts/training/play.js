@@ -1,15 +1,12 @@
 // Bespoke mechanics for the training act, built on g.activity.
 // Every one accepts jump, attack or interact, works on touch, times out safely and has an autopilot.
 import { TUNE, clamp, damp, diff, wrap, D, shake } from './lib.js';
+import { hud, project, scaleAt, keyName, moveName, steerName, GREEN, AMBER, RED } from './hud.js';
+export { hud, project, keyName, moveName, steerName, GREEN, AMBER, RED };
 
 const ACTS = ['attack', 'interact', 'jump'];
 export const hit = inp => { let h = false; for (const a of ACTS) if (inp.consume(a)) h = true; return h; };
 export const held = inp => ACTS.some(a => inp.down[a]);
-// The control we advertise, named as bound on the current device. Touch gets the shell's "Act" button.
-export const keyName = (g, a) => g.input.label?.(a || (g.input.device === 'touch' ? 'attack' : 'jump')) || 'Space';
-export const moveName = g => { const l = g.input.label?.('move') || 'WASD'; return g.input.device === 'keys' ? l : 'the ' + l; };
-// How to steer, for prompts.
-export const steerName = g => (g.input.device === 'keys' ? moveName(g) + ' or the mouse' : g.input.device === 'touch' ? 'the stick or a drag' : moveName(g));
 // Stick input plus direct steering: the mouse, a finger dragged across the screen, or the right stick.
 // Returns [mx, my, dx, dy]. Drag arrives in bursts, so it is carried in `s` and paid out at up to `rate` per second.
 export function steerIn(inp, s = {}, dt = 1 / 60, rate = 4) {
@@ -36,108 +33,7 @@ export function buffered(s, inp, ready = true) {
   return false;
 }
 
-// ---------------------------------------------------------------- HUD
-const GREEN = '#7dffa8', AMBER = '#ffc46b', RED = '#ff6a5a';
-const FONT = '"MX Cond", system-ui, sans-serif';
-// Text on a dark plate so it reads over the white Construct as well as a blackout.
-export function plate(c, text, x, y, size, color, weight = 600) {
-  c.font = `${weight} ${size}px ${FONT}`;
-  let tw = c.measureText(text).width + size * 1.4;
-  const room = 2 * Math.min(x, (c.canvas?.clientWidth || x * 2) - x) - 16;
-  if (room > 100 && tw > room) { size *= room / tw; tw = room; c.font = `${weight} ${size}px ${FONT}`; }
-  c.fillStyle = 'rgba(0,10,6,.58)'; c.fillRect(x - tw / 2, y - size * 0.72, tw, size * 1.44);
-  c.fillStyle = color; c.fillText(text, x, y + 1);
-}
-// Where things sit. Gauges hug the lower left on wide screens, clear of faces and subtitles.
-// On touch screens they sit low in the middle between the thumbs, or above them in portrait.
-export function layout(w, h, g) {
-  const st = globalThis.document?.documentElement?.style, u = clamp(+(st?.getPropertyValue?.('--u')) || 1, 0.75, 1.5);
-  const px = clamp(Math.round(Math.min(h, w * 1.3) / 38 * u), 12, 28), touch = g?.input?.device === 'touch', tall = h > w;
-  const dock = tall || touch ? 'mid' : 'left', bw = Math.min(w * 0.8, tall ? w * 0.66 : touch ? Math.min(280, w * 0.34) : clamp(w * 0.22 * u, 170, 300 * u));
-  // Rectangle of the subtitle on screen, if any.
-  let sub = null;
-  if (g?.ui?.sub) {
-    const el = globalThis.document?.getElementById?.('sub'), r = el && !el.hidden ? el.getBoundingClientRect() : null;
-    if (r?.height) sub = r;
-    else if (!el) { const sw = Math.min(860, w * 0.9), sh = 90 * u, b = h - Math.max(18, h * 0.045); sub = { left: (w - sw) / 2, right: (w + sw) / 2, top: b - sh, bottom: b }; }
-    if (sub && sub.top < h * 0.4) sub = null;
-  }
-  const bottom = touch && tall ? h - (g.ui.touch?.length > 1 ? 200 : 192) : touch ? h - 20 : h - Math.max(22, h * 0.05);
-  const top = tall ? Math.max(h * 0.11, 84) : Math.max(h * 0.06, 30);
-  return { px, touch, tall, dock, bw, bottom, sub, top, gx: dock === 'left' ? Math.max(20, w * 0.025) + px * 0.7 : w / 2 - bw / 2 };
-}
-// Raise a box spanning x0..x1, `ht` tall and ending at `bottom`, so it clears the subtitles.
-const clear = (L, x0, x1, bottom, ht = 1e4) => (L.sub && x1 > L.sub.left - 8 && x0 < L.sub.right + 8 && bottom > L.sub.top - 10 && bottom - ht < L.sub.bottom + 6 ? L.sub.top - 12 : bottom);
-// Centre and radius of a round dial that accompanies the gauges.
-export function dial(L, w, h, k = 2.6) {
-  const R = L.px * k;
-  if (L.dock === 'left') return [L.x + R + L.px * 0.4, L.gaugeTop - R - L.px * 1.8, R];
-  if (L.tall) return [w / 2, L.gaugeTop - R - L.px * 1.8, R];
-  return [w - R - L.px * 2.2, Math.max(h * 0.36, 90 + R), R];
-}
-// Project a world point to the screen through the simulation camera: [x, y, depth].
-export function project(g, p, w, h) {
-  const c = g.cam; let fx = c.look[0] - c.pos[0], fy = c.look[1] - c.pos[1], fz = c.look[2] - c.pos[2]; const fl = Math.hypot(fx, fy, fz) || 1; fx /= fl; fy /= fl; fz /= fl;
-  const rl = Math.hypot(fx, fz) || 1, rx = -fz / rl, rz = fx / rl, ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy;
-  const dx = p[0] - c.pos[0], dy = p[1] - c.pos[1], dz = p[2] - c.pos[2], z = dx * fx + dy * fy + dz * fz;
-  const asp = w / h, fov = (asp < 1.2 ? Math.min(100, c.fov * (1 + (1.2 - asp) * 0.75)) : c.fov) * Math.PI / 360, k = 1 / Math.tan(fov) / Math.max(0.01, Math.abs(z));
-  let x = (dx * rx + dz * rz) * k, y = (dx * ux + dy * uy + dz * uz) * k;
-  if (c.roll) { const cs = Math.cos(c.roll), sn = Math.sin(c.roll); [x, y] = [x * cs + y * sn, y * cs - x * sn]; }
-  return [w / 2 + x * h / 2, h / 2 - y * h / 2, z];
-}
-export function hud(c, w, h, s, g) {
-  const L = layout(w, h, g), { px } = L, G = s.gauges || [], n = G.length;
-  // Gauges the player aims with sit low in the centre; passive ones keep to the corner.
-  const centre = !!s.centre || L.dock === 'mid'; let bw = s.centre && !L.tall ? Math.min(360, w * 0.34) : L.bw;
-  const row = px * 1.75, bh = Math.max(5, Math.round(px * (s.centre ? 0.5 : 0.36)));
-  const x = centre ? w / 2 - bw / 2 : L.gx;
-  // A docked gauge narrows to sit beside a subtitle before it climbs over one.
-  if (!centre && L.sub) { const room = L.sub.left - x - px - 12; if (room < bw && room >= 130) bw = room; }
-  const base = clear(L, x, x + bw, L.bottom, n * row + (s.dial ? px * 8 : 0));
-  const y0 = base - n * row + px * 0.9;
-  c.textAlign = 'center'; c.textBaseline = 'middle'; c.shadowBlur = 0;
-  let ty = L.top;
-  if (s.title) { plate(c, s.title, w / 2, ty, px * 1.2, '#f2fff6'); ty += px * 1.7; }
-  const sub = typeof s.sub === 'function' ? s.sub(g) : s.sub;
-  if (sub) {
-    const a = s.miss ? 1 : clamp(TUNE.promptSec + 1 - s.t, 0.6, 1);
-    c.globalAlpha = a; plate(c, sub, w / 2, ty, px * 0.95, '#cfe8dc', 400); c.globalAlpha = 1; ty += px * 1.55;
-  }
-  if (s.pips) { const [k, m] = s.pips; for (let i = 0; i < m; i++) { c.beginPath(); c.arc(w / 2 + (i - (m - 1) / 2) * px * 1.2, ty, px * 0.28, 0, 7); c.fillStyle = i < k ? GREEN : 'rgba(0,10,6,.6)'; c.fill(); c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 1.5; c.stroke(); } ty += px * 0.9; }
-  L.gaugeTop = y0 - px * 1.3; L.x = x;
-  s.paint?.(c, w, h, s, g, px, L);
-  c.textAlign = 'center'; c.textBaseline = 'middle';
-  if (s.flashT > 0 && s.flash) { c.globalAlpha = Math.min(1, s.flashT * 2); plate(c, s.flash, w / 2, Math.max(ty + px * 0.9, g?.ui?.toast ? h * 0.2 + px * 2.6 : 0), px * 1.25, s.flashC || GREEN, 700); c.globalAlpha = 1; }
-  if (n) {
-    const top = y0 - px * 1.25, ht = n * row + px * 0.1;
-    c.fillStyle = 'rgba(0,10,6,.6)'; c.fillRect(x - px * 0.7, top, bw + px * 1.4, ht);
-    c.fillStyle = 'rgba(125,255,168,.6)'; c.fillRect(x - px * 0.7, top, 2, ht);
-  }
-  G.forEach((b, i) => {
-    const y = y0 + i * row;
-    c.textAlign = 'left'; c.font = `600 ${Math.max(11, px * 0.78)}px ${FONT}`; c.fillStyle = '#d8ecdf'; c.fillText((b.label || '').toUpperCase(), x, y - px * 0.62);
-    c.fillStyle = 'rgba(255,255,255,.16)'; c.fillRect(x, y, bw, bh);
-    const v = clamp(b.v, 0, 1);
-    if (b.lo !== undefined) {
-      const inb = v >= b.lo && v <= b.hi, lo = clamp(b.lo, 0, 1), hi = clamp(b.hi, 0, 1);
-      c.fillStyle = inb ? 'rgba(125,255,168,.75)' : 'rgba(125,255,168,.35)'; c.fillRect(x + bw * lo, y - 2, bw * (hi - lo), bh + 4);
-      c.strokeStyle = GREEN; c.lineWidth = 1; c.strokeRect(x + bw * lo, y - 2, bw * (hi - lo), bh + 4);
-      if (b.core) { c.fillStyle = 'rgba(255,255,255,.6)'; c.fillRect(x + bw * b.core[0], y, bw * (b.core[1] - b.core[0]), bh); }
-      c.fillStyle = inb ? '#fff' : AMBER; c.fillRect(x + bw * v - 2, y - 5, 4, bh + 10);
-    } else { c.fillStyle = b.color || GREEN; c.fillRect(x, y, bw * v, bh); }
-  });
-  const r = s.ring;
-  if (r) {
-    const R = px * (r.low ? 1.7 : 1.2), cx = w / 2, cy = !r.low ? h / 2 : clear(L, cx - R, cx + R, L.bottom, R * 2 + 16) - R - 8;
-    c.fillStyle = 'rgba(0,10,6,.45)'; c.beginPath(); c.arc(cx, cy, R + 5, 0, 7); c.fill();
-    c.lineWidth = 4; c.strokeStyle = 'rgba(255,255,255,.2)'; c.beginPath(); c.arc(cx, cy, R, 0, 7); c.stroke();
-    c.strokeStyle = r.color || GREEN; c.beginPath(); c.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp(r.v, 0, 1)); c.stroke();
-    if (r.pulse > 0.02) { c.globalAlpha = Math.min(1, r.pulse * 1.6); c.lineWidth = 2; c.beginPath(); c.arc(cx, cy, R * (1.6 - r.pulse), 0, 7); c.stroke(); c.globalAlpha = 1; }
-    if (r.low && g) { c.textAlign = 'center'; c.fillStyle = '#fff'; c.font = `700 ${px * 0.85}px ${FONT}`; c.fillText(keyName(g), cx, cy + 1); }
-  } else if (s.reticle) { c.strokeStyle = 'rgba(255,255,255,.8)'; c.shadowColor = '#000'; c.shadowBlur = 4; c.lineWidth = 2; c.beginPath(); c.arc(w / 2, h / 2, 7, 0, 7); c.stroke(); c.shadowBlur = 0; }
-}
 export const say = (s, text, color) => { s.flash = text; s.flashC = color; s.flashT = 1.1; };
-export { GREEN, AMBER, RED };
 
 // Wrapper: shared HUD, flash timer, and a safety timeout so nobody is ever stuck.
 export function act(g, def) {
@@ -163,11 +59,15 @@ export function struggle(g, o = {}) {
   const press = s => { s.n++; s.ring.pulse = 0.5; g.sfx(o.sfx || 'cloth', { vol: 0.5, rate: 0.9 + s.p * 0.4 }); o.onPress?.(s); };
   return act(g, {
     kind: 'struggle', max: o.max ?? TUNE.struggleMaxSec, late: s => s.p < 0.6 && 'Holding the button works too',
-    state: { p: 0, n: 0, acc: 0, title: o.title, sub: g => `Tap ${keyName(g)} repeatedly, or hold it`, ring: { v: 0, low: true, pulse: 0 } },
+    state: { p: 0, bank: 0, n: 0, acc: 0, title: o.title, sub: g => `Tap ${keyName(g)} repeatedly, or hold it`, ring: { v: 0, low: true, pulse: 0 } },
     update(s, dt, g, inp) {
-      if (hit(inp)) { s.p += per; press(s); }
-      else if (held(inp)) { s.p += TUNE.struggleHoldPerSec * dt * (g.quick ? 4 : 1); if ((s.acc += dt * 4) > 1) { s.acc = 0; press(s); } }
-      s.p = clamp(s.p - TUNE.struggleDecayPerSec * dt * (s.p > 0 ? 1 : 0) / diff(g), 0, 1);
+      // `during` names a line that must be heard out: effort banked early fills the ring as the line plays.
+      const L = o.during && g.line?.id === o.during ? g.line : null, cap = L ? clamp(TUNE.struggleLead + (1 - TUNE.struggleLead) * L.t / L.dur, 0, 0.98) : 1;
+      let gain = 0;
+      if (hit(inp)) { gain = per; press(s); }
+      else if (held(inp)) { gain = TUNE.struggleHoldPerSec * dt * (g.quick ? 4 : 1); if ((s.acc += dt * 4) > 1) { s.acc = 0; press(s); } }
+      const all = clamp(s.p + s.bank + gain - (s.p > 0 && !s.bank ? TUNE.struggleDecayPerSec * dt / diff(g) : 0), 0, 1);
+      s.p = Math.min(all, cap); s.bank = all - s.p;
       s.ring.v = s.p; s.ring.pulse = damp(s.ring.pulse, 0, 10, dt);
       o.update?.(s, dt);
       if (s.p >= 1) { g.sfx('qte_hit'); g.score(100, 'struggle'); return 'done'; }
@@ -239,7 +139,7 @@ export function lookAround(g, o) {
     kind: 'look', max: o.max ?? 75, touch: [],
     state: { yaw: y0, pitch: o.pitch || 0, dwell: 0, n: 0, idle: 0, title: o.title, sub: g => `Look with ${g.input.device === 'keys' ? 'the mouse or ' + moveName(g) : g.input.device === 'touch' ? 'the stick or a drag' : 'either stick'}`, pips: [0, T.length], reticle: 1, ring: null,
       // Faint markers for what is left to see; off-screen ones sit on the edge.
-      paint(c, w, h, s, g, px) {
+      paint(c, w, h, s, g, px, F) {
         const a = o.guide ? 0.8 : clamp((s.idle - 1.5) / 1.5, 0, 0.8); if (a <= 0) return;
         c.globalAlpha = a; c.strokeStyle = '#e8fff0'; c.lineWidth = 2; c.shadowColor = '#000'; c.shadowBlur = 4;
         for (const t of T) {
@@ -248,7 +148,8 @@ export function lookAround(g, o) {
           if (z > 0 && x > m && x < w - m && y > m && y < h - m) { const r = px * (0.7 + 0.15 * Math.sin(s.t * 4)); c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r, y); c.lineTo(x, y + r); c.lineTo(x - r, y); c.closePath(); c.stroke(); }
           else {
             const an = Math.atan2(-(t.ang[1] - s.pitch), -wrap(t.ang[0] - s.yaw));
-            c.save(); c.translate(w / 2 + Math.cos(an) * (w / 2 - m), h / 2 + Math.sin(an) * (h / 2 - m * 2)); c.rotate(an);
+            const Z = F.clear, ex = Z.w / 2 + (F.tall ? 0 : px), ey = Z.h / 2, k = 1 / Math.max(Math.abs(Math.cos(an)) / ex, Math.abs(Math.sin(an)) / ey);
+            c.save(); c.translate(Z.cx + Math.cos(an) * k, Z.cy + Math.sin(an) * k); c.rotate(an);
             c.beginPath(); c.moveTo(-px * 0.4, -px * 0.6); c.lineTo(px * 0.4, 0); c.lineTo(-px * 0.4, px * 0.6); c.stroke(); c.restore();
           }
         }
@@ -280,16 +181,14 @@ export function balance(g, o = {}) {
   const dur = D(g, o.sec || 8), zone = 0.45 * Math.min(1.4, diff(g));
   return act(g, {
     kind: 'balance', max: o.max ?? 60, real: o.real, touch: [],
-    state: { x: 0, y: 0, p: 0, noise: 0, dial: true, title: o.title, sub: g => `Keep the dot centred with ${steerName(g)}`, gauges: [{ label: o.label || 'Time', v: 0 }, { label: o.noiseLabel || 'Strain', v: 0, color: RED }],
-      paint(c, w, h, s, g, px, L) {
-        const [cx, cy, R] = dial(L, w, h);
-        c.fillStyle = 'rgba(0,10,6,.5)'; c.beginPath(); c.arc(cx, cy, R + px * 0.5, 0, 7); c.fill();
+    state: { x: 0, y: 0, p: 0, noise: 0, title: o.title, sub: g => `Keep the dot centred with ${steerName(g)}`, gauges: [{ label: o.label || 'Time', v: 0 }, { label: o.noiseLabel || 'Strain', v: 0, color: RED }],
+      dial: { k: 2.6, foot: !!o.fail, draw(c, cx, cy, R, s, g, px) {
         c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1.5; c.beginPath(); c.arc(cx, cy, R, 0, 7); c.stroke();
         const out = Math.hypot(s.x, s.y) >= zone;
         c.strokeStyle = out ? RED : GREEN; c.lineWidth = 2; c.setLineDash(out ? [5, 4] : []); c.beginPath(); c.arc(cx, cy, R * zone, 0, 7); c.stroke(); c.setLineDash([]);
-        c.fillStyle = out ? RED : '#fff'; c.beginPath(); c.arc(cx + s.x * R, cy - s.y * R, px * 0.4, 0, 7); c.fill();
-        if (o.fail) for (let i = 0; i < o.fail; i++) { c.fillStyle = i < s.miss ? RED : 'rgba(255,255,255,.35)'; c.fillRect(cx - (o.fail * px) / 2 + i * px + 2, cy + R + px * 0.8, px - 4, 4); }
-      } },
+        c.fillStyle = out ? RED : '#fff'; c.beginPath(); c.arc(cx + s.x * R, cy - s.y * R, Math.max(4, R * 0.15), 0, 7); c.fill();
+        if (o.fail) for (let i = 0; i < o.fail; i++) { c.fillStyle = i < s.miss ? RED : 'rgba(255,255,255,.35)'; c.fillRect(cx - (o.fail * px) / 2 + i * px + 2, cy + R + px * 0.45, px - 4, 4); }
+      } } },
     update(s, dt, g, inp) {
       const k = (o.drift || TUNE.stillDriftPerSec) / diff(g) / assist(s.miss) * (o.intensity?.(s) ?? 1);
       const [mx, my, dx, dy] = steerIn(inp, s, dt, TUNE.stillFixPerSec * 1.5);
@@ -322,7 +221,7 @@ export function glide(g, o) {
       paint(c, w, h, s, g, px) {
         const q = gates.find(q => !q.done); if (!q || o.marks === false) return;
         const [x, y, z] = project(g, q.pos, w, h); if (z < 0.5) return;
-        const r = clamp(h * span[0] * 0.3 / z, px * 0.6, px * 2.6);
+        const r = clamp(scaleAt(g, z, w, h) * span[0] * 0.4, px * 0.6, px * 2.6);
         c.strokeStyle = o.avoid ? RED : GREEN; c.lineWidth = 2; c.globalAlpha = 0.85; c.beginPath();
         if (o.avoid) { c.moveTo(x - r * 0.7, y - r * 0.7); c.lineTo(x + r * 0.7, y + r * 0.7); c.moveTo(x + r * 0.7, y - r * 0.7); c.lineTo(x - r * 0.7, y + r * 0.7); c.moveTo(x + r * 1.2, y); c.arc(x, y, r * 1.2, 0, 7); }
         else for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; c.moveTo(x + Math.cos(a - 0.4) * r, y + Math.sin(a - 0.4) * r); c.arc(x, y, r, a - 0.4, a + 0.4); }

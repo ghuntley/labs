@@ -164,14 +164,26 @@ export async function talk(g, list, o = {}) {
       (o.frame || cover)(g, a, other, k, { side: sideFor(g, a, other, o.side ?? 1), dur: g.lineDur(l) + 0.5, cant: o.cant, ...o.cover });
     }
     n++;
+    if (o.polite && (g.line || g.asides?.busy)) await asidesDone(g);
     await g.say(id, { gap: g.quick ? 0 : o.gap ?? 0.2 });
     if (a) prev = a;
   }
   if (o.look !== false) { for (const c of all) c.look(null); g.player?.look(null); }
 }
-// Lines spoken while the player keeps control.
-export function chatter(g, list, o = {}) { const st = { done: false }; g.bg(async () => { await talk(g, list, { cam: false, ...o }); st.done = true; }); return st; }
+// Lines spoken while the player keeps control. They wait for whatever is already being said.
+export function chatter(g, list, o = {}) { const st = { done: false }; g.bg(async () => { await talk(g, list, { cam: false, polite: true, ...o }); st.done = true; }); return st; }
 export const finish = (g, st) => g.until(() => st.done);
+// Let the line in progress finish, however long its recording runs.
+export const heard = g => (g.line ? g.until(() => !g.line, g.line.dur - g.line.t + 1) : Promise.resolve(true));
+// Speak over play without cutting anyone off. Lines asked for together are heard in turn.
+export function aside(g, id, o = {}) {
+  const Q = g.asides?.gen === g.gen ? g.asides : (g.asides = { gen: g.gen, list: [], busy: false });
+  if (!Q.busy && !g.line) { g.say(id, { ...o, wait: false }); return; }
+  Q.list.push([id, o]); if (Q.busy) return;
+  Q.busy = true;
+  g.bg(async () => { while (Q.list.length) { await heard(g); const [l, p] = Q.list.shift(); g.say(l, { ...p, wait: false }); } Q.busy = false; });
+}
+export const asidesDone = g => g.until(() => !g.line && !(g.asides?.gen === g.gen && g.asides.busy), 20);
 
 // Interactive conversation: the player picks topics until `need` have been heard.
 // topics: [{line, then:[ids], text, value, fn}]

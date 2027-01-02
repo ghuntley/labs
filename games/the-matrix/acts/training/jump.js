@@ -1,5 +1,5 @@
 import lines from './lines/jump.js';
-import { ch, A, W, D, TUNE, WHITE, npc, hero, posed, stand, sit, shot, rshot, cut, talk, cover, reply, go, use, to, black, shake, face, intercut, watchers, deckCam, clamp, damp, lerp, eyeOf, aimAt } from './lib.js';
+import { ch, A, W, D, TUNE, WHITE, npc, hero, posed, stand, sit, shot, rshot, cut, talk, cover, reply, go, use, to, black, shake, face, intercut, watchers, deckCam, clamp, damp, lerp, eyeOf, aimAt, heard } from './lib.js';
 import { act, keyName, moveName, steerName, steerAxis, say, balance, steady, AMBER, RED } from './play.js';
 
 const NEO = 'neo:dojo', MOR = 'morpheus:coat';
@@ -65,7 +65,7 @@ export default {
       g.say('run.1', { wait: false });
       await go(g, 'runup', 'Back up for a running start', 2.5);
       g.control('none'); neo.place(A(g, 'runup')); neo.mode = 'fixed';
-      await g.until(() => !g.line, 3);
+      await heard(g);
       g.cam.drive((c, dt) => { c.pos = [neo.pos[0] + 0.8, neo.pos[1] + 1.7, neo.pos[2] - 4.5]; c.look = [neo.pos[0], neo.pos[1] + 1.5, neo.pos[2] + 6]; c.fov = 55 + neo.speed * 1.2; c.aperture = 0.1; });
       // Run-up: build speed, then jump inside the window before the edge (with coyote time past it).
       const r = await act(g, { kind: 'runup', max: 30, touch: ['jump'], timeout: { q: 0.3 },

@@ -1,6 +1,6 @@
 import lines from './lines/pod.js';
 import { pipePath } from './sets/own.js';
-import { ch, ramp, A, W, D, TUNE, npc, posed, shot, rshot, cut, talk, cover, to, black, shake, clamp, lerp, damp, mix3, blur, clipOr } from './lib.js';
+import { ch, ramp, A, W, D, TUNE, npc, posed, shot, rshot, cut, talk, cover, to, black, shake, clamp, lerp, damp, mix3, blur, clipOr, heard } from './lib.js';
 import { struggle, lookAround, glide, act, hit, held, keyName, timing, RED } from './play.js';
 
 // The line a body takes down the waste pipe, just above the torrent.
@@ -52,7 +52,7 @@ export default {
         { at: [-3.5, 0.7, -0.4], label: 'Someone inside', fn: () => g.toast('They are all asleep.') },
         { at: [-8.2, 6.6, -2.3], label: 'More pods above', fn: () => { g.sfx('sting'); g.toast('Row after row, without end.'); } },
       ] });
-      await g.until(() => !g.line, 4);
+      await heard(g);
       neo.show(true); neo.place(A(g, 'lip'));
       await cut(g, async () => { await shot(g, [6, 3, 9], [0, 0.5, -1], D(g, 3), [3, 2.2, 7], 50); await shot(g, [0, 1.5, 3], neo.eye, D(g, 2), [0, 1.45, 1.8], 35); });
     } },
@@ -71,7 +71,7 @@ export default {
         { at: [70, 10, 110], label: 'Lights moving between towers', fn: () => { ch(g, { swarm: 1 }); g.toast('Machines tend the pods.'); } },
         { at: [10, -80, 40], label: 'Lightning far below', fn: () => { ch(g, { bolt: g.time }); g.sfx('thunder'); } },
       ] });
-      await g.until(() => !g.line, 3);
+      await heard(g);
     } },
 
     { id: 'docbot', title: 'Unplugged', film: [2022, 2049], set: 'tr-pods', async run(g) {

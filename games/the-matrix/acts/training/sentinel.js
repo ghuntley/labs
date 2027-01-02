@@ -1,6 +1,6 @@
 import lines from './lines/sentinel.js';
-import { ch, ramp, W, D, TUNE, npc, posed, sit, shot, cut, talk, topics, reply, to, shake, clamp, damp, lerp, mix3, diff, eyeOf, aimAt } from './lib.js';
-import { act, held, keyName, steerName, steerAxis, dial, balance, timing, GREEN, AMBER } from './play.js';
+import { ch, ramp, W, D, TUNE, npc, posed, sit, shot, cut, talk, topics, reply, to, shake, clamp, damp, lerp, mix3, diff, eyeOf, aimAt, heard } from './lib.js';
+import { act, held, keyName, steerName, steerAxis, balance, timing, GREEN, AMBER } from './play.js';
 
 const model = (g, n) => (g.env.models?.[n] ? n : 'tr_' + n);
 function ship(g) {
@@ -60,16 +60,15 @@ export default {
       const R = TUNE.landRadiusM * diff(g);
       g.addProp('pad', { kind: 'pad', model: 'tr_pad', pos: [0, -18, 0], size: [R * 2, 1, R * 2], data: { r: R } });
       // Bring the ship down onto the marked shelf against a cross-current.
-      const r = await act(g, { kind: 'land', max: 60, timeout: { off: 9 }, state: { vx: 0, vz: 0, dial: true, title: 'Help Dozer set her down', sub: g => `Steer with ${steerName(g)}, hold ${keyName(g)} to descend faster`, gauges: [{ label: 'Altitude', v: 1 }, { label: 'Alignment', v: 0, color: AMBER }],
-        paint(c, w, h, st, g, px, L) {
-          const [cx, cy, r] = dial(L, w, h, 2.8), k = r / 25, ok = st.ok;
-          c.fillStyle = 'rgba(0,10,6,.5)'; c.beginPath(); c.arc(cx, cy, r + px * 0.4, 0, 7); c.fill();
+      const r = await act(g, { kind: 'land', max: 60, timeout: { off: 9 }, state: { vx: 0, vz: 0, title: 'Help Dozer set her down', sub: g => `Steer with ${steerName(g)}, hold ${keyName(g)} to descend faster`, gauges: [{ label: 'Altitude', v: 1 }, { label: 'Alignment', v: 0, color: AMBER }],
+        dial: { k: 2.8, draw(c, cx, cy, r, st) {
+          const k = r / 25, ok = st.ok, m = clamp(r / 40, 0.7, 1.3);
           c.strokeStyle = 'rgba(140,210,255,.5)'; c.lineWidth = 1.5; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.stroke();
           c.fillStyle = ok ? 'rgba(125,255,168,.35)' : 'rgba(255,196,107,.15)'; c.strokeStyle = ok ? GREEN : AMBER; c.lineWidth = 2; c.setLineDash(ok ? [] : [4, 3]);
           c.beginPath(); c.arc(cx, cy, R * k, 0, 7); c.fill(); c.stroke(); c.setLineDash([]);
           const x = cx - clamp(s.pos[0], -24, 24) * k, y = cy - clamp(s.pos[2], -24, 24) * k;
-          c.fillStyle = '#fff'; c.beginPath(); c.moveTo(x, y - 9); c.lineTo(x + 5, y + 6); c.lineTo(x - 5, y + 6); c.closePath(); c.fill();
-        } },
+          c.fillStyle = '#fff'; c.beginPath(); c.moveTo(x, y - 9 * m); c.lineTo(x + 5 * m, y + 6 * m); c.lineTo(x - 5 * m, y + 6 * m); c.closePath(); c.fill();
+        } } },
         update(st, dt, g, inp) {
           const q = g.quick ? 5 : 1, drift = TUNE.landDriftMps2 / diff(g);
           const [ax, ay] = steerAxis(inp, st, dt);
@@ -95,7 +94,7 @@ export default {
       }, { keepCamera: true });
       shot(g, [0, 1.5, -0.2], [0, 2.2, 0.9], 0, null, 55);
       await timing(g, { n: 3, title: 'Cut the power buses in order', label: 'Breaker', sweep: 1.3, window: 0.26, onHit: k => { g.sfx('lever'); ch(g, { power: 1 - k * 0.3 }); if (k === 1) g.say('emp.2', { wait: false }); } });
-      ch(g, { power: 0.1 }); g.music('none'); g.ambience('hum'); await W(g, 0.8);
+      ch(g, { power: 0.1 }); g.music('none'); g.ambience('hum'); await W(g, 0.8); await heard(g);
     } },
 
     { id: 'silent', title: 'Silent running', film: [3609, 3642], set: 'neb-cockpit', stage: { variant: 'dark', ambience: 'hum' }, async run(g) {

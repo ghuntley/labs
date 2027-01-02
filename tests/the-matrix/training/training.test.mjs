@@ -9,6 +9,9 @@ import { World } from '../../../games/the-matrix/core/world.js';
 import { sets } from '../../../games/the-matrix/acts/training/index.js';
 import { TUNE } from '../../../games/the-matrix/acts/training/tuning.js';
 import { ch, peek, eyeOf } from '../../../games/the-matrix/acts/training/lib.js';
+import { plan } from '../../../games/the-matrix/acts/training/hud.js';
+import { layout, inClear, thumbH } from '../../../games/the-matrix/core/layout.js';
+import { recorder, problems, audit, SIZES } from '../tools/overlay.mjs';
 import * as P from '../../../games/the-matrix/acts/training/play.js';
 import { makeCrowd, stepCrowd, touching, clearAround } from '../../../games/the-matrix/acts/training/crowd.js';
 
@@ -148,28 +151,57 @@ test('a settling mouse and a keyboard player are not nudged by the mouse', () =>
   const k = { t: 2 }; P.steerIn({ ...inp, mx: 1 }, k, 1 / 60); k.t = 2.5; assert.equal(P.steerIn(inp, k, 1 / 60)[2], 0);
 });
 
-// Records the boxes a HUD paints.
-function recorder() {
-  const boxes = []; let arc = null;
-  const c = { fillRect: (x, y, w, h) => boxes.push([x, y, x + w, y + h]), strokeRect() {}, measureText: t => ({ width: t.length * 8 }), fillText() {}, beginPath() { arc = null; },
-    arc: (x, y, r) => { arc = [x - r, y - r, x + r, y + r]; }, fill() { if (arc) boxes.push(arc); }, stroke() { if (arc) boxes.push(arc); }, moveTo() {}, lineTo() {}, closePath() {}, setLineDash() {}, save() {}, restore() {}, translate() {}, rotate() {} };
-  return { c, boxes };
+// Records the boxes a HUD paints, over the shared text recorder.
+function painter() {
+  const R = recorder(), boxes = []; let arc = null; const c = R.c;
+  Object.assign(c, { fillRect: (x, y, w, h) => boxes.push([x, y, x + w, y + h]), beginPath() { arc = null; }, arc: (x, y, r) => { arc = [x - r, y - r, x + r, y + r]; }, fill() { if (arc) boxes.push(arc); } });
+  return { c, boxes, out: R.out };
 }
-test('gauges stay off the subject and off the subtitles', async () => {
-  for (const make of [g => P.steady(g, { title: 'T' }), g => P.timing(g, { title: 'T' }), g => P.balance(g, { title: 'T', fail: 3 }), g => P.struggle(g, { title: 'T' })]) {
+const VIEWS = [...SIZES.split(','), '1920x1080', '960x540', '667x375t', '1024x768t'].map(v => [...v.replace('t', '').split('x').map(Number), v.endsWith('t')]);
+test('HUD keeps to the edges, off the subtitles and touch controls, on every screen', async () => {
+  for (const make of [g => P.steady(g, { title: 'Let go of fear, doubt and disbelief', label: 'Focus', goal: 'Muscles responding' }), g => P.timing(g, { title: 'Cut the power buses in order', label: 'Breaker' }),
+    g => P.balance(g, { title: 'Do not move', label: 'It passes', noiseLabel: 'Noise', fail: 3 }), g => P.struggle(g, { title: 'Break through the membrane' }), g => P.lookAround(g, { eye: [0, 1.6, 0], title: 'Look around you', targets: [{ at: [5, 1, 5], label: 'Another pod' }] })]) {
     const { g, s } = await harness(make);
-    for (const [w, h, device] of [[1280, 720, 'keys'], [1920, 1080, 'pad'], [960, 540, 'keys'], [844, 390, 'touch'], [390, 844, 'touch']]) for (const sub of [null, { text: 'x' }]) {
-      g.input.device = device; g.ui.sub = sub;
-      const { c, boxes } = recorder(); P.hud(c, w, h, s(), g);
-      const L = P.layout(w, h, g), hit = (b, r) => b[0] < r[2] && b[2] > r[0] && b[1] < r[3] && b[3] > r[1];
-      assert.ok(boxes.length);
-      for (const b of boxes) {
-        assert.ok(b[0] >= -1 && b[2] <= w + 1 && b[1] >= -1 && b[3] <= h + 1, `${s().kind} off screen at ${w}x${h}: ${b}`);
-        if (h < w && !sub) assert.ok(!hit(b, [w * 0.35, h * 0.3, w * 0.65, h * 0.7]), `${s().kind} covers the centre at ${w}x${h}`);
-        if (L.sub) assert.ok(!hit(b, [L.sub.left, L.sub.top, L.sub.right, L.sub.bottom]), `${s().kind} covers subtitles at ${w}x${h}: ${b}`);
+    for (const [w, h, touch] of VIEWS) for (const sub of [null, { text: 'x' }]) for (const toast of [null, { text: 'y' }]) {
+      g.input.device = touch ? 'touch' : 'keys'; g.ui.sub = sub; g.ui.toast = toast; P.say(s(), 'It heard something');
+      const { c, boxes, out } = painter(), at = `${s().kind} at ${w}x${h}${sub ? ' with subtitles' : ''}${toast ? ' and a toast' : ''}`;
+      P.hud(c, w, h, s(), g);
+      const L = layout(w, h, g), { mine } = plan(c, w, h, s(), g);
+      assert.ok(boxes.length && mine.length && mine.every(Boolean), `${at}: something was dropped`);
+      assert.deepEqual(problems(out, w, h, touch), [], at);
+      for (const b of out) assert.ok(b.fs >= 12, `${at}: "${b.s}" is ${b.fs}px`);
+      for (const b of boxes) assert.ok(b[0] >= -1 && b[2] <= w + 1 && b[1] >= -1 && b[3] <= h + 1, `${at}: off screen ${b}`);
+      for (const { r } of mine) {
+        assert.ok(!inClear(w, h, r.x, r.y, r.w, r.h, touch, 1), `${at}: covers the middle`);
+        if (sub) assert.ok(r.b <= L.bottom.b + 1 || r.r <= L.bottom.x || r.x >= L.bottom.r, `${at}: covers subtitles`);
+        if (touch) assert.ok(r.b <= h - thumbH(h) + 1 || (!L.tall && r.x >= L.bottom.x - 1 && r.r <= L.bottom.r + 1), `${at}: under the thumbs`);
       }
     }
   }
+});
+
+for (const c of mine) test(`${c.id}: overlay text stays at the edges`, async () => {
+  const r = await audit(c.id, { every: 1.5 });
+  assert.deepEqual(r.found, []);
+});
+
+test('a struggle paced by a line lets it finish however fast it is mashed', async () => {
+  const { g, out, s } = await harness(async g => { g.lines['x.1'] = { who: 'neo', text: 'Enough! Get me out of here! Get me out!' }; g.say('x.1', { wait: false }); const r = await P.struggle(g, { during: 'x.1' }); return { r, left: g.line }; });
+  let t = 0; while (!out.done && t < 600) { g.input.tap('attack'); await g.advance(3); t += 3; if (g.line) assert.ok(s().p < 1); }
+  assert.equal(out.r.r, 'done'); assert.equal(out.r.left, null); assert.ok(t > 90);
+});
+
+test('lines spoken over play are never cut off', async () => {
+  const cut = [];
+  for (const c of mine) {
+    const ch = await loadChapter(c.id), g = new Game(makeEnv(), { headless: true, auto: true, quiet: true });
+    const dur = g.lineDur.bind(g); g.lineDur = l => dur(l) * 1.3; let L = null;
+    g.tap = e => { if (e.type === 'line') L = e.line; else if ((e.type === 'lineEnd' || e.type === 'lineStop') && L) { if (L.t < L.dur - 0.15) cut.push(`${c.id} ${L.id}`); L = null; } };
+    await g.start(ch);
+    while (g.state === 'play' && g.beatT < 400) { for (const t of g.tasks) if (t.kind === 'qte') t.cancel('good'); g.step(1 / 20); await flush(); }
+    assert.ifError(g.error);
+  }
+  assert.deepEqual(cut, []);
 });
 
 test('blur stays readable and no shot sits inside a character', async () => {

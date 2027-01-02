@@ -1,6 +1,6 @@
 import lines from './lines/construct.js';
 import { fieldPath } from './sets/own.js';
-import { TUNE, ch, ramp, A, W, D, WHITE, npc, hero, posed, seat, stand, sit, shot, cut, talk, cover, topics, reply, chatter, finish, explore, go, use, to, black, shake, crew, blur } from './lib.js';
+import { TUNE, ch, ramp, A, W, D, WHITE, npc, hero, posed, seat, stand, sit, shot, cut, talk, cover, topics, reply, chatter, finish, heard, aside, explore, go, use, to, black, shake, crew, blur } from './lib.js';
 import { struggle, glide, lookAround, balance } from './play.js';
 
 const NEO = 'neo:black', MOR = 'morpheus:suit';
@@ -82,10 +82,10 @@ export default {
       await topics(g, [{ line: 'hist.2', then: ['hist.3'] }, { line: 'war.1', then: ['war.2', async () => { shot(g, [0, 2, 8], [20, 120, 250], 4, { look: [0, 140, 250] }, 60); g.sfx('boom_low'); g.sfx('rumble'); await ramp(g, 'burn', 0, 1, D(g, 1.5)); await W(g, 1.5); bolt(g, 60); await ramp(g, 'burn', 1, 0, D(g, 1)); }] }], { kinds: ['close', 'low', 'two'] });
       g.control('none');
       await lookAround(g, { eye: [0, 1.7, 10], yaw: 0, pitch: 0.15, fov: 60, title: 'Look up at the scorched sky', guide: true, targets: [
-        { at: [30, 43, 250], label: 'Where the sun used to be', fn: () => { bolt(g, -100); g.say('sun.1', { wait: false }); } },
+        { at: [30, 43, 250], label: 'Where the sun used to be', fn: () => { bolt(g, -100); aside(g, 'sun.1'); } },
         { at: [-110, 60, 250], label: 'The dead city', fn: () => { g.vars.city = 1; } },
       ] });
-      await g.until(() => !g.line, 8);
+      await heard(g);
       await cut(g, async () => {
         await talk(g, 'sun.2', { kind: 'low', with: 'neo' });
         const e = mor.eye; bolt(g, 0);
@@ -132,7 +132,8 @@ export default {
       g.intensity(1); g.cam.handheld = 2; g.grade({ aberration: 0.6, vignette: 0.6 });
       g.cam.orbit(neo, { from: 0, to: 3, radius: 2.2, height: 1.5, up: 1.5, dur: 8 });
       g.say('deny.3', { wait: false });
-      await struggle(g, { title: 'Tear yourself out', onPress: () => { shake(g, 0.15); g.grade({ glitch: 0.5 }); }, update: s => g.grade({ glitch: s.p * 0.6 }) });
+      await struggle(g, { title: 'Tear yourself out', during: 'deny.3', onPress: () => { shake(g, 0.15); g.grade({ glitch: 0.5 }); }, update: s => g.grade({ glitch: s.p * 0.6 }) });
+      await heard(g);
       g.sfx('jack_out'); await g.fadeOut(0.2, WHITE);
     } },
 
@@ -143,7 +144,7 @@ export default {
       shot(g, neo.at(0.3, 1.9, 1.3), neo.at(0, 0.95, -0.5), 0, null, 48);
       g.say('panic.1', { wait: false });
       await g.qte({ kind: 'mash', label: 'Rip the cable free', count: 8 });
-      await g.say('panic.2'); g.sfx('jack_out');
+      await heard(g); await g.say('panic.2'); g.sfx('jack_out');
       stand(neo, [3.6, 0, 5.2, 0.8]); neo.anim('stumble');
       g.control('walk'); g.combat.walkOnly = true; g.cam.follow({ ...TUNE.deckCam, snap: true });
       g.grade({ blur: blur(0.2), aberration: 0.5, vignette: 0.7 });
