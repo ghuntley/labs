@@ -61,7 +61,8 @@ const sighting = scene('sighting', 'Planet Druidia has come into view', 3, [214,
   g.music('villain');
   const { crew, sandurz } = bridge(g, { helmet: false, sandurz: 'front' });
   const rico = g.spawn('rico', 'rico', g.at('mid', 2, 0));
-  await g.cut(async () => { await g.push('est', 3); rico.hurry(g.at('front', 0.6, -1.6)); await g.wait(1); await g.talk('sighting'); });
+  rico.place(g.at('front', 1.5, -6));
+  await g.cut(async () => { await g.push('est', 3); await rico.hurry(g.at('front', 0.6, -1.6)); g.pair(rico, sandurz); await g.talk('sighting'); });
   // Dark Helmet's entrance is the player's to make.
   const helmet = g.spawn('helmet', 'helmet', g.at('door', 0, 0.6), { visible: false, st: { visor: 0 } });
   await g.cut(async () => {
@@ -97,7 +98,7 @@ const zap = scene('zap', 'Anything but that', 3, [300, 345], 'bridge', async g =
     ring: async () => { helmet.face(rico); helmet.hold('ring'); helmet.pose('castHold'); helmet.tween({ glow: 1 }, 0.5); g.sfx('powerUp'); g.insert(helmet.rel(0.25, 1.3, 0.5), { yaw: helmet.yaw, d: 0.9, angle: 0.5 }); g.fx('glitter', { at: helmet.rel(0.25, 1.3, 0.5), color: 0x40ff60, scale: 0.5 }); await g.wait(1.4); },
   });
   g.possess(helmet, { control: 'none' });
-  helmet.face(rico, true); g.cam.frame(rico, 'two', { from: helmet, push: 0 });
+  helmet.face(rico, true); g.cam.frame(rico, 'two', { from: helmet, push: 0, angle: 0.35, size: 1.5 });
   const low = () => v3(rico.x, rico.y + rico.h * 0.47, rico.z);
   let n = 0;
   await g.play('mash', { text: 'Give Sergeant Rico the Schwartz', label: 'Zap!', goalLabel: 'Schwartz', need: 12, sfx: 'zap', onPress: () => {

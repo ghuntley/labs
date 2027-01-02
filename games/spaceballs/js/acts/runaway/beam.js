@@ -61,14 +61,16 @@ const backwards = scene('backwards', 'Facing the wrong way', 10, [929, 984], 'co
   g.possess(skroob, { walk: true });
   await g.reach(g.free(g.at('pod', 0, -4)), 'Stagger off the pad', { r: 1.5 });
   await g.cut(async () => {
-    await g.meet(zircon, skroob, 2, { speed: 3 }); snotty.go(skroob, { near: 2.2, speed: 3 });
+    await g.meet(zircon, skroob, 2, { speed: 3 });
+    // Snotty comes up beside Zircon, clear of her
+    const q = Math.atan2(zircon.x - skroob.x, zircon.z - skroob.z) + 0.8; await snotty.go(g.free([skroob.x + Math.sin(q) * 2.1, skroob.z + Math.cos(q) * 2.1]), { speed: 3.5, face: skroob });
     await g.talk('backwards', { after: 4, upto: 6, turn: false,
       look: async () => { g.cam.frame(skroob, 'full'); skroob.look(skroob.rel(0, 0.5, -0.6)); skroob.do('doubletake'); await g.wait(1); skroob.look(null); g.react(crew, 'laugh', { face: skroob }); g.sfx('laugh'); } });
   });
-  g.cam.frame(snotty, 'medium'); snotty.pose('work');
+  snotty.face(skroob, true); g.cam.frame(snotty, 'medium', { from: skroob, angle: 0.5 }); snotty.pose('work');
   await g.play('steps', { text: 'Help Snotty reverse the beam', limit: 4, steps: [1, 2, 3].map(i => ({ label: ['First lock', 'Second lock', 'Third lock'][i - 1], button: 'abc'[i - 1], sfx: 'lever', fn: () => { snotty.do('pullLever'); g.fx('sparks', { at: skroob, scale: 0.5 }); } })).concat([{ label: 'And away!', button: 'a', sfx: 'powerUp' }]) });
   await g.cut(async () => {
-    snotty.pose('idle'); await g.say('backwards.7'); g.cam.frame(skroob, 'full'); await g.beam(skroob, false);
+    snotty.pose('idle'); await g.say('backwards.7', { to: skroob }); g.cam.frame(skroob, 'full'); await g.beam(skroob, false);
     await g.stage('office');
     const s2 = g.spawn('skroob', 'skroob', 'podIn', { visible: false });
     g.cam.shot('pod'); g.prop('pod').set('on', 1); await g.beam(s2, true); g.prop('pod').set('on', 0);

@@ -68,11 +68,32 @@ export const STAGING = {
     await this.wait(0.45); this.sfx(o.sfx || 'thud'); this.fx('dust', { at: a, feet: true }); this.shake(0.25); await this.wait(o.wait ?? 0.5);
   },
   async getUp(a) { a = this.thing(a); a.pose('idle'); await a.do('getup'); },
+  // Bring two people within arm's reach for a touch, and put both in the picture.
+  async closeIn(a, b, gap = 0.85) {
+    const free = q => q.isActor && !q.fixed && !q.attach && !q.driven && !SEATED.includes(q.loop) && q.loop !== 'lie' && q.loop !== 'faint' && q.loop !== 'sleep';
+    const d = a.dist(b); let back = null;
+    if (d > gap + 0.15 && d < 4) {
+      const [m, s] = free(a) ? [a, b] : free(b) ? [b, a] : [];
+      const k = gap / d, to = m && [s.x + (m.x - s.x) * k, m.y, s.z + (m.z - s.z) * k];
+      if (m && this.world.clearWalk(m, { x: to[0], z: to[2] }, 0.15)) {
+        const lead = m.leader, r = Math.min(d, 1.4) / d, home = [s.x + (m.x - s.x) * r, m.y, s.z + (m.z - s.z) * r];
+        if (d - gap > 0.7) { m.go(to, { speed: 2.6, direct: true, face: s }); await this.until(() => !m.path, 1.2, { skip: true }); }
+        else await this.slide(m, to, 0.25, 'inOut');
+        m.stop(); m.leader = lead;
+        // afterwards give them room to talk again
+        if (r * d > gap + 0.2) back = () => this.slide(m, home, 0.35, 'inOut');
+      }
+    }
+    if (free(a)) a.face(b, true); if (free(b)) b.face(a);
+    const S = this.cam.s;
+    if (this.cutscene && this.cam.mode === 'shot' && S?.auto && S.fit && !(S.fit.b && [S.on, S.with].includes(a) && [S.on, S.with].includes(b) && d < gap + 0.3)) this.cam.frame(b, 'two', { from: a, angle: 0.2, side: this.sideFor(b, a), push: 0, size: back ? 1.5 : 1.1 });
+    return back;
+  },
   // One hits the other.
   async smack(a, b, act = 'slap', o = {}) {
-    a = this.thing(a); b = this.thing(b); a.face(b); a.do(act); await this.wait(o.at ?? 0.25);
+    a = this.thing(a); b = this.thing(b); const back = o.reach !== false && await this.closeIn(a, b, act === 'kick' ? 0.95 : 0.8); a.face(b); a.do(act); await this.wait(o.at ?? 0.25);
     this.sfx(o.sfx || (act === 'slap' ? 'slap' : 'punch')); this.fx(o.fx || 'bonk', { at: b.head }); this.shake(o.shake ?? 0.2); this.hitStop();
-    if (o.down) await this.flatten(b, { by: a, ...o }); else { b.do(o.react || 'hit'); await this.wait(o.wait ?? 0.5); }
+    if (o.down) await this.flatten(b, { by: a, ...o }); else { b.do(o.react || 'hit'); await this.wait(o.wait ?? 0.5); if (back && o.wait !== 0) await back(); }
   },
   // Toss a prop from one actor to another.
   async toss(item, from, to, o = {}) {
@@ -84,7 +105,7 @@ export const STAGING = {
     if (B?.isActor) { B.do('catch'); if (item) B.hold(item); }
   },
   // Hand something over.
-  async give(item, from, to) { const A = this.thing(from), B = this.thing(to); A.hold(item); A.do('give'); B.do('reach'); await this.wait(0.45); A.hold(null); B.hold(item); await this.wait(0.3); },
+  async give(item, from, to) { const A = this.thing(from), B = this.thing(to); A.hold(item); const back = A.isActor && B.isActor && await this.closeIn(A, B, 0.9); A.do('give'); B.do('reach'); await this.wait(0.45); A.hold(null); B.hold(item); await this.wait(0.3); if (back) await back(); },
   // A loose prop that looks like a held item.
   item(item, at, o = {}) { return this.prop(o.id || id(item), { item, at, size: [0.3, 0.3, 0.3], ...o }); },
 
@@ -115,9 +136,9 @@ export const STAGING = {
     const c = v3(H.reduce((s, h) => s + h.e.x, 0) / n, H.reduce((s, h) => s + h.e.y, 0) / n - 0.15, H.reduce((s, h) => s + h.e.z, 0) / n);
     let yaw = o.yaw;
     if (yaw === undefined) { const fx = L.reduce((s, a) => s + Math.sin(a.yaw || 0), 0), fz = L.reduce((s, a) => s + Math.cos(a.yaw || 0), 0); yaw = Math.hypot(fx, fz) > n * 0.4 ? Math.atan2(fx, fz) : (L[0].yaw || 0) + 1.1; }
-    const fov = o.fov || 40, t = Math.tan(this.cam.shown(fov) * Math.PI / 360), opts = { min: o.span || 1.6, side: 0.5, above: 0.45, below: 0.9 }, up = o.up ?? 0.25;
+    const fov = o.fov || 40, t = Math.tan(this.cam.shown(fov) * Math.PI / 360), opts = { min: o.span || 1.6, side: 0.5, above: 0.5, below: 0.9, spare: 0.35 }, up = o.up ?? 0.25;
     const solve = q => { let d = o.d ? o.d * (this.aspect < 1 ? 1.5 : 1) : 4; if (!o.d) for (let i = 0; i < 5; i++) { const r = fitHeads(v3(c.x + Math.sin(q) * d, c.y + up, c.z + Math.cos(q) * d), H, this.aspect, opts); d = Math.min(20, Math.max(1.2, d * lerp(1, r.t / t, 0.8))); } return d; };
-    const d = solve(yaw), pos = this.cam.free(c, yaw, d, up, 1, undefined, L, H.slice(0, 4).map(h => h.e));
+    const d = solve(yaw); this.cam.occ = this.cam.hulls(); const pos = this.cam.free(c, yaw, d, up, 1, undefined, L, H.slice(0, 4).map(h => h.e)); this.cam.occ = null;
     const r = fitHeads(pos, H, this.aspect, opts), f = Math.min(65, Math.max(o.fov || 24, 2 * Math.atan(r.t) * 180 / Math.PI / (this.cam.shown(40) / 40)));
     this.cam.shot({ pos, at: r.at, fov: o.d ? o.fov || 45 : f, to: { pos: vmix(pos, r.at, o.push ?? 0.06) }, dur: o.dur || 5, ease: 'out', blend: o.blend, light: o.light, dof: o.dof ?? 0.2 }); Object.assign(this.cam.s, { auto: true, on: L[0], group: true });
     return this.wait(o.wait ?? 0);

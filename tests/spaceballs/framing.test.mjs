@@ -75,3 +75,42 @@ test('written coverage names real lines and shots', async () => {
     }
   }
 });
+
+test('speakers turn to whoever answers and parked craft stay out of the way', async () => {
+  const L = (i, who) => ({ id: `x.${i}`, key: `x.${i}`, who, mood: 'wry', k: 2, text: 'A line of dialogue that runs on for a while.' });
+  const g = await game(async g => {
+    g.spawn('starr', 'starr', [0, 0, 0, Math.PI]); g.spawn('barf', 'barf', [0, 0, 2, Math.PI]); g.spawn('dot', 'dot', [-1, 0, 0, 0]);
+    g.prop('ship', { model: 'eagle5', at: [3, 1.6, 3] });
+    await g.cut(() => g.talk('x'));
+  }, { lines: { x: [L(1, 'starr'), L(2, 'barf')] }, auto: true, models: content.models });
+  await step(g, 0.5);
+  const a = g.actor('starr');
+  assert.equal(g.line.to.id, 'barf');
+  assert.ok(Math.abs(Math.atan2(Math.sin(a.yaw), Math.cos(a.yaw))) < 0.6, 'turned to the listener');
+  assert.ok(g.cam.pos.x < 0, 'filmed from the open side');
+});
+
+test('a touch brings two people within reach and into one shot', async () => {
+  const g = await game(async g => {
+    const a = g.spawn('starr', 'starr', 'a'), b = g.spawn('barf', 'barf', [0, 0, 2.2, 0]);
+    await g.cut(async () => { g.cam.frame(a, 'close'); await g.give('mug', a, b); g.vars.done = 1; await g.wait(5); });
+  });
+  let near = 9;
+  await step(g, 3, g => {
+    const d = g.actor('starr').dist(g.actor('barf')); near = Math.min(near, d);
+    if (g.cam.s?.kind === 'two') for (const k of ['starr', 'barf']) assert.ok(inside(g.cam.project(g.actor(k).eye)), k);
+  });
+  assert.ok(g.vars.done && near < 1.1, `came within ${near}`);
+  assert.ok(g.actor('starr').dist(g.actor('barf')) > 1.2, 'stepped back');
+});
+
+test('singles keep a nearby listener out of the foreground', async () => {
+  const g = await game(g => { g.spawn('starr', 'starr', 'a'); g.spawn('helmet', 'helmet', [0, 0, 1.5, Math.PI]); });
+  const a = g.actor('starr'), b = g.actor('helmet');
+  for (const k of ['close', 'mcu', 'medium']) {
+    g.cam.frame(a, k, { from: b, soft: true, push: 0 });
+    const q = g.cam.project(b.eye);
+    assert.ok(q.z < 0 || Math.abs(q.x) > 1.1, `${k}: listener at ${q.x.toFixed(2)}`);
+    assert.ok(inside(g.cam.project(a.eye)), k);
+  }
+});

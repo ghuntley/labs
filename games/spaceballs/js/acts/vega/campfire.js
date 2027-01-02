@@ -70,15 +70,16 @@ const closer = scene('closer', 'The chaperone alarm', 36, [2350, 2446], 'desert'
         g.cam.shot({ pos: [c.x, c.y + 1.3, c.z + 0.2], at: [c.x, c.y + 1.15, c.z + 2.2], fov: 32, dof: 0.6 }); await g.wait(1.2);
         g.music('none'); g.sfx('siren'); g.sfx('klaxon'); dot.set({ sleep: 0, alarm: 1 }); siren = g.emitter('siren', dot, { off: [0, 1.9, 0] });
         g.cam.frame(dot, 'medium', { angle: 0.3 }); g.shake(0.5); await g.wait(0.8);
-        lean(0); barf.pose('panic'); barf.do('jump'); dot.pose('idle'); dot.run(g.off(c, -1.2, 0.9), { face: vespa });
+        lean(0); barf.pose('panic'); barf.do('jump'); dot.pose('idle'); dot.run(g.off(c, -1.9, 1.3), { face: vespa });
       } });
     await g.talk('alarm', { upto: 10, each: L => {
-      if (L.id === 'alarm.2') { siren.stop(); dot.set('alarm', 0); for (const a of [starr, vespa]) { a.fixed = false; a.pose('idle'); a.place(g.off(c, a.x - c.x, 1.6)); a.face(dot, true); } barf.pose('idle'); barf.hurry(g.off(c, 1.8, 0.8), { face: starr }); }
-      if (L.id === 'alarm.8') vespa.go(g.off(c, -5, 4));
+      if (L.id === 'alarm.2') { siren.stop(); dot.set('alarm', 0); dot.place(g.off(c, -1.9, 1.3)); for (const a of [starr, vespa]) { a.fixed = false; a.pose('idle'); a.place(g.off(c, a.x - c.x, a === starr ? 1.9 : 1.6)); a.face(dot, true); } dot.face(starr, true); barf.pose('idle'); barf.place(g.off(c, 2.0, 1.2)); barf.face(starr, true); }
+      if (L.id === 'alarm.8') { vespa.go(g.off(c, -5, 4)); dot.go(g.off(c, -4.2, 4.4)); g.pair(starr, barf, true); }
     } });
     g.cam.shot({ pos: [c.x + 6, c.y + 3, c.z - 8], at: [c.x, c.y + 1, c.z], fov: 50 });
     g.fx('shockwave', { at: v3(c.x, c.y + 1, c.z), scale: 2, color: 0xffc040 }); await g.tween(1.2, u => { g.grade.white = u * 0.9; });
     g.setLook('desertHarsh'); g.ambience('desert'); await g.tween(1, u => { g.grade.white = 0.9 * (1 - u); });
+    g.cam.shot({ pos: [c.x + 4, c.y + 1.8, c.z - 4.5], at: [c.x + 0.5, c.y + 1, c.z + 1.2], fov: 45 });
     await g.say('alarm.11', { nocam: true }); await g.wait(0.5);
   });
 }, NIGHT);

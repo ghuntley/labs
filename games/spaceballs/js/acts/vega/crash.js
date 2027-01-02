@@ -32,7 +32,7 @@ const landed = scene('landed', 'Captain Moron', 33, [1898, 1990], 'rv', async g 
   await g.cut(async () => {
     jolt(g, 0.8); g.fx('dust', { at: 'aisle' }); await g.wait(0.8);
     await g.talk('landed', { turn: false, cover: (a, L, pre) => (a === starr || a === barf) && ['sit', 'drive'].includes(a.loop) ? cover(a, L, pre) : false,
-      each: L => { if (L.id === 'landed.1') { vespa.pose('idle'); vespa.place(g.at('bunk', 0, 0.7)); } if (L.id === 'landed.7') { starr.pose('idle'); starr.place(g.at('pilot', 0.3, -0.8)); } if (L.id === 'landed.11') starr.go('doorway', { speed: 2, face: vespa }); },
+      each: L => { if (L.id === 'landed.1') { vespa.pose('idle'); vespa.place(g.at('bunk', 0, 0.7)); vespa.face(dot, true); } if (L.id === 'landed.7') { starr.pose('idle'); starr.place([0.25, 0, 2.3]); starr.face(barf, true); } if (L.id === 'landed.11') starr.go('doorway', { speed: 2, face: vespa }); },
       belt: async () => { g.cam.frame(barf, 'medium'); barf.pose('idle'); barf.place(g.at('copilot', 0, -0.3)); await g.wait(0.25); g.sfx('boing'); barf.place('copilot'); barf.pose('sit'); barf.do('bump', { upper: true }); g.shake(0.2); } });
   });
   g.take(starr, { walk: true, at: g.free('aisle') });
@@ -49,7 +49,7 @@ const landed = scene('landed', 'Captain Moron', 33, [1898, 1990], 'rv', async g 
     g.cam.frame(starr, 'close', { from: vespa }); g.emote(starr, 'awe'); await g.wait(1.3);
     g.music('none'); g.sfx('scratch');
     barf.pose('idle'); barf.place('aisle'); barf.face(starr, true);
-    await g.talk('face', { each: L => { if (L.id === 'face.5') barf.go(g.free(g.at('hatch', 0, 1.1)), { speed: 3, face: vespa }); if (L.id === 'face.6') { starr.face(barf); vespa.face(barf); } if (L.id === 'face.8') g.pair(starr, vespa); } });
+    await g.talk('face', { each: L => { if (L.id === 'face.5') { starr.place([-0.5, 0, -0.05]); vespa.place([-0.45, 0, -2.2]); barf.place([0.45, 0, -1.1]); barf.face([-1, -1.1], true); starr.face(barf, true); vespa.face(barf, true); barf.do('startle'); } if (L.id === 'face.6') { starr.face(barf); vespa.face(barf); } if (L.id === 'face.8') { barf.place([0.5, 0, 0.1]); barf.face(vespa, true); starr.place([-0.1, 0, -0.5]); vespa.place([0, 0, -1.9]); g.pair(starr, vespa, true); } } });
   });
 }, { stage: { variant: 'desert' } });
 
@@ -71,15 +71,15 @@ const dryer = scene('dryer', 'Survival gear only', 34, [1990, 2095], 'desert', a
   nag(); halt([vespa, dot]);
   await g.cut(async () => {
     barf.ride(null); trunk.ride(null); starr.pose('idle'); barf.pose('idle');
-    starr.place(g.by(stop, -0.9, 0)); barf.place(g.by(stop, 0.9, 0)); trunk.place(g.by(stop, 0, 0.9, -Math.PI / 2));
-    vespa.place(g.by(stop, 0.3, 2.6, Math.PI)); dot.place(g.by(stop, 1.8, 3, Math.PI)); g.sfx('thud');
+    starr.place(g.by(stop, -1.3, 0.2)); barf.place(g.by(stop, 1.2, -0.2)); trunk.place(g.by(stop, 0.2, 1.0, -Math.PI / 2));
+    vespa.place(g.by(stop, -1.0, 2.4, Math.PI)); dot.place(g.by(stop, 0.6, 3.0, Math.PI)); g.pair(starr, vespa, true); barf.face(vespa, true); dot.face(starr, true); g.sfx('thud');
     let dryerP;
     await g.talk('dryer', {
       open: async () => { g.cam.shot({ pos: g.by(stop, 3.4, 0.2, 0, 2.0), at: g.by(stop, 0, 0.9, 0, 1.0), fov: 45 }); g.cam.s.auto = true; starr.do('reach'); g.sfx('unlock'); await trunk.tween({ open: 1 }, 0.6); dryerP = g.prop('dryer', { model: 'bigdryer', at: [trunk.x, trunk.y + 0.5, trunk.z], yaw: trunk.yaw + 1.2 }); g.sfx('sting', { vol: 0.5 }); await dryerP.move({ y: trunk.y + 0.9 }, 0.5, 'back'); await g.wait(0.8); },
       drop: async () => { g.group([starr, vespa]); starr.do('throw'); const to = g.by(trunk, 0, 1.8); await dryerP.move({ to: [to[0], to[1] + 0.25, to[2]], arc: 0.8, roll: 1.4 }, 0.6, 'linear'); g.sfx('thud'); g.fx('sand', { at: to, scale: 1.5 }); vespa.do('gasp'); await g.wait(0.6); },
       echo: async () => { g.cam.shot({ pos: vadd(vespa, v3(30, 12, 30)), at: vespa, fov: 50, to: { pos: vadd(vespa, v3(45, 18, 45)) }, dur: 2.5 }); g.fx('shockwave', { at: vespa, scale: 3 }); await g.wait(2.2); },
     });
-    await g.talk('angry', { each: L => { if (L.id === 'angry.1') starr.go(g.by(stop, -1.2, 2), { face: vespa }); },
+    await g.talk('angry', { each: L => { if (L.id === 'angry.1') { starr.place(g.by(stop, -1.5, 1.0)); g.pair(starr, vespa, true); } },
       lift: async () => { vespa.hold(null); vespa.go(along(g, stop, 'camp', 0.5)); dot.follow(vespa, 1.5); trunk.set('open', 0); starr.place(g.by(stop, -0.9, 0.9)); barf.place(g.by(stop, 0.9, 0.9)); starr.do('pickup'); barf.do('pickup'); await g.wait(0.5); starr.pose('carry'); barf.pose('carry'); trunk.move({ y: trunk.y + 0.6 }, 0.3); } });
   });
   g.setLook('golden');

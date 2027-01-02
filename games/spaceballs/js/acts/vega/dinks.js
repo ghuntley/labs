@@ -14,10 +14,10 @@ const march = scene('march', 'Water. Water.', 37, [2446, 2525], 'desert', async 
   await g.cut(async () => {
     g.cam.shot({ pos: vadd(g.pos(start), v3(0, 2, 0)), at: vadd(g.pos(start), v3(20, 30, 30)), fov: 40 }); g.post({ white: 0.25 }, 0); await g.wait(1.5); g.post({ white: 0 }, 0.5);
     for (const a of [starr, barf, vespa, dot]) { a.pose('stagger'); a.go(g.by(a, 0, 12), { speed: 0.8 }); }
-    await g.talk('thirst', { turn: false, cover: a => { g.cam.frame(a, 'close', { track: true, angle: 0.3 }); return true; } });
+    await g.talk('thirst', { turn: false, cover: a => { a.look(a.rel(0, 1.2, 6)); g.cam.frame(a, 'mcu', { track: true, angle: 0.3, y: 0.1 }); return true; } });
   });
   g.possess(starr, { control: 'none' });
-  for (const a of [starr, barf, vespa, dot]) { a.stop(); a.pose('stagger'); }
+  for (const a of [starr, barf, vespa, dot]) { a.stop(); a.look(null); a.pose('stagger'); }
   starr.face(mid, true);
   // walk abreast, so the whole sorry procession is in the picture
   const abreast = [[barf, 1.7, -0.6], [vespa, -1.3, -1.2], [dot, 3, -1.6]];
@@ -32,9 +32,10 @@ const march = scene('march', 'Water. Water.', 37, [2446, 2525], 'desert', async 
   await g.cut(async () => {
     barf.place(g.by(starr, 1.8, -0.5)); barf.yaw = starr.yaw;
     await g.talk('carry', { turn: false,
-      drop1: async () => { dot.ride(null); dot.place(g.by(barf, 0.8, 0.6)); dot.pose('faint'); g.sfx('clang'); await g.flatten(barf, { act: 'fall' }); },
+      drop1: async () => { g.cam.frame(barf, 'full', { angle: 0.6 }); dot.ride(null); dot.place(g.by(barf, 0.8, 0.6)); dot.pose('faint'); g.sfx('clang'); await g.flatten(barf, { act: 'fall' }); },
+      cover: (a, L, pre) => { if (!L || a.loop !== 'carryPerson') return false; g.cam.frame(a, pre ? 'mcu' : 'medium', { angle: 0.5, side: a === starr ? -1 : 1, track: !!a.path }); return true; },
       each: L => { if (L.id === 'carry.5') starr.go(end, { speed: 0.9 }); if (L.id === 'carry.6') starr.stop(); },
-      drop2: async () => { vespa.ride(null); vespa.place(g.by(starr, -0.6, 0.8)); vespa.pose('faint'); g.sfx('thud'); await g.wait(0.5); await g.flatten(starr, { act: 'fall', wait: 1.2 }); } });
+      drop2: async () => { g.cam.frame(starr, 'full', { angle: 0.7, side: -1 }); vespa.ride(null); vespa.place(g.by(starr, -0.6, 0.8)); vespa.pose('faint'); g.sfx('thud'); await g.wait(0.5); await g.flatten(starr, { act: 'fall', wait: 1.2 }); } });
   });
 }, HARSH);
 
@@ -51,7 +52,7 @@ const rescue = scene('rescue', 'Dink, dink, dink', 38, [2525, 2608], 'desert', a
   g.bark('march.2', { force: true });
   await g.play('rhythm', { text: 'March with the Dinks', style: 'dinks',
     onBeat: (g, s, i, r) => { for (const d of D) { const q = d.rel(0, 0, r === 'miss' ? 0.3 : 0.9); if (d !== D[0]) d.do('jump', { speed: 1.8 }); g.slide(d, [q.x, q.z], 0.35); } if (i === 6) g.bark('march.1'); } });
-  await g.chat('chief', { each: L => { if (L.id === 'chief.1') D[0].do('gasp'); else D[0].do('point'); } });
+  await g.chat('chief', { kind: 'medium', each: L => { if (L.id === 'chief.1') D[0].do('gasp'); else D[0].do('point'); } });
   g.take(D[0], { speed: 3.2 });
   D.slice(1).forEach((d, i) => d.follow(D[0], 1.2 + i * 0.5, (i % 3) - 1));
   g.merch('m', g.by(at, 8, 4), 'Spaceballs: the Dink canteen');
@@ -60,9 +61,13 @@ const rescue = scene('rescue', 'Dink, dink, dink', 38, [2525, 2608], 'desert', a
     await g.wait(0.6); a.pose('kneel'); g.emote(a, 'relief'); g.award(200, 'tend');
   } }])), { text: 'Revive the fallen travellers' });
   await g.cut(async () => {
+    // gather them in a loose arc facing the chief, with the Dinks in ranks behind him
+    const [S, B, V, T] = fallen;
+    [[S, -0.7, 0], [B, 0.7, 0.1], [V, -1.8, -0.6], [T, 1.9, -0.5]].forEach(([a, r, f]) => a.place(g.by(at, r, f)));
+    D.forEach((d, i) => { d.follow(null); d.place(i ? g.by(at, ((i - 1) % 5 - 2) * 0.95 + (i > 5 ? 0.45 : 0), 2.9 + (i > 5 ? 1 : 0) + (i % 2) * 0.25) : g.by(at, 0.3, 1.7)); d.face(g.by(at, 0, -1), true); });
     for (const a of fallen) { a.pose('idle'); a.face(D[0], true); }
-    D[0].place(g.by(fallen[1], 0, 1.4)); D[0].face(fallen[1], true);
-    await g.talk('revive', { each: L => { if (L.who === 'dinks') { g.group(D.slice(0, 5)); g.react(D, 'cheerOnce'); } } });
+    D[0].face(B, true);
+    await g.talk('revive', { each: L => { D[0].look(L.who === 'dinks' ? D[0].rel(0, 0.9, 5) : null); if (L.who === 'dinks') { g.group(D.slice(0, 6), { yaw: D[3].yaw, up: 0.5 }); g.react(D, 'cheerOnce'); } } });
     for (const a of [...D, ...fallen]) a.go(along(g, at, 'temple', 0.9), { speed: 1.6 });
     g.cam.shot({ pos: vadd(g.pos(at), v3(10, 4, -10)), at: g.pos(along(g, at, 'temple', 0.5)), fov: 50 }); await g.wait(2.5);
   });
@@ -74,7 +79,7 @@ const patrol = scene('patrol', 'Drive the thing!', 39, [2608, 2626], 'desert', a
   // His lordship insists on standing.
   const bk = c.def.marks.back; helmet.pose('idle'); helmet.ride(c, bk[0], bk[1] - 0.4, bk[2] + 0.38);
   let n = 0;
-  const wide = () => g.rel(c, [2.6, 2.5, 4.4], [0, 1.7, 0.3], { fov: 34, subject: helmet });
+  const wide = () => g.rel(c, [2.3, 2.3, 3.6], [0, 1.75, 0.1], { fov: 36, subject: helmet });
   const cover = (a, L, pre) => {
     if (!pre && !L.beat && n++ % 3 === 0) { wide(); return true; }
     // each rider from their own side of the car; Helmet over the heads in front
