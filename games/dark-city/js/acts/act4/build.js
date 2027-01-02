@@ -48,6 +48,12 @@ export function material(c, spec) {
   return m;
 }
 export const glow = (col, k = 3) => ({ glow: col, k });
+// A glow that can be dimmed: mat.dim(0..1).
+export function dimmer(c, col, k = 3, o = {}) {
+  const m = own(c, c.R.glow(col, k, { unique: true, ...o })), full = m.color.clone(); m.userData.a4glow = true;
+  m.dim = v => { m.color.copy(full).multiplyScalar(Math.max(0.004, v)); return m; };
+  return m;
+}
 // A material of one's own, whose emission or colour may be animated.
 export function unique(c, id, o = {}) { return own(c, c.R.geo ? c.R.material(id, { ...o, unique: true }) : c.R.material(id, o).clone()); }
 

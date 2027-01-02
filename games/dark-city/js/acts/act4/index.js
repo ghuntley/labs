@@ -8,6 +8,7 @@ import grill from './grill.js';
 import visit from './visit.js';
 import outskirts from './outskirts.js';
 import canalEnd from './canalend.js';
+import fremont from './fremont.js';
 import scenes from './scenes.js';
 
 const rebuild = build => base => ({ ...base, build });
@@ -24,6 +25,7 @@ export default {
     visit: rebuild(visit),
     outskirts: rebuild(outskirts),
     canalEnd: rebuild(canalEnd),
+    fremont: rebuild(fremont),
   },
   dress: {
   },

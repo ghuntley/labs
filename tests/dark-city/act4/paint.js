@@ -1,5 +1,6 @@
 // Pictures of act 4, painted in code. bake.mjs renders them to WebP.
 import { rng } from '../../../games/dark-city/js/core/util.js';
+import { SIGNS } from '../../../games/dark-city/js/acts/act4/signs.js';
 
 const TAU = Math.PI * 2;
 const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
@@ -392,7 +393,33 @@ function chalk(x, W, H) {
   x.drawImage(c, 0, 0);
 }
 
+// ---------------------------------------------------------------- lettering for the Fremont and the bus
+function signs(x, W, H) {
+  x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
+  const cell = (n, fn) => { const [a, b, w, h] = SIGNS[n]; x.save(); x.beginPath(); x.rect(a, b, w, h); x.clip(); x.translate(a, b); fn(w, h); x.restore(); };
+  cell('blade', (w, h) => {
+    x.fillStyle = '#0a0c18'; x.fillRect(0, 0, w, h);
+    [...'FREMONT'].forEach((ch, i) => { const y = 80 + i * 144; x.save(); x.shadowColor = '#ffb050'; x.shadowBlur = 18; text(x, ch, w / 2, y, 118, 'Deco', '#ffe0a0', { max: w - 30 }); x.restore(); text(x, ch, w / 2, y, 118, 'Deco', '#fff4dc', { max: w - 30 }); });
+  });
+  const board = (n, t) => cell(n, (w, h) => {
+    x.fillStyle = lin(x, 0, 0, 0, h, '#d8ccb0', '#fff6e0', '#d8ccb0'); x.fillRect(0, 0, w, h);
+    x.fillStyle = 'rgba(0,0,0,.12)'; for (let i = 0; i < w; i += 144) x.fillRect(i, 0, 3, h);
+    x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(0, 22, w, 2); x.fillRect(0, h - 24, w, 2);
+    text(x, t, w / 2 + 5, h / 2 + 6, 64, 'Geo', '#141210', { weight: 600, spacing: 10, max: w - 80 });
+  });
+  board('soon', 'COMING  SOON'); board('dreams', 'BOOK OF DREAMS'); board('night', 'THE LONG NIGHT');
+  cell('route', (w, h) => { x.fillStyle = '#0c0a08'; x.fillRect(0, 0, w, h); text(x, 'SHELL BEACH', w / 2, h / 2 + 4, 96, 'Tall', '#fff0c8', { spacing: 12, max: w - 60 }); });
+  cell('stop', (w, h) => { x.fillStyle = '#d8b040'; x.fillRect(0, 0, w, h); x.strokeStyle = '#1a1810'; x.lineWidth = 8; x.strokeRect(14, 14, w - 28, h - 28); text(x, 'BUS', w / 2, 88, 96, 'Tall', '#1a1810', { spacing: 6 }); text(x, 'STOP', w / 2, 160, 64, 'Tall', '#1a1810', { spacing: 8 }); });
+  cell('tickets', (w, h) => { x.fillStyle = '#1c1410'; x.fillRect(0, 0, w, h); x.strokeStyle = '#b89048'; x.lineWidth = 4; x.strokeRect(8, 8, w - 16, h - 16); text(x, 'TICKETS', w / 2, h / 2 + 4, 62, 'Deco', '#e0b860', { spacing: 22 }); });
+  cell('name', (w, h) => { x.fillStyle = '#c8c4b8'; x.fillRect(0, 0, w, h); x.strokeStyle = '#8a867c'; x.lineWidth = 6; x.strokeRect(8, 8, w - 16, h - 16); text(x, 'Anna', w / 2, h / 2, 78, 'Script', '#3a3834'); });
+  cell('closed', (w, h) => { x.fillStyle = '#e8e0c8'; x.fillRect(0, 0, w, h); text(x, 'CLOSED', w / 2, h / 2 + 6, 96, 'Tall', '#8a1c14', { spacing: 10 }); });
+  cell('fare', (w, h) => { x.fillStyle = '#e4dcc4'; x.fillRect(0, 0, w, h); x.fillStyle = '#23483a'; x.fillRect(0, 0, w, 70); text(x, 'CITY TRANSIT', w / 2, 38, 40, 'Geo', '#f0e8d0', { weight: 600, spacing: 4 }); text(x, 'FARE 25¢', w / 2, 140, 100, 'Tall', '#1c1a16', { spacing: 4 }); text(x, 'EXACT CHANGE PLEASE', w / 2, 230, 26, 'Geo', '#1c1a16', { weight: 600, spacing: 2, max: w - 40 }); });
+  cell('prices', (w, h) => { x.fillStyle = '#e8e0c8'; x.fillRect(0, 0, w, h); text(x, 'ADMISSION', w / 2, 40, 44, 'Tall', '#1c1a16', { spacing: 4 }); [['ADULTS', '50¢'], ['CHILDREN', '20¢'], ['BALCONY', '35¢']].forEach(([a, b], i) => { text(x, a, 20, 110 + i * 60, 34, 'Tall', '#1c1a16', { align: 'left' }); text(x, b, w - 20, 110 + i * 60, 34, 'Tall', '#8a1c14', { align: 'right' }); }); });
+  cell('ads', (w, h) => { [['#b83a2a', 'COLA', 'ICE COLD'], ['#2a5a8a', 'SOAP', 'PURE AS DAY'], ['#c89a30', 'TEA', 'FIVE O\'CLOCK']].forEach(([c, a, b], i) => { const y = i * h / 3; x.fillStyle = c; x.fillRect(0, y, w, h / 3); x.fillStyle = '#f4ecd8'; ell(x, 50, y + 70, 34, 34, '#f4ecd8'); ell(x, 50, y + 70, 20, 20, c); text(x, a, 150, y + 58, 60, 'Tall', '#f8f0dc', { max: 120 }); text(x, b, 150, y + 104, 18, 'Geo', '#f8f0dc', { weight: 600, max: 120 }); }); });
+}
+
 export const ART = {
+  signs: [1024, 1024, signs],
   mural: [2048, 1152, mural],
   nebula: [1536, 864, nebula],
   ...Object.fromEntries(guides.map((g, i) => ['guide' + (i + 1), [800, 1060, (x, W, H) => page(x, W, H, rng(30 + i), (C, y) => g(C, y, W, H))]])),

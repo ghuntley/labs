@@ -1,5 +1,5 @@
-import { board } from '../../../story/kit.js';
-import { restage, cmds, walk, place, face, look, pose, act, cam, set, shift, sfx, amb, clue, shake, music, all, seq, shot, close, mid, look2, mood, unfollow, followMe, route } from '../stage.js';
+import { board, hid } from '../../../story/kit.js';
+import { restage, cmds, walk, place, face, look, pose, act, cam, set, shift, sfx, amb, clue, shake, music, all, seq, shot, close, mid, look2, mood, unfollow, followMe, route, ride, show, hide, fx, actor, hold } from '../stage.js';
 import { wayX } from '../outskirts.js';
 
 const N = Math.PI;
@@ -10,7 +10,7 @@ const giveWay = g => { g.things.shift.tick = (t, dt) => { if (t.v < 1 && g.me &&
 const speed = v => ({ prop: ['car', { speed: v }] });
 const flee = g => { const a = g.actor('schreber'); if (g.fast) return; g.moveTo(a, 'run2', { speed: 3.0, gait: 'run' }); };
 
-export default {
+const scenes = {
   'syringe/bridge': s => restage(s, {
     set: { init: [shift('car', [-1.6, 0, -26], 0, { yaw: 0 }), board('bumstead'), board('me', 'pass'), board('schreber', 'back'), mood('schreber', 'anxious')] },
     beats: {
@@ -60,3 +60,46 @@ export default {
     },
   }),
 };
+
+// ---------------------------------------------------------------- the Fremont
+const BX = -5.3, BZ = 15, FL = 0.6;
+const seat = (x, z, yaw = 0) => [x, FL + 0.02, z, yaw];
+const inBus = (x, y, z) => [BX + x, y, BZ + z];
+const bus = p => ({ prop: ['bus', p] });
+// The bus draws near while Anna walks to the stop.
+const near = g => { const b = g.things.bus; b.pos[2] = -45; b.tick = (t, dt) => { const d = BZ - 12 - t.pos[2]; t.speed = Math.max(0, Math.min(9, d * 0.8)); t.pos[2] += t.speed * dt; }; };
+const aboard = (who, x, z, yaw, p = null) => ride(who, 'cabin', [x, FL, z, yaw], p);
+const riders = [['p1', 'woman2', -0.85, 1.0], ['p2', 'man', 0.8, -0.6], ['p3', 'woman', -0.8, -1.4]];
+
+scenes['dawn/fremont'] = s => restage(s, {
+  set: { me: ['anna', 'seat', { pose: 'sit', fixed: true }],
+    cast: { cabbie: hid('cabbie', 'stop'), man: hid('karl', 'stop'), ...Object.fromEntries(riders.map(([id, is]) => [id, hid(is, 'stop')])) } },
+  beats: {
+    0: cmds(cam('main'), 4, cam('window'), mood('me', 'weary'), 1.2, act('me', 'wake'), 1.2, act('me', 'sigh', { dur: 1.5 }),
+      actor('me', { fixed: false }), place('me', 'switch', { pose: null }), cam('front'), set('booth', 0, 0.3, { sfx: 'latch' }), 0.8,
+      act('me', 'reach', { dur: 0.6 }), sfx('switchThrow'), set('marquee', 0, 0.5, { ease: 'in' }), 1.0,
+      act('me', 'pickUp', { dur: 0.5 }), hide('case'), hold('me', 'suitcase'), walk('me', [-10.5, 0.14, 3], { speed: 1.4 }), 1.6),
+    1: { r: 2.5, pre: [actor('me', { fixed: false }), pose('me'), set('marquee', 0, 0), set('booth', 0, 0), hide('case'), hold('me', 'suitcase'), near] },
+    2: cmds(place('me', 'stop'), cam(shot([-9.6, 1.5, BZ + 9], [BX, 1.8, BZ + 2], { to: [-9.4, 1.6, BZ + 8.4], dur: 5, fov: 48 })),
+      g => { const b = g.things.bus; b.tick = null; b.pos[2] = Math.max(b.pos[2], BZ - 22); }, bus({ speed: 5 }),
+      all(shift('bus', [BX, 0, BZ], 3, { ease: 'out' }), seq(1.8, sfx('brakes'))), bus({ speed: 0, doorOpen: 1 }), sfx('hiss'), fx('steamPuff', [BX, 0.4, BZ + 3], 0.6), 0.8,
+      cam(shot([-10, 1.7, BZ - 1], [-6.5, 1.5, BZ + 4], { fov: 45 })), walk('me', 'board', { speed: 1.2 }), 1.2),
+    3: cmds(bus({ tick: null }), shift('bus', [BX, 0, BZ], 0), hide('bus'), show(['cabin', 'cabbie', 'man', ...riders.map(r => r[0])]),
+      ride('cabbie', 'cabin', seat(0.65, 3.8), 'sitDrive'), ride('man', 'cabin', seat(0.62, 1.8), 'sit'), riders.map(([id, , x, z]) => ride(id, 'cabin', seat(x, z), 'sit')),
+      aboard('me', -0.25, 3.7, 1.4), cam(shot(inBus(-0.1, 2.3, -0.4), inBus(0.1, 1.8, 3.9), { to: inBus(-0.05, 2.25, 0.2), dur: 5, fov: 50 })), 0.8,
+      'bus:1-2', aboard('me', -0.15, 2.3, 2.1), look('man', 'me'), 'bus:3-5', look('man', null),
+      ride('me', 'cabin', seat(-0.7, 2.6), 'sit'), hold('me'), cam(close('me', { ang: 0.5, dist: 1.0, fit: false, push: 0.1, dur: 3 })), mood('me', 'wistful'), 2.2,
+      hide(['cabin', 'cabbie', 'man', 'me', ...riders.map(r => r[0])]), show('bus'), bus({ doorOpen: 0, speed: 6 }), sfx('hiss'), sfx('carStart'),
+      cam(shot([-9.5, 1.6, BZ - 4], [BX, 1.6, BZ + 6], { to: [-9, 2.2, BZ - 2], at2: [BX, 1.8, BZ + 30], dur: 5, fov: 50 })), shift('bus', [BX, 0, BZ + 55], 5, { ease: 'in' })),
+  },
+  say: {
+    bus: {
+      1: shot(inBus(0.9, 2.0, 4.5), inBus(-0.25, 2.1, 3.7), { fov: 40, ap: 0.5 }),
+      2: shot(inBus(-0.6, 2.2, 4.5), inBus(0.65, 1.8, 3.8), { fov: 38, ap: 0.5 }),
+      3: shot(inBus(0.3, 1.9, 1.4), inBus(-0.15, 2.1, 2.3), { fov: 42, ap: 0.5 }),
+      4: [shot(inBus(-0.1, 2.15, 3.1), inBus(0.62, 1.8, 1.8), { fov: 34, ap: 0.5 }), act('man', 'nod')],
+      5: shot(inBus(0.95, 1.95, 2.4), inBus(-0.15, 2.12, 2.3), { fov: 40, ap: 0.5 }),
+    },
+  },
+});
+export default scenes;
