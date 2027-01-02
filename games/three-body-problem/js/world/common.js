@@ -138,8 +138,16 @@ export function motes(S, x0, y0, z0, x1, y1, z1, c = 0xffe8c0, rate = 6, size = 
   S.tick((dt, t, cam, fx) => { if (fx && R() < dt * rate * fx.k) fx.emit({ x: R.range(x0, x1), y: R.range(y0, y1), z: R.range(z0, z1), vx: R.range(-0.05, 0.05), vy: R.range(-0.03, 0.05), vz: R.range(-0.05, 0.05), life: 6, size, col: c, gain: 1.5, a: 0.6, fadeIn: 0.3 }); });
 }
 export function smoke(S, x, y, z, { size = 0.4, rate = 3, col = 0x888888, a = 0.25, life = 4, up = 0.8 } = {}) {
-  const R = rng(8);
-  S.tick((dt, t, cam, fx) => { if (fx && R() < dt * rate) fx.emit({ add: false, kind: 1, x, y, z, vx: R.range(-0.1, 0.3), vy: up, vz: R.range(-0.1, 0.1), life, size, grow: 4, col, a, fadeIn: 0.2 }); });
+  const R = rng(8); let first = true;
+  const one = (fx, age) => {
+    const p = fx.emit({ add: false, kind: 1, x: x + R.range(-0.2, 0.2) * size, y, z: z + R.range(-0.2, 0.2) * size, vx: R.range(-0.1, 0.3) * Math.max(1, size * 0.5), vy: up * R.range(0.85, 1.15), vz: R.range(-0.1, 0.1), life: life * R.range(0.85, 1.15), size: size * R.range(0.85, 1.2), grow: 4, col, a: Math.min(1, a * 1.2), fadeIn: 0.15, wind: 0.6 });
+    if (p && age) { p.t = age * p.life; p.x += (p.vx + 0.3) * p.t; p.y += p.vy * p.t; }
+  };
+  S.tick((dt, t, cam, fx) => {
+    if (!fx) return;
+    if (first) { first = false; const n = Math.min(24, rate * life); for (let i = 0; i < n; i++) one(fx, (i + 0.5) / n); }
+    for (let n = dt * rate + R(); n > 1; n--) one(fx, 0);
+  });
 }
 
 // ---------------------------------------------------------------- rooms
@@ -181,9 +189,9 @@ export function beams(S, r, every = 2, c = 0x8a6a50, mat = 'wood') {
   if (S.dry) return; const alongZ = r.d >= r.w, L = alongZ ? r.d : r.w;
   for (let t = every / 2; t < L; t += every) S.k.box(mat, c, alongZ ? r.cx : r.x0 + t, r.y + r.h - 0.22, alongZ ? r.z0 + t : r.cz, alongZ ? r.w : 0.18, 0.22, alongZ ? 0.18 : r.d, { skip: 't' });
 }
-export function fire(S, x, y, z, s = 1, { r = 9, p = 14, c = 0xff8a40, when } = {}) {
+export function fire(S, x, y, z, s = 1, { r = 9, p = 14, c = 0xff8a40, when, far = 90, ...look } = {}) {
   const L = S.light(x, y + 0.6 * s, z, c, r, 1.3, { p, fl: 1 });
-  S.tick((dt, t, cam, fx, g) => { if (!fx || (when && !when(g))) return; if (Math.abs(cam.position.x - x) + Math.abs(cam.position.z - z) < 90) { fx.fire(x, y, z, s, dt); fx.sprite(x, y + 0.3 * s, z, 1.1 * s, c, 0.5 + Math.sin(t * 11 + x) * 0.1); } });
+  S.tick((dt, t, cam, fx, g) => { if (!fx || (when && !when(g))) return; if (Math.abs(cam.position.x - x) + Math.abs(cam.position.z - z) < far) { fx.fire(x, y, z, s, dt, look); fx.sprite(x, y + 0.5 * s, z, 1.6 * s, c, 0.16 + Math.sin(t * 11 + x) * 0.03 + Math.sin(t * 6.3 + z) * 0.03); } });
   return L;
 }
 export function brazier(S, x, z, o = {}) { S.prop('brazier', x, z, 0, undefined, { y: o.y || 0 }); return fire(S, x, (o.y || 0) + 1.2, z, 0.8, o); }
