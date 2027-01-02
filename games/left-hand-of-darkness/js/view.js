@@ -482,7 +482,7 @@ export class View {
       case 'pick': fx.burst(V3(e.x, e.y + 0.6, e.z), { n: 16, color: 0x80c8ff, speed: 4, grav: 2, life: 0.7 }); break;
       case 'gate': fx.burst(at(p, 1), { n: 14, color: 0xffd080, speed: 5, grav: 1 }); break;
       case 'land': fx.puff(at(p, 0.1), { n: 6, color: snow, size: 0.6 }); break;
-      case 'cinder': { const q = V3(e.x, e.y + 0.5, e.z); fx.glowAt(q, 0xff7020, 4, 0.4, 5); fx.burst(q, { n: 24, speed: 9, life: 0.8, size: 0.12 }); fx.puff(q, { n: 6, color: 0x201c1a, size: 2, life: 1.6 }); this.R.flashLight(q, 0xff7020, 40, 20, 0.4); this.shake(0.25); break; }
+      case 'cinder': { const fl = this.opts.flash; fx.blast(e.x, e.y, e.z, 0.9, 0.4 + 0.6 * fl); if (fl > 0) this.R.flashLight(V3(e.x, e.y + 1.8, e.z), 0xff7020, 40 * fl, 20, 0.5); this.shake(0.25); break; }
       case 'rockfall': fx.puff(V3(e.x, e.y + 1, e.z), { n: 12, color: 0xb0b4bc, size: 3, speed: 5, life: 1.6, a: 0.5 }); this.shake(0.3); break;
       case 'sonic': fx.wave(at(p, 1), 0x80a0ff, 10, 0.6); break;
       case 'call': fx.wave(at(p, 1.6), 0x80c0ff, 12, 0.9); this.shiftV = 0.8; break;
