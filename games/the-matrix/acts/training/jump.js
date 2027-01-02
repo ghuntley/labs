@@ -107,19 +107,22 @@ export default {
         update(s, dt, g, inp) {
           s.vy = Math.min(45, s.vy + TUNE.fallGravity * dt * (g.quick ? 5 : 1));
           const [ax, ay] = steerAxis(inp, s, dt);
-          neo.pos[1] -= s.vy * dt; neo.pos[0] = clamp(neo.pos[0] - ax * 5 * dt, -8, 8); neo.pos[2] = clamp(neo.pos[2] + ay * 4 * dt, 6, 32); if (neo.pos[1] < -40) neo.pos[2] = damp(neo.pos[2], clamp(neo.pos[2], 13, 27), 2, dt);
+          neo.pos[1] -= s.vy * dt; neo.pos[0] = clamp(neo.pos[0] - ax * 5 * dt, -8, 8); neo.pos[2] = clamp(neo.pos[2] + ay * 4 * dt, 6, 32); if (neo.pos[1] < -40) neo.pos[2] = damp(neo.pos[2], clamp(neo.pos[2], 15, 25), 2, dt);
           neo.roll = damp(neo.roll, ax * 0.5, 5, dt); s.gauges[0].v = (neo.pos[1] + 120) / 125;
           if (neo.pos[1] < -60 && !s.cutc) { s.cutc = 1; g.cam.drive(c => { c.pos = [neo.pos[0] + 6, -118.5, neo.pos[2] + 8]; c.look = neo.chest; c.fov = 60; }); }
           if (neo.pos[1] <= -119) return 'hit';
         }, bot() {} });
       neo.roll = 0;
       await cut(g, async () => {
-        const x = neo.pos[0], z = clamp(neo.pos[2], 13, 27); neo.pos[2] = z; neo.yaw = Math.PI / 2;
+        const x = neo.pos[0], z = clamp(neo.pos[2], 15, 25); neo.pos[2] = z; neo.yaw = Math.PI / 2;
         g.sfx('boom_low'); g.sfx('land_hard'); shake(g, 0.8); g.fx('shockwave', { pos: [x, -120, z], scale: 3 });
         ch(g, { dentAt: [x, z] }); neo.pose('lie_front'); neo.data.seat = 0;
-        shot(g, [x - 8, -114, z + 3], [x, -121, z], 4, [x - 6.5, -115, z + 2.5], 55, { aperture: 0.1 });
-        // Damped spring: the street gives like rubber.
-        await g.tween(D(g, 3), (e, u = e) => { const d = 4.5 * Math.exp(-u * 3.5) * Math.cos(u * 14) * Math.min(1, u * 12); ch(g, { dent: Math.max(-0.6, d) }); neo.pos[1] = -120 - Math.max(-0.6, d) + (d < 0 ? -d * 1.2 : 0); }, t => t);
+        shot(g, [x - 5.2, -114.2, z + 3.4], [x, -121, z], 4, [x - 4.3, -115.2, z + 2.8], 52, { aperture: 0 });
+        // Damped spring: the street gives like rubber, plunges, throws him up once and settles.
+        await g.tween(D(g, 3.4), (e, u = e) => {
+          const d = TUNE.dentDepthM * Math.exp(-u * 2.6) * Math.sin(u * 12.6) * (1 - u * u), s = Math.max(-0.5, d);
+          ch(g, { dent: s }); neo.pos[1] = -120 - s + (d < 0 ? -d * 0.6 : s * 0.05);
+        }, t => t);
         ch(g, { dent: 0 }); neo.pos[1] = -120;
         g.music('none'); const e = eyeOf(neo); shot(g, [e[0] - 1.3, -119.5, e[2] + 0.8], e, 2, [e[0] - 1.1, -119.55, e[2] + 0.65], 40); aimAt(g, neo);
         g.sfx('grunt'); await W(g, 1.5);

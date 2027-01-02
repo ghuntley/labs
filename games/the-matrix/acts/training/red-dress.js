@@ -1,5 +1,5 @@
 import lines from './lines/red-dress.js';
-import { ch, A, W, D, TUNE, npc, hero, shot, cut, talk, cover, reply, chatter, finish, explore, black, shake, face, clamp, clipOr } from './lib.js';
+import { ch, A, W, D, TUNE, npc, hero, shot, hold, cut, talk, cover, reply, chatter, finish, explore, black, shake, face, clamp, clipOr } from './lib.js';
 import { makeCrowd, stepCrowd, touching, clearAround } from './crowd.js';
 
 const NEO = 'neo:black', MOR = 'morpheus:coat';
@@ -33,11 +33,14 @@ function flow(g, avoid) {
 }
 // The frozen tableau around z = 20.
 function tableau(g) {
-  const C = makeCrowd(Math.round(TUNE.crowdCount * 1.1), 11, -5, 45); C.frozen = true; clearAround(C, 0.5, 20.5, 3.6); clearAround(C, 0.5, 23.5, 2.4); ch(g, { crowd: C, frozen: 1 });
+  const C = makeCrowd(Math.round(TUNE.crowdCount * 1.1), 11, -5, 45); C.frozen = true; clearAround(C, 0.5, 20.5, 3.0); clearAround(C, 0.5, 23.5, 2.2);
+  const at = [[-3, 17], [3.4, 17.5], [-3.5, 23], [4, 23.5], [-1.5, 25.5], [2, 14.5]];
+  // The packed crowd around the clearing leaves a way to each passer-by worth a look.
+  ch(g, { crowd: C, frozen: 1, open: [[0, 18, 0.6, 24.5, 2.5], ...at.map(([x, z]) => [0.4, 20.5, x, z, 0.9])] });
   const neo = hero(g, NEO, [0, 0, 20, Math.PI], { walkOnly: true });
   const mor = npc(g, MOR, [1.6, 0, 21.2, -2.2]);
   const smith = npc(g, 'smith', [0, 0, 18.2, 0], { base: 'pistol_aim', mode: 'fixed' }); g.arm(smith, 'deagle'); smith.pose('pistol_aim');
-  const ex = [[-3, 17], [3.4, 17.5], [-3.5, 23], [4, 23.5], [-1.5, 25.5], [2, 14.5]].map(([x, z], i) => {
+  const ex = at.map(([x, z], i) => {
     const yaw = Math.PI + [0.2, -0.3, 0.5, -0.1, 2.6, 0.1][i], base = ['walk', 'walk', 'idle', 'walk', clipOr(g, 'phone_talk', 'walk'), 'jog'][i];
     const a = g.spawn('x' + i, EXTRAS[i], [x, 0, z, yaw], { mode: 'fixed', seed: i + 3, base, data: { lod: 1, extra: 1 } });
     const prop = ['mug', 'briefcase', 'book', null, 'cellphone', 'briefcase'][i]; if (prop) a.hold(prop);
@@ -58,7 +61,8 @@ export default {
       const C = flow(g, () => [mor.pos, [neo.pos[0], 0, neo.pos[2], 0.45]]); passers(g, C);
       g.music('noir', { level: 0.5 });
       g.grade({ code: 1 }, true); g.grade({ code: 0 });
-      await cut(g, async () => { mor.walk([0.8, 0, -40], { speed: 1.3, direct: true }); ch(g, { clear: [0.6, -40, 0.6, -44, 0.7] }); await shot(g, [0.6, 2.3, -39], [0.4, 1.3, -48], D(g, 3.5), [0.6, 2.2, -39.5], 36); ch(g, { clear: null }); });
+      // A long lens packs the oncoming crowd into a wall of suits.
+      await cut(g, async () => { mor.walk([0.8, 0, -40], { speed: 1.3, direct: true }); ch(g, { clear: [0.7, -33, 0.7, -38, 2.0] }); await shot(g, [0.7, 2.15, -33], [0.4, 1.4, -48], D(g, 3.5), [0.7, 2.1, -34], 20, { aperture: 0.2, tall: { keep: [mor, neo], pull: 0 } }); ch(g, { clear: null }); });
       const c = chatter(g, ['sys.1', 1.6, 'sys.2', 1.6, 'sys.3', 1.6, 'sys.4']);
       let bumps = 0, cool = 0, lagT = 0, nag = 0;
       g.objective('Keep up with Morpheus through the crowd', mor, { hint: 'Weave through the gaps. Bumping into people slows you down.' });
@@ -105,23 +109,23 @@ export default {
       await g.task((dt, rdt, t) => red.pos[2] < neo.pos[2] + 5 || t.t > 12, { kind: 'follow', bot: (i, t) => g.botWalk([0, 0, 20], t, false) });
       g.objective('');
       await cut(g, async () => {
-        g.slowmo(0.5, 3.4);
-        const [x, , z] = neo.pos;
-        neo.place([x, 0, z, 0]); mor.place([x + 1.2, 0, z + 5, 0]);
-        red.place([x - 1.3, 0, z + 4.5, Math.PI]); red.walk([x - 1.3, 0, z - 8], { speed: 1.3, direct: true });
+        g.slowmo(0.5, 4.4);
+        const [x, , z] = neo.pos, s = x < -3 ? -1 : 1; // she passes on the side with room
+        neo.place([x, 0, z, 0]); mor.place([x + 1.2 * s, 0, z + 5, 0]);
+        red.place([x - 1.3 * s, 0, z + 3.6, Math.PI]); red.walk([x - 1.3 * s, 0, z - 8], { speed: 1.3, direct: true });
         neo.look(red); red.look(neo);
-        ch(g, { clear: [x - 0.8, z - 2.5, x - 1.3, z + 8, 1.6] });
-        // Over Neo's shoulder as she approaches, then on her as she passes.
-        const watch = (pos, up, fov) => g.cam.drive(c => { c.pos = pos; c.look = [red.pos[0], up, red.pos[2]]; c.fov = fov; c.roll = 0; c.aperture = 0.5; });
-        watch([x - 0.6, 1.7, z - 1.6], 1.3, 40); await W(g, 0.9);
-        watch([x - 0.2, 1.45, z + 0.5], 1.25, 42); await W(g, 0.8);
+        ch(g, { clear: [x - 0.5 * s, z - 2.6, x - 1.3 * s, z + 4.6, 1.0] });
+        // Over Neo's shoulder as she approaches, then close on her as she passes.
+        const watch = (pos, up, fov, keep) => { g.cam.drive(c => { c.pos = pos(); c.look = [red.pos[0], up, red.pos[2]]; c.fov = fov; c.roll = 0; c.aperture = 0.5; }); hold(g, keep); };
+        watch(() => [x - 0.35 * s, 1.7, z - 2.4], 1.3, 30, { keep: [red], pull: 0 }); await W(g, 1.1);
+        watch(() => [x - 0.35 * s, 1.55, red.pos[2] - 2.1], 1.42, 30, { keep: [red], pull: 0 }); await W(g, 1.0);
         ch(g, { clear: null });
       });
       g.slowmo(1);
       await g.race(g.interact(null, 'Turn and look'), W(g, 3));
       g.ui.prompt = null; for (const t of [...g.tasks]) if (t.kind === 'interact') t.cancel();
       await cut(g, async () => {
-        neo.place([0, 0, 20, Math.PI]); mor.place([1.2, 0, 22.0, Math.PI]); face(neo, mor); red.place([0, 0, 17, Math.PI]); red.look(null); red.walk([0, 0, 10], { direct: true }); ch(g, { clear: [0.5, 17, 0.8, 24, 2.2] });
+        neo.place([0, 0, 20, Math.PI]); mor.place([1.2, 0, 22.0, Math.PI]); face(neo, mor); red.place([0, 0, 17, Math.PI]); red.look(null); red.walk([0, 0, 10], { direct: true }); ch(g, { clear: [0.5, 17.5, 0.8, 23, 1.5] });
         await talk(g, ['red.1', 'red.2', 'red.3'], { kinds: ['close', 'close', 'close'] });
       }, { keepCamera: true });
       neo.look(null); g.control('none'); neo.turn(0);
@@ -139,7 +143,7 @@ export default {
     { id: 'agents', title: 'Everyone and no one', film: [3440, 3479], set: 'tr-street', async run(g) {
       const { neo, mor, smith, ex } = tableau(g);
       g.music('tension', { level: 0.4 });
-      await cut(g, async () => { mor.walk([-1.5, 0, 19.5, 1.4]); await shot(g, [5.5, 4.5, 27], [-0.5, 1, 19.5], D(g, 3.5), [4.5, 3.8, 26], 48, { aperture: 0.1 }); });
+      await cut(g, async () => { mor.walk([-1.5, 0, 19.5, 1.4]); await shot(g, [1.2, 5.2, 6.5], [0.3, 0.8, 21], D(g, 3.5), [1.0, 4.6, 8], 26, { aperture: 0.1, tall: { keep: [neo, mor, smith] } }); });
       await reply(g, [['prog.1', ['prog.2', 'prog.3']]], { kinds: ['close', 'medium', 'close'] });
       const notes = ['A banker. His coffee hangs in mid-air.', 'A lawyer, frozen mid-stride.', 'An old man reading a headline that never changes.', 'The same face you passed a minute ago. A copy.'];
       const spots = { smith: { at: [0.9, 0, 18.6], label: 'Study the Agent', need: true, fn: () => reply(g, [['what.1', ['what.2']]], { kinds: ['close', 'ots'] }) } };

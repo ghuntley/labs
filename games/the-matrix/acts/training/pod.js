@@ -162,17 +162,23 @@ export default {
         g.fx('splash', { pos: [0, 0, 200], scale: 4 }); g.sfx('splash');
       }, { keepCamera: true });
       await g.tween(D(g, 1), u => { neo.pos[1] = -1.4 - u * 2; claw.pos[1] = -1 - u * 1.5; });
-      ch(g, { under: 1 }); g.emit('bubbles', { pos: [0, -3, 200], size: [4, 5, 4], count: 300, speed: 1.2 }); shot(g, [3, -2.5, 203], [0, -2.5, 200], 0, null, 50);
+      ch(g, { under: 1 }); const bub2 = g.emit('bubbles', { pos: [0, -3, 200], size: [4, 5, 4], count: 300, speed: 1.2 }); shot(g, [3, -2.5, 203], [0, -2.5, 200], 0, null, 50);
       await timing(g, { n: 1, title: 'Grab the harness', label: 'Reach', sweep: 1.6, window: 0.3 });
       claw.to({ state: 0 }, 0.4); g.sfx('lock'); g.say('catch.1', { wait: false, vo: true });
       await cut(g, async () => {
         neo.pose('hang');
         await g.until(() => !g.line, 3);
-        ch(g, { under: 0 });
-        shot(g, [3, 0.5, 204], neo, 0, null, 60, { track: neo, trackUp: 1 });
+        ch(g, { under: 0, lift: 1 }); bub2.stop();
+        // From the water, looking up: Neo hangs dark against the bright square of the hatch.
+        // He trails back from the grip so his whole length crosses the light.
+        const lean = -0.6, yaw = 0.6; neo.pitch = lean; neo.yaw = yaw;
+        const hy = 2 * Math.cos(lean), hz = 2 * Math.sin(lean), ox = Math.sin(yaw) * hz * 0.5, oz = Math.cos(yaw) * hz * 0.5;
+        const lift = u => { const y = lerp(5.5, 13.5, u); claw.pos = [ox, y, 200 + oz]; neo.pos = [-ox, y + 0.1 - hy, 200 - oz]; };
+        lift(0);
+        g.cam.drive(c => { const y = claw.pos[1], k = clamp((y - 5.5) / 8, 0, 1); c.pos = [lerp(0.3, 0.2, k), 0.6, 200 + lerp(0.45, 0.3, k)]; c.look = [0, lerp(y, 17, 0.45), 200]; c.fov = lerp(56, 36, k); c.roll = 0.35; c.aperture = 0; });
         g.sfx('servo');
-        await g.tween(D(g, 4), u => { const y = lerp(-2.5, 13, u); claw.pos[1] = y; neo.pos[1] = y - 1.3; });
-        await g.fadeOut(0.6, [1, 1, 1]);
+        await g.tween(D(g, 4), lift, t => t);
+        await g.fadeOut(0.6, [1, 1, 1]); neo.pitch = 0;
       }, { keepCamera: true });
     } },
 

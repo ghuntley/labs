@@ -62,6 +62,13 @@ export async function stage(ctx, name, o = {}) {
   S.glow = (key, f) => { const m = S.emis[key]; if (m) m.color.copy(m.userData.col).multiplyScalar(m.userData.k * f); };
   S.tintGlow = (key, col) => { const m = S.emis[key]; if (m) { m.userData.col.set(col); S.glow(key, 1); } };
 
+  // A look override held while `on` is true, and dropped with the beat.
+  S.relight = (over, on) => {
+    if (fb) return; let was = false;
+    const set = v => { if (v === was) return; was = v; R.setLook(S.g?.lookId || def.look, v ? over : S.g?.lookOver || {}, 0); };
+    S.on((dt, rdt, g, c) => set(!!on(c))); S.onReset(() => set(false));
+  };
+
   // Bind a prototype node to every prop of a kind.
   S.bind = (kind, proto, fn) => {
     const p = S.node(proto); if (!p) return;

@@ -13,7 +13,7 @@ import { plan } from '../../../games/the-matrix/acts/training/hud.js';
 import { layout, inClear, thumbH } from '../../../games/the-matrix/core/layout.js';
 import { recorder, problems, audit, SIZES } from '../tools/overlay.mjs';
 import * as P from '../../../games/the-matrix/acts/training/play.js';
-import { makeCrowd, stepCrowd, touching, clearAround } from '../../../games/the-matrix/acts/training/crowd.js';
+import { makeCrowd, stepCrowd, touching, clearAround, makeThrong, stepThrong, packThrong, inCorridor } from '../../../games/the-matrix/acts/training/crowd.js';
 
 const mine = CHAPTERS.filter(c => c.act === 'training');
 
@@ -118,6 +118,15 @@ test('crowd is deterministic and freezes', () => {
   a.frozen = true; stepCrowd(a, 1); assert.deepEqual(a.list, b.list);
   const p = a.list[0]; assert.ok(touching(a, [p.x, 0, p.z]));
   clearAround(a, 0, 0, 3); assert.equal(touching(a, [0, 0, 0], 2), null);
+});
+
+test('scenery walkers part around the player and leave clearings in the tableau', () => {
+  const C = makeThrong(200, 57, 22), me = [0, 0, 0, 2.2];
+  stepThrong(C, 0, [me], 0, true);
+  for (let i = 0; i < 300; i++) { me[2] += 1.4 / 30; stepThrong(C, 1 / 30, [me], me[2]); assert.equal(touching(C, me, 1), null); }
+  const open = [[0, 18, 0.6, 24.5, 2.5]]; packThrong(C, [], open, 20);
+  const on = C.list.filter(p => !p.off); assert.ok(on.length > 150);
+  assert.ok(on.every(p => !inCorridor(open[0], p.x, p.z)));
 });
 
 test('prompts name the control bound on the current device', async () => {

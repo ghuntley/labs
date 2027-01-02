@@ -9,7 +9,7 @@ Chapters `pod`, `neb`, `construct`, `dojo`, `jump`, `red-dress`, `sentinel`, `cy
 | `play.js`, `tuning.js` | Bespoke mechanics on `g.activity` and their tuning |
 | `hud.js` | Their HUD, arranged in the edge docks of `core/layout.js` |
 | `framing.js` | Recomposes scripted shots for portrait screens |
-| `crowd.js` | Deterministic pedestrian flow |
+| `crowd.js` | Deterministic pedestrian flow, and the scenery walkers that thicken it on screen |
 | `sets/` | Pure set data. `own.js` holds the act's private sets |
 | `view/` | Set views. `kit.js` is the shared runtime |
 | `models.js` | Small props and stand-ins for `neb` and `sentinel` |

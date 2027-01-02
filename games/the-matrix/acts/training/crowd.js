@@ -47,3 +47,49 @@ export function touching(C, pos, r = TUNE.crowdBumpM) {
 export function clearAround(C, x, z, r) {
   for (const p of C.list) { const d = Math.hypot(p.x - x, p.z - z); if (d < r) { const k = r / (d || 1); p.x = clampX(x + (p.x - x || 0.1) * k); p.z = z + (p.z - z) * k; } }
 }
+
+// Scenery walkers that thicken the crowd on screen. They take no part in play: each one flows
+// around the people in `avoid` ([x, y, z, halfWidth]) and drifts back to its own lane afterwards.
+export function makeThrong(n, seed, span) {
+  const C = makeCrowd(n, seed, -span, span); C.span = span;
+  for (const p of C.list) { p.home = p.x; p.side = 0; p.dir0 = p.dir; p.off = false; }
+  return C;
+}
+export function stepThrong(C, dt, avoid, wrapAt, snap = false) {
+  const L = C.span * 2, ease = snap ? 1 : Math.min(1, dt * 3);
+  for (const p of C.list) {
+    p.z += p.dir * p.v * dt; p.ph += dt * p.v * 4;
+    let fresh = snap;
+    if (p.z < wrapAt - C.span || p.z > wrapAt + C.span) { p.z = wrapAt - C.span + ((((p.z - wrapAt + C.span) % L) + L) % L); fresh = true; p.x = p.home; }
+    let want = p.home, near = false;
+    for (const a of avoid) {
+      const dz = Math.abs(p.z - a[2]), w = a[3]; if (dz > 6) continue;
+      const dx = want - a[0]; if (Math.abs(dx) >= w) continue;
+      near = true; if (!p.side || fresh) p.side = Math.abs(a[0]) > 5 ? -Math.sign(a[0]) : dx >= 0 ? 1 : -1;
+      // Open up early and close again behind, so the parting reads as a natural gap.
+      const k = dz < 2 ? 1 : 1 - (dz - 2) / 4, edge = a[0] + p.side * (w + p.k * 0.5);
+      want += (edge - want) * k * k * (3 - 2 * k);
+    }
+    if (!near) p.side = 0;
+    const x0 = p.x; p.x = clampX(p.x + (want - p.x) * (fresh ? 1 : ease));
+    if (dt > 0) p.yaw += (Math.max(-0.4, Math.min(0.4, (p.x - x0) / dt * 0.3 * p.dir)) - p.yaw) * Math.min(1, dt * 6);
+  }
+}
+
+// A packed, frozen crowd around `z`, thinned toward the ends. `open` lists clearings [x0, z0, x1, z1, halfWidth].
+export function packThrong(C, from, open, z = 20) {
+  const r = rng(23), taken = from.map(p => [p.x, p.z]);
+  for (const p of C.list) {
+    p.off = true;
+    for (let i = 0; i < 12; i++) {
+      const x = r.range(-7.3, 7.3), u = r.range(-1, 1), zz = z + Math.sign(u) * Math.abs(u) ** 1.5 * C.span;
+      if (open.some(o => inCorridor(o, x, zz, 0.4 * r())) || taken.some(t => Math.abs(t[1] - zz) < 0.75 && Math.abs(t[0] - x) < 0.75)) continue;
+      p.x = x; p.z = zz; p.yaw = r.range(-0.25, 0.25); p.dir = r() < 0.8 ? -1 : 1; p.off = false; taken.push([x, zz]); break;
+    }
+  }
+}
+// Whether (x, z) lies inside a corridor [x0, z0, x1, z1, halfWidth].
+export function inCorridor([x0, z0, x1, z1, w], x, z, pad = 0) {
+  const dx = x1 - x0, dz = z1 - z0, t = Math.max(0, Math.min(1, ((x - x0) * dx + (z - z0) * dz) / (dx * dx + dz * dz || 1)));
+  return Math.hypot(x - x0 - dx * t, z - z0 - dz * t) < w + pad;
+}

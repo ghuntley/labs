@@ -42,8 +42,10 @@ export const TUNE = {
   ringBox: [-5.5, 5, 3.9],    // x0, x1, half depth of the sparring area
   // jump
   runAccelMps2: 5, runMaxMps: 11, jumpCoyoteSec: 0.12, jumpBufferSec: 0.15, jumpWindowM: 4, fallGravity: 14, hangScale: 0.25,
+  dentDepthM: 3.4, dentRadiusM: 3, // how the elastic street gives under Neo
   // crowd
   crowdCount: 150, crowdSpeedMps: 1.5, crowdBumpM: 0.5, crowdSpanM: 26, crowdLagM: 9, guideMps: 1.35, bumpCooldownSec: 0.8, bumpSlowSec: 0.6, bumpSlowMul: 0.45,
+  throngGapM: 2.2,            // room the scenery walkers leave around the player
   // landing
   landDriftMps2: 2.5, landThrustMps2: 7, landDescendMps: 2.6, landRadiusM: 6,
   // silence
