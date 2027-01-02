@@ -1,24 +1,57 @@
 // Tunables for the fx module. Units are in the names.
 export const TUNE = {
-  stepS: 1 / 60,            // fixed simulation step used when seeking
+  // simulation
+  stepS: 1 / 60,              // fixed step under engine.fixedStep and when seeking
   maxStepS: 1 / 20,
-  maxFlashesPerS: 3,
-  flashMinGapS: 0.34,
+  seekStepS: 1 / 30,          // coarser step used to replay long seeks
+  gravityMps2: 9.81,
+  prewarmMaxS: 10,
   fadeOutS: 0.6,
-  weatherFadeS: 2,
-  lightGain: 1,             // multiplies every intensity sent to engine.flash
+  cullDistanceM: 220,         // loops beyond this (times their size) stop emitting
+  maxEventsPerStep: 200,
+
+  // light
+  lightGain: 1,               // multiplies every intensity requested from the engine
   emissionGain: 1,
-  exposureFollow: 0.7,      // 0 = fixed radiance, 1 = constant on screen whatever the exposure
-  cullDistanceM: 160,
-  markLifeS: 60,
-  prewarmMaxS: 8,
+  fireGain: 1.15,
+  exposureFollow: 0.75,       // 0 = fixed radiance, 1 = constant on screen whatever the exposure
+  fireExposureFollow: 0.9,
+  smokeGain: 1.25,            // multiple scattering makes lit smoke brighter than a Lambert card
+  smokeAmbient: 1.0,
+  smokeForward: 0.6,          // extra glow when looking toward the key light through smoke
+  smokeLocalMax: 2.5,         // ceiling, in exposed units, on light from nearby fires inside smoke
+  lightRefreshS: 0.4,
+  maxFlashesPerS: 3,          // for strong flashes and screen flashes
+  strongFlash: 60,            // intensity above which a light flash counts toward that limit
+  weakFlashGapS: 0.04,
+
+  // sprites
+  minSpritePx: 1.2,
+  nearFadeM: 0.25,
+  softScale: 0.5,             // depth fade distance as a share of sprite radius
+  fogGlow: 0.75,              // share of fog that dims emissive light
+
+  // debris and marks
+  debrisSleepMps: 0.25,
+  debrisFadeS: 1.0,
+  markLifeS: 90,
+  markFadeS: 4,
+  markOffsetM: 0.012,
+  markCoolS: 2.5,
+
+  // weather and screen
+  weatherFadeS: 2.5,
+  weatherBoxM: 28,
+  screenFlashMax: 0.6,
+  distortGain: 1,
 };
 
-// Per-tier budgets.
+// Per-tier budgets. `atlas` is the width in texels of the shared flipbook atlas, `texScale` the
+// share of each flipbook's resolution kept.
 export const TIER = {
-  min:    { particles: 600,  debris: 24,  marks: 24,  ribbonVerts: 1500,  weather: 600,   lights: 0, texPx: 512,  soft: false, flow: false, distort: false, screen: false, density: 0.3 },
-  low:    { particles: 1500, debris: 60,  marks: 48,  ribbonVerts: 3000,  weather: 1500,  lights: 2, texPx: 1024, soft: false, flow: false, distort: false, screen: true,  density: 0.5 },
-  medium: { particles: 3000, debris: 120, marks: 96,  ribbonVerts: 6000,  weather: 3000,  lights: 4, texPx: 1536, soft: true,  flow: true,  distort: false, screen: true,  density: 0.75 },
-  high:   { particles: 6000, debris: 240, marks: 192, ribbonVerts: 12000, weather: 6000,  lights: 6, texPx: 2048, soft: true,  flow: true,  distort: true,  screen: true,  density: 1 },
-  ultra:  { particles: 10000, debris: 400, marks: 256, ribbonVerts: 20000, weather: 10000, lights: 8, texPx: 2048, soft: true,  flow: true,  distort: true,  screen: true,  density: 1.3 },
+  min:    { particles: 500,   debris: 16,  marks: 16,  ribbonVerts: 1200,  weather: 500,   lights: 1, distort: 0,  atlas: 1024, texScale: 0.35, soft: false, blend: 0, density: 0.3,  screen: false, sort: false, detail: 0 },
+  low:    { particles: 1400,  debris: 48,  marks: 40,  ribbonVerts: 3000,  weather: 1400,  lights: 2, distort: 0,  atlas: 2048, texScale: 0.6,  soft: false, blend: 1, density: 0.5,  screen: true,  sort: true,  detail: 1 },
+  medium: { particles: 2800,  debris: 100, marks: 80,  ribbonVerts: 6000,  weather: 2800,  lights: 4, distort: 16, atlas: 2048, texScale: 0.8,  soft: true,  blend: 2, density: 0.75, screen: true,  sort: true,  detail: 2 },
+  high:   { particles: 5000,  debris: 200, marks: 160, ribbonVerts: 12000, weather: 5000,  lights: 6, distort: 48, atlas: 4096, texScale: 1,    soft: true,  blend: 2, density: 1,    screen: true,  sort: true,  detail: 3 },
+  ultra:  { particles: 8000,  debris: 320, marks: 240, ribbonVerts: 20000, weather: 9000,  lights: 8, distort: 96, atlas: 4096, texScale: 1,    soft: true,  blend: 2, density: 1.3,  screen: true,  sort: true,  detail: 4 },
 };

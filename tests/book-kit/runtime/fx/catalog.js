@@ -80,6 +80,7 @@ firefly_field weather 24 - - | fireflies around the camera
 spore_field weather 20 - - | spores around the camera
 star_motes weather 40 - - | glinting motes
 data_motes weather 20 - - | digital fragments
+fog weather 30 - - | drifting fog around the camera
 speed_lines weather 40 - speed | streaks rushing past along -dir`,
   weapons: `
 muzzle_flash once 0.4 0.6 - | pistol or rifle flash along dir
@@ -240,7 +241,7 @@ export const ALIASES = {
 // Weather names that differ from the effect of the same name.
 export const WEATHER_ALIASES = {
   embers: 'ember_storm', ember: 'ember_storm', fireflies: 'firefly_field', flies: 'firefly_field', spores: 'spore_field',
-  dust: 'dust_storm', sand: 'sandstorm', sparkle: 'star_motes', sparkles: 'star_motes', petals: 'leaves',
+  dust: 'dust_storm', sand: 'sandstorm', sparkle: 'star_motes', sparkles: 'star_motes', petals: 'leaves', mist: 'fog',
 };
 export const resolve = n => (CATALOG[n] ? n : ALIASES[n] || null);
 export const resolveWeather = n => { const r = WEATHER_ALIASES[n] || resolve(n); return CATALOG[r]?.kind === 'weather' ? r : null; };
