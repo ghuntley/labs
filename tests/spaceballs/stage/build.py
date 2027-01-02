@@ -28,7 +28,7 @@ def load_sets():
 LUMW = np.array([0.2126, 0.7152, 0.0722], np.float32)
 def log(*a): print('[build]', *a, flush=True)
 
-VL_MODES = {'cut', 'leaf', 'glass', 'decal', 'water', 'mirror'}
+VL_MODES = {'fur', 'cut', 'leaf', 'glass', 'decal', 'water', 'mirror'}
 NOLIGHT = {'emit', 'win', 'facade', 'screen', 'add', 'back', 'flick', 'pulse'}
 
 # ------------------------------------------------------------------ geometry stage
@@ -161,6 +161,7 @@ class BakeScene:
         elif mode in ('win', 'facade'):
             em = c * d['e'] * d['x'] * (0.25 if mode == 'win' else 0.12) * emitk; alb = np.full(3, 0.03); t = -1
         elif mode == 'back': return s.mk.setdefault(key, -1)
+        elif mode == 'wax': flags |= baker.M_NOSHADOW
         elif d['e'] > 0:
             em = c * d['e'] * emitk; etex = 1
             if mode in NOLIGHT: alb = np.zeros(3)
@@ -399,22 +400,19 @@ def write(S, G, R, name, vname):
         pk = Pack(); tt = export.TexTable(); meta = dict(id=S.id, groups=G['groups'])
         if 'lm' in G:
             g, W, H = G['lm']
-            ex = [('lm', lambda a: pk_lm(a, W, H))]
+            co = getattr(S, 'coarse', 0); ex = [('lm', lambda a: pk_lm(a, W, H, 8 if co else 0))]
             if g.x['pf'].any() or any(surf.info(q['t']).get('d') for q in g.surfs):
                 ex += [('pb', lambda a: delta32(np.round(a * 4096))), ('pf', lambda a: a.astype(np.uint8))]
-            meta['lm'], _ = export.pack_geo(pk, g, tt, extra=ex); meta['lm']['size'] = [W, H]
+            meta['lm'], _ = export.pack_geo(pk, g, tt, extra=ex, coarse=co); meta['lm']['size'] = [W, H]
         if 'vl' in G:
             g, sp, sn = G['vl']
             lods = None
-            if g.x['lod'].any():
-                tl = g.x['lod'][g.I[:, 0]]; lods = [g.I[tl <= 1], g.I[tl == 0]]
-                lods = [l if len(l) else g.I[:1] for l in lods]
-            meta['vl'], _ = export.pack_geo(pk, g, tt, lods=lods, extra=[('g', lambda a: a.astype(np.uint8))] if G['groups'] else []); meta['vl']['np'] = len(sp)
+            if g.x['lod'].any(): lods = np.minimum(g.x['lod'][g.I[:, 0]], 2).astype(int)
+            meta['vl'], _ = export.pack_geo(pk, g, tt, lods=lods, extra=[('g', lambda a: a.astype(np.uint8))] if G['groups'] else [], coarse=min(getattr(S, 'coarse', 0), 0.001)); meta['vl']['np'] = len(sp)
         if 'nl' in G:
             g = G['nl']; lods = None
-            if g.x['lod'].any():
-                tl = g.x['lod'][g.I[:, 0]]; lods = [l if len(l) else g.I[:1] for l in (g.I[tl <= 1], g.I[tl == 0])]
-            meta['nl'], _ = export.pack_geo(pk, g, tt, lods=lods)
+            if g.x['lod'].any(): lods = np.minimum(g.x['lod'][g.I[:, 0]], 2).astype(int)
+            meta['nl'], _ = export.pack_geo(pk, g, tt, lods=lods, coarse=min(getattr(S, 'coarse', 0), 0.001))
         # instances
         names = []; rows = []; extra = {}
         for i, it in enumerate(S.insts):
@@ -439,7 +437,7 @@ def write(S, G, R, name, vname):
         flat = lambda a: np.where(near[..., None] if a.ndim == 3 else near, a, lmap.pushpull(cv2.resize(a, None, fx=0.125, fy=0.125, interpolation=cv2.INTER_AREA), cv2.resize(near.astype(np.float32), None, fx=0.125, fy=0.125) > 0.5).repeat(8, 0).repeat(8, 1)[:a.shape[0], :a.shape[1]])
         E8 = enc_hdr(flat(E)); save_img(E8, base + '_lm.webp', getattr(S, 'lmq', 88))
         H, W = E.shape[:2]
-        save_img(cv2.resize(flat(dv) * 0.5 + 0.5, (W // 2, H // 2), interpolation=cv2.INTER_AREA), base + '_ld.webp', 85)
+        ldk = getattr(S, 'ldk', 2); save_img(cv2.resize(flat(dv) * 0.5 + 0.5, (W // ldk, H // ldk), interpolation=cv2.INTER_AREA), base + '_ld.webp', 80 if ldk > 2 else 85)
         L['lm'] = 1
         if sun: save_img(np.repeat(flat(sv)[..., None], 3, 2), base + '_ls.webp', 88); L['ls'] = 1
     if 'vl' in G:
@@ -490,6 +488,8 @@ def write(S, G, R, name, vname):
         keys.append((float(power @ LUMW) * (3 if i < R['nlights'] else 1) * (10 if src.get('key') or src.get('vol') else 1), rec))
     keys.sort(key=lambda k: -k[0]); L['keys'] = [k for _, k in keys[:getattr(S, 'maxkeys', 48)]]
     if S.env['sky'] and S.env['sky'].get('hdri'): S.meta.setdefault('src', []).append('ph:' + S.env['sky']['hdri'])
+    import sculpt
+    if sculpt.USED: S.meta['src'] = sorted(set(S.meta.get('src', [])) | sculpt.USED)
     meta = {k: v for k, v in S.meta.items() if k != 'cams'}; meta['h'] = S.h
     if not meta['probes']:
         a = max(S.L['areas'], key=lambda a: (a[2] - a[0]) * (a[3] - a[1])); h = S.h or 12
@@ -500,7 +500,7 @@ def write(S, G, R, name, vname):
     log(f'lighting {vname}: {tot / 1e3:.0f} kB')
     return X
 
-def pk_lm(a, W, H): return delta16(np.round(a / [W, H] * 65535))
+def pk_lm(a, W, H, q=0): return delta16(np.round(np.round(a * q) / q / [W, H] * 65535) if q else np.round(a / [W, H] * 65535))
 
 def pack_sh(pk, sh, sun=None):
     """L1 SH: c0 as encoded irradiance, the rest relative to c0."""
@@ -528,6 +528,7 @@ def write_piece(n):
             g.x['pb'], g.x['pf'] = pom_rects(g); ex = [('pb', lambda a: delta32(np.round(a * 4096))), ('pf', lambda a: a.astype(np.uint8))]
     m, _ = export.pack_geo(pk, g, tt, lods=pc.lods[1:], extra=ex)
     m.update(np=len(pc.sp), tex=tt.out(), marks=pc.marks, b=[r3(pc.lo), r3(pc.hi)])
+    if pc.meta.get('srcs'): m['meta'] = dict(src=pc.meta['srcs'])
     pk.save(path, m); open(stampf, 'w').write(pc.stamp + '4')
 
 

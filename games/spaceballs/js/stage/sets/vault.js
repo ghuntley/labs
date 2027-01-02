@@ -3,7 +3,8 @@ import * as THREE from '../../gfx/three.js';
 import { built, alarmed, ease } from '../world.js';
 import { energy, columns, halo } from '../glow.js';
 
-export default built('vault', {}, (S, B) => {
+// gfx's own balance for this room steps aside once the set is marked fresh, so carry it here
+export default built('vault', { look: { play: 0.7 }, lit: { meter: { key: 0.07 }, level: 0.95, lampSat: 0.5, shotLight: { play: 0.6 } } }, (S, B) => {
   const red = ease(5);
   const green = B.light(0, 2, 7.2, 0x30ff50, 0, 10, false, { pri: 0.5 });
   const bars = () => {

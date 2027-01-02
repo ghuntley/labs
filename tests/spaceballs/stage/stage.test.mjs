@@ -46,6 +46,7 @@ const used = new Set(), kits = new Set();
 function checkTex(tex, who) {
   for (const [n, e] of Object.entries(tex)) {
     used.add(n);
+    if (e.gfx) { for (const s of ['', '_n', ...(e.d ? ['_h'] : [])]) assert.ok(existsSync(`${A}../gfx/tex/${e.gfx}${s}.webp`), `${who}: gfx ${e.gfx}${s}`); continue; }
     assert.ok(existsSync(`${A}tex/${n}.webp`), `${who}: ${n}`);
     if (!e.flat) assert.ok(existsSync(`${A}tex/${n}_n.webp`), `${who}: ${n}_n`);
     if (e.d || e.mm) assert.ok(existsSync(`${A}tex/${n}_x.webp`), `${who}: ${n}_x`);
@@ -60,6 +61,7 @@ function checkGeo(g, who, ntex) {
   let hi = 0; for (const s of g.S) if (s > hi) hi = s; assert.ok(hi < g.surfs.length, `${who}: surface out of range`);
   for (const s of g.surfs) { assert.ok(s[0] < ntex && s.every(Number.isFinite), `${who}: bad surface`); }
   for (let i = 0; i < g.P.length; i++) if (!Number.isFinite(g.P[i])) assert.fail(`${who}: bad position`);
+  for (const I of g.lods) for (let i = 0; i < I.length; i += 3) { const a = I[i], b = I[i + 1], c = I[i + 2]; if (g.S[a] !== g.S[b] || g.S[a] !== g.S[c] || (g.grp && g.grp[a] !== g.grp[b])) assert.fail(`${who}: triangle spans two surfaces`); }
 }
 
 // Triangles of solid static geometry bucketed on a half-metre grid.
@@ -128,7 +130,7 @@ for (const file of BUILT) test(`${file}: packs are whole`, () => {
     assert.equal(B.build(() => null).reduce((n, m) => n + m.geometry.index.count, 0), g.I.length);
   }
   if (G.nl) { const g = decodeGeo(gpk, G.nl); checkGeo(g, 'nl', ntex); tris += g.I.length / 3; low += g.lods[Math.min(1, g.lods.length - 1)].length / 3; }
-  const kit = G.kit.map(k => { kits.add(k); const pk = pack(`kit/${k}.bin`); checkTex(pk.meta.tex, k); const g = decodeGeo(pk, pk.meta); checkGeo(g, k, Object.keys(pk.meta.tex).length); return g; });
+  const kit = G.kit.map(k => { kits.add(k); const pk = pack(`kit/${k}.bin`); checkTex(pk.meta.tex, k); for (const s of pk.meta.meta?.src || []) assert.ok(credits.includes(s.split(':')[1]), s); const g = decodeGeo(pk, pk.meta); checkGeo(g, k, Object.keys(pk.meta.tex).length); return g; });
   const inst = G.inst[1] ? gpk.f32(G.inst) : [], IS = decodeLight(lpk, L.is), IP = decodeSH(lpk, L.ip);
   assert.equal(L.ik.length, inst.length / 13);
   let so = 0, po = 0;

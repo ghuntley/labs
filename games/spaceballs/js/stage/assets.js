@@ -2,11 +2,11 @@
 import { assetUrl } from '../app/assets.js';
 import { inflate } from '../core/pack.js';
 
-export async function fetchAsset(p) {
+export async function fetchAsset(p, owner = 'stage') {
   for (let i = 0; ; i++) {
     try {
-      const r = await fetch(assetUrl('stage/' + p));
-      if (!r.ok) throw new Error(`stage/${p}: ${r.status}`);
+      const r = await fetch(assetUrl(owner + '/' + p));
+      if (!r.ok) throw new Error(`${owner}/${p}: ${r.status}`);
       return new Blob([await r.arrayBuffer()]);
     } catch (e) { if (i >= 2) throw e; await new Promise(r => setTimeout(r, 300 * (i + 1))); }
   }

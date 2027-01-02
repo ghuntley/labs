@@ -28,6 +28,8 @@ ambientCG, https://ambientcg.com, CC0 1.0 Universal.
 
 {lst('acg')}
 
+Some surfaces are read at runtime from the renderer's shared library in `assets/gfx/tex/`; see `assets/gfx/CREDITS.md`.
+
 ## Lettering
 
 Lettering in the textures was drawn with open fonts from https://github.com/google/fonts: Michroma, Barlow, Barlow Condensed, Cinzel, VT323, Black Ops One, Pacifico, Righteous and Shrikhand (SIL Open Font License 1.1), Permanent Marker and Special Elite (Apache License 2.0). No font files are included here.

@@ -40,8 +40,8 @@ export function decodeGeo(pk, m) {
   const S = m.s16 ? Uint16Array.from(d16(pk.u16(m.s), n)) : pk.u8(m.s);
   const idx = (r, c) => Uint32Array.from(d32(pk.u8(r), c));
   const g = { n, P, N, UV, S, I: idx(m.i, m.ni), surfs: m.surfs, m };
-  g.lods = [g.I, ...(m.lods || []).map(([r, c]) => idx(r, c))];
-  if (m.c) g.C = Float32Array.from(pl8(pk.u8(m.c), n, 3), v => (v / 255) ** 2 * 2);
+  g.lods = [g.I, ...(m.lods || []).map(([r, c]) => idx(r, c)), ...(m.pre || []).map(c => g.I.subarray(0, c))];
+  if (m.c) { const c = m.cd === 2 ? d8(pk.u8(m.c), n, 1) : (m.cd ? d8 : pl8)(pk.u8(m.c), n, 3); g.C = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) g.C[i] = (c[m.cd === 2 ? (i / 3) | 0 : i] / 255) ** 2 * 2; }
   if (m.ao) g.ao = pk.u8(m.ao);
   if (m.ra) g.ra = pk.u8(m.ra);
   if (m.la) { g.la = d32(pk.u8(m.la), n); const b = d32(pk.u8(m.lb), n); g.lb = b.map((v, i) => v + g.la[i]); g.lw = pk.u8(m.lw); }

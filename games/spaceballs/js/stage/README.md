@@ -20,7 +20,8 @@ Each set is modelled and path traced offline by `tests/spaceballs/stage/` (see i
 Surfaces carry their own direct and bounced light in lightmaps and per vertex, with a dominant direction for normal maps and highlights. `shader.js` hosts this in a `MeshStandardMaterial` passed through `adopt(mat, 'stage')`.
 
 - Materials are flagged `userData.baked = true` and `userData.sbOwnFill = true`. They gather their light privately, so indirect light added by the renderer does not double up. `userData.bake.albedo` gives an outside baker a mean colour.
-- Lamps declared by the set (`l.baked = true`) add only highlights, masked by the bake. Other point lights, such as flashes and blades, add in full. Lights the renderer adds outside the standard loop are let through by `B.baked.uniforms.stExtra` (0 by default).
+- Lamps declared by the set (`l.own = true`) add only highlights, masked by the bake. Other point lights, such as flashes and blades, add in full. Lights the renderer adds outside the standard loop are let through by `B.baked.uniforms.stExtra` (0 by default).
 - Indoors the key light only casts the shadows of bodies onto the bake. Outdoors the renderer's sun lights the set, masked by baked visibility.
-- `B.lighting({ fresh: true, box })` is set. `B.baked` offers `{ stage, keys, sources, lamps, sun, sample(pos, out), uniforms }`. `sources` lists the strongest baked sources in `B.light` form with `bake: 'only'`.
+- `B.lighting({ fresh: true, box })` is set. `B.baked` offers `{ stage, keys, sources, lamps, sun, sample(pos, out), uniforms }`. `sources` lists the strongest baked sources; they are also declared as `B.light`s with `bake: 'only'`. The loaded set is `B.out.built`.
+- Behind a gameplay camera that names no subject, the shot rig is lent the player (`look.play`, 0 turns it off).
 - Moving parts are flagged `mesh.userData.bake = false`.

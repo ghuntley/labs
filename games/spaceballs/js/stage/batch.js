@@ -73,6 +73,14 @@ export class Batcher {
       const b = this.buf(kind, lit, o.at ? o.at[0] : cx, o.at ? o.at[1] : cz, o.grp || grp, !!g.pb && o.pom);
       const sub = compact(g, idx);
       b.parts.push({ g, S, sub, o }); b.nv += sub.map.length; b.ni += idx.length;
+      if (this.shells && S.some(s => s.mode === 26)) {
+        // fur: the same surface again, layer over layer
+        let f = furIdx.get(idx);
+        if (!f) { f = []; for (let i = 0; i < idx.length; i += 3) if (S[g.S[idx[i]]].mode === 26) f.push(idx[i], idx[i + 1], idx[i + 2]); f = Uint32Array.from(f); furIdx.set(idx, f); }
+        if (!f.length) continue;
+        const fb = this.buf('fur', lit, cx, cz, grp || o.grp || 0), fs = compact(g, f);
+        for (let k = 0; k <= this.shells; k++) { fb.parts.push({ g, S, sub: fs, o, shell: Math.max(0.004, k / this.shells) }); fb.nv += fs.map.length; fb.ni += f.length; }
+      }
     }
   }
   build(material) {
@@ -84,7 +92,7 @@ export class Batcher {
       const PB = b.pom ? new Float32Array(n * 4) : null;
       const Idx = n > 65535 ? new Uint32Array(b.ni) : new Uint16Array(b.ni);
       let v = 0, ii = 0;
-      for (const { g, S, sub, o } of b.parts) {
+      for (const { g, S, sub, o, shell } of b.parts) {
         const { map, idx } = sub, M = o.M, lt = o.light, tint = o.tint, gk = o.glow ?? 1;
         let nm = null, flip = false;
         if (M) {
@@ -111,6 +119,14 @@ export class Batcher {
           C[v4 + 3] = gk === 1 ? s.e8 : emit8(s.e * gk);
           Sf[v4] = s.layer; Sf[v4 + 1] = s.r; Sf[v4 + 2] = s.m; Sf[v4 + 3] = s.mode;
           X[v4] = s.x[0]; X[v4 + 1] = s.x[1]; X[v4 + 2] = s.x[2];
+          if (shell) {
+            // strands rise, then lie over along a slowly wandering comb and sag under their own weight
+            const L = s.x[0] / 255 * 0.12, up = L * shell * (1 - 0.3 * shell) + 0.001, lie = L * (s.x[1] / 255) * shell * shell * 1.1;
+            const ca = Math.sin(x * 2.3 + z * 1.1) * 1.5 + Math.sin(z * 3.1 - x * 1.7) * 1.2 + Math.sin(y * 9 + x * 7) * 0.5;
+            let cx_ = Math.cos(ca) * 0.45 + nx * 1.5, cy_ = -0.9, cz_ = Math.sin(ca) * 0.45 + nz * 1.5; const dn = cx_ * nx + cy_ * ny + cz_ * nz; cx_ -= nx * dn; cy_ -= ny * dn; cz_ -= nz * dn;
+            P[v3] += nx * up + cx_ * lie; P[v3 + 1] = Math.max(Math.min(P[v3 + 1], 0.004), P[v3 + 1] + ny * up + cy_ * lie); P[v3 + 2] += nz * up + cz_ * lie;
+            X[v4 + 2] = b8(shell);
+          }
           if (s.mode === 11 && g.m.b) X[v4 + 2] = s.x[2] * Math.min(1, Math.max(0, (y - g.m.b[0][1]) / Math.max(0.3, g.m.b[1][1] - g.m.b[0][1])));
           if (L) { L[v * 2] = g.lm[k * 2]; L[v * 2 + 1] = g.lm[k * 2 + 1]; }
           if (PB && g.pb) { PB.set(g.pb.subarray(k * 4, k * 4 + 4), v4); X[v4 + 3] = g.pf[k]; }
@@ -151,7 +167,7 @@ export class Batcher {
 }
 const ONE = [1, 1, 1], WHOLE = Infinity;
 
-const cache = new WeakMap();
+const cache = new WeakMap(), furIdx = new WeakMap();
 function compact(g, I) {
   let c = cache.get(I); if (c) return c;
   const re = new Int32Array(g.n).fill(-1), idx = new Uint32Array(I.length); let n = 0;
