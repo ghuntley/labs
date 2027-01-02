@@ -7,6 +7,8 @@ Chapters `pod`, `neb`, `construct`, `dojo`, `jump`, `red-dress`, `sentinel`, `cy
 | `<chapter>.js`, `lines/` | Beats and dialogue |
 | `lib.js` | Staging, conversation coverage, choices, exploration, intercuts |
 | `play.js`, `tuning.js` | Bespoke mechanics on `g.activity` and their tuning |
+| `hud.js` | Their HUD, arranged in the edge docks of `core/layout.js` |
+| `framing.js` | Recomposes scripted shots for portrait screens |
 | `crowd.js` | Deterministic pedestrian flow |
 | `sets/` | Pure set data. `own.js` holds the act's private sets |
 | `view/` | Set views. `kit.js` is the shared runtime |
@@ -46,15 +48,27 @@ Steer a view for the current beat with `g.call('set', {...})`. Values reset at t
 
 Chapters drive views through `ch(g, {...})` in `lib.js`, a beat-scoped object the views read every frame.
 
-`cover()` and `talk()` frame conversations around walls and bystanders. `intercut()` cuts to the crew watching on the main deck and back.
+`cover()` and `talk()` frame conversations around walls, set dressing (`sets/occluders.js`, generated) and bystanders. `intercut()` cuts to the crew watching on the main deck and back.
 
-Mechanics in `play.js`: `struggle`, `steady`, `timing`, `lookAround`, `balance`, `glide`, plus `act()` for one-offs. All work with keyboard, gamepad and touch, time out safely and have an autopilot. `steady` and `timing` widen after misses. Numbers and switches are in `tuning.js`.
+Mechanics in `play.js`: `struggle`, `steady`, `timing`, `lookAround`, `balance`, `glide`, plus `act()` for one-offs. All work with keyboard, gamepad and touch, time out safely and have an autopilot. `steady` and `timing` widen after misses. Steering answers the stick, a dragging finger or the mouse. Numbers and switches are in `tuning.js`.
+
+`struggle(g, { during: 'line.id' })` paces the ring so that line is heard out. `aside(g, id)` speaks over play without cutting anyone off, and `await heard(g)` waits for the current line to end.
+
+### HUD
+`plan(c, w, h, state, g)` places the title, the gauges and any display underneath (`screen.block`) together, outside the clear middle and clear of the shell's HUD and touch controls. Blocks tighten before moving to another dock, and merge into one panel when a single edge is free. Text is at least 12 px.
+
+### Portrait framing
+`framing.js` reads `g.aspect` and moves only the camera. Shots holding one to three people are reframed automatically: the camera swings round a pair, backs away and opens the lens. Two-shots from `cover()` become a deeper over-the-shoulder composition. To direct it, pass `{ tall: [a, b] }`, `{ tall: { keep, swing, pull, widen } }`, `{ tall: { pos, look, fov } }` or `{ tall: false }` to `shot()`, or call `hold(g, …)` after `g.cam.drive`.
 
 ## Tests and tools
 
 ```
-node --test tests/the-matrix/training/training.test.mjs
+node --test tests/the-matrix/training/*.test.mjs
+node tests/the-matrix/training/live.browser.mjs [--only desk|phone|touch] [--size 390x844] [--shots dir]
 node tests/the-matrix/training/cache.browser.mjs
-node tests/the-matrix/training/shots.mjs list.json outdir
+node tests/the-matrix/training/shots.mjs list.json outdir [--size 390x844] [--touch]
+node tests/the-matrix/training/audit.mjs [chapter]        # obstructed or cramped shots
+node tests/the-matrix/training/spar.mjs novice 1 [touch]  # dojo lesson pacing
 sh tests/the-matrix/training/build.sh [core dojo ...]
+node tests/the-matrix/training/occluders.mjs              # after rebuilding interiors
 ```

@@ -1,5 +1,5 @@
 import lines from './lines/jump.js';
-import { ch, A, W, D, TUNE, WHITE, npc, hero, posed, stand, sit, shot, rshot, cut, talk, cover, reply, go, use, to, black, shake, face, intercut, watchers, deckCam, clamp, damp, lerp, eyeOf, aimAt, heard } from './lib.js';
+import { ch, A, W, D, TUNE, WHITE, npc, hero, posed, stand, sit, shot, rshot, cut, talk, cover, reply, go, use, to, black, shake, face, intercut, watchers, deckCam, clamp, damp, lerp, eyeOf, aimAt, heard, hold } from './lib.js';
 import { act, keyName, moveName, steerName, steerAxis, say, balance, steady, AMBER, RED } from './play.js';
 
 const NEO = 'neo:dojo', MOR = 'morpheus:coat';
@@ -12,16 +12,18 @@ export default {
       const neo = posed(g, NEO, [-1.2, 160, -5.6, 0.15], 'fall'), mor = sit(g, MOR, [1.2, 160, -5.2, -0.15], 'fall');
       g.music('wonder', { level: 0.7 }); black(g, WHITE); g.fadeIn(0.6); g.sfx('whoosh_cine');
       await cut(g, async () => {
-        // Looking straight down past both of them as the city rushes up.
+        // Falling between them, looking straight down as the city rushes up.
         let u0 = 0;
-        const drop = u => { u0 = u; const y = 160 * (1 - u); for (const a of [neo, mor]) { a.pos[1] = y; a.pitch = 1.35 * clamp(y / 12, 0, 1); } };
+        const drop = u => { u0 = u; const y = 130 * (1 - u); for (const a of [neo, mor]) { a.pos[1] = y; a.pitch = 1.35 * clamp(y / 12, 0, 1); } };
         drop(0);
-        g.cam.drive(c => { const y = neo.pos[1]; c.pos = [0, y + lerp(3.4, 5.5, u0), -6.2]; c.look = [0, y - 20, -1.5]; c.fov = 70; c.roll = 0.2 * (1 - u0); c.aperture = 0; });
+        g.cam.drive(c => { const y = neo.pos[1]; c.pos = [0, y + lerp(2.4, 4.2, u0 * u0), -4.9]; c.look = [0, y - 20, -3.9]; c.fov = 72; c.roll = 0.25 * (1 - u0); c.aperture = 0; });
+        // Upright screens stack the two fallers one above the other.
+        hold(g, { pos: () => [1.0, neo.pos[1] + lerp(3.4, 5, u0 * u0), -4.6], look: () => [0, neo.pos[1] - 20, -4.6], fov: 60 });
         await g.tween(D(g, 3.2), drop, t => t * (0.6 + 0.4 * t));
         face(neo, mor); for (const a of [neo, mor]) { a.pitch = 0; stand(a); a.anim('land_hard'); g.fx('land_dust', { pos: a.pos, scale: 1.5 }); }
         g.cam.roll = 0;
         g.sfx('land_hard'); shake(g, 0.5);
-        shot(g, [0.8, 0.5, -10], [0, 1.0, -5.4], 1.5, [0.7, 0.9, -9.5], 48); await W(g, 1.3);
+        shot(g, [0.8, 0.5, -10], [0, 1.0, -5.4], 1.5, [0.7, 0.9, -9.5], 48, { tall: { keep: [neo, mor], swing: 0.9, pull: 2 } }); await W(g, 1.3);
         await talk(g, 'free.1', { kind: 'ots', with: 'neo' });
       }, { keepCamera: true });
       cover(g, neo, mor, 'close', { dur: 8 });
@@ -67,6 +69,7 @@ export default {
       g.control('none'); neo.place(A(g, 'runup')); neo.mode = 'fixed';
       await heard(g);
       g.cam.drive((c, dt) => { c.pos = [neo.pos[0] + 0.8, neo.pos[1] + 1.7, neo.pos[2] - 4.5]; c.look = [neo.pos[0], neo.pos[1] + 1.5, neo.pos[2] + 6]; c.fov = 55 + neo.speed * 1.2; c.aperture = 0.1; });
+      hold(g, { pos: () => [neo.pos[0] + 0.3, neo.pos[1] + 1.9, neo.pos[2] - 4.5], look: () => [neo.pos[0], neo.pos[1] + 0.6, neo.pos[2] + 6] });
       // Run-up: build speed, then jump inside the window before the edge (with coyote time past it).
       const r = await act(g, { kind: 'runup', max: 30, touch: ['jump'], timeout: { q: 0.3 },
         state: { v: 0, air: -1, centre: true, title: 'Run for the edge', sub: g => `Push forward with ${moveName(g)}, then ${keyName(g, 'jump')} at the edge`, gauges: [{ label: 'Speed', v: 0 }, { label: 'Take-off', v: 0, lo: 0.8, hi: 1 }] },
@@ -133,13 +136,13 @@ export default {
         C.tank.pose(null); C.tank.place(A(g, 'head0')); C.tank.turn(neo, true);
         stand(C.morpheus, A(g, 'beside0')); C.morpheus.turn(neo, true);
       }, { keepCamera: true });
-      rshot(g, neo, [1.4, 1.8, 1.4], [0, 1, -0.4], 0, null, 45);
+      rshot(g, neo, [1.4, 1.8, 1.4], [0, 1, -0.4], 0, null, 45, { tall: { keep: [neo], pull: 0 } });
       await g.interact(null, 'Open your eyes');
       neo.emote('pain'); g.sfx('jack_out'); C.tank.anim('pull_plug');
       await W(g, 0.8);
       await g.interact(null, 'Wipe your mouth');
       neo.effect('blood', 0.3);
-      await cut(g, async () => { rshot(g, neo, [0.6, 1.6, 0.8], [0, 1.0, -0.5], 2, [0.5, 1.5, 0.6], 35); await W(g, 0.8); await talk(g, 'blood', { kinds: ['close', 'low'] }); }, { keepCamera: true });
+      await cut(g, async () => { rshot(g, neo, [0.6, 1.6, 0.8], [0, 1.0, -0.5], 2, [0.5, 1.5, 0.6], 35, { tall: false }); await W(g, 0.8); await talk(g, 'blood', { kinds: ['close', 'low'] }); }, { keepCamera: true });
       await reply(g, [['die.1', ['die.2']]], { keepCamera: true, kinds: ['close', 'low'] });
       await g.fadeOut(0.8);
     } },
@@ -154,7 +157,7 @@ export default {
       // The corridor is too narrow for the follow camera to turn through the hatch, so step her inside.
       await cut(g, async () => {
         trin.place(A(g, 'outside')); g.sfx('door_open');
-        shot(g, [-1.0, 1.5, -1.7], [0.8, 1.3, 2], 3, [-0.9, 1.5, -1.6], 50);
+        shot(g, [-1.0, 1.5, -1.7], [0.8, 1.3, 2], 3, [-0.9, 1.5, -1.6], 50, { tall: false });
         await door.to({ state: 0 }, 0.8); await trin.walk([0.9, 0, 1.2, -2.6]);
       });
       g.cam.follow({ ...TUNE.tightCam, snap: true, yaw: -2.6 });
@@ -171,7 +174,7 @@ export default {
       await reply(g, [['hall.3', [], 'ask'], ['mind.1', [], 'brush']], { keepCamera: true, kind: 'close', key: 'cypher' });
       await cut(g, async () => {
         await talk(g, ['hall.4', 'hall.5'], { kinds: ['close', 'ots'] });
-        shot(g, [5, 1.6, 3.6], [0, 1.4, 3.2], 3, null, 45); trin.walk(A(g, 'hall_w')); await W(g, 2); await g.fadeOut(0.8);
+        shot(g, [5, 1.6, 3.6], [0, 1.4, 3.2], 3, null, 45, { tall: false }); trin.walk(A(g, 'hall_w')); await W(g, 2); await g.fadeOut(0.8);
       }, { keepCamera: true });
     } },
   ],

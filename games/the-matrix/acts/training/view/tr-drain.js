@@ -50,7 +50,7 @@ export async function build(ctx) {
   beams.push(S.shaft([0, 17, 200], [0, 0, 200], 4, 7, 0xd0e8ff, 0.12));
   const claw = new THREE.Group(), head = S.node('claw'), fin = S.node('finger'); head.removeFromParent(); fin.removeFromParent(); claw.add(head);
   const fingers = [0, 1, 2, 3].map(i => { const p = new THREE.Group(); p.rotation.y = i * Math.PI / 2 + 0.78; const f = fin.clone(true); f.position.set(0.3, 0.7, 0); p.add(f); claw.add(p); return f; });
-  const line = new THREE.Mesh(S.keep(new THREE.CylinderGeometry(0.05, 0.05, 40, 6).translate(0, 21.6, 0)), new THREE.MeshStandardMaterial({ color: 0x222222, metalness: 0.6, roughness: 0.4 })); claw.add(line);
+  const line = new THREE.Mesh(S.keep(new THREE.CylinderGeometry(0.05, 0.05, 40, 6).translate(0, 21.6, 0)), S.keep(new THREE.MeshStandardMaterial({ color: 0x222222, metalness: 0.6, roughness: 0.4 }))); claw.add(line);
   S.root.add(claw); S.props.claw = claw;
   const junk = S.node('junk'); junk.removeFromParent();
   const junks = Array.from({ length: 8 }, () => { const j = junk.clone(true); j.visible = false; j.scale.setScalar(1.3); S.root.add(j); return j; });

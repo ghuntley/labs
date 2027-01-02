@@ -80,6 +80,8 @@ export async function build(ctx) {
   const arm = S.node('botarm'); arm.removeFromParent();
   const arms = [-1, 1].map(s => { const a = arm.clone(true); a.position.set(s * 0.6, -0.1, 0.2); a.scale.x = s; bg.add(a); return a; });
   S.sprite([0, 0.1, 0.8], 0x60d0ff, 1.2, 0.5, bg);
+  let grip = 0; const aimV = new THREE.Vector3(), aimQ = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1);
+  S.onReset(() => { grip = 0; });
   for (const i of [-2, -1, 0, 1, 2]) { const t = at(i, 0); S.sprite([t.p[0] + Math.cos(t.yaw) * 1.75 - Math.sin(t.yaw) * 1.3, 1.7, t.p[2] - Math.sin(t.yaw) * 1.75 - Math.cos(t.yaw) * 1.3], 0xcfefff, 2.2, 0.35); }
   // distant machines
   const swarm = []; for (let i = 0; i < 14; i++) swarm.push(S.sprite([0, 0, 0], 0x80e0ff, 4, 0.8));
@@ -110,7 +112,16 @@ export async function build(ctx) {
     body.forEach((b, i) => { b.visible = live && i >= (c.snapped || 0); if (b.visible) { const s = i % 2 ? 1 : -1, ch = neo.chest, [n, y] = PLUGS[i]; b.userData.set(bone(n, 0, y, -0.04, [ch[0] + s * 0.25, ch[1] - (i > 1 ? 0.3 : 0), ch[2]]), [s * 0.5, 0.5 + i * 0.1, -1.4], 0.3); } });
     const p = g.props.get('docbot'), st = p ? p.state : 0;
     bot.position.y = Math.sin(S.t * 2) * 0.05; bot.rotation.z = Math.sin(S.t * 1.3) * 0.04;
-    arms.forEach((a, i) => { const s = i ? 1 : -1; a.rotation.set(0.9 - st * 0.85 + Math.sin(S.t * 3 + i) * 0.05, -s * (0.1 + st * 0.25), 0); });
+    grip += ((c.grab && live ? 1 : 0) - grip) * (dt ? Math.min(1, dt * 8) : 1);
+    arms.forEach((a, i) => {
+      const s = i ? 1 : -1; a.rotation.set(0.9 - st * 0.85 + Math.sin(S.t * 3 + i) * 0.05, -s * (0.1 + st * 0.25), 0); a.scale.z = 1;
+      if (grip > 0.01) {
+        // Close on the throat.
+        const t = bone('neck', s * -0.07, 0.02, 0.03, [head[0] - s * 0.07, head[1] - 0.15, head[2]]);
+        bg.updateMatrixWorld(); bg.worldToLocal(aimV.set(t[0], t[1], t[2])).sub(a.position);
+        const l = aimV.length(); aimQ.setFromUnitVectors(Z, aimV.normalize()); a.quaternion.slerp(aimQ, grip); a.scale.z = 1 + (l / 1.6 - 1) * grip;
+      }
+    });
     swarm.forEach((sp, i) => { const a = S.t * (0.05 + i * 0.004) + i * 1.7, R = 50 + (i % 5) * 18; sp.position.set(Math.sin(a) * R, -40 + i * 7 + Math.sin(S.t + i) * 2, 60 + Math.cos(a) * R * 0.6); sp.scale.setScalar(c.swarm ? 7 : 4); });
   });
   return S.done();

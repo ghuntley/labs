@@ -1,5 +1,5 @@
 import lines from './lines/neb.js';
-import { cover, reply, ch, A, W, D, TUNE, npc, hero, posed, seat, stand, sit, shot, rshot, cut, talk, topics, chatter, finish, explore, go, use, to, black, jackIn, face, crew, blur, eyeOf, aimAt, clipOr, mix3 } from './lib.js';
+import { cover, reply, ch, A, W, D, TUNE, npc, hero, posed, seat, stand, sit, shot, rshot, cut, talk, topics, chatter, finish, explore, go, use, to, black, jackIn, face, crew, blur, eyeOf, aimAt, clipOr, mix3, orbit } from './lib.js';
 import { steady } from './play.js';
 
 const NEO = 'neo:ship', MOR = 'morpheus:ship';
@@ -40,13 +40,13 @@ export default {
         trin.remove(); ch(g, { needles: 1 });
         const doz = npc(g, 'dozer:ship', [-0.85, 0, 0.1, Math.PI / 2], { base: 'operate' });
         g.grade({ blur: 0, exposure: 0, vignette: 0 }, true);
-        const p = shot(g, [0.9, 1.9, 1.6], [0, 1.1, 0.5], D(g, 4), { pos: [0.9, 1.8, 0.3], look: [0, 1.12, -0.7] }, 42, { linear: true, aperture: 0.4 });
+        const p = shot(g, [0.9, 1.9, 1.6], [0, 1.1, 0.5], D(g, 4), { pos: [0.9, 1.8, 0.3], look: [0, 1.12, -0.7] }, 42, { linear: true, aperture: 0.4, tall: false });
         g.fadeIn(0.8); g.sfx('monitor_beep'); await p;
         shot(g, [0.6, 1.9, 3.0], [0, 1.2, -0.2], 5, [0.5, 1.85, 2.7], 50, { aperture: 0.2 });
         await talk(g, 'work.1', { cam: false, with: 'morpheus' });
         doz.pose(null);
       }, { keepCamera: true });
-      const over = () => shot(g, [0.9, 2.3, 1.3], [0.2, 1.1, -0.4], 0, null, 48);
+      const over = () => shot(g, [0.9, 2.3, 1.3], [0.2, 1.1, -0.4], 0, null, 48, { tall: { keep: [neo, mor], swing: 0.8 } });
       over();
       const ask = (q, a) => ({ text: g.lines[q].text, value: q, fn: () => cut(g, async () => {
         down(); await g.say(q);
@@ -55,7 +55,7 @@ export default {
       }, { keepCamera: true }) });
       await topics(g, [ask('ask.1', 'ask.2'), ask('eyes.1', 'eyes.2')], { prompt: 'Ask', keepCamera: true });
       // Muscle rebuild: ride the current through the needles.
-      shot(g, [0.5, 2.4, 1.9], [0, 1.1, -0.2], 0, null, 50);
+      shot(g, [0.5, 2.4, 1.9], [0, 1.1, -0.2], 0, null, 50, { tall: { keep: [neo], pull: 0 } });
       await steady(g, { title: 'Breathe through the current', label: 'Breath', goal: 'Muscles responding', sec: 5,
         update: s => { ch(g, { charge: s.in ? 1 : 0.2, healed: s.p }); neo.emote(s.in ? 'focus' : 'pain'); } });
       ch(g, { charge: 0 });
@@ -95,7 +95,7 @@ export default {
       const neo = hero(g, NEO, [-0.3, 0, -0.6, 0.5], { walkOnly: true, cam: TUNE.tightCam });
       const mor = npc(g, MOR, 'outside');
       await cut(g, async () => {
-        shot(g, [-1.5, 1.6, -1.6], [0.8, 1.3, 2], 3, [-1.3, 1.6, -1.4], 45);
+        shot(g, [-1.5, 1.6, -1.6], [0.8, 1.3, 2], 3, [-1.3, 1.6, -1.4], 45, { tall: { keep: [{ at: [0.8, 1.5, 1.6], r: 0.5 }], pull: 0 } });
         g.sfx('door_open'); await door.to({ state: 0 }, 1);
         await mor.walk([0.7, 0, 0.7]); face(neo, mor);
         await talk(g, ['when.1', 'when.2']);
@@ -117,12 +117,12 @@ export default {
       g.music('ship', { level: 0.6 });
       await cut(g, async () => {
         // Neo steps off the ladder; the camera waits in the open floor ahead of him.
-        shot(g, [5.3, 1.1, 2.4], [6.0, 1.4, 5.6], 3, [5.2, 1.4, 2.7], 50, { aperture: 0.3 });
+        shot(g, [5.3, 1.1, 2.4], [6.0, 1.4, 5.6], 3, [5.2, 1.4, 2.7], 50, { aperture: 0.3, tall: { keep: [neo], pull: 0 } });
         await neo.walk([5.7, 0, 5.2], { speed: 1.3 }); face(neo, mor);
         on(g, mor, [5.9, 1.6, 4.2], 3, [5.75, 1.6, 4.25], 38, {}, -0.2); mor.look(neo);
         await talk(g, 'deck.1', { cam: false, with: 'neo' });
         // Sweep around the empty western half of the deck.
-        const p = g.cam.orbit([0, 0, 0], { from: -0.5, to: -1.7, radius: 6.3, radiusTo: 5.8, height: 1.3, heightTo: 2.5, up: 2.0, dur: D(g, 6), fov: 55, abs: true });
+        const p = orbit(g, [0, 0, 0], { from: -0.5, to: -1.7, radius: 6.3, radiusTo: 5.8, height: 1.3, heightTo: 2.5, up: 2.0, dur: D(g, 6), fov: 55, abs: true, tall: false });
         await talk(g, 'deck.2', { cam: false }); await p;
         neo.place([5.4, 0, 4.0, -2.6]);
       }, { blend: 0 });
@@ -140,7 +140,7 @@ export default {
       const mor = npc(g, MOR, [4.3, 0, 3.3, 1.6]);
       const C = deckCrew(g);
       for (const a of Object.values(C)) a.turn(neo, true);
-      const pan = (a, b, from, to, dur) => { const e = x => { const v = eyeOf(x); return [v[0], v[1] - 0.2, v[2]]; }; return shot(g, from, e(a), dur, { pos: to, look: e(b) }, 40); };
+      const pan = (a, b, from, to, dur) => { const e = x => { const v = eyeOf(x); return [v[0], v[1] - 0.2, v[2]]; }; return shot(g, from, e(a), dur, { pos: to, look: e(b) }, 40, { tall: false }); };
       await cut(g, async () => {
         on(g, mor, [6.2, 1.65, 2.9], 4, [6.05, 1.65, 2.95], 38, {}, -0.2);
         await talk(g, 'crew.1', { cam: false, with: 'neo' });
@@ -148,7 +148,7 @@ export default {
         await talk(g, 'crew.2', { cam: false, look: false }); await p;
         C.cypher.anim('wave'); on(g, C.cypher, [5.3, 1.6, -0.5], 2, [5.4, 1.6, -0.65], 36, {}, -0.15);
         await talk(g, 'crew.3', { cam: false, with: 'neo' });
-        shot(g, [5.0, 1.6, -1.2], [3.95, 1.45, -4.25], 4, [4.9, 1.6, -1.6], 40);
+        shot(g, [5.0, 1.6, -1.2], [3.95, 1.45, -4.25], 4, [4.9, 1.6, -1.6], 40, { tall: [C.tank, C.dozer] });
         let said = false;
         g.after(g.lineDur(g.lines['crew.4']) * 0.6, () => { if (!said && g.cine) { on(g, C.mouse, [5.2, 1.55, 4.6], 2, [5.35, 1.55, 4.65], 36, {}, -0.12); C.mouse.anim('wave'); } });
         await talk(g, 'crew.4', { cam: false, look: false }); said = true;

@@ -45,7 +45,7 @@ export async function build(ctx) {
     list.length = 0;
     S.R.camera.getWorldDirection(fwd); const fl = Math.hypot(fwd.x, fwd.z) || 1, fx = fwd.x / fl, fz = fwd.z / fl;
     const mid = frozen ? (C.z0 + C.z1) / 2 : cz, band = frozen ? (C.z1 - C.z0) / 2 : 26;
-    const cone = Math.tan(S.R.camera.fov * Math.PI / 360) * S.R.camera.aspect * 1.15 + (tier < 2 ? 0 : 0.3), zoom = Math.min(1.5, 50 / S.R.camera.fov);
+    const cone = Math.tan(S.R.camera.fov * Math.PI / 360) * S.R.camera.aspect * 1.15 + (tier < 2 ? 0 : 0.3), zoom = Math.min(1.5, 50 / (g.cam.fov || S.R.camera.fov));
     seen.length = 0;
     const put = (i, p) => {
       if (p) {

@@ -1,11 +1,11 @@
 import lines from './lines/dojo.js';
-import { A, W, D, TUNE, WHITE, npc, hero, posed, seat, stand, sit, shot, cut, talk, cover, reply, go, use, to, black, shake, face, intercut, watchers, deckCam, move, paired, blow, square, clipOr, eyeOf, aimAt, mix3, lerp, clamp, aside, asidesDone } from './lib.js';
+import { A, W, D, TUNE, WHITE, npc, hero, posed, seat, stand, sit, shot, cut, talk, cover, reply, go, use, to, black, shake, face, intercut, watchers, deckCam, move, paired, blow, square, clipOr, eyeOf, aimAt, mix3, lerp, clamp, aside, asidesDone, orbit } from './lib.js';
 import { timing, struggle, hud } from './play.js';
 import { plan, fitLine, write, MONO } from './hud.js';
 
 const NEO = 'neo:dojo', MOR = 'morpheus:dojo';
 const pair = (g, kit = 'trainee') => { const neo = hero(g, NEO, 'neo', { kit }); const mor = npc(g, MOR, 'morpheus'); return [neo, mor]; };
-const wide = (g, dur = 4) => shot(g, [-5.8, 1.1, 0], [5, 1.4, 0], dur, [-5.3, 1.1, 0], 44, { aperture: 0.1 });
+const wide = (g, dur = 4) => shot(g, [-5.8, 1.1, 0], [5, 1.4, 0], dur, [-5.3, 1.1, 0], 44, { aperture: 0.1, tall: { keep: [g.player, g.actor('morpheus')], swing: 0.9, pull: 2 } });
 const reset = (neo, mor, gap = 2.2) => square(neo, mor, [0, 0, 0], gap, 0);
 const stances = (g, neo, mor) => { neo.pose(clipOr(g, 'stance_wide', 'fight_idle')); mor.pose('fight_idle_b'); };
 const HEAVY = new Set(['kick_side', 'sweep', 'uppercut', 'kick_spin', 'flurry', 'hammer', 'kick_axe', 'charge_punch', 'one_inch', 'ground_pound', 'flying_kick', 'air_spike', 'wall_kick']);
@@ -97,7 +97,7 @@ const floor = (g, a) => { g.sfx('body_fall'); g.fx('dust', { pos: [...a.pos], sc
 // Morpheus turns Neo's charge into a throw.
 async function thrown(g, neo, mor) {
   reset(neo, mor, 3); stances(g, neo, mor);
-  shot(g, [-4.6, 0.9, 0.6], [0, 1.0, 0.6], 2, [-4.2, 1.0, 0.6], 45);
+  shot(g, [-4.6, 0.9, 0.6], [0, 1.0, 0.6], 2, [-4.2, 1.0, 0.6], 45, { tall: { keep: [neo, mor], swing: 0.8, pull: 2 } });
   await neo.run([0, 0, 0.6], { speed: 6 });
   square(mor, neo, [0, 0, 1.0], 0.8, Math.PI); neo.pose(null); mor.pose(null);
   paired(mor, neo, 'throw_hip'); await g.wait(0.75); floor(g, neo);
@@ -222,7 +222,7 @@ function loadScreen(c, w, h, s, g) {
   if (p) { c.save(); p.draw(p.r); c.restore(); }
 }
 // Shots around Neo's jack chair that keep clear of the core.
-const chairCam = (g, neo, dur = 4, k = 0) => { const e = eyeOf(neo); const p = k ? shot(g, neo.at(0.75, 1.55, 0.35), e, dur, neo.at(0.65, 1.5, 0.2), 34) : shot(g, neo.at(1.5, 1.7, 1.5), neo.at(0, 0.95, -0.3), dur, neo.at(1.3, 1.65, 1.3), 42); if (k) aimAt(g, neo); return p; };
+const chairCam = (g, neo, dur = 4, k = 0) => { const e = eyeOf(neo); const p = k ? shot(g, neo.at(0.75, 1.55, 0.35), e, dur, neo.at(0.65, 1.5, 0.2), 34) : shot(g, neo.at(1.5, 1.7, 1.5), neo.at(0, 0.95, -0.3), dur, neo.at(1.3, 1.65, 1.3), 42, { tall: { keep: [neo], pull: 0 } }); if (k) aimAt(g, neo); return p; };
 const opCam = (g, dur = 4) => shot(g, [1.5, 1.75, -6.0], [0, 1.6, -5.6], dur, [1.35, 1.72, -5.95], 36);
 
 export default {
@@ -235,7 +235,7 @@ export default {
       g.music('ship', { level: 0.4 }); black(g); g.fadeIn(1.2);
       await cut(g, async () => {
         // locked wide along the bunk
-        shot(g, [0.9, 1.35, -1.75], [-0.1, 1.15, 1.5], 8, [0.85, 1.35, -1.65], 60);
+        shot(g, [0.9, 1.35, -1.75], [-0.1, 1.15, 1.5], 8, [0.85, 1.35, -1.65], 60, { tall: { pos: [-1.5, 1.75, -1.75], look: [0.5, 1.2, 1.4], fov: 58 } });
         await W(g, 1.2); g.sfx('lock'); await W(g, 0.4); g.sfx('door_open'); neo.look(tank);
         await door.to({ state: 0 }, D(g, 0.8));
         await tank.walk([[0.8, 0, 3], [0.6, 0, 0.5]], { speed: 2 }); tank.turn(neo);
@@ -268,7 +268,7 @@ export default {
         if (g.env.clips?.lie_down_chair) { neo.anim('lie_down_chair', { speed: 1.4 }); await W(g, 1.2); neo.stopAnim(); }
         g.sfx('jack_in'); g.fx('jack_in', { actor: neo, pos: neo.eye, kind: 'chair' }); neo.anim('spasm', { speed: 1.6 }); await W(g, 0.6);
         tank.hold(null); tank.place([0, 0, -5.6, Math.PI]); tank.pose('operate');
-        shot(g, [0.9, 1.5, -5.3], [0, 1.05, -6.3], 1.2, [0.8, 1.45, -5.4], 40); g.sfx('click'); await W(g, 0.8);
+        shot(g, [0.9, 1.5, -5.3], [0, 1.05, -6.3], 1.2, [0.8, 1.45, -5.4], 40, { tall: false }); g.sfx('click'); await W(g, 0.8);
         chairCam(g, neo, 4, 1); await talk(g, 'load.3', { cam: false });
       }, { keepCamera: true });
       const scr = g.screen({ kind: 'upload', paint: loadScreen, block: uploadBlock, i: 0, p: 0, hours: 0, loading: false });
@@ -278,7 +278,7 @@ export default {
         scr.loading = false; g.flash(0.35); g.grade({ code: 0 }); neo.stopAnim(); neo.anim('gasp'); neo.emote('awe'); g.fx('code_burst', { pos: eyeOf(neo), count: 14 }); shake(g, 0.2);
       };
       // frame Neo on the right, clear of the display
-      const side = () => shot(g, neo.at(1.2, 1.7, 0.9), neo.at(0.25, 0.95, -0.95), 0, null, 42);
+      const side = () => shot(g, neo.at(1.2, 1.7, 0.9), neo.at(0.25, 0.95, -0.95), 0, null, 42, { tall: { keep: [neo], pull: 0 } });
       side();
       await g.interact(null, 'Accept the upload');
       await upload(0);
@@ -303,7 +303,7 @@ export default {
       const mor = npc(g, 'morpheus:ship', [-1.2, 0, -5.2, 1.9]);
       await cut(g, async () => {
         await g.fadeOut(0.3); g.fadeIn(0.5);
-        tank.pose(null); tank.turn(-2.4, true); shot(g, [0.9, 1.75, -3.3], [-0.6, 1.55, -5.4], 6, [0.7, 1.72, -3.6], 40);
+        tank.pose(null); tank.turn(-2.4, true); shot(g, [0.9, 1.75, -3.3], [-0.6, 1.55, -5.4], 6, [0.7, 1.72, -3.6], 40, { tall: [tank, mor] });
         await talk(g, 'ten.1', { cam: false, with: 'tank' });
         await talk(g, 'ten.2', { kind: 'close', with: 'morpheus' });
         mor.place(A(g, 'beside0')); mor.turn(neo, true); neo.emote('awe');
@@ -321,7 +321,7 @@ export default {
       black(g, WHITE); g.fadeIn(1);
       await cut(g, async () => {
         // Descend into a two-shot that keeps both fighters large against the hall.
-        shot(g, [-7.2, 2.1, -2.5], [-2.2, 1.05, -1.0], D(g, 5), [-6.0, 1.35, -1.8], 46, { aperture: 0.15 });
+        shot(g, [-7.2, 2.1, -2.5], [-2.2, 1.05, -1.0], D(g, 5), [-6.0, 1.35, -1.8], 46, { aperture: 0.15, tall: { keep: [neo, mor], swing: 0.8, pull: 2 } });
         mor.walk([-1.7, 0, -0.1], { speed: 0.8 }); neo.turn(mor);
         await talk(g, 'rules.1', { cam: false, with: 'neo' });
         mor.turn(neo, true); neo.turn(mor, true);
@@ -332,7 +332,7 @@ export default {
       await cut(g, async () => {
         reset(neo, mor, 2.6);
         await talk(g, 'rules.3', { kind: 'close', with: 'neo' });
-        g.cam.orbit([0, 0, 0], { from: -2.2, to: -1.57, radius: 4, radiusTo: 4.6, height: 1.2, up: 1.15, dur: D(g, 2.6), abs: true, fov: 45 });
+        orbit(g, [0, 0, 0], { from: -2.2, to: g.aspect < 1 ? -2.5 : -1.57, radius: 4, radiusTo: 4.6, height: 1.2, up: 1.15, dur: D(g, 2.6), abs: true, fov: 45, tall: { keep: [neo, mor], swing: 0, pull: 3 } });
         mor.anim('taunt'); neo.anim('come_on'); g.sfx('cloth');
         await W(g, 1.2); stances(g, neo, mor); await W(g, 1);
         await wide(g, D(g, 2.2));
@@ -358,7 +358,7 @@ export default {
         await to(g, 'neb-mess', { fade: 0, in: 0.15, setup: () => {
           ['apoc', 'switch', 'trinity', 'cypher', 'dozer'].forEach((c, i) => sit(g, c + ':ship', 's' + [0, 2, 4, 6, 7][i], 'sit_eat'));
           m = npc(g, 'mouse:ship', 'door'); m.run([3.1, 0, 1.5]);
-          shot(g, [-3.6, 1.7, 1.8], [2, 1.1, 0.5], 4, [-3.3, 1.65, 1.6], 52);
+          shot(g, [-3.6, 1.7, 1.8], [2, 1.1, 0.5], 4, [-3.3, 1.65, 1.6], 52, { tall: { keep: [m], pull: 0 } });
         } });
         await W(g, 0.5); m.turn(-1.9); m.anim('wave');
         for (const a of g.actors.values()) if (a !== m) a.look(m);
@@ -382,7 +382,7 @@ export default {
       await cut(g, async () => {
         // Morpheus comes down from above; Neo rolls clear.
         reset(neo, mor, 4); neo.pose('fight_idle');
-        shot(g, [-6.5, 0.8, -0.5], [0, 2.0, 0], 2.5, [-6.2, 0.9, 0], 55);
+        shot(g, [-6.5, 0.8, -0.5], [0, 2.0, 0], 2.5, [-6.2, 0.9, 0], 55, { tall: { keep: [neo, mor], swing: 0, pull: 3 } });
         mor.anim('jump_kick', { dur: 1.1 }); g.sfx('whoosh_heavy');
         g.after(0.45, () => { neo.pose(null); neo.turn(-Math.PI / 2, true); move(neo, 'dodge_roll', { fallback: 2.5 }); });
         await g.leap(mor, [0, 0, -1.6], 0.9, { arc: 2.0 });
@@ -436,7 +436,7 @@ export default {
         reset(neo, mor, 3.2);
         cover(g, neo, mor, 'close', { dur: 1.6 }); await neo.anim('come_on', { speed: 1.2 });
         mor.pose(clipOr(g, 'stance_crane', 'fight_idle_b')); neo.pose(clipOr(g, 'stance_wide', 'fight_idle'));
-        await shot(g, [-5.5, 1.1, 0], [0, 1.2, 0], D(g, 1.4), [-5, 1.1, 0], 45);
+        await shot(g, [-5.5, 1.1, 0], [0, 1.2, 0], D(g, 1.4), [-5, 1.1, 0], 45, { tall: { keep: [neo, mor], swing: 0, pull: 3 } });
       });
       await lesson(g, mor, { text: 'Press the attack', word: 'Pressure', need: TUNE.lessonPressure, keys: { hits: 1, counter: 3, perfectDodge: 2 }, type: 'master', max: 70, min: 15, taken: 0.8, add: ['sprint'],
         hint: 'Chain {attack} into {heavy}. Counter with {counter}', foe: { block: 0.5, heavies: ['sweep', 'kick_spin', 'jump_kick'] } });

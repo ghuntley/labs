@@ -4,6 +4,14 @@ import * as THREE from '../../../vendor/three.module.min.js';
 
 const cache = new Map();
 export const once = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
+// Shared textures stay cached while any training set is built. When the last one goes their GPU
+// copies are freed; three.js uploads them again if a later set draws them.
+let users = 0;
+export function retain() {
+  users++; let on = true;
+  const free = x => { if (x?.isTexture || x?.isMaterial || x?.isBufferGeometry) x.dispose(); else if (x?.map?.isTexture) { free(x.map); free(x.nrm); } };
+  return () => { if (!on) return; on = false; if (--users === 0) for (const x of cache.values()) free(x); };
+}
 export function rng(s = 1) { return () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 export function canvas(w, h, draw, o = {}) {

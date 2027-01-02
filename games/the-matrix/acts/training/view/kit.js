@@ -24,7 +24,7 @@ export function screenMat(k = 1.3, tint) {
 
 export async function stage(ctx, name, o = {}) {
   const { V, R, root, def, variant, q } = ctx;
-  const fb = isFallback(R);
+  const fb = isFallback(R), letGo = TX.retain();
   const S = { V, R, root, def, variant, q, fb, g: ctx.g, t: 0, lights: [], emis: {}, mats: {}, nodes: {}, ups: [], resets: [], props: {}, own: [], dim: def.env?.dim ?? 1, power: 1 };
   S.ext = {};
   S.ch = () => { const c = peek(S.g); return S.hasExt ? Object.assign(S.mix ||= {}, S.ext, c) : c; };
@@ -88,7 +88,7 @@ export async function stage(ctx, name, o = {}) {
       if (x.shadow && q.shadows) { l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -0.002; l.shadow.normalBias = 0.03; }
     } else {
       const { fixed, force, flicker, ...more } = x;
-      l = R.addLight({ type: x.target ? 'spot' : 'point', pos, color, range, angle: x.angle ?? 0.7, penumbra: 0.6, shadow: false, ...more, intensity: intensity * undim, parent: root });
+      l = R.addLight({ type: x.target ? 'spot' : 'point', pos, color, range, angle: x.angle ?? 0.7, penumbra: 0.6, shadow: false, ...more, intensity: intensity * (x.noDim ? 1 : undim), parent: root });
       if (l?.isObject3D && !l.parent) root.add(l);
     }
     if (!l) return null;
@@ -178,7 +178,7 @@ export async function stage(ctx, name, o = {}) {
   const follow = (rdt, g) => {
     const c = g.cam, s = c.mode === 'shot' && c.s?.subject;
     // Leave the camera alone when a capture lens has taken it away from this shot.
-    const L = s && c.s.from.look, home = L && Math.hypot(c.look[0] - L[0], c.look[1] - L[1], c.look[2] - L[2]) < 0.5;
+    const L = s && c.s.from.look, at = c.reframer?.out && c.pos === c.reframer.out.pos ? c.reframer.raw.look : c.look, home = L && Math.hypot(at[0] - L[0], at[1] - L[1], at[2] - L[2]) < 0.5;
     if (!home || !s.a.visible) { fixFor = null; return; }
     const e = S.bone(s.a, 'head', 0, 0.08, 0.08); if (!e) return;
     want.set(e[0] - s.eye[0], e[1] - s.eye[1], e[2] - s.eye[2]).clampLength(0, 0.7).multiplyScalar(s.k);
@@ -201,7 +201,7 @@ export async function stage(ctx, name, o = {}) {
     update(dt, rdt, g) { S.t += dt; sync(g); const c = held(g) ? last : (last = S.ch()); for (const f of S.ups) f(dt, rdt, g, c); follow(rdt, g); lens(g); },
     resume(g) { S.g = g; gen = g.gen; S.reapply?.(); reset(); last = S.ch(); for (const f of S.ups) f(0, 0, g, last); },
     prop: p => S.makeProp?.(p) || (p.kind === 'none' ? new THREE.Group() : null),
-    dispose() { S.cleanup?.(); for (const d of S.own) d.dispose?.(); },
+    dispose() { S.cleanup?.(); for (const d of S.own) d.dispose?.(); S.own.length = 0; letGo(); },
     ...x,
     // Hook calls arrive before the frame's update, so drop the previous beat's state first.
     hooks: { set(a) { sync(V.g || S.g); if (a) { Object.assign(S.ext, a); S.hasExt = true; } else reset(); }, ...x.hooks },

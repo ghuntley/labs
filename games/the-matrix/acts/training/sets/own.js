@@ -40,7 +40,7 @@ export const own = [
     emitters: [{ fx: 'ash' }, { fx: 'wind_debris', kind: 'grit' }],
     env: { sky: 'storm', fog: { color: '#1a2c34', gain: 0.7, density: 0.0028, falloff: 0.012, height: -60, max: 0.85, sun: 0.1 }, vol: false,
       sun: { dir: [0.35, 0.5, 0.8], color: '#8cc4d8', intensity: 1.6, soft: 1.5 }, ambient: { sky: '#547484', ground: '#1e2226', intensity: 0.65, fill: 0.45 },
-      key: 0.055, ev: [-0.6, 0.7], grade: { strength: 0.4, contrast: 1.18, sat: 0.95, black: 0.02 }, fill: { key: 0.7, rim: 1.3, color: '#c8dcec', rimColor: '#80d0f0' },
+      key: 0.065, ev: [-0.8, 1.0], grade: { strength: 0.5, contrast: 1.08, sat: 0.95 }, fill: { key: 0.7, rim: 1.3, color: '#c8dcec', rimColor: '#80d0f0' },
       lightning: 0, wind: [3, 0, 1], giBox: [-24, -4, -18, 24, 14, 18] } }),
 
   def('tr-fields', { look: 'wasteland', ambience: 'pod_field', floorMat: 'dirt', bounds: [-400, -10, -400, 400, 300, 400],
@@ -49,7 +49,7 @@ export const own = [
     emitters: [{ fx: 'ash' }],
     env: { sky: 'storm', fog: { color: '#1e3038', gain: 0.8, density: 0.014, falloff: 0.06, height: 0, start: 6, max: 0.95, sun: 0.1 }, vol: false,
       sun: { dir: [-0.4, 0.55, 0.75], color: '#90c0d8', intensity: 1.5, shadow: false }, ambient: { sky: '#4c6878', ground: '#2a1a18', intensity: 0.6 },
-      key: 0.05, ev: [-0.6, 0.6], grade: { strength: 0.35, contrast: 1.14, sat: 0.9, warm: 0.0, black: 0.02 }, lightning: 0, gi: false } }),
+      key: 0.06, ev: [-0.8, 1.0], grade: { strength: 0.45, contrast: 1.06, sat: 0.9, warm: 0.0 }, lightning: 0, gi: false } }),
 
   // Jump program. Near roof at y = 0 (z -30..0), far roof from z = 40, street at y = -120.
   def('tr-jump', { look: 'rooftop', ambience: 'wind_high', floor: -120, floorMat: 'concrete', killY: -200, bounds: [-500, -130, -500, 500, 300, 500],
@@ -67,14 +67,14 @@ export const own = [
     anchors: { start: [0, 0, -50, S], guide: [0.8, 0, -47, S], meet: [0, 0, 20, S], meet_m: [1, 0, 22.5, N] },
     env: { sky: { type: 'overcast', zenith: '#8aa0a4', horizon: '#c8d2cc', gain: 1.0, clouds: 0.6, cloudDark: 0.6 },
       sun: { dir: [-0.28, 0.85, 0.45], color: '#f4f4f0', intensity: 3.4, soft: 1.6 }, ambient: { sky: '#b8ccd4', ground: '#6a6a6c', intensity: 0.95, fill: 0.4 },
-      fog: { color: '#a8b8b8', density: 0.0022, start: 25, falloff: 0.01, max: 0.6, sun: 0.1 }, key: 0.19, ev: [-0.4, 1.1],
-      grade: { strength: 0.45, contrast: 1.16, sat: 0.95, teal: 0.6, skin: 0.6, black: 0.025, balance: [0.97, 1.02, 1.04] }, fill: { key: 0.55, rim: 0.7, color: '#f4f8f8', rimColor: '#d8f0f0' },
+      fog: { color: '#a8b8b8', density: 0.0022, start: 25, falloff: 0.01, max: 0.6, sun: 0.1 }, key: 0.15, ev: [-0.8, 1.2],
+      grade: { strength: 0.6, contrast: 1.08, sat: 0.9, teal: 0.6, skin: 0.6, balance: [0.96, 1.03, 1.0] }, fill: { key: 0.55, rim: 0.7, color: '#f4f8f8', rimColor: '#d8f0f0' },
       giBox: [-20, -1, -60, 14, 15, 40], shadowRange: 60 } }),
 
   def('tr-restaurant', { look: 'warm-interior', ambience: 'restaurant', floorMat: 'carpet', bounds: [-14, -2, -14, 14, 8, 14],
     colliders: [...room(-10, -9, 10, 9, 5, { mat: 'wood' }), pillar(0, 0, 0.65, 0.76)],
     anchors: { start: [0, 0, -1.05, S], cypher: [0, 0, -1.05, S], smith: [0, 0, 1.05, N], harp: [-6.75, 0, 5.95, 0.75], d1: [4.5, 0, 3, -1.2], d2: [4.5, 0, -4, -2], d3: [-4.5, 0, -3.5, 1.8], d4: [-5, 0, 0.5, 1.5], d5: [5.5, 0, 6.5, -0.6] },
-    env: { interior: true, ambient: { sky: '#6a8a78', ground: '#3a2a1c', intensity: 0.3 }, grade: { balance: [0.96, 1.04, 0.96], teal: 0.4 } } }),
+    env: { interior: true, ambient: { sky: '#6a8a78', ground: '#3a2a1c', intensity: 0.45 }, key: 0.075, grade: { balance: [0.96, 1.04, 0.96], teal: 0.4 } } }),
 
   // Mess hall, 9.6 x 7.2 m. Table runs along X at the origin, top at 0.76. Galley on -Z, hatch on +X.
   def('neb-mess', { look: 'real-world', ambience: 'ship', floorMat: 'metal', bounds: [-6, -2, -5, 6, 5, 5],
@@ -87,5 +87,5 @@ export const own = [
     props: { bowl: { kind: 'bowl', pos: [-0.5, 0.76, 0.38], size: [0.2, 0.08, 0.2] } },
     emitters: [{ fx: 'steam', pos: [-1.5, 1.45, -3.2], scale: 0.4, opacity: 0.3 }, { fx: 'dust_motes', pos: [0, 1.5, 0], size: [7, 2.5, 5], count: 100 }],
     env: { interior: true, ambient: { sky: '#80b0c0', ground: '#3a4448', intensity: 0.6, fill: 0.6 }, fog: { color: '#18303a', density: 0.008 }, vol: { density: 0.012, ambient: 0.15, lights: 0.8 },
-      key: 0.13, ev: [-0.5, 1.5], grade: { strength: 0.55, balance: [0.9, 1.02, 1.08], contrast: 1.1, sat: 0.9, skin: 0.6 }, fill: { key: 0.6, rim: 0.9, color: '#e0f0f8', rimColor: '#90d0f0' }, vignette: 0.35, bloom: 0.08 } }),
+      key: 0.1, ev: [-0.8, 1.5], grade: { strength: 0.6, balance: [0.9, 1.02, 1.08], contrast: 1.06, sat: 0.9, skin: 0.6 }, fill: { key: 0.45, rim: 0.9, color: '#e0f0f8', rimColor: '#90d0f0' }, vignette: 0.35, bloom: 0.08 } }),
 ];

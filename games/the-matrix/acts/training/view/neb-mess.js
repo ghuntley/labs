@@ -28,8 +28,8 @@ export async function build(ctx) {
   // Cool key over the table, warm practicals in the galley and by the hatch.
   S.light([-1.2, 2.35, 0], 0xc8ecff, 14, 9, { target: [-1.2, 0, 0], angle: 1.25, penumbra: 0.8, shadow: true, beam: false });
   S.light([1.2, 2.35, 0], 0xc8ecff, 14, 9, { target: [1.2, 0, 0], angle: 1.25, penumbra: 0.8, beam: false });
-  S.light([0, 1.9, 2.3], 0xa8d8f0, 7, 7);
-  S.light([0, 1.9, -2.0], 0xa8d8f0, 6, 7);
+  S.light([0, 1.9, 2.3], 0xa8d8f0, 4, 7);
+  S.light([0, 1.9, -2.0], 0xa8d8f0, 3.5, 7);
   S.light([-1.5, 2.0, -3.0], 0xffd8a8, 7, 6);
   S.light([0.6, 1.45, -3.2], 0xffd8a8, 3, 4);
   S.light([3.6, 2.6, 0.5], 0xc0e4ff, 7, 7);

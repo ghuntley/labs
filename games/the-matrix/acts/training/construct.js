@@ -1,6 +1,6 @@
 import lines from './lines/construct.js';
 import { fieldPath } from './sets/own.js';
-import { TUNE, ch, ramp, A, W, D, WHITE, npc, hero, posed, seat, stand, sit, shot, cut, talk, cover, topics, reply, chatter, finish, heard, aside, explore, go, use, to, black, shake, crew, blur } from './lib.js';
+import { TUNE, ch, ramp, A, W, D, WHITE, npc, hero, posed, seat, stand, sit, shot, cut, talk, cover, topics, reply, chatter, finish, heard, aside, explore, go, use, to, black, shake, crew, blur, orbit } from './lib.js';
 import { struggle, glide, lookAround, balance } from './play.js';
 
 const NEO = 'neo:black', MOR = 'morpheus:suit';
@@ -17,7 +17,7 @@ export default {
         neo.anim('look_around');
         await g.cam.orbit(neo, { from: 0.3, to: 2.6, radius: 1.6, radiusTo: 4, height: 1.6, up: 1.4, dur: D(g, 4), fov: 45 });
         mor.walk([0.5, 0, 6, Math.PI]);
-        shot(g, [-0.8, 1.7, -6], [0, 1.5, 10], 6, [-0.6, 1.7, -5.5], 35);
+        shot(g, [-0.8, 1.7, -6], [0, 1.5, 10], 6, [-0.6, 1.7, -5.5], 35, { tall: { pos: [-0.9, 2.0, -8.2], look: [-0.3, 1.3, 6], fov: 42 } });
         await talk(g, 'void.1', { cam: false });
       });
       const c = chatter(g, 'void.2');
@@ -30,7 +30,7 @@ export default {
       const neo = hero(g, NEO, [-2.5, 0, -2.5, 0.6]); const mor = npc(g, MOR, [2.4, 0, -0.6, -1.2]);
       ch(g, { appear: 0 });
       await cut(g, async () => {
-        shot(g, [-4, 1.6, 5], [0, 0.8, 0.8], 3, [-3.5, 1.5, 4.5], 45);
+        shot(g, [-4, 1.6, 5], [0, 0.8, 0.8], 3, [-3.5, 1.5, 4.5], 45, { tall: { pos: [-4.6, 2.4, 2.6], look: [0.3, 0.9, 0.6], fov: 52 } });
         g.sfx('code');
         // A brief fall of code over each piece. No burst light: in the white void it floods every face green.
         const rain = [[-1.1, 0], [1.1, 0], [0, 3]].map(([x, z]) => g.emit('code_rain', { pos: [x, 0.9, z], size: [1.1, 1.8, 1.1], columns: 30, cell: 0.06, fade: 0.4 }));
@@ -43,7 +43,7 @@ export default {
       await use(g, [-1.1, 0, 0.9], 'Sit down', 'Take a seat');
       g.control('none'); seat(neo, A(g, 'chair_a')); seat(mor, A(g, 'chair_b'), 'sit_talk'); mor.hold('remote');
       const tv = g.prop('tv');
-      shot(g, [0, 1.5, -2.6], [0, 0.9, 3], 0, null, 45);
+      shot(g, [0, 1.5, -2.6], [0, 0.9, 3], 0, null, 45, { tall: { pos: [0, 2.6, -4.6], look: [0, 0.8, 2.2], fov: 50 } });
       await g.interact(null, 'Watch the screen');
       await cut(g, async () => {
         g.sfx('click'); tv.set({ state: 1 });
@@ -64,7 +64,7 @@ export default {
         g.after(0.8, () => bolt(g, -80));
         await shot(g, [-6, 26, -10], [10, 40, 300], D(g, 3.2), { pos: [-3, 12, -8], look: [10, 30, 300] }, 55, { aperture: 0 });
         // Crane down out of the sky onto the two chairs.
-        g.cam.orbit([0, 0, 0.2], { from: 1.2, to: 0.15, radius: 7, radiusTo: 4.8, height: 9, heightTo: 2.8, up: 0.7, dur: D(g, 5), abs: true, fov: 45, aperture: 0.1 });
+        orbit(g, [0, 0, 0.2], { from: 1.2, to: 0.15, radius: 7, radiusTo: 4.8, height: 9, heightTo: 2.8, up: 0.7, dur: D(g, 5), abs: true, fov: 45, aperture: 0.1, tall: { keep: [neo, mor], swing: 0, pull: 3 } });
         await W(g, 1); await talk(g, 'desert.1', { cam: false }); await W(g, 1.2);
       }, { keepCamera: true });
       await g.interact(null, 'Stand up');
@@ -89,7 +89,7 @@ export default {
       await cut(g, async () => {
         await talk(g, 'sun.2', { kind: 'low', with: 'neo' });
         const e = mor.eye; bolt(g, 0);
-        await shot(g, mor.at(0, 1.75, 1.0), e, D(g, 1.5), mor.at(0.03, 1.75, 0.25), 30);
+        await shot(g, mor.at(0, 1.75, 1.0), e, D(g, 1.5), mor.at(0.03, 1.75, 0.25), 30, { tall: false });
         g.flash(1); await g.fadeOut(0.3, WHITE);
       }, { keepCamera: true });
     } },
@@ -121,10 +121,11 @@ export default {
         await shot(g, [0, 0.86, 2.4], [0, 0.86, 3], D(g, 1.5), [0, 1.2, 0.6], 40);
         g.sfx('click'); tv.set({ state: 0 });
         await talk(g, 'control.1', { kind: 'medium', with: 'neo' });
-        mor.hold('battery'); mor.anim('give', { hold: true });
-        shot(g, mor.at(0.5, 1.45, 1.9), mor.at(0.05, 1.4, 0.2), 6, mor.at(0.4, 1.45, 1.5), 38);
+        // Hold the cell up beside his face, where the lens can find it.
+        mor.hold('battery'); mor.ik = { handR: mor.at(0.26, 1.42, 0.45) };
+        shot(g, mor.at(0.42, 1.58, 1.45), mor.at(0.1, 1.55, 0.25), 6, mor.at(0.36, 1.57, 1.2), 34, { tall: false });
         await talk(g, 'control.2', { cam: false });
-        mor.stopAnim();
+        mor.ik = {};
       }, { keepCamera: true });
       cover(g, neo, mor, 'close');
       await reply(g, [['deny.1', ['deny.2']]], { keepCamera: true, kind: 'close' });
@@ -141,7 +142,7 @@ export default {
       const neo = posed(g, 'neo:ship', 'chair0', 'lie_chair'); neo.emote('fear');
       const C = crew(g, [['trinity', 'beside0'], ['dozer', 'head0'], ['cypher', [4.5, 0, 5.5, -2.4]], ['morpheus', [0.2, 0, 6.2, 2.6]]]);
       g.music('dread', { level: 0.8 }); g.cam.handheld = 1.5;
-      shot(g, neo.at(0.3, 1.9, 1.3), neo.at(0, 0.95, -0.5), 0, null, 48);
+      shot(g, neo.at(0.3, 1.9, 1.3), neo.at(0, 0.95, -0.5), 0, null, 48, { tall: { keep: [neo], pull: 0 } });
       g.say('panic.1', { wait: false });
       await g.qte({ kind: 'mash', label: 'Rip the cable free', count: 8 });
       await heard(g); await g.say('panic.2'); g.sfx('jack_out');
@@ -163,7 +164,7 @@ export default {
       const neo = posed(g, 'neo:ship', 'bed_edge', 'sit_slump', { seat: 0.5 });
       const mor = sit(g, 'morpheus:ship', 'chair', 'sit'); mor.turn(neo, true);
       g.music('sorrow', { level: 0.4 }); black(g); g.fadeIn(2);
-      shot(g, [0.6, 1.5, 1.7], [-0.2, 1, -0.7], 6, [0.5, 1.4, 1.4], 55);
+      shot(g, [0.6, 1.5, 1.7], [-0.2, 1, -0.7], 6, [0.5, 1.4, 1.4], 55, { tall: { keep: [neo, mor], swing: 0.7, widen: 1.3 } });
       await W(g, 1.5);
       await cut(g, () => talk(g, 'back', { cam: false }), { keepCamera: true });
       neo.pose('sit');

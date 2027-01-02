@@ -1,5 +1,5 @@
 // Plays the dojo lessons with simulated players of different skill and reports how long each takes.
-//   node tests/the-matrix/training/spar.mjs [bot|novice|masher|idle] [difficulty]
+//   node tests/the-matrix/training/spar.mjs [bot|novice|masher|idle] [difficulty] [touch]
 import { Game, flush } from '../../../games/the-matrix/core/game.js';
 import { makeEnv } from '../../../games/the-matrix/core/headless.js';
 import { loadChapter } from '../../../games/the-matrix/core/registry.js';
@@ -23,10 +23,11 @@ export function human(kind, seed = 1) {
   };
 }
 
-export async function spar(kind = 'bot', difficulty = 1, seed = 1) {
+export async function spar(kind = 'bot', difficulty = 1, seed = 1, device = 'keys') {
   const ch = await loadChapter('dojo'), g = new Game(makeEnv(), { headless: true, quiet: true, auto: true, autoSkip: true, difficulty, seed });
   const out = [], drive = human(kind, seed), dt = 1 / 30;
   g.tap = e => { if (e.type === 'fightEnd') out.push({ text: e.enc.spec.text, sec: +e.t.toFixed(1), meter: g.ui.meter?.label, done: (g.ui.meter?.v ?? 0) >= 1, taken: Math.round(e.taken) }); };
+  g.input.device = device; g.input.assist = device !== 'keys';
   await g.start(ch, ch.beats.findIndex(b => b.id === 'strike'));
   while (g.state === 'play' && g.beat < 7 && g.realTime < 900) {
     if (kind !== 'bot') { g.auto = !g.combat.enc; if (!g.auto) drive(g, dt); }
@@ -35,4 +36,4 @@ export async function spar(kind = 'bot', difficulty = 1, seed = 1) {
   if (g.error) throw g.error;
   return out;
 }
-if (process.argv[1] === import.meta.filename) console.table(await spar(process.argv[2] || 'bot', +(process.argv[3] ?? 1)));
+if (process.argv[1] === import.meta.filename) console.table(await spar(process.argv[2] || 'bot', +(process.argv[3] ?? 1), 1, process.argv[4] || 'keys'));

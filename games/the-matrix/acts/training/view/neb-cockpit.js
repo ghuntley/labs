@@ -12,9 +12,9 @@ export async function build(ctx) {
   S.light([0, 2.2, -1.3], alarm ? 0xff4030 : 0xa8c8ff, 5, 6);
   const out = v === 'dark' && !S.fb ? 0.6 : 1;
   // With the power cut, cold light spills in through the glass and the EMP switch glows red.
-  const spill = S.light([0, 1.9, 1.5], 0x6aa8e8, 7, 6, { fixed: true, noDim: true, volumetric: 0.3 });
-  const ember = S.light([0.1, 1.0, 1.2], 0xff3020, 2.5, 3.5, { fixed: true, noDim: true });
-  const back = S.light([0, 2.1, -2.0], 0x5080c0, 2.5, 5, { fixed: true, noDim: true, only: 'chars' });
+  const spill = S.light([0, 1.9, 1.5], 0x6aa8e8, 9, 6, { fixed: true, noDim: true, volumetric: 0.3 });
+  const ember = S.light([0.1, 1.0, 1.2], 0xff3020, 1.2, 2.5, { fixed: true, noDim: true });
+  const back = S.light([0, 2.1, -2.0], 0x5080c0, 4, 5, { fixed: true, noDim: true, only: 'chars' });
   S.light([0, 6, 30], 0x6aa0c8, 400 * out, 120, { fixed: true });
   S.light([0, 10, 110], 0x5a90b8, 600 * out, 140, { fixed: true });
   const vista = S.node('vista');
@@ -30,7 +30,7 @@ export async function build(ctx) {
   const em = S.sprite([0.1, 0.8, 1.3], 0xff2010, 0.3, 0);
   if (S.emis.red) S.emis.red.userData.fixed = true;
   // Lights that follow whatever passes outside the glass (channel `track`).
-  const trk = S.light([0, 8, 20], 0xff5040, 90, 30, { fixed: true, force: true, noDim: true }), rim = S.light([0, 8, 20], 0x80b0e0, 260, 40, { fixed: true, force: true, noDim: true });
+  const trk = S.light([0, 8, 20], 0xff5040, 300, 30, { fixed: true, force: true, noDim: true }), rim = S.light([0, 8, 20], 0x80b0e0, 860, 40, { fixed: true, force: true, noDim: true });
   const halo = S.sprite([0, 0, 0], 0xff3020, 9, 0);
   let cur = base;
   S.onReset(() => { cur = base; S.setPower(cur); trk?.move(0, 8, 20); rim?.move(0, 8, 20); });

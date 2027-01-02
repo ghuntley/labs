@@ -1,6 +1,7 @@
 // Pure helpers shared by the training chapters and their views.
 import { TUNE } from './tuning.js';
 import OCC from './sets/occluders.js';
+import { watch, narrowness } from './framing.js';
 import { clamp, lerp, damp, dist2, local, mix3, yawTo, wrap, sub, norm, madd } from '../../core/util.js';
 export { TUNE, clamp, lerp, damp, dist2, local, mix3, yawTo, wrap };
 
@@ -25,8 +26,8 @@ export const shake = (g, v) => { if (TUNE.on.shake) g.shake(v); };
 export const blur = v => clamp(v, 0, 1) * TUNE.blurMax;
 
 // ---------------------------------------------------------------- actors
-export function npc(g, c, at, o = {}) { const id = o.id || c.split(':')[0]; return g.spawn(id, c, typeof at === 'string' ? A(g, at) : at, o); }
-export function hero(g, c, at, o = {}) { return g.hero(c, typeof at === 'string' ? A(g, at) : at, o); }
+export function npc(g, c, at, o = {}) { reframeFor(g); const id = o.id || c.split(':')[0]; return g.spawn(id, c, typeof at === 'string' ? A(g, at) : at, o); }
+export function hero(g, c, at, o = {}) { reframeFor(g); return g.hero(c, typeof at === 'string' ? A(g, at) : at, o); }
 export function posed(g, c, at, pose, o = {}) { const a = hero(g, c, at, { ...o, control: 'none' }); seat(a, typeof at === 'string' ? A(g, at) : at, pose, o.seat); return a; }
 export function seat(a, at, pose = 'sit', h) { a.stopAnim(); a.place(at); a.mode = 'fixed'; a.solid = false; a.pose(pose); if (h !== undefined) a.data.seat = h; return a; }
 export const sit = (g, c, at, pose = 'sit', o = {}) => seat(npc(g, c, at, o), typeof at === 'string' ? A(g, at) : at, pose, o.seat);
@@ -36,7 +37,10 @@ export function face(a, b) { a.turn(b, true); b.turn(a, true); }
 export function crew(g, list) { const o = {}; for (const [c, at, pose] of list) { const a = npc(g, c.includes(':') ? c : c + ':ship', at, pose ? { base: pose } : {}); o[a.id] = a; } return o; }
 
 // ---------------------------------------------------------------- camera
-export const shot = (g, pos, look, dur = 0, to, fov = 40, o = {}) => g.cam.shot({ pos, look, dur, fov, to: to && (Array.isArray(to) ? { pos: to } : to), ...o });
+export const shot = (g, pos, look, dur = 0, to, fov = 40, o = {}) => { const { tall, ...rest } = o; const p = g.cam.shot({ pos, look, dur, fov, to: to && (Array.isArray(to) ? { pos: to } : to), ...rest }); if (tall !== undefined) hold(g, tall); return p; };
+// Say what the current shot must keep in frame on a portrait screen (see framing.js).
+export function hold(g, tall) { const t = Array.isArray(tall) ? { keep: tall } : tall; if (g.cam.mode === 'custom' && g.cam.custom) g.cam.custom.tall = t; else if (g.cam.s) g.cam.s.tall = t; }
+export const orbit = (g, at, o) => { const { tall, ...rest } = o; const p = g.cam.orbit(at, rest); if (tall !== undefined) hold(g, tall); return p; };
 // Shot in an actor's frame: [right, up, fwd].
 export const rshot = (g, a, p, l, dur = 0, to, fov = 40, o = {}) => shot(g, a.at(...p), Array.isArray(l) ? a.at(...l) : l, dur, to && a.at(...to), fov, o);
 export const cut = (g, fn, o) => g.scene(fn, o);
@@ -126,12 +130,29 @@ export function frameFor(g, a, other, kind = 'close', o = {}) {
   }
   return best;
 }
+// What the portrait reframer needs to know about bodies and rooms.
+// Only chapters that spawn through these helpers are reframed.
+const reframeFor = g => { g.reframed = g.chapter; watch(g, framingEnv(g), g => g.reframed === g.chapter); };
+export const framingEnv = g => ({ eyeOf, blocked: (pos, look, skip) => blocked(g, pos, look, skip),
+  room(from, to, skip = 0.1) { const d = sub(to, from), l = Math.hypot(...d); if (l < 1e-3) return l; const hit = g.world.raycast(from, norm(d), l + 0.1, 'cam'); return Math.min(hit ? hit.t - 0.15 : l, clearRun(g, from, to, skip)); } });
+// A two-shot for upright screens: from behind the listener's shoulder, so both stack in depth.
+function deepTwo(g, a, other) {
+  if (isLying(a) || isLying(other) || narrowness(g.aspect || 16 / 9) <= 0) return { keep: [a, other] };
+  const eye = eyeOf(a), oe = eyeOf(other), y2 = yawTo(oe, eye), side = -Math.sign(wrap(yawTo(oe, g.cam.pos) - y2 - Math.PI)) || 1;
+  const look = mix3(eye, oe, 0.3); look[1] -= 0.25;
+  let best = null;
+  for (const s of [side, -side]) for (const [r, b] of [[0.75, 1.5], [0.6, 1.1], [0.9, 1.9]]) {
+    const f = fit(g, local(oe, y2, r * s, 0.25, -b), look, 44, 0.3); f.cost += blocked(g, f.pos, eye, [a, other]) + (s === side ? 0 : 0.5);
+    if (!best || f.cost < best.cost) best = f;
+  }
+  return best.cost > 1.5 ? { keep: [a], pull: 0 } : { pos: best.pos, look, fov: best.fov };
+}
 export function cover(g, a, other, kind = 'close', o = {}) {
   const { pos, look, fov, two, cost } = frameFor(g, a, other, kind, o), side = o.side ?? 1;
   const roll = o.roll ?? (o.cant ? o.cant * side : 0);
   const p = g.cam.shot({ pos, look, fov, roll, dur: o.dur || 4, linear: true, aperture: o.aperture ?? 0.6, to: { pos: mix3(pos, look, o.push ?? 0.07) } });
   if (g.cam.s) g.cam.s.cost = cost;
-  if (!two) aimAt(g, a);
+  if (!two) aimAt(g, a); else hold(g, deepTwo(g, a, other));
   return p;
 }
 // Tell the view which head this shot frames, so it can follow the posed body (see view/kit.js).

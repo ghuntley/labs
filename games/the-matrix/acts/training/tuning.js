@@ -1,6 +1,6 @@
 // Feel tuning for the training act's bespoke mechanics. Units are in the names.
 export const TUNE = {
-  on: { assist: true, buffer: true, lateHint: true, teachSlow: true, shake: true },
+  on: { reframe: true, assist: true, buffer: true, lateHint: true, teachSlow: true, shake: true },
   // forgiveness
   inputBufferSec: 0.15,
   assistPerMiss: 0.15,        // windows widen by this fraction after each miss
@@ -15,6 +15,11 @@ export const TUNE = {
   blurMax: 0.3,               // post blur that reads as fully out of focus
   tightCam: { dist: 2.3, shoulder: 0.35, height: 1.5 },
   deckCam: { dist: 2.8, shoulder: 0.4 },
+  // portrait reframing (framing.js)
+  tallFrom: 1.2, tallFull: 0.75,   // aspect ratios over which reframing fades in
+  tallBodyM: 0.3, tallFill: 0.85, // half width kept around a head, share of the frame used
+  tallWiden: 1.25, tallMaxFov: 92, tallPullM: 3, tallSwingRad: 1.0, tallFollowK: 3,
+  tallClose: 0.85, tallDrop: 0.3,  // close coverage: lens scale and how far above centre the eyes sit
   lensClearM: 0.6,            // figures nearer the follow camera than this are not drawn
   // struggle (membrane, cables)
   struggleLead: 0.5,          // how far the ring may fill ahead of a line spoken over it

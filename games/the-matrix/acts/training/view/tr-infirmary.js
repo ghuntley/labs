@@ -8,6 +8,7 @@ export async function build(ctx) {
   S.light([-3, 1.8, 0], 0x50b0ff, 5, 6);
   S.light([10, 3.8, 1.5], 0x90c8d8, 22, 10, { target: [10, 0, 0], angle: 0.9 });
   S.light([12, 2, -2.5], 0xffb080, 5, 7);
+  S.light([12.5, 2.6, 2.5], 0xa8d0e0, 6, 8, { only: 'chars' });
   const gl = [-1, -0.3, 0.4, 1.1].map(z => S.sprite([0, 2.8, z], 0xcfe4ff, 2.2, 0.2));
   S.shaft([10, 4.5, 0], [10, 0, 0], 1.5, 4, 0x90c8d8, 0.08);
   S.blob([0, 0, 0], 1.8, 3, 0.7);
@@ -16,7 +17,7 @@ export async function build(ctx) {
   S.on((dt, rdt, g, c) => {
     needles.visible = (c.needles || 0) > 0.05; needles.scale.set(1, 1, Math.max(0.01, c.needles || 0));
     S.glow('needle', 0.3 + (c.charge || 0) * (1 + Math.sin(S.t * 20) * 0.3));
-    har.visible = !!c.winch; har.position.set(10, c.winchY ?? 3.8, 0);
+    har.visible = !!c.winch; har.position.set(10, c.winchY ?? 4.5, 0.22);
     const d = c.days ? 0.7 + 0.15 * c.days : 1; key?.set(d); for (const s of gl) s.material.opacity = 0.2 * d;
   });
   return S.done();

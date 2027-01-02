@@ -1,5 +1,5 @@
 import lines from './lines/sentinel.js';
-import { ch, ramp, W, D, TUNE, npc, posed, sit, shot, cut, talk, topics, reply, to, shake, clamp, damp, lerp, mix3, diff, eyeOf, aimAt, heard } from './lib.js';
+import { ch, ramp, W, D, TUNE, npc, posed, sit, shot, cut, talk, topics, reply, to, shake, clamp, damp, lerp, mix3, diff, eyeOf, aimAt, heard, hold } from './lib.js';
 import { act, held, keyName, steerName, steerAxis, balance, timing, GREEN, AMBER } from './play.js';
 
 const model = (g, n) => (g.env.models?.[n] ? n : 'tr_' + n);
@@ -29,8 +29,8 @@ function cabin(g, a, other, kind = 'close', o = {}) {
   aimAt(g, a); return p;
 }
 const CAB = { frame: cabin, keepCamera: true };
-const front = (g, dur = 5) => shot(g, [0, 1.75, 1.75], [0, 1.35, -0.8], dur, [0, 1.7, 1.6], 62);
-const rear = (g, dur = 5) => shot(g, [0.1, 2.05, -2.3], [0, 1.3, 2], dur, [0.1, 2.0, -2.0], 65);
+const front = (g, dur = 5) => shot(g, [0, 1.75, 1.75], [0, 1.35, -0.8], dur, [0, 1.7, 1.6], 62, { tall: { pos: [0.2, 1.95, 1.25], look: [0.1, 1.45, -0.8], fov: 60 } });
+const rear = (g, dur = 5) => shot(g, [0.1, 2.05, -2.3], [0, 1.3, 2], dur, [0.1, 2.0, -2.0], 65, { tall: false });
 
 export default {
   id: 'sentinel', lines, sets: ['sewer', 'neb-cockpit'], cast: ['neo:ship', 'dozer:ship', 'trinity:ship', 'morpheus:ship', 'tank:ship'],
@@ -45,7 +45,7 @@ export default {
         await to(g, 'neb-cockpit', { fade: 0, in: 0.2, setup: () => { cockpit(g); rear(g, 6); ch(g, { contact: 0.2 }); } });
         await talk(g, ['warn.1', 'warn.2'], { frame: cabin, kinds: ['close', 'medium'] });
       }, { keepCamera: true });
-      shot(g, [0, 1.75, 0.7], [0, 1.3, 1.5], 0, null, 45);
+      shot(g, [0, 1.75, 0.7], [0, 1.3, 1.5], 0, null, 45, { tall: false });
       await g.interact(null, 'Study the hologram');
       g.sfx('beep'); g.sfx('alarm', { vol: 0.4 }); ramp(g, 'contact', 0.2, 0.6, 6);
       await cut(g, () => talk(g, 'warn.3', { frame: cabin, kind: 'close' }), { keepCamera: true });
@@ -57,6 +57,7 @@ export default {
       ghost(g); const s = ship(g); s.pos = [14, 14, -20]; s.data.power = 1; s.data.hover = 1;
       g.music('tension', { level: 0.6 });
       g.cam.drive((c, dt) => { const want = [s.pos[0] * 0.7 + 14, Math.min(40, s.pos[1] + 18), s.pos[2] - 42]; c.pos = want; c.look = [s.pos[0] * 0.6, -12, s.pos[2] * 0.6 + 5]; c.fov = 55; });
+      hold(g, { keep: [{ at: () => s.pos, r: 9 }, { at: [0, -18, 0], r: 7 }], pull: 30, swing: 0 });
       const R = TUNE.landRadiusM * diff(g);
       g.addProp('pad', { kind: 'pad', model: 'tr_pad', pos: [0, -18, 0], size: [R * 2, 1, R * 2], data: { r: R } });
       // Bring the ship down onto the marked shelf against a cross-current.
@@ -92,7 +93,7 @@ export default {
         await to(g, 'neb-cockpit', { fade: 0, in: 0.2, setup: () => { cockpit(g); front(g, 5); } });
         await talk(g, 'emp.1', { frame: cabin, kind: 'close' });
       }, { keepCamera: true });
-      shot(g, [0, 1.5, -0.2], [0, 2.2, 0.9], 0, null, 55);
+      shot(g, [0, 1.5, -0.2], [0, 2.2, 0.9], 0, null, 55, { tall: false });
       await timing(g, { n: 3, title: 'Cut the power buses in order', label: 'Breaker', sweep: 1.3, window: 0.26, onHit: k => { g.sfx('lever'); ch(g, { power: 1 - k * 0.3 }); if (k === 1) g.say('emp.2', { wait: false }); } });
       ch(g, { power: 0.1 }); g.music('none'); g.ambience('hum'); await W(g, 0.8); await heard(g);
     } },
@@ -100,9 +101,9 @@ export default {
     { id: 'silent', title: 'Silent running', film: [3609, 3642], set: 'neb-cockpit', stage: { variant: 'dark', ambience: 'hum' }, async run(g) {
       const C = cockpit(g); ch(g, { emp: 1 }); g.music('stealth', { level: 0.3 });
       for (const a of Object.values(C)) a.emote('focus', 0.6);
-      await cut(g, async () => { shot(g, [0.4, 1.2, 0.9], [0.1, 0.78, 1.3], 2, [0.35, 1.1, 1.0], 35); g.sfx('click'); await W(g, 1); await talk(g, 'emp.3', { frame: cabin, kind: 'close' }); }, { keepCamera: true });
+      await cut(g, async () => { shot(g, [0.4, 1.2, 0.9], [0.1, 0.78, 1.3], 2, [0.35, 1.1, 1.0], 35, { tall: false }); g.sfx('click'); await W(g, 1); await talk(g, 'emp.3', { frame: cabin, kind: 'close' }); }, { keepCamera: true });
       await topics(g, [{ line: 'what.1', then: ['what.2', 'what.3'] }, { line: 'where.1', then: ['where.2', 'where.3', 'where.4'] }], { ...CAB, prompt: 'Whisper', kinds: ['close'] });
-      await cut(g, async () => { await talk(g, 'quiet.1', { frame: cabin, kind: 'close' }); shot(g, [0, 1.6, 0.5], [0, 4, 40], 3, [0, 1.6, 1.0], 50); g.sfx('sentinel', { vol: 0.5 }); await W(g, 2); }, { keepCamera: true });
+      await cut(g, async () => { await talk(g, 'quiet.1', { frame: cabin, kind: 'close' }); shot(g, [0, 1.6, 0.5], [0, 4, 40], 3, [0, 1.6, 1.0], 50, { tall: false }); g.sfx('sentinel', { vol: 0.5 }); await W(g, 2); }, { keepCamera: true });
     } },
 
     { id: 'pass', title: 'Search and destroy', film: [3642, 3668], set: 'neb-cockpit', stage: { variant: 'dark', ambience: 'hum' }, async run(g) {

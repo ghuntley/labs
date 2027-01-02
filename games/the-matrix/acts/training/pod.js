@@ -1,6 +1,6 @@
 import lines from './lines/pod.js';
 import { pipePath } from './sets/own.js';
-import { ch, ramp, A, W, D, TUNE, npc, posed, shot, rshot, cut, talk, cover, to, black, shake, clamp, lerp, damp, mix3, blur, clipOr, heard } from './lib.js';
+import { ch, ramp, A, W, D, TUNE, npc, posed, shot, rshot, cut, talk, cover, to, black, shake, clamp, lerp, damp, mix3, blur, clipOr, heard, hold } from './lib.js';
 import { struggle, lookAround, glide, act, hit, held, keyName, timing, RED } from './play.js';
 
 // The line a body takes down the waste pipe, just above the torrent.
@@ -54,7 +54,7 @@ export default {
       ] });
       await heard(g);
       neo.show(true); neo.place(A(g, 'lip'));
-      await cut(g, async () => { await shot(g, [6, 3, 9], [0, 0.5, -1], D(g, 3), [3, 2.2, 7], 50); await shot(g, [0, 1.5, 3], neo.eye, D(g, 2), [0, 1.45, 1.8], 35); });
+      await cut(g, async () => { await shot(g, [6, 3, 9], [0, 0.5, -1], D(g, 3), [3, 2.2, 7], 50, { tall: false }); await shot(g, [0, 1.5, 3], neo.eye, D(g, 2), [0, 1.45, 1.8], 35); });
     } },
 
     { id: 'towers', title: 'The towers', film: [2007, 2022], set: 'tr-pods', async run(g) {
@@ -85,17 +85,17 @@ export default {
         bot.set({ yaw: Math.PI });
         shot(g, [1.6, 1.6, 2.0], neo.eye, 2, [1.4, 1.55, 1.9], 40); await g.say('bot.1');
       }, { keepCamera: true });
-      shot(g, [5, 1.8, 2.2], [0, 1.4, 2], 0, null, 45);
-      bot.to({ state: 1, pos: [0, 1.5, 2.9] }, 1.2); g.sfx('servo');
+      shot(g, [5, 1.8, 2.2], [0, 1.4, 2], 0, null, 45, { tall: { keep: [neo, { at: () => bot.pos, r: 0.7 }], swing: 0.9, pull: 4 } });
+      bot.to({ state: 1, pos: [0, 1.5, 2.75] }, 1.2); g.sfx('servo');
       const r = await g.qte({ kind: 'press', action: 'dodge', label: 'Pull away', window: 1.2, slow: 0.3, retry: false });
       neo.anim('recoil'); if (r !== 'miss') g.toast('Too slow. It has you.');
       neo.pose('choked'); neo.pos = [0, -0.2, 1.0]; ch(g, { grab: 1 }); g.sfx('lock'); shake(g, 0.5);
-      shot(g, [3.2, 1.9, 0.9], [0, 1.4, 1.6], 0, null, 45);
+      shot(g, [3.4, 2.1, 0.2], [0, 1.3, 1.6], 0, null, 48, { tall: { keep: [neo, { at: () => bot.pos, r: 0.5 }], swing: 0.6, pull: 3 } });
       g.say('bot.2', { wait: false });
       await struggle(g, { title: 'Fight the grip', ease: 1.2, onPress: () => shake(g, 0.08), update: s => { ch(g, { strain: s.p }); } });
       await cut(g, async () => {
-        await shot(g, [0.5, 1.9, 1.2], [0, 1.6, 3.3], D(g, 1.8), [0.35, 1.8, 1.6], 45);
-        shot(g, [1.0, 1.8, -0.2], [0, 1.4, 0.8], 2, [0.8, 1.7, 0.0], 40);
+        await shot(g, [0.5, 1.9, 1.2], [0, 1.6, 3.3], D(g, 1.8), [0.35, 1.8, 1.6], 45, { tall: false });
+        shot(g, [1.0, 1.8, -0.2], [0, 1.4, 0.8], 2, [0.8, 1.7, 0.0], 40, { tall: false });
         g.sfx('servo'); await ramp(g, 'unscrew', 0, 1, D(g, 1.6));
         g.sfx('cable_snap'); g.fx('sparks', { pos: [0, 1.45, 0.85] }); ch(g, { grab: 0, unplugged: 1 });
       }, { keepCamera: true });
@@ -106,7 +106,7 @@ export default {
       const bot = g.prop('docbot'); bot.set({ pos: [0, 1.6, 3.2], yaw: Math.PI, visible: true, state: 1 });
       g.music('chase', { level: 0.8 });
       await cut(g, async () => {
-        shot(g, [2.5, 4, 4], [0, 0.5, 0], 3, [1.5, 4.5, 2.5], 50);
+        shot(g, [2.5, 4, 4], [0, 0.5, 0], 3, [1.5, 4.5, 2.5], 50, { tall: [neo] });
         bot.to({ state: 0, pos: [8, 10, 20] }, 2.5);
         neo.place([0, -0.2, -0.1, 0]); neo.pose('lie');
         for (let i = 0; i < 4; i++) { g.sfx('cable_snap'); g.fx('goo', { pos: [g.rand.range(-.4, .4), 0.6, g.rand.range(-.8, .8)], color: 0x8a1820 }); ch(g, { snapped: i + 1 }); await W(g, 0.25); }
@@ -182,9 +182,9 @@ export default {
       for (const a of [trin, doz, mor, tank]) a.turn(neo, true);
       ch(g, { winch: 1 }); g.music('sorrow', { level: 0.4 }); g.cam.handheld = 0.8;
       await cut(g, async () => {
-        shot(g, [12.5, 1.2, 3], [10, 2.5, 0], 3, { pos: [12.2, 1.4, 2.6], look: [10, 1, 0] }, 50);
+        shot(g, [12.5, 1.2, 3], [10, 2.5, 0], 3, { pos: [12.2, 1.4, 2.6], look: [10, 1, 0] }, 50, { tall: { keep: [neo, trin, doz], pull: 2.5 } });
         g.sfx('servo'); trin.anim('reach'); doz.anim('reach');
-        await g.tween(D(g, 2.5), u => { neo.pos[1] = lerp(2.5, 0, u); ch(g, { winchY: neo.pos[1] + 1.3 }); });
+        await g.tween(D(g, 2.5), u => { neo.pos[1] = lerp(2.5, 0, u); ch(g, { winchY: neo.pos[1] + 2.0 }); });
       }, { keepCamera: true });
       neo.pose('kneel'); ch(g, { winch: 0 });
       await g.qte({ kind: 'press', label: 'Take her hand', window: 3 });

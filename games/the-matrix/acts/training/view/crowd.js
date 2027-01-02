@@ -107,13 +107,16 @@ export function crowdView(S, max = 160, lo = !S.q.detail, far = false) {
   };
 }
 
-// Office wear for the training program: mostly near-black tailoring, broken up by greys, camel coats and pale blouses.
+// Office wear for the training program: mostly dark tailoring, broken up by greys, camel coats and pale shirts.
 // Red stays reserved for one person.
 const WEAR = {
-  suit: ['#0c0d0f', '#0c0d0f', '#121418', '#161a22', '#1a1c1e', '#23272c', '#1c2230', '#2e3236', '#4a4e52', '#3a3028'],
-  coat: ['#101214', '#1a1e26', '#2a2c2e', '#14161a', '#7a684e', '#4e5254', '#4a3c2e', '#1e2422'],
-  light: ['#c4c6c0', '#aab6c0', '#9a9488', '#7a8086', '#56626e', '#b8b0a0', '#3c4a44'],
+  suit: ['#0c0d0f', '#0c0d0f', '#101216', '#14161b', '#181c26', '#1c1f24', '#1e2636', '#2c3036', '#3e4348', '#4a4036', '#2c302a'],
+  coat: ['#14161a', '#1a1e26', '#2a2c30', '#23262a', '#14161a', '#7a6a50', '#4e4a42', '#3c4450'],
+  light: ['#a8aca8', '#8c9eae', '#a89f88', '#98a098', '#6e747a', '#b0a898'],
 };
+// [share, variant, palette, chance of a pale top, gait]
+const MIX = [[0.22, 'suit_m', 'suit', 0.03], [0.12, 'suit_bag', 'suit', 0.02, 8], [0.06, 'suit_heavy', 'suit', 0], [0.1, 'suit_open', 'suit', 0.04], [0.04, 'suit_hat', 'suit', 0], [0.03, 'shirt_m', 'light', 0, 8],
+  [0.15, 'suit_f', 'suit', 0.06], [0.07, 'suit_f2', 'suit', 0.06], [0.03, 'blouse_f', 'light', 0], [0.06, 'coat_m', 'coat', 0], [0.05, 'coat_long', 'coat', 0], [0.07, 'coat_f', 'coat', 0]];
 const TROUSERS = ['#101114', '#1a1c20', '#2a2c30', '#3e4044', '#5a5448'];
 
 // Very cheap figure for the far end of the crowd.
@@ -141,15 +144,14 @@ function speck(female) {
 export function castCrowd(S, max) {
   const groups = [], make = (n, o) => { try { const C = S.V.cast?.crowd?.(n, { kind: 'business', anim: 'walk', ...o }); if (C?.show && C.object?.children.length) return C; C?.dispose?.(); } catch (e) { console.warn('cast crowd', e); } return null; };
   const shadow = (S.q.detail ?? 2) >= 2;
-  // [share, variant, palette, chance of a pale top]
-  const plan = [[0.3, 'suit_m', WEAR.suit, 0.1], [0.2, 'suit_bag', WEAR.suit, 0.05], [0.24, 'suit_f', WEAR.suit, 0.15], [0.11, 'coat_m', WEAR.coat, 0], [0.12, 'coat_f', WEAR.coat, 0], [0.03, 'casual_m', WEAR.light, 0]];
   let used = 0;
-  for (const [i, [f, v, colors, pale]] of plan.entries()) {
-    const n = i === plan.length - 1 ? max - used : Math.round(max * f); used += n;
-    const C = make(n, { variants: [v], colors, seed: 11 + i, shadow }); if (!C) { if (!groups.length) return null; continue; }
-    C.object.traverse(o => { o.userData.noGI = true; }); S.root.add(C.object); S.keep(C); groups.push({ C, n, pale, light: colors === WEAR.light, f: v.endsWith('_f') });
+  for (const [i, [f, v, wear, pale, gait]] of MIX.entries()) {
+    const n = i === MIX.length - 1 ? max - used : Math.round(max * f); used += n;
+    const C = make(n, { variants: [v], colors: WEAR[wear], seed: 11 + i, shadow }); if (!C) continue;
+    C.object.traverse(o => { o.userData.noGI = true; }); S.root.add(C.object); S.keep(C); groups.push({ C, n, pale, gait, light: wear === 'light', f: /_f/.test(v) });
   }
-  const meshes = groups.flatMap(G => G.C.object.children.filter(m => m.isInstancedMesh).map(m => ({ m, light: G.light, pale: G.pale, f: G.f })));
+  if (!groups.length) return null;
+  const meshes = groups.flatMap(G => G.C.object.children.filter(m => m.isInstancedMesh).map(m => ({ m, light: G.light, pale: G.pale, f: G.f, gait: G.gait })));
   const direct = meshes.every(({ m }) => ['iAnim', 'iTop', 'iLegs', 'iLook'].every(k => m.geometry.attributes[k]));
   if (!direct) return plainCrowd(groups, max);
 
@@ -165,7 +167,7 @@ export function castCrowd(S, max) {
       const top = pale && !G.light ? pick(WEAR.light) : [A.iTop.getX(i), A.iTop.getY(i), A.iTop.getZ(i)];
       const legs = pale || r() < 0.25 ? pick(TROUSERS) : top.map(v => v * 0.85);
       const h = 0.9 + r() * 0.18, w = h * (0.9 + r() * 0.25);
-      people.push({ G, f: G.f, top, legs, look: [A.iLook.getX(i), A.iLook.getY(i), A.iLook.getZ(i), r() < 0.15 ? 0.5 : 0], h, w, lean: (r() - 0.5) * 0.3 });
+      people.push({ G, f: G.f, top, legs, look: [A.iLook.getX(i), A.iLook.getY(i), A.iLook.getZ(i), r() < 0.15 ? 0.5 : 0], gait: G.gait ?? [1, 1, 6, 6, 7][Math.floor(r() * 5)], h, w, lean: (r() - 0.5) * 0.3 });
     }
     for (const k of ['iTop', 'iLegs', 'iLook']) A[k].setUsage(THREE.DynamicDrawUsage);
   }
@@ -184,7 +186,7 @@ export function castCrowd(S, max) {
       const G = P.G, k = G.n++, A = G.m.geometry.attributes;
       q.setFromAxisAngle(Y, (p.face ?? (p.dir < 0 ? Math.PI : 0) + (p.yaw || 0) + P.lean));
       G.m.setMatrixAt(k, m4.compose(v.set(p.x, p.y || 0, p.z), q, sc.set(P.w, P.h, P.w)));
-      const ph = p.ph / 6.2832; A.iAnim.setXY(k, ph - Math.floor(ph), clip[p.clip] ?? 1);
+      const ph = p.ph / 6.2832; A.iAnim.setXY(k, ph - Math.floor(ph), clip[p.clip] ?? P.gait);
       A.iTop.setXYZ(k, P.top[0], P.top[1], P.top[2]); A.iLegs.setXYZ(k, P.legs[0], P.legs[1], P.legs[2]); A.iLook.setXYZW(k, P.look[0], P.look[1], P.look[2], P.look[3]);
     },
     flush() { lod.flush(); if (blobs) { blobs.count = nb; blobs.instanceMatrix.needsUpdate = true; nb = 0; } for (const G of meshes) { G.m.count = G.n; G.m.visible = G.n > 0; if (G.n) { G.m.instanceMatrix.needsUpdate = true; for (const k of ['iAnim', 'iTop', 'iLegs', 'iLook']) G.m.geometry.attributes[k].needsUpdate = true; } G.n = 0; } },
