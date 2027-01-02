@@ -57,6 +57,24 @@ async function texMat(R, name, ex) {
   if (ex.alpha) { m.alphaTest = 0.45; m.side = THREE.DoubleSide; }
   if (ex.two) m.side = THREE.DoubleSide;
   if (ex.glow) { m.emissive = new THREE.Color(1, 1, 1); m.emissiveMap = map; m.emissiveIntensity = ex.glow; }
+  if (ex.lamp) {
+    // Cloth lit from inside: vertex colours carry the lamplight shining through, thicker weave holding more of it back.
+    m.emissive = new THREE.Color(1, 1, 1); m.emissiveMap = map; m.emissiveIntensity = ex.lamp;
+    // `lamp` with `view` is a lit room seen through a doorway: it takes no light from outside.
+    const view = !!ex.view;
+    const hook = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n#ifdef USE_COLOR\ndiffuseColor.rgb = diffuse * sampledDiffuseColor.rgb * ${view ? '.05' : '.8'};\n#endif`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+#ifdef USE_COLOR
+{ vec3 through = sampledDiffuseColor.rgb; float thick = dot(through, vec3(.33));
+  ${R.shade ? 'float ph = gWP.x * .5 + gWP.z * .4; float fl = .92 + .06 * sin(gSun.w * 6.3 + ph) + .04 * sin(gSun.w * 11.7 + ph * 1.7);' : 'float fl = 1.;'}
+  totalEmissiveRadiance = emissive * vColor.rgb * through * ${view ? '1.' : 'mix(.35, 1.5, smoothstep(.15, .6, thick))'} * fl; }
+#endif`); };
+    m.name = 'kit_' + name;
+    const key = view ? 'kitview' : 'kitlamp';
+    if (view) m.userData.noGi = true;
+    if (R.shade) { R.shade(m, key, hook); return m; }
+    m.onBeforeCompile = hook; m.customProgramCacheKey = () => key; return m;
+  }
   if (ex.blend) { m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; }
   m.name = 'kit_' + name;
   if (ex.pom && r) m.userData.pom = { depth: ex.pom, map: r };

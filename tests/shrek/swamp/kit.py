@@ -608,7 +608,7 @@ class Scene:
             for fi, f in enumerate(p.f):
                 mid = p.mats[p.fm[fi]]
                 n = V((pn[fi * 3], pn[fi * 3 + 2], -pn[fi * 3 + 1]))
-                skip = tree is None or mid.id in ('glow', 'glass', 'flora') or p.extras.get('noao')
+                skip = tree is None or mid.id in ('glow', 'glass', 'flora') or p.extras.get('noao') or mid.ex.get('lamp')
                 if not skip:
                     c = V()
                     for i in f: c += p.v[i]

@@ -3,6 +3,7 @@ import { spline } from '../../../engine/math.js';
 import gen from '../gen/home.js';
 import dressing from '../gen/homedress.js';
 import thicket from '../gen/thicket.js';
+import campGen from '../gen/camp.js';
 
 // Shrek's swamp. The stump house stands north of a trodden yard; its door faces south (+Z).
 // Outhouse and mud shower lie west, the pond east, and a split trunk carries a mud slide down the hill behind the pond.
@@ -15,8 +16,12 @@ const L = {
   pond: [25, 5, 11], water: WATER, easel: [12.5, 20.5, 2.6], chair: [-4.6, -6.2, 0.45],
   wall: [[-12, 8.5], [-5, 7.6], [3, 8.2], [12, 10.5]], land: [3, 24], arch: [0, -1], carriage: [-8, 14, 0.9], band: [10, 2, -1.4],
   path: [[3, 80], [-5, 60], [4, 44], [0, 30], [0, 14], [0, -6]],
-  fires: [[-8, 5], [8, 4], [-4, 19], [7, 17]],
-  tents: [[-12.5, 9, 1.5], [12, -5, -1.0], [-9, 25, 2.4], [13, 22, -2.2], [-11, -6, 1.0], [2, 28, 3.0], [15, 12, -1.6]],
+  fires: [[7.6, -3.4], [-2.6, 8.6], [9.2, 16.6], [-15.6, 25.5], [-17.5, 9.6], [-14, -9]],
+  // refugee tents: [x, z, yaw, kind] 0 ridge, 1 bell, 2 lean-to. The first ten ring the muster ground.
+  tents: [[-5.8, 12.6, 2.6, 0], [5.0, 12.6, -2.66, 0], [-11.0, 9.6, 2.04, 0], [10.8, 11.6, -2.05, 1], [-11.4, 2.4, 1.69, 0], [10.6, 2.4, -1.7, 0], [-10.8, -3.8, 1.41, 1], [11.8, -6.5, -1.28, 0], [-5.6, 20.5, 2.25, 1], [5.8, 21, -2.17, 0], [-11.5, 24.5, 1.94, 2], [11.8, 20.5, -1.78, 0], [13.5, -12, -1.15, 1], [-21.5, 7.5, 1.64, 0], [-20.5, 20, 1.86, 1], [-5.5, 28.5, 2.14, 1], [5.8, 29, -2.05, 2], [10.5, 32, -1.93, 0], [-22, -6, 1.3, 0], [-24, 14, 1.65, 2], [-9.5, 34, 1.97, 0], [-16, 30.5, 1.84, 0]],
+  // where squatters make trouble, facing the way in, and where Shrek addresses them: [x, z, yaw]
+  gags: { straw: [-6.4, -0.8, 1.84], cauldron: [5.2, 1.2, -2.14], piper: [-6.6, 5.2, 1.83], dig: [7.0, 6.8, -1.83], muster: [0, -3.8, 0] },
+  carts: [[-14.5, 5.6, 0.6], [9.6, 25.8, -2.4], [-20.5, 26, 2.2]],
   slide: SLIDE_PATH, wallow: [14.5, 27.5],
   signs: [[-3.4, 27, 0.3, 0], [3.8, 31.5, -0.35, 1], [7.6, 41, -0.5, 2], [-1.6, 50, 0.2, 4], [-4.6, 22.5, 0.5, 7], [5.2, 25.5, -0.6, 3], [0.6, 37, 0.1, 6]],
 };
@@ -147,11 +152,47 @@ const marks = {
   ...Object.fromEntries(L.fires.map(([x, z], i) => ['fire' + i, at(x * 0.72, z + (z > 10 ? -2.4 : 2.4), x, z)])),
 };
 
+export const CAMP = L.gags;
 const r = random(4);
+// Refugees packed round the muster ground and between the tents.
+const [mx_, mz_] = L.gags.muster;
+const ROOM = { straw: 1.9, cauldron: 1.7, piper: 1.7, dig: 2.1 };
+const blocked = (x, z, pad = 0) => L.tents.some(([tx, tz]) => Math.hypot(x - tx, z - tz) < 2.6 + pad) || L.fires.some(([fx, fz], i) => Math.hypot(x - fx, z - fz) < (i < 4 ? 2.6 : 1.5) + pad)
+  || L.carts.some(([cx, cz]) => Math.hypot(x - cx, z - cz) < 2 + pad) || Object.entries(ROOM).some(([k, R]) => { const [gx, gz, gy] = L.gags[k], [ax, az] = local(gx, gz, gy, 0, 1.4); return Math.hypot(x - gx, z - gz) < R + pad || Math.hypot(x - ax, z - az) < 1.1 + pad; })
+  || pondEdge(x, z) < 1.5 || Math.hypot(x + 17, z) < 3.5 || Math.hypot(x + 15, z - 15) < 3.5 || Math.hypot(x + 12, z - 19.5) < 3 || Math.hypot(x + 5, z + 5.5) < 3 || Math.hypot(x, z + 15) < 12.5;
+const refugees = [];
+const settle = (x, z, yaw, mood, gap = 0.8) => { if (refugees.some(q => Math.hypot(q[0] - x, q[2] - z) < gap)) return false; refugees.push([+x.toFixed(2), 0, +z.toFixed(2), +yaw.toFixed(2), ...(mood ? [mood] : [])]); return true; };
+// the throng before the door, thickest at the front
+for (let i = 0; i < 9000 && refugees.length < 120; i++) {
+  const a = (r() - 0.5) * 2.4, d = 4.8 + Math.pow(r(), 1.6) * 9.5, x = mx_ + Math.sin(a) * d * 1.1, z = mz_ + Math.cos(a) * d;
+  if (blocked(x, z)) continue;
+  settle(x, z, Math.atan2(mx_ - x, mz_ - z) + (r() - 0.5) * 0.6, r() < 0.1 ? 'laugh' : undefined, 0.7 + (d - 4.8) * 0.03);
+}
+refugees.sort((p, q) => Math.hypot(p[0] - mx_, p[2] - mz_) - Math.hypot(q[0] - mx_, q[2] - mz_));
+const front = refugees.slice(0, 24), behind = refugees.slice(24);
+// seated round the fires
+const far = [];
+for (const [fx, fz] of L.fires.slice(0, 4)) { const a = Math.atan2(-fx, 6 - fz) + PI; for (const da of [-0.9, 0.9]) for (const o of [-0.45, 0.45]) { const b = a + da, x = fx + Math.sin(b) * 2.1 + Math.cos(b) * o, z = fz + Math.cos(b) * 2.1 - Math.sin(b) * o; if (settle(x, z, Math.atan2(fx - x, fz - z), o > 0 ? 'sit_laugh' : 'sit', 0.5)) far.push(refugees[refugees.length - 1]); } }
+// knots of people along the lane and further out
+for (let i = 0; i < 4000 && refugees.length < 200; i++) {
+  const a = (r() - 0.5) * 3.6, d = 11 + r() * 17, x = Math.sin(a) * d * 0.8, z = 3 + Math.cos(a) * d;
+  if (blocked(x, z, 0.5) || (Math.abs(x) < 1.6 && z > 8)) continue;
+  const n = 2 + Math.floor(r() * 3), mood = r() < 0.25 ? 'dance' : r() < 0.4 ? 'laugh' : undefined;
+  for (let k = 0; k < n; k++) { const b = k / n * 6.28 + r(); if (settle(x + Math.sin(b) * 0.75, z + Math.cos(b) * 0.75, b + PI, mood, 0.75)) far.push(refugees[refugees.length - 1]); }
+}
+const walks = [[[-1, 11], [0.6, 18], [0, 30]], [[1.2, 26], [-0.5, 16], [0.8, 10]], [[-13, 7.6], [-8.6, 8.2], [-7.5, 9]], [[8, 14.5], [1.5, 17], [-2, 17.5]]];
+// Trodden bare where the camp stands.
+const campGround = { ellipse: [0, 6, 13, 13] }, campLane = { path: [[0, 10], [0, 30]], width: 14 };
+const campNature = { ...nature, fx: false, ground: { ...nature.ground, wet: 0.25 },
+  clearings: [...nature.clearings, glade(0, 8, 16, 0), glade(-14, 16, 10, 0.1), lane([[0, 10], [0, 32]], 16, 0)],
+  avoid: [...nature.avoid, { ...campGround, bare: true }, { ...campLane, bare: true }, ...L.tents.map(([x, z]) => ({ disc: [x, z, 3], bare: true }))],
+  plants: nature.plants.filter(p => p.kind !== 'stump').map(p => (p.points || p.kind === 'reeds' || p.kind === 'cattail' || p.kind === 'lilypads' ? p : { ...p, avoid: [...(p.avoid || []), campGround, campLane, ...L.tents.map(([x, z]) => [x, z, 3.5])] })),
+  paint: [...nature.paint, { layer: 'path', ellipse: [0, 5, 12, 11], edge: 3, rough: 1, k: 1 }, { layer: 'path', disc: [CAMP.cauldron[0], CAMP.cauldron[1], 3.5], edge: 2, rough: 1, k: 1 }, { layer: 'path', ellipse: [0, 18, 9, 9], edge: 3, rough: 1, k: 0.9 }, { mat: 'mud', ellipse: [1, 6, 5, 4], edge: 3, rough: 1, k: 0.35 }],
+  items: [...nature.items.filter(i => !['stump_axe', 'firewood', 'basket', 'driftwood'].includes(i.id)), ...dress([['straw_pile', -8.6, 1.6, 0.4], ['sacks', 7.6, 14.0, 1], ['firewood', 9.6, -1.0, 1.2], ['rope_coil', 2.4, 14.5, 0], ['barrels', -8.6, 19.5, 0.5], ['crates', 3.4, 24.8, 2], ['basket', -2.6, 15.2, 0], ['cookpot', -9.4, 17.4, 1], ['veg_crate', -8.4, 15.6, 0.3], ['dishes', 7.4, 15.6, 0]])] };
 const night = { light: 'swamp_night', amb: 'swamp_night', emitters: [{ fx: 'fireflies', pos: [0, 1.5, 5], size: [40, 3, 40] }, { fx: 'fireflies', pos: [px, 0.5, pz], size: [20, 2, 20] }, { fx: 'mist', pos: [px, -0.3, pz], size: [30, 2, 30] }] };
 
 export default set('swamp-home', {
-  light: 'swamp_day', amb: 'swamp_day', bounds: [-70, -10, -60, 70, 60, 80], terrain, nature, gen: [{ ...gen, fx: gen.fx.map(f => (f.fx === 'chimney' ? { ...f, scale: 0.6, rate: 0.6, color: '#8a8680' } : f)) }, dressing, thicket], layout: L,
+  light: 'swamp_day', amb: 'swamp_day', bounds: [-70, -10, -60, 70, 60, 80], terrain, nature, gen: [{ ...gen, fx: gen.fx.map(f => (f.fx === 'chimney' ? { ...f, scale: 0.6, rate: 0.6, color: '#8a8680' } : f)) }, dressing, thicket, campGen], layout: L,
   water: [{ kind: 'swamp', y: WATER, area: [px - 18, pz - 26, px + 22, pz + 20], shallow: '#56683a', deep: '#1a3028', clarity: 0.55, scum: 0.45, reflect: 0.6 }, { kind: 'swamp', y: WATER, disc: [-36, 30, 15] }, { kind: 'swamp', y: WATER, disc: [-30, -22, 12] }, { kind: 'mud', y: -0.12, disc: [14.5, 27.5, 3.4] }],
   colliders: [...fence(0, 12, 50, 28), ...screens, ...giants.colliders, { cyl: [7.6, -2, 37, 1.4, 10], surface: 'stone' }],
   marks,
@@ -177,9 +218,20 @@ export default set('swamp-home', {
       env: {sun: {elevation: 55, azimuth: 150, intensity: 1.0, color: '#8098c8'}, ambient: {sky: '#3a4a66', ground: '#14161a', intensity: 0.35}, exposure: 1.2, key: 0.03, ev: [-0.4, 0.3], contrast: 1.25, sat: 1.0, vignette: 0.5, canopy: {shade: 0.6, open: 0.25, size: 14}, dapple: 0.1, fog: {color: '#060a10', density: 0.01}, mist: {color: '#0a1018', density: 0.008, height: 1.2}, sky: {zenith: '#03060c', horizon: '#101a28', glow: '#30486a', clouds: 0.2}, vol: 0.15, shafts: 0.3, grade: {gain: [1, 1, 1], lift: [0, 0, 0]}, rig: false, charLight: 1.0, fill: 0.15, rim: {color: '#7a98d0', intensity: 0.4}, bloom: 1.0, halo: 0.3},
       look: { shotLight: {level: 3.2, color: '#ffc860', rimColor: '#7898d8', rim: 0.9, flicker: 0.4, play: 0.6, reach: 8, dist: 1.2, shadow: true, moods: {moon: {level: 2.6, color: '#a0b8e0', rimColor: '#b0c8f0', rim: 1.2, flicker: 0, reach: 0.1}}} } },
     wall: {},
-    empty: { light: 'overcast', amb: 'swamp_day', emitters: [{ fx: 'falling_leaves', pos: [0, 6, 5], size: [30, 4, 30] }] },
-    camp: { ...night, amb: 'crowd_small',
-      look: { crowds: [{ id: 'camp', kind: 'fairytale', mood: 'idle', spots: Array.from({ length: 44 }, (_, i) => { const a = -1.5 + (i / 44) * 3 + r() * 0.1, d = 13 + r() * 9, x = Math.sin(a) * d, z = -2 + Math.cos(a) * d; return [x, 0, z, Math.atan2(-x, -6 - z)]; }) }] } },
+    empty: { light: 'overcast', amb: 'swamp_day', emitters: [{ fx: 'falling_leaves', pos: [0, 6, 5], size: [30, 4, 30] }], look: { glb: ['assets/swamp/camp.glb'] } },
+    // Firelight and lamplit tents in the dark.
+    camp: { light: 'swamp_party', amb: 'crowd_small',
+      env: {sun: {elevation: 50, azimuth: 150, intensity: 1.0, color: '#8098c8'}, ambient: {sky: '#4a5670', ground: '#2a2018', intensity: 0.45}, hdriMix: 0.2, exposure: 1.1, key: 0.03, ev: [-0.5, 0.2], contrast: 1.2, sat: 0.86, vignette: 0.45, fog: {color: '#0c0c10', density: 0.008}, mist: {color: '#16140f', density: 0.006, height: 1.5}, sky: {zenith: '#04060c', horizon: '#141420', glow: '#403020'}, vol: 0.15, shafts: 0.2, grade: {gain: [0.96, 1, 1.0], lift: [0, 0, 0]}, rig: false, charLight: 0.85, fill: 0.2, rim: {color: '#ffc890', intensity: 0.3}, bloom: 1.0, halo: 0.35, lamps: {intensity: 0.85, reach: 0.9, sat: 0.7}},
+      nature: campNature,
+      emitters: [{ fx: 'embers', pos: [0, 3, 8], size: [24, 5, 24], rate: 0.6 }],
+      look: { glb: ['assets/swamp/camp.glb'], lightBudget: 4,
+        crowds: [{ id: 'camp', kind: 'fairytale', mood: 'idle', spots: front, o: { seed: 5 }, live: { part: 0.9, sight: 0.75 } },
+          { id: 'campBack', kind: 'fairytale', mood: 'idle', spots: behind, keep: 0.7, o: { seed: 8 }, lite: { lod: 1, shadows: false }, live: { part: 0.9, sight: 0.75 } },
+          { id: 'campFar', kind: 'fairytale', mood: 'idle', spots: far, keep: 0.6, o: { seed: 3 }, lite: { lod: 1, shadows: false }, live: { part: 0.9, sight: 0.75, walks } }],
+        shotLight: {level: 2.3, color: '#ffd09a', rimColor: '#ffc890', rim: 1.0, flicker: 0.35, play: 0.6, reach: 14, dist: 1.2, shadow: true},
+        lights: [{ id: 'muster', pos: [2.6, 2.8, -1.2], color: '#ffb468', intensity: 22, range: 14, flicker: 0.6, halo: 0, priority: 3 }, { id: 'porch', pos: [-2.2, 2.6, -4.4], color: '#ffae60', intensity: 14, range: 12, flicker: 0.6, halo: 0, priority: 3 },
+          { id: 'throng', pos: [1.2, 3.0, 4.5], color: '#ffae60', intensity: 18, range: 13, flicker: 0.5, halo: 0, priority: 2 }, { pos: [-4.4, 2.6, 1.6], color: '#ffae60', intensity: 14, range: 10, flicker: 0.5, halo: 0, priority: 2 }, { pos: [4.6, 2.6, 6.0], color: '#ffae60', intensity: 12, range: 10, flicker: 0.5, halo: 0 }, { pos: [0.5, 3.2, 19], color: '#ffae60', intensity: 16, range: 13, flicker: 0.5, halo: 0 }],
+        decals: [{ kind: 'footprints', pos: [-2, 3], size: 3 }, { kind: 'straw', pos: CAMP.straw.slice(0, 2), size: 4.5 }, { kind: 'footprints', pos: [1, 9], size: 3, rot: 1 }, { kind: 'straw', pos: [7, 4], size: 3 }, { kind: 'straw', pos: [-7, 9], size: 3 }, { kind: 'scorch', pos: CAMP.cauldron.slice(0, 2), size: 3 }, { kind: 'mud_splat', pos: CAMP.dig.slice(0, 2), size: 4 }, { kind: 'footprints', pos: [0, -1], size: 3.5, rot: 2 }] } },
     party: { light: 'golden', amb: 'party', env: { sun: { elevation: 22, azimuth: 40 } }, emitters: [{ fx: 'falling_petals', pos: [0, 6, 8], size: [24, 4, 24] }, { fx: 'motes_gold', pos: [0, 3, 8], size: [24, 5, 24] }],
       look: { crowds: [{ id: 'guests', kind: 'party', mood: 'dance', spots: Array.from({ length: 40 }, (_, i) => { const a = (i / 40) * PI * 2, d = 11 + r() * 3, x = Math.sin(a) * d, z = 12 + Math.cos(a) * d * 0.8; return [x, 0, z, Math.atan2(-x, 12 - z)]; }).filter(([x, , z]) => z > 3 && Math.hypot(x + 8, z - 14) > 4 && Math.hypot(x - 10, z - 2) > 4) }] } },
   },

@@ -6,6 +6,7 @@ import { SETS } from '../../../games/shrek/engine/registry.js';
 import * as K from '../../../games/shrek/realms/swamp/kit/index.js';
 import { screen, span, set } from '../../../games/shrek/realms/swamp/kit/build.js';
 import { SONG } from '../../../games/shrek/realms/swamp/kit/tune.js';
+import { enliven } from '../../../games/shrek/realms/swamp/kit/crowd.view.js';
 
 const lines = Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`t.${i + 1}`, { who: i % 2 ? 'shrek' : 'donkey', to: i % 2 ? 'donkey' : 'shrek', mood: 'excited', power: 0.8, text: 'This is a line of ordinary length for testing.' }]));
 const room = set('t-room', { floor: 0, bounds: [-30, -5, -30, 30, 20, 30], colliders: [screen(2, 0, 1.6, 1.4, 4, 1.4)], marks: { a: [0, 0, 0, 0], b: [0, 0, 12, 0], c: [0, 0, -12, 0] }, shots: { c: { from: [3, 2, -9], at: [0, 1, -12] } } });
@@ -216,5 +217,34 @@ test('ownEnv keeps daylight grading out of variants with another mood', () => {
   const env = { ...d.env, ...d.variants.night.env };
   assert.deepEqual(env.sun, { azimuth: 20 }); assert.equal(env.key, 0.03); assert.deepEqual(env.wind, [1, 0]);
   assert.equal(d.variants.same.env, undefined); assert.equal(d.ownEnv, undefined);
-  assert.equal({ ...SETS['swamp-home'].env, ...SETS['swamp-home'].variants.camp.env }.sun.intensity, undefined);
+  assert.equal({ ...SETS['swamp-home'].env, ...SETS['swamp-home'].variants.empty.env }.sun.intensity, undefined);
+});
+
+test('a live crowd makes way, follows cues and resets with the scene', async () => {
+  await play(async g => {
+    const s = g.hero('shrek', [-10, 0, 0, 0]), F = [], ticks = [];
+    const f = i => (F[i] ||= { shown: true });
+    const C = { set: (i, p, yaw) => Object.assign(f(i), { p, yaw }), mood: (m, i) => { f(i).mood = m; }, show: (i, on) => { f(i).shown = on; }, look() {} };
+    const spots = [[-9.5, 0, 0, 0], [-10, 0, 4, 0, 'laugh'], [-4, 0, 8, 0, 'sit'], [-16, 0, 6, 0], [-20, 0, -10, 0]];
+    enliven({ g, y: () => 0, tick: t => ticks.push(t) }, C, { id: 'c', live: { part: 1, sight: 0.7, walks: [[[-20, -10], [-20, -4]]] } }, spots);
+    const run = sec => { for (let t = 0; t < sec; t += 0.05) ticks.forEach(k => k(0.05, g)); };
+    run(2);
+    assert.ok(K.flat(F[0].p, s.pos) >= 1 + s.r - 0.01, 'steps aside for the hero');
+    assert.equal(F[1].mood, 'laugh');
+    C.cue({ mood: 'cheer', face: s }); run(1);
+    assert.equal(F[1].mood, 'cheer'); assert.equal(F[2].mood, 'sit_cheer');
+    assert.ok(Math.abs(K.angle(F[1].yaw - Math.PI)) < 0.3, 'faces the hero');
+    C.cue({ zones: [{ at: [-16, 0, 6], r: 2, mood: 'gasp', away: [-16, 0, 4], back: 1 }] }); run(2);
+    assert.equal(F[3].mood, 'gasp'); assert.ok(F[3].p[2] > 6.5, 'backs away');
+    C.cue({ zones: [], gather: { at: [-16, 0], r: 12, k: 0.5, near: 2 } }); run(3);
+    assert.ok(Math.abs(F[3].p[2] - 3) < 0.05, 'draws in');
+    C.cue({ gather: null, clear: [[-16, 6, 2]] }); run(3);
+    assert.ok(K.flat(F[3].p, [-16, 0, 6]) > 1.9);
+    g.cam.shot({ from: [-10, 1.6, 7], at: [-10, 1.6, 0] }); run(0.1);
+    assert.equal(F[1].shown, false, 'keeps out of a staged shot');
+    g.cam.follow({ snap: true }); run(0.1); assert.equal(F[1].shown, true);
+    C.cue({ mood: 'home' }); run(6); assert.equal(F[1].mood, 'laugh'); assert.ok(F[4].p[2] > -10, 'wanders');
+    C.cue({ mood: 'clap' }); g.gen++; run(0.1); g.gen--;
+    assert.equal(F[1].mood, 'laugh');
+  });
 });

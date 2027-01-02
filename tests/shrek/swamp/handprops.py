@@ -237,6 +237,156 @@ def _(s):
     s.ball(EMBER, 0, .5, 0, .03, n=8)
 
 
+
+# ------------------------------------------------------------------ the refugee camp
+THATCH = lit('thatch', (1.6, 1.5, 1.25), var=.08, uv=1.2, two=1)
+HAY = lit('straw', (1.35, 1.28, 1.1), var=.1, uv=1.5)
+CAST = lit('iron', (1.1, 1.05, 1.0), wear=.5, weather=.6, var=.05)
+
+
+def straws(s, o, d, n, L, spread=.15, w=.008):
+    """Loose stalks springing from o along d."""
+    o, d = V(o), V(d).normalized(); a = perp(d); b = d.cross(a)
+    for _ in range(n):
+        p = o + a * jit(spread) + b * jit(spread * .4); e = p + (d + rv(.35)).normalized() * L * rnd(.6, 1.2) - UP * L * .15
+        m = paint(pick(['#c8a860', '#b09048', '#d8bc78', '#9a7a3c']), var=.1)
+        s.tube(m, [p, p.lerp(e, .5) + UP * .02, e], [w, w * .8, w * .3], 3, cap=False)
+
+
+def sheaf_(s, h=1.0, r=.15, n=14):
+    sd = rnd(0, 9)
+    s.lathe(HAY, [(r * 1.25, 0), (r, h * .3), (r * .68, h * .5), (r, h * .75), (r * 1.35, h * .95), (r * .8, h), (0, h * .97)], n=12, sharp=80,
+            rfn=lambda a, y, rr: rr * (1 + .15 * nz(math.cos(a) * 3 + sd, y * 2, math.sin(a) * 3)), cols=[.7, .9, .8, .95, 1, .9, .8])
+    s.torus(ROPE, 0, h * .5, 0, r * .7, .014, n=12, k=4); s.torus(ROPE, 0, h * .53, 0, r * .7, .014, n=12, k=4)
+    for i in range(n):
+        d = ring(i / n * TAU + jit(.2))
+        straws(s, d * r * .9 + UP * h * .8, d * .5 + UP, 1, h * .35, .03)
+        straws(s, d * r + UP * h * .2, d * .6 - UP * .5, 1, h * .25, .03)
+
+
+@model('hp_sheaf')
+def _(s): sheaf_(s, .8, .12)
+
+
+@model('hp_strawwall')
+def _(s):
+    """Walls of a little round straw house, 1.9 across and 1.15 high, doorway toward +Z."""
+    r, h = .95, 1.15
+    gap = .42
+    def wall(u, v, k=1.0):
+        a = lerp(gap, TAU - gap, u); rr = r * k * (1 - .06 * v) + .05 * math.sin(v * PI) + .03 * nz(math.cos(a) * 3, v * 3, math.sin(a) * 3)
+        return V((math.sin(a) * rr, v * h, math.cos(a) * rr))
+    skin(s, THATCH, wall, 28, 6, lambda p, n, u, v: .6 + .4 * smooth(v * 2) * (.85 + .15 * math.sin(u * 90)))
+    # bound courses
+    for y in (.35, .8):
+        s.tube(ROPE, [wall(i / 28, y / h, 1.03) for i in range(29)], .018, 4)
+    # upright sheaves make the body lumpy
+    for i in range(11):
+        a = lerp(gap + .2, TAU - gap - .2, i / 10); d = ring(a) * (r + .02)
+        with s.at(d.x, 0, d.z, a, rx=-.06): sheaf_(s, h * rnd(.95, 1.05), .13, 5)
+    for sg in (-1, 1):
+        d = ring(sg * gap) * r; stick(s, d, d + UP * (h + .1), .035, bend=.01)
+    s.tube(STICK, [ring(lerp(-gap, gap, i / 6)) * r + UP * (h - .12 + .1 * math.sin(i / 6 * PI)) for i in range(7)], .03, 5)
+    s.cyl(HAY.k(.6), 0, 0, 0, r * .95, .03, n=16, b=0)
+
+
+@model('hp_strawroof')
+def _(s):
+    """Conical thatch for the straw house; its eaves sit at the origin."""
+    for k, (r0, y0, r1, y1) in enumerate(((1.3, 0, .75, .55), (1.0, .35, .4, .9), (.6, .72, .06, 1.25))):
+        sd = k * 3.1
+        prof = [(r0 * .96, y0 - .04), (r0, y0 + .03), (lerp(r0, r1, .5) * 1.04, lerp(y0, y1, .5)), (r1, y1)]
+        s.lathe(THATCH, prof, n=28, sharp=80, rfn=lambda a, y, rr, sd=sd: rr * (1 + .05 * nz(math.cos(a) * 4 + sd, y * 3, math.sin(a) * 4)), cols=[.6, .85, 1, .7])
+        for i in range(26):
+            d = ring(i / 26 * TAU + jit(.1))
+            straws(s, d * r0 * .95 + UP * (y0 + .08), d * .8 - UP * .7, 1, .28, .05)
+    s.lathe(THATCH.k(.5), [(0, 1.1), (1.25, 0)], n=16)
+    lash(s, (0, 1.18, 0), UP, .1, 3, .015)
+    straws(s, (0, 1.2, 0), UP, 12, .3, .08)
+
+
+@model('hp_strawheap')
+def _(s):
+    """What is left of the straw house."""
+    s.blob(HAY, 0, 0, 0, 1.0, (1.3, .22, 1.1), sub=2, rough=.35)
+    for i in range(5):
+        d = ring(i * 1.3) * rnd(.4, 1.1)
+        with s.at(d.x, .12, d.z, rnd(0, 6), rz=PI / 2 - .1): sheaf_(s, .8, .12, 5)
+    for i in range(40):
+        d = ring(rnd(0, TAU)) * rnd(0, 1.6); straws(s, d + UP * .1, ring(rnd(0, TAU)) + UP * .3, 1, .35, .1)
+    stick(s, (-.8, .1, .3), (.6, .3, -.4), .03); stick(s, (.2, .25, .8), (-.3, .15, -.7), .03)
+
+
+@model('hp_lid')
+def _(s):
+    """A plank lid for the cauldron, bound in iron, with a handle across the top."""
+    W = lit('wood_rough', (1.7, 1.6, 1.5), var=.15, wear=.6, weather=.6)
+    r = .58
+    for i in range(7):
+        x = (i - 3) * r * 2 / 7; w = r * 2 / 7 - .008
+        L = 2 * math.sqrt(max(.01, r * r - (abs(x) + w * .3) ** 2))
+        s.box(W, x, jit(.004), 0, w, .06, L, b=.01)
+    s.cyl(W.k(.6), 0, .005, 0, r * .97, .04, n=24, b=0)
+    s.torus(CAST, 0, .035, 0, r, .025, n=28, k=5)
+    for z in (-.28, .28):
+        s.box(CAST, 0, .06, z, 2 * math.sqrt(r * r - z * z) * .95, .015, .07, b=.004)
+        for k in range(5): s.ball(CAST, (k - 2) * .2, .078, z, .016, n=6)
+    for x in (-.16, .16): s.box(W, x, .06, 0, .06, .1, .06, b=.01)
+    s.rod(OAK, (-.22, .17, 0), (.22, .17, 0), .03, n=8)
+
+
+@model('hp_ladle')
+def _(s):
+    """A long stirring paddle; the blade is 0.9 beyond the grip."""
+    W = lit('wood_beam', (1.8, 1.6, 1.4), var=0, uv=2)
+    s.tube(W, [(0, -.35, 0), (.01, .2, 0), (0, .7, 0)], [.025, .028, .03], 8)
+    s.ball(W, 0, .85, 0, .1, (.8, 1.6, .3), n=12)
+
+
+@model('hp_broom')
+def _(s):
+    """A witch's besom lying along +Z, seat at the origin and bristles behind."""
+    s.tube(STICK, [(0, 0, -.6), (.01, .01, 0), (0, .03, .6), (.02, .08, 1.0), (.03, .14, 1.15)], [.03, .028, .026, .024, .03], 8, wob=.1)
+    s.ball(STICK, .03, .14, 1.16, .04, n=8)
+    s.lathe(HAY.k(.7), [(0, 0), (.05, .02), (.09, .2), (.17, .6), (.18, .72), (0, .68)], 0, 0, -.45, n=12, rx=-PI / 2, sharp=80, rfn=lambda a, y, r: r * (1 + .12 * math.sin(a * 7 + y * 5)))
+    for i in range(40):
+        d = ring(rnd(0, TAU)); q = rnd(.6, 1.1)
+        straws(s, (d.x * .06, d.y * .06, -.55), (d.x * .22 * q, d.y * .22 * q, -1), 1, .7, .02, .01)
+    lash(s, (0, 0, -.55), (0, 0, 1), .06, 4, .012); lash(s, (0, 0, -.75), (0, 0, 1), .11, 2, .01)
+
+
+@model('hp_pick', grip='weapon')
+def _(s):
+    """A miner's pick, held like a weapon: the handle runs along +Z."""
+    s.rod(OAK, (0, 0, -.15), (0, 0, .55), .02, n=6)
+    s.tube(CAST, [(0, -.28, .43), (0, -.14, .49), (0, 0, .51), (0, .14, .49), (0, .28, .43)], [.005, .02, .032, .02, .005], 6)
+
+
+@model('hp_bowl')
+def _(s):
+    """A wooden bowl of stew."""
+    s.lathe(OAK, [(0, 0), (.06, 0), (.11, .04), (.13, .09), (.12, .09), (.1, .05), (0, .02)], n=16, sharp=70)
+    s.cyl(gloss('#6a4a20', rough=.2), 0, .07, 0, .11, .005, n=14, b=0)
+    for i in range(4): s.ball(gloss(pick(['#b06a20', '#c8b080']), rough=.4), jit(.06), .078, jit(.06), .018, n=6)
+    s.rod(OAK, (0, .07, 0), (.1, .16, .05), .008, n=4)
+
+
+@model('hp_flute')
+def _(s):
+    """The piper's recorder, mouthpiece at the origin and running up +Y."""
+    W = lit('wood_beam', (2.2, 1.9, 1.5), var=0, uv=3)
+    s.lathe(W, [(.012, 0), (.02, .04), (.022, .08), (.017, .12), (.015, .36), (.024, .42), (.026, .45), (.012, .45)], n=10, sharp=70)
+    for y in (.08, .38): s.torus(metal('#c09a48'), 0, y, 0, .021, .004, n=10, k=3)
+    for i in range(6): s.ball(paint('#1a100a', var=0), 0, .16 + i * .035, .016, .006, n=5)
+
+
+@model('hp_bundle')
+def _(s):
+    """A knapsack bundle tied in cloth."""
+    from camp import bundle
+    bundle(s, .22)
+
+
 def build():
     P = Pack('swamp')
     for n, (f, ex) in MODELS.items():

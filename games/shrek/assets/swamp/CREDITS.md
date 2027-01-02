@@ -15,3 +15,8 @@ Lettering is baked into the pages from two fonts under the SIL Open Font License
 Lettering on the swamp's warning boards and notices is baked into textures by `tests/shrek/swamp/paint.py` (the font files are not shipped):
 - Caveat Brush, Copyright 2015 Google Inc., SIL Open Font License 1.1
 - IM FELL English and IM FELL English Italic, Copyright (c) 2010 Igino Marini, SIL Open Font License 1.1
+
+## Scanned surfaces
+
+Some painted textures start from CC0 scans (see `tests/shrek/swamp/scans.py`):
+- canvas: Poly Haven `rough_linen` by colormass and Rico Cilliers (https://polyhaven.com/a/rough_linen), CC0

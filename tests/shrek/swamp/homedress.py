@@ -8,39 +8,6 @@ BARK = M('bark', '#e0dcd0', uv=.6)
 
 
 def variants(s, G, L):
-    with s.part('only_camp'):
-        cols = [('#c8a878', '#8a4a30'), ('#b8a888', None), ('#a88868', '#c8b088'), ('#8a8a60', None), ('#c0a070', '#5a6a80')]
-        for i, (x, z, yaw) in enumerate(L['tents']):
-            c, c2 = cols[i % 5]
-            with s.at(x, 0, z, yaw):
-                if i % 3 == 1: pavilion(s, 2.2, 2.0, '#b89868', '#8a6a48', 10)
-                else: tent(s, 3.6, 4, 3.0, c, c2)
-        for (x, z) in L['fires']:
-            with s.at(x, 0, z): campfire(s)
-        for (x, z, yaw) in ((-8, 8, 0), (10.8, 4, 1.57), (-4, 22, .2), (9.8, 17, 1.4)):
-            with s.at(x, 0, z, yaw): log(s, BARK, (-1.2, .28, 0), (1.2, .28, 0), .3)
-        with s.at(-1.5, 0, 21): tripod_pot(s)
-        with s.at(17, 0, 26, .6): cart(s); s.solid(0, 0, 0, 2, 1.5, 3)
-        for (x, z) in ((-10, 12), (14, -2), (-6, 27), (5, 26)):
-            with s.at(x, 0, z, rnd(0, 3)): crate(s, .8); s.solid(0, 0, 0, .8, .8, .8, nocam=True)
-            with s.at(x + .9, 0, z + .3): sack(s)
-        bunting(s, (-12, 3.2, 9), (-9, 3.4, 25), 1.0, ['#c8b8a0', '#8a6a5a', '#7a8a9a'], 7, cloth=True)
-    with s.part('only_empty'):
-        for i, (x, z, yaw) in enumerate(L['tents'][:5]):
-            with s.at(x, 0, z, yaw):
-                s.rod(WOOD, (-1, 0, 0), (.5, 1.6, .3), .05); s.rod(WOOD, (1, .05, -1), (-.5, .1, 1.5), .05)
-                s.grid(M('cloth', '#a89878'), lambda u, v: ((u - .5) * 3, .05 + .5 * max(0, 1 - math.hypot(u - .6, v - .5) * 2.5) + .05 * nz(u * 6, v * 6, i), (v - .5) * 3), 8, 8, two=True)
-        for (x, z) in L['fires']:
-            with s.at(x, 0, z): campfire(s, lit=False)
-        for i in range(16):
-            x, z = rnd(-11, 11), rnd(0, 24)
-            k = i % 4
-            with s.at(x, 0, z, rnd(0, 6)):
-                if k == 0:
-                    with s.at(0, .35, 0, rz=PI / 2): barrel(s, .35, .9)
-                elif k == 1: s.torus(M('hay'), 0, .1, 0, .5, .14, n=12, k=5)
-                elif k == 2: crate(s, .6)
-                else: s.box(WOOD, 0, 0, 0, 1.6, .06, .25)
     with s.part('only_wall'):
         P = curve([(x, 0, z) for x, z in L['wall']], 6)
         for i in range(0, len(P) - 1, 2):

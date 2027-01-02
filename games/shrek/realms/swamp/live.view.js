@@ -17,6 +17,31 @@ function anchor(V, A, out) {
   return out;
 }
 
+// A small pool of additive, camera-facing motes or soft wisps.
+function motes(n, color, size, o = {}) {
+  const geo = new THREE.BufferGeometry(), P = new Float32Array(n * 3), A = new Float32Array(n * 2), S = Array.from({ length: n }, () => ({ t: 1, life: 1, v: [0, 0, 0], s: 1 }));
+  geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('aA', new THREE.BufferAttribute(A, 2));
+  const mat = new THREE.ShaderMaterial({ uniforms: { uC: { value: new THREE.Color(color).multiplyScalar(o.gain ?? 3) }, uS: { value: 400 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: 'attribute vec2 aA; uniform float uS; varying float vA; void main(){ vA = aA.x; vec4 mv = modelViewMatrix * vec4(position, 1.); gl_PointSize = min(400., aA.y * uS / max(.1, -mv.z)); gl_Position = projectionMatrix * mv; }',
+    fragmentShader: `uniform vec3 uC; varying float vA; void main(){ float d = length(gl_PointCoord - .5) * 2.; float f = ${o.soft ? 'smoothstep(1., 0., d); f *= f;' : 'max(0., 1. - d); f = f * f * f + .15 * f;'} gl_FragColor = vec4(uC * f * vA, 1.); }` });
+  const obj = new THREE.Points(geo, mat); obj.frustumCulled = false; obj.userData.noGi = true;
+  const sz = new THREE.Vector2();
+  obj.onBeforeRender = (rr, sc, cam) => { rr.getDrawingBufferSize(sz); mat.uniforms.uS.value = sz.y * cam.projectionMatrix.elements[5] * 0.5; };
+  let i = 0;
+  return { obj,
+    add(x, y, z, vx, vy, vz, life) { const s = S[i]; P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = z; s.v[0] = vx; s.v[1] = vy; s.v[2] = vz; s.t = 0; s.life = life; s.s = 0.6 + ((i * 0.618) % 1) * 0.8; i = (i + 1) % n; },
+    step(dt, t = 0) {
+      for (let k = 0; k < n; k++) {
+        const s = S[k]; if (s.t >= s.life) { A[k * 2] = 0; A[k * 2 + 1] = 0; continue; }
+        s.t += dt; const u = Math.min(1, s.t / s.life);
+        P[k * 3] += (s.v[0] + (o.soft ? Math.sin(t * 1.3 + k) * 0.25 : 0)) * dt; P[k * 3 + 1] += s.v[1] * dt; P[k * 3 + 2] += (s.v[2] + (o.soft ? Math.cos(t * 1.1 + k * 2) * 0.25 : 0)) * dt;
+        A[k * 2] = o.soft ? Math.sin(u * Math.PI) : (1 - u) * (0.6 + 0.4 * Math.sin(s.t * 20 + k));
+        A[k * 2 + 1] = size * s.s * (o.soft ? 0.5 + u * 1.3 : 1 - u * 0.6);
+      }
+      geo.attributes.position.needsUpdate = geo.attributes.aA.needsUpdate = true;
+    } };
+}
+
 export const make = {
   // A modelled tool held in a hand and aimed at what it works on.
   // data: { model, hand: anchor, tip: anchor, dir, len, face: [x,y,z] | anchor, pin: 'tip' | 'hand', stretch, flame }
@@ -126,7 +151,8 @@ export const make = {
   },
 
   // A creased sheet of paper centred on the prop, facing +Z. data: { tex, tint }.
-  // data.held: { on: actorId, at: [right, up, fwd], tilt } holds it up in front of a reader, face toward them.
+  // data.held: { on: actorId, at: [right, up, fwd], tilt, out, hand } holds it up in front of a reader, face toward them.
+  // `out` turns its face outward and `turn` swings it aside. With `hand` it hangs from that hand, shifted by `at` in sheet widths and heights.
   async sv_sheet(V, p) {
     const g = new THREE.Group(), [w, h] = p.size, d = p.data;
     const map = await V.R.assets.texture(`assets/swamp/tex/${d.tex}.webp`, { srgb: true });
@@ -145,9 +171,73 @@ export const make = {
     g.userData.update = (dt, pr) => {
       const H = pr.data.held, a = H && V.g.actor(H.on);
       g.userData.fixed = !!a; if (!a) return;
-      t += dt; const c = Math.cos(a.yaw), s = Math.sin(a.yaw), k = (H.tilt ?? 0.7) + Math.sin(t * 1.7) * 0.015;
-      X.set(-c, 0, s); Z.set(-s, k, -c).normalize(); Y.crossVectors(Z, X);
-      g.quaternion.setFromRotationMatrix(m4.makeBasis(X, Y, Z)); g.position.fromArray(a.at(...H.at));
+      t += dt; const yw = a.yaw + (H.turn || 0), c = Math.cos(yw), s = Math.sin(yw), k = (H.tilt ?? 0.7) + Math.sin(t * 1.7) * 0.015, o = H.out ? -1 : 1;
+      X.set(-c * o, 0, s * o); Z.set(-s * o, k, -c * o).normalize(); Y.crossVectors(Z, X);
+      g.quaternion.setFromRotationMatrix(m4.makeBasis(X, Y, Z));
+      if (H.hand && anchor(V, { on: H.on, at: H.hand }, g.position)) { const [r, u, f] = H.at || [0, 0.4, 0]; g.position.addScaledVector(X, r * w).addScaledVector(Y, u * h).addScaledVector(Z, f); }
+      else g.position.fromArray(a.at(...H.at));
+    };
+    return g;
+  },
+
+  // A model carried on an actor's body, such as a broom under a witch. data: { model, on, at: [right, up, fwd], pitch, trail: { at, color, n } }
+  // The trail sheds motes of light while state > 0.
+  async sv_mount(V, p) {
+    const g = new THREE.Group(), d = p.data, m = await V.model(d.model, { size: p.size, data: {} }); g.add(m);
+    g.userData.fixed = true; g.userData.noGi = true;
+    let trail = null;
+    if (d.trail) { trail = motes(d.trail.n || 60, d.trail.color || '#80ff90', d.trail.size || 0.16); }
+    const holder = new THREE.Group(); holder.add(g); if (trail) holder.add(trail.obj); holder.userData.fixed = true; holder.userData.noGi = true;
+    const r = random(9); let acc = 0;
+    holder.userData.update = (dt, pr) => {
+      const D = pr.data, a = V.g.actor(D.on); g.visible = !!a && a.visible;
+      if (g.visible) {
+        g.position.fromArray(a.at(...(D.at || [0, 0, 0]))); g.rotation.set((D.pitch || 0) + a.pitch, a.yaw, a.roll, 'YXZ');
+        if (trail && pr.state > 0) {
+          acc += dt * (D.trail.rate || 50);
+          const q = a.at(...(D.trail.at || [0, 0, -1]));
+          for (; acc >= 1; acc--) trail.add(q[0] + (r() - 0.5) * 0.3, q[1] + (r() - 0.5) * 0.3, q[2] + (r() - 0.5) * 0.3, (r() - 0.5) * 0.5, -0.2 - r() * 0.5, (r() - 0.5) * 0.5, 0.7 + r() * 0.8);
+        }
+      }
+      trail?.step(dt);
+    };
+    return holder;
+  },
+
+  // A glowing brew: a churning surface, bursting bubbles and vapour curling up. data: { r, color }. state = strength.
+  sv_brew(V, p) {
+    const g = new THREE.Group(), d = p.data, R = d.r || 0.48, col = new THREE.Color(d.color || '#60ff50'), r = random(4);
+    g.userData.noGi = true;
+    const U = { uT: { value: 0 }, uK: { value: 1 }, uC: { value: col } };
+    const surf = new THREE.Mesh(new THREE.CircleGeometry(R, 32).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: U,
+      vertexShader: 'varying vec2 vP; void main(){ vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: `uniform float uT, uK; uniform vec3 uC; varying vec2 vP;
+        float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
+        float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.), f.x), f.y); }
+        void main(){ float r = length(vP) / ${R.toFixed(3)}, a = atan(vP.y, vP.x) + uT * .8 + r * 4.;
+          vec2 q = vec2(cos(a), sin(a)) * r * 3.; float v = n(q * 1.5 + uT * .4) * .6 + n(q * 4. - uT * .7) * .4;
+          float glow = (.25 + 1.6 * smoothstep(.35, .8, v)) * (1. - .6 * smoothstep(.6, 1., r));
+          gl_FragColor = vec4(uC * glow * uK * .55 + uC * .02, 1.); }` }));
+    g.add(surf);
+    const bub = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: col.clone().multiplyScalar(0.9), transparent: true, opacity: 0.55 }), 12);
+    bub.frustumCulled = false; g.add(bub);
+    const B = Array.from({ length: 12 }, () => ({ t: r(), a: r() * 6.3, d: r() * 0.8, s: 0.03 + r() * 0.05, v: 1 + r() * 1.5 }));
+    // vapour: soft camera-facing wisps
+    const N = (V.R.q?.level ?? 2) < 2 ? 8 : 18, wisps = motes(N, d.color || '#60ff50', 0.6, { soft: true, gain: 0.07 });
+    const sparks = motes(24, d.color || '#60ff50', 0.05, { gain: 2 });
+    g.add(wisps.obj, sparks.obj);
+    const sc = V3(), q = new THREE.Quaternion(); let t = 0, acc = 0, acc2 = 0;
+    g.userData.update = (dt, pr) => {
+      const k = Math.max(0, pr.state || 0); t += dt; U.uT.value = t; U.uK.value = k;
+      B.forEach((b, i) => { b.t += dt * b.v * (0.5 + k * 0.6); if (b.t > 1) { b.t = 0; b.a = r() * 6.3; b.d = r() * 0.8; }
+        const s = i / 12 < k ? b.s * (0.3 + b.t) * (0.7 + k * 0.4) : 0; sc.set(s, s, s); bub.setMatrixAt(i, m4.compose(a1.set(Math.cos(b.a) * b.d * R, -0.005, Math.sin(b.a) * b.d * R), q, sc)); });
+      bub.instanceMatrix.needsUpdate = true;
+      if (k > 0.02) {
+        acc += dt * N * 0.45 * Math.min(1.5, k); acc2 += dt * 14 * k;
+        for (; acc >= 1; acc--) { const a = r() * 6.3, o = r() * R * 0.6; wisps.add(Math.cos(a) * o, 0.1, Math.sin(a) * o, (r() - 0.5) * 0.2, 0.5 + r() * 0.4, (r() - 0.5) * 0.2, 1.6 + r() * 0.8); }
+        for (; acc2 >= 1; acc2--) { const a = r() * 6.3, o = r() * R * 0.8; sparks.add(Math.cos(a) * o, 0.05, Math.sin(a) * o, (r() - 0.5) * 0.4, 0.6 + r() * 0.9, (r() - 0.5) * 0.4, 0.8 + r()); }
+      }
+      wisps.step(dt, t); sparks.step(dt, t);
     };
     return g;
   },
@@ -169,5 +259,41 @@ export const make = {
       P.needsUpdate = true; geo.computeVertexNormals();
     };
     return g;
+  },
+
+  // Loose straw thrown into the air. Each rise of `state` throws a handful along data.dir; the stalks tumble down and settle.
+  // data: { n, dir, spread: [r, h], floor }
+  sv_chaff(V, p) {
+    const d = p.data, lvl = V.R.q?.level ?? 2, N = Math.round((d.n || 260) * (lvl < 1 ? 0.25 : lvl < 3 ? 0.6 : 1)), r = random(17);
+    const geo = new THREE.BoxGeometry(0.012, 0.006, 1);
+    const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 });
+    const m = new THREE.InstancedMesh(geo, mat, N); m.frustumCulled = false; m.userData.noGi = true; m.castShadow = false; m.receiveShadow = true;
+    const cols = ['#b89a58', '#a08448', '#c4a868', '#8a7038'].map(c => new THREE.Color(c));
+    const S = Array.from({ length: N }, (_, i) => { m.setColorAt(i, cols[i % 4]); return { on: false, rest: false, p: V3(), v: V3(), e: new THREE.Euler(), w: V3(), L: 0.12 + r() * 0.28, ph: r() * 6 }; });
+    const q = new THREE.Quaternion(), sc = V3(), zero = new THREE.Matrix4().makeScale(0, 0, 0);
+    for (let i = 0; i < N; i++) m.setMatrixAt(i, zero);
+    const [R, H] = d.spread || [0.9, 1.8]; let next = 0, seen = 0, live = false;
+    m.userData.update = (dt, pr) => {
+      if (pr.state > seen) {
+        const k = pr.state - seen, n = Math.round(N * Math.min(1, k)), dir = pr.data.dir || [0, 0, -1], pw = pr.data.power || 5; seen = pr.state; live = true;
+        for (let j = 0; j < n; j++) {
+          const s = S[next]; next = (next + 1) % N; const a = r() * 6.283, o = Math.sqrt(r()) * R, f = pw * (0.4 + r() * 0.9);
+          s.on = true; s.rest = false; s.p.set(Math.cos(a) * o, 0.1 + r() * H, Math.sin(a) * o);
+          s.v.set(dir[0] * f + (r() - 0.5) * 3, dir[1] * f + r() * 3, dir[2] * f + (r() - 0.5) * 3);
+          s.e.set(r() * 6, r() * 6, r() * 6); s.w.set((r() - 0.5) * 18, (r() - 0.5) * 18, (r() - 0.5) * 10);
+        }
+      }
+      if (!live) return; live = false;
+      const drag = Math.exp(-2.6 * dt);
+      for (let i = 0; i < N; i++) {
+        const s = S[i]; if (!s.on || s.rest) continue; live = true;
+        s.v.multiplyScalar(drag); s.v.y -= 3.2 * dt; s.v.x += Math.sin(s.ph += dt * 5) * 1.5 * dt;
+        s.p.addScaledVector(s.v, dt); s.e.x += s.w.x * dt; s.e.y += s.w.y * dt; s.e.z += s.w.z * dt;
+        if (s.p.y < 0.02) { s.p.y = 0.02; s.e.x = 0; s.e.z = 0; s.rest = true; }
+        m.setMatrixAt(i, m4.compose(s.p, q.setFromEuler(s.e), sc.set(1, 1, s.L)));
+      }
+      m.instanceMatrix.needsUpdate = true;
+    };
+    return m;
   },
 };

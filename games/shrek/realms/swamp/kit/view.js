@@ -4,7 +4,7 @@
 //   glb: ['assets/swamp/x.glb' | { path, at, yaw, scale, only: [variants], not: [variants] }],
 //   inst: [{ glb, node, at: [[x, y?, z, yaw, scale]] }],
 //   props: [{ model, at, yaw, size, data }],            // static shared props without simulation
-//   lights: [{ pos, color, intensity, range, flicker, type, target, angle, min }],
+//   lights: [{ pos, color, intensity, range, flicker, type, target, angle, min }], lightBudget: 2,
 //   shafts: [{ from, to, r, color, intensity }],
 //   pools: [[x, z, r, glow] | { at, r, glow, len }],   // openings in the canopy (env.canopy), `r` metres across the sun
 //   shotLight: { level, color, rimColor, rim, play, flicker } | false,   // stand-in per-shot lighting (shotlight.view.js)
@@ -14,7 +14,7 @@
 //   ropes: [{ from, to, kind, sag }],
 //   lava: [{ y, area | disc }],
 //   bridge: { from, to, width, sag, ..., stand: [prop ids drawn when fx has no simulated bridge] },
-//   crowds: [{ n, kind, mood, area, spots: [[x,y,z,yaw]], id }],
+//   crowds: [{ n, kind, mood, area, spots: [[x,y,z,yaw,mood?]], id, live, keep, lite }],   // `live` crowds make way and wander (crowd.view.js)
 //   signs: [{ text, pos, yaw, w, h, style }],
 //   grey: true,                                         // draw colliders (blockout)
 //   floor: { mat, size, color },
@@ -24,6 +24,7 @@ import * as THREE from '../../../vendor/three.module.min.js';
 import { random, hash, fbm } from '../../../engine/math.js';
 import { loadModel } from './models.js';
 import { shotLight } from './shotlight.view.js';
+import { enliven } from './crowd.view.js';
 
 const shows = (e, v) => (!e.only || e.only.includes(v || 'base')) && !(e.not && e.not.includes(v || 'base'));
 
@@ -46,7 +47,8 @@ export async function build(ctx, extra = {}) {
   if (L.floor) K.floor(L.floor);
 
   let nl = 0;
-  for (const e of L.lights || []) { if (!shows(e, variant) || (e.min && q.level < e.min)) continue; if (nl++ >= Math.max(2, (q.lights || 4) * 2)) break; K.light(e); }
+  const cap = Math.max(2, (q.lights || 4) * (L.lightBudget || 2));
+  for (const e of L.lights || []) { if (!shows(e, variant) || (e.min && q.level < e.min)) continue; if (nl++ >= cap) break; K.light(e); }
   if (q.level >= 1) for (const e of L.shafts || []) if (shows(e, variant)) K.safe(() => R.addShaft({ pos: e.from, ...e }));
   if (L.pools) K.pools(L.pools.filter(e => shows(e, variant)));
   if (L.shotLight) K.shotLight = K.safe(() => shotLight(K, L.shotLight));
@@ -173,8 +175,8 @@ export function kit(ctx) {
     },
     light(e) { const l = K.safe(() => R.addLight({ type: 'point', color: 0xffb060, intensity: 12, range: 14, ...e, pos: pos3(world, e.pos) })); if (e.id) lights[e.id] = l; return l; },
     crowd(e) {
-      const n = Math.max(1, Math.round((e.spots?.length || e.n || 20) * (q.level < 1 ? 0.3 : q.level < 2 ? 0.6 : 1)));
-      const C = K.safe(() => cast.crowd(n, { kind: e.kind || 'village', mood: e.mood || 'idle', area: e.area, y: e.y || 0, ...e.o }));
+      const n = Math.max(1, Math.round((e.spots?.length || e.n || 20) * Math.min(q.level < 1 ? 0.3 : q.level < 2 ? 0.6 : 1, e.keep && q.level < 3 ? e.keep : 1)));
+      const C = K.safe(() => cast.crowd(n, { kind: e.kind || 'village', mood: e.mood || 'idle', area: e.area, y: e.y || 0, ...e.o, ...(q.level === 2 ? e.lite : null) }));
       if (!C) return null;
       const r = random(hash(e.id || e.kind || 'c'));
       for (let i = 0; i < n; i++) {
@@ -184,6 +186,7 @@ export function kit(ctx) {
       if (C.object && !C.object.parent) root.add(C.object);
       if (C.object?.isInstancedMesh) { C.object.computeBoundingSphere(); C.object.frustumCulled = false; }
       C.mood?.(e.mood || 'idle'); C.home = e.mood || 'idle';
+      if (e.live && e.spots) K.safe(() => enliven(K, C, e, Array.from({ length: n }, (_, i) => e.spots[Math.floor(i * e.spots.length / n)])));
       crowds[e.id || 'crowd' + Object.keys(crowds).length] = C;
       K.tick(dt => C.update?.(dt));
       return C;
@@ -209,7 +212,7 @@ export function kit(ctx) {
     finish(more = {}) {
       let gen = ctx.g?.gen;
       const H = {
-        crowd(a) { for (const [id, C] of Object.entries(crowds)) if (!a.id || a.id === id) { if (a.mood) C.mood?.(a.mood); if (a.show !== undefined && C.object) C.object.visible = a.show; } },
+        crowd(a) { for (const [id, C] of Object.entries(crowds)) if (!a.id || a.id === id) { if (C.cue) C.cue(a); else if (a.mood) C.mood?.(a.mood); if (a.show !== undefined && C.object) C.object.visible = a.show; } },
         show(a) { const n = nodes[a.node]; if (n?.isObject3D) n.visible = a.on ?? true; },
         light(a) { const l = lights[a.id]; if (l) { if (a.intensity !== undefined) l.intensity = a.intensity; if (a.on !== undefined) l.visible = a.on; } },
         ...hooks, ...(more.hooks || {}),
@@ -218,7 +221,7 @@ export function kit(ctx) {
         terrain: K.look.terrain, water: K.look.water, hideMissing: true,
         ...more, props: { ...props, ...(more.props || {}) }, hooks: H, kit: K,
         update(dt, g, rdt) {
-          if (g.gen !== gen) { gen = g.gen; for (const C of Object.values(crowds)) { C.mood?.(C.home); if (C.object) C.object.visible = true; } more.reset?.(g); }
+          if (g.gen !== gen) { gen = g.gen; for (const C of Object.values(crowds)) { if (!C.cue) C.mood?.(C.home); if (C.object) C.object.visible = true; } more.reset?.(g); }
           for (const f of ticks) f(dt, g);
           more.update?.(dt, g, rdt);
         },

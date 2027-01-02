@@ -396,6 +396,116 @@ def notice():
     save(normal((crease * 3 + fold * 1.5 + fine * .6 - a[..., 0] * .4).astype(np.float32), 3.0).resize((384, 512)), 'notice_n', 80)
 
 
+
+@job
+def canvas():
+    """Tileable weathered tent canvas, about 2.5 m across: scanned linen, felled seams, stitched patches and grime."""
+    from scans import scan, detail
+    N = 1024; y, x = np.mgrid[0:N, 0:N] / N
+    weave_ = detail(scan('rough_linen', 'diff', N, 4)); h = scan('rough_linen', 'disp', N, 4)
+    g = fbm(N, 3, 6, 41); g2 = fbm(N, 4, 3, 47)
+    streak = np.asarray(Image.fromarray(noise(N, 48, 7), 'F').resize((N, 6)).resize((N, N), Image.BICUBIC))
+    base = np.array([214, 196, 160.])
+    v = (.55 + .45 * weave_) * (.84 + .22 * g) * (1 - .22 * np.clip(streak - .45, 0, 1) * 2)
+    c = base * v[..., None]
+    # water stains with darker tide lines
+    stain = np.clip((g2 - .5) * 3, 0, 1); tide = np.exp(-((g2 - .6) / .03) ** 2)
+    c *= (1 - .14 * stain - .05 * tide)[..., None] * np.array([1, .97, .92]) + (1 - stain)[..., None] * np.array([0, .03, .08])
+    H = h * .5
+    # felled seams between bolts
+    for s0 in (.0, .5):
+        d = np.minimum(abs(x - s0), 1 - abs(x - s0))
+        band = d < .012; c[band] *= .86; H = H + band * .8
+        c[abs(d - .012) < .002] *= .6
+        st = (abs(d - .007) < .0015) & ((y * 90) % 1 < .6); c[st] = [120, 100, 76]; H = H + st * .5
+    # creases
+    cr = np.abs(fbm(N, 5, 3, 53) - .5); H = H + (1 - np.clip(cr * 12, 0, 1)) * .9
+    # patches of other cloth
+    im = rgbf(c); d = ImageDraw.Draw(im); hm = Image.fromarray(np.zeros((N, N), np.uint8)); hd = ImageDraw.Draw(hm)
+    for i, (px, py) in enumerate(((150, 180), (660, 640))):
+        px += R.randrange(60); py += R.randrange(40); w, hh = R.randrange(110, 200), R.randrange(90, 170)
+        col = [(176, 152, 116), (168, 140, 108)][i]
+        q = [(px + R.uniform(-8, 8), py + R.uniform(-8, 8)), (px + w + R.uniform(-8, 8), py + R.uniform(-8, 8)), (px + w + R.uniform(-8, 8), py + hh + R.uniform(-8, 8)), (px + R.uniform(-8, 8), py + hh + R.uniform(-8, 8))]
+        m = Image.new('L', (N, N)); ImageDraw.Draw(m).polygon(q, fill=255)
+        sh = np.roll(np.roll(weave_, 97 * i, 0), 53 * i, 1)
+        patch_ = rgbf(np.array(col, float) * ((.5 + .5 * sh) * (.8 + .3 * g))[..., None])
+        im.paste(Image.new('RGB', (N, N), (70, 56, 40)), (3, 4), m.filter(ImageFilter.GaussianBlur(3)).point(lambda t: t * .6))
+        im.paste(patch_, (0, 0), m); hd.polygon(q, fill=255); d = ImageDraw.Draw(im)
+        for a, b in zip(q, q[1:] + q[:1]):
+            L = math.hypot(b[0] - a[0], b[1] - a[1]); nx, ny = -(b[1] - a[1]) / L, (b[0] - a[0]) / L
+            for k in range(int(L // 14)):
+                t = (k + .5) * 14 / L; sx, sy = lerp_(a[0], b[0], t), lerp_(a[1], b[1], t)
+                d.line([(sx - nx * 4, sy - ny * 4), (sx + nx * 4 + 2, sy + ny * 4)], fill=(96, 78, 58), width=2)
+    H = H + np.asarray(hm.filter(ImageFilter.GaussianBlur(2))).astype(np.float32) / 255 * 1.2
+    save(im, 'canvas', 84); save(normal(H.astype(np.float32), 2.2).resize((512, 512), Image.LANCZOS), 'canvas_n', 82)
+
+
+
+@job
+def eviction():
+    """The pigs' eviction notice, sealed in red wax."""
+    W, H = 576, 768
+    y, x = np.mgrid[0:H, 0:W] / np.array([H, W])[:, None, None]
+    g = fbm(W, 4, 6, 81, H); fine = fbm(W, 48, 3, 83, H)
+    edge = np.minimum(np.minimum(x, 1 - x), np.minimum(y, 1 - y) * 1.33)
+    burn = np.clip(1 - edge * 10 + (g - .5) * .8, 0, 1)
+    paper = np.array([232, 220, 190.]) * (.88 + .16 * g + .06 * (fine - .5))[..., None]
+    paper = paper * (1 - burn[..., None] * .4) + np.array([130, 90, 50.]) * (burn[..., None] * .2)
+    fold = np.exp(-((y - .34) / .005) ** 2) + np.exp(-((y - .67) / .005) ** 2)
+    paper *= (1 - .1 * np.clip(fold, 0, 1))[..., None]
+    ink = Image.new('L', (W, H)); d = ImageDraw.Draw(ink); red = Image.new('L', (W, H)); rd = ImageDraw.Draw(red)
+    F, I = 'IMFeENrm28P.ttf', 'IMFeENit28P.ttf'
+    def line(dd, t, cy, size, width=470, name=F, stroke=1):
+        f = font(name, size); w = dd.textlength(t, font=f)
+        if w > width: f = font(name, size * width / w)
+        dd.text((W / 2, cy), t, font=f, fill=255, anchor='mm', stroke_width=stroke, stroke_fill=255)
+    d.rectangle([28, 28, W - 28, H - 28], outline=255, width=6); d.rectangle([40, 40, W - 40, H - 40], outline=255, width=2)
+    line(d, 'By order of Lord Farquaad', 92, 40, 440, I, 0)
+    line(rd, 'EVICTION', 180, 120, 470, F, 3)
+    line(d, 'NOTICE', 275, 84, 400, F, 2)
+    d.line([(90, 330), (W - 90, 330)], fill=255, width=4)
+    line(d, 'Vacate these premises', 380, 46, 440, I, 0)
+    line(d, 'at once.', 432, 50, 440, I, 1)
+    for k, t in enumerate(('All houses of straw, sticks or bricks', 'are forfeit to the crown of DuLoc.', 'Tenants will report to the swamp', 'and remain there indefinitely.')):
+        line(d, t, 492 + k * 30, 28, 420, F, 0)
+    # a flourish of a signature
+    pts = [(90 + i * 4, 660 + 22 * math.sin(i * .5) * (1 - i / 70) + 8 * math.sin(i * 1.7)) for i in range(60)]
+    d.line(pts, fill=255, width=4, joint='curve')
+    wear = np.clip((fbm(W, 16, 4, 87, H) - .1) * 5, .75, 1)
+    a = np.asarray(ink.filter(ImageFilter.GaussianBlur(.7))).astype(np.float32)[..., None] / 255 * wear[..., None] * .92
+    b = np.asarray(red.filter(ImageFilter.GaussianBlur(.7))).astype(np.float32)[..., None] / 255 * wear[..., None] * .95
+    out = paper * (1 - a) + np.array([40, 30, 24.]) * a
+    out = out * (1 - b) + np.array([160, 28, 24.]) * b
+    # wax seal
+    cx, cy = .76, .86; dx, dy = x - cx, (y - cy) * 1.333; r = np.sqrt(dx * dx + dy * dy); th = np.arctan2(dy, dx)
+    seal = (r < .1 + .008 * np.sin(th * 9)).astype(np.float32)
+    ring_ = np.exp(-((r - .07) / .008) ** 2)
+    shade = .8 + .4 * (-dx - dy) * 5 - .3 * ring_
+    out = out * (1 - seal[..., None]) + np.array([150, 24, 20.]) * (seal * np.clip(shade, .4, 1.3))[..., None]
+    save(rgbf(out), 'eviction', 86)
+    crease = np.abs(fbm(W, 6, 4, 89, H) - .5) * 2
+    save(normal((crease * 2.5 + fold * 1.5 + fine * .5 + seal * 4 - ring_ * 2).astype(np.float32), 3.0).resize((288, 384)), 'eviction_n', 80)
+
+
+@job
+def hearthview():
+    """The view in through Shrek's open door, taken from a render of the hut itself:
+    node tests/shrek/swamp/look.mjs '{"name":"hearthview","set":"swamp-hut","variant":"guests","cast":"",
+      "setup":"g.light(g.lightId,{vignette:0,exposure:1.8,ev:[0.6,1.2]})","steps":[{"wait":1.5,"cam":[0.3,1.5,1.5,0.5,1.6,-5,48]}]}'
+      --size 768x960 --out /tmp/look"""
+    src = os.environ.get('HEARTHVIEW', '/tmp/look/hearthview.jpg')
+    if not os.path.exists(src): return
+    W, H = 512, 640
+    im = Image.open(src).convert('RGB').resize((W, H), Image.LANCZOS).filter(ImageFilter.GaussianBlur(1.1))
+    a = np.asarray(im).astype(np.float32) / 255
+    y, x = np.mgrid[0:H, 0:W] / np.array([H, W])[:, None, None]
+    # firelight pools low in the middle and falls away into the corners
+    pool = np.exp(-(((x - .52) / .5) ** 2 + ((y - .58) / .32) ** 2))
+    a = a / (1 + a * .8) * 1.5
+    a = a ** 1.15 * (.4 + .7 * pool)[..., None] * np.array([1.05, .98, .86])
+    save(rgbf(a * 255), 'hearthview', 84)
+
+
 if __name__ == '__main__':
     for k, f in JOBS.items():
         if len(sys.argv) < 2 or k in sys.argv[1:]:

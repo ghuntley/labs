@@ -220,9 +220,10 @@ def yard(s, L, G):
     for i in range(6): stake(s, 7 + i * .7 + jit(.3), -7.5 + i * .5 + jit(.4), rnd(.4, .9), .08)
     with s.at(9.5, 0, -9.2, -.9): woodstack(s); s.solid(0, 0, 0, 2.0, 1.1, 1, nocam=True)
     with s.at(6.6, 0, -8.0): stave_bucket(s, .35, .55, fill=gloss('#3a4a2a', rough=.1))
-    for (x, z, yaw, i) in L['signs']:
-        with s.at(x, G(x, z), z, yaw): warning(s, i, rnd(.95, 1.15))
-        s.post(x, G(x, z) - .5, z, .3, 2.5, nocam=True)
+    with s.part('not_camp-party__signs'):
+        for (x, z, yaw, i) in L['signs']:
+            with s.at(x, G(x, z), z, yaw): warning(s, i, rnd(.95, 1.15))
+            s.post(x, G(x, z) - .5, z, .3, 2.5, nocam=True)
     # a few flat stones pressed into the yard
     for i in range(10):
         x, z = rnd(-7, 7), rnd(-6, 20)
