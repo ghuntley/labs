@@ -5,6 +5,8 @@ import { adopt } from '../gfx/seams.js';
 import { pack, tex, forget } from '../app/assets.js';
 import { interleave } from '../core/pack.js';
 import * as gfx from '../gfx/materials.js';
+import { SKIN_PARS, SKIN_DIRECT, SKIN_SETUP, SKIN_FINISH } from './skin.js';
+import { K as TUNE } from './tune.js';
 
 const { U, settings, noiseTexture } = gfx;
 export const look = { ...gfx.look, weave: { value: null }, detail: true };
@@ -59,7 +61,7 @@ export function trimBodies(keep, max) {
   for (const [n, h] of [...held].sort((a, b) => a[1].gen - b[1].gen)) {
     if (held.size <= max || h.gen === gen) break;
     const d = h.def; if (d.users > 0) continue;
-    d.gone = true; d.g.dispose(); d.lo?.dispose(); d.coatG?.dispose(); d.face?.tex.dispose();
+    d.gone = true; d.g.dispose(); d.lo?.dispose(); d.cut?.g.dispose(); d.cut?.lo?.dispose(); d.coatG?.dispose(); d.face?.tex.dispose();
     forget(`${n}.bin`, `${n}.webp`, `${n}_n.webp`);
     held.delete(n); bodies.delete(n); out.push(n);
   }
@@ -202,13 +204,28 @@ void RE_Direct_Cast(const in IncidentLight directLight, const in vec3 geometryPo
 #define RE_Direct RE_Direct_Cast
 `;
 
+const SCATTER_CUT = `${SKIN_DIRECT}
+void RE_Direct_Bare(const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight) {
+  if (hSSS > .5) { hSkin(directLight.direction, directLight.color, geometryNormal, geometryViewDir, material, reflectedLight); return; }
+  RE_Direct_Physical(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+  float nl = dot(geometryNormal, directLight.direction);
+  vec3 wrapped = max(saturate((nl + sssC) / (1. + sssC)) - saturate(nl), 0.);
+  float back = pow(saturate(dot(geometryViewDir, -normalize(directLight.direction + geometryNormal * .35))), 4.) * sssT;
+  reflectedLight.directDiffuse += directLight.color * material.diffuseContribution * RECIPROCAL_PI * (wrapped + back * sssC);
+}
+#undef RE_Direct
+#define RE_Direct RE_Direct_Bare
+`;
+
 // mode: '' solid, 'hair' cut-out cards, 'coat' fur shells
-export function skinMaterial(def, u, hair, cheap = false) {
+// cut: the old head is left off for a principal head (head.js), and the skin left is coloured and lit like that head's.
+export function skinMaterial(def, u, hair, cheap = false, cut = false) {
   const coat = hair === 'coat', cards = !!hair && !coat;
   const rich = settings.maps && !cheap, fine = settings.detail && !hair && !cheap; noiseTexture();
   const mat = new THREE.MeshStandardMaterial({ map: def.map, normalMap: rich && !hair ? def.nmap : null, roughness: 1, metalness: 1 });
   if (cards) { mat.alphaTest = 0.4; mat.side = THREE.DoubleSide; mat.alphaToCoverage = !!settings.msaa; }
-  const K = cheap ? 0 : def.face?.K || 0, sway = def.sways && !coat, vc = def.vc, scr = def.meta.scr;
+  const bare = cut && rich && !hair;
+  const K = cheap || cut ? 0 : def.face?.K || 0, sway = def.sways && !coat, vc = def.vc, scr = def.meta.scr;
   const f = v => (+v).toFixed(4);
   mat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u, { uRim: look.rim, uFill: look.fill, uKey: look.key, uKeyD: look.keyDir, uBounce: U.uBounce, uSunV: U.uSunV, uNoise: U.uNoise, tWeave: look.weave, tAux: { value: def.nmap }, tCls: { value: classes() } });
@@ -217,11 +234,11 @@ export function skinMaterial(def, u, hair, cheap = false) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
       attribute vec4 mt; varying vec4 vM; varying vec3 vBind; varying vec3 vBN; varying vec3 vC;
       uniform vec4 uSway; uniform vec4 uFlat; uniform vec4 uFx3; uniform vec4 uHead; uniform vec4 uBody; uniform vec4 uFx; uniform vec4 uDrape;
-      ${vc ? 'attribute vec4 vc;' : ''}
+      ${vc ? 'attribute vec4 vc;' : ''}${cut ? 'attribute float cut; varying float vCut;' : ''}
       ${coat ? 'attribute float shell; uniform vec3 uCoat; varying vec2 vShell; uniform sampler2D uNoise;' : ''}
       ${K ? `attribute float frow; uniform sampler2D tFace; uniform float uFace[${K}]; uniform float uRange[${K}];` : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-      vM = vec4(mt.x / 255., mt.y, mt.z / 255., mt.w / 255.); vBind = position; vBN = normal;
+      vM = vec4(mt.x / 255., mt.y, mt.z / 255., mt.w / 255.); vBind = position; vBN = normal;${cut ? ' vCut = cut;' : ''}
       ${vc ? 'vC = vc.rgb * vc.rgb;' : 'vC = vec3(1.);'}
       ${K ? `if (frow > .5) { int r = int(frow) - 1; ivec2 o = ivec2((r % ${def.face.per}) * ${K}, r / ${def.face.per});
         for (int k = 0; k < ${K}; k++) if (uFace[k] != 0.) transformed += (texelFetch(tFace, o + ivec2(k, 0), 0).xyz * 255. - 128.) * (uFace[k] * uRange[k]); }` : ''}
@@ -257,7 +274,7 @@ export function skinMaterial(def, u, hair, cheap = false) {
       uniform vec3 uRim; uniform vec3 uFill; uniform vec3 uTint; uniform vec3 uBounce; uniform vec3 uSunV; uniform vec3 uKey; uniform vec3 uKeyD; uniform vec3 uGlowC;
       uniform sampler2D uNoise; uniform sampler2D tWeave; uniform sampler2D tAux; uniform highp sampler2D tCls;
       ${coat ? 'uniform vec3 uCoat; uniform sampler2D tStrand; varying vec2 vShell;' : ''}
-      ${fine ? '#define FINE' : ''}
+      ${fine ? '#define FINE' : ''}${cut ? '\nvarying float vCut; uniform vec3 uSkinT; uniform vec4 uNeck; uniform float uNeckS;' : ''}${bare ? SKIN_PARS : ''}
       float isK(float k, float v) { return 1. - step(.5, abs(k - v)); }
       // soft boxes of a film stage, so that polished things read in any room
       vec3 stage(vec3 r, float rough) {
@@ -269,6 +286,7 @@ export function skinMaterial(def, u, hair, cheap = false) {
         return vec3(.05 + .1 * (r.y * .5 + .5)) + vec3(1., .97, .92) * (top + strips * .8) * (1. - rough * .7) + vec3(.8, .85, 1.) * hor;
       }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
+        ${cut ? 'if (vCut > 0.) discard;' : ''}
         float nz = texture2D(uNoise, vBind.xy * 2.3 + vBind.z * 1.3).r;
         float burn = 0.;
         if (uFx2.x > 0.) { // dissolving, from the feet up through a crackle of noise
@@ -294,7 +312,12 @@ export function skinMaterial(def, u, hair, cheap = false) {
         float isSkin = isK(kind, 6.) * (1. - cover), isHair = isK(kind, 7.), isEye = isK(kind, 8.), isCloth = isK(kind, 1.) + cover, isFur = isK(kind, 3.), isMetal = step(.5, A.x);
         float chrome = uFx.y;
         float metal = mix(A.x, 1., chrome), spec = mix(A.y, .4, cover), sheen = mix(A.z, .6, cover), scat = A.w * (1. - cover) * (1. - chrome);
-        diffuseColor.rgb *= vC;
+        diffuseColor.rgb *= vC;${cut ? `
+        // near the join the skin is exactly the head's; further off it keeps its own detail in the head's tone
+        float joinK = smoothstep(-.6, -.04, vCut);
+        { vec3 own = diffuseColor.rgb * uSkinT; float l0 = dot(own, vec3(.2126, .7152, .0722)), l1 = max(dot(uNeck.rgb, vec3(.2126, .7152, .0722)), 1e-3);
+          vec3 even = uNeck.rgb * clamp(1. + (l0 / l1 - 1.) * .5, .8, 1.15);
+          diffuseColor.rgb = mix(diffuseColor.rgb, mix(mix(own, even, uNeck.w), uNeck.rgb, joinK), isSkin); }` : ''}
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * uDye.rgb, max(aux.b * dyeM, isDyed * cover) * uDye.a) * uTint;
         ${def.coat && !coat ? 'if (isFur > .5) diffuseColor.rgb *= .85;' : ''}
         float wv = .5, woven = 0., nearK = 1. - smoothstep(2.5, 9., length(vViewPosition));
@@ -330,7 +353,8 @@ export function skinMaterial(def, u, hair, cheap = false) {
         }
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .82, .86), chrome);`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = clamp(mix(rough0 + (.45 - gloss) * mix(.25, .4, isSkin) * (1. - step(8.5, kind) * .6) + (wv - .5) * .25 * (isK(kind, 2.) + isMetal * .5), .16, chrome), .05, 1.);
-        ${rich ? 'if (kind > 8.5 && kind < 10.5 || ci == 25) roughnessFactor = clamp(roughnessFactor + (nz - .5) * .1, .05, 1.);' : ''}`)
+        ${rich ? 'if (kind > 8.5 && kind < 10.5 || ci == 25) roughnessFactor = clamp(roughnessFactor + (nz - .5) * .1, .05, 1.);' : ''}
+        ${bare ? `roughnessFactor = mix(roughnessFactor, ${f(TUNE.neckRough)}, isSkin * (1. - chrome) * (1. - uFx2.w) * (1. - uFx3.x));` : ''}`)
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metal;')
       .replace('#include <normal_fragment_begin>', cards ? '#include <normal_fragment_begin>\nnormal *= faceDirection; nonPerturbedNormal = normal;' : '#include <normal_fragment_begin>' + (sway ? `
       { // cloth pulled taut between the legs is lit as it now lies, not as it hung
@@ -339,7 +363,7 @@ export function skinMaterial(def, u, hair, cheap = false) {
           normal = normalize(mix(normal, gn, smoothstep(.85, .5, dot(normal, gn)) * smoothstep(0., .1, vM.z))); nonPerturbedNormal = normal; }
       }` : ''))
       .replace('#include <normal_fragment_maps>', `#ifdef USE_NORMALMAP
-        vec3 mapN = vec3(aux.xy*2.-1., 0.); mapN.z = sqrt(max(1.-dot(mapN.xy,mapN.xy), .05));
+        vec3 mapN = vec3(aux.xy*2.-1., 0.); ${bare ? 'mapN.xy *= 1. - isSkin * max(joinK, uNeck.w * .6);' : ''} mapN.z = sqrt(max(1.-dot(mapN.xy,mapN.xy), .05));
         normal = normalize(tbn * mapN);
         #endif
         #ifdef FINE
@@ -352,14 +376,16 @@ export function skinMaterial(def, u, hair, cheap = false) {
         }
         #endif
         ${rich ? `sssC = (isSkin > 0. ? vec3(1., .32, .18) * .55 : kind == 18. || kind == 15. ? vec3(1., .55, .3) * .5 : vec3(1., .85, .7) * .5) * min(scat, 1.4);
-        sssT = (isSkin > 0. ? .3 : .45) * scat${coat ? ' * (.5 + vShell.x)' : ''};` : ''}`)
+        sssT = (isSkin > 0. ? .3 : .45) * scat${coat ? ' * (.5 + vShell.x)' : ''};` : ''}
+        ${bare ? 'hNg = nonPerturbedNormal; if (isSkin > .5 && chrome < .5) { hSSS = 1. - uFx3.x * .9; hAO = vM.w; hSpec = smoothstep(.3, .8, hAO) * uNeckS; hLobe = 1.; }' : ''}`)
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+        ${bare ? `if (hSSS > .5) { ${SKIN_SETUP} } else` : ''}
         { // cloth and hair throw back little sharp light
           float sp = mix(spec, 1., chrome);
           material.specularColor *= sp; material.specularColorBlended *= sp; material.specularF90 *= mix(clamp(sp * 1.6 - .35, .2, 1.), 1., chrome);
         }`)
-      .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + (rich ? SCATTER : ''))
-      .replace('#include <aomap_fragment>', `${rich ? '{ vec3 bN = inverseTransformDirection(normal, viewMatrix); reflectedLight.indirectDiffuse += material.diffuseContribution * uBounce * (.5 - .5 * bN.y); }' : ''}
+      .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + (bare ? SCATTER.replace(/#undef RE_Direct\n#define RE_Direct RE_Direct_Cast/, '') + SCATTER_CUT : rich ? SCATTER : ''))
+      .replace('#include <aomap_fragment>', `${bare ? `if (hSSS > .5) ${SKIN_FINISH} else {` : ''}${rich ? '{ vec3 bN = inverseTransformDirection(normal, viewMatrix); reflectedLight.indirectDiffuse += material.diffuseContribution * uBounce * (.5 - .5 * bN.y); }' : ''}
         { float occ = vM.w;
           float stg = max(Bq.z, chrome);
           if (stg > 0.) {
@@ -380,10 +406,11 @@ export function skinMaterial(def, u, hair, cheap = false) {
           float lobe = kind == 13. ? sv * sv * sv * 1.4 : sv * sv * sv;
           reflectedLight.indirectDiffuse += (lit * 1.4 + uFill * .5 * fibre) * lobe * sheen * (1. - chrome) * (kind == 13. ? fibre : vec3(1.));
           if (kind == 13.) reflectedLight.directDiffuse *= .8 + .5 * sv;
-        }`)
+        }${bare ? '}' : ''}`)
       .replace('#include <opaque_fragment>', `{
         vec3 V = normalize(vViewPosition);
         float nv = saturate(dot(normal, V)), occ = vM.w, t = uFx.w;
+        ${bare ? 'if (hSSS < .5) {' : ''}
         outgoingLight += diffuseColor.rgb * uFill * (.4 + .6*nv) * (1.-metalnessFactor) * occ;
         float kl = saturate(dot(normal, uKeyD) * .65 + .35);
         outgoingLight += diffuseColor.rgb * uKey * kl * kl * (1. - metalnessFactor * .6) * occ * mix(vec3(1.), vec3(1.06, .98, .94), isSkin);
@@ -394,6 +421,7 @@ export function skinMaterial(def, u, hair, cheap = false) {
         ${coat ? 'edgeL *= .4 + vShell.x * 1.3;' : ''}
         outgoingLight += uRim * edgeL * (.5 + .5*normal.y) * .8;
         ${rich ? 'outgoingLight += uRim * edgeL * saturate(dot(normal, uSunV) + .3) * (.3 + diffuseColor.rgb);' : ''}
+        ${bare ? '}' : ''}
         if (kind == 14.) { // sequins catching the light
           vec3 cell = floor(vBind * 260.); float h = fract(sin(dot(cell, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
           float tw = pow(max(0., sin(h * 90. + dot(V, vec3(9., 7., 5.)) + t * .7)), 24.);
@@ -448,7 +476,7 @@ export function skinMaterial(def, u, hair, cheap = false) {
       }
       #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => `cast${coat ? 'c' : cards ? 'h' : ''}${rich ? 'r' : ''}${fine ? 'f' : ''}${K}${sway ? 's' : ''}${def.dyed ? 'd' : ''}${def.meta.dyeAll ? 'a' : ''}${vc ? 'v' : ''}${def.coat ? 'u' : ''}${scr ? scr.join() : ''}`;
+  mat.customProgramCacheKey = () => `cast${coat ? 'c' : cards ? 'h' : ''}${rich ? 'r' : ''}${fine ? 'f' : ''}${K}${sway ? 's' : ''}${def.dyed ? 'd' : ''}${def.meta.dyeAll ? 'a' : ''}${vc ? 'v' : ''}${def.coat ? 'u' : ''}${cut ? 'x' : ''}${scr ? scr.join() : ''}`;
   adopt(mat, 'body');
   return mat;
 }

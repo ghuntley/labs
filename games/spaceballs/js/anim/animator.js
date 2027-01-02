@@ -1,6 +1,6 @@
 // One actor's motion: chooses and layers captured clips, authored poses, manners, gaze and footing.
 import { clamp, lerp, damp, smooth, wrap, rng } from '../core/util.js';
-import { LIB, UPPER, newPose, copy, blend, sample, Skel, qeul, qaxis, turnBone } from './rig.js';
+import { LIB, UPPER, newPose, copy, blend, sample, Skel, qeul, qaxis, qrot, turnBone } from './rig.js';
 import { Puppet, sat, S, TAU, wob } from './puppet.js';
 import { LOOPS } from './loops.js';
 import { ACTS } from './acts.js';
@@ -11,6 +11,7 @@ import { onHips } from './poses.js';
 import { holdOf, isBlade } from './holds.js';
 import { feeling, echo } from './feel.js';
 import { Face } from './face.js';
+import { Performer, Delivery } from './perform.js';
 import { variant } from './context.js';
 import { A, ON } from './tune.js';
 
@@ -31,7 +32,8 @@ export class Animator {
     this.styleName = actor.gait && STYLES[actor.gait] ? actor.gait : body.style;
     this.style = STYLES[this.styleName] || STYLES[def.female ? 'woman' : 'man'];
     this.cur = newPose(); this.from = newPose(); this.P = newPose(); this.idx = { L: 0, R: 0 };
-    this.face = new Face(def, body.u?.uFace?.value || null, this.rnd);
+    this.face = body.head ? new Performer(body.head, this.rnd) : new Face(def, body.u?.uFace?.value || null, this.rnd);
+    this.delivery = new Delivery(this.seed);
     this.t = this.rnd() * 20; this.ph = this.rnd(); this.sp = 0; this.mv = 0; this.fade = 1; this.fadeT = 0.2; this.init = false;
     this.talkW = 0; this.hearW = 0; this.lookY = 0; this.lookP = 0; this.lean = 0; this.bank = 0; this.strafe = 0; this.back = 1; this.flinch = 0;
     this.state = ''; this.loop = actor.loop || 'idle'; this.lt = 0; this.was = ''; this.actN = -1; this.climb = 0;
@@ -278,7 +280,7 @@ export class Animator {
         const k = Math.min(1, Math.max(gw, lw)) * bw;
         if (k > 0.02) {
           const saveL = heldL ? { ...p.arms.L } : null, saveR = held ? { ...p.arms.R } : null;
-          G(p, this.t, this.face.beat, k, this.gv);
+          G(p, this.t, ctx.lips && ON.delivery ? Math.max(this.delivery.o.beat, this.face.beat * 0.5) : this.face.beat, k, this.gv);
           if (saveL) p.arms.L = saveL; if (saveR) p.arms.R = saveR;
         }
       }
@@ -293,7 +295,14 @@ export class Animator {
       p.w = 1;
     }
     // speech moves the head
-    if (this.talkW > 0.01 && !L.low) { const e = (M?.b.e ?? 0.6) * this.talkW; p.head((this.face.open - this.face.stress) * A.nodRad * 1.5 * e - this.face.beat * 0.03, wob(this.t * 0.8, 5) * 0.08 * e, wob(this.t * 0.6, 9) * 0.07 * e); }
+    const lips = ON.delivery && talk ? ctx.lips : null, heard = ON.delivery && hear ? ctx.heard : null;
+    const dl = this.delivery.update(dt, talk, lips, hear, heard, M?.b.e ?? 0.6);
+    if (!L.low && (Math.abs(dl.pitch) + Math.abs(dl.yaw) + Math.abs(dl.roll) + Math.abs(dl.sh) + Math.abs(dl.lean) > 0.002)) {
+      p.head(dl.pitch, dl.yaw, dl.roll); if (Math.abs(dl.sh) > 0.005) p.shrug(dl.sh); if (Math.abs(dl.lean) > 0.005) p.lean(dl.lean);
+    }
+    if (lips && !L.low) { const e = (M?.b.e ?? 0.6) * this.talkW; p.head((this.face.open - this.face.stress) * A.nodRad * 0.8 * e, wob(this.t * 0.8, 5) * 0.05 * e, wob(this.t * 0.6, 9) * 0.04 * e); }
+    else if (heard && !L.low) p.head(0, 0, 0.03 * this.hearW);
+    else if (this.talkW > 0.01 && !L.low) { const e = (M?.b.e ?? 0.6) * this.talkW; p.head((this.face.open - this.face.stress) * A.nodRad * 1.5 * e - this.face.beat * 0.03, wob(this.t * 0.8, 5) * 0.08 * e, wob(this.t * 0.6, 9) * 0.07 * e); }
     else if (this.hearW > 0.01 && !L.low) { const n = (this.t % 5) / 5; p.head(n < 0.2 ? Math.max(0, S(n * 60)) * 0.08 * this.hearW : 0, 0, 0.04 * this.hearW); }
 
     // lean into starts, stops and turns
@@ -321,6 +330,17 @@ export class Animator {
     }
     if (held && !p.arms.R.g && holdOf(held).kind !== 'ring') p.grip('R', 'hold');
     if (heldL && !p.arms.L.g) p.grip('L', 'hold');
+
+    // ---- in conversation the face stays toward the other person, however many layers tip it
+    const engage = ON.level && !style.blob && !style.sleepy && (L.idle || L.talk) && !L.low ? Math.max(this.talkW, this.hearW) * (1 - w) * (M?.b.nod ? 0 : 1) * p.lookK : 0;
+    this.gazeKeep = 0;
+    if (engage > 0.01) {
+      const f = qrot(this.k.wq[5], [0, 0, 1]), pit = Math.asin(clamp(-f[1], -1, 1)), yaw = Math.atan2(f[0], f[2]);
+      const ease = (v, lim) => lim * Math.tanh(v / lim);
+      const dp = (ease(pit, pit < 0 ? A.chinUpRad : A.chinDownRad) - pit) * engage, dy = (ease(yaw, A.chatYawRad) - yaw) * engage;
+      this.gazeKeep = -dp;
+      if (Math.abs(dp) + Math.abs(dy) > 0.002) p.head(dp, dy);
+    }
 
     // ---- gaze
     let ly = ctx.look || 0, lp = ctx.lookPitch || 0;
@@ -358,7 +378,7 @@ export class Animator {
     // ---- face and the channels the body reads
     const dr = p.drive, tongue = Math.max(+st.tongue || 0, dr.tongue || 0);
     const asleep = L.low && name !== 'crawl' && !talk;
-    if (!ctx.far || snap) this.face.update(dt, { talk, hear, mouth: ctx.mouth, tone: ctx.tone, lips: ctx.lips, mood: asleep ? null : mood, k: mk, over: talk && L.low ? null : p.face, rest: style.face, lookErr: errY, pitchErr: errP, shut: asleep && !act, up: dr.lookUp, tongue: this.body.extra?.tongue || dr.tongue ? tongue : 0, snap });
+    if (!ctx.far || snap) this.face.update(dt, { talk, hear, mouth: ctx.mouth, tone: ctx.tone, lips: ctx.lips, heard: ctx.heard, delivery: this.delivery.o, mood: asleep ? null : mood, k: mk, over: talk && L.low ? null : p.face, rest: style.face, lookErr: errY, pitchErr: errP - this.gazeKeep * 0.5, shut: asleep && !act, up: dr.lookUp, tongue: this.body.extra?.tongue || dr.tongue || this.body.head ? tongue : 0, snap });
     const d = body.drive;
     if (d) {
       d.talk = this.face.open; d.tongue = dr.tongue || 0; d.glow = dr.glow || 0; d.squash = ON.squash ? dr.squash || 0 : 0; d.fire = dr.fire || 0; d.recoil = dr.recoil || 0;
