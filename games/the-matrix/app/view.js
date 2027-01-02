@@ -1,0 +1,158 @@
+// Mirrors the simulation into the renderer, characters, effects and audio.
+import * as THREE from '../vendor/three.module.min.js';
+import { createRenderer } from '../gfx/index.js';
+import { createCast } from '../cast/index.js';
+import { createAnim } from '../anim/index.js';
+import { createFx } from '../fx/index.js';
+import { createCombatView } from '../combat/view.js';
+import { assets } from './assets.js';
+import { WEAPONS } from '../core/vocab.js';
+
+const _v = new THREE.Vector3();
+
+export async function createView(canvas, o = {}) {
+  const R = await createRenderer(canvas, { tier: o.tier, capture: o.capture, assets, settings: o.settings });
+  const [cast, anim, fx] = await Promise.all([createCast(R), createAnim(R), createFx(R)]);
+  const V = {
+    THREE, R, scene: R.scene, camera: R.camera, cast, anim, fx, assets, audio: o.audio, settings: o.settings || {},
+    get q() { return R.q; },
+    root: null, set: null, figs: new Map(), props: new Map(), emitters: new Map(), hooks: [], g: null, cuts: -1, models: {},
+    figure: id => V.figs.get(typeof id === 'string' ? V.g?.actor(id) : id)?.fig || null,
+    onUpdate(fn) { V.hooks.push(fn); return () => { V.hooks = V.hooks.filter(f => f !== fn); }; },
+    // Shared or set-provided model factory: V.model('sentinel')
+    async model(name, p) { const f = V.models[name] || V.g?.env.models?.[name]; if (f) return (await f())(V, p); return placeholder({ kind: name, size: [1, 1, 1] }); },
+    held(id) { return WEAPONS[id] || WEAPONS[id.replace('dual_', '')] ? V.combat.weapon(id) : cast.prop(id) || V.set?.held?.(id) || null; },
+    preload, loadSet, clearSet, frame, resize: (w, h) => R.resize(w, h),
+  };
+  V.combat = await createCombatView(V);
+
+  async function preload(ch) {
+    const sets = (ch.sets || []).map(s => V.g?.env.sets[s] || o.sets?.[s]).filter(Boolean);
+    await Promise.all([cast.preload(ch.cast || []), anim.preload(ch.clips || []), fx.preload(ch.fx || []), V.combat.preload(ch),
+      ...sets.flatMap(s => (s.assets || []).map(a => (a.endsWith('.glb') ? assets.gltf(a) : assets.prefetch(a))))].map(p => Promise.resolve(p).catch(e => console.warn('preload', e))));
+  }
+  function clearSet() {
+    if (V.set?.dispose) try { V.set.dispose(); } catch (e) { console.error(e); }
+    for (const e of V.emitters.values()) e.stop(); V.emitters.clear();
+    fx.clear(); V.combat.clear();
+    if (V.root) { V.root.removeFromParent(); R.clearSet(V.root); }
+    V.root = null; V.set = null; V.props.clear(); V.hooks = [];
+  }
+  async function loadSet(g, def, p = {}) {
+    V.g = g; clearSet();
+    const root = V.root = new THREE.Group(); root.name = 'set:' + def.id; R.scene.add(root);
+    R.beginSet(def, g.variant); R.setLook(g.lookId, g.lookOver, 0); fx.setWorld(g.world, def);
+    let S = {};
+    const ctx = { V, R, THREE, root, def, variant: g.variant, g, q: R.q, opts: p };
+    try { if (def.view) { const m = await def.view(); S = (await m.build(ctx)) || {}; } else greybox(ctx); }
+    catch (e) { console.error(e); g.warn(`set ${def.id} view failed: ${e.message}`); root.clear(); greybox(ctx); S = {}; }
+    V.set = S;
+    for (const pr of g.props.values()) await addProp(pr);
+    await R.endSet(def, root);
+  }
+  async function addProp(pr) {
+    let obj = V.set?.props?.[pr.id] || V.set?.prop?.(pr) || V.root?.getObjectByName('prop_' + pr.id) || V.root?.getObjectByName(pr.id);
+    if (obj instanceof Promise) obj = await obj;
+    if (!obj && pr.model) obj = await V.model(pr.model, pr);
+    if (!obj && pr.glb) obj = await R.loadModel(pr.glb);
+    if (!obj) { if (pr.hidden3d || (V.set?.noPlaceholders && !pr.temp)) return; obj = placeholder(pr); }
+    if (!obj.parent) V.root.add(obj);
+    V.props.set(pr.id, { obj, pr, broken: false, own: !obj.userData.fixed });
+    syncProp(V.props.get(pr.id));
+  }
+  function syncProp(e) {
+    const { obj, pr } = e;
+    if (e.own) { obj.position.fromArray(pr.pos); obj.rotation.set(pr.rot[0], pr.rot[1], pr.rot[2], 'YXZ'); }
+    if (pr.broken && !e.broken) { e.broken = true; if (!V.set?.onBreak?.(pr, obj, e.how)) fx.shatter(obj, { surface: pr.mat, ...(e.how || {}) }); }
+    else if (!pr.broken && e.broken) { e.broken = false; fx.restore?.(obj); V.set?.onRestore?.(pr, obj); obj.visible = pr.visible; }
+    if (!pr.broken) obj.visible = pr.visible;
+    if (e.state !== pr.state || e.rev !== pr.rev) { e.state = pr.state; e.rev = pr.rev; V.set?.onProp?.(pr, obj); }
+  }
+  function dropFig(a) { const f = V.figs.get(a); if (!f) return; f.an.dispose(); f.fig.dispose(); V.figs.delete(a); }
+  function figFor(a) {
+    let f = V.figs.get(a);
+    if (f && f.costume !== a.costume) { dropFig(a); f = null; }
+    if (!f) {
+      const fig = cast.create(`${a.cast}:${a.costume}`, { seed: a.seed, hero: a === V.g.player, lod: a.data.lod });
+      R.scene.add(fig.root); f = { fig, an: anim.bind(fig, a), costume: a.costume, held: {}, fx: {}, tp: a.teleported }; V.figs.set(a, f);
+    }
+    return f;
+  }
+  function handle(e, g) {
+    const A = V.audio;
+    switch (e.type) {
+      case 'look': R.setLook(e.id, e.over, e.dur); break;
+      case 'fx': { const p = e.o.actor ? { ...e.o, figure: V.figure(e.o.actor) } : e.o; if (!V.set?.onFx?.(e.name, p)) fx.spawn(e.name, p); break; }
+      case 'emit': V.emitters.get(e.id)?.stop(); V.emitters.set(e.id, fx.emit(e.name, e.o)); break;
+      case 'emitSet': V.emitters.get(e.id)?.set(e.o); break;
+      case 'emitStop': V.emitters.get(e.id)?.stop(); V.emitters.delete(e.id); break;
+      case 'break': { const p = V.props.get(e.prop.id); if (p) p.how = { dir: e.dir, point: e.point, force: e.force }; break; }
+      case 'propAdd': { const old = V.props.get(e.prop.id); if (old) old.obj.removeFromParent(); if (V.root) addProp(e.prop); break; }
+      case 'view': try { const r = e.fn(V, g); if (typeof r === 'function') V.hooks.push(r); } catch (err) { console.error(err); } break;
+      case 'call': try { V.set?.hooks?.[e.name]?.(e.args, V); } catch (err) { console.error(err); } break;
+      case 'beatReset': V.hooks = []; fx.clear(); V.combat.clear(); break;
+      case 'sfx': A?.sfx(e.name, e.o); break;
+      case 'music': A?.music(e.id, e); break;
+      case 'intensity': A?.intensity(e.level); break;
+      case 'ambience': A?.ambience(e.id, e); break;
+      case 'line': A?.say(e.chapter, e.line); break;
+      case 'lineEnd': case 'lineStop': A?.stopVoice(e.line); break;
+    }
+    V.combat.event(e, g);
+  }
+  const ground = (x, y, z) => V.g.world.ground(x, y, z)?.y ?? y;
+  function frame(g, dt, rdt) {
+    V.g = g;
+    for (const e of g.drain()) handle(e, g);
+    if (g.loading) return;
+    const c = g.cam, cam = R.camera, sh = V.settings.shake ?? 1, sw = V.settings.motion ?? 1;
+    cam.position.set(c.pos[0] + c.shake[0] * sh, c.pos[1] + c.shake[1] * sh, c.pos[2]);
+    cam.up.set(0, 1, 0); cam.lookAt(_v.fromArray(c.look)); cam.rotateZ(c.roll * sw + c.shake[2] * sh);
+    if (Math.abs(cam.fov - c.fov) > 1e-3) { cam.fov = c.fov; cam.updateProjectionMatrix(); }
+    cam.updateMatrixWorld();
+    const cut = c.cuts !== V.cuts; V.cuts = c.cuts;
+    for (const a of [...V.figs.keys()]) if (a.removed || g.actors.get(a.id) !== a) dropFig(a);
+    const ctx = { ground, camera: cam, world: g.world, g, wind: g.setDef?.env?.wind };
+    for (const a of g.actors.values()) {
+      const f = figFor(a), fig = f.fig;
+      fig.root.visible = a.visible; if (!a.visible) continue;
+      fig.root.position.fromArray(a.pos); fig.root.rotation.set(a.pitch, a.yaw, a.roll, 'YXZ');
+      if (f.tp !== a.teleported) { f.tp = a.teleported; f.an.reset(); fig.teleport(); }
+      for (const s in f.held) if (f.held[s].id !== a.held[s]) { f.held[s].obj?.removeFromParent(); delete f.held[s]; }
+      for (const s in a.held) if (!f.held[s]) { const obj = V.held(a.held[s]); if (obj) fig.attach(s, obj); f.held[s] = { id: a.held[s], obj }; }
+      for (const k in f.fx) if (!(k in a.fx)) { fig.setEffect(k, 0); delete f.fx[k]; }
+      for (const k in a.fx) if (f.fx[k] !== a.fx[k]) { f.fx[k] = a.fx[k]; fig.setEffect(k, a.fx[k]); }
+      const adt = dt * a.timeScale;
+      ctx.held = f.held; ctx.dist = cam.position.distanceTo(fig.root.position);
+      f.an.update(adt, a, ctx); fig.update(adt, ctx);
+    }
+    for (const [id, e] of V.props) { if (g.props.get(id) !== e.pr) { e.obj.removeFromParent(); V.props.delete(id); } else syncProp(e); }
+    if (g.combat) fx.bullets(g.combat.bullets, g);
+    V.combat.update(g, dt, rdt);
+    V.set?.update?.(dt, rdt, g);
+    for (const h of V.hooks) h(dt, rdt, g);
+    fx.update(dt, rdt, cam);
+    V.audio?.update(rdt, { pos: c.pos, fwd: c.forward }, { scale: g.scale, paused: false });
+    R.render({ dt, rdt, time: g.time, realTime: g.realTime, post: g.post, focus: c.focus, aperture: c.aperture, cut, g });
+  }
+  return V;
+}
+
+function greybox({ root, def, R }) {
+  const [x0, , z0, x1, , z1] = def.bounds || [-20, 0, -20, 20, 10, 20];
+  if (def.floor !== null && !def.env?.void) { const m = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(400, x1 - x0), Math.min(400, z1 - z0)), R.material(def.look === 'construct' ? 'white' : 'floor_' + (def.floorMat || 'concrete'), def.look === 'construct' ? { color: 0xeeeeee } : {})); m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, def.floor || 0, (z0 + z1) / 2); m.receiveShadow = true; root.add(m); }
+  for (const c of def.colliders || []) {
+    if (c.clip || c.tag === 'ceiling') continue; let m; const mat = R.material(c.mat || 'concrete');
+    if (c.box) { m = new THREE.Mesh(new THREE.BoxGeometry(c.box[3], c.box[4], c.box[5]), mat); m.position.set(c.box[0], c.box[1], c.box[2]); }
+    else if (c.min) { m = new THREE.Mesh(new THREE.BoxGeometry(c.max[0] - c.min[0], c.max[1] - c.min[1], c.max[2] - c.min[2]), mat); m.position.set((c.min[0] + c.max[0]) / 2, (c.min[1] + c.max[1]) / 2, (c.min[2] + c.max[2]) / 2); }
+    else if (c.cyl) { m = new THREE.Mesh(new THREE.CylinderGeometry(c.cyl[3], c.cyl[3], c.cyl[4], 16), mat); m.position.set(c.cyl[0], c.cyl[1] + c.cyl[4] / 2, c.cyl[2]); }
+    else if (c.ramp) { const [x, y, z, sx, h, sz] = c.ramp; m = new THREE.Mesh(new THREE.BoxGeometry(sx, 0.1, Math.hypot(sz, h)), mat); m.position.set(x, y + h / 2, z); m.rotation.order = 'YXZ'; m.rotation.x = -Math.atan2(h, sz); }
+    if (!m) continue; m.rotation.y = c.yaw || 0; m.castShadow = m.receiveShadow = true; root.add(m);
+  }
+}
+function placeholder(pr) {
+  const g = new THREE.Group(), [x, y, z] = pr.size || [0.5, 0.5, 0.5];
+  if (pr.kind === 'gunracks' || pr.kind === 'marker') return g;
+  const m = new THREE.Mesh(new THREE.BoxGeometry(x, y, z), new THREE.MeshStandardMaterial({ color: /chair/.test(pr.kind) && pr.kind === 'armchair' ? 0x5a1010 : 0x6b5a48, roughness: 0.8 }));
+  m.position.y = y / 2; m.castShadow = m.receiveShadow = true; g.add(m); return g;
+}

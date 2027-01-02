@@ -1,0 +1,17 @@
+// Act registry. sets load eagerly (pure data); chapters load on demand.
+import _construct from './sets/construct.js';
+import _dojo from './sets/dojo.js';
+import _nebCore from './sets/neb-core.js';
+import _nebQuarters from './sets/neb-quarters.js';
+import _nebCockpit from './sets/neb-cockpit.js';
+export const sets = { 'construct': _construct, 'dojo': _dojo, 'neb-core': _nebCore, 'neb-quarters': _nebQuarters, 'neb-cockpit': _nebCockpit };
+export const chapters = {
+  'pod': () => import('./pod.js'),
+  'neb': () => import('./neb.js'),
+  'construct': () => import('./construct.js'),
+  'dojo': () => import('./dojo.js'),
+  'jump': () => import('./jump.js'),
+  'red-dress': () => import('./red-dress.js'),
+  'sentinel': () => import('./sentinel.js'),
+  'cypher': () => import('./cypher.js'),
+};
