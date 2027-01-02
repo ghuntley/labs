@@ -121,7 +121,6 @@ def house(m, hi):
         m.slab((x - .45, -32, -.1), (x + .45, -1.4, .35), .06 if hi else 0)
         if hi:
             for y in (-2.2, -11.8, -22.3): m.slab((x - .6, y, -.1), (x + .6, y + .6, .5), .05)
-    i = 0
     for y, ww, hh in rows:
         for x in bays:
             m.use('trim'); m.slab((x - ww / 2 - .3, y - .35, -.2), (x + ww / 2 + .3, y, .45))
@@ -129,7 +128,6 @@ def house(m, hi):
                 m.bar(xy(arc(x, y + hh - ww / 2, ww / 2 + .15, 0, PI, 10), .1), .3, .3)
                 m.slab((x - .2, y + hh - .1, 0), (x + .2, y + hh + .5, .35))
                 bars(m, x, y, ww, hh - .3, -.55, 1, 2)
-            i += 1
     # parapet, pediment and urns
     m.use('trim'); m.slab((-w, 0, -.6), (w, 1.3, -.1)); m.slab((-w - .1, 1.3, -.7), (w + .1, 1.5, 0))
     m.slab((-5.2, -1.5, -.6), (5.2, .6, .9))
@@ -313,12 +311,144 @@ def board(m, hi):
         m.use('glow'); m.ball((x, 7.3, .45), .22, 6)
 
 
-PIECES = [(shoulder, 5), (house, 3), (arcade, 3), (slab, 5), (temple, 2.5), (monolith, 4), (far, 5), (coach, .8), (trestle, 2), (board, 2.5)]
+# ---------------------------------------------------------------- round the hotel
+def chimney(m, hi, x=0., y=0., z=0., h=6., w=.8):
+    m.use('wall'); m.slab((x - w, y - 2, z - w * .7), (x + w, y + h, z + w * .7), .05 if hi else 0)
+    m.use('trim'); band(m, rect(x - w, x + w, z - w * .7, z + w * .7), cornice(.7, .35, hi), y + h)
+    m.use('dark'); m.slab((x - w * .6, y + h - .1, z - w * .4), (x + w * .6, y + h + .08, z + w * .4))
+
+
+def eaves(m, hi):
+    """A dark house 16 wide under a great overhanging cornice, with deep shadowed openings."""
+    w, d = 8., 14.
+    m.use('wall'); box(m, -w, w, DEEP, 0, -d, -1.2)
+    xs = (-5, 0, 5)
+    holes = [square(x, y, 3.0, 4.2) for y in (-8, -15, -22) for x in xs]
+    front(m, -w, w, -26, 0, holes, 1.2, lit=(4,), hi=hi)
+    m.use('wall'); quad(m, -w, DEEP, w, -26, 0)
+    for s in (-1, 1): m.slab((s * w - .1, DEEP, -1.2), (s * w + .1, 0, 0))
+    m.use('trim')
+    band(m, rect(-w, w, -d, 0), [(-.3, -2.4), (.3, -2.4), (.4, -2.2), (.4, -1.6), (1.6, -1.2), (2.0, -1.0), (2.0, -.3), (2.3, -.2), (2.3, .2), (-.3, .3)], 0)
+    for y in (-9.5, -16.5, -23.5): band(m, rect(-w, w, -d, 0), ledge(.8, .7), y)
+    for x in (-7.5, -2.5, 2.5, 7.5):
+        m.slab((x - .5, -26, -.1), (x + .5, -2.3, .5), .06 if hi else 0)
+        if hi: m.slab((x - .3, -3.6, 0), (x + .3, -1.3, 1.3))
+    m.use('roof'); band(m, rect(-w, w, -d, 0), [(0, .2), (-4, 3.5)], 0, cap=True)
+
+
+def barrel(m, hi):
+    """A house 14 wide with a ribbed mansard, a barrel vault over it and tall chimneys at its corners."""
+    w, d = 7., 12.
+    m.use('wall'); box(m, -w, w, DEEP, 0, -d, -.5)
+    holes = [square(x, y, 1.8, 3.4) for y in (-6, -12, -18) for x in (-4, 0, 4)]
+    front(m, -w, w, -22, 0, holes, .5, lit=(5,), hi=hi)
+    m.use('wall'); quad(m, -w, DEEP, w, -22, 0)
+    for s in (-1, 1): m.slab((s * w - .1, DEEP, -.5), (s * w + .1, 0, 0))
+    m.use('trim'); band(m, rect(-w, w, -d, 0), cornice(1.2, .9, hi), 0)
+    for x in (-6, -2, 2, 6): m.slab((x - .35, -22, -.1), (x + .35, -1.2, .3))
+    for y in (-7.5, -13.5): band(m, rect(-w, w, -d, 0), ledge(.5, .4), y)
+    # mansard
+    m.use('roof'); band(m, rect(-w + .2, w - .2, -d + .2, -.2), [(0, 0), (-2.2, 5)], 0, cap=True)
+    if hi:
+        for x in np.arange(-w + 2.6, w - 2.5, .9): m.beam((x, 0, -.15), (x, 5, -2.35), .12, .16, caps=False)
+        for z in np.arange(-d + 2.6, -2.5, .9):
+            for s in (-1, 1): m.beam((s * (w - .15), 0, z), (s * (w - 2.35), 5, z), .12, .16, caps=False)
+    m.use('trim'); band(m, rect(-w + 2.4, w - 2.4, -d + 2.4, -2.4), ledge(.5, .4), 5.2)
+    # barrel vault running along X
+    R = (d - 4.8) / 2; n = 14 if hi else 6
+    prof = [(R * math.cos(a), 5.2 + R * .8 * math.sin(a)) for a in np.linspace(0, PI, n + 1)]
+    m.use('roof')
+    with m.at(chain(move(0, 0, -d / 2), rot('y', PI / 2))):
+        m.prism(prof, -w + 2.4, w - 2.4)
+        if hi:
+            for z in np.linspace(-w + 2.6, w - 2.6, 7): m.bar(xy([(a * 1.02, 5.2 + (b - 5.2) * 1.02) for a, b in prof], z), .14, .2)
+    chimney(m, hi, w - .6, 0, -.8, 9, .9); chimney(m, hi, -w + .6, 0, -.8, 7, .9); chimney(m, hi, w - .6, 0, -d + 1, 8, .8)
+
+
+def block(m, hi):
+    """A plain rendered block 12 wide with a parapet, vents and a hood on its roof."""
+    w, d = 6., 14.
+    m.use('stone'); box(m, -w, w, DEEP, 0, -d, 0, 4)
+    m.use('trim'); band(m, rect(-w, w, -d, 0), cornice(.9, .6, hi), 0); band(m, rect(-w, w, -d, 0), ledge(.4, .25), -9)
+    m.use('stone')
+    for a, b in (((-w, 0, -.4), (w, 1.0, 0)), ((-w, 0, -d), (w, 1.0, -d + .4)), ((-w, 0, -d), (-w + .4, 1.0, 0)), ((w - .4, 0, -d), (w, 1.0, 0))): m.slab(a, b)
+    m.slab((-3, 0, -10), (1.5, 3.2, -6))
+    m.use('trim'); band(m, rect(-3, 1.5, -10, -6), ledge(.4, .3), 3.2)
+    m.use('iron')
+    for x, z in ((3.5, -3), (-3.5, -3.5), (3.5, -9)):
+        m.tube(fillet([(x, 0, z), (x, 2.6, z), (x + 1.0, 2.6, z), (x + 1.0, 2.1, z)], .5, 4 if hi else 2), .35, 10 if hi else 6)
+    m.slab((-1, 0, -4), (1.2, 1.4, -2.5))
+    for i, (x, y) in enumerate(((-3, -5), (3, -5), (-3, -13), (3, -13))):
+        m.use('glow' if i == 2 else 'dark'); quad(m, x - .7, y, x + .7, y + 2.6, .04)
+        m.use('trim'); m.slab((x - .9, y - .25, 0), (x + .9, y, .25))
+
+
+def loggia(m, hi):
+    """A house 18 wide crowned by an open loggia of round arches, with ball-topped posts."""
+    w, d = 9., 14.; k = 10 if hi else 5
+    m.use('wall'); box(m, -w, w, DEEP, 0, -d, -.5)
+    holes = [arched(x, y, 2.0, 4.0, 6 if hi else 3) for y in (-7, -14, -21) for x in (-6, -2, 2, 6)]
+    front(m, -w, w, -25, 0, holes, .5, lit=(2, 7), hi=hi)
+    m.use('wall'); quad(m, -w, DEEP, w, -25, 0)
+    for s in (-1, 1): m.slab((s * w - .1, DEEP, -.5), (s * w + .1, 0, 0))
+    m.use('trim'); band(m, rect(-w, w, -d, 0), cornice(1.4, 1.0, hi), 0)
+    for y in (-8.5, -15.5): band(m, rect(-w, w, -d, 0), ledge(.5, .4), y)
+    # the loggia
+    m.use('wall'); box(m, -w + 3, w - 3, 0, 6, -d + 3, -3)
+    arches = [arched(x, .8, 2.8, 4.4, k) for x in (-6.3, -2.1, 2.1, 6.3)]
+    m.use('trim'); m.prism([(-w + .3, 0), (w - .3, 0), (w - .3, 6), (-w + .3, 6)], -1.0, -.3, holes=arches)
+    for s in (-1, 1):
+        with side(m, s * (w - .3), -d / 2, s * PI / 2): m.prism([(-d / 2 + .3, 0), (d / 2 - .3, 0), (d / 2 - .3, 6), (-d / 2 + .3, 6)], -.7, 0, holes=[arched(x, .8, 2.8, 4.4, k) for x in (-4.2, 0, 4.2)])
+    m.use('glow'); quad(m, -3.2, 1, -1.0, 4.6, -2.95)
+    m.use('trim'); band(m, rect(-w + .3, w - .3, -d + .3, -.3), cornice(.8, .6, hi), 6.6, cap=True)
+    m.use('roof'); band(m, rect(-w + .6, w - .6, -d + .6, -.6), [(0, 0), (-1.2, 1.8), (-3, 3), (-5.5, 3.6)], 6.6, cap=True)
+    m.use('trim')
+    for x in (-w + .6, w - .6):
+        for z in (-.6, -d + .6):
+            m.slab((x - .6, 0, z - .6), (x + .6, 8, z + .6)); m.ball((x, 8.6, z), .7, 12 if hi else 6)
+
+
+def stackhouse(m, hi):
+    """A low roof crowded with chimneys and a water tank, 14 wide."""
+    w, d = 7., 12.
+    m.use('wall'); box(m, -w, w, DEEP, 0, -d, 0)
+    m.use('trim'); band(m, rect(-w, w, -d, 0), cornice(1.0, .7, hi), 0)
+    m.use('wall'); m.slab((-w, 0, -.5), (w, 1.2, 0)); m.slab((w - .5, 0, -d), (w, 1.2, 0)); m.slab((-w, 0, -d), (-w + .5, 1.2, 0))
+    for i, x in enumerate((-4.5, -1.5, 1.5, 4.5)):
+        for j, y in enumerate((-5.5, -11.5)):
+            m.use('glow' if (i, j) == (1, 1) else 'dark'); quad(m, x - .8, y, x + .8, y + 3, .04)
+            m.use('trim'); m.slab((x - 1, y - .3, 0), (x + 1, y, .3))
+    chimney(m, hi, 5.5, 0, -1.5, 5, 1.0); chimney(m, hi, -5, 0, -9, 6.5, 1.1); chimney(m, hi, 5.5, 0, -9.5, 4, .8)
+    m.use('iron')
+    for sx in (-1, 1):
+        for sz in (-1, 1): m.beam((-1 + sx * 1.6, 0, -6 + sz * 1.6), (-1 + sx * 1.4, 3, -6 + sz * 1.4), .2, .2)
+    with m.at(move(-1, 3, -6)):
+        m.use('wood'); m.lathe([(0, 0), (2.3, 0), (2.2, 3.6)], 16 if hi else 8)
+        m.use('roof'); m.lathe([(2.5, 3.6), (0, 5.2)], 16 if hi else 8)
+        if hi:
+            m.use('iron')
+            for y in (.6, 1.8, 3.0): m.lathe([(2.33, y), (2.33, y + .1)], 16)
+
+
+def mast(m, hi):
+    """A tapering lattice mast 30 high."""
+    m.use('iron'); H, n = 30., 10 if hi else 6
+    P = lambda i, k: V((1 if k in (0, 1) else -1), 0, (1 if k in (0, 3) else -1)) * (3.2 - 2.6 * i / n) + V(0, H * i / n, 0)
+    for k in range(4):
+        m.beam(P(0, k), P(n, k), .25, .25, caps=False)
+        for i in range(n):
+            m.beam(P(i, k), P(i + 1, (k + 1) % 4), .12, .12, caps=False); m.beam(P(i + 1, k), P(i + 1, (k + 1) % 4), .12, .12, caps=False)
+            if hi: m.beam(P(i, (k + 1) % 4), P(i + 1, k), .12, .12, caps=False)
+    m.cyl((0, H, 0), (0, H + 7, 0), .14, 6, .04)
+
+
+PIECES = [(shoulder, 5), (house, 3), (arcade, 3), (slab, 5), (temple, 2.5), (monolith, 4), (far, 5), (coach, .8), (trestle, 2), (board, 2.5),
+          (eaves, 3), (barrel, 3), (block, 3), (loggia, 3), (stackhouse, 3), (mast, 1)]
 
 
 def main():
     reset()
-    K = Kit(['wall', 'trim', 'pale', 'roof', 'dark', 'glow', 'iron', 'wood'])
+    K = Kit(['wall', 'trim', 'pale', 'stone', 'roof', 'dark', 'glow', 'iron', 'wood'])
     for f, dist in PIECES: K.piece(f.__name__, f, dist, 12, sharp=35)
     K.save('masses')
     if 'preview' in sys.argv:
