@@ -89,13 +89,14 @@ def build(k):
 
     # palace exterior around the room
     with k.obj('outer', noao=True):
-        with k.at(0, -30, -6.4, PI):
+        # Facade grid centred on the doorway so no pilaster or band crosses it.
+        with k.at(-2, -25.3, -6.4, PI):
             k.m('lime', STONE, uv=1.5)
-            wall(k, 60, 50, 0.05, [opening(2, 30, 3, 3.8, 'seg', 10)])
-            facade(k, 60, 50, 12, 8, False, True, 10, skip=lambda cx, f: (abs(cx - 2) < 6 and f in (4, 5)))
-            k.m('lime', '#e8dcc8'); k.frame(opening(2, 30, 3, 3.8, 'seg', 10), 0.4, 0, 0.3, closed=False)
-        k.m('lime', STONE, uv=1.5); k.box(0, -30, 10.5, 60, 50, 7, b=0); k.box(0, 6, 0.3, 60, 14, 13.4, b=0, skip='n'); k.box(0, -30, 0.3, 60, 29.5, 13.4, b=0, skip='n')
-        for s in (-1, 1): k.box(s * 18.75, -0.5, 0.3, 22.5, 6.5, 13.4, b=0, skip='n')
-        k.m('roof', ROOF, uv=2); hip_roof(k, 60, 20, 12, 0.5, 0, 20, 3.8)
-        turret(k, -30, -30, -6, 6, 58, 20, 16, True); turret(k, 30, -30, -6, 6, 54, 18, 16, True)
+            wall(k, 65, 50, 0.05, [opening(0, 25.3, 3, 3.8, 'seg', 10)]); k.box(0, -6, -0.03, 65, 6, 0.05, b=0)
+            facade(k, 65, 50, 13, 8, False, True, 10, skip=lambda cx, f: (abs(cx) < 1 and f == 4))
+            k.m('lime', '#e8dcc8'); k.frame(opening(0, 25.3, 3, 3.8, 'seg', 10), 0.4, 0, 0.3, closed=False)
+        k.m('lime', STONE, uv=1.5); k.box(-2, -30, 10.5, 65, 54.7, 7, b=0); k.box(-2, 6, 0.3, 65, 18.7, 13.4, b=0, skip='n'); k.box(-2, -30, 0.3, 65, 29.5, 13.4, b=0, skip='n')
+        k.box(-21, -0.5, 0.3, 27, 6.5, 13.4, b=0, skip='n'); k.box(19, -0.5, 0.3, 23, 6.5, 13.4, b=0, skip='n')
+        k.m('roof', ROOF, uv=2); hip_roof(k, 65, 20, 12, 0.5, -2, 24.7, 3.8)
+        turret(k, -34.5, -30, -6, 6, 62, 20, 16, True); turret(k, 30.5, -30, -6, 6, 58, 18, 16, True)
         turret(k, 8, 20, 6, 5, 25, 18, 14, True)

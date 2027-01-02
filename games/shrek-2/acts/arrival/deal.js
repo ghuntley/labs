@@ -2,9 +2,11 @@ import lines from './lines/deal.js';
 import { chapter, npc, P, at, up, prop, say, chat, bark, banter, line, converse, sit, stand, face, hover, glide, cut, door, shut, opened, secret, pick, vehicle, travel, ids, N, S, E, W, lerp, mix, clamp } from './lib/kit.js';
 import { fly, nerve, choose3, strike, crank } from './lib/games.js';
 import { C } from './lib/hud.js';
-import { FLIGHT } from './stages/arr-sky.js';
+import { FLIGHT, STOP } from './stages/arr-sky.js';
+import { MENU } from './stages/arr-coach.js';
 
 const CAM = { dist: 3.8, fov: 60 };
+const LEAN = [0.55, 1.4, -0.3]; // seat at the middle window of the carriage
 function chamber(g, where = 'start') {
   const k = g.hero('harold:nightshirt', where, { cam: CAM });
   const q = sit(npc(g, 'lillian:nightgown', 'lillian', { mode: 'fixed', held: { hand_r: 'book' } }), null, 0.05);
@@ -17,11 +19,14 @@ function cabin(g) {
   return { k, gm, ch, h };
 }
 const A = {
-  godmother: [{ pos: [-0.3, 1.5, 0.6], look: [0.8, 1.3, -2], fov: 38 }, { pos: [0.5, 1.4, -0.6], look: [0.8, 1.35, -2], fov: 34 }],
-  charming: [{ pos: [0.2, 1.6, 0.5], look: [-0.8, 1.4, -2], fov: 38 }, { pos: [-0.6, 1.5, -0.5], look: [-0.8, 1.45, -2], fov: 34 }],
-  harold: [{ pos: [0.3, 1.5, -0.6], look: [0, 1.35, 2], fov: 40 }, { pos: [-0.3, 1.45, 0.6], look: [0, 1.4, 2], fov: 34 }],
-  priscilla: [{ pos: [0.6, 1.6, 0.6], look: [3.6, 1.5, 0], fov: 38 }],
-  '*': { pos: [-2, 1.8, 0], look: [1, 1.2, 0], fov: 75 },
+  godmother: [{ pos: [-0.3, 1.4, 0.6], look: [0.8, 1.15, -2], fov: 38 }, { pos: [0.4, 1.3, -0.4], look: [0.8, 1.2, -2], fov: 36 }],
+  charming: [{ pos: [0.2, 1.45, 0.5], look: [-0.8, 1.25, -2], fov: 38 }, { pos: [-0.5, 1.35, -0.4], look: [-0.8, 1.3, -2], fov: 36 }],
+  harold: [{ pos: [0.3, 1.4, -0.6], look: [0, 1.2, 2], fov: 40 }, { pos: [-0.3, 1.35, 0.4], look: [0, 1.25, 2], fov: 36 }],
+  priscilla: [{ pos: [1.0, 1.6, 0.7], look: [4.1, 1.4, 0], fov: 36 }, { pos: [1.6, 1.55, -0.5], look: [4.1, 1.4, 0], fov: 34 }],
+  '*': { pos: [-2.1, 1.7, 0], look: [1, 1.1, 0], fov: 75 },
+  'pact.5': { pos: [0, 1.5, 1.2], look: [0, 1.15, -2], fov: 55 },
+  'threat.2': { pos: [0, 1.5, -1.2], look: [0, 1.2, 2], fov: 60 },
+  'ride.8': { pos: [0.7, 1.2, -0.6], look: [0.8, 1.2, -2], fov: 32 },
 };
 const talk = (g, l) => converse(g, l, A, { look: false });
 
@@ -60,7 +65,7 @@ export default chapter({ id: 'deal', lines, stages: ['arr-royal', 'arr-sky', 'ar
       g.cam.shot({ pos: [-2, 1.8, -3.5], look: [-2, 1.8, -10], fov: 50 });
       await strike(g, { n: 2, text: 'Sarcastic little dance! {act} on the beat', label: 'Prance', sound: 'boing', onHit: () => k.play('twirl', { dur: 0.6 }) });
       const coach = vehicle(g, 'coach', 'fairy', [-2, -8, -13, E]);
-      const gm = npc(g, 'godmother', coach.pos); gm.ride(coach, 'a', { yaw: -Math.PI / 2 });
+      const gm = npc(g, 'godmother', coach.pos); gm.ride(coach, LEAN, { yaw: -Math.PI / 2 });
       await g.cinema(async () => {
         g.music('scheme'); g.sound('shimmer');
         await coach.to({ pos: [-2, 0.2, -13] }, 2.5, 'out');
@@ -83,10 +88,16 @@ export default chapter({ id: 'deal', lines, stages: ['arr-royal', 'arr-sky', 'ar
       npc(g, 'godmother', v.pos).ride(v, 'a'); npc(g, 'charming', v.pos).ride(v, 'b'); npc(g, 'kyle', v.pos).ride(v, 'driver', { pose: 'sit_drive' });
       g.music('scheme', { level: 0.7 }); g.emit('magic_trail', { actor: k, color: '#ff8fc8' });
       const B = banter(g); let n = 0;
-      await fly(g, v, { route: FLIGHT, to: 330, tune: { speedMps: 17 }, text: 'Hold on through the night sky! Steer with {move}',
+      await g.cinema(() => g.cam.shot({ pos: [14, 40, -30], look: v, fov: 50, dur: 2.2, to: { pos: [12, 46, -22] } }));
+      await fly(g, v, { route: FLIGHT, to: 440, every: 50, tune: { speedMps: 20 }, text: 'Hold on through the night sky! Steer with {move}',
         makeRing: (p, yaw) => prop(g, 'r' + n++, 'hoop', [...p, yaw], { size: [8, 8, 0.5] }),
         marks: [[20, () => B(['ride.1', 'ride.2'])], [130, () => B(['ride.3', 'ride.4'])]] });
-      await B.done(8); await g.fadeOut(0.3);
+      await B.done(8);
+      await g.cinema(async () => {
+        g.cam.shot({ pos: [-13, 3.5, -460], look: [-1, 9, -486], fov: 60, dur: 3, to: { pos: [-11, 3, -463], look: [-1, 8, -487] } });
+        await travel(g, v, [[2, 6, -455], [0, 1, -472], STOP], 20, { dur: 3, ease: 'out' });
+        g.sound('carriage_stop'); await g.fadeOut(0.3);
+      });
     } },
 
     { id: 'temper', title: 'Pull Over', film: [1535, 1566], stage: 'arr-coach', variant: 'fly', async run(g) {
@@ -96,7 +107,7 @@ export default chapter({ id: 'deal', lines, stages: ['arr-royal', 'arr-sky', 'ar
       await nerve(g, { dur: 6, text: "Don't crack under her glare. Hold {act} to steady yourself", label: 'Steady', gauge: 'Nerve', pokes: [[1.5, () => { g.sound('heartbeat'); g.shake(0.15); }], [3.5, () => { g.sound('heartbeat'); g.shake(0.2); }]] });
       await g.cinema(async () => {
         await talk(g, ['ride.7']); g.shake(0.6); g.fx('magic_burst', { pos: gm.chest, color: '#ff4060' }); await talk(g, ['ride.8']);
-        g.sound('carriage_stop'); g.shake(0.8); g.cam.sway = 0; g.music('none', { fade: 0.1 });
+        g.sound('carriage_stop'); g.hook('halt', true); g.shake(0.8); g.cam.sway = 0; g.music('none', { fade: 0.1 });
         await g.wait(1); await talk(g, 'threat');
       });
     } },
@@ -106,21 +117,23 @@ export default chapter({ id: 'deal', lines, stages: ['arr-royal', 'arr-sky', 'ar
       g.sound('intercom');
       await g.cinema(() => talk(g, ids(g, 'order', 1, 3)));
       // Charming picks his meal from the glowing menu.
-      g.cam.shot({ pos: [0.5, 1.7, 0], look: [3.6, 1.7, 0], fov: 55, blend: 0.4 });
-      const menu = ['Ogre-sized fries', "Squire's Meal", 'Dragon nuggets'].map((label, i) => ({ label, pos: [3, 2.3, (i - 1) * 0.9] }));
-      await choose3(g, { items: menu, label: 'Order', tries: 3, rounds: [{ want: 1, text: "What will Charming have? (He's a growing boy.)" }], onPick: (it, ok) => { if (!ok) { ch.play('shake_head'); g.toast('Charming pouts', 1); } } });
+      g.cam.shot({ pos: [1.6, 1.75, 0], look: [6.2, 2.05, 0], fov: 48, blend: 0.4 });
+      const menu = ['Ogre-sized fries', "Squire's Meal", 'Dragon nuggets'].map((label, i) => ({ label, pos: MENU[i] }));
+      g.hook('menu', 1);
+      await choose3(g, { items: menu, label: 'Order', tries: 3, onMove: (it, i) => g.hook('menu', i), rounds: [{ want: 1, text: "What will Charming have? (He's a growing boy.)" }], onPick: (it, ok) => { if (!ok) { ch.play('shake_head'); g.toast('Charming pouts', 1); } } });
+      g.hook('menu', null);
       await g.cinema(async () => {
         await talk(g, ['order.4', 'order.5']); g.cam.shot(A.harold[0]); await pick(g, 'pick', { prompt: 'Your order, sire?', frame: false });
         g.sound('cash'); await talk(g, ['axe.1']);
-        const bag = prop(g, 'bag', 'burger', [3, 1.2, 0], { size: [0.4, 0.4, 0.3] }); await g.arc(bag, ch.chest, 0.7, { height: 0.4 }); bag.remove(); ch.hold('burger');
+        const bag = prop(g, 'bag', 'burger', [3.4, 1.1, 0], { size: [0.4, 0.4, 0.3] }); await g.arc(bag, ch.chest, 0.7, { height: 0.4 }); bag.remove(); ch.hold('burger');
         await talk(g, ['axe.2']);
-        const axe = prop(g, 'axe', 'axe', gm.chest, { size: [0.6, 0.6, 0.1] }); g.cam.shot({ pos: [0, 1.6, 0.8], look: [0, 1.3, -1.6], fov: 45 });
+        const axe = prop(g, 'axe', 'axe', gm.chest, { size: [0.6, 0.6, 0.1] }); g.cam.shot({ pos: [0, 1.5, 0.9], look: [0, 1.2, -1.6], fov: 50 });
         await g.arc(axe, up(ch.chest, 0.1), 0.6, { height: 0.4 }); ch.emote('grin'); g.sound('boing'); await g.wait(1);
       });
     } },
 
     { id: 'pact', title: 'The Old Bargain', film: [1591, 1613], stage: 'arr-coach', variant: 'fly', async run(g) {
-      const { k, gm } = cabin(g); g.music('scheme', { level: 0.8 }); g.cam.sway = 1; g.grade({ vignette: 0.5 });
+      const { k, gm, ch } = cabin(g); ch.hold('burger'); g.music('scheme', { level: 0.8 }); g.cam.sway = 1; g.grade({ vignette: 0.5 });
       await g.cinema(() => talk(g, ['pact.1']));
       g.cam.shot(A.harold[1]); gm.effect('glow', 0.6);
       await g.use(null, 'Give in');
@@ -133,7 +146,7 @@ export default chapter({ id: 'deal', lines, stages: ['arr-royal', 'arr-sky', 'ar
 
     { id: 'drop', title: 'Be Creative', film: [1613, 1637], stage: 'arr-royal', async run(g) {
       const k = g.hero('harold:nightshirt', [-2, 0, -8.6, N], { cam: CAM }); shut(g, 'doors'); g.music('scheme', { level: 0.5 }); g.light('moonlit');
-      const coach = vehicle(g, 'coach', 'fairy', [-2, 0.2, -13, E]); const gm = npc(g, 'godmother', coach.pos); gm.ride(coach, 'a', { yaw: -Math.PI / 2 });
+      const coach = vehicle(g, 'coach', 'fairy', [-2, 0.2, -13, E]); const gm = npc(g, 'godmother', coach.pos); gm.ride(coach, LEAN, { yaw: -Math.PI / 2 });
       g.cam.shot({ pos: [0.5, 2, -6.8], look: [-2, 1.8, -12], fov: 50 });
       await g.use(null, 'Ask how');
       await g.cinema(async () => {

@@ -91,19 +91,19 @@ def onion(k):
     k.extras['onion'] = {'wheels': [[1.3, 0.75, -1.3, 1], [-1.3, 0.75, -1.3, 1], [1.2, 0.55, 1.4, 0.733], [-1.2, 0.55, 1.4, 0.733]]}
 
 
-def coach_body(k, L=3.0, W=2.0, H=1.9, y0=0.9, c='#e8a0c0', trimc=GOLD, wins=2, roofc=None, inside='#8a3a5a', crown=True):
+def coach_body(k, L=3.0, W=2.0, H=1.9, y0=0.9, c='#e8a0c0', trimc=GOLD, wins=2, roofc=None, inside='#8a3a5a', crown=True, wh=0.75, wy=1.3, gap=0.22):
     """Rounded cabin with window openings along both sides."""
     hl, hw = L / 2, W / 2
     side = [(-hl + 0.5, 0), (hl - 0.5, 0)] + [(hl - 0.5 + 0.5 * math.sin(t * PI / 2), 0.7 * (1 - math.cos(t * PI / 2))) for t in np.linspace(0.2, 1, 5)] + [(hl + 0.08, H - 0.15), (hl - 0.05, H), (-hl + 0.05, H), (-hl - 0.08, H - 0.15)] + [(-hl + 0.5 - 0.5 * math.sin(t * PI / 2), 0.7 * (1 - math.cos(t * PI / 2))) for t in np.linspace(1, 0.2, 5)]
-    ww = (L - 0.5) / wins; holes = [rrect(ww - 0.22, 0.75, 0.12, 3, -hl + 0.25 + ww * (i + 0.5), 1.3) for i in range(wins)]
+    ww = (L - 0.5) / wins; holes = [rrect(ww - gap, wh, 0.12, 3, -hl + 0.25 + ww * (i + 0.5), wy) for i in range(wins)]
     for s in (1, -1):
         with k.at(s * hw, y0, 0, s * PI / 2):
             k.m('gloss', c); k.prism(side, -0.06, 0, holes, b=0.02)
             k.m('gold', trimc)
             for h in holes: k.frame(h, 0.05, -0.02, 0.03, b=0)
             k.frame(offset2(side, -0.12), 0.04, 0, 0.025, b=0)
-            k.shape([(px, 0.5 + py) for px, py in circle(0.16, 12)], 0.02)
-            for sg in (-1, 1): k.tube([(sg * (0.2 + px), 0.5 + py, 0.03) for px, py in curl(0.25, 0, 0.18, 1.2, PI)], 0.02, 4)
+            ey = (wy - wh / 2) * 0.54; k.shape([(px, ey + py) for px, py in circle(0.16, 12)], 0.02)
+            for sg in (-1, 1): k.tube([(sg * (0.2 + px), ey + py, 0.03) for px, py in curl(0.25, 0, 0.18, 1.2, PI)], 0.02, 4)
     for s in (1, -1):
         k.m('gloss', c)
         G = np.array([[(x, y0 + y, s * (z)) for x in np.linspace(-hw, hw, 9) * (1 if s > 0 else -1)] for z, y in side[1:9]])
@@ -139,14 +139,14 @@ def chassis(k, L, W, y0, c=GOLD, fam='gold', seat='#8a3a5a', box=True, zr=None, 
 def fairy(k):
     with k.obj('fairy', solo=True, aodist=0.8):
         with k.at(0, 0, -0.3):
-            coach_body(k, 3.6, 2.2, 2.0, 0.8, '#e6a8c4', GOLD, 3, '#d890b4')
+            coach_body(k, 3.6, 2.2, 2.2, 0.8, '#e6a8c4', GOLD, 3, '#d890b4', wh=1.25, wy=1.35, gap=0.12)
             w = chassis(k, 3.6, 2.2, 0.8, seat='#c06090')
             # exhaust pipes and a star
             k.m('metal', '#c8c8d0')
             for s in (-1, 1): k.rod((s * 0.5, 0.7, -1.2), (s * 0.6, 0.75, -2.5), 0.08, 0.14, 10, cap=False)
             k.m('gold', '#f0c850')
             star = [((0.35 if i % 2 == 0 else 0.15) * math.sin(i * PI / 5), (0.35 if i % 2 == 0 else 0.15) * math.cos(i * PI / 5)) for i in range(10)]
-            with k.at(0, 3.75, 0): k.prism(star, -0.05, 0.05, b=0.02)
+            with k.at(0, 3.95, 0): k.prism(star, -0.05, 0.05, b=0.02)
             for s in (-1, 1): lantern(k, s * 0.9, 2.0, 1.95, 0.8, '#ffe0a0')
     fancy_wheel(k, 'fairy_wheel', 0.7)
     k.extras['fairy'] = {'wheels': [[x, y, z - 0.3, s] for x, y, z, s in w]}

@@ -32,3 +32,37 @@ export function billboardTex() {
     fitText(x, 'Terms apply. Expires at midnight.', 330, 405, 420, 30, { color: '#b8a0d0', weight: 'normal' });
   });
 }
+
+// Round emblem of the drive-through.
+export function friarTex() {
+  return canvasTex(512, 512, (x, w, h) => {
+    const g = x.createRadialGradient(256, 220, 20, 256, 256, 260); g.addColorStop(0, '#d8482e'); g.addColorStop(1, '#7a1e18'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+    x.strokeStyle = '#f4c850'; x.lineWidth = 14; x.beginPath(); x.arc(256, 256, 232, 0, 7); x.stroke();
+    x.lineWidth = 4; x.beginPath(); x.arc(256, 256, 212, 0, 7); x.stroke();
+    fitText(x, 'Friar', 256, 175, 330, 150, { color: '#ffe08a', stroke: '#4a100c', style: 'italic' });
+    fitText(x, 'Tuck-In', 256, 300, 380, 130, { color: '#ffe08a', stroke: '#4a100c', style: 'italic' });
+    fitText(x, 'FEASTS TO GO', 256, 395, 230, 40, { color: '#fff0d0' });
+  });
+}
+
+// One panel of the glowing menu. i: 0 fries, 1 squire's meal, 2 nuggets.
+export function menuTex(i) {
+  return canvasTex(256, 256, (x, w, h) => {
+    x.fillStyle = '#f6e6c0'; x.fillRect(0, 0, w, h); x.strokeStyle = '#a02a20'; x.lineWidth = 10; x.strokeRect(8, 8, w - 16, h - 16);
+    const blob = (cx, cy, rx, ry, c) => { x.fillStyle = c; x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, 7); x.fill(); };
+    if (i === 0) {
+      x.fillStyle = '#f0b830'; for (let k = 0; k < 9; k++) { x.save(); x.translate(84 + k * 11, 110); x.rotate((k - 4) * 0.06); x.fillRect(-5, -70 + (k % 3) * 10, 10, 80); x.restore(); }
+      x.fillStyle = '#c8302a'; x.beginPath(); x.moveTo(76, 95); x.lineTo(180, 95); x.lineTo(165, 180); x.lineTo(91, 180); x.fill(); blob(128, 135, 16, 16, '#f4c850');
+    } else if (i === 1) {
+      x.fillStyle = '#c8302a'; x.beginPath(); x.moveTo(70, 90); x.lineTo(186, 90); x.lineTo(176, 180); x.lineTo(80, 180); x.fill();
+      x.fillStyle = '#a8201c'; x.beginPath(); x.moveTo(70, 90); x.lineTo(100, 50); x.lineTo(156, 50); x.lineTo(186, 90); x.fill();
+      x.fillStyle = '#f4c850'; x.beginPath(); x.moveTo(108, 108); x.lineTo(148, 108); x.lineTo(148, 140); x.lineTo(128, 162); x.lineTo(108, 140); x.fill();
+      x.fillStyle = '#2c4a9a'; x.fillRect(124, 110, 8, 44); x.fillRect(110, 124, 36, 8);
+    } else {
+      blob(128, 165, 80, 18, '#c8b898');
+      for (const [a, b] of [[85, 150], [128, 155], [170, 148], [105, 120], [150, 120], [128, 92]]) { blob(a, b, 26, 20, '#c87a28'); blob(a - 6, b - 6, 12, 7, '#e8a848'); }
+      x.fillStyle = '#e84a20'; x.beginPath(); x.moveTo(128, 30); x.quadraticCurveTo(160, 60, 128, 72); x.quadraticCurveTo(96, 60, 128, 30); x.fill();
+    }
+    fitText(x, ['Ogre Fries', "Squire's Meal", 'Dragon Nuggets'][i], 128, 215, 220, 40, { color: '#7a1e18' });
+  });
+}

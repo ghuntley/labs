@@ -15,4 +15,4 @@ export default { id: 'arr-royal',
   props: { doors: { kind: 'door', pos: [-2, 0, -6.15], size: [3, 3.8, 0.12], state: 1 } },
   emitters: [{ fx: 'fire', pos: [-6.2, 0.3, 0], size: 0.9 }],
   // No `interior` override: the last scene switches to moonlight on the balcony.
-  env: { reverb: 'room', outside: 'moonlit', sky: { moonDir: [-0.3, 0.38, -0.88], moonSize: 8, sunDir: [0, -1, 0.01] }, fog: { density: 0.003, max: 0.5 } } };
+  env: { reverb: 'room', outside: 'moonlit', sky: { moonDir: [-0.3, 0.38, -0.88], moonSize: 8, sun: false }, fog: { density: 0.003, max: 0.5 } } };
