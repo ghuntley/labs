@@ -11,6 +11,7 @@ import canalEnd from './canalend.js';
 import fremont from './fremont.js';
 import orbit from './orbit.js';
 import school from './school.js';
+import supper from './supper.js';
 import scenes from './scenes.js';
 
 const rebuild = build => base => ({ ...base, build });
@@ -30,6 +31,7 @@ export default {
     fremont: rebuild(fremont),
     orbit: rebuild(orbit),
     school: rebuild(school),
+    supper: rebuild(supper),
   },
   dress: {
   },

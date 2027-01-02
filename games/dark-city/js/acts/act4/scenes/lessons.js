@@ -1,11 +1,32 @@
-import { restage, cmds, walk, place, face, look, pose, act, show, cam, set, sfx, fx, post, flash, shake, heard, over, shot, close, orbit, look2, mood, drive } from '../stage.js';
+import { restage, cmds, walk, place, face, look, pose, act, show, cam, set, sfx, fx, post, flash, shake, heard, over, music, shot, close, orbit, look2, mood, drive } from '../stage.js';
 
 const white = [{ fade: 1, dur: 0.6, color: 0xfff0d8 }];
 const fromWhite = [{ fade: 1, dur: 0, color: 0xfff0d8 }, { fade: 0, dur: 1, bg: true }];
 const desks = (ids, d = 2) => ids.map((i, n) => set('desk' + i, 1, d + n * 0.3, { bg: true }));
 const ENG = [-2.3, 1.5, -3.0];
 
+const cups = (g, v) => { for (let i = 0; i < 6; i++) g.things['cupF' + i].v = Math.max(g.things['cupF' + i].v, Math.min(1, v * 1.6)); g.things.tear.v = Math.max(g.things.tear.v, v); };
+
 const scenes = {
+  'remember/supper': s => restage(s, {
+    set: { init: [mood('emma', 'smile'), mood('me', 'tender')] },
+    beats: {
+      0: cmds(fromWhite, cam(shot([2.6, 1.5, -2.2], [0.2, 1.3, 3], { to: [2.3, 1.45, -1.8], dur: 6, fov: 45, ap: 0.4 })), walk('emma', 'arrive', { speed: 1.5 }), 3.0,
+        place('emma', 'arrive'), look2('me', 'emma'), look('me', 'emma'), cam(close('emma', { from: 'me', ang: 0.4, dist: 1.3, push: 0.1, dur: 3 })), 1.6,
+        walk('schreber', [1.6, 0, -1.3], { speed: 2.2 }), 0.5, look('me', null), face('schreber', 'me'), 'dinner:1'),
+      1: cmds(pose('me'), place('me', 'start'), shake(0.6), flash(0.6, 0x80b0ff), sfx('thunder'), set('chill', 1, 0.3, { bg: true }), post({ warp: 0.6, memory: 0.1 }, 0.4), music('battle'),
+        act('emma', 'gasp'), mood('emma', 'fear'), walk('emma', [-1.6, 0, 2.4], { speed: 1.5, yaw: 2.6 }), 'dinner:2', look2('me', 'schreber'), 'dinner:3'),
+      2: b => ({ ...b, at: [0, 1.4, -3], stay: true, gain: 0.7, each: cups, pre: [place('me', [1.0, 0, 1.2, -2.9]), place('schreber', [2.4, 0, 0.6, -2.2]), place('emma', [-2.0, 0, 2.6, 2.6], { pose: 'cower' })],
+        cam: shot([1.9, 1.5, 5.0], [-0.3, 1.9, -3], { to: [1.6, 1.3, 4.2], dur: 6, fov: 62, roll: 0.06 }), begin: [sfx('groan'), sfx('transform')], steps: [[sfx('grind'), shake(0.3)], [sfx('glassBreak'), fx('glassShatter', [0, 2, -1], 1)], [sfx('rise'), shake(0.5)]] }),
+      3: cmds(set('tear', 1, 0.2), act('me', 'tuneBurst'), fx('shockwave', [0, 1.5, -3], 3), sfx('crash'), shake(0.8), cam(close('me', { ang: -0.5, dist: 1.8, up: -0.4, drop: 0.25, fov: 50, push: 0.3, dur: 1.5, roll: 0.15, ap: 0.2 })), 1.3, white),
+    },
+    say: {
+      dinner: { 1: close('schreber', { from: 'me', ang: 0.5, dist: 1.3, up: -0.15, push: 0.15 }),
+        2: shot([-4.5, 3.6, 4.8], [0.5, 1.0, -0.5], { to: [-4, 3.3, 4.2], dur: 3, fov: 58, roll: -0.18 }),
+        3: close('schreber', { from: 'me', ang: -0.35, dist: 1.0, push: 0.25, dur: 3, roll: 0.1 }) },
+    },
+  }),
+
   'remember/school': s => restage(s, {
     beats: {
       0: cmds(fromWhite, cam(shot([-2.6, 1.4, 4.6], [0, 1.5, -3.5], { to: [-2.2, 1.6, 4.0], dur: 5, fov: 55 })), walk('me', [0, 0, 2.6], { speed: 1.2 }), act('schreber', 'wave'), 2.4),
