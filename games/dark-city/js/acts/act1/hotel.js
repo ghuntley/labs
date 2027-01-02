@@ -1,8 +1,8 @@
 // Room 614: a green-tiled bathroom and the shabby bedroom beyond it.
 import { define, N, S, E, W, dim, wob, flashK } from './set.js';
 import { room, PR, door, leaf, windowIn, porthole, radiator, sconce, rose, framed, vent, lightSwitch, towel, coat, hat, C, tumbler, bottle, beams, reveal } from './arch.js';
-import { ART, spiral, text, fill } from './art.js';
-import { swingBulb, goldfish, heel, shroud, workLamp, pressCamera, tent } from './pieces.js';
+import { ART, text, fill } from './art.js';
+import { swingBulb, goldfish, heel, shroud, floorSpirals, workLamp, pressCamera, tent } from './pieces.js';
 import { circle } from './geo.js';
 
 const H = 3.5;
@@ -32,13 +32,7 @@ export default define({ look: 'dim', lookOpts: look, env: { probe: [-0.5, 1.6, -
   s.pic('city', 768, 512, ART.city({ signs: [['HOTEL', '#ff6a40', 0.3, 0.42], ['BAR', '#60d0a0', 0.78, 0.6]] }), 'lit');
   s.pic('rules', 192, 256, ART.typed('HOUSE RULES', { stamp: 'PAID' }));
   s.pic('n614', 128, 64, (g, w, h) => { fill(g, w, h, '#2a1c12'); text(g, '614', w / 2, h / 2 + 2, 46, { font: 'deco', color: '#c8a050' }); });
-  s.pic('spirals', 512, 512, (g, w, h, r) => {
-    g.lineCap = 'round';
-    for (const [x, y, R, t, r0] of [[256, 256, 235, 3.2, 0.45], [95, 110, 52, 3.5, 0], [420, 400, 60, 4, 0], [410, 105, 38, 3, 0]]) {
-      for (let i = 0; i < 4; i++) { g.strokeStyle = `rgba(${58 + i * 6},11,9,${0.45 - i * 0.08})`; g.lineWidth = (R > 100 ? 11 : 7) * (1 - i * 0.18); g.setLineDash([90 + r() * 90, 4 + r() * 8, 30 + r() * 30, 3]); spiral(g, x + i * 1.5, y - i, R, t, { r, wob: 3, ph: x + i * 0.04, r0 }); }
-    }
-    g.setLineDash([]);
-  }, 'clear');
+  s.pic('spirals', 512, 512, floorSpirals, 'clear');
   if (police) for (let i = 1; i <= 5; i++) s.pic('ev' + i, 64, 80, (g, w, h) => { fill(g, w, h, '#c8b060'); text(g, String(i), w / 2, h / 2 + 4, 56, { font: 'sans', weight: 'bold', color: '#111' }); });
   s.sheetOpts = { lit: { k: 1.3 }, clear: { rough: 0.6 } };
 
@@ -244,9 +238,9 @@ export default define({ look: 'dim', lookOpts: look, env: { probe: [-0.5, 1.6, -
 
   // the body
   const [vx, vz] = HOTEL.body;
-  s.thing('victim', { at: [vx, 0, vz], yaw: HOTEL.bodyYaw, lift: 0.3, size: 0.9 }, b => shroud(b, { color: police ? 0x6c6a64 : 0x5e584e }));
-  s.g(b => b.lie('spirals', vx, 0.008, vz, 2.7, 2.7, 0.4));
-  s.decal('blood', vx + 0.45, 0.01, vz + 0.4, 0.8); s.decal('smear', 0.25, 0.01, 1.0, 0.6);
+  s.thing('victim', { at: [vx, 0, vz], yaw: HOTEL.bodyYaw, lift: 0.3, size: 0.9 }, b => shroud(b, { color: police ? 0x66625a : 0x625c52 }));
+  s.g(b => b.lie('spirals', vx, 0.008, vz, 2.7, 2.7, HOTEL.bodyYaw));
+  s.decal('blood', vx + 0.3, 0.01, vz - 0.62, 0.6); s.decal('smear', 0.35, 0.01, 0.75, 0.5);
   k.thing('knife', { at: [0.05, 0.005, 1.75], yaw: 2.2, lift: 0.05, size: 0.25 }, t => t.draw(async c => { const m = await c.props.held('knife', { frame: 'rest' }); if (m) { m.scale.setScalar(1.2); c.root.add(m); } }));
   // a pool of cold light that finds the body when John does
   k.thing('reveal', { at: [vx, 0, vz], lamp: true, v: 0 }, t => t.light(0.6, 3.2, -0.6, { type: 'spot', target: [0, 0, 0], color: 0xb8c8d8, intensity: 34, range: 9, angle: 0.62, penumbra: 0.8, haze: 0.2 }));
@@ -273,7 +267,7 @@ export default define({ look: 'dim', lookOpts: look, env: { probe: [-0.5, 1.6, -
       b.at(2.3, 0, 0.3, 0.4, () => { C.leather(b, 0x2a1c14); b.box(0, 0, 0, 0.5, 0.14, 0.34, { bev: 0.01 }); b.box(0, 0.14, -0.17, 0.5, 0.32, 0.04, { rx: -0.2 }); C.cloth(b, 0x4a1a1a); b.box(0, 0.14, 0, 0.46, 0.005, 0.3, { bev: 0 }); for (let i = 0; i < 4; i++) bottle(b, -0.15 + i * 0.1, 0.14, 0.02, [0x222222, 0x8a8a80, 0x5a3a20, 0x304050][i], 0.4, 1); });
     });
     s.solid(0.9, 0, 2.45, 0.4, 1.5, 0.4, { cam: false }); s.solid(-2.45, 0, 0.4, 0.4, 1.4, 0.4, { cam: false });
-    s.spot(0.75, 1.95, 2.35, [vx, 0, vz], 16, 0xfff0dc, 0.6, { shadow: false, priority: 1, penumbra: 0.5 });
+    s.spot(0.75, 1.95, 2.35, [vx, 0, vz], 11, 0xfff0dc, 0.6, { shadow: true, priority: 1, penumbra: 0.5 });
     s.light(0.3, 2.9, 0.3, 7, 0xf0e8d8, 8);
     s.puts([['papers', 1.5, 0.57, -1.6, 0.4, 'evidence'], ['papers', 1.9, 0.57, -1.2, 1.9, 'evidence']]);
     s.rest('clipboard', 1.4, 0.58, -2.1, 0.8); s.rest('magnifier', 1.9, 0.58, -1.9, 2);

@@ -234,3 +234,17 @@ export const C = (pos, at, fov, o) => cam(shot(pos, at, fov, o));
 export { say, damp };
 // A close look at a held picture, shown by the game in front of the lens.
 export const inspect = (pic, ...cmds) => [sfx('paper', null, 0.6), { vision: pic, inset: true }, ...(cmds.length ? cmds.flat() : [2.5]), { vision: null }];
+// Hands the view back to the follow camera looking along `yaw`, or the nearest direction
+// within `turn` radians that leaves more room behind the player.
+export const resume = (base, turn = 0.9) => cmd(g => {
+  const me = g.me; if (!me) return;
+  const piv = [me.p[0], me.p[1] + 1.5, me.p[2]], want = T.resumeM, cp = Math.cos(g.cam.pitch), sp = Math.sin(g.cam.pitch);
+  let best = base, bs = -1e9;
+  for (const off of [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9]) {
+    if (Math.abs(off) > turn) break;
+    const y = base + off, r = Math.min(want, g.world.ray(piv, [-Math.sin(y) * cp, sp, -Math.cos(y) * cp], want + 0.3, 'cam') - 0.25), sc = r - Math.abs(off) * 0.4;
+    if (sc > bs) { bs = sc; best = y; }
+    if (r >= want) break;
+  }
+  g.cam.yaw = best;
+});

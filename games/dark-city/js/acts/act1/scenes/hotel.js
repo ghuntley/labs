@@ -1,6 +1,6 @@
 // Staging in room 614.
 import { cam, say, set, sfx, fx, act, pose, place, face, look, hold, show, hide, walk, move, side, post, shake } from '../../../core/dsl.js';
-import { edit, shot, C, on, close, mid, low, ots, two, watch, cuts, handheld } from '../stage.js';
+import { edit, shot, C, on, close, mid, low, ots, two, watch, cuts, handheld, resume } from '../stage.js';
 import { T } from '../tune.js';
 
 const tilt = T.tiltRad, hard = T.tiltHardRad;
@@ -43,13 +43,15 @@ export default {
     e.cover('saved', { 1: shot([-4.6, 1.25, -1.4], [-5.05, 0.38, -1.8], 40, { ap: 0.4 }) });
     e.opt(1, c => [pose('me'), ...c]);
 
-    e.item('shoe', c => [place('me', [0.75, 0, -0.1, -0.66]), ...c]);
+    e.set(7, { pre: [resume(1.3)] });
+    e.item('shoe', c => [place('me', [0.75, 0, -0.1, -0.66]), ...c, resume(-0.9)]);
+    e.item('window', c => [place('me', [-1.75, 0, -2.25, 2.6]), ...c.slice(1), resume(2.4)]);
     e.cover('shoe', { 1: shot([0.7, 0.28, 1.0], [0.2, 0.06, 0.6], 34, { ap: 0.5, fill: 1 }) });
-    e.cover('window', { 1: cuts([2.2, shot([-0.7, 1.7, -1.5], [-1.3, 1.8, -4], 44, { push: 0.3 })], [5, shot([-1.75, 1.6, -2.85], [-1.2, 1.66, -2.3], 40, { ap: 0.7 })]) });
-    e.item('wardrobe', c => [place('me', [1.6, 0, 1.75, 1.75]), cam(shot([0.7, 1.6, 0.5], [2.4, 1.3, 1.65], 44, { fill: 0.6 })), set('closet', 1, 0.7), ...c, hold('me'), pose('me'), set('closet', 0.35, 0.5, { bg: true })]);
+    e.cover('window', { 1: cuts([2.2, shot([-0.5, 1.75, -0.9], [-1.4, 1.75, -3.2], 44, { push: 0.3, ap: 0.15 })], [5, shot([-0.7, 1.68, -2.7], [-1.75, 1.7, -2.25], 38, { ap: 0.4 })]) });
+    e.item('wardrobe', c => [place('me', [1.6, 0, 1.75, 1.75]), cam(shot([0.7, 1.6, 0.5], [2.4, 1.3, 1.65], 44, { fill: 0.6 })), set('closet', 1, 0.7), ...c, hold('me'), pose('me'), set('closet', 0.35, 0.5, { bg: true }), place('me', [1.5, 0, 1.3, 2.2]), resume(2.2)]);
     e.cover('keys', { 1: [shot([1.75, 1.6, 0.6], [1.4, 1.52, 1.75], 38, { ap: 0.4, fill: 1 }), place('me', [1.4, 0, 1.75, 2.7]), hold('me', 'key'), pose('me', 'examine')] });
     // the initials first, then what is inside
-    e.item('suitcase', c => [c[0], cam(lid), 0.4, 'suitcase', cam(shot([0.8, 1.55, -0.8], [1.4, 0.72, -1.45], 42, { ap: 0.4, fill: 0.5 })), sfx('latch'), set('suitcase', 1, 0.8, { ease: 'out' }), ...c.slice(4)]);
+    e.item('suitcase', c => [c[0], cam(lid), 0.4, 'suitcase', cam(shot([0.8, 1.55, -0.8], [1.4, 0.72, -1.45], 42, { ap: 0.4, fill: 0.5 })), sfx('latch'), set('suitcase', 1, 0.8, { ease: 'out' }), ...c.slice(4), resume(2.4)]);
     e.cover('suitcase', { 1: cuts([1.8, lid], [5, close('me', 0.75, { d: 1.2, up: -0.2 })]) });
     e.swap({ cam: true }, x => (x.cam.on === 'postcard' ? [cam(card), 0.6] : x));
     e.cover('postcard:1', { 1: card });

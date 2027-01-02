@@ -18,7 +18,7 @@ export const T = {
   // camera
   pushMps: 0.06, pushMaxFrac: 0.18, handM: 0.006, handHz: 0.4, tiltRad: 0.07, tiltHardRad: 0.13,
   closeM: 1.25, midM: 2.1, overBackM: 0.8, overSideM: 0.45,
-  apClose: 0.5, apMid: 0.35, fillM: 1.4,
+  apClose: 0.5, apMid: 0.35, fillM: 1.4, resumeM: 2.4,
   // pacing of staged moments
   holdSec: 1.2, insertSec: 1.6,
   // how much small dressing each quality tier keeps

@@ -119,10 +119,11 @@ export default define({ look: 'club', lookOpts: look, env: { probe: [0, 1.8, 0] 
   k.mark('stage', sx, sz, S, Y); k.mark('start', sx, sz, S, Y); k.mark('bass', bx, bz, byaw, Y); k.mark('piano', px, pz, pyaw, Y); k.mark('drums', dx, dz, dyaw, Y + 0.2); k.mark('guitar', gx, gz, gyaw, Y);
   s.g(b => {
     b.at(sx + 0.08, Y, sz + 0.3, 0, () => microphone(b));
-    b.at(bx, Y, bz, byaw, () => b.at(0.45, 0, 0.55, 0.2, () => doubleBass(b), -0.14, 0.14, 0.95));
+    // The bass and guitar sit in the hands of the `playBass` and `playAccordion` poses.
+    b.at(bx, Y, bz, byaw, () => b.at(0.48, 0.02, 0.12, -1.1, () => doubleBass(b), 0.14, -0.08));
     b.at(px, Y, pz, pyaw, () => { b.at(0, 0, 0.72, Math.PI, () => upright(b)); b.use(WOOD); b.box(0, 0.4, -0.02, 0.7, 0.06, 0.36, { bev: 0.015 }); for (const q of [-0.3, 0.3]) for (const r of [-0.15, 0.12]) b.box(q, 0, r, 0.04, 0.4, 0.04); });
     b.at(dx, Y, dz, dyaw, () => { b.use(WOOD); b.box(0, 0, 0.2, 2.0, 0.2, 1.7); b.use(GILT); b.box(0, 0.17, 1.055, 2.0, 0.03, 0.02, { bev: 0 }); b.at(0, 0.2, 0, 0, () => drumKit(b)); });
-    b.at(gx, Y, gz, gyaw, () => { b.at(0.0, 1.12, 0.36, 0.1, () => guitar(b), -0.15, -1.2); b.at(0.75, 0, -0.5, -0.3, () => amplifier(b)); });
+    b.at(gx, Y, gz, gyaw, () => { b.at(-0.17, 1.2, 0.22, 0, () => guitar(b), -0.12, -1.52); b.at(0.75, 0, -0.5, -0.3, () => amplifier(b)); });
     for (const [x, z, a] of [[-3.5, -4.9, 2.4], [3.3, -5.4, -2.4]]) b.at(x, Y, z, a, () => musicStand(b));
     b.use('rubber'); b.tube([[sx + 0.08, Y + 0.01, sz + 0.3], [0.6, Y + 0.01, -5.6], [0.2, Y + 0.01, -6.6], [-0.2, Y + 0.01, -7.7]], 0.008); b.tube([[gx + 0.3, Y + 0.01, gz + 0.2], [2.9, Y + 0.01, -5.6], [3.2, Y + 0.01, -6.2]], 0.008);
     b.lie('notes', -0.4, Y + 0.005, -7.3, 0.3, 0.22, 0.5);

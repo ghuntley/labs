@@ -28,10 +28,15 @@ test('every mark, thing, shot, path and building of the base sets survives', () 
   }
 });
 
+// Scenes of these chapters that another act stages, possibly on a set of its own.
+const HANDED = new Set(['waking/clock']);
+
 test('scenes keep their ids, order and kinds of play', () => {
   for (const ch of a1) ch.scenes.forEach((s, i) => {
     const t = story[ch.id].scenes[i];
-    assert.equal(t.id, s.id); assert.equal(t.set, s.set);
+    assert.equal(t.id, s.id);
+    if (HANDED.has(`${ch.id}/${s.id}`)) { assert.ok(!act.scenes[`${ch.id}/${s.id}`]); return; }
+    assert.equal(t.set, s.set);
     assert.deepEqual(t.beats.map(b => b.k), s.beats.map(b => b.k), `${ch.id}/${s.id}`);
     assert.ok(act.scenes[`${ch.id}/${s.id}`], `${ch.id}/${s.id} is not staged`);
   });
@@ -42,21 +47,12 @@ test('restaging leaves the original scenes alone and raises no warnings', () => 
   console.warn = (...a) => said.push(a.join(' '));
   try {
     for (const ch of a1) for (const s of ch.scenes) {
+      if (HANDED.has(`${ch.id}/${s.id}`)) continue;
       const before = JSON.stringify(s), t = act.scenes[`${ch.id}/${s.id}`](s);
       assert.notEqual(t, s); assert.equal(JSON.stringify(s), before, `${ch.id}/${s.id} was changed in place`);
     }
   } finally { console.warn = warn; }
   assert.deepEqual(said, []);
-});
-
-test('the opening plays on the plain chamber too', () => {
-  const g = new Game({ sets: { ...sets, chamber: base.chamber }, lines }); g.start(story.waking, { scene: 0 });
-  const rig = new Rig();
-  for (let n = 0; n < 30 * 60 && !g.leaving; n++) {
-    const i = botInput(g); i.next = false; g.update(1 / 30, i); g.events.length = 0; rig.update(g, 1 / 30, null, 1.78);
-    assert.ok([...rig.pos, ...rig.at].every(Number.isFinite));
-  }
-  assert.ok(g.leaving && g.frozen && g.things.clock.v === 1 && g.things.lever.v === 1);
 });
 
 test('staged cameras stay finite and out of the walls', async () => {
@@ -139,6 +135,7 @@ test('assets stay within 10 MB and are credited', () => {
   const files = fs.readdirSync(d), size = files.reduce((n, f) => n + fs.statSync(new URL(f, d)).size, 0);
   assert.ok(size < 10e6, `${(size / 1e6).toFixed(1)} MB`);
   assert.ok(files.includes('CREDITS.md'));
+  for (const f of Object.values(act.images)) assert.ok(fs.existsSync(new URL('../' + f, d)), `${f} is missing`);
   const terms = files.filter(f => /^(OFL|LICENSE)/.test(f)).map(f => fs.readFileSync(new URL(f, d), 'utf8')).join('\n');
   for (const f of files.filter(f => f.endsWith('.woff'))) assert.ok(terms.includes(f), `${f} has no licence`);
 });

@@ -1,6 +1,6 @@
 // Staging in May's rooms.
 import { cam, set, ease, sfx, act, pose, place, face, look, hold, walk, move, show, hide, side, swap, amb, music, say } from '../../../core/dsl.js';
-import { edit, shot, on } from '../stage.js';
+import { edit, shot, on, resume } from '../stage.js';
 import { MAY } from '../may.js';
 
 const [rx, ry, rz] = MAY.radio, [sx, sz] = MAY.seat, [tx, tz] = MAY.teddy, [vx, vz] = MAY.stool;
@@ -25,10 +25,11 @@ export default {
       cam(shot([rx + 0.7, ry + 0.3, rz - 0.5], [rx, ry + 0.13, rz], 36, { ap: 0.5, push: 0.08 })), act('may', 'reach'), 0.5, ease('radio', 1), sfx('radioOn'), amb('club'), 0.9,
       face('may', 'me'), face('me', 'may'), say('radio', { on: { 1: [cam(shot([-1.3, 1.55, 0.6], [-2.45, 1.5, 0.75], 36, { ap: 0.45 }))] } }),
       walk('may', ['way1', 'way2', 'way3', 'vanity'], { yaw: Math.PI, pose: 'sit' }),
-      cam(shot([-2.6, 1.7, 1.9], [2.5, 1.2, -0.8], 44)), 2.4, side(3.5, sfx('beads', [3.5, 1, -1], 0.7), 1.5, swap('may', 'may_robe'))];
+      place('me', [-0.6, 0, 0.9, 2.4]), cam(shot([-2.3, 2.0, 2.7], [1.4, 1.0, -1.0], 56, { push: 0.1, ap: 0.1 })), 2.4, side(3.5, sfx('beads', [3.5, 1, -1], 0.7), 1.5, swap('may', 'may_robe'))];
 
+    e.set(1, { pre: [resume(2.4)] });
     e.item('teddy', (c, it) => { it.act = null; return [place('me', [tx - 0.55, 0, tz - 0.3, 1.07]), cam(shot([tx + 0.3, 0.45, tz - 0.75], [tx, 0.15, tz], 38, { ap: 0.5 })), 0.6, act('me', 'pickUp'), 0.6, hide('teddy'), hold('me', 'teddy'), pose('me', 'examine'),
-      say('teddy', { on: { 1: [cam(shot([tx + 0.5, 1.55, tz + 0.75], [tx - 0.4, 1.45, tz - 0.2], 38, { ap: 0.45 }))] } }), hold('me'), pose('me'), show('teddy')]; });
+      say('teddy', { on: { 1: [cam(shot([tx + 0.5, 1.55, tz + 0.75], [tx - 0.4, 1.45, tz - 0.2], 38, { ap: 0.45 }))] } }), hold('me'), pose('me'), show('teddy'), resume(2.6)]; });
     e.item('chair', (c, it) => { it.act = null; return [...changed, place('me', 'chair', { pose: 'sit' }), hold('me', 'wallet'), cam(john), 0.8,
       say('wallet', { on: { 1: [cam(johnLow), { vision: 'a1wallet', inset: true }], 2: [{ vision: null }, cam(johnTight)] } }), { vision: null }, hold('me'), c.find(x => x?.clue)]; });
 

@@ -10,12 +10,12 @@ const guest = [-X + 0.85, 0, dz, -Math.PI / 2];
 const D = (o, u, a = 0) => [-X + o, u, dz + a];
 const clockShot = shot([cx + 1.5, cy - 0.15, cz + 0.25], [cx, cy, cz], 34, { push: 0.3, dur: 5, ap: 0.4 });
 const book = shot([lx + 0.22, ly + 0.42, lz + 0.12], [lx - 0.02, ly, lz + 0.1], 40, { push: 0.1, ap: 0.4 });
-const grille = shot(D(2.3, 1.6, 0.9), D(-0.4, 1.6, 0), 40, { push: 0.3 });
+const grille = shot(D(1.9, 1.6, 2.3), D(0.1, 1.5, 0), 40, { push: 0.3 });
 const clerkA = shot(D(0.75, 1.62, 0.45), D(-0.5, 1.55, 0), 34, { ap: 0.5 });
 const clerkB = shot(D(0.55, 1.45, -0.4), D(-0.5, 1.58, 0), 34, { ap: 0.5, push: 0.15 });
 const guestA = shot(D(-0.75, 1.62, -0.62), D(0.85, 1.6, 0), 36, { ap: 0.5 });
 const guestB = shot(D(-0.3, 1.5, 0.5), D(0.85, 1.62, 0), 36, { ap: 0.5 });
-const through = shot(D(-1.5, 1.95, 1.0), D(2.5, 1.4, -0.4), 46, { push: 0.2, ap: 0.3 });
+const across = shot(D(1.8, 1.5, -2.3), D(0.1, 1.5, 0.1), 40, { push: 0.3, ap: 0.3 });
 const along = shot(D(2.0, 1.4, 2.6), D(0.1, 1.55, -0.3), 40, { push: 0.4 });
 
 export default {
@@ -46,14 +46,14 @@ export default {
     e.cover('ledger', { 1: cuts([2.2, book], [5, shot(D(1.9, 0.7, -0.9), D(0.85, 0.75, -0.2), 38, { ap: 0.5 })]) });
     e.set('choose', { cam: grille });
     e.cover('ask', { 1: guestB, 2: [clerkB, act('clerk', 'shrug')] });
-    e.cover('pay', { 1: guestA, 2: [through, act('clerk', 'point')] });
+    e.cover('pay', { 1: guestA, 2: [across, act('clerk', 'point')] });
     e.opt(0, c => [...c, face('me', 0.2)]); e.opt(1, c => [...c, face('me', 0.2)]);
   }),
 
   'inspector/lobby': edit(e => {
     e.cast({ clerk2: ['clerk2', 'clerk', { pose: 'holdPhone', hold: 'phone' }], cop: ['cop', 'p1', { hold: 'notebook' }], cop2: ['cop2', 'p2', 'armsCrossed'] });
     e.swap({ move: ['me', 'mid'] }, [cam(watch([-0.8, 1.5, 0.5], 'me', 36, { drop: 0.25 })), walk('me', [0, 0, 3.6], { gait: 'walkSlow' }), 2.4]);
-    e.cover('clerk2:1', { 1: cuts([2.6, clerkA], [5, through]) });
+    e.cover('clerk2:1', { 1: cuts([2.6, clerkA], [5, shot(D(0.95, 1.75, -0.5), D(-0.5, 1.5, 0.05), 38, { ap: 0.4 })]) });
     e.cue('clerk2:1', { 1: seq(3.5, pose('clerk2'), hold('clerk2'), sfx('phoneHang', 'clerk', 0.5)) });
     e.beat(2).cmds.unshift(pose('clerk2'), hold('clerk2'), place('me', guest), face('cop', 'me'));
     e.cover('clerk2:2-3', { 1: guestA, 2: [mid('cop', 0.5, { from: 'me' }), look('me', 'cop')] });

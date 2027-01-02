@@ -79,7 +79,7 @@ export default {
       act('quick', 'knockdown', { hold: true }), ease('arm', 0, 2), ease('strike', 0.6, 2.5), glide('quick', lie, 0.5, { land: true }), 0.9, place('quick', [...lie, -Math.PI / 2], { pose: 'lie' }),
       cam(shot([head[0] + 0.6, D + 1.5, head[2] + 1.6], [head[0] - 0.2, head[1], head[2]], 42, { ap: 0.4, push: 0.3 })), 0.4,
       fx('alienDeath', head, 1, { color: 0x60a0ff }), sfx('alienSqueal'), flash(0.4, 0x80b0ff), shake(0.4), 1.8,
-      place('sleep', on(-6.8, -2.4, 1.2), { pose: 'cower' }), cam(shot(at(-5.0, 1.0, -1.6), at(-6.8, 0.8, -2.4), 38, { ap: 0.45 })), 1.1,
+      place('sleep', on(-6.8, -2.4, 1.2), { pose: 'nervous' }), cam(shot(at(-5.0, 1.15, -1.6), at(-6.8, 0.95, -2.4), 38, { ap: 0.45 })), act('sleep', 'recoil'), 1.1,
       place('me', on(jx, jz, 2.2)), say('creature:1', { on: { 1: [cam(shot(at(jx + 1.0, 1.5, jz - 0.9), at(jx, 1.62, jz), 34, { ap: 0.5, roll: 0.05 })), pose('me', 'nervous')] } }), clue12, pose('me'),
       ease('gloom', 0.8, 1), face('me', 'flee')];
     e.set(13, { pre: [side(0.3, sfx('hiss', 'arm'), fx('sparks', piv, 2), 1.2, fx('sparks', piv, 1.5))] });

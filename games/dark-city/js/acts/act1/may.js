@@ -2,7 +2,7 @@
 import { define, N, S, E, W } from './set.js';
 import { room, C, leaf, windowIn, framed, radiator, tableLamp, rose, lightSwitch, coat, hat, cup, plate, bottle, tumbler, towel, books, litter, swingDoor, PR } from './arch.js';
 import { ART, text, fill, blob, paper, spiral, speckle } from './art.js';
-import { beadCurtain, place, shroud, heel, halos } from './pieces.js';
+import { beadCurtain, place, shroud, floorSpirals, heel, halos } from './pieces.js';
 import { arc, archway, rrect } from './geo.js';
 
 const H = 3.0;
@@ -199,7 +199,7 @@ export default define({ look: 'warm', lookOpts: look, load: chill, env: { probe:
   s.pic('mag', 160, 210, ART.poster('SCREEN', 'ROMANCES  10¢', '#8a2a3a', '#d8c8b0', 3));
   s.pic('mag2', 160, 210, ART.poster('TRUE STORY', 'NOVEMBER', '#2a4a6a', '#d8ccb0', 1));
   s.photo('drawing', 'drawing', 256, 190);
-  if (after) s.pic('spirals', 512, 512, (g, w, h, r) => { g.lineCap = 'round'; for (const [x, y, R, t, r0] of [[256, 256, 230, 3, 0.5], [90, 120, 45, 3, 0]]) for (let i = 0; i < 3; i++) { g.strokeStyle = `rgba(50,10,8,${0.3 - i * 0.07})`; g.lineWidth = (R > 100 ? 10 : 6) * (1 - i * 0.2); g.setLineDash([70 + r() * 60, 10, 30, 6]); spiral(g, x + i, y, R, t, { r, wob: 3, ph: i * 0.05, r0 }); } g.setLineDash([]); }, 'clear');
+  if (after) s.pic('spirals', 512, 512, (g, w, h, r) => floorSpirals(g, w, h, r, { a: 0.35 }), 'clear');
   s.sheetOpts = { lit: { k: after ? 0.9 : 1.5 }, cut: { rough: 0.45, metal: 0.3, kind: 'metal' } };
 
   // ---------------------------------------------------------------- shell
@@ -356,9 +356,9 @@ export default define({ look: 'warm', lookOpts: look, load: chill, env: { probe:
 
   // ---------------------------------------------------------------- afterwards
   if (after) {
-    s.thing('victim', { at: [0.2, 0, 0.9], yaw: 0.4, lift: 0.3, size: 0.9 }, b => shroud(b, { color: 0x6c6a66, ph: 2.1 }));
-    s.g(b => b.lie('spirals', 0.2, 0.012, 0.9, 2.5, 2.5, 1.1));
-    s.decal('blood', 0.55, 0.014, 1.1, 0.7);
+    s.thing('victim', { at: [0.2, 0, 0.9], yaw: 0.4, lift: 0.3, size: 0.9 }, b => shroud(b, { color: 0x64625e, ph: 2.1 }));
+    s.g(b => b.lie('spirals', 0.2, 0.012, 0.9, 2.6, 2.6, 0.4));
+    s.decal('blood', 0.85, 0.014, 0.75, 0.6);
     s.g(b => b.at(-0.7, 0.035, 1.5, 2, () => heel(b), 0, 1.35));
     s.puts([['clothes', 5.6, 0, 0.75, 0.5], ['clothes', 4.4, 0, 0.6, 2, 'poor'], ['clothes', 6.0, 0.6, -1.4, 1]]);
     s.some(b => litter(b, -2.8, 0, -1.8, 1.8, 10));

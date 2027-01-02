@@ -4,6 +4,7 @@ import { Builder, gearOutline, soften, arc } from './geo.js';
 import { motion, flashK, wob } from './set.js';
 import { T } from './tune.js';
 import { C, PR } from './arch.js';
+import { spiral } from './art.js';
 import { damp, clamp } from '../../core/util.js';
 
 const make = (c, fn, parent = c.root, o) => { const b = new Builder(c, 5); fn(b); return b.build(parent, o); };
@@ -74,44 +75,87 @@ export function heel(b, c = 0x5a1014) {
   });
 }
 
-// A body under a sheet, head toward -Z. The cloth is dropped over a rough figure and left to settle.
+// A body under a sheet, head toward -Z. A plain rectangle of cloth is laid over a rough figure,
+// tenting between its high points and drawing its hems in wherever it has to climb.
 export function shroud(b, o = {}) {
-  const nu = b.level > 1 ? 48 : b.level ? 26 : 12, nv = Math.round(nu * 1.5), Wd = 1.5, L = 2.3, ph = o.ph ?? 1.3;
-  // capsules of the figure beneath: [x0, z0, x1, z1, r, h]
-  const F = [[0, -0.74, 0.01, -0.7, 0.1, 0.19], [0, -0.62, 0, -0.55, 0.06, 0.12], [-0.17, -0.48, 0.17, -0.5, 0.09, 0.17], [0, -0.45, 0.01, -0.2, 0.15, 0.21], [0.01, -0.2, 0.02, 0.02, 0.15, 0.18],
-    [-0.09, 0.05, -0.12, 0.45, 0.075, 0.14], [-0.12, 0.45, -0.14, 0.82, 0.055, 0.1], [-0.14, 0.84, -0.17, 0.86, 0.05, 0.19],
-    [0.11, 0.05, 0.2, 0.42, 0.075, 0.14], [0.2, 0.42, 0.16, 0.8, 0.055, 0.1], [0.16, 0.82, 0.2, 0.84, 0.05, 0.18],
-    [-0.22, -0.46, -0.27, -0.18, 0.05, 0.1], [-0.27, -0.18, -0.12, -0.08, 0.045, 0.2], [0.22, -0.48, 0.36, -0.28, 0.05, 0.09], [0.36, -0.28, 0.5, -0.42, 0.045, 0.07]];
-  const G = new Float32Array((nu + 1) * (nv + 1)), dx = Wd / nu, dz = L / nv;
-  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
-    const x = i * dx - Wd / 2, z = j * dz - L / 2; let h = 0;
-    for (const [x0, z0, x1, z1, r, hh] of F) { const ex = x1 - x0, ez = z1 - z0, t = clamp(((x - x0) * ex + (z - z0) * ez) / (ex * ex + ez * ez), 0, 1), d = Math.hypot(x - x0 - ex * t, z - z0 - ez * t) / (r * 1.25); if (d < 1) h = Math.max(h, hh * Math.sqrt(1 - d * d)); }
-    G[j * (nu + 1) + i] = h;
+  const nu = b.level > 1 ? 44 : b.level ? 30 : 14, nv = Math.round(nu * 1.6), Wd = 1.24, L = 2.25, ph = o.ph ?? 1.3;
+  // the figure beneath, as capsules: [x0, z0, h0, x1, z1, h1, r]
+  const F = [[0.03, -0.74, 0.21, 0.02, -0.68, 0.2, 0.12], [0.01, -0.62, 0.16, 0, -0.56, 0.17, 0.08],
+    [-0.17, -0.5, 0.17, 0.17, -0.52, 0.17, 0.09], [0, -0.46, 0.23, 0, -0.3, 0.23, 0.16], [0, -0.28, 0.19, 0.01, -0.14, 0.18, 0.13], [-0.07, -0.06, 0.2, 0.08, -0.06, 0.2, 0.12],
+    [-0.09, 0, 0.18, -0.11, 0.42, 0.15, 0.1], [-0.11, 0.42, 0.15, -0.13, 0.8, 0.12, 0.08], [-0.13, 0.82, 0.12, -0.17, 0.86, 0.21, 0.07],
+    [0.1, 0, 0.18, 0.17, 0.38, 0.23, 0.1], [0.17, 0.38, 0.23, 0.14, 0.74, 0.12, 0.08], [0.14, 0.76, 0.12, 0.17, 0.82, 0.2, 0.07],
+    [-0.21, -0.48, 0.13, -0.25, -0.2, 0.12, 0.07], [-0.25, -0.2, 0.13, -0.08, -0.16, 0.22, 0.07], [0.21, -0.5, 0.13, 0.28, -0.24, 0.12, 0.07], [0.28, -0.24, 0.12, 0.33, -0.02, 0.1, 0.07]];
+  // height of the cloth over the floor, on a fixed grid
+  const G = 0.03, gx = 60, gz = 96, H = new Float32Array(gx * gz), X0 = -gx * G / 2, Z0 = -gz * G / 2;
+  for (let j = 0; j < gz; j++) for (let i = 0; i < gx; i++) {
+    const x = X0 + i * G, z = Z0 + j * G; let h = 0;
+    for (const [x0, z0, h0, x1, z1, h1, r] of F) {
+      const ex = x1 - x0, ez = z1 - z0, t = clamp(((x - x0) * ex + (z - z0) * ez) / (ex * ex + ez * ez), 0, 1), d = Math.hypot(x - x0 - ex * t, z - z0 - ez * t) / r;
+      if (d < 1) h = Math.max(h, (h0 + (h1 - h0) * t) * (0.6 + 0.4 * Math.sqrt(1 - d * d)));
+    }
+    H[j * gx + i] = h;
   }
-  // cloth cannot fall steeper than this
-  const fall = 1.25, at = (i, j) => j * (nu + 1) + i;
-  for (let pass = 0; pass < 2; pass++) for (let dir = 0; dir < 2; dir++) for (let jj = 0; jj <= nv; jj++) for (let ii = 0; ii <= nu; ii++) {
-    const i = dir ? nu - ii : ii, j = dir ? nv - jj : jj, s = dir ? 1 : -1; let h = G[at(i, j)];
-    if (i + s >= 0 && i + s <= nu) h = Math.max(h, G[at(i + s, j)] - dx * fall);
-    if (j + s >= 0 && j + s <= nv) { h = Math.max(h, G[at(i, j + s)] - dz * fall); for (const q of [-1, 1]) if (i + q >= 0 && i + q <= nu) h = Math.max(h, G[at(i + q, j + s)] - Math.hypot(dx, dz) * fall); }
-    G[at(i, j)] = h;
+  // cloth falls away from each high point at a slope that varies, which gathers it into pleats
+  const NB = [[1, 0], [0, 1], [1, 1], [-1, 1], [2, 1], [-2, 1], [1, 2], [-1, 2]].map(([a, c]) => [a, c, Math.hypot(a, c) * G]);
+  const slope = new Float32Array(gx * gz);
+  for (let j = 0; j < gz; j++) for (let i = 0; i < gx; i++) {
+    const x = X0 + i * G, z = Z0 + j * G, a = Math.atan2(z * 0.45, x);
+    slope[j * gx + i] = 1.4 + 0.3 * Math.sin(a * 11 + ph + Math.sin(z * 4) * 0.8) + 0.12 * Math.sin(z * 13 + x * 7 + ph);
   }
-  for (let pass = 0; pass < 2; pass++) for (let j = 1; j < nv; j++) for (let i = 1; i < nu; i++) { const k = at(i, j); G[k] = (G[k] * 4 + G[k - 1] + G[k + 1] + G[k - nu - 1] + G[k + nu + 1]) / 8; }
-  b.use('fabric', { color: o.color || 0x8c887c, grime: 1.2 });
-  b.grid(nu, nv, (u, v) => {
-    const i = Math.round(u * nu), j = Math.round(v * nv), h = G[at(i, j)];
-    let x = (u - 0.5) * Wd, z = (v - 0.5) * L;
-    // the hem is drawn in where the cloth climbs
-    // the hem follows the figure loosely and is drawn in at the corners
-    const ex = (u - 0.5) * 2, ez = (v - 0.5) * 2, rr = Math.hypot(ex, ez) || 1, sq = Math.max(Math.abs(ex), Math.abs(ez));
-    const round = 1 + (sq / rr - 1) * 0.75 * sq, taper = 0.78 + 0.22 * Math.exp(-(((z + 0.3) / 0.6) ** 2));
-    const wav = 1 + (Math.sin(Math.atan2(ez, ex) * 7 + ph) * 0.05 + Math.sin(Math.atan2(ez, ex) * 3 + 1) * 0.05) * sq;
-    x *= round * taper * wav * (x > 0 ? 1.08 : 0.95); z *= (1 + (round - 1) * 0.5) * 0.97;
-    const ang = Math.atan2(z, x * 1.6), fold = Math.sin(ang * 13 + ph + h * 9) * 0.6 + Math.sin(x * 19 + z * 11 + ph * 2) * 0.4;
-    const loose = clamp(1 - h / 0.2, 0, 1), edge = Math.min(1, Math.min(u, 1 - u, v, 1 - v) * 14);
-    const y = 0.008 + h + (fold * 0.5 + 0.5) * (0.006 + 0.022 * loose * clamp(h * 12 + 0.25, 0, 1)) * edge;
-    return [x, y, z, 0.62 + 0.38 * clamp(0.35 + h * 4, 0, 1) + fold * 0.05 * loose];
-  }, { flip: true });
+  for (let pass = 0; pass < 2; pass++) for (const s of [1, -1]) for (let n = 0; n < gx * gz; n++) {
+    const k = s > 0 ? n : gx * gz - 1 - n, i = k % gx, j = (k - i) / gx; let h = H[k];
+    for (const [a, c, d] of NB) { const ii = i - a * s, jj = j - c * s; if (ii < 0 || jj < 0 || ii >= gx || jj >= gz) continue; const v = H[jj * gx + ii] - d * slope[k]; if (v > h) h = v; }
+    H[k] = h;
+  }
+  const blur = () => { const T2 = H.slice(); for (let j = 1; j < gz - 1; j++) for (let i = 1; i < gx - 1; i++) { const k = j * gx + i; H[k] = (T2[k] * 4 + T2[k - 1] + T2[k + 1] + T2[k - gx] + T2[k + gx]) / 8; } };
+  for (let i = 0; i < 4; i++) blur();
+  const at = (x, z) => {
+    const fx = clamp((x - X0) / G, 0, gx - 1.001), fz = clamp((z - Z0) / G, 0, gz - 1.001), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, k = j * gx + i;
+    return (H[k] * (1 - u) + H[k + 1] * u) * (1 - v) + (H[k + gx] * (1 - u) + H[k + gx + 1] * u) * v;
+  };
+  // folds pulled between the high points: [x0, z0, x1, z1, depth]
+  const R = [[0.2, 0.36, -0.05, -0.3, 0.022], [0.2, 0.36, -0.3, 0.1, 0.025], [0.2, 0.36, 0.5, 0.0, 0.025], [0.2, 0.36, -0.15, 0.85, 0.02], [0.2, 0.36, 0.5, 0.75, 0.025],
+    [-0.08, -0.16, 0.17, -0.5, 0.018], [-0.08, -0.16, -0.45, 0.2, 0.022], [-0.17, -0.5, -0.5, -0.75, 0.02], [0.17, -0.52, 0.5, -0.8, 0.02], [0.02, -0.72, -0.2, -1.1, 0.018],
+    [-0.15, 0.85, -0.5, 1.05, 0.02], [-0.1, 0.4, -0.5, 0.6, 0.022], [0.1, -0.1, 0.5, -0.4, 0.02]];
+  const ridge = (x, z) => { let r = 0; for (const [x0, z0, x1, z1, d] of R) { const ex = x1 - x0, ez = z1 - z0, t = clamp(((x - x0) * ex + (z - z0) * ez) / (ex * ex + ez * ez), 0, 1), q = Math.hypot(x - x0 - ex * t, z - z0 - ez * t); r += d * 0.6 * Math.exp(-((q / 0.06) ** 2)) * (1 - t * 0.5) - d * 0.3 * Math.exp(-(((q - 0.12) / 0.06) ** 2)); } return r; };
+  // lay the cloth out from the middle, spending its length on the climb
+  const walk = (n, len, f) => { const out = new Float32Array(n + 1), m = n >> 1, st = len / n; for (const s of [1, -1]) { let p = 0, h = f(0); for (let i = m + s; i >= 0 && i <= n; i += s) { let q = p + s * st; for (let it = 0; it < 3; it++) { const dh = f(q) - h; q = p + s * Math.sqrt(Math.max(st * st * 0.15, st * st - dh * dh)); } h = f(q); p = q; out[i] = p; } } return out; };
+  const zs = walk(nv, L, z => at(0.02, z)), P = [], rows = [];
+  for (let j = 0; j <= nv; j++) rows.push(walk(nu, Wd, x => at(x, zs[j])));
+  // neighbouring threads cannot part, so even out how far each row is drawn in
+  for (let pass = 0; pass < 6; pass++) for (let j = 1; j < nv; j++) for (let i = 0; i <= nu; i++) rows[j][i] = (rows[j][i] * 2 + rows[j - 1][i] + rows[j + 1][i]) / 4;
+  const tw = 0.07, ct = Math.cos(tw), stw = Math.sin(tw);
+  for (let j = 0; j <= nv; j++) {
+    const z = zs[j], xs = rows[j];
+    for (let i = 0; i <= nu; i++) {
+      const u = i / nu, v = j / nv, e = Math.min(u, 1 - u, v, 1 - v), edge = clamp(e * 16, 0, 1);
+      let x = xs[i] + 0.03, zz = z + ((v - 0.5) * L - z) * clamp(Math.abs(x) * 2.2 - 0.3, 0, 1);
+      const h = at(x, zz), loose = clamp(1 - h / 0.18, 0, 1);
+      const wr = (Math.sin(x * 13 + zz * 7 + ph) * 0.5 + Math.sin(zz * 17 - x * 11 + ph * 2) * 0.3 + Math.sin(x * 5 - zz * 9) * 0.4);
+      const rg = ridge(x, zz), y = 0.012 + Math.max(0, h + rg * (0.5 + loose) + (wr * 0.5 + 0.4) * (0.003 + 0.012 * loose)) * (0.25 + 0.75 * edge);
+      // shade gathers in the hollows and along the hem
+      const cav = h - (at(x + 0.1, zz) + at(x - 0.1, zz) + at(x, zz + 0.1) + at(x, zz - 0.1)) / 4;
+      const hem = e < 0.03 ? 0.8 : 1;
+      const k = clamp(0.8 + h * 0.7 + cav * 6 + rg * 6 + wr * 0.04 * loose, 0.55, 1.05) * hem;
+      P.push([x * ct + zz * stw, y, zz * ct - x * stw, k]);
+    }
+  }
+  b.shadeAt?.(0, 0, 0, 1.7, 2.6, tw);
+  b.use('fabric', { color: o.color || 0x5a564c, grime: 0.6, sheen: 0.2, trans: 0.1 });
+  b.grid(nu, nv, (u, v) => P[Math.round(v * nv) * (nu + 1) + Math.round(u * nu)], { flip: true, uv: [0, 0, Wd, L] });
+}
+
+// A few broken spirals drawn on the floor beside a covered body. Drawn on a square sheet.
+export function floorSpirals(g, w, h, r, o = {}) {
+  const k = w / 512, a = o.a ?? 0.42; g.lineCap = 'round'; g.lineJoin = 'round';
+  for (const [x, y, R, t, ph] of [[92, 150, 62, 3.4, 0.4], [420, 330, 70, 3.8, 2.1], [110, 380, 40, 3, 4], [400, 120, 36, 2.8, 1.2]]) {
+    for (let i = 0; i < 3; i++) {
+      g.strokeStyle = `rgba(${46 + i * 8},10,8,${a * (1 - i * 0.3)})`; g.lineWidth = (R > 50 ? 8 : 6) * k * (1 - i * 0.25);
+      g.setLineDash([(50 + r() * 60) * k, (5 + r() * 9) * k, (18 + r() * 25) * k, 4 * k]);
+      spiral(g, x * k + i, y * k - i, R * k, t, { r, wob: 2.5 * k, ph: ph + i * 0.05, r0: 0.08, sx: 0.9 });
+    }
+  }
+  g.setLineDash([]);
 }
 
 // A work lamp on a tripod, aimed along +Z.
