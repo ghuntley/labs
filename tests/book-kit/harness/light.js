@@ -71,7 +71,7 @@ export default async (engine, P, { THREE }) => {
         for (let i = 0; i < 10; i++) engine.update(+t * 100);
       } else if (v) await set.setVariant(v);
       look(c);
-      for (const f of figs) { f.teleport?.(); f.step?.(0); }
+      for (const f of figs) { f.teleport?.(); f.lightT = 0; f.step?.(0); }
     },
   };
 }
