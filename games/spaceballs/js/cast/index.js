@@ -1,82 +1,234 @@
 // The cast: bodies, costumes, faces and the things they hold.
-// This baseline borrows stand-in bodies; the cast owner replaces it.
 import * as THREE from '../gfx/three.js';
-import { loadBody, trimBodies, skinMaterial } from './body.js';
+import { loadBody, trimBodies, skinMaterial, uniforms } from './body.js';
 import { CAST } from '../core/vocab.js';
 import { T } from '../core/tuning.js';
+import { clamp, damp, lerp } from '../core/util.js';
+import { ROSTER, pick } from './roster.js';
+import { heldProp, loadProps, driveProp } from './props.js';
+import { K as TUNE } from './tune.js';
 
-const STAND = { starr: ['melio'], barf: ['goonda'], vespa: ['rachel', 0xa02030], dot: ['brawne', null, { chrome: true }], helmet: ['gent', 0x18181c], sandurz: ['gent', 0x50555c], skroob: ['billy'],
-  yogurt: ['elder', 0xc8a040], roland: ['billy', 0x6030a0], trooper: ['trooper', 0x40444a], trooper2: ['trooper', 0x40444a], minister: ['elder', 0xe0d8c0], schlotkin: ['doctor'], valium: ['theo'] };
-const stand = kind => STAND[kind] || (CAST[kind]?.f ? ['woman', CAST[kind].tint] : ['man', CAST[kind]?.tint]);
-const path = kind => '../../hyperion/assets/cast/' + stand(kind)[0];
-const ready = new Map();
-const split = id => { const [kind, costume = ''] = id.split(':'); return { kind, costume }; };
+export { heldProp };
+const ready = new Map(), failed = new Set();
+const path = n => 'cast/' + n;
+const fetchBody = n => loadBody(path(n)).then(d => { ready.set(n, d); return d; }).catch(e => { if (!failed.has(n)) console.warn(e.message); failed.add(n); return null; });
 
 // Load bodies ahead of need. ids are 'kind' or 'kind:costume'.
 export async function preload(ids, V) {
-  const names = [...new Set(ids.map(i => path(split(i).kind)))];
-  await Promise.all(names.map(n => loadBody(n).then(d => ready.set(n, d)).catch(e => console.warn(e.message))));
-  for (const n of trimBodies(names, V?.R.q.detail ? T.bodiesKept : T.bodiesKeptLow)) ready.delete(n);
+  const names = new Set();
+  for (const id of ids) { const [kind, c = ''] = id.split(':'); for (const e of entries(kind, c)) names.add(e.b); }
+  await Promise.all([loadProps(), ...[...names].map(fetchBody)]);
+  for (const n of trimBodies([...names].map(path), V?.R.q.detail ? T.bodiesKept : T.bodiesKeptLow)) ready.delete(n.slice(5));
 }
+function entries(kind, c) { const r = ROSTER[kind] || ROSTER.extra, e = r[c] ?? r['']; return [].concat(e.mix || e); }
 
 // Build a body for an actor, or return null and keep loading.
-// A Body is { root, height, def, bones, extra, bone(name), socket(name), worldOf(name, v3), setFace(shape, v), hit(k), update(dt, actor, V), dispose() }.
+// A Body is { root, height, def, bones, extra, bone(name), socket(name), worldOf(name, v3), setFace(shape, v), hit(k), update(dt, actor, V), wear(costume), dispose() }.
 export function create(actor, V) {
-  const n = path(actor.kind), def = ready.get(n);
-  if (!def || def.gone) { loadBody(n).then(d => ready.set(n, d)).catch(() => {}); return null; }
-  const [, dye, o = {}] = stand(actor.kind);
-  return new Body(def, actor, { dye, ...o });
+  let e = actor.o?.body ? { b: actor.o.body, ...actor.o.look } : pick(actor.kind, actor.costume, actor.seed);
+  if (failed.has(e.b)) e = pick('extra', '', actor.seed);
+  const def = ready.get(e.b);
+  if (!def || def.gone) { if (!failed.has(e.b)) fetchBody(e.b); return null; }
+  return new Body(def, actor, e, V);
 }
 
+const _v = new THREE.Vector3(), _c = new THREE.Color();
+const num = v => (v === true ? 1 : +v || 0);
+
 class Body {
-  constructor(def, actor, o) {
-    this.def = def; this.actor = actor; this.o = o; this.kind = actor.kind; this.costume = actor.costume;
-    this.u = { uDye: { value: new THREE.Vector4(1, 1, 1, 0) }, uFx: { value: new THREE.Vector4(0, o.chrome ? 1 : 0, actor.costume === 'spirit' ? 1 : 0, 0) }, uTint: { value: new THREE.Color(0xffffff) }, uSway: { value: new THREE.Vector4() } };
-    if (o.dye !== undefined && o.dye !== null) { const c = new THREE.Color(o.dye).multiplyScalar(3.2); this.u.uDye.value.set(c.r, c.g, c.b, 1); }
-    if (def.face) this.u.uFace = { value: new Float32Array(def.face.K) };
-    this.mats = [skinMaterial(def, this.u, false)]; if (def.hair) this.mats.push(skinMaterial(def, this.u, true));
-    this.root = new THREE.Group(); this.mesh = new THREE.SkinnedMesh(def.g, def.hair ? this.mats : this.mats[0]);
-    this.scale = actor.h / (def.eye[1] + 0.12); this.height = actor.h;
-    const w = Math.sqrt(actor.def.wide || 1);
-    this.mesh.scale.set(this.scale * w, this.scale, this.scale * w);
+  constructor(def, actor, e, V) {
+    this.def = def; this.actor = actor; this.e = e; this.o = e; this.kind = actor.kind; this.costume = actor.costume; this.V = V;
+    this.style = e.style || def.meta.style || actor.kind;
+    def.users++;
+    const q = V?.R?.q || { detail: 1, shadow: 1 };
+    this.crowd = !!actor.o?.extra; this.low = !q.detail;
+    const u = this.u = uniforms(def);
+    if (e.dye !== undefined) { _c.set(e.dye).multiplyScalar(e.dyeK || 3.2); u.uDye.value.set(_c.r, _c.g, _c.b, 1); }
+    if (e.tint !== undefined) u.uTint.value.set(e.tint);
+    u.uGlowC.value.set(e.glow ?? def.meta.glow ?? 0xffc050);
+    this.cheap = this.crowd && this.low;
+    this.mats = [skinMaterial(def, u, false, this.cheap)]; if (def.hair) this.mats.push(skinMaterial(def, u, true, this.cheap));
+    this.root = new THREE.Group(); this.inner = new THREE.Group(); this.root.add(this.inner);
+    this.mesh = new THREE.SkinnedMesh(def.g, def.hair ? this.mats : this.mats[0]);
+    this.height = actor.h * (e.h || 1);
+    this.scale = this.height / def.h;
+    // props keep their true size on most bodies; small folk and toys get smaller ones
+    const toy = actor.scale || 1, nat = this.height / toy;
+    this.propK = def.meta.propK || ((nat > 1.4 ? 1 : Math.max(0.3, nat / 1.4)) * toy) / this.scale;
+    this.mesh.scale.setScalar(this.scale);
     this.mesh.frustumCulled = false; this.mesh.castShadow = true;
-    this.root.add(this.mesh); this.held = {}; this.flash = 0; this.t = 0;
+    this.inner.add(this.mesh); this.held = {}; this.flash = 0; this.t = (actor.seed || 0) * 10;
+    this.extra = {}; this.sockets = {}; this.B = {};
+    // channels the animator writes and reads
+    this.drive = { talk: 0, visor: 0, tongue: 0, glow: 0, squash: 0, blade: null, ears: 0, wag: 0, alarm: 0, lamp: 1, recoil: 0, fire: 0 };
+    this.st = {}; this.see = false; this.lod = 0; this.lights = [];
+    const J = def.J; u.uFlat.value.set(1, 0, J[20 * 3 + 1] * 1.1, J[20 * 3]);
   }
   // The animator supplies the skeleton layout.
   rig(names, par) {
-    const J = this.def.J; this.B = {};
+    const def = this.def, J = def.J, all = Array.from(J);
     this.bones = names.map((n, i) => { const b = new THREE.Bone(); b.name = n; this.B[n] = b; const p = par[i]; b.position.set(J[i * 3] - (p < 0 ? 0 : J[p * 3]), J[i * 3 + 1] - (p < 0 ? 0 : J[p * 3 + 1]), J[i * 3 + 2] - (p < 0 ? 0 : J[p * 3 + 2])); return b; });
     this.bones.forEach((b, i) => { if (par[i] >= 0) this.bones[par[i]].add(b); });
+    for (const [n, p, x, y, z] of def.extra) {
+      const b = new THREE.Bone(); b.name = n; b.position.set(x - all[p * 3], y - all[p * 3 + 1], z - all[p * 3 + 2]);
+      b.userData.rest = b.position.clone(); this.bones[p].add(b); this.bones.push(b); this.B[n] = this.extra[n] = b; all.push(x, y, z);
+    }
+    this.rest = Float32Array.from(all);
     this.mesh.add(this.bones[0]); this.mesh.updateMatrixWorld(true); this.mesh.bind(new THREE.Skeleton(this.bones));
-    this.sockets = {};
-    for (const [s, g] of [['R', -1], ['L', 1]]) { const k = new THREE.Group(); k.position.set(g * 0.08, -0.03, 0); k.rotation.set(0, 0, Math.PI / 2); this.bone('hand' + s).add(k); this.sockets['hand' + s] = k; }
-    const h = new THREE.Group(); h.position.set(0, 0.25, 0); this.bone('head').add(h); this.sockets.head = h;
-    if (this.kind === 'helmet') { const m = new THREE.Mesh(new THREE.SphereGeometry(0.3, 20, 12, 0, Math.PI * 2, 0, 1.9), new THREE.MeshStandardMaterial({ color: 0x08080a, roughness: 0.2, metalness: 0.5 })); m.position.set(0, 0.1, -0.04); this.bone('head').add(m); }
+    if (def.coatG && !this.crowd) {
+      const m = skinMaterial(def, this.u, 'coat'); this.mats.push(m);
+      this.coat = new THREE.SkinnedMesh(def.coatG, m); this.coat.frustumCulled = false; this.coat.scale.copy(this.mesh.scale);
+      this.inner.add(this.coat); this.coat.bind(this.mesh.skeleton, this.mesh.bindMatrix);
+    }
+    this.makeSockets();
+    this.apply(0, this.actor, true);
+  }
+  at(i) { return _v.fromArray(this.rest, i * 3); }
+  // A point given in model space, hung from a bone.
+  pin(name, bone, x, y, z) {
+    const b = typeof bone === 'number' ? this.bones[bone] : this.B[bone]; if (!b) return null;
+    const i = this.bones.indexOf(b), k = new THREE.Group(); k.name = name;
+    k.position.set(x - this.rest[i * 3], y - this.rest[i * 3 + 1], z - this.rest[i * 3 + 2]); b.add(k); this.sockets[name] = k; return k;
+  }
+  makeSockets() {
+    const J = this.def.J, e = this.def.eye, hs = this.def.meta.hs || 1, S = this.def.sock;
+    const j = i => [J[i * 3], J[i * 3 + 1], J[i * 3 + 2]];
+    for (const [s, g, h, f] of [['R', -1, 15, 16], ['L', 1, 9, 10]]) {
+      const [x, y, z] = j(h), L = Math.abs(J[f * 3] - x);
+      const o = S['hand' + s];
+      const k = o ? this.pin('hand' + s, o[0], o[1], o[2], o[3]) : this.pin('hand' + s, h, x + g * L * 0.82, y - L * 0.36, z + L * 0.05);
+      // prop space: +y leaves the fist on the thumb side, +z runs out through the knuckles
+      k.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, g, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(g, 0, 0)));
+    }
+    const c2 = j(3), hp = j(0);
+    const dflt = { head: [5, 0, e[1] + 0.16 * hs, e[2] - 0.08 * hs], eyes: [5, 0, e[1], e[2] + 0.02 * hs], mouth: [5, 0, e[1] - 0.075 * hs, e[2] + 0.04 * hs],
+      chest: [3, 0, c2[1] + 0.05, c2[2] + 0.16], back: [3, 0, c2[1] + 0.05, c2[2] - 0.14], belt: [0, 0.17, hp[1] + 0.08, hp[2] + 0.05], top: [5, 0, this.def.h + 0.1, e[2] - 0.08 * hs] };
+    for (const [n, [b, x, y, z]] of Object.entries({ ...dflt, ...S })) if (!this.sockets[n]) this.pin(n, b, x, y, z);
   }
   bone(n) { return this.B[n]; }
-  // Attachment points: handR, handL, head, back, chest, mouth.
-  socket(n) { return this.sockets[n] || this.B[n] || this.B.chest2 || this.root; }
-  worldOf(n, out) { return (this.sockets?.[n] || this.B[n] || this.root).getWorldPosition(out); }
+  // Attachment points: handR, handL, head, top, eyes, mouth, chest, back, belt, and for what is held: muzzle, tip, grip2.
+  socket(n) {
+    if (n === 'muzzle' || n === 'tip' || n === 'grip2' || n === 'fx') {
+      for (const s of ['R', 'L']) { const p = this.held[s]?.o.userData.sockets; if (p && (p[n] || p.tip)) return p[n] || p.tip; }
+      return this.sockets.handR || this.root;
+    }
+    return this.sockets[n] || this.B[n] || this.B.chest2 || this.root;
+  }
+  worldOf(n, out) { return (this.sockets[n] || this.B[n] || (n === 'muzzle' || n === 'tip' ? this.socket(n) : this.root)).getWorldPosition(out); }
   setFace(shape, v) { const i = this.def.face?.at[shape]; if (i !== undefined) this.u.uFace.value[i] = v; }
-  hit(k = 1) { this.flash = k; }
-  update(dt, a) {
-    this.t += dt; this.flash = Math.max(0, this.flash - dt * 8);
-    this.u.uFx.value.x = this.flash * 0.16 + (a.fx.flash || 0) * 0.2; this.u.uFx.value.w = this.t; this.u.uFx.value.z = a.fx.holo || a.costume === 'spirit' ? 1 : 0;
+  hit(k = 1) { this.flash = k; this.flinch = k; }
+  // Costumes that share a body change in place.
+  wear(c) {
+    const e = pick(this.kind, c, this.actor.seed);
+    if (e.b !== this.e.b) { fetchBody(e.b); return false; }
+    this.e = this.o = e; this.costume = c; this.style = e.style || this.def.meta.style || this.kind;
+    if (e.dye !== undefined) { _c.set(e.dye).multiplyScalar(e.dyeK || 3.2); this.u.uDye.value.set(_c.r, _c.g, _c.b, 1); } else this.u.uDye.value.w = 0;
+    return true;
+  }
+  ease(k, v, dt, rate = 10, snap) { const s = this.st; return (s[k] = snap || s[k] === undefined ? v : damp(s[k], v, rate, dt)); }
+
+  update(dt, a, V) { this.apply(dt, a, false, V); }
+  apply(dt, a, snap, V = this.V) {
+    const u = this.u, d = this.drive, st = a.st || {}, fx = a.fx || {}, X = this.extra, e = this.e, m = this.def.meta;
+    const frozen = num(fx.frozen);
+    if (frozen < 0.5) this.t += dt;
+    const t = this.t;
+    this.flash = Math.max(0, this.flash - dt * 8);
+    const flashK = V?.opts?.flash ?? 1;
+    // ---- effects over the whole body
+    const holo = this.ease('holo', num(fx.holo ?? e.holo), dt, 8, snap), ghost = this.ease('ghost', num(fx.ghost ?? e.ghost), dt, 6, snap);
+    const gold = this.ease('gold', num(fx.gold ?? e.gold), dt, 5, snap), dis = clamp(num(fx.dissolve), 0, 1);
+    u.uFx.value.set((this.flash * TUNE.hitFlash + num(fx.flash) * TUNE.fxFlash) * flashK, num(fx.chrome ?? e.chrome), holo, t);
+    u.uFx2.value.set(dis, ghost, gold, this.ease('soot', num(fx.soot), dt, 8, snap));
+    if (fx.tint !== undefined) u.uTint.value.set(fx.tint || 0xffffff);
+    const glow = this.ease('glow', Math.max(num(st.glow), d.glow, e.aura || 0), dt, 8, snap);
+    const singe = this.ease('singe', num(st.singed), dt, 12, snap);
+    const ringOn = a.held?.R === 'ring' || a.held?.L === 'ring';
+    u.uFx3.value.set(this.ease('frozen', frozen, dt, 6, snap), glow * (ringOn ? TUNE.glowRing : TUNE.glowBody), singe, d.talk);
+    if (dis > 0 && !st.glow && !d.glow) u.uGlowC.value.set(e.glow ?? 0x80c0ff); else u.uGlowC.value.set(e.glow ?? m.glow ?? (this.kind === 'helmet' ? 0x40ff60 : 0xffc050));
+    const see = holo > 0.02 || ghost > 0.02 || gold > 0.02;
+    if (see !== this.see) { this.see = see; for (const mt of this.mats) { mt.transparent = see; mt.depthWrite = !see || gold > 0.5; mt.needsUpdate = true; } }
+    this.mesh.castShadow = !see && dis < 0.6 && !(this.lod && this.crowd);
+    this.mesh.visible = dis < 0.999;
+
+    // ---- state channels
+    const flat = this.ease('flat', num(st.flat), dt, 18, snap); u.uFlat.value.y = flat;
+    const sq = this.ease('squash', clamp(num(st.squash) + d.squash, -0.6, 1.2), dt, 20, snap);
+    const sy = 1 - sq * TUNE.squashK, sx = 1 / Math.sqrt(Math.max(0.3, sy));
+    this.inner.scale.set(sx, sy, sx);
+    const hatless = num(st.hatless) > 0.5;
+    if (X.hat) X.hat.scale.setScalar(hatless ? 1e-4 : 1);
+    if (X.under) X.under.scale.setScalar(hatless ? 1 : 1e-4);
+    if (X.frizz) { X.frizz.scale.setScalar(singe > 0.5 ? 1 : 1e-4); if (X.locks) X.locks.scale.setScalar(singe > 0.5 ? 1e-4 : 1); }
+    // a tongue cannot come out through a closed visor
+    const visor = this.ease('visor', clamp(Math.max(num(st.visor ?? e.visor ?? m.visor ?? 0), num(st.tongue) > 0.1 ? 1 : 0), 0, 1), dt, 16, snap);
+    d.visor = visor;
+    if (X.visor) { const [ax, ang, lift = 0, back = 0, shrink = 0] = m.visorRig || [1, -1.3]; X.visor.rotation.x = ang * visor * ax; if (shrink) X.visor.scale.setScalar(1 - shrink * visor); X.visor.position.y = X.visor.userData.rest.y + lift * visor; X.visor.position.z = X.visor.userData.rest.z - back * visor; }
+    const tongue = this.ease('tongue', Math.max(num(st.tongue), d.tongue), dt, 14, snap); d.tongueK = tongue;
+    if (X.tongue) {
+      const L = m.tongue || 0.06; X.tongue.scale.setScalar(tongue < 0.03 ? 1e-4 : 0.5 + 0.5 * tongue);
+      X.tongue.position.z = X.tongue.userData.rest.z + L * tongue; X.tongue.position.y = X.tongue.userData.rest.y - L * 0.12 * tongue;
+      X.tongue.rotation.x = 0.25 * tongue + Math.sin(t * 9) * 0.06 * tongue;
+    }
+    // lamps
+    const sleep = num(st.sleep), alarm = Math.max(num(st.alarm), d.alarm), scan = num(st.scan);
+    const L1 = m.lamp || [1, 0.7, 0.3, 1.5], L2 = m.lamp2 || [1, 0.1, 0.05, 0];
+    let k1 = L1[3] * d.lamp * (m.lampTalk ? 0.7 + d.talk * 0.8 : 1);
+    if (sleep) k1 *= 0.12 + 0.08 * Math.sin(t * 1.5);
+    if (alarm) u.uLamp.value.set(1, 0.12, 0.05, 1.5 + 2.5 * (Math.sin(t * 16) > 0 ? 1 : 0.2) * Math.max(0.4, flashK));
+    else if (scan) u.uLamp.value.set(0.3, 1, 0.5, 2.5);
+    else u.uLamp.value.set(L1[0], L1[1], L1[2], k1 + glow * 2);
+    const blink = alarm ? (Math.sin(t * 14) > 0 ? 5 : 0.3) * Math.max(0.4, flashK) : sleep ? 1.2 + Math.sin(t * 1.6) : L2[3];
+    if (sleep && !alarm) u.uLamp2.value.set(0.3, 0.5, 1, blink); else u.uLamp2.value.set(L2[0], L2[1], L2[2], blink);
+    u.uScr.value.set(alarm ? 1 : sleep ? 2 : scan ? 3 : 0, d.talk, scan, 0);
+    if (X.beacon) { const on = this.ease('beacon', alarm || sleep ? 1 : 0, dt, 10, snap); X.beacon.scale.setScalar(Math.max(1e-4, on)); X.beacon.rotation.y = alarm ? t * 12 : 0; }
+    this.scanBeam(scan, t);
+
+    // ---- distance
+    if (V && !snap) {
+      const cam = a.feed ? null : V.R.cam.position, p = this.root.position;
+      const dist = cam ? Math.hypot(cam.x - p.x, cam.y - p.y, cam.z - p.z) / Math.max(0.5, this.height / 1.75) * (50 / (V.R.cam.fov || 50)) : 0;
+      const lim = (this.crowd ? TUNE.lodCrowdM : TUNE.lodM) * (this.low ? 0.6 : 1);
+      const lod = this.def.lo && (dist > lim * (this.lod ? 0.9 : 1.05) || (this.cheap && dist > 2)) ? 1 : 0;
+      if (lod !== this.lod) { this.lod = lod; this.mesh.geometry = lod ? this.def.lo : this.def.g; }
+      if (this.coat) this.coat.visible = !lod && dist < TUNE.furM && this.mesh.visible;
+    }
+
+    // ---- what is held
     for (const s of ['R', 'L']) {
-      const want = a.held[s] || null, cur = this.held[s];
-      if ((cur?.id || null) === want) continue;
-      cur?.o.removeFromParent(); this.held[s] = want ? { id: want, o: heldProp(want) } : null;
-      if (want) this.socket('hand' + s).add(this.held[s].o);
+      const want = a.held?.[s] || d['prop' + s] || null, cur = this.held[s];
+      if ((cur?.id || null) !== want) {
+        if (cur) { cur.o.removeFromParent(); this.dropLight(cur); }
+        this.held[s] = want ? { id: want, o: heldProp(want, true), t: 0 } : null;
+        if (want) { const o = this.held[s].o; this.socket('hand' + s).add(o); o.scale.setScalar(this.propK); if (s === 'L') o.scale.x *= -1; }
+      }
+      const h = this.held[s];
+      if (h) { h.t += dt; driveProp(h, dt, { blade: st.blade ?? d.blade ?? 1, glow, t, fire: d.fire, recoil: d.recoil, snap, a }); this.light(h, V, a); }
     }
   }
-  dispose() { this.root.removeFromParent(); this.mats.forEach(m => m.dispose()); this.mesh.skeleton?.dispose(); }
-}
-
-const grey = new THREE.MeshStandardMaterial({ color: 0x555a60, roughness: 0.5, metalness: 0.4 });
-// A stand-in for a held object. Grip at the origin, pointing along +y.
-export function heldProp(id) {
-  const g = new THREE.Group();
-  if (id.startsWith('saber')) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1, 8).translate(0, 0.55, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(id === 'saber' ? 0x40ff60 : 0xffc040).multiplyScalar(5) })); g.add(m); }
-  else { const long = ['rifle', 'cane', 'parasol', 'boom', 'flamer', 'comb'].includes(id); g.add(new THREE.Mesh(new THREE.BoxGeometry(0.06, long ? 0.8 : 0.2, id === 'suitcase' ? 0.4 : 0.1).translate(0, long ? 0.3 : 0.08, 0), grey)); }
-  return g;
+  // Blades and lamps throw light on what is near, through the renderer's pool of lights.
+  light(h, V, a) {
+    const L = h.o.userData.light; if (!V?.R?.lights || a.feed) return;
+    const i = L && h.o.visible ? L.i * (h.k ?? 1) * Math.min(1, this.propK * this.scale) * (0.92 + 0.08 * Math.sin(this.t * 31)) : 0;
+    if (i <= 0.01) { this.dropLight(h); return; }
+    // hidden actors are not updated, so the light asks for itself
+    if (!h.light) h.light = { pos: new THREE.Vector3(), color: L.color, v: 0, get i() { return a.visible === false ? 0 : this.v; }, range: (L.range || 6) * this.propK * this.scale, flicker: !!L.flicker };
+    if (!V.R.lights.includes(h.light)) V.R.lights.push(h.light);
+    (h.o.userData.sockets.mid || h.o).getWorldPosition(h.light.pos); h.light.v = i;
+  }
+  dropLight(h) { const l = this.V?.R?.lights; if (h.light && l) { const i = l.indexOf(h.light); if (i >= 0) l.splice(i, 1); } }
+  scanBeam(on, t) {
+    if (!on) { if (this.beam) this.beam.visible = false; return; }
+    if (!this.beam) {
+      const g = new THREE.ConeGeometry(0.5, 2.2, 20, 1, true).translate(0, -1.1, 0).rotateX(-Math.PI / 2);
+      this.beam = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color(0.2, 1, 0.5), transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      this.socket('eyes').add(this.beam);
+    }
+    this.beam.visible = true; this.beam.scale.set(1, 0.12, 1); this.beam.rotation.x = Math.sin(t * 4) * 0.35;
+  }
+  dispose() {
+    for (const s of ['R', 'L']) if (this.held[s]) this.dropLight(this.held[s]);
+    if (this.beam) { this.beam.geometry.dispose(); this.beam.material.dispose(); }
+    this.root.removeFromParent(); this.mats.forEach(m => m.dispose()); this.mesh.skeleton?.dispose(); this.def.users--;
+  }
 }

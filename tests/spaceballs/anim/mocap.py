@@ -32,7 +32,8 @@ for p in sorted(glob.glob(f'{cache}/anim/*.fbx')):
     if os.path.exists(out) or (only and n not in only): continue
     a = load(p)
     f0, f1 = map(int, a.animation_data.action.frame_range)
-    step = 3
+    moving = '_walk_' in n or '_run_' in n
+    step = 1 if moving else 2
     f1 = min(f1, f0 + 30 * 11)
     M = []
     for f in range(f0, f1 + 1, step):
