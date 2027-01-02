@@ -110,7 +110,7 @@ export default {
         step: s => stu.emote(s.v < 0.4 ? 'scared' : 'determined', 0.8) });
       for (const a of [phil, stu, alan]) a.emote('neutral');
       await g.cut(async () => {
-        await g.talk('tip'); valet.hold(null); phil.hold('keys'); valet.walk('valet');
+        await g.talk('tip'); valet.hold(null); phil.hold('keys'); valet.walk(g.spot('valet'));
       });
       await g.use([1.0, 1.3], 'Get in the cruiser', { text: 'Get in before anyone asks questions', r: 2.5 });
       K.control(g, alan); alan.place([-1.2, 0, 5.0, K.PI]); car.seat(phil, 0); car.seat(stu, 1); phil.hold(null);
@@ -159,7 +159,7 @@ export default {
       g.music('chase', { energy: 0.9 }); g.hold(false);
       const giggle = () => { g.sound('baby_laugh', { vol: 0.7 }); };
       await g.play('drive', {
-        car: 'cruiser', distance: 900, traffic: 0.7, siren: 'on', sidewalk: true, hazards: 2, hazard: 'cone', maxSpeed: 30, hint: 'The siren parts traffic. {alt} toggles it', text: 'Clear a path to the hospital', lines: 'drive', passengers: ['stu', 'alan'],
+        car: 'cruiser', distance: 900, traffic: 0.7, siren: 'on', hazards: 2, hazard: 'cone', maxSpeed: 30, hint: 'The siren parts traffic. {alt} toggles it', text: 'Clear a path to the hospital', lines: 'drive', passengers: ['stu', 'alan'],
         events: [{ at: 0.25, run: giggle }, { at: 0.55, run: giggle }, { at: 0.8, run: () => { g.emit('feat', { kind: 'siren', n: 1 }); giggle(); } }],
       });
       g.sound('siren_whoop');

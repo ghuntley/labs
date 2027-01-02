@@ -147,7 +147,7 @@ export default {
       await K.over(g, 'cabin');
       const fib = (line, from, look) => async () => { await g.cut(async () => { K.shot(g, from, look, { fov: 50, sec: 4 }); await g.talk(line, { cam: false }); }); g.memo.cabin++; };
       await g.gather({
-        tv: { at: [-10, -0.9], label: 'Describe the giant TV', solo: true, run: fib('tv', [-9.2, 1.6, 1.6], [-10, 1.5, -1.9]) },
+        tv: { at: 'tv', label: 'Describe the giant TV', solo: true, run: fib('tv', [2.2, 1.6, 2.4], [3.0, 1.6, 4.9]) },
         marble: { at: 'table', label: 'Describe the marble', solo: true, run: fib('marble', [1.8, 1.7, 3.4], [0, 0.5, 0.3]) },
         tub: { at: 'tub', label: 'Describe the tub', solo: true, run: fib('tub', [9.0, 1.9, -1.6], [11.2, 0.6, -3.8]) },
       }, { text: 'Invent details about your “cabin”', count: 3, hint: 'Pick anything in the villa and make it sound rustic' });
@@ -193,7 +193,7 @@ export default {
       });
       await K.pickOne(g, 'Alan is waiting for an answer', [
         { text: 'Play along with Alan', need: 'doug', good: true },
-        { text: 'Stare in silence', then: async () => { await g.cut(() => K.react(g, phil, 'confused', { sec: 1.2 })); } },
+        { text: 'Stare in silence', then: async () => { await g.cut(() => K.react(g, c.phil, 'confused', { sec: 1.2 })); } },
       ]);
       await g.cut(async () => { await g.talk(['satchel.3']); alan.play('horns'); await g.talk('purse'); });
       g.clue('satchel');

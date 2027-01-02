@@ -1,7 +1,7 @@
 // Collision and staging for the morning act. North is -Z.
 import { room, block, post, wall, fence, mark as M } from '../../core/layout.js';
 
-const view = name => undefined;
+const view = name => () => import(`./view/${name}.js`);
 const PI = Math.PI;
 const prop = (model, x, z, heading = 0, o = {}) => ({ model, pos: [x, o.y || 0, z], heading, ...o });
 
@@ -28,21 +28,22 @@ const villa = {
     block(-3.2, -1.55, 0.6, 0.6, 0.6, { tag: 'sidetable' }), block(3.2, 2.55, 0.6, 0.6, 0.6, { tag: 'sidetable' }),
     block(-12.7, -0.1, 0.5, 0.6, 0.6, { tag: 'nightstand' }), block(-12.7, 3.1, 0.5, 0.6, 0.6, { tag: 'nightstand' }),
     block(12.7, 1.8, 0.5, 0.6, 0.6, { tag: 'nightstand' }), block(12.7, 5.0, 0.5, 0.6, 0.6, { tag: 'nightstand' }),
-    block(-10, -1.7, 2.0, 0.85, 0.5, { tag: 'dresser' }), block(9.6, 5.72, 1.8, 0.85, 0.5, { tag: 'dresser' }),
+    block(-7.5, 3.8, 0.5, 0.85, 1.8, { tag: 'dresser' }), block(9.6, 5.72, 1.8, 0.85, 0.5, { tag: 'dresser' }),
+    block(-8.2, -1.1, 0.8, 0.9, 0.8, { tag: 'chair' }),
     block(7.9, -4.3, 1.3, 2.4, 1.3, { tag: 'shower' }),
   ],
   marks: {
     console: M(-3.3, 3.9, 's'), tv: M(3.0, 3.9, 's'), almonds: M(1.3, 0.9, 'w'),
     sofa_w3: M(-3.0, -0.5, 'e'), sofa_e3: M(3.0, 1.5, 'w'),
     hall_w: M(-5.2, 1.6, 'e'), hall_e: M(5.2, 2.4, 'w'),
-    doug_far: M(-9.5, 4.0, 'n'), bed2_far: M(9.4, 4.6, 'n'), dresser: M(-10, -0.9, 'n'),
+    doug_far: M(-9.5, 4.0, 'n'), bed2_far: M(9.4, 4.6, 'n'), dresser: M(-8.3, 3.8, 'e'),
     tub: M(9.9, -3.8, 'e'), bath_in: M(7.8, -2.5, 'e'),
     window3: M(-2.5, -4.2, 'n'), window4: M(5.2, -4.3, 'n'),
     g1: M(-1.0, -2.0, 1.9), g2: M(1.0, -2.0, -1.9), g3: M(0, -3.2, 's'), g4: M(0.2, -1.0, 'n'),
   },
   things: {
-    frontdoor: prop('mor-door', 0, 10.05, PI, { size: [1.6, 2.5, 0.1], data: { double: true, style: 'villa' } }),
-    closetdoor: prop('mor-door', -5.8, 4.0, PI, { size: [1.8, 2.3, 0.06], data: { double: true, style: 'closet' } }),
+    frontdoor: prop('mor-door', 0, 10.0, PI, { size: [1.8, 2.6, 0.1], data: { double: true, style: 'villa', swing: 1 } }),
+    closetdoor: prop('mor-door', -5.8, 4.0, PI, { size: [1.8, 2.3, 0.06], data: { double: true, style: 'closet', swing: -1 } }),
   },
   loops: [{ fx: 'dust_motes', pos: [0, 1.6, -3] }],
   variants: {
@@ -56,7 +57,7 @@ const corridor = {
   view: view('corridor'),
   marks: { far: M(0, -18, 's'), near: M(0, 10, 'n'), d: M(-0.6, -10.5, 'e'), alcove: M(-0.9, 0, 'e'), lift2: M(0.6, 18, 'n') },
   things: {
-    villadoor: prop('mor-door', 1.38, -8, -PI / 2, { size: [1.6, 2.5, 0.1], data: { double: true, style: 'villa', number: '2806' } }),
+    villadoor: prop('mor-door', 1.36, -8, -PI / 2, { size: [1.8, 2.5, 0.1], data: { double: true, style: 'villa', number: '2806', swing: -1 } }),
     liftdoors: prop('mor-liftdoors', 0, 19.98, PI, { size: [1.4, 2.3, 0.1] }),
   },
 };
@@ -81,11 +82,11 @@ const forecourt = {
   },
   loops: [{ fx: 'fountain', pos: [-20, 0.8, 22], scale: 2 }],
   variants: {
-    mattress: { things: { crane: prop('mor-crane', 23, 15, -2.2, { size: [2.6, 3.5, 8], solid: true }), cone1: prop('cone', 9.5, 16.5), cone2: prop('cone', 13, 15.5), cone3: prop('cone', 8.5, 21) } },
+    mattress: { things: { crane: prop('mor-crane', 23, 15, -0.91, { size: [2.6, 3.5, 8], solid: true, data: { reach: [0, 8.6, 8.2] } }), cone1: prop('cone', 9.5, 16.5), cone2: prop('cone', 13, 15.5), cone3: prop('cone', 8.5, 21) } },
   },
 };
 
-const strip = { view: view('strip'), marks: { jam: M(6.1, -40, 'n'), walk: M(15, -20, 'w') } };
+const strip = { view: view('strip'), marks: { jam: M(6.1, -40, 'n'), walk: M(16, -20, 'w') } };
 
 // ---------------------------------------------------------------- pool café
 // Terrace x -10..10, z -2..10. Pool to the north.

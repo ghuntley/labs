@@ -48,9 +48,11 @@ export function liven(g, list) {
 export const at = (g, t, dx = 0, dz = 0, h) => { const w = g.where(t); return [w.pos[0] + dx, w.pos[1], w.pos[2] + dz, h ?? w.heading ?? 0]; };
 export const facing = (g, t, toward) => { const p = g.where(t).pos; return [p[0], p[1], p[2], headingTo(p, g.where(toward).pos)]; };
 export function stay(list, on = true) { for (const a of [].concat(list)) { a.stay = on; if (on) a.stop(); } if (!on && list[0]) list[0].g.regroup(); }
+// A mark wins over a body of the same name when placing or sending someone there.
+export const mark = (g, t) => (typeof t === 'string' && g.placeDef?.marks?.[t]) || t;
 // Put several people on marks at once: stage(g, { phil: 'a', stu: 'b' }).
 export function stage(g, map, face) {
-  for (const [id, t] of Object.entries(map)) { const a = g.find(id); a.stop(); a.place(t); if (face !== undefined) a.turn(face, true); }
+  for (const [id, t0] of Object.entries(map)) { const a = g.find(id), t = mark(g, t0); a.stop(); a.place(t); if (face !== undefined) a.turn(face, true); }
 }
 // Bring friends into a loose arc around the player, facing `focus`.
 export async function gather(g, focus, o = {}) {
@@ -72,7 +74,7 @@ export async function gather(g, focus, o = {}) {
 }
 // Walk several people to marks together.
 export function moveAll(g, map, o = {}) {
-  return g.all(Object.entries(map).map(([id, t]) => { const a = g.find(id); if (g.quick || o.snap) { a.stop(); a.place(t); return null; } return a.go(t, { speed: o.speed || 2.2, limit: o.limit || 5 }); }));
+  return g.all(Object.entries(map).map(([id, t0]) => { const a = g.find(id), t = mark(g, t0); if (g.quick || o.snap) { a.stop(); a.place(t); return null; } return a.go(t, { speed: o.speed || 2.2, limit: o.limit || 5 }); }));
 }
 
 // ---------------------------------------------------------------- camera and talk
@@ -231,10 +233,11 @@ export function impact(g, pos, o = {}) {
 }
 export { clamp, mix, flat, headingTo, offset };
 
-// Scripted drive along points. (Thing.roll is shadowed by the `roll` angle in the base engine.)
+// Scripted drive along points. A destination named like the car itself means the mark of that name.
 export function drive(g, car, points, o = {}) {
   const list = Array.isArray(points) && typeof points[0] !== 'number' ? points : [points];
-  const pts = [[...car.pos], ...list.map(p => [...g.where(p).pos])], seg = []; let total = 0;
+  const dest = p => (p === car.id && g.placeDef?.marks?.[p] ? g.spot(p) : p);
+  const pts = [[...car.pos], ...list.map(p => [...g.where(dest(p)).pos])], seg = []; let total = 0;
   for (let i = 1; i < pts.length; i++) { const l = flat(pts[i - 1], pts[i]); seg.push(l); total += l; }
   const sec = g.quick ? 0.1 : o.sec || Math.max(0.1, total / (o.speed || 10));
   const solid = car.solid; car.solid = false; car.sync();

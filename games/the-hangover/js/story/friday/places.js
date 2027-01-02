@@ -1,7 +1,7 @@
 // Collision and staging for the friday act. North is -Z.
 import { room, block, post, wall, fence, mark as M } from '../../core/layout.js';
 
-const view = name => undefined;
+const view = name => () => import(`./view/${name}.js`);
 const PI = Math.PI;
 const prop = (model, x, z, heading = 0, o = {}) => ({ model, pos: [x, o.y || 0, z], heading, ...o });
 
@@ -19,7 +19,7 @@ const roof = {
     v1: M(-1.8, -8.8, 'n'), v2: M(-0.6, -9.0, 'n'), v3: M(0.7, -8.9, 'n'), v4: M(1.9, -8.7, 'n'),
     trip: M(5, 3, -2.4), shade: M(-5.4, 5.2, 'e'), shade2: M(11.9, 0.5, 'e'), south: M(2, 10.5, 's'), west: M(-12.5, 0, 'w'), east: M(12.5, -4, 'e'),
   },
-  things: { roofdoor: prop('mor-door', 8, 6.98, PI, { size: [1.2, 2.2, 0.08], data: { style: 'steel' } }) },
+  things: { roofdoor: prop('mor-door', 8, 6.93, PI, { size: [1.2, 2.2, 0.08], data: { style: 'steel', swing: -1 } }) },
 };
 
 const lobby = {
