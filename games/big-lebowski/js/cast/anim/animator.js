@@ -14,6 +14,7 @@ import { handles, tidy, replace } from './custom.js';
 import { Acting, hash, fresh, ready } from './acting.js';
 import { roomFor, handled, NONE, WALK, GESTURE } from './rooms.js';
 import { FootLock, keepHands, putHands } from './contact.js';
+import { Seat, sits } from './seats.js';
 import './seated.js';
 import './standing.js';
 import './gestures.js';
@@ -110,7 +111,7 @@ export class Animator {
     this.lookYaw = 0; this.lookPitch = 0; this.lookW = 0; this.gaze = [0, 0]; this.target = null;
     this.lean = 0; this.nod = 0; this.bearW = 1;
     this.face = null; this.ball = null; this.prop = null;
-    this.act = new Acting(this); this.feet = new FootLock(); this.busy = [false, false]; this.under = null; this.stood = false;
+    this.act = new Acting(this); this.feet = new FootLock(); this.busy = [false, false]; this.under = null; this.stood = false; this.seat = new Seat(this);
   }
 
   /** Fixes the choices this body makes, so that a scene plays the same each time. */
@@ -305,7 +306,7 @@ export class Animator {
     this.bearW = this.started ? damp(this.bearW, bear, 6, dt) : bear;
     // hands a scene's seated move has placed stay put while the back curls
     const aims = this.M && mv.custom && mv.seat && !mv.lie && !P.ball && !P.prop && this.bearW > 0.01 ? this.aims : null;
-    if (this.M) {
+    if (this.M && !this.seat.on) {
       const free = !A.held && !this.overOn;
       if (this.acting && this.stood) bearing(P, this.M, this.time, this.bearW, { standing: standing && bear === 1, walking, name: this.under ? 'idle' : name, phase: this.phase, free: free ? 1 - this.act.w : 0 });
       else bearing(P, this.M, this.time, this.bearW, { standing: standing && bear === 1, walking, name, phase: this.phase, free });
@@ -313,16 +314,16 @@ export class Animator {
     if (aims) { P.pin = null; replace(P, aims); if (this.handled && mv.owns === undefined) tidy(P, A, H); }
 
     if (this.acting) {
-      const room = this.act.room, K = room.keep ? keepHands(P) : null;
+      const room = this.act.room, K = room.keep ? keepHands(P, this.seat.on ? this.seat.pin : undefined) : null;
       this.act.apply(P, dt);
-      if (K) { for (let i = 0; i < 2; i++) K[i][7] = 1 - this.act.arm[i]; putHands(P, K); }
+      if (K) { for (let i = 0; i < 2; i++) if (K[i]) K[i][7] = 1 - Math.max(this.act.arm[i], this.act.arm2[i]); putHands(P, K); }
     }
 
     // what the hands carry
     const gesture = !this.loco && !this.cur.loop;
     // a move that handles the prop itself outranks the carrying pose
     const placed = !this.loco && this.handled;
-    const owned = !!H && !this.loco && !gesture && (mv === gripMv || owns(mv, H) || !!P.ball || !!P.prop || !!mv.lie || placed);
+    const owned = !!H && !this.loco && !gesture && (mv === gripMv || owns(mv, H) || !!P.ball || !!P.prop || !!mv.lie || placed || (this.seat.on && this.seat.held));
     // the stage drops the carrying pose during gestures; keep it beneath them
     const wantGrip = gripMv && !mv.full && !owned && (this.overOn ? this.over.mv !== gripMv && !this.over.mv.loop : this.lateGrip && !gesture);
     this.gripW = this.started ? damp(this.gripW, wantGrip ? 1 : 0, 8, dt) : wantGrip ? 1 : 0;
@@ -333,7 +334,7 @@ export class Animator {
       this.overT += dt * (this.rate || 1);
       const om = this.over.mv;
       if (this.overW > 0.01) { // the same held move laid over itself would only double it
-        if (!(owned && om === gripMv) && !(!this.loco && om === mv && om.loop)) this.overlay(this.over, om.loop ? this.overT : Math.min(this.overT, this.over.dur), out, this.overW, owned && !placed ? null : this.makeWay(om)); }
+        if (!(owned && om === gripMv) && !(!this.loco && om === mv && om.loop)) this.overlay(this.over, om.loop ? this.overT : Math.min(this.overT, this.over.dur), out, this.overW, owned && !placed && !(this.seat.on && this.seat.held) ? null : this.makeWay(om)); }
       else if (!this.overOn) this.over = null;
     }
     if (H?.g && !mv.full) setHand(out.c, 1, H.g, 1);
@@ -364,6 +365,7 @@ export class Animator {
   perform(dt, H, gripMv) {
     const C = this.scene, act = this.act;
     this.acting = this.A.acts = ready(this.sex) && !this.params?.still;
+    this.A.seat = null; this.seat.on = false;
     if (!this.acting) return;
     if (C && this.seeded === undefined) {
       const g = C.g; fresh(g); this.reseed(`${g?.ch?.id}/${g?.si}/${C.id}`);
@@ -371,6 +373,10 @@ export class Animator {
     const mv = this.cur.mv;
     let room = this.loco ? (this.speed > TUNE.moveMinMps ? WALK : roomFor(MOVES.idle)) : this.eyesShut ? NONE : roomFor(mv);
     if (!this.cur.loop && !this.under && room === GESTURE) room = NONE;
+    if (!this.loco && !mv.custom && !mv.legacy && sits(mv.name)) {
+      this.seat.update(dt, mv.name, this.params || {}, this.fadeNext === 0);
+      this.A.seat = this.seat; if (!room.none) room = this.seat.room;
+    }
     const b = this.busy; b[0] = b[1] = false;
     if (H && H.kind !== 'worn') { b[1] = true; if (TWO_HANDED.has(H.kind) && !(H.kind === 'sheet' && H.W < 0.13)) b[0] = true; }
     if (this.leftFull) b[0] = true;

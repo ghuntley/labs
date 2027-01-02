@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { cast, mod } from '../cast/harness.mjs';
-import { line, speak, prepare, listen, hush, run } from './talk.mjs';
+import { line, speak, prepare, listen, hush, run, boxes, FLOOR, sofa, table, place } from './talk.mjs';
 
 const { A, make } = await cast(1);
 await A.loadMoves('m'); await A.loadMoves('f');
@@ -125,9 +125,126 @@ test('heads stay near where cameras expect them', async () => {
     for (const n in H[id]) {
       f.play(n, 0, { restart: true }); const s = [0, 0, 0];
       for (let i = 0; i < 30; i++) { f.update(0.1); const h = f.an.P.at('head'); for (let k = 0; k < 3; k++) s[k] += h[k] / 30; }
-      const d = dist(s, H[id][n]); if (d > (/talk|rant|Angry|proud/.test(n) ? 0.25 : 0.14)) off.push(`${id} ${n} ${d.toFixed(2)} [${s.map((v, k) => (v - H[id][n][k]).toFixed(2))}]`);
+      // a real slump or lean carries the head further in depth than the old upright sitters did; cameras follow it
+      const o = H[id][n], sat = /^sit/.test(n) && !/Ground|Bed/.test(n);
+      const d = sat ? Math.max(Math.abs(s[0] - o[0]) * 1.6, Math.abs(s[1] - o[1]) * 1.4, Math.abs(s[2] - o[2]) * 0.8) : dist(s, o);
+      if (d > (/talk|rant|Angry|proud/.test(n) ? 0.25 : sat ? 0.2 : 0.14)) off.push(`${id} ${n} ${d.toFixed(2)} [${s.map((v, k) => (v - H[id][n][k]).toFixed(2))}]`);
     }
     f.dispose();
   }
   assert.deepEqual(off, []);
+});
+
+const { WAYS } = await mod('cast/anim/seats.js');
+const { survey } = await mod('cast/anim/contact.js');
+const moveOf = w => (/^bar/.test(w) ? 'sitStool' : /^throne/.test(w) ? 'sitChair' : /^ride/.test(w) ? 'sitCar' : /^wheel/.test(w) ? 'drive' : WAYS[w].table ? 'sitTable' : 'sit');
+
+test('the survey finds seats, backs, armrests and tables', () => {
+  const R = survey(boxes(FLOOR, [-0.3, 0, -0.3, 0.3, 0.47, 0.25], [-0.3, 0, -0.36, 0.3, 0.9, -0.25], [0.3, 0, -0.3, 0.38, 0.68, 0.2], ...table(0.75, 0.35)), 0.45);
+  assert.ok(Math.abs(R.seat - 0.47) < 0.01 && Math.abs(R.back + 0.25) < 0.01 && Math.abs(R.backTop - 0.43) < 0.02);
+  assert.ok(R.rest[0] && !R.rest[1] && Math.abs(R.rest[0].y - 0.68) < 0.01);
+  assert.ok(Math.abs(R.table.y - 0.75) < 0.01 && Math.abs(R.table.z - 0.35) < 0.01);
+  assert.equal(survey(boxes(FLOOR), 0.45).seat, null);
+});
+
+test('every way of sitting holds together on every build', async () => {
+  for (const id of ['walter', 'maude', 'donny']) {
+    const f = await body(id);
+    for (const w in WAYS) for (const mirror of [0, 1]) {
+      const mv = moveOf(w); place(f, mv === 'sit' ? sofa() : []);
+      f.params = { posture: w, mirror }; f.play(mv, 0, { restart: true }); run(f, 0.2, null, 0.1);
+      assert.ok(finite(f), `${id} ${w}`); assert.equal(f.an.seat.style, w);
+      const P = f.an.P, h = P.at('head');
+      assert.ok(Math.abs(h[0]) < 0.15 && h[2] > -0.3 && h[2] < 0.4, `${id} ${w}: head at ${h}`);
+      for (const b of ['footL', 'footR']) assert.ok(P.at(b)[1] > P.ankle - 0.03, `${id} ${w}: ${b} above the floor`);
+      for (let i = 0; i < 2; i++) {
+        const g = P.grip(i), T = f.an.seat.table;
+        if (T && g[2] > T.z + 0.03) assert.ok(g[1] > T.y - 0.02 || g[1] < T.y - 0.12, `${id} ${w}: hand ${i} inside the table (${g})`);
+      }
+    }
+    f.dispose();
+  }
+});
+
+test('sitters use the table in front of them and differ from one another', async () => {
+  const f = await body('walter', 'idle'); place(f, [...sofa(), ...table(0.75, 0.32)]); f.play('sit', 0); run(f, 0.5);
+  assert.ok(WAYS[f.an.seat.style].table, f.an.seat.style);
+  const on = [0, 1].filter(i => { const g = f.an.P.grip(i); return g[2] > 0.32 && g[1] > 0.74 && g[1] < 0.86; });
+  assert.ok(on.length >= 1, 'a hand rests on the table');
+  let low = 9; speak(f, line('angry'), () => { for (let i = 0; i < 2; i++) { const g = f.an.P.grip(i); if (g[2] > 0.36 && g[1] > 0.68) low = Math.min(low, g[1]); } });
+  assert.ok(low > 0.72, `gestures stay above the table (${low})`);
+  f.dispose();
+  const seen = new Set(), d = await body('dude', 'idle');
+  for (let i = 0; i < 12; i++) { place(d, sofa(), { spot: 's' + i }); d.play('sit', 0, { restart: true }); d.update(0.03); seen.add(d.an.seat.style + d.an.seat.flip); }
+  assert.ok(seen.size >= 4, `variety (${[...seen]})`);
+  // left alone long enough, a sitter shifts smoothly
+  d.an.seat.next = 0.1; const was = d.an.seat.style;
+  const t = travel(d, e => run(d, 2.5, e));
+  assert.notEqual(d.an.seat.style, was); assert.ok(t.jump < 0.08, `shifts smoothly (${t.jump})`);
+  d.dispose();
+});
+
+test('a seated drinker rests the glass on the table', async () => {
+  const THREE = await mod('gfx/three.js'), g = new THREE.Group(), b = new THREE.BoxGeometry(0.086, 0.1, 0.086); b.translate(0, 0.05, 0); g.add(new THREE.Mesh(b));
+  const { propNow } = await mod('cast/anim/holding.js');
+  const f = await body('dude', 'idle'); place(f, [...sofa(), ...table(0.76, 0.3)]);
+  f.carry('drink', g); f.setOverlay(f.gripOver); f.play('sit', 0); run(f, 0.5);
+  const h = f.held.info, now = propNow(f.an.P, h), foot = now.at[1] - (h.L - h.top);
+  assert.ok(Math.abs(foot - 0.76) < 0.03 && now.up[1] > 0.98, `glass foot at ${foot}`);
+  f.setOverlay('drink'); run(f, 0.8); f.setOverlay(f.gripOver); run(f, 1);
+  assert.ok(Math.abs(propNow(f.an.P, h).at[1] - now.at[1]) < 0.03, 'and puts it back');
+  f.dispose();
+});
+
+const { skinOf, CORE } = await mod('cast/anim/skin.js');
+const { STROKES, strokeAt, measure } = await mod('cast/anim/shape.js');
+const LEGS = [...CORE, 'shinL', 'shinR'];
+
+test('resting hands touch what they rest on', async () => {
+  const bad = [];
+  for (const id of ['walter', 'dude', 'donny', 'maude']) {
+    const f = await body(id), P = f.an.P, K = skinOf(P); f.an.act.fidgetIn = 1e9;
+    for (const w in WAYS) {
+      const mv = moveOf(w); if (mv === 'drive' || mv === 'sitChair') continue;
+      place(f, mv === 'sit' ? sofa() : []); f.params = { posture: w }; f.play(mv, 0, { restart: true }); run(f, 0.2, null, 0.1);
+      const T = f.an.seat.table;
+      WAYS[w].arms.forEach((a, i) => {
+        const g = P.grip(i), wr = P.at(i ? 'handR' : 'handL'), el = P.at(i ? 'foreArmR' : 'foreArmL'), say = m => bad.push(`${id} ${w} ${a}: ${m}`);
+        if (/^(lap|lap2|lapLow|knee|knee2|rest|belly|ankle|shin|over|over2)$/.test(a)) {
+          const d = K.dist(P, g, LEGS), dw = K.dist(P, wr, LEGS);
+          if (d > 0.03) say(`floats ${d.toFixed(3)}`); if (d < -0.04 || dw < -0.03) say(`sinks ${d.toFixed(3)} ${dw.toFixed(3)}`);
+        } else if (/^hang/.test(a)) {
+          let d = 9; for (let u = 0; u <= 1; u += 0.1) d = Math.min(d, K.dist(P, el.map((v, k) => v + (wr[k] - v) * u), LEGS));
+          if (d > K.fore + 0.02 || d < -0.01) say(`forearm ${d.toFixed(3)} off the thigh`);
+        } else if (T && /^(fore|fore2|edge|fist)$/.test(a)) {
+          if (g[1] - T.y > 0.09 || g[1] - T.y < -0.02) say(`${(g[1] - T.y).toFixed(3)} above the table`);
+        }
+      });
+    }
+    f.dispose();
+  }
+  assert.deepEqual(bad, []);
+});
+
+test('gestures keep to one hand, land on beats and suit the speaker', async () => {
+  assert.ok(strokeAt([1], 0.85) < 0 && strokeAt([1], 1) > 0.99 && strokeAt([1], 3) === 0);
+  for (const S of [...Object.values(STYLES), ...Object.values(MANNER).map(m => m.act || {})]) for (const h of S.hit || []) assert.ok(STROKES[h], h);
+  assert.ok(measure(bank('m', 'talk.angry')[0]).hand.some(Boolean));
+  const share = async (id, mood) => {
+    fresh({}); const f = await body(id, 'idle'); place(f, sofa()); f.params = { posture: 'square' }; f.play('sit', 0); hush(f, 0.5);
+    let on = 0, both = 0, n = 0, high = -9, hits = 0, inside = 9; const P = f.an.P, K = skinOf(P);
+    for (let k = 0; k < 5; k++) {
+      let hit = false;
+      speak(f, line(mood, undefined, { key: 'g' + k }), () => {
+        const a = f.an.act, up = a.arm.filter(v => v > 0.9).length; n++; if (up) on++; if (up > 1) both++; if (a.voice.hit) hit = true;
+        for (let i = 0; i < 2; i++) if (a.arm[i] > 0.9) { const g = P.grip(i); high = Math.max(high, g[1] - P.at(i ? 'upperArmR' : 'upperArmL')[1]); inside = Math.min(inside, K.dist(P, g)); }
+      });
+      hits += hit; hush(f, 1.5);
+    }
+    f.dispose(); return { on: on / n, both: both / n, high, hits, inside };
+  };
+  const w = await share('walter', 'angry'), d = await share('dude', 'mellow');
+  assert.ok(w.on > 0.6 && w.both < 0.25 && w.hits >= 2, `walter ${JSON.stringify(w)}`);
+  assert.ok(d.on < w.on * 0.8 && d.high < w.high, `dude ${JSON.stringify(d)}`);
+  assert.ok(w.inside > -0.02 && d.inside > -0.02, `hands stay out of the body ${w.inside} ${d.inside}`);
 });

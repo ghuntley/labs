@@ -1,10 +1,10 @@
 // Sitting, reclining, lying and kneeling.
 import { SEAT } from '../../core/moves.js';
 import { readHold, phoneHold } from './holding.js';
-import { pose, upper, life, breathe, onLap, chatter, beat, PALM_UP, PALM_DOWN, FIST, ss, wave, n1 } from './lib.js';
+import { MOVES, pose, upper, life, breathe, onLap, chatter, beat, PALM_UP, PALM_DOWN, FIST, ss, wave, n1 } from './lib.js';
 
 const seatH = (p, d) => (typeof p?.seat === 'number' ? p.seat : d);
-const S = (name, fn, o = {}) => pose(name, { fn, seat: true, clip: null, ...o });
+const S = (name, fn, o = {}) => pose(name, { fn: (P, t, p, A) => (A.seat && A.seat.name === name && !P.over ? A.seat.pose(P, p, A) : fn(P, t, p, A)), seat: true, clip: null, ...o });
 
 // A plain seat with the recorded upper body of someone sitting.
 function chair(P, t, p, A, o = {}) {
@@ -17,13 +17,11 @@ const talkHead = (P, t, A, k = 1) => P.head(n1(t * 1.5, A.seed) * 0.06 * k, n1(t
 S('sit', (P, t, p, A) => { chair(P, t, p, A, { clip: A.seed % 2 ? 'sit2' : 'sit' }); onLap(P, 0.62, 0.85); });
 S('sitTalk', (P, t, p, A) => {
   chair(P, t, p, A, { lean: 0.06 }); onLap(P, 0.62, 0.9);
-  if (A.acts) return;
   upper(P, A, 'talk', t, 0.75, 'talk', 0.7);
   chatter(P, t, A.seed, 0.8, 0.7); talkHead(P, t, A);
 });
 S('sitAngry', (P, t, p, A) => {
   chair(P, t, p, A, { back: 0.0, lean: 0.22, spread: 0.2, clip: null });
-  if (A.acts) { P.spine(0.08); P.shoulders(0.08); onLap(P, 0.85, 1); return; }
   upper(P, A, 'talkAngry', t, 0.8, 'talk', 0.5);
   const b = Math.abs(Math.sin(t * 5));
   P.spine(0.08 + 0.05 * b, n1(t, A.seed) * 0.15); P.shoulders(0.08);
@@ -141,6 +139,11 @@ S('drive', (P, t, p, A) => {
   }
   P.spine(0, 0, -st * 0.05); P.look(0.6);
 });
+
+// Seated moves that scenes brought with them, now taken up by the same sitter. Without one, their plainer kin play.
+for (const [n, kin, o] of [['sitArms', 'sit'], ['sitBall', 'sit', { owns: ['ball'] }], ['sitPolish', 'sit', { owns: ['ball'] }], ['sitSprawl', 'sitSlouch'],
+  ['sitHunch', 'sitStool'], ['sitDespair', 'sitStool'], ['sitTurned', 'sitStool'], ['sitStoolPhone', 'sitStool', { owns: ['phone'] }], ['sitCarPhone', 'sitPhone', { owns: ['phone'] }]])
+  S(n, (P, t, p, A) => MOVES[kin].fn(P, t, p, A), { scene: true, ...o });
 
 // ------------------------------------------------------------ low seats and lying
 S('sitGround', (P, t, p, A) => {

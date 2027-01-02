@@ -52,6 +52,14 @@ set('sitCar', { ...SIT, torso: 0.6, arms: [0.85, 0.85], one: true, level: 0.6, t
 set('drive', { ...SIT, torso: 0.45, arms: [0.8, 0.8], one: true, hot: 0.8, fidget: null, turn: 0.6 });
 set('sitThink', { ...SIT, torso: 0.5, head: 0.6, arms: [0.8, 0], fidget: null });
 set('sitPhone', { ...SIT, torso: 0.7, head: 0.8, arms: [1, 0], fidget: null });
+set('sitArms', { ...SIT, torso: 0.8, arms: [0.9, 0.9], one: true, hot: 0.8, fidget: null });
+set('sitSprawl', { ...SIT, torso: 0.7, one: true, level: 0.8, fidget: null });
+set('sitBall', { seat: true, torso: 0.4, head: 0.9, keep: true, turn: 0.5 });
+set('sitPolish', { seat: true, torso: 0.2, head: 0.5, keep: true, turn: 0.3 });
+set('sitHunch', { ...SIT, table: true, torso: 0.6, arms: [0.8, 0], one: true, hot: 0.7, fidget: null, level: 0.7 });
+set('sitDespair', { seat: true, torso: 0.2, head: 0.2, keep: true, turn: 0 });
+set('sitTurned', { ...SIT, table: true, one: true, fidget: null, level: 0.7, turn: 0.6 });
+set('sitStoolPhone sitCarPhone', { ...SIT, torso: 0.6, head: 0.8, arms: [1, 0], one: true, fidget: null });
 set('sitRead', { seat: true, torso: 0.3, head: 0.6, turn: 0.3 });
 set('sitLaugh', { seat: true, torso: 0, head: 0.3, turn: 0 });
 set('sitBed sitGround', { ...SIT, torso: 0.7, one: true, fidget: null });

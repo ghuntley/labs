@@ -321,6 +321,26 @@ class Bank:
         t = (seated(t) if sit else planted(t, 0.8, 0.1)).rate(fps).loop(1.0)
         self.add(kind, style, t, True, extra=np.zeros((len(t), 2)))
 
+    def life(self, style, name, torso, head, dur=20):
+        """Only the quick, small motion of the spine and head, scaled to a given size in radians."""
+        if not have(name): return
+        t = src(name); t0 = max(0, min(2, t.dur - dur)); t = seated(t.cut(t0, t0 + dur)).rate(15)
+        W = world(t.q); out = np.tile([0, 0, 0, 1.], (len(t), NB, 1))
+        def small(w, size, sigma=2.5):
+            v = Rot.from_quat(qmul(w, qinv(mean_q(w)))).as_rotvec()
+            v = v - gaussian_filter1d(v, sigma * t.fps, axis=0, mode='nearest')
+            rms = np.sqrt((v ** 2).sum(1).mean()) + 1e-6
+            v = v * min(4, size / rms)
+            return size * 2.5 * np.tanh(v / (size * 2.5))
+        tv = small(W[:, 3], torso); hv = small(qmul(W[:, 5], qinv(W[:, 3])), head, 1.5)
+        q = lambda v: Rot.from_rotvec(v).as_quat()
+        for i in (1, 2, 3): out[:, i] = q(tv / 3)
+        out[:, 4] = q(hv * 0.4); out[:, 5] = q(hv * 0.6)
+        for i in (6, 10): out[:, i] = q(small(t.q[:, i], torso * 0.6))
+        r = np.tile([0, 1., 0], (len(t), 1))
+        o = Take(out, r, None, t.fps, t.src).loop(1.5)
+        self.add('life', style, o, True, extra=np.zeros((len(o), 2)))
+
     def once(self, kind, style, name, span=None, dur=None, sit=False, most=None):
         if not have(name): return
         t = src(name)
@@ -375,30 +395,15 @@ def performances(s):
     for n in ('scratch_head_01', 'touch_face_01', 'touch_hair_01', 'roll_head_01', 'look_around_02', 'dust_01', 'scratch_head_02', 'touch_face_02'):
         B.once('fidget', 'stand', i(n), most=5)
     B.once('fidget', 'yawn', i('yawn_01'), most=5); B.once('fidget', 'stretch', i('stretch_arms_01'), most=5)
-    # sitting
+    # sitting: the small motion of someone settled in a seat, to lay under any posture
     c = lambda n: f'{s}_sit_chair_{n}'; tb = lambda n: f'{s}_sit_table_{n}'
-    B.bed('sit', 'calm', c('idle_neutral_01'), 16, 0, True); B.bed('sit', 'calm', c('idle_neutral_02'), 16, 4, True)
-    B.bed('sit', 'calm', c('idle_waiting_01'), 14, 2, True)
-    B.bed('sit', 'easy', c('idle_relaxed_01'), 18, 8 if s == 'm' else 4, True)
-    B.bed('sit', 'nervous', c('idle_nervous_01'), 14, None, True)
-    B.bed('sit', 'restless', c('idle_waiting_02'), 14, 20 if s == 'm' else 6, True)
-    B.bed('sit', 'lean', c('idle_waiting_02'), 9, 3.5, True) if s == 'm' else None
-    B.bed('sit', 'think', c('gestic_thoughtful'), 10, 3, True)
-    if s == 'm':
-        B.bed('sit', 'crossed', 'c114_05', 3.4, 1.6, True)
-        B.bed('sit', 'knee', 'c114_05', 4.6, 6.2, True)
-        B.bed('sit', 'knee', 'c14_30', 3.0, 17.0, True)
-        B.bed('sit', 'sprawl', 'c13_04', 5.5, 32.8, True)
-        B.bed('sit', 'chin', 'c13_05', 5.5, 4.5, True); B.bed('sit', 'chin', 'c13_06', 6, 17.5, True)
-        B.bed('sit', 'easy', 'c18_12', 5, 4.5, True)
-        B.bed('ground', 'calm', 'c82_05', 14, 0, True); B.bed('ground', 'easy', 'c114_16', 5, 9.3, True)
+    B.life('calm', c('idle_neutral_01'), 0.035, 0.09); B.life('calm', c('idle_neutral_02'), 0.035, 0.09); B.life('calm', c('breathe_01'), 0.03, 0.06)
+    B.life('easy', c('idle_relaxed_01'), 0.04, 0.1); B.life('easy', c('idle_waiting_01'), 0.04, 0.1)
+    B.life('restless', c('idle_waiting_02'), 0.06, 0.13); B.life('nervous', c('idle_nervous_01') if s == 'm' else c('idle_waiting_02'), 0.05, 0.12)
+    B.life('table', tb('idle_neutral_01'), 0.03, 0.09); B.life('table', tb('idle_neutral_02'), 0.03, 0.09); B.life('table', tb('idle_relaxed_01'), 0.04, 0.1)
+    B.life('fidgety', tb('idle_waiting_01'), 0.05, 0.12)
     for n in ('scratch_head', 'touch_face', 'touch_hair', 'look_around', 'dust', 'roll_head'): B.once('fidget', 'sit', c('idle_' + n), sit=True, most=5)
     B.once('fidget', 'sityawn', c('idle_yawn'), sit=True, most=5)
-    B.bed('table', 'calm', tb('idle_neutral_01'), 16, 0, True); B.bed('table', 'calm', tb('idle_neutral_02'), 16, 3, True)
-    B.bed('table', 'easy', tb('idle_relaxed_01'), 14, 14 if s == 'm' else 10, True)
-    B.bed('table', 'nervous', tb('idle_nervous_01'), 14, None, True)
-    B.bed('table', 'restless', tb('idle_waiting_01'), 14, None, True)
-    B.bed('table', 'think', tb('gestic_thoughtful'), 10, 3, True)
     for n in ('scratch_head', 'touch_face', 'touch_hair', 'look_around', 'dust'): B.once('fidget', 'table', tb('idle_' + n), sit=True, most=5)
     # gestures
     B.once('do', 'shrug', g('shrug_02'), span=(0.7, 2.9) if s == 'm' else None, most=2.4, dur=1.6)

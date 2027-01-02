@@ -19,6 +19,8 @@ import { propNow } from './anim/holding.js';
 import { applyOver, applyReach } from './anim/legacy.js';
 import { BALL_R } from './anim/bowl.js';
 import { damp, clamp } from './anim/math.js';
+import { around, dressed } from './anim/world.js';
+import { Skin } from './anim/skin.js';
 
 export { actorQuality, actorLight } from './shared.js';
 export { POSES, mirror, both, ARMS_DOWN } from './anim/legacy.js';
@@ -81,6 +83,12 @@ export function trimActors(keep, max = 16) {
   return gone;
 }
 
+function skinFor(m, fig) {
+  let shape = null;
+  if ((matQuality.level ?? 3) >= 1 || fig.hero) try { shape = fig.shape || null; } catch (e) { console.warn('cast: no shape', e); }
+  return new Skin(m, shape);
+}
+
 const _v = new THREE.Vector3(), _f = new Float32Array(60);
 const noGround = () => -1e9;
 
@@ -94,7 +102,9 @@ export class Actor {
     this.sex = ROLES[MODELS[id] || MODELS[asset.id]]?.sex || (rec.body[0] === 'f' ? 'f' : 'm');
     let m = measures.get(asset.id); if (!m) measures.set(asset.id, m = measure(fig));
     const an = this.an = new Animator(m, { sex: this.sex, role: rec.role, seed, host: this });
-    an.nodAmp = TUNE.nodRad;
+    an.nodAmp = TUNE.nodRad; an.around = () => around(this);
+    // the surface hands rest on, read once per outfit from the dressed body
+    an.P.skin = m.skin ||= skinFor(m, fig);
     this.hip = an.P.hip0;
     this.list = BODY.map(n => fig.bones[n]); this.fingers = FINGER_BONES.map(l => l.map(n => fig.bones[n]));
     this.lastF = new Float32Array(HC * 2).fill(-1);
@@ -253,6 +263,16 @@ export class Actor {
     if (this.look) { _v.copy(this.look); this.root.updateWorldMatrix(true, false); this.root.worldToLocal(_v); an.target = _v.toArray(this.tgt); } else an.target = null;
 
     an.perf = this.perf; an.scene = this.scene;
+    if (this.scene && an.cur?.mv.seat) {
+      const tags = this.scene.g?.tags; if (tags && (tags.size !== this.nTags || this.scene.jumped)) { this.nTags = tags.size; an.dressed = dressed(this); }
+      // where this body sits; looked at again once it has come to rest somewhere else
+      const o = this.root.position, ry = this.root.rotation.y, w = this.spotAt, who = this.scene.who;
+      if (who?.ride) an.spot = 'ride';
+      else if (who?.faceTo === undefined && (!w || Math.abs(w[0] - o.x) + Math.abs(w[1] - o.y) + Math.abs(w[2] - o.z) > 0.08 || Math.abs(w[3] - ry) > 0.15)) {
+        an.turned = !!w && Math.abs(w[0] - o.x) + Math.abs(w[2] - o.z) < 0.08;
+        this.spotAt = [o.x, o.y, o.z, ry]; an.spot = `${o.x.toFixed(1)},${o.z.toFixed(1)},${ry.toFixed(1)}`;
+      }
+    }
     an.leftFull = false; for (const k in this.props) if (k !== 'h' && this.props[k].parent === this.bones.handL) an.leftFull = true;
     this.stress = this.face.beat(dt); an.nod = damp(an.nod, this.stress, 7, dt);
 
