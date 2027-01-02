@@ -103,8 +103,10 @@ export async function install(R) {
     if (c) {
       if (c.kind !== 'std') return null;
       const saved = c.relief || {}, raw = u.finish !== undefined ? u.finish : saved.finish;
-      if (raw === undefined && (m.transparent || (glows(m) && !GLOWING.has(c.id)))) return null;
-      return libFinish(c, raw, MATLIB[c.id] || {}, m);
+      const f = raw === undefined && (m.transparent || (glows(m) && !GLOWING.has(c.id))) ? null : libFinish(c, raw, MATLIB[c.id] || {}, m);
+      // Scattering set through the library's own parameter outlives the rest of the finish.
+      if (!f && c.P?.[23] > 0) { const s = libFinish(c, { imperfect: 0, weather: 0, wear: 0, sss: c.P[23] }, MATLIB[c.id] || {}, m); if (s) s.keepG = s.keepW = 1; return s; }
+      return f;
     }
     const raw = u.finish, asked = raw !== undefined && raw !== null && !off(raw);
     if (m.wireframe || m.colorWrite === false || m.visible === false && !asked) return null;

@@ -149,7 +149,7 @@ export function finishOf(d) {
       else if ((kind === 'fabric' || kind === 'paper') && d.double) { sss = 0.25; thin = 1; }
     }
   }
-  if (d.sss > 0) sss = Math.max(sss, d.sss);
+  if (d.sss > 0) { sss = Math.max(sss, d.sss); if (d.lib && !thin && (kind === 'fabric' || d.double)) thin = 1; }
   if (o.sss !== undefined) {
     sss = num(o.sss, o.sss ? 0.5 : 0);
     const all = name + ' ' + words(d.tex) + ' ' + hint;
