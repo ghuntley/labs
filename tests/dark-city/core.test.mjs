@@ -76,19 +76,52 @@ test('holding Tune charges and releasing lets it fade', () => {
 test('shaping drives a building to its goal', () => {
   const g = game([D.shape('x', [{ b: 'a', to: 20 }])]);
   step(g, 0.1); step(g, 0.6, { tune: true, tuneP: true, my: -1 }); assert.ok(g.city.get('a').h < 10);
-  step(g, 5, { tune: true, my: 1 }); assert.equal(g.bi, 1); step(g, 1); assert.equal(g.city.get('a').h, 20);
+  step(g, F.shapeMaxSec + F.snagSec + 3, { tune: true, my: 1 }); assert.equal(g.bi, 1); step(g, 1); assert.equal(g.city.get('a').h, 20);
 });
 
 test('pushing through a tight goal still catches on it', () => {
   const g = game([D.shape('x', [{ b: 'a', to: 20, tol: 0.5, rate: 2 }])]);
-  step(g, 0.1); step(g, 4, { tune: true, tuneP: true, my: 1 }); assert.equal(g.bi, 1); assert.equal(g.city.get('a').h, 20);
+  step(g, 0.1); step(g, F.shapeMaxSec + F.snagSec + 2, { tune: true, tuneP: true, my: 1 }); assert.equal(g.bi, 1); assert.equal(g.city.get('a').h, 20);
+});
+
+const until = (g, fn, inp, max = 20) => { for (let i = 0; i < max * 60 && !fn(); i++) g.update(dt, { ...blankInput(), ...inp }); assert.ok(fn(), 'condition never met'); };
+
+test('a shaped building has weight, catches on the way and yields to a heave', () => {
+  const run = heave => {
+    const g = game([D.shape('x', [{ b: 'a', to: 14 }])]); step(g, 0.1); step(g, dt, { tune: true, tuneP: true, my: 1 });
+    until(g, () => g.task.heaving, { tune: true, my: 1 });
+    if (heave) { step(g, dt, { tune: true, my: 1, useP: true }); assert.ok(!g.task.heaving); }
+    const t0 = g.time; until(g, () => g.bi === 1, { tune: true, my: 1 }); return [g.time - t0, g.time];
+  };
+  const [slow, all] = run(false), [fast] = run(true);
+  assert.ok(all > F.shapeMinSec, `took ${all}`); assert.ok(fast < slow - 0.5);
+  const g = game([D.shape('x', [{ b: 'a', to: 20 }])], {}, { assist: true }); step(g, 0.1); step(g, dt, { tune: true, tuneP: true });
+  for (let i = 0; i < 600 && g.bi === 0; i++) { assert.ok(!g.task.heaving); step(g, dt, { tune: true }); }
+  assert.equal(g.bi, 1);
+});
+
+test('surges of the machines and of another will can be countered', () => {
+  const g = game([D.oppose('x', [{ b: 'a', to: 40, time: 16 }], { allow: 0 })]); step(g, F.opposeLurchSec);
+  const h = g.task.fronts[0]; assert.ok(h.u > F.opposeLurch, 'the threat shows at once');
+  step(g, dt, { tune: true, tuneP: true }); until(g, () => g.task.heaving, { tune: true });
+  const life = h.life; step(g, dt, { tune: true, useP: true }); assert.ok(h.life < life - 0.15 && !g.task.heaving);
+  const c = game([D.clash('book', 'x')], { cast: { book: 'far' } }); until(c, () => c.task.heaving, { tune: true });
+  const v = c.task.v; step(c, dt, { tune: true, useP: true }); assert.ok(c.task.v > v + F.clashCounter * 0.9);
+});
+
+test('Mr. Book guards himself between bouts until the guard is broken', () => {
+  const g = game([D.duel('x', { hp: 200, steps: [[]] })], { cast: { book: 'far' } }), t = g.task;
+  t.hurtFoe(110); assert.equal(t.guard, 1); const hp = t.hp;
+  t.hurtFoe(10); assert.ok(hp - t.hp < 5);
+  t.cd = 99; step(g, F.duelBreakSec + 0.2, { tune: true }); assert.ok(t.guard <= 0 && t.open > 0);
+  t.raise(); t.hurtFoe(F.returnDamage, true); assert.ok(t.guard <= 0);
 });
 
 test('resisting the machines holds; ignoring them fails and eases the retry', () => {
   const beat = D.oppose('x', [{ b: 'a', to: 40, time: 4 }], { allow: 0 });
   const g = game([beat]); step(g, 4.2); assert.ok(g.failed); step(g, F.retrySec + 0.1);
   assert.ok(!g.failed); assert.equal(g.ease, F.easePerFail); assert.ok(g.city.get('a').h < 15);
-  step(g, 0.1); step(g, 3, { tune: true, tuneP: true }); assert.equal(g.bi, 1);
+  step(g, 0.1); step(g, 6, { tune: true, tuneP: true }); assert.equal(g.bi, 1);
 });
 
 test('mercy frames and the last sliver soften damage', () => {
@@ -98,7 +131,7 @@ test('mercy frames and the last sliver soften damage', () => {
 
 test('a clash is won by holding and lost by letting go', () => {
   const o = { cast: { book: 'far' } };
-  const g = game([D.clash('book', 'x')], o); step(g, 15, { tune: true }); assert.equal(g.bi, 1);
+  const g = game([D.clash('book', 'x')], o); step(g, 25, { tune: true }); assert.equal(g.bi, 1);
   const h = game([D.clash('book', 'x')], o); step(h, 8); assert.ok(h.stats.fails >= 1);
 });
 

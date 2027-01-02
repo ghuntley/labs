@@ -126,7 +126,7 @@ add('karl', { look: 'warm', amb: 'room', name: "Uncle Karl's rooms" }, (k, o) =>
   k.room(4, -2.5, 8.5, 2.5, { h: 3, wall: 'wallpaper2', floor: 'floorboards', w: false, color: 0x8090a0 });
   // projector and screen
   k.box(-1, 0.7, -3.38, 2.6, 2, 0.03, 'paper', { solid: false });
-  k.thing('screen', { at: [-1, 1.7, -3.35], show: !!o.slides, size: 1.2 }, t => t.picture('slideSign', 0, 0, 0, 2.4, 1.8, 0, { lit: 1.3, slides: ['slideSign', 'slideBoy', 'beach', 'guide', 'slideBoat', 'slideFamily', 'slideMother', 'slideScar'] }));
+  k.thing('screen', { at: [-1, 1.7, -3.35], show: !!o.slides, size: 1.2 }, t => t.picture('slideSign', 0, 0, 0, 2.4, 1.8, 0, { lit: 1.3, slides: ['slideSign', 'slideBoy', 'beach', 'slideBook', 'slideBoat', 'slideFamily', 'slideMother', 'slideScar'] }));
   const pt = k.prop('tableRound', -1, 1.2); k.on(pt, 'projector', 0, 0, N);
   k.thing('beamL', { at: [-1, 1, 1], show: !!o.slides }, t => { t.light(0, 0, -0.3, { target: [0, 0.7, -4.3], intensity: 30, range: 8, angle: 0.35, color: 0xfff0d8 }); });
   seat(k, 'johnSeat', 0.6, 0.2, N + 0.4, 'armchair'); k.mark('karlSeat', -2.3, 0.5, N - 0.4); k.item('chairK', 'wheelchair', -2.3, 0, 0.5, N - 0.4, { show: !!o.slides });

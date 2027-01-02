@@ -229,7 +229,7 @@ class Watch extends Task {
 class Duel extends Task {
   start() {
     const g = this.g, b = this.b; this.foe = g.actor(b.foe || 'book'); this.hp = this.max = b.hp || 300; this.rocks = []; this.rings = [];
-    this.cd = 2; this.cool = 0; this.phase = 0; this.dodge = !this.me.fly; this.home = this.foe.p.slice(); this.st = {}; this.n = 0; this.ward = 0;
+    this.cd = 2; this.cool = 0; this.phase = 0; this.dodge = !this.me.fly; this.home = this.foe.p.slice(); this.st = {}; this.n = 0; this.ward = 0; this.guard = 0; this.guardT = 0; this.open = 0;
     this.foe.driven = true; this.foe.pose = this.foe.fly ? 'floatTune' : 'command'; g.intensity = 1; this.handles = [];
     this.spots = (b.spots || []).map(s => g.pos(s)); this.goalP = this.home.slice();
   }
@@ -245,6 +245,14 @@ class Duel extends Task {
       return true;
     }
     if (down && inc && dist3(inc.p, c) < (this.me.fly ? 22 : 12) && T.will > 10) { this.grab = inc; inc.held = true; inc.hold = 0; T.spend(F.seizeCost); g.sfx('tuneLift', inc.p); return true; }
+    const wave = this.rings.some(w => !w.done);
+    if (down && this.guard > 0 && !wave) { // bear down on his guard
+      this.ward = 0; this.guard -= dt * (1 + g.ease) * (1 + T.extra * 0.5) / F.duelBreakSec;
+      const fc = this.center(this.foe); T.exert(dt, fc, 1, 'tuneStrain'); if (T.beam) { T.beam.kind = 'clash'; T.beam.clash = 0.5 + 0.4 * (1 - this.guard); }
+      g.cam.shake = Math.max(g.cam.shake, 0.15);
+      if (this.guard <= 0) this.shatter();
+      return true;
+    }
     if (down && T.will > 2) { if (!this.ward) g.sfx('tuneShield', c, 0.6); this.ward = 1; T.spend(F.shieldWillPerSec * dt); T.exert(dt, null, 0.7, 'tunePush'); } else this.ward = 0;
     return true;
   }
@@ -254,13 +262,30 @@ class Duel extends Task {
     const r = { p: [f[0] + Math.cos(a) * R, f[1] + 1 + Math.sin(a * 2), f[2] + Math.sin(a) * R], v: [0, 0, 0], foe: true, wait: F.duelWindupSec + i * 0.35, t: 6, size: this.me.fly ? 1.6 : 0.6, dmg: F.duelRockDamage, id: ++this.n };
     this.rocks.push(r);
   }
-  hurtFoe(n) {
-    const g = this.g; this.hp -= n * (1 + g.ease * 0.5); g.hitStop(); g.shake(0.3); g.sfx('crash', this.foe.p, 0.8);
+  // Between bouts he walls himself in. His own missiles break the wall; so does steady pressure.
+  raise() {
+    const g = this.g; if (g.o.assist || this.b.guard === false) return;
+    this.guard = 1; this.guardT = F.duelGuardSec; this.cd = Math.min(this.cd, 0.8); this.k = 0;
+    g.sfx('tuneShield', this.foe.p); g.emit('fx', { name: 'ripple', pos: this.center(this.foe), scale: this.me.fly ? 5 : 2 });
+    g.note(this.taught ? 'He guards himself again.' : 'He guards himself. Return his missiles or hold Tune.', 3); this.taught = true;
+  }
+  shatter() {
+    const g = this.g, fc = this.center(this.foe); this.guard = 0; this.open = F.duelOpenSec; this.cd = Math.max(this.cd, F.duelOpenSec); this.bonus += F.scorePerfect;
+    g.sfx('clash', fc); g.sfx('glassBreak', fc, 0.7); g.shake(0.5); g.hitStop(F.killStopMs); g.emit('fx', { name: 'shockwave', pos: fc, scale: this.me.fly ? 6 : 2.5 }); g.emit('act', { a: this.foe, name: 'hitHeavy' }); g.note('His guard is broken', 1.5);
+  }
+  hurtFoe(n, back) {
+    const g = this.g;
+    if (this.guard > 0) {
+      if (back) this.shatter();
+      else { this.guard -= 0.08; g.sfx('tuneShield', this.foe.p, 0.5); g.emit('fx', { name: 'tuneShieldHit', pos: this.center(this.foe), scale: this.me.fly ? 3 : 1 }); n *= F.duelGuardMul; this.hp = Math.max(1, this.hp - n); if (this.guard <= 0) this.shatter(); return; }
+    } else if (this.open > 0) n *= F.duelOpenMul;
+    this.hp -= n * (1 + g.ease * 0.5); g.hitStop(); g.shake(0.3); g.sfx('crash', this.foe.p, 0.8);
     g.emit('fx', { name: 'tuneHit', pos: this.center(this.foe), scale: this.me.fly ? 4 : 1.5 }); g.emit('act', { a: this.foe, name: 'hit' });
-    const steps = this.b.steps || []; while (this.phase < steps.length && this.hp / this.max < 1 - (this.phase + 1) / (steps.length + 1)) { this.play(steps[this.phase++], true); if (this.spots.length) this.goalP = this.spots[this.phase % this.spots.length]; }
+    const steps = this.b.steps || []; while (this.phase < steps.length && this.hp / this.max < 1 - (this.phase + 1) / (steps.length + 1)) { this.play(steps[this.phase++], true); if (this.spots.length) this.goalP = this.spots[this.phase % this.spots.length]; if (this.hp > 0) this.raise(); }
   }
   update(dt, inp) {
-    const g = this.g, me = this.me, foe = this.foe, fly = me.fly; this.t += dt; this.cd -= dt; this.cool -= dt;
+    const g = this.g, me = this.me, foe = this.foe, fly = me.fly; this.t += dt; this.cd -= dt; this.cool -= dt; this.open -= dt;
+    if (this.guard > 0 && (this.guardT -= dt) <= 0) this.guard = 0;
     // the opponent circles
     const orb = fly ? 10 : 2.5;
     const tp = [this.goalP[0] + Math.cos(this.t * 0.4) * orb, this.goalP[1] + (fly ? Math.sin(this.t * 0.7) * 4 : 0), this.goalP[2] + Math.sin(this.t * 0.4) * orb];
@@ -294,7 +319,7 @@ class Duel extends Task {
       const tgt = r.foe ? c : fc, hitR = (r.foe ? (this.ward ? 1.8 : 0.8) : F.hurlRadiusM) + r.size * 0.6;
       if (dist3(r.p, tgt) < hitR) {
         if (r.foe) { if (this.ward) { g.tuner.spend(10); g.sfx('tuneShield', c); g.emit('fx', { name: 'tuneShieldHit', pos: r.p }); } else g.hurt(r.dmg); }
-        else this.hurtFoe(r.dmg);
+        else this.hurtFoe(r.dmg, r.dmg === F.returnDamage);
         g.emit('debris', { pos: r.p.slice(), kind: 'stone', count: 8, size: r.size * 0.4 }); this.rocks.splice(i, 1);
       } else if (r.t <= 0) this.rocks.splice(i, 1);
     }
@@ -310,9 +335,10 @@ class Duel extends Task {
   }
   end() { super.end(); if (this.foe) { this.foe.driven = false; this.foe.tuning = 0; } }
   skip() { for (const s of this.b.steps || []) this.g.runNow(s); }
-  prompt() { const c = this.center(this.me); const inc = this.rocks.some(r => r.foe && dist3(r.p, c) < (this.me.fly ? 22 : 12)); return { key: 'use', text: 'Hurl debris', alt: this.grab ? 'Release to return it' : inc ? 'Seize' : 'Ward' }; }
+  prompt() { const c = this.center(this.me); const inc = this.rocks.some(r => r.foe && dist3(r.p, c) < (this.me.fly ? 22 : 12)); if (this.guard > 0 && !inc && !this.grab && !this.rings.some(w => !w.done)) return { key: 'tune', hold: true, text: 'Break his guard', alt: 'Hurl' };
+    return { key: 'use', text: 'Hurl debris', alt: this.grab ? 'Release to return it' : inc ? 'Seize' : 'Ward' }; }
   marks() { return [{ p: [this.foe.p[0], this.foe.p[1] + 2.4, this.foe.p[2]], kind: 'foe', v: this.hp / this.max }]; }
-  meter() { return { label: 'Mr. Book', v: Math.max(0, this.hp / this.max), warn: true, health2: this.g.health / F.healthMax }; }
+  meter() { return this.guard > 0 ? { label: 'Mr. Book\'s guard', v: this.guard, warn: true, health2: this.g.health / F.healthMax } : { label: this.open > 0 ? 'Mr. Book reels' : 'Mr. Book', v: Math.max(0, this.hp / this.max), warn: true, health2: this.g.health / F.healthMax }; }
   bot(inp) {
     this.g.health = Math.max(this.g.health, 50); this.g.tuner.will = Math.max(this.g.tuner.will, 40);
     if (!this.me.fly) inp.lx = -clamp(wrap(yawTo(this.me.p, this.foe.p) - this.g.cam.yaw), -0.3, 0.3);
@@ -320,6 +346,8 @@ class Duel extends Task {
       const c = this.center(this.me);
       if (this.grab || this.rocks.some(r => r.foe && !(r.wait > 0) && dist3(r.p, c) < (this.me.fly ? 20 : 10)) || this.rings.some(w => w.warn <= 0.2)) { inp.tune = true; return; }
     }
+    if (this.guard > 0 && !this.g.o.deft && !this.rocks.some(r => r.foe && dist3(r.p, this.center(this.me)) < (this.me.fly ? 22 : 12))) { inp.tune = true; return; }
+    if (this.g.o.deft && this.guard > 0 && this.guardT < F.duelGuardSec - 5) { inp.tune = true; return; }
     if (this.cool <= 0) press(inp);
   }
 }

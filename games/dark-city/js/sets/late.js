@@ -12,7 +12,7 @@ add('grill', { look: 'dim', amb: 'room', name: 'Interrogation room', surface: 's
   k.draw(at(0, 3, 0, swingBulb(0.9))); k.light(0, 2.6, 0, { target: [0, 0.7, 0], intensity: 50, range: 6, angle: 0.7, shadow: true });
   k.box(2.48, 1, 0, 0.04, 1.2, 2.4, 'mirror', { solid: false });
   fakeDoor(k, -1.5, 2.6, N);
-  card(k, 'snap', 'portrait', -0.3, 0.765, 0.05, 0.2, 0.25, 0.3);
+  card(k, 'snap', 'may', -0.3, 0.765, 0.05, 0.2, 0.25, 0.3);
   k.thing('book', { at: [0.25, 0.77, 0], lift: 0.05, size: 0.3, move: [0, 0.75, 0], turn: [0.3, 6.28, 0.2] }, t => { t.box(0, 0, 0, 0.24, 0.03, 0.3, 'leather', { color: 0x2a5a8a }); t.picture('guide', 0, 0.035, 0, 0.22, 0.28, 0, { rx: -N }); });
   for (let i = 0; i < 5; i++) k.thing('pg' + i, { at: [-0.5 + i * 0.25, 0.77, -0.2 + (i % 2) * 0.3], move: [(i - 2) * 0.3, 0.6 + (i % 3) * 0.3, (i % 2 ? 0.4 : -0.4)], turn: [2 + i, 3, 1] }, t => t.picture(i % 2 ? 'guide' : 'news', 0, 0.005 + i * 0.002, 0, 0.2, 0.26, i, { rx: -N, seed: i }));
   wear(k, -2, -2, 2, 2, 5);
@@ -46,7 +46,7 @@ add('station', { look: 'office', amb: 'office', name: 'Police headquarters', sur
   k.lamp('chandelier', 0, 6, { i: 40, range: 18 });
   for (let z = -3; z > -22; z -= 6) k.lamp('ceilingLamp', 0, z, { i: 9, range: 8, glow: 0xe0f0d8 });
   const d = k.prop('desk', 4.8, -6, W); k.on(d, 'lampDesk', 0.4, 0); k.on(d, 'phone', -0.5, 0); k.light(4.5, 2.5, -6, { intensity: 10, range: 7 });
-  k.sign('CHIEF INSPECTOR', 1.38, 2.4, -6, W, { h: 0.18, fg: '#222', bg: '#cfc8b0' }); hang(k, 'portrait', 7, 1.9, -6, W, 0.8, 1);
+  k.sign('CHIEF INSPECTOR', 1.38, 2.4, -6, W, { h: 0.18, fg: '#222', bg: '#cfc8b0' }); hang(k, 'portrait', 7, 1.9, -6, W, 0.8, 1, { seed: 7 });
   // cells
   for (let i = 0; i < 3; i++) { const x = -2.6 + i * 2.6; for (let j = 0; j < 12; j++) if (i !== 1 || j > 7 || j < 3) k.cyl(x - 1.2 + j * 0.22, 0, -25.5, 0.02, 3, 'iron', { seg: 6 }); k.box(x + 1.3, 0, -26.7, 0.1, 3.2, 2.6, 'concrete'); }
   k.block(-2.6, 0, -25.5, 2.6, 3, 0.2); k.block(2.6, 0, -25.5, 2.6, 3, 0.2);

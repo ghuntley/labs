@@ -28,7 +28,7 @@ export default [
 // ------------------------------------------------------------------ 22
 chapter('interrogation', { power: 3 }, [
   scene('grill', 'grill', { me: ['john', 'jSeat', { pose: 'sit' }], music: 'tension', init: [hide(['book', 'pg0', 'pg1', 'pg2', 'pg3', 'pg4'])], cast: { bumstead: ['bumstead_home', 'lean'] } }, [
-    cut(cam('main'), 1.5, 'photo:1', inspect('portrait', 'photo:2')),
+    cut(cam('main'), 1.5, 'photo:1', inspect('may', 'photo:2')),
     cut(show(['book', 'pg0', 'pg1', 'pg2', 'pg3', 'pg4']), act('bumstead', 'smash'), sfx('thud', 'book'), shake(0.2), 'pages:1', cam('top'), say('pages:2', { cam: 'top' }), 'pages:3', inspect('guide', 'pages:4'), clue('Drawings from nowhere', 'The guidebook that was blank in your hands is now full of a child\'s pictures.'), 'pages:5-6', shake(0.3)),
     cut(walk('bumstead', 'pace1'), 'puzzle:1-2'),
     choose('How do you answer him?', [['"I\'m as lost as you are."', ['puzzle:3']], ['Remind him of Walenski', ['appeal', 'puzzle:3']]]),
@@ -53,7 +53,7 @@ chapter('glass', { power: 3 }, [
   scene('visit', 'visit', { me: ['john', 'jSeat', { pose: 'sit' }], music: 'sorrow', cast: { emma: ['emma', 'eSeat', 'sit'], cop: ['cop', 'guard'] }, init: [phone('me'), phone('emma')] }, [
     cut(cam('main'), 2, 'sorry'),
     choose('Tell her what you suspect?', [['Tell her everything', ['strangers:1-2', kind(5)]], ['Begin gently', [note('You search for a kinder way to say it. There is none.', 2.5), 2, 'strangers:1-2']]]),
-    cut('strangers:3', glimpse(['shadowKiss', 'couple'], 'strangers:4', { each: 2 }), walk('cop', 'guard2'), 'time:1-2', music('romance'), 'time:3-4'),
+    cut('strangers:3', glimpse(['shadowKiss#1', 'shadowKiss', 'couple'], 'strangers:4', { each: 2 }), walk('cop', 'guard2'), 'time:1-2', music('romance'), 'time:3-4'),
     tune('pane', 'Reach through the glass', { stay: true, time: 3, label: 'Let the glass fall away', unit: 'Feeling', cam: 'main', done: 'glassDust', burst: 'glassDust', scale: 1.2, begin: [phone('me', false), phone('emma', false), act('me', 'reach'), act('emma', 'reach')] }),
     cut(hide('pane'), fx('glassDust', 'pane', 1.5), debris('pane', 'glass', 20, 0.03), cam('main'), 2.5, clue('What cannot be faked', 'The memories were planted. What passed between you through the glass was not.'), act('cop', 'pull'), fadeOut(1)),
   ]),
@@ -121,7 +121,7 @@ chapter('canal', { power: 3 }, [
   scene('canal', 'canal', { me: ['john', 'start'], music: 'revelation', cast: { bumstead: 'start', schreber: 'start' }, init: [rowers, drift] }, [
     cut(black, sfx('splash', null, 0.4), say('dark:1', { cam: 'above' }), cam('above'), fadeIn(3), say('dark:2', { cam: 'above' })),
     leg([[0, -15], [0, -30]], 'Row out along the canal', 'mix'),
-    cut(recall(['couple', 'letter', 'print'], 'killer:1-2'), afloat('killer:3-4', 2, -36), clue('The experiment', 'A killer\'s past was chosen for you at random. They wanted to learn whether a person is more than their memories.')),
+    cut(recall(['slideFamily', 'couple', 'knife'], 'killer:1-2'), afloat('killer:3-4', 2, -36), clue('The experiment', 'A killer\'s past was chosen for you at random. They wanted to learn whether a person is more than their memories.')),
     leg([[4, -55], [8, -80]], 'Follow the channel into the fog', 'why'),
     cut(city('lock1', { h: 16 }, 1, { bg: true }), say('gate', { cam: 'above' }), clue('A dying race', 'The Strangers share one mind. They are nearly extinct and hope the human soul will save them.')),
     leg([[8, -92]], 'Clear the way ahead', [], { stops: { 0: { at: 'lock1', city: { lock1: { h: 2 } }, label: 'Sink the barrier', time: 3, begin: [sfx('groan'), fx('splash', [8, 0, -103], 3)], then: [sfx('waterRush'), fx('splash', [8, 0, -105], 4)] } } }),
@@ -130,7 +130,7 @@ chapter('canal', { power: 3 }, [
     leg([[1, -155], [-6, -180]], 'Press deeper', 'you:1-3'),
     cut(afloat('you:4-5', 2, -184)),
     leg([[-6, -192]], 'Another barrier blocks the channel', [], { stops: { 0: { at: 'lock2', city: { lock2: { h: 2 } }, label: 'Force the barrier down', time: 3, begin: [sfx('groan')], then: [sfx('waterRush'), fx('splash', [-6, 0, -205], 4)] } } }),
-    cut(afloat('past:1', 1, -200), inspect('guide', 'past:2'), afloat('past:3', 1, -198), inspect('guide', 'past:4'), clue('Your own drawings', 'You were never a child here. Your gift filled those pages.')),
+    cut(afloat('past:1', 1, -200), inspect('guide#1', 'past:2'), afloat('past:3', 1, -198), inspect('guide#2', 'past:4'), clue('Your own drawings', 'You were never a child here. Your gift filled those pages.')),
     leg([[-6, -230], [-1, -255], [4, -280]], 'Row toward the last of the city', 'from'),
     cut(cam('above'), 3),
   ]),
@@ -157,7 +157,7 @@ chapter('edge', { power: 3 }, [
       steps: [[act('me', 'smash'), act('bumstead', 'smash'), sfx('brickHit'), debris('plug', 'brick', 10)], [act('me', 'smash'), sfx('crowbar'), debris('plug', 'brick', 14)], [act('bumstead', 'smash'), act('me', 'smash'), sfx('brickHit'), debris('plug', 'brick', 18)]] }),
     cut(shatter('plug', 'brick'), show(['lip', 'voidlight']), sfx('wind'), debris('plug', 'brick', 30), shake(0.7), hold('me'), hold('bumstead'), place('me', [-1, 0, -5.5, 3.14]), place('bumstead', [1, 0, -5.8, 3.14]), amb('space'), music('wonder'), cam('hole'), 3, 'breach', clue('Beyond the wall', 'No ocean. Only stars.')),
     cut(show(['hand', 's1', 's2', 's3']), sfx('sting'), music('battle'), 'truth'),
-    fight('Fight off the Strangers', [{ id: 's1', hp: 90 }, { id: 's2', hp: 90 }, { id: 's3', hp: 90, kind: 'caster', delay: 6 }], { pre: [over('fight'), place('hand', 'f4')], traps: [{ at: [-6, 0.5, -3], label: 'Hurl the crates', cmds: [debris([-6, 1, -3], 'wood', 20)], sfx: 'woodBreak', fx: 'splinters' }, { at: [6.5, 0.5, -2], label: 'Bring down the masonry', cmds: [debris([6.5, 2, -2], 'brick', 20)] }] }),
+    fight('Fight off the Strangers', [{ id: 's1', hp: 110 }, { id: 's2', hp: 110 }, { id: 's3', hp: 100, kind: 'caster', delay: 6 }], { pre: [over('fight'), place('hand', 'f4')], traps: [{ at: [-6, 0.5, -3], label: 'Hurl the crates', cmds: [debris([-6, 1, -3], 'wood', 20)], sfx: 'woodBreak', fx: 'splinters' }, { at: [6.5, 0.5, -2], label: 'Bring down the masonry', cmds: [debris([6.5, 2, -2], 'brick', 20)] }] }),
     cut(hide(['s1', 's2']), show('s3', [0.6, 0, -5, 3.14]), place('s3', [0.6, 0, -5, 3.14], { pose: 'grapple' }), place('bumstead', [0, 0, -5.6, 1.2], { pose: 'grapple' }), hold('bumstead', 'revolver'), place('me', [-3, 0, -2, 2.4]), sfx('gunshot'), fx('muzzle', 'bumstead'), 0.4, sfx('gunshot'),
       cam({ pos: [3, 2, -1], at: [0, 1.8, -8], fov: 55 }), all(glide('bumstead', [-0.5, 2, -16], 1.4, { ease: 'in' }), glide('s3', [0.8, 2.4, -16], 1.4, { ease: 'in' })), hide(['bumstead', 's3']), 'lost'),
   ]),
@@ -199,7 +199,7 @@ chapter('remember', { power: 4, names: { stranger: 'A Stranger', boy: 'Johnny' }
   ]),
   scene('fire', 'shore', { name: 'Lesson three: the fire', me: ['john_boy', 'truck'], opts: { fire: true }, look: 'night', post: { memory: 0.3 }, music: 'sorrow', amb: 'memory', cast: { schreber: ['schreber_fire', 'fireman'] } }, [
     cut(fromWhite, sfx('fireIgnite'), cam({ pos: [0, 3, 2], at: [-14, 4, 22], fov: 55 }), 2.5, look2('me', 'schreber'), pose('schreber', 'kneel'), 'fire'),
-    balance('Find your strength in the smoke', { time: 4, unit: 'Courage', label: 'Steady yourself', cam: { pos: [-3, 1.6, 8], at: [-8, 1.2, 13], fov: 50 } }),
+    balance('Find your strength in the smoke', { time: 6, unit: 'Courage', label: 'Steady yourself', cam: { pos: [-3, 1.6, 8], at: [-8, 1.2, 13], fov: 50 } }),
     cut(white),
   ]),
   scene('karl', 'shore', { name: 'Lesson four: Uncle Karl', me: ['john_boy', [0, 0, 4, 0]], opts: { lesson: true }, post: lesson, music: 'memory', voices: { boy: 'john_boy' }, cast: { karl: ['karl_young', [2, 0.4, 13, 3.14]], schreber: ['schreber_post', [-4, 0, 5, 1.2]] } }, [
@@ -235,7 +235,7 @@ chapter('duel', { power: 4 }, [
     tune('schreber', 'Free Dr. Schreber from his cage', { r: 12, time: 1.6, label: 'Break the cage', done: 'crash', burst: 'sparks', scale: 2 }),
     cut(debris('schreber', 'metal', 16), swap('schreber', 'schreber'), pose('schreber'), look2('me', 'schreber'), 'freed', walk('schreber', [14, 0, 10], { speed: 2.5 })),
     cut(place('me', 'mid'), glide('book', [0, 0, -6], 1.5, { land: true }), pose('book', 'command'), look2('me', 'book'), 'book1'),
-    duel('Duel Mr. Book beneath the city', { hp: 260, spots: [[0, 0, -6], [6, 0, 2], [-5, 0, 4]], steps: [over('shield'), [over('book2'), debris([0, 12, 0], 'stone', 30, 0.6), sfx('collapse'), shake(0.6)]], lost: 'Mr. Book overpowered you.' }),
+    duel('Duel Mr. Book beneath the city', { hp: 380, spots: [[0, 0, -6], [6, 0, 2], [-5, 0, 4]], steps: [over('shield'), [over('book2'), debris([0, 12, 0], 'stone', 30, 0.6), sfx('collapse'), shake(0.6)]], lost: 'Mr. Book overpowered you.' }),
     cut(heard, hover('book', [0, 0, -4]), place('me', [0, 0, 6, 3.14]), look2('me', 'book')),
     clash('book', 'Meet his will head on', { push: 0.12, soft: true, steps: [[debris([0, 10, 1], 'stone', 30, 0.6), sfx('collapse')], [fx('shockwave', [0, 2, 1], 5), sfx('crash')]] }),
     cut(cam('vast'), pose('me', 'float'), pose('book', 'float'), sfx('collapse'), shake(1), debris([0, 20, 0], 'stone', 40, 1), all(lift('me', 30, 4, { ease: 'in' }), lift('book', 34, 4, { ease: 'in' }), seq(0.5, say('rise', { cam: 'vast' }))), flash(1, 0xa0c0ff)),
@@ -243,7 +243,7 @@ chapter('duel', { power: 4 }, [
   scene('sky', 'sky', { me: ['john', 'start', aloft], music: 'battle', chaos: 1, frozen: true, init: [{ chaos: 1, churn: 4 }], cast: { book: ['book', 'foe', aloft] } }, [
     cut(cam('burst'), sfx('collapse'), fx('shockwave', [0, 20, 0], 12), debris([0, 15, 0], 'stone', 40, 2), 3.5, cam('main'), 2),
     cut('taunt'),
-    duel('Fight Mr. Book above the rooftops', { hp: 320, hard: true, spots: ['foe', 'a1', 'a2', 'a3'], steps: [topple(1), [over('book3'), topple(3)], topple(6)], lost: 'Mr. Book cast you down.' }),
+    duel('Fight Mr. Book above the rooftops', { hp: 480, hard: true, spots: ['foe', 'a1', 'a2', 'a3'], steps: [topple(1), [over('book3'), topple(3)], topple(6)], lost: 'Mr. Book cast you down.' }),
     cut(heard, place('me', 'duelJ'), place('book', 'duelB'), look2('me', 'book'), city(['p2', 'p4'], { h: 110 }, 2, { bg: true })),
     oppose('Tear the city from his grasp', [{ b: 'p2', to: 10, time: 16, range: 300, any: true }, { b: 'p4', to: 10, time: 16, delay: 2, range: 300, any: true }, { b: 'p5', to: 140, time: 18, delay: 4, range: 300, any: true }], { allow: 1, hold: 2.2, stay: true }),
     clash('book', 'One last contest of wills', { push: 0.14, from: 0.35, soft: true, cam: { pos: [22, 74, -39], at: [0, 71, -39], fov: 55 }, steps: [topple(7), [fx('shockwave', [0, 71, -39], 8), sfx('thunder')]] }),
