@@ -1,18 +1,1 @@
-import { HDRLoader } from './HDRLoader.js';
-
-// @deprecated, r180
-
-class RGBELoader extends HDRLoader {
-
-	constructor( manager ) {
-
-		console.warn( 'RGBELoader has been deprecated. Please use HDRLoader instead.' );
-		super( manager );
-
-	}
-
-}
-
-export { RGBELoader };
-
-
+import{HDRLoader as r}from"./HDRLoader.js";class o extends r{constructor(e){console.warn("RGBELoader has been deprecated. Please use HDRLoader instead."),super(e)}}export{o as RGBELoader};

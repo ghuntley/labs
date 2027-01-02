@@ -23,7 +23,7 @@ function belt(S, node, n, x, y, z0, z1, speed, tinted) {
 
 export async function build(ctx) {
   const alarm = ctx.variant === 'alarm', wrecked = ctx.variant === 'wrecked';
-  const S = await stage(ctx, { kit: 'factory', glow: 0.9, lamp: 0.8, mats: { potion: { glow: 0.8 } } });
+  const S = await stage(ctx, { kit: 'factory', quietSpinners: true, glow: 0.9, lamp: 0.8, mats: { potion: { glow: 0.8 } } });
   if (wrecked) S.spin = 0.15;
   S.add(S.R.decal({ map: roundel(), pos: [0, 0.01, -15], size: 19, rot: 0, opacity: 0.4 }));
   const [x0, z0, x1, z1] = CONVEYOR, n = S.level > 1 ? 30 : 14;

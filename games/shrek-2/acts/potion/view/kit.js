@@ -133,7 +133,7 @@ export function mergeStatic(items, o = {}) {
 }
 
 // ---------------------------------------------------------------- stage scaffold
-/* o: { kit, mats: {name: variant}, glow, lamp, lightK, skip(name) }
+/* o: { kit, mats: {name: variant}, glow, lamp, lightK, quietSpinners (spinners cast no shadow), skip(name) }
    Kit nodes: prop_<id>[__sub], part_<name> (instanced or fetched by hand), anything else is static.
    Node extras: noshadow, detail (min tier), only / not (variant), spin [axis, rad/s], mirror, noEdges. */
 export async function stage(ctx, o = {}) {
@@ -173,7 +173,7 @@ export async function stage(ctx, o = {}) {
       const obj = (S.objs[n] = S.add(instance(node, { shadow: !e.noshadow, noEdges: e.noEdges, mats: S.mats })));
       if (e.pivot) obj.position.fromArray(e.pivot);
       if (e.yaw) obj.rotation.y = e.yaw * DEG;
-      if (e.spin) { const [ax, w] = e.spin; S.tick(dt => { obj.rotation[ax] += w * dt * (S.spin ?? 1); }); }
+      if (e.spin) { const [ax, w] = e.spin; if (o.quietSpinners) for (const m of obj.children) m.castShadow = false; S.tick(dt => { obj.rotation[ax] += w * dt * (S.spin ?? 1); }); }
       if (e.mirror) for (const m of obj.children) R.addMirror(m, e.mirror === true ? {} : e.mirror);
     }
     for (const l of X.lights || []) if (fits(l)) S.light(l);

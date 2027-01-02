@@ -2,7 +2,7 @@
 import { THREE, halos, free, rng } from './base.js';
 export async function crowd(V, p) {
   const d = p.data, n = Math.max(1, Math.round(d.n * (V.q.crowd ?? 1)));
-  const c = await V.people.crowd(n, { kind: d.kind, area: d.area, y: d.y || 0, mood: d.mood, face: d.face });
+  const c = await V.people.crowd(n, { ...d, kind: d.kind, area: d.area, y: d.y || 0, mood: d.mood, face: d.face });
   const g = new V.THREE.Group(); if (!c?.object) return g;
   g.add(c.object); let m = d.mood; c.mood?.(m);
   g.userData.fixed = true;

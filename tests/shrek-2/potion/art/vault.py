@@ -49,7 +49,13 @@ def build(B):
     # uprights
     for j in range(bays):
         u = (j + .5) * bw - circ / 2; a = ang(u); y0 = base if abs(u) < circ / 2 - 2.2 else base + 3 * row
-        m.use(*OAK); m.box(*P(a, y0, R - dep / 2), .16, top - y0, dep + .1, ry=math.degrees(a), bev=.02)
+        m.use(*OAK)
+        if abs(u - L.PRIZE['u']) < .8:  # leave the prize cabinet clear
+            cy = base + L.PRIZE['row'] * row
+            m.box(*P(a, y0, R - dep / 2), .16, cy - .1 - y0, dep + .1, ry=math.degrees(a), bev=.02)
+            m.box(*P(a, cy + row - .1, R - dep / 2), .16, top - cy - row + .1, dep + .1, ry=math.degrees(a), bev=.02)
+            continue
+        m.box(*P(a, y0, R - dep / 2), .16, top - y0, dep + .1, ry=math.degrees(a), bev=.02)
     # shelves in short runs
     step = .5; n = int(circ / step)
     for i in range(rows):
@@ -65,7 +71,7 @@ def build(B):
         flush()
         u = -circ / 2 + .2
         while u < circ / 2 - .2:
-            near = any(q[0] == i and abs(q[1] - u) < (.9 if q[0] == L.PRIZE['row'] else .5) for q in busy)
+            near = any(q[0] == i and abs(q[1] - u) < (1.2 if q[0] == L.PRIZE['row'] else .85) for q in busy)
             climb = abs(u) < L.SPAN + 1
             if free(i, u) and free(i, u + .3) and free(i, u - .3) and not near:
                 if climb or i < 8:

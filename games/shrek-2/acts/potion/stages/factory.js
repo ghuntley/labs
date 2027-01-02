@@ -49,6 +49,8 @@ const solids = [
   // Floor machinery.
   ...VATS.map(([x, z, r]) => post(x, z, r, 1.3, { surface: 'metal', tag: 'vat', cam: false })),
   ...STILLS.map(([x, z, r, h]) => post(x, z, r, h, { surface: 'metal', tag: 'still' })),
+  // Riser pipes beside the catwalk, for the camera only.
+  ...STILLS.filter(([x, z]) => x < 0 && z > -30).map(([, z, , h]) => post(-21.2, z - 1, 0.35, h - 4.7, { y: 6.5, walk: false, cam: false, tag: 'pipe' })),
   B(CONVEYOR[0], 0, CONVEYOR[1], CONVEYOR[2], 1.1, CONVEYOR[3], { surface: 'wood', tag: 'conveyor', cam: false }),
   ...CRATES.map(([x, z, sx, sy, sz]) => block(x, z, sx, sy, sz, { surface: 'wood', tag: 'crate' })),
   ...TUBS.map(([x, z, r]) => post(x, z, r, 1.3, { surface: 'wood', tag: 'vat', cam: false })),
@@ -80,9 +82,9 @@ export default {
     ...VATS.map(([x, z, r, color]) => ({ fx: 'cauldron', pos: [x, 1.2, z], size: r, color })),
     { fx: 'steam', pos: [-18.5, 11, 14], size: 2 }, { fx: 'steam', pos: [22.5, 12, 4], size: 2 }, { fx: 'dust_motes', pos: [0, 6, 0], size: 30 },
   ],
-  env: { interior: true, reverb: 'factory', sun: { dir: [0.5, 0.8, 0.3], color: '#ffe2b8', intensity: 2.4, shadow: 0.7 }, ambient: { color: '#a8b8b0', intensity: 0.55, ground: '#5a5040' }, fog: { color: '#3c4c48', density: 0.008 }, shadowRange: 45 },
+  env: { interior: true, reverb: 'factory', sun: { dir: [0.5, 0.8, 0.3], color: '#ffe2b8', intensity: 2.2, shadow: 0.75 }, ambient: { color: '#a8b8b0', intensity: 0.37, ground: '#5a5040' }, fog: { color: '#3c4c48', density: 0.008 }, shadowRange: 45, grade: { target: 64 } },
   variants: {
-    alarm: { lighting: 'alarm', ambience: 'factory_alarm', env: { sun: { dir: [0.5, 0.8, 0.3], color: '#ffc0a0', intensity: 2.2, shadow: 0.7 }, ambient: { color: '#c0a8a8', intensity: 0.55, ground: '#5a4038' }, fog: { color: '#44343a', density: 0.008 }, rim: { color: '#ff7050', intensity: 0.9 }, fill: { color: '#ffd8c8', intensity: 0.4 } } },
+    alarm: { lighting: 'alarm', ambience: 'factory_alarm', env: { sun: { dir: [0.5, 0.8, 0.3], color: '#ffc0a0', intensity: 2.2, shadow: 0.7 }, ambient: { color: '#c0a8a8', intensity: 0.42, ground: '#5a4038' }, grade: {}, fog: { color: '#44343a', density: 0.008 }, rim: { color: '#ff7050', intensity: 0.9 }, fill: { color: '#ffd8c8', intensity: 0.4 } } },
     wrecked: { lighting: 'factory', ambience: 'factory', emitters: [{ fx: 'smoke', pos: [6.5, 0.5, -30], size: 3 }, { fx: 'sparkles', pos: [2, 1, -16], size: 10, color: '#d070ff' }], props: { cauldron: { kind: 'cauldron', pos: [CAULDRON[0], DECK_Y, CAULDRON[2]], yaw: W, size: [6.4, 6.4, 6.4], state: 1 } } },
   },
   assets: ['assets/potion/factory.glb'],

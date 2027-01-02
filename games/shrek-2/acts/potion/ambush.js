@@ -1,6 +1,6 @@
 // Chapter 12: Ambush in the Woods.
 import lines from './lines/ambush.js';
-import { chapter, cam, L, T, N, S, E, W, rel, pos, up, face, clear, prop, banter, pals, gatherAt, settle, hop, bonk, cheer, shotOn, twoShot, extras, note, coinPath, coinRing, take, brawl, dampAngle, offset, yawTo, mix, flatDist, clamp, damp, lerp } from './lib/kit.js';
+import { chapter, cam, cover, L, T, N, S, E, W, rel, pos, up, face, clear, prop, banter, pals, gatherAt, settle, hop, bonk, cheer, twoShot, extras, note, coinPath, coinRing, take, brawl, dampAngle, offset, yawTo, mix, flatDist, clamp, damp, lerp } from './lib/kit.js';
 import { wiggle, roam } from './lib/games.js';
 import { ease, harm } from './lib/tuning.js';
 import * as U from './lib/ui.js';
@@ -63,7 +63,7 @@ async function duel(g, shrek, puss, donkey) {
           if (bruises >= [99, 6, 4][g.difficulty]) g.fail('Out-fenced by a cat. Sidestep when the red line appears.');
         }
         if (D.t <= 0) {
-          D.round++; puss.speed = 0; set('open', T.catOpenSec * ease(g) + (D.struck ? -0.6 : 0.4)); puss.idle('dizzy'); stars = g.emit('dizzy_stars', { actor: puss, offset: [0, 0.9, 0] });
+          D.round++; puss.speed = 0; set('open', T.catOpenSec * ease(g) + (D.struck ? -0.6 : 0.4)); puss.idle('dizzy'); stars = g.emit('dizzy_stars', { actor: puss });
           g.sound('dizzy', { at: puss, vol: 0.6 }); g.fx('dust', { pos: puss.pos }); if (!D.struck) { g.score(50); g.toast('Nice footwork!', 1.2); }
           if (D.round === 2) B.now('duel.6');
         }
@@ -110,7 +110,7 @@ export default chapter({
       await g.cinema(async () => {
         shrek.walk([1, 0, 40]); donkey.leader = null; donkey.place([-1.6, 0, 49, N]); donkey.walk([-0.8, 0, 41]);
         await cam(g, { pos: [4, 20, 40], look: [2, 26, 28], fov: 50, to: { pos: [4.5, 2.0, 34], look: [0, 1.4, 42] }, dur: 4.5, blur: 0.1 });
-        shrek.place([1, 0, 40.5]); donkey.place([-0.8, 0, 41]); face(shrek, donkey);
+        shrek.place([1.4, 0, 40.5]); donkey.place([-1.5, 0, 41]); face(shrek, donkey);
         await g.talk(L('lost', 1, 2));
       });
       donkey.follow(shrek, { side: -1.4, gap: 1.6 });
@@ -124,10 +124,10 @@ export default chapter({
       await B.flush(5);
       await g.reach([-21.5, 0, 19], { text: 'Find the hedge shaped like Mother Hubbard', r: 3 });
       await g.cinema(async () => {
-        shrek.place([-21, 0, 19.5]); donkey.place([-21, 0, 16.8]); shrek.turn(HEDGE, true); donkey.turn(HEDGE, true);
-        cam(g, { pos: [-17.5, 2.2, 21.5], look: up(HEDGE, 1.5), fov: 45, dur: 3, to: { pos: [-18.5, 2, 21] } });
-        await g.say('lost.7', { move: 'point' });
-        shrek.turn(donkey, true); g.cam.frame(shrek, 'close', { from: donkey }); await g.say('lost.8', { move: 'facepalm' });
+        donkey.leader = null; shrek.place([-21.6, 0, 20.6]); donkey.place([-22.6, 0, 15.8, 0.5]); shrek.turn(HEDGE, true);
+        cam(g, { pos: [-18.2, 2.0, 18.6], look: g.aspect < 1 ? mix(up(HEDGE, 1.4), up(donkey.pos, 1.3), 0.6) : up(HEDGE, 1.4), fov: 50, dur: 3, to: { pos: [-19.4, 1.9, 18.4] } });
+        await g.say('lost.7', { move: 'present' });
+        shrek.turn(donkey, true); cover(g, shrek, 'close', { from: donkey }); await g.say('lost.8', { move: 'facepalm' });
       });
       off();
       // One more lap, for luck.
@@ -141,7 +141,7 @@ export default chapter({
     { id: 'sorry', title: 'Making Up', film: [1989, 2006], stage: 'forest', variant: 'day', async run(g) {
       landmarks(g);
       const [shrek, donkey] = duo(g, [1, 0, 20, N], { control: 'none' });
-      donkey.leader = null; donkey.place([-1.2, 0, 19.5]); face(shrek, donkey); g.music('comedy', { level: 0.3 });
+      donkey.leader = null; donkey.place([-1.9, 0, 19.5]); face(shrek, donkey); g.music('comedy', { level: 0.3 });
       await g.cinema(async () => {
         await g.talk(L('sorry', 1, 2), { shots: ['close', 'ots'] });
         g.music('tender', { level: 0.3 }); donkey.emote('sad');
@@ -180,10 +180,10 @@ export default chapter({
         await g.arc(puss, drop, 0.6, { height: 1.5, land: true }); puss.turn(shrek, true); puss.play('land_hard');
         g.fx('land_dust', { pos: puss.pos }); g.sound('land_hard'); g.shake(0.3); g.music('swashbuckle', { level: 0.6 });
         shrek.play('startle'); donkey.play('startle'); face(shrek, puss); donkey.turn(puss);
-        cam(g, { pos: puss.at(0.5, 0.35, 1.5), look: puss.at(0, 0.45, 0), fov: 40 });
+        cam(g, { pos: puss.at(0.5, 0.4, 1.7), look: puss.at(0, 0.42, 0), fov: 40, on: puss });
         await g.say('purr.5');
         await g.talk(['purr.6'], { shots: ['close'] });
-        g.cam.frame(puss, 'full', { from: shrek, dur: 2.5 }); puss.play('flourish'); g.sound('cloth');
+        g.cam.frame(puss, 'full', { from: shrek, dur: 2.5, zoom: 1.25 }); puss.play('flourish'); g.sound('cloth');
         await g.wait(0.4); puss.wear('boots'); g.fx('smoke_puff', { pos: puss.chest, scale: 0.4 }); puss.hold('rapier'); g.sound('sword_draw'); await g.wait(1);
         await g.talk(['purr.7'], { shots: ['close'] });
         shrek.place(mix(shrek.pos, puss.pos, 0.3)); shrek.turn(puss, true); await g.talk(['purr.8'], { shots: ['low'] });
@@ -194,36 +194,38 @@ export default chapter({
       const shrek = g.hero('shrek', [0, 0, 1, N], { control: 'none' }), donkey = g.spawn('donkey', [3, 0, 3.5, N]), puss = g.spawn('puss', [0.3, 0, -1.5, S]);
       g.music('fight', { level: 0.8 });
       cam(g, { pos: [4.5, 1.8, -1.5], look: [0, 1.3, 0.5], fov: 45 });
-      await hop(g, puss, shrek.at(0, 1.2, 0.6), { move: 'pounce', dur: 0.45, height: 0.6, stay: true, sound: 'hiss' });
-      puss.ride(shrek, [0, 1.2, 0.6], { pose: 'struggle', yaw: Math.PI });
+      // Spots on Shrek's body, each facing inward: [r, u, f, yaw].
+      const spots = [[0, 0.95, 0.62, Math.PI], [-0.5, 1.5, 0.0, -Math.PI / 2], [0, 2.05, -0.05, 0], [0.5, 1.5, 0.0, Math.PI / 2], [0, 1.05, -0.48, 0]];
+      const cling = s => { puss.mount.seat = s.slice(0, 3); puss.mount.yaw = s[3]; puss.data.climb = 1; };
+      await hop(g, puss, shrek.at(0, 0.95, 0.62), { move: 'pounce', dur: 0.45, height: 0.6, stay: true, sound: 'hiss' });
+      puss.ride(shrek, spots[0].slice(0, 3), { pose: 'climb', yaw: Math.PI }); puss.data.climb = 1;
       shrek.idle('panic'); shrek.emote('pain'); g.fx('claw_marks', { pos: shrek.chest }); g.sound('claw'); g.shake(0.4);
       const B = banter(g); B.add('claws.1');
-      const spots = [[0, 1.2, 0.6], [0.6, 1.4, 0.1], [0, 2.1, 0.05], [-0.6, 1.4, 0.1], [0, 1.3, -0.5]];
-      g.cam.drive((c, dt) => { const a = 0.9 + g.time * 0.25; c.pos = [shrek.pos[0] + Math.sin(a) * 4.6, 1.9, shrek.pos[2] + Math.cos(a) * 4.6]; c.look = up(shrek.pos, 1.4); c.fov = 45; });
+      g.cam.drive((c, dt) => { const a = 2.2 + g.time * 0.25; c.pos = [shrek.pos[0] + Math.sin(a) * 4.2, 1.9, shrek.pos[2] + Math.cos(a) * 4.2]; c.look = up(shrek.pos, 1.45); c.fov = 45; });
       await wiggle(g, { text: 'Shake him off! Wiggle {move}', bar: 'Shake', sound: 'whoosh', onShake: (s, n) => {
-        puss.mount.seat = spots[n % spots.length]; shrek.yaw += s * 0.5;
+        cling(spots[n % spots.length]); puss.idle(n % spots.length === 2 ? 'crouch' : 'climb'); shrek.yaw += s * 0.5;
         if (n % 3 === 0) { g.fx('claw_marks', { pos: puss.pos }); g.sound('claw', { vol: 0.6, rate: 0.9 + (n % 4) * 0.1 }); g.shake(0.15); }
       } });
       shrek.wear('torn'); g.sound('cloth'); puss.show(false); B.add('claws.2');
       await g.timing({ kind: 'mash', label: 'Get it out of your shirt!', count: 10, window: 3, onMiss: () => g.sound('meow') });
       await B.flush(3);
       // Now Donkey lends a hoof.
-      puss.show(); puss.mount.seat = [0, 0.8, 0.62];
+      puss.show(); cling([0, 0.75, 0.62, Math.PI]); puss.idle('climb');
       shrek.place([0, 0, 0, S]); donkey.place([5, 0, 6]); donkey.turn(shrek, true);
       take(g, donkey, { kit: 'walk', speed: 0.6 }); g.banner('Play as Donkey', 'Lend a hoof', 2);
       B.add('claws.3');
       await g.reach([0, 0, 1.8], { text: 'Help Shrek!', r: 1.6 });
-      donkey.place([0, 0, 1.9, S]);
-      cam(g, { pos: [4.2, 1.4, 1], look: [0, 1.1, 0.8], fov: 45 });
+      donkey.place([0, 0, 1.75, S]);
+      cam(g, { pos: [4.4, 1.5, 1.6], look: [0, 1.15, 0.9], fov: 45 });
       await g.timing({ action: 'act', label: 'Kick the cat!', window: 2.2, slow: 0.4 });
       await g.cinema(async () => {
-        puss.dismount([2, 0, -2]); hop(g, puss, [3, 0, -3], { move: 'flip', dur: 0.6, height: 1.5 });
+        delete puss.data.climb; puss.dismount([2, 0, -2]); hop(g, puss, [3, 0, -3], { move: 'flip', dur: 0.6, height: 1.5 });
         donkey.play('buck'); await g.wait(0.35);
         bonk(g, shrek, { fx: 'hit_heavy', sound: 'kick_heavy', shake: 0.6, stop: 0.12 }); g.music('none', { fade: 0.1 });
-        shrek.idle('idle'); shrek.play('hit_gut', { dur: 1.2 }); await g.say('claws.4');
+        shrek.idle('idle'); shrek.play('hit_gut', { dur: 1.2 }); donkey.place([1.6, 0, 2.4]); donkey.turn(shrek, true); cover(g, shrek, 'medium', { angle: 0.5 }); await g.say('claws.4');
         shrek.play('collapse'); g.sound('body_fall'); await g.wait(1);
-        donkey.turn(shrek, true); await g.talk(['claws.5'], { shots: ['close'] });
-        donkey.place([2.2, 0, 2.6]); donkey.turn(shrek, true); g.cam.frame(shrek, 'close'); await g.say('claws.6');
+        donkey.place([2.2, 0, 2.6]); donkey.turn(shrek, true); await g.talk(['claws.5'], { shots: ['close'] });
+        g.cam.frame(shrek, 'close', { zoom: 1.3 }); await g.say('claws.6');
       });
     } },
 
@@ -235,14 +237,17 @@ export default chapter({
         cam(g, { pos: [1, 1.2, -6], look: puss, fov: 45, track: true });
         g.say('duel.1', { wait: false });
         await hop(g, puss, carveAt, { move: 'flip', dur: 0.9, height: 2 });
-        puss.turn(bark, true); puss.play('carve');
-        cam(g, { pos: [6.9, 1.5, -5.6], look: [7.6, 1.3, -7.6], fov: 45 });
-        for (let i = 0; i < 3; i++) { g.sound('sword_swing', { rate: 1.2 + i * 0.1 }); g.fx('splinters', { pos: up(bark, 0.2), scale: 0.4 }); await g.wait(0.3); }
+        // He springs up the trunk to carve at eye level.
+        const air = [7.3, 1.15, -7.3]; puss.turn(bark, true);
+        cam(g, { pos: [7.9, 1.6, -4.9], look: [7.5, 1.55, -7.5], fov: 45 });
+        puss.play('jump', { dur: 0.3 }); await g.arc(puss, air, 0.3, { height: 0.3, stay: true, face: false }); puss.mode = 'fixed'; puss.play('carve', { dur: 0.9 });
+        for (let i = 0; i < 3; i++) { g.sound('sword_swing', { rate: 1.2 + i * 0.1 }); g.fx('splinters', { pos: up(bark, 0.3), scale: 0.4 }); await g.wait(0.3); }
         prop(g, 'carve', 'carving', [...bark, yawTo([9, 0, -9], [0, 0, 0])], { size: [0.6, 0.8, 0.05] });
-        await g.wait(0.6);
+        await g.arc(puss, [6.6, 0, -6.6], 0.3, { height: 0.2, land: true }); puss.mode = 'ground';
+        await g.wait(0.5);
         puss.place([4, 0, -3.5]); face(shrek, puss);
         g.cam.frame(puss, 'low', { from: shrek }); puss.play('pose_hero'); await g.say('duel.2'); puss.stopMove();
-        g.cam.frame(shrek, 'low', { from: puss }); await g.say('duel.3', { move: 'roar' });
+        g.cam.frame(shrek, 'low', { from: puss, zoom: 1.3 }); await g.say('duel.3', { move: 'roar' });
       });
       if (!g.thing('carve')) prop(g, 'carve', 'carving', [...bark, yawTo([9, 0, -9], [0, 0, 0])], { size: [0.6, 0.8, 0.05] });
       donkey.turn(shrek); donkey.idle('cheer_loop');
@@ -258,11 +263,11 @@ export default chapter({
       prop(g, 'carve', 'carving', [7.75, 1.3, -7.75, yawTo([9, 0, -9], [0, 0, 0])], { size: [0.6, 0.8, 0.05] });
       shrek.idle('fight_idle'); g.music('swashbuckle', { level: 1 });
       await g.cinema(async () => {
-        cam(g, { pos: [0.5, 0.3, 0.6], look: puss.chest, fov: 45, dur: 2, to: { pos: [0.4, 0.3, 0.2] } });
+        cam(g, { pos: [0.5, 0.35, 0.5], look: up(puss.pos, 0.42), fov: 42, dur: 2, to: { pos: [0.4, 0.35, 0.1] } });
         puss.play('windup_heavy', { dur: 1.5, hold: true }); await g.say('hairball.1');
         g.music('none', { fade: 0.05 }); g.sound('record_scratch'); puss.stopMove(); puss.hold(null);
       });
-      cam(g, { pos: [1.3, 0.6, 0.4], look: puss.chest, fov: 40 });
+      cam(g, { pos: [1.1, 0.6, 0.1], look: up(puss.pos, 0.4), fov: 40 });
       // The audience winces along.
       for (let i = 0; i < 3; i++) {
         puss.play('hairball', { dur: 1.6 }); g.sound('hairball', { at: puss, rate: 1 + i * 0.08 });

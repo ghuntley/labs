@@ -53,7 +53,7 @@ export default {
     mushroom: { kind: 'mushroom', pos: [MUSHROOM[0], 0, MUSHROOM[1]], size: [0.3, 0.35, 0.3], state: 0 },
   },
   emitters: [{ fx: 'pollen', pos: [0, 2, 0], size: 20 }],
-  env: { sun: { dir: [-0.7, 0.55, 0.45] }, wind: [0.7, 0, 0.3], reverb: 'outdoor' },
+  env: { sun: { dir: [-0.7, 0.55, 0.45] }, wind: [0.7, 0, 0.3], gaps: 0.5, reverb: 'outdoor' },
   variants: {
     day: {},
     storm: { lighting: 'storm', ambience: 'storm', emitters: [{ fx: 'rain' }], env: { wind: [3, 0, 1.2], ...STORM } },

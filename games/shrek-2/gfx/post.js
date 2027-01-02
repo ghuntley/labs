@@ -182,14 +182,13 @@ export class Post {
     // ---- light in the air
     const VS = q.vol || 1;
     this.vol = P(DEPTH + LAMPS(NL) + `
-      #include <packing>
-      uniform sampler2D tShadow, tShadow2, s2Noise, tSrc; uniform mat4 uShadowM, uShadowM2, uCamW; uniform vec2 uHasShadow;
+      uniform highp sampler2D tShadow, tShadow2, s2Noise, tSrc; uniform mat4 uShadowM, uShadowM2, uCamW; uniform vec2 uHasShadow;
       uniform vec3 uCamP, s2SunDir, uSunL; uniform vec4 uAir, uOcc, uSunS; uniform float s2Time, uDapple, uAsp;
       float lit(vec3 w){
         vec3 s = (uShadowM * vec4(w, 1.)).xyz;
-        if (uHasShadow.x > 0. && s.x > 0. && s.y > 0. && s.x < 1. && s.y < 1. && s.z < 1.) return step(s.z - .0005, unpackRGBAToDepth(texture2D(tShadow, s.xy)));
+        if (uHasShadow.x > 0. && s.x > 0. && s.y > 0. && s.x < 1. && s.y < 1. && s.z < 1.) return step(s.z - .0005, texture2D(tShadow, s.xy).r);
         s = (uShadowM2 * vec4(w, 1.)).xyz;
-        if (uHasShadow.y > 0. && s.x > 0. && s.y > 0. && s.x < 1. && s.y < 1. && s.z < 1.) return step(s.z - .0005, unpackRGBAToDepth(texture2D(tShadow2, s.xy)));
+        if (uHasShadow.y > 0. && s.x > 0. && s.y > 0. && s.x < 1. && s.y < 1. && s.z < 1.) return step(s.z - .0005, texture2D(tShadow2, s.xy).r);
         return 1.;
       }
       void main(){

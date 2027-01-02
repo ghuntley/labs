@@ -1,7 +1,9 @@
 // Staging helpers shared by the act 2 chapters. Pure simulation.
-import { clamp, offset, yawTo, flatDist, mix, lerp } from '../../../core/math.js';
+import { offset, yawTo, flatDist, mix, angle } from '../../../core/math.js';
+import { viewFov } from '../../../core/layout.js';
 import { T } from './tuning.js';
-import { direct, vantage } from './director.js';
+import { direct, vantage, fitting, cover, duo, eyes } from './director.js';
+export { cover };
 import { card } from './ui.js';
 export * from '../../../core/math.js';
 export { T };
@@ -100,6 +102,9 @@ export async function hop(g, a, to, o = {}) {
   if (o.face !== undefined) a.turn(o.face);
 }
 
+// Freeze an actor partway through a move, e.g. holding out a bottle.
+export function strike(a, name, at = 0.5, o = {}) { a.play(name, { hold: true, ...o }); a.move.t = a.move.dur * at; a.move.speed = 0; return a; }
+
 // Layered impact.
 export function bonk(g, at, o = {}) {
   const p = g.locate(at), c = p.actor ? p.actor.chest : p.pos;
@@ -108,23 +113,19 @@ export function bonk(g, at, o = {}) {
 }
 export function poof(g, at, color) { const p = g.locate(at); g.fx('poof', { pos: p.actor ? p.actor.chest : p.pos, color }); g.sound('poof', { pos: p.pos }); }
 export function zap(g, from, to, o = {}) {
-  from.play('cast'); g.sound('wand', { at: from });
-  const tgt = g.locate(to); g.fx(o.fx || 'wand_bolt', { pos: from.at(0.3, from.height * 0.7, 0.5), to: tgt.actor ? tgt.actor.chest : tgt.pos, color: o.color });
-  return g.wait(o.wait ?? 0.45);
+  from.play('cast', { hitAt: 0.2 }); g.sound('wand', { at: from });
+  const tgt = g.locate(to), wait = o.wait ?? 0.45;
+  // Leaves from the tip of the wand.
+  g.fx(o.fx || 'wand_bolt', { actor: from, to: tgt.actor ? tgt.actor.chest : tgt.pos, color: o.color, dur: Math.max(0.25, wait - 0.05) });
+  return g.wait(wait);
 }
 export function cheer(g, n = 100, text) { g.score(n); g.sound('objective'); if (text) g.toast(text); }
 
 // Cutscene that always leaves actors where the next beat expects them.
 export async function cine(g, fn, after) { const r = await g.cinema(fn); after?.(); return r; }
 
-// Camera shot from an offset in a subject's frame.
-export function shotOn(g, a, r, u, f, o = {}) {
-  const look = o.look || (a.chest ? mix(a.chest, a.eye, 0.5) : up(a.pos, 1));
-  const p = a.at(r, u, f), to = o.to ? { pos: a.at(...o.to), look: o.toLook || look } : undefined;
-  return cam(g, { pos: p, look, fov: o.fov || 40, dur: o.dur, to, blend: o.blend, blur: o.blur, track: o.track });
-}
-// Two-shot from the side.
-export { twoShot } from './director.js';
+// Two-shot from the side, leaning toward a's face.
+export const twoShot = (g, a, b, o = {}) => duo(g, a, b, o);
 
 // Fade between stages inside a scene.
 export async function cutTo(g, stage, o = {}) { await g.fadeOut(o.out ?? 0.4); g.ui.overlay = null; await g.stage(stage, o); }
@@ -190,11 +191,27 @@ export const press = (g, label, action = 'use') => g.use(null, label, { action }
 export const vary = g => 0.93 + g.rand() * 0.14;
 
 // Camera cut or move.
-export const cam = (g, o) => g.cam.shot(o);
+export const cam = (g, o) => {
+  if (!o.on) return g.cam.shot(o);
+  const { on, ...rest } = o, list = [].concat(on);
+  if (g.aspect < 1 && list.length > 1 && Array.isArray(rest.pos) && Array.isArray(rest.look)) Object.assign(rest, widen(g, rest, list));
+  return g.cam.shot({ ...rest, fit: fitting(list, list.length > 1 ? 'two' : rest.kind || 'medium') });
+};
+// On tall screens, open the lens until every face of an authored group shot fits.
+function widen(g, o, list) {
+  const fov = o.fov ?? 40, axis = yawTo(o.pos, o.look), k = viewFov(fov, g.aspect) / fov;
+  let half = 0; for (const a of list) { const e = eyes(a); half = Math.max(half, Math.abs(angle(yawTo(o.pos, e) - axis)) + Math.atan(0.25 / Math.max(0.5, flatDist(o.pos, e)))); }
+  const need = (2 * Math.atan(Math.tan(Math.min(half, 1.2)) / g.aspect) * 180) / Math.PI / k;
+  if (need <= fov) return {};
+  const f = Math.min(need, 100 / k, fov * 1.6);
+  return { fov: f, to: o.to?.fov ? { ...o.to, fov: o.to.fov * (f / fov) } : o.to };
+}
 // A cut or move that swings round to a clear view if the asked-for position is blocked.
+// `on` names the actor or actors the shot is composed around, so it settles onto their drawn faces.
 export function view(g, pos, look, o = {}) {
-  const L = g.cam.point(look), p = vantage(g, L, pos, o);
-  return g.cam.shot({ fov: 42, ...o, pos: p, look, to: o.to || (o.dur ? { pos: mix(p, L, o.push ?? 0.08) } : undefined) });
+  const { on, ...rest } = o, L = g.cam.point(look), list = on ? [].concat(on) : null;
+  const p = vantage(g, L, pos, list ? { skip: list, ...rest } : rest);
+  return g.cam.shot({ fov: 42, ...rest, fit: list ? fitting(list, list.length > 1 ? 'two' : rest.kind || 'medium') : rest.fit, pos: p, look, to: o.to || (o.dur ? { pos: mix(p, L, o.push ?? 0.08) } : undefined) });
 }
 
 // Wraps a chapter so every scene gets the same direction.

@@ -67,4 +67,6 @@ test('framed shots find a clear view and follow a walking subject', async () => 
   assert.ok(t > 0.95 || Math.hypot(b.pos[0] - c[0] - dx * t, b.pos[2] - c[2] - dz * t) > 0.3, 'bystander is out of the way');
   b.remove(); a.walk([0, 0, 4]); g.cam.frame(a, 'close'); await g.advance(60); assert.ok(seen());
   a.halt(); a.turn(Math.PI); g.cam.frame(a, 'close'); assert.ok(g.cam.pos[2] < a.pos[2], 'framed from where the subject is turning');
+  a.place([0, 0, 0, 0]); const o = g.spawn('guard', [0, 0, 2, Math.PI]);
+  for (const side of [1, -1]) { g.cam.director = null; g.cam.frame(a, 'two', { from: o, side, angle: 0.5 }); assert.ok(g.cam.pos[2] > 1.5, 'two-shots lean toward the speaker'); }
 });

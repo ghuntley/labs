@@ -27,7 +27,7 @@ export default {
     intercom: { kind: 'intercom', pos: [0.8, 0.9, -1.8], yaw: 2.6, size: [0.3, 0.4, 0.3], state: 0 },
   },
   emitters: [{ fx: 'dust_motes', pos: [0, 2, 0], size: 6 }],
-  env: { interior: true, reverb: 'cottage', hdri: 'room', sun: { dir: [-0.4, 0.8, 0.5], color: '#fff0f0', intensity: 1.6, shadow: 0.5 }, ambient: { color: '#d8d0e8', intensity: 0.65, ground: '#806878' }, fog: { color: '#504858', density: 0.004 }, rim: { color: '#ffd8f0', intensity: 0.4 }, vol: 0.2 },
+  env: { interior: true, reverb: 'cottage', hdri: 'room', sun: { dir: [-0.4, 0.8, 0.5], color: '#fff0f0', intensity: 1.4, shadow: 0.6 }, ambient: { color: '#d8d0e8', intensity: 0.42, ground: '#806878' }, grade: { target: 60 }, fog: { color: '#504858', density: 0.004 }, rim: { color: '#ffd8f0', intensity: 0.4 }, vol: 0.2 },
   assets: ['assets/potion/reception.glb'],
   view: () => import('../view/reception.js'),
 };
