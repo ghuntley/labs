@@ -8,7 +8,7 @@ export const TUNE = {
     hitStop: true, shake: true, hitFlash: true, magnetism: true, aimAssist: true, autoTarget: true,
     firstShotMiss: true, lastSliver: true, offscreenMercy: true, adaptive: true, finisherCam: true,
     killSlowmo: true, speedFov: true, autoVault: true, coyote: true, barks: true, hints: true, drops: true,
-    ragdoll: true, blood: true, musicIntensity: true, checkpoints: true, autoCounter: true, paired: true, ring: true, cover: true, pacing: true, camRoom: true,
+    ragdoll: true, blood: true, musicIntensity: true, checkpoints: true, autoCounter: true, paired: true, ring: true, cover: true, pacing: true, camRoom: true, hurdle: true,
   },
 
   // Player-facing options. The shell may write these.
@@ -48,6 +48,8 @@ export const TUNE = {
     reachM: 1.05, hitSlackM: 0.75, hitArcRad: 1.2, magnetConeRad: 1.05,
     flowM: 7.5, flowMinM: 2.6, flowMps: 15, flowMaxSec: 0.42, gapCloseM: 11, gapCloseMps: 20,
     duelMagnetM: 2.6, whiffStepM: 0.35,
+    // striking at someone behind low cover vaults over it
+    hurdleMinM: 1.6, hurdleMaxM: 6, hurdleSec: 0.4, hurdleSecPerM: 0.04,
     lightContactSec: 0.1, heavyContactSec: 0.2, maxClipSpeed: 2.2, minClipSpeed: 0.7,
     cancelAfterSec: 0.1, recoverFrac: 0.72, chainHoldSec: 0.32,
     knockDecayK: 9, knockFastMps: 6, knockFastDecayK: 3.2, launchMps: 4.4, juggleGravityMul: 0.36, jugglePopMps: 2.3, juggleMaxHits: 6,

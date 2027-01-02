@@ -163,7 +163,7 @@ Against an armed hero, gunners open fire sooner, strafe and lead their shots (`T
 `await g.combat.absorb(target)` plays the dive into an Agent.
 
 ## Sets
-Collider `tag`: `cover`, `vault`, `climb`, `wallrun`, `novault`, `nowallrun`, `nocover`. Ordinary waist-high geometry is vaultable and used as cover.
+Collider `tag`: `cover`, `vault`, `climb`, `wallrun`, `novault`, `nowallrun`, `nocover`. Ordinary waist-high geometry is vaultable and used as cover. A strike at a foe just behind such cover vaults over it first.
 Anchors named `leap*` attract superhuman leaps. Props with `breakable: true, hp` take damage (solid or not); `explosive: true | {radius, dmg}` blows up.
 
 ## HUD
@@ -213,4 +213,4 @@ Live duels rely on these, which stay stable: events `counter`, `perfectDodge` an
 
 ## Tests
 `node --test tests/the-matrix/combat/*.test.mjs`. Stills: `node tests/the-matrix/combat/capture.mjs [scene|mode:beat:t1:t2] [--size 390x844] [--touch 1]`; the `frame` scene checks framing and cue placement. Real input through both modes on desktop, phone, tablet, WebKit when installed, and a mocked gamepad: `node tests/the-matrix/combat/browser.mjs [--only desk|touch|tablet|webkit|pad]`.
-Balance with simulated players (`novice average cautious aggressive guns melee expert`, and `touch touchNovice touchCover` limited to on-screen buttons): `node tests/the-matrix/combat/balance.mjs [ladder|survival|siege|duels|story[:act]|ch:<id>[:beat]] --who novice,average --diff 1,2 --seeds 6 [--aspect 0.46]`. In story runs the autopilot walks between fights and the simulated player fights without protection.
+Balance with simulated players (`novice average cautious aggressive guns melee expert`, and `touch touchNovice touchCover` limited to on-screen buttons): `node tests/the-matrix/combat/balance.mjs [ladder|survival|siege|duels|story[:act]|ch:<id>[:beat]] --who novice,average --diff 1,2 --seeds 6 [--aspect 0.46]`. In story runs the autopilot walks between fights and the simulated player fights without protection. `idle` stands still to show how hard a fight presses.

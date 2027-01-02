@@ -256,6 +256,7 @@ function chooseTarget(c, a) {
     let best = null, bs = Infinity;
     for (const e of list) {
       if (e.f?.arch?.role === 'chaser' && !isGun(a.weapon)) continue;
+      if (e.f?.state === 'held' && e.f.heldBy?.f?.hero) continue;
       let s = dist2(a.pos, e.pos) + (p ? Math.max(0, dist2(p.pos, e.pos) - AI.allyLeashM) * 2 : 0);
       if (e === mine) s += 8; if (e === f.target) s -= 3; if (e.f?.claimedBy && e.f.claimedBy !== a && live(e.f.claimedBy)) s += 6;
       if (e.hp <= Math.max(e.hpFloor, e.maxHp * AI.allyLeaveHpFrac) + 0.5 && !c.enc?.spec.alliesKill) s += 10;
