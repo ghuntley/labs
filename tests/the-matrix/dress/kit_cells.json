@@ -1,0 +1,311 @@
+{
+"grid": 8,
+"gutter": 0.0625,
+"surf": 24,
+"cells": [
+{
+"i": 0,
+"name": "plain",
+"size": 0.5,
+"lib": "plastic"
+},
+{
+"i": 1,
+"name": "paint",
+"size": 0.8,
+"lib": "metal_painted"
+},
+{
+"i": 2,
+"name": "steel",
+"size": 0.8,
+"lib": "metal_dark"
+},
+{
+"i": 3,
+"name": "brushed",
+"size": 0.5,
+"lib": "metal_brushed"
+},
+{
+"i": 4,
+"name": "rust",
+"size": 0.6,
+"lib": "metal_rust"
+},
+{
+"i": 5,
+"name": "galv",
+"size": 0.6,
+"lib": "metal_brushed"
+},
+{
+"i": 6,
+"name": "card",
+"size": 0.5,
+"lib": "cardboard"
+},
+{
+"i": 7,
+"name": "wood",
+"size": 0.9,
+"lib": "wood_worn"
+},
+{
+"i": 8,
+"name": "ply",
+"size": 0.8,
+"lib": "wood_light"
+},
+{
+"i": 9,
+"name": "veneer",
+"size": 0.6,
+"lib": "wood_dark"
+},
+{
+"i": 10,
+"name": "concrete",
+"size": 0.8,
+"lib": "concrete_rough"
+},
+{
+"i": 11,
+"name": "plaster",
+"size": 0.8,
+"lib": "plaster_dirty"
+},
+{
+"i": 12,
+"name": "fabric",
+"size": 0.25,
+"lib": "fabric"
+},
+{
+"i": 13,
+"name": "leather",
+"size": 0.3,
+"lib": "leather_black"
+},
+{
+"i": 14,
+"name": "film",
+"size": 0.5,
+"lib": "plastic"
+},
+{
+"i": 15,
+"name": "paper",
+"size": 0.3,
+"lib": "cardboard"
+},
+{
+"i": 16,
+"name": "clay",
+"size": 0.3,
+"lib": "concrete"
+},
+{
+"i": 17,
+"name": "rubber",
+"size": 0.3,
+"lib": "rubber"
+},
+{
+"i": 18,
+"name": "ribs",
+"size": 0.4,
+"lib": "corrugated"
+},
+{
+"i": 19,
+"name": "mesh",
+"size": 0.25,
+"lib": "metal_grate"
+},
+{
+"i": 20,
+"name": "tread",
+"size": 0.5,
+"lib": "metal_diamond"
+},
+{
+"i": 21,
+"name": "worn",
+"size": 0.8,
+"lib": "metal_painted"
+},
+{
+"i": 22,
+"name": "leafy",
+"size": 0.5,
+"lib": "foliage"
+},
+{
+"i": 23,
+"name": "dirt",
+"size": 0.6,
+"lib": "dirt"
+},
+{
+"i": 24,
+"name": "news1"
+},
+{
+"i": 25,
+"name": "news2"
+},
+{
+"i": 26,
+"name": "doc"
+},
+{
+"i": 27,
+"name": "note"
+},
+{
+"i": 28,
+"name": "magazine"
+},
+{
+"i": 29,
+"name": "can1"
+},
+{
+"i": 30,
+"name": "can2"
+},
+{
+"i": 31,
+"name": "can3"
+},
+{
+"i": 32,
+"name": "can4"
+},
+{
+"i": 33,
+"name": "waterlabel"
+},
+{
+"i": 34,
+"name": "bottlelabel"
+},
+{
+"i": 35,
+"name": "tinlabel"
+},
+{
+"i": 36,
+"name": "cup"
+},
+{
+"i": 37,
+"name": "cup2"
+},
+{
+"i": 38,
+"name": "canlid"
+},
+{
+"i": 39,
+"name": "takeaway"
+},
+{
+"i": 40,
+"name": "pizza"
+},
+{
+"i": 41,
+"name": "chips"
+},
+{
+"i": 42,
+"name": "cereal"
+},
+{
+"i": 43,
+"name": "box1"
+},
+{
+"i": 44,
+"name": "box2"
+},
+{
+"i": 45,
+"name": "box3"
+},
+{
+"i": 46,
+"name": "spines"
+},
+{
+"i": 47,
+"name": "pages"
+},
+{
+"i": 48,
+"name": "keyboard"
+},
+{
+"i": 49,
+"name": "pcb"
+},
+{
+"i": 50,
+"name": "floppy"
+},
+{
+"i": 51,
+"name": "screen"
+},
+{
+"i": 52,
+"name": "elecdoor"
+},
+{
+"i": 53,
+"name": "greeble"
+},
+{
+"i": 54,
+"name": "rack"
+},
+{
+"i": 55,
+"name": "gauges"
+},
+{
+"i": 56,
+"name": "acfan"
+},
+{
+"i": 57,
+"name": "louvre"
+},
+{
+"i": 58,
+"name": "hazard"
+},
+{
+"i": 59,
+"name": "mil"
+},
+{
+"i": 60,
+"name": "warn"
+},
+{
+"i": 61,
+"name": "crate"
+},
+{
+"i": 62,
+"name": "leaf"
+},
+{
+"i": 63,
+"name": "picture"
+}
+]
+}
