@@ -200,7 +200,10 @@ if (ppKind == 1.0) {
     float gm = (1.0 - smoothstep(ppGap.w * 0.8, ppGap.w * 1.1, abs(gq.x))) * (1.0 - smoothstep(ppGapH * 0.8, ppGapH * 1.1, abs(gq.y))) * step(0.0, gq.z);
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.008, 0.008), gm * vPpM.z);
   }
-  ppDirect = 0.4 + ppAO * 0.8; ppSpecK = 0.6 * ppAO; totalEmissiveRadiance += diffuseColor.rgb * 0.12 * ppAO;
+  // teeth sit in the shade of the lips
+  float enamel = smoothstep(0.45, 0.75, diffuseColor.g / max(diffuseColor.r, 0.001));
+  diffuseColor.rgb *= mix(vec3(0.85), vec3(0.66, 0.62, 0.56), enamel);
+  ppDirect = 0.3 + ppAO * 0.7; ppSpecK = 0.45 * ppAO; totalEmissiveRadiance += diffuseColor.rgb * 0.07 * ppAO;
 } else if (ppKind == 3.0) { ppMetal = 1.0; ppRough = max(ppRough, 0.22); }
 else if (ppKind == 2.0) {
   ppSpecK = 0.9;

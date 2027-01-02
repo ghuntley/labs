@@ -50,9 +50,34 @@ const FALLBACK = { mm: ['press', 0.8], browUpL: ['browUp', 0.5], stretch: ['ee',
 // Mouth shape for a letter.
 const VIS = {};
 for (const [v, l] of [['aa', 'ah'], ['ee', 'eiy'], ['oo', 'ouwq'], ['mm', 'mbp'], ['ff', 'fv'], ['dd', 'tdnlkgcjxzsr'], ['rest', ' ,.!?;:-—…']]) for (const c of l) VIS[c] = v;
-const MOUTH = { // open, oo, ee, mm
-  aa: [0.95, 0, 0.15, 0], ee: [0.35, 0, 1, 0], oo: [0.2, 1.1, 0, 0], mm: [0, 0, 0, 1], ff: [0.08, 0, 0.3, 0.6], dd: [0.4, 0.1, 0.5, 0], rest: [0, 0, 0, 0],
+// How far the lips part in each shape, as a share of FEEL.mouthOpenM, split over open, oo and ee; then mm.
+const MOUTH = {
+  aa: [0.85, 0, 0.15, 0], ee: [0.1, 0, 0.5, 0], oo: [0.05, 0.75, 0, 0], mm: [0, 0, 0, 1], ff: [0.05, 0, 0.15, 0.6], dd: [0.25, 0.05, 0.25, 0], rest: [0, 0, 0, 0],
 };
+const JAW = ['open', 'oo', 'ee', 'sneer'];
+const JAWI = JAW.map(s => S[s]);
+const TYPICAL = { open: 0.016, oo: 0.012, ee: 0.0095, sneer: 0.004 }; // metres the lips part per unit weight on an average head
+
+// Measures that on one head. K: material bytes (skin is 1), sh: { si, base, list }, fit: the head's measurements.
+export function measureMouth(K, sh, fit) {
+  const out = { ...TYPICAL }, jaw = sh?.list.find(s => s.name === 'open');
+  if (!jaw || !fit?.mouth) return out;
+  const k = fit.k || 1, [, my, mz] = fit.mouth, { si, base, list } = sh, n = si.length;
+  const dy = s => { const d = new Float32Array(n); for (let i = 0; i < s.idx.length; i++) d[s.idx[i]] = s.d[i * 3 + 1]; return d; };
+  const d0 = dy(jaw), near = []; let low = 0;
+  for (let i = 0; i < n; i++) {
+    if ((K[si[i] * 4] & 15) !== 1 || Math.abs(base[i * 3]) > 0.012 * k || Math.abs(base[i * 3 + 1] - my) > 0.014 * k || base[i * 3 + 2] - mz < -0.012 * k) continue;
+    near.push(i); low = Math.min(low, d0[i]);
+  }
+  if (low > -0.002 * k) return out;
+  // the lower lip is whatever follows the jaw
+  const up = [], dn = [];
+  for (const i of near) { const y = base[i * 3 + 1] - my; if (d0[i] < low * 0.5) { if (y > -0.012 * k) dn.push(i); } else if (d0[i] > low * 0.15 && y < 0.012 * k) up.push(i); }
+  if (up.length < 2 || dn.length < 2) return out;
+  const mean = (d, L) => L.reduce((a, i) => a + d[i], 0) / L.length;
+  for (const s of list) if (JAW.includes(s.name)) { const d = s === jaw ? d0 : dy(s); out[s.name] = Math.max(TYPICAL[s.name] * 0.4, (mean(d, up) - mean(d, dn)) / k); }
+  return out;
+}
 
 // A track of mouth shapes spread over the spoken length of a line.
 export function lipTrack(text) {
@@ -86,9 +111,14 @@ export class Face {
     this.r = rng(seed); this.rest = rest; this.m = [0, 0, 0, 0];
     this.blinkT = 1 + this.r() * 3; this.blink = -1; this.dartT = 0.5; this.dx = this.dy = this.tx = this.ty = 0;
     this.track = null; this.line = null; this.energy = 0; this.t = this.r() * 10; this.have = null; this.snap = true;
+    this.gape = TYPICAL; this.even = JAW.map(() => 1); this.tgt = [0, 0, 0, 0];
   }
-  // Which shapes this head carries.
-  bind(names) { this.have = new Set(names); this.snap = true; }
+  // Which shapes this head carries and how far they part its lips.
+  bind(names, gape) {
+    this.have = new Set(names); this.snap = true; this.gape = gape || TYPICAL;
+    // wide-jawed heads are reined in; narrow ones are left nearly as built
+    this.even = JAW.map(s => clamp((TYPICAL[s] / this.gape[s]) ** 0.7, 0.65, 1.15));
+  }
 
   // o: { face, w, extra, extraW, mouth, line, yaw, pitch (eye direction relative to the head) }
   update(dt, face, w, extra, extraW, mouth, line, pitch) {
@@ -126,20 +156,23 @@ export class Face {
         }
         amp *= (LOUD[line.mood] || 1) * (0.85 + 0.1 * (line.power || 2));
       }
-      const M = MOUTH[vis], k = amp * FEEL.mouthGain;
-      m0 = M[0] * k; m1 = M[1] * Math.min(1, k * 1.3); m2 = M[2] * Math.min(1, k * 1.3); m3 = M[3];
+      const M = MOUTH[vis], G = this.gape;
+      // a soft ceiling keeps shouting from turning into a yawn
+      const k = (amp <= 0.8 ? amp : 0.8 + 0.45 * (1 - Math.exp((0.8 - amp) / 0.45))) * FEEL.mouthOpenM;
+      m0 = Math.min(1, (M[0] * k) / G.open); m1 = Math.min(0.9, (M[1] * k) / G.oo); m2 = Math.min(0.9, (M[2] * k) / G.ee); m3 = M[3];
       talk = 1;
     } else this.line = null;
-    const tgt = [m0, m1, m2, m3];
+    const tgt = this.tgt; tgt[0] = m0; tgt[1] = m1; tgt[2] = m2; tgt[3] = m3;
     for (let i = 0; i < 4; i++) this.m[i] = this.snap ? tgt[i] : damp(this.m[i], tgt[i], tgt[i] > this.m[i] ? FEEL.mouthOpenPerSec : FEEL.mouthClosePerSec, dt);
     this.energy = damp(this.energy, talk ? clamp(mouth || 0, 0, 1) : 0, 6, dt);
     if (talk) { // let the mouth speak through the expression
-      g[S.open] *= 0.35; g[S.press] *= 0.2; g[S.ee] *= 0.5; g[S.oo] *= 0.3; g[S.stretch] *= 0.6; g[S.pucker] = 0;
+      g[S.open] *= 0.2; g[S.press] *= 0.2; g[S.ee] *= 0.3; g[S.oo] *= 0.2; g[S.sneer] *= 0.5; g[S.stretch] *= 0.5; g[S.pucker] = 0;
       g[S.browUp] += this.energy * 0.3 * (0.5 + 0.5 * Math.sin(this.t * 2.3));
     }
     const rate = this.snap ? 1 : 1 - Math.exp(-FEEL.facePerSec * dt);
     for (let i = 0; i < NS; i++) cur[i] += (g[i] - cur[i]) * rate;
     out.set(cur);
+    for (let i = 0; i < 4; i++) out[JAWI[i]] *= this.even[i];
     out[S.open] += this.m[0]; out[S.oo] += this.m[1]; out[S.ee] += this.m[2]; out[S.mm] += this.m[3];
 
     // blinks and darts

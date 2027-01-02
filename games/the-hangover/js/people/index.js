@@ -5,7 +5,7 @@ import { unpack } from './pack.js';
 import { B, NB, NT, SIDE, BONES, Frame, clamp, damp, hash, rng, qrot, qmul, qbasis, qeuler, qinvmul } from './rig.js';
 import { Library } from './motion.js';
 import { Animator } from './anim.js';
-import { Face, S as SH, SHAPES, EXPR } from './face.js';
+import { Face, S as SH, SHAPES, EXPR, measureMouth } from './face.js';
 import { holdOf } from './acting.js';
 import { decodeMesh, geometry, setLevel, cheapShadow, morph, skeleton, skinned, shrink } from './model.js';
 import { makeShading, figureUniforms, hairDepth } from './shade.js';
@@ -142,7 +142,7 @@ export async function createPeople(R) {
       for (const m of H.meshes) {
         const s = add(H, m);
         if (m.alpha) { this.hairMesh = s; s.customDepthMaterial = hairDepth(H.hair || hairTex); if (H.pk.groom) cheapShadow(s, m); if (FEEL.softHairM[level()] > 0) { const sm = skinned(s.geometry, shading.hairSoft(H.hair || hairTex, U), skel); sm.castShadow = false; sm.renderOrder = 2; sm.userData.soft = true; this.group.add(sm); this.meshes.push(sm); this.soft = sm; } }
-        else { this.headMesh = s; this.face.bind(m.shapes ? m.shapes.list.map(x => x.name) : []); }
+        else { this.headMesh = s; this.face.bind(m.shapes ? m.shapes.list.map(x => x.name) : [], (m.gape ||= measureMouth(m.attrs.ppM.array, m.shapes, fit))); }
       }
       this.lod = 0; this.groomed = !!H.pk.groom; U.ppCut.value.set(0.42, this.groomed ? 1 : 0, 0, 0);
       // sockets ride the bones

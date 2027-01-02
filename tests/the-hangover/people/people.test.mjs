@@ -133,9 +133,9 @@ test('faces speak, blink and emote', () => {
   assert.ok(blinked > 0.7);
   const line = { text: 'Where is the car?', t: 0.3, sec: 1.5, viseme: 'aa', mood: 'neutral', power: 2 };
   for (let i = 0; i < 10; i++) f.update(1 / 30, 'neutral', 1, null, 0, 0.8, line, 0);
-  assert.ok(f.w[open] > 0.4);
+  assert.ok(f.w[open] > 0.25 && f.w[open] < 0.6);
   line.viseme = 'oo'; for (let i = 0; i < 15; i++) f.update(1 / 30, 'neutral', 1, null, 0, 0.8, line, 0);
-  assert.ok(f.w[SHAPES.indexOf('oo')] > 0.4);
+  assert.ok(f.w[SHAPES.indexOf('oo')] > 0.25);
   assert.ok(lipTrack('mama mia').list.some(v => v.v === 'mm'));
   assert.equal(NT, 22);
 });
@@ -190,4 +190,23 @@ test('crowds: loose extras stroll inside their area', async () => {
   const S = new Throng(30, { kind: 'street', area: [15, -220, 20, 220], seed: 2 });
   for (let i = 0; i < 200; i++) S.update(0.05, () => 1.3, 100 + i * 0.5);
   assert.ok(S.list.every(e => Math.abs(e.pos[2] - 200) < FEEL.crowdWrapM + 5 && e.pos[0] > 13 && e.pos[0] < 22));
+});
+
+test('every head speaks with the same restraint', async () => {
+  const { decodeMesh } = await import('../../../games/the-hangover/js/people/model.js');
+  const { measureMouth } = await import('../../../games/the-hangover/js/people/face.js');
+  const heads = [...new Set(entries.flatMap(e => [].concat(e.h)))];
+  for (const h of heads) {
+    const pk = read(`h/${h}.bin`), m = decodeMesh(pk, pk.mesh.find(x => x && !x.alpha));
+    const gape = measureMouth(m.attrs.ppM.array, m.shapes, pk.fit);
+    assert.ok(gape.open !== 0.016 && gape.open > 0.005 && gape.open < 0.04, `${h}: mouth opens ${gape.open}`);
+    const f = new Face(1); f.bind(m.shapes.list.map(s => s.name), gape);
+    const parted = (viseme, mood, face) => {
+      f.snap = true; const w = f.update(1 / 30, face, 1, null, 0, 1, { text: 'ha', t: 0.5, sec: 2, viseme, mood, power: 3 }, 0);
+      return ['open', 'oo', 'ee', 'sneer'].reduce((s, n) => s + w[SHAPES.indexOf(n)] * gape[n], 0);
+    };
+    const aa = parted('aa', 'neutral', 'neutral');
+    assert.ok(aa > FEEL.mouthOpenM * 0.6 && aa < FEEL.mouthOpenM * 1.3, `${h}: aa ${aa}`);
+    for (const v of ['aa', 'oo', 'ee']) assert.ok(parted(v, 'shouting', 'shocked') < 0.02, `${h}: shouted ${v}`);
+  }
 });

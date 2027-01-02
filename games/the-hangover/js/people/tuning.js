@@ -51,7 +51,7 @@ export const FEEL = {
   facePerSec: 9,
   mouthOpenPerSec: 32,
   mouthClosePerSec: 22,
-  mouthGain: 0.8,
+  mouthOpenM: 0.0095,      // how far the lips part on a full 'aa'
 
   // feet and reach
   footMaxStepM: 0.35,
