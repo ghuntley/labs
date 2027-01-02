@@ -23,6 +23,9 @@ HDRIS = {
     'sunset': 'belfast_sunset_puresky', 'golden': 'evening_road_01_puresky', 'dawn': 'qwantani_dawn_puresky',
     'dusk': 'qwantani_dusk_2_puresky', 'clear': 'autumn_field_puresky',
     'night': 'kloppenheim_02_puresky',
+    # clearer Californian skies
+    'sunny': 'qwantani_afternoon_puresky', 'smog': 'kloofendal_28d_misty_puresky', 'amber': 'qwantani_late_afternoon_puresky',
+    'sundown': 'qwantani_sunset_puresky', 'afterglow': 'qwantani_dusk_1_puresky', 'early': 'qwantani_morning_puresky',
     'room': 'lythwood_lounge', 'chapel': 'afrikaans_church_interior',
 }
 MODELS = {

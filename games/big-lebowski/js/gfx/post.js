@@ -145,7 +145,7 @@ void main(){
 }`;
 
 const COMP = HEAD + COC + LIT + `uniform sampler2D tRays, tBloom, tDof; uniform float uBloom, uExp, uSat, uCon, uTime, uFade, uFlash, uVig, uGrain, uMem, uHurt, uBars;
-uniform vec3 uTint, uRayCol, uFlashCol, uFadeCol;
+uniform vec3 uTint, uRayCol, uFlashCol, uFadeCol, uShade, uHigh;
 // Stephen Hill's fit of the ACES reference rendering and output transforms
 vec3 aces(vec3 x){
   const mat3 I = mat3(0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777);
@@ -167,6 +167,7 @@ void main(){
   c = mix(c, c * vec3(1.08, 1.0, 0.86) + vec3(0.02, 0.012, 0.0), uMem * 0.6);
   c = pow(max(c, 0.0), vec3(1.0 / 2.2));
   c = clamp((c - 0.5) * uCon + 0.5, 0.0, 1.0);
+  { float t = dot(c, vec3(0.3, 0.59, 0.11)); c = clamp(c + uShade * (1.0 - t) * (1.0 - t) * smoothstep(0.0, 0.12, t) + uHigh * t * t, 0.0, 1.0); } // split toning
   vec2 q = uv - 0.5; float v = dot(q, q);
   c *= 1.0 - v * (uVig + uMem * 0.8);
   c = mix(c, vec3(0.35, 0.02, 0.02), clamp(uHurt * smoothstep(0.08, 0.5, v), 0.0, 0.8));
@@ -216,7 +217,7 @@ export class Post {
     this.up = mk(UP, { tCol: V(null), uPx: V(new THREE.Vector2()), uK: V(1) }, { blending: THREE.AdditiveBlending, transparent: true });
     this.u = { ...this.base, tAO: V(null), tRays: V(null), tBloom: V(null), tVolL: V(null), tDof: V(null), uAO: V(0.8), uBloom: V(0.12), uExp: V(1), uSat: V(1), uCon: V(1.05), uTime: V(0), uFade: V(0), uFlash: V(0),
       uVig: V(0.7), uGrain: V(0.018), uMem: V(0), uFocus: V(3), uDof: V(0), uDead: V(0), uNearDof: V(1), uHurt: V(0), uBars: V(0), uVol: V(0), uHaze: V(0), uHazeCol: V(new THREE.Color()), uTint: V(new THREE.Color(1, 1, 1)), uRayCol: V(new THREE.Color(0, 0, 0)),
-      uFlashCol: V(new THREE.Color(1, 1, 1)), uFadeCol: V(new THREE.Color(0, 0, 0)) };
+      uShade: V(new THREE.Vector3()), uHigh: V(new THREE.Vector3()), uFlashCol: V(new THREE.Color(1, 1, 1)), uFadeCol: V(new THREE.Color(0, 0, 0)) };
     this.dofPre = mk(DOFPRE, this.u);
     this.dof = mk(dof(q.dof || 12), { tCol: V(null), uPx: V(new THREE.Vector2()), uMax: V(8) });
     this.comp = mk(COMP, this.u);

@@ -5,13 +5,14 @@ import numpy as np
 from kit import nrm, V, gridtri
 
 CELLS = ['crack', 'crack2', 'damp', 'drip', 'moss', 'soot', 'leaves', 'oil', 'grate', 'manhole', 'peel', 'scuff', 'notice', 'poster', 'repair', 'mud']
-MASONRY = {'ashlar', 'rubble', 'oldstone', 'drystone', 'mossstone', 'brick', 'stone'}
-PLASTER = {'plaster', 'decay'}
-HARD = {'paving', 'flag', 'slab', 'cobble', 'asphalt', 'road', 'checker'}
-TARMAC = {'asphalt', 'road'}
-BOARDS = {'boards', 'parquet', 'planks'}
+MASONRY = {'ashlar', 'rubble', 'oldstone', 'drystone', 'mossstone', 'brick', 'stone', 'concrete', 'cinder', 'warehouse'}
+PLASTER = {'plaster', 'decay', 'stucco'}
+HARD = {'paving', 'flag', 'slab', 'cobble', 'asphalt', 'road', 'checker', 'tarmac', 'sidewalk', 'concrete', 'cement', 'terracotta', 'lino', 'terrazzo'}
+TARMAC = {'asphalt', 'road', 'tarmac'}
+BOARDS = {'boards', 'parquet', 'planks', 'hardwood'}
+DIRT = {'path', 'mud', 'gravel', 'soil', 'chaparral'}
 # how neglected each place is
-CLUTTER = ['pebble', 'twig', 'leaf', 'scrap', 'clod', 'weed', 'chip', 'book']
+CLUTTER = ['pebble', 'twig', 'leaf', 'scrap', 'clod', 'weed', 'chip', 'book', 'can', 'cup', 'frond', 'butt']
 
 
 def hint(m, kind, x, y, z, w, h):
@@ -31,7 +32,7 @@ class Dresser:
             nonlocal off
             s.names.append(name); vs.append(v); ts.append(t + off); mats.append(np.full(len(t), len(s.names) - 1)); off += len(v)
         for name, (v, n, uv, c, t) in st.arrays().items():
-            if name not in ('leaf', 'glow', 'clear'): add(name, v, t)
+            if name not in ('leaf', 'glow', 'clear', 'chainlink', 'neon', 'dimglow'): add(name, v, t)
         for name, (v, n, uv, c, t) in extra: add('prop', v, t)
         s.bvh = BVHTree.FromPolygons(np.concatenate(vs).tolist(), np.concatenate(ts).tolist(), all_triangles=True) if vs else None
         s.mats = np.concatenate(mats) if mats else None
@@ -140,7 +141,7 @@ class Dresser:
                 elif m in MASONRY:
                     kind = r.choice(['damp', 'drip', 'crack2'] + (['moss'] if k > .5 and y < 1 else []))
                     sz = r.uniform(1, 2); ok = s.wall(kind, p, n, sz, sz * 1.3, .4 + .4 * k, MASONRY, 1.5)
-                elif m in ('wood', 'panel', 'paint') and y < 1.2: ok = s.wall('scuff', p, n, .7, .5, .5, {m}, 1.5)
+                elif m in ('wood', 'panel', 'paint', 'panelling', 'tile') and y < 1.2: ok = s.wall('scuff', p, n, .7, .5, .5, {m}, 1.5)
                 else: ok = False
             elif roll < .75 and k > .3:
                 hit = s.cast((x, 1.5, z), (0, 1, 0), 8)
@@ -168,15 +169,15 @@ class Dresser:
             p = hit[0] - d * r.uniform(.12, .5)
             g = s.ground(p[0], p[2], .6)
             if not g or g[1] == 'prop' or g[0] > .3 or s.near_anchor(p[0], p[2], .7): continue
-            if hit[2] in MASONRY or g[1] in ('flag', 'slab'): kinds = ['chip', 'chip', 'leaf', 'scrap'] if k > .5 else ['chip', 'scrap']
-            else: kinds = ['scrap', 'scrap', 'book'] + (['chip', 'leaf'] if k > .7 else [])
+            if hit[2] in MASONRY or g[1] in ('flag', 'slab', 'cement'): kinds = ['chip', 'chip', 'scrap', 'can', 'cup'] if k > .5 else ['chip', 'scrap']
+            else: kinds = ['scrap', 'scrap', 'book'] + (['can', 'cup', 'chip'] if k > .55 else [])
             kind = r.choice(kinds)
             for _ in range(r.randint(1, 3) if kind in ('chip', 'leaf') else 1):
                 s.bit(kind, p[0] + r.uniform(-.1, .1), g[0], p[2] + r.uniform(-.1, .1), r.uniform(.7, 1.2)); got += 1
 
     def outside(s):
         st, r, k = s.st, s.r, s.k; x0, z0, x1, z1 = st.meta['bounds']
-        town = st.layers[0] == 'asphalt'
+        town = st.layers[0] in TARMAC or st.layers[0] in ('concrete', 'sidewalk') or 'street' in st.meta or bool(st.meta.get('town'))
         # places people pass: along paths and around anchors
         seeds = [(a[0], a[2]) for a in st.anchors.values()]
         for P in st.paths.values():
@@ -186,7 +187,7 @@ class Dresser:
         seeds = [q for q in seeds if x0 - 5 < q[0] < x1 + 5 and z0 - 5 < q[1] < z1 + 5] or [((x0 + x1) / 2, (z0 + z1) / 2)]
         def spot(rad):
             x, z = r.choice(seeds); a = r.uniform(0, 6.28); d = rad * math.sqrt(r.random()); return x + math.cos(a) * d, z + math.sin(a) * d
-        road = bool(st.meta.get('roadw'))
+        road = bool(st.meta.get('roadw')) and not st.meta.get('street')  # a long open road, as opposed to a city street
         # walls
         got = 0
         for _ in range(0 if road else 900):
@@ -198,10 +199,10 @@ class Dresser:
             if not hit or abs(hit[1][1]) > .2: continue
             p, n, m, _ = hit; low = y - g[0] < 1
             if m in MASONRY:
-                kind = r.choice(['moss', 'moss', 'damp'] if low else ['damp', 'crack', 'drip', 'crack2'] + (['notice', 'poster'] if town and y - g[0] < 2.5 else []))
+                kind = r.choice(['moss', 'damp', 'mud'] if low else ['damp', 'crack', 'drip', 'crack2'] + (['notice', 'poster'] if town and y - g[0] < 2.5 else []))
                 on = MASONRY
             elif m in PLASTER:
-                kind = r.choice(['damp', 'moss'] if low else ['crack', 'crack2', 'peel', 'drip', 'damp'] + (['notice', 'poster'] if (town) and y - g[0] < 2.5 else []))
+                kind = r.choice(['damp', 'moss', 'mud'] if low else ['crack', 'crack2', 'crack', 'drip', 'damp'] + (['peel'] if k > .6 else []) + (['notice', 'poster'] if (town) and y - g[0] < 2.5 else []))
                 on = PLASTER
             elif m in ('planks', 'siding', 'blackwood', 'paint') and 1 < y - g[0] < 2.2 and r.random() < .3: kind, on = 'notice', {m}
             else: continue
@@ -214,27 +215,28 @@ class Dresser:
         got = 0
         for _ in range(1500):
             if got > (160 if road else 90): break
-            x, z = spot(4 if road else 9); g = s.ground(x, z)
+            x, z = spot(4 if road else 10); g = s.ground(x, z)
             if not g: continue
             m = g[1]
             if m in TARMAC:
-                kind = r.choice(['crack', 'crack2', 'repair', 'oil', 'oil', 'manhole', 'leaves'] if not road else ['crack', 'crack2', 'repair', 'repair', 'leaves'])
+                kind = r.choice(['crack', 'crack2', 'repair', 'oil', 'oil', 'manhole', 'leaves'] if not road else ['crack', 'crack2', 'repair', 'repair', 'oil'])
                 sz = .8 if kind == 'manhole' else r.uniform(1.4, 3)
                 got += s.floor(kind, x, z, sz, alpha=.8, on=TARMAC, gap=8 if road else 3)
             elif m in HARD:
-                kind = r.choice(['crack', 'damp', 'leaves', 'moss', 'crack2', 'mud']); got += s.floor(kind, x, z, r.uniform(1, 2), alpha=.7, on=HARD, gap=3)
-            elif m in ('path', 'mud', 'gravel', 'soil') and r.random() < .5:
-                got += s.floor(r.choice(['mud', 'leaves', 'damp']), x, z, r.uniform(1.2, 2.4), alpha=.6, on={'path', 'mud', 'gravel', 'soil'}, gap=4)
+                kind = r.choice(['crack', 'crack', 'damp', 'leaves', 'oil', 'crack2', 'mud']); got += s.floor(kind, x, z, r.uniform(1, 2), alpha=.6, on=HARD, gap=3)
+            elif m in DIRT and r.random() < .5:
+                got += s.floor(r.choice(['mud', 'crack2' if m == 'chaparral' else 'leaves', 'damp']), x, z, r.uniform(1.2, 2.4), alpha=.5, on=DIRT, gap=4)
         # drains in the gutter beside each kerb
         for f in st.floors:
-            if f[5] != .12 or f[6] != .12 or f[4] != 0: continue
+            if f[5] != .12 or f[6] != .12 or f[4] != 0 or st.meta.get('street'): continue
             cx, cz, hx, hz = f[1:5]; alongx = hx > hz; L = hx if alongx else hz
             for t in np.arange(-L + 6, L - 4, 22):
                 for sg in (-1, 1):
                     x, z = (cx + t, cz + sg * (hz + .3)) if alongx else (cx + sg * (hx + .3), cz + t)
                     if x0 - 10 < x < x1 + 10 and z0 - 10 < z < z1 + 10: s.floor('grate', x, z, .7, .7, 0 if alongx else math.pi / 2, 1, TARMAC, .5)
         # clutter
-        want = 900 if road else 500 if town else 1400; got = 0
+        want = 900 if road else 700 if town else 1400; got = 0
+        if k < .3: want = int(want * k * 2)  # tended grounds
         for _ in range(want * 4):
             if got >= want: break
             x, z = spot(7 if road else 16)
@@ -251,18 +253,24 @@ class Dresser:
             y, m = g
             if m in HARD:
                 if not edge and r.random() < .8: continue
-                kinds = ['leaf', 'leaf', 'leaf', 'pebble', 'weed', 'weed'] + (['scrap'] if r.random() < .3 else []) if edge else ['leaf', 'leaf', 'pebble']
+                kinds = ['leaf', 'leaf', 'pebble', 'pebble', 'weed', 'scrap', 'scrap', 'butt'] if edge else ['leaf', 'pebble', 'butt', 'scrap']
+                if r.random() < .12 * (.5 + k): kinds = [r.choice(['can', 'cup', 'frond'])]
             elif m in ('leaves', 'forest'): kinds = ['twig', 'twig', 'leaf', 'leaf', 'pebble']
-            elif m in ('path', 'mud', 'soil', 'gravel'): kinds = ['pebble', 'pebble', 'pebble', 'twig', 'leaf', 'leaf'] + (['clod'] if m == 'soil' else [])
-            elif m in ('shingle', 'sand'): kinds = ['pebble', 'pebble', 'twig', 'weed']
+            elif m in DIRT: kinds = ['pebble', 'pebble', 'pebble', 'twig', 'leaf', 'leaf'] + (['clod'] if m == 'soil' else []) if m != 'chaparral' else ['pebble', 'pebble', 'pebble', 'twig', 'twig', 'weed', 'clod']
+            elif m == 'drygrass': kinds = ['weed', 'weed', 'twig', 'pebble', 'leaf']
+            elif m == 'lawn':
+                if r.random() < .85: continue
+                kinds = ['leaf', 'leaf', 'twig'] + (['frond'] if r.random() < .1 else [])
+            elif m in ('shingle', 'sand'): kinds = ['pebble', 'pebble', 'twig', 'weed'] if m == 'shingle' else ['twig', 'pebble', 'scrap', 'frond'] if r.random() < .15 else []
             elif m in ('grass', 'meadow'):
                 if r.random() < .6 and not edge: continue
                 kinds = ['weed', 'leaf', 'twig', 'pebble'] if not edge else ['weed', 'weed', 'leaf']
             else: continue
+            if not kinds: continue
             if road and m in TARMAC and r.random() < .7: continue
             kind = r.choice(kinds)
             if kind in ('weed', 'clod') and s.near_anchor(x, z, 1.0): continue
-            for _ in range(1 if kind == 'scrap' else r.randint(1, 4)):
+            for _ in range(1 if kind in ('scrap', 'can', 'cup', 'frond') else r.randint(1, 4)):
                 cx, cz = x + r.gauss(0, .35), z + r.gauss(0, .35); q = s.ground(cx, cz, y + .4)
                 if q and abs(q[0] - y) < .15 and q[1] != 'prop': s.bit(kind, cx, q[0], cz, r.uniform(.6, 1.5)); got += 1
 

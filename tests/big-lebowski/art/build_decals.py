@@ -65,8 +65,9 @@ def drip(seed):
 def moss(seed):
     n = noise(5, seed); g = noise(40, seed + 3, 2); t = noise(14, seed + 5, 3); f = (1 - rad) * 1.2 + (n - .5) * 1.4
     m = ss(.3, .8, f + (t - .5) * .8 + (g - .5) * .4)
-    c = fill('#343a1e', g, .4) * (.7 + .5 * t[..., None])
-    return c, m * (.35 + .5 * g), .5 + m * (.2 + .3 * g), full(.95), full(0)
+    # in this climate the cell holds the dusty grime that gathers at the foot of a wall
+    c = fill('#5a4c3c', g, .35) * (.75 + .45 * t[..., None])
+    return c, m * (.25 + .4 * g), .5 + m * (.1 + .15 * g), full(.95), full(0)
 
 
 def soot(seed):
@@ -77,12 +78,12 @@ def soot(seed):
 
 def leaves(seed, n=160):
     r = random.Random(seed); im = Image.new('RGBA', (N * 2, N * 2)); d = ImageDraw.Draw(im)
-    pal = ['#7a4a1c', '#8a5a20', '#5e3a1a', '#9a6a28', '#6a3018', '#4a3420']
+    pal = ['#8a7448', '#9a8450', '#6e6038', '#a08c58', '#7a6a40', '#5c5034']
     for _ in range(n):
         a = r.uniform(0, 6.3); q = abs(r.gauss(0, 95)); x, y = N + math.cos(a) * q, N + math.sin(a) * q
         if q > 210: continue
-        L = r.uniform(10, 20); b = r.uniform(0, 6.3); c = tuple(int(v * 255 * r.uniform(.7, 1.1)) for v in C(r.choice(pal)))
-        pts = [(x + math.cos(b) * L * t - math.sin(b) * L * .45 * math.sin(math.pi * (t + 1) / 2) * s, y + math.sin(b) * L * t + math.cos(b) * L * .45 * math.sin(math.pi * (t + 1) / 2) * s)
+        L = r.uniform(12, 26); b = r.uniform(0, 6.3); c = tuple(int(v * 255 * r.uniform(.7, 1.1)) for v in C(r.choice(pal)))
+        pts = [(x + math.cos(b) * L * t - math.sin(b) * L * .28 * math.sin(math.pi * (t + 1) / 2) * s, y + math.sin(b) * L * t + math.cos(b) * L * .45 * math.sin(math.pi * (t + 1) / 2) * s)
                for s, ts in ((1, np.linspace(-1, 1, 7)), (-1, np.linspace(1, -1, 7))) for t in ts]
         d.polygon(pts, fill=c + (255,)); d.line([pts[0], pts[6]], fill=tuple(int(v * .6) for v in c) + (255,), width=2)
     a = np.asarray(im.resize((N, N), Image.LANCZOS), np.float32) / 255
@@ -110,7 +111,7 @@ def manhole():
 
 
 def font(sz):
-    for p in ('/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf', '/usr/share/fonts/truetype/croscore/Tinos-Bold.ttf', '/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf'):
+    for p in ('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', '/usr/share/fonts/truetype/croscore/Arimo-Bold.ttf', '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf'):
         if os.path.exists(p): return ImageFont.truetype(p, sz)
     return ImageFont.load_default(sz)
 
@@ -167,9 +168,9 @@ CELLS = [
     ('crack', crack(1)), ('crack2', crack(5, 2)), ('damp', stain(3)), ('drip', drip(4)),
     ('moss', moss(6)), ('soot', soot(7)), ('leaves', leaves(8)), ('oil', oil(9)),
     ('grate', grate()), ('manhole', manhole()), ('peel', peel(11)), ('scuff', scuffs(12)),
-    ('notice', poster(13, '#d8d0bc', '#2a2420', [('NOTICE', 80), ('BY ORDER OF', 34), ('THE COUNCIL', 34)])),
-    ('poster', poster(14, '#7a2a24', '#e8d8b0', [('ENGLAND', 70), ('ENDURES', 70)])),
-    ('repair', patch(15)), ('mud', stain(16, '#3a2c1e', .6, .7)),
+    ('notice', poster(13, '#e4dcc8', '#a02a20', [('NO', 90), ('PARKING', 70), ('TOW AWAY ZONE', 34)])),
+    ('poster', poster(14, '#e8c040', '#1e2a50', [('YARD', 90), ('SALE', 90), ('SAT 8AM', 44)])),
+    ('repair', patch(15)), ('mud', stain(16, '#6a5840', .5, .9)),
 ]
 
 A = np.zeros((N * 4, N * 4, 4), np.float32); B = np.zeros((N * 4, N * 4, 3), np.float32); H = np.zeros_like(B)

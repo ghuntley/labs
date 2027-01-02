@@ -1,5 +1,6 @@
 import { EXTRA } from '../core/ext.js';
 import { META } from './meta.js';
+import { CITY } from './citysurf.js';
 
 // The table of physically based surfaces. Every lit surface has a base colour, a normal and roughness map,
 // and a height, occlusion and metalness map under assets/tex/.
@@ -63,8 +64,11 @@ export const SURF = {
   clear: { clear: 1 }, decal: S('decals', 0, 'decal', { metalMap: 1 }),
 };
 
+// Surfaces of the city, shared by everyone (built by tests/big-lebowski/art/own/early/city_tex.py).
+Object.assign(SURF, CITY);
+
 // Surfaces painted for one part of the production.
-for (const k in EXTRA) { const { avg, ...o } = EXTRA[k]; SURF[k] = o; META.tex[o.tex] = avg; }
+for (const k in EXTRA) { if (CITY[k]) continue; const { avg, ...o } = EXTRA[k]; if (o.mask) delete o.unlit; SURF[k] = o; META.tex[o.tex] = avg; }
 
 // Per kind: [imperfections, weathering, edge wear, what wear uncovers]
 // wear: 0 pales, 1 bares wood, 2 bares bright metal, 3 polishes, 4 frays
