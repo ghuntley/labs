@@ -17,7 +17,7 @@ os.makedirs(OUT, exist_ok=True); os.makedirs(WORK, exist_ok=True)
 SUB_Y, SUB_R = -0.50, 0.30
 CASE, CROWN = 1.17, 0.30          # outer radius of the case; how far above three o'clock the crown sits
 BACK, MID = -0.56, -0.17          # depth of the back of the case and of its middle
-LID_OPEN = 1.95                   # radians the lid stands open
+LID_OPEN = 1.72                   # radians the lid stands open
 UNIT = 0.021                      # metres to one unit
 
 

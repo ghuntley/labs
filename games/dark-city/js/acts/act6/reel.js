@@ -61,7 +61,7 @@ export function doctor(t) {
   const s = shotAt(t), u = t - s.at;
   const o = { show: s.place === 'gate', p: L.stand.slice(), yaw: 0, speed: 0, gait: 'limp', stoop: 0, hold: 0, watch: false, look: null, mood: 'anxious', breath: 0.5 };
   const ahead = (yaw, pitch, d = 3) => [o.p[0] + Math.sin(yaw) * Math.cos(pitch) * d, 1.55 + Math.sin(pitch) * d, o.p[2] + Math.cos(yaw) * Math.cos(pitch) * d];
-  const inHand = () => [o.p[0] + 0.04, 1.2, o.p[2] + 0.4];
+  const inHand = () => [o.p[0] + 0.02, 1.25, o.p[2] + 0.9];
   if (s.id === 'rise') {
     // he comes on hunched, slows, and straightens
     const T1 = T.riseAtSec + 0.4, v = 1.5 * T.approachM / T1, q = clamp(u / T1, 0, 1);
@@ -80,8 +80,8 @@ export function doctor(t) {
     o.stoop = 0.3 * go;
     if (go > 0) { o.p[2] -= 0.5 * go * go; o.p[0] += 0.15 * go; o.speed = 1.6 * go; }
   } else if (s.id === 'doors') {
-    o.yaw = Math.PI; o.speed = T.hurryMps; o.gait = 'walkFast'; o.mood = 'urgent'; o.stoop = 0.25;
-    o.p = [L.doorX + 0.06 * Math.sin(u * 2), 0, L.doorZ + 1.3 - T.hurryMps * u];
+    o.yaw = Math.PI; o.speed = T.hurryMps; o.gait = 'walkFast'; o.mood = 'urgent'; o.stoop = 0.4;
+    o.p = [L.doorX + 0.06 * Math.sin(u * 2), 0, L.doorZ + 1.8 - T.hurryMps * u];
   }
   return o;
 }
@@ -118,31 +118,31 @@ const CAMS = {
   rise(u, k, t) {
     // a long lens that hardly moves while he comes up into it
     const d = doctor(t), w = upright(), e = smooth(u);
-    const p = [0.05, lerp(1.4, 1.48, e), lerp(2.5, 2.2, e) + w * 0.4];
-    return { pos: held(p, t, 0.5), at: [0, lerp(1.36, 1.46, e) - 0.1 * seg(k, T.drawAtSec, T.drawAtSec + 1.2), 0], fov: lerp(24, 27, seg(k, T.drawAtSec, T.drawAtSec + 1.2)), ap: 0.5, focus: p[2] - d.p[2] };
+    const p = [0.05, lerp(1.42, 1.5, e), lerp(2.3, 1.95, e) + w * 0.4];
+    return { pos: held(p, t, 0.5), at: [0, lerp(1.42, 1.53, e) - 0.1 * seg(k, T.drawAtSec, T.drawAtSec + 1.2), 0], fov: lerp(23, 28, seg(k, T.drawAtSec, T.drawAtSec + 1.2)), ap: 0.5, focus: p[2] - d.p[2] };
   },
   watch(u, k, t) {
-    const w = upright(), fov = 30, d = fitDist(lerp(3.3, 2.75, w), 2.75, fov) * lerp(1.06, 0.97, u);
-    const c = [lerp(-0.15, -0.1, w), 0, 0], a = lerp(0.22, 0.1, u);
-    return { pos: held([c[0] + Math.sin(a) * d, 0.12 * d, Math.cos(a) * d], t, 3), at: c, fov, ap: 0.5, roll: tilt(0.1) };
+    const w = upright(), fov = 28, d = fitDist(lerp(3.6, 2.9, w), 2.6, fov) * lerp(1.05, 0.97, u);
+    const c = [lerp(0.05, 0.1, w), -0.05, 0], a = lerp(0.12, 0.04, u);
+    return { pos: held([c[0] + Math.sin(a) * d, 0.08 * d, Math.cos(a) * d], t, 3), at: c, fov, ap: 0.5, roll: tilt(0.08) };
   },
   dial(u, k, t) {
-    const fov = 26, d = fitDist(0.95, 0.62, fov) * lerp(1.05, 0.95, u), c = [-0.08, L.subY + 0.1, 0];
-    return { pos: held([c[0] - 0.1 * d, c[1] - 0.05 * d, d], t, 1.5), at: c, fov, ap: 0.6, roll: tilt(0.16) };
+    const w = upright(), fov = 26, d = fitDist(lerp(0.95, 0.7, w), 0.52, fov) * lerp(1.05, 0.96, u), c = [lerp(-0.17, -0.04, w), L.subY + 0.14, 0];
+    return { pos: held([c[0] - 0.08 * d, c[1] - 0.04 * d, d], t, 1.2), at: c, fov, ap: 0.5, roll: tilt(0.1) };
   },
   palm(u, k, t) {
-    const w = upright(), fov = 30, d = fitDist(lerp(4.2, 3.2, w), 3.3, fov) * lerp(1, 1.06, u), a = lerp(-0.3, -0.22, u);
-    return { pos: held([Math.sin(a) * d, -0.12 * d, Math.cos(a) * d], t, 3), at: [0.2, -0.05, 0], fov, ap: 0.6, roll: tilt(0.22) };
+    const w = upright(), fov = 28, d = fitDist(lerp(4.8, 3.4, w), 3.3, fov) * lerp(1, 1.05, u), a = lerp(-0.12, -0.06, u), c = [lerp(-0.3, 0.2, w), 0.0, 0];
+    return { pos: held([c[0] + Math.sin(a) * d, c[1] - 0.06 * d, Math.cos(a) * d], t, 3), at: c, fov, ap: 0.6, roll: tilt(0.12) };
   },
   glance(u, k, t) {
     const d = doctor(t), h = headOr(d, [0, 1.6, 0.08]), w = upright();
-    const at = [lerp(0, h[0], 0.5), lerp(1.5, h[1] - 0.1, 0.6), lerp(0.05, h[2], 0.5)];
-    const dist = lerp(2.1, 1.95, smooth(u)) + w * 0.4;
+    const at = [lerp(0, h[0], 0.5), lerp(1.54, h[1] - 0.05, 0.6), lerp(0.05, h[2], 0.5)];
+    const dist = lerp(1.9, 1.75, smooth(u)) + w * 0.4;
     return { pos: held([0.12, 1.5, dist], t, 0.6), at, fov: 23, ap: 0.6 };
   },
   doors(u, k, t) {
-    const d = doctor(t), z = Math.max(d.p[2], L.doorZ - 4), cz = L.doorZ + lerp(3.0, 2.4, u);
-    return { pos: held([L.doorX + 0.1, 0.3, cz], t, 1.5), at: [L.doorX, lerp(1.45, 1.6, u), L.doorZ], fov: 58, ap: 0.15, focus: Math.max(1, cz - z) };
+    const d = doctor(t), z = Math.max(d.p[2], L.doorZ - 4), cz = L.doorZ + lerp(2.8, 1.5, u);
+    return { pos: held([L.doorX + 0.1, 0.35, cz], t, 1.5), at: [L.doorX, lerp(1.4, 1.6, u), L.doorZ - 1], fov: 62, ap: 0.15, focus: Math.max(1, cz - z) };
   },
   spirals() { return { pos: [0, 0, 10], at: [0, 0, 0], fov: 40, ap: 0 }; },
   hotel(u, k) {

@@ -61,7 +61,7 @@ for k in R:
         # polished inside, with a ring of fine turning and the maker's marks
         vv = v; t = np.sin(vv * 90 * math.tau) * .5 + .5
         band = ss(.55, .57, vv) * ss(.9, .88, vv)
-        hh = t * band * .5 + (brushed - .5) * .1; r0 = .16 + .12 * band
+        hh = t * band * .5 + (brushed - .5) * .1; r0 = .2 + .12 * band; c = rgb('8e8c84')
     elif k == 'coin': r0 = .3
     elif k == 'crown': r0 = .26
     elif k == 'bezel': r0 = .14
@@ -75,7 +75,7 @@ for k in R:
     cc = mix(cc, cc * np.array([.62, .52, .38]), tarnish * .8)
     col[sl] = cc * (.94 + .08 * m[..., None])
     rough[sl] = r0 + (m - .5) * .1 + (b - .5) * .08 + tarnish * .2 + scr[sl] * .12
-    hgt[sl] = hh - scr[sl] * .25 + (f - .5) * .05 + (b - .5) * .6
+    hgt[sl] = hh - scr[sl] * .25 + (f - .5) * .05 + (b - .5) * (.15 if k == 'lidin' else .4)
     occ[sl] = .3 + .7 * o
 
 save('watch_c', resize(col, (1024, 1024)), 88)

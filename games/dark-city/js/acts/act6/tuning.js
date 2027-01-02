@@ -44,12 +44,12 @@ export const T = {
   riseAtSec: 1.9, riseDurSec: 1.1,
   drawAtSec: 3.5, drawDurSec: 0.9,
   breathHz: 0.9, breathRad: 0.025,
-  hurryMps: 2.3,
-  doorsAjar: 0.75, doorsOpenSec: 0.8, doorsOpenRad: 1.05,
+  hurryMps: 1.9,
+  doorsAjar: 0.8, doorsOpenSec: 0.9, doorsOpenRad: 0.95,
   lampSwayRad: 0.03, lampSwayHz: 0.4,
 
   // the watch
-  watchStartSec: 50,        // seconds past 11:59 when the watch is first seen
+  watchStartSec: 53,        // seconds past 11:59 when the watch is first seen
   tickSec: 0.07,            // how long the hand takes to jump
   tickOvershoot: 0.18,
   handSwayRad: 0.02,

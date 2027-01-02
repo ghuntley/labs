@@ -115,15 +115,15 @@ height = -crease * .8 - web * .2 - fine * .4 + ridge * .05 - pore * .08 * (1 - p
 height *= 1 - nail
 
 # ---- colour
-base, red, pale, deep = rgb('c49a80'), rgb('b8705c'), rgb('d2ae98'), rgb('7a4a3a')
+base, red, pale, deep = rgb('d6b49a'), rgb('c88a70'), rgb('e0c4ac'), rgb('8a5a44')
 mott = f3(P, 18, 40, 4); mott2 = f3(P, 6, 50)
 flush = np.clip(ss(.6, 1, u) * isf * .7 + ss(.4, .8, mott) * .4 + np.exp(-((along - marks[dig, 1]) / 6) ** 2) * isf * .3, 0, 1)
 hollow = np.exp(-(((P[:, 0] - 62) / 22) ** 2 + ((P[:, 1] - 0) / 18) ** 2)) * inpalm
 col = mix(np.tile(base, (len(P), 1)), red, flush * .45)
 col = mix(col, pale, hollow * .5 + (1 - palmness) * 0)
-col = mix(col, rgb('a87c64'), (1 - palmness) * .5)
+col = mix(col, rgb('bc967c'), (1 - palmness) * .5)
 col *= (.96 + .08 * mott2)[:, None]
-col = mix(col, deep, np.clip(crease * .4 + web * .08 + fine * .15, 0, 1))
+col = mix(col, deep, np.clip(crease * .3 + web * .05 + fine * .12, 0, 1))
 col = mix(col, rgb('c8a090'), nail * .8)
 rough = .5 + (mott2 - .5) * .16 + crease * .1 - flush * .06 - .05 * palmness
 rough = rough * (1 - nail) + .28 * nail
@@ -134,12 +134,12 @@ def img(v, fill=0.):
 
 
 hm = nd.gaussian_filter(img(height), .8)
-nm = normal_map(hm, 2.2, tile=False)
+nm = normal_map(hm, 1.6, tile=False)
 ao = H['ao'][..., 0]; ao2 = H['ao2']
 occ = np.clip(ao * .75 + ao2 * .25, 0, 1); occ = bleed(nd.gaussian_filter(bleed(occ, mask), 1.2), mask)
 C = nd.gaussian_filter(img(col), (.7, .7, 0))
 # a share of the occlusion goes into the colour, warmed as light under skin is
-C = C * (1 - (1 - occ[..., None]) * np.array([.35, .5, .55]))
+C = C * (1 - (1 - occ[..., None]) * np.array([.3, .4, .45]))
 save('hand_c', C, 88); save('hand_n', nm, 90)
 save('hand_m', np.stack([.25 + .75 * occ, img(rough, .5), np.zeros_like(occ)], -1), 88)
 

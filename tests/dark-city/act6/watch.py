@@ -6,6 +6,7 @@ The dial has radius 1 and faces +Z; the crown sits CROWN radians above three o'c
 import os, sys, math, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
+from mathutils import Vector
 import bpy, bmesh
 from common import WORK, CASE, CROWN, BACK, MID, SUB_Y, SUB_R, LID_OPEN
 from bl import *
@@ -145,10 +146,22 @@ def disc(r, hole=None, dome_h=0., seg=128, rings=16):
     return m.add(v, f, v[:, :2] / r * .5 + .5)
 
 
-def drape(start, tree, n=16, step=.19):
-    """The chain leaves the clasp and slips down out of sight between case and fingers."""
-    pts = spline([start, start + V(-.08, -.25, -.05), start + V(-.3, -.45, -.35), start + V(-.55, -.6, -.9), start + V(-.8, -.9, -1.8), start + V(-1.0, -1.6, -2.6)], 10)
-    return resample(pts, step)[:n]
+def drape(start, tree, n=26, step=.19):
+    """The chain leaves the clasp, lies across the fingers and drops off the edge of the hand."""
+    t = np.linspace(0, 1, 40)
+    x = start[0] - .25 * t - .5 * t ** 2; y = start[1] - 4.6 * t
+    top = np.full(len(t), -9.)
+    if tree:
+        for i in range(len(t)):
+            for dx in (-.1, 0, .1):
+                h = tree.ray_cast(Vector((x[i] + dx, y[i], 6)), Vector((0, 0, -1)), 12)[0]
+                if h is not None: top[i] = max(top[i], h.z + .09)
+    z = np.maximum(top, start[2] - 3.2 * np.maximum(t - .45, 0) * 3 - .3 * t)
+    z[0] = start[2]
+    # a chain bridges hollows
+    for _ in range(30):
+        z[1:-1] = np.maximum(top[1:-1], (z[:-2] + 2 * z[1:-1] + z[2:]) / 4); z[1:-1] = np.maximum(z[1:-1], np.maximum(z[:-2], z[2:]) - .12)
+    return resample(np.c_[x, y, z], step)[:n]
 
 
 def build(q, tag, out, tree):
@@ -189,7 +202,7 @@ def main():
     hi['clasp'].hide_render = True
     out['ao'] = bake(hi['case'], 'AO', 1024, 48, dist=.6)[..., 0]
     out['ao_lid'] = bake(hi['lid'], 'AO', 1024, 32, dist=.6)[..., 0]
-    start = hook + V(.12 * 1.1, -1.1, 0)
+    start = hook + V(-.12 * 1.1, -1.1, 0)
     path = drape(start, tree)
     out['chain'] = path; out['hook'] = hook; out['hinge'] = HINGE
     np.savez(f'{WORK}/watch.npz', **out)

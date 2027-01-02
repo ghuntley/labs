@@ -32,16 +32,15 @@ export function puppet(D, watch) {
     const w = smooth(d.hold * 2.5);
     if (w > 0.01) {
       const lift = smooth((d.hold - 0.25) / 0.75);
-      a.set(0.04 * k, 0.04, 0.36 * k).applyQuaternion(qc).add(c);
+      a.set(0.02 * k, 0.02, 0.44 * k).applyQuaternion(qc).add(c);
       a.lerpVectors(pocket, a, lift); a.z += Math.sin(lift * Math.PI) * 0.06;
       fig.chain(B.head, qc, head); head.add(n.copy(fig.faceOff).applyQuaternion(qc));
-      n.subVectors(head, a).normalize();
-      f.set(-0.75, 0, 0.65).normalize(); f.addScaledVector(n, -f.dot(n)).normalize();
+      // the palm turns up toward his eyes, tipped a little outward so that the dial shows
+      n.subVectors(head, a).normalize().lerp(c.set(0.1, 0.85, 0.5), 0.45).normalize();
+      f.set(-0.6, 0, 0.8).normalize(); f.addScaledVector(n, -f.dot(n)).normalize();
       fig.reachTo('L', a, w, f, n);
-      // the other hand steadies it
-      if (lift > 0.3) fig.reachTo('R', b.copy(a).add(c.set(-0.1 * k, -0.03, -0.03)), smooth((lift - 0.3) / 0.7) * 0.8, f.set(0.7, -0.2, 0.7).normalize(), n.set(0.6, 0.3, -0.5).normalize());
       // fingers curl round the case
-      const bn = fig.bones, cu = 0.22 * w;
+      const bn = fig.bones, cu = 0.28 * w;
       bn[B.indexL].quaternion.setFromAxisAngle(c.set(0, 0, 1), -cu * 1.2); bn[B.index2L].quaternion.setFromAxisAngle(c, -cu * 1.5);
       bn[B.fingersL].quaternion.setFromAxisAngle(c, -cu * 1.4); bn[B.fingers2L].quaternion.setFromAxisAngle(c, -cu * 1.6);
       if (B.thumbL !== undefined) bn[B.thumbL].quaternion.setFromEuler(e.set(0.3 * w, 0.3 * w, -0.3 * w));
@@ -70,7 +69,7 @@ export function puppet(D, watch) {
     if (F.clip?.('nervous')) F.idleClip = 'nervous';
     // laid in the palm: fingers run along +X, the palm faces -Y and the thumb lies toward +Z
     if (F.gripPoint && F.bones[F.B.handL]) {
-      F.gripPoint('handL', watch.position); watch.position.x -= 0.01; watch.position.z -= 0.012;
+      F.gripPoint('handL', watch.position); watch.position.x -= 0.005; watch.position.y -= 0.008; watch.position.z -= 0.012;
       // the crown points to the fingers and twelve o'clock toward the thumb
       m.makeBasis(a.set(1, 0, 0), b.set(0, 0, 1), c.set(0, -1, 0)); watch.quaternion.setFromRotationMatrix(m);
       watch.scale.setScalar(1 / (F.scale || 1));

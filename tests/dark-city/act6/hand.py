@@ -14,18 +14,18 @@ from bl import *
 # face sets of each digit, root to tip
 DIGITS = {'index': (19, 16, 3), 'middle': (18, 15, 4), 'ring': (17, 14, 5), 'little': (13, 12, 11), 'thumb': (23, 22, 21)}
 NAILS, PALM = 10, 24
-SCALE = 1.22 / UNIT   # a little generous, as in the film
+SCALE = 1.36 / UNIT   # a little generous, as in the film
 
 # The pose. curl: bend at each joint toward the palm (degrees); splay: swing toward the thumb side.
 POSE = dict(
-    at=[0.006, -0.006],       # where on the hand (metres from the middle knuckle) the watch lies
+    at=[-0.004, -0.003],      # where on the hand (metres from the middle knuckle) the watch lies
     turn=-6, tilt=[0, 8],     # degrees about Z, then about X and Y
-    sink=.12, plump=.0012,
-    index=dict(curl=[8, 34, 26], splay=-18),
-    middle=dict(curl=[6, 32, 24], splay=-3),
-    ring=dict(curl=[9, 34, 24], splay=11),
-    little=dict(curl=[22, 40, 26], splay=22),
-    thumb=dict(curl=[16, 18, 14], splay=-14, twist=10),
+    sink=.12, plump=.0026,
+    index=dict(curl=[10, 34, 26], splay=-21),
+    middle=dict(curl=[8, 34, 26], splay=-4),
+    ring=dict(curl=[10, 36, 26], splay=14),
+    little=dict(curl=[16, 38, 26], splay=27),
+    thumb=dict(curl=[14, 16, 12], splay=-12, twist=10),
 )
 if os.environ.get('POSE'): POSE.update(json.loads(os.environ['POSE']))
 
