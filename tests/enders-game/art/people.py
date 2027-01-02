@@ -281,10 +281,10 @@ def person(name, sex, age, h, race='c', weight=0.0, muscle=0.0, hero=True, skin=
     return s
 
 
-def face(s, hair, col, eye='brown', **kw):
+def face(s, hair, col, eye='brown', scalp=None, brow=None, **kw):
     if hair: s.wear(hair, col=col, hair=True, alpha=kw.pop('alpha', 1.5 if hair.startswith('toigo') else 1.0), budget=kw.pop('budget', 2600 if s.hero else 1200), **kw)
     dark = '#%02x%02x%02x' % tuple(int(c * 255 * 0.8) for c in hexc(col))
-    s.finish_skin('eyebrow010' if s.sex == 'female' else 'eyebrow009' if s.h > 1.6 else 'eyebrow006', dark, eye, dark)
+    s.finish_skin('eyebrow010' if s.sex == 'female' else 'eyebrow009' if s.h > 1.6 else 'eyebrow006', brow or dark, eye, scalp or dark)
     return s
 
 
@@ -469,9 +469,9 @@ brass('analyst', 'female', 40, 1.68, 'a', 0.0, '#3a3e48', 'toigo_blunt_bob', '#1
 @who
 def mazer():
     s = person('mazer', 'male', 64, 1.72, 'p', weight=-0.4, muscle=0.3, skin='old_asian_male', cheek__X_cheek_bones_incr=0.6, chin__chin_width_incr=0.4)
-    s.paint += [grade((0.9, 0.84, 0.78), 1.0), stubble('#8a8680', 0.35)]
-    s.wear('male_casualsuit05', top='#4a4640', bottom='#34322e', contrast=0.6); boots(s, '#2a2420')
-    return face(s, 'short02', '#b8b8b4', 'brown')
+    s.paint += [grade((0.93, 0.9, 0.88), 0.82), stubble('#5e5a56', 0.14)]
+    s.wear('male_casualsuit05', top='#3a3630', bottom='#2c2a27', contrast=0.3); boots(s, '#2a2420')
+    return face(s, 'short02', '#a09e9a', 'brown', scalp='#8a7466', brow='#6e6a66', contrast=0.7)
 
 
 # ---------------------------------------------------------------- later years

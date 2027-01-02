@@ -524,7 +524,7 @@ try {
       if (!R.floatOK) return [];
       const out = [];
       for (const [k, o] of Object.entries(LOOKS)) if (o.bodies || o.liveSky) { await R.setEnv(o); if (count(R.envRT)) out.push(k); }
-      for (const [id, o] of [['1-watch', {}], ['11-rabbit', { game: 'rabbit', skip: 5 }], ['14-globe', { game: 'globe', skip: 3 }], ['14-eros', { walk: true }]]) {
+      for (const [id, o] of [['1-watch', {}], ['11-rabbit', { game: 'rabbit', skip: 5 }], ['14-globe', { game: 'globe', skip: 3 }], ['14-eros', { walk: true }], ['14-final', { game: 'final', until: g => g.game.burst > 0.3 }], ['14-final', { game: 'final', until: g => g.game.burst > 2 }]]) {
         await A.scene(id, o); A.skip(0.5); A.step(); if (count(R.post.scene)) out.push(id);
       }
       return out;

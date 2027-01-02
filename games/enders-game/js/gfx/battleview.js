@@ -146,6 +146,7 @@ export class BattleView {
       } else if (!u.me && u.tgt && !u.out) {
         f.muzzle(this.a);
         if (u.wind > 0 && u.tgt.me) { // the warning before a burst
+          if (!marks) continue;
           const k = 1 - u.wind / T.foeWindupS; this.glows.add(this.a.x, this.a.y, this.a.z, 0.3 + k * 0.6, FOE, 3); this.glows.add(this.a.x, this.a.y, this.a.z, 1.6 - k, FOE, 2, 1);
           this.beams.add(this.a.x, this.a.y, this.a.z, me.x, me.y, me.z, 0.012, FOE, 1.5, 0.5);
         } else if (u.fire > 0) {
@@ -178,7 +179,7 @@ export class BattleView {
       const o = this.rings[i]; o.visible = !R.st && i <= G.ri + 1 && (marks || i === G.ri);
       if (o.visible) { o.userData.mat.uniforms.uA.value = i === G.ri ? 1.4 + R.k : 0.35; o.scale.setScalar(i === G.ri ? 1 + Math.sin(t * 5) * 0.03 - R.k * 0.3 : 1); }
     });
-    if (this.form) { this.form.visible = !G.stage; this.form.position.set(G.form.x, G.form.y, G.form.z); }
+    if (this.form) { this.form.visible = !G.stage && marks; this.form.position.set(G.form.x, G.form.y, G.form.z); }
     const gates = this.v.sc.hooks.gates;
     if (gates) { if (gates[1]) gates[1].material.uniforms.uA.value = 0.8 + G.cap * 3; if (gates[0]) gates[0].material.uniforms.uA.value = 0.8 + G.foeCap * 3; }
     this.beams.update(dt); this.glows.update();

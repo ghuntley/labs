@@ -44,7 +44,7 @@ export const T = {
 
   // command simulations
   flShipMps: 8, flFoeMps: 5, flRangeM: 14, flDps: 0.13, flFoeDps: 0.085, flSpreadM: 2.2, flTurnPerS: 4,
-  flPickM: 5, flOrderM: 7, doctorCdS: 16, doctorChainM: 3.4, doctorMax: 16, doctorHopS: 0.09, doctorFlyS: 0.8,
+  flPickM: 5, flOrderM: 7, doctorCdS: 16, doctorChainM: 3.4, doctorMax: 16, doctorHopS: 0.09, doctorFlyS: 0.8, planetCrackS: 0.7,
   scatterS: 4, scatterCdS: 10, focusS: 6, focusCdS: 14, focusK: 1.8,
   pilotMps: 16, pilotTurnPerS: 5, pilotFireS: 0.2, pilotBoltMps: 60, pilotDmg: 0.24, trapCdS: 3, trapR: 5.5, trapMax: 3, fuelPerS: 0.02, mineR: 5,
 

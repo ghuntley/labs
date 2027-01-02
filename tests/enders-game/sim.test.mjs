@@ -248,6 +248,17 @@ test('battle: orders and the gate', () => {
   const C = battle('salamander'); C.step(1 / 60, { order: 3 }); assert.equal(C.order, 0); assert.ok(saw(C, 'deny'));
 });
 
+test('battle: the formation goes around the wall and rushes the gate together', () => {
+  const B = battle('griffin'); B.g.god = true;
+  const mates = () => B.units.filter(u => !u.side && !u.me && !u.out), gap = (u, p) => Math.hypot(u.x - p.x, u.y - p.y, u.z - p.z);
+  tick(B, 23, e => {
+    if (!e.stage) { assert.ok(!e.inside(e.form.x, e.form.y, e.form.z, T.brBodyM), 'the formation stays out of the stars'); for (const u of mates()) assert.ok(gap(u, e.form) < 8, 'soldiers keep formation'); }
+    return e.bot();
+  });
+  assert.equal(B.stage, 1); assert.ok(mates().length >= 4);
+  tick(B, 6, e => e.bot()); assert.equal(B.over, 'won'); assert.ok(mates().some(u => gap(u, B.gate(0)) < 8));
+});
+
 test('battle: doing nothing loses, and every mission can be won', () => {
   for (const m in BATTLES) {
     const B = battle(m); tick(B, 300, e => e.bot()); assert.equal(B.over, 'won', m);

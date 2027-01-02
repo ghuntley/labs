@@ -794,7 +794,7 @@ const SETS = {
     L.put('casebox', ...at(2.3, 3.9), { ry: 1 }); L.put('duffel', ...at(-0.7, 4.0), { ry: 0.4 }); L.put('deskpad', ...at(0.9, 3.8), { y: 0.64 });
     L.put('mirrorglass', ...at(-2.4, 4.5), { ry: -2.4 + PI, sv: [0.7, 0.6, 1], y: 0.6 });
     L.cyl('metal', 0, h - 0.5, 0, 0.4, 0.15, { tint: 0x505050 }); L.cyl('glow', 0, h - 0.52, 0, 0.3, 0.02, { tint: [0.8, 0.55, 0.3] }); L.cyl('steel', 0, h - 0.4, 0, 0.02, 1.2, { n: 6 });
-    L.light(0, 2.7, 0, 0xffc890, 10, 10); L.light(2.4, 1.3, 2.0, 0x70a0ff, 3, 5);
+    L.light(-1.4, 3.4, 1.8, 0xffe6cc, 8, 11); L.light(2.4, 1.3, 2.0, 0x70a0ff, 3, 5);
     L.put('rug', 0, -0.5, { s: 1.1, tint: [0.6, 0.5, 0.45] });
     L.mark('a', 0, 0.8, N); L.mark('b', 0, -0.5, S); L.mark('c', 1.4, -0.6, [0, 0.8]); L.mark('d', -1.4, -0.7, [0, 0.8]); L.mark('e', 1.5, 1.2, [0, 0.8]);
     for (let i = 0; i < 6; i++) L.decal(i % 2 ? 'grime' : 'scuffs', L.r.range(-2.5, 2.5), 0.004, L.r.range(-2.5, 2.5), 1.6, null, { a: 0.45 });
@@ -815,7 +815,7 @@ const SETS = {
     for (let i = 0; i < 9; i++) { const a = 1.3 + i * (PI * 2 - 2.6) / 8; if (Math.abs(a - PI) < 0.9) continue; L.put('terminal', ...at(a, R - 1), { ry: a + PI, many: true }); }
     for (let i = 0; i < 7; i++) { const a = (i < 4 ? -1 : 1) * (0.9 + (i % 4) * 0.35); const [x, z] = at(a, 6.8 + (i % 2) * 0.8); L.person(['officer', 'dap', 'imbu', 'analyst'][i % 4], x, z, yawTo(x, z, 0, 0), { idle: i % 2 ? 'fold' : undefined }); }
     L.mark('a', 0.2, 1.5, [1.3, 2.4]); L.mark('b', 1.3, 2.4, [0.2, 1.5]); L.mark('c', -1.3, 2.6, [0.2, 1.5]); L.mark('d', 2.4, 1.0, [0.2, 1.5]);
-    L.light(0, 4, 4, 0xffc890, 14, 14); L.light(-5, 3, 3, 0x8090c0, 8, 10);
+    L.light(0, 4.5, 4.5, 0xffe0c0, 12, 14); L.light(-5, 3, 3, 0x8090c0, 8, 10);
     L.shaft(0, 9, -4.5, 0, 0.4, -4.5, 2.6, 0x5080ff, 0.05);
     for (let i = 0; i < 12; i++) { const [x, z] = at(i * 0.52, 5.5); if (Math.hypot(x, z + 4.5) > 4.5) L.decal(i % 3 ? 'scuffs' : 'hazard', x, 0.004, z, 1.6, null, { a: 0.5 }); }
     L.focus = { x: 0, y: 2.5, z: -4.5 };
