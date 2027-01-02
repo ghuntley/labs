@@ -5,6 +5,7 @@ import { tick } from '../core/game.js';
 import { PLACES, loadChapter } from '../core/registry.js';
 import { Hud } from './hud.js';
 import { Controls } from './controls.js';
+import { sample } from '../play/samples.js';
 
 // A throwaway chapter for looking at a place, a cast or a set piece.
 export function sandbox(q) {
@@ -18,7 +19,7 @@ export function sandbox(q) {
       cast.slice(1).forEach((c, i) => { const a = g.add(c.split(':')[0] + (cast.indexOf(c) < i || c.split(':')[0] === me.id ? i : ''), c, [...g.world.free(me.at((i % 2 ? -1 : 1) * (1.1 + (i >> 1)), 0, 1.5 + (i >> 1)))]); a.turn(me, true); });
       props.forEach((p, i) => { const o = g.where(def.marks?.car && !i ? 'car' : me ? me.at(3 + i * 3, 0, 5) : [i * 3, 0, 0]); if (['tiger', 'chicken', 'baby'].includes(p)) g.add(p, p, me ? me.at(-1.5 - i, 0, 3) : [0, 0, 0]); else g.thing(i ? p : 'car', { model: p, at: [...o.pos, o.heading ?? 0] }); });
       if (q.get('pose')) for (const a of g.actors.values()) a.setPose(q.get('pose'));
-      if (game) { if (game === 'drive' || game === 'ride' || game === 'push') { const car = g.things.get('car') || g.car('car', 'classic', 'start'); if (me && game !== 'push') car.seat(me, 0); spec.car = 'car'; } for (;;) await g.play(game, { ...spec }); }
+      if (game) { if (game === 'drive' || game === 'ride' || game === 'push') { const car = g.things.get('car') || g.car('car', 'classic', 'start'); if (me && game !== 'push') car.seat(me, 0); spec.car = 'car'; } for (;;) await g.play(game, { ...(me ? sample(g, game) : {}), ...spec }); }
       await g.until(() => false);
     } }],
   };
@@ -38,7 +39,7 @@ export async function bootCapture(q) {
       if (o.hud !== undefined) api.hud(o.hud);
       const ev = e => { if (/line|sound|music|ambience|effect|scene|shake|loop|energy|cut|game|piece|feat|clue/.test(e.type)) log.push({ type: e.type, t: g.clock, name: e.name || e.id || e.line?.id || e.kind, on: e.on, chapter: e.chapter, text: e.line?.text, who: e.line?.who, sec: e.line?.sec, phone: e.line?.phone, v: e.v, energy: e.energy, o: e.o && { vol: e.o.vol, rate: e.o.rate, audio: e.o.audio, id: e.id } }); };
       g = await openSession(view, null, id, { auto: true, ...o, onEvent: ev });
-      controls.attach(g); if (o.touch) { controls.device = g.input.device = 'touch'; }
+      g.artUrl = view.assets.url; controls.attach(g); if (o.touch) { controls.device = g.input.device = 'touch'; }
       await api.settle(); return api.state();
     },
     sandbox: (params, o) => api.open(sandbox(new URLSearchParams(params)), o),
