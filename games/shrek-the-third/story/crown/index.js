@@ -1,7 +1,11 @@
 // sets load eagerly (pure data); chapters load on demand.
-import rodeo from './sets/rodeo.js';
-export const sets = { rodeo };
-export const models = {};
+import s0 from './sets/rodeo.js';
+import s1 from './sets/theatre.js';
+import { MODEL_IDS } from './lib/model-ids.js';
+export const sets = Object.fromEntries([s0, s1].map(s => [s.id, s]));
+// Crown props usable on any set: g.addProp(id, { model: 'c-name' }).
+const load = name => async () => { const [{ modelCtx }, { MODELS }] = await Promise.all([import('./view/stage.js'), import('./view/models.js')]); return async (V, p) => { const o = MODELS[name](await modelCtx(V), p); await o.userData.ready; return o; }; };
+export const models = Object.fromEntries(MODEL_IDS.map(n => ['c-' + n, load('c-' + n)]));
 export const chapters = {
   'dinner-theatre': () => import('./dinner-theatre.js'),
   'royal-duties': () => import('./royal-duties.js'),
