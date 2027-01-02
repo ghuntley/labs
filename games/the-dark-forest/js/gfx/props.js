@@ -63,20 +63,46 @@ export function makeDrop(R, r, parent, holo = false) {
 const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), P = V3(), S = V3(), C = new THREE.Color(), W = new THREE.Color(1, 1, 1);
 export class Swarm {
   constructor(parent, md, max, shadow = false) {
-    this.max = max; this.n = 0;
+    this.max = max; this.n = 0; this.md = md;
     this.parts = md.parts.map(p => {
-      const im = new THREE.InstancedMesh(p.geo, p.mat, Math.max(1, max)); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; im.count = 0;
-      im.setColorAt(0, W); im.castShadow = shadow && p.name !== 'glow'; im.receiveShadow = shadow && p.name !== 'glow';
+      let geo = p.geo;
+      if (p.mat.userData.hull) {
+        // each hull carries its own heat, seed and breach
+        geo = new THREE.BufferGeometry(); geo.setIndex(p.geo.index); for (const k in p.geo.attributes) geo.setAttribute(k, p.geo.attributes[k]); geo.boundingSphere = p.geo.boundingSphere;
+        this.H = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, max) * 4), 4).setUsage(THREE.DynamicDrawUsage);
+        this.T = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, max) * 3), 3).setUsage(THREE.DynamicDrawUsage);
+        geo.setAttribute('iHull', this.H); geo.setAttribute('iHit', this.T);
+      }
+      const im = new THREE.InstancedMesh(geo, p.mat, Math.max(1, max)); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; im.count = 0; im.visible = false;
+      if (!this.H) im.setColorAt(0, W); else im.userData.free = () => { for (const k in p.geo.attributes) geo.deleteAttribute(k); geo.setIndex(null); geo.dispose(); };
+      im.castShadow = shadow && p.name !== 'glow'; im.receiveShadow = shadow && p.name !== 'glow';
       parent.add(im); return im;
     });
   }
   add(x, y, z, yaw, pitch, roll, s, tint = 1, g = tint, b = tint) {
     if (this.n >= this.max) return;
-    E.set(pitch, yaw, roll); Q.setFromEuler(E); M4.compose(P.set(x, y, z), Q, S.setScalar(s)); C.setRGB(tint, g, b);
+    E.set(pitch, yaw, roll); Q.setFromEuler(E); M4.compose(P.set(x, y, z), Q, S.setScalar(s));
+    if (this.H) { const o = this.n * 4, H = this.H.array; H[o] = 0; H[o + 1] = 0.37; H[o + 2] = 0; H[o + 3] = 1; this.parts[0].setMatrixAt(this.n++, M4); return; }
+    C.setRGB(tint, g, b);
     for (const im of this.parts) { im.setMatrixAt(this.n, M4); im.setColorAt(this.n, C); }
     this.n++;
   }
-  done() { for (const im of this.parts) { im.count = this.n; im.visible = this.n > 0; if (this.n) { im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; } } this.n = 0; }
+  // A hull with its own state. `sz` stretches it along its length.
+  hull(x, y, z, yaw, pitch, roll, s, heat, seed, vary = 1, lit = 1, hx = 0, hy = 0, hz = -8, sz = 1) {
+    if (this.n >= this.max) return;
+    if (!this.H) return this.add(x, y, z, yaw, pitch, roll, s, 1 + heat * 4, 1 + heat * 0.5, 1 - heat * 0.6);
+    E.set(pitch, yaw, roll); Q.setFromEuler(E); M4.compose(P.set(x, y, z), Q, S.set(s, s, s * sz));
+    const o = this.n * 4, H = this.H.array, T = this.T.array, k = this.n * 3;
+    H[o] = heat; H[o + 1] = seed; H[o + 2] = vary; H[o + 3] = lit; T[k] = hx; T[k + 1] = hy; T[k + 2] = hz;
+    this.parts[0].setMatrixAt(this.n++, M4);
+  }
+  done() {
+    for (const im of this.parts) {
+      im.count = this.n; im.visible = this.n > 0; if (!this.n) continue;
+      for (const a of this.H ? [im.instanceMatrix, this.H, this.T] : [im.instanceMatrix, im.instanceColor]) { a.clearUpdateRanges(); a.addUpdateRange(0, this.n * a.itemSize); a.needsUpdate = true; }
+    }
+    this.n = 0;
+  }
 }
 
 // ---------------------------------------------------------------- waymarks
@@ -95,20 +121,27 @@ export const shellMat = (c, a = 1) => glowMat('void main(){ float f=1.-abs(dot(n
 
 // A camera-facing ribbon through a list of points: the silver dragon.
 export class Trail {
-  constructor(parent, max = 64, color = 0xffa050, width = 10) {
-    this.max = max; this.pts = []; this.width = width;
+  constructor(parent, max = 64, color = 0xffa050, width = 10, { dragon = false, gain = 2 } = {}) {
+    this.max = max; this.pts = []; this.width = width; this.dragon = dragon;
     const g = this.g = new THREE.BufferGeometry();
     this.pos = new THREE.BufferAttribute(new Float32Array(max * 6), 3).setUsage(THREE.DynamicDrawUsage);
     this.uv = new THREE.BufferAttribute(new Float32Array(max * 4), 2).setUsage(THREE.DynamicDrawUsage);
     g.setAttribute('position', this.pos); g.setAttribute('uv', this.uv);
     const I = []; for (let i = 0; i < max - 1; i++) { const a = i * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(I);
     this.mesh = own(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-      uniforms: { ...cu(color, 2), tNoise: { value: noiseTexture() }, uTime: U.uTime },
+      uniforms: { ...cu(color, gain), tNoise: { value: noiseTexture() }, uTime: U.uTime, uDr: { value: dragon ? 1 : 0 } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }',
-      fragmentShader: `uniform vec3 uC; uniform float uA,uTime; uniform sampler2D tNoise; varying vec2 vUv;
-        void main(){ float x=abs(vUv.y*2.-1.), k=1.-vUv.x; float n=texture2D(tNoise,vec2(vUv.x*3.-uTime*.4,vUv.y*.5)).r;
-          float core=exp(-x*x*30.), body=(1.-x)*(1.-x)*(.4+n);
-          gl_FragColor=vec4((uC*body+mix(uC,vec3(1.),.7)*core*1.5)*k*k*uA,1.); }` }), parent, 19);
+      fragmentShader: `uniform vec3 uC; uniform float uA,uTime,uDr; uniform sampler2D tNoise; varying vec2 vUv;
+        void main(){ float y=vUv.y*2.-1., u=vUv.x, k=1.-u, x=abs(y);
+          float n=texture2D(tNoise,vec2(u*2.-uTime*.3,vUv.y*.6)).r, n2=texture2D(tNoise,vec2(u*6.+uTime*.2,vUv.y*2.5)).g;
+          // filaments that wander apart as the wake ages
+          float wob=(n-.5)*1.2*u; float xx=abs(y+wob*.6);
+          float core=exp(-xx*xx*(60.+u*40.))*(1.-u*.6);
+          float fil=pow(texture2D(tNoise,vec2(u*1.5-uTime*.15,vUv.y*5.+wob)).b,3.)*3.;
+          float body=exp(-xx*xx*5.)*(.25+n2*.9+fil*.6);
+          vec3 c=mix(uC,vec3(1.,.35,.12),smoothstep(.35,1.,u)*(.4+.5*uDr));
+          vec3 o=c*body*(.5+.7*uDr)+mix(uC,vec3(1.),.75)*core*1.6;
+          gl_FragColor=vec4(o*k*k*uA*smoothstep(1.,.7,x),1.); }` }), parent, 19);
     this.mesh.frustumCulled = false;
   }
   push(x, y, z, life = 1.5, corner = false) {
@@ -127,7 +160,7 @@ export class Trail {
     for (let i = 0; i < n; i++) {
       const p = this.pts[i], a = this.pts[Math.max(0, i - 1)], b = this.pts[Math.min(n - 1, i + 1)], u = Math.min(1, p.t / p.life);
       D.set(b.x - a.x, b.y - a.y, b.z - a.z); P.set(cam.x - p.x, cam.y - p.y, cam.z - p.z);
-      const dist = P.length(); S.crossVectors(D, P).normalize().multiplyScalar(Math.max(this.width * (0.4 + u * 1.2), dist * 0.004));
+      const dist = P.length(); S.crossVectors(D, P).normalize().multiplyScalar(Math.max(this.width * (this.dragon ? 0.6 + u * 3 : 0.5 + u * 1.4), dist * 0.005));
       this.pos.setXYZ(i * 2, p.x - S.x, p.y - S.y, p.z - S.z); this.pos.setXYZ(i * 2 + 1, p.x + S.x, p.y + S.y, p.z + S.z);
       this.uv.setXY(i * 2, u, 0); this.uv.setXY(i * 2 + 1, u, 1);
     }
