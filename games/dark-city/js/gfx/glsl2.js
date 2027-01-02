@@ -1,0 +1,112 @@
+// Shader code for temporal coverage, the shadow atlas and the light rigged for a shot.
+
+// Present in every lit fragment shader, and through R.glsl.taa in any other.
+export const TAA_PARS = `
+#ifndef G_TAA
+#define G_TAA
+uniform vec4 uTaa; // on, frame 0..63, texture bias, phase 0..1
+#define G_TAA_ON (uTaa.x > 0.5)
+#define G_FRAME uTaa.y
+#define G_LODBIAS uTaa.z
+// Noise in 0..1 that walks through its range from frame to frame.
+float gDither(vec2 px){ return fract(52.9829189 * fract(dot(floor(px), vec2(0.06711056, 0.00583715))) + uTaa.w); }
+// True for a share \`a\` of the pixels over time. Without accumulation, a plain cut.
+bool gCover(float a, float cut){ return G_TAA_ON ? a > gDither(gl_FragCoord.xy) : a >= cut; }
+bool gCover(float a){ return gCover(a, 0.5); }
+#endif
+`;
+
+// Gathers a lamp's light into a pool.
+export const POOL_PARS = `
+uniform vec4 uShape; // how soon spill dies at the edge of a lamp's reach
+float gqPool(int i, float d){
+  if (uShape.x <= 0.0 || gL(i, 3).x > 0.5) return 1.0;
+  float s = clamp(d / gL(i, 0).w, 0.0, 1.0), w = 1.0 - s * s;
+  return mix(1.0, w * w, uShape.x);
+}
+`;
+
+// Extra facts about each light of the table, and the views of the shadow atlas.
+export const extPars = (C) => `
+vec4 gqX(int i){ return texelFetch(tLights, ivec2(i, ${C.ext}), 0); } // shadow view + 1 (negative: six faces), bake tag, untouched by the rig, shadow strength
+vec4 gqS(int v, int k){ int i = v * 8 + k; return texelFetch(tLights, ivec2(i & 255, ${C.ext + 1} + (i >> 8)), 0); }
+`;
+
+export const shadePars = (taps) => `
+uniform highp sampler2DShadow tShade;
+float gqTap(vec4 R, vec2 uv, float z, float edge){ return texture(tShade, vec3(R.xy + clamp(uv, edge, 1.0 - edge) * R.zw, z)); }
+// Visibility through view v of the atlas. N: world normal, or zero for a point in the air.
+float gqShade(int v, vec3 P, vec3 N, float soft){
+  mat4 M = mat4(gqS(v, 0), gqS(v, 1), gqS(v, 2), gqS(v, 3));
+  vec4 R = gqS(v, 4), A = gqS(v, 5), B = gqS(v, 6);
+  float w = dot(vec4(M[0][3], M[1][3], M[2][3], M[3][3]), vec4(P, 1.0));
+  if (w <= A.y) return 1.0;
+  float rad = max(1.0, A.w * soft * 1.6);            // filter radius in texels
+  float tx = A.x * w;                                 // metres per texel here
+  vec3 Q = P + N * tx * (0.8 + rad * 0.7) * B.y;
+  vec4 c = M * vec4(Q, 1.0); c.xyz /= c.w;
+  if (c.z >= 1.0 || c.x <= 0.0 || c.y <= 0.0 || c.x >= 1.0 || c.y >= 1.0) return 1.0;
+  float zb = max(c.w - tx * 1.2 * B.y, A.y);
+  float z = A.z * (zb - A.y) / (zb * (A.z - A.y));
+  float edge = B.x;
+  ${taps > 1 ? `float phi = gDither(gl_FragCoord.xy) * 6.2831853, s = 0.0;
+  for (int i = 0; i < ${taps}; i++) {
+    float f = sqrt((float(i) + 0.5) / ${taps}.0), a = float(i) * 2.39996323 + phi;
+    s += gqTap(R, c.xy + vec2(cos(a), sin(a)) * f * rad * B.x, z, edge);
+  }
+  return s / ${taps}.0;` : 'return gqTap(R, c.xy, z, edge);'}
+}
+int gqFace(vec3 d){ vec3 a = abs(d); return a.x >= a.y && a.x >= a.z ? (d.x > 0.0 ? 0 : 1) : a.y >= a.z ? (d.y > 0.0 ? 2 : 3) : (d.z > 0.0 ? 4 : 5); }
+// Shadow of a table light. L points toward the light.
+float gqLampShade(vec4 X, vec3 P, vec3 N, vec3 L){
+  int v = X.x > 0.0 ? int(X.x) - 1 : int(-X.x) - 1 + gqFace(-L);
+  return mix(1.0, gqShade(v, P, N, 1.0), X.w);
+}
+`;
+
+// The rig that lights the people in a shot. Two subjects, each with its own key.
+export const RIG_N = 16;
+export const RIG_PARS = `
+#ifndef G_RIG
+#define G_RIG
+uniform vec4 uRig[${RIG_N}];
+// 0 subject, strength          1 axis down the body, radius      2 key position, reach
+// 3 key colour, shadow view+1  4 fill colour, fill direction..   5 fill direction, specular
+// 6 rim direction, rim power   7 rim colour, shadow strength     8 kept: lamps, sun, ambient, reflections
+// 9 second subject, strength   10 its key position, reach        11 its key colour, share
+// 12 0, kept rim and fill, gobo id, gobo count    13 gobo scale, softness, 0
+float gRigW = 0.0;   // how far the rig governs this fragment
+float gRigB = 0.0;   // 1 on the second subject
+float gRigBody(vec3 P, vec3 H, vec3 ax, float r){
+  vec3 d = P - H; float t = clamp(dot(d, ax), -0.15, 1.7);
+  return 1.0 - smoothstep(r, r + 0.35, length(d - ax * t));
+}
+// Finds how far the rig governs world point P. fig: 1 for a figure, 0 for the set around it.
+void gRigBegin(vec3 P, float fig){
+  gRigW = 0.0; gRigB = 0.0;
+  if (uRig[0].w <= 0.0) return;
+  float r = uRig[1].w * mix(0.55, 1.0, fig);
+  float a = gRigBody(P, uRig[0].xyz, uRig[1].xyz, r);
+  float b = uRig[9].w > 0.0 ? gRigBody(P, uRig[9].xyz, vec3(0.0, -1.0, 0.0), r) : 0.0;
+  if (b > a) { gRigB = 1.0; gRigW = b * uRig[9].w; } else gRigW = a * uRig[0].w;
+}
+float gRigKeep(float k){ return mix(1.0, k, gRigW); }
+// Light of the rig's key arriving at P, before shadow. L points toward the key.
+vec3 gRigKey(vec3 P, out vec3 L){
+  vec4 K = gRigB > 0.5 ? uRig[10] : uRig[2]; vec3 C = gRigB > 0.5 ? uRig[11].rgb : uRig[3].rgb;
+  vec3 H = gRigB > 0.5 ? uRig[9].xyz : uRig[0].xyz;
+  vec3 v = K.xyz - P; float d = length(v); L = v / max(d, 1e-4);
+  float d0 = length(K.xyz - H);
+  float fall = clamp((d0 * d0) / (d * d + 0.02), 0.0, 2.0); fall = mix(1.0, fall, 0.6);
+  float down = length(P - H);
+  fall *= mix(1.0, 0.12, smoothstep(0.2, K.w, down));
+  return C * fall;
+}
+// Ambient light as the rig leaves it, with its fill. N world normal.
+vec3 gRigAmb(vec3 E, vec3 N){
+  if (gRigW <= 0.0) return E;
+  float k = 0.35 + 0.65 * clamp(dot(N, uRig[5].xyz) * 0.5 + 0.5, 0.0, 1.0);
+  return E * gRigKeep(uRig[8].z) + uRig[4].rgb * k * gRigW * (gRigB > 0.5 ? uRig[11].w : 1.0);
+}
+#endif
+`;

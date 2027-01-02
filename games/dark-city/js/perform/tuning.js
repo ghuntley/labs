@@ -23,6 +23,11 @@ export const TUNE = {
   // fitting into places
   embraceGapM: 0.37, embraceReachM: 0.9, embraceStepM: 0.2,
   captorReachM: 0.9, captorGapM: 0.3, captorSideM: 0.16, captorStepM: 0.35, captorPerSec: 6,
+  // body acting
+  bodyGain: 1, carryGain: 1, bodyPerSec: 4, bodyM: 22, weightShiftM: 0.03,
+  gestRate: 1, gestSize: 1, gestCloseK: 0.8, gestGapSec: 1.1, gestLeadSec: 0.06, gestPreSec: 0.45, gestPostSec: 0.6, handPerSec: 16, restSec: 0.9,
+  actCloseK: 0.7, talkHoldSec: 6, frameWideM: 2.4, frameCloseM: 0.7,
+  musicBpm: 96,
   // contact
   seatM: 0.45, touchSec: 0.4, fitPerSec: 10, rescanSec: 6, reachLeanRad: 0.45,
 };

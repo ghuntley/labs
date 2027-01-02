@@ -4,13 +4,15 @@ import * as THREE from '../../../vendor/three.js';
 import { clamp, damp, wrap } from '../../../core/util.js';
 import { T } from './tuning.js';
 import { head, facing } from './stage.js';
+import { ownGrade, settle, unsettle } from './grade.js';
 
 const who = (g, id) => (id === 'me' ? g.me : g.actors.get(id));
 
 // The shot now on screen, with whatever it carries.
 export const live = S => {
   const r = S.stage?.rig; if (!r) return null;
-  if (r.mode !== 'follow') return (S.held = r.last?.v || null);
+  // the rig may still say 'follow' when a new scene opens on the same shot number as the last
+  if (r.mode !== 'follow' || (r.last && r.last.key === r.key && r.key[0] !== 'f')) return (S.held = r.last?.v || null);
   return r.from ? S.held || null : (S.held = null); // kept while the camera eases back behind the player
 };
 
@@ -34,11 +36,16 @@ export function keyBearing(h, face, cam, lamps = [], o = {}) {
   return view + side * az;
 }
 
+// Decides who lights faces on this set: true for this act's own lamps.
+export function rigFor(S) { S.end(unsettle); return settle(S.R, S.k?.def?.env); }
+
 // o: color, edge (colour), k, lamps [[x, y, z, strength]], when(g), shadow.
 // A shot's `cue`: false for none, or { az, el, k, edge, fill, color, from: [x, y, z], spread, who, shadow }.
 export function faceLight(S, o = {}) {
-  if (S.bare || !T.on.faceLight) return;
-  const base = { dynamic: true, bounce: false, haze: 0, vol: 0, priority: 60, intensity: 1, range: 6, penumbra: 0.7 };
+  if (S.bare) return;
+  if (o.play !== false) playLight(S, o);
+  if (!rigFor(S)) return;
+  const base = { dynamic: true, rig: true, bounce: false, haze: 0, vol: 0, priority: 60, intensity: 1, range: 6, penumbra: 0.7 };
   const key = S.light(0, -50, 0, { ...base, color: o.color ?? 0xffd8a0, target: [0, -51, 0], angle: 0.35, shadow: o.shadow ?? S.hi });
   const edge = S.light(0, -50, 0, { ...base, color: o.edge ?? 0xc8d8c0, target: [0, -51, 0], angle: 0.35, priority: 40, min: 1 });
   const fill = S.light(0, -50, 0, { ...base, color: o.fill ?? o.edge ?? 0xc8d0c0, range: 3, priority: 30, min: 2 });
@@ -102,13 +109,14 @@ export function faceLight(S, o = {}) {
 }
 
 // A shot may carry `exp`, a trim on the exposure while it is on screen.
+// In play the exposure opens a little (`S.playExp`).
 export function trims(S) {
-  const g = S.g; if (!g?.post) return;
+  const g = S.g; if (!g?.post || !ownGrade(S.k?.def?.env)) return;
   let k = 1, mine = false;
   S.on(dt => {
-    const v = live(S), want = v?.exp ?? S.expK ?? 1;
+    const v = live(S), rig = S.stage.rig, want = v ? v.exp ?? S.expK ?? 1 : g.me ? S.playExp ?? 1 : 1;
     if (want === 1 && k === 1) return;
-    k = S.stage.rig.cut || !dt ? want : damp(k, want, 4, dt);
+    k = (rig.cut && !rig.from) || !dt ? want : damp(k, want, v ? 4 : T.playExpPerSec, dt);
     if (Math.abs(k - want) < 0.005) k = want;
     if (k === 1) { if (mine) delete g.post.exposure; mine = false; return; }
     if (!mine && g.post.exposure !== undefined) return;
@@ -140,4 +148,29 @@ export function pools(S, F, o = {}) {
     for (const h of L) if (!near.includes(h.at)) put(h, free.shift() || null);
   });
   return L;
+}
+
+// While the player is in control, a light from ahead outlines them and a faint one from the camera's side
+// keeps their back from going black.
+function playLight(S, o) {
+  const base = { dynamic: true, rig: false, keep: true, bounce: false, haze: 0, vol: 0, priority: 30, intensity: 1, range: 6, penumbra: 0.8, target: [0, -51, 0], angle: 0.5 };
+  const edge = S.light(0, -50, 0, { ...base, color: o.edge ?? 0xc8d8c0 });
+  const fill = S.light(0, -50, 0, { ...base, color: o.fill ?? o.edge ?? 0xc8d0c0, min: 1 });
+  const aim = (L, p, at, lux) => {
+    if (!L.obj.target) return;
+    const d = Math.hypot(p[0] - at[0], p[1] - at[1], p[2] - at[2]) || 1;
+    L.obj.position.set(p[0], p[1], p[2]); L.obj.target.position.set(at[0], at[1], at[2]);
+    L.obj.angle = Math.atan(1.1 / d); L.obj.distance = d + 1.5; L.k(lux * (d * d + 0.16));
+  };
+  edge.k(0); fill.k(0);
+  let k = 0; const K = o.play ?? 1;
+  S.on(dt => {
+    const g = S.g, me = g.me, rig = S.stage.rig, want = me && me.show && !me.ride && !live(S) ? 1 : 0;
+    k = rig.cut || !dt ? want : damp(k, want, T.playExpPerSec * 1.5, dt);
+    if (k < 0.02 || !me) { edge.k(0); fill.k(0); return; }
+    const at = [me.p[0], me.p[1] + me.h * 0.7, me.p[2]], yaw = Math.atan2(at[0] - rig.pos[0], at[2] - rig.pos[2]);
+    const fx = Math.sin(yaw), fz = Math.cos(yaw);
+    aim(edge, [at[0] + fx * 2.6 - fz * 0.9, at[1] + 2.2, at[2] + fz * 2.6 + fx * 0.9], at, T.playEdgeLux * K * k);
+    aim(fill, [at[0] - fx * 2.2 + fz * 1.2, at[1] + 1.4, at[2] - fz * 2.2 - fx * 1.2], at, T.playFillLux * K * k);
+  });
 }

@@ -120,8 +120,8 @@ function step(dt, warm) {
   perform.update(dt, g, S.stage);
 }
 
-function frame(w, h) {
-  const sp = S.spec, r = S.recs[sp.on || 0], f = r.fig, view = sp.view || (S.L.length ? 'face' : 'body'), z = sp.zoom || 1;
+function frame(w, h, on) {
+  const sp = S.spec, r = S.recs[on ?? sp.on ?? 0], f = r.fig, view = sp.view || (S.L.length ? 'face' : 'body'), z = sp.zoom || 1;
   const ang = (sp.ang ?? (view === 'face' || view === 'mouth' ? 0.2 : 0.5)) + (sp.abs ? 0 : r.a.yaw);
   let c, d;
   if (view === 'face' || view === 'mouth' || view === 'bust') {
@@ -131,7 +131,7 @@ function frame(w, h) {
   else if (view === 'hand' || view === 'handL') { c = f.bone(view === 'hand' ? 'handR' : 'handL'); d = 1.0 * z; }
   else if (view === 'feet') { c = f.root.position.clone(); c.y += 0.25; d = 2.2 * z; }
   else {
-    c = f.root.position.clone(); if (S.recs.length > 1 && !sp.solo) { c.set(0, 0, 0); for (const q of S.recs) c.add(q.fig.root.position); c.divideScalar(S.recs.length); }
+    c = f.root.position.clone(); if (S.recs.length > 1 && !sp.solo && !sp.each) { c.set(0, 0, 0); for (const q of S.recs) c.add(q.fig.root.position); c.divideScalar(S.recs.length); }
     c.y += sp.cy ?? Math.max(f.height, 1.5) * 0.5; d = Math.max(f.height, 1.5) * 2.3 * z;
   }
   if (sp.c) c = new THREE.Vector3(...sp.c);
@@ -140,12 +140,21 @@ function frame(w, h) {
   key.target.position.copy(f.root.position); key.position.copy(f.root.position).add(new THREE.Vector3(-2.2, 4, 3));
 }
 
-function draw(w, h) { if (cv.width !== w || cv.height !== h) renderer.setSize(w, h, false); frame(w, h); renderer.render(scene, camera); }
+function draw(w, h, on) { if (cv.width !== w || cv.height !== h) renderer.setSize(w, h, false); frame(w, h, on); renderer.render(scene, camera); }
 function label(t, x, y) { g2.font = '13px sans-serif'; const w = g2.measureText(t).width; g2.fillStyle = 'rgba(0,0,0,.6)'; g2.fillRect(x, y, w + 8, 17); g2.fillStyle = '#fff'; g2.fillText(t, x + 4, y + 13); }
 
 // A sheet of frames. times: seconds into the scene, or n evenly spaced.
 async function strip(spec, o = {}) {
   const info = await setup(spec), w = o.w || 240, h = o.h || 240;
+  if (spec.each) { // one tile per figure
+    const n = S.recs.length, cols = spec.cols || Math.min(n, 8); out.width = w * cols; out.height = h * Math.ceil(n / cols);
+    while (S.t < (spec.at ?? 0.5)) step(1 / 30);
+    S.recs.forEach((r, i) => {
+      S.recs.forEach((q, j) => { q.fig.root.visible = i === j; }); draw(w, h, i);
+      const x = (i % cols) * w, y = Math.floor(i / cols) * h; g2.drawImage(cv, x, y); label(spec.labels?.[i] || r.fig.cur?.name || '', x, y);
+    });
+    return { img: out.toDataURL('image/jpeg', 0.9), info };
+  }
   let times = o.times || spec.times;
   if (!times) { const n = o.n || spec.n || 8, a = spec.from ?? 0, b = spec.to ?? S.end; times = Array.from({ length: n }, (_, i) => a + (b - a) * (n > 1 ? i / (n - 1) : 0)); }
   const cols = o.cols || spec.cols || Math.min(times.length, 8), rows = Math.ceil(times.length / cols);

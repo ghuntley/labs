@@ -1,6 +1,7 @@
 // Chooses which declared lights shine this frame and hands them to the shaders.
 import * as THREE from '../vendor/three.js';
-import { GOBOS, flicker, importance, flashK, Clusters, castLamp } from './lights.js';
+import { GOBOS, flicker, importance, flashK, Clusters, castLamp, isFaceFill } from './lights.js';
+import { ShadowAtlas, SH_STRIDE } from './shadows.js';
 import { v3, col, visible } from './extras.js';
 
 const GCOUNT = { 1: 14, 2: 3, 3: 6, 4: 1, 5: 4, 6: 10, 7: 5 };
@@ -11,23 +12,15 @@ export class Lamps {
     Object.assign(this, { R, G, T });
     this.list = []; this.live = []; this.seed = 1; this.gain = 1; this.tint = [1, 1, 1]; this.cast = 0; this.castTo = [1, 1, 1];
     const nx = T.grid, ny = Math.max(4, Math.round(T.grid * 0.6)), nz = T.live > 8 ? 12 : 4;
-    this.C = new Clusters(nx, ny, nz, T.cell, T.live);
-    this.tex = new THREE.DataTexture(this.C.data, this.C.W, this.C.head + this.C.rows, THREE.RGBAFormat, THREE.FloatType);
+    this.atlas = T.atlas ? new ShadowAtlas(R, G, T.atlas) : null;
+    this.C = new Clusters(nx, ny, nz, T.cell, T.live, 1 + Math.ceil((this.atlas?.count || 0) * SH_STRIDE / 256));
+    this.tex = new THREE.DataTexture(this.C.data, this.C.W, this.C.total, THREE.RGBAFormat, THREE.FloatType);
     this.tex.minFilter = this.tex.magFilter = THREE.NearestFilter; this.tex.needsUpdate = true;
     G.tLights.value = this.tex; G.uGrid.value.set(nx, ny, nz, T.cell);
     this.frustum = new THREE.Frustum();
     this.group = new THREE.Group(); this.group.name = 'lights'; R.scene.add(this.group);
-    this.spots = []; this.points = [];
-    for (let i = 0; i < T.spots; i++) {
-      const l = new THREE.SpotLight(0xffffff, 0, 10, 0.6, 0.5, 2); l.castShadow = true; l.shadow.mapSize.set(T.spotMap, T.spotMap);
-      l.shadow.bias = -0.0006; l.shadow.normalBias = 0.02; l.shadow.camera.near = 0.1; l.shadow.radius = 2;
-      this.group.add(l, l.target); this.spots.push({ l, cur: null, k: 0 });
-    }
-    for (let i = 0; i < T.points; i++) {
-      const l = new THREE.PointLight(0xffffff, 0, 10, 2); l.castShadow = true; l.shadow.mapSize.set(T.pointMap, T.pointMap);
-      l.shadow.bias = -0.004; l.shadow.normalBias = 0.03; l.shadow.camera.near = 0.08;
-      this.group.add(l); this.points.push({ l, cur: null, k: 0 });
-    }
+    this.spots = []; this.points = []; // once pools of three.js lights; every lamp now lives in the table
+    this.duck = 1; // share left of the acts' own face fills
     // Stand-ins for the strongest table lights, on a layer no camera draws, so that code which
     // looks for three.js lights in the scene finds them.
     this.proxies = [];
@@ -57,7 +50,8 @@ export class Lamps {
       if (p.penumbra !== undefined) obj.penumbra = p.penumbra;
       if (p.target) { obj.target ||= new THREE.Object3D(); v3(p.target, obj.target.position); aim(); }
       if (p.dir) { L.target = null; v3(p.dir, L.dir).normalize(); }
-      for (const k of ['shadow', 'flicker', 'priority', 'haze', 'vol', 'bounce', 'on', 'near', 'dynamic', 'cast']) if (p[k] !== undefined) L[k] = p[k];
+      for (const k of ['shadow', 'flicker', 'priority', 'haze', 'vol', 'bounce', 'on', 'near', 'dynamic', 'cast', 'keep', 'soft', 'name', 'rig']) if (p[k] !== undefined) L[k] = p[k];
+      if (p.rig !== undefined) L.fill = !!p.rig;
       if (p.on !== undefined) obj.visible = !!p.on;
       const gb = p.gobo ?? p.cookie ?? p.pattern ?? p.mask;
       if (gb !== undefined) { L.gobo = typeof gb === 'number' ? gb : GOBOS[gb] || 0; L.gn = GCOUNT[L.gobo] || 4; }
@@ -68,7 +62,8 @@ export class Lamps {
       return h;
     };
     const h = { obj, set, remove: () => this.remove(L), get light() { return L; } };
-    L.h = h; L.off = true; set({ angle: obj.angle, ...o });
+    L.h = h; L.off = true; L.shade = null; L.bake = 0; set({ angle: obj.angle, ...o });
+    L.fill = isFaceFill({ ...o, range: obj.distance });
     (o.parent || this.R.world).add(obj);
     this.list.push(L);
     return h;
@@ -76,7 +71,7 @@ export class Lamps {
   remove(L) {
     const i = this.list.indexOf(L); if (i >= 0) this.list.splice(i, 1);
     L.obj.removeFromParent(); L.dead = true;
-    if (L.slot) { L.slot.cur = null; L.slot.k = 0; L.slot.l.intensity = 0; L.slot = null; }
+    if (L.shade) this.atlas.release(L.shade);
   }
   flash(pos, color = 0xffffff, intensity = 20, dur = 0.2, range) {
     const t = this.R.tune, s = this.R.settings.flash ?? 1;
@@ -138,23 +133,17 @@ export class Lamps {
     cand.sort((a, b) => b.score - a.score);
     const step = snap ? 1 : dt / Math.max(1e-3, tune.lightFadeS);
 
-    // shadow casters
-    for (const [pool, isSpot] of [[this.spots, true], [this.points, false]]) {
-      if (!pool.length) continue;
-      const want = cand.filter(L => L.shadow && L.spot === isSpot && !L.flash).slice(0, pool.length);
-      for (const s of pool) {
-        if (s.cur && !want.includes(s.cur)) { s.k = Math.max(0, s.k - step * 1.5); if (s.k <= 0 || !s.cur.score) { s.cur.slot = null; s.cur.k = s.cur.score ? 1 : 0; s.cur = null; s.k = 0; } }
-      }
-      for (const L of want) if (!L.slot) { const s = pool.find(s => !s.cur); if (!s) break; s.cur = L; L.slot = s; s.k = L.k > 0 || L.off || L.dynamic ? 1 : 0; s.fresh = true; }
-      for (const s of pool) if (s.cur && want.includes(s.cur)) s.k = Math.min(1, s.k + step);
-    }
     let n = 0;
-    for (const L of cand) { if (L.slot) continue; if (n >= this.T.live) break; L.want = true; n++; }
+    const cap = this.T.live + this.T.spots + this.T.points;
+    if (this.atlas && cand.length > cap) { // lamps that cast shadows keep their place, as when they stood apart
+      let ns = this.T.spots, np = this.T.points;
+      for (const L of cand) if (L.shadow && !L.flash && (L.spot ? ns-- > 0 : np-- > 0)) { L.want = true; n++; }
+    }
+    for (const L of cand) { if (n >= cap) break; if (!L.want) { L.want = true; n++; } }
     this.live = [];
     for (const L of cand) {
       // only the renderer's own choices fade; a lamp switched on by its owner lights at once
       const now = L.off || L.dynamic; L.off = false;
-      if (L.slot) { L.k = L.slot.k; continue; }
       if (now) L.k = L.want ? 1 : 0;
       else L.k = L.want ? Math.min(1, L.k + step) : Math.max(0, L.k - step);
       if (L.k > 0) this.live.push(L);
@@ -162,14 +151,30 @@ export class Lamps {
     if (this.live.length > 255) this.live.length = 255;
     const gain = this.gain * tune.lightGain;
     for (const L of cand) {
-      const c = L.obj.color, k = L.intensity * L.f * L.k * (L.flash ? 1 : gain);
+      const c = L.obj.color; let k = L.intensity * L.f * L.k * (L.flash ? 1 : gain);
+      L.full = k; if (L.fill) k *= this.duck;
       if (L.flash || L.dynamic) { L.c[0] = c.r * k; L.c[1] = c.g * k; L.c[2] = c.b * k; } else { this.colour(L, L.c); L.c[0] *= k; L.c[1] *= k; L.c[2] *= k; }
     }
     this.cand = cand;
 
-    const D = this.C.data, W = this.C.W * 4, g4 = this._g4 ||= new THREE.Vector4();
+    const A = this.atlas;
+    if (A) {
+      const want = this.live.filter(L => L.shadow && !L.flash && !L.noShade);
+      if (want.length > 1) want.sort((a, b) => b.score * (b.shade ? 1.5 : 1) - a.score * (a.shade ? 1.5 : 1));
+      A.assign(want, step);
+      for (const s of A.slots) if (s.cur) A.fit(s, s.cur, s.cur.spot ? this.coneCos(s.cur) : -1);
+      if (snap) A.force = true;
+      // a full cell drops the last lamps put in it; shadowed ones go first
+      if (this.live.some(L => L.shade)) this.live = this.live.filter(L => L.shade).concat(this.live.filter(L => !L.shade));
+    }
+
+    const D = this.C.data, W = this.C.W * 4, g4 = this._g4 ||= new THREE.Vector4(), X = this.C.ext * W;
     this.live.forEach((L, i) => {
-      const o = i * 4;
+      const o = i * 4, s = L.shade;
+      D[X + o] = s ? (L.spot ? s.first + 1 : -(s.first + 1)) : 0;
+      D[X + o + 1] = L.bake > 0 && !L.flash ? L.bake : 0;
+      D[X + o + 2] = L.flash || L.obj.userData.fxOwn || L.obj.userData.keep ? 1 : typeof L.keep === 'number' ? L.keep : L.keep ? 1 : 0;
+      D[X + o + 3] = s ? s.k * (typeof L.shadow === 'number' ? Math.min(1, L.shadow) : 1) : 0;
       D[o] = L.wp.x; D[o + 1] = L.wp.y; D[o + 2] = L.wp.z; D[o + 3] = L.range;
       D[W + o] = L.c[0]; D[W + o + 1] = L.c[1]; D[W + o + 2] = L.c[2];
       if (L.spot) {
@@ -187,20 +192,17 @@ export class Lamps {
     }
     for (; pi < this.proxies.length; pi++) this.proxies[pi].intensity = 0;
     this.G.uFall.value.set(tune.lightDecay, tune.lightNearM, this.live.length, reach);
+  }
 
-    const drive = (s, i, isSpot) => {
-      const l = s.l, L = s.cur;
-      if (!L) { l.intensity = 0; l.shadow.autoUpdate = false; if (!l.shadow.map) l.shadow.needsUpdate = true; if (isSpot) this.G.uSpotG.value[i].set(0, 0, 0, 0); return; }
-      l.position.copy(L.wp); l.color.setRGB(L.c[0], L.c[1], L.c[2]); l.intensity = 1; l.distance = L.range;
-      l.shadow.camera.near = L.near ?? (isSpot ? (L.gobo && (L.through || L.at) ? (this.coneCos(L), Math.min(L.range * 0.8, L.gd + 0.15)) : 0.1) : 0.08);
-      l.shadow.autoUpdate = true;
-      if (isSpot) {
-        l.target.position.copy(L.wp).add(L.wd); l.angle = Math.acos(this.coneCos(L)); l.penumbra = L.gobo ? 0 : Math.max(0.01, L.obj.penumbra);
-        this.gobo(L, this.G.uSpotG.value[i]); l.target.updateMatrixWorld();
-      }
-      l.updateMatrixWorld();
-    };
-    this.spots.forEach((s, i) => drive(s, i, true)); this.points.forEach((s, i) => drive(s, i, false));
+  // Applies a changed share for face fills to the table already written.
+  reduck() {
+    const D = this.C.data, W = this.C.W * 4;
+    this.live.forEach((L, i) => {
+      if (!L.fill) return;
+      const k = L.full * this.duck, c = L.obj.color;
+      if (L.dynamic) { L.c[0] = c.r * k; L.c[1] = c.g * k; L.c[2] = c.b * k; } else { this.colour(L, L.c); for (let j = 0; j < 3; j++) L.c[j] *= k; }
+      D[W + i * 4] = L.c[0]; D[W + i * 4 + 1] = L.c[1]; D[W + i * 4 + 2] = L.c[2];
+    });
   }
 
   // Lays the cluster grid over one camera's view.
@@ -210,9 +212,10 @@ export class Lamps {
     const reach = this.reach || 1;
     this.live.forEach((L, i) => { _v.copy(L.bc).applyMatrix4(cam.matrixWorldInverse); C.insert(i, _v.x, _v.y, _v.z, L.br * reach, tx, ty); });
     this.G.uGridZ.value.set(C.near, 1 / Math.log(C.far / C.near), tx, ty);
+    this.atlas?.upload(C.data, (C.ext + 1) * C.W);
     this.tex.needsUpdate = true;
   }
-  binAll() { this.C.clear(); this.C.fillAll(this.live.length); this.tex.needsUpdate = true; }
+  binAll() { this.atlas?.upload(this.C.data, (this.C.ext + 1) * this.C.W); this.C.clear(); this.C.fillAll(this.live.length); this.tex.needsUpdate = true; }
 
   // Strongest light near a point, for contact shadows and for other systems.
   dominant(p) {
@@ -229,6 +232,21 @@ export class Lamps {
       this.remove(L);
     }
     this.live = []; this.cand = []; for (const l of this.proxies) l.intensity = 0;
+    this.atlas?.clear(); this.duck = 1;
   }
-  dispose() { this.clear(true); for (const s of [...this.spots, ...this.points]) { s.l.shadow.map?.dispose(); s.l.dispose(); } this.tex.dispose(); this.group.removeFromParent(); }
+  // Light arriving at p from lamp L, unshadowed, as the shaders compute it.
+  at(L, p) {
+    const d = L.wp.distanceTo(p), range = L.range || L.obj.distance || 50; if (d >= range) return 0;
+    const w = Math.max(0, 1 - (d / range) ** 4), n = this.R.tune.lightNearM;
+    let k = w * w / (d * d + n * n);
+    const pool = this.G.uShape.value.x; if (pool > 0 && !L.gobo) { const q = 1 - (d / range) ** 2; k *= 1 + (q * q - 1) * pool; }
+    if (L.spot) {
+      const cs = -_v.subVectors(L.wp, p).normalize().dot(L.wd), co = this.coneCos(L);
+      if (cs <= co) return 0;
+      const ci = Math.cos(Math.acos(co) * (1 - Math.max(0.01, L.obj.penumbra))), t = Math.min(1, (cs - co) / Math.max(1e-4, ci - co));
+      k *= L.gobo ? 0.5 : t * t * (3 - 2 * t);
+    }
+    return k;
+  }
+  dispose() { this.clear(true); this.atlas?.dispose(); this.tex.dispose(); this.group.removeFromParent(); }
 }

@@ -8,7 +8,7 @@ Built with Fish Audio. Every line was performed with Fish Audio Drama 3 under th
 
 ## Engine and type
 
-- three.js r170, MIT licence.
+- three.js r188, MIT licence.
 - Limelight and Josefin Sans, SIL Open Font License 1.1. Special Elite, Apache License 2.0. Licences are in `app/`.
 
 ---
@@ -109,13 +109,13 @@ Lettering in the baked pictures uses these typefaces, each under the SIL Open Fo
 
 ## Opening credits
 
-The watch, its dial, the ironwork, the hotel, the vapour and the nebula of the opening were made for this game by the scripts in `tests/dark-city/act6/`.
+The watch, its dial, the ironwork, the towers and train of the descent, the hotel and its neighbours, the vapour and the nebula of the opening were made for this game by the scripts in `tests/dark-city/act6/`.
 
 ### Hand
 
 - "Hand - Realistic" by Dan Ulrich, from Blender Studio's Human Base Meshes bundle v1.4.1 (CC0), https://www.blender.org/download/demo-files/. Mirrored, posed and painted for this game.
 
-### Surfaces worked into the front of the hotel
+### Surfaces worked into the front of the hotel and the weathering of the towers
 
 From Poly Haven (CC0), https://polyhaven.com/license
 
@@ -598,6 +598,12 @@ The ACES fit is Stephen Hill's (Baking Lab, MIT licence).
 
 - Microsoft Rocketbox Avatar Library (github.com/microsoft/Microsoft-Rocketbox). MIT licence, Copyright (c) 2020 Microsoft. Motion capture.
 - Universal Animation Library 1 and 2 by Quaternius (quaternius.com). CC0.
+- CMU Graphics Lab Motion Capture Database. The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. BVH conversion by Bruce Hahne (cgspeed.com).
+- "Open Motion Project", motion capture data made available by the Advanced Computing Center for the Arts and Design (ACCAD) at The Ohio State University, https://accad.osu.edu/research/motion-lab/mocap-system-and-data. CC BY 3.0, https://creativecommons.org/licenses/by/3.0/.
+- "Full Body Motion Capture of Single Individuals Following External Perturbations from Different Directions" by Thomas Chatagnon (DeCIMo), https://doi.org/10.5281/zenodo.10512652. CC BY 4.0, https://creativecommons.org/licenses/by/4.0/.
+- Project Motion by Jake Vallens (https://jakevallens.com/motion, huggingface.co/datasets/jakewv/project-motion), whose mapping of the CMU, ACCAD, DeCIMo and some Quaternius clips was used. CC BY 4.0.
+
+Clips from these sources were cut, retimed, retargeted and edited for the game.
 
 ## Speech
 

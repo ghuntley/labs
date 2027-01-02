@@ -21,7 +21,7 @@ export function scene(k, fn, o = {}) {
   k.extra.v2 = true; // staged shots here carry `ref`
   return k.draw(async ctx => {
     const S = new Scene(ctx, o);
-    if (o.people !== false) { bodies(S); trims(S); }
+    if (o.people !== false) { S.playExp = o.playExp; bodies(S); trims(S); }
     try { await fn(S, S.m); } catch (e) { console.error('act5:', e?.stack || e); }
     await S.finish();
     return { update: (dt, t) => S.update(dt, t), dispose: () => S.dispose() };

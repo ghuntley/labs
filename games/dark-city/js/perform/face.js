@@ -73,7 +73,7 @@ export class Face {
     }
     const g = T.headGain * (0.4 + 0.6 * (this.R.settings?.motion ?? 1)), r = fresh ? 1 : 1 - Math.exp(-25 * dt);
     for (let i = 0; i < 3; i++) F.head[i] += (H[i] * g - F.head[i]) * r;
-    const fr = fresh ? 1 : 1 - Math.exp(-6 * dt); F.follow[0] += (F.aw2[0] - F.follow[0]) * fr; F.follow[1] += (F.aw2[1] - F.follow[1]) * fr;
+    const fr = fresh ? 1 : 1 - Math.exp(-6 * dt), fk = 1 - 0.5 * (this.bd?.close || 0); F.follow[0] += (F.aw2[0] * fk - F.follow[0]) * fr; F.follow[1] += (F.aw2[1] * fk - F.follow[1]) * fr;
     F.energy = F.say?.on && !F.say.inner ? effort(F.say.tr, F.say.t) : damp(F.energy, 0, 3, dt);
     return F;
   }
