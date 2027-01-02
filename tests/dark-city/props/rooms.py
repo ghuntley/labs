@@ -244,10 +244,11 @@ def reception(m):
 
 @prop(v=PPG, pack='rooms', kind='cloth')
 def booth(m):
-    """Two facing benches with a table between; entered from +X or -X."""
+    """Two facing benches with a table between, backs along Z; entered from +Z, closed at -Z."""
     fab = cloth(m, 'leather#5a4a3a', 'leather#7a1e1a', 'tuftv#1e3a4a'); fr = wood(m)
+    m(fr); m.box(-.7, 0, -.8, .7, 1.1, -.76)
     for s in (-1, 1):
-        with m.at(0, 0, s * .55, ry=0 if s < 0 else PI):
+        with m.at(s * .52, 0, .02, ry=-s * H), m.at(sc=(1.1, 1, .72)):
             m(fr); m.box(-.7, 0, -.25, .7, .34, .2); m.box(-.7, 0, -.25, .7, 1.1, -.19)
             m(fab); m.cush(-.69, .33, -.18, .69, .46, .24, .04, .01)
             with m.at(0, .45, -.15, rx=-.12):
@@ -255,8 +256,8 @@ def booth(m):
                     for i in range(7): m.cush(-.7 + i * .2, 0, -.05, -.5 + i * .2, .6, .05, .04, .01, 0, 1)
                 else: m.cush(-.69, 0, -.05, .69, .6, .05, .04, .02)
             for x in (-.35, .35): m.seat(x, .46, .05)
-    m('oak#7a5a3a' if m.poor else 'enamel#c8c0a8' if m.k == 1 else 'polish#2a1610'); m.box(-.65, .72, -.3, .65, .76, .3, b=.012, seg=2)
-    if m.k == 1: m('chrome'); m.box(-.655, .73, -.305, .655, .75, .305, b=0, skip='td')
+    m('oak#7a5a3a' if m.poor else 'enamel#c8c0a8' if m.k == 1 else 'polish#2a1610'); m.box(-.27, .72, -.74, .27, .76, .7, b=.012, seg=2)
+    if m.k == 1: m('chrome'); m.box(-.275, .73, -.745, .275, .75, .705, b=0, skip='td')
     m('iron#2a2a2a'); m.cyl(0, 0, 0, .04, .72, 10); m.cyl(0, 0, 0, .22, .03, 16, .18)
     m.anchor('top', (0, .76, 0))
 
@@ -363,7 +364,6 @@ def bathtub(m):
     m.cyl(0, .17, -.6, .03, .004, 10, caps='t')
     with m.part('water', (0, .2, 0), by='t', move=(0, .25, 0), scale=(1.2, 1, 1.1), show=(.02, 1)):
         m('water#7a9a90'); q = o * [.72, .85]; m.poly(np.c_[q[:, 0], np.full(len(q), .2), q[:, 1]], (0, 1, 0))
-    m.meta['t'] = .8
     m.anchor('water', (0, .42, 0)); m.meta['water'] = [.62, 1.45]; m.anchor('lie', (0, .2, .1))
 
 

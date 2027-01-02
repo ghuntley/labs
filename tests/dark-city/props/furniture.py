@@ -65,7 +65,7 @@ def woodbed(m, w, d, h):
 @prop(v=PPG, **S)
 def bed(m):
     (ironbed if m.poor else woodbed)(m, 1.5, 2.1, 1.0)
-    bedding(m, 1.4, -.98, .98, .52)
+    bedding(m, 1.4, -.98, .98, .55)
 
 
 @prop(v=PPG, **S)
@@ -78,7 +78,7 @@ def bedSingle(m):
         for i in range(6): xx = lerp(-.36, .36, i / 5); m.cb(xx, .4, -z, .08, .42, .02); m.cb(xx, .3, z, .08, .25, .02)
         m.box(-x, .8, -z - .015, x, .88, -z + .015); m.box(-x, .53, z - .015, x, .6, z + .015)
     else: woodbed(m, 1.0, 2.0, .9)
-    bedding(m, .9, -.93, .93, .5, 1)
+    bedding(m, .9, -.93, .93, .52, 1)
 
 
 @prop(v=PPG, **F)
@@ -323,7 +323,12 @@ def tableRound(m):
         m('*linen#c8bca0'); a = np.linspace(0, TAU, m.n(48, 16) + 1)
         G = [[((r + f * math.sin(q * 11)) * math.cos(q), y, (r + f * math.sin(q * 11)) * math.sin(q)) for q in a] for r, y, f in ((.385, .55, .02), (.385, .66, .012), (.378, .745, 0), (.36, .758, 0), (0, .758, 0))]
         m.grid(G, lambda c: c - [0, .5, 0], closed=True); return
-    roundtop(m, .4, .76); m.cyl(0, .64, 0, .33, .09, 24, caps='b')
+    if m.grand:  # dressed for dinner
+        m(wood(m)[1:]); m.cyl(0, .64, 0, .33, .09, 24, caps='b')
+        m('*linen#e8e4da'); a = np.linspace(0, TAU, m.n(64, 16) + 1)
+        G = [[((r + f * math.sin(q * 14)) * math.cos(q), y, (r + f * math.sin(q * 14)) * math.sin(q)) for q in a] for r, y, f in ((.39, .3, .025), (.388, .5, .018), (.385, .7, .006), (.38, .748, 0), (.36, .76, 0), (0, .76, 0))]
+        m.grid(G, lambda c: c - [0, .5, 0], closed=True, both=True); m(wood(m)[1:])
+    else: roundtop(m, .4, .76); m.cyl(0, .64, 0, .33, .09, 24, caps='b')
     m.lathe([(.07, .12), (.05, .2), (.08, .3), (.09, .36), (.05, .46), (.035, .55), (.06, .6), (.08, .65)], 14)
     for i in range(4 if m.grand else 3):
         with m.at(ry=i * TAU / (4 if m.grand else 3) + .4):
@@ -356,7 +361,7 @@ def tableLong(m):
 
 @prop(v=PPG + ('metal',), **F)
 def desk(m):
-    """The sitter is on the +Z side."""
+    """Drawers face +Z; the kneehole runs through."""
     m.anchor('top', (0, .76, 0)); m.anchor('user', (0, 0, .75))
     if m.v == 'metal':
         m('*paint#56604e'); m.box(-.75, .72, -.4, .75, .755, .4, b=.01, seg=2)
@@ -370,7 +375,7 @@ def desk(m):
                     m.box(s * .53 - .18, y, .37, s * .53 + .18, y + .19, .385)
                     with m.use('chrome'): m.box(s * .53 - .06, y + .1, .385, s * .53 + .06, y + .115, .41)
                     if s > 0 and i == 2: m.box(s * .53 - .17, y + .01, -.1, s * .53 + .17, y + .02, .37, b=0); m.box(s * .53 - .17, y, -.1, s * .53 - .16, y + .15, .37, b=0); m.box(s * .53 + .16, y, -.1, s * .53 + .17, y + .15, .37, b=0)
-        m.box(-.33, .3, -.37, .33, .72, -.35); m.box(-.32, .63, .3, .32, .71, .385)
+        m.box(-.33, .62, -.37, .33, .72, .3); m.box(-.32, .63, .3, .32, .71, .385)
         return
     m(wood(m, 'worn#6e5440', 'oak#7a5434', 'polish#4a2416')); top(m, 1.5, .8, .76, .04)
     if m.poor:
@@ -389,8 +394,12 @@ def desk(m):
             m.box(-.18, .09, .33, .18, .5, .34, b=0)
             for i in range(3): drawer(m, -.18, .09 + i * .205, .18, .295 + i * .205, .37, name='drawer' if s > 0 and i == 2 else None, depth=.5)
             with m.face('r' if s > 0 else 'l', s * .2, 0, 0): m.panel(-.3, .14, .3, .66, 0, .05)
-    m.box(-.32, .25, -.36, .32, .72, -.33)
-    with m.face('b', 0, 0, -.36): m.panel(-.3, .28, .3, .7, 0, .06)
+    # open on both sides, since sets seat people at either
+    m.box(-.32, .62, -.36, .32, .72, .33)
+    with m.face('b', 0, 0, 0):
+        drawer(m, -.31, .62, .31, .715, .37, n=1)
+        for s in (-1, 1):
+            m.box(s * .52 - .18, .09, .355, s * .52 + .18, .7, .362, b=0); m.panel(s * .52 - .17, .12, s * .52 + .17, .68, .362, .05, .01)
     drawer(m, -.31, .62, .31, .715, .37, name='drawer2', depth=.4, n=1)
 
 

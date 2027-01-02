@@ -75,14 +75,17 @@ function put(src, anchors, code, before = false) {
 }
 
 // The surface's row of the table is read per vertex and handed on flat.
-const VARY = `varying vec2 vPUv; varying vec4 vPSurf; varying vec4 vPEdge; varying vec3 vPObj;
+const VARY = `varying float vPBare; varying vec2 vPUv; varying vec4 vPSurf; varying vec4 vPEdge; varying vec3 vPObj;
 flat varying vec4 pA; flat varying vec4 pB; flat varying vec4 pC; flat varying vec4 pD; flat varying vec4 pE;`;
 const VHEAD = `
 attribute vec4 pSurf; attribute vec4 pEdge; uniform highp sampler2D tPTab;
 ${VARY}
 `;
+// Geometry stripped of these attributes (debris cut from a prop) falls back to plain timber.
 const VMAIN = `vPUv = uv; vPSurf = pSurf; vPEdge = pEdge; vPObj = position;
-{ int i = int(pSurf.x + 0.5); pA = texelFetch(tPTab, ivec2(0, i), 0); pB = texelFetch(tPTab, ivec2(1, i), 0); pC = texelFetch(tPTab, ivec2(2, i), 0); pD = texelFetch(tPTab, ivec2(3, i), 0); pE = texelFetch(tPTab, ivec2(4, i), 0); }`;
+bool pBare = pSurf.w <= 0.0; if (pBare) { vPSurf = vec4(0.0, 1.0, 0.01, 1.0); vPEdge = vec4(16.0); }
+vPBare = pBare ? 1.0 : 0.0;
+{ int i = int(vPSurf.x + 0.5); pA = texelFetch(tPTab, ivec2(0, i), 0); pB = texelFetch(tPTab, ivec2(1, i), 0); pC = texelFetch(tPTab, ivec2(2, i), 0); pD = texelFetch(tPTab, ivec2(3, i), 0); pE = texelFetch(tPTab, ivec2(4, i), 0); }`;
 const GRIME = `vec3 pGrime(vec2 q) { return texture(tPNor, vec3(q, ${LAYERS}.0)).rgb; }`;
 
 const FHEAD = T => `
@@ -104,6 +107,7 @@ vec3 pTint = vec3(1.0);
 #if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )
 pTint = vColor.rgb;
 #endif
+if (vPBare > 0.5) pTint = diffuse;
 vec2 pUv0 = vPUv * pA.y; pGx = dFdx(pUv0); pGy = dFdy(pUv0);
 vec3 pP = -vViewPosition; float pDist = length(pP); vec3 pV = -pP / max(pDist, 1e-5);
 vec3 pN = normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0);

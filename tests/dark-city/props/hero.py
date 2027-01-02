@@ -301,6 +301,7 @@ def accordion(m):
 
 @prop(v=('plain', 'ribbon'), **K('metal'))
 def microphone(m):
+    """The singer stands at -Z facing +Z, toward the audience."""
     m('chrome#b8bcc0' if m.v == 'plain' else 'iron#3a3a3a')
     m.lathe([(0, 0), (.15, 0), (.15, .012), (.13, .02), (.12, .03), (.06, .045), (.025, .06), (.016, .09)], 28)
     m('chrome'); m.cyl(0, .09, 0, .012, .9, 10, caps=''); m.cyl(0, .99, 0, .009, .4, 10, caps='')
@@ -309,7 +310,7 @@ def microphone(m):
     # yoke
     m.tube(spline([(-.062, 1.5, 0), (-.058, 1.44, 0), (0, 1.405, 0), (.058, 1.44, 0), (.062, 1.5, 0)], 4), .006, 6)
     for s in (-1, 1): m.knob(s * .064, 1.5, 0, .011, 'r' if s > 0 else 'l')
-    with m.part('head', (0, 1.5, 0), rot=(.5, 0, 0)):
+    with m.part('head', (0, 1.5, 0), rot=(-.5, 0, 0)):
         with m.at(0, 1.505, 0):
             if m.v == 'ribbon':
                 m('*chrome#c0c4c8'); m.box(-.05, -.09, -.035, .05, .09, .035, b=.03, seg=3)
@@ -328,7 +329,7 @@ def microphone(m):
                     for a in (0, PI):
                         m.tube([(prof(t) * 1.05 * math.cos(a), (t - .5) * .18, 0) for t in np.linspace(0, 1, 8)], .006, 5)
     m('rubber#151515'); m.wire([(0, 1.41, -.01), (.02, 1.2, -.02), (.015, .6, -.02), (.03, .1, -.05), (.1, .005, -.1), (.14, .005, .05)], .004, 4, 4)
-    m.anchor('mouth', (0, 1.5, .15))
+    m.anchor('mouth', (0, 1.5, -.15))
 
 
 # ------------------------------------------------------------------ projector
@@ -431,7 +432,7 @@ def syringe_(m, live=True, fluid='#60d8e8', guard=True):
         m(br); m.ring(0, 0, -.076, .013, .0028, 18, 6)
     if guard:  # the folding filigree rest that braces against the brow
         m(br)
-        for a in (.5, PI - .5, -H):
+        for a in (.35, PI - .35):
             with m.at(0, 0, .1, rz=a):
                 P = [(.008, 0, 0), (.03, 0, .012), (.05, 0, .03), (.062, 0, .055)]
                 m.wire(P, .0022, 4, 3)
@@ -443,30 +444,36 @@ def syringe_(m, live=True, fluid='#60d8e8', guard=True):
     m.anchor('tip', (0, 0, .185))
 
 
-def knife_(m):
-    """The Strangers' push dagger: two finger rings and a stepped, tapering spike along +Z."""
-    met = '*steel#6a6e70'
+def knife_(m, curved=True):
+    """The Strangers' dagger: two finger rings and a stepped blade along +Z, lying flat in XZ."""
+    met = '*steel#7a8084'
     m(met)
-    # grip block
-    m.box(-.012, -.009, -.03, .012, .009, .03, b=.003)
-    with m.at(rx=H, sc=(1, 1, .75)):
-        m.lathe([(0, -.05), (.008, -.048), (.011, -.04), (.009, -.034), (.012, -.03)], 12)
-        m.lathe([(.014, .028), (.018, .032), (.018, .038), (.015, .04)], 16)
-    for s in (-1, 1):
-        with m.at(s * .012, 0, .012, rz=-s * H): m.lathe([(.007, 0), (.004, .006), (.005, .012)], 8)
-        m.ring(s * .038, 0, .012, .015, .003, 20, 6)
+    with m.at(rx=H, sc=(1, 1, .8)):
+        m.lathe([(0, -.075), (.01, -.072), (.014, -.064), (.01, -.056), (.012, -.05)], 12)
+        m.lathe([(.015, .03), (.02, .034), (.02, .04), (.016, .043)], 16)
+    m('*leather#1e1a18')
+    with m.at(rx=H, sc=(1, 1, .8)): m.lathe([(.012, -.052), (.014, -.03), (.013, 0), (.014, .03)], 12)
     if m.hi:
-        m('brass#7a6a48')
-        for i in range(5): m.box(-.0128, -.0098, -.026 + i * .007, .0128, .0098, -.023 + i * .007, b=0)
-    # stepped spike, faintly curved
-    secs = []; n = 9
+        m('brass#8a7a58')
+        with m.at(rx=H, sc=(1, 1, .8)):
+            for i in range(6): m.ring(0, -.046 + i * .009, 0, .0138, .0016, 12, 3)
+    m(met)
+    for s in (-1, 1):
+        with m.at(s * .012, 0, .018, rz=-s * H): m.lathe([(.007, 0), (.004, .006), (.005, .012)], 8)
+        m.ring(s * .039, 0, .018, .016, .0032, 20, 6)
+    L = .22 if curved else .16; bend_ = .1 if curved else 0.
+    C = lambda t: bend_ * t ** 2
+    W = lambda t: (.019 * (1 - t) ** .8 + .0015) * (1 + (.35 * math.sin(t * PI) if curved else 0))
+    secs = []; n = 10
     for i in range(n):
-        t0, t1 = i / n, (i + 1) / n; w0 = .017 * (1 - t0) ** .9 + .002; w1 = w0 * .88
-        z0, z1 = .04 + t0 * .15, .04 + t1 * .15; c0, c1 = .012 * t0 ** 2, .012 * t1 ** 2
-        secs += [(z0, w0, c0), (z1 - .001, w1, c1)]
-    secs.append((.205, .0004, .014))
-    m('*steel#8a9094')
-    # blade lies flat in XZ: build in YZ and roll
-    with m.at(rz=H):
-        m.blade([(z, -w + c, w + c, w * .45 + .0004) for z, w, c in secs])
-    m.anchor('tip', (-.014, 0, .205))
+        t0, t1 = i / n, (i + 1) / n; w0 = W(t0); tm = t1 - .004
+        # each step juts on the outer edge; the inner edge runs smooth when curved
+        for t, k in ((t0, 1.12), (tm, .86)):
+            w = W(t) if curved else w0; c = C(t)
+            secs.append((.042 + t * L, c - w * k, c + (w * .7 if curved else w * k), w * .35 + .0006, .6 if curved else .5))
+    secs.append((.042 + L + .012, C(1.05) - .0004, C(1.05) + .0004, .0004))
+    m('steel#b8c0c8')
+    with m.at(rz=H): m.blade(secs)
+    m('steel#4a5054')
+    with m.at(rz=H): m.blade([(z, lerp(a, b, .5), lerp(a, b, .72), t * 1.25 + .0003) for z, a, b, t, *_ in secs[:14:2]])
+    m.anchor('tip', (-C(1.05), 0, .054 + L))

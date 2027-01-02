@@ -4,6 +4,8 @@ export const TUNE = {
   openSeconds: 0.6,
   closeSeconds: 0.45,
   lampFadeSeconds: 0.12,
+  // treat set({ open: v, t: v }) as the stage's single value for a thing (see README)
+  stageDrive: true,
   // idle life; scaled by R.settings.motion
   idle: true,
   idleScale: 1,

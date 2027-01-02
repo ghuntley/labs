@@ -51,21 +51,21 @@ def octo(w, d, c):
     return [(-w / 2 + c, -d / 2), (w / 2 - c, -d / 2), (w / 2, -d / 2 + c), (w / 2, d / 2 - c), (w / 2 - c, d / 2), (-w / 2 + c, d / 2), (-w / 2, d / 2 - c), (-w / 2, -d / 2 + c)]
 
 
-@prop(v=('plain', 'bare'), **K)
+@prop(**K)
 def slab(m):
-    """Restraint table along Z, head at -Z. `open` releases the clamps."""
-    top = .82 if m.v == 'plain' else .9
+    """Restraint table along Z, head at -Z, its surface at 0.95. `open` releases the cuffs and lifts the halo."""
+    top = .925
     m(PLAIN); m.exty(octo(.7, 1.5, .2), 0, .08, b=.015); m.exty(octo(.5, 1.2, .15), .08, .14, b=.01)
-    m(MET); m.stack(octo(.36, .9, .1), [(.14, 1.2), (.3, .8), (.55, .8), (top - .1, 1.5, 1.6)], crease=.3)
-    for f in 'lr': boss(m, .145 if f == 'r' else -.145, .42, 0, .16, f)
-    for s in (-1, 1): conduit(m, [(s * .1, .1, s * .6), (s * .2, .35, s * .55), (s * .25, .6, s * .7), (s * .2, top - .08, s * .8)], .025)
+    m(MET); m.stack(octo(.36, .9, .1), [(.14, 1.2), (.3, .8), (.6, .8), (top - .1, 1.5, 1.6)], crease=.3)
+    for f in 'lr': boss(m, .145 if f == 'r' else -.145, .45, 0, .14, f)
+    for s in (-1, 1): conduit(m, [(s * .1, .1, s * .6), (s * .2, .35, s * .55), (s * .25, .65, s * .7), (s * .2, top - .08, s * .8)], .025)
     # the table itself
     m(PLAIN); m.stack(octo(.9, 2.1, .25), [(top - .12, .8, .9), (top - .06, 1, 1), (top - .01, 1, 1), (top, .97, .985)], caps='ab', crease=.3)
     m('leather#2c3438'); m.stack(octo(.66, 1.8, .2), [(top, 1), (top + .025, .97)], caps='b')
     if m.hi:
         m(PLAIN)
         for i in range(9): z = -.55 + i * .16; m.box(-.3, top + .025, z, .3, top + .03, z + .012, b=0, skip='d')
-    coilrelief(m, 0, top + .03, -.3, .2, .008, 3, 't', PLAIN)
+    coilrelief(m, 0, top + .026, -.3, .2, .005, 3, 't', PLAIN)
     if m.hi:
         m(EDGE)
         for i in range(12):
@@ -73,21 +73,20 @@ def slab(m):
             for s in (-1, 1): m.box(s * .36, top, z, s * .42, top + .012, z + .06, b=0, skip='d')
     with m.use('fluid', COLD):
         for s in (-1, 1): m.box(s * .448, top - .045, -.75, s * .452, top - .03, .75, b=0)
-    # head cradle and halo
-    m(EDGE)
-    with m.at(0, top + .03, -.78): m.ring(0, 0, 0, .12, .018, 20, 6)
+    # head cradle
+    m(EDGE); m.ring(0, top + .03, -.72, .12, .015, 20, 6)
+    m('fluid', COLD); m.ring(0, top + .03, -.72, .1, .005, 20, 4)
     m(PLAIN)
-    for s in (-1, 1): m.tube(spline([(s * .3, top - .08, -.95), (s * .3, top + .02, -1.02), (0, top + .1, -1.02)], 5), .02, 8)
-    with m.part('halo', (0, top + .1, -1.02), rot=(-.9, 0, 0)):
-        m(EDGE); m.tube([(.16 * math.cos(a), top + .06 + .07 * math.sin(a), -.82) for a in np.linspace(0, PI, 11)], .012, 6)
-        m.rod((0, top + .13, -.82), (0, top + .1, -1.02), .012, 6)
-        m('fluid', COLD); m.ball(0, top + .13, -.82, .02, 8)
-    # clamps
-    for i, z in enumerate((-.3, .25, .7) if m.v == 'plain' else ()):
+    for s in (-1, 1): m.tube(spline([(s * .3, top - .08, -.9), (s * .34, top - .02, -1.0), (s * .15, top + .03, -1.03), (0, top + .04, -1.03)], 5), .02, 8)
+    # cuffs at wrists and ankles; `open` swings their upper halves aside
+    for i, (x, z) in enumerate(((.3, .0), (.14, .68))):
         for s in (-1, 1):
-            with m.part(f'clamp{i}{"L" if s > 0 else "R"}', (s * .36, top, z), rot=(0, 0, -s * 1.3), lag=i * .1):
-                m(EDGE); m.strap([(s * .36 * math.cos(a), top + .13 * math.sin(a) ** .7, z) for a in np.linspace(0, 1.5, 9)], .07, .02, (0, 0, 1))
-                m(PLAIN); m.rod((s * .36, top + .01, z - .05), (s * .36, top + .01, z + .05), .025, 8)
+            cx = s * x; r = .07
+            m(PLAIN); m.cb(cx, top + .02, z, .16, .02, .08, b=.005)
+            with m.part(f'cuff{i}{"L" if s > 0 else "R"}', (cx + s * r, top + .04, z), rot=(0, 0, -s * 1.9), lag=i * .15):
+                m(EDGE); m.strap([(cx + r * math.cos(a), top + .04 + r * math.sin(a), z) for a in np.linspace(0, PI, 9)], .06, .014, (0, 0, 1))
+    with m.part('halo', (0, top + .02, -.72), move=(0, .14, 0)):
+        m(EDGE); m.ring(0, top + .035, -.72, .15, .01, 24, 5)
     m.anchor('lie', (0, top + .03, 0)); m.anchor('head', (0, top + .12, -.78))
     m.light((0, .6, 0), COLD, 2, 3)
 
@@ -95,32 +94,40 @@ def slab(m):
 @prop(sfx='switchThrow', **K)
 def lever(m):
     """`open` throws the lever toward +Z."""
-    m(PLAIN); m.exty(octo(.5, .4, .08), 0, .06, b=.01)
-    m(MET); m.stack(octo(.3, .26, .06), [(.06, 1.2), (.15, 1), (.6, .8), (.7, 1.1)], caps='b', crease=.3)
-    boss(m, 0, .38, .11, .09)
-    for s in (-1, 1): conduit(m, [(s * .2, .05, -.12), (s * .2, .3, -.12), (s * .13, .6, -.08)], .02)
-    py = .78
+    m(PLAIN); m.exty(octo(.5, .4, .08), 0, .06, b=.01); m.exty(octo(.4, .32, .06), .06, .12, b=.01)
+    m(MET); m.stack(octo(.26, .24, .06), [(.12, 1.2), (.2, 1), (.45, .9), (.5, 1.1)], caps='b', crease=.3)
+    boss(m, 0, .32, .11, .08)
+    for s in (-1, 1): conduit(m, [(s * .2, .05, -.12), (s * .19, .25, -.12), (s * .12, .45, -.08)], .02)
+    py = .56
     # toothed quadrant
     m(PLAIN)
-    for s in (-1, 1): m.extx([(.19 * math.cos(a), py + .19 * math.sin(a)) for a in np.linspace(.15, PI - .15, 13)] + [(-.1, py - .1), (.1, py - .1)], s * .05, s * .08, b=.006)
-    m(EDGE); m.rod((-.11, py, 0), (.11, py, 0), .035, 12)
+    for s in (-1, 1): m.extx([(.19 * math.cos(a), py + .19 * math.sin(a)) for a in np.linspace(.1, PI - .1, 13)] + [(-.1, py - .08), (.1, py - .08)], s * .05, s * .08, b=.006)
+    m(EDGE); m.rod((-.12, py, 0), (.12, py, 0), .04, 12)
+    for s in (-1, 1): coilrelief(m, s * .082, py + .1, 0, .05, .006, 2, 'r' if s > 0 else 'l')
     if m.hi:
-        for a in np.linspace(.5, PI - .5, 9): m.rod((-.05, py + .17 * math.sin(a), .17 * math.cos(a)), (.05, py + .17 * math.sin(a), .17 * math.cos(a)), .008, 5)
-    with m.part('arm', (0, py, 0), rot=(.7, 0, 0)):
-        with m.at(0, py, 0, rx=-.35):
-            L = .51
-            m(EDGE); m.taper(0, 0, 0, .05, .03, L - .1, .06, .035)
-            m(PLAIN); m.cyl(0, L - .16, 0, .028, .03, 10)
-            m('leather#1a1e20'); m.lathe([(.02, L - .13), (.026, L - .1), (.026, L - .02), (.02, L)], 12)
-            m('fluid', COLD); m.ball(0, L + .015, 0, .025, 10)
-            m.anchor('handle', (0, L - .07, 0))
-    strip(m, -.06, .62, .06, .64, .125)
+        m(EDGE)
+        for a in np.linspace(.4, PI - .4, 11): m.rod((-.05, py + .175 * math.sin(a), .175 * math.cos(a)), (.05, py + .175 * math.sin(a), .175 * math.cos(a)), .008, 5)
+    with m.part('arm', (0, py, 0), rot=(.5, 0, 0)):
+        with m.at(0, py, 0, rx=-.25):
+            L = .72
+            m(EDGE); m.taper(0, 0, 0, .06, .035, L - .14, .07, .04)
+            m(PLAIN)
+            for y in (.25, .4): m.cyl(0, y, 0, .04, .03, 10)
+            m('fluid', COLD)
+            for s in (-1, 1): m.box(s * .022, .29, -.008, s * .03, .39, .008, b=0)
+            m(PLAIN); m.cyl(0, L - .2, 0, .032, .03, 10)
+            m('leather#2a2224'); m.lathe([(.022, L - .17), (.03, L - .14), (.03, L - .03), (.022, L)], 12)
+            m(EDGE); m.rod((-.13, L - .08, 0), (.13, L - .08, 0), .016, 8)
+            m('leather#2a2224')
+            for s in (-1, 1): m.rod((s * .05, L - .08, 0), (s * .14, L - .08, 0), .022, 10)
+            m('fluid', COLD); m.ball(0, L + .02, 0, .03, 10)
+            m.anchor('handle', (0, L - .08, 0))
 
 
 @prop(**K)
 def workbench(m):
     """Schreber's bench for mixing memories. The worker stands at +Z."""
-    top = .9
+    top = .94
     m(PLAIN); m.exty(octo(2.4, .9, .15), top - .07, top, b=.012)
     m(EDGE); m.exty(octo(2.3, .8, .13), top, top + .005, b=0)
     m('alienplain#4a545a'); m.exty(octo(2.2, .7, .12), top + .005, top + .008, b=0)
@@ -135,27 +142,16 @@ def workbench(m):
     m.pic('glyphs', 0, .58, -.2, .5, .45, 'f', 'lit')
     conduit(m, [(-.62, .2, 0), (-.2, .12, .05), (.2, .12, .05), (.62, .2, 0)], .035)
     conduit(m, [(-.62, .25, -.1), (0, .2, -.12), (.62, .25, -.1)], .02)
-    # a sunken mixing well and a channel of light let into the top
+    # the top stays clear for whatever is laid on it; light runs in channels round its edge
     y = top + .008
-    m(PLAIN); m.lathe([(.2, 0), (.2, .02), (.18, .03), (.16, .03), (.15, .005)], 28, 0, y, .05)
-    m.disc('alienclock', 0, y + .008, .05, .155, 't', 'lit', 28)
-    with m.part('mixer', (0, y, .05), spin=(0, 1.5, 0)):
-        m(EDGE)
-        for i in range(6):
-            a = i * TAU / 6; m.cyl(.1 * math.cos(a), y + .005, .05 + .1 * math.sin(a), .012, .035, 6, caps='t')
-    m('fluid', COLD)
+    m.disc('alienclock', 0, y, 0, .2, 't', 'lit', 28, lift=.001)
+    m(PLAIN)
     for s in (-1, 1):
-        m.box(s * .25, y, .3, s * 1.0, y + .004, .32, b=0, skip='d')
-        # racks of vials lying in channels
-        m(PLAIN); m.box(s * .4, y, -.3, s * 1.0, y + .015, -.12, b=.003)
-        for i in range(10 if m.hi else 5):
-            x = s * (.44 + i * (.058 if m.hi else .12))
-            with m.at(x, y + .028, -.28, rx=H): vial(m, 0, 0, 0, .013, .13, .7, LUME[i % 4], 6, m.hi, EDGE)
-        m('fluid', COLD)
-    m.pic('glyphs', -.7, y, .1, .3, .25, 't', 'lit'); boss(m, .7, y, .1, .12, 't', .02)
-    for s in (-1, 1):
+        m.pic('glyphs', s * .7, y, 0, .5, .4, 't', 'lit', lift=.001)
+        with m.use('fluid', COLD):
+            for q in (-1, 1): m.box(s * .3, y, q * .3 - .008, s * 1.0, y + .003, q * .3 + .008, b=0, skip='d')
         conduit(m, [(s * 1.1, .1, -.3), (s * 1.16, .5, -.36), (s * 1.12, top - .1, -.3)], .03)
-        m(EDGE); m.box(s * .3, y, -.05, s * .34, y + .03, .25, b=.004)
+        with m.use('fluid', COLD): m.box(s * .2, top - .045, .448, s * 1.0, top - .03, .453, b=0)
     m.anchor('top', (0, y, .05)); m.anchor('user', (0, 0, .8))
     m.light((0, 1.3, .1), COLD, 4, 4)
 

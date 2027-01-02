@@ -244,7 +244,9 @@ def books(m):
         return
     y = 0
     for i, h in enumerate((.05, .035, .045, .04, .03)):
-        book(m, 0, y, 0, .21 - i * .01, h, .29 - i * .012, ry=H + (i % 2) * PI + m.rng.uniform(-.08, .08), cover='cover' if i == 4 and m.grand else None); y += h
+        n0 = len(m.pieces); book(m, 0, y, 0, .21 - i * .01, h, .29 - i * .012, ry=H + (i % 2) * PI + m.rng.uniform(-.08, .08), cover='cover' if i == 4 and m.grand else None); y += h
+        for p in m.pieces[n0:]:
+            if NAMES[p.s] == 'leather': p.tint = True
 
 
 def ream(m, x, y, z, w, h, d, ry=0, tile='typed', c='#d8d0b8'):
@@ -347,7 +349,7 @@ def photo(m):
 
 
 # ------------------------------------------------------------------ tableware
-BOTTLES = {'plain': (1, '#4a2408', 'lab_whisky'), 'wine': (0, '#14200f', 'lab_wine'), 'poor': (0, '#3a2a14', None), 'grand': (3, '#6a3a10', None), 'chem': (2, '#3a1c08', 'lab_chem'), 'milk': (2, '#e8e4d8', None), 'beer': (0, '#2e1808', 'lab_whisky')}
+BOTTLES = {'plain': (1, '#4a2408', 'lab_whisky'), 'wine': (0, '#14200f', 'lab_wine'), 'green': (1, '#1e3a24', 'lab_wine'), 'poor': (0, '#3a2a14', None), 'grand': (3, '#6a3a10', None), 'chem': (2, '#3a1c08', 'lab_chem'), 'milk': (2, '#e8e4d8', None), 'beer': (0, '#2e1808', 'lab_whisky')}
 
 
 def bottle2(m, kind=1, c='#4a2408', label='lab_whisky', h=.3, r=.04, seg=16):
@@ -677,23 +679,23 @@ def teddy_(m, c='#9a7048'):
 def teddy(m): teddy_(m, m.pick('#6a5440', '#9a7048', '#c8a878'))
 
 
-@prop(v=('plain', 'poor', 'covered'), **K('cloth'))
+@prop(v=('plain', 'poor', 'dust'), **K('cloth'))
 def sheet(m):
-    """A dust sheet, or with `covered` a sheet drawn over someone lying along Z, head at -Z."""
+    """A sheet drawn over someone lying along Z, head at -Z. `dust` is a dust sheet over a heap."""
     nu, nv = m.n(26, 10), m.n(44, 16)
     u, v = np.meshgrid(np.linspace(-1, 1, nu + 1), np.linspace(-1, 1, nv + 1))
     X, Z = u * .5, v * .95
     g = lambda x, z, sx, sz, h: h * np.exp(-(((X - x) / sx) ** 2 + ((Z - z) / sz) ** 2))
-    if m.v == 'covered':
+    if m.v != 'dust':
         B = np.maximum.reduce([g(0, -.68, .15, .17, .21), g(0, -.52, .14, .15, .15), g(0, -.3, .3, .32, .25), g(0, .05, .27, .28, .22), g(-.1, .42, .15, .35, .15), g(.1, .42, .15, .35, .15), g(-.11, .74, .12, .13, .2), g(.11, .74, .12, .13, .2)])
         B = np.maximum(B, g(0, 0, .42, 1.0, .1))
     else:
         B = np.maximum.reduce([g(-.08, -.4, .34, .45, .3), g(.1, .3, .32, .5, .24), g(0, 0, .45, .9, .16)])
     edge = sstep(0, 1, np.clip((1 - np.abs(u)) * 3.5, 0, 1)) * sstep(0, 1, np.clip((1 - np.abs(v)) * 6, 0, 1))
-    f = rumple(X, Z, 7 if m.v == 'covered' else 3, .9)
+    f = rumple(X, Z, 7 if m.v != 'dust' else 3, .9)
     Y = (B * 1.05 + .03 * (f + .5) * (.5 + B * 2.5)) * edge + .004
     Y = Y * (.3 / Y.max())
-    m('*linen#d8d4c8' if m.v == 'covered' else m.pick('*linen#a89c84', '*linen#c8c0aa', ''))
+    m({'plain': '*linen#d8d4c8', 'poor': '*linen#b8b0a0', 'dust': '*linen#c0b8a4'}[m.v])
     m.grid(np.stack([X * (1 - .04 * np.sin(Z * 7)), Y, Z], -1), (0, 1, 0), c=.85 + .15 * np.clip(f + .5, 0, 1))
 
 
@@ -748,11 +750,11 @@ def clothespile(m, mats, w=.5, d=.4, h=.15):
         m(mats[i % len(mats)]); m.rag(x * w, z * d, a * w, b * d, mound(k), .004, 14, r + m.rng.uniform(-.2, .2), fold=h * .16)
 
 
-@prop(v=('plain', 'poor', 'grand', 'pile'), fit='soft', **K('cloth'))
+@prop(v=('plain', 'poor', 'grand', 'folded'), fit='soft', **K('cloth'))
 def clothes(m):
-    mats = {'plain': ['*cloth#b8b0a0', '*tweed#4a4640', 'cloth#5a6a7a', 'cloth#c8c0b0'], 'poor': ['*cloth#8a8070', 'tweed#5a5040', 'cloth#6a5a48', 'linen#b0a890'],
-            'grand': ['*satin#e0dcd0', 'cloth#22242a', 'satin#6a1a24', 'cloth#c8c0b0'], 'pile': ['*tweed#4a4640', 'cloth#b8b0a0', 'cloth#6a2a24']}[m.v]
-    if m.v in ('pile', 'poor'): return clothespile(m, mats)
+    mats = {'folded': ['*cloth#b8b0a0', '*tweed#4a4640', 'cloth#5a6a7a', 'cloth#c8c0b0'], 'poor': ['*cloth#8a8070', 'tweed#5a5040', 'cloth#6a5a48', 'linen#b0a890'],
+            'grand': ['*satin#e0dcd0', 'cloth#22242a', 'satin#6a1a24', 'cloth#c8c0b0'], 'plain': ['*tweed#4a4640', 'cloth#b8b0a0', 'cloth#6a2a24']}[m.v]
+    if m.v in ('plain', 'poor'): return clothespile(m, mats)
     y = 0
     for i, (w, d, h) in enumerate(((.46, .36, .045), (.42, .34, .04), (.38, .3, .035), (.32, .26, .025))):
         garment(m, m.rng.uniform(-.01, .01), y, 0, w, d, h, mats[i], m.rng.uniform(-.06, .06)); y += h * .95

@@ -15,10 +15,22 @@ export const VARIANTS = Object.fromEntries(Object.entries(LIB).filter(([k]) => !
 const ALIAS = { shabby: 'poor', cheap: 'poor', worn: 'poor', ordinary: 'plain', normal: 'plain', default: 'plain', rich: 'grand', fancy: 'grand', luxury: 'grand' };
 const num = v => (v === true ? 1 : v === false || v == null ? 0 : +v || 0);
 
+// What a numbered or random variant may choose from, where the full list holds one-off pieces.
+const MIX = {
+  bottle: ['plain', 'wine', 'beer', 'grand', 'poor', 'green'], frame: ['plain', 'grand', 'gent', 'sea', 'flowers', 'city', 'poor'], photo: ['plain', 'grand', 'poor', 'man', 'family'],
+  papers: ['plain', 'news', 'letters'], books: ['plain', 'poor', 'grand', 'row'], crate: ['plain', 'poor', 'slatted'], barrel: ['plain', 'poor', 'drum'], boxes: ['plain', 'poor'],
+  cup: ['plain', 'poor', 'grand', 'mug'], plate: ['plain', 'poor', 'grand'], files: ['plain', 'poor', 'box'], chair: ['plain', 'poor', 'grand', 'bentwood', 'cane'],
+};
+// Which channel answers when the stage sends a single value for a prop. Others open if they can.
+const DRIVE = { radio: 'on', projector: 'on', fan: 'on', wheelchair: 'on', clockWall: 'clock', clockGrand: 'clock', typewriter: 't', bathtub: 't' };
+const _ax = new THREE.Vector3();
+const LAMPS = new Set(['bulb', 'lampTable', 'lampFloor', 'lampDesk', 'chandelier', 'sconce', 'ceilingLamp']);
+
 export function pickVariant(id, variant, seed) {
   const list = LIB[id]?.slice(1) || ['plain'];
-  if (typeof variant === 'number') return list[((Math.floor(variant) % list.length) + list.length) % list.length];
-  if (variant === 'any' || variant === 'random') return list[Math.floor(rng(seed ?? 1)() * list.length)];
+  const mix = (MIX[id] || list).filter(v => list.includes(v));
+  if (typeof variant === 'number') return mix[((Math.floor(variant) % mix.length) + mix.length) % mix.length];
+  if (variant === 'any' || variant === 'random') return mix[Math.floor(rng(seed ?? 1)() * mix.length)];
   if (list.includes(variant)) return variant;
   const a = ALIAS[variant];
   return list.includes(a) ? a : list[0];
@@ -100,7 +112,7 @@ export async function createProps(R) {
     }
     const s = new THREE.Mesh(blob.geo, blob.mat), pad = Math.min(0.25, 0.08 + h * 0.1);
     s.scale.set((w + pad * 2) * 1.15, 1, (d + pad * 2) * 1.15); s.position.set((M.lo[0] + M.hi[0]) / 2, 0.004, (M.lo[2] + M.hi[2]) / 2);
-    s.name = 'prop_contact'; s.renderOrder = 1; s.raycast = () => {}; s.userData.noShadow = true; s.userData.contact = true;
+    s.name = 'prop_contact'; s.renderOrder = 1; s.raycast = () => {}; s.userData.noShadow = true; s.userData.contact = true; s.userData.fx = true; s.userData.noBake = true;
     return s;
   }
 
@@ -122,7 +134,10 @@ export async function createProps(R) {
         moving.push({ d: p, node, base: node.position.clone() });
       }
       for (const G of p.groups) {
-        const m = mesh(tinted(G, color, k), G.a.g, size < 0.12);
+        // sets hang their lights inside lamp props, which must not shade them
+        const m = mesh(tinted(G, color, k), G.a.g, size < 0.12 || LAMPS.has(M.id) || o.shadow === false);
+        if (LAMPS.has(M.id) || o.shadow === false) m.userData.noShadow = true;
+        m.userData.kind = rec.kind === 'ceramic' ? 'porcelain' : rec.kind || 'wood';
         if (G.a.g === 'e') glows.push(m);
         else if (!p.n && G.a.g === 'o' && !o.dynamic) { m.userData.batch = true; m.userData.bake = size > 0.4; }
         if (G.a.g === 'm') { m.userData.mirror = true; mirrors.push(m); if (o.reflect ?? (TUNE.mirrors && M.id === 'wallMirror')) R.reflector?.(m, {}); }
@@ -142,10 +157,12 @@ export async function createProps(R) {
       const mo = TUNE.idle ? TUNE.idleScale * (settings().motion ?? 1) : 0;
       for (const { d, node, base } of moving) {
         const by = d.by || 'open'; let x = st[by] ?? 0;
+        if (d.inv) x = 1 - x;
         if (d.lag) x = clamp((x - d.lag) / (1 - d.lag), 0, 1);
         if (d.show) { node.visible = x >= d.show[0] && x <= d.show[1]; }
         node.position.copy(base); node.rotation.set(0, 0, 0); node.scale.set(1, 1, 1);
         if (d.rot) node.rotation.set(d.rot[0] * x, d.rot[1] * x, d.rot[2] * x);
+        if (d.turn) { _ax.set(d.turn[0], d.turn[1], d.turn[2]); const a = _ax.length(); node.quaternion.setFromAxisAngle(_ax.divideScalar(a), a * x); }
         if (d.move) { node.position.x += d.move[0] * x; node.position.y += d.move[1] * x; node.position.z += d.move[2] * x; }
         if (d.scale) node.scale.set(1 + (d.scale[0] - 1) * x, 1 + (d.scale[1] - 1) * x, 1 + (d.scale[2] - 1) * x);
         if (d.hand) node.rotation.z = -((st.t / d.hand) % 1) * Math.PI * 2; // hours per turn
@@ -184,6 +201,8 @@ export async function createProps(R) {
       bounds: [...M.lo, ...M.hi].map(c => +c.toFixed(3)), state: st,
       // set({ open, on, t, over }) — `over` eases there across that many seconds (true picks a natural pace).
       set(p = {}) {
+        if (p.v !== undefined) p = { ...p, ...drive(num(p.v)) };
+        else if (p.open !== undefined && p.open === p.t && (p.on === undefined || p.on === p.open) && p.over === undefined && TUNE.stageDrive && o.drive !== false) p = drive(num(p.open));
         for (const c of ['open', 'on', 't']) {
           if (p[c] === undefined) continue;
           const v = c === 't' ? num(p[c]) : clamp(num(p[c]), 0, c === 'on' ? 2 : 1);
@@ -196,6 +215,15 @@ export async function createProps(R) {
       update: step,
       dispose() { live.delete(inst); inst.dead = true; lamp?.remove(); lamp = null; root.removeFromParent(); },
     });
+    // One value for the whole prop, sent to the channel that suits it.
+    function drive(v) {
+      const uses = c => moving.some(q => (q.d.by || 'open') === c && (q.d.rot || q.d.turn || q.d.move || q.d.scale || q.d.show));
+      const ch = o.drive || DRIVE[M.id] || (uses('open') ? 'open' : uses('t') ? 't' : null);
+      if (!ch || ch === 'none') return {};
+      if (ch === 'clock') return { t: (rec.t ?? 0) + v };
+      if (ch === 'open' && rec.open) return { open: rec.open + (1 - rec.open) * v };
+      return { [ch]: v };
+    }
     // references to scene objects stay out of the way of Object3D.clone(), which copies userData as JSON
     const hide = (k, get) => Object.defineProperty(ud, k, { get, enumerable: false, configurable: true });
     const parts = Object.fromEntries(Object.entries(nodes).map(([n, q]) => [n, q.node]));
@@ -203,12 +231,13 @@ export async function createProps(R) {
     if (rec.light) {
       ud.light = { ...rec.light, pos: [...rec.light.pos], level: st.on };
       // Creates the suggested light in the renderer, following `on`.
-      ud.illuminate = (extra = {}) => { lamp?.remove(); const { level: _, ...L } = ud.light; lamp = R.light?.({ type: 'point', ...L, parent: root, ...extra }) || null; apply(); return lamp; };
+      ud.illuminate = (extra = {}) => { lamp?.remove(); const { level: _, ...L } = ud.light; lamp = R.light?.({ type: 'point', ...L, target: L.dir && L.pos.map((c, i) => c + L.dir[i] * 4), parent: root, ...extra }) || null; apply(); return lamp; };
     }
     if (rec.at) ud.anchors = rec.at;
     if (rec.seats) ud.seats = rec.seats;
     if (rec.sfx) ud.sfx = rec.sfx;
-    if (rec.fx) ud.fx = rec.fx;
+    if (rec.fx) ud.emitters = rec.fx;
+    for (const k of ['grip', 'axis', 'ramp', 'water', 'beam']) if (rec[k]) ud[k] = rec[k];
     const inst = { root, step, busy: () => !!(idle || flick || Object.keys(ease).length) };
     let first = null;
     // keeps moving even where nobody calls update
@@ -265,22 +294,43 @@ export async function createProps(R) {
       if (!LIB[key]) { console.warn(`props: unknown held item "${id}"`); return fallback(id, o); }
       const g = build(await model(key, pickVariant(key, o.variant, o.seed)), { contact: false, dynamic: true, ...o });
       g.name = id; g.userData.id = id; g.userData.held = true;
-      return g;
+      if (!o.frame || o.frame === 'natural') return g;
+      // 'axis' runs every item's length along +Z; 'rest' sets it down on y = 0, centred
+      const out = new THREE.Group(), ud = g.userData, b = ud.bounds; out.name = id; out.add(g); out.userData = ud;
+      if (o.frame === 'axis' && ud.axis) g.quaternion.setFromUnitVectors(new THREE.Vector3(...ud.axis), new THREE.Vector3(0, 0, 1));
+      const bb = new THREE.Box3(new THREE.Vector3(b[0], b[1], b[2]), new THREE.Vector3(b[3], b[4], b[5]));
+      if (o.frame === 'rest' && (ud.grip === 'hang' || (ud.grip === 'point' && b[4] - b[1] > (b[3] - b[0]) * 1.3))) g.rotation.z = Math.PI / 2;
+      g.updateMatrix(); bb.applyMatrix4(g.matrix);
+      if (o.frame === 'rest') { const d = new THREE.Vector3(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2); g.position.copy(d); g.updateMatrix(); bb.translate(d); }
+      ud.bounds = [...bb.min.toArray(), ...bb.max.toArray()].map(c => +c.toFixed(3));
+      if (ud.anchors) ud.anchors = Object.fromEntries(Object.entries(ud.anchors).map(([k, p]) => [k, new THREE.Vector3(...p).applyMatrix4(g.matrix).toArray()]));
+      const gone = ud.dispose; ud.dispose = () => { gone(); out.removeFromParent(); };
+      return out;
     },
     // Scatters small dressing over [x0, z0, x1, z1] and merges it into a few meshes.
     async clutter(theme, area, o = {}) {
       const root = new THREE.Group(); root.name = 'clutter_' + theme;
-      const items = scatter(theme, area, { ...o, quality: [0.3, 0.5, 0.75, 1, 1.2][level] ?? 1 }, id => !!LIB[id]);
-      const list = await Promise.all(items.map(async it => {
-        const M = await model(it.id, pickVariant(it.id, it.v ?? o.variant ?? Math.floor(it.r * 97), 0));
-        return { it, M };
-      }));
-      const placed = [], m4 = () => new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+      const items = scatter(theme, area, { ...o, quality: [0.3, 0.8, 0.75, 1, 1.2][level] ?? 1 }, id => !!LIB[id]);
+      const list = (await Promise.all(items.map(async it => {
+        const M = await model(it.id, pickVariant(it.id, it.v ?? o.variant ?? Math.floor(it.r * 97), 0)).catch(() => null);
+        return M && { it, M };
+      }))).filter(Boolean);
+      const placed = [], shade = [], m4 = () => new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
       for (const { it, M } of list) {
         const m = m4().compose(new THREE.Vector3(it.x, it.y, it.z), q.setFromEuler(e.set(0, it.ry, 0)), new THREE.Vector3(it.s, it.s, it.s));
         for (const p of M.parts) for (const G of p.groups) placed.push({ a: G.a, k: it.k, m: p.n ? m.clone().multiply(m4().makeTranslation(...p.p)) : m });
+        const c = o.contact !== false && contact(M);
+        if (c) { c.updateMatrix(); shade.push(m.clone().multiply(c.matrix)); }
       }
-      const geos = merge(placed).map(a => { const g = geometry(a, mats.simple); owned.add(g); const me = mesh(g, a.g, level < 3); me.userData.batch = a.g === 'o'; me.userData.noBake = true; root.add(me); return g; });
+      if (shade.length) { // every contact shadow in one draw
+        const pos = new Float32Array(shade.length * 12), uv = new Float32Array(shade.length * 8), idx = [], v = new THREE.Vector3(), B = blob.geo.attributes;
+        shade.forEach((m, i) => { for (let j = 0; j < 4; j++) { v.fromBufferAttribute(B.position, j).applyMatrix4(m).toArray(pos, i * 12 + j * 3); uv[i * 8 + j * 2] = B.uv.getX(j); uv[i * 8 + j * 2 + 1] = B.uv.getY(j); } for (const j of blob.geo.index.array) idx.push(i * 4 + j); });
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx); owned.add(g);
+        const s = new THREE.Mesh(g, blob.mat); s.name = 'prop_contact'; s.renderOrder = 1; s.raycast = () => {}; Object.assign(s.userData, { noShadow: true, contact: true, fx: true, noBake: true, own: true });
+        root.add(s);
+      }
+      const geos = merge(placed).map(a => { const g = geometry(a, mats.simple); owned.add(g); const me = mesh(g, a.g, level < 3); me.userData.batch = a.g === 'o'; me.userData.noBake = true; me.userData.own = true; root.add(me); return g; });
+      for (const c of root.children) if (!geos.includes(c.geometry)) geos.push(c.geometry);
       root.userData.items = items.map(({ id, x, y, z, ry }) => ({ id: id.replace('c:', ''), pos: [x, y, z], ry }));
       root.userData.dispose = () => { geos.forEach(g => { g.dispose(); owned.delete(g); }); root.removeFromParent(); };
       return root;

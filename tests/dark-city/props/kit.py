@@ -241,7 +241,12 @@ class M:
         d = dict(p=[round(float(c), 4) for c in s.w(p)])
         if o: d['up'] = o
         for k, v in motion.items():
-            if k in ('rot', 'move') and not np.allclose(s.R, np.eye(3)): v = s.R @ V(v)
+            if k in ('rot', 'move', 'scale') and not np.allclose(s.R, np.eye(3)):
+                if k == 'scale': v = np.abs(s.R / np.linalg.norm(s.R, axis=0)) @ V(v)
+                elif k == 'rot':
+                    v = s.R @ V(v)
+                    if (np.abs(v) > 1e-4).sum() > 1: k = 'turn'  # about a slanted axis
+                else: v = s.R @ V(v)
             d[k] = [round(float(c), 4) for c in v] if isinstance(v, (list, tuple, np.ndarray)) else v
         s.parts[name] = d; s.cur = name
         try: yield s

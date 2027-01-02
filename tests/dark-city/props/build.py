@@ -189,7 +189,7 @@ def jobs():
 def build_one(name, v):
     hi = compile_(name, v, 1.)
     lo = compile_(name, v, .5) if tris(hi) > 500 else None
-    pickle.dump((hi, lo), open(f'{CACHE}/{name}.{v}.pkl', 'wb'))
+    pickle.dump((hi, lo, NAMES), open(f'{CACHE}/{name}.{v}.pkl', 'wb'))
     return hi, lo
 
 
@@ -239,7 +239,9 @@ def main():
     for name, v in jobs():
         f = f'{CACHE}/{name}.{v}.pkl'
         if not os.path.exists(f): print('missing', name, v); continue
-        hi, lo = pickle.load(open(f, 'rb')); b = bundle(name); total += tris(hi)
+        hi, lo, *was = pickle.load(open(f, 'rb'))
+        if was != [NAMES]: hi, lo = build_one(name, v)  # the surface table has changed since
+        b = bundle(name); total += tris(hi)
         for suffix, r in (('', hi), ('_lo', lo or hi)):
             pk = packs.setdefault(b + suffix, Pack(m={}))
             key = str(len(pk.meta['m'])); pk.meta['m'][f'{name}.{v}'] = dict(store(pk, key, r), k=key)
