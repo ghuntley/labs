@@ -61,3 +61,15 @@ test('the cut-away mountain carves only what has been dug', async () => {
   assert.ok(S.lake > S.top[0] && S.wetL && !S.wetR);
   assert.equal(S.sync(), false); m.solve(); assert.equal(S.sync(), true);
 });
+
+test('missed rounds land on what lies in their path', async () => {
+  const { trace, underfoot, stuffOf, STUFF } = await import('../../games/cryptonomicon/js/gfx/light/combat.js');
+  for (const k of ['sand', 'cobble', 'planks', 'iron', 'snow', 'grass', 'nonsense']) assert.ok(STUFF[stuffOf(k)], k);
+  assert.equal(stuffOf('cobble'), 'stone'); assert.equal(stuffOf('planks'), 'wood'); assert.equal(stuffOf('iron'), 'metal');
+  const S = { name: 'beach', height: () => 0, floorAt: () => 0, cols: [], land: { layers: ['sand', 'grass', 'rock'], splat: x => [x > 20 ? 1 : 0, 0] }, waters: [{ x: 0, z: -50, w: 100, d: 40, y: 0.5 }], block: { c: 0.25, at: (x, y, z) => x > 10 && x < 11 && y < 3 } };
+  assert.equal(underfoot(S, 0, 0), 'sand'); assert.equal(underfoot(S, 25, 0), 'grass'); assert.equal(underfoot(S, 0, -40), 'water');
+  const l = Math.hypot(10, 1.4), g = trace(S, 0, 1.4, 0, 0, -1.4 / l, 10 / l);
+  assert.ok(g.ground && Math.abs(g.z - 10) < 0.05 && g.stuff === 'sand');
+  const w = trace(S, 0, 1.4, 0, 1, 0, 0); assert.ok(!w.ground && Math.abs(w.x - 10) < 0.4 && w.nx < -0.9);
+  assert.equal(trace(S, 0, 1.4, 0, -1, 0.2, 0, 30), null);
+});

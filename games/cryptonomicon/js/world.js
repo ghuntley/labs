@@ -23,7 +23,7 @@ export class World {
     this.actors = new Set(); this.dyn = new THREE.Group(); this.scene.add(this.dyn);
     this.fx = new Particles(); this.scene.add(this.fx.root);
     this.orbit = { yaw: Math.PI, pitch: 0.22, dist: T.camDistM, idle: 9 }; this.look = V(); this.cpos = V(); this.trauma = 0; this.shake = 1; this.flashK = 1; this.motion = 1;
-    this.time = 0; this.blend = 1; this.shot = null; this.fovAdd = 0; this.tracers = []; this.marks = [];
+    this.time = 0; this.blend = 1; this.shot = null; this.fovAdd = 0;
     this.fill = { x: 0, y: 0, z: 0, color: 0xffe8d0, power: 0, range: 9, pri: 1e6, quiet: true };
     this.contacts = new Contacts(); this.scene.add(this.contacts.mesh); this.casters = [];
   }
@@ -55,7 +55,7 @@ export class World {
   clearDyn() {
     for (const a of this.actors) a.dispose(); this.actors.clear();
     for (const c of [...this.dyn.children]) dispose(c);
-    this.tracers = []; this.casters = []; this.R.lens.play = 1; this.R.lens.k = 0; this.fx.add.list = []; this.fx.marks.list = []; U.uCut.value.w = 0; this.shot = null; this.talkFov = 0; this.trauma = 0; this.R.fx.hurt = 0; this.R.fx.flash = 0; this.R.fx.dof = 0;
+    this.casters = []; this.combat = null; this.R.lens.play = 1; this.R.lens.k = 0; this.fx.add.list = []; this.fx.marks.list = []; U.uCut.value.w = 0; this.shot = null; this.talkFov = 0; this.trauma = 0; this.R.fx.hurt = 0; this.R.fx.flash = 0; this.R.fx.dof = 0;
   }
   setTier(t) {
     this.R.setTier(t); this.scene.remove(this.fx.root); dispose(this.fx.root); this.fx = new Particles(); this.scene.add(this.fx.root); extAll('load');
@@ -79,18 +79,6 @@ export class World {
   cone(r, deg, color = 0xffe0a0) { return this.add(Marks.cone(r, deg, color)); }
   remove(o) { if (o) dispose(o); }
 
-  // a streak of light turned to face the camera, brightest at its head
-  tracer(x0, y0, z0, x1, y1, z1, color = [6, 4, 1.5]) {
-    const a = new THREE.Vector3(x0, y0, z0), b = new THREE.Vector3(x1, y1, z1), d = b.clone().sub(a), len = d.length() || 1;
-    a.lerp(b, Math.max(0, 1 - 14 / len) * 0.6);
-    const side = p => { const s = d.clone().cross(_a.subVectors(p, this.cam.position)).normalize(); return s.multiplyScalar(0.012 + _a.length() * 0.0008); };
-    const sa = side(a), sb = side(b), g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute([a.x - sa.x, a.y - sa.y, a.z - sa.z, a.x + sa.x, a.y + sa.y, a.z + sa.z, b.x + sb.x, b.y + sb.y, b.z + sb.z, b.x - sb.x, b.y - sb.y, b.z - sb.z], 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute([0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 1, 1, 1, 1, 1, 1], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
-    const l = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color(...color), vertexColors: true, side: THREE.DoubleSide, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
-    l.userData.own = true; l.renderOrder = 12; this.dyn.add(l); this.tracers.push({ l, t: 0.07 });
-    this.fx.muzzle(x0, y0, z0);
-  }
   sparks(x, y, z, c = [5, 3, 1], n = 10) { this.fx.burst(x, y, z, n, { k: PK.spark, speed: 6, s: 0.025, s1: 0.01, life: 0.35, c, g: 9 }); }
   dust(x, y, z, n = 6, c = [0.35, 0.3, 0.25]) { this.fx.burst(x, y, z, n, { k: PK.smoke, speed: 1.5, up: 0.2, s: 0.3, s1: 0.9, life: 0.9, c, a: 0.4, drag: 2 }); }
   glint(x, y, z, c = [4, 3, 1.2]) { this.fx.burst(x, y, z, 16, { speed: 3, up: 0.3, s: 0.05, life: 0.7, c, drag: 2, g: -1 }); this.fx.spawn({ x, y, z, s: 0.3, s1: 0.8, life: 0.3, c, a: 0.15 }); }
@@ -166,8 +154,7 @@ export class World {
     for (const a of this.actors) a.update(dt);
     if (this.set) for (const f of this.set.ticks) f(this.time, dt);
     for (const g of this.dyn.children) if (g.userData.beam) Marks.tickBeacon(g, this.time, this.cpos);
-    for (const t of this.tracers) { t.t -= dt; t.l.material.opacity = Math.max(0, t.t / 0.07); if (t.t <= 0) dispose(t.l); }
-    this.tracers = this.tracers.filter(t => t.t > 0);
+    this.combat?.update(dt);
     if (this.cat) {
       this.cam.position.copy(this.cpos); this.cam.lookAt(this.cat);
       this.trauma = Math.max(0, this.trauma - T.traumaDrainPerS * dt);
