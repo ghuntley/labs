@@ -46,7 +46,7 @@ test('speaking fills in lips and the camera reports its subject', async () => {
   await run(g, 200);
   S = g.cam.staging(); assert.equal(S.subjects[0].id, 'fiona'); assert.deepEqual(S.light, { key: 2 });
   assert.ok(g.W.test('line:x.2')());
-  g.cam.light('scene', undefined, true); g.cam.shot({ from: [0, 2, -5], at: [0, 1.5, 0] });
+  g.cam.light('scene', undefined, true); g.cam.shot({ from: [0, 2, -5], at: [0, 1.9, -0.5], fov: 20 });
   S = g.cam.staging(); assert.equal(S.light, 'scene'); assert.equal(S.subjects[0].id, 'shrek');
   g.cam.orbit('fiona', { light: false }); assert.equal(g.cam.staging().light, false); assert.equal(g.cam.staging().subjects[0].id, 'fiona');
   g.cam.drive(() => {}, { subject: 'fiona' }); assert.equal(g.cam.staging().subjects[0].id, 'fiona');

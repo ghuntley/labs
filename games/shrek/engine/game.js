@@ -372,24 +372,23 @@ export class Game {
   async talk(ids, o = {}) {
     if (typeof ids === 'string') ids = this.group(ids);
     const cover = o.cam ?? (this.cine || (this.replying && !!this.cam.back)), people = [...new Set(ids.filter(i => typeof i === 'string').map(i => this.speaker(this.lineOf(i))).filter(Boolean))];
-    let prev = null, n = 0, axis = null, lastShot = '', own = false;
+    let prev = null, n = 0, axis = null, own = false;
     for (const id of ids) {
       if (typeof id === 'number') { await this.wait(id); continue; }
       // A shot set by a beat between lines belongs to the line after it.
       if (typeof id === 'function') { const was = this.cam.takes; await id(this); if (this.cam.takes !== was && this.cam.mode !== 'follow') own = true; continue; }
       const l = this.lineOf(id), a = this.speaker(l);
-      let b = (l.to && this.actor(l.to)) || (prev !== a && prev) || people.find(p => p !== a) || (a !== this.player ? this.player : null);
+      let b = (l.to && this.actor(l.to)) || (prev !== a && prev) || people.find(p => p !== a) || (a !== this.player ? this.player : null) || (cover && a ? this.cam.director.partner(a) : null);
       if (b?.gone || b === a) b = null;
       if (a && b && o.look !== false) { a.look(b); b.look(a); if (o.turn) for (const [x, y] of [[a, b], [b, a]]) if (x.mode === 'walk') x.turn(y); }
-      if (own) { own = false; lastShot = ''; }
+      let stop = null;
+      if (own) own = false;
       else if (cover && a && a.visible && !this.skipping) {
         if (b && !b.visible) b = null;
-        const kinds = o.shots || ['two', 'medium', 'over', 'close', 'medium', 'close'];
-        let k = l.shot || kinds[n % kinds.length];
-        if (!l.shot && !o.shots && n > 0 && (l.power ?? 0) >= 0.85 && /furious|heartbroken|tender|shouting/.test(l.mood)) k = 'close';
-        if ((k === 'over' || k === 'two') && (!b || dist(a.pos, b.pos) > 6 + Math.max(a.h, b.h) * 2 || (Math.max(a.h, b.h) / Math.min(a.h, b.h) > 4 && (k === 'over' || dist(a.eye, b.eye) > 9)))) k = 'medium';
-        if (k === 'over' && !l.shot && (/^(lie|sleep|stargaze)/.test(a.stance + '') || /^(lie|sleep|stargaze)/.test(b.stance))) k = 'high';
+        const D = this.cam.director, len = this.lengthOf(l); D.open(a, b);
+        const { kind: k, then, feel } = D.choose(l, a, b, len, { shots: o.shots, i: n });
         // Keep every shot of one conversation on the same side of the line between the speakers.
+        if (!axis && b && D.axis && o.side === undefined) axis = D.axis;
         if (!axis && b) {
           axis = offset([0, 0, 0], heading(a.pos, b.pos), -(o.side ?? 1), 0, 0);
           if (o.side === undefined) {
@@ -399,11 +398,16 @@ export class Game {
             if ((Math.abs(front) > 0.8 ? front : axis[0] * to[0] + axis[2] * to[1]) < 0) axis = axis.map(v => -v);
           }
         }
-        if (k + a.id === lastShot && !l.shot) k = k === 'close' ? 'medium' : 'close';
-        lastShot = k + a.id;
-        const back = this.cam.back; this.cam.frame(a, k, { with: b, side: o.side ?? 1, axis, dur: this.lengthOf(l) + 0.4, light: l.light ?? o.light }); this.cam.back = back;
+        if (axis) D.axis = axis;
+        const light = l.light ?? o.light, push = feel > 0.45 ? 0.12 : feel < -0.25 ? 0.04 : 0.07;
+        const take = (who, kind, other, dur) => { const back = this.cam.back; this.cam.frame(who, kind, { with: other, side: o.side ?? 1, axis, dur, light, push: l.shot ? undefined : push, feel }); this.cam.back = back; };
+        take(a, k, b, (then ? then.at : len) + 0.4);
+        if (then && !this.quick) {
+          const mine = this.cam.takes;
+          stop = this.every(() => { if (this.cam.takes !== mine || this.skipping) { stop(); return; } if (this.line?.id === id && this.line.t >= then.at) { stop(); if (!then.who.gone && then.who.visible) take(then.who, then.kind, then.with, len - then.at + 0.4); } });
+        }
       } else if (cover && l.cam) this.cam.shot(l.cam);
-      n++; await this.say(id, { gap: this.quick ? 0 : o.gap ?? TUNE.lineGapSec });
+      n++; await this.say(id, { gap: this.quick ? 0 : o.gap ?? TUNE.lineGapSec }); stop?.();
       if (a) prev = a;
     }
     if (o.look !== false && !o.keepLook) for (const p of people) p.look(null);

@@ -65,7 +65,8 @@ export class Actor {
       let p = held || (this.sneaking && s === 'idle' ? 'sneak' : s);
       if (this.mount && p === 'idle' && this.info.rig === 'biped') { const so = this.mount.socket || ''; p = so === 'shoulder' || so === 'back' ? 'carried' : so === 'mouth' || so.startsWith('hand') ? 'dangle' : this.mount.on?.info?.rig === 'own' ? 'ride' : 'carried'; }
       if (p === 'carried' && !M.carried && this.mount) return offset(this.pos, this.yaw, 0.2 * k, 0.2 * k, 0.45 * k);
-      const e = M[p] || M.idle; let base = 0;
+      if (M.chair === undefined && (this.mount || this.mode === 'fly')) return offset(this.pos, this.yaw, 0, y, f);
+      const e = M[p] || M.idle; let base = M.chair === undefined && seat && /sit|lie|sleep|lounge|stargaze|bathe/.test(p) ? seat : 0;
       if (M.chair !== undefined) { if (SEATED.has(p)) base = seat ?? (this.mount ? 0 : M.chair * k); else if (LOW.has(p)) base = seat ?? 0; }
       return offset(this.pos, this.yaw, 0, base + e[0] * k, e[1] * k);
     }

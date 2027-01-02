@@ -7,7 +7,7 @@ import { createCast } from '../../../games/shrek/app/cast.js';
 import { createAnimator } from '../../../games/shrek/anim/index.js';
 import { Actor, clipInfo } from '../../../games/shrek/engine/actor.js';
 import { CLIP_INFO } from '../../../games/shrek/anim/info.js';
-import { CAST, COSTUME } from '../../../games/shrek/engine/vocab.js';
+import { CAST, COSTUME, castInfo } from '../../../games/shrek/engine/vocab.js';
 import { load } from './harness.mjs';
 
 const GAME = resolve(import.meta.dirname, '../../../games/shrek');
@@ -24,6 +24,7 @@ const out = {}, l = new THREE.Vector3(), r = new THREE.Vector3(), q = n => +n.to
 
 const seen = {};
 for (const id of ids) {
+  const info = castInfo(id); if (info.neck || /^(mirror|bird|critter)$/.test(info.id)) continue;
   await cast.preload([id]);
   const fig = cast.create(id, { seed: 1 }); await cast.ready(); await fig.ready;
   if (!fig.loaded || !fig.bones?.head) { fig.dispose?.(); continue; }
@@ -40,7 +41,8 @@ for (const id of ids) {
     if (p === 'sneak') run(1); else if (m.loop) { a.pose(p); run(1); } else { a.play(p, { hold: true }); run(m.dur + 0.3); }
     const e = eye(); row[p] = [q(e.y - lift), q(e.z)];
   }
-  if (an.S) { row.chair = q(0.55 * an.S.leg); row.head = q(Math.max(an.S.headR * 2, a.info.head * 0.85)); }
+  if (an.S) { row.chair = q(0.55 * an.S.leg); row.head = q(Math.min(a.info.head * 1.15, Math.max(an.S.headR * 2, a.info.head * 0.9))); }
+  else for (const p of ['carried', 'dangle', 'ride']) delete row[p];
   out[id] = row; an.dispose(); fig.dispose();
   console.log(id, JSON.stringify(row.idle));
 }

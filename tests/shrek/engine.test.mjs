@@ -267,3 +267,26 @@ test('a hip throw and a heavy knockout put foes back on the ground', async () =>
   g.input.press('grab'); await g.advance(90); assert.ok(f.hp < f.maxHp && f.mode === 'walk' && Math.abs(f.pos[1] - y) < 0.1);
   g.sys.hurt(o, 1e4, g.player, { heavy: true }); await g.advance(10); assert.ok(o.pos[1] > y + 0.2); await g.advance(60); assert.ok(Math.abs(o.pos[1] - y) < 0.1 && o.mode === 'walk');
 });
+test('conversation coverage varies, remembers earlier exchanges and splits long lines', async () => {
+  const long = 'This is a very long speech indeed, the sort that goes on and on well past the point where anyone would want to keep looking at one single angle of it.';
+  const L = { ...TALK, 'b.1': { who: 'shrek', text: long, mood: 'warm', power: 0.5, dir: 'x' }, 'c.1': { who: 'donkey', text: 'I never thought I would miss you this much.', mood: 'heartbroken', power: 0.9, dir: 'x' } };
+  const seen = [];
+  const g = new Game(makeEnv(), { headless: true, quiet: true });
+  await g.start(one(async g => {
+    const s = g.hero('shrek', [0, 0, 0, 0]); s.look(g.add('donkey', [0, 0, 2.4, Math.PI]));
+    await g.film(async () => { await g.talk(['a.1']); await g.talk(['a.2', 'a.3', 'a.4']); await g.talk(['b.1']); await g.talk(['c.1']); });
+    await forever(g);
+  }, 'meadow', L));
+  let takes = -1;
+  for (let i = 0; i < 60 * 40; i++) { await g.advance(); if (g.line && g.cam.takes !== takes) { takes = g.cam.takes; seen.push([g.line.id, g.cam.lit.kind]); const s = g.cam.staging().subjects[0]; assert.ok(g.cam.spread(s, g.cam.pos, g.cam.look, g.cam.fov) < 0.9, g.line.id); } }
+  assert.equal(seen[0][1], 'two'); assert.notEqual(seen[1][1], 'two', 'the next exchange carries on');
+  assert.ok(new Set(seen.map(s => s[1])).size >= 3, JSON.stringify(seen));
+  assert.equal(seen.filter(s => s[0] === 'b.1').length, 2);
+  assert.ok(['close', 'over'].includes(seen.at(-1)[1]));
+});
+test('an over-the-shoulder shot keeps the partner at the edge', async () => {
+  const g = await manual(g => { g.add('shrek', [0, 0, 0, 0]); g.add('fiona', [0, 0, 2.4, Math.PI]); return forever(g); }, 'meadow');
+  const f = g.actor('shrek'), s = g.actor('fiona'); g.cam.frame(f, 'over', { with: s, side: 1 });
+  assert.equal(g.cam.lit.kind, 'over'); assert.ok(g.cam.pos[2] > s.pos[2]);
+  assert.ok(g.cam.spread(f, g.cam.pos, g.cam.look, g.cam.fov) < 0.6); assert.ok(g.cam.spread(s, g.cam.pos, g.cam.look, g.cam.fov) > 0.6);
+});

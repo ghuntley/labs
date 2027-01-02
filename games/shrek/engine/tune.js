@@ -28,6 +28,8 @@ export const TUNE = {
   // closer shots inside that coverage, in head heights of frame; talk alone; cutting away to a distant speaker
   singleFovDeg: 30, oneHeads: 4.2, nearHeads: 3.0, wideHeads: 6.5, singleBlur: 0.45,
   soloCam: true, soloMinM: 7, soloMinSec: 2.2, cutawayMaxM: 60, cutawayMaxSec: 4.5, cutawayGapSec: 7,
+  // coverage of conversations in cutscenes (engine/director.js)
+  coverMemorySec: 6, twoShotGap: 1.4, coverSplit: true, coverSplitSec: 6.5, overEdge: 0.5,
   // framed shots keep their subjects in view; walkers step round one another
   angleYieldCost: 0.6, keepInFrame: true, keepInFrameRate: 4, avoidOthers: true, avoidLookM: 1.6, glanceInPlay: true,
   shakeDecayPerSec: 1.8, shakeMaxM: 0.14, shakeMaxRad: 0.03,

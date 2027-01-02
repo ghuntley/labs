@@ -73,3 +73,6 @@ The renderer receives `shot: { mode, kind, cine, subject, subjects, figure, figu
 
 ## Speech
 Every spoken line carries `line.speech` (the whole track: `segs`, `words`, `beats`, `phrases`) and `line.lips` (this instant: coarticulated weights `w` for fourteen shapes, `jaw`, `loud`, `stress`, `pitch`, `round`, `wide`, `shut`). See `engine/speech.js`. `audio.speech(line)` may supply measured data and `audio.mouth(line)` may set `line.heard` to the playback time.
+
+## Coverage in cutscenes
+`g.talk` chooses its own shots (`engine/director.js`): a two-shot to open, then over-the-shoulder, medium and close shots, closer on intimate or forceful lines and looser on broad ones. Consecutive calls in one scene carry on the same coverage. Long lines get a second shot, sometimes of the listener. `shots` on the call or `shot` on a line overrides this. Eye heights for each pose are measured from the built characters by `node tests/shrek/anim/eyes.mjs`.
