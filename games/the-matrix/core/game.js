@@ -451,7 +451,11 @@ export class Game {
     const w = t.wp[0] || p, dx = w[0] - a.pos[0], dz = w[2] - a.pos[2], l = Math.hypot(dx, dz) || 1;
     this.setMove(dx / l, dz / l); if (run && dist2(a.pos, p) > 4) this.input.down.sprint = true; else this.input.down.sprint = false;
     if (t.lastP && dist(t.lastP, a.pos) > 0.5) { t.stuck = 0; t.lastP = [...a.pos]; } else if (!t.lastP) t.lastP = [...a.pos];
-    if (t.stuck > 3 || this.quick && t.t > 1.5) { a.place(p); t.stuck = 0; }
+    if (t.stuck > 3 || this.quick && t.t > 1.5) {
+      // A real player would be stranded here, so say so.
+      if (!this.cine && !this.skipping && (this.ctrl === 'none' && !a.goal || t.stuck > 3 && !this.quick)) this.warn(`cannot walk to ${typeof target === 'string' ? target : p.map(v => v.toFixed(1)).join(',')} in ${this.setId} (${this.chapter?.beats[this.beat]?.id}, control ${this.ctrl})`);
+      a.place(p); t.stuck = 0;
+    }
   }
   // Express a world-space direction as stick input.
   setMove(x, z) { const y = this.cam.yaw, f = [Math.sin(y), Math.cos(y)], r = [-Math.cos(y), Math.sin(y)]; this.input.my = x * f[0] + z * f[1]; this.input.mx = x * r[0] + z * r[1]; }
