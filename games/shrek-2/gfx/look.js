@@ -118,7 +118,7 @@ export function resolve(id, env = {}, over = {}, home = null) {
   const base = PRESETS[id] || PRESETS.day;
   const E = tidy(env), O = tidy(over), H = PRESETS[home];
   if (H && H !== base && !!H.interior !== !!base.interior) {
-    delete E.interior; delete E.hdri; delete E.fog; delete E.ambient; delete E.rim; delete E.fill; delete E.bounce; delete E.vol; delete E.dapple; E.grade = {};
+    delete E.interior; delete E.hdri; delete E.fog; delete E.ambient; delete E.rim; delete E.fill; delete E.bounce; delete E.vol; delete E.dapple; delete E.gaps; delete E.shape; delete E.lampReach; E.grade = {};
     if (E.sun) { E.sun = { ...E.sun }; for (const k of ['color', 'intensity', 'shadow', 'soft']) delete E.sun[k]; }
     if (E.sky && !E.sky.preset) { const { moonDir, moonSize, sunDir } = E.sky; E.sky = { ...(moonDir ? { moonDir } : {}), ...(moonSize ? { moonSize } : {}), ...(sunDir ? { sunDir } : {}) }; }
   }
@@ -152,27 +152,31 @@ export function resolve(id, env = {}, over = {}, home = null) {
 
   let sunDir = unit(vec(P.sun.dir) || dirFrom(num(P.sun.az, 35), num(P.sun.el, 45)));
   // A stage fixes where the light comes from; a low-sun preset still brings it down toward the horizon.
-  if (vec(E.sun?.dir) && !vec(O.sun?.dir) && !interior && base.sun.el <= 18 && E.sun.keep !== true) {
+  if (vec(E.sun?.dir) && !vec(O.sun?.dir) && !interior && base.sun.el <= 24 && E.sun.keep !== true) {
     const flat = Math.hypot(sunDir[0], sunDir[2]), el = Math.asin(clamp(sunDir[1], -1, 1)) * 180 / Math.PI;
-    if (flat > 0.1 && el > base.sun.el + 6) sunDir = dirFrom(Math.atan2(sunDir[0], sunDir[2]) * 180 / Math.PI, base.sun.el + 3);
+    if (flat > 0.1 && el > base.sun.el + 6) sunDir = dirFrom(Math.atan2(sunDir[0], sunDir[2]) * 180 / Math.PI, base.sun.el + Math.min(8, 3 + (el - base.sun.el - 6) * 0.3));
   }
   const sunC = mix3(linear(P.sun.color), [1, 1, 1], interior ? 0.25 : 0.15);
   // Presets are balanced so that a typical scene lands near the brightness measured in the film.
   // The balance comes from the preset alone, so overrides keep their relative effect.
   const M0 = measured(base.grade.from || id), goal = base.grade.target ?? M0?.target, bal = base.balance ?? (goal ? balance(base, goal) : 1);
-  const sunI = num(P.sun.intensity, 3) * bal;
+  // Shape: move light out of the surroundings and into the key, keeping the sum, so forms read clearly.
+  const s0 = num(P.sun.intensity, 3) * bal, a0 = num(P.ambient.intensity, 0.5) * bal;
+  const shape = clamp(num(P.shape, 0), 0, 0.9), sunE = s0 * luma(sunC) / Math.PI * 0.5;
+  const moved = sunE > 1e-4 ? a0 * shape : 0;
+  const sunI = s0 * (1 + Math.min(moved / Math.max(sunE, 1e-4), 1.5));
   // the disc in the sky follows the key light unless told otherwise
   let discDir = vec(S.sunDir) ? unit(vec(S.sunDir)) : borrow && !vec(P.sun.dir) ? dirFrom(skySun.az, skySun.el) : sunDir;
   const moon = num(S.moon, 0);
   const moonDir = vec(S.moonDir) ? unit(vec(S.moonDir)) : discDir;
   const keyDir = sunDir[1] < 0.12 ? unit([sunDir[0], Math.max(0.12, 0.2 * Math.hypot(sunDir[0], sunDir[2])), sunDir[2]]) : sunDir;
 
-  const A = P.ambient, ambC = mix3(norm3(linear(A.color)), [1, 1, 1], 0.3), ambI = num(A.intensity, 0.5) * bal;
+  const A = P.ambient, ambC = mix3(norm3(linear(A.color)), [1, 1, 1], 0.3), ambI = a0 - moved;
   const amb = mul(ambC, ambI), groundAlb = linear(A.ground || '#706050');
   const sunL = mul(sunC, sunI);
   const lit = [0, 1, 2].map(i => groundAlb[i] * (sunL[i] * Math.max(keyDir[1], 0.2) / Math.PI + amb[i]));
-  const B = P.bounce || {}, bounce = B.color ? mul(norm3(linear(B.color)), num(B.intensity, 0.2) * Math.max(0.25, ambI + sunI * 0.12)) : mul(lit, num(B.intensity, 0.2) * 2.2);
-  const scale = 0.35 + 0.65 * clamp((ambI + sunI / Math.PI * 0.6) / 1.1, 0.2, 1.3);
+  const B = P.bounce || {}, bounce = B.color ? mul(norm3(linear(B.color)), num(B.intensity, 0.2) * Math.max(0.25, a0 + s0 * 0.12)) : mul(lit, num(B.intensity, 0.2) * 2.2);
+  const scale = 0.35 + 0.65 * clamp((a0 + s0 / Math.PI * 0.6) / 1.1, 0.2, 1.3);
   const rim = mul(linear(P.rim.color), num(P.rim.intensity, 0.4) * scale);
   const fill = mul(linear(P.fill.color), num(P.fill.intensity, 0.25) * scale);
 
@@ -190,6 +194,8 @@ export function resolve(id, env = {}, over = {}, home = null) {
   if (E.wind !== undefined && O.wind === undefined && typeof base.wind === 'number' && base.wind > 1.5) { const l = Math.hypot(...wind) || 1; if (l < base.wind) wind = wind.map(v => v / l * base.wind); }
   const dens = num(F.density, 0.002);
   const clouds = num(S.clouds, 0.3);
+  // a wooded stage keeps openings in its canopy under any sky
+  const wood = Math.max(num(P.dapple, 0), (H?.dapple || 0) * 0.8);
 
   return {
     id: PRESETS[id] ? id : 'day', interior, hdri: HDRI[P.hdri] ? P.hdri : base.hdri, skyOff: !!S.off, shadowRange: num(P.shadowRange ?? P.sun.range, 0), shadowReach: num(P.sun.reach, 0),
@@ -205,9 +211,9 @@ export function resolve(id, env = {}, over = {}, home = null) {
     bloom: num(G.bloom, 0.06), thr: num(G.threshold, 1.2), grain: num(G.grain, 0.012),
     shade: g3(G.shade, M.shade), high: g3(G.high, M.high), gain: [gainC[0] * (1 + w * 0.12), gainC[1], gainC[2] * (1 - w * 0.12)],
     lift: num(G.lift, M.lift), chroma: num(G.chroma, O.grade.saturation !== undefined || E.grade.saturation !== undefined ? 0 : M.chroma), target: num(G.target, M.target) / 255, adapt: num(G.adapt, 0.6),
-    vol: num(P.vol, 0.5), rays: num(P.rays, 0.3), haze: num(P.haze, 0.5), dapple: num(P.dapple, 0), wet: num(P.wet, 0), snow: num(P.snow, 0),
+    vol: num(P.vol, 0.5), rays: num(P.rays, 0.3), haze: num(P.haze, 0.5), dapple: num(P.dapple, 0), gaps: interior ? 0 : num(P.gaps, wood > 0 ? 0.45 + 0.4 * wood : 0), wet: num(P.wet, 0), snow: num(P.snow, 0),
     age: num(P.age ?? P.weathering, 1), windX: wind[0], windZ: wind[1], lightning: num(P.lightning, 0), pulse: num(P.pulse, 0), cycle: num(P.cycle, 0),
-    tv: num(P.tv, 0), glowK: num(P.glow, 1), lamps: num(P.lamps, 1) * (0.5 + 0.5 * Math.min(bal, 1.2)), contact: num(P.contact, 1), gi: num(P.gi, 0.6),
+    tv: num(P.tv, 0), glowK: num(P.glow, 1), lamps: num(P.lamps, 1) * (0.5 + 0.5 * Math.min(bal, 1.2)), lampReach: num(P.lampReach, 1), contact: num(P.contact, 1), gi: num(P.gi, 0.6),
   };
 }
 

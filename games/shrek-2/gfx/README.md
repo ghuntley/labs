@@ -41,7 +41,7 @@ Adds relief, weathering, edge wear, scattering, bounce and rim light to your own
 - `kind`: `stone wood metal cloth ground plaster foliage food glass`, or for characters `skin fur hair eye costume character` (`wax` works for either).
 - `wear grime moss wet sss macro` 0..1, `sssColor`, `sheen`, `coat`, `thin` (translucency), `sway`, `chip` (colour under worn paint).
 - `rim`, `fill`, `bounce`: multipliers for those lights. `aniso` adds a brushed or hair-like highlight. `lite: true` applies lighting only. `noshade: true` opts out.
-- `thinAttr: 'name'` reads translucency per vertex from a float attribute (ears, leaves). `keepNormals: true` keeps authored normals on both faces of leaf cards.
+- `thinAttr: 'name'` reads translucency per vertex from a float attribute (ears, leaves). `keepNormals: true` keeps authored normals on both faces of leaf cards. `gaps: false` in `userData` keeps a leaf material's shadow solid under a wooded sky.
 - `character: true` gives any material the light a figure gets. Materials found on figures get it automatically; `character: false` opts out.
 
 ## Models: `await R.model(path, opts)`
@@ -73,7 +73,7 @@ env: {
 - `ambient.intensity` is the mean surrounding light (0.3 night … 0.7 bright day). `hdri` picks the probe: `meadow golden dusk night overcast forest woods snow desert beach city city_night studio cottage hearth palace ballroom tavern hall cellar factory barn forge magic room`.
 - `bounce`, `rim`, `fill`: `{ color, intensity }` or a number.
 - `exposure`, `saturation`, `contrast`, `bloom`, `vignette`, `warmth` may sit at top level. `exposure` is a multiplier here; `g.grade({exposure})` is in stops.
-- `vol` (volumetric sunlight), `rays` (screen-space shafts), `haze` (glow around lamps), `dapple` (leaf shadows 0..1), `wet`, `snow`, `age` (weathering), `lightning`, `lamps` (gain on practical lights), `glow` (gain on emissives), `gi`, `contact`, `shadowRange` (m).
+- `vol` (volumetric sunlight), `rays` (screen-space shafts), `haze` (glow around lamps), `dapple` (leaf shadows 0..1), `gaps` (openings in the shadows of high foliage 0..1; follows `dapple`), `shape` (share of ambient light moved into the key 0..0.9), `lampReach` (scales lamp ranges), `wet`, `snow`, `age` (weathering), `lightning`, `lamps` (gain on practical lights), `glow` (gain on emissives), `gi`, `contact`, `shadowRange` (m).
 - `grade.adapt` 0..1 controls gentle auto exposure toward the preset's measured brightness; `grade.target` sets it (0..255). Saturation is likewise eased toward the film's; `grade.chroma` sets that goal (0..1, 0 off). Setting `saturation` yourself turns it off.
 - `outside: 'night'` picks the sky seen through the windows of an interior.
 - Stage only: `lights: [...]` and `volumes: [...]` (same as `addLight`/`addVolume`), `floor` (height for grime and fog), `autoLights: false`.
@@ -84,7 +84,7 @@ Extra presets: `evening` (candle-lit palace room), `sunrise`, `blizzard`, `tv_ni
 
 A stage view may call `R.setLighting` during `build`; its choice stands until the scene changes the light.
 
-**Interiors.** The key light shines through roofs with partial shadows (`sun.shadow` 0.8) so that closed rooms are never black. For true window light set `sun: { shadow: 1 }` and model openings, or turn the key down and use `addLight`. Keep ceilings from casting shadows with `noshadow` if you want full sun indoors.
+**Interiors.** The key light shines through roofs with partial shadows (`sun.shadow` 0.8) so that closed rooms are never black. Only things within about 3 m of the floor cast, which leaves out ceilings and beams; `sun.reach` (m) replaces that with a fixed distance toward the light. For true window light set `sun: { shadow: 1 }` and model openings, or turn the key down and use `addLight`. Keep ceilings from casting shadows with `noshadow` if you want full sun indoors.
 
 ### Practical lights
 
@@ -93,7 +93,7 @@ const l = R.addLight({ type: 'point'|'spot', kind: 'torch', pos, target, color, 
 l.intensity = 5; l.color.set('#f00'); l.position.x = 3; l.visible = false; l.set({...}); l.remove();
 ```
 
-`kind` fills in defaults: `candle torch fire lamp lantern window magic moon`. Any number may exist; the most relevant few are lit. `parent` attaches the light to an object. `priority` biases selection, `haze` scales its glow in the air, `always: true` ignores the preset's lamp gain. `shadow: true` works for one spot on high.
+`kind` fills in defaults: `candle torch fire lamp lantern window magic moon`. Any number may exist; the most relevant few are lit. `parent` attaches the light to an object. `priority` biases selection, `haze` scales its glow in the air, `always: true` ignores the preset's lamp gain. `shadow: true` works for one spot on high. Indoors, lamps hidden behind a collision wall rank lower and dim; `through: true` exempts one.
 `follow: actorOrObject` tracks something, with `pos` as the offset. Giving `target` implies a spot.
 Emitters `fire torch candle embers cauldron magic_aura alarm_light lava_bubbles`, fixed or started by a scene, get a light automatically unless another light is within about 3 m. `{ light: false }` on the emitter or `env.autoLights: false` prevents it.
 `R.flash(pos, color, intensity, dur, range)` (or one object with those fields) is a brief flash, limited for safety.
@@ -168,7 +168,7 @@ R.extend(body, {
 ```
 
 `R.uniforms` holds shared uniforms to bind in your own `ShaderMaterial`; `R.glsl.uniforms`, `.common`, `.fog` declare them:
-`s2Time`, `s2SunDir`, `s2SunColor`, `s2Ambient`, `s2Bounce`, `s2Rim`, `s2Fill`, `s2Fog` (rgb, density), `s2FogP`, `s2FogSun`, `s2Wind` (x, z, strength), `s2Env` (floor, wet, snow, age), `s2Misc.x` (exposure), `s2Air` (dapple, indoors), `s2Noise`.
+`s2Time`, `s2SunDir`, `s2SunColor`, `s2Ambient`, `s2Bounce`, `s2Rim`, `s2Fill`, `s2Fog` (rgb, density), `s2FogP`, `s2FogSun`, `s2Wind` (x, z, strength), `s2Env` (floor, wet, snow, age), `s2Misc.x` (exposure), `s2Air` (dapple, indoors, canopy gaps), `s2Push` (up to four bodies as x, y, z, radius), `s2Noise`.
 
 Sun shadows (two cascades) apply to every lit three.js material. Fog, occlusion, exposure and grading are applied to the whole frame afterwards, so custom shaders should output linear HDR and need no fog or tone mapping. Include `<tonemapping_fragment>` and `<colorspace_fragment>` for the `min` tier. `R.look` is the resolved lighting; `R.exposure` the current exposure. `R.prepare(obj)` readies late additions at once. `R.onBeforeRender(fn)`.
 
@@ -188,7 +188,7 @@ R.fx.layer(puff);
 
 ## Post channels
 
-`g.grade({ fade, flash, desat, blur, hurt, dream, magic, tv, sepia, vignette, exposure, whiteout, dizzy })`, all 0..1 except `exposure` (stops). Depth of field follows the camera's `focus` and `blur`, settling on the characters in frame. Pass `focus` to `g.cam.shot` to pin it.
+`g.grade({ fade, flash, desat, blur, hurt, dream, magic, tv, sepia, vignette, exposure, whiteout, dizzy })`, all 0..1 except `exposure` (stops). Depth of field follows the camera's `focus` and `blur`, settling on the characters in frame. A shot aimed more than 5 m away with `blur` of 0.5 or less holds everyone in view sharp. Pass `focus` to `g.cam.shot` to pin it.
 
 ## Tiers
 

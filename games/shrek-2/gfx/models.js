@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { clone } from '../vendor/addons/utils/SkeletonUtils.js';
 import { analyze, needsMetricUv, metricUv, boxUv } from './geometry.js';
 import { resolveId } from './materials.js';
-import { swayDepth } from './surface.js';
+import { swayDepth, canopyDepth } from './surface.js';
 
 const S = new THREE.Vector3();
 const libId = name => (name && /^lib_/i.test(name) ? name.slice(4).split(/__|\./)[0] : null);
@@ -18,7 +18,8 @@ export function prepare(mesh, q, budget) {
   const g = mesh.geometry; if (!g || !g.attributes.position || mesh.userData.gfx) return;
   const ms = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
   let lib = false, form = false;
-  for (const m of ms) { if (m && !m.s2 && m.userData?.lib && m.userData.params && adopt) adopt(m); const f = m?.s2?.f; if (!f) continue; if (f.lib) lib = true; if (f.form) form = true; if (f.sway && ms.length === 1 && !mesh.customDepthMaterial && !mesh.isSkinnedMesh) mesh.customDepthMaterial = swayDepth(m); }
+  for (const m of ms) { if (m && !m.s2 && m.userData?.lib && m.userData.params && adopt) adopt(m); const f = m?.s2?.f; if (!f) continue; if (f.lib) lib = true; if (f.form) form = true; if (f.sway && ms.length === 1 && !mesh.customDepthMaterial && !mesh.isSkinnedMesh) mesh.customDepthMaterial = swayDepth(m);
+    if (ms.length === 1 && mesh.castShadow && !mesh.isSkinnedMesh && !f.char && m.userData.gaps !== false && (m.userData.kind === 'foliage' ? f.lib || m.alphaTest > 0 : !m.userData.kind && m.alphaTest > 0 && m.side === THREE.DoubleSide && f.sss)) canopyDepth(mesh, m); }
   if (!lib && !form) return;
   if (mesh.isSkinnedMesh || mesh.isBatchedMesh) { if (lib && needsMetricUv(g) && !g.attributes.uv) mesh.geometry = metricUv(g); return; }
   mesh.getWorldScale(S);

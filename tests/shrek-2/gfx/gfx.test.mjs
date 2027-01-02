@@ -104,3 +104,48 @@ test('presets called on a stage of the other sort', () => {
   assert.ok(resolve('sunset', { sun: { dir: [0.5, 0.8, 0.3] } }).discDir[1] < 0.3, 'a sunset stays low');
   for (const a of Object.keys(PRESETS)) for (const b of ['day', 'tavern']) finite(resolve(a, { interior: true, sky: { moonDir: [0, 1, 0] } }, {}, b), a);
 });
+
+test('focus holds the characters in a shot', async () => {
+  const { chooseFocus } = await import(G + 'gfx/focus.js');
+  const fig = (z, h = 1.8, off = 0) => ({ z, h, w: h / z * (1.2 - off) });
+  const sharp = (F, z) => z >= F.aim - F.front && z <= F.aim + F.behind;
+  // a shot down a corridor, aimed past everyone in it
+  const hall = chooseFocus([fig(2, 0.72, 0.6), fig(10, 2), fig(10.2)], 18);
+  for (const z of [2, 10, 10.2]) assert.ok(sharp(hall, z), `corridor ${z}`);
+  assert.ok(sharp(chooseFocus([fig(10, 2)], 18), 10));
+  // a close-up keeps its subject and lets the background go
+  const close = chooseFocus([fig(1.2), fig(6)], 1.25, { blur: 0.6 });
+  assert.ok(sharp(close, 1.2) && !sharp(close, 6));
+  // over the shoulder
+  const ots = chooseFocus([fig(1.3, 1.8, 0.7), fig(4)], 4, { blur: 0.6 });
+  assert.ok(sharp(ots, 4) && !sharp(ots, 1.3));
+  // a pinned focus and a close insert stay where they were put
+  assert.equal(chooseFocus([fig(10)], 18, { fixed: true }).aim, 18);
+  assert.equal(chooseFocus([fig(12)], 1.5).aim, 1.5);
+  assert.ok(chooseFocus([], 40).ease < 1 && chooseFocus([], 3).ease === 1);
+});
+
+test('shape, canopy gaps and indoor shadows', async () => {
+  const flat = resolve('day', {}, { shape: 0 }), crisp = resolve('day', {}, { shape: 0.4 });
+  assert.ok(crisp.sun[1] > flat.sun[1] && crisp.amb[1] < flat.amb[1]);
+  assert.ok(resolve('forest').gaps > 0 && resolve('golden', {}, {}, 'forest').gaps > 0);
+  assert.equal(resolve('day').gaps, 0); assert.equal(resolve('tavern', {}, { gaps: 1 }).gaps, 0);
+
+  const THREE = await import(G + 'vendor/three.module.min.js');
+  const { SunShadows, LightPool } = await import(G + 'gfx/lights.js');
+  const { Collide, walls, block } = await import(G + 'core/collide.js');
+  const S = new SunShadows(new THREE.Scene()); S.setTier(TIERS.high);
+  const cam = new THREE.PerspectiveCamera(); cam.position.set(0, 2, 6); cam.lookAt(0, 1, 0); cam.updateMatrixWorld();
+  const L = resolve('tavern'), dir = new THREE.Vector3(...L.dir), at = new THREE.Vector3(0, 1, 0);
+  S.update(cam, dir, L, at, 1, true, { floor: 0, ceiling: 4 });
+  const depth = y => new THREE.Vector3(0, y, 0).project(S.sun.shadow.camera).z;
+  assert.ok(depth(1) > -1 && depth(1) < 1, 'furniture casts'); assert.ok(depth(3.8) < -1, 'the ceiling does not');
+  S.update(cam, dir, resolve('day'), at, 1, true);
+  assert.ok(depth(3.8) > -1, 'outdoors everything casts');
+
+  const P = new LightPool(new THREE.Scene()); P.setTier(TIERS.high);
+  P.world = new Collide({ solids: [...walls(-5, -5, 5, 8), block(2, 0, 1, 0.9, 1)] }); P.eye = at;
+  const inside = P.add({ pos: [3, 2, 0] }), outside = P.add({ pos: [-8, 2, 0] });
+  P.update(0.1, 0, cam, at, true);
+  assert.ok(!inside.hidden && outside.hidden); assert.ok(outside.out < inside.out);
+});
