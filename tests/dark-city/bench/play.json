@@ -1,0 +1,21 @@
+[
+{"id": "02-lobby-lobby-find", "ch": "lobby", "scene": "lobby", "set": "lobby", "beat": 1, "kind": "find", "goal": "Cross the silent lobby", "at": 1.2, "idle": true, "tags": ["find", "in"]},
+{"id": "02-lobby-bridge-go", "ch": "lobby", "scene": "bridge", "set": "bridge", "beat": 1, "kind": "go", "goal": "Walk out along the bridge", "at": 1.2, "idle": true, "tags": ["go", "out"]},
+{"id": "04-inspector-names-go", "ch": "inspector", "scene": "names", "set": "street", "beat": 2, "kind": "go", "goal": "Wander the streets and try on a name", "at": 1.2, "idle": true, "tags": ["go", "out"]},
+{"id": "07-billboard-roof-fight", "ch": "billboard", "scene": "roof", "set": "billboard", "beat": 9, "kind": "fight", "goal": "Hold off the pale men", "at": 1.2, "idle": true, "tags": ["fight", "out"]},
+{"id": "09-homecoming-home-find", "ch": "homecoming", "scene": "home", "set": "home", "beat": 1, "kind": "find", "goal": "Look for yourself in this apartment", "at": 1.2, "idle": true, "tags": ["find", "in"]},
+{"id": "13-midnight-city-oppose", "ch": "midnight", "scene": "city", "set": "midnight", "beat": 7, "kind": "oppose", "goal": "Hold the closing walls apart", "at": 1.2, "idle": true, "tags": ["oppose", "out"]},
+{"id": "13-midnight-city-shape", "ch": "midnight", "scene": "city", "set": "midnight", "beat": 12, "kind": "shape", "goal": "Sink the wall that bars your way", "at": 1.2, "idle": true, "tags": ["shape", "out"]},
+{"id": "14-goodwins-tail-follow", "ch": "goodwins", "scene": "tail", "set": "goodwinSt", "beat": 1, "kind": "follow", "goal": "Follow the doctor through the frozen streets", "at": 1.2, "idle": true, "tags": ["follow", "out"]},
+{"id": "15-imprint-dose-go", "ch": "imprint", "scene": "dose", "set": "chamber", "beat": 1, "kind": "go", "goal": "Bring them what they asked for", "at": 1.2, "idle": true, "tags": ["go", "in"]},
+{"id": "16-subway-map-find", "ch": "subway", "scene": "map", "set": "subway", "beat": 1, "kind": "find", "goal": "Look for Shell Beach on the map", "at": 1.2, "idle": true, "tags": ["find", "in"]},
+{"id": "18-neptune-gate-go", "ch": "neptune", "scene": "gate", "set": "neptuneSt", "beat": 1, "kind": "go", "goal": "Find Neptune's Kingdom", "at": 1.2, "idle": true, "tags": ["go", "out"]},
+{"id": "18-neptune-hall-find", "ch": "neptune", "scene": "hall", "set": "aquarium", "beat": 1, "kind": "find", "goal": "Search the aquarium", "at": 1.2, "idle": true, "tags": ["find", "in"]},
+{"id": "21-rooftops-roofs-go", "ch": "rooftops", "scene": "roofs", "set": "roofs", "beat": 1, "kind": "go", "goal": "Run to the edge", "at": 1.2, "idle": true, "tags": ["go", "out"]},
+{"id": "21-rooftops-roofs-shape", "ch": "rooftops", "scene": "roofs", "set": "roofs", "beat": 2, "kind": "shape", "goal": "Raise the next roof to your level", "at": 1.2, "idle": true, "tags": ["shape", "out"]},
+{"id": "24-syringe-bridge-go", "ch": "syringe", "scene": "bridge", "set": "canalEnd", "beat": 1, "kind": "go", "goal": "See where the road ends", "at": 1.2, "idle": true, "tags": ["go", "out"]},
+{"id": "26-edge-outskirts-go", "ch": "edge", "scene": "outskirts", "set": "outskirts", "beat": 1, "kind": "go", "goal": "Walk to where the city runs out", "at": 1.2, "idle": true, "tags": ["go", "out"]},
+{"id": "26-edge-wall-fight", "ch": "edge", "scene": "wall", "set": "edge", "beat": 10, "kind": "fight", "goal": "Fight off the Strangers", "at": 1.2, "idle": true, "tags": ["fight", "in"]},
+{"id": "28-duel-below-duel", "ch": "duel", "scene": "below", "set": "chamber", "beat": 8, "kind": "duel", "goal": "Duel Mr. Book beneath the city", "at": 1.2, "idle": true, "tags": ["duel", "in"]},
+{"id": "29-dawn-fremont-go", "ch": "dawn", "scene": "fremont", "set": "fremont", "beat": 1, "kind": "go", "goal": "Close up the box office and catch the bus", "at": 1.2, "idle": true, "tags": ["go", "out"]}
+]

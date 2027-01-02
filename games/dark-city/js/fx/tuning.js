@@ -44,7 +44,12 @@ export const TUNING = {
   // beams
   beamInS: 0.12, beamOutS: 0.3,
   beamRadiusM: 0.3, clashRadiusM: 0.42,
-  beamRings: 0.32,        // brightness of the rings running down a beam; 0 removes them
+  beamRings: 0.32,        // strength of the knots of pressure that carry a beam seen from behind; 0 removes them
+  beamBend: 1,            // multiplier on how far a current of will bends the picture
+  beamGlow: 0.6, alienGlow: 0.9, clashGlow: 1.2,   // light carried in the current itself
+  clashSpread: 3.6,       // reach of the front between two wills, in beam radii
+  clashDebris: 16,        // loose pieces held in the air about a clash
+  crackOpenS: 2.5, crackLingerS: 20,
   clashFollowPerS: 9, clashTremble: 0.012,
   // A clash fought up close, above all against a wall, is held back so that it does not flood the frame.
   clashNearM: 3, clashFullM: 12,   // beam lengths over which full strength returns
@@ -98,9 +103,11 @@ export const MATTER = {
 
 // Linear colours.
 export const PALETTE = {
-  tune: [1.0, 0.86, 0.62],     // John's will: warm, pale, like lamplight through water
-  alien: [0.36, 0.68, 1.0],    // the Strangers': cold blue
-  clash: [0.45, 0.85, 1.0],    // where two wills meet in the last duel
+  tune: [0.86, 0.9, 0.92],     // John's will: nearly colourless, like light through moving water
+  will: [0.62, 0.9, 1.0],      // the same, driven to its limit against another
+  alien: [0.22, 0.56, 1.0],    // the Strangers': cold blue
+  clash: [0.4, 0.82, 1.0],     // where two wills meet in the last duel
+  shield: [0.72, 0.84, 1.0],
   arc: [0.55, 0.78, 1.0],
   glimpse: [0.25, 0.5, 1.0],
   memory: [1.0, 0.72, 0.4],

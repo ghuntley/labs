@@ -105,6 +105,32 @@ Lettering in the baked pictures uses these typefaces, each under the SIL Open Fo
 
 ---
 
+<!-- assets/act6/CREDITS.md -->
+
+## Opening credits
+
+The watch, its dial, the ironwork, the hotel, the vapour and the nebula of the opening were made for this game by the scripts in `tests/dark-city/act6/`.
+
+### Hand
+
+- "Hand - Realistic" by Dan Ulrich, from Blender Studio's Human Base Meshes bundle v1.4.1 (CC0), https://www.blender.org/download/demo-files/. Mirrored, posed and painted for this game.
+
+### Surfaces worked into the front of the hotel
+
+From Poly Haven (CC0), https://polyhaven.com/license
+
+- Yellow Plaster by Rob Tuytel, https://polyhaven.com/a/yellow_plaster
+- Clay Plaster by Amal Kumar, https://polyhaven.com/a/clay_plaster
+- Brick Wall 005 by Dario Barresi and Dimitrios Savva, https://polyhaven.com/a/brick_wall_005
+
+### Typefaces rasterised into the dial and the sign
+
+- Bodoni Moda (OFL), https://github.com/google/fonts/tree/main/ofl/bodonimoda
+- Pinyon Script (OFL), https://github.com/google/fonts/tree/main/ofl/pinyonscript
+- Oswald (OFL), https://github.com/google/fonts/tree/main/ofl/oswald
+
+---
+
 <!-- assets/audio/CREDITS.md -->
 
 ## Audio credits
@@ -451,7 +477,7 @@ The architecture, the rooms behind the windows, the grime, the billboards and ev
 
 ## fx assets
 
-All textures here are generated procedurally by `tests/dark-city/fx/bake.py`. No third-party assets.
+All textures here are generated procedurally by `tests/dark-city/fx/bake.py` and the scripts in `tests/dark-city/fx/art/`. No third-party assets.
 
 ---
 
@@ -572,6 +598,13 @@ The ACES fit is Stephen Hill's (Baking Lab, MIT licence).
 
 - Microsoft Rocketbox Avatar Library (github.com/microsoft/Microsoft-Rocketbox). MIT licence, Copyright (c) 2020 Microsoft. Motion capture.
 - Universal Animation Library 1 and 2 by Quaternius (quaternius.com). CC0.
+
+## Speech
+
+Lip sync tracks were derived from the game's own recorded dialogue.
+
+- Phonemes aligned with wav2vec2-lv-60-espeak-cv-ft by Qiantong Xu, Alexei Baevski and Michael Auli (Meta AI, huggingface.co/facebook/wav2vec2-lv-60-espeak-cv-ft). Apache-2.0. Used offline; the model is not shipped.
+- Pronunciations from the CMU Pronouncing Dictionary (github.com/cmusphinx/cmudict). BSD-style licence, Copyright (C) 1993-2015 Carnegie Mellon University.
 
 ---
 

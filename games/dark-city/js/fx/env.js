@@ -117,6 +117,46 @@ uniform vec4 fxClip;     // near, far, proj[0], proj[5]
 float fxLin(float d) { float z = d * 2.0 - 1.0; return 2.0 * fxClip.x * fxClip.y / (fxClip.y + fxClip.x - z * (fxClip.y - fxClip.x)); }
 float fxSceneZ(vec2 uv) { return fxLin(texture2D(fxDepth, uv).x); }
 `;
+// The world behind each pixel, read back out of the depth buffer.
+export const GLSL_WORLD = /* glsl */`
+uniform mat4 fxInvProj, fxCamW;
+vec3 fxViewAt(vec2 uv, float d) { vec4 v = fxInvProj * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); return v.xyz / v.w; }
+vec3 fxWorldAt(vec2 uv, float d) { return (fxCamW * vec4(fxViewAt(uv, d), 1.0)).xyz; }
+`;
+// Will made visible: a stirred liquid surface, the light it gathers, and the bending of the picture behind.
+export const GLSL_FORCE = /* glsl */`
+uniform sampler2D fxFlow, fxForce; uniform float fxLdr, fxBendK, fxDay;
+// xy slope, z folded vapour, w gathered light
+vec4 fxLiquid(vec2 p) { vec3 f = texture2D(fxFlow, p).rgb; return vec4(f.rg * 2.0 - 1.0, f.b, texture2D(fxForce, p).r); }
+// Two layers sliding across each other never repeat and never stand still.
+vec4 fxStir(vec2 p, float t) {
+  vec4 a = fxLiquid(p + vec2(t * 0.031, -t * 0.047));
+  vec4 b = fxLiquid(vec2(p.y, -p.x) * 1.37 + vec2(-t * 0.041, t * 0.023) + 0.37);
+  b.xy = vec2(-b.y, b.x);
+  return vec4((a.xy + b.xy) * 0.75, a.z * 0.55 + b.z * 0.45, min(a.w, b.w) * 1.6 + (a.w + b.w) * 0.3);
+}
+// The picture behind, displaced by 'off' (in screen heights). Nothing nearer than z is dragged in.
+vec3 fxBehind(vec2 uv, vec2 off, float z, float split) {
+  off.x /= fxAspect;
+  vec2 u2 = clamp(uv + off, vec2(0.001), vec2(0.999));
+  if (fxGrab.w > 0.5 && fxSceneZ(u2) < z) { u2 = mix(uv, u2, 0.1); off *= 0.1; }
+  vec3 c = texture2D(fxScene, u2).rgb;
+  #ifdef FX_SPLIT
+  if (split > 0.0) {
+    vec3 c1 = texture2D(fxScene, clamp(u2 + off * split, vec2(0.001), vec2(0.999))).rgb;
+    vec3 c2 = texture2D(fxScene, clamp(u2 - off * split, vec2(0.001), vec2(0.999))).rgb;
+    c = vec3(mix(c.r, c1.r, 0.5), (c.g * 2.0 + c1.g + c2.g) * 0.25, mix(c.b, c2.b, 0.5));
+  }
+  #endif
+  return c;
+}
+vec3 fxOut(vec3 g) { return fxLdr > 0.5 ? 1.0 - exp(-g) : g; }
+// Light carried by will: mostly a lifting of what is already lit, with a little of its own.
+vec3 fxSheen(vec3 bg, vec3 col, float k) {
+  vec3 b = min(bg, vec3(1.5) * fxGlow);
+  return col * k * fxGlow * 0.6 + b * col * k * 1.2;
+}
+`;
 
 export class Env {
   constructor(R, tex, T) {
@@ -128,7 +168,8 @@ export class Env {
       fxAmb: U(new THREE.Vector3(0.1, 0.1, 0.1)), fxSunCol: U(new THREE.Vector3()), fxSunDir: U(new THREE.Vector3(0.3, 0.9, 0.3).normalize()),
       fxFog: U(new THREE.Vector4(0, 0, 0, 0)), fxFogRange: U(new THREE.Vector2(0, 0)),
       fxLP: U(Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector4())), fxLC: U(Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector3())), fxLD: U(Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector4(0, -1, 0, -2))),
-      fxNoise: U(tex.noise), fxSmoke: U(tex.smoke), fxFire: U(tex.fire), fxWater: U(tex.water), fxDetail: U(tex.detail),
+      fxNoise: U(tex.noise), fxSmoke: U(tex.smoke), fxFire: U(tex.fire), fxWater: U(tex.water), fxDetail: U(tex.detail), fxFlow: U(tex.flow), fxForce: U(tex.force), fxCrack: U(tex.crack),
+      fxInvProj: U(new THREE.Matrix4()), fxCamW: U(new THREE.Matrix4()), fxBendK: U(1), fxDay: U(0),
       fxScene: U(null), fxDepth: U(null), fxGrab: U(new THREE.Vector4(1, 1, 0, 0)), fxClip: U(new THREE.Vector4(0.1, 1000, 1, 1)),
       fxLdr: U(0),
     };
@@ -196,6 +237,13 @@ ${fogC}`;
     else if (blend === 'alpha' || blend === 'raw') { m.blending = THREE.CustomBlending; m.blendSrc = THREE.SrcAlphaFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor; }
     if (side === THREE.DoubleSide) m.forceSinglePass = true;
     this.mats.add(m);
+    return m;
+  }
+
+  // A material that redraws the grabbed picture. Its output is already in the target's own encoding.
+  refractor(o) {
+    const m = this.material({ blend: 'premul', fog: false, ...o, defines: { ...(this.level >= 3 ? { FX_SPLIT: 1 } : {}), ...(o.defines || {}) } });
+    m.fragmentShader = m.fragmentShader.replace('#include <tonemapping_fragment>', '').replace('#include <colorspace_fragment>', '');
     return m;
   }
 
@@ -297,6 +345,7 @@ ${fogC}`;
     u.fxAmb.value.set(this.amb[0] * g, this.amb[1] * g, this.amb[2] * g);
     u.fxSunCol.value.set(this.sun[0] * g, this.sun[1] * g, this.sun[2] * g);
     // emissive things hold their apparent strength against exposure, and push harder by day
+    u.fxDay.value = this.day;
     u.fxGlow.value = this.T.glowGain / this.exposure * (1 + this.day * 0.8) * (o?.glow ?? 1);
 
     for (const l of this.own) if (l.i > 0.01 && !(this.clustered && l.slot)) cand.push({ x: l.p[0], y: l.p[1], z: l.p[2], r: l.r, c: [l.c[0] * l.i, l.c[1] * l.i, l.c[2] * l.i], w: 1e6 + l.i, d: null, cos: -2 });
@@ -408,6 +457,7 @@ class Grab {
     u.fxGrab.value.set(1 / w, 1 / h, this.okColor ? 1 : 0, this.okDepth ? 1 : 0);
     u.fxLdr.value = target ? 0 : 1;
     const e = cam.projectionMatrix.elements; u.fxClip.value.set(cam.near, cam.far, e[0], e[5]);
+    u.fxInvProj.value.copy(cam.projectionMatrixInverse); u.fxCamW.value.copy(cam.matrixWorld);
   }
 
   free() { if (this.rt) { this.rt.depthTexture?.dispose(); this.rt.dispose(); this.rt = null; } this.env.u.fxScene.value = this.env.u.fxDepth.value = null; this.okColor = this.okDepth = false; }

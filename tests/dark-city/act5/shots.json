@@ -1,0 +1,677 @@
+[
+{
+"id": "a1-enter",
+"act": "act5",
+"ch": "bathhouse",
+"scene": "alley",
+"set": "alley",
+"ref": 2040,
+"tags": [
+"act5"
+],
+"beat": 0,
+"until": "g.cam.shot?.ref===2040 || (!g.kit.extra?.v2 && g.bi===0 && g.beatT>=0.5)",
+"at": 1.2
+},
+{
+"id": "a2-arch",
+"act": "act5",
+"ch": "bathhouse",
+"scene": "alley",
+"set": "alley",
+"ref": 2043,
+"tags": [
+"act5"
+],
+"beat": 0,
+"until": "g.cam.shot?.ref===2043 || (!g.kit.extra?.v2 && g.bi===0 && g.beatT>=3.1)",
+"at": 1.0
+},
+{
+"id": "a3-john",
+"act": "act5",
+"ch": "bathhouse",
+"scene": "alley",
+"set": "alley",
+"ref": 2045,
+"tags": [
+"act5"
+],
+"beat": 0,
+"until": "g.cam.shot?.ref===2045 || (!g.kit.extra?.v2 && g.bi===0 && g.beatT>=5.5)",
+"at": 1.0
+},
+{
+"id": "a4-tail",
+"act": "act5",
+"ch": "bathhouse",
+"scene": "alley",
+"set": "alley",
+"ref": 2046,
+"tags": [
+"act5"
+],
+"beat": 1,
+"kind": "follow",
+"at": 4
+},
+{
+"id": "a5-over",
+"act": "act5",
+"ch": "bathhouse",
+"scene": "alley",
+"set": "alley",
+"ref": 2049,
+"tags": [
+"act5"
+],
+"beat": 2,
+"until": "g.cam.shot?.ref===2049 || (!g.kit.extra?.v2 && g.bi===2 && g.beatT>=0.1)",
+"at": 0.9
+},
+{
+"id": "a6-wait",
+"act": "act5",
+"ch": "bathhouse",
+"scene": "alley",
+"set": "alley",
+"ref": 2054,
+"tags": [
+"act5"
+],
+"beat": 2,
+"until": "g.cam.shot?.ref===2054 || (!g.kit.extra?.v2 && g.bi===2 && g.beatT>=1.7)",
+"at": 0.8
+},
+{
+"id": "a7-door",
+"act": "act5",
+"ch": "bathhouse",
+"scene": "alley",
+"set": "alley",
+"ref": 2059,
+"tags": [
+"act5"
+],
+"beat": 2,
+"until": "g.things.hdoor.v>=1",
+"at": 1.3
+},
+{
+"id": "a8-face",
+"act": "act5",
+"ch": "bathhouse",
+"scene": "alley",
+"set": "alley",
+"ref": 2061,
+"tags": [
+"act5"
+],
+"beat": 2,
+"until": "g.cam.shot?.ref===2061 || (!g.kit.extra?.v2 && g.bi===2 && g.beatT>=4.8)",
+"at": 0.7
+},
+{
+"id": "a9-gone",
+"act": "act5",
+"ch": "bathhouse",
+"scene": "alley",
+"set": "alley",
+"ref": 2064,
+"tags": [
+"act5"
+],
+"beat": 2,
+"until": "g.cam.shot?.ref===2064 || (!g.kit.extra?.v2 && g.bi===2 && g.beatT>=11.8)",
+"at": 0.6
+},
+{
+"id": "a10-touch",
+"act": "act5",
+"ch": "bathhouse",
+"scene": "alley",
+"set": "alley",
+"ref": 2065,
+"tags": [
+"act5"
+],
+"beat": 3,
+"until": "g.cam.shot",
+"at": 1.0
+},
+{
+"id": "a11-line",
+"act": "act5",
+"ch": "bathhouse",
+"scene": "alley",
+"set": "alley",
+"ref": 2065,
+"tags": [
+"act5"
+],
+"beat": 3,
+"line": "tail.2",
+"at": 1.2
+},
+{
+"id": "c1-lamp",
+"act": "act5",
+"ch": "council",
+"scene": "drive",
+"set": "avenue",
+"ref": 1383,
+"tags": [
+"act5"
+],
+"beat": 0,
+"until": "g.cam.shot?.ref===1383 || (!g.kit.extra?.v2 && g.bi===0 && g.beatT>=0.05)",
+"at": 0.5
+},
+{
+"id": "c2-car",
+"act": "act5",
+"ch": "council",
+"scene": "drive",
+"set": "avenue",
+"ref": 1390,
+"tags": [
+"act5"
+],
+"beat": 0,
+"until": "g.cam.shot?.ref===1390 || (!g.kit.extra?.v2 && g.bi===0 && g.beatT>=4.9)",
+"at": 1.5
+},
+{
+"id": "c3-drive",
+"act": "act5",
+"ch": "council",
+"scene": "drive",
+"set": "avenue",
+"ref": 1388,
+"tags": [
+"act5"
+],
+"beat": 1,
+"kind": "travel",
+"at": 6
+},
+{
+"id": "c4-emma",
+"act": "act5",
+"ch": "council",
+"scene": "drive",
+"set": "avenue",
+"ref": 1400,
+"tags": [
+"act5"
+],
+"beat": 2,
+"kind": "choose",
+"at": 0.8,
+"idle": true
+},
+{
+"id": "c5-frank",
+"act": "act5",
+"ch": "council",
+"scene": "drive",
+"set": "avenue",
+"ref": 1396,
+"tags": [
+"act5"
+],
+"beat": 3,
+"line": "hope.1",
+"at": 1.2
+},
+{
+"id": "c6-answer",
+"act": "act5",
+"ch": "council",
+"scene": "drive",
+"set": "avenue",
+"ref": 1408,
+"tags": [
+"act5"
+],
+"beat": 2,
+"line": "maybe.1",
+"at": 1.2,
+"pick": 1
+},
+{
+"id": "c7-out",
+"act": "act5",
+"ch": "council",
+"scene": "drive",
+"set": "avenue",
+"ref": 1411,
+"tags": [
+"act5"
+],
+"beat": 3,
+"until": "g.cam.shot?.ref===1411 || (!g.kit.extra?.v2 && g.bi===3 && g.things.car.doorOpen)",
+"at": 1.3
+},
+{
+"id": "c8-window",
+"act": "act5",
+"ch": "council",
+"scene": "drive",
+"set": "avenue",
+"ref": 1418,
+"tags": [
+"act5"
+],
+"beat": 3,
+"until": "g.cam.shot?.ref===1418 || (!g.kit.extra?.v2 && g.bi===3 && g.me.seat[3]<-0.5)",
+"at": 1.2
+},
+{
+"id": "c9-steps",
+"act": "act5",
+"ch": "council",
+"scene": "drive",
+"set": "avenue",
+"ref": 1423,
+"tags": [
+"act5"
+],
+"beat": 3,
+"until": "g.cam.shot?.ref===1423 || (!g.kit.extra?.v2 && g.bi===3 && !g.actor(\"emma\").ride && g.cam.shot?.pos)",
+"at": 1.5
+},
+{
+"id": "b1-cab",
+"act": "act5",
+"ch": "bathhouse",
+"scene": "cab",
+"set": "avenue",
+"ref": 1663,
+"tags": [
+"act5"
+],
+"beat": 0,
+"until": "g.cam.shot?.ref===1663 || (!g.kit.extra?.v2 && g.bi===0 && g.beatT>=0.5)",
+"at": 1.5
+},
+{
+"id": "b2-both",
+"act": "act5",
+"ch": "bathhouse",
+"scene": "cab",
+"set": "avenue",
+"ref": 1665,
+"tags": [
+"act5"
+],
+"beat": 0,
+"line": "cab.1",
+"at": 0.8
+},
+{
+"id": "b3-cabbie",
+"act": "act5",
+"ch": "bathhouse",
+"scene": "cab",
+"set": "avenue",
+"ref": 1667,
+"tags": [
+"act5"
+],
+"beat": 0,
+"line": "cab.2",
+"at": 0.7
+},
+{
+"id": "b4-john",
+"act": "act5",
+"ch": "bathhouse",
+"scene": "cab",
+"set": "avenue",
+"ref": 1669,
+"tags": [
+"act5"
+],
+"beat": 0,
+"line": "cab.3",
+"at": 1.2
+},
+{
+"id": "b5-globe",
+"act": "act5",
+"ch": "bathhouse",
+"scene": "cab",
+"set": "avenue",
+"ref": 1671,
+"tags": [
+"act5"
+],
+"beat": 1,
+"until": "g.cam.shot && g.beatT>1.3",
+"at": 1.0
+},
+{
+"id": "b6-laugh",
+"act": "act5",
+"ch": "bathhouse",
+"scene": "cab",
+"set": "avenue",
+"ref": 1677,
+"tags": [
+"act5"
+],
+"beat": 0,
+"line": "cab.4",
+"at": 1.0
+},
+{
+"id": "b7-shoulder",
+"act": "act5",
+"ch": "bathhouse",
+"scene": "cab",
+"set": "avenue",
+"ref": 1686,
+"tags": [
+"act5"
+],
+"beat": 0,
+"line": "cab.5",
+"at": 1.2
+},
+{
+"id": "b8-mirror",
+"act": "act5",
+"ch": "bathhouse",
+"scene": "cab",
+"set": "avenue",
+"ref": 1678,
+"tags": [
+"act5"
+],
+"beat": 0,
+"line": "cab.6",
+"at": 1.2
+},
+{
+"id": "b9-streets",
+"act": "act5",
+"ch": "bathhouse",
+"scene": "cab",
+"set": "avenue",
+"ref": 1690,
+"tags": [
+"act5"
+],
+"beat": 1,
+"until": "g.cam.shot && g.beatT>1.3",
+"at": 1.5,
+"pick": 1
+},
+{
+"id": "g1-john",
+"act": "act5",
+"ch": "goodwins",
+"scene": "tail",
+"set": "goodwinSt",
+"ref": 2507,
+"tags": [
+"act5"
+],
+"beat": 0,
+"until": "g.cam.shot?.ref===2507 || (!g.kit.extra?.v2 && g.bi===0 && g.beatT>=3.1)",
+"at": 0.8
+},
+{
+"id": "g2-tail",
+"act": "act5",
+"ch": "goodwins",
+"scene": "tail",
+"set": "goodwinSt",
+"ref": 2509,
+"tags": [
+"act5"
+],
+"beat": 1,
+"kind": "follow",
+"at": 5
+},
+{
+"id": "g3-over",
+"act": "act5",
+"ch": "goodwins",
+"scene": "tail",
+"set": "goodwinSt",
+"ref": 2511,
+"tags": [
+"act5"
+],
+"beat": 2,
+"until": "g.cam.shot?.ref===2511 || (!g.kit.extra?.v2 && g.bi===2 && g.beatT>=0.2)",
+"at": 1.5
+},
+{
+"id": "g4-barber",
+"act": "act5",
+"ch": "goodwins",
+"scene": "tail",
+"set": "goodwinSt",
+"ref": 2515,
+"tags": [
+"act5"
+],
+"beat": 2,
+"until": "g.cam.shot?.ref===2515 || (!g.kit.extra?.v2 && g.bi===2 && g.beatT>=3.5)",
+"at": 0.8
+},
+{
+"id": "g5-inside",
+"act": "act5",
+"ch": "goodwins",
+"scene": "tail",
+"set": "goodwinSt",
+"ref": 2522,
+"tags": [
+"act5"
+],
+"beat": 2,
+"line": "barber.1",
+"at": 1.2
+},
+{
+"id": "g6-face",
+"act": "act5",
+"ch": "goodwins",
+"scene": "tail",
+"set": "goodwinSt",
+"ref": 2524,
+"tags": [
+"act5"
+],
+"beat": 2,
+"until": "g.cam.shot?.ref===2524 || (!g.kit.extra?.v2 && g.bi===2 && g.cam.shot?.fn)",
+"at": 0.8
+},
+{
+"id": "g7-wide",
+"act": "act5",
+"ch": "goodwins",
+"scene": "confront",
+"set": "goodwinSt",
+"ref": 2661,
+"tags": [
+"act5"
+],
+"beat": 2,
+"line": "confront.1",
+"at": 1.2
+},
+{
+"id": "g8-john",
+"act": "act5",
+"ch": "goodwins",
+"scene": "confront",
+"set": "goodwinSt",
+"ref": 2667,
+"tags": [
+"act5"
+],
+"beat": 2,
+"line": "confront.5",
+"at": 1.2
+},
+{
+"id": "g9-doc",
+"act": "act5",
+"ch": "goodwins",
+"scene": "confront",
+"set": "goodwinSt",
+"ref": 2679,
+"tags": [
+"act5"
+],
+"beat": 2,
+"line": "confront.6",
+"at": 1.0
+},
+{
+"id": "h1-fury",
+"act": "act5",
+"ch": "goodwins",
+"scene": "confront",
+"set": "goodwinSt",
+"ref": 2685,
+"tags": [
+"act5"
+],
+"beat": 2,
+"line": "confront.9",
+"at": 2.5
+},
+{
+"id": "h2-thrown",
+"act": "act5",
+"ch": "goodwins",
+"scene": "confront",
+"set": "goodwinSt",
+"ref": 2694,
+"tags": [
+"act5"
+],
+"beat": 4,
+"line": "thrown.1",
+"at": 1.2
+},
+{
+"id": "h3-doc",
+"act": "act5",
+"ch": "goodwins",
+"scene": "confront",
+"set": "goodwinSt",
+"ref": 2675,
+"tags": [
+"act5"
+],
+"beat": 6,
+"line": "explain.3",
+"at": 1.2
+},
+{
+"id": "h4-two",
+"act": "act5",
+"ch": "goodwins",
+"scene": "confront",
+"set": "goodwinSt",
+"ref": 2688,
+"tags": [
+"act5"
+],
+"beat": 6,
+"line": "explain.4",
+"at": 1.5
+},
+{
+"id": "h5-lie",
+"act": "act5",
+"ch": "goodwins",
+"scene": "lie",
+"set": "goodwinSt",
+"ref": 2792,
+"tags": [
+"act5"
+],
+"beat": 0,
+"line": "lie.1",
+"at": 1.2
+},
+{
+"id": "h6-hand",
+"act": "act5",
+"ch": "goodwins",
+"scene": "lie",
+"set": "goodwinSt",
+"ref": 2793,
+"tags": [
+"act5"
+],
+"beat": 0,
+"line": "lie.2",
+"at": 1.2
+},
+{
+"id": "h7-leave",
+"act": "act5",
+"ch": "goodwins",
+"scene": "lie",
+"set": "goodwinSt",
+"ref": 2788,
+"tags": [
+"act5"
+],
+"beat": 0,
+"until": "g.cam.shot?.ref===2788 || (!g.kit.extra?.v2 && g.bi===0 && g.actor(\"hand\").route)",
+"at": 1.0
+},
+{
+"id": "x1-guest",
+"act": "act5",
+"ch": "drawing",
+"scene": "car",
+"set": "avenue",
+"ref": 3820,
+"tags": [
+"act5"
+],
+"beat": 0,
+"at": 3,
+"kind": "rhythm"
+},
+{
+"id": "x2-guest",
+"act": "act5",
+"ch": "syringe",
+"scene": "drive",
+"set": "avenue",
+"ref": 4793,
+"tags": [
+"act5"
+],
+"beat": 0,
+"line": "drive.5",
+"at": 1.2
+},
+{
+"id": "x3-grow",
+"act": "act5",
+"ch": "goodwins",
+"scene": "confront",
+"set": "goodwinSt",
+"ref": 2656,
+"tags": [
+"act5"
+],
+"beat": 0,
+"until": "g.things.grow.v>=0.6",
+"at": 0.3
+}
+]
