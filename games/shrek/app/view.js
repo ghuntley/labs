@@ -114,7 +114,7 @@ export async function createView(canvas, o = {}) {
     const f = figureFor(a), fig = f.fig;
     fig.root.visible = a.visible; if (!a.visible) return;
     fig.root.position.fromArray(a.pos); fig.root.rotation.set(a.pitch, a.yaw, a.roll, 'YXZ'); fig.root.scale.setScalar(a.size * (a.k || 1));
-    if (a.mount?.socket && a.mount.snap !== false) { const c = V.figures.get(a.mount.on); if (c && c.fig.hasSocket?.(a.mount.socket)) fig.root.position.copy(c.fig.socket(a.mount.socket).getWorldPosition(tmp)); }
+    if (a.mount?.socket && a.mount.snap !== false) { const c = V.figures.get(a.mount.on); if (c && (c.fig.hasSocket ? c.fig.hasSocket(a.mount.socket) : c.fig.bones?.hips && /^(shoulder|back|chest|head|hand[LR])$/.test(a.mount.socket))) fig.root.position.copy(c.fig.socket(a.mount.socket).getWorldPosition(tmp)); }
     if (f.warps !== a.warps) { f.warps = a.warps; f.an.reset(); fig.teleport?.(); }
     for (const s in f.held) if (f.held[s].id !== a.held[s]) { f.held[s].obj?.removeFromParent(); delete f.held[s]; }
     for (const s in a.held) if (!f.held[s]) heldObject(f, s, a.held[s]);

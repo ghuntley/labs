@@ -157,7 +157,7 @@ class Play {
     if (!t) { g.sound('whoosh', { vol: 0.4 }); a.play('grab', { dur: 0.4 }); return; }
     if (t.f.def.armor && t.f.st !== 'stun') { g.toast('Too heavy! Stun them first.'); this.hurt(t, 4, a, { knock: 2 }); return; }
     a.turn(t, true); a.play('lift', { dur: 0.4 }); this.release_(t);
-    t.attach(a, { at: [0, a.h * 0.95, 0.3], pose: 'struggle', socket: 'head' }); t.halt(); this.set(t, 'held');
+    t.attach(a, t.info.rig === 'biped' ? { at: [0, a.h * 0.95, 0.1], yaw: Math.PI / 2, pose: 'hoisted' } : { at: [0, a.h * 0.95, 0.3], pose: 'struggle' }); t.halt(); this.set(t, 'held');
     this.set(a, 'carry', { held: t }); a.stance = 'hold_up';
   }
   drop(a) { const t = a.f.held; a.f.held = null; a.stance = this.fight ? 'brawl_idle' : 'idle'; if (t) { t.attach(null); t.mode = 'walk'; t.stance = 'brawl_idle'; t.pos = a.at(0, 0, 1.2); this.set(t, 'idle'); } return t; }
@@ -229,7 +229,7 @@ class Play {
     a.attach(null); a.halt(); a.mode = 'walk'; a.leader = null; a.stop();
     a.side = d.side || (type === 'ally' ? 'hero' : 'foe'); a.type = type; a.hp = a.maxHp = d.hp || def.hp; a.up = true; a.stance = 'brawl_idle';
     if (a.side === 'hero' && a.who !== 'donkey' && !d.stats) def.moves = ['punch', 'kick', 'haymaker'];
-    const held = d.held === undefined ? def.held : d.held; if (held) a.hold(held);
+    const held = d.held === undefined ? def.held : d.held; if (held) a.hold(held, held === 'bow' || held === 'shield' ? 'handL' : undefined);
     a.f = { st: 'idle', t: 0, def, knock: [0, 0], wait: 0.8 + g.rand() * 1.5, floor: (d.floor || 0) * a.maxHp, puppet: !!d.puppet, orbit: g.rand() < 0.5 ? 1 : -1, dmgMul: d.dmgMul || 1, spec: d };
     if (!d.puppet) a.brain = (x, dt) => this.think(x, dt);
     if (!this.fighters.includes(a)) this.fighters.push(a);
@@ -319,7 +319,7 @@ class Play {
       if (g.quick && F.wt > 1) { F.queue = []; for (const f of alive) { f.f.floor = 0; if (spec.until || w.until) f.hp = Math.min(f.hp, 1); else this.knockOut(f, p); } }
       if (spec.until?.(g, F)) return { v: 'done' };
       if (spec.survive && F.t >= (g.quick ? 1.5 : spec.survive)) return { v: 'done' };
-      const over = w.until ? w.until(g, F) : !spec.until && !spec.survive && !alive.length && !F.queue.length;
+      const over = w.until ? w.until(g, F) : (!spec.until || spec.waves) && !spec.survive && !alive.length && !F.queue.length;
       if (over) { w.end?.(g, F); if (F.wave + 1 < waves.length) next(); else { if (!g.quick) g.slow(B.lastKoSlow, B.lastKoSec); g.sound('sting_win'); return { v: 'done' }; } }
       return false;
     }, { kind: 'brawl', bot: i => this.bot(i), end: () => {

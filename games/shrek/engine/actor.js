@@ -34,9 +34,10 @@ export class Actor {
     let y = up * k, f = fwd * k;
     if (this.info.rig === 'biped') {
       const u = this.h * this.size / 1.8;
-      if (/^(lie|sleep)/.test(s)) { y = (seat ?? 0) + 0.22 * u; f = -0.7 * u; }
+      if (/^(lie|sleep|stargaze)/.test(s)) { y = (seat ?? 0) + 0.22 * u; f = (s === 'lie_front' ? 0.6 : -0.7) * u; }
       else if (s === 'knocked_out') { y = 0.22 * u; f = -0.7 * u; }
-      else if (s === 'sit_ground') y = (seat ?? 0) + up * k * 0.5;
+      else if (/^(sit_ground|sit_edge|bathe)$/.test(s)) y = (seat ?? 0) + up * k * 0.5;
+      else if (s === 'ride' && this.mount) y = up * k * 0.5;
       else if (s.startsWith('sit') || s === 'ride') y = (seat ?? 0.45 * u) + up * k * 0.5;
       else if (/^(kneel|cower|propose)/.test(s) || this.sneaking) y = up * k * 0.7;
     } else if (/^(lie|sleep|sit|lounge)/.test(s)) y = up * k * 0.65;

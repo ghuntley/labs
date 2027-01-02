@@ -1,0 +1,80 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from '../../games/shrek/vendor/three.module.min.js';
+import { CLIPS, FACES, HAND_PROPS } from '../../games/shrek/engine/vocab.js';
+import { CLIP_INFO } from '../../games/shrek/anim/info.js';
+import { DEFS } from '../../games/shrek/anim/clips.js';
+import { defOf, gripOf } from '../../games/shrek/anim/index.js';
+import { BONES } from '../../games/shrek/anim/pose.js';
+import { stage } from './anim/harness.mjs';
+
+const S = await stage(), ALL = { ...CLIPS, ...CLIP_INFO };
+const at = (fig, b) => { fig.root.updateMatrixWorld(true); return fig.bones[b].getWorldPosition(new THREE.Vector3()); };
+const fwd = (fig, b) => { fig.root.updateMatrixWorld(true); return new THREE.Vector3(0, 0, 1).applyQuaternion(fig.bones[b].getWorldQuaternion(new THREE.Quaternion())); };
+
+test('every clip has sane timing and a definition', () => {
+  for (const [n, c] of Object.entries(ALL)) {
+    assert.ok(c.dur > 0 && c.hit >= 0 && c.hit <= c.dur, `${n}: timing`);
+    assert.ok(defOf(n), `${n}: no definition`);
+  }
+  for (const n of Object.keys(DEFS)) assert.ok(ALL[n], `${n}: no timing`);
+  for (const [n, d] of Object.entries(DEFS)) for (const s of [].concat(typeof d.src === 'function' ? [] : d.src || [], typeof d.gait === 'string' ? d.gait : [])) assert.ok(S.lib.clips[s], `${n}: missing motion ${s}`);
+  for (const p of HAND_PROPS) assert.ok(gripOf(p));
+});
+
+for (const who of ['shrek', 'fiona', 'farquaad', 'gingy', 'knight']) test(`${who} plays every clip without breaking`, () => {
+  const { a, fig, an, run } = S.make(who); a.brain = () => true;
+  if (who === 'knight') a.hold('sword');
+  fig.setFace = f => { for (const k in f) assert.ok(k === 'blink' || FACES.includes(k), `face ${k}`); };
+  for (const [n, c] of Object.entries(ALL)) {
+    a.halt(); a.stance = 'idle';
+    if (c.loop) a.pose(n); else a.play(n);
+    for (let i = 0; i < 6; i++) {
+      run(Math.min(c.dur, 2) / 6, 1 / 15);
+      for (const b of BONES) { const q = fig.bones[b].quaternion; assert.ok(Math.abs(q.length() - 1) < 1e-3, `${n}.${b}`); }
+      const h = fig.bones.hips.position; assert.ok(h.length() < a.h * 3, `${n}: hips at ${h.toArray()}`);
+    }
+  }
+  assert.ok(an.S.leg > 0);
+});
+
+test('feet stay near the ground and the head looks where asked', () => {
+  const { a, fig, run } = S.make('villager'); a.brain = () => true; run(0.5);
+  for (const s of 'LR') assert.ok(Math.abs(at(fig, 'foot' + s).y - 0.09) < 0.06);
+  a.look([3, 1.6, 2]); run(1.5);
+  assert.ok(fwd(fig, 'head').x > 0.6);
+});
+
+test('strikes reach forward at the hit time', () => {
+  const { a, fig, run } = S.make('villager'); a.brain = () => true; run(0.3);
+  for (const n of ['punch', 'punch2', 'haymaker', 'shove', 'thrust']) {
+    a.play(n); run(ALL[n].hit, 1 / 60);
+    assert.ok(Math.max(at(fig, 'handL').z, at(fig, 'handR').z) > 0.3, n); run(1);
+  }
+  a.play('kick'); run(ALL.kick.hit, 1 / 60);
+  assert.ok(Math.max(at(fig, 'handL').z, at(fig, 'footR').z, at(fig, 'footL').z) > 0.4);
+});
+
+test('seats, lying, reach goals and held props', () => {
+  const { a, fig, run } = S.make('villager'); a.brain = () => true;
+  a.data.seat = 0.6; a.pose('sit'); run(1); assert.ok(Math.abs(at(fig, 'hips').y - 0.72) < 0.12);
+  a.data.seat = 0; a.pose('lie'); run(1); assert.ok(at(fig, 'head').y < 0.4 && at(fig, 'head').z < -0.4);
+  a.pose('idle'); a.reach.handR = [-0.2, 1.3, 0.45]; run(1); assert.ok(at(fig, 'handR').distanceTo(new THREE.Vector3(-0.2, 1.3, 0.45)) < 0.15);
+  a.reach = {}; a.hold('torch'); run(1);
+  const up = new THREE.Vector3(0, 0, 1).applyQuaternion(fig.socket('handR').getWorldQuaternion(new THREE.Quaternion()));
+  assert.ok(up.y > 0.9, 'torch upright');
+  a.play('wave'); run(0.6); assert.ok(at(fig, 'handL').y > 1.5, 'waves with the free hand');
+});
+
+test('a held pose yields to a new stance; talking moves the body', () => {
+  const { a, fig, an, run } = S.make('villager'); a.brain = () => true;
+  a.play('knockdown'); run(1.6); assert.ok(at(fig, 'hips').y < 0.3);
+  a.pose('arms_crossed'); run(1); assert.ok(at(fig, 'hips').y > 0.7);
+  a.halt(); a.pose('idle'); a.line = { text: 'Hello there, friend.', mood: 'angry', power: 1, t: 0.5, dur: 3 }; run(1);
+  assert.equal(an.talkClip, 'sayAngry'); assert.ok(an.talkW > 0.9);
+});
+
+test('same result at 30 and 60 fps', () => {
+  const y = [30, 60].map(f => { const { a, fig, run } = S.make('shrek'); a.brain = () => true; run(0.2); a.play('roar'); run(1, 1 / f); return at(fig, 'handR').y; });
+  assert.ok(Math.abs(y[0] - y[1]) < 0.08, String(y));
+});
