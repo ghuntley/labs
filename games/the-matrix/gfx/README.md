@@ -230,6 +230,8 @@ You may keep library materials and their clones across chapters. Their textures 
 - `R.exposure`, `R.steadyExposure`, `R.charLimits`: see [Exposure](#exposure).
 - `R.fxLight` → `{sunDir, sunColor, ambient, ground, fog, fogDensity, fog2, fogExp2, exposure, lightGain, sceneExposure, steadyExposure, key, interior, lights}`. Colours are irradiance / π. `exposure` is a multiplier for emissive effects.
 - `R.fxAddLight(desc)`: a sustained light the caller owns.
+- `R.grade` gives access to the colour grade. `color(r, g, b, out)` returns the display colour (0..1) for exposed scene light. `key` changes with the grade and `spec` is `R.look.grade`. `edit(fn, {where, amount})` lays a change over every grade: `fn(r, g, b, out, spec)` alters the display colour in `out`, `where(r, g, b)` limits it to part of the range. The handle has `set(amount)`, `refresh()` and `remove()`. Edits outlive sets.
+- fx protects fire colours by editing `R.sys.post.lutB` in place and importing `gfx/grade.js`. Both stay as they are; `tests/the-matrix/gfx/grade.test.mjs` guards them.
 - `R.precompile(obj)` warms shaders.
 - `R.uniforms` exposes the shared lighting uniforms.
 - Any built-in three.js material receives the lighting automatically, and existing `onBeforeCompile` hooks keep working. `material.userData.noMx = true` opts out. `userData.character = true|false` on a material or object controls character fill. `object.userData.noGI` or `noAO` excludes it from bounce light. There is no depth prepass to opt out of.

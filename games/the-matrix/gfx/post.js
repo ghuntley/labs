@@ -2,7 +2,7 @@
 // bloom and halation, antialiasing, lens, 3D LUT grade and the gameplay channels.
 import * as THREE from '../vendor/three.module.min.js';
 import * as S from './postshaders.js';
-import { buildLUT, LUT_SIZE } from './grade.js';
+import { createGradeTables } from './gradetables.js';
 import { TUNE } from './tuning.js';
 import { G } from './shaders.js';
 import { glyphAtlas } from './codevision.js';
@@ -41,19 +41,7 @@ export function createPost(R, globals) {
   const NEAR = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter };
 
   // ---------------------------------------------------------------- LUTs
-  const luts = new Map();
-  function lut(grade) {
-    const key = JSON.stringify(grade);
-    let t = luts.get(key);
-    if (t) { luts.delete(key); luts.set(key, t); return t; }
-    const f = buildLUT(grade), d = new Uint8Array(f.length);
-    for (let i = 0; i < f.length; i++) d[i] = Math.round(f[i] * 255);
-    t = new THREE.Data3DTexture(d, LUT_SIZE, LUT_SIZE, LUT_SIZE);
-    t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.generateMipmaps = false; t.needsUpdate = true;
-    luts.set(key, t);
-    if (luts.size > 10) for (const [k, o] of luts) { if (o !== P.lutA && o !== P.lutB && o !== t) { o.dispose(); luts.delete(k); break; } }
-    return t;
-  }
+  const luts = createGradeTables();
 
   const finalU = {
         tColor: tx(), tBloom: tx(), tExp: tx(), tBlur: tx(), tNoise: globals.U.mxNoise, tLutA: tx(), tLutB: tx(), texel: v2(),
@@ -99,11 +87,12 @@ export function createPost(R, globals) {
       const logs = []; for (let i = 0; i < b.length; i += 4) logs.push(unpack(b, i));
       return Math.pow(2, trimmedMean(logs) + TUNE.meterBias);
     },
-    hdr, w: 0, h: 0, lutA: null, lutB: null, lutMix: 1, snap: true, histValid: false, focus: 5, debug: R.debug || {},
+    // lutA and lutB are a compatibility surface: fx/grade.js edits lutB in place (see gradetables.js).
+    hdr, w: 0, h: 0, lutA: null, lutB: null, grade: luts.api, lutMix: 1, snap: true, histValid: false, focus: 5, debug: R.debug || {},
     get target() { return T.scene; },
     get targets() { return T; },
     setGrade(grade, instant) {
-      const t = lut(grade);
+      const t = luts.get(grade, [P.lutA, P.lutB]); luts.use(t);
       if (t === P.lutB) { if (instant) { P.lutA = t; P.lutMix = 1; } return; }
       P.lutA = instant || !P.lutB ? t : P.lutB; P.lutB = t; P.lutMix = instant ? 1 : 0;
     },
@@ -136,8 +125,8 @@ export function createPost(R, globals) {
       if (hdr) { T.meter = rt(16, 16, NEAR); T.exp = keepExp || [rt(3, 1, NEAR), rt(3, 1, NEAR)]; if (!keepExp) P.snap = true; }
     },
     reset() { T = {}; rbT = null; cubeT = null; rbBusy = false; P.key = ''; P.resnap(); globals.U.mxHist.value = noHist; },
-    trim() { for (const [k, o] of luts) if (o !== P.lutA && o !== P.lutB) { o.dispose(); luts.delete(k); } },
-    dispose() { free(); rbGen++; rbT?.dispose(); cubeT?.dispose(); glyphs?.dispose(); one.dispose(); black.dispose(); noHist.dispose(); geo.dispose(); for (const m of mats.values()) m.dispose(); for (const t of luts.values()) t.dispose(); mats.clear(); luts.clear(); },
+    trim() { luts.trim([P.lutA, P.lutB]); },
+    dispose() { free(); rbGen++; rbT?.dispose(); cubeT?.dispose(); glyphs?.dispose(); one.dispose(); black.dispose(); noHist.dispose(); geo.dispose(); for (const m of mats.values()) m.dispose(); mats.clear(); luts.dispose(); },
 
     // Called before the scene is drawn.
     begin(camera, cut) {
@@ -319,7 +308,7 @@ export function createPost(R, globals) {
       const m = q.post ? pass('final', S.FINAL, FU, { Q: q.post }) : pass('lite', S.FINAL_LITE, FU, { FXMASK: mask });
       const U = m.uniforms;
       U.tColor.value = src.texture; U.tBloom.value = bloomTex; U.tExp.value = expTex; U.tBlur.value = blurTex;
-      U.tLutA.value = P.lutA; U.tLutB.value = P.lutB; U.texel.value.set(1 / P.w, 1 / P.h);
+      U.tLutB.value = luts.shown(P.lutB); U.tLutA.value = P.lutA === P.lutB ? U.tLutB.value : luts.shown(P.lutA); U.texel.value.set(1 / P.w, 1 / P.h);
       const exposure = f.exposure * (expTex === one ? f.estExposure : 1);
       U.L0.value.set(exposure, L.bloom * 2.2, L.halation, P.lutMix);
       const grain = D.nograin ? 0 : L.grain * (R.settings.grain ?? 1);

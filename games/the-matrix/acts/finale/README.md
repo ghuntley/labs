@@ -1,0 +1,77 @@
+# Act 5: finale
+
+Chapters `subway`, `chase`, `fire-escape`, `the-one` and `flight` (film 6776–7766 s), plus the shared sets `hotel` and `sewer` and the shared models `neb` and `sentinel`.
+
+## Layout
+
+| Path | Contents |
+| --- | --- |
+| `<chapter>.js` | Beats for one chapter. Pure simulation. |
+| `lines/` | Dialogue. |
+| `lib/tuning.js` | Every feel and pacing value, with units in the names. |
+| `lib/stage.js` | Staging: actors, cameras, scenes, chatter, duels, the ship's deck. |
+| `lib/play.js` | Bespoke mechanics: `struggle holdOn steady parry seek heartbeat survey turret`. |
+| `lib/chase.js` | Routes, pursuers and bystanders. |
+| `lib/fly.js`, `lib/city-plan.js` | Free flight and the procedural downtown it flies over. |
+| `lib/swarm.js` | Scripted Sentinels. |
+| `lib/screens.js` | Canvas overlays: monitors, the final transmission, mechanic HUD. |
+| `sets/` | Set definitions and their views. `sets/gen/` is exported by the Blender scripts. |
+| `view/` | Shared set runtime, textures, crowds, atmosphere and scripted effects. |
+| `models.js` | `neb` and `sentinel`. |
+
+## Shared sets
+
+Other acts depend on these names and positions. Keep them fixed.
+
+### `hotel`
+Third floor of the Heart O' the City Hotel, mid-renovation. The corridor runs along Z (x -1.3..1.3, z -14..8.4, ceiling 3.2 m) and widens into a lift vestibule (x ±2.7) up to the lift at z = 14. The window is at z = -14. Room 303 spans x 1.5..9, z -2.5..5.2 with its door at (1.4, 0, 0.5). Side passages open west at z 1.7..3.9 and east at z -7.4..-5.4.
+- Variants: `night` (also the default), `day`, `escape`. `escape` opens the window onto a climbable fire escape and an alley at y = -7; `setDef.climb` lists the waypoints up.
+- Anchors: `start window lift hall_mid hall_far hall_n door_out door_in ambush body desk room_mid room_back cop1–4 agent1–3 cross cross_e escape`.
+- Props: `door303` swings open with `state` 0..1. `lift_l` and `lift_r` slide open the same way. `table chair phone laptop` are in the room.
+
+### `sewer`
+A vaulted cavern about 150 × 180 m around the origin (clear radius 55 m, clear to y = 45) with tunnels of radius 32 m along Z past ±400. Water at y = -20. There are no colliders.
+- Variants: default (ship hovering at the origin), `landed` (ship at y = -12, powered down), `attack`.
+- Anchors: `start ship ahead behind above side below mouth_n mouth_s deep_n deep_s vault`.
+- The `ship` prop is the `neb` model. `g.call('emp', {pos})` fires the EMP shell.
+
+## Shared models
+
+Use `g.addProp(id, {model: 'sentinel', pos, data: {...}})` and change `prop.data` at any time, or `await V.model('sentinel', {...})` in view code. Directly created models animate themselves; `obj.userData.set(state)` and `obj.userData.update(dt, state)` drive them by hand.
+
+- `neb`: 14 × 12 × 40 m, nose toward +Z, origin at the hull centre (`origin: 'base'` moves it to the base). State: `power`, `charge` (EMP glow), `hover`, `lights`, each 0..1. `userData.marks` and `userData.pads` give attachment points.
+- `sentinel`: head 2.5 m across, about 10 m long, faces +Z, origin at the head centre. Options `scale`, `lod` (1 is the cheap swarm version), `seed`. State: `mode` (`swim open attack crawl dead`), `speed`, `eyes`, `laser` (0..1), `reach` (beam length).
+
+## How the chapters work
+
+- `begin(g, state)` starts per-beat presentation state in `g.fin`, which the set views read. Keys such as `blood`, `crater` and `holes` toggle modelled dressing. `cut()` changes set mid-beat and starts fresh state.
+- `chatter(g, ...ids)` speaks lines over play without blocking. The queue belongs to the current context. `heard(g)` waits for it and closes it, `quiet(g)` drops it along with any pending delay, and `aside(g, id, room)` queues a minor line only if it fits. Scripted lines, replies and cuts wait for chatter, and every beat lets its chatter finish.
+- `duel()` runs one phase of a boss fight through `g.fight`, sized by the seconds it should take, and ends it on time if needed.
+- `run()` and `pursuer()` drive chases. Pursuers follow the player's footsteps, ease off when close and catch up when far. The camera swings along the route when the player leaves it alone; on switchback stairs it trails along the route so that forward always climbs.
+- Mechanics accept keyboard, mouse, pad and touch, ease off after `assistAfterSec`, and most finish on their own after `giveUpSec`.
+- Choices are remembered in `g.carry.finale`.
+
+## Phones, tablets and overlays
+
+- Mechanic HUD goes through `hud(c, w, h, g)` in `lib/screens.js`, which claims slots in the edge docks of `core/layout.js`. Captions sit at the top, gauges and bars at the bottom. World markers are icons; their words go in a dock.
+- Only opaque full-frame displays shown in cutscenes (`code`, `transmission`, full `ecg`, `title` on black) set `diegetic`.
+- Every mechanic works by touch alone. Cursors follow a drag or the stick and targets are at least 56 px across. The turret fires while held and pulls toward nearby targets. In flight a tap on Run latches boost and holding it boosts for as long as the thumb stays.
+- `shot(..., {keep: [a, b]})` refits a shot on narrow screens so those subjects stay in frame. `shot(..., {tall: {pos, look, fov}})` gives a separate portrait shot.
+- Sets free the GPU copies of their textures in `dispose()`. On `medium` and below, textures are capped at the tier's `texSize` (twice that for the sign and decal atlases).
+
+## Building and testing
+
+```
+node --test tests/the-matrix/finale/*.test.mjs
+node tests/the-matrix/tools/overlay.mjs finale
+MX_ONLY=finale node --test tests/the-matrix/contract.test.mjs
+node tests/the-matrix/tools/play.mjs finale
+node tests/the-matrix/finale/live.mjs chase --shots        # real keyboard and mouse in Chrome
+node tests/the-matrix/finale/live.mjs flight --touch       # real touch input at phone size
+node tests/the-matrix/finale/shots.mjs tests/the-matrix/finale/devices.mjs --devices 1280x720,390x844t,844x390t --q low --dir /tmp/dev
+node tests/the-matrix/finale/board.mjs subway --beats 0,1  # one frame per camera cut
+node tests/the-matrix/finale/shots.mjs tests/the-matrix/finale/review.mjs --dir /tmp/review
+sh tests/the-matrix/finale/art/build.sh [model ...]        # rebuild assets
+```
+
+The browser tools need `playwright-core` (set `PW` to its path) and Chrome (`CHROME`).
