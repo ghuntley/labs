@@ -179,7 +179,7 @@ const V4 = (x = 0, y = 0, z = 0, w = 0) => ({ value: new THREE.Vector4(x, y, z, 
 // Per-body uniforms.
 //   uFx   flash, chrome, holo, time        uFx2  dissolve, ghost, gold, soot
 //   uFx3  frozen, glow, singe, talk        uLamp / uLamp2  rgb light of the lamp channels, w strength
-//   uScr  screen mode, level, scan, spare  uFlat flattened foot (x sign, amount)
+//   uScr  screen mode, level, scan, flash comfort  uFlat flattened foot (x sign, amount)
 //   uDrape  how far a skirt falls in on the legs, how far it sags, hip half width, hip depth
 export function uniforms(def) {
   const u = { uDye: V4(1, 1, 1, 0), uFx: V4(), uFx2: V4(), uFx3: V4(), uLamp: V4(1, 1, 1, 0), uLamp2: V4(1, 0.1, 0.05, 0), uScr: V4(), uFlat: V4(), uGlowC: { value: new THREE.Color(1, 0.75, 0.3) },
@@ -227,7 +227,7 @@ export function skinMaterial(def, u, hair, cheap = false) {
       if (uFlat.y > 0.) { // a foot pressed flat as a pancake
         float side = step(0., position.x * uFlat.x) * (1. - smoothstep(uFlat.z * .9, uFlat.z * 2.2, position.y)) * uFlat.y;
         vec2 c = vec2(uFlat.x * uFlat.w, .04);
-        transformed.xz = mix(transformed.xz, c + (position.xz - c) * vec2(2.6, 1.7), side);
+        transformed.xz = mix(transformed.xz, c + (position.xz - c) * vec2(3.4, 2.1), side);
         transformed.y = mix(transformed.y, position.y * .22, side);
       }
       ${sway && !cards ? `float skirt = 0.;
@@ -416,7 +416,7 @@ export function skinMaterial(def, u, hair, cheap = false) {
           float amp = .12 + uScr.y * (.5 + .5 * sin(cellq.x * 1.7 + t * 23.) * sin(cellq.x * .6 - t * 11.));
           float on = step(bar, amp * (1. - abs(s.x) * .6));
           vec3 c = vec3(1., .62, .2) * on * (.5 + uScr.y * 2.);
-          if (uScr.x > .5 && uScr.x < 1.5) c = vec3(1., .08, .04) * (step(.5, fract(s.x * 2. + t * 3.)) * 3. + .6);
+          if (uScr.x > .5 && uScr.x < 1.5) c = vec3(1., .08, .04) * (mix(1.5, step(.5, fract(s.x * 2. + t * 3.)) * 3., uScr.w) + .6);
           if (uScr.x > 1.5 && uScr.x < 2.5) c = vec3(.3, .5, 1.) * step(bar, .1) * (.3 + .3 * sin(t * 1.5)) * step(abs(s.x), .5);
           if (uScr.x > 2.5) c = vec3(.2, 1., .5) * (exp(-abs(s.x - sin(t * 5.)) * 6.) * 3. + .25 * step(.8, fract(s.y * 4. + t)));
           vec2 gq = abs(fract(s * vec2(16., 6.)) - .5);

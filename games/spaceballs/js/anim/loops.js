@@ -285,8 +285,14 @@ export const LOOPS = {
     p.hand('L', -0.08, -0.02, 0.52, { f: [-1, 0, -0.3], n: [0, 0, -1], g: 'relax', e: [1, 0, 0.3] }); p.hand('R', -0.1, -0.22, 0.52, { f: [-1, 0, -0.3], n: [0, 0, -1], g: 'relax', e: [1, -0.5, 0.3] });
     p.feel({ smile: 0.7, blink: 0.8 }); p.nolook(); } },
   // Partners stand 0.42 m apart.
-  kiss: { f(p, c) { p.erect(0.8); p.move(0, 0, c.gap(0.42)); p.lean(0.12 + (c.tall || 0) * 0.3); p.head(-0.05 + (c.tall || 0) * 1.2, 0, -0.3);
-    if (c.female) { p.move(0, 0.03, 0); p.feet(0.08, 0.03, 0, { p: 0.4, toe: 0.4 }); p.both(0.12, 0.08, 0.36, { f: [-0.5, 0.3, 1], n: [0, -1, 0], g: 'relax', e: [1, -1, 0] }); }
+  kiss: { f(p, c) { const up = Math.max(0, -(c.tall || 0)), dn = Math.max(0, c.tall || 0), rise = Math.min(0.08, up * 0.4);
+    p.erect(0.8); p.move(0, 0, c.gap(0.42)); p.lean(0.14 + up * 0.9 + dn * 0.3); p.head(-0.05 + dn * 1.2 - up * 2.2, 0, -0.3);
+    if (rise) { p.move(0, rise, 0); p.feet(0.08, rise, 0, { p: 0.6, toe: 0.6 }); }
+    if (c.mateD && p.lower) { // lips meet halfway
+      const m = p.k.point(5, p.mouth), fix = Math.max(-0.15, Math.min(0.15, c.mateD / 2 - 0.005 - m[2] * p.scale)) / (p.u * p.scale);
+      p.move(0, 0, fix); if (rise) p.feet(0.08, rise, fix, { p: 0.6, toe: 0.6 });
+    }
+    if (c.female) { p.both(0.12, 0.08, 0.36, { f: [-0.5, 0.3, 1], n: [0, -1, 0], g: 'relax', e: [1, -1, 0] }); }
     else p.both(0.17, -0.3, 0.4, { f: [0, 0, 1], n: [-1, 0, 0], g: 'relax', e: [1, -1, 0] });
     p.feel({ blink: 1, pout: 1 }); p.nolook(); } },
   play: { f(p, c) { kneel2(p, 0.36); const t = c.t * 3; p.lean(0.2); p.head(0.25, S(t) * 0.3);
@@ -310,8 +316,8 @@ export const LOOPS = {
   choke: { up: 1, f(p, c) { const j = S(c.t * 12); if (c.mv < 0.5) { stance(p, 0.14, 0.06 + j * 0.01); } p.lean(0.15 + j * 0.06, S(c.t * 3) * 0.1); p.shrug(0.2); p.head(-0.25 + j * 0.08);
     p.both(0.07, -0.17, 0.06, { at: 'head', f: [-1, 0.2, 0.3], n: [0, 0, -1], g: 'claw', e: [1, -0.6, 0.5] }); p.feel({ wide: 1, frown: 0.4, jaw: 0.5 + j * 0.2 }); p.set('tongue', 0.6); } },
   hop: { f(p, c) { const u = (c.t * 2.4) % 1, h = S(u * Math.PI); p.erect(0.8); p.hipAt(0.82 + h * 0.14, 0);
-    p.foot('R', 0.06, Math.max(0, h - 0.3) * 0.15, 0, { p: h * 0.4 }); p.leg('L', 1.0, 0.1, 1.6, 0.3); p.lean(0.35);
-    p.hand('L', 0.14, -0.25, 0.15, { at: 'hips', ...O.down, g: 'cup' }); p.hand('R', -0.08, -0.25, 0.2, { at: 'hips', ...O.down, g: 'cup' });
+    p.foot('R', 0.06, Math.max(0, h - 0.3) * 0.15, 0, { p: h * 0.4 }); p.leg('L', 1.25, 0.15, 0.9, -0.5 + h * 0.2); p.lean(0.3);
+    p.hand('L', 0.16, -0.12, 0.36, { at: 'hips', ...O.down, g: 'cup' }); p.hand('R', -0.08, -0.14, 0.38, { at: 'hips', ...O.down, g: 'cup' });
     p.head(-0.4); p.feel({ ...PAIN, jaw: 0.4 }); } },
   flail: { up: 1, f(p, c) { const t = c.t * 11; if (c.mv < 0.5) { p.erect(0.8); p.hipAt(0.86, 0); p.tilt(-0.1, S(t * 0.3) * 0.3, S(t * 0.4) * 0.1); step(p, c.t * 2, 0.3, 0.15, 0.15); }
     p.lean(-0.1, S(t * 0.5) * 0.15);

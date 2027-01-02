@@ -183,7 +183,7 @@ export class Animator {
       this.cheat = snap ? want : damp(this.cheat || 0, want, 6, dt); c.cheat = this.cheat;
     }
     // typing at a standing console
-    if (name === 'type' && g?.activity?.s?.who === a) c.stand = true;
+    if (name === 'type' && g?.activity?.s?.who === a && g.activity.s.posed) c.stand = true;
     if (name === 'carryPerson' && g?.actors) { c.rider = null; for (const o of g.actors.values()) if (o.attach?.on === a && o.loop === 'carried') c.rider = o.attach; }
     if (name === 'carryHeavy' && g?.props) for (const o of g.props.values()) {
       const on = o.attach?.on; if (!on || !(on === a || on === a.attach?.on) || Math.abs(o.attach.x) < 0.4) continue;
@@ -192,6 +192,7 @@ export class Animator {
     const paired = name === 'hug' || name === 'kiss' ? name : act && (act.name === 'handshake' || act.name === 'highfive' || act.name === 'pinch') ? act.name : null;
     this.mate = paired ? this.partner(a, g, paired) : null;
     c.reach = this.mate ? { d: this.pd, y: this.mate.y - a.y + this.mate.h * 0.82 } : null;
+    c.mateD = this.mate ? this.pd : 0;
     c.tall = this.mate ? clamp(a.h - this.mate.h, -0.4, 0.4) : 0;
     c.meetY = this.mate ? clamp(Math.min(a.h, this.mate.h) * 0.62 + Math.abs(a.h - this.mate.h) * 0.25, 0.5, 1.3) : (a.h || 1.75) * 0.6;
 
@@ -306,7 +307,7 @@ export class Animator {
 
     if (act && w > 0.01) {
       const keep = { ...p.drive };
-      if (full) { p.drive = {}; for (const n in keep) if (typeof keep[n] === 'number') p.drive[n] = keep[n] * (1 - w); }
+      if (full) { p.drive = {}; for (const n in keep) if (typeof keep[n] === 'number') p.drive[n] = keep[n] * (1 - w); else if (style.vaude) p.drive[n] = keep[n]; }
       p.w = w; p.lower = !upper;
       // one-handed business goes to the hand that holds the prop, or to the free one
       const uses = KEEP.has(act.name);

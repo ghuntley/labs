@@ -6,5 +6,6 @@ export const K = {
   drapeSagM: 0.22,                 // how far a carried skirt hangs
   furM: 9,                         // fur shells are drawn within this distance
   glowRing: 0.12, glowBody: 0.4,   // share of st.glow shown on the body, with and without a ring
+  showCaneK: 1.5,                  // a tiny dancer's cane is drawn larger to read on stage
   bladeM: 1.0, bladeGrowPerS: 7, bladeLight: 4, bladeRangeM: 5,
 };

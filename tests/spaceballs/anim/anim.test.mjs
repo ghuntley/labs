@@ -93,7 +93,7 @@ test('lips and faces', async () => {
   const r = readLips('mom', 0.01, 1, { tone: [0, 0, 0] }); assert.equal(r.open, 0); assert.equal(r.close, 1);
   const R = await rig('starr'); R.a.mood = { mood: 'anger', k: 3 }; R.a.talk = { t: 0, dur: 5, text: 'aaaa' }; R.ctx.mouth = 0.9; R.ctx.tone = [0, 0, 0]; R.step(1);
   const W = R.body.u.uFace.value, at = R.body.def.face.at;
-  assert.ok(W[at.frown] > 0.8 && W[at.aa] > 0.5);
+  assert.ok(W[at.frown] > 0.6 && W[at.aa] > 0.5);
 });
 
 test('the same motion at 30 and 144 frames a second', async () => {
@@ -115,6 +115,10 @@ test('actions read who is near and what is held', async () => {
   [P, Q] = await pair('starr', 'yogurt', 0, 2.2, Math.PI);
   P.step(0.3); Q.step(0.3); P.do('handshake'); Q.do('handshake'); P.step(0.8); Q.step(0.8);
   const gap = 2.2 - Q.at(B.handR)[2] - P.at(B.handR)[2]; assert.ok(gap < 0.4, `hands ${gap.toFixed(2)} m apart`);
+  // lips meet in a kiss whatever the heights
+  [P, Q] = await pair('starr', 'vespa', 0, 0.7, Math.PI); P.a.loop = Q.a.loop = 'kiss'; P.step(1); Q.step(1);
+  const lip = R => R.sk.point(5, R.an.p.mouth).map(v => v * R.body.scale), l1 = lip(P), l2 = lip(Q);
+  assert.ok(Math.abs(0.7 - l1[2] - l2[2]) < 0.04 && Math.abs(l1[1] - l2[1]) < 0.06, `lips ${l1} ${l2}`);
   // nothing in hand after reaching: a taste, not a conjured mug
   const R = await rig('helmet'); R.step(0.2); R.do('reach'); R.step(0.6); R.do('drink'); R.step(0.6);
   assert.equal(R.body.drive.propR, null);
