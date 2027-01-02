@@ -15,6 +15,7 @@ import { createSkyline } from './skyline.js';
 import { createFurniture } from './furniture.js';
 import { createTraffic } from './traffic.js';
 import { lookState } from './host.js';
+import { Models } from './models.js';
 import { TUNE } from './tuning.js';
 
 export { vehicle, VEHICLES } from './vehicles.js';
@@ -58,10 +59,14 @@ export async function createCityView(R, city, o = {}) {
     const sp = withStreets ? plan : { ...plan, blocks: [], roads: [], plazas: [] };
     streets = new Streets(R, root, T, U, map, sp, { ground, seed: city.def?.seed, ...sopt, ...(typeof o.ground === 'object' ? o.ground : {}), surface: sopt.surface || o.surface });
   }
-  const ctx = { R, city, root, T, U, signs, plan, streets, lamps, ground, level, bld, o };
+  const mapLight = { uniforms: map.uniforms, gain: { value: new THREE.Vector4(0, ground, 0, 0) } };
+  const ctx = { R, city, root, T, U, signs, plan, streets, lamps, ground, level, bld, o, mapLight, clock: () => traffic?.sim?.time ?? S.flow };
+  S.flow = 0;
+  // one clock and one sky for every model in view
+  const models = await Models.use(R); models.held = (models.held || 0) + 1; models.sync(0, 1 - S.day, S.wet);
   const jobs = [];
-  if (withStreets && sopt.props !== false) jobs.push(createFurniture(ctx, sopt).then(f => { furniture = f; }));
-  if (hasGround && o.traffic !== false && plan.roads.length) jobs.push(createTraffic(ctx, typeof o.traffic === 'object' ? o.traffic : { density: typeof o.traffic === 'number' ? o.traffic : 1 }).then(t => { traffic = t; }));
+  if (withStreets && sopt.props !== false) jobs.push(createFurniture(ctx, sopt).then(f => { furniture = f; }, e => console.warn('city: furniture', e)));
+  if (hasGround && o.traffic !== false && plan.roads.length) jobs.push(createTraffic(ctx, typeof o.traffic === 'object' ? o.traffic : { density: typeof o.traffic === 'number' ? o.traffic : 1 }).then(t => { traffic = t; }, e => console.warn('city: traffic', e)));
   await Promise.all(jobs);
 
   const makeSky = () => {
@@ -99,6 +104,8 @@ export async function createCityView(R, city, o = {}) {
   const view = {
     root, city, plan, tune: TUNE,
     get buildings() { return bld; },
+    get traffic() { return traffic; },
+    get furniture() { return furniture; },
     update(dt = 0, camera = R.camera) {
       if (disposed) return;
       dt = clamp(+dt || 0, 0, 0.25);
@@ -112,7 +119,10 @@ export async function createCityView(R, city, o = {}) {
       if ((unsettled || lamps.stale) && bakeClock > 1) { bakeClock = 0; unsettled = false; gather(); lamps.bake(city.list); }
       const night = 1 - S.day;
       lamps.update(dt, cam, fwd, night);
-      traffic?.update(dt, cam, { frozen: !!city.frozen, night });
+      if (!city.frozen) S.flow += dt;
+      models.sync(S.time, night, S.wet);
+      mapLight.gain.value.x = TUNE.on.cityLight ? TUNE.modelMapK * S.light * night : 0;
+      traffic?.update(dt, cam, { frozen: !!city.frozen, night, fwd });
       furniture?.update(dt, cam, { frozen: !!city.frozen, night, time: S.time });
       if (streets) {
         streets.update(S.rain, TUNE.on.cityLight ? TUNE.mapK * S.light : 0);
@@ -127,6 +137,7 @@ export async function createCityView(R, city, o = {}) {
       if (p.traffic !== undefined) traffic?.set(p.traffic);
       if (p.chaos !== undefined) S.chaos = p.chaos ?? undefined;
       if (p.light !== undefined) S.light = +p.light;
+      if (p.props !== undefined) furniture?.set(typeof p.props === 'object' ? p.props : { visible: !!p.props });
       if (p.streets !== undefined && streets) { if (streets.walks) streets.walks.visible = !!p.streets; furniture?.set({ visible: !!p.streets }); }
       follow(); refreshUniforms(R, U, S);
       return view;
@@ -141,7 +152,7 @@ export async function createCityView(R, city, o = {}) {
     dispose() {
       if (disposed) return; disposed = true;
       bld.dispose(); dust.dispose(); lamps.dispose(); streets?.dispose(); furniture?.dispose(); traffic?.dispose(); sky?.dispose(); map.dispose();
-      root.removeFromParent(); releaseTextures(R);
+      root.removeFromParent(); models.held--; Models.release(R); Models.sweep(R); releaseTextures(R);
     },
   };
   view.update(0, R.camera);

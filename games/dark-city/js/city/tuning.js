@@ -73,6 +73,7 @@ export const TUNE = {
   cabinK: 1.2, // faint fill inside a car so that faces read
   ferryK: 500,
   mapK: 1,
+  modelMapK: 0.8, // share of that light falling on cars and furniture
   propLightK: 1, // scale on the lights carried by street props
 
   // skyline
@@ -82,12 +83,26 @@ export const TUNE = {
   // streets and traffic
   kerbM: 0.1,
   walkM: 3.2,
-  lampSpacingM: 26,
-  trafficPerKm: 9,
+  lampSpacingM: 34,
+  trafficPerKm: 14,
   trafficMax: [3, 6, 10, 16, 22],
-  trafficSpeed: 9, // m/s
+  trafficSpeed: 10, // m/s
   trafficAccel: 2.2,
   trafficBrake: 5,
+  trafficTurnSpeed: 4.5, // m/s
+  trafficRangeM: 130, // cars are kept within this of the camera
+  trafficNearM: [0, 18, 28, 45, 60], // full detail inside this
+  trafficBeams: [0, 0, 1, 3, 4], // real headlamps
+  beamK: 0.5, // pool of headlamp light on the road
+  stopLineM: 4.6, // from the edge of a crossing
+  signalShare: 0.5, // share of junctions with signals
+  signalGreenS: 8,
+  signalAmberS: 2,
+  signalClearS: 1,
+  parkMinRoadM: 11.5,
+  propNearM: [0, 22, 32, 50, 65],
+  propFarM: [90, 140, 200, 280, 340],
+  propDensity: [0.3, 0.6, 0.8, 1, 1.2],
   freezeS: 1.2,
   wetDefault: 0.75,
 };

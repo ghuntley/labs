@@ -4,6 +4,7 @@ import * as assets from '../core/assets.js';
 import { hostMaterial, depthMaterials, lookState } from './host.js';
 import { useTextures, releaseTextures, S, MAXSURF } from './textures.js';
 import { signAtlas } from './signs.js';
+import { LIGHTMAP_GLSL } from './lightmap.js';
 
 // name: [roughness, metalness, surface borrowed for grain, grain strength, clear coat, tint slot]
 const FINISH = {
@@ -16,8 +17,8 @@ const FINISH = {
 };
 const NF = 28;
 
-const HEAD = (inst, level, tex) => ({
-  defines: `#define CY_HASNORMAL\n#define CY_Q ${level}\n${inst ? '#define KM_INST' : ''}\n${tex ? '#define CY_TEX' : ''}`,
+const HEAD = (inst, level, tex, map) => ({
+  defines: `#define CY_HASNORMAL\n#define CY_Q ${level}\n${inst ? '#define KM_INST' : ''}\n${tex ? '#define CY_TEX' : ''}\n${map ? '#define KM_MAP' : ''}`,
   vhead: /* glsl */`
 attribute vec4 aCol; attribute vec4 aExt;
 uniform vec4 uPiv[8];   // wheel pivots; w = radius
@@ -27,6 +28,11 @@ attribute vec4 kA; attribute vec4 kB; attribute vec4 kC; attribute vec4 kD; // p
 uniform vec4 kB, kC, kD, kE;
 #endif
 varying vec3 vKP; varying vec3 vKN; varying vec4 vKC; varying vec4 vKE; flat varying vec4 vKT; flat varying vec4 vKU; flat varying vec2 vKM; flat varying vec3 vKI; varying vec3 vKV;
+#ifdef KM_MAP
+${LIGHTMAP_GLSL}
+uniform vec4 uKMap; // gain, ground
+varying vec3 vKL;
+#endif
 vec3 kUnpack(float c){ c = floor(c + 0.5); vec3 v = vec3(floor(c / 65536.0), mod(floor(c / 256.0), 256.0), mod(c, 256.0)) / 255.0; return v * v; }
 `,
   vertex: /* glsl */`{
@@ -47,6 +53,9 @@ vec3 kUnpack(float c){ c = floor(c + 0.5); vec3 v = vec3(floor(c / 65536.0), mod
   { float c = cos(kD.z), s = sin(kD.z); p.xy = vec2(p.x * c - p.y * s, p.x * s + p.y * c); n.xy = vec2(n.x * c - n.y * s, n.x * s + n.y * c); }
   { float c = cos(kA.w), s = sin(kA.w); p.xz = vec2(p.x * c + p.z * s, p.z * c - p.x * s); n.xz = vec2(n.x * c + n.z * s, n.z * c - n.x * s); }
   cyPos = p + kA.xyz; cyNor = n;
+#ifdef KM_MAP
+  vKL = cyMap(cyPos.xz + n.xz * 1.5).rgb * uKMap.x * exp(-max(cyPos.y - uKMap.y, 0.0) / 8.0) * (0.75 + 0.25 * n.y);
+#endif
   { vec3 e = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz - kA.xyz; float c = cos(kA.w), s = sin(kA.w);
     e.xz = vec2(e.x * c - e.z * s, e.z * c + e.x * s); vKV = position - e / kD.x; }
 #else
@@ -65,6 +74,9 @@ uniform vec4 uKW; // time, night, wet, flash allowed
 uniform vec3 uKSky, uKGnd;
 #ifndef KM_INST
 uniform vec4 kE;
+#endif
+#ifdef KM_MAP
+varying vec3 vKL;
 #endif
 float kH(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float kOcc; vec3 kRefl; float kGloss; vec3 kAlb; float kMetal; float kCoat;
@@ -145,7 +157,11 @@ float kOcc; vec3 kRefl; float kGloss; vec3 kAlb; float kMetal; float kCoat;
     if (ch >= 4.0 && ch <= 6.0) on *= min(1.0, step(abs(floor(vKU.w + 0.5) - (ch - 3.0)), 0.5) + step(6.5, vKU.w));
 #else
     if (ch == 2.0) on = lights * (0.5 + vKE.z);
-    if (ch >= 4.0 && ch <= 6.0) on = lights * min(1.0, step(abs(floor(vKU.w + 0.5) - (ch - 3.0)), 0.5) + step(6.5, vKU.w));
+    if (ch >= 4.0 && ch <= 6.0) {
+      float st = floor(vKU.w + 0.5);
+      if (st > 9.5) st = abs(vKN.x) > abs(vKN.z) ? floor(st / 10.0) : mod(st, 10.0); // tens for the faces across, units for those along
+      on = lights * min(1.0, step(abs(st - (ch - 3.0)), 0.5) + step(6.5, st));
+    }
     if (ch == 3.0) on = lights * 0.6;
 #endif
     on = min(on, 4.0);
@@ -235,6 +251,10 @@ float kOcc; vec3 kRefl; float kGloss; vec3 kAlb; float kMetal; float kCoat;
   reflectedLight.indirectDiffuse *= kOcc; reflectedLight.indirectSpecular *= kOcc;
 #endif
   reflectedLight.directDiffuse *= mix(1.0, kOcc, 0.5);
+#ifdef KM_MAP
+  reflectedLight.indirectDiffuse += vKL * kAlb * kOcc * (1.0 - kMetal * 0.5);
+  reflectedLight.indirectSpecular += vKL * kOcc * max(kGloss, kCoat) * 0.25;
+#endif
   float nv = clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0);
   float fr = 0.04 + 0.96 * pow(1.0 - nv, 5.0);
   // the street around: dark below, a broken band of lit windows at the horizon, sky above
@@ -349,9 +369,9 @@ export class Models {
     this.geos.set(key, g); return g;
   }
 
-  hooks(inst, glass, extra) {
+  hooks(inst, glass, extra, map) {
     const tex = this.T.textured;
-    return { ...HEAD(inst, this.level, tex), ...fragHooks(glass), uniforms: { ...this.T.uniforms, ...this.U, uPiv: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0, 0)) }, ...extra } };
+    return { ...HEAD(inst, this.level, tex, map), ...fragHooks(glass), uniforms: { ...this.T.uniforms, ...this.U, uPiv: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0, 0)) }, ...extra } };
   }
 
   // Uniforms and materials for one free-standing model.
@@ -448,23 +468,33 @@ export class Models {
     return me;
   }
 
-  // Many copies of one model.
-  instances(P, name, max) {
+  // Materials for batches. o.map = { uniforms, gain } lets them take light from the city's map.
+  batchMaterials(o = {}, pivots) {
+    const hooks = this.hooks(true, false, o.map ? { ...o.map.uniforms, uKMap: o.map.gain } : {}, !!o.map);
+    if (pivots) pivots.forEach((p, i) => { if (p.kind === 'wheel' && i < 8) hooks.uniforms.uPiv.value[i].set(p.pivot[0], p.pivot[1], p.pivot[2], p.r); });
+    const key = `models${this.level}${this.T.textured ? 't' : ''}${o.map ? 'm' : ''}`;
+    const mat = hostMaterial(this.R, key, hooks, { lambert: this.level === 0, units: 4 });
+    const sh = (this.R.q?.shadows || 0) > 0, [d, di] = sh ? depthMaterials(key, hooks) : [];
+    return { mat, d, di, dispose() { mat.dispose(); d?.dispose(); di?.dispose(); } };
+  }
+
+  // Many copies of one model. o.mats shares materials made by batchMaterials.
+  instances(P, name, max, o = {}) {
     const G = this.geometry(P, name, false); if (!G) return null;
     const geo = new THREE.InstancedBufferGeometry();
     for (const k in G.geo.attributes) geo.setAttribute(k, G.geo.attributes[k]);
     geo.setIndex(G.geo.index); geo.instanceCount = 0;
-    const data = new Float32Array(max * 16), buf = new THREE.InstancedInterleavedBuffer(data, 16, 1); buf.setUsage(THREE.DynamicDrawUsage);
+    geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
+    const data = new Float32Array(Math.max(1, max) * 16), buf = new THREE.InstancedInterleavedBuffer(data, 16, 1); buf.setUsage(THREE.DynamicDrawUsage);
     ['kA', 'kB', 'kC', 'kD'].forEach((k, i) => geo.setAttribute(k, new THREE.InterleavedBufferAttribute(buf, 4, i * 4)));
-    const hooks = this.hooks(true, false, {});
-    G.meta.parts.forEach((p, i) => { if (p.kind === 'wheel' && i < 8) hooks.uniforms.uPiv.value[i].set(p.pivot[0], p.pivot[1], p.pivot[2], p.r); });
-    const mat = hostMaterial(this.R, `models${this.level}${this.T.textured ? 't' : ''}`, hooks, { lambert: this.level === 0, units: 3 });
-    const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.name = 'city:' + name;
-    const sh = (this.R.q?.shadows || 0) > 0; mesh.castShadow = mesh.receiveShadow = sh;
-    const [d, di] = depthMaterials('models', hooks); if (sh) { mesh.customDepthMaterial = d; mesh.customDistanceMaterial = di; }
+    const M = o.mats || this.batchMaterials(o, G.meta.parts);
+    const mesh = new THREE.Mesh(geo, M.mat); mesh.frustumCulled = false; mesh.name = 'city:' + name; mesh.visible = false;
+    mesh.matrixAutoUpdate = false; mesh.userData.city = true; mesh.userData.dynamic = true; mesh.raycast = () => {};
+    const sh = !!M.d; mesh.castShadow = sh && o.cast !== false; mesh.receiveShadow = sh;
+    if (sh) { mesh.customDepthMaterial = M.d; mesh.customDistanceMaterial = M.di; }
     const glow = G.meta.glow || [0.25, 0xffc890];
     const I = {
-      mesh, data, n: 0, max, meta: G.meta,
+      mesh, data, n: 0, max, meta: G.meta, tris: G.geo.index.count / 3,
       set(i, x, y, z, yaw, o = {}) {
         const j = i * 16;
         data[j] = x; data[j + 1] = y; data[j + 2] = z; data[j + 3] = yaw;
@@ -472,8 +502,8 @@ export class Models {
         data[j + 8] = o.tint2 ?? 0x808080; data[j + 9] = glow[0]; data[j + 10] = glow[1]; data[j + 11] = o.lights ?? 1;
         data[j + 12] = o.scale ?? 1; data[j + 13] = o.pitch || 0; data[j + 14] = o.bank || 0; data[j + 15] = o.extra || 0;
       },
-      commit(n = I.n) { I.n = n; geo.instanceCount = n; mesh.visible = n > 0; buf.clearUpdateRanges(); buf.addUpdateRange(0, Math.max(1, n) * 16); buf.needsUpdate = true; },
-      dispose() { mesh.removeFromParent(); geo.dispose(); mat.dispose(); d.dispose(); di.dispose(); },
+      commit(n = I.n) { I.n = n; geo.instanceCount = n; mesh.visible = n > 0; if (n > 0) { buf.clearUpdateRanges(); buf.addUpdateRange(0, n * 16); buf.needsUpdate = true; } },
+      dispose() { mesh.removeFromParent(); geo.dispose(); if (!o.mats) M.dispose(); },
     };
     return I;
   }

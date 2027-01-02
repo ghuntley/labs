@@ -47,7 +47,9 @@ export default {
     const city = new City({ seed: +(P.get('seed') || 3), grid: { cols: 6, rows: 6, high: 70 } });
     const view = await C.createCityView(R, city, {});
     if (look === 'day') view.set({ daylight: 1 });
-    return { city, view, cam: [2, 1.8, 60], at: [0, 14, 0] };
+    const car = (i = 0, a = 0.5, d = 10, h = 2) => { const c = view.traffic.cars[i], y = c.yaw + a; cam([c.x + Math.sin(y) * d, h, c.z + Math.cos(y) * d], [c.x, 0.8, c.z]); return step(2); };
+    const prop = (kind, i = 0, d = 6) => { const p = view.furniture.list.filter(q => q.kind === kind)[i]; if (!p) return 'none'; const y = p.yaw + 0.5; cam([p.x + Math.sin(y) * d, 2, p.z + Math.cos(y) * d], [p.x, 1, p.z]); return step(2); };
+    return { city, view, car, prop, cam: [2, 1.8, 60], at: [0, 14, 0] };
   },
   async styles({ R, C, City, STYLES, P, look }) {
     const list = P.get('only') ? P.get('only').split(',') : STYLES;
