@@ -30,8 +30,13 @@ void main(){
 
   float size = uF.x * (.6 + .8 * s3);
   vec3 toCam = cameraPosition - p; float dist = length(toCam); toCam /= max(dist, 1e-4);
-  float px = dist * uCam.w * .004;
-  if (size < px) { a *= max(size / px, .35); size = px; }
+#ifdef FX_LAYER
+  float px = dist * uCam.w * .004, keep = .35;
+#else
+  // fewer, coarser pixels on the lowest tier: hold small things wide and solid enough to show
+  float px = dist * uCam.w * .009, keep = .8;
+#endif
+  if (size < px) { a *= max(size / px, keep); size = px; }
   a *= uG.z > 1.5 ? smoothstep(.6, 2., dist) : smoothstep(.2, 1.2, dist);
   vec2 q = position.xy; vec3 w; float shade = 1.;
   vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), upv = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
@@ -67,6 +72,9 @@ varying vec2 vUv; varying vec4 vCol, vFog; varying float vZ;
 void main(){
   vec3 t = texture2D(tAtlas, vUv).rgb;
   float a = min(t.r * uJ.w, 1.) * vCol.a;
+#ifndef FX_LAYER
+  a = min(a * 1.4, 1.);
+#endif
   vec3 c = vCol.rgb * mix(1., .4 + 1.2 * t.g, uJ.x) + vCol.rgb * t.b * uJ.y;
 #ifdef FX_SOFT
   a *= clamp((s2SceneDepth() - vZ) / uJ.z, 0., 1.);
@@ -87,9 +95,11 @@ function seedAttr() {
 //      stretch, wobble, twinkle, lit, add, rainbow, spin, cycle, sun, shaded, core, soft, ground }
 export class Field {
   constructor(R, U, tier, o) {
-    this.o = o;
+    // on the lowest tier fewer particles gather nearer the camera and show more solidly
+    const lean = !tier.layer && o.size < 0.5;
+    this.o = o; this.boost = lean ? 1.8 : 1;
     const v3 = a => ({ value: new THREE.Vector3(...a) }), v4 = (...a) => ({ value: new THREE.Vector4(...a) });
-    const win = o.window || [24, 14, 24];
+    const win = (o.window || [24, 14, 24]).map(w => (lean ? w * 0.65 : w));
     let box = win.slice();
     if (o.lo) box = box.map((w, i) => Math.max(0.5, Math.min(w, o.hi[i] - o.lo[i])));
     this.box = box;
@@ -111,7 +121,7 @@ export class Field {
   update(dt, cam, fwd, on, ground) {
     const o = this.o, b = this.box, m = this.u.uMin.value;
     this.t += dt; this.k = Math.min(1, Math.max(0, this.k + (on ? dt : -dt) / (o.fade ?? 0.8)));
-    this.u.uI.value.w = this.t % 2000; this.u.uF.value.w = (o.alpha ?? 1) * this.k;
+    this.u.uI.value.w = this.t % 2000; this.u.uF.value.w = (o.alpha ?? 1) * this.boost * this.k;
     const ahead = o.ahead ?? 0.35;
     const c = [cam.x + fwd[0] * b[0] * ahead, cam.y + (o.lift || 0), cam.z + fwd[2] * b[2] * ahead];
     if (o.ground !== undefined && ground !== undefined) c[1] = Math.max(ground, Math.min(cam.y - 1, ground + 30)) + b[1] / 2 + o.ground;
