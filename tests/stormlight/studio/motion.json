@@ -11,6 +11,8 @@
   ["slow", "gait", { "who": "Adolin", "speed": 3.0, "yaw": 1.57, "n": 8, "dt": 0.08 }],
   ["sword", "fight", { "who": "Adolin", "weapon": "sword", "anims": ["light1", "light2", "light3", "heavy"], "n": 12, "dt": 0.14 }],
   ["spear", "fight", { "who": "Kaladin", "weapon": "spear", "anims": ["light1", "light2", "light3", "heavy"], "n": 12, "dt": 0.14 }],
+  ["foe", "foe", { "kind": "soldier", "anim": "light1" }],
+  ["foe2", "foe", { "kind": "spearman", "anim": "heavy" }],
   ["g1", "talk", { "id": "ob-055", "beat": 2, "lines": [0, 1, 2, 4], "over": true }],
   ["g2", "talk", { "id": "row-050", "beat": 4, "lines": [0, 1, 2, 4], "over": true }],
   ["g3", "talk", { "id": "row-003", "beat": 2, "lines": [0, 1, 3, 4], "over": true }],

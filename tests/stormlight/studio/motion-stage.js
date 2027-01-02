@@ -1,10 +1,9 @@
 // Runs inside a ?trailer=1 page after stage.js. Each entry of motion.json becomes a strip of frames.
 (() => {
-  const { M, T, V, G, S } = window, THREE = M.THREE, imp = f => import(new URL(f, location.href).href);
+  const { M, T, V, G, S } = window, THREE = M.THREE;
   const out = [];
   const grab = (label = '') => { T.step(0); out.push([label, G.canvas.toDataURL('image/jpeg', 0.88).slice(23)]); };
   const sun = () => Math.atan2(G.lightDir.x, G.lightDir.z) - 0.7;
-  let stage = null;
 
   /** A bare set with a live mission, so bodies move through the same code as in play. */
   async function arena(who, o = {}) {
@@ -15,7 +14,7 @@
     m.ui = null; m.phase = 'play'; m.g = {}; m.details = []; m.isArena = true; m.beats = [{ type: o.fight ? 'fight' : 'explore' }]; m.i = 0;
     V.clearActors(); V.fighting = undefined; T.step(1 / 30, 1, false);
     const b = V.bodies.get(p); if (o.weapon) b.arm(o.weapon);
-    return (stage = { m, w, p, b });
+    return { m, w, p, b };
   }
   const run = (sec, fn) => { const n = Math.max(1, Math.round(sec * 30)); for (let i = 0; i < n; i++) { fn?.(sec / n); T.step(sec / n, 1, false); } };
 
@@ -60,6 +59,20 @@
         run(0.05, tick);
         for (let i = 0; i < per; i++) { grab(`${b.fig.cur.name} ${p.stT.toFixed(2)}`); run(o.dt, tick); }
       }
+    },
+    async foe(o) {
+      const { w, p } = await arena('Kaladin', { fight: true }); const cam = sun(), yaw = cam + 0.6;
+      p.x = Math.sin(yaw) * 4; p.z = Math.cos(yaw) * 4; p.hidden = true;
+      const f = w.foe(o.kind, 0, 0); f.yaw = yaw; T.step(1 / 30, 1, false); const b = V.bodies.get(f); b.yaw = yaw;
+      S.cam([Math.sin(cam) * 6, 1.4, Math.cos(cam) * 6], [0, 1.0, 0], 36, { dof: 0 }); run(0.4);
+      // circle, step in for a telegraphed blow, then take one
+      f.vx = Math.cos(yaw) * 2.2; f.vz = -Math.sin(yaw) * 2.2; f.x -= f.vx * 0.5; f.z -= f.vz * 0.5;
+      const go = dt => { f.x += f.vx * dt; f.z += f.vz * dt; f.stT += dt; };
+      run(0.3, go); for (let i = 0; i < 3; i++) { grab(b.fig.cur.name); run(0.12, go); }
+      f.vx = f.vz = 0; run(0.3, go); f.windup = 0.8; w.state(f, 'windup', o.anim);
+      for (let i = 0; i < 6; i++) { run(0.16, dt => { go(dt); if (f.st === 'windup' && f.stT >= 0.8) w.state(f, 'recover'); }); grab(`${f.st} ${b.fig.cur.t.toFixed(2)}`); }
+      w.state(f, 'idle'); run(0.4, go); V.event({ type: 'hit', a: f, src: p, heavy: true }); V.fx.clear(); run(0.1, go); grab('struck');
+      p.hidden = false;
     },
     async talk(o) {
       await T.chapter(o.id, o.beat, { seed: 3 }); const m = T.m;

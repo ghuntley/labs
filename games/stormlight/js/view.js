@@ -15,12 +15,15 @@ import { COMBAT } from '../core/mission.js';
 import { around, inside, ENVS } from '../core/layout.js';
 import { clamp, damp, angDiff, dist, hash, rng } from '../core/util.js';
 import { expression, lips, mime, isThought, moodCode, gesture, stance, guessMood, POSES } from '../core/mood.js';
+import { stride, strike, paceBlow, flinch, natural, MOVE } from './anim.js';
+import { gaitRate } from '../core/gait.js';
 import { hear, wakeBody, embody, acts, faceAct } from './acting.js';
 import { present, isSelf, places, hitBox, chooseAngle } from '../core/stage.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const POLE = new Set(['spear', 'shardspear', 'staff', 'lance']);
 const CLIP = { fall: 'flail', light1: 'slash1', light2: 'slash2', light3: 'slash3', heavy: 'heavy', cast: 'cast', shoot: 'throw', dash: 'lunge', shout: 'oath' };
+const SPEAR = { light1: 'thrust', light2: 'thrust2', light3: 'sweep', heavy: 'drive' };
 const clipLen = n => { const c = kit.anims.clips[n]; return c ? (c.frames - 1) / c.fps : 1; };
 const MARK = { goal: '#ffd27a', exit: '#8affc0', clue: '#8ad0ff', item: '#b8f0ff', foe: '#ff6040', ward: '#7cc4ff', ring: '#bfe6ff', via: '#ffe9b8' };
 const DROP = { light: '#5aa8ff', heal: '#ff5060', coin: '#ffc040' };
@@ -88,8 +91,8 @@ export class Body {
     const w = this.weapon;
     if (/^light|^heavy/.test(anim)) {
       if (this.look.lurk || (!w && this.look.marble)) return 'claw';
-      if (!w || w === 'gauntlet' || w === 'tome' || w === 'bow') return anim === 'heavy' ? 'cast' : anim === 'light2' ? 'jab' : w && w !== 'gauntlet' ? 'cast' : 'punch';
-      if (POLE.has(w) && w !== 'staff' && (anim === 'light1' || anim === 'light2')) return 'thrust';
+      if (!w || w === 'gauntlet' || w === 'tome' || w === 'bow') return anim === 'heavy' ? (w ? 'cast' : 'hook') : anim === 'light2' ? 'jab' : anim === 'light3' && !w ? 'hook' : w && w !== 'gauntlet' ? 'cast' : 'punch';
+      if (POLE.has(w) && w !== 'staff') return SPEAR[anim] || 'thrust';
     }
     return CLIP[anim] || anim;
   }
@@ -179,7 +182,7 @@ export class View {
         else fx.sparks(x, y, z, c, 8);
         if (e.src?.hero || a.hero) fx.flash(x, y, z, c, e.heavy || e.crit ? 2.2 : 1.3);
         if (e.heavy) fx.dust(a.x, a.z, 4, 3, 0.8);
-        if (b) b.kick = 1;
+        if (b?.fig?.anim) { const s = e.src || a, d = dist(a, s); flinch(b.fig, d > 0.01 ? (a.x - s.x) / d : -Math.sin(a.yaw), d > 0.01 ? (a.z - s.z) / d : -Math.cos(a.yaw), e.heavy || e.crit ? 1.5 : 1); }
         break;
       }
       case 'impact': shake(e.heavy ? T.traumaHeavy : T.traumaHit); break;
@@ -254,9 +257,10 @@ export class View {
         b.oneShot = 0; b.hold = 0;
         if (c.hit && (a.st === 'attack' || a.st === 'cast' || a.st === 'windup')) {
           const w = Math.max(a.windup || 0.1, 0.05);
-          if (a.hero) { const from = Math.max(0, c.hit - w * 1.6); f.play(clip, 0.05, { restart: true, from, speed: clamp((c.hit - from) / w, 0.8, 3) }); b.after = clamp((clipLen(clip) - c.hit) / Math.max(0.2, (a.dur || 0.4) - w), 1, 2.2); }
+          if (f.anim) { strike(f, clip, w, a.hero ? a.dur || 0.4 : w + T.foeRecoverSec, !!a.hero); b.hitAt = 0; }
+          else if (a.hero) { const from = Math.max(0, c.hit - w * 1.6); f.play(clip, 0.05, { restart: true, from, speed: clamp((c.hit - from) / w, 0.8, 3) }); b.after = clamp((clipLen(clip) - c.hit) / Math.max(0.2, (a.dur || 0.4) - w), 1, 2.2); }
           else { f.play(clip, 0.12, { restart: true, speed: clamp(c.hit / w, 0.15, 2) }); b.after = 1.3; }
-          b.hitAt = c.hit;
+          if (!f.anim) b.hitAt = c.hit;
         } else if (an === 'shout') { f.play('oath', 0.08, { restart: true, from: 0.2, speed: 2.5 }); b.hitAt = 0; }
         else if (an === 'roll') { f.play('roll', 0.05, { restart: true, from: 0.1, speed: 2.3 }); b.hitAt = 0; }
         else if (an === 'block') { f.play('block', 0.06, { restart: true, speed: 1.5 }); b.hitAt = 0; }
@@ -266,15 +270,17 @@ export class View {
       }
     }
     if (b.hitAt && f.cur.t >= b.hitAt) { f.cur.speed = b.after; b.hitAt = 0; }
+    if (f.anim) paceBlow(f, m.w.stop > 0 ? 0 : m.w.slow > 0 ? dt * T.slowMoScale : dt);
     b.oneShot -= dt; b.oathT = (b.oathT || 0) - dt;
     const u = m.ui, talking = m.phase === 'talk', me = a.hero ? a.pov : a.name, mine = !!this.speaker && (this.speaker === me || (a.hero && isSelf(this.speaker, me)));
     const aloud = mine && !this.voiceDone && !isThought(this.mood || 0) && this.speaker === me;
-    let want = null, speed = 1, fade = 0.2;
+    let want = null, speed = 1, fade = f.anim && f.cur.c.speed ? MOVE.stopFadeSec : 0.2, from = 0;
+    const go = only => { const s = stride(f, kit.anims, a.vx, a.vz, b.yaw, only); want = s.clip; speed = s.rate; from = s.from; fade = s.fade; };
     const busy = a.dead || a.st === 'attack' || a.st === 'cast' || a.st === 'windup' || a.st === 'recover' || a.st === 'stun' || a.st === 'dodge' || a.blocking;
     if (a.blocking && f.cur.name === 'block' && f.cur.t > 0.3) f.cur.speed = 0;
     if (a.dead) { if (!['death', 'down'].includes(f.cur.name)) f.play('death', 0.1); }
     else if (a.mode === 'fly') want = a.leap ? 'fall' : sp > 5 ? 'fly' : 'hover';
-    else if (a.hero && a.mode === 'carry') { want = 'shoulder'; speed = sp > 0.3 ? sp / 4.5 : 0; }
+    else if (a.hero && a.mode === 'carry') { want = 'shoulder'; speed = sp > 0.3 ? gaitRate(sp, natural(f, kit.anims, 'shoulder')) : 0; }
     else if (a.hero && talking && u) {
       if (u.kind === 'hold') want = u.mode === 'oath' ? (u.t > 0 ? 'oath' : 'channel') : 'kneel';
       else if (u.kind === 'game') {
@@ -290,23 +296,24 @@ export class View {
     else if (a.pose && sp < 0.4) { want = a.pose === 'guard' ? (b.weapon ? (POLE.has(b.weapon) ? 'spearGuard' : 'guard') : 'crouch') : a.pose; if (want === 'down' && f.cur.name !== 'down') { f.play('down', 0, { from: clipLen('down') - 0.05 }); } }
     else if (!busy && (b.oneShot <= 0 || sp > 3)) {
       b.oneShot = 0;
-      if (a.mode === 'sneak') { want = sp > 4 ? 'run' : sp > 0.4 ? 'sneak' : 'crouch'; speed = sp > 4 ? sp / 7 : sp > 0.4 ? sp / 1.8 : 1; }
+      if (a.mode === 'sneak' && sp > 0.4 && sp <= 4) go('sneak');
+      else if (a.mode === 'sneak') { want = 'crouch'; if (sp > 4) go('jog'); }
       else if (a.hover && a.y > 0.5) want = 'hover';
       else if (b.look.lurk) want = sp > 0.4 ? 'shamble' : 'lurk', speed = sp > 0.4 ? sp / 1.5 : 1;
-      else if (sp > 0.4) { const k = f.height / 1.8; if (sp < 3.2) { want = 'walk'; speed = sp / (1.5 * k); } else if (sp < 7.5) { want = 'jog'; speed = sp / (5 * k); } else { want = 'run'; speed = sp / (8 * k); } }
+      else if (sp > 0.4) go(a.hero && m.g?.carry && m.phase === 'play' ? 'carry' : undefined);
       else if ((talking || this.voiceWho) && aloud) want = this.speak(b, fighting);
       else if ((fighting && (a.hero || a.ai)) && !a.watcher) want = POLE.has(b.weapon) && b.weapon !== 'staff' ? 'spearGuard' : b.weapon ? 'guard' : 'channel';
       else want = a.hero ? (m.g?.carry && m.phase === 'play' ? 'carry' : talking ? this.rest(b) : 'idle') : this.rest(b);
-      if (a.hero && m.g?.carry && m.phase === 'play' && sp > 0.4) { want = 'carry'; speed = Math.min(2.2, sp / 2.4); }
+      if (a.hero && m.g?.carry && m.phase === 'play' && sp > 0.4 && want !== 'carry') go('carry');
       if (b.small && b.kind === 'spren') { want = aloud ? this.speak(b) : 'drift'; speed = 1; }
     }
     if (want && POSED.has(want) && POSED.has(f.cur.name)) fade = T.gestureFadeSec;
-    if (want) f.play(want, fade, { speed });
+    if (want) f.play(want, fade, { speed, from });
     // weapons rest at the side out of combat
     const armed = !a.dead && a.pose !== 'down' && a.pose !== 'crouch' && (fighting || a.pose === 'guard' || a.team === 1 || a.team === 0 && !a.hero) && !(a.hero && a.mode !== 'ground') && !(talking && u?.kind !== 'lines' && u?.kind !== 'choice');
     b.showWeapon(!!b.drill || (!!armed && !(a.hero && talking && !fighting)));
     if (b.wpn && POLE.has(b.weapon)) {
-      const two = f.cur.name === 'spearGuard' || f.cur.name === 'thrust';
+      const two = f.cur.name === 'spearGuard' || f.cur.c.two;
       if (two || busy) b.wpn.quaternion.slerp(b.wpnBase, 1 - Math.exp(-25 * dt));
     }
     // flight pitch and lean
@@ -317,7 +324,8 @@ export class View {
     if (thrown && Math.random() < dt * 30 * this.fx.k) this.fx.wisp(a.x, a.y + 1, a.z, a.slam?.color || '#7cc4ff', 0.5);
     f.pivot.rotation.x = b.pitch; f.pivot.position.set(0, b.pitch ? 1 - Math.cos(b.pitch) : 0, -Math.sin(b.pitch));
     const turn = angDiff(b.lastYaw ?? b.yaw, b.yaw) / Math.max(dt, 1e-3); b.lastYaw = b.yaw; b.bank = damp(b.bank || 0, clamp(-turn * 0.03, -0.2, 0.2) * (sp > 3 ? 1 : 0), 6, dt);
-    f.lean = sp > 3 && !busy ? 0.08 : 0.0001; f.roll = b.bank;
+    if (f.anim) { const A = f.anim; A.dead = !!a.dead; A.ground = !b.pitch && !b.hover && a.y < 0.2 && a.mode !== 'fly'; A.near = b.root.position.distanceToSquared(this.g.cam.position) < MOVE.lockRangeM ** 2; A.two = POLE.has(b.weapon) ? b.wpn : null; }
+    else { f.lean = sp > 3 && !busy ? 0.08 : 0.0001; f.roll = b.bank; }
     if (a.npc && !busy) { const d = dist(a, m.w.p); f.lookYaw = damp(f.lookYaw, d < 8 && sp < 0.4 ? clamp(angDiff(b.yaw, Math.atan2(m.w.p.x - a.x, m.w.p.z - a.z)), -1, 1) : 0, 5, dt); }
     else if (a.hero) { const o = talking && this.partner && !busy ? this.partner.root.position : null; if (o || f.lookYaw) { f.lookYaw = damp(f.lookYaw, o ? clamp(angDiff(b.yaw, Math.atan2(o.x - a.x, o.z - a.z)), -0.9, 0.9) : 0, 5, dt); if (!o && Math.abs(f.lookYaw) < 1e-3) f.lookYaw = 0; } }
     if (f.anim) { const o = this.heeded(b, a); if (o) f.lookYaw = 0; embody(this, b, mine, dt, { busy, armed: fighting, look: o }); } else embody(this, b, mine, dt);
@@ -537,7 +545,7 @@ export class View {
     const s = Math.sin(p.yaw), c = Math.cos(p.yaw), sp = Math.hypot(p.vx, p.vz), at = (o, x, z, y) => { o.position.set(p.x + x * c + z * s, y, p.z - x * s + z * c); o.rotation.y = p.yaw; };
     this.dip = damp(this.dip || 0, p.brace ? 0.5 : 0, 10, dt);
     at(this.bridge, 0.3, -3.5, 2.12 - this.dip * 0.5 + Math.sin(this.time * 9) * 0.03 * (sp > 1)); this.bridge.rotation.order = 'YXZ'; this.bridge.rotation.x = this.dip * 0.12;
-    for (const b of this.crew) { at(b.root, b.off[0], b.off[1], 0); b.fig.cur.speed = sp > 0.3 ? sp / 4.5 : 0; b.update(dt, this.g.cam); }
+    for (const b of this.crew) { at(b.root, b.off[0], b.off[1], 0); b.fig.cur.speed = sp > 0.3 ? gaitRate(sp, natural(b.fig, kit.anims, 'shoulder')) : 0; b.update(dt, this.g.cam); }
   }
   propFor(key, make) { let o = this.props.get(key); if (!o) { o = make(); this.layer.add(o); this.props.set(key, o); } o.userData.live = true; return o; }
   /** A piece of lore, a clue (`big`) or the work of a craft. */
@@ -739,9 +747,10 @@ export class View {
       if (b && b.hero !== s.hero) { this.dropBody(b); b = null; }
       if (!b) { const H = HERO[s.hero] || HERO.kaladin; b = new Body(lookFor(s.name, '', '', lookCtx(this.m.C, this.m.C.index.length - 1, { ideal: 3, fight: !!this.m.isArena })), { low: this.g.q.crowd < 12 || this.peers.size >= 4 }); b.hero = s.hero; b.pos = V(s.x, s.y, s.z); b.yaw = s.yaw; this.layer.add(b.root); this.peers.set(s.id, b); if (b.fig) b.fig.u.uGlow.value.set(H.color).multiplyScalar(s.ghost ? 0.5 : 0.15); if (s.ghost) b.fig?.setFade(0.6); }
       b.s = s; const k = Math.hypot(b.pos.x - s.x, b.pos.z - s.z) > 20 ? 1e3 : 10;
+      if (dt > 0 && k < 100) b.sp = damp(b.sp || 0, Math.hypot(s.x - b.pos.x, s.z - b.pos.z) * 10, 5, dt);
       b.pos.x = damp(b.pos.x, s.x, k, dt); b.pos.y = damp(b.pos.y, s.y, k, dt); b.pos.z = damp(b.pos.z, s.z, k, dt); b.yaw += angDiff(b.yaw, s.yaw) * (1 - Math.exp(-10 * dt));
       b.root.position.copy(b.pos); b.root.rotation.y = b.yaw;
-      const clip = NET_ANIMS[s.anim] || 'idle'; if (b.fig) { const c = b.clipFor(clip === 'slash1' ? 'light1' : clip); if (b.fig.cur.name !== c) b.fig.play(c, 0.15, { speed: c === 'roll' ? 2.3 : clip.startsWith('slash') || clip === 'heavy' ? 1.8 : 1 }); b.showWeapon(!['idle', 'walk', 'talk', 'kneel'].includes(clip)); b.fig.pivot.rotation.x = clip === 'fly' ? 1.2 : 0; }
+      const clip = NET_ANIMS[s.anim] || 'idle'; if (b.fig) { const c = b.clipFor(clip === 'slash1' ? 'light1' : clip); if (b.fig.cur.name !== c) b.fig.play(c, 0.15, { speed: c === 'roll' ? 2.3 : clip.startsWith('slash') || clip === 'heavy' ? 1.8 : 1 }); if (b.fig.cur.c.speed && b.sp > 0.5) b.fig.cur.speed = gaitRate(b.sp, natural(b.fig, kit.anims, c)); b.showWeapon(!['idle', 'walk', 'talk', 'kneel'].includes(clip)); b.fig.pivot.rotation.x = clip === 'fly' ? 1.2 : 0; }
       b.update(dt, this.g.cam);
     }
     for (const [id, b] of this.peers) if (!seen.has(id)) { this.dropBody(b); this.peers.delete(id); }
@@ -941,7 +950,7 @@ export class View {
 }
 const WARM = new THREE.Color(1, 0.9, 0.8), WHOLE = new THREE.Color('#60b0ff'), HURT = new THREE.Color('#ff4020'), tmpC = new THREE.Color();
 const POSED = new Set([...POSES, 'talk']);
-const NET_AS = { punch: 'slash1', jab: 'slash2', channel: 'guard', carry: 'walk', ...Object.fromEntries(POSES.map(q => [q, 'idle'])) };
+const NET_AS = { thrust2: 'thrust', sweep: 'thrust', drive: 'thrust', hook: 'heavy', brisk: 'walk', trot: 'jog', strafeL: 'walk', strafeR: 'walk', back: 'walk', punch: 'slash1', jab: 'slash2', channel: 'guard', carry: 'walk', ...Object.fromEntries(POSES.map(q => [q, 'idle'])) };
 /** Soldiers stand to attention, scholars clasp their hands. */
 const BEARING = { Dalinar: 'behind', Jasnah: 'behind', Navani: 'clasp', Adolin: 'hip', Taravangian: 'clasp', Szeth: 'stand', Wit: 'hip', Sadeas: 'behind', Nale: 'behind', Teft: 'fold', Lopen: 'hip', Rock: 'akimbo', Lift: 'hip', Rysn: 'clasp' };
 function stanceOf(name, look) {

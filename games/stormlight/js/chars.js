@@ -426,7 +426,7 @@ function faceRig(src, key, teeth, face) {
   } };
 }
 
-import { leave, settle, layer } from './anim.js';
+import { leave, settle, layer, keepStep } from './anim.js';
 const PARENT = [-1, 0, 1, 2, 3, 4, 3, 6, 7, 8, 3, 10, 11, 12, 0, 14, 15, 16, 0, 18, 19, 20, 0, 0, 0, 0, 3, 26, 22, 23, 24, 25, 9, 32, 9, 34, 13, 36, 13, 38];
 // Bones after the animated 22 carry cloth: front left and right, back left and right, cape and its tail, then the hems below the knee.
 const ANIMATED = 22, CLOTH = 22, CAPE = 26, HEM = 28, FINGER = 32;
@@ -435,7 +435,7 @@ const HANDS = { rest: [16, 22, 26, 32], open: [5, 8, 10, 14], grip: [70, 80, 70,
 // What each clip does with empty hands: [left, right].
 const CLIP_HANDS = { talk: ['open', 'open'], explain: ['rest', 'open'], reason: ['open', 'open'], urge: ['fist', 'fist'], point: ['rest', 'point'], heart: ['rest', 'open'], plead: ['open', 'open'], shrug: ['open', 'open'],
   recoil: ['open', 'open'], wonder: ['open', 'open'], muse: ['cup', 'cup'], ponder: ['cup', 'cup'], present: ['rest', 'open'], oath: ['open', 'open'], flail: ['open', 'open'], channel: ['open', 'open'], cast: ['open', 'open'], claw: ['cup', 'cup'],
-  punch: ['fist', 'fist'], jab: ['fist', 'fist'], guard: ['fist', 'fist'], run: ['loose', 'loose'], jog: ['loose', 'loose'], shoulder: ['grip', 'grip'], carry: ['grip', 'grip'], akimbo: ['cup', 'cup'], hip: ['cup', 'rest'],
+  punch: ['fist', 'fist'], hook: ['fist', 'fist'], thrust: ['grip', 'grip'], thrust2: ['grip', 'grip'], sweep: ['grip', 'grip'], drive: ['grip', 'grip'], spearGuard: ['grip', 'grip'], trot: ['loose', 'loose'], jab: ['fist', 'fist'], guard: ['fist', 'fist'], run: ['loose', 'loose'], jog: ['loose', 'loose'], shoulder: ['grip', 'grip'], carry: ['grip', 'grip'], akimbo: ['cup', 'cup'], hip: ['cup', 'rest'],
   clasp: ['cup', 'cup'], quiet: ['cup', 'cup'], bowed: ['cup', 'cup'], behind: ['cup', 'cup'], command: ['cup', 'cup'], grieve: ['cup', 'cup'], fold: ['cup', 'cup'], folded: ['cup', 'cup'], drift: ['open', 'open'] };
 export const BONE = { hips: 0, spine: 1, chest: 2, upperChest: 3, neck: 4, head: 5, handL: 9, handR: 13, foreArmL: 8 };
 const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qc = new THREE.Quaternion(), eul = new THREE.Euler(), m4 = new THREE.Matrix4(), va = new THREE.Vector3(), vb = new THREE.Vector3(), vc = new THREE.Vector3();
@@ -499,7 +499,7 @@ export class Figure {
   get done() { const a = this.cur; return !a.c.loop && a.t >= (a.c.frames - 1) / a.c.fps; }
   update(dt) {
     this.posed = true; if (this.face) { this.moveFace(dt); this.moveEyes(dt); }
-    const a = this.cur, c = a.c, A = kit.anims, n = 22; a.t += dt * a.speed;
+    const a = this.cur, c = a.c, A = kit.anims, n = 22; if (c.speed && !this.anim && !kit.coarse) keepStep(this, A, dt); a.t += dt * a.speed;
     const dur = (c.loop ? c.frames : c.frames - 1) / c.fps;
     let f = (c.loop ? ((a.t % dur) + dur) % dur : Math.min(Math.max(a.t, 0), dur)) * c.fps;
     const f0 = Math.min(Math.floor(f), c.frames - 1), f1 = c.loop ? (f0 + 1) % c.frames : Math.min(f0 + 1, c.frames - 1), w = f - f0;

@@ -64,3 +64,26 @@ test('gestures follow the words and repeat exactly', () => {
   for (const [m] of MOODS) for (let i = 0; i < 20; i++) for (const p of act(perform(`The ${i} bridge crews marched out early today. They carried number ${i} across.`), moodCode(m, 1 + (i % 3)))) { seen.add(p.move); assert.ok(p.k > 0 && p.t1 >= p.t0); }
   assert.ok(seen.size >= 8, [...seen].join());
 });
+
+test('every gait carries its own speed and the nearest one is chosen', async () => {
+  const { readFileSync } = await import('node:fs'), { parsePack } = await import('../../games/stormlight/js/assets.js');
+  const { GAIT, chooseGait, sideGait, gaitRate, strikeTime } = await import('../../games/stormlight/core/gait.js');
+  const { T } = await import('../../games/stormlight/core/tuning.js');
+  const b = readFileSync(new URL('../../games/stormlight/assets/anims.slk', import.meta.url)), A = await parsePack(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
+  for (const g of [...GAIT.ladder, 'sneak', 'carry', 'shoulder', 'strafeL', 'strafeR', 'back']) assert.ok(A.clips[g]?.loop && A.clips[g].speed > 0 && A.clips[g].duty > 0, g);
+  const nat = g => A.clips[g].speed * 0.95;
+  for (const v of [T.walkSpeed, T.runSpeed, T.sprintSpeed, T.escortSpeed, T.guideSpeed, T.stealthPatrol]) {
+    const r = v / nat(chooseGait(v, nat)); assert.ok(r > 0.75 && r < 1.35, `${v} m/s plays at ${r}`);
+  }
+  assert.ok(Math.abs(gaitRate(T.sneakSpeed, nat('sneak')) - 1) < 0.25);
+  assert.equal(sideGait(0.2, 2), null); assert.equal(sideGait(1.57, 2), 'strafeL'); assert.equal(sideGait(-1.57, 2), 'strafeR'); assert.equal(sideGait(3.1, 2), 'back');
+  for (const n of ['slash1', 'slash2', 'slash3', 'heavy', 'thrust', 'thrust2', 'sweep', 'drive', 'punch', 'jab', 'hook']) {
+    const k = A.clips[n], c = { hit: k.hit, pre: k.pre, len: (k.frames - 1) / k.fps }; assert.ok(c.pre < c.hit && c.hit < c.len, n);
+    for (const [w, tot] of [[0.08, 0.42], [0.26, 0.72], [0.8, 1.4], [1.4, 2]]) {
+      assert.ok(Math.abs(strikeTime(c, w, w, tot) - c.hit) < 1e-9);
+      let last = -1; for (let t = 0; t <= tot; t += 0.005) { const x = strikeTime(c, t, w, tot); assert.ok(x >= last - 1e-9 && x <= c.len, `${n} ${w} ${t}`); last = x; }
+    }
+    // a telegraphed blow is gathered well before it falls
+    assert.ok(strikeTime(c, 0.6, 1, 1.6) > c.pre - 0.06);
+  }
+});

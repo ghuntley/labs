@@ -40,7 +40,7 @@ export const lively = () => !kit.coarse;
 
 export function wakeBody(b, name) {
   if (!b.fig || !lively() || b.look.lurk) return null;
-  const A = enliven(b.fig, name || ''); A.rest = b.idle || 'stand'; return A;
+  const A = enliven(b.fig, name || '', kit.anims); A.rest = b.idle || 'stand'; return A;
 }
 
 /**
