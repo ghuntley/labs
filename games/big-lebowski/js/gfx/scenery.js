@@ -13,7 +13,7 @@ const SQUEEZE = `vec4 squeeze(vec4 mv){ float d = -mv.z; if (d > 900.0) mv.xyz *
 const VERT = SQUEEZE + `attribute vec3 color; attribute vec3 aU; varying vec3 vW; varying vec3 vC; varying vec3 vN; varying vec3 vU; varying vec3 vL;
 void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vL = position; vC = color; vN = mat3(modelMatrix) * normal; vU = aU; gl_Position = squeeze(viewMatrix * w); }`;
 
-const FRAG = `uniform sampler2D tWall, tRoof, tGround, uNoise; uniform vec3 uHaze, uAvgW, uAvgR, uAvgG, uSun, uSunC, uAmbC, uZen; uniform float uNight, uTime, uFogD, uGlow, uLit;
+const FRAG = `uniform sampler2D tWall, tRoof, tGround, uNoise; uniform vec3 uHaze, uAvgW, uAvgR, uAvgG, uSun, uSunC, uAmbC, uZen; uniform float uNight, uTime, uFogD, uGlow, uLit; uniform vec4 uBeam; uniform vec3 uPool;
 varying vec3 vW; varying vec3 vC; varying vec3 vN; varying vec3 vU; varying vec3 vL;
 float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float det(sampler2D t, vec2 uv, vec3 avg){ vec3 w = vec3(0.3, 0.6, 0.1); return clamp(dot(texture2D(t, uv).rgb, w) / max(dot(avg, w), 0.01), 0.4, 1.8); }
@@ -139,6 +139,13 @@ void main(){
     if (spec > 0.0) { vec3 R = reflect(-V, N); float fr = 0.08 + 0.6 * pow(1.0 - max(dot(N, V), 0.0), 4.0);
       o += mix(uHaze, uZen, clamp(R.y * 2.0 + 0.2, 0.0, 1.0)) * fr * spec * (kind == 7.0 ? 1.6 : 1.0) + uSunC * pow(max(dot(R, uSun), 0.0), 60.0) * spec * 2.0; }
     o += glow * uNight * uGlow;
+    if (uBeam.w > 0.0) { // headlamps of the car this scenery streams past, and pools under its street lamps
+      vec3 q = vW - uBeam.xyz; float ahead = -q.z;
+      float cone = smoothstep(1.0, 6.0, ahead) * (1.0 - smoothstep(0.18, 0.5, abs(q.x) / max(ahead, 1.0))) * (1.0 - smoothstep(0.5, 3.0, q.y));
+      o += c * vec3(1.0, 0.9, 0.72) * cone * uBeam.w * 60.0 / (30.0 + ahead * ahead * 0.12);
+      if (uPool.y > 0.0) { float dz = mod(vL.z - uPool.z + uPool.y * 0.5, uPool.y) - uPool.y * 0.5; float dx = abs(vL.x - uPool.x);
+        o += c * vec3(1.0, 0.55, 0.22) * uNight * 0.9 * exp(-(dz * dz + dx * dx * 0.25) / 60.0) * (1.0 - smoothstep(4.0, 9.0, vL.y)); }
+    }
   }
   float f = 1.0 - exp(-dist / uFogD * fogK);
   float sd2 = pow(max(dot(-V, uSun), 0.0), 6.0);
@@ -167,7 +174,7 @@ export async function sceneryMaterial(light, o = {}) {
   const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, fog: false, vertexShader: VERT, fragmentShader: FRAG,
     uniforms: { tWall: { value: tW }, tRoof: { value: tR }, tGround: { value: tG }, uNoise: G.uNoise, uTime: G.uTime, uAvgW: avg('stucco'), uAvgR: avg('claytile'), uAvgG: avg(gt),
       uHaze: { value: new THREE.Color() }, uZen: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3() }, uSunC: { value: new THREE.Color() }, uAmbC: { value: new THREE.Color() },
-      uNight: { value: 0 }, uFogD: { value: 800 }, uGlow: { value: o.glow ?? 1 }, uLit: { value: o.lit ?? 0.35 } } });
+      uNight: { value: 0 }, uFogD: { value: 800 }, uGlow: { value: o.glow ?? 1 }, uLit: { value: o.lit ?? 0.35 }, uBeam: { value: new THREE.Vector4() }, uPool: { value: new THREE.Vector3() } } });
   m.userData.light = l => setLight(m, l, o); setLight(m, light, o);
   return m;
 }

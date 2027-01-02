@@ -180,6 +180,7 @@ export async function buildBackdrop(view, d, opts = {}) {
     if (near) for (let i = 0; i < 44 * dens; i++) { const [x, z] = polar(R() * 6.283, R0 - 2 + R() * 12); const a = Math.atan2(z - cz, x - cx); if (basin(a) > 0.3 && i % 3) continue; tree(basin(a) < 0.1 && i % 7 === 0 ? 'eucalyptus' : basin(a) < 0.1 && i % 9 === 0 ? 'oak' : S.pick(['scrub', 'scrub', 'scrub', 'yucca', 'agave']), x, z, S.rnd(0.9, 1.8)); }
   }
 
+  if (near && d.trees?.length) trees.push(...d.trees); // planting the set itself puts outside its windows
   const light = sceneryLight(view.look, view.sunDir, view.lookName);
   const gain = opts.viewGain ?? d.viewGain ?? (out ? 1 : 1.1);
   const mat = await sceneryMaterial(light, { ground: gt, gain, fog: d.viewFog ?? (v === 'hills' ? 2.2 : 1) });

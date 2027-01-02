@@ -68,7 +68,7 @@ export const SURF = {
 Object.assign(SURF, CITY);
 
 // Surfaces painted for one part of the production.
-for (const k in EXTRA) { if (CITY[k]) continue; const { avg, ...o } = EXTRA[k]; SURF[k] = o; META.tex[o.tex] = avg; }
+for (const k in EXTRA) { if (CITY[k]) continue; const { avg, ...o } = EXTRA[k]; if (o.mask) delete o.unlit; SURF[k] = o; META.tex[o.tex] = avg; }
 
 // Per kind: [imperfections, weathering, edge wear, what wear uncovers]
 // wear: 0 pales, 1 bares wood, 2 bares bright metal, 3 polishes, 4 frays

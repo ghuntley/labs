@@ -420,6 +420,7 @@ export function surface(name, { bake = true } = {}) {
     if (S.clear) return clearGlass();
     if (S.glaze) return glazing(name, S);
     if (S.cut) return cutout(name, S, bake);
+    if (S.mask) return masked(name, S);
     if (S.unlit || S.pane || S.lamp) { const m = await emitter(name, S); return draws(m, m.map, m.normalMap, m.userData.hgt); }
     const decal = S.kind === 'decal', big = S.tex === 'scan' || S.tex === 'paintings' || S.big || decal ? 2 : 1;
     const rep = { repeat: !decal && S.kind !== 'scan' };
@@ -548,6 +549,16 @@ async function cutout(name, S, bake) {
   const P = { map, vertexColors: true, side: THREE.DoubleSide, transparent: true, depthWrite: false };
   const m = simple ? new THREE.MeshLambertMaterial(P) : new THREE.MeshStandardMaterial({ ...P, metalness: S.metal * 0.6, roughness: 0.5 });
   patch(m, { key: 'cut', bake, vol: true, frag: 'diffuseColor.a = clamp(diffuseColor.a * 1.5, 0.0, 1.0);' });
+  return draws(m, map);
+}
+
+// Cut-out cards (houseplants, cracks, splashes) that take the light of the room they stand in.
+async function masked(name, S) {
+  const map = await tex(`tex/${S.tex}.webp`, { max: tier().max });
+  const P = { map, vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.45 };
+  const m = matQuality.level === 0 ? new THREE.MeshLambertMaterial(P) : new THREE.MeshStandardMaterial({ ...P, roughness: S.rough ?? 0.6, metalness: 0, alphaToCoverage: matQuality.level >= 3 });
+  patch(m, { key: 'mask', bake: false, vol: true, light: 'reflectedLight.indirectDiffuse += diffuseColor.rgb * gE * 0.06;' });
+  extend(m, s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal); nonPerturbedNormal = normal;'); });
   return draws(m, map);
 }
 

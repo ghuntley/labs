@@ -187,7 +187,9 @@ export class View {
       if (indoor && me.castShadow) { me.material.shadowSide = THREE.DoubleSide; }
       this.world.add(me);
     }));
-    this.set = { name, d, vol, tagged, lights: d.lights.slice() };
+    this.set = { name, d, vol, tagged, lights: d.lights.map(l => (l.t ? { ...l } : l)) };
+    // Lights that belong to a tag follow a hidden marker the stage switches with the rest of that tag's dressing.
+    for (const l of this.set.lights) if (l.t) { l.gate = new THREE.Object3D(); (tagged[l.t] = tagged[l.t] || []).push(l.gate); }
     G.uWear.value.set(d.wear ?? 0.5, indoor ? 1 : 0, 0, vol ? 1 : 0);
     if (vol) { const t = vol.textures(); G.tVol.value = t.vol; G.tDir.value = t.dir; G.uVolLo.value.set(...t.lo); G.uVolK.value.set(...t.k); }
     this.ground = indoor ? null : avgColor(d.hf.layers[0]);
@@ -340,14 +342,14 @@ export class View {
   updateLights() {
     const all = this.set ? this.set.lights.concat(this.extraLights) : this.extraLights;
     const f = this.focus;
-    const cand = all.filter(l => !l.off && (l.dyn || l.k !== 'lamp' || this.ins || this.look.lamps)).map(l => ({ l, d: (l.p[0] - f.x) ** 2 + (l.p[2] - f.z) ** 2 - (l.dyn ? 400 : 0) })).sort((a, b) => a.d - b.d);
+    const cand = all.filter(l => !l.off && (!l.gate || l.gate.visible) && (l.dyn || l.gate || l.k !== 'lamp' || this.ins || this.look.lamps)).map(l => ({ l, d: (l.p[0] - f.x) ** 2 + (l.p[2] - f.z) ** 2 - (l.dyn ? 400 : 0) })).sort((a, b) => a.d - b.d);
     this.pool.forEach((pl, i) => {
       const l = cand[i]?.l; pl.userData.k = l?.k; if (!l) { pl.intensity = 0; return; }
       let fl = 1;
       if (l.k === 'fire') fl = 0.82 + 0.1 * Math.sin(this.time * 11 + i) + 0.08 * Math.sin(this.time * 23.7 + i * 2) + 0.06 * Math.sin(this.time * 5.3);
       if (l.k === 'candle') fl = 0.92 + 0.08 * Math.sin(this.time * 9 + i * 3);
       pl.position.set(l.p[0], l.p[1], l.p[2]); pl.color.set(l.c); pl.distance = l.r * 1.6;
-      pl.intensity = l.i * fl * (l.dyn ? 6 : this.ins ? 2.2 * this.lightK : 2.5 * this.lightK);
+      pl.intensity = l.i * fl * (l.dyn ? 6 : this.ins ? 2.2 * (l.gate ? Math.max(1, this.lightK) : this.lightK) : 2.5 * this.lightK);
     });
   }
 
