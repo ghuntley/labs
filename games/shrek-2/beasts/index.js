@@ -42,6 +42,7 @@ export async function createBeasts(R) {
     fallback(fig) { const s = standIn(`${fig.id}:${fig.look}`); fig.root.add(s.root); },
   });
   const props = createProps(R, lib);
+  if (R?.renderer) props.load();   // nearly every chapter holds something
   return {
     lib, light: LIGHT, tuning: TUNE,
     has: ref => !!defOf(ref)[0],

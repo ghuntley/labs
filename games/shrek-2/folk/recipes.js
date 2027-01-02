@@ -1,0 +1,59 @@
+// Who wears what. Each look combines parts built on one shared base (see looks.js).
+//   parts  always worn            pick   slots of alternatives, combined per seed
+//   folk   complexion palette     dye    fixed colours per slot
+//   pal    matching colour sets   vary   independent colours per slot
+//   face   resting expression     moods  resting expressions to choose from
+
+export const EYES = {
+  brown: { iris: '#5a3018', iris2: '#8a5426' }, dark: { iris: '#3a2010', iris2: '#6a4020' }, hazel: { iris: '#6a5a28', iris2: '#a08040' },
+  green: { iris: '#4a6a3a', iris2: '#8a9a50' }, blue: { iris: '#4a78a8', iris2: '#8aa8b8' }, grey: { iris: '#5a6a78', iris2: '#98a4a8' },
+};
+
+// [skin, hair, eyes]
+const fair = '#dcae94', light = '#d4a084', warm = '#c89070', tan = '#b47c5c', olive = '#a87454', brown = '#8c5a3e', deep = '#6e4430';
+export const PEOPLE = {
+  any: [[light, '#4a2e1c', 'brown'], [tan, '#2a1c14', 'dark'], [fair, '#a87c40', 'blue'], [brown, '#1e1612', 'dark'], [warm, '#6a4024', 'hazel'], [fair, '#8a3c1c', 'green'],
+    [olive, '#2e2018', 'brown'], [deep, '#1a1412', 'dark'], [light, '#7a5430', 'grey'], [warm, '#3a261a', 'brown']],
+  old: [[light, '#a8a49e', 'grey'], [tan, '#8a847e', 'brown'], [brown, '#b0aca6', 'dark'], [fair, '#c4c0ba', 'blue']],
+  rustic: [[warm, '#4a3020', 'brown'], [tan, '#3a2818', 'dark'], ['#c48a6c', '#7a4a28', 'hazel'], [brown, '#201814', 'dark'], ['#cc9478', '#8a4a24', 'green'], [olive, '#5a5048', 'brown']],
+};
+
+const P = (pack, ...names) => names.map(n => (n === null ? null : Array.isArray(n) ? n.map(x => (x.includes('/') ? x : `${pack}/${x}`)) : n.includes('/') ? n : `${pack}/${n}`));
+const MAN = ['men/yoke', 'men/hands'], WOMAN = ['women/yoke', 'women/hands'];
+const MEN = P('men', 'plain', 'square', 'long', 'round', 'sharp', 'broad');
+const MEN_HAIR = P('men', 'crop', 'slick', 'part', 'bob', 'bowl', 'curls');
+const WOMEN = P('women', 'plain', 'round', 'long', 'heart', 'full');
+const both = (n, v) => ({ [n + 'L']: v, [n + 'R']: v });
+const MOODS = [both('smile', 0.2), {}, { ...both('smile', 0.35) }, { smileL: 0.3, browUpR: 0.2 }, { ...both('browDn', 0.2) }, { ...both('browUp', 0.2) }];
+const STERN = [{ ...both('browDn', 0.35) }, { ...both('frown', 0.2) }, {}, { smileL: 0.25, browDnR: 0.3 }];
+
+const JEWEL = [
+  { a: '#7a1e34', b: '#d8c8a8', c: '#d0c4a8' }, { a: '#24407a', b: '#c8b890', c: '#c8bca0' }, { a: '#2a5e44', b: '#d8c8a0', c: '#4a3a2a' }, { a: '#5a2a6e', b: '#c8b8c8', c: '#cfc4b4' },
+  { a: '#a8782a', b: '#e0d4b8', c: '#5a3a24' }, { a: '#1e6470', b: '#d0c8b8', c: '#c8c0b0' }, { a: '#9a3a5a', b: '#e0c8c0', c: '#d8c8b0' }, { a: '#3a3448', b: '#b8a888', c: '#6a6070' },
+];
+const NOBLE = [
+  { a: '#8a6a3a', b: '#d4c8ac', c: '#5a4a34' }, { a: '#4a6a5a', b: '#d0c8b0', c: '#3e4a3a' }, { a: '#7a4a5a', b: '#d8c8b8', c: '#4a3a40' }, { a: '#4a5a80', b: '#c8c4b8', c: '#3a3e50' },
+  { a: '#a08048', b: '#e0d4bc', c: '#6a5030' }, { a: '#6a7a48', b: '#d4ccb0', c: '#4e4a30' }, { a: '#8a4a3a', b: '#d8c8a8', c: '#4a3428' },
+];
+const COMMON = [
+  { a: '#6a7a50', b: '#cfc4a8', c: '#6a4a38' }, { a: '#8a5a40', b: '#c8bca0', c: '#4e4a3a' }, { a: '#5a6a80', b: '#d0c8b4', c: '#5a4a3a' }, { a: '#9a7a48', b: '#d4c8ac', c: '#5a5a40' },
+  { a: '#7a5a70', b: '#cfc4b0', c: '#4a4038' }, { a: '#4e6e6a', b: '#c8bca4', c: '#6a5040' },
+];
+
+export const RECIPES = {
+  // ---- guards
+  'guard:armor': { base: 'man', parts: P('guards', 'plate', 'helm'), pick: [P('guards', 'g1', 'g2', 'g3', 'g4')], folk: 'any', moods: STERN },
+  'guard:visor': { base: 'man', parts: P('guards', 'plate', 'closed') },
+  'guard:captain': { base: 'man', parts: P('guards', 'captain', 'crest', 'cap'), dye: { skin: warm, hair: '#5a5048' }, eyes: 'grey', face: { rest: both('browDn', 0.4) } },
+  'guard:traffic': { base: 'man', parts: P('guards', 'plate', 'closed') },
+
+  // ---- palace and town
+  'servant:servant': { base: 'man', parts: [...MAN, 'town/livery', 'town/cap'], pick: [P('men', 'plain', 'long', 'round', 'sharp', 'broad')], folk: 'any', moods: MOODS },
+  'townsman:noble': { base: 'man', parts: [...MAN, 'town/noble'], pick: [MEN, P('men', 'slick', 'part', 'bob', 'town/beret', 'curls')], folk: 'any', pal: NOBLE, moods: MOODS },
+  'townsman:gala': { base: 'man', parts: [...MAN, 'town/gala'], pick: [MEN, P('men', 'slick', 'town/beret', 'bob', 'part', 'curls')], folk: 'any', pal: JEWEL, moods: MOODS },
+  'townsman:commoner': { base: 'man', parts: [...MAN, 'town/commoner'], pick: [[...MEN, 'men/old'], P('men', 'crop', 'shag', 'bowl', 'curls', 'part')], folk: 'any', pal: COMMON, moods: MOODS },
+  'townsman:musician': { base: 'man', parts: [...MAN, 'town/musician', 'town/bandcap'], pick: [P('men', 'broad', 'plain', 'round', 'long', 'square')], folk: 'any', moods: MOODS },
+  'townswoman:noble': { base: 'woman', parts: [...WOMAN, 'gowns/noble'], pick: [WOMEN, P('women', 'bun', 'lowbun', 'waves', 'bob', 'pony')], folk: 'any', pal: NOBLE, moods: MOODS },
+  'townswoman:gala': { base: 'woman', parts: WOMAN, pick: [WOMEN, P('gowns', 'gala', 'gala2'), P('women', ['updo'], ['bun', 'gowns/circlet'], ['waves', 'gowns/circlet'], ['lowbun'])], variants: 10, folk: 'any', pal: JEWEL, moods: MOODS },
+  'townswoman:commoner': { base: 'woman', parts: WOMAN, pick: [[...WOMEN, 'women/old'], P('gowns', 'commoner', 'commoner2'), P('women', 'plait', 'gowns/coif', 'lowbun', 'pony', 'bob')], folk: 'any', pal: COMMON, moods: MOODS },
+};

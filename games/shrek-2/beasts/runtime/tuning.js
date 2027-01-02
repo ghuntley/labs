@@ -22,6 +22,8 @@ export const TUNE = {
     skirt: [70, 0.45, 0.5, 0.10, 0.9], cape: [28, 0.4, 0.9, 0.22, 1.5], cloth: [60, 0.4, 0.6, 0.14, 1.0], plume: [80, 0.22, 0.1, 0.16, 0.8],
     hat: [160, 0.35, 0.05, 0.05, 0.35], stiff: [300, 0.5, 0.1, 0.03, 0.3], tassel: [40, 0.25, 0.9, 0.1, 1.3],
   },
+  // hand props: scale = (holder height / reference height) ^ propFit
+  propFit: 0.7, propMin: 0.3, propMax: 1.6,
   // wings
   wingHz: 7, wingAmpRad: 0.45, wingIdleHz: 2.2,
   hatRate: 7,              // 1/s approach when a hat comes off

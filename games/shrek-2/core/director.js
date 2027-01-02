@@ -20,6 +20,7 @@ export function build(a) {
     const stallion = a.look === 'stallion' || c === 'horse';
     return { eye: h * 0.93, fwd: h * 0.46, face: h * (stallion ? 0.36 : 0.46), half: h * 0.2, len: h * 0.42, quad: true, drop: 0.28 };
   }
+  if (c === 'dragon') return { eye: h * (a.data.eye ?? 0.45), fwd: h * (a.data.eyeFwd ?? 0.75), face: h * 0.22, half: h * 0.25, drop: 0.15, custom: true, neck: true };
   if (a.rig === 'custom') return { eye: h * (a.data.eye ?? 0.75), fwd: h * (a.data.eyeFwd ?? 0.2), face: h * 0.7, half: h * 0.4, drop: 0.2, custom: true };
   const [e, f, s, w, drop, sit] = BUILDS[c === 'shrek' && !human ? 'ogre' : c === 'fiona' && !human ? 'fiona' : c !== 'fiona' && BUILDS[c] ? c : BUILDS[b] ? b : 'plain'];
   return { eye: h * e, fwd: h * f, face: h * s, half: h * w, drop, sit: h * sit };
@@ -32,6 +33,7 @@ export const isSeated = a => a.pose.startsWith('sit') || /^(kneel|cower|crouch)/
 // The yaw a body is turning toward.
 export function heading(a) {
   const f = a.facing;
+  if (a.trip && a.route?.length && flatDist(a.pos, a.route[0]) > 0.05) return yawTo(a.pos, a.route[0]);
   if (f === null || f === undefined) return a.yaw;
   return typeof f === 'number' ? f : yawTo(a.pos, a.g.locate(f).pos);
 }
@@ -46,7 +48,7 @@ export function eyes(a, B = build(a)) {
   }
   if (B.custom) return offset(a.pos, yaw, 0, B.eye, B.fwd);
   if (B.quad) {
-    if (p === 'shackled' || (p === 'struggle' && a.data.chained)) return offset(a.pos, yaw, 0, h * 0.82, -h * 0.05);
+    if (p === 'shackled' || (p === 'struggle' && a.data.chained)) return offset(a.pos, yaw, 0, h * 0.95, -h * 0.02);
     if (p === 'sit_floor') return offset(a.pos, yaw, 0, (seat || 0) + B.eye, h * 0.29);
     if (p.startsWith('sit') || (a.mount && p.startsWith('ride'))) {
       const s = seat ?? (a.mode === 'fixed' && !a.mount ? 0.5 * Math.min(1.2, h / 1.45) : 0);
@@ -69,6 +71,8 @@ export function eyes(a, B = build(a)) {
 // Rough solid of a body for occlusion tests.
 function bulk(a) {
   const B = build(a), e = eyes(a, B), down = isDown(a), top = e[1] + B.face * 0.45;
+  // A long neck carries the head well clear of the ground.
+  if (B.neck) return { a, pts: [a.pos, offset(a.pos, a.yaw, 0, 0, B.fwd * 0.3)], r: B.half, y0: a.pos[1], y1: top, body: top };
   const pts = B.quad ? [a.pos, offset(a.pos, a.yaw, 0, 0, B.len), offset(a.pos, a.yaw, 0, 0, -B.len), e]
     : down ? [a.pos, e] : [a.pos, [e[0], a.pos[1], e[2]]];
   return { a, pts, r: B.half, y0: a.pos[1], y1: top, body: B.quad ? a.pos[1] + a.height * (down ? 0.4 : 0.75) : top };
@@ -123,10 +127,11 @@ function sizeFor(kind, a, B) {
   const h = a.height, seated = isSeated(a) || !!a.mount, body = seated ? h * 0.75 : h;
   switch (kind) {
     case 'ecu': return [B.face * 0.95, B.face * 0.08];
-    case 'close': return [B.face * 1.75, B.face * (0.2 + B.drop)];
+    // Eyes stay well inside the letterbox.
+    case 'close': return [B.face * 1.75, B.face * Math.min(0.3, 0.2 + B.drop)];
     case 'full': return [Math.max(body * 1.4, B.face * 3), body * 0.42];
     case 'wide': return [Math.max(body * 2.8, 3), body * 0.4];
-    default: { const s = Math.max(B.face * 2.9, body * (B.quad ? 0.95 : 0.62)); return [s, s * 0.24]; }
+    default: { const s = Math.max(B.face * 2.9, body * (B.quad ? 0.95 : 0.62)); return [s, s * (kind === 'high' ? 0.12 : kind === 'low' ? 0.26 : 0.2)]; }
   }
 }
 
@@ -170,15 +175,19 @@ export function drift(s, rdt) {
   const want = sub(D.anchor(), D.a0), far = Math.hypot(...want);
   if (far > D.max) { s.drift = null; return; }
   if (far < 0.02 && !D.moved) return;
-  D.moved = true; const cur = (D.cur = damp3(D.cur, want, 5, rdt));
+  // Keep pace with steady travel and ease out sudden shifts, so a walker never outruns the lens.
+  D.moved = true;
+  const step = D.last ? sub(want, D.last) : [0, 0, 0]; D.last = want;
+  const jump = Math.hypot(...step) > Math.max(0.3, 12 * rdt);
+  const cur = (D.cur = damp3(jump ? D.cur : [D.cur[0] + step[0], D.cur[1] + step[1] * 0.5, D.cur[2] + step[2]], want, 5, rdt));
   const add = (p, k) => [p[0] + cur[0] * k, p[1] + cur[1] * k, p[2] + cur[2] * k];
   if (s.B === s.A) s.B = { ...s.A };
-  s.A.look = add(D.A.look, 1); s.B.look = add(D.B.look, 1); s.A.pos = add(D.A.pos, 0.8); s.B.pos = add(D.B.pos, 0.8);
+  s.A.look = add(D.A.look, 1); s.B.look = add(D.B.look, 1); s.A.pos = add(D.A.pos, 0.9); s.B.pos = add(D.B.pos, 0.9);
 }
 
 function single(g, a, b, kind, o, list) {
   const B = build(a), e = eyes(a, B), [fov0, lift, an] = LENS[kind] || LENS.medium, fov = o.fov || fov0;
-  let [size, drop] = sizeFor(kind, a, B); size *= o.zoom ?? 1;
+  let [size, drop] = sizeFor(kind, a, B); size *= o.zoom ?? 1; drop *= Math.min(1, o.zoom ?? 1);
   const fs = a.frameScale || a.data.frame;
   if (fs) size *= fs / (a.height / 1.8);
   const side = sideOf(g, a, b, o), face = heading(a);
@@ -191,17 +200,22 @@ function single(g, a, b, kind, o, list) {
   const d = reach(need, fov), base = o.angle ?? an * side * (B.quad ? 1.25 : 1), skip = kin(a), u = unit(a.height);
   let best = null;
   const tries = [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.3, -1.3];
-  const cands = tries.map(t => [base + t * side, Math.abs(t)]);
-  if (o.angle === undefined) cands.splice(3, 0, [-base, 0.55]);
-  for (const [ang, dev] of cands) {
+  const cands = tries.map(t => [base + t * side, Math.abs(t), 1]);
+  if (o.angle === undefined) cands.splice(3, 0, [-base, 0.55, 1]);
+  // Two people standing close: slip a wider lens in between them rather than settle for a profile.
+  if (b && o.angle === undefined && !o.fov && (kind === 'close' || kind === 'ecu')) {
+    const gap = flatDist(e, eyes(b)), near = clamp((gap - build(b).half - 0.1 * u) / d, 0.7, 1);
+    if (near < 0.95) for (const t of [0.1, 0.3, -0.1]) cands.push([base + t * side, 0.3 + Math.abs(t), near]);
+  }
+  for (const [ang, dev, reachK] of cands) {
     const y = yaw + ang, off = Math.abs(angle(y - face));
-    let want = offset(look, y, 0, lift * d + (b && kind !== 'low' && kind !== 'high' ? clamp((eyes(b)[1] - e[1]) * 0.25, -0.3, 0.3) * Math.min(1, d / 2) : 0), d);
+    let want = offset(look, y, 0, lift * d + (b && kind !== 'low' && kind !== 'high' ? clamp((eyes(b)[1] - e[1]) * 0.25, -0.3, 0.3) * Math.min(1, d / 2) : 0), d * reachK);
     const gr = g.world.ground(want[0], want[1] + 0.5, want[2], 0.5); if (gr && want[1] < gr.y + 0.25 * u) want = [want[0], gr.y + 0.25 * u, want[2]];
     const L = dist(look, want), free = o.noclip ? L : room(g, e, want);
     const k = Math.min(1, free / L), pos = along(e, norm(sub(want, e)), dist(e, want) * Math.max(0.3, k));
-    let cost = dev + (off > 1.7 ? 6 : off > 1.4 ? 2 : off > 1.15 ? 0.4 : 0) + (1 - k) * 6;
+    let cost = dev + (off > 1.7 ? 6 : off > 1.4 ? 2.5 : off > 1.15 ? 0.8 : off > 0.85 && o.angle === undefined ? 0.3 : 0) + (1 - k) * 6;
     if (inside(g, pos)) cost += 3;
-    cost += crowd(list, pos, e, skip, 0.12 * u, 0.12).w * 4;
+    cost += crowd(list, pos, e, skip, (reachK < 1 ? 0.04 : 0.12) * u, 0.12).w * 4;
     cost += crowd(list, pos, look, skip, 0).w * 1.5;
     if (!best || cost < best.cost) best = { cost, pos, look, fov: clamp(fovFor(need, Math.max(0.2, dist(pos, look))), 15, 70), ang };
     if (cost < 0.35) break;

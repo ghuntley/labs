@@ -92,7 +92,8 @@ class Frame {
       S.place(g.j1);
       t2.subVectors(T0, g.j1.p).applyQuaternion(q1.copy(par.q).invert()).normalize();
       q2.setFromUnitVectors(g.up, t2); g.j1.l.identity().slerp(q2, 0.45); S.fk(g.j1);
-      tP.set(g.s * 0.05, 0.1, 1).applyQuaternion(par.q);
+      // A negative fold on a foreleg hangs it from the hoof, knee down like an elbow.
+      if (fold < 0) tP.set(g.s * 0.3, -1, 0.2); else tP.set(g.s * 0.05, 0.1, 1).applyQuaternion(par.q);
       g.ik.solve(T0, tP, 0.02);
     } else {
       S.place(g.j1);
@@ -111,6 +112,7 @@ class Frame {
     }
     S.place(g.j4);
     // Hooves stay flat when planted and curl when lifted.
+    if (g.front && fold < 0) { q2.setFromUnitVectors(g.ik.d2, g.ik.dir); S.set(g.j4, q2); return; }
     q1.copy(this.rq); q2.setFromAxisAngle(X, fold * 1.1 + v[o + QL.toe]);
     if (free < 0.999) { q3.setFromAxisAngle(Y, v[QC.yaw]); q1.copy(q3).slerp(this.rq, free); }
     S.set(g.j4, q1.multiply(q2));

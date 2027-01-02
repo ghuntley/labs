@@ -107,7 +107,8 @@ export function figureUniforms(o = {}) {
     uSkin: { value: new THREE.Color(o.sss || '#ff5a36') },
     uBody: { value: new THREE.Vector4(o.height || 1.8, o.seed || 0, 0, 0) },
     uTint: { value: new THREE.Color(o.tint || '#ffffff') },
-    uCoat: { value: new THREE.Color(o.coat || '#ffffff') },   // multiplies masked fur, hair and scales
+    uCoat: { value: new THREE.Color(o.coat || '#ffffff') },   // multiplies masked fur and scales
+    uCoat2: { value: new THREE.Color(o.coat2 || o.coat || '#ffffff') },   // and masked hair
   };
 }
 
@@ -140,7 +141,7 @@ if (uFxD.y > 0.0) transformed += normal * uFxD.y * 0.02 * uBody.x * sin(dot(posi
 const FRAG_PARS = /* glsl */`
 precision highp sampler2DArray;
 uniform sampler2D uSurfMap; uniform sampler2D uMaskMap; uniform sampler2D uClass; uniform sampler2DArray uDetail;
-uniform vec4 uFxA, uFxB, uFxC, uFxD, uBody; uniform vec3 uGlow, uMorph, uSkin, uRim, uFill, uTint, uCoat; uniform float uSss, uTime, uExposure, uHasMask, uNrm;
+uniform vec4 uFxA, uFxB, uFxC, uFxD, uBody; uniform vec3 uGlow, uMorph, uSkin, uRim, uFill, uTint, uCoat, uCoat2; uniform float uSss, uTime, uExposure, uHasMask, uNrm;
 varying vec4 vSurf; varying vec2 vCUv; varying vec2 vDuv; varying vec3 vRest; varying vec3 vRestN; varying vec4 vTan; flat varying float vCls;
 #ifdef CAST_FUR
 uniform vec4 uFur; varying float vShell;
@@ -251,7 +252,7 @@ float cH = dt.a;
 if (ci == 21) { // brocade: woven motif catches light; mask channel carries metallic thread
   alb = mix(alb, alb * 1.35 + 0.02, cH * 0.8); rgh = mix(rgh, rgh * 0.6, cH); cMetal = cMask * cH; cSheen *= 1.0 - cH * 0.5;
 } else if (ci == 5 || ci == 16) { rgh += (cH - 0.2) * 0.12; if (ci == 5) cMetal = 1.0 - cMask * 0.8; }
-else if (ci == 6 || ci == 7 || ci == 13 || ci == 20 || ci == 24 || ci == 32 || ci == 33 || ci == 17) { alb *= mix(vec3(1.0), uCoat, cMask); if (ci == 32) rgh = mix(0.8, rgh, cH); }
+else if (ci == 6 || ci == 7 || ci == 13 || ci == 20 || ci == 24 || ci == 32 || ci == 33 || ci == 17) { alb *= mix(vec3(1.0), ci == 6 || ci == 24 || ci == 13 ? uCoat2 : uCoat, cMask); if (ci == 32) rgh = mix(0.8, rgh, cH); }
 else if (isSkin) { alb = mix(alb, alb * vec3(1.12, 0.72, 0.68), uFxD.z * cMask); }
 else { cMetal = max(cMetal, cMask); }
 if (ci == 14) rgh = mix(0.85, rgh, cH);
