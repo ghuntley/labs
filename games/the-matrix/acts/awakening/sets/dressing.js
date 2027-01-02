@@ -11,7 +11,7 @@ const cell = i => [CELLS[i].x - 1.5, -1, CELLS[i].z - 1.5, CELLS[i].x + 1.5, 2, 
 // Things that look wrong in a grand, abandoned hotel.
 const MODERN = ['wet_floor', 'mop_bucket', 'suitcase', 'sign_exit', 'sprinkler', 'plant_tall', 'fire_ext', 'extinguisher', 'folding_chair', 'radiator', 'wastebasket', 'box_m', 'towel_stack', 'tissue_box', 'desk_phone', 'alarm_clock', 'table_lamp', 'magazines', 'notice', 'flyer_ground', 'umbrella_stand', 'alarm_bell', 'switch_box', 'wall_vent'];
 const salon = { replace: true, theme: 'hotel', density: 0.5, clutter: false, opacity: 0.7, avoid: MODERN, layers: { 'decals.wallFix': false, 'decals.mid': 0.5 },
-  arenas: [[-5, -4, 5, 4]], keepOut: [clear([-2.7, -1, -2.5, 2.7, 0.5, 1.5], 'all')] };
+  keepOut: [clear([-2.7, -1, -2.5, 2.7, 0.5, 1.5], 'all')] };
 
 export const DRESSING = {
   'awk-code': false,
@@ -24,7 +24,7 @@ export const DRESSING = {
     ],
     keepOut: [...salon.keepOut, [7, 0, -2, 11.8, 2.5, 2.6], [-4.5, 0, 4.2, -1.5, 2.5, 6.8]] },
   'lafayette:day': salon,
-  'lafayette:bricked': salon,
+  'lafayette:bricked': { ...salon, arenas: [[-5, -4, 5, 4]] },   // the only variant with a fight
   'awk-apartment': { replace: true, theme: 'den', density: 0.6, clutter: 0.7, opacity: 0.7, budget: 4000, area: [-3.6, -1, -3, 3.6, 3.2, 2.9], layers: { wall: false, top: 0.5, 'decals.wallFix': false },
     // The bed, the bedside table, the shelf with the book and the desk where Neo sleeps.
     keepOut: [[-3.4, 0.3, 0.5, -1.7, 1.2, 2.8], [-1.8, 0.8, 2.2, -0.6, 1.5, 2.8], [1.2, 0, -2.8, 3.2, 2.2, -2.2], [-2, 0.6, -2.8, -0.6, 1.6, -1.9], solid([[-1.3, 0, -0.6], [0.6, 0, 0.4], [1.8, 0, 2.2]], 0.5)] },
@@ -45,7 +45,7 @@ export const DRESSING = {
   'awk-office': { replace: true, theme: 'office', density: 0.7, clutter: 0.7, budget: 9000, maxDecals: 100, area: [-20.5, -1, -12.5, 20.5, 4, 12.5],
     lanes: [lane([-10, 0, 7.4], [12, 0, 7.4], 1), lane([-13, 0, -3], [-13, 0, 7], 0.8), lane([-9, 0, -10.4], [10, 0, -10.4], 1)], layers: { 'decals.ceil': 0.4, ceil: false }, avoid: ['desk_lamp', 'desk_phone', 'filing_cabinet', 'sign_exit'],
     keepOut: [cell(NEO_CELL), cell(HIDE_CELL), cell(HIDE2_CELL), clear([-20.5, -1, -12.5, -11.9, 4, -3.9], 'all'), [14.4, -1, -12.5, 20.5, 4, -5.9], [-5, -1, 8, 5, 3, 12]] },
-  'awk-bridge': { replace: true, theme: 'alley', density: 0.6, clutter: 0.5, budget: 10000, maxDecals: 140, area: [-11, -1, -20, 11, 8, 62], layers: { runs: 0.4, 'decals.mid': 0.6 }, avoid: ['mattress', 'shopping_cart', 'dumpster', 'pallet_lean', 'planks_lean', 'poster', 'bills'],
+  'awk-bridge': { replace: true, theme: 'alley', density: 0.6, clutter: 0.5, budget: 10000, maxDecals: 140, area: [-11, -1, -20, 11, 8, 62], layers: { runs: 0.4, 'decals.mid': 0.6 }, avoid: ['mattress', 'shopping_cart', 'dumpster', 'pallet_lean', 'planks_lean', 'poster', 'bills', 'ac_wall', 'ac_window', 'cctv', 'alarm_bell', 'meter', 'fuse_board', 'gas_riser'],
     keepOut: [[-7.2, -1, -4, 0, 3, 8], solid([[-7.2, 0, 54], [-7, 0, 20], [-6.3, 0, 14], [-6.3, 0, -2]], 0.7), solid([[-3.6, 0, -20], [-3.6, 0, 14]], 2), { at: [7.5, 0, 40], r: 2 }, { at: [-9, 0, 30], r: 1.5 }] },
 };
 
