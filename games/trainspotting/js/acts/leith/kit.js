@@ -8,6 +8,8 @@ export const lerp = (a, b, u) => a + (b - a) * u;
 // Feel and pacing for the bespoke moments in these acts.
 export const N = {
   chasePace: 0.82, chaseRoadPace: 0.92, chaseCutSec: 2.2, chaseCutEverySec: 7, chaseLeadM: 13, chaseFirstM: 20, chaseRush: 0.35, chaseCarrySec: 6, coldFeetSec: 2.4,
+  chaseCamIn: 0.3, chaseCamDropM: -0.5, chaseCamFovDeg: -4, chaseLaneM: 2.7, chaseShake: 0.5,
+  underpassDark: 0.5, underpassLift: 0.8,
   trafficMps: 9, trafficSpanM: 160,
   chatterMinSec: 6, chatterMaxSec: 11,
   choiceSec: 8,
@@ -64,7 +66,7 @@ export function chatter(g, refs, min = N.chatterMinSec, max = N.chatterMaxSec) {
 }
 
 // ---- cameras
-const FORM_HEAD = { dragged: [0.65, 0.35], sprawl: [-0.68, 0.25], lounge: [-0.66, 0.3], press: [-0.68, 0.25] };
+const FORM_HEAD = { dragged: [0.65, 0.35], sprawl: [-0.68, 0.25], lounge: [-0.66, 0.3], press: [-0.68, 0.25], bonnet: [0.55, 0.55] };
 // Where someone's head really is, allowing for lying poses.
 export function headOf(g, who) {
   const p = g.who(who); if (!p) return g.point(who);
@@ -229,7 +231,7 @@ export function place(g, map) { for (const id in map) { const v = map[id], p = g
 export const step = (g, to, o = {}) => g.me.walk(to, o);
 
 // Cars passing along a straight lane.
-export function traffic(g, { x, z0, z1, dir = -1, n = 3, models = ['n_hatch', 'n_cab', 'n_saloon', 'n_hatch2', 'n_estate'], speed = N.trafficMps, alongX = false } = {}) {
+export function traffic(g, { x, z0, z1, dir = -1, n = 3, models = ['hatch2', 'cab', 'saloon', 'hatch', 'estate'], speed = N.trafficMps, alongX = false } = {}) {
   const len = Math.abs(z1 - z0), lo = Math.min(z0, z1), cars = [];
   for (let i = 0; i < n; i++) { const u = (i + g.rand() * 0.4) / n * len; const p = g.prop(models[i % models.length], alongX ? [lo + u, x] : [x, lo + u], { ry: alongX ? (dir > 0 ? PI / 2 : -PI / 2) : dir > 0 ? 0 : PI }); p.v = speed; cars.push({ p, u }); }
   const h = g.every(dt => { for (const c of cars) { c.u = (c.u + dir * speed * dt + len) % len; if (alongX) c.p.x = lo + c.u; else c.p.z = lo + c.u; } });
@@ -303,9 +305,9 @@ function lens(g) {
   });
   g.lensOn.sc = g.sc;
 }
-function framed(g, who, lay, { push = 0.06, dur = 10, dof = 0.5, k = 2.5, clear = 0.55, roll, blend, hide, alone = false } = {}) {
+function framed(g, who, lay, { push = 0.06, dur = 10, dof = 0.5, k = 2.5, clear = 0.55, roll, blend, hide, alone = false, handheld, rig, focus, pull, dead } = {}) {
   lens(g);
-  const C = { mode: 'shot', pos: [0, 0, 0], at: [0, 0, 0], to: [0, 0, 0], atTo: [0, 0, 0], fov: 40, dur, dof, roll, blend };
+  const C = { mode: 'shot', pos: [0, 0, 0], at: [0, 0, 0], to: [0, 0, 0], atTo: [0, 0, 0], fov: 40, dur, dof, roll, blend, handheld, rig, focus: focus ?? (who.length === 1 ? who[0] : undefined), pull, dead };
   C.lens = { who, k, clear, deep: alone ? 1.2 : 0, hide: hide && hide.map(h => g.who(h)?.id || h), lay: H => { const r = lay(H); for (let i = 0; i < 3; i++) { C.pos[i] = r.pos[i]; C.at[i] = C.atTo[i] = r.at[i]; C.to[i] = r.pos[i] + (r.at[i] - r.pos[i]) * push; } C.fov = C.fovTo = r.fov; } };
   C.lens.lay(who.map(guessHead));
   return C;
