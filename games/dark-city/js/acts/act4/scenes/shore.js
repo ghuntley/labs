@@ -24,7 +24,7 @@ const toysMid = (lift = 1) => g => { const c = [0, lift, 0, 0]; for (const id of
 // ---------------------------------------------------------------- lesson one
 const pier = (back, x = 0) => off('pierEnd', x, 0, -back, Math.PI);
 const byBall = before('toy0', 'start', 4.0, 0.5);
-const bySpire = before('spire', 'start', 7.5, 2.5);
+const bySpire = before('spire', 'start', 7.5, -2.5);
 // Beside the end of the cart, where nothing stands between them.
 const byCart = off('kid', -1.7, 0, 0.9), vendorAt = off('vendor', 1.7, 0, 0.9);
 // A companion stands ahead and to one side, clear of the camera behind.

@@ -16,12 +16,14 @@ export const shot = (pos, at, o = {}) => ({ pos, at, fov: 45, ap: 0.3, ...o });
 export const push = (pos, at, k = 0.15, o = {}) => ({ pos, at, to: pos.map((v, i) => lerp(v, at[i], k)), dur: 6, fov: 42, ap: 0.4, ...o });
 
 const who = (g, id) => (id === 'me' ? g.me : g.actors.get(id));
-// Where the head really is in poses the director only approximates: [up, forward] in metres for a 1.8 m figure.
+// Where the head really is in the poses staged here: [up, forward] in metres for a 1.8 m figure. Other poses follow Actor.face().
 const POSED = { float: [0.45, 0.1], floatTune: [0.52, 0.25], hover: [0.22, 0.15], cower: [0.25, 0.3], leanRail: [-0.22, 0.55], kneel: [0, 0.2], row: [0, -0.18], crouch: [-0.15, 0.3], tuneStrain: [-0.12, 0.2], sitSlump: [-0.2, 0.35] };
 export function headOf(a) {
-  const h = a.head(), p = a.pose || '', k = a.h / 1.8;
-  let up = 0, fw = 0;
+  const p = a.pose || '', k = a.h / 1.8;
+  let up, fw;
   if (/^lie/.test(p)) { up = -0.1; fw = -0.62; } else if (POSED[p]) [up, fw] = POSED[p];
+  else return a.face();
+  const h = a.head();
   h[0] += Math.sin(a.yaw) * fw * k; h[1] += up * k; h[2] += Math.cos(a.yaw) * fw * k;
   return h;
 }
@@ -159,7 +161,6 @@ function walkKey(k, v, fn) {
 //   set:   fields of the scene
 export function restage(scene, e) {
   let s = { ...scene, ...(e.set || {}) };
-  s.init = [settleNamesakes, ...[].concat(s.init || [])];
   if (e.say || e.swap) s = rewrite(s, c => {
     if (!isSay(c)) return undefined;
     const key = keyOf(c);
@@ -236,15 +237,6 @@ export const route = (id, pts, o = {}) => g => {
   return o.wait ? () => r.done || a.route !== r : null;
 };
 
-// An actor spawned at the mark that bears its own name would find itself instead. Put such people where they belong.
-export const settleNamesakes = g => {
-  for (const [id, sp] of Object.entries(g.scene.cast || {})) {
-    const at = Array.isArray(sp) && typeof sp[0] === 'string' ? sp[1] : sp && typeof sp === 'object' && !Array.isArray(sp) ? sp.at : sp;
-    const m = at === id && g.kit.marks[id], a = g.actors.get(id);
-    if (m && a && !m.b) { a.place(m.p, m.yaw); g.settle(a); }
-  }
-};
-
 // ---------------------------------------------------------------- on ground that others own
 // These lean only on marks and people, so that they hold up when a set is redressed.
 const ref = (g, r) => (typeof r === 'function' ? r(g) : g.pos(r));
@@ -257,6 +249,12 @@ export const before = (a, b, d = 1.5, side = 0) => g => { const p = ref(g, a), q
 // Nudges a point out of whatever may stand there.
 export const stand = (g, p) => { const q = [p[0], p[1], p[2]]; const f = g.world.floor(q[0], q[2], q[1], 0.6); if (f > -1e5 && Math.abs(f - q[1]) < 1.5) q[1] = f; g.world.collide(q, 0.3, 1.6, 0.45); return [q[0], q[1], q[2], p[3] ?? 0]; };
 export const put = (id, where, o) => g => g.exec({ place: [id, stand(g, where(g))], ...o });
+// Sits someone at the height of the mark itself, even where a set has given the seat a solid body to stand on.
+export const sitOn = (id, mark, p = 'sit') => g => {
+  const a = g.actor(id), m = g.where(mark); a.fixed = false; g.exec({ place: [id, mark], pose: p });
+  if (a.p[1] - m.p[1] > 0.2) { a.fixed = true; a.under = null; a.p[1] = m.p[1]; }
+};
+export const rise = (id, where, o) => g => { g.actor(id).fixed = false; return put(id, where, o)(g); };
 export const go2 = (id, where, o = {}) => g => g.exec({ move: [id, stand(g, where(g))], bg: true, ...o });
 export const appear = (id, where) => g => g.exec({ show: id, at: stand(g, where(g)) });
 export const fly2 = (id, where, dur = 1.5, o = {}) => g => g.exec({ glide: [id, where(g).slice(0, 3)], dur, ...o });

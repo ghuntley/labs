@@ -3,19 +3,26 @@ import { rng, clamp, lerp, smooth } from '../../core/util.js';
 import { model, part, THREE, G, TAU, PI, H, glow, many, noise2, light } from './build.js';
 import * as A from './arch.js';
 import { N, W, dial, collide } from './kit.js';
+import { morning, MORNING, EVENING } from './morning.js';
 
 const HW = 1.6, END = -92, EW = 3.6, EZ = -99, SEA = -3, WALLZ = 16;
-const WHITE = ['woodPainted', { color: 0xe8e4da, wear: 0.8 }], DECK = ['wood', { color: 0x9a7a5c, grime: 0.6 }], PILE = ['wood', { color: 0x5a4a3c, wet: 0.5 }];
+const WHITE = ['woodPainted', { color: 0xe8e4da, wear: 0.8 }], DECK = ['wood', { color: 0x8a6e56, grime: 0.6, wet: 0.35 }], PILE = ['wood', { color: 0x5a4a3c, wet: 0.5 }];
 const CONC = ['concrete', { color: 0x6e6a62, seam: [8, 5, 0.03], grime: 1.6, scale: 4 }];
 // Where the wall stands at x: it bows away on either side.
 const wallZ = x => WALLZ + (x * x) / 1400;
 
+// Low warm sun out over the water, ahead and to the right; clear air and a firm print.
+const DAY = { sun: [18, 140], sunCol: [1.0, 0.76, 0.52], sunI: 4.2, sky: 'none', skyTop: [0.07, 0.24, 1.35], skyHor: [0.36, 0.62, 0.95],
+  envI: 0.62, envTint: [0.9, 0.97, 1.1], amb: [0.05, 0.08, 0.13], gnd: [0.1, 0.09, 0.08],
+  fog: 0.0004, fogCol: [0.3, 0.5, 0.85], fogMax: 0.45, vol: 0.08, haze: 0.1, wet: 0, neglect: 0.3,
+  fill: [0.09, 0.075, 0.06], rim: [0.16, 0.1, 0.06], lamps: 1,
+  meter: 0, exp: 0.7, bloom: 0.1, sat: 1.12, con: 1.25, shadow: [0.92, 1.0, 1.1], mid: [1.02, 1.0, 0.98], high: [1.04, 1.0, 0.96], vig: 0.4 };
+const LATE = { ...DAY, sun: [7, 112], sunCol: [1.0, 0.55, 0.28], sunI: 3.0, envI: 0.35, fogCol: [0.7, 0.42, 0.26], fog: 0.001, fogMax: 0.6, amb: [0.06, 0.06, 0.08], gnd: [0.05, 0.04, 0.03],
+  tint: [1.06, 0.98, 0.92], high: [1.1, 1.0, 0.88], bloom: 0.2, fill: [0.02, 0.02, 0.02], rim: [0.1, 0.06, 0.03], skyTop: EVENING.top, skyHor: EVENING.hor };
+
 export default function pier(k) {
-  k.vary({ look: 'dawn', mats: ['woodPainted', 'wood', 'concrete', 'sand', 'rock', 'foliage'],
-    lookOpts: { sun: [24, 215], sunCol: [1.0, 0.86, 0.7], fog: 0.0007, fogMax: 0.6, wet: 0, fill: [0.1, 0.1, 0.1], neglect: 0.3 },
-    env: { ground: SEA, shadowRange: 30 } });
+  k.vary({ look: 'dawn', mats: ['woodPainted', 'wood', 'concrete', 'sand', 'rock', 'foliage'], lookOpts: DAY, env: { ground: SEA, shadowRange: 30 } });
   k.world.ground = null;
-  k.water('ocean', 0, SEA, 0, 3000, 3000, { shore: { dir: [0, 1], at: 2 }, surf: 0.7, agitation: 0.35 });
 
   k.floor(-HW, END, HW, 12, null); k.floor(-EW, EZ, EW, END, null);
   for (const s of [-1, 1]) { k.block(s * (HW + 0.1), 0, (END + 12) / 2, 0.2, 2, 12 - END); k.block(s * (EW + 0.1), 0, (END + EZ) / 2, 0.2, 2, END - EZ); k.block(s * (HW + EW) / 2, 0, END + 0.1, EW - HW, 2, 0.2); }
@@ -135,8 +142,10 @@ function shore(m) {
     m.grid(['rock', { color: 0x6a7a80, scale: 10 }], 24, 12, (u, v) => { const a = u * TAU, q = 1 - v; const x = cx + Math.cos(a) * R * q, z = cz + Math.sin(a) * R * 0.5 * q; return [x, SEA - 10 + (1 - q * q) * h * (0.5 + n.fbm(x * 0.004, z * 0.004)), z]; }, { flip: true, su: 500, sv: 200 });
 }
 
-function life(m, c) {
+async function life(m, c) {
   const r = rng(21);
+  const box = (hw, z0, z1) => `(1.0 - smoothstep(${(hw - 0.3).toFixed(2)}, ${(hw + 0.3).toFixed(2)}, abs(p.x))) * smoothstep(${(z0 - 0.3).toFixed(2)}, ${(z0 + 0.3).toFixed(2)}, p.y) * (1.0 - smoothstep(${(z1 - 0.3).toFixed(2)}, ${(z1 + 0.3).toFixed(2)}, p.y))`;
+  const air = await morning(c, { level: SEA, sun: DAY.sun, shore: WALLZ - 14, bow: 1400, deck: `return max(${box(HW, END, 20)}, ${box(EW, EZ, END)});` });
   // gulls
   const n = m.n_(10, 0.4);
   const wing = new THREE.BufferGeometry(); wing.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.15, 0.45, 0.08, 0.12, 0.9, -0.02, -0.1, 0, 0, -0.15, 0.45, 0.08, -0.12], 3)); wing.setIndex([0, 1, 4, 0, 4, 3, 1, 2, 4]); wing.computeVertexNormals();
@@ -146,10 +155,11 @@ function life(m, c) {
   // sails far out
   const boats = [[160, -420], [-90, -600], [320, -260]].map(([x, z], i) => part(m, p => { p.box(['woodPainted', 0xe8e4da], 2.4, 1.2, 8, 0, 0.3, 0); p.cyl('wood', 0.1, 11, 0, 0.5, 0.5); p.ext(['fabric', { color: 0xf4f0e6, side: 'double' }], [[0.4, 1.8], [0.4, 11], [-3.6, 1.8]], 0.05, 0, 0, 0, { ry: -H }); p.ext(['fabric', { color: 0xf4f0e6, side: 'double' }], [[0.8, 1.6], [0.8, 9], [3.8, 1.4]], 0.05, 0, 0, 0, { ry: -H }); }, x, SEA, z));
   boats.forEach((b, i) => { b.rotation.y = 1 + i; b.userData.dynamic = true; });
-  // soft bounce off the water for faces
-  const fill = light(c, { pos: [0, 3, EZ + 4], color: 0xfff0e0, intensity: 0, range: 10, cast: false, haze: 0 });
+  // Warm light thrown back onto the faces from the landward side, where the sun cannot reach.
+  const fill = light(c, { type: 'spot', pos: [-2.5, 2.4, EZ + 4.5], target: [0, 1.5, EZ + 1], angle: 0.6, penumbra: 0.8, color: 0xffd4a8, intensity: 0, range: 9, cast: false, haze: 0, bounce: false, dynamic: true });
   const late = c.game.things.late; let was = false;
   return { update(dt, t) {
+    air.update(t);
     birds.forEach((b, i) => {
       const a = b.a + t * b.s, x = Math.cos(a) * b.R, z = b.cz + Math.sin(a) * b.R, y = b.y + Math.sin(t * 0.5 + b.ph) * 1.5;
       const yaw = Math.atan2(-Math.sin(a) * b.s, Math.cos(a) * b.s), fl = Math.sin(t * 0.7 + b.ph) > 0 ? Math.sin(t * 7 + b.ph) * 0.5 : 0.12;
@@ -157,9 +167,9 @@ function life(m, c) {
     });
     L.done(); R.done(); Bd.done();
     boats.forEach((b, i) => { b.position.x += dt * 1.2; b.rotation.z = Math.sin(t * 0.8 + i) * 0.05; });
-    const me = c.game.me; if (me) fill.set({ pos: [me.p[0] + 1.5, 2.6, me.p[2] + 2.5], intensity: me.p[2] < END + 5 ? 6 : 0 });
     // for the last image the sun sinks behind the pier
     const on = late.v > 0.5;
-    if (on !== was) { was = on; if (on) c.R.setLook('dawn', { ...c.kit.def.lookOpts, sun: [9, 112], sunCol: [1.0, 0.55, 0.28], sunI: 3.0, skyTint: [1.3, 0.85, 0.6], skyI: 0.8, envI: 0.5, fogCol: [0.9, 0.5, 0.3], fog: 0.0015, amb: [0.06, 0.06, 0.08], tint: [1.08, 0.98, 0.9], high: [1.12, 1.0, 0.86], bloom: 0.22, fill: [0.02, 0.02, 0.02] }, 0); }
+    const me = c.game.me; fill.set({ intensity: !on && me && me.p[2] < END + 5 ? 22 : 0 });
+    if (on !== was) { was = on; c.R.setLook('dawn', on ? LATE : DAY, 0); air.set(on ? EVENING : MORNING, (on ? LATE : DAY).sun); }
   } };
 }
