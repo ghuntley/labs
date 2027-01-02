@@ -1,17 +1,17 @@
 // Terrain, vegetation and water.
 import * as THREE from './three.js';
-import { CARDS } from './cards.js';
+import { species, BIG } from './land/flora.js';
+import { budget } from './land/budget.js';
 import { loadImage } from './assets.js';
 import { U, imageTex, leafMat, terrainMat, surf, quality, track, noise, patch } from './materials.js';
-import { rng, smooth, clamp } from '../../core/util.js';
-import { FAR, surface } from './relief.js';
+import { rng, clamp } from '../../core/util.js';
+import { FAR } from './relief.js';
 import { light, sssK, glf } from './lighting.js';
-import { T as TUNE, FEEL } from '../../core/tuning.js';
 
 let atlas, leaves;
 export function loadFoliage() {
   const q = quality();
-  return track(Promise.all([loadImage('foliage.webp', q.lite ? 512 : q.tex <= 256 ? 1024 : 0), loadImage('foliage_n.webp', q.lite ? 256 : q.tex <= 256 ? 512 : 0)]).then(([img, nrm]) => {
+  return track(Promise.all([loadImage('foliage.webp', q.lite ? 1024 : 0), loadImage('foliage_n.webp', q.lite ? 256 : q.tex <= 256 ? 512 : 0)]).then(([img, nrm]) => {
     if (atlas?.image === img && atlas.userData.k === q) return;
     atlas = imageTex(img, { repeat: false }); atlas.userData.k = q; leaves = leafMat(atlas, { sway: 0.12, nrm: imageTex(nrm, { srgb: false, repeat: false }) });
   }));
@@ -40,172 +40,95 @@ export function terrain({ size = 400, seg = 128, height, splat = () => [0, 0], l
   return m;
 }
 
-// ---------------------------------------------------------------- vegetation geometry
-class Geo {
-  constructor() { this.p = []; this.n = []; this.uv = []; this.c = []; this.s = []; this.i = []; this.r = []; }
-  get count() { return this.p.length / 3; }
-  v(p, n, u, w, c, s) { this.p.push(p.x, p.y, p.z); this.n.push(n.x, n.y, n.z); this.uv.push(u, w); this.c.push(c[0], c[1], c[2]); this.s.push(s); this.r.push(this.rad || 0); return this.count - 1; }
-  // a bent strip from base along dir; `up` is the card normal; bend droops the tip
-  strip(card, base, dir, side, len, wid, { seg = 1, bend = 0, col = [1, 1, 1], centre = null, sway = 1, fold = 0, dark = 0.6 } = {}) {
-    const [u0, v0, u1, v1] = CARDS[card], nrm = new THREE.Vector3().crossVectors(side, dir).normalize(), o = this.count;
-    const cols = fold ? 3 : 2;
-    for (let j = 0; j <= seg; j++) {
-      const t = j / seg, c = base.clone().addScaledVector(dir, len * t); c.y -= bend * len * t * t;
-      for (let i = 0; i < cols; i++) {
-        const f = i / (cols - 1), p = c.clone().addScaledVector(side, (f - 0.5) * wid);
-        if (fold) p.addScaledVector(nrm, -Math.abs(f - 0.5) * fold * wid);
-        const n = centre ? p.clone().sub(centre).normalize().lerp(nrm, 0.25).normalize() : nrm.clone().lerp(new THREE.Vector3(0, 1, 0), 0.4).normalize();
-        const k = dark + (1 - dark) * t;
-        this.v(p, n, u0 + (u1 - u0) * f, v1 + (v0 - v1) * t, [col[0] * k, col[1] * k, col[2] * k], sway * t);
-      }
-    }
-    for (let j = 0; j < seg; j++) for (let i = 0; i < cols - 1; i++) { const a = o + j * cols + i; this.i.push(a, a + 1, a + cols, a + 1, a + cols + 1, a + cols); }
-  }
-  tube(pts, r0, r1, sides = 6, col = [1, 1, 1], flare = 0) {
-    const o = this.count; let len = 0;
-    for (let j = 0; j < pts.length; j++) {
-      const t = j / (pts.length - 1), d = pts[Math.min(j + 1, pts.length - 1)].clone().sub(pts[Math.max(j - 1, 0)]).normalize();
-      const a = new THREE.Vector3(1, 0, 0); if (Math.abs(d.x) > 0.9) a.set(0, 0, 1); a.cross(d).normalize(); const b = d.clone().cross(a);
-      if (j) len += pts[j].distanceTo(pts[j - 1]);
-      for (let i = 0; i <= sides; i++) {
-        const an = i / sides * Math.PI * 2, n = a.clone().multiplyScalar(Math.cos(an)).addScaledVector(b, Math.sin(an));
-        const r = (r0 + (r1 - r0) * t) * (1 + flare * Math.max(0, 1 - t * 6) * (0.5 + 0.5 * Math.cos(an * 5)));
-        const k = 0.6 + 0.4 * Math.min(1, t * 3); this.rad = sides >= 6 ? r : 0;
-        this.v(pts[j].clone().addScaledVector(n, r), n, i / sides * Math.max(1, Math.round(r0 * 4)), -len / 2, [col[0] * k, col[1] * k, col[2] * k], 0);
-      }
-    }
-    for (let j = 0; j < pts.length - 1; j++) for (let i = 0; i < sides; i++) { const a = o + j * (sides + 1) + i; this.i.push(a, a + 1, a + sides + 1, a + 1, a + sides + 2, a + sides + 1); }
-  }
-  build(bark) {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
-    if (bark) {
-      const n = this.count, E = new Float32Array(n * 4).fill(FAR), S = new Float32Array(n * 4), D = FEEL.relief ? surface(bark).depth * 2 * TUNE.reliefScale : 0;
-      for (let i = 0; i < n; i++) { const r = this.r[i]; S.set(r ? [Math.min(D, r * 0.16), 1 / r, this.p[i * 3 + 1], 0] : [0, 0, this.p[i * 3 + 1], 0], i * 4); }
-      g.setAttribute('edge', new THREE.BufferAttribute(E, 4)); g.setAttribute('shell', new THREE.BufferAttribute(S, 4));
-    } else g.setAttribute('sway', new THREE.Float32BufferAttribute(this.s, 1));
-    g.setIndex(this.i); g.computeBoundingSphere(); return g;
-  }
-}
-const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const aspect = c => CARDS[c][4] || 1;
-function radial(a, up) { return V(Math.cos(a) * Math.cos(up), Math.sin(up), Math.sin(a) * Math.cos(up)); }
-const sideOf = d => { const s = V(0, 1, 0).cross(d); return s.lengthSq() < 1e-4 ? V(1, 0, 0) : s.normalize(); };
+// ---------------------------------------------------------------- vegetation
+const _M = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
+const barkMat = n => surf(n, { macro: 0.1, cut: true });
+export const foliageReady = () => !!leaves;
 
-function crown(L, r, c, R, n, card, size, col, squash = 0.75) {
-  for (let i = 0; i < n; i++) {
-    const d = V(r.range(-1, 1), r.range(-0.5, 1), r.range(-1, 1)).normalize();
-    const base = c.clone().add(V(d.x * R, d.y * R * squash, d.z * R).multiplyScalar(r.range(0.2, 0.75)));
-    const dir = d.clone().add(V(0, 0.4, 0)).normalize(), side = sideOf(dir).applyAxisAngle(dir, r.range(-1.2, 1.2));
-    const k = 0.55 + 0.5 * clamp(d.y * 0.5 + 0.5, 0, 1) * r.range(0.85, 1.1), s = size * r.range(0.8, 1.25);
-    L.strip(card, base, dir, side, s, s * aspect(card), { centre: c.clone().add(V(0, -R * 0.4, 0)), col: col.map(v => v * k), sway: 0.6 });
-  }
+// Which stand-in each plant gets: full detail near the play area, simpler beyond.
+function assign(kind, list, { variants = 3, tint, near = null, lod: force } = {}) {
+  const B = budget(), r = rng(list.length + 5), out = [], tc = tint ? new THREE.Color(tint) : null;
+  variants = kind === 'grass' || kind === 'farpine' || kind === 'farpalm' ? 1 : Math.min(variants, kind.startsWith('far') ? 3 : B.variants);
+  list.forEach((t, i) => {
+    let lod = force ?? t.lod;
+    if (lod === undefined) {
+      const d = near ? near(t.x, t.z) : 0;
+      lod = !BIG.has(kind) ? B.lod : d < B.nearM ? B.lod : d < B.nearM + 45 ? Math.max(0, B.lod - 1) : 0;
+    }
+    const k = r.range(0.82, 1.1), c = [k * r.range(0.92, 1.08), k, k * r.range(0.88, 1.05)];
+    if (tc) { c[0] *= tc.r; c[1] *= tc.g; c[2] *= tc.b; }
+    if (t.c) for (let j = 0; j < 3; j++) c[j] *= t.c[j];
+    out.push({ t, S: species(kind, i % variants, lod), c, lod });
+  });
+  return out;
 }
+const place = t => { const s = t.s || 1; return _M.compose(_p.set(t.x, t.y || 0, t.z), _q.setFromAxisAngle(_up, t.ry ?? (t.x * 12.9 + t.z * 7.1)), _s.set(s, s * (t.sy || 1), s)); };
 
-const SPECIES = {
-  palm(r, T, L) {
-    const h = r.range(7, 11), lean = r.range(0.5, 2.5), pts = [];
-    for (let i = 0; i <= 8; i++) { const t = i / 8; pts.push(V(lean * t * t, h * t, 0)); }
-    T.tube(pts, 0.26, 0.15, 10, [1, 1, 1], 0.5);
-    const top = pts[8];
-    for (let i = 0; i < 14; i++) {
-      const a = i * 2.4, up = i < 4 ? r.range(0.8, 1.2) : r.range(0.1, 0.8), d = radial(a, up), len = r.range(3.6, 4.6);
-      L.strip('frond', top, d, sideOf(d), len, len * 0.42, { seg: 5, bend: 0.75, fold: 0.35, col: [r.range(0.8, 1.05), 1, 0.8], sway: 1.4 });
-    }
-    return 'palm';
-  },
-  jungle(r, T, L) {
-    const h = r.range(12, 18);
-    T.tube([V(0, -0.5, 0), V(0, 0.6, 0), V(0, 2, 0), V(0.15, h * 0.3, 0), V(0.3, h * 0.5, 0), V(0, h * 0.8, 0.2)], 0.55, 0.25, 12, [1.3, 1.25, 1.15], 2.2);
-    for (let i = 0; i < 5; i++) { const a = i * 1.2566 + 0.3; T.tube([V(Math.cos(a) * 0.3, 1.8, Math.sin(a) * 0.3), V(Math.cos(a) * 0.9, 0.5, Math.sin(a) * 0.9), V(Math.cos(a) * 1.7, -0.3, Math.sin(a) * 1.7)], 0.22, 0.1, 5, [1.2, 1.15, 1.05]); }
-    const c = V(0, h * 0.85, 0);
-    for (let i = 0; i < 6; i++) {
-      const a = i * 1.05 + r(), e = c.clone().add(V(Math.cos(a) * 4, r.range(-1, 2.5), Math.sin(a) * 4));
-      T.tube([V(0, h * 0.65, 0), e.clone().lerp(V(0, h * 0.7, 0), 0.5), e], 0.25, 0.08, 5, [1.2, 1.2, 1.1]);
-      crown(L, r, e, 3.6, 12, i % 2 ? 'leaf' : 'leaf2', 3.6, [0.85, 1, 0.8], 0.5);
-      if (i % 2) L.strip('vine', e.clone().add(V(0, -6, 0)), V(0, 1, 0), sideOf(radial(a, 0)), 6, 3, { sway: 0.3, dark: 1 });
-    }
-    crown(L, r, c.clone().add(V(0, 2, 0)), 4, 14, 'leaf2', 4, [0.9, 1, 0.8], 0.5);
-    return 'bark';
-  },
-  broad(r, T, L, card = 'leaf2', col = [0.95, 1, 0.85]) {
-    const h = r.range(6, 9);
-    T.tube([V(0, -0.3, 0), V(0, 0.5, 0), V(0, h * 0.3, 0), V(0.2, h * 0.6, 0)], 0.32, 0.14, 10, [1, 1, 1], 0.6);
-    for (let i = 0; i < 5; i++) {
-      const a = i * 1.26 + r(), e = V(Math.cos(a) * 2.2, h * r.range(0.6, 0.85), Math.sin(a) * 2.2);
-      T.tube([V(0.1, h * 0.4, 0), e], 0.14, 0.05, 5); crown(L, r, e, 2.2, 10, card, 2.4, col);
-    }
-    crown(L, r, V(0, h * 0.9, 0), 2.2, 12, card, 2.5, col);
-    return 'bark';
-  },
-  autumn(r, T, L) { return SPECIES.broad(r, T, L, 'autumn', [1, 0.95, 0.9]); },
-  olive(r, T, L) {
-    T.tube([V(0, -0.2, 0), V(0.2, 1, 0.1), V(-0.1, 2, 0)], 0.35, 0.22, 7, [1.3, 1.3, 1.2], 0.5);
-    for (let i = 0; i < 4; i++) { const a = i * 1.6, e = V(Math.cos(a) * 1.6, 3.2 + r(), Math.sin(a) * 1.6); T.tube([V(-0.1, 1.8, 0), e], 0.16, 0.06, 5, [1.3, 1.3, 1.2]); crown(L, r, e, 1.6, 9, 'leaf2', 1.7, [1.0, 1.05, 1.0]); }
-    return 'bark';
-  },
-  pine(r, T, L, snow = 0) {
-    const h = r.range(10, 15); T.tube([V(0, -0.3, 0), V(0, 0.6, 0), V(0, h * 0.4, 0), V(0, h, 0)], 0.3, 0.04, 9, [1, 1, 1], 0.4);
-    const tiers = 11;
-    for (let k = 0; k < tiers; k++) {
-      const t = k / tiers, y = h * (0.3 + 0.68 * t), len = (1 - t) * 2.7 + 0.6, n = t > 0.7 ? 5 : 7;
-      for (let i = 0; i < n; i++) {
-        const a = i / n * 6.283 + k * 0.7 + r() * 0.4, d = radial(a, -0.25 + t * 0.5);
-        const col = snow ? [1.3, 1.5, 1.9] : [0.8, 0.95, 0.9];
-        L.strip('bough', V(0, y, 0), d, sideOf(d).applyAxisAngle(d, r.range(-0.5, 0.5)), len, len * 0.9, { seg: 2, bend: 0.15, col, centre: V(0, y - 1.5, 0), sway: 0.4, dark: 0.45 });
-        if (snow && i % 2 === 0) L.strip('bough', V(0, y + 0.12, 0), d, sideOf(d), len * 0.8, len * 0.6, { seg: 2, bend: 0.15, col: [3.5, 2.6, 5], centre: V(0, y - 3, 0), sway: 0.4, dark: 0.7 });
-      }
-    }
-    return 'bark';
-  },
-  snowpine(r, T, L) { return SPECIES.pine(r, T, L, 1); },
-  bush(r, T, L) { crown(L, r, V(0, 0.6, 0), 0.9, 16, 'leaf2', 1.15, [0.8, 0.95, 0.75]); },
-  under(r, T, L) { // mid-storey jungle tree
-    const h = r.range(4, 7); T.tube([V(0, -0.3, 0), V(0.2, h * 0.5, 0), V(0, h, 0.1)], 0.16, 0.06, 6, [1.2, 1.2, 1.1]);
-    for (let i = 0; i < 4; i++) { const a = i * 1.7 + r(), e = V(Math.cos(a) * 1.5, h * r.range(0.65, 1), Math.sin(a) * 1.5); T.tube([V(0.1, h * 0.55, 0), e], 0.07, 0.03, 4); crown(L, r, e, 1.6, 9, i % 2 ? 'leaf' : 'leaf2', 1.9, [0.8, 1, 0.75], 0.6); }
-    return 'bark';
-  },
-  banana(r, T, L) {
-    T.tube([V(0, 0, 0), V(0, 1.6, 0)], 0.14, 0.1, 6, [1.2, 1.6, 0.8]);
-    for (let i = 0; i < 8; i++) { const d = radial(i * 2.4, r.range(0.6, 1.2)); L.strip('banana', V(0, 1.3 + i * 0.06, 0), d, sideOf(d), 2.4, 0.9, { seg: 4, bend: 0.6, fold: 0.2, sway: 1 }); }
-    return 'bark';
-  },
-  fern(r, T, L) { for (let i = 0; i < 9; i++) { const d = radial(i * 0.7 + r(), r.range(0.5, 1.1)); L.strip('fern', V(0, 0, 0), d, sideOf(d), r.range(0.9, 1.4), 0.55, { seg: 3, bend: 0.6, sway: 0.5 }); } },
-  grass(r, T, L) { for (let i = 0; i < 3; i++) { const s = radial(i * 1.05, 0); L.strip('grass', V(0, -0.05, 0), V(0, 1, 0), s, 0.45, 1.1, { sway: 0.8, dark: 0.55, col: [0.85, 1, 0.75], centre: V(0, -2, 0) }); } },
-  far(r, T, L, card = 'tree_far', h = 16) { for (let i = 0; i < 3; i++) L.strip(card, V(0, -0.3, 0), V(0, 1, 0), radial(i * 1.047, 0), h, h * aspect(card), { sway: 0, dark: 0.7, centre: V(0, h * 0.3, 0) }); },
-  farpine(r, T, L) { SPECIES.far(r, T, L, 'pine_far', 16); },
-  farpalm(r, T, L) { SPECIES.far(r, T, L, 'palm_far', 12); },
-};
-const speciesCache = new Map();
-function species(kind, v) {
-  const k = kind + v;
-  if (!speciesCache.has(k)) {
-    const T = new Geo(), L = new Geo(), bark = SPECIES[kind](rng(v * 977 + kind.length * 31 + kind.charCodeAt(0)), T, L);
-    speciesCache.set(k, { trunk: T.count ? T.build(bark) : null, leaf: L.build(), bark });
-  }
-  return speciesCache.get(k);
-}
-
-// list of {x,y,z,s,ry}
-export function grove(kind, list, { shadow = true, variants = 3, tint } = {}) {
+// list of {x,y,z,s,ry}. o.near(x,z) gives the distance from where players walk.
+export function grove(kind, list, o = {}) {
   const root = new THREE.Group(); if (!list.length || !leaves) return root;
-  if (kind.startsWith('far') || kind === 'grass') variants = 1;
-  const M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = V(0, 1, 0), r = rng(list.length + 5), c = new THREE.Color();
-  for (let v = 0; v < variants; v++) {
-    const sub = list.filter((_, i) => i % variants === v); if (!sub.length) continue;
-    const S = species(kind, v);
-    for (const [g, m, isLeaf] of [[S.trunk, S.trunk && surf(S.bark, { macro: 0.1, cut: true }), false], [S.leaf, leaves, true]]) {
-      if (!g) continue;
-      const im = new THREE.InstancedMesh(g, m, sub.length);
-      sub.forEach((t, i) => {
-        const s = t.s || 1; im.setMatrixAt(i, M.compose(V(t.x, t.y || 0, t.z), q.setFromAxisAngle(up, t.ry ?? (t.x * 12.9 + t.z * 7.1)), V(s, s * (t.sy || 1), s)));
-        if (isLeaf) { const k = r.range(0.8, 1.1); c.setRGB(k * r.range(0.9, 1.1), k, k * r.range(0.85, 1.05)); if (tint) c.multiply(new THREE.Color(tint)); im.setColorAt(i, c); }
-      });
-      im.castShadow = shadow; im.receiveShadow = true; im.userData.shared = true; im.computeBoundingSphere(); root.add(im);
-    }
+  const { shadow = true } = o;
+  root.userData.grove = { kind, list, o };
+  if (deferring) return root;
+  const groups = new Map();
+  for (const a of assign(kind, list, o)) { if (!groups.has(a.S)) groups.set(a.S, []); groups.get(a.S).push(a); }
+  const c = new THREE.Color();
+  for (const [S, sub] of groups) for (const [g, m, isLeaf] of [[S.trunk, S.trunk && barkMat(S.bark), false], [S.leaf, leaves, true]]) {
+    if (!g) continue;
+    const im = new THREE.InstancedMesh(g, m, sub.length);
+    sub.forEach((a, i) => { im.setMatrixAt(i, place(a.t)); if (isLeaf) im.setColorAt(i, c.setRGB(...a.c)); });
+    im.castShadow = shadow; im.receiveShadow = true; im.userData.shared = true; im.computeBoundingSphere(); root.add(im);
   }
   return root;
+}
+let deferring = false;
+// While a set is built its groves wait, to be merged into a few meshes afterwards.
+export function deferGroves(on) { deferring = on; }
+
+// Bakes every waiting grove under `root` into one mesh per material and quarter of the map.
+export function mergeGroves(root, near) {
+  const found = []; root.traverse(o => { if (o.userData.grove && !o.children.length) found.push(o); });
+  if (!found.length) return;
+  const bins = new Map();
+  for (const o of found) {
+    const { kind, list, o: opt } = o.userData.grove; o.removeFromParent();
+    for (const a of assign(kind, list, { near, ...opt })) {
+      const far = kind.startsWith('far') || near(a.t.x, a.t.z) > 70, cell = far ? 'f' + ((a.t.x > 0) + 2 * (a.t.z > 0)) : 'n' + ((a.t.x > 0) + 2 * (a.t.z > 0));
+      const sh = (opt.shadow ?? true) && !far;
+      for (const leaf of [false, true]) {
+        const g = leaf ? a.S.leaf : a.S.trunk; if (!g || !g.index.count) continue;
+        const key = (leaf ? 'leaf' : a.S.bark) + cell + sh;
+        if (!bins.has(key)) bins.set(key, { leaf, sh, mat: leaf ? leaves : barkMat(a.S.bark), items: [], nv: 0, ni: 0 });
+        const b = bins.get(key); b.items.push([g, a]); b.nv += g.attributes.position.count; b.ni += g.index.count;
+      }
+    }
+  }
+  for (const b of bins.values()) {
+    const P = new Float32Array(b.nv * 3), N = new Float32Array(b.nv * 3), T = new Float32Array(b.nv * 2), C = new Float32Array(b.nv * 3), I = new Uint32Array(b.ni);
+    const W = b.leaf ? new Float32Array(b.nv) : new Float32Array(b.nv * 4), E = b.leaf ? null : new Float32Array(b.nv * 4).fill(FAR);
+    let vo = 0, io = 0;
+    for (const [g, a] of b.items) {
+      const e = place(a.t).elements, A = g.attributes, p = A.position.array, n = A.normal.array, c = A.color.array, nv = A.position.count, s = a.t.s || 1, sy = s * (a.t.sy || 1);
+      const cr = b.leaf ? a.c[0] : 1, cg = b.leaf ? a.c[1] : 1, cb = b.leaf ? a.c[2] : 1;
+      for (let i = 0; i < nv; i++) {
+        const j = i * 3, k = (vo + i) * 3, x = p[j], y = p[j + 1], z = p[j + 2];
+        P[k] = e[0] * x + e[8] * z + e[12]; P[k + 1] = e[5] * y + e[13]; P[k + 2] = e[2] * x + e[10] * z + e[14];
+        const nx = n[j], ny = n[j + 1] / sy, nz = n[j + 2], X = (e[0] * nx + e[8] * nz) / s / s, Z = (e[2] * nx + e[10] * nz) / s / s, l = 1 / (Math.hypot(X, ny, Z) || 1);
+        N[k] = X * l; N[k + 1] = ny * l; N[k + 2] = Z * l;
+        C[k] = c[j] * cr; C[k + 1] = c[j + 1] * cg; C[k + 2] = c[j + 2] * cb;
+      }
+      T.set(A.uv.array, vo * 2);
+      if (b.leaf) W.set(A.sway.array, vo);
+      else { const S = A.shell.array; for (let i = 0; i < nv * 4; i += 4) { const k = vo * 4 + i; W[k] = S[i] * s; W[k + 1] = S[i + 1] / s; W[k + 2] = S[i + 2] * s; } }
+      const ix = g.index.array; for (let i = 0; i < ix.length; i++) I[io + i] = ix[i] + vo;
+      vo += nv; io += ix.length;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.BufferAttribute(T, 2)); g.setAttribute('color', new THREE.BufferAttribute(C, 3));
+    if (b.leaf) g.setAttribute('sway', new THREE.BufferAttribute(W, 1)); else { g.setAttribute('edge', new THREE.BufferAttribute(E, 4)); g.setAttribute('shell', new THREE.BufferAttribute(W, 4)); }
+    g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeBoundingSphere();
+    const m = new THREE.Mesh(g, b.mat); m.castShadow = b.sh; m.receiveShadow = true; m.matrixAutoUpdate = false; m.name = 'flora'; root.add(m);
+  }
 }
 export const density = n => Math.max(1, Math.round(n * quality().foliage));
 

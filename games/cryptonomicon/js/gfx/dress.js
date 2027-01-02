@@ -9,6 +9,7 @@ import { loadImage } from './assets.js';
 import { inside } from '../../core/nav.js';
 import { rng, hash, clamp } from '../../core/util.js';
 import { T, FEEL } from '../../core/tuning.js';
+import { adopt } from './rooms/surfaces.js';
 
 // ---------------------------------------------------------------- decals
 export const DECAL = { crack: 0, crack2: 1, grime: 2, oil: 3, leak: 4, rust: 5, tide: 6, moss: 7, peel: 8, soot: 9, scuff: 10, leaves: 11, manhole: 12, grate: 13, poster: 14, hazard: 15 };
@@ -320,6 +321,7 @@ export function dress(S) {
     const nW = walls.length && th.wd.length ? Math.round(clamp(wallLen / 5, 2, 40) * th.d * Math.max(0.5, dens)) : 0;
     for (let i = 0; i < nW; i++) {
       const w = pickWall(), kind = r.pick(th.wd), size = r.range(1, 2.4), t = along(w, size / 2 + 0.1); if (t === null) continue;
+      if (w.s.P.S?.room && ['damask', 'floral', 'silk', 'stripe', 'panels', 'ceiling', 'coffer'].includes(w.s.P.S.room)) continue;
       const hard = ['brick', 'stone', 'fort', 'planks', 'floor', 'marble', 'tiles', 'rust', 'iron', 'paint'].includes(w.kind);
       if (kind === 'peel' && hard) continue;
       if ((kind === 'crack' || kind === 'crack2') && ['planks', 'floor', 'rust', 'iron', 'paint', 'marble'].includes(w.kind)) continue;
@@ -362,7 +364,7 @@ export function dress(S) {
 
   // ---- clutter
   if (FEEL.clutter && th.n > 0 && !S.flooded) {
-    const b = new Batch({ ground: land ? S.height : null, age: S.indoor ? 0.4 : 0.9 }), placed = [];
+    const b = adopt(new Batch({ ground: land ? S.height : null, age: S.indoor ? 0.4 : 0.9 })), placed = [];
     const modern = S.era === 90;
     const swap = k => (modern ? { inkwell: 'floppy', candle: 'cup', ashtray: 'can', sacks: S.indoor ? 'carton' : 'sacks', cards: 'floppy' }[k] || k : k);
     const put = (k, x, y, z, ry) => {

@@ -10,16 +10,20 @@ import { loadFigure, release } from './cast/body.js';
 import { castMaterials, MAXM } from './cast/shade.js';
 import { Face, loadLips, performance } from './cast/face.js';
 import { STAGE, keyLight } from './cast/light.js';
+import { driveEyes } from './cast/eyes.js';
+import { groom } from './cast/hair.js';
+import { gaits, pickGait } from './cast/gait.js';
+import { Acting, ACT, loadActs } from './cast/acting.js';
 
 const A = { clips: null };
 let NB = 26, PAR = [], B = {}, UPPER;
 
 export function loadClips() {
-  return A.job ||= loadPack('anim.bin').then(pk => {
+  return A.job ||= Promise.all([loadPack('anim.bin'), loadActs()]).then(([pk]) => {
     const { bones, par, clips } = pk.meta;
     NB = bones.length; PAR = par; B = Object.fromEntries(bones.map((b, i) => [b, i]));
     A.q = Float32Array.from(pk.i16(pk.meta.q), v => v / 32767); A.h = Float32Array.from(pk.i16(pk.meta.h), v => v / 32767 * 4);
-    A.clips = clips;
+    A.clips = { ...ACT.clips, ...clips };
     UPPER = Float32Array.from(bones, b => (/^(th|sh|ft|toe|hips)/.test(b) ? 0 : b === 'spine' ? 0.5 : 1));
     T1 = pose(); T2 = pose();
   }).catch(e => { A.job = null; throw e; });
@@ -36,7 +40,7 @@ let T1, T2;
 const copy = (d, s) => { d.q.set(s.q); d.h.set(s.h); return d; };
 function sample(c, t, out) {
   const u = c.l ? ((t / c.d) % 1 + 1) % 1 : clamp(t / c.d, 0, 1), x = u * (c.n - 1), i = Math.min(c.n - 2, x | 0), f = x - i;
-  const Q = A.q, H = A.h, a = (c.o + i) * NB * 4, b = a + NB * 4;
+  const Q = c.Q || A.q, H = c.H || A.h, a = (c.o + i) * NB * 4, b = a + NB * 4;
   for (let k = 0; k < NB * 4; k++) out.q[k] = Q[a + k] + (Q[b + k] - Q[a + k]) * f;
   const ha = (c.o + i) * 3; for (let k = 0; k < 3; k++) out.h[k] = H[ha + k] + (H[ha + 3 + k] - H[ha + k]) * f;
   return out;
@@ -52,12 +56,20 @@ function blend(d, s, w, mask) {
   if (!mask) for (let k = 0; k < 3; k++) d.h[k] += (s.h[k] - d.h[k]) * w;
   return d;
 }
+// Heading and dip of the head in a pose, relative to the way the actor faces.
+function headAim(P) {
+  _q.set(P.q[0], P.q[1], P.q[2], P.q[3]);
+  for (let i = 1; i <= 5; i++) _q.multiply(_q2.set(P.q[i * 4], P.q[i * 4 + 1], P.q[i * 4 + 2], P.q[i * 4 + 3]));
+  return _d.set(0, 0, 1).applyQuaternion(_q);
+}
 // turn a bone about an axis of its parent's frame
 function rot(P, bone, ax, ay, az, ang) {
   if (!ang) return;
   const s = Math.sin(ang / 2), q = P.q, o = B[bone] * 4, x = ax * s, y = ay * s, z = az * s, w = Math.cos(ang / 2), bx = q[o], by = q[o + 1], bz = q[o + 2], bw = q[o + 3];
   q[o] = w * bx + x * bw + y * bz - z * by; q[o + 1] = w * by - x * bz + y * bw + z * bx; q[o + 2] = w * bz + x * by - y * bx + z * bw; q[o + 3] = w * bw - x * bx - y * by - z * bz;
 }
+
+const KIT = { sample, blend, copy };
 
 // Held items. Guns follow the right hand but keep pointing where the actor faces;
 // other items hang in the hand's bind frame (arm along -x, palm down).
@@ -68,7 +80,7 @@ const GRIP = {
 };
 const _h = new THREE.Vector3();
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
-const _s = V(), _e = V(), _w = V(), _d = V(), _p = V(), _a = V(), _b = V(), _t = V(), _u = V(), _g = V(), _q = Q(), _q2 = Q(), _q3 = Q(), _m = new THREE.Matrix4();
+const _s = V(), _e = V(), _w = V(), _d = V(), _p = V(), _a = V(), _b = V(), _t = V(), _u = V(), _g = V(), _q = Q(), _q2 = Q(), _q3 = Q(), _fq = Q(), _m = new THREE.Matrix4();
 
 // Turn `bone` so that the direction from it to `child` points along `dir` (world space).
 function aimBone(bone, child, dir, k) {
@@ -96,7 +108,7 @@ export class Actor {
     this.fade = 1; this.fadeT = 0.2; this.key = ''; this.move = 0; this.lookA = 0; this.lookT = 0; this.flinch = 0; this.flash = 0; this.aim = 0; this.ready = false;
     this.lookA = 0; this.lookT = 0; this.lookP = 0; this.lookPT = 0; this.line = null; this.heard = null; this.chatter = false; this.sway = new THREE.Vector3();
     const q = quality();
-    this.loaded = track(loadClips().then(() => loadFigure(look.body, look.head, { fine: !!q.fine && !look.extra, crop: !!look.hat })).then(def => this.attach(def)).catch(e => { this.lost = true; throw e; }));
+    this.loaded = track(loadClips().then(() => loadFigure(look.body, look.head, { fine: look.extra ? 0 : q.fine ? 2 : q.detail > 1 ? 1 : 0, crop: !!look.hat, groom: !look.extra })).then(def => this.attach(def)).catch(e => { this.lost = true; throw e; }));
   }
   attach(def) {
     if (this.dead) { release(def); return; }
@@ -113,12 +125,14 @@ export class Actor {
     // a broad build should not broaden the head as much
     const hk = 1 / Math.sqrt(w); this.bones[B.head].scale.set(hk, 1, hk);
     this.cur = pose(); this.from = pose(); this.tgt = pose();
+    if (this.acts && ACT.clips) { this.act = new Acting(this, KIT); this.act.sit(this.perch?.pose); }
     if (this.look.hat && !def.head.m.cap) {
       const K = def.skull, h = model(this.look.hat), i = B.head * 3, depth = K.z1 - K.z0;
       h.position.set(0, def.eye[1] + 0.035 - J[i + 1], (K.z0 + K.z1) / 2 - J[i + 2]);
       h.scale.set(clamp(K.hw / 0.085, 0.9, 1.15), clamp((K.top - def.eye[1] - 0.035) / 0.09, 0.9, 1.2), clamp(depth / 0.2, 0.9, 1.2));
       this.bones[B.head].add(h); this.hat = h;
     }
+    this.hair = groom(def, u, this.look, MAXM); if (this.hair) this.bones[B.head].add(this.hair);
     if (this.look.hold) this.hold(this.look.hold);
     if (this.rim) this.setRim(...this.rim);
     this.ready = true; this.update(0);
@@ -137,7 +151,7 @@ export class Actor {
   gaze(x, y, z) {
     if (x === null) { this.lookT = this.lookPT = 0; return; }
     const dx = x - this.x, dz = z - this.z; this.lookT = wrapAngle(Math.atan2(dx, dz) - this.yaw);
-    this.lookPT = clamp(Math.atan2(this.y + (this.def ? this.def.eye[1] : 1.62) * (this.look.h || 1) - y, Math.hypot(dx, dz)), -0.4, 0.4);
+    this.lookPT = clamp(Math.atan2(this.y + this.eyeH - y, Math.hypot(dx, dz)), -0.4, 0.4);
   }
   hold(name) {
     this.held = name;
@@ -161,6 +175,55 @@ export class Actor {
     if (!this.ready) return;
     if (on && !this.load) { this.load = model('goldbar'); this.load.scale.setScalar(1.5); this.load.rotation.y = Math.PI / 2; this.inner.add(this.load); }
     if (this.load) this.load.visible = !!on;
+  }
+  // Something small in the hands of a bystander: 'glass', 'board' or 'crate'.
+  carryProp(kind, o) { this.thing = { kind, o }; this.inner.add(o); }
+  holdProp() {
+    const { kind, o } = this.thing, b = this.bones, hip = b[0].position;
+    this.root.updateMatrixWorld(true);
+    const at = (n, v) => this.inner.worldToLocal(b[B[n]].getWorldPosition(v));
+    const hand = (side, sx, x, y, z, k = 1) => {
+      _t.set(x, y, z); this.inner.localToWorld(_t); _g.set(sx * 0.7, -0.6, -0.4).transformDirection(this.inner.matrixWorld);
+      reach(b[B['ua' + side]], b[B['fa' + side]], b[B['hand' + side]], _t, _g, k);
+    };
+    if (kind === 'crate') {
+      o.position.set(hip.x, hip.y - 0.02, hip.z + 0.34);
+      hand('L', 1, hip.x + 0.26, hip.y + 0.1, hip.z + 0.28); hand('R', -1, hip.x - 0.26, hip.y + 0.1, hip.z + 0.28);
+      return;
+    }
+    if (kind === 'glass') {
+      at('handR', _t); at('fingR', _u); o.position.lerpVectors(_t, _u, 0.8); o.position.x += 0.03; o.position.y += 0.02;
+      o.rotation.x = -clamp((o.position.y - hip.y - 0.4) * 4, 0, 0.9); return;
+    }
+    // a clipboard in the left hand, tilted up to the eyes, with the right hand writing on it
+    const x = hip.x + 0.03, y = hip.y + 0.27, z = hip.z + 0.34, w = Math.sin(this.t * 9) * 0.012, row = ((this.t * 0.4) % 1 - 0.5) * 0.08;
+    o.position.set(x, y, z); o.rotation.set(-0.75, 0, 0);
+    hand('L', 1, x + 0.1, y - 0.04, z - 0.06); hand('R', -1, x - 0.1 + row, y + 0.07 + w, z - 0.04 + w);
+  }
+  // Seated: feet stay on the floor and forearms rest on the table.
+  contact() {
+    const m = this.perch, b = this.bones, s = this.look.h || 1; if (m.pose === 'squat') return;
+    this.root.updateMatrixWorld(true);
+    const J = this.def.J, ankle = J[B.ftL * 3 + 1];
+    for (const [side, sx] of [['L', 1], ['R', -1]]) {
+      const th = b[B['th' + side]], sh = b[B['sh' + side]], ft = b[B['ft' + side]];
+      ft.getWorldPosition(_t); this.inner.worldToLocal(_t);
+      if (Math.abs(_t.y - ankle) > 0.01 && _t.y < ankle + 0.2) {
+        ft.getWorldQuaternion(_fq); _t.y = ankle; this.inner.localToWorld(_t);
+        _g.set(sx * 0.15, 0.6, 1).transformDirection(this.inner.matrixWorld);
+        reach(th, sh, ft, _t, _g, 1);
+        ft.parent.getWorldQuaternion(_q3).invert(); ft.quaternion.copy(_q3.multiply(_fq)); ft.updateMatrixWorld(true);
+      }
+      if (m.pose !== 'table') continue;
+      const ua = b[B['ua' + side]], fa = b[B['fa' + side]], hd = b[B['hand' + side]];
+      hd.getWorldPosition(_t); this.inner.worldToLocal(_t);
+      const top = (m.seat.table.h + 0.045) / s, edge = m.seat.gap / s, lift = _t.y - top;
+      // hands near the surface settle onto it; raised hands gesture freely
+      const k = 1 - smooth((lift - 0.1) / 0.16); if (k <= 0.01) continue;
+      _t.y = top; _t.z = clamp(_t.z, edge + 0.08 / s, edge + 0.22 / s);
+      this.inner.localToWorld(_t); _g.set(sx * 0.8, -0.5, -0.3).transformDirection(this.inner.matrixWorld);
+      reach(ua, fa, hd, _t, _g, k);
+    }
   }
   // Puts both hands on what is held with two hands. Targets are in model space.
   grip(dt) {
@@ -209,6 +272,21 @@ export class Actor {
       hand('L', hip.x + 0.17, y, z - 0.08); hand('R', hip.x - 0.17, y, z - 0.08);
     }
   }
+  // Give this person body language of their own.
+  perform(role) { this.acts = true; if (!this.act && this.ready && ACT.clips) this.act = new Acting(this, KIT); this.act?.set(role); return !!ACT.clips; }
+  // Take a place: { x, z, yaw, pose, seat } from staging.js, or null to stand up where one is.
+  settle(m) {
+    this.perch = m?.pose ? m : null; this.goto = null; this.speed = 0; this.move = 0;
+    if (m) { this.x = m.x; this.z = m.z; if (m.seat) this.y = m.seat.y; this.yaw = m.yaw; this.lookA = this.lookT = this.lookP = this.lookPT = 0; }
+    this.act?.sit(this.perch?.pose);
+    if (this.ready) { this.key = ''; this.update(0); }
+  }
+  // Height of the eyes above the floor, seated or standing.
+  get eyeH() {
+    const s = this.look.h || 1, e = (this.def ? this.def.eye[1] : 1.62) * s, m = this.perch; if (!m) return e;
+    const leg = (this.def?.leg || 0.92) * s;
+    return e - leg + (m.pose === 'squat' ? leg * 0.47 - 0.08 : m.seat.h + T.seatHipM * s);
+  }
   play(state, clip) { if (state !== this.state || clip !== this.clip || !A.clips?.[clip]?.l) { this.state = state; this.clip = clip; this.st = 0; this.n = (this.n || 0) + 1; } }
   hit() { this.flinch = 1; this.flash = 1; }
   setRim(c, k = 1) { this.rim = [c, k]; if (this.u) this.u.uRim.value.set(c).multiplyScalar(k); }
@@ -219,24 +297,41 @@ export class Actor {
     const v = this.speed / (this.def.leg * (L.h || 1));
     const walk = C[F ? 'walkF' : 'walk'], jog = C[F ? 'jogF' : 'jog'], run = C[F ? 'runF' : 'run'];
     let a = walk, b = jog, k;
-    if (v > jog.v) { a = jog; b = run; k = clamp((v - jog.v) / (run.v - jog.v), 0, 1); } else k = clamp((v - walk.v * 1.3) / (jog.v * 0.85 - walk.v * 1.3), 0, 1);
+    if (v > jog.v) { a = jog; b = run; k = clamp((v - jog.v) / (run.v - jog.v), 0, 1); }
+    else if (this.act && (this.gaits ||= gaits(C, F)).length) [a, b, k] = pickGait(this.gaits, jog, v);
+    else k = clamp((v - walk.v * 1.3) / (jog.v * 0.85 - walk.v * 1.3), 0, 1);
     this.phase += dt * Math.min(v, 10) / lerp(a.v * a.d, b.v * b.d, k);
-    const idle = C[this.idle || (this.armed === 'melee' ? 'guard' : F ? 'idleF' : L.idle || 'idle')] || C.idle;
-    sample(idle, this.t, P);
-    this.move = damp(this.move, clamp((this.speed - 0.1) / 0.6, 0, 1), 14, dt);
-    if (this.move > 0.01) { sample(a, this.phase * a.d, T1); if (k > 0.01) blend(T1, sample(b, this.phase * b.d, T2), k); blend(P, T1, this.move); }
+    if (this.act) {
+      this.act.update(dt, P);
+      // captured heads wander; bring the face most of the way back to the other person
+      if (this.act.role !== 'idle') { const d = headAim(P), k = T.actFaceK; rot(P, 'neck', 0, 1, 0, -Math.atan2(d.x, d.z) * k); rot(P, 'head', 1, 0, 0, Math.asin(clamp(d.y, -1, 1)) * k * 0.6); }
+      const ac = this.act, m = this.perch;
+      if (m?.seat && m.pose !== 'squat') {
+        // rest the hips on this particular seat
+        const sc = this.def.leg * (L.h || 1); P.h[1] += (m.seat.h + T.seatHipM * (L.h || 1)) / sc - (ac.cur.seat ?? 0.66);
+        P.h[0] *= 0.3; P.h[2] *= 0.3;
+      }
+ if (Math.abs(ac.lean) + Math.abs(ac.bow) > 0.004) { rot(P, 'spine', 1, 0, 0, ac.lean * 0.5); rot(P, 'chest', 1, 0, 0, ac.lean * 0.5); rot(P, 'neck', 1, 0, 0, ac.bow - ac.lean * 0.4); }
+    } else sample(C[this.idle || (this.armed === 'melee' ? 'guard' : F ? 'idleF' : L.idle || 'idle')] || C.idle, this.t, P);
+    this.move = damp(this.move, clamp((this.speed - 0.1) / 0.6, 0, 1), this.act ? 10 : 14, dt);
+    if (this.move > 0.01) { sample(a, this.phase * a.d, T1); if (k > 0.01) blend(T1, sample(b, this.phase * b.d, T2), k); blend(P, T1, this.move); if (this.bank) rot(P, 'spine', 0, 0, 1, this.bank * this.move); }
     if (this.crouch) { sample(C.crouch, this.t, T1); blend(P, T1, 1 - this.move * 0.6); }
     if (this.armed === 'gun') { sample(this.aim > 0.5 ? C.aim : C.gun, this.t, T1); blend(P, T1, 0.95, UPPER); }
-    if (this.load?.visible) rot(P, 'spine', 1, 0, 0, -0.08);
+    if (this.load?.visible || this.thing?.kind === 'crate') rot(P, 'spine', 1, 0, 0, -0.08);
   }
 
   update(dt) {
     this.root.position.set(this.x, this.y, this.z); this.root.rotation.y = this.yaw;
     if (!this.ready) return;
+    // distant bystanders move at a lower rate
+    if (this.look.extra && this.act && dt > 0 && STAGE.on && Math.hypot(STAGE.cam.x - this.x, STAGE.cam.z - this.z) > T.crowdFarM) {
+      this.lag = (this.lag || 0) + dt; if (this.lag < 0.05) return; dt = this.lag; this.lag = 0;
+    }
     this.t += dt; this.st += dt;
     const C = A.clips, P = this.tgt; let key = this.state + (this.clip || '') + (this.state === 'move' ? '' : this.n), ft = 0.18;
     switch (this.state) {
-      case 'clip': sample(C[this.clip] || C.idle, this.st * (this.rate || 1) + (this.offset || 0), P); if (this.clipEnd && this.st > this.clipEnd) { this.clipEnd = 0; this.play('move'); } break;
+      case 'clip': if (this.clip === 'talk' && this.act) { key = 'move'; this.loco(P, dt); break; }
+        sample(C[this.clip] || C.idle, this.st * (this.rate || 1) + (this.offset || 0), P); if (this.clipEnd && this.st > this.clipEnd) { this.clipEnd = 0; this.play('move'); } break;
       case 'strike': { const c = C[this.clip] || C.cross, h = c.h ?? 0.25; ft = 0.05; sample(c, Math.max(0, h - 0.08) + this.st * 1.3, P); if (this.st > 0.45) this.play('move'); break; }
       case 'shoot': this.loco(P, dt); sample(C.shoot, this.st, T1); blend(P, T1, 0.8, UPPER); key = 'move'; if (this.st > 0.3) this.play('move'); break;
       case 'roll': ft = 0.05; sample(C.roll, 0.1 + this.st * 2.6, P); if (this.st > 0.32) this.play('move'); break;
@@ -271,12 +366,14 @@ export class Actor {
     // the eyes lead and the head follows most of the way
     this.lookA = damp(this.lookA, clamp(this.lookT, -1.1, 1.1) * 0.85, 5, dt); this.lookP = damp(this.lookP, this.lookPT * 0.7, 4, dt);
     if (near || this.line) F.update(dt, this.lookT - this.lookA, this.lookPT - this.lookP); else if (F.u.uNM.value) F.pose({});
+    if (near || this.line) driveEyes(this, F, dt);
+    if (this.hair) this.hair.visible = !STAGE.on || Math.hypot(STAGE.cam.x - this.x, STAGE.cam.z - this.z) < T.hairRangeM;
     if (Math.abs(this.lookA) > 0.01) { rot(P, 'chest2', 0, 1, 0, this.lookA * 0.15); rot(P, 'neck', 0, 1, 0, this.lookA * 0.35); rot(P, 'head', 0, 1, 0, this.lookA * 0.5); }
     let nod = this.lookP + F.accent * 0.05 + Math.sin(F.nod * Math.PI * 3) * F.nod * 0.08;
     if (F.mood === 'grief' || F.mood === 'sad') nod += 0.08 * F.k; else if (F.mood === 'proud' || F.mood === 'smug') nod -= 0.06 * F.k;
     if (Math.abs(nod) > 0.005) { rot(P, 'neck', 1, 0, 0, nod * 0.4); rot(P, 'head', 1, 0, 0, nod * 0.6); }
-    if (F.talking || F.energy > 0.02) { rot(P, 'head', 0, 0, 1, Math.sin(this.t * 1.3) * 0.04 * Math.min(1, F.energy * 3)); rot(P, 'head', 0, 1, 0, Math.sin(this.t * 0.9 + 1) * 0.05 * Math.min(1, F.energy * 3)); }
-    if (this.line?.gesture === 'shrug') { rot(P, 'clavL', 0, 0, 1, 0.08 * F.energy * 2); rot(P, 'clavR', 0, 0, 1, -0.08 * F.energy * 2); }
+    if (!this.act && (F.talking || F.energy > 0.02)) { rot(P, 'head', 0, 0, 1, Math.sin(this.t * 1.3) * 0.04 * Math.min(1, F.energy * 3)); rot(P, 'head', 0, 1, 0, Math.sin(this.t * 0.9 + 1) * 0.05 * Math.min(1, F.energy * 3)); }
+    if (!this.act && this.line?.gesture === 'shrug') { rot(P, 'clavL', 0, 0, 1, 0.08 * F.energy * 2); rot(P, 'clavR', 0, 0, 1, -0.08 * F.energy * 2); }
     if (this.lean) rot(P, 'spine', 1, 0, 0, this.lean);
     if (key !== this.key) { if (this.key) { copy(this.from, this.cur); this.fade = 0; this.fadeT = ft; } this.key = key; }
     this.fade = Math.min(1, this.fade + dt / this.fadeT);
@@ -289,6 +386,8 @@ export class Actor {
     // pitch about the hips
     const pa = this.inner.rotation.x; this.inner.position.set(0, pa ? leg * (1 - Math.cos(pa)) : 0, pa ? -leg * Math.sin(pa) : 0);
     this.grip(dt);
+    if (this.perch?.seat) this.contact();
+    if (this.thing) this.holdProp();
     if (this.item && GUNS[this.held]) {
       this.item.visible = this.state !== 'down' && this.state !== 'roll';
       this.root.updateMatrixWorld(true); this.bones[B.handR].getWorldPosition(_h); this.root.worldToLocal(_h);
@@ -305,5 +404,5 @@ export class Actor {
     }
     keyLight(this, this.u, dt);
   }
-  dispose() { if (this.dead) return; this.dead = true; this.root.removeFromParent(); if (this.mats) { for (const m of this.mats) m.dispose(); this.mesh.skeleton.dispose(); release(this.def); } }
+  dispose() { if (this.dead) return; this.dead = true; this.root.removeFromParent(); if (this.mats) { for (const m of this.mats) m.dispose(); this.hair?.children.forEach(c => c.material.dispose()); this.mesh.skeleton.dispose(); release(this.def); } }
 }

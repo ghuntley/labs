@@ -41,8 +41,8 @@ export class World {
     this.fx.weather(S.weather || null); this.fx.ground = S.swim ? null : S.floorAt;
     this.R.setLamps(S.dark ? [this.fill, ...S.lamps] : S.lamps); this.fill.power = S.dark ? (S.indoor ? 2.5 : spec.arena ? 16 : 8) : 0; this.fill.range = S.indoor ? 9 : 16; this.fill.color = S.indoor ? 0xffe8d0 : 0xb8ccff;
     await this.R.setLook(S.grade); await settled(); await settled();
-    if (this.set === S) this.R.setField(S, [this.fx.root, this.dyn, this.contacts.mesh]);
     await extAll('stage', this, S); await settled();
+    if (this.set === S) this.R.setField(S, [this.fx.root, this.dyn, this.contacts.mesh]);
     this.fx.warm(3, _a.set(S.spawn.x, 2, S.spawn.z));
     return S;
   }
