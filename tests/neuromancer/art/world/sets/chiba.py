@@ -260,6 +260,92 @@ def chat(s):
 
 @world('jarre')
 def jarre(s):
+    s.sound('cafe', 'sad'); R = s.R; H = 3.0; s.h = H
+    s.mood('clean', refl=0, reflK=0.6, wear=0.4, grime=0.3, imp=0.9, rim=['#ff4030', 0.16], fog=('#120808', 0.01, 0.5), vol=dict(d=0.016, amb=0.6),
+           grade=dict(bloom=0.08, contrast=1.1, vig=0.48, sat=0.95, shadows=[0.95, 0.96, 1.06]))
+    s.xk = 0.95; s.knee = 3.0
+    pale = plastic('#cfc4b0', 0.35); dk = wood('#2a1810'); cedar = wood('#6a4630'); red = '#ff2018'
+    s.shell(Mat('bmarble', '#b0a8a8', r=0.22, mode='floor'), Mat('plaster2', '#4a3a36'), paint('#1c1616', 0.6), h=H, wains=(Mat('fluted', '#b8ac98'), 0.75), trimc=dk)
+
+    def mir(x, w=1.9, i=1.0):
+        """A fogged mirror in its cage of red neon."""
+        y, h = 1.72, 1.75
+        s.box(dk, x - w / 2 - 0.1, y - h / 2 - 0.1, 0, x + w / 2 + 0.1, y + h / 2 + 0.1, 0.05, 0.015, skip='z')
+        s.panel(art.lit('infinity', 1.1, '#ffd0c8', z=1.0), x, y, 0.055, w, h)
+        s.decal('ch_film', x, y, w, h, 0.058, 0.35)
+        s.neonframe(x, y, w + 0.08, h + 0.08, red, 0.1, 3.5, i, 0.022)
+        s.neonframe(x, y, w - 0.16, h - 0.16, red, 0.075, 1.6, 0, 0.012)
+        for sx in (-1, 1):
+            for sy in (-1, 1): s.cyl(chrome(r=0.3), x + sx * (w / 2 + 0.04), y + sy * (h / 2 - 0.3), 0.05, 0.015, 0.05, 6, axis='z')
+        s.spill(x, y - h / 2 - 0.1, w, 0.7, red, 0.12, 0.04)
+    def kumiko(x, w, y=1.72, h=1.75, e=0.8):
+        s.rectframe(dk, x, y, w, h, 0.06, 0.08); s.panel(litm('ch_kumiko', e, '#ffd8b0'), x, y, 0.03, w, h, 0, (0, 0, min(1, w / h), min(1, h / w)))
+
+    for sd in 'we':
+        w = s.side(sd)
+        with w:
+            for i, x in enumerate((-3.9, -1.3, 1.3, 3.9)):
+                if (i + (sd == 'e')) % 2: kumiko(x, 1.9); s.lattice(dk, x - 0.95, x + 0.95, 0.85, 2.6, 0.1, 0.38, 0.03, 0.04)
+                else: mir(x)
+            for x in (-2.6, 0, 2.6):
+                s.box(pale, x - 0.16, 0, 0, x + 0.16, H, 0.16, 0.06, seg=3, skip='z'); s.box(lampglow(red, 3), x - 0.012, 0.9, 0.16, x + 0.012, 2.5, 0.17, 0)
+    w = s.side('s')
+    with w:
+        mir(-2.75, 2.2); mir(2.75, 2.2)
+        # plastic street door in a moulded surround, the wet street beyond
+        s.ext(pale, rrect(2.3, 2.9, 0.5, 6, 0, 1.25), 0.14, holes=[rrect(1.5, 2.5, 0.3, 6, 0, 1.1)], bev=0.03, seg=2)
+        s.panel(winmat('#ffb090', 1.1, 'coffee', 1, 0.2), 0, 1.2, 0.02, 1.5, 2.4)
+        s.box(pale, -0.03, 0, 0.02, 0.03, 2.35, 0.07, 0.01); s.box(pale, -0.75, 1.0, 0.02, 0.75, 1.06, 0.07, 0.01)
+        s.tube(lampglow(red, 3.5), [(px, py, 0.16) for px, py in rrect(1.62, 2.6, 0.34, 5, 0, 1.1)], 0.012, 6, loop=True)
+        s.wash((0, 1.4, 0.4), 1.4, 2.0, (0, 0, 1), '#ff6040', 1.5, key=False)
+        s.curtainjp(0, 0, 2.3, 1.4, 0.4, 0.2, e=0.1)
+        s.floormat(-0.8, 0.15, 0.8, 1.0, cloth('#2a2220', 'dcarpet'))
+        s.cyl(dk, 1.35, 0, 0.16, 0.11, 0.5, 12, caps='b')
+        for j in range(3): s.rod(plastic(['#802020', '#202830', '#a0a0a0'][j], 0.3), (1.33 + j * 0.03, 0.05, 0.16), (1.28 + j * 0.07, 0.85, 0.14 + 0.02 * j), 0.025, 6, 0.012)
+
+    # counter: pale moulded plastic gone dull, slatted cedar beneath
+    s.counter(-4.3, 4.3, 0.6, 1.05, cedar, pale, z=-3.62, kind='slats', rail=False, over=0.1)
+    s.led((-4.2, 0.97, -3.56), (4.2, 0.97, -3.56), red, 3, 0.02, i=1.0, d=(0, -1, -0.2), key=False, near=0.4)
+    s.led((-4.2, 0.06, -3.6), (4.2, 0.06, -3.6), red, 2, 0.02)
+    s.espresso(-2.4, 1.05, -3.95); s.steam(-2.4, 1.5, -3.9)
+    s.put('register', 1.0, 1.05, -3.95, PI, 0.55)
+    s.row(['cup', 'cup', 'teapot', 'cup'], -1.6, -0.6, 1.05, -3.9, gap=(0.03, 0.1))
+    # a chilled case of sweets
+    s.cb(dk, 2.8, 1.05, -3.92, 1.6, 0.06, 0.5, 0.01); s.cb(pale, 2.8, 1.5, -3.92, 1.6, 0.05, 0.5, 0.015)
+    s.add(glass('#c0c8c8', 0.12), rbox(1.56, 0.4, 0.46, skip='yY'), T(2.8, 1.31, -3.92)); s.ceil(lampglow('#ffe0c0', 3), 2.1, -4.0, 3.5, -3.85, 1.495)
+    for j in range(2):
+        s.cb(glass('#c0c8c8', 0.2), 2.8, 1.11 + j * 0.18, -3.92, 1.5, 0.01, 0.42, 0)
+        for i in range(9): s.ball(Mat('plain', R.choice(['#e8b0b8', '#a8c890', '#f0e8d8', '#6a3a2a', '#e0c070']), 0.6), 2.16 + i * 0.16, 1.15 + j * 0.18, -3.9 + R.uniform(-0.08, 0.08), 0.045, 8, sy=0.7)
+    s.lamp(2.8, 1.4, -3.5, 3000, 0.5, r=3, key=False)
+    with s.side('n'):
+        s.counter(-4.3, 4.3, 0.45, 0.95, dk, pale, z=0.45, kind='flat', rail=False, over=0.02)
+        for x in (-2.9, 2.9):
+            s.box(dk, x - 1.3, 0.95, 0, x + 1.3, 2.45, 0.25, 0.01, skip='zZ'); s.panel(art.M('ch_tins', e=0.25), x, 1.7, 0.2, 2.5, 1.4)
+            s.rectframe(dk, x, 1.7, 2.5, 1.4, 0.06, 0.3)
+            for j in range(3): s.box(dk, x - 1.25, 1.0 + j * 0.467, 0.2, x + 1.25, 1.03 + j * 0.467, 0.3, 0)
+            s.led((x - 1.2, 2.38, 0.27), (x + 1.2, 2.38, 0.27), 2800, 3, 0.015, i=1.2, d=(0, -1, -0.3), key=False)
+        kumiko(0, 2.6, 1.8, 1.6, 0.45); s.wash((0, 1.8, 0.3), 2.6, 1.4, (0, 0, 1), '#ffc8a0', 2.0, key=False)
+        s.box(dk, -0.65, 1.3, 0.03, 0.65, 1.95, 0.08, 0.01); s.panel(art.M('ch_teamenu', e=0.3), 0, 1.625, 0.085, 1.2, 0.6)
+        s.row(['teapot', 'vase2', 'jar', 'cup', 'vase3', 'teapot'], -4, 4, 0.95, 0.36, gap=(0.2, 0.7))
+        s.cneon('JARRE DE THÉ', red, 0, 2.3, 0.5, z=0.06, i=1.0, f='serif', e=3.0, maxw=2.5)
+    # ceiling: a cedar coffer grid with a red cove
+    s.cove(-4.3, -5.3, 4.3, 5.3, H, red, 2.0, 0.45, 0.22, pale)
+    s.slats(dk, -3.8, 3.8, -4.8, 4.8, H, 0.25, 0.04, 0.1)
+    for z in (-2.4, 0.4, 3.2): s.box(dk, -3.85, H - 0.16, z - 0.05, 3.85, H, z + 0.05, 0.01)
+    for i, b in enumerate(s.L['blocks'][1:]):
+        x, z = b[0], b[1]; s.put('ch_teatable', x, 0, z, i); s.put('ch_teaset', x, 0.757, z, 0 if i == 0 else i * 1.3)
+        s.chair(x, z - 0.88, S_, 'ch_tulip'); s.chair(x, z + 0.88, N_, 'ch_tulip')
+        s.put('ch_akari', x, 2.3, z, 0, 1.0, nocast=True)
+        s.spot((x, 2.05, z), (0, -1, 0), 2900, 3.2 * LK * 1.5, 80, 35, rad=0.12, vol=1.0); s.lamp(x, 2.3, z, 2700, 0.8, r=5, rad=0.2, key=False)
+    s.sidekey('seat2', 3400, 3.0, side=1, y=1.3, dist=1.8, fwd=1.0); s.sidekey('seat', 3200, 1.2, side=-1, y=1.2, dist=1.6)
+    s['crowd'] = 3
+    for (x, z, ry) in ((1.8, 1.2 - 0.88, S_), (1.8, -1.8 + 0.88, N_), (1.8, -1.8 - 0.88, S_)): s.crowd_at(x, z, ry, 'sit')
+    s.grime(4, kinds=('stain',), a=0.3, floor=('stain',), fn=5)
+    s.probe(0, 1.5, 0.5, (-4.3, 0, -5.3, 4.3, H, 5.3))
+    s.vista((3, 1.7, 4.5), (-1.5, 1.2, -2)); s.cam((-0.5, 1.4, 1.5), (-1.8, 1.0, -1.3)); s.cam((0, 1.6, -2.5), (0, 1.4, 5))
+
+
+def jarre(s):
     s.sound('cafe', 'sad'); R = s.R; H = 3.0
     s.mood('clean', refl=0, reflK=0.7, rim=['#ff3030', 0.15], vol=dict(d=0.015), grade=dict(bloom=0.09, contrast=1.06))
     blk = Mat('bmarble', mode='std', r=0.2)
@@ -490,6 +576,99 @@ def coffin(s):
 
 
 @world('capsule', share={'dark': ''})
+def capsule(s):
+    dark = s.v == 'dark'; s.sound('hum', 'sad'); H = 2.0; s.h = H; s.density = 24; s.cell = 0.1; s.volcell = 0.4; R = s.R
+    s.mood('room', grime=0.5, wear=0.6, imp=0.9, rim=['#6080ff' if dark else '#ffc8a0', 0.14], fog=('#08080a', 0.01, 0.5), vol=dict(d=0.02, amb=0.6),
+           grade=dict(contrast=1.1, vig=0.5, sat=0.9, shadows=[0.9, 0.98, 1.1]))
+    s.xk = 0.6 if dark else 0.95; s.knee = 3.0
+    if dark: s.look(emit=0.6)
+    f = Mat('fiberglass', '#b4ac98', r=0.4); f2 = Mat('fiberglass', '#8e8674', r=0.45); seam = paint('#2a2622', 0.7)
+    X, Z = 1.15, 2.45
+    s.shell(cloth('#4a3a2c', 'carpet'), f2, f2, h=H, pad=0.25)
+    # the moulded shell: concave corners all round, in bolted bays
+    prof = [(-X, 0.0), (-X, 1.4)] + [(-X + 0.5 - math.cos(a) * 0.5, 1.4 + math.sin(a) * 0.57) for a in np.linspace(0.15, PI / 2, 8)]
+    prof = prof + [(-px, py) for px, py in prof[::-1]]
+    inner = [(px * 0.985, py) for px, py in prof]
+    bays = np.linspace(-Z, Z, 7)
+    for i in range(6):
+        z0, z1 = bays[i] + 0.012, bays[i + 1] - 0.012
+        s.tunnel(f if i % 3 else f.k(0.93), inner[1:-1], z1, z0)
+        for sx in (-1, 1):
+            with s.at(sx * X, 0, (z0 + z1) / 2, -sx * PI / 2): s.box(f.k(0.97 if i % 2 else 1.0), -0.39, 0.2, 0, 0.39, 1.4, 0.015, 0.008, skip='z')
+    for z in bays[1:-1]: s.hoop(f2.k(0.8), inner, z, 0.05, 0.025)
+    # end walls with rounded mouldings
+    for sz in (-1, 1):
+        with s.at(0, 0, sz * Z, 0 if sz < 0 else PI):
+            s.ext(f2, [(-X, 0), (X, 0), (X, H), (-X, H)], 0.06, holes=[rrect(1.7, 1.55, 0.4, 6, 0, 1.0)], bev=0.02)
+
+    # brown temper foam, slept on
+    s.add(Mat('foam', '#6e5038', r=0.9), cushion(2.24, 0.18, 3.3, 0.08, 6, 0.05), T(0, 0, -0.78))
+    s.add(cloth('#8a8478'), displace(pillow(0.75, 0.42, 0.13), 0.015, 8, 2), xf(-0.1, 0.24, -2.15, 0.12))
+    import bl
+    c = bl.cloth(1.7, 1.6, (-0.25, 0.55, -0.2), [rbox(2.24, 0.18, 3.3).xf(T(0, 0.09, -0.78)), sphere(0.3).xf(xf(-0.5, 0.12, -0.1, s=(1.4, 0.7, 1)))], n=30, frames=45, ry=0.5, jitter=0.3, seed=7)
+    m = cloth('#6a5a48', 'tweed'); two(s, m, c)
+    s.seat(0, -1.6, -0.28); s.seat(0.3, -1, -0.28)
+    s.put('ch_jacket', -0.7, 0.17, 0.55, 0.6, 0.9)
+
+    # fluorescent in a moulded trough
+    lc_ = '#4060c0' if dark else '#fff0dc'
+    s.box(f2, -0.2, H - 0.08, -1.5, 0.2, H, 0.5, 0.02, skip='Y')
+    for o in (-0.06, 0.06): s.rod(lampglow('#e8f0e0', 4), (o, H - 0.1, -1.4), (o, H - 0.1, 0.4), 0.016, 8)
+    for z in np.arange(-1.4, 0.41, 0.2): s.box(f2, -0.14, H - 0.13, z, 0.14, H - 0.12, z + 0.015, 0)
+    s.strip((0, H - 0.2, -1.4), (0, H - 0.2, 0.4), lc_, (0.35 if dark else 1.1) * LK, d=(0, -1, 0), soft=0.9)
+    s.fill(0, 1.2, 1.3, lc_, 0.12 if dark else 0.35, 4)
+
+    # left wall: terminal moulded into the curve, the handset beside it
+    with s.at(-X + 0.015, 0, 0.2, E_):
+        s.box(f2, -0.25, 0.62, -0.1, 0.75, 1.42, 0.05, 0.03, seg=2, skip='z')
+        s.put('wallphone', 0, 1.1, 0.04, 0, 0.8, tint='#ffb0c0')
+        s.panel(art.M('ch_console', e=0.25), 0.45, 1.2, 0.055, 0.44, 0.22); s.monitor('data0', 0.45, 0.88, 0.4, 0.26, 0.05, i=0.25, e=1.0, c='#60ff90', d=0.02)
+    with s.at(-X + 0.015, 0, -1.25, E_):
+        # a shallow moulded cubby
+        s.rectframe(f2, 0, 0.85, 0.9, 0.4, 0.05, 0.16, bev=0.015); s.panel(seam, 0, 0.85, 0.005, 0.9, 0.4)
+        s.row(['can', 'bottle4', 'bookstack', 'cassette', 'mug'], -0.42, 0.42, 0.65, 0.08, gap=(0.02, 0.08), sc=0.8, maxh=0.3, lod=0)
+        s.led((-0.4, 1.04, 0.1), (0.4, 1.04, 0.1), 2600, 3, 0.012, i=0.25 if not dark else 0.12, d=(0, -1, 0.3), key=False)
+        s.decal('ch_scrawl', 0.1, 0.42, 0.8, 0.4, 0.004, 0.7)
+    with s.at(-X + 0.015, 0, 1.6, E_): s.poster('poster9', 0, 0.85, 0.6, tilt=0.04); s.poster('ch_ad', 0.5, 0.75, 0.35, tilt=-0.06)
+    # right wall: house rules in seven languages
+    with s.at(X - 0.015, 0, 0.2, W_):
+        s.rectframe(f2, 0, 0.85, 0.5, 0.66, 0.03, 0.03); s.panel(art.M('ch_rules'), 0, 0.85, 0.012, 0.5, 0.66)
+        s.decal('ch_scrawl', -0.85, 0.8, 0.9, 0.45, 0.004, 0.8)
+    with s.at(X - 0.015, 0, 1.75, W_):
+        s.vent(0, 0.95, 0.5, 0.3, '#8e8674'); s.decal('soot', 0, 0.6, 0.6, 0.4, 0.004, 0.5)
+    with s.at(X - 0.015, 0, -1.5, W_):
+        s.rectframe(f2, 0, 0.8, 0.7, 0.45, 0.04, 0.06, bev=0.015); s.panel(art.M('speaker', '#777777'), -0.15, 0.8, 0.01, 0.3, 0.3); s.panel(art.lit('leds', 1.5, z=1.0), 0.18, 0.85, 0.01, 0.24, 0.12)
+        s.snaps(0.95, 0.95, 0.5, 0.4, 3)
+    # far wall behind whoever sits there
+    with s.at(0, 0, -Z):
+        s.box(f2, -0.45, 1.05, 0, 0.45, 1.6, 0.07, 0.04, seg=2, skip='z')
+        s.monitor('data4', 0, 1.33, 0.68, 0.4, 0.07, i=1.3 if dark else 0.5, c='#60a0ff', e=1.1, d=0.02)
+        s.panels(cloth('#6a4a3a', 'fabric'), -0.8, 0.8, 0.2, 0.95, 4, 2, gap=0.01, d=0.05, bev=0.02, vary=0.15)
+        for sx in (-1, 1): s.cyl(f2, sx * 0.64, 1.3, 0, 0.09, 0.06, 14, axis='z'); s.panel(art.M('vent', '#777066'), sx * 0.64, 1.3, 0.063, 0.11, 0.11)
+    # the hatch
+    with s.at(0, 0, Z, N_):
+        s.ext(f, rrect(1.5, 1.6, 0.45, 6, 0, 0.95), 0.05, bev=0.02); s.ext(seam, rrect(1.56, 1.66, 0.47, 6, 0, 0.95), 0.02, holes=[rrect(1.5, 1.6, 0.45, 6, 0, 0.95)])
+        for y in (0.6, 0.95, 1.3): s.box(f2, -0.5, y, 0.05, 0.5, y + 0.04, 0.07, 0.01)
+        s.pipe(chrome(r=0.3), [(-0.2, 0.4, 0.05), (-0.2, 0.4, 0.12), (0.2, 0.4, 0.12), (0.2, 0.4, 0.05)], 0.015)
+        s.box(plastic('#c8c0b0'), 0.45, 1.0, 0.05, 0.65, 1.2, 0.08, 0.01); s.panel(glow('#40ff80', 3), 0.55, 1.15, 0.083, 0.1, 0.03)
+        s.cstencil('92', 0, 1.52, 0.16, '#3a3430', 'cond', 0.9, 0.052)
+        s.decal('ch_film', 0, 0.95, 1.4, 1.5, 0.052, 0.6)
+    # belongings
+    s.put('ch_cooler', 0.82, 0.18, -0.6, W_ + 0.15); s.put('ch_hitachi', 0.72, 0.18, -0.12, W_ - 0.5, 1.2)
+    s.plume(0.85, 0.5, -0.6, 0.5, '#c0d0e0', 0.05, live=False)
+    s.tube(rubber(), spline([(0.75, 0.2, -0.05), (1.0, 0.19, 0.2), (1.1, 0.3, 0.5), (1.12, 0.6, 0.55)], 5), 0.006, 4)
+    s.put('duffel', -0.72, 0, 1.75, 1.4, 0.8)
+    s.scatter(['can', 'bottle4', 'papers'], -0.3, 1.0, 0.9, 2.1, 5, sc=1, avoid=False, lod=0)
+    s.put('can', -0.95, 0.18, -1.9, 0, tint='#ff6040')
+    for sx in (-1, 1):
+        with s.at(sx * (X - 0.015), 0, 0, -sx * PI / 2): s.decal('stain', 0.8 * sx, 0.5, 0.7, a=0.4, z=0.004); s.decal('drip', -1.9, 0.8, 0.4, 0.8, 0.004, 0.4)
+    if dark: s.key((0.9, 1.5, 0.2), (0.3, 0.9, -1), '#7090ff', 0.5, 55, key=True)
+    else:
+        s.key((0.8, 1.6, -0.4), (0, 0.9, -1.6), 3400, 1.1, 55, key=True, vol=0.3); s.key((0.7, 1.6, 0.9), (-0.6, 1.5, 0.3), 3400, 0.5, 55, key=True, vol=0.2)
+    s['camAreas'] = [[-1.05, -2.35, 1.05, 2.35]]
+    s.vista((0.6, 1.5, 2.2), (0, 0.8, -1.6)); s.cam((0.3, 1.3, -1.5), (-0.5, 1.0, 2))
+
+
 def capsule(s):
     dark = s.v == 'dark'; s.sound('hum', 'sad'); H = 2.0; s.h = H; s.density = 24; s.cell = 0.12; s.volcell = 0.4
     s.mood('room', grime=0.35, rim=['#6080ff' if dark else '#ffffff', 0.1], vol=dict(d=0.01))

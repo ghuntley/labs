@@ -436,3 +436,161 @@ def ch_lifering(g):
     for i in range(8):
         g.add(Mat('plain', '#c8c0b0' if i % 2 else '#b03a20', 0.6), torus(0.28, 0.07, 5, 8, i * TAU / 8, (i + 1) * TAU / 8), T(0, 0, 0.08) @ Rx(PI / 2))
     g.torus(cloth('#8a7a58'), 0, 0, 0.08, 0.37, 0.012, 24, 4, axis='z')
+
+
+# ------------------------------------------------------------------ Jarre de Thé
+@piece()
+def ch_tulip(g):
+    """One-piece moulded café chair on a pedestal."""
+    p = plastic('#d8cfc0', 0.32); g.mark('seat', 0, 0.46, 0)
+    g.lathe(p, 0, 0, 0, [(0.24, 0), (0.24, 0.015), (0.1, 0.06), (0.04, 0.2), (0.05, 0.34), (0.16, 0.4)], 20)
+    u, v = np.meshgrid(np.linspace(-PI, PI, 25), np.linspace(0, 1, 9))
+    back = np.clip(-np.cos(u), 0, 1) ** 1.5 * 0.8 + 0.2 * np.abs(np.sin(u))
+    r = 0.27 * np.sin(np.minimum(v * 1.6, 1) * PI / 2) + 0.04 * v * back
+    y = 0.39 + 0.06 * v + np.maximum(v - 0.55, 0) * 2.2 * (0.08 + 0.42 * back)
+    P = np.stack([np.sin(u) * r, y, np.cos(u) * r], -1); m = grid(P)
+    g.add(p, m); g.add(p, m.flip()); g.add(cloth('#8a2a24', 'fabric'), cushion(0.36, 0.04, 0.36, 0.4, 3), T(0, 0.425, 0.01))
+
+@piece()
+def ch_teatable(g):
+    p = plastic('#d8cfc0', 0.32)
+    g.lathe(p, 0, 0, 0, [(0.28, 0), (0.28, 0.015), (0.1, 0.08), (0.045, 0.3), (0.05, 0.6), (0.2, 0.72)], 20)
+    g.cyl(p, 0, 0.715, 0, 0.43, 0.04, 32, bev=0.015, caps='b'); g.add(art.M('ch_memphis'), topdisc(0.42), T(0, 0.757, 0))
+
+@piece(lit='p')
+def ch_teaset(g):
+    k = iron('#1e1c1c', 0.6)
+    g.lathe(k, 0, 0, 0, [(0, 0), (0.06, 0), (0.09, 0.05), (0.08, 0.1), (0.04, 0.12), (0.045, 0.125), (0.01, 0.14), (0, 0.15)], 14)
+    g.tube(k, [(0.08, 0.05, 0), (0.12, 0.08, 0), (0.14, 0.12, 0)], 0.015, 6, r2=0.008); g.add(k, torus(0.08, 0.006, 12, 4, PI, TAU), T(0, 0.11, 0) @ Rx(PI / 2))
+    for a in (1.6, 4.4):
+        x, z = math.cos(a) * 0.24, math.sin(a) * 0.24
+        g.lathe(ceramic('#e8e0d0'), x, 0, z, [(0, 0), (0.06, 0.008), (0, 0.008)], 12); g.lathe(ceramic('#e8e0d0'), x, 0.008, z, [(0.02, 0), (0.035, 0.05), (0.032, 0.05)], 12)
+        g.add(Mat('plain', '#1a0e08', 0.1), disc(0.031, 10), T(x, 0.05, z))
+    g.cyl(glass('#c0c8d0', 0.25), -0.2, 0, 0.12, 0.03, 0.11, 10, caps=''); g.lathe(glass('#a0a0a0', 0.4), 0.18, 0, -0.15, [(0.05, 0), (0.06, 0.025), (0, 0.01)], 10)
+    g.cyl(ceramic('#30302c'), -0.12, 0, -0.2, 0.025, 0.14, 8, r2=0.015); g.rod(Mat('plain', '#4a6a30'), (-0.12, 0.14, -0.2), (-0.08, 0.34, -0.22), 0.004, 4); g.ball(Mat('plain', '#c02030', 0.6), -0.08, 0.35, -0.22, 0.025, 8)
+
+@piece(ground=False)
+def ch_akari(g):
+    """Ribbed paper globe; hangs with its centre at the origin."""
+    pr = [(0.24 * math.sin(a) + 0.02 + 0.004 * (j % 2), -0.2 * math.cos(a)) for j, a in enumerate(np.linspace(0.2, PI - 0.2, 15))]
+    m = lathe(pr, 18); m = soft(m, lambda P: 0.55 + 0.45 * np.cos(np.clip(P[:, 1] / 0.2, -1, 1) * 1.4))
+    g.add(lampglow('#ffc890', 1.3), m); g.rod(rubber(), (0, 0.2, 0), (0, 1.2, 0), 0.005, 4, caps=False)
+
+
+# ------------------------------------------------------------------ Coffin 92
+@piece()
+def ch_cooler(g):
+    """Styrofoam cooler, lid askew, with a spun aluminium flask."""
+    f = Mat('foam', '#d8d8d0')
+    body = bl.cut(rbox(0.5, 0.34, 0.36).xf(T(0, 0.17, 0)), rbox(0.42, 0.34, 0.28).xf(T(0, 0.22, 0)), bev=0.01)
+    g.add(f, body)
+    for i in range(3): g.add(Mat('paper', '#c8c0b0'), rbox(0.12, 0.2, 0.24, 0.01), xf(-0.13 + i * 0.13, 0.17, 0, 0.05 * i))
+    g.lathe(metal('#c8ccd0', 0.3), 0.1, 0.2, 0.02, [(0.05, 0), (0.055, 0.02), (0.055, 0.2), (0.03, 0.25), (0.02, 0.27), (0.02, 0.31), (0, 0.31)], 16)
+    g.cyl(plastic('#b02020'), 0.1, 0.5, 0.02, 0.024, 0.03, 10)
+    g.add(f, rbox(0.52, 0.05, 0.38, 0.012), xf(-0.12, 0.37, -0.05, 0.35, 0, 0.12))
+
+@piece()
+def ch_hitachi(g):
+    """Pocket computer."""
+    b = plastic('#8a8478', 0.4); g.cb(b, 0, 0, 0, 0.24, 0.025, 0.13, 0.006)
+    g.floor(art.M('keys', '#b0a898'), -0.11, -0.01, 0.11, 0.055, 0.027, uv=(0, 0, 1, 1))
+    with g.at(0, 0.025, -0.06, rx=-0.3):
+        g.cb(b, 0, 0, 0, 0.24, 0.12, 0.015, 0.005); g.panel(art.lit('data0', 1.5, z=1.0), 0, 0.062, 0.009, 0.2, 0.09)
+    g.cb(plastic('#202020'), 0.13, 0.005, 0.02, 0.03, 0.012, 0.05, 0.002)
+
+@piece()
+def ch_jacket(g):
+    """A jacket dropped in a heap."""
+    c = bl.cloth(0.8, 0.7, (0, 0.35, 0), [rbox(2, 0.1, 2).xf(T(0, -0.05, 0)), sphere(0.16).xf(xf(0.05, 0.02, 0, s=(1.3, 0.8, 1)))], n=22, frames=40, ry=0.4, jitter=0.25, seed=5, shrink=0.1)
+    m = cloth('#4a4a34', 'fabric'); g.add(m, c); g.add(m, c.flip())
+
+
+# ------------------------------------------------------------------ alleys
+@piece()
+def ch_fishtubs(g):
+    """Stacked foam fish boxes and tubs behind a sushi stall."""
+    f = Mat('foam', '#c8c8c0'); R = random.Random(3)
+    for i, (x, z, n) in enumerate(((0, 0, 4), (0.62, 0.05, 3), (0.3, 0.5, 1))):
+        for j in range(n):
+            with g.at(x, j * 0.2, z, R.uniform(-0.1, 0.1)):
+                g.cb(f, 0, 0, 0, 0.56, 0.19, 0.38, 0.01); g.cb(f.k(0.9), 0, 0.15, 0, 0.58, 0.05, 0.4, 0.008); g.panel(Mat('plain', '#2050a0', 0.5), 0, 0.08, 0.192, 0.2, 0.06)
+    g.lathe(plastic('#2a5a9a', 0.5), -0.6, 0, 0.1, [(0.25, 0), (0.32, 0.4), (0.3, 0.4), (0.24, 0.03), (0, 0.03)], 16)
+
+@piece()
+def ch_tinshelf(g):
+    """Shelf of empty horseradish tins; back at z=0."""
+    w = wood('#5a4a3a')
+    for sx in (-0.6, 0.6): g.cb(w, sx, 0, 0.18, 0.04, 1.7, 0.34, 0)
+    R = random.Random(8)
+    for j in range(4):
+        y = 0.15 + j * 0.48; g.cb(w, 0, y - 0.03, 0.18, 1.24, 0.03, 0.36, 0)
+        for i in range(7):
+            if R.random() < 0.25: continue
+            x = -0.48 + i * 0.16; g.cyl(metal('#a0a098', 0.4), x, y, 0.2, 0.065, 0.2, 10, caps='t')
+            with g.at(x, y, 0.2): label(g, 0.067, 0.04, 0.16, 7 + (i % 2) * 4, 6, 3.0)
+
+@piece()
+def ch_gas(g):
+    for i, x in enumerate((-0.2, 0.2)):
+        m = enamel('#8a8c88' if i else '#7a4a3a'); g.lathe(m, x, 0, 0, [(0.14, 0), (0.16, 0.05), (0.16, 1.0), (0.12, 1.1), (0.04, 1.15), (0, 1.15)], 14)
+        g.cyl(m, x, 1.1, 0, 0.09, 0.14, 10, caps=''); g.cyl(brass(), x, 1.15, 0, 0.02, 0.06, 6)
+        g.tube(rubber(), spline([(x, 1.2, 0), (x, 1.4, -0.1), (0, 1.5, -0.18)], 4), 0.012, 5)
+    g.cb(steel(), 0, 1.45, -0.18, 0.15, 0.12, 0.08, 0.01); g.rod(iron(), (-0.4, 0.8, 0.17), (0.4, 0.8, 0.17), 0.008, 4)
+
+@piece()
+def ch_exhaust(g):
+    """Kitchen extract duct climbing a wall; back at z=0."""
+    m = steel('#7a746a', 0.5); g.box(m, -0.3, 2.2, 0, 0.3, 2.7, 0.6, 0.02); g.box(m, -0.22, 2.7, 0.1, 0.22, 7, 0.5, 0.01)
+    for y in np.arange(3.2, 7, 1.1): g.box(m.k(0.8), -0.25, y, 0.08, 0.25, y + 0.05, 0.53, 0)
+    g.cyl(m, 0.3, 2.45, 0.3, 0.2, 0.3, 12, axis='x'); g.panel(art.M('grille', '#555555'), 0.61, 2.45, 0.3, 0.36, 0.36, E_)
+
+@piece()
+def ch_chipboard(g):
+    """Broken lengths of damp chipboard."""
+    R = random.Random(4)
+    for i in range(7):
+        w, d = R.uniform(0.5, 1.4), R.uniform(0.2, 0.6)
+        g.add(Mat('cardboard', R.choice(['#8a7a68', '#6a5e50', '#a09078'])), rbox(w, 0.02, d), xf(R.uniform(-0.4, 0.4), 0.02 + i * 0.022, R.uniform(-0.3, 0.3), R.uniform(0, 3), R.uniform(-0.06, 0.06), R.uniform(-0.06, 0.06)))
+
+@piece(lit='p')
+def ch_coil(g):
+    """A loose coil of dead fibre."""
+    t = np.linspace(0, TAU * 5, 90); r = 0.3 + 0.06 * np.sin(t * 0.7) + 0.02 * np.sin(t * 2.3)
+    P = np.stack([np.cos(t) * r + 0.03 * np.sin(t * 0.4), 0.012 + t * 0.0015, np.sin(t) * r * 0.8], -1)
+    P = np.vstack([P, [P[-1] + (0.3, -0.03, 0.1), P[-1] + (0.7, -0.045, 0.0)]]); g.tube(rubber('#6a5a30', 0.6), P, 0.009, 4)
+
+def _drums(g, seed):
+    """Fallen fluted column drums and a broken capital."""
+    R = random.Random(seed); st = Mat('marble', '#b8b0a0', mode='std', r=0.6)
+    def drum(r, l):
+        a = np.linspace(0, TAU, 49)[:-1]; rr = r * (1 - 0.06 * np.abs(np.sin(a * 10)))
+        return loft([np.c_[np.cos(a) * rr * k, np.full(48, y), -np.sin(a) * rr * k] for y, k in ((0, 0.96), (0.03, 1), (l - 0.03, 1), (l, 0.96))], angle=50)
+    for i, (x, y, z, a) in enumerate(((0, 0.3, 0, 0.2), (0.1, 0.3, 0.65, -0.1), (0.05, 0.78, 0.33, 0.1), (1.2, 0.25, 0.2, 1.2))):
+        r = 0.3 if i < 3 else 0.25; g.add(st, drum(r, R.uniform(0.7, 1.1)), xf(x - 0.4, y, z, a + seed, 0, -PI / 2))
+    g.add(st, rbox(0.7, 0.25, 0.7, 0.04), xf(-0.9, 0.14, 0.5, 0.5, 0.1)); g.add(st, cyl(0.28, 0.2, 16, 0.36), xf(-0.9, 0.25, 0.5, 0.5, 0.1))
+family('ch_drums', _drums, 0, cell=0.4)
+
+@piece(cell=0.6)
+def ch_loco(g):
+    """The gutted boiler of an old locomotive, lying along x."""
+    r = Mat('rust', '#a09080'); k = iron('#2a2624')
+    g.cyl(r, -2.2, 1.5, 0, 0.85, 4.0, 20, axis='x', caps='b'); g.lathe(r, 1.8, 1.5, 0, [(0.85, 0), (0.8, 0)], 20, axis='x')
+    g.lathe(k, -2.2, 1.5, 0, [(0.8, 0), (0.8, 4.0)], 20, axis='x', inside=True)
+    for x in (-1.8, -0.6, 0.6, 1.6): g.torus(k, x, 1.5, 0, 0.86, 0.04, 20, 4, axis='x')
+    g.lathe(k, 1.2, 2.2, 0, [(0.25, 0), (0.2, 0.6), (0.32, 0.9), (0.28, 0.9)], 12); g.lathe(r, -0.4, 2.25, 0, [(0.35, 0), (0.3, 0.3), (0.15, 0.45), (0, 0.47)], 12)
+    g.box(r, -3.4, 0.7, -1.0, -2.2, 1.6, 1.0, 0.02)
+    for sx in (-1, 1):
+        g.box(r, -3.4, 1.6, sx * 1.0 - 0.03, -3.2, 3.0, sx * 1.0 + 0.03, 0); g.box(r, -2.4, 1.6, sx * 1.0 - 0.03, -2.2, 3.0, sx * 1.0 + 0.03, 0)
+        for x in (-1.5, 0, 1.4): g.torus(k, x, 0.6, sx * 0.8, 0.55, 0.06, 16, 4, axis='z'); g.rod(k, (x - 0.55, 0.6, sx * 0.8), (x + 0.55, 0.6, sx * 0.8), 0.03, 4); g.rod(k, (x, 0.05, sx * 0.8), (x, 1.15, sx * 0.8), 0.03, 4)
+    with g.at(-2.8, 3.05, 0, rz=0.12): g.cc(r, 0, 0, 0, 1.6, 0.06, 2.3, 0)
+
+@piece()
+def ch_teastand(g):
+    """Tulip glasses on a hanging tea tray, on a stool."""
+    w = wood('#6a4428'); g.cb(w, 0, 0.4, 0, 0.4, 0.04, 0.4, 0.01)
+    for sx in (-1, 1):
+        for sz in (-1, 1): g.cb(w, sx * 0.16, 0, sz * 0.16, 0.04, 0.4, 0.04, 0)
+    g.cyl(brass(), 0, 0.44, 0, 0.2, 0.015, 16)
+    for i in range(5):
+        a = i * TAU / 5; g.lathe(Mat('plain', '#a03a10', 0.1, x=1, e=0.2), math.cos(a) * 0.12, 0.455, math.sin(a) * 0.12, [(0.02, 0), (0.028, 0.03), (0.02, 0.06), (0.028, 0.09)], 8)
+    g.lathe(brass(), 0.0, 0.455, 0, [(0.05, 0), (0.06, 0.08), (0.03, 0.12), (0.045, 0.16), (0.02, 0.22), (0, 0.23)], 10)
