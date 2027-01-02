@@ -72,6 +72,7 @@ export function quarters(S, x, z, a, { w = 14, d = 7, floors = 1, fh = 3.4, lit 
 // The main control building: a heavy two-storey block with a glazed observation floor and blast walls.
 export function controlBlock(S, x, z, a, { w = 14, d = 9, lit = 1, snow = 0, solid = true, label = 'p_tx', doorX = 0 } = {}) {
   if (solid) S.solid(x, z, w, d, a);
+  S.need.add('rcyagi');
   if (S.dry) return; const k = S.k, R = rng(77), c = 0xcfcabd, h1 = 4.2, h2 = 3.4;
   k.at(x, 0, z, a, () => {
     k.box('concrete', 0x8e8a80, 0, -2, 0, w, h1 + 2, d, { skip: 'b' });
@@ -205,6 +206,7 @@ export function redStar(k, x, y, z, r, a = 0, mat = 'satin', c = 0xb01810) {
 }
 // A line of power poles with sagging conductors.
 export function powerLine(S, pts, g = () => 0) {
+  S.need.add('rcpole');
   if (S.dry) return; const k = S.k; let prev = null;
   pts.forEach(([x, z], i) => {
     const [nx, nz] = pts[Math.min(pts.length - 1, i + 1)], [px, pz] = pts[Math.max(0, i - 1)], a = Math.atan2(nx - px, nz - pz), y = g(x, z);

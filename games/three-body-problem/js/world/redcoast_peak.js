@@ -365,6 +365,7 @@ function ruinShell(S, x, y, z, a, w, d, h, seed) {
 }
 // What demolition leaves of a building: a slab, stubs of wall, bent reinforcement.
 function footing(S, x, y, z, a, w, d, seed) {
+  S.need.add('rubble');
   if (S.dry) return; const k = S.k, R = rng(seed * 13);
   k.at(x, y, z, a, () => {
     k.box('concrete', 0x7e7a70, 0, -1.5, 0, w, 1.75, d);

@@ -487,5 +487,93 @@ def grass():
     Image.fromarray((np.dstack([rgb, al]) * 255).astype(np.uint8), 'RGBA').save(f'{OUT}/grass.webp', quality=85, method=5, exact=True)
 
 
+# ---------------------------------------------------------------- planets
+PLANETS = {'jupiter': 'jupiter', 'saturn': 'saturn', 'mars': 'mars', 'venus': 'venus atmosphere', 'moon': 'moon', 'mercury': 'mercury', 'earth': 'earth daymap', 'sun': 'sun'}
+
+
+def commons(title):
+    from urllib.parse import quote
+    q = 'https://commons.wikimedia.org/w/api.php?action=query&prop=imageinfo&iiprop=url|extmetadata&format=json&titles=' + quote('File:' + title)
+    info = next(iter(json.load(open(get(q, f'{SRC}/{title}.json')))['query']['pages'].values()))['imageinfo'][0]
+    lic = info['extmetadata']['LicenseShortName']['value']; assert lic.startswith('CC BY 4') or 'ublic' in lic or 'CC0' in lic, lic
+    return get(info['url'], f'{SRC}/{title}')
+
+
+def planets():
+    import time
+    for n, t in PLANETS.items():
+        w = 2048 if n in ('jupiter', 'earth', 'saturn') else 1024
+        im = Image.open(commons(f'Solarsystemscope texture 2k {t}.jpg')).convert('RGB').resize((w, w // 2), Image.LANCZOS); save(im, n, 84); time.sleep(.5)
+    cl = np.asarray(Image.open(commons('Solarsystemscope texture 2k earth clouds.jpg')).convert('L').resize((2048, 1024), Image.LANCZOS)).astype(np.float32) / 255
+    nt = np.asarray(Image.open(commons('Solarsystemscope texture 2k earth nightmap.jpg')).convert('L').resize((2048, 1024), Image.LANCZOS)).astype(np.float32) / 255
+    e = np.asarray(Image.open(f'{OUT}/earth.webp').convert('RGB')).astype(np.float32) / 255
+    sea = ss(.02, .08, e[..., 2] - e[..., 0]) * ss(.6, .3, e.mean(-1))
+    save(np.dstack([cl, np.clip((nt - .12) * 1.6, 0, 1), sea]), 'earth_data', 85)
+
+
+def circuit():
+    """A tileable die of the sophon: R conductors, G raised blocks, B vias and pads, for the etching plane."""
+    S = 2048; R = random.Random(11); ims = [Image.new('L', (S, S), 0) for _ in range(3)]; D = [ImageDraw.Draw(i) for i in ims]
+    def each(f):
+        for ox in (-S, 0, S):
+            for oy in (-S, 0, S): f(ox, oy)
+    def rect(c, x, y, w, h, v): D[c].rectangle([x, y, x + w, y + h], fill=v)
+    def line(c, pts, v, w): D[c].line(pts, fill=v, width=w, joint='curve')
+    def dot(c, x, y, r, v): D[c].ellipse([x - r, y - r, x + r, y + r], fill=v)
+    # split the die into blocks
+    blocks = []
+    def split(x, y, w, h, d=0):
+        if (w < 300 and h < 300 and R.random() < .6) or d > 6 or min(w, h) < 110: blocks.append((x, y, w, h)); return
+        t = R.uniform(.35, .65)
+        if w > h: s = int(w * t) // 16 * 16; split(x, y, s, h, d + 1); split(x + s, y, w - s, h, d + 1)
+        else: s = int(h * t) // 16 * 16; split(x, y, w, s, d + 1); split(x, y + s, w, h - s, d + 1)
+    split(0, 0, S, S)
+    for (x, y, w, h) in blocks:
+        m = 14; x, y, w, h = x + m, y + m, w - 2 * m, h - 2 * m; k = R.random(); lvl = R.randint(60, 200)
+        if k < .3:  # memory array
+            rect(1, x, y, w, h, lvl); p = R.choice([8, 12, 16])
+            for i in range(x + 6, x + w - 6, p):
+                for j in range(y + 6, y + h - 6, p): rect(0, i, j, p // 2, p // 2, 150 if (i // 64 + j // 64) % 2 else 90)
+            for i in range(x, x + w, 64): rect(0, i, y, 3, h, 255)
+        elif k < .55:  # standard-cell rows
+            rect(1, x, y, w, h, lvl // 2)
+            for j in range(y + 4, y + h - 16, 20):
+                rect(0, x, j, w, 2, 200); i = x + 4
+                while i < x + w - 20:
+                    l = R.randint(6, 40); l = min(l, x + w - 4 - i); rect(1, i, j + 5, l, 11, R.randint(120, 255))
+                    if R.random() < .3: rect(0, i + 2, j + 8, max(1, l - 4), 4, 255)
+                    if R.random() < .15: dot(2, i + 3, j + 10, 3, 255)
+                    i += l + R.randint(2, 8)
+        elif k < .8:  # routed buses
+            horiz = w > h; n = R.randint(6, 16); L, T = (w, h) if horiz else (h, w)
+            P = (lambda a, b: (x + a, y + b)) if horiz else (lambda a, b: (x + b, y + a))
+            for g in range(max(1, T // 90)):
+                o = g * 90 + 10; sh = R.randint(-30, 30); a0 = R.randint(20, max(21, L // 2))
+                for i in range(min(n, 10)):
+                    b = o + i * 6
+                    if b + abs(sh) > T - 4 or b + sh < 0: continue
+                    pts = [P(0, b), P(a0, b), P(a0 + abs(sh), b + sh), P(L, b + sh)]; line(0, pts, 230, 3); dot(2, *P(L, b + sh), 3, 255); dot(2, *P(0, b), 3, 200)
+        elif k < .92:  # spiral inductors and pads
+            n = max(1, min(w, h)); cx, cy = x + w // 2, y + h // 2; r = n // 2 - 6
+            while r > 10:
+                D[0].regular_polygon((cx, cy, r), 8, outline=255, width=5); r -= 12
+            D[1].regular_polygon((cx, cy, n // 2), 8, fill=lvl); dot(2, cx, cy, 8, 255)
+            for i in range(x, x + w - 20, 28):
+                if abs(i + 10 - cx) > n // 2: rect(1, i, y, 20, h, 220); rect(2, i + 6, y + 6, 8, 8, 255)
+            for j in range(y, y + h - 20, 28):
+                if abs(j + 10 - cy) > n // 2: rect(1, x, j, w, 20, 220); rect(2, x + 6, j + 6, 8, 8, 255)
+        else:  # scattered logic
+            for _ in range(w * h // 500):
+                i, j = R.randint(x, x + w - 12), R.randint(y, y + h - 12); a, b = R.randint(x, x + w), R.randint(y, y + h)
+                line(0, [(i, j), (a, j), (a, b)], R.randint(90, 220), 2); rect(1, i - 5, j - 5, 10, 10, 255)
+                if R.random() < .3: dot(2, a, b, 4, 255)
+    # trunk lines between the blocks
+    for (x, y, w, h) in blocks:
+        for o in (-6, 0, 6):
+            if R.random() < .7: each(lambda ox, oy: (line(0, [(x + ox + o, y + oy), (x + ox + o, y + oy + h)], 255, 2), line(0, [(x + ox, y + oy + o), (x + ox + w, y + oy + o)], 255, 2)))
+        each(lambda ox, oy: dot(2, x + ox, y + oy, 7, 255))
+    Image.merge('RGB', ims).save(f'{OUT}/circuit_data.webp', quality=88, method=5)
+
+
 if __name__ == '__main__':
-    for n in sys.argv[1:] or ['land', 'atlas', 'grass']: globals()[n]()
+    for n in sys.argv[1:] or ['land', 'atlas', 'grass', 'planets', 'circuit']: globals()[n]()

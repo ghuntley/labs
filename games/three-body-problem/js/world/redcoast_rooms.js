@@ -67,7 +67,7 @@ function wallScreen(S, n, x, y, z, w, a, { h, glow = 1.2, c = 0x2c3230 } = {}) {
   const [X, Z] = loc(x, z, a, 0, 0.205); sign(S, n, X, y, Z, w, a, { h, glow });
 }
 function thermosCorner(S, x, z, a) {
-  S.solid(x, z, 1.0, 0.5, a); if (S.dry) return;
+  S.solid(x, z, 1.0, 0.5, a); S.need.add('thermos').add('mug'); if (S.dry) return;
   S.k.at(x, 0, z, a, k => { k.box('wood', 0x9a7a58, 0, 0.7, 0, 1.0, 0.04, 0.5, { skip: '' }); k.box('wood', 0x9a7a58, 0, 0.2, 0, 0.95, 0.03, 0.45, { skip: '' }); for (const i of [-1, 1]) for (const j of [-1, 1]) k.box('wood', 0x7a5a40, i * 0.46, 0, j * 0.21, 0.05, 0.7, 0.05); });
   [[-0.3, 0], [-0.12, -0.1], [0.05, 0.05]].forEach(([o, p], i) => { const [X, Z] = loc(x, z, a, o, p); S.on('thermos', X, 0.74, Z, i * 2); });
   for (let i = 0; i < 3; i++) { const [X, Z] = loc(x, z, a, 0.25 + (i % 2) * 0.12, -0.1 + i * 0.1); S.on('mug', X, 0.74, Z, i); }
@@ -186,6 +186,7 @@ export function transmit(S, dawn) {
   sign(S, 'p_on', 0, 3.86, -4.09, 1.5, 0, { glow: 0.3, frame: 0x222222, depth: 0.03 });
 
   // the view from the window
+  S.need.add('bigdish').add('rcmast');
   if (!S.dry) {
     const g = (x, z) => { const d = -z; const v = -110 + (fbm(x * 0.004, z * 0.004, 4) - 0.5) * 80; const side = smooth(0.25, 0.9, Math.abs(x) / Math.max(d, 50)); return v + smooth(500, 2600, d) * (150 + Math.max(0, fbm(x * 0.0008 + 3, z * 0.0012, 5) - 0.38) * 1100 + ridged(x * 0.002, z * 0.002, 3) * 90) * (0.6 + side * 0.8) + (1 - smooth(20, 90, d)) * 140; };
     new Land(S, g, { wood: 0x2a3020, wood2: dawn ? 0x4a4030 : 0x7a5424, crag: 0xa09890 }).grid({ cx: 0, cz: -300, n: 150, core: 200, size: 7000, lay: (x, y, z, ny, o) => { o[0] = 0.8; o[3] = dawn ? 1 - smooth(0.5, 0.56, fbm(x * 0.006 + 4, z * 0.006, 3)) : 1; } });
