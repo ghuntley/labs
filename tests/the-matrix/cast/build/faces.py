@@ -42,6 +42,44 @@ EXPR = {
     'browUp': ({'inner_brow_raiser': 0.6, 'outer_brow_raiser': 0.7}, {}),
 }
 
+# Further expressions, beyond the shared vocabulary.
+EXPR.update({
+    'shout':    ({'jaw_drop': 0.55, 'brow_lowerer': 0.8, 'upper_lip_raiser': 0.6, 'lower_lip_depressor': 0.6, 'lip_stretcher': 0.5, 'nose_wrinkler': 0.4, 'lid_tightener': 0.5, 'cheek_raiser': 0.4}, {'platysma': 0.4}),
+    'strain':   ({'brow_lowerer': 0.9, 'lid_tightener': 0.9, 'cheek_raiser': 0.7, 'nose_wrinkler': 0.6, 'lip_stretcher': 0.8, 'upper_lip_raiser': 0.7, 'lower_lip_depressor': 0.6, 'eyes_closed': 0.35, 'jaw_drop': 0.05}, {'platysma': 0.6}),
+    'doubt':    ({'outer_brow_raiser_l': 0.8, 'brow_lowerer_r': 0.6, 'lid_tightener_r': 0.5, 'lip_pressor': 0.4, 'mouth_right': 0.25, 'chin_raiser_b': 0.3}, {}),
+    'contempt': ({'lip_corner_puller_r': 0.3, 'dimpler_r': 0.6, 'upper_lip_raiser_r': 0.25, 'brow_lowerer': 0.2, 'eyes_closed': 0.15, 'lip_pressor_l': 0.3}, {}),
+    'worry':    ({'inner_brow_raiser': 0.7, 'brow_lowerer': 0.3, 'lip_pressor': 0.35, 'lip_corner_depressor': 0.25, 'upper_lid_raiser': 0.15}, {}),
+    'relief':   ({'inner_brow_raiser': 0.35, 'lip_corner_puller': 0.3, 'cheek_raiser': 0.2, 'eyes_closed': 0.3, 'jaw_drop': 0.08}, {}),
+    'tired':    ({'eyes_closed': 0.35, 'inner_brow_raiser': 0.2, 'jaw_drop': 0.05, 'lip_corner_depressor': 0.15}, {}),
+    'laugh':    ({'lip_corner_puller': 0.6, 'cheek_raiser': 0.6, 'jaw_drop': 0.25, 'lid_tightener': 0.4, 'upper_lip_raiser': 0.3}, {'happy': 0.6}),
+    'wince':    ({'lid_tightener': 0.8, 'cheek_raiser': 0.6, 'brow_lowerer': 0.5, 'lip_stretcher': 0.5, 'eyes_closed': 0.4, 'nose_wrinkler': 0.3}, {}),
+    'resolve':  ({'brow_lowerer': 0.45, 'lid_tightener': 0.3, 'lip_pressor': 0.5, 'chin_raiser_b': 0.3, 'jaw_thrust': 0.3}, {}),
+})
+
+# Single actions layered over expressions. The runtime splits the paired ones into left and right.
+ACTIONS = {
+    'browDown': {'brow_lowerer': 1.0},
+    'browInner': {'inner_brow_raiser': 1.0},
+    'browOuter': {'outer_brow_raiser': 1.0},
+    'squint': {'lid_tightener': 0.8, 'cheek_raiser': 0.4},
+    'widen': {'upper_lid_raiser': 0.8},
+    'cheek': {'cheek_raiser': 1.0},
+    'sneer': {'nose_wrinkler': 0.8, 'upper_lip_raiser': 0.5},
+    'smileC': {'lip_corner_puller': 0.8, 'cheek_raiser': 0.3},
+    'frown': {'lip_corner_depressor': 0.9},
+    'press': {'lip_pressor': 0.8, 'lip_tightener': 0.4},
+    'pucker': {'lip_pucker': 0.8},
+    'stretch': {'lip_stretcher': 0.8},
+    'lipUp': {'upper_lip_raiser': 0.8},
+    'lipDown': {'lower_lip_depressor': 0.8},
+    'chin': {'chin_raiser_b': 0.9},
+    'puff': {'cheek_puff': 0.8},
+    'mouthLeft': {'mouth_left': 0.8},
+    'mouthRight': {'mouth_right': 0.8},
+    'jawFwd': {'jaw_thrust': 0.8},
+    'flare': {'nose_wrinkler': 0.25, 'upper_lip_raiser': 0.1},
+}
+
 
 def lid_rings(sg):
     """Upper and lower lid margin vertex ids, inner to outer corner."""
@@ -110,6 +148,9 @@ def morphs():
             d = smooth(d, A, 5, 0.5, mask=soft)  # no pinched creases
         d[H.g('eyes')] = 0
         out[name] = d
+    for name, xr in ACTIONS.items():
+        d = X.xr(xr); d[H.g('eyes')] = 0
+        out['a_' + name] = d
     out['blink'] = lids.close(H.V, H.J, X.xr({'eyes_closed': 1.0}))
     out['seal'] = seal()
     return out

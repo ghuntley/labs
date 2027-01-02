@@ -10,6 +10,7 @@ import { seatProp } from './props.js';
 import { headLayers, poreLayer } from './textures.js';
 import { lodIndex, useLod, tuckSkin, tuckNeck } from './assemble.js';
 import { skinUniforms } from './skinlight.js';
+import { BodyShape, measure } from './shape.js';
 
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _m4 = new THREE.Matrix4();
 const col = c => ({ value: new THREE.Color(c) });
@@ -263,6 +264,8 @@ export class Figure {
   }
 
   // ------------------------------------------------------------------ API
+  /** Outer surface of the dressed body (shape.js), measured the first time it is asked for. */
+  get shape() { return (this._shape ||= new BodyShape(this, this.asm.shape ||= measure(this))); }
   socket(name) {
     if (this.sockets[name]) return this.sockets[name];
     const s = SOCKETS[name] || SOCKETS.handR, o = new THREE.Object3D(), k = this.scale; o.name = 'socket_' + name;
@@ -322,7 +325,7 @@ export class Figure {
   teleport() { this.cloth?.reset(); }
 
   update(dt, ctx = {}) {
-    dt = Math.max(0, Math.min(dt || 0, 0.1)); this.time += dt; this.fxU.uFxT.value.x = this.time;
+    dt = Math.max(0, Math.min(dt || 0, 0.1)); this.time += dt; this.frame = (this.frame || 0) + 1; this.fxU.uFxT.value.x = this.time;
     let dist = ctx.dist ?? (ctx.camera ? ctx.camera.position.distanceTo(this.root.position) : 0);
     // a long lens brings the subject closer
     if (ctx.camera?.fov && ctx.dist !== undefined) dist *= Math.min(1.6, Math.max(0.3, Math.tan((ctx.camera.fov * Math.PI) / 360) / 0.466));

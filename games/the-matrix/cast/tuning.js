@@ -3,6 +3,8 @@ export const TUNING = {
   faceEase: 12,            // 1/s expression blend rate
   mouthEase: 28,           // 1/s viseme blend rate
   mouthGain: 0.95,
+  faceAsym: 0.14,          // how much weaker one side of a face plays each expression
+  speechLife: 1.0,         // how far speech carries into brows, cheeks and lids; 0 leaves them still
   blinkEvery: [2.2, 6],
   blinkDur: 0.16,
   dartEvery: [0.35, 2.6],
