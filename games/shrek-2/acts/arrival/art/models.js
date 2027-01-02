@@ -19,7 +19,7 @@ function vehicle(kit, name, p) {
 }
 
 function crowd(V, p) {
-  const d = p.data || {}, n = Math.max(1, Math.round((d.n || 20) * (V.q.crowd ?? 1))), g = new THREE.Group();
+  const d = p.data || {}, n = Math.max(1, Math.round((d.n || 20) * (V.q.crowd ?? 1) * ((V.q.level ?? 2) >= 2 ? d.more || 1 : 1))), g = new THREE.Group();
   let c; try { c = V.people.crowd(n, { kind: d.kind || 'town', area: d.area, y: d.y || 0, mood: d.mood, face: d.face }); } catch (e) { console.warn('crowd', e); return g; }
   if (!c?.object) return g;
   g.add(c.object); g.userData.fixed = true; g.userData.crowd = c;

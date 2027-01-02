@@ -32,12 +32,12 @@ export function lampMat(R, gain = 3, o = {}) {
   return m;
 }
 
-let leafCache = null;
-export async function leafMat(R) {
-  if (leafCache?.R === R) return leafCache.m;
-  const map = await R.assets.texture('assets/ball/tex/foliage.webp', { srgb: true, flipY: false });
+const leafCache = {};
+export async function leafMat(R, atlas = 'foliage') {
+  if (leafCache[atlas]?.R === R) return leafCache[atlas].m;
+  const map = await R.assets.texture(`assets/ball/tex/${atlas}.webp`, { srgb: true, flipY: false });
   const m = new THREE.MeshStandardMaterial({ map, alphaTest: 0.45, side: THREE.DoubleSide, vertexColors: true, roughness: 0.75 });
-  m.name = 'bal_leaves';
+  m.name = atlas === 'foliage' ? 'bal_leaves' : 'bal_' + atlas;
   R.shade(m, { lite: true, sss: 0.7, sssColor: '#c8e060', thin: 1, kind: 'foliage' });
   R.extend(m, {
     // keep the authored outward normal on both faces
@@ -51,7 +51,7 @@ export async function leafMat(R) {
       vec3 d = vec3(sin(s2Time * 2.1 + ph), sin(s2Time * 2.7 + ph * 1.3) * .6, cos(s2Time * 1.9 + ph)) * a;
       transformed += inverse(mat3(modelMatrix)) * d; }` : '',
   });
-  leafCache = { R, m }; return m;
+  leafCache[atlas] = { R, m }; return m;
 }
 
 const FLICKER = { flame: 0.35, lantern: 0.12, fairy: 0.3, crystal: 0.4, farwin: 0.1 };
@@ -83,7 +83,10 @@ export async function load(R, name, o = {}) {
       const k = m.name.replace(/^lamp_/, '');
       n.material = out.lamps[k] ||= (o.lamps?.[k] || lampMat(R, d.lamp, { flicker: FLICKER[k] ?? 0 }));
       n.castShadow = false; n.receiveShadow = false; n.userData.gfx = true;
-    } else if (d.leaves) { n.material = leaf; n.userData.gfx = true; }
+    } else if (d.leaves) {
+      n.material = leaf; n.userData.gfx = true;
+      if (typeof d.leaves === 'string') shared.push(leafMat(R, d.leaves).then(t => { n.material = t; }));
+    }
     else if (d.shared) shared.push(R.assets.texture(`assets/ball/tex/${d.shared}.webp`, { srgb: true, flipY: false, repeat: !!d.repeat }).then(t => {
       const c = new THREE.MeshStandardMaterial({ map: t, roughness: m.roughness, metalness: m.metalness, side: m.side, vertexColors: !!d.vertexColors && !!n.geometry.attributes.color });
       c.name = m.name; if (d.emit) { c.emissive.set(1, 1, 1); c.emissiveMap = t; c.emissiveIntensity = d.emit; }

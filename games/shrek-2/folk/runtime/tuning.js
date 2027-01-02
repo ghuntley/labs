@@ -34,4 +34,25 @@ export const TUNE = {
   furShells: [0, 0, 4, 6, 8],
   // crowds
   crowdBlendSec: 0.45, crowdWalkMps: 1.1, crowdRunMps: 3.2, crowdShadowLevel: 2,
+  // per tier (min, low, medium, high, ultra)
+  crowd: {
+    minLevel: 1,                              // below this the old procedural figures are used
+    density: [0, 0, 0.6, 1, 1.3],             // share of the extra people added where the film is packed
+    maxPerM2: 1.6, maxTotal: 1600, saturation: 0.85,
+    lod0Frac: [1, 1, 0.34, 0.26, 0.2],        // full detail above this share of screen height
+    lod1Frac: [1, 0.4, 0.13, 0.1, 0.08],
+    caps: [[0, 0, 0], [0, 8, 200], [12, 50, 600], [28, 110, 1000], [48, 180, 1400]], // members per level at once
+    farM: [0, 90, 130, 170, 220],
+    shadowM: [0, 0, 30, 40, 55], shadowMax: [0, 0, 120, 260, 400],
+    contactM: [0, 30, 45, 60, 70], contact: 0.75,
+    slowPoseFrac: 0.06,                       // smaller than this, poses update every third frame
+    blendSec: 0.5, reactSec: 0.45, reactPerM: 0.012, gaspBlendSec: 0.22,
+    switchSec: [7, 14], switchBlendSec: 0.7,
+    rateJitter: 0.12, sizeJitter: 0.06, girthJitter: 0.07,
+    walkMps: 1.15, runMps: 3.3, turnRate: 5,
+    lookRate: 4, lookMaxYaw: 1.15, lookMaxPitch: 0.4, lookRangeM: 45, bodyTurnRad: 0.9, bodyTurnRate: 2.2,
+    avoidM: 0.55, avoidRate: 6, avoidMaxM: 1.6,
+    lensClearM: 0.9, sightClearM: 0.45, sightMaxM: 14,
+    carryMps: 0.8,
+  },
 };

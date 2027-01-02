@@ -41,6 +41,7 @@ The bakery's hall is larger than its exterior. The view shows the hall once `g.l
 ## View
 
 `view/base.js` loads the baked models and binds lamps, foliage and props. `view/props.js` serves `assets/ball/props.glb`; `view/live.js` holds crowds, ropes and procedural props.
+`view/paving.js` lays out the courtyard floor per pixel; `view/wash.js` shapes a set's key light and lamp washes with one small map.
 Prop `data`: `teacup` `{ fill, laced, coffee }`, `coach` `{ gold }`, `nose` `{ len }`, `blanket` `{ pull }`, `gumdrop` `{ color, spin }`, `fireball` and `heartcloud` `{ color }`.
 
 ## Building and checking
@@ -52,4 +53,4 @@ node tests/shrek-2/ball/look.mjs bal-court "a:0,6,14,0,9,-30,60"
 node tests/shrek-2/ball/survey.mjs siege --at 3,12
 ```
 
-`kit.py` batches geometry per material over the gfx Blender pipeline; `parts.py` has architecture, furniture and foliage; `paint.py` paints textures. `pack.mjs` stores UVs quantised with their range in primitive extras, so load these files through `view/base.js`.
+`kit.py` batches geometry per material over the gfx Blender pipeline; `parts.py` has architecture, furniture and foliage; `dress.py` has finer trees, planting and banquet dressing; `masonry.py` lays individual hewn blocks; `paint.py` and `paint2.py` paint textures. `pack.mjs` stores UVs quantised with their range in primitive extras, so load these files through `view/base.js`.

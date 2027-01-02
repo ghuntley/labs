@@ -6,7 +6,7 @@ import collections, glob, json, os, pickle, sys
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, 'kit')]
-import record, judge, direct
+import record, judge, direct, listen
 from moods import MOODS, TEMPER, TYPICAL
 from speak import calm, unstutter
 
@@ -19,7 +19,7 @@ def gather(q):
     refs = direct.load_refs(q); want = []; jobs = {}
     for pf in sorted(glob.glob(f'{q}/jobs/*.json')):
         ph = os.path.basename(pf)[:-5]
-        if ph[0] == 't': continue
+        if ph[0] == 't' or 'efforts' in ph: continue
         have = record.ls(f'{q}/out/{ph}')
         for j in json.load(open(pf)):
             jobs.setdefault(j['id'], j)
@@ -40,7 +40,10 @@ def gather(q):
         o = out.setdefault(j['id'], {'job': base, 'takes': [], 'rounds': 0, 'n': 0})
         o['rounds'] += 1; o['n'] += len(m['takes']) + len(m.get('spare', []))
         for i, t in enumerate(m['takes']):
-            if 'tr' in t: judge.rate(base, t, e[i], r)
+            if 'tr' in t:
+                if t['miss'] > 0:  # accepted readings may have been added since
+                    m, lost, edge = listen.compare(base['want'], t['heard']); t.update(miss=round(m, 3), lost=lost, edge=edge)
+                judge.rate(base, t, e[i], r)
             o['takes'].append((t, dst + '.zip', i))
     for o in out.values():
         o['best'] = max(o['takes'], key=lambda t: (t[0]['ok'], t[0]['score'])) if o['takes'] else None

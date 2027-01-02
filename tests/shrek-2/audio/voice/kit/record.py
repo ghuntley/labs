@@ -149,6 +149,7 @@ class Worker:
         for f in glob.glob(f'{self.q}/status/*.json'):
             try:
                 s = json.load(open(f))
+                if os.path.exists(f'{self.q}/LEAVE.{os.path.basename(f)[:-5]}'): continue  # its claims lapse at once
                 if time.time() - s['t'] < 240 and s.get('phase') not in ('stopped', 'error', 'installing', 'ready', 'setup failed', 'gave up'): live[os.path.basename(f)[:-5]] = s
             except (OSError, ValueError): pass
         live.setdefault(self.name, {})

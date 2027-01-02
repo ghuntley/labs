@@ -102,53 +102,6 @@ def facade(k, w, h, bays=None, floors=None, near=False, gables=True, rh=8, skip=
         if gables and (i % 2 == 0 or bays < 4): gable(k, cx, h, 0.1, min(bw * 0.8, 4.2), min(rh * 0.9, 8), 4, False)
 
 
-def keep_block(k, x, y, z, w, h, rh):
-    """Square keep with corner bartizans and a steep hipped roof."""
-    hall(k, x, y, z, w, w, h, rh, max(2, round(w / 5)), None, False, True, True)
-    for sx in (-1, 1):
-        for sz in (-1, 1): bartizan(k, x + sx * w / 2, y + h - 6, z + sz * w / 2, w * 0.12, 8)
-
-
-def palace(k, near=True):
-    """The whole palace. Front facade on z=0, centred on x=0, ground at y=0. About 120 m wide and 95 m tall."""
-    # central gate block
-    with k.use('lime', STONE, uv=1.5):
-        if near:
-            wall(k, 14, 30, 3, [opening(0, 3, 5, 8, 'round', 14)]); k.box(0, 0, -9, 14, 30, 12, b=0, skip='b')
-        else: k.box(0, 0, -7.5, 14, 30, 15, b=0, skip='b')
-    with k.use('roof', ROOF, uv=1.5): hip_roof(k, 14, 15, 14, 0.5, 0, 30, -7.5)
-    facade(k, 14, 30, 3, 4, near, False, skip=lambda cx, f: f < 2 or (f == 2 and abs(cx) < 1))
-    gable(k, 0, 30, 0.2, 8, 13, 6, near)
-    for f in (-1, 1): bartizan(k, f * 7, 20, 0, 1.8, 12)
-    # rose window and crest over the door
-    with k.at(0, 17, 0.1):
-        with k.use('paint', TRIM): k.frame(circle(2.2, 24), 0.5, 0, 0.4, b=0.05)
-        with k.use('stained', '#ffffff'): k.shape(circle(2.2, 24), 0.1)
-        with k.use('paint', TRIM):
-            for i in range(4):
-                with k.at(rz=i * PI / 4): k.box(0, -2.2, 0.2, 0.15, 4.4, 0.15, b=0)
-    if not near:
-        with k.use('wood', '#5a3a24'): k.shape(opening(0, 3, 5, 8, 'round', 10), 0.1)
-        with k.use('paint', TRIM): k.frame(opening(0, 3, 5, 8, 'round', 10), 0.8, 0, 0.5, b=0, closed=False)
-    # wings
-    for f in (-1, 1):
-        hall(k, f * 22, 0, -9, 30, 14, 22, 11, 6, 3, near)
-        hall(k, f * 46, 0, -12, 18, 12, 16, 8, 4, 2, near, True, True)
-        turret(k, f * 37, 0, -3, 4, 28, 15, 20 if near else 12, True)
-        turret(k, f * 56, 0, -8, 3.4, 22, 13, 16 if near else 10)
-        bartizan(k, f * 15, 16, -2, 1.4, 8); bartizan(k, f * 29, 16, -2, 1.4, 8)
-        # rear masses
-        hall(k, f * 18, 0, -32, 22, 16, 36, 13, 4, 5, False, True, True)
-        turret(k, f * 30, 0, -30, 4.5, 44, 18, 16 if near else 10, True)
-        turret(k, f * 11, 20, -24, 2.6, 30, 13, 12)
-        turret(k, f * 44, 0, -36, 3.5, 30, 14, 12)
-        hall(k, f * 38, 0, -26, 12, 16, 20, 8, 2, 3, False, False, True)
-    keep_block(k, 0, 0, -42, 20, 56, 22)
-    turret(k, 0, 60, -42, 3, 22, 20, 16 if near else 10, True)
-    turret(k, -8, 30, -52, 3.5, 36, 18, 12); turret(k, 9, 30, -54, 3, 32, 16, 12, True)
-    hall(k, 0, 0, -22, 16, 14, 40, 12, 3, 5, False, True)
-
-
 def royal_banner(k, x, y, z, w=2.2, h=7):
     """Blue and gold banner with chevrons."""
     with k.use('gold', '#c8a040'): k.rod((x - w / 2 - 0.2, y, z), (x + w / 2 + 0.2, y, z), 0.06, n=5)
@@ -159,27 +112,3 @@ def royal_banner(k, x, y, z, w=2.2, h=7):
             cy = y - h * 0.45 - i * w * 0.45; t = w * 0.16
             for f in (-1, 1): k.shape([(x, cy + w * 0.25), (x + f * w / 2, cy), (x + f * w / 2, cy + t), (x, cy + w * 0.25 + t)], z + 0.03)
         k.shape([(x - w * 0.3, y - h * 0.25), (x + w * 0.3, y - h * 0.25), (x + w * 0.35, y - h * 0.12), (x + w * 0.15, y - h * 0.18), (x, y - h * 0.08), (x - w * 0.15, y - h * 0.18), (x - w * 0.35, y - h * 0.12)], z + 0.03)
-
-
-def pavilion(k, r=3, c1=BLUE, c2=YEL):
-    n = 12
-    for i in range(n):
-        a0, a1 = i / n * TAU, (i + 1) / n * TAU
-        with k.use('fabric', c1 if i % 2 else c2):
-            k.lathe([(r, 2.6), (r * 0.6, 3.4), (r * 0.25, 4.6), (0.05, 5.6)], n=2, a0=a0, a1=a1, hard=60)
-            k.lathe([(0.05, 5.55), (r * 0.25, 4.55), (r * 0.6, 3.35), (r, 2.58)], n=2, a0=a0, a1=a1, hard=60)
-            k.lathe([(r, 2.2), (r, 2.6)], n=1, a0=a0, a1=a1); k.lathe([(r * 0.99, 2.6), (r * 0.99, 2.2)], n=1, a0=a0, a1=a1)
-            if i % 2 == 0:
-                with k.use('wood', '#8a6a40'): k.rod((math.cos(a0) * r * 0.97, 0, -math.sin(a0) * r * 0.97), (math.cos(a0) * r * 0.97, 2.6, -math.sin(a0) * r * 0.97), 0.06, n=5)
-    with k.use('gold', '#d8b050'): k.ball(0, 5.7, 0, 0.18, n=6)
-
-
-def grand_lamp(k, x, z, h=6):
-    with k.use('metal', '#3a3c44'):
-        k.lathe([(0.4, 0), (0.4, 0.3), (0.22, 0.6), (0.18, 1.4), (0.1, 1.7), (0.08, h)], x, 0, z, 8, hard=60)
-        for i in range(4):
-            a = i * PI / 2 + PI / 4; k.tube([(x, h - 1.2, z), (x + math.cos(a) * 0.6, h - 1.1, z + math.sin(a) * 0.6), (x + math.cos(a) * 0.9, h - 0.6, z + math.sin(a) * 0.9)], 0.04, 4, cap=False)
-    for i in range(5):
-        a = i * PI / 2 + PI / 4; px, pz, py = (x + math.cos(a) * 0.9, z + math.sin(a) * 0.9, h - 0.6) if i < 4 else (x, z, h)
-        with k.use('lamp', '#ffc878'): k.lathe([(0.12, 0), (0.22, 0.45), (0, 0.5)], px, py, pz, 6)
-        with k.use('metal', '#3a3c44'): k.lathe([(0.26, 0.45), (0, 0.75)], px, py, pz, 6)

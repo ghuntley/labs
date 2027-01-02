@@ -109,7 +109,7 @@ export default chapter({
       g.music('forest', { level: 0.4 });
       await g.cinema(async () => {
         shrek.walk([1, 0, 40]); donkey.leader = null; donkey.place([-1.6, 0, 49, N]); donkey.walk([-0.8, 0, 41]);
-        await cam(g, { pos: [4, 20, 40], look: [2, 26, 28], fov: 50, to: { pos: [4.5, 2.0, 34], look: [0, 1.4, 42] }, dur: 4.5, blur: 0.1 });
+        await cam(g, { pos: [3.2, 11, 37], look: [-1, 13, 50], fov: 46, to: { pos: [4.2, 1.7, 33.5], look: [0, 1.4, 42] }, dur: 4.5, blur: 0.1 });
         shrek.place([1.4, 0, 40.5]); donkey.place([-1.5, 0, 41]); face(shrek, donkey);
         await g.talk(L('lost', 1, 2));
       });
@@ -193,7 +193,7 @@ export default chapter({
     { id: 'claws', title: 'Claws!', film: [2040, 2065], stage: 'forest', variant: 'day', async run(g) {
       const shrek = g.hero('shrek', [0, 0, 1, N], { control: 'none' }), donkey = g.spawn('donkey', [3, 0, 3.5, N]), puss = g.spawn('puss', [0.3, 0, -1.5, S]);
       g.music('fight', { level: 0.8 });
-      cam(g, { pos: [4.5, 1.8, -1.5], look: [0, 1.3, 0.5], fov: 45 });
+      cam(g, { pos: [4.2, 1.5, -1.2], look: [0.3, 1.3, 0.6], fov: 40 });
       // Spots on Shrek's body, each facing inward: [r, u, f, yaw].
       const spots = [[0, 0.95, 0.62, Math.PI], [-0.5, 1.5, 0.0, -Math.PI / 2], [0, 2.05, -0.05, 0], [0.5, 1.5, 0.0, Math.PI / 2], [0, 1.05, -0.48, 0]];
       const cling = s => { puss.mount.seat = s.slice(0, 3); puss.mount.yaw = s[3]; puss.data.climb = 1; };
@@ -279,7 +279,7 @@ export default chapter({
         const f = prop(g, 'furball', 'furball', puss.at(0, 0.3, 0.3), { size: [0.15, 0.12, 0.15] });
         await g.arc(f, puss.at(0, 0, 0.7), 0.4, { height: 0.2 }); g.sound('splat'); g.fx('dust', { pos: f.pos, scale: 0.3 });
         await g.wait(0.8); g.cam.frame(puss, 'close', { from: shrek }); await g.say('hairball.3');
-        cam(g, { pos: [0.2, 1.6, -1.2], look: [-1, 1.3, 2.7], fov: 50 }); await g.say('hairball.4');
+        cam(g, { pos: [0.6, 1.5, -2.2], look: [-1, 1.4, 2.7], fov: 38, on: [shrek, donkey] }); await g.say('hairball.4');
         g.music('comedy', { level: 0.4 }); await g.wait(0.6);
       });
     } },

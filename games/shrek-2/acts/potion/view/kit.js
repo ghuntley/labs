@@ -47,7 +47,7 @@ async function decode(R, name) {
   return { nodes, extras: gl.scene.userData || {} };
 }
 
-const noShadow = n => MATDEFS[n]?.clear && n !== 'leaf';
+const noShadow = n => MATDEFS[n]?.clear && MATDEFS[n]?.x !== 'leaf';
 function dressMesh(mesh, part, o = {}) {
   mesh.castShadow = (o.shadow ?? true) && !noShadow(part.name) && shadeLevel() > 0;
   mesh.receiveShadow = part.name !== 'glow' && part.name !== 'glass';
@@ -133,7 +133,28 @@ export function mergeStatic(items, o = {}) {
 }
 
 // ---------------------------------------------------------------- stage scaffold
-/* o: { kit, mats: {name: variant}, glow, lamp, lightK, quietSpinners (spinners cast no shadow), skip(name) }
+// Per-preset lighting adjustments for one stage. Whatever a scene asks for itself still wins.
+const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
+export function mergeOver(a, b) {
+  if (!a) return b || {}; if (!b) return a;
+  const o = { ...a };
+  for (const k in b) o[k] = isObj(a[k]) && isObj(b[k]) ? mergeOver(a[k], b[k]) : b[k];
+  if (isObj(b.sun) && (b.sun.az !== undefined || b.sun.el !== undefined) && !b.sun.dir && o.sun.dir) { o.sun = { ...o.sun }; delete o.sun.dir; }
+  return o;
+}
+function moodFor(R, S) {
+  if (!R.potMoods) {
+    const base = R.setLighting.bind(R), M = (R.potMoods = { S: null, base });
+    R.setLighting = (id, over = {}, dur = 0) => {
+      const s = M.S, g = s?.g;
+      if (s && typeof id === 'string' && s.moods[id] && g && over === g.lightOver && (s.building || s.root.parent)) return base(id, mergeOver(s.moods[id], over), dur);
+      return base(id, over, dur);
+    };
+  }
+  R.potMoods.S = S;
+}
+
+/* o: { kit, mats: {name: variant}, moods: {preset: overrides}, glow, lamp, lightK, quietSpinners (spinners cast no shadow), skip(name) }
    Kit nodes: prop_<id>[__sub], part_<name> (instanced or fetched by hand), anything else is static.
    Node extras: noshadow, detail (min tier), only / not (variant), spin [axis, rad/s], mirror, noEdges. */
 export async function stage(ctx, o = {}) {
@@ -154,6 +175,11 @@ export async function stage(ctx, o = {}) {
     gain(glow = 1, lamp = 1, wind = 1) { S.gains = [glow, lamp, wind]; G.potG.value.set(glow, lamp, wind, 0); },
   };
   S.gain(o.glow ?? 1, o.lamp ?? 1, o.wind ?? 1);
+  if (o.moods && R.extend) {
+    S.moods = o.moods; S.building = true; moodFor(R, S);
+    if (S.moods[g.lighting]) R.setLighting(g.lighting, g.lightOver, 0);
+    S.building = false;
+  } else if (R.potMoods) R.potMoods.S = null;
   for (const [k, v] of Object.entries(o.mats || {})) S.mats[k] = await material(k, v);
   const fits = e => (!e.only || [].concat(e.only).includes(S.variant)) && (!e.not || ![].concat(e.not).includes(S.variant)) && !(e.detail && S.level < e.detail);
 
@@ -192,8 +218,13 @@ export async function stage(ctx, o = {}) {
       for (const f of S.ticks) f(dt, S.t, g);
       extra.frame?.(dt, rdt, g);
     },
-    resume(g) { S.g = g; S.lit = undefined; S.gain(...S.gains); extra.resume?.(g); },
+    resume(g) {
+      S.g = g; S.lit = undefined; S.gain(...S.gains);
+      if (S.moods) { moodFor(R, S); if (S.moods[g.lighting]) R.setLighting(g.lighting, g.lightOver, 0); } else if (R.potMoods) R.potMoods.S = null;
+      extra.resume?.(g);
+    },
     dispose() {
+      if (R.potMoods?.S === S) R.potMoods.S = null;
       for (const f of S.kills) try { f(); } catch (e) { console.warn(e); }
       root.traverse(n => { if (n.userData.ownMat) n.material.dispose(); });
       extra.dispose?.();

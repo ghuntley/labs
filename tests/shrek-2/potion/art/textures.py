@@ -10,7 +10,6 @@ from fetch import TEX, maps
 
 # mean: target mean colour. sat, con: saturation and contrast. size: colour size. flat: remove low-frequency blotches.
 G = {
-    'redbark': dict(mean='#7a4c34', sat=1.0, con=.95, size=1024, cap=1.5, flat=.5),
     'rubble': dict(mean='#b4b0a8', sat=.25, con=1.0, size=1024, flat=.5),
     'flag': dict(mean='#b0aca6', sat=.25, con=1.0, size=1024, flat=.5),
 }
@@ -101,5 +100,6 @@ def paving():
 
 
 if __name__ == '__main__':
-    meta = dict(f() if callable(f) else scan(f) for f in [*G, checker, mosaic, paving])
-    json.dump(meta, open(os.path.join(HERE, 'texmeta.json'), 'w'))
+    p = os.path.join(HERE, 'texmeta.json'); meta = json.load(open(p)) if os.path.exists(p) else {}
+    meta.update(f() if callable(f) else scan(f) for f in [*G, checker, mosaic, paving])
+    json.dump(meta, open(p, 'w'))

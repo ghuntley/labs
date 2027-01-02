@@ -125,7 +125,7 @@ export async function createFolk(R) {
     variants: ref => { const k = keyOf(ref); return k ? variantsOf(k).length : 0; },
     async preload(refs) {
       const jobs = [];
-      for (const ref of refs || []) { const k = keyOf(ref); if (!k) continue; variantsOf(k).forEach((_, i) => jobs.push(lib.load(...defOf(k, i)))); }
+      for (const ref of refs || []) { if (typeof ref === 'string' && ref.startsWith('crowd:')) { jobs.push(crowds.preload(ref.slice(6))); continue; } const k = keyOf(ref); if (!k) continue; variantsOf(k).forEach((_, i) => jobs.push(lib.load(...defOf(k, i)))); }
       await Promise.allSettled(jobs);
     },
     // Synchronous. A look that was not preloaded gets its true skeleton now and its meshes when they arrive.
@@ -140,7 +140,8 @@ export async function createFolk(R) {
     },
     // o: { kind:'town'|'gala'|'mob'|'elves'|'guards'|'tavern', area:[x0,z0,x1,z1], y, mood, face }
     crowd(n, o = {}) { return crowds.create(n, o || {}); },
-    ready: () => lib.ready(),
+    crowds,
+    ready: () => Promise.all([lib.ready(), crowds.ready()]).then(() => {}),
     trim() { lib.trim(); crowds.trim(); },
   };
 }

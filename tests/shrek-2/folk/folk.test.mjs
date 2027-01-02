@@ -29,8 +29,8 @@ test('every folk look is covered', () => {
 });
 
 test('assets fit the budget and nothing failed to load', () => {
-  const size = readdirSync(DIR).reduce((s, f) => s + statSync(join(DIR, f)).size, 0);
-  assert.ok(size < 12 * 2 ** 20, `${(size / 2 ** 20).toFixed(1)} MB`);
+  const walk = d => readdirSync(d, { withFileTypes: true }).reduce((s, e) => s + (e.isDirectory() ? walk(join(d, e.name)) : statSync(join(d, e.name)).size), 0), size = walk(DIR);
+  assert.ok(size < 20 * 2 ** 20, `${(size / 2 ** 20).toFixed(1)} MB`);
   assert.deepEqual(warnings, []);
   assert.deepEqual(Object.keys(RECIPES).sort(), [...refs].sort());
   const used = new Set(refs.flatMap(r => variantsOf(r).flat().map(p => p.split('/')[0])));
@@ -124,4 +124,90 @@ test('crowds fill their area, move and change mood', () => {
     c.dispose(); c.update(0.1);
   }
   for (const [n, o] of [[0, {}], [1, undefined], [160, { kind: 'nope', mood: 'nope', face: 1.2 }]]) { const c = folk.crowd(n, o); c.mood(undefined); c.update(0.1); c.dispose(); }
+});
+
+// ---------------------------------------------------------------- skinned crowds
+import { readCrowd } from '../../../games/shrek-2/folk/crowd/pack.js';
+import { KINDS } from '../../../games/shrek-2/folk/crowd/kinds.js';
+import { decodeMotion, NB, STRIDE } from '../../../games/shrek-2/folk/crowd/rig.js';
+import { Collide } from '../../../games/shrek-2/core/collide.js';
+
+const stage = (level = 3, extra = {}) => {
+  const hooks = new Set(), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.1, 500);
+  camera.position.set(0, 2, 12); camera.lookAt(0, 1, 0);
+  return { ...R, q: { level, shadows: level > 1 ? 2048 : 0 }, scene, camera, capture: true, onBeforeRender: f => { hooks.add(f); return () => hooks.delete(f); }, draw: () => hooks.forEach(f => f({})), ...extra };
+};
+const R2 = stage(), folk2 = await createFolk(R2);
+const motion = await readCrowd(buf('assets/folk/crowd/motion.bin'));
+const sets = Object.fromEntries(Object.entries(motion.sets).map(([k, m]) => [k, decodeMotion(m, motion.data.tracks)]));
+
+test('crowd motion is sound', () => {
+  for (const [k, M] of Object.entries(sets)) {
+    assert.ok(M.f.every(Number.isFinite), k);
+    for (const c of ['idle', 'walk', 'cheer', 'gasp', 'dance', 'panic', 'clap', 'bow']) assert.ok(M.clips[c], `${k} ${c}`);
+    for (const c of Object.values(M.clips)) { assert.ok(c.dur > 0 && c.n > 1); if (c.base) assert.equal(M.clips[c.base].n, c.n); }
+    for (let i = 4; i < M.f.length; i += STRIDE) assert.ok(Math.abs(Math.hypot(M.f[i], M.f[i + 1], M.f[i + 2], M.f[i + 3]) - 1) < 0.01);
+  }
+});
+
+test('crowd packs hold sound geometry for every kind', async () => {
+  const seen = {};
+  for (const kind of CROWD_KINDS) {
+    const name = KINDS[kind]?.pack; assert.ok(name, kind);
+    const P = seen[name] ||= await readCrowd(buf(`assets/folk/crowd/${name}.bin`)), D = P.data, nv = D.pos.length / 4; assert.ok(nv < 65536);
+    for (const s of ['c', 'm']) assert.ok(existsSync(join(DIR, 'crowd', `${name}_${s}.webp`)));
+    for (const p of P.parts) {
+      assert.ok(p.v[0] + p.v[1] <= nv);
+      p.lod.forEach(([o, n], l) => { for (let i = o; i < o + n; i++) if (D.idx[i] >= p.vc[l]) assert.fail(`${p.name} lod ${l}`); });
+      assert.ok(p.lod[2][1] <= p.lod[0][1], p.name);
+    }
+    for (let i = 0; i < nv; i++) { if (D.j[i * 4] >= NB || D.j[i * 4 + 1] >= NB || D.j[i * 4 + 2] >= NB) assert.fail('joint'); if (D.w[i * 4] < 80) assert.fail('weight'); }
+    const looks = P.looks.filter(l => !l.k || l.k.includes(kind)); assert.ok(looks.length, kind);
+    for (const l of looks) {
+      assert.ok(sets[l.set], l.set);
+      const ids = [...l.body, ...l.heads.slice(0, 1), ...l.wear[0]], t = [0, 1, 2].map(v => ids.reduce((s, i) => s + P.parts[i].lod[v][1] / 3, 0));
+      assert.ok(t[0] > 800 && t[0] < 4000 && t[1] < t[0] * 0.7 && t[2] < 900, `${P.parts[l.body[0]].name}: ${t}`);
+      for (const p of l.props) if (p >= 0) assert.ok(Object.keys(sets[l.set].clips).some(c => c.endsWith('@' + P.parts[p].hold)), `${l.set} cannot hold ${P.parts[p].name}`);
+    }
+  }
+});
+
+test('skinned crowds load, pose, cull and clean up', async () => {
+  for (const kind of CROWD_KINDS) {
+    const c = folk2.crowd(30, { kind, area: [-6, -3, 6, 3], face: 0, mood: 'cheer' });
+    assert.equal(c.count, 30); R2.scene.add(c.object); c.update(1 / 30);
+    await folk2.ready(); assert.ok(c.loaded && c._st.batch, kind);
+    for (const mood of MOODS) { c.mood(mood); for (let i = 0; i < 12; i++) c.update(1 / 20); R2.draw(); }
+    const s = folk2.crowds.stats(); assert.ok(s.drawn > 10 && s.tris > 3000, JSON.stringify(s));
+    const b = c._st.batch; assert.ok(b.data.every(Number.isFinite));
+    const M = c._st.members[0], o = b.at(M) + 5 * 12; // head
+    assert.ok(Number.isFinite(b.data[o + 7]));
+    R2.camera.lookAt(0, 2, 40); R2.draw(); assert.ok(folk2.crowds.stats().drawn === 0, 'culled'); R2.camera.lookAt(0, 1, 0);
+    c.object.visible = false; R2.draw(); assert.equal(folk2.crowds.stats().drawn, 0); c.object.visible = true;
+    c.set(0, [1, 0, 1], 1); assert.deepEqual(c.at(0), [1, 0, 1, 1]); c.set(999, [0, 0, 0]); c.look([0, 1, 5]); c.update(0.1); c.look(null);
+    c.dispose(); c.update(0.1); R2.draw(); assert.equal(folk2.crowds.stats().drawn, 0);
+  }
+  for (const [n, o] of [[0, {}], [1, undefined], [50, { kind: 'nope', mood: 'nope', face: [3, 0, 9] }]]) { const c = folk2.crowd(n, o); R2.scene.add(c.object); await folk2.ready(); c.mood(undefined); c.update(0.1); R2.draw(); c.dispose(); }
+  folk2.trim(); folk2.trim(); folk2.trim();
+  assert.equal(R2.scene.children.filter(o => o.name.startsWith('crowd_batch')).length, 0);
+  assert.deepEqual(warnings, []);
+});
+
+test('crowds avoid scenery and actors, repeat exactly and fall back', async () => {
+  const world = new Collide({ solids: [{ box: [0, 1, 0, 3, 2, 3] }] });
+  const actor = { id: 'a', char: 'shrek', pos: [4, 0, 0], visible: true, radius: 0.4, height: 2, eye: [4, 1.8, 0], chest: [4, 1.4, 0] };
+  const g = { world, actors: new Map([['a', actor]]), props: new Map(), player: actor, chapter: { id: 'arrival' }, cam: { subject: null, mode: 'follow' } };
+  const run = async early => {
+    const c = folk2.crowd(60, { kind: 'town', area: [-8, -6, 8, 6], mood: 'idle', face: [0, 0, 20], g, world, stage: 'x' }); R2.scene.add(c.object);
+    if (early) await folk2.ready();
+    for (let i = 0; i < 40; i++) { c.update(1 / 30); if (i === 10) c.mood('cheer'); if (i === 20 && !early) await folk2.ready(); }
+    R2.draw(); const r = c._st.members.filter(M => !M.off).map(M => [M.x, M.z, M.yaw, M.ly, ...c._st.batch.data.slice(c._st.batch.at(M), c._st.batch.at(M) + 12)]); c.dispose(); return r;
+  };
+  const a = await run(true); folk2.trim(); folk2.trim(); folk2.trim(); const b = await run(false);
+  assert.ok(a.length > 60, 'denser where the film is packed'); assert.deepEqual(a, b);
+  for (const [x, z] of a) { assert.ok(Math.abs(x) > 1.5 || Math.abs(z) > 1.5, 'inside a wall'); assert.ok(Math.hypot(x - 4, z) > 0.6, 'inside an actor'); }
+  const R3 = stage(3, { assets: { ...R.assets, buffer: async () => { throw new Error('offline'); } } }), f3 = await createFolk(R3);
+  const c = f3.crowd(10, { kind: 'town' }); c.set(0, [1, 0, 1]); await f3.ready(); c.mood('walk'); c.update(0.1); assert.ok(c.loaded && c.object.children.length === 1); c.dispose();
+  warnings.length = 0;
+  const f0 = await createFolk(stage(0)); const d = f0.crowd(10, {}); assert.ok(!d._st && d.object.children.length); d.dispose();
 });

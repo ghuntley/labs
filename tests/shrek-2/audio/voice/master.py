@@ -4,7 +4,7 @@
 
 Each take is trimmed, hurried a little where the model lingered, given its comic beat, coloured for
 its body and levelled. Writes games/shrek-2/assets/audio/voice/<chapter>.ogg (one stream, see ../codec.py),
-<chapter>.json (lip sync) and games/shrek-2/audio/lines.js (where every line sits and how long it lasts).
+and games/shrek-2/audio/lines.js (where every line sits and how long it lasts), then lips.py adds <chapter>.json (lip sync).
 """
 import concurrent.futures as cf, hashlib, json, math, os, pickle, re, subprocess, sys
 import numpy as np, pyloudnorm, soundfile as sf
@@ -106,6 +106,7 @@ def comb(x, ms, fb):
 
 
 def am(x, hz, depth): return (x * (1 - depth * (0.5 + 0.5 * np.sin(2 * np.pi * hz * np.arange(len(x)) / SR)))).astype(np.float32)
+
 
 
 # treatment -> semitones applied with the tempo change
@@ -228,7 +229,7 @@ def one(arg):
     if os.path.exists(dst): return pickle.load(open(dst, 'rb'))
     done = [finish(record.read(p)[1][i], j, t) for j, t, p, i in parts]
     x, ws = group(done, fx) if fx in ('crowd', 'chorus', 'dove') else done[0]
-    r = (x.astype(np.float32), lips.track(x, SR, text, ws))
+    r = (x.astype(np.float32), None)
     pickle.dump(r, open(dst, 'wb')); return r
 
 
@@ -256,8 +257,6 @@ def main(lines, q, only=(), kbps=24):
         keys = list(dict.fromkeys(k for _, k in plan[ch]))
         data, table = codec.pack([res[k][0] for k in keys], SR, kbps, 'voip'); at = dict(zip(keys, table))
         codec.write(f'{D}/{ch}.ogg', data)
-        lip = {i: [*res[k][1][:2], [round(t * 100) for t, _ in res[k][1][2]], ' '.join(w for _, w in res[k][1][2])] for i, k in plan[ch]}
-        json.dump(lip, open(f'{D}/{ch}.json', 'w'), separators=(',', ':'), ensure_ascii=False)
         return ch, {i: list(at[k]) for i, k in plan[ch]}, len(data)
     with cf.ThreadPoolExecutor(4) as ex:
         for ch, ent, n in ex.map(write, plan): book[ch] = ent
@@ -268,6 +267,7 @@ def main(lines, q, only=(), kbps=24):
                 if os.path.exists(f'{D}/{ch}.{e}'): os.remove(f'{D}/{ch}.{e}')
     rows = ',\n'.join(f'{json.dumps(ch)}:' + json.dumps(book[ch], separators=(',', ':')) for ch in sorted(book))
     open(book_f, 'w').write('// Written by tests/shrek-2/audio/voice/master.py. chapter -> line -> [start, length] in 48 kHz samples of assets/audio/voice/<chapter>.ogg\nexport const LINES = {\n' + rows + '\n};\n')
+    lips.build(list(plan), lines)
     secs = sum(len(r[0]) for r in res.values()) / SR
     size = sum(os.path.getsize(f'{D}/{f}') for f in os.listdir(D))
     print(f'{sum(len(v) for v in plan.values())} lines packed, {secs / 60:.1f} min; voice folder {size / 2 ** 20:.2f} MiB; {len(missing)} without a take')
