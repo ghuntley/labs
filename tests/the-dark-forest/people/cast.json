@@ -11,11 +11,90 @@
   },
   "costumes": {
    "usual": [
-    "shoes (leather:#2a1e18, rubber:#151210)",
-    "trousers (wool:#2c2e34)",
-    "shirt_in (shirt:#a9b3bd)",
-    "blazer (tweed:#5a4232, tweed:#5a4232, plastic:#1c1a18)"
+    "shoes (leather:#2a1e18, rubber:#141210)",
+    "trousers (wool:#2c2e34, leather:#1e1814, metal:#a09a90)",
+    "shirt_in (shirt:#a9b3bd, plastic:#dddddd)",
+    "blazer (tweed:#5a4232, tweed:#5a4232, plastic:#1c1a18, shirt:#a9b3bd)"
    ]
+  }
+ },
+ "shi": {
+  "age": 47,
+  "sex": "male",
+  "height": 1.8,
+  "build": "burly",
+  "appearance": "Burly Beijing detective: broad square face, heavy brows, watchful eyes behind an easy grin, a heavy smoker.",
+  "hair": {
+   "style": "crew",
+   "colour": "#1a1614",
+   "stubble": 0.35
+  },
+  "costumes": {
+   "usual": [
+    "boots (leather:#2a201a, rubber:#121212)",
+    "slacks (canvas:#34363c, leather:#1e1814, metal:#a09a90)",
+    "tee_in (jersey:#5c5a52)",
+    "leather (hide:#3a2a20, hide:#3a2a20, gunmetal:#6a6660)"
+   ]
+  }
+ },
+ "beihai": {
+  "age": 38,
+  "sex": "male",
+  "height": 1.8,
+  "build": "upright, athletic",
+  "appearance": "Naval political officer: long composed face, high cheekbones, calm unreadable eyes.",
+  "hair": {
+   "style": "officer",
+   "colour": "#15110f"
+  },
+  "costumes": {
+   "usual": [
+    "shoes (leather:#121214, rubber:#141210)",
+    "trousers (suit:#232c3e, leather:#1e1814, metal:#a09a90)",
+    "spaceforce (suit:#232c3e, wool:#1a2030, metal:#d0d4d8)"
+   ],
+   "navy": [
+    "shoes (leather:#121214, rubber:#141210)",
+    "trousers (suit:#1c2230, leather:#1e1814, metal:#a09a90)",
+    "tie_in (shirt:#dcdcd8, plastic:#cccccc, silk:#15171c)",
+    "navy (suit:#1c2230, wool:#14161c, gold, shirt:#dcdcd8, wool:#8a2a2a)"
+   ],
+   "fleet": [
+    "boots (leather:#1a1c20, rubber:#121212)",
+    "fleet_hi (tech:$dye:#1c2028, tech:#1e2229, tech:$trim, lamp:$lamp, metal:#c8ccd0)"
+   ]
+  },
+  "when": {
+   "navy": "before the Space Force is founded (chapter 3)",
+   "usual": "Space Force, chapters 5-17",
+   "fleet": "Asian Fleet, from chapter 20"
+  }
+ },
+ "chang": {
+  "age": 58,
+  "sex": "male",
+  "height": 1.76,
+  "build": "m",
+  "appearance": "Seasoned general: broad square face, strong jaw, deep-set steady eyes, weathered skin.",
+  "hair": {
+   "style": "grey_crop",
+   "colour": "#4e4b48"
+  },
+  "costumes": {
+   "usual": [
+    "shoes (leather:#121214, rubber:#141210)",
+    "trousers (suit:#262e3c, leather:#1e1814, metal:#a09a90)",
+    "general (suit:#262e3c, wool:#5a2024, metal:#d0d4d8)"
+   ],
+   "army": [
+    "shoes (leather:#121214, rubber:#141210)",
+    "trousers (suit:#3c4636, leather:#1e1814, metal:#a09a90)",
+    "general (suit:#3c4636, wool:#8a6a2a, metal:#d0d4d8)"
+   ]
+  },
+  "when": {
+   "army": "chapter 3, before Space Force uniforms are issued"
   }
  }
 }

@@ -324,7 +324,7 @@ export function buildHair(S, list, o) {
       H[d] = it.att[i * 4]; H[d + 1] = it.att[i * 4 + 1]; H[d + 2] = card ? 255 : it.beard ? 128 : 0; H[d + 3] = it.att[i * 4 + 3];
       let hang = 0;
       if (it.hang) hang = Math.min(1, Math.max(0, (y0 - it.pos[i * 3 + 1]) / (y0 - y1)));
-      const sw = it.beard ? 0 : it.hang ? hang : (card ? Math.max(0, it.att[i * 4] / 255 - 0.6) * 2.5 * sway : 0);
+      const sw = it.beard ? 0 : it.hang ? hang * (it.sway ?? 1) : (card ? Math.max(0, it.att[i * 4] / 255 - 0.6) * 2.5 * sway : 0);
       M[d] = Math.min(255, sw * 255); M[d + 1] = it.beard ? 255 : 0;
       // hair lying on the shoulders stays with them when the head turns
       const c = it.hang ? Math.round(Math.min(1, Math.max(0, (0.2 - it.pos[i * 3 + 1]) / 0.12)) * (it.chest ?? 0.7) * 255) : 0;

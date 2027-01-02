@@ -282,7 +282,7 @@ normal = cBump(-vViewPosition, normal, bump);
         if (fam == 0 || fam == 1) tn.xy += (cr.xy * 2. - 1.) * (.25 + wear);
         rough += (mk.r - .5) * .12 - (fb.b - .5) * .1;
         float worn = smoothstep(.35, .8, max(edge, rub) * (.6 + .8 * mk.r) + mk.g * wear * .5);
-        if (fam == 0) { alb = mix(alb, mix(alb, vec3(cLum(alb)), .4) * 1.5 + .015, worn * .6); rough += worn * .05; }
+        if (fam == 0) { alb = mix(alb, mix(alb, vec3(cLum(alb)), .4) * 1.3 + .008, worn * .4); rough += worn * .05; }
         else if (fam == 1) { alb = mix(alb, alb * 1.8 + vec3(.04, .025, .015), worn * .6); rough += worn * .15 - rub * .1; }
         else if (fam == 2) { alb = mix(alb, vec3(.25), worn * mk.g); rough += mk.g * .2; }
         else if (fam == 3) rough += (mk.r - .5) * .2 + mk.g * .2;

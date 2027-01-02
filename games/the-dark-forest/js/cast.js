@@ -32,6 +32,15 @@ export const heroOf = b => OTHER[`${b.ch.n}.${b.bi}`] || POV[b.ch.pov] || 'luoji
 const FLEET = ['Asian Fleet', 0x34445e, 0xc8b070, 0x80c0ff], EURO = ['European Fleet', 0x4a3a34, 0xc0c8d0, 0xffb070], NORTH = ['North American Fleet', 0x2e4a44, 0xd0d0c0, 0x90ffc0];
 const SUIT = ['', 0xb8bcc2, 0xd07a30, 0x60c0ff];
 
+// Which of a person's outfits the story calls for. '' is their usual one.
+export function costumeOf(id, body, n, bi, set) {
+  switch (body) {
+    case 'beihai': return n && n < 5 ? 'navy' : n >= 20 ? 'fleet' : '';
+    case 'chang': return n && n < 5 ? 'army' : '';
+  }
+  return '';
+}
+
 // Resolves a cast id in a scene to { body, ... } for the renderer.
 export function dress(id, b) {
   const n = b.ch?.n || 0, set = b.set;
@@ -49,6 +58,7 @@ export function dress(id, b) {
   if (id === 'hines' && n >= 22 && n < 26) d.idle = 'slump';
   if (b.mode === 'forest') d.walk = 'sneak';
   if (!BODIES[d.body]) d.body = 'civ1';
+  const c = costumeOf(id, d.body, n, b.bi || 0, set); if (c) d.costume = c;
   return d;
 }
 export const heightOf = (id, b) => BODIES[dress(id, b).body] || 1.75;

@@ -10,7 +10,7 @@ from garment import G, cut
 
 # The lower face unrolled around a point inside the head: azimuth across, elevation down.
 C = np.array([0.0, 0.25, 0.035]); R0 = 0.08
-U0, U1, V0, V1 = -0.125, 0.125, -0.05, 0.125
+U0, U1, V0, V1 = -0.135, 0.135, -0.06, 0.125
 
 
 def unroll(P):
@@ -38,7 +38,7 @@ class Beard:
         H = model.head(); V = H.V
         self.line0, self.thick, self.flow, self.length = line, thick, flow, length
         ext = H.g('skin_exterior') & ~H.g('ears')
-        q = unroll(V); inside = ext & (V[:, 2] > C[2] - 0.005) & (q[:, 0] > U0) & (q[:, 0] < U1) & (q[:, 1] > V0) & (q[:, 1] < V1)
+        q = unroll(V); inside = ext & (V[:, 2] > C[2] - 0.012) & (q[:, 0] > U0) & (q[:, 0] < U1) & (q[:, 1] > V0) & (q[:, 1] < V1)
         T = H.T[inside[H.T].all(1)]
         N = vnormals(V, H.T[H.faces(H.g('skin_exterior'))])
         self.S = Surface(V, T); self.S.N = norm(smooth(N, faces.head_adj(), 3))
@@ -154,3 +154,82 @@ class Beard:
             hm.add(path, w, N, int(rng.choice(o['tiles'])), rng.random(), 0.0, 0.9, 2, 0.0, 0.6, 0)
 
 
+
+
+# ------------------------------------------------------------------ styles
+def cheek_line(P, drop=0.0, low=0.0):
+    """Signed distance inside a full beard."""
+    x, y, z = np.abs(P[..., 0]), P[..., 1], P[..., 2]; th = np.arctan2(x, z - 0.02)
+    top = np.interp(th, [0, 0.12, 0.2, 0.3, 0.45, 0.7, 0.95, 1.15, 1.28, 1.36], [0.2515, 0.2515, 0.249, 0.243, 0.236, 0.238, 0.250, 0.266, 0.290, 0.298])
+    top = top - drop * ss(0.3, 0.5, th) * ss(1.3, 1.0, th)
+    bot = np.interp(th, [0, 0.4, 0.8, 1.2, 1.4], [0.172, 0.174, 0.184, 0.204, 0.218]) - low
+    return np.minimum(np.minimum(top - y, y - bot), (1.40 - th) * 0.07)
+
+
+def tache_line(P, w=0.032, droop=0.012):
+    x, y = np.abs(P[..., 0]), P[..., 1]; u = x / 0.03
+    top = 0.2515 - 0.006 * u ** 1.6 - droop * ss(0.6, 1.1, u)
+    return np.minimum(np.minimum(top - y, y - (0.236 - droop * u ** 2)), w - x)
+
+
+def chin_line(P, w=0.014, flare=0.012, back=0.085):
+    x, y, z = np.abs(P[..., 0]), P[..., 1], P[..., 2]
+    half = w + flare * ss(0.220, 0.195, y)
+    chin = np.minimum(np.minimum(half - x, 0.2165 - 0.004 * (x / 0.02) ** 2 - y), z - back)
+    soul = np.minimum(np.minimum(0.004 + 0.006 * ss(0.222, 0.213, y) - x, y - 0.205), 0.2225 - y)
+    return np.maximum(chin, soul)
+
+
+def flow_(P):
+    x, y, z = P.T; ax = np.abs(x); sg = np.sign(x); up = ss(0.230, 0.238, y) * ss(0.04, 0.03, ax)
+    fx = sg * lerp(0.05 + 0.15 * ss(0.0, 0.03, ax), 0.3 + 0.9 * ss(0.0, 0.022, ax), up)
+    return np.stack([fx, -np.ones_like(x), -0.5 * ss(0.2, 0.18, y) + 0.3 * ss(0.04, 0.07, ax)], 1)
+
+
+def hang_(b, hm, n, L, where, w=0.012, tiles=(0, 1, 2, 6), out=0.25, gather=0.0, mess=0.2, K=7, lift=0.003, a0=0.7, grav=1.0):
+    """Longer locks that leave the skin and hang."""
+    rng = b.rng; wt = ss(0.0, 0.006, b.E) * where(b.P) * b.dens(b.P)
+    if wt.sum() <= 0: return
+    P, N = b.snap(b.P[rng.choice(len(wt), n, p=wt / wt.sum())])
+    t = np.linspace(0, 1, K)
+    for p, nn in zip(P, N):
+        l = L(p[None])[0] * rng.uniform(0.7, 1.15)
+        f = norm(b.flow(p[None])[0]); f = norm(f - nn * (f @ nn))
+        d = norm(f + nn * out); q = [p + nn * b.height(p[None])[0] * 0.7]
+        jit = rng.normal(0, mess, 3); ph = rng.uniform(0, 6.28)
+        for i in range(1, K):
+            want = norm(np.array([-q[-1][0] * gather * 20, -grav, 0.05]) + jit * 0.5 + [np.sin(ph + i) * mess * 0.5, 0, 0])
+            d = norm(lerp(d, want, 0.35)); nxt = q[-1] + d * l / (K - 1)
+            s_, sn = b.snap(nxt[None]); dist = (nxt - s_[0]) @ sn[0]; g = b.height(s_)[0] + lift * t[i]
+            if dist < g and np.linalg.norm(nxt - s_[0]) < 0.03: nxt = nxt + sn[0] * (g - dist)
+            q.append(nxt)
+        q = np.array(q); dd = norm(np.gradient(q, axis=0))
+        NN = norm(np.tile(norm(nn * [1, 0.3, 1] + [0, 0, 0.3]), (K, 1)) + np.cross(dd, nn) * rng.normal(0, 0.3))
+        hm.add(q, w * rng.uniform(0.7, 1.3) * (1 - 0.6 * t ** 1.5), NN, int(rng.choice(tiles)), rng.random(), 0.0, 0.9, 2, 0.0, a0, 0)
+
+
+def make(name, kind='full', seed=3, H=0.004, L=0.012, drop=0.0, hang=0.0, n=160, **o):
+    """kind: full, short, goatee, sage (moustache and long chin beard), tache."""
+    if kind in ('full', 'short'): line = lambda P: cheek_line(P, drop)
+    elif kind == 'goatee':
+        def line(P):
+            x, y = np.abs(P[..., 0]), P[..., 1]; cx = 0.0285 - np.maximum(0.232 - y, 0) * 0.45
+            link = np.minimum(0.004 - np.abs(x - cx), np.minimum(y - 0.198, 0.242 - y))
+            return np.maximum.reduce([tache_line(P), chin_line(P), link])
+    elif kind == 'sage': line = lambda P: np.maximum(tache_line(P, 0.034, 0.02), chin_line(P, 0.016, 0.016, 0.08))
+    else: line = lambda P: tache_line(P)
+    chinw = lambda P: ss(0.225, 0.195, P[:, 1]) * ss(0.05, 0.015, np.abs(P[:, 0]))
+    musw = lambda P: ss(0.232, 0.240, P[:, 1]) * ss(0.036, 0.026, np.abs(P[:, 0]))
+    thick = lambda P, e: H * (0.5 + 0.8 * chinw(P) + 0.2 * musw(P)) * (0.4 + 0.6 * ss(0, 0.015, e))
+    length = lambda P: L * (0.7 + 0.6 * chinw(P))
+    dens = o.pop('density', None) or (lambda P: np.clip((0.45 + 0.55 * ss(0.0, 0.016, line(P))) * (0.8 + 0.3 * chinw(P)) + 0.5 * musw(P) + (fbm3(P, 120, 2, seed) - 0.5) * 0.4, 0.05, 1))
+    hk = o.pop('hk', {})
+    base = dict(tex=512, strands=16000, clumps=600, clump=0.4, width=0.45, fade=0.008, solid=0.014, fill=0.45, gain=0.9, over=0.003, cards=240, card_w=0.006, card_lift=0.0015,
+                card_len=1.3, wobble=0.003, density=dens, alpha=0.6, most=0.9, tiles=(1, 2, 3, 0))
+    b = Beard(line, thick, flow_, length, seed, **{**base, **o})
+    hm, meta = b.build(name)
+    if hang:
+        hang_(b, hm, n, lambda P: hang * (0.35 + 0.65 * chinw(P)), lambda P: ss(0.215, 0.198, P[:, 1]) * (0.3 + chinw(P)), **hk)
+    if kind == 'sage':
+        hang_(b, hm, 24, lambda P: 0.03 + 0 * P[:, 0], lambda P: musw(P) * ss(0.015, 0.025, np.abs(P[:, 0])), w=0.007, tiles=(1, 2), out=0.15, mess=0.1)
+    return hm, meta

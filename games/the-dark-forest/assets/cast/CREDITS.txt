@@ -12,6 +12,9 @@ decimated and re-rigged; textures were transferred and repainted.
 - Faces of adults come from original portraits of invented people, made for this game with an image generator
   from written descriptions. No real person is depicted. The child's face is built from the parametric models only.
 
+MakeHuman community assets, CC0:
+- MargaretToigo: toigo_ankle_boots_male
+
 
 Apache License
                            Version 2.0, January 2004

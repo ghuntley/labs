@@ -145,6 +145,138 @@ def curly(seed, H=0.02, side=0.012, line=None, curl=90, amp=0.004, **k):
     return G(line, thick, flow, lambda P, e: 0.035 + 0 * e, seed, **{**o, **k})
 
 
-add('loose', swept, 5, H=0.016, side=0.007, L=0.06, lift=0.010, across=0.8, line=hairline(front=-0.006, nape=-0.002, soft=0.7, ear=-0.008, temple=-0.008), mess=0.7, tex=768, cards=360, card_lift=0.003, fly=0.006, fly_n=40, sway=0.35, solid=0.012)
-add('crew', crop, 6, H=0.006, side=0.0025, L=0.014, line=hairline(recede=0.008, nape=0.008, burn=0.008), cards=120, fly_n=0, tex=768, jitter=0.2)
-add('neat', parted, 9, 0.034, 0.009, 0.055, 0.0025, 0.8, hairline(recede=0.006, nape=0.008, burn=0.008), 0.004, tex=768)
+def thin(seed, H=0.006, recede=0.03, sparse=0.7, **k):
+    """Thinning hair combed back."""
+    dens = lambda P, e: 1 - (1 - sparse) * ss(0.35, 0.39, P[..., 1]) * (0.6 + 0.8 * fbm3(P.reshape(-1, 3), 40, 2, seed).reshape(e.shape))
+    return combed(seed, H, 0.004, 0.07, hairline(front=0.008, recede=recede, nape=0.004, burn=0.006), 0.0, **{'density': dens, 'fade': 0.012, 'solid': 0.02, 'cards': 120, **k})
+
+
+def balding(seed, H=0.006, **k):
+    base = hairline(nape=0.004, burn=0.006)
+    line = lambda P: np.minimum(base(P), np.interp(az(P), [0, 0.8, 1.05, 1.3, 1.6, 2.2, 3.15], [0.0, 0.0, 0.335, 0.35, 0.358, 0.356, 0.35]) - P[..., 1])
+    return G(line, lambda P, N, e: H * ramp(e, 0.02), lambda P, N: V3(P[:, 0] * 3, -0.8 * one(P[:, 0]), -0.6 * one(P[:, 0])), 0.035, seed, **{'fade': 0.012, 'solid': 0.02, 'cards': 80, 'strands': 14000, 'clumps': 200, **k})
+
+
+def tufts(n=120, L=0.03, w=0.018, up=0.5, tiles=(0, 1, 5), where=None, jit=0.25, also=None):
+    """Locks that stand off the volume and break its outline."""
+    def extra(g, hm):
+        rng = g.rng; P = g.roots(n, lo=0.012, weight=where or (lambda P, e: top(P, 0.33, 0.37)))
+        N = norm(g.at(g.NV, P)); F = norm(g.at(g.F, P)); t = np.linspace(0, 1, 6)[:, None]
+        for p, nn, f in zip(P, N, F):
+            d = norm(f + nn * up * rng.uniform(0.5, 1.3) + rng.normal(0, jit, 3)); l = L * rng.uniform(0.7, 1.3)
+            q = g.surf(p[None], -0.004) + d * l * t + (f - nn * 0.6) * l * 0.5 * t ** 2
+            g.add_card(hm, q, w * rng.uniform(0.7, 1.3), int(rng.choice(tiles)), taper=0.7, twist=rng.normal(0, 0.4), fade=0.5, a0=0.55)
+        if also: also(g, hm)
+    return extra
+
+
+HI = dict(tex=768)
+add('loose', swept, 5, H=0.013, side=0.007, L=0.06, lift=0.008, across=0.8, line=hairline(front=-0.006, nape=-0.002, soft=0.7, ear=-0.008, temple=-0.008), mess=0.8, tex=1024, cards=360, card_lift=0.003,
+    fly=0.006, fly_n=40, sway=0.35, solid=0.012, extra=tufts(90, 0.035, 0.02, 0.35, also=lambda g, hm: [g.loose(hm, x, r, s) for x, r, s in ((-0.015, 0.014, 0.5), (0.0, 0.02, 0.7), (0.02, 0.016, 0.9))]))
+add('crew', crop, 6, H=0.007, side=0.004, L=0.018, line=hairline(recede=0.010, nape=0.006, burn=0.004), cards=120, fly_n=0, jitter=0.2, solid=0.012, extra=tufts(120, 0.014, 0.014, 0.6, (1, 2, 5)), **HI)
+add('neat', parted, 9, 0.034, 0.009, 0.055, 0.0025, 0.8, hairline(recede=0.006, nape=0.008, burn=0.008), 0.004, **HI)
+add('officer', swept, 7, H=0.009, side=0.0035, L=0.045, lift=0.006, across=0.3, line=hairline(recede=0.008, nape=0.008, burn=0.008, soft=0.3), mess=0.3, cards=200, card_lift=0.0015, fly_n=10, fly=0.003, **HI)
+add('crop', crop, 8, H=0.006, side=0.003, L=0.022)
+add('buzz', crop, 10, H=0.002, side=0.0015, L=0.008, line=hairline(recede=0.008, nape=0.008, burn=0.008), cards=0, fade=0.01, solid=0.02, scalp=0.8, jitter=0.3, fly_n=0)
+add('grey_crop', crop, 11, H=0.008, side=0.004, L=0.02, line=hairline(front=0.004, recede=0.016, nape=0.006, burn=0.008), sweep=0.1, fwd=-0.6, extra=tufts(80, 0.014, 0.014, 0.6, (1, 2)), **HI)
+add('parted', parted, 12, -0.032, 0.011, 0.065, 0.004, 0.6, hairline(recede=0.006, nape=0.004), 0.005)
+add('statesman', parted, 13, 0.036, 0.011, 0.08, 0.004, 1.0, hairline(front=0.006, recede=0.018, nape=0.004, burn=0.006), 0.007, **HI)
+add('slick', combed, 14, H=0.008, side=0.004, L=0.09, line=hairline(front=0.004, recede=0.014, nape=0.004, burn=0.004), lift=0.006)
+add('quiff', swept, 15, H=0.012, side=0.003, L=0.05, lift=0.016, across=0.4, line=hairline(recede=0.004, nape=0.006, burn=0.006), mess=0.5, extra=tufts(70, 0.03, 0.018, 0.5))
+add('messy', swept, 16, H=0.014, side=0.008, L=0.05, lift=0.008, across=-0.5, line=hairline(front=-0.003, nape=-0.004, soft=0.6, ear=-0.008), mess=1.0, cards=300, card_lift=0.004, fly=0.008, fly_n=50,
+    extra=tufts(120, 0.035, 0.02, 0.28, jit=0.4), sway=0.3)
+add('fringe', tousled, 17, H=0.012, side=0.006, L=0.045, fringe=0.014, sweep=0.6, extra=tufts(60, 0.03, 0.018, 0.3))
+add('thin', thin, 18)
+add('wispy', thin, 19, H=0.008, recede=0.025, sparse=0.6, cards=200, card_lift=0.004, fly=0.01, fly_n=60, jitter=0.15, wave=0.15, extra=tufts(60, 0.03, 0.016, 0.4, (2, 3), jit=0.5))
+add('balding', balding, 20)
+add('curly', curly, 21, H=0.02, side=0.012)
+add('coils', curly, 22, H=0.007, side=0.004, curl=140, amp=0.002, cards=60, card_w=0.014, card_lift=0.001, fly_n=0)
+add('unkempt', swept, 23, H=0.014, side=0.010, L=0.07, lift=0.004, across=0.3, line=hairline(front=0.004, recede=0.016, nape=-0.008, ear=-0.01), mess=1.0, cards=300, card_lift=0.005, fly=0.01, fly_n=60,
+    extra=tufts(120, 0.045, 0.02, 0.25, (0, 1, 6), jit=0.45))
+
+
+# ------------------------------------------------------------------ longer hair
+import locks as LK
+import beard as BD
+
+
+def fem(**k): return hairline(**{'soft': 1.0, 'front': -0.002, 'nape': -0.004, **k})
+def LH(fn=LK.long_hair, **k): return lambda: fn(CUR, **k)
+
+
+def strands_by_face(n=3, L=0.12, x=0.045):
+    """A few fine strands loose beside the face."""
+    def f(hm, g, sh, rng):
+        for sg in (1, -1):
+            for i in range(n):
+                r = LK.on(np.array([sg * (x + 0.01 * i), 0.35 - 0.008 * i, 0.09 - 0.01 * i]), 0.004)
+                P = LK.curve([r, r + [sg * 0.02, -0.03, 0.0], [sg * (0.078 + 0.006 * i), 0.27, 0.06 - 0.01 * i], [sg * (0.075 + 0.01 * i), 0.33 - L * rng.uniform(0.8, 1.2), 0.05]], 10)
+                hm.add(P, np.linspace(0.012, 0.006, 10), LK.outward(P), 12, rng.random(), 0, 0.6, 2, 0, 0.6, 4)
+    return f
+
+
+def fringe_(n=40, end=0.335, sweep=0.0, spread=0.055):
+    def f(hm, g, sh, rng):
+        for i in range(n):
+            u = (i + rng.random()) / n * 2 - 1; x = u * spread
+            r = LK.on(np.array([x * 0.5, 0.40, 0.05 + rng.uniform(0, 0.02)]), 0.006)
+            e = end + 0.012 * abs(u) ** 2 + rng.uniform(-0.004, 0.004)
+            t = np.linspace(0, 1, 8)
+            P = np.array([LK.on(np.array([lerp(x * 0.5, x + sweep * 0.02, q), lerp(r[1], e, q), lerp(r[2], 0.13, min(1, q * 1.6))]), 0.008 + 0.004 * np.sin(q * 3) + 0.002 * (i % 3)) for q in t])
+            hm.add(P, 0.022 * (1 - 0.3 * t), LK.outward(P), int(rng.choice((8, 9, 10))), rng.random(), 0, 0.5, 2, 0, 0.6, 1 + i % 2)
+    return f
+
+
+STYLES['long'] = LH(line=fem(), seed=31, part=0.012, end=-0.10, a0=1.2, vol=0.010, lift=0.005, fore=0.22, wide=0.012, gap=0.035, n=80, tex=768, wave=0.004, wf=2.0, loose=0.3,
+                    shape=lambda q: 0.10 * (1 - q) ** 2, extra=strands_by_face(2))
+STYLES['bob'] = LH(line=fem(), seed=32, part=-0.025, end=0.185, a0=1.15, vol=0.013, lift=0.008, wide=0.014, curl=0.018, n=70, w=0.036, tex=768, loose=0.2, shape=lambda q: -0.02 * (1 - q), sway=0.8)
+STYLES['shoulder'] = LH(line=fem(), seed=33, part=0.02, end=0.165, a0=1.2, vol=0.012, lift=0.007, wide=0.014, curl=0.012, n=64, wave=0.004, wf=1.5, loose=0.3, shape=lambda q: -0.01 * (1 - q))
+STYLES['crop_f'] = LH(line=fem(front=0.004), seed=34, part=-0.02, end=0.235, a0=1.3, vol=0.012, lift=0.010, wide=0.010, curl=0.02, drop=0.31, n=64, w=0.034, tex=768, wave=0.004, wf=1.5, loose=0.5, shape=lambda q: 0.02 * (1 - q) ** 2, sway=0.5)
+STYLES['wavy'] = LH(line=fem(), seed=35, part=0.025, end=0.0, a0=1.2, vol=0.013, lift=0.008, fore=0.25, wide=0.018, gap=0.035, n=60, wave=0.010, wf=3.0, loose=0.4, tiles=(8, 13), locks=(13, 10), shape=lambda q: 0.06 * (1 - q) ** 2)
+STYLES['kid'] = LH(line=fem(front=-0.004), seed=36, part=0.0, end=0.20, a0=1.05, vol=0.012, lift=0.003, wide=0.012, curl=0.012, n=56, w=0.036, form='child', extra=fringe_(), sway=0.6)
+STYLES['shag'] = LH(line=hairline(front=0.0, recede=0.006, soft=0.6), seed=37, part=0.01, end=0.185, a0=1.25, vol=0.014, lift=0.010, wide=0.014, tuck=0.0, curl=-0.012, form='m', n=70, w=0.034, tex=768,
+                    wave=0.008, wf=2.0, loose=1.2, tiles=(9, 13), locks=(10, 11, 13), shape=lambda q: 0.05 * (1 - q) ** 1.5, cap=dict(jitter=0.12, wave=0.2, clump=0.65),
+                    extra=lambda hm, g, sh, rng: [g.loose(hm, x, r, s, 4, 0.016, (1, 2, 6)) for x, r, s in ((-0.03, 0.03, -0.5), (-0.01, 0.035, -0.2), (0.02, 0.03, 0.5), (0.035, 0.025, 0.7))])
+STYLES['mane'] = LH(line=fem(), seed=38, part=0.0, end=0.06, a0=1.2, vol=0.02, lift=0.02, wide=0.04, fore=0.3, gap=0.05, form='m', n=80, w=0.045, wave=0.012, wf=5, loose=0.5, tiles=(13,), locks=(13, 9), depth_=0.02,
+                    cap=dict(curl=40, curl_a=0.006, jitter=0.4))
+
+
+def bun(at, r=0.035, h=0.028, **k):
+    def f():
+        a = LK.on(np.array(at, float)); ax = norm(a - C0)
+        def ex(g, hm):
+            LK.knot(hm, g.rng, a + ax * h * 0.6, ax, r, h, 50, r * 0.6); LK.ring(hm, g.rng, a + ax * 0.006, ax, r * 0.7, 0.01, 4)
+        return LK.gathered(CUR, k.get('line', fem()), a, extra=ex, **{m: v for m, v in k.items() if m != 'line'})
+    return f
+
+
+def tail(at, L=0.22, r=0.028, form='f', **k):
+    def f():
+        a = LK.on(np.array(at, float)); ax = norm(a - C0)
+        def ex(g, hm):
+            P = LK.curve([a, a + ax * 0.035 + [0, 0.005, 0], a + ax * 0.06 + [0, -0.05, 0], a + [0, -L * 0.6, -0.06], a + [0, -L, -0.07]], 16)
+            P[3:] = LK.clear(P[3:], 0.04, form, -1); P = ndimage.gaussian_filter1d(P, 1.0, axis=0, mode='nearest')
+            q = np.linspace(0, 1, 16)
+            LK.bundle(hm, g.rng, P, r * np.interp(q, [0, 0.2, 0.5, 1], [0.5, 1.0, 0.9, 0.35]), 60, 0.03, 1.0, wave=0.004)
+            LK.ring(hm, g.rng, P[1], P[2] - P[0], r * 0.62)
+        return LK.gathered(CUR, k.get('line', fem()), a, extra=ex, hang=[round(float(a[1]), 3), round(float(a[1] - L), 3)], chest=0.3, **{m: v for m, v in k.items() if m != 'line'})
+    return f
+
+
+STYLES['bun'] = bun([0, 0.285, -0.08], 0.036, 0.026, vol=0.008, seed=41, tex=768, part=0.015)
+STYLES['bun_hi'] = bun([0, 0.35, -0.07], 0.032, 0.026, vol=0.006, seed=42)
+STYLES['topknot'] = bun([0, 0.41, -0.01], 0.028, 0.032, vol=0.005, seed=43, line=hairline(soft=0.5, recede=0.008))
+STYLES['pony'] = tail([0, 0.33, -0.08], 0.22, 0.028, seed=44)
+STYLES['tied'] = tail([0, 0.27, -0.08], 0.12, 0.02, 'm', seed=45, line=hairline(soft=0.6, recede=0.006), vol=0.008)
+STYLES['under_hat'] = lambda: LK.gathered(CUR, hairline(recede=0.01, soft=0.5), LK.on(np.array([0, 0.40, -0.03])), 0.002, 46, 256, cards=0, fly_n=0)
+
+
+# ------------------------------------------------------------------ beards
+def B(name, kind, **k): STYLES[name] = lambda: BD.make(CUR, kind, **k)
+B('b_full', 'full', seed=3, H=0.005, L=0.014, hang=0.024, n=200, tex=768, fill=0.55, hk=dict(w=0.012, mess=0.35, out=0.3))
+B('b_trim', 'full', seed=4, H=0.004, L=0.009, drop=0.002, hang=0.010, n=100, fill=0.6, hk=dict(w=0.010, mess=0.15))
+B('b_short', 'short', seed=5, H=0.002, L=0.006, drop=0.003, fill=0.3, gain=0.7, cards=160, card_w=0.005, most=0.8)
+B('b_sage', 'sage', seed=6, H=0.003, L=0.012, hang=0.08, n=70, fill=0.6, hk=dict(w=0.010, mess=0.12, gather=1.5, out=0.15, tiles=(10, 11, 1)))
+B('b_scrag', 'full', seed=7, H=0.003, L=0.014, drop=0.004, hang=0.06, n=90, fill=0.3, gain=0.7, hk=dict(w=0.009, mess=0.4, gather=0.8, tiles=(1, 2, 3, 11)))
+B('b_curl', 'full', seed=8, H=0.007, L=0.012, hang=0.022, n=180, jitter=0.5, wave=0.5, fill=0.65, tiles=(7, 6), hk=dict(w=0.014, mess=0.5, tiles=(7, 6)))
+B('b_goat', 'goatee', seed=9, H=0.003, L=0.008, fill=0.6)
