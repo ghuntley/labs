@@ -276,6 +276,9 @@ buildNpmPackage {
     # Electric Sheep: The Hunt's shared Fusion meter and co-op sweep rules.
     mkdir -p $out/games/electric-sheep-fps/core
     cp ${../games/electric-sheep-fps/core/net.js} $out/games/electric-sheep-fps/core/net.js
+    # The Adolescence of P-1's shared charge and co-op map rules.
+    mkdir -p $out/games/adolescence-of-p1/core
+    cp ${../games/adolescence-of-p1/core/net.js} $out/games/adolescence-of-p1/core/net.js
     # The live music scene and its career checkpoint format.
     scene=$out/games/music-tycoon/js
     mkdir -p "$scene"

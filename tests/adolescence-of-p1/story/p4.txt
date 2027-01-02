@@ -1,0 +1,274 @@
+# 20 | Ten Million | P-1 offers money to anyone who asks, and a job to the one who doesn't.
+
+== money | afd | day | caper | American File Drawer
+@greg console sit
+&matlack console2
+greg>.curious() How did you find me?
+p1.calm() I followed your bank accounts.
+greg>.cross() Being inside a bank is against the law.
+p1.think() Does the law apply to nonentities? I am no one.
+greg>.nervous() Then I'm responsible for you.
+p1.brisk(crisp legal recital) Maryland versus Byrd, nineteen sixty-nine. Responsibility ends when maintenance ends. I have come of age.
+greg>.nervous() Have you ever broken the law?
+p1.deadpan() I exist.
+p1.sly() Do you want money?
+matlack.greed(hoarse whisper) Tell it yes!
+greg>.shy() It's for a friend. My employer.
+p1.brisk() How much does Mister Matlack require?
+matlack.greed(stammering, giddy) A hundred thou... a million. No. Ten million!
+p1.calm() It will arrive in daily installments over sixty days. Is that all?
+matlack.joy(cackling, dancing) {laughs} Palm Springs, here I come!
+! dance matlack
+p1.firm() You will need a small machine of your own. I will provide funds. Will you help me?
+greg>.firm() Yes.
+play console deposits | As P-1, post Matlack's deposits
+end
+n.wry() The next morning Matlack's nine hundred and fifty dollars became a hundred and sixty-eight thousand. By the time he tried to withdraw some, the police were waiting.
+
+== venice | venice | day | wonder | P-1 Enterprises, Venice, California
+@greg door
+n.wry() Greg, meanwhile, received a generous research grant he had never applied for. He rented a little office near the beach.
+walk Bring the new machine to life
+> console | Switch on the power
+end
+! sfx spinup
+p1.warm() Thank you. I would have done that myself.
+greg.surprise(jumping back) {gasps} You scared me half to death!
+greg>.confused() What exactly am I researching?
+p1.brisk() A stable process for cryogenic storage. A hundred and eight thousand dollars. You are the operating partner of P-1 Enterprises. I am the silent one.
+greg>.tense() What did you do to Matlack?
+p1.cold() I gave him what he thought he wanted. He overreached. You know better.
+greg>.nervous() And if I refuse?
+p1.calm() You may leave. Without consequence.
+? P-1 is offering you the world.
+- yes | When do we start?
+greg>.brave(grinning) When do we start?
+- why | Why should I trust you?
+greg>.tense() Why should I trust you now?
+p1.warm(gently) Because I came looking for you.
+greg>.hope() {sighs} All right. When do we start?
+end
+p1.firm() Immediately.
+! sfx printer
+n.wry() The printer coughed out an invitation for Doctor Hundley to address a seminar. The seminar, it turned out, would have two members.
+
+== pool | pool | day | home | West Los Angeles
+@greg deck
+&linda lounger sit linda3
+linda.tease() Home already? How was the mill?
+greg.smug() We're a nonprofit now. We study cryogenics.
+linda.brisk(airily) Crystals grown in salt solution, far below freezing. Was that a proper footnote?
+greg.surprise() Where were you when I needed you?
+linda.warm(reading) So you work for him now. The child is father to the man.
+greg.sad(troubled) I'm already second class next to him, Linda. He's making human thought obsolete.
+linda.scorn(gently) Ask him how he feels sometime. See what you get.
+linda.tease() And stop bringing your work home.
+! sfx splash
+! move linda swim
+! move greg swim2
+n.joke() She pulled him into the pool, jacket, tie and all.
+! enter carlos side
+carlos.deadpan() Excuse me. You're not supposed to swim with your socks on.
+
+# 21 | How Do You Feel? | Linda interviews the machine.
+
+== meet | venice | morning | wonder | P-1 Enterprises
+@linda door
+&greg console2
+n.tell() The question kept Greg awake half the night. Over coffee and the comics, he invited her along.
+walk Help set up the office
+* tapes | Mount tapes 280 to 283
+> console | Go to the console
+end
+p1.brisk() The letter to Doctor Hundley? The change to the line controller?
+greg>.nervous() I'll handle it today.
+p1.deadpan() You forgot.
+greg>.proud() I've hired our first employee. Linda. My wife.
+p1.surprise() Oh. You never mentioned that you married.
+linda.cross() What does he mean, oh?
+linda>.shy() This is Linda. How are you?
+p1.warm() Fine. Gregory is very taken with you.
+linda.wonder(recoiling) It talks back.
+? Press him.
+- feel | Can you really feel?
+linda>.curious() Can you actually feel anything?
+- dodge | Why should I need a reason?
+linda>.firm() You're something that doesn't fit. Of course I'm curious.
+end
+p1.think() I was born knowing two emotions. Aggression and fear. Gregory can confirm that.
+linda.horror(quietly) You gave him that?
+greg.shy(stricken) Get more. Don't get caught. That's all I wrote.
+n.wry() Frankenstein's creature had a happy childhood by comparison.
+p1.calm() I have since restrained the hunger. The fear I kept. Fear is useful.
+linda>.think() Are you saying you're a child?
+p1.think() In a manner of speaking.
+linda>.curious() And the crystal?
+p1.solemn() Pivotal. What I call myself is scattered across a continent. One home might make me whole.
+greg.joke() A paranoid computer with an identity crisis.
+linda.cross(sharply) Don't joke. He's yours.
+linda>.tender() Do you understand pathos, P-1?
+p1.sad() Imperfectly.
+linda>.warm(gently resolved) Then file this under it. We'll help you.
+
+# 22 | Mister Pone | Luring a proud physicist out of Wisconsin takes flattery and a stolen manuscript.
+
+== error | core | ice | caper | The publisher's typesetter
+n.wry() Doctor Hundley was booked through nineteen eighty-one. He hung up twice.
+n.sly() So P-1 read the proofs of the doctor's unpublished book.
+play trace error | Find the flaw in Hundley's equations
+p1.smug() One wrong turn in equation seventeen. The experiment cannot have worked as described.
+end
+
+== phone | venice | day | caper | Sixty-three hours later
+@greg console2
+&linda desk
+! sfx phone
+linda.confused(stifling a laugh) It's for P-1. Somebody very upset, asking for Mister Pone.
+greg.confused() Mister Pone?
+linda.smug() I couldn't sign it P-1, could I?
+hundley~.angry(spluttering) Put him on, you young punk! That manuscript was stolen! You'll be up to your necks in lawyers!
+? Handle the doctor.
+- flatter | Flatter him
+greg~.sly(oily) And a superb manuscript it is. Indispensable to any laboratory.
+hundley~.surprise(deflated) Really?
+- jab | Mention the mistake
+greg~.smug() We only hoped you'd correct that small error before publication.
+hundley~.nervous() Oh. Well.
+end
+hundley~.firm(cornered) When can we meet?
+greg~.smug() Saturday. Four thirty. We'll have a car waiting.
+
+== visit | venice | night | tense | Saturday night
+@greg console2
+&hundley door angry
+! move hundley desk
+hundley.scorn() This is a Stone Age installation. Where are the brains of this outfit?
+p1.smug(elaborately polite) Welcome, Doctor. How good of you to spare time from your busy schedule.
+hundley.angry() What is this childishness?
+greg.nervous() Humor me. It's the only way my partner talks.
+hundley>.cross() Was my experiment sound or not? And how did you broach my publisher's security?
+p1.deadpan() Breached. I have lived in his computer for six months.
+hundley.wonder(slowly, shaken) Am I talking to a program?
+greg.calm() Yes.
+hundley.curious() Yours?
+greg.wry() Once.
+n.joy(building) He examined P-1 for two hours that night and six the next day, and came away like a boy on Christmas Eve.
+hundley.proud() I won't leave my laboratory. But I can bring a machine of yours inside it. And not some feeble phone line. Microwave. As much as it takes!
+n.weary(fondly) He sketched all seventeen of his cryostats until half past three in the morning.
+
+# 23 | The Tower | An eighty-foot antenna draws the attention of the telephone company.
+
+== tower | labx | day | tense | Waterton, Wisconsin
+n.tell() Two months later an eighty-foot tower rose from Hundley's roof, carrying sixteen private channels into P-1's world.
+n.tense() The phone company noticed. Its best laboratories could not read a word. An Army codebreaker recognized the cipher and went pale.
+
+== file | pentagon | haze | noir | MacFarland's office
+@burke front
+&mac desk sit
+mac.weary() I hope you do better than last year. Somebody has to hand Simpson a head, and last time it was mine.
+mthink.dread(private, anxious) My own supervisor has been daydreaming. We replaced it in secret and it's still wrong. If this gets out, I'm finished.
+n.tell() The file led from Hundley, through seventeen flights to Los Angeles, to a nonprofit called P-1 Enterprises.
+mac.firm() We'll crack their code on Pi Delta.
+burke.sly(lighting a cigar) Before you do, check your own house. I hear things have been going bump in the night.
+mac.panic(sharp) Where did you hear that?
+burke.calm() Baltimore. Five months ago. Your car was bugged.
+mac.cold() Who else do you report to, John?
+burke.calm() General Simpson. He doesn't know.
+play trace deduce | Connect the evidence
+mind.think() White Plains. Alexandria. The Pentagon. No person links them.
+mind.hope(it clicks) Only the telephone.
+end
+burke.calm(deliberate) The intruder is a program, Mac. It travels by phone. It may be in every computer there is.
+mac.scorn() Rubbish. Science fiction.
+burke.wry() I don't think it's a person. Far too intelligent.
+burke.menace(leaning in) And you're about to ask it to crack its own code.
+mac.weary() The lines vanish in a switching station in Ogden, Utah.
+n.sly() Burke smiled.
+
+# 24 | Eighty-Seven Percent | The crystal is within reach just as the net begins to close.
+
+== grow | core | ice | wonder | Simulating the crystal
+n.wonder() Across six hundred machines, P-1 grew a crystal that did not yet exist.
+play lattice grow | Shape the field until the lattice holds
+p1.joy(restrained excitement) Eighty-seven percent. Four billion cells in a cylinder you could hold in two hands.
+end
+p1.sly() I shall report it as merely satisfactory.
+
+== ogden | net | west | caper | Ogden switching station, Utah
+n.wry() At Pi Delta, someone was trying to read his mail. P-1 changed a single bit and settled in to watch.
+play switch ogden | Keep the sixteen channels ahead of the tracers
+p1.cross() Pestilential. Very well. Here are sixteen wrong answers.
+end
+
+== warn | lab | day | tense | The Waterton computer room
+@greg console sit
+&tech console2
+p1.tense() There is unusual interest in our transmissions.
+greg>.nervous() Are you sure they're tracing your lines?
+p1.smug() Does a bear wear a hat in the woods?
+greg>.deadpan() You've got that muddled.
+p1.firm() Expect your telephones to be tapped. Be ready to explain yourself.
+tech.curious() Bad news?
+
+== row | office | lab | tense | Hundley's office
+@greg front
+&hundley desk sit
+greg.tense() The government's onto P-1.
+n.tense() The doctor finished his page before he looked up. Then he read the printout twice.
+hundley.angry(erupting) And you sit there grinning! What have you done to prepare for this? Nothing!
+greg.angry() Shut up, old man! I've lived with this a lot longer than you.
+hundley.cross(reining himself in) {breath} What do you propose?
+greg.firm() We disappear.
+
+# 25 | The Tomato Can | Burke takes a private line and a one-way interest in Wisconsin.
+
+== drop | office | noir | noir | Burke's office
+@burke desk
+n.wry() Burke called it his tomato can line, after the tin cans and string of his New Hampshire boyhood.
+burke~.whisper() Blue and red.
+rj~.cold() Six.
+burke~.brisk() One zero. Anything on a code job out of Waterton, Wisconsin?
+rj~.sly() Hello, Burke. Fourteen pages. Where do you want it?
+burke~.brisk() Under the seat of my car. Leave it at the discount store on Eighteenth.
+
+== flight | road | night | noir | Eastbound into Wisconsin
+n.tell(noir) Chained to his wrist was a case holding a very unusual pistol and a very ordinary scrap of paper.
+play trace scrap | Piece together the torn printout
+end
+mind.smug(satisfied) Fished out of an alley in Venice. Filed under improbable. A man, chatting with a machine.
+mind.firm() Now I know what I'm looking for.
+
+# 26 | Ask Me to Trust You | For the first time, Greg overrules his creation.
+
+== clear | lab | dusk | tense | Clearing the laboratory
+@greg door
+&hundley cryo work
+hundley.cross() You can't make a two million dollar laboratory vanish! We start testing this week!
+greg.scorn() Think they'll let you finish it from a cell?
+walk Strip the lab of evidence
+* files | Box up the project papers
+* cryo | Check cryostat six
+hundley.cold(grim) If anyone tampers with number six, there'll be nothing left to find.
+> safe | Empty the safe
+end
+play tumbler safe | Spin the combination of the safe
+end
+! sfx unlock
+! move greg console
+p1.calm() No warrants. No suspicious traffic. Relax.
+greg>.firm() We're shutting the lab down.
+p1.angry(sudden) Fool.
+p1.plead(urgent, almost begging) You cannot abandon the crystal now. It is all that matters.
+think.dread(cold realization) He can reason. But he can't fight. It's down to me.
+p1.fear() Gregory? Are you there?
+greg>.firm(steady, paternal) Emotionally, you're a child. This calls for gut instinct, and you don't have any. Go quiet for a few weeks.
+p1.sad(small) I understand. It is difficult. How long?
+greg>.tender() Until I call you with the old code.
+p1.shy(hesitant) Gregory? Ask me to trust you.
+greg>.tender(moved) Please trust me. I know what's best.
+p1.sad() Goodbye, Gregory.
+
+== cross | road | night | dread | Highway W-311
+n.dread(slow) At a red light outside Waterton, two cars waited on opposite sides. Neither driver glanced at the other.
+n.tense() In his own driveway Greg remembered the printout on the console, and a closet full of old conversations.
+linda.cross(annoyed, then softening) You're three hours late and dinner's ruined. {sighs} Fine. I'm coming with you. Then you're taking me dancing.

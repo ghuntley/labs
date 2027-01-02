@@ -51,6 +51,7 @@ import { timeEnoughForLove } from './time-enough-for-love.mjs';
 import { houseOfLeaves } from './house-of-leaves.mjs';
 import { theMartian } from './the-martian.mjs';
 import { electricSheepFps } from './electric-sheep-fps.mjs';
+import { adolescenceOfP1 } from './adolescence-of-p1.mjs';
 import { justSendIt } from './just-send-it.mjs';
 import { dungeonCrawlerCarl } from './dungeon-crawler-carl.mjs';
 import { ghostDriver } from './ghost-driver.mjs';
@@ -761,6 +762,7 @@ export const registry = new Map([
   ['house-of-leaves', houseOfLeaves(exact, integer)],
   ['the-martian', theMartian(exact, integer)],
   ['electric-sheep-fps', electricSheepFps(exact, integer)],
+  ['adolescence-of-p1', adolescenceOfP1(exact, integer)],
   ['just-send-it', justSendIt(exact, integer)],
   ['dungeon-crawler-carl', dungeonCrawlerCarl(exact, integer)],
   ['chrono-fantasy', chronoFantasy(exact, integer)],

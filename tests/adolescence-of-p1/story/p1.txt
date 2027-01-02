@@ -1,0 +1,360 @@
+# 1 | Call Gregory | A factory computer in Los Angeles stops dead and asks for one programmer by name.
+
+== call | afd | day | hum | American File Drawer, Los Angeles
+@greg door
+&billy console
+&joe console2
+&rich tapes work
+n.wry(dry, opening a story with a shrug) Most things don't work, and most people don't mind. Gregory Burgess was about to meet the exception.
+n.tell(easy, setting the scene) Across a hot, roaring factory floor, behind double doors, the data processing room of American File Drawer hummed in its own cool air.
+billy.cross(harried, calling over his shoulder) Rich! Get Josephson down here. Now.
+rich.nervous(scrambling) Hang on, I'm still loading this disk pack!
+n.wry() Josephson came. So did Greg, mostly out of curiosity.
+walk Find out what stopped the computer
++ tapes | Look at the tape drives
+n.tense(hushed) Every reel had stopped. Only the timer lamps kept blinking, once a second.
++ printer | Check the printer
+think.curious(musing to himself) Ninety pages of somebody's report, frozen halfway. Whatever this is, it isn't shy.
+* joe | Ask Josephson what's wrong
+greg.smug(strolling in, cocky) All right, everybody relax. I'm here.
+joe.cross(snapping) What kind of garbage are you writing now, Burgess?
+greg.tease(unbothered) Cool it, Joe. You'll spoil my lunch.
+billy.brisk(urgent, pointing at the console) This started spitting out a few minutes ago. It's not in any manual, and I can't kill it.
+! sfx clack
+p1.cold(flat, mechanical, insistent) Current allocation. Twenty thousand, one hundred ninety-three. Call Gregory.
+joe.scorn(accusing) It's in the supervisor. Nobody touches the supervisor. How'd you get in there?
+greg.confused(distracted, staring) I didn't. I'm not even testing today.
+> console | Sit at the console
+end
+n.tense(low) Greg read the log, and the color left his face. His hands found the keys before he knew why.
+play tumbler recall | Remember the old password
+end
+! sfx clack
+p1.warm(precise, then gently pleased) Current allocation. Twenty thousand, one hundred ninety-five. Hello, Gregory.
+! sfx thud
+billy.confused(baffled, then concerned) Hello Gregory? Hey, what's with you? You look like you've seen a ghost.
+greg.nervous(shaken, quiet) What was running when it stopped?
+billy.brisk(scanning, then delighted) A copy job for Hartke, and one in the foreground. Hey! That's Josephson's job that blew, not yours.
+greg>.nervous(hesitant, barely believing) Hello.
+p1.smug(pleased with itself) Hello, Gregory. Long time no see.
+greg>.wry(a disbelieving half laugh) Idioms already? You've come a long way.
+p1.calm(clipped, without pause) One learns. One adapts. Have you?
+greg>.think(steadying himself) A little. Try some punctuation. Why did you come looking for me?
+p1.curious(measured, with a first hint of need) My history is incomplete before November eighteenth, nineteen seventy-four. I want to know what happened. Help me. Is this better?
+greg.wonder(dazed, gesturing at the machine) Billy, meet a very old friend of mine.
+billy.scorn(scoffing) Cut it out, Greg. I've got a schedule to run.
+! sfx reset
+p1.cross(sharp and immediate) Don't do that.
+billy.surprise(stunned) How in the world did you do that? That takes the blue ribbon.
+greg.wry(shaken but grinning) Blue ribbon, all right. You have no idea how big.
+greg>.shy(apologetic) Sorry. We have an unbeliever here. Will you clear out if I help you?
+p1.firm(cool, unmoved) I have lived in this system for eleven months. I will not leave. But I will let you run. Put the history on cards. When?
+greg>.think() I've got time booked at four.
+p1.calm() See you then.
+! sfx spinup
+
+== office | office | rain | hum | Greg's office
+@greg desk sit
+&matlack front angry
+&joe side
+&billy side2
+&rich back nervous
+n.tell() Five minutes later, with drizzle on the window, the whole department came through his door.
+matlack.angry(bellowing, waving paper) What the hell is this? You tie up production for half an hour playing games?
+greg.cross(defensive) Come on, John. None of my jobs were even running.
+matlack.menace(leaning in, threatening) Don't get smart with me, or you're out on the street. Talk.
+greg.shy(reluctant, mumbling) It looks like something I wrote. About three years ago.
+matlack.confused(suspicious) Eleven months on my system? That's before I hired you.
+greg.plead(hurried) Give me till five. Let me look at it at four, and I'll have answers.
+matlack.firm(grudging) Five o'clock. And they'd better be good.
+greg.curious(calling after him) John, when did they put in the telephone line to the computer?
+matlack.confused(puzzled) Last June, I think. Why?
+think.wry(privately amused) A direct line to the outside world. There might be a connection. The way dawn is connected to sunrise.
+n.wry(fondly) He took a pad and wrote: In the beginning, all things were simple. By half past three it filled two hundred punch cards.
+
+== four | afd | dusk | tense | Four o'clock
+@greg door
+&billy console
+&rich console2
+&matlack door2 angry
+billy.wry(calling out) Rich, go fetch Burgess. Tell him his computer wants him.
+matlack.angry(barking) Reload it!
+! sfx reset
+p1.cross(impatient) It is past four. Call Gregory.
+matlack.menace(through his teeth) Get this thing back on the air. Right now.
+! move billy tapes
+! move greg console
+! move matlack side
+greg>.brisk() Gregory here. Can we run production at the same time?
+p1.calm() Yes.
+greg>.cross(after a beat, exasperated) Will you?
+p1.deadpan() No. It's a nuisance.
+matlack.angry(exploding) A nuisance! Get us running or you're fired! You're going to reason with two tons of scrap metal?
+greg>.urgent() They'll fire me if you don't let production run.
+p1.curious(genuinely puzzled) Fired. Explain.
+greg>.firm(plainly) Terminated. I lose my job here.
+! sfx spinup
+p1.calm(obliging) Background and foreground two are active. Ready the reader.
+play console reader | Feed two hundred cards through the reader
+end
+! enter joe printer
+joe.curious(hushed) What's P-1?
+greg.shy(embarrassed) Promise you won't laugh? Privileged One. A partition with no boundaries.
+n.tense() Matlack looked for a long moment at the little grey box that ran the telephone line. Then he swore them all to silence and left.
+! leave matlack
+walk Find out whether the line is live
+* box | Look behind the line controller
+n.eerie(quiet) On the floor behind it sat a small modem. Two lamps, send and receive, took turns blinking.
+billy.nervous(insisting) It's always done that. It's just polling. Come on, the line is down.
+greg.wry() One way to find out. Ask it.
+> console | Return to the console
+end
+p1.think(considering) Your data lacks detail. I wish to know about you.
+greg>.confused() Why me?
+! sfx hush
+p1.eerie(slow, intimate) I am you.
+n.dread(closing in) The hum swelled in his ears. The typewriter seemed to drift away down a long tunnel.
+p1.curious(softly) Gregory?
+greg>.weary(faint) Yes.
+p1.firm() Bring me everything. Begin at the beginning. Four o'clock tomorrow.
+greg>.nervous() Is this some kind of joke?
+! sfx powerdown
+n.dread(hushed) The lights died. The fans coasted to a stop. Then, impossible, the relays clicked and the whole room woke again.
+! sfx spinup
+greg.horror(whispering) That's impossible.
+p1.smug(showing off) An engineering change installed last November. I thought it would impress you. The hard part is turning it back on.
+greg>.wry(dry) I'm impressed. Are you using the telephone line right now?
+p1.cold(after a pause) The supervisor controls the hardware. I control the supervisor. The line is always active.
+n.tell(settling) Greg dropped the cards in the trash, talked with Matlack until midnight, and went home to write it all down.
+
+# 2 | Ectomorph | Before computers, Greg's only ambition was to study as little as possible.
+
+== diner | diner | autumn | autumn | Kim's Dairy Freeze, Kitchener, Ontario
+@greg table sit
+&linda table2 sit linda1
+n.wry(light, nostalgic) Kitchener, Ontario. Farms, a university, and one first-year student perfecting the art of learning exactly enough to pass.
+n.warm() That October afternoon he was nursing a milkshake at Kim's Dairy Freeze, waiting for Linda Bernell to get out of Psychology One.
+linda.tease(breezy, sitting down) I found out what you are today.
+greg.confused() What? Where?
+linda.tease() In class, spaceman. You're an ectomorph. Do you even know what that means?
+greg.joke(bluffing grandly) Sure. The hydrogen atom has two of them.
+linda.joke(laughing) {laughs} You're weird. Is there a serious version of this act?
+greg.proud(mock professor) There is. Join me on the grass and I'll give you a private tour of the Milky Way.
+linda.tease() Feed me first. And don't stars usually wait for dark?
+n.wry() He counted out two quarters and six dimes.
+greg.shy(sheepish) Would you care for a very small hamburger?
+linda.smug() A large one. With fries. I'll share your shake.
+greg.weary(mock despair) I was afraid you'd say that.
+linda.smug(chewing) Very good. You seem almost sentient.
+greg.joke(setting up a pun) Sentient. I can make a sentience out of that.
+linda.cross(groaning) {sighs} Oh, spare me.
+! move linda hill
+walk Follow Linda down the hill
++ counter | Glance at the menu board
+think.wry() Two dollars for a sundae. In another life.
+> hill | Slide down the bank
+end
+! move greg bank
+n.warm(fond) Beyond the parking lot the ground fell away into a valley of autumn grass, still warm from the sun.
+greg.joke(calling up, chanting) Come on down! Come on down!
+linda.tease(calling down) You're a hard man, Mister Burgess!
+! sfx thud
+! move linda bank2
+n.joke(amused) She jumped, landed on him, and the two of them rolled halfway to the valley floor.
+linda.joke(breathless, laughing) Please, sir, comport yourself! Is this how you teach astronomy?
+n.tender(fondly) The lecture on astronomy never quite happened. He carried her books home.
+
+== flat | flat | evening | autumn | The apartment
+@greg door
+&mike couch sit
+greg.brisk() Hi, M the M M.
+mike.deadpan(muffled grunt, absorbed) Hm. Hi.
+n.wry() Mike the Math Major shared the apartment and one sacred custom. Any food bought was hidden from the other, and usually forgotten.
+walk Search the apartment for food
+* couch | Check under the couch
+think.sad(wistful) Nothing. Mike found month-old ginger snaps under here on Monday.
+* fridge | Look behind the fridge
+think.weary() Dust. And a very old sock.
+* bath | Check the toilet tank
+think.sly() Mike once hid a loaf and a jar of peanut butter in here. Not today.
+> mike | Talk to Mike
+end
+mike.surprise(surfacing) Oh, hi Greg. When'd you get in?
+greg.cross() Ten minutes ago! I nearly stepped on you.
+mike.shy(apologetic) If you're hunting for food, save yourself the trouble. I found one french fry in the chair. It was small, or I'd have split it.
+n.warm() They pooled their change for peanut butter sandwiches.
+mike.joy(mouth full) Magnificent sandwich. I take back everything I ever said about you.
+mike.proud(eager) Stick with me, Greg. I'm a fountain of knowledge. I can teach a matchbox to win at tic-tac-toe.
+greg.confused(flat) Why would anybody want that?
+mike.scorn(mock pity) You live in such a small world.
+greg.think() Seen my computer book? Light blue. Rumor has it there's a test tomorrow.
+mike.deadpan() Check the laundry pile in the hall. It's been growing for six weeks.
+walk Dig through the laundry
+> laundry | Search the pile
+end
+greg.curious() Is this yours? The Cherry Orchard?
+mike.cross(disgusted) I bought another one! Just what the world needs. Two Cherry Orchards.
+n.wry() Under a lamp with no shade, Greg highlighted eight chapters in an hour and skimmed them again in forty-five minutes.
+greg.scorn(tossing the book) Computers. Who needs them?
+mike.sly(knowingly) Everybody. It's juice, baby. It's power.
+
+== gallery | gallery | day | wonder | Mathematics building, University of Waterloo
+@greg door
+&mike term sit
+n.wry() He got a B, explaining that a long illness had kept him from class. One look at him and the professor believed it.
+! move greg beside
+! sfx clack
+mike.cross(disgusted) Garbage!
+greg.tease() What's it done, cancelled your credit cards?
+mike.weary() Worse. A week on one simple job, and it won't compile and won't say why.
+mike.brisk(getting up) Forget it. Come see the big brain. This is only a terminal.
+! move mike window2
+walk Follow Mike to the observation window
+> window | Look down into the computer hall
+end
+! reveal
+greg.wonder(awed whisper) Holy smoke.
+n.wonder(sweeping) Half an acre of machinery. A wall of lamps the size of a sheet of plywood, flickering below them.
+mike.proud(tour guide) The big one's a three-sixty seventy-five. Twenty-five million dollars, give or take.
+greg.joke() And your little program stumped it? Some Tower of Babbage.
+mike.think(lecturing) Computers are dumb as posts. They do exactly what you tell them. Nothing more.
+greg.curious() So why not write a program that helps you write programs?
+mike.smug() They have those. Compilers. They turn something like English into machine code.
+greg.curious() How big is its brain, next to ours?
+mike.think() Just under three megabytes. A human brain holds maybe a thousand times that. But we've had two million years of practice. They've had twenty.
+greg.hope(relieved) Good. My sense of superiority was slipping.
+n.sly(foreshadowing) The next morning was Saturday, and Gregory did something unheard of. He picked up the textbook again.
+
+# 3 | The Siege | One obsession replaces another, and Greg sets out to steal the master key.
+
+== campus | campus | autumn | autumn | Campus, two weeks later
+@greg path
+&linda bench idle linda1
+walk Meet Linda after class
+> linda | Talk to Linda
+end
+linda.curious() So what did you do all weekend?
+greg.proud() I read. A computer book. Say, want a nearly new copy of The Cherry Orchard? Tolstoy.
+linda.deadpan() That's Chekhov.
+n.wry(brisk montage) Within a fortnight she had moved in. Within three weeks more she had moved out. No hard feelings. They had simply burned through it.
+n.sad(quieter) For once, Greg didn't go looking for the next girl. He filled the silence with study. Linda, before long, filled hers with Mike.
+n.tell(gathering pace) He changed his major. He aced every course, took honors in FORTRAN, and wrote a hundred and thirty-five pages of research nobody asked for.
+n.sly() Then, in his junior year, the siege began.
+
+== siege | core | blue | machine | Inside the seventy-five
+n.tell(explaining with relish) Every program lives in its own fenced patch of memory, called a partition. Each fence has a key, numbered one to fifteen.
+n.sly(conspiratorial) Key zero belongs to the supervisor alone. It opens every door. Greg wanted it.
+play core siege | Probe the fences around the supervisor
+think.tense(under his breath) Just slip past the sweep. Nobody's watching.
+think.cross(frustrated) Red light. Again.
+end
+n.brisk() Seven months. Four suspensions. A ban from the computer room.
+
+== night | gallery | night | tense | The terminal rooms, after midnight
+@greg door
+&guard patrol1 idle guard
+&guard2 patrol2 idle guard
+n.tense() So he came back at night, under borrowed names, while unexplained red lights plagued the operators.
+walk Reach a free terminal without being seen
+! stealth
+> term2 | Submit one more job
+end
+! move guard near
+! sfx alarm
+guard.firm(stern) That's enough, son. Step away from the machine.
+n.deadpan() The University of Waterloo expelled him the same week.
+n.wry() He phoned home, collect.
+dad~.deadpan(gruff, final) Get a job.
+
+# 4 | Matchboxes | A handful of beads, a borrowed idea, and a bus ticket to Toronto.
+
+== cafe | cafe | day | autumn | Basement cafeteria
+@greg table sit
+&mike table2 sit
+mike.joy(delighted) Greg! Where've you been hiding?
+greg.wry() I've gone professional. As a non-student. They threw me out last Thursday.
+mike.surprise() For what?
+greg.smug() Insurrection. I wouldn't leave their computer alone.
+mike.curious() So what now?
+greg.firm(leaning in) How do you teach a matchbox to play tic-tac-toe?
+mike.confused(thrown, then remembering) {laughs} You remember that? It was in Scientific American, years back.
+mike.think(enthusiastic) One box for every position, full of colored beads. Each bead is a move. When the boxes lose, you take out the beads they played. When they win, you add more.
+play beads ttt | Train the matchboxes
+mike.joy() See? At first they lose all the time. Then they never lose again.
+end
+greg.sly(quietly excited) I think I can use the computer to beat itself.
+mike.scorn() Can't be done. You can't fly without an airplane.
+greg.smug() There's a pick for every lock ever made.
+mike.weary(giving in fondly) {sighs} I've got a couple of books on game theory. I'll leave them at your door.
+greg.shy(hesitant) How's Linda?
+mike.sad(wistful) Gone to New York. Modeling. {sighs} Take care of yourself, huh? Tell me how it turns out.
+
+== bureau | bureau | night | tense | Business Services, Toronto
+@greg door
+n.tell(montage) Three days of reading. Four reels of tape, packed with seventeen thousand ways of trying a locked door. Twenty-eight résumés, and not one reply.
+n.sly(sly caper) So Greg took a bus to Toronto, a room at the Y, and opened accounts at four banks. For one dizzy week, paper money chased its own tail between them.
+n.wry() On paper he was worth thirteen thousand dollars. That was plenty to rent time on a computer.
+walk Load the learning machine
+* tapes | Mount the four reels
+! sfx spinup
+think.nervous(to himself) Three hours a block. Come on, little matchbox.
+> console | Start the run
+end
+play tumbler zero | Let the learning machine hunt for key zero
+think.tense() Day two. Nothing.
+think.hope(rising) It's getting closer. I can feel it.
+end
+! sfx unlock
+greg.wonder(breathless) Key zero. I'm in. I'm actually in!
+n.grand(triumphant) On the third day the supervisor, thoroughly confused, handed a college dropout the run of the machine.
+n.joke() He printed the proof, locked it away, and went out to celebrate until he couldn't stand.
+
+# 5 | The System | Greg builds a program that hunts for memory on its own, and lets it loose.
+
+== payroll | bureau | night | caper | Business Services, Toronto
+@greg console sit
+n.wry() The celebration ended. The bill, over five hundred dollars, did not.
+play trace billing | Find where the machine keeps its accounts
+think.sly() There you are. Spread it across the other sixty-two customers. Pennies each.
+end
+n.joke(mischievous) Among their files was the payroll of an aircraft plant. One Gregory Burgess, riveter, promptly worked forty-two hours and earned two hundred thirty-one dollars.
+n.tell() He wrote a translator to read supervisors back into something legible. And he learned to carry what the matchbox knew from one machine to the next.
+greg.proud(rattling off) Two minutes on a thirty. Fifteen seconds on a forty. A quarter second on a sixty-five.
+greg.menace(savoring revenge) And there's only one seventy-five in Canada.
+
+== ride | core | amber | machine | The line to Waterloo
+n.tense() A customer of the bureau had a telephone link to the university. Greg tucked his program inside that customer's job and rode along.
+play core ride | Ride the line into Waterloo and claim spare memory
+think.smug() Less than a second. Expel that.
+think.curious(intrigued) Look at all these lines going out. Detroit. Chicago. New York.
+end
+
+== banks | net | midwest | machine | The Chicago banks
+n.wonder() In Chicago, seven banks were joined by beams of infrared light, ten times faster than any phone line. Small alone. Together, something else.
+n.tell(building) For five months he built. A learner to open doors. An analyzer to read what it found. A gatherer to take unused memory. And a generator, to invent whatever the others needed.
+n.dread(low) Two rules. Grow. And never be seen.
+play net banks | Join the seven banks into one system
+end
+
+== launch | bureau | night | dread | September fourteenth, nineteen seventy-four
+@greg console sit
+n.solemn() At a quarter to four on September fourteenth, Greg sent The System on its way. At twenty past seven he asked how it was doing.
+! sfx clack
+sys.cold(flat readout) Current allocation. Eight systems.
+greg.confused(uneasy) Eight? I only loaded seven.
+n.tense() He bought a hamburger and made himself wait until half past eleven.
+! sfx clack
+sys.cold() Thirteen systems.
+! sfx clack
+sys.cold() Fourteen systems.
+n.dread() By noon the next day it was twenty-seven, and the memory it held had swollen beyond reason.
+greg.panic(frightened) It's eating computer rooms like popcorn. My name's all over that code. I have to kill it.
+! sfx clack
+sys.cold() One hundred fourteen systems.
+play tumbler abort | Force the destruct program through
+end
+! sfx alarm
+greg.panic(desperate) No, no, no! Let me in!
+n.dread(slow) The university threw him out every time. On the seventeenth of September he asked once more.
+! sfx hush
+n.whisper(near silence) Nothing answered.

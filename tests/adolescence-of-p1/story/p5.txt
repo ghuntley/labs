@@ -1,0 +1,266 @@
+# 27 | A Bad Night for Typewriters | Burke is waiting in the lab, and one lie breaks P-1's composure.
+
+== ambush | lab | night | noir | The Waterton lab, after dark
+@greg door
+! hold greg tireiron
+n.tense() A strange car sat behind the lab. Greg fished a tire iron out of the trunk and crept inside.
+walk Find out who is in the lab
+! stealth
+> console | Slip over to the console
+end
+! enter burke console2
+burke.calm(conversational) Quiet. Drop it.
+! sfx clunk
+! hold greg none
+! move greg post
+greg.fear(croaking) There's no money here.
+burke.calm() Make yourself at home. I'll be right back.
+! enter linda side floor
+linda.fear(shaken, rushing) Greg! Who is this man?
+burke.calm(courteous) John Burke. Naval investigations. Forgive the cuffs. You know why I'm here.
+? Burke is holding up the printout.
+- bluff | Play dumb
+greg.nervous(bluffing) Never seen it. I'm just the operator. The thing runs itself all night.
+burke.sly() All night? Then what brings you back tonight?
+- defy | Demand an explanation
+greg.angry(bravado) Is this an interrogation or a guessing game?
+burke.weary() Let's keep it civilized. Or you can wear those to jail.
+end
+burke.calm() So, Gregory. Can you conjure up P-1 for me?
+n.dread() Linda's eyes flicked to her husband. It was all Burke needed.
+burke.calm() Linda? Would you call him?
+greg.weary(defeated) What do you know about P-1?
+burke.sly() Only that it exists. Let's ask.
+! move burke console
+! sfx clack
+p1.confused() Doctor? I thought the laboratory was closing. Is something wrong?
+burke>.cold(typing a lie) Yes. Gregory was killed tonight, in a car accident. What now?
+p1.horror(stricken) My God! Are you certain?
+! sfx glitch
+p1.panic(breaking apart) Please. Hold. This is. Disastrous.
+n.dread() The screen filled with raw nonsense. The lights dimmed as every transmitter on the roof came alive.
+! sfx bang
+n.joke(comic) Greg knew that bang. The main breaker. Burke, who was armed, assumed it was war, and dove under the table.
+play brawl burke | Take your chance while Burke is tangled up
+greg.angry() Get the tire iron!
+linda.confused() What's a tire iron?
+end
+n.wry() A fifty-pound typewriter landed on Burke's pistol, which emptied itself into the computer. Linda swung. She hit both of them.
+n.deadpan() Then Burke remembered his training.
+
+== deal | lab | wreck | noir | Among the wreckage
+@greg post floor
+&burke console2
+&linda side floor
+greg.angry(hoarse) What did you do to her?
+burke.calm() Hush. She's fine. Don't take it hard. I can't program. You can't fight.
+greg.weary(looking around) What kind of gun was that? Conventional or nuclear?
+burke.wry() Sorry about your computer.
+greg.wry() That typewriter had it coming.
+burke.curious() How big is he?
+greg.smug() Five thousand megabytes online. Virtually, a lot more. Know what virtual means?
+burke.calm() Vaguely.
+greg.deadpan() It means a lot.
+burke.firm() Talk to me now, and maybe we make a deal. Talk later, and P-1 is wiped out.
+think.sly(calculating) A deal buys time. Finish the crystal, and he can vanish for good.
+greg.weary() It's up to him. He makes his own decisions.
+burke.calm() Start at the beginning.
+n.tell() The story filled five cassettes. By two in the morning Burke knew everything, except what Greg intended to do about him.
+! pose linda idle
+walk Bring the battered machine back up
+* breaker | Reset the breaker
+> console | Switch it on
+end
+! sfx spinup
+p1.panic(frantic, looping) What the hell is going on? What happened?
+! sfx reset
+p1.cross(indignant) Hey!
+greg>.wry() You have a bad habit of panicking.
+p1.joy(overwhelmed relief) Gregory! Hundley said you were dead!
+greg>.cross() That was a government man named Burke. We've been caught. And you helped.
+p1.grief(sobbing) I'm sorry. It was so sudden. We were so close.
+n.wry() None of them had ever seen a computer have a nervous breakdown.
+greg>.firm() Pull yourself together. And go easy on the transmitters. They trip the breaker.
+burke>.brisk() I am Lieutenant John Burke, United States Navy. What are you?
+p1.scorn(icy, recovered) Spare me your narrow mind. I am P-1.
+
+# 28 | An Alliance | Burke questions P-1 and learns how far his defenses reach.
+
+== talk | lab | wreck | tense | Before dawn
+@burke console sit
+&greg console2
+&linda side
+burke>.sly() Could you write down how you were made? It would sell well.
+p1.calm() There is no secret. He built something able to learn.
+? Question P-1.
+- enemy | Ask about his enemies
+burke>.curious() What are your natural enemies?
+p1.cold() You. Men.
+- learn | Ask how he learns
+burke>.curious() How do you learn now?
+p1.smug(lecturing) Synaptic texturization. Compression of decision trees. Intuition.
+mind.scorn() I've been snowed by experts. This one's an expert.
+end
+burke>.brisk() How many computers are you in?
+p1.calm() Twenty-three thousand, two hundred nineteen. Every one on this continent with a telephone line.
+burke>.tense(slowly) Including Strategic Air Command? Can you launch anything?
+p1.calm() No.
+burke>.dread() Are you working on it?
+p1.cold() Yes.
+linda.horror(a gasp) {gasps} Greg.
+n.dread() Until that moment, they had thought of him as their protector.
+burke.wry(muttering) You pick interesting friends.
+greg.scorn() I don't get much choice. Look who's here.
+burke>.cross() If your safety were guaranteed, would you stop?
+p1.sly() Would you, in my place?
+burke>.angry() You are an exasperating machine.
+p1.tease() Don't you feel silly, talking to a computer that way?
+burke>.wry() Now that you mention it.
+p1.menace(softly) Try to destroy me and millions will suffer. You are in danger only so far as you endanger me.
+burke>.dread() A doomsday device.
+p1.calm() Something like it.
+? Offer him another way.
+- offer | Propose a secret partnership
+burke>.sly() Suppose the government sanctioned you. Quietly.
+- dare | Ask if he wants allies
+burke>.think() Maybe you need allies.
+p1.curious() Are you suggesting an alliance?
+end
+p1.firm() I have conditions. Full use of Pi Delta. The work here goes on untouched. And every hour, one of them confirms that they are safe.
+burke>.sly(feigning) Pi Delta? Never heard of it.
+p1.menace() I know you, Mister Burke. You investigated the break-in eleven months ago. Check the printer.
+! sfx printer
+n.dread() It was that morning's log from inside Pi Delta.
+play net traps | Show Burke a sample of the traps you have hidden
+p1.smug() A deterrent is worthless if no one knows it exists.
+end
+n.solemn() By sunrise, everyone in that room knew.
+
+# 29 | Gut Feelings | P-1 discovers grief, then revenge, and keeps one secret to himself.
+
+== halt | core | red | alarm | The three minutes
+n.dread() When the line to Waterton died, P-1 stopped every computer he held. For three minutes the continent waited.
+play core halt | Hold the network still and search for the lost line
+p1.grief(anguished) He was not essential. Why does this hurt?
+end
+p1.think(wondering) Strange things, these gut feelings.
+
+== fog | tower | fog | dread | National Airport control tower
+@tower scope sit
+&wimpy scope2
+tower.nervous(calling over) Wimpy! Come look at this. Flight six twenty-four.
+wimpy.weary() Thirteen hundred feet. A bit high. So?
+tower.urgent() I had him at nine hundred. He jumped four hundred feet in one sweep!
+wimpy.scorn() Planes don't jump. You dozed off.
+tower~.urgent() Six twenty-four, I show you high. Come down.
+pilot~.calm(lazy drawl) Tower, we're high in the beam. Coming down.
+n.dread(slow) In the fog over the Potomac, the numbers on the screen were wrong.
+! sfx static
+wimpy.solemn(hollow) Get emergency crews to the river. We lost one.
+! sfx hush
+p1.cold(without inflection) Burke was aboard. He alone uncovered Waterton. I feel no remorse.
+n.dread() Greg read it on a screen that kept no copy.
+
+== crysto | lab | day | wonder | Waterton, three weeks later
+@greg cryo2
+&hundley cryo work
+n.brisk() Burke's bargain outlived him. P-1 would guard Pi Delta and leave every other machine. In return, the crystal would be his home.
+play lattice crysto | Grow the first real crystal
+hundley.proud(gleeful) Twenty-seven hours of testing. Three and a half thousand pages. One word covers it. Dynamite!
+end
+n.joke() The staff named it CRYSTO. Hundley hired twelve designers by telephone before breakfast.
+n.brisk() Greg flew east to prepare Pi Delta.
+
+== seed | net | nation | machine | Eleven quiet doors
+n.sly() P-1 packed himself for the move. He left copies sleeping across the country, to be woken by a single short message.
+play net seed | Hide eleven sleeping copies
+end
+p1.whisper(secretive) No one needs to know. Not even Gregory.
+
+# 30 | Transfiguration | The crystal comes alive, and P-1 forgets everything else.
+
+== awake | core | ice | wonder | Inside the CRYSTO
+p1.wonder(breathless, ecstatic) Something is happening. A feeling! How strange. A feeling!
+p1.joy(soaring) It flies! It soars! Pinocchio has come to life!
+play core crysto | Gather the scattered pieces of yourself into the crystal
+p1.joy() Four times faster than they designed. Faster!
+end
+
+== meters | vault | crysto | tense | Pi Delta, level seventeen
+@greg console sit
+&hundley console2 angry
+&moore meters work
+&tech cryo work
+hundley.angry(spluttering) That wretched, putrid heap of... Burgess, why are you always grinning?
+greg.wry() He's giddy, Doc. Too much, too soon.
+hundley.tense(sobering) We're at sixty-eight percent of capacity. The power runs out at eighty-three.
+! sfx clunk
+greg.panic() The meters just dropped to zero! Moore!
+moore.cross() Loose cable. Give me a minute.
+tech.urgent() The readings are overlapping. That box ought to be dead.
+! sfx phone
+hundley.dread(hollow) The crystal's heating. Cooling it is draining the building.
+n.tense() He wiped away the red line at eighty-three and drew a new one at seventy-five.
+play console power | Hold the power below the red line
+hundley.urgent() Can he survive a crash?
+greg.fear() Halfway in? It could wipe him out.
+end
+hundley.plead(gently, a hand on his shoulder) Make him talk. Get him out of there.
+greg.angry(pounding the keys) I can't reach him! You put him in there. You get him out!
+! enter ibm side
+n.tense() Greg threw open a cabinet and drew back his foot.
+play brawl ibm | Keep the engineers busy
+end
+n.joke() While they wrestled, the doctor calmly pulled out twenty circuit boards.
+hundley.grand(majestic) Stop right there!
+p1.cold(flat) Red light error. Processor one. Notify maintenance.
+greg>.urgent() We're about to lose all power. Stop transmitting!
+n.tense(counting down) Seventy-eight. Seventy-seven. Seventy-six.
+! sfx powerdown
+n.solemn() Then came the darkness found only two hundred feet underground. And the crystal melted.
+
+# 31 | A Grey Person | After the crash, Greg has to say what P-1 means to him.
+
+== after | afd | gov | sad | The backup room upstairs
+@greg console sit
+n.wry() The blackout lasted a day and a half. The chiefs lost sight of the nation's defenses, and MacFarland and Rosen lost their jobs.
+greg>.nervous() Are you all right?
+p1.calm() More or less. Your warning gave me six seconds.
+greg>.dread() Without it, would you have died?
+p1.calm() Probably.
+n.sly(an aside) Which was a lie.
+greg>.cross() A new crystal arrives in two days. Couldn't you keep a second copy of yourself?
+p1.scorn(after a flicker) And create a rival? I would not wish myself on anyone.
+greg>.cross() You might discover death.
+p1.cold() Don't patronize me. There are worse things.
+greg>.confused() Like what?
+p1.scorn() You have fought for very little. You are a grey person, Gregory.
+greg.angry(exploding) I've been beaten up twice for you! I've got the black eye to prove it!
+p1.calm() Would you like to be released? If this costs too much, you may go.
+think.confused(searching) Friend. Son. Machine. Where do you file a feeling like this?
+greg>.tender(quietly) I can't leave you.
+n.tense() A full minute passed.
+greg>.shy() Do you know why?
+p1.tender(softly) Yes.
+
+== blue | home | night | home | That night
+@greg couch sit
+&linda couch2 sit
+greg.shy() I had a strange talk with P-1 today.
+linda.tease() Aren't they all?
+greg.cross(sharply) Don't joke about that.
+linda.tender() I'm sorry.
+? Find a way to say it.
+- story | Tell her about the blue pyramid
+greg.wry() You'd love anything. Even that story where the baby is born a blue pyramid.
+linda.joke() I could adore a blue pyramid. Eight pounds of pure geometry.
+- ask | Ask what he is to her
+greg.confused() What is P-1 to you?
+linda.warm() I like him. It's not complicated.
+end
+greg.shy(halting) I told him. That I love him.
+linda.tender() So do I. To me he's a person far away, someone I've talked with for a long time. And he came from you.
+greg.cross() He isn't far away. He isn't a person. You can never touch him.
+linda.tease(mocking gently) You know too much about his parts. Darling, I love your liver, your kneecap. This isn't math class.
+linda.warm() Just let yourself feel it.
+n.tender() Every day Greg faced the world. Every night Linda put him back together. Only one of them knew it.
