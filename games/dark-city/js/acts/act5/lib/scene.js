@@ -2,10 +2,12 @@
 // Runs under the full renderer and, more plainly, under the placeholder.
 import * as THREE from '../../../vendor/three.js';
 import { Modeller, rgb } from './geo.js';
-import { rng, clamp, damp, smooth, lerp } from '../../../core/util.js';
+import { rng, clamp, smooth, lerp } from '../../../core/util.js';
 import { PROPS } from '../../../core/vocab.js';
 import * as assets from '../../../core/assets.js';
 import { T } from './tuning.js';
+import { bodies } from './body.js';
+import { faceLight, trims } from './light.js';
 
 export { THREE, rgb };
 const RELIEF = new Set(['brick', 'brickDark', 'brickPainted', 'stone', 'limestone', 'plasterWorn', 'woodPainted', 'cobble', 'paving', 'roof', 'corrugated', 'rock', 'bark', 'alienMetal', 'alienStone', 'tile']);
@@ -16,8 +18,10 @@ const NIL = { obj: new THREE.Object3D(), set() {}, remove() {}, stop() {}, k() {
 
 // Registers the drawing of a set. fn(S, m) may be async.
 export function scene(k, fn, o = {}) {
+  k.extra.v2 = true; // staged shots here carry `ref`
   return k.draw(async ctx => {
     const S = new Scene(ctx, o);
+    if (o.people !== false) { bodies(S); trims(S); }
     try { await fn(S, S.m); } catch (e) { console.error('act5:', e?.stack || e); }
     await S.finish();
     return { update: (dt, t) => S.update(dt, t), dispose: () => S.dispose() };
@@ -330,25 +334,8 @@ export class Scene {
   on(fn) { this.ticks.push(fn); return fn; }
   end(fn) { this.ends.push(fn); }
   cross(name, at, fn, down = false) { const th = this.g.things[name]; if (!th) return; let was = th.v; this.on(() => { const v = th.v; if (down ? was > at && v <= at : was < at && v >= at) fn(th); was = v; }); }
-  // A soft key that finds whoever an authored shot looks at, so that faces read at night.
-  faceLight(o = {}) {
-    if (this.bare || !T.on.faceLight) return;
-    const L = this.light(0, -50, 0, { color: o.color ?? 0xffd8b0, intensity: o.i ?? 4, range: o.range ?? 6, dynamic: true, bounce: false, haze: 0, priority: 3, cast: o.cast });
-    const pos = [0, 0, 0]; let k = 0, first = true;
-    this.on(dt => {
-      const rig = this.stage.rig, on = rig.mode !== 'follow' && (o.when ? o.when(this.g) : true); let want = 0;
-      if (on) {
-        const at = rig.at, cp = rig.pos, dx = cp[0] - at[0], dz = cp[2] - at[2], d = Math.hypot(dx, dz) || 1;
-        if (d < (o.reach || 10)) {
-          want = 1; const ux = dx / d, uz = dz / d, side = o.side ?? 1.5, f = o.front ?? 1.3;
-          const p = [at[0] + ux * f - uz * side, at[1] + (o.up ?? 0.8), at[2] + uz * f + ux * side];
-          for (let i = 0; i < 3; i++) pos[i] = first || rig.cut || k < 0.05 ? p[i] : damp(pos[i], p[i], 5, dt);
-          first = false; L.obj.position.set(pos[0], pos[1], pos[2]);
-        }
-      }
-      k = rig.cut || this.t < 0.2 ? want : damp(k, want, 4, dt); L.k(k);
-    });
-  }
+  // Side light for whoever a staged shot favours. See light.js.
+  faceLight(o = {}) { faceLight(this, o); }
 
   async finish() {
     this.meshes(this.m, this.root, { still: true });
