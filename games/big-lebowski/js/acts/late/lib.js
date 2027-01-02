@@ -109,7 +109,7 @@ function safe(g, at, pos, minH = 1.4) {
   return [at[0] + dx * k, g.w.indoor ? Math.min(y, g.w.ceil - 0.12) : y, at[2] + dz * k];
 }
 // Marks a function as a camera so that talk() can tell it from an action.
-export const shot = (f, reset) => Object.assign(f, { isCam: true, reset });
+export const shot = (f, reset, light) => Object.assign(f, { isCam: true, reset, light }); // light: shot lighting, see js/gfx/README.md
 // Finds a clear place for the camera around a subject. On screen it tests the real geometry.
 function orbit(g, S, at, base, d, h, offs, keep, free) {
   if (!free && S?.around) {
@@ -131,7 +131,7 @@ const settle = (at, o, push, u, fov, e) => {
   return { pos: [at[0] + o.off[0] * m, at[1] + o.off[1] * m, at[2] + o.off[2] * m], at, fov: clamp(fov * (1 / Math.max(o.k, 0.3)) ** e, 15, 78) };
 };
 // A shot of one person, safe in shared sets. a: angle off their facing (or off the line to `from`).
-export function single(who, { a = 0.45, d = 1.8, h = 0, fov = 36, from, push = 0.08, sec = 6, dof = 0.6, drop = 0.12, roll = 0, free = false } = {}) {
+export function single(who, { a = 0.45, d = 1.8, h = 0, fov = 36, from, push = 0.08, sec = 6, dof = 0.6, drop = 0.12, roll = 0, free = false, light } = {}) {
   let o = null, t = 0, at0 = null;
   return shot((dt, g, S) => {
     const p = g.who(who), hd = head(g, S, who);
@@ -143,10 +143,10 @@ export function single(who, { a = 0.45, d = 1.8, h = 0, fov = 36, from, push = 0
     }
     t += dt; for (let i = 0; i < 3; i++) at0[i] = damp(at0[i], hd[i], 3, dt);
     return { ...settle([at0[0], at0[1] - drop, at0[2]], o, push, EASE.inOut(clamp(t / sec, 0, 1)), fov, 0.8), dof, roll };
-  }, () => { o = null; t = 0; });
+  }, () => { o = null; t = 0; }, light);
 }
 // A two-shot from the side of the line between a and b.
-export function pair(a, b, { side = 1, a: off = 0, d = 2.4, h = 0.05, fov = 42, dof = 0.35, drop = 0.2, push = 0.15, sec = 8, free = false } = {}) {
+export function pair(a, b, { side = 1, a: off = 0, d = 2.4, h = 0.05, fov = 42, dof = 0.35, drop = 0.2, push = 0.15, sec = 8, free = false, light } = {}) {
   let t = 0, m0 = null, o = null;
   return shot((dt, g, S) => {
     const A = head(g, S, a), B = head(g, S, b), m = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2 - drop, (A[2] + B[2]) / 2];
@@ -156,7 +156,7 @@ export function pair(a, b, { side = 1, a: off = 0, d = 2.4, h = 0.05, fov = 42, 
     }
     t += dt; for (let i = 0; i < 3; i++) m0[i] = damp(m0[i], m[i], 3, dt);
     return { ...settle(m0.slice(), o, push, EASE.inOut(clamp(t / sec, 0, 1)), fov, 0.7), dof };
-  }, () => { o = null; t = 0; });
+  }, () => { o = null; t = 0; }, light);
 }
 // A soft key light that rides beside whatever camera is live, so faces read in the dark.
 export function key(g, i = 0.22, c = '#ffd8b0', o = {}) {
