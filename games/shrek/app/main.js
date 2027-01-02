@@ -242,7 +242,7 @@ function buildOptions() {
   slider('shake', 'Screen shake'); slider('flash', 'Flashes'); slider('motion', 'Camera motion'); slider('dof', 'Depth of field');
   box.append(el('h3', '', 'Play'));
   select('level', 'Challenge', [[0, 'Relaxed'], [1, 'Normal'], [2, 'Tough']]); slider('speed', 'Game speed', 0.5, 1, 0.1);
-  check('assist', 'Assists (hold instead of tapping, aim help)'); check('holdCombo', 'Hold to keep attacking'); check('strollCam', 'Film-style camera on guided walks'); check('online', 'Play alongside other travellers');
+  check('assist', 'Assists (hold instead of tapping, aim help)'); check('holdCombo', 'Hold to keep attacking'); check('strollCam', 'Film-style camera for talk during play'); check('online', 'Play alongside other travellers');
   box.append(el('h3', '', 'Controls'));
   slider('sens', 'Look sensitivity', 0.3, 2.5); check('invert', 'Invert look'); check('rumble', 'Vibration');
   if (dev.device !== 'touch') {

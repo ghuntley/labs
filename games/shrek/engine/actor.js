@@ -39,21 +39,23 @@ export class Actor {
   neckEye(e) {
     const N = this.info.neck, k = this.k * this.size, d = this.data, ht = d.head || d.headAt, fixed = ht && (Array.isArray(ht) ? ht : ht.eye || ht.pos);
     const g = this.gaze instanceof Actor && this.gaze.info.neck ? this.gaze.restEye : this.gazePoint;
-    if (!g && !fixed) return e;
+    if (!g && !fixed) { this.snout = [Math.sin(this.yaw), -0.1, Math.cos(this.yaw)]; return e; }
     const base = offset(this.pos, this.yaw, 0, N.base[0] * k, N.base[1] * k);
     let goal = [e[0] - Math.sin(this.yaw) * N.face[1] * k, e[1] - N.face[0] * k, e[2] - Math.cos(this.yaw) * N.face[1] * k];
     if (fixed) goal = [...fixed];
     else {
-      const to = sub(g, base), l = length(to); if (l >= N.close * 2.5 || l < 1e-3) return e;
+      const to = sub(g, base), l = length(to); if (l >= N.close * 2.5 || l < 1e-3) { this.snout = [Math.sin(this.yaw), -0.1, Math.cos(this.yaw)]; return e; }
       let want = along(g, unit(to), -(d.gap ?? N.gap)); want[1] = Math.max(want[1], g[1] + 1.2);
       const near = l < N.close; if (!near) want = mix3(want, goal, 0.6);
       goal = mix3(goal, want, clamp((d.lean ?? (near ? 1 : 0.35)) * (near ? 0.85 : 0.5)) * (this.mode === 'fly' ? 0.3 : 1));
     }
     if (this.mode !== 'fly') goal[1] = Math.max(goal[1], this.pos[1] + N.low * k);
     const to = sub(goal, base), l = length(to) || 1; goal = along(base, unit(to), clamp(l, N.len * 0.35 * k, N.len * 0.97 * k));
-    const dir = unit(g ? sub(g, goal) : [to[0], to[1] * 0.3, to[2]]);
+    const dir = this.snout = unit(g ? sub(g, goal) : [to[0], to[1] * 0.3, to[2]]);
     const p = along(goal, dir, N.face[1] * k); p[1] += N.face[0] * k; return p;
   }
+  // Middle of a long-necked head and the way it points.
+  get muzzle() { const e = this.eye, k = this.k * this.size, d = this.snout; return { at: along(e, d, 0.5 * k), dir: d, tip: along(e, d, 2.1 * k), back: along(e, d, -1.6 * k), k }; }
   get restEye() {
     const [up, fwd] = this.info.eye, s = this.stance, k = this.k * this.size, seat = this.data.seat;
     let y = up * k, f = fwd * k;

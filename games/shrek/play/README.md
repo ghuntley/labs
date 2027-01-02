@@ -49,6 +49,10 @@ For anything else write `g.minigame({...})`.
 
 ## Camera and staging help from the engine
 - **Walking and talking.** Outdoors, while the hero is limited to walking (`walkOnly`) toward a `reach` or `use` goal and talks with someone nearby, the camera moves in front of the pair and forward follows the path. Companions walk abreast meanwhile; a walk to a point more than 7 m away releases them. `g.cam.follow({ stroll: false })` (or `cam: { stroll: false }` on `g.hero`) turns it off. Long legs between waypoints work best.
+- The same camera works in halls at least 30 m across; `stroll: true` allows it anywhere.
+- When talk plays on while the hero has nothing to do, or follows the speaker (a `reach`, `use` or `pursue` job whose mark is that actor), the camera takes a two-shot and steering stays relative to the view. Wandering off or looking around ends it. `stroll: false` turns this off too.
+- `g.cam.watch(actor, { side, dist })` keeps a pursuer or a looming giant in view behind the hero during play; `g.cam.watch(null)` ends it. Steering stays relative to the view, so fleeing means pulling back.
+- `g.cam.frame` handles Dragon: singles fill the frame with her head, `frame(dragon, 'two', { with })` shows both in profile and `frame(small, 'two', { with: dragon })` looks over the small one's shoulder.
 - Talk over play makes speaker and listener glance at each other. `actor.look()` overrides it.
 - `g.cam.cover([actors or points], { yaw, fov, zoom, lift, body, blend })` finds a clear angle that fits them all, widening the lens in tight rooms. `g.cam.fit(...)` returns `{ pos, look, fov, cost }` without cutting.
 - Shots with `on: actor | [actors]` pan after subjects who wander and open up when they don't fit. `hold: false` pins the shot.
