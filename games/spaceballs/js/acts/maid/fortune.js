@@ -66,7 +66,7 @@ const fuel = scene('fuel', 'Liquid Schwartz', 98, [5186, 5226], 'rv', async g =>
 const apes = scene('apes', 'So much for the neighborhood', 100, [5226, 5285], 'beach', async g => {
   g.music('none');
   const H = g.mark('head'), gy = g.world.ground(H.x, H.z);
-  const head = g.prop('head', { model: 'maidHead', at: [H.x, gy + 500, H.z + 100], yaw: H.yaw, roll: 0.3 });
+  const head = g.prop('head', { model: 'maidHead', at: [H.x, gy + 500, H.z + 100], yaw: H.yaw, roll: 0.3, st: { noArm: 1 } });
   const riders = [['ape', 'ape', 0], ['ape2', 'ape:b', 3]].map(([id, cast, dx]) => {
     const p = g.at('ride', dx, -dx), horse = g.prop('horse_' + id, { model: 'horse', at: p });
     const a = g.spawn(id, cast, p, { pose: 'ride', solid: false }), s = horse.def.marks.saddle; a.ride(horse, s[0], s[1] - 0.45, s[2]);
@@ -76,7 +76,7 @@ const apes = scene('apes', 'So much for the neighborhood', 100, [5226, 5285], 'b
   await g.cut(async () => {
     g.cam.shot({ pos: vadd(g.pos('stop'), v3(10, 4, -20)), at: head, fov: 55 }); g.sfx('slideDown');
     const smoke = g.emitter('smoke', head, { off: [0, 40, 0], scale: 20 });
-    await head.move({ to: [H.x, gy - 6, H.z], roll: 0.2 }, 2.5, 'in'); smoke.stop();
+    await head.move({ to: [H.x, gy - 0.3, H.z], roll: 0 }, 2.5, 'in'); smoke.stop(); head.set('noArm', 0);
     g.cam.shot('est'); g.sfx('crash'); g.sfx('bigExplode'); g.shake(1); g.fx('sand', { at: [H.x, gy, H.z], scale: 40 }); g.fx('dust', { at: [H.x, gy, H.z], scale: 40 }); head.set('rope', 1);
     await g.wait(1.5);
   });
@@ -89,11 +89,13 @@ const apes = scene('apes', 'So much for the neighborhood', 100, [5226, 5285], 'b
     onK: (g, s, k, dt) => { s.d = (s.d || 0) + (k - (s.d || 0)) * Math.min(1, dt * 3); for (const r of riders) { r.horse.z = z0 + (z1 - z0) * s.d - r.dx; r.horse.y = g.world.ground(r.horse.x, r.horse.z); } } });
   for (const r of riders) { r.horse.set('gallop', 0); r.horse.z = z1 - r.dx; r.horse.y = g.world.ground(r.horse.x, r.horse.z); r.horse.face(head); r.a.syncRide(); }
   g.sfx('neigh');
-  const nose = head.mark('nose'), base = [nose.x, g.world.ground(nose.x, nose.z - 6), nose.z - 6, Math.PI];
-  const skroob = g.spawn('skroob', 'skroob:cap', [nose.x, nose.y - 8, nose.z - 1, Math.PI], { pose: 'climb', fixed: true, solid: false });
-  const helmet = g.spawn('helmet', 'helmet', [nose.x, nose.y - 10, nose.z - 1, Math.PI], { pose: 'climb', fixed: true, solid: false, st: { visor: 1 } });
-  g.spawn('sandurz', 'sandurz', base, { face: lead });
-  const scope = () => { g.cam.shot({ pos: [nose.x + 4, nose.y - 8, nose.z - 16], at: [nose.x, nose.y - 9, nose.z], fov: 40 }); };
+  // The survivors climb down the rope from her nostril.
+  const nose = head.mark('nose');
+  const on = k => { const q = head.rel(-1.2, (nose.y - head.y) * k, 37.7 - k * 0.8); return [q.x, q.y, q.z, head.yaw + Math.PI]; };
+  const skroob = g.spawn('skroob', 'skroob:cap', on(0.62), { pose: 'climb', fixed: true, solid: false });
+  const helmet = g.spawn('helmet', 'helmet', on(0.47), { pose: 'climb', fixed: true, solid: false, st: { visor: 1 } });
+  g.spawn('sandurz', 'sandurz', g.by(head, -4, 42), { face: lead });
+  const scope = () => { g.cam.shot({ pos: head.rel(-9, 9, 52), at: head.rel(-1.2, 8.5, 37), fov: 32 }); };
   await g.chat('apes', { turn: false, crashdown: () => {}, cover: a => { if (a === skroob || a === helmet) { scope(); return true; } return false; },
     look: async () => { B.a.hold('binoculars'); g.cam.frame(B.a, 'close'); await g.wait(0.8); scope(); await g.wait(0.8); },
     each: L => { if (L.id === 'apes.4') B.a.hold(null); } });

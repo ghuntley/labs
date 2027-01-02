@@ -5,7 +5,7 @@ import { orbit, wide, command, crew, bigSwitch, woods, study } from './common.js
 
 const plan = scene('plan', 'A two step plan', 71, [4033, 4072], 'space', async g => {
   g.music('tension');
-  const O = orbit(g, { st: { bag: 0.85 } });
+  const O = orbit(g, { st: { bag: 0.85 }, air: 0.3 });
   await g.cut(() => wide(g, O.maid, { dur: 2.5, wait: 2.5, a: -1, a2: -0.9 }));
   // Fly in close for a look, through everything the vacuum is pulling up.
   const sw = O.maid.mark('switch'), P = (x, y, z) => { const q = vadd(sw, v3(x, y, z)); return [q.x, q.y, q.z]; };
@@ -21,21 +21,23 @@ const plan = scene('plan', 'A two step plan', 71, [4033, 4072], 'space', async g
 
 const flip = scene('flip', 'Go, Schwartz!', 72, [4072, 4094], 'space', async g => {
   g.music('heroic');
-  const O = orbit(g, { st: { bag: 0.9 } });
-  const sw = bigSwitch(g, 0);
-  const ship = g.ship('eagle', 'eagle5', [sw.x + 60, sw.y + 20, sw.z + 120], { scale: 3 }); ship.aimAt(sw);
-  sw.view({ x: -20, y: 12, z: 45, dur: 10 });
+  const O = orbit(g, { st: { bag: 0.9 }, air: 0.3 });
+  const sw = bigSwitch(O.maid, g, 0);
+  const ship = g.ship('eagle', 'eagle5', [sw.x - 110, sw.y - 10, sw.z + 90], { scale: 2.5 }); ship.aimAt(sw);
+  sw.view({ x: 4, y: 8, z: 48, dur: 10 });
   g.bark('push.1', { force: true });
   const S = g.screen({ kind: 'readout', title: 'MEGA VAC', rows: [['MODE', 'SUCK'], ['AIR LEFT', '10%']], v: 0.1, color: '#ffc040' });
-  await g.play('focus', { text: 'Wrestle the vacuum into reverse', style: 'reverse', dur: 9, beam: { from: ship, to: g.prop('grip', { shape: 'none', at: [sw.x, sw.y, sw.z + 3], size: [5, 5, 5] }), off: [0, 0, 10], scale: 2 },
-    onK: (g, s, k) => { sw.set({ sw: k * 0.8, glow: 0.3 + k * 0.7 }); S.v = 0.1 + k * 0.9; S.rows[0][1] = k > 0.6 ? 'S…BLOW?' : 'SUCK'; },
+  const grip = g.prop('grip', { shape: 'none', at: O.maid.mark('switch'), size: [10, 10, 10] });
+  await g.play('focus', { text: 'Wrestle the vacuum into reverse', style: 'reverse', dur: 9, beam: { from: ship, to: grip, raw: true, off: [0, 0, 10], scale: 1 },
+    onK: (g, s, k) => { sw.set({ sw: k * 0.45, glow: 0.3 + k * 0.7 }); S.v = 0.1 + k * 0.9; S.rows[0][1] = k > 0.6 ? 'S…BLOW?' : 'SUCK'; },
     onStage: (g, s, n) => g.bark(n === 1 ? 'push.2' : 'cheer.' + ((n % 3) + 1), { force: true }) });
   g.screen(null);
   await g.cut(async () => {
+    sw.view({ dur: 4 });
     if (!g.said.has('cheer.2')) await g.say('cheer.2', { nocam: true });
-    await g.merchChance('Spaceballs: the Schwartz foam finger', 'Wave the foam finger');
-    sw.view({ dur: 2 }); g.sfx('clang', { rate: 0.5 }); g.sfx('switch', { rate: 0.5 }); await sw.tween({ sw: 1 }, 0.25, 'in'); g.flash(0.5); g.shake(0.6); g.fx('shockwave', { at: sw, scale: 20, color: 0xffc040 }); await g.wait(0.8);
-    O.blow(); g.sfx('blow'); g.music('triumph'); wide(g, O.maid, { dur: 4 }); O.maid.tween({ bag: 0.4 }, 3.5); await g.wait(3.5);
+    g.sfx('clang', { rate: 0.5 }); g.sfx('switch', { rate: 0.5 }); await sw.tween({ sw: 1 }, 0.3, 'in'); g.flash(0.5); g.shake(0.6); g.fx('shockwave', { at: grip, scale: 40, color: 0xffc040 }); await g.wait(1);
+    ship.hide(); sw.set('glow', 0);
+    O.blow(); g.sfx('blow'); g.music('triumph'); wide(g, O.maid, { dur: 4 }); O.maid.tween({ bag: 0.4 }, 3.5); O.world.tween({ air: 1 }, 3.5); await g.wait(2.5); await g.merchChance('Spaceballs: the Schwartz foam finger', 'Wave the foam finger'); await g.wait(0.8);
   });
 });
 
@@ -70,4 +72,4 @@ const blow = scene('blow', 'Suck to blow', 73, [4094, 4129], 'bridge', async g =
   });
 }, { stage: { variant: 'maid' } });
 
-export default { id: 'reverse', cast: ['starr', 'barf', 'vespa', 'dot', 'skroob:cap', 'helmet', 'sandurz', 'trooper:crew', 'roland'], models: ['megamaid', 'druidia', 'bigswitch', 'eagle5'], optional: ['push', 'cheer'], scenes: [plan, flip, blow] };
+export default { id: 'reverse', cast: ['starr', 'barf', 'vespa', 'dot', 'skroob:cap', 'helmet', 'sandurz', 'trooper:crew', 'roland'], models: ['megamaid', 'druidia', 'eagle5'], optional: ['push', 'cheer'], scenes: [plan, flip, blow] };

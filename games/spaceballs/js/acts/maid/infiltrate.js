@@ -8,9 +8,9 @@ const CANAL = { stage: { variant: 'canal' } };
 const ear = scene('ear', 'In one ear', 76, [4129, 4168], 'space', async g => {
   g.music('sneak');
   const { maid } = orbit(g, { flow: false, st: { vacuum: 0, bag: 0.2 } });
-  const e = maid.mark('earL'), h = maid.mark('head'), out = vnorm(vsub(e, h)), from = vadd(vadd(e, out, 300), v3(0, 30, 120));
-  const ship = g.ship('eagle', 'eagle5', from, { scale: 2 }); ship.aimAt(e);
-  await g.cut(async () => { g.cam.shot({ pos: vadd(vadd(e, out, 160), v3(0, 20, 160)), at: e, fov: 50 }); await ship.move({ to: e }, 3, 'in'); ship.hide(); });
+  const e = maid.mark('earL'), h = maid.mark('head'), out = vnorm(v3(e.x - h.x, 0, 0)), from = vadd(vadd(e, out, 260), v3(0, 30, 90)), inner = maid.def.marks.earInL ? maid.mark('earInL') : e;
+  const ship = g.ship('eagle', 'eagle5', from, { scale: 1.5 }); ship.aimAt(e);
+  await g.cut(async () => { g.cam.shot({ pos: vadd(vadd(e, out, 150), v3(0, 25, 170)), at: vadd(e, out, 30), fov: 50, to: { pos: vadd(vadd(e, out, 110), v3(0, 15, 110)), at: e }, dur: 3.5 }); await ship.move({ to: vadd(e, out, 60) }, 2.4, 'linear'); ship.aimAt(inner); await ship.move({ to: inner }, 0.8, 'in'); ship.hide(); });
   await g.stage('rv', { variant: 'canal' });
   const C = crew(g), o = { cover: C.cover, turn: false };
   await g.chat('lights', { ...o, upto: 2 });

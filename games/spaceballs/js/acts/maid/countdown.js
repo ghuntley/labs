@@ -103,14 +103,14 @@ const boom = scene('boom', 'Have a pleasant afternoon', 86, [4772, 4810], 'space
     g.screen(null);
     await g.stage('space', { cut: true });
     const { maid } = orbit(g, { flow: false, st: { vacuum: 0, damage: 1 } });
-    const e = maid.mark('earR'), out = vnorm(vsub(e, maid.mark('head'))), end = vadd(vadd(e, out, 900), v3(0, 100, 500));
+    const e = maid.mark('earR'), out = vnorm(v3(e.x - maid.mark('head').x, 0, 0)), end = vadd(vadd(e, out, 900), v3(0, 100, 700));
     const ship = g.ship('eagle', 'eagle5', e, { scale: 4, st: { hyper: 1 } }); ship.aimAt(end); ship.move({ to: end }, 5, 'linear');
-    g.cam.shot({ pos: vadd(vadd(e, out, 1100), v3(0, 200, 900)), at: [0, 50, 0], fov: 55 });
-    await g.wait(1.2);
-    maid.tween({ explode: 1 }, 3, 'linear'); g.boom(maid.mark('chest'), 150, { big: true, shake: 1 }); g.flash(0.8);
-    for (let i = 0; i < 5; i++) { g.after(0.3 + i * 0.35, () => g.boom(vadd(maid, v3(g.rand.range(-150, 150), g.rand.range(-350, 350), 100)), 80, { vol: 0.6 })); }
+    g.cam.shot({ pos: vadd(vadd(e, out, 1000), v3(0, 100, 1200)), at: [0, 50, 0], fov: 55 });
+    for (let i = 0; i < 4; i++) { g.after(i * 0.3, () => g.boom(vadd(maid, v3(g.rand.range(-120, 120), g.rand.range(-300, 300), 100)), 40, { vol: 0.6 })); }
+    await g.wait(1.4);
+    maid.tween({ explode: 1 }, 6, 'linear'); g.sfx('bigExplode'); g.shake(1); g.flash(0.6);
     g.fx('shockwave', { at: maid, scale: 400 });
-    await g.wait(2.5); maid.hide();
+    await g.wait(3.5);
     await g.talk('boom', { nocam: true });
     g.music('triumph');
     await g.stage('rv');

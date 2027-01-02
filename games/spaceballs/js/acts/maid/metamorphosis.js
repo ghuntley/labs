@@ -34,30 +34,31 @@ const transform = scene('transform', 'Metamorphosis', 62, [3883, 3968], 'rv', as
   g.outside('world', 'druidia', 2500, { y: -0.3, x: 0.2 }); g.outside('sb1', 'spaceball1', 1500, { x: -0.2, y: 0.05, yaw: 1.2 });
   await g.chat('watch', { cover: C.cover, turn: false });
   await g.stage('space'); g.music('maid');
-  const { maid } = orbit(g, { st: { morph: 0, vacuum: 0, bag: 0 }, flow: false });
+  const { maid } = orbit(g, { st: { morph: 0, vacuum: 0, bag: 0 }, flow: false, open: 0 });
   const stage = async (i, to, shot, steps) => {
     wide(g, maid, { dur: 8, ...shot });
     const from = maid.st.morph;
     await g.play('steps', { text: 'Run the metamorphosis sequence', list: true, gap: 0.8, limit: 8, steps: steps.map((label, k) => { const at = u => from + (to - from) * (k + u) / steps.length; return { label, button: 'abc'[(k + i) % 3], kind: k ? 'mash' : 'hold', dur: 1.4, need: 8, sfx: k ? 'gears' : 'transform', onK: (g, s, u) => maid.set('morph', Math.max(maid.st.morph, at(u))), fn: () => { maid.tween({ morph: at(1) }, 0.6); g.sfx('servo'); g.shake(0.2); } }; }) });
     await maid.tween({ morph: to }, 0.8);
   };
-  await stage(0, 0.3, { a: 0.9, a2: 0.7 }, ['Unlock hull clamps', 'Unfold the arms']);
+  await stage(0, 0.3, { a: 1.0, a2: 0.8, d: 1.9, d2: 1.6, h: 0.5, look: [0, 0, 0] }, ['Retract the hull', 'Open the plating']);
   await g.chat('t1', { nocam: true });
-  await stage(1, 0.6, { a: -0.9, a2: -0.7, h: -0.2 }, ['Engines into feet', 'Stand her upright']);
+  await stage(1, 0.55, { a: -1.0, a2: -0.8, h: 0.2, look: [0, 0, 0] }, ['Unfold the arms', 'Extend the legs']);
   await g.cut(async () => {
     await g.stage('rv', { cut: true }); const D = crew(g);
     await g.talk('t2', { cover: D.cover, turn: false });
     await g.stage('space', { cut: true });
   });
-  const O = orbit(g, { st: { morph: 0.6, vacuum: 0, bag: 0 }, flow: false }), m2 = O.maid;
-  wide(g, m2, { a: 0.3, a2: 0.1, d: 1.2, h: 0.3, look: [0, 0.2, 0], dur: 8 });
+  const O = orbit(g, { st: { morph: 0.55, vacuum: 0, bag: 0 }, flow: false, open: 0 }), m2 = O.maid;
+  await g.cut(async () => { wide(g, m2, { a: 0.5, a2: 0.3, d: 1.6, h: 0.15, look: [0, 0, 0], dur: 5 }); g.sfx('transform'); m2.tween({ morph: 0.74 }, 3); await g.talk('t3', { nocam: true }); });
+  wide(g, m2, { a: -0.3, a2: -0.5, d: 1.5, h: 0.2, look: [0.05, 0.1, 0], dur: 8 });
   await g.play('steps', { text: 'Finish the transformation', list: true, gap: 1.2, limit: 6, steps: [
-    { label: 'Reveal the head', sfx: 'transform', fn: () => m2.tween({ morph: 0.8 }, 1.5) },
-    { label: 'Tie the apron', button: 'b', sfx: 'zip', fn: () => m2.tween({ morph: 0.9 }, 1.2) },
-    { label: 'Deploy vacuum cleaner', button: 'c', kind: 'hold', dur: 1.2, sfx: 'gears', onK: (g, s, u) => m2.set('morph', Math.max(m2.st.morph, 0.9 + u * 0.1)), fn: () => m2.tween({ morph: 1 }, 0.5) }] });
+    { label: 'Raise the crown', sfx: 'transform', fn: () => m2.tween({ morph: 0.82 }, 1.2) },
+    { label: 'Tie the apron', button: 'b', sfx: 'zip', fn: () => m2.tween({ morph: 0.88 }, 1.0) },
+    { label: 'Deploy vacuum cleaner', button: 'c', kind: 'hold', dur: 1.2, sfx: 'gears', onK: (g, s, u) => m2.set('morph', Math.max(m2.st.morph, 0.88 + u * 0.12)), fn: () => m2.tween({ morph: 1 }, 0.5) }] });
   await g.cut(async () => {
-    m2.tween({ morph: 1 }, 0.5); wide(g, m2, { a: 0.4, a2: -0.2, d: 1.1, d2: 1.8, h: 0.3, h2: 0, look: [0, 0.1, 0], dur: 9 });
-    await g.talk('t3', { nocam: true }); await g.talk('t4', { nocam: true });
+    m2.tween({ morph: 1 }, 0.5); wide(g, m2, { a: -0.2, a2: -0.5, d: 1.1, d2: 1.8, h: 0.3, h2: 0, look: [0, 0.1, 0], dur: 9 });
+    O.world.tween({ open: 1 }, 3); await g.talk('t4', { nocam: true });
   });
 });
 
@@ -71,8 +72,8 @@ const sweep = scene('sweep', 'Operation Clean Sweep', 66, [3968, 4033], 'bridge'
   await g.cut(async () => {
     await g.talk('maid', { after: 1, drums: async () => { g.sfx('drumroll'); g.cam.frame(drummer, 'medium'); await g.wait(1.2); } });
     await g.stage('space');
-    const sw = bigSwitch(g, 1); sw.view({ dur: 3 }); await g.wait(0.8); g.sfx('switch', { rate: 0.5 }); g.sfx('clang', { rate: 0.5 }); await sw.tween({ sw: 0 }, 0.3, 'in'); g.shake(0.4); g.sfx('vacuum'); await g.wait(0.8);
-    const O = orbit(g, { st: { bag: 0.1 } }); wide(g, O.maid); O.maid.tween({ bag: 0.5 }, 3); await g.wait(3);
+    const O = orbit(g, { st: { bag: 0.1, vacuum: 0 }, flow: false }), sw = bigSwitch(O.maid, g, 0.5); sw.view({ dur: 3 }); await g.wait(0.8); g.sfx('switch', { rate: 0.5 }); g.sfx('clang', { rate: 0.5 }); await sw.tween({ sw: 0 }, 0.3, 'in'); g.shake(0.4); g.sfx('vacuum'); await g.wait(0.8);
+    O.suck(); wide(g, O.maid); O.maid.tween({ bag: 0.5 }, 3); await g.wait(3);
     await woods(g, true);
     await g.stage('bridge', { variant: 'maid' });
   });
@@ -90,4 +91,4 @@ const sweep = scene('sweep', 'Operation Clean Sweep', 66, [3968, 4033], 'bridge'
   });
 }, MAID);
 
-export default { id: 'metamorphosis', cast: ['skroob:cap', 'helmet', 'sandurz', 'trooper:crew', 'drummer', 'starr', 'barf', 'vespa', 'dot', 'roland'], models: ['spaceball1', 'megamaid', 'druidia', 'bigswitch'], scenes: [jog, transform, sweep] };
+export default { id: 'metamorphosis', cast: ['skroob:cap', 'helmet', 'sandurz', 'trooper:crew', 'drummer', 'starr', 'barf', 'vespa', 'dot', 'roland'], models: ['spaceball1', 'megamaid', 'druidia'], scenes: [jog, transform, sweep] };

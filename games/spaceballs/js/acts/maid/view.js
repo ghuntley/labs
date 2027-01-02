@@ -149,21 +149,12 @@ async function beach(B, def) {
   B.scatter(30, [-15, -80, 40, 100], (x, y, z) => B.decal(R.pick(['prints', 'chips', 'leaves']), x, z, R.range(1, 3), { a: 0.5 }));
 }
 
-const bigswitch = async () => {
-  const [a, b] = await Promise.all([model('maid/switchplate'), model('maid/knob')]);
-  const root = new THREE.Group(), k = instance(b); root.add(instance(a), k);
-  const halo = new THREE.Mesh(new THREE.SphereGeometry(6, 20, 12), new THREE.MeshBasicMaterial({ color: 0xffc040, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); k.add(halo);
-  const label = (t, y) => { const c = document.createElement('canvas'); c.width = 256; c.height = 70; const x = c.getContext('2d'); text(x, t, 128, 37, 230, 54, '#fff'); const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 2.1), new THREE.MeshBasicMaterial({ map: tx, transparent: true })); m.position.set(0, y, 0.9); root.add(m); return m; };
-  const L = [label('SUCK', 8.6), label('BLOW', -8.6)];
-  return { root, update: (dt, p) => { k.position.y = 4 - (p.st.sw || 0) * 8; halo.material.opacity = (p.st.glow || 0) * 0.12; }, dispose: () => { for (const m of [halo, ...L]) { m.geometry.dispose(); m.material.map?.dispose(); m.material.dispose(); } } };
-};
-
 const farewell = prop(K => {
   const s = K.canvas(120, 40, (c, w, h) => { c.shadowColor = '#ffb020'; c.shadowBlur = 20; text(c, ['MAY THE SCHWARTZ', 'BE WITH YOU'], w / 2, h / 2, w * 0.92, h * 0.3, '#ffd060'); }, 0, 0, 0, { px: 1024, alpha: true, glow: 2 });
   return (dt, p) => { s.material.opacity = p.st.k || 0; };
 });
 
 export const sets = { valley, canal, corridor, vault, podbay, diner, beach };
-export const models = { bigswitch, truckstop: baked('maid/truckstop'), farewell };
+export const models = { truckstop: baked('maid/truckstop'), farewell };
 export const screens = {};
 export const plays = {};

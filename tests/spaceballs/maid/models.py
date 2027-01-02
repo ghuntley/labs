@@ -3,23 +3,6 @@ OWNER = 'maid'
 G1 = gloss('#7c828a'); G2 = gloss('#5a6068'); G3 = gloss('#9aa0a8'); TAU = math.tau
 RED = glow('#ff3020'); GRN = glow('#40ff80'); COOL = glow('#b0c8e8'); WARM = glow('#ffd8a0')
 
-@model(ground=False)
-def switchplate(m):
-    m.cbox(G2, 0, 2, 0, 16, 4, 24, b=1.2, seg=3)
-    m.cbox(G1, 0, -.2, 0, 13, 1, 21, b=.5, seg=2)
-    m.cbox(BLACK, 0, -.6, 0, 3.4, .6, 12, b=.2)
-    for s in (-1, 1):
-        m.cbox(STEEL, s * 2.1, -.8, 0, .8, .8, 13, b=.2)
-        for z in (-9.5, 9.5): m.cyl(STEEL, s * 5.5, -.6, z, .6, .4, rx=90, n=12, b=.1)
-        for k in range(6): m.cbox(DARK, s * 4.6, -.75, -4 + k * 1.6, 2, .2, .5)
-    m.cbox(glow('#c02010'), 0, -.75, 8.6, 8, .2, 2.2); m.cbox(glow('#1060c0'), 0, -.75, -8.6, 8, .2, 2.2)
-    m.tube(DARK, curve([(0, 3, -11), (0, 5, -20), (6, 10, -30), (10, 20, -40)], 6), 3, n=16)
-
-@model(ground=False)
-def knob(m):
-    m.cbox(G3, 0, -1.5, 0, 5, 2.4, 4, b=.5, seg=2)
-    for k in range(5): m.cbox(DARK, 0, -2.75, -1.4 + k * .7, 4, .2, .3)
-
 @model()
 def pine(m):
     m.cyl(M('bark'), 0, 0, 0, .4, 14, .05, n=7)

@@ -1,7 +1,6 @@
 // Act: maid. Pure data and simulation only.
 export { sets } from './sets.js';
 export const models = {
-  bigswitch: { size: [16, 24, 8], st: { sw: 0, glow: 0 }, marks: {} },
   truckstop: { size: [120, 40, 80], st: {}, marks: {} },
   farewell: { size: [120, 40, 1], st: { k: 0 }, marks: {} },
 };
