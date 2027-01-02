@@ -1,0 +1,295 @@
+{
+  "wasmerVersion": "7.6.0",
+  "sourceCorpusRoot": "/Users/ghuntley/Documents/Codex/2026-12-27/goal-continue-blood-ouroboros-retrieve-blood",
+  "anchorId": "lua",
+  "anchorSelfQuine": {
+    "from": "lua",
+    "to": null,
+    "ok": true,
+    "bytes": 3910,
+    "expectedBytes": 3910,
+    "expectedSha256": "443b406aacb2cbe835b163ec7d83127b3940ce73c63743a4c6d9013212ef94f0",
+    "actualSha256": "443b406aacb2cbe835b163ec7d83127b3940ce73c63743a4c6d9013212ef94f0",
+    "elapsedMs": 15.44,
+    "stderr": ""
+  },
+  "payloadBytes": 3626,
+  "payloadAlphabet": "[0-9a-z:,]",
+  "maxWorkers": 6,
+  "elapsedSeconds": 0.3,
+  "scannedScripts": 5361,
+  "verifiedIds": [
+    "ypsh"
+  ],
+  "verifiedCount": 1,
+  "results": [
+    {
+      "id": "ypsh",
+      "name": "YPSH",
+      "guest": "python",
+      "selectorMode": "env",
+      "envVar": "TARGET",
+      "allPassed": true,
+      "canonicalBytes": 5148,
+      "canonicalSha256": "918fe52c041baac89d578638f02f2c3ce84ca77046c0f1880105b8c4b9bd9604",
+      "checks": {
+        "selfQuine": {
+          "from": "ypsh",
+          "to": null,
+          "ok": true,
+          "bytes": 5148,
+          "expectedBytes": 5148,
+          "expectedSha256": "918fe52c041baac89d578638f02f2c3ce84ca77046c0f1880105b8c4b9bd9604",
+          "actualSha256": "918fe52c041baac89d578638f02f2c3ce84ca77046c0f1880105b8c4b9bd9604",
+          "elapsedMs": 300.52,
+          "stderr": ""
+        },
+        "toLua": {
+          "from": "ypsh",
+          "to": "lua",
+          "ok": true,
+          "bytes": 3910,
+          "expectedBytes": 3910,
+          "expectedSha256": "443b406aacb2cbe835b163ec7d83127b3940ce73c63743a4c6d9013212ef94f0",
+          "actualSha256": "443b406aacb2cbe835b163ec7d83127b3940ce73c63743a4c6d9013212ef94f0",
+          "elapsedMs": 197.28,
+          "stderr": ""
+        },
+        "fromLua": {
+          "from": "lua",
+          "to": "ypsh",
+          "ok": true,
+          "bytes": 5148,
+          "expectedBytes": 5148,
+          "expectedSha256": "918fe52c041baac89d578638f02f2c3ce84ca77046c0f1880105b8c4b9bd9604",
+          "actualSha256": "918fe52c041baac89d578638f02f2c3ce84ca77046c0f1880105b8c4b9bd9604",
+          "elapsedMs": 16.2,
+          "stderr": ""
+        },
+        "selfEdge": {
+          "from": "ypsh",
+          "to": "ypsh",
+          "ok": true,
+          "bytes": 5148,
+          "expectedBytes": 5148,
+          "expectedSha256": "918fe52c041baac89d578638f02f2c3ce84ca77046c0f1880105b8c4b9bd9604",
+          "actualSha256": "918fe52c041baac89d578638f02f2c3ce84ca77046c0f1880105b8c4b9bd9604",
+          "elapsedMs": 298.12,
+          "stderr": ""
+        }
+      }
+    }
+  ],
+  "skippedReasons": {
+    "itflab44": {
+      "runner": "/tools/arc49744a/main.py",
+      "guest": "python",
+      "channel": "sys.argv[2] via GG (defaults to '')",
+      "reason": "no_arbitrary_loop_or_alignment",
+      "detail": "Real /// string-rewriting with GG selector defaulting to '', but forbids pattern in replacement (line 89), processes strictly left-to-right once without recursion, and caps each rule at 10,000 rewrites \u2014 cannot perform an O(1) arbitrary-length hex decode or scan without alignment ambiguity."
+    },
+    "dokuraku": {
+      "runner": "/tools/rubyrn/main.rb",
+      "guest": "ruby",
+      "channel": "file arg + STDIN READ-CHAR (also -- argv list)",
+      "reason": "no_string_index",
+      "detail": "Genuine Common Lisp interpreter with file arg and STDIN READ-CHAR, but builtins lack CHAR/SCHAR/AREF/SUBSEQ/LENGTH/COERCE on strings, so it cannot scan or hex-decode the literal [0-9a-z:,]+ payload P."
+    },
+    "unicat": {
+      "runner": "/tools/pymuz48/start.py",
+      "guest": "python",
+      "channel": "file arg + stdin.readline()",
+      "reason": "restricted_source_alphabet",
+      "detail": "64KB RAM Turing-complete cat-emoji VM with file arg and stdin.readline(), but preprocess() rejects every character outside the 9 cat emojis (U+1F638..U+1F640) and whitespace \u2014 cannot embed the shared literal [0-9a-z:,]+ payload P."
+    },
+    "spaced": {
+      "runner": "/tools/worldlane06-spaced.js",
+      "guest": "qjs",
+      "channel": "stdin program + scriptArgs.slice(1)",
+      "reason": "inserts_spaces_between_all_chars",
+      "detail": "Joins every character of stdin source with ' ' before eval(), preventing multi-character identifiers, numbers, and compact payload/code syntax."
+    },
+    "tuffseal": {
+      "runner": "/tools/teamluaaa/tuffseal.lua",
+      "guest": "lua",
+      "channel": "getenv/getargs methods defined internally",
+      "reason": "no_host_selector_channel",
+      "detail": "getenv() returns the internal interpreter env table and loadCmdlineArgs() is never called by the WASI entrypoint (line 1747 consumes all stdin via io.read('*a'))."
+    },
+    "lrs43": {
+      "runner": "/tools/sky58043a/main.py",
+      "guest": "python",
+      "channel": "sys.argv[2]",
+      "reason": "runner_argv_occupied",
+      "detail": "Manifest passes ['lrs43', '$'], occupying sys.argv[2] with literal '$'; no free selector argument remains."
+    },
+    "undgrau": {
+      "runner": "/tools/ivy50605a/execute.py",
+      "guest": "python",
+      "channel": "sys.argv[2] (defaults to '')",
+      "reason": "no_string_index_or_branching",
+      "detail": "Only supports emitting literal quoted text, asserting int(stream or 0) == 0, or echoing stream verbatim; no string indexing, comparison, or hex decoding."
+    },
+    "ivy50644a": {
+      "runner": "/tools/ivy50644a/main.py",
+      "guest": "python",
+      "channel": "sys.argv[2] (pgql44/yy44/warsaw44)",
+      "reason": "runner_argv_expects_json",
+      "detail": "Parses sys.argv[2] with json.loads() as a vertex graph list, crashing on plain selector strings like 'lua'."
+    },
+    "gora": {
+      "runner": "/tools/arc49712a/main.py",
+      "guest": "python",
+      "channel": "sys.argv[2:]",
+      "reason": "no_string_ops_int_only_input",
+      "detail": "Casts next(args) with int() and raises StopIteration when empty; no string indexing or hex decoding."
+    },
+    "taildot": {
+      "runner": "/tools/pulse49a.py",
+      "guest": "python",
+      "channel": "sys.argv.pop(1)",
+      "reason": "no_self_quine_default_and_single_line",
+      "detail": "Requires single-line program (no literal newline), crashes with IndexError on empty argv, and has no string indexing or concatenation."
+    },
+    "stula": {
+      "runner": "/tools/comet02a/stula.py",
+      "guest": "python",
+      "channel": "sys.argv[1:]",
+      "reason": "no_self_quine_default_and_no_string_index",
+      "detail": "Calls next(inputs) raising StopIteration when omitted; lacks string indexing, slicing, and chr/hex decoding."
+    },
+    "azureheartc": {
+      "runner": "/tools/nova02b/azureheartc.py",
+      "guest": "python",
+      "channel": "sys.argv[1:]",
+      "reason": "no_self_quine_default_and_no_string_index",
+      "detail": "defvar allows only int/float, input(x) raises StopIteration when omitted, and expressions have no string indexing or chr."
+    },
+    "poy": {
+      "runner": "/tools/orbit21c/poy.py",
+      "guest": "python",
+      "channel": "sys.argv[1:]",
+      "reason": "no_self_quine_default_and_no_string_index",
+      "detail": "Command 'c' calls sys.exit(0) when argv is exhausted; no string indexing or hex decoding."
+    },
+    "thpair": {
+      "runner": "/tools/pulse02a/th.py",
+      "guest": "python",
+      "channel": "sys.argv[1:]",
+      "reason": "no_loops_or_string_index",
+      "detail": "Single expression tree with no loops; read() calls next(inp) raising StopIteration when empty."
+    },
+    "fist": {
+      "runner": "/tools/pulse03b/fist.py",
+      "guest": "python",
+      "channel": "sys.argv[1:]",
+      "reason": "no_self_quine_default_and_no_string_index",
+      "detail": "Finite state machine without string indexing, concatenation, or chr; '?' raises StopIteration when empty."
+    },
+    "srlang": {
+      "runner": "/tools/pulse27b/srlang.py",
+      "guest": "python",
+      "channel": "sys.argv[1:]",
+      "reason": "no_self_quine_default_and_no_string_index",
+      "detail": "Line-based match/print script with no loops, string indexing, or hex decoding; next(answers) raises StopIteration when empty."
+    },
+    "speakemoji": {
+      "runner": "/tools/spire48612b/main.py",
+      "guest": "python",
+      "channel": "sys.argv[1:]",
+      "reason": "no_string_index_or_chr",
+      "detail": "next(inputs) raises StopIteration on empty argv; only numeric/ord value register, no string slicing or byte emission."
+    },
+    "quest": {
+      "runner": "/tools/spire48612c/main.py",
+      "guest": "python",
+      "channel": "sys.argv[1:]",
+      "reason": "no_string_index_or_hex_decode",
+      "detail": "Choice-transition text printer with static lines; cannot inspect or hex-decode shared payload P."
+    },
+    "parnassus": {
+      "runner": "/tools/spire48656e/parnassus.py",
+      "guest": "python",
+      "channel": "sys.argv[1:]",
+      "reason": "no_string_ops_int_only_input",
+      "detail": "Only supports Call read:integer to var (int(next(inputs))) and static Call write:string outputs."
+    },
+    "hattrick": {
+      "runner": "/tools/teamesod/hattrick.py",
+      "guest": "python",
+      "channel": "sys.argv[2]",
+      "reason": "runner_argv_is_flag",
+      "detail": "sys.argv[2] is converted with bool() as a debugging flag, not exposed to programs."
+    },
+    "vetri79022": {
+      "runner": "/tools/exp79022a_vetri79022.js",
+      "guest": "qjs",
+      "channel": "getargv(idx)",
+      "reason": "no_self_quine_default",
+      "detail": "Confirmed lines 815-820: getargv throws 'Vetri error: argv index out of range' when no selector is passed; no argc builtin or catch mechanism."
+    },
+    "lambduck86050": {
+      "runner": "/tools/exp86050a_lambduck86050.js",
+      "guest": "qjs",
+      "channel": "stdin remainder after first expression",
+      "reason": "consumes_entire_stdin_as_source",
+      "detail": "Reads all program+data from a single stdin stream; no separate argv/env/file selector channel under offline Wasmer execution."
+    },
+    "motoko": {
+      "runner": "/tools/teamjsmotoko.js",
+      "guest": "qjs",
+      "channel": "std.getenviron()['OCAMLRUNPARAM']",
+      "reason": "env_runtime_flag_only",
+      "detail": "Confirmed lines 55-69: std.getenviron() is only queried internally by js_of_ocaml runtime for OCAMLRUNPARAM backtrace flag."
+    },
+    "xepro": {
+      "runner": "/tools/pymuz45/start.py",
+      "guest": "python",
+      "channel": "argparse file arg",
+      "reason": "no_selector_channel_or_loops",
+      "detail": "File-arg runner with no stdin/env/argv selector, no variables or loops, and always prints 'Completed running code!' unless -nc."
+    },
+    "cejbsbdsl": {
+      "runner": "/tools/pyad39/cejbsbdsl.py",
+      "guest": "python",
+      "channel": "argparse (-f unused, reads json.load(sys.stdin))",
+      "reason": "consumes_entire_stdin_as_source",
+      "detail": "Line 87 reads program JSON from sys.stdin; -f flag is not passed in manifest."
+    },
+    "marsik": {
+      "runner": "/tools/teamluax/marsik.lua",
+      "guest": "lua",
+      "channel": "local arg parameter",
+      "reason": "consumes_entire_stdin_as_source",
+      "detail": "WASI port (line 1, 2178) reads all source via io.read('*a'); 'arg' references are internal Lua function parameters."
+    },
+    "lal": {
+      "runner": "/tools/teamluam/lal.lua",
+      "guest": "lua",
+      "channel": "os.getenv('LALRT_LIB')",
+      "reason": "env_lib_path_only",
+      "detail": "Only queries LALRT_LIB for package.path; line 5852 consumes all stdin via io.read('*a')."
+    },
+    "prefixell": {
+      "runner": "/tools/teamluam/prefixell.lua",
+      "guest": "lua",
+      "channel": "os.getenv('XDG_DATA_HOME'/'HOME')",
+      "reason": "env_lib_path_only",
+      "detail": "Only queries config directory env vars; line 722 consumes all stdin via io.read('*a')."
+    },
+    "teamjs_process_env_bundles": {
+      "runner": "/tools/teamjs*.js (30+ bundles)",
+      "guest": "qjs",
+      "channel": "process.env",
+      "reason": "no_host_env_shim",
+      "detail": "Scanned all 33 QuickJS bundles referencing process.env; all stub process.env = {} (except motoko's OCAMLRUNPARAM and denner's undefined process.env) rather than wiring std.getenviron()."
+    },
+    "exp_multilang_dispatchers": {
+      "runner": "/tools/exp*.py (e.g. exp81007a, exp81024a, exp81063a, exp82033a, exp82041a, exp82045a, exp84035a)",
+      "guest": "python",
+      "channel": "sys.argv[1] selects language id, stdin_data='' default",
+      "reason": "consumes_entire_stdin_as_source",
+      "detail": "Multi-language wrappers use sys.argv[1] for language dispatch and read program source via sys.stdin.buffer.read(), passing no runtime argv/env/stdin selector to the guest languages."
+    }
+  }
+}
