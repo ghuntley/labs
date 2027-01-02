@@ -1,98 +1,238 @@
 import lines from './lines/storybook.js';
-import { G, act, around, beat, burst, chapter, cheer, chores, cover, crowd, dip, each, film, fry, gag, glide, go, heard, here, impact, mash, offset, open, paintOn, pourIn, press, prop, quip, reveal, scene, scrub, sit, stand, swing, wind } from './kit/index.js';
+import { BOOK, bookShot, onBook, readSpread } from './sets/book.js';
+import { EASEL_YAW, SLIDE_PATH, WATER_Y, easelAt, mirrorAt, outAt, showerAt } from './sets/home.js';
+import { SWAMP, clearAway, lens, lensOf, on, reachTo, shift, tall, tmp, tool, wade } from './common.js';
+import { G, act, alongPath, around, beat, burst, chapter, cheer, chores, cover, crank, crowd, dip, each, film, follow, follow3, fry, gag, go, grip, heard, impact, mash, mix, mix3, offset, open, pathLength, pour, press, quip, rel, reveal, scene, scrub, sit, stand, swing, talkLen, tick, trace } from './kit/index.js';
 
 export default chapter('storybook', lines, 'shrek villager villagerf', [
   scene('book', 'Once Upon a Time', [62, 117], 'swamp-book', async g => {
-    const s = g.hero('shrek', [0, 0, -4, 0], { control: 'none' }); s.show(false);
-    const page = g.prop('page'), cover = g.prop('cover');
+    const s = g.hero('shrek', [0, 0, -6, 0], { control: 'none' }); s.show(false);
+    const page = g.prop('page'), cover = g.prop('cover'), hand = g.prop('hand'), torn = g.prop('torn'), { w, h } = BOOK;
     cover.set({ state: 1 });
     g.music('fairytale');
-    g.cam.shot({ from: [0.4, 3.6, 3.4], at: [0.3, 1.2, 0], fov: 42, to: { from: [0, 2.9, 2.1], at: [0, 1.2, 0] }, dur: 3 });
+    bookShot(g, [w / 2, 0, w * 1.5, h * 1.7, { lean: 0.5, side: -0.3 }], [w / 2, 0, w * 1.25, h * 1.3, { lean: 0.38, side: -0.12 }], { dur: 3.5, ease: 'out' });
+    await beat(g, 1.2);
     await g.use(null, 'Open the book');
-    g.sound('creak'); await cover.to({ state: 0 }, 1.4);
+    g.sound('creak'); g.sound('page');
+    readSpread(g, 0, talkLen(g, 'book.1') + 1.8, { blend: 1.8 });
+    await cover.to({ state: 0 }, 1.8);
+    g.sound('thud', { vol: 0.3 });
     for (let i = 0; i < 5; i++) {
-      g.cam.shot({ from: [i % 2 ? -0.5 : 0.5, 2.75, 1.9], at: [0.1, 1.2, 0], fov: 42, to: { from: [i % 2 ? -0.3 : 0.3, 2.5, 1.6] }, dur: 8, ease: 'linear' });
       await g.say('book.' + (i + 1));
-      if (i < 4) { await g.use(null, 'Turn the page'); g.sound('page_turn'); g.fx('sparkle', { pos: [0, 1.5, 0] }); await page.to({ state: i + 1 }, 1.1); }
+      if (i < 4) {
+        await g.use(null, 'Turn the page', { sound: 'page_turn' });
+        readSpread(g, i + 1, talkLen(g, 'book.' + (i + 2)) + 1.4, { blend: 1.4 });
+        await page.to({ state: i + 1 }, 1.4, 'inOut');
+      }
     }
     g.music('none', { fade: 0.3 });
     const said = g.say('rip.1');
-    await g.wait(1.2);
-    await mash(g, 'Tear out the page', { count: 5, during: v => g.prop('torn').set({ state: v * 0.3 }) });
-    g.sound('paper_rip'); g.fx('paper', { pos: [0.4, 1.5, 0] }); g.prop('torn').to({ state: 1 }, 0.4, 'out');
-    await said; g.sound('flush'); await g.fadeOut(0.6);
+    const tall = g.aspect < 1.1, tx = tall ? w * 0.55 : w * 0.42, tw = tall ? w * 1.2 : w * 1.5;
+    bookShot(g, [tx, -0.04, tw, h * 1.2, { lean: 0.3, side: -0.12 }], [tx + 0.03, -0.03, tw * 0.95, h * 1.14, { lean: 0.3, side: -0.05 }], { dur: 3, blend: 0.6 });
+    await hand.to({ state: 1 }, 0.8, 'out'); g.sound('page');
+    let k = 0;
+    await mash(g, 'Tear out the page', { count: 5, during: v => { torn.state = Math.max(torn.state, v * 0.45); const n = Math.floor(torn.state / 0.11); if (n > k) { k = n; g.sound('paper_rip', { vol: 0.5, rate: 1 + n * 0.06 }); g.shake(0.12); } } });
+    g.sound('paper_rip'); g.fx('paper', { pos: onBook(0.1, 0.1, 0), scale: 0.5 }); g.shake(0.25);
+    await torn.to({ state: 0.5 }, 0.2, 'linear');
+    await torn.to({ state: 1 }, 0.55, 'in');
+    await said; await beat(g, 0.3); g.sound('flush'); await g.fadeOut(0.7);
   }),
 
-  scene('morning', 'A Filthy Morning', [117, 160], 'swamp-home', async g => {
-    const s = g.hero('shrek', 'outIn');
+  scene('morning', 'A Filthy Morning', [117, 162], 'swamp-home', async g => {
+    const s = g.hero('shrek', 'outIn', { control: 'none' });
     g.music('romp', { energy: 0.4 });
-    g.cam.shot({ from: [-8, 1.6, 3.5], at: [-16.5, 1.6, 0], fov: 45 });
-    g.control = 'none';
+    const doorway = { from: outAt(-1.3, 1.0, 7.4), at: outAt(0.3, 1.8, 1) };
+    lens(g, doorway.from, doorway.at, 40, { wide: 4.2, back: 1.3, blur: 0.2 });
+    await beat(g, 0.6);
     await press(g, 'Kick the door open', { action: 'hit', window: 4 });
     await film(g, async () => {
-      g.energy(0.8); swing(g, 'outdoor', 1, 0.25, 'door_burst'); impact(g, 'outhouse', { sound: 'wood_crack' });
-      await go(g, s, 'outFront', { direct: true }); s.play('stretch');
-      g.cam.frame(s, 'medium');
+      g.energy(0.8); s.play('kick_door', { dur: 0.7 }); await beat(g, 0.25);
+      swing(g, 'outdoor', 1, 0.3, 'door_burst'); impact(g, outAt(0, 1.5, 1.4), { sound: 'wood_crack', shake: 0.35 });
+      g.fx('leaves', { pos: outAt(0, 3.4, 1.4), scale: 1.5 });
+      await go(g, s, [...outAt(-0.2, 0, 2.3), 1.2], { direct: true, max: 2, speed: 2.6 }); s.turn(1.15, true);
+      s.emote('grin'); s.play('stretch'); await beat(g, 0.9);
+      lens(g, outAt(-0.9, 2.0, 4.6), outAt(-0.15, 1.85, 2.3), 34, { on: s, push: 0.1, dur: 3 });
       await g.say('out.1');
-      open(g); await reveal(g, [10, 3, 22], [4, 5, 14], [0, 5, -12], 3.2);
+      s.emote('neutral');
+      open(g); await reveal(g, [3, 2.4, 21], [1, 3.2, 15], [0, 5.6, -12], 3.6, { fov: 42 });
     });
     g.control = 'walk';
     g.secret('snail', 'secret3', 'A prize-winning swamp snail');
-    gag(g, [-6.6, -5.3], 'Taste the brew', 'gag.1', { anim: 'drink', sound: 'slurp' });
+    gag(g, [-2.6, -3.4], 'Taste the brew', async () => { s.hold('tankard'); s.play('drink'); g.sound('slurp'); await beat(g, 1.2); s.hold(null); await g.say('gag.1'); }, { r: 2 });
     await chores(g, 'Enjoy your morning routine', {
       mud: ['showerLever', 'Take a mud shower', async () => {
-        quip(g, 'mud.1'); s.emote('grin');
-        await pourIn(g, [-14.8, 3.4, 15.1], [-14.8, 2.0, 15.1], { text: 'Hold {use} to pour the mud', label: 'Mud', button: 'Pour', rounds: 2, sound: 'mud_squelch', color: '#8a6440', r: 0.22, body: false,
-          onUpdate: st => { g.prop('bucket').state = 0.3 + st.flow * 0.6; s.fx('mud', Math.min(1, (st.r + st.v) / 2)); if (st.flow > 0.4 && Math.floor(st.t * 4) !== st.k) { st.k = Math.floor(st.t * 4); g.fx('mud_splash', { pos: [-15, 2.1, 15], scale: 0.7 }); } },
-          onRound: () => burst(g, 'mud_splash', s, 'splash', { up: 1.8 }) });
-        g.prop('bucket').to({ state: 0 }, 0.4); s.play('shake_off'); s.emote('neutral'); await heard(g);
-      }, { stand: 'shower' }],
+        const bucket = g.prop('bucket'), toggle = g.prop('toggle');
+        const H = grip(g, s, showerAt(0.78, 1.75, 0.25), { hand: 'handL', grip: 0.9 });
+        s.emote('grin'); s.look(showerAt(0, 3.2, 0.6));
+        const gush = tmp(g, 'sv_gush', showerAt(0, 2.15, 0.12), [0.3, 1, 0.3], { data: { from: showerAt(0, 3.25, 0.42), r: 0.17, color: '#5c3e24' } });
+        let coat = 0;
+        await pour(g, { text: 'Hold {use} to pour the mud. Let go at the line', label: 'Mud', button: 'Pour', rounds: 2, sound: 'mud_squelch', world: true, body: false, rate: 0.45,
+          onUpdate: (st, g, dt) => {
+            gush.state = st.flow; bucket.state = follow(bucket.state, 0.25 + st.flow * 0.65, 8, dt); toggle.state = st.flow;
+            H.move(showerAt(0.78, 1.75 - st.flow * 0.35, 0.25));
+            coat = Math.max(coat, Math.min(0.75, (st.r + st.v) / 2)); s.fx('mud', coat);
+            reachTo(s, 'handR', 0.35 + Math.sin(st.t * 7) * 0.12, 1.25 + Math.cos(st.t * 7) * 0.15, 0.55);
+            if (st.flow > 0.4 && tick(st, 'k', 0.3)) g.fx('mud_splash', { pos: showerAt(0, 2.1, 0.15), scale: 0.8 });
+          },
+          onRound: (g, i) => { burst(g, 'mud_splash', s, 'splash', { up: 1.8 }); if (i === 0) quip(g, 'mud.1'); } });
+        clearAway(g, gush); H.off(); s.reach = {}; s.look(null);
+        bucket.to({ state: 0 }, 0.5); toggle.to({ state: 0 }, 0.4);
+        s.play('shake_off'); g.fx('mud_splash', { at: s, up: 1.4, scale: 1.4 }); g.tween(0.8, u => s.fx('mud', mix(coat, 0.3, u))); await heard(g); await beat(g, 0.5); s.emote('neutral');
+      }, { stand: 'shower', cam: lensOf(g, showerAt(1.2, 1.9, 3.7), showerAt(0.1, 2.2, 0), 46, { wide: 2.4, back: 1.3 }) }],
+
       teeth: ['basin', 'Brush your teeth', async () => {
-        s.hold('toothbrush'); quip(g, 'teeth.1');
-        s.emote('grin');
-        await scrub(g, { text: 'Scrub those teeth with {move}', label: 'Sparkle', color: '#9ac040', world: true, body: false, reach: s.at(0.1, 1.62, 0.62), span: 0.12, onStroke: (g, n) => { if (n % 2 === 0) g.fx('goo', { pos: s.at(0, 1.8, 0.45), scale: 0.4 }); } });
-        s.hold(null); s.reach = {}; await heard(g);
-        await go(g, s, 'mirror'); s.turn(g.spot('mirror').yaw, true); g.cam.frame(s, 'close', { angle: 0.5 }); s.emote('grin');
-        await g.say('teeth.2'); burst(g, 'glass_break', [-12.5, 1.9, 20.1], 'glass_break', { up: 0 }); s.play('laugh'); await beat(g, 1); s.emote('neutral');
-      }, { stand: 'basin' }],
+        // fish a grub out of the stump and squeeze it onto the brush
+        const bowl = [-11.5, 1.17, 18.5], brush = tool(g, 'hp_toothbrush', on(s, 'handR'), s.at(0.0, 1.3, 0.8), { len: 0.42 });
+        reachTo(s, 'handR', 0.4, 1.25, 0.7);
+        const H = grip(g, s, bowl, { hand: 'handL' }); await beat(g, 0.45); H.off();
+        const grub = tmp(g, 'hp_grub', bowl, [0.1, 0.1, 0.3], { scale: 1.3 }); grub.carry(s, 'handL', { at: [0, 0.04, 0] });
+        reachTo(s, 'handL', -0.08, 1.5, 0.8); s.look(s.at(0, 1.3, 0.8)); g.sound('plop', { vol: 0.5 });
+        lens(g, s.at(-1.2, 2.0, 2.4), s.at(0, 1.6, 0.5), 38, { on: s });
+        await beat(g, 0.4);
+        await press(g, 'Squeeze the grub', { window: 4 });
+        g.sound('mud_squelch'); g.fx('goo', { pos: s.at(0, 1.4, 0.8), scale: 0.12, color: '#7aa82a' }); clearAway(g, grub); s.touch('handL', null); s.look(null);
+        quip(g, 'teeth.1'); s.emote('grin');
+        lens(g, s.at(-0.7, 1.95, 2.2), s.at(0.1, 1.85, 0.3), 34, { on: s });
+        brush.data.tip = on(s, 'mouth', [0, -0.02, 0.1]); brush.data.face = on(s, 'head'); brush.data.pin = 'tip';
+        await scrub(g, { text: 'Scrub those teeth with {move}', label: 'Sparkle', world: true, body: false,
+          onUpdate: st => { reachTo(s, 'handR', 0.42 + st.x * 0.07, 1.7, 0.6); brush.data.tip = on(s, 'mouth', [st.x * 0.06, -0.02, 0.1]); },
+          onStroke: (g, n) => { if (n % 4 === 0) g.fx('goo', { pos: s.at(0, 1.84, 0.45), scale: 0.08, color: '#7aa82a' }); } });
+        clearAway(g, brush); s.reach = {}; await heard(g);
+        // admire the result
+        await go(g, s, mirrorAt(0.2, 0, 1.9), { max: 2.5, direct: true }); s.turn(mirrorAt(0, 0, 0), true);
+        lens(g, mirrorAt(-0.3, 2.0, 0.3), s.at(0, 1.92, 0.2), 38, { on: s, push: 0.1, dur: 2.5 });
+        await g.say('teeth.2'); s.emote('grin'); g.fx('glint', { pos: s.at(0.05, 1.88, 0.4) }); g.sound('twinkle'); await beat(g, 0.5);
+        lens(g, mirrorAt(-1.0, 2.1, 1.7), mirrorAt(0, 1.95, 0), 42);
+        await beat(g, 0.35);
+        g.prop('mirror').show(false); g.prop('shards').show(true);
+        burst(g, 'glass_break', mirrorAt(0, 1.95, 0.1), 'glass_break', { up: 0 }); g.shake(0.2); await beat(g, 0.8);
+        g.cam.frame(s, 'medium'); s.play('laugh'); await beat(g, 1); s.emote('neutral');
+      }, { stand: [...rel(g, [-11.5, 0, 18.5, Math.atan2(0.9, -1.1)], 0, 1.15, 'back')], cam: lensOf(g, [-9.6, 2.0, 19.6], [-11.2, 1.5, 18.0], 40) }],
+
       burp: [[-8, 8], 'Let out a mighty burp', async () => {
-        await g.games.charge({ text: 'Hold {use} and release for a mighty burp', label: 'Burp', button: 'Burp', rounds: 2, onUpdate: st => { s.fx('inflate', st.v * 0.6); s.emote(st.v > 0.3 ? 'effort' : 'neutral'); }, onRound: () => { s.play('burp'); g.sound('burp'); g.fx('stink', { pos: s.at(0, 1.9, 0.6) }); g.shake(0.3); } });
-        s.fx('inflate', 0); s.emote('neutral');
-      }, { zoom: 0.8, ang: 0.5 }],
+        const bugs = g.emit('gnats', { pos: s.at(0, 2.0, 1.3), scale: 1.5 });
+        await g.games.charge({ text: 'Hold {use} and release for a mighty burp', label: 'Burp', button: 'Burp', rounds: 2,
+          onUpdate: st => { s.fx('inflate', st.v * 0.6); s.emote(st.v > 0.3 ? 'effort' : 'neutral'); if (st.v > 0.1) { reachTo(s, 'handR', 0.25, 1.1, 0.62); reachTo(s, 'handL', -0.25, 1.1, 0.62); } else s.reach = {}; },
+          onRound: (g, i) => { s.play('burp'); g.sound('burp', { rate: 1 - i * 0.15 }); g.fx('stink', { pos: s.at(0, 1.9, 0.9), scale: 0.5 }); g.fx('leaves', { pos: s.at(0, 2.2, 2.5), scale: 1.5 }); g.shake(0.3); if (i) bugs.stop(); } });
+        bugs.stop(); s.reach = {}; s.fx('inflate', 0); s.emote('smug'); await beat(g, 0.7); s.emote('neutral');
+      }, { face: [-4, 9], zoom: 0.85, ang: 0.6 }],
     }, { label: 'Chores' });
   }),
 
-  scene('fishing', 'Ogre-Style Fishing', [160, 192], 'swamp-home', async g => {
-    const s = g.hero('shrek', [6, 8, 0, 1.57]);
+  scene('fishing', 'Ogre-Style Fishing', [162, 192], 'swamp-home', async g => {
+    const s = g.hero('shrek', [5, 0, 6, 1.57]);
     g.music('romp');
     g.secret('boot', 'secret2', 'A very old left boot');
+    const W = WATER_Y, deep = W - SWAMP.wadeDepthM, pail = tmp(g, 'hp_bucket', [11.2, g.world.base(11.2, 6.6), 6.6], [0.5, 0.4, 0.5]);
     await g.use('shore', 'Go fishing', { text: 'Catch some supper in the pond' });
-    await hop(g, s);
-    await here(g, async () => {
-      await g.say('fish.1');
-      await g.games.charge({ text: 'Build up pressure with {use}, then let go', label: 'Pressure', button: 'Squeeze', zone: [0.7, 0.95], rate: 0.5, onUpdate: st => s.fx('inflate', st.v * 0.5) });
-      s.fx('inflate', 0); g.sound('fart'); g.sound('splash_big'); g.shake(0.5);
-      for (let i = 0; i < 5; i++) g.fx('bubbles_pop', { pos: [19 + Math.sin(i * 1.3) * 3, -0.7, 6 + Math.cos(i * 1.3) * 3], scale: 2 });
-      g.fx('stink', { pos: [19, 0, 6], scale: 2 });
-      const fish = [0, 1, 2, 3, 4].map(i => prop(g, 'fish' + i, 'sw_fish', [17 + (i % 3) * 2, -0.8, 3 + i * 1.6], [0.5, 0.3, 0.8], { scale: 2.5, yaw: i }));
-      fish.forEach((f, i) => g.arc(f, [f.pos[0], -0.78, f.pos[2]], 0.8 + i * 0.1, { height: 2.5 }));
-      await g.say('fish.2');
-      await g.games.aim({ targets: fish.map(f => ({ at: f })), text: 'Scoop up the fish with {hit}', button: 'Grab', label: 'Fish', projectile: null, fx: 'splash', hitSound: 'plop', anim: 'grab', onHit: (g, i) => fish[i].show(false) });
-    }, { cam: { from: [15, 2.2, 10.5], at: [19, -0.3, 6], fov: 52 } });
-    await g.arc(s, 'shore', 0.8, { height: 1.2, walk: true });
-    await g.use('slide', 'Climb into the hollow log', { text: 'Take the shortcut home' });
-    await dip(g, () => { s.place('slideTop'); g.cam.shot({ from: [-11, 2.5, 0], at: s, fov: 50 }); }, 0.2);
-    await here(g, async () => {
-      s.pose('slide'); quip(g, 'slide.1', { now: true }); g.sound('whoosh_big');
-      await glide(g, s, [[-27, 3.6, -12], [-23, 2.0, -10], [-18.5, 0.1, -7.8], [-14, 0, -5]], 2.2, { ease: 'in', mode: 'walk' });
-      s.pose(null); impact(g, s, { sound: 'land_heavy', fx: 'leaves', scale: 2 }); s.play('celebrate'); await heard(g);
-    }, { cam: { from: [-11, 2.5, 0], at: s, fov: 50, blend: 0 } });
-    const ey = 2.6 + Math.PI, board = offset([11.5, 1.05, 19], ey, 0, 0, 0.32);
+    g.control = 'none';
+    // wade out until the water is up to his chest
+    s.mode = 'fixed'; s.turn(null); s.place([11.8, g.world.base(11.8, 5), 5], Math.PI / 2);
+    lens(g, [10.5, 1.3, 7.2], [17, -0.1, 5], 44, { track: s, to: { from: [13, 1.0, 6.8] }, dur: 3 });
+    await g.tween(g.quick ? 0.2 : 3, u => {
+      const x = mix(11.8, 19, u); s.pos = [x, Math.max(deep, g.world.base(x, 5)), 5]; s.speed = 2.4;
+      const k = Math.floor(u * 7); if (k !== s.data.k) { s.data.k = k; if (x > 13.5) { g.fx('splash', { pos: [x + 0.4, W, 5], scale: 0.8 }); g.sound('splash', { vol: 0.4, rate: 0.8 + k * 0.04 }); } }
+    }, 'linear');
+    s.speed = 0; s.fx('wet', 0.6);
+    const C = [19.5, deep, 5], camYaw = -1.75;
+    s.place([...C, camYaw]);
+    const high = offset([C[0], W, C[2]], camYaw + 0.3, 0, 1.7, 3.2);
+    lens(g, high, [C[0], W + 0.35, C[2]], 40, { on: s, push: 0.1, dur: 3 });
+    const bub = tmp(g, 'sv_bubbles', [C[0], W, C[2]], [3, 0.3, 3], { data: { r: 1.8 } });
+    await g.say('fish.1');
+    await g.games.charge({ text: 'Build up pressure with {use}, then let go', label: 'Pressure', button: 'Squeeze', zone: [0.7, 0.95], rate: 0.5, sound: 'bubble',
+      onUpdate: st => { s.fx('inflate', st.v * 0.5); s.emote(st.v > 0.15 ? 'effort' : 'sly'); bub.state = st.v * 0.7; s.pos = [C[0] + Math.sin(st.t * 50) * st.v * 0.015, deep - st.v * 0.12, C[2]]; if (st.v > 0.2 && tick(st, 'b', 0.35)) g.sound('bubble', { rate: 0.7 + st.v }); },
+      onMiss: () => { g.sound('squeak'); g.fx('bubbles_pop', { pos: [C[0], W, C[2]] }); } });
+    s.fx('inflate', 0); s.pos = [...C]; bub.state = 1;
+    g.sound('fart'); g.sound('splash_big'); g.shake(0.5); s.emote('dreamy');
+    lens(g, offset([C[0], W, C[2]], camYaw, 0, 3.4, 5.6), [C[0], W, C[2]], 46, { wide: 6, back: 1.3 });
+    for (let i = 0; i < 6; i++) { const q = offset([C[0], W, C[2]], i * 1.05, 0, 0, 1.6); g.fx('bubbles_pop', { pos: q, scale: 2 }); g.fx('ripple', { pos: q, scale: 2.5 }); }
+    g.fx('stink', { pos: [C[0], W + 0.4, C[2]], scale: 1 });
+    const spots = [[-2.6, 1.2], [2.4, 1.8], [-1.2, -2.8], [2.8, -1.6], [0.2, 3.2]];
+    const fish = spots.map(([r, f], i) => {
+      const q = offset([C[0], W - 0.02, C[2]], camYaw, r, 0, f), p = tmp(g, 'hp_fish', [q[0], W - 0.8, q[2]], [0.3, 0.3, 0.7], { scale: 1.35, rot: [0, i * 1.3, 1.4] });
+      g.after(0.1 + i * 0.15, () => { g.fx('splash', { pos: q, scale: 0.7 }); g.sound('plop', { rate: 0.9 + i * 0.08 }); g.arc(p, q, 0.55, { height: 1.1 }); });
+      return p;
+    });
+    await beat(g, 1.4);
+    fish.forEach((p, i) => { p.pos = offset([C[0], W - 0.02, C[2]], camYaw, spots[i][0], 0, spots[i][1]); });
+    g.tween(1, u => { bub.state = 1 - u; }).then(() => clearAway(g, bub));
+    s.emote('grin'); quip(g, 'fish.2');
+    // follow him loosely while he gathers the catch
+    let look = [C[0], W, C[2]];
+    g.cam.drive((c, dt) => { look = follow3(look, mix3([C[0], W, C[2]], [s.pos[0], W, s.pos[2]], 0.6), 3, dt); c.pos = offset(look, camYaw, 0, tall(g) ? 5.5 : 3.4, tall(g) ? 6 : 5.4); c.look = look; c.fov = 48; c.roll = 0; }, { blend: 0.5 });
+    let caught = null;
+    await wade(g, s, fish, { centre: C, r: 3.6, water: W, label: 'Fish', text: 'Wade after the fish with {move}',
+      onGet: (g, p, n) => {
+        const h = s.nearHand(p.pos); s.touch(h, p, 'top', { lean: false }); g.fx('splash', { pos: p.pos, scale: 0.8 }); g.sound('plop', { rate: 1 + n * 0.07 });
+        g.after(0.25, () => { s.touch(h, null); if (caught) clearAway(g, caught); caught = p; p.carry(s, 'handL', { at: [0, 0.1, 0], yaw: 1.57 }); });
+      } });
+    await beat(g, 0.4); await heard(g);
+    lens(g, offset([s.pos[0], W, s.pos[2]], s.yaw + 0.4, 0, 1.0, 3), [s.pos[0], W + 0.5, s.pos[2]], 38, { on: s });
+    s.play('laugh'); await beat(g, 1.1); s.emote('neutral');
+    await dip(g, () => { clearAway(g, fish, pail); s.mode = 'walk'; s.place('shore', -1.57); tmp(g, 'hp_pail', [11.2, g.world.base(11.2, 6.6), 6.6], [0.5, 0.5, 0.5]); g.cam.follow({ snap: true, yaw: 2.6 }); }, 0.3);
+    g.control = 'walk';
+
+    // the log slide
+    await g.use('slide', 'Climb up to the log slide', { text: 'Take the muddy way down' });
+    g.control = 'none';
+    const trunk = [15.7, 0, -7.5], foot = [14.6, 0, -6.0];
+    await go(g, s, foot, { max: 2, direct: true }); s.turn(trunk, true); s.mode = 'fixed'; s.pose('climb');
+    lens(g, [11, 1.4, -6.5], [15, 3, -6.8], 48, { track: s });
+    await shift(g, s, [14.7, 3.2, -6.1], g.quick ? 0.1 : 1.3, 'linear');
+    const path = SLIDE_PATH.slice(4).map(([x, y, z]) => [x, y - 0.15, z]), L = pathLength(path);
+    const top = alongPath(path, 0);
+    await dip(g, () => { s.place([...top.pos, top.yaw]); s.pose('slide'); s.emote('grin'); const f4 = alongPath(path, 4.5).pos; lens(g, [f4[0], f4[1] + 2.2, f4[2]], offset(top.pos, top.yaw, 0, 0.8, 0), 50); }, 0.25);
+    quip(g, 'slide.1', { now: true }); g.sound('whoosh_big'); g.energy(0.9);
+    await beat(g, 0.7);
+    // fractions of the full chute, mapped onto the ridden stretch
+    const full = pathLength(SLIDE_PATH), skip = full - L, at = u => (u * full - skip) / L;
+    const obstacles = [[0.2, 0.8], [0.3, -0.8], [0.48, 0, 'low'], [0.58, 0.8], [0.78, -0.8], [0.87, 0, 'low']].map(([u, x, kind]) => ({ at: at(u), x, kind: kind || 'block', w: kind ? 3 : undefined }));
+    const pickups = [[0.2, -0.6], [0.25, -0.2], [0.3, 0.6], [0.4, 0], [0.53, -0.5], [0.58, -0.6], [0.69, 0], [0.78, 0.6], [0.92, 0]].map(([u, x]) => ({ at: at(u), x }));
+    const lift = x => 2.3 - Math.sqrt(2.3 * 2.3 - x * x);
+    const ride = g.games.course({ path, mode: 'slide', rail: true, speed: SWAMP.slideMps, width: SWAMP.slideHalfWidthM, ow: SWAMP.slideBlockM, obstacles, pickups, obstacle: 'hp_snag', low: 'hp_logbar', pickup: 'hp_toadstool',
+      text: 'Steer with {move}, hop logs with {jump}', label: 'Slide', keepCam: true, stay: true,
+      cam: { back: SWAMP.slideCamBackM, up: SWAMP.slideCamUpM, fov: 60 },
+      events: [{ at: at(0.37), do: () => g.sound('whoosh') }, { at: at(0.67), do: () => { g.sound('whoosh_big'); s.play('fist_pump', { upper: true }); } }],
+      onHit: () => { s.play('hit', { dur: 0.4 }); g.fx('leaves', { pos: s.chest, scale: 1.5 }); },
+      onUpdate: st => {
+        s.pos = [s.pos[0], s.pos[1] + lift(st.x * SWAMP.slideHalfWidthM), s.pos[2]];
+        if (SWAMP.on.spray && st.jy <= 0 && tick(st, 'spray', SWAMP.slideSpraySec)) g.fx('mud_splash', { pos: s.at(0, 0.1, 0.6), scale: 0.7 });
+        if (tick(st, 'sq', 0.7)) g.sound('mud_squelch', { vol: 0.35, rate: 0.7 });
+      } });
+    // keep the lens inside the chute
+    const full0 = d => alongPath(SLIDE_PATH, Math.max(0, skip + d));
+    let side = 0;
+    g.cam.drive((c, dt) => { const st = g.ui.game; if (!st || st.d === undefined) return; side = follow(side, st.x * 0.5, 4, dt);
+      const b = full0(st.d - SWAMP.slideCamBackM), a = full0(st.d + 7); c.pos = offset(b.pos, b.yaw, side, SWAMP.slideCamUpM + st.jy * 0.3, 0); c.look = [a.pos[0], a.pos[1] + 0.9, a.pos[2]]; c.fov = 62 + st.boost * 8; c.roll = 0; });
+    for (const p of g.props.values()) if (p.model === 'hp_toadstool') { p.pos = [p.pos[0], p.pos[1] + 0.7, p.pos[2]]; p.scale = 1.6; }
+    await ride;
+    s.mode = 'fixed'; s.pose(null);
+    const pit = [14.3, -0.4, 27.3];
+    lens(g, [10.2, 2.2, 25.2], [14, 0.9, 27.3], 44);
+    g.sound('whoosh'); await g.arc(s, pit, 0.6, { height: 0.8, stay: true });
+    impact(g, pit, { sound: 'splash_big', fx: 'mud_splash', scale: 3, shake: 0.45 }); g.sound('land_heavy'); s.fx('mud', 0.6); s.fx('wet', 0);
+    s.play('celebrate'); g.energy(0.6); await beat(g, 1.3); await heard(g); s.emote('neutral'); s.fx('mud', 0.25);
+    s.mode = 'walk'; g.control = 'walk'; g.cam.follow({ blend: 0.6 });
+
+    // the warning sign
+    const board = easelAt(0, 1.07, 0.31), S = 1.2;
+    const pts = [[0.22, 0.86], [0.42, 0.86], [0.6, 0.86], [0.78, 0.86], [0.68, 0.6], [0.62, 0.4], [0.5, 0.36], [0.38, 0.4], [0.32, 0.6], [0.5, 0.5], [0.25, 0.15], [0.45, 0.15], [0.62, 0.15], [0.78, 0.15]];
+    const onBoard = ([u, v], out = 0) => easelAt((u - 0.5) * S, 1.07 + v * S, 0.31 + out);
     await act(g, 'easel', 'Paint a warning sign', async () => {
-      s.hold('sw_brush'); quip(g, 'sign.1');
-      await paintOn(g, board, ey, [[0.12, 0.92], [0.3, 0.72], [0.5, 0.8], [0.7, 0.72], [0.88, 0.92], [0.8, 0.3], [0.5, 0.12], [0.2, 0.3], [0.26, 0.7]], { text: 'Paint a fearsome ogre face', label: 'Menace', size: [1.15, 1.05], color: '#5a8a2a', fill: 'rgba(120,170,60,0.85)', face: true, ang: 0.45 });
-      s.hold(null); await heard(g); g.cam.frame(s, 'medium'); await g.say('sign.2');
-    }, { text: 'Paint a fresh warning sign', stand: [...offset([11.5, 0, 19], ey, 1.35, 0, 0.75), ey + Math.PI + 0.8], face: [11.5, 19] });
+      const paint = tmp(g, 'sv_painted', board, [S, S, 0.05], { yaw: EASEL_YAW, data: { tex: 'keepout', pts, r: 0.16 } });
+      const world = pts.map(q => onBoard(q));
+      const brush = tool(g, 'hp_paintbrush', on(s, 'handR'), world[0], { len: 0.58, pin: 'tip' });
+      quip(g, 'sign.1');
+      const aim = k => { const [u, v] = pts[Math.min(k, pts.length - 1)], q = onBoard([0.55 + u * 0.45, 0.2 + v * 0.6], 0.5); s.reach = { handR: q }; brush.data.tip = world[Math.min(k, pts.length - 1)]; };
+      aim(0);
+      await trace(g, { text: 'Paint over the glowing points', label: 'Menace', sound: 'scrub', world, painted: true, tapAfter: 1.2, radius: 0.2,
+        onPoint: (g, k) => { paint.state = k + 1; g.fx('goo', { pos: world[k], scale: 0.08, color: k > 3 && k < 10 ? '#6a8a2a' : '#9a1e18' }); aim(k + 1); } });
+      paint.state = pts.length; clearAway(g, brush); s.reach = {}; await heard(g);
+      await go(g, s, easelAt(1.5, 0, 1.3), { max: 1.5, direct: true }); s.turn(EASEL_YAW - 0.5, true);
+      lens(g, easelAt(-0.2, 1.8, 4.2), easelAt(0.7, 1.7, 0.6), 40, { wide: 3.4, on: s });
+      s.emote('smug'); await g.say('sign.2');
+    }, { text: 'Paint a fresh warning sign', stand: easelAt(0.95, 0, 1.05), face: easelAt(0.1, 0, 0.3), cam: lensOf(g, easelAt(-1.5, 1.8, 3.0), easelAt(0.35, 1.7, 0.5), 40, { wide: 2.2, tall: [easelAt(-0.5, 1.8, 3.6), easelAt(0.1, 1.7, 0.4), 40] }) });
     await g.fadeOut(0.6);
   }),
 
@@ -120,24 +260,43 @@ export default chapter('storybook', lines, 'shrek villager villagerf', [
   scene('evening', 'Supper for One', [214, 233], 'swamp-hut', async g => {
     const s = g.hero('shrek', 'start', { kit: 'stroll', cam: { dist: 3.6 } });
     g.music('swamp', { energy: 0.3 });
-    await act(g, 'hearth', 'Fry the fish', () => fry(g, [1.0, 1.0, -4.6], { legs: 1.0, n: 3, sides: 1, kind: 'fish', size: 0.3, text: 'Flip each fish while it is golden', ang: 1.9 }), { text: 'Cook your supper', pose: 'cook', stand: 'hearth' });
+    const pan = g.pos('pan');
+    await act(g, 'hearth', 'Fry the fish', () => fry(g, pan, { legs: g.set.marks.pan[1], n: 3, sides: 1, kind: 'fish', size: 0.3, text: 'Flip each fish while it is golden', ang: -1.3, el: 0.6, d: 2.6 }), { text: 'Cook your supper', pose: 'cook', stand: 'hearth' });
     await act(g, 'tableBy', 'Make an earwax candle', async () => {
-      const c = prop(g, 'candle', 'sw_candle', [2.9, 1.0, 0.8], [0.2, 0.4, 0.2], { scale: 0.3 });
-      await wind(g, c, { spin: true, text: 'Twist the earwax into a candle', label: 'Candle', turns: 3, sound: 'mud_squelch', button: 'Twist', onUpdate: st => { c.scale = 0.3 + st.p * 0.7; } });
-      c.scale = 1; g.sound('ignite'); g.emit('candle', { pos: [2.9, 1.36, 0.8] });
-      await g.say('wax.1');
-    }, { text: 'Make a candle from earwax', face: 'table', pose: 'work' });
+      const spot = g.pos('waxSpot');
+      // dig the wax out of his ear
+      s.data.still = true;
+      lens(g, s.at(0.9, 2.15, 1.8), s.at(0.2, 1.95, 0.2), 34, { on: s });
+      const ear = [0.3, 2.08, 0.16], wax = tmp(g, 'hp_wax', s.at(...ear), [0.14, 0.14, 0.14], { scale: 0.2 });
+      reachTo(s, 'handR', 0.45, 2.02, 0.05); s.emote('effort'); s.look(s.at(-1, 1.9, 2));
+      let k = 0;
+      await mash(g, 'Dig out some earwax', { count: SWAMP.waxTaps, during: v => {
+        const n = Math.floor(v * SWAMP.waxTaps + 0.01); wax.scale = Math.max(wax.scale, 0.2 + v * 0.9);
+        reachTo(s, 'handR', 0.44 + v * 0.12, 2.0 + Math.sin(g.time * 30) * 0.03, 0.05);
+        wax.pos = s.at(ear[0] + v * 0.1, ear[1] + 0.02, ear[2] + 0.06);
+        if (n > k) { k = n; g.sound('mud_squelch', { vol: 0.6, rate: 1.2 + n * 0.08 }); }
+      } });
+      g.sound('cork'); g.sound('pop'); s.emote('grin'); wax.scale = 1.1;
+      wax.carry(s, 'handR', { at: [0, 0.14, 0.05] }); reachTo(s, 'handR', 0.3, 1.75, 0.75); s.look(s.at(0.3, 1.8, 0.75));
+      await beat(g, 0.9);
+      // roll it into a candle on the table
+      s.reach = {}; s.look(spot); clearAway(g, wax);
+      const c = tmp(g, 'hp_waxcandle', spot, [0.25, 0.36, 0.25], { scale: 0.5 });
+      g.cam.cover([s, [spot[0], spot[1] + 0.2, spot[2]]], { yaw: s.yaw - 0.75, zoom: 1.0, body: 3, lift: 0.15, r: 0.3 });
+      await crank(g, { world: true, body: false, text: 'Roll the earwax into a candle', label: 'Candle', turns: 3, sound: 'mud_squelch', button: 'Roll',
+        onUpdate: st => { c.scale = 0.4 + st.p * 0.7; c.rot[1] = st.shown; const w = Math.sin(st.shown) * 0.06;
+          s.reach = { handR: offset(spot, s.yaw, 0.16, 0.15 + st.p * 0.15, w - 0.05), handL: offset(spot, s.yaw, -0.16, 0.15 + st.p * 0.15, -w - 0.05) }; } });
+      c.scale = 1.1; s.reach = {}; await beat(g, 0.3);
+      g.sound('ignite'); g.fx('sparks', { pos: [spot[0], spot[1] + 0.4, spot[2]], scale: 0.4 }); g.emit('candle', { pos: [spot[0], spot[1] + 0.4, spot[2]], scale: 1.4 });
+      s.look(null); delete s.data.still;
+      await g.say('wax.1'); s.emote('neutral');
+    }, { text: 'Make a candle from earwax', stand: 'waxBy', face: 'waxSpot' });
     await g.use('chairBy', 'Settle into your chair', { text: 'Put your feet up' });
     await film(g, async () => {
-      sit(s, 'chair', 0.58); g.cam.frame(s, 'medium', { push: 0.12, dur: 5 });
+      sit(s, 'chair', 0.58); s.emote('dreamy'); lens(g, s.at(0.8, 1.6, 3.0), s.at(-0.2, 1.4, 0), 40, { on: s, push: 0.15, dur: 5 });
       await g.say('supper.1');
       g.music('none'); g.sound('boo', { vol: 0.5 }); g.sound('knock'); await beat(g, 0.8);
       s.look('door'); await g.say('supper.2'); stand(s, 'chairBy'); s.turn('door', true); g.cam.frame(s, 'close');
     });
   }),
 ], { sets: ['swamp-village'] });
-
-async function hop(g, s) {
-  s.play('jump'); await g.arc(s, 'pond', 0.9, { height: 1.5, stay: true }); s.place('pond');
-  g.fx('splash', { pos: [19, -0.7, 6], scale: 2.5 }); g.sound('splash_big');
-}

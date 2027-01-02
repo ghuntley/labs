@@ -31,6 +31,8 @@ export const FEEL = {
   strollLeadM: 3.5, strollWaitM: 9, tailSec: 5, tailInPlaySec: 9,
   // how far an activity may stretch to carry its conversation
   stretchMax: 2, stretchTailSec: 1.5, tugMaxSec: 8, mashMaxSec: 8,
+  // hands on people and things
+  patSec: 0.7, patBeatSec: 0.14, claspSec: 0.35, liftReachSec: 0.35,
   // reactions to choices
   reactSec: 0.9,
   // quick mode length for tests

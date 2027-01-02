@@ -1,93 +1,158 @@
-import { NORTH, PI, SOUTH, at, dress, fence, footpath, glade, lane, local, mark, pillar, random, screen, set, trailway, worn } from '../kit/build.js';
+import { NORTH, PI, SOUTH, at, clamp, dress, fbm, fence, footpath, glade, lane, local, mark, mix, pillar, random, set, solid, trailway, worn } from '../kit/build.js';
+import { spline } from '../../../engine/math.js';
 import gen from '../gen/home.js';
+import dressing from '../gen/homedress.js';
 
-// Shrek's swamp. The stump house stands north of a grassy yard crossed by worn paths; its door faces south (+Z).
+// Shrek's swamp. The stump house stands north of a trodden yard; its door faces south (+Z).
+// Outhouse and mud shower lie west, the pond east, and a split trunk carries a mud slide down the hill behind the pond.
+const WATER = -0.55;
+const SLIDE = [[16, 15, -44], [27, 13.6, -40], [37, 11.8, -30], [41, 10, -16], [40, 8.2, -2], [43, 6.4, 11], [40, 4.6, 23], [32, 3, 31], [23, 1.5, 32], [16.5, 0.25, 28.5]];
+export const SLIDE_PATH = Array.from({ length: 46 }, (_, i) => spline(SLIDE, i / 45).map(v => +v.toFixed(2)));
+
 const L = {
   house: [0, -15], outhouse: [-17, 0, 1.35], shower: [-15, 15, 1.0], basin: [-11.5, 18.5], mirror: [-12.6, 20.2, 2.4],
-  pond: [25, 6, 12], easel: [11.5, 19, 2.6], chair: [-5.2, -5.6, 0.35],
+  pond: [25, 5, 11], water: WATER, easel: [12.5, 20.5, 2.6], chair: [-4.6, -6.2, 0.45],
   wall: [[-12, 8.5], [-5, 7.6], [3, 8.2], [12, 10.5]], land: [3, 24], arch: [0, -1], carriage: [-8, 14, 0.9], band: [10, 2, -1.4],
   path: [[3, 80], [-5, 60], [4, 44], [0, 30], [0, 14], [0, -6]],
   fires: [[-8, 5], [8, 4], [-4, 19], [7, 17]],
   tents: [[-12.5, 9, 1.5], [12, -5, -1.0], [-9, 25, 2.4], [13, 22, -2.2], [-11, -6, 1.0], [2, 28, 3.0], [15, 12, -1.6]],
-  slide: [[-28, 3.6, -12.5], [-19, -0.2, -8]],
+  slide: SLIDE_PATH, wallow: [14.5, 27.5],
+  signs: [[-3.4, 27, 0.3, 0], [3.8, 31.5, -0.35, 1], [7.6, 41, -0.5, 2], [-1.6, 50, 0.2, 4], [-4.6, 22.5, 0.5, 7], [5.2, 25.5, -0.6, 3], [0.6, 37, 0.1, 6]],
 };
 const [px, pz, pr] = L.pond;
+const sm = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+
+// Signed distance outside the pond's wandering shore.
+const pondEdge = (x, z) => {
+  const a = Math.atan2(z - pz, x - px), wob = 1.6 * Math.sin(a * 3 + 1) + 1.0 * Math.sin(a * 5 + 2);
+  const main = Math.hypot((x - px) / 1.05, (z - pz) / 0.95) - pr - wob * sm(0.5, 2.5, Math.abs(Math.atan2(Math.sin(a - PI), Math.cos(a - PI))) + 0.6);
+  const back = Math.hypot(x - (px + 6), z - (pz - 14)) - 7, side = Math.hypot(x - (px + 9), z - (pz + 9)) - 6;
+  return Math.min(main, back, side);
+};
+const marshEdge = (x, z) => Math.min(Math.hypot((x + 36) / 1.2, z - 30) - 10, Math.hypot(x + 30, z + 22) - 9) + 2 * fbm(x / 9, z / 9, 5, 2);
+
+function shape(x, z, h) {
+  // the pond shelves quickly to chest depth
+  if (x > 4 && x < 50 && z < 30 && z > -25) { const e = pondEdge(x, z); if (e < 5) h = mix(h, mix(-2.05, WATER, sm(-4.5, 0, e)) + Math.max(0, e) * 0.16, sm(5, 1.5, e)); }
+  if (x < -14) { const e = marshEdge(x, z); if (e < 5) h = mix(h, mix(-1.5, WATER, sm(-5, 0, e)) + Math.max(0, e) * 0.2, sm(5, 1.5, e)); }
+  // a bank carries the slide
+  if (x > 8 && z < 42 && z > -56) {
+    let best = 1e9, y = 0, u = 0;
+    for (let i = 1; i < SLIDE_PATH.length; i++) {
+      const a = SLIDE_PATH[i - 1], b = SLIDE_PATH[i], dx = b[0] - a[0], dz = b[2] - a[2], t = clamp(((x - a[0]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz)), d = Math.hypot(x - a[0] - dx * t, z - a[2] - dz * t);
+      if (d < best) { best = d; y = mix(a[1], b[1], t); u = (i - 1 + t) / (SLIDE_PATH.length - 1); }
+    }
+    // bedded into the hill at the top and the foot; carried on trestles between
+    if (best < 16) {
+      const carry = Math.max(sm(0.3, 0.12, u), sm(0.8, 0.95, u)), bed = y - 0.75 - (1 - carry) * 8 - Math.max(0, best - 2.5) * 0.8;
+      h = Math.max(h, bed); if (best < 6) h = Math.min(h, y - 0.7 + Math.max(0, best - 3) * 0.6);
+    }
+  }
+  // mud wallow at the foot of the slide
+  const w = Math.hypot(x - L.wallow[0], z - L.wallow[1]); if (w < 5) h = mix(-0.45, h, sm(1.8, 4.5, w));
+  return h;
+}
 
 const terrain = {
   size: [240, 240], surface: 'grass', hills: { amp: 1.8, scale: 30, seed: 11 }, rim: { height: 18, width: 50 },
   shapes: [
-    { hill: [-2, 46, 18, 4] }, { hill: [-38, -22, 22, 6] }, { hill: [-29, -13, 13, 4.2] }, { hill: [34, -30, 24, 7] },
-    { flat: [0, 6, 20, 0], edge: 14 }, { flat: [0, -15, 12, 0], edge: 8 }, { flat: [-16, 8, 8, 0], edge: 8 }, { flat: [2, 22, 10, 0], edge: 8 },
-    ...trailway(L.path, 3.4, 2.5, 2.4),
-    { hill: [px, pz, pr + 5, -2.4] }, { hill: [px + 10, pz + 13, 11, -2.2] }, { hill: [px + 7, pz - 15, 10, -2] },
-    { hill: [-34, 30, 12, -2.2] },
+    { hill: [-2, 48, 20, 5] }, { hill: [-40, -30, 24, 7] }, { hill: [26, -52, 30, 11] }, { hill: [62, -14, 24, 8] }, { hill: [58, 22, 18, 4] },
+    { hill: [-30, 6, 12, 3.5] }, { hill: [-24, 40, 12, 3] }, { hill: [24, 46, 12, 3] },
+    { flat: [0, 6, 17, 0], edge: 12 }, { flat: [0, -15, 14, 0], edge: 8 }, { flat: [-15, 10, 8, 0], edge: 8 }, { flat: [3, 22, 11, 0], edge: 8 },
+    { hill: [-17.5, 0, 7, 0.7] }, { hill: [-9, -1, 5, 0.25] }, { hill: [9, 12, 5, 0.3] }, { hill: [-8, 12, 5, 0.3] },
+    ...trailway(L.path, 3.4, 2.5, 2.6),
   ],
-  surfaceAt: (x, z) => (Math.hypot(x - px, z - pz) < pr + 3 ? 'mud' : null),
+  fn: shape,
+  surfaceAt: (x, z) => (pondEdge(x, z) < 2.5 || Math.hypot(x + 15, z - 15) < 2.5 || Math.hypot(x - 14.5, z - 27.5) < 3.5 ? 'mud' : Math.hypot(x, z + 3) < 6 ? 'dirt' : null),
 };
 
-// The shower's slatted screen and frame block the camera.
 const [sx, sz, syaw] = L.shower, inShower = (x, z) => local(sx, sz, syaw, x, z);
-const screens = [2.2, 2.8, 3.4, 4.0].map(a => { const [x, z] = inShower(Math.sin(a) * 1.9, Math.cos(a) * 1.9); return screen(x, 0, z, 1.4, 2.3, 0.4, syaw + a); });
-{ const [x, z] = inShower(-1.3, -0.6); screens.push(pillar(x, 0, z, 0.6, 4)); }
+const [ox, oz, oyaw] = L.outhouse, inOut = (x, z) => local(ox, oz, oyaw, x, z);
 const cam3 = ([x, z], y) => [x, y, z];
+export const outAt = (x, y, z) => cam3(inOut(x, z), y + 0.64);
+export const WATER_Y = WATER;
+const [ex, ez, eyaw] = L.easel;
+export const EASEL_YAW = eyaw + PI;
+// In the easel's frame, whose board faces +z.
+export const easelAt = (x, y, z) => cam3(local(ex, ez, EASEL_YAW, x, z), y);
+const [mx, mz, myaw] = L.mirror;
+export const mirrorAt = (x, y, z) => cam3(local(mx, mz, myaw, x, z), y);
+export const showerAt = (x, y, z) => cam3(inShower(x, z), y);
 
+// Great trees that close the clearing in.
+const giants = solid('swamp_tree', [[-24, -22, 1.25], [19, -21, 1.3], [-9, -33, 1.4], [8, -34, 1.2], [-28, -8, 1.2], [-26, 10, 1.1], [-21, 25, 1.15], [-13, 36, 1.1], [15, 39, 1.2], [24, 40, 1], [30, -15, 1.1]], 1.1);
+const [fx_, fz_] = inShower(-1.6, -0.9), screens = [pillar(fx_, 0, fz_, 0.5, 4)];
+
+const keepClear = [[0, -15, 12], [-17, 0, 3], [-15, 15, 3], [12.5, 20.5, 2.5], [-12, 19.5, 2.5], [14.5, 27.5, 4]];
 const nature = {
-  biome: 'swamp', center: [0, 6], clear: 10, trees: 0.7, cover: 0.7,
-  clearings: [glade(0, -15, 13), glade(0, 5, 14), glade(2, 20, 12), glade(-16, 1, 6), glade(-13, 17, 7), glade(11, 19, 5), glade(-23, -10, 8), glade(4, 25, 8), glade(-13, 27, 4), lane(L.path, 9)],
-  avoid: [[0, -15, 9], [0, 6, 9], [1, 18, 6], [-17, 0, 2.5], [-15, 15, 2.6], [11.5, 19, 1.8], [-5.2, -5.6, 1.6]],
+  biome: 'swamp', center: [0, 6], clear: 12, trees: 1.1, cover: 1,
+  ground: { palette: 'swamp', path: { mat: 'path', tint: [1.05, 0.98, 0.9] }, bank: 0.45 },
+  grass: { height: 0.55, density: 1.2 },
+  clearings: [glade(0, -15, 17), glade(0, 4, 17, 0.2), glade(-12, -6, 8, 0), glade(12, -4, 7, 0), glade(2, 19, 12, 0.2), glade(-15, 1, 6, 0.1), glade(-13, 17, 6.5, 0.2), glade(12, 21, 5), glade(14, 27, 6), glade(4, 26, 8), glade(-13, 27, 4), glade(px, pz, 12), lane(L.path, 10), lane(SLIDE, 20, 0)],
+  avoid: [{ ellipse: [0, -15.5, 11, 8], bare: true }, { ellipse: [0, 2, 8, 10] }, [-10, -11, 3.5], [-17, 0, 2.2], [-15, 15, 2.4], [12.5, 20.5, 1.8], [-4.6, -6.2, 1.6], { path: SLIDE, width: 8 }, { disc: [12.5, 5, 4] }, { path: [[12, 5], [20, 5], [17, 11]], width: 9 }, { disc: [20, 5, 6] }, { disc: [12, 26, 5], bare: true }],
   paint: [
-    worn(0, -5, 4.5), worn(0.5, 3, 3, { k: 0.8 }), worn(1.5, 13, 3.2, { k: 0.7 }), worn(-14.5, 0.5, 2.2), worn(11, 19.5, 2, { k: 0.8 }),
-    { layer: 'shore', disc: [-15, 15, 2.6], edge: 1.5 },
-    footpath([[0, -3], [-7, -1], [-14, 0.5]]), footpath([[0, 5], [6, 6.5], [12, 6]]), footpath([[-14, 1], [-13, 8], [-14.5, 14]]), footpath([[-13, 16], [-10.5, 17.5]], 1.2),
-    footpath([[1, 12], [6, 17], [10.5, 20]], 1.3), footpath([[-2, -3], [-9, -5], [-16, -6.5]], 1.3),
+    { layer: 'path', ellipse: [0.5, -5, 7.5, 4.5], edge: 3, rough: 1 }, worn(0.5, 2, 4, { k: 0.9 }), worn(1, 12, 3.6, { k: 0.85 }), worn(-4, 8, 2.5, { k: 0.7 }), worn(6, 16, 2.5, { k: 0.7 }),
+    worn(-14, 0.6, 2.4), worn(12, 21.5, 2.6, { k: 0.9 }), worn(-11, 18, 1.8, { k: 0.8 }),
+    { layer: 'shore', disc: [-15, 15, 2.8], edge: 1.5 }, { layer: 'shore', disc: [14.5, 27.5, 3.6], edge: 1.5 },
+    footpath([[-2, -3], [-8, -1], [-14, 0.5]], 1.8), footpath([[0, 4], [6, 5.5], [13, 5]], 1.8), footpath([[-13.5, 1.5], [-12.5, 8], [-14, 14]], 1.5), footpath([[-13, 16], [-10.5, 17.5]], 1.3),
+    footpath([[1, 12], [6, 17], [11.5, 21.5]], 1.6), footpath([[12.5, 8], [12, 14], [12, 20]], 1.5), footpath([[12, 23], [14, 26]], 1.8),
   ],
   plants: [
-    { kind: 'swamp_tree', points: [[-24, -24], [20, -26], [-30, 4], [30, 26]], scale: [1.2, 1.5] },
-    { kind: 'willow', points: [[36, -6], [22, 24]], scale: 1.2 },
-    { kind: 'fern', ring: [0, 8, 13, 22], count: 30, clump: 0.6, scale: [0.6, 0.9], avoid: [[0, -15, 10]] },
-    { kind: 'mushrooms', ring: [0, 6, 6, 16], count: 14 },
-    { kind: 'tall_grass', ring: [1, 10, 7, 16], count: 60, clump: 0.65, variant: 0 },
-    { kind: 'stump', points: [[-8.5, 12], [8, 24]] },
+    giants.plant,
+    { kind: 'swamp_tree', points: [[-34, -30], [0, -46], [-38, 14], [24, -26], [58, 4], [-4, 70], [26, 56], [-28, 52]], scale: [1.2, 1.6] },
+    { kind: 'willow', points: [[31, 15], [28, -14], [-30, 24]], scale: 1.0 },
+    { kind: 'fern', ring: [0, 8, 12, 24], count: 60, clump: 0.55, scale: [0.8, 1.3], avoid: keepClear },
+    { kind: 'bush', ring: [0, 8, 17, 28], count: 26, clump: 0.5, scale: [0.9, 1.5], avoid: [...keepClear, { path: L.path, width: 9 }, { path: SLIDE, width: 14 }] },
+    { kind: 'mushrooms', ring: [0, 6, 10, 18], count: 16, scale: [1.2, 2] },
+    { kind: 'tall_grass', ring: [1, 10, 11, 22], count: 110, clump: 0.6, variant: 0, scale: [0.9, 1.4], avoid: [{ path: L.path, width: 8 }] },
+    { kind: 'reeds', ring: [px, pz, 8, 16], count: 70, clump: 0.5, clumpSize: 6, scale: [0.8, 1.2] },
+    { kind: 'cattail', ring: [px, pz, 8, 16], count: 30, clump: 0.55, clumpSize: 6 },
+    { kind: 'lilypads', disc: [px, pz, 11], count: 26, maxDepth: 3 },
+    { kind: 'flowers', disc: [0, 46, 16], count: 70, clump: 0.5, variant: 1, scale: [1, 1.5] },
+    { kind: 'dandelions', disc: [0, 46, 16], count: 40, clump: 0.5 },
+    { kind: 'stump', points: [[-9.5, 11.5], [9, 25.5]] },
+    { kind: 'boulder', points: [{ at: [7.6, 37], scale: 1.1, yaw: 1 }], variant: 0, moss: 0.5 },
   ],
-  items: dress([['stump_axe', 9.5, -6.5, 1], ['firewood', 10.5, -8, 0.4], ['pot', -8.6, -6.4, 0, 1.3], ['pot', -6.6, -8.4, 1, 1.1], ['driftwood', 13.5, 1.5, 0.6, 1.2], ['driftwood', -10, 22, 2], ['bucket', -12.6, 19.6, 0], ['sacks', 6.5, -7.2, 0.5], ['tools', -19, 3, 1], ['basket', -9.8, 19.8, 0, 1.2], ['planks', -20, -3, 0.7]]),
+  shafts: [[-13.5, 0.8], [-14, 15.5], [18.5, 5], [12, 21.5], [2, 14]],
+  items: dress([['stump_axe', 10.5, -6, 1], ['firewood', 11.5, -7.5, 0.4], ['pot', -7.2, -6.6, 0, 1.3], ['driftwood', 14, -1, 0.6, 1.2], ['driftwood', -9, 23, 2], ['bucket', -13.2, 17.2, 0], ['tools', -19.5, 3.5, 1], ['basket', -9.8, 20.4, 0, 1.2], ['planks', -20.5, -3.5, 0.7]]),
 };
 
 const marks = {
-  start: at(0, 6, 0, -8), yard: at(0, 2, 0, -8), door: mark(0, -6.4, SOUTH), doorIn: mark(0, -7.2, NORTH), step: at(2.4, -4.6, 0, -6.6),
-  window: at(4.8, -5.6, 4.4, -9),
+  start: at(0, 6, 0, -8), yard: at(0, 2, 0, -8), door: mark(0, -6.4, SOUTH), doorIn: mark(0, -8.2, NORTH), step: at(2.4, -4.6, 0, -6.6),
+  window: at(5.6, -6.2, 4.6, -10.2),
   outhouse: at(-14.3, 0.6, -17, 0), outFront: mark(-14.4, 0.6, 1.35), outSide: at(-12.6, 3.2, -15.5, 0.3), outIn: mark(-16.9, 0, 1.35),
   shower: mark(-15, 15, 1.0), showerLever: at(-13.2, 16.4, -15, 15), basin: at(-10.6, 17.4, -11.5, 18.5), mirror: at(-11.6, 19.2, -12.6, 20.2),
-  shore: at(12.2, 6, px, pz), pond: [px - 6, -1.35, pz, -1.9], pondEdge: at(12.5, 11, px, pz),
-  easel: at(10.6, 20.6, 11.5, 19),
+  shore: at(11.6, 5, px, pz), pond: [19, -1.95, 5, -1.9], pondEdge: at(13, 10, px, pz),
+  easel: at(11.6, 22.1, 12.5, 20.5),
   gate: at(0, 30, 0, 0), rise: at(3, 44, 0, 0), far: at(-4, 58, 0, 0),
   mob: at(2, 14, 0, -8), mobSneak: at(2.4, 17.4, 2, 14), hide: at(-13, 27, 2, 14), creep1: at(-9, 23, 2, 14), creep2: at(-3, 22, 2, 14),
   wallW: at(-6, 5.6, -6, 9), wallE: at(5, 10.8, 5, 8), tugA: at(-1.5, 6.3, -1.5, 10), tugB: at(-1.5, 9.8, -1.5, 6),
   land: at(4, 25, -6, 6), landBy: at(-4, 12, 4, 25),
   altar: mark(0, 0.5, SOUTH), altarL: mark(-1.0, 0.8, 1.2), altarR: mark(1.0, 0.8, -1.2), dance: mark(0, 12, SOUTH), stage: at(8.5, 2.5, 0, 10),
   carriage: at(-5.6, 15.6, -8, 14), toss: mark(-4, 13, 0.9),
-  slide: at(-16.5, -6.5, -27, -12), slideTop: [-27, 3.4, -12, 1.1], slideEnd: at(-16, -6.2, 0, 0),
-  secret1: [-4, -28], secret2: [22, -14], secret3: [-25, 12],
+  slide: at(13.5, -4.5, 16, -8), slideTop: [...SLIDE_PATH[0], 1.9], slideEnd: at(12.2, 25.6, 8, 22),
+  secret1: [-4, -28], secret2: [17, -12], secret3: [-23, 15],
   ...Object.fromEntries(L.fires.map(([x, z], i) => ['fire' + i, at(x * 0.72, z + (z > 10 ? -2.4 : 2.4), x, z)])),
 };
 
 const r = random(4);
-const night = { light: 'swamp_night', amb: 'swamp_night', emitters: [{ fx: 'fireflies', pos: [0, 1.5, 5], size: [40, 3, 40] }, { fx: 'fireflies', pos: [px, 0.5, pz], size: [20, 2, 20] }, { fx: 'mist', pos: [px, -0.5, pz], size: [30, 2, 30] }] };
+const night = { light: 'swamp_night', amb: 'swamp_night', emitters: [{ fx: 'fireflies', pos: [0, 1.5, 5], size: [40, 3, 40] }, { fx: 'fireflies', pos: [px, 0.5, pz], size: [20, 2, 20] }, { fx: 'mist', pos: [px, -0.3, pz], size: [30, 2, 30] }] };
 
 export default set('swamp-home', {
-  light: 'swamp_day', amb: 'swamp_day', bounds: [-70, -10, -60, 70, 60, 80], terrain, nature, gen, layout: L,
-  water: [{ kind: 'swamp', y: -0.75, area: [px - 18, pz - 27, px + 24, pz + 27] }, { kind: 'swamp', y: -0.75, disc: [-34, 30, 11] }],
-  colliders: [...fence(0, 12, 50, 28), ...screens],
+  light: 'swamp_day', amb: 'swamp_day', bounds: [-70, -10, -60, 70, 60, 80], terrain, nature, gen: [gen, dressing], layout: L,
+  water: [{ kind: 'swamp', y: WATER, area: [px - 18, pz - 26, px + 22, pz + 20], shallow: '#56683a', deep: '#1a3028', clarity: 0.55, scum: 0.45 }, { kind: 'swamp', y: WATER, disc: [-36, 30, 15] }, { kind: 'swamp', y: WATER, disc: [-30, -22, 12] }, { kind: 'mud', y: -0.12, disc: [14.5, 27.5, 3.4] }],
+  colliders: [...fence(0, 12, 50, 28), ...screens, ...giants.colliders, { cyl: [7.6, -2, 37, 1.4, 10], surface: 'stone' }],
   marks,
   shots: {
-    shower: { from: cam3(inShower(1.6, 4.6), 2.3), at: cam3([sx, sz], 2.1), fov: 46 },
+    shower: { from: cam3(inShower(1.8, 4.8), 2.2), at: cam3([sx, sz], 2.0), fov: 46 },
     basin: { from: [-12.9, 2.1, 16.6], at: [-10.8, 1.75, 17.7], fov: 40 },
   },
   emitters: [],
-  env: { wind: [0.6, 0.3], sun: { dir: [0.35, 0.85, 0.4] }, vol: 0.3, fog: { density: 0.005 }, mist: false },
+  env: { wind: [0.6, 0.3], sun: { elevation: 50, azimuth: 28 } },
   look: {
-    glb: ['assets/swamp/home.glb'],
-    shafts: [{ from: [8, 30, -2], to: [0, 0, -8], r: 5, intensity: 0.6, only: ['base', 'empty', 'party', 'wall'] }, { from: [-8, 26, 22], to: [-15, 0, 15], r: 2.5, intensity: 0.5, only: ['base'] }],
-    decals: [{ kind: 'mud_splat', pos: [-14, 16], size: 3 }, { kind: 'footprints', pos: [1, 10], size: 2 }, { kind: 'puddle', pos: [-6, 10], size: 2.5 }, { kind: 'mud_splat', pos: [5, 4], size: 2 }],
+    glb: ['assets/swamp/home.glb', 'assets/swamp/homedress.glb'],
+    shafts: [{ from: [11, 26, 5], to: [-1, 0, -8], r: 7, intensity: 0.35, only: ['base', 'wall', 'party'] }],
+    decals: [{ kind: 'mud_splat', pos: [-13.6, 16.2], size: 3 }, { kind: 'ogre_prints', pos: [1, 8], size: 2.4 }, { kind: 'puddle', pos: [-5, 9], size: 2.5 }, { kind: 'mud_splat', pos: [5, 3], size: 2 }, { kind: 'puddle', pos: [4, 18], size: 2 }, { kind: 'ogre_prints', pos: [-8, -1], size: 2.2, rot: 1.3 }],
   },
   variants: {
     night,

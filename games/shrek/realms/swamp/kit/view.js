@@ -124,7 +124,7 @@ export function kit(ctx) {
         if (!c.isMesh) return;
         const local = new THREE.Matrix4().multiplyMatrices(inv, c.matrixWorld), im = new THREE.InstancedMesh(c.geometry, c.material, mats.length);
         mats.forEach((m, i) => im.setMatrixAt(i, m4.multiplyMatrices(m, local)));
-        im.castShadow = c.castShadow && !e.noshadow; im.receiveShadow = true; im.computeBoundingSphere(); root.add(im); owned.push(im);
+        im.castShadow = c.castShadow && !e.noshadow; if (c.customDepthMaterial) im.customDepthMaterial = c.customDepthMaterial; im.receiveShadow = true; im.computeBoundingSphere(); root.add(im); owned.push(im);
       });
     },
     // Simulated rope bridge driven by g.cue('bridge', { cmd, u, o }).
