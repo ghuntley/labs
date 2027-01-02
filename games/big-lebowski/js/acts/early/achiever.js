@@ -81,7 +81,7 @@ export default {
         me.look(null); br.look(null);
         g.mark('seat');
         yield g.use('guest', 'Take a seat', { goal: 'Take a seat across from Mr. Lebowski', r: 1.6 });
-        yield cut(g, () => { me.sit('guest', 'sitSlouch'); leb.place('desk'); br.place('aide'); g.camera('desk'); });
+        yield cut(g, () => { me.sit('guest', 'sitSlouch'); leb.rolls = (leb.rolls || 0) + 1; leb.place('desk'); br.place('aide'); g.camera('desk'); });
         const L = (o = {}) => cam([1.95 + (o.x || 0), 1.35 + (o.h || 0), -6.75 - (o.in || 0)], [1.7, 1.2, -8.55], o.fov || 34, { dof: 0.6, ...(o.push ? { to: [1.9, 1.33, -7.3], sec: 7 } : {}) });
         const D = (o = {}) => cam([2.25 + (o.x || 0), 1.3 + (o.h || 0), -8.25 + (o.in || 0)], [1.15, 1.12, -5.85], o.fov || 34, { dof: 0.6, ...(o.push ? { to: [2.0, 1.28, -7.6], sec: 7 } : {}) });
         const W = cam([-1.6, 1.5, -6.6], [1.5, 1.05, -7.2], 48);
@@ -131,7 +131,7 @@ export default {
         g.camera(view(g, 'terrace', 0.1, 6)); fadeIn(g, 0.8);
         me.walk([0.2, -9, PI], { speed: 1.3 }); br.walk([1.3, -9.3, PI], { speed: 1.3 });
         yield 2;
-                yield talk(g, 'walk', { 0: [one('brandt', { a: 0.5, d: 2.6, fov: 40, follow: true }), act('brandt', 'offerUp')],
+        yield talk(g, 'walk', { 0: [one('brandt', { a: 0.5, d: 2.6, fov: 40, follow: true }), act('brandt', 'offerUp')],
           1: [one('me', { a: -0.5, d: 2.4, fov: 40, follow: true }), later(1.5, () => { me.look('bunny'); }), later(3, () => g.camera(view(g, 'pool', 0.15, 6)))] });
         me.look(null);
         g.mark('walk');

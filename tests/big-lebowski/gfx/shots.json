@@ -1,0 +1,415 @@
+[
+{
+"name": "desert",
+"by": "early",
+"tags": [
+"set",
+"out"
+],
+"ref": 50,
+"ch": "tumbleweed",
+"s": 0,
+"at": 12
+},
+{
+"name": "market",
+"by": "early",
+"tags": [
+"set",
+"crowd"
+],
+"ref": 150,
+"ch": "tumbleweed",
+"s": 3,
+"at": 4
+},
+{
+"name": "dude-floor",
+"by": "early",
+"tags": [
+"face",
+"set"
+],
+"ref": 300,
+"ch": "tumbleweed",
+"s": 5,
+"line": "See a ring? Look around. Does an",
+"skip": 1
+},
+{
+"name": "hall",
+"by": "early",
+"tags": [
+"set"
+],
+"ref": 620,
+"ch": "achiever",
+"s": 0,
+"line": "And here we have the study. Cita",
+"skip": 1
+},
+{
+"name": "lebowski",
+"by": "early",
+"tags": [
+"face"
+],
+"ref": 820,
+"ch": "achiever",
+"s": 1,
+"line": "Tell me. Was it I who soiled you",
+"skip": 0.8
+},
+{
+"name": "interview",
+"by": "early",
+"tags": [
+"set",
+"face"
+],
+"ref": 800,
+"ch": "achiever",
+"s": 1,
+"line": "Hold up. Let's clear one thing u",
+"skip": 0.8
+},
+{
+"name": "terrace",
+"by": "early",
+"tags": [
+"set",
+"out"
+],
+"ref": 910,
+"ch": "achiever",
+"s": 2,
+"line": "Do enjoy it. And do drop by agai",
+"skip": 1
+},
+{
+"name": "pool",
+"by": "early",
+"tags": [
+"face"
+],
+"ref": 960,
+"ch": "achiever",
+"s": 2,
+"line": "I'm afraid our visitor is just l",
+"skip": 0.8
+},
+{
+"name": "marty",
+"by": "early",
+"tags": [
+"face",
+"out"
+],
+"ref": 1260,
+"ch": "ransom",
+"s": 0,
+"line": "Hey, Dude.",
+"skip": 3
+},
+{
+"name": "study",
+"by": "early",
+"tags": [
+"set",
+"fx"
+],
+"ref": 1340,
+"ch": "ransom",
+"s": 1,
+"line": "Strange. I survey a lifetime of ",
+"skip": 1
+},
+{
+"name": "dude-fire",
+"by": "early",
+"tags": [
+"face",
+"night"
+],
+"ref": 1380,
+"ch": "ransom",
+"s": 1,
+"line": "Sure, that. That and a really so",
+"skip": 0.8
+},
+{
+"name": "flight",
+"by": "early",
+"tags": [
+"set",
+"fx"
+],
+"ref": 1800,
+"ch": "dream",
+"s": 1,
+"game": "flight",
+"skip": 8
+},
+{
+"name": "giant",
+"by": "early",
+"tags": [
+"set"
+],
+"ref": 1840,
+"ch": "dream",
+"s": 2,
+"line": "That is a whole lotta ball.",
+"skip": 1
+},
+{
+"name": "walter-car",
+"by": "early",
+"tags": [
+"face"
+],
+"ref": 1990,
+"ch": "ringer",
+"s": 3,
+"line": "Ask yourself why we should make ",
+"skip": 1
+},
+{
+"name": "canyon",
+"by": "early",
+"tags": [
+"set",
+"night"
+],
+"ref": 2210,
+"ch": "ringer",
+"s": 6,
+"line": "It's here! We've got the money! ",
+"skip": 1
+},
+{
+"name": "loft",
+"by": "early",
+"tags": [
+"set"
+],
+"ref": 2580,
+"ch": "loft",
+"s": 0,
+"line": "Hello? Maude? It's, uh, the rug ",
+"skip": 2
+},
+{
+"name": "maude",
+"by": "early",
+"tags": [
+"face"
+],
+"ref": 2650,
+"ch": "loft",
+"s": 1,
+"line": "Does abstraction unsettle you, M",
+"skip": 1
+},
+{
+"name": "limo-dude",
+"by": "early",
+"tags": [
+"face"
+],
+"ref": 3030,
+"ch": "limo",
+"s": 2,
+"line": "Whoa, fellas. Relax. Everything'",
+"skip": 1
+},
+{
+"name": "eureka",
+"by": "early",
+"tags": [
+"face"
+],
+"ref": 5450,
+"ch": "morning",
+"s": 2,
+"line": "Oh! Oh, I see it! Yeah! Yeah!",
+"skip": 1
+},
+{
+"name": "dafino",
+"by": "early",
+"tags": [
+"face",
+"night"
+],
+"ref": 5600,
+"ch": "dafino",
+"s": 0,
+"line": "Relax, relax! I'm a fellow shamu",
+"skip": 1
+},
+{
+"name": "tape",
+"by": "early",
+"tags": [
+"fx"
+],
+"ref": 2770,
+"ch": "loft",
+"s": 2,
+"line": "Oh, hi there!",
+"skip": 1
+},
+{
+"name": "trio",
+"by": "lanes",
+"tags": [
+"set",
+"crowd",
+"pose"
+],
+"ref": 490,
+"ch": "tied",
+"s": 1,
+"line": "That was a cherished rug, Dude. ",
+"skip": 2
+},
+{
+"name": "donny",
+"by": "lanes",
+"tags": [
+"face"
+],
+"ref": 560,
+"ch": "tied",
+"s": 1,
+"line": "Lebowski? Hey, Dude, that's your",
+"skip": 0.8
+},
+{
+"name": "stranger-cu",
+"by": "lanes",
+"tags": [
+"face"
+],
+"ref": 3620,
+"ch": "stranger",
+"s": 1,
+"line": "Well now. A fella a good deal sm",
+"skip": 2
+},
+{
+"name": "waitress",
+"by": "late",
+"tags": [
+"face"
+],
+"ref": 3231,
+"ch": "marmot",
+"s": 0,
+"line": "Gentlemen, lower your voices, pl",
+"skip": 0.8
+},
+{
+"name": "bath",
+"by": "late",
+"tags": [
+"set",
+"fx"
+],
+"ref": 3300,
+"ch": "marmot",
+"s": 1,
+"line": "You've reached the Dude. He's el",
+"skip": 4
+},
+{
+"name": "treehorn",
+"by": "late",
+"tags": [
+"face",
+"set"
+],
+"ref": 4580,
+"ch": "treehorn",
+"s": 2,
+"line": "Couldn't tell you. My interests ",
+"skip": 0.8
+},
+{
+"name": "recital",
+"by": "late",
+"tags": [
+"set",
+"pose"
+],
+"ref": 4055,
+"ch": "larry",
+"s": 0,
+"game": "recital",
+"skip": 5
+},
+{
+"name": "chief",
+"by": "late",
+"tags": [
+"face"
+],
+"ref": 5120,
+"ch": "malibu",
+"s": 1,
+"line": "Mister Treehorn says you had to ",
+"skip": 1
+},
+{
+"name": "eulogy",
+"by": "late",
+"tags": [
+"face"
+],
+"ref": 6450,
+"ch": "abides",
+"s": 1,
+"line": "Therefore, Theodore Donald Karab",
+"skip": 1
+},
+{
+"name": "nihilists",
+"by": "lanes",
+"tags": [
+"fx",
+"night"
+],
+"ref": 6121,
+"ch": "nihilists",
+"s": 1,
+"line": "We do not care. We want the mone",
+"skip": 1
+},
+{
+"name": "van",
+"by": "late",
+"tags": [
+"face",
+"night"
+],
+"ref": 5785,
+"ch": "showdown",
+"s": 3,
+"line": "Give it a rest. You weren't even",
+"skip": 0.8
+},
+{
+"name": "doctor",
+"by": "late",
+"tags": [
+"face",
+"set"
+],
+"ref": 3895,
+"ch": "autobahn",
+"s": 1,
+"line": "Uh, no, see, she clocked me righ",
+"skip": 0.8
+}
+]

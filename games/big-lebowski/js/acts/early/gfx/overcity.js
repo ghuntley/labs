@@ -96,6 +96,7 @@ export default function (S, g) {
   let mat, smat, smat2, city, motes, t = 0;
   const F = () => g.vars.fly || { d: 0, alt: 110, glow: 1 };
   const SEG = 800;
+  const flow = { at: [0, 0, 0], within: [-1600, -1e4, -2000, 1600, 1e4, 1200], still: [0, 0, 0, 0, 0, 0] };
 
   return {
     async load() {
@@ -135,6 +136,8 @@ export default function (S, g) {
       }
       const proto = new THREE.Group(); const nm = N.mesh(mat); nm.frustumCulled = false; proto.add(nm, N.sparks(smat2));
       for (let i = 0; i < 3; i++) near.add(i ? proto.clone() : proto);
+      for (const o of [city, near]) o.traverse(c => { c.userData.velocity = false; if (c.isPoints) c.userData.reactive = false; });
+      V.flow = flow;
 
       // motes of air rushing past
       const n = low ? 120 : 300, mp = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) mp[i] = R();
@@ -148,7 +151,7 @@ export default function (S, g) {
     },
     update(dt) {
       t += dt; const f = F(), d = f.d || 0, alt = f.alt ?? 110, glow = f.glow ?? 1;
-      root.position.y = -alt;
+      root.position.y = -alt; flow.at[1] = -alt; flow.at[2] = d; { const b = g.me, s = flow.still; s[0] = b.x - 25; s[1] = b.y - 15; s[2] = b.z - 60; s[3] = b.x + 25; s[4] = b.y + 25; s[5] = b.z + 25; }
       city.material.uniforms.uOff.value.set(180, -d); city.material.uniforms.uGlow.value = glow;
       smat.uniforms.uK.value = smat2.uniforms.uK.value = glow; mat.uniforms.uGlow.value = 1.2 * glow;
       near.children.forEach((o, i) => { o.position.z = ((d + i * SEG) % (SEG * 3)) - SEG * 2.4; });
@@ -157,6 +160,7 @@ export default function (S, g) {
     },
     after() { V.focus.set(g.me.x, g.me.y, g.me.z); city.position.set(V.cam.position.x, 0, V.cam.position.z); },
     dispose() {
+      if (V.flow === flow) V.flow = null;
       root.traverse(o => o.geometry?.dispose()); motes?.geometry.dispose(); motes?.material.dispose(); city?.material.dispose();
       mat?.dispose(); smat?.dispose(); smat2?.dispose(); root.removeFromParent();
     },

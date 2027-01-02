@@ -222,14 +222,18 @@ export function attach(g, prop, to, dx = 0, dy = 0, dz = 0, dry = 0) {
 }
 // Rolls someone in a wheelchair along a list of places.
 export function* roll(g, who, pts, speed = 1.4, face) {
-  const a = g.who(who);
+  const a = g.who(who), n = a.rolls = (a.rolls || 0) + 1, live = () => a.rolls === n; // a later roll, or bumping a.rolls, takes over
+  const turn = (sec, r0, r1) => g.over(sec, u => { if (live()) a.b.ry = lerp(r0, r1, u); });
   for (const q of [].concat(Array.isArray(pts) && typeof pts[0] !== 'number' ? pts : [pts])) {
+    if (!live()) return;
     const p = g.pos(q), d = dist2(a, p); if (d < 0.05) continue;
     const r0 = a.ry, r1 = r0 + wrap(toward(a, p) - r0);
-    yield g.over(Math.min(0.5, Math.abs(r1 - r0) * 0.3), u => { a.b.ry = lerp(r0, r1, u); });
-    yield a.move(p, { sec: d / speed, ease: 'inOut' });
+    yield turn(Math.min(0.5, Math.abs(r1 - r0) * 0.3), r0, r1);
+    if (!live()) return;
+    const b = a.b, x0 = b.x, y0 = b.y, z0 = b.z; a.walker = null; a.faceTo = undefined;
+    yield g.over(d / speed, u => { if (live()) { b.x = lerp(x0, p.x, u); b.y = lerp(y0, p.y, u); b.z = lerp(z0, p.z, u); } }, 'inOut');
   }
-  if (face !== undefined) { const r0 = a.ry, r1 = r0 + wrap((typeof face === 'number' ? face : toward(a, g.pos(face))) - r0); yield g.over(0.5, u => { a.b.ry = lerp(r0, r1, u); }); }
+  if (live() && face !== undefined) { const r0 = a.ry, r1 = r0 + wrap((typeof face === 'number' ? face : toward(a, g.pos(face))) - r0); yield turn(0.5, r0, r1); }
 }
 
 // A looping sound that survives the end of a game.
