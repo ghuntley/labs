@@ -4,9 +4,9 @@ import { BONE, PARENTS } from '../core/rig.js';
 import { clamp, damp, lerp, smooth, rng, hash } from '../core/util.js';
 import { T } from './tuning.js';
 import { EXPRESSIONS, ECHO, HOSTILE, FRIENDLY } from './expressions.js';
-import { CH, C, NCH, REGION, KEEP, KEEP_C, KEEP_R, IS_CORE, FOLD, CONTROLS, expand, mirrorName } from './channels.js';
-import { A, deriveVisemes, closureBetween, sampleCurves, makeFrame, toShapes, toVisemes, phoneAt, softLimit } from './speech.js';
-import { DELIVERY } from './track.js';
+import { CH, C, NCH, REGION, KEEP, KEEP_C, KEEP_R, IS_CORE, FOLD, GUARD, PARTS, CONTROLS, expand, mirrorName, calibration } from './channels.js';
+import { A, arcAt, deriveVisemes, closureBetween, sampleCurves, makeFrame, toShapes, toVisemes, phoneAt, softLimit } from './speech.js';
+import { DELIVERY, PHONE } from './track.js';
 import { fromText, fromAudio, liveInput, isBuffer } from './fallback.js';
 import { affect, moodFromText } from './mood.js';
 import { profileFor, reduce, applyProfile } from './profiles.js';
@@ -36,12 +36,12 @@ const REACT = {
   nod: { dur: 0.9, head: (u, o) => { o.pitch -= T.nodRad * Math.sin(u * Math.PI * 4 - 0.3) * env(u, 0.1, 0.6) * (u < 0.5 ? 1 : 0.6) + T.nodRad * 0.3 * env(u, 0.1, 0.5); } },
   shake: { dur: 1.0, head: (u, o) => { o.yaw += T.shakeRad * Math.sin(u * Math.PI * 5) * env(u, 0.12, 0.55); } },
   shrug: { dur: 1.1, w: { browInnerUp: 0.4, browOuterUp: 0.4, mouthFrown: 0.3, mouthShrugLower: 0.5, mouthPress: 0.3 }, head: (u, o) => { o.roll += 0.08 * env(u); }, gesture: 'shrug' },
-  laugh: { dur: 1.6, w: { mouthSmile: 0.8, cheekSquint: 0.7, eyeSquint: 0.45, mouthUpperUp: 0.3 }, f: (u, t, add) => add('jawOpen', 0.08 + 0.1 * Math.max(0, Math.sin(t * 30))), head: (u, o, t) => { o.pitch += 0.06 * env(u) + 0.015 * Math.sin(t * 30) * env(u); }, gesture: 'laugh' },
+  laugh: { dur: 1.6, w: { mouthSmile: 0.9, cheekSquint: 0.8, eyeSquint: 0.7, mouthUpperUp: 0.35, mouthLowerDown: 0.15 }, f: (u, t, add) => add('jawOpen', 0.08 + 0.1 * Math.max(0, Math.sin(t * 30))), head: (u, o, t) => { o.pitch += 0.06 * env(u) + 0.015 * Math.sin(t * 30) * env(u); }, gesture: 'laugh' },
   sigh: { dur: 1.8, w: { eyeBlink: 0.3, browInnerUp: 0.25 }, f: (u, t, add) => add('jawOpen', 0.1 * env(u, 0.35, 0.6)), head: (u, o) => { o.pitch += 0.04 * Math.sin(u * Math.PI * 2) * env(u, 0.1, 0.8); }, gesture: 'sigh' },
   gasp: { dur: 0.9, w: { jawOpen: 0.25, mouthFunnel: 0.3, eyeWide: 0.6, browInnerUp: 0.5, browOuterUp: 0.4 }, head: (u, o) => { o.pitch += 0.05 * env(u, 0.1, 0.4); } },
   wince: { dur: 0.8, w: { eyeSquint: 0.7, eyeBlink: 0.4, browDown: 0.5, noseSneer: 0.4, mouthStretch: 0.4, mouthUpperUp: 0.3 }, head: (u, o) => { o.pitch -= 0.06 * env(u, 0.1, 0.4); o.roll += 0.05 * env(u, 0.1, 0.4); } },
   startle: { dur: 0.9, w: { eyeWide: 0.8, browInnerUp: 0.6, browOuterUp: 0.7, jawOpen: 0.15 }, head: (u, o) => { o.pitch += 0.08 * env(u, 0.08, 0.3); }, gesture: 'startle' },
-  smile: { dur: 1.6, w: { mouthSmile: 0.5, cheekSquint: 0.35, eyeSquint: 0.15 } },
+  smile: { dur: 1.6, w: { mouthSmile: 0.45, cheekSquint: 0.4, eyeSquint: 0.3 } },
   frown: { dur: 1.4, w: { browDown: 0.5, mouthFrown: 0.35, eyeSquint: 0.2 } },
   browRaise: { dur: 0.7, w: { browInnerUp: 0.4, browOuterUp: 0.55, eyeWide: 0.15 } },
   squint: { dur: 1.4, w: { eyeSquint: 0.5, browDown: 0.3 } },
@@ -61,7 +61,10 @@ for (const r of Object.values(REACT)) r.list = Object.entries(expand(r.w || {}))
 export const REACTIONS = Object.keys(REACT);
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _hq = new THREE.Quaternion();
-const LIDS = ['L', 'R'].map(s => [C['browDown' + s], C['eyeSquint' + s], C['eyeWide' + s]]);
+const scale = (v, d) => v === undefined || v === null ? d : v === true ? 1 : v === false ? 0 : Math.max(0, +v || 0);
+const QUICK = new Set(['startle', 'recoil']);
+const hasLaugh = tr => { let d = 0; for (let i = 0; i < tr.n; i++) if (tr.cls[i] === PHONE.laugh) d += tr.t1[i] - tr.t0[i]; return d > 0.4; };
+const LIDS = ['L', 'R'].map(s => [C['browDown' + s], C['eyeSquint' + s], C['eyeWide' + s], C['eyeBlink' + s], C['cheekSquint' + s]]);
 const CHAIN = []; for (let i = BONE.head; i >= 0; i = PARENTS[i]) CHAIN.unshift(i);
 
 export class Performer {
@@ -79,14 +82,14 @@ export class Performer {
     this.r = rng(this.seed); this.n1 = noise(this.seed + 11); this.n2 = noise(this.seed + 23); this.n3 = noise(this.seed + 37);
     this.mirror = o.mirror ?? this.r() < 0.5;
     this.side = this.r() < 0.5 ? 1 : -1;
-    this.gain = o.gain ?? 1; this.mouthGain = o.mouth ?? 1; this.life = o.life ?? 1; this.blinkRate = o.blink ?? 1;
+    this.gain = o.gain ?? 1; this.mouthGain = o.mouth ?? 1; this.life = o.life ?? 1; this.blinkRate = scale(o.blink, 1); this.headGain = o.headGain ?? 1;
     this.profile = profileFor(o.profile || meta.profile || (meta.kind === 'jaw' ? 'jaw' : null), this.beast);
     const chans = meta.channels ? new Set(meta.channels) : f.shapes?.size ? f.shapes : null;
     this.has = chans;
     let mode = o.speech || 'auto'; if (mode === 'auto') mode = meta.speech || (chans && chans.has('aa') && !chans.has('mouthFunnel') && !chans.has('mouthPucker') ? 'visemes' : 'shapes');
     this.visemes = mode === 'visemes';
     this.ownLids = (o.lids || meta.lids || 'face') !== 'cast';
-    const cal = { ...meta.calibrate, ...o.calibrate }; this.cal = Object.keys(cal).length ? Float32Array.from(CH, n => cal[n] ?? 1) : null;
+    this.cal = calibration(meta, o.calibrate); this.calMax = meta.lids === 'cast' || meta.calRev !== undefined ? 1.2 : 1;
     // per-person asymmetry
     this.jit = Float32Array.from({ length: NCH }, () => 1 + (this.r() * 2 - 1) * T.asymJitter);
     this.tempo = 0.9 + 0.2 * this.r();
@@ -100,19 +103,38 @@ export class Performer {
     this.sac = { x: 0, y: 0, next: 0.3 + this.r() }; this.eye = { x: 0, y: 0, fx: 0, fy: 0, tx: 0, ty: 0, t: 1, d: 0.05 };
     this.away = { x: 0, y: 0, left: 0, on: false }; this.wander = { x: 0, y: 0, next: 1 + this.r() * 2 };
     this.hy = sp(); this.hp = sp(); this.my = sp(); this.mp = sp(); this.mr = sp(); this.hold = { y: 0, p: 0, wait: 0 };
-    this.breath = this.r(); this.energy = 0; this.beatV = 0; this.beatId = 0; this.gid = 0; this.gLeft = 0; this.talkK = 0;
+    this.breath = this.r(); this.energy = T.energyRest; this.gAt = -99; this.beatV = 0; this.beatId = 0; this.gid = 0; this.gLeft = 0; this.talkK = 0;
     this.target = null; this.lookW = 1; this.lookV = new THREE.Vector3(); this.ownsLook = false;
     this.saved = null; this.fixed = null;
     this.out = { open: 0, wide: 0, round: 0, close: 0, smile: 0, frown: 0, snarl: 0, browUp: 0, browDown: 0, worry: 0, blink: 0, squint: 0, wideEyes: 0, energy: 0, pulse: 0, ears: 0, head: { yaw: 0, pitch: 0, roll: 0 } };
     this.state = { line: null, t: 0, dur: 0, speaking: false, listening: false, source: null, silent: false, mood: 'neutral', expr: 'neutral', k: 0, open: 0, energy: 0, phone: 'sil' };
-    Object.assign(f.intent, { mood: 'neutral', moodK: 0, expr: 'neutral', energy: 0, arousal: 0.4, valence: 0, speaking: false, listening: false, thinking: false, beat: 0, beatId: 0, gesture: null, delivery: '',
+    Object.assign(f.intent, { mood: 'neutral', moodK: 0, expr: 'neutral', energy: 0, arousal: 0.4, valence: 0, speaking: false, listening: false, thinking: false, silent: false, beat: 0, beatId: 0, gesture: null, delivery: '',
       breath: { phase: 0, depth: 1, rate: 1 }, head: { yaw: 0, pitch: 0, roll: 0 }, headDriven: false });
     this.enter(this.mood.expr, this.mood.k, true);
-    if (typeof f.on === 'function' && f.stages) { this.off = f.on('face', dt => this.update(dt)); this.hooked = true; }
+    f.intent.energy = this.energy;
+    if (typeof f.on === 'function' && f.stages) {
+      const a = f.on('anim', () => this.publish(), -50), b = f.on('face', dt => this.update(dt));
+      this.off = () => { a(); b(); }; this.hooked = true;
+    }
     if (this.beast) this.beast.performer = this; else f.performer = this;
   }
 
   resolve(m) { return this.svc.resolveMood(m); }
+  // Changes performer settings while running: { blink, gain, mouth, life, headGain, rest, restK, stance, head }.
+  set(o = {}) {
+    if (o.blink !== undefined) { this.blinkRate = scale(o.blink, 1); if (!this.blinkRate) this.blinkT = -1; }
+    if (o.gain !== undefined) this.gain = o.gain;
+    if (o.mouth !== undefined) this.mouthGain = o.mouth;
+    if (o.life !== undefined) this.life = o.life;
+    if (o.headGain !== undefined) this.headGain = o.headGain;
+    for (const k of ['stance', 'head', 'gestures']) if (o[k] !== undefined) this.o = { ...this.o, [k]: o[k] };
+    if (o.rest !== undefined || o.restK !== undefined) {
+      if (o.rest !== undefined) { this.rest = this.resolve(o.rest || 'neutral'); this.restK = o.restK ?? (o.rest ? 0.5 : 0); } else this.restK = o.restK;
+      if (this.mood.src === 'rest') this.feel(this.rest.expr, this.restK, Infinity, 'rest', { fade: o.fade, snap: o.snap });
+    }
+    return this;
+  }
+  setBlink(rate) { return this.set({ blink: rate }); }
   get E() { return EXPRESSIONS[this.mood.expr] || EXPRESSIONS.neutral; }
 
   // ------------------------------------------------------------ lines
@@ -132,7 +154,8 @@ export class Performer {
     L.expr = forced?.known ? forced.expr : EXPRESSIONS[tr.expr] ? tr.expr : 'neutral';
     L.k = o.k ?? (forced?.known ? (tr.k && source === 'track' ? tr.k : forced.k) : tr.k);
     // silent lines (thoughts, telepathy) carry feeling and attention but no mouth or body motion
-    L.silent = !!(o.silent ?? o.mute ?? tr.silent);
+    L.silent = !!(o.silent ?? o.mute ?? (o.mouth === 0 ? true : tr.silent));
+    L.mouth = o.mouth ?? tr.mouth ?? 1; L.blink = scale(o.blink ?? tr.blink, 1);
     L.loop = source === 'auto' && !o.duration && !o.dur;
     L.cv = live ? null : this.svc.curves(tr, this.visemes);
     return L;
@@ -147,9 +170,14 @@ export class Performer {
     this.seekEvents(L);
     // speakers often glance away as they begin
     const g = EXPRESSIONS[L.expr].gaze;
-    if (L.t < 0.3 && L.tr.dur > 1.5 && this.r() < (g.avert ?? 0.3) * 1.3) this.avert(0.5 + this.r() * 0.7);
+    if (L.t < 0.3 && L.tr.dur > 1.5 && this.r() < (g.avert ?? 0.3) * 1.6) this.avert(0.6 + this.r() * 0.8);
     const gest = o.gesture || EXPRESSIONS[L.expr].gesture;
-    if (L.silent) { if (o.gesture) this.gesture(o.gesture, L.k || 0.6); } else if (L.tr.flags & DELIVERY.laugh) this.gesture('laugh', 0.6); else if (L.tr.flags & DELIVERY.cry) this.gesture('cry', 0.6); else if (gest && L.k > 0.6 && this.r() < 0.5) this.gesture(gest, L.k);
+    if (o.gesture) this.gesture(o.gesture, L.k || 0.6);
+    else if (!L.silent && o.gesture !== false && o.gesture !== null && this.o.gestures !== false && this.time - this.gAt > T.gestureGapSec && L.t < 1) {
+      if (L.tr.flags & DELIVERY.laugh) { if (hasLaugh(L.tr)) this.gesture('laugh', 0.6); }
+      else if (L.tr.flags & DELIVERY.cry) { if (this.r() < 0.5) this.gesture('cry', 0.5); }
+      else if (gest && L.k > 0.7 && this.r() < (QUICK.has(gest) ? 0.5 : 0.25)) this.gesture(gest, L.k * 0.8);
+    }
     this.emit('start', { id, source: L.source, expr: L.expr, k: L.k });
     return this;
   }
@@ -261,16 +289,19 @@ export class Performer {
   }
   think(sec = 1.5) { this.avert(sec, 0.28, 0.16); this.thinking = sec; return this; }
   // A blink prompted by an event, unless one just happened.
-  prompt(k = 1) { if (this.blinkRate > 0 && this.time - (this.lastBlink ?? -9) > T.blinkRestSec) this.blink(k); }
+  prompt(k = 1) { if (this.blinkRate > 0 && (this.line?.blink ?? 1) > 0 && this.time - (this.lastBlink ?? -9) > T.blinkRestSec && this.blinkT < 0) { this.nextBlink = Math.min(this.nextBlink, T.blinkLeadSec * 0.5); this.promptK = k; } }
   blink(k = 1) { if (this.blinkT < 0) { this.lastBlink = this.time; this.blinkT = 0; this.blinkK = k; this.blinkSlow = (this.E.slow || 1) * (0.9 + 0.2 * this.r()); } return this; }
   react(name, k = 1) {
     const R = REACT[name]; if (!R) { this.gesture(name, k); return this; }
     if (name === 'glance') { this.avert(0.5 + 0.4 * this.r()); return this; }
     this.reacts = this.reacts.filter(r => r.name !== name); this.reacts.push({ name, R, k, t: 0, s: this.r() < 0.5 ? 1 : -1 });
-    if (R.gesture) this.gesture(R.gesture, k); else if ((name === 'nod' || name === 'shake') && !this.drivesHead()) this.gesture(name, k);
+    const x = this.reacts[this.reacts.length - 1];
+    if (R.gesture) { this.gesture(R.gesture, k); x.body = this.bodyActs(); } else if ((name === 'nod' || name === 'shake') && !this.drivesHead()) this.gesture(name, k);
     return this;
   }
-  gesture(name, k = 1, extra) { this.figure.intent.gesture = { name, id: ++this.gid, k: clamp(k), ...extra }; this.gLeft = T.gestureHoldSec; this.emit('gesture', this.figure.intent.gesture); }
+  // True when an animator will play the gestures sent to it.
+  bodyActs() { const a = this.figure.anim; return !!a && a.perf !== null && this.headMode() !== 'full'; }
+  gesture(name, k = 1, extra) { this.gAt = this.time; this.figure.intent.gesture = { name, id: ++this.gid, k: clamp(k), ...extra }; this.gLeft = T.gestureHoldSec; this.emit('gesture', this.figure.intent.gesture); }
   layer(name, w, fade = 0.25) {
     let l = this.over.get(name);
     if (!w) { if (l) { l.target = 0; l.fade = fade; } return this; }
@@ -282,17 +313,45 @@ export class Performer {
   on(ev, fn) { (this.handlers[ev] ||= []).push(fn); return () => { this.handlers[ev] = this.handlers[ev].filter(f => f !== fn); }; }
   emit(ev, d) { const h = this.handlers[ev]; if (h) for (const f of h) f(d, this); const a = this.handlers['*']; if (a) for (const f of a) f({ type: ev, ...d }, this); }
   // After a cut: the next update, even with dt 0, lands fully in the current expression and look direction.
-  reset() { this.enter(this.mood.expr, this.mood.k, true); this.snapLook = true; this.reacts.length = 0; this.away.left = 0; this.away.on = false; this.tailK = 0; this.fr.fill(0); this.blinkT = -1; this.sway = this.swayR = 0; this.thinkK = 0; this.thinking = 0; this.driveK = 1; for (const l of this.over.values()) l.v = l.target; return this; }
+  reset() { this.enter(this.mood.expr, this.mood.k, true); this.snapLook = true; this.reacts.length = 0; this.away.left = 0; this.away.on = false; this.tailK = 0; this.fr.fill(0); this.blinkT = -1; this.sway = this.swayR = this.swayP = this.lift = this.carry = 0; this.thinkK = 0; this.thinking = 0; this.driveK = 1; for (const l of this.over.values()) l.v = l.target; return this; }
 
   headMode() {
     const m = this.o.head || 'auto';
     if (!this.rigged || m === 'off' || !this.svc.tier.head) return 'off';
     if (m !== 'auto') return m;
-    return this.figure.anim || this.figure.stages?.anim?.length ? 'additive' : 'full';
+    return this.figure.anim || this.figure.stages?.anim?.length > (this.hooked ? 1 : 0) ? 'additive' : 'full';
   }
   drivesHead() { return this.headMode() !== 'off'; }
 
   // ------------------------------------------------------------ frame
+  // Runs ahead of the animator, so that it sees this frame's look target and intent, also on the first frame after a cut.
+  // Hosts sometimes replace these objects wholesale.
+  rebind() {
+    const f = this.figure; f.face ||= {}; f.gaze ||= { yaw: 0, pitch: 0 }; f.intent ||= {};
+    f.intent.breath ||= { phase: 0, depth: 1, rate: 1 }; f.intent.head ||= { yaw: 0, pitch: 0, roll: 0 };
+  }
+  publish() {
+    const f = this.figure; this.rebind();
+    if (f.cut !== this.cut) { if (this.cut !== undefined) this.reset(); this.cut = f.cut; }
+    if (!f.anim) return;
+    const I = f.intent, L = this.line, E = this.E, talk = !!L && !L.silent;
+    I.mood = E.mood; I.moodK = this.mood.k; I.expr = this.mood.expr; I.speaking = talk; I.silent = I.thinking = !!L && L.silent;
+    I.listening = this.listening(); I.delivery = talk ? (L.dl ??= deliveryOf(L.tr.flags)[0] || '') : '';
+    I.headDriven = this.headMode() !== 'off';
+    if (this.snapLook) I.energy = this.energy = this.energyGoal(0.5);
+    const tgt = this.lookTarget(), tp = this.tp || (this.tp = new THREE.Vector3());
+    if (this.o.driveLook === false) return;
+    if (tgt && this.targetPos(tgt, tp)) { this.lookV.copy(tp); f.look = this.lookV; this.ownsLook = true; }
+    else if (this.ownsLook) { f.look = null; this.ownsLook = false; }
+  }
+  lookTarget() { const L = this.line, H = this.heard; return (L && L.o.to) || (H && !L && (H.o.from || (H.other?.line ? H.other : null))) || this.target; }
+  listening() { const H = this.heard; return !!H && !this.line && (!H.other || !!H.other.line); }
+  // Body energy for anim: near T.energyRest when calm, following the mood and, more gently, the voice.
+  energyGoal(loud) {
+    const L = this.line, [pa] = affect(this.mood.expr), base = lerp(T.energyRest, pa, this.mood.k);
+    if (L && !L.silent) return clamp(0.5 * base + 0.5 * L.tr.arousal + 0.12 * (loud - 0.4));
+    return clamp(this.E.still ? 0 : base * 0.9);
+  }
   update(dt) {
     if (this.figure.disposed) return this.dispose();
     if (!this.hooked) this.manual = true;
@@ -310,9 +369,10 @@ export class Performer {
 
   step(dt) {
     const f = this.figure, r = this.r, tier = this.svc.tier; this.time += dt;
+    if (!f.intent?.head || !f.face || !f.gaze) this.rebind();
     let L = this.line;
     // ---- speech clock and events
-    let beat = 0, beatHead = 0, beatSide = 0, quest = 0, sway = 0, swayR = 0;
+    let beat = 0, beatHead = 0, beatSide = 0, quest = 0, sway = 0, swayR = 0, swayP = 0, lift = 0, carry = 0;
     if (L) {
       L.fresh = false;
       if (L.loop && L.t >= L.tr.dur) { L.t %= L.tr.dur; L.ei = 0; L.prev = undefined; }
@@ -322,7 +382,7 @@ export class Performer {
         switch (e.kind) {
           case 'beat': if (L.silent) break; this.beatId++; this.beatV = Math.max(this.beatV, e.v); this.emit('beat', e);
             if (e.v > 0.8 && r() < 0.06) this.prompt(0.9); break;
-          case 'phrase': this.emit('phrase', e); if (t > 0.5 && !this.away.on && r() < (this.E.gaze.avert ?? 0.3) * 0.8) this.avert(lerp(T.avertMinSec, T.avertMaxSec, r())); break;
+          case 'phrase': this.emit('phrase', e); if (t > 0.5 && !this.away.on && r() < (this.E.gaze.avert ?? 0.3) * 1.2) this.avert(lerp(T.avertMinSec, T.avertMaxSec, r())); break;
           case 'end': if (e.v > 0.7) { this.away.left = Math.min(this.away.left, 0); if (r() < 0.35 * this.blinkRate && this.time - (this.lastBlink ?? -9) > T.blinkRestSec) this.nextBlink = Math.min(this.nextBlink, 0.05); } break;
           case 'think': if (r() < 0.7) this.think(0.5 + e.v * 0.8); break;
           case 'nod': case 'shake': if (!L.silent && r() < 0.75) this.react(e.kind, e.v * 0.8); break;
@@ -333,25 +393,30 @@ export class Performer {
         }
       }
       // look-ahead envelopes, evaluated from time so they survive seeking
-      for (let i = Math.max(0, L.ei - 8); i < ev.length && ev[i].t < t + 0.6; i++) {
+      for (let i = Math.max(0, L.ei - 14); i < ev.length && ev[i].t < t + 0.6; i++) {
         const e = ev[i], d = t - e.t;
-        if (e.kind === 'beat') { const p = pulse(d, 0.16, 0.4) * e.v; if (p > beat) beat = p; const h = pulse(d - 0.06, T.beatRiseSec, T.beatFallSec) * e.v; beatHead += h; beatSide += h * (((i * 7919 + this.seed) % 5) - 2) / 2; }
-        else if (e.kind === 'phrase' && d > -0.2) { const h = ((i + 1) * 2654435761 + this.seed * 40503) >>> 0; sway = ((h >>> 8) % 200 - 100) / 100; swayR = ((h >>> 16) % 200 - 100) / 100; }
-        else if (e.kind === 'phrase' && d > -0.2) { const h = Math.imul((i + 1) ^ this.seed, 2654435761) >>> 0; sway = ((h >>> 8) % 200 - 100) / 100; swayR = ((h >>> 20) % 200 - 100) / 100; }
+        if (e.kind === 'beat') { const p = pulse(d + T.accentLeadSec, 0.22, 0.5) * e.v; if (p > beat) beat = p; const h = pulse(d - 0.06, T.beatRiseSec, T.beatFallSec) * e.v; beatHead += h; beatSide += h * (((i * 7919 + this.seed) % 5) - 2) / 2; }
+        else if (e.kind === 'phrase' && d > -0.3) {
+          const h = Math.imul((i + 1) ^ this.seed, 2654435761) >>> 0, h2 = Math.imul(h ^ 0x9e3779b9, 2246822519) >>> 0, u = (h2 & 255) / 255, len = e.v * 4;
+          if (d > -0.2) { sway = ((h >>> 8) % 200 - 100) / 100; swayR = ((h >>> 20) % 200 - 100) / 100; swayP = (((h2 >>> 8) & 255) / 255) * 2 - 1; }
+          // some phrases open with raised brows that hold for a moment
+          if (u < 0.6 && len > 0.6) lift = Math.max(lift, (0.5 + u * 0.8) * smooth(-0.15, 0.2, d) * (1 - smooth(Math.min(len, 0.5 + u * 1.5), Math.min(len, 0.5 + u * 1.5) + 0.6, d)));
+          carry += pulse(d - 0.1, 0.3, 0.7) * ((h2 >>> 20) & 1 ? 1 : -0.7) * Math.min(1, 0.4 + len / 2);
+        }
         else if (e.kind === 'question') quest = Math.max(quest, pulse(d - 0.35, 0.4, 0.7) * (0.5 + 0.5 * e.v));
-        else if (e.kind === 'end' && e.v > 0.7 && d > -0.5 && this.away.on) this.away.left = 0;   // eyes return before yielding the floor
+        else if (e.kind === 'end' && e.v > 0.7 && d > -0.5 && d < 0 && this.away.on) this.away.left = 0;   // eyes return before yielding the floor
       }
       if (L.live) { this.fr.set(L.live.update(dt)); if (this.visemes) deriveVisemes(this.fr); if (L.live.beat && !L.silent) { this.beatId++; this.beatV = L.live.beat; } beat = beatHead = this.beatV; }
       else {
         const lead = T.lipLeadSec + (this.svc.lead || 0);
         let at = t + lead;
         // at low frame rates, do not step over a closure
-        if (dt > 0.025 && L.prev !== undefined && t > L.prev && t - L.prev < 0.2) { const c = closureBetween(L.cv, L.prev + lead, at); if (c !== null) at = c; }
+        if (dt > 0.02 && L.prev !== undefined && t > L.prev && t - L.prev < 0.2) { const c = closureBetween(L.cv, L.prev + lead, at); if (c !== null) at = c; }
         sampleCurves(L.cv, at, this.fr);
         L.prev = t;
       }
       this.pulse = this.fr[A.loud] * (1 - 0.6 * this.fr[A.close]);
-      if (L.silent) { this.fr.fill(0); beat *= 0.5; beatHead = beatSide = sway = swayR = 0; quest *= 0.6; }
+      if (L.silent) { this.fr.fill(0); beat *= 0.5; lift *= 0.4; beatHead = beatSide = sway = swayR = swayP = carry = 0; quest *= 0.6; }
       if (t >= L.tr.dur + (L.ext ? 0.25 : 0)) { this.finish(false); L = null; }
     }
     if (!L) {
@@ -378,7 +443,7 @@ export class Performer {
           const warm = H.stance === 'friendly' || H.stance === 'mirror' ? 1.8 : H.stance === 'hostile' ? 0.2 : 1;
           if (e.kind === 'end' && H.t - H.lastNod > 2.2 && r() < 0.4 * warm) { H.lastNod = H.t; this.react('nod', 0.45 + 0.3 * r()); }
           else if (e.kind === 'beat' && e.v > 0.75 && r() < 0.25 * warm) this.react('browRaise', 0.5);
-        else if (e.kind === 'question') this.react(r() < 0.5 ? 'tilt' : 'browRaise', 0.6);
+          else if (e.kind === 'question') this.react(r() < 0.5 ? 'tilt' : 'browRaise', 0.6);
           else if (e.kind === 'mood') { const x = this.echo(e.expr, H.stance); if (x) this.feel(x, H.k * T.listenerGain, Infinity, 'heard'); }
         }
         if (H.tr.flags & DELIVERY.laugh && !H.laughed && H.age > 1 && H.stance !== 'hostile' && H.stance !== 'none') { H.laughed = true; if (r() < 0.6) this.react('smile', 0.8); }
@@ -392,11 +457,15 @@ export class Performer {
 
     // ---- expression layers
     const ex = this.ex; ex.fill(0); const ctl = { pupil: 0, tears: 0, flush: 0, pallor: 0 };
+    let blend = 0, most = 0;
     let jawK = 0, lipK = 0, beatK = 0, browK = 0, tremor = 0;
-    const drive = L ? 1 + 0.2 * fr[A.loud] : 1;
-    this.driveK = damp(this.driveK ?? 1, drive, 4, dt);
+    // feeling builds, peaks and releases over a line
+    const drive = L && L.cv ? arcAt(L.cv, L.t, E.on <= 0.2) : L ? 0.95 + 0.2 * fr[A.loud] : 1;
+    this.driveK = this.snapLook || this.driveK === undefined ? drive : damp(this.driveK, drive, L ? 12 : 3, dt);
+    this.moodArc = this.driveK;
+    const on = L && L.cv ? Math.min(1, T.arcDepth) : 0; this.arcOn = this.snapLook || this.arcOn === undefined ? on : damp(this.arcOn, on, L ? 8 : 3, dt);
     for (const [n, s] of this.stack) {
-      s.age += dt; const X = s.E, settle = lerp(1, X.settle ?? 1, smooth(0.6, 0.6 + T.settleSec, s.age));
+      s.age += dt; const X = s.E, settle = L ? 1 : lerp(1, X.settle ?? 1, smooth(0.6, 0.6 + T.settleSec, s.age));
       const goal = s.target * settle;
       for (let g = 0; g < 3; g++) {
         const up = goal > s.lv[g], time = (s.fade ?? (up ? X.on : X.off)) * (up ? 1 + g * 0.25 : 1);
@@ -405,54 +474,91 @@ export class Performer {
       }
       const lv = s.lv[0];
       if (s.target === 0 && lv < 0.004 && s.lv[2] < 0.004) { this.stack.delete(n); continue; }
-      const k = X.still ? 1 : T.exprGain * this.gain * this.driveK, L3 = this.l3 || (this.l3 = [0, 0, 0]);
-      for (let g = 0; g < 3; g++) L3[g] = (X.still ? s.lv[g] : Math.pow(s.lv[g], T.exprCurve)) * k;
+      const L3 = this.l3 || (this.l3 = [0, 0, 0]);
+      // the mouth carries more of the swing than the brows, which hold the feeling between phrases
+      for (let g = 0; g < 3; g++) {
+        if (X.still) { L3[g] = s.lv[g]; continue; }
+        // strong feelings keep headroom, so that the swing within a line still shows
+        const base = Math.pow(s.lv[g], T.exprCurve), arc = g === 0 ? 1 + (this.driveK - 1) * 0.8 : this.driveK;
+        L3[g] = (base - T.arcRoom * smooth(0.5, 1, base) * this.arcOn) * T.exprGain * this.gain * arc;
+      }
+      blend += L3[0];
+      if (s.target > 0) { const gb = Math.pow(goal, T.exprCurve); s.top = Math.max(L3[0], X.still ? goal : (gb - T.arcRoom * smooth(0.5, 1, gb) * this.arcOn) * T.exprGain * this.gain * (1 + (this.driveK - 1) * 0.8)); }
+      most = Math.max(most, s.top ?? L3[0]);
       for (let i = 0; i < s.list.length; i++) { const c = s.list[i][0]; ex[c] += s.list[i][1] * L3[REGION[c]]; }
       for (const c in s.ctl) ctl[c] += s.ctl[c] * lv;
       const tk = X.talk || {}; jawK += ((tk.jaw ?? 1) - 1) * lv; lipK += ((tk.lips ?? 1) - 1) * lv; beatK += ((tk.beat ?? 1) - 1) * lv; browK += ((tk.brow ?? 1) - 1) * lv; tremor += (X.tremor || 0) * lv;
     }
-    jawK = (1 + jawK) * this.mouthGain; lipK = (1 + lipK) * this.mouthGain * T.lipGain; beatK = Math.max(0, 1 + beatK); browK = 1 + browK;
+    // two expressions crossing over do not add up to more than the stronger
+    if (blend > most * 1.05 && most > 0) { const q = most * 1.05 / blend; for (let i = 0; i < NCH; i++) ex[i] *= q; }
+    const mg = this.mouthGain * (L ? L.mouth : 1); jawK = (1 + jawK) * mg; lipK = (1 + lipK) * mg * T.lipGain; beatK = Math.max(0, 1 + beatK); browK = 1 + browK;
 
     const w = this.w, add = (n, v) => { w[C[n]] += v; }, both = (n, v) => { w[C[n + 'L']] += v; w[C[n + 'R']] += v; };
 
     // ---- speech over expression
-    const close = fr[A.close], round = clamp(fr[A.round] + fr[A.bite] * 0.5);
-    // a smiling mouth rounds less
-    const smiling = clamp((ex[C.mouthSmileL] + ex[C.mouthSmileR]) * 0.8);
-    for (let i = 0; i < NCH; i++) { let v = ex[i]; if (v !== 0 && act > 0) v *= lerp(1, KEEP[i], act) * lerp(1, KEEP_R[i], round) * lerp(1, KEEP_C[i], close); w[i] = v; }
+    const close = fr[A.close], rnd = smooth(0.25, 0.75, fr[A.round]), round = Math.max(rnd, fr[A.bite] * 0.6);
+    const smiling = clamp((ex[C.mouthSmileL] + ex[C.mouthSmileR]) * 0.8), gape = smooth(0.08, 0.32, fr[A.jaw]);
+    for (let i = 0; i < NCH; i++) {
+      let v = ex[i];
+      if (v !== 0 && (act > 0 || close > 0)) v *= lerp(1, KEEP[i] * (PARTS[i] ? 0.45 + 0.9 * gape : 1), act) * lerp(1, KEEP_R[i], round) * lerp(1, KEEP_C[i], close);
+      w[i] = v;
+    }
     const exJaw = w[C.jawOpen]; w[C.jawOpen] = 0;
-    let open = 0;
+    let open = 0, tight = 0;
     if (act > 0.001 || close > 0) {
       const tmp = this.tmp; for (const k in tmp) tmp[k] = 0;
-      open = this.visemes ? toVisemes(fr, tmp, jawK) : toShapes(fr, tmp, jawK * (1 - 0.15 * smiling), lipK, 1 - 0.7 * smiling, 1 - 0.6 * clamp(ex[C.mouthFrownL] * 2 + ex[C.browDownL]));
+      open = this.visemes ? toVisemes(fr, tmp, jawK) : toShapes(fr, tmp, jawK * (1 + 0.1 * smiling), lipK, 1 - 0.2 * smiling, 1 - 0.6 * clamp(ex[C.mouthFrownL] * 2 + ex[C.browDownL]));
+      tight = tmp.lipTighten || 0; tmp.lipTighten = 0;
       for (const k in tmp) if (tmp[k]) w[C[k]] += tmp[k];
-      if (fr[A.laugh] > 0 || (L && L.tr.flags & DELIVERY.laugh)) { const g = Math.max(fr[A.laugh], L && L.tr.flags & DELIVERY.laugh ? 0.5 * act : 0); both('mouthSmile', 0.35 * g); both('cheekSquint', 0.35 * g); both('eyeSquint', 0.2 * g); }
+      if (fr[A.laugh] > 0 || (L && L.tr.flags & DELIVERY.laugh)) { const g = Math.max(fr[A.laugh], L && L.tr.flags & DELIVERY.laugh ? 0.5 * act : 0); both('mouthSmile', 0.3 * g * (1 - 0.6 * round)); both('cheekSquint', 0.35 * g); both('eyeSquint', 0.35 * g); }
       if (L && L.tr.flags & DELIVERY.shout) { add('neckTension', 0.6 * fr[A.loud]); add('nostrilDilate', 0.3 * act); }
       if (L && L.tr.flags & DELIVERY.strained) { add('neckTension', 0.5 * act); both('mouthStretch', 0.2 * act); }
     }
     // expression opening yields to speech and never breaks a closure
-    const ej = exJaw * (1 - 0.6 * act) * (1 - close);
+    const ej = exJaw * (1 - 0.75 * act) * (1 - close) * (1 - 0.5 * fr[A.bite]);
     w[C.jawOpen] = this.visemes ? ej : Math.max(w[C.jawOpen], ej) + 0.3 * Math.min(w[C.jawOpen], ej) * (1 - close);
     if (!this.visemes && w[C.jawOpen] > T.jawKnee && act > 0) w[C.jawOpen] = softLimit(w[C.jawOpen], T.jawKnee + 0.1, 0.85);
     open = Math.max(open, ej);
 
     // ---- accents
     const micro = tier.micro * this.life * T.microGain * (still ? 0 : 1);
+    // speech recruits the rest of the face: cheeks lift as the lips spread, lids open with the jaw, brows ride the effort
+    const rec = T.recruitGain * (tier.full ? 1 : 0) * (still ? 0 : 1);
+    const effort = act > 0 ? clamp(fr[A.jaw] * 2.2 * (0.5 + fr[A.loud])) * (1 - close) : 0;
+    this.effort = this.snapLook ? effort : damp(this.effort || 0, effort, effort > (this.effort || 0) ? 14 : 7, dt);
+    if (rec > 0 && (act > 0 || this.effort > 0.01)) {
+      const ef = this.effort * rec, sp = clamp(fr[A.spread] * 1.6 + fr[A.upper] * 0.8) * (1 - close) * rec, asym = this.mirror ? -1 : 1;
+      const cheek = 0.16 * sp + 0.08 * ef + 0.12 * ef * smiling;
+      add('cheekSquintL', cheek * (1 + 0.15 * asym)); add('cheekSquintR', cheek * (1 - 0.15 * asym));
+      both('eyeSquint', (0.1 * sp + 0.08 * close * rec * act) * (1 - clamp(ex[C.eyeSquintL])));
+      both('eyeWide', 0.14 * ef * (1 - 0.6 * smiling) * (1 - clamp(ex[C.eyeBlinkL] * 4)));
+      if (browK >= 0) { const o = 0.14 * ef * browK * (1 - clamp(ex[C.browDownL] * 2.5)); add('browOuterUpL', o * (1 + 0.3 * asym)); add('browOuterUpR', o * (1 - 0.3 * asym)); add('browInnerUp', 0.06 * ef * browK); }
+      else both('browDown', -0.12 * ef * browK);
+      add('nostrilDilate', 0.15 * ef);
+      if (smiling > 0.1) both('mouthSmile', 0.12 * smiling * gape * (1 - round));
+    }
+    // accents push further in the direction the expression already leans: worried brows rise at the inner end only
+    const room = 1 - 0.75 * clamp(ex[C.browOuterUpL] + ex[C.browInnerUp] * 0.6), worry = clamp((ex[C.browInnerUp] - ex[C.browOuterUpL]) * 1.5) * clamp(ex[C.browDownL] * 3);
+    const outer = 1 - 0.8 * worry, lids = (1 - smiling) * (1 - worry) * (1 - clamp(ex[C.eyeBlinkL] * 4));
+    this.lift = this.snapLook ? lift : damp(this.lift || 0, still ? 0 : lift, 10, dt);
+    if (this.lift > 0.01) {
+      const q = this.lift * T.phraseBrow * this.gain * T.accentGain * room, s = this.mirror ? -1 : 1;
+      if (browK >= 0) { add('browInnerUp', 0.7 * q * browK * (1 - 0.6 * smiling)); add('browOuterUpL', q * browK * outer * (1 + 0.2 * s)); add('browOuterUpR', q * browK * outer * (1 - 0.2 * s)); both('eyeWide', 0.3 * q * browK * lids); }
+      else both('browDown', -0.4 * q * browK);
+    }
     if (beat > 0.001) {
-      // accents push further in the direction the expression already leans
-      const b = beat * this.gain * T.accentGain, room = 1 - 0.6 * clamp(ex[C.browOuterUpL] + ex[C.browInnerUp] * 0.6);
-      if (smiling > 0.1) { both('cheekSquint', 0.25 * b * smiling); both('eyeSquint', 0.2 * b * smiling); both('mouthSmile', 0.15 * b * smiling * (1 - round * 0.5)); }
-      if (browK >= 0) { const q = b * browK * room; add('browInnerUp', 0.2 * q * (1 - 0.7 * smiling)); add('browOuterUpL', 0.42 * q * (this.mirror ? 0.8 : 1)); add('browOuterUpR', 0.42 * q * (this.mirror ? 1 : 0.8)); both('eyeWide', 0.12 * q * (1 - smiling)); }
+      const b = beat * this.gain * T.accentGain;
+      if (smiling > 0.1) { both('cheekSquint', 0.2 * b * smiling); both('eyeSquint', 0.15 * b * smiling * (1 - clamp(ex[C.eyeSquintL]))); both('mouthSmile', 0.15 * b * smiling * (1 - round * 0.5)); }
+      if (browK >= 0) { const q = b * browK * room * (1 - 0.4 * this.lift); add('browInnerUp', 0.35 * q * (1 - 0.7 * smiling)); add('browOuterUpL', 0.55 * q * outer * (this.mirror ? 0.8 : 1)); add('browOuterUpR', 0.55 * q * outer * (this.mirror ? 1 : 0.8)); both('eyeWide', 0.2 * q * lids); }
       else { both('browDown', -0.3 * b * browK); both('noseSneer', -0.2 * b * browK * clamp(ex[C.noseSneerL] * 3)); both('eyeSquint', -0.12 * b * browK); }
     }
     for (const [d, q, o] of LIDS) {
-
-      if (w[d] > 0.6) w[d] = softLimit(w[d], 0.6, T.browMax);
+      if (w[d] > 0.6 && w[d] > ex[d]) { const k0 = Math.max(0.6, Math.min(ex[d], T.browMax - 0.02)); if (w[d] > k0) w[d] = softLimit(w[d], k0, T.browMax); }
       // lowered brows already narrow the eye; stacking a full squint and widening on top pinches the lid
       if (w[o] > 0.1 && w[q] > 0) w[q] *= 1 - 0.6 * clamp(w[o] * 1.5);
       if (w[d] > 0.5 && w[q] > 0) w[q] *= 1 - 0.35 * clamp((w[d] - 0.5) * 2);
     }
-    if (quest > 0) { add('browInnerUp', 0.25 * quest); both('browOuterUp', 0.3 * quest); both('eyeWide', 0.1 * quest); }
+    if (quest > 0) { const q = quest * (0.4 + 0.6 * room); add('browInnerUp', 0.25 * q); both('browOuterUp', 0.3 * q * outer); both('eyeWide', 0.1 * q * lids); }
     if (this.thinking > 0) { this.thinking -= dt; }
     this.thinkK = damp(this.thinkK || 0, this.thinking > 0 ? 1 : 0, 5, dt);
     if (this.thinkK > 0.01) { const s = this.mirror ? 'R' : 'L'; add('browDown' + s, 0.2 * this.thinkK); add('eyeSquint' + s, 0.15 * this.thinkK); if (act < 0.5) both('mouthPress', 0.25 * this.thinkK * (1 - act)); }
@@ -481,9 +587,9 @@ export class Performer {
       const x = this.reacts[i]; x.t += dt; const u = x.t / x.R.dur;
       if (u >= 1) { this.reacts.splice(i, 1); continue; }
       const e = env(u, x.R.dur < 1 ? 0.15 : 0.22, 0.55) * x.k;
-      for (const [c, v] of x.R.list) w[c] += v * e * (act > 0 ? lerp(1, KEEP[c], act) * lerp(1, KEEP_C[c], close) * (c === C.jawOpen ? 1 - act : 1) : 1);
+      for (const [c, v] of x.R.list) w[c] += v * e * (act > 0 ? lerp(1, KEEP[c], act) * lerp(1, KEEP_R[c], round) * lerp(1, KEEP_C[c], close) * (c === C.jawOpen ? 1 - act : 1) : 1);
       if (x.R.f) x.R.f(u, x.t, (n, v) => add(n, v * e * (1 - act)));
-      if (x.R.head) { const o = { yaw: 0, pitch: 0, roll: 0 }; x.R.head(u, o, x.t); hd.yaw += o.yaw * x.k; hd.pitch += o.pitch * x.k; hd.roll += o.roll * x.k * x.s; }
+      if (x.R.head && !x.body) { const o = { yaw: 0, pitch: 0, roll: 0 }; x.R.head(u, o, x.t); hd.yaw += o.yaw * x.k; hd.pitch += o.pitch * x.k; hd.roll += o.roll * x.k * x.s; }
       if (x.name === 'eyeroll') roll = u;
     }
     for (const [n, l] of this.over) {
@@ -493,31 +599,55 @@ export class Performer {
       if (l.habit && act < 1) { const k = l.v * l.k * (1 - act); l.habit(this.time * this.tempo, (c, v) => add(c, v * k), (c, v) => both(c, v * k)); }
     }
 
+    if (!tier.full && !this.profile.custom) for (let i = 0; i < FOLD.length; i++) { const [a, b, k] = FOLD[i]; w[b] += w[a] * k * (b === C.jawOpen ? 1 - close : 1); }
+    // ---- whatever was mixed in, closures seal and rounded sounds stay round
+    if ((close > 0 || rnd > 0) && mg > 0) {
+      for (let i = 0; i < GUARD.length; i++) {
+        const g = GUARD[i], c = g[0]; if (w[c] <= 0) continue;
+        let cap = 1; if (close > 0) cap = lerp(1, g[1], close); if (rnd > 0 && fr[A.bite] < 0.3) cap = Math.min(cap, lerp(1, g[2], rnd));
+        if (w[c] > cap) w[c] = cap;
+      }
+      if (close > 0) {
+        if (this.visemes) { w[C.jawOpen] *= 1 - close; w[C.PP] = Math.max(w[C.PP], close); }
+        else { w[C.jawOpen] *= 1 - close; w[C.mouthClose] = Math.max(w[C.mouthClose] * (1 - close), w[C.jawOpen] * close); w[C.mouthFunnel] *= 1 - close; w[C.mouthPucker] = Math.min(w[C.mouthPucker], lerp(1, 0.3, close)); }
+      }
+    }
+    if (tight > 0) w[C.lipTighten] = Math.max(w[C.lipTighten], 0) + tight;
+
     // ---- gaze and head
-    this.sway = damp(this.sway || 0, L ? sway * Math.min(1.3, beatK) : 0, 2.5, dt); this.swayR = damp(this.swayR || 0, L ? swayR * Math.min(1.3, beatK) : 0, 2.5, dt);
+    const sk = L ? Math.min(1.3, beatK) : 0;
+    this.sway = damp(this.sway || 0, sway * sk, 3, dt); this.swayR = damp(this.swayR || 0, swayR * sk, 3, dt); this.swayP = damp(this.swayP || 0, swayP * sk, 3, dt);
+    this.carry = clamp(carry * sk, -1, 1.2);
+    this.snapping = !!this.snapLook;
     this.look(dt, E, still, Math.min(1.2, beatHead * beatK), clamp(beatSide * beatK, -1, 1), quest, roll, inhale * bDepth);
 
     // ---- blink
-    let b = 0; const rate = (E.blink ?? 1) * this.blinkRate * (L ? 1.15 : 1);
+    let b = 0, ease = 0; const rate = (E.blink ?? 1) * this.blinkRate * (L ? 1.15 * L.blink : 1);
     if (rate > 0 && !still) {
       this.nextBlink -= dt * rate;
-      if (this.nextBlink <= 0 && this.blinkT < 0) { this.blink(r() < 0.1 ? 0.7 : 1); this.nextBlink = r() < T.doubleBlinkChance ? 0.32 : lerp(T.blinkGapMinSec, T.blinkGapMaxSec, r() ** 1.3); }
+      if (this.nextBlink <= 0 && this.blinkT < 0) { this.blink(this.promptK || (r() < 0.1 ? 0.75 : 1)); this.promptK = 0; this.nextBlink = r() < T.doubleBlinkChance ? 0.32 : lerp(T.blinkGapMinSec, T.blinkGapMaxSec, r() ** 1.3); }
+      else if (this.blinkT < 0) ease = smooth(T.blinkLeadSec, 0, this.nextBlink / rate) * 0.6;
     }
     if (this.blinkT >= 0) {
       this.blinkT += dt / this.blinkSlow; const c = T.blinkCloseSec, h = c + T.blinkHoldSec, t = this.blinkT;
-      if (t < c) b = (t / c) ** 1.5; else if (t < h) b = 1; else { const u = (t - h) / T.blinkOpenSec; if (u >= 1) { this.blinkT = -1; if (this.nextBlink < 0.2) this.nextBlink = 0.2 + r(); } else b = (1 - u) ** 2; }
-      b *= this.blinkK;
+      if (t < c) { b = smooth(0, 1, t / c); ease = 0.6 + 0.4 * smooth(0, 0.6, t / c); } else if (t < h) b = ease = 1;
+      else { const u = (t - h) / T.blinkOpenSec; if (u >= 1) { this.blinkT = -1; if (this.nextBlink < 0.2) this.nextBlink = 0.2 + r(); } else { b = (1 - u) ** 2; ease = 1 - smooth(0.1, 1, u); } }
+      b *= this.blinkK; ease *= this.blinkK;
     }
-    for (const s of ['L', 'R']) { const i = C['eyeBlink' + s], base = clamp(w[i]); w[i] = base + (1 - base) * b; }
+    // widened and narrowed lids let go around a blink so the shapes do not fight
+    for (const [, q, o, i, ck] of LIDS) {
+      const base = clamp(w[i]); w[i] = base + (1 - base) * b;
+      if (ease > 0) { w[o] *= 1 - ease; w[q] *= 1 - 0.7 * ease; w[ck] *= 1 - 0.3 * ease; }
+    }
+    if (ease > 0 && this.ownLids) { w[C.eyeLookUp] *= 1 - ease; w[C.eyeLookDown] *= 1 - ease; }
 
     // ---- output
     const face = f.face;
     if (this.fixed) { for (const n of CH) if (face[n] !== undefined || this.fixed[n] !== undefined) face[n] = this.fixed[n] || 0; }
     else if (!this.profile.custom) {
-      if (!tier.full) for (let i = 0; i < FOLD.length; i++) { const [a, b, k] = FOLD[i]; w[b] += w[a] * k * (b === C.jawOpen ? 1 - close : 1); }
       for (let i = 0; i < NCH; i++) {
-        let v = w[i]; if (this.cal) v *= this.cal[i];
-        v = v > 1 ? 1 : v > 0.001 ? v : 0;
+        let v = w[i], top = 1; if (this.cal) { const c = this.cal[i]; v *= c; if (c > 1) top = Math.min(c, this.calMax); }
+        v = v > top ? top : v > 0.001 ? v : 0;
         if (!tier.full && !IS_CORE[i]) v = 0;
         if (v || face[CH[i]] !== undefined) face[CH[i]] = v;
       }
@@ -539,11 +669,11 @@ export class Performer {
     const I = f.intent, [pa, pv] = affect(this.mood.expr), mk = this.mood.k;
     const arousal = L ? L.tr.arousal : lerp(0.35, pa, mk);
     const talk = !!L && !L.silent;
-    this.energy = damp(this.energy, talk ? clamp(arousal * 0.6 + fr[A.loud] * 0.5) : clamp((arousal - 0.3) * 0.8), talk ? 5 : 2, dt);
+    this.energy = this.snapping ? this.energyGoal(fr[A.loud]) : damp(this.energy, this.energyGoal(fr[A.loud]), talk ? 2.5 : 1.5, dt);
     this.beatV = damp(this.beatV, 0, 6, dt);
     if (this.gLeft > 0 && (this.gLeft -= dt) <= 0) I.gesture = null;
     I.mood = E.mood; I.moodK = mk; I.expr = this.mood.expr; I.energy = this.energy; I.arousal = arousal; I.valence = L ? L.tr.valence : pv * mk;
-    I.speaking = talk; I.thinking = !!L && L.silent; I.listening = !!this.heard && !L && (!this.heard.other || !!this.heard.other.line); I.beat = !talk ? 0 : !L.live ? beat : this.beatV; I.beatId = this.beatId;
+    I.speaking = talk; I.silent = I.thinking = !!L && L.silent; I.listening = this.listening(); I.beat = !talk ? 0 : !L.live ? beat : this.beatV; I.beatId = this.beatId;
     I.delivery = talk ? (L.dl ??= deliveryOf(L.tr.flags)[0] || '') : '';
     I.breath.phase = this.breath; I.breath.depth = bDepth; I.breath.rate = bRate;
     const S = this.state; S.line = L ? L.id : null; S.t = L ? L.t : 0; S.dur = L ? L.tr.dur : 0; S.speaking = !!L; S.silent = !!L && L.silent; S.listening = I.listening; S.source = L ? L.source : null;
@@ -560,16 +690,18 @@ export class Performer {
     if (Array.isArray(t)) return out.set(t[0], t[1], t[2]);
     if (t instanceof Performer) return t.eyePos(out);
     if (t.performer instanceof Performer) return t.performer.eyePos(out);
-    if (t.figure?.pose) t = t.figure;
-    if (t.bones && t.joints) { t.root.updateMatrixWorld(true); t.bones[BONE.eyeL].getWorldPosition(out); return out.lerp(t.bones[BONE.eyeR].getWorldPosition(_w), 0.5); }
+    if (t.figure?.pose) { if (t.figure.performer instanceof Performer) return t.figure.performer.eyePos(out); t = t.figure; }
+    if (ArrayBuffer.isView(t)) return out.set(t[0], t[1], t[2]);
+    if (t.bones && t.joints) { t.bones[BONE.eyeL].getWorldPosition(out); return out.lerp(t.bones[BONE.eyeR].getWorldPosition(_w), 0.5); }
     if (t.socket && t.root) { const s = t.socket('eyes') || t.socket('head'); if (s) return s.getWorldPosition(out); }
     if (t.isObject3D) return t.getWorldPosition(out);
     if (t.x !== undefined) return out.set(t.x, t.y, t.z);
+    if (t.pos) return this.targetPos(t.pos, out);
     return null;
   }
   eyePos(out = new THREE.Vector3()) {
     const f = this.figure;
-    if (this.rigged) { f.root.updateMatrixWorld(true); f.bones[BONE.eyeL].getWorldPosition(out); return out.lerp(f.bones[BONE.eyeR].getWorldPosition(_w), 0.5); }
+    if (this.rigged) { f.bones[BONE.eyeL].getWorldPosition(out); return out.lerp(f.bones[BONE.eyeR].getWorldPosition(_w), 0.5); }
     const b = this.beast; if (b) { const s = b.socket?.('eyes') || b.socket?.('head'); if (s) return s.getWorldPosition(out); b.root.getWorldPosition(out); out.y += (b.height || 1) * 0.8; return out; }
     return f.root ? f.root.getWorldPosition(out) : out.set(0, 0, 0);
   }
@@ -592,11 +724,13 @@ export class Performer {
 
   look(dt, E, still, beat, side, quest, roll, breath) {
     const f = this.figure, r = this.r, g = E.gaze || {}, L = this.line, mode = this.headMode();
-    const motion = (this.svc.engine?.comfort?.motion ?? 1) * T.headGain * (this.o.headGain ?? 1);
-    const tgt = (L && L.o.to) || (this.heard && !L && (this.heard.o.from || (this.heard.other?.line ? this.heard.other : null))) || this.target;
+    const motion = (this.svc.engine?.comfort?.motion ?? 1) * T.headGain * this.headGain;
+    const tgt = this.lookTarget();
     const tp = this.tp || (this.tp = new THREE.Vector3());
     let has = !!this.targetPos(tgt, tp), own = has;
     if (!has && f.look?.isVector3 && !this.ownsLook) { tp.copy(f.look); has = true; }
+    // eyes join whatever the animator was told to look at
+    else if (!has && f.anim?.lookT && (f.anim.lookO?.weight ?? 1) > 0.2) has = !!this.targetPos(f.anim.lookT, tp);
     if (own && this.o.driveLook !== false) { this.lookV.copy(tp); f.look = this.lookV; this.ownsLook = true; }
     else if (!own && this.ownsLook) { f.look = null; this.ownsLook = false; }
 
@@ -608,21 +742,22 @@ export class Performer {
       if (this.rigged) { [cy, cp] = toAngles(this._cr); dist = tp.distanceTo(this._hp); }
       else if (f.root) { this.eyePos(this._hp || (this._hp = new THREE.Vector3())); f.root.getWorldQuaternion(_q); [cy, cp] = toAngles(_q); dist = tp.distanceTo(this._hp); }
     }
-    const behind = has && Math.abs(cy) > 2.2;
+    const shared = mode === 'additive' || (mode === 'off' && !!f.anim);
+    const behind = has && Math.abs(cy) > (shared ? 2.5 : 2.2);
 
     // ---- attention offsets
     const engaged = !!(L || this.heard);
     if (this.away.on && (this.away.left -= dt) <= 0) this.away.on = false;
-    this.sac.next -= dt / (g.hold ?? 1);
+    this.sac.next -= dt / (g.hold ?? 1) * (L ? T.speakSaccadeRate : 1);
     if (this.sac.next <= 0 && !still) {
       this.sac.next = lerp(T.saccadeGapMinSec, T.saccadeGapMaxSec, r() ** 1.5);
       // scan between the other person's eyes and mouth
-      const amp = (has ? (dist > 0 ? clamp(Math.atan(0.035 / dist), 0.012, 0.06) : T.saccadeRad) : T.idleSaccadeRad * 0.4) * (g.sac ?? 1);
+      const amp = (has ? (dist > 0 ? clamp(Math.atan(0.035 / dist), 0.02, 0.06) : T.saccadeRad) : T.idleSaccadeRad * 0.4) * (g.sac ?? 1) * (L ? 1.3 : 1);
       const pick = r();
       if (has && pick < 0.75) { const P = [[1, 0.1], [-1, 0.1], [0, -1.6], [0, 0]][Math.floor(r() * 4)]; this.sac.x = P[0] * amp + (r() - 0.5) * amp * 0.4; this.sac.y = P[1] * amp + (r() - 0.5) * amp * 0.4; }
-      else { this.sac.x = (r() * 2 - 1) * amp * 1.5; this.sac.y = (r() * 2 - 1) * amp; }
+      else { this.sac.x = (r() * 2 - 1) * amp * 2.2; this.sac.y = (r() * 2 - 1) * amp * 1.5; }
       if (!this.away.on && has) {
-        const p = (g.avert ?? 0.3) * (L ? 0.35 : this.heard ? 0.12 : 0.4);
+        const p = (g.avert ?? 0.3) * (L ? 0.6 : this.heard ? 0.12 : 0.4);
         if (r() < p && !(L && L.tr.dur - L.t < 0.8)) this.avert(lerp(T.avertMinSec, T.avertMaxSec, r()));
       }
     }
@@ -653,16 +788,22 @@ export class Performer {
       this.hold.track = (this.hold.track || 0) - dt;
       gy = spring(this.hy, this.hold.y, T.headFollowSec, dt); gp = spring(this.hp, this.hold.p, T.headFollowSec, dt);
     }
-    const t = this.time, idle = T.idleRad * this.life * (still ? 0 : 1);
-    if (this.snapLook) { this.my.x = (hm.yaw || 0) * mk * ms; this.mp.x = (hm.pitch || 0) * mk; this.mr.x = (hm.roll || 0) * mk * ms; this.my.v = this.mp.v = this.mr.v = 0; }
-    const my = spring(this.my, (hm.yaw || 0) * mk * ms + (mode === 'additive' ? ax * 0.25 : 0), 0.5, dt);
-    const mp = spring(this.mp, (hm.pitch || 0) * mk + (mode === 'additive' ? ay * 0.25 : 0), 0.5, dt);
-    const mr = spring(this.mr, (hm.roll || 0) * mk * ms, 0.6, dt);
+    // An animator brings its own posture and the sway of its clips; add less on top of them.
+    const add = mode === 'additive', aimed = has && !behind;
+    const share = !add ? 1 : aimed ? T.animMoodShare : T.animFreeShare, drift = !add ? 1 : aimed ? T.animSwayShare : T.animFreeShare;
+    this.share = this.snapLook || this.share === undefined ? share : damp(this.share, share, 3, dt);
+    this.drift = this.snapLook || this.drift === undefined ? drift : damp(this.drift, drift, 3, dt);
+    const t = this.time, idle = T.idleRad * this.life * (still ? 0 : 1) * this.drift, hk = mk * this.share * (this.moodArc ?? 1);
+    // lean the same way the animator does
+    const rs = add && f.anim?.perf?.side ? f.anim.perf.side : ms;
+    const ty2 = (hm.yaw || 0) * hk * ms + (add && aimed ? ax * 0.25 : 0), tp2 = (hm.pitch || 0) * hk + (add && aimed ? ay * 0.25 : 0), tr2 = (hm.roll || 0) * hk * rs;
+    if (this.snapLook) { this.my.x = ty2; this.mp.x = tp2; this.mr.x = tr2; this.my.v = this.mp.v = this.mr.v = 0; }
+    const my = spring(this.my, ty2, 0.5, dt), mp = spring(this.mp, tp2, 0.5, dt), mr = spring(this.mr, tr2, 0.6, dt);
 
     const hd = this.hd;
-    const ay2 = (my + hd.yaw + side * T.beatRad * 0.6 + this.sway * T.swayRad + this.n1(t * 0.23 + 11) * idle * 1.4) * motion;
-    const ap2 = (mp + hd.pitch - beat * T.beatRad * (1 - 0.5 * clamp(-mp * 10)) + quest * 0.03 + this.n2(t * 0.19 + 5) * idle + breath * 0.004 * this.life) * motion;
-    const ar2 = (mr + hd.roll + side * T.beatRad * 0.35 + this.swayR * T.swayRad * 0.8 + quest * 0.03 * this.side + this.n3(t * 0.17) * idle) * motion;
+    const ay2 = (my + hd.yaw + side * T.beatRad * 0.8 + this.sway * T.swayRad * this.drift + this.n1(t * 0.23 + 11) * idle * 1.4) * motion;
+    const ap2 = (mp + hd.pitch - beat * T.beatRad * (1 - 0.5 * clamp(-mp * 10)) - (this.carry || 0) * T.phraseRad * (1 - 0.5 * clamp(-mp * 10)) + (this.swayP || 0) * T.swayPitchRad * this.drift + quest * 0.03 + this.n2(t * 0.19 + 5) * idle + breath * 0.004 * this.life * this.drift) * motion;
+    const ar2 = (mr + hd.roll + side * T.beatRad * 0.4 + this.swayR * T.swayRad * 0.55 * this.drift + quest * 0.03 * this.side + this.n3(t * 0.17) * idle) * motion;
     const I = f.intent; I.head.yaw = ay2; I.head.pitch = ap2; I.head.roll = ar2; I.headDriven = mode !== 'off';
     const oh = this.out.head; oh.yaw = gy + ay2; oh.pitch = gp + ap2; oh.roll = ar2;
     this.hoff = mode === 'off' ? null : oh;
@@ -674,8 +815,11 @@ export class Performer {
       _hq.copy(this._hr); if (this.hoff) _hq.multiply(_q2.setFromEuler(_e.set(-oh.pitch, oh.yaw, oh.roll, 'YXZ')));
       [ey, ep] = toAngles(_hq);
       if (behind) { ey = clamp(ey, -0.5, 0.5) * 0.5; ep *= 0.5; }
+      // beyond reach the eyes give up rather than strain sideways
+      else if (shared && Math.abs(ey) > 1.2) { const g = 1 - smooth(1.2, 1.8, Math.abs(ey)); ey *= g; ep *= g; }
       ey = ey * this.lookW + ax + ox; ep = ep * this.lookW + ay + oy;
     } else if (has) { ey = (cy - oh.yaw) * this.lookW + ax + ox; ep = (cp - oh.pitch) * this.lookW + ay + oy; }
+    else if (shared) { ey = ax * 0.6 + ox - oh.yaw * 0.5; ep = ay * 0.6 + oy - oh.pitch * 0.5; }   // ride along with the animated head
     else { ey = ax + ox - oh.yaw; ep = ay + oy - oh.pitch; }
     ey = clamp(ey, -T.gazeYawMaxRad, T.gazeYawMaxRad); ep = clamp(ep, -T.gazePitchMaxRad, T.gazePitchMaxRad);
     // saccades: ballistic for jumps, pursuit for drift
@@ -687,7 +831,7 @@ export class Performer {
       if (s.t < 1) { s.t = Math.min(1, s.t + dt / s.d); const u = s.t * s.t * (3 - 2 * s.t); s.x = lerp(s.fx, ey, u); s.y = lerp(s.fy, ep, u); }
       else { s.x = ey; s.y = ep; }
     }
-    f.gaze.yaw = s.x; f.gaze.pitch = s.y; f.gaze.dist = has && !this.away.on && !E.unfocused ? dist : 0;
+    f.gaze.yaw = s.x; f.gaze.pitch = s.y; f.gaze.dist = has && !behind && !this.away.on && !E.unfocused ? dist : 0;
     if (this.ownLids) {
       const w = this.w; w[C.eyeLookUp] += clamp(s.y / T.lidFollowRad) * (1 - 0.6 * clamp(w[C.eyeSquintL] + w[C.browDownL] * 0.7)); w[C.eyeLookDown] += clamp(-s.y / T.lidFollowRad);
       w[C.eyeLookLeft] += clamp(s.x / T.lidSideRad); w[C.eyeLookRight] += clamp(-s.x / T.lidSideRad);
@@ -717,7 +861,7 @@ export class Performer {
     const f = this.figure; for (const n of CH) if (f.face[n]) f.face[n] = 0;
     for (const c of CONTROLS) if (this.ctlOn[c]) { delete f.face[c]; if ((c === 'flush' || c === 'pallor') && f.state && f.set) f.set(c, 0); }
     f.gaze.yaw = f.gaze.pitch = 0; if (this.ownsLook) f.look = null;
-    Object.assign(f.intent, { speaking: false, thinking: false, listening: false, beat: 0, gesture: null, headDriven: false, energy: 0 });
+    Object.assign(f.intent, { speaking: false, thinking: false, silent: false, listening: false, beat: 0, gesture: null, headDriven: false, energy: 0 });
     if (this.beast) { this.beast.set('mouth', 0); this.beast.set('talk', 0); this.beast.performer = null; } else f.performer = null;
   }
 }

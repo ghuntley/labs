@@ -1,5 +1,6 @@
 """Text front end: markup, normalisation, pronunciation."""
 import os, re, unicodedata, functools
+from . import langs as LG
 
 HOME = os.environ.get('FACE_HOME', '/tmp/kit/face')
 
@@ -243,9 +244,12 @@ def compound(w):
 
 class Lexicon:
     def __init__(self, extra=None):
-        self.user = {}
+        self.user = {}; self.phrases = []
         for k, v in (extra or {}).items():
             k = fold(k.lower()); v = v.strip()
+            # a hyphenated or spaced name is looked up whole
+            if re.search(r'[\s-]', k): self.phrases.append((re.compile(r'(?<![^\W\d_])' + r'[\s-]+'.join(map(re.escape, re.split(r'[\s-]+', k))) + r'(?![^\W\d_])', re.I), k.replace('-', '_').replace(' ', '_')))
+            k = re.sub(r'[\s-]+', '_', k)
             if v.startswith('/'): self.user[k] = v.strip('/').split()
             else: self.user[k] = [p for part in re.split(r'[\s-]+', fold(v.lower())) if part for p in (self.lookup(part)[0][0] if self.lookup(part)[1] else g2p(part))]
 
@@ -287,9 +291,10 @@ def cue_of(tag):
 
 
 class Word:
-    __slots__ = ('w', 'raw', 'prons', 'known', 'brk', 'q', 'excl', 'caps', 'sent', 'mute', 'func', 'tag', 'foreign')
+    __slots__ = ('w', 'raw', 'prons', 'known', 'brk', 'q', 'excl', 'caps', 'sent', 'mute', 'func', 'tag', 'foreign', 'lang', 'free')
     def __init__(self, w, raw, prons, known):
         self.w, self.raw, self.prons, self.known = w, raw, prons, known
+        self.lang = 'en'; self.free = False
         self.brk = 0; self.q = False; self.excl = False; self.caps = False; self.sent = 0; self.mute = False; self.func = w in FUNC; self.tag = None; self.foreign = False
     def __repr__(self): return f'<{self.w}:{" ".join(self.prons[0])}>'
 
@@ -299,10 +304,12 @@ FUNC = set("a an the of to in on at by for with from as and or but nor so if is 
 MARK = re.compile(r'\[([^\]]*)\]|\{([^}]*)\}|<(/?)([a-zA-Z][^<>]*)>|\(([^)]*)\)')
 
 
-def parse(text, lex=None, replace=(), lang='en'):
-    """-> (words, tags, cues). tags: [(word index, text)], cues: [(word index, kind)]."""
+def parse(text, lex=None, replace=(), lang='en', detect=True):
+    """-> (words, tags, cues). tags: [(word index, text)], cues: [(word index, kind)].
+    Inside English, clauses that read as another known language get that language's pronunciation."""
     lex = lex or Lexicon()
     text = text or ''
+    lang = LG.code(lang)
     for a, b in replace: text = re.sub(a, re.sub(r'\$(\d)', r'\\\1', b), text)
     words, tags, cues = [], [], []
     pos, sent = 0, 0
@@ -310,12 +317,23 @@ def parse(text, lex=None, replace=(), lang='en'):
     shouting = len(letters) > 6 and sum(c.isupper() for c in letters) / len(letters) > 0.8
 
     def emit(chunk):
+        if lang == 'en' and detect and chunk.strip():
+            run, cur = '', 'en'
+            for c in LG.split(chunk):
+                l = LG.detect(c, lambda w: w in cmudict() or w in lex.user) or 'en'
+                if l != cur and run: emit1(run, cur); run = ''
+                run += c; cur = l
+            if run: emit1(run, cur)
+        elif chunk: emit1(chunk, lang)
+
+    def emit1(chunk, lang):
         nonlocal sent
         chunk = normalise(chunk)
+        for rx, key in lex.phrases: chunk = rx.sub('¤' + key.replace('_', '¤'), chunk)
         chunk = re.sub(r'(?<=[a-z])(?=[A-Z][a-z])', ' ', chunk) if not re.search(r'\b(Mc|Mac|De|O|La|Le|Di|Van)[A-Z]', chunk) else chunk
-        for m in re.finditer(r"§[A-Za-z]|[^\W\d_]+(?:['’][^\W\d_]+)*'?|[.,;:!?—]+|\s-\s|/", chunk):
+        for m in re.finditer(r"§[A-Za-z]|¤[^\s.,;:!?—/\x22()]+|[^\W\d_]+(?:['’][^\W\d_]+)*'?|[.,;:!?—]+|\s-\s|/", chunk):
             tok = m.group(0)
-            if not (tok[0].isalpha() or tok[0] == '§'):
+            if not (tok[0].isalpha() or tok[0] in '§¤'):
                 if words:
                     w = words[-1]
                     if '...' in tok or '..' in tok: w.brk = max(w.brk, 3)
@@ -325,7 +343,9 @@ def parse(text, lex=None, replace=(), lang='en'):
                     if '!' in tok: w.excl = True
                     if w.brk >= 2 and sent == w.sent: sent += 1
                 continue
-            if tok[0] == '§':
+            if tok[0] == '¤':
+                key = tok[1:].replace('¤', '_'); wd = Word(key.replace('_', '-'), key.replace('_', '-'), [lex.user.get(key, [])], True)
+            elif tok[0] == '§':
                 c = tok[1].lower(); wd = Word(c, tok[1], [LETTER[c].split()], True); wd.func = False
             else:
                 raw = tok.rstrip("'") if not tok.endswith("s'") else tok
@@ -335,7 +355,13 @@ def parse(text, lex=None, replace=(), lang='en'):
                     wd = Word(raw, raw, [['T', 'AH1'] * max(1, min(6, len(raw)))], False); wd.foreign = True
                 else:
                     accented = f != raw
-                    if raw in ('I', 'A') or len(low) == 1 and low in 'ai':
+                    own = LG.pronounce(raw, lang) if lang != 'en' and low not in lex.user else None
+                    if own:
+                        # another language: its own reading first, an English one second, and the aligner may overrule both
+                        alt, k0 = lex.lookup(low); prons, known = [own] + ([alt[0]] if k0 else []), False
+                    elif lang != 'en' and low not in lex.user and len(low) == 1 and low in V_:
+                        prons, known = [[OPEN[low]]], False
+                    elif raw in ('I', 'A') or len(low) == 1 and low in 'ai':
                         prons, known = lex.lookup(low)
                     elif len(low) == 1 and low in LETTER:
                         prons, known = [LETTER[low].split()], True
@@ -348,14 +374,14 @@ def parse(text, lex=None, replace=(), lang='en'):
                         # stretched spellings: nooo, sooo
                         sq = re.sub(r'(.)\1{2,}', r'\1', low)
                         prons, known = lex.lookup(low)
-                        if not lang.startswith('en') and low not in lex.user:
+                        if lang != 'en' and low not in lex.user:
                             # another language: its own likely reading first, and the aligner may overrule it
                             prons, known = [g2p(low, True)] + ([prons[0]] if known else []), False
                         elif not known and sq != low:
                             for cand in (sq, re.sub(r'(.)\1{2,}', r'\1\1', low)):
                                 p2, k2 = lex.lookup(cand)
                                 if k2: prons, known, low = p2, True, cand; break
-                        if not known and not lang.startswith('en'):
+                        if not known and lang != 'en':
                             if raw.endswith('é'): prons = [g2p(low[:-1], True) + ['EY1']] + prons[1:]
                         elif not known and accented:
                             prons = [g2p(low, True)]
@@ -364,6 +390,7 @@ def parse(text, lex=None, replace=(), lang='en'):
                             alt = g2p(low, not foreignish(low))
                             if alt != prons[0]: prons = prons + [alt]
                     wd = Word(low, raw, prons, known); wd.foreign = accented or not known
+                    if lang != 'en': wd.lang = lang; wd.foreign = True; wd.func = len(low) <= 3
                     wd.caps = raw.isupper() and len(raw) > 1 and not shouting and low in cmudict()
             if not wd.prons[0]: continue
             wd.sent = sent; words.append(wd)

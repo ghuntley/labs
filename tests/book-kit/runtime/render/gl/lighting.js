@@ -23,14 +23,17 @@ export function createContext(engine, mode = 'kit') {
   tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.needsUpdate = true; tex.name = 'kit:data';
   const vol = new THREE.Data3DTexture(new Uint16Array(16), 4, 1, 1); vol.type = THREE.HalfFloatType; vol.format = THREE.RGBAFormat; vol.needsUpdate = true;
   const black = blankTexture(), white = blankTexture(255, 255, 255, 255);
+  // Same format as the screen targets they stand in for, so drivers do not rebuild shaders when those arrive.
+  const half = v => { const t = new THREE.DataTexture(new Uint16Array(4).fill(THREE.DataUtils.toHalfFloat(v)), 1, 1, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
+  const hwhite = half(1), hblack = half(0);
   const U = {
     kitG: { value: g }, kitData: { value: tex }, kitVol: { value: vol }, kitShadowMap: { value: null }, kitEnvTex: { value: black },
-    kitEnvL: { value: new Float32Array(ENV_LEVELS * 4) }, kitScreenTex: { value: white }, kitPrevVP: { value: new THREE.Matrix4() },
-    kitReflTex: { value: black }, kitReflMat: { value: new THREE.Matrix4() }, kitHistTex: { value: black },
+    kitEnvL: { value: new Float32Array(ENV_LEVELS * 4) }, kitScreenTex: { value: hwhite }, kitPrevVP: { value: new THREE.Matrix4() },
+    kitReflTex: { value: black }, kitReflMat: { value: new THREE.Matrix4() }, kitHistTex: { value: hblack },
     kitDepthTex: { value: white }, kitColorTex: { value: black }, kitViewProj: { value: new THREE.Matrix4() }, kitSunMaskTex: { value: white }, kitSunMaskMat: { value: new THREE.Matrix4() },
   };
   const ctx = {
-    engine, mode, g, U, data, tex, blank: { vol, black, white }, features: { q: engine.q.level, shadows: 0, taps: 4, env: false, volume: true, screen: false, planar: false, ssr: 0, taa: false },
+    engine, mode, g, U, data, tex, blank: { vol, black, white, hwhite, hblack }, features: { q: engine.q.level, shadows: 0, taps: 4, env: false, volume: true, screen: false, planar: false, ssr: 0, taa: false },
     key: '', materials: new Set(), units: 16, slots: new Array(MAX_OBJ).fill(null), sunMask: false,
     set(i, x = 0, y = 0, z = 0, w = 0) { const o = i * 4; g[o] = x; g[o + 1] = y; g[o + 2] = z; g[o + 3] = w; },
     get: i => g.subarray(i * 4, i * 4 + 4),
@@ -50,13 +53,13 @@ export function createContext(engine, mode = 'kit') {
     },
     setFeatures(f) {
       Object.assign(ctx.features, f);
-      const key = JSON.stringify(ctx.features) + (ctx.sunMask ? 'm' : '') + ctx.mode;
+      const key = JSON.stringify(ctx.features) + (ctx.sunMask ? 'm' : '') + (ctx.cutaway ? 'c' : '') + ctx.mode;
       if (key === ctx.key) return; ctx.key = key;
       for (const m of ctx.materials) refresh(m);
     },
-    dispose() { tex.dispose(); vol.dispose(); black.dispose(); white.dispose(); ctx.materials.clear(); },
+    dispose() { tex.dispose(); vol.dispose(); black.dispose(); white.dispose(); hwhite.dispose(); hblack.dispose(); ctx.materials.clear(); },
   };
-  ctx.set(G.TIME, 0, 0, 1, 0); ctx.set(G.MISC, 0, 0, 64, 0); ctx.set(G.SCREEN, 1, 1, 0.1, 1000); ctx.set(G.CONTACT, -1);
+  ctx.set(G.TIME, 0, 0, 1, 0); ctx.set(G.MISC, 0, 0, 64, 0); ctx.set(G.SCREEN, 1, 1, 0.1, 1000); ctx.set(G.CONTACT, -1, 0, 1, 0); ctx.set(G.REFL2, 1, 1);
   ctx.set(G.GRID, 0, 0, 0, 1); ctx.set(G.GRIDN, 1, 1, 1, 1); ctx.set(G.VOL1, 1, 1, 1, 0); ctx.set(G.VOL2, 1, 1, 1, 0); ctx.set(G.SUN, 0, 1, 0, 0);
   ctx.set(G.FOG2, 0, 0, 0, 8); ctx.set(G.CHARKEY, 0, 1, 0, 0); ctx.set(G.ENV, 1, 0, 0, ENV_LEVELS - 1);
   ctx.setFeatures({});
@@ -70,6 +73,8 @@ function definesFor(ctx, st, m) {
   if (ctx.mode === 'host') d.KIT_HOST = '';
   if (f.taa) d.KIT_TAA = '';
   if (h.character) d.KIT_CHAR = '';
+  if (h.assist === false) d.KIT_NOASSIST = '';
+  if (f.debug && !st.custom) d.KIT_DEBUG = '';
   if (h.backLight) d.KIT_BACKLIGHT = '';
   if (m.blending === THREE.AdditiveBlending) d.KIT_ADDITIVE = '';
   let used = 1 + (h.samplers ?? Object.values(st.uniforms || {}).filter(u => u?.value?.isTexture).length) + (st.bridge || host ? 1 : 0);
@@ -85,6 +90,10 @@ function definesFor(ctx, st, m) {
   const take = n => (used + n <= ctx.units ? ((used += n), true) : false);
   if (h.scene && take(2)) d.KIT_SCENE = '';
   if (h.dither) d.KIT_DITHER = '';
+  if (ctx.cutaway && !m.transparent && !h.character && h.cutaway !== false && !(st.custom && !h.cutaway)) d.KIT_CUT = '';
+  if (st.vpbr) d.KIT_VPBR = '';
+  if (st.vao) d.KIT_VAO = '';
+  if (st.vemit) d.KIT_VEMIT = '';
   if (h.depth) d.KIT_DEPTH = '';
   if (st.custom && h.lights === false) return d;
   if (f.volume && take(1)) d.KIT_VOLUME = '';
@@ -206,19 +215,51 @@ void kit_readBake(inout KitSurface s){
 #endif
 `;
 
+const VPBR_V_PARS = `
+#ifdef KIT_VPBR
+attribute vec4 kitPbr; varying vec4 vKitPbr;
+#endif
+#ifdef KIT_VAO
+varying float vKitAo;
+#endif
+`;
+const VPBR_V = `
+#ifdef KIT_VPBR
+vKitPbr = kitPbr;
+#endif
+#ifdef KIT_VAO
+#ifdef USE_COLOR_ALPHA
+vKitAo = color.a;
+#else
+vKitAo = 1.0;
+#endif
+#endif
+`;
+const VPBR_F_PARS = `
+#ifdef KIT_VPBR
+varying vec4 vKitPbr;
+#endif
+#ifdef KIT_VAO
+varying float vKitAo;
+#endif
+#if defined(KIT_VPBR) || defined(KIT_VEMIT)
+uniform vec4 kitVP; // emission gain, roughness scale, metalness scale, share of albedo kept under emission
+#endif
+`;
 function vertexCode(src, h, varyings, depth) {
   let pars = '', body = '', pre = '';
   const needLib = !!(h.vertex || h.world || h.vertexLib);
   if (needLib) pars += '#define KIT_VERTEX\n' + (depth ? '#define KIT_SHADOWPASS\n' : '') + VERTEX_LIB;
-  if (varyings) { pars += '\nvarying vec2 vKitUv; varying vec3 vKitWorld; varying vec3 vKitLocal;\n' + (depth ? '' : BAKE_V_PARS); }
+  if (varyings) { pars += '\nvarying vec2 vKitUv; varying vec3 vKitWorld; varying vec3 vKitLocal;\n' + (depth ? '' : BAKE_V_PARS + VPBR_V_PARS); }
   if (h.vertexPars) pars += '\n' + h.vertexPars + '\n';
   if (!pars) return src;
   if (!src.includes('#include <project_vertex>')) return src;
   src = sub(src, '#include <common>', '#include <common>\n' + pars);
   if (depth && h.vertex) pre = '#ifndef USE_DISPLACEMENTMAP\n#include <beginnormal_vertex>\n#include <morphnormal_vertex>\n#include <skinnormal_vertex>\n#endif\n';
   if (h.vertex) body += `{\n${h.vertex}\n}\n`;
-  if (varyings) body += 'vKitUv = uv; vKitLocal = transformed;\n' + (depth ? '' : BAKE_V);
+  if (varyings) body += 'vKitUv = uv; vKitLocal = transformed;\n' + (depth ? '' : BAKE_V + VPBR_V);
   let proj = THREE.ShaderChunk.project_vertex;
+  if (h.vao && !depth) src = src.replace('#include <color_vertex>', '#include <color_vertex>\n#if defined( USE_COLOR_ALPHA )\nvColor.a = 1.0;\n#endif');
   if (h.world || varyings) {
     proj = `vec4 mvPosition = vec4( transformed, 1.0 );
 #ifdef USE_BATCHING
@@ -265,6 +306,9 @@ vec3 kitP = cameraPosition + kitV2W * (-vViewPosition);
 #ifdef KIT_VARYINGS
 kitP = vKitWorld;
 #endif
+#ifdef KIT_CUT
+kitApplyCutaway(kitP);
+#endif
 #ifdef STANDARD
 KitSurface kitS = kitSurface(kitP, normalize(kitV2W * normal), diffuseColor.rgb, roughnessFactor, metalnessFactor);
 kitS.rough = clamp(roughnessFactor + geometryRoughness, 0.03, 1.0);
@@ -286,12 +330,22 @@ kitS.specular = 0.5;
 #endif
 kitS.Ng = normalize(kitV2W * nonPerturbedNormal);
 kitS.V = isOrthographic ? kitV2W[2] : normalize(cameraPosition - kitP);
-kitS.alpha = diffuseColor.a; kitS.emissive = totalEmissiveRadiance;
+kitS.alpha = diffuseColor.a; kitS.emissive = totalEmissiveRadiance * kitGlow();
 #ifdef USE_AOMAP
 kitS.ao = (texture2D(aoMap, vAoMapUv).r - 1.0) * aoMapIntensity + 1.0;
 #endif
 #ifdef KIT_LOBES
 kit_lobe.zw = kitLobes.xy; kitS.thickness = kitLobes.z;
+#endif
+#ifdef KIT_VAO
+kitS.ao *= vKitAo;
+#endif
+#ifdef KIT_VPBR
+kitS.rough = clamp(vKitPbr.x * kitVP.y, 0.03, 1.0); kitS.metal = clamp(vKitPbr.y * kitVP.z, 0.0, 1.0);
+kitS.emissive += kitS.albedo * vKitPbr.z * kitVP.x * kitGlow(); kitS.albedo *= mix(1.0, kitVP.w, clamp(vKitPbr.z, 0.0, 1.0));
+kitS.ao *= 1.0 - clamp(vKitPbr.w, 0.0, 1.0);
+#elif defined(KIT_VEMIT)
+kitS.emissive += kitS.albedo * kitVP.x * kitGlow(); kitS.albedo *= kitVP.w;
 #endif
 #ifdef KIT_BAKED
 kit_readBake(kitS);
@@ -331,8 +385,8 @@ const DEBUG = `
   else if (dv == 3) outgoingLight = vec3(kitS.rough) * ex * 0.8;
   else if (dv == 4) { KitSurface q = kitS; q.albedo = vec3(0.5); q.metal = 0.0; q.specular = 0.0; q.emissive = vec3(0.0); outgoingLight = kitShade(q); }
   else if (dv == 5) outgoingLight = kit_dbgE * KIT_INV_PI * 0.5;
-  else if (dv == 6) outgoingLight = vec3(kitS.ao * kit_scr.r) * ex * 0.8;
-  else if (dv == 7) outgoingLight = vec3(kitSunShadow(kitS.P, kitS.Ng)) * ex * 0.8;
+  else if (dv == 6) { float a = kitS.ao * kit_scr.r; outgoingLight = vec3(0.18 * pow(a * 2.0, 2.6)) * ex; }
+  else if (dv == 7) outgoingLight = vec3(0.18 * pow(kitSunShadow(kitS.P, kitS.Ng) * 2.0, 2.6)) * ex;
   else if (dv == 8) { kit_cascade = -1.0; kit_sunShadow2(kitS.P, kitS.Ng); outgoingLight = (kit_cascade < 0.0 ? vec3(0.2) : kit_cascade < 0.5 ? vec3(1,0.2,0.2) : kit_cascade < 1.5 ? vec3(0.2,1,0.2) : kit_cascade < 2.5 ? vec3(0.2,0.4,1) : vec3(1,1,0.2)) * ex * 0.5; }
   else if (dv == 9) { int n = kitLightCount(kitS.P), c = 0; for (int i = 0; i < n; i++) { if (kit_lightIndex(i) < 0) break; c++; } outgoingLight = mix(vec3(0,0,0.3), vec3(1,0.1,0), float(c) / 12.0) * ex; }
 }
@@ -388,7 +442,7 @@ void kit_bridge(KitLight l, vec3 gp, vec3 gn, vec3 gv, vec3 gc, PhysicalMaterial
 `;
 const BRIDGE_DIRECT = `
 {
-  kitS.N = normalize(kitV2W * geometryNormal); kitS.albedo = material.diffuseColor; kitS.rough = material.roughness; kitS.metal = material.metalness;
+  kitS.N = normalize(kitV2W * geometryNormal); kitS.albedo = material.diffuseColor; kitS.rough = material.roughness; kitS.metal = metalnessFactor;
   kitBeginSurface(kitS);
   #define KIT_CALL(l) kit_bridge(l, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight)
   if (KG_SUNC.r + KG_SUNC.g + KG_SUNC.b > 0.0) { KitLight l = kitSun(kitS.P, kitS.Ng); l.color *= kitS.sunVis; KIT_CALL(l); }
@@ -399,7 +453,12 @@ const BRIDGE_DIRECT = `
 }
 `;
 const BRIDGE_IND = `
-irradiance += kitI.E * kit_scr.r; radiance += kitI.radiance * kitI.specOcc;
+#ifdef RE_IndirectDiffuse
+irradiance += kitI.E * kit_scr.r;
+#endif
+#ifdef RE_IndirectSpecular
+radiance += kitI.radiance * kitI.specOcc;
+#endif
 #ifdef USE_CLEARCOAT
 clearcoatRadiance += kitI.radiance;
 #endif
@@ -436,12 +495,11 @@ const touchesLight = (src, stock) => {
 
 function fragmentCode(src, st, m, stock) {
   const h = st.hooks, host = st.ctx.mode === 'host';
-  let lib = FRAGMENT_LIB + BAKE_F_PARS;
+  let lib = FRAGMENT_LIB + BAKE_F_PARS + VPBR_F_PARS;
   if (st.varyings) lib = '#define KIT_VARYINGS\nvarying vec2 vKitUv; varying vec3 vKitWorld; varying vec3 vKitLocal;\n' + lib;
   if (m.isMeshPhongMaterial) lib = '#define KIT_PHONG\n' + lib;
   if (h.depth) lib += '\nuniform mat4 kitViewProj;\n';
   if (st.lobes) lib += '\n#define KIT_LOBES\nuniform vec4 kitLobes;\n';
-  if (st.ctx.features.debug) lib = '#define KIT_DEBUG\n' + lib;
   lib += '\n' + (h.pars || '') + '\n' + hookFns(h);
   const out = '\nkit_hookOutput(kitS, outgoingLight, diffuseColor.a);\n';
   if (host) {
@@ -514,6 +572,7 @@ function attachKit(m, st) {
       const un = st.hooks.params?.[name] || name;
       if (st.uniforms[un]) { setUniform(st.uniforms[un], v); return kit; }
       if (name === 'bakeIntensity' || name === 'bakeScale') { if (st.bake) { st.bake[name === 'bakeScale' ? 'scale' : 'intensity'] = v; st.own.kitBakeP.value.x = st.bake.scale * st.bake.intensity; } return kit; }
+      if ((name === 'vertexEmissive' || name === 'glow') && st.own.kitVP) { st.own.kitVP.value.x = v; return kit; }
       if (name === 'translucency' || name === 'sss') { if (st.own.kitLobes) st.own.kitLobes.value.x = v; return kit; }
       const k = ALIAS[name] || name;
       if (COLOR_KEYS.includes(k) && m[k]) m[k].copy(toColor(v)); else if (k in m) m[k] = v;
@@ -571,16 +630,25 @@ export function litWith(ctx, material, hooks = {}) {
   const tr = +(params.translucency ?? params.sss ?? params.through ?? 0) || 0, wrap = params.wrap ?? 0;
   if (tr > 0 && h.backLight === undefined) h.backLight = true;
   const st = { ctx, hooks: h, rev: 0, slot: 0, own: {}, uniforms: h.uniforms || {}, custom: false, auto: !!h.auto, flags: 0 };
+  // per-vertex surface values for merged geometry
+  const vp = h.vertexPbr ?? params.vertexPbr, ve = h.vertexEmissive ?? params.vertexEmissive;
+  st.vpbr = !!vp; st.vemit = !vp && ve !== undefined && ve !== false; st.vao = !!(h.vertexAO ?? params.vertexAO);
+  if (st.vao) { h.vao = true; m.vertexColors = true; }
+  if (st.vpbr || st.vemit) {
+    const o = typeof vp === 'object' && vp ? vp : {};
+    st.own.kitVP = { value: new THREE.Vector4(ve === true ? 1 : ve ?? o.emissive ?? 1, o.roughness ?? 1, o.metalness ?? 1, o.keep ?? params.keepAlbedo ?? (st.vemit ? 0 : 1)) };
+  }
+  if (h.cutaway ?? params.cutaway) st.flags |= 4; else if ((h.cutaway ?? params.cutaway) === false) { st.flags |= 8; h.cutaway = false; }
   if (tr > 0 || wrap > 0) { st.lobes = true; st.own.kitLobes = { value: new THREE.Vector4(tr, wrap, params.thickness ?? 0.5, 0) }; }
   if ((params.receiveShadow ?? h.receiveShadow) === false) st.flags |= 2;
-  st.varyings = !!(h.varyings || h.surface || h.pars || h.vertex || h.world || h.vertexPars || h.direct || h.indirect || h.output);
+  st.varyings = !!(st.vpbr || st.vao || h.varyings || h.surface || h.pars || h.vertex || h.world || h.vertexPars || h.direct || h.indirect || h.output);
   st.bakeSrc = h.bake || params.bake; applyBake(m, st, st.bakeSrc);
   const src = ['vertexPars', 'vertex', 'world', 'pars', 'surface', 'direct', 'indirect', 'output', 'depth'].map(k => h[k] || '').join('|');
-  st.hash = (h.key || '') + ':' + hash(src) + (st.lobes ? 'L' : '') + (st.varyings ? 'V' : '') + (h.fog === false ? 'F' : '') + (h.keepAlpha ? 'A' : '') + (h.hostLightsBaked ? 'B' : '');
+  st.hash = (h.key || '') + ':' + hash(src) + (st.lobes ? 'L' : '') + (st.varyings ? 'V' : '') + (h.fog === false ? 'F' : '') + (h.keepAlpha ? 'A' : '') + (h.hostLightsBaked ? 'B' : '') + (st.vao ? 'O' : '');
   st.bridge = m.onBeforeCompile !== base.onBeforeCompile;
   wrapCompile(m, st);
   const clone = m.clone; st.clone = clone;
-  m.clone = function () { const c = clone.call(this); if (st.inner) c.onBeforeCompile = st.inner; if (st.auto) return c; const n = litWith(ctx, c, { ...h, bake: st.bakeSrc }); if (st.lobes && !n[STATE].lobes) { n[STATE].lobes = true; n[STATE].own.kitLobes = { value: st.own.kitLobes.value.clone() }; n[STATE].hash = st.hash; } n[STATE].flags = st.flags; return n; };
+  m.clone = function () { const c = clone.call(this); if (st.inner) c.onBeforeCompile = st.inner; if (st.auto) return c; const n = litWith(ctx, c, { ...h, bake: st.bakeSrc }); if (st.lobes && !n[STATE].lobes) { n[STATE].lobes = true; n[STATE].own.kitLobes = { value: st.own.kitLobes.value.clone() }; n[STATE].hash = st.hash; } n[STATE].flags = st.flags; const c2 = n[STATE]; if (st.vpbr || st.vemit || st.vao) { c2.vpbr = st.vpbr; c2.vemit = st.vemit; c2.vao = st.vao; c2.varyings = st.varyings; c2.hash = st.hash; if (st.own.kitVP) c2.own.kitVP = { value: st.own.kitVP.value.clone() }; refresh(n); } return n; };
   track(m, st); attachKit(m, st); refresh(m);
   return m;
 }
@@ -644,7 +712,7 @@ export function fogWith(ctx, m) {
   return m;
 }
 
-const SHADER_OPTS = ['scene', 'lights', 'character', 'backLight', 'reflections', 'samplers', 'params', 'hooks', 'receiveShadow', 'castShadow'];
+const SHADER_OPTS = ['assist', 'cutaway', 'scene', 'lights', 'character', 'backLight', 'reflections', 'samplers', 'params', 'hooks', 'receiveShadow', 'castShadow'];
 export function shaderWith(ctx, p) {
   const o = { ...p }, h = {};
   for (const k of SHADER_OPTS) { if (k in o) h[k] = o[k]; delete o[k]; }
@@ -663,7 +731,7 @@ return linearToOutputTexel(vec4(c, 1.0)).rgb;`);
   const hooks = h.hooks ? hookFns(h.hooks) : hookFns({});
   fs = fs.replace(/void\s+main\s*\(\s*(void)?\s*\)/, 'void kit_main()') + '\nvoid main(){ kit_begin(); kit_main(); }\n';
   const m = new THREE.ShaderMaterial({ ...o, uniforms: { ...ctx.U, ...user }, vertexShader: '#define KIT_VERTEX\n' + VERTEX_LIB + '\n' + vs, fragmentShader: lib + '\n' + (h.hooks?.pars || '') + hooks + '\n' + fs });
-  const st = { ctx, hooks: h, rev: 0, slot: 0, own: {}, uniforms: user, custom: true, flags: h.receiveShadow === false ? 2 : 0 };
+  const st = { ctx, hooks: h, rev: 0, slot: 0, own: {}, uniforms: user, custom: true, flags: (h.receiveShadow === false ? 2 : 0) | (h.cutaway ? 4 : 0) };
   track(m, st); attachKit(m, st); refresh(m);
   return m;
 }

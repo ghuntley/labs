@@ -1,0 +1,6 @@
+{ "game": "fixture", "adapter": "./adapter.mjs", "defaults": { "at": 0.5 },
+  "shots": [
+    { "id": "one", "label": "First room", "scene": "one", "tags": ["interior"] },
+    { "id": "two", "label": "Ann", "scene": "two", "cam": { "face": "ann" } },
+    { "id": "three", "label": "Chase", "scene": "three", "tags": ["action"], "until": { "event": "beat", "count": 2 }, "hud": true }
+  ] }

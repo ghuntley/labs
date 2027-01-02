@@ -3,14 +3,20 @@ import { clamp } from './util.js';
 import { rgb } from './descriptors.js';
 
 export const MAX_FLASHES_PER_SEC = 3;
-export const CHANNELS = ['fade', 'flash', 'damage', 'desaturate', 'blur', 'exposure', 'vignette', 'aberration', 'distort', 'letterbox', 'tintAmount', 'frost', 'wet', 'glitch', 'heat'];
+export const CHANNELS = ['fade', 'flash', 'damage', 'desaturate', 'blur', 'exposure', 'vignette', 'aberration', 'distort', 'letterbox', 'tintAmount', 'frost', 'wet', 'glitch', 'heat',
+  'radialBlur', 'warp', 'swirl', 'ripple', 'ghost', 'posterize', 'static', 'thermal', 'warmth'];
 const COLORS = { fade: 'fadeColor', flash: 'flashColor', damage: 'damageColor', tintAmount: 'tint' };
 
 export const makePost = () => ({
   fade: 0, fadeColor: [0, 0, 0], flash: 0, flashColor: [1, 1, 1], damage: 0, damageColor: [0.5, 0.02, 0.01],
-  desaturate: 0, blur: 0, exposure: 0, vignette: 0, aberration: 0, distort: 0, letterbox: 0, tint: [1, 1, 1], tintAmount: 0, frost: 0, wet: 0, glitch: 0, heat: 0, waves: [],
+  desaturate: 0, blur: 0, exposure: 0, vignette: 0, aberration: 0, distort: 0, letterbox: 0, tint: [1, 1, 1], tintAmount: 0, frost: 0, wet: 0, glitch: 0, heat: 0,
+  radialBlur: 0, warp: 0, swirl: 0, ripple: 0, ghost: 0, posterize: 0, static: 0, thermal: 0, warmth: 0,
+  center: [0.5, 0.5], waves: [],
 });
-const ALIASES = { tint: 'tintAmount', water: 'wet', desat: 'desaturate', saturation: 'desaturate' };
+const ALIASES = { tint: 'tintAmount', water: 'wet', desat: 'desaturate', saturation: 'desaturate', speedBlur: 'radialBlur', zoomBlur: 'radialBlur', posterise: 'posterize', ghosting: 'ghost', noise: 'static' };
+// Channels that move the picture obey comfort.motion.
+export const MOTION_CHANNELS = ['aberration', 'distort', 'heat', 'radialBlur', 'warp', 'swirl', 'ripple', 'ghost'];
+export const channelName = n => ALIASES[n] || n;
 export const comfortOf = (c, k) => { const v = c?.[k]; return v === undefined || v === null ? 1 : typeof v === 'boolean' ? +v : Number.isFinite(+v) ? clamp(+v) : 1; };
 
 // At most three flashes start in any second; extra ones are held down.
@@ -38,7 +44,7 @@ export class PostState {
   // A second, independent set of channels owned by an effects module. Replaces the previous one.
   setLayer(s) { this.layer = s || {}; }
   // Ease a channel to a value.
-  to(name, value, seconds = 0.5) { if (seconds <= 0) { this.channels[name] = value; delete this.ramps[name]; } else this.ramps[name] = { from: this.channels[name], to: value, t: 0, s: seconds }; }
+  to(name, value, seconds = 0.5) { name = ALIASES[name] || name; if (seconds <= 0) { this.channels[name] = value; delete this.ramps[name]; } else this.ramps[name] = { from: this.channels[name], to: value, t: 0, s: seconds }; }
   update(dt, comfort) {
     const c = this.channels, o = this.out;
     for (const k in this.ramps) { const r = this.ramps[k]; r.t += dt; const u = clamp(r.t / r.s); c[k] = r.from + (r.to - r.from) * u; if (u >= 1) delete this.ramps[k]; }
@@ -56,13 +62,21 @@ export class PostState {
     }
     this.pulses = this.pulses.filter(p => p.t < p.seconds);
     const flash = comfortOf(comfort, 'flash'), motion = comfortOf(comfort, 'motion');
-    for (const k of CHANNELS) o[k] = k === 'exposure' ? clamp(o[k], -8, 8) : k === 'flash' ? o[k] : clamp(o[k]);
+    for (const k of CHANNELS) o[k] = k === 'exposure' ? clamp(o[k], -8, 8) : k === 'warmth' || k === 'swirl' ? clamp(o[k], -1, 1) : k === 'flash' ? o[k] : clamp(o[k]);
     o.flash = this.limiter.update(o.flash, dt, flash);
     if (o.exposure > 0) o.exposure *= flash;
-    o.aberration *= motion; o.distort *= motion; o.heat *= motion; o.glitch *= Math.max(motion, flash * 0.5) * (flash > 0 || motion > 0 ? 1 : 0); if (motion <= 0) o.waves = []; else if (motion < 1) o.waves = o.waves.map(w => ({ ...w, strength: (w.strength ?? 1) * motion })); o.damage *= 0.4 + 0.6 * flash;
+    for (const k of MOTION_CHANNELS) o[k] *= motion;
+    o.static *= flash; o.center = L.center || c.center || [0.5, 0.5]; o.glitch *= Math.max(motion, flash * 0.5) * (flash > 0 || motion > 0 ? 1 : 0); if (motion <= 0) o.waves = []; else if (motion < 1) o.waves = o.waves.map(w => ({ ...w, strength: (w.strength ?? 1) * motion })); o.damage *= 0.4 + 0.6 * flash;
     o.motion = motion;
     for (const k of Object.values(COLORS)) o[k] = rgb(c[k], o[k]);
     if (flashC) o.flashColor = [flashC[0], flashC[1], flashC[2]];
     return o;
   }
+}
+
+// Uniforms of a custom pass in one form: { name: { value } }. Plain numbers, arrays and textures are accepted.
+export function passUniforms(u = {}) {
+  const o = {};
+  for (const k in u) { const v = u[k]; o[k] = v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype && 'value' in v ? v : { value: v }; }
+  return o;
 }

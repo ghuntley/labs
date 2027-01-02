@@ -6,8 +6,8 @@ import { mannequin } from '../runtime/core/figure.js';
 import { Vector3 } from '../runtime/three.js';
 import { install, EXPRESSIONS, ECHO, makeTrack, fromText, fromAudio, REACTIONS } from '../runtime/face/index.js';
 import { FRIENDLY, HOSTILE } from '../runtime/face/expressions.js';
-import { buildCurves, sampleCurves, makeFrame, toShapes, A, FRAME } from '../runtime/face/speech.js';
-import { C, CONTROLS, expand } from '../runtime/face/channels.js';
+import { buildCurves, sampleCurves, makeFrame, toShapes, A, FRAME, arcAt } from '../runtime/face/speech.js';
+import { C, CONTROLS, expand, calibration } from '../runtime/face/channels.js';
 import { LEXICON } from '../runtime/face/lexicon.js';
 import { TIERS, T } from '../runtime/face/tuning.js';
 
@@ -209,4 +209,101 @@ test('habits, live visemes and unhooked performers', async () => {
   assert.ok(['aa', 'O', 'U', 'E', 'I', 'DD'].some(v => g.face[v] > 0.1));
   const a = face.performer({}), b = face.performer({}); a.say('x'); b.say('x'); b.update(0.1); face.update(0.1);
   assert.ok(a.state.t > 0); assert.ok(Math.abs(b.state.t - 0.1) < 1e-9);
+});
+
+// Millimetres of lip gap and mouth widening per unit weight, measured on the GNM head cast builds from.
+const GAP = { jawOpen: 28, mouthClose: -29, mouthFunnel: 11, mouthShrugUpper: 5, neckTension: 2.8, mouthPucker: 1.7, mouthUpperUpL: 4.4, mouthUpperUpR: 3.6, mouthLowerDownL: 5.2, mouthLowerDownR: 4.2, mouthRollLower: -1, mouthRollUpper: -4, mouthShrugLower: -5, mouthPressL: -0.5, mouthPressR: -0.5 };
+const WIDE = { mouthSmileL: 4.2, mouthSmileR: 4.2, mouthStretchL: 4.6, mouthStretchR: 4.6, mouthDimpleL: 4.3, mouthDimpleR: 4.3, mouthFrownL: 2.8, mouthFrownR: 2.8, neckTension: 8.5, mouthFunnel: -5.2, mouthPucker: -9.3, lipTighten: -6 };
+const mm = (tab, f) => Object.entries(tab).reduce((s, [k, v]) => s + v * (f[k] || 0), 0);
+
+test('closure and rounding hold under every expression', async () => {
+  const face = await install(null), f = mannequin();
+  const segs = [['AA', 0.2, 0.32], ['M', 0.32, 0.37], ['EH', 0.37, 0.5], ['P', 0.5, 0.55], ['IY', 0.55, 0.68], ['W', 0.68, 0.75], ['ER', 0.75, 0.88], ['T', 0.88, 0.95], ['AO', 0.95, 1.08], ['UH', 1.08, 1.16], ['B', 1.16, 1.21], ['UW', 1.21, 1.3]]
+    .map(([c, t0, t1]) => ({ c, t0, t1, amp: 0.8, stress: 1 }));
+  for (const tier of ['high', 'min']) {
+    face.setTier(tier);
+    for (const e of Object.keys(EXPRESSIONS)) {
+      const p = face.performer(f, { seed: 5 }); p.setMood(e, 1, { snap: true });
+      const tr = makeTrack({ id: 'g', dur: 1.5, segs, expr: e, k: 1, flags: 2 | 64 | 4 });
+      p.say('g', { track: tr, mood: e, k: 1 }); p.react('laugh'); p.react('wince');
+      const shut = {}, rnd = {};
+      for (let t = 0; t < 1.4; t += 1 / 30) {
+        p.sync('g', t); f.update(1 / 30); const at = t + T.lipLeadSec;
+        for (const s of segs) {
+          if (/^[MPB]$/.test(s.c) && at > s.t0 - 0.08 && at < s.t1 + 0.04 && mm(GAP, f.face) <= 0.5) shut[s.t0] = (shut[s.t0] || 0) + 1;
+          if (/^(W|AO|UW)$/.test(s.c) && at >= s.t0 - 0.02 && at <= s.t1 + 0.02) rnd[s.t0] = Math.min(rnd[s.t0] ?? 99, mm(WIDE, f.face));
+        }
+      }
+      for (const s of segs) {
+        if (/^[MPB]$/.test(s.c)) assert.ok(shut[s.t0] >= (tier === 'min' ? 2 : 3), `${e}/${tier}: ${s.c} closed for ${shut[s.t0] || 0} frames`);
+        if (/^(W|AO|UW)$/.test(s.c)) assert.ok(rnd[s.t0] < -3, `${e}/${tier}: ${s.c} width ${rnd[s.t0]?.toFixed(1)} mm`);
+      }
+      p.dispose();
+    }
+  }
+});
+
+test('feeling builds and releases within a line, and speech moves the upper face', async () => {
+  const { face, f, p } = await setup({ blink: 0, life: 0 });
+  const tr = fromText('I told you this would happen. Nobody listened to me, and now everything we built is completely ruined. All of it.', { expr: 'sad', k: 0.8 });
+  tr.events = tr.events.filter(e => e.kind !== 'beat').concat([{ t: tr.dur * 0.65, kind: 'beat', v: 1 }]).sort((a, b) => a.t - b.t);
+  const cv = face.curves(tr, false), v = []; for (let t = 0.1; t < tr.dur; t += 0.1) v.push(arcAt(cv, t));
+  const top = v.indexOf(Math.max(...v));
+  assert.ok(Math.max(...v) - v[0] > 0.3); assert.ok(Math.abs(top * 0.1 - tr.dur * 0.65) < 0.6); assert.ok(v.at(-1) < Math.max(...v) - 0.15);
+  assert.ok(arcAt(cv, 0.4, true) > arcAt(cv, tr.dur - 0.2, true));
+  p.say('n', { track: seq('IY S AA T EH AA IY') }); let cheek = 0, brow = 0;
+  for (let i = 0; i < 50; i++) { f.update(1 / 60); cheek = Math.max(cheek, f.face.cheekSquintL || 0); brow = Math.max(brow, f.face.browOuterUpL || 0); }
+  assert.ok(cheek > 0.05 && brow > 0.02);
+});
+
+test('blinking can be switched while running', async () => {
+  const { f, p } = await setup({ blink: 0 });
+  const blinks = s => { let n = 0, on = false; for (let i = 0; i < s * 30; i++) { f.update(1 / 30); const b = (f.face.eyeBlinkL || 0) > 0.5; if (b && !on) n++; on = b; } return n; };
+  assert.equal(blinks(15), 0);
+  p.setBlink(true); const n = blinks(120); assert.ok(n > 10 && n < 50, `${n} blinks in two minutes`);
+  p.set({ blink: false, rest: 'joy', restK: 0.6 }); run(f, 1); assert.equal(p.state.expr, 'joy'); assert.equal(blinks(15), 0);
+  p.setBlink(1); p.say('x', { text: 'Everything is fine here. '.repeat(12), blink: 0, mood: 'neutral' }); assert.equal(blinks(12), 0);
+  p.sync('hello', 0.3, { mouth: 0 }); run(f, 0.2); assert.equal(f.intent.silent, true); assert.equal(p.state.silent, true);
+});
+
+test('per-line settings stored in a track', async () => {
+  const { face, f, p } = await setup();
+  assert.equal(face.info('stare').blink, 0); assert.equal(face.info('stare').mouth, 0.5);
+  p.say('stare'); let b = 0; for (let i = 0; i < 230; i++) { f.update(1 / 30); b = Math.max(b, f.face.eyeBlinkL || 0); }
+  assert.ok(b < 0.5, String(b)); assert.equal(p.line.mouth, 0.5);
+  p.stop(); p.say('stare', { blink: 1, mouth: 1 }); assert.equal(p.line.blink, 1);
+});
+
+test('a leading tag decides; manner words and ambiguous wording yield', async () => {
+  const face = await install(null, { moods: { shock: ['shocked', 0.85], hushed: { expr: 'tense', k: 0.4, delivery: ['whisper'] }, ask: { expr: 'curious', k: 0.6, loose: true } } });
+  const r = s => face.resolveMood(s).expr;
+  assert.equal(r('shock: startled and astonished'), 'shocked');
+  assert.equal(r(['shock', 'startled and astonished']), 'shocked');
+  assert.equal(r('hushed: furious'), 'rage'); assert.deepEqual(face.resolveMood('hushed: furious').delivery, ['whisper']);
+  assert.equal(r(['ask', 'skeptical']), 'skeptical'); assert.equal(r(['ask', 'about the map']), 'curious');
+  assert.equal(r('spirited, sad and quiet'), 'sad'); assert.equal(r('earnest and pleading'), 'pleading');
+  assert.equal(r('focused'), 'focus'); assert.equal(r('quiet and focused on the lock'), 'focus');
+  assert.equal(r('gentle but firm'), 'determined'); assert.equal(r('reassuring, hiding his fear'), 'warm');
+  assert.equal(r('loving'), 'warm'); assert.equal(r('passionate, angry protest'), 'angry');
+  assert.ok(face.resolveMood('a loving, joyful welcome').k <= 0.55);
+  assert.equal(r('shock: seductive'), 'neutral'); assert.equal(r(['ask', 'flirty and warm']), 'neutral');
+});
+
+test('calibration follows the revision of the head', () => {
+  assert.equal(calibration({}), null);
+  assert.equal(calibration({ lids: 'cast', calRev: 2, strength: { mouthSmileL: 1.33, mouthSmileR: 1.33, mouthStretchL: 1.25, mouthStretchR: 1.25 }, calibrate: {} }), null);
+  assert.ok(Math.abs(calibration({ lids: 'cast' })[C.mouthSmileL] - 1.33) < 1e-6);
+  assert.ok(Math.abs(calibration({ calRev: 3, strength: { mouthSmileL: 2.66, mouthSmileR: 1.33, mouthStretchL: 1.25, mouthStretchR: 1.25 } })[C.mouthSmileL] - 0.5) < 1e-6);
+  assert.ok(Math.abs(calibration({ calibrate: { jawOpen: 0.5 } }, { mouthFrown: 0.8 })[C.mouthFrownR] - 0.8) < 1e-6);
+});
+
+test('similar expressions differ', () => {
+  const vec = n => { const e = EXPRESSIONS[n], v = { ...expand(e.w) }; for (const k of ['yaw', 'pitch', 'roll']) v['h' + k] = (e.head[k] || 0) * 5; return v; };
+  for (const g of ['cold determined tense solemn focus deadpan trance', 'relieved proud tender', 'surprised awe shocked']) {
+    const n = g.split(' ');
+    for (let i = 0; i < n.length; i++) for (let j = i + 1; j < n.length; j++) {
+      const a = vec(n[i]), b = vec(n[j]); let d = 0; for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) d += ((a[k] || 0) - (b[k] || 0)) ** 2;
+      assert.ok(Math.sqrt(d) > 0.6, `${n[i]} and ${n[j]}: ${Math.sqrt(d).toFixed(2)}`);
+    }
+  }
 });

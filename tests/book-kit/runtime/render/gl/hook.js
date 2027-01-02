@@ -71,10 +71,13 @@ export function installHook(renderer, ctx, { auto = true, scene = () => ctx.engi
     if (st.fn && material.onBeforeCompile !== st.fn) rewrap(material);
     const i = infoOf(object), fl = i.flags;
     if (H.pass === 'main') { if (fl.shadowOnly) return; }
+    else if (H.pass === 'view') { if (fl.shadowOnly || st.hooks.scene) return; }
     else if (H.pass === 'reflect') { if (fl.noReflect || fl.shadowOnly || st.hooks.scene) return; }
     else if (H.pass === 'probe') { if (fl.noProbe || fl.dynamic || fl.shadowOnly || i.char || st.hooks.scene) return; }
     if (st.hooks.scene && H.pass === 'main' && H.onScene) { const f = H.onScene; H.onScene = null; f(); }
-    want[0] = st.slot || i.slot; want[1] = (i.char ? 1 : 0) | st.flags | (fl.receiveShadow === false ? 2 : 0);
+    let bits = (i.char ? 1 : 0) | st.flags | (fl.receiveShadow === false ? 2 : 0);
+    if (ctx.cutaway) { const c = fl.cutaway ?? ((bits & 4) !== 0 || (ctx.cutAll && !(bits & 9) && !fl.dynamic && H.pass === 'main')); bits = c && H.pass === 'main' ? bits | 4 : bits & ~4; }
+    want[0] = st.slot || i.slot; want[1] = bits;
     H.want = want; H.calls++;
     try { draw.call(this, camera, sc, geometry, material, object, group); } finally { H.want = null; }
   };

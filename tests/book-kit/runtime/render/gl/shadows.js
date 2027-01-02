@@ -112,7 +112,7 @@ export function createShadows(renderer, ctx) {
       fitCascade(S.cascades[0], b.center, b.radius * 1.05, dir, soft, 40); S.queue.push(S.cascades[0]); return;
     }
     camera.getWorldPosition(_eye); camera.getWorldDirection(_f);
-    const e = camera.projectionMatrix.elements, tanX = 1 / e[0], tanY = 1 / e[5];
+    const e = camera.projectionMatrix.elements, tanX = (1 + Math.abs(e[8])) / e[0], tanY = (1 + Math.abs(e[9])) / e[5];
     const far = Math.min(range, camera.far), splits = cascadeSplits(n, Math.max(TUNE.cascadeNearM, camera.near), far);
     if (n === 1) splits[1] = Math.min(far, 40);
     for (let i = 0; i < n; i++) {

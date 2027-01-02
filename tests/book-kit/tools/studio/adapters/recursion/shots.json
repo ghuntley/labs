@@ -1,0 +1,23 @@
+{
+  "game": "recursion",
+  "title": "Recursion",
+  "adapter": "./adapter.mjs",
+  "defaults": { "at": 1, "seed": 7 },
+  "shots": [
+    { "id": "lobby", "label": "The Poe Building", "group": "lobby", "tags": ["opening", "interior", "night"], "scene": "1/lobby", "opts": { "step": "explore" } },
+    { "id": "barry-face", "label": "Barry Sutton", "group": "cast", "scene": "1/office", "opts": { "line": "Barry Sutton, Central Robbery" }, "cam": { "face": "barry", "angle": 25 } },
+    { "id": "helena-face", "label": "Helena Smith", "group": "cast", "scene": "2/lab", "opts": { "line": "This is a secure lab" }, "cam": { "face": "helena", "angle": -20 } },
+    { "id": "cafe", "label": "Café", "group": "cafe", "tags": ["interior", "day"], "scene": "3/cafe", "opts": { "line": "I wonder what she" } },
+    { "id": "bar", "label": "Isaac's bar", "group": "bar", "tags": ["interior"], "scene": "3/isaacs" },
+    { "id": "rig", "label": "Fawkes Station", "group": "rig", "tags": ["exterior"], "scene": "4/deck", "opts": { "step": "explore" } },
+    { "id": "slade", "label": "Marcus Slade", "group": "cast", "scene": "4/deck", "opts": { "line": "Welcome to Fawkes Station" }, "cam": { "face": "slade", "angle": 20, "frame": "bust" } },
+    { "id": "lab", "label": "The memory chair", "group": "lab", "tags": ["interior"], "scene": "4/chair", "opts": { "step": "explore" } },
+    { "id": "snow", "label": "Snow in Manhattan", "group": "street", "tags": ["exterior", "snow"], "scene": "7/snow", "opts": { "step": "explore" }, "at": 2 },
+    { "id": "chase", "label": "Night chase", "group": "suburb", "tags": ["action", "night"], "scene": "9/chase", "at": 4, "motion": { "dur": 2, "frames": 6 } },
+    { "id": "loft", "label": "Helena's loft", "group": "loft", "tags": ["interior", "night"], "scene": "14/loft", "opts": { "line": "Eleven years" } },
+    { "id": "darpa", "label": "DARPA", "group": "lab", "tags": ["interior"], "scene": "16/darpa" },
+    { "id": "frozen", "label": "Time stands still", "group": "cafe", "tags": ["effect"], "scene": "22/still", "opts": { "step": "explore" } },
+    { "id": "gameplay", "label": "Gameplay with HUD", "group": "street", "tags": ["hud"], "scene": "13/bend", "opts": { "step": "explore" }, "at": 2, "hud": true },
+    { "id": "phone", "label": "Phone portrait", "group": "home", "tags": ["phone"], "scene": "2/house", "opts": { "step": "explore" }, "device": "phone", "hud": true, "tier": "medium" }
+  ]
+}

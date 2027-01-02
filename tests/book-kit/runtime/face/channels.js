@@ -24,13 +24,38 @@ export const REGION = Uint8Array.from(CH, n => /^(eye|brow)/.test(n) ? 0 : /^(ch
 
 // How an expression channel behaves under speech: [kept while speaking, kept on a lip closure, kept under rounding].
 const MIX = [
-  [/^mouthPress|^lipTighten/, [0.1, 1, 1]], [/^mouthRoll/, [0.1, 1, 1]], [/^mouthShrug/, [0.15, 0.8, 1]], [/^mouthClose/, [0, 1, 1]],
-  [/^mouthSmile/, [1, 0.9, 0.8]], [/^mouthFrown/, [0.6, 0.9, 0.4]], [/^mouthDimple/, [0.6, 0.9, 0.5]], [/^mouthStretch/, [0.6, 0.5, 0.3]],
-  [/^mouthUpperUp/, [0.45, 0, 0.25]], [/^mouthLowerDown/, [0.4, 0, 0.25]], [/^mouth(Funnel|Pucker)/, [0.25, 0.5, 1]], [/^mouth(Left|Right)/, [0.4, 0.8, 0.6]],
-  [/^jaw(Left|Right|Forward)/, [0.6, 1, 1]], [/^cheekSquint|^eyeSquint/, [1.15, 1, 1]], [/^cheek(Puff|Suck)/, [0.3, 1, 1]], [/^tongue/, [0, 0, 1]],
+  [/^mouthPress|^lipTighten/, [0.1, 1, 0.3]], [/^mouthRoll/, [0.1, 1, 0.3]], [/^mouthShrug/, [0.15, 0.8, 0.3]], [/^mouthClose/, [0, 1, 1]],
+  [/^mouthSmile/, [0.85, 0.8, 0.3]], [/^mouthFrown/, [0.6, 0.8, 0.25]], [/^mouthDimple/, [0.6, 0.8, 0.2]], [/^mouthStretch/, [0.35, 0.3, 0.1]],
+  [/^mouthUpperUp/, [0.4, 0, 0.15]], [/^mouthLowerDown/, [0.3, 0, 0.15]], [/^mouth(Funnel|Pucker)/, [0.25, 0, 1]], [/^mouth(Left|Right)/, [0.4, 0.6, 0.4]],
+  [/^jaw(Left|Right|Forward)/, [0.6, 0.5, 0.5]], [/^cheekSquint/, [1.05, 1, 1]], [/^eyeSquint/, [0.95, 1, 1]], [/^cheek(Puff|Suck)/, [0.3, 1, 1]], [/^tongue/, [0, 0, 1]],
+  [/^neckTension/, [0.6, 0.2, 0.3]], [/^noseSneer/, [0.9, 0.6, 0.7]],
 ];
 export const KEEP = new Float32Array(NCH).fill(1), KEEP_C = new Float32Array(NCH).fill(1), KEEP_R = new Float32Array(NCH).fill(1);
 CH.forEach((n, i) => { const m = MIX.find(([r]) => r.test(n)); if (m) [KEEP[i], KEEP_C[i], KEEP_R[i]] = m[1]; });
+
+// Ceilings enforced on the final mix, whatever contributed to it: [channel, most allowed on a full closure, most allowed under full rounding].
+// The first group parts the lips; the second pulls them wide.
+export const GUARD = [];
+for (const [n, c, r] of [['mouthUpperUp', 0, 0.12], ['mouthLowerDown', 0, 0.1], ['mouthShrugUpper', 0, 0.1], ['neckTension', 0.1, 0.2], ['tongueOut', 0, 1],
+  ['mouthSmile', 0.8, 0.3], ['mouthStretch', 0.25, 0.12], ['mouthDimple', 0.6, 0.15], ['mouthFrown', 0.6, 0.25], ['mouthShrugLower', 0.5, 0.15], ['mouthRollLower', 0.4, 0.15], ['mouthRollUpper', 0.4, 0.1], ['mouthPress', 1, 0.15], ['lipTighten', 1, 0.1]])
+  for (const k in expand({ [n]: 1 })) GUARD.push([C[k], c, r]);
+// Lip-parting channels from an expression follow how open the jaw is, so teeth are not bared on every sound.
+export const PARTS = Uint8Array.from(CH, n => /^mouth(UpperUp|LowerDown|Stretch|ShrugUpper)/.test(n) ? 1 : 0);
+
+// Strength of cast's shapes that these tables were tuned against (meta.face.calRev 2), relative to its first revision.
+export const CAL_REV = 2;
+export const STRENGTH = { mouthSmileL: 1.33, mouthSmileR: 1.33, mouthStretchL: 1.25, mouthStretchR: 1.25 };
+// Per-channel gains that bring a head to that tuning. `meta` is figure.meta.face; `extra` multiplies on top.
+export function calibration(meta = {}, extra) {
+  const g = {};
+  const cast = meta.calRev !== undefined || meta.strength || meta.lids === 'cast';
+  if (cast && meta.kind !== 'jaw') {
+    const have = meta.strength || ((meta.calRev || 1) >= CAL_REV ? STRENGTH : {});
+    for (const k of new Set([...Object.keys(STRENGTH), ...Object.keys(have)])) { const r = (STRENGTH[k] || 1) / (have[k] || 1); if (Math.abs(r - 1) > 0.01) g[k] = r; }
+  }
+  for (const src of [meta.calibrate, extra]) for (const [k, v] of Object.entries(expand(src || {}))) g[k] = (g[k] ?? 1) * v;
+  return Object.keys(g).length ? Float32Array.from(CH, n => g[n] ?? 1) : null;
+}
 
 // Channels kept on the cheapest tier.
 export const CORE = new Set(['eyeBlinkL', 'eyeBlinkR', 'eyeWideL', 'eyeWideR', 'eyeSquintL', 'eyeSquintR', 'browDownL', 'browDownR', 'browInnerUp', 'browOuterUpL', 'browOuterUpR',

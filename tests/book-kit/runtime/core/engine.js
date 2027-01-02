@@ -5,6 +5,7 @@ import { tierOf, normalizeTier } from './quality.js';
 import { makeSample, hemisphereSH } from './lighting.js';
 import { rng } from './util.js';
 import { makePost } from './poststate.js';
+import { makeGroup } from './view.js';
 
 const families = { gl: new Map(), gpu: new Map() };
 // family: (params, engine) => THREE.Material
@@ -27,10 +28,11 @@ export class Engine {
     this.scene = o.scene || new THREE.Scene();
     this.camera = o.camera || new THREE.PerspectiveCamera(50, 16 / 9, 0.1, 2000);
     this.q = tierOf(normalizeTier(o.tier) || 'high');
-    this.time = 0; this.frame = 0; this.width = 1; this.height = 1; this.dpr = 1;
+    // `time` is the world clock and follows `timeScale`; `realTime` always runs.
+    this.time = 0; this.timeScale = 1; this.realTime = 0; this.frame = 0; this.width = 1; this.height = 1; this.dpr = 1;
     this.fixedStep = !!o.fixedStep;           // deterministic capture
     this.random = rng(o.seed ?? 1);
-    this.comfort = { shake: 1, flash: 1, motion: 1, ...(o.comfort || {}) };
+    this.comfort = { shake: 1, flash: 1, motion: 1, dof: 1, ...(o.comfort || {}) };
     this.assets = assets;
     if (o.base) assets.configure({ base: o.base });
     if (o.rev) assets.configure({ rev: o.rev });
@@ -41,7 +43,7 @@ export class Engine {
       sky: [1.2, 1.4, 1.8], ground: [0.4, 0.35, 0.3],
       fogColor: new THREE.Color(0.6, 0.65, 0.7), fogDensity: 0,
       wind: new THREE.Vector3(1, 0, 0.3), wet: 0, snow: 0, exposure: 1, indoor: false,
-      rain: 0, dust: 0, cloud: 0, timeOfDay: 12, groundY: 0,
+      rain: 0, dust: 0, glow: 1, cloud: 0, timeOfDay: 12, groundY: 0,
       exposureNow: 1, exposureSteady: 1, sh: hemisphereSH([1.2, 1.4, 1.8], [0.4, 0.35, 0.3]),
     };
     this.light = null;       // provider set by the light module: { sample(pos, out), ... }
@@ -51,7 +53,9 @@ export class Engine {
     this.events = new Map();
     this.journal = { env: null, look: null, items: new Set(), irradiance: null };
     this.impl = o.impl || null;
-    if (typeof window !== 'undefined' && !o.hidden) window.__KIT__ = this;
+    this.groups = new Map(); this._group = null;
+    // Studio and tests find the engine here.
+    if (o.expose ?? (this.fixedStep || query('trailer') !== null)) globalThis.__KIT__ = this;
   }
 
   material(family, params = {}) {
@@ -82,6 +86,8 @@ export class Engine {
   updateLook(desc, seconds = 0) { const r = this.impl?.updateLook?.(desc, seconds) ?? null; if (r) this.journal.look = r; return r; }
   _track(kind, desc) {
     const h = this.impl?.[kind]?.(desc); if (!h) return inert(desc);
+    const g = desc?.group ? (typeof desc.group === 'string' ? this.group(desc.group) : desc.group) : this._group;
+    if (g) g.add(h);
     if (this.backend === 'gpu') {
       const rec = { kind, desc, h }; this.journal.items.add(rec);
       const rm = h.remove?.bind(h); h.remove = () => { this.journal.items.delete(rec); rm?.(); };
@@ -94,13 +100,24 @@ export class Engine {
   addReflector(desc) { return this._track('addReflector', desc); }
   setIrradiance(vol) { this.journal.irradiance = vol; return this.impl?.setIrradiance?.(vol) ?? null; }
   lightObject(obj, opts) { return this.impl?.lightObject?.(obj, opts) ?? inert(opts); }
+  // Lights, probes, volumes and reflectors suspended and resumed together. The same name returns the same group.
+  group(name = '', o) { if (typeof name === 'object' && name) { o = name; name = o.name || ''; } let g = name && this.groups.get(name); if (!g) { g = makeGroup(this, name, o); if (name) this.groups.set(name, g); } else if (o?.root) g.root = o.root; return g; }
+  setScale(k) { this.journal.scale = k; this.impl?.setScale?.(k); }
+  get scale() { return this.impl?.scale ?? this.journal.scale ?? 1; }
+  setCutaway(desc) { this.journal.cutaway = desc || null; this.impl?.setCutaway?.(desc || null); }
+  // A second camera rendered into a texture: { texture, render(), resize(w, h), dispose() }.
+  view(desc = {}) { return this.impl?.view?.(desc) ?? { ...inert(desc), texture: null, render() {}, resize() {} }; }
+  // Per-object motion vectors: { keep, reactive }. Returns { remove() }.
+  trackMotion(obj, opts) { return this.impl?.trackMotion?.(obj, opts) ?? inert(opts); }
+  // Live override of look.character: { fill, rim, closeUp, limit, dir } or null.
+  setCharacterLight(desc) { this.impl?.setCharacterLight?.(desc || null); }
   setSubject(target, opts) { this.impl?.setSubject?.(target, opts); }
   setFocus(desc) { this.impl?.setFocus?.(desc); }
   pulse(name, amount = 1, seconds = 0.3, color) { this.impl?.pulse?.(name, amount, seconds, color); }
   addPass(desc) { return this.impl?.addPass?.(desc) ?? inert(desc); }
   async prepare(root) { await this.impl?.prepare?.(root); return this; }
   cut() { this.impl?.cut?.(); }
-  clearScene() { this.journal.items.clear(); this.journal.irradiance = null; this.impl?.clearScene?.(); }
+  clearScene() { for (const g of this.groups.values()) g.items.clear(); this.journal.items.clear(); this.journal.irradiance = null; this.impl?.clearScene?.(); }
   stats() { return this.impl?.stats?.() ?? { backend: this.backend, tier: this.q.name }; }
   async capture(type = 'image/jpeg', opts) {
     if (this.impl?.capture) return this.impl.capture(type, opts);
@@ -118,15 +135,22 @@ export class Engine {
     if (this.camera.isPerspectiveCamera) { this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
     this.emit('resize', { width: w, height: h, dpr });
   }
-  update(dt) { this.time += dt; this.frame++; for (const s of this.systems) s.update?.(dt, this); this.impl?.update?.(dt); }
+  // Advances time without drawing. Systems receive world time; the backend also gets unscaled time.
+  update(dt) { const w = dt * (this.timeScale ?? 1); this.time += w; this.realTime += dt; this.frame++; for (const s of this.systems) s.update?.(w, this); this.impl?.update?.(w, dt); }
   render(dt = 0) { if (dt) this.update(dt); for (const s of this.systems) s.beforeRender?.(this); this.impl?.render?.(dt); }
-  dispose() { this.emit('dispose'); for (const s of this.systems.splice(0)) s.dispose?.(); this.impl?.dispose?.(); this.events.clear(); }
+  dispose() { if (globalThis.__KIT__ === this) globalThis.__KIT__ = null; this.emit('dispose'); for (const s of this.systems.splice(0)) s.dispose?.(); this.impl?.dispose?.(); this.events.clear(); }
 }
 
-const query = k => (typeof location !== 'undefined' ? new URLSearchParams(location.search).get(k) : null);
+function query(k) { return typeof location !== 'undefined' ? new URLSearchParams(location.search).get(k) : null; }
 
 function swapCanvas(o) {
-  if (o.replaceCanvas) { const c = o.replaceCanvas(o.canvas); if (c) return c; }
+  if (o.replaceCanvas) {
+    const old = o.canvas, c = o.replaceCanvas(old);
+    if (c && c !== old && old?.getAttribute) { // keep what tests and styles look for
+      for (const a of old.attributes || []) if ((a.name === 'id' || a.name === 'class' || a.name.startsWith('data-')) && !c.hasAttribute(a.name)) c.setAttribute(a.name, a.value);
+    }
+    if (c) return c;
+  }
   const old = o.canvas; if (!old?.cloneNode) return old;
   const c = old.cloneNode(false); old.replaceWith?.(c); return c;
 }
@@ -165,7 +189,9 @@ export async function fallbackToGL(engine, reason = 'device lost') {
       const n = next[kind](h.source || desc);
       if (kind === 'addLight' && h.position) { n.position.copy(h.position); n.direction?.copy(h.direction); n.intensity = h.intensity; n.enabled = h.enabled; }
     }
-    Object.assign(next.post, engine.post); next.time = engine.time; next.light = engine.light;
+    Object.assign(next.post, engine.post); next.time = engine.time; next.timeScale = engine.timeScale; next.realTime = engine.realTime; next.light = engine.light;
+    if (j.cutaway) next.setCutaway(j.cutaway);
+    if (j.scale) next.setScale(j.scale);
     for (const c of [...engine.scene.children]) if (!c.userData?.kitInternal) next.scene.add(c);
     for (const s of engine.systems) await s.rebuild?.(next, engine);
     engine.emit('fallback', next);

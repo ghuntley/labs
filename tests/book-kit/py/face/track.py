@@ -26,9 +26,10 @@ def encode(tracks, path, **meta):
         if n not in exprs: exprs.append(n)
         return exprs.index(n)
     cols = {k: [] for k in ('dur', 'expr', 'k', 'aro', 'val', 'flags', 'conf', 'nseg', 'nev', 'cls', 'len', 'att', 'evt', 'evk', 'evv')}
-    ids = []; silent = []
+    ids = []; silent = []; opts = {}
     for tr in tracks:
         if tr.get('silent'): silent.append(len(ids))
+        if tr.get('opts'): opts[str(len(ids))] = tr['opts']
         ids.append(str(tr['id']).replace('\n', ' '))
         n0, e0 = len(cols['cls']), len(cols['evt'])
         cur = 0
@@ -58,6 +59,7 @@ def encode(tracks, path, **meta):
         cols['flags'].append(int(tr.get('flags', 0))); cols['conf'].append(u8(tr.get('conf', 1)))
         cols['nseg'].append(len(cols['cls']) - n0); cols['nev'].append(len(cols['evt']) - e0)
     if silent: meta['silent'] = silent
+    if opts: meta['opts'] = opts
     pk = Pack(kind='face-tracks', v=1, hz=HZ, exprs=exprs, **meta)
     pk.add('ids', np.frombuffer('\n'.join(ids).encode(), np.uint8))
     types = {'dur': 'u2', 'nseg': 'u2', 'nev': 'u2', 'evt': 'u2', 'val': 'i1'}

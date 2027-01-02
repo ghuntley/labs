@@ -22,7 +22,7 @@ export async function install(engine, o = {}) {
   const svc = {
     engine, packs: new Map(), performers: new Set(), tuning: T, tier: TIERS[engine?.q?.name] || TIERS.high, lead: o.lead || 0,
     async load(paths) {
-      await Promise.all([].concat(paths).map(async p => { if (!svc.packs.has(p)) svc.packs.set(p, new TrackPack(await engine.assets.pack(p))); }));
+      await Promise.all([].concat(paths).map(async p => { if (!svc.packs.has(p)) svc.packs.set(p, new TrackPack(await svc.engine.assets.pack(p))); }));
       return svc;
     },
     add(name, pack) { svc.packs.set(name, pack instanceof TrackPack ? pack : new TrackPack(pack)); return svc; },
@@ -30,7 +30,7 @@ export async function install(engine, o = {}) {
     trim(keep = () => false) { for (const p of [...svc.packs.keys()]) if (!(Array.isArray(keep) ? keep.includes(p) : keep(p))) svc.packs.delete(p); curveCache.clear(); },
     has(id) { for (const p of svc.packs.values()) if (p.has(id)) return true; return false; },
     track(id) { for (const p of svc.packs.values()) { const t = p.get(id); if (t) return t; } return null; },
-    info(id) { const t = svc.track(id); return t && { id: t.id, dur: t.dur, mood: EXPRESSIONS[t.expr]?.mood || 'neutral', expr: t.expr, k: t.k, arousal: t.arousal, valence: t.valence, delivery: deliveryOf(t.flags), conf: t.conf, silent: !!t.silent }; },
+    info(id) { const t = svc.track(id); return t && { id: t.id, dur: t.dur, mood: EXPRESSIONS[t.expr]?.mood || 'neutral', expr: t.expr, k: t.k, arousal: t.arousal, valence: t.valence, delivery: deliveryOf(t.flags), conf: t.conf, silent: !!t.silent, ...(t.blink !== undefined ? { blink: t.blink } : {}), ...(t.mouth !== undefined ? { mouth: t.mouth } : {}) }; },
     // Build curves ahead of time so the first frame of a line costs nothing.
     prepare(ids) { for (const id of [].concat(ids)) { const t = svc.track(id); if (t) svc.curves(t, false); } },
     curves(tr, visemes) {
@@ -47,10 +47,18 @@ export async function install(engine, o = {}) {
     fromAudio: (audio, x = {}) => fromAudio(audio, describe(x)),
     liveInput,
     // Performers without figure stages are stepped here unless the caller steps them itself.
-    update(dt) { for (const p of svc.performers) if (!p.hooked && (o.auto ?? !p.manual)) { p.update(dt); p.manual = false; } },
+    update(dt) { for (const p of svc.performers) if (p.figure.disposed) p.dispose(); else if (!p.hooked && (o.auto ?? !p.manual)) { p.update(dt); p.manual = false; } },
     setTier(q) { const n = typeof q === 'string' ? tierOf(q).name : q?.name; svc.tier = TIERS[n] || TIERS.high; curveCache.clear(); },
     stats: () => ({ performers: svc.performers.size, packs: svc.packs.size, lines: [...svc.packs.values()].reduce((s, p) => s + p.ids.length, 0), curves: curveCache.size }),
-    dispose() { for (const p of [...svc.performers]) p.dispose(); svc.packs.clear(); curveCache.clear(); engine?.remove?.(svc); if (engine?.services?.face === svc) delete engine.services.face; },
+    // Moves to the engine that replaces a failed one. Performers whose figures are disposed go with them.
+    rebuild(next, old = svc.engine) {
+      if (!next || next === old) return svc;
+      const i = old?.systems?.indexOf(svc) ?? -1; if (i >= 0) old.systems[i] = {};   // in place: the caller may be walking this list
+      if (old?.services?.face === svc) delete old.services.face;
+      svc.engine = next; next.services.face = svc; next.add(svc); if (next.q) svc.setTier(next.q);
+      return svc;
+    },
+    dispose() { const engine = svc.engine; for (const p of [...svc.performers]) p.dispose(); svc.packs.clear(); curveCache.clear(); engine?.remove?.(svc); if (engine?.services?.face === svc) delete engine.services.face; },
   };
   if (engine) { engine.services.face = svc; engine.add(svc); }
   if (o.packs) await svc.load(o.packs);
