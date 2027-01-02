@@ -70,7 +70,18 @@ function lightsBegin(C, o) {
   }
   ${o.rig ? `if (gRigW > 0.0) {
     vec3 Lw; vec3 c = gRigKey(gP, Lw) * gRigW;
-    ${o.shade ? `if (gRigB < 0.5 && uRig[3].w > 0.5) c *= mix(1.0, gqShade(int(uRig[3].w) - 1, gP, gWN, uRig[13].z), uRig[7].w);` : ''}
+    ${o.shade ? `if (gRigB < 0.5 && uRig[3].w > 0.5) {
+      vec2 sv = gqFaceShade(int(uRig[3].w) - 1, gP, gWN, 0.004 * uRig[13].z * (gHair > 0.0 ? 1.8 : 1.0));
+      vec3 vis3 = vec3(mix(sv.x, sv.y, 0.6));
+      if (gSkin > 0.0) {
+        // light carried under the skin warms the edge of every shadow and reaches a little way past it
+        float warm = gSkin * uRig[14].w;
+        vis3 = mix(vis3, vec3(mix(sv.y, sqrt(sv.y), 0.6), mix(sv.x, sv.y, 0.7), mix(sv.x, sv.y, 0.4)), warm);
+        vis3 = max(vis3, vec3(0.3, 0.2, 0.18) * warm * smoothstep(0.15, -0.3, dot(gWN, Lw)));
+      }
+      if (gHair > 0.0) vis3 = max(vis3, vec3(0.25));
+      c *= mix(vec3(1.0), vis3, uRig[7].w);
+    }` : ''}
     if (gRigB < 0.5 && uRig[12].z > 0.5) {
       vec3 ax = normalize(uRig[0].xyz - uRig[2].xyz), bx, by; gBasis(ax, bx, by); float cs = max(dot(-Lw, ax), 0.05);
       vec2 gq = vec2(dot(-Lw, bx), dot(-Lw, by)) / cs * uRig[13].xy;
@@ -82,9 +93,25 @@ function lightsBegin(C, o) {
     directLight.color = c; directLight.direction = mat3(viewMatrix) * Lw; directLight.visible = true;
     vec3 s0 = reflectedLight.directSpecular;
     ${run}
-    reflectedLight.directSpecular = s0 + (reflectedLight.directSpecular - s0) * uRig[5].w;
+    reflectedLight.directSpecular = s0 + (reflectedLight.directSpecular - s0) * (gEye > 0.0 ? 1.0 : uRig[5].w);
+    ${o.fig ? `vec3 Le; vec3 ce = gRigEdge(gP, Le) * gRigW * (1.0 - uRig[12].x);
+    if (ce.r + ce.g + ce.b > 1e-4) {
+      // kept to the edges, as a flagged lamp would be
+      float graze = 1.0 - saturate(dot(nonPerturbedNormal, geometryViewDir));
+      ce *= mix(0.15, 1.0, smoothstep(0.15, 0.7, graze));
+      // the head itself stands in the way of what faces from it
+      ce *= mix(1.0, mix(0.12, 1.0, smoothstep(-0.3, 0.1, dot(gWN, Le))), gSkin > 0.0 ? 1.0 : 0.5);
+      directLight.color = ce * (gEye > 0.0 ? 0.2 : gHair > 0.0 ? 0.7 : 1.0); directLight.direction = mat3(viewMatrix) * Le;
+      ${run}
+      // strands glow against a light behind them
+      if (gHair > 0.0) { float th = saturate(dot(geometryViewDir, -directLight.direction) * 0.7 + 0.4); reflectedLight.directDiffuse += ce * th * th * gHair * (material.diffuseColor * 1.2 + 0.006) * 0.2; }
+    }
+    if (gEye > 0.0 && uRig[13].w > 0.0) {
+      directLight.color = (gRigB > 0.5 ? uRig[11].rgb : uRig[3].rgb) * uRig[13].w * gRigW; directLight.direction = mat3(viewMatrix) * uRig[14].xyz;
+      ${run}
+    }` : ''}
   }` : ''}`;
-  const begin = (o.rig ? `gRigBegin(gP, ${o.fig ? '1.0' : '0.0'});\n` : '') + (o.bake ? `bkBegin(gP, gWN, normalize(cameraPosition - gP), ${o.fig ? '1.0' : '0.0'});\n` : '');
+  const begin = (o.kinds || '') + (o.rig ? `gRigBegin(gP, ${o.fig ? '1.0' : '0.0'});\n` : '') + (o.bake ? `bkBegin(gP, gWN, normalize(cameraPosition - gP), ${o.fig ? '1.0' : '0.0'});\n` : '');
   return s.replace('IncidentLight directLight;', `IncidentLight directLight;\n${begin}${pre}\n${loop}`);
 }
 
@@ -263,6 +290,8 @@ export class Materials {
     // lighting goes in last, around whatever the extensions left
     const A = this.T.atlas, seam = std && this.seamFor(spec) && this.seamFits(spec.mat, f) ? this.seam : null;
     o = { ...o, ext: this.ext, rig: this.ext && std, fig: !!spec.actor, shade: !!A, bake: !!seam, through: !spec.lib || !!o.sss || spec.ext.length > 0 };
+    // the cast's own names for skin, eye and hair
+    if (o.fig && /\bfloat\s+cSkin\b/.test(f) && /\bcEye\b/.test(f) && /\bcHair\b/.test(f)) o.kinds = 'gSkin = max(gSkin, cSkin); gEye = max(gEye, cEye); gHair = max(gHair, min(cHair, 1.0));\n';
     let more = '';
     if (A) more += L2.shadePars(A.taps);
     if (seam) { more += seam.pars + '\n'; Object.assign(sh.uniforms, seam.uniforms || {}); }

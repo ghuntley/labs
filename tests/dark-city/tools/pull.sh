@@ -1,6 +1,6 @@
 #!/bin/sh
 # Overlay another owner's work from their branch without committing it.
-#   sh tests/dark-city/tools/pull.sh <branch> <owner>     owner: gfx bake city cast perform fx props audio act1..act6
+#   sh tests/dark-city/tools/pull.sh <branch> <owner>     owner: gfx bake city cast crowd perform fx props audio act1..act14
 #   sh tests/dark-city/tools/pull.sh --reset <owner>
 set -e
 cd "$(git rev-parse --show-toplevel)"

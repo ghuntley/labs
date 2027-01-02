@@ -6,8 +6,7 @@ All 29 chapters run end to end. `games/dark-city/js/sets/` holds the base sets a
 
 ```
 npm i --prefix /tmp/pw playwright-core
-for p in gfx:dc48 city:b140 cast:a65f fx:3703 props:34d0 audio:7114; do   # overlay the other subsystems
-  sh tests/dark-city/tools/pull.sh cursor/dark-city-${p%:*}-${p#*:} ${p%:*}; done
+sh tests/dark-city/tools/pull.sh <branch> <owner>   # try another owner's unmerged work
 node tests/dark-city/tools/setinfo.mjs            # sets and the scenes using them
 node tests/dark-city/tools/setinfo.mjs hotel      # marks, things, shots, cast, goals
 node tests/dark-city/play.mjs waking lobby        # headless playthrough of every branch, plus resume from every beat
@@ -35,6 +34,8 @@ export default {
   extra:  ['someName'],                              // names beyond vocab.js that you use and know exist
 };
 ```
+
+`act7`..`act14` apply after `act1`..`act6`. Each refines a group of sets first built there, with every scene played on them: import from the earlier folders, wrap with `sets: { id: base => ... }` or `dress`, and leave those folders unedited.
 
 A replacement set must keep every mark, thing, shot, path and building id its scenes use, including scenes of other acts. `o` holds the scene's `opts`. Return new scene objects; do not mutate the ones given.
 
@@ -86,7 +87,8 @@ node tests/dark-city/bench/check.mjs                              # headless: ev
 - `{ touch: [who, spec] }` and the cast option `touch` describe how a body meets the world; `js/perform/README.md` defines `spec`. `act(who, name, { at, o })` aims an act at an actor, thing or point.
 - Figures receive `s.line` (what they say) and `s.heard` (what another says): `{ key, id, ch, text, mood, dir, fx, t, dur, voiced, over, inner, a, fig, next }`, plus `s.touch`, `s.actor`, `s.game`, `s.cine`, `s.subject`.
 - `R.beginSet` receives `opts`, `chapter` and `scene`. `js/bake/` supplies light traced ahead of time through `R.baker`.
+- `js/crowd/` may supply crowds in numbers: `k.crowd` goes through it, and `cast.ranks(list, o)` draws assembled Strangers. See `js/crowd/index.js`.
 - `A.advance(secs)` steps without drawing and `A.settle()` lets exposure and accumulation converge (`R.settleFrames`).
 - `js/view/lens.js` frames by shot size and lens on the figure's real eyes: `cam(single('emma', 'cu', { ang: 0.5, x: -0.3, mm: 85, push: 0.1 }))`, `over('john', 'emma', 'mcu')`, `pair(a, b, 'ms')`, `planted(pos, who, { size })`. Sizes `ecu cu mcu ms mls fs ws`. `rig.eyes(actor)` gives the real eye position and `rig.comfort` the player's settings.
-- Loose single shots in staged conversations are drawn in automatically (`Closer` in `lens.js`). Put `keep: true` on a shot or `keepFrames: true` on a scene to hold your own framing; shots from `lens.js` are always kept.
+- Loose single shots in staged conversations are drawn in automatically (`Closer` in `lens.js`), also for riders in boats and wheelchairs and, more loosely, for people holding something. Put `keep: true` on a shot or `keepFrames: true` on a scene to hold your own framing; shots from `lens.js` are always kept.
 - The follow camera takes a stance per kind of play (`js/view/follow.js`) and leans gently toward the goal ahead. The scene field `cam: { dist, h, fov, shoulder, fixedYaw, plain }` adjusts it; `plain: true` keeps the older, higher camera.

@@ -63,7 +63,7 @@ export class World {
   }
   reset(b) {
     Object.assign(b, { on: true, vx: 0, vy: 0, vz: 0, qx: 0, qy: 0, qz: 0, qw: 1, wx: 0, wy: 0, wz: 0, sleep: false, still: 0, age: 0, delay: 0, hits: 0,
-      drag: 0.05, adrag: 0.3, gscale: 1, float: 0, ghost: false, touch: false, wet: false, keep: false, user: null, free: false });
+      drag: 0.05, adrag: 0.3, gscale: 1, float: 0, ghost: false, touch: false, wet: false, keep: false, user: null, free: false, pts: null, ext: 0, field: null });
     return b;
   }
   shape(b, hx, hy, hz, density = 1000) {
@@ -74,6 +74,13 @@ export class World {
     b.ix = 3 / (mass * (Y + Z)); b.iy = 3 / (mass * (X + Z)); b.iz = 3 / (mass * (X + Y));
     b.rad = Math.cbrt(b.hx * b.hy * b.hz) * 1.15;
     return b;
+  }
+  // Meet the ground with the outermost points of the real shape instead of the corners of a box.
+  hull(b, pts, sx = 1, sy = 1, sz = 1) {
+    if (!pts || pts.length < 12) return b;
+    const o = sx === 1 && sy === 1 && sz === 1 ? pts : Float32Array.from(pts, (v, i) => v * (i % 3 === 0 ? sx : i % 3 === 1 ? sy : sz));
+    let e = 0; for (let i = 0; i < o.length; i += 3) e = Math.max(e, Math.hypot(o[i], o[i + 1], o[i + 2]));
+    b.pts = o; b.ext = e; return b;
   }
   place(b, x, y, z) { b.x = b.px = x; b.y = b.py = y; b.z = b.pz = z; b.pqx = b.qx; b.pqy = b.qy; b.pqz = b.qz; b.pqw = b.qw; rotm(b); return b; }
   wake(b) { b.sleep = false; b.still = 0; }
@@ -110,6 +117,7 @@ export class World {
       if (b.sleep) continue;
       any = true;
       b.vy -= g * b.gscale * h;
+      if (this.field) this.field(b, h);
       if (this.water) {
         const w = this.water(b.x, b.z);
         if (w && b.y < w.y) {
@@ -164,12 +172,13 @@ export class World {
   }
 
   groundHit(b, gy) {
-    const m = b.m, ext = Math.abs(m[3]) * b.hx + Math.abs(m[4]) * b.hy + Math.abs(m[5]) * b.hz;
+    const m = b.m, P = b.pts, ext = P ? b.ext : Math.abs(m[3]) * b.hx + Math.abs(m[4]) * b.hy + Math.abs(m[5]) * b.hz;
     if (b.y - ext > gy) return;
-    b.touch = true;
-    const C = this._c || (this._c = new Float64Array(8 * 4)); let n = 0, deep = 0, hardest = 0;
-    for (let i = 0; i < 8; i++) {
-      const sx = i & 1 ? b.hx : -b.hx, sy = i & 2 ? b.hy : -b.hy, sz = i & 4 ? b.hz : -b.hz;
+    if (!P) b.touch = true;
+    const C = this._c || (this._c = new Float64Array(16 * 4)); let n = 0, deep = 0, hardest = 0;
+    const N = P ? Math.min(16, P.length / 3) : 8;
+    for (let i = 0; i < N; i++) {
+      const sx = P ? P[i * 3] : i & 1 ? b.hx : -b.hx, sy = P ? P[i * 3 + 1] : i & 2 ? b.hy : -b.hy, sz = P ? P[i * 3 + 2] : i & 4 ? b.hz : -b.hz;
       const ry = m[3] * sx + m[4] * sy + m[5] * sz, pen = gy - (b.y + ry);
       if (pen < -0.002) continue;
       C[n * 4] = m[0] * sx + m[1] * sy + m[2] * sz; C[n * 4 + 1] = ry; C[n * 4 + 2] = m[6] * sx + m[7] * sy + m[8] * sz;
@@ -181,7 +190,8 @@ export class World {
       n++;
     }
     if (!n) return;
-    const acc = this._a || (this._a = new Float64Array(8)); acc.fill(0);
+    b.touch = true;
+    const acc = this._a || (this._a = new Float64Array(16)); acc.fill(0);
     for (let it = 0; it < 4; it++) {
       for (let j = 0; j < n; j++) {
         const i = it & 1 ? n - 1 - j : j;
@@ -199,7 +209,7 @@ export class World {
         }
       }
     }
-    if (deep > 0) b.y += Math.min(deep, 0.2) * (deep > 0.05 ? 0.5 : 0.9);
+    if (deep > 0) b.y += Math.min(deep, Math.max(0.2, b.rad * 0.3)) * (deep > 0.05 ? 0.5 : 0.9);
     if (hardest > 1.5) { b.hits++; this.onHit?.(b, hardest); }
   }
 

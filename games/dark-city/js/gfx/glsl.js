@@ -263,7 +263,7 @@ if (gRigW > 0.0) {
   float facing = saturate(dot(rn, rd) * 0.9 + 0.25);
   vec3 H = gRigB > 0.5 ? uRig[9].xyz : uRig[0].xyz;
   float away = mix(1.0, 0.2, smoothstep(0.25, 1.0, distance(gP, H)));
-  reflectedLight.indirectDiffuse += uRig[7].rgb * edge * facing * facing * away * gRigW * (0.12 + material.diffuseColor * 0.9) * (0.3 + 0.7 * gAO) * clamp(gRimK + gFill * 0.5, 0.0, 1.0) * (gRigB > 0.5 ? uRig[11].w : 1.0);
+  reflectedLight.indirectDiffuse += uRig[7].rgb * uRig[12].x * 0.5 * edge * facing * facing * away * gRigW * (0.12 + material.diffuseColor * 0.9) * (0.3 + 0.7 * gAO) * clamp(gRimK + gFill * 0.5, 0.0, 1.0) * (gRigB > 0.5 ? uRig[11].w : 1.0);
   float kept = gRigKeep(uRig[12].y);
   gRimK *= kept; gFill *= kept;
 }

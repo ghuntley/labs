@@ -7,6 +7,7 @@
 //   origin  [x, y, z, yaw] frame for C.at instead of the player's
 //   hold    freeze the game while the staged effect plays
 //   each    (C, t, dt) => {} run every step
+//   wait    JS expression over g: play on live until it holds, so that effects of the next beat are kept
 //   strip   times at which frames are kept with --strip
 //   note    (C) => value printed with the result
 import fs from 'node:fs';
@@ -57,6 +58,7 @@ for (const s of list) {
       const run = code => new Function('A', 'g', 'fx', `return (async () => { ${code} })()`)(A, g, fx);
       if (O.eval) await run(O.eval);
       const at = s.at ?? 1.5;
+      if (s.wait) { const w = new Function('g', `return !!(${s.wait});`); for (let i = 0; !w(g) && i < 600; i++) A.advance(dt, dt); }
       if (s.stage) A.advance(s.pre ?? 0.5, dt);
       else { const warm = Math.min(at, s.warm ?? 2.5); if (at > warm) A.skip(at - warm); T = at - warm; }
       const me = g.me, p = s.origin ? s.origin.slice(0, 3) : me ? me.p.slice() : [0, 0, 0], yaw = s.origin ? s.origin[3] || 0 : me?.yaw || 0, fwd = [Math.sin(yaw), 0, Math.cos(yaw)], side = [Math.cos(yaw), 0, -Math.sin(yaw)];

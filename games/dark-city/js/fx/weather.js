@@ -84,9 +84,9 @@ varying vec2 vQ; varying float vA; varying vec3 vCol; varying float vSeed, vZ;
 ${GLSL_DEPTH}
 void main() {
   vec2 uv = vQ * 0.5 + 0.5;
-  float f = 4.0 + floor(vSeed * 3.99);
+  float f = 32.0 + floor(vSeed * 31.99);
   if (fract(vSeed * 17.0) > 0.5) uv.x = 1.0 - uv.x;
-  float d = texture2D(fxSmoke, vec2((mod(f, 4.0) + uv.x) / 4.0, (1.0 - floor(f / 4.0) + uv.y) / 4.0)).b;
+  float d = texture2D(fxSmoke, vec2((mod(f, 8.0) + uv.x) / 8.0, (7.0 - floor(f / 8.0) + uv.y) / 16.0)).b;
   float n = texture2D(fxNoise, uv * 0.5 + vSeed * 3.0 + vec2(wP.y * 0.01, 0.0)).r;
   float a = d * smoothstep(0.2, 0.8, n + 0.15) * vA * 0.16 * smoothstep(1.0, 0.5, length(vQ));
   if (fxGrab.w > 0.5) a *= clamp((fxSceneZ(gl_FragCoord.xy * fxGrab.xy) - vZ) / 3.0, 0.0, 1.0);
