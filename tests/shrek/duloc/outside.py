@@ -51,8 +51,14 @@ def town():
     for i in range(-6, 7):
         for z in (80, 100):
             if abs(i) > 1: s.box(paint('#e8e4d8'), i * 5, .02, z, .2, .01, 8, b=0)
-    for x, z in ((-17, 80), (22, 100), (-27, 100), (27, 80)):
-        with s.at(x, 0, z, PI * (z > 90)): cart(s); s.solid(0, 0, 0, 2, 1.5, 3)
+    for i in (-6, -5, -4, -3, 3, 4, 5, 6):
+        for z in (80, 100):
+            if (i * 7 + z) % 4 == 0 or (i == 5 and z == 100): continue
+            with s.at(i * 5 + 2.5, 0, z + jit(.8), PI * (z > 90) + jit(.12)):
+                cart(s); s.solid(0, 0, 0, 2, 1.5, 3)
+                if (i + z) % 3 == 0:
+                    c = M('cloth', pick([NAVY, '#8a2a24', '#e8dcc0']))
+                    s.grid(c, lambda u, v: (math.cos(PI * u) * .95, 1.3 + math.sin(PI * u) * 1.1, -1.4 + v * 2.8), 8, 2, two=True)
     with s.at(8, 0, 108, -.4):
         signpost(s, 3, 1.6, 2.2, M('wood_painted', NAVY)); s.sign('WELCOME TO\nDULOC', 0, 3.0, .07, 2.8, 1.4, style='royal')
     # town wall and gate
@@ -78,9 +84,9 @@ def town():
         for i in range(n + 1):
             x = lerp(a, b, i / n); s.cyl(BRASS, x, 0, z, .25, .08, n=10); s.rod(BRASS, (x, 0, z), (x, 1.1, z), .05); s.ball(BRASS, x, 1.15, z, .1, n=8)
             if i: s.rope(M('cloth', NAVY), (x - 3, 1.05, z), (x, 1.05, z), .25, .04)
-        s.solid((a + b) / 2, 0, z, b - a, 1.2, .2, nocam=True)
+        s.solid((a + b) / 2, 0, z, b - a, 1.2, .2, nocam=True, tag='maze')
     for sx in (-1, 1):
-        s.rope(M('cloth', NAVY), (sx * 8, 1.05, 58), (sx * 8, 1.05, 70), .3, .04); s.solid(sx * 8, 0, 64, .2, 1.2, 12, nocam=True)
+        s.rope(M('cloth', NAVY), (sx * 8, 1.05, 58), (sx * 8, 1.05, 70), .3, .04); s.solid(sx * 8, 0, 64, .2, 1.2, 12, nocam=True, tag='maze')
         for z in (58, 70): s.rod(BRASS, (sx * 8, 0, z), (sx * 8, 1.1, z), .05); s.ball(BRASS, sx * 8, 1.15, z, .1, n=8)
     # street
     s.box(COB, 0, -.3, -6, 34, .33, 112, b=0)

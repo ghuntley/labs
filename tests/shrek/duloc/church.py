@@ -123,6 +123,39 @@ def pack():
         P.ball(gloss('#d03040'), 0, 0, 0, 3, (1, 1.2, 1), n=14); P.box(M('wicker'), 0, -6, 0, 1.4, 1.2, 1.4)
         for sx in (-1, 1):
             for sz in (-1, 1): P.rod(ROPE, (sx * .6, -4.8, sz * .6), (sx * 1.5, -2.8, sz * 1.5), .05, n=3)
+    with P.model('dl_glove'):
+        # a red-gloved hand reaching along +Z
+        R_ = M('velvet', '#b01824')
+        P.ball(R_, 0, 0, 0, .06, (1, .5, 1.1), n=10)
+        for i in range(4): P.rod(R_, (-.04 + i * .027, 0, .04), (-.05 + i * .033, -.03, .13), .013, .01, n=6)
+        P.rod(R_, (.05, 0, 0), (.1, -.02, .06), .014, .01, n=6)
+        P.rod(R_, (0, 0, -.05), (0, .12, -.7), .04, .06, n=8); P.torus(GOLD, 0, .02, -.12, .045, .01, n=10, k=4, rx=PI / 2)
+    with P.model('dl_sunflower'): sunflower(P, .7, .6)
+    with P.model('dl_tallflower'): sunflower(P, 1.9, 1.0)
+    with P.model('dl_wood'):
+        for x, y in ((-.12, .08), (.06, .08), (.22, .07), (-.03, .22), (.14, .21)): log(P, M('bark'), (x, y, -.4 + jit(.05)), (x, y, .4 + jit(.05)), .08, 7, M('wood_rough'))
+    with P.model('dl_skewer'):
+        P.rod(WOOD, (0, 0, -.5), (0, 0, .5), .015, .01, n=5); P.ball(gloss('#8a4a24'), 0, 0, .1, .09, (1, .9, 1.6), n=8)
+    with P.model('dl_apple'):
+        P.ball(gloss('#c01818'), 0, .08, 0, .08, (1, .9, 1), n=10); P.rod(WOOD, (0, .14, 0), (.01, .19, 0), .008, n=4)
+    with P.model('dl_scroll'):
+        P.box(M('parchment'), 0, 0, 0, .36, .5, .01, b=0)
+        for y in (0, .5): P.cyl(M('parchment'), -.2, y, 0, .025, .4, n=8, rz=-PI / 2)
+        for i in range(7): P.box(BLACK, 0, .12 + i * .045, .006, .26 - (i % 3) * .03, .012, .004, b=0)
+        P.cyl(gloss('#b01818'), .1, .07, .005, .035, .015, n=10, rx=PI / 2, b=0)
+    with P.model('dl_bouquet'):
+        P.cyl(paint('#4a7a2a'), 0, 0, 0, .03, .3, .05, n=6, b=0); P.cyl(M('silk', '#f4f0f0'), 0, .1, 0, .045, .1, n=8, b=0)
+        for i in range(9):
+            a = i * 2.4; r = .03 + i * .012; blossom(P, (math.sin(a) * r, .36 - r * .5, math.cos(a) * r), .07, pick(['#ffffff', '#f4b0c8', '#f8e0e8']))
+    with P.model('dl_bolt'):
+        P.rod(WOOD, (0, 0, -.3), (0, 0, .3), .015, n=5); P.rod(IRON, (0, 0, .3), (0, 0, .4), .03, 0, n=5)
+        P.box(paint('#c02020'), 0, -.04, -.25, .005, .08, .1, b=0)
+    with P.model('dl_ring'):
+        P.torus(GOLD, 0, 0, 0, 5, .25, n=40, k=6, rx=PI / 2)
+        for i in range(12):
+            a = i / 12 * TAU; P.ball(glow('#ffd060', 3), math.cos(a) * 5, math.sin(a) * 5, 0, .45, n=6, rings=3)
+    with P.model('dl_post'):
+        P.cyl(WOOD, 0, 0, 0, .12, 1.8, n=8); P.cyl(M('cloth', '#c02020'), 0, 1.4, 0, .2, .4, n=8)
     P.save()
 
 

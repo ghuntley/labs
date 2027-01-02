@@ -194,15 +194,17 @@ export async function combo(g, list, o = {}) {
 // Tag someone who keeps running a loop. Each catch stops them for a moment.
 // tagAlong(g, who, loop, { need, text, label, speed, onCatch })
 export async function tagAlong(g, who, loop, o = {}) {
-  const a = g.actor(who), p = g.player, need = o.need || 2; let k = 0, n = 0, rest = 0, t = 0;
+  const a = g.actor(who), p = g.player, need = o.need || 2; let k = 0, n = 0, rest = 0, t = 0, since = 0;
   a.follow(null); a.turn(null);
   g.goal(o.text || 'Catch them!', a); g.counter(o.count || 'Caught', 0, need);
   await g.job(dt => {
     t += dt;
     if (rest > 0) { rest -= dt; return false; }
-    if (!a.goal) a.run(g.pos(loop[k++ % loop.length]), { speed: o.speed || 3.5 });
+    // Whoever is chased tires, so the chase always ends.
+    since += dt; const v = (o.speed || 3.5) * clamp(1 - (since - 4) / 8, 0.35, 1);
+    if (!a.goal) a.run(g.pos(loop[k++ % loop.length]), { speed: v }); else a.goal.speed = v;
     if (a.distTo(p) < (o.r || 1.8) + a.r) {
-      n++; rest = 1.2; a.stop(); a.turn(p); g.counter(o.count || 'Caught', n, need); g.score(40); g.sound(o.sound || 'pickup', { rate: 1 + n * 0.1 });
+      n++; rest = 1.2; since = 0; a.stop(); a.turn(p); g.counter(o.count || 'Caught', n, need); g.score(40); g.sound(o.sound || 'pickup', { rate: 1 + n * 0.1 });
       p.play(o.anim || 'grab', { dur: 0.5, upper: true }); a.play(o.react || 'startle', { dur: 0.8 }); o.onCatch?.(g, n);
     }
     return n >= need && (talkLeft(g) <= 0 || t > 15);

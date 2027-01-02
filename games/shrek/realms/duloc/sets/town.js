@@ -6,7 +6,7 @@ const L = { gate: 50, maze: [0, 62], booth: [-9, 18, 1.57], fountain: [0, -10], 
 export default set('duloc-town', {
   light: 'duloc_day', amb: 'village', bounds: [-60, -5, -100, 60, 120, 130], gen, layout: L,
   terrain: { size: [500, 500], surface: 'grass', hills: { amp: 4, scale: 60, seed: 4 }, rim: { height: 30, width: 80 }, shapes: [{ flatBox: [0, 10, 110, 240, 0], edge: 20 }, { path: [[0, 200], [0, 100]], width: 6, y: 0, surface: 'dirt' }] },
-  nature: { biome: 'meadow', theme: 'duloc', center: [0, 20], clear: 60, trees: 0.6, cover: false, grass: false, fx: false, clutter: 0.6,
+  nature: { biome: 'meadow', theme: 'duloc', center: [0, 20], clear: 60, trees: 0.6, cover: false, grass: false, fx: false, clutter: 0.6, dress: { walls: [] },
     clearings: [{ area: [-62, -200, 62, 135] }], avoid: [{ area: [-60, -200, 60, 130], bare: true }] },
   colliders: ghostPath([[-3, 50], [-16, 50], [-16, -62], [16, -62], [16, 50], [3, 50], [40, 50], [40, 125], [-40, 125], [-40, 50], [-3, 50]]),
   marks: {
@@ -17,6 +17,6 @@ export default set('duloc-town', {
   },
   emitters: [{ fx: 'fountain', pos: [0, 3.2, -10], scale: 1.5 }],
   env: { sun: { elevation: 50, azimuth: 30 }, wind: [0.5, 0.2] },
-  look: { glb: ['assets/duloc/town.glb'] },
+  look: { glb: ['assets/duloc/town.glb'], lights: [{ pos: [-8.2, 4, 18], color: '#ffe0b0', intensity: 6, range: 5 }] },
   variants: { dusk: { light: 'duloc_dusk', amb: 'crowd_hush', env: { sun: { elevation: 8, azimuth: 60 } }, emitters: [{ fx: 'fountain', pos: [0, 3.2, -10], scale: 1.5 }] } },
 });

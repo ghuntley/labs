@@ -15,20 +15,29 @@ def dungeon():
         s.tube(CASTLE, pts, .35, 6)
     for side, L in (('n', 9), ('s', 9), ('e', 9.5), ('w', 9.5)):
         with onwall(s, F, side, 0 if side in 'ns' else -.5): stones(s, CASTLE, -L, L, 0, 6, 0, .08, .7, .25)
-    # the table
+    # the table: its top rides up and down on geared posts
     with s.at(0, 0, 0):
-        table(s, 2.8, 1.6, .62, M('wood_dark'), IRON, .1, solid=True)
-        s.box(M('steel'), 0, .62, 0, 2.5, .01, 1.3, b=0)
-        for sx in (-1, 1): s.box(M('steel'), sx * 1.25, .62, 0, .03, .04, 1.3, b=0); s.box(M('steel'), 0, .62, sx * .65, 2.5, .04, .03, b=0)
+        with s.prop('top', 0, .62, 0, size=(2.8, .1, 1.6), lift=.55):
+            for i in range(5): s.box(M('wood_dark'), 0, -.1, -.64 + i * .32, 2.8, .1, .31, b=.015)
+            for sx in (-1, 1):
+                for sz in (-1, 1): s.box(IRON, sx * 1.22, -.62, sz * .65, .13, .52, .13, b=.02)
+                s.box(IRON, sx * 1.5, -.08, 0, .3, .08, .2, b=.01)
+            for sz in (-1, 1): s.box(IRON, 0, -.2, sz * .65, 2.4, .1, .06, b=0)
+            s.box(M('steel'), 0, 0, 0, 2.5, .01, 1.3, b=0)
+            for sx in (-1, 1): s.box(M('steel'), sx * 1.25, 0, 0, .03, .04, 1.3, b=0); s.box(M('steel'), 0, 0, sx * .65, 2.5, .04, .03, b=0)
+            for i in range(14): s.ball(paint('#b87a3a'), jit(1), .015, jit(.5), .012, n=4, rings=2)
         for sx in (-1, 1):
-            s.rod(IRON, (sx * 1.6, 0, 0), (sx * 1.6, 1.6, 0), .06)
+            for sz in (-1, 1): s.box(IRON, sx * 1.22, 0, sz * .65, .2, .3, .2, b=.02)
+            s.rod(IRON, (sx * 1.6, 0, 0), (sx * 1.6, 1.7, 0), .06); s.cyl(IRON, sx * 1.6, 0, 0, .16, .08, n=10)
             with s.at(sx * 1.68, 1.0, 0, PI / 2): gear(s, IRON, .25, 10, .06)
-        # glass of milk
-        with s.at(-.7, .63, .1):
-            s.lathe(glass('#e0f0ff'), [(.16, 0), (.2, .5), (.19, .5)], n=16); s.cyl(gloss('#f8f4ec', sss=.8), 0, .01, 0, .155, .36, .185, n=16, b=0)
-        for i in range(2):
-            with s.at(.6 + i * .14, .63, .4, i * .7): s.box(paint('#b87a3a'), 0, 0, 0, .06, .03, .16, b=.012)
-        for i in range(12): s.ball(paint('#b87a3a'), jit(1), .635, jit(.5), .012, n=4, rings=2)
+        s.solid(0, 0, 0, 2.8, .62, 1.6, nocam=True)
+        with s.prop('milk', -.8, .63, .1, size=(.4, .5, .4)):
+            s.lathe(glass('#e0f0ff'), [(.16, 0), (.2, .5), (.19, .5)], n=20); s.cyl(gloss('#f8f4ec', sss=.8), 0, .01, 0, .155, .36, .185, n=20, b=0)
+        with s.prop('legs', .6, .63, .35, size=(.2, .05, .15)):
+            for i in range(2):
+                with s.at(i * .07 - .035, 0, 0, i * .5 - .2):
+                    s.box(paint('#b87a3a'), 0, 0, 0, .04, .025, .1, b=.01); s.ball(paint('#b87a3a'), 0, .012, .05, .02, (1, .6, 1), n=8)
+                    s.box(paint('#f8f4ec'), 0, .025, .03, .035, .004, .008, b=0)
     # cookie tray on a side table
     with s.at(-4, 0, 2.5, .5):
         table(s, 1.8, 1, .9, DARK, solid=True)
