@@ -1,0 +1,96 @@
+"""Render topology shared by every figure: decimated LODs over one vertex set per part."""
+import functools
+import numpy as np
+from .geo import *
+from . import gnm, lids
+from .model import model
+
+
+def imp_space(V, imp):
+    """Radially magnify around centres so the simplifier keeps more there. imp: [(centre, radius, gain)]."""
+    P = V.copy()
+    for c, r, g in imp:
+        d = V - c; L = np.linalg.norm(d, axis=1) + 1e-9
+        P = P + d / L[:, None] * ((g - 1) * r * np.tanh(L / r))[:, None]
+    return P
+
+
+class Topo:
+    """src: model vertex per render vertex. L: triangle lists per LOD."""
+    def __init__(self, src, uv, L):
+        used = np.unique(np.concatenate([t.ravel() for t in L]))
+        # vertices of the coarsest LOD first, so low LODs touch a compact prefix
+        rank = np.full(len(src), len(L))
+        for i in range(len(L) - 1, -1, -1):
+            u = np.unique(L[i]); rank[u] = np.maximum(np.where(rank[u] == len(L), -1, rank[u]), i)
+        order = used[np.lexsort((src[used], -rank[used]))]
+        remap = np.full(len(src), -1); remap[order] = np.arange(len(order))
+        self.src, self.uv, self.L = src[order], uv[order], [remap[t] for t in L]
+
+
+def _make(V, T, UV, counts, lock=None, imp=(), uvw=0.3, lock0=None):
+    src, uv, TT = split_uv(T, UV)
+    P = imp_space(V, imp)[src]
+    lk = np.zeros(len(V), bool) if lock is None else lock
+    L = []
+    for i, n in enumerate(counts):
+        l = lk | lock0 if (i == 0 and lock0 is not None) else lk
+        L.append(simplify(P, TT, n, uv, [uvw, uvw], l[src]))
+    return Topo(src, uv, L)
+
+
+HEAD_LODS = [14000, 6000, 2400, 900]
+BODY_LODS = [14000, 6000, 2400, 900]
+MOUTH_LODS = [2400, 900, 300, 300]
+
+
+def head_uv(uv): return np.stack([np.interp(uv[..., 0], *gnm._WU), np.interp(uv[..., 1], *gnm._WV)], -1)
+
+
+@functools.lru_cache(None)
+def head():
+    """Indices are model (body) vertices."""
+    def make():
+        b = model(); H = gnm.head(); V = H.V; k = H.faces(H.g('skin'))
+        lock = np.zeros(len(V), bool); lock[loops(H.T[k])[0]] = True
+        ext = H.g('skin_exterior'); fine = np.zeros(len(V), bool)
+        for j in (2, 3): fine |= ext & (np.linalg.norm((V - H.J[j] - [0, 0.002, 0]) * [0.85, 1.1, 1], axis=1) < 0.022)
+        fine |= ext & (np.linalg.norm((V - [0, 0.232, 0.128]) * [0.8, 1.3, 1], axis=1) < 0.024)
+        t = _make(V, H.T[k], head_uv(H.TUV[k]), HEAD_LODS, lock, [(np.array([0, 0.265, 0.12]), 0.06, 1.8)], lock0=fine)
+        t.hsrc = t.src.copy(); t.src = b.hm[t.src]
+        return t
+    return cached('topo_head1', make)
+
+
+@functools.lru_cache(None)
+def mouth():
+    def make():
+        b = model(); H = gnm.head(); V = H.V
+        k = H.faces(H.g('upper_teeth_and_gums', 'lower_teeth_and_gums')) & (V[:, 2] > 0.08)[H.T].all(1)
+        kt = H.faces(H.g('tongue')) & (V[:, 2] > 0.07)[H.T].all(1)
+        T = np.concatenate([H.T[k], H.T[kt]])
+        uv = np.concatenate([H.TUV[k] * [1, 0.75] + [0, 0.25], H.TUV[kt] * [0.5, 0.25]])
+        t = _make(V, T, uv, MOUTH_LODS, uvw=0.2)
+        t.hsrc = t.src.copy(); t.src = b.hm[t.src]
+        return t
+    return cached('topo_mouth1', make)
+
+
+@functools.lru_cache(None)
+def body_uv_box():
+    b = model(); k = ~b.B.faces(b.ishead, b.skinT); uv = b.skinUV[k].reshape(-1, 2)
+    return uv.min(0), uv.max(0)
+
+
+def body_uv(uv):
+    lo, hi = body_uv_box(); return (uv - lo) / (hi - lo) * 0.99 + 0.005
+
+
+@functools.lru_cache(None)
+def body():
+    def make():
+        b = model(); B = b.B; k = ~B.faces(b.ishead, b.skinT)
+        lock = b.ishead.copy()
+        imp = [(B.J[B.jnames.index(f'{s}_hand_middle_1')], 0.07, 1.6) for s in ('left', 'right')]
+        return _make(B.V, b.skinT[k], body_uv(b.skinUV[k]), BODY_LODS, lock, imp)
+    return cached('topo_body1', make)
