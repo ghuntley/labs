@@ -1,6 +1,6 @@
 // The changing sky: up to three suns and a moon, and a smooth passage from one sky to the next.
 import * as THREE from './three.js';
-import { MOODS } from './sky.js';
+import { MOODS, loadSkyMaps } from './sky.js';
 import { envFor } from './hdri.js';
 import { T } from '../tuning.js';
 import { clamp, lerp, damp } from '../util.js';
@@ -33,13 +33,35 @@ export const SKIES = {
   last: { mood: 'sunset', over: { disc: 0, el: 6, fog: 0.0008 }, b: [[5, 0, 2.2, '#ff7a40']] },
   low: { mood: 'sunset', over: { disc: 0, el: 1.5, sunK: 1.8, hor: '#d05a40', top: '#1a2048', sun: '#ff6a40', exp: 1.15, fog: 0.0008 }, b: [[0.6, 0, 2.2, '#ff5028']] },
 };
+// How the air of each sky scatters light, for sets that ask for it with S.air.
+const AIR = {
+  night: { air: 1, phys: 0.2, airK: 0.12, airC: '#7088c0', cloud: 0.12, cloudC: '#8090b0' },
+  dance: { air: 1, phys: 0.2, airK: 0.1, airC: '#7088c0' },
+  smallsun: { air: 1, phys: 0.6, airK: 0.5, haze: 0.3 },
+  giant: { air: 1, phys: 0.5, airK: 1.1, haze: 0.6, airC: '#ffb070' },
+  dusk: { air: 1, phys: 1, airK: 0.7, airEl: -2, top: '#18223e', hor: '#a8706a', glow: '#ff8850', sun: '#e8b0a0', cloudC: '#b09098', cloud: 0.35 },
+  two: { air: 1, phys: 1, airK: 1.2, haze: 0.2 },
+  stable: { air: 1, phys: 1, airK: 1.3, haze: 0.35, top: '#2c4c80', hor: '#d8c0a4', cloud: 0.38, cloudC: '#fff0e0' },
+  dawn: { air: 1, phys: 1, airK: 1.0, haze: 0.4 },
+  inferno: { air: 1, phys: 0.3, airK: 0.9, haze: 0.8, airC: '#ff8040' },
+  ash: { air: 1, phys: 0.3, airK: 0.5, haze: 1 },
+  trisolar: { air: 1, phys: 0.3, airK: 0.8, haze: 0.7, airC: '#ffa060', top: '#2a1a22', hor: '#b85a30', glowK: 0.3, cloud: 0.3, exp: 0.85, rays: 0.2 },
+  syzygy: { air: 1, phys: 0.6, airK: 0.8, top: '#0a0e20', hor: '#6a5a68', cloud: 0.15 },
+  moon: { air: 1, phys: 0.8, airK: 0.45, airEl: -3, airC: '#c8d0f0', top: '#0e1630', hor: '#6a6c88', glow: '#c88a80', glowK: 0.22, cloud: 0.22, cloudC: '#9098b8' },
+  fleet: { air: 1, phys: 0.5, airK: 0.6 },
+};
 const COLS = ['top', 'hor', 'gnd', 'glow', 'sun', 'cloudC'];
-const NUMS = { glowK: 0.1, sunK: 1, el: 40, az: 150, cloud: 0, stars: 0, fog: 0.002, fall: 0.008, exp: 1, env: 1, wet: 0, field: 1, bloom: 0.05, amb: 0.35, sat: 1, night: 0.2, disc: 1, rays: 0, milky: 0, grade: 0, vig: 0.45, contrast: 1.04 };
+const NUMS = { glowK: 0.1, sunK: 1, el: 40, az: 150, cloud: 0, stars: 0, fog: 0.002, fall: 0.008, exp: 1, env: 1, wet: 0, field: 1, bloom: 0.05, amb: 0.35, sat: 1, night: 0.2, disc: 1, rays: 0, milky: 0, grade: 0, vig: 0.45, contrast: 1.04, air: 0, phys: 1, haze: 0.3 };
 const _c = new THREE.Color(), _d = new THREE.Color();
 function mix(A, B, t) {
   const M = { ...(t < 0.5 ? A : B), name: B.name, hdri: B.hdri, envAz: B.envAz, fogC: undefined };
   for (const k of COLS) M[k] = _c.set(A[k]).lerp(_d.set(B[k]), t).clone();
   for (const k in NUMS) M[k] = lerp(A[k] ?? NUMS[k], B[k] ?? NUMS[k], t);
+  if (A.air || B.air) {
+    const k = M => M.airK ?? Math.min(1.6, 0.25 + M.sunK * 0.45);
+    M.airK = lerp(k(A), k(B), t); M.airEl = lerp(A.airEl ?? A.el, B.airEl ?? B.el, t); M.airAz = lerp(A.airAz ?? A.az, B.airAz ?? B.az, t);
+    M.airC = _c.set(A.airC || A.sun).lerp(_d.set(B.airC || B.sun), t).clone();
+  }
   M.rim = A.rim.map((v, i) => lerp(v, B.rim[i], t));
   M.tint = A.tint.map((v, j) => v.map((x, i) => lerp(x, B.tint[j][i], t)));
   return M;
@@ -56,15 +78,17 @@ export class Heavens {
   }
   // Take charge of a set's sky. `az` is the bearing its suns gather around.
   attach(S) {
-    this.clear(); this.S = S; this.base = { ...this.R.mood }; this.az = S.skyAz ?? this.base.az;
+    this.clear(); this.S = S; if (S.L.sky || S.moon || S.suns) loadSkyMaps(); this.base = { ...this.R.mood }; this.az = S.skyAz ?? this.base.az;
     this.hdri = envFor(S.mood, S.over); this.moon = S.moon || null;
     this.u.uXd.value.copy(dirOf(S.omen?.[0] ?? 32, this.az + (S.omen?.[1] ?? 0)));
     if (S.L.sky) this.set(S.L.sky, true); else if (this.moon || S.suns) this.set('', true);
   }
   moodFor(name) {
     const K = SKIES[name]; if (!K) return this.base;
-    const own = this.S.skies?.[name] || {}, M = { ...MOODS[K.mood], ...K.over, ...own, name: K.mood, hdri: this.hdri, envAz: this.base.az };
+    const own = this.S.skies?.[name] || {}, M = { ...MOODS[K.mood], ...K.over, ...(this.S.air ? AIR[name] || { air: 1, phys: 0.3, airK: 0.3 } : null), ...own, name: K.mood, hdri: this.hdri, envAz: this.base.az };
     M.az = this.az + (K.b[0] && !K.move ? K.b[0][1] : 0);
+    // the light on the land may stand off to one side of the visible sun
+    if (own.lightAz !== undefined) { M.airAz = M.az; M.az = this.az + own.lightAz; }
     if (this.S.skyOver) Object.assign(M, this.S.skyOver);
     M.disc = 0; return M;
   }

@@ -13,6 +13,7 @@ import { tier } from '../gfx/relief.js';
 import { dress } from './dress.js';
 import { lightSet } from './lighting.js';
 import { rng, hash } from '../util.js';
+import { settle } from '../gfx/exteriors_assets.js';
 
 const PI = Math.PI;
 const SOFT = new Set(['rug', 'canopy', 'door', 'keypad', 'wheat', 'husk', 'soldier', 'campfire', 'bird', 'sapling']);
@@ -47,7 +48,7 @@ export class Stage {
   prop(name, x, z, ry = 0, c, o = {}) {
     const b = BOUNDS[name]; if (!b) throw new Error('no model ' + name);
     const s = o.s || 1, y = o.y ?? 0;
-    const p = { name, x, y, z, ry, c: c ?? PAINT[name] ?? 0x808080, s, layer: this.cur, ...o };
+    const p = { name, x, z, ry, c: c ?? PAINT[name] ?? 0x808080, layer: this.cur, ...o, y, s };
     if ((o.solid ?? (!SOFT.has(name) && !HAND.has(name) && b[4] * s > 0.4 && !o.rx && !o.rz && !this.cur && y - this.L.ground(x, z) < 1))) {
       const cx = (b[0] + b[3]) / 2 * s, cz = (b[2] + b[5]) / 2 * s, co = Math.cos(ry), si = Math.sin(ry);
       this.L.solid(x + cx * co + cz * si, z - cx * si + cz * co, (b[3] - b[0]) * s * 0.92, (b[5] - b[2]) * s * 0.92, ry, b[4] * s);
@@ -255,6 +256,7 @@ export class Stage {
     if (!T.wear) for (const k of kits) for (const s of k.boxes) s.o = { ...s.o, flat: true };
     // in daylit rooms the walls keep the sun out, so that it falls through the windows
     this.sunlit = (this.mood === 'office' || this.inside && this.sunIn) && this.windows.length > 0 && this.rooms.length > 0 && (this.R.q.look || 0) >= 2;
+    if (this.k.ext) await settle(this);
     dress(this);
     await Promise.all([loadSurfs(kits.flatMap(k => [...k.need])), loadModels([...this.props.map(p => p.name), ...this.need, ...more]), loadEnv(envFor(this.mood, this.over)), loadDecals()]);
     const R = this.R;

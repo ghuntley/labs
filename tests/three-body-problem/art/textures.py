@@ -14,50 +14,61 @@ OUT = os.environ.get('AM_OUT', os.path.join(os.path.dirname(os.path.abspath(__fi
 # name: (poly haven id, size, desaturate, gain); gain < 1 sets the mean brightness for tinting
 MATS = {
     'asphalt': ('asphalt_02', 1024, .4, 1.0),
-    'concrete': ('concrete_wall_008', 1024, .8, .6),
+    'concrete': ('concrete_wall_008', 1536, .8, .6),
     'precast': ('concrete_wall_006', 512, .8, .6),
-    'floor': ('concrete_floor_worn_001', 1024, .7, .55),
+    'floor': ('concrete_floor_worn_001', 1536, .7, .55),
     'epoxy': ('concrete_floor_painted', 512, .9, .6),
     'hangar': ('hangar_concrete_floor', 1024, .8, .5),
-    'paving': ('concrete_pavement', 512, .7, .6),
-    'plaster': ('painted_plaster_wall', 512, 1.0, .8),
-    'oldplaster': ('worn_plaster_wall', 512, .5, .7),
+    'paving': ('concrete_pavement', 1024, .7, .6),
+    'plaster': ('painted_plaster_wall', 1024, 1.0, .8),
+    'oldplaster': ('plastered_wall_03', 1536, .6, .7),
     'wallpaper': ('decrepit_wallpaper', 512, .2, 1.6),
-    'brick': ('red_brick_03', 512, 0, 1.0),
-    'block': ('concrete_block_wall', 512, .8, .6),
+    'brick': ('red_brick_03', 1024, 0, 1.0),
+    'block': ('concrete_block_wall', 1024, .8, .6),
     'corrugated': ('corrugated_iron_02', 512, .9, .65),
     'rust': ('rusty_metal_04', 512, 0, 1.0),
     'plate': ('metal_plate', 512, .8, .5),
-    'steel': ('blue_metal_plate', 512, 1.0, .65),
+    'steel': ('blue_metal_plate', 1024, 1.0, .65),
     'grass': ('leafy_grass', 1024, 0, 1.0),
-    'drygrass': ('withered_grass', 512, .1, 1.0),
-    'dirt': ('dry_ground_rocks', 512, .1, 1.0),
+    'drygrass': ('withered_grass', 1024, .1, 1.0),
+    'dirt': ('dry_ground_rocks', 1024, .1, 1.0),
     'path': ('stony_dirt_path', 512, .1, 1.0),
-    'sand': ('coast_sand_01', 512, 0, 1.0),
-    'rock': ('rock_face_03', 512, .2, 1.0),
+    'sand': ('coast_sand_01', 1024, 0, 1.0),
+    'rock': ('rock_face_03', 1024, .2, 1.0),
     'basalt': ('dark_rock', 1024, .6, 1.0),
     'cliff': ('cliff_side', 512, .2, 1.0),
     'forest': ('forest_leaves_02', 1024, 0, 1.0),
-    'needles': ('forest_ground_04', 512, 0, 1.0),
-    'bark': ('pine_bark', 512, 0, 1.0),
-    'planks': ('weathered_planks', 512, .1, 1.0),
+    'needles': ('forest_ground_04', 1024, 0, 1.0),
+    'bark': ('pine_bark', 1024, 0, 1.0),
+    'planks': ('weathered_planks', 1536, .1, 1.0),
     'wood': ('wood_floor', 1024, 0, 1.0),
-    'parquet': ('herringbone_parquet', 512, 0, 1.0),
+    'parquet': ('herringbone_parquet', 1536, 0, 1.0),
     'walnut': ('american_walnut_veneer', 512, 0, 1.0),
     'panel': ('dark_paneled_wood', 1024, 0, 1.5),
     'siding': ('white_planks_clean', 512, .6, .8),
-    'roof': ('roof_slates_03', 512, .6, .5),
+    'roof': ('roof_slates_03', 1024, .6, .5),
     'thatch': ('reed_roof_04', 512, 0, 1.0),
-    'tile': ('long_white_tiles', 512, .7, .75),
-    'floortile': ('interior_tiles', 512, .8, .7),
+    'tile': ('long_white_tiles', 1024, .7, .75),
+    'floortile': ('interior_tiles', 1024, .8, .7),
     'lino': ('linoleum_brown', 512, .6, .6),
-    'terrazzo': ('terrazzo_tiles', 512, .6, .7),
-    'marble': ('marble_01', 512, .3, 1.0),
+    'terrazzo': ('terrazzo_tiles', 1024, .6, .7),
+    'marble': ('marble_01', 1024, .3, 1.0),
     'carpet': ('poly_wool_herringbone', 512, 1.0, .6),
-    'ceiling': ('ceiling_interior', 512, .8, .8),
+    'ceiling': ('ceiling_interior', 1024, .8, .8),
     'fabric': ('rough_linen', 256, 1.0, .75),
-    'gravel': ('gravel_floor', 512, .3, 1.0),
+    'gravel': ('gravel_floor', 1024, .3, 1.0),
 }
+
+
+# The surfaces that fill most of the screen keep full-size normal maps.
+HERO = {'oldplaster', 'concrete', 'floor', 'plaster', 'brick', 'block', 'paving', 'dirt', 'gravel', 'needles', 'bark', 'planks', 'parquet', 'terrazzo', 'rock', 'sand', 'drygrass', 'roof', 'steel', 'tile', 'floortile', 'marble', 'ceiling', 'wood'}
+# How much broad blotching to take out of a scan, so that its repeat is hard to spot. Broad variation is added back in the shader.
+EVEN = {'oldplaster': (.75, .7), 'plaster': (.6, .8), 'concrete': (.5, .85), 'floor': (.5, 1), 'steel': (.8, .6), 'ceiling': (.5, .8), 'dirt': (.5, .9), 'drygrass': (.5, .9), 'sand': (.5, 1), 'needles': (.4, 1), 'gravel': (.4, 1), 'terrazzo': (.5, 1), 'block': (.5, .9), 'paving': (.5, 1), 'planks': (.3, 1)}
+
+
+def broad(a, s):
+    p = int(s * 3) + 1; pad = ((p, p), (p, p)) + ((0, 0),) * (a.ndim - 2)
+    return cv2.GaussianBlur(np.pad(a, pad, mode='wrap'), (0, 0), s)[p:-p, p:-p]
 
 
 def get(url, path=None):
@@ -82,7 +93,8 @@ def mat(name):
     def fetch(keys):
         for k in keys:
             if k in files:
-                f = files[k]['1k']; f = f.get('jpg') or f.get('png'); p = f'{SRC}/{pid}_{k}' + os.path.splitext(f['url'])[1]
+                res = '2k' if size > 1024 else '1k'
+                f = files[k][res]; f = f.get('jpg') or f.get('png'); p = f'{SRC}/{pid}_{k}' + ('_2k' if res == '2k' else '') + os.path.splitext(f['url'])[1]
                 get(f['url'], p); return p
     d, n, r = fetch(['Diffuse', 'diff']), fetch(['nor_gl']), fetch(['Rough', 'rough', 'arm'])
     c = img(d, size)
@@ -97,11 +109,20 @@ def mat(name):
     if name in ('epoxy', 'floor'): mean = c.mean((0, 1)); c = mean + (c - mean) * (.3 if name == 'epoxy' else .6)
     if name == 'carpet': mean = c.mean((0, 1)); c = mean + (c - mean) * .5
     if name == 'sand': c = c * np.float32([1.08, 1.0, .85])
-    save(c, name, 70)
-    s2 = max(256, size // 2)
+    if name in EVEN:
+        k, con = EVEN[name]; c = c.astype(np.float32); mean = c.mean((0, 1))
+        c = c - (broad(c, size / 10) - mean) * k
+        c = mean + (c - mean) * con
+    if name == 'oldplaster':
+        # aged limewash: warm, with the faint unevenness of many coats
+        c = c * np.float32([1.04, 1.0, .92])
+        c = c * (1 + fbm(size, 91, 2.4, 2)[..., None] * .025)
+    save(c, name, 68 if size > 1024 else 72)
+    s2 = 1024 if name in HERO and size >= 1024 else max(256, size // 2)
+    if name in ('plaster', 'ceiling', 'steel', 'marble', 'terrazzo', 'concrete', 'floor'): s2 = 512
     nm = img(n, s2); ro = img(r, s2)[..., 1]
     if name == 'epoxy': nm = .5 + (nm - .5) * .3; ro = ro.mean() + (ro - ro.mean()) * .3
-    save(np.dstack([nm[..., 0], nm[..., 1], ro]), name + '_n', 65)
+    save(np.dstack([nm[..., 0], nm[..., 1], ro]), name + '_n', 60 if s2 >= 1024 else 65)
     return name
 
 
@@ -205,4 +226,4 @@ if __name__ == '__main__':
     names = sys.argv[1:] or list(MATS)
     with ThreadPoolExecutor(8) as ex:
         for n in ex.map(mat, names): pass
-    generated(); carved(); hexcarpet()
+    if len(sys.argv) == 1: generated(); carved(); hexcarpet()

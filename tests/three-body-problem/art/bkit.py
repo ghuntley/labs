@@ -37,7 +37,42 @@ MAT = {
     'ember': ('#ff6a20', .6, 0, .9, 0), 'phosphor': ('#50ff80', .2, 0, .6, 0), 'hullc': ('#1c1e22', .6, .3, 0, 0), 'keel': ('#6a1c14', .6, .2, 0, 0),
     'jade': ('#5a8a70', .2, 0, 0, 0), 'straw': ('#b09a58', .95, 0, 0, 0), 'alien': ('#3a4048', .3, .8, 0, 0), 'alien2': ('#6a7078', .35, .9, 0, 0),
     'log': ('#c8a070', .8, 0, 0, 0), 'locust': ('#6a5a30', .6, 0, 0, 0), 'tileg': ('#3a4a44', .4, .1, 0, 0), 'tiley': ('#b8862a', .35, .1, 0, 0),
+    # appended for the remodelled props; only ever append below
+    'decal': ('#ffffff', .5, 0, 0, 0), 'lit': ('#ffffff', .15, 0, .6, 0),
+    'timber': ('#7a5c40', .75, 0, 0, 0), 'timber2': ('#5c4430', .8, 0, 0, 0), 'rosewood': ('#4a2218', .32, 0, 0, 0), 'endgrain': ('#c09a6c', .8, 0, 0, 0),
+    'upholstery': ('#ffffff', .9, 0, 0, 1), 'piping': ('#c8c8c8', .9, 0, 0, 1), 'suede': ('#ffffff', .5, 0, 0, 1), 'brocade': ('#8a2a20', .6, 0, 0, 0),
+    'silk': ('#c8a048', .45, 0, 0, 0), 'wool': ('#6a6458', .95, 0, 0, 0), 'baize': ('#1f5a3c', .95, 0, 0, 0),
+    'army': ('#5e6a5a', .55, .1, 0, 0), 'army2': ('#46504a', .6, .1, 0, 0), 'crinkle': ('#3a3e40', .7, .1, 0, 0), 'putty': ('#a8a290', .5, 0, 0, 0),
+    'bakelite': ('#1a1412', .25, 0, 0, 0), 'ivory': ('#d8ccb0', .35, 0, 0, 0), 'alu': ('#b4b8bc', .38, 1, 0, 0), 'stainless': ('#b8bcc0', .28, 1, 0, 0),
+    'castiron': ('#34302c', .65, .8, 0, 0), 'oldbronze': ('#7a5c36', .42, 1, 0, 0), 'gilt': ('#c09a48', .32, 1, 0, 0), 'soot': ('#1c1a18', .95, 0, 0, 0),
+    'sheet': ('#d4d6d4', .45, .1, 0, 0), 'sheet2': ('#8e9498', .5, .3, 0, 0), 'hullp': ('#23262b', .6, .2, 0, 0), 'keelp': ('#6e241a', .65, .1, 0, 0),
+    'deckp': ('#5a4a40', .7, .1, 0, 0), 'shipw': ('#cfccc2', .6, .05, 0, 0),
+    'carpaint': ('#0e0f12', .35, .3, 0, 0), 'carpaint2': ('#ffffff', .35, .1, 0, 1), 'carglass': ('#10161c', .06, .7, 0, 0),
+    'hay': ('#b89a58', .95, 0, 0, 0), 'hay2': ('#8e7440', .95, 0, 0, 0), 'stalk': ('#a89458', .8, 0, 0, 0), 'ear': ('#c8a458', .75, 0, 0, 0),
+    'wicker': ('#a88a58', .8, 0, 0, 0), 'rope': ('#9a845c', .95, 0, 0, 0), 'fieldstone': ('#8a8478', .9, 0, 0, 0), 'moss': ('#4e5a34', .95, 0, 0, 0),
+    'parchment': ('#9a7a58', .7, 0, 0, 0), 'tea': ('#4a2a10', .08, 0, 0, 0), 'amberglass': ('#4a2408', .08, .3, 0, 0), 'greenglass': ('#16301c', .08, .3, 0, 0),
+    'clearglass': ('#8a9a9c', .06, .5, 0, 0), 'celadon': ('#9ab8a4', .15, 0, 0, 0), 'cobalt': ('#24408a', .15, 0, 0, 0), 'enamelw': ('#e4e0d4', .2, 0, 0, 0),
+    'blacklac': ('#16110f', .25, 0, 0, 0), 'ash': ('#6e6a66', .95, 0, 0, 0), 'char': ('#1e1814', .9, 0, 0, 0), 'cable': ('#1e1e20', .55, 0, 0, 0),
+    'signal': ('#b02818', .3, 0, 0, 0), 'mustard': ('#b08a2a', .45, 0, 0, 0), 'slate': ('#4c5862', .5, .1, 0, 0), 'kraft': ('#a88860', .9, 0, 0, 0),
+    'oldpaper': ('#cfc4a8', .9, 0, 0, 0), 'terracotta': ('#9a5a3c', .85, 0, 0, 0), 'soil': ('#3a2c22', .95, 0, 0, 0), 'water': ('#141c1c', .05, .4, 0, 0),
+    'monum': ('#4a5058', .4, .8, 0, 0), 'monum2': ('#7c828a', .35, .9, 0, 0), 'frost': ('#c8d4dc', .5, 0, .15, 0), 'tape': ('#3a2418', .35, .2, 0, 0),
+    'rice': ('#e8e2d0', .7, 0, 0, 0), 'broth': ('#8a5a28', .15, 0, 0, 0), 'veg': ('#4a7a2a', .4, 0, 0, 0), 'meat': ('#6a3a20', .35, 0, 0, 0),
+    'wax': ('#e0d4b4', .45, 0, 0, 0), 'marble': ('#c8c4bc', .25, 0, 0, 0), 'brass2': ('#9a7a40', .4, 1, 0, 0), 'zinc': ('#9a9ea0', .5, .9, 0, 0),
+    'dimamber': ('#ffa040', .3, 0, .45, 0), 'dimred': ('#ff3020', .3, 0, .45, 0), 'dimcyan': ('#40c0ff', .3, 0, .45, 0), 'lampoff': ('#c8c4b8', .15, .3, 0, 0),
+    'dove': ('#7e8078', .5, .05, 0, 0), 'office': ('#ffffff', .85, 0, 0, 1), 'taillens': ('#7a0c08', .15, 0, .2, 0), 'amberlens': ('#c86a10', .15, 0, .1, 0),
 }
+assert len(MAT) <= 256
+
+
+_atlas = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'atlas.json')
+ATLAS = json.load(open(_atlas)) if os.path.exists(_atlas) else {}
+
+
+def tile_uv(tile, uv, sub=None):
+    """Map 0..1 coordinates (v up) into a tile of the atlas. sub = (u0, v0, u1, v1) picks part of it."""
+    x0, y0, x1, y1, _ = ATLAS[tile]; uv = np.clip(np.asarray(uv, float), 0, 1)
+    if sub is not None: uv = np.array(sub[:2]) + uv * (np.array(sub[2:]) - np.array(sub[:2]))
+    return np.stack([x0 + uv[..., 0] * (x1 - x0), y1 - uv[..., 1] * (y1 - y0)], -1)
 
 
 def rgb(h):
@@ -52,6 +87,7 @@ def M(loc=(0, 0, 0), rot=(0, 0, 0), s=1):
 class Model:
     def __init__(self, name, ao=1.0):
         self.name = name; self.parts = {}; self.piv = {}; self.cur = 'body'; self.ao = ao; self.marks = {}
+        self.extra = {}; self.opts = {}; self.lod = 0; self.minor = False
         self.part('body')
 
     def part(self, n, piv=(0, 0, 0)):
@@ -72,6 +108,7 @@ class Model:
         if mirror:
             m = ob.modifiers.new('m', 'MIRROR'); m.use_axis[0] = True; m.use_clip = False
         self.parts[self.cur].append((ob, mat))
+        if self.minor: self.extra.setdefault(ob.name, {})['fine'] = True
         return ob
 
     # ---- primitives
@@ -225,11 +262,100 @@ class Model:
         prof = [(R + r * math.cos(a), r * math.sin(a)) for a in np.linspace(0, math.tau, k + 1)]
         return self.lathe(mat, prof, c, axis, n, smooth=80, **kw)
 
+    # ---- meshes with painted tiles, per-vertex tint and wear
+    def mesh(self, mat, V, F, uv=None, tile=None, sub=None, tint=None, wear=None, smooth=60, mx=None, recalc=False, mode=None, grain=None, two=False):
+        """A mesh from vertices and faces (lists of indices, or per-corner uv with shape (corners, 2) when uv is given per corner).
+        tile names a picture in atlas.json; uv is per vertex in 0..1 with v up, or ('corner', array)."""
+        V = np.asarray(V, float); F = [tuple(int(i) for i in f) for f in F]
+        corner = isinstance(uv, tuple)
+        U = np.asarray(uv[1] if corner else uv, float) if uv is not None else None
+        if two:
+            off = len(V); V = np.vstack([V, V]); G = [tuple(i + off for i in f[::-1]) for f in F]
+            if U is not None:
+                if corner:
+                    k = 0; more = []
+                    for f in F: more.append(U[k:k + len(f)][::-1]); k += len(f)
+                    U = np.vstack([U, *more])
+                else: U = np.vstack([U, U])
+            if tint is not None and np.ndim(tint) == 2: tint = np.vstack([tint, tint])
+            elif tint is not None and np.ndim(tint) == 1: tint = np.concatenate([tint, tint])
+            if wear is not None and np.ndim(wear) == 1: wear = np.concatenate([wear, wear])
+            F = F + G
+        me = bpy.data.meshes.new('m'); me.from_pydata(V.tolist(), [], F); me.update()
+        if mx is not None: me.transform(mx)
+        if recalc:
+            bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
+        if smooth > 0:
+            me.polygons.foreach_set('use_smooth', [True] * len(me.polygons))
+            if smooth < 180: me.set_sharp_from_angle(angle=math.radians(smooth))
+        ob = bpy.data.objects.new('o', me); bpy.context.scene.collection.objects.link(ob)
+        self.parts[self.cur].append((ob, mat)); ex = self.extra.setdefault(ob.name, {})
+        if self.minor: ex['fine'] = True
+        if tile is not None:
+            if not corner:
+                li = np.empty(len(me.loops), 'i4'); me.loops.foreach_get('vertex_index', li); U = U[li]
+            lay = me.uv_layers.new(name='uv'); lay.data.foreach_set('uv', tile_uv(tile, U, sub).astype('f4').ravel())
+            ex['mode'] = mode or ATLAS[tile][4]
+        if tint is not None: self.tint(ob, tint)
+        if wear is not None: self.wear(ob, wear)
+        if grain is not None: ex['grain'] = grain
+        return ob
+
+    def _attr(self, ob, name, val):
+        me = ob.data; n = len(me.vertices); val = np.asarray(val, 'f4')
+        if val.ndim == 0: val = np.full((n, 3), val, 'f4')
+        elif val.ndim == 1: val = np.repeat(val[:, None], 3, 1)
+        a = me.color_attributes.get(name) or me.color_attributes.new(name, 'FLOAT_COLOR', 'POINT')
+        a.data.foreach_set('color', np.hstack([val, np.ones((n, 1), 'f4')]).astype('f4').ravel())
+        return ob
+
+    def tint(self, ob, val):
+        """Multiply a piece's colour: a number, an (r, g, b) triple, one number per vertex or an (n, 3) array. Up to 2."""
+        if isinstance(val, tuple): val = np.tile(np.float32(val), (len(ob.data.vertices), 1))
+        return self._attr(ob, 'tint', val)
+
+    def wear(self, ob, val):
+        """Where hands and use have rubbed a piece, 0..1."""
+        return self._attr(ob, 'wear', val)
+
+    def grain(self, ob, axis):
+        self.extra.setdefault(ob.name, {})['grain'] = 'xyz'.index(axis) if isinstance(axis, str) else axis; return ob
+
+    def paint(self, ob, tile, face='+z', sub=None, mode=None, only=True):
+        """Project an atlas tile onto a piece along one axis, over its own extent. Call it after the piece is in place."""
+        me = ob.data; R, Up, Nn = (np.array(v, float) for v in FACES[face])
+        co = np.empty(len(me.vertices) * 3, 'f4'); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
+        q = np.stack([co @ R, co @ Up], 1); lo, hi = q.min(0), q.max(0); q = (q - lo) / np.maximum(hi - lo, 1e-6)
+        li = np.empty(len(me.loops), 'i4'); me.loops.foreach_get('vertex_index', li)
+        lay = me.uv_layers.new(name='uv'); lay.data.foreach_set('uv', tile_uv(tile, q[li], sub).astype('f4').ravel())
+        ex = self.extra.setdefault(ob.name, {}); ex['mode'] = mode or ATLAS[tile][4]
+        if only: ex['facing'] = Nn
+        return ob
+
+    def decal(self, tile, c, w, h, face='+z', rot=(0, 0, 0), mat=None, sub=None, n=0, lift=.002, mode=None, grid=1, bulge=0):
+        """A flat (or round, with n sides) picture facing `face`."""
+        R, Up, Nn = (np.array(v, float) for v in FACES[face])
+        md = mode or ATLAS[tile][4]; mat = mat or ('lit' if md == 3 else 'decal')
+        if n:
+            a = np.linspace(0, math.tau, n, endpoint=False); uv = np.vstack([[.5, .5], np.stack([.5 + .5 * np.cos(a), .5 + .5 * np.sin(a)], 1)])
+            F = [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)]
+        else:
+            g = np.linspace(0, 1, grid + 1); uv = np.array([(u, v) for v in g for u in g]); k = grid + 1
+            F = [(j * k + i, j * k + i + 1, (j + 1) * k + i + 1, (j + 1) * k + i) for j in range(grid) for i in range(grid)]
+        x, y = (uv[:, 0] - .5) * w, (uv[:, 1] - .5) * h
+        z = lift + bulge * (1 - ((uv[:, 0] - .5) * 2) ** 2) * (1 - ((uv[:, 1] - .5) * 2) ** 2)
+        V = x[:, None] * R + y[:, None] * Up + z[:, None] * Nn
+        return self.mesh(mat, V, F, uv, tile, sub, smooth=80 if bulge else 0, mx=M(c, rot), mode=md)
+
+    def fine(self, on=True):
+        """Pieces added while this is on are left out on the cheapest quality settings."""
+        self.minor = on; return self
+
     # ---- export
     def gather(self):
-        dg = bpy.context.evaluated_depsgraph_get(); out = {}
+        dg = bpy.context.evaluated_depsgraph_get(); out = {}; self.aux = {}; self.keep = {}
         for pn, lst in self.parts.items():
-            V, N, A, T = [], [], [], []; o = 0
+            V, N, A, T = [], [], [], []; o = 0; X = []; F = []
             for ob, mat in lst:
                 ev = ob.evaluated_get(dg); me = ev.to_mesh(); me.calc_loop_triangles()
                 nt = len(me.loop_triangles)
@@ -239,11 +365,38 @@ class Model:
                 tl = np.empty(nt * 3, 'i4'); me.loop_triangles.foreach_get('loops', tl)
                 tv = np.empty(nt * 3, 'i4'); me.loop_triangles.foreach_get('vertices', tv)
                 key = np.hstack([tv[:, None], np.round(cn[tl] * 60)]).astype('i4')
+                ex = self.extra.get(ob.name, {}); mode = None
+                if ex.get('mode') and me.uv_layers:
+                    uvl = np.empty(len(me.loops) * 2, 'f4'); me.uv_layers[0].data.foreach_get('uv', uvl); uvl = uvl.reshape(-1, 2)[tl]
+                    mode = np.full(len(tl), ex['mode'])
+                    if 'facing' in ex:
+                        fn = np.empty(nt * 3, 'f4'); me.loop_triangles.foreach_get('normal', fn)
+                        mode = np.repeat(np.where(fn.reshape(-1, 3) @ ex['facing'] > .5, ex['mode'], 0), 3)
+                    key = np.hstack([key, np.round(uvl * 20000 * (mode[:, None] > 0)).astype('i4'), mode[:, None]])
                 _, idx, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
                 V.append(co[tv[idx]]); N.append(cn[tl[idx]]); T.append(inv.reshape(-1, 3) + o); o += len(idx)
                 A += [mat] * len(idx)
+                # per vertex: u, v, mode, wear, grain axis + 1, tint rgb
+                x = np.zeros((len(idx), 8)); x[:, 5:] = 1
+                if mode is not None: x[:, :2] = uvl[idx] * (mode[idx][:, None] > 0); x[:, 2] = mode[idx]
+                for nm in ('tint', 'wear'):
+                    at = me.color_attributes.get(nm)
+                    if at is None: continue
+                    d = np.empty(len(me.vertices) * 4, 'f4'); at.data.foreach_get('color', d); d = d.reshape(-1, 4)[tv[idx]]
+                    if nm == 'tint': x[:, 5:] = d[:, :3]
+                    else: x[:, 3] = d[:, 0]
+                if 'wear' not in me.color_attributes: x[:, 3] = convexity(co, tv.reshape(-1, 3))[tv[idx]]
+                ext = co.max(0) - co.min(0)
+                x[:, 4] = ex.get('grain', int(np.argmax(ext))) + 1
+                X.append(x); F.append(np.full(nt, 0.0 if ex.get('fine') else float(np.linalg.norm(ext))))
                 ev.to_mesh_clear()
-            if V: out[pn] = (np.concatenate(V).astype(float), np.concatenate(N).astype(float), A, np.concatenate(T))
+            if V:
+                out[pn] = (np.concatenate(V).astype(float), np.concatenate(N).astype(float), A, np.concatenate(T))
+                self.aux[pn] = np.concatenate(X)
+                # small pieces go last so that cheaper settings can stop drawing early
+                f = np.concatenate(F); small = (f < self.lod) | (f == 0)
+                if small.any() and not small.all():
+                    g = out[pn]; out[pn] = (*g[:3], np.concatenate([g[3][~small], g[3][small]])); self.keep[pn] = int((~small).sum()) * 3
         return out
 
     def clear(self):
@@ -254,6 +407,26 @@ class Model:
             if me.users == 0: bpy.data.meshes.remove(me)
 
 
+# right, up and outward for each facing
+FACES = {'+z': ((1, 0, 0), (0, 1, 0), (0, 0, 1)), '-z': ((-1, 0, 0), (0, 1, 0), (0, 0, -1)), '+x': ((0, 0, -1), (0, 1, 0), (1, 0, 0)),
+         '-x': ((0, 0, 1), (0, 1, 0), (-1, 0, 0)), '+y': ((1, 0, 0), (0, 0, -1), (0, 1, 0)), '-y': ((1, 0, 0), (0, 0, 1), (0, -1, 0))}
+
+
+def convexity(co, tri):
+    """How sharply the surface turns outward at each vertex, 0..1. Coarse pieces, where every vertex is a corner, get none."""
+    n = len(co); out = np.zeros(n)
+    if n < 60: return out
+    a, b, c = co[tri[:, 0]], co[tri[:, 1]], co[tri[:, 2]]; fn = np.cross(b - a, c - a)
+    vn = np.zeros((n, 3))
+    for k in range(3): np.add.at(vn, tri[:, k], fn)
+    vn /= np.linalg.norm(vn, axis=1, keepdims=True) + 1e-12
+    e = np.concatenate([tri[:, [0, 1]], tri[:, [1, 2]], tri[:, [2, 0]]]); e = np.concatenate([e, e[:, ::-1]])
+    d = co[e[:, 1]] - co[e[:, 0]]; L = np.linalg.norm(d, axis=1) + 1e-9
+    s = -(d * vn[e[:, 0]]).sum(1) / L
+    acc = np.bincount(e[:, 0], s, n) / np.maximum(np.bincount(e[:, 0], minlength=n), 1)
+    return np.clip((acc - .06) * 4, 0, 1)
+
+
 def occlusion(G, dist, ground=True, rays=20):
     allV, allT, o = [], [], 0
     for V, N, A, T in G.values(): allV.append(V); allT.append(T + o); o += len(V)
@@ -261,11 +434,12 @@ def occlusion(G, dist, ground=True, rays=20):
     bvh = BVHTree.FromPolygons(allV.tolist(), allT.tolist())
     i = np.arange(rays) + .5; ph = np.arccos(1 - i / rays * .95); th = i * 2.39996
     D = np.stack([np.cos(th) * np.sin(ph), np.sin(th) * np.sin(ph), np.cos(ph)], 1)
-    res = {}
+    res = {}; qs = 1 / max(dist * .03, 1e-4)
     for pn, (V, N, A, T) in G.items():
         ao = np.ones(len(V)); cache = {}
+        Q = np.round(V * qs).astype(int).tolist(); QN = np.round(N * 6).astype(int).tolist()
         for k in range(len(V)):
-            key = (round(V[k, 0], 2), round(V[k, 1], 2), round(V[k, 2], 2), round(N[k, 0], 1), round(N[k, 1], 1), round(N[k, 2], 1))
+            key = (*Q[k], *QN[k])
             if key in cache: ao[k] = cache[key]; continue
             n = N[k]; t = np.cross(n, (0, 1, 0) if abs(n[1]) < .9 else (1, 0, 0)); t /= np.linalg.norm(t) + 1e-9; b = np.cross(n, t)
             W = D[:, :1] * t + D[:, 1:2] * b + D[:, 2:] * n
@@ -295,8 +469,9 @@ def export(models, path):
         G = m.gather()
         allV = np.concatenate([g[0] for g in G.values()]); lo, hi = allV.min(0), allV.max(0)
         size = float(np.linalg.norm(hi - lo))
-        ao = occlusion(G, size * .18 * m.ao, ground=lo[1] > -.05 * size and m.ao > 0) if m.ao > 0 else {k: np.ones(len(g[0])) for k, g in G.items()}
-        rec = {'lo': lo.round(4).tolist(), 'hi': hi.round(4).tolist(), 'parts': {}, 'marks': m.marks}; tris = 0
+        nv = len(allV)
+        ao = occlusion(G, size * .18 * m.ao, ground=lo[1] > -.05 * size and m.ao > 0, rays=20 if nv < 20000 else 12) if m.ao > 0 else {k: np.ones(len(g[0])) for k, g in G.items()}
+        rec = {'lo': lo.round(4).tolist(), 'hi': hi.round(4).tolist(), 'parts': {}, 'marks': m.marks, **m.opts}; tris = 0
         for pn, (V, N, A, T) in G.items():
             q = np.round((V - lo) / np.maximum(hi - lo, 1e-6) * 65535).astype(int)
             rec['parts'][pn] = {'piv': [round(x, 4) for x in m.piv[pn]], 'nv': len(V),
@@ -304,6 +479,14 @@ def export(models, path):
                                 'n': pk.add(np.round(N * 127), 'i1'), 'm': pk.add([names.index(a) for a in A], 'u1'),
                                 'o': pk.add(np.round(np.clip(ao[pn], 0, 1) * 255), 'u1'),
                                 'i': pk.add(T, 'u2' if len(V) < 65536 else 'u4')}
+            if pn in m.keep: rec['parts'][pn]['lo'] = m.keep[pn]
+            X = m.aux.get(pn)
+            if X is not None:
+                P = rec['parts'][pn]
+                if X[:, 2].any():
+                    P['uv'] = pk.add(np.round(X[:, :2] * 65535), 'u2'); P['um'] = pk.add(X[:, 2], 'u1')
+                P['w'] = pk.add(np.round(np.clip(X[:, 3], 0, 1) * 63) * 4 + X[:, 4], 'u1')
+                if np.abs(X[:, 5:] - 1).max() > .01: P['t'] = pk.add(np.round(np.clip(X[:, 5:], 0, 2) * 127), 'u1')
             tris += len(T)
         pk.meta['models'][m.name] = rec; m.clear()
         print(f'{m.name}: {tris} tris', flush=True)

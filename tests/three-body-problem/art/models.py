@@ -632,18 +632,21 @@ VEH = {'car': lambda: car('car'), 'carlo': lambda: car('carlo', lod=0), 'santana
        'ambulance': lambda: van('ambulance', 5.4, 2.1, 2.4, lod=0, extra=ambulance), 'heli': lambda: heli('heli', 'civ')}
 
 
-def build(g):
-    if g == 'veh': return [f() for f in VEH.values()]
+def build(g, only=None):
+    if g == 'veh': return [f() for n, f in VEH.items() if not only or n in only]
     out = []
     for n, ao, f in REG[g]:
+        if only and n not in only: continue
         m = Model(n, ao); f(m); out.append(m)
     return out
 
 
 import props, glob, importlib
 for g, lst in props.REG.items(): REG.setdefault(g, []).extend(lst)
-# Further props live in props_*.py, each with its own REG. A model named again replaces the earlier one in its pack.
-for f in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'props_*.py'))):
+# Remodelled props live in remodel_*.py. Further props live in props_*.py, each with its own REG.
+# A model named again replaces the earlier one in its pack.
+_dir = os.path.dirname(os.path.abspath(__file__))
+for f in sorted(glob.glob(os.path.join(_dir, 'remodel_*.py'))) + sorted(glob.glob(os.path.join(_dir, 'props_*.py'))):
     for g, lst in importlib.import_module(os.path.basename(f)[:-3]).REG.items():
         for entry in lst:
             home = next((h for h, l in REG.items() if any(x[0] == entry[0] for x in l)), g)
@@ -654,5 +657,9 @@ if __name__ == '__main__':
     args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     bpy.ops.wm.read_factory_settings(use_empty=True)
     os.makedirs(OUT + '/models', exist_ok=True)
+    only = os.environ.get('ONLY')  # ONLY=a,b with AM_OUT builds a few models for a look
+    if only:
+        for g in args: export(build(g, only.split(',')), f'{OUT}/models/{g}.bin')
+        sys.exit(0)
     for g in args or [*REG, 'veh']: export(build(g), f'{OUT}/models/{g}.bin')
     import runpy; runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'index.py'))
