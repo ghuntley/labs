@@ -25,7 +25,8 @@ export async function open({ q = 'high', size = '960x540', args = '' } = {}) {
   page.on('pageerror', e => { errors.push(String(e)); console.log('[pageerror]', e.stack || e); });
   await page.goto(`http://127.0.0.1:${srv.address().port}/tests/the-matrix/relief/bench.html?q=${q}${args ? '&' + args : ''}`);
   const close = async () => { await browser.close(); srv.close(); };
-  try { await page.waitForFunction(() => window.B?.ready, null, { timeout: 60000 }); } catch (e) { await close(); throw new Error(errors[0] || e.message); }
+  const failed = new Promise((_, no) => page.once('pageerror', e => no(e)));
+  try { await Promise.race([page.waitForFunction(() => window.B?.ready, null, { timeout: 60000 }), failed]); } catch (e) { await close(); throw new Error(errors[0] || e.message); }
   return { page, errors, close };
 }
 

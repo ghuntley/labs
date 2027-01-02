@@ -42,12 +42,84 @@ test('opt-outs hold', { skip }, async () => {
   assert.ok(diff(r.off, r.on) < 0.2, `opted-out meshes changed (${diff(r.off, r.on)})`);
 });
 
+test('silhouettes are cut on edges, bevels and curves', { skip }, async () => {
+  for (const [n, o] of [['edge', {}], ['edge', { shape: 'chamfer' }], ['round', {}], ['edge', { mat: 'rock' }]]) {
+    const { off, on } = await pair(n, o, 'cut');
+    assert.ok(diff(off, on) > 0.02, `${n} ${JSON.stringify(o)}: nothing cut (${diff(off, on)})`);
+    const st = await B.page.evaluate(() => window.B.R.ext.stats());
+    assert.ok(st.cutDraws > 0, `${n}: no clipping draw`);
+  }
+  assert.deepEqual(B.errors, []);
+});
+
+test('clipping stays out of distant and opted-out draws', { skip }, async () => {
+  const r = await B.page.evaluate(async () => {
+    const B = window.B, X = B.R.ext;
+    await B.load('edge', { cam: [0, 3, 40, 0, 0.5, 0, 40] });
+    const far = X.stats().cutDraws;
+    B.SCENES.whole = { cam: B.SCENES.edge.cam, build(K) { K.add(B.metreBox(1, 1, 1), B.custom({ pom: { depth: 0.04, silhouette: false } }), 0, 0.5, 0); } };
+    await B.load('whole');
+    return { far, whole: X.stats().cutDraws };
+  });
+  assert.deepEqual(r, { far: 0, whole: 0 });
+});
+
+test('finish and scattering show', { skip }, async () => {
+  for (const [n, o, k] of [['finish', {}, 'finish'], ['finish', { custom: 1 }, 'finish'], ['sss', {}, 'sss'], ['ssslamp', {}, 'sss'], ['ssslamp', { lib: 1 }, 'sss']]) {
+    const { off, on } = await pair(n, o, k);
+    assert.ok(diff(off, on) > 0.2, `${n} ${JSON.stringify(o)}: ${k} changed nothing (${diff(off, on)})`);
+  }
+  const { off, on } = await pair('finish', { custom: 1, env: { finish: false } }, 'finish');
+  assert.ok(diff(off, on) < 0.1, `env.finish = false still changed the picture (${diff(off, on)})`);
+  assert.deepEqual(B.errors, []);
+});
+
+test('source geometry is untouched and edits are respected', { skip }, async () => {
+  const r = await B.page.evaluate(async () => {
+    const B = window.B, X = B.R.ext;
+    await B.load('edge', { shape: 'round' });
+    const o = B.root.children[1], g = o.geometry, had = !!X.geometry(o), attrs = Object.keys(g.attributes).sort().join();
+    g.attributes.position.needsUpdate = true; B.step(2);
+    const after = !!X.geometry(o);
+    B.R.clearSet();
+    return { had, attrs, after };
+  });
+  assert.deepEqual(r, { had: true, attrs: 'normal,position,uv', after: false });
+  assert.deepEqual(B.errors, []);
+});
+
+test('authored shader hooks and shared programs coexist', { skip }, async () => {
+  await B.page.evaluate(async () => {
+    const B = window.B, { THREE, R } = B;
+    B.SCENES.hooks = { cam: [0, 1.2, 3, 0, 0.5, 0, 50], build(K) {
+      K.floor('concrete', 0, 0, 0, 10, 10);
+      const hook = m => { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\ndiffuseColor.rgb *= 0.9;'); }; m.customProgramCacheKey = () => 'bench-hook'; return m; };
+      K.add(B.metreBox(0.8, 0.8, 0.8), hook(B.custom()), -1, 0.4, 0);
+      const g = new THREE.BoxGeometry(0.8, 0.8, 0.8); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(72).fill(0.5), 3));
+      K.add(g, hook(B.plain('pal_metal', '#fff', 0.4, 1, undefined, { vertexColors: true })), 0, 0.4, 0);
+      K.add(new THREE.SphereGeometry(0.3), B.plain('film', '#a33', 0.3, 0, { sss: 0.8 }, { transparent: true, opacity: 0.7 }), 1, 0.5, 0);
+      K.box('emissive', 1, 1, 0, 0.2, 0.2, 0.2); K.box('mirror', -1, 1, 0, 0.3, 0.3, 0.05); K.box('chrome', 0, 1, 0, 0.3, 0.3, 0.3, { p: { pom: 0.01 } });
+      K.box('brick', 0, 0, -1.5, 3, 2, 0.2, { p: { uv: 'world', rot: 0.4, finish: { wear: 1 } } });
+      const flat = B.custom({ mat: { flatShading: true, side: THREE.DoubleSide } }); K.add(new THREE.SphereGeometry(0.3, 12, 8), flat, 0, 1.6, 0);
+      const m = R.cloneMaterial(R.material('rock')); K.box(m, 1.6, 0, -0.5, 0.5, 0.5, 0.5);
+    } };
+    await B.load('hooks');
+    const m = B.root.children[1].material; m.userData.pom = { depth: 0.02 }; R.ext.refresh(m); B.step(2);
+    R.trim(); B.step(1);
+  });
+  assert.deepEqual(B.errors, []);
+});
+
 test('every tier compiles', { skip }, async () => {
   await B.page.evaluate(async () => {
     const B = window.B; await B.load('custom');
     for (const t of ['low', 'high', 'min', 'medium']) { B.R.setTier(t); B.step(1); }
     await B.load('lamp');
     for (const t of ['low', 'high', 'ultra', 'medium']) { B.R.setTier(t); B.step(1); }
+    await B.load('round');
+    for (const t of ['low', 'high', 'medium']) { B.R.setTier(t); B.step(1); }
+    await B.load('ssslamp');
+    for (const t of ['low', 'medium']) { B.R.setTier(t); B.step(1); }
   });
   assert.deepEqual(B.errors, []);
 });

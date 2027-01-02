@@ -31,7 +31,6 @@ export const LIB = {
   tile_check: L(4, 0.55, 0.83, { shadow: 0.6 }),
   metal_dark: L(6, 0.15, 0.85),
   metal_rust: L(5, 0.12, 0.62, { shadow: 0.6 }),
-  metal_grate: L(12, 0, 0.96, { cut: false }),
   metal_diamond: L(3, 0.03, 0.88),
   corrugated: L(18, 0.04, 0.93),
   roof_tar: L(12, 0.12, 0.64),
