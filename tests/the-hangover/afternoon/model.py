@@ -20,6 +20,7 @@ class Model:
         self.mats = []
         self.stack = [Matrix.Identity(4)]
         self.uvmode = {}
+        self.fixed = {}
 
     # ---- transforms
     def push(self, x=0, y=0, z=0, ry=0, rx=0, rz=0, s=1):
@@ -216,10 +217,30 @@ class Model:
         return self._merge(t, mat)
 
     # ---- output
+    def quad(self, mat, pts, uvs=((0, 0), (1, 0), (1, 1), (0, 1)), smooth=False):
+        """One face with explicit UVs (v up), wound anticlockwise seen from the front."""
+        vs = [self.bm.verts.new(self.stack[-1] @ Vector(p)) for p in pts]
+        f = self.bm.faces.new(vs); f.material_index = self._mi(mat); f.smooth = smooth
+        self.fixed[f] = list(uvs); return self
+
+    def sheet(self, mat, nu, nv, fn, uv=(0, 0, 1, 1), smooth=True, flip=False):
+        """A grid through fn(u, v) with UVs mapped into the rectangle uv."""
+        V = [[self.bm.verts.new(self.stack[-1] @ Vector(fn(i / nu, j / nv))) for j in range(nv + 1)] for i in range(nu + 1)]
+        T = lambda i, j: (uv[0] + (uv[2] - uv[0]) * i / nu, uv[1] + (uv[3] - uv[1]) * j / nv); mi = self._mi(mat)
+        for i in range(nu):
+            for j in range(nv):
+                q = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
+                if flip: q.reverse()
+                f = self.bm.faces.new([V[a][b] for a, b in q]); f.material_index = mi; f.smooth = smooth; self.fixed[f] = [T(a, b) for a, b in q]
+        return self
+
     def build(self):
         bm = self.bm; bm.normal_update()
         uv = bm.loops.layers.uv.new('UVMap')
         for f in bm.faces:
+            if f in self.fixed:
+                for l, c in zip(f.loops, self.fixed[f]): l[uv].uv = c
+                continue
             if self.uvmode.get(f.material_index) == 'card' and len(f.loops) == 4:
                 for l, c in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))): l[uv].uv = c
                 continue

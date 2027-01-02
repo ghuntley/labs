@@ -95,7 +95,7 @@ export default {
       g.music('swagger', { energy: 0.9 }); g.title('Earlier that night', 'The Bellavista');
       await g.fadeIn(0.5);
       await k.talk(g, 'flash', { with: { chow: f.alan, alan: chow } });
-      await g.play('craps', { stake: 5000, target: 80000, rolls: 5, table: [-8, 0, -4], text: 'Ride the hot streak', view: [[-5.0, 2.5, -7.2], [-8.2, 1.1, -3.3], 48], onRoll: (g, S) => {
+      await g.play('craps', { stake: 5000, target: 80000, rolls: 5, table: [-8, 0, -4], text: 'Ride the hot streak', view: [[-4.6, 2.2, -8.4], [-8.2, 1.15, -3.4], 34, { blur: 0.3 }], onRoll: (g, S) => {
         for (const a of [chow, f.phil, f.stu, f.doug]) a.play(S.streak ? 'fist_pump' : 'gasp', { upper: true });
         if (S.streak) { g.effect('chips', { pos: [-8, 1.2, -4] }); g.effect('sparkle', { pos: [-8, 1.3, -3], scale: 1 }); fans.react(['cheer', 'clap']); g.after(2, () => fans.react(null)); }
       } });

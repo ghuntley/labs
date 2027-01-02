@@ -150,6 +150,99 @@ export async function loadKit(path) {
   return (kits[path] = out);
 }
 
+// ---------------------------------------------------------------- authored packs
+// A pack holds textured models for one set (tests/the-hangover/afternoon/pack.py). It lives only while a set uses it.
+const packs = new Map();
+function flatGeo(src, m, colour) {
+  const g = new THREE.BufferGeometry();
+  for (const k of colour ? ['position', 'normal', 'uv', 'color'] : ['position', 'normal', 'uv']) {
+    const a = src.attributes[k]; if (!a) continue;
+    const n = k === 'color' ? 3 : a.itemSize, f = new Float32Array(a.count * n);
+    for (let i = 0; i < a.count; i++) for (let j = 0; j < n; j++) f[i * n + j] = a.getComponent(i, j);
+    g.setAttribute(k, new THREE.BufferAttribute(f, n));
+  }
+  if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(src.attributes.position.count * 2), 2));
+  if (src.index) g.setIndex(Array.from(src.index.array));
+  g.applyMatrix4(m);
+  if (!g.attributes.normal) g.computeVertexNormals();
+  g.userData.metres = true;
+  return g;
+}
+// Shrink a texture for smaller tiers.
+function shrinkTex(t, max) {
+  const im = t?.image; if (!im || !max || Math.max(im.width, im.height) <= max) return;
+  const k = max / Math.max(im.width, im.height), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+  const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height); im.close?.(); t.image = c; t.needsUpdate = true;
+}
+const MAPS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap'];
+async function openPack(path, R, q) {
+  let P = packs.get(path);
+  if (!P) {
+    P = { users: 0, models: {}, own: [] }; packs.set(path, P);
+    P.ready = (async () => {
+      const gl = await assets.gltf(path); gl.scene.updateMatrixWorld(true);
+      const seen = new Set(), max = q.detail <= 1 ? 512 : q.detail === 2 ? 1024 : 2048;
+      for (const node of gl.scene.children) {
+        const parts = [], inv = node.matrixWorld.clone().invert(), box = new THREE.Box3();
+        node.traverse(n => {
+          if (!n.isMesh) return;
+          const g = flatGeo(n.geometry, _m.multiplyMatrices(inv, n.matrixWorld), true); n.geometry.dispose();
+          g.computeBoundingBox(); box.union(g.boundingBox); P.own.push(g);
+          const hit = /^srf_([a-z_0-9]+?)(?:__(.*))?$/.exec(n.material.name || '');
+          let mat = n.material;
+          // Faces that take a runtime texture want v pointing up.
+          if (hit) { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i)); }
+          if (!hit && !seen.has(mat)) {
+            seen.add(mat); P.own.push(mat);
+            const x = { ...(mat.userData || {}) };
+            for (const k of MAPS) { const t = mat[k]; if (t && !seen.has(t)) { seen.add(t); shrinkTex(t, max); t.anisotropy = q.aniso || 4; P.own.push(t); } }
+            if (x.cut || mat.alphaTest > 0 || (mat.transparent && x.kind === 'foliage')) { mat.transparent = false; mat.alphaTest = x.cut || 0.45; mat.depthWrite = true; mat.side = THREE.DoubleSide; }
+            if (x.glowK) mat.emissiveIntensity = x.glowK;
+            if (x.shadow === 0 || x.shadow === false) mat.userData.noShadow = true;
+            if (x.vc) mat.vertexColors = true;
+            if (x.treat !== 0 && x.treat !== false) { const t = { gltf: true }; for (const k of ['kind', 'wear', 'dirt', 'imperfections', 'scatter', 'scatterColor', 'trans', 'sway', 'dust', 'rim', 'reflect']) if (x[k] !== undefined) t[k] = x[k]; if (x.leaf) Object.assign(t, leafTreat(x.leaf === 1 ? 0 : x.leaf)); R.treat?.(mat, t); }
+          }
+          const p = hit ? { ...(mat.userData || {}) } : {}; if (hit && g.attributes.color) p.vertexColors = true;
+          parts.push({ g, srf: hit ? hit[1] : null, tag: hit?.[2] || mat.name, p, mat, packed: !hit });
+        });
+        parts.box = box; parts.size = box.getSize(new THREE.Vector3()).toArray(); parts.data = node.userData || {};
+        P.models[node.name] = parts;
+      }
+    })().catch(e => { console.warn('pack missing', path, e.message); });
+  }
+  P.users++; await P.ready; return P;
+}
+function closePack(path) {
+  const P = packs.get(path); if (!P || --P.users > 0) return;
+  packs.delete(path); for (const o of P.own) o.dispose?.(); assets.forget?.(k => k === path);
+}
+
+function inCell(g, [u0, v0, u1, v1]) {
+  const c = (g.userData.cells ||= new Map()), key = `${u0},${v0},${u1},${v1}`;
+  let o = c.get(key);
+  if (!o) {
+    o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(g.index);
+    const a = g.attributes.uv, f = new Float32Array(a.count * 2);
+    for (let i = 0; i < a.count; i++) { f[i * 2] = u0 + (u1 - u0) * a.getX(i); f[i * 2 + 1] = v0 + (v1 - v0) * a.getY(i); }
+    o.setAttribute('uv', new THREE.BufferAttribute(f, 2)); c.set(key, o);
+  }
+  return o;
+}
+// Foliage cards keep their authored normals on both sides, so a crown shades as one mass.
+export function leafTreat(sway = 0, o = {}) {
+  const hook = { key: 'leaf' + sway, normal: '#ifdef DOUBLE_SIDED\nif (!gl_FrontFacing) normal = -normal;\n#endif\n' };
+  if (sway) hook.vbegin = `{ vec3 wp = (modelMatrix * vec4(transformed, 1.0)).xyz;
+#ifdef USE_INSTANCING
+wp = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
+#endif
+float ph = wp.x * 0.7 + wp.z * 0.9 + wp.y * 0.5; float a = sin(hgTime * 1.3 + ph) * 0.7 + sin(hgTime * 3.7 + ph * 4.0) * 0.3;
+transformed += vec3(a, a * 0.4, a * 0.6) * ${(0.02 * sway).toFixed(4)} * min(length(hgWind) * 1.5, 1.5); }`;
+  return { kind: 'none', scatter: 0.5, trans: 0.6, scatterColor: '#c8e070', ...o, hook };
+}
+
+// A cell of an atlas given in pixels from the top left, as [u0, v0, u1, v1].
+export const cellOf = (W, H, x, y, w, h, e = 1) => [(x + e) / W, 1 - (y + h - e) / H, (x + w - e) / W, 1 - (y + e) / H];
+
 // Relief surfaces clip their own silhouettes, so their boxes stay sharp.
 const RELIEF = new Set(['brick', 'stucco', 'sandstone', 'limestone', 'rock', 'hedge', 'pavers', 'sidewalk', 'gravel', 'roof_tile', 'wood_panel', 'corrugated', 'plaster_rough']);
 
@@ -225,13 +318,14 @@ export class Kit {
     let key = mat.uuid + (this.noShadow ? 'n' : '');
     if (this.chunk) key += ':' + Math.floor(_m.elements[14] / this.chunk);
     let b = this.batches.get(key); if (!b) this.batches.set(key, b = { mat, P: [], N: [], U: [], C: [], I: [], n: 0, cast: !this.noShadow });
-    const p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv, gc = g.attributes.color, e = _m.elements; _n.getNormalMatrix(_m); const ne = _n.elements;
+    const p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv, gc = g.attributes.color, e = _m.elements, tk = mat.userData.tile ? 1 / mat.userData.tile : 1; _n.getNormalMatrix(_m); const ne = _n.elements;
     for (let i = 0; i < p.count; i++) {
       const X = p.getX(i), Y = p.getY(i), Z = p.getZ(i);
       b.P.push(e[0] * X + e[4] * Y + e[8] * Z + e[12], e[1] * X + e[5] * Y + e[9] * Z + e[13], e[2] * X + e[6] * Y + e[10] * Z + e[14]);
       const a = n.getX(i), c = n.getY(i), d = n.getZ(i), nx = ne[0] * a + ne[3] * c + ne[6] * d, ny = ne[1] * a + ne[4] * c + ne[7] * d, nz = ne[2] * a + ne[5] * c + ne[8] * d, l = Math.hypot(nx, ny, nz) || 1;
-      b.N.push(nx / l, ny / l, nz / l); b.U.push(uv ? uv.getX(i) : 0, uv ? uv.getY(i) : 0);
+      b.N.push(nx / l, ny / l, nz / l); b.U.push(uv ? uv.getX(i) * tk : 0, uv ? uv.getY(i) * tk : 0);
       if (col) { if (gc) b.C.push(col[0] * gc.getX(i), col[1] * gc.getY(i), col[2] * gc.getZ(i)); else b.C.push(col[0], col[1], col[2]); }
+      else if (mat.vertexColors) { if (gc) b.C.push(gc.getX(i), gc.getY(i), gc.getZ(i)); else b.C.push(1, 1, 1); }
     }
     const flip = _m.determinant() < 0, idx = g.index, cnt = idx ? idx.count : p.count;
     for (let i = 0; i < cnt; i += 3) { const A = idx ? idx.getX(i) : i, B = idx ? idx.getX(i + 1) : i + 1, C = idx ? idx.getX(i + 2) : i + 2; if (flip) b.I.push(b.n + A, b.n + C, b.n + B); else b.I.push(b.n + A, b.n + B, b.n + C); }
@@ -300,10 +394,12 @@ export class Kit {
     const parts = this.models[name]; if (!parts || !list.length) return;
     if (list.length < 6 || this.min) { for (const [x, y, z, ry, s] of list) this.model(name, x, y, z, ry, s ?? 1, swap); return; }
     for (const p of parts) {
-      let mat = this.partMat(p, swap); if (mat.vc) mat = mat.mat;
-      const g = p.g.clone(); g.userData.metres = true; g.computeBoundingBox(); g.computeBoundingSphere();
+      const w = swap[p.tag]; if (w === null) continue;
+      let mat = Array.isArray(w) ? w[0] : this.partMat(p, swap); if (mat.vc) mat = mat.mat;
+      const g = (Array.isArray(w) ? inCell(p.g, w[1]) : p.g).clone(); g.userData.metres = true; g.computeBoundingBox(); g.computeBoundingSphere();
+      if (mat.userData.tile) { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / mat.userData.tile, uv.getY(i) / mat.userData.tile); }
       const im = new THREE.InstancedMesh(g, mat, list.length);
-      list.forEach(([x, y, z, ry = 0, s = 1], i) => { _q.setFromEuler(_e.set(0, ry, 0, 'YXZ')); im.setMatrixAt(i, _m.compose(_v.set(x, y, z), _q, Array.isArray(s) ? _s.set(...s) : _s.set(s, s, s))); });
+      list.forEach(([x, y, z, ry = 0, s = 1, tint], i) => { _q.setFromEuler(_e.set(0, ry, 0, 'YXZ')); im.setMatrixAt(i, _m.compose(_v.set(x, y, z), _q, Array.isArray(s) ? _s.set(...s) : _s.set(s, s, s))); if (tint !== undefined) im.setColorAt(i, new THREE.Color(tint)); });
       im.computeBoundingSphere(); im.computeBoundingBox();
       im.castShadow = o.cast !== false && !mat.transparent && !mat.userData.noShadow; im.receiveShadow = true;
       this.root.add(im); this.own.push(g, im);
@@ -319,7 +415,12 @@ export class Kit {
   // A model from a Blender kit. swap: { tag: material }
   model(name, x = 0, y = 0, z = 0, ry = 0, s = 1, swap = {}) {
     const parts = this.models[name]; if (!parts) return false;
-    for (const p of parts) this.add(p.g, this.partMat(p, swap), x, y, z, ry, 0, 0, s);
+    for (const p of parts) {
+      const w = swap[p.tag]; if (w === null) continue;
+      // [material, [u0, v0, u1, v1]] maps a 0..1 face onto one cell of an atlas.
+      if (Array.isArray(w)) this.add(inCell(p.g, w[1]), w[0], x, y, z, ry, 0, 0, s);
+      else this.add(p.g, this.partMat(p, swap), x, y, z, ry, 0, 0, s);
+    }
     return true;
   }
   partMat(p, swap) { return swap[p.tag] || (p.tag === 'petal' ? this.roses() : swap[p.srf]) || (p.srf ? this.m(p.srf, p.p) : p.mat); }
@@ -329,6 +430,73 @@ export class Kit {
     return m;
   }
   async load(...paths) { for (const p of paths) Object.assign(this.models, await loadKit(p)); return this; }
+  // Textured models for this set alone. `min` skips them, so callers keep a plain stand-in.
+  async pack(path, o = {}) {
+    if (this.detail < (o.from ?? 1)) return false;
+    const P = await openPack(path, this.R, this.q); Object.assign(this.models, P.models);
+    this.own.push({ dispose: () => closePack(path) });
+    return Object.keys(P.models).length > 0;
+  }
+  // The cheaper version of a model on smaller tiers, or when asked.
+  pick(name, cheap = this.detail < 3) { return cheap && this.models[name + '_lo'] ? name + '_lo' : name; }
+  has(name) { return !!this.models[name]; }
+  // A texture from assets/, sized for the tier.
+  async tex(path, o = {}) {
+    const max = o.max ? Math.min(o.max, this.detail <= 1 ? 512 : this.detail === 2 ? 1024 : 4096) : undefined;
+    try { return await (this.R.texture ? this.R.texture(path, { srgb: true, repeat: true, ...(max ? { max } : {}), ...o, ...(max ? { max } : {}) }) : assets.texture(path, { srgb: o.srgb, repeat: o.repeat !== false })); }
+    catch (e) { console.warn('texture missing', path, e.message); return null; }
+  }
+  // A material set written by art.pbr(): <path>_c, _n, _m and _h. o: { tile (metres per repeat), n, m, h, relief, kind, color, rough, ... }
+  async pbr(path, o = {}) {
+    const { tile = 1, n = true, m = true, h = false, relief, kind = 'plain', wear = 0.3, dirt = 0.3, fallback, treat = {}, bump = 1, ...rest } = o;
+    const [c, nor, orm, ht] = await Promise.all([this.tex(path + '_c.webp'), n && !this.min ? this.tex(path + '_n.webp', { srgb: false }) : null, m && !this.min ? this.tex(path + '_m.webp', { srgb: false }) : null, h && !this.min ? this.tex(path + '_h.webp', { srgb: false }) : null]);
+    if (!c) return this.m(fallback || 'plaster');
+    const p = { map: c, roughness: orm ? 1 : 0.7, metalness: orm ? 1 : 0, ...rest };
+    if (nor) { p.normalMap = nor; p.normalScale = new THREE.Vector2(bump, bump); }
+    if (orm) { p.aoMap = orm; p.roughnessMap = orm; p.metalnessMap = orm; }
+    const mat = this.custom(p, { kind, wear, dirt, ...(ht && relief ? { relief, height: ht } : {}), ...treat });
+    mat.userData.tile = tile; return mat;
+  }
+  // A picture from assets/ as a material. o: { glow, cut, alpha, double, rough, color, kind, repeat }
+  async pic(path, o = {}) {
+    const t = await this.tex(path, { repeat: !!o.repeat, ...(o.max ? { max: o.max } : {}) }); if (!t) return this.m('paper');
+    const p = { map: t, roughness: o.rough ?? 0.7, metalness: o.metal || 0, color: new THREE.Color(o.color || '#ffffff') };
+    if (o.glow) { p.emissive = new THREE.Color(0xffffff); p.emissiveMap = t; p.emissiveIntensity = o.glow; p.color.multiplyScalar(o.lit ?? 0.25); }
+    if (o.cut) { p.alphaTest = o.cut === true ? 0.45 : o.cut; p.side = THREE.DoubleSide; }
+    if (o.alpha) { p.transparent = true; p.depthWrite = false; p.opacity = o.opacity ?? 1; }
+    if (o.double) p.side = THREE.DoubleSide;
+    return this.custom(p, o.treat === false || (o.glow && !o.treat) ? false : { kind: o.kind || 'paper', wear: 0, dirt: 0.2, ...(o.treat || {}) });
+  }
+  // Cut-out foliage or flowers from assets/.
+  async leaves(path, o = {}) {
+    const t = await this.tex(path, { repeat: false, ...(o.max ? { max: o.max } : {}) }); if (!t) return this.m('foliage');
+    const m = this.custom({ map: t, alphaTest: o.cut || 0.45, side: THREE.DoubleSide, roughness: o.rough ?? 0.75, color: new THREE.Color(o.color || '#ffffff'), vertexColors: !!o.vc }, leafTreat(o.sway || 0, o.treat));
+    if (o.lift) { m.emissive = new THREE.Color(0xffffff); m.emissiveMap = t; m.emissiveIntensity = o.lift; }
+    return m;
+  }
+  // A photographic backdrop that carries its own light.
+  async backdrop(path, k = 1, o = {}) {
+    const t = await this.tex(path, { repeat: !!o.repeat, max: o.max || 2048 }); if (!t) return this.m('plaster', '#202020');
+    const m = new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(o.color || '#ffffff').multiplyScalar(k), fog: !!o.fog, side: o.double ? THREE.DoubleSide : THREE.FrontSide });
+    if (o.cut) { m.alphaTest = o.cut; m.side = THREE.DoubleSide; }
+    if (o.alpha) { m.transparent = true; m.depthWrite = false; }
+    if (o.vc) m.vertexColors = true;
+    m.userData.noShadow = true; this.own.push(m); return m;
+  }
+  // A cluster of crossed cards showing one cell, centred on x, y, z.
+  cluster(mat, cell, x, y, z, w, h = w, n = 3, o = {}) {
+    const [u0, v0, u1, v1] = cell, a0 = o.ry ?? this.rand() * TAU, tilt = o.tilt ?? 0.25;
+    for (let i = 0; i < n; i++) {
+      const a = a0 + i / n * PI, t = (i % 2 ? 1 : -1) * tilt, P = [], N = [];
+      for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        const lx = sx * w / 2, ly = sy * h / 2, lz = ly * t;
+        const px = lx * Math.cos(a) + lz * Math.sin(a), pz = -lx * Math.sin(a) + lz * Math.cos(a);
+        P.push(px, ly, pz); _v.set(px / w + Math.sin(a) * 0.3, ly / h + (o.up ?? 0.5), pz / w + Math.cos(a) * 0.3).normalize(); N.push(_v.x, _v.y, _v.z);
+      }
+      this.add(geo(P, N, [u0, v0, u1, v0, u1, v1, u0, v1], [0, 1, 2, 0, 2, 3]), mat, x, y, z);
+    }
+    return this;
+  }
   flat(fn) { const w = this.noShadow; this.noShadow = true; fn(this); this.noShadow = w; return this; }
 
   // Merge everything collected so far.
@@ -405,7 +573,8 @@ export class Kit {
   clutter(theme, area, p = {}) { try { return this.R.clutter?.(theme, area, { seed: this.rand.int(1, 999), ...p }); } catch (e) { console.warn(e); } }
   // Background extras. spots: [[x, z, heading, clip, y]] pins them in place; otherwise they fill o.area.
   crowd(n, o = {}, spots) {
-    n = Math.round(n * [0, 0.4, 0.7, 1, 1.2][this.detail]); if (spots) n = Math.min(n, spots.length);
+    const { dodge, share, ...opt } = o; o = opt;
+    n = Math.round(n * (share || [0, 0.4, 0.7, 1, 1.2])[this.detail]); if (spots) n = Math.min(n, spots.length);
     if (!n || !this.people?.crowd) return null;
     try {
       if (spots && !o.area) { const xs = spots.map(s => s[0]), zs = spots.map(s => s[1]); o = { ...o, area: [Math.min(...xs) - 1, Math.min(...zs) - 1, Math.max(...xs) + 1, Math.max(...zs) + 1] }; }
@@ -413,6 +582,24 @@ export class Kit {
       if (c?.root) { this.root.add(c.root); this.crowds.push(c); }
       if (c) c.pinned = n;
       if (c?.set && spots) for (let i = 0; i < n; i++) { const [x, z, h, clip, y = 0] = spots[i]; c.set(i, [x, y, z], h, clip || 'idle'); }
+      if (c?.set && spots && dodge) {
+        // Step out of the way of a composed shot.
+        const set = c.set.bind(c), now = spots.slice(0, n).map(([x, z, h, clip, y = 0]) => ({ p: [x, y, z], h, clip: clip || 'idle', off: false }));
+        c.set = (i, p, h, clip) => { const e = now[i]; if (e) Object.assign(e, { p, h, clip }); set(i, e?.off ? [p[0], -60, p[2]] : p, h, clip); };
+        let cuts = -1, t = 0;
+        this.tick((dt, _, g) => {
+          if (!g?.cam || ((t -= dt) > 0 && cuts === g.cam.cuts)) return; cuts = g.cam.cuts; t = 0.3;
+          const s = g.cam.shotNow, fixed = s && !s.mount && !s.orbit && !s.path, p = fixed ? s.A.pos : g.cam.pos, l = fixed && !s.track ? s.A.look : g.cam.look;
+          const still = g.director?.mode !== 'roam' && g.cam.mode !== 'chase', f = g.cam.focusAt || Math.hypot(l[0] - p[0], l[1] - p[1], l[2] - p[2]);
+          let dx = l[0] - p[0], dz = l[2] - p[2]; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
+          const reachZ = Math.min(f, 12), slope = (l[1] - p[1]) / L, wide = Math.tan(g.cam.fov * Math.PI / 360);
+          now.forEach((e, i) => {
+            const ex = e.p[0] - p[0], ez = e.p[2] - p[2], u = ex * dx + ez * dz, q = Math.abs(ex * dz - ez * dx);
+            const off = Math.hypot(ex, ez) < 0.9 || (still && u > 0 && u < reachZ - 0.7 && q < 0.45 + u * wide * 0.5 && p[1] + slope * u < e.p[1] + 2.1);
+            if (off !== e.off) { e.off = off; set(i, off ? [e.p[0], -60, e.p[2]] : e.p, e.h, e.clip); }
+          });
+        });
+      }
       return c;
     } catch (e) { console.warn(e); return null; }
   }
