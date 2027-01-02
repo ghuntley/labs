@@ -8,26 +8,30 @@ export const TUNING = {
   through: 1.4,            // light through ears and nostrils
   poreStrength: 0.45,
   wrinkleStrength: 0.8,
-  skinSpec: 1.15,
+  skinSpec: 1.0,
   skinRough: 0.92,         // scale on the roughness of skin
-  skinForm: 0.8,           // how much the form of the face shades ambient light
-  lightContrast: 1.35,     // gain on the directional part of baked ambient light
-  lightWarmth: 0.35,       // share of a cool cast taken out of the light on people
+  skinForm: 0.5,           // how much the form of the face shades ambient light
+  skinSat: 1.12,           // saturation and gain of skin albedo under scene light
+  skinGain: 0.9,
+  skinRolloff: 0.12,       // easing of strong keys on skin
+  lightContrast: 1.1,     // gain on the directional part of baked ambient light
+  lightWarmth: 0.15,       // share of a cool cast taken out of the light on people
   keySpec: 0.5,            // soft highlight from the dominant baked light
   clothSheen: 0.5,
   weaveStrength: 0.5,
   weaveTileM: 0.05,
   hairSpec: 1.0,
   hairThrough: 0.5,
+  hairShadowCut: 0.6,      // coverage above which hair casts shadow
   eyeSpec: 1.0,
   irisSize: 0.44,          // radius of the iris over that of the eyeball
   irisGain: 0.95,
-  scleraGain: 1.0,
+  scleraGain: 0.95,
   eyeGlint: 0.5,           // a faint catchlight that keeps eyes alive in flat light
   irisDepth: 0.35,
   shineGain: 6.0,          // retroreflective eyeshine
   shineFloor: 0.35,
-  mouthLight: 1.0,
+  mouthLight: 0.7,
   glowGain: 2.2,
   helmetLight: 0.5,        // lamp inside a helmet
   // eyes and face

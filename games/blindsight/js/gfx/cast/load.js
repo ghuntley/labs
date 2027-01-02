@@ -79,7 +79,7 @@ function hairGeometry(kit, pk) {
           info.set([f, layer, rnd, 0], v * 4); sway[v] = sw * f * f;
         }
         if (m < segs) { const q = (j * M + m) * 2; idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); }
-        if (shade && layer < 0.2 && j % 2 === 0 && m % 2 === 0 && m < segs) { const q = (j * M + m) * 2, r = q + 2 * Math.min(2, segs - m); low.push(q, q + 1, r, q + 1, r + 1, r); }
+        if (shade && (layer < 0.2 ? j % 2 === 0 : K > 8 ? j % 6 === 0 : j % 12 === 0) && m % 2 === 0 && m < segs) { const q = (j * M + m) * 2, r = q + 2 * Math.min(2, segs - m); low.push(q, q + 1, r, q + 1, r + 1, r); }
       }
     });
     if (withCap) {

@@ -307,7 +307,7 @@ def skin(hd, n=1024):
             # stray hair over the forehead and temples
             far = np.linalg.norm(pic / (lum(pic)[..., None] + 0.02) - tone / lum(tone), axis=-1)
             odd = np.maximum(ss(0.12, 0.25, far), ss(0.8, 0.6, lum(pic) / lum(tone))) * np.maximum(ss(-0.03, -0.012, hl), ss(0.55, 0.75, C['th']) * ss(0.30, 0.32, y) * (1 - C['brow']))
-            keep = keep * (1 - blur(odd, 4))
+            keep = keep * (1 - np.clip(blur(odd, 8) * 1.5, 0, 1))
         # the core of the face is always seen; close pinholes elsewhere
         core = ss(0.045, 0.03, x) * ss(0.09, 0.105, z) * ss(0.205, 0.215, y) * ss(0.335, 0.325, y)
         conf = np.maximum(conf, core * ext)
@@ -371,9 +371,9 @@ def skin(hd, n=1024):
     scalp = np.zeros((n, n))
     if r.get('scalp'):
         sc, amt = r['scalp']; st = np.maximum(S.strand_noise(n, 3, 4, 0.5, 0.1), S.strand_noise(n, 4, 3, 0.6, -0.3))
-        scalp = ss(-0.012, 0.012, hl + C['sn'][2] * 0.003 + C['sn'][1] * 0.002) * (1 - F['ears']) * ext
-        a = scalp * amt * (0.75 + 0.25 * st) * (1 - conf * r.get('keepscalp', 0.0))
-        col = lerp(col, hexc(sc) * (0.8 + 0.4 * st)[..., None], a[..., None])
+        scalp = ss(-0.010, 0.014, hl + C['sn'][2] * 0.0012 + C['sn'][1] * 0.001) * (1 - F['ears']) * ext
+        a = scalp * amt * (0.85 + 0.15 * st) * (1 - conf * r.get('keepscalp', 0.0))
+        col = lerp(col, hexc(sc) * (0.88 + 0.24 * st)[..., None], a[..., None])
     # relief from the portrait's own detail
     l = np.log(lum(col) + 0.05)
     fine = S.soft_clip(l - blur(l, 2.5), 0.12); mid = S.soft_clip(blur(l, 2.5) - blur(l, 10), 0.12)
