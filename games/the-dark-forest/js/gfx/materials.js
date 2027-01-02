@@ -41,7 +41,9 @@ const RELIEF = new Set('floor planks oldplaster stone fieldstone brick siding ol
 const DOUBLE = new Set(['linen', 'velvet', 'fur']);
 const SCATTER = { snow: [0.4, 0.5, 0.7], ice: [0.3, 0.55, 0.8], marble: [0.25, 0.2, 0.16], linen: [0.3, 0.3, 0.3], velvet: [0.3, 0.2, 0.2], fur: [0.3, 0.28, 0.25], leather: [0.15, 0.07, 0.04], padded: [0.12, 0.12, 0.12], wax: [0.8, 0.55, 0.25], flesh: [0.8, 0.4, 0.2] };
 // Surfaces cut into panels by seams, in metres between seams.
-const SEAMS = { smooth: 1.6, concrete: 3, metal: 1.5, marble: 1.6 };
+const SEAMS = { smooth: 2.4, concrete: 3.6, metal: 2, marble: 2.4 };
+// Surfaces with no strict pattern, whose repeats can be hidden by shifting patches of them about.
+const LOOSE = new Set('plaster oldplaster concrete asphalt soil sand snow mud cracked regolith rock cragrock grass drygrass leaves needles carpet linen velvet leather fur bark marble smooth'.split(' '));
 export const hasRelief = n => (SURF[n]?.[4] || 0) >= 0.01;
 
 
@@ -171,7 +173,7 @@ varying vec4 vEdge;
 float h21(vec2 p){ vec3 p3 = fract(vec3(p.xyx)*.1031); p3 += dot(p3, p3.yzx+33.33); return fract((p3.x+p3.y)*p3.z); }
 `;
 
-function surfMap(pom) {
+function surfMap(pom, loose) {
   const steps = [0, 6, 20, 32][pom];
   return `
   vec2 uv0 = vMapUv, puv = uv0;
@@ -205,7 +207,7 @@ function surfMap(pom) {
   float curv = ${pom > 1 ? 'clamp(max(dot(dFdx(gN), dpx)/max(dot(dpx,dpx),1e-10), dot(dFdy(gN), dpy)/max(dot(dpy,dpy),1e-10)), 0., 20.)' : '0.'};
   float wpx = max(length(fwidth(vW)), 1e-4);
   vec3 rel = vec3(1., 1., 0.); float hitZ = 0., depthM = 0.;
-  float lod = max(0., .5*log2(max(dot(dux,dux), dot(duy,duy))*262144.));
+  vec2 tsz = vec2(textureSize(tH, 0)); float lod = max(0., .5*log2(max(dot(dux,dux), dot(duy,duy))*tsz.x*tsz.x));
   ${steps ? `
   float fadeR = (1. - smoothstep(2.5, 4.5, lod)) * step(1e-5, uS.x);
   if (fadeR > .01) {
@@ -255,8 +257,15 @@ function surfMap(pom) {
       gSelf = 1. - saturate(occ*6.)*.75*fadeR;
     }` : ''}
   }` : ''}
-  if (uS2.w > .5) rel = textureGrad(tH, puv, dux, duy).rgb;
-  diffuseColor *= textureGrad(map, puv, dux, duy);
+  ${loose ? `// two shifted copies of the tile trade places across the surface
+  float tk = textureLod(uNoise, uv0*.071 + .37, 0.).r*7.;
+  float ti = floor(tk), tf = fract(tk);
+  vec2 oA = sin(vec2(3., 7.)*ti), oB = sin(vec2(3., 7.)*(ti+1.));
+  vec4 cA = textureGrad(map, puv+oA, dux, duy), cB = textureGrad(map, puv+oB, dux, duy);
+  float tw = smoothstep(.25, .75, tf - .1*dot(cA.rgb-cB.rgb, vec3(1.)));
+  if (uS2.w > .5) rel = mix(textureGrad(tH, puv+oA, dux, duy).rgb, textureGrad(tH, puv+oB, dux, duy).rgb, tw);
+  diffuseColor *= mix(cA, cB, tw);` : `if (uS2.w > .5) rel = textureGrad(tH, puv, dux, duy).rgb;
+  diffuseColor *= textureGrad(map, puv, dux, duy);`}
   `;
 }
 
@@ -273,17 +282,20 @@ const SURF_COLOR = `
   if (uS2.x > 0. && !curved && eW > uS2.x * .8) {
     vec2 cell = vec2(uS2.x, uS2.x*.75), sp = wq/cell; sp.x += mod(floor(sp.y), 2.)*.5;
     vec2 f = (fract(sp)-.5)*cell, dd = cell*.5 - abs(f); float px = wpx;
-    float d = min(dd.x, dd.y), wdt = .003;
-    seam = (1.-smoothstep(wdt, wdt+px*1.5+.004, d)) * (1.-smoothstep(.02,.08,px));
+    float d = min(dd.x, dd.y), wdt = .0018;
+    seam = (1.-smoothstep(wdt, wdt+px*1.2+.002, d)) * (1.-smoothstep(.015,.06,px)) * .7;
     seamG = (dd.x < dd.y ? vec2(sign(f.x),0.) : vec2(0.,sign(f.y))) * (1.-smoothstep(0., .02+px, d)) * (1.-smoothstep(.02,.08,px));
-    diffuseColor.rgb *= (.95 + .1*h21(floor(sp))) * (1. - seam*.4);
+    diffuseColor.rgb *= (.975 + .05*h21(floor(sp))) * (1. - seam*.35);
   }
   // weathering: broad staining, streaks down walls, dirt in hollows and along the floor
   float low = (1.-smoothstep(0., .9 + w2*.6, vW.y - uAge.z)) * uAge.w;
   float hollow = saturate((1.-rel.g)*1.6 + (1.-vAO)*1.2 + seam*.5);
-  float grime = saturate((g1.b*vert*.7 + low*.6*vert + hollow*.5 + smoothstep(.55,.8,w1)*.35) * age);
-  diffuseColor.rgb *= mix(1., (.8 + .4*w1) * (.9 + .2*w2), min(age, 1.));
-  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*vec3(.52,.47,.42), grime*.7);
+  // rain runs down from the top of a wall; hands and feet soil what they reach
+  float under = curved ? 0. : (1.-smoothstep(0., 1.2 + w2, min(vEdge.w, 50.))) * vert;
+  float reach = (1.-smoothstep(.1, .5, abs(vW.y - uAge.z - 1.1))) * vert * uAge.w;
+  float grime = saturate((g1.b*vert*(.25 + .6*under) + low*.55*vert + hollow*.45 + reach*g1.r*.25 + smoothstep(.6,.85,w1)*.25) * age);
+  diffuseColor.rgb *= mix(1., (.88 + .24*w1) * (.94 + .12*w2), min(age, 1.));
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*vec3(.58,.54,.5), grime*.65);
   float moss = uAge.y * saturate(smoothstep(.45,.7, w1*.6 + w2*.5 + hollow*.4 + max(wN.y,0.)*.15 + low*.3) * uS.y) ;
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.07,.1,.025)*(.6+.8*w3), moss*.8);
   // edge wear: paint and polish rubbed off exposed corners
@@ -298,9 +310,14 @@ const SURF_COLOR = `
 `;
 const SURF_ROUGH = `
   #ifdef USE_NORMALMAP
-  nT = textureGrad(normalMap, puv, dux, duy).xyz; roughnessFactor = roughness * nT.b;
+  #ifdef LOOSE
+  nT = mix(textureGrad(normalMap, puv+oA, dux, duy).xyz, textureGrad(normalMap, puv+oB, dux, duy).xyz, tw);
+  #else
+  nT = textureGrad(normalMap, puv, dux, duy).xyz;
   #endif
-  roughnessFactor += (smudge-.3)*.28*uS.w + scratch*.15 + grime*.25 + moss*.3 - worn*.18;`;
+  roughnessFactor = roughness * nT.b;
+  #endif
+  roughnessFactor += (smudge-.3)*.2*uS.w + scratch*.1 + grime*.2 + moss*.3 - worn*.15 - reach*.08*uS.w;`;
 const SURF_METAL = `metalnessFactor = mix(metalnessFactor, 1., max(rel.b*uS2.y, worn*step(.1, metalnessFactor))); metalnessFactor *= 1.-grime*.6;`;
 const SURF_NORMAL = `
   #ifdef USE_NORMALMAP
@@ -311,10 +328,12 @@ const SURF_NORMAL = `
     vec3 sw = an.y > max(an.x, an.z) ? vec3(seamG.x,0.,seamG.y) : an.x > an.z ? vec3(0.,seamG.y,seamG.x) : vec3(seamG,0.);
     normal = normalize(normal + mat3(viewMatrix)*sw*.35);
   }
-  normal = normalize(normal + (tU*scratch - tV*scratch*.7)*.15);
+  normal = normalize(normal + (tU*scratch - tV*scratch*.7)*.08);
   // a narrow rounding along every hard edge
   float bev = 1. - smoothstep(0., min(max(uS2.z, wpx*1.5), eW*.3), eD);
-  if (bev > 0.) normal = normalize(mix(normal, normalize(gN - eG), bev*.85));`;
+  if (bev > 0.) normal = normalize(mix(normal, normalize(gN - eG), bev*.85));
+  // where normals vary within a pixel, widen the highlight so that it does not sparkle
+  { vec3 dnx = dFdx(normal), dny = dFdy(normal); float vr = min(.25*(dot(dnx,dnx)+dot(dny,dny)), .18); roughnessFactor = sqrt(saturate(roughnessFactor*roughnessFactor + vr)); }`;
 const SURF_LIGHT = `
   float cav = mix(1., rel.g, .8) * (1.-seam*.5);
   reflectedLight.indirectDiffuse *= cav; reflectedLight.indirectSpecular *= cav; reflectedLight.directDiffuse *= mix(1., cav, .4);`;
@@ -322,11 +341,12 @@ const SURF_LIGHT = `
 function surface(mat, name, o) {
   const pom = o.h && o.depth > 0 ? settings.pom : 0;
   const v3 = a => ({ value: new THREE.Vector3(...a) });
-  return patch(mat, `surf${pom}${o.h ? 'h' : ''}`, {
+  const loose = settings.detail && LOOSE.has(name) && mat.map !== white;
+  return patch(mat, `surf${pom}${o.h ? 'h' : ''}${loose ? 'l' : ''}`, {
     uniforms: { uS: { value: new THREE.Vector4(o.depth, o.wear, o.edge, o.imp) }, uS2: { value: new THREE.Vector4(o.seam || 0, o.metal ? 1 : 0, 0.012, o.h ? 1 : 0) },
       uWorn: v3(o.worn || PALE), uSSS: v3(SCATTER[name] || [0, 0, 0]), tH: { value: o.h || U.uNoise.value } },
     vhead: '\nattribute vec4 edge; varying vec4 vEdge;', vbegin: 'vEdge = edge;',
-    fhead: SURF_HEAD, map: surfMap(pom), color: SURF_COLOR, rough: SURF_ROUGH, metal: SURF_METAL, normal: SURF_NORMAL, light: SURF_LIGHT, pre: 'gSSS = uSSS;',
+    fhead: (loose ? '#define LOOSE\n' : '') + SURF_HEAD, map: surfMap(pom, loose), color: SURF_COLOR, rough: SURF_ROUGH, metal: SURF_METAL, normal: SURF_NORMAL, light: SURF_LIGHT, pre: 'gSSS = uSSS;',
   });
 }
 
@@ -403,7 +423,7 @@ async function make(name) {
       return patch(new THREE.MeshStandardMaterial({ ...base, side: THREE.DoubleSide, roughness: 0.55 }), 'petal', { fhead: 'uniform vec3 uLeafTint;', color: 'diffuseColor.rgb *= uLeafTint;', pre: 'gSSS = vec3(.8, 1., .5);',
         light: `{ float back = pow(saturate(dot(-normalize(vViewPosition), uSunV)), 2.); reflectedLight.directDiffuse += diffuseColor.rgb * uSunC * (.04 + .22*back) * vAO * gSunVis; }` });
     case 'mirror': return plain('mirror', { rough: 0.05, metal: 1, wear: 0.1, edge: 0, imp: 0.6 });
-    case 'shell': return plain('shell', { rough: 0.42, metal: 0.05, wear: 0.25, edge: 0.5, imp: 0.8, seam: 1.8, worn: [0.6, 0.6, 0.62] });
+    case 'shell': return plain('shell', { rough: 0.42, metal: 0.05, wear: 0.25, edge: 0.5, imp: 0.8, seam: 2.6, worn: [0.6, 0.6, 0.62] });
     case 'gloss': return plain('gloss', { rough: 0.32, metal: 0.05, wear: 0.3, edge: 0.5, imp: 0.9, worn: [0.55, 0.55, 0.55] });
     case 'steel': return plain('steel', { rough: 0.34, metal: 1, wear: 0.4, edge: 0.8, imp: 1.2, worn: [0.8, 0.8, 0.82] });
     case 'flesh': return plain('flesh', { rough: 0.45, wear: 0.2, edge: 0, imp: 0.3 });

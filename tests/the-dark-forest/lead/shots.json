@@ -29,5 +29,9 @@
   "edenw": ["8.6", {"skip": 0, "idle": 1, "cam": {"pos": [8, 3, 2], "look": [0, 2, -80], "fov": 55}}],
   "deckw": ["2.0", {"skip": 0, "idle": 1, "cam": {"pos": [14, 2, 0], "look": [60, -6, -40], "fov": 55}}],
   "launch": ["10.2", {"skip": 2}],
-  "ldusk": ["1.1", {"who": "Luo Ji", "face": 1}]
+  "ldusk": ["1.1", {"who": "Luo Ji", "face": 1}],
+  "near1": ["4.0", {"skip": 0, "idle": 1, "cam": {"pos": [-6, 1.2, 3], "look": [-11, 0.6, -1], "fov": 55}}],
+  "near2": ["7.5", {"skip": 0, "idle": 1, "who": "*", "wide": 1}],
+  "near3": ["10.0", {"skip": 0, "idle": 1, "cam": {"a": 0.8, "d": 2.5, "h": 1.0, "ly": 0.8, "fov": 60}}],
+  "hosp": ["7.4", {"wide": 1}]
 }
