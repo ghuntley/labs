@@ -179,14 +179,14 @@ export default S.chapter({
         await go(g, neo, 'yard', { run: true, direct: true });
         neo.turn(PI, true); neo.anim('look_around'); shot(g, [27.2, 2.6, -81.5], [28.8, 1.3, -90], { fov: 55, dur: 3, to: { pos: [27.5, 2.3, -82.5] }, aperture: 0 });
         await g.say('dead.1');
-        neo.turn(door, true); shot(g, [26.0, 1.9, -87.5], [31.5, 1.3, -78.5], { fov: 45, dur: 2.5, push: 0.15 }); await g.say('dead.2');
+        neo.turn(door, true); shot(g, [26.0, 1.9, -87.5], [31.5, 1.3, -78.5], { fov: 45, dur: 2.5, push: 0.15, tall: { pos: [26.6, 2.2, -89.5], look: [30.6, 1.3, -79] } }); await g.say('dead.2');
       });
       await use(g, 'door', 'Try the door', { text: 'Find a way out of the yard', r: 2.4, sfx: 'lock' });
       g.control('none');
       neo.place('door'); neo.turn(door, true);
       await scene(g, async () => { shot(g, [30.2, 1.7, -76.4], neo.eye, { fov: 40 }); neo.anim('shove'); g.sfx('knock'); await talk(g, ['dead.3', 'dead.4'], {}); }, { keep: true });
       const sm = arm(npc(g, 'smith', 'smith', [24.5, Y, -84, PI / 2], { team: 'foe' }), 'deagle'); sm.turn(neo, true); sm.pose('pistol_aim');
-      shot(g, [30.8, 1.5, -75.5], [27, 1.4, -82], { fov: 50 });
+      shot(g, [30.8, 1.5, -75.5], [27, 1.4, -82], { fov: 50, keep: [neo, sm], behind: neo, margin: 0.4 });
       let t = 0.6;
       const off = g.every(dt => { if ((t -= dt) <= 0) { t = 0.7; fire(g, sm, add(door.pos, [0, g.rand.range(1, 2.4), g.rand.range(-1.2, 1.2)]), { hit: true, surface: 'brick' }); } });
       await struggle(g, { text: 'Kick the door in', gain: 0.2, drain: 0.1, sfx: 'door_kick', onTap: () => { neo.anim('kick_door', { speed: 1.6 }); g.shake(0.3); g.fx('splinters', { pos: add(door.pos, [0, 1.2, 0]), dir: [-1, 0, 0] }); } });

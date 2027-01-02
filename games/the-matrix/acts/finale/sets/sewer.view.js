@@ -83,6 +83,6 @@ export async function build(ctx) {
       }
       env?.update();
     },
-    dispose() { env?.dispose(); },
+    dispose() { env?.dispose(); M.dispose(); },
   };
 }

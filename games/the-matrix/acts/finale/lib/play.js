@@ -209,10 +209,10 @@ export function heartbeat(g, o = {}) {
     draw(c, w, h, s, g) {
       const D = hud(c, w, h, g);
       D.caption(o.text, `${press(g)} ${keyName(g, 'attack')} on each beat`);
-      const G = D.gauge(1.5, 0.85);
-      ecg(c, w, h, s.scr, g, D.panel()); c.shadowBlur = 0;
+      const { G, box } = D.side ? { G: D.gauge(1.5, 0.85), box: D.panel() } : D.pair(), from = D.side ? 2.2 : 1.8;
+      ecg(c, w, h, s.scr, g, box); c.shadowBlur = 0;
       const ph = (s.t / per) % 1; ring(c, G.x, G.y, G.r * (1 + s.pulse * 0.2), s.beats / n, '♥', '#ff6a5a');
-      closing(c, G, 2.2 - 1.2 * ph, `rgba(255,255,255,${0.2 + ph * 0.7})`);
+      closing(c, G, from - (from - 1) * ph, `rgba(255,255,255,${0.2 + ph * 0.7})`);
     } });
 }
 
@@ -222,7 +222,7 @@ export function survey(g, a, o) {
   g.cam.drive((c, dt, rdt) => {
     const e = a.eye, f = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
     // narrow screens keep the shoulder in frame and a little lower
-    const tall = clamp((1.2 - g.aspect) / 0.7, 0, 1), side = lerp(0.85, 0.5, tall), up = lerp(0.05, 0.45, tall);
+    const tall = clamp((1.2 - g.aspect) / 0.7, 0, 1), side = lerp(0.85, 0.55, tall), up = lerp(0.05, 0.5, tall);
     const back = o.dist ?? 2.6; c.pos = [e[0] - f[0] * back - Math.cos(yaw) * side, Math.max(a.pos[1] + 0.5, e[1] - f[1] * back + up), e[2] - f[2] * back + Math.sin(yaw) * side];
     c.look = [c.pos[0] + f[0] * 10, c.pos[1] + f[1] * 10 - 0.9, c.pos[2] + f[2] * 10]; c.fov = 55; c.roll = 0;
   }, { blend: 0.6 });
@@ -277,7 +277,9 @@ export function turret(g, o) {
   // Where a target can be aimed at. One that strays off screen is reached from the nearest edge.
   const spot = (s, t) => {
     const [x, y, z] = project(g, t.pos, s.aspect), e = T.turretEdge;
-    t.sx = z <= 0 ? 0.5 : clamp(x, e, 1 - e); t.sy = z <= 0 ? e : clamp(y, e, 1 - e);
+    // stay out of the bands that hold the HUD
+    const top = T.turretTop, low = s.aspect < 1 ? T.turretLowTall : T.turretLow;
+    t.sx = z <= 0 ? 0.5 : clamp(x, e, 1 - e); t.sy = z <= 0 ? top : clamp(y, top, low);
     return t;
   };
   return act(g, { kind: 'turret', touch: ['attack'], state: { x: 0.5, y: 0.5, cool: 0, hits: 0, aspect: g.aspect, heat: 0, rest: 0, quiet: 0 },
@@ -287,7 +289,7 @@ export function turret(g, o) {
       const list = o.targets().map(t => spot(s, t));
       if (help) {
         const u = scale(s), k = T.turretStickPerSec * dt * u, d = T.turretDragGain * u;
-        s.x = clamp(s.x + (inp.mx * k + inp.lookX * d) / s.aspect, 0.04, 0.96); s.y = clamp(s.y - (inp.my * k - inp.lookY * d), 0.06, 0.94);
+        s.x = clamp(s.x + (inp.mx * k + inp.lookX * d) / s.aspect, 0.04, 0.96); s.y = clamp(s.y - (inp.my * k - inp.lookY * d), T.turretTop, s.aspect < 1 ? T.turretLowTall : T.turretLow);
         let near = null, nd = T.turretMagnetR; for (const t of list) { const q = gap(s, t.sx, t.sy); if (q < nd) { nd = q; near = t; } }
         if (near) { const m = T.turretMagnet * (inp.assist ? 1 : 0.5) * (inp.down.attack ? 1.5 : 1); s.x = damp(s.x, near.sx, m, dt); s.y = damp(s.y, near.sy, m, dt); }
         inp.ax = (s.x - 0.5) * 2; inp.ay = (0.5 - s.y) * 2;

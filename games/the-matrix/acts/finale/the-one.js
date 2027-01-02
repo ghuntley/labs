@@ -114,7 +114,7 @@ export default S.chapter({
         deckShot.wide(g, 4); zap(g, [1.5, 3, -5.5]); zap(g, [-2, 2.5, -5]); g.shake(0.4);
         const L = g.emit('laser', { pos: [-3, 5.8, -3], to: [-3.5, 0, -3.5], kind: 'cut' }); await hold(g, 2.0); L.stop();
         deckShot.two(g, neo, tr, 6); await hold(g, 1.0);
-        await talk(g, ['love.1', 'love.2'], { 'love.1': (a, d) => shot(g, chairCam(g, 0.5, 1.6, -1.7), mix3(neo.eye, tr.eye, 0.75), { fov: 40, dur: d, push: 0.1 }), '*': close }, { gap: 0.6 });
+        await talk(g, ['love.1', 'love.2'], { 'love.1': (a, d) => shot(g, chairCam(g, 0.5, 1.6, -1.7), mix3(neo.eye, tr.eye, 0.75), { fov: 40, dur: d, push: 0.1, keep: [neo, tr], margin: 0.2 }), '*': close }, { gap: 0.6 });
         still(2); await hold(g, 1.2);
         await talk(g, ['love.3'], { '*': (a, d) => deckShot.two(g, neo, tr, d) }, { gap: 0.6 });
       }, { keep: true });
@@ -154,7 +154,7 @@ export default S.chapter({
         neo.mode = 'ground'; await rise(g, neo, 'rise'); neo.place([0, 0, 1.5, 0]); neo.solid = true;
         shot(g, [0.5, 1.7, 7.9], A[0].eye, { fov: 34 }); await hold(g, 0.4); A.forEach(a => a.turn(neo)); await hold(g, 0.7);
         A.forEach(a => { a.turn(neo, true); a.pose('pistol_aim'); });
-        shot(g, [0.2, 1.0, 7.6], [0, 1.7, 10], { fov: 40, roll: 0.1, dur: 3, push: 0.08 }); await hold(g, 1.4);
+        shot(g, [0.2, 1.0, 7.6], [0, 1.7, 10], { fov: 40, roll: 0.1, dur: 3, push: 0.08, tall: { pos: [0.2, 1.0, 6.2], look: [0, 1.5, 10], fov: 48 } }); await hold(g, 1.4);
         on(g, neo, [0, 0, 1.0], { fov: 30, dur: 2, push: 0.1 }); await g.say('stop.1');
       }, { keep: true });
       const B = barrage(g, A, neo);
@@ -174,7 +174,7 @@ export default S.chapter({
       // pluck one round out of the air
       const r = { pos: neo.at(0.08, 1.6, 0.72), dir: [0, 0, -1], s: 0.04, trail: 0 }; G.rounds.push(r);
       // seen from Neo's right, forward is screen right; narrow screens look along his arm
-      if (g.aspect < 1) shot(g, neo.at(0.75, 1.75, -0.55), neo.at(0.05, 1.55, 0.6), { fov: 42 });
+      if (S.narrow(g)) shot(g, neo.at(0.7, 1.8, -0.7), neo.at(0.0, 1.5, 0.7), { fov: 45 });
       else shot(g, neo.at(1.15, 1.6, 0.45), neo.at(0, 1.55, 0.4), { fov: 42 });
       await seek(g, { text: 'Pluck a bullet from the air', sub: 'Reach for it', from: [-0.5, -0.4], targets: [{ x: 0.6, y: 0.12, at: r.pos }], r: 0.2, sfx: 'click', step: s => { neo.ik.handR = { pos: mix3(neo.at(0.15, 1.35, 0.3), r.pos, s.reach), w: 0.8 }; } });
       neo.ik = {};
@@ -248,14 +248,14 @@ export default S.chapter({
       await qte(g, { action: 'special', label: 'Dive into him', slow: 0.3 });
       await scene(g, async () => {
         neo.place([0, 0, 4, 0]); sm.pose(null); sm.anim('startle');
-        shot(g, [-1.1, 1.3, 6], [0, 1.2, 6.5], { fov: 70 });
+        shot(g, [-1.1, 1.3, 6], [0, 1.2, 6.5], { fov: 70, tall: { pos: [-0.9, 1.9, 2.6], look: [0, 1.3, 7.5], fov: 55 } });
         neo.anim('absorb_dive', { dur: 0.8 }); g.sfx('whoosh_cine'); g.slowmo(0.4, 0.8);
         g.tween(0.7, u => neo.effect('code', u));
         await g.leap(neo, [0, 0.2, 7.8], 0.7, { arc: 0.4, stay: true });
         neo.show(false); neo.effect('code', 0);
         g.fx('ripple', { pos: sm.chest, kind: 'air', normal: [0, 0, -1], scale: 2 }); g.fx('shockwave', { pos: sm.chest, kind: 'air', radius: 2.5 }); g.fx('code_burst', { actor: sm }); g.sfx('goo'); g.sfx('morph'); g.shake(0.5);
         sm.anim('spasm', { loop: true }); sm.emote('pain');
-        shot(g, [0, 1.5, 9.8], [0, 1.5, 13], { fov: 60 }); A[1].anim('recoil'); A[2].anim('recoil'); A[1].turn(sm); A[2].turn(sm); await hold(g, 1.2);
+        shot(g, [0, 1.5, 9.8], [0, 1.5, 13], { fov: 60, tall: { pos: [1.0, 2.3, 7.0], look: [0, 1.3, 12.5], fov: 60 } }); A[1].anim('recoil'); A[2].anim('recoil'); A[1].turn(sm); A[2].turn(sm); await hold(g, 1.2);
       }, { keep: true });
       let t = 0;
       g.cam.drive((c, dt, rdt) => { t += rdt; const a = PI + Math.sin(t * 0.5) * 1.2; c.pos = [sm.pos[0] + Math.sin(a) * 1.5, 1.6, sm.pos[2] + Math.cos(a) * 1.5]; c.look = add(sm.eye, [0, -0.15, 0]); c.fov = 40; c.roll = Math.sin(t) * 0.08; });

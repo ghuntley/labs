@@ -27,11 +27,21 @@ function passersby(g, n = 10) {
       while (!a.removed && !a.data.stopped) {
         await a.walk(path.slice(1), { speed: sp, direct: true, timeout: 60 });
         if (a.data.stopped || a.removed) break;
+        if (a.data.lane) { path = a.data.lane; a.data.lane = null; await a.walk(path[0], { speed: sp, direct: true, timeout: 30 }); continue; }
         path = path.slice().reverse();
       }
     });
   }
   return list;
+}
+// Send the crowd along the kerbs and the shop fronts, wide of the spot where Neo stands.
+const WIDE = [[[9.8, 34], [9.8, -8]], [[34, 9.8], [-8, 9.8]], [[20.5, 40], [20.5, 20.5], [40, 20.5]], [[21.8, 40], [21.8, 21.8], [40, 21.8]], [[-8, 10.2], [10.2, 10.2], [10.2, -8]], [[21, 11], [21, 20]]];
+function makeRoom(list) {
+  list.forEach((a, i) => {
+    let L = WIDE[i % WIDE.length].map(([x, z]) => [x, Y, z]);
+    if (S.dist2(a.pos, L[L.length - 1]) < S.dist2(a.pos, L[0])) L = L.reverse(); // join at the nearer end
+    a.data.lane = L; a.stop();
+  });
 }
 function gawk(g, list, target) {
   list.forEach((a, i) => {
@@ -105,6 +115,7 @@ export default S.chapter({
       }, { keep: true });
       neo.place(SPOT);
       const see = () => glimpse(g, F, crowd);
+      makeRoom(crowd); F.clear = [SPOT[0], SPOT[2], 5];
       await survey(g, neo, { text: 'Take in the city', need: 3, dist: 3.2, marks: [
         { at: [-40, 30, 40], label: 'The towers', text: 'Every window, every floor: lines of falling green.', fn: see },
         { at: [40, 60, -40], label: 'The skyline', text: 'They built it tall so no one would look past it.', fn: see },
@@ -112,7 +123,7 @@ export default S.chapter({
         { at: [40, 2, 0], label: 'The crowd', text: 'None of them know. Not yet.', fn: see },
         { at: [45, 30, 45], label: 'Behind you', text: 'Somewhere in there, something is watching back.', fn: see },
       ] });
-      F.glimpse++; F.code = 0; g.grade({ code: 0 }); for (const a of crowd) a.effect('code', 0);
+      F.clear = null; F.glimpse++; F.code = 0; g.grade({ code: 0 }); for (const a of crowd) a.effect('code', 0);
       neo.turn(OUT);
       await hold(g, 0.5); neo.turn(OUT, true);
       on(g, neo, [0.25, -0.02, 1.3], { fov: 34, look: [0, -0.2, 0] });

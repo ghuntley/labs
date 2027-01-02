@@ -73,7 +73,7 @@ export default S.chapter({
         on(g, gran, [-0.4, 0, 1.8], { fov: 38 });
         jo = await morph(g, gran, 'jones', 'jones', { dur: 1.0 }); jo.hold('knife');
         jo.place('kagent'); face(jo, neo); neo.place([26.6, Y, 13.2]); face(jo, neo);
-        shot(g, [28.3, Y + 1.7, 11.6], mix3(jo.eye, neo.eye, 0.5), { fov: 55 }); jo.anim('windup_heavy', { hold: true }); await g.all(hold(g, 0.5), heard(g));
+        shot(g, [28.3, Y + 1.7, 11.6], mix3(jo.eye, neo.eye, 0.5), { fov: 55, keep: [jo, neo], behind: neo, margin: 0.25 }); jo.anim('windup_heavy', { hold: true }); await g.all(hold(g, 0.5), heard(g));
       }, { keep: true });
       await qte(g, { action: 'dodge', label: 'Duck!', slow: 0.25 });
       await scene(g, async () => {
@@ -187,7 +187,7 @@ export default S.chapter({
       const mo = hero(g, 'morpheus:ship', [-1.5, 0, 6.3, -2.6], { kit: [], control: 'none' }); mo.hold('lightning_rifle'); mo.pose('rifle_aim'); mo.turn(B, true);
       g.emit('smoke', { pos: add(B, [0, -1, 0]), rate: 0.3, opacity: 0.4 }); g.emit('sparks', { pos: add(B, [0, -0.3, 0]), steady: true, dir: [0, -1, 0] });
       const list = []; flock(g, list);
-      const spawn = i => { const p = squid(g, add(B, [0, 1.5, 0]), { scale: 0.55, mode: 'attack', v: 3.2, wob: 0.5, lod: i % 2 }); const a = i * 2.1; p.sq.to = [B[0] + Math.cos(a) * 1.6 + 0.5, 2.2 + (i % 3) * 0.8, B[2] + Math.sin(a) * 1.8]; p.sq.look = mo.chest; p.sq.near = 6; p.sq.hp = 2; p.sq.age = 0; list.push(p); g.sfx('sentinel_attack', { pos: p.pos, vol: 0.6 }); return p; };
+      const spawn = i => { const p = squid(g, add(B, [0, i < 2 ? 1.5 : -0.8, 0]), { scale: 0.55, mode: 'attack', v: 3.2, wob: 0.5, lod: i % 2 }); const a = i * 2.1; p.sq.to = [B[0] + Math.cos(a) * 1.6 + 0.5, 2.2 + (i % 3) * 0.8, B[2] + Math.sin(a) * 1.8]; p.sq.look = mo.chest; p.sq.near = 6; p.sq.hp = 2; p.sq.age = 0; list.push(p); g.sfx('sentinel_attack', { pos: p.pos, vol: 0.6 }); return p; };
       await scene(g, async () => {
         g.fx('debris', { pos: add(B, [0, -0.5, 0]), surface: 'metal', scale: 2 }); g.sfx('explosion'); g.shake(0.8);
         spawn(0); spawn(1);

@@ -46,7 +46,7 @@ export function ecg(c, w, h, s, g, box) {
   };
   glow(c, col, 12); c.lineWidth = Math.max(2, H / 160); c.beginPath();
   const head = (t % sweep) / sweep, N = 300, mid = full ? 0.58 : H < 100 ? 0.62 : 0.66, amp = full ? 0.32 : H < 100 ? 0.4 : 0.36;
-  const x0 = full || H >= 100 ? 0 : 84, span = full || H >= 100 ? W : W - 84 - 56;
+  const x0 = full || H >= 100 ? 0 : flat ? 84 : 44, span = full || H >= 100 ? W : W - x0 - 52;
   for (let i = 0; i <= N; i++) {
     const u = i / N; let tt = t - (head - u) * sweep; if (u > head) tt -= sweep;
     const x = X + x0 + u * span, y = Y + H * mid - wave(tt) * H * amp;
@@ -55,7 +55,7 @@ export function ecg(c, w, h, s, g, box) {
   c.stroke();
   const bpm = flat ? '--' : String(Math.round(s.bpm || 72)); c.textBaseline = 'alphabetic';
   if (full) {
-    const big = Math.max(28, U / 10), small = Math.max(13, U / 40), top = Y + H * 0.12;
+    const big = Math.max(28, U / 10), small = Math.max(13, U / 40), top = Math.max(Y + H * 0.12, 64);
     mono(c, small, 'bold'); c.textAlign = 'left'; c.fillText('VITALS // RSI LINK 01', X + W * 0.05, top + small, W * 0.55);
     c.textAlign = 'right'; mono(c, big, 'bold'); c.fillText(bpm, X + W * 0.95, top + big);
     mono(c, small); c.fillText(flat ? (Math.floor(t * 2) % 2 ? 'NO CARDIAC SIGNAL' : '') : 'BPM', X + W * 0.95, top + big + small * 1.5);
@@ -72,17 +72,18 @@ export function ecg(c, w, h, s, g, box) {
 // Operator's code screen with a caption.
 export function code(c, w, h, s, g) {
   const t = since(s, g); c.fillStyle = '#000'; c.fillRect(0, 0, w, h); rain(c, w, h, t + 3, 0.8, Math.max(14, Math.min(w, h) / 36));
-  if (s.text) { const px = Math.min(h / 20, w / 14), bw = Math.min(w * 0.92, Math.max(w * 0.6, px * s.text.length * 0.75)); c.fillStyle = 'rgba(0,0,0,0.8)'; c.fillRect((w - bw) / 2, h / 2 - px * 1.6, bw, px * 3.2); glow(c, s.color || GREEN); mono(c, px, 'bold'); c.textAlign = 'center'; c.textBaseline = 'middle'; if (!s.blink || Math.floor(t * 3) % 2) c.fillText(s.text, w / 2, h / 2); }
+  if (s.text) { const px = Math.min(h / 20, (w * 0.8) / (s.text.length * 0.62)), bw = Math.min(w * 0.92, Math.max(w * 0.6, px * s.text.length * 0.75)); c.fillStyle = 'rgba(0,0,0,0.8)'; c.fillRect((w - bw) / 2, h / 2 - px * 1.6, bw, px * 3.2); glow(c, s.color || GREEN); mono(c, px, 'bold'); c.textAlign = 'center'; c.textBaseline = 'middle'; if (!s.blink || Math.floor(t * 3) % 2) c.fillText(s.text, w / 2, h / 2); }
   scan(c, w, h); vignette(c, w, h);
 }
 
 export function alert(c, w, h, s, g) {
   const t = since(s, g), on = 0.55 + 0.45 * Math.sin(t * 9);
   c.fillStyle = `rgba(120,0,0,${0.12 * on})`; c.fillRect(0, 0, w, h);
-  const D = hud(c, w, h, g), L = D.L, text = s.text || 'WARNING', o = { size: Math.round(L.px * 1.25), weight: 700, font: MONO, max: D.width('top') - 24, color: '#ff5040', plate: false };
+  const D = hud(c, w, h, g), L = D.L, text = s.text || 'WARNING', o = { size: Math.round(L.px * 1.25), weight: 700, font: MONO, max: D.width('top') - 24, color: '#ff7a6a', plate: false };
   const m = measure(c, text, o), r = D.take('top', m.h + 16, m.w + 32);
-  c.globalAlpha = on; c.fillStyle = 'rgba(20,0,0,0.72)'; c.fillRect(r.x, r.y, r.w, r.h); glow(c, '#ff4030', 16); c.lineWidth = 2; c.strokeRect(r.x, r.y, r.w, r.h);
-  say(c, text, r.cx, r.cy, o); c.globalAlpha = 1; c.shadowBlur = 0;
+  c.fillStyle = 'rgba(40,0,0,0.85)'; c.fillRect(r.x, r.y, r.w, r.h);
+  c.globalAlpha = on; glow(c, '#ff4030', 16); c.lineWidth = 2.5; c.strokeRect(r.x, r.y, r.w, r.h);
+  c.globalAlpha = 0.75 + 0.25 * on; c.shadowBlur = 0; say(c, text, r.cx, r.cy, o); c.globalAlpha = 1;
 }
 
 // Spaced columns of single digits. `lit` 0..1 reveals them.
@@ -111,7 +112,7 @@ export function transmission(c, w, h, s, g) {
     glow(c, '#3fe08a'); if (Math.floor(u * 2) % 2 === 0) c.fillRect(w * 0.06, h * 0.08, px * 0.7, px);
     // the ring tone as a waveform
     const on = (u % 2.6) < 1.6 ? 1 : 0.15; c.lineWidth = 2; c.globalAlpha = 0.7; c.beginPath();
-    for (let i = 0; i <= 200; i++) { const v = i / 200, e = Math.sin(v * Math.PI) * on; c.lineTo(w * (0.25 + v * 0.5), h * 0.62 + Math.sin(v * 60 + u * 30) * Math.sin(v * 9 - u * 4) * h * 0.05 * e); }
+    for (let i = 0; i <= 200; i++) { const v = i / 200, e = Math.sin(v * Math.PI) * on; c.lineTo(w * (0.25 + v * 0.5), h * (h > w ? 0.42 : 0.55) + Math.sin(v * 60 + u * 30) * Math.sin(v * 9 - u * 4) * h * 0.05 * e); }
     c.stroke(); c.globalAlpha = 1; return;
   }
   if (s.phase === 'trace') {
@@ -187,7 +188,12 @@ export const show = (g, paint, o = {}) => g.screen({ kind: 'fin', paint, diegeti
 
 // ------------------------------------------------------------------ activity HUD
 // Name of the control bound to an action on the player's device.
-export const keyName = (g, a) => { const l = g.input.label?.(a) || a; return l === 'LMB' || l === 'Mouse0' ? 'Click' : l === 'left stick' ? 'the left stick' : l; };
+// Touch button names, for previews where the input layer has not supplied its own.
+const TOUCH = { move: 'left stick', jump: 'Jump', attack: 'Act', heavy: 'Heavy', dodge: 'Dodge', counter: 'Parry', interact: 'Use', focus: 'Focus', special: 'Power', sprint: 'Run' };
+export const keyName = (g, a) => {
+  const I = g.input, l = (I.device === 'touch' && !I.namer && TOUCH[a]) || I.label?.(a) || a;
+  return l === 'LMB' || l === 'Mouse0' ? 'Click' : l === 'left stick' ? 'the left stick' : l === 'ShiftLeft' ? 'Shift' : l;
+};
 
 // One frame of mechanic HUD. Everything is claimed from the edge docks.
 export function hud(c, w, h, g) {
@@ -246,9 +252,15 @@ export function hud(c, w, h, g) {
     // Box for an inset monitor: a side column when there is one, otherwise a strip at an edge.
     panel(dock = 'top') {
       let r;
-      if (L.right && room.right >= 110 && L.right.w >= 150) { const bw = Math.min(L.right.w, 340); r = take('right', Math.min(room.right, Math.max(110, bw * 0.6)), bw); }
-      else r = take(dock, Math.max(44, Math.min(64, Math.max(room.top, room.bottom))), 420);
+      if (H.side) { const bw = Math.min(L.right.w, 340); r = take('right', Math.min(room.right, Math.max(110, bw * 0.6)), bw); }
+      else r = take(dock, Math.max(44, Math.min(60, Math.max(room.top, room.bottom))), 420);
       r.px = px; return r;
+    },
+    side: !!(L.right && room.right >= 110 && L.right.w >= 150),
+    // A gauge and a monitor strip sharing one row at the bottom.
+    pair() {
+      const size = Math.max(56, Math.min(84, Math.round(px * 4))), r = take('bottom', size, Math.min(width(), 480)), G = { x: r.x + size / 2, y: r.cy, r: size * 0.36, docked: true };
+      return { G, box: { x: r.x + size + L.gap, y: r.y + 4, w: r.w - size - L.gap, h: size - 8, px } };
     },
     // Row of progress pips.
     pips(n, k, col = GREEN) {

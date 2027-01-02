@@ -8,7 +8,31 @@ import { TEX } from './tex.js';
 export { TEX };
 
 const mats = new Map();
-const tex = (R, f, srgb, clamp) => R.assets.texture(`${A}tex/${f}.webp`, { srgb, repeat: !clamp, flipY: false, aniso: R.q.detail > 1 ? 8 : 2 });
+// Lower tiers keep smaller copies in memory. Atlases of signs and decals get twice the usual size.
+function shrink(R, t, atlas) {
+  const img = t.image, lim = (R.q.texSize || 1024) * (atlas ? 2 : 1);
+  if (R.q.detail > 2 || !img?.width || Math.max(img.width, img.height) <= lim || t.userData.shrunk) return t;
+  const k = lim / Math.max(img.width, img.height), c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+  const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, c.width, c.height);
+  t.dispose(); t.image = c; t.userData.shrunk = true; t.needsUpdate = true; return t;
+}
+const tex = (R, f, srgb, clamp) => R.assets.texture(`${A}tex/${f}.webp`, { srgb, repeat: !clamp, flipY: false, aniso: R.q.detail > 1 ? 8 : 2 }).then(t => shrink(R, t, clamp));
+
+// GPU copies of shared textures live while some set or model holds them. three.js uploads them again on reuse.
+const holders = new Map(), MAPS = ['map', 'normalMap', 'roughnessMap', 'emissiveMap'];
+export function lease() {
+  const mine = new Set(), own = new Set();
+  return {
+    hold(m) { for (const k of MAPS) { const t = m?.[k]; if (t && !mine.has(t)) { mine.add(t); holders.set(t, (holders.get(t) || 0) + 1); } } return m; },
+    own(m) { own.add(m); return m; },
+    release() {
+      for (const t of mine) { const n = holders.get(t) - 1; if (n > 0) holders.set(t, n); else { holders.delete(t); t.dispose(); } }
+      for (const m of own) m.dispose();
+      mine.clear(); own.clear();
+    },
+  };
+}
 
 // Build (and cache) the material for a `tx_<name>__<key>` slot.
 export function texMaterial(R, name, ex = {}, vc = true) {
@@ -78,7 +102,7 @@ export async function load(R, file, o = {}) {
   const isBare = bare(R);
   const root = isBare ? src.scene.clone(true) : await R.loadModel(path, o.gfx);
   const extras = src.scene.userData || {};
-  const glow = {}, own = new Map(), jobs = [];
+  const glow = {}, own = new Map(), jobs = [], L = lease();
   const meshes = []; root.traverse(n => { if (n.isMesh) meshes.push(n); });
   // Original material names survive in the source gltf even if the renderer renamed them.
   const srcMat = new Map(); src.scene.traverse(n => { if (n.isMesh && !Array.isArray(n.material)) srcMat.set(n.geometry, n.material); });
@@ -93,17 +117,18 @@ export async function load(R, file, o = {}) {
     if (name.startsWith('tx_')) {
       const t = ex.tex || name.slice(3).split('__')[0];
       jobs.push(texMaterial(R, t, ex, vc).then(m => {
-        if (o.own?.includes(t) || ex.own) { if (!own.has(m)) { const c = m.clone(); own.set(m, c); glow[t] = c; } n.material = own.get(m); } else n.material = m;
+        L.hold(m);
+        if (o.own?.includes(t) || ex.own) { if (!own.has(m)) { const c = L.own(m.clone()); own.set(m, c); glow[t] = c; } n.material = own.get(m); } else n.material = m;
         if (m.transparent || m.isMeshBasicMaterial || ex.noshadow) n.castShadow = false;
         if (m.transparent) n.renderOrder = 2;
         if (isBare && m.metalness > 0.3 && !m.metalnessMap) { m.envMap = envMap(R); m.envMapIntensity = ex.env ?? 0.6; }
       }));
     } else if (name.startsWith('glow_')) {
       const k = name.slice(5);
-      if (!glow[k]) { const m = new THREE.MeshStandardMaterial({ color: 0x080808, emissive: ex.glow || '#ffffff', emissiveIntensity: ex.glow_k ?? 3, roughness: 0.4 }); m.name = name; m.userData.k = ex.glow_k ?? 3; if (ex.double) m.side = 2; glow[k] = m; }
+      if (!glow[k]) { const m = new THREE.MeshStandardMaterial({ color: 0x080808, emissive: ex.glow || '#ffffff', emissiveIntensity: ex.glow_k ?? 3, roughness: 0.4 }); m.name = name; m.userData.k = ex.glow_k ?? 3; if (ex.double) m.side = 2; glow[k] = L.own(m); }
       n.material = glow[k]; n.castShadow = false;
     } else if (name.startsWith('glass_')) {
-      if (!own.has(sm)) { const m = new THREE.MeshStandardMaterial({ color: sm.color, transparent: true, opacity: ex.glass ?? 0.25, roughness: sm.roughness ?? 0.08, metalness: 0.3, side: 2, depthWrite: false }); m.name = name; if (isBare) m.envMap = envMap(R); own.set(sm, m); glow[name] = m; }
+      if (!own.has(sm)) { const m = new THREE.MeshStandardMaterial({ color: sm.color, transparent: true, opacity: ex.glass ?? 0.25, roughness: sm.roughness ?? 0.08, metalness: 0.3, side: 2, depthWrite: false }); m.name = name; if (isBare) m.envMap = envMap(R); own.set(sm, m); glow[name] = L.own(m); }
       n.material = own.get(sm); n.castShadow = false; n.renderOrder = 3;
     } else if (name.startsWith('pal_')) {
       const m = n.material; if (vc && !m.vertexColors) { m.vertexColors = true; m.needsUpdate = true; }
@@ -137,7 +162,7 @@ export async function load(R, file, o = {}) {
   }
   let marks = {}; try { marks = JSON.parse(extras.marks || '{}'); } catch {}
   const data = (k, d = []) => { try { return extras[k] ? JSON.parse(extras[k]) : d; } catch { return d; } };
-  return { root, glow, marks, extras, inst, data, lights: data('lights'), node: n => root.getObjectByName(n) };
+  return { root, glow, marks, extras, inst, data, lights: data('lights'), node: n => root.getObjectByName(n), hold: L.hold, dispose: L.release };
 }
 
 // Soft round sprite used for halos, fog cards and flares.

@@ -8,7 +8,9 @@ const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 
 // The view calls userData.set(prop.data) once and userData.update(dt, prop.data, prop) every frame.
 // Models created directly with V.model animate themselves until someone calls update.
-function wire(V, root, st, tick, o) {
+function wire(V, root, st, tick, o, M) {
+  // Shared models go with the set they were made for.
+  root.userData.dispose = M.dispose; V.R.onDispose?.(M.dispose);
   const defaults = { ...st };
   let src = o.g && o.data ? o.data : null;
   const read = s => { if (s) for (const k in st) if (s[k] !== undefined) st[k] = s[k]; };
@@ -49,7 +51,7 @@ export async function neb(V, p) {
     halo.material.uniforms.k.value = 0.55 * pw * fl; charge.material.uniforms.k.value = ch * (1 + 0.3 * Math.sin(t * 31)); charge.visible = ch > 0.01;
     body.position.y = (o.origin === 'base' ? 6 : 0) + Math.sin(t * 0.7) * 0.25 * st.hover * pw; body.rotation.z = Math.sin(t * 0.45) * 0.008 * st.hover * pw;
   };
-  wire(V, root, st, tick, o);
+  wire(V, root, st, tick, o, M);
   root.userData.marks = M.marks; root.userData.pads = pads; root.userData.body = body;
   return root;
 }
@@ -153,7 +155,7 @@ export async function sentinel(V, p) {
   geoCache[key] ||= lod ? tentGeometry(roots, 8, 14, 4) : tentGeometry(roots, 14, 32, 7);
   const seed = o.seed ?? Math.random() * 100;
   const U = { uPose: { value: new THREE.Vector4() }, uTime: { value: seed }, uAmp: { value: 1 } };
-  const base = await texMaterial(R, 'tent', { rough: 0.45, metal: 0.6, emit_k: 3, gain: 0.6 }, false);
+  const base = M.hold(await texMaterial(R, 'tent', { rough: 0.45, metal: 0.6, emit_k: 3, gain: 0.6 }, false));
   if (bare(R)) { base.envMap = envMap(R); base.envMapIntensity = 0.7; }
   const [tm, td] = tentMaterial(base, U);
   const tent = new THREE.Mesh(geoCache[key], tm); tent.customDepthMaterial = td; tent.castShadow = !lod && R.q.detail > 1; tent.frustumCulled = false; tent.name = 'tentacles';
@@ -213,7 +215,7 @@ export async function sentinel(V, p) {
     laser.visible = st.laser > 0.01 && ey > 0.1;
     if (laser.visible) { beam.scale.set(1 + Math.sin(t * 60) * 0.3, st.reach, 1); flare.position.y = -st.reach; flare.scale.setScalar(1.4 + Math.random() * 0.8); laser.rotation.z = Math.sin(t * 1.5) * 0.15; }
   };
-  wire(V, root, st, tick, o);
+  wire(V, root, st, tick, o, M);
   root.userData.body = body; root.userData.laserTip = flare;
   return root;
 }

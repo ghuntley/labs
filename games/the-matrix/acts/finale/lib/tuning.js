@@ -3,7 +3,7 @@ export const T = {
   // presentation
   quickWaitSec: 0.05, quickScale: 0.1, cutBlendSec: 0.5, pushFrac: 0.08,
   hitStopLightSec: 0.05, hitStopHeavySec: 0.14, shakeLight: 0.2, shakeHeavy: 0.5, slowScale: 0.3, slowSec: 0.6,
-  pitchJitter: 0.08, chatterGapSec: 0.15, morphSec: 1.2, jackSec: 1.3,
+  pitchJitter: 0.08, chatterGapSec: 0.15, morphSec: 1.2, jackSec: 1.3, tallMaxFovDeg: 58,
 
   // boss phases
   duelDps: 22, phaseMaxSec: 50,
@@ -26,7 +26,7 @@ export const T = {
   // cursor: field units per second on a stick, and per radian of touch drag
   aimStickPerSec: 1.5, aimDragGain: 1.1, aimMinPx: 28, aimTouchMul: 1.3, aimMagnet: 3,
   steadyDragGain: 0.6,
-  turretStickPerSec: 0.9, turretDragGain: 0.75, turretTouchMul: 1.5, turretMagnet: 5, turretMagnetR: 0.3, turretAutoSec: 0.6, turretAutoAfterSec: 4, turretEdge: 0.06,
+  turretStickPerSec: 0.9, turretDragGain: 0.75, turretTouchMul: 1.5, turretMagnet: 5, turretMagnetR: 0.3, turretAutoSec: 0.6, turretAutoAfterSec: 4, turretEdge: 0.08, turretTop: 0.22, turretLow: 0.78, turretLowTall: 0.62,
   surveyTouchGain: 1.3,
 
   // flight

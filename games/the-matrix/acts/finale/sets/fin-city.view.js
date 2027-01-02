@@ -147,7 +147,7 @@ export async function build(ctx) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3)); g.setIndex(b.i);
     const [name, ex] = MAT[m] || [m, { metal: 0.1 }];
-    const mesh = new THREE.Mesh(g, shade.apply(await texMaterial(R, name, ex, true)));
+    const mesh = new THREE.Mesh(g, shade.apply(S.M.hold(await texMaterial(R, name, ex, true))));
     mesh.castShadow = false; mesh.receiveShadow = false; mesh.matrixAutoUpdate = false; root.add(mesh);
   }));
 
@@ -189,7 +189,7 @@ export async function build(ctx) {
       });
       for (const f of fleet) f.instanceMatrix.needsUpdate = true;
       const cam = R.camera.position;
-      if (C) { C.gaze = F.gawk || null; C.object.visible = cam.y < 160; if (C.object.visible) C.update(dt, g.player ? [g.player.pos] : null); }
+      if (C) { C.gaze = F.gawk || null; C.clear = F.clear || null; C.object.visible = cam.y < 160; if (C.object.visible) C.update(dt, g.player ? [g.player.pos] : null); }
       // keep the stand-in sun's shadow frustum around the action
       const s = S.env?.sun;
       if (s) { tgt.set(Math.round(cam.x / 4) * 4, 0, Math.round(cam.z / 4) * 4); s.target.position.copy(tgt); s.position.copy(tgt).addScaledVector(sd, 180); }

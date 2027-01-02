@@ -1,5 +1,6 @@
 // Staging helpers shared by the finale chapters. Pure simulation code.
 import { T } from './tuning.js';
+import { viewFov } from '../../../core/layout.js';
 import { clamp, lerp, damp, dist, dist2, mix3, add, sub, norm, madd, local, yawTo, fwd, smooth, easeOut, easeInOut, turnTo, wrap } from '../../../core/util.js';
 export { T, clamp, lerp, damp, dist, dist2, mix3, add, sub, norm, madd, local, yawTo, fwd, smooth, easeOut, easeInOut, turnTo, wrap };
 
@@ -56,11 +57,60 @@ export async function floor(g, a, clip = 'knockdown', rest = 'down') { a.pose(re
 export async function rise(g, a, clip = 'get_up') { const p = a.anim(clip); a.pose(null); await p; }
 
 // ------------------------------------------------------------------ camera
+export const narrow = g => g.aspect < 1.2;
+// o.keep: subjects that must stay in frame on narrow screens. o.tall: {pos, look, fov, to} replaces the shot there.
 export function shot(g, pos, look, o = {}) {
   const d = o.dur ? q(g, o.dur) : 0;
-  let to = o.to;
+  let to = o.to, fov = o.fov ?? 40;
+  if (narrow(g) && o.tall) ({ pos = pos, look = look, fov = fov, to } = o.tall);
   if (!to && o.push) to = { pos: mix3(pos, g.cam.pt(look), o.push) };
-  return g.cam.shot({ fov: 40, ...o, pos, look, to, dur: d || (to ? q(g, 4) : 0) });
+  if (narrow(g) && o.keep) {
+    const pts = o.keep.map(k => (k.eye ? k.eye : g.cam.pt(k))), A = reframe(g, g.cam.pt(pos), g.cam.pt(look), fov, pts, o);
+    if (to) { const B = reframe(g, to.pos ? g.cam.pt(to.pos) : g.cam.pt(pos), to.look ? g.cam.pt(to.look) : g.cam.pt(look), to.fov ?? fov, pts, { ...o, swing: A.swing }); to = { ...to, pos: B.pos, look: B.look, fov: B.fov }; }
+    ({ pos, look, fov } = A);
+  }
+  return g.cam.shot({ ...o, fov, pos, look, to, dur: d || (to ? q(g, 4) : 0) });
+}
+// Refit a 16:9 shot for a narrow screen: centre the subjects, swing toward the line between them
+// when they stand too far apart, then widen the lens.
+export function reframe(g, pos, look, fov, pts, o = {}) {
+  const asp = g.aspect, k = viewFov(10, asp) / 10, rad = Math.PI / 180;
+  const halfW = f => Math.tan(viewFov(f, asp) * rad / 2) * asp;
+  const mid = pts.reduce((m, p) => add(m, p.map(v => v / pts.length)), [0, 0, 0]);
+  const margin = o.margin ?? 0.3;
+  const spread = (P, L) => {
+    const f = norm(sub(L, P)), r = norm([-f[2], 0, f[0]]);
+    let lo = Infinity, hi = -Infinity;
+    for (const p of pts) { const d = sub(p, P), z = Math.max(0.3, d[0] * f[0] + d[1] * f[1] + d[2] * f[2]), x = d[0] * r[0] + d[2] * r[2]; lo = Math.min(lo, (x - margin) / z); hi = Math.max(hi, (x + margin) / z); }
+    return { lo, hi, f, r };
+  };
+  const aim = P => { const L = [mid[0], lerp(look[1], mid[1] - 0.12, o.lift ?? 0.6), mid[2]], s = spread(P, L), D = dist(P, L); return madd(L, s.r, (s.lo + s.hi) / 2 * D); };
+  const need = P => { const s = spread(P, aim(P)); return (s.hi - s.lo) / 2 / 0.9; };
+  const fovFor = w => 2 * Math.atan(w / asp) / rad / k;
+  const cap = Math.max(fov, Math.min(o.maxFov ?? T.tallMaxFovDeg, 96 / k));
+  let P = pos, swing = o.swing || 0;
+  const base = [pos[0] - mid[0], 0, pos[2] - mid[2]], R0 = Math.hypot(base[0], base[2]) || 1, a0 = Math.atan2(base[0], base[2]);
+  const around = (sw, R = R0) => safe(g, mid, [mid[0] + Math.sin(a0 + sw) * R, pos[1], mid[2] + Math.cos(a0 + sw) * R]);
+  if (o.swing === undefined && pts.length > 1 && need(P) > halfW(cap)) {
+    // the axis joining the two subjects furthest apart
+    let A = pts[0], B = pts[1], far = -1;
+    for (const p of pts) for (const q2 of pts) { const l = dist2(p, q2); if (l > far) { far = l; A = p; B = q2; } }
+    const ax = yawTo(A, B), ends = [wrap(ax - a0), wrap(ax + Math.PI - a0)].sort((x, y) => Math.abs(x) - Math.abs(y));
+    if (o.behind) { const b = o.behind.eye || o.behind; ends.sort((x, y) => dist2(around(x), b) - dist2(around(y), b)); }
+    let best = need(P);
+    for (const e of ends) {
+      for (let i = 1; i <= 8; i++) {
+        const sw = e * (i / 8) * (o.swingMax ?? 0.8), C = around(sw);
+        if (dist2(C, mid) < R0 * 0.6 || pts.some(p => dist2(C, p) < 0.7)) break;
+        const w = need(C); if (w < best) { best = w; swing = sw; }
+        if (w <= halfW(cap)) break;
+      }
+      if (best <= halfW(cap)) break;
+    }
+  }
+  if (swing) P = around(swing);
+  const w = need(P);
+  return { pos: P, look: aim(P), fov: clamp(fovFor(w), fov, cap), swing };
 }
 // Camera placed in an actor's frame: [right, up from eye, forward].
 export function on(g, a, off, o = {}) {
@@ -339,9 +389,9 @@ export const chairCam = (g, r, u, f, chair = 'chair0') => { const c = g.anchor(c
 // Coverage on the deck.
 export const deckShot = {
   face: (g, a, d = 4, chair = 'chair0') => shot(g, chairCam(g, 0.55, 1.75, 0.15, chair), a.eye, { fov: 34, dur: d, push: 0.1 }),
-  two: (g, a, b, d = 5) => shot(g, chairCam(g, 1.5, 1.5, 0.7), mix3(a.eye, b.eye, 0.55), { fov: 40, dur: d, push: 0.08 }),
+  two: (g, a, b, d = 5) => shot(g, chairCam(g, 1.5, 1.5, 0.7), mix3(a.eye, b.eye, 0.55), { fov: 40, dur: d, push: 0.08, keep: [a, b], margin: 0.2 }),
   over: (g, a, b, d = 4) => shot(g, chairCam(g, 0.75, 1.15, -0.05), add(b.eye, [0, -0.06, 0]), { fov: 30, dur: d, push: 0.08 }),
-  kiss: (g, a, b, d = 4) => shot(g, chairCam(g, 0.6, 1.35, 0.8), add(a.eye, [0, 0.2, 0]), { fov: 40, dur: d, push: 0.1 }),
+  kiss: (g, a, b, d = 4) => shot(g, chairCam(g, 0.6, 1.35, 0.8), add(a.eye, [0, 0.2, 0]), { fov: 40, dur: d, push: 0.1, keep: [a, madd(a.eye, norm([b.pos[0] - a.eye[0], 0, b.pos[2] - a.eye[2]]), 0.45).map((v, i) => v + (i === 1 ? 0.3 : 0))], margin: 0.2 }),
   wide: (g, d = 6) => shot(g, [-2.6, 2.1, -3.6], [0.2, 1.3, -6.0], { fov: 55, dur: d, to: { pos: [-2.4, 2.0, -3.9] } }),
   deck: (g, d = 4) => shot(g, [4.6, 3.0, 5.4], chairCam(g, -0.3, 1, 0), { fov: 48, dur: d, push: 0.1 }),
   tank: (g, a, d = 4) => shot(g, [0.6, 1.72, -6.75], add(a.eye, [0, -0.05, 0]), { fov: 40, dur: d, push: 0.06 }),
