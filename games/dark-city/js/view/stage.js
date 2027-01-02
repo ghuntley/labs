@@ -502,12 +502,12 @@ export class Stage {
     // ghost of the goal while shaping
     const h = task?.b.k === 'shape' ? (T.held || T.target || task.handles.find(x => !x.done)) : null;
     if (h?.b && h.spec.to !== undefined) {
-      if (!this.ghost) { this.ghost = goalMark(THREE); this.root.add(this.ghost); this.later(() => this.ghost?.material.dispose()); }
+      if (!this.ghost) { this.ghost = this.fx.goalMark?.() || goalMark(THREE); this.root.add(this.ghost); this.later(() => this.ghost?.material.dispose()); }
       this.ghost.visible = true; this.ghost.userData.show(h, this.time, T.held === h);
     } else if (this.ghost) this.ghost.visible = false;
 
     // projectiles
-    const live = new Set(), M = this.missiles ||= new Missiles(this.R), big = !!g.me?.fly;
+    const live = new Set(), M = this.missiles ||= this.fx.missiles?.() || new Missiles(this.R), big = !!g.me?.fly;
     const rock = (o, make) => { live.add(o); let m = this.rocks.get(o); if (!m) { m = make(); this.root.add(m); this.rocks.set(o, m); } m.position.set(o.p[0], o.p[1], o.p[2]); return m; };
     for (const o of task?.bolts || []) rock(o, () => M.bolt());
     for (const o of task?.rocks || []) M.moveRock(rock(o, () => M.rock(o)), o, dt, this.time);
