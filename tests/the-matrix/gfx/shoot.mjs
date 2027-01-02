@@ -3,6 +3,7 @@
 //   node tests/the-matrix/gfx/shoot.mjs all | looks
 //   node tests/the-matrix/gfx/shoot.mjs 'lobby:{"post":{"code":1},"name":"code"}'
 //   node tests/the-matrix/gfx/shoot.mjs --serve [8400]
+//   MX_BROWSER=webkit runs in Playwright WebKit.
 import { createServer } from 'node:http';
 import { readFile, stat, mkdir } from 'node:fs/promises';
 import { extname, resolve, join } from 'node:path';
@@ -26,7 +27,7 @@ export async function open({ q = 'high', size = '960x540', args = '', extra } = 
   for (const p of [process.env.PW, 'playwright-core', 'playwright', '/tmp/pw/node_modules/playwright-core'].filter(Boolean)) { try { pw = req(p); break; } catch { /* next */ } }
   if (!pw) throw new Error('playwright-core missing: npm i --prefix /tmp/pw playwright-core');
   const srv = await serve(0, extra), [width, height] = size.split('x').map(Number);
-  const browser = await pw.chromium.launch({ executablePath: process.env.CHROME || '/usr/local/bin/google-chrome', args: ['--no-sandbox', ...(!process.env.SWIFTSHADER && existsSync('/usr/lib/x86_64-linux-gnu/libEGL_mesa.so.0') ? ['--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist'] : ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-angle=swiftshader'])] });
+  const browser = process.env.MX_BROWSER === 'webkit' ? await pw.webkit.launch() : await pw.chromium.launch({ executablePath: process.env.CHROME || '/usr/local/bin/google-chrome', args: ['--no-sandbox', ...(!process.env.SWIFTSHADER && existsSync('/usr/lib/x86_64-linux-gnu/libEGL_mesa.so.0') ? ['--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist'] : ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-angle=swiftshader'])] });
   const page = await browser.newPage({ viewport: { width, height } }); page.setDefaultTimeout(600000);
   const errors = [], seen = new Set();
   page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') { const t = m.text(); if (m.type() === 'error') errors.push(t); const k = t.slice(0, 200); if (!seen.has(k)) { seen.add(k); console.log(`[${m.type()}]`, t.slice(0, 2500)); } } });

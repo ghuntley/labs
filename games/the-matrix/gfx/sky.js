@@ -65,7 +65,7 @@ void main(){
   float sd = max(dot(d, sunDir), 0.0);
   col += sunCol * sk.x * (pow(sd, 6.0) * 0.25 + pow(sd, 48.0) * 0.5 + pow(sd, 400.0) * 1.0);
   // city glow hugging the horizon
-  float az = atan(d.z, d.x);
+  float az = atan(d.z, d.x + 1e-6);
   float cityN = 0.6 + 0.4 * sin(az * 3.0 + 1.0) * sin(az * 5.0 + 2.0);
   vec3 city = glowCol * sk.z * cityN * exp(-up * 7.0);
   col += city;
@@ -138,6 +138,7 @@ export function createSky(R) {
       sky.speed = p.speed;
     },
     t: 0, bolt: 0, speed: 1,
+    dispose() { mesh.geometry.dispose(); mat.dispose(); },
     update(dt) { sky.t += dt * sky.speed; U.cl.value.w = sky.t; U.ex.value.y = sky.bolt; },
     setQuality(q) { const v = q.detail > 0 ? 1 : 0; if (mat.defines.SKY_Q !== v) { mat.defines.SKY_Q = v; mat.needsUpdate = true; } },
     // CPU estimate of incoming radiance, for GI and fx.

@@ -32,7 +32,7 @@ export function meshPlane(mesh, prefer) {
 
 export function createReflections(R, globals) {
   const cam = new THREE.PerspectiveCamera(); cam.matrixAutoUpdate = true; cam.userData.fxSkip = true;
-  const dummy = hdrStandIn(R.renderer.extensions.has('EXT_color_buffer_float') || R.renderer.extensions.has('EXT_color_buffer_half_float'));
+  const dummy = hdrStandIn(R.hdr !== false);
   globals.U.mxRefl.value = dummy;
   const frustum = new THREE.Frustum(), pm = new THREE.Matrix4();
   let rt = null;
@@ -66,7 +66,7 @@ export function createReflections(R, globals) {
     },
     stash() { const l = F.list; F.list = []; F.clear(); return l; },
     unstash(l) { F.list = l.filter(r => !r.dead); },
-    clear() { F.list.length = 0; F.active = null; globals.set(G.REFL1, 0, 0, 0, 0); },
+    clear() { F.list.length = 0; F.active = F.last = null; globals.set(G.REFL1, 0, 0, 0, 0); },
     setSize(w, h) {
       const k = R.q.refl; if (!k) { rt?.dispose(); rt = null; globals.U.mxRefl.value = dummy; return; }
       const fit = v => (R.software ? THREE.MathUtils.floorPowerOfTwo(Math.max(64, v)) : Math.max(64, Math.round(v)));
@@ -128,7 +128,8 @@ export function createReflections(R, globals) {
       globals.set(G.REFL1, Math.min(1, best.strength * F.gain), best.tol, best.distort * 0.1, Math.log2(Math.max(rt.width, rt.height)) - 3);
       F.active = best; return true;
     },
-    reset() { rt = null; },
+    reset() { rt = null; globals.U.mxRefl.value = dummy; },
+    dispose() { rt?.dispose(); rt = null; dummy.dispose(); },
   };
   return F;
 }

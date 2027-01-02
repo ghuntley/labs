@@ -63,7 +63,7 @@ Extra ids beyond `MATERIALS`: `tile_check granite_dark water puddle gold paint v
 - Node extras: `noshadow`, `norecv`, `nogi`, `fixed`, `refl` (planar reflector), `mx_detail` (hidden below that `q.detail`), `shadow2` (two-sided shadow), `mx_inst` (repeated nodes become instances), `vbake`, `masks`. `col_*` nodes are hidden.
 - Marker nodes with JSON extras `mx_light`, `mx_volume`, `mx_probe` create lights, volumes and probes. Scene extras `mx_lights`, `mx_volumes`, `mx_probes` take arrays; `gi` names a baked probe grid.
 
-Options: `materials: {name: 'other_id' | {params} | Material}`, `params` (applied to all library materials), `own: [names]`, `shadow: false`, `lightmap: false | 'file'`, `lightmapIntensity`, `markers: false`, `instance: false`, `gi: false`.
+Options: `materials: {name: 'other_id' | {params} | Material}`, `params` (applied to all library materials), `own: [names]`, `shadow: false`, `lightmap: false | 'file'`, `lightmapIntensity`, `markers: false`, `instance: false`, `gi: false`, `keep: true` (never evict from the asset cache).
 
 `root.userData.mx` holds `{own, lights, volumes, probes, colliders, animations, extras, node(name)}`. `root.userData.gltf` is the source glTF.
 
@@ -206,6 +206,23 @@ Native three.js point and spot lights present when the set is built are drawn th
 
 Return `cache: true` from `build()` to keep a set alive across intercuts. `R.stashSet(root)`, `R.unstashSet(token, def, root)` and `R.dropSet(token)` carry its lights, volumes, probes, reflections and bounce light. `R.onDispose(fn)` registers cleanup that runs when the set is finally dropped.
 
+## Memory
+
+The shell calls `R.trim()` between chapters, after clearing the set. It releases what the last `R.q.keep` chapters (1, or 2 on `high` and `ultra`) did not use:
+
+- library textures and cached library materials;
+- lightmaps, baked material clones and probe grids;
+- set glTFs, which leave the shared asset cache. That covers models loaded through `R.loadModel` and preloaded ones nobody changed;
+- GPU copies of textures that finished sets brought along. three.js uploads them again when drawn.
+
+It then calls `assets.trim()`. Anything in the scene or in a stashed set is kept. `R.trim(0)` releases everything unused; the return value counts what went.
+
+Library textures also have a budget, `R.q.texBudget` in MB. Over it, textures of sets that are no longer live go first, even inside a chapter.
+
+You may keep library materials and their clones across chapters. Their textures reload when the material is next in a set or drawn. Do not hold on to `material.map` itself. Call `R.loadModel` in each `build()` instead of caching the result. A glTF whose source scene you changed in place stays in the cache. `userData.keepGpu = true` on a texture, material or object keeps its GPU copy.
+
+`R.memory()` reports what is held; `R.stats().texMB` is the resident library texture size.
+
 ## Hooks for other systems
 
 - `R.onBeforeRender(fn(renderer, scene, camera), {set})` → unsubscribe. `{set: true}` ties it to the current set.
@@ -219,7 +236,21 @@ Return `cache: true` from `build()` to keep a set alive across intercuts. `R.sta
 
 ## Quality
 
-Tiers `min low medium high ultra`. `R.q` has the contract fields plus `maxLights`. With `auto`, a governor lowers resolution and then the tier. `?gfx=noao,novol,nossr,norefl,nogi,nobloom,nodof,nomblur,noaa,nograin,noexp,nofill,nolevels,nolimits,nocards` switches features off for comparison. Tunables live in `tuning.js` (`R.tune`).
+Tiers `min low medium high ultra`. `R.q` has the contract fields plus `maxLights`, `texBudget`, `keep`, `probes`, `handheld` and `env`. `?gfx=noao,novol,nossr,norefl,nogi,nobloom,nodof,nomblur,noaa,nograin,noexp,nofill,nolevels,nolimits,nocards,nogov` switches features off for comparison. Tunables live in `tuning.js` (`R.tune`).
+
+With `auto`, a governor lowers resolution and then the tier, never below `low`. A steady 30 Hz that does not respond to lower resolution is taken as a frame cap (iOS Low Power Mode, battery savers) and accepted.
+
+### Phones and tablets
+
+- `auto` picks `medium` on iPhone, iPad (also when it reports a Mac) and recent Android GPUs, and `low` on older Android GPUs. If the governor had to drop a tier or the context was lost, the next visits that week start lower. Choosing `auto` again in settings forgets that.
+- `R.q.handheld` is true there. Every effect stays on. Shadow maps are smaller, the shadow atlas holds only the tiles a set uses, and on `medium` library textures stop at 768 px for colour and 512 px for the other maps. `?gfx=handheld` forces this.
+- `R.device` and `R.caps` describe what was detected.
+
+### Fallbacks
+
+- Float render targets and their sample counts are probed at startup. Without them (`R.hdr === false`, `?gfx=nohdr`) the scene goes to an sRGB 8-bit target with the minimal final pass, fixed per-set exposure and no environment map.
+- On a lost context `R.contextLost` is true and `render` does nothing. When it returns, targets, shadows and probes are rebuilt.
+- In portrait, depth of field, motion blur, occlusion and code rain keep the size they have in the landscape frame the shot was composed for.
 
 ## Blender pipeline
 
@@ -246,7 +277,7 @@ mx.finish('assets/me/hall.glb', bake='lightmap')   # or 'vertex' or None
 ## Tools
 
 - `node tests/the-matrix/gfx/shoot.mjs --serve` opens the look-dev viewer. `node tests/the-matrix/gfx/shoot.mjs lobby night --q high` or `looks` renders stills. `'glb:{"glb":"assets/me/x.glb"}'` previews any model.
-- `node --test tests/the-matrix/gfx/*.test.mjs` runs unit and browser tests.
+- `node --test tests/the-matrix/gfx/*.test.mjs` runs unit and browser tests. `MX_Q=high` picks the tier, `MX_BROWSER=webkit` runs them in Playwright WebKit.
 - `tests/the-matrix/gfx/build_textures.py` rebuilds the textures.
 
 ## Material sources

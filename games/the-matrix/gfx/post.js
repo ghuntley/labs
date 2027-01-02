@@ -8,6 +8,7 @@ import { G } from './shaders.js';
 import { glyphAtlas } from './codevision.js';
 import { hdrStandIn } from './hook.js';
 import { trimmedMean } from './exposure.js';
+import { lensFrame } from './frame.js';
 
 const v4 = (x = 0, y = 0, z = 0, w = 0) => ({ value: new THREE.Vector4(x, y, z, w) });
 const v2 = () => ({ value: new THREE.Vector2() });
@@ -18,7 +19,7 @@ const m4 = () => ({ value: new THREE.Matrix4() });
 
 export function createPost(R, globals) {
   const r3 = R.renderer;
-  const hdr = r3.extensions.has('EXT_color_buffer_float') || r3.extensions.has('EXT_color_buffer_half_float');
+  const hdr = R.hdr !== false;
   const TYPE = hdr ? THREE.HalfFloatType : THREE.UnsignedByteType;
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
   const quad = new THREE.Mesh(geo); quad.frustumCulled = false;
@@ -62,6 +63,7 @@ export function createPost(R, globals) {
   const free = () => { for (const k in T) for (const t of [].concat(T[k])) t?.dispose?.(); T = {}; globals.U.mxHist.value = noHist; };
   const vp = new THREE.Matrix4(), prevVP = new THREE.Matrix4(), inv = new THREE.Matrix4();
   let expI = 0, histI = 0, frame = 0, glyphs = null;
+  const lens = {};
 
   // The metered exposure, for CPU-side consumers. Read back without stalling, except on cuts
   // during capture so that output stays deterministic.
@@ -97,7 +99,7 @@ export function createPost(R, globals) {
       const logs = []; for (let i = 0; i < b.length; i += 4) logs.push(unpack(b, i));
       return Math.pow(2, trimmedMean(logs) + TUNE.meterBias);
     },
-    hdr, w: 0, h: 0, lutA: null, lutB: null, lutMix: 1, snap: true, histValid: false, focus: 5, debug: {},
+    hdr, w: 0, h: 0, lutA: null, lutB: null, lutMix: 1, snap: true, histValid: false, focus: 5, debug: R.debug || {},
     get target() { return T.scene; },
     get targets() { return T; },
     setGrade(grade, instant) {
@@ -113,9 +115,13 @@ export function createPost(R, globals) {
       const samples = Math.min(q.msaa, r3.capabilities.maxSamples || 0);
       const depth = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); depth.minFilter = depth.magFilter = THREE.NearestFilter;
       T.scene = rt(w, h, { depthBuffer: true, depthTexture: depth, samples });
+      // Without float targets an sRGB buffer keeps precision in the shadows.
+      if (!hdr) T.scene.texture.colorSpace = THREE.SRGBColorSpace;
+      // Copies taken mid-frame need an ordinary multisampled framebuffer.
+      if (samples) r3.properties.get(T.scene).__useRenderToTexture = false;
       tDepth.value = depth;
       P.histValid = false;
-      if (!q.post) return;
+      if (!q.post) { if (keepExp) for (const t of keepExp) t.dispose(); return; }
       const hw = Math.ceil(w / 2), hh = Math.ceil(h / 2);
       T.a = rt(w, h); T.b = rt(w, h);
       T.prep = [rt(hw, hh, q.ssr ? { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter } : {}), ...(q.ssr ? [rt(hw, hh, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter })] : [])];
@@ -130,7 +136,8 @@ export function createPost(R, globals) {
       if (hdr) { T.meter = rt(16, 16, NEAR); T.exp = keepExp || [rt(3, 1, NEAR), rt(3, 1, NEAR)]; if (!keepExp) P.snap = true; }
     },
     reset() { T = {}; rbT = null; cubeT = null; rbBusy = false; P.key = ''; P.resnap(); globals.U.mxHist.value = noHist; },
-    dispose() { free(); rbT?.dispose(); cubeT?.dispose(); for (const m of mats.values()) m.dispose(); for (const t of luts.values()) t.dispose(); },
+    trim() { for (const [k, o] of luts) if (o !== P.lutA && o !== P.lutB) { o.dispose(); luts.delete(k); } },
+    dispose() { free(); rbGen++; rbT?.dispose(); cubeT?.dispose(); glyphs?.dispose(); one.dispose(); black.dispose(); noHist.dispose(); geo.dispose(); for (const m of mats.values()) m.dispose(); for (const t of luts.values()) t.dispose(); mats.clear(); luts.clear(); },
 
     // Called before the scene is drawn.
     begin(camera, cut) {
@@ -138,6 +145,7 @@ export function createPost(R, globals) {
       if (cut) P.histValid = false;
       const e = camera.projectionMatrix.elements;
       cam.value.set(camera.near, camera.far, 1 / e[0], 1 / e[5]);
+      lensFrame(P.w, P.h, cam.value.w, lens);
       globals.U.mxPrevVP.value.copy(prevVP);
       const s = globals.get(G.MISC2);
       if (T.prep?.length > 1) globals.U.mxHist.value = T.prep[histI].texture;
@@ -157,10 +165,10 @@ export function createPost(R, globals) {
       const codePass = () => {
         if (!(f.code > 0.001)) return;
         glyphs ||= glyphAtlas(q.post ? 48 : 24);
-        if (!alt) alt = T.a = rt(P.w, P.h);
+        if (!alt) { alt = T.a = rt(P.w, P.h); if (!hdr) alt.texture.colorSpace = THREE.SRGBColorSpace; }
         const m = pass('code', S.CODE, { tColor: tx(), tGlyph: tx(), tExp: tx(), camWorld: m4(), cp: v4(), cp2: v4() });
         const U = m.uniforms; U.tColor.value = src.texture; U.tGlyph.value = glyphs; U.tExp.value = expTex; U.camWorld.value.copy(camera.matrixWorld);
-        U.cp.value.set(f.code, f.time, 0, f.exposure * (expTex === one ? f.estExposure : 1)); U.cp2.value.set(1 / P.w, 1 / P.h, f.codeOverlay, 0);
+        U.cp.value.set(f.code, f.time, 0, f.exposure * (expTex === one ? f.estExposure : 1)); U.cp2.value.set(1 / P.w, 1 / P.h, f.codeOverlay, (44 * P.h) / lens.h);
         draw(m, alt); swap();
       };
       if (!(q.post && T.a)) codePass();
@@ -176,7 +184,7 @@ export function createPost(R, globals) {
         }
         if (useAO) {
           const m = pass('ao', S.AO, { tPrep: tx(), texel: v2(), aoP: v4() }, { SLICES: q.ao >= 12 ? 3 : 2, STEPS: q.ao >= 16 ? 6 : q.ao >= 12 ? 5 : 4 });
-          m.uniforms.tPrep.value = T.prep[histI].texture; m.uniforms.texel.value.set(1 / hw, 1 / hh); m.uniforms.aoP.value.set(L.aoRadius ?? 0.9, 1, 0, hh * 0.18);
+          m.uniforms.tPrep.value = T.prep[histI].texture; m.uniforms.texel.value.set(1 / hw, 1 / hh); m.uniforms.aoP.value.set(L.aoRadius ?? 0.9, 1, 0, (hh * 0.18 * lens.h) / P.h);
           draw(m, T.ao);
           const b = pass('aoblur', S.AOBLUR, { tAO: tx(), dir: v2() });
           b.uniforms.tAO.value = T.ao.texture; b.uniforms.dir.value.set(1 / hw, 0); draw(b, T.ao2);
@@ -256,7 +264,7 @@ export function createPost(R, globals) {
           const m = pass('mblur', S.MBLUR, { tColor: tx(), reproj: m4(), mb: v4(), keep: v4() }, { TAPS: q.mblur });
           m.uniforms.tColor.value = src.texture;
           m.uniforms.reproj.value.multiplyMatrices(prevVP, inv.copy(vp).invert());
-          m.uniforms.mb.value.set(shutter, TUNE.motionBlurMaxPx / 1080, radial, P.w / P.h);
+          m.uniforms.mb.value.set(shutter, (TUNE.motionBlurMaxPx / 1080) * (lens.h / P.h), radial, P.w / P.h);
           m.uniforms.keep.value.set(f.focus, f.follow ? 1 : 0, 0, 0);
           draw(m, alt); swap();
         }
@@ -267,10 +275,10 @@ export function createPost(R, globals) {
         P.dofOn = false;
         if (T.dof && ap > 0.02 && !D.nodof) {
           // thin lens on a 24 mm tall sensor; aperture 1 is about f/1.4 with a cinematic exaggeration
-          const focal = 0.012 / cam.value.w, N = 1.2 / Math.max(ap, 0.05);
+          const focal = 0.012 / lens.tanY, N = 1.2 / Math.max(ap, 0.05);
           const A = focal / N, S1 = Math.max(P.focus, focal * 2);
-          const scale = (A * focal) / (S1 - focal) / 0.024 * hh * 0.5 * TUNE.dofBoost;
-          const maxC = (TUNE.dofMaxPx / 1080) * P.h * 0.5;
+          const scale = (A * focal) / (S1 - focal) / 0.024 * (hh * lens.h / P.h) * 0.5 * TUNE.dofBoost;
+          const maxC = (TUNE.dofMaxPx / 1080) * lens.h * 0.5;
           if (scale > 0.6) {
             P.dofOn = true;
             const a = pass('dofprep', S.DOFPREP, { tColor: tx(), texel: v2(), dof: v4() });
@@ -307,7 +315,7 @@ export function createPost(R, globals) {
       }
 
       const FU = finalU;
-      const mask = q.post ? 0 : (C.glitch + C.glitchMove > 0.001 ? 1 : 0) | (C.blur > 0.001 ? 2 : 0) | (C.aberration > 0.01 || C.glitch > 0.001 ? 4 : 0) | (P.lutMix < 0.999 ? 8 : 0) | (C.slowmo + C.desat + C.damage > 0.001 ? 16 : 0) | (f.letterbox > 0 ? 64 : 0);
+      const mask = q.post ? 0 : (C.glitch + C.glitchMove > 0.001 ? 1 : 0) | (C.blur > 0.001 ? 2 : 0) | (C.aberration > 0.01 || C.glitch > 0.001 ? 4 : 0) | (P.lutMix < 0.999 ? 8 : 0) | (C.slowmo + C.desat + C.damage > 0.001 ? 16 : 0) | (f.letterbox > 0 ? 64 : 0) | (hdr ? 0 : 128);
       const m = q.post ? pass('final', S.FINAL, FU, { Q: q.post }) : pass('lite', S.FINAL_LITE, FU, { FXMASK: mask });
       const U = m.uniforms;
       U.tColor.value = src.texture; U.tBloom.value = bloomTex; U.tExp.value = expTex; U.tBlur.value = blurTex;

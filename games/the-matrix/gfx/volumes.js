@@ -42,8 +42,8 @@ float shape(vec3 p){
     return 1.0 - smoothstep(1.0 - a.z, 1.0, r);
   #else
     float k = mix(a.y, 1.0, y);
-    vec2 q = p.xz * 2.0 / k;
-    float along = pow(max(1.0 - y, 0.0), a.w) * smoothstep(0.0, 0.04, y);
+    vec2 q = p.xz * 2.0 / max(k, 1e-3);
+    float along = (a.w > 0.0 ? pow(max(1.0 - y, 1e-5), a.w) : 1.0) * smoothstep(0.0, 0.04, y);
     #if SHAPE == 2
       float r = length(q);
       return (1.0 - smoothstep(1.0 - a.z, 1.0, r)) * along * (0.6 + 0.4 * (1.0 - r));
@@ -68,7 +68,7 @@ float shape(vec3 p){
     #endif
   #endif
 }
-float phase(float cs, float g){ float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * cs, 1.5) * 0.25; }
+float phase(float cs, float g){ float g2 = g * g; return (1.0 - g2) / pow(max(1.0 + g2 - 2.0 * g * cs, 1e-3), 1.5) * 0.25; }
 
 void main(){
   vec3 ro = cameraPosition, rd = normalize(vW - ro);
@@ -139,9 +139,9 @@ void main(){
   }
   acc *= 1.0 - MX_TIME.w * 0.8;
   #if SHAPE >= 2
-  gl_FragColor = vec4(min(acc, vec3(50.0)), 0.0);
+  gl_FragColor = vec4(clamp(acc, vec3(0.0), vec3(50.0)), 0.0);
   #else
-  gl_FragColor = vec4(min(acc, vec3(50.0)), 1.0 - T);
+  gl_FragColor = vec4(clamp(acc, vec3(0.0), vec3(50.0)), 1.0 - T);
   #endif
 }`;
 
@@ -174,6 +174,7 @@ export function createVolumes(R, globals) {
       V.list.push(v); return v;
     },
     clear() { for (const v of [...V.list]) v.remove(); },
+    dispose() { V.clear(); geo.dispose(); },
     stash() { const out = V.list.filter(v => { if (v.d.temp) { v.remove(); return false; } v.object.removeFromParent(); return true; }); V.list = []; return out; },
     unstash(list) { for (const v of list) if (!v.dead) { configure(v); attach(v); V.list.push(v); } },
     setQuality() { V.deferred = R.q.vol > 0; for (const v of V.list) { configure(v); attach(v); } },
@@ -265,7 +266,7 @@ export function createVolumes(R, globals) {
       sy = len; place(v, _p, _d, sx, sy, sz, side);
     }
     const dens = d.density ?? (beam ? (v.shape === 5 ? 2.5 : 0.35) : 0.08);
-    U.a.value.set(dens, v.spread ?? 1, d.soft ?? (beam ? 0.35 : 0.6), d.falloff ?? (beam ? 1.2 : 0));
+    U.a.value.set(dens, v.spread ?? 1, Math.max(1e-3, d.soft ?? (beam ? 0.35 : 0.6)), d.falloff ?? (beam ? 1.2 : 0));
     U.b.value.set(d.noise ?? (v.shape === 5 ? 0.2 : beam ? 0.5 : 0.7), d.noiseScale ?? (beam ? 1.5 : 0.6), d.aniso ?? 0.5, v.seed);
     if (v.shape === 4) U.c.value.set(d.slats ?? 14, d.open ?? 0.5, d.panes ?? 0, 0);
     else if (v.shape === 5) U.c.value.set(d.grid?.[0] ?? 10, d.grid?.[1] ?? 8, d.fill ?? 0.3, 0);

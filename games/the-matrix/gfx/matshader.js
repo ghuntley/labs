@@ -84,7 +84,7 @@ vec2 mxRipple(vec2 p, float t){
     float ph = fract(t * 1.3 + h.x * 7.0);
     vec2 d = f - (h - 0.5) * 0.5;
     float r = length(d);
-    float w = sin((r - ph * 0.45) * 60.0) * (1.0 - ph) * smoothstep(0.12, 0.0, abs(r - ph * 0.45));
+    float w = sin((r - ph * 0.45) * 60.0) * (1.0 - ph) * (1.0 - smoothstep(0.0, 0.12, abs(r - ph * 0.45)));
     acc += d / max(r, 1e-3) * w;
   }
   return acc;
@@ -188,7 +188,7 @@ export const WEATHER = /* glsl */`
     #if MX_Q >= 2
     streak = smoothstep(0.55, 0.85, texture(mxNoise, vec2(mxPl.x * 0.9, mxPl.y * 0.06)).g) * wall;
     #endif
-    float cav = smoothstep(0.55, 0.1, mxH) * 0.6 + (1.0 - mxAO);
+    float cav = (1.0 - smoothstep(0.1, 0.55, mxH)) * 0.6 + (1.0 - mxAO);
     float blot = smoothstep(0.45, 0.8, nz.b * 0.6 + nz2.b * 0.5);
     float g = clamp(grime * (cav * 0.9 + blot * 0.8 + rising * 1.3 + streak * 0.9), 0.0, 0.85);
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.42, 0.39, 0.34), g);
@@ -249,7 +249,7 @@ export const NORMAL = /* glsl */`
   vec3 q1p = cross(q1, normal), q0p = cross(normal, q0);
   vec3 T = q1p * s0.x + q0p * s1.x, B = q1p * s0.y + q0p * s1.y;
   float det = max(dot(T, T), dot(B, B));
-  float sc = det == 0.0 ? 0.0 : inversesqrt(det);
+  float sc = det > 1e-30 ? inversesqrt(det) : 0.0;
   normal = normalize(mat3(T * sc, B * sc, normal) * mapN);
   #endif
   #if MX_Q >= 2

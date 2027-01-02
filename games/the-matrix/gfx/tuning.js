@@ -10,6 +10,8 @@ export const TUNE = {
   govStepDown: 0.1, govStepUp: 0.05,
   govMinScale: 0.6,
   govDropSec: 6,               // time pinned at minimum scale before dropping a tier
+  govCapMs: 1000 / 30,         // cadence of battery savers that cap the frame rate
+  govRegretSec: 8,             // slowing again this soon after recovering doubles the next wait
 
   // Exposure adaptation.
   autoExposure: true,

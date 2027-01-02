@@ -189,7 +189,7 @@ vec3 mxCode(vec3 wp, vec3 n, float shade, float boost, float dist){
   vec3 an = abs(n);
   vec2 uv = an.y > max(an.x, an.z) ? wp.xz : (an.x > an.z ? vec2(wp.z, wp.y) : wp.xy);
   float sz = boost > 1.5 ? 0.035 : 0.11;
-  sz *= exp2(floor(max(log2(dist / 14.0), 0.0)));
+  sz *= exp2(floor(max(log2(max(dist, 1e-3) / 14.0), 0.0)));
   vec2 p = uv / vec2(sz * 0.8, sz);
   vec2 cell = floor(p), f = fract(p);
   float colH = mxHash(vec2(cell.x, 3.7));
@@ -197,7 +197,7 @@ vec3 mxCode(vec3 wp, vec3 n, float shade, float boost, float dist){
   float span = 18.0 + floor(colH * 30.0);
   float head = -mxTime * speed + colH * 100.0;
   float behind = mod(cell.y - head, span);
-  float trail = pow(1.0 - behind / span, 2.2);
+  float trail = pow(max(1.0 - behind / span, 0.0), 2.2);
   float lead = 1.0 - step(1.0, behind);
   float tick = floor(mxTime * (1.0 + 6.0 * step(0.8, mxHash(cell))) + colH * 10.0);
   float id = floor(mxHash(cell + tick * 0.37) * 64.0);
@@ -512,7 +512,8 @@ const INDIRECT = /* glsl */`
       vec3 Rs = R;
       #ifndef MX_OWNENV
       if (MX_BOX0.w > 0.5) {
-        vec3 rmax = (MX_BOX1.xyz - mxWorldPos) / R, rmin = (MX_BOX0.xyz - mxWorldPos) / R;
+        vec3 Rd = R + vec3(equal(R, vec3(0.0))) * 1e-6;
+        vec3 rmax = (MX_BOX1.xyz - mxWorldPos) / Rd, rmin = (MX_BOX0.xyz - mxWorldPos) / Rd;
         vec3 fm = max(rmax, rmin);
         float fd = min(min(fm.x, fm.y), fm.z);
         if (fd > 0.0) Rs = normalize(mix(mxWorldPos + R * fd - MX_BOX2.xyz, R, material.roughness * 0.5));
@@ -579,6 +580,9 @@ const INDIRECT = /* glsl */`
       clearcoatRadiance = textureCubeUV(envMap, envMapRotation * Rs, material.clearcoatRoughness).rgb * envMapIntensity * norm;
       #endif
     }
+    #elif defined(MX_LDR)
+    // no float targets, so no environment map: stand in with the surrounding light
+    radiance = iblIrradiance * RECIPROCAL_PI * (1.2 - material.roughness * 0.5);
     #endif
     if (mxChar) {
       // camera-relative key and rim, scaled to the light already on the character
@@ -638,7 +642,7 @@ const OUT = /* glsl */`
 #ifdef MX_PRE_OUT
 MX_PRE_OUT
 #endif
-outgoingLight = min(outgoingLight, vec3(200.0));
+outgoingLight = clamp(outgoingLight, vec3(0.0), vec3(200.0));
 #endif
 `;
 // Opaque characters leave a marker in alpha for the code vision pass.

@@ -14,7 +14,7 @@ function depthTarget(w, h) {
 }
 
 export function createShadows(R, globals) {
-  const r3 = R.renderer, sm = r3.shadowMap, stock = sm.render;
+  const r3 = R.renderer; let sm, stock;
   const data = globals.U.mxSh.value;
   const empty = depthTarget(4, 4);
   let atlas = null, tile = 0, layoutKey = '', pending = [], clearing = null;
@@ -40,7 +40,9 @@ export function createShadows(R, globals) {
     clear.call(this, false, true, false);
     st.setScissorTest(false);
   };
-  sm.render = function (lights, scene, camera) {
+  // three.js builds a new shadow map object when a lost context comes back.
+  function wrap() { sm = r3.shadowMap; stock = sm.render; sm.render = render; }
+  function render(lights, scene, camera) {
     if (pending.length && scene === R.scene && atlas) {
       const list = pending; pending = [];
       const auto = sm.autoUpdate, en = sm.enabled; sm.autoUpdate = true; sm.enabled = true;
@@ -54,7 +56,8 @@ export function createShadows(R, globals) {
       globals.get(G.SUN)[3] = S.sun.every(t => t.drawn) ? S.sun.length : 0;
     }
     return stock.call(this, lights, scene, camera);
-  };
+  }
+  wrap();
 
   function makeTile(i, light, rect) {
     const sh = light.shadow;
@@ -72,10 +75,12 @@ export function createShadows(R, globals) {
     t.drawn = true;
   }
 
-  function ensureAtlas() {
+  function ensureAtlas(need) {
     const q = R.q;
     const size = Math.min(q.shadows, 2048, Math.floor((r3.capabilities.maxTextureSize || 4096) / 2));
-    const cols = q.cascades > 1 || q.spotShadows ? 2 : 1, rows = q.cascades > 2 || (q.cascades > 1 && q.spotShadows) ? 2 : 1;
+    let cols = q.cascades > 1 || q.spotShadows ? 2 : 1, rows = q.cascades > 2 || (q.cascades > 1 && q.spotShadows) ? 2 : 1;
+    // handhelds allocate only the tiles this set uses
+    if (q.handheld) { cols = need > 1 ? 2 : 1; rows = need > 2 ? 2 : 1; }
     const key = `${size}:${cols}:${rows}`;
     if (key === layoutKey && atlas) return;
     atlas?.dispose(); atlas = depthTarget(size * cols, size * rows); tile = size; layoutKey = key;
@@ -94,13 +99,13 @@ export function createShadows(R, globals) {
       const n = !sun ? 0 : fixed ? 1 : Math.min(cascades, q.cascades, 3);
       const ns = Math.min(spots, q.spotShadows, SH_TILES - SH_SPOT0);
       if (!n && !ns) return;
-      ensureAtlas();
+      ensureAtlas(n + (ns ? 1 : 0));
       for (let i = 0; i < n; i++) {
         const l = new THREE.DirectionalLight(); l.name = 'mx:sun' + i; l.castShadow = true;
         S.sun.push(makeTile(i, l, cell(i)));
       }
       // spots share the last cell of the atlas
-      const rows = atlas.height / tile, last = cell(rows * 2 - 1), half = tile / 2;
+      const rows = atlas.height / tile, last = cell(rows * (atlas.width / tile) - 1), half = tile / 2;
       for (let i = 0; i < ns; i++) {
         const l = new THREE.SpotLight(0xffffff, 1, 20, 0.6, 0.5, 2); l.castShadow = true; l.shadow.camera.near = 0.12;
         const rect = ns === 1 ? last : [last[0] + (i % 2) * half, last[1] + (i >> 1) * half, half];
@@ -192,7 +197,7 @@ export function createShadows(R, globals) {
       R.scene.updateMatrixWorld();
       sm.render([], R.scene, camera);
     },
-    reset() { atlas = null; layoutKey = ''; pending = []; S.sun = []; S.spots = []; S.shadowed.clear(); bindEmpty(); },
+    reset() { wrap(); atlas = null; layoutKey = ''; pending = []; S.sun = []; S.spots = []; S.shadowed.clear(); bindEmpty(); },
     dispose() { atlas?.dispose(); empty.dispose(); },
   });
   function queue(t) { if (!pending.includes(t)) pending.push(t); }

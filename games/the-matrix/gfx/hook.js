@@ -39,7 +39,7 @@ export function isCharacter(o) {
 
 export function installHook(renderer, globals, lib) {
   installChunks();
-  const state = { q: null, key: '', hooked: new Set(), target: null, scene: null, kept: [] };
+  const state = { q: null, key: '', gen: 0, target: null, scene: null, kept: [], units: 0 };
   const base = THREE.Material.prototype;
 
   function definesFor(m, h) {
@@ -48,6 +48,7 @@ export function installHook(renderer, globals, lib) {
     for (const k in d) if (k.startsWith('MX')) delete d[k];
     d.MX = '';
     if (q.detail === 0) { d.MX_LITE = ''; if (state.ll && h.lit) d.MX_LLIGHTS = ''; }
+    if (q.ldr) d.MX_LDR = '';
     if (m.blending === THREE.AdditiveBlending) d.MX_ADDITIVE = '';
     if (h.lit) {
       if (q.detail > 0) d.MX_Q = Math.min(q.detail, 3);
@@ -58,7 +59,7 @@ export function installHook(renderer, globals, lib) {
       if (m.isMeshStandardMaterial) {
         let used = 5;
         for (const k of MAPS) if (m[k]) used++;
-        const room = renderer.capabilities.maxTextures - used - (h.inner ? 5 : 1);
+        const room = (state.units || renderer.capabilities.maxTextures) - used - (h.inner ? 5 : 1);
         // Characters never take planar or traced reflections; leaving them out keeps their programs small.
         if (!h.char && q.refl && room > 1) d.MX_REFL = '';
         if (!h.char && q.ssr && room > 2) d.MX_SSR = q.ssr;
@@ -76,7 +77,6 @@ export function installHook(renderer, globals, lib) {
       const card = state.cards !== false ? classify(m, obj) : 0;
       if (card) {
         h = m[HOOK] = { lit: false, char: false, inner: null, innerKey: null, card, size: cardSize(obj) };
-        if (card !== CARD.glow) state.wantDepth?.();
         if (m.side === THREE.DoubleSide) m.forceSinglePass = true;
       } else if (m.isShaderMaterial || m.isRawShaderMaterial || m.userData?.noMx || !(lit || m.isMeshBasicMaterial || m.isPointsMaterial || m.isSpriteMaterial || m.isLineBasicMaterial || m.isMeshMatcapMaterial)) { m[HOOK] = { skip: true }; return m[HOOK]; }
       else {
@@ -110,7 +110,6 @@ export function installHook(renderer, globals, lib) {
     h.key = state.key;
     definesFor(m, h);
     m.needsUpdate = true;
-    if (!state.hooked.has(m)) { state.hooked.add(m); m.addEventListener('dispose', () => state.hooked.delete(m)); }
     return m[HOOK];
   }
 
@@ -138,7 +137,8 @@ export function installHook(renderer, globals, lib) {
   function retain() {
     const list = renderer.info.programs; if (!list || list.length === seen) return;
     for (const p of list) if (!p.__mxKept && p.cacheKey.includes('|mx')) { p.__mxKept = true; p.usedTimes++; state.kept.push(p); }
-    while (state.kept.length > 160) state.kept.shift().usedTimes--;
+    const cap = state.q?.handheld ? 80 : 160;
+    while (state.kept.length > cap) state.kept.shift().usedTimes--;
     seen = list.length;
   }
 
@@ -163,10 +163,11 @@ export function installHook(renderer, globals, lib) {
       draw.call(this, camera, scene, geometry, material, object, group);
       want = null; return;
     }
+    if (h.card && h.card !== CARD.glow) state.wantDepth?.();
     return draw.call(this, camera, scene, geometry, material, object, group);
   };
   const pre = root => root.traverse(o => { const m = o.material; if (!m) return; if (Array.isArray(m)) m.forEach(x => x && !(x[HOOK]?.skip) && hook(x, o)); else if (!m[HOOK]?.skip) hook(m, o); });
-  const rekey = () => { if (state.q) state.key = state.q.tier + (state.q.detail ? '' : state.ll ? 'l' : ''); };
+  const rekey = () => { if (state.q) state.key = state.q.tier + (state.q.detail ? '' : state.ll ? 'l' : '') + (state.gen ? '#' + state.gen : ''); };
   // Whoever asks for a warm-up gets programs for the offscreen target the scene is drawn into.
   const compile = renderer.compile;
   renderer.compile = function (scene, camera, target) {
@@ -180,7 +181,8 @@ export function installHook(renderer, globals, lib) {
 
   return {
     state, hook, pre, retain,
-    reset() { slots = new WeakMap(); state.kept = []; seen = 0; wrapState(); },
+    // After a context restore every material is set up again when next drawn.
+    reset() { slots = new WeakMap(); state.kept = []; seen = 0; state.gen++; rekey(); wrapState(); },
     refresh(m) { const h = m[HOOK]; if (h && !h.skip) { definesFor(m, h); m.needsUpdate = true; } },
     setQuality(q) { state.q = q; rekey(); },
     // On the minimal tier clustered lights are compiled in only once a set uses them.

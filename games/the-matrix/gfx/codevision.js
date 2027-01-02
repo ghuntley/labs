@@ -41,7 +41,7 @@ export const CODE_FRAG = /* glsl */`
 uniform sampler2D tColor, tGlyph, tExp;
 uniform mat4 camWorld;
 uniform vec4 cp;    // amount, time, 1/exposure, exposure
-uniform vec4 cp2;   // texel xy, overlay, unused
+uniform vec4 cp2;   // texel xy, overlay, rows of rain
 vec3 W(vec2 uv, float z){ return (camWorld * vec4(vpos(uv, z), 1.0)).xyz; }
 // p in cells, y down. returns (body, head, mask)
 vec3 rain(vec2 p, float lod, float seed, float base){
@@ -78,7 +78,7 @@ void main(){
   vec3 o = vec3(0.0);
   float rv = cp.x;
   if (raw >= 0.99999) {
-    vec2 g = vec2(vUv.x * cam.z / cam.w, 1.0 - vUv.y) * 44.0;
+    vec2 g = vec2(vUv.x * cam.z / cam.w, 1.0 - vUv.y) * cp2.w;
     o = tint(rain(g, 1.5, 3.0, 0.02), 0.5) * cp2.z;
   } else {
     vec3 P = vpos(vUv, z);
@@ -86,7 +86,7 @@ void main(){
     float zl = zAt(vUv - dx), zr = zAt(vUv + dx), zb = zAt(vUv - dy), zt = zAt(vUv + dy);
     vec3 ex = abs(zl - z) < abs(zr - z) ? P - vpos(vUv - dx, zl) : vpos(vUv + dx, zr) - P;
     vec3 ey = abs(zb - z) < abs(zt - z) ? P - vpos(vUv - dy, zb) : vpos(vUv + dy, zt) - P;
-    vec3 nV = normalize(cross(ex, ey));
+    vec3 nV = cross(ex, ey); float nL = dot(nV, nV); nV = nL > 1e-30 ? nV * inversesqrt(nL) : vec3(0.0, 0.0, 1.0);
     vec3 n = mat3(camWorld) * nV;
     vec3 wp = (camWorld * vec4(P, 1.0)).xyz;
     float chr = 1.0 - smoothstep(0.6, 0.9, src.a);

@@ -38,7 +38,7 @@ vec3 mxInterior(vec2 cellId, vec2 f, vec3 rd, vec2 roomSize, float depth, float 
   } else if (d.y > 0.0) {     // ceiling
     col = vec3(0.75);
     vec2 g = fract(p.xz * vec2(office ? 1.5 : 0.5, office ? 2.0 : 0.5) + (office ? 0.0 : 0.5)) - 0.5;
-    float lamp = office ? step(abs(g.x), 0.25) * step(abs(g.y), 0.08) : smoothstep(0.12, 0.08, length(g));
+    float lamp = office ? step(abs(g.x), 0.25) * step(abs(g.y), 0.08) : (1.0 - smoothstep(0.08, 0.12, length(g)));
     col += lampC * lamp * 12.0 * lit;
   } else {                    // floor
     col = office ? vec3(0.16, 0.18, 0.18) : vec3(0.25, 0.16, 0.1);
@@ -109,7 +109,7 @@ if (abs(mxNw.y) < 0.6) {
     float corn = smoothstep(0.86, 0.9, f.y) ;
     wallC *= 1.0 - 0.45 * smoothstep(0.80, 0.86, f.y) * (1.0 - corn) ;
     wallC *= 1.0 + 0.25 * corn;
-    float pil = smoothstep(0.1, 0.08, min(f.x, 1.0 - f.x));
+    float pil = 1.0 - smoothstep(0.08, 0.1, min(f.x, 1.0 - f.x));
     wallC *= 1.0 + 0.18 * pil;
     float sur = step(abs(q.x), 0.62) * step(abs(q.y), 0.6);
     wallC = mix(wallC, wallC * 1.25 + 0.03, sur);
@@ -271,7 +271,7 @@ export const SCREEN = /* glsl */`
     s = emissive * texture2D(map, suv).rgb;
   }
   vec2 cc = suv - 0.5;
-  float vig = mode == 5 ? 1.0 : smoothstep(0.75, 0.35, length(cc));
+  float vig = mode == 5 ? 1.0 : 1.0 - smoothstep(0.35, 0.75, length(cc));
   float scan = 0.88 + 0.12 * sin(suv.y * 800.0);
   scan = mix(scan, 1.0, saturate(fwidth(suv.y) * 300.0));
   float flick = 0.97 + 0.03 * sin(t * 50.0 + suv.y * 3.0);

@@ -118,7 +118,8 @@ export function createLights(R, globals) {
     // Detach the current set's lights, keeping them alive.
     stash() { const keep = [], out = []; for (const l of [...sys.list]) { if (l.persist) keep.push(l); else if (l.temp) l.remove(); else out.push(l); } sys.list = keep; sys.flashes.length = 0; return out; },
     unstash(list) { for (const l of list) { if (l.dead) continue; l.fade = 1; sys.list.push(l); } sys.snap = true; },
-    clear(all) { for (const l of [...sys.list]) if (all || !l.persist) l.remove(); sys.flashes.length = 0; },
+    clear(all) { for (const l of [...sys.list]) if (all || !l.persist) l.remove(); sys.flashes.length = 0; sys.active = []; },
+    dispose() { sys.clear(true); tex.dispose(); },
     flash(pos, color = 0xffaa66, intensity = 20, dur = 0.08, range = 10) {
       if (!pos) return null;
       const comfort = comfortOf(R.settings, 'flash'), k = TUNE.flashLightComfort + (1 - TUNE.flashLightComfort) * comfort;

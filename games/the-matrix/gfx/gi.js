@@ -293,6 +293,7 @@ export function createGI(R, globals) {
     stash() { const s = { vol: gi.vol, tex: gi.tex, V: gi.V, P: gi.P, ms: gi.ms, filled: gi.filled }; gi.tex = null; gi.clear(); return s; },
     unstash(s) { gi.clear(); if (!s) return; Object.assign(gi, s); if (s.vol) gi.upload(s.vol, s.tex); },
     drop(s) { s?.tex?.dispose(); },
+    dispose() { gi.clear(); empty.dispose(); },
     upload(vol, tex) {
       if (gi.tex && gi.tex !== tex) gi.tex.dispose();
       gi.vol = vol; gi.tex = tex || makeTex(vol.n, vol.sh); globals.U.mxGI.value = gi.tex;
@@ -323,9 +324,10 @@ export function createGI(R, globals) {
     solve(lights, sun, sky, o = {}) {
       if (!gi.V) return null;
       const t0 = performance.now();
-      gi.V.rad.fill(0);
+      if (gi.V.rad) gi.V.rad.fill(0); else gi.V.rad = new Float32Array(gi.V.N * 3);
       lightVoxels(gi.V, lights, sun);
       const r = gather(gi.V, gi.P, sky, o);
+      gi.V.rad = gi.V.cnt = null; // scratch, rebuilt for the next solve
       gi.upload({ ...gi.P, sh: r.sh, vis: r.vis });
       gi.ms += performance.now() - t0;
       return gi.vol;

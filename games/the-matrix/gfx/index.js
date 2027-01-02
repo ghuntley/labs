@@ -1,7 +1,9 @@
 // Renderer for The Matrix. See README.md for the API, the env schema and conventions.
 import * as THREE from '../vendor/three.module.min.js';
 import { TUNE } from './tuning.js';
-import { TIERS, QUALITY, pickTier, Governor } from './tiers.js';
+import { TIERS, QUALITY, pickTier, Governor, qualityFor, autoTier, fitDevice } from './tiers.js';
+import { probeGpu, restoreGpu, readDevice, readCeiling, writeCeiling } from './device.js';
+import { collect, SetTextures } from './residency.js';
 import { G, SH_SPOT0 } from './shaders.js';
 import { createGlobals, installHook } from './hook.js';
 import { createMaterials } from './materials.js';
@@ -29,8 +31,9 @@ const UP = new THREE.Vector3(0, 1, 0);
 
 export async function createRenderer(canvas, o = {}) {
   const capture = !!o.capture;
+  const debug = {};
+  try { const d = new URLSearchParams(globalThis.location?.search || '').get('gfx'); if (d) for (const k of d.split(',')) debug[k] = true; } catch { /* no location */ }
   let auto = !QUALITY[o.tier];
-  const first = pickTier(o.tier);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, depth: true, preserveDrawingBuffer: capture, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -39,13 +42,18 @@ export async function createRenderer(canvas, o = {}) {
   const fog = new THREE.FogExp2(0x000000, 0); scene.fog = fog;
 
   const globals = createGlobals();
-  let gpu = ''; try { const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'); gpu = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)); } catch { /* unknown */ }
-  const R = { software: /swiftshader|llvmpipe|softpipe|software/i.test(gpu), THREE, renderer, scene, camera, canvas, tier: first, q: { ...QUALITY[first], tier: first }, assets: o.assets, settings: o.settings || {}, capture, tune: TUNE, env: {}, look: null };
+  const caps = probeGpu(renderer.getContext(), debug);
+  renderer.state.reset();
+  let device = fitDevice(readDevice(), caps);
+  if (debug.handheld) device = { ...device, mobile: true, phone: true };
+  const choose = () => autoTier(caps, device, capture ? null : readCeiling());
+  const first = auto ? choose() : o.tier;
+  const R = { software: caps.software, hdr: caps.hdr, caps, device, debug, THREE, renderer, scene, camera, canvas, tier: first, q: qualityFor(first, caps, device), assets: o.assets, settings: o.settings || {}, capture, tune: TUNE, env: {}, look: null };
   const lib = createMaterials(R);
-  const hook = installHook(renderer, globals, lib); hook.state.scene = scene;
+  const hook = installHook(renderer, globals, lib); hook.state.scene = scene; hook.state.units = caps.units;
   const lights = createLights(R, globals), shadows = createShadows(R, globals), gi = createGI(R, globals), sky = createSky(R);
   const probes = createProbes(R, globals), refl = createReflections(R, globals), vols = createVolumes(R, globals), post = createPost(R, globals);
-  R.hdr = post.hdr; hook.state.target = () => post.target;
+  hook.state.target = () => post.target;
   probes.measure = tex => post.measureCube(tex);
   const rig = new THREE.Group(); rig.name = 'mx:rig'; rig.add(lights.group, sky.mesh); scene.add(rig);
 
@@ -60,7 +68,7 @@ export async function createRenderer(canvas, o = {}) {
 
   const gov = new Governor(), limiter = new FlashLimiter(), bolt = new Lightning(7), fx = {};
   const hooks = [];
-  let w = 1, h = 1, S = null, stashes = new Set(), lost = false, lastNow = 0, clock = 0, realClock = 0, forceCut = true;
+  let lastDpr = 0, disposed = false, w = 1, h = 1, S = null, stashes = new Set(), lost = false, lastNow = 0, clock = 0, realClock = 0, forceCut = true;
   let cur = null, from = null, to = null, blendT = 0, blendDur = 0, lookKey = '';
   const stats = { calls: 0, tris: 0, ms: 0, loadMs: 0 };
   const clearC = new THREE.Color();
@@ -71,16 +79,13 @@ export async function createRenderer(canvas, o = {}) {
   // R.exposure is the multiplier from scene light to exposed light, before tone mapping.
   R.exposure = 1; R.steadyExposure = 1;
   const charLimits = R.charLimits = { light: TUNE.charLightLimit, specular: TUNE.charSpecularLimit, radius: TUNE.charLightRadius };
-  const debug = post.debug;
-  try { const d = new URLSearchParams(globalThis.location?.search || '').get('gfx'); if (d) for (const k of d.split(',')) debug[k] = true; } catch { /* no location */ }
 
   // ---------------------------------------------------------------- per-set state
   const newSet = (def = {}, variant = '') => ({ def, variant, env: { ...(def.env || {}) }, root: null, building: true, adopt: [], giFile: null, baked: 0, lmSun: false, foreign: 0, hooks: [], box: null, solved: '', est: 1, rigCfg: null, floor: def.floor ?? 0, owned: [] });
   S = newSet(); S.building = false; S.idle = true;
 
   function applyQuality(t) {
-    R.tier = t; R.q = { ...QUALITY[t], tier: t };
-    if (!post.hdr) Object.assign(R.q, { msaa: 0, ssr: 0, vol: Math.min(R.q.vol, 0), ao: 0 });
+    R.tier = t; R.q = qualityFor(t, caps, device);
     hook.setQuality(R.q); sky.setQuality(R.q); vols.setQuality();
     renderer.shadowMap.enabled = R.q.shadows > 0;
     gov.reset();
@@ -88,12 +93,15 @@ export async function createRenderer(canvas, o = {}) {
   function layout() {
     const dpr = Math.min(globalThis.devicePixelRatio || 1, 2) * R.q.scale;
     let k = capture ? 1 : Math.min(dpr, Math.sqrt(R.q.maxPixels / (w * h)));
-    k *= gov.scale;
-    renderer.setPixelRatio(k); renderer.setSize(w, h, false);
+    k = Math.min(k * gov.scale, caps.maxTexture / Math.max(w, h));
+    if (lost) return;
+    const turned = (w > h) !== (camera.aspect > 1);
+    renderer.setDrawingBufferSize(w, h, k);
     camera.aspect = w / h; camera.updateProjectionMatrix();
     const W = Math.max(1, renderer.domElement.width), H = Math.max(1, renderer.domElement.height);
     post.setSize(W, H); refl.setSize(W, H);
-    if (fxBuf.rt) sizeFx();
+    if (fxBuf.rt && (fxBuf.rt.width !== W || fxBuf.rt.height !== H)) sizeFx();
+    if (turned) { forceCut = true; lights.snap = true; gov.reset(); lastNow = 0; }
   }
 
   // ---------------------------------------------------------------- looks
@@ -101,7 +109,8 @@ export async function createRenderer(canvas, o = {}) {
   function stateFor(id, over) { const env = envFor(); return buildState(resolveLook(id, env, over || {}), sky, env); }
 
   function genEnv(st) {
-    if (R.q.detail === 0) { probes.release(); return; } // the minimal tier lights without an environment map
+    if (!R.q.env) { probes.release(); return; } // the minimal tier lights without an environment map
+    if (lost) return;
     if (st.interior || (st.sky.flat && lumC(st.sky.horizon) < 0.01)) {
       const A = st.raw.autoLight || {}, lamp = toColor(A.color ?? '#ffffff');
       const base = st.ambSky.clone().multiplyScalar(0.35);
@@ -140,7 +149,7 @@ export async function createRenderer(canvas, o = {}) {
       if (S.autoLit) placeAutoLights(next);
       const prev = cur; cur = next; applyStatic(next); pushGlobals(next, 0);
       solveGI(next);
-      if (R.q.detail > 0 && probes.list.length) { genEnv(next); pushGlobals(next, 0); captureProbes(next); } else genEnv(next);
+      if (R.q.env && probes.list.length) { genEnv(next); pushGlobals(next, 0); captureProbes(next); } else genEnv(next);
       S.solved = sig; S.envKey = lookKey;
       if (!instant) { cur = prev; applyStatic(cur); }
     }
@@ -387,8 +396,8 @@ export async function createRenderer(canvas, o = {}) {
     } else probes.add({ pos: p.toArray(), auto: true, normalize: gi.vol ? 0.5 : 0 });
   }
   function captureProbes(st) {
-    if (!probes.list.length) return;
-    const max = R.q.detail >= 3 ? 6 : R.q.detail >= 2 ? 3 : 1;
+    if (!probes.list.length || !R.q.env || lost) return;
+    const max = R.q.probes;
     probes.list.slice(0, max).forEach(p => {
       const e = gi.sample(p.pos.toArray());
       let m = e ? ((0.2126 * e[0] + 0.7152 * e[1] + 0.0722 * e[2]) * st.gi + lumC(st.ambSky) * st.ambFill) / Math.PI : lumC(st.ambSky) / Math.PI;
@@ -493,8 +502,11 @@ export async function createRenderer(canvas, o = {}) {
 
   // Free GPU copies of a finished set's geometry. three.js uploads them again if reused.
   function freeGeometry(root) { root?.traverse(n => { if (n.geometry && !n.userData.keepGpu) { n.geometry.dispose(); if (n.isInstancedMesh) n.dispose(); } }); }
+  let epoch = 0;
+  const shared = new Set(); for (const k in globals.U) if (globals.U[k].value?.isTexture) shared.add(globals.U[k].value);
+  const setTex = new SetTextures(t => shared.has(t) || lib.owns(t) || loadModel.owns(t));
   function releaseLive() {
-    if (!S.idle) freeGeometry(S.root);
+    if (!S.idle) { freeGeometry(S.root); setTex.note(S.root, epoch); }
     lights.clear(); refl.clear(); vols.clear(); probes.clear(); gi.clear();
     for (const f of S.owned) try { f(); } catch (e) { console.warn(e); }
     S.owned = []; S.hooks = [];
@@ -502,7 +514,7 @@ export async function createRenderer(canvas, o = {}) {
 
   function beginSet(def = {}, variant = '') {
     if (!S.idle) releaseLive();
-    S = newSet(def, variant); R.env = def.env || {};
+    S = newSet(def, variant); R.env = def.env || {}; lib.next();
     lookKey = ''; lights.seedN = 1; vols.n = 0; clock = 0; sky.t = 0; bolt.reset(hashStr(String(def.id) + variant)); limiter.reset();
     camera.near = S.env.near ?? 0.05; camera.far = S.env.far ?? 2000; camera.updateProjectionMatrix();
     setLook(def.look || 'neutral', {}, 0);
@@ -512,14 +524,16 @@ export async function createRenderer(canvas, o = {}) {
   async function endSet(def, root) {
     const t0 = performance.now(), me = S;
     S.def = def || S.def; S.root = root || new THREE.Group();
+    lib.touch(S.root); // materials cached elsewhere may have lost their maps
     if (lib.pending) await lib.settle();
     if (me !== S) return;
+    lib.fit(liveRoots());
     adoptPending();
     for (const d of S.env.lights || []) R.addLight(d);
     for (const d of S.env.volumes || []) R.addVolume(d);
     for (const d of [].concat(S.env.probes || [])) if (d && typeof d === 'object') R.addProbe(d);
     for (const d of [].concat(S.env.reflectors || [])) R.addReflector(d);
-    if (typeof S.env.gi === 'string') { try { S.giFile = decodeGI(await R.assets.buffer(S.env.gi)); } catch (e) { console.warn('gfx: probe grid missing', S.env.gi); } }
+    if (typeof S.env.gi === 'string') { try { S.giFile = decodeGI(await loadModel.grid(S.env.gi)); } catch (e) { console.warn('gfx: probe grid missing', S.env.gi); } }
 
     const st = to;
     S.boxes = sceneBox(S.root, S.def); S.box = playBox(st);
@@ -561,11 +575,11 @@ export async function createRenderer(canvas, o = {}) {
     solveGI(st); S.solved = lightSig(st);
     pushGlobals(st, 0);
     hook.pre(S.root);
-    if (R.q.detail > 0 && meshes > 0 && !flatWhite(st)) { autoProbes(st); captureProbes(st); }
+    if (R.q.env && meshes > 0 && !flatWhite(st)) { autoProbes(st); captureProbes(st); }
     autoReflectors(st);
     S.building = false;
     // warm programs
-    if (R.q.detail > 0 && !debug.nowarm) {
+    if (R.q.detail > 0 && !debug.nowarm && !lost) {
       try {
         const c = anchorCentre(S.def, S.box), save = camera.position.clone();
         camera.position.set(c.x, c.y + 1.7, c.z); camera.updateMatrixWorld();
@@ -581,7 +595,7 @@ export async function createRenderer(canvas, o = {}) {
   function enterLive() { post.resnap(); if (to) publishExposure(to); post.histValid = false; forceCut = true; lights.snap = true; gov.reset(); lastNow = 0; }
   function idle() { S = newSet(); S.building = false; S.idle = true; lookKey = ''; R.env = {}; }
 
-  function clearSet() { releaseLive(); idle(); }
+  function clearSet() { releaseLive(); idle(); lastFrame = null; }
 
   // Keep a built set's lighting alive off screen so returning to it is instant.
   function stashSet(root) {
@@ -604,21 +618,43 @@ export async function createRenderer(canvas, o = {}) {
     cur = to = tok.look.st; from = null; blendDur = 0; lookKey = tok.look.key; R.lookId = tok.look.id; R.lookOver = tok.look.over; R.look = cur.raw;
     post.setGrade(cur.raw.grade, true);
     configureRig(); applyStatic(cur); pushGlobals(cur, 0);
-    if (S.tier !== R.tier || !probes.rt) { S.tier = R.tier; refreshForTier(); }
+    lib.next(); lib.touch(S.root); if (lib.pending) await lib.settle();
+    if (S.tier !== R.tier || (!probes.rt && R.q.env)) { S.tier = R.tier; refreshForTier(); }
     hook.pre(S.root);
     enterLive();
   }
   function dropSet(tok) {
     if (!tok || !stashes.has(tok)) return;
     stashes.delete(tok);
-    freeGeometry(tok.S.root);
+    freeGeometry(tok.S.root); setTex.note(tok.S.root, epoch);
     for (const l of tok.lights) l.remove();
     for (const v of tok.vols) v.remove();
     gi.drop(tok.gi);
     if (tok.probes.rt && scene.environment === tok.probes.rt.texture) { scene.environment = null; probes.rt = null; }
     probes.drop(tok.probes);
     for (const f of tok.S.owned) try { f(); } catch (e) { console.warn(e); }
-    tok.S = null;
+    tok.S = null; tok.lights = tok.loose = tok.vols = tok.refl = []; tok.gi = tok.probes = tok.look = null;
+  }
+
+  const liveRoots = () => [scene, ...[...stashes].map(t => t.S.root)];
+  // Between chapters. Frees what the last `keep` chapters did not use; anything still in the
+  // scene or in a stashed set stays. Returns counts of what went.
+  function trim(o = {}) {
+    let keep = Math.max(0, (typeof o === 'number' ? o : o?.keep) ?? R.q.keep);
+    if (S.building) keep = Math.max(keep, 1); // a set under construction holds things not yet attached
+    const roots = liveRoots(), live = collect(null);
+    for (const r of roots) collect(r, live);
+    const out = { ...loadModel.trim(keep, live), ...lib.trim(keep, roots) };
+    epoch++;
+    out.setTextures = setTex.trim(epoch, keep, live.texs);
+    try { R.assets?.trim?.(keep); } catch (e) { console.warn('gfx: asset trim failed', e); }
+    if (S.idle) {
+      lastFrame = null; probes.trim(); post.trim();
+      shadows.configure({ sun: false }); volF.spots = [];
+      if (fxBuf.rt && !fxBuf.asked) { fxBuf.rt.dispose(); fxBuf.rt = null; fxBuf.on = fxBuf.want = false; sentinel.visible = false; globals.U.mxDepth.value = null; Object.assign(fxBuf.api, { color: null, depth: null, valid: false }); }
+    }
+    stats.trimmed = out;
+    return out;
   }
   function refreshForTier() {
     if (S.idle || S.building) { genEnv(to); return; }
@@ -626,7 +662,7 @@ export async function createRenderer(canvas, o = {}) {
     if (R.q.gi > 0 && !gi.V && !S.giFile && to.gi > 0 && S.env.gi !== false && S.meshes && !S.env.void) { gi.prepare(S.root, S.box, R.q.gi); if (!gi.filled) gi.V = null; solveGI(to); }
     pushGlobals(to, 0);
     genEnv(to);
-    if (R.q.detail > 0 && S.meshes && !flatWhite(to)) { autoProbes(to); captureProbes(to); }
+    if (R.q.env && S.meshes && !flatWhite(to)) { autoProbes(to); captureProbes(to); }
     for (const r of [...refl.list]) if (r.o.auto) r.remove();
     autoReflectors(to);
     enterLive();
@@ -644,29 +680,37 @@ export async function createRenderer(canvas, o = {}) {
     fxBuf.rt?.dispose();
     const W = post.w, H = post.h, d = new THREE.DepthTexture(W, H, THREE.UnsignedIntType); d.minFilter = d.magFilter = THREE.NearestFilter;
     fxBuf.rt = new THREE.WebGLRenderTarget(W, H, { type: post.hdr ? THREE.HalfFloatType : THREE.UnsignedByteType, depthTexture: d, depthBuffer: true });
-    renderer.initRenderTarget(fxBuf.rt);
+    if (!post.hdr) fxBuf.rt.texture.colorSpace = THREE.SRGBColorSpace;
+    renderer.initRenderTarget(fxBuf.rt); fxBuf.checked = false;
     globals.U.mxDepth.value = d;
     Object.assign(fxBuf.api, { color: fxBuf.rt.texture, depth: d, width: W, height: H, texel: [1 / W, 1 / H], valid: false });
   }
   function grabFx() {
     const src = renderer.getRenderTarget();
-    if (!fxBuf.inMain || src !== post.target || fxBuf.frame === fxBuf.n) return;
+    if (!fxBuf.inMain || src !== post.target || fxBuf.frame === fxBuf.n || fxBuf.broken) return;
     if (!fxBuf.rt) { fxBuf.want = true; return; }
     const gl = renderer.getContext(), sp = renderer.properties.get(src), dp = renderer.properties.get(fxBuf.rt);
     const from = sp.__webglMultisampledFramebuffer || sp.__webglFramebuffer, dst = dp.__webglFramebuffer;
     if (!from || !dst) return;
+    if (!fxBuf.checked) for (let i = 0; i < 8 && gl.getError() !== gl.NO_ERROR; i++);
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, from); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, dst);
     gl.blitFramebuffer(0, 0, src.width, src.height, 0, 0, src.width, src.height, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST);
     gl.bindFramebuffer(gl.FRAMEBUFFER, from);
+    if (!fxBuf.checked) {
+      fxBuf.checked = true;
+      // a driver that refuses the copy gets effects without scene buffers
+      if (gl.getError() !== gl.NO_ERROR) { fxBuf.broken = true; fxBuf.api.valid = false; sentinel.visible = false; return; }
+    }
     globals.set(G.EXT3, 1 / post.w, 1 / post.h, camera.near, camera.far);
     fxBuf.frame = fxBuf.n; fxBuf.api.valid = true; fxBuf.api.near = camera.near; fxBuf.api.far = camera.far;
   }
   sentinel.onBeforeRender = grabFx;
-  hook.state.wantDepth = () => { if (R.q.detail > 0 && !fxBuf.on) { fxBuf.on = true; sentinel.visible = true; fxBuf.want = true; } };
+  hook.state.wantDepth = () => { if (!fxBuf.on && R.q.detail > 0 && !fxBuf.broken) { fxBuf.on = true; sentinel.visible = true; fxBuf.want = true; } };
   hook.state.cards = !debug.nocards;
   function getSceneBuffers() {
+    fxBuf.asked = true;
     if (fxBuf.inMain) { if (renderer.getRenderTarget() !== post.target) return null; grabFx(); return fxBuf.api.valid ? fxBuf.api : null; }
-    if (!fxBuf.on) { fxBuf.on = true; sentinel.visible = true; if (post.w && !fxBuf.rt) sizeFx(); }
+    if (!fxBuf.on) { fxBuf.on = true; sentinel.visible = !fxBuf.broken; if (post.w && !fxBuf.rt && !lost) sizeFx(); }
     return fxBuf.api;
   }
 
@@ -680,13 +724,15 @@ export async function createRenderer(canvas, o = {}) {
     const now = performance.now(), el = lastNow ? (now - lastNow) / 1000 : 0; lastNow = now;
     if (el > 0) stats.ms = stats.ms ? stats.ms * 0.95 + el * 5 : el * 1000;
     if (capture || !auto || !(rdt > 0) || R.q.detail === 0 || debug.nogov) return;
+    if (globalThis.document?.hidden) return;
     const r = gov.update(el, TIERS.indexOf(R.tier) > 1);
     if (r === 'scale') layout();
-    else if (r === 'drop') { applyQuality(TIERS[TIERS.indexOf(R.tier) - 1]); layout(); refreshForTier(); S.tier = R.tier; if (canvas?.dataset) canvas.dataset.quality = R.tier; }
+    else if (r === 'drop') { applyQuality(TIERS[TIERS.indexOf(R.tier) - 1]); if (device.mobile) writeCeiling(R.tier); layout(); refreshForTier(); S.tier = R.tier; if (canvas?.dataset) canvas.dataset.quality = R.tier; }
   }
 
   function render(f = {}) {
-    if (lost) return;
+    if (lost || disposed) return;
+    lastFrame = f;
     const dt = Math.max(0, f.dt || 0), rdt = Math.max(0, f.rdt ?? dt);
     if (!cur) setLook('neutral');
     govern(rdt);
@@ -803,14 +849,25 @@ export async function createRenderer(canvas, o = {}) {
     F.lightGain = clamp(Math.pow(1 / total, 0.5), 0.5, 2);
   }
   // ---------------------------------------------------------------- context loss
-  const onLost = e => { e.preventDefault?.(); lost = true; R.contextLost = true; };
+  const onLost = e => {
+    e.preventDefault?.(); lost = true; R.contextLost = true;
+    // Usually memory pressure. The next visit starts one tier lower.
+    const i = TIERS.indexOf(R.tier);
+    if (auto && !capture && device.mobile && i > 1 && !globalThis.document?.hidden) writeCeiling(TIERS[i - 1]);
+  };
   const onRestored = () => {
     lost = false; R.contextLost = false;
-    post.reset(); refl.reset(); probes.reset(); shadows.reset(); fxBuf.rt = null; fxBuf.api.valid = false;
+    restoreGpu(renderer.getContext());
+    post.reset(); refl.reset(); probes.reset(); shadows.reset(); fxBuf.rt = null; fxBuf.api.valid = false; fxBuf.broken = false;
+    if (fxBuf.on) { fxBuf.want = true; sentinel.visible = true; }
+    globals.U.mxDepth.value = null;
     for (const t of stashes) { t.probes.rt = null; t.probes.current = null; for (const p of t.probes.list) p.rt = null; }
-    hook.reset(); hook.state.key = ''; hook.setQuality(R.q); for (const m of hook.state.hooked) m.needsUpdate = true;
+    hook.reset(); hook.setQuality(R.q);
     layout(); configureRig(); if (cur) { applyStatic(cur); refreshForTier(); }
+    // a paused page draws nothing by itself
+    if (lastFrame) render({ ...lastFrame, dt: 0, rdt: 0, cut: true });
   };
+  let lastFrame = null;
   canvas?.addEventListener?.('webglcontextlost', onLost, false);
   canvas?.addEventListener?.('webglcontextrestored', onRestored, false);
 
@@ -821,18 +878,23 @@ export async function createRenderer(canvas, o = {}) {
   Object.assign(R, {
     contextLost: false,
     setTier(t) {
-      auto = !QUALITY[t]; const n = pickTier(t); gov.scale = 1;
+      auto = !QUALITY[t]; if (auto && !capture) writeCeiling(null); const n = auto ? choose() : t; gov.scale = 1; gov.strikes = 0;
       const changed = n !== R.tier; applyQuality(n); layout();
       if (changed && cur) { configureRig(); refreshForTier(); S.tier = R.tier; }
     },
-    resize(W, H) { w = Math.max(1, W); h = Math.max(1, H); layout(); },
+    resize(W, H) {
+      if (!(W > 0 && H > 0)) return;
+      const dpr = globalThis.devicePixelRatio || 1;
+      if (W === w && H === h && dpr === lastDpr && post.target) return; // rotation fires several of these
+      w = W; h = H; lastDpr = dpr; layout();
+    },
     loadMaterials: ids => lib.load(ids || Object.keys(MATLIB)),
     material: (id, p) => lib.material(id, p),
     materialParams: (m, p) => lib.params(m, p),
     cloneMaterial: m => lib.clone(m),
     materialInfo: id => lib.info(id),
     loadModel,
-    beginSet, async endSet(def, root) { await endSet(def, root); S.tier = R.tier; }, clearSet, stashSet, unstashSet, dropSet, setLook,
+    beginSet, async endSet(def, root) { await endSet(def, root); S.tier = R.tier; }, clearSet, stashSet, unstashSet, dropSet, setLook, trim,
     // Live tweak of the current look: R.setEnv({fog: 0.02, exposure: -1}, 0.5)
     setEnv(over, dur = 0) { setLook(R.lookId, merge(R.lookOver || {}, over), dur); },
     addLight(d = {}) {
@@ -849,11 +911,11 @@ export async function createRenderer(canvas, o = {}) {
     addVolume: d => vols.add(d),
     addProbe(d = {}) {
       const p = probes.add(d); p.fixedMean = d.mean;
-      if (!S.building && !S.idle && R.q.detail > 0) { for (const a of [...probes.list]) if (a.auto) a.remove(); p.mean = p.fixedMean ?? probes.mean; probes.capture(p); probes.select(p); }
+      if (!S.building && !S.idle && R.q.env) { for (const a of [...probes.list]) if (a.auto) a.remove(); p.mean = p.fixedMean ?? probes.mean; probes.capture(p); probes.select(p); }
       return p;
     },
     // Recompute bounce light and reflections after large changes to a live set.
-    rebake() { if (S.idle || S.building) return; solveGI(to); pushGlobals(to, 0); if (R.q.detail > 0) captureProbes(to); },
+    rebake() { if (S.idle || S.building) return; solveGI(to); pushGlobals(to, 0); if (R.q.env) captureProbes(to); },
     exportGI: () => (gi.vol ? encodeGI(gi.vol) : null),
     // Irradiance arriving at a point (linear rgb), for gameplay or effects that care about light levels.
     lightAt(pos, n) {
@@ -868,13 +930,20 @@ export async function createRenderer(canvas, o = {}) {
     },
     // Register cleanup tied to the current set (runs on clearSet or dropSet).
     onDispose(fn) { S.owned.push(fn); return fn; },
-    precompile(obj) { hook.pre(obj); renderer.setRenderTarget(post.target); try { return renderer.extensions.has('KHR_parallel_shader_compile') ? renderer.compileAsync(obj, camera, scene) : Promise.resolve(renderer.compile(obj, camera, scene)); } finally { renderer.setRenderTarget(null); } },
+    precompile(obj) { if (lost) return Promise.resolve(); lib.touch(obj); hook.pre(obj); renderer.setRenderTarget(post.target); try { return renderer.extensions.has('KHR_parallel_shader_compile') ? renderer.compileAsync(obj, camera, scene) : Promise.resolve(renderer.compile(obj, camera, scene)); } finally { renderer.setRenderTarget(null); } },
     getSceneBuffers, fxLight,
     uniforms: globals.U,
     render,
-    stats: () => ({ calls: stats.calls, tris: stats.tris, tier: R.tier, scale: +gov.scale.toFixed(2), size: [post.w, post.h], frameMs: +stats.ms.toFixed(1), lights: lights.active.length, lightsTotal: lights.list.length, programs: renderer.info.programs?.length || 0, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, giMs: Math.round(gi.ms || 0), loadMs: stats.loadMs, stashed: stashes.size, look: R.lookId }),
+    stats: () => ({ calls: stats.calls, tris: stats.tris, tier: R.tier, scale: +gov.scale.toFixed(2), size: [post.w, post.h], frameMs: +stats.ms.toFixed(1), lights: lights.active.length, lightsTotal: lights.list.length, programs: renderer.info.programs?.length || 0, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, giMs: Math.round(gi.ms || 0), loadMs: stats.loadMs, stashed: stashes.size, look: R.lookId, texMB: lib.stats().texMB, ...(gov.capMs ? { capFps: Math.round(1000 / gov.capMs) } : {}) }),
+    // What the renderer is holding on to.
+    memory: () => ({ ...lib.stats(), ...loadModel.stats(), budgetMB: R.q.texBudget, trimmed: stats.trimmed || null }),
     dispose() {
-      for (const t of [...stashes]) dropSet(t); clearSet(); post.dispose(); shadows.dispose();
+      if (disposed) return;
+      for (const t of [...stashes]) dropSet(t); clearSet();
+      disposed = true; lastFrame = null; hooks.length = 0;
+      loadModel.dispose(); setTex.trim(epoch, -1);
+      for (const s of [post, shadows, refl, probes, gi, lights, vols, sky, lib]) s.dispose();
+      fxBuf.rt?.dispose(); fxBuf.rt = null; nz.dispose(); sentinel.geometry.dispose(); sentinel.material.dispose();
       canvas?.removeEventListener?.('webglcontextlost', onLost); canvas?.removeEventListener?.('webglcontextrestored', onRestored);
       renderer.dispose();
     },

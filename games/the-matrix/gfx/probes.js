@@ -69,6 +69,7 @@ export function createProbes(R, globals) {
       P.list.push(p); return p;
     },
     capture(p) {
+      if (R.q.env === false || R.contextLost) return p;
       const size = R.q.probe;
       if (!cubeRT || cubeRT.width !== size) { cubeRT?.dispose(); cubeRT = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, generateMipmaps: false }); cubeCam = new THREE.CubeCamera(0.1, 1500, cubeRT); }
       cubeCam.position.copy(p.pos); cubeCam.updateMatrixWorld(true);
@@ -112,7 +113,10 @@ export function createProbes(R, globals) {
     },
     drop(s) { if (!s) return; const all = new Set(s.list.map(p => p.rt)); all.add(s.rt); for (const t of all) t?.dispose(); },
     clear() { for (const p of P.list) if (p.rt && p.rt !== P.rt) p.rt.dispose(); P.list.length = 0; P.current = null; },
-    reset() { pmrem = new THREE.PMREMGenerator(R.renderer); cubeRT = null; P.rt = null; for (const p of P.list) p.rt = null; P.current = null; },
+    // Free the scratch targets captures need.
+    trim() { cubeRT?.dispose(); cubeRT = null; cubeCam = null; },
+    dispose() { P.clear(); P.release(); P.trim(); pmrem.dispose(); for (const c of room.children) { c.geometry.dispose(); c.material.dispose(); } },
+    reset() { pmrem = new THREE.PMREMGenerator(R.renderer); cubeRT = null; R.scene.environment = null; P.rt = null; for (const p of P.list) p.rt = null; P.current = null; },
   };
   return P;
 }

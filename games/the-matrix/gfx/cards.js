@@ -89,7 +89,7 @@ uniform highp sampler2D mxDepth;
 // MX_EXT3: 1/w, 1/h, near, far (z = 0 when no depth is bound)
 function body(kind, add) {
   let s = '{\n  float mxd = length(vMxCv);\n  float mxk = 1.0;\n';
-  if (kind === CARD.beam) s += `  vec3 mxn = normalize(cross(dFdx(vMxCv), dFdy(vMxCv)));
+  if (kind === CARD.beam) s += `  vec3 mxn = cross(dFdx(vMxCv), dFdy(vMxCv)); mxn *= inversesqrt(max(dot(mxn, mxn), 1e-30));
   mxk *= smoothstep(0.12, 0.6, abs(dot(mxn, vMxCv / max(mxd, 1e-4))));
   mxk *= smoothstep(0.3, 0.3 + clamp(vMxCs * 0.4, 1.2, 6.0), mxd);\n`;
   else if (kind === CARD.cone) s += '  mxk *= smoothstep(0.2, 0.2 + clamp(vMxCs * 0.25, 0.8, 4.0), mxd);\n';

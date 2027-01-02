@@ -5,6 +5,7 @@ import { MATLIB, resolveMaterial } from './matlib.js';
 import { COMMON } from './shaders.js';
 import * as S from './matshader.js';
 import * as X from './specialshader.js';
+import { forget, texBytes, pickVictims, eachMaterial } from './residency.js';
 
 const FACADES = [
   // bay w, storey h, window w, window h, depth
@@ -16,55 +17,127 @@ const col = v => (v && v.isColor ? v.clone() : Array.isArray(v) ? new THREE.Colo
 
 const to8 = v => Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055));
 
+// One scratch canvas serves every downscale, so no canvas memory is held afterwards.
+let scratch = null;
+function canvas2d(w, h) {
+  let c = null, x = null;
+  if (typeof OffscreenCanvas !== 'undefined') { try { c = new OffscreenCanvas(w, h); x = c.getContext('2d', { willReadFrequently: true }); } catch { x = null; } }
+  if (!x && globalThis.document) { c = document.createElement('canvas'); c.width = w; c.height = h; x = c.getContext('2d', { willReadFrequently: true }); }
+  return x ? { c, x } : null;
+}
+// Pixels of an image at w x h, bottom row first when `flip`.
+function shrink(img, w, h, flip) {
+  scratch ||= canvas2d(w, h); if (!scratch) return null;
+  const { c, x } = scratch;
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } else x.clearRect(0, 0, w, h);
+  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+  x.drawImage(img, 0, 0, w, h);
+  const src = x.getImageData(0, 0, w, h).data, out = new Uint8Array(w * h * 4);
+  if (!flip) out.set(src);
+  else { const row = w * 4; for (let y = 0; y < h; y++) out.set(src.subarray(y * row, y * row + row), (h - 1 - y) * row); }
+  return out;
+}
+function dropScratch() { if (scratch) { scratch.c.width = scratch.c.height = 1; scratch = null; } }
+
+// Edge length a library texture is kept at.
+// Normal and surface maps (`data`) may be held smaller than colour.
+export function keptSize(width, q, software, data = false) {
+  const max = (data && q.dataSize) || q.texSize;
+  let size = width > max && (max <= 512 || q.handheld || (data && q.dataSize)) ? max : width;
+  // software rasterisers build a new shader variant for each mix of power-of-two and other sizes
+  if (software && size & (size - 1)) size = THREE.MathUtils.floorPowerOfTwo(size);
+  return size;
+}
+
+const SLOT = { c: 'map', n: 'normalMap', o: 'roughnessMap' };
+const LIB = Symbol('mxLib');
+
 export function createMaterials(R) {
   const cache = new Map(), sets = new Map(), pending = new Set();
-  // Placeholders carry the same filtering as real maps so they share driver variants.
-  const stand = (r, g, b, srgb) => {
-    const d = new Uint8Array(16); for (let i = 0; i < 16; i += 4) d.set([r, g, b, 255], i);
-    const t = new THREE.DataTexture(d, 2, 2); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  const owned = new WeakSet();
+  let epoch = 0, order = 0, gen = 0;
+  const aniso = () => Math.min(R.q.aniso, R.renderer.capabilities.getMaxAnisotropy());
+  const own = t => { owned.add(t); return t; };
+  const pixels = (r, g, b) => { const d = new Uint8Array(16); for (let i = 0; i < 16; i += 4) d.set([r, g, b, 255], i); return d; };
+  const dataTex = (d, w, h, srgb) => {
+    const t = new THREE.DataTexture(d, w, h); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (srgb) t.colorSpace = THREE.SRGBColorSpace;
     t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
-    t.anisotropy = Math.min(R.q.aniso, R.renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; return t;
+    t.anisotropy = aniso(); t.needsUpdate = true; return own(t);
   };
+  // Placeholders carry the same filtering as real maps so they share driver variants.
+  const stand = (r, g, b, srgb) => dataTex(pixels(r, g, b), 2, 2, srgb);
   const flatN = stand(128, 128, 128), white = stand(255, 255, 255, true), flatO = stand(255, 128, 0);
 
+  const pathOf = (key, m) => `assets/gfx/tex/${key}_${m}.webp`;
   async function loadTex(path, srgb) {
     const t = await R.assets.texture(path, { srgb, repeat: true, aniso: R.q.aniso });
-    t.anisotropy = Math.min(R.q.aniso, R.renderer.capabilities.getMaxAnisotropy());
-    const max = R.q.texSize, img = t.image;
-    let size = img && img.width > max && max <= 512 ? max : img?.width || 0;
-    // software rasterisers build a new shader variant for each mix of power-of-two and other sizes
-    if (R.software && size & (size - 1)) size = THREE.MathUtils.floorPowerOfTwo(size);
-    if (img && size !== img.width) {
-      const c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(size, size) : Object.assign(document.createElement('canvas'), { width: size, height: size });
-      c.getContext('2d').drawImage(img, 0, 0, size, size);
-      const s = new THREE.Texture(c);
-      Object.assign(s, { colorSpace: t.colorSpace, wrapS: t.wrapS, wrapT: t.wrapT, anisotropy: t.anisotropy, flipY: t.flipY });
-      s.needsUpdate = true; t.dispose(); return s;
+    forget(R.assets, 't', path); // the library decides how long its textures live
+    t.anisotropy = aniso();
+    const img = t.image, size = img ? keptSize(img.width, R.q, R.software, !srgb) : 0;
+    if (img && size !== img.width && !img.data) {
+      let d = null; try { d = shrink(img, size, size, t.flipY); } catch { d = null; }
+      if (d) { const s = dataTex(d, size, size, false); s.colorSpace = t.colorSpace; t.dispose(); return s; }
     }
-    return t;
+    return own(t);
   }
+
+  function fill(s) {
+    const info = s.info, lowQ = R.q.detail === 0;
+    s.ready = false; s.evicted = false; s.bytes = 0;
+    const want = [...info.maps].filter(m => !(lowQ && m !== 'c' && info.maps.includes('c')));
+    const p = Promise.all(want.map(m => loadTex(pathOf(s.key, m), m === 'c').then(t => {
+      t.repeat.set(1 / info.size, 1 / info.size); s.maps[m] = t; s.bytes += texBytes(t.image?.width, t.image?.height);
+    }).catch(e => console.warn('gfx: texture', s.key, m, e?.message || e))))
+      .then(() => { s.ready = true; s.v++; for (const u of s.users) bind(u, s); s.users.length = 0; pending.delete(p); if (!pending.size) dropScratch(); });
+    s.promise = p; pending.add(p);
+    return s;
+  }
+  // Free a set's maps. Whoever still holds one sees its flat stand-in; library materials get the
+  // real maps back the next time they are used.
+  function evict(s) {
+    for (const m in s.maps) {
+      const t = s.maps[m], st = s.stand[m];
+      if (!t || t === st) continue;
+      t.dispose();
+      t.isDataTexture = true; t.flipY = false; t.image = { data: st.image.data, width: 2, height: 2 }; t.needsUpdate = true;
+      s.maps[m] = st;
+    }
+    s.bytes = 0; s.ready = false; s.evicted = true; s.v++; s.promise = null;
+  }
+  const use = s => { s.used = epoch; s.order = ++order; s.gen = gen; if (s.evicted) fill(s); return s; };
 
   function texSet(key) {
     if (!key || !TEX[key]) return null;
     let s = sets.get(key);
-    if (s) return s;
-    const info = TEX[key], lowQ = R.q.detail === 0;
-    s = { key, info, users: [], maps: {}, ready: false };
-    s.maps.c = info.maps.includes('c') ? stand(to8(info.avg[0]), to8(info.avg[1]), to8(info.avg[2]), true) : white;
-    s.maps.n = info.maps.includes('n') ? flatN : null;
-    s.maps.o = info.maps.includes('o') ? stand(255, Math.round(info.rough * 255), Math.round(info.metal * 255)) : null;
+    if (s) return use(s);
+    const info = TEX[key];
+    s = { key, info, users: [], maps: {}, ready: false, evicted: false, v: 0, bytes: 0, used: epoch, order: ++order, gen };
+    s.stand = {
+      c: info.maps.includes('c') ? stand(to8(info.avg[0]), to8(info.avg[1]), to8(info.avg[2]), true) : white,
+      n: info.maps.includes('n') ? flatN : null,
+      o: info.maps.includes('o') ? stand(255, Math.round(info.rough * 255), Math.round(info.metal * 255)) : null,
+    };
+    s.maps = { ...s.stand };
     sets.set(key, s);
-    const want = [...info.maps].filter(m => !(lowQ && m !== 'c' && info.maps.includes('c')));
-    const p = Promise.all(want.map(m => loadTex(`assets/gfx/tex/${key}_${m}.webp`, m === 'c').then(t => { t.repeat.set(1 / info.size, 1 / info.size); s.maps[m] = t; }).catch(e => console.warn('gfx: texture', key, m, e?.message || e))))
-      .then(() => { s.ready = true; for (const u of s.users) bind(u, s); s.users.length = 0; pending.delete(p); });
-    s.promise = p; pending.add(p);
-    return s;
+    return fill(s);
   }
-  function bind(m, s) {
+  function bind(m, s, first) {
     const cfg = m.userData.mx;
-    if (cfg.c && !cfg.userMap) m.map = s.maps.c;
-    if (cfg.n) m.normalMap = s.maps.n;
-    if (cfg.o) m.roughnessMap = s.maps.o;
+    for (const k in SLOT) {
+      if (!cfg[k] || (k === 'c' && cfg.userMap)) continue;
+      const f = SLOT[k];
+      if (first || owned.has(m[f])) m[f] = s.maps[k];
+    }
+    const r = m[LIB]; if (r) r.v = s.v;
+  }
+  function track(m, s, key) { m[LIB] = { s, v: s ? s.v : 0, key, used: epoch }; }
+  function recOf(m) {
+    let r = m[LIB];
+    if (r === undefined) { // a clone made by someone else
+      const k = MATLIB[m.userData.mx.id]?.tex;
+      r = m[LIB] = { s: k && TEX[k] ? sets.get(k) || texSet(k) : null, v: -1, key: null, used: epoch };
+    }
+    return r;
   }
 
   function material(id, p = {}) {
@@ -72,9 +145,9 @@ export function createMaterials(R) {
     const rid = resolveMaterial(id) || 'concrete';
     const userMap = p.map && p.map.isTexture ? p.map : null;
     const key = rid + JSON.stringify(p, (k, v) => (v && v.isTexture ? 'tex:' + v.uuid : v && v.isColor ? v.getHex() : v));
-    if (!p.unique && cache.has(key)) return cache.get(key);
+    if (!p.unique && cache.has(key)) { const m = cache.get(key); rebind(m); return m; }
     const m = build(rid, p, userMap);
-    if (!p.unique) cache.set(key, m);
+    if (!p.unique) { cache.set(key, m); m[LIB].key = key; }
     return m;
   }
 
@@ -194,7 +267,8 @@ export function createMaterials(R) {
     cfg.uber = !lowQ && (kind === 'std' || kind === 'emissive' || kind === 'mirror' || kind === 'facade');
     if (cfg.uber) { m.map = white; m.normalMap = flatN; m.roughnessMap = flatO; if (!cfg.o) { P[10] = 0; if (P[11] < 0) P[11] = 0; } if (!cfg.n) P[3] = 0; }
     const s = texSet(d.tex);
-    if (s) { bind(m, s); if (!s.ready) s.users.push(m); }
+    track(m, s, null);
+    if (s) { bind(m, s, true); if (!s.ready) s.users.push(m); }
     return m;
   }
 
@@ -263,12 +337,55 @@ export function createMaterials(R) {
   // ---------------------------------------------------------------- metre UVs for three.js primitives
   // Stock primitives carry 0..1 UVs. They are remapped to metres in the vertex shader, per draw,
   // so the caller's geometry is never touched.
-  function rebind(m) { const c = m.userData.mx; if (c.c && m.map && m.map.isDataTexture || m.normalMap === flatN) { const s = sets.get(MATLIB[c.id]?.tex); if (s && s.ready) bind(m, s); } }
+  // Called for every draw: notes use and brings back maps that were evicted.
+  function rebind(m) {
+    const r = m[LIB] || recOf(m);
+    r.used = epoch;
+    const s = r.s; if (!s) return;
+    if (s.gen !== gen || s.used !== epoch || s.evicted) use(s);
+    if (r.v !== s.v) bind(m, s);
+  }
+  const resident = () => { const a = []; for (const s of sets.values()) if (s.ready && s.bytes) a.push(s); return a; };
+  const bytes = () => { let b = 0; for (const s of sets.values()) b += s.bytes; return b; };
+  const budget = () => (R.q.texBudget || Infinity) * 1e6;
+  // Mark everything under `root` as in use and start reloading what is missing.
+  function touch(root) {
+    eachMaterial(root, m => {
+      if (!m.userData?.mx) return;
+      rebind(m);
+      const s = m[LIB].s; if (s && !s.ready && !s.users.includes(m)) s.users.push(m);
+    });
+  }
 
   return {
-    material, defines, compile, key: keyOf, rebind, uvMode: (m, g) => { const c = m.userData.mx; return c.keepUv || c.world || !c.c ? KEEP : uvModeOf(g); }, texSet,
+    material, defines, compile, key: keyOf, rebind, touch, owns: t => owned.has(t), uvMode: (m, g) => { const c = m.userData.mx; return c.keepUv || c.world || !c.c ? KEEP : uvModeOf(g); }, texSet,
     async load(ids) { await Promise.all((ids || []).map(id => { const r = resolveMaterial(id); return r && texSet(MATLIB[r].tex)?.promise; })); },
-    settle: () => Promise.all([...pending]),
+    settle: async () => { while (pending.size) await Promise.all([...pending]); },
+    // A new set is being built.
+    next() { gen++; },
+    // Between chapters.
+    trim(keep = 1, live = []) {
+      epoch++; gen++;
+      for (const root of live) touch(root);
+      const items = resident(); for (const s of items) s.pinned = s.used === epoch;
+      const gone = pickVictims(items, { epoch, keep, budget: budget() });
+      for (const s of gone) evict(s);
+      let mats = 0;
+      for (const [k, m] of cache) if (epoch - m[LIB].used > keep) { cache.delete(k); m[LIB].key = null; m.dispose(); mats++; }
+      return { textures: gone.length, materials: mats };
+    },
+    // Inside a chapter: when over budget, let go of maps no live set uses.
+    fit(live = []) {
+      if (bytes() <= budget()) return 0;
+      for (const root of live) touch(root);
+      const items = resident();
+      for (const s of items) s.pinned = s.gen === gen;
+      const gone = pickVictims(items, { epoch, keep: Infinity, budget: budget() });
+      for (const s of gone) evict(s);
+      return gone.length;
+    },
+    stats() { return { texMB: +(bytes() / 1e6).toFixed(1), texSets: resident().length, materials: cache.size }; },
+    dispose() { for (const s of sets.values()) { evict(s); for (const k in s.stand) s.stand[k]?.dispose(); } sets.clear(); for (const m of cache.values()) m.dispose(); cache.clear(); flatN.dispose(); white.dispose(); flatO.dispose(); },
     get pending() { return pending.size; },
     // Live edits of a few parameters: R.materialParams(m, {wet, grime, lit, ...})
     params(m, p) {
@@ -284,7 +401,7 @@ export function createMaterials(R) {
     // Clone that keeps pending texture binding.
     clone(m) {
       const n = m.clone(), c = n.userData.mx;
-      if (c) { const s = sets.get(MATLIB[c.id]?.tex); if (s) { bind(n, s); if (!s.ready) s.users.push(n); } }
+      if (c) { const s = texSet(MATLIB[c.id]?.tex); track(n, s, null); if (s) { bind(n, s); if (!s.ready) s.users.push(n); } }
       return n;
     },
     info: id => { const r = resolveMaterial(id); return r ? { id: r, ...MATLIB[r], size: TEX[MATLIB[r].tex]?.size } : null; },

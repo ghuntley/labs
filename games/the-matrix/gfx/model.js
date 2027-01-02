@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { clone as cloneSkinned } from '../vendor/addons/utils/SkeletonUtils.js';
 import { resolveMaterial } from './matlib.js';
+import { evictable, forget, eachTexture } from './residency.js';
 
 const MAT_KEYS = ['tint', 'color', 'rough', 'metal', 'scale', 'wet', 'grime', 'emit', 'emit_k', 'wear', 'macro', 'glow', 'bump', 'rot', 'double', 'opacity', 'dirt', 'lit', 'glowK', 'mode', 'scroll', 'sss', 'sheen', 'puddles', 'uv', 'reflect', 'seed', 'depth', 'anti', 'keepHue', 'mul', 'wettable', 'fit'];
 const parse = v => { if (typeof v !== 'string') return v; try { return JSON.parse(v); } catch { return null; } };
@@ -26,23 +27,92 @@ export function libParams(src) {
 }
 
 export function createModelLoader(R, lib) {
-  const lmCache = new Map(), baked = new Map();
+  const lmCache = new Map(), baked = new Map(), models = new Map(), grids = new Map();
+  let epoch = 0;
+
+  // The shell preloads every glTF a chapter lists, including those of sets never reached.
+  // Watching the shared loader lets those go as well.
+  const A = R.assets, fetchGltf = A?.gltf;
+  const entry = path => { let e = models.get(path); if (!e) models.set(path, (e = { used: epoch, busy: 0, g: null, geos: [], foreign: false, mine: false, sig: '' })); return e; };
+  const adopt = (e, g) => {
+    if (e.g === g) return;
+    e.g = g; e.geos = []; e.foreign = false; e.sig = signature(g.scene);
+    g.scene.traverse(n => { if (n.geometry) e.geos.push(n.geometry); if ([].concat(n.material || []).some(m => m.userData?.mx)) e.foreign = true; });
+  };
+  const watch = path => {
+    const p = fetchGltf.call(A, path);
+    if (evictable(path) && p?.then) {
+      const e = entry(path); e.used = epoch; e.busy++;
+      p.then(g => { e.busy--; if (g?.scene) adopt(e, g); else if (!e.busy && !e.g) models.delete(path); }, () => { e.busy--; if (!e.busy && !e.g) models.delete(path); });
+    }
+    return p;
+  };
+  let watching = false;
+  if (fetchGltf && A.release && !Object.isFrozen(A)) { try { A.gltf = watch; watching = A.gltf === watch; } catch { /* read only */ } }
 
   async function lightmap(path) {
-    if (!lmCache.has(path)) lmCache.set(path, R.assets.texture(path, { srgb: true, flipY: false, aniso: 1 }).then(t => {
-      t.flipY = false; t.channel = 1; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
-    }).catch(e => { console.warn('gfx: lightmap missing', path); lmCache.delete(path); return null; }));
-    return lmCache.get(path);
+    let e = lmCache.get(path);
+    if (!e) {
+      e = { used: epoch, tex: null };
+      e.promise = R.assets.texture(path, { srgb: true, flipY: false, aniso: 1 }).then(t => {
+        t.flipY = false; t.channel = 1; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return (e.tex = t);
+      }).catch(err => { console.warn('gfx: lightmap missing', path); lmCache.delete(path); return null; });
+      lmCache.set(path, e);
+    }
+    e.used = epoch;
+    return e.promise;
   }
   function withLightmap(m, tex, k, sun) {
     const key = `${m.uuid}|${tex.uuid}|${k}|${sun}`;
-    let b = baked.get(key);
-    if (!b) {
-      b = lib.clone(m); b.lightMap = tex; b.lightMapIntensity = k * Math.PI;
+    let e = baked.get(key);
+    if (!e) {
+      const b = lib.clone(m); b.lightMap = tex; b.lightMapIntensity = k * Math.PI;
       if (sun) b.userData.sunBaked = true;
-      b.userData.mxBaked = true; baked.set(key, b);
+      b.userData.mxBaked = true; baked.set(key, (e = { m: b, tex, used: epoch }));
     }
-    return b;
+    e.used = epoch;
+    return e.m;
+  }
+  async function grid(path) {
+    grids.set(path, epoch);
+    return R.assets.buffer(path);
+  }
+
+  function freeSource(g) {
+    g.scene?.traverse(n => {
+      n.geometry?.dispose();
+      for (const m of [].concat(n.material || [])) { eachTexture(m, t => { if (!lib.owns?.(t)) t.dispose(); }); if (!m.userData?.mx) m.dispose(); }
+    });
+  }
+  // Let go of models, lightmaps and baked materials unused for more than `keep` chapters.
+  // `live` holds what is still on screen or stashed.
+  function trim(keep = 1, live = { mats: new Set(), texs: new Set(), geos: new Set() }) {
+    epoch++;
+    const out = { models: 0, lightmaps: 0, baked: 0 };
+    const stale = used => epoch - used > keep;
+    for (const [path, e] of models) {
+      if (e.busy || !e.g) continue;
+      if (!stale(e.used)) continue;
+      let held = false; for (const g of e.geos) if (live.geos.has(g)) { held = true; break; }
+      if (held) { e.used = epoch; continue; }
+      models.delete(path);
+      // A source somebody else dressed in place belongs to their cache.
+      const theirs = e.foreign || e.keep || (!e.mine && signature(e.g.scene) !== e.sig);
+      if (!theirs || e.mine) freeSource(e.g);
+      if (!theirs && evictable(path) && ![...models.keys()].some(o => o.startsWith(path))) { forget(R.assets, 'g', path); out.models++; }
+    }
+    const dropped = new Set();
+    for (const [path, e] of lmCache) {
+      if (!e.tex || !stale(e.used)) continue;
+      if (live.texs.has(e.tex)) { e.used = epoch; continue; }
+      lmCache.delete(path); dropped.add(e.tex); e.tex.dispose(); forget(R.assets, 't', path); out.lightmaps++;
+    }
+    for (const [k, e] of baked) {
+      if (live.mats.has(e.m)) { e.used = epoch; continue; }
+      if (dropped.has(e.tex) || stale(e.used)) { baked.delete(k); e.m.dispose(); out.baked++; }
+    }
+    for (const [path, used] of grids) if (stale(used)) { grids.delete(path); if (evictable(path)) forget(R.assets, 'b', path); }
+    return out;
   }
   // Move COLOR_0 into our own attribute so three.js does not tint with it.
   function adoptColors(g, decode) {
@@ -56,9 +126,22 @@ export function createModelLoader(R, lib) {
     return true;
   }
 
-  return async function loadModel(path, o = {}) {
-    o = o || {};
+  async function loadModel(path, o = {}) {
+    const e = entry(path);
+    e.used = epoch; e.busy++; e.mine = true;
+    try { return await build(path, o || {}, e); }
+    finally { e.busy--; e.used = epoch; if (!e.g && !e.busy) models.delete(path); }
+  }
+  loadModel.trim = trim; loadModel.grid = grid;
+  loadModel.dispose = () => { if (watching && A.gltf === watch) A.gltf = fetchGltf; trim(-1); models.clear(); };
+  loadModel.stats = () => ({ models: models.size, lightmaps: lmCache.size, baked: baked.size });
+  loadModel.owns = t => { for (const e of lmCache.values()) if (e.tex === t) return true; return false; };
+  return loadModel;
+
+  async function build(path, o, rec) {
     const g = await R.assets.gltf(path);
+    adopt(rec, g);
+    if (o.keep) rec.keep = true;
     let skinned = false; g.scene.traverse(n => { if (n.isSkinnedMesh) skinned = true; });
     const root = skinned ? cloneSkinned(g.scene) : g.scene.clone(true);
     const ex = { ...(g.parser?.json?.scenes?.[g.parser.json.scene || 0]?.extras || {}), ...g.scene.userData };
@@ -142,14 +225,21 @@ export function createModelLoader(R, lib) {
       if (info.lights.length || info.volumes.length || info.probes.length || info.refl) R._adopt?.(root, info, { baked: info.baked > 0, ...o });
     }
     if (ex.gi && o.gi !== false) {
-      try { R._giFile?.(await R.assets.buffer(beside(path, ex.gi)), root); } catch (e) { console.warn('gfx: probe grid missing', ex.gi); }
+      try { R._giFile?.(await grid(beside(path, ex.gi)), root); } catch (e) { console.warn('gfx: probe grid missing', ex.gi); }
     }
     if (info.baked) R._baked?.(root, info.baked / Math.max(1, info.meshes), lmSun);
 
     Object.defineProperty(root.userData, 'gltf', { value: g, enumerable: false, configurable: true, writable: true });
     Object.defineProperty(root.userData, 'mx', { value: { ...info, own, animations: g.animations, extras: ex, node: name => root.getObjectByName(name) }, enumerable: false, configurable: true, writable: true });
     return root;
-  };
+  }
+}
+
+// Changes when somebody rearranges a source scene or swaps what it holds.
+function signature(scene) {
+  let n = 0, h = scene.parent ? 1 : 0;
+  scene.traverse(o => { n++; if (o.geometry) h = (h * 31 + o.geometry.id + Object.keys(o.geometry.attributes).length) | 0; if (o.material) for (const m of [].concat(o.material)) h = (h * 31 + (m?.id || 0)) | 0; });
+  return n + ':' + h;
 }
 
 function instanceTagged(root) {

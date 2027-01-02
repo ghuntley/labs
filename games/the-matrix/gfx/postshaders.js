@@ -10,7 +10,8 @@ varying vec2 vUv;
 float lum(vec3 c){ return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 float h12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
-vec3 safe(vec3 c){ return (any(isnan(c)) || any(isinf(c))) ? vec3(0.0) : clamp(c, 0.0, 400.0); }
+// Tested on the bits: fast-math compilers may drop isnan().
+vec3 safe(vec3 c){ uvec3 e = floatBitsToUint(c) & uvec3(0x7f800000u); return any(equal(e, uvec3(0x7f800000u))) ? vec3(0.0) : clamp(c, 0.0, 400.0); }
 `;
 const DEPTH = /* glsl */`
 uniform highp sampler2D tDepth;
@@ -42,7 +43,9 @@ void main(){
   vec3 l = vpos(vUv - dx, Z(vUv - dx)), r = vpos(vUv + dx, Z(vUv + dx)), b = vpos(vUv - dy, Z(vUv - dy)), t = vpos(vUv + dy, Z(vUv + dy));
   vec3 ex = abs(l.z - P.z) < abs(r.z - P.z) ? P - l : r - P;
   vec3 ey = abs(b.z - P.z) < abs(t.z - P.z) ? P - b : t - P;
-  vec3 N = normalize(cross(ex, ey));
+  vec3 N = cross(ex, ey); float nL = dot(N, N);
+  if (nL <= 1e-30) { gl_FragColor = vec4(1.0, z, 0.0, 1.0); return; }
+  N *= inversesqrt(nL);
   vec3 V = normalize(-P);
   float R = aoP.x * (1.0 + z * 0.04);
   vec2 ruv = R / (cam.zw * z) * 0.5;
@@ -201,7 +204,7 @@ void main(){
   }
   acc *= tint;
   acc /= 1.0 + lum(acc) * v3.x;
-  gl_FragColor = vec4(min(acc, vec3(60.0)), (1.0 - T) * v3.y);
+  gl_FragColor = vec4(clamp(acc, vec3(0.0), vec3(60.0)), (1.0 - T) * v3.y);
 }`;
 
 export const VOLBLUR = HEAD + DEPTH + /* glsl */`
@@ -438,7 +441,7 @@ uniform vec4 L2; // sharpen, time, frame, aspect
 uniform vec4 F0; // fade, flash, desat, blur
 uniform vec4 F1; // damage, damage pulse, whiteout, whiteout bloom
 uniform vec4 F2; // slowmo, warp, glitch, glitch move
-uniform vec4 F3; // glitch shake, glitch tick, letterbox, code overlay
+uniform vec4 F3; // glitch shake, glitch tick, letterbox, unused
 uniform vec4 F4; // extra vignette, extra aberration, levels, has bloom
 uniform vec3 fadeC, halC, flashC, slowC;
 
@@ -455,7 +458,7 @@ void main(){
   // lens distortion (barrel), scaled to keep corners filled
   float dist = L1.w + F2.y * 0.06;
   if (dist != 0.0) {
-    vec2 q = cc * vec2(aspect, 1.0) / aspect;
+    vec2 q = cc * vec2(aspect, 1.0) / max(aspect, 1.0);
     float r2 = dot(q, q);
     uv = 0.5 + cc * (1.0 + dist * r2 * 2.0) / (1.0 + max(dist, 0.0) * 0.65);
   }
@@ -468,7 +471,7 @@ void main(){
     float hr = h12(vec2(row, tick));
     float on = step(1.0 - gm * 0.6, hr);
     uv.x += (h12(vec2(row, tick + 7.0)) - 0.5) * 0.18 * gm * on;
-    vec2 blk = floor(uv * vec2(16.0, 9.0) * (1.0 + floor(h12(vec2(tick, 3.0)) * 3.0)));
+    vec2 blk = floor(uv * (aspect < 1.0 ? vec2(9.0, floor(9.0 / aspect + 0.5)) : vec2(16.0, 9.0)) * (1.0 + floor(h12(vec2(tick, 3.0)) * 3.0)));
     gblock = step(1.0 - max(gl, gm) * 0.18, h12(blk + tick * 1.7));
     uv += (vec2(h12(blk + 3.0), h12(blk + 9.0)) - 0.5) * 0.06 * gblock * gm;
     uv += (vec2(h12(vec2(tick, 5.0)), h12(vec2(tick, 6.0))) - 0.5) * 0.012 * F3.x;
@@ -603,7 +606,7 @@ void main(){
   float row = floor(uv.y * 24.0);
   float hr = h12(vec2(row, F3.y));
   uv.x += (h12(vec2(row, F3.y + 7.0)) - 0.5) * 0.15 * F2.w * step(1.0 - F2.w * 0.6, hr);
-  gblock = step(1.0 - F2.z * 0.18, h12(floor(uv * vec2(16.0, 9.0)) + F3.y * 1.7));
+  gblock = step(1.0 - F2.z * 0.18, h12(floor(uv * (L2.w < 1.0 ? vec2(9.0, floor(9.0 / L2.w + 0.5)) : vec2(16.0, 9.0))) + F3.y * 1.7));
   #endif
   vec3 c = texture2D(tColor, uv).rgb;
   #if (FXMASK & 2) != 0
@@ -631,6 +634,9 @@ void main(){
   o = mix(o, vec3(0.1, 1.0, 0.45) * (lum(o) * 1.4 + 0.08), gblock * F2.z * 0.8);
   #endif
   o = mix(o, vec3(1.0), smoothstep(0.35, 1.0, F1.z));
+  #if (FXMASK & 128) != 0
+  o += (ign(gl_FragCoord.xy) - 0.5) / 255.0;
+  #endif
   o = mix(o, fadeC, F0.x);
   #if (FXMASK & 64) != 0
   if (abs(vUv.y - 0.5) > 0.5 - F3.z * 0.105) o = vec3(0.0);
