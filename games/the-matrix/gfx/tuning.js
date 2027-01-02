@@ -174,13 +174,14 @@ export const TUNE = {
   // Shot lighting (shotlight.js).
   shotAuto: true,              // light staged shots nobody described
   shotKey: 0.95,               // exposed irradiance / pi of a key of level 1 in a look keyed at 0.1
-  shotFollow: 0.5,             // how closely that follows the look's key
+  shotFollow: 0.4,             // how closely that follows the look's key
   shotRound: 0.45,             // extra key when it sits behind the subject
   shotRim: 0.55,                // strength of a rim of level 1, relative to the key
   shotRimPower: 3.6,
   shotExpose: 0.85,            // how far the rig compensates for live exposure
   shotKeepMax: 0.3,            // most of the set's lamp light left on a subject, relative to the key
   shotEven: 0.4,               // share of the gap between dark and fair skin made up with light
+  shotEvenOwn: 0.2,            // the same where the skin shader already does most of it
   shotSoftM: 0.005,            // penumbra of the face shadow in metres
   shotFadeSec: 0.25, shotSettleSec: 0.4,
   shotUnshape: 0.75,           // share of the characters' own baked shaping given up under a shadowed key

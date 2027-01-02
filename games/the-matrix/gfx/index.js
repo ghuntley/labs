@@ -1125,13 +1125,13 @@ export async function createRenderer(canvas, o = {}) {
     // Standing light for staged shots; null hands back to the set's default. See README "Shot lighting".
     shotLight: desc => shot.set(desc),
     shotInfo: shot.info, skinLight: shot.skin,
-    // Standing grade trim over the look; null clears it.
     // Effects may hold auto exposure (0..1) and bias it in stops: R.fxExposure = {hold, bias}.
     fxExposure: { hold: 0, bias: 0 },
     holdExposure(k = 1) { R.fxExposure = { ...(R.fxExposure || {}), hold: clamp(+k || 0, 0, 1) }; return R.fxExposure; },
     // fn({stage, color, depth, target, exposure, code, time, rdt, camera, width, height, renderer}) after the code pass.
     // Return true when `target` was drawn into.
     onPost(fn) { post.hooks.push(fn); return () => { const i = post.hooks.indexOf(fn); if (i >= 0) post.hooks.splice(i, 1); }; },
+    // Standing grade trim over the look; null clears it.
     gradeTrim(t) { trimStand = t ?? null; trimG = undefined; return trimNow; },
     addReflector: (mesh, p) => refl.add(mesh, p || {}),
     addVolume: d => vols.add(d),

@@ -185,7 +185,10 @@ export function createPost(R, globals) {
       };
       const postHooks = stage => {
         for (const fn of P.hooks) {
-          if (!alt) { alt = pa = T.a = rt(P.w, P.h); pb = T.b = rt(P.w, P.h); }
+          if (!T.b) {
+            const mk = () => { const t = rt(P.w, P.h); if (!hdr) t.texture.colorSpace = THREE.SRGBColorSpace; return t; };
+            pa = T.a ||= mk(); pb = T.b = mk(); alt = src === pa ? pb : pa;
+          }
           let done = false;
           try { done = fn({ stage, color: src.texture, depth: tDepth.value, target: alt, exposure: f.liveExposure || f.exposure * f.estExposure, exposureTex: expTex, code: f.code || 0, time: f.time, rdt: f.rdt, camera, width: P.w, height: P.h, renderer: r3 }); }
           catch (e) { console.warn('gfx: post hook', e); }

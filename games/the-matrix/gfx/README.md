@@ -375,7 +375,7 @@ On desktop `medium`, `high` and `ultra` the scene is drawn with a sub-pixel jitt
 - `R.grab(canvas, redraw)` gathers several frames of a still moment. `R.grabFrames` sets how many.
 - `?gfx=notaa` falls back to multisampling and FXAA. `?gfx=upscale=0.67` forces a lower internal resolution.
 
-**Effects.** Transparent effects are found by comparing the picture before and after they are drawn, and shed their history so they do not smear. By default this covers unlit and custom transparent materials. `userData.reactive = true | false` on an object or material decides it yourself.
+**Effects.** Transparent effects are found by comparing the picture before and after they are drawn, and shed their history so they do not smear. By default this covers unlit and custom transparent materials and anything marked `userData.fx = true`. `userData.reactive = true | false` on an object or material decides it yourself.
 
 **Coverage.** For hair, foliage and other cut-outs:
 - `material.userData.dither = true` (or a width such as 0.6) spreads an `alphaTest` edge over frames. It is on by default for character materials. `alphaHash` also varies per frame.

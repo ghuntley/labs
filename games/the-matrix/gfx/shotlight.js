@@ -57,13 +57,13 @@ export const SHOT_LOOKS = {
   interrogation: { angle: 55, elevation: 58, fill: 0.16, keep: 0.35, soft: 0.7, rim: 0.6 },
   lobby: { angle: 70, elevation: 32, fill: 0.16, keep: 0.3 },
   subway: { angle: 78, elevation: 34, fill: 0.11 },
-  'real-world': { angle: 80, fill: 0.11, rim: 1.2 },
+  'real-world': { angle: 80, key: 1.1, fill: 0.12, rim: 1.2 },
   pod: { angle: 90, fill: 0.12, keep: 0.35, rim: 1.3, tint: 0.8 },
   wasteland: { strength: 0.85, fill: 0.16, keep: 0.4 },
   construct: { strength: 0.4, angle: 55, fill: 0.35, keep: 0.7, rim: 0.3, soft: 2 },
-  dojo: { angle: 75, fill: 0.18, keep: 0.35, soft: 1.5 },
+  dojo: { angle: 82, key: 0.8, fill: 0.13, keep: 0.3, soft: 1.2 },
   'warm-interior': { angle: 78, elevation: 14, key: 0.85, fill: 0.1, keep: 0.2, tint: 0.75 },
-  oracle: { angle: 70, fill: 0.18, keep: 0.35, soft: 1.5 },
+  oracle: { angle: 75, key: 0.9, fill: 0.15, keep: 0.35, soft: 1.3 },
   alarm: { fill: 0.14, keep: 0.45, tint: 1 },
   code: { off: true },
 };
@@ -485,7 +485,9 @@ export function createShotLight(R, globals, { lights, shadows, gi }) {
 
   function toneOf(fig) {
     const t = fig?.tone; if (!t) return 1;
-    return clamp(Math.pow(0.32 / Math.max(0.05, 0.2126 * t.r + 0.7152 * t.g + 0.0722 * t.b), TUNE.shotEven), 0.9, 1.9);
+    // skin that evens itself out needs little more from the rig
+    const k = fig.lightU?.uTone ? TUNE.shotEvenOwn : TUNE.shotEven;
+    return clamp(Math.pow(0.32 / Math.max(0.05, 0.2126 * t.r + 0.7152 * t.g + 0.0722 * t.b), k), 0.9, 1.9);
   }
 
   const rigItem = (at, dir, dist, col, k, o) => {
