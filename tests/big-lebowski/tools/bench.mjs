@@ -46,8 +46,16 @@ if (check) {
 }
 
 const out = path.resolve(args[0] || '/tmp/bench'); fs.mkdirSync(out, { recursive: true });
-const file = path.join(out, 'shots.json');
-fs.writeFileSync(file, JSON.stringify(shots.map(({ by, tags, ref, ...s }) => ({ ...s, mute: true, cost: true })), null, 1));
-fs.writeFileSync(path.join(out, 'refs.json'), JSON.stringify(Object.fromEntries(shots.map(s => [s.name, s.ref]))));
-const r = spawnSync(process.execPath, [path.join(root, 'tests/big-lebowski/tools/shot.mjs'), file, out, '--q', q, '--size', size], { stdio: 'inherit' });
+// Rendered aside and merged in, so that several runs can fill one folder.
+const tmp = fs.mkdtempSync('/tmp/bench-'), file = path.join(tmp, 'list.json');
+fs.writeFileSync(file, JSON.stringify(shots.map(({ by, tags, ref, ...s }) => ({ ...s, mute: true, cost: true }))));
+const r = spawnSync(process.execPath, [path.join(root, 'tests/big-lebowski/tools/shot.mjs'), file, tmp, '--q', q, '--size', size], { stdio: 'inherit' });
+const read = (f, d) => { try { return JSON.parse(fs.readFileSync(path.join(out, f), 'utf8')); } catch { return d; } };
+for (const s of shots) if (fs.existsSync(path.join(tmp, s.name + '.jpg'))) fs.copyFileSync(path.join(tmp, s.name + '.jpg'), path.join(out, s.name + '.jpg'));
+let stats = {}; try { stats = JSON.parse(fs.readFileSync(path.join(tmp, 'stats.json'), 'utf8')); } catch { /* nothing rendered */ }
+const all = new Map(read('shots.json', []).map(s => [s.name, s])); for (const s of shots) all.set(s.name, s);
+fs.writeFileSync(path.join(out, 'shots.json'), JSON.stringify([...all.values()], null, 1));
+fs.writeFileSync(path.join(out, 'refs.json'), JSON.stringify({ ...read('refs.json', {}), ...Object.fromEntries(shots.map(s => [s.name, s.ref])) }));
+fs.writeFileSync(path.join(out, 'stats.json'), JSON.stringify({ ...read('stats.json', {}), ...stats }, null, 1));
+fs.rmSync(tmp, { recursive: true, force: true });
 process.exit(r.status ?? 1);
