@@ -10,11 +10,12 @@ export const FX_TUNE = {
   cullPerM: 12,               // ... plus this many times their size
 
   // light
-  glowRef: 0.16, glowAdapt: 0.6, glowMin: 0.45, glowMax: 1.3,
+  glowRef: 0.16, glowGain: 0.62, glowAdapt: 0.45, glowMin: 0.6, glowMax: 1.2,
+  glowCover: 0.3,             // share of the background that light hides in daylight
   litFloor: 0.55,             // lit particles never sink fully into the dark
   flashGapSec: 0.34,          // at most three bright flashes a second
   flashCalm: 0.25,            // what remains of a flash with the setting at zero
-  maxCover: 0.9,              // largest share of the view height one soft sprite may fill
+  maxCover: 0.8,              // largest share of the half view height one glow may fill
 
   // combat
   hitSec: 0.22, hitHeavySec: 0.38, slashSec: 0.2, pickupSec: 0.45, landSec: 0.6,

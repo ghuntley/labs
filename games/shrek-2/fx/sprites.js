@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { material } from './glsl.js';
 import { GRID, CELL } from './cells.js';
+import { FX_TUNE } from './tuning.js';
 
 // How a quad is turned.
 export const FACE = 0, STRETCH = 1, FLAT = 2, UPRIGHT = 3, TUMBLE = 4, AXIS = 5;
@@ -26,6 +27,8 @@ void main(){
   // keep tiny sparks at least a pixel or so wide
   float px = dist * uCam.w * .0035, fadeK = 1.;
   if (size < px && mode < 1.5) { fadeK = max(size / px, .25); size = px; }
+  // no single glow swallows the view
+  if (style < .5 && mode < .5) size = min(size, dist * uCam.w * ${FX_TUNE.maxCover.toFixed(2)});
   if (mode < .5) {
     w = c + (right * r.x * aspect + upv * r.y) * size;
   } else if (mode < 1.5 || mode > 4.5) {
@@ -64,7 +67,9 @@ void main(){
 
   vec3 col = iCol.rgb;
   float lit = iC.x;
-  if (lit > 0.) col = mix(col * uGain.x, col * fxLight(c), lit); else col *= uGain.x;
+  // solid shapes keep more of their brightness than light does
+  float gk = style > 2.5 ? uGain.x * ${(0.85 / FX_TUNE.glowGain).toFixed(3)} : uGain.x;
+  if (lit > 0.) col = mix(col * gk, col * fxLight(c), lit); else col *= gk;
   vCol = vec4(col * shade, iCol.a * fadeK);
   // near the lens, large soft things thin out
   if (style > .5 && style < 2.5) vCol.a *= smoothstep(size * .25, size * 1.3 + .2, dist);
@@ -85,27 +90,30 @@ void main(){
   vec3 c = vCol.rgb; float a = t.r;
   if (style < .5) {
     // light with a hot core
-    c = c + (c * .4 + uGain.x * .6) * t.b * k;
+    float top = max(max(c.r, c.g), c.b);
+    c = mix(c, vec3(top) * 1.15, clamp(t.b * k * .7, 0., 1.)) * (1. + t.b * k * .6);
   } else if (style < 1.5) {
     // smoke thins from its edges as it ages
-    float e = k * life;
-    a = smoothstep(e, e + .45, t.r) * (.55 + .45 * t.r);
-    float side = dot(vQ, vL) * .35;
-    c *= .6 + .7 * t.g + side * .6;
+    float e = k * life * .8;
+    a = smoothstep(e, e + .5, t.r + .08) * (.7 + .3 * t.r);
+    float side = dot(vQ, vL) * .3;
+    c *= .55 + .85 * t.g + side * .6;
   } else if (style < 2.5) {
-    float e = .1 + k * life;
-    a = smoothstep(e, e + .3, t.r);
-    float heat = clamp(t.g * (1.15 - life * .9) + (t.r - .5) * .5, 0., 1.);
-    vec3 hot = mix(c, vec3(max(max(c.r, c.g), c.b)), .65) * 1.8;
-    c = mix(c * vec3(.8, .45, .6) * .7, c, smoothstep(.05, .45, heat));
-    c = mix(c, hot, smoothstep(.5, .95, heat));
+    float e = .12 + k * life;
+    a = smoothstep(e, e + .35, t.r);
+    float heat = clamp((t.g * .75 + t.b * .35 - .15) * (1.1 - life * .9), 0., 1.);
+    float top = max(max(c.r, c.g), c.b); vec3 hue = c / max(top, 1e-3);
+    // deep at the fringe, through the flame colour, to a pale core
+    vec3 deep = hue * hue * hue * top * .6, mid = hue * hue * top * 1.1, hot = mix(hue, vec3(1.), .45) * top * 1.7;
+    c = mix(deep, mid, smoothstep(.15, .6, heat));
+    c = mix(c, hot, smoothstep(.65, 1., heat));
   } else if (style < 3.5) {
     c = c * (.35 + 1.25 * t.g) + (c * .5 + .5 * uGain.x) * t.b * k;
   } else if (style < 4.5) {
     vec3 ir = fxRainbow(t.g * 1.2 + vK.z + life * .3);
-    c = mix(c, ir * max(max(c.r, c.g), c.b) * 1.3, .7) * (.4 + t.r * 1.6);
-    a = clamp(t.r * 1.3 + t.b, 0., 1.);
-    c += vec3(1., .97, 1.) * t.b * 2.5 * uGain.x;
+    c = mix(c, (ir * .8 + .2) * max(max(c.r, c.g), c.b) * 1.6, .75) * (.8 + t.r * 1.2);
+    a = clamp(t.r * 1.1 + t.b, 0., 1.);
+    c += vec3(1., .97, 1.) * t.b * 3. * uGain.x;
   } else {
     // marks on the ground
     c = c * (.5 + t.g) + c * t.b * k;

@@ -111,6 +111,7 @@ export function gather(obj) {
   for (const n of meshes) {
     const g = n.geometry, mat = [].concat(n.material)[0]; if (!mat) continue;
     const glow = mat.isShaderMaterial ? 1 : 0;
+    if (mat.userData?.gfx === 'decal' || n.userData?.gfx === 'decal') continue;
     if (glow && mat.transparent) continue;
     if (mat.transparent && mat.opacity < 0.5) continue;
     const A = g.attributes.position, N = g.attributes.normal, Cc = mat.vertexColors ? g.attributes.color : null, UV = g.attributes.uv, I = g.index;
@@ -166,12 +167,44 @@ function subdivide(G, maxEdge) {
   return { ...out, lo: G.lo, hi: G.hi, n: out.srf.length / 3 };
 }
 
+// Finds the separate shells of a model by welding shared corners.
+function shells(G, tol) {
+  const n = G.n, P = G.pos, par = new Int32Array(n), seen = new Map();
+  const find = i => { while (par[i] !== i) { par[i] = par[par[i]]; i = par[i]; } return i; };
+  for (let t = 0; t < n; t++) {
+    par[t] = t;
+    for (let k = 0; k < 9; k += 3) {
+      const o = t * 9 + k, key = Math.round(P[o] / tol) + ',' + Math.round(P[o + 1] / tol) + ',' + Math.round(P[o + 2] / tol), s = seen.get(key);
+      if (s === undefined) seen.set(key, t); else { const a = find(s), b = find(t); if (a !== b) par[b] = a; }
+    }
+  }
+  const id = new Int32Array(n), box = new Map();
+  for (let t = 0; t < n; t++) {
+    const s = id[t] = find(t); let b = box.get(s); if (!b) box.set(s, b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]);
+    for (let k = 0; k < 9; k++) { const v = P[t * 9 + k], a = k % 3; if (v < b[a]) b[a] = v; if (v > b[a + 3]) b[a + 3] = v; }
+  }
+  return { id, box };
+}
+
 // Breaks gathered triangles into about `count` pieces around scattered seeds.
+// Small separate parts (wheels, planks, posts) stay whole; large shells are cut.
 export function fracture(G, count, seed = 7) {
   const size = [0, 1, 2].map(i => G.hi[i] - G.lo[i]), big = Math.max(...size, 0.01), r = chance(seed);
-  G = subdivide(G, big / Math.cbrt(count) * 0.6);
-  const n = G.n, cen = new Float32Array(n * 3), P = G.pos;
-  for (let t = 0; t < n; t++) for (let a = 0; a < 3; a++) cen[t * 3 + a] = (P[t * 9 + a] + P[t * 9 + 3 + a] + P[t * 9 + 6 + a]) / 3;
+  const cell = big / Math.cbrt(count) * 0.75, { id, box } = shells(G, big / 2000);
+  const whole = { pos: [], nor: [], col: [], srf: [], key: [] }, cutG = { pos: [], nor: [], col: [], srf: [], n: 0 };
+  const mid = new Map();
+  for (const [s, b] of box) if (Math.max(b[3] - b[0], b[4] - b[1], b[5] - b[2]) < cell * 1.3) mid.set(s, [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2]);
+  for (let t = 0; t < G.n; t++) {
+    const c = mid.get(id[t]), D = c ? whole : cutG;
+    for (let k = 0; k < 9; k++) { D.pos.push(G.pos[t * 9 + k]); D.nor.push(G.nor[t * 9 + k]); D.col.push(G.col[t * 9 + k]); }
+    D.srf.push(G.srf[t * 3], G.srf[t * 3 + 1], G.srf[t * 3 + 2]);
+    if (c) whole.key.push(c[0], c[1], c[2]); else cutG.n++;
+  }
+  const S = subdivide(cutG, cell * 0.7), nw = whole.key.length / 3, n = nw + S.n;
+  const cen = new Float32Array(n * 3); cen.set(whole.key);
+  for (let t = 0; t < S.n; t++) for (let a = 0; a < 3; a++) cen[(nw + t) * 3 + a] = (S.pos[t * 9 + a] + S.pos[t * 9 + 3 + a] + S.pos[t * 9 + 6 + a]) / 3;
+  G = { pos: whole.pos.concat(S.pos), nor: whole.nor.concat(S.nor), col: whole.col.concat(S.col), srf: whole.srf.concat(S.srf), lo: G.lo, hi: G.hi, n };
+  const P = G.pos;
   // farthest-point seeds
   const seeds = [], dmin = new Float32Array(n).fill(1e18);
   let pick = Math.floor(r() * n);
@@ -179,12 +212,13 @@ export function fracture(G, count, seed = 7) {
     const c = [cen[pick * 3], cen[pick * 3 + 1], cen[pick * 3 + 2]]; seeds.push(c);
     let best = -1;
     for (let t = 0; t < n; t++) { const d = (cen[t * 3] - c[0]) ** 2 + (cen[t * 3 + 1] - c[1]) ** 2 + (cen[t * 3 + 2] - c[2]) ** 2; if (d < dmin[t]) dmin[t] = d; const w = dmin[t] * (0.7 + 0.6 * ((t * 0.618) % 1)); if (w > best) { best = w; pick = t; } }
+    if (best <= 0) break;
   }
-  const owner = new Uint16Array(n), groups = seeds.map(() => ({ tris: [], lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9], c: [0, 0, 0] }));
+  const groups = seeds.map(() => ({ tris: [], lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9], c: [0, 0, 0] }));
   for (let t = 0; t < n; t++) {
     let bi = 0, bd = 1e18;
     for (let s = 0; s < seeds.length; s++) { const c = seeds[s], d = (cen[t * 3] - c[0]) ** 2 + (cen[t * 3 + 1] - c[1]) ** 2 + (cen[t * 3 + 2] - c[2]) ** 2; if (d < bd) { bd = d; bi = s; } }
-    owner[t] = bi; const g = groups[bi]; g.tris.push(t);
+    const g = groups[bi]; g.tris.push(t);
     for (let k = 0; k < 9; k++) { const v = P[t * 9 + k], a = k % 3; if (v < g.lo[a]) g.lo[a] = v; if (v > g.hi[a]) g.hi[a] = v; g.c[a] += G.col[t * 9 + k]; }
   }
   const pieces = []; let nv = 0;
@@ -205,7 +239,7 @@ export function fracture(G, count, seed = 7) {
 }
 
 const MAXP = 32;
-const MOVE_PARS = `attribute vec4 fxS; uniform vec4 fxT[${MAXP}]; uniform vec4 fxQ[${MAXP}]; varying vec3 vFxS;
+const MOVE_PARS = `attribute vec4 fxS; uniform vec4 fxT[${MAXP}]; uniform vec4 fxQ[${MAXP}]; varying vec3 vFxS; varying vec3 vFxP;
 vec3 fxRot(vec4 q, vec3 v){ return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }`;
 const MOVE_POS = `{ int i = int(fxS.w + .5); transformed = fxRot(fxQ[i], transformed) * fxT[i].w + fxT[i].xyz; }`;
 
@@ -222,7 +256,7 @@ export class Wrecks {
     if (!f) {
       const G = gather(obj); if (!G.n) return null;
       const big = Math.max(G.hi[0] - G.lo[0], G.hi[1] - G.lo[1], G.hi[2] - G.lo[2]);
-      f = fracture(G, clamp(Math.round(this.tier.perProp * clamp(0.5 + big / 5, 0.6, 1.6)), 4, MAXP));
+      f = fracture(G, clamp(Math.round(this.tier.perProp * clamp(0.5 + big / 6, 0.6, 1.4)), 4, MAXP));
       const g = f.geo = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(f.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(f.nor, 3));
       g.setAttribute('color', new THREE.BufferAttribute(f.col, 3)); g.setAttribute('fxS', new THREE.BufferAttribute(f.srf, 4));
@@ -237,13 +271,13 @@ export class Wrecks {
       Object.assign(sh.uniforms, U);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + MOVE_PARS)
         .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = fxRot(fxQ[int(fxS.w + .5)], objectNormal);')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + MOVE_POS + '\nvFxS = fxS.xyz;');
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFxP = transformed;\n' + MOVE_POS + '\nvFxS = fxS.xyz;');
     };
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.7 });
     m.onBeforeCompile = hook; m.customProgramCacheKey = () => 'fxwreck';
     if (this.R.extend) this.R.extend(m, {
-      fpars: 'varying vec3 vFxS;',
-      color: '{ vec3 q = vS2W * 1.7; float n = texture2D(s2Noise, q.xy + q.z * .7).g; diffuseColor.rgb *= .8 + .4 * n; if (!gl_FrontFacing) diffuseColor.rgb *= .6; }',
+      fpars: 'varying vec3 vFxS; varying vec3 vFxP;',
+      color: '{ vec3 q = vFxP * .9; float n = texture2D(s2Noise, q.xy + q.z * .7).g, m = texture2D(s2Noise, q.zy * 3.1 + q.x).r; diffuseColor.rgb *= .78 + .3 * n + .16 * m; if (!gl_FrontFacing) diffuseColor.rgb *= .65; }',
       rough: 'roughnessFactor = vFxS.x;', metal: 'metalnessFactor = vFxS.y;', emit: 'totalEmissiveRadiance += diffuseColor.rgb * vFxS.z;',
     });
     else m.onBeforeCompile = sh => { hook(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFxS;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vFxS.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vFxS.y;'); };
@@ -266,14 +300,23 @@ export class Wrecks {
     const mid = new THREE.Vector3((f.lo[0] + f.hi[0]) / 2, (f.lo[1] + f.hi[1]) / 2, (f.lo[2] + f.hi[2]) / 2).applyMatrix4(obj.matrixWorld);
     const force = clamp(o.force ?? 6, 2, 20), dir = o.dir || [0, 0, 0], heavy = force > 10;
     const from = o.point ? new THREE.Vector3(...o.point) : mid.clone().addScaledVector(new THREE.Vector3(dir[0], 0, dir[2]), -big * 0.4).setY(wp.y + big * 0.1);
+    const fl = Math.hypot(dir[0], dir[2]), fx = fl > 0.01 ? dir[0] / fl : 0, fz = fl > 0.01 ? dir[2] / fl : 0;
     const bodies = f.pieces.map(g => {
-      const c = new THREE.Vector3(...g.center).applyMatrix4(obj.matrixWorld), out = c.clone().sub(from); out.y = Math.max(out.y, 0.2); out.normalize();
-      const mass = clamp(Math.max(...g.half) * sc / (big * 0.3), 0.4, 1.5), sp = (2.5 + force * 0.55) * (0.6 + Math.sqrt(big) * 0.35) / mass * r.range(0.6, 1.3);
-      // a giant's stomp throws things high and wide
-      const v = [out.x * sp + dir[0] * force * 0.45, (heavy ? r.range(5, 13) : r.range(2, 5)) / Math.sqrt(mass) + Math.max(dir[1], 0) * 4, out.z * sp + dir[2] * force * 0.45];
-      const w = (heavy ? 9 : 6) / mass;
+      const c = new THREE.Vector3(...g.center).applyMatrix4(obj.matrixWorld), out = c.clone().sub(heavy ? mid : from); out.y = Math.max(out.y, 0.2); out.normalize();
+      const mass = clamp(Math.max(...g.half) * sc / (big * 0.25), 0.5, 1.5), lift = clamp((c.y - wp.y) / big);
+      let v, w;
+      if (heavy) {
+        // a giant's stomp bursts things outward to the sides and high into the air
+        let side = out.x * -fz + out.z * fx; if (Math.abs(side) < 0.15) side = r() < 0.5 ? -0.6 : 0.6;
+        const k = (0.7 + Math.sqrt(big) * 0.25) / Math.sqrt(mass), lat = (4 + r() * 6) * k * Math.sign(side) * (0.5 + Math.abs(side)), fw = r.range(-1, 6) * k;
+        v = fl > 0.01 ? [-fz * lat + fx * fw, 0, fx * lat + fz * fw] : [out.x * 7 * k, 0, out.z * 7 * k];
+        v[1] = (r.range(5, 11) + lift * 4) * k; w = 7 / mass;
+      } else {
+        const sp = (2 + force * 0.5) * (0.7 + Math.sqrt(big) * 0.3) / mass * r.range(0.6, 1.3);
+        v = [out.x * sp + dir[0] * force * 0.4, r.range(2, 5) / Math.sqrt(mass) + Math.max(dir[1], 0) * 4, out.z * sp + dir[2] * force * 0.4]; w = 6 / mass;
+      }
       const b = body([c.x, c.y, c.z], g.half.map(h => h * sc), v, [r.sym(w), r.sym(w), r.sym(w)]);
-      setQuat(b, wq.x, wq.y, wq.z, wq.w); b.sc = sc; b.life = T.restSec * r.range(0.8, 1.2); b.c = g.c; b.g = heavy ? 1.3 : 1;
+      setQuat(b, wq.x, wq.y, wq.z, wq.w); b.sc = sc; b.life = T.restSec * r.range(0.8, 1.2); b.c = g.c; b.g = heavy ? 1.2 : 1;
       return b;
     });
     const W = { obj, mesh, U, bodies, f, mid: [mid.x, mid.y, mid.z], size: big, base: wp.y };

@@ -41,7 +41,6 @@ export class Engine {
     this.ribbons = new Ribbons(R, this.U, this.tier, Math.round(T.maxRibbonVerts * Math.max(0.4, this.tier.ribbons)));
     this.chunks = new Chunks(R, this.tier, this.solid); this.wrecks = new Wrecks(R, this.tier, this.solid);
     this.attach(this.sprites.mesh); this.attach(this.ribbons.mesh);
-    this.U.uGain.value.w = layered ? 0 : 1;
   }
   attach(mesh) { this.root.add(mesh); if (this.tier.layer) this.R.fx.layer(mesh); }
   detach(mesh) { this.R.fx?.unlayer?.(mesh); mesh.removeFromParent(); }
@@ -84,6 +83,15 @@ export class Engine {
     return best;
   }
 
+  // Points sampled over a named part of a prop's model, highest first.
+  partPoints(t, name, n = 200) {
+    const root = t && this.view?.propObj?.(t.id), part = root?.userData?.sub?.[name] || root?.getObjectByName?.(name);
+    if (!part) return null;
+    part.updateWorldMatrix(true, true); const out = [], v = new THREE.Vector3();
+    part.traverse(m => { const A = m.isMesh && m.geometry?.attributes.position; if (!A) return; const k = Math.max(1, Math.floor(A.count / n)); for (let i = 0; i < A.count; i += k) out.push(v.fromBufferAttribute(A, i).applyMatrix4(m.matrixWorld).toArray()); });
+    return out.length ? out.sort((a, b) => b[1] - a[1]) : null;
+  }
+
   // ------------------------------------------------------------ light
   // Share of a flash allowed right now.
   flashK(size = 1) {
@@ -104,7 +112,7 @@ export class Engine {
     const t = L?.target || 0.46;
     const lvl = T.glowRef * (t / 0.465) ** 1.45;
     this.gain = clamp((lvl / T.glowRef) ** T.glowAdapt, T.glowMin, T.glowMax);
-    U.uGain.value.x = this.gain; U.uGain.value.y = T.litFloor * (0.25 + lvl * 2.2); U.uGain.value.z = this.calm;
+    U.uGain.value.set(this.gain * T.glowGain, T.litFloor * (0.25 + lvl * 2.2), this.calm, T.glowCover * clamp((lvl - 0.06) / 0.1, 0.2, 1));
     const w = U.s2Wind.value; this.wind = [w.x * w.z, w.y * w.z]; this.sprites.wind = this.wind;
   }
 
@@ -217,7 +225,7 @@ export class Engine {
 
   update(dt = 0, rdt = dt, cam = this.R.camera) {
     if (this.R.q !== this.qref) this.rebuild();
-    const V = globalThis.__S2__?.V; if (V && V.R === this.R) { this.g = V.g || this.g; this.figs = V.figs || this.figs; }
+    const V = globalThis.__S2__?.V; if (V && V.R === this.R) { this.view = V; this.g = V.g || this.g; this.figs = V.figs || this.figs; }
     this.look(cam); this.adapt();
     dt = clamp(num(dt, 0), 0, T.maxCatchUpSec); rdt = clamp(num(rdt, dt), 0, T.maxCatchUpSec);
     // through hit stop, impacts keep flowing
