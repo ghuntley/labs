@@ -23,13 +23,13 @@ export const G = {
   hgSkyK: U(v4(0, 0, 0, 0)),         // x: indoor, y: wetness, z: global wear, w: ground height
   hgRim: U(v4(0, 0, 0, 3)),          // rim colour, exponent
   hgRimDir: U(v3(0, 0.5, -1)),       // view space
-  hgRim2: U(v3()),                   // opposite, dimmer rim
-  hgCharFill: U(v3()),               // soft frontal fill on characters
+  hgRim2: U(v3(0, 1, 0)),            // view-space direction of the lift on characters
+  hgCharFill: U(v3()),               // soft lift on characters outside lit shots
   hgCount: U(0),
   hgLP: U(arr4(MAX_LIGHTS)),         // view position, range
   hgLC: U(arr4(MAX_LIGHTS)),         // colour, cos outer (-2 for point)
   hgLD: U(arr4(MAX_LIGHTS)),         // view direction the light travels, cos inner
-  hgLX: U(arr4(MAX_LIGHTS)),         // per lamp, for extensions: x is the lamp's `tag`
+  hgLX: U(arr4(MAX_LIGHTS)),         // per lamp: x is the lamp's `tag` for extensions, y keeps it whole under the shot rig
   hgVol: U(blank3),
   hgVolLo: U(v3()), hgVolK: U(v3(1, 1, 1)),
   hgVolP: U(v4(0, 1, 0.5, 0)),       // x: on, y: range, z: slab scale, w: half texel
@@ -40,6 +40,8 @@ export const G = {
   hgCasc: U(v4(0, 0, 1, 1)),         // y: penumbra growth, w: reference irradiance
   hgNoise: U(blank2),
   hgWind: U(new THREE.Vector2(1, 0.3)),
+  hgShot: U(arr4(11)),               // the shot rig, see shotrig.js
+  hgShotMap: U(blank2), hgShotM: U(new THREE.Matrix4()),
   hgMirror: U(blank2), hgMirrorM: U(new THREE.Matrix4()), hgMirrorP: U(v4(0, 1, 0, 0)), hgMirrorK: U(v4(0, 0, 0, 0)),
 };
 
@@ -61,15 +63,95 @@ uniform float hgTime; uniform vec3 hgSunDir, hgSunCol, hgEnvK, hgSpecK, hgFill, 
 uniform vec4 hgSkyK, hgRim, hgVolP, hgProbe, hgCasc;
 uniform vec3 hgVolLo, hgVolK, hgProbeLo, hgProbeHi;
 uniform highp sampler3D hgVol;
-uniform vec4 hgObj; // x rim, y scatter, z fill, w baked
+uniform vec4 hgObj; // x rim, y scatter, z character, w baked
 vec3 hgEnvE = vec3(0.0); float hgAO = 1.0; float hgSunVis = 1.0; float hgSelf = 1.0; vec3 hgSSS = vec3(0.0); float hgTrans = 0.0; float hgRimK = 0.0;
 vec3 hgWorld(vec3 vp){ return cameraPosition + vp * mat3(viewMatrix); }
+#define HG_SHOT
+uniform vec4 hgShot[11];
+float hgShotW = 0.0; float hgShotM2 = 0.0; float hgShotFall = 1.0; vec3 hgShotKey = vec3(0.0, 0.0, 1.0);
+// How fully a point belongs to the body under a head.
+float hgBody(vec3 p, vec3 h, float r, float reach){
+  vec3 q = p - h; float below = max(-q.y - 0.2, 0.0);
+  float rad = length(q.xz) / (r * (1.0 + min(below, 0.6) * 0.5));
+  return (1.0 - smoothstep(0.75, 1.25, rad)) * (1.0 - smoothstep(0.25, 0.6, q.y)) * (1.0 - smoothstep(reach + 0.6, reach + 1.2, below));
+}
+`;
+
+const SHOT_PRE = `
+if (hgShot[0].w > 0.0) {
+  vec3 sp = hgWorld(-vViewPosition);
+  float a = hgBody(sp, hgShot[0].xyz, hgShot[8].w, hgShot[7].w);
+  float b = hgShot[1].w > 0.0 ? hgBody(sp, hgShot[1].xyz, hgShot[8].w, hgShot[7].w) : 0.0;
+  float who = hgObj.z > 0.0 ? hgObj.z : hgShot[4].w;
+  // others standing with them share the same light
+  vec3 gq = sp - hgShot[10].xyz; float grp = hgShot[10].w > 0.0 && hgObj.z > 0.0 ? (1.0 - smoothstep(hgShot[10].w * 0.7, hgShot[10].w, length(gq.xz))) * step(abs(gq.y + 0.6), 1.6) : 0.0;
+  hgShotM2 = b / max(a + b, 1e-3);
+  hgShotW = max(max(a, b), grp) * hgShot[0].w * who;
+  vec3 h = mix(hgShot[0].xyz, hgShot[1].xyz, step(0.5, hgShotM2));
+  hgShotFall = mix(1.0, 0.45, smoothstep(0.15, hgShot[7].w, h.y - sp.y));
+  hgShotKey = normalize(mat3(viewMatrix) * mix(hgShot[2].xyz, hgShot[8].xyz, hgShotM2));
+  hgLampK *= mix(1.0, hgShot[5].w, hgShotW);
+}
+`;
+
+const shotShadow = n => n ? `
+uniform highp sampler2D hgShotMap; uniform mat4 hgShotM;
+float hgShotVis(vec3 wp, vec3 wn){
+  vec4 P = hgShot[9]; if (P.x <= 0.0) return 1.0;
+  vec3 c = (hgShotM * vec4(wp + wn * P.w, 1.0)).xyz;
+  vec2 e = abs(c.xy - 0.5) * 2.0; float edge = max(e.x, e.y); if (edge >= 1.0) return 1.0;
+  float a = fract(52.9829189 * fract(dot(gl_FragCoord.xy + HG_JIT, vec2(0.06711056, 0.00583715)))) * 6.2832, s = 0.0;
+  for (int i = 0; i < ${n}; i++) { float f = float(i) + 0.5, t = a + f * 2.39996;
+    s += step(c.z - P.z, textureLod(hgShotMap, c.xy + vec2(cos(t), sin(t)) * sqrt(f / ${n}.0) * P.y, 0.0).r); }
+  return mix(1.0, s / ${n}.0, P.x * (1.0 - smoothstep(0.8, 1.0, edge)));
+}` : 'float hgShotVis(vec3 wp, vec3 wn){ return 1.0; }';
+
+// A broad source: part of its light arrives as if from nearer the normal.
+const SHOT = `
+if (hgShotW > 0.0) {
+  mat3 V3 = mat3(viewMatrix);
+  float share = mix(1.0, hgShot[1].w, hgShotM2) * hgShotW;
+  vec3 wp = hgWorld(geometryPosition);
+  vec3 kc = hgShot[3].rgb * share * hgShotFall;
+  if (kc.r + kc.g + kc.b > 0.0) {
+    vec3 wn = normalize(nonPerturbedNormal * V3);
+    float vis = dot(wn, normalize(hgShotKey * V3)) > -0.5 ? hgShotVis(wp, wn) : 1.0;
+    // light that has passed the terminator through skin keeps a little warmth
+    vec3 sh = mix(vec3(vis), vec3(vis, vis * vis, vis * vis) * 0.5 + vis * 0.5, 0.5);
+    float soft = hgShot[3].w;
+    directLight.visible = true;
+    directLight.direction = normalize(mix(hgShotKey, geometryNormal, 0.12 * soft));
+    directLight.color = kc * sh;
+    RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+  }
+  vec3 fc = hgShot[5].rgb * hgShotW * mix(1.0, hgShotFall, 0.5);
+  if (fc.r + fc.g + fc.b > 0.0) {
+    vec3 fd = normalize(V3 * hgShot[4].xyz);
+    float broad = 0.35 + 0.65 * saturate(dot(geometryNormal, fd) * 0.6 + 0.4);
+    directLight.visible = true;
+    directLight.direction = normalize(mix(fd, geometryNormal, 0.75));
+    vec3 s0 = reflectedLight.directSpecular;
+    directLight.color = fc * broad * mix(0.4, 1.0, hgAO);
+    RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+    reflectedLight.directSpecular = mix(s0, reflectedLight.directSpecular, 0.25);
+  }
+  vec3 rc = hgShot[7].rgb * share * hgShotFall;
+  if (rc.r + rc.g + rc.b > 0.0 && hgObj.z > 0.9) {
+    vec3 rd = normalize(V3 * hgShot[6].xyz);
+    directLight.visible = true; directLight.direction = rd; directLight.color = rc;
+    RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+    // fibres and fine hair catch a back light that plain diffuse misses
+    vec3 rn = normalize(mix(nonPerturbedNormal, geometryNormal, 0.4));
+    float edge = pow(1.0 - saturate(dot(rn, geometryViewDir)), 3.0) * saturate(dot(rn, rd) * 0.8 + 0.25);
+    reflectedLight.directDiffuse += rc * edge * (0.06 + 0.15 * material.diffuseContribution) * (0.5 + hgRimK) * hgAO;
+  }
+}
 `;
 
 const LIGHTS = n => `
 uniform int hgCount; uniform vec4 hgLP[${n}]; uniform vec4 hgLC[${n}]; uniform vec4 hgLD[${n}];
 float hgLampK = 1.0;
-${EXT.length ? `uniform vec4 hgLX[${n}];` : ''}
+uniform vec4 hgLX[${n}];
 `;
 
 const DIRECT = `
@@ -104,7 +186,7 @@ for (int i = 0; i < ${n}; i++) {
   #ifdef HG_EXT_LAMP
   HG_EXT_LAMP(i, att, L);
   #endif
-  directLight.direction = L; directLight.color = lc.rgb * att * hgLampK; directLight.visible = true;
+  directLight.direction = L; directLight.color = lc.rgb * att * (hgLX[i].y > 0.5 ? 1.0 : hgLampK); directLight.visible = true;
   RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
 }
 `;
@@ -153,7 +235,7 @@ const SUN = `
     #endif
   }
   #endif
-  directLight.color *= hgSunVis * hgSelf;
+  directLight.color *= hgSunVis * hgSelf * mix(1.0, hgShot[6].w, hgShotW);
   RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
 }
 #if NUM_DIR_LIGHTS > HG_NSUN
@@ -213,24 +295,28 @@ const INDIRECT = `
   #endif
   vec3 up = hgBounce * saturate(0.5 - 0.5 * wN.y);
   HG_EXT_INDIRECT
-  irradiance += (E + up + hgFill) * hgAO;
+  vec3 hgF = hgFill;
+  if (hgShotW > 0.0) { float kk = mix(1.0, hgShot[5].w, hgShotW); E *= kk; up *= kk; hgF *= kk; specK *= mix(1.0, max(kk, 0.5), 0.7); }
+  irradiance += (E + up + hgF) * hgAO;
   float so = hgAO < 0.999 ? computeSpecularOcclusion(saturate(dot(geometryNormal, geometryViewDir)), hgAO, material.roughness) : 1.0;
-  radiance = radiance * specK * so + (up + hgFill) * RECIPROCAL_PI * 0.5 * so * material.roughness;
+  radiance = radiance * specK * so + (up + hgF) * RECIPROCAL_PI * 0.5 * so * material.roughness;
   clearcoatRadiance *= specK * so;
   HG_REFLECT
 }
 `;
 
+// Outside lit shots characters keep a faint edge and a soft lift from above, enough to read in play.
 const AFTER = `
-if (hgRimK > 0.0) {
+if (hgRimK > 0.0 && hgShotW < 1.0) {
+  float k = hgRimK * (1.0 - hgShotW);
   vec3 rn = normalize(mix(nonPerturbedNormal, geometryNormal, 0.5));
   float nv = saturate(dot(rn, geometryViewDir));
   float fr = pow(1.0 - nv, hgRim.w);
-  float side = saturate(dot(rn, hgRimDir) * 0.7 + 0.45);
-  float side2 = saturate(dot(rn, vec3(-hgRimDir.x, hgRimDir.y * 0.3, hgRimDir.z)) * 0.7 + 0.3);
-  vec3 alb = mix(vec3(1.0), diffuseColor.rgb * 2.0 + 0.15, 0.55);
-  reflectedLight.indirectDiffuse += (hgRim.rgb * side + hgRim2 * side2) * fr * alb * hgRimK * hgAO;
-  reflectedLight.indirectDiffuse += hgCharFill * material.diffuseContribution * (0.35 + 0.65 * nv) * hgRimK * RECIPROCAL_PI;
+  float side = saturate(dot(rn, hgRimDir) * 0.9 + 0.1);
+  vec3 alb = mix(vec3(1.0), diffuseColor.rgb * 2.0 + 0.15, 0.6);
+  reflectedLight.indirectDiffuse += hgRim.rgb * side * fr * alb * k * hgAO;
+  float lift = saturate(dot(rn, hgRim2) * 0.6 + 0.4);
+  reflectedLight.indirectDiffuse += hgCharFill * material.diffuseContribution * lift * k * RECIPROCAL_PI * mix(0.5, 1.0, hgAO);
 }
 `;
 
@@ -326,7 +412,7 @@ function patch(m, L, sh) {
   if (lit(m) && f.includes(inc('lights_physical_pars_fragment')) && f.includes(inc('lights_fragment_begin')) && f.includes(inc('lights_fragment_end'))) {
     let own = L.own; const n = Math.max(1, q.lights);
     if (own?.fits && !own.fits(v, f)) own = null;
-    const defs = (own?.sss ? '#define HG_SSS\n' : '') + (q.volume ? '#define HG_VOLUME\n' : '') + `#define HG_NSUN ${q.cascades > 1 ? 2 : 1}\n`;
+    const defs = (own?.sss ? '#define HG_SSS\n' : '') + (q.volume ? '#define HG_VOLUME\n' : '') + `#define HG_NSUN ${q.cascades > 1 ? 2 : 1}\n#define HG_JIT vec2(0.0)\n`;
     // Character code written against r180 reads the diffuse albedo as M.diffuseColor. Code that names
     // M.diffuseContribution itself is left alone.
     if (f.includes('void ppDirectLight(') && !f.includes('M.diffuseContribution')) f = f.replace(/\bM\.diffuseColor\b/g, 'M.diffuseContribution');
@@ -334,14 +420,15 @@ function patch(m, L, sh) {
       : '#define HG_SH(M, S, C) getShadow(M, S.shadowMapSize, 1.0, S.shadowBias, S.shadowRadius, C)\n';
     f = defs + f;
     const X = k => EXT.map(x => x[k] || '').join('\n');
-    f = after(f, 'lights_physical_pars_fragment', `${HEAD}\n${LIGHTS(n)}\n${ENV}\n${X('head')}\n${own?.sss ? DIRECT + '#undef RE_Direct\n#define RE_Direct hgDirect\n' : ''}`);
+    f = after(f, 'lights_physical_pars_fragment', `${HEAD}\n${LIGHTS(n)}\n${ENV}\n${shotShadow(q.shotShadow ? (q.detail >= 3 ? 12 : 8) : 0)}\n${X('head')}\n${own?.sss ? DIRECT + '#undef RE_Direct\n#define RE_Direct hgDirect\n' : ''}`);
     f = after(f, 'shadowmap_pars_fragment', `#ifdef USE_SHADOWMAP\n${sh2}#endif`);
     let chunk = THREE.ShaderChunk.lights_fragment_begin;
     const a = chunk.indexOf('#if ( NUM_DIR_LIGHTS > 0 )'), b = chunk.indexOf('#if ( NUM_RECT_AREA_LIGHTS > 0 )');
     let head = chunk.slice(0, a).replace(/#if \( NUM_SUN_LIGHTS > 0 \|\|[^\n]*\)\n([\s\S]*?)#endif/, '$1');
     if (q.pcf) head = head.replaceAll('getShadow( spotShadowMap', 'hgSpotShadow( spotShadowMap');
-    chunk = SETTLE + head + LOOP(n) + SUN + chunk.slice(b);
-    f = f.replace(inc('lights_fragment_begin'), `hgRimK = hgObj.x;\n${own?.pre || ''}\n${X('pre')}\n${chunk}`);
+    head = head.replaceAll('RE_Direct( directLight,', 'directLight.color *= hgLampK; RE_Direct( directLight,');
+    chunk = SETTLE + head + LOOP(n) + SUN + SHOT + chunk.slice(b);
+    f = f.replace(inc('lights_fragment_begin'), `hgRimK = hgObj.x;\n${own?.pre || ''}\n${X('pre')}\n${q.flat ? '' : SHOT_PRE}\n${chunk}`);
     f = f.replace(inc('lights_fragment_maps'), THREE.ShaderChunk.lights_fragment_maps.replace('irradiance += getIBLIrradiance( geometryNormal );', 'hgEnvE = getIBLIrradiance( geometryNormal );'));
     f = before(f, 'lights_fragment_end', INDIRECT.replace('HG_REFLECT', own?.reflect || '').replace('HG_EXT_INDIRECT', X('indirect')));
     f = after(f, 'lights_fragment_end', AFTER + (own?.post || '') + X('post'));

@@ -188,9 +188,70 @@ root.add(k.build());
 
 `min low medium high ultra`, chosen by `pickTier()`. Resolution adapts while playing. `R.tuning.on` switches single effects. Check a scene with `node tests/the-hangover/render/lookdev.mjs --q high`.
 
+## Shot lighting
+
+In composed shots the renderer lights the subject with a key from the side or three-quarter back, a controlled fill and one restrained rim. The side, angle and colour come from the strongest nearby window, lamp or the sun. On `medium` and up the key casts a real shadow across the face. A second face in a two-shot is lit too, and the rig fades out in wide shots. It runs automatically on every existing shot, so you only need this to direct it.
+
+```js
+g.cam.frame(phil, 'close', { light: 'side' });
+g.cam.shot({ from, at, subject: stu, light: { preset: 'hard', side: 'left', key: 1.2, from: [4, 2.5, -3] } });
+g.cam.orbit(alan, { light: false });
+g.cam.manual(fn, 0, { subject: jade, light: { key: 0.8, grade: { ev: -0.3 } } });
+g.cam.light = { preset: 'back', rim: 1.5 };   // change the current shot
+g.shotLight = 'soft';                          // every shot for the rest of the scene
+env: { shotLight: { fill: 0.2, from: [6, 2, 0] } }   // default for a place; also in env.looks.<id>, g.look() and R.setEnv()
+R.shotLight({ preset: 'soft' });               // from view code; R.shotLight(null) clears it
+```
+
+Layers apply in this order, each overriding only the fields it names: the look's defaults, `env.shotLight`, `g.shotLight`, `R.shotLight()`, then the shot's own `light`. `R.shotLight()` lasts until the place is cleared.
+
+A description is `false` (off), `true` (automatic), a number (`gain`), a preset name, or an object.
+
+**Presets:** `auto` `side` `back` `three` `front` `top` `under` `soft` `hard` `lowkey` `silhouette` `natural` `off`. `natural` leaves the scene's own light on the subject and adds only a touch of fill and rim. `off` drops the light but keeps `grade`.
+
+| field | meaning |
+| --- | --- |
+| `preset` | Starting point from the list above. |
+| `strength` | 0..1 blend between the scene's light and the rig. |
+| `gain`, `ev` | Multiplier and stops on all of the rig's light. |
+| `key` | Level of the key. 1 is a normally exposed face for the current look. |
+| `fill` | Light on the shadow side as a share of the key. 0.2 is about 5:1. |
+| `rim` | Level of the rim. 1 is the restrained default, 0 none. |
+| `color`, `fillColor`, `rimColor` | Colours. By default they follow the motivating light and the room. |
+| `tint` | 0..1 how much of the motivating light's colour the key takes. |
+| `side` | `'left'` or `'right'` on screen (or -1, 1). `'short'` keys the side of the face turned away from the lens, `'broad'` the near side. |
+| `angle`, `elevation` | Degrees. `angle` 0 is from the lens, 90 from the side, 180 from behind. `elevation` is above the eyes. |
+| `range` | `[min, max]` degrees within which the motivating light may move `angle`. |
+| `from` | World point `[x, y, z]` or a mark name that motivates the key. |
+| `pos` | Exact world position of the key. |
+| `soft` | 0..2 softness of the key and its shadow. |
+| `shadow` | `false` or 0..1 for the face shadow. |
+| `rimAngle`, `rimSide` | Rim placement. `rimSide` -1 is opposite the key (default), 1 the same side. |
+| `keep` | 0..1 share of the scene's own light left on the subject. By default it follows from `fill`. |
+| `reach` | Metres below the face over which the key eases off. |
+| `spill` | 0..1 share of the key that also falls on the set around the subject. |
+| `subject`, `at` | Light another actor (actor or id), or a fixed world point. |
+| `with`, `second` | Second face to light (actor or id, `false` for none) and its share of the key. |
+| `wide` | `true` keeps the rig at any distance. `[full, none]` sets the head sizes (share of frame height) over which it fades. |
+| `lock` | `'world'` holds the direction through the shot, `'camera'` follows the lens. Orbits lock by default. |
+| `flicker` | 0..1 unsteadiness, for fire or failing tubes. |
+| `fade` | Seconds to ease a change within a shot. Cuts are instant. |
+| `zones` | `[{ box: [x0, y0, z0, x1, y1, z1], light }]` applied where the subject stands. Meant for `env.shotLight`. |
+| `grade` | Grade trim for the shot, below. |
+
+A shot that gives its own `light` (other than a bare `{ grade }`) is lit at any distance.
+
+**Grade trim.** `light.grade`, `env.grade` and `R.grade(trim)` combine over the look and are free to change every frame: `{ ev, contrast, sat, warm, tint, black, vignette, bloom, grain }`. `ev` is in stops. `contrast`, `sat`, `vignette`, `bloom` and `grain` multiply. `warm` runs -1..1. `tint` is a colour or `[r, g, b]`. `black` crushes (+) or lifts (-) the darkest values, about ±0.05. A bare number is `ev`.
+
+**Lamps.** Flashes, effect lights and vehicle lamps are never turned down on the subject. `R.light({ ..., keep: true })` protects any other lamp, and `motivate: false` stops a lamp from steering the key. `env.windows` entries (`{ pos, radius, power }`) steer it by day.
+
+`R.shotInfo` reports `{ on, strength, subject, second, side, angle, elevation, key, fill, rim, pos, dir, color, source, mode, shadow, preset }`. `mode` is `rig`, or `sun`, `shaped` or `bounce` when the subject stands in direct sun. Each look carries its own defaults in `rig`. The rig is off on `min` and under the `cctv` and `snapshot` looks.
+
+**For cast.** The key, fill and rim arrive through `RE_Direct`, so any character shader that replaces it receives them. `hgObj.z` marks a material as belonging to a character; `R.rim(obj)` and `R.treat(m, { kind: 'character' | 'skin' | 'hair' | 'fur' })` set it. `hgObj.x` still scales the rim. Keep `castShadow` on heads and hair. After `#include <lights_fragment_begin>`, `hgShotW` (0..1) says how strongly the rig holds this pixel and `hgShotKey` is the view-space direction toward the key; `HG_SHOT` is defined. `R.treat(m, { held: 0.8 })` lets something carried take part of the light.
+
 ## Extensions
 
-`R.extend({ uniforms, vhead, vmain, head, pre, indirect, post, edit, light, bound, at, clear })` lets `js/bake` take part in lighting. The shader points are listed at the top of `shade.js`. `light(ctx)` runs whenever a place is lit and returns true to replace the live bounce volume; `ctx` is what `R.lighting()` returns. Keep these points working when changing the shaders. `lamp.tag` reaches `HG_EXT_LAMP` as `hgLX[i].x`.
+`R.extend({ uniforms, vhead, vmain, head, pre, indirect, post, edit, light, bound, at, clear })` lets `js/bake` take part in lighting. The shader points are listed at the top of `shade.js`. `light(ctx)` runs whenever a place is lit and returns true to replace the live bounce volume; `ctx` is what `R.lighting()` returns. Keep these points working when changing the shaders. `lamp.tag` reaches `HG_EXT_LAMP` as `hgLX[i].x`. `at(pos, out)` may also set `out.vis` (0..1), the share of sunlight reaching that point, which the shot rig reads.
 
 ## Frames
 

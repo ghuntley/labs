@@ -227,6 +227,7 @@ uniform vec4 uFx;   // daze, mono, flash, hurt
 uniform vec4 uFx2;  // glare, cctv, warm, halation
 uniform vec4 uFx3;  // motion, flashbulb, bright, haze count
 uniform vec4 uHaze[4];
+uniform float uBlack;
 vec3 aces(vec3 x){
   const mat3 I = mat3(0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777);
   const mat3 O = mat3(1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602);
@@ -278,6 +279,7 @@ void main(){
   c += uShad * (1.0 - smoothstep(0.0, 0.5, l)) + uHigh * smoothstep(0.4, 1.0, l);
   c = c * uGain + uLift * (1.0 - c);
   c = pow(max(c, 0.0), 1.0 / uGamma);
+  if (uBlack != 0.0) c = uBlack > 0.0 ? max(c - uBlack, 0.0) / (1.0 - uBlack) : c * (1.0 + uBlack) - uBlack;
   c = clamp(c, 0.0, 1.0);
   vec3 sc = c * c * (3.0 - 2.0 * c);
   c = uCon >= 1.0 ? mix(c, sc, clamp((uCon - 1.0) * 2.5, 0.0, 1.0)) : mix(vec3(0.5), c, uCon);
@@ -341,7 +343,7 @@ export class Post {
     this.lens = { uFocus: V(3), uDof: V(0), uDead: V(0.05), uAll: V(0) };
     this.u = { ...this.base, tCol: V(null), ...this.lens, tDof: V(null), tBloom: V(null), tExp: V(null), tWide: V(null),
       uExp: V(1), uBloom: V(0.06), uSat: V(1), uCon: V(1), uVig: V(0.3), uGrain: V(0.02), uTime: V(0), uFringe: V(0), uSharp: V(0), uAsp: V(1.7), uSeed: V(0),
-      uTint: V3(1, 1, 1), uLift: V3(), uGamma: V3(1, 1, 1), uGain: V3(1, 1, 1), uShad: V3(), uHigh: V3(), uFx: V4(), uFx2: V4(), uFx3: V4(1, 0, 1, 0), uHaze: V([0, 1, 2, 3].map(() => new THREE.Vector4())) };
+      uTint: V3(1, 1, 1), uLift: V3(), uGamma: V3(1, 1, 1), uGain: V3(1, 1, 1), uShad: V3(), uHigh: V3(), uFx: V4(), uFx2: V4(), uBlack: V(0), uFx3: V4(1, 0, 1, 0), uHaze: V([0, 1, 2, 3].map(() => new THREE.Vector4())) };
     this.dofPre = mk(DOFPRE, { ...this.base, tCol: this.u.tCol, ...this.lens });
     this.dof = mk(dof(q.dof || 8), { tSrc: V(null), uPx: V(new THREE.Vector2()), uMax: V(6) });
     this.final = mk(FINAL, this.u);

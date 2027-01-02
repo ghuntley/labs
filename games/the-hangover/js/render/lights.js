@@ -74,11 +74,11 @@ export class Lights {
     G.hgCasc.value.y = 900 / Math.max(1, this.sun.shadow.camera.right) * 6;
   }
 
-  // { type, pos, at, dir, color, power, range, angle, penumbra, shadow, flicker, glow, priority, parent, bake }
+  // { type, pos, at, dir, color, power, range, angle, penumbra, shadow, flicker, glow, priority, parent, bake, keep, motivate }
   add(d, parent) {
     const spot = d.type === 'spot' || d.type === 'area' || (!d.type && !!(d.at || d.dir));
     const o = new Lamp(spot);
-    const l = { o, d, spot, fade: 0, on: false, wp: new THREE.Vector3(), wd: new THREE.Vector3(0, -1, 0), score: 0, seed: this.list.length * 1.37, k: 1, life: d.life ?? 0, age: 0, slot: null, glow: d.glow ?? 1, prio: d.priority ?? 1, auto: !!d.auto, flicker: d.flicker || 0 };
+    const l = { o, d, spot, fade: 0, on: false, wp: new THREE.Vector3(), wd: new THREE.Vector3(0, -1, 0), score: 0, seed: this.list.length * 1.37, k: 1, life: d.life ?? 0, age: 0, slot: null, glow: d.glow ?? 1, prio: d.priority ?? 1, auto: !!d.auto, flicker: d.flicker || 0, keep: d.keep ?? (!!d.life || !!d.dynamic || (!!d.parent && d.bake === false)) };
     o.color.copy(color(d.color, 0xffffff));
     o.intensity = d.power ?? d.intensity ?? (spot ? 20 : 10);
     o.distance = d.range ?? d.distance ?? (spot ? 15 : 12);
@@ -195,17 +195,17 @@ export class Lights {
   // Writes the active lamps in the view space of `camera`.
   upload(camera) {
     const V = camera.matrixWorldInverse, P = G.hgLP.value, C = G.hgLC.value, D = G.hgLD.value;
-    let n = 0, tag = 0;
+    let n = 0, tag = 0, keep = 1;
     const put = (wp, wd, c, k, r, spot, angle, pen) => {
       if (n >= MAX_LIGHTS || k <= 0) return;
       _v.copy(wp).applyMatrix4(V); P[n].set(_v.x, _v.y, _v.z, r);
       C[n].set(c.r * k, c.g * k, c.b * k, spot ? Math.cos(angle) : -2);
       if (spot) { _d.copy(wd).transformDirection(V); D[n].set(_d.x, _d.y, _d.z, Math.cos(angle * (1 - pen)) + 1e-4); }
-      G.hgLX.value[n].x = tag; tag = 0;
+      G.hgLX.value[n].x = tag; G.hgLX.value[n].y = keep; tag = 0;
       n++;
     };
     for (const e of this.extra || []) put(e.wp, e.wd, e.c, e.k, e.r, false, 0, 0);
-    for (const l of this.active) { if (n >= this.q.lights) break; tag = l.tag || 0; put(l.wp, l.wd, l.o.color, this.level(l) * l.fade, l.o.distance, l.spot, l.o.angle, l.o.penumbra); }
+    for (const l of this.active) { if (n >= this.q.lights) break; tag = l.tag || 0; keep = l.keep ? 1 : 0; put(l.wp, l.wd, l.o.color, this.level(l) * l.fade, l.o.distance, l.spot, l.o.angle, l.o.penumbra); }
     G.hgCount.value = n;
   }
 }

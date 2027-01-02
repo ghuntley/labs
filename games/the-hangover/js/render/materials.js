@@ -593,6 +593,8 @@ export class Materials {
     if (!L) return m;
     if (hook) L.hook = hook;
     if (p.rim !== undefined) { L.obj.value.x = num(p.rim, 0); L.rimSet = true; }
+    if (p.kind === 'skin' || p.kind === 'character' || p.kind === 'hair' || p.kind === 'fur') L.obj.value.z = 1;
+    else if (p.held !== undefined) L.obj.value.z = num(p.held, 0);
     if (m.userData.surface) { // a library surface: only adjust its levels
       const u = L.own?.uniforms; if (u) { if (p.wear !== undefined) u.hgM2.value.z = num(p.wear, 1) * 0.7; if (p.dirt !== undefined) u.hgM2.value.y = num(p.dirt, 1) * 0.6; }
       return m;

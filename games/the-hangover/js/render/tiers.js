@@ -5,20 +5,20 @@ export const QUALITY = {
   // Software-rendered automated tests: flat colours, no shadows, no post.
   min: { scale: 0.5, maxPixels: 2.5e5, shadows: 0, tex: 256, flat: true, lights: 3, particles: 0.2, detail: 0, post: false,
     pom: 0, pomReach: 0, pomShadow: 0, clip: false, ao: 0, contact: 0, gi: false, vol: 0, volLights: 0, dof: 0, bloom: 0, msaa: 0, fxaa: false,
-    mirror: 0, probe: 0, cascades: 0, spotShadows: 0, aniso: 1, rich: false, clutter: 0.25, shafts: false, ssr: 0, volume: 0, pcf: 0 },
+    mirror: 0, probe: 0, cascades: 0, spotShadows: 0, shotShadow: 0, aniso: 1, rich: false, clutter: 0.25, shafts: false, ssr: 0, volume: 0, pcf: 0 },
   // Phones.
   low: { scale: 0.8, maxPixels: 7e5, shadows: 1024, tex: 512, lights: 6, particles: 0.4, detail: 1, post: true,
     pom: 6, pomReach: 6, pomShadow: 0, clip: false, ao: 6, contact: 0, gi: false, vol: 0, volLights: 2, dof: 8, bloom: 4, msaa: 0, fxaa: true,
-    mirror: 0, probe: 64, cascades: 1, spotShadows: 0, aniso: 2, rich: false, clutter: 0.5, shafts: true, ssr: 0, volume: 1, pcf: 4 },
+    mirror: 0, probe: 64, cascades: 1, spotShadows: 0, shotShadow: 0, aniso: 2, rich: false, clutter: 0.5, shafts: true, ssr: 0, volume: 1, pcf: 4 },
   medium: { scale: 1, maxPixels: 1.5e6, shadows: 2048, tex: 1024, lights: 10, particles: 0.7, detail: 2, post: true,
     pom: 14, pomReach: 12, pomShadow: 5, clip: true, ao: 10, contact: 8, gi: false, vol: 12, volLights: 4, dof: 14, bloom: 5, msaa: 0, fxaa: true,
-    mirror: 0.4, probe: 128, cascades: 2, spotShadows: 1, aniso: 4, rich: true, clutter: 0.8, shafts: true, ssr: 0, volume: 2, pcf: 8 },
+    mirror: 0.4, probe: 128, cascades: 2, spotShadows: 1, shotShadow: 1024, aniso: 4, rich: true, clutter: 0.8, shafts: true, ssr: 0, volume: 2, pcf: 8 },
   high: { scale: 1, maxPixels: 2.4e6, shadows: 2048, tex: 1024, lights: 14, particles: 1, detail: 3, post: true,
     pom: 24, pomReach: 20, pomShadow: 8, clip: true, ao: 14, contact: 12, gi: true, vol: 18, volLights: 6, dof: 22, bloom: 6, msaa: 4, fxaa: false,
-    mirror: 0.5, probe: 128, cascades: 2, spotShadows: 2, aniso: 8, rich: true, clutter: 1, shafts: true, ssr: 16, volume: 3, pcf: 12 },
+    mirror: 0.5, probe: 128, cascades: 2, spotShadows: 2, shotShadow: 1024, aniso: 8, rich: true, clutter: 1, shafts: true, ssr: 16, volume: 3, pcf: 12 },
   ultra: { scale: 1, maxPixels: 4.2e6, shadows: 4096, tex: 2048, lights: 20, particles: 1.3, detail: 4, post: true,
     pom: 36, pomReach: 30, pomShadow: 12, clip: true, ao: 20, contact: 16, gi: true, vol: 28, volLights: 8, dof: 32, bloom: 6, msaa: 4, fxaa: false,
-    mirror: 0.75, probe: 256, cascades: 2, spotShadows: 3, aniso: 16, rich: true, clutter: 1.2, shafts: true, ssr: 28, volume: 3, pcf: 16 },
+    mirror: 0.75, probe: 256, cascades: 2, spotShadows: 3, shotShadow: 2048, aniso: 16, rich: true, clutter: 1.2, shafts: true, ssr: 28, volume: 3, pcf: 16 },
 };
 
 // Chooses a tier for this device. An explicit choice saved under localStorage 'hangover.tier' wins.

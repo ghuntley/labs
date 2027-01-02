@@ -34,6 +34,7 @@ export const BASE = {
   ao: 1, contact: 0.6, gi: 0.5,
   rim: { color: '#ffe8d0', power: 0.5 },
   charFill: 0.15,
+  rig: {},                 // defaults of the shot lighting rig for this look (see shotlight.js)
   // grade
   tint: [1, 1, 1], sat: 1, contrast: 1.05, lift: [0, 0, 0], gamma: [1, 1, 1], gain: [1, 1, 1],
   shadows: [0, 0, 0], highlights: [0, 0, 0],   // split toning offsets
@@ -63,9 +64,9 @@ const ROOM = { ...FILM, indoor: true, sky: 'clear', hdri: 'room_day', sun: { az:
   fog: { density: 0.002, falloff: 0.05, sun: 0.2, max: 0.3 }, haze: 0.012, shafts: 1, glow: 0.5, rays: 0, bloom: 0.05, ao: 1.1, gi: 0.6, rim: { color: '#ffe6cc', power: 0.45 }, charFill: 0.2, key: 0.1, autoExposure: 0.6, contrast: 1.12 };
 const NIGHT = { ...FILM, night: 1, sky: 'night', hdri: 'city_night', skyK: 0.05, skyTint: [0.6, 0.75, 1.2], skyGlow: 0.05, sun: { az: 200, el: 50, color: '#9fb8ff', power: 0.35 },
   ambient: 0.22, ambientTint: [0.75, 0.85, 1.15], reflect: 0.5, fog: { color: '#1a1c2a', density: 0.002, falloff: 0.01, sun: 0 }, haze: 0.01, shafts: 0.3, glow: 1, rays: 0,
-  bloom: 0.1, bloomAt: 0.8, sat: 1.05, contrast: 1.1, shadows: [-0.004, 0.0, 0.012], highlights: [0.0, 0.01, 0.01], rim: { color: '#8fd0ff', power: 0.9 }, charFill: 0.2, key: 0.06, autoExposure: 0.5, vignette: 0.5, grain: 0.04, ground: '#2a2a30' };
+  bloom: 0.1, bloomAt: 0.8, sat: 1.05, contrast: 1.1, shadows: [-0.004, 0.0, 0.012], highlights: [0.0, 0.01, 0.01], rim: { color: '#8fd0ff', power: 0.9 }, charFill: 0.2, rig: { key: 0.85, fill: 0.16, rim: 1.5 }, key: 0.06, autoExposure: 0.5, vignette: 0.5, grain: 0.04, ground: '#2a2a30' };
 const ROOM_NIGHT = { ...ROOM, night: 1, sky: 'night', skyK: 0.05, skyTint: [0.6, 0.75, 1.2], skyGlow: 0.05, hdri: 'room_night', sun: { power: 0, shadow: false }, ambient: 0.22, ambientTint: [1.1, 0.95, 0.85],
-  bloom: 0.08, bloomAt: 0.9, glow: 0.8, key: 0.055, sat: 0.95, rim: { color: '#ffc890', power: 0.7 }, charFill: 0.25, vignette: 0.5, grain: 0.04, lamps: { color: '#ffb870', power: 1 } };
+  bloom: 0.08, bloomAt: 0.9, glow: 0.8, key: 0.055, sat: 0.95, rim: { color: '#ffc890', power: 0.7 }, charFill: 0.25, rig: { key: 0.95, fill: 0.17, rim: 1.2 }, vignette: 0.5, grain: 0.04, lamps: { color: '#ffb870', power: 1 } };
 
 export const LOOK = {
   neutral: L({ sky: 'clear', sat: 1, contrast: 1.03, grain: 0.01, vignette: 0.25 }),
@@ -107,9 +108,9 @@ export const LOOK = {
     shadows: [0.01, 0.0, -0.004], highlights: [0.03, 0.015, -0.02], bloom: 0.13, glow: 0.8, haze: 0.012, lamps: { color: '#ffa850', power: 1.3 }, rim: { color: '#ffb060', power: 0.8 }, key: 0.1 }, ROOM_NIGHT),
 
   clinical: L({ hdri: 'room_cool', sun: { power: 0, shadow: false }, ambient: 0.85, ambientTint: [0.86, 1.02, 1.12], tint: [0.92, 1.02, 1.08], sat: 0.8, contrast: 1.04,
-    shadows: [-0.012, 0.006, 0.016], highlights: [-0.01, 0.012, 0.016], lamps: { color: '#d8f0ff', power: 1.2 }, rim: { color: '#c8ecff', power: 0.4 }, key: 0.2, haze: 0.008 }, ROOM),
+    shadows: [-0.012, 0.006, 0.016], highlights: [-0.01, 0.012, 0.016], lamps: { color: '#d8f0ff', power: 1.2 }, rim: { color: '#c8ecff', power: 0.4 }, rig: { fill: 0.3, soft: 1.4 }, key: 0.2, haze: 0.008 }, ROOM),
   office: L({ hdri: 'room_cool', sun: { az: 200, el: 40, color: '#f4f8ff', power: 2.0 }, ambient: 0.75, ambientTint: [0.9, 1.03, 1.05], tint: [0.95, 1.03, 1.03], sat: 0.75,
-    shadows: [-0.01, 0.008, 0.01], highlights: [-0.008, 0.015, 0.01], lamps: { color: '#e4f4f0', power: 1.1 }, rim: { color: '#d0f0f0', power: 0.4 }, key: 0.18, haze: 0.01 }, ROOM),
+    shadows: [-0.01, 0.008, 0.01], highlights: [-0.008, 0.015, 0.01], lamps: { color: '#e4f4f0', power: 1.1 }, rim: { color: '#d0f0f0', power: 0.4 }, rig: { fill: 0.26 }, key: 0.18, haze: 0.01 }, ROOM),
   chapel_day: L({ hdri: 'room_home', sun: { az: 160, el: 40, color: '#fff0e0', power: 2.6 }, ambient: 0.7, ambientTint: [1.08, 0.98, 0.98], sat: 0.88, contrast: 1.0, lift: [0.015, 0.01, 0.008],
     tint: [1.04, 1.0, 0.97], lamps: { color: '#ffd8c0', power: 1 }, key: 0.15 }, ROOM),
   home_day: L({ hdri: 'room_home', sun: { az: 260, el: 25, color: '#ffe8cc', power: 3.8 }, ambient: 0.4, ambientTint: [1.06, 1.0, 0.9], skyK: 1.5, tint: [1.04, 1.0, 0.94], sat: 0.95,
