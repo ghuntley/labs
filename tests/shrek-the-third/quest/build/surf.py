@@ -19,8 +19,7 @@ SURF = {
     'turf': dict(src='sparse_grass', tile=2.4, px=1024, npx=512, q=55, nq=60, col='#6e6a34', keep=.55, k=1.3, flat=.6, r=(.75, .98), like='grass'),
     'crag': dict(src='rock_face_03', tile=4., px=1024, npx=768, q=70, nq=70, col='#857a6e', keep=.45, k=1.25, flat=.5, r=(.7, .95), like='rock'),
     'oakbark': dict(src='bark_willow_02', tile=1.8, px=768, npx=512, q=70, nq=70, col='#6e5c4e', keep=.5, k=1.2, flat=.5, r=(.75, .98), like='bark'),
-    'cellwall': dict(src='medieval_blocks_03', tile=2.6, px=1024, npx=768, q=60, nq=65, col='#6e6c6c', keep=.35, k=1.3, flat=.4, r=(.7, .95), like='castle_stone', pom=.05),
-    'cellfloor': dict(src='rock_tile_floor', tile=3., px=1024, npx=768, q=55, nq=60, col='#6a6662', keep=.3, k=.8, flat=.5, r=(.55, .9), like='flagstone', pom=.03),
+    'ashlar': dict(src='rock_05', tile=1.8, px=1024, npx=1024, q=68, nq=70, col='#7a7878', keep=.3, k=1.5, flat=.6, r=(.7, .95), like='rock'),
 }
 
 

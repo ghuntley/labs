@@ -198,7 +198,7 @@ export default {
       await scene(g, async () => {
         shrek.place(Q.onGround(g, -9.5, 49, 1.9)); donkey.place(Q.onGround(g, -7.1, 50, -1.9)); puss.place(Q.onGround(g, -10.9, 50.8, 1.6)); Q.turnAll([donkey, puss], shrek, true); shrek.turn(donkey, true);
         const trio = [[-8.9, 3.3, 42.6], [-8.7, 2.6, 49.5], { fov: 40, also: shrek }];
-        await talk(g, span(g, 'after', 5), { 5: { shot: trio, anim: 'present' }, 6: { shot: [[-8.3, 2.9, 46.6], [-7.4, 2.6, 50], { fov: 36, subject: donkey }], anim: 'shake_head' },
+        await talk(g, span(g, 'after', 5), { 5: { shot: trio, anim: 'present' }, 6: { shot: [[-8.2, 2.6, 47.3], [-7.5, 2.4, 50], { fov: 34, subject: donkey }], anim: 'shake_head' },
           7: { cam: 'medium', anim: 'laugh', with: async () => { await g.wait(0.6); shrek.hold(null); shrek.anim('throw'); Q.lob(g, 'driftwood', shrek.chest, shrek.at(-5, 0, -4)); } } });
         shrek.walk(['trailhead', 'trail1'], { speed: 2.5 }); Q.heel([donkey, puss], shrek);
         shot(g, up(g.mark('trailhead'), 3, 6, 12), up(g.mark('trail1'), 2), { fov: 45, to: up(g.mark('trailhead'), 6, 8, 16), dur: 4 });

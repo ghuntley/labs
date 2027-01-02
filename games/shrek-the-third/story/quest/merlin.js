@@ -27,7 +27,7 @@ export default {
       const { donkey, puss } = Q.party(g, shrek);
       const artie = g.spawn('artie', TRAIL.at(0.1));
       g.music('woods');
-      await Q.opening(g, 'intro.1', up(TRAIL.at(0.17), 2.0, 1.5, 0), up(TRAIL.at(0.08), 1.3), up(TRAIL.at(0.15), 1.7, 1.2, 0), { fov: 36, look2: up(TRAIL.at(0.09), 1.4) });
+      await Q.opening(g, 'intro.1', up(TRAIL.at(0.035), 2.3, 2.2, 0), up(TRAIL.at(0.12), 2.2), up(TRAIL.at(0.055), 2.1, 1.8, 0), { fov: 40, look2: up(TRAIL.at(0.13), 2.0) });
       Q.trail(g, [0.05, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.95].map(u => along(u)), 3);
       Q.smashables(g, [along(0.22, 2.6), along(0.48, -2.6), along(0.7, 2.6)], ['leafpile', 'pot']);
       g.secret('lookout', along(0.36, -9));
@@ -80,13 +80,13 @@ export default {
         await openDoor(g); merlin.place(G(0, -80.8, 0)); merlin.show(true);
         shot(g, [1.8, 17.5, -75], [0, 17.2, -79.5], { fov: 42 });
         await Q.go(merlin, G(0.3, -78.6, 0.6), { direct: true });
-        await talk(g, 'out', { 1: { cam: 'medium', front: true, anim: 'shrug' }, 2: { shot: [[1.3, 17.5, -76.2], [0.55, 17.4, -78.8], { fov: 40, subject: merlin }], pre: async () => { merlin.turn(BOX, true); await merlin.anim('jab'); g.fx('zap', { pos: merlin.top }); g.fx('sparks', { pos: BOX }); g.sfx('zap'); g.flash(0.5, [0.6, 0.9, 1]); merlin.effect('soot', 0.6); merlin.turn(0); ctl(g, { lamp: 1 }); }, anim: 'stagger' } });
+        await talk(g, 'out', { 1: { cam: 'medium', front: true, anim: 'shrug' }, 2: { shot: [[1.2, 17.25, -76.3], [0.6, 17.15, -78.8], { fov: 38, subject: merlin }], pre: async () => { merlin.turn(BOX, true); await merlin.anim('jab'); g.fx('zap', { pos: merlin.top }); g.fx('sparks', { pos: BOX }); g.sfx('zap'); g.flash(0.5, [0.6, 0.9, 1]); merlin.effect('soot', 0.6); merlin.turn(0); ctl(g, { lamp: 1 }); }, anim: 'stagger' } });
         merlin.effect('soot', 0);
       });
       await Q.act(g, merlin, 'Ask the wizard for help', { text: 'Approach the wizard', r: 3, anim: 'wave' });
       await scene(g, async () => {
         Q.arrange(g, { shrek: G(-1.2, -76, Q.N + 0.3), artie: G(1.6, -76.4, Q.N - 0.6) });
-        await talk(g, 'know', { 1: { cam: 'close', to: merlin, anim: 'gasp' }, 2: { cam: 'medium', to: artie, anim: 'shrug' }, 3: { cam: 'medium', to: shrek, anim: 'scratch' }, 4: { cam: 'medium', to: shrek, anim: 'present', with: async () => { await g.wait(2); merlin.anim('slap'); g.sfx('slap'); } } });
+        await talk(g, 'know', { 1: { cam: 'close', to: merlin, anim: 'gasp', angle: 0.9 }, 2: { cam: 'medium', to: artie, anim: 'shrug' }, 3: { cam: 'medium', to: shrek, anim: 'scratch' }, 4: { cam: 'medium', to: shrek, anim: 'present', with: async () => { await g.wait(2); merlin.anim('slap'); g.sfx('slap'); } } });
       });
     } },
 

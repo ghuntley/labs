@@ -27,10 +27,11 @@ function raw(x, z) {
   y = lerp(C[1] + fbm2(x * 0.1, z * 0.1, 2, 2) * 0.25 * smooth((dc - 6) / 6), lerp(C[1], y, smooth((dc - 18) / 20)) + bowl, smooth((dc - 15) / 10));
   // the grassy mound that swallows the hut; its face is cut back behind the doorway stones
   const ax = Math.abs(x - HUT[0]), back = HUT[2] - z;
-  if (back > -3 && ax < 16) {
-    const dm = Math.hypot(ax / 1.5, (back - 6.5) / 1.1), dome = 4.3 * smooth(1.25 - dm / 7);
-    const face = smooth((back - 0.7 - Math.max(0, ax - 2.2) * 0.4) / 2.2);
-    y += Math.max(dome * face, 3.6 * smooth(1.2 - Math.hypot(ax / 1.4, back - 7) / 8) * smooth((back - 1.5) / 3.5));
+  if (back > -3 && ax < 24) {
+    const dm = Math.hypot(ax / 1.6, (back - 6) / 1.1), dome = 4.2 * smooth(1.1 - dm / 7.5);
+    y = lerp(y, Math.min(y, C[1] + 0.5), smooth(1.5 - dm / 9)); // a low, broad barrow
+    const face = smooth((back - 1.0 - Math.max(0, ax - 2.2) * 0.4) / (2.2 + Math.max(0, ax - 2.5) * 0.5));
+    y += Math.max(dome * face, 3.2 * smooth(1.2 - Math.hypot(ax / 1.4, back - 7) / 8) * smooth((back - 1.6) / 3.5));
   }
   return y;
 }
@@ -102,11 +103,11 @@ L.slab(-45, -10, 70, 45, 20, 72, { clip: true });
 // Late afternoon: low orange sun under a violet sky.
 export const SUN = { late: { el: 30, az: -38 }, morning: { el: 36, az: 42 }, beach: { el: 16, az: 128 }, night: { el: 40, az: 150 } };
 const env = {
-  sun: { ...SUN.late, intensity: 4, color: '#ffc088' }, shadowRange: 30, groundY: 14, moss: 0.3, age: 0.7, cloudShadow: 0,
+  sun: { ...SUN.late, intensity: 4, color: '#ffc89a' }, shadowRange: 30, groundY: 14, moss: 0.3, age: 0.7, cloudShadow: 0,
   sky: { zenith: '#6468b0', horizon: '#d0aca8', ground: '#4a3a40', glow: '#ff9a50', glowK: 1.0, clouds: 0.35, cloudLit: '#f0a890', cloudDark: '#7a6a98', intensity: 1.05 },
   fog: { color: '#a08898', density: 0.0018, falloff: 0.02, sun: 0.7, start: 20 },
-  ambient: { intensity: 1.2, color: '#b0a8b4', ground: '#80684c' }, rim: { intensity: 0.8, color: '#ffb070' }, fill: 0.35, bounce: 0.7, volumetrics: 0.7, rays: 0.5, wind: 0.9,
-  grade: { exposure: 1.15, contrast: 1.06, saturation: 1.0, vignette: 0.32, shadows: [1.0, 0.99, 1.03], highlights: [1.04, 1.0, 0.94] },
+  ambient: { intensity: 1.15, color: '#aaa8bc', ground: '#7a6850' }, rim: { intensity: 0.8, color: '#ffb070' }, fill: 0.35, bounce: 0.7, volumetrics: 0.7, rays: 0.5, wind: 0.9,
+  grade: { exposure: 1.0, contrast: 1.08, saturation: 0.98, vignette: 0.32, toe: 0.1, shadows: [0.98, 0.99, 1.06], highlights: [1.02, 1.0, 0.98] },
   shotLight: { from: 'sun', fill: 0.3 },
 };
 export const DUSK = { sun: { el: 10, az: -70, intensity: 2.6, color: '#ff9058' }, sky: { zenith: '#3c4a8c', horizon: '#e89a78', glow: '#ff8048', glowK: 1.2, clouds: 0.4, cloudLit: '#ffa080', cloudDark: '#5c5088', stars: 0.15 },
@@ -122,22 +123,23 @@ export default {
   view: () => import('./wilds.view.js'),
   variants: {
     beach: { look: 'sea-dusk', ambience: 'beach', emitters: [], env: {
-      sun: { ...SUN.beach, intensity: 3.6, color: '#ffb878' }, groundY: 0, shadowRange: 26,
-      sky: { zenith: '#6a70b8', horizon: '#e0b0b0', ground: '#3a3a50', glow: '#ffa868', glowK: 0.9, clouds: 0.3, cloudLit: '#f8b8a0', cloudDark: '#8a80a8', intensity: 1.15 },
-      fog: { color: '#b8a0b0', density: 0.0014, falloff: 0.03, sun: 0.6 }, ambient: { intensity: 1.25, color: '#a8a0c8', ground: '#8a6040' }, fill: 0.45, volumetrics: 0.5, rays: 0.4, wind: 1.2,
-      grade: { exposure: 1.15, contrast: 1.05, saturation: 1.0, vignette: 0.3, shadows: [0.98, 0.99, 1.05], highlights: [1.05, 1.0, 0.94] } } },
+      sun: { ...SUN.beach, intensity: 4, color: '#ffb060' }, groundY: 0, shadowRange: 26,
+      sky: { zenith: '#6a78c0', horizon: '#d8b8c0', ground: '#3a3a50', glow: '#ffa868', glowK: 0.8, clouds: 0.25, cloudLit: '#f8c0a8', cloudDark: '#8a88b0', intensity: 1.05 },
+      fog: { color: '#b0a4bc', density: 0.0012, falloff: 0.03, sun: 0.5 }, ambient: { intensity: 1.05, color: '#a8a8c8', ground: '#8a6440' }, fill: 0.4, volumetrics: 0.5, rays: 0.4, wind: 1.2,
+      grade: { exposure: 0.95, contrast: 1.1, saturation: 1.12, vignette: 0.32, toe: 0.05, shadows: [1.0, 0.99, 1.04], highlights: [1.1, 1.0, 0.9] } } },
     night: { look: 'campfire', ambience: 'campfire', emitters: [], env: {
-      sun: { ...SUN.night, intensity: 0.75, color: '#8090c0', disc: 0 }, groundY: 16, shadowRange: 22,
+      sun: { ...SUN.night, intensity: 0.5, color: '#8090c0', disc: 0 }, groundY: 16, shadowRange: 22,
       sky: { zenith: '#0a0e1c', horizon: '#1c2234', ground: '#0c0c10', glowK: 0.1, clouds: 0.3, cloudLit: '#3a4058', cloudDark: '#10141e', stars: 0.6, moon: 0, intensity: 1.0 },
       fog: { color: '#14161e', density: 0.012, falloff: 0.06, height: 14, sun: 0, max: 0.8 },
-      ambient: { intensity: 1.1, color: '#5e6888', ground: '#3e3028' }, rim: { intensity: 0.6, color: '#ff9a50' }, fill: 0.35, bounce: 0.6, volumetrics: 0.4, rays: 0, wind: 0.5, lamps: 1.0, lampGlow: 0.6,
-      grade: { exposure: 1.2, bloom: 0.08, contrast: 1.06, saturation: 0.88, vignette: 0.42, shadows: [0.97, 1.0, 1.06], highlights: [1.04, 1.0, 0.95] },
-      shotLight: { preset: 'fire', from: 'fire', color: '#ffa868', fill: 0.22, ev: -0.2 } } },
+      ambient: { intensity: 0.85, color: '#5e6888', ground: '#3e3028' }, rim: { intensity: 0.5, color: '#ff9a50' }, fill: 0.3, bounce: 0.6, volumetrics: 0.4, rays: 0, wind: 0.5, lamps: 1.0, lampGlow: 0.6,
+      grade: { exposure: 1.1, bloom: 0.08, contrast: 1.08, saturation: 0.9, vignette: 0.42, toe: 0.2, shadows: [0.97, 1.0, 1.06], highlights: [1.04, 1.0, 0.95] },
+      autoExposure: { up: 0.6 },
+      shotLight: { preset: 'fire', from: 'fire', color: '#ffa868', fill: 0.18, ev: -0.3 } } },
     morning: { look: 'morning', ambience: 'forest', env: {
-      sun: { ...SUN.morning, intensity: 3.8, color: '#ffd2a0', disc: 0 }, groundY: 16,
+      sun: { ...SUN.morning, intensity: 3.8, color: '#ffd8b0', disc: 0 }, groundY: 16,
       sky: { zenith: '#6a6a80', horizon: '#b0a0a0', ground: '#4a4038', glow: '#ffc890', glowK: 0.6, clouds: 0.8, cloudLit: '#c8b0a8', cloudDark: '#6a6474', intensity: 0.95, probe: 'overcast' },
       fog: { color: '#9a8880', density: 0.0025, falloff: 0.03, height: 14, sun: 0.6, start: 25, max: 0.6 },
-      ambient: { intensity: 1.15, color: '#b0a8a8', ground: '#7a6448' }, rim: { intensity: 0.7, color: '#ffc890' }, fill: 0.35, bounce: 0.8, volumetrics: 0.6, rays: 0.3,
-      grade: { exposure: 1.0, contrast: 1.08, saturation: 1.0, vignette: 0.34, shadows: [1.0, 1.0, 1.0], highlights: [1.04, 1.0, 0.94] } } },
+      ambient: { intensity: 1.0, color: '#aaaab0', ground: '#76644c' }, rim: { intensity: 0.7, color: '#ffc890' }, fill: 0.35, bounce: 0.8, volumetrics: 0.6, rays: 0.3,
+      grade: { exposure: 0.95, contrast: 1.12, saturation: 0.96, vignette: 0.34, shadows: [0.99, 1.0, 1.02], highlights: [1.02, 1.0, 0.97] } } },
   },
 };

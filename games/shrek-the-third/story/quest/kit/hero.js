@@ -30,14 +30,15 @@ function unpack(mesh) {
 }
 
 // Load a pack: -> { name, def, models: Map(name -> {geo, meta}), a, n, m }
-export function loadPack(R, name) {
+// `lean` takes the lighter models on medium too, for sets crowded with props.
+export function loadPack(R, name, lean) {
   const d = PACKS[name]; if (!d) throw new Error('no hero pack ' + name);
-  const lite = tier(R) === 0, low = tier(R) <= 1;
+  const lite = tier(R) === 0, low = tier(R) <= (lean ? 2 : 1), id = name + (low ? ':lo' : '');
   const maps = Promise.all([tex(R, name, { srgb: true }), lite ? (FLATN ||= flat(128, 128, 200)) : tex(R, name + '-n'), lite && !d.glow ? (FLATM ||= flat(255, 0, 0)) : tex(R, name + '-m', { cap: Math.max(256, CAP[tier(R)] / 2) })]);
   if (!trimming && R.assets.onTrim) { trimming = true; R.assets.onTrim(() => { for (const [k, p] of packs) if (!fresh.has(k)) { packs.delete(k); p.then(ms => { for (const e of ms.values()) e.geo.dispose(); }, () => {}); } fresh.clear(); }); }
-  fresh.add(name);
-  let geo = packs.get(name);
-  if (!geo) packs.set(name, geo = R.assets.gltf(DIR + name + '.glb').then(gl => {
+  fresh.add(id);
+  let geo = packs.get(id);
+  if (!geo) packs.set(id, geo = R.assets.gltf(DIR + name + '.glb').then(gl => {
     gl.scene.updateMatrixWorld(true); const all = new Map();
     for (const n of gl.scene.children) { let mesh = null; n.traverse(c => { if (c.isMesh) mesh = c; }); if (mesh) all.set(n.name, { mesh, meta: n.userData || {} }); }
     const models = new Map();
@@ -145,7 +146,7 @@ export class Heroes {
   }
 }
 export async function heroes(S, name, o = {}) {
-  const [pack, det] = await Promise.all([loadPack(S.R, name), o.detail && tier(S.R) >= 2 ? surfMaps(S.R, o.detail.surf) : null]);
+  const [pack, det] = await Promise.all([loadPack(S.R, name, o.lean), o.detail && tier(S.R) >= 2 ? surfMaps(S.R, o.detail.surf) : null]);
   return new Heroes(S, pack, det ? { ...o, detail: { ...o.detail, a: det.a, n: det.n, mean: det.mean[0] * 0.2126 + det.mean[1] * 0.7152 + det.mean[2] * 0.0722 } } : { ...o, detail: null });
 }
 

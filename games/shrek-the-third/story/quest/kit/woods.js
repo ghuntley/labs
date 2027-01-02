@@ -40,7 +40,7 @@ function axis(a, b, step, fine = []) {
 // o: {bounds, step, fine:{x:[[a,b,s]], z}, height, layers:[{surf|id, tint, k, scale, rough, bump, tri}] (up to 4),
 //     splat(x,z,y,slope)->weights, tint(x,z,y)->[r,g,b], map:{bounds, res} for a finer splat texture, water, glsl}
 export async function ground(S, o) {
-  const R = S.R, H = o.height || S.def.terrain, [x0, z0, x1, z1] = o.bounds, q = [2.4, 1.6, 1.25, 1, 1][tier(S)] ?? 1;
+  const R = S.R, H = o.height || S.def.terrain, [x0, z0, x1, z1] = o.bounds, q = [2.4, 1.6, 1.4, 1, 1][tier(S)] ?? 1;
   const sc = l => (l || []).map(([a, b, s]) => [a, b, s * q]);
   const X = axis(x0, x1, (o.step || 2) * q, sc(o.fine?.x)), Z = axis(z0, z1, (o.step || 2) * q, sc(o.fine?.z)), nx = X.length, nz = Z.length, cnt = nx * nz;
   const P = new Float32Array(cnt * 3), N = new Float32Array(cnt * 3), W = new Float32Array(cnt * 4), C = new Float32Array(cnt * 3), I = new Uint32Array((nx - 1) * (nz - 1) * 6);
@@ -185,7 +185,7 @@ export class Rocks {
   // A fractured mass. o: {seed, lean:[x,z], taper (0 block .. 1 spire), flat (depth/width), yaw, col, det, cuts, rough, sink}
   // Stands on (x, y, z), r across and h tall.
   add(x, y, z, r, h, o = {}) {
-    const rnd = rng((o.seed || 1) * 977 + 13), seed = (o.seed || 1) * 3.7, det = o.det ?? [3, 5, 8, 12, 14][tier(this.S)];
+    const rnd = rng((o.seed || 1) * 977 + 13), seed = (o.seed || 1) * 3.7, det = o.det ? Math.max(2, Math.round(o.det * ([0.5, 1, 0.7, 1, 1.2][tier(this.S)] ?? 1))) : [3, 5, 6, 10, 14][tier(this.S)];
     const ico = new THREE.IcosahedronGeometry(1, det), src = ico.attributes.position, map = new Map(), V = [], T = [];
     for (let i = 0; i < src.count; i++) { const k = `${Math.round(src.getX(i) * 1e4)},${Math.round(src.getY(i) * 1e4)},${Math.round(src.getZ(i) * 1e4)}`; let id = map.get(k); if (id === undefined) { map.set(k, id = V.length); V.push([src.getX(i), src.getY(i), src.getZ(i)]); } T.push(id); }
     ico.dispose();
@@ -303,14 +303,14 @@ export const SPECIES = {
   // low, rounded crimson crowns
   maple: { h: 8.5, fork: 0.28, girth: 0.034, spread: 0.46, depth: 0.38, lobes: 11, cell: LEAF.maple, alt: LEAF.dense, card: 0.105, cols: [['#7a4438', '#9a5e44'], ['#844a38', '#a86a48'], ['#74444a', '#945c58'], ['#8a543a', '#aa764c']] },
   // golden umbrellas high on slim trunks
-  umbrella: { h: 11.5, fork: 0.6, girth: 0.02, spread: 0.38, depth: 0.13, lobes: 9, cell: LEAF.feather, alt: LEAF.dense, card: 0.085, flat: true, cols: [['#9a7a48', '#b8965a'], ['#a4824c', '#c0a060'], ['#8e7044', '#aa8a54'], ['#8a7c4c', '#a89a5e']] },
+  umbrella: { h: 11.5, fork: 0.66, girth: 0.02, spread: 0.38, depth: 0.15, lobes: 9, cell: LEAF.feather, alt: LEAF.dense, card: 0.085, flat: true, cols: [['#9a7a48', '#b8965a'], ['#a4824c', '#c0a060'], ['#8e7044', '#aa8a54'], ['#8a7c4c', '#a89a5e']] },
   oak: { h: 10, fork: 0.36, girth: 0.045, spread: 0.45, depth: 0.3, lobes: 11, cell: LEAF.dense, alt: LEAF.maple, card: 0.1, cols: [['#86664a', '#a48458'], ['#7c7048', '#9c8c5c']] },
   green: { h: 9, fork: 0.34, girth: 0.04, spread: 0.45, depth: 0.32, lobes: 11, cell: LEAF.dense, alt: LEAF.maple, card: 0.1, cols: [['#4a6a28', '#6e8a34'], ['#3e5e26', '#5e7e30']] },
 };
 
 // Gathers trees, shrubs and litter into a few merged meshes.
 export class Woods {
-  constructor(S, tex, bark, o = {}) { this.S = S; this.tex = tex; this.bark = bark; this.o = o; this.cells = new Map(); this.r = rng(o.seed || 5); this.lod = [0.3, 0.5, 0.75, 1, 1.2][tier(S)] ?? 1; this.trees = []; }
+  constructor(S, tex, bark, o = {}) { this.S = S; this.tex = tex; this.bark = bark; this.o = o; this.cells = new Map(); this.r = rng(o.seed || 5); this.lod = [0.3, 0.5, 0.6, 1, 1.2][tier(S)] ?? 1; this.trees = []; }
   cell(x, z, far) {
     const C = far ? 400 : this.o.chunk || 70, k = (far ? 'f' : 'n') + Math.floor(x / C) + ',' + Math.floor(z / C);
     let c = this.cells.get(k); if (!c) this.cells.set(k, c = { far, L: new LeafBuf(), G: new Geo({ seed: 3, lod: 1 }) });
@@ -342,22 +342,22 @@ export class Woods {
 
   // One lobe of foliage. crown: {c, rx, ry} of the whole crown, for shading.
   lobe(L, r, c, rx, ry, n, size, K) {
-    const core = K.core ? Math.min(3, Math.floor(n / 6)) : 0, a0 = r() * TAU;
+    const core = K.core ? Math.min(4, Math.floor(n / 6)) : 0, a0 = r() * TAU;
     for (let i = 0; i < n; i++) {
       // spread evenly over the shell, with a few large dim cards filling the heart
       const inner = i < core, u = (i - core + 0.5) / Math.max(1, n - core), a = a0 + i * 2.4 + r.range(-0.4, 0.4);
-      const y = inner ? r.range(-0.3, 0.3) : clamp(lerp(K.flat ? -0.5 : -0.8, 1, u) + r.range(-0.12, 0.12), -1, 1), q = Math.sqrt(1 - y * y), d = inner ? 0.1 : r.range(0.7, 1.02);
+      const y = inner ? r.range(-0.3, 0.3) : clamp(lerp(K.flat ? -0.5 : -0.8, 1, u) + r.range(-0.12, 0.12), -1, 1), q = Math.sqrt(1 - y * y), d = inner ? 0.35 : r.range(0.68, 1.02);
       const dir = [Math.cos(a) * q, y, Math.sin(a) * q], P = [c[0] + dir[0] * rx * d, c[1] + dir[1] * ry * d, c[2] + dir[2] * rx * d];
       const spray = K.sprays && !inner && i % 7 === 4, cell = spray ? LEAF.spray : r() < 0.7 ? K.cell : K.alt;
       let f = inner ? norm([Math.cos(a0 + i * 2.1), i === 2 ? 1.2 : 0.15, Math.sin(a0 + i * 2.1)]) : norm([dir[0] + r.range(-0.9, 0.9), dir[1] * (K.flat ? 1.4 : 1) + r.range(-0.6, 0.8), dir[2] + r.range(-0.9, 0.9)]);
-      let A, B; const s = inner ? Math.max(size, Math.min(rx, ry * 1.3) * 1.15) : size * r.range(0.8, 1.25);
+      let A, B; const s = inner ? Math.max(size, Math.min(size * 1.3, Math.min(rx, ry * 1.3) * 0.8)) : size * r.range(0.8, 1.25);
       if (spray) { // a loose twig reaching out of the mass
         const out = norm([dir[0], dir[1] * 0.6 + 0.1, dir[2]]); A = norm(cross(out, [r.range(-1, 1), r.range(-1, 1), r.range(-1, 1)])); if (!A[0] && !A[1] && !A[2]) A = [1, 0, 0]; B = mul(out, s * 1.1); A = mul(A, s * 1.1);
       } else {
         A = norm(cross(f, Math.abs(f[1]) > 0.95 ? [1, 0, 0] : [0, 1, 0])); B = cross(f, A);
         const roll = r() * TAU, cr = Math.cos(roll), sr = Math.sin(roll); [A, B] = [add(mul(A, cr * s), mul(B, sr * s)), add(mul(B, cr * s), mul(A, -sr * s))];
       }
-      const at = spray ? madd(P, B, 0.5) : P, seed = r(), tone = r.range(0.9, 1.1) * (K.tone || 1) * (inner ? 0.7 : 1), mixk = r();
+      const at = spray ? madd(P, B, 0.5) : P, seed = r(), tone = r.range(0.9, 1.1) * (K.tone || 1) * (inner ? 0.8 : 1), mixk = r();
       const c1 = mix3(K.c1, K.c2, mixk * 0.5), c2 = mix3(K.c2, K.c1, r() * 0.4);
       L.card(at, A, B, cell, p => {
         const o = [(p[0] - K.c[0]) / K.rx, (p[1] - K.c[1]) / K.ry, (p[2] - K.c[2]) / K.rx], l = [(p[0] - c[0]) / rx, (p[1] - c[1]) / ry, (p[2] - c[2]) / rx];
@@ -388,9 +388,9 @@ export class Woods {
       const el = top ? 1.4 : D.flat ? r.range(-0.1, 0.5) : Math.asin(lerp(-0.45, 0.85, u)) + r.range(-0.1, 0.1), d = top ? 0.15 : r.range(0.62, 0.74);
       const c = [cc[0] + Math.cos(a) * Math.cos(el) * R * d, cc[1] + Math.sin(el) * RY * (top ? 0.6 : d), cc[2] + Math.sin(a) * Math.cos(el) * R * d];
       const lr = R * (far ? 0.7 : r.range(0.42, 0.52)), ly = D.flat ? RY * r.range(0.75, 1) : Math.min(lr * 0.9, RY * 0.62);
-      if (!far && !top && (i % 2 || lobes < 7)) {
-        const s0 = at(D.fork + (D.flat ? 0.08 : 0.22) * u * r()), mid = add(mix3(s0, c, 0.5), [r.range(-0.3, 0.3), H * 0.04, r.range(-0.3, 0.3)]);
-        this.limb(G, [s0, mid, c], g * 0.55, g * 0.12, { n: near ? 5 : 3, seg: near ? 6 : 4, seed: i, occ0: 0.6, occ1: 0.4 });
+      if (!far && !top && (D.flat ? i % 3 === 1 : i % 2 || lobes < 7)) {
+        const s0 = at(D.fork + (D.flat ? 0.1 : 0.22) * u * r()), mid = add(mix3(s0, c, 0.5), [r.range(-0.4, 0.4), H * (D.flat ? 0.02 : 0.04), r.range(-0.4, 0.4)]);
+        this.limb(G, [s0, mid, c], g * (D.flat ? 0.45 : 0.55), g * 0.12, { n: near ? 5 : 3, seg: near ? 6 : 4, seed: i, occ0: 0.6, occ1: 0.4 });
         if (near) for (let k = 0; k < 2; k++) { const b = a + (k ? 0.7 : -0.7), e = [c[0] + Math.cos(b) * lr * 0.6, c[1] + ly * r.range(-0.3, 0.4), c[2] + Math.sin(b) * lr * 0.6]; this.limb(G, [mix3(mid, c, 0.4 + k * 0.3), mix3(c, e, 0.3), e], g * 0.22, g * 0.05, { n: 3, seg: 4, occ0: 0.45, occ1: 0.4 }); }
       }
       this.lobe(L, r, c, lr, ly, per, size, K);

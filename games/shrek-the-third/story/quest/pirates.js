@@ -30,7 +30,7 @@ export default {
       const bird = g.spawn('bird', 'bird:bluebird', up(ed.pos, 3.2, 1, 0), { mode: 'fixed' });
       for (const a of [shrek, artie, donkey, puss]) a.emote('sleep');
       g.music('fairytale', { level: 0.4 });
-      await Q.opening(g, 'intro.1', [4, 17.5, -51], [-1, 17.8, -62], [2.5, 17.3, -53], { fov: 44, look2: [-1.5, 17.3, -61], during: () => { g.sfx('tweet'); g.after(3, () => { ed.anim('shove'); g.fx('feathers', { pos: bird.pos }); g.sfx('tweet', { rate: 1.5 }); g.leap(bird, up(bird.pos, 8, 10, 5), 1, { arc: 2, stay: true }).then(() => bird.remove()); }); } });
+      await Q.opening(g, 'intro.1', [3.6, 17.2, -51.8], [-1.2, 17.6, -62], [2.6, 17.1, -53.2], { fov: 42, look2: [-1.5, 17.2, -61], during: () => { g.sfx('tweet'); g.after(3, () => { ed.anim('shove'); g.fx('feathers', { pos: bird.pos }); g.sfx('tweet', { rate: 1.5 }); g.leap(bird, up(bird.pos, 8, 10, 5), 1, { arc: 2, stay: true }).then(() => bird.remove()); }); } });
       g.control('none'); shot(g, [1, 18, -54.5], up(shrek.pos, 0.6), { fov: 45 });
       await g.game('mash', { text: 'Wake yourself up', label: 'Stretch', count: 8, quiet: true, sfx: 'grunt' });
       Q.stand(shrek); shrek.emote('neutral'); shrek.anim('yawn'); g.control('walk'); Q.unfollow(g);
@@ -66,7 +66,7 @@ export default {
       await scene(g, async () => {
         Q.gather(g, [donkey, puss, artie]);
         await talk(g, 'piano.1', { 1: { cam: 'full', front: true, anim: 'rear_up' } });
-        shot(g, [0, 17.5, -59], [0, 17.3, -70], { fov: 42, to: [2.2, 17.5, -66.5], look2: [0, 17.1, -70.5], dur: 4 });
+        shot(g, [0.6, 17.5, -62], [0, 17.2, -70.5], { fov: 40, to: [2.0, 17.5, -67.2], look2: [0, 17.1, -70.6], dur: 4 });
         ed.walk(G(-6, -67)); steve.walk(G(6, -67.5)); g.fx('music_notes', { pos: up(PIANO, 1.8) });
         await Q.pause(g, 2.2); g.sfx('piano_sting', { rate: 0.8 }); rise(hook);
         await talk(g, span(g, 'piano', 2, 5), { 2: { cam: 'medium', anim: 'point', to: shrek }, 3: { cam: 'close', to: shrek, push: 0.12 }, 4: { cam: 'close', to: hook }, 5: { cam: 'low', anim: 'draw', with: () => hook.hold('cutlass') } });
@@ -136,7 +136,7 @@ export default {
           thing(g, 'stump', S0, { v: { r: 0.6, h: 0.8 } }); thing(g, 'plank', up(S0, 0.85), { v: { len: 6 } });
           thing(g, 'wilds/bigchest', [...up(S0, 0, 0, 4.2), Q.N], { id: 'chest' }); thing(g, 'wilds/biglid', up(S0, 1, 0, 4.85), { id: 'lid', rot: [-1.9, Q.N, 0] });
           Q.hold(shrek, [...up(S0, 0.9, 0, -1.5), Q.N], 'balance'); hook.place(G(-1, -63, -0.6));
-          Q.arrange(g, { artie: G(5, -60), donkey: G(6.5, -61), puss: G(5.5, -62) }); ed.place(G(9, -63, -1.2)); steve.place(G(3, -65, 0.5));
+          Q.arrange(g, { artie: G(5, -60), donkey: G(6.5, -61), puss: G(5.5, -62) }); ed.place(G(9.5, -62.5, -1.2)); steve.place(G(2.4, -63.5, 0.9));
         });
         await talk(g, 'plank.1', { 1: { cam: 'medium', anim: 'point' } });
       });
@@ -158,7 +158,7 @@ export default {
         g.sfx('rope'); await net.to({ pos: [5.8, 18.5, -61] }, 1);
         thing(g, 'wilds/cannon', G(5.8, -52, Q.N), { id: 'cannon' }); thing(g, 'wilds/cannonballs', G(7.2, -52));
         crew[1].place(G(4.4, -51.6, 2.6));
-        await talk(g, span(g, 'chest', 1, 2), { 1: { cam: 'keep' }, 2: { shot: [[7.6, 17.5, -50.2], [5.8, 18.4, -58], { fov: 45 }], with: () => { g.emit('fuse', { pos: [5.8, 17.2, -51.2] }); g.sfx('fuse'); } } });
+        await talk(g, span(g, 'chest', 1, 2), { 1: { cam: 'keep' }, 2: { shot: [[8.2, 17.8, -49.2], [5.6, 18.2, -58], { fov: 44 }], with: () => { g.emit('fuse', { pos: [5.8, 17.2, -51.2] }); g.sfx('fuse'); } } });
       });
       shot(g, up(S0, 2.6, 4.5, 0.5), up(S0, 1, 0, 4.2), { fov: 48 });
       crew.forEach((c, i) => i !== 1 && c.place(up(S0, 0, i ? 1.6 : -1.6, 4.2), i ? -Q.E : Q.E));
@@ -178,7 +178,7 @@ export default {
       const [artie, donkey, puss] = pals;
       const cannon = thing(g, 'wilds/cannon', G(5.8, -52, Q.N), { size: [1.2, 1.2, 2] });
       const fuse = g.emit('fuse', { pos: [5.8, 17.2, -51.2] });
-      const ed = g.spawn('ed', 'tree:ed', G(10, -64, -1.2), { name: 'Ed' }), steve = g.spawn('steve', 'tree:steve', G(2, -66, 0.5), { name: 'Steve' });
+      const ed = g.spawn('ed', 'tree:ed', G(9.5, -62.5, -1.2), { name: 'Ed' }), steve = g.spawn('steve', 'tree:steve', G(2.4, -63.5, 0.9), { name: 'Steve' });
       const crew = g.extras('crew', ['pirate:deckhand', 'pirate:burly', 'pirate:pegleg'], [G(7.5, -52, Q.N), G(3, -54), G(-2, -66)], { held: 'cutlass' });
       g.music('brawl_big', { level: 0.9 });
       await g.brawl({ text: 'Clear the way to the cannon', foes: [{ type: 'pirate', actor: crew[1] }, { type: 'pirate', actor: crew[0] }, { type: 'pirate', at: ['se', 'east'], n: 2 }] });
@@ -194,12 +194,12 @@ export default {
       await scene(g, async () => {
         const muzzle = Q.local(cannon.pos, cannon.yaw, 0, 1, 1.3);
         // clear the line of fire
-        ed.place(G(11, -66, -1.2)); steve.place(G(-8, -67, 0.8)); crew[2].place(G(-5, -68, 0.5));
+        steve.place(G(3.6, -65.2, 0.5)); crew[2].place(G(-5, -68, 0.5));
         shot(g, Q.local(cannon.pos, cannon.yaw, 4.2, 1.6, -3), Q.local(cannon.pos, cannon.yaw, 0, 1.2, 1.5), { fov: 45 });
         g.fx('cannon', { pos: muzzle, dir: Q.fwd(cannon.yaw) }); g.sfx('cannon'); g.shake(0.6);
         rise(hook); g.leap(hook, G(4, -68), 0.8, { arc: 1.5 });
         await Q.pause(g, 0.6);
-        shot(g, [6.5, 17.8, -63], up(PIANO, 1.2), { fov: 45 });
+        shot(g, [1.5, 17.8, -62.5], up(PIANO, 1.2, 1.2), { fov: 48 });
         await Q.lob(g, 'cannonball', muzzle, up(PIANO, 1), { dur: 0.7, arc: 1 });
         p.remove(); thing(g, 'wreckage', PIANO); g.fx('explosion', { pos: up(PIANO, 1), scale: 1.5 }); g.fx('splinters', { pos: up(PIANO, 1), scale: 3 }); g.fx('music_notes', { pos: up(PIANO, 2) });
         g.sfx('explosion'); g.sfx('piano_sting', { rate: 0.6 }); g.shake(0.8); g.flash(0.5);

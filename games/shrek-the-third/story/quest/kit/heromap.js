@@ -8,8 +8,7 @@ export const PACKS = {
 "stageprops": {"glow": true, "alpha": false, "models": ["capstan", "bellows", "winch", "swampdoor", "bigcrown", "anchor"], "src": ["brown_leather", "rock_05", "rough_wood", "rust_coarse_01", "rusty_metal_04", "velour_velvet", "wood_table_worn"]}
 };
 export const SURF = {
-"cellfloor": {"tile": 3.0, "mean": [0.151, 0.139, 0.1276], "r": [0.956, 0.029, -1.567, 0.752], "like": "flagstone", "src": "rock_tile_floor", "pom": 0.03},
-"cellwall": {"tile": 2.6, "mean": [0.1663, 0.1599, 0.1607], "r": [0.966, 0.0, -0.866, 0.826], "like": "castle_stone", "src": "medieval_blocks_03", "pom": 0.05},
+"ashlar": {"tile": 1.8, "mean": [0.2175, 0.2089, 0.2082], "r": [0.838, 0.009, -0.3, 0.78], "like": "rock", "src": "rock_05"},
 "crag": {"tile": 4.0, "mean": [0.2505, 0.2081, 0.1662], "r": [0.972, 0.0, -0.629, 0.837], "like": "rock", "src": "rock_face_03"},
 "deck": {"tile": 3.2, "mean": [0.2337, 0.1903, 0.1105], "r": [0.842, -0.006, -0.871, 0.669], "like": "planks_worn", "src": "weathered_brown_planks", "pom": 0.02},
 "earth": {"tile": 2.6, "mean": [0.2909, 0.1868, 0.1039], "r": [0.971, -0.037, -0.366, 0.885], "like": "dirt", "src": "forest_ground_04"},

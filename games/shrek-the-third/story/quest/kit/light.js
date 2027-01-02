@@ -15,8 +15,9 @@ float qBox(vec3 p, vec3 lo, vec3 hi, float s){ vec3 d = max(lo - p, p - hi); ret
 float qOval(vec2 p, vec2 c, vec2 r, float s){ return 1. - smoothstep(1. - s, 1. + s, length((p - c) / r)); }
 `;
 
-// spec: { key, head, body, uniforms, lamps:[{pos, color, k, r}] }
+// spec: { key, head, body, post, uniforms, lamps:[{pos, color, k, r}] }
 // `body` may set qKey (multiplier on the key light), qAmb (on ambient) and qAdd (irradiance added), reading vW and qN.
+// `post` runs once the final normal is known, reading qNn (world) and qVn (toward the eye), and may add to qAdd or reflectedLight.
 export function rig(S, spec) {
   const u = { uQ: { value: new THREE.Vector4(1, 1, 1, 1), shared: true }, uQc: { value: new THREE.Vector3(1, 1, 1), shared: true } };
   for (const [k, v] of Object.entries(spec.uniforms || {})) u[k] = { value: v, shared: true };
@@ -24,7 +25,8 @@ export function rig(S, spec) {
   const head = `uniform vec4 uQ; uniform vec3 uQc;\n${HELP}\n${spec.head || ''}\nfloat qKey = 1., qAmb = 1.; vec3 qAdd = vec3(0.);\n`;
   const body = `{ vec3 qN = gWN; ${spec.body || ''}\n${lamps}\nqKey *= uQ.x; qAmb *= uQ.y; qAdd *= uQ.z * uQc; }`;
   const pre = 'gSun *= qKey;';
-  const post = 'reflectedLight.indirectDiffuse *= qAmb; reflectedLight.indirectSpecular *= qAmb; gAdd += material.diffuseColor * qAdd * gAO;';
+  const late = spec.post ? `{ vec3 qNn = transformDirectionByInverseViewMatrix(normal, viewMatrix); vec3 qVn = normalize(cameraPosition - vW); ${spec.post} }` : '';
+  const post = `${late} reflectedLight.indirectDiffuse *= qAmb; reflectedLight.indirectSpecular *= qAmb; gAdd += material.diffuseColor * qAdd * gAO;`;
   const mats = new Map();
   const R = {
     u, head, body, pre, post, key: spec.key,
