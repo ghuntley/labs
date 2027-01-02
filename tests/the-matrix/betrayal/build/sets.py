@@ -380,7 +380,25 @@ def stairs(G, L, D):
         casing(G, 'marble', 1.6, 2.6, 0, 0.16, 0.06)
     with G.at(1.5, 4, 9, ry=pi):
         with G.at(-0.6, 0, 0.05): doorleaf(G, 'wood_dark', 1.2, 2.4)
-    with G.at(1.8, 2, -8.5, ry=-1.2): P['sheeted'](G, 1, 1.2, 1, {})
+    # The cat's doorway: a worn sill over the seam, a work lamp stand and a heap of fallen plaster.
+    G.ext('wood_dark', -0.8, 1.98, -5.95, 0.8, 2.015, -5.55, bev=0.008)
+    with G.at(0.95, 2, -5.25):
+        G.rod('iron', (0, 0, 0), (0, 2.6, 0), 0.02, n=6); G.rod('iron', (0.25, 0, -0.1), (0.25, 2.6, -0.1), 0.02, n=6)
+        for y in (0.5, 1.1, 1.7): G.rod('iron', (0, y, 0), (0.25, y + 0.3, -0.1), 0.012, n=5)
+        for k in range(5):
+            c = ['#b8401e', '#c8a060', '#2a2a2a', '#b8401e', '#8a8a70'][k]; o = k * 0.035
+            G.tube('satin', [(o, 2.6, 0.03), (o + 0.05, 1.6, 0.08), (o - 0.04, 0.8, 0.1 + k * .02), (o - 0.1, 0.15, 0.2 + k * .05), (o - 0.25 + k * .08, 0.02, 0.45), (o + 0.1, 0.02, 0.7 - k * .05)], 0.012, c, n=5)
+    with G.at(1.3, 2, -9.7):
+        for i in range(70):
+            a, q = G.r(0, 6.28), G.r() ** 0.8; x, z = math.cos(a) * q * 0.9, math.sin(a) * q * 0.6; y = (1 - q) ** 1.5 * 0.4
+            with G.at(x, y, z, ry=G.r(0, 3), rx=G.r(-.5, .5), rz=G.r(-.5, .5)):
+                if i % 9 == 0: G.box('timber', 0, 0, 0, G.r(.5, 1.1), 0.025, 0.07)
+                elif i % 6 == 0: G.box('brick', 0, 0, 0, 0.21, 0.07, 0.1, '#a09080')
+                else: s = G.r(.06, .2); G.prism('rubble', [(0, 0), (s, 0.02), (s * .8, s * .7), (s * .2, s * .9)], 0, G.r(.02, .06), G.pick(['#b0a890', '#8a8070', '#c0b8a0']))
+        G.rock('rubble', 0, -0.05, 0, 0.6, '#7a7060', sy=0.4)
+    with G.at(-1.25, 2, -5.3, ry=0.3):  # a dark crate in the foreground
+        G.box('timber', 0, 0, 0, 0.6, 0.5, 0.45, '#6a5a48', bev=0.01)
+        for y in (0.05, 0.4): G.box('wood_dark', 0, y, 0, 0.62, 0.06, 0.47)
 
 
 # ================================================================ eighth
@@ -590,7 +608,13 @@ def walls(G, L, D):
     G.tube('dull', [(-8.7, 2.5, -8), (-8.7, 2.5, 8)], 0.15, '#5a6a60'); G.tube('dull', [(-8.7, 3.0, -8), (-8.7, 3.0, 8)], 0.08, '#7a4a3a')
     for (x, z) in ((6, 0), (-5, 5), (0, 0)):
         if x or z: G.rod('iron', (x, 4.5, z), (x, 3.9, z), 0.01); G.lathe('dull', x, 3.75, z, [(.25, 0), (.05, .18)], '#3a4a40', cap=False); G.ball('lamp', x, 3.8, z, 0.07, n=8)
-    for z in (-4, 4.5): G.box('frost', 15.95, 0.2, z, 0.05, 2.4, 1.8)
+    for z in (-4, 4.5):
+        # Steps climbing to a half-lit landing at the end of each tunnel.
+        for i in range(6): G.ext('concrete_d', 14.4 + i * 0.27, 0, z - 1.1, 16, 0.18 * (i + 1), z + 1.1, skip='be')
+        G.box('dimwin', 15.97, 1.1, z, 0.03, 1.7, 1.3)
+        for s in (-1, 1): G.box('iron', 15.93, 1.08, z + s * 0.68, 0.08, 1.72, 0.08)
+        G.box('iron', 15.93, 2.0, z, 0.05, 0.05, 1.3); G.box('iron', 15.93, 1.08, z, 0.05, 1.72, 0.04)
+        G.tube('rust', [(11.2, 2.55, z - 0.95), (16, 2.55, z - 0.95)], 0.06, n=6, cap=False)
     G.ext('void', -7.2, 0, 4.8, -5.8, 0.012, 6.2, skip='b')
     for s in (-1, 1): G.box('iron', -6.5 + s * .76, 0, 5.5, 0.1, 0.04, 1.62); G.box('iron', -6.5, 0, 5.5 + s * .76, 1.62, 0.04, 0.1)
     G.ext('concrete_d', -1.0, 4.3, -2.3, 1.0, 4.5, -2.0); G.ext('concrete_d', -1.0, 4.3, 2.0, 1.0, 4.5, 2.3)

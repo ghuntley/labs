@@ -33,14 +33,13 @@ P.clip(1.8, 0, 2.95, 4, 2, 3.05);
 // The room the cat crosses.
 P.room('catroom', -2.6, -10.5, 2.6, -5.9, 3.4, { y: 2, wall: 'panel_old', floor: 'carpet_red', ceil: 'plaster_dirty', skip: 's', style: 'grand' });
 P.clip(-1, 2, -6.1, 1, 4.5, -6.0);
+P.clip(-1.55, 2, -5.55, -0.95, 2.5, -5.05); P.clip(0.9, 2, -5.45, 1.25, 4.5, -5.2);
 P.base = 2;
-P.item('giltmirror', -0.9, -10.45, [1.0, 1.6, 0.08], S, { y: 3.0 });
-P.item('cables', 1.25, -5.2, [0.9, 0.25, 0.8], 0.3, { solid: false });
-P.item('scaffold', 1.7, -5.3, [1.0, 2.2, 0.5], S, { mat: 'metal' });
-P.item('rubble', 1.2, -9.6, [1.4, 0.6, 1.0], 0.5);
-P.item('sheeted', -1.8, -9.8, [1.0, 1.0, 0.9], 0.3);
-P.light([0, 4.6, -8.4], '#f4ead0', 12, 8, { volumetric: 0.2 });
-P.light([0.6, 3.4, -6.3], '#f0e6c8', 3, 5, { volumetric: 0 });
+P.item('giltmirror', -0.8, -10.45, [1.0, 1.5, 0.08], S, { y: 3.15 });
+P.item('cables', 1.2, -5.0, [0.9, 0.25, 0.8], 0.3, { solid: false });
+P.item('scaffold', 1.9, -5.3, [1.0, 2.2, 0.5], S, { mat: 'metal' });
+P.light([-1.2, 4.8, -8.6], '#e4e8d0', 7, 8, { target: [0.3, 2, -7], angle: 0.9, volumetric: 0.2 });
+P.light([0.6, 3.6, -6.4], '#e0e4d0', 1.5, 5, { volumetric: 0 });
 
 // Eighth-floor vestibule.
 P.room('vest8', 0, 5.9, 3, 9, 3.2, { y: 4, wall: 'panel_old', floor: 'carpet_dirty', ceil: 'plaster_dirty', skip: 'n', style: 'grand' });
@@ -64,7 +63,7 @@ export default P.done({
     s0: [-2.9, 0, 3.6, N], s1: [-2.4, 0, 4.3, N], s2: [-3.3, 0, 4.6, N], s3: [0, 0, 4.4, W], s4: [1, 0, 4.6, W],
     foot: [-2.9, 0, 2.8, N], top: [-2.9, 2, -3.4, N],
     cat_watch: [-1.2, 2, -3.7, 2.8],
-    cat_a: [1.5, 2, -6.6, W], cat_b: [-1.5, 2, -6.6, W],
+    cat_a: [1.4, 2, -6.5, W], cat_b: [-1.4, 2, -6.5, W],
     c_neo: [-0.6, 2, -3.7, 1.9], c_trin: [0.9, 2, -4.1, -1.8], c_morph: [1.9, 2, -3.5, -1.7], c_cyph: [-2.6, 1.8, -2.4, 2.6],
     c_apoc: [2.5, 2.2, -2.4, -2.6], c_switch: [3.3, 2.4, -1.8, -2.6],
     up_foot: [2.9, 2, -3.3, S], up_top: [2.9, 4, 3.4, S],
@@ -73,7 +72,7 @@ export default P.done({
     l6: [0, 6, -4.3, S],
   },
   props: {
-    cat: { kind: 'cat', pos: [1.5, 2, -6.6], yaw: W, size: [0.15, 0.3, 0.6], visible: false, state: 0 },
+    cat: { kind: 'cat', pos: [1.4, 2, -6.5], yaw: W, size: [0.15, 0.3, 0.6], visible: false, state: 0 },
   },
   emitters: [{ fx: 'dust_motes', pos: [0, 4, 0], size: [6, 8, 8] }],
   variants: { dark: { look: 'matrix-noir', env: { dim: 0.6, key: 0.08, vol: { density: 0.02 } } } },

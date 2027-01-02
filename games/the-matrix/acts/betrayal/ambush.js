@@ -28,24 +28,25 @@ export default chapter({
       const M = seat(hero(g, COAT.mouse, 'chair_a', { control: 'none' }), 'chair_a', 'sit');
       // A creased fold-out held open in front of him.
       // Point on the sheet: `x` across, `v` up from its lower edge.
-      const on = (x, v) => M.at(x, 0.66 + v * Math.cos(0.5), 0.42 + v * Math.sin(0.5));
-      const fold = kit(g, 'btr_poster', 'poster', [...on(0, 0), M.yaw + Math.PI], { size: [0.35, 0.5, 0.02], rot: [-0.5, M.yaw + Math.PI, 0], data: { scale: 0.5 } });
-      M.ik = { handL: on(-0.18, 0.22), handR: on(0.18, 0.22) }; M.hands = { L: 'pinch', R: 'pinch' }; M.look(on(0, 0.3));
+      const on = (x, v) => M.at(x, 0.72 + v * Math.cos(0.75), 0.36 + v * Math.sin(0.75));
+      const fold = kit(g, 'btr_poster', 'poster', [...on(0, 0), M.yaw + Math.PI], { size: [0.35, 0.5, 0.02], rot: [-0.75, M.yaw + Math.PI, 0], data: { scale: 0.5, grip: 0.4 } });
+      M.ik = { handL: on(-0.17, 0.2), handR: on(0.17, 0.2) }; M.hands = { L: 'pinch', R: 'pinch' }; M.look(on(0, 0.3));
       g.music('noir', { level: 0.25 });
       await scene(g, async () => {
         M.show(false);
-        await shot(g, M.at(0.04, 1.2, 0.0), on(0, 0.2), { fov: 44, to: { pos: M.at(0.02, 1.34, 0.08), look: on(0, 0.34) }, dur: 2.4, aperture: 0.2 });
-        M.show(true);
-        drift(g, M.at(0.9, 0.75, 1.9), up(M.eye, -0.3), { fov: 40 });
+        await shot(g, M.at(0.04, 1.3, 0.1), on(0, 0.2), { fov: 44, to: { pos: M.at(0.02, 1.4, 0.2), look: on(0, 0.34) }, dur: 2.4, aperture: 0.2 });
+        M.show(true); fold.data.by = M.id;
+        drift(g, M.at(1.3, 1.25, 1.7), M.at(0, 0.95, 0.15), { fov: 38 });
         await pause(g, 1.4);
       }, { keepCamera: true });
       g.banner('Mouse', 'Room 1313, Hotel Lafayette', 2.5);
       const stop = ring(g, M.pos, 2, 'cell_ring');
+      fold.data.by = M.id;
       await g.interact(null, 'Answer the phone');
-      stop(); g.sfx('phone_pickup'); M.ik = {}; M.hands = { L: null, R: null }; M.look(null); fold.set({ pos: M.at(0.75, 0.01, 0.5), rot: [-Math.PI / 2, 0.4, 0] }); sfx(g, 'cloth', { vol: 0.5 }); M.hold('cellphone');
+      stop(); g.sfx('phone_pickup'); fold.data.by = null; M.ik = {}; M.hands = { L: null, R: null }; M.look(null); fold.set({ pos: M.at(0.75, 0.01, 0.5), rot: [-Math.PI / 2, 0.4, 0] }); sfx(g, 'cloth', { vol: 0.5 }); M.hold('cellphone');
       await scene(g, async () => {
-        M.anim('phone_answer', { upper: true }); frame(g, M, 'close', { angle: 0.6 });
-        await say(g, 'watch.1'); await say(g, 'watch.2');
+        M.anim('phone_answer', { upper: true }); M.pose('phone_talk'); frame(g, M, 'medium', { angle: 0.6, zoom: 0.8 });
+        await say(g, 'watch.1'); frame(g, M, 'close', { angle: 0.5 }); await say(g, 'watch.2');
         M.emote('smirk'); await pause(g, 0.6);
       }, { keepCamera: true });
     } },
@@ -93,7 +94,8 @@ export default chapter({
       g.control('none');
       for (const id in STAIR_CREW) A[id].follow(null).place(STAIR_CREW[id]);
       neo.place('cat_watch');
-      const pov = () => shot(g, [-0.45, 3.3, -3.7], [0.15, 2.35, -6.5], { fov: 32, aperture: 0.3, tall: { pos: [-0.3, 2.9, -3.6], look: [0.05, 2.4, -6.6] }, fit: 1.6 });
+      const pov = () => shot(g, [-0.3, 3.15, -3.25], [0.2, 2.36, -6.5], { fov: 29, aperture: 0.3, tall: { pos: [-0.2, 2.95, -3.3], look: [0.1, 2.35, -6.5] }, fit: 1.3 });
+      neo.show(false);
       await scene(g, async () => { pov(); await catPass(g, cat); });
       // Look away, then back.
       g.control('none');

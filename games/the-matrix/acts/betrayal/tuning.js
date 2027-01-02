@@ -31,7 +31,7 @@ export const TUNE = {
   examHoldSec: 0.6, handsSec: 7, handsDrift: 0.5,
 
   // deja vu
-  catSpeedMps: 1.15, catAwayRad: 1.0, catBackRad: 0.45, catTimeoutSec: 9,
+  catSpeedMps: 0.95, catAwayRad: 1.0, catBackRad: 0.45, catTimeoutSec: 9,
 
   // fights
   mouseSurviveSec: 28, mouseHp: 260, duelSurviveSec: 42, duelHp: 320, smithHp: 900, duelSlamEverySec: 11,

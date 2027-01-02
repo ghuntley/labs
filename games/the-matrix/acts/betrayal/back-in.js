@@ -130,13 +130,13 @@ export default chapter({
       await scene(g, async () => {
         // From inside the bin, looking up past the rim.
         cy.mode = 'fixed'; cy.place([9.95, 0, -2.98, Math.PI]); cy.look([9.95, 0.3, -3.6]);
-        shot(g, [9.95, 0.55, -3.78], [9.95, 1.75, -3.05], { fov: 62, aperture: 0.1 });
-        cy.ik = { handR: [9.85, 1.2, -3.45] }; await pause(g, 0.8);
-        cy.hold(null); ph.set({ pos: [9.85, 1.15, -3.45], visible: true });
-        await ph.to({ pos: [9.95, 0.36, -3.6], rot: [0, 2.2, 0] }, 0.35, t => t * t);
+        shot(g, [9.95, 0.62, -3.8], [9.95, 1.75, -3.05], { fov: 66, aperture: 0.1 });
+        cy.ik = { handR: [10.12, 1.08, -3.5] }; await pause(g, 0.8);
+        cy.hold(null); ph.set({ pos: [10.12, 1.05, -3.5], visible: true, state: 1 });
+        await ph.to({ pos: [9.95, 0.497, -3.6], rot: [0, 1.1, 0] }, 0.35, t => t * t);
         cy.ik = {}; cy.look(null);
         sfx(g, 'impact_metal', { vol: 0.4, pos: ph.pos });
-        drift(g, [10.0, 0.85, -3.52], [9.95, 0.36, -3.6], { fov: 40, aperture: 0.3 });
+        drift(g, [10.0, 0.86, -3.48], [9.95, 0.5, -3.6], { fov: 40, aperture: 0.3, fit: 0.26 });
         g.sfx('dial'); g.screen({ kind: 'btr-dial', paint: D.dial });
         await say(g, 'drop.2', { vo: true });
         g.screen(null);

@@ -1,6 +1,7 @@
 // Prop builders for act 3, including the models other sets can host through `btr-kit`.
 import { THREE, isFallback, kitScene, proto, std, mesh, box, sprite, canvasTex, once, dispose, retain, own } from './core.js';
 import { cat } from './cat.js';
+import { litter, handset } from './litter.js';
 import { shotRig } from './rig.js';
 import { rng } from '../../../core/util.js';
 export { cat };
@@ -61,24 +62,39 @@ function tvTex() {
 
 /** Builders by prop kind: (K, prop, V) -> Object3D */
 export const KINDS = {
-  car: K => proto(K, 'k_car'), truck: K => proto(K, 'k_truck'), openbin: K => proto(K, 'k_openbin'), cellphone: K => proto(K, 'k_cellphone'),
+  car: K => proto(K, 'k_car'), truck: K => proto(K, 'k_truck'), openbin: K => grp(proto(K, 'k_openbin'), litter()), cellphone: (K, p, V) => handset(V),
   cruiser: (K, p, V) => { const g = proto(K, 'k_cruiser'), a = sprite(g, [-0.33, 1.6, -0.3], 0xff2010, 3, 0.9), b = sprite(g, [0.33, 1.6, -0.3], 0x2060ff, 3, 0.9); let t = 0; g.userData.update = (dt, d, p) => { t += dt; const on = p.state > 0, k = V?.settings?.flash ?? 1, ph = k > 0.2 ? (t * 2.5 | 0) % 2 : -1; a.visible = on && ph !== 1; b.visible = on && ph !== 0; a.material.opacity = b.material.opacity = 0.4 + 0.5 * k; }; return g; },
   cane: K => { const o = proto(K, 'k_cane'); o.rotation.x = Math.PI / 2 + 0.3; o.position.y = 1.05; return grp(o); },
   door: (K, p) => { const leaf = proto(K, p.style === 'green' ? 'k_door' : 'k_doorwood'), g = grp(leaf); g.userData.update = (dt, d, p) => { leaf.rotation.y = (p.swing || 1.5) * p.state; }; return g; },
   liftdoors: (K, p) => { const a = proto(K, 'k_liftleaf'), b = proto(K, 'k_liftleaf'), g = grp(a, b); g.userData.update = (dt, d, p) => { const o = 0.275 + p.state * 0.56; a.position.x = -o; b.position.x = o; }; return g; },
-  blocks, beads, cat: () => cat(),
+  blocks, beads, cat: (K, p, V) => cat(V),
   vase: K => proto(K, 'k_vase'), shards: K => proto(K, 'k_shards'), cookies: K => proto(K, 'k_cookies'), coats: K => proto(K, 'k_coats'),
   tvscreen: (K, p, V) => { const m = new THREE.MeshBasicMaterial({ map: tvTex() }), g = grp(own(mesh(new THREE.PlaneGeometry(p.size[0], p.size[1]), m, 0, p.size[1] / 2, 0.005), true)); let t = 0; g.userData.update = (dt, d, p) => { t += dt; m.color.setScalar((p.state > 1 ? 1.6 : 1.1) * (1 - 0.07 * (V?.settings?.flash ?? 1) * (1 + Math.sin(t * 23) * Math.sin(t * 7)))); }; return g; },
   drape,
   wallhole: K => { const o = proto(K, 'k_wallhole'), g = grp(o); g.userData.update = (dt, d, p) => { o.visible = p.state > 0.5; }; return g; },
   pedsink: K => proto(K, 'k_pedsink'), bathmirror: K => proto(K, 'k_bathmirror'), tilepanel: K => proto(K, 'k_tilepanel'),
   grate: K => { const piv = new THREE.Group(), o = proto(K, 'k_grate'); piv.position.x = -0.7; o.position.x = 0.7; piv.add(o); const g = grp(piv); g.userData.update = (dt, d, p) => { piv.rotation.z = p.state * 1.9; }; return g; },
-  manhole: K => { const o = proto(K, 'k_manhole'), hole = own(mesh(new THREE.CircleGeometry(0.38, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0 }), 0, 0.012, 0), true), g = grp(hole, o); g.userData.update = (dt, d, p) => { const s = p.state, lift = Math.min(1, s * 2), sl = Math.max(0, s * 2 - 1); o.position.set(sl * 0.75, 0.005 + lift * 0.12 * (1 - sl), 0); o.rotation.z = lift * 0.3 * (1 - sl); }; return g; },
+  manhole: K => {
+    const o = proto(K, 'k_manhole'), hole = own(mesh(new THREE.CircleGeometry(0.38, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0 }), 0, 0.012, 0), true), g = grp(hole, o);
+    own(mesh(new THREE.RingGeometry(0.37, 0.45, 32).rotateX(-Math.PI / 2), std(0x2a2a28, 0.6, 0.5), 0, 0.014, 0, g));
+    // Pushed up and forward onto the rim, then shoved clear to one side.
+    g.userData.update = (dt, d, p) => { const s = p.state, a = Math.min(1, s * 2), b = Math.max(0, s * 2 - 1), up = Math.min(1, a * 3); o.position.set(a * 0.42 + b * 0.2, 0.01 + up * 0.03 * (1 - b), b * 0.75); o.rotation.set(0, b * 0.8, up * 0.07 * (1 - b)); };
+    return g;
+  },
   deskphone: (K, p, V) => phone(K, 'k_deskphone', V), rotary: (K, p, V) => phone(K, 'k_rotary', V),
-  phonetable: K => proto(K, 'k_phonetable'), jackchair: K => proto(K, 'k_jackchair'), poster: (K, p) => {
-    const o = proto(K, 'k_poster'); o.scale.setScalar(p.data?.scale || 1);
+  phonetable: K => proto(K, 'k_phonetable'), jackchair: K => proto(K, 'k_jackchair'), poster: (K, p, V) => {
+    const o = proto(K, 'k_poster'), g = grp(o), k = p.data?.scale || 1; o.scale.setScalar(k);
     own(mesh(new THREE.PlaneGeometry(0.7, 1.0).rotateY(Math.PI), std(0xb8b0a0, 0.8), 0, 0.5, 0.005, o));
-    return o;
+    // While someone reads it, the sheet hangs between their hands.
+    const l = new THREE.Vector3(), r = new THREE.Vector3();
+    g.userData.update = (dt, d) => {
+      const a = d.by && V?.g?.actors.get(d.by), f = a && V.figure(a);
+      if (!f) { o.position.set(0, 0, 0); return; }
+      g.updateMatrixWorld(true); f.socket('handL').getWorldPosition(l); f.socket('handR').getWorldPosition(r);
+      g.worldToLocal(l.lerp(r, 0.5));
+      if (l.length() < 0.6) o.position.set(l.x, l.y - (d.grip ?? 0.4) * k, l.z + 0.01); else o.position.set(0, 0, 0);
+    };
+    return g;
   }, brickfill: K => proto(K, 'k_brickfill'),
   guncase: K => { const lid = proto(K, 'k_guncaselid'), guns = proto(K, 'k_guns'), g = grp(proto(K, 'k_guncase'), guns, lid); lid.position.set(0, 0.16, -0.25); g.userData.update = (dt, d, p) => { lid.rotation.x = -Math.min(1, p.state) * 1.8; guns.visible = p.state < 1.5; }; return g; },
   arcrifle: K => { const o = proto(K, 'k_arcrifle'); o.rotation.z = Math.PI / 2; o.position.y = 0.05; return grp(o); },

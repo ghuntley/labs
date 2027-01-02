@@ -58,7 +58,7 @@ export default P.done({
   props: {
     car: { kind: 'car', pos: [6.2, 0, 1.3], yaw: E, size: [2.0, 1.45, 5.4], solid: true, mat: 'metal' },
     dropbin: { kind: 'openbin', pos: [9.95, 0, -3.6], size: [0.72, 0.9, 0.72], solid: true, mat: 'metal' },
-    phone: { kind: 'cellphone', pos: [9.95, 0.36, -3.6], yaw: 0.6, size: [0.05, 0.03, 0.14], visible: false },
+    phone: { kind: 'cellphone', pos: [9.95, 0.505, -3.6], yaw: 0.6, size: [0.05, 0.03, 0.14], visible: false },
     servicedoor: { kind: 'door', pos: [-1.55, 1.1, -4.52], yaw: 0, size: [1.1, 2.25, 0.06], state: 1, swing: 1.6 },
   },
   emitters: [{ fx: 'steam', pos: [-10, 0.2, 3.5], scale: 0.8 }],

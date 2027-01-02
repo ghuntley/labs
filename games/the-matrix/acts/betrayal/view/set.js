@@ -3,6 +3,7 @@ import { THREE, load, kitScene, proto, isFallback, fxFallback, envMap, sprite, b
 import { KINDS } from './models.js';
 import { spoon } from './spoon.js';
 import { shotRig } from './rig.js';
+import { grips } from './grips.js';
 import { plasterWall } from './plaster.js';
 import { rng } from '../../../core/util.js';
 
@@ -112,14 +113,14 @@ export function torches(S) {
       const b = get(i++), yaw = a.yaw + (a.data.sweep || 0), pitch = a.data.pitch ?? -0.12, col = a.data.alert ? 0xffc8a0 : 0xdfeaff;
       b.visible = true; b.position.set(a.pos[0] + Math.sin(a.yaw) * 0.5 - Math.cos(a.yaw) * 0.15, a.pos[1] + 1.35, a.pos[2] + Math.cos(a.yaw) * 0.5 + Math.sin(a.yaw) * 0.15);
       dir.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)); b.quaternion.setFromUnitVectors(down, dir);
-      const hit = g.world.raycast(b.position.toArray(), dir.toArray(), 9, 'shot'), reachT = hit ? hit.t : 9, len = Math.max(0.6, reachT); b.scale.set(1, len / 9, 1); b.userData.f.scale.set(0.3, 0.3 * 9 / len, 1);
+      const hit = g.world.raycast(b.position.toArray(), dir.toArray(), 9, 'shot'), reachT = hit ? hit.t : 9, len = Math.max(0.6, reachT); b.scale.set(1, len / 9, 1); b.userData.f.scale.set(0.2, 0.2 * 9 / len, 1);
       b.userData.mat.color.set(col);
       const l = b.userData.l;
       // Fade beams that point into the lens, where they would wash out the frame.
       const toCam = dir.x * (c.x - b.position.x) + dir.y * (c.y - b.position.y) + dir.z * (c.z - b.position.z), facing = Math.max(0, toCam / (b.position.distanceTo(c) || 1)), soft = 1 - 0.75 * facing * facing;
-      b.userData.mat.opacity = 0.16 * soft; b.userData.f.material.opacity = 0.3 + 0.6 * facing;
+      b.userData.mat.opacity = 0.16 * soft; b.userData.f.material.opacity = 0.2 + 0.45 * facing;
       // Hold the pool of light at an even brightness however near the wall is.
-      if (l) { const I = Math.min(30, 1.6 * Math.max(0.8, reachT) ** 2); l.intensity = I; if (l.beam) l.beam.intensity = 0.07 * soft * 40 / I; l.color.set(col); l.position.copy(b.position); l.target.position.copy(b.position).add(dir); if (l.beam) l.beam.d.length = len; }
+      if (l) { const I = Math.min(30, 1.6 * Math.max(0.8, reachT) ** 2); l.intensity = I; if (l.beam) l.beam.intensity = 0.055 * soft * 40 / I; l.color.set(col); l.position.copy(b.position); l.target.position.copy(b.position).add(dir); if (l.beam) l.beam.d.length = len; }
       const d = b.position.distanceToSquared(c); if (d < bd) { bd = d; best = [b.position.clone(), dir.clone()]; }
     }
     for (; i < pool.length; i++) { pool[i].visible = false; if (pool[i].userData.l) pool[i].userData.l.intensity = 0; }
@@ -185,7 +186,7 @@ const EXTRA = {
     if (sec) { sec.visible = false; sec.traverse(o => { o.userData.noGI = true; }); }
     if (breach) breach.visible = false;
     shaft(S, [4.6, 16.3, -3.8], [4.2, 14.2, 0.5], 1.5, 1.6, 0xfff4dc, 0.25, { soft: 0.8 });
-    for (const z of [-4, 4.5]) shaft(S, [15.5, 1.5, z], [5, 0.6, z * 0.8], 1.8, 2.2, 0xd8e8ff, 0.5, { falloff: 1.2 });
+    for (const z of [-4, 4.5]) shaft(S, [15.5, 1.9, z], [5, 0.6, z * 0.8], 1.4, 1.6, 0xc8e4e8, 0.35, { falloff: 1.2 });
     haze(S, { box: [-9, 0, -8, 11, 1.5, 8], density: 0.03, color: '#b0c0b8' });
     // Torchlight leaking through cracks as a patrol passes.
     const leak = new THREE.Group(); S.root.add(leak);
@@ -198,7 +199,7 @@ const EXTRA = {
     }
     // Risers that braced climbers hold on to, and loose dressing that narrows the cavity around a close-up.
     const loose = n => { const o = S.node(n); if (o) { o.visible = false; o.traverse(c => { c.userData.noGI = true; }); } return o; };
-    const riser0 = loose('fg_riser'), risers = [];
+    const holds = grips(S); S.extraDispose = holds.dispose;
     const fgP = loose('fg_pipes'), fgW = loose('fg_wall');
     const mid = S.node('lathmid');
     shotRig(S, { key: '#e8e0c8', rim: '#c8e0d0', k: 2, r: 2.5 });
@@ -210,13 +211,7 @@ const EXTRA = {
       const pl = g.props.get('plaster'); if (breach) breach.visible = (pl?.state || 0) > 0.8;
       if (mid) mid.visible = (pl?.state || 0) < 0.8;
       const d = pl?.data || {}; k += ((d.sweep || 0) - k) * Math.min(1, dt * 5 || 1);
-      let n = 0;
-      if (riser0) for (const list of Object.values(d.risers || {})) for (const p of list) {
-        let r = risers[n];
-        if (!r) { r = risers[n] = riser0.clone(true); r.visible = true; r.rotation.y = n * 1.7; S.root.add(r); }
-        r.visible = true; r.position.set(p[0], 15.75 + (n % 3) * 0.3, p[2]); n++;
-      }
-      for (; n < risers.length; n++) risers[n].visible = false;
+      holds(g, d.risers);
       const fg = d.fg && d.fg.cut === g.cam.cuts ? d.fg : null;
       for (const [o, p] of [[fgP, fg?.pipes], [fgW, fg?.wall]]) if (o) { o.visible = !!p; if (p) { o.position.set(p[0], p[1], p[2]); o.rotation.y = p[3]; } }
       if ((d.shots || 0) !== shots) { shots = d.shots || 0; if (shots) { fl = 1; const m = S.V.figs?.get(g.player)?.held?.handR?.obj?.userData?.muzzle; if (m?.isObject3D) { m.getWorldPosition(mz); flash.position.copy(mz); } else flash.position.set(0.25, S.R.camera.position.y - 0.15, 0.2); flash.material.rotation = S.t * 7; if (!S.fb) S.R.flashLight?.(flash.position.toArray(), '#ffb060', 4, 0.06, 3); } }

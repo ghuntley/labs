@@ -60,8 +60,8 @@ P.light([0, 3.8, 0], '#b8d0c8', 30, 16, { volumetric: 0 });
 P.light([6, 3.6, 0], '#e0c8a0', 28, 16, { volumetric: 0.2 });
 P.light([-5, 3.6, 5], '#b0d0c8', 26, 14, { volumetric: 0.2 });
 P.light([-3, 3.6, -5], '#b0d0c8', 22, 14, { volumetric: 0.2 });
-P.light([14, 2.2, -4], '#e8f0ff', 30, 16, { target: [6, 0.5, -3], angle: 0.5, volumetric: 0.3 });
-P.light([14, 2.2, 4.5], '#e8f0ff', 30, 16, { target: [6, 0.5, 3.5], angle: 0.5, volumetric: 0.3 });
+P.light([15, 2.3, -4], '#d8ecf0', 22, 16, { target: [6, 0.5, -3], angle: 0.5, volumetric: 0.3 });
+P.light([15, 2.3, 4.5], '#d8ecf0', 22, 16, { target: [6, 0.5, 3.5], angle: 0.5, volumetric: 0.3 });
 
 const B = BATH_Y;
 export default P.done({

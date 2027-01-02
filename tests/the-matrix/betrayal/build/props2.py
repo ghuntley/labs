@@ -17,7 +17,7 @@ def trash(G, r, y, n=10):
             with G.at(x, y, z, ry=a, rx=G.r(-.4, .4)): G.box('card', 0, 0, 0, 0.16, 0.05, 0.12, bev=0.01)
 
 
-def bin_(G, r, h, lid=True):
+def bin_(G, r, h, lid=True, fill=True):
     prof = [(r * .82, 0), (r * .84, 0.03)]
     for i in range(1, 6): f = i / 6; rr = r * (.84 + .14 * f); prof += [(rr, h * f - .02), (rr + .012, h * f), (rr, h * f + .02)]
     prof += [(r, h - .02), (r * 1.04, h), (r * .97, h)]
@@ -26,7 +26,8 @@ def bin_(G, r, h, lid=True):
         with G.at(s * r, h * .8, 0, ry=pi / 2 * s): G.torus('galv', 0, 0, 0, 0.06, 0.01, n=8, k=4, a0=0, a1=pi)
     if lid: G.lathe('galv', 0, h, 0, [(r * 1.07, -0.02), (r * 1.07, 0.01), (r * .7, 0.05), (r * .3, 0.07), (0, 0.075)], n=20); G.tube('galv', [(-.06, h + .07, 0), (-.05, h + .11, 0), (.05, h + .11, 0), (.06, h + .07, 0)], 0.01)
     else:
-        G.lathe('dull', 0, 0, 0, [(r * .97, h), (r * .95, h * .8), (r * .9, h * .5), (r * .83, 0.05)], '#8a8e8c', n=24, cap=False); G.cyl('paint', 0, h * .3, 0, r * .88, 0.01, '#3a342c', n=16); trash(G, r * .8, h * .32, 16)
+        G.lathe('dull', 0, 0, 0, [(r * .97, h), (r * .95, h * .8), (r * .9, h * .5), (r * .83, 0.05)], '#8a8e8c', n=24, cap=False); G.cyl('paint', 0, h * .3, 0, r * .88, 0.01, '#3a342c', n=16)
+        if fill: trash(G, r * .8, h * .32, 16)
 
 
 @item('bin')

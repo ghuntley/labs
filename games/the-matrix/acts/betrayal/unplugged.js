@@ -1,6 +1,6 @@
 // Chapter 20: Unplugged (5108–5488 s).
 import lines from './lines/unplugged.js';
-import { TUNE, SHED, SHIP, castOf, chapter, hero, npc, crew, seat, stand, walk, run, face, up, sec, pause, scene, shot, drift, frame, around, ask, say, call, radio, cut, sfx, impact, slow, caption, award, secret, ring, collapse, explore, optional, deck, chair, chairOf, beside, head, deckAt, inChair, headSide, tankShot, consoleShot, bodyShot, leanShot, whisper, whisperShot, overShot, kit, ease, CAM_IN, aim, eyeOf, atJack, tip, bend, unbend, hasClip, fire, fail, arc, rack, chaseCam, isTall } from './lib.js';
+import { TUNE, SHED, SHIP, castOf, chapter, hero, npc, crew, seat, stand, walk, run, face, up, sec, pause, scene, shot, drift, frame, around, ask, say, call, radio, cut, sfx, impact, slow, caption, award, secret, ring, collapse, explore, optional, deck, chair, chairOf, beside, head, deckAt, inChair, headSide, tankShot, consoleShot, bodyShot, leanShot, whisper, whisperShot, kit, ease, CAM_IN, aim, eyeOf, atJack, tip, bend, unbend, hasClip, fire, fail, arc, rack, chaseCam, isTall, mark } from './lib.js';
 import { scan, arcRifle, haul, holdGaze } from './play.js';
 import { D } from './draw.js';
 import { settle } from './director.js';
@@ -81,6 +81,12 @@ async function pullPlug(g, A, id, text) {
   if (cy.act) cy.act.speed = 1;
   sever(g, A, id);
 }
+/** Cypher stands over the head of chair i, looking down, seen from low beside the occupant. */
+function loom(g, a, i, o = {}) {
+  const s = headSide(g, i), p = inChair(g, i, s * 0.75, 0, -0.55), face = inChair(g, i, 0, 1.0, -0.66);
+  stand(a, [...p, yawTo(p, face)]); a.ik = {}; bend(a, 0.25); a.look(inChair(g, i, -s * 0.3, 1.15, -0.5));
+  return aim(g, inChair(g, i, -s * 0.6, 1.15, 0.0), up(eyeOf(a), -0.12), { fov: 34, skip: everyone(g), spread: 0.5, ...o });
+}
 /** Cypher astride Morpheus. */
 function astride(g, cy, rad = 0.35) {
   const c = chair(g, 1), p = inChair(g, 1, 0, 0, 0.1);
@@ -152,10 +158,14 @@ export default chapter({
         T.hold('cellphone'); T.anim('phone_answer'); g.sfx('dial'); await pause(g, 0.7); T.pose('phone_talk');
         g.cam.handheld = 1;
         // Trinity in the foreground against the brick, the others stacked behind her.
-        const onT = (id, d = 1.4, fov = 28) => drift(g, [x - 0.5, 1.6, z + d], [x - 0.05, 1.5, z], { fov, dur: dur(g, id), push: 0.06 });
+        const cy = Math.PI + 0.2, c0 = local([x, 1.6, z], cy, 0, 0, -1.5), tall = isTall(g);
+        T.place([x, 0, z, 0.35]);
+        A.neo.place(mark(g, c0, cy, 28, 3.0, tall ? 0.6 : 0.55), 0.1); A.switch.place(mark(g, c0, cy, 28, 4.2, tall ? -0.6 : -0.55), 0.4); A.apoc.place(mark(g, c0, cy, 28, 5.2, 0.25), 0.2);
+        for (const id of ['neo', 'switch', 'apoc']) A[id].look(T);
+        const onT = (id, d = 1.5, fov = 28) => drift(g, local([x, 1.6, z], cy, 0, 0, -d), [x, T.eye[1] - 0.1, z], { fov, dur: dur(g, id), push: 0.06 });
         const cv = (id, a) => {
-          if (a === A.neo) { A.neo.look(T); drift(g, [x - 0.9, 1.7, z + 0.1], up(A.neo.eye, -0.1), { fov: 26, dur: dur(g, id) }); }
-          else onT(id, id === 'tr.9' ? 1.1 : id === 'tr.7' ? 2.4 : 1.4, id === 'tr.7' ? 34 : 28);
+          if (a === A.neo) { A.neo.look(T); drift(g, local([x, 1.7, z], cy, -0.7, 0, 0.1), up(A.neo.eye, -0.1), { fov: 26, dur: dur(g, id) }); }
+          else onT(id, id === 'tr.9' ? 1.15 : id === 'tr.7' ? 2.4 : 1.5, id === 'tr.7' ? 34 : 28);
         };
         await call(g, ['tr.2', 'tr.3', 'tr.4', 'tr.5'], { cover: cv });
         A.neo.emote('sad');
@@ -507,7 +517,7 @@ export default chapter({
       g.music('betrayal', { level: 0.7 });
       await g.reach(head(g, 4), { text: "Walk to Apoc's chair", r: 1.4 });
       g.control('none');
-      await scene(g, async () => { grip(g, A.cypher, 4); A.cypher.data.bend = [1.5, 0.3]; overShot(g, A.cypher, 4, { r: 0.9, u: 1.2, f: 0.5, fov: 40, dur: dur(g, 'apoc.1') }); await say(g, 'apoc.1'); delete A.cypher.data.bend; }, { keepCamera: true });
+      await scene(g, async () => { loom(g, A.cypher, 4, { dur: dur(g, 'apoc.1') }); await say(g, 'apoc.1'); A.cypher.look(null); }, { keepCamera: true });
       await pullPlug(g, A, 'apoc', "Apoc's jack");
       await pause(g, 0.6);
       await cut(g, 'btr-tvshop');
@@ -515,10 +525,11 @@ export default chapter({
       const kneelers = () => { seat(S.switch, [1.25, 0, -1.5, -1.7], 'kneel'); seat(S.neo, [-0.25, 0, -1.2, 1.9], 'kneel'); };
       await scene(g, async () => {
         // Rack focus from Trinity to Apoc behind her.
-        const cam = [0.15, 1.62, -4.2];
-        S.trinity.place([-0.25, 0, -3.0, Math.PI + 0.3]); S.apoc.place([isTall(g) ? 0.3 : 0.55, 0, -0.9, Math.PI + 0.1]);
-        const ap = up(S.apoc.eye, -0.1), mid = mix3(up(S.trinity.eye, -0.05), ap, 0.45);
-        shot(g, cam, mid, { fov: 30, focus: dist(cam, S.trinity.eye), aperture: 0.8, to: { look: mix3(up(S.trinity.eye, -0.05), ap, 0.6) }, dur: 3, fit: [S.trinity, S.apoc] }); await pause(g, 0.8);
+        const cam = [0.1, 1.62, -4.4], tall = isTall(g), fov = tall ? 34 : 28, near = tall ? 1.5 : 1.1;
+        S.trinity.place(mark(g, cam, 0, fov, near, tall ? 0.4 : 0.42), Math.PI - 0.25); S.apoc.place(mark(g, cam, 0, fov, 3.5, tall ? -0.4 : -0.38), Math.PI + 0.15);
+        S.neo.place([-2.4, 0, -2.6, 1.8]); S.switch.place([2.4, 0, -2.8, -2.2]); S.apoc.pose('idle_tense');
+        const ap = S.apoc.eye, look = [cam[0], (S.trinity.eye[1] + ap[1]) / 2 - 0.06, 0];
+        shot(g, cam, look, { fov, focus: dist(cam, S.trinity.eye), aperture: 0.8 }); await pause(g, 0.8);
         rack(g, dist(cam, ap));
         await say(g, 'apoc.2', { to: S.trinity });
         slow(g, 1, 0.4); collapse(g, S.apoc); S.trinity.turn(S.apoc);
@@ -535,8 +546,7 @@ export default chapter({
       await scene(g, async () => {
         A.cypher.turn(A.switch.eye, true);
         A.cypher.pose('idle_cool'); frame(g, A.cypher, 'low', { dur: dur(g, 'deal.2'), angle: 0.6, zoom: 0.8 }); await say(g, 'deal.2'); A.cypher.pose('idle');
-        grip(g, A.cypher, 5); A.cypher.data.bend = [1.5, 0.3];
-        overShot(g, A.cypher, 5, { r: 0.8, u: 1.25, f: 0.4, dur: dur(g, 'deal.3') }); await say(g, 'deal.3');
+        loom(g, A.cypher, 5, { fov: 30, dur: dur(g, 'deal.3') }); await say(g, 'deal.3');
         await cut(g, 'btr-tvshop');
       }, { keepCamera: true });
       const R = listening(g, { dead: ['apoc'], deadAt: DEAD.deadAt, at: { trinity: [-0.5, 0, -3.4, 0.3] } });
@@ -572,10 +582,9 @@ export default chapter({
         walk(g, cy, [[0, 0, 6.0], [3.4, 0, 4.4], head(g, 0)], { speed: 1.7 });
         g.cam.shot({ pos: [1.5, 1.6, 6.9], look: cy, fov: 36, dur: 6, to: { pos: [4.5, 1.7, 6.2] }, aperture: 0.3 });
         await say(g, 'proof.1');
-        grip(g, cy, 0); cy.data.bend = [1.5, 0.3];
-        overShot(g, cy, 0, { r: 0.75, u: 1.2, f: 0.3, fov: 36, dur: dur(g, 'proof.2') });
+        cy.stop(); loom(g, cy, 0, { dur: dur(g, 'proof.2') });
         await say(g, 'proof.2');
-        delete cy.data.bend; stand(cy, head(g, 0)); cy.turn(A.neo.eye, true);
+        cy.look(null); stand(cy, head(g, 0)); cy.turn(A.neo.eye, true);
         frame(g, cy, 'ecu', { dur: dur(g, 'proof.4'), push: 0.12 }); await say(g, 'proof.4');
         await cut(g, 'btr-tvshop');
       }, { keepCamera: true });
@@ -682,8 +691,9 @@ export default chapter({
         stand(T, p); stand(A.tank, [...T.at(0, 0, gap), p[3] + Math.PI]); T.look(null); A.tank.look(null);
         T.solid = A.tank.solid = false; T.mode = A.tank.mode = 'fixed';
         T.anim('embrace', { hold: true }); A.tank.anim('embrace', { hold: true });
-        const m = up(T.at(0, 0, gap / 2), 1.5);
-        aim(g, local(m, p[3] + 1.9, 0, 0.1, 1.9), up(m, -0.1), { fov: 36, dur: 6, push: 0.15, skip: [T, A.tank], fit: 0.9 });
+        const m = up(T.at(0, 0, gap / 2), 1.56);
+        T.emote('grief', 0.7); A.tank.emote('grief', 0.8);
+        drift(g, local(m, p[3] + 2.45, 0, 0.05, 1.4), up(m, -0.08), { fov: 32, dur: 6, push: 0.15, aperture: 0.6, fit: 0.7 });
         await pause(g, 3.2); await g.fadeOut(sec(g, 1.5));
       }, { keepCamera: true });
     } },

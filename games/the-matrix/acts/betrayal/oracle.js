@@ -2,7 +2,7 @@
 import lines from './lines/oracle.js';
 import { TUNE, COAT, chapter, hero, npc, seat, sitDown, standUp, walk, face, up, sec, pause, scene, shot, drift, frame, around, ask, say, sfx, slow, award, secret, notice, explore, lead, caption, arc, eyeOf, isTall } from './lib.js';
 import { bendSpoon, weighLives, haul } from './play.js';
-import { damp, mix3, yawTo } from '../../core/util.js';
+import { damp, local, yawTo } from '../../core/util.js';
 
 const CAM = { dist: 2.0, shoulder: 0.35 };
 const neoAt = (g, at, o = {}) => hero(g, COAT.neo, at, { walkOnly: true, cam: CAM, ...o });
@@ -99,16 +99,28 @@ export default chapter({
       g.music('oracle', { level: 0.4 });
       const onBoy = (o = {}) => around(g, boy, 0.45, 0.25, 0.9, { fov: 34, ...o });
       const onNeo = (o = {}) => around(g, neo, -0.45, -0.3, 1.0, { fov: 38, ...o });
-      // Spoon held up between them, bowl toward whoever studies it.
-      const hold = (who, side = 0.22, f = 0.35, dy = 0.2) => { const e = eyeOf(who), p = who.at(side, 0, f); sp.set({ pos: [p[0], e[1] - dy, p[2]], yaw: who.yaw + Math.PI, visible: true }); sp.data.by = who.id; who.ik = { handR: [p[0], e[1] - dy, p[2]] }; who.hands = { L: null, R: 'pinch' }; };
+      // Spoon held up between them, hollow toward whoever studies it.
+      const hold = (who, side = 0.2, f = 0.32, dy = 0.24) => { const e = eyeOf(who), p = who.at(side, 0, f); sp.set({ pos: [p[0], e[1] - dy, p[2]], yaw: who.yaw + Math.PI, visible: true }); sp.data.by = who.id; sp.data.see = who.id; who.ik = { handR: [p[0], e[1] - dy, p[2]] }; who.hands = { L: null, R: 'pinch' }; };
+      // Insert shot: `who` sits at (sx, sy) on screen and the spoon is composed in front of the lens.
+      // `tall` replaces any of these on a narrow screen.
+      const insert = (who, o) => {
+        if (o.tall && isTall(g)) o = { ...o, ...o.tall, spoon: { ...o.spoon, ...o.tall.spoon } };
+        const { ang = 0, d = 1.2, lift = 0, fov = 20, sx = 0, sy = 0, ap = 0.12, push = 0, dur: T = 8, focus } = o;
+        const e = eyeOf(who), yaw = who.yaw + ang, pos = local(e, yaw, 0, lift, d), th = Math.tan(fov * Math.PI / 360) * d;
+        const look = local(e, yaw, sx * th * (isTall(g) ? 0.6 : 16 / 9), -sy * th, 0);
+        if (push) drift(g, pos, look, { fov, aperture: ap, push, dur: T, focus }); else shot(g, pos, look, { fov, aperture: ap, focus });
+        sp.set({ visible: true }); sp.data.stage = { cut: g.cam.cuts, ...o.spoon };
+      };
       await scene(g, async () => {
         neo.show(false);
         await shot(g, boy.at(0, 1.6, 1.1), boy.at(0.2, 0, 0.5), { fov: 45, to: { look: up(boy.eye, -0.05) }, dur: 1.8 });
-        neo.show(true);
-        boy.hold(null); hold(boy, 0.1, 0.28, 0.17); sp.set({ yaw: boy.yaw + 0.7 });
-        const s0 = [...sp.pos];
-        drift(g, boy.at(0.36, s0[1] + 0.2, 0.72), mix3(up(s0, 0.15), eyeOf(boy), 0.4), { fov: 36, aperture: 0.5 });
-        g.sfx('spoon'); await sp.to({ state: 0.8 }, sec(g, 1.2)); await sp.to({ state: 0 }, sec(g, 0.8));
+        // The boy's spoon folds over in front of him.
+        boy.hold(null); boy.data.glance = false; boy.data.fidget = false; boy.look(local(eyeOf(boy), boy.yaw, 0.08, -0.08, 0.4));
+        insert(boy, { ang: 0.1, d: 1.0, lift: 0.15, fov: 20, sx: 0.4, sy: 0.25, ap: 0.1, spoon: { dist: 0.6, x: -0.35, y: 0.3, size: 0.56, back: true, turn: 0.7, bend: [-0.6, 0, 0.8], max: 2.3, hold: 0.6, see: [-1.0, 1.4, -1.5], span: 80 },
+          tall: { sx: 0.2, sy: 0.45, fov: 24, spoon: { x: -0.1, y: 0.0, size: 0.28 } } });
+        await pause(g, 0.4);
+        g.sfx('spoon'); await sp.to({ state: 1 }, sec(g, 1.4)); await pause(g, 0.5); await sp.to({ state: 0 }, sec(g, 0.6));
+        neo.show(true); boy.look(null);
         kneel(g, neo); onNeo({ push: 0.1 }); await pause(g, 0.8);
       }, { keepCamera: true });
       kneel(g, neo); boy.ik = {}; boy.hands = { L: null, R: null }; boy.hold('spoon'); sp.set({ visible: false, state: 0 });
@@ -123,31 +135,43 @@ export default chapter({
         await pause(g, 0.4);
         await say(g, 'spoon.6', { to: neo });
       }, { keepCamera: true });
-      // Past Neo's cheek onto the bowl, where his reflection lives; then the reverse with the spoon in the foreground.
-      const S = [...sp.pos], bowl = up(S, 0.13), E = eyeOf(neo);
+      // The three framings of the film: the back of the spoon beside Neo's face, his own face upside down
+      // in the hollow, and the spoon folding over in front of the boy.
+      neo.ik = {}; neo.data.glance = false; neo.data.fidget = false; boy.data.glance = false; boy.data.fidget = false;
+      const E = eyeOf(neo);
+      const beside = (o = {}) => { neo.look(local(E, neo.yaw, 0.1, -0.04, 0.6)); insert(neo, { ang: -0.12, d: 1.25, fov: 12, sx: 0.28, sy: 0.02, ap: 0.06, ...o,
+        spoon: { dist: 0.8, x: -0.55, y: 0.22, size: 0.62, back: true, turn: -0.4, tilt: 0.1, bend: [-0.3, 0, 1], max: 0.7, hold: 0.8, see: 'spoonboy', span: 0.7, glint: 1 },
+        tall: { sx: 0.25, sy: 0.3, fov: 20, spoon: { x: -0.5, y: -0.05, size: 0.3 } } }); };
+      const within = () => { neo.look(local(E, neo.yaw, 0, -0.05, 0.4)); insert(neo, { ang: 2.9, d: 0.05, fov: 30, ap: 0.6, focus: 0.4,
+        spoon: { x: 0.15, y: 0.25, size: 0.62, turn: -0.2, bend: [-0.8, 0, 0.6], max: 1.3, hold: 0.7, see: 'neo', hide: 'neo' },
+        tall: { spoon: { x: 0.15, y: 0.15, size: 0.36 } } }); };
+      const folding = () => { neo.look(local(E, neo.yaw, 0, -0.05, 0.4)); boy.look(E); insert(boy, { ang: 0.15, d: 1.05, lift: 0.22, fov: 20, sx: 0.5, sy: 0.05, ap: 0.1,
+        spoon: { dist: 0.6, x: -0.42, y: 0.12, size: 0.62, turn: 0.6, tilt: -0.1, bend: [-1, 0, 0.5], base: 0.4, max: 1.3, hold: 0.15, see: 'neo', hide: 'neo' },
+        tall: { sx: 0.3, sy: 0.35, fov: 24, spoon: { x: -0.15, y: -0.12, size: 0.3 } } }); };
+      // Cooler, harder light for the close work, as in the film.
+      g.look(g.lookId, { fill: { key: 0.5, rim: 0.6, color: '#e8f0f0', rimColor: '#f0f4e8' }, grade: { sat: 0.8, contrast: 1.15, strength: 0.3, balance: [0.92, 1.03, 0.98] } });
       let view = 0;
-      // The bowl turns toward the lens so its reflection reads.
-      const camA = () => { const p = neo.at(0.4, E[1] + 0.02, 0.15); sp.set({ yaw: yawTo(S, p) }); shot(g, p, up(S, 0.15), { fov: 36, aperture: 0.6 }); };
-      const camB = () => { const p = neo.at(0.6, S[1] + 0.2, 0.65), q = neo.at(0.42, S[1] + 0.1, 0.9); sp.set({ yaw: yawTo(S, isTall(g) ? q : p) - 0.4 }); shot(g, p, mix3(bowl, E, 0.5), { fov: 34, aperture: 0.5, tall: { pos: q, look: mix3(bowl, E, 0.4), fov: 40 } }); };
-      camA(); neo.look(up(S, 0.14)); neo.emote('focus', 0.6); sp.data.live = true;
+      beside(); neo.emote('focus', 0.6);
       const r = await bendSpoon(g, {
         onForce: () => { if (!g.line) g.say('force.1', { wait: false }); },
         tick: (s, dt) => {
           sp.state = damp(sp.state, s.v, 6, dt); sp.data.sway = s.x; sp.data.shake = s.forcing ? 1 : 0;
           g.intensity(0.3 + s.v * 0.6); g.grade({ vignette: s.v * 0.4 });
-          if (view === 0 && s.v > 0.5) { view = 1; camB(); }
+          if (view === 0 && s.v > 0.3) { view = 1; within(); } else if (view === 1 && s.v > 0.65) { view = 2; folding(); }
         },
       });
       g.carry.btrSpoon = r.forced === 0;
       if (!r.forced) award(g, TUNE.scoreClean, 'No spoon');
       await scene(g, async () => {
-        sp.data.shake = 0; sp.to({ state: 1.3 }, 1); g.sfx('spoon', { rate: 0.7 });
-        camB(); neo.emote('awe'); await say(g, 'bent.1');
+        sp.data.shake = 0; sp.data.sway = 0; sp.to({ state: 1.2 }, 1); g.sfx('spoon', { rate: 0.7 });
+        beside({ push: 0.06, dur: 4 }); neo.emote('awe', 0.6); await say(g, 'bent.1');
         const P = npc(g, 'priestess', 'priestess', neo.at(-0.6, 0, -0.5)); P.turn(neo, true); P.ik = { handR: up(neo.at(-0.18, 0, 0), 1.08) };
         around(g, P, 0.2, -0.45, 1.0, { fov: 40, skip: [P, neo] });
         await say(g, 'call.1', { to: neo }); P.ik = {};
-        g.sfx('spoon', { rate: 1.5 }); sp.to({ state: 0 }, 0.15); neo.anim('gasp', { upper: true });
-        g.grade({ vignette: 0 });
+        beside(); await pause(g, 0.3);
+        g.sfx('spoon', { rate: 1.5 }); sp.to({ state: 0 }, 0.15); neo.emote('surprise'); neo.look(P);
+        g.grade({ vignette: 0 }); await pause(g, 0.9);
+        sp.set({ visible: false }); neo.look(null);
         boy.emote('smile'); onBoy({ fov: 30 }); await pause(g, 1.4);
       }, { keepCamera: true });
     } },

@@ -9,7 +9,7 @@ const HANG = { mode: 'fixed', base: 'idle', solid: false, glasses: false, fx: { 
 const FWD = 0, BACK = Math.PI, X = 0.14;   // climbers face along the shaft, centred in its clear width
 // [right, up, forward] of the right hand and the left hand for a 1.8 m body, each on its own riser:
 // one near the shoulder, the other higher or lower, so the stance never reads as a surrender.
-const GRIPS = [[[0.24, 1.38, 0.24], [0.3, 1.76, 0.14]], [[0.28, 1.72, 0.16], [0.22, 1.3, 0.28]], [[0.22, 1.5, 0.26], [0.32, 1.28, 0.2]], [[0.3, 1.8, 0.12], [0.24, 1.42, 0.24]]];
+const GRIPS = [[[0.27, 1.42, 0.28], [0.26, 1.9, 0.2]], [[0.26, 1.88, 0.2], [0.26, 1.38, 0.3]], [[0.27, 1.52, 0.3], [0.3, 1.32, 0.26]], [[0.27, 1.92, 0.18], [0.26, 1.46, 0.28]]];
 const inCavity = p => [clamp(p[0], -0.26, 0.6), p[1], clamp(p[2], -1.8, 1.8)];
 /** Wedge an actor between the walls of the cavity. `i` picks a variation. */
 function brace(g, a, at, i = 0) {
@@ -29,6 +29,8 @@ function hand(a, h, to, pose = 'grip') {
   const ik = { ...a.ik }; if (to) ik[h] = to; else delete ik[h]; a.ik = ik;
   a.hands = { ...a.hands, [h === 'handR' ? 'R' : 'L']: to ? pose : null }; return a;
 }
+/** Pistol in the right hand, the left still holding on. */
+function arm(g, a) { a.hold('pistol'); hand(a, 'handR', null); g.prop('plaster').data.risers[a.id][0] = null; }
 const trooper = (g, id, at, o = {}) => npc(g, id, 'cop:tactical', at, { held: { handR: 'smg' }, base: 'rifle_aim', team: 'foe', ...o, data: { torch: 1, ...(o.data || {}) } });
 const SPOTS = { neo: [X, B + 0.1, 0, FWD], trinity: [X, B - 2.4, -0.9, FWD], apoc: [X, B - 4.6, 0.8, BACK], morpheus: [X, B + 2.6, 0.9, BACK], cypher: [X, B + 5, -0.9, FWD], switch: [X, B - 7, -0.6, FWD] };
 /** Neo and the crew wedged in the shaft. `at` overrides spots; a null spot leaves that member out. */
@@ -41,10 +43,10 @@ function shaft(g, at = {}) {
 /** Close-up inside the narrow shaft, from in front of the subject along its length. */
 function tight(g, a, side = 1, o = {}) {
   const e = eyeOf(a), look = up(e, o.dy ?? -0.12), fx = Math.sin(a.yaw), fz = Math.cos(a.yaw);
-  const risers = Object.values(g.prop('plaster').data.risers || {}).flat();
+  const risers = Object.values(g.prop('plaster').data.risers || {}).flat().filter(Boolean);
   let best = null, bs = -1e9;
-  const D = o.d || 1.3, U0 = o.u ?? 0.04;
-  for (const s of [side, -side]) for (const [off, d, u] of [[0.22, D, U0], [0.05, D, U0], [0.3, D * 0.8, U0 + 0.1], [0.15, D * 1.2, U0 + 0.2], [0.25, D * 0.8, -0.25]]) {
+  const D = o.d || 1.2, U0 = o.u ?? 0.12;
+  for (const s of [side, -side]) for (const [off, d, u] of [[0.3, D, U0], [0.12, D, U0], [0.3, D * 0.8, U0 + 0.1], [0.15, D * 1.2, U0 + 0.2], [0.25, D * 0.8, -0.25]]) {
     // Along the shaft in the direction the subject faces (or `side` when they face a wall).
     const dir = Math.abs(fz) > 0.4 ? Math.sign(fz) : s, lat = Math.abs(fz) > 0.4 ? s : 1;
     const p = [clamp(e[0] + off * lat + (Math.abs(fz) > 0.4 ? 0 : fx * 0.4), -0.2, 0.52), e[1] + u, clamp(e[2] + dir * d, -1.72, 1.72)], L = dist(p, look);
@@ -54,7 +56,7 @@ function tight(g, a, side = 1, o = {}) {
       if (b === a || !b.visible || b.pos[0] > 0.8) continue;
       for (const t of [0, 0.3, 0.6]) { const q = mix3(p, look, t); if (q[1] > b.pos[1] - 0.1 && q[1] < b.pos[1] + 2.1 && Math.hypot(q[0] - b.pos[0], q[2] - b.pos[2]) < 0.45) sc -= 4; }
     }
-    for (const r of risers) for (const t of [0.1, 0.3, 0.5, 0.7]) { const q = mix3(p, look, t); if (Math.hypot(q[0] - r[0], q[2] - r[2]) < 0.12) { sc -= 3; break; } }
+    for (const r of risers) for (const t of [0.1, 0.3, 0.5, 0.7, 0.85]) { const q = mix3(p, look, t); if (dist(q, r) < 0.16) { sc -= 3; break; } }
     if (sc > bs) { bs = sc; best = p; }
   }
   best ||= [0.3, e[1] + 0.3, clamp(e[2] + side * 0.7, -1.7, 1.7)];
@@ -74,20 +76,22 @@ function squeeze(g, pos, look, o) {
   W.data.fg = { cut: g.cam.cuts, pipes: at(s, 0.45, 0.95, 0.06), wall: open ? null : at(-s, 0.5, 0.88, 0.02) };
   return p;
 }
-/** Morpheus kneeling astride Smith, hands at his throat. */
+/** Morpheus kneeling astride Smith, hands at his throat. Returns where Smith's eyes are. */
 function pin(g, M, S, x, z) {
   seat(S, [x, B, z, -Math.PI / 2], 'lie', 0);
-  const h = eyeOf(S), clip = hasClip(g, 'ride', 'kneel');
-  seat(M, [h[0] - 0.55, B, z, Math.PI / 2], clip, clip === 'ride' ? 0.15 : undefined);
-  bend(M, 1.2); if (clip === 'ride') M.data.bend = [0.7, 0.5];
-  M.ik = { handR: [h[0] - 0.1, B + 0.2, z + 0.07], handL: [h[0] - 0.1, B + 0.2, z - 0.07] };
-  S.ik = { handL: [h[0] - 0.2, B + 0.3, z + 0.1], handR: [h[0] - 0.2, B + 0.3, z - 0.1] };
-  M.look([h[0] + 0.2, h[1], h[2] - 0.25]); S.look([h[0] + 0.3, B + 1.5, h[2] - 0.3]);
+  // Head positions measured on the drawn bodies.
+  const h = [x + 0.83, B + 0.29, z], clip = hasClip(g, 'ride', 'kneel');
+  seat(M, [x + 0.06, B, z, Math.PI / 2], clip, clip === 'ride' ? 0.15 : undefined);
+  bend(M, 0.9); M.data.bend = [0.67, 0.56]; M.data.glance = S.data.glance = false;
+  M.ik = { handR: [h[0] - 0.21, B + 0.2, z + 0.08], handL: [h[0] - 0.21, B + 0.2, z - 0.08] };
+  S.ik = { handL: [h[0] - 0.28, B + 0.3, z + 0.12], handR: [h[0] - 0.28, B + 0.3, z - 0.12] };
+  M.look([h[0] + 0.47, B + 0.35, z - 0.25]); S.look([h[0] - 0.08, B + 1.2, z - 0.35]);
+  M.emote('angry', 0.7); S.emote('smirk', 0.6);
   return h;
 }
-// Overhead coverage of the pin, as in the film: down past Morpheus's shoulder onto Smith, and up past Smith.
-const onPinned = (g, h, o = {}) => drift(g, [h[0] - 0.1, B + 0.9, h[2] - 0.8], [h[0] - 0.1, B + 0.3, h[2]], { fov: 34, roll: 0.6, ...o });
-const onPinner = (g, h, M, o = {}) => drift(g, [h[0] + 0.6, B + 0.32, h[2] - 0.5], up(eyeOf(M), -0.06), { fov: 38, ...o });
+// Coverage of the pin: down past Morpheus's shoulder onto Smith, and up past Smith's head at Morpheus.
+const onPinned = (g, h, o = {}) => drift(g, [h[0] - 0.3, h[1] + 0.95, h[2] - 0.55], [h[0] - 0.02, h[1] + 0.05, h[2]], { fov: 30, roll: 0.25, ...o });
+const onPinner = (g, h, M, o = {}) => drift(g, [h[0] + 0.7, h[1] - 0.1, h[2] - 0.3], up(eyeOf(M), -0.1), { fov: 38, ...o });
 /** The long look down the cavity lies along the long side of the screen. */
 const downRoll = g => (isTall(g) ? 0 : Math.PI / 2);
 /** The film's cross-section: the near end of the shaft is removed. */
@@ -194,7 +198,7 @@ export default chapter({
 
     { id: 'fire', title: 'Through the plaster', film: [4947, 4962], set: 'btr-walls', async run(g) {
       const { neo, A } = shaft(g, { neo: [X, B + 0.1, -0.6, 0.5], trinity: [X, B - 2.3, 0.8, BACK], apoc: [X, B - 4.5, -0.6, FWD], morpheus: [X, B + 2.6, 0.9, BACK], cypher: null, switch: null });
-      neo.hold('pistol'); hand(neo, 'handR', null);
+      arm(g, neo);
       g.music('action', { level: 0.9 });
       const camP = [-0.3, B + 1.55, 0], fov = 80, d = SHAFT.wallX - camP[0], th = Math.tan(fov * Math.PI / 360) * d;
       const toWorld = (x, y) => [SHAFT.wallX, camP[1] + y * th, x * th * 16 / 9];
@@ -230,7 +234,7 @@ export default chapter({
 
     { id: 'grab', title: 'An Agent', film: [4962, 4989], set: 'btr-walls', async run(g) {
       const { neo, A } = shaft(g, { neo: [X, B + 0.1, 0, 0.35], morpheus: [X, B + 0.5, 1.35, BACK + 0.5], cypher: [X, B + 2.9, -0.8, FWD], trinity: [X, B - 2.3, -0.8, FWD], apoc: [X, B - 4.6, 0.8, BACK], switch: null });
-      holes(g, 40, 3); neo.hold('pistol'); hand(neo, 'handR', null);
+      holes(g, 40, 3); arm(g, neo);
       const S = npc(g, 'smith', 'smith', [4, B, 0.4, -Math.PI / 2], { team: 'foe' });
       g.music('dread', { level: 0.7 });
       await scene(g, async () => {
@@ -262,11 +266,11 @@ export default chapter({
         await g.leap(A.morpheus, [3.0, B, 0.5], 0.6, { stay: true, arc: 0.3 });
         g.sfx('body_fall'); g.shake(0.5);
         const h = pin(g, A.morpheus, S, 3.4, 0.2);
-        drift(g, [h[0] + 0.9, B + 0.9, h[2] - 2.4], [h[0] - 0.4, B + 0.45, h[2]], { fov: 40, fit: 1.6 });
-        A.morpheus.look(A.trinity);
+        drift(g, [h[0] + 0.9, B + 0.75, h[2] - 1.5], [h[0] - 0.3, B + 0.45, h[2]], { fov: 40, fit: 1.3 });
+        A.morpheus.look([h[0] + 0.2, B + 1.0, h[2] - 2]);
         await say(g, 'go.2', { to: A.trinity });
         tight(g, neo, 1); await say(g, 'go.3');
-        onPinner(g, h, A.morpheus, { fov: 42 }); await say(g, 'go.4');
+        A.morpheus.look([h[0] + 0.47, B + 0.35, h[2] - 0.25]); onPinner(g, h, A.morpheus, { fov: 42 }); await say(g, 'go.4');
       }, { keepCamera: true });
     } },
 
@@ -311,7 +315,7 @@ export default chapter({
       await scene(g, async () => {
         neo.anim('land_hard'); g.fx('splash', { pos: neo.pos, scale: 1.5 }); g.sfx('splash');
         shot(g, [3.0, 0.9, -1.2], [0, 1.1, 0.1], { fov: 50 }); await pause(g, 1.2);
-        const t = [trooper(g, 'p0', 'f1', { data: { sweep: 0.6, pitch: -0.2 } }), trooper(g, 'p1', [14, 0, -3.4, -Math.PI / 2], { data: { sweep: 0.4, pitch: -0.25 } })]; run(g, t[0], 'f3'); run(g, t[1], [11, 0, -3.5]);
+        const t = [trooper(g, 'p0', [12.4, 0, -4.4, -Math.PI / 2], { data: { sweep: 0.7, pitch: -0.25 } }), trooper(g, 'p1', [13.8, 0, -3.5, -Math.PI / 2], { data: { sweep: 0.3, pitch: -0.3 } })]; run(g, t[0], [9.6, 0, -4.3], { speed: 3 }); run(g, t[1], [10.8, 0, -3.5], { speed: 3 });
         shot(g, [6.5, 1.4, -5.5], [10.5, 1.3, -3.8], { fov: 50, aperture: 0.2 }); await pause(g, 1.3);
         t.forEach(a => a.remove());
       });
@@ -359,14 +363,14 @@ export default chapter({
         g.flash(0.5); g.fx('debris', { pos: [3.5, B + 1.5, 3.1], surface: 'tile' });
         onPinned(g, h, { dur: 8 }); await say(g, 'meet.1');
         onPinner(g, h, M); await say(g, 'meet.2');
-        onPinned(g, h, { fov: 28, roll: 0.7 }); await say(g, 'meet.3');
+        onPinned(g, h, { fov: 25, roll: 0.35 }); await say(g, 'meet.3');
         onPinner(g, h, M, { fov: 32 }); await say(g, 'meet.4');
       }, { keepCamera: true });
       g.banner('Morpheus', 'Buy them time', 2);
       await g.qte({ kind: 'mash', action: 'attack', label: 'Hold him down', count: 10, window: 2.2, retry: false });
       await scene(g, async () => {
         M.ik = {}; impact(g, true); g.sfx('punch_heavy');
-        for (const a of [M, S]) { unbend(a); a.ik = {}; a.stopAnim(); a.mode = 'ground'; a.solid = true; delete a.data.seat; a.pose('fight_idle'); a.look(null); }
+        for (const a of [M, S]) { unbend(a); a.ik = {}; a.stopAnim(); a.mode = 'ground'; a.solid = true; delete a.data.seat; a.pose('fight_idle'); a.look(null); a.emote('neutral'); }
         S.glasses = false; M.place('b_morph'); S.place('b_smith'); S.pose('fight_idle_agent'); M.anim('stagger'); S.anim('kip_up');
         shot(g, [4.4, B + 1.4, -3.0], [4.4, B + 1.2, 0], { fov: 55, tall: { pos: [7.6, B + 2.0, -2.2], look: [4.6, B + 1.0, 0], fov: 50 }, fit: [M, S] }); await pause(g, 1);
       }, { keepCamera: true });
@@ -448,11 +452,11 @@ export default chapter({
         tankShot(g, D, { fov: 24 }); g.shake(0.4); await say(g, 'take.2');
         await cut(g, 'btr-streets');
         // Ground level, looking down the street after the truck that has just passed over.
-        const C = npc(g, 'cypher', SHED.cypher, [2, -1.6, 1.5, Math.PI / 2], { mode: 'fixed', glasses: false });
-        const tr = g.prop('truck'); tr.set({ visible: true, pos: [-9, 0, 1.8], yaw: -Math.PI / 2 }); tr.to({ pos: [-40, 0, 1.8] }, 4, t => t); g.sfx('car_pass');
-        shot(g, [3.7, 0.24, 1.6], [2, 0.3, 1.5], { fov: 45, aperture: 0.3 });
-        g.prop('manhole').to({ state: 0.5 }, 1); g.leap(C, [2, -1.45, 1.5], 1, { face: false, stay: true });
-        await pause(g, 2.2);
+        const C = npc(g, 'cypher', SHED.cypher, [1.9, -1.9, 1.5, Math.PI / 2], { mode: 'fixed', glasses: false }), peek = 0.17 - (C.eye[1] - C.pos[1]);
+        const tr = g.prop('truck'); tr.set({ visible: true, pos: [-12, 0, 0.6], yaw: -Math.PI / 2 }); tr.to({ pos: [-45, 0, 0.6] }, 4, t => t); g.sfx('car_pass');
+        shot(g, [4.3, 0.3, 1.75], [2, 0.32, 1.5], { fov: 36, aperture: 0.3, fit: 1.1 });
+        g.prop('manhole').to({ state: 0.5 }, 0.8); await pause(g, 0.4); g.leap(C, [1.9, peek, 1.5], 0.9, { face: false, stay: true });
+        await pause(g, 2.0);
       }, { keepCamera: true });
     } },
   ],

@@ -3,7 +3,7 @@ import math
 import numpy as np
 from mats import decal
 from props import P, legs, crt, pi, TOYS
-from props2 import car, bin_, van, wheel, trash
+from props2 import car, bin_, wheel
 from arch import doorleaf, curtain
 
 
@@ -24,9 +24,7 @@ def build(G):
             for z in (-3, -1.9, 3): wheel(G, s * 1.05, z, 0.5, 0.35, s)
     for i, c in enumerate(['#6a2a24', '#c8c4b8', '#2a3a50', '#c8a020']):
         with N(f'k_traffic{i}'): car(G, 1.85, 1.45, 4.5, c, 'car', simple=True)
-    with N('k_openbin'): bin_(G, 0.36, 0.9, False)
-    with N('k_cellphone'):
-        G.box('blackp', 0, 0, 0, 0.05, 0.022, 0.13, bev=0.008); G.box('lcd', 0, 0.022, -0.03, 0.036, 0.002, 0.04); G.rod('blackp', (0.015, 0.01, -0.06), (0.015, 0.01, -0.1), 0.005)
+    with N('k_openbin'): bin_(G, 0.36, 0.9, False, fill=False)  # view/litter.js fills it
     with N('k_door'): doorleaf(G, 'satin', 1.0, 2.15, '#3e5a48', 'chrome', panels=(1, 2))
     with N('k_doorwood'): doorleaf(G, 'satin', 1.1, 2.25, '#2e4a3a', 'iron', 0.06, panels=(2, 3))
     with N('k_liftleaf'):
@@ -76,8 +74,11 @@ def build(G):
         for i in range(13): G.box('rust', -0.6 + i * 0.1, 0.05, 0, 0.025, 0.012, 1.4, skip='b')
         G.torus('brass', 0.4, 0.07, 0.4, 0.07, 0.012, n=12)
     with N('k_manhole'):
-        G.cyl('iron', 0, 0, 0, 0.4, 0.04, n=24)
-        for i in range(-3, 4): G.box('rust', i * 0.1, 0.04, 0, 0.03, 0.008, 0.7 * math.sqrt(max(0.05, 1 - (i / 3.8) ** 2)), skip='b')
+        G.lathe('dull', 0, 0, 0, [(0, 0), (0.4, 0), (0.4, 0.04), (0.39, 0.05), (0, 0.05)], '#5a5c5a', n=32)
+        for R in (0.36, 0.24, 0.12): G.torus('dull', 0, 0.05, 0, R, 0.008, '#6a6c6a', n=32, k=4)
+        for i in range(16):
+            with G.at(0, 0.05, 0, ry=i * pi / 8): G.box('dull', 0.24, -0.004, 0, 0.24, 0.012, 0.014, '#6a6c6a', skip='b')
+        for s in (-1, 1): G.box('rubber', s * 0.3, 0.05, 0.06, 0.05, 0.004, 0.02)
     with N('k_deskphone'): phone(G, False)
     with N('k_rotary'): phone(G, True)
     with N('k_handset'): handset(G)

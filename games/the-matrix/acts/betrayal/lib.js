@@ -105,6 +105,11 @@ function fitted(g, pos, look, o) {
   return [P, f.look, { ...out, fov: f.fov }];
 }
 export const shot = (g, pos, look, o = {}) => { [pos, look, o] = fitted(g, pos, look, o); return g.cam.shot({ pos, look, fov: 40, ...o, dur: o.dur ? sec(g, o.dur) : 0 }); };
+/**
+ * Ground point `d` metres along a level view from `pos` toward `yaw`, where a subject appears at `sx`
+ * across the frame (-1 left edge, 1 right edge) on any screen.
+ */
+export function mark(g, pos, yaw, fov, d, sx, y = 0) { const p = local(pos, yaw, sx * halfWide(g, fov) * d, 0, d); p[1] = y; return p; }
 /** Shot that drifts toward its subject while the scene continues. */
 export function drift(g, pos, look, o = {}) {
   [pos, look, o] = fitted(g, pos, look, o);
@@ -349,11 +354,6 @@ export function whisperShot(g, a, i, o = {}) {
   const s = -headSide(g, i), m = mix3(inChair(g, i, 0, 1.0, -0.66), up(eyeOf(a), -0.06), 0.5);
   const { r = 0.65, u = 1.48, f = 0.25, ...rest } = o;
   return aim(g, inChair(g, i, s * r, u, f), m, { fov: 30, aperture: 0.7, skip: [...g.actors.values()], spread: 0.5, fit: 0.6, ...rest });
-}
-/** Low shot past the occupant's head up at whoever stands over chair i. */
-export function overShot(g, a, i, o = {}) {
-  const s = -headSide(g, i), e = eyeOf(a), { r = 0.55, u = 1.12, f = -0.15, ...rest } = o;
-  return aim(g, inChair(g, i, s * r, u, f), up(e, -0.12), { fov: 38, skip: [...g.actors.values()], spread: 0.5, ...rest });
 }
 
 // ---------------------------------------------------------------- Lafayette 1313
