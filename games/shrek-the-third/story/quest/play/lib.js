@@ -85,12 +85,16 @@ export function extra(g, at, label, fn, o = {}) { return g.usable(at, label, asy
 export async function note(g, title, text, dur = 4) { const s = g.screen({ kind: 'note', title, text }); g.sfx('paper', { vol: 0.6 }); await g.wait(g.dur(dur, 0.2)); if (g.ui.screen === s) g.screen(null); }
 
 // ------------------------------------------------------------------ camera
-// Fixed or moving shot. In portrait the camera backs off so the subject survives.
+// Fixed or moving shot. In portrait the camera backs off so the subject survives, or widens its lens when a wall is in the way.
 export function shot(g, p, look, o = {}) {
   const L = Array.isArray(look) && look.length >= 3 ? look.slice(0, 3) : g.cam.pt(look);
-  const k = g.aspect < 1 ? (o.tall ?? 1.25) : 1, back = (q, l) => (k === 1 ? q : mix3(l, q, k));
+  const k = g.aspect < 1 ? (o.tall ?? 1.25) : 1; let got = k;
+  const back = (q, l) => {
+    if (k === 1) return q; const d = dist(q, l) || 1, dir = [0, 1, 2].map(i => (q[i] - l[i]) / d), hit = g.world.raycast(q, dir, d * (k - 1) + 0.3, 'cam');
+    const kk = hit ? Math.max(1, 1 + (hit.t - 0.3) / d) : k; got = Math.min(got, kk); return mix3(l, q, kk);
+  };
   const P0 = back(p, L), to = o.to ? { pos: back(o.to, o.look2 || L), look: o.look2, fov: o.fov2 } : o.push ? { pos: mix3(P0, L, o.push) } : undefined;
-  return g.cam.shot({ pos: P0, look: Array.isArray(look) ? L : look, fov: o.fov || 45, to, dur: o.dur || (to ? 5 : 0), blend: o.blend, linear: o.linear ?? !o.to, aperture: o.aperture ?? 0.25, roll: o.roll, track: o.track });
+  return g.cam.shot({ pos: P0, look: Array.isArray(look) ? L : look, fov: Math.min(80, (o.fov || 45) * (k / got)), to, dur: o.dur || (to ? 5 : 0), blend: o.blend, linear: o.linear ?? !o.to, aperture: o.aperture ?? 0.25, roll: o.roll, track: o.track });
 }
 // Shot placed in an actor's frame: right, up, forward.
 export const shotOn = (g, a, r, u, f, o = {}) => shot(g, a.at(r, u, f), o.look || a.at(0, o.h ?? a.height * 0.75, 0), { track: false, ...o });

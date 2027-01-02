@@ -142,7 +142,7 @@ export default {
       const donkey = Q.lie(g.spawn('donkey', A(-1.5, 4.2))), puss = Q.lie(g.spawn('puss', A(-1.1, 4)));
       donkey.emote('sleep'); puss.emote('sleep');
       g.control('none'); g.music('tender', { level: 0.5 });
-      const two = [F(3.6, 1.9, 2.2), F(0, 0.8, -2.2), { fov: 45 }];
+      const two = [F(3.6, 1.9, 2.2), F(0, 0.8, -2.2), { fov: 45, tall: 1.7 }];
       const stick = thing(g, 'marshmallow', artie.at(0.3, 0.35, 0.3)); stick.rot[1] = Q.yawTo(artie.pos, FIRE);
       await scene(g, async () => {
         await talk(g, 'talk', { 1: { shot: two, to: artie } });
@@ -150,7 +150,7 @@ export default {
         await talk(g, 'dad', { 1: { cam: 'close', to: shrek, push: 0.1 } });
       }, { keepCamera: true });
       // Poke the embers while the silence settles.
-      shot(g, F(2.6, 2.2, 3.4), F(0, 0.6, -1.2), { fov: 45 });
+      shot(g, F(2.6, 2.2, 3.4), F(0, 0.6, -1.2), { fov: 45, tall: 1.5 });
       await sustain(g, { text: 'Tend the fire while you find the words', label: 'Warmth', dur: 3.5, half: 0.22, wander: false, sfx: 'fire_ignite', quiet: true, hint: 'Tap {attack} gently to keep the fire warm', onTick: (g, s) => ctl(g, { fire: 0.5 + s.v }), onPuff: () => g.fx('sparks', { pos: F(0, 0.5, 0), scale: 0.4 }) });
       ctl(g, { fire: 1 });
       await scene(g, async () => {
@@ -159,7 +159,7 @@ export default {
       }, { keepCamera: true });
       // Toast a marshmallow together.
       stick.remove(); const mine = thing(g, 'marshmallow', shrek.at(-0.3, 0.5, 0.4)); mine.rot[1] = Q.yawTo(shrek.pos, FIRE);
-      shot(g, F(2.2, 2, 2.6), F(-0.6, 0.7, -1.3), { fov: 45 });
+      shot(g, F(2.2, 2, 2.6), F(-0.6, 0.7, -1.3), { fov: 45, tall: 1.5 });
       await sustain(g, { text: 'Toast a marshmallow for Artie', label: 'Golden brown', dur: 4, sfx: 'sizzle', good: 'Toasty!', quiet: true, hint: 'Tap {attack} to hold it at just the right height', onTick: (g, s) => { mine.rot[0] = 0.3 - s.v * 0.5; } });
       mine.remove(); g.fx('sparkle', { pos: artie.chest });
       await scene(g, async () => {

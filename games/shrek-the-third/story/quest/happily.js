@@ -83,7 +83,7 @@ export default {
       const top = Q.rope(g, [-2.5, 20, 3], pivot, { sag: 0 }); rope.data.a = pivot; rope.data.b = 'artie'; rope.data.bo = [0, 1.9, 0];
       for (const q of pads) q.p.to({ pos: up(q.p.pos, 16) }, 2.5).then(() => q.p.remove());
       g.sfx('scream', { vol: 0.4, rate: 1.4 }); g.sfx('slide_up'); Q.glide(g, cherub, [[-2, 24, 3]], 1.2, { stay: true, face: false }).then(() => cherub.remove());
-      shot(g, [-2.5, 5.5, 14], [-2.5, 5.5, 3], { fov: 55, aperture: 0, blend: 0.4 });
+      shot(g, [-2.5, 5.2, 13], [-2.5, 5.2, 3], { fov: 55, aperture: 0, blend: 0.4, tall: 1.1 });
       rush.forEach((m, i) => { m.place(Q.facing(g, at(-3.5 - (i % 2), 0 + i * 1.3), MID)); m.pose('fight_idle'); });
       await swing(g, { text: "Swing down on the cherub's rope", pivot, len: 5.5, yaw: Q.E, to: MID, dur: 0.9, arc: 1 });
       rope.remove(); top.remove(); artie.place(MID); spot(g, artie);
@@ -192,7 +192,7 @@ export default {
         const p = Q.rel(g, a, 0, 2.2, Q.N); artie.place(p); Q.face(artie, a);
         await scene(g, async () => { await talk(g, id, { [id]: { cam: 'medium', to: artie, anim: 'present', ...d } }); });
       };
-      const won = a => { a.hold(null); a.emote('smile'); a.pose('idle_happy'); g.fx('hearts', { actor: a }); g.sfx('chime'); };
+      const won = a => { a.hold(null); a.emote('smile'); a.pose('idle_happy'); g.fx('sparkle', { pos: a.top }); g.sfx('chime'); };
 
       const dreams = {
         horseman: async () => {
@@ -351,7 +351,8 @@ export default {
             pinned = false; unpin(); await g.leap(blade, [-0.3, 0.03, 4.2], 0.4, { arc: 0.2 }); blade.set({ rot: [Q.E, 0.7, 0] }); g.sfx('clang');
             ch.place(shrek.at(0.2, 0.3, 1.35), shrek.yaw + Q.N); ch.mode = 'fixed'; ch.pose('struggle'); shrek.anim('grab', { hold: true }); g.sfx('grab');
           }, with: async () => { await g.wait(1.3); shrek.look(fiona); shrek.emote('smile'); } },
-          5: { shot: [fallenAt(9.8, 1.8, 1.4), fallenAt(6.5, 0, 2.3), { fov: 55 }], look: false, pre: async () => {
+          5: { shot: [fallenAt(9.6, 2.4, 1.3), fallenAt(6.8, 0, 2.2), { fov: 55 }], look: false, pre: async () => {
+            crowdL.forEach((a, i) => { if (a.pos[0] < 0) a.place(at(-12 + (i % 3) * 0.8, 5 + (i % 5) * 0.6, 2.4)); }); horde(g, null);
             g.music('heroic', { level: 0.6 });
             shrek.stopAnim(); Q.free(ch); ch.place([...fallenAt(7), FALL - 0.6]); shrek.place(at(3, 3, -1.8)); shrek.look(null);
             S.ed.place(at(12, -2, -1)); S.steve.place(at(13, 1, -1.2));
@@ -496,7 +497,7 @@ export default {
         for (const a of [donkey, puss]) { g.fx('magic_burst', { pos: a.chest, color: '#c090ff' }); a.anim('shake_off'); }
         await Q.pause(g, 0.8);
         await talk(g, span(g, 'swap', 4), {
-          4: { shot: [W(0.8, 1.3, 2.6), W(-1.2, 1.1, -0.4), { fov: 48 }], look: false, anim: 'rear_up' },
+          4: { shot: [W(1.4, 1.5, 3.4), W(-1.2, 1.2, -0.4), { fov: 50 }], look: false, anim: 'rear_up' },
           5: { cam: 'medium', front: true, look: false, anim: 'hair_flip', post: async () => { Q.face(donkey, puss); puss.anim('hug'); donkey.anim('lick'); g.fx('hearts', { pos: up(Q.mix3(donkey.pos, puss.pos, 0.5), 1.5) }); shot(g, ...side(donkey, puss, 4, 1.2)); await Q.pause(g, 1.3); } },
           6: { shot: [W(1.5, 1.3, 2.2), W(-5, 0.7, 1.5), { fov: 50 }], look: false, pre: () => { merlin.place(F(2, 0, -1.4)); donkey.place(F(-1, 1, Q.W)); puss.place(F(-1, 2.2, Q.W)); donkey.walk(F(-12, 1), { speed: 1.5 }); puss.walk(F(-12, 2.2), { speed: 1.5 }); g.emit('smoke', { actor: merlin, socket: 'handR', scale: 0.3, dur: 4 }); },
             with: async () => { await g.wait(1.5); Q.frame(g, merlin, 'close', { dur: 2 }); } },
@@ -514,7 +515,7 @@ export default {
         shrek.place(at(1.6, 5.6, -0.9)); fiona.place(at(2.9, 5.8, -1.3));
         await talk(g, 'end', {
           1: { shot: [[0.5, 2, 9.5], [2.2, 1.7, 5.7], { fov: 40 }], look: false, with: () => { shrek.look(artie); fiona.look(artie); } },
-          2: { shot: [[1.2, 1.9, 8.2], [2.85, 1.7, 5.8], { fov: 36, aperture: 0.5 }], to: shrek, pre: () => { fiona.turn(-1.2); shrek.turn(1.2); } },
+          2: { shot: [[2.0, 1.9, 8.4], [2.85, 1.7, 5.8], { fov: 36, aperture: 0.5 }], to: shrek, pre: () => { fiona.turn(-0.9, true); shrek.turn(1.2, true); } },
           3: { shot: [[3.4, 2, 8.3], [1.65, 1.85, 5.6], { fov: 38, push: 0.1, aperture: 0.5 }], to: fiona },
         });
       });

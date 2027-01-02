@@ -189,6 +189,7 @@ export async function build(ctx) {
   for (const s of [-1, 1]) for (let i = 0; i < 8; i++) hordeSpots.push([s * (11.5 + (i % 2) * 1.4), 0, -2.5 + Math.floor(i / 2) * 1.8 + (i % 2) * 0.8, -s * 1.3]);
   let horde = null;
   const fl = S.ease('flares', 0, 6), dim = S.ease('dim', 0, 3), sh = S.ease('shade', 0, 2.5), tmp = new THREE.Vector3(); let washCol = '';
+  S.wear(['scuff', 'mark', 'dust', 'scuff'], [-12, -8, 12, 6.5], 22, { y: 0, opacity: 0.6, ok: (x, z) => Math.hypot(x - 1.5, z + 2.5) > 3.2 }); S.wear(['splat', 'papers', 'scuff', 'dust'], [-23, -10, 23, 6], 16, { y: 0, ok: x => Math.abs(x) > 15.5 }); S.wear(['crack', 'stain', 'moss'], [-32, 14, 32, 44], 24, { y: -1.6, size: [2, 4], ok: (x, z) => Math.abs(x) > 19 || z > 35 });
   return S.done({ ao: { bounds: [-26, -2, -14, 26, 22, 14], cell: 0.6 }, chunk: 50, update(dt, gm) {
     const c = S.ctl;
     if (crowd) { crowd.go?.(c.crowd || 'sit'); crowd.object.visible = !c.empty; }

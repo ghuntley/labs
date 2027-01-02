@@ -4,6 +4,8 @@ import { TUNE as T } from './tune.js';
 import { activity, mark, pressed, ease, cursorToWorld, worldToCursor } from './games.js';
 
 const where = (g, t) => { const w = g.where(t); return w.actor ? w.actor.chest : w.prop ? w.prop.center : w.pos; };
+// Targets stay reachable even when a narrow screen crops them.
+const onScreen = (g, p) => worldToCursor(g, p).map(v => clamp(v, -0.88, 0.88));
 
 // ------------------------------------------------------------------ steer a spotlight and hold it on each target
 // {targets:[{at, label, hold, lit(g)}], order (one at a time), aim(pos, s), plane}
@@ -13,13 +15,13 @@ export function spotlight(g, o) {
   const plane = o.plane || where(g, list[0].at);
   return activity(g, 'spot', o, {
     pointer: true, touch: [], real: true, hint: o.hint || 'Swing the spotlight with {move} or by dragging, and hold it on the mark',
-    state: { x: o.from?.[0] ?? 0, y: o.from?.[1] ?? -0.2, r: T.spotRadius, list, live, cur: null, v: 0, col: o.col },
+    state: { x: o.from?.[0] ?? 0, y: o.from?.[1] ?? -0.2, r: T.spotRadius, list, live, cur: null, v: 0, col: o.col, scr: t => onScreen(g, t.P()) },
     update(s, dt, i) {
       s.r = (o.r || T.spotRadius) * ease(g) * (i.device === 'touch' ? 1.3 : 1) * (1 + Math.max(0, s.t - 12 * list.length) * 0.05);
       if (i.pointing || g.auto) { s.x = damp(s.x, i.ax, T.spotFollowK, dt); s.y = damp(s.y, i.ay, T.spotFollowK, dt); }
-      else { s.x = clamp(s.x + i.mx * T.spotStickK * dt / Math.max(0.7, g.aspect * 0.7), -0.95, 0.95); s.y = clamp(s.y + i.my * T.spotStickK * dt, -0.9, 0.9); i.ax = s.x; i.ay = s.y; }
+      else { s.x = clamp(s.x + i.mx * T.spotStickK * dt / Math.max(0.7, g.aspect * 0.7) + i.lookX * 2, -0.95, 0.95); s.y = clamp(s.y + i.my * T.spotStickK * dt - i.lookY * 2, -0.9, 0.9); i.ax = s.x; i.ay = s.y; }
       let best = null, bd = 9, bp = null;
-      for (const t of live()) { const [x, y] = worldToCursor(g, t.P()), d = Math.hypot((s.x - x) * 0.5 * g.aspect, (s.y - y) * 0.5); if (d < bd) { bd = d; best = t; bp = [x, y]; } }
+      for (const t of live()) { const [x, y] = onScreen(g, t.P()), d = Math.hypot((s.x - x) * 0.5 * g.aspect, (s.y - y) * 0.5); if (d < bd) { bd = d; best = t; bp = [x, y]; } }
       if (best && T.on.assist && !i.pointing && !g.auto && bd < s.r * 1.8) { s.x = damp(s.x, bp[0], 3, dt); s.y = damp(s.y, bp[1], 3, dt); }
       const cur = bd < s.r ? best : null;
       if (cur && cur !== s.cur) g.sfx('tick', { vol: 0.5, rate: 1.3 });
@@ -34,7 +36,7 @@ export function spotlight(g, o) {
       if (list.length > 1) g.counter(o.count || 'Lit', s.hits, list.length);
       if (s.hits >= list.length) return clamp(1.25 - s.t / (list.length * 10 + 4), 0.5, 1);
     },
-    bot(s, i) { const t = live()[0]; if (!t) return; const [x, y] = worldToCursor(g, t.P()); i.ax = damp(i.ax, x, 6, g.rdt); i.ay = damp(i.ay, y, 6, g.rdt); },
+    bot(s, i) { const t = live()[0]; if (!t) return; const [x, y] = onScreen(g, t.P()); i.ax = damp(i.ax, x, 6, g.rdt); i.ay = damp(i.ay, y, 6, g.rdt); },
   });
 }
 
@@ -48,7 +50,7 @@ export function parade(g, o) {
   const place = (h, s) => { h.ahead = h.d - s.d; h.pos = local(c, yaw, 0, 0, h.ahead); if (h.obj && h.state !== 'gone') { h.obj.pos = [...h.pos]; h.obj.visible = h.ahead < (o.view || 22); } };
   return activity(g, 'parade', o, {
     touch: ['attack', 'jump'], labels: { attack: o.label || 'Slash', jump: o.jumpLabel || 'Leap' }, hint: o.hint || '{attack} to slash the monsters, {jump} to leap the hurdles',
-    state: { d: 0, v: T.paradeSpeedMps * 0.5, hop: -1, buf: 0, cool: 0, slow: 0, items, n: items.length, streak: 0, reach: T.paradeSlashM },
+    state: { flip: worldToCursor(g, local(c, yaw, 0, 0, 5))[0] < worldToCursor(g, c)[0], d: 0, v: T.paradeSpeedMps * 0.5, hop: -1, buf: 0, cool: 0, slow: 0, items, n: items.length, streak: 0, reach: T.paradeSlashM },
     init(s) { for (const h of items) { place(h, s); h.obj = h.make?.(g, h); place(h, s); } },
     update(s, dt, i) {
       const k = ease(g); s.reach = T.paradeSlashM * k;

@@ -106,6 +106,7 @@ export const PAL = {
 export function tree(S, kind, o = {}) {
   const seed = o.seed || 1, r = rng(seed * 31 + kind.length), g = new Geo({ seed, lod: S.lod }), K = new Cards(), lod = 0.35 + 0.65 * S.lod;
   const pal = o.pal || PAL.green[seed % 2], H = o.h || { umbrella: 9, oak: 9, apple: 5.5, pine: 12, bush: 1.3, birch: 9, cypress: 8, dead: 7 }[kind];
+  if (sharedKit(S) && KIT[kind] && !o.own) return { trunk: g, leaves: null, kind, h: H, pal: o.pal, flowers: o.flowers, seed, kit: true };
   const N = n => Math.max(3, Math.round(n * lod)), grow = 1 / Math.sqrt(lod) * 0.95 + 0.05;
   g.use(kind === 'birch' ? 'birch' : 'bark', o.bark || (kind === 'umbrella' ? '#6e5a50' : undefined));
   const trunk = (pts, r0, r1, seg = 8) => g.tube(pts, t => (r0 + (r1 - r0) * t) * (1 + 0.6 * Math.max(0, 1 - t * 8) ** 2), { seg, n: pts.length * 2, ck: t => 0.65 + 0.35 * Math.min(1, t * 3), wob: (a, t) => Math.sin(a * 5 + t * 3) * 0.08 });
@@ -155,9 +156,31 @@ export function tree(S, kind, o = {}) {
   return { trunk: g, leaves: K.i.length ? K.geometry() : null };
 }
 
+// The full shared kit (world) has richer trees and grass. Without it the prototypes above are used.
+export const sharedKit = S => !!(S.world?.variants && S.world.batch && S.R.kit);
+// Umbrella trees are Merlin's own and always built here.
+const KIT = { oak: 'oak', apple: 'apple_tree', pine: 'pine', bush: 'bush', birch: 'birch', cypress: 'cypress', dead: 'dead_tree' };
+const kitScale = (S, P) => P.h / (S.world.sizes[KIT[P.kind]]?.[1] || P.h);
+// Muted leaf colour for palettes that are not plain green.
+const kitTint = P => { if (!P.pal || PAL.green.includes(P.pal) || PAL.deep.includes(P.pal) || P.flowers) return undefined; const c = mixc(P.pal[0], '#6a6a30', 0.25); return '#' + new THREE.Color().setRGB(c[0], c[1], c[2], THREE.SRGBColorSpace).getHexString(); };
+function kitForest(S, protos, list, o) {
+  const groups = new Map(), rest = [];
+  protos.forEach((P, i) => {
+    if (!P.kit) { rest.push(i); return; }
+    const kind = KIT[P.kind], tint = kitTint(P), variant = P.flowers ? 'flowering' : undefined, key = kind + tint + variant, k = kitScale(S, P);
+    let G = groups.get(key); if (!G) groups.set(key, G = { kind, tint, variant, list: [] });
+    list.forEach((t, j) => { if (j % protos.length === i) G.list.push([t[0], t[1], t[2], t[3] || 0, (t[4] ?? 1) * k]); });
+  });
+  const lod = [0.35, 0.5, 0.65, 0.85, 1][S.q.detail ?? 3];
+  for (const G of groups.values()) if (G.list.length) S.scatter(G.kind, G.list, { tint: G.tint, variant: G.variant, shadow: o.shadow, see: o.see, variants: G.list.length > 30 ? 2 : 1, near: (G.kind === 'bush' ? 20 : 45) * lod });
+  return rest;
+}
+
 // Plant many trees. list: [[x,y,z,ry,s]]. kinds spread over `protos`.
 export function forest(S, protos, list, o = {}) {
+  const keep = sharedKit(S) ? new Set(kitForest(S, protos, list, o)) : null;
   protos.forEach((P, i) => {
+    if (keep && !keep.has(i)) return;
     const mine = list.filter((_, k) => k % protos.length === i); if (!mine.length) return;
     // split into coarse cells so off-screen groups are culled
     const cells = new Map(), C = o.cell || 60;
@@ -176,6 +199,7 @@ export function forest(S, protos, list, o = {}) {
 function fill(m, list) { const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3(); list.forEach(([x, y, z, ry = 0, k = 1], i) => m.setMatrixAt(i, M.compose(p.set(x, y, z), Q.setFromEuler(E.set(0, ry, 0)), Array.isArray(k) ? s.set(...k) : s.setScalar(k)))); m.computeBoundingSphere(); }
 // One hero tree as its own object.
 export function heroTree(S, P, x, y, z, ry = 0) {
+  if (P.kit) return S.kitProp(KIT[P.kind], x, y, z, ry, { scale: kitScale(S, P), see: false, tint: kitTint(P), variant: 0 });
   const ob = S.object(P.trunk, { kit: { moss: 0.3 } });
   if (P.leaves) { const mat = leafMaterial(S, { see: false }); const m = new THREE.Mesh(P.leaves, mat); m.castShadow = m.receiveShadow = true; m.customDepthMaterial = mat.userData.depth; m.userData.own = true; ob.add(m); }
   return S.add(ob, x, y, z, ry);
@@ -183,6 +207,14 @@ export function heroTree(S, P, x, y, z, ry = 0) {
 
 // Ground cover merged into chunks. o: {bounds, n, height, mask(x,z)->0..1, kind:'grass'|'fern'|'flowers', col, col2, size}
 export function cover(S, o) {
+  if (sharedKit(S) && o.kit !== false) {
+    const fern = o.kind === 'fern', size = o.size || 0.5, kind = o.grass || (fern ? 'ferns' : size < 0.36 ? 'lawn' : 'meadow');
+    const lift = (c, k) => '#' + new THREE.Color(c).multiplyScalar(k).getHexString();
+    const m = S.world.grass({ bounds: o.bounds, height: o.height || S.def.terrain || (() => 0), mask: o.mask, kind, seed: o.seed || 5, density: o.density ?? 0.8, water: -1e9,
+      tall: fern ? size : kind === 'lawn' ? size * 0.6 : size * 0.75, flowers: o.flowers ?? (fern || kind === 'lawn' ? 0 : 0.06), colors: o.colors,
+      ...(o.col ? { base: lift(o.col, 0.55), tip: lift(o.col, 1.25), alt: lift(o.col2 || o.col, 1.2) } : {}) });
+    S.root.add(m); return m;
+  }
   const n = Math.round((o.n || 2000) * Math.max(0.08, S.q.foliage ?? 1)), r = rng(o.seed || 5), [x0, z0, x1, z1] = o.bounds, H = o.height || S.def.terrain || (() => 0);
   const chunks = new Map(), C = 32, size = o.size || 0.5, kind = o.kind || 'grass';
   const c1 = o.col || '#5e8a2e', c2 = o.col2 || '#9aa83e';
@@ -199,6 +231,7 @@ export function cover(S, o) {
 }
 // Scattered flower heads and pebbles are cheaper as kit instances.
 export function flowers(S, list, cols = ['#f0e0f0', '#f0c040', '#c060c0', '#e85a4a']) {
+  if (sharedKit(S)) { S.scatter('flowers', list.filter((_, k) => k % 3 === 0).map(t => [t[0], t[1], t[2], t[3], (t[4] ?? 1) * 0.8]), { tints: cols, shadow: false }); return; }
   cols.forEach((c, i) => { const g = S.newGeo({ lod: 0.3 }); g.use('leaf', '#4a7a2a').with({ wind: (x, y) => y * 2 }, () => g.cyl(0.012, 0.3, 0, 0, 0, { seg: 3, min: 3, open: true })); g.with({ mat: 'soft', col: c, wind: 0.6 }, () => { for (let k = 0; k < 5; k++) { const a = k / 5 * TAU; g.face([[0, 0.3, 0], [Math.cos(a - 0.5) * 0.09, 0.33, Math.sin(a - 0.5) * 0.09], [Math.cos(a + 0.5) * 0.09, 0.33, Math.sin(a + 0.5) * 0.09]].reverse()); } }); g.with({ mat: 'soft', col: '#f0b020', wind: 0.6 }, () => g.ball(0.025, 0, 0.32, 0, { rows: 3, seg: 4 })); S.inst(g, list.filter((_, k) => k % cols.length === i), { shadow: false }); });
 }
 // Very cheap distant trees for backdrops.

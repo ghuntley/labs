@@ -60,5 +60,6 @@ export async function build(ctx) {
   halos(S, glow, { k: 0.35 });
   flames(S, [[-3, 0, -8, 0.7]], { per: 3, k: 1.2 }); smoke(S, [-3, 1.5, -8], { h: 4, r: 0.6, col: '#70c0a0', alpha: 0.25, n: 14 });
   motes(S, { center: [0, 2.5, -9], size: [22, 5, 44], n: 220, col: '#a0c0ff', col2: '#e0a0ff', vel: [0.1, 0.15, 0.05], r: 0.035, sway: 0.6, k: 2.5 });
+  S.wear(['moss', 'papers', 'rune', 'crack', 'moss'], [-10, -30, 11, 12], 26, { height: H, ok: (x, z) => inside(x, z) > 2 });
   return S.done({ ao: { cell: 0.4 } });
 }

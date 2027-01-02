@@ -87,9 +87,9 @@ export function trace(g, o = {}) {
     pointer: true, touch: [], real: true, hint: o.hint || 'Follow the glow with {move} or by dragging',
     state: { x: 0, y: 0, tx: 0, ty: 0, v: 0, inside: false, r: T.traceRadius, trail: [], col: o.col, k: 0 },
     update(s, dt, i) {
-      [s.tx, s.ty] = path(s.t); s.r = (o.r || T.traceRadius) * ease(g) * (i.device === 'touch' ? 1.3 : 1) * (1 + Math.max(0, s.t - fill * 3) * 0.08);
+      [s.tx, s.ty] = path(s.t).map(v => clamp(v, -0.85, 0.85)); s.r = (o.r || T.traceRadius) * ease(g) * (i.device === 'touch' ? 1.3 : 1) * (1 + Math.max(0, s.t - fill * 3) * 0.08);
       if (i.pointing || g.auto) { s.x = damp(s.x, i.ax, 18, dt); s.y = damp(s.y, i.ay, 18, dt); }
-      else { s.x = clamp(s.x + i.mx * T.traceStickK * dt, -1, 1); s.y = clamp(s.y + i.my * T.traceStickK * dt, -1, 1); i.ax = s.x; i.ay = s.y; }
+      else { s.x = clamp(s.x + i.mx * T.traceStickK * dt + i.lookX * 2, -1, 1); s.y = clamp(s.y + i.my * T.traceStickK * dt - i.lookY * 2, -1, 1); i.ax = s.x; i.ay = s.y; }
       const d = Math.hypot((s.x - s.tx) * 0.5 * g.aspect, (s.y - s.ty) * 0.5);
       if (T.on.assist && !i.pointing && !g.auto && d < s.r * 2 && (i.assist || g.difficulty === 0)) { s.x = damp(s.x, s.tx, T.traceAssistK, dt); s.y = damp(s.y, s.ty, T.traceAssistK, dt); }
       s.inside = d < s.r;

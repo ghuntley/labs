@@ -131,7 +131,8 @@ export default {
       await Q.act(g, [0.5, 0, 2.2], 'Kick the tree', { text: 'Try out those boots on the apple tree', anim: 'kick', r: 2.5 });
       g.fx('leaves', { pos: [0, 6, 2], scale: 2 }); g.sfx('thud');
       Q.arrange(g, { shrek: [-6, 0, 4, 1.2], artie: [6, 0, 4, -1.2], puss: [-5, 0, 7, 1.5] });
-      await g.game('catch', { text: 'Catch the falling apples', at: [0, 0, 7], yaw: Q.N, width: 4, n: 12, need: 8, kind: 'apple', bad: 'log', height: 6, label: 'Apples' });
+      shot(g, [0, 2.4, 15], [0, 1.8, 7], { fov: 55, aperture: 0, tall: 1.3 });
+      await g.game('catch', { text: 'Catch the falling apples', at: [0, 0, 7], yaw: Q.N, width: 3.2, n: 12, need: 8, kind: 'apple', bad: 'log', height: 5, label: 'Apples', cam: false });
       await scene(g, async () => {
         Q.arrange(g, { donkey: 'land1', puss: 'land2', artie: 'land3', shrek: 'land4' }); Q.turnAll([donkey, puss], artie, true); Q.turnAll([artie, shrek], donkey, true);
         await talk(g, 'laugh.1', { 1: { cam: 'medium', to: artie, anim: 'stomp' } });

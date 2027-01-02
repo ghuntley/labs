@@ -44,6 +44,7 @@ export async function build(ctx) {
   if (storm) S.emit('rain', { pos: [0, 8, 0], size: [30, 16, 40] });
 
   let roll = 0, head = 0;
+  S.wear(['scuff', 'stain', 'wet', 'scuff'], [-3, -8, 3, 10], 12, { y: 0, size: [0.8, 1.8], opacity: 0.55, ok: (x, z) => Math.hypot(x, z - 2) > 1.5 });
   return S.done({
     ao: { cell: 0.35, reach: 1.4, k: 0.5, maxOcc: 0.4, bounds: [-9, -6, -17, 9, 8, 20] },
     update(dt) {

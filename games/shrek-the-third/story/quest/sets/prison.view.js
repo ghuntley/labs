@@ -131,5 +131,7 @@ export async function build(ctx) {
   motes(S, { center: [0, 2.5, -2], size: [10, 5, 8], n: 90, col: '#ffd0b0', vel: [0.03, -0.02, 0.02], r: 0.018, sway: 0.5, k: 0.8 });
   S.emit('drip', { pos: [5.5, 4.6, 4.5] });
   S.light([22, 5, 2], { color: '#ffc0a0', intensity: 30, range: 18, priority: 1 });
+  S.wear(['straw', 'crack', 'stain', 'puddle', 'moss', 'grime'], [-6, -5, 6, 5], 14); S.wear(['crack', 'cobweb', 'moss', 'dust'], [8.5, -2, 14, 2], 6); S.wear(['straw', 'crack', 'stain'], [-39, -4, -31, 4], 7); S.wear(['stain', 'crack'], [-2, 8, 2, 15], 4);
+  for (const [x, z, yaw] of [[-3, -5.98, 0], [-5, 5.98, Math.PI], [4, 5.98, Math.PI], [11, 2.98, Math.PI], [-32, -4.98, 0]]) S.decal(x === -3 || x === -32 ? 'tally' : 'drip', [x, 2.2, z], { normal: [Math.sin(yaw), 0, Math.cos(yaw)], size: 1.4 });
   return S.done({ ao: { bounds: [-42, -1, -8, 17, 7, 17], cell: 0.4 } });
 }

@@ -124,7 +124,13 @@ export class Scene {
   emit(name, o) { try { const e = this.fx.emit(name, o); this.emitters.push(e); return e; } catch { return { set() {}, stop() {} }; } }
   kitProp(kind, x, y, z, ry = 0, o = {}) { const p = this.world.prop(kind, o); p.position.set(x, y, z); p.rotation.y = ry; if (o.s) p.scale.multiplyScalar(o.s); this.root.add(p); return p; }
   scatter(kind, list, o) { if (!list.length) return null; const p = this.world.scatter(kind, list, o); this.root.add(p); return p; }
-  decal(kind, pos, o = {}) { try { const d = this.world.decal?.(kind, { pos, normal: [0, 1, 0], size: 2, ...o }); if (d) this.root.add(d); return d; } catch { return null; } }
+  // Wear from the shared decal library, gathered into one draw. Skipped on the bare engine.
+  decal(kind, pos, o = {}) { if (this.world?.decals) (this.decals ||= []).push({ kind, pos, ...o }); }
+  // n floor decals of mixed kinds inside [x0, z0, x1, z1]. o: {y, height, size:[a,b], opacity, ok(x,z)}
+  wear(kinds, [x0, z0, x1, z1], n, o = {}) {
+    if (!this.world?.decals) return; const r = this.wr ||= rng(404), [a, b] = o.size || [1.2, 2.6], H = o.height || (o.y === undefined ? this.def.terrain : null);
+    for (let i = 0, k = 0; i < n * 4 && k < n; i++) { const x = r.range(x0, x1), z = r.range(z0, z1); if (o.ok && !o.ok(x, z)) continue; k++; this.decal(kinds[k % kinds.length], [x, H ? H(x, z) : o.y || 0, z], { size: r.range(a, b), opacity: o.opacity ?? 0.8, ...(H ? { height: H } : {}) }); }
+  }
   // Background crowd. spots: [[x,y,z,yaw]]
   crowd(kind, spots, anim = 'idle', o = {}) {
     const n = Math.max(1, Math.round(spots.length * Math.min(1, (0.35 + 0.65 * (this.q.crowd ?? 1)) * (o.k || 1))));
@@ -144,13 +150,14 @@ export class Scene {
     const stat = this.object(this.geo, { chunk: o.chunk, name: 'static' }); this.root.add(stat); this.static = stat;
     for (const l of this.geo.lights) { if (l.fx) this.emit(l.fx, { pos: l.at || l.pos, scale: l.scale || 1, ...(l.o || {}) }); if (l.intensity !== 0) this.light(l.pos, l); }
     this.geo = null; this.cache.clear();
+    if (this.decals) { const d = this.world.decals(this.decals); if (d) this.root.add(d); }
     const art = this.atlas.build(this.R); if (art) { this.root.add(art); this.owned.push(art); }
     const self = this;
     return Object.assign(this.out, {
       pickup: p => self.kitPickup(p),
       prop(p) { const mk = p.data?.make && self.makers[p.data.make]; return mk ? mk(p) : null; },
       update(dt, rdt, g) { self.g = g; const gap = self.gt === undefined ? 0 : g.time - self.gt; self.gt = g.time; if (gap > dt + 0.1) dt = Math.min(gap, 5); self.t += dt; for (const f of self.ticks) f(dt, g, rdt); for (const c of self.crowds) c.update?.(dt); o.update?.(dt, g, rdt); },
-      dispose() { o.dispose?.(); for (const e of self.emitters) e.stop?.(); for (const c of self.crowds) c.dispose?.(); for (const ob of self.owned) disposeObject(ob); for (const t of self.trash) t.dispose?.(); },
+      dispose() { o.dispose?.(); for (const pk of self.V?.pickups?.values() || []) pk.removeFromParent(); for (const e of self.emitters) e.stop?.(); for (const c of self.crowds) c.dispose?.(); for (const ob of self.owned) disposeObject(ob); for (const t of self.trash) t.dispose?.(); },
       ...o.extra,
     });
   }

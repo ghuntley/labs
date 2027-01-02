@@ -17,8 +17,9 @@ export async function build(ctx) {
   terrain(S, { bounds: [-600, -700, 600, 400], res: 50, height: (x, z) => (Math.abs(x) < 100 && z > -130 && z < 70 ? H(x, z) - 5 : Math.abs(x) < 112 && z > -142 && z < 82 ? H(x, z) - 0.5 : outer(x, z)), layers: [{ id: 'grass', tint: '#5a7a34', scale: 5 }] });
 
 
-  const big = tree(S, 'apple', { seed: 3, h: 12, pal: ['#4e8a2a', '#6aa032', '#3a6a24'] });
+  const big = tree(S, 'apple', { seed: 3, h: 12, pal: PAL.green[1] });
   for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283; big.trunk.use('bark').tube([[Math.sin(a) * 0.4, 0.8, Math.cos(a) * 0.4], [Math.sin(a) * 1.4, 0.15, Math.cos(a) * 1.4], [Math.sin(a + 0.2) * 2.6, -0.1, Math.cos(a + 0.2) * 2.6]], t => 0.35 * (1 - t) + 0.04, { seg: 6, n: 6 }); }
+  if (big.kit) g.put(big.trunk, 0, 0, 0);
   heroTree(S, big, 0, 0, 0);
   forest(S, [tree(S, 'apple', { seed: 1, h: 6 }), tree(S, 'apple', { seed: 2, h: 5.5 })], APPLES.map(([x, z, a, s]) => [x, H(x, z) - 0.1, z, a, s]));
   forest(S, [tree(S, 'oak', { seed: 1, h: 11 }), tree(S, 'oak', { seed: 2, h: 10, pal: PAL.deep[0] }), tree(S, 'pine', { seed: 3, h: 14 }), tree(S, 'birch', { seed: 4, h: 10 })], WOODS.map(([x, z, a, s]) => [x, H(x, z) - 0.2, z, a, s]));
@@ -39,7 +40,8 @@ export async function build(ctx) {
   const bushes = []; for (let i = 0; i < 300 && bushes.length < 60; i++) { const x = r.range(-40, 40), z = r.range(-100, 40); if (Math.hypot(x, z) > 9 && LANE.near(x, z).d > 4) bushes.push([x, H(x, z) - 0.1, z, i, r.range(0.8, 1.7)]); }
   forest(S, [tree(S, 'bush', { seed: 1 }), tree(S, 'bush', { seed: 2, pal: PAL.deep[0], flowers: '#f0f0e0' })], bushes);
   const mask = (x, z) => (1 - lane(x, z)) * smooth((Math.hypot(x, z) - 1.5) / 2);
-  cover(S, { bounds: [-28, -95, 28, 30], n: 14000, mask, col: '#4e7a2a', col2: '#8aa03a', size: 0.5 });
+  cover(S, { bounds: [-28, -95, 28, 30], n: 14000, mask: (x, z) => mask(x, z) * smooth((Math.hypot(x, z - 4) - 7) / 3), col: '#4e7a2a', col2: '#8aa03a', size: 0.5 });
+  cover(S, { bounds: [-10, -6, 10, 14], n: 800, mask: (x, z) => mask(x, z) * (1 - smooth((Math.hypot(x, z - 4) - 7) / 3)), col: '#4e7a2a', col2: '#8aa03a', size: 0.3, seed: 8 });
   cover(S, { bounds: [-36, -95, 36, 30], n: 400, kind: 'fern', mask: (x, z) => (Math.abs(x) > 16 ? mask(x, z) : 0), col: '#3e6a2a', col2: '#6a8a30', size: 1 });
   const fl = []; for (let i = 0; i < 400 * S.lod; i++) { const x = r.range(-26, 26), z = r.range(-90, 28); if (mask(x, z) > 0.9) fl.push([x, H(x, z), z, i, r.range(0.8, 1.4)]); }
   flowers(S, fl);
@@ -47,5 +49,6 @@ export async function build(ctx) {
   motes(S, { center: [0, 4, -30], size: [40, 8, 90], n: 150, col: '#fff0b0', vel: [0.2, 0.05, 0.1], r: 0.03, sway: 1, k: 1.5 });
 
   S.root.add(S.make(f => { range(f, { depth: 250, h: 150, seed: 12, col: '#5a7a50', col2: '#7a8494', peaks: 0.5, r: 800, h: 130 }); island(f, 0, -560, 150, 50, { seed: 5, mesa: true, y: 0 }); farCastle(f, 0, 42, -560, 1.3, { wall: '#f0e6d8', roof: '#4a6ac0' }); }, { shadow: false }));
+  S.wear(['leaves', 'leaves', 'dirt'], [-7, -7, 7, 8], 12, { height: H, size: [1.8, 3] }); for (let i = 0; i < 24; i++) { const p = LANE.at(0.2 + i * 0.03); S.decal(i % 2 ? 'ruts' : 'leaves', [p[0], H(p[0], p[2]), p[2]], { size: 2.6, height: H, yaw: p[3], opacity: 0.7 }); }
   return S.done({ ao: { bounds: [-20, -2, -60, 20, 10, 20] } });
 }

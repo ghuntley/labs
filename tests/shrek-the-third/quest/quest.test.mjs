@@ -77,6 +77,31 @@ test('prompts outside cutscenes receive the press', async () => {
   assert.ok(out.r && out.r !== 'miss'); assert.equal(g.ctrl, 'walk');
 });
 
+// Play by hand with keys only: the autopilot steers cursors directly and would hide a stuck stick.
+async function byHand(g, out, drive, sec = 40) {
+  for (let i = 0; i < sec * 60 && out.r === undefined; i++) { g.input.mx = g.input.my = 0; if (g.ui.activity) drive(g.ui.activity, g.input, i); await g.advance(1); }
+  assert.ok(out.r, 'finished by hand'); return out.r;
+}
+const toward = (i, s, x, y) => { i.mx = Math.abs(x - s.x) > 0.04 ? Math.sign(x - s.x) : 0; i.my = Math.abs(y - s.y) > 0.04 ? Math.sign(y - s.y) : 0; };
+test('mechanics answer plain key presses', async () => {
+  const tapper = (s, i, n) => { if (n % 8 === 0) i.tap('attack'); };
+  const cases = [
+    [g => G.trace(g, {}), (s, i) => toward(i, s, s.tx, s.ty)],
+    [g => { g.aspect = 0.46; g.cam.shot({ pos: [0, 3, 6], look: [0, 1, -8], fov: 50 }); return H.spotlight(g, { targets: [{ at: 'donkey' }, { at: [14, 1, -8] }] }); }, (s, i) => { const t = s.live()[0]; if (t) toward(i, s, ...s.scr(t)); }],
+    [g => G.crank(g, {}), tapper],
+    [g => G.sustain(g, { dur: 2 }), (s, i, n) => { if (s.v < s.c && n % 8 === 0) i.tap('attack'); }],
+    [g => G.timing(g, { rounds: 2 }), (s, i) => { if (Math.abs(s.v - s.c) < 0.03) i.tap('attack'); }],
+    [g => G.charge(g, {}), (s, i) => { if (s.cool <= 0 && s.v < s.lo + 0.05) i.press('attack'); else i.release('attack'); }],
+    [g => G.scan(g, { from: [0, 2, 0], targets: [{ at: [6, 1, -8] }] }), (s, i) => { i.mx = s.cur ? 0 : 1; }],
+    [g => H.hops(g, { pads: [{ pos: [0, 1, -4] }, { pos: [0, 2, -8] }] }), (s, i) => { if (s.ready) i.tap('jump'); }],
+    [g => G.swing(g, { pivot: [0, 9, 0], len: 5, yaw: 0, to: [0, 0, 6] }), (s, i) => { i.my = Math.sign(s.v); if (s.ready) i.tap('jump'); }],
+  ];
+  for (const [fn, drive] of cases) { const { g, out } = await manual(fn); await byHand(g, out, drive); }
+});
+test('every chapter finishes on a portrait screen', async () => {
+  for (const c of mine) { const r = await autoplay(c.id, { aspect: 0.46, quick: true, limit: 300 }); assert.equal(r.state, 'done', `${c.id} ${r.beat}: ${r.error?.stack || JSON.stringify(r.stuck)}`); }
+});
+
 // Names of every model a chapter may ask for.
 const glbNames = f => { const b = readFileSync(new URL(`assets/quest/${f}.glb`, ROOT)); return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()).nodes.map(n => n.name); };
 const kit = ['props', 'things'].map(f => readFileSync(new URL(`story/quest/kit/${f}.js`, ROOT), 'utf8')).join('\n');

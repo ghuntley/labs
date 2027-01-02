@@ -101,7 +101,7 @@ export default {
 
       // Endure the inspection.
       Q.arrange(g, { shrek: P3(0, 24, Q.N), donkey: P3(1.8, 24.8, -1.9), puss: P3(-1.5, 24.6, 1.9) }); monitor.place(P3(1.3, 22, -0.7));
-      shot(g, [-1.6, 2.3, 20.6], [0.2, 1.2, 24.4], { fov: 62 });
+      shot(g, [-1.6, 2.3, 20.6], [0.2, 1.2, 24.4], { fov: 62, tall: 1 });
       shrek.emote('effort'); shrek.effect('sweat', 1);
       const endure = (dur, text) => g.game('balance', { text, label: 'Composure', dur, drift: 0.8, quiet: true, hint: 'Keep a straight face with {move}',
         onTick: (g, s) => { shrek.squash = (s.v - 0.5) * 0.8; }, onStep: (g, i, ok) => { if (!ok) { shrek.anim('hit'); g.sfx('grunt'); monitor.anim('think_tap'); } } });
@@ -117,13 +117,14 @@ export default {
       await endure(3.5, 'A real ogre would flinch. Do not flinch');
       await scene(g, async () => {
         shrek.squash = 0; donkey.turn(monitor, true);
-        await talk(g, span(g, 'inspect', 5), { 5: { cam: 'close', to: monitor }, 6: { cam: 'medium', to: monitor, anim: 'rear_up' }, 7: { cam: 'medium', to: donkey, anim: 'shove', turn: true } });
+        await talk(g, span(g, 'inspect', 5), { 5: { cam: 'close', to: monitor }, 6: { shot: [[0.6, 1.5, 21], [1.8, 1.3, 24.8], { fov: 50 }], to: monitor, anim: 'rear_up' }, 7: { cam: 'medium', to: donkey, anim: 'shove', turn: true } });
         shrek.effect('sweat', 0); shrek.emote('neutral');
         monitor.anim('shrug'); monitor.pose('idle'); await Q.go(monitor, P3(2.6, 22, Q.W), { timeout: 2 });
       });
       Q.heel([donkey, puss], shrek);
+      shrek.place(P3(0, 21.8, Q.N)); Q.arrange(g, { donkey: P3(1.6, 24, Q.N), puss: P3(-1.6, 23.8, Q.N) }); shot(g, [-2.4, 2.6, 26.5], [0.3, 1.8, 20.5], { fov: 55 });
       await g.game('mash', { text: 'Make a grand entrance!', label: 'Burst in', count: 10, anim: 'shove', sfx: 'door_bash', quiet: true });
-      g.world.enable('gymdoor', false); g.sfx('door_slam'); g.shake(0.5); await door.to({ state: 1 }, 0.25, Q.easeOut);
+      g.world.enable('gymdoor', false); g.sfx('door_slam'); g.shake(0.5); await door.to({ state: 1 }, 0.25, Q.easeOut); Q.unfollow(g); Q.heel([donkey, puss], shrek);
       await g.reach('gymIn', { text: 'March into the gym', r: 2.5 });
     } },
 
@@ -135,7 +136,7 @@ export default {
         Q.gather(g, [donkey, puss]);
         shot(g, [0, 6, 18], [0, 2, -10], { fov: 55, to: [0, 4, 12], dur: 3 }); await Q.pause(g, 1.5);
         await talk(g, 'gym', {
-          1: { cam: 'medium', front: true, anim: 'present', look: false, post: () => { g.sfx('record_scratch'); g.sfx('gasp'); band(c, false); g.music('none'); } },
+          1: { shot: [c.principal.at(1.6, 1.7, 3.2), c.principal.at(0, 1.4, 0), { fov: 40 }], anim: 'present', look: false, post: () => { g.sfx('record_scratch'); g.sfx('gasp'); band(c, false); g.music('none'); } },
           2: { cam: 'medium', front: true, anim: 'fist_pump', look: false, pre: () => { Q.arrange(g, { shrek: P3(0, 6, Q.N), donkey: P3(2, 7.5, Q.N), puss: P3(-1.8, 7.5, Q.N) }); } },
         });
       });
@@ -177,7 +178,7 @@ export default {
       for (const a of [shrek, donkey, puss]) a.show(true);
       await scene(g, async () => {
         Q.arrange(g, { shrek: P3(0.8, -14.5, Q.N), donkey: P3(6.5, -7, Q.E), puss: P3(-1.5, -14, Q.N) });
-        shot(g, [2, 1.5, -12.5], [0, 2.6, -18], { fov: 45, push: 0.1, dur: 2 }); await Q.pause(g, 1.4);
+        shot(g, [-0.8, 2.2, -13.8], [0, 2.7, -18], { fov: 45, push: 0.1, dur: 2 }); await Q.pause(g, 1.4);
         await talk(g, 'hoop', {
           1: { cam: 'medium', front: true, anim: 'high_five', react: [[c.bohort, 'high_five', 'laugh', 0.1]] },
           2: { cam: 'medium', to: c.lance, anim: 'stomp' },
@@ -186,7 +187,7 @@ export default {
       });
       await Q.act(g, 'under', 'Get Artie down', { text: 'Get Artie down from the hoop', anim: 'reach', r: 2.5 });
       shrek.place(P3(0.9, -16.6, -2.6));
-      shot(g, [4.5, 2.6, -13], [0.3, 2, -17.3], { fov: 50 });
+      shot(g, [-3.8, 2.8, -13.5], [0.3, 2, -17.3], { fov: 50 });
       await g.game('tug', { text: 'Tug Artie free of the net', label: 'Tug', pull: 0.08, pose: false, anim: 'grab', quiet: true, onTick: (g, s) => { artie.pos[1] = HANG[1] - s.v * 0.4; artie.roll = Math.sin(s.t * 20) * 0.05; } });
       g.sfx('rip'); await g.leap(artie, [0, 0.6, -17.6], 0.4, { arc: 0.1, stay: true }); artie.roll = 0; artie.pose('struggle');
       await scene(g, async () => {

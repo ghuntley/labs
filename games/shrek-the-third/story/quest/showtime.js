@@ -139,7 +139,7 @@ export default {
       const serpent = (o = {}) => ({ kind: 'slash', up: 4.2, ...o, make: (g, h) => { h.head = thing(g, 'stage/serpenthead', h.pos, { data: { s: 1.3 } }); return thing(g, 'stage/serpent', h.pos, { data: { s: 1.2 } }); },
         move: (g, h, dt) => { if (!h.v) h.head.pos = up(h.pos, 2.9, 1.45); else { h.v[1] -= 14 * dt; for (let j = 0; j < 3; j++) h.head.pos[j] += h.v[j] * dt; h.head.rot[2] += dt * 8; if (h.head.pos[1] < 0.3) { h.head.pos[1] = 0.3; h.v = [0, 0, 0]; } } h.head.visible = h.obj.visible; if (h.ahead < -13) h.head.remove(); },
         done: (g, h, ok) => { if (!ok) return; h.v = [3, 7, 2]; g.fx('confetti', { pos: [...h.head.pos] }); g.sfx('squeaky'); g.sfx('pop'); } });
-      shot(g, [0, 1.6, 12.5], [0, 0.9, 3], { fov: 48, aperture: 0, tall: 1.1 });
+      if (g.aspect < 1) shot(g, [9, 4.5, 9], [-1, 1.5, 3], { fov: 55, aperture: 0, tall: 1 }); else shot(g, [0, 1.6, 12.5], [0, 0.9, 3], { fov: 48, aperture: 0 });
       g.sfx('gallop');
       await parade(g, { text: 'Gallop heroically through the scenery', body: horse, at: C, yaw: Q.W, label: 'Slash', jumpLabel: 'Leap', count: 'Heroics',
         scroll: (g, d, dd) => { roll(back, dd * 0.6, 0.9, f => -1.5 - (f.i % 2) * 0.6); roll(fore, dd * 0.85, 0.5, () => 0.5); },
@@ -161,8 +161,8 @@ export default {
           for (const f of [...back, ...fore]) f.p.remove(); sun.remove(); ctl(g, { wash: '' });
           Q.free(prince); prince.place(at(-3.5, 1.5, -1.8)); Q.free(horse); horse.place(at(4, 0, Q.E)); horse.run(at(20, 0), { speed: 8 }).then(() => horse.remove());
         });
-        prince.walk('towerFoot', { gait: 'strut', speed: 2.5 });
-        await talk(g, 'song.7', { 7: { shot: [[-1, 1.2, 6], prince, { fov: 45 }], look: false, anim: 'present' } });
+        prince.turn(-0.6, true);
+        await talk(g, 'song.7', { 7: { shot: [prince.at(0.8, 1.5, 3.4), prince.at(0, 1.5, 0), { fov: 42 }], look: false, anim: 'present' } });
         prince.stop(); prince.place([...towerAt(4.6), TOWER[2] + 0.5]); prince.pose('idle'); prince.anim('pose_hero');
         g.fx('sparkle', { pos: prince.chest, radius: 3 }); g.sfx('cymbal', { vol: 0.6 });
         shot(g, towerAt(12, 2.5, 3), towerAt(2.5, 4), { fov: 50 }); await Q.pause(g, 1.5);
@@ -227,7 +227,7 @@ export default {
             await g.wait(1.2); shot(g, [2.2, 0.2, 14], up(noble.eye, -0.2), { fov: 42 });
             noble.hold(null); g.fx('shatter', { pos: noble.at(0.3, 1, 0.4), scale: 0.5 }); g.fx('shatter', { pos: [-4, 0, 18], scale: 0.5 }); g.sfx('glass_break'); noble.anim('gasp');
           } },
-          5: { cam: 'close', front: true, look: false, pre: () => { shrek.emote('bored'); prince.place(CH); } },
+          5: { cam: 'close', front: true, look: false, zoom: 1.8, pre: () => { shrek.emote('bored'); prince.place(CH); } },
         });
       });
     } },
@@ -441,7 +441,7 @@ export default {
         spot(g, null); g.music('showdown', { level: 0.5 });
         shrek.pose('chained'); fiona.turn(prince, true);
         await talk(g, span(g, 'fiona', 3), {
-          3: { cam: 'medium', to: prince },
+          3: { shot: [[-1.6, 2, 3.2], [1.5, 1.7, 0.6], { fov: 42 }], to: prince },
           4: { cam: 'close', to: shrek, anim: 'think_tap', post: () => { prince.anim('present'); g.sfx('gong'); } },
         });
       });

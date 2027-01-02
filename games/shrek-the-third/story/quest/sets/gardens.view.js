@@ -176,5 +176,6 @@ export async function build(ctx) {
   farTrees(S, far, undefined, { r: 4.5, sy: 0.9, y: 8 });
   S.root.add(S.make(f => range(f, { r: 520, depth: 250, h: 140, y: 0, seed: 31, col: '#5a6a48', col2: '#8a7a88', peaks: 0.4 }), { shadow: false }));
   motes(S, { center: [0, 3, 30], size: [60, 6, 60], n: 150, col: '#ffd890', vel: [0.2, 0.05, 0.1], r: 0.03, sway: 1, k: 1 });
+  S.wear(['leaves', 'petals', 'crack', 'moss'], [-26, -38, 26, 18], 30, { height: ground, size: [1.5, 3], ok: (x, z) => paved(x, z) > 0.7 }); S.wear(['straw', 'mud'], [ZOO[0] - 8, ZOO[1] - 10, ZOO[0] + 2, ZOO[1] + 10], 10, { height: ground }); S.wear(['leaves', 'crack', 'moss'], [AVE - 3, -40, AVE + 3, 70], 18, { height: ground, size: [1.5, 3] }); S.wear(['leaves', 'mud'], [-8, 24, 8, 56], 10, { height: ground, size: [2, 3.5] });
   return S.done({ ao: { bounds: [-60, -2, -64, 50, 20, 40], cell: 0.8 }, chunk: 60 });
 }
