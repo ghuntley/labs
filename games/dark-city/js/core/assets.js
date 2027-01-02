@@ -1,7 +1,7 @@
 // Loading for everything under assets/. Paths are relative to assets/, e.g. 'props/chair.glb'.
 import * as THREE from '../vendor/three.js';
 
-const REV = 'fb23d685';
+const REV = 'f511913f';
 const BASE = new URL('../../assets/', import.meta.url).href;
 export const url = path => `${BASE}${path}?v=${REV}`;
 

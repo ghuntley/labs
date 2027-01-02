@@ -4,11 +4,11 @@
 // Angles in degrees off the line from the face to the lens: 0 from the lens, 90 from the side, 180 from behind.
 export const RIG_BASE = {
   strength: 1, gain: 1, ev: 0,
-  key: 1, fill: 0.08, rim: 1,
-  angle: 72, range: [58, 100], elevation: 30, elRange: [16, 48],
-  rimAngle: 130, rimElevation: 28, rimSide: -1,
-  dist: 1.5, soft: 1, shadow: 1, specular: 0.8, reach: 1.2,
-  keep: 0.25, motivate: 0.7, tint: 0.75, follow: 0.45,
+  key: 1, fill: 0.1, rim: 1, eye: 1, outline: 0.3,
+  angle: 74, range: [58, 100], elevation: 26, elRange: [14, 42],
+  rimAngle: 140, rimElevation: 18, rimSide: -1,
+  dist: 1.5, soft: 1, shadow: 1, specular: 0.9, reach: 1.0,
+  keep: 0.22, motivate: 0.6, tint: 0.7, follow: 0.4,
   second: 0.75, play: 0, wide: [1.5, 3.4], fade: 0.4,
 };
 
@@ -24,7 +24,7 @@ export const RIG_PRESETS = {
   soft: { angle: 60, range: [45, 80], fill: 0.22, soft: 2.2, keep: 0.45, rim: 0.7 },
   hard: { soft: 0.4, fill: 0.06, keep: 0.15 },
   noir: { angle: 95, range: [85, 110], elevation: 32, key: 1.1, fill: 0.05, keep: 0.12, soft: 0.6, rim: 1.2, reach: 0.9 },
-  silhouette: { angle: 150, range: [140, 165], key: 1.6, fill: 0.03, keep: 0.08, rim: 1.8, rimSide: 1 },
+  silhouette: { angle: 150, range: [140, 165], key: 1.6, fill: 0.03, keep: 0.08, rim: 1.8, rimSide: 1, eye: 0 },
   natural: { strength: 0.7, key: 0.8, fill: 0.2, keep: 0.65, rim: 0.6, soft: 1.6, follow: 0.7 },
   candle: { angle: 60, range: [45, 80], elevation: -10, elRange: [-15, 0], fill: 0.07, keep: 0.15, color: [1, 0.5, 0.18], flicker: 'candle', reach: 0.8, dist: 0.9 },
   blinds: { angle: 70, range: [60, 85], elevation: 20, elRange: [15, 28], gobo: 'blinds', slats: 9, soft: 0.5, fill: 0.07, keep: 0.15, key: 1.4 },
@@ -41,7 +41,7 @@ export const RIG_LOOKS = {
   dream: { strength: 0.7, fill: 0.2, keep: 0.6, soft: 1.8 },
   space: { strength: 0.7, keep: 0.6, follow: 0.6 },
   underworld: { tint: 0.9, rim: 1.2 }, lab: { tint: 0.9 }, club: { tint: 0.85, rim: 1.2 },
-  warm: { fill: 0.11, keep: 0.3 }, office: { fill: 0.1, keep: 0.3 },
+  warm: { fill: 0.12, keep: 0.3 }, office: { fill: 0.11, keep: 0.3 },
 };
 
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -107,8 +107,12 @@ export function placeKey(S, src, face, held, pose = {}) {
   else if (s === 'short') side = face > 0 ? -1 : 1;
   else if (s === 'broad') side = face > 0 ? 1 : -1;
   else if (held) side = held;
-  else if (src && Math.abs(src.az) > 12 && Math.abs(src.az) < 168) side = src.az > 0 ? 1 : -1;
-  else side = Math.abs(face) > 8 ? (face > 0 ? 1 : -1) : 1; // light the side the face turns toward
+  else {
+    const lit = src && Math.abs(src.az) > 12 && Math.abs(src.az) < 168 ? (src.az > 0 ? 1 : -1) : 0;
+    // a turned face is lit from the side it turns toward, which leaves the near cheek in shade
+    const toward = Math.abs(face) > 10 && Math.abs(face) < 120 ? (face > 0 ? 1 : -1) : 0;
+    side = toward && Math.abs(face) > 18 && !(lit && src.strong) ? toward : lit || toward || 1;
+  }
   let a = S.angle, e = S.elevation;
   if (src) {
     const m = clamp(S.motivate, 0, 1);
@@ -118,8 +122,11 @@ export function placeKey(S, src, face, held, pose = {}) {
   a = clamp(a, S.range[0], S.range[1]); e = clamp(e, S.elRange[0], S.elRange[1]);
   if (S.guard !== false && !S.fixed) {
     // keep some of the key on the face when it turns away, bows, or hides under a brim
-    const off = side * a - face;
-    if (Math.abs(face) < 100 && Math.abs(off) > 95) a = Math.max(25, side * (face + Math.sign(off) * 95));
+    if (Math.abs(face) < 120) {
+      // hold the key between 50 and 90 degrees off the nose, where a face shows its form
+      const rel = side * (side * a - face);
+      if (rel < 50) a = Math.min(125, a + (50 - rel)); else if (rel > 90) a = Math.max(25, a - (rel - 90));
+    }
     const bow = clamp((pose.pitch || 0) + 8, -35, 0) * 0.7; // heads hang a little low at rest
     e = Math.max(e + bow, 6 + bow * 0.5);
     if (pose.hat) { e = Math.min(e, Math.max(-8, 14 + bow)); a = Math.min(a, 75); }

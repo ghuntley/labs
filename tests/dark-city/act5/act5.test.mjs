@@ -277,13 +277,14 @@ test('composed shots keep their framing', () => {
 test('grade and face light never double up with the renderer', () => {
   const look = { amb: [0.1, 0.1, 0.1], con: 1.2, exposure: 1, mid: [1, 1, 0.8], fog: 0.01 };
   const mine = graded(look, { shadowRange: 30 }), theirs = graded(look, { ownGrade: false });
-  assert.equal(mine.env.trim, false); assert.equal(mine.env.autoFill, false); assert.equal(mine.lookOpts.con, 1.2);
+  assert.equal(mine.env.trim, false); assert.equal(mine.env.graded, true); assert.equal(theirs.env.graded, false); assert.equal(mine.env.ownFaceLight, false); assert.equal(mine.env.autoFill, false); assert.equal(mine.lookOpts.con, 1.2);
   assert.equal(theirs.env.trim, undefined); assert.ok(LEVELS.every(k => !(k in theirs.lookOpts))); assert.deepEqual(theirs.lookOpts.mid, look.mid);
   for (const id of ['alley', 'goodwinSt', 'avenue']) assert.equal(buildSet(sets[id], {}).def.env.trim, false, id);
   let told; const R = { q: { level: 2 }, tune: { on: { rig: true } }, shotLight: d => { told = d; } };
   assert.equal(ownFace(R, mine.env), false); assert.equal(ownFace({}, mine.env), true);
   assert.equal(ownFace({ ...R, tune: { on: { rig: false } } }, mine.env), true);
-  const own = graded(look, { ownFaceLight: true }); assert.equal(own.env.shotLight, false);
+  const own = graded(look, { ownFaceLight: true }); assert.equal(own.env.shotLight, false); assert.equal(own.env.ownFaceLight, true);
+  assert.equal(ownFace({}, graded(look, { ownFaceLight: false }).env), false);
   const g = resumed('goodwins', 2, 2), rig = new Rig(); g.me.place([0, 0, 14], 0);
   const cam = on('me', 'cu', { cue: { az: -1.2, k: 0.8 } });
   try {

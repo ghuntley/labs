@@ -34,7 +34,8 @@ test('the key follows the motivating lamp and stays on the face', () => {
   assert.equal(placeKey(S, { az: -70, el: 30 }, 0, 0).side, -1);
   assert.equal(placeKey(S, { az: -70, el: 30 }, 0, 1).side, 1);
   assert.equal(placeKey({ ...S, side: 'left' }, { az: 70, el: 30 }, 0, 0).side, -1);
-  assert.ok(placeKey(S, { az: 100, el: 30 }, -50, 0).angle <= 50);
+  assert.ok(placeKey({ ...S, side: 'right' }, { az: 100, el: 30 }, -50, 0).angle <= 50);
+  assert.equal(placeKey(S, { az: 70, el: 30 }, -30, 0).side, -1);
   assert.ok(placeKey(S, null, 0, 0, { hat: true }).elevation < placeKey(S, null, 0, 0).elevation);
   assert.ok(Math.abs(lum(hue([1, 0.4, 0.1], 0.8)) - 1) < 1e-6);
   const lo = keyLevel(1, 0, 0.5), hi = keyLevel(1, 100, 0.5);

@@ -1,0 +1,208 @@
+[
+{
+"id": "09-john2-cu",
+"act": "act2",
+"ch": "homecoming",
+"scene": "home",
+"set": "home",
+"ref": 1542,
+"tags": [
+"face",
+"hero"
+],
+"beat": 5,
+"line": "police.6",
+"at": 1.2,
+"eval": "A.advance(0.1,1/30);const a=A.stage.rig.who||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+},
+{
+"id": "22-john4-cu",
+"act": "act4",
+"ch": "interrogation",
+"scene": "grill",
+"set": "grill",
+"ref": 4355,
+"tags": [
+"face",
+"hero"
+],
+"beat": 6,
+"line": "day.6",
+"at": 1.2,
+"eval": "A.advance(0.1,1/30);const a=A.stage.rig.who||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+},
+{
+"id": "01-phone-cu",
+"act": "act1",
+"ch": "waking",
+"scene": "room",
+"set": "hotel",
+"ref": 276,
+"tags": [
+"face",
+"hero"
+],
+"beat": 10,
+"line": "call.5",
+"at": 1.2,
+"eval": "A.advance(0.1,1/30);const a=A.stage.rig.who||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+},
+{
+"id": "03-schreber-cu",
+"act": "act1",
+"ch": "limbo",
+"scene": "office",
+"set": "office",
+"ref": 567,
+"tags": [
+"face",
+"hero"
+],
+"beat": 6,
+"line": "warning.1",
+"at": 1.2,
+"eval": "A.advance(0.1,1/30);const a=A.stage.rig.who||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+},
+{
+"id": "24-schreber4-cu",
+"act": "act4",
+"ch": "syringe",
+"scene": "baths",
+"set": "baths",
+"ref": 4717,
+"tags": [
+"face",
+"pose"
+],
+"beat": 3,
+"line": "gun.2",
+"at": 1.2,
+"eval": "A.advance(0.1,1/30);const a=A.stage.rig.who||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+},
+{
+"id": "10-schreber2-cu",
+"act": "act2",
+"ch": "bathhouse",
+"scene": "outside",
+"set": "street",
+"ref": 1734,
+"tags": [
+"face"
+],
+"beat": 1,
+"line": "foyer.9",
+"at": 1.2,
+"eval": "A.advance(0.1,1/30);const a=A.stage.rig.who||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+},
+{
+"id": "09-emma3-cu",
+"act": "act2",
+"ch": "homecoming",
+"scene": "home",
+"set": "home",
+"ref": 1483,
+"tags": [
+"face",
+"hero"
+],
+"beat": 4,
+"line": "card.2",
+"at": 1.2,
+"eval": "A.advance(0.1,1/30);const a=A.stage.rig.who||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+},
+{
+"id": "22-bumstead2-cu",
+"act": "act4",
+"ch": "interrogation",
+"scene": "grill",
+"set": "grill",
+"ref": 4291,
+"tags": [
+"face",
+"hero"
+],
+"beat": 1,
+"line": "pages.5",
+"at": 1.2,
+"eval": "A.advance(0.1,1/30);const a=A.stage.rig.who||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+},
+{
+"id": "04-bumstead-cu",
+"act": "act1",
+"ch": "inspector",
+"scene": "lobby",
+"set": "lobby",
+"ref": 683,
+"tags": [
+"face",
+"hero"
+],
+"beat": 2,
+"line": "clerk2.2",
+"at": 1.2,
+"eval": "A.advance(0.1,1/30);const a=A.stage.rig.who||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+},
+{
+"id": "11-walenski-cu",
+"act": "act2",
+"ch": "walenski",
+"scene": "eddie",
+"set": "eddie",
+"ref": 2013,
+"tags": [
+"face",
+"hero"
+],
+"beat": 6,
+"line": "past.5",
+"at": 1.2,
+"eval": "A.advance(0.1,1/30);const a=A.stage.rig.who||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+},
+{
+"id": "08-book-cu",
+"act": "act2",
+"ch": "council",
+"scene": "council",
+"set": "chamber",
+"ref": 1352,
+"tags": [
+"face",
+"hero"
+],
+"beat": 1,
+"line": "book.4",
+"at": 1.2,
+"eval": "A.advance(0.1,1/30);const a=A.stage.rig.who||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+},
+{
+"id": "17-hand3-cu",
+"act": "act3",
+"ch": "riverside",
+"scene": "river",
+"set": "river",
+"ref": 3419,
+"tags": [
+"face"
+],
+"beat": 8,
+"line": "ferry.5",
+"at": 1.2,
+"eval": "A.advance(0.1,1/30);const a=A.stage.rig.who||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+},
+{
+"id": "29-anna-cu",
+"act": "act4",
+"ch": "dawn",
+"scene": "pier",
+"set": "pier",
+"ref": 6286,
+"tags": [
+"face",
+"hero"
+],
+"beat": 2,
+"line": "meet.5",
+"at": 1.2,
+"eval": "A.advance(0.1,1/30);const a=A.stage.rig.who||(g.line&&g.line.a&&g.line.a.show?g.line.a:g.me);const f=A.stage.figs.get(a.id).fig;A.advance(0.3,1/30);f.blinkT=99;f.blink=-1;const h=f.bone('head'),e=f.bones[f.B.head].matrixWorld.elements,yaw=Math.atan2(e[8],e[10])+0.35;const at=[h.x,h.y-0.04,h.z];let pos=[at[0]+Math.sin(yaw)*0.9,at[1]+.03,at[2]+Math.cos(yaw)*0.9];pos=A.stage.rig.fit(g,at,pos,0.1);const L=Math.hypot(pos[0]-at[0],pos[1]-at[1],pos[2]-at[2]);const fov=Math.min(70,2*Math.atan(Math.tan(24*Math.PI/360)*0.9/L)*180/Math.PI);A.cam(()=>({pos,at,fov,ap:0.3,who:a,subject:a.id}));"
+}
+]
