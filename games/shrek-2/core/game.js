@@ -67,7 +67,7 @@ export class Game {
       input: new Input(), time: 0, clock: 0, timeScale: 1, timeGoal: 1, slowLeft: 0, hitStop: 0, userSpeed: 1,
       events: [], listeners: new Map(), record: !o.headless, world: new Collide(), actors: new Map(), peers: new Map(), props: new Map(), player: null,
       tasks: [], gen: 0, emitters: new Map(), emitSeq: 0, pickups: [], vars: {}, memo: o.memo || {},
-      stats: { score: 0, coins: 0, kos: 0, fails: 0, time: 0, perfect: 0, secrets: 0, combo: 0 },
+      stats: { score: 0, coins: 0, kos: 0, fails: 0, time: 0, perfect: 0, secrets: 0, combo: 0, tries: 0, flair: 0 },
       post: POST(), postGoal: {}, lighting: 'neutral', lightOver: {}, musicId: 'none', musicLevel: 0.5, ambId: 'none',
       stageId: null, stageDef: null, variant: '', control: 'none', kit: new Set(), kitName: 'walk', cine: false, skipping: false,
       state: 'idle', index: 0, chapter: null, line: null, loading: null, warnings: [], aspect: o.aspect || 16 / 9 });
@@ -362,6 +362,8 @@ export class Game {
   hint(text, dur = 5) { this.ui.hint = text || ''; this.hintT = text ? dur : 0; }
   banner(title, sub = '', dur = 3) { this.ui.banner = { title, sub, t: 0, dur }; this.emitEvent('banner', { title, sub }); }
   toast(text, dur = 2.5) { this.ui.toast = { text, t: 0, dur }; }
+  // One chance to show off, for the star rating. q in 0..1.
+  feat(q) { this.stats.tries++; this.stats.flair += Math.round(clamp(q) * 10); }
   score(n, why) { this.stats.score = Math.max(0, Math.round(this.stats.score + n)); this.emitEvent('score', { n, why }); }
   overlay(s) { this.ui.overlay = s ? { t0: this.clock, ...s } : null; return this.ui.overlay; }
   meter(label, v, o = {}) { this.ui.meter = label == null ? null : { label, v: clamp(v), ...o }; }
@@ -445,25 +447,29 @@ export class Game {
     }, { real: true, kind: 'timing', bot: (i, t) => { if (kind === 'hold') i.press(action); else if (kind === 'mash') { const k = Math.floor(t.t * 12); if (k !== t.k) { t.k = k; i.tap(action); } } else if (t.t >= win * 0.6) i.tap(action); },
       end: () => { this.ui.timing = null; this.input.release(action); if (o.slow) this.slowmo(1); } })
       .then(r => {
-        if (r === 'miss') { this.sound('prompt_miss'); o.onMiss?.(this); if (o.fail) return this.fail(o.fail); return o.retry === false ? r : this.timing(o); }
-        this.sound('prompt_hit'); this.score(r === 'perfect' ? 150 : 75, 'timing'); if (r === 'perfect') this.stats.perfect++; return r;
+        if (r === 'miss') { this.feat(0); this.sound('prompt_miss'); o.onMiss?.(this); if (o.fail) return this.fail(o.fail); return o.retry === false ? r : this.timing(o); }
+        this.feat(r === 'perfect' || kind !== 'press' ? 1 : 0.5); this.sound('prompt_hit'); this.score(r === 'perfect' ? 150 : 75, 'timing'); if (r === 'perfect') this.stats.perfect++; return r;
       });
   }
   // Custom mechanic. { kind, state, control='none', buttons, labels, tap, init(s,g), update(s,dt,g,input)->result, bot(s,input,g,dt), end(s,g), draw }
   minigame(def) {
     this.unskip();
     const s = { t: 0, ...(def.state || {}) }, prev = this.control, ctl = def.control ?? 'none';
-    this.setControl(ctl); Object.assign(s, { kind: def.kind || 'custom' }); if (def.draw) s.draw = def.draw;
+    this.setControl(ctl); Object.assign(s, { kind: def.kind || 'custom' }); if (def.draw) s.draw = def.draw; if (def.stick === false) s.noStick = true;
     Object.assign(this.ui, { game: s, buttons: def.buttons || [], labels: def.labels || null, tap: !!def.tap });
     this.input.aimX = this.input.aimY = 0; def.init?.(s, this);
-    return this.task((dt, rdt) => { const d = def.real ? rdt : dt; if (!this.auto && ctl === 'none') this.input.steer(rdt); s.t += d; const r = def.update(s, d, this, this.input); return r === undefined || r === false || r === null ? false : { value: r }; },
+    return this.task((dt, rdt) => { const d = def.real ? rdt : dt; if (!this.auto && ctl === 'none') this.input.steer(rdt); s.t += d; const r = def.update(s, d, this, this.input); if (r === undefined || r === false || r === null) return false;
+      if (typeof r?.score === 'number' && r.score <= 1) { this.feat(r.won === false ? 0 : r.score); this.counted = r; } return { value: r }; },
       { real: def.real, kind: 'minigame', bot: (i, t) => (def.bot ? def.bot(s, i, this, TUNE.stepSec) : t.cancel(def.result ?? true)),
         end: () => { def.end?.(s, this); Object.assign(this.ui, { game: null, buttons: null, labels: null, tap: false, prompt: null }); this.setControl(prev); } });
   }
   // Shared mechanics from play/.
-  brawl(spec) { this.unskip(); return this.play.brawl(spec); }
+  brawl(spec) {
+    this.unskip(); const gen = this.gen;
+    return Promise.resolve(this.play.brawl(spec)).then(r => { const p = this.player; if (gen === this.gen && p) this.feat(0.3 + p.hp / p.maxHp); return r; });
+  }
   // g.challenge('rhythm' | 'ride' | 'sneak' | 'chase' | 'tug' | 'aim' | 'balance' | 'keepaway' | ..., spec)
-  challenge(kind, spec = {}) { this.unskip(); const f = this.play?.challenges?.[kind]; if (!f) throw new Error(`unknown challenge ${kind}`); return f(spec); }
+  challenge(kind, spec = {}) { this.unskip(); const f = this.play?.challenges?.[kind]; if (!f) throw new Error(`unknown challenge ${kind}`); const gen = this.gen; return Promise.resolve(f(spec)).then(r => { if (gen === this.gen && r && r !== this.counted && typeof r.score === 'number') this.feat(r.won === false ? 0 : r.score); return r; }); }
 
   botWalk(target, t) {
     const a = this.body(); if (!a) return; const p = this.locate(target).pos, dt = this.rdt || TUNE.stepSec;

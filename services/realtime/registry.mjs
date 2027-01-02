@@ -31,6 +31,7 @@ import { howlingDark } from './howling-dark.mjs';
 import { playerOfGames } from './player-of-games.mjs';
 import { slaughterhouseFive } from './slaughterhouse-five.mjs';
 import { eisenhorn } from './eisenhorn.mjs';
+import { shrek2 } from './shrek-2.mjs';
 import { anathem } from './anathem.mjs';
 import { azad } from './azad.mjs';
 import { justSendIt } from './just-send-it.mjs';
@@ -722,6 +723,7 @@ export const registry = new Map([
   ['player-of-games', playerOfGames(exact, integer)],
   ['slaughterhouse-five', slaughterhouseFive(exact, integer)],
   ['eisenhorn', eisenhorn()],
+  ['shrek-2', shrek2()],
   ['anathem', anathem(exact, integer)],
   ['azad', azad()],
   ['just-send-it', justSendIt(exact, integer)],
