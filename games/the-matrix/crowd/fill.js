@@ -402,10 +402,13 @@ function flowFill(C, lanes, spots, o) {
       const cut = g.cam?.cuts !== cuts || fresh; cuts = g.cam?.cuts;
       const sight = sightOf(g, cam, 0.7, 12);
       // in play, keep the view of the player open without emptying the foreground
-      const follow = F0 && cam && g.player && g.cam?.mode === 'follow' ? [cam.x, cam.z, g.player.pos[0], g.player.pos[2], 0.55] : null;
+      const follow = F0 && cam && g.player && g.cam?.mode === 'follow' ? [cam.x, cam.z, g.player.pos[0], g.player.pos[2], lvl > 0.5 ? 0.9 : 0.55] : null;
+      const lens = (o.lens ?? 1.2) + (follow && lvl > 0.5 ? 0.6 : 0);
       alarm = lvl;
       avoid.length = 0;
       for (const a of g.actors.values()) if (a.visible && a.pos) avoid.push([a.pos[0], a.pos[2], a === g.player ? o.gap : a.data?.ped || a.data?.extra ? 0.6 : o.other ?? 1.3]);
+      // people in flight run around the camera
+      if (follow && lvl > 0.5 && cam.y - g.player.pos[1] < 3) avoid.push([cam.x, cam.z, 1.5]);
       N.clear(); if (o.hosts) N.hosts(o.hosts);
       for (const w of W) { if (w.out) continue; if (w.L) { const v = w.v * w.pace * (1 + alarm * 1.9) * w.dir; N.put(w.x, w.z, w.ux * v, w.uz * v, w); } else N.put(w.x, w.z, w.vx || 0, w.vz || 0, w); }
       for (let i = 0; i < W.length; i++) {
@@ -480,7 +483,7 @@ function flowFill(C, lanes, spots, o) {
         const gone = w.out || w.hid || block ? 0 : 1;
         w.vis = cut || snap || w.vis === undefined ? gone : clamp(w.vis + (gone ? 3 : -5) * dt, 0, 1);
         p.alpha *= w.vis;
-        if (w.vis <= 0 || nearCam(cam, w.x, w.y, w.z, o.lens ?? 1.2)) on = false;
+        if (w.vis <= 0 || nearCam(cam, w.x, w.y, w.z, lens)) on = false;
         if (on !== p.shown) C.show(i, on);
         _p[0] = w.x; _p[1] = w.y; _p[2] = w.z;
         C.set(i, _p, w.yaw);

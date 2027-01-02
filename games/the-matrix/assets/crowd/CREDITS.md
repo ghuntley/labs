@@ -91,6 +91,7 @@ Frontiers in Virtual Reality, 2020. doi:10.3389/frvir.2020.561558
 | film | [Plastic006](https://ambientcg.com/view?id=Plastic006) | ambientCG |
 | wicker | [Wicker004](https://ambientcg.com/view?id=Wicker004) | ambientCG |
 | wool | [poly_wool_herringbone](https://polyhaven.com/a/poly_wool_herringbone) | Poly Haven |
+| wood | [rough_wood](https://polyhaven.com/a/rough_wood) | Poly Haven |
 
 ## Licence
 

@@ -2,9 +2,9 @@
 import * as THREE from '../vendor/three.module.min.js';
 
 // Layers of assets/crowd/props.webp, in the order of tests/the-matrix/crowd/surfaces.py.
-export const SURF = { leather: 0, canvas: 1, nylon: 2, paper: 3, news: 4, film: 5, wicker: 6, wool: 7, plain: 8 };
+export const SURF = { leather: 0, canvas: 1, nylon: 2, paper: 3, news: 4, film: 5, wicker: 6, wool: 7, wood: 8, plain: 9 };
 // metres covered by one tile
-const SCALE = [0.3, 0.22, 0.35, 0.4, 0.36, 0.4, 0.2, 0.2, 1];
+const SCALE = [0.3, 0.22, 0.35, 0.4, 0.36, 0.4, 0.2, 0.2, 0.5, 1];
 const TAU = Math.PI * 2, PI = Math.PI;
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const spow = (v, e) => Math.sign(v) * Math.abs(v) ** e;
@@ -187,29 +187,33 @@ const PA = (c, r = 0.85) => ({ c, r, s: 'paper' });
 const FI = (c, r = 0.35) => ({ c, r, s: 'film' });
 const PL = (c, r = 0.5) => ({ c, r, s: 'plain' });
 const BRASS = { c: '#b89a5a', r: 0.32, m: 1 }, STEEL = { c: '#a0a4a8', r: 0.3, m: 1 }, DARKM = { c: '#3a3c40', r: 0.4, m: 1 };
-const food = (c, r = 0.45) => ({ c, r, s: 'plain', vary: 0.25 });
+const food = (c, r = 0.5) => ({ c, r, s: 'leather', k: 0.5, vary: 0.3 });
 
 const arch = (span, rise, y, x = 0, lean = 0) => [[x, y, -span], [x + lean * 0.5, y + rise * 0.6, -span * 0.85], [x + lean, y + rise * 0.95, -span * 0.4], [x + lean, y + rise, 0], [x + lean, y + rise * 0.95, span * 0.4], [x + lean * 0.5, y + rise * 0.6, span * 0.85], [x, y, span]];
 const crumple = (amp, f = 14, seed = 0) => (v, t) => { const d = noise(v.x * f + seed, v.y * f, v.z * f) * amp * (0.4 + t); v.x += d * Math.sign(v.x || 1); v.z += d * 0.6 * Math.sign(v.z || 1); };
-const fruit = (k, x, y, z, r, c) => k.add(blob(r, r * 0.92, r, { e: 1, n: 8, m: 5, shape: (v, t) => { if (t > 0.85) v.y -= r * 0.25 * sm(0.85, 1, t); } }), food(c), [x, y, z]);
+const fruit = (k, x, y, z, r, c, n = 8) => {
+  const h = hash(x * 91 + z * 37 + y * 13);
+  k.add(blob(r, r * 0.9, r * 0.97, { e: 1, n, m: n > 8 ? 7 : 5, shape: (v, t) => { const w = 1 + 0.12 * (t - 0.5); v.x *= w; v.z *= w; if (t > 0.8) v.y -= r * 0.3 * sm(0.8, 1, t); } }), food(c), [x, y, z, (h - 0.5) * 1.6, h * 6, (hash(h * 7) - 0.5) * 1.4]);
+};
 function greens(k, x, y, z, n = 5, len = 0.26, tilt = 0.3, seed = 1) {
   for (let i = 0; i < n; i++) {
     const a = i / n * TAU + seed, s = 0.7 + hash(i + seed) * 0.5;
-    k.add(leaf(len * s, 0.022 + hash(i * 3 + seed) * 0.02, 0.25, 0.4), food(i % 2 ? '#4e7a2e' : '#6a8e3a', 0.6), [x, y, z, tilt + hash(i + 9) * 0.3, a, 0]);
+    k.add(leaf(len * s, 0.022 + hash(i * 3 + seed) * 0.02, 0.25, 0.4), food(i % 2 ? '#46622e' : '#5c7638', 0.6), [x, y, z, tilt + hash(i + 9) * 0.3, a, 0]);
   }
 }
 function leeks(k, x, y, z, rz = 0.25) {
   for (let i = 0; i < 3; i++) {
     const o = (i - 1) * 0.025;
-    k.add(sweep([[0, -0.1, o], [0, 0.08, o], [0.01, 0.14, o]], 0.012, 0.012, { n: 4, m: 6 }), food('#c8d0a8', 0.5), [x, y, z, rz, 0, 0]);
-    k.add(leaf(0.24, 0.018, 0.3, 0.5), food('#3e6a34', 0.55), [x, y + 0.1, z + o + 0.03, 0.3 + i * 0.12, i * 2, 0]);
+    k.add(sweep([[0, -0.1, o], [0, 0.08, o], [0.01, 0.14, o]], 0.012, 0.012, { n: 4, m: 6 }), food('#a8b08c', 0.5), [x, y, z, rz, 0, 0]);
+    k.add(leaf(0.24, 0.018, 0.3, 0.5), food('#3c5a32', 0.55), [x, y + 0.1, z + o + 0.03, 0.3 + i * 0.12, i * 2, 0]);
   }
 }
 function baguette(k, x, y, z, rx = 0.35) {
-  k.add(blob(0.03, 0.24, 0.026, { e: 1, ev: 0.8, n: 10, m: 12, shape: (v, t) => { const c = 1 - 0.12 * Math.max(0, Math.sin(t * 40)) * (v.x > 0 ? 1 : 0); v.x *= c; } }), food('#b07a3c', 0.7), [x, y, z, rx, 0, 0]);
+  k.add(blob(0.03, 0.24, 0.026, { e: 1, ev: 0.8, n: 10, m: 12, shape: (v, t) => { const c = 1 - 0.12 * Math.max(0, Math.sin(t * 40)) * (v.x > 0 ? 1 : 0); v.x *= c; } }), food('#9a6c3c', 0.75), [x, y, z, rx, 0, 0]);
 }
+const PRODUCE = [['#8a2a20', '#9c4026', '#7c2a22'], ['#b06a24', '#b87a2c', '#a05e20'], ['#6e7e34', '#84883c', '#627232'], ['#4e2a40', '#5a3048', '#44263a']];
 function produce(k, x, y, z, spread = 0.08, seed = 0) {
-  const C = [['#b3261e', '#c8401e', '#a81e18'], ['#d8861e', '#e09a2a', '#c8741a'], ['#7a9a2e', '#9aa83a', '#6a8a2a'], ['#5a2a4a', '#6a3050', '#4a2440']][seed % 4];
+  const C = PRODUCE[seed % 4];
   for (let i = 0; i < 5; i++) { const a = i * 2.4 + seed, d = i ? spread : 0; fruit(k, x + Math.cos(a) * d * 0.6, y + (i ? 0 : 0.03) + hash(i + seed) * 0.015, z + Math.sin(a) * d, 0.036, C[i % 3]); }
 }
 
@@ -367,25 +371,35 @@ export const BUILD = {
   },
   // a paper grocery sack hugged in front
   grocer() {
-    const k = kit(), C = { c: '#9a7a54', r: 0.9, s: 'paper', vary: 0.06 };
+    const k = kit(), C = { c: '#8a6e4e', r: 0.9, s: 'paper', vary: 0.06 };
     k.add(loft([[-0.14, 0.13, 0.08], [-0.13, 0.14, 0.09], [0.0, 0.15, 0.1], [0.12, 0.145, 0.095], [0.2, 0.15, 0.1], [0.2, 0.145, 0.095], [0.1, 0.13, 0.08]], { e: 0.3, n: 28, shape: (v, t, a) => { crumple(0.006, 12)(v, t); if (t > 0.5 && t < 0.9) v.y += 0.012 * Math.sin(a * 5); } }), C);
     baguette(k, 0.07, 0.2, 0.02, 0.3); greens(k, -0.07, 0.14, 0.0, 7, 0.2, 0.45, 3); produce(k, 0.0, 0.17, 0.02, 0.05, 1);
     return k.done({ ao: 0.6 });
   },
   crate() {
-    const k = kit(), Wd = { c: '#8a6a44', r: 0.85, s: 'paper', vary: 0.2 };
-    for (const y of [-0.08, -0.01]) {
-      const sl = (hx, hz) => boxy(hx, y, y + 0.055, hz);
-      for (const s of [-1, 1]) { k.add(sl(0.17, 0.006), Wd, [0, 0, s * 0.12]); k.add(sl(0.006, 0.12), Wd, [s * 0.165, 0, 0.0]); }
+    const k = kit(), T = ['#6e5a42', '#62503c', '#76624a', '#5c4a38']; let n = 0;
+    const Wd = (along = 0) => ({ c: T[n++ % 4], r: 0.9, s: 'wood', uv: [1, along, 0.5, 0.5] });
+    for (const y of [-0.08, -0.012]) for (const s of [-1, 1]) {
+      k.add(boxy(0.172, y, y + 0.052, 0.006), Wd(0), [0, (hash(n) - 0.5) * 0.004, s * 0.122, 0, 0, (hash(n + 5) - 0.5) * 0.02]);
+      k.add(boxy(0.006, y, y + 0.052, 0.118), Wd(2), [s * 0.164, 0, 0]);
     }
-    k.add(boxy(0.165, -0.085, -0.075, 0.12), Wd, [0, 0, 0.0]);
-    produce(k, -0.08, 0.03, 0.0, 0.07, 0); produce(k, 0.08, 0.03, 0.0, 0.07, 2);
+    for (const a of [-1, 1]) for (const b of [-1, 1]) k.add(boxy(0.014, -0.082, 0.046, 0.014), { c: '#54432f', r: 0.9, s: 'wood' }, [a * 0.146, 0, b * 0.104]);
+    k.add(boxy(0.165, -0.085, -0.075, 0.12), Wd(0));
+    k.add(boxy(0.155, -0.075, -0.01, 0.11), PL('#2a1c14', 0.9));
+    // one kind of produce, packed in rows
+    const C = ['#8a2e22', '#9a4428', '#7e2c22', '#a05a2c', '#8c3a24'];
+    if (Q < 1) { produce(k, -0.07, 0.02, 0, 0.07, 0); produce(k, 0.07, 0.02, 0, 0.07, 0); return k.done(); }
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) {
+      const h = hash(i * 7 + j * 3);
+      fruit(k, (i - 1.5) * 0.072 + (h - 0.5) * 0.012, 0.018 + h * 0.014, (j - 1) * 0.07 + (hash(h) - 0.5) * 0.012, 0.037 + h * 0.005, C[(i + j * 2) % 5], 10);
+    }
+    for (let i = 0; i < 3; i++) fruit(k, (i - 1) * 0.075 + 0.01, 0.062, (i % 2 ? 0.03 : -0.03), 0.038, C[(i + 1) % 5], 10);
     return k.done();
   },
   bouquet() {
     const k = kit();
-    k.add(lathe([[0.02, -0.15], [0.05, 0.05], [0.11, 0.2], [0.1, 0.2], [0.04, 0.05]], 12, { shape: crumple(0.008, 20) }), PA('#b8a888'), [0, 0.02, 0, 0.35, 0, 0]);
-    const C = ['#b8324a', '#d8b040', '#c86a8a', '#e0d8c8', '#a83a6a'];
+    k.add(lathe([[0.02, -0.15], [0.05, 0.05], [0.11, 0.2], [0.1, 0.2], [0.04, 0.05]], 12, { shape: crumple(0.008, 20) }), PA('#a09478'), [0, 0.02, 0, 0.35, 0, 0]);
+    const C = ['#9a3a48', '#b89a48', '#a8667a', '#c0b8a8', '#8e3e60'];
     for (let i = 0; i < 9; i++) { const a = i * 2.4, d = i ? 0.06 : 0; k.add(blob(0.03, 0.025, 0.03, { e: 1, n: 8, m: 5, shape: crumple(0.008, 60, i) }), food(C[i % 5], 0.7), [Math.cos(a) * d, 0.23 + (i ? 0 : 0.03) - Math.sin(a) * d * 0.35, 0.08 + Math.sin(a) * d]); }
     greens(k, 0, 0.17, 0.06, 6, 0.14, 0.7);
     return k.done({ ao: 0.5 });

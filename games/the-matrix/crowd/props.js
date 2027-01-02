@@ -10,8 +10,8 @@ import { TUNE } from './tuning.js';
 export const PROPS = {
   briefcase: { at: 'hand', cols: ['#2a1e18', '#1c1c1e', '#4a2e1c', '#3a261a', '#5a3a26', '#24201e'], alts: ['briefcase', 'briefcase', 'satchel'], swing: 0.6, load: 0.8 },
   handbag: { at: 'hand', sex: 'f', cols: ['#1e1a1a', '#4a2e1e', '#6a4a34', '#2e2e36', '#7a6650', '#4a2226'], alts: ['handbag', 'handbag', 'hobo'], swing: 1, load: 0.65, crook: 0.4 },
-  shopping: { at: 'hand', cols: ['#b4b4ac', '#98a4a4', '#a89878', '#4a6288', '#b09a58', '#a0544c', '#7a8a70'], alts: ['shopping', 'shopping2', 'shopping3', 'shopping2', 'shopping3', 'paperbag', 'basket'], swing: 1.2, load: 0.65, out: 0.02 },
-  tote: { at: 'hand', cols: ['#b0a488', '#3e4650', '#6e5c4a', '#4e604c', '#8a4a3a'], alts: ['tote', 'tote2'], swing: 1.1, load: 0.6 },
+  shopping: { at: 'hand', cols: ['#a8a8a0', '#8e9898', '#9c8e72', '#56627a', '#a0905e', '#8e5a54', '#74806c'], alts: ['shopping', 'shopping2', 'shopping3', 'shopping2', 'shopping3', 'paperbag', 'basket'], swing: 1.2, load: 0.65, out: 0.02 },
+  tote: { at: 'hand', cols: ['#a09478', '#3e4650', '#6e5c4a', '#4e5a4c', '#7a4c40'], alts: ['tote', 'tote2'], swing: 1.1, load: 0.6 },
   newspaper: { at: 'hand', cols: ['#ffffff'], alts: ['newspaper', 'roll'], swing: 0.3, load: 0.4 },
   folder: { at: 'grip', cols: ['#b09a68', '#3a4a68', '#b09a68', '#7a3a30', '#c8c0a8'] },
   parcel: { at: 'both', cols: ['#ffffff'] },
@@ -25,10 +25,10 @@ export const PROPS = {
   hat: { at: 'head', cols: ['#34343a', '#5a4e42', '#26262a'] },
   shades: { at: 'eyes', cols: ['#ffffff'] },
 };
-const KRAFT = [0.36, 0.22, 0.11];
+const KRAFT = [0.3, 0.2, 0.11];
 const BOTH = { market: ['crate', 'grocer', 'bouquet', 'crate', 'grocer'], city: ['parcel', 'bouquet', 'grocer'] };
 
-const NL = 9;
+const NL = 10;
 function surfaces(img) {
   const S = img ? img.width / 4 : 4, d = new Uint8Array(S * S * 4 * NL).fill(128);
   if (img) {

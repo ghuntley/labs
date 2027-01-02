@@ -27,6 +27,7 @@ SURFACES = [
     ('film', 'acg:Plastic006', 1.0, 1.0, 1.0),
     ('wicker', 'acg:Wicker004', 1.0, 1.2, 1.4),
     ('wool', 'ph:poly_wool_herringbone', 0.5, 1.2, 1.3),
+    ('wood', 'ph:rough_wood', 1.0, 0.8, 1.2),
 ]
 
 
