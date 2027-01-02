@@ -130,6 +130,7 @@ export default chapter({
         g.sfx('heli'); g.intensity(1);
         await flyTo(g, h, AIR.hover, 3, { ease: easeOut });
       }, { keepCamera: true });
+      g.ambience('helicopter');   // the set stays loaded, so later beats inherit this
     } },
 
     // ------------------------------------------------------------------ 2

@@ -196,7 +196,7 @@ export default chapter({
       neo.place(beside(g, 'chair1', -0.9, -0.9)); neo.turn(tank, true); ask(g, neo);
       await g.choose([{ line: 'plug.1' }], { prompt: 'There has to be a way.' });
       await scene(g, async () => {
-        await g.talk(['plug.2', 'plug.3', 'plug.4'], { kinds: ['close', 'close', 'medium'] });
+        await g.talk(['plug.2', 'plug.3', 'plug.4'], { kinds: ['close'] });   // a medium on Tank would stand inside Neo
       });
     } },
 

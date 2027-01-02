@@ -63,9 +63,11 @@ export function placeCharge(g, id, pos, o = {}) {
 
 // A round boundary of invisible walls, drawn as a ring on the floor with pylons outside it.
 export function placeBounds(g, r, o = {}) {
-  if (g.world.cols.some(c => c.tag === 'arena-edge')) return;
+  // The walls outlive a restarted beat in the same set; the floor drawn with them does not.
+  const had = g.world.cols.some(c => c.tag === 'arena-edge');
+  if (had && g.props.has('arena-floor')) return;
   const n = 32, w = 2 * r * Math.tan(Math.PI / n) + 0.2;
-  for (let i = 0; i < n; i++) { const a = i / n * TAU; g.world.add({ box: [Math.sin(a) * (r + 0.5), 10, Math.cos(a) * (r + 0.5), w, 40, 1], yaw: a, clip: true, tag: 'arena-edge' }); }
+  if (!had) for (let i = 0; i < n; i++) { const a = i / n * TAU; g.world.add({ box: [Math.sin(a) * (r + 0.5), 10, Math.cos(a) * (r + 0.5), w, 40, 1], yaw: a, clip: true, tag: 'arena-edge' }); }
   // hold the haze back beyond the far side so that distant foes stay legible
   if (o.draw !== false && g.lookId === 'construct') g.look('construct', { fog: { start: r * 1.6, density: 0.012 } });
   if (o.draw !== false) g.addProp('arena-floor', { kind: 'marker', model: 'combat-arena', pos: [0, 0, 0], size: [r * 2, 0.01, r * 2], data: { r, pylons: o.pylons ?? 8 } });

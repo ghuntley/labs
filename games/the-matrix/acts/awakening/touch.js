@@ -33,9 +33,12 @@ export function makeFinger() {
 const NONE = makeFinger();
 export const finger = g => g.awkFinger || NONE;
 
+// The adapter outlives act 1, and other acts keep a `finger` of their own (an object) on their activities.
+const modeOf = s => (typeof s?.finger === 'string' ? s.finger : null);
+
 // Route one finger event into the game. Shared by the adapter and the tests.
 export function feed(g, type, id, x, y, t) {
-  const f = g.awkFinger ||= makeFinger(), s = g.ui.activity, mode = s?.finger;
+  const f = g.awkFinger ||= makeFinger(), s = g.ui.activity, mode = modeOf(s);
   const holds = mode === 'press' || mode === 'both';
   if (type === 'down') {
     if (!mode || g.cine || g.ctrl !== 'none' || g.state !== 'play') return false;
@@ -81,6 +84,6 @@ export function attachTouch() {
   root.addEventListener('lostpointercapture', relay('cancel'), true);
   addEventListener('blur', () => owner && dropFinger(owner));
   // The class follows the live activity, also when a beat is reset under it.
-  const sync = () => { const d = dev(), g = d?.g, on = !!g?.ui.activity?.finger && g.ctrl === 'none' && !g.cine; if (on !== document.body.classList.contains('awk-direct')) document.body.classList.toggle('awk-direct', on); if (owner?.awkFinger?.down && (!d?.enabled || g !== owner)) dropFinger(owner); requestAnimationFrame(sync); };
+  const sync = () => { const d = dev(), g = d?.g, on = !!modeOf(g?.ui.activity) && g.ctrl === 'none' && !g.cine; if (on !== document.body.classList.contains('awk-direct')) document.body.classList.toggle('awk-direct', on); if (owner?.awkFinger?.down && (!d?.enabled || g !== owner)) dropFinger(owner); requestAnimationFrame(sync); };
   requestAnimationFrame(sync);
 }

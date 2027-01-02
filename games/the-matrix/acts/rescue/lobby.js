@@ -334,7 +334,7 @@ export default chapter({
       await g.interact('panel', 'Hit the emergency stop', { text: 'Stop the elevator', r: 1.3, sfx: 'click' });
       await scene(g, async () => {
         const p = g.prop('stop'); neo.place('panel'); neo.anim('press');
-        cam(g, [p.pos[0] - 0.14, p.pos[1] + 0.03, p.pos[2] - 0.42], p.pos, { fov: 32, aperture: 0.6 });
+        cam(g, [p.pos[0] + 0.14, p.pos[1] + 0.03, p.pos[2] - 0.42], p.pos, { fov: 32, aperture: 0.6 });   // on the side away from Neo
         await pause(g, 0.4);
         p.set({ state: 1 }); g.sfx('train_brake', { vol: 0.5, rate: 1.3 }); g.shake(0.5);
         await pause(g, 0.9);

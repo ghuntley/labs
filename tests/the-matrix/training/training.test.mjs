@@ -213,15 +213,27 @@ test('lines spoken over play are never cut off', async () => {
   assert.deepEqual(cut, []);
 });
 
+test('red-dress: a line begun as the walk through the crowd ends is heard out', async () => {
+  const ch = await loadChapter('red-dress'), g = new Game(makeEnv(), { headless: true, auto: true, quiet: true });
+  const meter = g.meter.bind(g); let L = null, left = null;
+  g.meter = (label, v, o) => { if (label == null && !L) { g.say('bump.2', { wait: false }); L = g.line; } return meter(label, v, o); };
+  g.tap = e => { if (e.type === 'beatDone' && L) left = L.dur - L.t; };
+  await g.start(ch);
+  while (g.state === 'play' && g.beat === 0 && g.beatT < 200) { g.step(1 / 20); await flush(); }
+  assert.ifError(g.error);
+  assert.ok(left !== null && left < 0.1, `cut with ${left} s left`);
+});
+
 test('blur stays readable and no shot sits inside a character', async () => {
   const bad = new Set();
   for (const c of mine) await autoplay(c.id, { dt: 1 / 15, each(g) {
     const at = `${c.id}/${g.chapter.beats[g.beat]?.id}`;
     if (g.post.blur > TUNE.blurMax + 1e-6) bad.add(`${at}: blur ${g.post.blur}`);
-    if (g.cam.mode !== 'shot' || g.post.fade > 0.5 || g.loading) return;
+    if ((g.cam.mode !== 'shot' && g.cam.mode !== 'orbit') || g.post.fade > 0.5 || g.loading) return;
     for (const a of g.actors.values()) {
       if (!a.visible || /^(lie|dead|down|swim|tread|fall)/.test(a.base || '')) continue;
-      const e = eyeOf(a); if (Math.hypot(e[0] - g.cam.pos[0], e[1] - g.cam.pos[1], e[2] - g.cam.pos[2]) < 0.2) bad.add(`${at}: camera inside ${a.id}`);
+      const e = eyeOf(a), c = g.cam.pos, flat = Math.hypot(e[0] - c[0], e[2] - c[2]);
+      if (g.cam.mode === 'orbit' ? flat < 0.35 && c[1] > a.pos[1] && c[1] < e[1] + 0.2 : Math.hypot(flat, e[1] - c[1]) < 0.2) bad.add(`${at}: camera inside ${a.id}`);
     }
   } });
   assert.deepEqual([...bad], []);

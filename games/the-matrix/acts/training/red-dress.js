@@ -1,5 +1,5 @@
 import lines from './lines/red-dress.js';
-import { ch, A, W, D, TUNE, npc, hero, shot, hold, cut, talk, cover, reply, chatter, finish, explore, black, shake, face, clamp, clipOr } from './lib.js';
+import { ch, A, W, D, TUNE, npc, hero, shot, hold, cut, talk, cover, reply, chatter, finish, heard, explore, black, shake, face, clamp, clipOr } from './lib.js';
 import { makeCrowd, stepCrowd, touching, clearAround } from './crowd.js';
 
 const NEO = 'neo:black', MOR = 'morpheus:coat';
@@ -95,7 +95,7 @@ export default {
       g.combat.speedMul = 1; g.meter(null); g.objective('');
       g.vars.bumps = bumps; if (bumps < 4) { g.score(300, 'flow'); g.toast('You moved like water'); }
       mor.walk([mor.pos[0], 0, mor.pos[2] + 6], { speed: 0.8, direct: true });
-      await finish(g, c);
+      await finish(g, c); await heard(g);
     } },
 
     { id: 'red', title: 'The woman in red', film: [3427, 3440], set: 'tr-street', async run(g) {
