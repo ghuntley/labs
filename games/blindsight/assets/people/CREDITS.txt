@@ -1,0 +1,14 @@
+Blindsight characters: credits and licences
+
+Built by tests/blindsight/cast/. All files are modified derivatives.
+
+Google GNM v4 head and OpenXR expression models, and GNM Prediction (landmark
+and mesh regressors used to fit heads). Copyright 2026 Google LLC.
+Apache License 2.0. https://github.com/google/GNM
+Meshes were simplified, reshaped and re-rigged. Licence: LICENSE-APACHE-2.0.txt
+
+MakeHuman base mesh, targets, rig and skins, and MPFB 2 data. CC0 1.0.
+https://static.makehumancommunity.org  https://github.com/makehumancommunity/mpfb2
+
+Faces of the adult crew come from generated portraits of invented people.
+Hair, clothing, suits and the remaining textures were made for this game.
