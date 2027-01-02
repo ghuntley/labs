@@ -237,12 +237,17 @@ try {
     await ev(a, () => { const D = __S2__.audio.debug(), m = D.ctx.createAnalyser(); D.N.voiceVol.connect(m); window.__meter = m; });
     await wait(a, () => { const d = new Float32Array(2048); __meter.getFloatTimeDomainData(d); return d.some(v => Math.abs(v) > 0.01); });
     await a.waitForSelector('.sub:not([hidden])');
+    // The score and effects play alongside.
+    await wait(a, () => !!__S2__.audio.beat());
+    await ev(a, () => { const D = __S2__.audio.debug(), m = D.ctx.createAnalyser(); D.N.musicVol.connect(m); window.__score = m; window.__sfx0 = D.stats.sounds; __S2__.g.sound('door_creak'); });
+    await wait(a, () => { const d = new Float32Array(2048); __score.getFloatTimeDomainData(d); return d.some(v => Math.abs(v) > 0.002); });
+    await wait(a, () => __S2__.audio.debug().stats.sounds > __sfx0);
     await a.keyboard.press('Escape'); await screen(a, 'paused'); assert.ok(await ev(a, () => __S2__.audio.debug().paused));
     await a.click('#settings2'); await a.click('[data-tab=Sound]'); await a.click('#o-subtitles'); await a.click('#dlg-settings .close');
     await a.click('#resume'); await screen(a, 'play');
     await wait(a, () => __S2__.g.line && document.querySelector('.sub').hidden);
     await a.context().close();
-    console.log('voice: recorded dialogue plays, pauses and honours the subtitle setting OK');
+    console.log('voice: recorded dialogue, score and effects play; dialogue pauses and honours the subtitle setting OK');
   }
 
   if (want('capture')) {
