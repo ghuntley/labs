@@ -15,6 +15,7 @@ import { COMBAT } from '../core/mission.js';
 import { around, inside, ENVS } from '../core/layout.js';
 import { clamp, damp, angDiff, dist, hash, rng } from '../core/util.js';
 import { expression, lips, mime, isThought, moodCode, gesture, stance, guessMood, POSES } from '../core/mood.js';
+import { hear, wakeBody, embody, acts, faceAct } from './acting.js';
 import { present, isSelf, places, hitBox, chooseAngle } from '../core/stage.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -158,7 +159,7 @@ export class View {
   }
   makeBody(a) {
     const look = this.lookOf(a), b = new Body(look, { low: !!a.extra || !a.hero && !a.boss && (this.bodies.size > 8 || (a.npc ? this.g.q.crowd < 5 : this.g.q.crowd < 12 || (!!a.ai && this.m.w.actors.length > 6))), env: this.m.env, fine: !!a.npc && this.g.q.crowd >= 8 });
-    b.a = a; b.animN = a.animN; b.idle = a.hero ? (BEARING[a.pov] || 'stand') : stanceOf(a.name, look); b.pos = V(a.x, a.y, a.z); b.yaw = a.yaw; b.oneShot = 0;
+    b.a = a; b.animN = a.animN; b.idle = a.hero ? (BEARING[a.pov] || 'stand') : stanceOf(a.name, look); b.pos = V(a.x, a.y, a.z); b.yaw = a.yaw; b.oneShot = 0; if (!a.extra) wakeBody(b, a.pov || a.name || String(a.id));
     if (b.cr && a.ai === 'giant') b.cr.root.traverse(o => { if (o.isMesh) o.castShadow = true; });
     if (a.watcher) { b.cone = fan('#ffd060'); this.layer.add(b.cone); }
     if (a.objective) { b.halo = this.fx.get('glyph', MARK.ward); b.halo.scale.setScalar(2.5); }
@@ -319,6 +320,7 @@ export class View {
     f.lean = sp > 3 && !busy ? 0.08 : 0.0001; f.roll = b.bank;
     if (a.npc && !busy) { const d = dist(a, m.w.p); f.lookYaw = damp(f.lookYaw, d < 8 && sp < 0.4 ? clamp(angDiff(b.yaw, Math.atan2(m.w.p.x - a.x, m.w.p.z - a.z)), -1, 1) : 0, 5, dt); }
     else if (a.hero) { const o = talking && this.partner && !busy ? this.partner.root.position : null; if (o || f.lookYaw) { f.lookYaw = damp(f.lookYaw, o ? clamp(angDiff(b.yaw, Math.atan2(o.x - a.x, o.z - a.z)), -0.9, 0.9) : 0, 5, dt); if (!o && Math.abs(f.lookYaw) < 1e-3) f.lookYaw = 0; } }
+    if (f.anim) { const o = this.heeded(b, a); if (o) f.lookYaw = 0; embody(this, b, mine, dt, { busy, armed: fighting, look: o }); } else embody(this, b, mine, dt);
     this.emote(b, mine, aloud, dt, a, fighting);
     if (m.w.stop > 0) rate = 0; else if (m.w.slow > 0) rate = T.slowMoScale;
     b.update(dt * rate, this.g.cam);
@@ -331,6 +333,7 @@ export class View {
 
   /** The gesture for the line being spoken. */
   speak(b, armed) {
+    if (!armed && acts(b)) return b.small ? 'drift' : b.idle || 'stand';
     if (armed || !F.gestures) return 'talk';
     const u = this.m.ui, line = this.line || (u?.kind === 'lines' ? u.lines[u.i]?.[1] : '') || '';
     if (b.said !== line) { b.said = line; b.gesture = gesture(this.mood || guessMood(line), line, b.small ? 'stand' : b.idle); }
@@ -346,8 +349,9 @@ export class View {
   /** Face and head follow the line being spoken. */
   emote(b, mine, aloud, dt, a, fighting) {
     const f = b.fig, m = this.m, u = m.ui, talking = m.phase === 'talk' && !!u && !u.clue;
-    const L = this.lips, lvl = !aloud ? 0 : L?.[0] > 0 ? L[0] : this.miming ? mime(this.time) : 0, tone = L?.[0] > 0 ? L[1] : 0.5 + Math.sin(this.time * 5.1) * 0.4;
-    if (lvl > 0 || f.nod) { f.nod = damp(f.nod || 0, -lvl * T.voiceNodRad, 10, dt); if (Math.abs(f.nod) < 1e-4) f.nod = 0; }
+    const sp = f.speech, L = this.lips, lvl = !aloud ? 0 : L?.[0] > 0 ? L[0] : this.miming ? mime(this.time) : 0, tone = L?.[0] > 0 ? L[1] : 0.5 + Math.sin(this.time * 5.1) * 0.4;
+    if (f.anim) f.nod = 0;
+    else if (lvl > 0 || f.nod) { f.nod = damp(f.nod || 0, -lvl * T.voiceNodRad, 10, dt); if (Math.abs(f.nod) < 1e-4) f.nod = 0; }
     if (!F.faces) return;
     if (!f.face) {
       if (f.face === null || b.small) return;
@@ -366,9 +370,19 @@ export class View {
     if (talking && other && other !== b && !a?.dead) (f.gaze.at ||= V()).set(other.root.position.x, other.root.position.y + (other.small && !other.fig ? 0 : other.height * 0.93), other.root.position.z);
     else f.gaze.at = null;
     const key = code * 8 + Math.round(gain * 4);
-    if (key !== b.moodKey) { b.moodKey = key; f.express(expression(code, gain)); }
+    if (key !== b.moodKey) { b.moodKey = key; f.express(b.expr = expression(code, gain)); }
+    if (faceAct(b, b.expr)) return;
     const s = lips(a?.st === 'attack' && a.heavy ? 0.5 : lvl, tone, T.lipGain, LIPS); f.mouth(s[0], s[1], s[2]);
   }
+
+  /** The face this body attends to. */
+  heeded(b, a) {
+    const m = this.m, p = m.w.p, hb = this.bodies.get(p), o = b === hb ? (m.phase === 'talk' ? this.partner : null) : hb;
+    if (!o || o === b || (a && (!a.hero && !a.npc || Math.hypot(a.vx, a.vz) > 0.4 || dist(a, p) > 8))) return null;
+    return this.faceOf(o);
+  }
+  /** What `name` is saying now: { who, line, t, dur, mood, viseme, word, ... } or null. */
+  speechOf(name) { return this.bodyOf(name)?.speech || null; }
 
   // ------------------------------------------------------------ conversations
   bodyOf(name) {
@@ -396,7 +410,7 @@ export class View {
         const c = m.cast[n], look = lookFor(n, c.look, c.note, { ...this.ctx, ideal: 2, fight: false }); if (look.big || look.kind === 'wisp') return;
         const g = new Body(look, { env: m.env, weapon: null, fine: this.g.q.crowd >= 8 }); g.pos = V(at[i].x, 0, at[i].z); g.yaw = Math.atan2(p.x - at[i].x, p.z - at[i].z); g.guest = n;
         g.root.position.set(g.pos.x, g.hover + (this.W?.floor(g.pos.x, g.pos.z) || 0), g.pos.z); g.root.rotation.y = g.yaw;
-        g.idle = stanceOf(n, look); g.fig?.play(g.small ? 'drift' : this.rest(g), 0); this.layer.add(g.root); this.guests.set(n, g);
+        g.idle = stanceOf(n, look); wakeBody(g, n); g.fig?.play(g.small ? 'drift' : this.rest(g), 0); this.layer.add(g.root); this.guests.set(n, g);
       });
     }
     const s = this.speaker, hb = this.bodies.get(p), sb = this.bodyOf(s);
@@ -411,7 +425,7 @@ export class View {
     for (const [n, g] of this.guests) {
       const mine = this.speaker === n, aloud = mine && !this.voiceDone && !isThought(this.mood || 0);
       if (g.hover) g.root.position.y = g.hover + Math.sin(g.t * 1.7) * 0.12;
-      if (g.fig) { g.fig.play(aloud ? this.speak(g) : g.small ? 'drift' : this.rest(g), T.gestureFadeSec); this.emote(g, mine, aloud, dt, null, false); }
+      if (g.fig) { g.fig.play(aloud ? this.speak(g) : g.small ? 'drift' : this.rest(g), T.gestureFadeSec); embody(this, g, mine, dt, { look: this.heeded(g, null) }); this.emote(g, mine, aloud, dt, null, false); }
       g.update(dt, this.g.cam);
     }
   }
@@ -426,7 +440,7 @@ export class View {
     for (const a of w.actors) if (!a.gone && !a.hidden && !this.bodies.has(a)) this.makeBody(a);
     for (const [a, b] of this.bodies) if (a.gone || a.hidden) { this.dropBody(b); this.bodies.delete(a); }
     if (this.partner?.a && !w.actors.includes(this.partner.a)) this.partner = null;
-    this.castScene();
+    this.castScene(); hear(this, dt);
     for (const a of w.actors) {
       if (a.gone || a.hidden) continue; seen.add(a);
       const b = this.bodies.get(a);
@@ -474,7 +488,7 @@ export class View {
   syncCompanion(dt) {
     const m = this.m, p = m.w.p; let name = m.isArena ? null : companionFor(p.pov, this.ctx);
     if (name && (m.npcs?.[name] || m.env === 'shadesmar')) name = null;
-    if (name !== this.compName || (name && !this.comp)) { this.comp?.dispose(); this.comp = null; this.crowd?.forEach(b => b.dispose()); this.crowd = null; this.compName = name; if (name) { this.comp = new Body(lookFor(name, '', '', this.ctx), { low: true }); this.comp.root.position.set(p.x + 1, p.y + this.comp.hover, p.z); this.layer.add(this.comp.root); this.comp.fig?.play('drift', 0); } }
+    if (name !== this.compName || (name && !this.comp)) { this.comp?.dispose(); this.comp = null; this.crowd?.forEach(b => b.dispose()); this.crowd = null; this.compName = name; if (name) { this.comp = new Body(lookFor(name, '', '', this.ctx), { low: true }); this.comp.root.position.set(p.x + 1, p.y + this.comp.hover, p.z); this.layer.add(this.comp.root); this.comp.fig?.play('drift', 0); wakeBody(this.comp, name); } }
     const c = this.comp; if (!c) return;
     let side = p.yaw - 2.2, reach = 1.1; const shot = this.cam.cine && !this.fixedCam ? this.cam.shot : null;
     // in conversation the companion keeps out of the way, or comes round to be seen when it speaks
@@ -483,7 +497,7 @@ export class View {
     const tx = from.x + Math.sin(lure ? this.time * 3 : side) * reach + Math.sin(this.time * 0.7) * 0.3, tz = from.z + Math.cos(lure ? this.time * 3 : side) * reach, ty = p.y + c.hover + Math.sin(this.time * 1.9) * 0.15, P = c.root.position;
     if (Math.hypot(P.x - tx, P.z - tz) > (lure || c.away ? 40 : 15)) P.set(tx, ty, tz); c.away = !!lure || (c.away && Math.hypot(P.x - tx, P.z - tz) > 3);
     const k = shot && this.cam.cut ? 1e3 : 3; P.x = damp(P.x, tx, k, dt); P.y = damp(P.y, ty, 4, dt); P.z = damp(P.z, tz, k, dt); if (c.fig || c.cr) c.root.rotation.y = shot ? Math.atan2(p.x - P.x, p.z - P.z) : p.yaw;
-    if (c.fig) c.fig.play(this.speaker === name && !this.voiceDone ? this.speak(c) : 'drift', 0.3);
+    if (c.fig) { c.fig.play(this.speaker === name && !this.voiceDone ? this.speak(c) : 'drift', 0.3); embody(this, c, this.speaker === name, dt, { look: shot ? this.faceOf(this.bodies.get(p) || c) : null }); }
     c.update(dt, this.g.cam); c.cr?.update(dt, 1, 0, false);
     if (c.root.visible && Math.random() < dt * 10) this.fx.motes(P.x, P.y + 0.2, P.z, c.look.aura || c.look.color || '#c0a0ff', 1, 0.1, 0, 0.8, 0.08);
   }

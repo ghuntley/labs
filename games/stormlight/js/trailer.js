@@ -14,6 +14,7 @@ import { url } from './assets.js';
 import { decodeClip } from './voice.js';
 import { lineKey, parseVoices } from '../core/script.js';
 import { envelope, ENV_RATE } from '../core/mood.js';
+import { perform } from '../core/visemes.js';
 
 export function install(app) {
   const v = app.view, g = app.gfx; let clock = 0, log = [], script = [], camFn = null, drive = null, hud = false, auto = true, extras = [], hold = false, said = null;
@@ -21,7 +22,7 @@ export function install(app) {
     while (script.length && script[0].t <= clock + 1e-6) script.shift().fn(api);
     if (said) {
       const i = Math.floor((clock - said.t) * ENV_RATE), E = said.env, on = i >= 0 && i < E.lv.length;
-      if (i >= 0) Object.assign(v, { voiceWho: said.who, mood: said.mood, line: said.text || '', voiceDone: !on, miming: false, lips: on ? [E.lv[i], E.tn[i]] : [0, 0.5], voiceLevel: on ? E.lv[i] : 0 });
+      if (i >= 0) Object.assign(v, { voiceWho: said.who, mood: said.mood, line: said.text || '', voiceDone: !on, miming: false, lips: on ? [E.lv[i], E.tn[i]] : [0, 0.5], voiceLevel: on ? E.lv[i] : 0, speech: on && said.track ? { who: said.who, text: said.text, t: clock - said.t, track: said.track } : null });
     }
     const m = app.m, sdt = dt * rate;
     if (m) {
@@ -37,7 +38,7 @@ export function install(app) {
     for (const b of extras) { b.tick?.(sdt, clock); b.update(sdt, g.cam); b.cr?.update(sdt, b.speed || 0, b.windup || 0, false); }
     if (camFn) { const r = camFn(clock, api); g.cam.position.set(...r.pos); g.cam.lookAt(...r.look); if (r.roll) g.cam.rotateZ(r.roll); if (g.cam.fov !== (r.fov || 50)) { g.cam.fov = r.fov || 50; g.cam.updateProjectionMatrix(); } if (!m) v.cam.focus.set(...r.look); }
     v.frame(sdt, draw);
-    if (hud && m) { const keep = said && { voiceWho: v.voiceWho, mood: v.mood, voiceDone: v.voiceDone, miming: v.miming, lips: v.lips, voiceLevel: v.voiceLevel }; app.hud.update(dt); if (keep) Object.assign(v, keep); for (const a of document.getAnimations()) { if (a.__t === undefined) { a.__t = 0; a.pause(); } else a.__t += dt * 1000; a.currentTime = a.__t; } }
+    if (hud && m) { const keep = said && { voiceWho: v.voiceWho, mood: v.mood, voiceDone: v.voiceDone, miming: v.miming, lips: v.lips, voiceLevel: v.voiceLevel, speech: v.speech }; app.hud.update(dt); if (keep) Object.assign(v, keep); for (const a of document.getAnimations()) { if (a.__t === undefined) { a.__t = 0; a.pause(); } else a.__t += dt * 1000; a.currentTime = a.__t; } }
     clock += dt;
   };
   const reset = (seed = 1) => { said = null; clock = 0; log = []; script = []; camFn = null; drive = null; auto = true; hold = false; v.fixedCam = null; v.time = 10; Math.random = rng(seed); extras.forEach(b => b.dispose()); extras = []; app.hud.unmount(); hud = false; app.m = v.m = null; v.clearActors(); v.cam.trauma = 0; v.cam.orbit = 0; v.cam.idle = 9; v.hurt = v.flashV = v.boltV = 0; g.grade.desat = g.grade.glow = 0; };
@@ -69,7 +70,7 @@ export function install(app) {
     /** Fetches a recorded line. Returns { dur, mood, env }. */
     async voice(id, who, text) {
       const P = parseVoices(await (await fetch(url(`voice/${id}.slv`))).arrayBuffer()), c = P.clips.get(lineKey(who, text)); if (!c) throw new Error(`No recording of "${text}"`);
-      const b = await decodeClip(new OfflineAudioContext(1, 24000, 24000), c, P); return { key: c.key, who, dur: b.duration, mood: c.mood, env: envelope(b.getChannelData(0), b.sampleRate) };
+      const b = await decodeClip(new OfflineAudioContext(1, 24000, 24000), c, P); return { key: c.key, who, dur: b.duration, mood: c.mood, env: envelope(b.getChannelData(0), b.sampleRate), text, track: perform(text, b.getChannelData(0), b.sampleRate) };
     },
     /** Lets a character's face follow a recorded line from time `t`. */
     say(line, t = clock) { said = { ...line, t }; },
