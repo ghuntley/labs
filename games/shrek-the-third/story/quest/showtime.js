@@ -79,7 +79,7 @@ export default {
       rap.pose('sing'); for (const a of choir) a.pose('dance');
       await scene(g, async () => {
         await talk(g, span(g, 'song', 1, 2), {
-          1: { shot: windowShot(5, 0.8), look: false, with: async () => { g.fx('music_notes', { actor: rap }); await g.wait(2.4); shot(g, ...windowShot(3.2, -0.6)); g.fx('petals', { pos: rap.top }); } },
+          1: { shot: windowShot(3.6, 0.8), look: false, with: async () => { g.fx('music_notes', { actor: rap }); await g.wait(2.4); shot(g, ...windowShot(3.2, -0.6)); g.fx('petals', { pos: rap.top }); } },
           2: { shot: [[1.6, -0.1, 14.2], raul.eye, { fov: 38 }], look: false, with: () => { g.fx('tears', { actor: raul }); raul.emote('cry'); }, post: async () => {
             shot(g, [-1.2, 0.3, 15.2], up(knight.eye, 0.3), { fov: 45 }); knight.anim('wave'); g.emit('candle', { actor: knight, socket: 'handR' }); await Q.pause(g, 1.4);
           } },
@@ -129,7 +129,7 @@ export default {
       const sun = flat(g, 'sun', -3, -3, 0, 0.7, { y: 4 });
       const swap = (f, s, z) => { f.p.remove(); f.p = flat(g, land, f.x, z, 0, s); };
       const roll = (list, k, s, z) => { for (const f of list) { f.x += k; if (f.x > 20) { f.x -= 40; if (f.p.data.make !== 'flat_' + land) swap(f, s, z(f)); } f.p.pos[0] = f.x; f.p.pos[1] = land === 'waves' ? Math.sin(g.time * 3 + f.i) * 0.15 : 0; } };
-      ctl(g, { wash: '#ffb060' });
+      ctl(g, { wash: '#ffb060' }); dim(g, 0.5, 1);
       const choir = chorus(g, [at(-4, -6, 0.3), at(-1.5, -7), at(1, -6.5), at(3.5, -7, -0.3)], 'dance');
       const cut = (kind, o = {}) => ({ kind: 'slash', ...o, make: (g, h) => flat(g, kind, h.pos[0], h.pos[2], 0, o.s || 1.1, { y: o.y || 0 }),
         move: (g, h) => { h.obj.pos[1] = (o.y || 0) + (o.y ? Math.sin(g.time * 5) * 0.3 : 0); },
@@ -158,7 +158,7 @@ export default {
 
       await scene(g, async () => {
         await Q.blink(g, () => {
-          for (const f of [...back, ...fore]) f.p.remove(); sun.remove(); ctl(g, { wash: '' });
+          for (const f of [...back, ...fore]) f.p.remove(); sun.remove(); ctl(g, { wash: '' }); dim(g, 0.25, 0);
           Q.free(prince); prince.place(at(-3.5, 1.5, -1.8)); Q.free(horse); horse.place(at(4, 0, Q.E)); horse.run(at(20, 0), { speed: 8 }).then(() => horse.remove());
         });
         prince.turn(-0.6, true);
@@ -300,9 +300,9 @@ export default {
         prince.hold(null); prince.anim('recoil'); prince.emote('fear'); g.fx('flame_puff', { pos: blade, scale: 1.5 }); g.fx('sparks', { pos: blade, scale: 2 }); g.sfx('sizzle'); g.flash(0.5, [1, 0.6, 0.2]);
         dim(g, 0, 1); ctl(g, { wash: '' }); spot(g, null); g.music('heroic', { level: 0.9 });
         dronkeys(g, [0, 17, 16], 9);
-        dr.pose('fly'); Q.glide(g, dr, [[-10, 17, 14], [8, 18, 12], [20, 20, 24]], 4, { stay: true });
-        shot(g, [0, 2, 4], [-2, 14, 18], { fov: 60, aperture: 0 });
-        g.fx('fire_breath', { actor: dr, dir: [1, 0.1, 0], scale: 2 }); g.sfx('dragon_roar'); g.sfx('fire_breath'); g.sfx('gasp', { delay: 0.5 });
+        const dh = dr.height; dr.place([7, 13, 14, Q.W]); dr.pose('fly'); dr.anim('breathe_fire'); Q.glide(g, dr, [[3, 13.3, 13.5], [-8, 15, 13], [-20, 20, 24]], 4, { stay: true });
+        shot(g, [0, 13 - dh * 0.5, 14 - dh * 3], [3, 13 + dh * 0.7, 14], { fov: 50, aperture: 0, to: [-4, 13 - dh * 0.4, 14 - dh * 3], look2: [-6, 14.5 + dh * 0.7, 13.5], dur: 2.2, linear: true, light: false });
+        g.fx('fire_breath', { actor: dr, dir: [-1, 0.1, 0], scale: 1.6, range: dh * 1.6, dur: 1.8 }); g.sfx('dragon_roar'); g.sfx('fire_breath'); g.sfx('gasp', { delay: 0.5 });
         await Q.pause(g, 2);
         await talk(g, 'rescue.1', { 1: { shot: [[1.2, -0.3, 29.5], [0, -0.9, 34], { fov: 45 }], look: false, anim: 'fist_pump', with: () => { spot2(g, [0, -1, 34]); pigs.slice(1).forEach(p => p.anim('cheer_once')); }, post: () => spot2(g, null) } });
       });

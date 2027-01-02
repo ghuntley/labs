@@ -38,7 +38,7 @@ function nightRig(S) {
       float up = 1. - smoothstep(7., 15., vW.y);
       float towerLit = qOval(vW.xz, vec2(${f1(TOWER[0])}, ${f1(TOWER[1])}), vec2(3.4), .3) * (1. - smoothstep(10., 15., vW.y));
       float gal = qBox(vW, vec3(-17., 8.5, -9.), vec3(-14., 12., 5.5), 1.5);
-      qKey = max(max(onStage * mix(.45, 1., pool) * up, towerLit * .65), max(gal * .4, .08));
+      qKey = max(max(onStage * mix(.45, 1., pool) * up, towerLit * .5), max(gal * .4, .08));
       // warm light thrown back off the boards and up from the footlights
       float low = 1. - smoothstep(0., 7., vW.y);
       qAdd += ${c3('#ffc088', 0.36)} * uWash * onStage * (.45 + .55 * pool) * (.5 + .5 * low) * (.55 + .45 * sat(qN.z * .6 + .5 - qN.y * .3));
@@ -242,7 +242,7 @@ export async function build(ctx) {
     const [w, h] = FL[k], s = p.data.s || 1, [set, name] = ART[k] || [show, k], grp = new THREE.Group(), q = set.ratio(name);
     // keep the painting's proportions inside the old footprint, stretching wide strips a little
     let H = h * s, W = H * q; if (W > w * s * 1.25) { W = w * s * 1.25; H = Math.max(W / q, Math.min(H, W / q * 1.5)); }
-    grp.add(set.piece(name, { w: W, h: H, flip: !!p.data.flip, foot: 0.75, glow: night ? 0.1 : 0 }));
+    grp.add(set.piece(name, { w: W, h: H, flip: !!p.data.flip, foot: 0.7, tint: night ? (k === 'dunes' || k === 'sun' ? 0.6 : 0.8) : 1, glow: night ? 0.06 : 0 }));
     return grp;
   });
   // Falling bakes for the catch game.
@@ -258,7 +258,9 @@ export async function build(ctx) {
 
   // ------------------------------------------------------------ moving parts
   const part = (id, ...kids) => { const grp = new THREE.Group(); grp.add(...kids); return S.prop(id, grp); };
-  const sized = (name, k) => { const o = S.object(model(name)); o.scale.setScalar(k); const w = new THREE.Group(); w.add(o); return w; };
+  // Weathered stone for the night show, so the pale tower does not glare under the lamps.
+  const toned = (name, k) => { const t = S.newGeo().stamp(model(name)); for (const b of t.bufs.values()) for (let i = 0; i < b.c.n; i += 4) if (b.c.a[i + 3] && !b.m.a[i + 1]) for (let j = 0; j < 3; j++) b.c.a[i + j] *= k[j]; return t; };
+  const sized = (name, k) => { const o = S.object(night && name === 'stagetower' ? toned(name, [0.8, 0.76, 0.72]) : model(name)); o.scale.setScalar(k); const w = new THREE.Group(); w.add(o); return w; };
   // state topples the tower along FALL, twisting so its window ends up facing the house.
   const tilt = new THREE.Group(), body = sized('stagetower', TK); tilt.rotation.order = 'YXZ'; tilt.rotation.y = FALL - TOWER[2]; body.rotation.y = TOWER[2] - FALL; tilt.add(body);
   // rubble left where it stood
@@ -368,8 +370,8 @@ export async function build(ctx) {
     wash.push(S.light([13, 9, 9], { type: 'spot', target: [-1, 0.5, 0], angle: 0.6, color: '#ffc890', intensity: 45, range: 40, priority: 2 }));
     wash.push(S.light([0, 1.2, 9.5], { color: '#ffb070', intensity: 9, range: 14, priority: 1, glow: 0 }));
     wash.push(S.light([-2, 7, -9.5], { type: 'spot', target: [0, 1.5, 3], angle: 0.7, color: '#90a4e8', intensity: 22, range: 30, priority: 1.5 }));
-    S.light([C.x + 2.5, C.y + 3, 1], { color: '#ffd0a0', intensity: 22, range: 14, priority: 0.5, glow: 0.3 });
-    for (const s of [-1, 1]) S.light([s * 20, 5.5, -2], { color: '#ffb070', intensity: 40, range: 20, priority: 0.5, flicker: 'candle' });
+    S.light([C.x + 2.5, C.y + 3, 1], { color: '#ffd0a0', intensity: 18, range: 10, priority: 0.5, glow: 0.3 });
+    for (const s of [-1, 1]) S.light([s * 20, 5.5, -2], { color: '#ffb070', intensity: 40, range: 14, priority: 0.5, flicker: 'candle' });
     S.light([0, 5, 10], { type: 'spot', target: [0, -1, 22], angle: 1.0, color: '#e0a070', intensity: 28, range: 40, priority: 0.6 });
   } else S.light([0, 6, 8], { color: '#ffc890', intensity: 25, range: 24, priority: 1, glow: 0 });
   const lamps = halos(S, [...glowList, ...(night ? foot : [])], { k: night ? 0.55 : 0.2 });
@@ -404,7 +406,9 @@ export async function build(ctx) {
     for (const s of spots) {
       const t = c[s.key], a = typeof t === 'string' ? gm.actor(t) : null, p = a ? a.chest : Array.isArray(t) ? t : null;
       if (!!p !== s.on) { s.on = !!p; s.L.set({ visible: s.on }); if (p) s.at.fromArray(p); }
-      if (p) { s.at.lerp(tmp.fromArray(p), c.snapSpot ? 1 : 1 - Math.exp(-dt * 8)); s.L.set({ target: s.at.toArray(), color: c[s.key + 'Col'] || '#ffd8a8' }); s.head.lookAt(s.at); }
+      if (p) { s.at.lerp(tmp.fromArray(p), c.snapSpot ? 1 : 1 - Math.exp(-dt * 8)); s.L.set({ target: s.at.toArray(), color: c[s.key + 'Col'] || '#ffd8a8' }); s.head.lookAt(s.at);
+        // ease off on near targets such as the tower window, so the pool keeps one brightness
+        if (s.key !== 'gallery') s.L.level(Math.min(1, (s.head.position.distanceTo(s.at) / 21) ** 2) * (s.at.y > 4 ? 0.6 : 1)); }
     }
     const f = fl(dt); flares.level(f); flareL.level(f);
     const dm = dim(dt), d = 1 - dm * 0.8; for (const l of wash) l.level(d);

@@ -487,7 +487,7 @@ export default {
       await g.game('sequence', { text: 'Remember the words of the spell', steps: ['attack', 'jump', 'heavy', 'jump', 'attack'], labels: { attack: 'Wiggle', jump: 'Twirl', heavy: 'Zap' }, anims: { attack: 'wave', jump: 'twirl', heavy: 'cast_spell' }, show: true, rounds: 2, quiet: true,
         onStep: (g, i, ok) => { Q.flourish(g, ok ? 'sparkle' : 'fizzle', { pos: merlin.at(0, 1.3, 0.6), color: '#c090ff' }); if (!ok) g.sfx('fizzle', { vol: 0.5 }); } });
       await scene(g, async () => {
-        shot(g, ...trio);
+        shot(g, W(0.2, 1.4, 4.8), W(0.1, 1.05, 0), { fov: 42, push: 0.08 });
         merlin.anim('cast_spell'); g.sfx('spell_cast');
         for (const a of [donkey, puss]) { Q.flourish(g, 'spell_cast', { actor: merlin, to: a, color: '#c090ff' }); a.effect('magic', 1); }
         await Q.pause(g, 1.2); g.flash(0.9, [0.9, 0.8, 1]); g.sfx('magic');
