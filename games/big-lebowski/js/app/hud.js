@@ -30,7 +30,7 @@ export class Hud {
     this.text('chapter', label); this.subFor = this.askFor = this.cueFor = this.docFor = this.panelFor = null; this.lag = 0; $('feed').textContent = '';
     for (const id of ['subs', 'cue', 'choices', 'prompt', 'track', 'card', 'doc', 'panel', 'meter', 'result', 'skip']) this.vis(id, false);
     for (const id of ['goal', 'count', 'timer', 'speed', 'hint', 'caption']) this.text(id, '');
-    this.cls('hud', 'over', false); this.cls('banner', 'on', false); this.bannerT = this.capT = this.hintT = 0; this.clearMarks();
+    this.cls('hud', 'over', false); this.cls('hud', 'asking', false); this.cls('hud', 'reading', false); this.cls('banner', 'on', false); this.bannerT = this.capT = this.hintT = 0; this.clearMarks();
   }
   clearMarks() { this.cx.setTransform(1, 0, 0, 1, 0, 0); this.cx.clearRect(0, 0, this.cv.width, this.cv.height); }
   banner(kicker, title, sub = '', sec = 3.2) { this.text('bkicker', kicker); this.text('btitle', title); this.text('bsub', sub); this.cls('banner', 'on', true); this.bannerT = sec; }
@@ -65,7 +65,7 @@ export class Hud {
     const s = g.dlg || (g.bg?.line ? g.bg : null), showSub = s && (this.prefs.subs || !voiced) && !(g.cueS?.kind === 'cue');
     this.vis('subs', showSub);
     if (showSub) {
-      if (this.subFor !== s) { this.subFor = s; this.pages = pages(s.line.text, Math.round((this.W < 640 ? 90 : 130) / (this.prefs.text || 1))); }
+      if (this.subFor !== s) { this.subFor = s; const tight = this.H < 700 && (g.game || g.free || this.H < 480); this.pages = pages(s.line.text, Math.round((this.W < 640 ? (tight ? 60 : 90) : tight ? 80 : 130) / (this.prefs.text || 1))); }
       const narr = s.line.role === 'stranger' && !s.who;
       this.text('who', narr ? '' : s.name); this.text('line', this.pages[pageAt(this.pages, s.t / s.dur)]);
       this.cls('subs', 'narr', narr); this.cls('subs', 'fx', s.line.fx); this.cls('subs', 'over', s.over && !s.waiting); this.cls('subs', 'wait', s.waiting);
@@ -79,7 +79,7 @@ export class Hud {
       this.cls('cue', 'now', Math.abs(left) * 1000 < (c.kind === 'cut' ? T.cutGoodMs : T.cueGoodMs) * g.window * 0.8); this.cls('cue', 'wait', !c.live);
     }
     // choices
-    const a = g.ask; this.vis('choices', a);
+    const a = g.ask; this.vis('choices', a); this.cls('hud', 'asking', a);
     if (a) {
       if (this.askFor !== a) {
         this.askFor = a; this.text('askprompt', a.prompt); this.vis('asktimer', a.sec);
@@ -90,7 +90,7 @@ export class Hud {
     const pr = h.prompt || g.focus?.label; this.vis('prompt', pr && !g.talking);
     if (pr) { this.text('prompttext', pr); this.text('promptkey', dev === 'pad' ? 'A' : keyName(this.prefs.keys.act[1] || this.prefs.keys.act[0])); }
     this.vis('card', g.card_); if (g.card_) { this.text('cardtitle', g.card_.title); this.text('cardsub', g.card_.sub); $('card').className = g.card_.kind; }
-    this.vis('doc', g.doc_);
+    this.vis('doc', g.doc_); this.cls('hud', 'reading', g.doc_);
     if (g.doc_ && this.docFor !== g.doc_) {
       const d = this.docFor = g.doc_; this.text('doctitle', d.title); this.text('doctext', d.text); $('doc').dataset.kind = d.kind;
       const art = this.art(d.art, stage); this.vis('docart', art); if (art) this.paint($('docart'), art, 1);

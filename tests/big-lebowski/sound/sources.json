@@ -1,0 +1,2198 @@
+{
+"sfx/whoosh": [
+{
+"id": 449996,
+"user": "DJT4NN3R",
+"title": "whoosh_short_mid.wav",
+"src": "449/449996_3217484",
+"at": 0.05,
+"len": 0.7
+},
+{
+"id": 142348,
+"user": "BranRainey",
+"title": "Cartoony whooshes",
+"src": "142/142348_757844",
+"at": 1.64,
+"len": 0.7
+}
+],
+"sfx/scrub": [
+{
+"id": 754792,
+"user": "erikwitha_k",
+"title": "scrubbingwav",
+"src": "754/754792_16338529",
+"at": 0.4,
+"len": 0.45
+},
+{
+"id": 559696,
+"user": "juanpabloagredo",
+"title": "scrubbing the floor.wav",
+"src": "559/559696_12494256",
+"at": 0.98,
+"len": 0.45
+}
+],
+"sfx/step": [
+{
+"id": 366111,
+"user": "WakuWakuWakuWaku",
+"title": "Indoor Footsteps.wav",
+"src": "366/366111_6366356",
+"at": 0.73,
+"len": 0.35
+},
+{
+"id": 340983,
+"user": "SoundsAreGr8",
+"title": "Footstep on wood",
+"src": "340/340983_4978149",
+"at": 0.01,
+"len": 0.32
+},
+{
+"id": 615044,
+"user": "Junvi",
+"title": "walking-footstep.wav",
+"src": "615/615044_13608123",
+"at": 0.2,
+"len": 0.35
+},
+{
+"id": 502507,
+"user": "Rudmer_Rotteveel",
+"title": "Creaking Wood 4 Steps",
+"src": "502/502507_4921277",
+"at": 0.12,
+"len": 0.35
+}
+],
+"sfx/stepOut": [
+{
+"id": 422686,
+"user": "niamhd00145229",
+"title": "footsteps on stone pavement.wav",
+"src": "422/422686_8457618",
+"at": 0.26,
+"len": 0.35
+},
+{
+"id": 784301,
+"user": "SecureSubset",
+"title": "Footsteps on Stone - Variations",
+"src": "784/784301_16752880",
+"at": 0.04,
+"len": 0.16
+},
+{
+"id": 488080,
+"user": "BenDrain",
+"title": "Footsteps_Pavement_Single_03.wav",
+"src": "488/488080_4763661",
+"at": 0.0,
+"len": 0.35
+},
+{
+"id": 868548,
+"user": "SiriusS19YT",
+"title": "Footsteps on Old Concrete Slabs",
+"src": "868/868548_16708836",
+"at": 1.87,
+"len": 0.31
+}
+],
+"sfx/take": [
+{
+"id": 426631,
+"user": "mrh4hn",
+"title": "Picking up and Putting Down Object.wav",
+"src": "426/426631_8238671",
+"at": 6.16,
+"len": 0.37
+}
+],
+"sfx/bowlrelease": [
+{
+"id": 128969,
+"user": "driftworks",
+"title": "Bowling Ball.wav",
+"src": "128/128969_2354545",
+"at": 0.0,
+"len": 0.6
+},
+{
+"id": 792203,
+"user": "mrrockcandy",
+"title": "bowling ball strike",
+"src": "792/792203_17037949",
+"at": 0.1,
+"len": 0.6
+}
+],
+"sfx/pins": [
+{
+"id": 675331,
+"user": "craigsmith",
+"title": "S02-16 Bowling Ball.wav",
+"src": "675/675331_2524442",
+"at": 32.64,
+"len": 1.6,
+"mix": [
+{
+"id": 499788,
+"user": "Rvgerxini",
+"title": "Single bowling pin knock.mp3",
+"src": "499/499788_9453283",
+"at": 0,
+"len": 0.8,
+"g": 0.6
+}
+]
+},
+{
+"id": 675333,
+"user": "craigsmith",
+"title": "S02-17 Bowling.wav",
+"src": "675/675333_2524442",
+"at": 21.14,
+"len": 1.5,
+"mix": [
+{
+"id": 499788,
+"user": "Rvgerxini",
+"title": "Single bowling pin knock.mp3",
+"src": "499/499788_9453283",
+"at": 1.23,
+"len": 0.8,
+"g": 0.6
+}
+]
+},
+{
+"id": 675331,
+"user": "craigsmith",
+"title": "S02-16 Bowling Ball.wav",
+"src": "675/675331_2524442",
+"at": 47.5,
+"len": 1.4,
+"mix": [
+{
+"id": 151204,
+"user": "Bruce Burbank",
+"title": "bowling pins stereo.aif",
+"src": "151/151204_2115643",
+"at": 0.21,
+"len": 0.4,
+"g": 0.6
+},
+{
+"id": 151204,
+"user": "Bruce Burbank",
+"title": "bowling pins stereo.aif",
+"src": "151/151204_2115643",
+"at": 0.89,
+"len": 0.4,
+"g": 0.4,
+"dt": 0.18
+}
+]
+},
+{
+"id": 499788,
+"user": "Rvgerxini",
+"title": "Single bowling pin knock.mp3",
+"src": "499/499788_9453283",
+"at": 2.24,
+"len": 1.0,
+"mix": [
+{
+"id": 499788,
+"user": "Rvgerxini",
+"title": "Single bowling pin knock.mp3",
+"src": "499/499788_9453283",
+"at": 4.81,
+"len": 1.0,
+"g": 0.7,
+"dt": 0.12
+}
+]
+}
+],
+"sfx/strike": [
+{
+"id": 593593,
+"user": "Rehanjo",
+"title": "Bowling.wav",
+"src": "593/593593_12589944",
+"at": 0.11,
+"len": 2.2,
+"mix": [
+{
+"id": 514385,
+"user": "SieuAmThanh",
+"title": "Bowling Strike",
+"src": "514/514385_7554526",
+"at": 0.14,
+"len": 1.3,
+"g": 0.6
+}
+]
+},
+{
+"id": 593593,
+"user": "Rehanjo",
+"title": "Bowling.wav",
+"src": "593/593593_12589944",
+"at": 3.42,
+"len": 2.3,
+"mix": [
+{
+"id": 766871,
+"user": "ZusIsKing",
+"title": "SPRTInd-Int_BowlingStrike_Zus_OwSfx_Hard",
+"src": "766/766871_15681094",
+"at": 0.01,
+"len": 1.4,
+"g": 0.6
+}
+]
+},
+{
+"id": 514385,
+"user": "SieuAmThanh",
+"title": "Bowling Strike",
+"src": "514/514385_7554526",
+"at": 0.14,
+"len": 1.35,
+"mix": [
+{
+"id": 684422,
+"user": "felix.blume",
+"title": "Bowling room machine with pins falling, bowling ball and machine",
+"src": "684/684422_1661766",
+"at": 3.7,
+"len": 2.0,
+"g": 0.7
+}
+]
+}
+],
+"sfx/gutter": [
+{
+"id": 675331,
+"user": "craigsmith",
+"title": "S02-16 Bowling Ball.wav",
+"src": "675/675331_2524442",
+"at": 30.78,
+"len": 2.0,
+"mix": [
+{
+"id": 655618,
+"user": "Hankof",
+"title": "bowling balls getting racked.wav",
+"src": "655/655618_13805813",
+"at": 0.07,
+"len": 0.5,
+"g": 0.8
+},
+{
+"id": 128969,
+"user": "driftworks",
+"title": "Bowling Ball.wav",
+"src": "128/128969_2354545",
+"at": 0.06,
+"len": 0.4,
+"g": 0.5,
+"dt": 1.6
+}
+]
+}
+],
+"sfx/ballreturn": [
+{
+"id": 144062,
+"user": "aliciacore",
+"title": "bowling 1.aif",
+"src": "144/144062_2579002",
+"at": 0.6,
+"len": 2.4
+}
+],
+"sfx/sweep": [
+{
+"id": 675331,
+"user": "craigsmith",
+"title": "S02-16 Bowling Ball.wav",
+"src": "675/675331_2524442",
+"at": 4.0,
+"len": 2.8,
+"mix": [
+{
+"id": 441855,
+"user": "Yarmonics",
+"title": "B_3 bowling shut down noise.wav",
+"src": "441/441855_9109395",
+"at": 0,
+"len": 1.2,
+"g": 0.5,
+"dt": 1.4
+}
+]
+}
+],
+"sfx/buzzer": [
+{
+"id": 54047,
+"user": "guitarguy1985",
+"title": "buzzer.wav",
+"src": "54/54047_533680",
+"at": 0.0,
+"len": 0.9
+}
+],
+"sfx/knock": [
+{
+"id": 629987,
+"user": "Flem0527",
+"title": "Knocking on Wood Door (1)",
+"src": "629/629987_12715066",
+"at": 0.11,
+"len": 0.59
+},
+{
+"id": 383761,
+"user": "deleted_user_7146007",
+"title": "Knocking Knock on a Door",
+"src": "383/383761_7146007",
+"at": 4.38,
+"len": 0.63
+}
+],
+"sfx/door": [
+{
+"id": 125958,
+"user": "Ryding",
+"title": "Wooden door open-close",
+"src": "125/125958_981397",
+"at": 0.37,
+"len": 1.4
+},
+{
+"id": 15419,
+"user": "pagancow",
+"title": "dorm door opening.wav",
+"src": "15/15419_45698",
+"at": 0.44,
+"len": 1.35
+}
+],
+"sfx/slam": [
+{
+"id": 455540,
+"user": "TiesWijnen",
+"title": "Door slam",
+"src": "455/455540_1511977",
+"at": 1.09,
+"len": 1.3
+}
+],
+"sfx/doorbell": [
+{
+"id": 709948,
+"user": "Squidems",
+"title": "Doorbell",
+"src": "709/709948_3199363",
+"at": 0.9,
+"len": 2.4
+}
+],
+"sfx/phone": [
+{
+"id": 332073,
+"user": "meisterleise",
+"title": "Telephone Ring (old German W48)",
+"src": "332/332073_5832939",
+"at": 0.02,
+"len": 2.6
+}
+],
+"sfx/cellphone": [],
+"sfx/beeper": [
+{
+"id": 653956,
+"user": "makkuzu",
+"title": "Countdown Beeper",
+"src": "653/653956_3431081",
+"at": 0.01,
+"len": 0.82
+}
+],
+"sfx/beep": [
+{
+"id": 671234,
+"user": "Beetlemuse",
+"title": "Answering Machine BEEP 1",
+"src": "671/671234_10334845",
+"at": 0.15,
+"len": 0.54
+}
+],
+"sfx/hangup": [
+{
+"id": 559475,
+"user": "Nox_Sound",
+"title": "Foley_Phone_Old_PickUp_HangUp_Mono.wav",
+"src": "559/559475_9250976",
+"at": 4.41,
+"len": 0.25
+}
+],
+"sfx/dial": [
+{
+"id": 456398,
+"user": "SamuelGremaud",
+"title": "PHONE DIALING",
+"src": "456/456398_8031303",
+"at": 1.95,
+"len": 1.8
+}
+],
+"sfx/switch": [
+{
+"id": 788643,
+"user": "Philip_Berger",
+"title": "Light Switch on",
+"src": "788/788643_11135759",
+"at": 0.09,
+"len": 0.14
+}
+],
+"sfx/click": [
+{
+"id": 521592,
+"user": "boyscontentclub",
+"title": "clicking mechanical pencil.wav",
+"src": "521/521592_11468179",
+"at": 0.11,
+"len": 0.25
+},
+{
+"id": 764661,
+"user": "getwecked",
+"title": "mechanical keyboard click",
+"src": "764/764661_16538157",
+"at": 0.77,
+"len": 0.25
+}
+],
+"sfx/register": [
+{
+"id": 209578,
+"user": "Zott820",
+"title": "Cash Register Purchase",
+"src": "209/209578_2558531",
+"at": 0.08,
+"len": 1.43
+}
+],
+"sfx/typewriter": [
+{
+"id": 204465,
+"user": "NHumphrey",
+"title": "typewriter at work.wav",
+"src": "204/204465_3430035",
+"at": 0.47,
+"len": 1.6
+}
+],
+"sfx/camera": [
+{
+"id": 376205,
+"user": "jdaniel1999",
+"title": "Camera shutter.wav",
+"src": "376/376205_3123844",
+"at": 0.95,
+"len": 0.23
+}
+],
+"sfx/paper": [
+{
+"id": 353125,
+"user": "BenjaminNelan",
+"title": "Paper Rustle",
+"src": "353/353125_1196020",
+"at": 0.21,
+"len": 0.8
+},
+{
+"id": 181774,
+"user": "keweldog",
+"title": "rustling paper.wav",
+"src": "181/181774_3153523",
+"at": 0.89,
+"len": 0.8
+}
+],
+"sfx/pen": [
+{
+"id": 557344,
+"user": "launchsite",
+"title": "Hyacinthe_ball point pen signature writing hard surface_edited.wav",
+"src": "557/557344_7281605",
+"at": 4.0,
+"len": 0.79
+}
+],
+"sfx/zipper": [
+{
+"id": 536238,
+"user": "Rudmer_Rotteveel",
+"title": "Zipper Weak Pull 01",
+"src": "536/536238_4921277",
+"at": 0.0,
+"len": 0.8
+}
+],
+"sfx/cloth": [
+{
+"id": 19291,
+"user": "martian",
+"title": "foley cloth rustle.wav",
+"src": "19/19291_84709",
+"at": 0.49,
+"len": 0.7
+},
+{
+"id": 128233,
+"user": "trettfilms",
+"title": "Clothing rustles",
+"src": "128/128233_151842",
+"at": 4.9,
+"len": 0.7
+}
+],
+"sfx/glass": [
+{
+"id": 235498,
+"user": "ekfink",
+"title": "glass jar_set on table_2.wav",
+"src": "235/235498_4255182",
+"at": 0.13,
+"len": 0.5
+},
+{
+"id": 466791,
+"user": "HogantheLogan",
+"title": "Setting Down Glass On Table",
+"src": "466/466791_8451485",
+"at": 0.89,
+"len": 0.5
+}
+],
+"sfx/clink": [
+{
+"id": 629997,
+"user": "trexlasso",
+"title": "GLASS CLINK.wav",
+"src": "629/629997_13805381",
+"at": 0.1,
+"len": 0.54
+},
+{
+"id": 104815,
+"user": "TheWah",
+"title": "clinking glass.aiff",
+"src": "104/104815_1657980",
+"at": 0.21,
+"len": 0.77
+}
+],
+"sfx/ice": [
+{
+"id": 377995,
+"user": "13GPanska_Gorbusinova_Anna",
+"title": "Putting ice cubes into glassWAV",
+"src": "377/377995_7006550",
+"at": 1.19,
+"len": 0.57
+}
+],
+"sfx/pour": [
+{
+"id": 710550,
+"user": "ahamirikia",
+"title": "Pouring water into a glass",
+"src": "710/710550_15407943",
+"at": 0.62,
+"len": 1.6
+}
+],
+"sfx/gulp": [
+{
+"id": 531755,
+"user": "magnuswaker",
+"title": "Gulp - Hard Swallow",
+"src": "531/531755_11537497",
+"at": 0.13,
+"len": 0.42
+}
+],
+"sfx/sip": [
+{
+"id": 320139,
+"user": "OwlStorm",
+"title": "Drink Sip and Swallow",
+"src": "320/320139_140737",
+"at": 1.65,
+"len": 0.69
+}
+],
+"sfx/cork": [
+{
+"id": 575527,
+"user": "dr19",
+"title": "Cork pop",
+"src": "575/575527_5984825",
+"at": 0.89,
+"len": 0.5
+}
+],
+"sfx/can": [
+{
+"id": 386887,
+"user": "michorvath",
+"title": "Opening a can of soda",
+"src": "386/386887_3094998",
+"at": 0.21,
+"len": 0.9
+}
+],
+"sfx/thud": [
+{
+"id": 734629,
+"user": "Vrymaa",
+"title": "Body - Fall, heavy dangerous",
+"src": "734/734629_13973196",
+"at": 0.41,
+"len": 0.8
+},
+{
+"id": 504626,
+"user": "leonelmail",
+"title": "BODY FALL - V HVY - DIRT",
+"src": "504/504626_4437257",
+"at": 0.36,
+"len": 0.8
+},
+{
+"id": 417994,
+"user": "DylanTheFish",
+"title": "Body fall.wav",
+"src": "417/417994_7482766",
+"at": 0.25,
+"len": 0.8
+}
+],
+"sfx/punch": [
+{
+"id": 439747,
+"user": "joe_anderson22",
+"title": "Punch Hit 1.wav",
+"src": "439/439747_3507073",
+"at": 0.14,
+"len": 0.26
+},
+{
+"id": 266823,
+"user": "ms107",
+"title": "Punch impact sound.wav",
+"src": "266/266823_5035221",
+"at": 0.34,
+"len": 0.5
+},
+{
+"id": 369327,
+"user": "cryanrautha",
+"title": "CLARKS smacky-punch ol timey hits",
+"src": "369/369327_3622859",
+"at": 0.48,
+"len": 0.27
+}
+],
+"sfx/slap": [
+{
+"id": 539163,
+"user": "khenshom",
+"title": "Slap hit on the face or shoulder",
+"src": "539/539163_6652872",
+"at": 0.17,
+"len": 0.33
+},
+{
+"id": 704179,
+"user": "magicjoshua",
+"title": "Face slap sound effect",
+"src": "704/704179_6893335",
+"at": 0.11,
+"len": 0.15
+}
+],
+"sfx/bump": [
+{
+"id": 751707,
+"user": "el_boss",
+"title": "Tree Hit - Skier Tree Impact (Variation 1 of 3)",
+"src": "751/751707_9129912",
+"at": 0.04,
+"len": 0.53
+},
+{
+"id": 452204,
+"user": "kyles",
+"title": "door wood cabinet bumps creaks.flac",
+"src": "452/452204_612689",
+"at": 0.03,
+"len": 0.53
+}
+],
+"sfx/crash": [
+{
+"id": 237375,
+"user": "squareal",
+"title": "Car Crash",
+"src": "237/237375_1502374",
+"at": 0.0,
+"len": 2.4
+}
+],
+"sfx/smash": [
+{
+"id": 583065,
+"user": "Profispiesser",
+"title": "FX SaSc Glass Tiles Shatter Crash.wav",
+"src": "583/583065_6667441",
+"at": 0.31,
+"len": 1.8
+},
+{
+"id": 453499,
+"user": "kyles",
+"title": "neon tube smash explode shatter glass debris.flac",
+"src": "453/453499_612689",
+"at": 1.06,
+"len": 1.39
+}
+],
+"sfx/crunch": [
+{
+"id": 51044,
+"user": "RutgerMuller",
+"title": "Metallic Noise.wav",
+"src": "51/51044_179538",
+"at": 0.0,
+"len": 1.0
+},
+{
+"id": 562198,
+"user": "gristi",
+"title": "snd_metal_smash.wav",
+"src": "562/562198_12618935",
+"at": 0.0,
+"len": 1.0
+}
+],
+"sfx/clank": [
+{
+"id": 741355,
+"user": "Mish7913",
+"title": "Metal Clank (Light and Wobbling)",
+"src": "741/741355_16104671",
+"at": 0.31,
+"len": 0.8
+},
+{
+"id": 864409,
+"user": "TheGims",
+"title": "Metal clanking",
+"src": "864/864409_5564467",
+"at": 0.46,
+"len": 0.6
+}
+],
+"sfx/clang": [
+{
+"id": 614062,
+"user": "magnuswaker",
+"title": "Heavy Metal Impact",
+"src": "614/614062_11537497",
+"at": 0,
+"len": 1.3
+},
+{
+"id": 270588,
+"user": "michorvath",
+"title": "Anvil Hit 2",
+"src": "270/270588_3094998",
+"at": 0.41,
+"len": 1.0
+}
+],
+"sfx/boom": [
+{
+"id": 366088,
+"user": "bevibeldesign",
+"title": "Huge Explosion Part 2 - Impact",
+"src": "366/366088_4557960",
+"at": 0.0,
+"len": 3.0
+}
+],
+"sfx/splash": [
+{
+"id": 867460,
+"user": "qubodup",
+"title": "Waboba Moon Ball Water Splash 5",
+"src": "867/867460_71257",
+"at": 0.0,
+"len": 0.99
+},
+{
+"id": 646568,
+"user": "Ryanz-Official",
+"title": "WaterSplash",
+"src": "646/646568_12993943",
+"at": 0.25,
+"len": 1.0
+}
+],
+"sfx/splashbig": [
+{
+"id": 442773,
+"user": "qubodup",
+"title": "Big Water Splash",
+"src": "442/442773_71257",
+"at": 0.0,
+"len": 2.14
+}
+],
+"sfx/flush": [
+{
+"id": 460533,
+"user": "15F_Panska_Kosova_Barbora",
+"title": "03 - Flushing the toilet.wav",
+"src": "460/460533_9652012",
+"at": 0.0,
+"len": 3.39
+}
+],
+"sfx/bubbles": [
+{
+"id": 771242,
+"user": "olehenriksen",
+"title": "Bubbling Water Sound",
+"src": "771/771242_3316599",
+"at": 0.4,
+"len": 1.4
+}
+],
+"sfx/drip": [
+{
+"id": 166325,
+"user": "deleted_user_2104797",
+"title": "Water_drop_9.wav",
+"src": "166/166325_2104797",
+"at": 0.21,
+"len": 0.18
+}
+],
+"sfx/sizzle": [
+{
+"id": 239639,
+"user": "applauseav",
+"title": "BACON FRYING SIZZLE POP.wav",
+"src": "239/239639_2568199",
+"at": 0.62,
+"len": 1.6
+}
+],
+"sfx/match": [
+{
+"id": 423811,
+"user": "scalywhale",
+"title": "Match strike 03",
+"src": "423/423811_2549846",
+"at": 0.02,
+"len": 1.17
+}
+],
+"sfx/snip": [
+{
+"id": 629513,
+"user": "Abir19",
+"title": "scissors;snips.wav",
+"src": "629/629513_11298046",
+"at": 0.04,
+"len": 0.6
+},
+{
+"id": 390167,
+"user": "megashroom",
+"title": "Scissors Snipping in Air 170427_1459.wav",
+"src": "390/390167_1830834",
+"at": 0.12,
+"len": 0.55
+}
+],
+"sfx/horn": [
+{
+"id": 423990,
+"user": "AmishRob",
+"title": "Car horn beep beep two beeps honk honk",
+"src": "423/423990_4023430",
+"at": 0.11,
+"len": 0.46
+},
+{
+"id": 457425,
+"user": "boedie",
+"title": "boedie_alfa_romeo_MiTo_honking_car_horn.wav",
+"src": "457/457425_5613947",
+"at": 1.14,
+"len": 1.0
+}
+],
+"sfx/brake": [
+{
+"id": 76804,
+"user": "audible-edge",
+"title": "AE0090 Volvo 740 GLE handbrake turn 01.flac",
+"src": "76/76804_995351",
+"at": 7.47,
+"len": 1.5
+}
+],
+"sfx/engine": [
+{
+"id": 728811,
+"user": "TomaszBuga",
+"title": "CAR_ENGINE_REV_3",
+"src": "728/728811_2364780",
+"at": 1.88,
+"len": 2.0
+}
+],
+"sfx/ignition": [
+{
+"id": 405322,
+"user": "tbsounddesigns",
+"title": "Car Engine Start.wav",
+"src": "405/405322_5387364",
+"at": 0.08,
+"len": 3.0
+}
+],
+"sfx/sputter": [
+{
+"id": 481707,
+"user": "craigsmith",
+"title": "R04-13-Noisy Engine Sputtering.wav",
+"src": "481/481707_2524442",
+"at": 0.22,
+"len": 2.2
+}
+],
+"sfx/cardoor": [
+{
+"id": 778421,
+"user": "BlondPanda",
+"title": "Car_Door_Closing_Dull_04",
+"src": "778/778421_8927049",
+"at": 0.0,
+"len": 0.35
+},
+{
+"id": 488053,
+"user": "BenDrain",
+"title": "Car_Door_Close_01.wav",
+"src": "488/488053_4763661",
+"at": 0.0,
+"len": 0.35
+}
+],
+"sfx/siren": [
+{
+"id": 70938,
+"user": "guitarguy1985",
+"title": "police2.wav",
+"src": "70/70938_533680",
+"at": 0.29,
+"len": 2.5
+}
+],
+"sfx/passby": [
+{
+"id": 176215,
+"user": "sengjinn",
+"title": "TRANSPORTATION CAR PASS BY 01.wav",
+"src": "176/176215_2979997",
+"at": 6.34,
+"len": 3.5
+},
+{
+"id": 462862,
+"user": "Breviceps",
+"title": "Passing Car (Wet road)",
+"src": "462/462862_9159316",
+"at": 0.21,
+"len": 3.5
+}
+],
+"sfx/bark": [
+{
+"id": 528284,
+"user": "Garuda1982",
+"title": "small dog barking sound effect",
+"src": "528/528284_2061858",
+"at": 0.66,
+"len": 1.18
+},
+{
+"id": 163459,
+"user": "LittleBigSounds",
+"title": "LBS_FX DOG Small Alert Bark001.wav",
+"src": "163/163459_2965892",
+"at": 0.29,
+"len": 1.2
+}
+],
+"sfx/squeal": [
+{
+"id": 435748,
+"user": "RICHERlandTV",
+"title": "Guineapig",
+"src": "435/435748_3450800",
+"at": 0.09,
+"len": 0.9
+},
+{
+"id": 288941,
+"user": "toefur",
+"title": "rat-squeak.wav",
+"src": "288/288941_34567",
+"at": 0.05,
+"len": 0.9
+}
+],
+"sfx/gasp": [
+{
+"id": 401333,
+"user": "ckvoiceover",
+"title": "Man gasp of breath",
+"src": "401/401333_6652552",
+"at": 0.28,
+"len": 0.56
+},
+{
+"id": 677888,
+"user": "ranman22",
+"title": "Man Gasping",
+"src": "677/677888_2507671",
+"at": 0.07,
+"len": 0.5
+}
+],
+"sfx/cheer": [
+{
+"id": 32260,
+"user": "moxobna",
+"title": "smallcrowd.wav",
+"src": "32/32260_43834",
+"at": 0.12,
+"len": 2.6
+}
+],
+"sfx/groan": [
+{
+"id": 103072,
+"user": "iggy1345",
+"title": "groans.wav",
+"src": "103/103072_1045209",
+"at": 0.11,
+"len": 1.2
+}
+],
+"sfx/applause": [
+{
+"id": 752710,
+"user": "Nox_Sound",
+"title": "Voice_Crowd_Small_Expression_Applause_Stereo",
+"src": "752/752710_9250976",
+"at": 0.12,
+"len": 2.7
+}
+],
+"sfx/laugh": [
+{
+"id": 702394,
+"user": "jyveeanimate",
+"title": "Funny snickering man laughing",
+"src": "702/702394_15223308",
+"at": 0.2,
+"len": 1.8
+},
+{
+"id": 859265,
+"user": "SPAudiobooks",
+"title": "Man laughing various",
+"src": "859/859265_16019975",
+"at": 0.29,
+"len": 1.73
+}
+],
+"sfx/murmur": [
+{
+"id": 678671,
+"user": "mglennsound",
+"title": "AF Crowd Suprised Murmur 1.wav",
+"src": "678/678671_14787385",
+"at": 0.2,
+"len": 2.5
+}
+],
+"sfx/sting": [
+{
+"id": 222517,
+"user": "qubodup",
+"title": "Dramatic Hit",
+"src": "222/222517_71257",
+"at": 0,
+"len": 3.2,
+"mix": [
+{
+"id": 578362,
+"user": "nomiqbomi",
+"title": "Dissonant Sting 1",
+"src": "578/578362_10522382",
+"at": 0.12,
+"len": 2.0,
+"g": 0.6
+}
+]
+}
+],
+"sfx/reveal": [
+{
+"id": 578406,
+"user": "nomiqbomi",
+"title": "Vibraphone Sting",
+"src": "578/578406_10522382",
+"at": 0.0,
+"len": 2.18
+}
+],
+"sfx/dream": [
+{
+"id": 529064,
+"user": "DanJFilms",
+"title": "Harp Transition Music Cue",
+"src": "529/529064_11030713",
+"at": 4.79,
+"len": 3.0
+}
+],
+"sfx/sparkle": [
+{
+"id": 511485,
+"user": "MLaudio",
+"title": "cartoon_wink_magic_sparkle.wav",
+"src": "511/511485_6890478",
+"at": 0.0,
+"len": 0.67
+}
+],
+"sfx/boing": [
+{
+"id": 161122,
+"user": "reelworldstudio",
+"title": "Cartoon Boing.wav",
+"src": "161/161122_2750714",
+"at": 0.12,
+"len": 1.0
+}
+],
+"sfx/wahwah": [
+{
+"id": 175409,
+"user": "kirbydx",
+"title": "wah wah sad trombone.wav",
+"src": "175/175409_1326576",
+"at": 0.23,
+"len": 3.2
+}
+],
+"sfx/rimshot": [
+{
+"id": 713649,
+"user": "Vein_Adams",
+"title": "Musical, Percussion, Drums, Ba-Dum-Tss",
+"src": "713/713649_14535773",
+"at": 0.0,
+"len": 1.8
+}
+],
+"sfx/heartbeat": [
+{
+"id": 333483,
+"user": "Jeffreys2",
+"title": "Heartbeat.wav",
+"src": "333/333483_2278647",
+"at": 0.41,
+"len": 0.45
+}
+],
+"sfx/gong": [
+{
+"id": 194433,
+"user": "psuess",
+"title": "Gong2_96Khz24bit.wav",
+"src": "194/194433_829962",
+"at": 0.19,
+"len": 4.0
+}
+],
+"sfx/cock": [
+{
+"id": 182276,
+"user": "martian",
+"title": "KG gun cock 02.wav",
+"src": "182/182276_84709",
+"at": 0.07,
+"len": 0.56
+}
+],
+"sfx/bang": [
+{
+"id": 859154,
+"user": "qubodup",
+"title": "Loud Bang Crashing Metal Chunk Dropped in Metal Dumpster",
+"src": "859/859154_71257",
+"at": 0.0,
+"len": 1.4
+}
+],
+"sfx/fire": [
+{
+"id": 592572,
+"user": "magnuswaker",
+"title": "Flame Burst",
+"src": "592/592572_11537497",
+"at": 0.0,
+"len": 2.04
+}
+],
+"sfx/thunder": [
+{
+"id": 672776,
+"user": "DaniloSFX",
+"title": "Thunder Clap",
+"src": "672/672776_1357949",
+"at": 0.14,
+"len": 4.5
+}
+],
+"sfx/creak": [
+{
+"id": 632391,
+"user": "elisabethmufengi",
+"title": "Door Creaking",
+"src": "632/632391_13959832",
+"at": 2.42,
+"len": 1.4
+},
+{
+"id": 244425,
+"user": "Aiyumi",
+"title": "creaking-door-open01.flac",
+"src": "244/244425_2326086",
+"at": 0.4,
+"len": 0.67
+}
+],
+"sfx/rattle": [
+{
+"id": 235473,
+"user": "jcdecha",
+"title": "Locked_Door_Handle_Rattle_multiple.wav",
+"src": "235/235473_3843719",
+"at": 2.3,
+"len": 1.2
+}
+],
+"sfx/hammer": [
+{
+"id": 378684,
+"user": "13FPanská_Tolar_David",
+"title": "hammering nail",
+"src": "378/378684_7023873",
+"at": 1.63,
+"len": 1.2
+}
+],
+"sfx/keys": [
+{
+"id": 390324,
+"user": "Lightnessko",
+"title": "Keys jingling",
+"src": "390/390324_4551270",
+"at": 0.19,
+"len": 0.9
+}
+],
+"sfx/cash": [
+{
+"id": 18623,
+"user": "Walter_Odington",
+"title": "money count.aif",
+"src": "18/18623_48671",
+"at": 0.72,
+"len": 1.0
+}
+],
+"sfx/whack": [
+{
+"id": 162886,
+"user": "martinimeniscus",
+"title": "Bat Hit 9 FF095.aif",
+"src": "162/162886_2320755",
+"at": 0.0,
+"len": 0.6
+},
+{
+"id": 860786,
+"user": "bowlingballout",
+"title": "Softball/Baseball Hit",
+"src": "860/860786_485650",
+"at": 0.51,
+"len": 0.6
+}
+],
+"sfx/bonk": [
+{
+"id": 882289,
+"user": "Qvantor",
+"title": "Cartoon Bonk Head Hit",
+"src": "882/882289_19512113",
+"at": 0.0,
+"len": 0.43
+}
+],
+"sfx/splat": [
+{
+"id": 495118,
+"user": "nebulasnails",
+"title": "Wet Splat 1.mp3",
+"src": "495/495118_2723982",
+"at": 0.06,
+"len": 0.38
+}
+],
+"sfx/gurgle": [
+{
+"id": 324332,
+"user": "noahspidey2",
+"title": "water gurgle.wav",
+"src": "324/324332_3765008",
+"at": 2.47,
+"len": 1.6
+}
+],
+"sfx/cough": [
+{
+"id": 383783,
+"user": "deleted_user_7146007",
+"title": "Man Coughing Cough",
+"src": "383/383783_7146007",
+"at": 2.29,
+"len": 1.0
+}
+],
+"sfx/sneeze": [
+{
+"id": 167642,
+"user": "SoundCollectah",
+"title": "Sneeze 01.aiff",
+"src": "167/167642_1868848",
+"at": 0.0,
+"len": 0.73
+}
+],
+"sfx/whistle": [
+{
+"id": 256552,
+"user": "Skiggz",
+"title": "Attention Whistle.wav",
+"src": "256/256552_4775373",
+"at": 0.0,
+"len": 0.5
+}
+],
+"sfx/scream": [
+{
+"id": 556976,
+"user": "marc3122",
+"title": "Male Screams [1]",
+"src": "556/556976_12497831",
+"at": 0.61,
+"len": 1.6
+}
+],
+"sfx/boo": [
+{
+"id": 678538,
+"user": "mglennsound",
+"title": "AF Crowd Boo Hiss LOOP.wav",
+"src": "678/678538_14787385",
+"at": 3.19,
+"len": 2.4
+}
+],
+"sfx/ooh": [
+{
+"id": 763993,
+"user": "ShangusBurger",
+"title": "CRWDReac_Crowd Gasping In Surprise, Voiced 02_ShaneVincent_GSC24_BIN-AmbeoVR.wav",
+"src": "763/763993_11744683",
+"at": 0.91,
+"len": 2.0
+}
+],
+"sfx/tape": [
+{
+"id": 624634,
+"user": "OneKellyOrdered",
+"title": "Casio AS-51R Cassette Player Stop Button",
+"src": "624/624634_8687888",
+"at": 0.83,
+"len": 1.09
+}
+],
+"sfx/scratch": [
+{
+"id": 610676,
+"user": "LiftPizzas",
+"title": "Scratch 4x.wav",
+"src": "610/610676_8236910",
+"at": 0.12,
+"len": 1.0
+}
+],
+"sfx/chime": [
+{
+"id": 449947,
+"user": "steffcaffrey",
+"title": "Single Chime 2",
+"src": "449/449947_1844073",
+"at": 0.0,
+"len": 2.15
+}
+],
+"sfx/bell": [
+{
+"id": 221515,
+"user": "AlaskaRobotics",
+"title": "service bell ring",
+"src": "221/221515_1282865",
+"at": 0.25,
+"len": 1.4
+}
+],
+"sfx/skid": [
+{
+"id": 71737,
+"user": "audible-edge",
+"title": "Chrysler LHS tire squeal 02 (04-25-2009).wav",
+"src": "71/71737_995351",
+"at": 4.08,
+"len": 1.8
+}
+],
+"sfx/fireworks": [
+{
+"id": 455463,
+"user": "MilanKovanda",
+"title": "Whistling fireworks in foreground",
+"src": "455/455463_6886013",
+"at": 0.3,
+"len": 3.5
+}
+],
+"sfx/chopper": [
+{
+"id": 322179,
+"user": "ikbenraar",
+"title": "NH90_flyby.aif",
+"src": "322/322179_754558",
+"at": 2.05,
+"len": 4.5
+}
+],
+"sfx/lighter": [
+{
+"id": 398977,
+"user": "SamsterBirdies",
+"title": "lighter flick",
+"src": "398/398977_5487341",
+"at": 0.0,
+"len": 0.62
+}
+],
+"sfx/fizz": [
+{
+"id": 192495,
+"user": "murraysortz",
+"title": "Bubbles Gentle With Fizz.wav",
+"src": "192/192495_3289374",
+"at": 0.67,
+"len": 1.49
+}
+],
+"sfx/crinkle": [
+{
+"id": 142592,
+"user": "timgormly",
+"title": "Plastic Bag Crinkle.aif",
+"src": "142/142592_2578041",
+"at": 0.03,
+"len": 1.0
+}
+],
+"sfx/rip": [
+{
+"id": 342541,
+"user": "sgrowe",
+"title": "Fast Paper Rip",
+"src": "342/342541_6148875",
+"at": 0.07,
+"len": 0.51
+}
+],
+"sfx/gunshot": [
+{
+"id": 710084,
+"user": "felix.blume",
+"title": "Rifle gunshot, one shot",
+"src": "710/710084_1661766",
+"at": 0.82,
+"len": 0.62
+}
+],
+"sfx/burstfire": [
+{
+"id": 520935,
+"user": "ninebilly",
+"title": "ak 47 - burst.mp3",
+"src": "520/520935_773642",
+"at": 0.14,
+"len": 1.21
+}
+],
+"sfx/dun": [
+{
+"id": 427803,
+"user": "DeVern",
+"title": "Cinematic Hit With Horns.wav",
+"src": "427/427803_2866779",
+"at": 0.01,
+"len": 0.3,
+"mix": [
+{
+"id": 427803,
+"user": "DeVern",
+"title": "Cinematic Hit With Horns.wav",
+"src": "427/427803_2866779",
+"at": 0.01,
+"len": 0.3,
+"g": 1,
+"dt": 0.38
+},
+{
+"id": 427803,
+"user": "DeVern",
+"title": "Cinematic Hit With Horns.wav",
+"src": "427/427803_2866779",
+"at": 0.01,
+"len": 2.6,
+"g": 1,
+"dt": 0.76,
+"rate": 0.84
+}
+]
+}
+],
+"sfx/tada": [
+{
+"id": 397355,
+"user": "plasterbrain",
+"title": "Tada Fanfare A",
+"src": "397/397355_4284968",
+"at": 0.01,
+"len": 1.48
+}
+],
+"sfx/munch": [
+{
+"id": 593597,
+"user": "Rehanjo",
+"title": "Eating Chips.wav",
+"src": "593/593597_12589944",
+"at": 0.28,
+"len": 1.2
+}
+],
+"sfx/yawn": [
+{
+"id": 447460,
+"user": "florianreichelt",
+"title": "yawning sound by a man",
+"src": "447/447460_6253486",
+"at": 2.76,
+"len": 1.72
+}
+],
+"amb/room": [
+{
+"id": 329533,
+"user": "leonelmail",
+"title": "Room Tone In An Apartment Living Room 2",
+"src": "329/329533_4437257",
+"at": 0.0,
+"len": 17.31
+}
+],
+"amb/hall": [
+{
+"id": 540222,
+"user": "Sheyvan",
+"title": "Ambience: Large Empty Studio",
+"src": "540/540222_3248005",
+"at": 14.5,
+"len": 18.0
+}
+],
+"amb/alley": [
+{
+"id": 707859,
+"user": "L.i.Z.e.L.l.E_+",
+"title": "Bowling Alley Ambience",
+"src": "707/707859_14714586",
+"at": 2.0,
+"len": 30
+}
+],
+"amb/bar": [
+{
+"id": 661686,
+"user": "Dokuta_Gerovv",
+"title": "Ambience_Bar_No_Music.wav",
+"src": "661/661686_11310256",
+"at": 3.5,
+"len": 24.0
+}
+],
+"amb/diner": [
+{
+"id": 766594,
+"user": "Mick_",
+"title": "Diner Restaurant Ambience 2024-11-09",
+"src": "766/766594_8356325",
+"at": 4.5,
+"len": 24.0
+}
+],
+"amb/store": [
+{
+"id": 370969,
+"user": "waweee",
+"title": "supermarket ambience",
+"src": "370/370969_5835751",
+"at": 21.5,
+"len": 22.0
+}
+],
+"amb/city": [
+{
+"id": 442640,
+"user": "Liljendal",
+"title": "Light City Sounds at Night",
+"src": "442/442640_3461189",
+"at": 12.0,
+"len": 24.0
+}
+],
+"amb/suburb": [
+{
+"id": 635148,
+"user": "_MC5_",
+"title": "Suburban Forest Birds",
+"src": "635/635148_332618",
+"at": 8.5,
+"len": 24.0
+}
+],
+"amb/night": [
+{
+"id": 522298,
+"user": "Defelozedd94",
+"title": "Crickets At Night - Clean sound",
+"src": "522/522298_9084007",
+"at": 24.5,
+"len": 24.0
+}
+],
+"amb/wind": [
+{
+"id": 459981,
+"user": "florianreichelt",
+"title": "Strong Wind",
+"src": "459/459981_6253486",
+"at": 1.5,
+"len": 22.0
+}
+],
+"amb/desert": [
+{
+"id": 156414,
+"user": "felix.blume",
+"title": "Wind blowing into some cactus spine, on the top of the mountain, in the desert of Atacama (Chile).",
+"src": "156/156414_1661766",
+"at": 19.0,
+"len": 24.0
+}
+],
+"amb/sea": [
+{
+"id": 177701,
+"user": "kyles",
+"title": "Thailand ocean waves crashing on beach cu frothy delicious longer +bigger waves middle from boat passing.flac",
+"src": "177/177701_612689",
+"at": 5.0,
+"len": 26.0
+}
+],
+"amb/pool": [
+{
+"id": 528067,
+"user": "laughatlantic",
+"title": "Water lapping on lake Pukaki,South Island,New Zealand.mp3",
+"src": "528/528067_3713344",
+"at": 0.6,
+"len": 22.0
+}
+],
+"amb/fire": [
+{
+"id": 444920,
+"user": "NomadApe",
+"title": "Fire crackling in fireplace",
+"src": "444/444920_8439257",
+"at": 12.0,
+"len": 20.0
+}
+],
+"amb/car": [
+{
+"id": 237374,
+"user": "squareal",
+"title": "Car Driving Interior",
+"src": "237/237374_1502374",
+"at": 8.5,
+"len": 18.0
+}
+],
+"amb/freeway": [
+{
+"id": 344950,
+"user": "ivolipa",
+"title": "A1_highway_traffic_2.WAV",
+"src": "344/344950_3474310",
+"at": 24.0,
+"len": 22.0
+}
+],
+"amb/party": [
+{
+"id": 457605,
+"user": "Pfannkuchn",
+"title": "Party-People indoor 02 - lively, louder (german)",
+"src": "457/457605_627541",
+"at": 1.0,
+"len": 24.0
+}
+],
+"amb/drone": [
+{
+"id": 244196,
+"user": "martinbeltov",
+"title": "Dark ambient drone sound",
+"src": "244/244196_3213161",
+"at": 21.5,
+"len": 22.0
+}
+],
+"amb/void": [
+{
+"id": 256445,
+"user": "A.Deathy",
+"title": "ambience_02_darkgrey.flac",
+"src": "256/256445_227630",
+"at": 20.5,
+"len": 22.0
+}
+],
+"amb/office": [
+{
+"id": 541117,
+"user": "Chelly01",
+"title": "Office ambience.wav",
+"src": "541/541117_10965611",
+"at": 1.5,
+"len": 20.0
+}
+],
+"amb/theater": [
+{
+"id": 278863,
+"user": "Sandermotions",
+"title": "Rumor.WAV",
+"src": "278/278863_1402315",
+"at": 26.0,
+"len": 22.0
+}
+],
+"amb/gallery": [
+{
+"id": 563379,
+"user": "visionear",
+"title": "Museum Gallery ambience soft walla calm steps edlarez.wav",
+"src": "563/563379_10869493",
+"at": 9.0,
+"len": 22.0
+}
+],
+"amb/bath": [
+{
+"id": 351412,
+"user": "thaighaudio",
+"title": "Splashing water in bathtub",
+"src": "351/351412_2205380",
+"at": 24.0,
+"len": 18.0
+}
+],
+"amb/street": [
+{
+"id": 362949,
+"user": "AlexanderChe",
+"title": "ambience, street, traffic, city, Moscow",
+"src": "362/362949_6598647",
+"at": 4.5,
+"len": 24.0
+}
+],
+"amb/crowd": [
+{
+"id": 566891,
+"user": "KikeVilaplana",
+"title": "Medium Crowd Ambience Outdoor Talking Background Spanish STR_Zoom_H4nPro",
+"src": "566/566891_8938826",
+"at": 1.0,
+"len": 22.0
+}
+],
+"amb/club": [
+{
+"id": 675179,
+"user": "craigsmith",
+"title": "S13-09 Busy restaurant walla; very noisy crowd; much laughing; could be bar.wav",
+"src": "675/675179_2524442",
+"at": 1.5,
+"len": 22.0
+}
+],
+"amb/underwater": [
+{
+"id": 504641,
+"user": "Fission9",
+"title": "Underwater Ambience",
+"src": "504/504641_9395330",
+"at": 4.5,
+"len": 18.0
+}
+],
+"loop/engine": [
+{
+"id": 522225,
+"user": "Nox_Sound",
+"title": "Vehicle_Car_Peugeot_308_Idle_Exterior_Loop_Mono_02.wav",
+"src": "522/522225_9250976",
+"at": 17.5,
+"len": 4.8
+}
+],
+"loop/roll": [
+{
+"id": 128969,
+"user": "driftworks",
+"title": "Bowling Ball.wav",
+"src": "128/128969_2354545",
+"at": 0.8,
+"len": 3.4
+}
+],
+"loop/pour": [
+{
+"id": 207781,
+"user": "Dvideoguy",
+"title": "Pouring Liquid.wav",
+"src": "207/207781_2046066",
+"at": 0.0,
+"len": 2.83
+}
+],
+"loop/wind": [
+{
+"id": 591664,
+"user": "Nox_Sound",
+"title": "Ambiance_Wind_Strong_Warehouse_Loop.wav",
+"src": "591/591664_9250976",
+"at": 12.5,
+"len": 9.6
+}
+],
+"loop/scrub": [
+{
+"id": 442306,
+"user": "TOMRORYPARSONS",
+"title": "Scrubbing.wav",
+"src": "442/442306_4793892",
+"at": 6.5,
+"len": 3.0
+}
+],
+"loop/motor": [
+{
+"id": 454376,
+"user": "kyles",
+"title": "window shade open close with servo motor in room echo2 close.flac",
+"src": "454/454376_612689",
+"at": 4.5,
+"len": 3.6
+}
+],
+"loop/breath": [
+{
+"id": 844287,
+"user": "randbsoundbites",
+"title": "Heavy breathing",
+"src": "844/844287_16968183",
+"at": 3.5,
+"len": 4.8
+}
+],
+"loop/projector": [
+{
+"id": 118196,
+"user": "MegaPenguin13",
+"title": "8mm Projector Running (Bell and Howell Model 253B).aif",
+"src": "118/118196_2043421",
+"at": 18.5,
+"len": 4.8
+}
+],
+"loop/siren": [
+{
+"id": 746302,
+"user": "TitanKaempfer",
+"title": "Police Siren",
+"src": "746/746302_9713112",
+"at": 1.0,
+"len": 7.2
+}
+],
+"loop/crowd": [
+{
+"id": 678544,
+"user": "mglennsound",
+"title": "AF Crowd Cheer LOOP .wav",
+"src": "678/678544_14787385",
+"at": 6.0,
+"len": 9.6
+}
+],
+"loop/static": [
+{
+"id": 154674,
+"user": "crcavol",
+"title": "TV_Light_Static.aif",
+"src": "154/154674_2592500",
+"at": 0.0,
+"len": 4.8
+}
+],
+"loop/hum": [
+{
+"id": 733737,
+"user": "chungus43A",
+"title": "60Hz electrical mains hum",
+"src": "733/733737_12024110",
+"at": 0.65,
+"len": 4.8
+}
+],
+"loop/fire": [
+{
+"id": 364992,
+"user": "forfie",
+"title": "Bonfire",
+"src": "364/364992_4351264",
+"at": 23.0,
+"len": 9.6
+}
+],
+"loop/waves": [
+{
+"id": 768358,
+"user": "khenshom",
+"title": "Ocean waves crashing in winter time in a small Portugal village",
+"src": "768/768358_6652872",
+"at": 2.5,
+"len": 12.0
+}
+],
+"loop/rain": [
+{
+"id": 238431,
+"user": "PhilllChabbb",
+"title": "SuburbRain_OutdoorLoop.wav",
+"src": "238/238431_4205952",
+"at": 29.0,
+"len": 9.6
+}
+],
+"loop/whale": [
+{
+"id": 82325,
+"user": "KEVOY",
+"title": "Diving with whales.wav",
+"src": "82/82325_1299633",
+"at": 14.0,
+"len": 12.0
+}
+],
+"loop/compressor": [
+{
+"id": 328752,
+"user": "aerror",
+"title": "air compressor.wav",
+"src": "328/328752_2472895",
+"at": 0.59,
+"len": 4.8
+}
+],
+"loop/chopper": [
+{
+"id": 479511,
+"user": "craigsmith",
+"title": "R03-02-Helicopter Flying in Place.wav",
+"src": "479/479511_2524442",
+"at": 17.5,
+"len": 7.2
+}
+],
+"loop/traffic": [
+{
+"id": 700948,
+"user": "Froey_",
+"title": "Background traffic noise",
+"src": "700/700948_8331855",
+"at": 9.0,
+"len": 12.0
+}
+],
+"loop/fan": [
+{
+"id": 170870,
+"user": "unfa",
+"title": "Electric Fan 01",
+"src": "170/170870_1038806",
+"at": 24.5,
+"len": 4.8
+}
+],
+"loop/bubbles": [
+{
+"id": 208816,
+"user": "felix.blume",
+"title": "Aquatic sound of some bubble in a swimming pool (underwater recording)",
+"src": "208/208816_1661766",
+"at": 3.5,
+"len": 6.0
+}
+],
+"loop/murmur": [
+{
+"id": 452484,
+"user": "kyles",
+"title": "crowd int medium students murmur walla large theatre active cinema politica Concordia short Montreal, Canada.flac",
+"src": "452/452484_612689",
+"at": 5.5,
+"len": 12.0
+}
+],
+"loop/bike": [
+{
+"id": 632219,
+"user": "golovlev.sound",
+"title": "motorcycle, bmw, idle, underground, garage.wav",
+"src": "632/632219_3784464",
+"at": 13.0,
+"len": 4.8
+}
+],
+"sfx/pin": [
+{
+"id": 151204,
+"user": "Bruce Burbank",
+"title": "bowling pins stereo.aif",
+"src": "151/151204_2115643",
+"at": 0.21,
+"len": 0.4
+},
+{
+"id": 151204,
+"user": "Bruce Burbank",
+"title": "bowling pins stereo.aif",
+"src": "151/151204_2115643",
+"at": 1.51,
+"len": 0.4
+},
+{
+"id": 499788,
+"user": "Rvgerxini",
+"title": "Single bowling pin knock.mp3",
+"src": "499/499788_9453283",
+"at": 0,
+"len": 0.8
+},
+{
+"id": 499788,
+"user": "Rvgerxini",
+"title": "Single bowling pin knock.mp3",
+"src": "499/499788_9453283",
+"at": 3.58,
+"len": 0.8
+}
+]
+}

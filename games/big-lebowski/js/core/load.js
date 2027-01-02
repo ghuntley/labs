@@ -21,6 +21,8 @@ export function loadChapter(i) {
   if (!cache.has(i)) cache.set(i, import(`../acts/${meta.by}/${meta.id}.js`).then(m => prepare(meta, m)).catch(e => { cache.delete(i); throw e; }));
   return cache.get(i);
 }
+// For tests: plays `mod` in place of chapter i.
+export function override(i, mod) { cache.set(i, Promise.resolve(prepare(CHAPTERS[i], mod))); }
 export const loadLayout = async set => (await import(`../sets/${set}.js`)).default;
 
 // Bodies and props a scene may call for.
