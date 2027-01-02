@@ -1,11 +1,9 @@
-"""Shrek: ogre and human."""
+"""Shrek in every costume."""
 import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from costume import *
-from hair import *
-from styles import roll
-import hairdos as hd
+from props import *
 
+ADAPTED = True
 GREEN = '#8a9a2c'
 
 
@@ -37,7 +35,7 @@ def ogre_head():
     return c
 
 
-def ogre_face(sk, origin, res=1.0, scale=1.0):
+def ogre_face(sk, origin, res=1.0, scale=1.0, makeup=None):
     c = ogre_head()
     ch = std_chart(c, -0.262, 0.168, 0.18, zc=0.0, neck=-0.33, tilt=22)
     eye = dict(c=(0.067, -0.004, 0.146), r=0.028, yaw=5, up=18, lo=17, w_in=60, w_out=62, tilt=3, thick=0.25, lid_up=44, lid_lo=30, crease=0.8, up_pk=0.45, lo_pk=0.55)
@@ -47,6 +45,7 @@ def ogre_face(sk, origin, res=1.0, scale=1.0):
     r = FaceRig(h, cheek=(0.100, -0.082, 0.200), brow=(0.066, 0.050, 0.182), nose=(0, -0.058, 0.275), browA=1.0, smile=1.0)
     fp = FaceParts(h, r, sk, origin, dict(col=GREEN, col2='#80a02c', col2A=0.5, lip='#85703a', lipA=0.5, blush='#a07a28', blushA=0.5, shadow='#4a4616', socketA=0.32,
                                          lid='#76682a', lidA=0.45, brow='#3e3018', browA=0.6, teeth='#d8cba0', rough=0.52, mottle=0.07, liner='#3a2c14', linerA=0.6), scale)
+    fp.S.update(makeup or {})
 
     def paint(t, Q, L):
         t.mix('#6c7a26', sstep(-0.05, -0.18, L[:, 2]) * 0.4)
@@ -120,7 +119,7 @@ def tunic_mat(extra=()):
         stains('#9a8868', 0.30, 5, 0.22, 5), stains('#7a6848', 0.30, 14, 0.10, 8),
         grime(0.55, 0.85, '#7a6648', 0.45),
         seams([lambda t: np.where((t.z > 0.1) & (t.y < 1.45) & (t.y > 0.95), t.x - 0.01, 1.0)], 0.004, 0.002, 0.18, stitch='#a89878'),
-        fray, *extra])
+        fray])
 
 
 def vest_mat():
@@ -131,26 +130,12 @@ NECK = (1.53, 1.68, 1.71, 0.6)
 belt_y = lambda a: 0.915 - 0.075 * np.maximum(np.cos(a), 0) ** 1.5
 
 
-def tear(P):
-    q = np.hypot((P[:, 0] - 0.03) / 0.19, (P[:, 1] - 1.17) / 0.16); a = np.arctan2(P[:, 1] - 1.17, P[:, 0] - 0.03)
-    r = 1 + 0.25 * np.abs(np.sin(a * 4.5)) + 0.15 * np.sin(a * 11 + 1)
-    return np.where(P[:, 2] > 0.1, (q - r) * 0.16, 1.0)
-
-
-def ogre_outfit(b, lk, torn=False):
+def ogre_outfit(b, lk):
     T = Tailor(b, cz=0.0)
     neck = T.neckline(*NECK)
     tm = tunic_mat()
-    tun = garment(b, lambda a: belt_y(a) - 0.02, neck, n=44, rows=(12, 6, 6), tailor=T, gap=lambda t, a: 0.014 - 0.004 * sstep(0.85, 1, t), hang=0.5, thick=0 if torn else 0.008,
+    tun = garment(b, lambda a: belt_y(a) - 0.02, neck, n=44, rows=(12, 6, 6), tailor=T, gap=lambda t, a: 0.014 - 0.004 * sstep(0.85, 1, t), hang=0.5, thick=0.008,
                   sleeves=dict(to=0.95, ease=lambda t: 0.006 + 0.022 * t ** 1.5, rows=14, fold=0.005))
-    if torn:
-                # refine around the tear for a ragged edge
-        near = tear(tun.centers()) < 0.06; fine = subdivide(tun.sub(near), 1); rest = tun.sub(~near)
-        fine = clip(fine, tear(fine.v)); fine.a['edge'] = np.minimum(fine.a['edge'], np.maximum(tear(fine.v), 0))
-        tun = merge([rest, fine]); tun = add_rim(tun, 0.006)
-        wound = garment(b, 0.95, 1.42, n=32, rows=(8, 2, 2), tailor=T, gap=0.0, armhole=False, thick=0, hang=0, relax=0)
-        wound = clip(wound, 0.08 - tear(wound.v)); wound.fill('p1', 0.1)
-        lk.add(wound, body_skin().but(paint=[vary(0.06, 8), lambda t: t.mix('#4a4a18', falloff(t.P, b.front(0.0, 1.07), A(0.02, 0.025, 0.05)))]), name='belly')
     lk.add(tun, tm, name='tunic')
     # skirt of the tunic
     n = 48; a = np.linspace(-np.pi, np.pi, n, endpoint=False); rows = 8; G = np.zeros((rows, n, 3)); prev = 0
@@ -165,7 +150,6 @@ def ogre_outfit(b, lk, torn=False):
     vest = garment(b, lambda a: 1.27 - 0.03 * sstep(0, -1, np.cos(a)) + 0.015 * np.cos(a * 2), lambda a: neck(a) - 0.03, n=44, rows=(5, 6, 5), tailor=T, gap=0.032, hang=0.6, thick=0.014,
                    opening=lambda t: 0.10 + 0.16 * sstep(0.40, 0.0, t) + 0.30 * sstep(0.45, 1.0, t), armhole=3)
     vest.a['duv'] = np.stack([np.arctan2(vest.v[:, 0], vest.v[:, 2]) * 0.36, vest.v[:, 1] + vest.v[:, 2] * 0.3], 1) + 0.03 * fbm(vest.v, 5, 2)[:, None]
-    if torn: vest = clip(vest, tear(vest.v) + 0.02)
     lk.add(vest, vest_mat(), name='vest')
     lace = M('leather', '#2e2016', 0.6, dens=0.5)
     c0 = b.front(0, 1.40) + A(0, 0, 0.055)
@@ -188,6 +172,154 @@ def ogre_outfit(b, lk, torn=False):
     lk.add(bt, leather('#3e2c20', 0.6, extra=[lambda t: t.mix('#1c140e', t['sole']), folds(0.003, 90, (0, 1, 0.5), 3, 1, 0.1), grime(0.0, 0.12, '#6a5a44', 0.4)]), sym=True, name='boot')
 
 
+def reuse(c, lk, name):
+    """Wear another look's pack unchanged."""
+    parts = c.packs.get(name)
+    if parts is None:
+        other = c.look(name); TABLE[name](Outfit(c, other)); c.emit(other, **getattr(other, 'ex', {}))
+        parts = c.packs[name]
+    lk.meta['parts'] += parts[0]; lk.__dict__.setdefault('borrowed', []).extend(parts[1])
+
+
+def remember(c, name, o):
+    c.packs[name] = ([p for p in o.lk.meta['parts'] if p not in c.meta['parts']] or [f'shrek_{name}/body'], o.lk.meshes())
+
+
+def tunic(o):
+    ogre_outfit(o.b, o.lk); remember(o.c, 'tunic', o)
+
+
+def muddy(o):
+    """After the mud slide; the mud itself is the shader layer the costume carries."""
+    reuse(o.c, o.lk, 'tunic')
+
+
+def chained(o):
+    reuse(o.c, o.lk, 'tunic'); b, sk = o.b, o.sk; ir = iron()
+    fa, ha, sh, ft = b['forearm'], b['hand'], b['shin'], b['foot']
+    for s, sf in ((1, '_l'), (-1, '_r')):
+        X = A(s, 1, 1); put = lambda m: m if s > 0 else m.mirrored()
+        w = lerp(fa, ha, 0.84); cuff, hook = shackle(w, (1, 0, 0), 0.118, (0, 0.5, 0.85))
+        o.add(put(cuff), ir, 'forearm' + sf, name='shackle')
+        g = norm((0.92, -0.3, 0.1)); P = curve([hook, hook + g * 0.18 + A(0, 0, 0.02), hook + g * 0.36], 8)
+        o.add(hang_chain(sk, P * X, 'forearm' + sf, 'ch' + sf + '_'), ir, name='chain')
+        f = lerp(sh, ft, 0.62); cuff, hook = shackle(f, (0, 1, 0), 0.122, (1, 0, 0.5))
+        o.add(put(cuff), ir, 'shin' + sf, name='shackle')
+        P = curve([hook, hook + A(0.06, -0.10, 0.04), A(hook[0] + 0.12, 0.04, hook[2] + 0.12), A(hook[0] + 0.18, 0.03, hook[2] + 0.26)], 10)
+        ch = put(chain(P, 0.06)); dangle(sk, ch, P[[0, 4, 9]] * X, 'shin' + sf, 'stiff', 'fc' + sf + '_', col=0); o.add(ch, ir, name='chain')
+    # a chain slung round the chest
+    a = np.linspace(-np.pi, np.pi, 48, endpoint=False)
+    v = 1.58 - 0.14 * np.maximum(np.cos(a), 0) ** 1.5 - 0.06 * np.maximum(-np.cos(a), 0)
+    P = o.T.at(a, v, 0.075); ch = chain(P, 0.065, True); b.bind(ch, 0); sk.mixw(ch, 'upperchest', np.full(len(ch.v), 0.6)); ch.meta['norebind'] = True
+    o.add(ch, ir, name='chain')
+    return dict(size=512)
+
+
+def feet(o):
+    o.both(bare_foot(o.b, 0.25, 0.21), skin_mat(), name='foot')
+
+
+def bare_legs(o, frm=0.0):
+    m = legs(o.c, frm=frm, to=0.99, gap=0.0, n=16, rows=12); m.fill('p1', 0.1); o.both(m, body_skin(), name='legs')
+
+
+def nightshirt(o):
+    c, b, T = o.c, o.b, o.T
+    neck = neck_shape(c, 1.27, 1.68, 1.71, wf=0.75, wb=1.2, vfront=1.0)
+    # chest showing in the V
+    sk_ = neck_skin(b, c.fp, lambda a: np.minimum(neck(a), T.neckline(*NECK)(a)) - 0.08, T.neckline(1.62, 1.76, 1.76), c.nw, 10, 40, T, 0.03)
+    o.add(sk_, body_skin(), name='skin')
+    uv = body_uv(c); st = lambda co: stripes('#b4a48c', 0.09, 0.45, 0, 0.8, co and (lambda t: co(t)[0]))
+    tr = lambda key: braid_trim('#8a6a50', '#5a4030', 0.03, key=key, metal=0, pat='zig')
+    mat = garb(c, '#d8ccb4', amt=1.8, rough=0.9, extra=[st(uv), stains('#a89878', 0.2, 5, 0.2, 4), tr('edge')])
+    o.top(mat, 0.1, neck=neck, gap=0.012, hang=0.6, thick=0.007, sleeves=o.sleeve(0.80, lambda t: 0.012 + 0.03 * t ** 1.5, fold=0.005, rows=12))
+    # worn in bed, so the hem simply follows the legs
+    G = skirt_grid(c, o.Y(0.2), 0.36, 0.06, 64, 12, 0.016, 11, 0.02)
+    def follow(m):
+        b.bind(m, 2); skirt_blend(b, m, 0.92, 0.45, 0.75); m.meta['nohelp'] = True; return m
+    skirt(c, o.lk, G, drape_mat('#d8ccb4', amt=1.6, rough=0.9, extra=[st(None), stains('#a89878', 0.2, 5, 0.2, 4), tr('hem')]), rig=follow, inner=0.5)
+    # laces across the V
+    L = []
+    for y, w in ((1.31, 0.05), (1.36, 0.10)):
+        p0, p1 = b.front(-w, y, 0.028), b.front(w, y + 0.03, 0.028); mid = b.front(0, y + 0.01, 0.03)
+        L += [sweep(curve([p0, mid, p1], 7), 0.006, 5, capn=1), sweep(curve([p0 * A(-1, 1, 1), mid, p1 * A(-1, 1, 1)], 7), 0.006, 5, capn=1)]
+    o.add(merge(L), M('leather', '#6a4a30', 0.6), 'upperchest', name='laces')
+    bare_legs(o, 0.15); feet(o)
+
+
+def graduate(o):
+    c, b, T, sk = o.c, o.b, o.T, o.sk
+    def flesh(t):
+        t.mix('#6c7a26', sstep(0.0, -0.3, t.z) * 0.35); t.mix('#a09a34', falloff(t.P, A(0, 1.05, 0.45), A(0.4, 0.35, 0.3)) * 0.35)
+        nav = b.front(0, 0.98); d = np.linalg.norm((t.P - nav) / A(0.022, 0.028, 0.08), axis=1); t.mix('#4a4a18', sstep(1.2, 0.4, d)); t.h = t.h - sstep(1.5, 0.3, d) * 0.006
+        for s in (1, -1):
+            q = b.front(s * 0.2, 1.33); d = np.linalg.norm((t.P - q) / A(0.025, 0.02, 0.08), axis=1); t.mix('#6e6a28', sstep(1.2, 0.6, d) * 0.7); t.h = t.h + sstep(1.0, 0.2, d) * 0.003
+        # crease under the chest
+        cr = np.exp(-((t.y - (1.25 + 0.25 * (np.abs(t.x) - 0.18) ** 2 * 4)) / 0.012) ** 2) * sstep(0.34, 0.2, np.abs(t.x)) * (t.z > 0.1)
+        t.mul(1 - 0.12 * cr); t.h = t.h - cr * 0.003
+    skin = M('skin', GREEN, 0.52, [vary(0.06, 8, '#80a02c', 0.4), flesh], p1=0.1)
+    hi = T.neckline(1.62, 1.76, 1.76)
+    body = garment(b, 0.86, hi, n=48, rows=(14, 8, 8), tailor=T, gap=lambda t, a: 0.004 - 0.03 * sstep(0.85, 1, t), hang=0, thick=0, sleeves=dict(to=1.0, ease=0.0, rows=14))
+    tmp = Mesh(body.v, np.zeros((0, 3))); sk.blend(tmp, c.nw(body.v, c.fp.L(body.v))); f = (sstep(0.75, 1.0, body.a['along']) * (body.a['part'] == 0))[:, None]
+    body.w = (sk.fit(body.w) * (1 - f) + sk.fit(tmp.w) * f).astype(np.float32)
+    o.add(body, skin, name='skin')
+    # boxers
+    co = lambda t: cyl(t, 0, 0, 0.4)
+    box_ = fabric('#e8e4dc', 'cloth', 0.85, extra=[hearts('#c03040', 0.09, co), folds(0.004, 50, (0.3, 1, 0.2), 3, 3, 0.08)])
+    seat = fitted(b, lambda P: np.minimum(0.93 - 0.04 * sstep(0.1, 0.4, P[:, 2]) - P[:, 1], P[:, 1] - 0.62), 0.012, thick=0, rim=False, smooth=2)
+    o.add(seat, box_, name='seat')
+    o.both(legs(c, to=0.36, gap=0.014, ease=lambda t: 0.01 + 0.02 * t, thick=0.006, rows=8, n=20), box_, name='shorts')
+    a = np.linspace(-np.pi, np.pi, 48, endpoint=False); wb = band(T.at(a, 0.925 - 0.04 * np.maximum(np.cos(a), 0), 0.014), 0.05, 0.012); b.bind(wb, 4)
+    o.add(wb, fabric('#4060a0', 'knit'), name='waistband')
+    bare_legs(o, 0.25); feet(o)
+    # medal on a striped ribbon
+    nk = T.neckline(1.36, 1.66, 1.70, 0.8); P = T.at(a, nk(a), 0.012)
+    for _ in range(8): P = P * 0.5 + (np.roll(P, 1, 0) + np.roll(P, -1, 0)) * 0.25; P = b.torso.project(P, 0.012, 6, 0.005)
+    N = b.torso.n(P, 0.02)
+    for _ in range(6): N = norm(N + np.roll(N, 1, 0) + np.roll(N, -1, 0))
+    rib = band(P, 0.045, 0.008, out=N); b.bind(rib, 4)
+    o.add(rib, fabric('#b02a2a', 'silk', extra=[where(lambda t: sstep(0.05, 0.03, np.abs(t['g'][:, 0] - 0.42)), '#e8e4dc'), where(lambda t: sstep(0.40, 0.38, t['g'][:, 0]), '#2c4aa0')]), name='ribbon')
+    i = np.argmin(np.abs(a)); r = 0.075; q = b.front(0, P[i][1] - r * 1.2, 0.02); n = norm(b.torso.n(q[None], 0.02)[0] * A(0, 1, 1) + A(0, 0.1, 0))
+    o.on(one('medal', q, r, frame(n)), rib, metal(GOLD, 0.3), name='medal')
+    S = Scalp(c.fp.h.clay, (0, 0.0, -0.02), 0.18)
+    mortarboard(c, o.lk, S, hairline(34, 32, 30, 24), 0.16)
+
+
+def royal(o):
+    c, b, T = o.c, o.b, o.T
+    fp = ogre_face(c.sk, HO, scale=HK, makeup=dict(lip='#9a4040', lipA=0.6, lid='#7a5a8a', lidA=0.6, blush='#b86a58', blushA=0.4))
+    o.lk.meta['parts'] = c.reface('court', fp)
+    o.lk.__dict__.setdefault('borrowed', []).extend(c.faces['court'].meshes())
+    m, bows, hm = court_wig(c.fp, 0.17, -0.05, -0.24, 0.09, 0.44, open_=0.90, rows=11, bows=8, wide=1.12, deep=1.2)
+    o.head(m, hm, name='wig'); o.head(bows, fabric('#c8503a', 'silk'), name='bows')
+    ruff(c, o.lk, 1.585, 0.10, (0.22, 0.24), (0.58, 0.52), 0.085, 60, tilt=0.06, lift=0.05)
+
+    pur, pur2, lil, gilt = '#4e3a5c', '#7a6684', '#5e4870', '#a88a58'
+    uv = body_uv(c); ang = [-1.15, -0.5, 0.5, 1.15, 2.4, -2.4]
+    gold = fabric(gilt, 'brocade', 0.45, extra=[quilt(0.025, 0.6)], mask=0.5)
+    tr = lambda key='edge', w=0.04: braid_trim(gilt, '#7a5a24', w, key=key, metal=0.6)
+    ua = b['upperarm']
+    neck = T.neckline(1.56, 1.66, 1.70)
+    top_ = o.top(garb(c, pur, 'brocade', '#5a4668', 0.6, pat=(pur2, 0.14, 0.6, 0.2), extra=[bands(gilt, ang, 0.028), sleeves_only(chain_(where(lambda t: 1 + 0 * t.x, lil, 0.8), slashes(gilt, 8, ua, 0.12)))]),
+                 0.22, neck=neck, gap=0.014, hang=0.5, sleeves=o.sleeve(0.90, lambda t: 0.01 + 0.07 * np.sin(np.pi * np.clip(t / 0.6, 0, 1)) ** 0.8 + 0.02 * sstep(0.7, 1, t), rows=16, fold=0.003))
+    armband(o, gold, 0.60, 0.05, lift=0.006)
+    o.cuff(gold, 0.84, 0.10, 0.035, 0.05)
+    G, rig = o.hem(drape_mat(pur, 'brocade', '#5a4668', 0.5, pat=(pur2, 0.14, 0.6, 0.2), extra=[bands(gilt, ang, 0.028), tr('edge', 0.05), lining('#3a2648')]), 0.26, 0.36, 0.10, 10, 0.006, 0.6, 56,
+                   gap=0.02, a=(0.03, 2 * np.pi - 0.03), closed=False, inner=0.6, rows=9)
+    bl = o.belt(gold, 0.25, 0.06, 0.03, buckle_=None, th=0.012)
+    p = T.at(np.array([0.0]), np.array([o.Y(0.25)]), 0.06)[0]; g1, g2 = prop('brooch', p, 0.06)
+    o.on(g1, bl, metal(GOLD, 0.3)); o.on(g2, bl, M('gem', '#a01828'))
+    sh = b['shin']
+    o.legs(fabric('#54406a', 'silk', 0.5, extra=[slashes(gilt, 8, sh, 0.14, 'y')]), to=0.52, ease=lambda t: 0.05 * np.sin(np.pi * np.clip(t * 0.9 + 0.1, 0, 1)), thick=0.006, n=20)
+    o.both(legs(c, frm=0.49, to=0.55, gap=0.012, rows=3, thick=0.006), gold, name='garter')
+    o.legs(fabric('#c8c0c4', 'knit'), frm=0.5, to=0.97, gap=0.003, seat=False, rows=8)
+    ft = b['foot']; o.both(boot(b, top=0.08, toe=0.25, w=0.10, h=0.085, gap=0.012, tris=500, sole=0.02, point=0.2), leather('#3a2448', 0.4, extra=[sole()]), name='shoe')
+    o.both(one('buckle', (ft[0], 0.125, ft[2] + 0.15), 0.035, rotm(-50, 0, 0)), metal(GOLD, 0.3), 'foot_l', name='buckle')
+
+
+TABLE = dict(tunic=tunic, royal=royal, nightshirt=nightshirt, graduate=graduate, chained=chained, muddy=muddy)
+
+
 def build_ogre(looks):
     b = ogre_body(); sk = b.sk
     fp = ogre_face(sk, HO, scale=HK).place(); ogre_ears(fp)
@@ -200,186 +332,10 @@ def build_ogre(looks):
     emit_base(base, 'shrek')
     meta = dict(parts=base.meta['parts'], eyes=fp.eye_def(iris='#5a2c16', iris2='#8a5426', size=0.56, pupil=0.3, sclera='#d6ccb8'), sss='#d8a040',
                 body=measure(b, faceSize=0.62, armDown=68), ears=dict(down=[0, 0, -0.35], back=[0, 0.5, -0.1]), jawRad=0.28)
-    for lw in looks:
-        lk = Look('shrek:' + lw, sk, 2.15, meta)
-        if lw == 'hazmat':
-            lk.meta['parts'] = lk.meta['parts'] + ['shrek_ogre/body']; hazmat(b, lk, fp, sk)
-            emit(b, lk, base, 'shrek_' + lw, 512, **lk.ex); continue
-        ogre_outfit(b, lk, torn=lw == 'torn')
-        emit(b, lk, base, 'shrek_' + lw)
-
-
-# ====================================================================== hazmat
-def hazmat(b, lk, fp, sk):
-    """A worker's tiny white suit stretched over Shrek's head, its legs dangling down his chest."""
-    cl = Clay(); cl.k = 0.05
-    cl.loft(silhouette([(-0.42, 0.25, 0.36, -0.36, 2.6), (-0.30, 0.245, 0.34, -0.33, 2.6), (-0.18, 0.225, 0.325, -0.30, 2.6), (-0.06, 0.215, 0.325, -0.27, 2.6),
-                        (0.05, 0.205, 0.25, -0.25, 2.8), (0.13, 0.19, 0.19, -0.21, 3.0), (0.185, 0.16, 0.13, -0.16, 3.0), (0.205, 0.10, 0.06, -0.10, 2.6), (0.21, 0.01, -0.01, -0.03, 2.0)]), k=0.03)
-    cl.ell((0, -0.06, 0.27), (0.09, 0.07, 0.07), k=0.06)
-    cl.folds(0.006, 40, (0.3, 1, 0.2), 3, 6)
-    # window: an octagon over the eyes
-    wy, ww, wh = -0.005, 0.135, 0.062
-    oct_ = lambda s: np.array([(ww, wh * 0.45), (ww * 0.7, wh), (-ww * 0.7, wh), (-ww, wh * 0.45), (-ww, -wh * 0.45), (-ww * 0.7, -wh), (ww * 0.7, -wh), (ww, -wh * 0.45)]) * s
-    O = oct_(1.0)
-    m = cl.mesh(0.008, tris=5000)
-    def inside(P):
-        q = np.abs(P[:, :2] - A(0, wy)); return np.maximum(np.maximum(q[:, 0] - ww, q[:, 1] - wh), (q[:, 0] - ww * 0.7) * (wh * 0.55) / (ww * 0.3) + q[:, 1] - wh) * 1.0
-    f = np.where(m.v[:, 2] > 0.05, inside(m.v), 1.0)
-    m = clip(m, np.minimum(f, m.v[:, 1] + 0.40))
-    m = add_rim(m, 0.008)
-    suit = fabric('#d6d2c6', 'cloth', 0.7, extra=[folds(0.006, 50, (0.4, 1, 0.3), 4, 2, 0.08), stains('#a8a090', 0.3, 6, 0.3), seams([lambda t: t['lp'][:, 0]], 0.004, 0.002, 0.15)])
-    def front(Q, off=0.0):
-        P = cl.hit(np.c_[Q[:, 0], Q[:, 1] + wy, np.full(len(Q), 1.0)], np.tile([0, 0, -1.], (len(Q), 1)), 2); return P + A(0, 0, off)
-    ring = resample(np.vstack([O, O[:1]]), 41)[:-1]
-    frame_ = band(front(ring, 0.004), 0.026, 0.012, out=norm(np.c_[ring * 1.5, np.full(len(ring), 0.3)]))
-    rivets = merge([sphere(p, 0.006, 6, 4) for p in front(oct_(1.08), 0.016)])
-    G = np.array([front(ring * s, 0.004 + 0.02 * (1 - s)) for s in (0.02, 0.4, 0.75, 1.0)])
-    lens = grid(G, close_u=True); lens.a['g'] = np.clip((lens.v[:, :2] - A(-ww, wy - wh)) / A(2 * ww, 2 * wh), 0, 1)
-    if lens.n[:, 2].mean() < 0: lens.flip()
-    W_ = lambda x: to_world(fp, x)
-    def weigh(x):
-        L = x.a['lp']; w = sstep(-0.42, -0.22, L[:, 1]); sk.blend(x, {'head': w, 'upperchest': 1 - w}); x.meta['nohelp'] = True; return x
-    lk.add(weigh(W_(m)), suit, name='suit')
-    lk.add(W_(merge([frame_, rivets])), metal('#5a5c58', 0.4), 'head', name='visor')
-    clear_part(lk, W_(lens), 'glass', 'head', color='#58c040', opacity=0.45)
-    # empty blue sleeves sticking out sideways, empty legs down the chest
-    blue = fabric('#2c4a8a', 'cloth', 0.6, extra=[folds(0.004, 80, (1, 0.3, 0.2), 3, 1, 0.12)])
-    for s in (1, -1):
-        X = A(s, 1, 1); P = curve(np.array([(0.17, 0.08, 0.0), (0.27, 0.07, 0.02), (0.36, 0.0, 0.05), (0.42, -0.10, 0.08)]) * X, 10)
-        t = np.linspace(0, 1, 10); sl = sweep(P, np.stack([0.05 - 0.012 * t, 0.035 - 0.012 * t], 1) * (1 + 0.08 * np.sin(t * 20))[:, None], 10, capn=1)
-        gl = sphere(P[-1] + norm(P[-1] - P[-3]) * 0.03, (0.035, 0.05, 0.022), 10, 6)
-        a_, g_ = W_(sl), W_(gl); dangle(b, a_, fp.W(P[[1, 5, 9]]), 'head', 'cloth', f'hz{s}_'.replace('-', 'm'), col=0, stiff=1.3)
-        lk.add(a_, blue); lk.add(bind_to(b, g_, a_), blue)
-        Q = curve(np.array([(0.09, -0.36, 0.33), (0.10, -0.48, 0.36), (0.11, -0.62, 0.40), (0.11, -0.72, 0.42)]) * X, 10)
-        Qw = push_out(b.torso, fp.W(Q), 0.05); Qw = smooth_path(Qw, 3)
-        leg = sweep(Qw, np.stack([0.075 - 0.02 * t, 0.03 - 0.005 * t], 1), 10, up=(0, 0.3, 1), capn=1)
-        boot_ = sphere(Qw[-1] + A(0, -0.04, 0.02), (0.055, 0.07, 0.04), 10, 6)
-        dangle(b, leg, Qw[[0, 5, 9]], 'upperchest', 'cloth', f'hl{s}_'.replace('-', 'm'), col=0, stiff=1.5)
-        lk.add(leg, fabric('#d6d2c6', 'cloth', 0.7, extra=[folds(0.005, 60, (0.3, 1, 0.2), 3, 3, 0.1)])); lk.add(bind_to(b, boot_, leg), blue)
-    lk.meta['ears'] = dict(down=[0, 0, -0.35], back=[0, 0.5, -0.1], tuck=[0, 0.6, -0.3, 0.6])
-
-
-# ====================================================================== human
-SKIN = '#c48a6a'
-HAIR, HAIR2 = '#3a2416', '#5c3a24'
-LINE = hairline(front=40, temple=37, side=10, back=-42, burn=10)
-HEAD = dict(W=0.080, crown=0.100, chin=-0.122, sq=2.5, jsq=2.8, cheekw=1.06, jaw=1.06, chinw=0.60, jawy=-0.094, taper=0.9,
-            chinz=0.012, chinr=1.2, chinh=1.3, cleft=1.1, neck=0.072, neckz=-0.004, neckk=0.035, jowl=0.5,
-            ex=0.036, er=0.0168, brow=1.7, browy=0.021, cheek=1.4, cheeky=-0.030, cheekx=0.62, hollow=0.2, bone=1.2,
-            ny=-0.042, nz=0.023, nw=0.025, ntip=0.015, nbridge=0.012, nroot=0.007, nwing=1.2, nbump=0.001,
-            my=-0.073, mw=0.036, muzzle=1.3, muzw=1.15, fold=0.8,
-            eye=dict(up=20, lo=17, thick=0.15, tilt=2),
-            mouth=dict(lip_u=0.0055, lip_l=0.0095, full_u=0.0025, full_l=0.0045, curve=0.002))
-
-
-def face(sk, o, k):
-    return human(HEAD, sk, o, k, SKIN, skin=dict(stubble='#6a4a3a', stubbleA=0.12), brows=dict(w=0.0048, col='#3a2214', arch=0.003), ears=1.1, ear_out=22, hairline_=(LINE, '#3a2416'))
-
-
-def crop_(fp):
-    def build(c, W):
-        c.ell((0.0, 0.085, 0.045), (0.07, 0.035, 0.06), k=0.04)
-        c.ell((0, 0.07, -0.03), (0.075, 0.05, 0.08), k=0.04)
-    W, p = hd.tousled(fp, build, LINE, vol=0.012, n=80, w=0.014, th=0.005, wave=0.025, lift=0.007, keep=0.5, swirl=8)
-    # the forelock
-    r0 = W.surf(4, W.h_of(52), -0.004)
-    for i, dx in enumerate((-0.012, 0.0, 0.012)):
-        keys = [r0 + A(dx, 0, -0.02), r0 + A(dx + 0.004, 0.012, 0.02), r0 + A(dx * 1.2 + 0.012, -0.012, 0.045), r0 + A(dx * 0.8 + 0.022, -0.040 + i * 0.004, 0.040)]
-        P = clear(curve(keys, 10), [fp.h.clay], 0.006)
-        W.lock(P, norm(P - W.S.c), 0.012, 0.005, (0.7, 1.0, 0.15), 6, (0.4, 1.0))
-    return W
-
-
-def powdered(fp):
-    def build(c, W):
-        c.ell((0, 0.085, 0.0), (0.105, 0.075, 0.125), rot=(-12, 0, 0), k=0.04)
-        c.ell((0, 0.10, 0.05), (0.08, 0.06, 0.07), k=0.04)
-        c.ell((0.085, 0.03, -0.01), (0.035, 0.06, 0.07), k=0.03, sym=True)
-    W, r, _ = hd.swept(fp, build, hd.soft_line(40, 30, 12, -40), vol=0.02, target=(180, -22), plen=0.0, bow=0.0, ramp=6, n=14, w=0.02, th=0.004, clumps=14, amp=0.003, keep=0.8)
-    ex = []
-    for s in (1, -1):
-        for j, (y, x) in enumerate(((0.0, 0.108), (-0.035, 0.104))):
-            P = curve([(s * (x - 0.012), y, 0.045), (s * x, y, 0.0), (s * (x - 0.01), y, -0.05), (s * (x - 0.04), y, -0.09)], 12)
-            ex.append(roll(P, 0.021, (s, 0, 0), 6, j + s + 1))
-    return W, r, ex
-
-
-def preview(sk, o, k):
-    fp = face(sk, o, k); fp.add(crop_(fp).mesh(), hd.wig_mat(HAIR, HAIR2, skin=SKIN)); return fp
-
-
-def preview_wig(sk, o, k):
-    fp = face(sk, o, k); W, r, ex = powdered(fp); fp.add(groom_merge([W.mesh(), *ex]), hd.wig_mat('#c8c8cc', '#e4e4e8')); fp.fs = 0.4; return fp
-
-
-EYES = dict(preview=dict(iris='#5a2c16', iris2='#8a5426', size=0.6)); EYES['preview_wig'] = EYES['preview']
-BODY = dict(H=1.88, head=0.275, hair=0.025, neck=0.085, leg=0.50, sh=0.235, chest=(0.205, 0.145, 0.125), waist=(0.165, 0.12, 0.105), hip=(0.18, 0.12, 0.125),
-            pecs=0.015, trap=1.3, arm=0.60, armr=(0.062, 0.052, 0.036), legr=(0.10, 0.066, 0.044), hipx=0.105, stance=0.125, hand=0.215, handw=0.105, handt=0.038, foot=0.22)
-
-
-def noble_look(o):
-    c.use(o.lk, 'hair')
-    noble(o, '#6a6a2c', '#7c7a36', '#c8a048', '#d8ccb0', '#5a5a30', '#5a4028', pat=damask('#a89040', 0.07, 0.55, 0.3, coord=body_uv(o.c)))
-
-
-def baggy(o):
-    """Oversized ogre clothes hanging off a human frame."""
-    c.use(o.lk, 'hair'); k = o.k; b = o.b
-    cream = [vary(0.05, 14, '#bfb391', 0.5, 3), stains('#9a8868', 0.30, 5, 0.22, 5), stains('#7a6848', 0.25, 14, 0.10, 8), fray]
-    gath = lambda t: (t.mul(1 - 0.10 * np.sin(np.arctan2(t.x, t.z) * 22 + fbm(t.P, 6) * 3)), setattr(t, 'h', t.h + 0.004 * np.sin(np.arctan2(t.x, t.z) * 22 + fbm(t.P, 6) * 3)))
-    nk = o.neck(0.10, -0.01, -0.01)
-    o.top(garb(o.c, '#cfc6ae', amt=1.8, extra=[torso_only(gath)] + cream), 0.15, neck=nk, gap=0.02, hang=0.9,
-          shape=lambda t, a: (0.035 * np.sin(np.pi * np.clip(t * 1.6, 0, 1)) + 0.008 * np.sin(a * 14) * (1 - t)) * k,
-          sleeves=o.sleeve(0.93, lambda t: (0.012 + 0.03 * t + 0.012 * np.sin(t * 18) * (t > 0.4)) * k, fold=0.006, rows=16))
-    o.hem(drape_mat('#cfc6ae', amt=1.6, extra=cream + [grime(0.6, 0.85, '#7a6648', 0.4)]), 0.22, 0.42, 0.10, folds=13, famp=0.025, gap=0.03, follow=0.5, n=64, rows=9)
-    croc = M('croc', '#43301f', 0.6, [vary(0.2, 7, '#2e2117', 0.6, 2), edge_wear('#5e4630', 0.02, 0.5)])
-    v = o.vest(croc, 0.55, neck=o.neck(0.12, -0.02, -0.02), gap=0.035, thick=0.012, opening=lambda t: 0.25 + 0.3 * sstep(0.3, 1.0, t) + 0.15 * sstep(0.4, 0, t), hang=0.8)
-    v.a['duv'] = np.stack([np.arctan2(v.v[:, 0], v.v[:, 2]) * 0.3, v.v[:, 1] + v.v[:, 2] * 0.3], 1)
-    c0 = b.front(0, o.Y(0.72)) + A(0, 0, 0.06)
-    L = [sphere(c0, 0.012, 8, 4)]
-    for s in (1, -1):
-        L += [sweep(curve([c0 + A(s * 0.08, 0.02, -0.01), c0], 4), 0.006, 5, capn=1), sweep(curve([c0, c0 + A(s * 0.02, -0.06, 0.02), c0 + A(s * 0.03, -0.12, 0.03)], 6), 0.006, 5, capn=1)]
-    o.add(merge(L), M('leather', '#2e2016', 0.6), 'upperchest')
-    o.belt(leather('#5c3a22', 0.55), 0.2, 0.05, 0.045, tilt=0.03, buckle_=None, th=0.012)
-    p = o.T.at(np.array([0.3]), np.array([o.Y(0.2) - 0.03]), 0.065)[0]
-    tl = sweep(curve([p, p + A(0.02, -0.12, 0.04), p + A(0.03, -0.26, 0.06)], 8), np.tile([0.022, 0.006], (8, 1)), 6, up=(0, 0, 1), capn=1)
-    dangle(o.c, tl, [p, p + A(0.02, -0.12, 0.04), p + A(0.03, -0.26, 0.06)], 'hips', 'cloth', col=0); o.add(tl, leather('#5c3a22', 0.55))
-    o.legs(fabric('#6a5230', 'cloth', 0.9, extra=[plaid('#3a2a1c', '#8a7040', 0.09, 0.45), folds(0.006, 40, (0.2, 1, 0.3), 3, 3, 0.12), grime(0.1, 0.4, '#3a2c1c', 0.5)]),
-           to=0.93, gap=0.01, ease=lambda t: 0.02 + 0.05 * t, fold=0.006, thick=0.006, rows=16, n=20)
-    o.boots('#3e2c20', 0.25, w=0.075, gap=0.03, h=0.10, toe=0.27)
-
-
-def finery(o):
-    """Ill-fitting borrowed finery and a powdered wig."""
-    W, r, ex = powdered(c.fp)
-    wear_hair(c, o.lk, W, '#c4c4ca', '#e6e6ea', extra=ex, skin=None, depth=0.2)
-    path = drape_path(c, r, (0, -0.3, -1), 0.16, 0.03)
-    tm, tc = hd.tail(path, 0.028, 10, taper=0.5)
-    hair_tail(c, o.lk, path, tm, tc, '#c4c4ca', '#e6e6ea', 'hair', 'queue', ties=[hd.tie(path, 4, 0.026)], tiemat=fabric('#a01820', 'silk'), segs=3)
-    o.head(bow(r + A(0, 0.03, -0.03), (0, 0.2, -1), 0.06, 0.8), fabric('#a01820', 'silk'))
-    red, gold, cream = '#8a1a1c', '#b08a30', '#d8ccb0'
-    uv = body_uv(o.c)
-    o.top(garb(o.c, gold, 'silk', '#c09a40', rough=0.5, extra=[braid_trim(cream, '#a89878', 0.014, metal=0, pat='dots')]), 0.1, neck=o.high(), sleeves=o.sleeve(0.78, 0.004))
-    o.bare_arms(0.7)
-    o.collar(fabric(cream, extra=[dots('#a89878', 0.012, 0.3)]), 0.018, 0.006)
-    o.hem(drape_mat(gold, 'silk', rough=0.5), 0.14, 0.12, 0.02, famp=0.005)
-    top = o.vest(garb(o.c, red, 'velvet', '#9a2424', 0.8, extra=[braid_trim('#c8a048', w=0.012)]), 0.12, neck=o.neck(0.0), gap=0.016, cut=o.cut(0.93, None, 0.07, shape='scoop'))
-    o.hem(drape_mat(red, 'velvet', '#9a2424', extra=[braid_trim('#c8a048', w=0.014, key='hem')]), 0.14, 0.10, 0.03, gap=0.022, famp=0.006)
-    o.puff(fabric(red, 'velvet', extra=[stripes(gold, 0.05, 0.3, 0)]), 0.0, 0.26, 0.03, 0.012, pleats=8, n=24)
-    o.buttons(top, metal(GOLD), 0.3, 0.8, 5, x=0.05, r=0.011)
-    o.legs(fabric('#7a1c1c', 'velvet', extra=[folds(0.003, 50, (0, 1, 0.3), 3, 3, 0.1)]), to=0.55, ease=lambda t: 0.03 * np.sin(np.pi * np.clip(t * 0.9 + 0.1, 0, 1)), thick=0.005)
-    o.legs(fabric('#d8ccb0', 'knit'), frm=0.5, to=0.97, gap=0.002, seat=False, rows=8)
-    o.boots('#2a2020', 0.0, point=0.3)
-
-
-def build_human(looks):
-    global c
-    c = lead('shrek', MALE, BODY, face, HEAD, SKIN, EYES['preview'], yoke=(0.70, 0.02, 0.85), pack='shrek_h', hand_kw=dict(fr=1.08))
-    c.meta['face'] = dict(rest=dict(smileL=0.12, smileR=0.12))
-    c.ready()
-    if any(l != 'human_wig' for l in looks): c.share('hair', lambda lk: wear_hair(c, lk, crop_(c.fp), HAIR, HAIR2))
-    run(c, looks, dict(human=noble_look, human_baggy=baggy, human_wig=finery))
+    c = Dressed('shrek', b, fp, T, base, meta, hm, GREEN, body_skin(), skin_mat(), dict(chest=(0.42, 0.38, 0.30), foot=0.25), fp.W((0, -0.26, 0))[1], 2.15, nw)
+    c.packs = {}
+    run(c, sorted(looks, key=list(TABLE).index), TABLE)
 
 
 if __name__ == '__main__':
-    main({'tunic': build_ogre})
+    main({k: build_ogre for k in TABLE})

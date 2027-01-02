@@ -221,7 +221,10 @@ export class Motion {
         const head = _a.setFromMatrixPosition(b.matrixWorld), goal = l.goal.copy(l.tip).applyMatrix4(b.matrixWorld), len = l.len * sc;
         if (len < 1e-6) continue;
         const gdir = _b.subVectors(goal, head).normalize();
-        if (G > 0 && !c.drape) {
+        if (c.h.plumb) {
+          // hangs straight down whatever the limb does, leaning a little the way it was authored
+          gdir.multiplyScalar(c.h.plumb).add(_c.set(0, -1, 0)).normalize(); goal.copy(head).addScaledVector(gdir, len);
+        } else if (G > 0 && !c.drape) {
           // gravity restores the authored hang: rotate the goal by the tilt of the chain's parent away from upright
           _c.set(0, 1, 0).applyQuaternion(c.pq); _q.setFromUnitVectors(_c, _d.set(0, 1, 0)); _q2b.identity().slerp(_q, Math.min(1, G * (i ? 0.5 : 1)));
           gdir.applyQuaternion(_q2b); goal.copy(head).addScaledVector(gdir, len);

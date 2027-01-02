@@ -181,7 +181,8 @@ def emit(b, lk, base, name, size=1024, **kw):
         if lk.sk.kind == 'biped': ms = posed(lk.sk, ms, rest_pose(lk.meta.get('body', {}).get('armDown', 65)))
         print(lk.ref, sum(len(m.f) for m in ms), 'tris ->', views(ms, f'/tmp/s3p/p_{lk.ref.replace(":", "_")}.jpg', yaws=(0, 35, 90, 180), size=512))
     if PREVIEW: return
-    lk.pack(name, size, **kw); lk.save()
+    if lk.items: lk.pack(name, size, **kw)
+    lk.save()
 
 
 def main(table):

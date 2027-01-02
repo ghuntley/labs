@@ -23,7 +23,8 @@ if __name__ == '__main__':
     from kit import OUT
     if not os.path.exists(os.path.join(OUT, 'detail.webp')): subprocess.check_call([sys.executable, os.path.join(HERE, 'detail.py')])
     if not jobs:
-        jobs = {os.path.basename(f)[:-3]: [] for f in sorted(glob.glob(os.path.join(HERE, 'chars', '*.py')))}
+        # scripts still carrying Shrek 2 looks are skipped until they are adapted
+        jobs = {os.path.basename(f)[:-3]: [] for f in sorted(glob.glob(os.path.join(HERE, 'chars', '*.py'))) if 'ADAPTED = True' in open(f).read()}
     with ThreadPoolExecutor(3) as ex: codes = list(ex.map(run, jobs.items()))
     write_manifest()
     if not os.environ.get('CAST_MANIFEST'): subprocess.check_call(['node', os.path.join(HERE, 'fit.mjs')])

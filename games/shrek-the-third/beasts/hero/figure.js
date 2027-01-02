@@ -176,6 +176,7 @@ export function createBody(def, lib, o = {}) {
     const X = face.extra = {};
     if (more > 0) { X.bigeyes = more; X.eyeWide = more * (def.face?.bigWide ?? 0.8); X.browInL = X.browInR = more * 0.9; X.frownL = X.frownR = more * 0.3; }
     if (fig.jaw > 0) X.jawOpen = fig.jaw;
+    if (fig.tongue > 0.01) X.tongue = fig.tongue;
     if (fresh) face.snap();
     const W = face.update(dt, look[1]);
     U.uFxD.value.z = Math.min(1, Math.max(face.ch.blush, fig.blush)); U.uFxD.value.x = fig.blush; U.uFxD.value.w = face.ch.tears;

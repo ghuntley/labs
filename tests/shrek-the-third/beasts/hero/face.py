@@ -205,7 +205,11 @@ class FaceParts:
         g = sphere((0, 0, 0), 1, 12, 8); g.v = g.v * A(w, th * 0.45, l * 0.5)
         g.v[:, 1] -= th * 0.12 * np.exp(-(g.v[:, 0] / (w * 0.25)) ** 2) * (g.v[:, 1] > 0)
         g.xform(t=c + inw * (l * 0.5 + th * 0.5) - up * th * 0.75, rot=R3); g.normals(); g.fill('ao', 0.55)
-        self.add(g, M('mouth', self.S['tongue'], 0.3, dens=0.3), {'jawOpen': self.jaw_delta(g.v)})
+        # sticking the tongue out: the tip stretches past the lips and curls down
+        back = c + inw * (l + th * 0.5); s = np.clip(1 - ((g.v - c) @ inw - th * 0.5) / l, 0, 1) ** 1.3
+        reach = np.linalg.norm(c - hd.mouth_c) + th * 0.5 + l * 0.75
+        out = -np.outer(s * reach, inw) + np.outer(s * th * 0.5 - s ** 3 * th * 0.9, up) - np.outer(g.v[:, 0] * s * 0.15, A(1, 0, 0))
+        self.add(g, M('mouth', self.S['tongue'], 0.3, dens=0.3), {'jawOpen': self.jaw_delta(g.v), 'tongue': out})
 
     # ---- brows
     def brows(self, pts, w, th=None, col='#3a2418', n=12, taper=(0.7, 1.0, 0.25), lift=0.0, hairs=0, hairlen=1.0, sink=0.3, rough=0.7):

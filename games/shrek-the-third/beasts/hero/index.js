@@ -82,10 +82,10 @@ class HeroFace extends Face {
     if (!s.speaking) { talk = 0; vis = null; }
     else if (s.viseme && s.viseme !== 'M') talk = Math.max(talk, 0.35);
     F.mouth(talk * (s.amp ?? 1), vis);
-    B.jaw = Math.max(0, (s.jaw || 0) + micro + Math.max(0, s.tongue || 0) * 0.25);
+    const tg = clamp(s.tongue || 0, 0, 1.3); B.tongue = tg;
+    B.jaw = Math.max((s.jaw || 0) + micro, tg * 0.55, 0);
     B.big = s.big || 0;
     B.dazed = s.face === 'dizzy' || s.over === 'dizzy' ? 0.6 : 0;
-    B.tongue = Math.max(0, s.tongue || 0);
     // gaze without our own darts; the hero face adds its own
     const gx = clamp((s.gazeX || 0), -TUNE.eyeYawMax, TUNE.eyeYawMax), gy = clamp((s.gazeY || 0), -TUNE.eyePitchMax, TUNE.eyePitchMax), k = s.snap ? 1 : 1 - Math.exp(-TUNE.eyeK * dt);
     B.look[0] += (gx - B.look[0]) * k; B.look[1] += (gy - B.look[1]) * k;
@@ -93,13 +93,12 @@ class HeroFace extends Face {
   }
 }
 
-// Props that have no counterpart in the baked meshes: a tongue that pokes out and Puss's claws.
+// Puss's claws, which the baked meshes do not carry.
 let kit;
 function props() {
   if (kit) return kit;
-  const t = new THREE.SphereGeometry(1, 12, 8); t.scale(0.5, 0.16, 1); t.translate(0, 0, 0.8);
-  const c = new THREE.ConeGeometry(0.12, 1, 5); c.translate(0, 0.5, 0);
-  return (kit = { tongue: t, tongueM: new THREE.MeshStandardMaterial({ color: '#b8505a', roughness: 0.35 }), claw: c, clawM: new THREE.MeshStandardMaterial({ color: '#efe6d4', roughness: 0.3 }) });
+  const c = new THREE.ConeGeometry(0.16, 1, 6); c.translate(0, 0.5, 0);
+  return (kit = { claw: c, clawM: new THREE.MeshStandardMaterial({ color: '#efe6d4', roughness: 0.3 }) });
 }
 
 export class Hero {
@@ -167,12 +166,6 @@ export class Hero {
   }
   extras(claws) {
     const B = this.body, info = this.model.info;
-    const tg = B.tongue || 0;
-    if ((tg > 0.02 || this.tongue) && B.all.head) {
-      if (!this.tongue) { const K = props(), m = this.model.sockets.mouth, h = this.model.bones[this.model.index_.head].p; this.tongue = new THREE.Mesh(K.tongue, K.tongueM); this.tongue.position.set(m.p[0] - h[0], m.p[1] - h[1], m.p[2] - h[2]); this.tongueAt = this.tongue.position.clone(); B.all.head.add(this.tongue); }
-      const r = (info.tongueR || info.headR * 0.3), t = this.tongue; t.visible = tg > 0.02;
-      t.scale.set(r, r, r * (0.6 + tg)); t.position.copy(this.tongueAt); t.position.z -= r * 0.9; t.position.y -= r * 0.25 * (B.face.out.jawOpen || 0.3); t.rotation.x = 0.25 * tg;
-    }
     if (info.claws && (claws > 0.02 || this.claws)) {
       if (!this.claws) {
         const K = props(); this.claws = [];
