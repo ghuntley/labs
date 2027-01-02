@@ -116,14 +116,17 @@ def adjacency(n, t):
 
 
 def smooth(x, t, it=5, k=.5):
+    import scipy.sparse as sp
     A = adjacency(len(x), t)
+    off = np.bincount(t.ravel(), minlength=len(x)) == 0
+    if off.any(): A = A + sp.diags(off.astype(float))
     for _ in range(it): x = x * (1 - k) + (A @ x) * k
     return x
 
 
 def relax(v, t, it=3):
-    A = adjacency(len(v), t)
-    for _ in range(it): v = v + .5 * (A @ v - v); v = v - .53 * (A @ v - v)
+    A = adjacency(len(v), t); on = (np.bincount(t.ravel(), minlength=len(v)) > 0)[:, None]
+    for _ in range(it): v = v + .5 * on * (A @ v - v); v = v - .53 * on * (A @ v - v)
     return v
 
 
@@ -229,9 +232,10 @@ class Body:
     """Collects skinned pieces per material group."""
     def __init__(s, name, rig): s.name, s.rig, s.g = name, rig, {}; s.extra = {}
 
-    def add(s, g, v, n, t, W, uv=None, col=None, aux=None):
+    def add(s, g, v, n, t, W, uv=None, col=None, aux=None, morph=None):
+        """morph: {name: per-vertex offsets}."""
         v = np.asarray(v, float); N = len(v)
-        s.g.setdefault(g, []).append(dict(v=v, n=np.asarray(n, float), t=np.asarray(t, int), W=W, uv=np.zeros((N, 2)) if uv is None else np.asarray(uv, float),
+        s.g.setdefault(g, []).append(dict(morph=morph or {}, v=v, n=np.asarray(n, float), t=np.asarray(t, int), W=W, uv=np.zeros((N, 2)) if uv is None else np.asarray(uv, float),
                                           col=np.ones((N, 4)) if col is None else np.broadcast_to(np.asarray(col, float), (N, 4)), aux=np.zeros((N, 4)) if aux is None else np.broadcast_to(np.asarray(aux, float), (N, 4))))
 
     def part(s, g, part, bone, W=None, rough=True):
@@ -250,6 +254,7 @@ class Body:
         ibm = np.tile(np.eye(4), (len(ids), 1, 1)); ibm[:, 3, :3] = -np.array(r.pos)
         G.j['skins'] = [dict(joints=ids, inverseBindMatrices=G.acc(ibm.reshape(-1, 16), 'MAT4', target=None))]
         prims = []; total = 0
+        names = list(dict.fromkeys(k for L in s.g.values() for e in L for k in e['morph']))
         for g, L in s.g.items():
             off = 0; T = []
             for e in L: T.append(e['t'] + off); off += len(e['v'])
@@ -261,7 +266,8 @@ class Body:
             at = dict(POSITION=G.acc(np.round(v / G.unit), 'VEC3', 5122, mm=True), NORMAL=G.acc(n, 'VEC3'), TEXCOORD_0=G.acc(np.round(np.clip(uv, 0, 1) * 65535), 'VEC2', 5123, True),
                       _COL=G.acc(u8(col), 'VEC4', 5121, True), _SRF=G.acc(u8(aux), 'VEC4', 5121, True), JOINTS_0=G.acc(J, 'VEC4', 5121), WEIGHTS_0=G.acc(w8, 'VEC4', 5121, True))
             prims.append(dict(attributes=at, indices=G.acc(T.ravel(), 'SCALAR', 5123 if len(v) < 65535 else 5125, target=34963), material=G.mat(g)))
-        G.j['meshes'].append(dict(name=s.name + '_mesh', primitives=prims)); G.node(s.name + '_mesh', top, mesh=0, skin=0)
+            if names: prims[-1]['targets'] = [dict(POSITION=G.acc(np.round(np.concatenate([e['morph'].get(k, np.zeros_like(e['v'])) for e in L]) / G.unit), 'VEC3', 5122, mm=True)) for k in names]
+        G.j['meshes'].append(dict(name=s.name + '_mesh', primitives=prims, **(dict(extras=dict(targetNames=names), weights=[0] * len(names)) if names else {}))); G.node(s.name + '_mesh', top, mesh=0, skin=0)
         print(s.name, total, 'tris', len(ids), 'bones'); return G.save(path)
 
 
@@ -511,3 +517,26 @@ def redistance(F, lo=None, hi=None, far=.2):
     lim = np.abs(D).max() * .9
     F.D[sl] = np.where(np.abs(D) >= lim, E, D)
     return F
+
+
+def eyeball(body, rig, c, d, R_, sg, tilt=0., bone='head'):
+    """Front of an eyeball for the eye shader; +u points outward on both eyes."""
+    B = look(d) @ rotZ(sg * tilt)
+    th = np.linspace(0, 1.9, 12)[:, None]; ph = np.linspace(0, 2 * PI, 25)[None]
+    L = np.stack([np.sin(th) * np.cos(ph), np.sin(th) * np.sin(ph), np.cos(th) + 0 * ph], -1).reshape(-1, 3)
+    uv = np.c_[L[:, 0] * sg, L[:, 1]] * .5 + .5
+    T = gridtri(12, 25); v = c + (L * R_) @ B.T; n = L @ B.T
+    fn = np.cross(v[T[:, 1]] - v[T[:, 0]], v[T[:, 2]] - v[T[:, 0]])
+    if (fn * n[T[:, 0]]).sum() < 0: T = T[:, ::-1]
+    body.add('eye', v, n, T, rig.rigid(len(v), bone), uv, aux=[1. if sg > 0 else 0., 0, 0, 0])
+
+
+def bake_maps(name, uv, T, A, fn, S=1024, bump=2., q=85, chunk=200000):
+    """Rasterise attributes and evaluate fn(attrs)->(colour, roughness, height) into <name>.webp and <name>_n.webp."""
+    R, hit = raster(uv, T, A, S); X = R[hit].astype(float)
+    out = [fn(X[i:i + chunk]) for i in range(0, len(X), chunk)]
+    col, rough, H = [np.concatenate([o[i] for o in out]) for i in range(3)]
+    img = np.zeros((S, S, 3), np.float32); img[hit] = col; webp(dilate(img, hit), name + '.webp', q)
+    g = lambda a: (lambda z: (z.__setitem__(hit, a), dilate(z, hit))[1])(np.zeros((S, S), np.float32))
+    half = lambda a: a.reshape(S // 2, 2, S // 2, 2).mean((1, 3))
+    webp(np.dstack([normal_from_height(half(g(H)), bump) * .5 + .5, half(g(rough))]), name + '_n.webp', 80)

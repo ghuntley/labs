@@ -6,11 +6,19 @@ import { Rig, blend, clamp, damp, smooth, mix } from './rig.js';
 import { hardMat, coatMat, furShells, tuftMat, eyeMat } from './skin.js';
 import { PT } from './tuning.js';
 import * as tiger from './tiger.js';
+import * as baby from './baby.js';
+import * as chicken from './chicken.js';
 
 const KINDS = {
   tiger: { mod: tiger, coat: { fur: true, scatter: 0.35, trans: 0.1, scatterColor: '#ffb070', sheen: 0.5, under: 0.84, spec: 0.3, bump: 0.6 }, fur: { len: 0.04, density: 11, comb: 1.6, droop: 0.25 },
     eye: { iris: '#b89a48', iris2: '#6e5a24', white: '#7a6c58', lid: '#2a201a', lid2: '#0c0806', size: 0.8, open: 0.6, glow: 0.03 },
     sockets: { head: ['head', [0, 0.16, 0.08]], R: ['jaw', [0, -0.03, 0.14]], L: ['jaw', [0, -0.03, 0.14]], mouth: ['jaw', [0, -0.03, 0.14]], back: ['chest', [0, 0.2, 0]], chest: ['chest2', [0, -0.2, 0.15]] } },
+  chicken: { mod: chicken, coat: { fur: true, scatter: 0.4, trans: 0.15, scatterColor: '#fff0e0', sheen: 0.4, spec: 0.5, bump: 0.8, rim: 0.7 }, eye: {},
+    mats: { feather: (M, cr, f) => coatMat(M, 'chicken-feather', f.map.tex, f.nrm.tex, { fur: true, double: true, scatter: 0.5, trans: 0.4, scatterColor: '#fff0e0', spec: 0.4, bump: 0.6, rim: 0.5 }) },
+    sockets: { head: ['head', [0, 0.05, 0.02]], R: ['head', [0, 0, 0.08]], L: ['head', [0, 0, 0.08]], mouth: ['head', [0, 0, 0.08]], back: ['body', [0, 0.08, 0]], chest: ['body', [0, 0, 0.12]] } },
+  baby: { mod: baby, coat: { skin: true, scatter: 0.55, trans: 0.1, scatterColor: '#ff8060', spec: 0.5, bump: 0.6, rim: 0.5 },
+    eye: { iris: '#7a5236', iris2: '#3a2416', white: '#e6e0da', size: 0.55, open: 2, glow: 0.15 },
+    sockets: { head: ['head', [0, 0.1, 0]], R: ['handR', [0, -0.02, 0.02]], L: ['handL', [0, -0.02, 0.02]], chest: ['chest', [0, 0, 0.08]], back: ['chest', [0, 0, -0.06]] } },
 };
 
 const _v = new THREE.Vector3();
@@ -59,7 +67,7 @@ export class Creatures {
       if (g === 'coat') { o.material = coatMat(M, id, f.map.tex, f.nrm.tex, { ...K.coat, under: this.shells() ? K.coat.under : 1 }); cr.coat = o; }
       else if (g === 'eye') { o.material = cr.eye; o.castShadow = false; }
       else if (g === 'tuft') { if (M.rich) { o.material = tuftMat(M, id, f.map.tex, K.tuft || K.coat); o.castShadow = false; cr.tuft = o; } else o.visible = false; }
-      else o.material = K.mats?.[g]?.(M, cr) || hardMat(M, K.hard);
+      else o.material = K.mats?.[g]?.(M, cr, f) || hardMat(M, K.hard);
     }
     if (K.fur && M.rich && cr.coat && this.shells()) cr.fur = furShells(M, cr.coat, f.map.tex, K.fur);
     cr.rig = new Rig(model); cr.solver = new K.mod[Object.keys(K.mod).find(k => k.endsWith('Rig'))](cr.rig, cr);
@@ -81,7 +89,7 @@ export class Creatures {
     const mod = cr.K.mod, G = mod.GAITS || {};
     const snap = cr.snap; cr.snap = false;
     cr.time += dt; cr.bt += dt; cr.actor = a;
-    const host = a.ride?.host; cr.car = !!host?.vehicle; cr.held = !!a.ride?.socket; cr.seat = a.seat || 0;
+    const host = a.ride?.host; cr.car = !!host?.vehicle; cr.held = !!a.ride?.socket; cr.seated = !!host && !cr.held; cr.seat = a.seat || 0;
     cr.across = false;
     if (cr.car && mod.inCar) {
       // re-seat inside the cabin: undo the mount, then apply the fitted placement
@@ -123,7 +131,7 @@ export class Creatures {
 
     // evaluate
     const st = cr.st ||= {};
-    Object.assign(st, { ph: cr.ph, speed: cr.speed, moving: cr.moving, car: cr.car, across: cr.across, held: cr.held, time: cr.time, lookY: cr.lookY, lookP: cr.lookP, bt: cr.time, base: 'idle', a, cr });
+    Object.assign(st, { ph: cr.ph, speed: cr.speed, moving: cr.moving, car: cr.car, across: cr.across, held: cr.held, seated: cr.seated, time: cr.time, lookY: cr.lookY, lookP: cr.lookP, bt: cr.time, base: 'idle', a, cr });
     const A = cr.A.clear(); mod.CLIPS[cr.base](A, cr.time, st);
     if (cr.fade < 1 && !snap) { cr.fade = Math.min(1, cr.fade + dt / cr.fadeSec); blend(cr.cur, cr.from, A.arr, smooth(0, 1, cr.fade)); }
     else { cr.fade = 1; cr.cur.set(A.arr); }

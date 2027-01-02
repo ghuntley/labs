@@ -8,7 +8,7 @@ export const CREATURE_CLIPS = {
   'tiger.sit': L(6), 'tiger.lie': L(6), 'tiger.sleep': L(4.8), 'tiger.eat': L(1.6), 'tiger.groom': L(6),
   'tiger.wake': A(3.2), 'tiger.roar': A(2.2, 0.3), 'tiger.swipe': A(1.0, 0.38), 'tiger.pounce': A(1.6, 0.95),
 
-  'chicken.idle': L(4), 'chicken.walk': L(0.5), 'chicken.run': L(0.3), 'chicken.peck': L(1.2), 'chicken.flap': A(1.4, 0.3),
+  'chicken.idle': L(4), 'chicken.walk': L(0.33), 'chicken.run': L(0.28), 'chicken.peck': L(1.2), 'chicken.flap': A(1.4, 0.3),
 
   'baby.idle': L(5), 'baby.happy': L(1.6), 'baby.sleep': L(4), 'baby.fuss': L(1.4), 'baby.carried': L(5), 'baby.wave': L(1.2), 'baby.clap': L(0.8),
 };

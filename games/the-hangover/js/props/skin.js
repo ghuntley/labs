@@ -53,14 +53,16 @@ export function coatMat(M, key, map, nrm, o = {}) {
   return M.get('coat|' + key, () => {
     const rich = M.rich && M.q.detail >= 2 && o.sheen;
     const m = rich ? new THREE.MeshPhysicalMaterial({ map, roughness: 0.8, sheen: o.sheen, sheenRoughness: 0.5, sheenColor: new THREE.Color(1, 1, 1) }) : plain({ map });
+    if (o.double) m.side = THREE.DoubleSide;
     if (!M.full) return m;
     const useN = !!nrm && M.rich;
     return M.treat(m, { kind: o.fur ? 'fur' : 'skin', scatter: o.scatter ?? 0.5, trans: o.trans ?? 0.1, scatterColor: o.scatterColor || '#ffb080', rim: o.rim ?? 1,
-      hook: { key: 'coat' + (useN ? 'n' : '') + (o.fur ? 'f' : ''), pre: o.fur ? FURSSS : '', uniforms: { tN: U(nrm), uCoat: U(new THREE.Vector4(o.bump ?? 1, o.under ?? 1, o.spec ?? 0.5, o.rough ?? 1)) },
+      hook: { key: 'coat' + (useN ? 'n' : '') + (o.fur ? 'f' : '') + (o.skin ? 's' : '') + (o.double ? 'd' : ''), pre: o.fur ? FURSSS : o.skin ? 'hgSSS *= vSrf.x; hgTrans *= vSrf.x;' : '', uniforms: { tN: U(nrm), uCoat: U(new THREE.Vector4(o.bump ?? 1, o.under ?? 1, o.spec ?? 0.5, o.rough ?? 1)) },
         vhead: VH, vmain: 'vCol = _col; vSrf = _srf;', fhead: FH + 'uniform sampler2D tN; uniform vec4 uCoat;',
         sample: `${useN ? 'vec3 cn = texture2D(tN, sUv).rgb; sMap = (cn.xy * 2.0 - 1.0) * uCoat.x; sRough = cn.z * uCoat.w;' : 'sRough = 0.75 * uCoat.w;'}
           sOcc = mix(0.25, 1.0, vCol.a); diffuseColor.rgb *= mix(1.0, vCol.a, 0.45);
           ${o.fur ? 'diffuseColor.rgb *= mix(1.0, uCoat.y, smoothstep(0.05, 0.3, vSrf.x));' : ''}`,
+        normal: o.double ? 'if (!gl_FrontFacing) normal = -normal;' : '',
         phys: 'material.specularColor *= uCoat.z; material.specularF90 *= uCoat.z;' } });
   });
 }
