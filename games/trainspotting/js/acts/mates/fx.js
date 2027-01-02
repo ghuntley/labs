@@ -238,3 +238,36 @@ export function closed(g) {
     return { dispose: () => dispose(kit) };
   });
 }
+
+// ---------------------------------------------------------------- the falling glass
+// An empty pint glass, drawn so that its edges, rim and dregs read against a dark room.
+// Follows `st` ({ x, y, z, rx, ry, rz, s, off }), or someone's right hand while `st.hand` names them.
+export function pintGlass(g, st) {
+  return g.gfx(kit => {
+    const { THREE } = kit, grp = kit.add(new THREE.Group());
+    const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+      vertexShader: 'varying vec3 vN; varying vec3 vV; varying vec3 vP; void main(){ vP=position; vN=normalize(normalMatrix*normal); vec4 mv=modelViewMatrix*vec4(position,1.); vV=-mv.xyz; gl_Position=projectionMatrix*mv; }',
+      fragmentShader: `varying vec3 vN; varying vec3 vV; varying vec3 vP; ${NOISE}
+        void main(){ vec3 n=normalize(vN); if(!gl_FrontFacing) n=-n; vec3 v=normalize(vV); float f=pow(1.-abs(dot(n,v)),3.);
+          float a=atan(vP.z,vP.x); float lace=smoothstep(.55,.75,vn(vec2(a*3.,vP.y*60.)))*smoothstep(-.05,.04,vP.y);
+          float s1=pow(max(dot(reflect(-v,n),normalize(vec3(-.6,.5,.6))),0.),24.); float s2=pow(max(dot(reflect(-v,n),normalize(vec3(.8,.1,.4))),0.),40.);
+          float rim=smoothstep(.064,.07,vP.y)+smoothstep(-.058,-.066,vP.y)*.6;
+          vec3 c=vec3(.9,.75,.6)*(.01+f*.3)+vec3(1.,.8,.55)*s1*.9+vec3(.7,.8,1.)*s2*.5+vec3(.9,.85,.75)*(lace*.04+rim*.22);
+          gl_FragColor=vec4(c*(gl_FrontFacing?1.:.35),1.); }` });
+    const prof = [[0, -0.07], [0.03, -0.07], [0.033, -0.066], [0.04, 0.03], [0.045, 0.045], [0.043, 0.058], [0.044, 0.07], [0.042, 0.07], [0.031, -0.058], [0, -0.058]].map(([r, y]) => new THREE.Vector2(r, y));
+    const body = new THREE.Mesh(new THREE.LatheGeometry(prof, 32), mat); body.renderOrder = 8; grp.add(body);
+    const dregs = new THREE.Mesh(new THREE.CylinderGeometry(0.031, 0.03, 0.012, 20), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.55, 0.28, 0.05), transparent: true, opacity: 0.85 }));
+    dregs.position.y = -0.052; grp.add(dregs);
+    const froth = new THREE.Mesh(new THREE.TorusGeometry(0.029, 0.004, 6, 24).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.7, 0.62, 0.5) }));
+    froth.position.y = -0.046; grp.add(froth);
+    // drops hanging in the air behind it
+    const drops = new THREE.Group(); kit.add(drops); const R = rng(4), dg = new THREE.SphereGeometry(1, 8, 6), dm = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 0.55, 0.18), transparent: true, opacity: 0.8 });
+    for (let i = 0; i < 8; i++) { const d = new THREE.Mesh(dg, dm), u = R(); d.position.set((R() - 0.5) * 0.2, u * 0.35 + 0.05, u * 0.3 + (R() - 0.5) * 0.1); d.scale.setScalar(0.003 + R() * 0.005); d.scale.y *= 1.5; drops.add(d); }
+    const v = new THREE.Vector3(), w = new THREE.Vector3();
+    return { update() {
+      grp.visible = !st.off; drops.visible = !st.off && !!st.drops;
+      if (st.hand) { const f = kit.figure(st.hand); if (!f?.bonePos) return; f.bonePos('handR', v); f.bonePos('fingersR', w); grp.position.copy(w).add(v.set(0, 0.04, 0)); grp.rotation.set(0, 0, 0); grp.scale.setScalar(1); return; }
+      grp.position.set(st.x, st.y, st.z); grp.rotation.set(st.rx || 0, st.ry || 0, st.rz || 0, 'YXZ'); grp.scale.setScalar(st.s || 1); drops.position.copy(grp.position);
+    }, dispose: () => dispose(kit) };
+  });
+}

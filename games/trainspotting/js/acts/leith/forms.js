@@ -78,14 +78,14 @@ export const FORMS = {
   },
   // ---- hauling on something held in both hands
   haul(t, k) { return { level: true, over: { spine: [-0.25 - k * 0.15, 0, S(t * 8) * 0.03], chest: [-0.1, 0, 0], head: [0.2, 0, 0] }, reach: both([[0.1, -0.12, 0.42 - k * 0.1], [1, -0.8, -0.3], [-0.2, 0, 1], [-1, 0, 0], 1.3]) }; },
-  // ---- arms locked round the chest of whoever stands in front (`formOn`). k: how hard they pull.
+  // ---- hauling back on whoever stands in front (`formOn`): one arm hooked over their shoulder, the other round their ribs. k: how hard they pull.
   bearhug(t, k, p) {
-    const c = p.on?.('upperChest', [0, -0.08, 0.17]) || [0, 1.2, 0.5], j = S(t * 9) * 0.01;
-    return { body: true, over: { spine: [-0.12 - k * 0.12, 0, S(t * 8) * 0.03], chest: [-0.05, 0, 0], head: [0.15, 0, 0.15] },
-      reach: { L: [[c[0] + 0.07, c[1] + j, c[2]], [1, -0.6, 0], [-1, 0, 0.1], [0, 0, -1], 1.1], R: [[c[0] - 0.07, c[1] - 0.05 - j, c[2] + 0.02], [-1, -0.6, 0], [1, 0, 0.1], [0, 0, -1], 1.1] } };
+    const c = p.on?.('upperChest', [0.06, 0.1, 0.15]) || [0.06, 1.4, 0.45], w = p.on?.('spine', [-0.1, 0.12, 0.17]) || [-0.1, 1.15, 0.45], j = S(t * 9) * 0.01;
+    return { body: true, over: { spine: [-0.04 - k * 0.08, 0.1, S(t * 8) * 0.03], chest: [0.02, 0, 0], head: [0.1, 0, 0.12] },
+      reach: { L: [[c[0] + 0.06, c[1] + 0.06 + j, c[2] - 0.02], [1, 0.3, 0], [-0.6, -0.7, 0.3], [0, -0.3, -1], 0.8], R: [[w[0] - 0.08, w[1] - j, w[2]], [-1, -0.5, 0], [1, 0, 0.2], [0, 0, -1], 0.8] } };
   },
   // ---- straining forward against someone holding on
-  lunge(t, k) { const a = S(t * 11) * (0.4 + k); return { level: true, over: { spine: [0.2 + k * 0.15, a * 0.15, 0], chest: [0.1, 0, a * 0.05] }, reach: { L: [[0.2, 0.0 + a * 0.08, 0.5], [1, -1, 0], [-0.2, 0.2, 1], [-1, 0, 0], 1.2], R: [[-0.2, 0.05 - a * 0.08, 0.5], [-1, -1, 0], [0.2, 0.2, 1], [1, 0, 0], 1.2] } }; },
+  lunge(t, k) { const a = S(t * 11) * (0.4 + k); return { level: true, over: { spine: [0.08 + k * 0.12, a * 0.12, 0], chest: [0.05, 0, a * 0.05] }, reach: { L: [[0.2, 0.0 + a * 0.08, 0.5], [1, -1, 0], [-0.2, 0.2, 1], [-1, 0, 0], 1.2], R: [[-0.2, 0.05 - a * 0.08, 0.5], [-1, -1, 0], [0.2, 0.2, 1], [1, 0, 0], 1.2] } }; },
   // ---- a careless flick over the right shoulder. k 0..1
   flick(t, k) { return { level: true, over: { chest: [0, -0.3 * k, 0] }, reach: { R: [[lerp(-0.15, -0.4, k), lerp(-0.1, 0.45, k), lerp(0.3, -0.2, k)], [-1, -0.6, 0.2], [-0.2, 1, -0.3 * k], [1, 0, 0.3], lerp(1, 0.3, k)] } }; },
   // ---- arms thrown wide

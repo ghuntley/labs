@@ -298,7 +298,7 @@ export default chapter({ id: 'relapse', lines, games: { lift: Lift, snoop: Snoop
       forms(g); const me = g.me, [spud, guard] = cast(g, 'spud', 'guard'), jug = { on: false }; juggle(g, 'spud', jug);
       g.card('Acquisitions', 'Mornings');
       me.walk([1.0, 4.4], { speed: 1.2 }); spud.walk([0.2, 4.7], { speed: 1.2 });
-      yield over(g, 'shop.0', group(g, [me, spud], { from: [1.7, 0.9, 1.9], min: 2.0, pad: 0.6, drop: 0.24, k: 5, push: 0.05, dof: 0.3 }));
+      yield over(g, 'shop.0', group(g, [me, spud], { from: [1.7, 1.1, 1.9], min: 2.3, pad: 0.6, drop: 0.16, k: 5, push: 0.05, dof: 0.3 }));
       jump(g, () => { me.place([1.5, 3.6, 0], 'idle'); spud.place([1.5, 4.7, 0], 'idle'); face(me, spud); });
       const cv = singles(g, { renton: -0.55, spud: 0.55 });
       yield cover(g, 'shop.1-3', cv, { on: { 2: () => spud.act('yes') } });
