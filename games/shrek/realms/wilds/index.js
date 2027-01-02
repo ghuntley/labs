@@ -1,6 +1,26 @@
 // sets load eagerly and must be pure data; chapters load on demand.
-export const sets = {};
-export const models = {};
+import { pack } from '../swamp/kit/build.js';
+import props from './gen/props.js';
+import crater from './sets/crater.js';
+import keep from './sets/keep.js';
+import lair from './sets/lair.js';
+import meadow from './sets/meadow.js';
+import passage from './sets/passage.js';
+import slope from './sets/slope.js';
+import tower from './sets/tower.js';
+import woods from './sets/woods.js';
+
+export const sets = {
+  'wilds-crater': crater,
+  'wilds-keep': keep,
+  'wilds-lair': lair,
+  'wilds-meadow': meadow,
+  'wilds-passage': passage,
+  'wilds-slope': slope,
+  'wilds-tower': tower,
+  'wilds-woods': woods,
+};
+export const models = pack('assets/wilds/props.glb', props.names.join(' '));
 export const chapters = {
   bridge: () => import('./bridge.js'),
   keep: () => import('./keep.js'),
