@@ -32,6 +32,8 @@ test('sun shading added by a material reaches the renderer sun only', () => {
   assert.ok(lamp > 0 && !out.slice(lamp).includes('shade'));
   const other = src.replace(dl, dl + ' directLight.color *= directionalLight.color;');
   assert.equal(carrySunPatch(other), other, 'code tied to the stock light is left alone');
+  const both = src.replace(dl, dl + ' directLight.color *= shade;').replace(/directLight\.color = MX_SUNC\.rgb;/g, 'directLight.color = MX_SUNC.rgb * shade;');
+  assert.equal(carrySunPatch(both), both, 'shading written for the renderer sun is applied once');
 });
 
 test('a set built for code or construct keeps its exposure settings', () => {

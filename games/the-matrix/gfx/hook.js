@@ -201,6 +201,8 @@ export function carrySunPatch(src) {
   if (to < 0) return src;
   const extra = src.slice(from, to).trim();
   if (!extra || /directionalLight|\[\s*i\s*\]/.test(extra)) return src;
+  // The author already patched the renderer's own sun; carrying it over would apply it twice.
+  if (/directLight\.color = MX_SUNC\.rgb(?!;)/.test(src)) return src;
   return '#define MX_SUNPATCH\n' + src.split('/*mxsun*/').join(`{\n${extra}\n}`);
 }
 

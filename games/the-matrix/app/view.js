@@ -17,7 +17,7 @@ export async function createView(canvas, o = {}) {
   const V = {
     THREE, R, scene: R.scene, camera: R.camera, cast, anim, fx, assets, audio: o.audio, settings: o.settings || {},
     get q() { return R.q; },
-    root: null, set: null, figs: new Map(), props: new Map(), emitters: new Map(), hooks: [], g: null, cuts: -1, models: {},
+    root: null, set: null, pending: new Set(), figs: new Map(), props: new Map(), emitters: new Map(), hooks: [], g: null, cuts: -1, models: {},
     figure: id => V.figs.get(typeof id === 'string' ? V.g?.actor(id) : id)?.fig || null,
     onUpdate(fn) { V.hooks.push(fn); return () => { V.hooks = V.hooks.filter(f => f !== fn); }; },
     // Shared or set-provided model factory: V.model('sentinel')
@@ -117,7 +117,7 @@ export async function createView(canvas, o = {}) {
       case 'emitSet': V.emitters.get(e.id)?.set(e.o); break;
       case 'emitStop': V.emitters.get(e.id)?.stop(); V.emitters.delete(e.id); break;
       case 'break': { const p = V.props.get(e.prop.id); if (p) p.how = { dir: e.dir, point: e.point, force: e.force }; break; }
-      case 'propAdd': { const old = V.props.get(e.prop.id); if (old) old.obj.removeFromParent(); if (V.root) addProp(e.prop).catch(err => console.error(err)); break; }
+      case 'propAdd': { const old = V.props.get(e.prop.id); if (old) old.obj.removeFromParent(); if (V.root) { const p = addProp(e.prop).catch(err => console.error(err)).finally(() => V.pending.delete(p)); V.pending.add(p); } break; }
       case 'view': try { const r = e.fn(V, g); if (typeof r === 'function') V.hooks.push(r); } catch (err) { console.error(err); } break;
       case 'call': try { V.set?.hooks?.[e.name]?.(e.args, V); } catch (err) { console.error(err); } break;
       case 'beatReset': V.hooks = []; fx.clear(); V.combat.clear(); break;
@@ -141,7 +141,7 @@ export async function createView(canvas, o = {}) {
     const fov = viewFov(c.fov, cam.aspect);
     if (Math.abs(cam.fov - fov) > 1e-3) { cam.fov = fov; cam.updateProjectionMatrix(); }
     cam.updateMatrixWorld();
-    const cut = c.cuts !== V.cuts; V.cuts = c.cuts;
+    const cut = c.cuts !== V.cuts; if (!noDraw) V.cuts = c.cuts;
     for (const a of [...V.figs.keys()]) if (a.removed || (g.actors.get(a.id) !== a && g.remotes.get(a.id) !== a)) dropFig(a);
     const ctx = { ground, camera: cam, world: g.world, g, wind: g.setDef?.env?.wind };
     for (const a of g.remotes.size ? [...g.actors.values(), ...g.remotes.values()] : g.actors.values()) {
