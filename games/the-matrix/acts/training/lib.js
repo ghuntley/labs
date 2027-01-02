@@ -1,4 +1,7 @@
 // Pure helpers shared by the training chapters and their views.
+import { TUNE } from './tuning.js';
+import { clamp, lerp, damp, dist2, local, mix3, yawTo, wrap, sub, norm, madd } from '../../core/util.js';
+export { TUNE, clamp, lerp, damp, dist2, local, mix3, yawTo, wrap };
 
 const EMPTY = Object.freeze({});
 // Beat-scoped channel of view parameters. Views read it every frame; it resets with each beat and set change.
@@ -8,3 +11,165 @@ export function ch(g, o) {
   return g.tv.v;
 }
 export const peek = g => (g?.tv && g.tv.gen === g.gen && g.tv.world === g.world ? g.tv.v : EMPTY);
+export const ramp = (g, key, a, b, dur, ease) => g.tween(dur, u => { ch(g)[key] = lerp(a, b, u); }, ease);
+
+export const A = (g, n) => g.anchor(n);
+export const off = (p, x, y, z, yaw) => [p[0] + x, p[1] + y, p[2] + z, yaw ?? p[3] ?? 0];
+export const rel = (p, r, u, f, dyaw = 0) => [...local(p, p[3] || 0, r, u, f), (p[3] || 0) + dyaw];
+export const W = (g, s) => g.wait(g.quick ? Math.min(s, 0.1) : s);
+export const D = (g, s) => (g.quick ? s * TUNE.quickScale : s);
+export const diff = g => (g.difficulty === 0 ? TUNE.easyMul : g.difficulty === 2 ? TUNE.hardMul : 1);
+export const shake = (g, v) => { if (TUNE.on.shake) g.shake(v); };
+
+// ---------------------------------------------------------------- actors
+export function npc(g, c, at, o = {}) { const id = o.id || c.split(':')[0]; return g.spawn(id, c, typeof at === 'string' ? A(g, at) : at, o); }
+export function hero(g, c, at, o = {}) { return g.hero(c, typeof at === 'string' ? A(g, at) : at, o); }
+// A player character that is posed and not walking.
+export function posed(g, c, at, pose, o = {}) { const a = hero(g, c, at, { ...o, control: 'none' }); seat(a, typeof at === 'string' ? A(g, at) : at, pose, o.seat); return a; }
+export function seat(a, at, pose = 'sit', h) { a.place(at); a.mode = 'fixed'; a.solid = false; a.pose(pose); if (h !== undefined) a.data.seat = h; return a; }
+export const sit = (g, c, at, pose = 'sit', o = {}) => seat(npc(g, c, at, o), typeof at === 'string' ? A(g, at) : at, pose, o.seat);
+export const jacked = (g, c, n, o = {}) => sit(g, c, 'chair' + n, 'lie_chair', o);
+export function stand(a, at) { a.stopAnim(); a.mode = 'ground'; a.solid = true; a.pose(null); delete a.data.seat; if (at) a.place(typeof at === 'string' ? A(a.g, at) : at); return a; }
+export function face(a, b) { a.turn(b, true); b.turn(a, true); }
+export function crew(g, list) { const o = {}; for (const [c, at, pose] of list) { const a = npc(g, c.includes(':') ? c : c + ':ship', at, pose ? { base: pose } : {}); o[a.id] = a; } return o; }
+
+// ---------------------------------------------------------------- camera
+export const shot = (g, pos, look, dur = 0, to, fov = 40, o = {}) => g.cam.shot({ pos, look, dur, fov, to: to && (Array.isArray(to) ? { pos: to } : to), ...o });
+// Shot in an actor's frame: [right, up, fwd].
+export const rshot = (g, a, p, l, dur = 0, to, fov = 40, o = {}) => shot(g, a.at(...p), Array.isArray(l) ? a.at(...l) : l, dur, to && a.at(...to), fov, o);
+export const cut = (g, fn, o) => g.scene(fn, o);
+
+// Conversation coverage that respects seated and lying actors and cramped rooms.
+export function cover(g, a, other, kind = 'close', o = {}) {
+  const eye = a.eye, lying = /^(lie|dead|down)/.test(a.base);
+  let yaw = other ? yawTo(a.pos, other.pos) : a.yaw;
+  if (lying || (a.mode === 'fixed' && Math.abs(wrap(yaw - a.yaw)) > 1.3)) yaw = lying ? a.yaw + 0.9 * (o.side ?? 1) : a.yaw + clamp(wrap(yaw - a.yaw), -0.9, 0.9);
+  const side = o.side ?? 1, K = { ecu: [0.6, 30, 0], close: [1.0, 32, -0.05], medium: [1.9, 38, -0.3], low: [1.5, 38, -0.1], high: [1.8, 38, -0.2], full: [3.6, 42, -0.7] };
+  let pos, look, fov;
+  if (kind === 'ots' && other && !lying && !/^(lie|dead|down)/.test(other.base)) {
+    const y2 = yawTo(other.eye, eye); pos = local(other.eye, y2, 0.4 * side, 0.06, -0.75); look = [eye[0], eye[1] - 0.08, eye[2]]; fov = 34;
+  } else if (kind === 'two' && other) {
+    const mid = mix3(eye, other.eye, 0.5), d = clamp(dist2(eye, other.eye) * 1.5, 2.2, 4.5);
+    pos = local(mid, yawTo(eye, other.eye) + Math.PI / 2 * side, 0, 0, d); look = [mid[0], mid[1] - 0.2, mid[2]]; fov = 42;
+  } else {
+    const [d, f, dy] = K[kind] || K.close;
+    look = [eye[0], eye[1] + dy, eye[2]]; fov = f;
+    pos = local(look, yaw + (o.angle ?? 0.4 * side), 0, lying ? 0.55 : kind === 'low' ? -0.5 : kind === 'high' ? 0.6 : 0.02, d);
+  }
+  const dir = sub(pos, look), l = Math.hypot(...dir), hit = g.world.raycast(look, norm(dir), l, 'cam');
+  if (hit) { const t = Math.max(0.35, hit.t - 0.15); pos = madd(look, norm(dir), t); fov = Math.min(70, fov * Math.sqrt(l / t)); }
+  if (o.roll === undefined && o.cant) o = { ...o, roll: o.cant * side };
+  return g.cam.shot({ pos, look, fov, roll: o.roll || 0, dur: o.dur || 4, linear: true, aperture: 0.6, to: { pos: mix3(pos, look, o.push ?? 0.07) } });
+}
+export const ids = (g, x) => (typeof x === 'string' ? (g.lines[x] ? [x] : Object.keys(g.lines).filter(k => k.startsWith(x + '.'))) : x);
+// Speak lines with coverage. Items: ids, group names, functions or pauses.
+export async function talk(g, list, o = {}) {
+  const L = (Array.isArray(list) ? list : [list]).flatMap(x => (typeof x === 'string' ? ids(g, x) : [x]));
+  const who = id => { const l = g.lines[id]; return l && !l.vo ? g.speaker(l, {}) : null; };
+  const all = [...new Set(L.filter(x => typeof x === 'string').map(who).filter(Boolean))];
+  const kinds = o.kinds || ['close', 'ots', 'medium', 'close', 'two', 'ots'];
+  let n = o.n || 0, prev = null;
+  const camOn = o.cam ?? g.cine;
+  for (const id of L) {
+    if (typeof id === 'function') { await id(g); continue; }
+    if (typeof id === 'number') { await W(g, id); continue; }
+    const a = who(id), l = g.lines[id] || {};
+    let other = (l.to && g.actor(l.to)) || (o.with && g.actor(o.with)) || (prev && prev !== a ? prev : null) || (a !== g.player ? g.player : all.find(c => c !== a)) || null;
+    if (other === a) other = all.find(c => c !== a) || null;
+    if (a && other && o.look !== false) { a.look(other); other.look(a); if (o.turn && a.mode === 'ground') a.turn(other); }
+    if (camOn && a) {
+      const k = (typeof o.kind === 'function' ? o.kind(a, id) : o.kind) || l.cam || kinds[n % kinds.length];
+      // keep both speakers on the same side of the line
+      const flip = all.indexOf(a) % 2 ? -1 : 1;
+      cover(g, a, other, k, { side: (o.side ?? 1) * flip, dur: g.lineDur(l) + 0.5, cant: o.cant });
+    }
+    n++;
+    await g.say(id, { gap: g.quick ? 0 : o.gap ?? 0.2 });
+    if (a) prev = a;
+  }
+  if (o.look !== false) { for (const c of all) c.look(null); g.player?.look(null); }
+}
+// Lines spoken while the player keeps control.
+export function chatter(g, list, o = {}) { const st = { done: false }; g.bg(async () => { await talk(g, list, { cam: false, ...o }); st.done = true; }); return st; }
+export const finish = (g, st) => g.until(() => st.done);
+
+// Interactive conversation: the player picks topics until `need` have been heard.
+// topics: [{line, then:[ids], text, value, fn}]
+export async function topics(g, list, o = {}) {
+  const left = [...list], got = []; let n = 0;
+  while (left.length && n < (o.need ?? list.length)) {
+    const opts = left.map((t, i) => ({ text: t.text || g.lines[t.line].text, value: i }));
+    if (o.leave && n >= (o.min ?? 1)) opts.push({ text: o.leave, value: -1 });
+    const i = await g.choose(opts, { prompt: o.prompt, auto: o.autoLeave && n >= (o.min ?? 1) && o.leave ? opts.length - 1 : 0 });
+    if (i < 0) break;
+    const t = left.splice(i, 1)[0]; n++; got.push(t.value ?? t.line);
+    const seq = [...(t.line ? [t.line] : []), ...(t.then || [])];
+    if (o.cine === false) await talk(g, seq, { cam: false }); else await g.scene(() => talk(g, seq, o), { keepCamera: o.keepCamera });
+    if (t.fn) await t.fn(g);
+  }
+  return got;
+}
+// One choice among spoken replies. opts: [[line, [reply ids], value]]
+export async function reply(g, opts, o = {}) {
+  const i = await g.choose(opts.map((c, i) => ({ text: c[3] || g.lines[c[0]].text, value: i })), { prompt: o.prompt, limit: o.limit });
+  const [line, then = [], value = i] = opts[i];
+  if (o.key) g.vars[o.key] = value;
+  await g.scene(() => talk(g, [...(line ? [line] : []), ...then], o), { keepCamera: o.keepCamera });
+  return value;
+}
+
+// ---------------------------------------------------------------- exploration
+// spots: {key: {at, label, fn, need}}. Optional spots stay available until `done` is chosen or all needed are used.
+export async function explore(g, spots, o = {}) {
+  const left = { ...spots }; let seen = 0;
+  const needLeft = () => Object.values(left).filter(s => s.need).length;
+  while (Object.keys(left).length) {
+    const open = {};
+    for (const [k, s] of Object.entries(left)) if (!s.exit || (!needLeft() && seen >= (o.min ?? 0))) open[k] = { at: typeof s.at === 'string' ? A(g, s.at) : s.at, label: s.label, r: s.r };
+    const keys = Object.keys(open); if (!keys.length) break;
+    const auto = keys.find(k => left[k].need) || (seen < (o.bot ?? o.min ?? 1) ? keys.find(k => !left[k].exit) : null) || keys.find(k => left[k].exit) || keys[0];
+    const text = typeof o.text === 'function' ? o.text(seen) : o.text;
+    const k = await g.interactAny(open, { text: text || 'Look around', auto, r: o.r });
+    const s = left[k]; delete left[k];
+    if (!s.exit) { seen++; g.score(25, 'explore'); }
+    if (s.fn) await s.fn(g);
+    if (s.exit) break;
+    if (!Object.values(spots).some(x => x.exit) && !needLeft() && o.min !== undefined && seen >= o.min) break;
+  }
+  return seen;
+}
+export const go = (g, at, text, r = 1.5, o = {}) => g.reach(typeof at === 'string' ? A(g, at) : at, { text, r, ...o });
+export const use = (g, at, label, text, o = {}) => g.interact(typeof at === 'string' ? A(g, at) : at, label, { text, ...o });
+
+// ---------------------------------------------------------------- transitions
+export async function to(g, set, o = {}) {
+  const { fade, out, color, setup, in: fin, ...st } = o;
+  if (fade !== 0) await g.fadeOut(out ?? 0.35, color || [0, 0, 0]); else black(g, color);
+  await g.stage(set, { ...st, fadeIn: false });
+  g.cam.handheld = 0;
+  if (setup) setup(g);
+  g.fadeIn(fin ?? 0.4);
+}
+export function black(g, c = [0, 0, 0]) { g.post.fade = 1; g.post.fadeColor = c; }
+export const WHITE = [1, 1, 1];
+export async function jackIn(g, a) { g.sfx('jack_in'); g.fx('jack_in', { pos: a.eye, actor: a }); a.anim('spasm'); shake(g, 0.3); await W(g, 0.8); g.grade({ whiteout: 1 }); await g.fadeOut(0.4, WHITE); g.grade({ whiteout: 0 }, true); }
+
+// Intercut to the crew watching on the main deck, then return.
+const WATCH = [['tank', [0, 0, -5.75, Math.PI], 'operate'], ['mouse', [-1.0, 0, -5.2, 2.8]], ['apoc', [1.1, 0, -5.1, -2.8]], ['switch', [-0.5, 0, -4.4, 3.0]], ['trinity', [0.6, 0, -4.5, -3.0]], ['cypher', [2.0, 0, -4.6, -2.4]]];
+export function watchers(g, who = ['tank', 'mouse', 'apoc', 'switch', 'trinity'], bodies = [['neo:ship', 0], ['morpheus:ship', 1]]) {
+  const o = {};
+  for (const [c, at, pose] of WATCH) if (who.includes(c)) o[c] = npc(g, c + ':ship', at, pose ? { base: pose } : {});
+  for (const [c, n] of bodies) o[c.split(':')[0]] = jacked(g, c, n).emote('sleep');
+  return o;
+}
+export const deckCam = (g, dur = 5, alt = 0) => (alt ? shot(g, [2.6, 1.7, -6.0], [-0.3, 1.4, -4.8], dur, [2.3, 1.65, -5.9], 45) : shot(g, [-1.6, 1.75, -6.05], [0.4, 1.45, -4.7], dur, [-1.3, 1.7, -6.0], 48));
+export async function intercut(g, lines, o = {}) {
+  const back = g.setId, variant = g.variant, music = g.musicId;
+  await g.scene(async () => {
+    await to(g, 'neb-core', { fade: 0, in: 0.15, setup: () => { watchers(g, o.who); deckCam(g, 6, o.alt); } });
+    await talk(g, lines, { kinds: ['close', 'medium', 'close'], side: o.alt ? -1 : 1, with: o.with });
+    if (o.after) await o.after(g);
+    await to(g, back, { variant, fade: 0, in: 0.15, setup: o.back });
+    if (music) g.music(music);
+  }, o.scene);
+}

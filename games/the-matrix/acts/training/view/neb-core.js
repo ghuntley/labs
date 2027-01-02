@@ -1,4 +1,4 @@
-import { stage, THREE } from './kit.js';
+import { stage } from './kit.js';
 
 export async function build(ctx) {
   const S = await stage(ctx, 'neb-core');

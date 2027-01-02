@@ -4,7 +4,8 @@ import _dojo from './sets/dojo.js';
 import _nebCore from './sets/neb-core.js';
 import _nebQuarters from './sets/neb-quarters.js';
 import _nebCockpit from './sets/neb-cockpit.js';
-export const sets = { 'construct': _construct, 'dojo': _dojo, 'neb-core': _nebCore, 'neb-quarters': _nebQuarters, 'neb-cockpit': _nebCockpit };
+import { own } from './sets/own.js';
+export const sets = { ...Object.fromEntries(own.map(s => [s.id, s])), 'construct': _construct, 'dojo': _dojo, 'neb-core': _nebCore, 'neb-quarters': _nebQuarters, 'neb-cockpit': _nebCockpit };
 export const chapters = {
   'pod': () => import('./pod.js'),
   'neb': () => import('./neb.js'),

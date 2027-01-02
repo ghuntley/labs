@@ -1,10 +1,197 @@
 import lines from './lines/pod.js';
-// PLACEHOLDER
+import { pipePath } from './sets/own.js';
+import { ch, ramp, A, W, D, TUNE, npc, posed, shot, rshot, cut, talk, cover, to, black, shake, clamp, lerp, damp, mix3 } from './lib.js';
+import { struggle, lookAround, glide, act, hit, held, keyName, timing, RED } from './play.js';
+
+const neoIn = (g, at = 'pod', pose = 'kneel') => posed(g, 'neo:pod', at, pose, { fx: { wet: 1 } });
+
 export default {
-  id: 'pod', lines, sets: ['greybox'], cast: ['neo'],
-  beats: [{ id: 'start', title: "The Real World", film: [1942,2121], set: 'greybox', async run(g) {
-    g.hero('neo', 'start');
-    await g.say('intro.1');
-    await g.reach('c', 'Walk to the marker');
-  } }],
+  id: 'pod', lines, sets: ['tr-pods', 'tr-drain', 'tr-infirmary'], cast: ['neo:pod', 'morpheus:ship', 'trinity:ship', 'dozer:ship', 'tank:ship'],
+  beats: [
+    { id: 'membrane', title: 'Under the skin', film: [1942, 1972], set: 'tr-pods', async run(g) {
+      const neo = neoIn(g, [0, -0.25, -0.1, 0], 'lie'); neo.emote('sleep');
+      ch(g, { skin: 1, under: 1 }); g.music('dread', { level: 0.3 }); black(g, [0.1, 0, 0]);
+      g.grade({ vignette: 0.8, blur: 0.5 }, true);
+      shot(g, [0.5, 0.75, 0.9], [0, 0.4, -0.7], 4, [0.3, 0.8, 0.3], 50);
+      g.fadeIn(2); g.sfx('heartbeat');
+      await W(g, 1.5);
+      neo.emote('fear'); g.cam.handheld = 1.5;
+      shot(g, [0.9, 1.5, 1.3], [0, 0.55, -0.2], 0, null, 50);
+      await struggle(g, { title: 'Break through the membrane', ease: 0.8,
+        onPress: () => { shake(g, 0.12); if (g.rand() < 0.3) g.sfx('goo'); },
+        update: s => { ch(g, { strain: s.p }); neo.pos[1] = -0.25 + s.p * 0.15; g.intensity(0.3 + s.p * 0.5); } });
+      ch(g, { skin: 0, under: 0, strain: 0 }); g.fx('goo', { pos: [0, 0.7, 0], scale: 2, color: 0xc04060 }); g.sfx('splash'); g.flash(0.3);
+      g.grade({ vignette: 0.3, blur: 0 });
+      neo.place(A(g, 'pod')); neo.pose('kneel'); neo.anim('emerge');
+      shot(g, [0, 1.9, 2.6], [0, 1.0, 0], 3, [0, 1.6, 2.0], 42);
+      await W(g, 1.2);
+      ch(g, { tube: 1 });
+      await g.qte({ kind: 'hold', action: 'interact', label: 'Pull out the breathing tube', holdSec: 1.2 });
+      ch(g, { tube: 0 }); g.sfx('goo'); g.sfx('breath'); neo.anim('gasp'); shake(g, 0.3);
+      await g.say('air.1'); g.cam.handheld = 0.4;
+    } },
+
+    { id: 'look', title: 'Cables', film: [1972, 2007], set: 'tr-pods', async run(g) {
+      const neo = neoIn(g); neo.emote('fear'); g.music('dread', { level: 0.4 });
+      await cut(g, async () => {
+        rshot(g, neo, [0.5, 1.0, 0.7], [0.2, 0.75, 0.25], 3, [0.4, 0.95, 0.55], 35); neo.anim('look_hands');
+        await talk(g, 'arm.1', { cam: false });
+      }, { keepCamera: true });
+      rshot(g, neo, [-0.7, 1.5, -0.9], [0, 1.2, -0.1], 0, null, 38);
+      await g.qte({ kind: 'press', label: 'Feel the back of your head', window: 2.5 });
+      neo.anim('reach'); await talk(g, 'skull.1', { cam: false });
+      await g.qte({ kind: 'mash', label: 'Tug at the cable', count: 6, window: 1.5, retry: false });
+      g.sfx('zap'); g.fx('electric', { pos: neo.eye, scale: 0.4 }); shake(g, 0.4); neo.anim('recoil');
+      await W(g, 0.6);
+      neo.show(false);
+      await lookAround(g, { eye: [0, 1.35, 0.2], yaw: 0, title: 'Look around you', guide: true, targets: [
+        { at: [7, 0.5, -1.5], label: 'Another pod', fn: () => g.say('pods.1', { wait: false }) },
+        { at: [-7, 0.5, -1.5], label: 'Someone inside', fn: () => g.toast('They are all asleep.') },
+        { at: [14, 12, 4], label: 'More pods above', fn: () => { g.sfx('sting'); g.toast('Row after row, without end.'); } },
+      ] });
+      await g.until(() => !g.line, 4);
+      neo.show(true); neo.place(A(g, 'lip'));
+      await cut(g, async () => { await shot(g, [6, 3, 9], [0, 0.5, -1], D(g, 3), [3, 2.2, 7], 50); await shot(g, [0, 1.5, 3], neo.eye, D(g, 2), [0, 1.45, 1.8], 35); });
+    } },
+
+    { id: 'towers', title: 'The towers', film: [2007, 2022], set: 'tr-pods', async run(g) {
+      const neo = neoIn(g, 'lip'); neo.emote('awe'); g.music('wonder', { level: 0.7 });
+      await cut(g, async () => {
+        g.sfx('boom_low');
+        const p = shot(g, [4, 6, 14], [0, 60, 160], D(g, 6), { pos: [6, 3, 18], look: [0, -60, 120] }, 60);
+        g.after(2.5, () => g.fx('lightning', { pos: [40, -80, 140], scale: 6 }));
+        await p;
+      });
+      neo.show(false);
+      await lookAround(g, { eye: [0, 1.6, 1.8], yaw: 0, fov: 60, title: 'Take in the abyss', targets: [
+        { at: [-60, 40, 120], label: 'A tower of pods', fn: () => g.say('towers.1', { wait: false }) },
+        { at: [70, 10, 110], label: 'Lights moving between towers', fn: () => { ch(g, { swarm: 1 }); g.toast('Machines tend the pods.'); } },
+        { at: [10, -80, 40], label: 'Lightning far below', fn: () => { ch(g, { bolt: g.time }); g.fx('lightning', { pos: [10, -90, 50], scale: 8 }); g.sfx('thunder'); } },
+      ] });
+      await g.until(() => !g.line, 3);
+    } },
+
+    { id: 'docbot', title: 'Unplugged', film: [2022, 2049], set: 'tr-pods', async run(g) {
+      const neo = neoIn(g, 'lip'); neo.emote('fear');
+      const bot = g.prop('docbot'); bot.show(true); bot.state = 0;
+      g.music('tension', { level: 0.8 });
+      await cut(g, async () => {
+        g.sfx('sentinel'); g.sfx('whoosh_heavy');
+        shot(g, [-3, 2.5, 6], bot, 0, null, 50, { track: bot });
+        await g.leap(bot, [0, 1.6, 3.6], D(g, 2.6), { arc: 4, ease: t => 1 - (1 - t) ** 3 });
+        bot.set({ yaw: Math.PI });
+        cover(g, neo, null, 'close'); await g.say('bot.1');
+      }, { keepCamera: true });
+      shot(g, [5, 1.8, 2.2], [0, 1.4, 2], 0, null, 45);
+      bot.to({ state: 1, pos: [0, 1.5, 2.9] }, 1.2); g.sfx('servo');
+      const r = await g.qte({ kind: 'press', action: 'dodge', label: 'Pull away', window: 1.2, slow: 0.3, retry: false });
+      neo.anim('recoil'); if (r !== 'miss') g.toast('Too slow. It has you.');
+      neo.pose('choked'); neo.pos = [0, -0.2, 1.0]; ch(g, { grab: 1 }); g.sfx('lock'); shake(g, 0.5);
+      cover(g, neo, null, 'close', { angle: 0.7 });
+      g.say('bot.2', { wait: false });
+      await struggle(g, { title: 'Fight the grip', ease: 1.2, onPress: () => shake(g, 0.08), update: s => { ch(g, { strain: s.p }); } });
+      await cut(g, async () => {
+        await shot(g, [0.3, 1.7, 1.6], [0, 1.7, 2.9], D(g, 1.8), [0.1, 1.7, 2.0], 40);
+        shot(g, [0.6, 1.6, 0.3], [0, 1.45, 0.85], 2, [0.45, 1.55, 0.45], 35);
+        g.sfx('servo'); await ramp(g, 'unscrew', 0, 1, D(g, 1.6));
+        g.sfx('cable_snap'); g.fx('sparks', { pos: [0, 1.45, 0.85] }); ch(g, { grab: 0, unplugged: 1 });
+      }, { keepCamera: true });
+    } },
+
+    { id: 'flush', title: 'Flushed', film: [2049, 2068], set: 'tr-pods', async run(g) {
+      let neo = neoIn(g); ch(g, { unplugged: 1 });
+      const bot = g.prop('docbot'); bot.set({ pos: [0, 1.6, 3.2], yaw: Math.PI, visible: true, state: 1 });
+      g.music('chase', { level: 0.8 });
+      await cut(g, async () => {
+        shot(g, [2.5, 4, 4], [0, 0.5, 0], 3, [1.5, 4.5, 2.5], 50);
+        bot.to({ state: 0, pos: [8, 10, 20] }, 2.5);
+        neo.place([0, -0.2, -0.1, 0]); neo.pose('lie');
+        for (let i = 0; i < 4; i++) { g.sfx('cable_snap'); g.fx('goo', { pos: [g.rand.range(-.4, .4), 0.6, g.rand.range(-.8, .8)], color: 0xc04060 }); ch(g, { snapped: i + 1 }); await W(g, 0.25); }
+        g.sfx('splash'); await g.all(ramp(g, 'drain', 0, 1, D(g, 2)), g.tween(D(g, 2), u => { neo.pos[1] = -0.2 - u * 2; neo.pos[2] = -0.1 - u; }));
+        await to(g, 'tr-drain', { out: 0.2, setup: () => { neo = posed(g, 'neo:pod', pipePath(0), 'fall', { fx: { wet: 1 } }); } });
+      }, { keepCamera: true });
+      g.cam.handheld = 1.2;
+      let cam = pipePath(0);
+      g.cam.drive(c => { c.pos = cam; c.look = [neo.pos[0], neo.pos[1] + 0.8, neo.pos[2] + 4]; c.fov = 70; c.roll = Math.sin(g.time * 1.3) * 0.15; });
+      await glide(g, { title: 'Ride the torrent', label: 'Waste line', sec: TUNE.pipeLengthM / TUNE.pipeSpeedMps, gates: 7, span: [1.6, 1.2], avoid: true, path: pipePath, hitText: 'Clear', missText: 'Slammed',
+        init: s => ch(g, { debris: s.gates }),
+        update: (s, dt) => {
+          neo.pos = [s.pos[0], s.pos[1] - 0.8, s.pos[2]]; neo.roll = damp(neo.roll, -s.x * 0.6, 6, dt);
+          const b = pipePath(Math.max(0, s.u - 0.03)); cam = mix3(b, s.pos, 0.3); cam = [cam[0], cam[1] + 0.6, cam[2] - 1.5];
+          if (g.rand() < dt * 3) g.fx('splash', { pos: s.pos, scale: 1.5 });
+        } });
+      g.cam.handheld = 0; await g.fadeOut(0.3);
+    } },
+
+    { id: 'rescue', title: 'The sump', film: [2068, 2103], set: 'tr-drain', async run(g) {
+      const neo = posed(g, 'neo:pod', 'mouth', 'fall', { fx: { wet: 1 } }); g.music('tension', { level: 0.7 });
+      await cut(g, async () => {
+        shot(g, [8, 3, 206], [0, 5, 190], 2, [7, 2, 205], 55);
+        await g.leap(neo, [0, -1.5, 194], D(g, 1.4), { arc: 2, stay: true });
+        g.fx('splash', { pos: [0, 0, 194], scale: 4 }); g.sfx('splash'); shake(g, 0.4);
+        neo.place([0, -4, 198, 0]); neo.pose('tread');
+      }, { keepCamera: true });
+      ch(g, { under: 1 });
+      g.cam.drive((c, dt) => { c.pos = [2.2, neo.pos[1] + 1.8, neo.pos[2] + 3]; c.look = neo.chest; c.fov = 55; });
+      // Swim up: each stroke lifts, the current drags down.
+      await act(g, { kind: 'swim', max: 40, state: { y: -TUNE.swimDepthM, air: 1, title: 'Swim for the surface', sub: g => `Stroke with ${keyName(g)}`, gauges: [{ label: 'Surface', v: 0 }, { label: 'Breath', v: 1, color: '#8cf' }], vy: 0 },
+        update(s, dt, g, inp) {
+          if (hit(inp)) { s.vy += TUNE.swimStrokeM * 3 * (g.quick ? 3 : 1); g.sfx('splash', { vol: 0.3 }); }
+          if (held(inp)) s.vy += dt * 2;
+          s.vy = damp(s.vy, -TUNE.swimSinkMps, 2.5, dt); s.y = clamp(s.y + s.vy * dt, -6, 0);
+          s.air = Math.max(0.05, s.air - dt / 30); g.grade({ vignette: 1 - s.air * 0.6 });
+          neo.pos[1] = s.y - 1.4; s.gauges[0].v = 1 + s.y / TUNE.swimDepthM; s.gauges[1].v = s.air; s.gauges[1].color = s.air < 0.3 ? RED : '#8cf';
+          if (s.y >= 0) return 'up';
+        },
+        bot(s, inp) { const k = Math.floor(s.t * 6); if (k !== s.k) { s.k = k; inp.tap('attack'); } } });
+      ch(g, { under: 0 }); g.grade({ vignette: 0.2 }); neo.pos = [0, -1.4, 200];
+      g.fx('splash', { pos: [0, 0, 200], scale: 2 }); g.sfx('breath');
+      shot(g, [1.5, 0.5, 202.5], neo.eye, 0, null, 45);
+      await g.say('swim.1');
+      const claw = g.prop('claw');
+      await cut(g, async () => {
+        ch(g, { lights: 1 }); g.sfx('engine'); g.music('resolve', { level: 0.6 });
+        await shot(g, [1, 0.4, 201], [0, 16, 200], D(g, 2), [1.2, 0.3, 201.5], 60);
+        claw.show(true); claw.state = 1;
+        await claw.to({ pos: [0, -1, 200] }, D(g, 1.2), t => t * t);
+        g.fx('splash', { pos: [0, 0, 200], scale: 4 }); g.sfx('splash');
+      }, { keepCamera: true });
+      await g.tween(D(g, 1), u => { neo.pos[1] = -1.4 - u * 2; claw.pos[1] = -1 - u * 1.5; });
+      ch(g, { under: 1 }); shot(g, [3, -2.5, 203], [0, -2.5, 200], 0, null, 50);
+      await timing(g, { n: 1, title: 'Grab the harness', label: 'Reach', sweep: 1.6, window: 0.3 });
+      claw.to({ state: 0 }, 0.4); g.sfx('lock'); g.say('catch.1', { wait: false, vo: true });
+      await cut(g, async () => {
+        neo.pose('hang');
+        await g.until(() => !g.line, 3);
+        ch(g, { under: 0 });
+        shot(g, [3, 0.5, 204], neo, 0, null, 60, { track: neo, trackUp: 1 });
+        g.sfx('servo');
+        await g.tween(D(g, 4), u => { const y = lerp(-2.5, 13, u); claw.pos[1] = y; neo.pos[1] = y - 1.3; });
+        await g.fadeOut(0.6, [1, 1, 1]);
+      }, { keepCamera: true });
+    } },
+
+    { id: 'welcome', title: 'Welcome', film: [2103, 2121], set: 'tr-infirmary', async run(g) {
+      const neo = posed(g, 'neo:pod', [10, 2.5, 0, 0], 'hang', { fx: { wet: 1 } });
+      const trin = npc(g, 'trinity:ship', 'bay_a'), doz = npc(g, 'dozer:ship', 'bay_b'), mor = npc(g, 'morpheus:ship', 'bay_c'), tank = npc(g, 'tank:ship', 'bay_d');
+      for (const a of [trin, doz, mor, tank]) a.turn(neo, true);
+      ch(g, { winch: 1 }); g.music('sorrow', { level: 0.4 }); g.cam.handheld = 0.8;
+      await cut(g, async () => {
+        shot(g, [12.5, 1.2, 3], [10, 2.5, 0], 3, { pos: [12.2, 1.4, 2.6], look: [10, 1, 0] }, 50);
+        g.sfx('servo'); trin.anim('reach'); doz.anim('reach');
+        await g.tween(D(g, 2.5), u => { neo.pos[1] = lerp(2.5, 0, u); ch(g, { winchY: neo.pos[1] + 1.3 }); });
+      }, { keepCamera: true });
+      neo.pose('kneel'); ch(g, { winch: 0 });
+      await g.qte({ kind: 'press', label: 'Take her hand', window: 3 });
+      trin.pose('kneel'); trin.mode = 'fixed';
+      await cut(g, async () => {
+        await talk(g, 'catch.2', { kind: 'close' });
+        g.grade({ blur: 0.25, vignette: 0.6 });
+        mor.walk([10, 0, 1.0, Math.PI]); await W(g, 0.6); mor.pose('kneel'); mor.mode = 'fixed';
+        cover(g, neo, mor, 'close', { dur: 2 }); await W(g, 1.2);
+        await talk(g, 'welcome', { kind: 'close', with: 'neo' });
+        g.grade({ blur: 1 }); await g.fadeOut(1.5);
+      }, { keepCamera: true });
+    } },
+  ],
 };

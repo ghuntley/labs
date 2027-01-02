@@ -1,0 +1,41 @@
+// Feel tuning for the training act's bespoke mechanics. Units are in the names.
+export const TUNE = {
+  on: { assist: true, buffer: true, lateHint: true, shake: true },
+  // forgiveness
+  inputBufferSec: 0.15,
+  assistPerMiss: 0.15,        // windows widen by this fraction after each miss
+  assistMax: 0.6,
+  lateHintSec: 12,
+  easyMul: 1.5, hardMul: 0.8, // window scale by difficulty
+  quickScale: 0.15,           // duration scale in automated quick runs
+  // camera
+  camBlendSec: 0.6,
+  tightCam: { dist: 2.3, shoulder: 0.35, height: 1.5 },
+  deckCam: { dist: 2.8, shoulder: 0.4 },
+  // struggle (membrane, cables)
+  strugglePerPress: 0.09, struggleDecayPerSec: 0.12, struggleHoldPerSec: 0.45,
+  // steady (keep a marker inside a drifting band)
+  steadyFillSec: 4, steadyDrainPerSec: 0.15, steadyPushPerSec: 1.1, steadyFallPerSec: 0.7, steadyBand: 0.26, steadyDriftHz: 0.18,
+  // timing (press inside a window)
+  timingSweepSec: 1.3, timingWindow: 0.2, timingPerfect: 0.06,
+  // look around
+  lookRateRadPerSec: 1.8, lookDwellSec: 0.7, lookConeRad: 0.22,
+  // glide / steer
+  steerRate: 2.4, steerDamp: 8,
+  // pipe slide
+  pipeSpeedMps: 16, pipeLengthM: 150, pipeHitSlow: 0.5,
+  // swim
+  swimStrokeM: 0.55, swimSinkMps: 0.5, swimDepthM: 4,
+  // dojo lessons
+  lessonMaxSec: 80, lessonMinSec: 10, lessonHits: 14, lessonBlocks: 5, lessonCounters: 3, lessonHeavy: 4, lessonPressure: 24,
+  // jump
+  runAccelMps2: 5, runMaxMps: 11, jumpCoyoteSec: 0.12, jumpBufferSec: 0.15, jumpWindowM: 4, fallGravity: 14, hangScale: 0.25,
+  // crowd
+  crowdCount: 70, crowdSpeedMps: 1.5, crowdBumpM: 0.62, crowdLagM: 9, guideMps: 1.35, bumpCooldownSec: 2.5,
+  // landing
+  landDriftMps2: 2.5, landThrustMps2: 7, landDescendMps: 2.6, landRadiusM: 6,
+  // silence
+  stillDriftPerSec: 0.5, stillFixPerSec: 1.3, stillLimit: 1, stillNoisePerSec: 0.35, stillCalmPerSec: 0.25,
+  // code reading
+  readRounds: 3, readSpeed: 0.35,
+};

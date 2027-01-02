@@ -1,4 +1,4 @@
-import { stage, THREE } from './kit.js';
+import { stage } from './kit.js';
 
 // Prop `door`: state 0 open (slid aside), 1 closed.
 export async function build(ctx) {
