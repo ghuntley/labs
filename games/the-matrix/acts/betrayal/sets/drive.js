@@ -14,9 +14,9 @@ export const LANDMARKS = [
 ];
 export const landmarkPos = (L, d) => [L.x, L.h, L.at - d];
 
-P.light([-1.8, 1.7, -0.5], '#cfe8e0', 5, 5, { radius: 0.6, volumetric: 0 });
-P.light([1.8, 1.7, -0.5], '#cfe8e0', 3.5, 5, { radius: 0.6, volumetric: 0 });
-P.light([0, 1.3, 1.6], '#d8e8e0', 2.5, 4, { radius: 0.6, volumetric: 0 });
+P.light([-1.8, 1.7, -0.5], '#cfe8e0', 5, 5, { radius: 0.6, volumetric: 0, specular: 0.1 });
+P.light([1.8, 1.7, -0.5], '#cfe8e0', 3.5, 5, { radius: 0.6, volumetric: 0, specular: 0.1 });
+P.light([0, 1.3, 1.6], '#d8e8e0', 2.5, 4, { radius: 0.6, volumetric: 0, specular: 0.1 });
 
 export default P.done({
   id: 'btr-drive', look: 'matrix-day', ambience: 'car', floorMat: 'concrete',

@@ -39,7 +39,7 @@ for (let z = 4; z < 27; z += 4.5) P.light([0, UP + 2.4, z], '#eef2dc', 4.5, 7, z
 P.light([-0.3, UP + 2.45, 28.6], '#f2f0d8', 6, 7, { shadow: 'down' });
 P.light([-0.5, UP + 2.2, 31.5], '#ffd9a8', 5, 6);
 P.light([0, UP + 2.3, -0.3], '#f0ecd8', 3, 4);
-P.light([0, UP + 1.7, 0.8], '#e8f0e8', 0.8, 3, { only: 'chars', volumetric: 0 });
+P.light([0, UP + 1.7, 0.8], '#e8f0e8', 0.8, 3, { only: 'chars', volumetric: 0, specular: 0 });
 
 export default P.done({
   id: 'btr-tenement', look: 'matrix-interior', ambience: 'hum', floorMat: 'concrete',
