@@ -1,0 +1,254 @@
+{
+"beckon": [
+"beckon.3"
+],
+"beckon_2": [
+"beckon.0"
+],
+"blow": [
+"blow.1"
+],
+"blow_kiss": [
+"blowkiss.2"
+],
+"bow": [
+"bow.1"
+],
+"bow_2": [
+"bow.3"
+],
+"celebrate": [
+"celebrate.2"
+],
+"celebrate_2": [
+"celebrate.0"
+],
+"clutch": [
+"clutch.3"
+],
+"cover_ears": [
+"ears.3"
+],
+"cover_mouth": [
+"gasp.3"
+],
+"curtsy": [
+"x_curtsy.2"
+],
+"dismiss": [
+"dismiss.1"
+],
+"dismiss_2": [
+"dismiss2.5"
+],
+"eat": [
+"eat.1"
+],
+"facepalm": [
+"facepalm.3"
+],
+"facepalm_2": [
+"facepalm.4"
+],
+"fist_pump": [
+"fistpump.0"
+],
+"fist_pump_2": [
+"fistpump.3"
+],
+"fix_hair": [
+"rb:m_idle_touch_hair_01"
+],
+"fix_hairF": [
+"rb:f_idle_touch_hair_01"
+],
+"flex": [
+"flex.2"
+],
+"flex_2": [
+"flex.3"
+],
+"gasp": [
+"gasp.4"
+],
+"gasp_2": [
+"gasp.1"
+],
+"give": [
+"x_give.0"
+],
+"grab": [
+"grab.4"
+],
+"grab_2": [
+"grab.5"
+],
+"hands_out": [
+"handsout.3"
+],
+"high_five": [
+"highfive.0"
+],
+"hop": [
+"hop.3"
+],
+"hop_2": [
+"hop.0"
+],
+"laugh": [
+"laugh2.0"
+],
+"laughF": [
+"laugh2.5"
+],
+"laugh_2": [
+"laugh.3"
+],
+"laugh_2F": [
+"laugh2.0"
+],
+"lift": [
+"lift.0"
+],
+"look_around": [
+"rb:m_idle_look_around_01"
+],
+"look_aroundF": [
+"rb:f_idle_look_around_01"
+],
+"nod": [
+"nod.2"
+],
+"nod_2": [
+"rb:m_gestic_listen_accept_02"
+],
+"pick_up": [
+"pickup.0"
+],
+"pick_up_2": [
+"pm:cmu-111-17"
+],
+"pluck": [
+"x_give.0"
+],
+"point": [
+"point.0"
+],
+"point_2": [
+"point2.2"
+],
+"present": [
+"present.0"
+],
+"presentF": [
+"rb:f_gestic_presentation_right_01"
+],
+"put_down": [
+"putdown.0"
+],
+"recoil": [
+"x_recoil.3"
+],
+"recoil_2": [
+"x_recoil.0"
+],
+"scoff": [
+"scoff.0"
+],
+"scratch": [
+"rb:m_idle_scratch_head_01"
+],
+"scratchF": [
+"rb:f_idle_scratch_head_01"
+],
+"shake_head": [
+"rb:m_gestic_listen_deny_01"
+],
+"shake_headF": [
+"rb:f_gestic_listen_deny_01"
+],
+"shrug": [
+"shrug.1"
+],
+"shrugF": [
+"rb:f_gestic_shrug_01"
+],
+"shrug_2": [
+"rb:m_gestic_shrug_02"
+],
+"shush": [
+"shush.3"
+],
+"sigh": [
+"rb:m_idle_breathe_01"
+],
+"snap": [
+"snap.2"
+],
+"spin": [
+"x_spin.1"
+],
+"startle": [
+"x_startle.4"
+],
+"startle_2": [
+"x_startle.0"
+],
+"stomp_once": [
+"stomp2.0"
+],
+"stomp_once_2": [
+"stomp.1"
+],
+"stretch": [
+"stretch.3"
+],
+"stretchF": [
+"rb:f_idle_stretch_arms_01"
+],
+"swat": [
+"swat.0"
+],
+"tag": [
+"x_give.1"
+],
+"take": [
+"x_give.1"
+],
+"tantrum": [
+"tantrum.2"
+],
+"toss": [
+"toss.5"
+],
+"toss_2": [
+"toss.1"
+],
+"trip": [
+"trip.1"
+],
+"wave": [
+"wave.1"
+],
+"waveF": [
+"rb:f_wave_01"
+],
+"whistle": [
+"whistle.3"
+],
+"wipe_face": [
+"wipe.2"
+],
+"yank": [
+"x_yank.3"
+],
+"yank_2": [
+"x_yank.0"
+],
+"yawn": [
+"rb:m_idle_yawn_01"
+],
+"yawnF": [
+"rb:f_idle_yawn_01"
+]
+}

@@ -1,0 +1,317 @@
+{
+"beckon.0": {
+"model": "ardy",
+"prompt": "A person beckons someone over with the right hand.",
+"score": 0.8977
+},
+"beckon.3": {
+"model": "ardy",
+"prompt": "A person beckons someone over with the right hand.",
+"score": 0.9245
+},
+"blow.1": {
+"model": "ardy",
+"prompt": "A person takes a deep breath and blows forward.",
+"score": 0.2835
+},
+"blowkiss.2": {
+"model": "ardy",
+"prompt": "A person blows a kiss with the right hand.",
+"score": 0.9448
+},
+"bow.1": {
+"model": "ardy",
+"prompt": "A person takes a theatrical bow.",
+"score": 0.9602
+},
+"bow.3": {
+"model": "ardy",
+"prompt": "A person takes a theatrical bow.",
+"score": 0.9425
+},
+"celebrate.0": {
+"model": "ardy",
+"prompt": "A person jumps up and down in celebration.",
+"score": 0.8364
+},
+"celebrate.2": {
+"model": "ardy",
+"prompt": "A person jumps up and down in celebration.",
+"score": 0.8896
+},
+"clutch.3": {
+"model": "ardy",
+"prompt": "A person clasps their hands together in front of their chest.",
+"score": 0.7765
+},
+"dismiss.1": {
+"model": "ardy",
+"prompt": "A person makes a dismissive gesture with the right hand.",
+"score": 0.9319
+},
+"dismiss2.5": {
+"model": "ardy",
+"prompt": "A person shoos someone away with the right hand.",
+"score": 0.9014
+},
+"ears.3": {
+"model": "ardy",
+"prompt": "A person covers their ears to block out noise.",
+"score": 0.9585
+},
+"eat.1": {
+"model": "ardy",
+"prompt": "A person eats an apple.",
+"score": 0.7916
+},
+"facepalm.3": {
+"model": "ardy",
+"prompt": "A person puts their right hand on their face in exasperation.",
+"score": 0.7018
+},
+"facepalm.4": {
+"model": "ardy",
+"prompt": "A person facepalms with the right hand.",
+"score": 0.6648
+},
+"fistpump.0": {
+"model": "ardy",
+"prompt": "A person pumps their right fist in the air in celebration.",
+"score": 0.876
+},
+"fistpump.3": {
+"model": "ardy",
+"prompt": "A person pumps their right fist in the air in celebration.",
+"score": 0.8707
+},
+"flex.2": {
+"model": "ardy",
+"prompt": "A person strikes a bodybuilder pose flexing both arms.",
+"score": 0.5538
+},
+"flex.3": {
+"model": "ardy",
+"prompt": "A person flexes both biceps.",
+"score": 0.5265
+},
+"gasp.1": {
+"model": "ardy",
+"prompt": "A person is shocked and puts both hands over their mouth.",
+"score": 0.709
+},
+"gasp.3": {
+"model": "ardy",
+"prompt": "A person gasps in surprise and covers their mouth with both hands.",
+"score": 0.7875
+},
+"gasp.4": {
+"model": "ardy",
+"prompt": "A person is shocked and puts both hands over their mouth.",
+"score": 0.7049
+},
+"grab.4": {
+"model": "ardy",
+"prompt": "A person lunges forward to grab something with both hands.",
+"score": 0.8672
+},
+"grab.5": {
+"model": "ardy",
+"prompt": "A person grabs an object in front of them with both hands.",
+"score": 0.9017
+},
+"handsout.3": {
+"model": "ardy",
+"prompt": "A person spreads both hands out with palms up.",
+"score": 0.8599
+},
+"highfive.0": {
+"model": "ardy",
+"prompt": "A person gives a high five with the right hand.",
+"score": 0.9368
+},
+"hop.0": {
+"model": "ardy",
+"prompt": "A person hops in place.",
+"score": 0.9543
+},
+"hop.3": {
+"model": "ardy",
+"prompt": "A person hops in place.",
+"score": 0.9619
+},
+"laugh.3": {
+"model": "ardy",
+"prompt": "A person laughs heartily holding their belly.",
+"score": 0.8793
+},
+"laugh2.0": {
+"model": "ardy",
+"prompt": "A person laughs heartily holding their belly.",
+"score": 0.8743
+},
+"laugh2.5": {
+"model": "ardy",
+"prompt": "A person giggles covering their mouth with one hand.",
+"score": 0.5085
+},
+"lift.0": {
+"model": "ardy",
+"prompt": "A person lifts a heavy object from the ground above their head.",
+"score": 0.907
+},
+"nod.2": {
+"model": "ardy",
+"prompt": "A person nods their head in agreement.",
+"score": 0.6294
+},
+"pickup.0": {
+"model": "ardy",
+"prompt": "A person bends down and picks something up from the floor with the right hand.",
+"score": 0.6485
+},
+"point.0": {
+"model": "ardy",
+"prompt": "A person points forward with the right hand.",
+"score": 0.9172
+},
+"point2.2": {
+"model": "ardy",
+"prompt": "A person points forward angrily with the right hand.",
+"score": 0.7815
+},
+"present.0": {
+"model": "ardy",
+"prompt": "A person presents something to the right with an open hand.",
+"score": 0.6452
+},
+"putdown.0": {
+"model": "ardy",
+"prompt": "A person bends down and puts an object on the floor.",
+"score": 0.7734
+},
+"scoff.0": {
+"model": "ardy",
+"prompt": "A person scoffs and turns their head away.",
+"score": 0.0812
+},
+"shrug.1": {
+"model": "ardy",
+"prompt": "A person shrugs with both palms up.",
+"score": 0.8484
+},
+"shush.3": {
+"model": "ardy",
+"prompt": "A person makes a shushing gesture with the right hand.",
+"score": 0.4628
+},
+"snap.2": {
+"model": "ardy",
+"prompt": "A person snaps the fingers of their right hand.",
+"score": 0.3929
+},
+"stomp.1": {
+"model": "ardy",
+"prompt": "A person stamps one foot on the ground in anger.",
+"score": 0.8239
+},
+"stomp2.0": {
+"model": "ardy",
+"prompt": "A person stamps one foot on the ground in anger.",
+"score": 0.7184
+},
+"stretch.3": {
+"model": "ardy",
+"prompt": "A person stretches with both arms raised overhead.",
+"score": 0.8454
+},
+"swat.0": {
+"model": "ardy",
+"prompt": "A person swats at a fly with the right hand.",
+"score": 0.3727
+},
+"tantrum.2": {
+"model": "ardy",
+"prompt": "A person throws a tantrum stomping their feet.",
+"score": 0.5791
+},
+"toss.1": {
+"model": "ardy",
+"prompt": "A person throws something overhead with both arms.",
+"score": 0.5917
+},
+"toss.5": {
+"model": "ardy",
+"prompt": "A person hurls an object forward with two hands.",
+"score": 0.4263
+},
+"trip.1": {
+"model": "ardy",
+"prompt": "A person stumbles forward and regains balance.",
+"score": 0.7111
+},
+"wave.1": {
+"model": "ardy",
+"prompt": "A person waves enthusiastically with the right hand.",
+"score": 0.9425
+},
+"whistle.3": {
+"model": "ardy",
+"prompt": "A person puts fingers in mouth and whistles.",
+"score": 0.7556
+},
+"wipe.2": {
+"model": "ardy",
+"prompt": "A person wipes their mouth with the back of their right hand.",
+"score": 0.5775
+},
+"x_curtsy.2": {
+"model": "ardy",
+"prompt": "A person performs a curtsy.",
+"score": 0.736
+},
+"x_give.0": {
+"model": "ardy",
+"prompt": "A person extends the right arm forward to hand over an object.",
+"score": 0.4311
+},
+"x_give.1": {
+"model": "ardy",
+"prompt": "A person reaches forward with the right hand and offers an object.",
+"score": 0.4921
+},
+"x_recoil.0": {
+"model": "ardy",
+"prompt": "A person leans back in disgust with both hands raised in front.",
+"score": 0.6932
+},
+"x_recoil.3": {
+"model": "ardy",
+"prompt": "A person leans back in disgust with both hands raised in front.",
+"score": 0.512
+},
+"x_spin.1": {
+"model": "ardy",
+"prompt": "A person does a full twirl.",
+"score": 0.561
+},
+"x_startle.0": {
+"model": "ardy",
+"prompt": "A person jumps in surprise with both hands raised.",
+"score": 0.6133
+},
+"x_startle.4": {
+"model": "ardy",
+"prompt": "A person is startled and throws both hands up.",
+"score": 0.6972
+},
+"x_yank.0": {
+"model": "ardy",
+"prompt": "A person reaches forward, grabs a rope with both hands and yanks it back hard.",
+"score": 0.6933
+},
+"x_yank.3": {
+"model": "ardy",
+"prompt": "A person reaches forward, grabs a rope with both hands and yanks it back hard.",
+"score": 0.7332
+}
+}

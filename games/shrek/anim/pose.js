@@ -29,10 +29,12 @@ export async function decode(buf) {
     for (let c = 0; c < ch; c++) { let v = 0; for (let i = 0; i < F; i++) { v = (v + src[c * F + i]) << 16 >> 16; out[i * ch + c] = v / k; } }
     return out;
   };
-  const q = read(NB * 4, 8192), h = read(3, 4096), g = bytes.subarray(at, at + F * 4);
-  for (const [name, c] of Object.entries(meta.clips)) c.name = name;
+  const q = read(NB * 4, meta.k || 8192), h = read(3, 4096), g = bytes.subarray(at, at + F * 4), lib = { q, h, g };
+  for (const [name, c] of Object.entries(meta.clips)) { c.name = name; Object.defineProperty(c, 'lib', { value: lib }); }
   return { clips: meta.clips, q, h, g };
 }
+// Later packs add to or replace clips of earlier ones.
+export const merge = (...libs) => ({ ...libs[0], clips: Object.assign({}, ...libs.filter(Boolean).map(l => l.clips)) });
 
 export class Pose {
   constructor() { this.q = BONES.map(Q); this.h = V3(); this.g = [0.3, 0.3, 0.3, 0.3]; }
@@ -59,6 +61,7 @@ export class Pose {
 
 // Sample a library clip at t seconds into pose P, scaled to skeleton S.
 export function sample(lib, c, t, P, S) {
+  lib = c.lib || lib;
   const u = c.l ? ((t / c.d) % 1 + 1) % 1 : Math.min(1, Math.max(0, t / c.d)), x = u * (c.n - 1), i = Math.min(c.n - 2, Math.floor(x)), f = x - i;
   const a = c.o + i, q = lib.q; let o = a * NB * 4;
   for (let b = 0; b < NB; b++, o += 4) {

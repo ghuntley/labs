@@ -2,7 +2,9 @@
 
 `createAnimator(R)` → `{ preload(), bind(fig, actor) → { update(dt, actor, ctx), reset(), dispose() } }`.
 
-Every clip in `CLIPS` (`engine/vocab.js`) has a definition in `clips.js`: motion capture from `assets/anim/clips.bin`, authored motion solved with IK on the body at hand, or both. Rebuild the pack with `tests/shrek/anim/`. Review with `node tests/shrek/anim/sheet.mjs --who shrek --clips idle,roar`.
+Every clip in `CLIPS` (`engine/vocab.js`) has a definition in `clips.js`: motion capture from `assets/anim/clips.bin`, authored motion solved with IK on the body at hand, or both. Rebuild the pack with `tests/shrek/anim/`.
+
+`performed.js` replaces authored clips with performed takes from `assets/anim/acts.bin`, and `fit.js` carries them onto bodies of other builds so hands still meet the face, the trunk and each other. Recipes are in `tests/shrek/anim/acts*.py`, built by `python3 tests/shrek/anim/perform.py` (needs numpy and scipy; `more.sh` fetches extra Rocketbox takes). New takes can be generated with `tests/shrek/anim/gen/`. Review with `node tests/shrek/anim/film.mjs out.jpg shrek/laugh,fiona/shrug --old HEAD`.
 
 ## For scene authors
 
