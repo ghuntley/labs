@@ -215,6 +215,13 @@ buildNpmPackage {
     # Neuromancer's shared link and co-op raid rules.
     mkdir -p $out/games/neuromancer/core
     cp ${../games/neuromancer/core/net.js} $out/games/neuromancer/core/net.js
+    # The Player of Games: Azad rules and opponents run identically offline and on the hub.
+    pog=$out/games/player-of-games/core
+    mkdir -p "$pog"
+    cp ${../games/player-of-games/core/azad.js} "$pog/azad.js"
+    cp ${../games/player-of-games/core/ai.js} "$pog/ai.js"
+    cp ${../games/player-of-games/core/net.js} "$pog/net.js"
+    cp ${../games/player-of-games/core/save.js} "$pog/save.js"
     # The live music scene and its career checkpoint format.
     scene=$out/games/music-tycoon/js
     mkdir -p "$scene"

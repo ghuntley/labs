@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>The Player of Games · Azad</title>
+<meta name="description" content="An isometric strategy adaptation of Iain M. Banks's The Player of Games. Play the whole story as Gurgeh, master the game of Azad, climb the Grand Cycle or face other players live.">
+<meta name="theme-color" content="#0b0a0e">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/cinzel.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=713af986">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{
+"three":"../skyspine/vendor/three.module.min.js",
+"./core/ai.js":"./core/ai.js?v=9d2d6fc5",
+"./core/azad.js":"./core/azad.js?v=bc0a4eac",
+"./core/campaign.js":"./core/campaign.js?v=1e27ea3b",
+"./core/feel.js":"./core/feel.js?v=f6a2d5b0",
+"./core/games/boards.js":"./core/games/boards.js?v=d98acc15",
+"./core/games/index.js":"./core/games/index.js?v=bd7293b7",
+"./core/games/tables.js":"./core/games/tables.js?v=e4fc8137",
+"./core/games/util.js":"./core/games/util.js?v=c987b6b4",
+"./core/meta.js":"./core/meta.js?v=77254c3b",
+"./core/net.js":"./core/net.js?v=ddc32720",
+"./core/profile.js":"./core/profile.js?v=ae8bbbae",
+"./core/resume.js":"./core/resume.js?v=42dbc97d",
+"./core/save.js":"./core/save.js?v=6df3e3f2",
+"./core/scenarios.js":"./core/scenarios.js?v=b7c1e5d7",
+"./core/script.js":"./core/script.js?v=c09550f0",
+"./core/tactics.js":"./core/tactics.js?v=df6c346f",
+"./core/tuning.js":"./core/tuning.js?v=989c8dc3",
+"./core/voice.js":"./core/voice.js?v=ec3f6df1",
+"./js/audio.js":"./js/audio.js?v=99d32028",
+"./js/director.js":"./js/director.js?v=f2aaf420",
+"./js/gfx/actors.js":"./js/gfx/actors.js?v=292eb5b5",
+"./js/gfx/arena.js":"./js/gfx/arena.js?v=24c5e90c",
+"./js/gfx/assets.js":"./js/gfx/assets.js?v=6dcdb0d5",
+"./js/gfx/atmos.js":"./js/gfx/atmos.js?v=134805ca",
+"./js/gfx/board.js":"./js/gfx/board.js?v=49b17859",
+"./js/gfx/cast.js":"./js/gfx/cast.js?v=0d0399bf",
+"./js/gfx/dress.js":"./js/gfx/dress.js?v=84f53b8a",
+"./js/gfx/finish.js":"./js/gfx/finish.js?v=090e3795",
+"./js/gfx/fx.js":"./js/gfx/fx.js?v=89b5ddd0",
+"./js/gfx/hexfield.js":"./js/gfx/hexfield.js?v=80c99e50",
+"./js/gfx/kit.js":"./js/gfx/kit.js?v=06724dbd",
+"./js/gfx/models.js":"./js/gfx/models.js?v=ca6f280f",
+"./js/gfx/paint.js":"./js/gfx/paint.js?v=bf5dd944",
+"./js/gfx/people.js":"./js/gfx/people.js?v=2a9d7efc",
+"./js/gfx/pom.js":"./js/gfx/pom.js?v=8da84270",
+"./js/gfx/post.js":"./js/gfx/post.js?v=c7443bc8",
+"./js/gfx/scene.js":"./js/gfx/scene.js?v=db760b1c",
+"./js/gfx/scenery.js":"./js/gfx/scenery.js?v=a5f6e51b",
+"./js/gfx/sets.js":"./js/gfx/sets.js?v=e037c300",
+"./js/gfx/shape.js":"./js/gfx/shape.js?v=2fe20839",
+"./js/gfx/sky.js":"./js/gfx/sky.js?v=422a63b5",
+"./js/gfx/stage.js":"./js/gfx/stage.js?v=5c216be5",
+"./js/gfx/surface.js":"./js/gfx/surface.js?v=278e954d",
+"./js/gfx/table.js":"./js/gfx/table.js?v=5a1f8d8b",
+"./js/gfx/venues.js":"./js/gfx/venues.js?v=fc1a581c",
+"./js/input.js":"./js/input.js?v=90a8acc0",
+"./js/live.js":"./js/live.js?v=39c7fd30",
+"./js/main.js":"./js/main.js?v=0f014449",
+"./js/menus.js":"./js/menus.js?v=469a944f",
+"./js/modes.js":"./js/modes.js?v=c84d8953",
+"./js/panels.js":"./js/panels.js?v=f67b6591",
+"./js/play/azad.js":"./js/play/azad.js?v=8c341d18",
+"./js/play/lesser.js":"./js/play/lesser.js?v=cc40c251",
+"./js/play/session.js":"./js/play/session.js?v=5edeeabc",
+"./js/play/tactics.js":"./js/play/tactics.js?v=1d8f1fef",
+"./js/story/codex.js":"./js/story/codex.js?v=f530c190",
+"./js/story/index.js":"./js/story/index.js?v=fe8d79a8",
+"./js/story/part1.js":"./js/story/part1.js?v=48a74459",
+"./js/story/part2.js":"./js/story/part2.js?v=55b78c84",
+"./js/story/part3.js":"./js/story/part3.js?v=a703d76e",
+"./js/story/people.js":"./js/story/people.js?v=8c255eb1",
+"./js/synth.js":"./js/synth.js?v=3891447a",
+"./js/trailer.js":"./js/trailer.js?v=cd58b27c",
+"./js/ui.js":"./js/ui.js?v=2c023e1b",
+"./js/util.js":"./js/util.js?v=619dfac0",
+"./js/voice-index.js":"./js/voice-index.js?v=56cd5b2f",
+"./js/voice.js":"./js/voice.js?v=ab90bc97"
+}}</script>
+<link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js?v=0f014449"></script>
+</head>
+<body data-screen="loading">
+<div id="game">
+  <canvas id="scene" aria-label="Game view"></canvas>
+  <div id="pins" aria-hidden="true"></div>
+
+  <div id="hud" hidden>
+    <div id="h-top">
+      <div id="h-left">
+        <section id="h-tl"></section>
+        <div id="h-note"></div>
+        <div id="h-feed" aria-live="polite"></div>
+      </div>
+      <div id="h-centre">
+        <section id="h-tc"></section>
+        <div id="h-seats"></div>
+        <div id="h-say" aria-live="polite"></div>
+      </div>
+      <div id="h-right">
+        <section id="h-tr"></section>
+        <section id="h-side" aria-label="Camera"></section>
+      </div>
+    </div>
+    <div id="h-bottom">
+      <div id="h-lowl">
+        <section id="h-info"></section>
+        <section id="h-bl"></section>
+      </div>
+      <div id="h-lowc">
+        <div id="h-tip"></div>
+        <section id="h-bc"></section>
+      </div>
+      <section id="h-br"></section>
+    </div>
+  </div>
+
+  <div id="story" hidden></div>
+
+  <main id="title" hidden>
+    <div class="brand">
+      <div class="kicker">After Iain M. Banks</div>
+      <h1><small>The</small>Player<em>of</em>Games</h1>
+      <p class="tagline">Win the game. Take the Empire.</p>
+    </div>
+    <nav id="menu" class="menu" aria-label="Main menu"></nav>
+    <nav id="menu2" aria-label="More"></nav>
+    <footer><span id="record"></span><span id="host"></span></footer>
+  </main>
+
+  <div id="banner" aria-live="polite"></div>
+  <div id="sheet" hidden></div>
+  <div id="toasts" aria-live="polite"></div>
+  <div id="caption" aria-live="polite"></div>
+
+  <dialog id="dlg" aria-labelledby="dlg-title">
+    <header><h2 id="dlg-title"></h2><button id="dlg-close" class="ib" data-close aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <div id="dlg-body" class="scroll"></div>
+  </dialog>
+
+  <div id="loading"><div class="sigil"></div><div class="kicker">The Player of Games</div><div id="loadtext">Loading</div><div class="bar"><i id="loadbar"></i></div></div>
+  <div id="error" hidden><h2>The board is dark</h2><p id="errmsg"></p><button id="reload" class="primary">Try again</button></div>
+</div>
+<noscript><p class="noscript">The Player of Games needs JavaScript and WebGL 2.</p></noscript>
+</body>
+</html>

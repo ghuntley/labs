@@ -1,0 +1,862 @@
+# Direction for every voiced line.
+# key mood [flags] | opening words | direction || anchor => [tag] ; ...
+# flags: radio thought cut muffle hush as=<voice> cue=<sound>
+
+
+## shoot
+ft0kqh tease | Here is the tale | a knowing storyteller opening a grand tale, amused and inviting || His name => [with relish]
+bdmtkq sly | It opens with a | playful and conspiratorial, enjoying the riddle || As for => [teasing, holding back a secret]
+ycyx22 tell | Dust lifts from every | vivid, immersive narration, building a sense of place
+1i46pyw excite | Keep up, Gurgeh! They're | calling back over her shoulder, laughing and exhilarated
+s1nzv4 tense | A flock of small | sudden danger, quickening pace
+1bo50b0 urgent | Move off the striped | shouted instruction over the noise, urgent but enjoying it
+1dqdbrg excite | More of them coming | yelling with wild delight
+n564p7 tease cut | Not bad for a | teasing approval || Oh, look => [sudden alarm, cut off mid-word]
+3t23zx flat | You are dead. | perfectly flat, polite automated announcement
+11lc8yl joke | The suit locks rigid | dry comic timing, savouring his indignity
+1z05fo weary cue=sighs | What am I doing | weary, exasperated inner sigh
+zd4paf tease | You were terrible, you | fond, amused drawl, not unkind
+m472r4 warm | You said you were | easygoing and affectionate, shrugging it off
+1o94ftr annoy | It's childish, Yay. All | disdainful and irritated
+pm20wq tease | Don't be pompous. Nothing | lazy, amused drawl, brushing him off
+1avf4t4 cold | Then it's false. | curt and dismissive
+o77ir tease | And what isn't? | slow, sly, challenging
+yvwgxt proud | Skill. Achievement of the | solemn conviction, weighing each word
+ki8414 eager | Mr Gurgeh? It's an | starstruck and breathless, words tumbling out
+1gs7if9 dry | How thorough of you. | bone-dry politeness, barely tolerating him
+smaii1 shy | If you ever had | hopeful and nervous, fumbling
+v0bez5 wry | The young man waits, | fond amusement at the young man's eagerness
+z6km3p formal | Secure your blocking piece | gracious but brisk, condescending advice
+d97fx2 sneer | Some other time, perhaps. | cold dismissal || Or never => [cutting]
+x71jrm tease | You love that. | grinning, seeing right through him
+1aczpo4 dry | I find it tiresome. | stiff, unconvincing denial
+ztf7lm eager | Let me teach you, | leaning in, earnest and a little too keen
+1cwmnr0 tease | Be your protégée? No, | amused refusal, light and friendly
+165tr1m weary | If you like. | offhand, hiding disappointment
+953o08 warm | I do. | soft and sincere
+vdd81z wistful | Recovery drones drift past, | quiet, wistful, letting the moment settle
+
+## party
+dgz9rq calm | Night on a balcony | hushed, atmospheric night scene
+n2m0y6 curious | He has glanded Sharp | intrigued, weighing the question
+w6h69m relief | Something inside him unclenches. | releasing tension, softening into ease
+6r2egy wry | He keeps it anyway, | knowing, gently mocking his vanity
+46uvrw warm | Tapestries, blond wood, trays | light, elegant scene-setting
+lokaoo taunt | Jernau Gurgeh! I thought | loud, mocking greeting meant to be overheard
+tm1wdu cold | Your name? | cool and imperious
+17r9cbn shy | S-Stemli Fors. | stammering, terrified
+1o6ebng cold | And your colour? | bored impatience
+p7m36u shy | Green, please. | timid and small
+nofi4y wry | The little drone, no | amused, with a touch of distaste
+f5t6ae proud | He finishes with a | relish and flourish
+1d6vrzp taunt | Cheap trick. The boy | sneering contempt
+xk0vvl gloat cue=laughs | Magnificent. Beaten by a | delighted, cruel gloating
+1b9sjod fond | Ah, my friend. | warm, affectionate greeting from an old friend
+fs101y warm | Chamlis Amalk-ney stands a | fond respect for something ancient
+2o1coy tease | Another triumph, Jernau? Come | arch, ironic teasing
+no764b dry | I'd be bored in | dry and dismissive
+ch7kul joke | He would be a | chuckling, gleefully telling tales
+mayxz1 indig | That was a year | defensive and indignant
+12nmkuy eager cut | We may have found | intrigued, about to reveal something, cut off
+b2b6a4 lively | A crash from the | brisk comic bustle
+19f6rac weary cue=sighs | That will be Mawhrin-Skel | long-suffering sigh of resignation
+1i4lzp3 curious | Who is this match? | sharp interest
+glc5le tell | A Stricken prodigy, fresh | informative, with a hint of warning
+stfiwm smug | Anatomy lesson. | smug and utterly unrepentant
+6tl7mn disgust | Someone brought in an | appalled and disgusted
+1x6o68b eager | Fascinating bones. Partially cantilevered. | morbid, clinical fascination
+huw6jw grave | Mawhrin-Skel was built for | grave and ominous
+xrsrk6 fury | Meatbrain. | spat out with venom
+1pxbl1s angry | Cretinous whelp. | booming, outraged
+791npk fond | I feel rather sorry | softening with pity, then matter-of-fact
+1m4m528 smug | I shall be gentleness | silky false modesty
+1n74ulv fond | Fireworks. Shall we take | gently inviting, lightening the mood
+tw7ew3 awe | Fire blooms over the | quiet wonder, a smile at the end
+
+## ikroh
+1ek1ssf wistful | Ikroh: turrets and cupolas | melancholy, rain-soaked atmosphere
+1vqbs3d joy | Your house smells wonderful. | pleased, breathing it in
+1qb7fia fond | Bonise wood. The old | fond, knowledgeable old friend
+17vxsn6 eager | One more game, Gurgeh. | playful determination
+zp3xk8 smug | You nearly had me. | condescending, savouring the lesson
+1o3j0r3 joy cue=laughs | I won! Chamlis, record | overjoyed, triumphant laughter
+1dncjb5 curious | How goes the landscaping? | casual, polite interest
+1ppu1vp indig | Elrstrid and Preashipleyl won't | frustrated outburst turning to passionate enthusiasm || Give me => [visionary excitement]
+81x7qo dry | And if the islands | dry, sceptical
+1eur6vc excite | Then they collide! I'm | defiant glee, storming off
+4vi8zy sad | Everything looks grey lately, | low, melancholy confession
+nbdh7a tease | You named yourself Morat, | gently teasing, wise
+1ii9h0c worry hush | I'm a little afraid | barely above a whisper, reluctant admission
+yj9cok warm | This isn't a heroic | kindly, offering a way out
+hcdsa0 sneer | Cooped up on a | scornful refusal
+14eb1lb sly | I only meant they | placating || Though => [lowered, knowing warning]
+k9ryas excite cue=laughs | It's freezing out there! | breathless, shivering and laughing
+s7ajv9 fond | Chamlis fusses over her | tender, cosy, unhurried
+1wufryy lively | After dinner an aircraft | bright, bustling party energy
+sluxqk tease | Jernau. I was beginning | warm, flirtatious teasing
+1etcfdh eager | Twenty-three. Twenty-three people. | muttering obsessively to itself, pleased with the count
+1nguvyw wry | The Styglian enumerator, three-legged, | whimsical, amused
+w5bh1j sly | Say six. | cryptic, absent-minded mutter
+1h1c3m4 joke | Is it giving you | laughing, playful invitation
+124f3q1 weary | You're going to ask | tired, already knowing what's coming
+1hgpmx9 plead | Why do you always | hurt, quietly frustrated
+13ti3f firm | Because it matters to | calm, frank and unflinching
+12rop65 wry | She isn't entirely wrong. | rueful inner admission
+zm3n2a curious | Well? Shall I have | gently probing
+e9yk9b tell | Chamlis waits by the | expectant pause
+umprft joke | Why not. Let's see | reckless, carefree bravado
+1vbffk0 sly hush | Ask, then. Discreetly. I | guarded, lowered voice
+12z8g2a lively | Two hundred metres down, | swift and sweeping
+1tpr7g5 surprise | Contact? I thought you | surprised disbelief
+cfmuq7 awe | Chamlis lifts a screen | hushed wonder at the reveal
+8zgfps fond | I do. But I | thoughtful, caring
+4ogerq joke | At its stop Chamlis | affectionate comic amusement
+
+## visitor
+58hz44 calm | The four farside Plates, | serene and spacious
+2nue69 curious | Among the day's distractions, | inviting curiosity
+l0vnfu curious | No file mentions it. | intrigued, filing it away
+iffup4 wry | He expects to despise | wry amusement
+fzajdr warm | Later two riders stop | gentle and generous
+3nbhgk formal | Do I address Chiark-Gevantsa | clipped, officious, rattling off a formal title
+tfnxz8 dry | You do, at unnecessary | withering dryness
+23rt1r formal | Loash Armasco-Iap Wu-Handrahen Xato | pompous, rapid-fire bureaucratic recital
+k556pw surprise | That was quick. | mildly surprised
+1g0981a formal | I happened to be | brisk and businesslike, no time to waste
+q3uy31 smug | Half a year, say. | airy, self-assured
+1w14hj cold | This one may take | cool, clipped dismissal
+14ey3nd urgent | Wait. Will I hear | suddenly anxious, calling after it
+1vkln74 flat | Probably not. | flat and indifferent
+1svng9t annoy | House, call that drone | sharp irritation
+1vmugx9 confuse | Which drone, Jernau? I | mildly puzzled
+gj3e1h eager | Hub here, Makil Stra-bey | bright, cheerful helpfulness
+1mv1kzc mystery | An extra star hangs | hushed suspense
+jghjea tease | The Zealot crash-stopped from | playful, impressed teasing
+f99d5m grave | Gurgeh, this is Hub | suddenly serious and weighty, all playfulness gone || Be careful => [quiet warning]
+1l2gdpe guilt radio | You must have annoyed | rueful and apologetic
+yckq2m worry | Did I miss the | anxious, dawning regret
+kiug1k warm radio | More likely a narrow | reassuring and kind
+qwz31f warm | For what it's worth, | chiming in helpfully
+1bmjxep surprise | Were you listening to | startled, half amused
+4gitvg tease | We were interested. Had | breezy, unapologetic
+
+## possession
+10ip7v3 calm | The antique maglev swings | leisurely, scenic
+8n8g0f eager | A game of Possession, | fawning, earnest flattery
+1foo08z smug | Take the maximum lead. | magnanimous arrogance
+1x6xq6b wry | He spins the dials | light, with a hint of foreboding
+1b8ifpe tense | Hunting for his wafer | mounting unease
+6f8lke shock | He is holding Dreltram's | sharp, dreadful realisation
+w8u4dj guilt | Forgive me. I was | flustered, embarrassed apology
+1t9spto tense | He thought I was | shaken, secretly thrilled
+89smvi surprise | At the deadline the | stunned disbelief at the twist
+1a9c3dm shock | Good heavens. You had | astonished and embarrassed
+16gbs5g warm | I believe the loser | awkward, kindly
+1x71zmh wry | I'd rather keep the | rueful, wry
+
+## stricken
+16v51j3 proud | All reality is a | grand, lecturing with relish
+16dkav9 eager cut | My game is about | overexcited babbling, cut off
+3n1jvp taunt | Not interrupting, am I? | mock innocence, delighted with itself
+k6fgnq calm | Below Tronze a waterfall | expansive, evening calm
+1nj61j0 sly | I've found your adversary. | sly, insinuating
+1ftwqss menace | The drone plucks a | quiet, unsettling cruelty
+1rf1iu taunt | Nervous? Your pulse is | needling, mock admiration
+1twv8oi cold | Don't let me keep | icy dismissal
+1wwzli0 menace | Nothing on this Orbital | soft, silky threat
+1ycv1x8 warm | Coals glow down the | rich, inviting warmth
+iiorqh joy | Gurgeh! Sit, sit. | booming, hearty welcome
+wet63l joke cue=laughs | Well enough for Stricken, | tipsy, uproarious laughter
+1lq4nay shy | I… would like to | very shy and hesitant, gathering courage
+125zx4q gloat | Oh good. A fight. | gleeful anticipation
+1iugxdx annoy | Twenty-one point two seconds. | acid, petty precision
+1je699n joke cue=chuckles | I had a wager | chuckling, pleased with itself
+16i0e5t lively | Mawhrin-Skel blazes white and | explosive, then bustling
+n2hvj8 tense | Six hours pass. Olz | gripping tension, building awe
+fngkq0 tense | Slowly Gurgeh claws his | slow, suspenseful climb
+xkvg08 scheme | Why leave it to | soft, tempting whisper
+1iz0pj2 shock hush | You're talking about cheating. | shocked, hushed
+1s4ay6y scheme | You've already won. She | smooth, seductive persuasion
+13z60pl warm radio | Ready to resume, Jernau? | friendly, unsuspecting
+yfr59y tense | Before he can answer, | eerie suspense
+v9xtss calm radio | I'm on my way. | oddly smooth and pleasant, an imitation
+4x11uu shock | He never opened his | chilled, quiet horror
+mz0jqp smug | You see how easily | smug || Yes or no => [pressing, urgent]
+1qam0yx tense | In his pocket his | taut, quiet suspense
+g9co7f tense | The dawn comes up | hushed, suspended moment
+1r721r scheme | Only the five prime | low, furtive, ashamed of himself
+k5o2m3 grave | Mawhrin-Skel tells him. | grave finality
+z3og0 tense hush | He opens his mouth | hushed and guilty
+r2pucz tense | It is almost enough. | breathless climax collapsing into loss
+11lm8q6 bitter | Gurgeh wins by thirty-one | hollow, bitter irony
+zus22b warm | Thank you, Mr Gurgeh. | shy, sincere gratitude
+faq55e grave | Later a cleaning drone | quiet, bleak coda
+
+## blackmail
+txpcme weary | He wakes with the | heavy and dispirited
+gebf9z firm | Keep walking. Keep out | gritting his teeth against the storm
+br30bh menace | Gurgeh. We need to | low, ominous
+jz1qak annoy | I thanked you already. | curt irritation
+tmiehm plead | I want you to | intense, urgent need
+18fs5lm sneer | Absurd. | contemptuous scoff
+eohpbr shock | His legs fold. He | sudden, helpless shock
+1vay5q1 angry | Listen. My record of | fierce, controlled fury
+6shprk bitter | Do you know what | anguished, bitter
+x3cz3g bitter | They cut the soldier | raw, wounded bitterness || Help me => [cold, deadly threat]
+6oit5y fear | All right. I believe | shaken, frightened, placating
+1enrcla sly | GSVs invite you as | sly insinuation
+1rwrkxc tense | A screen unfolds from | chilling unease
+m085gn warm | Celleck: green-stone galleries, fountains, | charming, picturesque
+1y4o2r1 wry | Mirrorfish turn in a | gentle, with rueful irony
+1bq1nb0 plead | How can I help | soft, sad pleading
+xbnswu plead | Just reach Contact again. | desperate pleading
+tyyc4j warm | I'll ask my friends. | kindly reassurance
+11v2vxg worry | Not warships? | suddenly alarmed, wary
+1pre09n joke cue=chuckles | With names like those? | amused chuckle
+i6d0ga tense | He burns his clothes, | clipped, driven
+b6nwyl joy | Bugged? How exciting. We'll | gleeful excitement
+1aelccm tense | While drones sweep the | urgent, investigative
+1t5lgi0 worry | Everything checks out. What | uneasy, cornered, wondering what comes next
+1h6lxbe weary | He reads until the | exhausted and heavy-lidded
+1nws91e sad | Sleep comes late and | bleak and empty
+kuqfjv tell | The Gunboat Diplomat has | brisk, helpful report
+avjgnk tease | There's a postscript. "Nice | sly, teasing curiosity
+
+## offer
+zipy81 weary | Three sleepless days. Edge | frayed and exhausted
+cdeaqh content | Warm from the branch. | quiet contentment
+1b3l81y content | The feyl left a | mild amusement
+1gvx9lj surprise | Cold enough to hurt. | sharp intake of breath
+yyvror curious | Fresh. They passed an | attentive interest
+lmfx65 calm | On the fourth day | peaceful, then a note of curiosity
+v2a7p9 warm | Worthil, of Contact. Forgive | pleasant, diplomatic charm
+1rj5di6 worry | A private theory. I've | wary and unsettled
+mzm2x9 grave hush | What I have to | lowered, confidential
+sh7r58 grave | The Greater and Lesser | weighty, conveying vast distance
+195mx4a mystery | In the Lesser Cloud | intriguing, unveiling a secret
+y06ws2 surprise | Ruled by a game? | incredulous fascination
+u6wgvx grave | Whoever plays best governs. | solemn weight
+wt39mh awe | The hologram opens onto | sweeping, breathless wonder
+1heyq01 awe | That is one board? | awestruck, barely believing
+1rp2g3g tell | One of three, with | clear, measured briefing
+jfzj24 formal | With luck and study | tactful, diplomatic
+g1s3vw dry | A clerk. You flatter | dry sarcasm
+uw3ktv grave | They also wager on | sombre and reluctant
+s6h7ge firm | How long have you | sharp, demanding
+ob9nxc tell | Seventy-three years. They believe | candid, careful
+1gwlevn firm | The GSV Little Rascal | pressing, polite urgency
+7i8rkj wistful | Two days on, beside | quietly reflective, unhurried
+1kvh0b excite radio | The recluse! I'm off | bubbly, exuberant
+w79lpl flat | The screen dies. | abrupt and empty
+j41agp menace | Well? Will you speak | cold, impatient menace
+12obyiz tense | It plucks the terminal | sudden, casual violence
+1trg3w3 menace | One hundred and twenty-eight | slow, icy ultimatum
+1hz8hav worry | Five years. This isn't | deeply concerned
+18xxin2 curious | What does he tell | thoughtful, expectant
+1iauoaj wry | I'm only human. | rueful shrug
+bt3wjt firm | I have to know | intense, heartfelt conviction
+1p1ck5v wry | That, my dear friend, | fond, dry reproof
+ot8uq7 fond | Now that I believe. | moved and a little afraid
+
+## farewell
+3paoq1 wistful | He wrote a confession | soft and regretful
+1fdziqh firm | I'll go. | quiet, final resolve
+7fycps joy | Splendid. A gift: flora | delighted, then brisk
+5j4ukl dry | And no armed escort. | dry insistence
+16hhkc5 firm | One condition. Mawhrin-Skel. I | steely, non-negotiable
+1wp1gm9 worry | A foolish promise to | uneasy disapproval
+wt3dpw shout | To Gurgeh! Off to | roaring a joyful toast
+k8w7rw joke | Hafflis topples backwards off | comic delight
+a5ukgd joke muffle | Oops. | sheepish, muffled, amused
+ri9aqe tease | I came all the | hearty teasing
+j4gul5 dry | Faithfully. | dry deadpan, a hint of a smile
+1ewcumm joke | Nearby, two of Hafflis's | light amusement
+1osafbp tease | Go on, champion. Show | laughing encouragement
+1476ooh fond | A present. An old | tender and a little shy
+xr53ok fond | Gurgeh does something he | deeply moved, swelling with warmth
+18jguiq grave | Morning. He burns the | sombre, deliberate
+tte1nn smug | Down the chimney seemed | smug and arch
+12h04ru cold | You are indeed. | frosty and clipped
+1dao3k5 smug | Thank you, Gurgeh. A | oily, triumphant courtesy
+1hxdux7 awe | A third of a | admiring grandeur
+a4u2uk joke | Three blisters hold the | light, amused
+1pv04dw warm | Welcome aboard, Jernau Gurgeh. | courteous, hospitable
+bqo1kb awe | Without a sound, the | hushed awe
+yhcnkb tease | Points to ponder. Does | mischievous, conspiratorial || Of course not => [gleeful]
+
+## voyage
+1mf8f7f wry | A word on words. | chatty, wry aside
+14cwsfn awe | He had expected noise. | hushed wonder
+1vwrybo formal | Jernau Gurgeh. We are | crisp, courteous report
+rdoxke awe | A skeletal half-metre cube | impressed by the scale
+1tt36i annoy | Could you stop watching | polite irritation
+14t1fc flat | Internal monitoring reduced to | flat, procedural
+rgvxm8 tell | For thirty days he | brisk, absorbing catalogue
+k9pwet lively radio | Gossip from home. Mawhrin-Skel | cheerful gossip
+flyszp tease radio | Greetings from a very | tipsy, playful scolding || Oh, I => [distracted, hurried]
+2vyvll wistful | For the record, I | reflective, wistful longing
+we9rnl wry | Then the biotechs: part | curious, then wryly amused
+ap7ew5 warm | Leave them for now. | patient encouragement
+1wfj1nm wry | The ship suggests he | amused disbelief
+41p37d wry | He feels ridiculous every | wry, warming into hope
+t3lo4k weary | He drills openings until | dogged fatigue
+19kl0bp calm | Every tenth day he | restful, wondering
+18nj0zp warm | Day ninety. Shall we | encouraging invitation
+1fdz692 tell | Three orders a turn. | patient, clear instruction
+vssflt warm | Pieces beside a target | encouraging coaching
+9jifhj tell | You may play one | helpful instruction
+m4zl6q grave | Guard your Premise. If | serious warning
+3l0vpn proud | Promising. You are beginning | quietly pleased
+wqpebw fond | Better than yesterday. That | kind reassurance
+
+## rascal
+yrpw6b awe | The Superlifter Kiss My | grand, soaring awe
+i31qzz lively | Five hundred days to | breezy and bright
+jmaj57 excite | Throttle open. | thrilled determination
+1v0f7gu eager | Good day! Trebel Flere-Imsaho | chirpy, rapid, self-important
+1v4exix dry | Charmed. | utterly unimpressed
+191upcd realize | Something about that little | uneasy puzzlement || Of course => [sudden realisation]
+gok2ys curious | Why is the park | musing || Don't tell me => [hasty]
+1xypqsr smug | Oh, that's easy. Symbiotic | breezy know-it-all
+19my6ul annoy | I was tiring of | sulky, wounded pride
+1pyv1tw wistful radio | News. Olz Hap lectures | chatty, turning wistful || Yay is => [gently]
+kie7by excite radio | Volcanoes, Gurgeh! Artificial ones, | giddy enthusiasm
+4fc3nj dry | Suddenly the floating islands | dry disbelief
+g3esr1 indig | Have you seen this? | outraged shriek
+621k4o indig | A dowdy lump of | sputtering, escalating outrage
+1jj4uxp tease | Fancy dress. | amused teasing
+yvlzul fury | Rags! | furious squawk
+1ud4ffj awe | Lifters ease the old | majestic, serene
+
+## arrival
+49wtc2 grave | Remember that their whole | careful, serious counsel
+mzefum tense | Two imperial battlecruisers escort | wary tension
+1iqm1qn confuse | Where is your bridge? | suspicious, baffled
+qdmx7k dry | There isn't one that | mild, unhelpful
+tzgids wry | The remote-drone bobs and | dry amusement
+ukvl7p fond | Packing, he finds a | tender discovery
+1tf26co fond as=chamlis | "Just to remind you, | warm, affectionate, heartfelt
+p1ozob guilt | Two years, and I | quiet guilt
+1elke9l disgust | That maze we flew | distasteful, cynical
+zyoqqh sly | Don't fret about the | quick, conspiratorial coaching
+1kfr6kl awe | An honour guard, a | strange, grand arrival
+d5hy6d formal | Welcome to Groasnachek, on | pompous ceremonial welcome
+3q1di6 wry | Gurgeh raises both hands | wry amusement at the awkwardness
+2xqqxp disgust | Before you ask, that | muttered contempt
+1h0jse8 curious | What does your machine | suspicious curiosity
+1bzv8yt sly | It was quoting some | smooth, improvised lie
+xud0yw curious | Ah. Your people like | politely puzzled
+11g4xri eager | Good news. My office | self-important eagerness
+15jinim formal | I'm honoured. | stiff courtesy
+tn0x1g wry | Pequil nods, jerking his | faint amusement
+1s6hsjw curious | Well? How did I | hopeful, fishing for approval
+1myhpdm dry | No catastrophic incidents. Nobody | grudging, dry approval
+pz5m1u dry | Your robe for tonight's | matter-of-fact, dry
+17mdi79 curious | I recognised one of | puzzled recognition
+dkgyja joke | Our ambassador whistled them | prim disapproval, secretly amused
+u481hn sly | Also, Contact told the | sly, dropping a bombshell casually
+kvhz7u indig | They told me clerk! | outraged indignation
+vlzwmz sly | He has been holding | conspiratorial, sharing a secret
+t3ufe0 scheme | Let them all underestimate | sly private satisfaction
+rkq91k tell | The ship revises its | brisk and businesslike
+
+## ball
+1styut9 awe | The Great Palace stands | opulent, ominous grandeur
+1l613a3 curious | Why do all those | genuinely puzzled, lowering his voice
+1taikk sneer | To prove the Emperor | withering sarcasm
+1rf1e55 shout | The honourable Lo Pequil | booming ceremonial proclamation
+e0t2nz annoy hush | He butchered my name. | annoyed mutter
+16fkl2q dry hush | They left off his | dry whisper
+17loqce excite | Hello there! Shohobohaum Za. | loud, boisterous greeting
+7nb3r2 joke cue=chuckles | Boring old windbag, Pequil. | conspiratorial, chuckling
+1h12nqe dry | I'll cope with the | dry wit
+f48ifv lively | Tall, bearded, hair in | rakish energy
+1ud9gi8 tease | Grif. From Echronedal, made | relishing, then mock-stern
+1y9tlhu curious | Za watches him over | expectant, playful suspense
+5s5ltt joke | To the unskilled workers. | wry, pointed toast
+2zh6t9 joy | Ha! I think we'll | roaring laughter
+tawdj8 sly | Straight to business. Fine. | shrugging, then shrewd
+1o4sfen grave | One piece of advice. | suddenly serious advice
+1xsiy03 sly | And that old fellow | lowered, knowing
+1gae6ny tense | A crash of gongs. | dramatic, ominous
+1959l0e tense | Gurgeh goes down on | excruciating, awkward suspense
+2la2rh smug | Sir one-knee. You must | cool, amused condescension
+1j9yd0a eager | At least you could | gushing, relieved babble
+w9ubeq mystery | Across the floor an | ominous intrigue
+1460coi formal | I'll leave you two | tactless politeness
+v26148 shy | No one is forbidden | soft, tired, guarded
+1x4ss1o curious | Couldn't ten women be | genuine curiosity
+6ywueg wistful | The draw is said | careful irony, then quiet hope
+1bzyidp tense hush | Passing behind a pillar | hushed suspense
+1v5pyvc urgent hush | You win. You win! | fierce, urgent whisper
+bzbbpo sad | By the time he | sad, regretful
+
+## first
+15n48nj calm | Two days to prepare. | idle calm
+zs10hx sneer | This city has all | disdainful sneer
+g0yj21 annoy | Hush. You'll frighten my | prim, huffy
+14rv1z tell | A white-walled hall with | cool, formal
+1fwmnwm tell | In the afternoon, single | brisk, moving the story along
+1lm68pv worry thought | My first real game. | steadying himself under his breath
+a4szwq worry | They'll gang up on | worried warning
+1pdl0qn grave | Three days into the | grim and heavy
+dawukv smug | It would be dignified | sanctimonious smugness
+100kt0s firm | I would rather play | quiet defiance
+18cmrk0 wistful | Alone in the dark | lonely, tender wonder
+1q1gsie plead | Ship. Is there any | low, desperate
+9u4vx0 grave | You are further behind | frank and grave
+1fx15h2 eager cut | But yes. Of course | brightening into eager analysis, cut off
+74tu6u weary | Goodnight, ship. | tired but resolved
+1eezp92 realize | They are playing for | dawning insight, growing confidence
+yrm0jy tense | He deposits his strongest | deliberate suspense
+512qr firm thought | Let them come. The | calm, predatory confidence
+xl014z smug thought | Now they remember they | quiet satisfaction
+ihr54f scheme thought | One more lie in | sly whisper
+2mtbld proud | The greatest recovery ever | triumphant, swelling
+1bvi6ut excite | A famous victory! You | ecstatic flattery
+dntfpz tell | The cameras are waiting. | expectant, a little pressure
+nev21a cold | If people wish to | cold indifference
+ncpur4 joy | Splendid. Splendid! | overjoyed, gushing with relief
+1r3lxgi wry | I could have helped | mildly reproachful
+14n35nj firm | I didn't want help. | quiet, heartfelt conviction
+
+## hole
+1g0viiw indig | Don't accept Za's invitation. | fussy disapproval
+wh5ak1 tease | "Gallivanting"? Stay here and | amused, dismissive
+1pio8jd shout | To the showmen, maestro! | boisterous toast
+mu6et8 lively | The Hole: chalk caverns | vivid, teeming energy
+fvipyy lively | A club bathed in | sultry, lively
+gtvaiz tease | You must sit for | flirtatious coaxing
+1scbjpx tease | Or learn the game | playful, sing-song
+d2cqua wry | Even here, Azad. It | wry recognition
+13f75ln panic | Help! Someone has taken | shrill, theatrical panic
+4j6ksa tense | A jade corridor, a | rapid, suspicious
+1xnt9bz excite | Za kicks in the | explosive action
+hki1l urgent | Recording only, luckily. Time | terse urgency
+1cmyb01 urgent | This way! And try | urgent, with a reckless grin
+121cd90 realize | A fist. Stone! | sudden flash of insight
+4dn2gq joke | They brought friends. How | cocky amusement mid-chase
+15398z1 curious | How did you find | sheepish curiosity
+mzn00g smug | Knowledge, guesswork and luck, | cocky, offhand
+1m05rtk worry | Who was behind it? | shaken, wanting answers
+en2je7 wry | The state likes to | cynical, world-weary explanation
+1tq6zfw wry | He burns the disc | cheeky satisfaction
+18kdgzq worry | Gurgee, you've hurt your | fussy concern
+18rvqw1 joke | Cut myself shaving. | deadpan joke, grinning through it
+
+## form
+1bcw2kv tense | The hall is packed | grinding tension
+1l5xokz sneer | Dig in. Let the | contemptuous, dug in
+1ijob3v formal | Questions are being asked | insinuating state propaganda
+1d2m99m indig | They're calling me a | scandalised outrage
+lqba0y dry | And me a cheat. | dry, unbothered irony
+1c9bwqp tell | The Board of Becoming | assured, analytical
+9jd2fh muse thought | Water quenches Fire, Fire | murmuring the cycle to himself, focused
+1qjyum9 tell | The game is his. | poised, expectant
+6gag4t warm | A small courtesy. Tounse | gracious and warm
+uurrcz wry | Tounse scrapes second anyway, | sly satisfaction
+bj8shw eager cut | One of twelve hundred | gushing excitement, cut off
+1hk9kyk firm | No, Pequil. | flat refusal
+1bb4axa tense | A police hoverplane drones | low unease
+1jfuopl plead | Ship, I just want | earnest, frustrated
+1lxwrkm grave | A guilty system recognises | grave, unflinching truth
+8omvo9 curious | Can I lie? | cautious, half hopeful
+u7xcw2 dry | I assumed you were | dry, accommodating
+132uyye grave | The draw: Lo Wescekibold | weighty announcement of a formidable foe
+1w3qzy3 formal | My congratulations. Few learn | polished courtesy with an edge
+16iejue scheme | Might I suggest you | delicate, veiled pressure
+1ahsui1 joke | Wobble-wordle, game-playeroid. He means | gleeful nonsense, then a blunt aside
+pklucn dry | My gratitude exceeds the | exquisitely polite sarcasm
+1f7i7y9 joke | Look on the bright | forced cheerfulness
+1dqga85 mystery | At the door Olos | intrigued, faintly uneasy
+
+## ram
+bmjxhk tell | A marquee in a | brisk scene-setting
+d69jr5 menace | I have read every | blunt, self-satisfied threat
+12c6p4h sneer | Let us see what | gruff contempt
+1qopom7 indig | Alien Gurgey again defies | outraged propaganda
+nfseqj smug | I studied you all | heavy confidence
+1ps7byr tell | Ram takes the Board | measured, the contest still alive
+10engs5 wry | Even so the pundits | wry disbelief
+1qrliue mystery | Leaving the marquee, the | dreamlike, uncanny
+1rqvcqq tense | A banner over the | hostile tension
+1wowcgi worry | That group of three | prickling suspicion
+12ocpt8 urgent | Get Pequil into cover. | urgent shout
+10ns02p shout | Stay down, both of | bellowing command
+vsve1p grave | When it is over, | grim aftermath
+11uctzd relief | You dropped and rolled. | breathless relief, impressed
+w9lvwa muse | A trip-piece tying up | dazed, still inside the game
+1uh2t1v guilt | Is everyone all right? | sheepish, evasive
+e1m9px bitter | Secret police, probably. Bureau | cynical, matter-of-fact
+dw13jp sly | They were happy to | casual admission, a little pleased with himself
+1o7p1w2 cold | Without asking me. | cold accusation
+1k15qbf realize | The games where I | quiet realisation
+1k3tr5w curious | Why drink so much, | frank curiosity
+9lb5f7 wistful | In the Empire, escape | cynical || Besides => [suddenly weary and quiet]
+z9lk2y calm | One sun sets. Gurgeh | quiet, settling
+i01wuu smug thought | He overextends on the | cool satisfaction
+10xvp9y wry | The press calls the | dry irony
+1kxsit8 bitter | Take your win. The | grudging, threatening
+
+## third
+w8kor4 tense | No rest between rounds. | relentless, with a sting of recognition
+1elxwgo fury | Drugs! Heathen trickery! | shrieking, hysterical fury
+782h4d smug | The priest sweeps the | relish, quiet amusement
+dsh4yk disgust | Disgraceful. And from a | haughty disdain
+728e4z indig | They're locking me in | spluttering outrage
+q5gjj4 indig | And it's the start | aggrieved, defiant complaining
+gk1v46 dry | Of course not. Do | bland, unconcerned
+sjda2b sly thought | Admirals and a colonel | calculating amusement
+dovofz sly thought | Inter-service rivalry. I need | sly, under his breath
+jscjzu dry thought | They have noticed me | dry resignation
+1fxgx3x sneer | The Navy yields nothing | haughty naval pride
+1r07arp tell | A workmanlike win. A | crisp, with quiet satisfaction
+vvcarh grave | In the next single | serious, protective
+kif67u firm | Swallow this beacon. Four | brisk, no-nonsense briefing
+13zr0n5 tell | Displacement fails about once | breezily reassuring
+3dgm8v dry | Safer than their groundcars. | dry humour
+
+## judge
+xwjxdj grave | A conference centre near | imposing, solemn
+1ie42td menace | I propose the customary | slow, implacable, terrible calm
+1y6bztl formal | The wager, once accepted, | solemn pronouncement
+18fpc4m fear | Walk away. You've proved | frightened inner urging
+1j6cnpz tense | Every eye in the | breathless, crushing silence
+7be8vj smug | Patience, young man. The | ponderous condescension
+cx2wiy nervous | An AG cruiser will | nervous, apologetic
+4obj1d firm | If it goes badly, | steadfast resolve
+1jr1n36 tell | Other news from Chamlis. | gently delivering news
+mf55sp wistful | He waits to feel | distant, hollow
+1ehute1 grave | Gurgeh. Come out with | unusually serious and low
+1hb95ll mystery | An AG harness carries | secretive, nocturnal
+1r60snd scheme | Stay in cover when | urgent whisper
+1ps0cxl sad | A family put out | quiet sorrow
+6adr9o disgust | Beaten and robbed. Passers-by | cold disgust
+1b109qj disgust | They sell seats. The | appalled, bitter
+4dffq3 bitter | Medicine for those who | bitter irony
+1w3qlyo grave | Struck from the rolls. | bleak finality
+1ycoisa sad | They put us out | broken, exhausted despair
+ljx6l6 bitter | The same crime costs | furious, grieving bitterness
+1qot4j0 grave | That man in the | low, firm, restraining
+4p7ih4 weary | I want to go | hollow, overwhelmed
+1ln3stb grave | One more thing. These | grim reluctance
+1oyvwms grave | The drone shows him | hushed, appalled restraint
+1t4fynd disgust | Enough. | choked with revulsion
+164h53j bitter | Your opponents have been | bitter, offhand
+uecenn grave | Dawn is some hours | heavy stillness
+1ilc9nk firm | He sits before the | cold, gathering focus
+
+## verdict
+1q01br8 worry thought | (This alien slips away | unsettled inner brooding
+1knycga scheme thought | (Earth and Water. Let | grim inner calculation
+xanq68 fear thought | (Why does he say | mounting inner dread
+1gjo8ft tense | Bermoiya tries every device | desperate escalation, then finality
+q00q14 grave | The judge sinks to | slow, solemn collapse
+1sz5fq6 formal | The game is concluded. | grave finality
+t2l0be cold | Gurgeh has not spoken | chilling stillness
+1vxcxdi proud | One of a hundred | measured pride
+9wnb8w worry | You've been watching those | concerned reproach
+1abn28y angry | Why doesn't the Culture | anguished anger
+u9j0xc sad | Because we're like you | sad, patient honesty
+vmenwe firm | Wear these rings. One | brisk and serious
+1wcbkrt curious | And two? | curious, slightly suspicious
+1xl5uhz dry | A malfunction, probably. Put | offhand, then insistent
+kpu0ni annoy | They don't suit me. | petulant complaint
+fsxvyr dry | Would a shroud? | cutting deadpan
+
+## island
+1mtjbhd awe | An island in an | lush, languid beauty
+1hzifvu joke cue=chuckles | Welcome, Mr Gurgeh. My | wheezy, genial hospitality
+bdnwds formal | We had a pleasant | pointed courtesy
+1n86x19 sneer | "We." How droll. | mocking amusement
+1xshm3a mystery | Olos's eyes rest a | subtle suspicion
+19e9k5e sly | I hear your Culture | decadent, chuckling relish
+11ak2dz cold | Frankly, you embarrass us. | blunt and cold
+381deh scheme | This island could be | silken temptation || The instruments => [soft, chilling menace]
+lymr9p menace | In the Empire one | quiet, absolute
+hu7h65 firm | And if I decline? | steady challenge
+5i1uv8 menace | Whatever happens on Echronedal, | serene, chilling certainty
+bwn8am sly | A little footage of | smooth, businesslike
+1tmd897 mystery | Hamin refills his pipe. | suspended tension
+13hl1dy joke | Delighted. I'll devise positions | extravagant false cheer
+vdcvmp smug | Spoken like a true | purring approval
+hglcat firm | You'll have your footage. | hard bargaining
+1sklf3v wry | He stays fifteen days. | wry, amused storytelling
+162csa2 joke cue=laughs | But suppose I wanted | mischievous, wheezing with laughter
+12gawxf confuse | How can anyone own | genuinely baffled
+1hjz9qa sly | Could I not buy | sly probing
+1p91z8o dry | Our ships are sentient. | dry amusement
+1uj19u9 joke cue=laughs | Your ships think they're | cackling with laughter
+1s4ovkp joke | A delusion shared by | deadpan wit
+3ltiab eager | And murderers? What do | eager, ghoulish curiosity
+1n0edoe dry | A drone follows them | shrugging, matter-of-fact
+1iiq1zm sneer | Is that all? How | disappointed disdain
+rkaqf4 grave | In return Hamin speaks | the mood darkening into something cold
+1mdc8is weary cue=sighs | The module stays behind. | glum complaint
+12zpw1z sad | Za has gone upcountry | light at first, sinking into sadness
+1hrjrrc fond | Good fortune, Jernau Gurgeh. | unexpectedly sincere warmth
+1kvm5f3 fond | Pequil takes his hand | gently touched, warm
+1wijemv wistful | From high enough, Groasnachek | distant, contemplative
+
+## klaff
+1889r7p tease | So far, so ordinary. | breezy, self-satisfied aside || Carry on => [jaunty]
+13as4f5 awe | Twenty light years from | vast, reverent awe
+j61xv7 awe | Echronedal wears a single | mythic wonder
+pcjvsm awe | For eleven Great Months | wondrous, building to dread || Then comes => [rising intensity]
+16peqrm awe | Castle Klaff. A two-kilometre | monumental grandeur
+jcu6en weary | I feel twice my | laboured, uncomfortable
+11lmvqh joke | Who needs two? | quick, cheeky jab
+1d8i66m shy | It is a great | humble deference
+1yetqhp firm | This time, get it | hissed warning
+1392v1v smug | Our one-kneed friend. You | thin, mocking amusement
+ild07o curious | Who is that in | curious and a little unsettled
+943te8 wry | Star Marshal Yomonul. He | dry, informative
+1ae1nkg weary | It's a mean old | weary distaste
+cpxq3d menace | Mean enough. But if | casual, then suddenly hard and cold
+160xbj0 surprise | We're in a combative | surprised, wry
+1j3xehz firm | I am. You'd better | terse and hard
+ld4b4 curious | For once nobody gangs | pleasantly surprised
+hms7mb sly | Five of us against | oily diplomacy
+1fkrkkh sly | Together, then. For as | smooth duplicity
+1uhn50q realize thought | They were taking position | bitter realisation
+168caq4 bitter | He kept the spirit | bitter irony
+b1xpin tense thought | One point. It may | taut concentration
+1p30cu6 tense | Fifth of seven on | nail-biting suspense breaking into relief
+dyiya4 firm | The gravity has thickened | practical, brisk
+1awb9e8 wistful | The drone cuts the | tender melancholy
+1orcvr6 muse | It felt meant to | dreamy conviction
+1maz1c1 tease | You're talking dangerously like | incredulous mockery
+uygida grave | The Empire. | quiet, enigmatic
+83t0he worry | Flere-Imsaho tucks the bracelet | uneasy, with a flicker of doubt
+
+## krowo
+1yybc0w mystery | From the gallery of | watchful fascination
+18cbu6e smug | Congratulations on qualifying. Officially, | sly condescension
+ym4l4p dry | How generous. | dry, sarcastic
+1dymjne wry | He records the staged | wry, turning uneasy
+ayspih bitter | He records the staged | resigned distaste
+ffr7dw sly | They tell me you | sly, hopeful malice
+162yo2a tense | Seventy days until the | simmering anticipation
+gzy5r9 grave | I've been watching flying | offhand || About Krowo => [serious]
+1wqnkv9 annoy | I was told Contact | sharp accusation
+1r4k1b8 grave | For two hundred years | frank, unapologetic
+gxmemr mystery | A long, rising howl | slow, haunting and eerie
+janxwl sad | Troshae. Penned for the | subdued pity
+1ji6zf6 sly | The man from so | jovial, with a knowing edge
+1gwcjtu smug | Bold, I grant you. | grudging, affable
+oc1sh2 bitter | The dice themselves have | exasperated disbelief
+zgfmk wry | It is a rout. | wincing sympathy
+1lwaml1 guilt | I have lost before. | humiliated, stiff dignity
+1jknvoo grave | He'd been speaking Eächic | thoughtful, cautionary
+3itakw wistful radio | Hafflis is expecting. Yay | fond news from afar || And look => [intrigued]
+1f4qlcq grave radio | Our little friend Mawhrin-Skel. | grave, faintly satisfied
+8v6tzd relief | Gurgeh laughs without a | dark, giddy relief
+ovh0n4 curious | You look pleased. What's | curious and nosy
+7ygkax smug | Absent friends. | dark, satisfied amusement
+
+## rivals
+f1dy1j tense | A three-handed game. Yomonul | ominous introduction
+1b39cdg cold | He had promised to | cold, appalled irony
+hx93 sneer | Keep to your corner, | aggressive contempt
+1rs30vs awe | I watched rain put | amazed disbelief
+1r49e5c muse | Two soldiers. They ought | coolly calculating
+1r91yal surprise | Instead they fall on | astonished disbelief
+uq2d3k sly | On the news it | confidential, dry
+izvm0 worry | Nicosar always wanted to | candid, troubled concern
+1gnn1im plead | Refuse to play him. | quiet, insistent urging
+12uvada tense | The old rector waits. | waiting tension
+13no1bj cold | Is that concern for | cool, probing
+1od6oy4 cold | Excuse me, rector. Duty | cool, pointed courtesy
+ox47jx command | Obey. | a single word of iron command
+vq51lc fury | Today I finish you, | fierce battle cry
+1g6cyal taunt | Come and try, boy! | roaring, delighted defiance
+1trrxyo firm thought | Enough courtesy. Now they | steely resolve
+1fkk0k1 curious | Does winning so easily | gruff, shrewd curiosity
+zxbtbi wry | Both, ideally. But this | frank admission
+171gpry joy cue=laughs | It is. I'm having | hearty, gleeful laughter
+78vh59 curious | Will Nicosar beat me? | earnest and direct
+1v1np3j grave | At his best, yes. | blunt, respectful certainty
+xkjgbx grave | Yomonul edges past Traff | momentous, building to the final words
+
+## hunt
+1yb5356 tense | A high wooden stand | uneasy, predatory atmosphere
+1t549pk curious | Ever fired a gun, | gruff curiosity
+1e1yd4f wistful | Once. A long time | distant recollection
+15s1d8h excite | That'll madden them. You're | boisterous bloodlust
+1jqfunw firm | Aim well clear of | quiet determination under his breath
+jy0hwa taunt | You shoot like a | roaring mockery
+xqfr17 shout | Fetch! | bellowing cruelly
+1vsxdan shock | The marshal kicks the | abrupt shock
+1y8yuxt cold | I am going back | icy, offended dignity
+5trqen tense | After lunch, and after | escalating dread
+oj1e9u panic cut | It isn't— I can't— | straining in panic, fighting his own body
+ngw6g1 shock | A servo-driven kick hurls | violent impact
+xkf1pk tense | Gurgeh snatches up a | frantic || The frame => [horrified dread]
+xngu92 panic | It cannot be stopped. | breathless panic
+lyl3yu shock | A striped weight slams | sudden, crushing impact
+1te8k0s dry | Cracked rib, mild concussion. | clinical, dry
+1w3zb8u guilt | Someone drove it remotely | serious, then genuinely sorry
+19m3cdn guilt | I killed him, didn't | stricken, barely voiced
+1r7fsqm grave | Yes. And whoever was | blunt and grave
+yioewj grave | Coloured light falls through | solemn, hushed grandeur
+168pmel flat | Hamin Li Srilist, rector | quiet, controlled, almost flat
+1l74nux formal | We will gladly delay | cool imperial courtesy
+1fs0y4u curious | Refuse, or accept the | weighing the choice
+1vhqcoy firm | No delay is needed. | steady resolve
+1w819bp dry | Only four steps backward | dry teasing || They've => [sombre]
+
+## final
+lz05l3 mystery hush | A strange hush lies | hushed, secretive
+bfzd0e tense | Nicosar plays cautiously, then | coiled patience erupting into brilliance
+qbe2ei cold | Begin, Mr Gurgeh. | cool command
+drq20n realize thought | That looked like madness. | shaken admiration
+3ngeqb grave | The Board of Origin | grave and heavy
+6xa1y confuse | Gurgeh holds his own, | unsettled, perplexed
+18hw3p8 joy | Good news. I've blinded | pleased with itself
+1t0a517 indig | Well? You might at | huffy, wounded
+btls7h flat | Utterly and profoundly ecstatic. | utterly flat deadpan
+1fewblu curious | What's that ring you're | idle curiosity
+1acaeyn awe | A model of Reality. | rapt, lecturing wonder
+192wrja relief | The sound of his | easing, then dawning clarity
+ihtsy4 realize | Nicosar isn't adapting to | breathtaking revelation, gathering force
+jh2n9q grave | Beneath the black horns | epic gravity
+ama1ei grave | To survive the Empire, | momentous and intense
+o98s8d firm | Abandon ground. Scorch what | ruthless, clipped resolve
+1mm1u4g calm | Give way, re-form, give | patient, flowing calm
+1pzsgq1 firm thought | Strike anywhere. The net | serene defiance
+15kqmoz disgust | You fight like a | cold distaste
+1mw522 relief | He walks out of | spent and gloriously happy
+
+## becoming
+17vttm7 worry | Gurgeh? Are you awake? | tentative, peering
+1uek48f confuse | Have I been vague? | sleepy confusion
+183dabf joke | Does pain hurt? Even | exasperated sarcasm
+1tvpwuy content | They build a fine | stretching, contented
+1wx23qe bitter | They stole it. Another | sour correction
+pf3imb smug | Order me some breakfast, | airy dismissal
+1rf6910 bitter | Yes, master. | sullen sarcasm
+8xp70m sly | Left to itself the | knowing aside with an ominous edge
+1c7e1x5 grave | In the college seats | appalled pity
+1rdttzg scheme | A slow move that | hushed, visionary calculation
+99xbz0 calm thought | Let him advance. | serene patience
+1cjveap command | Burn. | cold, imperious command
+1i6oqbe proud thought | What he conquered has | quiet triumph
+1tz6lr8 realize | It's over. Not finished, | awed, sorrowful certainty
+shl81p sad | No one else sees | profound, aching sorrow
+1gfy9te formal | Nothing that strikes a | brusque, perfunctory
+1qddgli tense | Midnight on the tower. | ominous midnight stillness
+1mpm8vj surprise cut | Your Highness— | startled deference, cut off
+mna5ji cold | Sit down, Gurgeh. There | quiet, controlled, unsettlingly calm
+2jayd9 sly hush | An interesting position you've | soft, probing
+1xuorzp sad | I'm sorry. It's nearly | gentle, sorrowful, voice dropping
+w5e4lt menace | We shall see. I | quiet, veiled threat
+1d58346 cold | How long did you | even, interrogating
+ozatj8 firm | Two years. I wouldn't | earnest insistence
+1912he6 disgust | Whatever you want. You | dismissive || You must => [dripping distaste]
+uhamt7 confuse | Pride? I didn't make | uncertain, honest
+1j4prvn angry | Don't be simple. Tell | sharp, pressing anger
+z2mzvt fond | Honestly? I only wanted | sincere, admiring warmth
+1ixdp0v fury | I don't want your | explosive fury
+rp8n6b shock | The heavy rings split | sharp shock
+wsc1ou disgust | You disgust me. You | seething contempt
+1686jzl worry | I don't think that's | dazed, shaken
+esvyq5 fury | Fair? Why should anything | raging, unhinged fury
+lpvekl calm | It's something we can | quiet, steady conviction
+uznxy4 menace | The strong survive. That | harsh, low, almost croaking
+124xrga sad | What answer is there? | quiet and desolate
+zefzal calm | The game teaches that | calm, sorrowful certainty
+aep2wg bitter | Your sort will never | bitter pity, a hollow laugh dying away
+1606ov8 worry | What happened to your | alarmed concern
+189s6gg firm | I fell. Tell the | clipped, grim resolve
+
+## real
+9ohffp tense | At dawn a second | dire foreboding
+hw3ifn tense | Nicosar wears the black | mounting dread
+38vctp worry | Hamin? Can you hear | gentle, anxious
+gl40hd sad | One clouded eye opens | faint sorrow
+1uadyqi worry | Shouldn't the shutters be | uneasy whisper
+y4zf4u worry | There's extra equipment in | low, alarmed urgency
+1es79l firm | Do it. | instant decision
+1kqpzds tense | An orange glow climbs | creeping dread
+1sc62xq panic | That fire is five | horrified whisper
+1kise2n fear | The ship? | fearful hope
+14jkp1c flat | No chance. | flat resignation
+11r61oo tense | Nicosar lays a card | slow, dreadful deliberation
+k73tec shock | That was the viaduct. | stunned disbelief
+j5nncv tense | Fire upon Air. Fire | catastrophic escalation || Then, => [slow, terrible]
+1clxd2x panic cut | This is looking worse | rising panic, voice breaking off
+1l9l4uk shock | The drone erupts in | harrowing || When the => [hollow stillness]
+ysnlxc shock | What have you done? | hoarse, horrified disbelief
+1g8swho menace | Made the game real, | calm, terrible satisfaction
+4lr47z menace | There is nowhere left | stalking menace
+hhza0z panic | Ship. Anyone. | desperate plea
+1d7588 fury | Stand and face your | raging command
+1168vor shock | A flicker of yellow-green. | lightning-fast shock
+cjnn75 tense | He rises again at | breathless suspense
+pxe719 shock | For an instant Gurgeh | frozen astonishment
+ed7qs6 grave | The Emperor stands swaying, | slow, tragic finality
+
+## ashes
+1or1bcf sad | Soot falls like black | desolate stillness
+gsea20 sad | He wakes with the | hushed grief
+cqnz5 sad | He lays the bracelet | tender, mournful
+1r8btmz calm | Good morning, Jernau Gurgeh. | composed, unnervingly calm
+1i4zqvq proud | Allow me to introduce | crisp, self-assured reveal
+1i8k3qz flat | No. I gathered. | flat, wrung out
+1k391vh dry | If I had been | blunt and unsentimental
+1wtscl2 flat | I appreciate that. Thank | flat, without gratitude
+ut91tu grave | Nicosar had effector gear | brisk, sober report
+dfah5a weary cue=sighs | Why? | utterly exhausted, hollow
+12mzt3t grave | You were used. The | matter-of-fact, devastating
+1qpvjvw bitter | The night before? Hardly | humourless bitterness
+1gtz66n smug | Gamespersonship. | smug and pleased with itself
+1vgej4l confuse | You really thought I'd | disconsolate disbelief
+ac69o1 dry | Nobody knows a thing | candid and plain
+na0oxb worry | Would we really have | apprehensive, dreading the answer
+ts1wln sly | No idea. He believed | offhand, then coolly assured
+r3bi60 weary | And Za? | weary, almost an afterthought
+oxf08c dry | A mercenary. Not Culture | casual, matter-of-fact
+lhxmiv smug | Oh, and those three | breezy, gleeful afterthought
+id4nc9 sad | The ash is still | hushed and sorrowful
+eis8pa plead | Was any of it | fragile, aching
+1arb9ti fond | Every move. We only | unexpectedly gentle
+7qbiuk sad | There is nothing left | empty sorrow
+iur0i1 grave | The module tears up | sombre departure
+
+## home
+m82kv8 weary | He asked to sleep | numb exhaustion
+1agstwq awe | Chiark again. On the | homecoming wonder
+kom78u awe | Winter. The ship answers | serene, luminous wonder
+11owdtv curious | One last thing. When | quiet, searching
+1ccnbza sly | I'm not going to | enigmatic || Goodbye => [fond farewell]
+8sxj46 wistful | Lights run the length | aching farewell
+wl2lcd joke cue=laughs | Boo! | playful ambush, laughing
+1mluunp fond | Hello, Jernau. I hope | overflowing, bashful affection
+14a7hxl joke | I'm changing back. You | gleeful boasting
+1pxze61 joke cue=chuckles | He was insufferable. Mulled | fond grumbling, then hospitable
+1r39l3a proud | I'm coordinating the farside | proud and pleased with herself
+1hcitkm curious | Floating islands? | hopeful, half teasing
+1vbn2ma dry | Volcanoes. | flat deadpan
+19knth8 plead | One? | mock-pleading hope
+1brg4um tease | Perhaps one small one. | indulgent, teasing
+111he6h warm | He tells them everything. | warm intimacy
+17lmf2q guilt cut | This was my doing. | anguished guilt, breaking off
+18bo6t fond | No. You warned me. | gentle reassurance || Nothing => [quiet wonder]
+1u4dzb2 mystery | On the wall, mounted | eerie and quiet
+1efzic6 disgust | I don't want it. | distaste, then curious
+1y1a6lp joy | Yes, please. | delighted, almost gleeful
+1eelr0s fond | Is it all right | soft, tentative
+1497uy9 calm | Later, unable to sleep, | hushed, late at night
+3wj7wu wistful | Between the clouds he | tender, aching
+137hg7p sad | The stars blur. For | quietly heartbroken
+zlcwa2 sly | One loose end: me. | sly, savouring the reveal
+o9av6u tease | We left it to | cheeky confession
+adec7j joke cue=chuckles | Still true. Would I | mischievous, laughing
+1586axt proud as=flere | Sprant Flere-Imsaho Wu-Handrahen Xato | triumphant, mischievous unmasking
+
+## table
+oghmie warm | Well played. | gracious respect
+4izjbu surprise | A bold move. | impressed, eyebrows raised
+ersbs firm | I concede nothing. | fiercely defiant
+l5lal4 sly | Shall we call a | sly offer
+1k0v57k joy | Good game. | cheerful sportsmanship
