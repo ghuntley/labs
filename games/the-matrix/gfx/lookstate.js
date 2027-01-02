@@ -1,0 +1,82 @@
+// Turns a resolved look into linear runtime values that can be blended.
+import * as THREE from '../vendor/three.module.min.js';
+import { toColor, toVec } from './lights.js';
+
+export const lumC = c => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+const col = (c, k = 1) => toColor(c).multiplyScalar(k);
+
+export function buildState(L, sky, env = {}) {
+  const dim = Math.max(0, L.dimK ?? 1);
+  // dimming lowers the light and, more gently, what auto exposure aims for
+  const dimLight = dim, dimKey = Math.pow(Math.max(dim, 0.02), 0.55);
+  const sunDir = toVec(L.sun.dir || [0.4, 0.8, 0.3]).normalize();
+  if (sunDir.lengthSq() < 0.5) sunDir.set(0.4, 0.8, 0.3).normalize();
+  const sunI = Math.max(0, L.sun.intensity ?? 0) * dimLight;
+  const sunCol = col(L.sun.color);
+  let skyType = L.sky, skyOver = L.skyParams || {};
+  if (L.background !== undefined && L.background !== null) { skyType = L.background; skyOver = {}; }
+  const sp = sky.resolve(skyType, skyOver);
+  const skyLum = lumC(sp.horizon) * 0.6 + lumC(sp.zenith) * 0.4;
+
+  const ambK = (L.ambient.intensity ?? 0.5) * dimLight;
+  const ambSky = col(L.ambient.sky, ambK), ambGround = col(L.ambient.ground ?? L.ambient.sky, ambK);
+
+  // fog colour follows the sky outdoors unless the set chose one
+  const authoredFog = env.fog && (typeof env.fog === 'string' || env.fog.color !== undefined);
+  let fogCol = col(L.fog.color, L.fog.gain ?? 1);
+  const hz = lumC(sp.horizon), fl = Math.max(lumC(fogCol), 1e-4);
+  if (L.fog.gain !== undefined) { /* explicit radiance scale */ }
+  else if (sp.flat && !L.interior && skyLum > 1) fogCol = sp.horizon.clone();
+  else if (!L.interior && !authoredFog && !sp.flat) fogCol.lerp(sp.horizon, 0.6);
+  else if (!L.interior && !sp.flat) fogCol.multiplyScalar(THREE.MathUtils.clamp((hz * 0.8) / fl, 0.5, 3)); // authored swatches describe hue; the sky sets the level
+  else if (L.interior) {
+    // keep haze in proportion to the room's light
+    const cap = Math.max(0.004, (L.key ?? 0.16) * 0.6);
+    fogCol.multiplyScalar(Math.min(authoredFog ? 1 : 0.5, cap / fl) * Math.max(dimLight, 0.3));
+  }
+  const fogSun = sunCol.clone().multiplyScalar(sunI * (L.fog.sun ?? 0) * 0.15);
+
+  const daylight = THREE.MathUtils.clamp((lumC(sp.horizon) + sunI * 0.3) / 2, 0, 1);
+  const fill = L.fill || {};
+  const st = {
+    id: L.id, interior: !!L.interior, dim,
+    sunDir, sunCol, sunI, sunSoft: L.sun.soft ?? 1, sunShadow: L.sun.shadow === false ? 0 : +(L.sun.shadow ?? 1),
+    ambSky, ambGround, ambFill: L.ambient.fill ?? (L.interior ? 0.45 : 0.12),
+    sky: sp, skyType,
+    fogCol, fogSun, fogD: L.fog.density ?? 0, fogH: L.fog.height || (typeof L.ground === 'number' ? L.ground : 0), fogF: L.fog.falloff ?? 0, fogS: L.fog.start ?? 0, fogMax: L.fog.max ?? 1,
+    volD: (L.vol.density ?? 0), volA: L.vol.aniso ?? 0.5, volAmb: L.vol.ambient ?? 0.2, volSun: L.vol.sun ?? 1, volL: L.vol.lights ?? 1, volN: L.vol.noise ?? 0.3, volDist: L.vol.dist ?? 50,
+    volTint: col(L.vol.color ?? '#ffffff'), volH: L.vol.height ?? 0, volF: L.vol.falloff ?? 0,
+    exposure: L.exposure ?? 0, key: (L.key ?? 0.16) * dimKey, ev: [...(L.ev || [0, 0])],
+    envI: (L.envI ?? 1) * (sp.flat && skyLum > 1 && !L.interior ? Math.min(1, (lumC(ambSky) / Math.PI) * 1.5 / skyLum) : 1), gi: L.gi ?? 1, bounce: L.bounce ?? 1, ao: L.ao ?? 1,
+    lightmap: (L.lightmap ?? 1) * dimLight, lmTint: col(L.lightmapTint ?? (L.id === 'alarm' ? '#ff5040' : '#ffffff')),
+    giTint: col(L.giTint ?? '#ffffff'),
+    practical: (L.practical ?? 1) * dimLight,
+    bloom: L.bloom, bloomThreshold: L.bloomThreshold, halation: L.halation, halC: col(L.halationColor),
+    vignette: L.vignette, grain: L.grain, aberration: L.aberration, distortion: L.distortion, sharpen: L.sharpen,
+    fillKey: col(fill.color ?? '#ffffff', fill.key ?? 0), fillRim: col(fill.rimColor ?? '#ffffff', fill.rim ?? 0),
+    wet: L.wet ?? 0, rain: L.rain ?? 0, windows: L.windows ?? 0.1, windowGlow: L.windowGlow ?? 1, daylight,
+    emissive: L.emissive ?? 1,
+    code: L.code ?? 0, pulse: L.pulse ?? 0, lightning: L.lightning ?? 0, refl: L.refl ?? 1, ssr: L.ssr ?? 1,
+    dof: L.dof ?? 1, motionBlur: L.motionBlur ?? 1, aoRadius: L.aoRadius ?? 0.9, adapt: L.adapt ?? 0.8,
+    raw: L,
+  };
+  return st;
+}
+
+// Blend two states. Non-numeric values switch halfway.
+export function mixState(a, b, t) {
+  if (t <= 0) return a; if (t >= 1) return b;
+  return mix(a, b, t);
+}
+function mix(a, b, t) {
+  if (typeof b === 'number') return typeof a === 'number' ? a + (b - a) * t : b;
+  if (b?.isColor) return a?.isColor ? a.clone().lerp(b, t) : b;
+  if (b?.isVector3) return a?.isVector3 ? a.clone().lerp(b, t).normalize() : b;
+  if (Array.isArray(b)) return Array.isArray(a) && a.length === b.length ? b.map((v, i) => mix(a[i], v, t)) : b;
+  if (b && typeof b === 'object' && a && typeof a === 'object') {
+    const o = {};
+    for (const k in b) o[k] = k === 'raw' || k === 'flat' || k === 'hidden' ? (k === 'raw' ? b : t < 0.5 ? a[k] : b[k]) : mix(a[k], b[k], t);
+    return o;
+  }
+  return t < 0.5 ? a : b;
+}

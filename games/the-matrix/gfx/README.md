@@ -1,0 +1,263 @@
+# gfx: renderer, lighting and materials
+
+`createRenderer(canvas, {tier, capture, assets, settings})` returns `R`. Everything in the shared contract works as before; this file covers what was added.
+
+The short version for set authors: pick a `look`, use library materials, place a few lights with `R.addLight`, and stop there. Bounce light, reflections, exposure, shadows and grading are automatic. A set with no lights at all gets automatic fill lights.
+
+## Quick start
+
+```js
+// set definition
+env: { interior: true, fog: 0.01, sun: { dir: [-0.8, 0.5, 0.2], intensity: 4 } },
+
+// set view
+export async function build({ R, THREE, root }) {
+  root.add(await R.loadModel('assets/me/room.glb'));
+  const lamp = R.addLight({ pos: [0, 2.8, 0], color: '#ffd9a0', intensity: 12, range: 10 });
+  R.addLight({ type: 'spot', pos: [3, 3, 3], target: [0, 0, 0], angle: 0.4, intensity: 40, shadow: true });
+  R.addVolume({ type: 'shaft', pos: [-4, 2, 0], target: [0, 0, 1], size: [1.5, 2] });
+  return { cache: true, hooks: { off() { lamp.intensity = 0; } } };
+}
+```
+
+## Materials
+
+`R.material(id, params)` returns a shared `MeshStandardMaterial`. `await R.loadMaterials(ids)` preloads; `endSet` waits for pending textures anyway.
+
+UVs are in metres. Stock three.js primitives (`BoxGeometry`, `PlaneGeometry`, `CylinderGeometry`, `RoundedBoxGeometry`, …) are converted to metre UVs automatically, including object scale. Opt out with `geometry.userData.mxKeepUv = true` or `{uv: 'mesh'}`. For hand-built geometry without useful UVs pass `{uv: 'world'}`.
+
+| param | meaning |
+| --- | --- |
+| `tint` / `color` | Resulting average colour. The texture keeps its detail. `keepHue: true` multiplies instead of recolouring; `mul` is an extra multiplier. |
+| `rough`, `metal` | Average roughness and metalness, 0..1. |
+| `scale` | Multiplies the size of one texture tile. `repeat` sets raw repeats instead. `rot` (radians), `offset` [u,v]. |
+| `grime`, `wear`, `wet`, `macro` | 0..1 weathering. `puddles` adds puddle coverage on wet floors. |
+| `bump` | Normal strength multiplier. |
+| `emit` / `emissive`, `emit_k` / `intensity` | Emission colour and strength. |
+| `glow` | Self-lit translucency, as on paper screens and curtains. |
+| `sss`, `sheen` | Back-lit scattering and cloth sheen. |
+| `double`, `side`, `opacity` | Sidedness and transparency. |
+| `reflect` | 0..1. Marks a floor as a candidate for planar reflection. |
+| `unique: true` | Uncached copy you may animate. Or call `R.cloneMaterial(m)`. |
+
+Special kinds:
+
+- `facade_*`: interior-mapped windows. `lit` (0..1, default follows the look), `glowK`, `seed`, `bay: [w,h]`, `window: [w,h]` (fractions), `depth`. `window` is a single interior-mapped pane.
+- `glass`, `glass_dirty`: `dirt`, `opacity`.
+- `screen`: `mode` `'text' | 'noise' | 'bars' | 'code' | 'flat'`, `scroll`, `seed`, or `map` with your own texture. Expects 0..1 UVs; `fit: false` tiles in metres.
+- `emissive`: `color`, `emit_k` (default 4).
+- `mirror`: gets a planar reflection automatically.
+- `water`, `puddle`, `void_floor` (the Construct's shadow-catching white floor).
+
+`R.materialParams(m, {rough, metal, wet, grime, wear, macro, glow, puddles, lit, glowK, dirt, opacity, mode, scroll})` edits live. `m.color`, `m.roughness`, `m.metalness`, `m.emissive` and `m.emissiveIntensity` also work directly. `m.userData` carries `lib`, `surface` and `avg` (mean linear albedo). `R.materialInfo(id)` describes an entry.
+
+Extra ids beyond `MATERIALS`: `tile_check granite_dark water puddle gold paint void_floor window`. Surface names (`stone wood metal tile …`) resolve to a sensible material.
+
+## Models
+
+`await R.loadModel(path, opts)` returns a fresh Object3D. Geometry is shared with the cached glTF.
+
+- Materials named `lib_<id>` or `lib_<id>__<tag>` are swapped for library materials. Their glTF extras accept every param above, plus `own: 1` for a per-model copy (found in `root.userData.mx.own[name]`) and `vcol: 1` to multiply by vertex colours.
+- Other materials are left untouched.
+- Lightmaps: scene extras `lm`, `lm_range`, node extra `lm: 1`, UVs in TEXCOORD_1. `lm_sun: 1` says the sun is in the bake.
+- Node extras: `noshadow`, `norecv`, `nogi`, `fixed`, `refl` (planar reflector), `mx_detail` (hidden below that `q.detail`), `shadow2` (two-sided shadow), `mx_inst` (repeated nodes become instances), `vbake`, `masks`. `col_*` nodes are hidden.
+- Marker nodes with JSON extras `mx_light`, `mx_volume`, `mx_probe` create lights, volumes and probes. Scene extras `mx_lights`, `mx_volumes`, `mx_probes` take arrays; `gi` names a baked probe grid.
+
+Options: `materials: {name: 'other_id' | {params} | Material}`, `params` (applied to all library materials), `own: [names]`, `shadow: false`, `lightmap: false | 'file'`, `lightmapIntensity`, `markers: false`, `instance: false`, `gi: false`.
+
+`root.userData.mx` holds `{own, lights, volumes, probes, colliders, animations, extras, node(name)}`. `root.userData.gltf` is the source glTF.
+
+## env schema
+
+Every field is optional. The same fields work as overrides in `g.look(id, overrides, seconds)` and `R.setEnv(overrides, seconds)`.
+
+| field | meaning |
+| --- | --- |
+| `interior` | Enclosed space. Changes ambient handling, shadow fitting and probes. |
+| `sky` | `overcast haze clear dusk night rain storm white black none`, a colour, or `{type, zenith, horizon, ground, gain, clouds, cloudDark, cloudScale, sunGlow, sunDisc, city, glow, stars, storm, speed}`. A sky dome of your own (BackSide, no depth write) replaces it. |
+| `background` | Flat background colour. |
+| `sun` | `{dir, color, intensity, soft, shadow}`. `dir` points toward the sun. Daylight is 2.5–4.5. `false` turns it off. Interiors have none unless given one. |
+| `ambient` | `{sky, ground, intensity, fill}` or a number. `fill` is the share added on top of bounce light. |
+| `fog` | Density number, colour, `false`, or `{color, density, height, falloff, start, max, sun, gain}`. 0.003 is outdoor haze, 0.01–0.03 is a murky interior. |
+| `vol` | Volumetric light: density, boolean, or `{density, aniso, ambient, sun, lights, noise, dist, color, height, falloff}`. |
+| `exposure` | Fixed compensation in stops. |
+| `key`, `ev`, `autoExposure` | Target brightness (0.18 mid grey), allowed range in stops, or `false`. |
+| `dim` | 0..1 overall light level, for night and power-cut variants. |
+| `practical`, `lightmap`, `lightmapTint`, `emissive` | Multipliers for placed lights, bakes and library emission. |
+| `wet`, `rain` | 0..1 surface wetness and rain ripples. |
+| `lightning` | 0..1 storm lightning. `R.lightning(power, dir)` strikes on cue. |
+| `windows`, `windowGlow` | Lit fraction and brightness of facade windows. |
+| `grade` | `{from, strength, contrast, sat, balance, lift, gamma, gain, skin, teal, warm, cool, bleach, mono, monoAmt, black}`. `saturation` and `contrast` work at top level too. |
+| `bloom`, `bloomThreshold`, `halation`, `halationColor`, `vignette`, `grain`, `aberration`, `distortion`, `sharpen`, `dof`, `motionBlur` | Lens. |
+| `ao`, `gi`, `bounce`, `envI`, `refl`, `ssr` | Strength multipliers. `gi: false` disables bounce light; `gi: 'assets/x/y.mxgi'` loads a baked grid; `giBox` bounds it. |
+| `fill` | Character key and rim: number, `false` or `{key, rim, color, rimColor}`. |
+| `autoLight` | `false`, a number, `true` (force) or `{color, intensity, spacing}`. |
+| `lights`, `volumes`, `probes`, `reflectors` | Arrays of the descriptors below, as pure data. `probes: false` and `reflections: false` disable the automatic ones; `reflections: true` forces a floor reflection. |
+| `shadowRange`, `cascades`, `spotShadows`, `near`, `far` | Shadow distance, reserved shadowed spots, camera planes. |
+| `code`, `pulse` | Code vision and alarm pulsing. |
+
+The `code` and `construct` looks ignore a set's own sun, sky and fog. `alarm` ignores its ambient and grade.
+
+## Lights
+
+`R.addLight({type, pos, target | dir, color, intensity, range, angle, penumbra, radius, shadow, ...})`
+
+`type` is `point`, `spot` or `area` (a wide soft spot). Units match three.js: 5–15 for a room lamp, 40–150 for a street light or stage spot. `angle` is the half angle in radians.
+
+Extras: `flicker` (`'fire' 'candle' 'fluorescent' 'pulse' 'strobe' 'beacon' 'tv' 'police'`, a number, or `t => k`) with `rate`; `volumetric` (haze response); `beam: true | {…}` (visible cone; narrow spots get one automatically); `specular`; `priority`; `only: 'chars' | 'world'`; `bounce`; `baked`; `noDim`; `parent`; `attach` (follow an object); `temp` (not kept when the set is cached); `decay`.
+
+`shadow: true` on spots uses a small pool of shadow maps (1 on medium, 2 on high, 3 on ultra). `shadow: 'down'` does the same for a point light.
+
+The result is an Object3D. Animate `intensity`, `color`, `position`, `distance`, `visible`, `target.position` freely. It also has `set(desc)`, `lookAt(x,y,z)` and `remove()`. Dozens of lights are fine; the most relevant are drawn each frame.
+
+`R.flashLight(pos, color, intensity = 20, dur = 0.08, range = 10)`: 20 is a muzzle flash.
+
+Native three.js lights still work and count as authored lighting.
+
+## Reflections, probes, volumes
+
+- `R.addReflector(mesh, {strength, normal, tolerance, distort, mirror, priority})` or `R.addReflector({y} | {pos, normal, size})`. One plane is live at a time. Polished and wet library floors and mirrors are found automatically. Returns `{enabled, strength, update(), remove()}`.
+- `R.addProbe({pos, box: [x0,y0,z0,x1,y1,z1] | size, intensity})` captures reflections, box projected when bounded. Returns `{refresh(), remove()}`.
+- `R.addVolume(desc)` returns `{intensity, enabled, set(desc), remove()}`.
+  - `type: 'fog' | 'sphere'`: `pos` + `size` or `box` or `radius`, `density`, `color`, `noise`, `wind`, `lit`, `emit`.
+  - `type: 'shaft' | 'cone'`: `pos`, `target | dir`, `length`, `size: [w,h]` or `radius`/`angle`, `color`, `intensity`, `soft`, `falloff`, `sun: true`.
+  - `type: 'blinds'`: as shaft plus `slats`, `open`, `panes`.
+  - `type: 'holes'`: beams through bullet holes, plus `grid: [x,y]`, `fill`.
+  - `follow`: an Object3D to move with.
+- `R.rebake()` recomputes bounce light and probes after big changes. `R.lightAt(pos, normal)` returns irradiance there.
+
+## Post channels
+
+`g.grade({...})`: `fade` (+ `fadeColor`), `flash` (+ `flashColor`), `slowmo`, `code`, `glitch`, `desat`, `blur`, `damage`, `aberration`, `vignette`, `whiteout` are 0..1. `exposure` is in stops. Depth of field follows camera `focus` and `aperture`.
+
+`R.settings` is read every frame. `flash` scales flashes, strobes, lightning and glitch brightness to zero, and full-screen flashes are capped at three a second. `motion` scales motion blur, lens warps and glitch displacement. `shake` scales glitch jitter.
+
+## Set caching
+
+Return `cache: true` from `build()` to keep a set alive across intercuts. `R.stashSet(root)`, `R.unstashSet(token, def, root)` and `R.dropSet(token)` carry its lights, volumes, probes, reflections and bounce light. `R.onDispose(fn)` registers cleanup that runs when the set is finally dropped.
+
+## Hooks for other systems
+
+- `R.onBeforeRender(fn(renderer, scene, camera), {set})` → unsubscribe. `{set: true}` ties it to the current set.
+- `R.fxScene()` / `R.getSceneBuffers()` → `{color, depth, near, far, width, height, texel}`. Called from an object's `onBeforeRender` during the main pass it holds what has been drawn so far this frame. Colour is linear HDR; depth is the raw depth buffer.
+- `R.fxLight` → `{sunDir, sunColor, ambient, ground, fog, fogDensity, exposure, lightGain, sceneExposure, interior, lights}`. Colours are irradiance / π. `exposure` is a multiplier for emissive effects.
+- `R.fxAddLight(desc)`: a sustained light the caller owns.
+- `R.precompile(obj)` warms shaders.
+- `R.uniforms` exposes the shared lighting uniforms.
+- Any built-in three.js material receives the lighting automatically, and existing `onBeforeCompile` hooks keep working. `material.userData.noMx = true` opts out. `userData.character = true|false` on a material or object controls character fill. `object.userData.noGI` or `noAO` excludes it from bounce light. There is no depth prepass to opt out of.
+
+## Quality
+
+Tiers `min low medium high ultra`. `R.q` has the contract fields plus `maxLights`. With `auto`, a governor lowers resolution and then the tier. `?gfx=noao,novol,nossr,norefl,nogi,nobloom,nodof,nomblur,noaa,nograin,noexp,nofill` switches features off for comparison. Tunables live in `tuning.js` (`R.tune`).
+
+## Blender pipeline
+
+`tests/the-matrix/gfx/mxb_ext.py` extends `tools/mxb.py` and re-exports all of it. See `tests/the-matrix/gfx/example_set.py`.
+
+```python
+import sys, os; sys.path.insert(0, os.path.join(REPO, 'tests/the-matrix/gfx')); import mxb_ext as mx
+mx.reset()
+mx.room('hall', -5, -5, 5, 5, 3.2, floor='wood_floor', wall=mx.lib('plaster', 'sage', tint='#7d8a78'),
+        holes=[('n', 0, 1.6, 0.9, 2.5)])
+mx.light('lamp', (0, 2.8, 0), color='#ffd9a0', intensity=12, range=10)
+mx.probe('main', (0, 1.6, 0), box=(-5, 0, -5, 5, 3.2, 5))
+mx.finish('assets/me/hall.glb', bake='lightmap')   # or 'vertex' or None
+```
+
+- Modelling in game coordinates: `block span column floor quad panel wall room window stairs pipe lathe extrude`.
+- `lib()` previews the real textures in Blender and strips them on export. `glow()` makes emitters.
+- `instance scatter` for instancing, `prop` for `prop_<id>`, `tag` for extras, `collider anchor write_layout` to export collision.
+- `light sun world volume probe` use runtime units.
+- `merge_static cull_outside report`.
+- `bake_lightmap`, `bake_vertex` (cheaper, no second UV set), `bake_probes` (offline bounce grid), `masks` (vertex wear, grime, wetness).
+- `preview(path, pos, look)` renders a Cycles still.
+
+## Tools
+
+- `node tests/the-matrix/gfx/shoot.mjs --serve` opens the look-dev viewer. `node tests/the-matrix/gfx/shoot.mjs lobby night --q high` or `looks` renders stills. `'glb:{"glb":"assets/me/x.glb"}'` previews any model.
+- `node --test tests/the-matrix/gfx/*.test.mjs` runs unit and browser tests.
+- `tests/the-matrix/gfx/build_textures.py` rebuilds the textures.
+
+## Material sources
+
+Scans are CC0. Full credits are in `assets/gfx/CREDITS.md`.
+
+| id | surface | tile (m) | source |
+| --- | --- | --- | --- |
+| `concrete` | concrete | 2.7 | [Poly Haven: Concrete Wall 008](https://polyhaven.com/a/concrete_wall_008) |
+| `concrete_dark` | concrete | 2.5 | [Poly Haven: Hangar Concrete Floor](https://polyhaven.com/a/hangar_concrete_floor) |
+| `concrete_rough` | concrete | 2.4 | [Poly Haven: Concrete Floor 02](https://polyhaven.com/a/concrete_floor_02) |
+| `asphalt` | concrete | 3 | [Poly Haven: Asphalt 02](https://polyhaven.com/a/asphalt_02) |
+| `asphalt_wet` | concrete | 3 | [Poly Haven: Asphalt 02](https://polyhaven.com/a/asphalt_02) |
+| `pavement` | concrete | 3.6 | [Poly Haven: Concrete Pavement 03](https://polyhaven.com/a/concrete_pavement_03) |
+| `brick` | brick | 1.6 | [Poly Haven: Red Brick](https://polyhaven.com/a/red_brick) |
+| `brick_dark` | brick | 3 | [Poly Haven: Brick Wall 001](https://polyhaven.com/a/brick_wall_001) |
+| `brick_painted` | brick | 2 | [Poly Haven: Whitewashed Brick](https://polyhaven.com/a/whitewashed_brick) |
+| `plaster` | plaster | 2 | [Poly Haven: Painted Plaster Wall](https://polyhaven.com/a/painted_plaster_wall) |
+| `plaster_peeling` | plaster | 2.2 | [Poly Haven: Damaged Plaster](https://polyhaven.com/a/damaged_plaster) |
+| `plaster_dirty` | plaster | 2.4 | [Poly Haven: Worn Plaster Wall](https://polyhaven.com/a/worn_plaster_wall) |
+| `wallpaper` | paper | 0.8 | procedural |
+| `wallpaper_old` | paper | 1.6 | procedural |
+| `ceiling_tile` | plaster | 3.6 | [ambientCG: OfficeCeiling001](https://ambientcg.com/view?id=OfficeCeiling001) |
+| `carpet` | carpet | 1.2 | [ambientCG: Carpet012](https://ambientcg.com/view?id=Carpet012) |
+| `carpet_dirty` | carpet | 1.7 | [ambientCG: Carpet016](https://ambientcg.com/view?id=Carpet016) |
+| `wood_floor` | wood | 2 | [Poly Haven: Wood Floor Worn](https://polyhaven.com/a/wood_floor_worn) |
+| `wood_dark` | wood | 1.2 | [Poly Haven: Walnut Veneer](https://polyhaven.com/a/walnut_veneer) |
+| `wood_light` | wood | 1.2 | [Poly Haven: Oak Veneer 01](https://polyhaven.com/a/oak_veneer_01) |
+| `wood_worn` | wood | 2 | [Poly Haven: Weathered Planks](https://polyhaven.com/a/weathered_planks) |
+| `tatami` | fabric | 1.8 | [ambientCG: Tatami001](https://ambientcg.com/view?id=Tatami001) |
+| `paper_screen` | paper | 1 | procedural |
+| `marble` | stone | 2.4 | [ambientCG: Marble012](https://ambientcg.com/view?id=Marble012) |
+| `marble_dark` | stone | 2.4 | [ambientCG: Marble009](https://ambientcg.com/view?id=Marble009) |
+| `granite` | stone | 2.3 | [Poly Haven: Granite Tile](https://polyhaven.com/a/granite_tile) |
+| `stone_tile` | stone | 3 | [Poly Haven: Large Grey Tiles](https://polyhaven.com/a/large_grey_tiles) |
+| `tile_white` | tile | 1.2 | [ambientCG: Tiles107](https://ambientcg.com/view?id=Tiles107) |
+| `tile_green` | tile | 1.2 | [ambientCG: Tiles032](https://ambientcg.com/view?id=Tiles032) |
+| `tile_dirty` | tile | 2 | [ambientCG: Tiles141](https://ambientcg.com/view?id=Tiles141) |
+| `terrazzo` | stone | 1.5 | [ambientCG: Terrazzo013](https://ambientcg.com/view?id=Terrazzo013) |
+| `linoleum` | tile | 1.2 | procedural |
+| `metal_brushed` | metal | 1 | [ambientCG: Metal009](https://ambientcg.com/view?id=Metal009) |
+| `metal_dark` | metal | 2 | [Poly Haven: Metal Plate 02](https://polyhaven.com/a/metal_plate_02) |
+| `metal_rust` | metal | 2 | [Poly Haven: Rusty Metal 04](https://polyhaven.com/a/rusty_metal_04) |
+| `metal_painted` | metal | 1.5 | [Poly Haven: Green Metal Rust](https://polyhaven.com/a/green_metal_rust) |
+| `metal_grate` | metal | 0.5 | procedural |
+| `metal_diamond` | metal | 0.6 | [ambientCG: DiamondPlate008C](https://ambientcg.com/view?id=DiamondPlate008C) |
+| `chrome` | metal | 1 | procedural |
+| `brass` | metal | 1 | procedural |
+| `copper` | metal | 1 | procedural |
+| `corrugated` | metal | 1.12 | [Poly Haven: Corrugated Iron](https://polyhaven.com/a/corrugated_iron) |
+| `roof_tar` | concrete | 2.5 | [Poly Haven: Tarred Gravel](https://polyhaven.com/a/tarred_gravel) |
+| `roof_gravel` | dirt | 2 | [Poly Haven: Gravel Floor 02](https://polyhaven.com/a/gravel_floor_02) |
+| `leather_red` | fabric | 0.5 | [Poly Haven: Brown Leather](https://polyhaven.com/a/brown_leather) |
+| `leather_black` | fabric | 0.5 | [Poly Haven: Brown Leather](https://polyhaven.com/a/brown_leather) |
+| `fabric` | fabric | 0.4 | [Poly Haven: Rough Linen](https://polyhaven.com/a/rough_linen) |
+| `fabric_dark` | fabric | 0.4 | [Poly Haven: Rough Linen](https://polyhaven.com/a/rough_linen) |
+| `fabric_office` | fabric | 0.5 | [ambientCG: Fabric030](https://ambientcg.com/view?id=Fabric030) |
+| `curtain` | fabric | 1.2 | [Poly Haven: Velour Velvet](https://polyhaven.com/a/velour_velvet) |
+| `plastic` | tile | 0.5 | procedural |
+| `plastic_beige` | tile | 0.5 | procedural |
+| `rubber` | fabric | 0.5 | procedural |
+| `cardboard` | paper | 0.5 | [ambientCG: Cardboard005](https://ambientcg.com/view?id=Cardboard005) |
+| `glass` | glass | 1.5 | procedural |
+| `glass_dirty` | glass | 1.5 | procedural |
+| `mirror` | glass | 1 | procedural |
+| `facade_office` | concrete | 2.7 | [Poly Haven: Concrete Wall 008](https://polyhaven.com/a/concrete_wall_008) |
+| `facade_glass` | glass | 1 | [ambientCG: Metal009](https://ambientcg.com/view?id=Metal009) |
+| `facade_brick` | brick | 1.6 | [Poly Haven: Red Brick](https://polyhaven.com/a/red_brick) |
+| `facade_old` | stone | 3 | [Poly Haven: Large Grey Tiles](https://polyhaven.com/a/large_grey_tiles) |
+| `rock` | stone | 3 | [Poly Haven: Rock Face 03](https://polyhaven.com/a/rock_face_03) |
+| `dirt` | dirt | 2.5 | [Poly Haven: Dirt](https://polyhaven.com/a/dirt) |
+| `scorched` | dirt | 2.5 | [Poly Haven: Burned Ground 01](https://polyhaven.com/a/burned_ground_01) |
+| `organic` | metal | 2 | procedural |
+| `flesh_pod` | flesh | 1.5 | procedural |
+| `foliage` | dirt | 1.5 | procedural |
+| `emissive` | glass | – | shader |
+| `screen` | glass | 0.4 | procedural |
+| `tile_check` | tile | 1.2 | procedural |
+| `granite_dark` | stone | 2.3 | [Poly Haven: Granite Tile](https://polyhaven.com/a/granite_tile) |
+| `water` | water | 4 | procedural |
+| `puddle` | water | 4 | procedural |
+| `gold` | metal | 1 | procedural |
+| `paint` | plaster | 2 | [Poly Haven: Painted Plaster Wall](https://polyhaven.com/a/painted_plaster_wall) |
+| `void_floor` | tile | – | shader |
+| `window` | glass | 1.5 | procedural |
