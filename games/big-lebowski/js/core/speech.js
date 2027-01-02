@@ -9,11 +9,15 @@ const OPEN = [0, 1.0, 0.55, 0.75, 0.4, 0.75, 0.3, 0, 0.12, 0.3, 0.35, 0.45, 0.15
 const ROUND = [0, 0, 0.1, 0, 0, 0.8, 1, 0, 0, 0, 0, 0, 0, 0.6, 0.5];
 const WIDE = [0, 0.2, 0, 0.6, 1, 0, 0, 0, 0, 0.1, 0.2, 0.2, 0.6, 0, 0];
 // How firmly each shape holds against its neighbours, and how far (seconds) it reaches before and after.
-const DOM = [0.6, 1, 0.7, 1, 1, 1.1, 1.2, 4, 3, 1, 0.6, 0.3, 1.1, 1.2, 0.9];
-const PRE = [0.08, 0.07, 0.06, 0.07, 0.07, 0.1, 0.11, 0.04, 0.04, 0.05, 0.04, 0.04, 0.05, 0.08, 0.08];
-const POST = [0.1, 0.07, 0.06, 0.07, 0.07, 0.08, 0.08, 0.03, 0.03, 0.04, 0.04, 0.04, 0.05, 0.06, 0.06];
+const DOM = [0.6, 1, 0.7, 1, 1, 1.1, 1.2, 4, 4, 0.8, 0.5, 0.3, 1.1, 1.3, 0.9];
+const PRE = [0.08, 0.08, 0.07, 0.08, 0.08, 0.12, 0.13, 0.045, 0.045, 0.05, 0.04, 0.04, 0.05, 0.09, 0.09];
+const POST = [0.12, 0.08, 0.07, 0.08, 0.08, 0.09, 0.09, 0.035, 0.035, 0.04, 0.04, 0.04, 0.05, 0.06, 0.06];
 const isVowel = v => v >= 1 && v <= 6;
-export const SPEECH_HZ = 50;
+// Sounds made with the tongue alone leave the lips free to take the shape of the vowels around them.
+const TONGUE = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0.4, 0.6, 0.8, 0.25, 0, 0];
+// How much of a vowel's full shape ordinary speech uses.
+const SIZE = [1, 0.85, 0.9, 0.9, 0.9, 0.9, 1, 1, 1, 1, 1, 1, 1, 1, 1];
+export const SPEECH_HZ = 60;
 export const LEAD_SEC = 0.035; // lips move a little ahead of the sound
 export const EVENTS = [null, 'sigh', 'laugh', 'chuckle', 'gasp', 'groan', 'clear', 'scoff', 'sniff', 'yawn', 'cough'];
 
@@ -123,7 +127,7 @@ export function textTrack(text, dur, m = { energy: 0.45 }) {
 export function perform(tr) {
   if (tr.curves) return tr;
   const n = tr.t.length, dur = tr.t[n - 1] + 0.3, N = Math.ceil(dur * SPEECH_HZ) + 1, C = VISEMES.length;
-  const W = new Float32Array(N * C), open = new Float32Array(N), stress = new Float32Array(N), gain = 0.7 + 0.45 * tr.energy;
+  const W = new Float32Array(N * C), open = new Float32Array(N), stress = new Float32Array(N), gain = 0.62 + 0.42 * tr.energy;
   const beats = [], phrases = [];
   const reach = (i0, i1, v, w) => {
     const a = Math.max(0, Math.floor((i0 - LEAD_SEC - PRE[v] * 2) * SPEECH_HZ)), b = Math.min(N - 1, Math.ceil((i1 + POST[v] * 2) * SPEECH_HZ));
@@ -133,39 +137,74 @@ export function perform(tr) {
       W[j * C + v] += d * w;
     }
   };
+  // the vowel that colours a consonant: the one ahead counts for more than the one behind
+  const near = (i, dir) => { for (let k = i + dir, d = 0; k >= 0 && k < n && d < 3; k += dir, d++) { const v = tr.v[k]; if (!v) return -1; if (isVowel(v) || v === V.ch || v === V.rr) return k; } return -1; };
   if (tr.t[0] > 0) reach(-1, tr.t[0], 0, DOM[0]);
   let lastBeat = -1;
   for (let i = 0; i < n; i++) {
     const v = tr.v[i], a = tr.t[i]; let b = i + 1 < n ? tr.t[i + 1] : v ? a + 0.15 : dur + 1;
-    if (v === V.mm || v === V.ff) b = Math.max(b, a + 0.05); // closures are held long enough to be seen
+    if (v === V.mm || v === V.ff) b = Math.max(b, a + 0.06); // closures are held long enough to be seen
     else if (v && !isVowel(v)) b = Math.min(b, a + 0.14);
     else if (v) b = Math.min(b, a + 0.6);
-    const amp = v ? (0.55 + 0.45 * tr.k[i]) : 1;
-    reach(a, Math.max(a, b - 0.01), v, DOM[v] * amp);
+    const amp = v ? (0.55 + 0.45 * tr.k[i]) : 1, e = Math.max(a, b - 0.01);
+    let w = DOM[v] * amp;
+    if (TONGUE[v]) {
+      const f = near(i, 1), p = near(i, -1), share = TONGUE[v];
+      if (f >= 0 || p >= 0) {
+        const lent = share * 0.9;
+        if (f >= 0) reach(a, e, tr.v[f], lent * (p >= 0 ? 0.65 : 1) * (0.55 + 0.45 * tr.k[f]));
+        if (p >= 0) reach(a, e, tr.v[p], lent * (f >= 0 ? 0.35 : 0.7) * (0.55 + 0.45 * tr.k[p]));
+        w *= 1 - share * 0.5;
+      }
+    }
+    reach(a, e, v, w);
     if (v && i + 1 < n && tr.t[i + 1] - b > 0.08) reach(b + 0.04, tr.t[i + 1], 0, DOM[0]);
     if (tr.f[i] & 1) phrases.push(a);
     if ((tr.f[i] & 2) && a - lastBeat > 0.35) { beats.push(a); lastBeat = a; }
   }
-  const loud = new Float32Array(N).fill(0.7);
-  for (let i = 0; i + 1 < n; i++) if (isVowel(tr.v[i])) for (let j = Math.max(0, Math.floor((tr.t[i] - 0.06) * SPEECH_HZ)); j < Math.min(N, (tr.t[i + 1] + 0.06) * SPEECH_HZ); j++) loud[j] = tr.k[i];
+  // loudness of the vowels, eased from one to the next
+  const loud = new Float32Array(N).fill(0.7), rate = new Float32Array(N).fill(1);
+  for (let i = 0; i + 1 < n; i++) if (isVowel(tr.v[i])) {
+    // in quick speech the jaw travels less far
+    const r = clamp(0.72 + (tr.t[i + 1] - tr.t[i]) * 2.4, 0.8, 1.05);
+    for (let j = Math.max(0, Math.floor((tr.t[i] - 0.08) * SPEECH_HZ)); j < Math.min(N, (tr.t[i + 1] + 0.06) * SPEECH_HZ); j++) { loud[j] = tr.k[i]; rate[j] = r; }
+  }
+  ease(loud, 4); ease(rate, 4);
+  const shutAt = new Float32Array(N), lipAt = new Float32Array(N);
   for (let j = 0; j < N; j++) {
     const o = j * C; let s = 0; for (let c = 0; c < C; c++) s += W[o + c];
     if (s < 1e-4) { W[o] = 1; continue; }
-    // a closure wins outright
-    const shut = clamp((W[o + V.mm] / s) * 1.6), amp = clamp((0.6 + 0.65 * loud[j]) * gain, 0.4, 1.25);
-    let op = 0;
+    // a closure wins outright, and so does the lip under the teeth
+    const shut = shutAt[j] = clamp((W[o + V.mm] / s) * 1.6), lip = lipAt[j] = clamp((W[o + V.ff] / s) * 1.5) * (1 - shut);
+    const amp = clamp((0.55 + 0.6 * loud[j]) * gain * rate[j], 0.35, 1.1), rest = Math.max(1e-4, s - W[o + V.mm] - W[o + V.ff]);
     for (let c = 0; c < C; c++) {
-      let w = W[o + c] / s;
-      if (c === V.mm) w = shut; else if (c) w = w * (1 - shut) * (c === V.ff ? 1 : amp);
-      W[o + c] = w; op += w * OPEN[c];
+      if (c === V.mm) W[o + c] = shut; else if (c === V.ff) W[o + c] = lip;
+      else { const w = W[o + c] / rest * (1 - shut) * (1 - lip); W[o + c] = c ? Math.min(1, w * amp * SIZE[c]) : w; }
     }
-    open[j] = clamp(op * 1.15);
   }
+  // the jaw has mass: soften every channel but the closures, without shifting them in time
+  const ch = new Float32Array(N);
+  for (let c = 1; c < C; c++) {
+    if (c === V.mm || c === V.ff) continue;
+    for (let j = 0; j < N; j++) ch[j] = W[j * C + c];
+    ease(ch, 1);
+    for (let j = 0; j < N; j++) W[j * C + c] = Math.min(ch[j], (1 - shutAt[j]) * (1 - lipAt[j]));
+  }
+  for (let j = 0; j < N; j++) { let op = 0; for (let c = 1; c < C; c++) op += W[j * C + c] * OPEN[c]; open[j] = clamp(op * 1.3); }
   for (const bt of beats) for (let j = Math.max(0, Math.floor((bt - 0.15) * SPEECH_HZ)); j < Math.min(N, (bt + 0.5) * SPEECH_HZ); j++) {
     const x = j / SPEECH_HZ - bt; stress[j] = Math.max(stress[j], x < 0 ? clamp(1 + x / 0.15) : Math.exp(-x * 6));
   }
   tr.curves = { W, open, stress, N }; tr.beats = beats; tr.phrases = phrases; tr.dur = tr.t[n - 1];
   return tr;
+}
+
+// A zero-phase low-pass over a curve.
+function ease(x, r) {
+  const n = x.length, y = Float32Array.from(x);
+  for (let pass = 0; pass < 2; pass++) {
+    y.set(x);
+    for (let i = 0; i < n; i++) { let s = 0, w = 0; for (let k = -r; k <= r; k++) { const j = i + k; if (j < 0 || j >= n) continue; const q = r + 1 - Math.abs(k); s += y[j] * q; w += q; } x[i] = s / w; }
+  }
 }
 
 // The mouth at time t. Fills `out` with { open, round, wide, stress, vis: { aa, uh, ... } }.

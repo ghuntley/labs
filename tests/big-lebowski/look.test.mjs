@@ -136,3 +136,11 @@ test('quick replies keep their short pause across staging', () => {
   };
   assert.ok(gap('=') < gap('') - 0.1);
 });
+
+test('rounding carries through consonants made with the tongue, and F is formed fully', () => {
+  const tr = perform(decodeTrack(encodeTrack([[0.2, 'ss', 0.6, 1], [0.3, 'dd', 0.6], [0.38, 'oo', 0.9], [0.6, 'ff', 0.6], [0.68, 'aa', 1], [0.9, 'rest', 0]], { energy: 0.6 })));
+  assert.ok(mouthAt(tr, 0.31).vis.oo > 0.15, JSON.stringify(mouthAt(tr, 0.31)));
+  let f = 0, step = 0, prev = 0;
+  for (let t = 0; t < 1.1; t += 1 / 60) { const m = mouthAt(tr, t); f = Math.max(f, m.vis.ff); step = Math.max(step, Math.abs(m.vis.aa - prev)); prev = m.vis.aa; assert.ok(m.vis.aa <= 1); }
+  assert.ok(f > 0.8, String(f)); assert.ok(step < 0.35, String(step));
+});
