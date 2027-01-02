@@ -130,8 +130,8 @@ export class Hud {
     const tick = (k, f) => { if (this[k] > 0 && (this[k] -= dt) <= 0) f(); };
     tick('bannerT', () => { this.cls('banner', 'on', false); this.cls('left', 'titled', false); });
     tick('hintT', () => this.text('hint', '')); tick('capT', () => this.text('caption', '')); tick('wordT', () => this.cls('word', 'on', false)); tick('noteT', () => this.cls('note', 'on', false));
-    const mode = g.mode, t = mode === 'play' ? g.task : null, talking = mode === 'talk' || mode === 'choice';
-    this.data('mode', mode); this.data('task', t ? t.kind : ''); this.data('points', g.points);
+    const mode = g.coop && g.w.over ? 'over' : g.mode, t = mode === 'play' ? g.task : null, talking = mode === 'talk' || mode === 'choice';
+    this.data('mode', mode); this.data('set', g.scene.set); this.data('task', t ? t.kind : ''); this.data('points', g.points);
     this.vis('talk', talking); this.cls('hud', 'talking', talking);
     if (mode === 'talk' && this.said !== g.line) { this.said = g.line; this.line(g.line); }
     if (this.asked !== (g.ask || null)) { this.asked = g.ask || null; if (g.ask) { this.said = null; this.ask(g.ask); } else $('choices').textContent = ''; }

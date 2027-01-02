@@ -231,7 +231,7 @@ async function nextScene() {
   const g = game, id = runId, s = SCENES[sceneIndex(g.ch.n, g.pending)], to = g.ch.scenes[g.pending].set;
   sound.stop(); input.release(); game = null; cur = null;
   if (to !== view.set?.id) { loading(true, `${chapterName(s.ch)} · ${s.ch.title}`, s.title, ''); show('loading'); }
-  else { screen = 'between'; }
+  else { screen = 'between'; input.enabled = false; }
   g.proceed();
   try { if (!await build(g, id) || id !== runId) return; } catch (e) { console.warn(e); if (id === runId) fail('This scene failed to load. Check your connection and try again.'); return; }
   begin(g, s, 0); keep();
@@ -440,7 +440,7 @@ function frame(now) {
     if (n >= maxN) acc = 0;
     evs.push(...g.drain());
   }
-  giveCd = Math.max(0, giveCd - dt);
+  keptT += dt; giveCd = Math.max(0, giveCd - dt);
   link.update(dt); netT -= dt; if (netT <= 0) { netT = 0.25; netLabel(); }
   onEvents(g, evs); sound.update(g, evs, dt, where(g));
   if (g.mode === 'between') {
