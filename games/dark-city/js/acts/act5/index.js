@@ -1,2 +1,4 @@
 // Refinements for the streets, the title and the Midnight Shift. See tests/dark-city/ACTS.md.
-export default { sets: {}, dress: {}, scenes: {} };
+import title from './title.js';
+
+export default { sets: { title }, dress: {}, scenes: {} };

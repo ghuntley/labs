@@ -23,11 +23,14 @@ In a set, the options of `createCityView` go in `k.city({ ..., view: { ... } })`
 | `light` | Multiplier on the light the city sheds on itself. |
 | `lights` | `false` declares no real lights. |
 | `skew` | Multiplier on the slight lean of ordinary buildings. 0 makes them plumb. |
+| `gain` | Multipliers for this view alone: `{ window, shop, sign, glow, street, streetReach, fill, flood }`, and linear colours `glowColor`, `strainColor`, `streetColor`. |
+| `reach` | Multiplier on the distances at which detail drops, for views from afar. |
+| `lamps` | Extra light baked into streets and walls: `[{ x, y, z, color, k, pool }]`. |
 
 The view returned:
 
 - `root`, `update(dt, camera)`, `dispose()`.
-- `set({ skyline, daylight, wet, traffic, chaos, light, props, streets })`. `null` for `daylight`, `wet` or `chaos` hands control back. `props` is a boolean or `{ visible, lights }`.
+- `set({ skyline, daylight, wet, traffic, chaos, light, gain, props, streets })`. `null` for `daylight`, `wet` or `chaos` hands control back. `props` is a boolean or `{ visible, lights }`.
 - `groundAt(x, z)` height of the drawn ground, kerbs included.
 - `sprout(id)` unfolds a building's crown again. `blackout(id | null, k)` puts out windows.
 - `stats()`, `plan` (the street layout), `traffic` (`cars`, `count`), `furniture` (`list`), `buildings`, `tune`.
@@ -44,6 +47,8 @@ All 13 styles in `STYLES`. The front faces local +Z unless a neighbour stands ag
 - `walk`, or `tunable` declared in the set, gives a flat, plumb roof at `y + h` with a 0.45 m parapet and a little clutter in the corners.
 - `crown` forces one of `CROWNS`: `none flat clutter tank billboard deco spire lantern gothic pinnacles mansard gable turret roofsign cupola mast penthouse chimneys balustrade hip theatre falsefront works sawtooth clock pyramid`.
 - `hero: true` favours full detail; `lod` 0, 1 or 2 pins it.
+- `flood`, `floodC` (linear rgb) and `floodReach` (m) set the floodlighting of the upper storeys and may change at any time.
+- `arch` (and `arch2` for `style2`) settles choices otherwise left to the seed: `planH` (height to plan for), `surf`, `pal`, `col`, `trim`, `frame`, `roofC`, `neon`, `font`, `grime`, `flood`, `floodC`, `skew`, `twistStep`, `win`, `base` (`'none'` leaves the street storey to the set), `tiers`, `crown`, `blade`, `escape`, `oriel`, `balcony`, `quoins`, `bands`, `ghost`, `variant` (spires), `clock` (brightness of dials). `exposed` lists which of the four sides are open.
 
 ### Gameplay forms
 
@@ -118,7 +123,7 @@ Each returns `{ root, kind, state, set(o), update(dt, camera), dispose() }`. `o.
 
 ### skyline
 
-Thousands of distant towers in two draw calls. Options `center`, `ground`, `inner` (180), `outer` (1300), `hole: [x0, z0, x1, z1]`, `arc: [from, to]`, `density`, `height`, `fog`, `seed`. `set({ chaos, daylight, grow, visible })`.
+Thousands of distant towers in two draw calls. Options `center`, `ground`, `inner` (180), `outer` (1300), `hole: [x0, z0, x1, z1]`, `arc: [from, to]`, `density`, `height`, `fog`, `seed`. For composed views: `peaks: [[x, z, radius, k]]`, `landmarks: false`, `extra` (towers of one's own), `shape(x, z, h, rand)` returning a height or 0, `glow`, `win`, `bounce`, `low`, `fogK`, `fogH`, `amb`. `set({ chaos, daylight, grow, visible })`.
 
 ### orbit
 

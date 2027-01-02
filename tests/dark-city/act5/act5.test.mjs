@@ -1,0 +1,163 @@
+// The act 5 sets keep what the story and the Midnight Shift rely on, and build at every tier.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import * as THREE from '../../../games/dark-city/js/vendor/three.js';
+import act from '../../../games/dark-city/js/acts/act5/index.js';
+import base from '../../../games/dark-city/js/sets/index.js';
+import { district, shiftChapter } from '../../../games/dark-city/js/core/shift.js';
+import a2 from '../../../games/dark-city/js/story/act2.js';
+import { sets, story } from '../../../games/dark-city/js/story/content.js';
+import { buildSet } from '../../../games/dark-city/js/core/kit.js';
+import { Game, botInput } from '../../../games/dark-city/js/core/game.js';
+import { lines } from '../../../games/dark-city/js/story/index.js';
+import { Rig } from '../../../games/dark-city/js/view/camera.js';
+import { tier } from '../../../games/dark-city/js/core/quality.js';
+import { Modeller, archPts, gearPts, circle, rect } from '../../../games/dark-city/js/acts/act5/lib/geo.js';
+import { aim, titleCam } from '../../../games/dark-city/js/acts/act5/title.js';
+import { T } from '../../../games/dark-city/js/acts/act5/lib/tuning.js';
+
+const mine = id => !!(act.sets[id] || act.dress?.[id]);
+const demo = (music = 'title') => ({ id: 'title', scenes: [{ id: 't', set: 'title', music, chaos: 0.5, init: [{ chaos: 0.5, churn: 1.5 }], beats: [{ k: 'custom', update: () => false, start: g => { g.cam.shot = { ...g.kit.shots.main, t: 0, n: 1 }; } }], ...(sets.title.demo || {}) }] });
+const game = (ch, si = 0, o = {}) => { const g = new Game({ sets, lines, voice: { dur: () => 1, say() {}, stop() {} }, ...o }); g.start(ch, { scene: si }); return g; };
+const run = (g, s, dt = 1 / 20) => { for (let i = 0; i < s / dt; i++) { g.update(dt); g.events.length = 0; } };
+
+// every distinct use of a set we own: [chapter, scene index]
+const uses = [[demo(), 0], [demo('dawn'), 0]];
+if (mine('district')) uses.push([shiftChapter, 0]);
+{
+  const seen = new Set();
+  for (const c in story) story[c].scenes.forEach((s, i) => { const k = s.set + JSON.stringify(s.opts || {}); if (mine(s.set) && !seen.has(k)) { seen.add(k); uses.push([story[c], i]); } });
+}
+
+test('framing puts the subject where it was asked for', () => {
+  for (const [sx, sy, fov, aspect] of [[0.36, 0, 46, 1.78], [0, 0.5, 80, 0.46], [-0.4, 0.2, 50, 2.3]]) {
+    const pos = [10, 60, 150], sub = [0, 90, -100], cam = new THREE.PerspectiveCamera(fov, aspect, 1, 2000);
+    cam.position.set(...pos); cam.lookAt(...aim(pos, sub, sx, sy, fov, aspect)); cam.updateMatrixWorld();
+    const p = new THREE.Vector3(...sub).project(cam);
+    assert.ok(Math.abs(p.x - sx) < 0.01 && Math.abs(p.y - sy) < 0.01, `${p.x} ${p.y}`);
+  }
+});
+
+test('the title city keeps rebuilding and the camera stays clear of it', () => {
+  const g = game(demo()); let most = 0, moved = new Set();
+  assert.ok(g.kit.shots.main.dur >= 1e9 && T.titleMoveSec[0] < T.titleMoveSec[1]);
+  for (let i = 0; i < 1200; i++) {
+    run(g, 0.1, 0.1);
+    const busy = g.city.list.filter(b => b.anim); busy.forEach(b => moved.add(b.id)); most = Math.max(most, busy.length);
+    if (i % 20) continue;
+    for (const aspect of [0.46, 1.78, 2.4]) {
+      g.works.aspect = aspect; const c = titleCam(g, i / 10);
+      assert.ok([...c.pos, ...c.at, c.fov].every(Number.isFinite));
+      for (const b of g.city.list) assert.ok(!(b.contains(c.pos[0], c.pos[2], 4) && c.pos[1] < b.top + 8), `camera inside ${b.id}`);
+    }
+  }
+  assert.ok(moved.size >= 8, `${moved.size} towers moved`); assert.ok(most <= 4);
+  const again = game(demo()); run(again, 120, 0.1);
+  assert.deepEqual(again.city.list.slice(0, 10).map(b => b.h), g.city.list.slice(0, 10).map(b => b.h), 'deterministic');
+  const d = game(demo('dawn')); run(d, 20, 0.1);
+  assert.equal(d.look, 'dawn'); assert.ok(!d.city.list.some(b => b.anim));
+});
+
+test('marks, things, shots and paths of the base sets survive', () => {
+  for (const [ch, si] of uses) {
+    const s = ch.scenes[si], A = buildSet(s.set === 'district' ? district : base[s.set], s.opts || {}), B = buildSet(sets[s.set], s.opts || {});
+    for (const k of ['marks', 'things', 'shots', 'paths']) for (const n in A[k]) assert.ok(B[k][n], `${s.set} lost ${k}.${n}`);
+  }
+});
+
+test('scenes keep their ids, order and kinds of play', () => {
+  for (const key in act.scenes) {
+    const [c, id] = key.split('/'), ch = a2.find(x => x.id === c), i = ch.scenes.findIndex(s => s.id === id), was = ch.scenes[i], now = story[c].scenes[i];
+    assert.equal(now.id, id); assert.equal(now.set, was.set);
+    const kinds = s => s.beats.map(b => b.k).filter(k => k !== 'cut' && k !== 'do');
+    assert.deepEqual(kinds(now), kinds(was), key);
+  }
+});
+
+test('staged cameras stay finite and out of walls', () => {
+  const bad = new Set();
+  for (const key in act.scenes) {
+    const [c, id] = key.split('/'), si = story[c].scenes.findIndex(s => s.id === id);
+    for (const pick of [0, 1]) {
+      const g = new Game({ sets, lines, voice: { dur: () => 1.5, say() {}, stop() {} } }); g.botPick = pick; g.start(story[c], { scene: si });
+      const rig = new Rig();
+      for (let n = 0; n < 30 * 300 && !g.leaving; n++) {
+        const i = botInput(g); i.next = false; g.update(1 / 30, i); g.events.length = 0; rig.update(g, 1 / 30, null, 1.78);
+        const where = `${key}#${g.bi} ${g.line?.l.group || ''}`;
+        if (![...rig.pos, ...rig.at, rig.fov].every(Number.isFinite)) { bad.add(where + ' not finite'); continue; }
+        if (!g.cam.shot || rig.from || n % 10) continue;
+        for (const w of g.world.solids) {
+          if (!w.on || !w.cam || w.tag) continue;
+          const co = Math.cos(w.yaw), q = Math.sin(w.yaw), dx = rig.pos[0] - w.x, dz = rig.pos[2] - w.z;
+          if (Math.abs(dx * co - dz * q) < w.hw - 0.02 && Math.abs(dx * q + dz * co) < w.hd - 0.02 && rig.pos[1] > w.y0 + 0.02 && rig.pos[1] < w.y1 - 0.02) bad.add(`${where} inside solid at ${rig.pos.map(v => v.toFixed(1))}`);
+        }
+        for (const b of g.city?.list || []) if (b.solid && b.contains(rig.pos[0], rig.pos[2], -0.05) && rig.pos[1] < b.top && rig.pos[1] > b.y) bad.add(`${where} inside ${b.id}`);
+      }
+    }
+  }
+  assert.deepEqual([...bad], []);
+});
+
+test('the modeller winds faces outward', () => {
+  const m = new Modeller(3); m.use('x');
+  m.box(0, 0, 0, 1, 1, 1); m.cyl(3, 0, 0, 0.5, 1); m.ball(6, 0, 0, 0.5); m.torus(9, 0, 0, 0.5, 0.1); m.ext(rect(0, 0, 2, 3), 0.2, 0, { holes: [archPts(1, 0.5, 1, 1.5, 1)] });
+  m.ext(gearPts(1, 12), 0.2, 0, { holes: [circle(0, 0, 0.5)] }); m.prism(rect(0, 0, 1, 1), 0, 1); m.tube([[0, 0, 0], [0, 1, 0], [1, 2, 0]], 0.1); m.mould([[0, 0], [0.2, 0.1], [0.3, 0.3], [0, 0.3]], 0, 2, 0);
+  m.at(0, 5, 0, 0, () => m.box(0, 0, 0, 1, 1, 1), 0, 0, [-1, 1, 1]); m.annulus(0, 0, 0, 1, 2); m.disc(0, 0, 0, 1); m.beam([0, 0, 0], [1, 2, 3], 0.1);
+  const [[, g]] = [...m.geometries()], P = g.attributes.position, N = g.attributes.normal, I = g.index;
+  const v = i => new THREE.Vector3().fromBufferAttribute(P, I.getX(i)); let wrong = 0;
+  for (let i = 0; i < I.count; i += 3) { const f = v(i + 1).sub(v(i)).cross(v(i + 2).sub(v(i))); if (f.length() > 1e-7 && f.dot(new THREE.Vector3().fromBufferAttribute(N, I.getX(i))) < 0) wrong++; }
+  assert.ok(wrong < I.count / 300, `${wrong} faces wound inward`);
+});
+
+const stub = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'width' ? 10 : k === 'data' ? new Uint8ClampedArray(64) : k === 'then' ? undefined : stub()), set: () => true, apply: () => stub() });
+const handle = () => { const h = { obj: new THREE.Object3D(), set() { return h; }, remove() {}, stop() {} }; h.obj.intensity = 1; return h; };
+function fakeR(q) {
+  const mats = new Map();
+  return { THREE, q: tier(q), settings: {}, capture: true, camera: new THREE.PerspectiveCamera(50, 1.78), world: new THREE.Group(), scene: new THREE.Scene(), shared: { uTime: { value: 0 } },
+    material: (id, o) => { const k = id + JSON.stringify(o); if (!mats.has(k)) mats.set(k, new THREE.MeshStandardMaterial()); return mats.get(k); },
+    glow: c => new THREE.MeshBasicMaterial({ color: c }), light: handle, shaft: handle, decal: () => null, reflector: handle, flash() {}, ripple: handle, contact: handle, setLook() {} };
+}
+const model = async () => { const g = new THREE.Group(); g.userData = { set() {}, update() {}, dispose() {}, seats: [[0, 0.5, 0]], parts: {} }; return g; };
+
+test('every set draws at min, low and high within budget', async () => {
+  const err = console.error, warn = console.warn, errs = [], fetch0 = globalThis.fetch;
+  globalThis.document = { createElement: () => ({ width: 8, height: 8, getContext: () => stub(), style: {} }) };
+  globalThis.fetch = async () => ({ ok: false, status: 404 });
+  console.error = (...a) => errs.push(a.join(' ')); console.warn = () => {};
+  try {
+    for (const [ch, si] of uses) for (const q of ['min', 'low', 'high']) {
+      const g = game(ch, si), id = g.setId, R = fakeR(q), root = new THREE.Group();
+      const things = new Map(Object.values(g.things).map(th => { const o = new THREE.Group(), inner = new THREE.Group(); o.add(inner); root.add(o); return [th.name, { g: o, inner, th }]; }));
+      const stage = { root, things, figs: new Map(), rig: new Rig(), later() {}, audio: { sfx() {} } };
+      const ctx = { THREE, R, root, game: g, kit: g.kit, stage, fx: { emit: handle, burst() {}, water: handle, beam: handle, aura: handle }, props: { has: () => true, get: model, held: model, clutter: model },
+        cast: { crowd: async () => ({ root: new THREE.Group(), figures: [], update() {}, dispose() {} }), create: async () => ({ root: new THREE.Group(), update() {}, act() {}, dispose() {} }) }, city: g.city, vehicle: model, streetProp: model };
+      const hooks = [];
+      for (const [op, thing] of [...g.kit.ops.map(op => [op, null]), ...Object.values(g.things).flatMap(t => t.ops.map(op => [op, t]))]) {
+        if (op.t !== 'draw') continue; const r = new THREE.Group(); (thing ? things.get(thing.name).inner : root).add(r);
+        try { const k = await op.fn({ ...ctx, root: r, thing }); if (k) { hooks.push(k); k.set?.(0.5, thing); } } catch (e) { errs.push(`${id}: ${e.stack}`); }
+      }
+      try {
+        for (let i = 0; i < 12; i++) {
+          run(g, 0.5, 0.1); for (const th of Object.values(g.things)) if (i > 2) th.v = (i - 2) / 9;
+          if (i === 4 && g.music === 'dawn') g.music = 'title';
+          stage.rig.update(g, 0.5, null, 1.78); for (const k of hooks) k.update?.(0.5, i * 0.5);
+        }
+      } catch (e) { errs.push(`${id} update: ${e.stack}`); }
+      let tris = 0, meshes = 0;
+      root.traverse(m => { if (!m.isMesh) return; meshes++; const P = m.geometry.attributes.position; tris += (m.geometry.index ? m.geometry.index.count : P.count) / 3 * (m.count || 1); for (let i = 0; i < P.array.length; i += 31) if (!Number.isFinite(P.array[i])) { errs.push(`${id}: bad vertex in ${m.name}`); break; } });
+      if (q === 'low') { assert.ok(tris < 150000, `${id} low: ${tris} triangles`); assert.ok(meshes < 140, `${id} low: ${meshes} meshes`); }
+      if (q === 'high') assert.ok(tris < 450000, `${id} high: ${tris} triangles`);
+      if (process.env.VERBOSE) console.log(id, JSON.stringify(ch.scenes[si].opts || {}), q, meshes, 'meshes', Math.round(tris / 1000) + 'k tris');
+      for (const k of hooks) k.dispose?.();
+    }
+  } finally { console.error = err; console.warn = warn; globalThis.fetch = fetch0; delete globalThis.document; }
+  assert.deepEqual(errs, []);
+});
+
+test('assets stay within 10 MB and are credited', () => {
+  const d = new URL('../../../games/dark-city/assets/act5/', import.meta.url);
+  if (!fs.existsSync(d)) return;
+  const files = fs.readdirSync(d), size = files.reduce((n, f) => n + fs.statSync(new URL(f, d)).size, 0);
+  assert.ok(size < 10e6, `${(size / 1e6).toFixed(1)} MB`); assert.ok(files.includes('CREDITS.md'));
+});

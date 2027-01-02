@@ -28,28 +28,33 @@ export function plan(b, style, o = {}) {
   const W = Math.max(1, o.w ?? b.w), D = Math.max(1, o.d ?? b.d);
   const H0 = Math.max(b.home?.h ?? b.h, 0), walk = !!(b.tunable || b.walk);
   // a tower that begins as a stump is planned for the height it will reach
-  const dormant = !walk && !o.salt && !o.replanned && b.solid !== false && H0 < 8 && (b.max || 0) >= 30 && (!!b.fixed || H0 < 3);
-  const H = dormant ? Math.max(b.h, Math.min(b.max, 70)) : Math.max(H0 > 3 ? H0 : Math.max(b.h, b.max ? Math.min(b.max, 40) : 24), 3);
+  const A = (o.salt && b.arch2) || b.arch || {}; // choices a set makes for this building
+  const dormant = !walk && !o.salt && !o.replanned && !A.planH && b.solid !== false && H0 < 8 && (b.max || 0) >= 30 && (!!b.fixed || H0 < 3);
+  const H = A.planH || (dormant ? Math.max(b.h, Math.min(b.max, 70)) : Math.max(H0 > 3 ? H0 : Math.max(b.h, b.max ? Math.min(b.max, 40) : 24), 3));
   const P = { style, st, seed, W, D, H, walk, r: seed % 997, back: b.solid === false, lit: b.lit ?? 0.35, sign: b.sign || '' };
-  const [surf, pal] = r.pick(st.walls);
+  let [surf, pal] = r.pick(st.walls);
+  if (A.surf) surf = A.surf; if (A.pal) pal = A.pal;
   P.surf = surf; P.col = shadec(r.pick(PAL[pal]), r.range(0.88, 1.08));
+  if (A.col !== undefined) P.col = A.col;
   P.trim = r.pick(PAL.trim); if (pal === 'brown') P.trim = shadec(P.col, 1.25); if (pal === 'grey' || pal === 'pale') P.trim = shadec(P.col, 1.12);
   P.trimS = r() < 0.5 ? 'trim' : 'limestone';
   P.frame = r.pick(PAL.frame); P.grime = (st.grime ?? 1) * r.range(0.8, 1.2);
   P.flood = st.flood ? st.flood * (r() < 0.75 ? r.range(0.6, 1.1) : 0) : 0;
   P.floodC = r.pick([[1, 0.72, 0.42], [1, 0.82, 0.6], [0.75, 0.85, 1.0], [1, 0.6, 0.35]]);
+  for (const k of ['trim', 'frame', 'grime', 'flood', 'floodC']) if (A[k] !== undefined) P[k] = A[k];
   // expressionist unease: nothing quite plumb
-  const unease = walk ? 0 : (o.skew ?? 1) * (b.fixed ? 0.5 : 1);
+  const unease = walk ? 0 : (A.skew ?? o.skew ?? 1) * (b.fixed ? 0.5 : 1);
   P.skew = [r.range(-1, 1) * 0.012 * unease, r.range(-1, 1) * 0.012 * unease];
   P.taper = r() < 0.4 ? r.range(-0.03, 0.06) * unease : 0;
   P.twistStep = st.twistStep ?? r.range(0.6, 1.4);
+  if (A.twistStep !== undefined) P.twistStep = A.twistStep;
   P.exposed = o.exposed || [true, true, true, true];
   P.front = o.front ?? 0;
 
   const form = formOf(b, W, D);
   if (form) return planForm(P, form, b);
   if (dormant) P.dormant = 7;
-  if (st.special) { P.special = st.special; P.G = 0; P.S0 = st.storey; P.top = 0; P.variant = r.int(0, 2); P.tiers = [{ k0: 0, k1: 1e9, x: 0, z: 0, w: W, d: D }]; P.crown = b.crown || ''; return P; }
+  if (st.special) { P.special = st.special; P.G = 0; P.S0 = st.storey; P.top = 0; P.variant = r.int(0, 2); if (A.variant !== undefined) P.variant = A.variant; P.clock = A.clock ?? 1; P.tiers = [{ k0: 0, k1: 1e9, x: 0, z: 0, w: W, d: D }]; P.crown = b.crown || ''; return P; }
 
   // vertical rhythm
   let G = st.ground * r.range(0.95, 1.08);
@@ -62,7 +67,8 @@ export function plan(b, style, o = {}) {
   P.G = G; P.S0 = S0;
 
   // windows
-  const wi = r.int(0, st.win.length - 1), wd = { ...st.win[wi] };
+  let wi = r.int(0, st.win.length - 1); if (A.win !== undefined) wi = A.win % st.win.length;
+  const wd = { ...st.win[wi] };
   P.bay = r.range(st.bay[0], st.bay[1]); P.margin = Math.min(st.margin, W * 0.1);
   const altC = st.alt ? r.pick(PAL[st.alt]) : wd.alt === 8 ? shadec(P.col, 0.55) : wd.alt === 1 ? r.pick([shadec(P.col, 0.6), 0x3a4a40, 0x5a4a34, shadec(P.col, 0.75)]) : wd.alt === 3 || wd.alt === 2 ? P.trim : shadec(P.col, 0.82);
   P.win = { frame: P.frame, trimC: wd.trim === 6 ? r.pick(PAL.shop) : P.trim, trimS: P.trimS, altC, altS: st.alt && wd.alt === 1 ? 'bronze' : wd.alt === 2 || wd.alt === 3 ? P.trimS : surf, lit: st.lit ?? 1, ...wd };
@@ -70,28 +76,31 @@ export function plan(b, style, o = {}) {
   if (wd.type === 3) P.win.frame = 0x24282a;
   if (wd.type === 1) P.win.frame = r.pick([0x2a2620, 0x3a3428, 0x4a4030, 0x23282a]);
   P.cell = st.cell[wi];
-  P.cornice = r.pick(st.cornice); P.base = r.pick(st.base);
+  P.cornice = r.pick(st.cornice); P.base = r.pick(st.base); if (A.base) P.base = A.base;
   P.word = P.sign || st.word || '';
   P.neon = r.pick(PAL.neon); P.neon2 = r.pick(PAL.neon);
   P.font = r.pick(['deco', 'cond', 'cond', 'slab', 'sans', 'fat']);
   if (style === 'deco' || style === 'theatre') P.font = r.pick(['deco', 'cond']);
 
   // massing, from the roof down
-  P.tiers = tiers(P, st, r, walk);
+  P.tiers = tiers(P, A.tiers ? { ...st, tiers: A.tiers } : st, r, walk);
   for (const t of P.tiers) { t.cols = Math.max(1, Math.round((t.w - 2 * P.margin) / P.bay)); t.colz = Math.max(1, Math.round((t.d - 2 * P.margin) / P.bay)); }
 
-  let crown = b.crown ? (ALIAS[b.crown] || b.crown) : r.pick(st.crown);
+  const want = A.crown || b.crown;
+  let crown = want ? (ALIAS[want] || want) : r.pick(st.crown);
   if (!CROWNS.includes(crown)) crown = r.pick(st.crown);
-  if (walk && !b.crown) crown = 'flat';
-  if (b.crown === 'none' || b.crown === false) crown = 'none';
+  if (walk && !want) crown = 'flat';
+  if (want === 'none' || b.crown === false) crown = 'none';
   P.crown = crown;
   if (crown === 'roofsign' && !P.word) P.word = st.word || r.pick(WORDS);
   P.escape = r() < (st.escape || 0); P.oriel = r() < (st.oriel || 0); P.balcony = r() < (st.balcony || 0);
   P.quoins = r() < (+st.quoins || 0); P.bands = r() < (st.bands || 0); P.ghost = r() < (st.ghost || 0);
   P.blade = !!P.sign ? (r() < 0.6 || !!st.blade || P.sign.length <= 6 && H > 14 && r() < 0.7) : !!st.blade && r() < 0.9 || r() < (st.signs || 0) * 0.4;
+  if (A.blade !== undefined) P.blade = A.blade;
   if (P.blade && !P.word) P.word = r.pick(['ROOMS', 'HOTEL', 'BAR', 'CAFE', 'LOANS', 'DRUGS', 'EATS', 'PARK']);
   P.roofC = r.pick(style === 'gothic' || style === 'mansion' ? [...PAL.copper, ...PAL.slate] : PAL.slate);
   P.metalC = r.pick(PAL.bronze);
+  for (const k of ['escape', 'oriel', 'balcony', 'quoins', 'bands', 'ghost', 'roofC', 'neon', 'font', 'clock']) if (A[k] !== undefined) P[k] = A[k];
   return P;
 }
 
@@ -346,7 +355,7 @@ function edge(B, P, t, ti, yTop) {
 // ------------------------------------------------------------------ street storey
 function base(B, P) {
   const { G, W, D, st } = P, lod = B.lod, r = B.sub(100);
-  if (G < 0.5) return;
+  if (G < 0.5 || P.base === 'none') return;
   B.mode(V_BASE);
   const m = { x: 0, z: 0, w: W, d: D };
   const stone = st.stoneBase || ['lobby', 'portal', 'grand'].includes(P.base);
@@ -679,7 +688,7 @@ function crown(B, P) {
     }
     case 'clock': {
       const s = clamp(m * 0.4, 4, 9); sp(0.2); B.put('shell', t.x, 0, t.z, s, s * 1.5 + 0.2, s, { ...trim });
-      for (let f = 0; f < 4; f++) B.face({ x: t.x, z: t.z, w: s, d: s }, f).put('quad', 0, s * 0.45, 0.03, s * 0.8, s * 0.8, 0.1, { k: L.K_CLOCK, c: 0xe8dcc0, c2: P.trim, q: [1.2] });
+      for (let f = 0; f < 4; f++) B.face({ x: t.x, z: t.z, w: s, d: s }, f).put('quad', 0, s * 0.45, 0.03, s * 0.8, s * 0.8, 0.1, { k: L.K_CLOCK, c: 0xe8dcc0, c2: P.trim, q: [1.2 * (P.clock ?? 1)] });
       B.put('cornice', t.x, s * 1.5 - 0.6, t.z, s, 0.8, s, trim); B.put('pyr', t.x, s * 1.5 + 0.2, t.z, s, s, s, { s: 'copper', c: 0x4e7a68 }); break;
     }
     case 'mast': case 'penthouse': {
@@ -831,7 +840,7 @@ function spire(B, P) {
   else if (v === 1) B.prop('spireGoth', 0, 0, 0, { sc: [s / 8, s / 8 * 1.1, s / 8], s: P.r % 2 ? 'copper' : P.surf, c: P.r % 2 ? 0x4e7a68 : P.col, s2: P.trimS, c2: P.trim });
   else {
     const cwid = Math.max(s, 4); B.put('box', 0, 0, 0, cwid, cwid * 1.2 + 0.3, cwid, trim);
-    for (let f = 0; f < 4; f++) B.face({ x: 0, z: 0, w: cwid, d: cwid }, f).put('quad', 0, cwid * 0.2, 0.03, cwid * 0.84, cwid * 0.84, 0.1, { k: L.K_CLOCK, c: 0xe8dcc0, c2: P.trim, q: [1.4] });
+    for (let f = 0; f < 4; f++) B.face({ x: 0, z: 0, w: cwid, d: cwid }, f).put('quad', 0, cwid * 0.2, 0.03, cwid * 0.84, cwid * 0.84, 0.1, { k: L.K_CLOCK, c: 0xe8dcc0, c2: P.trim, q: [1.4 * P.clock] });
     B.put('cornice', 0, cwid * 1.2 - 0.5, 0, cwid, 0.8, cwid, trim);
     B.prop('lantern', 0, cwid * 1.2 + 0.3, 0, { sc: cwid / 6, ...trim, s2: 'copper', c2: 0xffc070, r: [0, 0, 0, 1.5] });
     B.put('cone8', 0, cwid * 1.2 + 0.3 + cwid, 0, cwid * 0.4, cwid * 1.5, cwid * 0.4, { s: 'copper', c: 0x4e7a68 });

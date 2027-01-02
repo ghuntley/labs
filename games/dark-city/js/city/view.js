@@ -34,7 +34,7 @@ export async function createCityView(R, city, o = {}) {
 
   const hasGround = city.ground !== null && city.ground !== undefined && city.ground !== false && o.ground !== false && city.def?.ground !== null;
   const ground = hasGround ? +city.ground || 0 : 0;
-  const S = { time: 0, day: 0, wet: TUNE.wetDefault, rain: 0, ground, light: o.light ?? 1, dayOver: o.daylight ?? null, wetOver: o.wet ?? null };
+  const S = { time: 0, day: 0, wet: TUNE.wetDefault, rain: 0, ground, light: o.light ?? 1, gain: o.gain, dayOver: o.daylight ?? null, wetOver: o.wet ?? null };
   const follow = () => {
     const L = lookState(R);
     S.day = S.dayOver ?? (L ? 1 - L.night : 0);
@@ -97,6 +97,7 @@ export async function createCityView(R, city, o = {}) {
     }
     for (const k of [...lamps.owned.keys()]) if (k.b && !seen.has(k)) { lamps.own(k, null); k.litFor = null; }
   };
+  for (const l of o.lamps || []) lamps.add(l.x, l.y ?? 5, l.z, l.color ?? 0xffb870, l.k ?? 1, { pool: l.pool, range: l.range, size: l.size });
   gather(); lamps.bake(city.list);
 
   const cam = new THREE.Vector3(), fwd = new THREE.Vector3();
@@ -105,6 +106,7 @@ export async function createCityView(R, city, o = {}) {
   const view = {
     root, city, plan, tune: TUNE,
     get buildings() { return bld; },
+    get skyline() { return sky; },
     get traffic() { return traffic; },
     get furniture() { return furniture; },
     update(dt = 0, camera = R.camera) {
@@ -138,6 +140,7 @@ export async function createCityView(R, city, o = {}) {
       if (p.traffic !== undefined) traffic?.set(p.traffic);
       if (p.chaos !== undefined) S.chaos = p.chaos ?? undefined;
       if (p.light !== undefined) S.light = +p.light;
+      if (p.gain) S.gain = { ...S.gain, ...p.gain };
       if (p.props !== undefined) furniture?.set(typeof p.props === 'object' ? p.props : { visible: !!p.props });
       if (p.streets !== undefined && streets) { if (streets.walks) streets.walks.visible = !!p.streets; furniture?.set({ visible: !!p.streets }); }
       follow(); refreshUniforms(R, U, S);

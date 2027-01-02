@@ -468,3 +468,10 @@ test('assets fit the budget and the code is repeatable', () => {
     assert.ok(!/Math\.random|Date\.now|performance\.now|setTimeout|setInterval/.test(s), `${f} is not repeatable`);
   }
 });
+
+test('a set may settle choices of a building', () => {
+  const P = plan(bld({ style: 'deco', w: 24, d: 24, h: 20, arch: { planH: 120, col: 0x123456, base: 'none', blade: false, crown: 'clock' } }), 'deco');
+  assert.equal(P.H, 120); assert.equal(P.col, 0x123456); assert.equal(P.base, 'none'); assert.equal(P.crown, 'clock'); assert.ok(P.tiers.length > 1);
+  sound(emit(P, { ...ctx(), lod: 0, storeys: 4 }), 'settled');
+  assert.equal(plan(bld({ arch: { col: 1 }, arch2: { col: 2 } }), 'gothic', { salt: 1 }).col, 2);
+});
