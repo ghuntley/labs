@@ -34,6 +34,7 @@ export const PERSONAS = {
   turtle: { ...BASE, patience: 1, only: 'counter', arms: 'melee', loadout: 2 },
   thrower: { ...BASE, defend: 0.3, throw: 1, arms: 'melee', loadout: 2, special: 0 },
   hider: { ...BASE, arms: 'guns', cover: 1 }, exposed: { ...BASE, arms: 'guns', cover: 0 },
+  idle: { ...BASE, idle: true },      // stands still, to measure how hard a fight presses
   turret: { ...BASE, defend: 0, arms: 'guns', strafe: 0, kite: 0, dive: 0, focus: 0 },
 };
 
@@ -68,7 +69,7 @@ export function makePlayer(g, persona, seed = 1) {
     const guard = T ? 'counter' : 'aim';
     if (inp.down[guard] && !S.hold) inp.release(guard); S.hold = false;
     if (T) { inp.device = 'touch'; inp.assist = true; g.opts.autoMash = true; }
-    if (!p?.f?.hero || !live(p) || !g.free || !c.enc) return;
+    if (!p?.f?.hero || !live(p) || !g.free || !c.enc || P.idle) return;
     const f = p.f; S.t += dt; S.cd -= dt; S.sideT -= dt; S.errT -= dt; S.rest -= dt; S.coverT -= dt; S.think -= dt;
     if (f.state === 'grabbed') { if (T) inp.press('attack'); else tap('attack', P.mash); return; }
     const foes = c.foes(p).filter(e => !e.f?.untargetable && e.visible);

@@ -1,5 +1,8 @@
 // Guide shape for skirts and coat tails: each column hangs from its anchor and is laid over the legs
 // like a string over pegs, so cloth stays outside the body in kicks, crouches and seats.
+// Open coats also part around the legs (parting.js).
+
+import { Parting } from './parting.js';
 
 const TAU = Math.PI * 2;
 const wrap = a => { a = (a + Math.PI) % TAU; return (a < 0 ? a + TAU : a) - Math.PI; };
@@ -53,6 +56,8 @@ export class Drape {
     this.arc = !this.closed && Math.abs(wrap(this.th[C - 1] - this.th[0])) > 1.6;
     this.seat = new Float32Array(R * C * 3); this.path = new Float32Array(16 * 3);
     for (let c = 0; c < C; c++) this.edge[c] = this.closed ? 9 : Math.min(Math.abs(wrap(this.th[c] - this.th[0])), Math.abs(wrap(this.th[c] - this.th[C - 1])));
+    this.parter = !this.closed && !this.arc && d.arc === undefined && (d.part ?? 1) > 0 && C >= 8 ? new Parting(this) : null;
+    this.ctl = { force: 0, hold: 0, floor: -1e9, dt: -1, speed: 0 };
   }
 
   /**
@@ -65,7 +70,10 @@ export class Drape {
     const ox = M[0] * O[0] + M[4] * O[1] + M[8] * O[2] + M[12], oy = M[1] * O[0] + M[5] * O[1] + M[9] * O[2] + M[13], oz = M[2] * O[0] + M[6] * O[1] + M[10] * O[2] + M[14];
     let ux = M[4], uy = M[5], uz = M[6], l = Math.hypot(ux, uy, uz) || 1; ux /= l; uy /= l; uz /= l;
     // upright bodies hang with gravity; tilted ones follow the pelvis
-    const up = sstep(0.3, 0.75, uy) * (p.d.hang ?? 0.9);
+    let up = sstep(0.3, 0.75, uy) * (p.d.hang ?? 0.9);
+    const PT = this.parter;
+    // a coat parting around a kicking leg keeps hanging plumb even when the hips roll over
+    if (PT && PT.read(M, legs, this.ctl) > 0) up += (Math.max(up, 0.9) - up) * Math.max(PT.w[0], PT.w[1]) * sstep(0.2, 0.45, uy);
     this.upright = up;
     ux *= 1 - up; uz *= 1 - up; uy = uy * (1 - up) + up; l = Math.hypot(ux, uy, uz); ux /= l; uy /= l; uz /= l;
     // right axis from the pelvis, orthogonalised
@@ -88,15 +96,20 @@ export class Drape {
     }
     // how far each leg is raised
     const lift = [0, 1].map(g => { const q = L[g], dx = q[3] - q[0], dy = q[4] - q[1], dz = q[5] - q[2]; return Math.acos(Math.max(-1, Math.min(1, -dy / (Math.hypot(dx, dy, dz) || 1)))); });
-    const seated = sstep(0.7, 1.2, Math.min(lift[0], lift[1])) * sstep(0.1, 0.25, Math.min(L[0][5] - L[0][2], L[1][5] - L[1][2]) / s);
-    this.seated = seated;
+    let seated = sstep(0.7, 1.2, Math.min(lift[0], lift[1])) * sstep(0.1, 0.25, Math.min(L[0][5] - L[0][2], L[1][5] - L[1][2]) / s);
     // On a chair the shins hang below the knees; crouching tucks them back under the body.
     let chair = 1;
     for (let g = 0; g < 2; g++) { const q = L[g]; chair = Math.min(chair, sstep(-0.2, -0.06, (q[8] - q[5]) / s) * sstep(0.15, 0.3, (q[4] - q[7]) / s) * sstep(0.3, 0.12, (q[4] - q[1]) / s)); }
     this.chair = (p.d.chair ?? 1) * seated * chair * sstep(0.4, 0.8, up) * (this.arc ? 0 : 1);
+    let parted = 0;
+    if (PT) {
+      parted = PT.plan(L, 1 - sstep(0.3, 0.8, this.chair) * (1 - PT.air));
+      if (parted > 0) { this.chair *= 1 - parted; seated *= 1 - parted; }
+    }
+    this.seated = seated;
     const kick = sstep(0.7, 1.25, Math.max(lift[0], lift[1])) * (1 - seated);
     // span between the legs
-    const br = Math.max(this.bridge * (this.closed ? 1 : 0.5), seated);
+    const br = Math.max(this.bridge * (this.closed ? 1 : 0.5), seated) * (1 - parted);
     if (br > 0.05) {
       const gap = Math.hypot(L[0][3] - L[1][3], L[0][4] - L[1][4], L[0][5] - L[1][5]);
       const k = br * (1 - sstep(0.55 * s, 0.9 * s, gap));
@@ -133,6 +146,7 @@ export class Drape {
         }
       }
     }
+    if (parted > 0) for (let c = 0; c < C; c++) this.shift[c] *= 1 - PT.cw[c];
     if (open > 0 && !this.closed) for (let c = 0; c < C; c++) {
       const d0 = Math.abs(wrap(this.th[c] - this.th[0])), d1 = Math.abs(wrap(this.th[c] - this.th[C - 1]));
       this.shift[c] += (d0 < d1 ? 1 : -1) * this.dir * open * 0.9 * (1 - sstep(0, 1.8, Math.min(d0, d1)));
@@ -146,7 +160,7 @@ export class Drape {
     // ---- first pass: deflection angle per segment
     const maxA = p.d.maxLift ?? 1.75;
     for (let c = 0; c < C; c++) {
-      const th = this.th[c] + this.shift[c], dx = Math.sin(th), dz = Math.cos(th);
+      const th = this.th[c] + this.shift[c] + (parted > 0 ? PT.sh[c] : 0), dx = Math.sin(th), dz = Math.cos(th);
       let no = 0;
       // cloth near a free edge slips off a kicking leg instead of riding on it
       const hold = this.closed ? 1 : 1 - (1 - 0.6 * sstep(0.3, 1.6, this.edge[c])) * kick * (p.d.slip ?? 0.8);
@@ -156,13 +170,16 @@ export class Drape {
         const leg = i < N ? 0 : i < 2 * N ? 1 : 2;
         const lat = Math.abs(x * dz - z * dx), lim = r + this.spread; if (lat > lim) continue;
         // inside the leg radius keep the full disc; beyond it fade the influence out
-        const k = (lat <= r * 0.6 ? 1 : 1 - sstep(r * 0.6, lim, lat)) * (leg < 2 ? 1 - (1 - hold) * sstep(0.6, 1.1, lift[leg]) : hold);
+        let k = (lat <= r * 0.6 ? 1 : 1 - sstep(r * 0.6, lim, lat)) * (leg < 2 ? 1 - (1 - hold) * sstep(0.6, 1.1, lift[leg]) : hold);
+        if (parted > 0 && leg < 2) { k *= 1 - sstep(0, 0.6, PT.wg[leg]); if (k <= 0.001) continue; }
         obs[no * 3] = sd; obs[no * 3 + 1] = y; obs[no * 3 + 2] = r; this.W ||= new Float32Array(64); this.W[no] = k; no++;
       }
       let cs = an[c * 3] * dx + an[c * 3 + 2] * dz, ch = an[c * 3 + 1], rem = this.len[c];
+      let extra = 0;
+      if (parted > 0) { cs += (Math.hypot(an[c * 3], an[c * 3 + 2]) - cs) * PT.cw[c]; extra = PT.flare[c]; }
       let trail = Math.atan(lx * dx + lz * dz); if (trail < 0) trail *= 0.25; // windward cloth presses on the legs
       for (let r = r0 + 1; r < R; r++) {
-        const i = r * C + c, base = this.alpha[i] + trail * Math.min(1, (r - r0) / 3);
+        const i = r * C + c, base = this.alpha[i] + (trail + extra) * Math.min(1, (r - r0) / 3);
         let a = base;
         for (let o = 0; o < no; o++) {
           const ds = obs[o * 3] - cs, dh = obs[o * 3 + 1] - ch, rad = obs[o * 3 + 2], dist = Math.hypot(ds, dh);
@@ -190,6 +207,7 @@ export class Drape {
     if (this.chair > 0.001) this.sit(an, open);
     const cw = this.chair, ST = this.seat;
     // ---- integrate
+    const G = this.G;
     for (let c = 0; c < C; c++) {
       for (let r = 0; r <= r0; r++) { anchor(r * C + c, tmp); out.set(tmp, (r * C + c) * 3); }
       let x = an[c * 3], y = an[c * 3 + 1], z = an[c * 3 + 2];
@@ -200,9 +218,15 @@ export class Drape {
         const k = i * 3;
         let X = x, Y = y, Z = z;
         if (cw > 0.001) { X += (ST[k] - x) * cw; Y += (ST[k + 1] - y) * cw; Z += (ST[k + 2] - z) * cw; }
-        out[k] = ox + rx * X + ux * Y + fx * Z; out[k + 1] = oy + ry * X + uy * Y + fy * Z; out[k + 2] = oz + rz * X + uz * Y + fz * Z;
+        G[k] = X; G[k + 1] = Y; G[k + 2] = Z;
       }
     }
+    if (parted > 0) PT.carry(G, an, L);
+    for (let r = r0 + 1; r < R; r++) for (let c = 0; c < C; c++) {
+      const k = (r * C + c) * 3, X = G[k], Y = G[k + 1], Z = G[k + 2];
+      out[k] = ox + rx * X + ux * Y + fx * Z; out[k + 1] = oy + ry * X + uy * Y + fy * Z; out[k + 2] = oz + rz * X + uz * Y + fz * Z;
+    }
+    if (PT && PT.rec > 0.001) PT.reclined(anchor, out);
     return out;
   }
 

@@ -2,6 +2,7 @@
 import { COMMON, LIGHTS_GLSL, GI_GLSL, SHADOW_GLSL, SH_SPOT0 } from './shaders.js';
 import { CODE_FRAG } from './codevision.js';
 import { LUT_SIZE, LOG_MIN, LOG_MAX } from './grade.js';
+import { MAX_KEYS, MAX_BODIES } from './contact.js';
 
 export const VERT = 'varying vec2 vUv; void main(){ vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 
@@ -87,13 +88,168 @@ void main(){
 export const AOBLUR = HEAD + /* glsl */`
 uniform highp sampler2D tAO; uniform vec2 dir;
 void main(){
-  vec2 c = texture2D(tAO, vUv).rg; float s = c.r, w = 1.0;
+  vec3 c = texture2D(tAO, vUv).rgb; vec2 s = c.rb; float w = 1.0;
   for (int i = 1; i <= 3; i++) for (int k = -1; k <= 1; k += 2) {
-    vec2 t = texture2D(tAO, vUv + dir * float(i * k) * 1.25).rg;
+    vec3 t = texture2D(tAO, vUv + dir * float(i * k) * 1.25).rgb;
     float wt = exp(-float(i * i) * 0.15) * clamp(1.0 - abs(t.g - c.g) / (0.04 * c.g + 0.02), 0.0, 1.0);
-    s += t.r * wt; w += wt;
+    s += t.rb * wt; w += wt;
   }
-  gl_FragColor = vec4(s / w, c.g, 0.0, 1.0);
+  s /= w;
+  gl_FragColor = vec4(s.x, c.g, s.y, 1.0);
+}`;
+
+// Contact shadows from the sun and a few key lamps, traced through the depth buffer, and soft
+// grounding under bodies and props. Output: r = AO (passed through), g = depth, b = visibility.
+export const CONTACT = HEAD + DEPTH + COMMON + GI_GLSL + SHADOW_GLSL + /* glsl */`
+uniform highp sampler2D tPrep, tAO; uniform vec2 texel; uniform mat4 camWorld;
+uniform vec4 cs0; // sun irradiance, strength, grounding, reach
+uniform vec4 cs1; // key lamps, bodies, ray length where a shadow map exists, where none does
+uniform vec4 cs2; // darkest contact, darkest grounding, outdoors, sun softness
+uniform vec4 cs3; // light of the other lamps, strength of lamps without a shadow map
+uniform vec4 kA[${MAX_KEYS}], kB[${MAX_KEYS}], kC[${MAX_KEYS}], kD[${MAX_KEYS}];
+uniform vec4 bA[${MAX_BODIES}], bB[${MAX_BODIES}], bC[${MAX_BODIES}], bD[${MAX_BODIES}];
+float Z(vec2 uv){ return textureLod(tPrep, uv, 0.0).a; }
+vec2 toUv(vec3 p){ return p.xy / (-p.z * cam.zw) * 0.5 + 0.5; }
+float tileVis(int t, vec3 w, vec3 n){
+  vec4 P = mxSh[t * 6 + 5];
+  vec3 c = mxShCoord(t, w + n * (t < 3 ? P.y : 0.03));
+  if (c.x <= 0.01 || c.y <= 0.01 || c.x >= 0.99 || c.y >= 0.99 || c.z >= 1.0) return -1.0;
+  return mxShTap(mxSh[t * 6 + 4], c.xy, c.z - P.x * 2.0);
+}
+float sunVis(vec3 w, vec3 n){
+  int cnt = int(MX_SUN.w);
+  for (int i = 0; i < cnt; i++) { float v = tileVis(i, w, n); if (v >= 0.0) return v; }
+  return cnt > 0 ? -1.0 : 1.0;
+}
+// Occlusion along a view-space ray.
+float march(vec3 o, vec3 d, float len, float j, float z){
+  float occ = 0.0, bias = 0.01 + z * 0.003, thick = 0.08 + len * 0.2 + z * 0.008;
+  for (int i = 0; i < MXN(CSTEPS); i++) {
+    float t = (float(i) + j) / float(CSTEPS);
+    t = t * (0.45 + 0.55 * t);
+    vec3 p = o + d * (len * t + bias * 2.0);
+    if (p.z > -cam.x) break;
+    vec2 uv = toUv(p);
+    if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) break;
+    float dz = -p.z - Z(uv);
+    if (dz > bias && dz < thick) {
+      vec2 e = smoothstep(vec2(0.0), vec2(0.06), uv) * smoothstep(vec2(0.0), vec2(0.06), 1.0 - uv);
+      occ = max(occ, (1.0 - smoothstep(0.3, 1.0, t)) * smoothstep(bias, bias * 3.0, dz) * (1.0 - smoothstep(thick * 0.5, thick, dz)) * e.x * e.y);
+      if (occ > 0.95) break;
+    }
+  }
+  return occ;
+}
+float segD(vec2 p, vec2 a, vec2 b, out float h){ vec2 pa = p - a, ba = b - a; h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-5), 0.0, 1.0); return length(pa - ba * h); }
+float blob(float d, float r){ float x = d / r; return exp(-x * x * 2.0); }
+
+void main(){
+  vec2 ao = texture2D(tAO, vUv).rg;
+  #ifdef NO_AO
+  ao = vec2(1.0, Z(vUv));
+  #endif
+  float z = ao.g;
+  gl_FragColor = vec4(ao, 1.0, 1.0);
+  if (z > cs0.w) return;
+  vec3 P = vpos(vUv, z);
+  vec2 dx = vec2(texel.x, 0.0), dy = vec2(0.0, texel.y);
+  vec3 l = vpos(vUv - dx, Z(vUv - dx)), r = vpos(vUv + dx, Z(vUv + dx)), b = vpos(vUv - dy, Z(vUv - dy)), t = vpos(vUv + dy, Z(vUv + dy));
+  vec3 ex = abs(l.z - P.z) < abs(r.z - P.z) ? P - l : r - P;
+  vec3 ey = abs(b.z - P.z) < abs(t.z - P.z) ? P - b : t - P;
+  vec3 N = cross(ex, ey); float nL = dot(N, N);
+  if (nL <= 1e-30) return;
+  N *= inversesqrt(nL);
+  mat3 toW = mat3(camWorld), toV = transpose(toW);
+  vec3 W = camWorld[3].xyz + toW * P, Nw = toW * N;
+  float fadeK = 1.0 - smoothstep(cs0.w * 0.6, cs0.w, z);
+  float j = ign(gl_FragCoord.xy);
+  vec3 O = P + N * (0.006 + z * 0.003);
+
+  // ambient arriving here
+  vec3 amb = mix(MX_AMB1.rgb, MX_AMB0.rgb, Nw.y * 0.5 + 0.5);
+  float A = lum(amb);
+  if (MX_GI1.w > 0.5) { vec4 gr, gg, gb; mxGIFetch(W + Nw * MX_GI2.w, gr, gg, gb); A = lum(mxGIEval(gr, gg, gb, Nw) * MX_GI0.w * MX_GI3.rgb) + A * MX_AMB0.w; }
+  A = max(A, 1e-4);
+
+  float total = A + cs3.x, lost = 0.0;
+  float grow = 1.0 + z * 0.03;
+  // sun
+  float sunE = 0.0, sunLen = cs1.z;
+  if (cs0.x > 0.0) {
+    float nl = dot(Nw, MX_SUN.xyz);
+    if (nl > 0.0) {
+      float v = sunVis(W, Nw);
+      if (v < 0.0) { v = cs2.z; sunLen = cs1.w; }
+      sunE = cs0.x * nl * v * MX_SUNC.w;
+      total += cs0.x * nl * mix(1.0, v, MX_SUNC.w);
+    }
+  }
+  // key lamps: weigh all, trace the strongest
+  float bestE = 0.0, bestK = 0.0, bestLen = 0.0, e2 = 0.0, k2 = 0.0, len2 = 0.0; vec3 bestL = vec3(0.0), L2 = vec3(0.0);
+  int nk = int(cs1.x);
+  for (int i = 0; i < nk; i++) {
+    vec3 Lw = kA[i].xyz - W; float d2 = dot(Lw, Lw), r2 = d2 / (kA[i].w * kA[i].w);
+    if (r2 >= 1.0) continue;
+    float dist = sqrt(d2); vec3 L = Lw / max(dist, 1e-4);
+    float nl = dot(Nw, L); if (nl <= 0.0) continue;
+    float w = 1.0 - r2 * r2, q = max(d2, kB[i].z * kB[i].z + 0.01);
+    float att = w * w * (kB[i].y == 2.0 ? 1.0 / q : pow(max(q, 0.01), -0.5 * kB[i].y));
+    if (kC[i].w > -1.5) att *= smoothstep(kC[i].w, kD[i].x, dot(-L, kC[i].xyz));
+    float len = cs1.w, open = cs3.y * (1.0 - smoothstep(4.0, 9.0, dist));
+    if (kB[i].w > 0.5) { float v = tileVis(int(kB[i].w) - 1, W, Nw); if (v >= 0.0) { att *= v; len = cs1.z; open = 1.0; } }
+    float E = kB[i].x * att * nl;
+    float graze = smoothstep(0.1, 0.45, nl);
+    total += E;
+    len = min(len * grow, dist * 0.6);
+    float kk = kD[i].y * graze * open;
+    if (E * kk > bestE * bestK) { e2 = bestE; k2 = bestK; len2 = bestLen; L2 = bestL; bestE = E; bestK = kk; bestLen = len; bestL = L; }
+    else if (E * kk > e2 * k2) { e2 = E; k2 = kk; len2 = len; L2 = L; }
+  }
+  if (sunE > total * 0.05) lost += sunE * cs2.w * smoothstep(0.02, 0.2, dot(Nw, MX_SUN.xyz)) * march(O, toV * MX_SUN.xyz, sunLen * grow, j, z);
+  if (bestE > total * 0.05) lost += bestE * bestK * march(O, toV * bestL, bestLen, j, z);
+  #if CKEYS > 1
+  if (e2 > total * 0.1) lost += e2 * k2 * march(O, toV * L2, len2, fract(j + 0.5), z);
+  #endif
+  float vis = 1.0 - min(lost / total * cs0.y, cs2.x) * fadeK;
+
+  // grounding
+  float g = 0.0;
+  if (cs0.z > 0.0) {
+    float up = smoothstep(0.5, 0.85, Nw.y);
+    if (up > 0.0) {
+      int nb = int(cs1.y);
+      for (int i = 0; i < nb; i++) {
+        vec3 q = W - bA[i].xyz;
+        if (abs(q.y) > 0.35 || dot(q.xz, q.xz) > 36.0) continue;
+        float o = 0.0;
+        if (bD[i].w < 0.5) {
+          float s = bB[i].w, h;
+          // feet
+          float hl = bD[i].x, hr = bD[i].y;
+          o = 0.75 * blob(length(q.xz - bC[i].xy), (0.17 + hl * 0.5) * s) * exp(-hl * 3.0);
+          o = max(o, 0.75 * blob(length(q.xz - bC[i].zw), (0.17 + hr * 0.5) * s) * exp(-hr * 3.0));
+          // body, from the feet through the hips to the head
+          vec2 mid = (bC[i].xy + bC[i].zw) * 0.5;
+          float hb = bB[i].z;
+          float d1 = segD(q.xz, mid, vec2(0.0), h), h1 = mix(min(hl, hr), hb, h);
+          o = max(o, 0.6 * blob(d1, (0.28 + h1 * 0.35) * s) / (1.0 + h1 * 0.9));
+          float d2 = segD(q.xz, vec2(0.0), bB[i].xy, h), h2 = mix(hb, bD[i].z, h);
+          o = max(o, 0.6 * blob(d2, (0.28 + h2 * 0.35) * s) / (1.0 + h2 * 0.9));
+        } else {
+          vec2 ax = bC[i].xy, lq = vec2(dot(q.xz, ax), dot(q.xz, vec2(-ax.y, ax.x)));
+          float ht = bB[i].w, lift = bB[i].z;
+          vec2 e = abs(lq) - bB[i].xy * 0.92;
+          float d = length(max(e, 0.0)) + min(max(e.x, e.y), 0.0);
+          float rr = clamp(ht * 0.4, 0.12, 0.5) + lift;
+          o = (1.0 - smoothstep(-rr * 0.3, rr, d)) * 0.7 / (1.0 + lift * 3.0);
+        }
+        g = max(g, o * bA[i].w * (1.0 - smoothstep(0.12, 0.35, abs(q.y))));
+      }
+      g *= up;
+    }
+  }
+  vis *= 1.0 - min(g * cs0.z, cs2.y) * fadeK;
+  gl_FragColor.b = vis;
 }`;
 
 // Ray-marched participating media lit by the sun (through its shadow cascades), clustered
@@ -221,24 +377,42 @@ void main(){
 
 // Apply AO and volumetrics with depth-aware upsampling.
 export const COMPOSE = HEAD + DEPTH + /* glsl */`
-uniform sampler2D tColor, tAO, tVol; uniform vec2 half_; uniform vec4 cp; // ao strength, vol on, ao on, debug
+uniform sampler2D tColor, tAO, tVol; uniform vec2 half_; uniform vec4 cp; // ao strength, vol on, ao on (2: with contact shadows), exposure
+uniform vec2 aoTexel;
 void main(){
   vec3 c = safe(texture2D(tColor, vUv).rgb);
   float z = zAt(vUv);
   vec2 st = vUv / half_ - 0.5, f = fract(st), base = (floor(st) + 0.5) * half_;
-  float ao = 0.0, wsum = 0.0; vec4 vol = vec4(0.0);
+  vec2 occ = vec2(0.0); float wsum = 0.0; vec4 vol = vec4(0.0);
+  #ifdef SPLIT
+  // occlusion at a coarser size than the haze
+  if (cp.z > 0.5) {
+    vec2 s2 = vUv / aoTexel - 0.5, f2 = fract(s2), b2 = (floor(s2) + 0.5) * aoTexel; float ws = 0.0;
+    for (int i = 0; i < 4; i++) {
+      vec2 o = vec2(float(i & 1), float(i >> 1));
+      vec3 a = texture2D(tAO, b2 + o * aoTexel).rgb;
+      float w = ((o.x > 0.5 ? f2.x : 1.0 - f2.x) * (o.y > 0.5 ? f2.y : 1.0 - f2.y) + 0.01) / (0.002 + abs(a.g - z) / z * 4.0);
+      occ += a.rb * w; ws += w;
+    }
+    occ /= ws;
+  }
+  if (cp.y > 0.5) vol = texture2D(tVol, vUv);
+  #else
   for (int i = 0; i < 4; i++) {
     vec2 o = vec2(float(i & 1), float(i >> 1));
     vec2 uv = base + o * half_;
     float bw = (o.x > 0.5 ? f.x : 1.0 - f.x) * (o.y > 0.5 ? f.y : 1.0 - f.y) + 0.01;
-    float zz; vec2 a = vec2(1.0, z);
-    if (cp.z > 0.5) { a = texture2D(tAO, uv).rg; zz = a.g; } else zz = zAt(uv);
+    float zz; vec3 a = vec3(1.0, z, 1.0);
+    if (cp.z > 0.5) { a = texture2D(tAO, uv).rgb; zz = a.g; } else zz = zAt(uv);
     float w = bw / (0.002 + abs(zz - z) / z * 4.0);
-    ao += a.r * w;
+    occ += a.rb * w;
     if (cp.y > 0.5) vol += texture2D(tVol, uv) * w;
     wsum += w;
   }
-  ao /= wsum; vol /= wsum;
+  occ /= wsum; vol /= wsum;
+  #endif
+  float ao = occ.x;
+  if (cp.z > 1.5) c *= mix(occ.y, 1.0, smoothstep(3.0, 10.0, lum(c) * cp.w));
   if (cp.z > 0.5) {
     float k = mix(1.0, ao, cp.x);
     // spare bright emitters
@@ -316,6 +490,24 @@ void main(){
   float cover = clamp(near / float(TAPS) * 2.5, 0.0, 1.0);
   gl_FragColor = vec4(acc / w, max(smoothstep(0.4, 1.6, abs(cc)), cover));
 }`;
+// Cheap far-only softening for gameplay: one pass at full size, a few taps that ignore nearer pixels.
+export const DOFFAR = HEAD + DEPTH + /* glsl */`
+uniform sampler2D tColor; uniform vec2 texel; uniform vec4 dof; // start, radius px, unused, ramp
+void main(){
+  vec3 c = texture2D(tColor, vUv).rgb;
+  float z = zAt(vUv), r = dof.y * smoothstep(dof.x, dof.x + dof.w, z);
+  if (r > 0.25) {
+    vec3 s = c; float w = 1.0;
+    for (int i = 0; i < TAPS; i++) {
+      float a = float(i) * 2.39996323, d = sqrt((float(i) + 0.5) / float(TAPS)) * r;
+      vec2 uv = vUv + vec2(cos(a), sin(a)) * d * texel;
+      float k = smoothstep(dof.x * 0.8, dof.x, zAt(uv));
+      s += min(texture2D(tColor, uv).rgb, vec3(24.0)) * k; w += k;
+    }
+    c = mix(c, s / w, smoothstep(0.25, 0.9, r));
+  }
+  gl_FragColor = vec4(c, 1.0);
+}`;
 export const DOFMIX = HEAD + DEPTH + COC + /* glsl */`
 uniform sampler2D tColor, tDof; uniform vec2 texel;
 void main(){
@@ -329,6 +521,7 @@ void main(){
 
 export const DOWN = HEAD + /* glsl */`
 uniform sampler2D tSrc, tExp; uniform vec2 texel; uniform vec4 bp; // threshold, knee, first, exposure
+uniform vec4 bs; // broad glow: start (multiples of the mean), share, key, metered
 vec3 S(vec2 o){ return min(safe(texture2D(tSrc, vUv + o * texel).rgb), vec3(200.0)); }
 float kw(vec3 c){ return 1.0 / (1.0 + lum(c) * 0.5); }
 void main(){
@@ -336,14 +529,22 @@ void main(){
   vec3 j = S(vec2(-1, 1)), k = S(vec2(1, 1)), l = S(vec2(-1, -1)), m = S(vec2(1, -1));
   vec3 o;
   if (bp.z > 0.5) {
-    float ex = bp.w * texelFetch(tExp, ivec2(0, 0), 0).r;
+    vec4 E = texelFetch(tExp, ivec2(0, 0), 0);
+    float ex = bp.w * E.r;
     vec3 g0 = (j + k + l + m) * 0.25 * ex, g1 = (a + b + d + e) * 0.25 * ex, g2 = (b + c + e + f) * 0.25 * ex, g3 = (d + e + g + h) * 0.25 * ex, g4 = (e + f + h + i) * 0.25 * ex;
     float w0 = kw(g0) * 0.5, w1 = kw(g1) * 0.125, w2 = kw(g2) * 0.125, w3 = kw(g3) * 0.125, w4 = kw(g4) * 0.125;
     o = (g0 * w0 + g1 * w1 + g2 * w2 + g3 * w3 + g4 * w4) / (w0 + w1 + w2 + w3 + w4);
     o = min(o, vec3(40.0));
     float br = max(o.r, max(o.g, o.b));
     float rq = clamp(br - bp.x + bp.y, 0.0, 2.0 * bp.y); rq = rq * rq / (4.0 * bp.y + 1e-4);
-    o *= max(rq, br - bp.x) / max(br, 1e-4);
+    float e1 = max(rq, br - bp.x);
+    if (bs.y > 0.0) {
+      float mid = bs.w > 0.5 ? clamp(exp2(E.b) * ex, bs.z * 0.5, bs.z * 2.0) : bs.z;
+      float lo = max(mid * bs.x, 0.01), s = max(br - lo, 0.0);
+      s = s * s / (s + lo);
+      e1 += s / (1.0 + s / max(bp.x, 0.1)) * bs.y;
+    }
+    o *= e1 / max(br, 1e-4);
   } else {
     o = e * 0.125 + (a + c + g + i) * 0.03125 + (b + d + f + h) * 0.0625 + (j + k + l + m) * 0.125;
   }

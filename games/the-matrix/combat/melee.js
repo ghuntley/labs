@@ -479,6 +479,7 @@ function foeContact(c, a, mv, m, lastHit) {
       if (!m.radius && d > 0.6 && Math.abs(wrap(yawTo(a.pos, t.pos) - a.yaw)) > TUNE.ai.foeArcRad) continue;
       if (hitHero(c, a, t, mm, dmg)) mv.landed = true;
     } else if (d <= reach + 0.3) {
+      if (t.f.state === 'held' && t.f.heldBy?.f?.hero) continue;      // that one belongs to the hero's move
       if (!t.f.puppet && g.rand() < (t.f.arch?.block || 0.3)) { play(t, 'block_mid'); c.sfx('block', t, { vol: 0.5 }); continue; }
       const dir = dirTo(a.pos, t.pos), n = c.allyScale(a, t, dmg);
       c.damage(t, n, a, { kind: 'melee', move: mv.id, dir, quiet: true });
