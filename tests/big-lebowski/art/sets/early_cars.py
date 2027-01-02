@@ -72,7 +72,7 @@ def shell(m, P):
         with m.use(tm, head):
             m.beam((x, belt, zf), (s * tw, roof, zf2), .07, .06)
             m.beam((s * tw, roof, zf2), (s * tw, roof, zr2), .07, .07)
-            for pz in P.get('pillars', [.2]): m.beam((x, belt, pz), (s * tw, roof, pz), .05, .09)
+            for pz in P.get('pillars', [.2]): m.beam((x, belt, pz), (s * tw, roof, pz), .05, P.get('pw', .09))
         cw = P.get('cpillar', .35)
         with m.use(tm, head):
             q = [(x, belt, zr - cw), (x, belt, zr + .05), (s * tw, roof, zr2 + .05), (s * tw, roof, zr2 - cw * .5)]
@@ -233,6 +233,156 @@ def cabin():
     cam(s, 'side2', (-2.3, 1.05, -.45), (.3, .95, -.3), 30)
     cam(s, 'rear', (0, 1.22, .0), (0, .95, .75), 75)
     s.extra['drive'] = dict(ground=-.28, body='car', bodies=['van', 'taxi', 'squad'], seats=dict(driver=[-.42, -.2, -.3], rider=[.42, -.2, -.3]))
+    s.extra['opts'] = dict(shadowExt=6)
+    dress_with(s, 'acts/early/gfx/drive.js')
+    return s
+
+
+# ------------------------------------------------------------------ the limousine
+def rolls(m, x0, x1, y0, y1, n=5, d=.035, z=0):
+    """Horizontal rolls of padded leather on a panel facing +Z."""
+    k = n * 6; cols = 8
+    G = [[(x0 + (x1 - x0) * i / cols, y0 + (y1 - y0) * j / k, z + d * math.sin(PI * (j % 6) / 6) ** .7 * min(1, .35 + min(i, cols - i) * .6)) for i in range(cols + 1)] for j in range(k + 1)]
+    m.sheet(G, (0, 0, 1))
+
+
+def tufted(m, x0, x1, y0, y1, nx=8, ny=4, d=.04, z=0):
+    """Buttoned leather on a panel facing +Z."""
+    a, b = nx * 5, ny * 5
+    def f(u, v):
+        p = (u + v) * .5; q = (u - v) * .5
+        return (abs(math.sin(PI * p)) * abs(math.sin(PI * q))) ** .6
+    G = [[(x0 + (x1 - x0) * i / a, y0 + (y1 - y0) * j / b, z + d * f(i / 5, j / 5) * min(1, min(i, a - i, j, b - j) / 2 + .2)) for i in range(a + 1)] for j in range(b + 1)]
+    m.sheet(G, (0, 0, 1))
+
+
+def lounge(m, w, y, c, mat='hide', back=.62, lean=.2, style='rolls', seats=2, arms=True):
+    """A deep limousine bench in the current frame; sitters at z = 0 facing +Z."""
+    with m.use(mat, c):
+        sw = w / seats
+        for i in range(seats):
+            a, b = -w / 2 + i * sw + .005, -w / 2 + (i + 1) * sw - .005
+            soft(m, a, y - .16, -.24, b, y, .32, .06, 3)
+            for k in range(3): soft(m, a + .04, y - .04, -.1 + k * .13, b - .04, y + .018, .02 + k * .13, .025, 2)
+            with m.at(0, y - .06, -.22, rx=-lean):
+                soft(m, a, 0, -.16, b, back, -.01, .06, 3)
+                if style == 'rolls':
+                    rolls(m, a + .1, b - .1, .1, back - .06, 5, .045, -.015)
+                    for e in (a, b - .12): soft(m, e, .02, -.08, e + .12, back - .02, .05, .05, 2)
+                else: tufted(m, a + .03, b - .03, .08, back - .04, 6, 5, .05, -.015)
+        if arms:
+            for s in (-1, 1): soft(m, s * w / 2 - .06, y - .1, -.25, s * w / 2 + .06, y + .16, .22, .05, 2)
+    with m.use('carpet', '#1e1e20'): qb(m, -w / 2 + .03, 0, -.3, w / 2 - .03, y - .15, .26, 'd')
+
+
+def limobar(m, L, c, wood, glowc, fancy=True):
+    """A side console against the wall at z = 0, running along X and facing +Z."""
+    h, d = .66, .3
+    with m.use('hide', c): soft(m, -L / 2, 0, 0, L / 2, .3, d, .03, 2); soft(m, -L / 2, h - .05, 0, L / 2, h, d + .01, .02, 2)
+    with m.use('wood', wood):
+        for s in (-1, 1): bx(m, s * L / 2, .3, 0, s * (L / 2 - .05), h - .05, d)
+        bx(m, -L / 2, .3, 0, L / 2, .33, d)
+        n = int(L / .4)
+        for i in range(n):
+            x = -L / 2 + .03 + i * (L - .06) / n; bx(m, x + .01, .05, d, x + (L - .06) / n - .01, .27, d + .015, skip='b')
+    with m.use('early_mirror', (.5, .5, .55)): m.card(0, .33, .02, L - .1, h - .38)
+    with m.use('dimglow', glowc): qb(m, -L / 2 + .06, h - .065, .05, L / 2 - .06, h - .05, .2)
+    with m.use('chrome', '#b8b8b8'):
+        m.rod((-L / 2 + .05, .42, d - .03), (L / 2 - .05, .42, d - .03), .008, 6)
+        for i in range(int(L / .4)): m.rod((-L / 2 + .03 + (i + .5) * (L - .06) / int(L / .4), .22, d + .015), (-L / 2 + .03 + (i + .5) * (L - .06) / int(L / .4), .22, d + .035), .012, 8)
+    for i in range(4 if fancy else 2): bottle(m, -L / 2 + .15 + i * .11, .33, .14, i, .85)
+    with m.use('chrome', '#c0c0c0'): m.lathe([(0, 0), (.07, 0), (.09, .16), (.08, .16), (.06, .02)], 14, L / 2 - .2, .33, .15)
+    with m.use('gloss', '#d8e8f0'):
+        for i in range(6):
+            with m.at(L / 2 - .2 + .04 * math.cos(i * 2.4), .47, .15 + .04 * math.sin(i * 2.4), ry=i, rx=i): qb(m, -.018, -.018, -.018, .018, .018, .018)
+    for i in range(3): tumbler(m, L / 2 - .4 - i * .1, .33, .16)
+
+
+def oval(m, c, w, h, r, out, z, y, n=6):
+    """An upholstered bulkhead in the XY plane with a rounded window cut through it."""
+    inner = []
+    for sx, sy, a0 in ((1, 1, 0), (-1, 1, PI / 2), (-1, -1, PI), (1, -1, 1.5 * PI)):
+        inner += arc(sx * (w / 2 - r), y + sy * (h / 2 - r), r, a0, a0 + PI / 2, n)
+    X0, Y0, X1, Y1 = out
+    def far(px, py):
+        dx, dy = px, py - y; t = min([(X1 if dx > 0 else X0) / dx if abs(dx) > 1e-6 else 1e9, ((Y1 if dy > 0 else Y0) - y) / dy if abs(dy) > 1e-6 else 1e9])
+        return (dx * t, y + dy * t)
+    ring_o = [far(*p) for p in inner]
+    for i in range(len(inner)):
+        a, b = inner[i], inner[(i + 1) % len(inner)]; A_, B_ = ring_o[i], ring_o[(i + 1) % len(inner)]
+        pts = [(a[0], a[1], z), (A_[0], A_[1], z)]
+        for cx, cy in ((X1, Y1), (X0, Y1), (X0, Y0), (X1, Y0)):
+            ang = lambda p: math.atan2(p[1] - y, p[0]) % (2 * PI)
+            u, v, k = ang(A_), ang(B_), ang((cx, cy))
+            if (k - u) % (2 * PI) < (v - u) % (2 * PI): pts.append((cx, cy, z))
+        pts += [(B_[0], B_[1], z), (b[0], b[1], z)]
+        m.face(pts, (0, 0, -1))
+    m.tube([(px, py, z - .01) for px, py in inner + inner[:1]], .025, 6)
+
+
+@reg
+def limo():
+    s = interior('limo', (-2.5, -5, 2.5, 4), 1.6, 5, 0, bare=1, probe=[0, 1.0, .3], sun=[38, 235])
+    s.meta['vb'] = [[-1.3, -.2, -3.6], [1.3, 1.9, 2.8]]
+    s.m('matte', '#111111'); s.quad((-.5, -.3, .5), (.5, -.3, .5), (.5, -.3, -.5), (-.5, -.3, -.5))
+    for z in (-1.2, .3, 1.6):
+        for x in (-1.7, 1.7): fill(s, x, 1.15, z, 1.0, 5)
+    fill(s, 0, 1.2, -3.6, 1.4, 6); fill(s, 0, 1.2, 2.8, .8, 5); fill(s, 0, 1.0, .4, .6, 4)
+    fill(s, 0, 1.3, .3, .6, 4, 1); fill(s, .6, .6, .3, .4, 3, 1)
+    SY, AY = .32, -.14
+    ZB, ZF, ZD, ZP = 1.55, -.95, -2.25, -1.6   # rear bench, facing bench, driver, partition
+    BASE = dict(hw=1.0, belt=.8, roof=1.52, zf=-3.3, zf2=-2.7, zr2=2.0, zr=2.45, hood=1.7, boot=1.2, inset=.16, tunnel=False, pillars=[-1.6, -.2, 1.0], doors=[(-3.1, -1.7), (.0, .95)], wy=.68, tilt=.4, fascia=('wood', '#6a3a20'), dashd=.45)
+    # Tony's car: warm grey velour, burl wood, a well-stocked bar
+    with s.part('car'):
+        P = dict(BASE, trim='#6e685e', tm='velvet', dash='#4a443c', paint='#8c8e92', head='#8a8478', carpet='#4a443c', cpillar=.45, pw=.16)
+        shell(s, P)
+        bench(s, ZD, 1.8, SY, '#8a8276', 'velvet', back=.7, split=True, heads=True)
+        with s.at(0, 0, ZB, ry=PI): lounge(s, 1.84, SY, '#7c7468', 'velvet', style='tuft', seats=3)
+        with s.at(-.72, 0, -.2, ry=PI / 2): lounge(s, 2.4, SY, '#7c7468', 'velvet', back=.5, lean=.12, style='tuft', seats=3, arms=False)
+        with s.at(.98, 0, -.75, ry=-PI / 2): limobar(s, 1.3, '#625c52', '#7a4a28', '#c8a060')
+        # low partition with a television
+        with s.use('velvet', '#625c52'): soft(s, -.98, 0, ZP - .1, .98, .72, ZP + .05, .04, 2)
+        with s.use('wood', '#7a4a28'): bx(s, -.9, .1, ZP + .05, .9, .66, ZP + .07, skip='b'); bx(s, -.98, .72, ZP - .12, .98, .75, ZP + .08)
+        with s.use('plastic', '#1a1a1a'): bx(s, .2, .3, ZP + .07, .62, .62, ZP + .1)
+        with s.use('window', '#20262c'): qb(s, .24, .34, ZP + .1, .58, .58, ZP + .105)
+        with s.at(-.4, .45, ZP + .075): pic(s, 'misc', 'stereo', 0, 0, .5, .13)
+        with s.use('wood', '#7a4a28'):
+            for sx in (-1, 1): qb(s, sx * .995, .66, -1.5, sx * .96, .76, 2.2)
+        with s.use('dimglow', '#c8a878'):
+            for sx in (-1, 1): qb(s, sx * .7, 1.525, -1.3, sx * .66, 1.535, 1.8)
+    # Mr. Lebowski's car: charcoal leather and a narrow rear window
+    with s.part('second'):
+        P = dict(BASE, trim='#3a3c3e', tm='hide', dash='#2a2c2e', paint='#1c1e22', head='#4a4c4e', carpet='#26282a', cpillar=.9, pw=.3, roof=1.46, fascia=('wood', '#4a2a1a'), pillars=[-1.6, -.3, .9], doors=[(-3.1, -1.7), (-.2, .85)])
+        shell(s, P)
+        bench(s, ZD, 1.8, SY, '#3a3c3e', 'hide', back=.66, split=True)
+        with s.at(0, 0, ZB, ry=PI): lounge(s, 1.84, SY, '#5a5c5e', 'hide', back=.66, seats=3)
+        with s.at(0, 0, ZF): lounge(s, 1.84, SY, '#5a5c5e', 'hide', back=.6, lean=.14, seats=2)
+        with s.use('hide', '#3a3c3e'):
+            oval(s, None, 1.05, .22, .1, (-1.02, .78, 1.02, 1.5), 2.12, 1.17)
+            for sx in (-1, 1):
+                G = [[(sx * (1.0 - .16 * v - .12 * u * u), .78 + .7 * v, 1.35 + .8 * u - .1 * (1 - u) * v) for u in np.linspace(0, 1, 7)] for v in np.linspace(0, 1, 5)]
+                s.sheet(G, (-sx, 0, 0))
+        with s.use('hide', '#34363a'): soft(s, -.98, 0, ZP - .1, .98, .8, ZP + .1, .04, 2)
+        with s.use('wood', '#4a2a1a'):
+            bx(s, -.98, .8, ZP - .12, .98, .83, ZP + .12)
+            for sx in (-1, 1): qb(s, sx * .995, .7, -1.5, sx * .965, .77, 1.3)
+        with s.use('chrome', '#aaaaaa'): qb(s, -.12, 1.35, 2.09, .12, 1.4, 2.12)
+        with s.use('dimglow', '#a8a090'): qb(s, -.08, 1.36, 2.085, .08, 1.39, 2.09)
+        with s.at(.98, 0, .3, ry=-PI / 2):
+            with s.use('hide', '#3a3c3e'): soft(s, -.5, 0, 0, .5, .5, .16, .04, 2)
+            with s.use('wood', '#4a2a1a'): bx(s, -.5, .5, 0, .5, .53, .17)
+            with s.use('plastic', '#1a1a1a'): soft(s, -.12, .53, .04, .12, .57, .12, .015, 1)
+        with s.at(-.98, 0, .3, ry=PI / 2), s.use('hide', '#3a3c3e'): soft(s, -.5, 0, 0, .5, .5, .14, .04, 2)
+    A_ = dict(ANCHORS['limo'])
+    A_.update(start=(.3, ZB, N, AY), back=(.3, ZB, N, AY), back2=(-.42, ZB, N, AY), mid=(0, ZB, N, AY), front=(.42, ZF, S_, AY), front2=(-.42, ZF, S_, AY),
+              side=(-.72, .3, E, AY), driver=(-.42, ZD, N, AY), bar=(.82, -.75, W_, .66), lap=(.3, ZB - .3, N, .5))
+    contract(s, A_)
+    cam(s, 'back', (-.05, 1.2, -.35), (.15, 1.0, ZB), 50)
+    cam(s, 'front', (.05, 1.2, .95), (0, 1.0, ZF), 50)
+    cam(s, 'driver', (.35, 1.22, -.9), (-.35, 1.05, ZD), 48)
+    cam(s, 'wide', (.7, 1.35, -1.4), (-.1, .9, ZB), 62)
+    cam(s, 'side', (2.6, 1.15, .4), (-.2, 1.0, .4), 40)
+    s.extra['drive'] = dict(ground=-.3, body='car', bodies=['second'], frame='limo', road='city', fill=[0, 1.3, .3])
     s.extra['opts'] = dict(shadowExt=6)
     dress_with(s, 'acts/early/gfx/drive.js')
     return s

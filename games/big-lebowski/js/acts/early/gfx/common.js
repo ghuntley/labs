@@ -17,8 +17,8 @@ export function bag(S) {
     cyl(r0, r1, h, c, x = 0, y = 0, z = 0, o, seg = 16) { return mesh(new THREE.CylinderGeometry(r1, r0, h, seg), c.isMaterial ? c : B.mat(c, o), x, y, z); },
     ball(r, c, x = 0, y = 0, z = 0, o, seg = 14) { return mesh(new THREE.SphereGeometry(r, seg, Math.max(6, seg >> 1)), c.isMaterial ? c : B.mat(c, o), x, y, z); },
     group(...kids) { const G = new THREE.Group(); if (kids.length) G.add(...kids); return G; },
-    async pbr(geo, name, tint, x = 0, y = 0, z = 0) { const m = await pbr(geo, name, tint); m.position.set(x, y, z); return m; },
-    free() { for (const o of list) dispose(o, true); for (const m of mats.values()) m.dispose(); list.length = 0; },
+    async pbr(geo, name, tint, x = 0, y = 0, z = 0) { const m = await pbr(geo, name, tint); m.position.set(x, y, z); m.userData.shared = true; return m; },
+    free() { for (const o of list) { o.traverse(c => { if (c.userData.shared) { c.geometry.dispose(); c.userData.keep = true; } }); dispose(o, true); } for (const m of mats.values()) m.dispose(); list.length = 0; },
   };
   return B;
 }
