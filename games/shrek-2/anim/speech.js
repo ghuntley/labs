@@ -179,7 +179,7 @@ function analyse(L) {
   // beats
   let beats;
   if (Array.isArray(L.beats) && L.beats.length) {
-    beats = L.beats.map(([t, s]) => { let w = words[0]; for (const o of words) if (o.t <= t + 0.05) w = o; return [+t, clamp(+s || 0.5), w]; });
+    beats = L.beats.map(([t, s]) => { let w = words[0]; for (const o of words) if (o.t <= t + 0.05) w = o; return [+t, clamp(+s || 0.5), w]; }).sort((a, b) => a[0] - b[0]);
   } else {
     beats = [];
     for (const o of words) {
@@ -293,6 +293,7 @@ export class Lips {
     this.live = true;
     if (L.visemes && typeof L.visemes === 'object') {
       for (const k of VISEMES) w[k] = L.visemes[k] || 0;
+      if (mode === 1) open = clamp(open * 0.5 + jawOf(w) * 0.9);
     } else if (vis !== undefined && vis !== null) {
       // A single recorded shape: fill in the consonants from the spelling and blend between shapes.
       const t = L.t || 0; lipsAt(S, t, g);

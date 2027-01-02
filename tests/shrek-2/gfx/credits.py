@@ -19,6 +19,6 @@ L += ['', '## Lighting probes', '', '| Source | Author | Used as |', '| --- | --
 for n, s in probes:
     i = info(s); L.append(f"| [{i['name']}]({i['url']}) | {i['authors']} | {n} |")
 L += ['', '## Original work', '', 'Generated procedurally for this game by the scripts in `tests/shrek-2/gfx/`: ' + ', '.join(own) + ',',
-      'the decal atlas, and the noise, wear and water maps.', '']
+      'the decal atlas, the noise, wear and water maps, and the baked light in `bake/`.', '']
 open(os.path.join(OUT, 'CREDITS.md'), 'w').write('\n'.join(L))
 print(len(src), 'sources,', len(probes), 'probes')

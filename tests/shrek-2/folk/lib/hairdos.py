@@ -13,7 +13,7 @@ from body import ring_fix
 
 # Supporting cast: coarser grids, fewer locks, no cut-out cards.
 Q_ = 0.55
-def q_(n, lo=4): return max(lo, int(round(n * Q_)))
+def q_(n, lo=4): return n if RAW is not None else max(lo, int(round(n * Q_)))
 
 
 def sdir(az, el):
@@ -83,6 +83,9 @@ class Patch:
         return P + N * np.asarray(off)[..., None], N
 
 
+RAW = None   # set by groom.fields() to capture bare flow patches
+
+
 class Wig:
     def __init__(self, fp, line=None, vol=0.012, seed=1, S=None):
         self.fp = fp; self.S = S or scalp_of(fp); self.line = line or hairline(); self.vol = vol
@@ -123,6 +126,7 @@ class Wig:
     # ---- geometry
     def sheet(self, G, closed=False, sink=(0.006, 0.004), ramp=(0.2, 0.2), side=(0.0, 0.0), clumps=10, amp=0.003, lip=0.0, t01=(0.0, 1.0), out=None, sidelip=(0.0, 0.0), tuck=None):
         """Mesh a flow grid. sink: how far the first/last rows dive inward. lip: depth of the folded-under end."""
+        if RAW is not None: return RAW(self, np.array(G, float), closed, out, t01)
         G = np.array(G, float); R, C = G.shape[:2]
         N = gnorm(G, closed); o = self.S.c if out is None else A(out)
         if ((G - o) * N).sum() < 0: N = -N; flip = True
@@ -173,6 +177,7 @@ class Wig:
 
     def comb(self, p, n, w=0.018, th=0.004, t=(0.05, 1.0), u=(0.0, 1.0), jit=(0.15, 0.15), drift=0.03, cards=0.4, rows=10, taper=(0.4, 1.0, 0.25), lift=0.0, over=0.0, wave=0.0, seg=5, bury=1.0):
         """Broad shallow locks lying on a patch."""
+        if RAW is not None: return
         r = self.rng; n = q_(n * 0.8, 2); rows = min(rows, 7)
         for i in range(n):
             u0 = lerp(u[0], u[1], (i + r.uniform(0.15, 0.85)) / n); span = t[1] - t[0]
@@ -188,6 +193,7 @@ class Wig:
             if r.random() < cards: self.card(P[1::2] + N[1::2] * th * 1.25, N[1::2], ww * 0.9)
 
     def wisps(self, p, n, t=(0.7, 1.0), over=0.02, w=0.012, u=(0, 1), lift=0.004, rows=6):
+        if RAW is not None: return
         for i in range(n):
             u0 = lerp(u[0], u[1], (i + self.rng.random()) / n); s = np.linspace(0, 1, rows)
             P, N = p.at(u0 + 0 * s, lerp(t[0], t[1], s), lift + 0 * s)
@@ -561,3 +567,50 @@ def tousled(fp, build, line=None, vol=0.012, seed=3, crown=(180, 60), rows=14, c
         W.lock(P, N, ww, th * r.uniform(0.8, 1.2), (0.5, 1.0, 0.15), 6, (0.3, 1.0))
         if r.random() < cards: W.card(P[1:] + N[1:] * th * 1.2, N[1:], ww, cols=2)
     return W, p
+
+
+def dome(W, off=0.008, el0=30):
+    """Fill under the crown so partings never open onto the scalp."""
+    az = np.linspace(-180, 180, 24, endpoint=False)[None]; t = np.linspace(0, 1, 7)[:, None]
+    e = np.maximum(W.line(az) + 8, el0); D = sdir(az + 0 * t, lerp(e, 88, t))
+    return W.sheet(W.S.c + D * (W.skull(D) + off * sstep(0, 0.3, t) - 0.002)[..., None], True, sink=(0, 0), clumps=12, amp=0.001, t01=(0.1, 0.3))
+
+
+def bouffant(fp, secs, line=None, vol=0.010, seed=2, rows=22, cols=56, twist=25, n=22, w=0.02, th=0.003, clumps=22, amp=0.002, blend=0.04, extra=None, S=None, ramp=0.16, pole=None):
+    """Hair swept up into a tall lofted mass. secs: loft rows (y, rx, rzf, rzb, cz)."""
+    rows, cols, clumps = q_(rows, 10), q_(cols, 24), max(6, clumps // 2)
+    W = Wig(fp, line or soft_line(40, 32, 12, -40), vol, seed, S)
+    mass = Clay(); mass.ref(proxy(fp, vol), 0, k=0); mass.loft(secs, k=blend)
+    if extra: extra(mass)
+    W.mass = mass
+    secs = sorted(secs); ytop = secs[-1][0]; ztop = secs[-1][4]
+    pole = A(0, ytop - (ytop - 0.05) * 0.45, ztop) if pole is None else A(pole)
+    az = np.linspace(-180, 180, cols, endpoint=False); t = np.linspace(0, 1, rows)[:, None]
+    e0 = W.line(az)
+    # climb the spine first, then fan over the dome
+    k1 = sstep(0.0, 0.7, t)
+    O = lerp(W.S.c, pole, k1)[:, None] * np.ones((1, cols, 1))
+    el = lerp(e0[None], 88, t ** 1.6)
+    Dg = sdir(az[None] + twist * t ** 1.3, el)
+    h = mass.cast(O.reshape(-1, 3), Dg.reshape(-1, 3), 0.6, mode=2).reshape(rows, cols); h[h < 0] = 0.05
+    h = gaussian_filter(h, (0.8, 1.2), mode=('nearest', 'wrap'))
+    G = O + Dg * h[..., None]
+    G = np.stack([resample(G[:, j], rows) for j in range(cols)], 1)
+    d = norm(G - W.S.c); sk = W.S.c + d * (W.skull(d) - 0.003)[..., None]
+    G = lerp(sk, G, (sstep(0, ramp, t) ** 0.7)[..., None])
+    p = W.sheet(G, True, sink=(0.002, 0.0), clumps=clumps, amp=amp, t01=(0, 0.8), out=lerp(W.S.c, pole, 0.5))
+    if n: W.comb(p, n, w, th, t=(0.04, 0.97), jit=(0.15, 0.1), drift=0.01, rows=12, cards=0.35, taper=(0.4, 1.0, 0.4))
+    return W, p
+
+
+def knot(c, axis, r, h=0.8, turns=1.0, seed=1, rows=16, cols=28, clumps=10, amp=0.0015, W=None):
+    """A smooth twisted bun of hair sitting at c, bulging along axis."""
+    axis = norm(axis); R = frame(axis); c = A(c)
+    t = np.linspace(0, 1, rows)[:, None]; a = np.linspace(0, 2 * np.pi, cols, endpoint=False)[None] + t * turns * np.pi
+    pol = lerp(2.2, 0.06, t)
+    q = np.stack([np.cos(a) * np.sin(pol) * r, np.sin(a) * np.sin(pol) * r, np.cos(pol) * r * h + 0 * a], -1)
+    own = W is None
+    if own:
+        W = Wig.__new__(Wig); W.rng = np.random.default_rng(seed); W.shells = []; W.locks = []; W.cards = []; W.extra = []
+    W.sheet(c + q @ R.T, True, sink=(0, 0), clumps=clumps, amp=amp, t01=(0.35, 0.75), out=c)
+    return W.mesh() if own else W

@@ -88,7 +88,7 @@ M.open_door = keys([[0, null], [0.3, P => { P.mid(R, 0.6, -0.5, 0.7); low(P, R);
 
 // ------------------------------------------------------------ together
 M.handshake = act((P, c) => { stand(P, c); P.mid(R, 0.3, -0.5, 0.7); low(P, R); P.aim(R, -0.1, 0, 1, -1, 0, 0); P.grip(R, 0.6); if (c.pair) { slide(P, c.pair.ux * c.pair.close, c.pair.uz * c.pair.close); grasp(P, c.pair, R); } },
-  (P, u, c, w, t) => { const k = sin(t * 14) * 0.06 * w; P.nudge(R, 0, k, 0); P.v[K.armAt(R) + K.A.wy] += k * P.B.arm; }, { face: 'smile', faceW: 0.6 });
+  (P, u, c, w, t) => { const k = sin(t * 14) * 0.06 * w; P.nudge(R, 0, k, 0); P.v[K.armAt(R) + K.A.wy] += k * P.B.arm; if (c.pair) P.nod(0.06 * w + k * 0.3); }, { face: 'smile', faceW: 0.6 });
 
 function embrace(P, c, k = 1) {
   stand(P, c); const p = c.pair, B = P.B;
@@ -97,6 +97,11 @@ function embrace(P, c, k = 1) {
   if (p) {
     const dy = p.O.sh + p.y - B.sh.y;
     if (dy < 0) { P.shift(0, clamp(dy / B.leg, -0.3, 0) * 0.5, 0); P.bend(clamp(-dy / B.H, 0, 0.3)); }
+    if (p.live) {
+      // Heads pass cheek to cheek, each over the other's right shoulder.
+      P.spine(P.v[C.bend] * 0.6 + 0.04, 0, 0.1); P.head(dy < 0 ? 0.15 : -0.05, 0.5, 0.22);
+      if (dy > 0) { hop(P, Math.min(dy, B.leg * 0.06) / B.leg); P.ankles(0.3); }
+    }
     P.spin(p.yaw); slide(P, p.ux * p.close * k, p.uz * p.close * k); grasp(P, p);
   }
 }
@@ -114,13 +119,16 @@ function kissK(P, c) {
   if (dy < 0) { const d = Math.min(-dy, B.leg * 0.35); P.v[C.hy] -= d; P.bend(clamp(-dy / B.H, 0, 0.4)); P.nod(clamp(-dy / B.H, 0, 0.4)); }
   else { P.nod(-clamp(dy / B.H * 1.5, 0, 0.5)); P.bend(-0.08); hop(P, Math.min(dy, B.leg * 0.08) / B.leg); P.ankles(0.4); }
   if (!p.lead) { P.arms(0.1, 0.05, 0.75); }
-  P.spin(p.yaw); meet(P, p, meetAt(B, p) - B.headR * 0.25); grasp(P, p, 0, 0.8);
+  if (p.live) { P.v[C.hy] *= 0.5; for (const s of both) P.v[K.legAt(s) + 1] = B.ankle.y + (P.v[K.legAt(s) + 1] - B.ankle.y) * 0.5; P.v[C.tilt] = 0.35; }
+  P.spin(p.yaw); meet(P, p, meetAt(B, p) - B.headR * (p.live ? 0.05 : 0.25)); grasp(P, p, 0, 0.8);
 }
 M.kiss = keys([[0, null], [0.35, kissK], [0.8, kissK], [1, null]], { face: 'kiss', faceW: 1 });
 
 // The dip: the follower leans back over the leader's arm. Both sides agree on where the mouths meet.
-const DIP = 0.6, DIP_DROP = 0.18;
+// Round bodies cannot fold as far over each other.
+const dipOf = (p, B) => { const k = p?.live ? 1 - Math.max(B.stout, p.O.stout) * 0.55 : 1; return { DIP: 0.6 * k, DIP_DROP: 0.18 * k }; };
 function dipPoint(p, B) {
+  const { DIP, DIP_DROP } = dipOf(p, B);
   // Measured from the leader, in this body's units.
   const F = p.lead ? p.O : { hip: B.hip.y, leg: B.leg, up: B.mouth.y - B.hip.y, mouthZ: B.mouth.z };
   const back = F.up * sin(DIP) - F.mouthZ * cos(DIP), y = F.hip - F.leg * DIP_DROP + F.up * cos(DIP) + F.mouthZ * sin(DIP);
@@ -128,21 +136,30 @@ function dipPoint(p, B) {
   return p.lead ? { f, y: y + p.y, F } : { f: p.d - f, y, F };
 }
 function dipK(P, c) {
-  stand(P, c); const p = c.pair, B = P.B; P.look(0);
+  stand(P, c); const p = c.pair, B = P.B, { DIP, DIP_DROP } = dipOf(p, B); P.look(0);
   if (c.follow) {
     P.shift(0, -DIP_DROP, 0); P.rot(-DIP); P.set('level', 0); P.head(0.15, 0, 0.2);
     P.foot(L, 0.05, 0, 0.3); P.leg(R, 1.0, 0.1, 1.6, 0.9);
+    if (p?.live) {
+      // Arch back over the supporting arm; a skirted leg stays nearer the other.
+      P.spine(-0.12 * (1 - B.stout)); P.head(0.05, 0, 0.25);
+      if (B.skirt) P.leg(R, 0.75, 0.06, 1.1, 0.9); else P.leg(R, 0.9, 0.1, 1.4, 0.9);
+    }
     P.arm(L, 0.15, 0.35, 0.8).arm(R, 0.75, 0.1, -0.2); P.elbows(1, -0.4, 0); P.grips(0.3); P.aim(R, 0.6, 0.3, 0, 0, 1, 0);
     if (p) { P.spin(p.yaw); const q = dipPoint(p, B); meet(P, p, q.f, B.H * 0.4); const s = spot(p, q.f - p.O.up * 0.3, q.y - p.O.up * 0.15, p.O.shx * 0.8); P.reach(L, ...s, 0.9); }
     return;
   }
   P.stance(R, 0.4, 0.15, 0.2); P.shift(0, 0, 0.1); P.rot(0.3); P.spine(0.35); P.head(0.1, 0, 0.25);
   P.arm(R, 0.2, -0.4, 0.85).arm(L, 0.5, -0.3, 0.5); P.elbow(R, 1, -0.5, 0); P.aim(R, -0.6, 0, 0.8, 0, 1, 0); P.grips(0.3);
+  if (p?.live) {
+    // Stand a little to one side so the legs pass the follower's.
+    P.stance(R, 0.3, 0.2, 0.15); P.shift(-0.08, 0, -0.05); P.step(L, 0.1, 0, -0.1); P.step(R, 0.15, 0, -0.05); P.twist(0.15);
+  }
   if (p) {
     const q = dipPoint(p, B);
     // Bend until the mouth comes down to the follower's.
     for (let i = 0; i < 4; i++) { const e = mouthOf(P).y - q.y; P.v[C.pitch] = clamp(P.v[C.pitch] + e / B.H * 2.2, 0, 0.8); P.v[C.hy] = clamp(P.v[C.hy] - e * 0.5, -B.leg * 0.45, 0); }
-    P.spin(p.yaw); meet(P, p, q.f - B.headR * 0.4, B.H * 0.6);
+    P.spin(p.yaw); meet(P, p, q.f - B.headR * (p.live ? 0.1 : 0.4), B.H * 0.6);
     P.reach(R, ...spot(p, q.f - q.F.up * 0.4, q.y - q.F.up * 0.5, -p.O.wide * 0.5), 0.9);
     P.reach(L, ...spot(p, q.f - q.F.up * 0.7, q.y - q.F.up * 0.75, p.O.wide), 0.9);
   }

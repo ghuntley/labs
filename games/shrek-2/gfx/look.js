@@ -200,6 +200,7 @@ export function resolve(id, env = {}, over = {}, home = null) {
   const shot = [base.shotLight, E.shotLight, O.shotLight].filter(v => v !== undefined);
   return {
     shotLight: shot.length ? shot : null,
+    bake: isObj(P.bake) ? P.bake : null, bakeK: clamp(num(isObj(P.bake) ? P.bake.strength : P.bake, 1), 0, 1),
     id: PRESETS[id] ? id : 'day', interior, hdri: HDRI[P.hdri] ? P.hdri : base.hdri, skyOff: !!S.off, shadowRange: num(P.shadowRange ?? P.sun.range, 0), shadowReach: num(P.sun.reach, 0),
     dir: keyDir, sun: sunL, shadow: clamp(num(interior && !base.interior && O.sun?.shadow === undefined && E.sun?.shadow === undefined ? 0.8 : P.sun.shadow, 1)), soft: num(P.sun.soft, 1.6),
     discDir, disc: moon > 0 && !both ? 0 : num(skySun.disc, 1) * (S.sun === false ? 0 : 1), discSize: num(S.sunSize ?? skySun.size, 1.6) * Math.PI / 180,

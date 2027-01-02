@@ -14,7 +14,7 @@ const sets = {
   body: ['full:0', 'full:35', 'full:90', 'full:180'],
   face: ['face:0', 'face:35', 'face:90'],
   expr: (A.only ? A.only.split(',') : EX).map(e => `face:${A.yaw || 12}:${e}`),
-  vis: ['A', 'E', 'I', 'O', 'U', 'M', 'F'].map(v => `face:15:neutral:${v}`),
+  vis: ['A', 'E', 'I', 'O', 'U', 'M', 'F', 'L', 'S', 'C', 'T', 'R', 'W'].map(v => `face:15:neutral:${v}`),
   pose: ['stand', 'walk', 'run', 'cheer', 'reach', 'sit', 'fight', 'bend'].map(p => `full:30:::${p}`),
   fx: ['', 'glow', 'sparkle', 'morph', 'dissolve', 'bubbles', 'wet', 'mud', 'soot', 'flour', 'flash', 'ghost', 'frost', 'gold', 'shadow', 'bigeyes', 'dizzy'].map(e => `${A.frame || 'full'}:20::::${e}`),
 };
@@ -26,7 +26,7 @@ const browser = await playwright().chromium.launch({ executablePath: '/usr/local
 const page = await browser.newPage({ viewport: { width: cw, height: chh } });
 page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') console.log(`[${m.type()}]`, m.text().slice(0, 1500)); });
 page.on('pageerror', e => console.log('[pageerror]', e.stack || e));
-await page.goto(`http://127.0.0.1:${srv.address().port}/tests/shrek-2/folk/studio.html?level=${A.level ?? 3}`);
+await page.goto(`http://127.0.0.1:${srv.address().port}/tests/shrek-2/folk/studio.html?level=${A.level ?? 3}${A.extra ? '&extra=' + A.extra : ''}`);
 await page.waitForFunction(() => window.S?.ready, null, { timeout: 60000 });
 const tiles = []; let cur = '';
 for (const [r, v] of jobs) {
@@ -42,7 +42,6 @@ for (const [r, v] of jobs) {
       if (A.js) await new Function('S', `return (async()=>{${A.js}})()`)(S);
     }
     S.face(ex || A.face || 'neutral', vis ? (vis === 'M' ? 0.3 : 0.8) : +(A.open || 0), vis || undefined);
-    if (vis === 'M') for (const f of S.figs) { f.mouth(0.3, 'A'); f.update(0.05, {}); f.mouth(0.02, 'M'); f.faceRig.quiet = 0; for (let i = 0; i < 6; i++) f.update(0.03, {}); }
     const fr = frame.includes('/') ? (([a, d]) => ({ at: a.split('_').map(Number), d: +d }))(frame.split('/')) : frame;
     S.cam(fr, +yaw, A.pitch ? +A.pitch : 0.05, +(A.zoom || 1));
     return S.shot();

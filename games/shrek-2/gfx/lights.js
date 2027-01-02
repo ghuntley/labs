@@ -152,7 +152,7 @@ function walled(world, a, b) {
 const flick = (t, s) => 0.5 * Math.sin(t * 11 + s) * Math.sin(t * 7.3 + s * 2) + 0.3 * Math.sin(t * 23 + s * 3) + 0.4 * Math.sin(t * 3.1 + s * 5);
 
 export class LightPool {
-  constructor(scene) { this.scene = scene; this.lamps = []; this.flashes = []; this.slots = []; this.serial = 0; this.since = 1; this.gain = 1; this.world = null; this.reach = 1; this.lastFlash = -9; this.clock = 0; }
+  constructor(scene) { this.scene = scene; this.lamps = []; this.flashes = []; this.slots = []; this.serial = 0; this.since = 1; this.gain = 1; this.world = null; this.reach = 1; this.share = 1; this.lastFlash = -9; this.clock = 0; }
   setTier(q) {
     for (const s of this.slots) { s.l.removeFromParent(); s.l.target?.removeFromParent(); s.l.dispose?.(); if (s.lamp) s.lamp.slot = null; }
     this.slots = [];
@@ -254,7 +254,7 @@ export class LightPool {
       const fl = l.flicker ? 1 + flick(time, l.seed) * l.flicker * calm : 1;
       l.veil = snap || l.veil === undefined ? (l.hidden ? 0.3 : 1) : l.veil + ((l.hidden ? 0.3 : 1) - l.veil) * Math.min(1, step);
       l.out = l.intensity * l.w * fl * l.veil * (l.fixedGain ? 1 : this.gain);
-      L.position.copy(l.world); L.color.copy(l.color); L.intensity = l.out; L.distance = l.distance * (s.spot || l.fixedGain ? 1 : this.reach); L.decay = l.decay;
+      L.position.copy(l.world); L.color.copy(l.color); L.intensity = l.out * (l.baked ? this.share : 1); L.distance = l.distance * (s.spot || l.fixedGain ? 1 : this.reach); L.decay = l.decay;
       if (s.spot) {
         if (l.target.parent) l.target.getWorldPosition(L.target.position); else if (l.parent && !l.def.target) L.target.position.copy(l.world).add(V.subVectors(l.target.position, l.position)); else L.target.position.copy(l.target.position);
         L.angle = l.angle; L.penumbra = l.penumbra;

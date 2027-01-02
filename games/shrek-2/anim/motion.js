@@ -241,3 +241,22 @@ export function layer(P, c, t, w = 1, o = NONE) {
   }
   return P;
 }
+
+// Mirror a captured frame in place.
+const MIR = [M.hx, M.yaw, M.roll, M.hipTwist, M.hipTilt, M.twist, M.lean, M.turn, M.tilt], MIRA = [MA.x, MA.px, MA.fx, MA.nx], MIRG = [MG.x, MG.kx, MG.yaw];
+export function mirrorF(m) {
+  for (const i of MIR) m[i] = -m[i];
+  let t = m[M.shL]; m[M.shL] = m[M.shR]; m[M.shR] = t; t = m[M.fwdL]; m[M.fwdL] = m[M.fwdR]; m[M.fwdR] = t;
+  for (let i = 0; i < MAN; i++) { t = m[MA0 + i]; m[MA0 + i] = m[MA0 + MAN + i]; m[MA0 + MAN + i] = t; }
+  for (let i = 0; i < MGN; i++) { t = m[MG0 + i]; m[MG0 + i] = m[MG0 + MGN + i]; m[MG0 + MGN + i] = t; }
+  for (let k = 0; k < 2; k++) { for (const i of MIRA) m[MA0 + k * MAN + i] *= -1; for (const i of MIRG) m[MG0 + k * MGN + i] *= -1; }
+  return m;
+}
+// Clips named prefix1, prefix2 ...
+const families = {};
+export function family(prefix) {
+  if (!T.on.mocap || !BANK.ready) return null;
+  let f = families[prefix];
+  if (f === undefined) { f = []; for (let i = 1; BANK.clips[prefix + i]; i++) f.push(BANK.clips[prefix + i]); if (!f.length) f = BANK.clips[prefix] ? [BANK.clips[prefix]] : null; families[prefix] = f; }
+  return f;
+}

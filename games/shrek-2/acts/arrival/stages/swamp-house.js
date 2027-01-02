@@ -24,4 +24,4 @@ export default { id: 'swamp-house',
     door: { kind: 'door', pos: [0, 0, 5.1], yaw: N, size: [2, 2.8, 0.12] } },
   emitters: [{ fx: 'fire', pos: [0, 0.3, -4.4], size: 0.8 }, { fx: 'dust_motes', pos: [0, 2, 0], size: [8, 3, 8] }],
   env: { interior: true, reverb: 'cottage', sun: { dir: [0.7, 0.6, 0.3], intensity: 2.0 }, ambient: { intensity: 0.5 } },
-  variants: { day: {}, party: { ambience: 'party', env: { cycle: 0.5, rim: { color: '#ff80c0', intensity: 0.9 } } }, night: { lighting: 'tavern', env: { sun: { dir: [0.7, 0.6, 0.3], intensity: 1.0 }, ambient: { intensity: 0.34 } } } } };
+  variants: { day: { env: { sun: { dir: [0.7, 0.6, 0.3], color: '#ffdcb8', intensity: 1.9, shadow: 0.7 }, ambient: { color: '#a8a8a8', intensity: 0.4, ground: '#54443a' }, grade: { target: 56, chroma: 0.58, shade: [1.04, 1.0, 0.96], high: [1.06, 1.0, 0.93] } } }, party: { ambience: 'party', env: { cycle: 0.5, rim: { color: '#ff80c0', intensity: 0.9 } } }, night: { lighting: 'tavern', env: { sun: { dir: [0.7, 0.6, 0.3], intensity: 1.0 }, ambient: { intensity: 0.34 } } } } };

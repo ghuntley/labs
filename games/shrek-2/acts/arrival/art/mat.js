@@ -27,12 +27,23 @@ export const FAM = {
   trim: ['plaster', 3, 0.8, { grime: 0.1, wear: 0.15, normal: 0.5, macro: 0.25 }], silk: ['silk', 0.8, 0.8], darkwood: ['wood_dark', 1.2, 0.75, { grime: 0.15 }],
   painted: ['wood_painted', 1.2, 0.78, { wear: 0.3 }], brass: ['brass', 1, 1.05], silver: ['silver', 1, 1],
   food: ['icing', 0.5, 0.9, { rough: 0.38, sss: 0.6, wear: 0, grime: 0 }],
+  glaze: ['candy', 0.5, 0.9, { rough: 0.28, sss: 0.5, macro: 0.5, scale: 0.3 }], crust: ['gingerbread', 0.4, 0.8, { rough: 0.6, sss: 0.4, pom: 0.004, wear: 0, grime: 0 }],
+  pewter: ['steel', 1, 1.05, { rough: 0.38, metal: 0.85, grime: 0.2 }], iron: ['iron', 1, 1.1, { rough: 0.6, metal: 0.7, grime: 0.5 }],
+  honed: ['marble', 2.5, 0.85, { seam: 0, rough: 0.55, normal: 0.8, grime: 0.15, wear: 0.15 }],
+  soot: ['brick', 2, 0.6, { grime: 0.8 }], ash: ['scorched', 2, 0.7], earth: ['plaster_rough', 2, 0.7, { grime: 0.4, moss: 0.12 }], loam: ['forest_floor', 3, 0.7],
+  weave: ['fabric', 1, 0.74, { scale: 3, normal: 1.6, sss: 0.15 }], plush: ['velvet', 1, 0.8, { scale: 1.5, normal: 1.5 }], fur: ['carpet', 0.5, 0.8, { pom: 0, sss: 0.3 }],
+  hide: ['leather', 0.6, 0.78, { scale: 2.2, normal: 1.8, rough: 0.55 }], satin: ['silk', 0.8, 0.8, { rough: 0.45 }],
 };
 // Families painted for this act: [kind, pom, roughness, metres per repeat for runtime geometry, gain, hints]
 const OWN = { rug: ['cloth', 0.004, 1], check: ['stone', 0.004, 1],
   masonry: ['stone', 0.012, 1, 4, 1.0, { grime: 0.1, wear: 0.1, macro: 0.25 }], setts: ['stone', 0.02, 1, 3.6, 1.05, { grime: 0.1, wear: 0.05, macro: 0.4 }],
-  slabs: ['stone', 0.01, 1, 4, 1.05, { grime: 0.08, wear: 0.05, macro: 0.25 }], scales: ['stone', 0.03, 1, 3, 1.15, { grime: 0.1, wear: 0.1, macro: 0.4 }] };
-const SPECIAL = new Set(['glow', 'glass', 'window', 'water', 'art', 'mirror', 'lamp', 'pane', 'cards', 'deco', 'atlas']);
+  slabs: ['stone', 0.01, 1, 4, 1.05, { grime: 0.08, wear: 0.05, macro: 0.25 }], scales: ['stone', 0.03, 1, 3, 1.15, { grime: 0.1, wear: 0.1, macro: 0.4 }],
+  walnut: ['wood', 0, 1, 1.6, 1.3, { grime: 0.05, wear: 0.15, macro: 0.15, coat: 0.3 }],
+  fieldstone: ['stone', 0.04, 1, 2.6, 1.15, { grime: 0.4, wear: 0.2, macro: 0.5, clip: false }], flags: ['stone', 0.025, 1, 3, 1.15, { grime: 0.3, wear: 0.1, macro: 0.5, clip: false }],
+  panels: ['wood', 0.012, 1, 1.8, 1.3, { grime: 0.1, wear: 0.1, macro: 0.2, clip: false }], jacquard: ['cloth', 0, 1, 1.6, 1.2, { sheen: 0.6, sss: 0, grime: 0.05, wear: 0 }],
+  papered: ['plaster', 0, 1, 1, 1.15, { grime: 0.05, wear: 0, macro: 0.1 }], inlay: ['stone', 0.003, 1, 1.6, 1.0, { grime: 0.05, wear: 0.05, macro: 0.15 }],
+  carpets: ['cloth', 0.004, 1, 1, 1.15, { sss: 0, sheen: 0.4, grime: 0, wear: 0, macro: 0.1 }], patchwork: ['cloth', 0.006, 1, 1.6, 1.1, { sss: 0.1, grime: 0.05, wear: 0 }] };
+const SPECIAL = new Set(['glow', 'glass', 'window', 'water', 'art', 'mirror', 'lamp', 'pane', 'cards', 'deco', 'atlas', 'prints', 'ember']);
 // Families registered by other modules: name -> async () => material.
 export const custom = {};
 const LAZY = { cards: () => import('./flora.js') };
@@ -82,6 +93,20 @@ function glowMat() {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, color: 0x000000, emissive: 0xffffff, roughness: 1 });
   m.userData.noshade = true;
   return patch(m, 'arrglow', sh => { sh.uniforms.uGlow = shared.glow; sh.fragmentShader = 'uniform float uGlow;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance *= vColor.rgb * 2.2 * uGlow;'); });
+}
+
+// Embers, lamp shades and lit glass: a soft glow that breathes, brighter face on.
+function emberMat() {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, color: 0x000000, emissive: 0xffffff, roughness: 0.6 });
+  m.userData.noshade = true;
+  return patch(m, 'arrember', sh => {
+    sh.uniforms.uGlow = shared.glow; sh.uniforms.uT = shared.time;
+    sh.vertexShader = 'varying vec3 vEm;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vEm = (modelMatrix * vec4(position, 1.)).xyz;');
+    sh.fragmentShader = 'uniform float uGlow, uT; varying vec3 vEm;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      { float f = abs(dot(normalize(vNormal), normalize(vViewPosition))); float w = sin(uT * 7. + vEm.x * 9. + vEm.z * 5.) * sin(uT * 4.3 + vEm.y * 7.) * .5 + .5;
+        float n = sin(vEm.x * 61. + sin(vEm.z * 47.) * 2.) * sin(vEm.y * 53. + vEm.z * 31.) * .5 + .5;
+        totalEmissiveRadiance *= vColor.rgb * uGlow * (0.55 + 1.5 * f * f) * (0.82 + 0.3 * w) * (0.8 + 0.4 * n); }`);
+  });
 }
 
 // Window panes and lamp glass that light up after dark. k 0 = daylight glass, 1 = lit. Each stage makes its own.
@@ -162,6 +187,14 @@ export function family(name) {
   const p = (async () => {
     const low = R_.q.level === 0;
     if (name === 'glow') return glowMat();
+    if (name === 'ember') return emberMat();
+    if (name === 'prints') { const m = new THREE.MeshStandardMaterial({ map: await tex('prints', true, false), vertexColors: true, roughness: 0.7, color: new THREE.Color(0.85, 0.85, 0.85) }); m.name = 'arr_prints'; return shade(m, { grime: 0.05, wear: 0, macro: 0.1, noEdges: true }); }
+    if (name === 'atlas') {
+      const [map, nor, orm] = await Promise.all([tex('atlas_c', true, false), low ? null : tex('atlas_n', false, false), low ? null : tex('atlas_r', false, false)]);
+      const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: nor ? 1 : 0.6, side: THREE.DoubleSide }); m.name = 'arr_atlas';
+      if (nor) { m.normalMap = nor; m.roughnessMap = orm; m.metalnessMap = orm; m.metalness = 0.85; m.aoMap = orm; m.aoMapIntensity = 0.7; }
+      return shade(m, { grime: 0.05, wear: 0, macro: 0, noEdges: true });
+    }
     if (name === 'lamp') return lampMat(1);
     if (name === 'pane') return paneMat(0);
     if (name === 'glass') return new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.25, roughness: 0.05, metalness: 0.3, depthWrite: false });

@@ -213,3 +213,43 @@ test('shot lighting', async () => {
   assert.ok(planLight({ L: resolve('day', { sun: { dir: [0, 0.6, 1] } }), at, cam, face }).keep < 0.2, 'a frontal sun is replaced');
   assert.ok(planLight({ L, at, cam, face, spec: readLight({ key: { from: [-5, 2, 0] } }) }).dir[0] < -0.9);
 });
+
+test('baked light', async () => {
+  const { clean, pack, unpack, relight, sample, gains, signature, likeness, STRIDE, pipe } = await import(G + 'gfx/baked.js');
+  const { BAKES } = await import(G + 'gfx/bakedata.js');
+  const n = [6, 4, 6], N = 144, raw = new Float32Array(N * STRIDE);
+  for (let i = 0; i < N; i++) {
+    const x = i % 6, b = i * STRIDE;
+    for (let k = 0; k < 6; k++) { raw[b + k] = 0.2 + x * 0.15; for (let c = 0; c < 3; c++) { raw[b + 6 + k * 3 + c] = 0.1; raw[b + 24 + k * 3 + c] = c ? 0.01 : 0.04; raw[b + 61 + k * 3 + c] = k === 2 ? 0.4 : 0.1; } }
+    raw[b + 60] = i === 7 ? 0 : 1;
+  }
+  raw.fill(0, 7 * STRIDE, 8 * STRIDE);
+  const { data, valid } = clean(raw, n);
+  assert.ok(data[7 * STRIDE] > 0.1, 'probes inside walls are filled in');
+  const L = resolve('tavern');
+  const head = { key: 't', n, o: [0, 0, 0], cell: [1, 1, 1], box: [0, 0, 0, 5, 3, 5], dir: L.dir, indoor: true, power: 10 };
+  const bytes = await pipe(await pipe(pack(head, data, valid), new CompressionStream('gzip')), new DecompressionStream('gzip'));
+  const g = unpack(bytes), vol = relight(g, L, new Float32Array(N * 24));
+  assert.ok(vol.every(Number.isFinite));
+  const dark = sample(g, vol, [0, 1, 2]), open = sample(g, vol, [5, 1, 2]);
+  assert.ok(dark[3] < open[3] - 0.3, 'corners are darker'); assert.ok(open[0] > open[2], 'bounce keeps its colour');
+  assert.ok(vol.gains.live < 1 && vol.gains.direct > 0);
+  assert.equal(gains(g, L, 0).live, 1, 'lamps switched off hand back to live light');
+  const turned = { ...L, dir: [-L.dir[0], 0.2, -L.dir[2]] }; assert.ok(gains(g, turned).match < 1);
+  const night = relight(g, { ...L, amb: L.amb.map(v => v * 0.5), sun: [0, 0, 0] }, new Float32Array(N * 24), 0);
+  assert.ok(sample(g, night, [3, 1, 3])[0] < sample(g, vol, [3, 1, 3])[0], 'follows the current light');
+
+  const THREE = await import(G + 'vendor/three.module.min.js');
+  const room = (s = 0) => { const r = new THREE.Group(); for (let i = 0; i < 12; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1, 2, 2, 2), new THREE.MeshStandardMaterial()); m.position.set((i * 3 + s) % 10, 1, (i * 7) % 10); r.add(m); } r.updateMatrixWorld(true); return r; };
+  const box = [-1, 0, -1, 11, 4, 11], sig = signature(room(), box);
+  assert.equal(likeness(sig, signature(room(), box)), 1); assert.ok(likeness(sig, signature(room(1.7), box)) < GFX_TUNE.bakeFitFull);
+
+  for (const f of new Set(Object.values(BAKES))) {
+    const b = readFileSync(new URL(G + `assets/gfx/bake/${f}.bin`, import.meta.url));
+    const B = unpack(await pipe(b, new DecompressionStream('gzip'))); assert.ok(B && B.vis.length === B.count * 6, f);
+  }
+  assert.equal(resolve('day', { bake: false }).bakeK, 0);
+  const own = gains(g, L, g.power, 0, true); assert.equal(own.live, 1, 'hand-lit sets keep their lamps live'); assert.equal(own.pool, 0);
+  const out = unpack(bytes); out.indoor = false; const day = relight(out, resolve('golden'), new Float32Array(N * 24));
+  assert.ok(day.every(Number.isFinite)); assert.equal(day.gains.key, 0, 'the sun outdoors is never reshaped');
+});

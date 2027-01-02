@@ -18,6 +18,7 @@ scene.add(sun, back, new THREE.HemisphereLight(0xdfe8ff, 0x403428, 0.4));
 const floor = new THREE.Mesh(new THREE.CircleGeometry(80, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x6a6d70, roughness: 0.9 })); scene.add(floor);
 const grid = new THREE.GridHelper(80, 160, 0x888888, 0x7a7d80); grid.position.y = 0.002; scene.add(grid);
 const box = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x8a6a48, roughness: 0.8 })); scene.add(box);
+const slab = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x6a4a30, roughness: 0.8 })); scene.add(slab); let solid = null;
 const R = { assets, renderer, scene, camera, q: { level: +(Q.get('level') ?? 1) }, settings: {}, shade: m => m };
 const lib = await libraries(R);
 const S = await stage(lib, { root: scene });
@@ -31,16 +32,21 @@ function cam(at, ext, yaw, pitch) {
 // One cell: { ref, move, u, pose, held, heldL, speed, yaw, pitch, zoom, pair, pairMove, pairPose, gap, mount, seat, say, face, seatH, mode, y }
 async function cell(o) {
   if (o.next && cur) { advance(o.t); draw(); return; }
-  S.clear(); box.visible = false; S.g.time = 10;
+  S.clear(); box.visible = slab.visible = false; S.g.time = 10; if (solid) { S.g.world.remove(solid); solid = null; }
   const refs = [o.ref, o.pair, o.mount].filter(Boolean); await lib.preload(refs);
+  if (o.held || o.heldL) await lib.beasts.preload([]);
   const info = MOVES[o.move] || {}, looped = info.loop;
-  const a = S.add(o.ref, [0, o.y || 0, 0, 0], { pose: o.pose || (looped ? o.move : 'idle'), face: o.face, mode: o.mode || (o.y ? 'fixed' : 'ground'), data: o.seatH !== undefined ? { seat: o.seatH } : {} });
+  const a = S.add(o.ref, [0, o.y || 0, 0, 0], { pose: o.pose || (looped ? o.move : 'idle'), face: o.face, mode: o.mode || (o.y || o.table ? 'fixed' : 'ground'), data: o.seatH !== undefined ? { seat: o.seatH } : {} });
+  if (o.table) { // [height, distance] of a table top in front
+    const [h, z] = o.table; solid = S.g.world.add({ box: [0, h / 2, z + 0.5, 1.6, h, 1] }); slab.visible = true; slab.scale.set(1.6, 0.06, 1); slab.position.set(0, h - 0.03, z + 0.5);
+  }
   if (o.held) a.hold(o.held); if (o.heldL) a.hold(o.heldL, 'hand_l');
   let b = null, m = null;
   if (o.mount) { m = S.add(o.mount, [0, 0, 0, 0], { pose: o.mountPose || 'idle' }); a.ride(m, o.seat || 'saddle', { pose: o.pose || (looped ? o.move : undefined) }); }
   if (o.pair) {
     const gap = o.gap ?? 0.9; a.place([0, o.y || 0, -gap / 2, 0]);
-    b = S.add(o.pair, [0, o.y || 0, gap / 2, Math.PI], { pose: o.pairPose || (looped ? o.move : 'idle'), mode: a.mode });
+    if (o.beside) a.place([-gap / 2, o.y || 0, 0, 0]);
+    b = S.add(o.pair, o.beside ? [gap / 2, o.y || 0, 0, 0] : [0, o.y || 0, gap / 2, Math.PI], { pose: o.pairPose || (looped ? o.move : 'idle'), mode: a.mode });
   }
   for (const f of S.figs.values()) { f.fig.detail?.(0.5); if (f.fig.faceRig) f.fig.faceRig.auto = false; }
   const body = m || a;
@@ -53,6 +59,8 @@ async function cell(o) {
     const d = S.driver(a), A = d.act; if (A) { const mk = A.make.bind(A); A.make = (L, sc) => { const pl = mk(L, sc), k = S.anim.motion.clips[o.gest]; pl.items = [{ t: 0.4, t0: 0, t1: 9, pre: 0.3, post: 9, s: 1, side: o.side || -1, name: k ? null : o.gest, clip: k || null, rate: 1, amp: 1.1, arms: 0 }]; return pl; }; }
   }
   if (o.look) { a.lookAt(b); b?.lookAt(a); }
+  if (o.clip && S.driver(a)?.c) S.driver(a).c.force = o.clip;
+  if (o.n && S.driver(a)?.c) S.driver(a).c.n = o.n;
   if (o.gait) { const d = S.driver(a); d.st = d.c.st = d.gait.st = { ...d.st, gait: o.gait }; }
   S.step(1 / 30, o.warm ?? (o.speed || o.say ? 30 : 12));
   const dt = 1 / 30;
@@ -113,6 +121,7 @@ window.sheet = async (cells, cols = 6) => {
     const o = cells[i], px = (i % cols) * W, py = Math.floor(i / cols) * H;
     if (o.blank) { x.fillStyle = '#222'; x.fillRect(px, py, W, H); } else try { await cell(o); x.drawImage(c, px, py); } catch (e) { console.error(o.move, e.stack); }
     let label = o.label || `${o.ref} ${o.move || o.pose || ''} ${o.u ?? ''}`;
+    if (cur?.o.tag) label += ' ' + (S.driver(cur.a)?.c?.shown || '-');
     if (cur?.o.dbg) { const A = S.driver(cur.a)?.act; if (A) { const it = A.plan?.items.find(i => A.t >= i.t0 && A.t < i.t1); label += ' ' + (it ? it.name || it.clip.name : '') + ' ' + (A.lpose || '') + ' ' + (A.re || ''); } }
     x.fillStyle = '#000a'; x.fillRect(px, py, W, 17); x.fillStyle = '#fff'; x.fillText(label, px + 4, py + 13);
   }

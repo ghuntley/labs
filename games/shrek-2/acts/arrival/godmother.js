@@ -5,6 +5,7 @@ import { C } from './lib/hud.js';
 import { TEMPO } from '../../audio/extra.js';
 
 const CAM = { dist: 3.8, fov: 60 };
+const MOON = { sun: { dir: [0.5, 0.6, -0.6], color: '#c8d4f0', intensity: 1.2 }, ambient: { color: '#90a0c8', intensity: 0.3 }, rim: { color: '#b0c8ff', intensity: 0.9 }, fill: { color: '#f0e8f0', intensity: 0.32 }, sky: { moonDir: [-0.27, 0.25, -0.93], moonSize: 6 }, fog: { density: 0.003, max: 0.5 }, grade: { target: 42, chroma: 0.42, high: [0.98, 1.0, 1.03] } };
 const fairy = (g, where) => { const f = npc(g, 'godmother', where, { mode: 'fly', pose: 'hover', held: { hand_r: 'wand' } }); hover(f); return f; };
 
 export default chapter({ id: 'godmother', lines, stages: ['fiona-room', 'arr-show'], cast: ['fiona', 'fiona:gown', 'godmother', 'kyle', 'puppy', 'shrek', 'donkey'], moves: ['hover', 'cast', 'dance', 'roar', 'twirl'], fx: ['conjure', 'dispel', 'wand_bolt', 'magic_burst', 'bubble_pop', 'transform'],
@@ -38,7 +39,7 @@ export default chapter({ id: 'godmother', lines, stages: ['fiona-room', 'arr-sho
     { id: 'balcony', title: 'One Teardrop', film: [1135, 1208], stage: 'fiona-room', variant: 'evening', async run(g) {
       const fi = g.hero('fiona', 'balcony_in', { cam: CAM }); fi.yaw = N; g.cam.follow({ ...CAM, snap: true }); shut(g, 'door'); opened(g, 'balcony_doors'); g.music('sorrow');
       await g.reach('rail', { text: 'Step out onto the balcony', r: 1 });
-      fi.place([0, 0, -7.3, N]);
+      fi.place([0, 0, -7.3, N]); g.light('moonlit', MOON, 1);
       await g.cinema(async () => {
         await g.cam.shot({ pos: [14, 6, -30], look: [0, 1, -7], fov: 40, dur: 3, to: { pos: [8, 3, -18] } });
         g.setControl('none'); g.cam.frame(fi, 'close', { angle: 0.5 }); fi.emote('cry');

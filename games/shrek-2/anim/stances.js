@@ -4,7 +4,7 @@
 import { loop } from './clip.js';
 import { ANIM as T } from './tuning.js';
 import { Pose, ease, seg, env, frac } from './pose.js';
-import { mix } from './body.js';
+import { mix, legAt } from './body.js';
 import { L, R, breathe, sway, palmDown, palmFwd, lowElbows, outElbows, crossed, clasped, behind, guardUp, vee, onKnees, together, seated, lap, floorSit, supine, prone, kneel, squat, sprawl, astride, clamp, lerp, sin, cos, nz, TAU, C } from './shapes.js';
 import { GESTURES } from './talk.js';
 import { chatter } from './act.js';
@@ -191,7 +191,11 @@ def('talk_explain', talker('urgent', ['explain', 'count', 'chop', 'open'], 1.5),
 def('listen', (P, t, c) => { idle(P, t, c); if (!c.life.listen) P.nod(Math.max(0, sin(t * 2.5)) * 0.08 * (sin(t * 0.8) > 0.3 ? 1 : 0)); P.tilt(0.06); }, { ...STAND, free: false, talk: 1, listen: true });
 def('arms_crossed', (P, t, c) => { P.feet(0.1, 0, 0); crossed(P); P.spine(-0.05); P.head(-0.05); if (!live(P, t, c, idleClip(c), 1, 0)) sway(P, t, c, 0.6); }, { ...UPPER, talk: 0, bear: true });
 def('hands_hips', (P, t, c) => { P.feet(0.12, 0, 0); P.akimbo(L).akimbo(R); P.spine(-0.05); if (!live(P, t, c, idleClip(c), 1, 0)) sway(P, t, c, 0.6); }, { ...UPPER, talk: 0.5 });
-def('think', (P, t, c) => { GESTURES.chin(P, R, 0, t); P.mid(L, -0.3, -0.5, 0.2); P.elbow(L, 0.6, -0.6, 0.3); P.aim(L, -1, 0, 0, 0, 1, 0); P.head(-0.1, 0.2, 0.1); P.look(0.2); sway(P, t, c, 0.5); }, { ...UPPER, face: 'focus', faceW: 0.5 });
+// A stroke down the cheek, alternating sides.
+export const shaveAt = c => { const u = c.mv ? c.u : frac(c.t / 0.9), n = c.mv ? c.n || 0 : Math.floor(c.t / 0.9); return { s: n % 3 === 1 ? L : R, chin: n % 3 === 2, k: ease(seg(u, 0.15, 0.7)) }; };
+def('think', (P, t, c) => {
+  if (c.a.data?.shave) { const { s, chin, k } = shaveAt(c); P.atMouth(s, chin ? 0.1 : 0.9, lerp(0.6, -0.5, k), chin ? 0.4 : 0.1, -0.6, 0.6, -0.5, -1, 0, -0.5); P.grip(s, 0.8); P.elbow(s, 0.8, -0.8, 0.2); P.akimbo(-s); P.head(-0.15, -s * 0.3, -s * 0.15); P.look(0); return; }
+  GESTURES.chin(P, R, 0, t); P.mid(L, -0.3, -0.5, 0.2); P.elbow(L, 0.6, -0.6, 0.3); P.aim(L, -1, 0, 0, 0, 1, 0); P.head(-0.1, 0.2, 0.1); P.look(0.2); sway(P, t, c, 0.5); }, { ...UPPER, face: 'focus', faceW: 0.5 });
 def('lean', (P, t, c) => { P.shift(0.12, -0.03, 0); P.rot(0, 0, 0.1); P.foot(R, -0.15, 0, 0.1); crossed(P); P.spine(0, 0, -0.05); breathe(P, t, c); }, { talk: 0.4, walk: 'walk' });
 def('read', (P, t, c) => {
   P.mids(0.55, -0.42, 0.42); lowElbows(P); P.aims(-0.5, 0.5, 0.7, -0.4, 0.6, -0.7); P.grips(0.4);
@@ -307,17 +311,34 @@ def('dance_party', (P, t, c) => groove(P, c, [1, 2, 0, 4, 5, 3]), { walk: 'skip'
 
 function holdHands(P, c) {
   const p = c.pair;
+  if (p?.beside) { const s = p.ux > 0 ? L : R; P.hangs(0.03, 0.02); P.arm(s, 0.35, -0.8, 0.15); P.grip(s, 0.6); P.turn(s * 0.2); return; }
   P.mids(0.7, -0.55, 0.6); if (p) grasp(P, p);
   P.elbows(0.5, -1, 0); P.aims(0, 0, 1, -0.5, -0.5, 0); P.grips(0.5);
 }
 def('hold_hands', (P, t, c) => { holdHands(P, c); P.spine(0.06); P.head(0.05, 0, 0.06); breathe(P, t, c); if (c.pair) slide(P, c.pair.ux * c.pair.close, c.pair.uz * c.pair.close); }, { ...UPPER, face: 'love', faceW: 0.6 });
 
+const BOX = [[0, 0], [0, 0.22], [0.2, 0.22], [0.2, 0.22], [0.2, 0], [0, 0]];
 function couple(P, t, c, lively) {
   const p = c.pair, b = c.beat * (lively ? 1 : 0.5), w = sin(b * Math.PI * 0.5), h = Math.abs(sin(b * Math.PI * 0.5));
   const lead = p ? p.lead : c.st.lead > 0;
   P.shift(w * 0.06 * (lead ? 1 : -1), -0.03 - h * (lively ? 0.05 : 0.02), 0);
   P.step(L, 0.05, Math.max(0, w) * 0.06, w * 0.12).step(R, 0.05, Math.max(0, -w) * 0.06, -w * 0.12);
-  if (p) slide(P, p.ux * p.close, p.uz * p.close);
+  if (p?.live) {
+    // A box step: forward, side, together, the follower mirroring the leader.
+    const n = (b % 6 + 6) % 6, dir = lead ? 1 : -1, amp = lively ? 1 : 0.5, B = P.B;
+    const i = Math.floor(n), f = ease(seg(n - i, 0, 0.7)), A0 = BOX[i], A1 = BOX[(i + 1) % 6];
+    const bx = lerp(A0[0], A1[0], f) * amp, bz = lerp(A0[1], A1[1], f) * amp;
+    const rise = lively ? (n % 3 < 1 ? -0.05 : 0.0) * (1 - f * 0.5) : -0.02;
+    P.move(bx * dir * 0.5 + w * 0.03 * dir, rise - 0.03, bz * dir * 0.5);
+    for (const s of [L, R]) {
+      const mine = (i % 2 === 0) === (s === L) === lead, k = mine ? f : 0, prev = BOX[(i + 5) % 6];
+      const from = mine ? prev : A0, to = mine ? A1 : A0;
+      P.foot(s, 0.03, mine ? Math.sin(k * Math.PI) * 0.05 * amp : 0, 0);
+      P.step(s, s * lerp(from[0], to[0], k) * dir * 0.5, 0, lerp(from[1], to[1], k) * dir * 0.5);
+      if (B.skirt) P.v[legAt(s) + 2] *= 0.6;
+    }
+    slide(P, p.ux * p.close, p.uz * p.close);
+  } else if (p) slide(P, p.ux * p.close, p.uz * p.close);
   if (lively) {
     const out = lead ? L : R, inn = -out;
     P.arm(out, 0.6, 0.05, 0.45); P.elbow(out, 0.5, -1, 0);
@@ -325,6 +346,7 @@ function couple(P, t, c, lively) {
     if (p) grasp(P, p);
     P.aim(out, 0.2, 0.8, 0.5, 0, 0, 1).aim(inn, -0.6, 0, 0.8, 0, lead ? 0 : -1, lead ? -1 : 0); P.grips(0.4);
     P.spine(-0.06, 0, w * 0.04); P.head(0, 0.15 * out, 0);
+    if (p?.live) { P.spine(-0.1, -0.12 * out, 0.05 * out); P.head(-0.05, -0.25 * out, -0.08 * out); }
   } else {
     for (const s of [L, R]) {
       P.arm(s, 0.1, lead ? -0.5 : 0.1, 0.75); P.elbow(s, 1, -0.5, 0); P.aim(s, -0.7, 0, 0.7, 0, 0, -1);
@@ -417,6 +439,13 @@ def('carried', (P, t, c) => {
   const B = P.B, on = c.a.mount?.on, small = on && on.height > c.a.height * 1.8;
   if (small) { // cradled upright
     P.hips(0, B.seatUp + (B.hip.y - B.thigh.y), 0); P.rot(-0.35, 0.5, 0); P.legs(1.4, 0.15, 0.9, 0.3); P.arms(0.2, -0.5, 0.5); P.grips(0.4); P.head(0.1, -0.3, 0);
+  } else if (T.on.contact) { // across the arms, head to the carrier's left, turned out toward the room
+    const sw = sin(t * 2.1) * 0.03;
+    P.hips(0.01 * B.H, B.lieUp * 0.75, B.wide * 0.3); P.rot(-1.05, -Math.PI / 2 + 0.2, -0.2); P.spine(0.45, 0.5, 0); P.head(0.1, 0.3, 0);
+    // Knees together over the carrier's forearm, so a skirt hangs in one piece.
+    const open = B.skirt ? 0 : 0.08;
+    P.leg(L, 0.7 + sw, -0.12, 1.45, 0.5).leg(R, 0.7 - sw - open, -0.12, 1.45 + open, 0.5);
+    P.arm(R, 0.5, 0.35, -0.3); P.elbow(R, 0.6, -0.6, 0); P.arm(L, -0.1, -0.65, 0.35); P.elbow(L, 0.6, -0.5, -0.3); P.grips(0.35); P.v[C.level] = 0.3;
   } else { // across the arms
     P.hips(0, B.lieUp * 0.8, B.wide * 0.3); P.rot(-1.15, -Math.PI / 2, 0); P.spine(0.5); P.head(0.25, -0.6, 0);
     P.leg(L, 0.6, 0.05, 1.5, 0.5).leg(R, 0.5, 0.05, 1.6, 0.5);

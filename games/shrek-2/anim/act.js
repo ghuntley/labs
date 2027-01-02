@@ -78,7 +78,7 @@ export class Acting {
     this.D = D; this.B = D.B; this.st = D.st;
     this.Q = new Pose(D.B); this.Q2 = new Pose(D.B); this.cur = new Float32Array(SIZE);
     this.nod = new Spring(); this.push = new Spring(); this.sway = new Spring(); this.bob = new Spring();
-    this.recent = []; this.armsT = [0, 0];
+    this.recent = []; this.armsT = [0, 0]; this.took = [0, 0];
     this.reset();
   }
   reset() {
@@ -337,6 +337,7 @@ export class Acting {
     for (let i = 0; i < 2; i++) {
       const o = ARM0 + i * ARMN, prop = i ? c.prop : c.propL; let kk = k * arms[i];
       if (kk <= 0.001) continue;
+      this.took[i] = Math.max(this.took[i], kk);
       if (prop) {
         // Hands holding things gesture a little and keep their grip.
         const kind = gripOf(prop); kk *= kind === 'wand' ? 0.75 : /^(pole|staff|tray|read|shield|aim|dangle|bow)$/.test(kind) ? 0.15 : 0.4;

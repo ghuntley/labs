@@ -2,7 +2,7 @@ import * as THREE from '../../../vendor/three.module.min.js';
 import { setup, done, placeAll, part, ambience, damp } from '../art/stage.js';
 import { terrain, water, sky, treeline, range } from '../art/land.js';
 import { plant, scatter } from '../art/flora.js';
-import { sign, put, canvasTex, fitText, halos, shaft, standIn, Decals } from '../art/dress.js';
+import { canvasTex, fitText, halos, shaft, standIn, Decals } from '../art/dress.js';
 import { fbm, smooth } from '../../../core/math.js';
 import { rectOut } from '../lib/geo.js';
 
@@ -47,7 +47,6 @@ export async function build(ctx) {
   for (const f of [1, -1]) { const m = new THREE.Mesh(fg, fm); m.position.z = f * 0.056; m.rotation.y = f > 0 ? 0 : Math.PI; sg.add(m); }
   S.onDispose(() => { face.dispose(); fm.dispose(); fg.dispose(); });
   S.tick((dt, t) => { sg.rotation.z = Math.sin(t * 1.3) * 0.03; });
-  put(S, sign('The Poison\nApple', 1.7, 0.95, { bg: '#8a1e1a', color: '#f0c860', border: '#e0b040', style: 'italic' }), ...S.kit.extras.barsign);
 
   // doors
   const leaf = part(S.kit, 'prop_frontdoor', { placed: false }), hatch = part(S.kit, 'hatch', { placed: false }), eye = part(S.kit, 'eye', { placed: false });
@@ -56,23 +55,23 @@ export async function build(ctx) {
   // lights
   const inside = [];
   const L = (...a) => { const l = S.light(...a); inside.push(l); return l; };
-  L([-3.5, 3.2, 1.5], '#ffa860', 16, 13, { flicker: 0.1 }); L([3.5, 3.2, 1.5], '#ffa860', 16, 13, { flicker: 0.1 });
-  L([6.8, 1.1, -4.8], '#ff8030', 22, 12, { flicker: 0.35 });
-  L([0, 2.8, -2.8], '#ffb070', 10, 9, { flicker: 0.1 }); L([-6.5, 2.4, 0], '#ffa860', 7, 7); L([0, 2.6, 6], '#ffa860', 7, 7);
+  L([-3.5, 3.2, 1.5], '#ffb070', 18, 13, { kind: 'candle', flicker: 0.1, haze: 0.4 }); L([3.5, 3.2, 1.5], '#ffb070', 18, 13, { kind: 'candle', flicker: 0.1, haze: 0.4 });
+  L([6.8, 1.1, -4.8], '#ff8a40', 20, 12, { kind: 'fire', flicker: 0.35 });
+  L([0, 2.8, -2.8], '#ffb880', 12, 9, { flicker: 0.1, haze: 0.2 }); L([-6.2, 2.6, -0.8], '#ffb070', 8, 7, { haze: 0.2 }); L([0, 2.6, 6], '#ffb070', 7, 7, { haze: 0.2 });
   const back = S.light([12.2, 3, -1.5], day ? '#ffd8a8' : '#ffb070', day ? 12 : 6, 9);
-  const moonL = S.light([12, 2.6, 1.5], day ? '#fff0d8' : '#90b0ff', day ? 10 : 12, 9, { target: [12.5, 0.9, -1], angle: 0.5, always: true });
+  const moonL = S.light([12, 2.6, 1.5], day ? '#fff0d8' : '#90b0ff', day ? 10 : 12, 9, { kind: day ? 'window' : 'moon', target: [12.5, 0.9, -1], angle: 0.5, always: true });
   shaft(S, [12, 2.1, 3.2], [12.6, 0.6, -1.4], 0.8, 1.1, day ? '#ffe8c0' : '#90b0ff', day ? 0.05 : 0.14);
   S.light([0, 3, 9], '#ffb060', day ? 4 : 18, 12, { flicker: 0.15 });
   S.light([5, 3.5, 10.5], '#ffb060', day ? 2 : 8, 8);
   if (!day) { S.light([-5, 2, 9], '#ff9a50', 8, 8); S.light([0, 8, 30], '#8098e0', 30, 30, { haze: 0.3 }); }
-  const glows = halos(S, S.kit.extras.lamps.map(([x, y, z]) => [x, y, z, 1.1]), { k: day ? 0.15 : 0.35 });
+  const glows = halos(S, [...S.kit.extras.lamps.map(([x, y, z]) => [x, y, z, 1.1]), ...(S.kit.extras.glows || [])], { k: day ? 0.15 : 0.28 });
   await standIn(S);
 
   const D = new Decals();
   for (const [x, z] of [[-4, 2.5], [4.5, 3], [5, -0.5]]) D.add('shadow', [x, 0.01, z], 2.6, 2.6, 'up', 0, 0.6).add('stain', [x + 0.8, 0.01, z + 0.6], 1.2, 1.2, 'up', x, 0.5);
   D.add('shadow', [0, 0.01, -3.6], 11, 1.6, 'up', 0, 0.5);
-  D.add('grime', [-9 + 0.01, 3.8, -5], 2, 2, Math.PI / 2, 0, 0.6).add('crack', [9 - 0.01, 2.2, -3.6], 1.5, 1.5, -Math.PI / 2, 0, 0.6).add('poster', [8.99, 1.8, 1.0], 0.6, 0.8, -Math.PI / 2, 0.05, 1)
-    .add('notice', [-8.99, 1.7, 2.6], 0.6, 0.8, Math.PI / 2, -0.05, 1).add('poster', [-3.6, 1.8, 6.99], 0.6, 0.8, Math.PI, 0.04, 1).add('moss', [-7.5, 0.8, 7.41], 2.5, 1.6, 0, 0, 0.7).add('ivy', [14.3, 2.2, 3.41], 1.6, 2.6, 0, 0, 0.9)
+  D.add('grime', [-9 + 0.01, 3.8, -5], 2, 2, Math.PI / 2, 0, 0.6).add('crack', [9 - 0.01, 2.2, -3.6], 1.5, 1.5, -Math.PI / 2, 0, 0.6)
+    .add('moss', [-7.5, 0.8, 7.41], 2.5, 1.6, 0, 0, 0.7).add('ivy', [14.3, 2.2, 3.41], 1.6, 2.6, 0, 0, 0.9)
     .add('puddle', [2, 0, 12], 2.5, 2, 'up', 1, 0.8).add('puddle', [-3, 0, 36], 2, 2.5, 'up', 2, 0.8).add('crack', [14.99, 2.5, -2.5], 1.4, 1.4, -Math.PI / 2, 0, 0.6);
   await D.build(S);
 

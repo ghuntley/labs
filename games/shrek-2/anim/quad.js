@@ -6,6 +6,7 @@ import { Euler } from '../vendor/three.module.min.js';
 import { Skel, Limb, V, Q, X, Y, euler } from './skel.js';
 import { sin, cos, ease, frac, nz, TAU } from './pose.js';
 import { Life, cutShort } from './life.js';
+import { Proxy, quadCaps } from './proxy.js';
 import { ANIM as T } from './tuning.js';
 import { QC, QL, QN, Q0, QSIZE, QPose, QLIB, quadIdle, qmix, qsample } from './quadmoves.js';
 
@@ -123,7 +124,7 @@ const E3 = new Euler();
 export class Quad {
   constructor(fig, a, reg) {
     this.fig = fig; this.a = a; this.reg = reg;
-    this.F = new Frame(fig); this.width = this.F.girth * 0.9;
+    this.F = new Frame(fig); this.width = this.F.girth * 0.9; this.proxy = new Proxy(fig, this.F.S, () => quadCaps(this.F, fig));
     this.life = new Life(fig, a, reg);
     this.lively = fig.id === 'donkey' ? 1.3 : fig.id === 'puppy' ? 1.2 : 0.7;
     const mk = () => new QPose(this.F, buf());
@@ -246,7 +247,7 @@ export class Quad {
     else for (const l of F.legs) l.lift = 0;
 
     L.attend(dt, a, g, this.eyeL, clamp(v[C.look]) * (1 - full * 0.7) * (lod > 1 ? 0 : 1));
-    F.solve(v, L.lookYaw, L.lookPitch * 0.8);
+    F.solve(v, L.lookYaw, L.lookPitch * 0.8); this.proxy.moved();
 
     const sq = T.on.squash ? clamp((v[C.squash] * 0.6 + L.land * 0.4) * T.squashAmt, -0.2, 0.3) : 0;
     if (Math.abs(sq) > 1e-3 || this.squashed) { this.squashed = Math.abs(sq) > 1e-3; const y = 1 - sq, xz = 1 + sq * 0.5; this.fig.bones.hips.scale.set(xz, y, xz); this.fig.bones.hips.position.y *= y; }

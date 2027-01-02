@@ -23,6 +23,7 @@ const SRC = {
   s100: ['The 100STYLE Dataset - Ian Mason', 'Ian Mason, Sebastian Starke and Taku Komura, "Real-Time Style Modelling of Human Locomotion via Feature-Wise Transformations and Local Motion Phases" (2022). Licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). https://www.ianxmason.com/100style/'],
   cmu: ['CMU Graphics Lab Motion Capture Database', 'The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. Free for all uses. BVH conversion by Bruce Hahne.'],
   accad: ['Open Motion Project by ACCAD/The Ohio State University', 'Licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). https://accad.osu.edu/research/motion-lab/mocap-system-and-data'],
+  ual: ['Universal Animation Library 1 and 2 by Quaternius', 'Dedicated to the public domain under CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/). https://quaternius.com/packs/universalanimationlibrary.html'],
 };
 export function credits(used) {
   let s = '# Animation credits\n\n`motion.bin` holds motion derived from the sources below. Clips were trimmed, retargeted to a shared skeleton, blended, mirrored, exaggerated and resampled by `tests/shrek-2/anim/mocap/build.mjs`. All other animation is original code.\n';

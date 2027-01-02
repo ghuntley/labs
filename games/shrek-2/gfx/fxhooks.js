@@ -72,7 +72,7 @@ export function fxUpdate(shadows, pool, look) {
   let i = 0;
   for (const s of pool.slots) {
     if (i >= LAMPS) break; if (s.spot || s.l.intensity <= 0) continue;
-    FX_U.s2Lamp.value[i].set(s.l.position.x, s.l.position.y, s.l.position.z, s.l.distance); FX_U.s2LampC.value[i].copy(s.l.color).multiplyScalar(s.l.intensity); i++;
+    FX_U.s2Lamp.value[i].set(s.l.position.x, s.l.position.y, s.l.position.z, s.l.distance); FX_U.s2LampC.value[i].copy(s.l.color).multiplyScalar(s.lamp ? s.lamp.out : s.l.intensity); i++;
   }
   for (; i < LAMPS; i++) FX_U.s2Lamp.value[i].w = 0;
 }

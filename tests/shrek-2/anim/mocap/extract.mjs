@@ -46,7 +46,8 @@ export function extract(mo, frames, o = {}) {
 
     // whole-body rotation
     let root;
-    if (o.root === 'full') {
+    if (o.roots) root = o.roots[i].clone();
+    else if (o.root === 'full') {
       // Follow the pelvis, less its habitual offsets.
       root = qh.clone();
       if (o.rootMix) root.slerp(qc, o.rootMix);
@@ -54,8 +55,8 @@ export function extract(mo, frames, o = {}) {
       const e = eul(qh), k = o.lean ?? 0.6; root = fromEul(e[0] * k, e[1], e[2] * k);
     } else if (o.root === 'none') root = Q();
     else root = yawQ(headingOf(qh));
-    let re = eul(root);
-    if (prevE) {
+    let re = o.euls ? o.euls[i] : eul(root);
+    if (prevE && !o.euls) {
       // Keep euler angles continuous.
       const alt = [re[0] + Math.PI, Math.PI - re[1], re[2] + Math.PI];
       const fix = e => e.map((x, k) => prevE[k] + wrap(x - prevE[k]));

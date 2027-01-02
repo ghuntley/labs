@@ -26,11 +26,13 @@ TILE = {'ashlar': 3.0, 'rubble': 2.6, 'castle': 3.0, 'brick': 2.0, 'cobble': 3.0
         'sandstone': 3, 'mossy': 2.2, 'tile': 2.4, 'daub': 2.5, 'shingle': 2.5, 'rough': 1.5, 'palebark': 1.6, 'wicker': 0.6, 'moss': 2, 'hay': 1.5, 'gravel': 2,
         'scorched': 3, 'lime': 3, 'pave': 3, 'basalt': 4, 'mossrock': 4, 'ice': 3, 'brocade': 1, 'wool': 0.5, 'carpet': 1.2, 'rope': 0.3, 'rust': 1.2, 'candy': 0.5, 'wax': 0.5,
         'bone': 0.6, 'stained': 2, 'petal': 2, 'lava': 4,
-        'masonry': 4, 'setts': 3, 'slabs': 4, 'scales': 3, 'trim': 2, 'silk': 0.8, 'darkwood': 1.2, 'painted': 1.2, 'brass': 1, 'silver': 1, 'food': 0.5, 'onion': 2, 'weave': 1, 'plush': 1}
+        'masonry': 4, 'setts': 3, 'slabs': 4, 'scales': 3, 'trim': 2, 'silk': 0.8, 'darkwood': 1.2, 'painted': 1.2, 'brass': 1, 'silver': 1, 'food': 0.5, 'onion': 2, 'weave': 1, 'plush': 1,
+        'fieldstone': 2.6, 'flags': 3.0, 'panels': 1.8, 'jacquard': 1.6, 'papered': 1.0, 'inlay': 1.6, 'carpets': 1, 'patchwork': 1.6, 'pewter': 1, 'glaze': 0.5, 'earth': 2, 'loam': 3, 'walnut': 1.6, 'soot': 2, 'hide': 0.6, 'satin': 0.8, 'fur': 0.5, 'crust': 0.4, 'iron': 1, 'ash': 2, 'honed': 2.5, 'ember': 1}
 
 
 # Families whose vertex colours carry data and whose UVs are exact.
-DATA = {'pane', 'cards', 'deco', 'atlas'}
+DATA = {'pane', 'cards', 'deco', 'atlas', 'prints'}
+SCANS = {'atlas'}  # exact UVs, but shaded and occluded like any surface
 
 
 def col(c):
@@ -176,7 +178,7 @@ class Kit:
     def __init__(s, seed=1):
         s.objs = {'static': {}}; s.meta = {'static': {}}; s.cur = 'static'
         s.M = np.eye(4); s.fam = 'paint'; s.colr = col('#ffffff'); s.jit = 0.0; s.uvs = 1.0; s.uvrot = False
-        s.r = random.Random(seed); s.wear = 0.0; s.shade = None; s.bevel = 0.015; s.seg = 0; s.minbevel = 0.12; s.lod = 1.0; s.warp = None
+        s.r = random.Random(seed); s.wear = 0.0; s.shade = None; s.bevel = 0.015; s.seg = 0; s.minbevel = 0.12; s.lod = 1.0; s.warp = None; s.alias = {}
 
     # ------------------------------------------------------------ state
     @contextlib.contextmanager
@@ -239,6 +241,7 @@ class Kit:
         finally: s.shade = old
 
     def m(s, fam, c='#ffffff', jit=None, uv=1.0, rot=False):
+        assert isinstance(fam, str), fam
         s.fam = fam; s.colr = col(c) if isinstance(c, (str, tuple, list)) else np.asarray(c, F)
         if jit is not None: s.jit = jit
         s.uvs = uv; s.uvrot = rot; return s
@@ -263,6 +266,7 @@ class Kit:
     def emit(s, P, N, I, UV=None, C=None, uvs=None):
         P = np.asarray(P, float).reshape(-1, 3); N = np.asarray(N, float).reshape(-1, 3)
         if not len(P): return
+        fam = s.alias.get(s.fam, s.fam)
         M = s.M; W = P @ M[:3, :3].T + M[:3, 3]
         A = M[:3, :3]
         try: NM = np.linalg.inv(A).T
@@ -270,17 +274,17 @@ class Kit:
         WN = nrm(N @ NM.T)
         I = np.asarray(I, np.int64).reshape(-1, 3)
         if np.linalg.det(A) < 0: I = I[:, ::-1]
-        t = TILE.get(s.fam, 1.0) * (uvs or s.uvs)
+        t = TILE.get(fam, 1.0) * (uvs or s.uvs)
         if UV is None: UV = boxuv(W, WN) / t
         else: UV = np.asarray(UV, float) / t
         if s.uvrot: UV = UV[:, ::-1]
         c = s.colr
         if s.jit: c = np.clip(c * (1 + s.r.uniform(-s.jit, s.jit)), 0, 1)
         C = np.tile(c, (len(P), 1)) if C is None else np.asarray(C, F) * c
-        if s.fam not in DATA:
+        if fam not in DATA or fam in SCANS:
             if s.shade is not None: C = s.shade(W, WN, C)
         if s.warp is not None: W = s.warp(W)
-        b = s.objs[s.cur].setdefault(s.fam, Bucket()); b.add(W, WN, UV, C, I)
+        b = s.objs[s.cur].setdefault(fam, Bucket()); b.add(W, WN, UV, C, I)
 
     def raw(s, fam, P, N, I, UV, C):
         """Emit with exact UVs and per-vertex data in the colour channel."""
@@ -575,7 +579,7 @@ class Kit:
     def stats(s):
         return sum(sum(len(i) for i in b.i) // 3 for o in s.objs.values() for b in o.values())
 
-    def bake_ao(s, rays=20, dist=2.5, strength=0.75, ground=None, only=None, skip=('glow', 'glass', 'lamp', 'pane', 'cards', 'deco', 'atlas')):
+    def bake_ao(s, rays=20, dist=2.5, strength=0.75, ground=None, only=None, skip=('glow', 'glass', 'lamp', 'pane', 'cards', 'deco', 'prints', 'ember'), lights=(), base=0.6, gain=1.0):
         """Per-vertex ambient occlusion from Blender's BVH, multiplied into vertex colours."""
         dirs = hemi(rays)
         groups = {}
@@ -597,7 +601,7 @@ class Kit:
                 P = np.concatenate([P, np.array([[lo[0], ground, lo[2]], [hi[0], ground, lo[2]], [hi[0], ground, hi[2]], [lo[0], ground, hi[2]]], F)])
                 I = np.concatenate([I, np.array([[off, off + 1, off + 2], [off, off + 2, off + 3]], np.uint32)])
             tree = BVHTree.FromPolygons(P.tolist(), I.tolist(), all_triangles=True)
-            cache = {}; dd = s.meta[names[0]].get('aodist', dist) if g != '_' else dist
+            cache = {}; lcache = {}; dd = s.meta[names[0]].get('aodist', dist) if g != '_' else dist
             for (n, f), (p, nn, uv, c, i) in data.items():
                 if f in skip: continue
                 o = np.array(s.meta[n].get('origin', (0, 0, 0)) if g == '_' else (0, 0, 0), F); q = p + o
@@ -615,10 +619,36 @@ class Kit:
                 ao = 1 - strength * (1 - ao)
                 # slight cool tint in occlusion
                 c2 = c * np.stack([ao, ao * (0.98 + 0.02 * ao), np.minimum(1, ao * (1.06 - 0.06 * ao))], 1)
+                if lights and g == '_': c2 = c2 * pools(tree, q, nn, lights, base, gain, lcache)
                 b = Bucket(); b.add(p, nn, uv, c2, i); s.objs[n][f] = b
 
     def save(s, path):
         write_glb(s, path); print(f'{os.path.basename(path)}: {s.stats()} tris, {sum(len(o) for o in s.objs.values())} draws, {os.path.getsize(path) / 1e6:.2f} MB raw')
+
+
+def pools(tree, q, nn, lights, base, gain, cache):
+    """Shadowed falloff of practical lights [(pos, colour, strength, reach), ...], as a multiplier on albedo.
+    Surfaces far from every source keep `base`; those near one are lifted toward full value and warmed."""
+    B = np.broadcast_to(np.asarray(col(base) if isinstance(base, str) else base, F), (3,))
+    L = np.zeros((len(q), 3), F)
+    src = [(np.asarray(p, F), col(c) * k, r) for p, c, k, r in lights]
+    key = np.round(q * 12).astype(np.int32); nk = np.round(nn * 2).astype(np.int32)
+    for i in range(len(q)):
+        kk = (*key[i], *nk[i]); v = cache.get(kk)
+        if v is None:
+            v = np.zeros(3, F); N = nn[i]; o = q[i] + N * 0.04
+            for p, c, r in src:
+                d = p - o; dist = float(np.sqrt(d @ d))
+                if dist > r or dist < 1e-3: continue
+                d = d / dist; lam = float(d @ N) * 0.75 + 0.25
+                if lam <= 0: continue
+                att = (1 - (dist / r) ** 2) ** 2 / (1 + (dist / (r * 0.35)) ** 2)
+                if att * lam < 0.01: continue
+                h = tree.ray_cast(Vector(o), Vector(d), max(0.01, dist - 0.25))
+                v = v + c * (att * lam * (0.25 if h[0] is not None else 1.0))
+            cache[kk] = v
+        L[i] = v
+    return B + (1.15 - B) * (1 - np.exp(-L * gain))
 
 
 def hemi(n):

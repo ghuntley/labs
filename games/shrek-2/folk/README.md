@@ -33,15 +33,19 @@ To add or restyle a look, edit `recipes.js`:
 | `dye`, `pal`, `vary` | fixed colours, matching colour sets, independent colours per slot |
 | `eyes`, `face`, `moods` | eye colour, resting expression, resting expressions to choose from |
 
+## Named roles
+
+Roles seen in close-up each have a body, face and wardrobe of their own, in one pack (`own(base, outfit)` in `recipes.js`, `fig.def.own` at runtime). They carry sculpted, slightly asymmetric faces with pores and expression creases, eyes with a cornea, iris depth and a wet tear line, strand-card hair, brows, lashes and beards, hands with knuckles and nails, and tailored cloth with seams and folds.
+
 ## Figure
 
 The runtime is a copy of the one in `cast/`, so figures behave the same way: `id look rig root bones rest height scale socket(n) attach(n,obj) face(w) mouth(open,viseme) effect(n,v) update(dt,ctx) reset() detail(n) dispose()`.
 
-- `face` takes any mix of `FACES`; `mouth` takes the visemes `A E I O U M F`. Blinking is automatic. `gaze(point | null)` aims the eyes.
+- `face` takes any mix of `FACES`; `mouth(open, viseme, weights, stress)` takes the visemes in `folk.visemes.keys` (`A E I O U M F L S C T R W`) or blended weights. Until a caller passes weights, figures read them from the actor's current line (`fig.autoLips = false` turns that off). Blinking is automatic. `gaze(point | null)` aims the eyes.
 - `effect` covers `BODY_FX`. `flash` applies at once and respects `settings.flash`; `dizzy` rolls the eyes and slackens the face.
 - `detail(n)`: 1 finest, 0.5 middle, 0 coarsest, `null` automatic.
 - `fig.body` has the same fields as cast (`hipY eyeY shoulder armLen legLen armR legR girth armDown faceSize`). Hand sockets keep the standard orientation.
-- Skirts, capes, braids and plumes move on helper bones driven by `fig.update`.
+- Skirts, capes, braids and plumes move on helper bones driven by `fig.update`. Long skirts of the named roles follow the legs and drape over the lap when seated.
 - `guard:visor`, `elf:hazmat` and `horseman:horseman` have no visible face.
 
 ## Crowds
@@ -61,6 +65,8 @@ The runtime is a copy of the one in `cast/`, so figures behave the same way: `id
 
 | | Triangles | Draws |
 | --- | --- | --- |
+| Named role, close-up | 22k–28k | 3–4, plus a soft hair pass |
+| Named role, middle and far | 9k / 3.3k | 2–3 |
 | Figure, close-up | 6k–14k (median 10k) | 1–3 |
 | Figure, middle level | 3k–7k (median 5k) | 1–3 |
 | Figure, far | 1.2k–2.9k (median 2k) | 1–3 |
@@ -75,11 +81,15 @@ One `MeshStandardMaterial` per texture atlas, extended through `onBeforeCompile`
 ## Building and testing
 
 ```
-python3 tests/shrek-2/folk/build.py [family ...]          # needs numpy scipy pillow xatlas fast_simplification, g++, meshoptimizer
+python3 tests/shrek-2/folk/build.py [family|role ...]        # needs numpy scipy pillow xatlas fast_simplification, g++, meshoptimizer
 node --test tests/shrek-2/folk/folk.test.mjs
 node tests/shrek-2/folk/shoot.mjs doris,guard@2 /tmp/a.jpg --set lineup
+python3 tests/shrek-2/folk/headshot.py /tmp/h.jpg face:0,face:35 doris   # quick head preview
+node tests/shrek-2/folk/shots.mjs /tmp/shots.json        # in-game close-ups for the visual bench
 python3 tests/shrek-2/folk/crowd/build.py [pack ...]      # derives crowd packs from the built folk packs and crowd/extra.py; --motion rebakes motion
 node tests/shrek-2/folk/crowd/shoot.mjs town /tmp/c.jpg --lineup --clips idle,cheer
 ```
 
 Families live in `tests/shrek-2/folk/fam/`. `lib/bases.py` defines bodies and faces, `lib/garb.py` and `lib/roles.py` hold costume recipes, and `lib/gear.py` holds hair, beards and hats.
+
+Named roles live in `tests/shrek-2/folk/heroes/`, one module each. `lib/hero.py` assembles them from `lib/faces.py` (sculpted faces and makeup), `lib/grooms.py` (hairstyles), `lib/beards.py` (facial hair) and `lib/tailor.py` (cloth).

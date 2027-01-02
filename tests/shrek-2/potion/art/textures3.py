@@ -14,6 +14,10 @@ SCANS = {
     'staves': ('wood_cabinet_worn_long', dict(mean='#b0a898', sat=.5, con=1.0, flat=.4), dict(ao=.4, rough=(.45, .9))),
     'hewn': ('rough_wood', dict(mean='#b0a898', sat=.5, con=.95, flat=.4), dict(ao=.4, rough=(.6, 1), size=768)),
     'dressed': ('acg:Rock030', dict(mean='#b0aca6', sat=.3, con=.6, flat=.7), dict(ao=.2, rough=(.55, .9), size=512)),
+    'reed': ('thatch_roof_angled', dict(mean='#b0a898', sat=.5, con=1.1, flat=.6), dict(ao=.5, rough=(.8, 1), size=768, nsize=512)),
+    'render': ('yellow_plaster', dict(mean='#b4b0a8', sat=.4, con=1.3, flat=.4), dict(ao=.3, rough=(.75, 1), size=768, nsize=512)),
+    'crazy2': ('grey_stone_path', dict(mean='#aca89e', sat=.6, con=1.0, flat=.5), dict(ao=.5, rough=(.6, .95), size=768, nsize=512)),
+    'veneer': ('acg:Wood049', dict(mean='#b0a898', sat=.5, con=1.1, flat=.5), dict(ao=.2, rough=(.32, .6), size=512, nsize=256, rot=1)),
 }
 SRC3 = {k: v[0] for k, v in SCANS.items()}
 
@@ -72,7 +76,26 @@ def roundel():
     return pack2('roundel', col, normal_from(blur(h, .8), 3), h, .6 + .4 * seam, .5 + .3 * wear + .2 * (1 - seam), 768, 512)
 
 
-ALL = {**{k: (lambda k=k: scanned(k)) for k in SCANS}, 'roundel': roundel}
+def tiles():
+    """Rose and cream marble chequer for the waiting room, 4x4 tiles."""
+    N = 1024; v = lum(load(maps('acg:Marble014')['diff'], N)); v = v - v.mean()
+    yy, xx = np.mgrid[0:N, 0:N] / N * 4; i, j = np.floor(xx).astype(int), np.floor(yy).astype(int)
+    fx, fy = xx - i, yy - j; e = np.minimum(np.minimum(fx, 1 - fx), np.minimum(fy, 1 - fy))
+    rng = np.random.default_rng(11); jit = rng.uniform(-.05, .05, (4, 4))[j, i]
+    vein = np.zeros((N, N), np.float32)
+    for a in range(4):
+        for b in range(4):
+            q = np.rot90(np.roll(v, (rng.integers(N), rng.integers(N)), (0, 1)), rng.integers(4)); vein[a * 256:(a + 1) * 256, b * 256:(b + 1) * 256] = q[:256, :256] if a % 2 else q[::2, ::2][:256, :256]
+    odd = ((i + j) % 2 > 0)[..., None]
+    cream, rose = hexc('#b8aaa6'), hexc('#8e6a70')
+    col = np.where(odd, rose, cream) * (1 + vein[..., None] * np.where(odd, .7, .45) + jit[..., None])
+    grout = smooth(.004, .016, e); wear = fbm(N, 6, 5, 12)
+    col = col * (.55 + .45 * grout)[..., None] * (.94 + .1 * wear)[..., None]
+    h = grout * .85 + wear * .1 + vein * .2
+    return pack2('tiles', col, normal_from(blur(h, 1.5), 4), h, .6 + .4 * grout, .22 + .5 * (1 - grout) + .2 * wear, 768, 384)
+
+
+ALL = {**{k: (lambda k=k: scanned(k)) for k in SCANS}, 'roundel': roundel, 'tiles': tiles}
 
 if __name__ == '__main__':
     p = os.path.join(HERE, 'texmeta.json'); meta = json.load(open(p))

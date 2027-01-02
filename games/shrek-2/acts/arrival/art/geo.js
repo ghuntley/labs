@@ -4,7 +4,7 @@ import { mergeGeometries } from '../../../vendor/addons/utils/BufferGeometryUtil
 import { family, renderer, isLib, tileOf, ownTile } from './mat.js';
 
 const loaded = new Map();
-const NOSHADOW = new Set(['glow', 'glass', 'water', 'lava', 'lamp', 'pane']);
+const NOSHADOW = new Set(['glow', 'glass', 'water', 'lava', 'lamp', 'pane', 'ember', 'prints']);
 
 function toFloat(attr, n = attr.itemSize) {
   const out = new Float32Array(attr.count * n);
@@ -52,7 +52,7 @@ export function loadKit(name) {
 }
 
 export function mesh(geo, mat, fam, shadow = true) {
-  const m = new THREE.Mesh(geo, mat); m.castShadow = shadow && !NOSHADOW.has(fam); m.receiveShadow = fam !== 'glow'; m.userData.fam = fam; m.userData.keepUv = true; if (fam === 'mirror') m.userData.mirror = true; return m;
+  const m = new THREE.Mesh(geo, mat); m.castShadow = shadow && !NOSHADOW.has(fam); m.receiveShadow = fam !== 'glow' && fam !== 'ember'; m.userData.fam = fam; m.userData.keepUv = true; if (fam === 'mirror') m.userData.mirror = true; return m;
 }
 // A fresh object for one part, pivot at the part's origin.
 export function part(kit, name, o = {}) {

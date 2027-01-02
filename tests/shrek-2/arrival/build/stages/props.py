@@ -1,6 +1,6 @@
 """Movable props used by the chapters. Each is its own node, origin at base centre."""
 from parts import *
-import vehicles
+import vehicles, wares
 
 AO = dict(rays=10, dist=0.4, strength=0.6)
 P = {}
@@ -13,7 +13,10 @@ def prop(fn=None, **kw):
 
 def build(k):
     vehicles.onion(k); vehicles.fairy(k); vehicles.coach(k); vehicles.limo(k)
+    for name, f in wares.PROPS.items():
+        P[name] = (f, {'noao': True} if name.startswith(('food', 'cutlery', 'pie', 'lobster', 'tiara')) else {'aodist': .6 if name in ('wardrobe', 'armchair') else .3})
     for name, (f, kw) in P.items():
+        k.alias = {'brass': 'gold', 'silver': 'pewter', 'plush': 'cloth', 'icing': 'food', 'candy': 'glaze', 'bone': 'wax', 'hide': 'leather'} if name in wares.PROPS else {}
         with k.obj(name, solo=True, **kw): f(k)
 
 
@@ -85,24 +88,6 @@ def sign_(k):
 
 
 # ---------------------------------------------------------------- story props
-def _case(k, c):
-    k.m('leather', c); k.box(0, 0, 0, 0.8, 0.55, 0.28, b=0.04)
-    k.m('leather', '#3a2418')
-    for s in (-0.22, 0.22): k.box(s, -0.005, 0, 0.05, 0.56, 0.29, b=0)
-    k.tube(spline([(-0.1, 0.55, 0), (-0.08, 0.63, 0), (0.08, 0.63, 0), (0.1, 0.55, 0)], 3), 0.015, 5)
-    k.m('gold', '#c8a040')
-    for sx in (-1, 1):
-        for y in (0, 0.49): k.box(sx * 0.37, y, 0, 0.07, 0.065, 0.29, b=0)
-
-
-@prop
-def suitcase(k): _case(k, '#8a5a34')
-@prop
-def suitcase1(k): _case(k, '#5a6a3a')
-@prop
-def suitcase2(k): _case(k, '#7a3a3a')
-
-
 @prop
 def basket_(k):
     basket(k, 0, 0, 0, 0.25, 0.22, True, '#c08848'); k.m('fabric', '#c04040'); k.cushion(0.08, 0.2, 0.05, 0.3, 0.04, 0.3, 0.4)
@@ -153,97 +138,6 @@ def dovecage(k):
 
 
 @prop
-def mail(k):
-    for i in range(26):
-        k.m('paper', k.vary(k.r.choice(['#e8dcc0', '#d8c8a0', '#c8b898', '#f0e8d8']), 0.08)); y = i * 0.012
-        with k.at(k.r.uniform(-0.12, 0.12), y, k.r.uniform(-0.12, 0.12), k.r.uniform(0, 3), rx=k.r.uniform(-0.1, 0.1)): k.box(0, 0, 0, 0.24, 0.012, 0.15, b=0)
-
-
-@prop
-def plant(k): potted(k, 0, 0, 0, 1.0, dead=True)
-
-
-# ---------------------------------------------------------------- food
-def _food(k, v):
-    if v == 0: k.m('gloss', '#d02a20'); k.ball(0, 0, 0, 0.13, 0.85, n=12); k.m('leaf', '#4a8a2a'); k.cyl(0, 0.1, 0, 0.06, 0.02, 0.01, 6)
-    elif v == 1: k.m('cake', '#c89050'); k.ball(0, 0, 0, 0.14, 0.7, 1.3, 12)
-    elif v == 2:
-        k.m('gloss', '#a85a28'); k.ball(0, 0, 0, 0.12, 0.9, 1.4, 10); k.m('icing', '#f4f0e0'); k.rod((0, 0, 0.12), (0, 0, 0.26), 0.025); k.ball(0, 0, 0.27, 0.04, n=6)
-    else:
-        k.m('gloss', '#6a2a6a')
-        for i in range(10): k.ball(math.cos(i * 2.4) * 0.07 * (1 - i / 14), 0.1 - i * 0.022, math.sin(i * 2.4) * 0.07 * (1 - i / 14), 0.05, n=6)
-
-
-for _v in range(4): P['food' + (str(_v) if _v else '')] = ((lambda k, v=_v: _food(k, v)), {'noao': True})
-
-
-@prop
-def taco(k):
-    plate(k, 0, 0, 0, 0.2)
-    for s in (-0.07, 0.07):
-        with k.at(s, 0.03, 0):
-            k.m('cake', '#e8b850')
-            with k.at(yaw=PI / 2): k.prism(arc(0, 0.1, 0.1, PI, TAU, 8), -0.03, 0.03)
-            k.m('leaf', '#6aa030'); k.blob(0, 0.1, 0, 0.04, (0.8, 0.6, 2.2), 0.3, 3, 1); k.m('gloss', '#d03020'); k.ball(0, 0.12, 0.03, 0.02, n=6); k.ball(0, 0.12, -0.04, 0.02, n=6)
-
-
-@prop(noao=True)
-def pie(k):
-    k.m('cake', '#d09a50'); k.lathe([(0, -0.05), (0.15, -0.05), (0.19, 0.04), (0.17, 0.06), (0, 0.06)], n=16)
-    k.m('icing', '#fff8f0'); k.lathe([(0.16, 0.05), (0.12, 0.1), (0.05, 0.13), (0, 0.16)], n=14, hard=90); k.m('gloss', '#c01020'); k.ball(0, 0.17, 0, 0.03, n=8)
-
-
-@prop(noao=True)
-def lobster(k):
-    k.m('gloss', '#d83a20'); k.ball(0, 0.08, 0, 0.09, 0.7, 1.8, 10)
-    for i in range(4): k.ball(0, 0.07, -0.16 - i * 0.06, 0.07 - i * 0.01, 0.6, 1, 8)
-    for s in (-1, 1): k.rod((s * 0.06, 0.08, 0.1), (s * 0.16, 0.08, 0.2), 0.02); k.ball(s * 0.18, 0.08, 0.27, 0.06, 0.6, 1.5, 8); k.rod((s * 0.02, 0.1, 0.15), (s * 0.15, 0.15, 0.45), 0.005, n=3)
-
-
-@prop
-def roast_(k): roast(k, 0, 0, 0, 1.0)
-
-
-@prop
-def pig(k):
-    k.m('gloss', '#b8683a'); k.ball(0, 0.25, 0, 0.24, 0.9, 1.7, 14); k.ball(0, 0.27, 0.42, 0.16, 1, 1.1, 12); k.rod((0, 0.24, 0.55), (0, 0.24, 0.64), 0.07, 0.065, 10)
-    for s in (-1, 1):
-        k.rod((s * 0.09, 0.38, 0.4), (s * 0.14, 0.48, 0.45), 0.05, 0, 6)
-        for z in (-0.25, 0.22): k.rod((s * 0.14, 0.15, z), (s * 0.16, 0.05, z + 0.15), 0.06, 0.04, 8)
-    k.m('gloss', '#d02020'); k.ball(0, 0.22, 0.68, 0.06, n=8)
-
-
-@prop
-def escargot(k):
-    plate(k, 0, 0, 0, 0.18)
-    for i in range(6):
-        a = i * TAU / 6; k.m('gloss', '#8a6a48'); k.ball(math.cos(a) * 0.09, 0.04, math.sin(a) * 0.09, 0.032, 0.8, n=8); k.m('gloss', '#6a8a30'); k.ball(math.cos(a) * 0.09, 0.065, math.sin(a) * 0.09, 0.015, 0.5, n=6)
-
-
-@prop
-def bowl_(k):
-    bowl(k, 0, 0, 0, 0.15, '#f4f0e8', '#a8c8d8'); k.m('gold', '#d8b050'); k.torus(0, 0.105, 0, 0.148, 0.006, 16, 4)
-    k.m('gloss', '#f0d040'); k.cyl(0.04, 0.08, 0.02, 0.035, 0.01, n=10)
-
-
-def _cut(k, v):
-    k.m('metal', '#e0e0e8'); L = (0.16, 0.24, 0.24, 0.18)[v]; k.box(0, 0, 0.04, 0.022, 0.01, L * 0.6, b=0)
-    z = 0.04 - L * 0.3
-    if v == 0:
-        for i in (-1, 0, 1): k.box(i * 0.012, 0, z - 0.03, 0.006, 0.008, 0.07, b=0)
-    elif v == 1: k.ball(0, 0.008, z - 0.04, 0.035, 0.3, 1.3, 10)
-    else: k.box(0.005, 0, z - 0.06, 0.035, 0.006, 0.13, b=0)
-
-
-for _v in range(4): P['cutlery' + (str(_v) if _v else '')] = ((lambda k, v=_v: _cut(k, v)), {'noao': True})
-
-
-@prop
-def jelly(k):
-    plate(k, 0, 0, 0, 0.2); k.m('gloss', '#50c060'); k.lathe([(0.14, 0.02), (0.13, 0.08), (0.1, 0.1), (0.1, 0.15), (0.06, 0.2), (0, 0.21)], n=12, hard=80)
-
-
-@prop
 def burger(k):
     k.m('paper', '#c8a070'); k.box(0, 0, 0, 0.3, 0.36, 0.2, b=0.01, top=(1.05, 1.1)); k.m('paper', '#b02020'); k.box(0, 0.12, 0.104, 0.16, 0.12, 0.01, b=0)
 
@@ -258,71 +152,10 @@ def axe(k):
     with k.at(0, 0.3, 0, rx=PI / 2): k.cyl(0, -0.04, 0, 0.13, 0.08, n=16, b=0.01)
 
 
-# ---------------------------------------------------------------- furniture and magic
-@prop(aodist=0.8)
-def wardrobe_(k):
-    wardrobe(k, 1.5, 2.3, 0.7, '#9a5a3a'); eyes(k, 1.75, 0.42, 0.22)
-
-
-def eyes(k, y, z, d=0.15, r=0.09):
-    for s in (-1, 1):
-        k.m('gloss', '#ffffff'); k.ball(s * d, y, z, r, 1.2, 0.6, 10); k.m('gloss', '#201810'); k.ball(s * d, y, z + r * 0.5, r * 0.45, 1.2, 0.5, 8)
-
-
-@prop(aodist=0.6)
-def armchair_(k): armchair(k, '#c04a6a', gilt=True); eyes(k, 0.85, -0.24, 0.14, 0.08)
-
-
-@prop
-def lamp(k):
-    k.m('gold', '#d8b050'); k.lathe([(0.25, 0), (0.25, 0.04), (0.05, 0.12), (0.03, 0.8), (0.06, 0.9), (0.03, 1.0), (0.03, 1.4)], n=12, hard=70)
-    k.m('glow', '#c89868'); k.lathe([(0.38, 1.3), (0.22, 1.8)], n=18); k.lathe([(0.21, 1.8), (0.37, 1.3)], n=18); eyes(k, 1.52, 0.31, 0.1, 0.06)
-
-
-@prop
-def footstool(k):
-    k.m('cloth', '#7a5ab0'); k.cushion(0, 0.2, 0, 0.8, 0.3, 0.6, 0.35); k.m('gold', '#d8b050')
-    for sx in (-1, 1):
-        for sz in (-1, 1): leg(k, sx * 0.3, sz * 0.2, 0.24, 0.04)
-    eyes(k, 0.36, 0.3, 0.12, 0.06)
-
-
+# ---------------------------------------------------------------- magic and keepsakes
 @prop(noao=True)
 def card(k):
     k.m('glow', '#b8b0c8'); k.box(0, -0.1, 0, 0.3, 0.2, 0.01, b=0); k.m('gold', '#e0b040'); k.frame(rrect(0.26, 0.16, 0.01, 1), 0.012, -0.008, 0.008, b=0)
-
-
-@prop(noao=True)
-def tiara(k):
-    k.m('metal', '#e8e8f0'); k.torus(0, 0.02, 0, 0.09, 0.012, 20, 5)
-    for i in range(-2, 3):
-        a = i * 0.45; h = 0.1 - abs(i) * 0.025; k.rod((math.sin(a) * 0.09, 0.02, math.cos(a) * 0.09), (math.sin(a) * 0.1, 0.02 + h, math.cos(a) * 0.1), 0.015, 0, 5)
-    k.m('gloss', '#e04080'); k.ball(0, 0.07, 0.1, 0.02, n=8)
-
-
-@prop
-def plush(k):
-    k.m('cloth', '#c83a30'); k.ball(0, 0.17, 0, 0.16, 1.15, 1, 12); k.ball(0, 0.4, 0.04, 0.12, n=12); k.ball(0, 0.38, 0.15, 0.08, 0.8, 1.2, 10)
-    k.tube(spline([(0, 0.08, -0.12), (0.15, 0.05, -0.25), (0.28, 0.06, -0.15)], 4), lambda t: 0.07 * (1 - t) + 0.01, 8)
-    for s in (-1, 1):
-        k.ball(s * 0.12, 0.06, 0.1, 0.06, 0.8, 1.3, 8)
-        with k.at(s * 0.1, 0.25, -0.08, s * 0.6): k.prism([(0, 0), (s * 0.22, 0.15), (s * 0.2, 0.0), (s * 0.12, 0.02), (s * 0.1, -0.06)], -0.01, 0.01)
-        k.m('icing', '#f0d8a0'); k.rod((s * 0.06, 0.48, 0), (s * 0.09, 0.58, -0.04), 0.025, 0, 6); k.m('cloth', '#c83a30')
-    k.m('cloth', '#e8a060'); k.ball(0, 0.16, 0.09, 0.11, 1.2, 0.7, 10); eyes(k, 0.44, 0.14, 0.05, 0.025)
-
-
-@prop
-def musicbox(k):
-    k.m('paint', '#f0d0e0'); k.box(0, 0, 0, 0.3, 0.14, 0.22, b=0.015)
-    with k.at(0, 0.14, -0.11, rx=-1.8): k.box(0, 0, 0.11, 0.3, 0.03, 0.22, b=0.01)
-    k.m('gold', '#d8b050'); k.box(0, 0.06, 0.112, 0.05, 0.04, 0.01, b=0)
-    k.m('icing', '#f080a0'); k.lathe([(0.04, 0.14), (0.01, 0.22), (0, 0.23)], n=10); k.ball(0, 0.25, 0, 0.018, n=8)
-
-
-@prop
-def purse(k):
-    k.m('leather', '#7a5232'); k.lathe([(0, 0), (0.12, 0.01), (0.16, 0.1), (0.12, 0.2), (0.05, 0.26), (0.09, 0.33), (0.07, 0.34)], n=14, hard=90)
-    k.m('fabric', '#c8a860'); k.torus(0, 0.26, 0, 0.055, 0.012, 12, 4)
 
 
 @prop(noao=True)

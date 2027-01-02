@@ -3,7 +3,7 @@ import * as THREE from '../../../vendor/three.module.min.js';
 import { material, lit, extend, tex } from './mats.js';
 import { MATDEFS, TEXMEAN } from './matdefs.js';
 import { TRAFFIC } from './traffic.js';
-import { instances, xform, own } from './kit.js';
+import { instances, mergeStatic, xform, own } from './kit.js';
 import { LEAF, LEAF2 } from './atlas.js';
 import { rng, fbm, smooth } from '../../../core/math.js';
 
@@ -76,15 +76,24 @@ export class Scatter {
   clusters(n, k, box, rad, ok, fn) { this.spread(n, box, (x, z, r) => { if (!ok(x, z)) return; const m = Math.round(r.range(k * 0.5, k * 1.5)); for (let i = 0; i < m; i++) { const a = r() * 6.283, d = rad * Math.sqrt(r()); fn(x + Math.cos(a) * d, z + Math.sin(a) * d, r, d / rad); } }); }
   tint(base = 0xffffff, v = 0.15, warm = 0.05) { const k = 1 + this.r.range(-v, v), w = this.r.range(-warm, warm); return new THREE.Color(base).multiply(new THREE.Color(k * (1 + w), k, k * (1 - w))); }
   async flush() {
-    const cull = [], lods = [], fields = [];
+    const cull = [], lods = [], fields = [], baked = new Map();
     for (const { model, o, list } of this.by.values()) {
       const node = this.kit.nodes[model]; if (!node) { console.warn('no model', model); continue; }
       const mats = { ...this.S.mats };
       const range = o.range ? o.range * [0.5, 0.65, 0.85, 1, 1.25][this.S.level] : 0;
       if (o.sway !== undefined || o.flat || range) for (const p of node.parts) if (MATDEFS[p.name]?.x === 'leaf') {
-        mats[p.name] = await material(p.name, { sway: o.sway ?? 0.05, swayH: o.swayH || 0, ...(o.flat ? { flat: 1 } : {}), ...(range ? { fade: Math.round(range) } : {}) });
+        mats[p.name] = await material(p.name, { sway: o.sway ?? 0.05, swayH: o.bake ? 0 : o.swayH || 0, ...(o.flat ? { flat: 1 } : {}), ...(range && !o.bake ? { fade: Math.round(range) } : {}) });
       }
       if (o.mats) Object.assign(mats, o.mats);
+      if (o.bake) {
+        // Different models sharing a material go into one mesh per patch of ground.
+        for (const it of list) {
+          const k = `${o.group}|${Math.floor(it.x / o.bake)},${Math.floor(it.z / o.bake)}`;
+          if (!baked.has(k)) baked.set(k, { o, mats, range, items: [] });
+          baked.get(k).items.push({ node, m: it.m, c: it.c });
+        }
+        continue;
+      }
       const cell = o.cell || 0, cells = new Map();
       const col = new THREE.Color();
       const fill = (g, items) => { for (const im of g.children) { items.forEach((it, i) => { im.setMatrixAt(i, it.m); if (im.instanceColor) im.setColorAt(i, col.set(it.c ?? 0xffffff)); }); im.count = items.length; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; im.frustumCulled = false; } g.visible = items.length > 0; };
@@ -106,6 +115,11 @@ export class Scatter {
         const g = this.S.add(instances(node, l, { mats, shadow: o.shadow, noEdges: true }));
         if (o.near) { const b = new THREE.Box3().setFromObject(g); cull.push([g, b.getCenter(new THREE.Vector3()), b.getSize(new THREE.Vector3()).length() / 2 + o.near]); }
       }
+    }
+    for (const { o, mats, range, items } of baked.values()) {
+      const g = this.S.add(mergeStatic(items, { mats, shadow: o.shadow, noEdges: true }));
+      for (const c of g.children) c.geometry.computeBoundingBox();
+      if (range) { const b = new THREE.Box3().setFromObject(g); cull.push([g, b.getCenter(new THREE.Vector3()), b.getSize(new THREE.Vector3()).length() / 2 + range * 0.8]); }
     }
     if (cull.length || lods.length || fields.length) {
       const last = new THREE.Vector3(1e9, 0, 0), lf = new THREE.Vector3(), f = new THREE.Vector3();

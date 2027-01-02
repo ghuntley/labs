@@ -3,6 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { U, GLSL_UNIFORMS, GLSL_COMMON } from './shared.js';
 import { EDGE_BIAS } from './geometry.js';
+import { PROBE_U, PROBE_PARS, probeVert, probeFrag } from './probes.js';
 import { RIG_U, RIG_PARS, RIG_BEGIN, RIG_POST } from './rig.js';
 
 // Ray march through a height field. H(uv) gives height, 1 at the top.
@@ -147,7 +148,7 @@ void s2Direct(const in IncidentLight L, const in vec3 P, const in vec3 N, const 
 #define RE_Direct s2Direct
 `;
 
-const LIGHT_POST = (f) => /* glsl */`
+const LIGHT_POST = (f, bk) => /* glsl */`
 {
   vec3 V = geometryViewDir;
   vec3 wN = inverseTransformDirection(normal, viewMatrix);
@@ -159,7 +160,7 @@ const LIGHT_POST = (f) => /* glsl */`
   reflectedLight.indirectSpecular *= computeSpecularOcclusion(nv, s2Occ, material.roughness);
   // bounce from the ground, strongest near the floor and on faces turned down
   float near = exp(-max(vS2W.y - s2Env.x, 0.) * .12);
-  reflectedLight.indirectDiffuse += alb * s2Bounce * saturate(.55 - wN.y * .55) * (.35 + .65 * near) * s2Occ * s2L2.z${f.char ? ' * s2RigK.z' : ''};
+  reflectedLight.indirectDiffuse += alb * s2Bounce * saturate(.55 - wN.y * .55) * (.35 + .65 * near) * s2Occ * s2L2.z${f.char ? ' * s2RigK.z' : ''}${bk ? ' * (1. - .6 * s2VolA.w)' : ''};
   ${f.sss ? `reflectedLight.indirectDiffuse += alb * s2ScatterC * s2Ambient * s2Sss * .12 * s2Occ;` : ''}
   ${f.sheen ? `reflectedLight.indirectDiffuse += mix(alb, vec3(1.), .3) * s2Ambient * pow(1. - nv, 3.) * s2Sheen * .45 * s2Occ;` : ''}
   ${f.coat ? `#if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_CUBE_UV )
@@ -514,6 +515,8 @@ function hashKey(s) { let a = 0x811c9dc5, b = 5381; for (let i = 0; i < s.length
 // `hook` lets a later change reach callers who wrapped onBeforeCompile in the meantime.
 let rigTaps = 0;
 export const setRigTaps = n => { rigTaps = n; };
+let bakeMode = 0; // 0 off, 1 per vertex, 2 per pixel
+export const setBakeMode = n => { bakeMode = n; };
 export function install(mat, f, uni, hook) {
   const prev = hook ? hook.prev : mat.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile ? mat.onBeforeCompile : null;
   const prevKey = hook ? hook.prevKey : prev ? mat.customProgramCacheKey() : '';
@@ -522,7 +525,7 @@ export function install(mat, f, uni, hook) {
     hook = { prev, prevKey };
     const h = hook;
     mat.onBeforeCompile = h.outer = function (sh, r) { h.run.call(this, sh, r); };
-    mat.customProgramCacheKey = () => h.key + (mat.s2?.f.char ? '|r' + rigTaps : '');
+    mat.customProgramCacheKey = () => h.key + (mat.s2?.f.char ? '|r' + rigTaps : '') + '|b' + bakeMode;
   }
   const state = { f, base: f, uni, prev, prevKey, hook, ext: null };
   const swap = (src, inc, code) => swap0(src, inc, code, prev);
@@ -532,9 +535,15 @@ export function install(mat, f, uni, hook) {
     Object.assign(sh.uniforms, U, uni);
     if (f.char) Object.assign(sh.uniforms, RIG_U);
     let v = sh.vertexShader, s = sh.fragmentShader;
-    v = swap(v, 'common', '#include <common>\n' + VERT_PARS(f));
+    // baked light: per pixel, or per vertex where samplers or fill are short
+    const kind = mat.userData.gfx, lit = bakeMode && kind !== 'water' && (s.includes('#include <lights_fragment_maps>'));
+    const many = lit && f.lite && !f.char && ((s + (f.fpars || '')).match(/sampler2D/g) || []).length > 6;
+    const perV = lit && (bakeMode === 1 || kind === 'terrain' || kind === 'scatter' || many);
+    // always bound: returning to an earlier tier reuses a program with the uniforms of the last compile
+    Object.assign(sh.uniforms, PROBE_U);
+    v = swap(v, 'common', '#include <common>\n' + VERT_PARS(f) + (perV ? PROBE_PARS + 'varying vec4 vS2Vol;\n' : ''));
     v = swap(v, 'begin_vertex', '#include <begin_vertex>\n' + VERT_BEGIN(f));
-    v = swap(v, 'project_vertex', '#include <project_vertex>\n' + VERT_WORLD(f));
+    v = swap(v, 'project_vertex', '#include <project_vertex>\n' + VERT_WORLD(f) + (perV ? probeVert(kind === 'scatter') : ''));
     const pars = (f.lite ? f.fpars || '' : fragPars(f)).replace(GLSL_UNIFORMS, '');
     s = swap(s, 'common', `#include <common>\n${GLSL_UNIFORMS}\n${GLSL_COMMON}\nvarying vec3 vS2W;\n${LIGHT_GLOBALS}${ALPHA}`);
     s = swap(s, 'clipping_planes_pars_fragment', '#include <clipping_planes_pars_fragment>\n' + pars);
@@ -547,6 +556,7 @@ export function install(mat, f, uni, hook) {
       const cast = /\bcRaw\b/.test(s) && /\bcShadow\b/.test(s), eye = !!f.eye || !!mat.userData.eye;
       rig = RIG_PARS(hooked ? rigTaps : 0, eye, cast) + (hooked ? RIG_BEGIN(eye) : '');
     }
+    if (lit) rig = probeFrag(perV, f.char, !/s2Mirror/.test(f.maps2 || '')) + rig;
     s = swap(s, 'lights_physical_pars_fragment', '#include <lights_physical_pars_fragment>\n' + rig + (own ? LIGHT_PARS({}).replace(/#undef RE_Direct\n#define RE_Direct s2Direct/, '') + SUN_HOOK({ sunHook: f.sunHook }) : LIGHT_PARS(f) + SUN_HOOK(f)));
     if (f.lite) {
       if (f.map) s = swap(s, 'map_fragment', f.map);
@@ -568,7 +578,7 @@ export function install(mat, f, uni, hook) {
       s = swap(s, 'opaque_fragment', output(f) + '\n#include <opaque_fragment>');
     }
     if (f.maps2) s = swap(s, 'lights_fragment_maps', '#include <lights_fragment_maps>\n' + f.maps2);
-    s = swap(s, 'aomap_fragment', '#include <aomap_fragment>\n' + (f.pre || '') + LIGHT_POST(f) + (f.lite ? '' : afterLight(f)) + (f.light || ''));
+    s = swap(s, 'aomap_fragment', '#include <aomap_fragment>\n' + (f.pre || '') + LIGHT_POST(f, lit) + (f.lite ? '' : afterLight(f)) + (f.light || ''));
     sh.vertexShader = v; sh.fragmentShader = s;
   };
   Object.defineProperty(mat, 's2', { value: state, configurable: true, writable: true, enumerable: false });

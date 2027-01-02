@@ -2,6 +2,7 @@
 // rb = Microsoft Rocketbox, s100 = 100STYLE, cmu = CMU Graphics Lab, accad = ACCAD Open Motion Project.
 import { G, K, Lp, Act, many, custom, arms, legs, M, MA, MG } from './recipes.mjs';
 import { talk, Up, React } from './acting.mjs';
+import { SHOWS } from './shows.mjs';
 
 export const CATALOG = {};
 const add = o => Object.assign(CATALOG, o);
@@ -162,3 +163,5 @@ add({
   react_laugh: React('rb:m_gestic_laugh_low', 3, 5.8, { gain: 2.2 }), react_laugh_f: React('rb:f_gestic_laugh_loud', 1, 3.8, { gain: 2.5 }),
   react_shrug: React('rb:m_gestic_shrug_02', 0.4, 3, { gain: 2 }), react_shrug_f: React('rb:f_gestic_shrug_02', 0.5, 3.3, { gain: 2 }),
 });
+
+add(SHOWS);

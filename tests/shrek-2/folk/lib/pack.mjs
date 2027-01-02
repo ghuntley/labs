@@ -55,10 +55,12 @@ for (const p of man.parts) {
   const lods = [];
   // LODs share the vertex buffer
   for (const l of p.lods || []) {
+    if (l.idx) { lods.push(Uint32Array.from(get(l.idx))); continue; }
     const target = Math.floor(idx.length * l.ratio / 3) * 3;
     let r;
-    if (p.lock) r = S.simplifyWithAttributes(idx, A.POSITION.d, 3, new Float32Array(nv), 1, [0], get(p.lock), target, l.err || 0.05, l.flags || []);
-    else r = S.simplify(idx, A.POSITION.d, 3, target, l.err || 0.05, l.flags || []);
+    const from = l.src ? get(l.src) : idx;
+    if (p.lock) r = S.simplifyWithAttributes(from, A.POSITION.d, 3, new Float32Array(nv), 1, [0], get(p.lock), target, l.err || 0.05, l.flags || []);
+    else r = S.simplify(from, A.POSITION.d, 3, target, l.err || 0.05, l.flags || []);
     lods.push(Uint32Array.from(r[0]));
   }
   // reorder for locality (only when nothing else indexes vertices)
@@ -92,13 +94,15 @@ for (const p of man.parts) {
     prim.attributes[k] = acc(d, t, c, { norm });
   }
   prim.indices = iacc(idx, nv);
+  // ordering triangles for the vertex cache also shrinks them
+  for (const l of lods) if (l.length) { const [rm, nu2] = E.reorderMesh(l, true, false), back = new Uint32Array(nu2); for (let i = 0; i < rm.length; i++) if (rm[i] !== 0xffffffff) back[rm[i]] = i; for (let i = 0; i < l.length; i++) l[i] = back[l[i]]; }
   if (lods.length) ex.lods = lods.map(l => iacc(l, nv));
   // sparse morphs: delta-coded u16 indices and i8x4 offsets scaled per shape
   if (p.morphs) {
     ex.morphs = []; const ind = [], del = []; let off = 0;
     for (const m of p.morphs) {
       const I = get(m.i), D = get(m.d); let mx = 1e-9; for (const v of D) mx = Math.max(mx, Math.abs(v));
-      const sc = mx / 127, list = Array.from(I, (v, i) => [p.remap ? p.remap[v] : v, i]).filter(e => e[0] !== 0xffffffff).sort((a, b) => a[0] - b[0]);
+      const sc = mx / (man.mq || 127), list = Array.from(I, (v, i) => [p.remap ? p.remap[v] : v, i]).filter(e => e[0] !== 0xffffffff).sort((a, b) => a[0] - b[0]);
       let prev = 0;
       for (const [v, i] of list) { ind.push(v - prev, 0); del.push(Math.round(D[i * 3] / sc), Math.round(D[i * 3 + 1] / sc), Math.round(D[i * 3 + 2] / sc), 0); prev = v; }
       ex.morphs.push([m.name, off, list.length, sc]); off += list.length;

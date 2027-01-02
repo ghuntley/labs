@@ -206,6 +206,9 @@ export function patchChunks(soft = 12) {
 		S2_SUN_HOOK
 		#endif
 		#endif
+		#ifdef S2_BAKE_SUN
+		S2_BAKE_SUN
+		#endif
 		#ifdef S2_RIG_SUN
 		S2_RIG_SUN
 		#endif
@@ -221,10 +224,10 @@ export function patchChunks(soft = 12) {
   // Hooks for shot lighting on characters (rig.js). They live in the shared chunks so that shaders
   // which expand those chunks themselves still get them.
   const hook = n => `#ifdef ${n}\n${n}\n#endif\n`;
-  const lamps = C.lights_fragment_begin.slice(0, a).replace('IncidentLight directLight;', 'IncidentLight directLight;\n' + hook('S2_LIGHT_PRE'))
+  const lamps = C.lights_fragment_begin.slice(0, a).replace('IncidentLight directLight;', 'IncidentLight directLight;\n' + hook('S2_BAKE_PRE') + hook('S2_LIGHT_PRE'))
     .replace(/RE_Direct\( directLight,/g, m => '\n' + hook('S2_LAMP_HOOK') + m);
   C.lights_fragment_begin = lamps + block + C.lights_fragment_begin.slice(b);
-  C.lights_fragment_maps = C.lights_fragment_maps.replace('#if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )', m => `#if defined( RE_IndirectDiffuse )\n${hook('S2_AMB_HOOK')}#endif\n` + m) + `\n#if defined( RE_IndirectSpecular )\n${hook('S2_SPEC_HOOK')}#endif\n`;
+  C.lights_fragment_maps = C.lights_fragment_maps.replace('#if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )', m => `#if defined( RE_IndirectDiffuse )\n${hook('S2_BAKE_HOOK')}${hook('S2_AMB_HOOK')}#endif\n` + m) + `\n#if defined( RE_IndirectSpecular )\n${hook('S2_BAKE_SPEC')}${hook('S2_SPEC_HOOK')}#endif\n`;
   C.alphatest_fragment = `
 #ifdef S2_ALPHA_HOOK
 S2_ALPHA_HOOK
