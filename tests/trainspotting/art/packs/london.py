@@ -318,3 +318,163 @@ def s_cashcase(m):
 def s_hoteldoor(m):
     """A maroon hotel door, hinged at the origin and reaching along +X."""
     leaf_door(m, 1.0, 2.28, '#6a2a2c'); notice(m, .5, 1.6, .2, .26, z=.037)
+
+
+# ------------------------------------------------------------ the getaway
+def cloth_heap(m, c, rx=.6, rz=.5, h=.22, seed=1, mat='velvet'):
+    """Rumpled bedding on the floor."""
+    q = np.random.default_rng(seed); ph = q.uniform(0, 6, 8)
+    U, V_ = np.meshgrid(np.linspace(-1, 1, 26), np.linspace(-1, 1, 30))
+    d = np.maximum(np.abs(U), np.abs(V_)) * .7 + np.hypot(U, V_) * .25
+    k = np.clip((1 - d) * 4, 0, 1)
+    folds = np.abs(np.sin(U * 6 + V_ * 3 + ph[1])) * .45 + np.abs(np.sin(V_ * 8 - U * 4 + ph[2])) * .35 + np.sin(U * 15 + V_ * 11 + ph[3]) * .12
+    y = h * k * (.3 + .8 * folds) + .01
+    X = U * rx * (1 + .08 * np.sin(V_ * 4 + ph[0])); Z = V_ * rz * (1 + .06 * np.sin(U * 5 + ph[4]))
+    m.m(mat, c); base = m.tint.copy()
+    m.sheet(np.stack([X, y, Z], -1), (0, 1, 0), c=base * (.7 + .4 * np.clip(folds, 0, 1))[..., None])
+
+
+@prop
+def s_spread(m): cloth_heap(m, '#9a7228', .6, .95, .07, 3)
+@prop
+def s_sheet(m): cloth_heap(m, '#b8b0a8', .55, .95, .05, 8, 'linen')
+@prop
+def s_heap(m): cloth_heap(m, '#9a7228', .5, .45, .25, 11)
+@prop
+def s_coat(m): cloth_heap(m, '#2a2c30', .35, .3, .16, 5, 'tweed')
+
+
+@prop
+def s_wreckage(m):
+    """Splintered drawers, a fallen picture and torn paper."""
+    r = random.Random(12)
+    for i in range(14):
+        with m.at(r.uniform(-.8, .8), 0, r.uniform(-.7, .7), ry=r.uniform(0, 6.28), rx=r.uniform(-.08, .08)):
+            m.m('wood', r.choice(('#4a2a1c', '#5a3424', '#8a6a48'))); B(m, 0, .01, 0, r.uniform(.04, .12), .02, r.uniform(.25, .7), bev=-1)
+    with m.at(.3, 0, .2, ry=.6):  # a drawer pulled out
+        m.m('wood', '#4a2a1c'); m.box(-.3, 0, -.2, .3, .02, .2, bev=-1)
+        for a in ((-.3, -.2, .3, -.18), (-.3, .18, .3, .2), (-.3, -.2, -.28, .2), (.28, -.2, .3, .2)): m.box(a[0], 0, a[1], a[2], .16, a[3], bev=-1)
+    with m.at(-.4, .03, -.3, ry=-.4, rx=-H90): frame_pic(m, 0, 0, .7, None, 'harbour', '#3a2a1c')
+    papers(m, 0, .01, .1, 12, .7, 4)
+    m.m('gloss', '#b8c0c8')
+    for i in range(16):
+        x, z, a = r.uniform(-.7, .7), r.uniform(-.6, .6), r.uniform(0, 6)
+        m.face([(x, .012, z), (x + .08 * math.cos(a), .012, z + .08 * math.sin(a)), (x + .06 * math.cos(a + 1), .012, z + .06 * math.sin(a + 1))], (0, 1, 0))
+
+
+@prop
+def s_pubchair(m): chair_(m, ('wood', '#3e2014'), ('leather', '#4a1c18'), 'bar')
+
+
+@prop
+def s_ashtray(m):
+    """A heavy glass ashtray heaped with ends."""
+    r = random.Random(3)
+    m.m('gloss', '#5a3a20'); m.lathe([(0, 0), (.08, 0), (.09, .035), (.07, .035), (.06, .012), (0, .012)], 16)
+    for i in range(26):
+        a = r.uniform(0, 6.28); d = r.uniform(0, .05); y = .016 + (1 - d / .06) * .025
+        with m.at(math.cos(a) * d, y, math.sin(a) * d, ry=r.uniform(0, 6.28), rx=r.uniform(-.4, .4)):
+            m.m('matte', '#c88a40'); m.rod((0, 0, -.015), (0, 0, .008), .0045, 5); m.m('matte', '#d8d4cc'); m.rod((0, 0, .008), (0, 0, .018), .0043, 5)
+
+
+@prop
+def s_share(m):
+    """Spud's share: a carrier bag of bundles."""
+    m.m('plastic', '#e8e4dc'); cush(m, 0, 0, 0, .4, .14, .3, .5, 6, .008, 4)
+    r = random.Random(2)
+    for i in range(6):
+        with m.at((i % 2) * .17 - .085, .13 + (i // 4) * .04, ((i // 2) % 2) * .09 - .045, ry=r.uniform(-.2, .2)): bundle(m, ('note20', 'note50')[i % 2])
+
+
+# the trappings of an ordinary life, for the litany on the bridge
+@prop
+def s_dryer(m):
+    m.m('gloss', '#ecebe6'); R(m, 0, 0, 0, .6, .85, .6, .015)
+    m.m('metal', '#b0b4b8'); disc(m, 0, .4, .303, .22, 24); m.m('gloss', '#20262c'); disc(m, 0, .4, .306, .17, 24)
+    m.m('plastic', '#c8c8c4'); Q(m, -.28, .7, .28, .82, .303); m.m('plastic', '#333333'); disc(m, .18, .76, .306, .035, 12)
+    for i in range(3): m.m('glow', ('#30a040', '#c08020', '#c03020')[i]); Q(m, -.2 + i * .06, .75, -.17 + i * .06, .77, .306)
+
+
+@prop
+def s_hifi(m):
+    for i in range(3):
+        y = i * .13; m.m('plastic', '#1c1c1e'); R(m, 0, y, 0, .44, .12, .3, .005)
+        m.m('glow', '#2a8a60'); Q(m, -.15, y + .06, .02, y + .09, .152); m.m('metal', '#888888'); disc(m, .14, y + .06, .152, .03, 12)
+        m.m('gloss', '#3a3a40'); Q(m, -.16, y + .02, .05, y + .05, .152)
+    for sx in (-.36, .36):
+        m.m('wood', '#3a2a20'); R(m, sx, 0, 0, .24, .42, .26, .005); m.m('matte', '#151515'); disc(m, sx, .14, .132, .09, 16); disc(m, sx, .32, .132, .04, 12)
+
+
+@prop
+def s_house(m):
+    """A model of a starter home."""
+    m.m('matte', '#4a7a3a'); B(m, 0, 0, 0, .8, .03, .7)
+    m.m('brick', (1, .9, .85)); B(m, 0, .03, -.05, .5, .4, .36, skip='d')
+    m.m('tiles', (1.3, .8, .7)); m.extrude_x([(-.26, .43), (.16, .43), (-.05, .6)], -.28, .28)
+    m.m('brick'); B(m, .15, .5, -.1, .06, .14, .06)
+    m.m('gloss', '#f0f0f0')
+    for x in (-.14, .14): Q(m, x - .06, .28, x + .06, .38, .132)
+    Q(m, .06, .1, .2, .22, .132); m.m('gloss', '#2a5a8a'); Q(m, -.18, .03, -.09, .22, .132)
+    m.m('matte', '#9a968e'); F(m, -.18, .13, -.09, .35, .032)
+
+
+@prop
+def s_sofa(m): sofa_(m, 1.8, ('tweed', '#b8a888'), 3, col_=False, pillows=('#8a6a50', '#c8b898'))
+
+
+@prop
+def s_golf(m):
+    with m.at(rx=-.15):
+        m.m('vinyl', '#e8e4dc'); m.cyl(0, 0, 0, .12, .85, 14, .13); m.m('vinyl', '#2a4a8a'); m.cyl(0, .3, 0, .128, .3, 14, .13, caps=False)
+        R(m, 0, .15, .13, .14, .4, .08, .02)
+        for i in range(6):
+            a = i * 1.05; x, z = .06 * math.cos(a), .06 * math.sin(a)
+            m.m('chrome', '#c0c0c0'); m.rod((x, .8, z), (x * 1.6, 1.1 + (i % 3) * .04, z * 1.6), .007, 4)
+            if i < 2: m.m('knit', ('#c02a2a', '#e0c020')[i]); m.ball(x * 1.6, 1.15, z * 1.6, .05, 8)
+            else: m.m('chrome', '#c0c0c0'); B(m, x * 1.6 + .02, 1.1 + (i % 3) * .04, z * 1.6, .07, .04, .015)
+
+
+@prop
+def s_jumpers(m):
+    for i, c in enumerate(('#7a2a2a', '#2a4a6a', '#c8b890', '#3a5a3a', '#8a6a8a')):
+        with m.at(0, i * .06, 0, ry=(i % 3 - 1) * .12): m.m('knit', c); cush(m, 0, 0, 0, .36, .065, .3, .4, 5)
+
+
+@prop
+def s_tree(m):
+    """A small Christmas tree."""
+    m.m('plastic', '#8a1a1a'); m.cyl(0, 0, 0, .14, .2, 12, .17)
+    m.m('matte', '#2a5a30')
+    for i in range(4): m.cyl(0, .2 + i * .25, 0, .45 - i * .09, .5, 12, 0)
+    r = random.Random(1)
+    for i in range(18):
+        t = r.uniform(.05, .85); a = r.uniform(0, 6.28); d = .42 * (1 - t) + .03
+        m.m('glow', r.choice(('#c03020', '#c0a030', '#3060c0'))); m.ball(d * math.cos(a), .25 + t * 1.1, d * math.sin(a), .03, 6)
+    m.m('glow', '#c8a030'); m.ball(0, 1.47, 0, .06, 6)
+
+
+@prop
+def s_ladder(m):
+    for sx in (-.22, .22):
+        m.m('metal', '#b8bcc0'); m.beam((sx, 0, .4), (sx, 1.8, 0), .04, .06); m.beam((sx, 0, -.4), (sx, 1.8, 0), .04, .05)
+    for i in range(1, 6): t = i / 6; B(m, 0, t * 1.8, .4 * (1 - t), .44, .025, .1)
+    m.m('plastic', '#d8a020'); B(m, 0, 1.78, 0, .5, .05, .25)
+
+
+@prop
+def s_tub(m):
+    """A tub of low fat spread."""
+    m.m('plastic', '#f0e8c0'); m.cyl(0, 0, 0, .07, .07, 16, .08); m.m('plastic', '#e8c020'); m.cyl(0, .07, 0, .085, .015, 16)
+    m.m('matte', '#3a8a3a'); m.cyl(0, .02, 0, .074, .03, 16, .078, caps=False)
+
+
+@held
+def s_slung(m):
+    """The holdall slung over a right shoulder. Origin at the wearer's upper chest; the strap runs from the fist over the shoulder to the bag."""
+    import world
+    from shapes import sweep, rrect
+    with m.at(-.06, -.5, -.27, rz=-.25): world.bag(m, .56, .3, .26)
+    m.m('cloth', '#8a201c')
+    for dx, e in ((-.016, -.1), (.016, .1)):
+        x = -.145 + dx
+        sweep(m, spline([(x, .03, .16), (x, .09, .155), (x + .005, .15, .11), (x + .01, .18, .03), (x + .015, .17, -.06), (x + .03, .1, -.13), (x + .06, -.05, -.17), (-.06 + e - .07, -.24 - e * .25, -.27)], 5), rrect(.008, .03, .002, 1), up=(1, 0, 0))

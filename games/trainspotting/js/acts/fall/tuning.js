@@ -19,6 +19,12 @@ export const K = {
   strutMps: 3.0, strutNearM: 3.2, strutSlowScale: 0.35, strutSlowSec: 0.5, strutBrakeM: 7, strutChatEverySec: 4,
   // keeping your nerve while the buyer takes his time
   nerveSec: 10, nerveDriftPerSec: 0.9, nervePushPerSec: 2.4, nerveZone: 0.32, nerveJoltEverySec: 2.4, nerveJolt: 0.9, nerveWarnSec: 0.6, nerveOutSec: 6,
+  // sizing up a way out of the pub
+  weighTurnPerSec: 1.6, weighZoneRad: 0.2, weighHoldSec: 0.6,
+  // keeping your hands steady in front of Begbie
+  handsSec: 6, handsDriftPerSec: 0.8, handsPushPerSec: 2.6, handsZone: 0.34, handsJoltEverySec: 2.2, handsJolt: 0.7, handsWarnSec: 0.6, handsOutSec: 6,
+  // easing the bag out from under Begbie's arm
+  easeSec: 7, easeStirEverySec: 2.2, easeWarnSec: 0.7, easeStirSec: 1.3, easeGraceSec: 0.25, easeNoisePerSec: 1.1, easeCalmPerSec: 0.45,
   // the dawn walk
-  strideEverySec: 0.87, strideWindowMs: 220,
+  strideEverySec: 0.87, strideWindowMs: 220, strideMps: 1.7, strideBriskMps: 2.3, strideSteerMps: 2.2, strideAheadM: 9, strideGapM: 3.4, strideReachM: 0.75, strideLaneM: 1.05,
 };
