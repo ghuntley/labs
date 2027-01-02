@@ -1,14 +1,12 @@
-import { stage, THREE, TX, instances, cumulusSky } from './kit.js';
+import { stage, THREE, TX, cumulusSky } from './kit.js';
+import { buildCity } from './city.js';
 import { TUNE } from '../tuning.js';
 
 export async function build(ctx) {
   const S = await stage(ctx, 'tr-jump');
   S.ambient({ sky: 0xd8e8e4, ground: 0x50584e, hemi: 1.5, env: 0.6, fog: [0xc0ccc6, 0.0018], sun: { dir: [-0.4, 0.8, 0.5], color: 0xfff4e0, i: 1.8, r: 30, at: [0, 0, 10] } });
   cumulusSky(S, { sunDir: S.def.env.sun.dir, gain: S.fb ? 1 : 1.25 });
-  const r = TX.rng(2), cars = []; for (let i = 0; i < 24; i++) { const s = i % 2 ? 1 : -1; cars.push({ p: [s * (45 + r() * 200), -120, 20 + (r() < .5 ? -5 : 5)], yaw: Math.PI / 2 }); }
-  for (let i = 0; i < 14; i++) cars.push({ p: [(i % 2 ? 1 : -1) * (34 + (i >> 1) * 7 + r() * 2), -120, i % 2 ? 9.4 : 30.6], yaw: i % 2 ? Math.PI / 2 : -Math.PI / 2 });
-  const fleet = instances(S, 'car', cars), body = fleet.children.find(m => m.material.name === 'carpaint');
-  if (body) { const c = new THREE.Color(); cars.forEach((_, i) => body.setColorAt(i, c.set([0xffffff, 0x606060, 0xffd890, 0xc0d0ff, 0x90a890][i % 5]))); }
+  const low = [0.55, 0.8, -0.12], city = buildCity(S, [S.def.env.sun.dir, low]);
 
   // Elastic street. The simulation drives `dent`; the surface follows it so Neo stays on the asphalt.
   // Shape and shading are both drawn here so the stretch reads in shade as well as in sun.
@@ -38,7 +36,7 @@ export async function build(ctx) {
         { float n=texture2D(uTex,vP*.05).r, g=texture2D(uTex,mat2(.8,.6,-.6,.8)*vP*.23).g;
           vec2 hp=floor(vP*90.); float g2=fract(sin(dot(mod(hp,311.),vec2(12.9898,78.233)))*43758.5453); g2=mix(g2,.5,smoothstep(.004,.02,fwidth(vP.x)));
           vec3 c=diffuseColor.rgb*(.85+.25*n+.12*(g-.5)+.3*(g2-.5));
-          float lz=abs(mod(vP.y+2.,4.)-2.), dash=step(.5,fract(vP.x/6.))*step(abs(vP.y),9.);
+          float lz=abs(mod(vP.y+2.,4.)-2.), dash=step(.5,fract((vP.x+1.5)/6.))*step(abs(vP.y),9.);
           c=mix(c,vec3(.6),dash*(1.-smoothstep(.09,.11+fwidth(vP.y),lz))*(.6+.4*g));
           // Painted shading of the stretch: a dark throat, tension folds and a lit rim.
           vec2 d=vP-uDent.xy; float r=length(d), q=r/uDent.w, k=clamp(uDent.z/2.5,-.3,1.2);
@@ -52,11 +50,11 @@ export async function build(ctx) {
   mat.customProgramCacheKey = () => 'tr-rubber';
   const road = new THREE.Mesh(geo, mat); road.position.set(0, -120, 20); road.receiveShadow = true; road.frustumCulled = false; road.userData.noGI = true; S.root.add(road);
   // Daylight rakes down the canyon for the landing, so the bowl takes light on one side.
-  S.relight({ sun: { dir: [0.55, 0.8, -0.12] } }, c => c.dentAt);
+  S.relight({ sun: { dir: low } }, c => c.dentAt);
   let on = false;
-  S.onReset(() => { on = false; u.uAge.value = 99; u.uDent.value.z = 0; });
+  S.onReset(() => { on = false; city.sun(0); u.uAge.value = 99; u.uDent.value.z = 0; });
   S.on((dt, rdt, g, c) => {
-    const d = c.dent || 0;
+    const d = c.dent || 0; city.sun(c.dentAt ? 1 : 0);
     if (c.dentAt) { u.uDent.value.x = c.dentAt[0]; u.uDent.value.y = c.dentAt[1] - 20; if (!on) { on = true; u.uAge.value = 0; } }
     u.uDent.value.z = d; if (u.uAge.value < 99) u.uAge.value += dt;
   });

@@ -58,9 +58,9 @@ export const own = [
       clip(0, -30, 30, 0.5), clip(15, -15, 0.5, 30), clip(-15, -15, 0.5, 30), clip(0, 0.2, 30, 0.4),
       block(-9, -20, 4, 3, 5), block(10, -8, 3, 1.6, 3)],
     anchors: { start: [-1, 0, -6, S], neo: [-1, 0, -5, 0.6], morpheus: [0.8, 0, -4, -2.4], edge: [0, 0, -1, S], runup: [0, 0, -24, S], far: [0, 0, 44, N], street: [0, -120, 16, S] },
-    env: { sky: { type: 'clear', zenith: '#5c8aa6', horizon: '#e2e8dc', gain: 1.25 }, sun: { dir: [-0.75, 0.7, -0.25], color: '#fff4e0', intensity: 4, soft: 1.2 },
-      ambient: { sky: '#b8d0d8', ground: '#6a6a62', intensity: 0.8 }, fog: { color: '#cfdad6', gain: 1.1, density: 0.0011, height: -120, falloff: 0.005, max: 0.75, sun: 0.3 },
-      key: 0.22, ev: [-0.8, 0.8], grade: { strength: 0.45, sat: 0.95, contrast: 1.12, teal: 0.5 }, giBox: [-20, -2, -32, 20, 12, 72], shadowRange: 80 } }),
+    env: { sky: { type: 'clear', zenith: '#5c8aa6', horizon: '#e2e8dc', gain: 1.25 }, sun: { dir: [-0.78, 0.66, -0.3], color: '#fff4e0', intensity: 4.2, soft: 1.2 },
+      ambient: { sky: '#b8d0d8', ground: '#6a6a62', intensity: 0.8 }, fog: { color: '#cfdad6', gain: 1.05, density: 0.0008, height: -120, falloff: 0.004, start: 60, max: 0.8, sun: 0.3 },
+      key: 0.22, ev: [-0.8, 0.8], grade: { strength: 0.45, sat: 0.95, contrast: 1.12, teal: 0.5 }, giBox: [-20, -2, -32, 20, 12, 72], shadowRange: 80, motionBlur: 0.6 } }),
 
   // Training street. Sidewalk x -7..7 running along Z; the crowd walks toward -Z.
   def('tr-street', { look: 'matrix-day', ambience: 'crowd', floorMat: 'stone', bounds: [-100, -5, -150, 100, 150, 150],
