@@ -37,6 +37,13 @@ export const MT = {
   stepMin: 0.16, stepFight: 0.3, stepYawRad: 0.6, settleSec: 0.5,
   stepSec: 0.3, stepQuickSec: 0.18, stepLift: 0.1,
 
+  // contact
+  pairRange: 1.5,            // furthest partner, in average body heights
+  stepMax: 0.75,             // furthest a body steps to meet, in its own heights
+  closeSec: 0.55, releaseSec: 0.5,
+  hugSqueeze: 0.95,          // share of the two torso depths kept between hugging bodies
+  kissSqueeze: 0.04,         // torso overlap allowed in a kiss, in body heights
+
   // acting
   talkInSec: 0.25, talkOutSec: 0.45,
   gestureLeadSec: 0.06,      // strokes land slightly ahead of the stressed syllable

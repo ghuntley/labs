@@ -85,9 +85,11 @@ window.run = async job => {
     const figs = defs.map((d, i) => { const a = actor(d.cast, { ...d, id: d.cast + i, seed: d.seed || i + 1 }); const f = K.create(d.cast, { seed: a.seed, hero: true, actor: a, lod: 0 }); holder.add(f.root); g.actors.set(a.id, a); V.figs.set(a, { fig: f }); return { a, f, d }; });
     await K.ready();
     for (const { a, f, d } of figs) {
-      if (d.held) for (const [s, id] of Object.entries(d.held)) { if (/crate|cake|tray|chest|barrel/.test(id)) { const sz = id === 'cake' || id === 'tray' ? [0.4, 0.4, 0.15] : [0.5, 0.4, 0.4]; const m = new THREE.Mesh(new THREE.BoxGeometry(...sz), new THREE.MeshStandardMaterial({ color: '#a07040' })); const o = new THREE.Group(); o.add(m); f.attach(s, o); (d._held ||= {})[s] = { id, obj: o }; continue; } const m = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.06, 0.8), new THREE.MeshStandardMaterial({ color: '#ccc', metalness: 1, roughness: 0.3 })); m.position.z = 0.3; const o = new THREE.Group(); o.add(m); f.attach(s, o); }
+      if (d.held) for (const [s, id] of Object.entries(d.held)) { if (/crate|cake|tray|chest|barrel/.test(id)) { const sz = id === 'cake' || id === 'tray' ? [0.4, 0.4, 0.15] : [0.5, 0.4, 0.4]; const m = new THREE.Mesh(new THREE.BoxGeometry(...sz), new THREE.MeshStandardMaterial({ color: '#a07040' })); const o = new THREE.Group(), hst = new THREE.Group(); hst.add(m); o.add(hst);
+        // placed between the hands, as world/carry.js does
+        d._carry = () => { const p = f.socket(s).getWorldPosition(new THREE.Vector3()), q = f.socket(s === 'L' ? 'handR' : 'handL').getWorldPosition(new THREE.Vector3()); o.updateWorldMatrix(true, false); hst.position.copy(o.worldToLocal(p.lerp(q, 0.5))); hst.quaternion.copy(o.getWorldQuaternion(new THREE.Quaternion()).invert()).multiply(f.root.quaternion).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2)); }; f.attach(s, o); (d._held ||= {})[s] = { id, obj: o }; continue; } const m = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.06, 0.8), new THREE.MeshStandardMaterial({ color: '#ccc', metalness: 1, roughness: 0.3 })); m.position.z = 0.3; const o = new THREE.Group(); o.add(m); f.attach(s, o); }
       if (d.box) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.5 * f.height / 1.7, d.box, 0.45 * f.height / 1.7), new THREE.MeshStandardMaterial({ color: '#6b4a32' })); b.position.set(a.pos[0], d.box / 2, a.pos[2] - 0.05); holder.add(b); }
-      if (d.mount) { const host = figs[d.mount.on].a; a.mount = { on: host, socket: d.mount.socket === undefined ? 'carry' : d.mount.socket, off: d.mount.off || [0, 0, 0], yaw: d.mount.yaw || 0 }; a.mode = 'fixed'; }
+      if (d.mount) { const host = figs[d.mount.on || 0].a; a.mount = { on: host, socket: d.mount.socket === undefined ? 'carry' : d.mount.socket, off: d.mount.off || [0, 0, 0], yaw: d.mount.yaw || 0 }; a.mode = 'fixed'; }
     }
     const A = figs[0];
     if (r.raw) { const B = K.motion.bank, c = B.clip(r.raw); if (!c) throw new Error('no raw clip ' + r.raw); const F = B.frame(); A.rawT = 0; HOOKS.pose = (f, P) => { B.fit(P, B.sample(c, A.rawT, F), f.rig); }; r.dur = c.d; }
@@ -103,7 +105,7 @@ window.run = async job => {
         if (a.speed && !r.inplace && !a.mount) { const dir = (d.heading ?? a.yaw) + (d.dir || 0); a.moveDir = [Math.sin(dir), 0, Math.cos(dir)]; a.pos[0] += a.moveDir[0] * a.speed * s; a.pos[2] += a.moveDir[2] * a.speed * s; }
         if (a.mount) { const h = a.mount.on, hf = V.figs.get(h).fig; hf.root.updateMatrixWorld(true); const [rr, u, ff] = a.mount.off, c = Math.cos(h.yaw), sn = Math.sin(h.yaw); a.pos = [h.pos[0] - rr * c + ff * sn, h.pos[1] + u, h.pos[2] + rr * sn + ff * c]; if (a.mount.socket) { const p = hf.socket(a.mount.socket).getWorldPosition(new THREE.Vector3()); a.pos = [p.x, p.y, p.z]; } a.yaw = h.yaw + a.mount.yaw; a.speed = h.speed; }
         f.root.position.fromArray(a.pos); f.root.rotation.set(0, a.yaw, 0);
-        cx.held = d._held || {}; f.update(s, a, cx);
+        cx.held = d._held || {}; f.update(s, a, cx); d._carry?.();
       }
       if (r.on !== false) K.frame(g, s, s, V);
     };

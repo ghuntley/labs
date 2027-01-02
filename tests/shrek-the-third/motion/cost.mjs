@@ -18,3 +18,20 @@ function run() {
 }
 run(); let off = 1e9, on = 1e9; for (let i = 0; i < 3; i++) { K.motion.enable(false); off = Math.min(off, run()); K.motion.enable(true); on = Math.min(on, run()); }
 console.log(`20 figures: ${off.toFixed(2)} ms/frame keyed, ${on.toFixed(2)} ms/frame with motion`);
+
+// Four pairs in held hugs and kisses, and eight seated figures.
+function close() {
+  const g = { actors: new Map(), line: null }, V = { figs: new Map() }, all = [];
+  const add = (id, o) => { const s = spawn(K, id, { id: 'c' + all.length, seed: all.length + 1, ...o, ctx: { g, V } }); g.actors.set(s.a.id, s.a); V.figs.set(s.a, { fig: s.f }); all.push(s); return s; };
+  ['shrek', 'charming', 'doris', 'pirate'].forEach((id, i) => {
+    const a = add(id, { pos: [i * 4, 0, -0.6] }), b = add(['fiona', 'rapunzel', 'snow', 'witch'][i], { pos: [i * 4, 0, 0.6], yaw: Math.PI });
+    for (const s of [a, b]) s.step(0.1); for (const s of [a, b]) play(s.a, i % 2 ? 'kiss' : 'hug', { hold: true });
+  });
+  for (let i = 0; i < 8; i++) add(ids[i], { pos: [i * 1.5, 0, 5], base: 'sit' });
+  const tick = () => { for (const s of all) s.step(1 / 60, 1 / 60); };
+  for (let i = 0; i < 60; i++) tick();
+  const t0 = performance.now(); for (let i = 0; i < 200; i++) tick(); const ms = (performance.now() - t0) / 200;
+  for (const s of all) s.f.dispose(); return ms;
+}
+close(); off = on = 1e9; for (let i = 0; i < 2; i++) { K.motion.tune.on.contact = false; off = Math.min(off, close()); K.motion.tune.on.contact = true; on = Math.min(on, close()); }
+console.log(`4 pairs and 8 seated: ${off.toFixed(2)} ms/frame without contact, ${on.toFixed(2)} ms/frame with`);

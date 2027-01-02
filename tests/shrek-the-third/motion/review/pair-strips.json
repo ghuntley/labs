@@ -1,0 +1,6 @@
+{"w": 200, "h": 200, "n": 8, "cols": 8, "rows": [
+{"cast": "shrek", "clip": "hug", "pos": [0, 0, -0.85], "face": 0, "yaw": 1.2, "zoom": 0.9, "hold": false, "times": [0.1, 0.25, 0.4, 0.6, 1.2, 2.0, 2.2, 2.6], "with": [{"cast": "fiona", "clip": "hug", "pos": [0, 0, 0.85], "face": 3.141592653589793, "hold": false}]},
+{"cast": "shrek", "clip": "kiss", "pos": [0, 0, -0.95], "face": 0, "yaw": 1.2, "zoom": 0.9, "hold": false, "times": [0.1, 0.25, 0.4, 0.6, 1.2, 2.0, 2.2, 2.6], "with": [{"cast": "fiona", "clip": "kiss", "pos": [0, 0, 0.95], "face": 3.141592653589793, "hold": false}]},
+{"cast": "lillian", "clip": "handshake", "pos": [0, 0, -0.6], "face": 0, "yaw": 1.2, "zoom": 0.9, "hold": false, "times": [0.05, 0.15, 0.25, 0.4, 0.7, 1.0, 1.3, 1.6], "with": [{"cast": "evilqueen", "clip": "handshake", "pos": [0, 0, 0.6], "face": 3.141592653589793, "hold": false}]},
+{"cast": "snow", "clip": "high_five", "pos": [0, 0, -0.6], "face": 0, "yaw": 1.2, "zoom": 0.9, "hold": false, "times": [0.05, 0.15, 0.25, 0.35, 0.45, 0.55, 0.7, 0.95], "with": [{"cast": "witch", "clip": "high_five", "pos": [0, 0, 0.6], "face": 3.141592653589793, "hold": false}]}
+]}
