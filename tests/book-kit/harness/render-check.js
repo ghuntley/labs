@@ -4,11 +4,12 @@ import { makeVolume } from '../runtime/core/irradiance.js';
 import { hemisphereSH, makeSample } from '../runtime/core/lighting.js';
 
 export default async (engine, P, { THREE }) => {
+  if (P.has('compat')) (await import('../runtime/render/compat.js')).installCompat();
   const S = engine.scene, add = (g, m, x, y, z) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; S.add(o); return o; };
   const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-  engine.setEnvironment({ preset: P.get('env') || 'golden', bounds: [-8, 0, -8, 8, 5, 8], volumetric: { density: 0.02 }, indoor: P.has('indoor') });
-  const floor = add(box(16, 0.2, 16), engine.material('standard', { color: [0.3, 0.3, 0.3], roughness: 0.15 }), 0, -0.1, 0);
-  add(box(16, 5, 0.3), new THREE.MeshStandardMaterial({ color: 0x998877 }), 0, 2.5, -6);
+  engine.setEnvironment({ preset: P.get('env') || 'golden', bounds: [-8, 0, -8, 8, 5, 8], sun: { dir: [-0.7, 0.45, 0.3] }, volumetric: { density: 0.006 }, indoor: P.has('indoor') });
+  const floor = add(box(16, 0.2, 16), engine.material('standard', { color: [0.22, 0.22, 0.22], roughness: 0.3 }), 0, -0.1, 0);
+  add(box(16, 5, 0.3), new THREE.MeshStandardMaterial({ color: 0x776a5c, roughness: 0.8 }), 0, 2.5, -6);
   add(box(0.3, 5, 6), new THREE.MeshLambertMaterial({ color: 0x887766 }), -6, 2.5, -3);
   add(box(4, 0.3, 8), new THREE.MeshPhongMaterial({ color: 0x666666 }), -4, 5, -2);
   for (let i = 0; i < 5; i++) {
@@ -26,20 +27,20 @@ export default async (engine, P, { THREE }) => {
   engine.lightObject(ch, { sample: smp });
   // baked
   const g = new THREE.PlaneGeometry(2, 2, 4, 4), n = g.attributes.position.count, bl = new Float32Array(n * 4), bd = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) { bl.set([2, 1.5, 1, 1], i * 4); bd.set([0, 0.5, 0.5], i * 3); }
+  for (let i = 0; i < n; i++) { bl.set([0.6, 0.45, 0.3, 0.3], i * 4); bd.set([0, 0.5, 0.5], i * 3); }
   g.setAttribute('bakeLight', new THREE.BufferAttribute(bl, 4)); g.setAttribute('bakeDir', new THREE.BufferAttribute(bd, 3)); g.setAttribute('uv1', g.attributes.uv);
   add(g, engine.material('standard', { bake: { vertex: true, hasSun: true } }), -1.5, 2.5, -5.8);
-  const lm = new THREE.DataTexture(new Uint8Array([200, 180, 160, 255]), 1, 1); lm.needsUpdate = true;
+  const lm = new THREE.DataTexture(new Uint8Array([150, 140, 130, 255]), 1, 1); lm.needsUpdate = true;
   const ld = new THREE.DataTexture(new Uint8Array([128, 200, 200, 255]), 1, 1); ld.needsUpdate = true;
-  add(g, engine.material('standard', { bake: { map: lm, dirMap: ld, encoding: 'log', hasSun: true } }), 1.5, 2.5, -5.8);
+  add(g, engine.material('standard', { bake: { map: lm, dirMap: ld, encoding: 'log', scale: 0.08, hasSun: true } }), 1.5, 2.5, -5.8);
   add(box(1, 0.1, 0.1), engine.material('emissive', { color: [1, 0.5, 0.2], intensity: 8 }), 0, 4, -5.8);
   add(box(0.5, 0.5, 0.5), engine.material('unlit', { color: [0.2, 0.6, 1] }), 4, 3, -5);
   const cs = kitShader(engine, { vertexShader: 'varying vec3 vP; varying vec3 vN; void main(){ vec4 w = modelMatrix*vec4(position,1.); vP=w.xyz; vN=mat3(modelMatrix)*normal; gl_Position=projectionMatrix*viewMatrix*w; }',
     fragmentShader: 'varying vec3 vP; varying vec3 vN; void main(){ KitSurface s = kitSurface(vP, normalize(vN), vec3(0.5,0.3,0.6), 0.4, 0.0); gl_FragColor = kitFinish(kitShade(s), 1.0, vP); }' });
   add(new THREE.TorusKnotGeometry(0.4, 0.12, 64, 8), cs, 0, 2, -2);
   const soft = kitShader(engine, { scene: true, transparent: true, depthWrite: false, vertexShader: 'varying vec3 vP; void main(){ vec4 w = modelMatrix*vec4(position,1.); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
-    fragmentShader: 'varying vec3 vP; void main(){ float f = clamp((kitSceneDepth(kitScreenUv()) - kitViewDepth(vP)) * 2.0, 0.0, 1.0); gl_FragColor = kitFinish((kitIrradiance(vP, vec3(0,1,0)) + kitLightSum(vP)) * 0.3 + kitSceneColor(kitScreenUv(), 0.0)*0.0, f*0.5, vP); }' });
-  add(new THREE.PlaneGeometry(2, 2), soft, 2.5, 0.3, 2).castShadow = false;
+    fragmentShader: 'varying vec3 vP; void main(){ float f = clamp((kitSceneDepth(kitScreenUv()) - kitViewDepth(vP)) * 2.0, 0.0, 1.0); gl_FragColor = kitFinish((kitIrradiance(vP, vec3(0,1,0)) + kitLightSum(vP)) * 0.15 + kitSceneColor(kitScreenUv(), 0.0)*0.0, f*0.25, vP); }' });
+  add(new THREE.PlaneGeometry(1.2, 1.2), soft, 3.6, 0.3, 2.4).castShadow = false;
   const legacy = new THREE.MeshStandardMaterial({ color: 0x557799 });
   legacy.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\nirradiance += vec3(0.1);'); };
   add(box(0.6, 0.6, 0.6), legacy, -5, 0.3, 3);
@@ -47,10 +48,10 @@ export default async (engine, P, { THREE }) => {
   for (let i = 0; i < 40; i++) engine.addLight({ pos: [-7 + (i % 10) * 1.5, 0.6 + (i % 3) * 0.8, -5 + Math.floor(i / 10) * 0.4], color: [0.5 + (i % 3) * 0.25, 0.4, 1 - (i % 4) * 0.2], intensity: 1.5, range: 3 });
   engine.addLight({ type: 'spot', pos: [2, 4.5, 2], target: [0, 0, 0], intensity: 40, angle: 0.5, shadow: true });
   engine.addLight({ type: 'point', pos: [-3, 2, 2], intensity: 8, shadow: true, temp: 2700 });
-  engine.addLight({ type: 'tube', pos: [0, 3.5, -5.5], length: 2, intensity: 5 });
+  engine.addLight({ type: 'tube', pos: [0, 3.8, -4.8], length: 2, intensity: 3 });
   engine.addLight({ type: 'area', pos: [4, 3, 3], dir: [-1, -0.5, -1], size: [1, 1], intensity: 6 });
   const nl = new THREE.PointLight(0x00ff88, 4, 5); nl.position.set(5, 1, 0); S.add(nl);
-  engine.addVolume({ type: 'fog', pos: [-4, 1, 3], radius: 2, density: 0.3 });
+  engine.addVolume({ type: 'fog', pos: [-4, 1, 3], radius: 2, density: 0.12 });
   engine.addVolume({ type: 'shaft', pos: [5, 5, -3], target: [4, 0, -1], size: [1, 1], intensity: 2 });
   engine.addReflector({ mesh: floor });
   engine.addProbe({ pos: [0, 1.5, 0], box: [-8, 0, -8, 8, 5, 8] });

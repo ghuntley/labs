@@ -25,10 +25,10 @@ void main(){
     float low = 1.0 - smoothstep(0.05, 0.6, uSunD.y);
     float toward = dot(d.xz, uSunD.xz) / max(length(d.xz) * length(uSunD.xz), 1e-4) * 0.5 + 0.5;
     float h = max(d.y, 0.0), t = 1.0 - pow(1.0 - h, 4.0);
-    float warm = mix(1.0, 0.35 + 0.9 * toward * toward, low * 0.8);
+    float warm = mix(1.0, 0.6 + 0.7 * toward * toward, low * 0.8);
     float m = max(mu, 0.0), g = uP.z * (0.05 * pow(m, 6.0) + 0.25 * pow(m, 48.0)) * (1.0 + low);
     float avg = (uH.r + uH.g + uH.b) / 3.0;
-    vec3 hz = mix(mix(uH, avg * vec3(0.8, 1.05, 1.3), low * (1.0 - toward) * 0.6), uH, toward) * warm;
+    vec3 hz = mix(mix(uH, avg * vec3(0.9, 1.02, 1.14), low * (1.0 - toward) * 0.6), uH, toward) * warm;
     c = mix(hz, uZ, t) + uSunC * g * 0.25;
     if (uP.w > 0.0 && d.y > 0.0) {
       vec3 q = d * 220.0, id = floor(q); float s = h31(id);
