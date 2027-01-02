@@ -49,7 +49,8 @@ def pack_geo(pk, g, tt, lods=None, extra=(), coarse=0):
     us, sinv = np.unique(S, return_inverse=True)
     lo, hi = P.min(0), P.max(0); ext = np.maximum(hi - lo, 1e-4)
     m = dict(n=len(P), lo=r3(lo, 5), ext=r3(ext, 5), surfs=[surf_rec(g.surfs[i], tt) for i in us])
-    if coarse:
+    if coarse and ext.max() > 300: m['p32'] = pk.add(delta32(np.round((P - lo) / 0.002) * 4))
+    elif coarse:
         # a coarser grid for big, rough sets; `ext` is stretched so that the same decoder reads it
         step = max(coarse, ext.max() / 65000); m['ext'] = r3(np.full(3, step * 65535), 5)
         m['p'] = pk.add(delta16(np.round((P - lo) / step)))

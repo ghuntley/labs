@@ -6,14 +6,15 @@ The rebuilt act sets, their props, pictures and baked light were made for this g
 
 Poly Haven, https://polyhaven.com, CC0 1.0 Universal.
 
-bark_willow, boulder_01, clay_plaster, curly_teddy_natural, dirt_floor, granular_concrete,
-metal_plate, namaqualand_boulder_03, namaqualand_boulder_04, namaqualand_boulder_05,
-rock_07, rock_wall, rough_linen, worn_rock_natural_01.
+asphalt_04, bark_willow, boulder_01, clay_plaster, concrete_floor_worn_001,
+curly_teddy_natural, dirt_floor, granular_concrete, metal_plate, namaqualand_boulder_03,
+namaqualand_boulder_04, namaqualand_boulder_05, plastered_wall_04, rock_07, rock_wall,
+rough_linen, worn_plaster_wall, worn_rock_natural_01.
 
 ambientCG, https://ambientcg.com, CC0 1.0 Universal.
 
-Metal009, Metal032, PaintedPlaster017, Plastic010, Scratches003, Smear002,
-SurfaceImperfections008.
+AsphaltDamageSet001, ManholeCover001, ManholeCover006, Metal009, Metal032,
+PaintedPlaster017, Plastic010, Scratches003, Smear002, SurfaceImperfections008.
 
 Some surfaces are read at runtime from the renderer's shared library in `assets/gfx/tex/`; see `assets/gfx/CREDITS.md`.
 
