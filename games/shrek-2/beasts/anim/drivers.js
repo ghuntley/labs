@@ -62,7 +62,7 @@ function flier(r, c, dt, a) {
 export const DRIVERS = {
   dragon: { flies: true, watches: true, gaze: 0.7, pose: flier, init(r) { r.K = { ...r.K, restOpen: 0, dihedral: 0.2, tailLift: 0.5, hop: 0.1, hoverPitchRad: -0.2 }; } },
   dronkey: {
-    flies: true, flyWhenMoved: true, gaze: 0.8, init(r) { r.K = { ...r.K, restOpen: 0.35, dihedral: 0.35, tailLift: 0.2 }; },
+    flies: true, flyWhenMoved: true, gaze: 0.8, init(r) { r.K = { ...r.K, restOpen: 0.5, dihedral: 0.3, tailLift: 0.2 }; },
     pose(r, c, dt, a) {
       flier(r, c, dt, a);
       // playful bouncing on the ground

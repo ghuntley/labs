@@ -51,7 +51,9 @@ export async function createBeasts(R) {
     // Synchronous. A look that was not preloaded gets its true skeleton now and its meshes when they arrive.
     create(ref, o = {}) {
       const [k, d] = defOf(ref); if (!k) return standIn(ref, o);
-      const fig = lib.create(k, d, o); animate(fig, d, o, R); return fig;
+      const fig = lib.create(k, d, o);
+      if (d.coats) fig.uniforms.uCoat.value.set(d.coats[Math.abs(Math.floor(o.seed ?? 0)) % d.coats.length]);
+      animate(fig, d, o, R); return fig;
     },
     // o (optional): { char, look, height, socket } of the holder.
     prop: (id, o = {}) => props.make(id, o || {}),
