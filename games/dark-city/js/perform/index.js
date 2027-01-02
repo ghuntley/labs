@@ -2,12 +2,15 @@
 import * as assets from '../core/assets.js';
 import { Motion } from './motion.js';
 import { Face } from './face.js';
+import { Contact, readTouch } from './contact.js';
+import { Surfaces } from './surface.js';
+import { loadSpeech, trackOf } from './speech.js';
 
 export const loadAnims = () => assets.bytes('perform/anims.bin').then(assets.unpack).then(decodeAnims);
 
 // Gives a Figure class its movement and expression.
 export function mixin(F) {
-  for (const M of [Motion, Face]) for (const k of Object.getOwnPropertyNames(M.prototype)) if (k !== 'constructor') Object.defineProperty(F.prototype, k, Object.getOwnPropertyDescriptor(M.prototype, k));
+  for (const M of [Motion, Face, Contact]) for (const k of Object.getOwnPropertyNames(M.prototype)) if (k !== 'constructor') Object.defineProperty(F.prototype, k, Object.getOwnPropertyDescriptor(M.prototype, k));
 }
 
 export function decodeAnims(a) {
@@ -25,18 +28,33 @@ export function decodeAnims(a) {
   return { clips: a.clips, alias: a.alias || {}, rot, root, grip, nt, hip: a.hip, seat: a.seat };
 }
 
+export { readTouch };
+
 // Speech and acting for a whole scene, driven by the stage.
 export async function createPerform(R, { cast } = {}) {
-  return {
+  const level = R.q?.level ?? 2;
+  let ctx = null, world = null;
+  const surfaces = () => (world ||= ctx?.root ? new Surfaces(ctx.root, [ctx.stage?.cityView?.root]) : null);
+  const api = {
     // Before a scene is built. info: { chapter, scene, set, game, models }
-    async load(info) {},
+    async load(info) { if (level > 0 || R.speech) await loadSpeech(info?.chapter); },
     // Once the set and its figures stand. ctx is the stage's context (see js/view/stage.js).
-    async attach(ctx) {},
+    async attach(c) { ctx = c; world = null; },
     // Per figure per frame, before fig.update(dt, s). May change `s`. info: { a, g, fig, stage }
-    drive(dt, s, info) {},
+    drive(dt, s, info) {
+      const f = info.fig; if (!f) return;
+      f.stage = info.stage;
+      if (s.touch != null && !f.world && ctx) f.world = surfaces();
+    },
     // Per frame, after every figure has moved.
     update(dt, g, stage) {},
-    clear() {},
-    dispose() {},
+    // The prepared performance of a voiced line, once its chapter is loaded.
+    track: key => trackOf(key),
+    loadSpeech,
+    // The surfaces bodies are fitted to. Call rescan() after changing the set.
+    surfaces, rescan() { world?.scan(); },
+    clear() { ctx = null; world = null; },
+    dispose() { ctx = null; world = null; },
   };
+  return api;
 }
