@@ -1,6 +1,7 @@
 // Copies scene colour and depth out of whatever framebuffer the renderer is drawing into,
 // so refraction and soft particles work with any three.js pipeline.
 import * as THREE from '../vendor/three.module.min.js';
+import { gpuCaps } from './compat.js';
 
 export class SceneGrab {
   constructor(R) {
@@ -19,6 +20,11 @@ export class SceneGrab {
       uGrabOff: { value: new THREE.Vector4(0, 0, 0, 0) },   // viewport x, y, ldr, reversed depth
       uClip: { value: new THREE.Vector4(0.05, 2000, 0, 0) }, // near, far, ortho, log depth
     };
+    // Phones drop the WebGL context when backgrounded. Raw handles do not survive that.
+    this.canvas = this.renderer?.domElement;
+    this.onLost = () => { this.lost = true; this.forget(); };
+    this.onBack = () => { this.lost = false; this.forget(); this.caps = null; };
+    this.canvas?.addEventListener?.('webglcontextlost', this.onLost, false); this.canvas?.addEventListener?.('webglcontextrestored', this.onBack, false);
   }
 
   isMain(cam) {
@@ -30,12 +36,23 @@ export class SceneGrab {
     return Math.abs(a[12] - b[12]) + Math.abs(a[13] - b[13]) + Math.abs(a[14] - b[14]) < 0.05 && a[8] * b[8] + a[9] * b[9] + a[10] * b[10] > 0.99;
   }
 
-  beginFrame() { this.frame++; }
+  beginFrame() {
+    this.frame++;
+    // Dynamic resolution leaves copies of old sizes behind.
+    if (this.cache.size > 1 && this.frame % 60 === 0) for (const [k, e] of this.cache) if (e !== this.cur && this.frame - e.used > 120) this.free(k, e);
+  }
+  free(k, e) {
+    const gl = this.renderer?.getContext?.();
+    for (const d of [e.color, e.depth]) if (d && gl) { gl.deleteFramebuffer(d.fb); gl.deleteTexture(d.t); }
+    this.cache.delete(k); if (this.cur === e) this.cur = null;
+    this.uniforms.uSceneColor.value = this.blank; this.uniforms.uSceneDepth.value = this.blankDepth;
+  }
+  forget() { this.cache.clear(); this.cur = null; this.extKey = this.ownKey = null; this.uniforms.uSceneColor.value = this.blank; this.uniforms.uSceneDepth.value = this.blankDepth; }
 
   // Called from onBeforeRender of the first effect that needs the buffers.
   grab(renderer, cam, wantColor, wantDepth, fresh) {
     const U = this.uniforms;
-    if (!this.enabled || !renderer?.getContext || !this.isMain(cam)) { U.uGrab.value.z = U.uGrab.value.w = 0; return; }
+    if (!this.enabled || this.lost || !renderer?.getContext || !this.isMain(cam)) { U.uGrab.value.z = U.uGrab.value.w = 0; return; }
     const hook = typeof this.R.fxScene === 'function' ? this.R.fxScene : this.R.getSceneBuffers;
     const caps = renderer.capabilities || {};
     U.uClip.value.set(cam.near, cam.far, cam.isOrthographicCamera ? 1 : 0, caps.logarithmicDepthBuffer ? 1 : 0);
@@ -85,6 +102,7 @@ export class SceneGrab {
     U.uGrab.value.set(1 / w, 1 / h, hasC ? 1 : 0, hasD ? 1 : 0);
     U.uGrabOff.value.set(vx, vy, this.ldr ? 1 : 0, caps.reversedDepthBuffer ? 1 : 0);
     this.colorOk = hasC; this.depthOk = hasD;
+    if (wantColor && this.allowColor) { this.misses = hasC ? 0 : (this.misses || 0) + 1; this.failed = this.misses > 30; }
   }
 
   entry(renderer, gl, target, w, h, vx, vy) {
@@ -100,9 +118,9 @@ export class SceneGrab {
     let id = 0; if (src) { this.ids ||= new WeakMap(); id = this.ids.get(src); if (!id) this.ids.set(src, id = (this.nid = (this.nid || 0) + 1)); }
     const key = `${id}|${w}x${h}+${vx}+${vy}`;
     let e = this.cache.get(key);
-    if (e) { this.cur = e; return e; }
-    if (this.cache.size > 4) this.release();
-    e = { src, w, h, vx, vy, color: null, depth: null };
+    if (e) { this.cur = e; e.used = this.frame; return e; }
+    while (this.cache.size >= 2) { let old = null; for (const c of this.cache) if (!old || c[1].used < old[1].used) old = c; this.free(old[0], old[1]); }
+    e = { src, w, h, vx, vy, color: null, depth: null, used: this.frame };
     this.cache.set(key, e); this.cur = e;
     try { this.build(renderer, gl, target, e); } catch (err) { console.warn('fx: scene grab unavailable', err); }
     return e;
@@ -134,7 +152,7 @@ export class SceneGrab {
     const cands = [];
     if (!e.src) {
       const attrs = gl.getContextAttributes();
-      cands.push(attrs.alpha ? gl.RGBA8 : gl.RGB8, gl.RGBA8, gl.RGB8);
+      cands.push(attrs?.alpha ? gl.RGBA8 : gl.RGB8, gl.RGBA8, gl.RGB8);
     } else {
       const type = gl.getFramebufferAttachmentParameter(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE);
       if (type !== gl.NONE) {
@@ -143,7 +161,12 @@ export class SceneGrab {
         const bb = gl.getFramebufferAttachmentParameter(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.FRAMEBUFFER_ATTACHMENT_BLUE_SIZE);
         const ab = gl.getFramebufferAttachmentParameter(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.FRAMEBUFFER_ATTACHMENT_ALPHA_SIZE);
         const enc = gl.getFramebufferAttachmentParameter(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.FRAMEBUFFER_ATTACHMENT_COLOR_ENCODING);
-        if (ct === gl.FLOAT) { if (rb === 11 || (rb === 10 && bb === 10)) cands.push(gl.R11F_G11F_B10F); if (rb === 32) cands.push(gl.RGBA32F); cands.push(gl.RGBA16F, gl.R11F_G11F_B10F); }
+        const caps = this.caps ||= gpuCaps(this.R);
+        if (ct === gl.FLOAT) {
+          if ((rb === 11 || (rb === 10 && bb === 10)) && caps.float32) cands.push(gl.R11F_G11F_B10F);
+          if (rb === 32 && caps.float32 && caps.floatLinear) cands.push(gl.RGBA32F);
+          cands.push(gl.RGBA16F); if (caps.float32) cands.push(gl.R11F_G11F_B10F);
+        }
         else if (enc === gl.SRGB) cands.push(gl.SRGB8_ALPHA8);
         else if (rb === 10) cands.push(gl.RGB10_A2, gl.RGBA8);
         else cands.push(ab ? gl.RGBA8 : gl.RGB8, gl.RGBA8);
@@ -186,29 +209,31 @@ export class SceneGrab {
   }
 
   release() {
-    const gl = this.renderer?.getContext?.();
-    for (const e of this.cache.values()) for (const d of [e.color, e.depth]) if (d && gl) { gl.deleteFramebuffer(d.fb); gl.deleteTexture(d.t); }
-    this.cache.clear(); this.cur = null;
-    this.uniforms.uSceneColor.value = this.blank; this.uniforms.uSceneDepth.value = this.blankDepth;
+    for (const [k, e] of [...this.cache]) this.free(k, e);
+    this.forget(); this.colorOk = this.depthOk = false;
+  }
+  dispose() {
+    this.release(); this.blank.dispose(); this.blankDepth.dispose();
+    this.canvas?.removeEventListener?.('webglcontextlost', this.onLost, false); this.canvas?.removeEventListener?.('webglcontextrestored', this.onBack, false);
   }
 }
 
 // GLSL shared by every shader that reads the grabbed buffers.
 export const GRAB_GLSL = /* glsl */`
-uniform sampler2D uSceneColor; uniform highp sampler2D uSceneDepth;
+uniform highp sampler2D uSceneColor; uniform highp sampler2D uSceneDepth;
 uniform vec4 uGrab; uniform vec4 uGrabOff; uniform vec4 uClip;
 vec2 fxScreenUv() { return (gl_FragCoord.xy - uGrabOff.xy) * uGrab.xy; }
 float fxLinearDepth(float d) {
   if (uGrabOff.w > 0.5) d = 1.0 - d;
   float n = uClip.x, f = uClip.y;
   if (uClip.z > 0.5) return n + d * (f - n);
-  float z = d * 2.0 - 1.0; return 2.0 * n * f / (f + n - z * (f - n));
+  return n * f / max(f - d * (f - n), 1e-6);
 }
-float fxSceneDepth(vec2 uv) { return fxLinearDepth(texture2D(uSceneDepth, uv).r); }
+float fxSceneDepth(vec2 uv) { return fxLinearDepth(textureLod(uSceneDepth, uv, 0.0).r); }
 // 0 where the fragment meets geometry, 1 when it is 'soft' metres in front of it.
 float fxSoft(float viewZ, float soft) {
   if (uGrab.w < 0.5) return 1.0;
-  return clamp((fxSceneDepth(fxScreenUv()) - viewZ) / soft, 0.0, 1.0);
+  return clamp((fxSceneDepth(fxScreenUv()) - viewZ) / max(soft, 1e-3), 0.0, 1.0);
 }
 `;
 

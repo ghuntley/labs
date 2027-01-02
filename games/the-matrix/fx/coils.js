@@ -87,7 +87,7 @@ void main() {
 
 export class Coils {
   constructor(ctx, fallback, max = 12) {
-    this.ctx = ctx; this.turns = ctx.detail >= 2 ? 10 : 8;
+    this.ctx = ctx; this.turns = ctx.detail >= 2 ? 10 : 8; this.boost = ctx.detail >= 2 ? 1 : 1.25;
     const seg = ctx.detail >= 3 ? 40 : ctx.detail >= 1 ? 28 : 16, strands = ctx.detail >= 2 ? 2 : 1, n = this.turns * seg;
     const pos = [], idx = []; let v = 0;
     for (let s = 0; s < strands; s++) {
@@ -105,7 +105,7 @@ export class Coils {
     const B = this.batch; if (B.n >= B.max || k < 0.01) return; const o = B.n++ * 4, A = B.a;
     A.iHead[o] = p[0]; A.iHead[o + 1] = p[1]; A.iHead[o + 2] = p[2]; A.iHead[o + 3] = R;
     A.iDir[o] = -d[0]; A.iDir[o + 1] = -d[1]; A.iDir[o + 2] = -d[2]; A.iDir[o + 3] = L;
-    A.iPar[o] = k; A.iPar[o + 1] = t; A.iPar[o + 2] = seed; A.iPar[o + 3] = this.turns * Math.min(1.2, 0.5 + L / 5);
+    A.iPar[o] = k * this.boost; A.iPar[o + 1] = t; A.iPar[o + 2] = seed; A.iPar[o + 3] = this.turns * Math.min(1.2, 0.5 + L / 5);
   }
   flush() { this.batch.flush(); }
 }

@@ -1,6 +1,8 @@
 // Render fx bench scenarios to PNG, or serve the interactive bench.
 //   node tests/the-matrix/fx/shoot.mjs --serve [port]
-//   node tests/the-matrix/fx/shoot.mjs [scenario,...|all] [--out /tmp/fxshots] [--q high] [--size 960x540] [--at 0.2,0.5] [--eval js]
+//   node tests/the-matrix/fx/shoot.mjs [scenario,...|all] [--out /tmp/fxshots] [--q high] [--size 960x540] [--at 0.2,0.5] [--eval js] [--legacy]
+// WEBKIT=1 renders in Playwright's WebKit. `--legacy` hides float render targets, OffscreenCanvas and
+// createImageBitmap options, as on older phones.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
@@ -23,7 +25,20 @@ export async function launch() {
   const req = createRequire(import.meta.url); let pw;
   for (const p of [process.env.PW, 'playwright-core', 'playwright', '/tmp/pw/node_modules/playwright-core', '/tmp/tools/node_modules/playwright-core'].filter(Boolean)) { try { pw = req(p); break; } catch {} }
   if (!pw) throw new Error('playwright-core missing: npm i --prefix /tmp/pw playwright-core');
+  if (process.env.WEBKIT) return pw.webkit.launch();
   return pw.chromium.launch({ executablePath: process.env.CHROME || '/usr/local/bin/google-chrome', args: !process.env.SWIFTSHADER && existsSync('/usr/lib/x86_64-linux-gnu/libEGL_mesa.so.0') ? ['--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist'] : ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-angle=swiftshader'] });
+}
+
+// Runs in the page before anything else: takes away what older mobile browsers lack.
+export function legacyDevice() {
+  const hide = /color_buffer_float|color_buffer_half_float|float_blend|texture_float_linear|parallel_shader_compile/;
+  for (const C of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) {
+    if (!C) continue; const P = C.prototype, get = P.getExtension, all = P.getSupportedExtensions;
+    P.getExtension = function (n) { return hide.test(n) ? null : get.call(this, n); };
+    P.getSupportedExtensions = function () { return (all.call(this) || []).filter(n => !hide.test(n)); };
+  }
+  delete window.OffscreenCanvas; window.OffscreenCanvas = undefined;
+  const cib = window.createImageBitmap; if (cib) window.createImageBitmap = (b, o) => (o ? Promise.reject(new TypeError('unsupported option')) : cib(b));
 }
 
 if (process.argv[1] === import.meta.filename) {
@@ -34,6 +49,7 @@ if (process.argv[1] === import.meta.filename) {
     const [w, h] = (A.size || '960x540').split('x').map(Number), out = A.out || '/tmp/fxshots'; mkdirSync(out, { recursive: true });
     const srv = await serve(0), browser = await launch(), page = await browser.newPage({ viewport: { width: w, height: h } });
     let errs = 0;
+    if (A.legacy) await page.addInitScript(legacyDevice);
     page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') { errs++; console.log(`[${m.type()}]`, m.text().slice(0, 1500)); } });
     let up = false; page.on('pageerror', e => { errs++; console.log('[pageerror]', e.stack || e); if (!up) process.exit(1); });
     await page.goto(`http://127.0.0.1:${srv.address().port}/?cap=1&q=${A.q || 'high'}${A.args ? '&' + A.args : ''}`);

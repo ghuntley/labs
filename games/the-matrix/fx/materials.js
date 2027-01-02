@@ -1,6 +1,7 @@
 // Materials for solid fx geometry. They ride on MeshStandardMaterial so they pick up the renderer's lighting.
 import * as THREE from '../vendor/three.module.min.js';
 import { makeRng } from './util.js';
+import { halfTexture } from './compat.js';
 
 let envTex = null;
 // Neutral studio-like surroundings for reflective bits when the scene has no environment map.
@@ -15,8 +16,8 @@ export function fallbackEnv() {
     for (const [bx, by, bw, bh, k] of boxes) { const dx = Math.min(Math.abs(x - bx), w - Math.abs(x - bx)); if (dx < bw && Math.abs(h - y - by) < bh) l += k; }
     const i = (y * w + x) * 4; d[i] = l * 0.92; d[i + 1] = l; d[i + 2] = l * 0.97; d[i + 3] = 1;
   }
-  envTex = new THREE.DataTexture(d, w, h, THREE.RGBAFormat, THREE.FloatType);
-  envTex.mapping = THREE.EquirectangularReflectionMapping; envTex.magFilter = envTex.minFilter = THREE.LinearFilter; envTex.needsUpdate = true;
+  envTex = halfTexture(d, w, h);
+  envTex.mapping = THREE.EquirectangularReflectionMapping;
   return envTex;
 }
 
@@ -24,7 +25,8 @@ export function fallbackEnv() {
 export function reflective(ctx, m, k = 1) { m.userData.fxRefl = k; ctx.reflMats.add(m); syncRefl(ctx, m); return m; }
 export function syncRefl(ctx, m) {
   // A renderer that manages lighting supplies reflections itself and would treat our own map as an override.
-  const has = !!ctx.R.scene?.environment || !!ctx.R.fxLight, want = has ? null : fallbackEnv();
+  // Prefiltering an environment map needs float render targets.
+  const has = !!ctx.R.scene?.environment || !!ctx.R.fxLight || (ctx.caps && ctx.R.renderer && !ctx.caps.hdr), want = has ? null : fallbackEnv();
   if (m.envMap !== want) { m.envMap = want; m.needsUpdate = true; }
   if (!has) { const s = ctx.light.sky; m.envMapIntensity = m.userData.fxRefl * Math.min(1.5, 0.25 + (s[0] + s[1] + s[2]) * 0.9); }
   else m.envMapIntensity = m.userData.fxRefl;

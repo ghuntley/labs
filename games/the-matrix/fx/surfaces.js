@@ -1,6 +1,7 @@
 // Deformable hero surfaces: liquid chrome, rippling glass facade, elastic street and liquid pools.
 // All share one wave model, evaluated identically on the GPU (for drawing) and the CPU (for queries).
 import * as THREE from '../vendor/three.module.min.js';
+import { HASH_GLSL } from './compat.js';
 import { patch, reflective , adoptMaterial } from './materials.js';
 import { vec, color, clamp, smooth, add, sub, unit } from './util.js';
 import { PREMUL, fxFlags, shared } from './batch.js';
@@ -140,7 +141,8 @@ export function chrome(ctx, o = {}) {
     key: 'chrome', w: 1, h: 1.6, flat: !!o.flat, seg: 128, material: mat, edge: o.geometry ? 0 : 0.08 * sc, sharp: 0.6, lip: 0.15, dentR: 0.12 * sc,
     wave: { amp: 0.008 * sc, speed: 0.6 * sc, len: 0.22 * sc, decay: 1.3, width: 0.3 * sc }, idle: [o.idle ?? 0.0015 * sc, 9 / sc, 1.5], uniforms: U,
     fragHead: `uniform vec4 uHeal; uniform float uFlow; uniform float uSc;
-      vec2 ch2(vec2 p) { p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3))); return fract(sin(p) * 43758.5453); }
+      ${HASH_GLSL}
+      vec2 ch2(vec2 p) { return fxHash22(p); }
       // distance to the nearest cell border and a per-cell random pair
       vec3 chCells(vec2 x) { vec2 n = floor(x), f = fract(x), mg = vec2(0.0), mr = vec2(0.0); float md = 8.0;
         for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = vec2(float(i), float(j)); vec2 r = g + ch2(n + g) - f; float d = dot(r, r); if (d < md) { md = d; mr = r; mg = g; } }
@@ -210,7 +212,8 @@ export function facade(ctx, o = {}) {
     normBody: `{ float e = uPane.x * 0.5; vec2 c = mix(position.xy, aCen, uPane.w); objectNormal = normalize(vec3(fxH(c - vec2(e, 0.0)) - fxH(c + vec2(e, 0.0)), fxH(c - vec2(0.0, e)) - fxH(c + vec2(0.0, e)), 2.0 * e)); }`,
     vertBody: `{ vSP = position.xy; vCen = aCen; vSH = fxPane(position.xy, aCen); transformed.z += vSH; }`,
     fragHead: `uniform vec4 uPane; uniform vec3 uGlass; uniform vec3 uBand; uniform vec4 uHole; uniform vec4 uLit; uniform float uExpo; uniform float uLit2; varying vec2 vCen;
-      float fh(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }`,
+      ${HASH_GLSL}
+      float fh(vec2 p) { return fxHash2(p); }`,
     frag: {
       map_fragment: `vec2 pc = floor((vCen + uHalf) / uPane.xy); vec2 pf = (vSP - vCen) / uPane.xy + 0.5; float rnd = fh(pc);
         float holeD = 1e3; if (uHole.z > 0.0) { holeD = distance(vCen, uHole.xy) + (rnd - 0.5) * uPane.y * 1.5; if (holeD < uHole.z) discard; }
@@ -220,7 +223,7 @@ export function facade(ctx, o = {}) {
         float frame = mull * (1.0 - isBand) * 0.6;
         vec3 glassC = uGlass * (0.85 + 0.3 * rnd);
         float dmg = uHole.z > 0.0 ? 1.0 - smoothstep(uHole.z, uHole.z * 1.8 + uPane.y, holeD) : 0.0;
-        float crk = dmg > 0.0 ? smoothstep(0.08, 0.0, texture2D(uFxN, vSP * 0.35 + rnd).a) * dmg : 0.0;
+        float crk = dmg > 0.0 ? (1.0 - smoothstep(0.0, 0.08, texture2D(uFxN, vSP * 0.35 + rnd).b)) * dmg : 0.0;
         diffuseColor.rgb = mix(mix(glassC, uBand, isBand), uBand * 0.6, frame); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9), crk);`,
       roughnessmap_fragment: 'float roughnessFactor = mix(mix(0.05 + 0.03 * rnd, 0.4, isBand), 0.35, max(frame, crk));',
       metalnessmap_fragment: 'float metalnessFactor = mix(1.0, 0.0, max(isBand, frame));',
@@ -228,7 +231,7 @@ export function facade(ctx, o = {}) {
       emissivemap_fragment: `$ { 
           // reflected sky and skyline, so the bending reads whatever the scene's environment map holds
           vec3 Vw = inverseTransformDirection(normalize(vViewPosition), viewMatrix), Nw = inverseTransformDirection(normal, viewMatrix);
-          vec3 Rf = reflect(-Vw, Nw); float az = atan(Rf.z, Rf.x);
+          vec3 Rf = reflect(-Vw, Nw); float az = atan(Rf.z, Rf.x + 1e-5);
           float col_ = floor(az * 9.0), top = fh(vec2(col_, 3.0)) * 0.35 - 0.05 + 0.1 * fh(vec2(floor(az * 23.0), 8.0));
           float skyM = smoothstep(top - 0.01, top + 0.01, Rf.y);
           vec3 skyC = mix(vec3(0.75, 0.95, 0.95), vec3(0.25, 0.55, 0.65), smoothstep(0.0, 0.7, Rf.y)) * (0.8 + 0.4 * texture2D(uFxN, Rf.xz / (Rf.y + 0.3) * 0.3).r);
@@ -237,7 +240,7 @@ export function facade(ctx, o = {}) {
           float fres = 0.35 + 0.65 * pow(1.0 - saturate(dot(Vw, Nw)), 4.0);
           totalEmissiveRadiance += mix(cityC, skyC, skyM) * mix(vec3(1.0), uGlass * 4.0, 0.6) * fres * uLit2 * (1.0 - isBand) * (1.0 - frame);
         }
-        { float room = step(1.0 - uLit.x, fh(vec2(floor(pc.x / 3.0), pc.y) + 7.0)); float inner = smoothstep(uPane.z, 1.0, pf.y) ;
+        { float room = step(1.0 - uLit.x, fh(vec2(floor((pc.x + 0.5) / 3.0), pc.y) + 7.0)); float inner = smoothstep(uPane.z, 1.0, pf.y) ;
           float ceil_ = smoothstep(0.8, 0.95, inner) * step(0.2, fract(vSP.x / 2.4));
           totalEmissiveRadiance += (vec3(0.8, 0.9, 0.8) * room * (0.04 + 0.5 * ceil_) * (1.0 - isBand) * (1.0 - frame)) * uExpo;
           totalEmissiveRadiance += uBand * isBand * uLit.y * uExpo;
@@ -296,7 +299,7 @@ export function rubber(ctx, o = {}) {
         if (uRoad.x > 0.0) { float lx = abs(fract(q.x / uRoad.y) - 0.5) * uRoad.y; float dash = step(0.55, fract(q.y / 7.0));
           float line = (1.0 - smoothstep(0.06, 0.08 + fwidth(q.x), lx)) * dash * step(abs(q.x), uHalf.x * 0.6);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.55) , line * wear); }
-        float tar = 1.0 - smoothstep(0.0, 0.03, texture2D(uFxN, q * 0.07).a); diffuseColor.rgb *= 1.0 - tar * 0.4 * step(0.5, n);
+        float tar = 1.0 - smoothstep(0.0, 0.03, texture2D(uFxN, q * 0.07).b); diffuseColor.rgb *= 1.0 - tar * 0.4 * step(0.5, n);
         float st = clamp(-vSH / max(uDent.z, 0.5), 0.0, 1.2) * uRoad.z; vec2 dd = vSP - uDent.xy; float ang = atan(dd.y, dd.x + 1e-5);
         float streak = texture2D(uFxN, vec2(ang * 0.9549, length(dd) * 0.04)).g; diffuseColor.rgb *= clamp(1.0 - st * (0.5 + 0.9 * (streak - 0.3)), 0.15, 1.2); }`,
       normal_fragment_maps: own && !o.map ? '$ { float b = texture2D(uFxN, vSP * 3.1).g - 0.5, c = texture2D(uFxN, vSP * 3.1 + 0.37).r - 0.5; normal = normalize(normal + vec3(b, c, 0.0) * 0.25); }' : '$',
@@ -351,7 +354,7 @@ export function liquid(ctx, o = {}) {
       emissivemap_fragment: '$ { float m = texture2D(uFxN, vSP * 0.35 + uWT * 0.02).r, m2 = texture2D(uFxN, vSP * 0.9 - uWT * 0.03 + m * 0.4).g; totalEmissiveRadiance *= 0.3 + 1.6 * m * m2 * 1.5; }',
       map_fragment: '$ diffuseColor.rgb *= 0.7 + 0.6 * texture2D(uFxN, vSP * 0.35 + uWT * 0.02).r;',
       opaque_fragment: `{ float fr = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 5.0); diffuseColor.a = mix(diffuseColor.a, 1.0, fr);
-          float fn = texture2D(uFxN, vSP * 0.8 + uLq.xy * uWT).r * 0.6 + texture2D(uFxN, vSP * 3.1 - uLq.xy * uWT).b * 0.4; float foam = clamp(uLq.w + smoothstep(0.02, 0.08, abs(vSH)) * 0.2, 0.0, 1.0) * smoothstep(0.45, 0.75, fn); outgoingLight = mix(outgoingLight, (reflectedLight.indirectDiffuse + reflectedLight.directDiffuse) / max(diffuseColor.rgb, vec3(0.03)) * 0.5, foam * 0.6); diffuseColor.a = max(diffuseColor.a, foam); } $`,
+          float fn = texture2D(uFxN, vSP * 0.8 + uLq.xy * uWT).r * 0.6 + texture2D(uFxN, vSP * 3.1 - uLq.xy * uWT).g * 0.4; float foam = clamp(uLq.w + smoothstep(0.02, 0.08, abs(vSH)) * 0.2, 0.0, 1.0) * smoothstep(0.45, 0.75, fn); outgoingLight = mix(outgoingLight, (reflectedLight.indirectDiffuse + reflectedLight.directDiffuse) / max(diffuseColor.rgb, vec3(0.03)) * 0.5, foam * 0.6); diffuseColor.a = max(diffuseColor.a, foam); } $`,
     },
     set(p) { if (p.level != null) S.mesh.position.y = p.level; if (p.flow) U.uLq.value.set(p.flow[0], -(p.flow[2] ?? p.flow[1]), U.uLq.value.z, U.uLq.value.w); },
   });
@@ -377,7 +380,7 @@ export function waterSheet(ctx) {
         float c = texture2D(uNoise, vec2(q.x * 9.0 + 0.6, q.y * 0.9 - t * 2.0)).r;
         float s = smoothstep(0.4, 0.85, a * 0.5 + b * 0.5 + c * 0.3 + vUv.y * 0.15);
         float ex = min(vUv.x, 1.0 - vUv.x) + (a - 0.5) * 0.25; float edge = smoothstep(0.0, 0.2 + vUv.y * 0.15, ex) * smoothstep(0.0, 0.03, min(vUv.x, 1.0 - vUv.x));
-        float al = clamp((0.12 + s * 0.65) * edge * uK.y * smoothstep(0.0, 0.08, vUv.y) * smoothstep(1.0, 0.85, vUv.y), 0.0, 1.0);
+        float al = clamp((0.12 + s * 0.65) * edge * uK.y * smoothstep(0.0, 0.08, vUv.y) * (1.0 - smoothstep(0.85, 1.0, vUv.y)), 0.0, 1.0);
         gl_FragColor = vec4(fxOut(uC * (0.5 + s * 1.1)) * al, al * 0.7); }` });
   const mesh = fxFlags(new THREE.Mesh(g, m)); mesh.frustumCulled = false; mesh.renderOrder = 8; ctx.group.add(mesh);
   let key = '';

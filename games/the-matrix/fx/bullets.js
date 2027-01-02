@@ -1,5 +1,6 @@
 // Bullet-time projectiles: a modelled round plus the stacked refractive ripples trailing behind it.
 import * as THREE from '../vendor/three.module.min.js';
+import { HASH_GLSL } from './compat.js';
 import { TUNE } from './tuning.js';
 import { QuadBatch, PREMUL, useGrab, shared } from './batch.js';
 import { GRAB_GLSL, OUT_GLSL, COMBINE_GLSL, AIR_GLSL } from './grab.js';
@@ -31,7 +32,8 @@ ${GRAB_GLSL}
 ${OUT_GLSL}
 ${COMBINE_GLSL}
 ${AIR_GLSL}
-float wh(float n) { return fract(sin(mod(n, 251.0) * 12.9898 + vPar.w) * 43758.5453); }
+${HASH_GLSL}
+float wh(float n) { return fxHash2(vec2(mod(n, 251.0), vPar.w)); }
 float lifeAt(float z, float L, float R) { float u = clamp(z / L, 0.0, 1.0); return (1.0 - smoothstep(0.35, 1.0, u)) * (1.0 - 0.5 * u) * smoothstep(0.0, R * 1.2, z); }
 float radAt(float z, float L, float R, float j) { float u = clamp(z / L, 0.0, 1.0); return R * (0.45 + 0.55 * smoothstep(0.0, R * 2.0, z)) * (1.0 + 0.3 * u) * (0.85 + 0.3 * j); }
 void main() {
@@ -42,8 +44,9 @@ void main() {
   vec3 orr = oc - ax * oz, drr = rd - ax * dz;
   float Rm = R * 1.5;
   float A = dot(drr, drr), B = dot(orr, drr), C = dot(orr, orr) - Rm * Rm;
-  float t0 = 0.0, t1 = 1e5;
-  if (A > 1e-6) { float disc = B * B - A * C; if (disc < 0.0) discard; disc = sqrt(disc); t0 = max(t0, (-B - disc) / A); t1 = (-B + disc) / A; }
+  float t0 = 0.0, t1 = 1e4;
+  // closest approach form keeps precision far from the camera
+  if (A > 1e-6) { vec3 cp = orr - drr * (B / A); float disc = (Rm * Rm - dot(cp, cp)) * A; if (disc < 0.0) discard; disc = sqrt(disc); t0 = max(t0, (-B - disc) / A); t1 = (-B + disc) / A; }
   else if (C > 0.0) discard;
   if (abs(dz) > 1e-5) { float ta = (0.0 - oz) / dz, tb = (L - oz) / dz; t0 = max(t0, min(ta, tb)); t1 = min(t1, max(ta, tb)); } else if (oz < 0.0 || oz > L) discard;
   if (uGrab.w > 0.5) {
@@ -116,7 +119,7 @@ void main() {
       float ang = j2 * 6.283; float lobe = 0.45 + 0.55 * smoothstep(-0.6, 0.9, dot(dir2, vec2(cos(ang), sin(ang))));
       float wd = max(0.1, uPx * t / Rk * 1.5);
       float d = (x - 0.8) / wd;
-      float ring = exp(-d * d) * lobe, fill = smoothstep(1.0, 0.75, x) * (0.1 + 0.3 * x * x);
+      float ring = exp(-d * d) * lobe, fill = (1.0 - smoothstep(0.75, 1.0, x)) * (0.1 + 0.3 * x * x);
       float w = lifeAt(z, L, R) * ringW * (0.6 + 0.4 * j) * (1.0 - float(i) / 8.0 * 0.75);
       body += (ring * 0.7 + fill * 0.5) * w;
       shade += clamp(-d, -1.5, 1.5) * ring * w;
@@ -166,7 +169,7 @@ export class Bullets {
       sh.vertexShader = 'varying float vBz;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvBz = position.z;');
       sh.fragmentShader = 'uniform vec3 uRim; varying float vBz;\n' + sh.fragmentShader
         .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 0.75 + 0.25 * sin(vBz * 90.0) * 0.3 + 0.2;')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float fr = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 2.5); totalEmissiveRadiance += uRim * (0.15 + fr * 1.5); }');
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float fr = pow(max(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 0.0), 2.5); totalEmissiveRadiance += uRim * (0.15 + fr * 1.5); }');
     });
     this.mesh = new THREE.InstancedMesh(geo, mat, max * 2); this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 6), 3);

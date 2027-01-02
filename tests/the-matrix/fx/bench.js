@@ -114,7 +114,7 @@ function buildStage(name) {
   fx.setWorld(new World(def), def);
   cam([0, 1.7, 5], [0, 1.2, 0], 50);
 }
-function cam(p, l, fov = 50) { R.camera.position.fromArray(p); R.camera.lookAt(...l); R.camera.fov = fov; R.camera.updateProjectionMatrix(); R.camera.updateMatrixWorld(); }
+function cam(p, l, fov = 50) { R.camera.position.fromArray(p); R.camera.lookAt(...l); const a = R.camera.aspect; R.camera.fov = a < 1.2 ? Math.min(100, fov * (1 + (1.2 - a) * 0.75)) : fov; R.camera.updateProjectionMatrix(); R.camera.updateMatrixWorld(); }
 function fig(id = 'smith', p = [0, 0, 0], yaw = 0) {
   if (!cast) return null; const f = cast.create(id, { seed: 1 }); f.root.position.fromArray(p); f.root.rotation.y = yaw; R.scene.add(f.root);
   if (f.bones.upperArmL) { f.bones.upperArmL.rotation.z = -1.25; f.bones.upperArmR.rotation.z = 1.25; }
@@ -183,6 +183,8 @@ const S = {
   emp: () => { setStage('dark'); cam([0, 20, 110], [0, 20, 0], 60); fx.spawn('emp', { pos: [0, 20, 0], screen: false }); return [0.9, 1.8]; },
   jack_in: () => { const f = fig('neo'); cam([1.5, 1.5, 3.5], [0, 1.2, 0]); fx.spawn('jack_in', { figure: f, actor: actorFor(f), onActor: true, pos: [0, 0, 0] }); return 0.5; },
   tunnel: () => { fx.spawn('jack_in', {}); return 0.3; },
+  tunnel_out: () => { fx.spawn('jack_in', {}); return 0.9; },
+  overlay: () => { fig('neo'); cam([0.5, 1.5, 3.5], [0, 1.2, 0]); Object.assign(fx.ctx.screen.hold, { speed: 1, vignette: 0.8, warp: 0.6 }); return 0.2; },
   morph: () => { const f = fig('smith'); cam([0.5, 1.5, 2.6], [0, 1.1, 0]); fx.spawn('agent_morph', { figure: f, actor: actorFor(f), onActor: true, pos: [0, 0, 0] }); return 0.6; },
   glitch: () => { fig('neo'); cam([0.5, 1.5, 3], [0, 1.1, 0]); fx.spawn('glitch', { intensity: 1.5 }); return 0.05; },
   code_burst: () => { const f = fig('neo'); cam([1, 1.5, 3.5], [0, 1.2, 0]); fx.spawn('code_burst', { figure: f, actor: actorFor(f), pos: [0, 1.3, 0] }); return 0.25; },

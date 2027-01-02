@@ -1,6 +1,7 @@
 // Screen-space refraction: shockwaves, pressure rings, heat haze, morph shimmer and glitches.
 // Each instance bends the grabbed scene colour. Without a grab it falls back to a faint additive rim.
 import * as THREE from '../vendor/three.module.min.js';
+import { HASH_GLSL } from './compat.js';
 import { QuadBatch, PREMUL, useGrab, shared } from './batch.js';
 import { GRAB_GLSL, OUT_GLSL, COMBINE_GLSL, AIR_GLSL } from './grab.js';
 import { SCENE_EXP_GLSL } from './exposure.js';
@@ -35,8 +36,9 @@ ${GRAB_GLSL}
 ${OUT_GLSL}
 ${COMBINE_GLSL}
 ${AIR_GLSL}
-float h1(float n) { return fract(sin(n * 127.1) * 43758.5453); }
-float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+${HASH_GLSL}
+float h1(float n) { return fxHash(n * 1.37); }
+float h2(vec2 p) { return fxHash2(p); }
 void main() {
   int kind = int(vA.x + 0.5); float str = vA.y, ph = vA.z, par = vA.w, seed = vB.y;
   vec2 q = vQ; float r = length(q); vec2 off = vec2(0.0); float glow = 0.0, mask = 1.0, chroma = 0.0, shade = 0.0, body = 0.0;
@@ -49,16 +51,16 @@ void main() {
     float prof = exp(-x * x) ;
     float wave = -x * exp(-x * x) * 1.6;
     shade = -x * exp(-x * x) * 1.4 * brk; body = prof * brk;
-    if (par > 0.0) { float inner = smoothstep(0.85, 0.6, rr) * smoothstep(0.0, 0.5, rr); float s = sin((rr - ph) * par * 6.283) * inner * r; wave += s * 0.6; shade += s * 0.5; prof = max(prof, inner * 0.3 * (0.5 + 0.5 * sin((rr - ph) * par * 6.283))); }
-    off = dirq * wave; glow = prof * brk; mask = smoothstep(1.0, 0.92, r); chroma = 0.3;
+    if (par > 0.0) { float inner = (1.0 - smoothstep(0.6, 0.85, rr)) * smoothstep(0.0, 0.5, rr); float s = sin((rr - ph) * par * 6.283) * inner * r; wave += s * 0.6; shade += s * 0.5; prof = max(prof, inner * 0.3 * (0.5 + 0.5 * sin((rr - ph) * par * 6.283))); }
+    off = dirq * wave; glow = prof * brk; mask = (1.0 - smoothstep(0.92, 1.0, r)); chroma = 0.3;
   } else if (kind == 1) { // lens bulge
-    float m = smoothstep(1.0, 0.0, r); off = -q * m * m * 1.5; glow = smoothstep(0.6, 0.95, r) * smoothstep(1.0, 0.95, r) * 0.5; mask = step(r, 1.0);
+    float m = (1.0 - smoothstep(0.0, 1.0, r)); off = -q * m * m * 1.5; glow = smoothstep(0.6, 0.95, r) * (1.0 - smoothstep(0.95, 1.0, r)) * 0.5; mask = step(r, 1.0);
   } else if (kind == 2) { // heat haze
     vec2 uv = q * vec2(0.35, 0.25) + vec2(seed, -uTime * 0.35 - ph);
     vec2 n = texture2D(uNoise, uv).rg - 0.5; vec2 n2 = texture2D(uNoise, uv * 2.3 + 0.37).rg - 0.5;
-    float m = smoothstep(1.0, 0.2, r); off = (n + n2 * 0.5) * m * 2.5; mask = m;
+    float m = (1.0 - smoothstep(0.2, 1.0, r)); off = (n + n2 * 0.5) * m * 2.5; mask = m;
   } else if (kind == 3) { // morph shimmer: fast horizontal tearing over a body-shaped column
-    float body = smoothstep(1.0, 0.45, abs(q.x) * (1.0 + 0.6 * smoothstep(0.3, 1.0, q.y))) * smoothstep(1.0, 0.8, abs(q.y));
+    float body = (1.0 - smoothstep(0.45, 1.0, abs(q.x) * (1.0 + 0.6 * smoothstep(0.3, 1.0, q.y)))) * (1.0 - smoothstep(0.8, 1.0, abs(q.y)));
     float t = floor(uTime * 30.0);
     float band = floor(q.y * 38.0 + h1(t + seed) * 3.0);
     float j = h2(vec2(band, t + seed)) - 0.5;
@@ -70,10 +72,10 @@ void main() {
     float t = floor(uTime * 18.0 + seed);
     vec2 cell = floor(vec2(q.x * 3.0 + h1(floor(q.y * 12.0) + t) * 4.0, q.y * 12.0));
     float on = step(1.0 - par, h2(cell + t));
-    float m = smoothstep(1.0, 0.7, max(abs(q.x), abs(q.y)));
+    float m = (1.0 - smoothstep(0.7, 1.0, max(abs(q.x), abs(q.y))));
     off = vec2((h2(cell * 1.7 + t) - 0.5) * 3.0, 0.0) * on * m; glow = on * m * step(0.6, h2(cell + t * 1.3)); mask = m * on; chroma = 1.5;
   } else if (kind == 5) { // thin concentric arcs, as around stopped bullets
-    float acc = 0.0, wv = 0.0; float ang = atan(q.y, q.x);
+    float acc = 0.0, wv = 0.0; float ang = atan(q.y, q.x + 1e-5);
     float px = max(fwidth(r), 0.002);
     for (int i = 0; i < 4; i++) {
       float fi = float(i); float rr = fract(ph + fi * 0.25 + h1(fi + seed) * 0.15) ; float R = 0.1 + rr * 0.87;
@@ -82,19 +84,19 @@ void main() {
       float k = (1.0 - rr) * smoothstep(0.0, 0.1, rr) * seg;
       acc += (exp(-x * x) + 0.12 * exp(-x * x * 0.06)) * k; float y = x * 0.3; wv += -y * exp(-y * y) * k;
     }
-    off = (q / max(r, 1e-3)) * wv * 0.8; glow = acc; mask = smoothstep(1.0, 0.9, r); chroma = 0.5;
+    off = (q / max(r, 1e-3)) * wv * 0.8; glow = acc; mask = (1.0 - smoothstep(0.9, 1.0, r)); chroma = 0.5;
   } else if (kind == 6) { // pressure wake along an axis (q.x = 1 at the head)
     float u = q.x * 0.5 + 0.5; float taper = mix(1.0, 0.25, u * u);
-    float y = q.y / taper; float m = smoothstep(1.0, 0.0, abs(y)) * smoothstep(0.0, 0.5, u) * smoothstep(1.0, 0.93, u);
+    float y = q.y / taper; float m = (1.0 - smoothstep(0.0, 1.0, abs(y))) * smoothstep(0.0, 0.5, u) * (1.0 - smoothstep(0.93, 1.0, u));
     float rip = sin((u * vB.x / max(vS, 1e-3)) * 3.0 - abs(y) * 3.0 - ph * 10.0);
     off = vec2(rip * 0.4, y * (0.8 + 0.5 * rip)) * m; glow = m * (0.5 + 0.5 * rip) * 0.5; mask = m;
   } else if (kind == 7) { // refracting shell of a sphere (shock front / EMP)
-    float m = smoothstep(1.0, 0.9, r); float f = smoothstep(0.55, 0.93, r) * m;
+    float m = (1.0 - smoothstep(0.9, 1.0, r)); float f = smoothstep(0.55, 0.93, r) * m;
     vec2 n = texture2D(uNoise, q * 0.6 + vec2(seed, ph * 0.2)).rg - 0.5;
     off = (-(q / max(r, 1e-3)) * f * 0.9 + n * f * par) * m; glow = f * f * 0.6; mask = m; chroma = 0.25;
     float sx = (r - 0.86 + n.x * 0.06) / 0.07; shade = -sx * exp(-sx * sx) * 1.2; body = exp(-sx * sx) * 0.7;
   } else { // swirl
-    float m = smoothstep(1.0, 0.0, r); float a = m * 2.0; off = vec2(-q.y, q.x) * a + q * sin(r * 20.0 - ph * 6.0) * 0.2 * m; glow = m * 0.3 * (0.5 + 0.5 * sin(r * 20.0 - ph * 6.0)); mask = m;
+    float m = (1.0 - smoothstep(0.0, 1.0, r)); float a = m * 2.0; off = vec2(-q.y, q.x) * a + q * sin(r * 20.0 - ph * 6.0) * 0.2 * m; glow = m * 0.3 * (0.5 + 0.5 * sin(r * 20.0 - ph * 6.0)); mask = m;
   }
   if (mask <= 0.001) discard;
   float soft = vB.w > 0.5 ? 1.0 : fxSoft(vZ, clamp(vS * 0.25, 0.03, 1.0));

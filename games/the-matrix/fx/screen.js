@@ -14,27 +14,39 @@ ${COMBINE_GLSL}
 ${CODE_GLSL}
 void main() {
   // uFx: glitch, tunnel, tunnelDir, warp     uFx2: whiteout, vignette, speedLines, desat-green
-  vec2 uv = vUv, c = (uv - 0.5) * vec2(uAspect, 1.0); float r = length(c);
+  // Effects are laid out for a 16:9 frame. fit rescales them so the same share of any frame is
+  // covered: 1 in 16:9, larger in portrait. c stays round; e follows the frame's shape.
+  vec2 uv = vUv; float fit = sqrt((16.0 / 9.0) / max(uAspect, 0.2));
+  vec2 c = (uv - 0.5) * vec2(uAspect, 1.0) * fit; float r = length(c);
+  float e = length((uv - 0.5) * vec2(16.0 / 9.0, 1.0));
+  float tall = clamp(1.0 - uAspect, 0.0, 1.0);
+  float rim = mix(r, e, 0.35 + 0.5 * tall);
+  // horizontal offsets were tuned as a share of a wide frame
+  float kx = mix(1.0, fit, 0.6);
   vec3 add = vec3(0.0); float cover = 0.0; vec3 col = vec3(0.0);
   bool grab = uGrab.z > 0.5;
   vec2 off = vec2(0.0); float split = 0.0, use = 0.0;
   if (uFx.x > 0.001) {
-    float t = floor(uT * 20.0); float row = floor(uv.y * 24.0); float row2 = floor(uv.y * 90.0);
+    float t = mod(floor(uT * 20.0), 512.0); float row = floor(uv.y * 24.0 * fit); float row2 = floor(uv.y * 90.0 * fit);
     float g = step(1.0 - uFx.x * 0.5, crH(row + t * 7.0));
-    off.x += (crH(row * 3.1 + t) - 0.5) * 0.12 * g * uFx.x + (crH(row2 + t) - 0.5) * 0.01 * uFx.x;
-    split += 0.008 * uFx.x; use = max(use, 1.0);
-    vec2 cell = floor(vec2(uv.x * uAspect * 40.0, (1.0 - uv.y) * 30.0)); vec2 f = fract(vec2(uv.x * uAspect * 40.0, (1.0 - uv.y) * 30.0));
+    off.x += ((crH(row * 3.1 + t) - 0.5) * 0.12 * g * uFx.x + (crH(row2 + t) - 0.5) * 0.01 * uFx.x) * kx;
+    split += 0.008 * uFx.x * kx; use = max(use, 1.0);
+    vec2 gc = vec2(uv.x * uAspect * 40.0, (1.0 - uv.y) * 30.0) * fit;
+    vec2 cell = floor(gc); vec2 f = fract(gc);
     float blk = step(1.0 - uFx.x * 0.05, crH2(floor(cell / vec2(6.0, 2.0)) + t));
     add += uTint * crGlyphL(floor(crH2(cell + t) * 64.0), f, 1.0).r * blk * 0.9;
   }
-  if (uFx.w > 0.001) { off += (uv - 0.5) * -uFx.w * 0.25 * r * r * 2.0; off += vec2(sin(uv.y * 30.0 + uT * 20.0), 0.0) * 0.004 * uFx.w; split += 0.01 * uFx.w; use = 1.0; }
+  if (uFx.w > 0.001) { off += (uv - 0.5) * -uFx.w * 0.25 * min(rim * rim, 1.2) * 2.0; off += vec2(sin(uv.y * 30.0 * fit + uT * 20.0), 0.0) * 0.004 * uFx.w * kx; split += 0.01 * uFx.w * kx; use = 1.0; }
   if (grab && use > 0.0) {
     vec2 s = clamp(uv + off, 0.001, 0.999);
-    col = vec3(texture2D(uSceneColor, s + vec2(split, 0.0)).r, texture2D(uSceneColor, s).g, texture2D(uSceneColor, s - vec2(split, 0.0)).b);
+    col = vec3(textureLod(uSceneColor, s + vec2(split, 0.0), 0.0).r, textureLod(uSceneColor, s, 0.0).g, textureLod(uSceneColor, s - vec2(split, 0.0), 0.0).b);
     cover = 1.0;
+  } else if (uFx.x > 0.001) { // without a copy of the frame, tearing shows as faint bands
+    float t = mod(floor(uT * 20.0), 512.0); float row = floor(uv.y * 24.0 * fit);
+    add += uTint * step(1.0 - uFx.x * 0.3, crH(row + t * 7.0)) * 0.12 * uFx.x;
   }
   if (uFx.y > 0.001) { // rushing down a tunnel lined with code
-    float k = uFx.y; float ang = atan(c.y, c.x) / 6.2831853 + 0.5; float depth = 0.35 / max(r, 0.02);
+    float k = uFx.y; float ang = atan(c.y, c.x + 1e-5) / 6.2831853 + 0.5; float depth = 0.35 / max(r, 0.02);
     vec2 tc = vec2(ang * 72.0, depth * 9.0 + uT * 26.0 * uFx.z);
     vec2 cell = floor(tc), f = fract(tc);
     float lod = clamp(log2(max(depth * depth * 0.6, 1.0)), 0.0, 5.0);
@@ -43,16 +55,16 @@ void main() {
     vec3 tun = crShade(cc, uTint, vec3(0.8, 1.0, 0.9)) * 1.4 + uTint * lines * 0.8;
     tun *= smoothstep(0.02, 0.35, r);
     tun += mix(uTint, vec3(1.0), 0.5) * exp(-r * 9.0) * 2.5 * k + uTint * exp(-r * 4.0) * 0.15;
-    float m = smoothstep(0.0, 1.0, k * 1.6 - (1.0 - smoothstep(0.0, 0.9, r)) * 0.6 * (1.0 - k));
+    float m = smoothstep(0.0, 1.0, k * 1.6 - (1.0 - smoothstep(0.0, 0.9, rim)) * 0.6 * (1.0 - k));
     m = clamp(m * min(1.0, k * 3.0), 0.0, 1.0);
     col *= 1.0 - m; cover = max(cover, m); add = add * (1.0 - m) + tun * m;
   }
   if (uFx2.z > 0.001) { // radial speed lines
-    float ang = atan(c.y, c.x) / 6.2831853 + 0.5; float id = floor(ang * 180.0); float h = crH(id + floor(uT * 12.0) * 13.0);
-    float l = step(0.86, h) * smoothstep(0.35, 0.9, r) * (1.0 - abs(fract(ang * 180.0) - 0.5) * 2.0);
+    float ang = atan(c.y, c.x + 1e-5) / 6.2831853 + 0.5; float id = floor(ang * 180.0); float h = crH(id + mod(floor(uT * 12.0), 256.0) * 13.0);
+    float l = step(0.86, h) * smoothstep(0.35, 0.9, mix(r, e, 0.5 + 0.5 * tall)) * (1.0 - abs(fract(ang * 180.0) - 0.5) * 2.0);
     add += vec3(0.8, 0.9, 1.0) * l * uFx2.z * 0.6;
   }
-  if (uFx2.y > 0.001) { float v = smoothstep(0.3, 1.1, r) * uFx2.y; col *= 1.0 - v; cover = cover + v * (1.0 - cover); }
+  if (uFx2.y > 0.001) { float v = smoothstep(0.3, 1.1, mix(r, e, 0.5 + 0.5 * tall)) * uFx2.y; col *= 1.0 - v; cover = cover + v * (1.0 - cover); }
   add += uFlash.rgb * uFlash.a;
   if (uFx2.x > 0.001) { col = mix(col, vec3(0.0), uFx2.x); add = add * (1.0 - uFx2.x) + vec3(1.0, 1.0, 1.0) * 4.0 * uFx2.x; cover = max(cover, uFx2.x); }
   add *= uExposure;
@@ -96,7 +108,7 @@ export class Screen {
     this.U.uFlash.value.set(fc[0], fc[1], fc[2], flash * 1.8);
     this.U.uFx.value.set(v.glitch * (0.3 + 0.7 * Math.min(fl, mo) ), v.tunnel, dir, v.warp * mo);
     this.U.uFx2.value.set(white, v.vignette, v.speed * mo, 0);
-    this.U.uT.value = this.ctx.realTime;
+    this.U.uT.value = this.ctx.realTime % 600;
     const f = this.U.uFx.value, g = this.U.uFx2.value;
     this.mesh.visible = flash + f.x + f.y + f.w + g.x + g.y + g.z > 0.002;
     this.state = v;

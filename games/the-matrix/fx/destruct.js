@@ -6,6 +6,7 @@ import { ChunkSet } from './chunks.js';
 import { boxHull, cylHull, voronoi, planks, seedsIn, hullMesh, glassPattern, clip, area2 } from './fracture.js';
 import { reflective, adoptMaterial } from './materials.js';
 import { glassMaterial } from './debris.js';
+import { canvas2d } from './compat.js';
 import { SURF, surfaceOf, vec, unit, color, clamp, makeRng, hashStr, add, sub, len } from './util.js';
 
 const _v = new THREE.Vector3(), _m = new THREE.Matrix4(), _inv = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3();
@@ -70,20 +71,30 @@ function baseColor(m, surf) {
   return c;
 }
 
-const avgCache = new WeakMap();
+const avgCache = new WeakMap(); let probe = null;
 // Mean linear colour of a texture, so loose chips match the prop they came from.
-function averageOf(tex) {
+export function averageOf(tex) {
   if (avgCache.has(tex)) return avgCache.get(tex);
   let out = null;
   try {
-    const img = tex.image;
-    if (img && typeof OffscreenCanvas !== 'undefined' && !img.data && (img.width || img.videoWidth)) {
-      const g = new OffscreenCanvas(8, 8).getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, 8, 8);
-      const d = g.getImageData(0, 0, 8, 8).data, s = [0, 0, 0];
-      for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) s[k] += (d[i + k] / 255) ** 2.2 / 64;
-      out = s;
+    const img = tex.image, s = [0, 0, 0];
+    if (img?.data && img.width && img.height && !tex.isCompressedTexture) {
+      const d = img.data, n = img.width * img.height, ch = Math.round(d.length / n), bytes = d instanceof Uint8Array || d instanceof Uint8ClampedArray;
+      if (ch >= 3 && (bytes || d instanceof Float32Array)) {
+        const step = Math.max(1, Math.floor(n / 256)), enc = bytes && tex.colorSpace !== THREE.NoColorSpace && tex.colorSpace !== THREE.LinearSRGBColorSpace; let c = 0;
+        for (let i = 0; i < n; i += step, c++) for (let k = 0; k < 3; k++) { const v = bytes ? d[i * ch + k] / 255 : d[i * ch + k]; s[k] += enc ? v ** 2.2 : v; }
+        out = s.map(v => v / c);
+      }
+    } else if (img && !img.data && !tex.isRenderTargetTexture && (img.width || img.videoWidth)) {
+      probe ||= canvas2d(8, 8, { willReadFrequently: true });
+      if (probe) {
+        probe.clearRect(0, 0, 8, 8); probe.drawImage(img, 0, 0, 8, 8);
+        const d = probe.getImageData(0, 0, 8, 8).data;
+        for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) s[k] += (d[i + k] / 255) ** 2.2 / 64;
+        out = s;
+      }
     }
-  } catch (e) { out = null; }
+  } catch (e) { out = null; probe = null; }
   avgCache.set(tex, out); return out;
 }
 

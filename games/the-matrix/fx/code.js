@@ -5,14 +5,16 @@ import { OUT_GLSL } from './grab.js';
 import { PREMUL, fxFlags } from './batch.js';
 import { color, vec, makeRng, clamp } from './util.js';
 import { DIGIT_START } from './glyphs.js';
+import { gpuCaps } from './compat.js';
 
 // Shared GLSL. `codeRain(uv, ...)` takes uv in cells (x right, y down) and returns linear HDR colour.
 export const CODE_GLSL = /* glsl */`
 uniform sampler2D uGlyph;
 float crH(float n) { n = fract(n * 0.1031); n *= n + 33.33; n *= n + n; return fract(n); }
 float crH2(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
-vec2 crGlyph(float id, vec2 f) { vec2 t = vec2(mod(id, 8.0), floor(id / 8.0)); return texture2D(uGlyph, (t + f) / 8.0).rg; }
-vec2 crGlyphL(float id, vec2 f, float lod) { vec2 t = vec2(mod(id, 8.0), floor(id / 8.0)); return textureLod(uGlyph, (t + f) / 8.0, lod).rg; }
+vec2 crTile(float id) { float row = floor((id + 0.5) / 8.0); return vec2(id - row * 8.0, row); }
+vec2 crGlyph(float id, vec2 f) { vec2 t = crTile(id); return texture2D(uGlyph, (t + f) / 8.0).rg; }
+vec2 crGlyphL(float id, vec2 f, float lod) { vec2 t = crTile(id); return textureLod(uGlyph, (t + f) / 8.0, lod).rg; }
 // params: x speed (cells/s), y trail length (cells), z density 0..1, w period (cells)
 // Returns (intensity, head, glyphMask).
 vec3 crCell(vec2 cell, vec2 f, float time, vec4 P, float seed, float digits, float lod) {
@@ -79,7 +81,7 @@ void main() {
     float fl = float(l), sc = 1.0 + fl * 0.75;
     vec2 c = base * sc + vec2(fl * 13.7, fl * 5.1);
     vec2 cell = floor(c), f = fract(c);
-    float lod = max(0.0, log2(fw * sc * 48.0)) + fl * 0.8 + uLod;
+    float lod = max(0.0, log2(max(fw * sc * 48.0, 1e-3))) + fl * 0.8 + uLod;
     vec4 P = uP; P.x *= 1.0 - fl * 0.2;
     vec3 r = crCell(cell, f, uT + fl * 11.0, P, uMisc.z + fl * 3.0, uMisc.w, lod);
     #ifndef TRIPLANAR
@@ -121,14 +123,21 @@ ${CODE_GLSL}
 ${OUT_GLSL}
 void main() {
   vec2 cell = vec2(floor(vSeed * 997.0), floor(vC.y)), f = vec2(vC.x, fract(vC.y));
-  float lod = max(0.0, log2(length(fwidth(vC)) * 48.0));
+  float lod = max(0.0, log2(max(length(fwidth(vC)) * 48.0, 1e-3)));
   vec4 P = uP; P.w = max(P.w, vRows);
   vec3 r = crCell(cell, f, uT, P, uMisc.z, uMisc.w, lod);
-  float e = smoothstep(0.0, 2.0, vC.y) * smoothstep(vRows, vRows - 2.0, vC.y);
+  float e = smoothstep(0.0, 2.0, vC.y) * (1.0 - smoothstep(vRows - 2.0, vRows, vC.y));
   vec3 c = crShade(r, uTint, uHead) * uMisc.y * uMisc.x * vFade * e * uExposure;
   if (c.g + c.r + c.b < 0.003) discard;
   gl_FragColor = vec4(fxOut(c), 0.0);
 }`;
+
+// Cells across and down a full-screen field. `rows` is the count for a 16:9 frame; other shapes keep
+// roughly the same glyph size relative to the frame's area, so portrait is not a handful of huge columns.
+export function screenCells(rows, aspect) {
+  const a = clamp(aspect || 16 / 9, 0.3, 4), r = rows * Math.sqrt((16 / 9) / a);
+  return [r * a * 1.3, r];
+}
 
 export function codeRain(ctx, o = {}) {
   const mode = o.mode || (o.screen ? 'screen' : o.size && o.size.length === 3 ? 'volume' : o.texture ? 'texture' : 'plane');
@@ -170,7 +179,7 @@ export function codeRain(ctx, o = {}) {
     if (mode === 'texture') defines.RAWOUT = 1;
     if (mode === 'surface' || o.triplanar) defines.TRIPLANAR = 1;
     const cellM = o.cell || 0.06;
-    if (mode === 'screen') { const rows = o.rows || 32; U.uCells.value.set(rows * ctx.uAspect.value * 1.3, rows); }
+    if (mode === 'screen') U.uCells.value.fromArray(screenCells(o.rows || 32, ctx.uAspect.value));
     else if (mode === 'texture') { const rows = o.rows || 32; U.uCells.value.set(o.cols || Math.round(rows * ((o.width || 512) / (o.height || 512)) * 1.3), rows); }
     else U.uCells.value.set(o.cols || Math.max(1, Math.round(w / (cellM * 0.78))), o.rows || Math.max(1, Math.round(h / cellM)));
     const opaque = o.opaque ?? false;
@@ -180,7 +189,10 @@ export function codeRain(ctx, o = {}) {
       object = fxFlags(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material)); object.frustumCulled = false; object.renderOrder = 1000;
       if (o.attach !== false) ctx.group.add(object);
     } else if (mode === 'texture') {
-      target = new THREE.WebGLRenderTarget(o.width || 512, o.height || 512, { type: ctx.detail >= 1 ? THREE.HalfFloatType : THREE.UnsignedByteType, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+      const caps = ctx.caps || gpuCaps(ctx.R), hdr = ctx.detail >= 1 && caps.hdr, lim = Math.min(caps.maxTex, ctx.detail >= 3 ? 4096 : 2048);
+      const tw = o.width || 512, th = o.height || 512, tk = Math.min(1, lim / Math.max(tw, th));
+      target = new THREE.WebGLRenderTarget(Math.max(1, Math.round(tw * tk)), Math.max(1, Math.round(th * tk)), { type: hdr ? THREE.HalfFloatType : THREE.UnsignedByteType, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+      if (!hdr) { target.texture.colorSpace = THREE.SRGBColorSpace; }
       target.texture.wrapS = target.texture.wrapT = THREE.RepeatWrapping; texture = target.texture;
       quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material); quad.frustumCulled = false; scene2 = new THREE.Scene(); scene2.add(quad); cam2 = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
       object = new THREE.Group();
@@ -212,8 +224,8 @@ export function codeRain(ctx, o = {}) {
       apply(); return handle;
     },
     update(dt, rdt) {
-      U.uT.value += (st.realtime ? rdt : dt) * (st.timeScale ?? 1);
-      if (mode === 'screen') { const rows = st.rows || 32; U.uCells.value.set(rows * ctx.uAspect.value * 1.3, rows); }
+      U.uT.value = (U.uT.value + (st.realtime ? rdt : dt) * (st.timeScale ?? 1)) % 3600;
+      if (mode === 'screen') { const [cx, cy] = screenCells(st.rows || 32, ctx.uAspect.value); if (Math.abs(cy - U.uCells.value.y) > 1e-3 || Math.abs(cx - U.uCells.value.x) > 1e-3) { U.uCells.value.set(cx, cy); apply(); } }
       if (target && (acc += rdt) >= 1 / (st.fps || 30)) { acc = 0; renderTex(); }
     },
     dispose() {

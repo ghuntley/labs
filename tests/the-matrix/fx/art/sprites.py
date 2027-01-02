@@ -62,7 +62,8 @@ def sheet(tiles, cols):
 # ------------------------------------------------------------------ noise
 N = 256
 w1, w2 = worley(N, 40, 3)
-noise = np.dstack([fbm(N, 4, 6, 10), fbm(N, 8, 5, 20), 1 - np.clip(w1 / (N / 6), 0, 1), np.clip(w2 / (N / 20), 0, 1)])
+# Opaque RGB: some browsers premultiply alpha while decoding, which would destroy data stored beside it.
+noise = np.dstack([fbm(N, 4, 6, 10), fbm(N, 8, 5, 20), np.clip(w2 / (N / 20), 0, 1)])
 save(noise, 'noise.webp', lossless=True)
 
 # ------------------------------------------------------------------ sprites (8 x 4 tiles, single channel packed in RGB? one grey sheet)

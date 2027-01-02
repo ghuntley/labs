@@ -5,12 +5,13 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { serve } from '../tools/serve.mjs';
-import { launch } from './shoot.mjs';
+import { launch, legacyDevice } from './shoot.mjs';
 
 const A = {}; const av = process.argv.slice(2); for (let i = 0; i < av.length; i++) if (av[i].startsWith('--')) A[av[i].slice(2)] = av[++i];
 const [w, h] = (A.size || '960x540').split('x').map(Number), out = A.out || '/tmp/ingame/shot'; mkdirSync(dirname(out), { recursive: true });
 const srv = await serve(0), browser = await launch(), page = await browser.newPage({ viewport: { width: w, height: h } });
 let errs = 0;
+if (A.legacy) await page.addInitScript(legacyDevice);
 page.on('console', m => { const t = m.text(); if (m.type() === 'error' || /^fx:|Shader|WebGL/.test(t)) { errs++; console.log(`[${m.type()}]`, t.slice(0, 600)); } });
 page.on('pageerror', e => { errs++; console.log('[pageerror]', e.stack || e); });
 await page.goto(`http://127.0.0.1:${srv.address().port}/games/the-matrix/?trailer=1&q=${A.q || 'high'}`);

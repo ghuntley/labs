@@ -1,5 +1,6 @@
 // The film's signature effects.
 import * as THREE from '../vendor/three.module.min.js';
+import { HASH_GLSL } from './compat.js';
 import { TUNE } from './tuning.js';
 import { SPR } from './textures.js';
 import { DK } from './distort.js';
@@ -264,7 +265,7 @@ export function signature(ctx, K, E) {
       const o = { kind: 'ring', pos: e.pos, r0: rad * 0.1, r1: rad * (1 - i * 0.08), life, str: str * (1 - i * 0.12), width: 0.07, delay: i * gap, color: c, glow: e.o.glow ?? (e.color ? 0.12 : 0.05), ease: 1.5 };
       if (d) { o.normal = d; o.vel = mul(d, (e.o.speed ?? 3) * k); }
       K.wave(o);
-      if (!ctx.on('distortion') || ctx.detail < 1) K.ring(e.pos, d, rad * 0.1, rad, life, c, 0.5, { delay: i * gap, a: 0.4 });
+      if (!ctx.refracts()) K.ring(e.pos, d, rad * 0.1, rad, life, c, 0.5, { delay: i * gap, a: 0.4 });
     }
   };
 
@@ -377,10 +378,11 @@ function makeGhosts(ctx, B, n, c) {
       ...PREMUL, side: THREE.DoubleSide,
       uniforms: { uC: { value: new THREE.Vector3(...c) }, uA: { value: 0 }, uT: { value: 0 }, uS: { value: i * 3.7 }, uJ: { value: 0 }, uExposure: ctx.light.uniforms.uExposure },
       vertexShader: `uniform float uT, uS, uJ; varying float vF; varying float vY;
-        float h(float n){return fract(sin(n)*43758.5453);}
+        ${HASH_GLSL}
+        float h(float n){return fxHash(n * 1.37);}
         void main(){ vec3 p = position; float band = floor(p.y*28.0); float t = floor(uT*30.0);
           vec4 mv = modelViewMatrix*vec4(p,1.0); mv.x += (h(band+t+uS)-0.5)*uJ*step(0.5,h(band*1.7+t*0.3+uS));
-          vec3 n = normalize(normalMatrix*normal); vF = 1.0-abs(dot(n, normalize(-mv.xyz))); vY = p.y; gl_Position = projectionMatrix*mv; }`,
+          vec3 n = normalize(normalMatrix*normal + vec3(0.0, 1e-5, 0.0)); vF = 1.0-abs(dot(n, normalize(-mv.xyz))); vY = p.y; gl_Position = projectionMatrix*mv; }`,
       fragmentShader: `uniform vec3 uC; uniform float uA, uT, uExposure; varying float vF; varying float vY;
         ${OUT_GLSL}
         void main(){ float s = 0.6+0.4*sin(vY*160.0+uT*40.0); gl_FragColor = vec4(fxAdd(uC*(0.06+vF*vF*0.8)*s*uA*uExposure), 0.0); }`,
@@ -480,13 +482,13 @@ function makeShell(ctx, c, c2) {
     fragmentShader: `uniform vec3 uC; uniform vec3 uC2; uniform float uI, uT, uExposure; uniform sampler2D uNoise; varying vec3 vN; varying vec3 vV; varying vec3 vO;
       ${OUT_GLSL}
       void main(){ float f = 1.0-abs(dot(normalize(vN), normalize(vV))); vec3 o = normalize(vO);
-        vec2 uv = vec2(atan(o.z,o.x)/6.2832, o.y*0.5);
+        vec2 uv = vec2(atan(o.z,o.x+1e-5)/6.2832, o.y*0.5);
         float n = texture2D(uNoise, uv*vec2(3.0,1.5)+vec2(uT*0.05,uT*0.1)).r; float n2 = texture2D(uNoise, uv*vec2(7.0,3.5)-vec2(uT*0.1,uT*0.07)+n*0.4).g;
-        float w = texture2D(uNoise, uv*vec2(4.0,2.0)-vec2(uT*0.2,0.0)+n*0.5).a;
-        float fil = pow(1.0-w, 10.0) * smoothstep(0.4, 0.7, n2);
+        float w = texture2D(uNoise, uv*vec2(4.0,2.0)-vec2(uT*0.2,0.0)+n*0.5).b;
+        float fil = pow(max(1.0-w, 0.0), 10.0) * smoothstep(0.4, 0.7, n2);
         // a soft, broken front rather than a hard bubble
-        float front = smoothstep(0.1, 0.6, f + (n-0.5)*0.8) * smoothstep(0.95, 0.5, f);
-        vec3 col = mix(uC, uC2, n2)*(front*(n*n2*1.4) + 0.04*n) + uC*fil*0.8*smoothstep(1.0,0.7,f);
+        float front = smoothstep(0.1, 0.6, f + (n-0.5)*0.8) * (1.0 - smoothstep(0.5, 0.95, f));
+        vec3 col = mix(uC, uC2, n2)*(front*(n*n2*1.4) + 0.04*n) + uC*fil*0.8*(1.0 - smoothstep(0.7, 1.0, f));
         gl_FragColor = vec4(fxAdd(col*uI*uExposure), 0.0);
       }`,
   });
@@ -506,7 +508,7 @@ function makeCone(ctx) {
     vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ vUv = uv; vec4 mv = modelViewMatrix*vec4(position,1.0); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }',
     fragmentShader: `uniform float uI, uT; uniform vec3 uC; uniform sampler2D uNoise; varying vec2 vUv; varying vec3 vN; varying vec3 vV;
       void main(){ float n = texture2D(uNoise, vec2(vUv.x*4.0, vUv.y*0.6-uT*2.5)).r; float f = abs(dot(normalize(vN), normalize(vV)));
-        float a = smoothstep(0.0,0.25,vUv.y)*smoothstep(1.0,0.45,vUv.y)*smoothstep(0.25,0.75,n+0.25*(1.0-vUv.y))*(0.35+0.65*(1.0-f));
+        float a = smoothstep(0.0,0.25,vUv.y)*(1.0 - smoothstep(0.45, 1.0, vUv.y))*smoothstep(0.25,0.75,n+0.25*(1.0-vUv.y))*(0.35+0.65*(1.0-f));
         gl_FragColor = vec4(uC, a*uI*0.8);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

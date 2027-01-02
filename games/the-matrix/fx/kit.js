@@ -8,16 +8,19 @@ const _d = [0, 0, 0];
 
 export function kit(ctx) {
   const R = ctx.rng, K = {};
-  K.n = n => (ctx.on('particles') ? R.count(n * ctx.qp) : 0);
+  // Bursts of several particles never vanish entirely on lighter tiers.
+  K.n = n => (ctx.on('particles') ? (n >= 3 ? Math.max(1, R.count(n * ctx.qp)) : R.count(n * ctx.qp)) : 0);
   K.n1 = n => (ctx.on('particles') ? Math.max(n > 0 ? 1 : 0, R.count(n * ctx.qp)) : 0); // at least one
-  K.nd = n => R.count(n * ctx.qd);
+  K.nd = n => (n >= 3 ? Math.max(1, R.count(n * ctx.qd)) : R.count(n * ctx.qd));
 
   // Lit smoke or dust puff.
   K.puff = (x, y, z, o = {}) => {
-    const p = ctx.vol.add(o.seq || 'smoke', x, y, z, o.life ?? 2, o.s0 ?? 0.2, o.s1 ?? 0.8);
+    // With fewer puffs in the air each one is a little larger and denser.
+    const fill = ctx.fill || 1, grow = 1 + (fill - 1) * 0.25, a0 = o.a ?? 0.5;
+    const p = ctx.vol.add(o.seq || 'smoke', x, y, z, o.life ?? 2, (o.s0 ?? 0.2) * grow, (o.s1 ?? 0.8) * grow);
     if (o.v) velv(p, o.v, o.speed ?? 1);
     rgb(p, o.color || [0.6, 0.6, 0.6], o.k ?? 1); if (o.color1) rgb1(p, o.color1);
-    p.a = o.a ?? 0.5; p.drag = o.drag ?? 2; p.grav = o.grav ?? -0.15; p.wind = o.wind ?? 0.5; p.turb = o.turb ?? 0.3;
+    p.a = fill > 1 && a0 < 1 ? 1 - (1 - a0) ** fill : a0; p.drag = o.drag ?? 2; p.grav = o.grav ?? -0.15; p.wind = o.wind ?? 0.5; p.turb = o.turb ?? 0.3;
     p.erode = o.erode ?? 0.35; if (o.fin != null) p.fin = o.fin; if (o.fout != null) p.fout = o.fout; if (o.delay) p.age = -o.delay;
     if (o.floor != null) p.floor = o.floor; if (o.grow != null) p.grow = o.grow; if (o.spin != null) p.spin = o.spin; if (o.emis) p.emis = o.emis;
     if (o.aspect) p.aspect = o.aspect;
@@ -26,9 +29,11 @@ export function kit(ctx) {
   K.fire = (x, y, z, o = {}) => {
     const p = ctx.vol.add(o.seq || 'blast', x, y, z, o.life ?? 1.5, o.s0 ?? 0.5, o.s1 ?? 1.5);
     if (o.v) velv(p, o.v, o.speed ?? 1);
-    rgb(p, o.color || [0.1, 0.09, 0.085]); p.a = o.a ?? 1; p.heat = o.heat ?? 0.95; p.cool = o.cool ?? 0.3; p.drag = o.drag ?? 3; p.grav = o.grav ?? -1;
+    rgb(p, o.color || [0.08, 0.075, 0.07]); p.a = o.a ?? 1; p.heat = o.heat ?? 1; p.cool = o.cool ?? 0.2; p.drag = o.drag ?? 3; p.grav = o.grav ?? -1;
     p.grow = o.grow ?? 4; p.wind = o.wind ?? 0.3; if (o.delay) p.age = -o.delay; if (o.floor != null) p.floor = o.floor; if (o.spin != null) p.spin = o.spin;
     if (o.fout != null) p.fout = o.fout; if (o.fin != null) p.fin = o.fin;
+    if (o.from != null) p.hold = o.from; if (o.to != null) p.end = o.to; if (o.cover != null) p.cover = o.cover; if (o.glow != null) p.glow = o.glow;
+    if (o.rot != null) p.rot = o.rot; if (o.aspect) p.aspect = o.aspect; if (o.bias) p.bias = o.bias; if (o.erode) p.erode = o.erode;
     return p;
   };
   K.glow = (x, y, z, s, c, k = 1, life = 0.1, o = {}) => {
@@ -37,7 +42,8 @@ export function kit(ctx) {
   };
   // Hot spark with a motion streak.
   K.spark = (x, y, z, vx, vy, vz, o = {}) => {
-    const p = ctx.spr.add(SPR.streak, x, y, z, o.life ?? R.range(0.25, 0.7), o.size ?? R.range(0.006, 0.012), (o.size ?? 0.008) * 0.5);
+    const wk = ctx.qp < 1 ? 1 + (1 - ctx.qp) * 0.4 : 1;
+    const p = ctx.spr.add(SPR.streak, x, y, z, o.life ?? R.range(0.25, 0.7), (o.size ?? R.range(0.006, 0.012)) * wk, (o.size ?? 0.008) * 0.5 * wk);
     vel(p, vx, vy, vz); p.mode = 1; p.stretch = o.stretch ?? 0.035; rgb(p, o.color || HOT, o.k ?? 5); rgb1(p, o.color1 || EMBER, (o.k ?? 5) * 0.4);
     p.grav = o.grav ?? 9.8; p.drag = o.drag ?? 1.2; p.bounce = o.bounce ?? 0.4; p.coll = ctx.detail >= 1 ? 1 : 0; p.floor = o.floor ?? ctx.floorAt(x, y, z); p.fout = 0.5; p.flick = 0.4;
     if (o.delay) p.age = -o.delay; return p;

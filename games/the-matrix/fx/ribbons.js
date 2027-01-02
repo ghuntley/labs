@@ -30,7 +30,7 @@ void main() {
   } else if (prof < 2.5) { // dusty light shaft
     float n = texture2D(uNoise, vec2(vP.x * 0.35 + vP.y * 0.05, vP.y * 0.15 - uTime * 0.01)).r;
     float n2 = texture2D(uNoise, vec2(vP.x * 1.3, 0.3 + uTime * 0.004)).g;
-    a = smoothstep(1.0, 0.0, x) * (0.45 + 0.8 * n) * (0.6 + 0.8 * n2);
+    a = (1.0 - smoothstep(0.0, 1.0, x)) * (0.45 + 0.8 * n) * (0.6 + 0.8 * n2);
     a *= fxSoft(vZ, 0.6);
   } else { // laser: hard core, tight glow
     a = exp(-x * x * 30.0) * 1.5 + exp(-x * x * 4.0) * 0.25 * (1.0 - x);

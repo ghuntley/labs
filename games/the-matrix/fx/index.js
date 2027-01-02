@@ -27,6 +27,7 @@ import { signature } from './signature.js';
 import { emitters } from './emitters.js';
 import { rope, cloth } from './soft.js';
 import * as surfaces from './surfaces.js';
+import { gpuCaps } from './compat.js';
 
 export { TUNE, CODE_GLSL };
 
@@ -38,20 +39,30 @@ const ALIAS = { smoke: 'smoke_puff', steam: 'steam_puff', explode: 'explosion', 
 export async function createFx(R) {
   const group = new THREE.Group(); group.name = 'fx'; group.userData.character = false; group.userData.noGI = true; R.scene.add(group);
   const q = R.q || {};
-  const [tex, grade] = await Promise.all([loadTextures(R), loadGrade(R)]);
+  const caps = gpuCaps(R);
+  const [tex, grade] = await Promise.all([loadTextures(R, caps), loadGrade(R)]);
   const ctx = {
-    R, group, tex, rng: makeRng(1999), col: new Collide(), grab: new SceneGrab(R), light: new Lighting(R),
-    qp: q.particles ?? 1, qd: q.debris ?? 1, detail: q.detail ?? 3,
+    R, caps, group, tex, rng: makeRng(1999), col: new Collide(), grab: new SceneGrab(R), light: new Lighting(R),
+    qp: 1, qd: 1, fill: 1, detail: q.detail ?? 3,
     time: 0, realTime: 0, timeScale: 1, frame: 0, wind: [0, 0, 0], wet: 0, rain: 0,
     cam: R.camera, camPos: [0, 1.6, 5], camFwd: [0, 0, -1], g: null,
     uTime: { value: 0 }, uPx: { value: 0.001 }, uAspect: { value: 16 / 9 }, uMotion: { value: 1 }, uGlint: { value: new THREE.Vector3(1, 1, 1) },
     reflMats: new Set(), tasks: [], tracked: new Set(), freezeBudget: 6, building: false, setRoot: null, stashed: new Map(),
   };
+  // Lighter tiers thin particles out less than linearly, and each remaining puff carries more body.
+  const setQuality = Q => {
+    const p = Q.particles ?? 1, d = Q.debris ?? 1, curve = v => (v < 1 && v > 0 ? v ** TUNE.lowTierCountCurve : v);
+    ctx.q = Q; ctx.qp = curve(p); ctx.qd = curve(d); ctx.detail = Q.detail ?? ctx.detail;
+    ctx.fill = ctx.qp < 1 ? 1 + (1 / Math.max(ctx.qp, 0.3) - 1) * TUNE.lowTierPuffFill : 1;
+    ctx.grab.allowDepth = ctx.detail >= 1; ctx.grab.allowColor = ctx.detail >= 1;
+  };
+  setQuality(q);
   ctx.light.skip = group; ctx.light.col = ctx.col; ctx.light.grade = grade;
-  ctx.grab.allowDepth = ctx.detail >= 1; ctx.grab.allowColor = ctx.detail >= 1;
   ctx.exposure = new Exposure(ctx); ctx.light.meter = ctx.exposure;
   const cap = (n, k, min) => Math.max(min, Math.round(n * clamp(k, 0.25, 1.5)));
   ctx.on = k => TUNE.enable[k] !== false;
+  // Whether refraction is available. Without it, pressure effects draw a visible stand-in.
+  ctx.refracts = () => ctx.detail >= 1 && ctx.on('distortion') && !(ctx.grab.failed);
   ctx.reflective = (m, k) => reflective(ctx, m, k);
 
   // ------------------------------------------------------------ context helpers
@@ -256,8 +267,16 @@ export async function createFx(R) {
   function readCam(cam) {
     if (!cam) return; ctx.cam = cam; cam.updateMatrixWorld();
     const m = cam.matrixWorld.elements; ctx.camPos = [m[12], m[13], m[14]]; ctx.camFwd = [-m[8], -m[9], -m[10]];
-    let h = 720; if (R.renderer?.getDrawingBufferSize) { R.renderer.getDrawingBufferSize(_s); h = ctx.grab.h || _s.y || 720; }
-    ctx.uPx.value = 2 / ((cam.projectionMatrix.elements[5] || 1) * h); ctx.uAspect.value = cam.aspect || (_s.x / _s.y) || 16 / 9;
+    let h = 720; _s.set(0, 0);
+    if (R.renderer?.getDrawingBufferSize) {
+      R.renderer.getDrawingBufferSize(_s); const G = ctx.grab;
+      // The grabbed size is only trusted while the canvas keeps the size it had then.
+      if (G.bufH !== _s.y) { G.bufH = _s.y; G.h = 0; }
+      h = G.h || _s.y || 720;
+    }
+    const pm = cam.projectionMatrix.elements;
+    ctx.uPx.value = 2 / ((pm[5] || 1) * h);
+    ctx.uAspect.value = (pm[0] > 0 && pm[5] > 0 ? pm[5] / pm[0] : cam.aspect) || (_s.y ? _s.x / _s.y : 16 / 9);
   }
 
   function update(dt, rdt, cam) {
@@ -266,7 +285,7 @@ export async function createFx(R) {
     const g = game();
     if (g && Number.isFinite(g.scale)) ctx.timeScale = g.scale * (g.userScale ?? 1); else if (rdt > 0) ctx.timeScale = dt / rdt;
     if (g?.lookId && g.lookId !== ctx.light.look) { ctx.light.look = g.lookId; ctx.light.scanT = 0; }
-    if (R.q && R.q !== ctx.q) { ctx.q = R.q; ctx.qp = R.q.particles ?? ctx.qp; ctx.qd = R.q.debris ?? ctx.qd; }
+    if (R.q && R.q !== ctx.q) setQuality(R.q);
     readCam(cam || R.camera);
     ctx.time += dt; ctx.realTime += rdt; ctx.uTime.value = ctx.time % 1000; ctx.frame++; events = 0; ctx.freezeBudget = 6;
     heat = Math.max(0, heat - rdt * 25);
@@ -307,7 +326,7 @@ export async function createFx(R) {
     if (dt > 0) { ctx.vol.update(dt); ctx.spr.update(dt); ctx.dist.update(dt); ctx.phys.update(dt); }
     ctx.debris.update(dt); ctx.destr.update(dt); ctx.decals.update(dt); ctx.blobs.update(dt);
     ctx.bullets.draw();
-    ctx.vol.draw(ctx.cam || FALLBACK_CAM); ctx.spr.draw(); ctx.dist.draw(); ctx.rib.flush(); ctx.debris.draw();
+    ctx.vol.draw(ctx.cam || FALLBACK_CAM); ctx.light.fireGrade?.update(ctx.vol.burning > 0, rdt, !!R.capture); ctx.spr.draw(); ctx.dist.draw(); ctx.rib.flush(); ctx.debris.draw();
     ctx.screen.update(dt, rdt);
   }
 
@@ -339,6 +358,7 @@ export async function createFx(R) {
     } else mine.forEach(drop);
     for (const em of [...live]) em.kill();
     ctx.destr.clear(true); ctx.decals.clear(true); ctx.phys.clear();
+    if (ctx.detail < 3) ctx.grab.release();
     const back = next && ctx.stashed.get(next);
     if (back) { ctx.stashed.delete(next); for (const h of back) if (!h.dead) { ctx.tracked.add(h); park(h, false); } }
     // The renderer tells us when a set is released for good.
@@ -403,10 +423,18 @@ export async function createFx(R) {
       // Reseed so a replayed beat looks the same every time.
       ctx.resets = (ctx.resets || 0) + 1; ctx.rng.seed((hashStr(String(ctx.def?.id || 'world')) ^ 1999) + (game()?.beat ?? 0) * 7919);
     },
+    // Frees memory that only matters while a chapter is on screen. Safe to call between chapters.
+    trim() {
+      clearTransient(); for (const s of ctx.stashed.values()) s.forEach(drop); ctx.stashed.clear();
+      ctx.destr.clear(true); ctx.grab.release(); ctx.glitterSeeds = null; ctx.light.fireGrade?.restore();
+      for (const P of [ctx.vol.pool, ctx.spr.pool]) P.free.length = 0;
+    },
     dispose() {
       clearTransient(); for (const h of [...ctx.tracked]) drop(h); for (const s of ctx.stashed.values()) s.forEach(drop); ctx.stashed.clear();
-      for (const em of [...live]) em.kill(); ctx.destr.clear(true); ctx.grab.release(); ctx.exposure.dispose();
-      group.traverse(o => { if (o.isMesh) { o.geometry?.dispose(); o.material?.dispose?.(); } }); group.removeFromParent();
+      for (const em of [...live]) em.kill(); ctx.destr.clear(true); ctx.grab.dispose(); ctx.exposure.dispose(); ctx.light.dispose();
+      group.traverse(o => { if (o.isMesh) { o.geometry?.dispose(); o.material?.dispose?.(); if (o.isInstancedMesh) o.dispose(); } }); group.removeFromParent();
+      ctx.reflMats.clear(); ctx.glitterSeeds = null; ctx.blobs.geo.dispose();
+      for (const k in tex) if (tex[k]?.isTexture && k !== 'glyphs') { tex[k].dispose(); tex[k].image?.close?.(); }
     },
   };
   readCam(R.camera);

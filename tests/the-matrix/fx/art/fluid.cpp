@@ -96,7 +96,7 @@ struct Sim {
   Grid tx, ty, tz;
   bool floor = false;
   float buoy = 1, weight = 0, vort = 0.3f, cool = 1, diss = 0.1f, burn = 0, heat = 1, soot = 0.5f, expand = 0, damp = 0.1f, turb = 0, turbF = 0.1f, time = 0, sharp = 1;
-  int iters = 40;
+  int iters = 40; bool carry = true;
   Sim(int a, int b, int c) : nx(a), ny(b), nz(c) {
     for (Grid *g : {&u, &v, &w, &den, &tmp, &fuel, &prs, &div, &src, &t1, &t2, &tx, &ty, &tz}) *g = Grid(a, b, c);
     FORALL(tx) { tx.at(i, j, k) = i; ty.at(i, j, k) = j; tz.at(i, j, k) = k; }
@@ -190,7 +190,7 @@ struct Sim {
     confine(dt);
     project();
     adv(den, dt); adv(tmp, dt); if (burn > 0) adv(fuel, dt);
-    adv(tx, dt, false); adv(ty, dt, false); adv(tz, dt, false);
+    if (carry) { adv(tx, dt, false); adv(ty, dt, false); adv(tz, dt, false); }
     Grid nu = u, nv = v, nw = w;
     adv(nu, dt, false); adv(nv, dt, false); adv(nw, dt, false);
     swap(u.d, nu.d); swap(v.d, nv.d); swap(w.d, nw.d);
@@ -321,6 +321,7 @@ static void renderFire(const Sim &S, const Look &Lk, int W, int H, float ext, fl
 
 struct Blob { V c; float r; V v; float w; };
 
+#ifndef FLUID_LIB
 int main(int argc, char **argv) {
   string kind = argv[1]; int res = atoi(argv[2]), F = atoi(argv[3]); string out = argv[4]; int seed = argc > 5 ? atoi(argv[5]) : 1;
   int G = argc > 6 ? atoi(argv[6]) : 80;
@@ -456,3 +457,4 @@ int main(int argc, char **argv) {
   }
   return 1;
 }
+#endif

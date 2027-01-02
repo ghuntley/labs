@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { TUNE } from './tuning.js';
 import { color, toHex, clamp } from './util.js';
-import { RAMP_PLAIN, calibrate } from './grade.js';
+import { plainRamp, calibrate, FireGrade, RAMP_N } from './grade.js';
 
 // Fallback ambient (linear) per look, used when the scene exposes too little light to read.
 const LOOK_AMB = {
@@ -37,8 +37,11 @@ export class Lighting {
       uSkyCol: { value: new THREE.Vector3() }, uGndCol: { value: new THREE.Vector3() },
       uLPos: { value: Array.from({ length: n }, () => new THREE.Vector4()) }, uLCol: { value: Array.from({ length: n }, () => new THREE.Vector4()) },
       uFog: { value: new THREE.Vector4() }, uExposure: { value: 1 },
-      uFog2: { value: new THREE.Vector4(0, 0, 0, 1) }, uWarm: { value: 1 }, uRamp: { value: RAMP_PLAIN.map(c => new THREE.Vector3(...c)) },
+      uFog2: { value: new THREE.Vector4(0, 0, 0, 1) }, uWarm: { value: 1 }, uRamp: { value: null },
     };
+    this.rampTex = new THREE.DataTexture(new Uint16Array(RAMP_N * 4), RAMP_N, 1, THREE.RGBAFormat, THREE.HalfFloatType);
+    this.rampTex.magFilter = this.rampTex.minFilter = THREE.LinearFilter;
+    this.uniforms.uRamp.value = this.rampTex; this.setRamp(plainRamp());
   }
 
   setWorld(def) { this.def = def || {}; this.look = def?.look || 'neutral'; this.scanT = 0; this.warm = 4; this.override = def?.env?.fxLight || null; }
@@ -101,7 +104,7 @@ export class Lighting {
     if (hook?.fogDensity != null) {
       this.fog = hook.fog ? lin(hook.fog) : [0, 0, 0]; this.fogDensity = hook.fogDensity; this.fogExp = true;
       const L = R.look || {}, F = typeof L.fog === 'object' && L.fog ? L.fog : {};
-      this.fog2 = [F.height || (typeof L.ground === 'number' ? L.ground : 0), F.falloff ?? 0, F.start ?? 0, F.max ?? 1];
+      this.fog2 = Array.isArray(hook.fog2) && hook.fog2.length >= 4 ? [hook.fog2[0], hook.fog2[1], hook.fog2[2], hook.fog2[3]] : [F.height || (typeof L.ground === 'number' ? L.ground : 0), F.falloff ?? 0, F.start ?? 0, F.max ?? 1];
     }
     else if (f) { this.fog = [f.color.r, f.color.g, f.color.b]; this.fogDensity = f.isFogExp2 ? f.density : 1.5 / Math.max(1, f.far); }
     else this.fogDensity = 0;
@@ -111,23 +114,31 @@ export class Lighting {
   // exposure is aiming for, and tame strong colour casts.
   balance(hook) {
     this.sceneExposure = hook.sceneExposure;
-    const E = this.meter?.cpu || hook.sceneExposure, key = this.R.look?.key ?? 0.16;
+    const E = this.meter?.cpu || hook.sceneExposure, key = hook.key ?? this.R.look?.key ?? 0.16;
     const level = ((lum(this.sky) + lum(this.ground)) * 0.5 + lum(this.sun) * 0.35) * E;
     if (level <= 1e-5) return;
-    const ref = clamp(key, 0.04, 0.4) * TUNE.smokeLightPerKey * (hook.interior ? 1 : 1.15), pull = hook.interior ? TUNE.indoorLightPull : TUNE.outdoorLightPull;
+    // Newer renderers meter lower keys for the same picture.
+    const ref = clamp(key * (hook.key != null ? TUNE.smokeKeyScale : 1), 0.04, 0.4) * TUNE.smokeLightPerKey * (hook.interior ? 1 : 1.15), pull = hook.interior ? TUNE.indoorLightPull : TUNE.outdoorLightPull;
     const k = clamp((ref * (level / ref) ** (1 - pull)) / level, 0.2, 3);
     const fix = c => { const l = lum(c); return c.map(v => (l + (v - l) * 0.75) * k); };
     this.sky = fix(this.sky); this.ground = fix(this.ground); this.sun = fix(this.sun);
     for (const l of this.local) l.c = l.c.map(v => v * Math.min(1, k));
-    // Fire is authored in display terms, so follow the exposure more closely than other glows.
-    this.fireExp = clamp((1 / this.sceneExposure) ** 0.85, 0.35, 3);
+    // Fire is authored in display terms, so follow the exposure fully.
+    this.fireExp = clamp(1 / this.sceneExposure, 0.05, 20);
+  }
+  setRamp(ramp) {
+    this.ramp = ramp; const d = this.rampTex.image.data;
+    ramp.forEach((c, i) => { for (let k = 0; k < 3; k++) d[i * 4 + k] = THREE.DataUtils.toHalfFloat(c[k]); d[i * 4 + 3] = 15360; });
+    this.rampTex.needsUpdate = true;
   }
   regrade() {
     if (!this.managed) return;
     const g = this.R.look?.grade, key = this.grade ? JSON.stringify(g || {}) : '';
     if (key === this.gradeKey) return; this.gradeKey = key;
     let fn = null; try { fn = this.grade ? this.grade(g || {}) : null; } catch (e) { fn = null; }
-    const c = calibrate(fn); this.warmK = c.warm; c.ramp.forEach((v, i) => this.uniforms.uRamp.value[i].set(v[0], v[1], v[2]));
+    this.fireGrade ||= new FireGrade(this.R, this.grade);
+    const L = this.R.look || {}, stylised = (g?.monoAmt > 0.2) || L.code > 0 || L.id === 'alarm';
+    const c = calibrate(fn, this.fireGrade.ok && !stylised, key + stylised); this.warmK = c.warm; this.setRamp(c.ramp); this.fireGrade.set(c.protect);
   }
   // Warm light colours lose their orange in a green grade.
   deepen(c) { return this.warmK < 1 && c[0] > c[1] && c[1] > c[2] && c[2] < c[0] * 0.6 ? [c[0], c[1] * (0.4 + 0.6 * this.warmK), c[2]] : c; }
@@ -225,6 +236,7 @@ export class Lighting {
     return o;
   }
   clear() { this.flashes.length = 0; }
+  dispose() { this.fireGrade?.restore(); this.rampTex.dispose(); for (const L of [...this.held]) L.remove(); }
 }
 
 export const LIGHT_GLSL = /* glsl */`

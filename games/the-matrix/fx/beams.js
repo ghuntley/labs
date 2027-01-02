@@ -24,7 +24,7 @@ export function lightCone(ctx, o = {}) {
       ${OUT_GLSL}
       void main(){ vec3 V = normalize(cameraPosition - vW); float f = abs(dot(normalize(vN), V));
         float t = vL.z; float body = pow(f, 1.5 + uK.w * 2.0);
-        float fall = pow(1.0 - t, 1.6) * smoothstep(0.0, 0.04, t);
+        float fall = pow(max(1.0 - t, 0.0), 1.6) * smoothstep(0.0, 0.04, t);
         float ang = atan(vL.y, vL.x) / 6.2832;
         float n = texture2D(uNoise, vec2(ang * 2.0 + uK.z, t * 0.8 - uTime * 0.03)).r * 0.65 + texture2D(uNoise, vW.xz * 0.15 + vW.y * 0.1 + uTime * 0.02).g * 0.35;
         float dust = mix(1.0, 0.3 + 1.4 * n, uK.y);
@@ -61,7 +61,7 @@ export function fogLayer(ctx, o = {}) {
       ${OUT_GLSL}
       void main(){ vec2 uv = vW.xz * 0.06 + vL.y * 0.37; vec2 fl = uK.yz;
         float n = texture2D(uNoise, uv + fl).r * 0.6 + texture2D(uNoise, uv * 2.7 - fl * 1.3 + 0.5).g * 0.4;
-        float edge = smoothstep(0.5, 0.25, max(abs(vL.x), abs(vL.z)));
+        float edge = (1.0 - smoothstep(0.25, 0.5, max(abs(vL.x), abs(vL.z))));
         vec3 V = normalize(cameraPosition - vW); float graze = clamp(0.25 / max(abs(V.y), 0.05), 0.4, 2.5);
         float d = smoothstep(0.3, 0.75, n) * (1.0 - vL.y * 0.7);
         float a = clamp(d * uK.x * uK.w * 3.0 * graze, 0.0, 0.9) * edge * fxSoft(vZ, max(uSize.y, 0.4)) * smoothstep(0.5, 3.0, vZ);

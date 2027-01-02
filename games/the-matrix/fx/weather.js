@@ -1,5 +1,6 @@
 // GPU-driven ambient fields: rain with splashes and ripples, and drifting motes.
 import * as THREE from '../vendor/three.module.min.js';
+import { HASH_GLSL } from './compat.js';
 import { QuadBatch, PREMUL, shared } from './batch.js';
 import { OUT_GLSL } from './grab.js';
 import { LIGHT_GLSL } from './light.js';
@@ -25,8 +26,8 @@ class HeightField {
   }
 }
 
-const HF = `uniform sampler2D uH; uniform vec4 uHB; uniform vec4 uShA[4]; uniform vec4 uShB[4];
-float ground(vec2 p){ vec2 uv=(p-uHB.xy)/uHB.z; float g = (uv.x<0.0||uv.y<0.0||uv.x>1.0||uv.y>1.0) ? -1e4 : texture2D(uH,uv).r;
+const HF = `uniform highp sampler2D uH; uniform vec4 uHB; uniform vec4 uShA[4]; uniform vec4 uShB[4];
+float ground(vec2 p){ vec2 uv=(p-uHB.xy)/uHB.z; float g = (uv.x<0.0||uv.y<0.0||uv.x>1.0||uv.y>1.0) ? -1e4 : textureLod(uH,uv,0.0).r;
   // moving shelters such as vehicles: A = centre xz, cos, sin; B = half extents, roof height
   for (int i = 0; i < 4; i++) { vec4 A = uShA[i], B = uShB[i]; if (B.w < 0.5) break; vec2 d = p - A.xy; vec2 l = vec2(d.x * A.z - d.y * A.w, d.x * A.w + d.y * A.z); if (abs(l.x) < B.x && abs(l.y) < B.y) g = max(g, B.z); }
   return g; }\n`;
@@ -45,7 +46,7 @@ void main() {
   float g = ground(p.xz);
   vec3 dir = normalize(vel);
   float len = max(length(vel) * uP.y, uP.x * 3.0);
-  vec3 toC = cameraPosition - p; float dist = length(toC); toC /= dist;
+  vec3 toC = cameraPosition - p; float dist = length(toC); toC /= max(dist, 1e-4);
   vec3 sd = normalize(cross(dir, toC) + 1e-5);
   float w = max(uP.x, uPx * dist * 0.8), cov = clamp(uP.x / w, 0.15, 1.0);
   vec3 wp = p - dir * (position.y * 0.5 + 0.5) * len + sd * position.x * w;
@@ -66,7 +67,7 @@ varying vec4 vCol; varying vec2 vQ; varying float vZ;
 ${OUT_GLSL}
 void main() {
   float x = 1.0 - abs(vQ.x); float y = vQ.y * 0.5 + 0.5;
-  float a = x * x * smoothstep(1.0, 0.2, y) * smoothstep(0.0, 0.1, y) * vCol.a;
+  float a = x * x * (1.0 - smoothstep(0.2, 1.0, y)) * smoothstep(0.0, 0.1, y) * vCol.a;
   gl_FragColor = vec4(fxAdd(vCol.rgb * a), a * 0.15);
 }`;
 
@@ -76,7 +77,8 @@ uniform vec3 uC; uniform vec3 uBox; uniform float uT; uniform vec4 uP; uniform v
 varying vec4 vCol; varying vec3 vQ;
 ${LIGHT_GLSL}
 ${HF}
-float h1(float n){ return fract(sin(n) * 43758.5453); }
+${HASH_GLSL}
+float h1(float n){ return fxHash(mod(n, 4096.0) * 1.37); }
 void main() {
   float per = 0.35 + iSeed.w * 0.4; float tt = uT / per + iSeed.x * 10.0; float cyc = floor(tt), u = fract(tt);
   vec2 r = vec2(h1(cyc * 1.7 + iSeed.y * 91.0), h1(cyc * 3.1 + iSeed.z * 57.0)) - 0.5;
@@ -101,13 +103,14 @@ void main() {
   float a;
   if (vQ.z >= 0.0) { float r = length(vQ.xy), u = vQ.z; float r1 = (r - 0.8) * 9.0, r2 = (r - 0.5) * 10.0; a = (exp(-r1 * r1) + 0.5 * exp(-r2 * r2)) * (1.0 - u) * 0.3; }
   else { float u = -vQ.z; vec2 q = vec2(vQ.x, vQ.y * 0.5 + 0.5); a = 0.0;
-    for (int i = 0; i < 5; i++) { float f = float(i) / 4.0 - 0.5; vec2 d = vec2(f * 1.6 * (0.3 + u), (1.0 - abs(f)) * 3.2 * u - 3.6 * u * u + 0.1); a += smoothstep(0.16, 0.03, length((q - d) * vec2(1.0, 1.3))); }
+    for (int i = 0; i < 5; i++) { float f = float(i) / 4.0 - 0.5; vec2 d = vec2(f * 1.6 * (0.3 + u), (1.0 - abs(f)) * 3.2 * u - 3.6 * u * u + 0.1); a += (1.0 - smoothstep(0.03, 0.16, length((q - d) * vec2(1.0, 1.3)))); }
     a = min(a, 1.0) * (1.0 - u); }
   a *= vCol.a; if (a < 0.003) discard;
   gl_FragColor = vec4(fxAdd(vCol.rgb * a), 0.0);
 }`;
 
 function seedBatch(ctx, n, mat, order, seed = 1) {
+  ctx.exposure?.bind(mat);
   const b = new QuadBatch(Math.max(1, n), { iSeed: 4 }, mat, order), r = makeRng(seed);
   for (let i = 0; i < n * 4; i++) b.a.iSeed[i] = r();
   b.n = n; b.flush(); ctx.group.add(b.mesh); return b;
@@ -124,7 +127,7 @@ export function rainField(ctx, o) {
   rain.mesh.name = 'fx:rain';
   const ns = o.splashes === false ? 0 : Math.round(o.splashCount * ctx.qp * (follow ? 1 : clamp(box[0] * box[2] / 300, 0.1, 1)));
   const spl = ns ? seedBatch(ctx, ns, new THREE.ShaderMaterial({ ...PREMUL, side: THREE.DoubleSide, uniforms: U, vertexShader: SPLASH_VS, fragmentShader: SPLASH_FS }), 29, 5) : null;
-  const obj = new THREE.Group();
+  const obj = new THREE.Group(), thick = ctx.qp < 1 ? Math.min(1.5, (1 / Math.max(ctx.qp, 0.25)) ** 0.4) : 1;
   let first = true;
   return {
     object: obj, U,
@@ -135,7 +138,7 @@ export function rainField(ctx, o) {
       U.uC.value.set(ctr[0], ctr[1], ctr[2]); U.uVel.value.set(vel[0], vel[1], vel[2]); U.uT.value = (U.uT.value + dt) % 3600;
       // In slow motion streaks shorten into beads.
       const ts = clamp(ctx.timeScale, 0.05, 1);
-      U.uP.value.set((o.width || 0.005) * (1 + (1 - ts) * 1.5), (o.streak || 0.05) * (0.15 + 0.85 * ts), k, ts);
+      U.uP.value.set((o.width || 0.005) * (1 + (1 - ts) * 1.5) * thick, (o.streak || 0.05) * (0.15 + 0.85 * ts), Math.min(k * thick, Math.max(k, 1.3)), ts);
       U.uCol.value.set(col[0], col[1], col[2]);
       rain.mesh.visible = k > 0.001; if (spl) spl.mesh.visible = k > 0.001;
     },
@@ -149,6 +152,7 @@ attribute vec4 iSeed;
 uniform vec3 uC; uniform vec3 uBox; uniform vec3 uVel; uniform float uT; uniform vec4 uP; uniform vec4 uQ; uniform vec3 uCol; uniform float uPx; uniform float uFollow; uniform vec2 uGrid; uniform float uTile;
 varying vec4 vCol; varying vec2 vUv; varying float vAdd;
 ${LIGHT_GLSL}
+${HASH_GLSL}
 void main() {
   // uP: size, alpha, turbulence, additive     uQ: lit, twinkle, sway freq, spin
   float ph = iSeed.w * 100.0; float t = uT * uQ.z;
@@ -166,8 +170,7 @@ void main() {
   float tw = 1.0 - uQ.y * (0.5 + 0.5 * sin(uT * (1.0 + 3.0 * fract(iSeed.w * 3.3)) + ph));
   vCol = vec4(mix(uCol * uExposure, uCol * L, uQ.x), uP.y * edge * tw * max(cov, 0.08) * smoothstep(0.1, 0.5, z));
   vAdd = uP.w;
-  float f = mod(uTile, uGrid.x * uGrid.y);
-  vUv = (vec2(mod(f, uGrid.x), floor(f / uGrid.x)) + vec2(position.x, -position.y) * 0.49 + 0.5) / uGrid;
+  vUv = (fxCell(uTile, uGrid) + vec2(position.x, -position.y) * 0.49 + 0.5) / uGrid;
 }`;
 const MOTE_FS = /* glsl */`
 uniform sampler2D uSpr; varying vec4 vCol; varying vec2 vUv; varying float vAdd;

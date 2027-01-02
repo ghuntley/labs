@@ -18,6 +18,8 @@ export const TUNE = {
   maxLocalLights: 6,
   maxEventsPerFrame: 160,
   cullDistanceM: 160,
+  lowTierCountCurve: 0.75,      // exponent on R.q.particles below 1: lighter tiers keep enough particles to read
+  lowTierPuffFill: 0.5,         // how much of the missing smoke density each remaining puff makes up
 
   // physics
   gravityMps2: 9.81,
@@ -36,11 +38,13 @@ export const TUNE = {
   lightGain: 1,
   ambientFloor: 0.05,
   smokeLightPerKey: 1.6,        // expected light on smoke, in multiples of the look's exposure key
+  smokeKeyScale: 1.3,           // lifts the lower keys of renderers that publish R.fxLight.key
   indoorLightPull: 0.7,         // how far an estimated light level is pulled toward that
   outdoorLightPull: 0.35,
-  smokeLocalMax: 4,
+  smokeLocalMax: 1.2,            // ceiling on light from nearby flashes and fires inside smoke
   glowExposureFollow: 0.7,      // share of the renderer's metered exposure that glows compensate for
-  fireExposureFollow: 0.9,      // the same for fire           // ceiling on light from nearby flashes and fires inside smoke
+  fireExposureFollow: 1,        // the same for fire
+  fireProtect: 1,               // 0..1: give fire its colour back under grades that drain warm highlights
   flashMinGapSec: 0.05,
   strobeMaxHz: 3,
   screenFlashMax: 0.55,

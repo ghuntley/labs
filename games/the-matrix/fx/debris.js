@@ -22,7 +22,7 @@ export function glassMaterial(ctx, o = {}) {
   patch(m, 'glass', sh => {
     sh.uniforms.uGlint = ctx.uGlint || (ctx.uGlint = { value: new THREE.Vector3(1, 1, 1) });
     sh.fragmentShader = 'uniform vec3 uGlint;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `
-      { vec3 V = normalize(vViewPosition); float fr = pow(1.0 - abs(dot(normal, V)), 3.0);
+      { vec3 V = normalize(vViewPosition); float fr = pow(max(1.0 - abs(dot(normal, V)), 0.0), 3.0);
         vec3 R = reflect(-V, normal);
         float gl = pow(max(dot(R, normalize(vec3(0.3, 0.8, 0.5))), 0.0), 60.0) + pow(max(dot(R, normalize(vec3(-0.6, 0.5, -0.4))), 0.0), 80.0);
         outgoingLight = outgoingLight * 0.8 + uGlint * (gl * 5.0 + fr * 0.2 + 0.06);
