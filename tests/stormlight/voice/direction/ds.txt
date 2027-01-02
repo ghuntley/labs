@@ -1,0 +1,728 @@
+== ds-prologue
+0 excite3 loud
+1 excite2 fast
+2 sly2 chuckle
+3 curious2
+4 wry2 emph=ship
+5 tense1
+6 sly1
+7 weary1
+8 sad2
+9 guilt1
+10 dread2
+11 urgent2 shout
+12 tense2
+13 urgent2 breath
+14 command2
+15 nervous1
+16 dread1
+17 dread2
+18 curious1
+19 dread2 slow
+20 weary2
+== ds-001
+0 think2
+1 nervous2
+2 wry1
+3 sad2
+4 warm1
+5 hope2
+6 warm1
+7 annoy1 sigh
+8 guilt2
+9 playful2
+10 joy2
+11 warm1
+12 surprise3
+13 solemn2
+14 resolve2 emph=coalition
+15 warm1
+16 warm2
+17 weary2
+18 awe2 whisper
+19 solemn2
+20 dread2 slow emph=Akinah
+21 curious2
+22 think1
+23 curious2
+24 resolve1
+== ds-002
+0 command1
+1 warm2
+2 curious2
+3 playful2
+4 confuse1
+5 nervous2
+6 warm1
+7 sad2
+8 resolve2
+9 curious2
+10 think1
+11 warm1
+12 curious2
+13 think2
+14 tense1 slow
+15 think2
+16 tense1
+17 wry2
+18 curious2
+19 dread1
+20 dread2
+21 think2
+22 sly1
+23 playful2
+24 excite2 whisper
+25 surprise2 emph=oddity
+26 command1
+27 curious2
+28 smug2
+29 wry2
+30 resolve2
+31 warm1
+32 sly1
+33 smug1
+34 cold2
+35 sly2 emph=royal
+36 command1
+37 curious2
+38 smug2
+39 wry2 chuckle
+40 hope2
+41 think1
+42 warm2
+43 triumph2
+== ds-003
+0 playful2
+1 joy2
+2 triumph2 loud
+3 solemn1
+4 playful2 fast
+5 joy2
+6 anger2
+7 awe2
+8 playful2 emph=king
+9 tense1
+10 bitter2
+11 think1
+12 bitter2
+13 sly1
+14 cold2
+15 wry1
+16 cold2
+17 wry2 emph=Alethi
+18 curious1
+19 solemn2
+20 wry1
+21 anger2
+22 hope2
+23 awe1
+24 warm2
+25 nervous2 soft
+26 awe1
+27 excite2
+28 warm1
+29 excite3
+30 curious1
+31 confuse2
+32 annoy1
+33 wry2
+34 joy2 laugh
+35 weary2 soft
+36 sly2
+37 wry2
+38 smug2
+39 think1
+40 command1
+41 smug2
+42 wry2
+43 playful2
+44 command1
+45 excite3
+46 wry3 emph=just
+47 dread2
+48 warm2
+49 tender2 emph=too
+== ds-004
+0 think2
+1 think1
+2 warm1
+3 cold2 emph=port
+4 smug1
+5 resolve2
+6 cold1
+7 anger2
+8 cold2
+9 smug1
+10 nervous1
+11 smug2
+12 resolve2
+13 bitter1
+14 bitter1
+15 excite1
+16 warm2
+17 tense2
+18 think1
+19 dread2
+20 tense1
+21 command2
+22 annoy2
+23 curious2
+24 tense1
+25 think2
+26 tender2 soft
+27 tense2
+28 warm1
+29 cold2
+30 bitter2
+31 sad1
+32 disgust2
+33 wry1 emph=was
+34 sly2
+35 disgust2
+36 tender1
+37 confuse1
+38 resolve2
+39 bitter1
+40 wry2
+41 think1
+42 command1
+43 command2
+== ds-005
+0 playful2
+1 surprise2
+2 tender2
+3 playful2
+4 wry2 emph=stand
+5 joy3
+6 bitter2 emph=chair
+7 bitter1
+8 warm1
+9 joy3 laugh@end
+10 anger1
+11 wry2 emph=shouldn't
+12 warm2
+13 guilt1 fast
+14 excite3
+15 confuse1
+16 sad2
+17 guilt1
+18 resolve1
+19 resolve1 thought as=Rysn narr:4
+20 curious2
+21 excite2
+22 hope1
+23 curious3
+24 tense2
+25 nervous2
+26 dread2
+== ds-006
+0 nervous2
+1 dread2 soft
+2 disgust1
+3 tense1
+4 dread2
+5 annoy1
+6 dread2
+7 warm1
+8 think2
+9 curious2
+10 command2
+11 tense1
+12 surprise2
+13 warm2 thought as=Rysn narrend:5
+14 guilt2
+15 warm2
+16 bitter2
+17 solemn1 soft
+18 sad2 slow
+19 sad1
+20 warm2
+21 sly2 soft
+22 resolve1
+23 bitter2
+24 dread3
+25 guilt2
+26 solemn1 slow
+27 cold2
+28 surprise1
+29 plead2
+30 solemn2
+31 cold2
+32 resolve2
+33 anger2
+34 curious2
+35 smug1
+36 think1
+37 hope2
+38 command1
+39 weary2
+40 cold2
+41 relief1
+42 menace1 slow
+== ds-007
+0 curious2
+1 wry2
+2 smug2
+3 wry2 emph=very
+4 warm2
+5 resolve2
+6 playful2
+7 playful2
+8 hope2
+9 nervous2
+10 solemn2 soft
+11 curious1
+12 dread1
+13 curious2
+14 tense2
+15 think1
+16 excite2
+17 nervous2
+18 confuse2
+19 anger2 loud
+20 wry2
+21 annoy2
+22 dread3 slow
+== ds-008
+0 dread2
+1 awe1
+2 dread2
+3 tense1
+4 dread2 slow
+5 tense2
+6 cold2
+7 tense2
+8 disgust2
+9 solemn2
+10 confuse2
+11 sly2
+12 anger3
+13 fear2
+14 weary2
+15 urgent2
+16 sly2 emph=not
+17 tense2
+18 annoy2
+19 disgust1
+20 cold2
+21 awe2
+22 think2
+23 command2
+24 relief2 soft
+25 resolve1 emph=whim
+26 curious2
+27 wry2
+28 resolve2
+29 warm1
+30 solemn2
+31 curious2
+32 dread3 fast
+== ds-009
+0 solemn1
+1 solemn2 emph=Oathgate
+2 think1
+3 dread1
+4 tense2
+5 think2
+6 warm2
+7 guilt1
+8 resolve2 emph=can
+9 tender2
+10 warm2
+11 warm1
+12 solemn2
+13 bitter2 emph=swords
+14 nervous1
+15 curious1
+16 bitter1 emph=human
+17 plead1
+18 awe2
+19 grief2
+20 curious2
+21 excite2 fast
+22 dread2
+23 warm2
+24 relief2
+25 curious2
+26 confuse1
+27 awe1
+28 resolve2
+29 cold2 emph=wait
+30 guilt2
+31 warm1
+32 excite2
+33 triumph2 fast
+34 awe3
+35 joy3
+36 tender2
+37 confuse1
+38 warm3 emph=Everyone
+39 hope3 sob
+40 tender1
+41 playful2
+42 playful2
+43 warm2
+44 tender2 soft
+45 sly2 whisper
+46 sly2
+47 resolve1
+48 bitter2
+49 command2
+50 surprise2
+51 sly2 whisper
+52 sly2
+53 hope1 whisper
+54 cold2
+55 guilt1
+56 sly2 soft emph=proof
+== ds-010
+0 awe2
+1 warm2
+2 sly1
+3 resolve2
+4 curious2 emph=came
+5 warm1
+6 triumph1
+7 surprise2
+8 tense1
+9 resolve1
+10 sly2 whisper
+11 cold2 whisper
+12 tense2
+13 command2 emph=him
+14 fear2
+15 anger2
+16 nervous1
+17 plead2
+18 cold2 emph=You
+19 weary2
+20 nervous2
+21 cold2 emph=nothing
+22 weary1
+23 nervous1
+24 smug1
+25 wry2
+26 grief2 whisper
+27 plead3
+28 menace2
+29 cold3
+30 think1
+31 dread2
+32 tense2
+33 dread3
+34 dread2
+35 curious2 thought as=Rysn
+36 guilt1
+37 command2
+38 warm1
+== ds-011
+0 urgent2 shout
+1 playful2 shout
+2 smug2 shout
+3 playful3 shout emph=trousers
+4 command3 shout
+5 urgent3
+6 wry2
+7 awe3
+8 smug2
+9 surprise2 loud
+10 playful2 shout
+11 tense1
+12 resolve2 loud
+13 warm1
+14 command2 shout
+15 curious2
+16 dread3
+17 tense2
+18 triumph3
+19 awe2 slow
+20 awe3 soft
+== ds-012
+0 tender2 whisper
+1 curious1
+2 command2
+3 think2
+4 awe1
+5 solemn1
+6 curious1
+7 tense2
+8 wry2
+9 playful1
+10 guilt2
+11 command2
+12 resolve1
+13 warm2
+14 playful1
+15 nervous1 loud
+16 joy2 loud
+17 surprise3 fast
+18 dread2 whisper
+19 confuse2
+20 sad2
+21 tender1
+22 plead2
+23 sad2
+24 resolve1
+== ds-013
+0 dread1
+1 triumph2
+2 wry2
+3 annoy2 sigh
+4 playful2
+5 weary1
+6 excite2
+7 confuse2
+8 playful2
+9 confuse2 slow
+10 excite2
+11 curious1
+12 tense1
+13 think1
+14 awe1
+15 think2 thought as=Lopen
+16 hope2
+17 warm1
+18 triumph3 laugh
+== ds-014
+0 bitter1
+1 bitter2
+2 warm1
+3 wry2
+4 think1
+5 bitter2
+6 dread2
+7 surprise1
+8 cold2
+9 warm2
+10 bitter2
+11 resolve3
+12 warm2
+13 warm2
+14 think1
+15 tense2
+16 curious2
+17 tense2 slow emph=greater
+18 urgent2
+== ds-015
+0 awe1
+1 excite2
+2 wry2
+3 command1
+4 think2
+5 tense2
+6 think1
+7 curious1
+8 tense1
+9 tense2
+10 command2
+11 think2
+12 surprise3
+13 command1
+14 smug2
+15 urgent3 fast
+16 urgent2 fast
+17 wry2
+18 dread3
+19 menace2
+20 solemn2
+21 plead2
+22 sad2 soft
+23 urgent2 whisper
+24 dread2
+25 guilt2 emph=cosmere
+26 anger2
+27 urgent2 whisper
+28 urgent3 fast
+== ds-016
+0 dread2
+1 awe2
+2 awe2 thought as=Rysn
+3 sad1 soft
+4 hope2
+5 awe2 breath
+6 excite3 shout
+7 warm1
+8 curious2
+9 awe2
+10 curious1
+11 dread1
+12 awe3 slow
+13 solemn2 slow thought as=Rysn
+14 think1
+15 nervous2
+16 warm2
+17 sad1
+18 warm1
+19 resolve1
+20 hope1
+21 curious2
+22 dread2
+23 command3 slow emph=CHANGE
+24 resolve2 whisper
+25 awe3
+26 resolve2 thought as=Rysn
+== ds-017
+0 weary2 groan
+1 smug2 emph=humble
+2 wry2
+3 annoy3 emph=anyone
+4 urgent2
+5 solemn2
+6 wry1
+7 sad2
+8 plead3
+9 guilt2
+10 resolve2
+11 curious2
+12 nervous2
+13 disgust1
+14 resolve2 emph=secrets
+15 curious1
+16 resolve3 slow
+== ds-018
+0 urgent3 shout
+1 wry2 emph=political
+2 dread3 fast
+3 resolve2
+4 weary1
+5 cold1 sigh
+6 wry2
+7 sad2
+8 weary2
+9 sad1
+10 cold2
+11 nervous1
+12 smug1
+13 tense2 breath
+14 tense1 skip
+15 hope2 emph=help
+16 triumph3 shout
+17 confuse3
+18 confuse2
+19 resolve2 loud
+20 think1
+21 wry1
+22 guilt1
+23 hope1 whisper emph=Use
+24 solemn2
+25 guilt2
+26 bitter2
+27 anger2
+28 curious2
+29 anger1
+30 plead2
+31 weary2
+32 bitter2
+33 weary2
+34 relief2
+35 resolve3 emph=stays
+36 triumph3
+37 wry1
+38 cold2
+39 sly2
+40 tense2
+41 nervous2
+42 disgust1
+43 cold2
+44 nervous2
+45 disgust2
+46 resolve3 emph=not
+47 annoy2
+48 weary2
+49 cold2
+50 wry1
+51 sly2
+52 dread2
+53 anger3 shout
+54 dread3
+== ds-019
+0 triumph2
+1 dread3
+2 weary2
+3 playful2
+4 joy2
+5 solemn2
+6 resolve2 emph=did
+7 anger2
+8 solemn2
+9 anger3
+10 sly2
+11 menace2
+12 tender1
+13 dread2
+14 sad2 whisper
+15 grief2 narr
+16 plead2
+17 cold2
+18 anger2
+19 sly2
+20 nervous2
+21 plead1
+22 cold1
+23 bitter2
+24 tender2 emph=Salvage
+25 think1
+26 smug2
+27 disgust2
+28 hope1 whisper
+29 sly2
+30 hope2
+31 solemn3 slow
+32 awe2 whisper
+33 nervous2
+34 think1
+35 surprise2
+36 curious2
+37 warm1
+38 resolve2 emph=honestly
+39 command1
+40 command1
+41 resolve2
+42 guilt2
+43 anger1
+44 cold2
+45 command2
+46 wry2
+47 weary2 sigh
+48 command1
+49 anger2 narr
+50 resolve2
+51 solemn3 emph=is
+52 awe3 slow
+== ds-epilogue
+0 nervous2 soft
+1 tender2
+2 resolve1 soft
+3 warm2
+4 sad1
+5 tender2
+6 wry2
+7 warm1
+8 plead1
+9 sad2
+10 guilt2 whisper
+11 guilt2
+12 resolve3 emph=myself
+13 surprise2
+14 solemn3
+15 anger3 shout emph=Now
+16 annoy2
+17 excite3 shout
+18 tender2
+19 relief2
+20 think1
+21 joy1
+22 curious1
+23 awe2
+24 curious2 soft
+25 warm2
+26 dread1
+27 tender2
+28 think1
+29 warm1
+30 warm2 emph=worthy
+31 wry2
+32 wry2 chuckle
+33 warm3 emph=good
+34 warm2
+35 hope3 soft

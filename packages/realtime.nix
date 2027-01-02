@@ -405,6 +405,9 @@ buildNpmPackage {
     cp ${../games/azad/core/wire.js} "$azad/wire.js"
     cp ${../games/azad/core/referee.js} "$azad/referee.js"
     cp ${../games/azad/core/record.js} "$azad/record.js"
+    # Stormlight's shared Unity meter and Oathgate waves.
+    mkdir -p $out/games/stormlight/core
+    cp ${../games/stormlight/core/shared.js} $out/games/stormlight/core/shared.js
     ln -s ${nodejs_22}/bin/node $out/bin/node
     runHook postInstall
   '';

@@ -1,0 +1,30 @@
+import { always } from '@antithesishq/bombadil';
+import { ui } from './cells.ts';
+
+type U = typeof ui.current;
+const ok = (f: (u: U) => boolean) => always(() => !ui.current.ready || f(ui.current));
+const playing = (f: (u: U) => boolean) => always(() => !ui.current.ready || ui.current.screen !== 'play' || !ui.current.live || ui.current.loading || f(ui.current));
+
+export const listed_once_in_catalog = always(() => ui.current.listed);
+export const game_never_fails = always(() => ui.current.screen !== 'error' && ui.current.errors === 0);
+export const exactly_one_screen_matches_state = ok(u => u.screen === 'play' ? u.screens.length === 0 && u.hud : u.screens.length === 1 && u.screens[0] === u.screen);
+export const scene_is_drawn_and_touch_locked = ok(u => u.drawn && u.locked);
+export const buttons_are_touch_sized = ok(u => u.small === 0);
+export const one_path_is_chosen = ok(u => u.screen !== 'select' || (u.picked === 1 && u.heroes >= 13));
+export const title_card_names_the_chapter = ok(u => u.screen !== 'intro' || u.intro.length > 0);
+export const no_panel_over_live_play = ok(u => u.screen !== 'play' || !u.panel);
+export const vitals_stay_bounded = playing(u => u.hp >= 0 && u.hp <= u.maxhp && u.light >= 0 && u.light <= u.maxlight && u.lvl >= 1 && u.lvl <= 40);
+export const hero_stays_in_the_world = playing(u => Math.abs(u.x) < 200 && Math.abs(u.z) < 200 && u.y >= 0 && u.y <= 61);
+export const objective_is_shown = playing(u => u.goal.length > 0 && u.beat >= 0 && u.beat <= u.beats && u.pips === u.beats);
+export const phase_is_known = playing(u => ['go', 'talk', 'play', 'failed', 'done'].includes(u.phase) && u.foes <= 30);
+export const dialogue_has_content = playing(u => u.dlg === '' || (u.dlg === 'choice' ? u.opts >= 2 : u.dlg === 'debate' ? u.opts >= 2 && u.line.length > 0 : u.line.length > 0));
+export const shared_state_is_bounded = playing(u => u.unity >= 0 && u.unity <= 100 && u.score >= 0 && u.wave >= 0 && u.done <= 503);
+export const results_follow_a_finished_chapter = ok(u => u.screen !== 'results' || (u.result.length > 0 && u.tally >= 3));
+export const voice_pack_loads = playing(u => ['none', 'loading', 'ready'].includes(u.voice));
+export const voice_controls_follow_spoken_lines = playing(u => u.dlg === '' || (u.replay === u.voiced && (!u.auto || (u.voiced && u.dlg === 'lines')) && (!u.voiced || u.dlg === 'lines' || u.dlg === 'debate')));
+export const unvoiced_text_is_never_hidden = playing(u => u.dlg === '' || !u.nosubs || u.voiced);
+export const text_keeps_to_the_edges = playing(u => u.stray === 0);
+export const dialogue_is_docked = playing(u => (u.dlg === '') === (u.dock === '') && (u.dlg !== 'lines' || u.dock === 'low'));
+export const status_is_readable = playing(u => !/NaN|undefined|Infinity|null/.test(u.status));
+export const shaders_compile = playing(u => u.shaders === 0);
+export const focus_stays_in_range = playing(u => u.focus > 0 && u.focus < 500 && u.blur >= 0 && u.blur <= 3 && (u.lens > 0 || u.blur === 0));

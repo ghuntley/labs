@@ -1,0 +1,131 @@
+# name | gender | age | target f0 Hz | fx | voice design description
+Narrator|m|middle|105||A mature male audiobook narrator in his fifties with a rich, warm, resonant baritone. Measured, expressive storytelling delivery, crisp diction, neutral accent.
+Narrator2|f|middle|185||A mature female audiobook narrator in her forties with a warm, rich, velvety alto voice. Measured, expressive storytelling delivery, crisp diction, neutral accent.
+Kaladin|m|young|112||A young man of about twenty-two with a low, slightly rough baritone voice. Intense, earnest and brooding, a battle-worn soldier with quiet resolve.
+Dalinar|m|middle|92||A man in his mid fifties with a deep, gravelly, commanding bass voice. A gruff, blunt veteran general, heavy and authoritative.
+Shallan|f|young|230||A young adult woman of about twenty with a clear, bright, medium-high voice. Quick-witted, articulate and clever, with a refined, slightly formal accent.
+Adolin|m|young|128||A charming young man in his mid twenties with a smooth, warm, confident tenor-baritone voice. Easygoing, dashing and good-humored.
+Navani|f|middle|178||A dignified woman in her fifties with a rich, warm, mature contralto voice. Regal, intelligent and assured, with precise diction.
+Jasnah|f|adult|190||A woman in her early thirties with a cool, crisp, controlled mezzo voice. Stern, scholarly and imperious, with impeccable precise British diction.
+Syl|f|young|265||A young adult woman with a light, airy, high and playful voice. Whimsical, curious and mischievous, like a spirit of the wind.
+Venli|f|adult|205||A woman in her late twenties with a sharp, tense, slightly nasal mezzo voice. Ambitious, guarded and melodic in cadence.
+Wit|m|adult|135||A man in his late thirties with a smooth, agile, theatrical light baritone voice. Witty, sardonic and eloquent, a master storyteller with a refined accent.
+Lift|f|teen|300||A scrappy thirteen-year-old girl with a bright, cheeky, energetic voice. Brash, irreverent and fast-talking street kid.
+Raboniel|f|middle|165||An ancient, elegant female scholar with a low, smooth, hypnotic alto voice. Cultured, patient and quietly dangerous, with a lilting musical cadence.
+Stormfather|m|old|78|god|An ancient old man with an extremely deep, low, booming bass voice. Slow, solemn, grave and powerful, like a god.
+Teft|m|middle|118||A grizzled man in his fifties with a raspy, gravelly, weathered voice. Gruff, blunt old army sergeant with a working-class accent.
+Pattern|m|adult|160|buzz|An odd, curious male creature with a quick, buzzing, staccato tenor voice. Eager, literal-minded and fascinated, slightly robotic cadence.
+Taravangian|m|old|125||A frail elderly grandfather in his late seventies with an old, thin, soft, slightly trembling and raspy voice. Kindly and gentle.
+Lirin|m|middle|120||A man in his fifties with a calm, precise, dry baritone voice. A stern, principled and patient physician, measured and articulate.
+Moash|m|young|122||A young man in his mid twenties with a hard-edged, tense, slightly nasal baritone voice. Bitter, cynical and intense.
+Wyndle|m|middle|175|spren|A fussy, anxious middle-aged gentleman with a high, reedy, prim tenor voice. Nervous, fastidious and polite, with a posh British accent.
+Rysn|f|young|220||A young woman in her twenties with a clear, earnest, slightly soft mezzo voice. Determined, thoughtful and polite young merchant.
+Sadeas|m|middle|108||A man in his fifties with a silky, oily, cultured baritone voice. Smug, cunning and condescending aristocrat.
+Eshonai|f|adult|172||A strong woman in her thirties with a firm, low, resonant alto voice. A proud, honorable warrior general with a rhythmic, melodic cadence.
+Szeth|m|adult|115||A man in his thirties with a soft, quiet, breathy, restrained voice. Haunted, sorrowful and precise, speaking slowly and carefully.
+Elhokar|m|young|145||A young king around thirty with a somewhat high, strained, anxious tenor voice. Impetuous, insecure and haughty.
+Rock|m|adult|88||A huge, broad-chested man in his thirties with a very deep, warm, rumbling bass voice and a thick Russian accent. Good-natured, hearty and friendly.
+Mraize|m|middle|100||A man in his forties with a smooth, low, velvety, predatory voice. Calm, cultured and menacing, savoring every word.
+Odium|m|old|98|god|An ancient male deity with a warm, rich, grandfatherly yet terrifyingly powerful deep voice. Persuasive, intimate and immense.
+Rlain|m|adult|110||A man in his thirties with a steady, gentle, low baritone voice. Patient, reserved and dignified, with a subtle rhythmic cadence.
+Lopen|m|young|145||A cheerful young man in his twenties with a light, lively male tenor voice and a Latin American Spanish accent. Joking, quick and friendly.
+Gavilar|m|middle|102||A charismatic king in his fifties with a rich, powerful, resonant baritone voice. Commanding, ambitious and magnetic.
+Renarin|m|young|138||A shy young man of about twenty with a soft, hesitant, gentle tenor voice. Quiet, thoughtful and awkward.
+Amaram|m|middle|112||A nobleman in his forties with a polished, smooth, dignified baritone voice. Refined, self-righteous and persuasive military officer.
+Leshwi|f|middle|170||An ancient female warrior with a serene, low, stately alto voice. Proud, honorable and unhurried, with a formal, archaic, musical cadence.
+Nale|m|middle|96||A man with a deep, cold, emotionless, monotone bass voice. Stern, implacable and judicial, utterly devoid of warmth.
+Nikli|m|adult|130||A man in his thirties with a soft-spoken, mild, slightly eager voice with a faint foreign accent. Polite and unassuming.
+Sigzil|m|young|125||A young man in his twenties with a smooth, precise, educated baritone voice and a light West African accent. Formal, scholarly and careful.
+Azure|f|adult|168||A battle-worn swordswoman in her thirties with a husky, low, blunt alto voice. Dry humor, tough and commanding.
+The Sibling|f|adult|215|spren|An androgynous, ethereal, genderless voice, wary and sometimes childlike. Clear, echoing and otherworldly.
+Fen|f|old|175||A blunt older queen in her sixties with a salty, sharp, raspy voice. Impatient, no-nonsense and tough.
+Kadash|m|old|110||An older priest in his sixties with a measured, careful, slightly hoarse voice. Cautious and devout former soldier.
+Ulim|m|adult|155|void|A snide, fast-talking male trickster with a nasal, casual, mocking voice. Slick and condescending, like a sleazy salesman.
+Veil|f|adult|180||A roguish woman in her late twenties with a husky, low, streetwise voice. Confident, sly and relaxed.
+Radiant|f|adult|195||A disciplined female knight in her thirties with a firm, clipped, formal voice. Stern, honorable and composed.
+Gaz|m|middle|125||A petty, harsh man in his forties with a scratchy, sneering, coarse voice. Bullying and cowardly.
+Zahel|m|middle|95||A grumpy swordmaster in his fifties with a very low, scratchy, grinding voice and an odd foreign accent. Irritable and world-weary.
+Ialai|f|middle|170||A calculating noblewoman in her fifties with a languorous, silky, low voice. Scheming and amused.
+Hesina|f|middle|200||A warm, quick-witted mother in her forties with a lively, intelligent, affectionate voice.
+Balat|m|young|120||A brooding young nobleman in his twenties with a sullen, tense voice.
+Sebarial|m|middle|105||A portly, irreverent lord in his fifties with a lazy, drawling, sardonic, plummy voice.
+Evi|f|young|225||A gentle young woman with a soft, sweet, devout voice and a noticeable Scandinavian accent.
+Aladar|m|middle|115||A polished, pragmatic lord in his fifties with a cool, clipped, aristocratic voice.
+Vstim|m|old|115||A kindly elderly merchant in his seventies with a patient, shrewd, warm and slightly crackly voice.
+Vathah|m|adult|100||A hard, taciturn deserter in his thirties with a flat, low, menacing voice.
+Skar|m|adult|118||A blunt, keen soldier in his thirties with a brisk, clipped, sturdy voice.
+Yanagawn|m|teen|190||A fifteen-year-old boy with a youthful, slightly unsteady voice trying to sound formal and dignified.
+Noura|f|old|185||An elderly female vizier with a precise, guarded, formal and dry voice.
+Tvlakv|m|middle|135||A portly, shrewd slaver in his forties with a wheedling, mumbling, oily voice.
+Notum|m|middle|120|spren|A stiff, imperious ship captain with a pompous, clipped, formal voice.
+The Mink|m|middle|130||A sly, jovial older general with a wiry, quick, roguish voice and a Spanish accent.
+Cord|f|young|210||An earnest young woman with a strong, hearty voice and a thick Eastern European accent.
+Nohadon|m|young|115||A humble, regal young king with a gentle, weary, noble voice.
+Rushu|f|young|240||A bright, easily distracted young female scholar with a cheerful, airy, quick voice.
+Lin Davar|m|middle|98||A volatile lord in his fifties with a heavy, thick, strained voice.
+Tyn|f|adult|195||A relaxed, quick-witted female con artist with a breezy, confident, playful voice.
+Talik|m|adult|130||A sharp-tongued, fluent trademaster with a crisp, cutting voice.
+Ishnah|f|young|215||An eager, streetwise young woman with a quick, brisk voice.
+Kabsal|m|young|132||A charming, cultured young scholar with a pleasant, smooth tenor voice.
+Sah|m|adult|115||An earnest, plain-spoken father with a simple, honest working-class voice.
+Yalb|m|young|140||A cheerful young sailor with a broad, thick rural accent, loud and friendly.
+Sja-anat|f|old|160|unmade|An eerie, ancient female entity with a whispery, pleading, otherworldly voice.
+Drlwan|f|middle|180||A proud female ship captain with a clipped, stern, commanding voice.
+Thude|m|adult|108||An easygoing, good-humored warrior with a relaxed, deep, friendly voice.
+Kelek|m|old|140||A jittery, world-weary old man with a nervous, flippant, reedy voice.
+Kalak|m|adult|120||A weary, shaken, exhausted man with a strained, trembling voice.
+Blended|f|adult|200|spren|A blunt female diplomat with a clipped, rapid, precise and slightly mechanical voice.
+Roshone|m|middle|95||A bitter, contemptuous lord with a low, sneering baritone voice.
+Teleb|m|middle|108||A stiff, literal-minded military officer with a formal, rigid voice.
+Jaxlim|f|middle|210||A wise, calm older woman with a thin, clear, gentle, singsong voice.
+Laral|f|young|215||A poised young noblewoman with a cool, composed voice.
+Graves|m|young|125||A polished, persuasive young conspirator with a smooth, earnest voice.
+Lyn|f|young|225||An earnest, curious young female scout with a bright, direct voice.
+Teofil|m|old|105||A grizzled veteran officer with a candid, gravelly, steady voice.
+Ivory|m|adult|125|spren|A clipped, precise, no-nonsense male voice, formal and slightly stilted.
+Taln|m|adult|85||A massive, exhausted warrior with a ragged, very deep, hollow voice.
+Beard|m|adult|125||A jovial guardsman and teller of tall tales with a loud, animated voice.
+Ulina|f|adult|210||A prim, smug noblewoman with a haughty, affected voice.
+Hauka|f|adult|185||A dry, dutiful female watch captain with a tired, firm voice.
+Arclo|m|old|110||An ancient, unhurried old philosopher with an amused, unsettling, soft voice.
+Urv|m|young|145||A gangly, sly young priest with a thin, wheedling voice.
+The Pursuer|m|middle|85||A hulking, arrogant ancient warrior with a gravelly, snarling, volatile voice.
+Tien|m|child|260||A ten-year-old boy, a real child's voice, gentle, soft and innocent.
+Godeke|m|adult|130||A gentle, polite healer with a soft, kind voice.
+Adrotagia|f|old|180||A crisp, dry elderly female scholar, brisk and unsentimental.
+Sekeir|m|old|110|spren|A pompous, haughty ancient judge with a rigid, booming voice.
+Roion|m|middle|135||A cautious, prickly, nervous lord with a thin voice.
+Honor|m|old|90|god|A sorrowful ancient god with a deep, resonant, noble and weary voice.
+Kalami|f|old|190||A precise elderly female scribe with a formal voice.
+Beryl|f|young|215||A soft-spoken young woman with a gentle, careful voice.
+Ellista|f|adult|210||A prickly, quick-witted female scholar with a sharp, exasperated voice.
+Jezrien|m|adult|95||A regal king with a deep, calm, exhausted and majestic voice.
+Ki|f|adult|185||A firm, formal female swordmaster with a disciplined voice.
+Dul|m|adult|125||An earnest, hopeful man with a sincere, open voice.
+Relis|m|young|140||An arrogant young duelist with a nasal, hot-tempered voice.
+Iyatil|f|adult|180||A quiet, unsettling huntress with a low, measured, calm voice.
+Tanalan|m|middle|125||A proud, defiant lord with a strained, nasal voice.
+Hashal|f|adult|195||A smooth, haughty noblewoman with a cold, disdainful voice.
+Falilar|m|old|135||An ancient, fussy engineer with a creaky, grumbling voice.
+Ico|m|adult|95|spren|A terse ship captain with a deep, resonant, metallic voice.
+Ashir|m|old|120||A soft, kindly, portly old scholar with a dreamy, curious voice.
+The Stump|f|old|170||A gaunt, sharp-tongued old matron with a raspy, harsh voice.
+Palona|f|middle|195||A brisk, wry middle-aged woman with a lively Spanish accent.
+Khen|f|adult|160||A deep, gruff, guarded woman with a rough, angry voice.
+Dallet|m|middle|92||A mountainous veteran soldier with a deep, gruff, steady voice.
+Tozbek|m|middle|110||A hearty, jovial sea captain with a booming, cheerful voice.
+Noro|m|adult|130||An affable, salesman-like recruiter with a smooth, friendly voice.
+Pai|f|young|205||A quiet, intense, austere young woman with a severe voice.
+Huio|m|adult|105||A solemn, heavyset cook with a low voice and a Spanish accent.
+Cultivation|f|middle|170|god|A vast, matronly goddess with a warm, resonant, enveloping voice.
+Aesudan|f|adult|200||An imperious, unhinged queen with a silken, unsettling voice.
+Ash|f|adult|175||A weary, terse woman with a husky, restless voice.
+Nightblood|f|young|230|mind|An eager, chatty, cheerful androgynous voice, innocent and enthusiastic.
+Maya|f|adult|200|spren|A strained, hoarse, broken female voice forcing out each word with great effort.
+Nightwatcher|f|adult|220|unmade|A whispering, curious, childlike yet ancient female spirit.
+Phendorana|f|middle|180|spren|A no-nonsense older woman with a stern, dry voice.
+Cenn|m|teen|200||A nervous fourteen-year-old boy with a youthful, unsteady voice.
+YoungKaladin|m|teen|185||An earnest thirteen-year-old boy with a serious, youthful voice.
+YoungShallan|f|child|290||A shy eleven-year-old girl with a small, soft, timid voice.
+YoungLaral|f|child|285||A spirited, bossy twelve-year-old girl with a bright voice.
+YoungAdolin|m|child|270||An eager ten-year-old boy with a bold, bright voice.

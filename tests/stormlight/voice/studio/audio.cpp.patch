@@ -1,0 +1,1431 @@
+diff --git a/include/engine/community_models/fish_drama3/backbone.h b/include/engine/community_models/fish_drama3/backbone.h
+index a73ca0a..50873ac 100644
+--- a/include/engine/community_models/fish_drama3/backbone.h
++++ b/include/engine/community_models/fish_drama3/backbone.h
+@@ -1,6 +1,7 @@
+ #pragma once
+ 
+ #include "engine/framework/moe_engine/moe_engine.h"
++#include "engine/community_models/fish_drama3/lane_api.h"
+ 
+ #include "engine/framework/assets/tensor_source.h"
+ #include "engine/framework/core/execution_context.h"
+@@ -92,6 +93,7 @@ public:
+     };
+ 
+     std::unique_ptr<DecodeSession> create_decode_session(int64_t cache_steps);
++    std::unique_ptr<BackboneLanes> make_lanes(int n, int cap);
+ 
+ private:
+     class Impl;
+diff --git a/include/engine/community_models/fish_drama3/generator.h b/include/engine/community_models/fish_drama3/generator.h
+index 5a57c18..1d0fa61 100644
+--- a/include/engine/community_models/fish_drama3/generator.h
++++ b/include/engine/community_models/fish_drama3/generator.h
+@@ -28,6 +28,7 @@ public:
+     Drama3Generator(std::shared_ptr<const Drama3Assets> assets, core::ExecutionContext & execution,
+                     const runtime::SessionOptions & options, bool streaming);
+     ~Drama3Generator();
++    void run_lanes(const std::string & path);
+     void select_lora(const std::string & id) { tower_->select_lora(id); }
+     codecs::FishDacCodes encode_reference(const runtime::AudioBuffer & audio);
+     void warm_streaming_codec(const codecs::FishDacCodes & reference);
+@@ -77,6 +78,7 @@ private:
+     std::unique_ptr<core::ExecutionContext> codec_execution_;
+     std::unique_ptr<codecs::FishDacCodecRuntime> codec_;
+     Drama3ReferenceCache reference_cache_;
++    std::unique_ptr<BackboneLanes> bl_; std::unique_ptr<TowerLanes> tl_; int bl_n_ = 0, bl_cap_ = 0;
+ };
+ 
+ }  // namespace engine::models::fish_drama3
+diff --git a/include/engine/community_models/fish_drama3/lane_api.h b/include/engine/community_models/fish_drama3/lane_api.h
+new file mode 100644
+index 0000000..104861a
+--- /dev/null
++++ b/include/engine/community_models/fish_drama3/lane_api.h
+@@ -0,0 +1,42 @@
++#pragma once
++#include <cstddef>
++#include <cstdint>
++#include <functional>
++#include <vector>
++
++namespace engine::models::fish_drama3 {
++
++// A run of `len` consecutive rows of one lane, starting at cache position `pos`.
++struct LaneSeg { int lane; int len; int pos; };
++
++class LaneState {
++public:
++    virtual ~LaneState() = default;
++    virtual void save(int lane, int len, std::vector<std::byte> & out) = 0;
++    virtual void load(int lane, int len, const std::vector<std::byte> & in) = 0;
++    virtual void clear(int lane) = 0;
++};
++
++class BackboneLanes : public LaneState {
++public:
++    // Returns hidden rows. When `logits` is set it receives the LM head output of every row.
++    virtual std::vector<float> run(const std::vector<LaneSeg> & segs, const std::vector<float> & emb, std::vector<float> * logits) = 0;
++    virtual std::vector<float> head(const std::vector<float> & hidden) = 0;
++};
++
++// samples one code for row `row` of `book` from `n` logits
++using LaneSampler = std::function<int32_t(int row, int book, const float * logits, int n)>;
++
++class TowerLanes : public LaneState {
++public:
++    // codes: [rows][10] where codes[r*10+b] feeds book b. mask: [rows].
++    virtual void prefill(const std::vector<LaneSeg> & segs, const std::vector<float> & hidden, const std::vector<float> & extra,
++                         const std::vector<int32_t> & codes, const std::vector<float> & mask) = 0;
++    // codes in: codes[r*10] = semantic code; out: codes[r*10+1..9]
++    // When set, rows come in pairs (2k, 2k+1): only even rows are sampled and odd rows copy them.
++    virtual void paired(bool) {}
++    virtual void frame(const std::vector<LaneSeg> & segs, const std::vector<float> & hidden, const std::vector<float> & extra,
++                       std::vector<int32_t> & codes, const LaneSampler & sampler) = 0;
++};
++
++}  // namespace
+diff --git a/include/engine/community_models/fish_drama3/tower.h b/include/engine/community_models/fish_drama3/tower.h
+index 4da231d..267f30f 100644
+--- a/include/engine/community_models/fish_drama3/tower.h
++++ b/include/engine/community_models/fish_drama3/tower.h
+@@ -3,6 +3,7 @@
+ #include <cstddef>
+ 
+ #include "engine/framework/assets/tensor_source.h"
++#include "engine/community_models/fish_drama3/lane_api.h"
+ #include "engine/framework/core/execution_context.h"
+ 
+ #include <array>
+@@ -73,6 +74,7 @@ public:
+                          int32_t semantic_code, int64_t position, float temperature,
+                          int top_k, float top_p, const std::array<float, 9> & uniforms);
+     const Drama3TowerConfig & config() const noexcept;
++    std::unique_ptr<TowerLanes> make_lanes(int n, int cap);
+ 
+ private:
+     class Impl;
+diff --git a/include/engine/framework/core/backend_weight_store.h b/include/engine/framework/core/backend_weight_store.h
+index 6e35f6f..58de994 100644
+--- a/include/engine/framework/core/backend_weight_store.h
++++ b/include/engine/framework/core/backend_weight_store.h
+@@ -398,7 +398,7 @@ private:
+     }
+ 
+     static bool amx_eligible(const ggml_tensor * t) {
+-        return t->type == GGML_TYPE_Q8_0 && ggml_n_dims(t) == 2 && t->ne[0] % 32 == 0 && t->ne[1] % 32 == 0;
++        return std::string_view(t->name) != "noamx" && t->type == GGML_TYPE_Q8_0 && ggml_n_dims(t) == 2 && t->ne[0] % 32 == 0 && t->ne[1] % 32 == 0;
+     }
+ 
+     void allocate_amx_weights() {
+diff --git a/src/community_models/fish_drama3/backbone.cpp b/src/community_models/fish_drama3/backbone.cpp
+index 7e37eb5..6afcc18 100644
+--- a/src/community_models/fish_drama3/backbone.cpp
++++ b/src/community_models/fish_drama3/backbone.cpp
+@@ -1,5 +1,7 @@
+ #include "engine/community_models/fish_drama3/backbone.h"
+ #include "prefill_snapshot.h"
++#include "lanes.h"
++#include <cstdlib>
+ 
+ #include "engine/framework/core/backend.h"
+ #include "engine/framework/moe_engine/moe_prepared_graph.h"
+@@ -100,6 +102,7 @@ struct Drama3BackboneWeights {
+     std::shared_ptr<core::BackendWeightStore> store;
+     std::unique_ptr<moe::MoeEngine> experts;
+     core::TensorValue token_embedding;
++    lanes::MappedRows mapped;
+     std::vector<Drama3BackboneLayerWeights> layers;
+     modules::NormWeights final_norm;
+     modules::LinearWeights lm_head;
+@@ -194,11 +197,19 @@ std::shared_ptr<Drama3BackboneWeights> load_qwen35_weights(
+     weights->experts = std::make_unique<moe::MoeEngine>(execution, *weights->store, source,
+         c.moe, "drama3_backbone.host_experts", weight_context_bytes);
+     const std::string & root = c.weight_prefix;
++    bool mapped = false;
++    if (std::getenv("D3_LANES")) {
++        if (auto fn = source.file_tensor_name(root + ".embed_tokens.weight"))
++            mapped = weights->mapped.open(source.source_path().string(), *fn, c.hidden_size, c.vocab_size);
++    }
++    if (!mapped) {
+     weights->token_embedding = weights->store->load_tensor(
+         source,
+         root + ".embed_tokens.weight",
+         storage_type,
+         {c.vocab_size, c.hidden_size});
++    ggml_set_name(weights->token_embedding.tensor, "noamx");
++    }
+     weights->layers.reserve(static_cast<size_t>(c.layers));
+     for (int64_t layer = 0; layer < c.layers; ++layer) {
+         const std::string prefix = root + ".layers." + std::to_string(layer);
+@@ -1426,6 +1437,153 @@ private:
+     std::unique_ptr<Drama3OffloadPrefillGraph> offload_prefill_;
+ };
+ 
++
++class BackboneLanesImpl final : public BackboneLanes {
++public:
++    BackboneLanesImpl(core::ExecutionContext & ex, std::shared_ptr<const Drama3BackboneWeights> w, Drama3BackboneDecoderConfig c, int n, int cap)
++        : ex_(ex), w_(std::move(w)), c_(std::move(c)), cap_(cap) {
++        if (c_.lm_head_rows <= 0) throw std::runtime_error("lanes need a compact LM head");
++        kw_ = c_.kv_heads * c_.head_dim;
++        ch_ = 2 * c_.linear_key_head_dim * c_.linear_num_key_heads + c_.linear_value_head_dim * c_.linear_num_value_heads;
++        rec_ = c_.linear_value_head_dim * c_.linear_value_head_dim * c_.linear_num_value_heads;
++        tail_ = ch_ * (c_.linear_conv_kernel_dim - 1);
++        kv_.resize(c_.layers); gd_.resize(c_.layers);
++        for (int64_t i = 0; i < c_.layers; ++i) {
++            if (w_->layers[i].full_attention) { kv_[i].k.assign((size_t) n * cap * kw_, 0); kv_[i].v.assign((size_t) n * cap * kw_, 0); }
++            else { gd_[i].conv.assign((size_t) n * tail_, 0); gd_[i].rec.assign((size_t) n * rec_, 0); }
++        }
++    }
++    template <class F> void each(int lane, int len, F f) {
++        for (int64_t i = 0; i < c_.layers; ++i) {
++            if (w_->layers[i].full_attention) {
++                f((void *) (kv_[i].k.data() + (size_t) lane * cap_ * kw_), (size_t) len * kw_ * 2);
++                f((void *) (kv_[i].v.data() + (size_t) lane * cap_ * kw_), (size_t) len * kw_ * 2);
++            } else {
++                f((void *) (gd_[i].conv.data() + (size_t) lane * tail_), tail_ * 4);
++                f((void *) (gd_[i].rec.data() + (size_t) lane * rec_), rec_ * 4);
++            }
++        }
++    }
++    void save(int lane, int len, std::vector<std::byte> & out) override {
++        out.clear();
++        each(lane, len, [&](void * p, size_t b) { out.insert(out.end(), (std::byte *) p, (std::byte *) p + b); });
++    }
++    void load(int lane, int len, const std::vector<std::byte> & in) override {
++        size_t o = 0;
++        each(lane, len, [&](void * p, size_t b) { std::memcpy(p, in.data() + o, b); o += b; });
++    }
++    void clear(int lane) override {
++        for (int64_t i = 0; i < c_.layers; ++i) if (!w_->layers[i].full_attention) {
++            std::memset(gd_[i].conv.data() + (size_t) lane * tail_, 0, tail_ * 4);
++            std::memset(gd_[i].rec.data() + (size_t) lane * rec_, 0, rec_ * 4);
++        }
++    }
++    std::vector<float> run(const std::vector<LaneSeg> & segs, const std::vector<float> & emb, std::vector<float> * logits) override {
++        int rows = 0;
++        for (auto & s : segs) rows += s.len;
++        if (rows <= 0 || emb.size() != (size_t) rows * c_.hidden_size) throw std::runtime_error("lane input mismatch");
++        std::unique_ptr<G> tmp; G * g;
++        const bool head = logits != nullptr;
++        if (head) {
++            auto & slot = cache_[rows];
++            if (!slot) slot = build(rows, true);
++            g = slot.get();
++        } else { tmp = build(rows, false); g = tmp.get(); }
++        g->plan.segs.clear(); g->plan.rows = rows;
++        int r = 0;
++        for (auto & s : segs) {
++            if (s.pos + s.len > cap_) throw std::runtime_error("lane overflow");
++            g->plan.segs.push_back({s.lane, r, s.len, s.pos}); r += s.len;
++        }
++        std::memcpy(g->in->data, emb.data(), emb.size() * 4);
++        g->pg->compute();
++        std::vector<float> out((size_t) rows * c_.hidden_size);
++        std::memcpy(out.data(), g->out->data, out.size() * 4);
++        if (head) { logits->resize((size_t) rows * c_.lm_head_rows); std::memcpy(logits->data(), g->logits->data, logits->size() * 4); }
++        return out;
++    }
++    std::vector<float> head(const std::vector<float> & hidden) override {
++        const int rows = hidden.size() / c_.hidden_size;
++        auto & slot = heads_[rows];
++        if (!slot) {
++            slot = std::make_unique<G>();
++            slot->pg = std::make_unique<moe::MoePreparedGraph>(ex_, core::PreparedGraphConfig{"lanes.head", 4u << 20, 1024});
++            auto * c = slot->pg->build_context().ggml;
++            slot->in = ggml_new_tensor_2d(c, GGML_TYPE_F32, c_.hidden_size, rows); ggml_set_input(slot->in);
++            slot->out = ggml_mul_mat(c, w_->lm_head.weight.tensor, slot->in); ggml_set_output(slot->out);
++            ggml_build_forward_expand(slot->pg->graph(), slot->out);
++            slot->pg->allocate();
++        }
++        std::memcpy(slot->in->data, hidden.data(), hidden.size() * 4);
++        slot->pg->compute();
++        std::vector<float> out((size_t) rows * c_.lm_head_rows);
++        std::memcpy(out.data(), slot->out->data, out.size() * 4);
++        return out;
++    }
++private:
++    struct G {
++        lanes::Plan plan;
++        std::vector<lanes::Attn> at; std::vector<lanes::Gdn> gd;
++        std::unique_ptr<moe::MoePreparedGraph> pg;
++        ggml_tensor * in = nullptr, * out = nullptr, * logits = nullptr;
++    };
++    std::unique_ptr<G> build(int rows, bool head) {
++        auto g = std::make_unique<G>();
++        g->pg = std::make_unique<moe::MoePreparedGraph>(ex_, core::PreparedGraphConfig{"lanes.backbone", 64u << 20, 32768});
++        g->at.resize(c_.layers); g->gd.resize(c_.layers);
++        auto * c = g->pg->build_context().ggml;
++        const int64_t H = c_.hidden_size; const float eps = c_.rms_norm_eps;
++        auto F = [](ggml_tensor * t) { return (const float *) t->data; };
++        g->in = ggml_new_tensor_2d(c, GGML_TYPE_F32, H, rows); ggml_set_input(g->in);
++        ggml_tensor * x = g->in;
++        for (int64_t i = 0; i < c_.layers; ++i) {
++            auto & L = w_->layers[i];
++            auto * h = lanes::norm(c, x, L.input_norm.weight->tensor, eps);
++            auto mm = [&](const modules::LinearWeights & w, ggml_tensor * in) { return ggml_mul_mat(c, w.weight.tensor, in); };
++            ggml_tensor * y;
++            if (L.full_attention) {
++                auto & f = *L.full; auto & a = g->at[i];
++                a = {&g->plan, &kv_[i], cap_, (int) c_.heads, (int) c_.kv_heads, (int) c_.head_dim,
++                     (int) std::llround((double) c_.head_dim * (double) c_.partial_rotary_factor), eps, c_.rope_theta, true,
++                     F(f.q_norm.weight->tensor), F(f.k_norm.weight->tensor)};
++                ggml_tensor * args[3] = {mm(f.q_proj, h), mm(f.k_proj, h), mm(f.v_proj, h)};
++                const int64_t qw = c_.heads * c_.head_dim;
++                auto * q = ggml_custom_4d(c, GGML_TYPE_F32, qw, rows, 1, 1, args, 3, lanes::attn_prep, GGML_N_TASKS_MAX, &a);
++                ggml_tensor * a2[2] = {q, args[0]};
++                y = mm(f.o_proj, ggml_custom_4d(c, GGML_TYPE_F32, qw, rows, 1, 1, a2, 2, lanes::attn_run, GGML_N_TASKS_MAX, &a));
++            } else {
++                auto & l = *L.linear; auto & d = g->gd[i];
++                d = {&g->plan, &gd_[i], (int) c_.linear_num_key_heads, (int) c_.linear_num_value_heads, (int) c_.linear_key_head_dim,
++                     (int) c_.linear_conv_kernel_dim, eps, F(l.conv_weight.tensor), F(l.dt_bias.tensor), F(l.a_log.tensor), F(l.norm.weight->tensor)};
++                ggml_tensor * args[4] = {mm(l.in_proj_qkv, h), mm(l.in_proj_z, h), mm(l.in_proj_b, h), mm(l.in_proj_a, h)};
++                y = mm(l.out_proj, ggml_custom_4d(c, GGML_TYPE_F32, c_.linear_value_head_dim * c_.linear_num_value_heads, rows, 1, 1, args, 4, lanes::gdn_run, GGML_N_TASKS_MAX, &d));
++            }
++            x = ggml_add(c, x, y);
++            h = lanes::norm(c, x, L.post_norm.weight->tensor, eps);
++            auto * sh = mm(L.shared.down_proj, ggml_swiglu_split(c, mm(L.shared.gate_proj, h), mm(L.shared.up_proj, h)));
++            sh = ggml_mul(c, sh, ggml_sigmoid(c, mm(L.shared_gate, h)));
++            auto * routed = w_->experts->build(*g->pg, L.expert, h, nullptr, moe::ExpertLowering::FusedSwiGlu);
++            x = ggml_add(c, x, ggml_add(c, routed, sh));
++        }
++        g->out = lanes::norm(c, x, w_->final_norm.weight->tensor, eps);
++        ggml_set_output(g->out);
++        ggml_build_forward_expand(g->pg->graph(), g->out);
++        if (head) {
++            g->logits = ggml_mul_mat(c, w_->lm_head.weight.tensor, g->out);
++            ggml_set_output(g->logits);
++            ggml_build_forward_expand(g->pg->graph(), g->logits);
++        }
++        g->pg->allocate();
++        return g;
++    }
++    core::ExecutionContext & ex_;
++    std::shared_ptr<const Drama3BackboneWeights> w_;
++    Drama3BackboneDecoderConfig c_;
++    int cap_; size_t kw_, ch_, rec_, tail_;
++    std::vector<lanes::Kv> kv_; std::vector<lanes::GdnState> gd_;
++    std::map<int, std::unique_ptr<G>> cache_, heads_;
++};
++
+ }  // namespace
+ 
+ class Drama3BackboneDecoderRuntime::Impl {
+@@ -1442,9 +1600,16 @@ public:
+           token_embedding_(execution, weights_, config_, graph_arena_bytes),
+           forward_(execution, weights_, config_, graph_arena_bytes),
+           lm_head_(execution, weights_, config_, graph_arena_bytes),
+-          decode_graph_(execution, weights_, config_, config_.decode_cache_steps, graph_arena_bytes) {}
++          decode_graph_(execution, weights_, config_, config_.decode_cache_steps, graph_arena_bytes), ex_(execution) {}
++
++    std::unique_ptr<BackboneLanes> make_lanes(int n, int cap) { return std::make_unique<BackboneLanesImpl>(ex_, weights_, config_, n, cap); }
+ 
+     std::vector<float> token_embedding(const std::vector<int32_t> & token_ids) {
++        if (weights_->mapped.data) {
++            std::vector<float> out(token_ids.size() * config_.hidden_size);
++            for (size_t i = 0; i < token_ids.size(); ++i) weights_->mapped.get(token_ids[i], out.data() + i * config_.hidden_size);
++            return out;
++        }
+         return token_embedding_.run(token_ids);
+     }
+ 
+@@ -1485,6 +1650,7 @@ private:
+     BackboneForwardGraph forward_;
+     LmHeadGraph lm_head_;
+     Drama3BackboneCachedDecodeGraph decode_graph_;
++    core::ExecutionContext & ex_;
+ };
+ 
+ class Drama3BackboneDecodeSession final : public Drama3BackboneDecoderRuntime::DecodeSession {
+@@ -1553,6 +1719,8 @@ std::unique_ptr<Drama3BackboneDecoderRuntime::DecodeSession> Drama3BackboneDecod
+     return impl_->create_decode_session(cache_steps);
+ }
+ 
++std::unique_ptr<BackboneLanes> Drama3BackboneDecoderRuntime::make_lanes(int n, int cap) { return impl_->make_lanes(n, cap); }
++
+ void Drama3BackboneDecoderRuntime::release_graphs() {
+     impl_->release_graphs();
+ }
+diff --git a/src/community_models/fish_drama3/generator.cpp b/src/community_models/fish_drama3/generator.cpp
+index 36b2df9..8b392ab 100644
+--- a/src/community_models/fish_drama3/generator.cpp
++++ b/src/community_models/fish_drama3/generator.cpp
+@@ -2,6 +2,12 @@
+ #include "engine/community_models/fish_drama3/generator.h"
+ #include "engine/framework/io/cache_key.h"
+ #include "prefill_cache.h"
++#include "engine/framework/audio/wav_reader.h"
++#include "engine/framework/audio/wav_writer.h"
++#include "engine/framework/io/json.h"
++#include <fstream>
++#include <cstdio>
++#include <filesystem>
+ 
+ #include "engine/framework/debug/profiler.h"
+ #include "engine/framework/runtime/errors.h"
+@@ -197,6 +203,8 @@ Drama3Generator::Drama3Generator(std::shared_ptr<const Drama3Assets> assets,
+     if (backbone_prefill_cache_mb < 0 || backbone_prefill_cache_mb > 4096) throw std::runtime_error("Drama 3 backbone_prefill_cache_mb must be between 0 and 4096");
+     backbone_config.prefill_cache_bytes = static_cast<size_t>(backbone_prefill_cache_mb) * 1024u * 1024u;
+     backbone_config.profile_prefill_cache = profile_first_audio_;
++    const bool nocodec = std::getenv("D3_NOCODEC") != nullptr, decode_only = std::getenv("D3_DECODE") != nullptr;
++    if (!decode_only) {
+     backbone_ = std::make_unique<Drama3BackboneDecoderRuntime>(assets_->model_weights, backbone_config, execution,
+         64 * 1024 * 1024, 8 * 1024 * 1024, assets::TensorStorageType::Native);
+     disk_experts_ = backbone_config.moe.residency == moe::Residency::Staged;
+@@ -207,11 +215,13 @@ Drama3Generator::Drama3Generator(std::shared_ptr<const Drama3Assets> assets,
+     if (tower_prefill_cache_mb < 0 || tower_prefill_cache_mb > 4096) throw std::runtime_error("Drama 3 tower_prefill_cache_mb must be between 0 and 4096");
+     tower_ = std::make_unique<Drama3Tower>(assets_->model_weights, tower_config, execution, cache_steps_,
+         static_cast<size_t>(tower_prefill_cache_mb) * 1024u * 1024u);
++    }
+     auto codec_backend = options.backend;
+     if (const auto value = runtime::find_option(options.options, {"fish_drama3.codec_backend"})) {
+         if (*value == "cpu") codec_backend.type = core::BackendType::Cpu;
+         else if (*value != "same") throw std::runtime_error("fish_drama3.codec_backend requires cpu or same");
+     }
++    if (!nocodec) {
+     codec_execution_ = std::make_unique<core::ExecutionContext>(codec_backend);
+     codecs::FishDacCodecRuntimeOptions codec_options;
+     codec_options.weight_context_bytes = 16 * 1024 * 1024;
+@@ -248,7 +258,7 @@ Drama3Generator::Drama3Generator(std::shared_ptr<const Drama3Assets> assets,
+                 io::cache_key_field(identity, assets_->resources.read_text("config"));
+                 if (!reference_dir.empty()) {
+                     auto encoder = identity;
+-                    cache_backend_identity(encoder, *codec_execution_);
++                    if (codec_execution_) cache_backend_identity(encoder, *codec_execution_);
+                     io::cache_key_field(encoder, codec_options.encoder_bf16_compute ? "bf16" : "native");
+                     io::cache_key_field(encoder, codec_encoder_f32_accumulation ? "f32" : "native");
+                     io::cache_key_field(encoder, std::to_string(codec_encoder_chunk_samples));
+@@ -282,6 +292,7 @@ Drama3Generator::Drama3Generator(std::shared_ptr<const Drama3Assets> assets,
+                 "Disk cache setup failed: " + std::string(error.what()));
+         }
+     }
++    }
+     assets_->model_weights->release_storage();
+     assets_->codec_weights->release_storage();
+ }
+@@ -736,4 +747,332 @@ Drama3Generation Drama3Generator::generate(const std::string & text, const std::
+     return result;
+ }
+ 
++
++namespace {
++codecs::FishDacCodes read_codes(const std::string & path) {
++    std::ifstream f(path, std::ios::binary | std::ios::ate);
++    if (!f) throw std::runtime_error("cannot read " + path);
++    std::vector<int16_t> v((size_t) f.tellg() / 2); f.seekg(0); f.read((char *) v.data(), v.size() * 2);
++    codecs::FishDacCodes c; c.codebooks = 10; c.frames = v.size() / 10; c.codes.resize(v.size());
++    for (int64_t r = 0; r < c.frames; ++r) for (int b = 0; b < 10; ++b) c.codes[b * c.frames + r] = v[r * 10 + b];
++    return c;
++}
++void write_codes(const std::string & path, const codecs::FishDacCodes & c) {
++    std::vector<int16_t> v(c.frames * 10);
++    for (int64_t r = 0; r < c.frames; ++r) for (int b = 0; b < 10; ++b) v[r * 10 + b] = (int16_t) c.codes[b * c.frames + r];
++    std::ofstream f(path, std::ios::binary); f.write((const char *) v.data(), v.size() * 2);
++}
++codecs::FishDacCodes to_codes(const std::vector<Drama3Frame> & fr) {
++    codecs::FishDacCodes c; c.codebooks = 10; c.frames = fr.size(); c.codes.resize(fr.size() * 10);
++    for (size_t r = 0; r < fr.size(); ++r) for (int b = 0; b < 10; ++b) c.codes[b * fr.size() + r] = fr[r][b + 1];
++    return c;
++}
++double secs() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
++}
++
++void Drama3Generator::run_lanes(const std::string & path) {
++    namespace json = engine::io::json;
++    const auto job = json::parse_file(path);
++    const int N = json::optional_i64(job, "lanes", 12), cap = json::optional_i64(job, "cap", 1024);
++    const int refill = json::optional_i64(job, "refill", std::max(1, N / 4));
++    const int maxpre = json::optional_i64(job, "maxpre", 768);
++    const bool keep_codes = json::optional_bool(job, "codes", false);
++    const bool nowav = json::optional_bool(job, "nowav", false);
++    const int64_t H = assets_->backbone.hidden_size;
++    const int32_t sem0 = assets_->tower.semantic_begin;
++    std::ofstream logf(json::require_string(job, "log"), std::ios::app);
++
++    auto take = [&](const json::Value & v) {
++        Drama3Take t; t.text = json::optional_string(v, "text", "");
++        const std::string cp = json::optional_string(v, "codes", "");
++        if (!cp.empty() && std::filesystem::exists(cp)) t.codes = read_codes(cp);
++        else {
++            auto wav = engine::audio::read_wav_f32(std::filesystem::path(json::require_string(v, "wav")));
++            t.codes = encode_reference({wav.sample_rate, wav.channels, std::move(wav.samples)});
++            if (!cp.empty()) write_codes(cp, t.codes);
++        }
++        return t;
++    };
++    std::map<std::string, std::vector<Drama3Take>> refs;
++    if (auto * r = job.find("refs")) for (auto & [k, v] : r->as_object()) {
++        if (v.is_array()) for (auto & e : v.as_array()) refs[k].push_back(take(e));
++        else refs[k].push_back(take(v));
++    }
++    if (auto * d = job.find("decode")) for (auto & e : d->as_array()) {
++        const std::string o = json::require_string(e, "out");
++        if (std::filesystem::exists(o)) continue;
++        auto a = codec_->decode_codes_windowed(read_codes(json::require_string(e, "codes")), codec_window_frames_ > 0 ? codec_window_frames_ : 32);
++        engine::audio::write_pcm16_wav(o + ".tmp", a.sample_rate, a.channels, a.samples);
++        std::filesystem::rename(o + ".tmp", o);
++    }
++    auto * items_j = job.find("items");
++    if (!items_j) return;
++
++    if (!bl_ || bl_n_ != N || bl_cap_ != cap) {
++        bl_.reset(); tl_.reset();
++        bl_ = backbone_->make_lanes(N, cap); tl_ = tower_->make_lanes(N, cap); bl_n_ = N; bl_cap_ = cap;
++    }
++
++    struct Item { std::string out, ref, text; std::vector<Drama3Frame> prompt; int rend; Drama3Sampling s; int tk; std::vector<Drama3Frame> alt; float mix = 1; int mixn = 0; };
++    const bool mixtower = json::optional_bool(job, "mixtower", true);
++    std::vector<Item> items;
++    for (auto & e : items_j->as_array()) {
++        Item it; it.out = json::require_string(e, "out"); it.ref = json::optional_string(e, "ref", ""); it.text = json::require_string(e, "text");
++        if (std::filesystem::exists(it.out + (nowav ? ".codes" : ".wav"))) continue;
++        it.s.temperature = json::optional_f32(e, "temp", json::optional_f32(job, "temp", 1.0f));
++        it.s.top_p = json::optional_f32(e, "top_p", json::optional_f32(job, "top_p", 0.9f));
++        it.s.top_k = json::optional_i64(e, "top_k", json::optional_i64(job, "top_k", 4097));
++        it.tk = json::optional_i64(e, "tk", json::optional_i64(job, "tk", it.s.top_k));
++        it.s.max_frames = json::optional_i64(e, "max", 600);
++        it.s.seed = (uint32_t) json::optional_i64(e, "seed", 1);
++        try {
++            std::vector<Drama3Take> hist;
++            if (auto * h = e.find("hist")) for (auto & x : h->as_array()) hist.push_back(take(x));
++            size_t re = 0;
++            it.prompt = build_drama3_prompt(*assets_, tokenizer_, it.text, refs[it.ref], hist, {}, cap - 8, &re);
++            it.rend = re;
++            it.s.max_frames = std::min<int64_t>(it.s.max_frames, cap - (int64_t) it.prompt.size());
++            const std::string alt = json::optional_string(e, "alt", "");
++            if (!alt.empty() && N >= 2) {
++                it.alt = build_drama3_prompt(*assets_, tokenizer_, alt, refs[it.ref], hist, {}, cap - 8, &re);
++                it.mix = json::optional_f32(e, "mix", 0.5f); it.mixn = json::optional_i64(e, "mixn", json::optional_i64(job, "mixn", 0));
++                it.s.max_frames = std::min<int64_t>(it.s.max_frames, cap - (int64_t) it.alt.size());
++            }
++        } catch (const std::exception & err) {
++            logf << "{\"out\":" << json::stringify_string(it.out) << ",\"err\":" << json::stringify_string(err.what()) << "}" << std::endl;
++            continue;
++        }
++        items.push_back(std::move(it));
++    }
++
++    // Prefill rows [from, to) of several lanes. `prev` holds the hidden row before `from`.
++    struct Pre { int lane; const std::vector<Drama3Frame> * p; int from, to; std::vector<float> prev, last; };
++    auto prefill = [&](std::vector<Pre *> all) {
++        size_t i = 0;
++        while (i < all.size()) {
++            std::vector<Pre *> grp; int rows = 0;
++            while (i < all.size() && (grp.empty() || rows + all[i]->to - all[i]->from <= maxpre)) { rows += all[i]->to - all[i]->from; grp.push_back(all[i++]); }
++            std::vector<LaneSeg> segs; std::vector<Drama3Frame> fr;
++            for (auto * g : grp) { segs.push_back({g->lane, g->to - g->from, g->from}); fr.insert(fr.end(), g->p->begin() + g->from, g->p->begin() + g->to); }
++            auto hid = bl_->run(segs, embed_prompt(fr), nullptr);
++            std::vector<LaneSeg> ts; std::vector<float> th, mask; std::vector<Drama3Frame> cur; std::vector<int32_t> codes;
++            int r = 0;
++            for (auto * g : grp) {
++                const auto & p = *g->p; const int len = g->to - g->from;
++                const int start = g->from > 0 ? g->from - 1 : 0, end = g->to - 1;
++                if (end > start) ts.push_back({g->lane, end - start, start});
++                for (int q = start; q < end; ++q) {
++                    const float * src = q < g->from ? g->prev.data() : hid.data() + (r + q - g->from) * H;
++                    th.insert(th.end(), src, src + H);
++                    cur.push_back(p[q]);
++                    for (int b = 0; b < 10; ++b) codes.push_back(p[q + 1][b + 1]);
++                    mask.push_back(p[q + 1][0] >= sem0 && p[q + 1][0] < sem0 + assets_->tower.codebook_size ? 1.0f : 0.0f);
++                }
++                g->last.assign(hid.begin() + (r + len - 1) * H, hid.begin() + (r + len) * H);
++                r += len;
++            }
++            if (!ts.empty()) tl_->prefill(ts, th, tower_->shared_input(cur), codes, mask);
++        }
++    };
++
++    if (json::optional_bool(job, "check", false) && !items.empty()) {
++        auto & it = items[0];
++        auto cosd = [](const float * a, const float * b, int64_t n) { double x = 0, y = 0, z = 0; for (int64_t i = 0; i < n; ++i) { x += a[i] * b[i]; y += a[i] * a[i]; z += b[i] * b[i]; } return x / std::sqrt(y * z + 1e-30); };
++        decoder_->reset(); tower_->reset();
++        auto ref = decoder_->prefill_embeddings(embed_prompt(it.prompt), it.prompt.size());
++        tower_->prefill(ref.hidden, it.prompt);
++        const int L = N - 1;
++        bl_->clear(L);
++        Pre a{L, &it.prompt, 0, it.rend, {}, {}}; prefill({&a});
++        Pre b{L, &it.prompt, it.rend, (int) it.prompt.size(), a.last, {}}; prefill({&b});
++        auto h1 = last_hidden(ref.hidden, H), h2 = b.last;
++        std::cerr << "check prefill cos " << cosd(h1.data(), h2.data(), H) << std::endl;
++        Drama3Frame cur = it.prompt.back();
++        for (int s = 0; s < 12; ++s) {
++            const int pos = it.prompt.size() - 1 + s;
++            auto lg = backbone_->lm_head(h1);
++            int sel = 1 + (std::max_element(lg.begin() + 1, lg.end()) - (lg.begin() + 1));
++            Drama3Frame nx{}; nx[0] = sem0 + sel - 1; nx[1] = sel - 1;
++            auto ex = tower_->shared_input({cur}); auto th = h1;
++            for (int l = 0; l < 13; ++l) {
++                int bk = l < 4 ? 0 : l - 4;
++                auto o = tower_->run_layer(l, th, {nx[1 + bk]}, {1.0f}, l == 0 ? ex : std::vector<float>{}, pos);
++                th = o.hidden; if (l >= 4) nx[2 + bk] = std::max_element(o.logits.begin(), o.logits.end()) - o.logits.begin();
++            }
++            std::vector<int32_t> cd(10); cd[0] = nx[1]; int same = 0;
++            tl_->frame({{L, 1, pos}}, h2, ex, cd, [&](int, int bk, const float * l, int n) { int v = std::max_element(l, l + n) - l; same += v == nx[2 + bk]; return nx[2 + bk]; });
++            cur = nx;
++            auto e = embed_prompt({cur});
++            h1 = decoder_->run_embedding_step(e);
++            std::vector<float> l2; h2 = bl_->run({{L, 1, pos + 1}}, e, &l2);
++            std::cerr << "check step " << s << " tower " << same << "/9 cos " << cosd(h1.data(), h2.data(), H) << std::endl;
++        }
++        return;
++    }
++
++    struct Lane {
++        Item * it = nullptr; std::mt19937 rng; SamplerScratch sc; std::deque<int32_t> recent;
++        std::vector<Drama3Frame> out; Drama3Frame cur{}; int pos = 0; std::vector<float> hid, logits;
++        int alt = -1; bool shadow = false;
++    };
++    std::vector<Lane> L(N);
++    struct Snap { std::vector<std::byte> b, t; std::vector<float> last; std::string file; };
++    std::map<std::string, Snap> snaps;
++    const std::string cache = json::optional_string(job, "cache", "/tmp/d3snap"); std::filesystem::create_directories(cache);
++    std::map<std::string, size_t> lastuse; for (size_t i = 0; i < items.size(); ++i) lastuse[items[i].ref] = i;
++    auto spill = [&](const std::string & k, Snap & sn) {
++        sn.file = cache + "/" + k + ".snap";
++        std::ofstream f(sn.file + ".tmp", std::ios::binary);
++        for (auto * v : {&sn.b, &sn.t}) { uint64_t n = v->size(); f.write((char *) &n, 8); f.write((char *) v->data(), n); }
++        f.write((char *) sn.last.data(), H * 4); f.close();
++        std::filesystem::rename(sn.file + ".tmp", sn.file);
++        sn.b = {}; sn.t = {};
++    };
++    auto fetch = [&](const std::string & k) {
++        std::ifstream f(cache + "/" + k + ".snap", std::ios::binary); if (!f) return false;
++        Snap & sn = snaps[k]; sn.file = cache + "/" + k + ".snap";
++        for (auto * v : {&sn.b, &sn.t}) { uint64_t n = 0; f.read((char *) &n, 8); v->resize(n); f.read((char *) v->data(), n); }
++        sn.last.resize(H); f.read((char *) sn.last.data(), H * 4);
++        return (bool) f;
++    };
++    double t_pre = 0, t_tw = 0, t_bb = 0, t_cd = 0, t_s = 0; const double t0 = secs();
++    int64_t frames = 0, steps = 0;
++
++    auto finish = [&](Lane & l, bool limited) {
++        double t = secs();
++        if (!l.out.empty()) {
++            auto c = to_codes(l.out);
++            if (keep_codes || nowav) write_codes(l.it->out + ".codes", c);
++            if (!nowav) {
++                auto a = codec_->decode_codes_windowed(c, codec_window_frames_ > 0 ? codec_window_frames_ : 32);
++                engine::audio::write_pcm16_wav(l.it->out + ".tmp.wav", a.sample_rate, a.channels, a.samples);
++                std::filesystem::rename(l.it->out + ".tmp.wav", l.it->out + ".wav");
++            }
++        }
++        t_cd += secs() - t;
++        logf << "{\"out\":" << json::stringify_string(l.it->out) << ",\"frames\":" << l.out.size() << ",\"limit\":" << (limited ? "true" : "false") << "}" << std::endl;
++        if (l.alt >= 0) { L[l.alt].it = nullptr; L[l.alt].shadow = false; l.alt = -1; }
++        l.it = nullptr; l.out.clear(); l.recent.clear();
++    };
++
++    size_t next = 0;
++    // out = alt + w * (main - alt), in log-probability space
++    auto blend = [](float * m, const float * u, int n, float w) {
++        auto lse = [n](const float * x) { float mx = *std::max_element(x, x + n); double s = 0; for (int i = 0; i < n; ++i) s += std::exp(x[i] - mx); return mx + (float) std::log(s); };
++        const float a = lse(m), b = lse(u);
++        for (int i = 0; i < n; ++i) { const float p = std::max(m[i] - a, -30.f), q = std::max(u[i] - b, -30.f); m[i] = q + w * (p - q); }
++    };
++    auto mixmain = [&](Lane & l) { if (l.alt >= 0) blend(l.logits.data(), L[l.alt].logits.data(), l.logits.size(), l.it->mix); };
++    for (;;) {
++        std::vector<int> freel; for (int i = 0; i < N; ++i) if (!L[i].it) freel.push_back(i);
++        const int active = N - (int) freel.size();
++        const int need = next < items.size() && !items[next].alt.empty() ? 2 : 1;
++        if (next < items.size() && (int) freel.size() >= need && (active == 0 || (int) freel.size() >= refill)) {
++            double t = secs();
++            std::vector<Pre> pres; pres.reserve(N); std::vector<Pre *> ptrs; std::vector<int> used;
++            size_t cnt = 0; { size_t u = 0; while (next + cnt < items.size()) { size_t k = items[next + cnt].alt.empty() ? 1 : 2; if (u + k > freel.size()) break; u += k; ++cnt; } }
++            {
++                std::vector<Pre> rp; rp.reserve(N); std::vector<Pre *> rpp; std::vector<std::string> names;
++                for (size_t k = 0; k < cnt; ++k) {
++                    Item & it = items[next + k];
++                    if (snaps.count(it.ref) || std::find(names.begin(), names.end(), it.ref) != names.end() || fetch(it.ref)) continue;
++                    const int lane = freel[rp.size()]; bl_->clear(lane);
++                    rp.push_back({lane, &it.prompt, 0, it.rend, {}, {}}); rpp.push_back(&rp.back()); names.push_back(it.ref);
++                }
++                prefill(rpp);
++                for (size_t k = 0; k < rp.size(); ++k) {
++                    Snap & sn = snaps[names[k]];
++                    bl_->save(rp[k].lane, rp[k].to, sn.b); tl_->save(rp[k].lane, rp[k].to - 1, sn.t); sn.last = rp[k].last;
++                }
++            }
++            size_t fi = 0;
++            for (size_t k = 0; k < cnt; ++k) {
++                Item & it = items[next++];
++                if (snaps[it.ref].b.empty()) fetch(it.ref);
++                Snap & sn = snaps[it.ref];
++                auto open = [&](const std::vector<Drama3Frame> & p) {
++                    const int i = freel[fi++];
++                    bl_->load(i, it.rend, sn.b); tl_->load(i, it.rend - 1, sn.t);
++                    Lane & l = L[i]; l.it = &it; l.rng.seed(it.s.seed); l.cur = p.back(); l.pos = p.size() - 1; l.alt = -1; l.shadow = false;
++                    pres.push_back({i, &p, it.rend, (int) p.size(), sn.last, {}});
++                    ptrs.push_back(&pres.back()); used.push_back(i); return i;
++                };
++                const int i = open(it.prompt);
++                if (!it.alt.empty()) { const int j = open(it.alt); L[i].alt = j; L[j].shadow = true; }
++                if (lastuse[it.ref] < next) { if (json::optional_bool(job, "keepcache", false) && sn.file.empty()) spill(it.ref, sn); snaps.erase(it.ref); }
++            }
++            for (auto it = snaps.begin(); it != snaps.end(); ++it) {
++                if (it->second.b.empty() || it->first == items[next - 1].ref) continue;
++                if (it->second.file.empty()) spill(it->first, it->second); else { it->second.b = {}; it->second.t = {}; }
++            }
++            prefill(ptrs);
++            std::vector<float> hh; for (auto & p : pres) hh.insert(hh.end(), p.last.begin(), p.last.end());
++            auto lg = bl_->head(hh); const size_t V = lg.size() / pres.size();
++            for (size_t k = 0; k < pres.size(); ++k) { L[used[k]].hid = pres[k].last; L[used[k]].logits.assign(lg.begin() + k * V, lg.begin() + (k + 1) * V); }
++            for (int i : used) if (!L[i].shadow) mixmain(L[i]);
++            t_pre += secs() - t;
++            continue;
++        }
++        if (active == 0) break;
++        double t = secs();
++        std::vector<int> act; std::vector<int32_t> codes;
++        struct Batch { std::vector<int> lanes; std::vector<LaneSeg> segs; std::vector<float> hh; std::vector<Drama3Frame> cur; std::vector<int32_t> codes; } B[2];
++        auto row = [&](Batch & b, int i, int32_t c) { Lane & l = L[i]; b.segs.push_back({i, 1, l.pos}); b.hh.insert(b.hh.end(), l.hid.begin(), l.hid.end()); b.cur.push_back(l.cur); b.codes.push_back(c); b.codes.resize(b.codes.size() + 9, 0); };
++        for (int i = 0; i < N; ++i) {
++            Lane & l = L[i]; if (!l.it || l.shadow) continue;
++            auto & s = l.it->s;
++            const int32_t first = sample(l.logits, s.temperature, s.top_k, s.top_p, l.rng, l.sc);
++            const int32_t second = sample(l.logits, 1.0F, 30, 0.95F, l.rng, l.sc);
++            const bool rep = first != 0 && std::find(l.recent.begin(), l.recent.end(), sem0 + first - 1) != l.recent.end();
++            const int32_t sel = rep ? second : first;
++            if (sel == 0) { finish(l, false); continue; }
++            const bool pr = mixtower && l.alt >= 0; Batch & b = B[pr];
++            b.lanes.push_back(i); row(b, i, sel - 1); if (pr) row(b, l.alt, sel - 1);
++        }
++        t_s += secs() - t;
++        if (B[0].lanes.empty() && B[1].lanes.empty()) continue;
++        t = secs();
++        for (int pr = 0; pr < 2; ++pr) {
++            Batch & b = B[pr]; if (b.lanes.empty()) continue;
++            tl_->paired(pr);
++            tl_->frame(b.segs, b.hh, tower_->shared_input(b.cur), b.codes, [&](int r, int, const float * lg, int n) {
++                Lane & l = L[b.lanes[r >> pr]]; auto & s = l.it->s;
++                thread_local std::vector<float> buf; buf.assign(lg, lg + n);
++                if (pr) blend(buf.data(), lg + n, n, l.it->mix);
++                return sample(buf, s.temperature, l.it->tk, s.top_p, l.rng, l.sc);
++            });
++            for (size_t k = 0; k < b.lanes.size(); ++k) { act.push_back(b.lanes[k]); codes.insert(codes.end(), b.codes.begin() + (k << pr) * 10, b.codes.begin() + (k << pr) * 10 + 10); }
++        }
++        tl_->paired(false); const int stride = 1;
++        t_tw += secs() - t;
++        std::vector<int> act2; std::vector<LaneSeg> s2; std::vector<Drama3Frame> fr;
++        for (size_t k = 0; k < act.size(); ++k) {
++            const int32_t * cd = &codes[k * stride * 10];
++            Lane & l = L[act[k]]; Drama3Frame nx; nx[0] = sem0 + cd[0];
++            for (int b = 0; b < 10; ++b) nx[b + 1] = cd[b];
++            l.out.push_back(nx); ++frames;
++            l.recent.push_back(nx[0]); if (l.recent.size() > 16) l.recent.pop_front();
++            if ((int64_t) l.out.size() >= l.it->s.max_frames) { finish(l, true); continue; }
++            l.cur = nx; ++l.pos;
++            if (l.alt >= 0 && l.it->mixn > 0 && (int) l.out.size() >= l.it->mixn) { L[l.alt].it = nullptr; L[l.alt].shadow = false; l.alt = -1; }
++            act2.push_back(act[k]); s2.push_back({act[k], 1, l.pos}); fr.push_back(nx);
++            if (l.alt >= 0) { Lane & o = L[l.alt]; o.cur = nx; ++o.pos; act2.push_back(l.alt); s2.push_back({l.alt, 1, o.pos}); fr.push_back(nx); }
++        }
++        if (act2.empty()) continue;
++        t = secs();
++        std::vector<float> lg; auto h = bl_->run(s2, embed_prompt(fr), &lg); ++steps;
++        const size_t V = lg.size() / act2.size();
++        for (size_t k = 0; k < act2.size(); ++k) {
++            L[act2[k]].hid.assign(h.begin() + k * H, h.begin() + (k + 1) * H);
++            L[act2[k]].logits.assign(lg.begin() + k * V, lg.begin() + (k + 1) * V);
++        }
++        for (int i : act2) if (!L[i].shadow) mixmain(L[i]);
++        t_bb += secs() - t;
++        if (steps % 50 == 0) std::fprintf(stderr, "[lanes] step %lld active %zu done %zu/%zu frames %lld  bb %.1f tw %.1f pre %.1f cd %.1f s %.1f  rtf %.2f\n",
++            (long long) steps, act2.size(), next, items.size(), (long long) frames, t_bb, t_tw, t_pre, t_cd, t_s, (secs() - t0) / (frames / 21.53));
++    }
++    std::fprintf(stderr, "[lanes] total %.1f frames %lld steps %lld bb %.1f tw %.1f pre %.1f cd %.1f s %.1f rtf %.2f\n", secs() - t0, (long long) frames, (long long) steps, t_bb, t_tw, t_pre, t_cd, t_s, (secs() - t0) / (frames / 21.53 + 1e-9));
++    logf << "{\"total\":" << secs() - t0 << ",\"frames\":" << frames << ",\"steps\":" << steps << ",\"bb\":" << t_bb << ",\"tw\":" << t_tw << ",\"pre\":" << t_pre << ",\"cd\":" << t_cd << "}" << std::endl;
++}
++
+ }  // namespace engine::models::fish_drama3
+diff --git a/src/community_models/fish_drama3/lanes.h b/src/community_models/fish_drama3/lanes.h
+new file mode 100644
+index 0000000..b00deba
+--- /dev/null
++++ b/src/community_models/fish_drama3/lanes.h
+@@ -0,0 +1,310 @@
++#pragma once
++// Multi-lane (batched) decoding helpers for offline rendering on CPU.
++#include <ggml.h>
++#include <ggml-backend.h>
++#include <gguf.h>
++#include <immintrin.h>
++#include <fcntl.h>
++#include <sys/mman.h>
++#include <sys/stat.h>
++#include <unistd.h>
++
++#include <algorithm>
++#include <cmath>
++#include <cstdint>
++#include <cstring>
++#include <memory>
++#include <stdexcept>
++#include <string>
++#include <vector>
++
++#define LANE_SIMD __attribute__((target("avx512f,avx512bw,avx512vl,avx512dq,fma,f16c")))
++
++namespace engine::models::fish_drama3::lanes {
++
++struct Seg { int lane; int row; int len; int pos; };
++struct Plan { std::vector<Seg> segs; int rows = 0; };
++
++inline float sigm(float x) { return 1.0f / (1.0f + std::exp(-x)); }
++inline float silu(float x) { return x / (1.0f + std::exp(-x)); }
++
++inline void rms(const float * x, const float * w, float * y, int n, float eps) {
++    double s = 0;
++    for (int i = 0; i < n; ++i) s += (double) (x[i] * x[i]);
++    const float sc = 1.0f / std::sqrt((float) (s / n) + eps);
++    for (int i = 0; i < n; ++i) y[i] = x[i] * sc * w[i];
++}
++
++// ---- attention -------------------------------------------------------------
++// Zeroed pages that cost memory only once touched.
++template <class T> struct Lazy {
++    T * p = nullptr; size_t n = 0;
++    Lazy() = default; Lazy(const Lazy &) = delete; Lazy & operator=(const Lazy &) = delete;
++    Lazy(Lazy && o) noexcept : p(o.p), n(o.n) { o.p = nullptr; }
++    ~Lazy() { if (p) munmap(p, n * sizeof(T)); }
++    void assign(size_t c, int) { n = c; void * m = mmap(nullptr, c * sizeof(T), PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0); if (m == MAP_FAILED) throw std::runtime_error("mmap"); p = (T *) m; }
++    T * data() { return p; }
++};
++struct Kv { Lazy<uint16_t> k, v; };  // [lane][cap][kvh][d]
++
++struct Attn {
++    const Plan * plan;
++    Kv * kv;
++    int cap, heads, kvh, d, rot;
++    float eps, theta;
++    bool neox;       // backbone: per-head [q|gate], neox rope. tower: [q..][gate..][k][v], interleaved rope
++    const float * qn; const float * kn;
++};
++
++inline void rope(const Attn & a, float * x, const float * cs) {
++    if (a.neox) {
++        const int h = a.rot / 2;
++        for (int i = 0; i < h; ++i) {
++            const float c = cs[2 * i], s = cs[2 * i + 1], x0 = x[i], x1 = x[i + h];
++            x[i] = x0 * c - x1 * s; x[i + h] = x0 * s + x1 * c;
++        }
++    } else {
++        for (int i = 0; i < a.rot; i += 2) {
++            const float c = cs[i], s = cs[i + 1], x0 = x[i], x1 = x[i + 1];
++            x[i] = x0 * c - x1 * s; x[i + 1] = x0 * s + x1 * c;
++        }
++    }
++}
++
++inline const float * rowp(const ggml_tensor * t, int r) { return (const float *) ((const char *) t->data + (size_t) r * t->nb[1]); }
++
++// src: backbone q_gate, k, v ; tower qkv.  dst: q [d*heads, rows]
++inline void attn_prep(ggml_tensor * dst, int ith, int nth, void * ud) {
++    const Attn & a = *(const Attn *) ud;
++    const int d = a.d, qw = a.heads * d, kw = a.kvh * d;
++    const float ts = std::pow(a.theta, -2.0f / a.rot);
++    float cs[512], tmp[512];
++    int n = 0;
++    for (const Seg & s : a.plan->segs) {
++        for (int t = 0; t < s.len; ++t, ++n) {
++            if (n % nth != ith) continue;
++            const int r = s.row + t, p = s.pos + t;
++            float th = (float) p;
++            for (int i = 0; i < a.rot; i += 2) { cs[i] = std::cos(th); cs[i + 1] = std::sin(th); th *= ts; }
++            const float * q = rowp(dst->src[0], r);
++            const float * k = a.neox ? rowp(dst->src[1], r) : q + 2 * qw;
++            const float * v = a.neox ? rowp(dst->src[2], r) : q + 2 * qw + kw;
++            float * o = (float *) dst->data + (size_t) r * qw;
++            for (int h = 0; h < a.heads; ++h) {
++                rms(q + h * (a.neox ? 2 * d : d), a.qn, o + h * d, d, a.eps);
++                rope(a, o + h * d, cs);
++            }
++            const size_t off = ((size_t) s.lane * a.cap + p) * kw;
++            for (int h = 0; h < a.kvh; ++h) {
++                rms(k + h * d, a.kn, tmp, d, a.eps);
++                rope(a, tmp, cs);
++                ggml_fp32_to_fp16_row(tmp, a.kv->k.data() + off + h * d, d);
++            }
++            ggml_fp32_to_fp16_row(v, a.kv->v.data() + off, kw);
++        }
++    }
++}
++
++LANE_SIMD inline __m512 ld16(const uint16_t * p) { return _mm512_cvtph_ps(_mm256_loadu_si256((const __m256i *) p)); }
++
++// G query heads sharing one kv head, attending over n keys.
++template <int G>
++LANE_SIMD void attend(const float * q, const uint16_t * K, const uint16_t * V, int stride, int n, int d, float scale, float * out, float * sc) {
++    __m512 qv[G][16];
++    const int C = d / 16;
++    for (int g = 0; g < G; ++g) for (int c = 0; c < C; ++c) qv[g][c] = _mm512_mul_ps(_mm512_loadu_ps(q + g * d + c * 16), _mm512_set1_ps(scale));
++    float mx[G];
++    for (int g = 0; g < G; ++g) mx[g] = -INFINITY;
++    for (int i = 0; i < n; ++i) {
++        __m512 acc[G];
++        for (int g = 0; g < G; ++g) acc[g] = _mm512_setzero_ps();
++        const uint16_t * k = K + (size_t) i * stride;
++        for (int c = 0; c < C; ++c) {
++            const __m512 kk = ld16(k + c * 16);
++            for (int g = 0; g < G; ++g) acc[g] = _mm512_fmadd_ps(qv[g][c], kk, acc[g]);
++        }
++        for (int g = 0; g < G; ++g) { const float s = _mm512_reduce_add_ps(acc[g]); sc[g * n + i] = s; if (s > mx[g]) mx[g] = s; }
++    }
++    for (int g = 0; g < G; ++g) {
++        float sum = 0; float * p = sc + g * n;
++        for (int i = 0; i < n; ++i) { p[i] = std::exp(p[i] - mx[g]); sum += p[i]; }
++        const float inv = 1.0f / sum;
++        for (int i = 0; i < n; ++i) p[i] *= inv;
++    }
++    for (int c0 = 0; c0 < C; c0 += 2) {
++        __m512 a0[G], a1[G];
++        for (int g = 0; g < G; ++g) { a0[g] = _mm512_setzero_ps(); a1[g] = _mm512_setzero_ps(); }
++        for (int i = 0; i < n; ++i) {
++            const uint16_t * v = V + (size_t) i * stride + c0 * 16;
++            const __m512 v0 = ld16(v), v1 = ld16(v + 16);
++            for (int g = 0; g < G; ++g) {
++                const __m512 w = _mm512_set1_ps(sc[g * n + i]);
++                a0[g] = _mm512_fmadd_ps(w, v0, a0[g]); a1[g] = _mm512_fmadd_ps(w, v1, a1[g]);
++            }
++        }
++        for (int g = 0; g < G; ++g) { _mm512_storeu_ps(out + g * d + c0 * 16, a0[g]); _mm512_storeu_ps(out + g * d + c0 * 16 + 16, a1[g]); }
++    }
++}
++
++// src: q, gate source
++inline void attn_run(ggml_tensor * dst, int ith, int nth, void * ud) {
++    const Attn & a = *(const Attn *) ud;
++    const int d = a.d, qw = a.heads * d, kw = a.kvh * d, G = a.heads / a.kvh;
++    thread_local std::vector<float> sc;
++    if (sc.size() < (size_t) a.cap * 4) sc.resize((size_t) a.cap * 4);
++    int n = 0;
++    for (const Seg & s : a.plan->segs) {
++        const size_t base = (size_t) s.lane * a.cap * kw;
++        for (int t = 0; t < s.len; ++t) for (int h = 0; h < a.kvh; ++h, ++n) {
++            if (n % nth != ith) continue;
++            const int r = s.row + t;
++            const float * q = (const float *) dst->src[0]->data + (size_t) r * qw;
++            const float * g = rowp(dst->src[1], r);
++            float * o = (float *) dst->data + (size_t) r * qw;
++            for (int j = 0; j < G; j += 4) {
++                const int hh = h * G + j;
++                attend<4>(q + hh * d, a.kv->k.data() + base + h * d, a.kv->v.data() + base + h * d, kw, s.pos + t + 1, d,
++                          1.0f / std::sqrt((float) d), o + hh * d, sc.data());
++                for (int e = hh; e < hh + 4; ++e) {
++                    const float * gg = a.neox ? g + e * 2 * d + d : g + qw + e * d;
++                    for (int i = 0; i < d; ++i) o[e * d + i] *= sigm(gg[i]);
++                }
++            }
++        }
++    }
++}
++
++// ---- gated delta net -------------------------------------------------------
++struct GdnState { Lazy<float> conv, rec; };  // conv [lane][3][ch]; rec [lane][vh][d][d]
++struct Gdn {
++    const Plan * plan;
++    GdnState * st;
++    int kh, vh, d, K;
++    float eps;
++    const float * conv; const float * dt; const float * alog; const float * norm;
++};
++
++LANE_SIMD inline void gdn_step(float * S, const float * q, const float * k, const float * v, float decay, float beta, float scale, float * o, int d) {
++    const __m512 dc = _mm512_set1_ps(decay);
++    const int C = d / 16;
++    for (int j = 0; j < d; ++j) {
++        float * row = S + j * d;
++        __m512 acc = _mm512_setzero_ps();
++        for (int c = 0; c < C; ++c) {
++            const __m512 s = _mm512_mul_ps(_mm512_loadu_ps(row + c * 16), dc);
++            _mm512_storeu_ps(row + c * 16, s);
++            acc = _mm512_fmadd_ps(s, _mm512_loadu_ps(k + c * 16), acc);
++        }
++        const __m512 dl = _mm512_set1_ps((v[j] - _mm512_reduce_add_ps(acc)) * beta);
++        acc = _mm512_setzero_ps();
++        for (int c = 0; c < C; ++c) {
++            const __m512 s = _mm512_fmadd_ps(_mm512_loadu_ps(k + c * 16), dl, _mm512_loadu_ps(row + c * 16));
++            _mm512_storeu_ps(row + c * 16, s);
++            acc = _mm512_fmadd_ps(s, _mm512_loadu_ps(q + c * 16), acc);
++        }
++        o[j] = _mm512_reduce_add_ps(acc) * scale;
++    }
++}
++
++// src: qkv, z, b, a
++inline void gdn_run(ggml_tensor * dst, int ith, int nth, void * ud) {
++    const Gdn & g = *(const Gdn *) ud;
++    const int d = g.d, kd = g.kh * d, vd = g.vh * d, ch = 2 * kd + vd, rep = g.vh / g.kh, H = g.K - 1;
++    const float scale = 1.0f / std::sqrt((float) d);
++    float q[256], k[256], v[256], o[256];
++    int n = 0;
++    for (const Seg & s : g.plan->segs) {
++        float * tail = g.st->conv.data() + (size_t) s.lane * H * ch;
++        for (int kh = 0; kh < g.kh; ++kh, ++n) {
++            if (n % nth != ith) continue;
++            auto conv = [&](int t, int c0, float * out) {
++                const float * w[8];
++                for (int i = 0; i < g.K; ++i) { const int u = t - H + i; w[i] = (u < 0 ? tail + (size_t) (u + H) * ch : rowp(dst->src[0], s.row + u)) + c0; }
++                for (int c = 0; c < d; ++c) {
++                    float sum = 0; const float * cw = g.conv + (size_t) (c0 + c) * g.K;
++                    for (int i = 0; i < g.K; ++i) sum += w[i][c] * cw[i];
++                    out[c] = silu(sum);
++                }
++            };
++            auto l2 = [&](float * x) {
++                double sum = 0; for (int i = 0; i < d; ++i) sum += (double) (x[i] * x[i]);
++                const float sc = 1.0f / std::fmax(std::sqrt((float) sum), 1e-6f);
++                for (int i = 0; i < d; ++i) x[i] *= sc;
++            };
++            for (int t = 0; t < s.len; ++t) {
++                const int r = s.row + t;
++                conv(t, kh * d, q); l2(q);
++                conv(t, kd + kh * d, k); l2(k);
++                for (int e = 0; e < rep; ++e) {
++                    const int h = kh * rep + e;
++                    conv(t, 2 * kd + h * d, v);
++                    const float beta = sigm(rowp(dst->src[2], r)[h]);
++                    const float x = rowp(dst->src[3], r)[h] + g.dt[h];
++                    const float sp = x > 20.0f ? x : std::log(1.0f + std::exp(x));
++                    const float decay = std::exp(-(sp * std::exp(g.alog[h])));
++                    float * S = g.st->rec.data() + ((size_t) s.lane * g.vh + h) * d * d;
++                    gdn_step(S, q, k, v, decay, beta, scale, o, d);
++                    float * out = (float *) dst->data + (size_t) r * vd + h * d;
++                    rms(o, g.norm, out, d, g.eps);
++                    const float * z = rowp(dst->src[1], r) + h * d;
++                    for (int i = 0; i < d; ++i) out[i] *= silu(z[i]);
++                }
++            }
++            // shift the tail
++            auto shift = [&](int c0) {
++                for (int i = 0; i < H; ++i) {
++                    const int u = s.len - H + i;
++                    const float * src = (u < 0 ? tail + (size_t) (u + H) * ch : rowp(dst->src[0], s.row + u)) + c0;
++                    std::memmove(tail + (size_t) i * ch + c0, src, d * sizeof(float));
++                }
++            };
++            shift(kh * d); shift(kd + kh * d);
++            for (int e = 0; e < rep; ++e) shift(2 * kd + (kh * rep + e) * d);
++        }
++    }
++}
++
++// ---- mapped embedding rows -------------------------------------------------
++struct MappedRows {
++    const char * data = nullptr;
++    ggml_type type = GGML_TYPE_F32;
++    int64_t width = 0, rows = 0;
++    size_t stride = 0;
++    bool open(const std::string & path, const std::string & name, int64_t w, int64_t n) {
++        gguf_init_params ip{true, nullptr};
++        gguf_context * c = gguf_init_from_file(path.c_str(), ip);
++        if (!c) return false;
++        int64_t id = gguf_find_tensor(c, name.c_str());
++        const int64_t key = gguf_find_key(c, "audiocpp.tensor_names");
++        if (id < 0 && key >= 0) for (int64_t i = 0; i < gguf_get_n_tensors(c); ++i) if (name == gguf_get_arr_str(c, key, i)) { id = i; break; }
++        if (id < 0) { gguf_free(c); return false; }
++        const size_t off = gguf_get_data_offset(c) + gguf_get_tensor_offset(c, id);
++        type = gguf_get_tensor_type(c, id);
++        width = w; rows = n;
++        const size_t bytes = gguf_get_tensor_size(c, id);
++        gguf_free(c);
++        if (bytes != ggml_row_size(type, width) * rows) return false;
++        if (type != GGML_TYPE_F32 && !ggml_get_type_traits(type)->to_float) return false;
++        stride = ggml_row_size(type, width);
++        int fd = ::open(path.c_str(), O_RDONLY);
++        if (fd < 0) return false;
++        struct stat sb; fstat(fd, &sb);
++        void * m = mmap(nullptr, sb.st_size, PROT_READ, MAP_SHARED, fd, 0);
++        ::close(fd);
++        if (m == MAP_FAILED) return false;
++        data = (const char *) m + off;
++        return true;
++    }
++    void get(int64_t r, float * out) const {
++        if (r < 0 || r >= rows) throw std::runtime_error("embedding row out of range");
++        const char * p = data + r * stride;
++        if (type == GGML_TYPE_F32) std::memcpy(out, p, stride);
++        else ggml_get_type_traits(type)->to_float(p, out, width);
++    }
++};
++
++inline ggml_tensor * norm(ggml_context * c, ggml_tensor * x, ggml_tensor * w, float eps) {
++    return ggml_mul(c, ggml_rms_norm(c, x, eps), w);
++}
++
++}  // namespace
+diff --git a/src/community_models/fish_drama3/moe_k.h b/src/community_models/fish_drama3/moe_k.h
+new file mode 100644
+index 0000000..a24a6ae
+--- /dev/null
++++ b/src/community_models/fish_drama3/moe_k.h
+@@ -0,0 +1,136 @@
++#pragma once
++// AVX-512 VNNI Q4_K expert kernel over the native ggml layout.
++#include <immintrin.h>
++#include <cstdint>
++#include <cstring>
++#include <cmath>
++#include <vector>
++#include <atomic>
++#include <algorithm>
++
++#ifndef MK_T
++#define MK_T __attribute__((target("avx512f,avx512bw,avx512vl,avx512dq,avx512vnni,fma,f16c")))
++#endif
++
++namespace mk {
++
++struct B4 { uint16_t d, dmin; uint8_t sc[12]; uint8_t qs[128]; };
++
++// Activations of one 256-block, permuted to match the nibble layout.
++struct alignas(64) A8 {
++    int8_t q[256];   // [lo0 lo1][hi0 hi1][lo2 lo3][hi2 hi3]
++    int32_t s[16];   // per-32 sums, first 8 used
++    float d;
++};
++
++MK_T inline void quant(const float * x, A8 * o, int K) {
++    for (int b = 0; b < K / 256; ++b, x += 256, ++o) {
++        __m512 m = _mm512_setzero_ps();
++        for (int i = 0; i < 256; i += 16) m = _mm512_max_ps(m, _mm512_abs_ps(_mm512_loadu_ps(x + i)));
++        const float amax = _mm512_reduce_max_ps(m);
++        const float is = amax > 0 ? 127.0f / amax : 0;
++        o->d = amax / 127.0f;
++        const __m512 vs = _mm512_set1_ps(is);
++        for (int j = 0; j < 8; ++j) {
++            __m512i a = _mm512_cvtps_epi32(_mm512_mul_ps(_mm512_loadu_ps(x + j * 32), vs));
++            __m512i c = _mm512_cvtps_epi32(_mm512_mul_ps(_mm512_loadu_ps(x + j * 32 + 16), vs));
++            o->s[j] = _mm512_reduce_add_epi32(_mm512_add_epi32(a, c));
++            // sub-block j: chunk j/2, half j%2
++            const int ch = j / 2, off = (ch / 2) * 128 + (j % 2) * 64 + (ch % 2) * 32;
++            _mm_storeu_si128((__m128i *) (o->q + off), _mm512_cvtepi32_epi8(a));
++            _mm_storeu_si128((__m128i *) (o->q + off + 16), _mm512_cvtepi32_epi8(c));
++        }
++        for (int j = 8; j < 16; ++j) o->s[j] = 0;
++    }
++}
++
++struct Unp { __m512i w[4]; __m512i s[4]; __m512i m; float d, dmin; };
++
++MK_T inline void unpack(const B4 * b, Unp & u) {
++    uint32_t t[4]; std::memcpy(t, b->sc, 12);
++    t[3] = ((t[2] >> 4) & 0x0f0f0f0f) | (((t[1] >> 6) & 0x03030303) << 4);
++    const uint32_t aux = t[1] & 0x3f3f3f3f;
++    t[1] = (t[2] & 0x0f0f0f0f) | (((t[0] >> 6) & 0x03030303) << 4);
++    t[2] = aux; t[0] &= 0x3f3f3f3f;
++    const __m128i sm = _mm_loadu_si128((const __m128i *) t);
++    const __m512i sc = _mm512_cvtepu8_epi32(sm);                       // s0..s7, m0..m7
++    u.m = _mm512_cvtepu8_epi32(_mm_srli_si128(sm, 8));
++    const __m512i m4 = _mm512_set1_epi8(15);
++    static const int32_t idx[4][16] __attribute__((aligned(64))) = {
++        {0,0,0,0,0,0,0,0,2,2,2,2,2,2,2,2}, {1,1,1,1,1,1,1,1,3,3,3,3,3,3,3,3},
++        {4,4,4,4,4,4,4,4,6,6,6,6,6,6,6,6}, {5,5,5,5,5,5,5,5,7,7,7,7,7,7,7,7}};
++    for (int h = 0; h < 2; ++h) {
++        const __m512i q = _mm512_loadu_si512(b->qs + h * 64);
++        u.w[2 * h] = _mm512_and_si512(q, m4);
++        u.w[2 * h + 1] = _mm512_and_si512(_mm512_srli_epi16(q, 4), m4);
++    }
++    for (int i = 0; i < 4; ++i) u.s[i] = _mm512_permutexvar_epi32(_mm512_load_si512(idx[i]), sc);
++    uint32_t dd; std::memcpy(&dd, b, 4);
++    const __m128 f = _mm_cvtph_ps(_mm_cvtsi32_si128(dd));
++    u.d = _mm_cvtss_f32(f); u.dmin = _mm_cvtss_f32(_mm_shuffle_ps(f, f, 1));
++}
++
++MK_T inline __m512 dotb(const Unp & u, const A8 * a, __m512 acc) {
++    const __m512i z = _mm512_setzero_si512();
++    __m512i s0 = _mm512_mullo_epi32(_mm512_dpbusd_epi32(z, u.w[0], _mm512_load_si512(a->q)), u.s[0]);
++    __m512i s1 = _mm512_mullo_epi32(_mm512_dpbusd_epi32(z, u.w[1], _mm512_load_si512(a->q + 64)), u.s[1]);
++    __m512i s2 = _mm512_mullo_epi32(_mm512_dpbusd_epi32(z, u.w[2], _mm512_load_si512(a->q + 128)), u.s[2]);
++    __m512i s3 = _mm512_mullo_epi32(_mm512_dpbusd_epi32(z, u.w[3], _mm512_load_si512(a->q + 192)), u.s[3]);
++    s0 = _mm512_add_epi32(_mm512_add_epi32(s0, s1), _mm512_add_epi32(s2, s3));
++    const __m512i mm = _mm512_mullo_epi32(u.m, _mm512_load_si512(a->s));
++    acc = _mm512_fmadd_ps(_mm512_set1_ps(u.d * a->d), _mm512_cvtepi32_ps(s0), acc);
++    return _mm512_fmadd_ps(_mm512_set1_ps(-u.dmin * a->d), _mm512_cvtepi32_ps(mm), acc);
++}
++
++// out[t][r - r0] for rows [r0, r1)
++MK_T inline void rows(const B4 * W, int nb, int r0, int r1, const A8 * const * A, int T, float * const * out) {
++    for (int t0 = 0; t0 < T; t0 += 8) {
++        const int n = std::min(8, T - t0);
++        for (int r = r0; r < r1; ++r) {
++            const B4 * w = W + (size_t) r * nb;
++            __m512 acc[8];
++            for (int t = 0; t < n; ++t) acc[t] = _mm512_setzero_ps();
++            for (int b = 0; b < nb; ++b) {
++                Unp u; unpack(w + b, u);
++                for (int t = 0; t < n; ++t) acc[t] = dotb(u, A[t0 + t] + b, acc[t]);
++            }
++            for (int t = 0; t < n; ++t) out[t0 + t][r - r0] = _mm512_reduce_add_ps(acc[t]);
++        }
++    }
++}
++
++template <int N>
++MK_T inline void rowsN(const B4 * W, int nb, int r0, int r1, const A8 * const * A, float * const * out) {
++    for (int r = r0; r < r1; ++r) {
++        const B4 * w = W + (size_t) r * nb;
++        _mm_prefetch((const char *) (w + nb * 2), _MM_HINT_T0);
++        _mm_prefetch((const char *) (w + nb * 2) + 128, _MM_HINT_T0);
++        _mm_prefetch((const char *) (w + nb * 2) + 256, _MM_HINT_T0);
++        __m512 acc[N];
++        for (int t = 0; t < N; ++t) acc[t] = _mm512_setzero_ps();
++        for (int b = 0; b < nb; ++b) {
++            Unp u; unpack(w + b, u);
++            for (int t = 0; t < N; ++t) acc[t] = dotb(u, A[t] + b, acc[t]);
++        }
++        for (int t = 0; t < N; ++t) out[t][r - r0] = _mm512_reduce_add_ps(acc[t]);
++    }
++}
++
++MK_T inline void matmul(const B4 * W, int nb, int r0, int r1, const A8 * const * A, int T, float * const * out) {
++    while (T > 0) {
++        int n = T;
++        switch (T) {
++            case 1: rowsN<1>(W, nb, r0, r1, A, out); break;
++            case 2: rowsN<2>(W, nb, r0, r1, A, out); break;
++            case 3: rowsN<3>(W, nb, r0, r1, A, out); break;
++            case 4: rowsN<4>(W, nb, r0, r1, A, out); break;
++            case 5: rowsN<5>(W, nb, r0, r1, A, out); break;
++            case 6: rowsN<6>(W, nb, r0, r1, A, out); break;
++            case 7: rowsN<7>(W, nb, r0, r1, A, out); break;
++            default: n = 8; rowsN<8>(W, nb, r0, r1, A, out);
++        }
++        A += n; out += n; T -= n;
++    }
++}
++
++}  // namespace mk
+diff --git a/src/community_models/fish_drama3/session.cpp b/src/community_models/fish_drama3/session.cpp
+index 56ea77e..3d51d55 100644
+--- a/src/community_models/fish_drama3/session.cpp
++++ b/src/community_models/fish_drama3/session.cpp
+@@ -1,4 +1,5 @@
+ #include <mutex>
++#include <cstdlib>
+ #include "engine/community_models/fish_drama3/session.h"
+ #include "engine/community_models/fish_drama3/postprocess.h"
+ 
+@@ -137,6 +138,11 @@ runtime::TaskResult Drama3Session::synthesize(const runtime::TaskRequest & reque
+     for (const auto & option : request.options) effective.options[option.first] = option.second;
+     effective.input_artifacts = request.input_artifacts;
+     if (!effective.text_input) throw runtime::InvalidRequestError("Drama 3 requires input text");
++    if (std::getenv("D3_LANES") && effective.text_input->text.rfind("LANES ", 0) == 0) {
++        generator_->run_lanes(effective.text_input->text.substr(6));
++        runtime::TaskResult res; runtime::AudioBuffer a; a.sample_rate = 44100; a.channels = 1; a.samples.assign(4410, 0.0f);
++        res.audio_output = std::move(a); return res;
++    }
+     Drama3Sampling sampling;
+     Drama3PostprocessOptions postprocess;
+     std::optional<uint32_t> seed;
+diff --git a/src/community_models/fish_drama3/tower.cpp b/src/community_models/fish_drama3/tower.cpp
+index cc2960b..1265618 100644
+--- a/src/community_models/fish_drama3/tower.cpp
++++ b/src/community_models/fish_drama3/tower.cpp
+@@ -1,5 +1,8 @@
+ #include "engine/community_models/fish_drama3/tower.h"
+ #include "prefill_snapshot.h"
++#include "lanes.h"
++#include <map>
++#include <cstdlib>
+ #include "lora.h"
+ #include "engine/framework/runtime/lora_runtime.h"
+ 
+@@ -99,6 +102,138 @@ bool semantic(const Drama3Frame & frame, const Drama3TowerConfig & config) {
+         frame[0] < config.semantic_begin + config.codebook_size;
+ }
+ 
++
++class TowerLanesImpl final : public TowerLanes {
++public:
++    TowerLanesImpl(core::ExecutionContext & ex, const std::vector<LayerWeights> & L, Drama3TowerConfig c, int n, int cap)
++        : ex_(ex), L_(L), c_(std::move(c)), cap_(cap) {
++        kw_ = c_.kv_heads * c_.head_dim;
++        kv_.resize(L_.size());
++        for (auto & k : kv_) { k.k.assign((size_t) n * cap * kw_, 0); k.v.assign((size_t) n * cap * kw_, 0); }
++    }
++    template <class F> void each(int lane, int len, F f) {
++        for (auto & k : kv_) {
++            f((void *) (k.k.data() + (size_t) lane * cap_ * kw_), (size_t) len * kw_ * 2);
++            f((void *) (k.v.data() + (size_t) lane * cap_ * kw_), (size_t) len * kw_ * 2);
++        }
++    }
++    void save(int lane, int len, std::vector<std::byte> & out) override {
++        out.clear();
++        each(lane, len, [&](void * p, size_t b) { out.insert(out.end(), (std::byte *) p, (std::byte *) p + b); });
++    }
++    void load(int lane, int len, const std::vector<std::byte> & in) override {
++        size_t o = 0;
++        each(lane, len, [&](void * p, size_t b) { std::memcpy(p, in.data() + o, b); o += b; });
++    }
++    void clear(int) override {}
++    void prefill(const std::vector<LaneSeg> & segs, const std::vector<float> & hidden, const std::vector<float> & extra,
++                 const std::vector<int32_t> & codes, const std::vector<float> & mask) override {
++        int rows = 0; for (auto & s : segs) rows += s.len;
++        if (!rows) return;
++        auto g = build(rows, false);
++        fill(*g, segs, hidden, extra);
++        std::memcpy(g->mask->data, mask.data(), rows * 4);
++        for (int b = 0; b < 9; ++b) for (int r = 0; r < rows; ++r) ((int32_t *) g->codes[b]->data)[r] = codes[r * 10 + b];
++        g->pg->compute();
++    }
++    bool paired_ = false;
++    void paired(bool p) override { paired_ = p; }
++    void frame(const std::vector<LaneSeg> & segs, const std::vector<float> & hidden, const std::vector<float> & extra,
++               std::vector<int32_t> & codes, const LaneSampler & sampler) override {
++        int rows = segs.size();
++        auto & slot = cache_[rows];
++        if (!slot) slot = build(rows, true);
++        G & g = *slot;
++        fill(g, segs, hidden, extra);
++        for (int r = 0; r < rows; ++r) ((int32_t *) g.codes[0]->data)[r] = codes[r * 10];
++        g.sampler = &sampler; g.result = codes.data(); g.paired = paired_;
++        g.pg->compute();
++    }
++private:
++    struct G;
++    struct S { G * g; int book; };
++    struct G {
++        lanes::Plan plan; std::vector<lanes::Attn> at; std::vector<S> s;
++        std::unique_ptr<core::PreparedGraph> pg;
++        ggml_tensor * in, * extra, * mask = nullptr, * codes[9];
++        const LaneSampler * sampler = nullptr; int32_t * result = nullptr; bool paired = false;
++    };
++    static void pick(ggml_tensor * dst, int ith, int nth, void * ud) {
++        S & s = *(S *) ud; const ggml_tensor * l = dst->src[0];
++        const int n = l->ne[0], rows = l->ne[1];
++        if (s.g->paired) {
++            for (int r = 2 * ith; r + 1 < rows; r += 2 * nth) {
++                int32_t v = (*s.g->sampler)(r, s.book, (const float *) l->data + (size_t) r * n, n);
++                for (int k = r; k < r + 2; ++k) { ((int32_t *) dst->data)[k] = v; s.g->result[k * 10 + 1 + s.book] = v; }
++            }
++            return;
++        }
++        for (int r = ith; r < rows; r += nth) {
++            int32_t v = (*s.g->sampler)(r, s.book, (const float *) l->data + (size_t) r * n, n);
++            ((int32_t *) dst->data)[r] = v; s.g->result[r * 10 + 1 + s.book] = v;
++        }
++    }
++    void fill(G & g, const std::vector<LaneSeg> & segs, const std::vector<float> & hidden, const std::vector<float> & extra) {
++        g.plan.segs.clear(); int r = 0;
++        for (auto & s : segs) {
++            if (s.pos + s.len > cap_) throw std::runtime_error("tower lane overflow");
++            g.plan.segs.push_back({s.lane, r, s.len, s.pos}); r += s.len;
++        }
++        g.plan.rows = r;
++        std::memcpy(g.in->data, hidden.data(), hidden.size() * 4);
++        std::memcpy(g.extra->data, extra.data(), extra.size() * 4);
++    }
++    std::unique_ptr<G> build(int rows, bool sample) {
++        auto g = std::make_unique<G>();
++        g->pg = std::make_unique<core::PreparedGraph>(ex_, core::PreparedGraphConfig{"lanes.tower", 16u << 20, 8192});
++        g->at.resize(L_.size()); g->s.resize(9);
++        auto * c = g->pg->build_context().ggml;
++        const int64_t H = c_.hidden_size, qw = c_.heads * c_.head_dim; const float eps = c_.norm_eps;
++        auto in = [&](ggml_type t, int64_t a, int64_t b) { auto * x = ggml_new_tensor_2d(c, t, a, b); ggml_set_input(x); return x; };
++        g->in = in(GGML_TYPE_F32, H, rows); g->extra = in(GGML_TYPE_F32, H, rows);
++        for (int b = 0; b < (sample ? 1 : 9); ++b) g->codes[b] = in(GGML_TYPE_I32, rows, 1);
++        if (!sample) g->mask = in(GGML_TYPE_F32, 1, rows);
++        ggml_tensor * h = g->in, * code = g->codes[0], * last = nullptr;
++        for (size_t i = 0; i < L_.size(); ++i) {
++            auto & w = L_[i];
++            const int book = i < (size_t) c_.shared_layers ? 0 : i - c_.shared_layers;
++            if (!sample) code = g->codes[book];
++            auto * e = ggml_get_rows(c, w.embedding, code);
++            if (g->mask) e = ggml_mul(c, e, g->mask);
++            if (i == 0) e = ggml_add(c, e, g->extra);
++            auto * mixed = ggml_mul_mat(c, w.eh, ggml_concat(c, lanes::norm(c, e, w.enorm, eps), lanes::norm(c, h, w.hnorm, eps), 0));
++            auto * qkv = ggml_mul_mat(c, w.qkv, lanes::norm(c, mixed, w.input_norm, eps));
++            auto & a = g->at[i];
++            a = {&g->plan, &kv_[i], cap_, (int) c_.heads, (int) c_.kv_heads, (int) c_.head_dim, (int) (c_.head_dim * c_.rotary_fraction),
++                 eps, c_.rope_theta, false, (const float *) w.q_norm->data, (const float *) w.k_norm->data};
++            ggml_tensor * a1[1] = {qkv};
++            auto * q = ggml_custom_4d(c, GGML_TYPE_F32, qw, rows, 1, 1, a1, 1, lanes::attn_prep, GGML_N_TASKS_MAX, &a);
++            if (!sample && i + 1 == L_.size()) { last = q; break; }
++            ggml_tensor * a2[2] = {q, qkv};
++            auto * att = ggml_custom_4d(c, GGML_TYPE_F32, qw, rows, 1, 1, a2, 2, lanes::attn_run, GGML_N_TASKS_MAX, &a);
++            auto * x = ggml_add(c, mixed, ggml_mul_mat(c, w.output, att));
++            auto * nn = lanes::norm(c, x, w.post_norm, eps);
++            auto * ff = ggml_swiglu_split(c, ggml_mul_mat(c, w.gate, nn), ggml_mul_mat(c, w.up, nn));
++            h = lanes::norm(c, ggml_add(c, x, ggml_mul_mat(c, w.down, ff)), w.final_norm, eps);
++            if (sample && w.head) {
++                g->s[book] = {g.get(), book};
++                ggml_tensor * a3[1] = {ggml_mul_mat(c, w.head, h)};
++                code = ggml_custom_4d(c, GGML_TYPE_I32, rows, 1, 1, 1, a3, 1, pick, GGML_N_TASKS_MAX, &g->s[book]);
++                last = code;
++            }
++        }
++        ggml_build_forward_expand(g->pg->graph(), last);
++        g->pg->allocate();
++        return g;
++    }
++    core::ExecutionContext & ex_;
++    std::vector<LayerWeights> L_;
++    Drama3TowerConfig c_;
++    int cap_; size_t kw_;
++    std::vector<lanes::Kv> kv_;
++    std::map<int, std::unique_ptr<G>> cache_;
++};
++
+ }  // namespace
+ 
+ class Drama3Tower::Impl {
+@@ -116,7 +251,12 @@ public:
+             static_cast<int64_t>(c.head_dim * c.rotary_fraction) % 2) {
+             throw std::runtime_error("invalid Drama 3 tower configuration");
+         }
+-        code_embeddings_ = source->require_f32("audio_decoder.codebook_embeddings.weight",
++        bool mapped = false;
++        if (std::getenv("D3_LANES")) {
++            if (auto fn = source->file_tensor_name("audio_decoder.codebook_embeddings.weight"))
++                mapped = mapped_.open(source->source_path().string(), *fn, c.hidden_size, 10 * c.codebook_size);
++        }
++        if (!mapped) code_embeddings_ = source->require_f32("audio_decoder.codebook_embeddings.weight",
+                                                {10 * c.codebook_size, c.hidden_size});
+         store_ = std::make_unique<core::BackendWeightStore>(execution.backend(), execution.backend_type(),
+                                                           "drama3.tower", 4 * 1024 * 1024);
+@@ -136,6 +276,7 @@ public:
+             LayerWeights w;
+             w.embedding = load(prefix + (shared ? ".semantic_embedding.weight" : ".codebook_embedding.weight"),
+                                {c.codebook_size, c.hidden_size});
++            ggml_set_name(w.embedding, "noamx");
+             w.enorm = load(prefix + ".enorm.weight", {c.hidden_size}, true);
+             w.hnorm = load(prefix + ".hnorm.weight", {c.hidden_size}, true);
+             w.eh = load(prefix + ".eh_proj.weight", {c.hidden_size, 2 * c.hidden_size});
+@@ -154,6 +295,7 @@ public:
+             w.down = load(transformer + ".feed_forward.w2.weight", {c.hidden_size, c.intermediate_size});
+             if (!shared) w.head = load("audio_decoder_mtp.heads." + std::to_string(local_index) + ".weight",
+                                       {c.codebook_size, c.hidden_size});
++            ggml_set_name(w.embedding, "noamx");
+             const auto attention = std::string(shared ? "shared_layers." : "residual_layers.") +
+                 std::to_string(local_index) + ".transformer_layer.attention.";
+             w.qkv_lora = lora_.bind(*store_, attention + "wqkv", w.qkv);
+@@ -372,6 +514,8 @@ public:
+     }
+ 
+     Drama3TowerConfig config_;
++    lanes::MappedRows mapped_;
++    std::unique_ptr<TowerLanes> make_lanes(int n, int cap) { return std::make_unique<TowerLanesImpl>(execution_, layers_, config_, n, cap); }
+ 
+ private:
+     std::unique_ptr<LayerGraph> build_frame_graph(bool greedy) {
+@@ -476,6 +620,11 @@ private:
+         for (int64_t book = begin; book < end; ++book) {
+             const int32_t code = frame[book + 1];
+             if (code < 0 || code >= config_.codebook_size) throw std::runtime_error("invalid Drama 3 frame code");
++            if (mapped_.data) {
++                float tmp[4096]; mapped_.get(book * config_.codebook_size + code, tmp);
++                for (int64_t column = 0; column < config_.hidden_size; ++column) output[column] += tmp[column];
++                continue;
++            }
+             const auto * embedding = code_embeddings_.data() + (book * config_.codebook_size + code) * config_.hidden_size;
+             for (int64_t column = 0; column < config_.hidden_size; ++column) output[column] += embedding[column];
+         }
+@@ -617,6 +766,7 @@ Drama3TowerOutput Drama3Tower::run_layer(int64_t layer, const std::vector<float>
+                                         const std::vector<float> & extra_input, int64_t position, int64_t steps) {
+     return impl_->run_layer(layer, hidden, codes, semantic_mask, extra_input, position, steps);
+ }
++std::unique_ptr<TowerLanes> Drama3Tower::make_lanes(int n, int cap) { return impl_->make_lanes(n, cap); }
+ const Drama3TowerConfig & Drama3Tower::config() const noexcept { return impl_->config_; }
+ 
+ Drama3Frame Drama3Tower::run_frame(const std::vector<float> & hidden, const Drama3Frame & current,

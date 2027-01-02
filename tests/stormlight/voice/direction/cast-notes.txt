@@ -1,0 +1,807 @@
+== b01 wok-prelude wok-prologue wok-001 wok-002 wok-003 wok-004 wok-005 wok-006 wok-007 wok-008 wok-009 wok-010 wok-011 wok-i1 wok-i2 wok-i3 wok-012 wok-013 wok-014 wok-015 wok-016 wok-017 wok-018 wok-019 wok-020 wok-021 wok-022 wok-023
+Amber knight | f | adult | - | serene, warm ancient Radiant healer
+Apothecary | m | old | - | reedy Alethi healer, theatrical rasp turning brisk
+Artmyrn | m | middle | - | oily, condescending Thaylen bookseller
+Avaran | m | middle | - | plainspoken Alethi leatherworker
+Balat | m | young | - | brooding, sullen Veden nobleman
+Bashin | m | middle | - | hearty, rustic Alethi huntmaster
+Beggar | m | old | Jezrien | slurred, befuddled drunken beggar
+Blue knight | m | adult | - | strong, genial Makabaki Radiant knight
+Blunt | m | adult | - | stiff, clipped soldierly foreigner
+Bluth | m | adult | - | dull, gruff mercenary
+Bridgeman | m | adult | - | hollow, worn Alethi bridgeman
+Carpenter | m | young | - | puzzled Alethi apprentice carpenter
+Cenn | m | teen | - | frightened rural Alethi recruit
+Chull thief | m | middle | - | raspy, chatty Alethi slave
+Dallet | m | middle | - | deep, gruff, steady Alethi veteran
+Footpad | m | adult | - | rough Bavlander thief, scheming
+Gadol | m | adult | - | hoarse, dying Alethi bridgeman
+Gaz | m | middle | - | harsh, petty Alethi bridge sergeant
+Grump | m | middle | - | impatient, grumbling foreign scholar
+Harl | m | adult | - | rough, distraught Alethi townsman
+Hashal | f | adult | - | smooth, haughty Alethi noblewoman
+Hobber | m | young | - | earnest, grateful Alethi bridgeman
+Hungry slave | m | adult | - | timid, whispering slave
+Ishikk | m | middle | - | easygoing, unhurried Purelaker fisherman
+Janala | f | young | - | fashionable, impatient Alethi noblewoman
+Jezrien | m | adult | - | deep, calm, regal Herald king
+Jost | m | teen | - | gruff rural Alethi farm boy
+Kabsal | m | young | - | cultured, charming ardent with faint Herdazian accent
+Kadash | m | old | - | measured, careful Alethi ardent and former officer
+Kalak | m | adult | - | weary, shaken ancient Herald
+Laral | f | child | - | spirited, insistent young Alethi noble girl
+Laresh | m | adult | - | offhand Alethi duty soldier
+Lomard | m | young | - | sneering Alethi lighteyes
+Maib | f | middle | - | hearty, teasing Purelaker cook
+Master-servant | m | young | - | crisp, deferential Kharbranthian servant
+Naget | m | teen | - | impatient rural Alethi boy
+Old bridgeman | m | old | - | kindly, tired Alethi bridgeman
+Royal guard | m | adult | - | stern Alethi palace guard
+Sailor | m | young | - | brisk Thaylen sailor
+Seeli | f | child | - | small, frightened ancient village girl
+Servant | m | young | - | hesitant young Kharbranthian servant
+Sigzil | m | young | - | smooth, precise Azish bridgeman
+Slave | m | adult | - | hopeful Alethi slave
+Soldier | m | adult | - | rough Alethi soldier
+Squadleader | m | adult | - | burly, loud Alethi squadleader
+Taffa | f | middle | - | anxious, earthy ancient farm wife
+Tarilar | m | middle | - | brisk Alethi scoutlord
+Teshav | f | middle | - | precise, fretful Alethi scribe
+Thaspic | m | middle | - | pleasant, thin-voiced Purelaker
+Tien | m | child | - | bright, gentle Alethi boy
+Ton | m | adult | - | gruff Bavlander miner
+Took | m | middle | - | boastful Bavlander drifter
+Tozbek | m | middle | - | hearty, jovial Thaylen sea captain
+Tvlakv | m | middle | - | shrewd, mumbling Thaylen slaver
+Vamah | m | middle | - | sour, irritable Alethi highprince
+Vartian | m | young | - | mocking Alethi lighteyes
+Voice | m | old | Honor | deep, booming, ancient divine voice
+Wikim | m | young | - | tense young Veden nobleman
+Yalb | m | young | - | cheerful sailor with thick rural Thaylen accent
+Yis | m | adult | - | polite, reserved Iriali craftsman
+== b02 wok-024 wok-025 wok-026 wok-027 wok-028 wok-i4 wok-i5 wok-i6 wok-029 wok-030 wok-031 wok-032 wok-033 wok-034 wok-035 wok-036 wok-037 wok-038 wok-039 wok-040 wok-041 wok-042 wok-043 wok-044 wok-045 wok-046 wok-047
+Alaxia | f | middle | - | stern Alethi steward's wife, dry and clipped
+Apothecary | m | old | - | reedy, crafty old Alethi apothecary
+Axies | m | old | - | unflappable, genial Aimian scholar
+Balat | m | young | - | anxious, earnest young Veden noble
+Beggar | m | middle | - | gruff, gravelly, eccentric Iriali beggar
+Cenn | m | teen | - | frightened young Alethi recruit
+Coreb | m | young | - | awestruck Alethi spearman
+Dallet | m | adult | - | deep, steady, plain-spoken Alethi sergeant
+Danlan | f | young | - | breathy, husky young Alethi noblewoman
+Dunny | m | teen | - | shy Alethi youth with a clear tenor
+Gare | m | adult | - | heavy, blustering Alethi squadleader
+Gaz | m | middle | - | raspy, bitter Alethi bridge sergeant
+Groom | m | adult | - | loyal soldier with a rural northern Alethi accent
+Hashal | f | adult | - | cool, imperious Kholinar noblewoman
+Havarah | m | adult | - | brisk Alethi officer with a faint Herdazian lilt
+Hesina | f | adult | - | warm, quick-witted, educated Alethi mother
+Kabsal | m | young | - | refined, charming young ardent
+Lamaril | m | adult | - | thin, sharp, lazy-cruel petty Alethi officer
+Laral | f | teen | - | young Alethi noblewoman, guarded
+Litima | f | middle | - | measured, dignified Alethi scribe
+Maps | m | adult | - | folksy, awkward, good-natured Alethi bridgeman
+Masked intruder | m | adult | - | rough, nervous rural Alethi townsman
+Masked stranger | m | adult | - | deep, smooth, possibly Alethi conspirator
+Master-servant | f | middle | - | polite, formal Kharbranthian servant
+Nanha Terith | f | middle | - | gossipy rural Alethi baker's wife
+Natam | m | adult | - | quiet, earnest Alethi bridgeman
+Niter | m | middle | - | wary, clipped Alethi bodyguard captain
+Palace maid | f | old | - | timid Kharbranthian palace maid
+Rillir | m | young | - | smooth, sneering city-bred Alethi heir
+Roion | m | middle | - | cautious, prickly Alethi highprince
+Roshone | m | middle | - | low baritone, bitter and contemptuous Alethi lord
+Sigzil | m | young | - | soft-spoken, precise, formal Azish scholar
+Skar | m | adult | - | blunt, keen Alethi bridgeman
+Symbol-headed figure | n | adult | Pattern | uncanny, buzzing, otherworldly whisper
+Teleb | m | middle | - | stiff, literal-minded Alethi officer
+Thresh | m | middle | - | courteous, soft-spoken Shin trader
+Tien | m | child | - | bright, gentle, exuberant Alethi boy
+Toorim | m | young | - | quick, eager Alethi spearman
+Tukks | m | middle | - | weathered, heartfelt Alethi drill sergeant
+Voice in the storm | m | old | Stormfather | vast, thunderous, ancient voice
+Voice of the goblet | n | old | - | warm, deep, hollow, ancient voice
+Vstim | m | old | - | patient, shrewd, kindly Thaylen merchant
+== b03 wok-048 wok-049 wok-050 wok-051 wok-i7 wok-i8 wok-i9 wok-052 wok-053 wok-054 wok-055 wok-056 wok-057 wok-058 wok-059 wok-060 wok-061 wok-062 wok-063 wok-064 wok-065 wok-066 wok-067 wok-068 wok-069 wok-070 wok-071 wok-072 wok-073 wok-074 wok-075 wok-epilogue wok-endnote wok-ars-arcanum
+Ashir | m | old | - | soft, kindly, portly Vorin ardent with a dreamy curiosity
+Au-nak | m | middle | - | airy Natan accent, overextended vowels, smug dignitary
+Av | m | adult | - | low, relaxed, confident Emuli sellsword
+Baxil | m | young | - | nervous, earnest Emuli hired hand
+Danlan | f | young | - | soft, breathy, polished Alethi noblewoman
+Drehy | m | adult | - | easygoing bridgeman with a faint western Rianal accent
+Figure in gold | m | old | Honor | deep, resonant, sorrowful divine voice
+Geranid | f | old | - | dry, precise, absent-minded Vorin scholar
+Hanavanar | m | middle | - | booming, proud Veden king
+Hashal | f | adult | - | silky, idle, cruel Alethi lighteyes
+Hatham | m | middle | - | smooth, overly polite Alethi highprince
+Hatham's ardent | m | middle | - | stuffy, sly Vorin ardent
+Kabsal | m | young | - | charming, cheerful young ardent
+Keep officer | m | middle | - | blustering ancient garrison commander
+Leyten | m | adult | - | sturdy, good-humored Alethi armorer
+Malan | m | middle | - | stately, disciplined Kholin guard captain
+Maps | m | middle | - | affable innkeeper-like Alethi bridgeman
+Matal | m | middle | - | clipped, officious, easily rattled Alethi officer
+Nacomb Gaval | m | young | - | shaken young Alethi lighteyes
+Nohadon | m | young | - | humble, regal young king, weary and grieving
+Parshendi Shardbearer | f | adult | Eshonai | rhythmic, heavily accented Alethi, muffled by a helm
+Peet | m | adult | - | quiet, dependable Alethi bridgeman
+Radiant | m | old | Honor | deep, echoing divine voice of the visions
+Red-haired guard | m | adult | - | grumbling, scornful ancient guardsman
+Sigzil | m | young | - | formal, precise, earnest Azish scholar
+Skar | m | adult | - | blunt, wiry, loyal Alethi bridgeman
+Soldier | m | adult | - | burly, bullying Alethi spearman
+Stormwarden | m | middle | - | measured, deferential Alethi adviser
+Taln | m | adult | - | ragged, deep, exhausted Herald in perfect Alethi
+The Mistress | f | adult | Ash | cool, terse, commanding woman
+Toral | m | young | - | refined, drawling Alethi courtier
+Varth | m | adult | - | lean, thoughtful, pragmatic Alethi squadleader
+Watchman | m | adult | - | uneasy Kholinar gate guard
+Whispering voice | n | adult | Pattern | hushed, buzzing, insistent spren whisper
+Wounded bridgeman | m | adult | - | weak, unaccented, grateful bridgeman
+Jakamav | m | young | - | hearty, teasing Alethi lighteyes
+== b04 wor-prologue wor-001 wor-002 wor-003 wor-004 wor-005 wor-006 wor-007 wor-008 wor-009 wor-010 wor-011 wor-012 wor-i1 wor-i2 wor-i3 wor-i4 wor-013 wor-014 wor-015 wor-016 wor-017 wor-018 wor-019 wor-020 wor-021 wor-022 wor-023 wor-024 wor-025 wor-026 wor-027 wor-028 wor-029 wor-030 wor-031 wor-032
+Abronai | m | middle | - | measured, self-possessed listener councilor, rhythmic speech
+Aimian prisoner | m | adult | Axies | languid, amused immortal with an unfamiliar accent
+Aladar | m | middle | - | polished, pragmatic Alethi highprince, cool and clipped
+Ancient soldier | m | adult | - | rough veteran spearman of the ancient Purelake
+Azish ambassador | m | middle | Nale | flat, unreadable Azish voice
+Bila | f | adult | - | blunt, combative listener warrior, rhythmic speech
+Bluth | m | adult | - | low, gravelly, taciturn mercenary
+Bridgeman guard | m | adult | Skar | wiry Alethi bridgeman, discreet and respectful
+Caravan scout | f | adult | Tyn | brisk, hard-edged guard captain
+Chivi | f | adult | - | crisp, skeptical listener councilor
+Constable | m | middle | Nale | emotionless, even-toned lawkeeper
+Davim | m | middle | - | broad, practical listener councilor, rhythmic speech
+Dullform | m | adult | - | slow, lifeless, rhythmless listener voice
+Eshonai’s mother | f | old | Jaxlim | gentle, wandering listener elder, sonorous when singing
+Gangnah | f | old | - | heavily accented singsong Parshendi elder, grave and maternal
+Gaz | m | middle | - | raspy, nervous Alethi soldier, gruff but eager to please
+Gu | m | adult | - | unhurried, laconic Reshi boat guide
+Hatham | m | middle | - | refined, indignant Alethi highprince
+Helaran | m | young | - | strong, earnest Veden heir, warm with his sister
+Hobber | m | adult | - | soft-spoken, gap-toothed Alethi bridgeman
+Ialai | f | middle | - | languorous, calculating Alethi spymaster
+Istow | f | middle | - | shrill, officious Alethi highjudge
+Jakamav | m | young | - | boisterous, sociable Alethi Shardbearer
+Jenet | f | young | - | brusque, no-nonsense Alethi stablemaster
+Jushu | m | teen | - | slurred, resentful Veden youth
+Kylrm | m | adult | - | gruff, wary Thaylen guard captain
+Lead ardent | f | middle | - | stern, prim Alethi ardent
+Lin Davar | m | middle | - | heavy-voiced Veden lord, volatile
+Liss | f | adult | - | sly assassin with a shifting accent and a hint of Bav
+Macob | m | old | - | courtly, cautious foreign caravan master
+Maid | f | adult | - | gossiping Veden housemaid
+Natam | m | adult | - | clipped rural Alethi accent, plainspoken former farmer
+One | m | adult | - | halting, subdued parshman
+Pitt | m | adult | - | earnest, humble Alethi bridgeman
+Radiant knight | f | adult | - | commanding ancient knight, clear and steady
+Red | m | adult | - | easygoing Alethi soldier from Farcoast
+Reshi king | f | middle | - | calm, regal Reshi ruler
+Rind | m | middle | - | surprisingly high-pitched, jovial Alethi quartermaster
+Shimmering spren | f | young | - | soft, chiming, hesitant spren
+Sigzil | m | young | - | precise, scholarly Azish bridgeman
+Skar | m | adult | - | terse, wiry Alethi bridgeman
+Soldier | m | young | - | enthusiastic Alethi darkeyed soldier
+Tag | m | adult | - | coarse, grumbling mercenary
+Talik | m | adult | - | fluent, sharp-tongued Reshi trademaster
+The Almighty | m | old | Honor | deep, resonant, sorrowful divine voice
+Thude | m | adult | - | easygoing, good-humored listener warrior
+Tozbek | m | middle | - | hearty, deferential Thaylen sea captain
+Tvlakv | m | middle | - | oily, wheedling Thaylen slaver
+Tyn | f | adult | - | relaxed, quick-witted con artist, accentless Alethi
+Urchin | m | child | - | scrappy, suspicious Iriali street boy
+Varanis | m | adult | - | deep, dutiful listener lieutenant
+Vathah | m | adult | - | flat, hard, menacing deserter leader
+Vstim | m | old | - | frail but shrewd Thaylen trademaster
+Yalb | m | young | - | cheerful, cheeky Thaylen sailor
+Ym | m | old | - | gentle, patient Iriali cobbler
+Zahel | m | middle | - | low, scratchy, grinding voice with a strange accent
+Zuln | f | middle | - | quiet, slow, solemn listener
+== b05 wor-033 wor-034 wor-i5 wor-i6 wor-i7 wor-i8 wor-035 wor-036 wor-037 wor-038 wor-039 wor-040 wor-041 wor-042 wor-043 wor-044 wor-045 wor-046 wor-047 wor-048 wor-049 wor-050 wor-051 wor-052 wor-053 wor-054 wor-055 wor-056 wor-057 wor-058 wor-i9 wor-i10 wor-i11 wor-059
+Relis | m | young | - | arrogant Alethi dueling champion, nasal and hot-tempered
+Lin Davar | m | middle | - | volatile Veden lord, soft menace turning to roaring rage
+Zahel | m | old | - | gruff, gravelly foreign swordmaster, world-weary
+Tyn | f | adult | - | smooth, husky con woman, playful with a hard edge
+Sebarial | m | middle | - | drawling, sardonic Alethi highprince
+Balat | m | young | - | earnest, unsteady young Veden noble
+Graves | m | young | - | polished, persuasive Alethi conspirator
+Mill | m | middle | - | silky, calm Veden moneylender
+Thude | m | adult | - | deep, steady listener soldier, rhythmic speech
+Ialai | f | middle | - | shrewd, cool Alethi noblewoman
+Davim | m | middle | - | cautious, plainspoken listener worker
+Kadash | m | middle | - | measured Alethi ardent, former soldier
+Palona | f | middle | - | brisk, wry Herdazian matriarch
+The Messenger | m | adult | Wit | enigmatic, lyrical storyteller
+Darkness | m | middle | Nale | emotionless, implacable Azish constable
+Taln | m | middle | - | hollow, distant Herald with a northern Alethi accent
+Sigzil | m | young | - | precise, scholarly Azish bridgeman
+Wikim | m | teen | - | dry, withdrawn Veden youth
+Gawx | m | teen | Yanagawn | nervous, reedy Azish teenager
+Jushu | m | teen | - | easygoing Veden youth
+Bordin | m | adult | - | plain, uneasy Alethi soldier
+Macob | m | old | - | stiff, guarded caravan master
+Redin | m | adult | - | refined, icy Veden envoy
+Istow | f | middle | - | imperious, weary Alethi highjudge
+Jakamav | m | young | - | indignant Alethi duelist
+Revilar | m | middle | - | smug, nasal Veden nobleman
+Elit | m | adult | - | hungry, thin-voiced Alethi duelist
+Lead vizier | f | middle | - | commanding, formal Azish official
+Hobber | m | adult | - | humble, gentle Alethi bridgeman
+Rushu | f | young | - | bright, distracted Alethi scholar
+Gaz | m | middle | - | raspy, nervous Alethi deserter
+Fruit vendor | f | middle | - | practical Alethi street vendor
+Huqin | m | middle | - | clipped, impatient Azish thief
+Abronai | m | adult | - | soft-spoken, anxious listener councilor
+Varanis | m | adult | - | urgent listener lieutenant
+Red | m | young | - | rough young soldier
+Falilar | m | old | - | creaky, fussy Alethi engineer
+Melali | f | young | - | cutting Alethi courtier
+Doorkeeper | m | adult | - | surprisingly high-pitched Horneater bruiser
+Ivis | f | adult | - | amused, capable Alethi swordswoman
+Thaylen merchant | m | middle | - | hearty, booming Thaylen trader
+Jix | m | middle | - | grumbling Veden house guard
+Malise | f | young | - | subdued young Veden noblewoman
+En | m | adult | - | timid servant
+Hav | m | middle | - | gruff Alethi sergeant
+Cook | f | middle | - | stern Herdazian cook
+Tigzikk | m | old | - | cautious, learned Azish thief
+Scion | m | old | - | reverent elderly Azish priest
+Melu | f | adult | - | clipped listener soldier
+Informant | f | adult | - | businesslike Tashikki information broker
+Danlan | f | young | - | prim, sharp Alethi clerk
+Ruthar | m | middle | - | blustering Alethi highprince
+Chivi | f | adult | - | quick, wary listener nimbleform
+Zuln | f | middle | - | slow, quiet listener in dullform
+Vathah | m | middle | - | grizzled, laconic Alethi deserter
+== b06 wor-060 wor-061 wor-062 wor-063 wor-064 wor-065 wor-066 wor-067 wor-068 wor-069 wor-070 wor-071 wor-072 wor-073 wor-074 wor-075 wor-i12 wor-i13 wor-i14 wor-076 wor-077 wor-078 wor-079 wor-080 wor-081 wor-082 wor-083 wor-084 wor-085 wor-086 wor-087 wor-088 wor-089 wor-epilogue wor-endnote wor-ars-arcanum
+Adrotagia | f | old | - | crisp, dry Kharbranthian scholar, brisk and unsentimental
+Aladar | m | middle | - | proud Alethi highprince, clipped and skeptical
+Alethi soldier | m | adult | - | hoarse Alethi infantryman shouting in battle
+Ardent healer | m | old | - | weary, patient Alethi priest
+Balat | m | young | - | anxious Veden noble, brittle and strained
+Bashin | m | middle | - | earthy, gruff Alethi scout
+Black sword | n | adult | - | bright, eager, cheerful voice inside the mind
+Bordin | m | young | - | nervous Alethi servant, hushed
+Bridgeman guard | m | adult | - | plainspoken Alethi soldier
+Gaz | m | middle | - | raspy, grumbling Alethi ex-sergeant
+General Khal | m | middle | - | steady, professional Alethi general
+Graves | m | middle | - | smooth, calculating Alethi conspirator
+Hallway guard | m | adult | - | gruff Veden house guard
+Ialai | f | middle | - | cool, precise Alethi noblewoman
+Inadara | f | old | - | severe, disapproving Alethi scholar
+Iyatil | f | adult | - | quiet, measured foreign huntress, unsettling calm
+Jailer | m | adult | - | casual, put-upon Alethi guard
+Jushu | m | young | - | listless, cynical young Veden noble
+Lhan | m | middle | - | plump, jovial, self-satisfied Alethi ardent
+Lin Davar | m | middle | - | Veden lord, soft menace and sudden rage
+Lopen's mother | f | middle | - | thickly accented Herdazian matriarch, bossy and warm
+Maben | f | middle | - | motherly, indignant Kharbranthian servant
+Malise | f | middle | - | Veden stepmother, worn and fierce
+Mrall | m | adult | - | deep, imposing Thaylen enforcer
+Pai | f | young | - | quiet, intense, austere young ardent
+Perel | m | adult | - | practical Alethi field commander
+Rin | m | adult | - | cold, low-voiced Veden guard captain
+Roion | m | old | - | fretful, thin-voiced Alethi highprince
+Sebarial | m | middle | - | jovial, sardonic, drawling Alethi highprince
+Sigzil | m | young | - | mild, precise, educated Azish voice
+Skar | m | adult | - | steady, laconic Alethi bridgeman
+Taln | m | adult | - | deep, hollow, haunted whisper of a broken Herald
+Teleb | m | middle | - | resonant, disciplined Alethi Shardbearer
+Valam | m | old | - | rasping, wheezing, bitter dying Veden king
+Vathah | m | adult | - | low, rough Alethi ex-deserter
+Vaulter | m | adult | - | earnest Alethi scout
+Wikim | m | young | - | subdued, gloomy young Veden noble
+Zahel | m | old | - | gravelly, laconic foreign swordmaster
+== b07 ed-prologue ed-001 ed-002 ed-003 ed-004 ed-005 ed-006 ed-007 ed-008 ed-009 ed-010 ed-011 ed-012 ed-013 ed-014 ed-015 ed-016 ed-017 ed-018 ed-019 ed-020 ed-postscript ds-prologue ds-001 ds-002 ds-003 ds-004 ds-005 ds-006 ds-007 ds-008 ds-009 ds-010 ds-011 ds-012 ds-013 ds-014 ds-015 ds-016 ds-017 ds-018 ds-019 ds-epilogue
+Gawx | m | teen | Yanagawn | nervous, earnest young Azish thief turned emperor
+Huqin | m | middle | - | gruff, impatient Azish thief leader
+Tigzikk | m | old | - | cautious, learned older Azish thief
+Maxin | m | adult | - | eager, smooth Azish thief
+Lead vizier | f | middle | Noura | commanding, precise Azish vizier
+Minion | m | adult | - | harsh Skybreaker subordinate, brittle under pressure
+Hauka | f | adult | - | dry, dutiful Azish watch captain
+Nissiqqan | m | old | - | mild, bureaucratic elderly Tashikki scribe
+Smuggler | m | middle | - | oily, blustering grain smuggler
+Street guard | m | adult | - | brusque Tashikki city guard
+Urchin girl | f | child | - | scrappy Tashikki street child speaking quick cant
+The Stump | f | old | - | raspy, sharp-tongued orphanage matron
+Doorkeeper | m | young | - | gentle, good-humored young orphanage helper
+Old philosopher | m | old | Arclo | genial, cryptic old philosopher in Yeddaw
+Arclo | m | old | - | ancient Sleepless, unhurried, amused and unsettling
+Reshi initiate | f | adult | - | eager, blunt Skybreaker initiate
+Makabaki initiate | m | adult | - | hesitant Makabaki Skybreaker initiate, former guardsman
+Fruit seller | m | middle | - | outraged Tashikki market vendor
+Mik | m | child | - | recovering Tashikki boy, halting at first, later clear
+Prim woman | f | middle | - | haughty, fastidious Tashikki lady
+Liaison scribe | f | adult | Ghenna | prim, skeptical Tashikki liaison scribe
+Ghenna | f | adult | - | composed, long-suffering Tashikki scribe
+Scribe in yellow | m | middle | - | reedy, exasperated Tashikki clerk
+Runner | m | young | - | breathless Tashikki guard messenger
+Yalb | m | young | - | cheerful, cheeky Thaylen sailor
+Dok | m | young | - | earnest Alethi sailor in training
+Brekv | m | adult | - | terse Thaylen lookout
+Captain Smta | f | middle | - | brisk Thaylen scout captain
+Nikli | m | adult | - | soft-spoken porter with a light accent, later unaccented and grave
+Talik | m | adult | - | fluent, dignified Reshi envoy with dry warmth
+Drlwan | f | middle | - | clipped, proud Thaylen ship captain
+Kstled | m | adult | - | stiff, superstitious Thaylen man-at-arms
+Rushu | f | young | - | bright, distracted Alethi ardent scholar
+Cord | f | young | - | earnest Horneater, halting in Alethi and fluent in Veden
+Yelamaiszin | n | old | - | eldest Sleepless swarm, smooth, calm buzzing voice
+Huio | m | adult | - | low, solemn Herdazian, articulate in his own tongue
+Alstben | m | adult | - | hard-edged Thaylen sailor
+Vstim | m | old | - | patient, kindly, shrewd Thaylen trademaster
+Turlm | m | middle | - | hearty Thaylen sailor
+Vlxim | m | middle | - | boastful Thaylen helmsman
+Fimkn | m | adult | - | Thaylen sailor and medic
+Klisn | m | young | - | exuberant young Thaylen sailor
+Pluv | m | young | - | dutiful Thaylen sailor
+== b08 ob-prologue ob-001 ob-002 ob-003 ob-004 ob-005 ob-006 ob-007 ob-008 ob-009 ob-010 ob-011 ob-012 ob-013 ob-014 ob-015 ob-016 ob-017 ob-018 ob-019 ob-020 ob-021 ob-022 ob-023 ob-024 ob-025 ob-026 ob-027 ob-028 ob-029 ob-030 ob-031
+Adrotagia | f | old | - | composed Kharbranthian head scribe, dry and diplomatic
+Aladar | m | middle | - | distinguished Alethi highprince, measured and earnest
+Aratin | m | young | - | beefy Alethi wrestler, confident and good-natured
+Aric | m | adult | - | rustic Alethi town guard, nervous and plain-spoken
+Barkeep | f | old | - | gravelly Alethi tavern keeper, motherly and amused
+Bearded parshman | m | adult | Sah | earnest awakened parshman, plain Alethi villager accent
+Betha | f | adult | - | cool Alethi underworld boss, languid and wary
+Brianlia | f | adult | - | skeptical listener, rhythmic and blunt
+Citylord | m | middle | - | portly rural Alethi lighteyes, eager and fussy
+Colot | m | young | - | crisp, eager Alethi archer captain
+Dym | m | adult | - | rough Alethi soldier, joking and familiar
+Eth | m | adult | - | Alethi bridgeman, casual and wary
+Evi | f | young | - | gentle Riran noblewoman, thick Western accent, devout
+Fen | f | old | - | blunt Thaylen queen, salty, sharp and impatient
+Gaz | m | middle | - | raspy, grumbling Alethi former sergeant
+Gitgeth | m | adult | - | curious, easygoing listener with rhythmic speech
+Guard captain | m | adult | - | haughty Alethi lighteyed guard captain
+Guardsman | m | adult | Aric | rustic Alethi town guard, blustering and nervous
+Hesina | f | middle | - | warm, steady Alethi mother, protective
+Honor | m | old | - | resonant, weary god, sorrowful and regal
+Hornhollow ardent | f | young | - | nervous young Alethi ardent, hesitant
+Ialai | f | middle | - | calculating Alethi noblewoman, silky and cutting
+Ishnah | f | young | - | quick, streetwise Alethi informant, eager
+Jenin | m | adult | - | grumbling Alethi archer
+Jor | m | young | - | chatty, boastful Alethi bouncer, friendly
+Kadash | m | middle | - | scarred Alethi ardent and former soldier, grave and pained
+Kalami | f | old | - | precise elderly Alethi scribe, formal
+Kalanor | m | old | - | aged Alethi highprince, proud, sardonic and fierce
+Kelerand | m | middle | - | stiff, formal Alethi swordmaster ardent
+Khen | f | adult | - | deep, gruff parshwoman, angry and guarded, Alethi accent
+Kholin scout | f | young | - | breathless Alethi scout
+Laral | f | young | - | firm, no-nonsense Alethi lady of the manor, cool
+Leyten | m | adult | - | jovial, easygoing Alethi bridgeman
+Lyn | f | young | - | earnest, curious Alethi scout
+Malata | f | middle | - | sly Veden Dustbringer, amused and irreverent
+Palona | f | middle | - | outspoken Herdazian woman, brash and cheerful
+Parshendi scribe | m | adult | - | Parshendi clerk with strong rhythmic cadence, officious
+Peet | m | adult | - | plain-spoken Alethi bridgeman
+Queen of Iri | f | middle | - | serene, devout Iriali queen, lilting and lofty
+Red | m | adult | - | easygoing Alethi former deserter, joking
+Rial | m | adult | - | lazy Koron drawl, cheeky Alethi sergeant
+Rien | m | adult | - | brisk Alethi officer
+Roshone | m | middle | - | imperious, bitter Alethi citylord, blustering
+Rushu | f | young | - | bright, matter-of-fact Alethi ardent
+Sadeas guard | m | adult | - | gruff, reluctant Sadeas soldier
+Sadeas officer | m | adult | - | hot-tempered Sadeas officer
+Sah | m | adult | - | earnest awakened parshman father, plain Alethi villager accent
+Sebarial | m | middle | - | drawling, sardonic Alethi highprince
+Sullik | m | middle | - | gruff, world-weary Alethi barkeep
+Tanalan | m | middle | - | proud Rifter highlord, nasal regional accent
+Teleb | m | adult | - | tall, stoic Alethi archer
+Teshav | f | middle | - | poised, astute Alethi political advisor
+Thakka | m | adult | - | steady Alethi captain of elites
+The archer | m | young | Teleb | proud, defiant young Alethi marksman
+The girl | f | child | - | bright, curious storybook girl
+Toh | m | young | - | earnest Riran exile, thick clipped Western accent
+Ton | m | adult | - | mild, questioning parshman, Alethi villager accent
+Trapper | m | middle | - | scraggly rural Alethi trapper, folksy
+Ur | m | adult | - | booming Horneater enforcer, thick accent
+Vai | f | child | - | earnest young parshman girl, Alethi accent
+Vathah | m | adult | - | laconic, scruffy Alethi sergeant
+Voidspren | f | adult | Yixli | knowing, amused spren, sly and condescending
+Waystop keeper | m | old | - | folksy old Alethi waystop keeper
+Yanagawn | m | teen | - | teenage Azish emperor, formal and stiff
+Yellow spren | f | adult | Yixli | shrill, imperious spren
+Yezriar | m | young | - | young Alethi heir, bewildered
+Zahel | m | middle | - | gruff, irreverent foreign swordmaster, odd idioms
+== b09 ob-032 ob-i1 ob-i2 ob-i3 ob-033 ob-034 ob-035 ob-036 ob-037 ob-038 ob-039 ob-040 ob-041 ob-042 ob-043 ob-044 ob-045 ob-046 ob-047 ob-048 ob-049 ob-050 ob-051 ob-052 ob-053 ob-054 ob-055 ob-056 ob-057 ob-i4 ob-i5 ob-i6 ob-058 ob-059 ob-060 ob-061 ob-062
+Adrotagia | f | old | - | dry, sharp Kharbranthian scholar, weary confidante
+Bashin | m | middle | - | jovial, portly Alethi traveler, boastful
+Bettam | m | middle | - | agitated Veden ardent, loud
+Caravaneer | m | young | - | easygoing Alethi caravan hand
+Demid | m | adult | - | earnest listener scholar, rhythmic speech
+Den keeper | f | adult | - | hard, transactional den proprietor
+Drehy | m | adult | - | steady, blunt Alethi bridgeman
+Droz | m | young | - | awkward, friendly Liaforan helmsman
+Dukar | m | middle | - | fidgety, cautious royal tester
+Ellista | f | adult | - | prickly, quick-witted Veden ardent scholar
+Eth | m | adult | - | casual, tactless Alethi bridgeman
+Ethid | f | middle | - | brisk, wry Azish scion and scholar
+Evi | f | young | - | gentle, lilting Riran noblewoman, soft accent
+Febrth | m | adult | - | stubborn, pious Thaylen conspirator
+Fen | f | old | - | blunt, gravelly Thaylen queen, salty humor
+Fused messenger | n | adult | - | airy, imperious ancient singer, foreign accent
+Gaz | m | middle | - | raspy, grumbling Alethi ex-sergeant
+Graves | m | middle | - | refined Alethi conspirator, fraying patience
+Green-eyed man | m | adult | - | bitter, defeated Alethi lighteyes
+Guard captain | m | adult | - | harried, weary Alethi Wall Guard officer
+Guff | m | old | - | crotchety Alethi wheelwright, colorful grumbling
+Hariel | m | middle | - | deep, imperious ancient Fused, rhythmic
+Hathan | m | middle | - | discreet Alethi master-servant
+Havar | m | adult | - | wry, familiar Alethi officer
+Hobber | m | adult | - | earnest, gap-toothed Alethi bridgeman
+Huio | m | adult | - | cheerful Herdazian with thick accent
+Ishal | f | old | - | formal, aged Alethi ardent
+Ishnah | f | young | - | poised, sharp-tongued Alethi spy
+Ivory | m | adult | - | clipped, precise, no-nonsense inkspren
+Janala | f | young | - | haughty, over-enunciated Alethi courtier
+Jezerezeh | m | adult | - | resonant, regal Herald of Kings
+Jochi | m | old | - | jovial, rotund Thaylen baker and philosopher
+Kadash | m | middle | - | stern Alethi ardent, former soldier
+Kaza | f | middle | - | airy, detached Liaforan Soulcaster, breathy
+Kdralk | m | young | - | hot-headed Thaylen officer, clipped accent
+Khen | f | adult | - | outspoken, bitter freed singer, Alethi accent
+Kholin guard | m | adult | - | respectful Alethi soldier
+Lyn | f | young | - | eager, spirited Alethi scout
+Makh | m | adult | - | burly Alethi wrestler, deep voice
+Master scholar | m | old | - | combative, pedantic master ardent
+Melu | m | adult | - | anxious listener, rhythmic speech
+Mrall | m | adult | - | deep, plain-spoken Thaylen bodyguard
+Overseer | f | young | - | young singer overseer, singsong Alethi
+Paladar | m | middle | - | pompous, harsh Alethi regent
+Pale spren | f | young | - | soft, ethereal honorspren whisper
+Palona | f | middle | - | warm, frank Herdazian matron
+Parshwoman | f | adult | - | stern singer guard, plain Alethi
+Puuli | m | middle | - | folksy Natan lighthouse keeper
+Red | m | adult | - | lanky, cheerful Alethi soldier
+Rial | m | middle | - | leathery, roguish Alethi sergeant
+Ristina | f | adult | - | crisp, amused Alethi scribe
+Rushu | f | young | - | bubbly, distractible Alethi ardent scholar
+Sah | m | adult | - | weary, guarded freed singer, rural Alethi
+Shin man | m | young | Honor | young Shin man speaking with Honor's voice
+Shob | m | adult | - | sniffling hypochondriac soldier, odd accent
+Sigzil | m | young | - | precise, earnest Azish clerk
+Skar | m | adult | - | scrappy, wry Alethi bridgeman
+Song | f | adult | - | sturdy, warm Horneater wife and archer
+Stoneward | m | adult | - | booming ancient Radiant commander
+Tailor | f | middle | Yokska | matronly Thaylen tailor
+The cook | f | adult | - | calm, unnerving Sleepless guardian
+Toh | m | young | - | timid, rambling Riran nobleman
+Ulim | m | adult | - | snide, fast-talking Voidspren, casual slang
+Urv | m | young | - | gangly, sly Siln ardent
+Vathah | m | adult | - | laconic, gruff Alethi sergeant
+Vazrmeb | m | middle | - | booming, hearty Thaylen sea captain
+Vevidar | m | middle | - | gruff, beefy Alethi quartermaster
+Voidbringer leader | f | adult | - | cool Fused leader, accented Alethi
+Windrunner | m | adult | - | commanding ancient Radiant knight
+Wounded spearman | m | young | - | frightened ancient soldier
+Yanagawn | m | teen | - | earnest, informal young Azish emperor
+Yokska | f | middle | - | flustered, kindly Thaylen tailor
+== b10 ob-063 ob-064 ob-065 ob-066 ob-067 ob-068 ob-069 ob-070 ob-071 ob-072 ob-073 ob-074 ob-075 ob-076 ob-077 ob-078 ob-079 ob-080 ob-081 ob-082 ob-083 ob-084 ob-085 ob-086 ob-087 ob-i7 ob-i8 ob-i9 ob-i10 ob-i11 ob-088 ob-089 ob-090 ob-091 ob-092 ob-093 ob-094 ob-095 ob-096 ob-097 ob-098 ob-099
+Aesudan | f | adult | - | imperious Alethi queen, silken and unhinged
+Ahu | m | old | - | ragged, giggling, half-mad beggar with an ancient edge
+Azure | f | adult | - | blunt, battle-worn foreign swordswoman, dry humor
+Beard | m | adult | - | jovial Alethi guardsman and tall-tale teller
+Beggar | m | old | - | cackling old Alethi street beggar
+Captainlord | m | middle | - | curt, emotionless Alethi palace officer
+Convict | m | adult | - | weak, rasping Reshi prisoner
+Cultist | m | adult | - | fervent Alethi street preacher
+Cultists | n | adult | - | droning, chanting crowd
+Drehy | m | adult | - | easygoing, teasing Alethi bridgeman
+Evi | f | adult | - | gentle, earnest Riran noblewoman with a soft western accent
+Fen | f | old | - | sharp, pragmatic Thaylen queen
+Grund | m | child | - | wary, scrappy Alethi street urchin
+Heart | n | old | Ashertmarn | throbbing, seductive chorus of the Heart of the Revel
+Herdazian general | m | middle | The Mink | wry, confident Herdazian commander
+Herdazian soldier | m | young | - | cheeky Herdazian infantryman
+Ialai | f | middle | - | cold, calculating Alethi noblewoman
+Ico | m | adult | - | terse, resonant bronze Reacher captain
+Innkeeper | m | middle | - | blustering, heavyset Alethi tavern keeper
+Ishnah | f | adult | - | quick, knowing Alethi spy
+Kalami | f | middle | - | composed, self-assured Alethi scribe
+Kharat | m | middle | - | dazed, falsely cheerful Alethi ardent
+Ki | f | adult | - | firm, formal Skybreaker master
+Kwati | m | middle | - | blustering, corrupt Marabethian minister
+Masked cultist | f | adult | - | smooth, muffled cult gatekeeper
+Mem | f | middle | - | brisk, fussy Veden laundress
+Muri | f | middle | - | harried, bitter Alethi seamstress
+Nananav | f | middle | - | shrill, haughty Alethi noblewoman
+Noro | m | adult | - | affable, salesman-like Alethi lieutenant
+Noura | f | old | - | precise, guarded Azish vizier
+Pom | f | young | Ash | low, guarded, hard-edged wanderer
+Riino | m | old | - | theatrical, accented old fortune-teller
+Rine | m | old | - | ancient, contemptuous Fused with rhythmic speech
+Sebarial | m | middle | - | lazy, sardonic Alethi highprince
+Sentry | m | young | - | startled young Alethi soldier
+Shadow | f | old | Sja-anat | hushed, echoing voice from the shadows
+Sheler | m | adult | - | pompous, entitled Alethi officer
+Sidin | m | young | - | hoarse, earnest Alethi guard captain
+Singer woman | f | young | - | timid freed singer with Alethi manners
+Sja-anat | f | old | - | eerie, layered, pleading voice of an Unmade
+Skar | m | adult | - | steady, good-humored Alethi bridgeman
+Sword-nimi | n | young | Nightblood | eager, chatty, androgynous talking sword
+Tanalan | m | young | - | proud, bitter young Rifter lord with a nasal accent
+Teleb | m | middle | - | steady, dutiful Alethi officer
+Teshav | f | middle | - | composed Alethi scribe
+Thug | m | adult | - | rough Alethi gang enforcer
+Tukks | m | adult | - | patient, folksy Alethi sergeant
+Ty | m | young | - | competitive Skybreaker squire
+Urchin | m | child | Grund | wary, scrappy Alethi street urchin
+Vathah | m | adult | - | gruff, blunt former deserter
+Ved | m | adult | - | tall, skeptical Alethi guardsman
+Vexil | m | middle | - | impassioned Emuli prime
+Wall Guard lieutenant | m | adult | Noro | affable, salesman-like Alethi lieutenant
+Warren | m | middle | - | measured Azish Skybreaker master
+Whisper | n | old | Ashertmarn | insidious whispering of the Heart of the Revel
+Yanagawn | m | teen | - | earnest young Azish emperor
+== b11 ob-100 ob-101 ob-102 ob-103 ob-104 ob-105 ob-106 ob-107 ob-108 ob-109 ob-110 ob-111 ob-112 ob-113 ob-i12 ob-i13 ob-i14 ob-114 ob-115 ob-116 ob-117 ob-118 ob-119 ob-120 ob-121 ob-122 ob-epilogue ob-endnote ob-ars-arcanum
+Geved | m | old | - | hoarse Veden veteran, proud then haunted
+Rial | m | adult | - | earnest Alethi guardsman, hesitant
+Curate | m | middle | - | ringing, self-righteous Vorin cleric
+Evi | f | adult | - | soft Riran accent, gentle and sorrowful
+Ico | m | middle | - | measured, slightly metallic Reacher captain
+Azure | f | adult | - | low, dry, guarded swordswoman
+Art dealer | f | adult | - | bright, eager Reacher saleswoman
+Registrar | m | middle | - | fussy, high-strung vine spren clerk
+Nohadon | m | old | - | spry, whimsical ancient king with deep warmth
+Grain merchant | m | middle | - | booming, jovial ancient trader
+Aladar | m | middle | - | steady, courteous Alethi highprince
+Sebarial | m | middle | - | lazy, sardonic Alethi highprince
+Bethab | f | middle | - | pinched, shrewd Alethi noblewoman
+Hatham | m | middle | - | refined, soft-spoken Alethi highprince
+Leyten | m | adult | - | easygoing, stocky Alethi bridgeman
+Hobber | m | adult | - | cheerful, gap-toothed Alethi bridgeman
+Jevena | f | old | - | thin, preachy Vorin ardent
+Soulcaster | n | old | - | hollow, otherworldly whisper
+Nightblood | n | young | - | eager, naive, chatty telepathic sword
+Fen | f | middle | - | blunt, gravelly Thaylen queen
+Kadash | m | middle | - | rough former soldier turned Alethi ardent
+Adrotagia | f | old | - | crisp, pragmatic Kharbranthian scholar
+Malata | f | young | - | cocky, irreverent Radiant
+Notum | m | middle | - | stiff, imperious honorspren captain
+Borea | f | adult | - | clipped, no-nonsense honorspren officer
+Noura | f | middle | - | precise, authoritative Azish vizier
+Tarah | f | young | - | warm, practical Alethi quartermaster's daughter
+Sigzil | m | young | - | thoughtful, articulate Azish bridgeman
+Rine | m | old | - | deep, rhythmic ancient Fused
+Vstim | m | old | - | wise, kindly Thaylen merchant
+Honorspren | f | adult | Phendorana | calm, patient honorspren
+Bisig | m | adult | - | strained Alethi bridgeman
+Felt | m | adult | - | plainspoken foreign scout
+Nightwatcher | f | adult | - | layered, whispering, curious spren
+Cultivation | f | middle | - | vast, resonant, matronly goddess
+Ivory | m | adult | - | terse, formal inkspren
+Turash | m | old | - | controlled, smoldering Fused commander
+Yanagawn | m | teen | - | earnest young Azish emperor
+Unoqua | m | old | - | pompous Azish scion
+Gatekeepers | n | old | - | immense overlapping twin voices
+Zahel | m | middle | - | gruff, terse swordmaster
+Sadeas captain | m | adult | - | hissing, cruel Alethi officer
+Ash | f | adult | - | weary, husky Makabaki Herald
+Glys | m | young | - | trembling, crystalline spren
+Taln | m | middle | - | deep, weathered voice of the Herald of War
+Skar | m | adult | - | scrappy, loyal Alethi bridgeman
+Drehy | m | adult | - | steady Alethi bridgeman
+Maya | f | adult | - | faint, breathy whisper
+Balat | m | young | - | uneasy Veden nobleman
+Little girl | f | child | - | small, timid Alethi child
+Cob | m | adult | - | humble, grateful Alethi commoner
+== b12 row-prologue row-001 row-002 row-003 row-004 row-005 row-006 row-007 row-008 row-009 row-010 row-011 row-012 row-013 row-014 row-015 row-016 row-017 row-018 row-019 row-i1 row-i2 row-i3 row-020 row-021
+Abiajan | f | adult | - | stern Alethi-accented singer citylady, rhythmic cadence
+Adrotagia | f | old | - | composed, dry Kharbranthian scholar
+Aesudan | f | young | - | haughty, flighty Alethi noblewoman
+Ash | f | young | - | terse, bitter immortal Herald, ancient Makabaki accent
+Balat | m | young | - | earnest, slightly awkward Veden nobleman
+Battalionlord | m | middle | - | gruff Alethi officer
+Benneh | m | middle | - | cheerful, breathless Alethi ardent scientist
+Beryl | f | young | - | soft-spoken, adaptable Alethi spy
+Cult leader | m | middle | - | deep, resonant, theatrical Alethi cultist
+Dukar | m | middle | - | fussy, devoted Kharbranthian stormwarden
+Enlightened child | m | young | - | shimmering, earnest spren voice
+Falilar | m | old | - | fretful, kindly Alethi ardent engineer
+Fen | f | old | - | blunt, salty Thaylen queen
+Fused hunter | m | middle | The Pursuer | gravelly, brutal ancient Fused warrior
+Gavinor | m | child | - | small, solemn Alethi boy of five
+Gaz | m | middle | - | gravelly, sardonic Alethi ex-sergeant
+Gereh | m | old | - | fussy, frail Alethi palace steward
+Godeke | m | adult | - | gentle, polite former Alethi ardent
+Herdazian guard | m | adult | - | weary, loyal Herdazian soldier
+Hesina | f | middle | - | warm, quick-witted Alethi mother
+Ialai | f | middle | - | weary, cutting Alethi highprincess
+Interpreter | f | adult | - | clipped, rhythmic singer warform translator
+Ishnah | f | young | - | crisp, ambitious Alethi spy
+Jeshishin | m | middle | - | proud, rhythmic ancient Fused commander
+Jushu | m | young | - | genial, uneasy Veden gambler
+Kara | f | young | - | brash, cheerful Windrunner squire
+Kmakl | m | old | - | gruff, reflective old Thaylen admiral
+Lahar | m | middle | - | plain-spoken Alethi swordmaster
+Laral | f | young | - | poised, determined Alethi noblewoman
+Leyten | m | adult | - | easygoing Alethi bridgeman
+Lyn | f | young | - | direct, warm Alethi scout
+Maratham | f | middle | - | harried, fast-talking Alethi palace organizer
+Mrall | m | adult | - | deep, blunt, loyal bodyguard
+Nem | f | adult | - | precise, enthusiastic engineer
+Oroden | m | child | - | babbling Alethi toddler
+Radiant | f | adult | - | firm, formal, commanding Veden warrior persona
+Red | m | adult | - | jokey, rough Alethi ex-deserter
+Roshone | m | old | - | worn, humbled former Alethi citylord
+Rushu | f | young | - | bright, airy, distracted Alethi ardent
+Shoe merchant | m | middle | - | eager, cautious Alethi tradesman
+Shumin | f | young | - | casual, human-sounding young singer
+Sigzil | m | adult | - | precise, earnest Azish scholar-soldier
+Sja-anat | f | middle | - | hushed, layered, motherly and sinister Unmade
+Talnah | f | adult | - | practical, lively jeweler-engineer
+The Mink | m | middle | - | jovial, sly Herdazian general
+The Nine | m | old | - | ancient, resonant, ceremonial Fused ruler
+The Pursuer | m | middle | - | gravelly, arrogant, volatile ancient Fused
+Timbre | f | adult | - | wordless rhythmic pulses of a spren
+Tomor | m | young | - | eager young Alethi ardent engineer
+Ulina | f | adult | - | prim, smug Alethi conspirator
+Unknown writer | n | old | The Sibling | anxious, indignant, ancient spren voice
+Vathah | m | adult | - | low, gruff Alethi ex-deserter
+Veil | f | adult | - | husky, roguish, streetwise persona
+Velat | f | middle | - | motherly, anxious Alethi cartographer
+Yanagawn | m | teen | - | earnest young Azish emperor, formal Alethi
+Yokska | f | middle | - | timid, frightened tailor
+Zahel | m | middle | - | gruff, world-weary foreign swordmaster
+Zu | f | young | - | confident, blunt Iriali Stoneward
+== b13 row-022 row-023 row-024 row-025 row-026 row-027 row-028 row-029 row-030 row-031 row-032 row-033 row-034 row-035 row-036 row-037 row-038 row-039 row-040 row-041 row-042 row-043 row-i4 row-i5 row-i6 row-044 row-045 row-046 row-047 row-048
+Adin | m | child | - | earnest, eager Alethi village boy
+Alili | f | adult | - | weary, courteous Alethi master-servant
+Anesa | f | adult | - | polite Alethi attendant scribe
+Ardent with spectacles | m | young | - | bored, fussy Alethi ardent bureaucrat
+Arshqqam | f | old | - | stern, blunt elderly Tashikki caretaker
+Beryl | f | young | - | sunny, warm Alethi Lightweaver
+Chull keeper | m | adult | - | nervous Kholinar laborer
+Deepest One scout | f | adult | - | smooth, eerie Fused scout with rhythmic cadence
+Dreaming-though-Awake | f | adult | - | delicate glassy mistspren voice, inquisitive and aloof
+Falilar | m | old | - | elderly Alethi ardent engineer, excitable when inspired
+Felt | m | middle | - | plainspoken veteran foreign scout
+Gav | m | child | - | eager young Alethi prince
+Godeke | m | adult | - | gentle, devout former ardent
+Herdazian refugee | f | young | - | frightened Herdazian mother speaking halting Alethi
+Hesina | f | middle | - | sharp warm Alethi mother, firm and witty
+Honorspren officer | f | adult | - | severe honorspren officer who barks every word
+Inkspren bookseller | m | old | - | terse inkspren with a sharp nasal accent
+Ishnah | f | adult | - | quick, knowing Alethi spy
+Jaxlim | f | middle | - | listener keeper of songs, thin clear voice, calm and wise
+Kalami | f | middle | - | composed, self-assured Alethi scribe
+Khen | f | adult | - | earnest singer warrior with rhythmic speech
+Kristir | f | adult | - | cheerful, lively Alethi scholar
+Mosaic | f | adult | - | sharp, exuberant Cryptic
+Noril | m | middle | - | hoarse, hollow-voiced Alethi refugee
+Notum | m | middle | - | formal honorspren captain, dignified
+Ornament | f | young | - | squeaky, delighted Cryptic
+Peakspren captain | m | adult | Unativi | affable gravelly peakspren barge captain
+Phantom correspondent | n | adult | The Sibling | indignant, insistent hidden spren
+Radiant | f | adult | - | Shallan's disciplined persona, firm and martial
+Red | m | adult | - | casual, plainspoken former darkeyes
+Rehabilitation ardent | f | adult | - | kind, flustered Alethi ardent
+Rothan | m | adult | - | blunt, steady singer officer
+Rushu | f | adult | - | thoughtful, gentle ardent scholar
+Scarred stranger | m | adult | Mraize | smooth, predatory hunter
+Sebarial | m | middle | - | jovial, sardonic, drawling Alethi highprince
+Stormform Regal | m | adult | - | sneering, greedy stormform officer
+Stormform guard | m | adult | - | bored, taunting stormform guard
+Teofil | m | old | - | grizzled, candid Alethi veteran officer
+The Mink | m | old | - | wily Herdazian general, wry and shrewd
+The Pursuer | m | adult | - | hulking arrogant Fused, growling and obsessive
+The Sibling | n | adult | - | ancient tower spren, wary and childlike at times
+Tomor | m | young | - | enthusiastic young ardent inventor
+Tukari caravaneer | m | adult | - | hostile Tukari speaker with broken Alethi
+Ua'pam | m | adult | - | grinding, gravelly peakspren, terse and blunt
+Ulim | m | adult | - | fawning scheming Voidspren, oily
+Ulvlk | f | young | - | hesitant junior Thaylen artifabrian
+Unativi | m | adult | - | affable gravelly peakspren barge captain
+Vathah | m | adult | - | gruff, blunt former deserter
+Veil | f | adult | - | Shallan's streetwise persona, low and knowing
+Vrandl | f | middle | - | guarded, sharp-tongued Thaylen guild scholar
+Woman with rings | f | adult | - | poised, probing scholar with hidden aims
+Zu | f | young | - | brash, irreverent Iriali Stoneward
+Oathgate gatekeeper | n | old | - | booming, colossal Oathgate spren
+Masked One | m | adult | - | clipped Fused illusionist
+Singer soldier | m | adult | - | shouting stormform soldier
+== b14 row-049 row-050 row-051 row-052 row-053 row-054 row-055 row-056 row-057 row-058 row-059 row-060 row-061 row-062 row-063 row-064 row-065 row-066 row-067 row-068 row-069 row-070 row-071 row-072 row-i7 row-i8 row-i9 row-073 row-074 row-075 row-076 row-077 row-078 row-079 row-080
+Ash | f | middle | - | weary, bitter Herald, low and guarded
+Axindweth | f | adult | - | smooth, knowing offworld agent, quietly persuasive
+Blended | f | adult | - | clipped, rapid inkspren diplomat, blunt and precise
+Chiri-Chiri | f | child | - | clicking, buzzing larkin voice straining to form words
+Dabbid | m | adult | - | soft, gravelly Alethi bridgeman, halting speech
+Deepest One | f | old | - | ancient Fused, muted rhythms, heavy accent
+Design | f | young | - | musical, bubbly Cryptic, cheerfully contrary
+Direform jailer | m | adult | - | harsh, contemptuous singer Regal
+Dul | m | adult | - | earnest singer with Alethi inflections, hopeful
+Edgedancer | m | adult | - | firm, calm Alethi battlefield healer
+Gangnah | f | old | - | measured, authoritative listener elder
+Gavinor | m | child | - | solemn five-year-old Alethi prince
+Glys | m | adult | - | odd, eager spren with strange cadence
+Guard | m | adult | - | rough, scornful Alethi prison guard
+Guard captain | m | middle | - | gruff, pragmatic Alethi officer
+Hesina | f | middle | - | warm, sharp-witted Alethi mother
+Highspren | n | adult | - | formal, austere, judgmental spren
+Ivory | m | adult | - | dry, long-suffering inkspren
+Jaxlim | f | middle | - | beautiful singing voice, dignified listener matriarch
+Klade | m | middle | - | reserved listener elder
+Kuno | m | middle | - | nervous, stammering Alethi ardent
+Laundress | f | middle | - | fearful, gossiping Alethi worker
+Laundry foreman | m | middle | - | nosy, smug lighteyed Alethi overseer
+Listener onlooker | m | adult | - | awestruck rural listener
+Lusintia | f | adult | - | prim, proper honorspren guide
+Lyn | f | young | - | brisk, professional Alethi Windrunner scout
+Martra | f | young | - | flustered, eager Alethi scribe
+Mazish | f | adult | - | anxious, breathless singer
+Melu | f | adult | - | deep-voiced, combative listener warrior
+Messenger | f | young | - | puzzled Alethi courier
+Red spren | m | adult | Ulim | fast-talking, sarcastic Voidspren
+Relayform Regal | m | adult | - | sneering, bloodthirsty singer officer
+Rival warrior | m | adult | - | frightened, defiant listener raider
+Rushu | f | young | - | bright, distracted Alethi ardent scholar
+Ruthar | m | middle | - | blustering, belligerent Alethi highprince
+Sharefel | m | old | - | soft, reverent elderly listener Shardbearer
+Singer guard | m | adult | - | flustered singer soldier speaking Alethi
+Thaylen woodworker | m | middle | - | exuberant, awed Thaylen craftsman
+The Mink | m | old | - | sly, amused Herdazian general
+The Pursuer | m | middle | - | guttural, heavily accented, obsessive Fused
+The Sibling | n | adult | - | middling-pitched, prickly and emotional ancient spren
+The Stones | n | old | - | slow, layered chorus of ancient voices
+The Sword | n | adult | - | relentlessly cheerful, naive talking sword
+Thude | m | young | - | hearty, good-humored listener
+Tomor | m | young | - | nervous young Alethi engineer
+Ulim | m | adult | - | fast-talking, sarcastic, manipulative Voidspren
+Vaiu | m | middle | - | stiff, dutiful honorspren jailer
+Veil | f | young | - | low, streetwise, confident alter ego of Shallan
+Vstim | m | old | - | gentle, thoughtful old Thaylen merchant
+Water carrier | m | adult | - | guarded Alethi laborer
+Cultivation | f | old | - | distant, resonant goddess
+Hav | m | middle | - | gruff Alethi drill sergeant
+== b15 row-081 row-082 row-083 row-084 row-085 row-086 row-087 row-088 row-089 row-090 row-091 row-092 row-093 row-094 row-095 row-096 row-097 row-i10 row-i11 row-i12 row-098 row-099 row-100 row-101 row-102 row-103 row-104 row-105 row-106 row-107 row-108 row-109 row-110 row-111 row-112 row-113 row-114 row-115 row-116 row-117 row-epilogue row-endnote row-ars-arcanum
+Adin | m | teen | - | eager thirteen-year-old Alethi potter's son, earnest and excitable
+Ala | f | young | - | timid whispering seon, hesitant and fragile
+Alalan | m | middle | - | quiet Alethi potter, calm and steady father
+Amuna | f | adult | - | graceful honorspren caretaker, mournful and fierce
+Blended | f | adult | - | precise, clipped inkspren scholar, cool and analytical
+Cultivation | f | middle | - | ancient goddess, rich warm and patient
+Dabbid | m | adult | - | soft-spoken Alethi bridgeman, slow halting and sincere
+Demid | m | young | - | earnest listener scholar, eager and rhythmic
+Denshil | m | middle | - | anxious listener farmer, fretful and grumbling
+Design | f | young | - | peppy Cryptic spren, blunt and cheerful
+Dul | m | adult | - | cautious singer follower, plain and practical
+El | m | middle | - | rhythmless Fused, soft silky and unsettling
+Hesina | f | middle | - | sharp warm Alethi mother, firm and witty
+Honorspren heckler | m | adult | - | hostile honorspren, accusatory and smug
+Ishar | m | old | - | booming deluded Herald, imperious and volatile
+Jaxlim | f | old | - | frail elderly listener song keeper, gentle
+Kelek | m | old | - | jittery world-weary Herald, flippant and fearful
+Lusintia | f | young | - | earnest naive honorspren, easily flustered
+Master Liganor | m | old | - | kindly fussy Alethi shopkeeper, nervous
+Maya | f | adult | - | deadeye cultivationspren, ragged halting and fierce
+Mazish | f | adult | - | steady pragmatic singer, loyal
+Messenger | f | young | - | breathless excited Alethi scribe
+Messenger boy | m | child | - | frightened young Alethi messenger
+Mikaim | f | adult | - | calm reassuring listener surgeon
+Mizthla | m | adult | - | surly long-suffering stormform guard
+Nightblood | n | adult | - | chipper telepathic sword, eager and oblivious
+Noril | m | middle | - | gruff humble refugee, quiet and heartfelt
+Notum | m | middle | - | formal honorspren captain, dignified
+Noura | f | old | - | measured Azish vizier, prim and diplomatic
+Phendorana | f | middle | - | no-nonsense honorspren, dry and fond
+Radiant | f | adult | - | Shallan's disciplined persona, firm and martial
+Regal guard | m | adult | Mizthla | surly long-suffering stormform guard
+Sekeir | m | old | - | pompous ancient honorspren, haughty and rigid
+Sigzil | m | young | - | precise thoughtful Azish officer
+Singer guard | f | adult | - | brisk dutiful singer guard
+Sja-anat | f | old | - | Unmade, layered distorted echoing voices
+Stargyle | m | adult | - | charming easygoing Lightweaver
+The Mink | m | old | - | wily Herdazian general, wry and shrewd
+The Pursuer | m | adult | - | hulking arrogant Fused, growling and obsessive
+The Sibling | n | adult | - | ancient tower spren, wary and childlike at times
+Thude | m | adult | - | hearty blunt listener warrior
+Tien | m | teen | - | gentle bright Alethi boy, kind
+Timbre | f | young | - | pulsing lightspren, encouraging and insistent
+Tusa | f | young | - | skeptical listener scholar
+Ulim | m | adult | - | fawning scheming Voidspren, oily
+Varth | m | teen | - | haggard overwhelmed young Alethi squadleader
+Veil | f | adult | - | Shallan's streetwise persona, low and knowing
+Yanagawn | m | teen | - | young Azish emperor, earnest and candid
+Tumi | m | adult | - | enlightened mistspren, rhythmic and earnest
+Human rebel | m | middle | - | gruff defiant Alethi townsman

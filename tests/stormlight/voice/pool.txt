@@ -1,0 +1,70 @@
+# name | gender | age | f0 | tags | description
+pm_y1|m|young|125|earnest soldier guard eager|An earnest young man in his early twenties with a clear, medium-pitched voice.
+pm_y2|m|young|140|nervous anxious timid|A nervous young man in his early twenties with a light, slightly high, hesitant voice.
+pm_y3|m|young|130|noble arrogant smug haughty lord|An arrogant young nobleman with a smooth, haughty, upper-class British voice.
+pm_y4|m|young|118|cheerful friendly jovial|A friendly, cheerful young man with a warm, relaxed voice.
+pm_y5|m|young|110|gruff hard thug rough|A tough young man with a low, rough, hard-edged voice.
+pm_y6|m|young|135|scholar ardent scribe|A studious young scholar with a precise, soft-spoken, articulate voice.
+pm_a1|m|adult|110|soldier guard officer sergeant|A disciplined soldier in his thirties with a firm, clipped, medium-low voice.
+pm_a2|m|adult|95|gruff rough thug brute heavy deep|A burly man in his thirties with a deep, gruff, coarse voice.
+pm_a3|m|adult|125|commoner plain earnest villager|A plain-spoken working man in his thirties with an ordinary, honest voice.
+pm_a4|m|adult|120|noble officer lord formal|A formal military officer in his thirties with a crisp, polished, authoritative voice.
+pm_a5|m|adult|135|nervous anxious worried|An anxious man in his thirties with a thin, tense, slightly nasal voice.
+pm_a6|m|adult|115|sly smooth merchant rogue|A smooth-talking merchant in his thirties with a sly, persuasive voice.
+pm_a7|m|adult|128|cheerful jovial friendly hearty|A jovial, good-natured man in his thirties with a hearty, open voice.
+pm_a8|m|adult|105|cold menacing calm|A cold, menacing man in his late thirties with a low, quiet, controlled voice.
+pm_a9|m|adult|140|scholar ardent scribe precise|A precise, pedantic clerk in his thirties with a dry, nasal voice.
+pm_a10|m|adult|100|weary tired hoarse|A weary, worn-out laborer in his thirties with a hoarse, low voice.
+pm_a11|m|adult|122|gentle kind warm|A gentle, kind man in his thirties with a soft, warm voice.
+pm_m1|m|middle|100|soldier officer veteran gruff captain|A veteran army officer in his fifties with a deep, gruff, commanding voice.
+pm_m2|m|middle|112|noble lord aristocrat proud|A proud aristocrat in his fifties with a rich, haughty, cultured voice.
+pm_m3|m|middle|120|ardent scholar priest scribe|A learned priest in his fifties with a measured, sonorous, calm voice.
+pm_m4|m|middle|130|merchant portly jolly|A portly, jolly merchant in his fifties with a round, cheerful voice.
+pm_m5|m|middle|108|commoner plain gruff working|A gruff working-class craftsman in his fifties with a rough, plain voice.
+pm_m6|m|middle|135|nervous fussy anxious|A fussy, anxious bureaucrat in his fifties with a pinched, nasal voice.
+pm_m7|m|middle|92|cold menacing harsh cruel|A harsh, cruel man in his fifties with a very low, gravelly voice.
+pm_m8|m|middle|118|weary tired|A tired, resigned man in his fifties with a flat, weary voice.
+pm_o1|m|old|115|kind gentle wise|A kindly old grandfather in his seventies with a warm, aged, slightly shaky voice.
+pm_o2|m|old|130|grumpy cranky raspy|A cranky old man in his seventies with a raspy, creaky voice.
+pm_o3|m|old|95|solemn grave ancient stern|A stern old elder in his seventies with a deep, grave, aged voice.
+pm_o4|m|old|140|frail weak|A frail, weak old man in his eighties with a thin, quavering voice.
+pm_t1|m|teen|180||A fourteen-year-old teenage boy with a youthful voice.
+pm_c1|m|child|260||A nine-year-old boy, a real child's voice, lively and curious.
+pm_c2|m|child|280||A seven-year-old boy, a real child's voice, small and timid.
+pf_y1|f|young|225|earnest eager|An earnest young woman in her early twenties with a clear, bright voice.
+pf_y2|f|young|240|nervous timid anxious|A timid young woman in her early twenties with a soft, hesitant voice.
+pf_y3|f|young|215|noble haughty|A haughty young noblewoman with a polished, affected upper-class voice.
+pf_y4|f|young|230|cheerful friendly|A cheerful, friendly young woman with a lively voice.
+pf_y5|f|young|200|soldier guard tough|A tough young woman soldier with a firm, lower voice.
+pf_a1|f|adult|200|scribe scholar precise|A precise female scholar in her thirties with a crisp, articulate voice.
+pf_a2|f|adult|180|soldier guard officer stern|A stern female officer in her thirties with a firm, commanding alto voice.
+pf_a3|f|adult|210|commoner plain|A plain-spoken working woman in her thirties with a practical, down-to-earth voice.
+pf_a4|f|adult|205|noble haughty lady|An elegant noblewoman in her thirties with a cool, refined voice.
+pf_a5|f|adult|220|nervous anxious worried|An anxious woman in her thirties with a tense, hurried voice.
+pf_a6|f|adult|195|warm kind gentle|A warm, kind woman in her thirties with a gentle, soothing voice.
+pf_a7|f|adult|185|sly smooth|A sly, confident woman in her thirties with a smooth, knowing voice.
+pf_m1|f|middle|185|stern stern matron brisk|A brisk, stern matron in her fifties with a no-nonsense voice.
+pf_m2|f|middle|190|warm motherly kind|A motherly woman in her fifties with a warm, comforting voice.
+pf_m3|f|middle|180|noble lady formal|A dignified noblewoman in her fifties with a formal, cultured voice.
+pf_m4|f|middle|200|scribe scholar|A dry, efficient female scribe in her fifties with a clipped voice.
+pf_m5|f|middle|170|rough gruff|A rough tavern keeper woman in her fifties with a husky, coarse voice.
+pf_o1|f|old|190|kind gentle|A kindly old grandmother in her seventies with an aged, soft, slightly shaky voice.
+pf_o2|f|old|175|sharp stern|A sharp-tongued old woman in her seventies with an aged, raspy, stern voice.
+pf_c1|f|child|290||An eight-year-old girl, a real child's voice, sweet and curious.
+pf_c2|f|child|270||A ten-year-old girl, a real child's voice, bold and scrappy.
+pm_h1|m|adult|130|herdazian|A lively man in his thirties with a Latin American Spanish accent.
+pf_h1|f|middle|195|herdazian|A lively woman in her forties with a Latin American Spanish accent.
+pm_u1|m|adult|95|horneater|A big, hearty man with a deep voice and a thick Russian accent.
+pm_z1|m|middle|115|azish makabaki|A formal, dignified man in his forties with a light West African accent.
+pf_z1|f|middle|190|azish makabaki|A formal, dignified woman in her forties with a light West African accent.
+pm_th1|m|middle|110|thaylen sailor|A hearty sailor in his forties with a broad, rolling Irish accent.
+pm_th2|m|adult|125|thaylen merchant|A shrewd merchant in his thirties with an Irish accent.
+pf_th1|f|adult|200|thaylen|A brisk, practical woman in her thirties with an Irish accent.
+pm_s1|m|adult|110|listener singer parsh|A man in his thirties with a resonant voice and a rhythmic, melodic, singsong cadence.
+pm_s2|m|middle|100|listener singer parsh fused|An imposing warrior in his forties with a deep voice and a rhythmic, melodic cadence.
+pf_s1|f|adult|195|listener singer parsh|A woman in her thirties with a clear voice and a rhythmic, melodic, singsong cadence.
+pf_s2|f|middle|175|fused listener singer|An imperious, ancient-sounding woman with a low voice and a formal, rhythmic cadence.
+pm_f1|m|old|90|fused|An ancient, menacing warlord with a very deep, gravelly, echoing voice.
+pm_v1|m|adult|120|veden|A man in his thirties with a light Scottish accent.
+pf_v1|f|adult|205|veden|A woman in her thirties with a light Scottish accent.
+pm_x1|m|adult|115|foreign|A man in his thirties with an unusual, hard-to-place Nordic accent.

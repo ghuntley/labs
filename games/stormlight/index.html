@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0a0f1a">
+<meta name="description" content="Stormlight: a third-person action RPG across six books of The Stormlight Archive. Choose Kaladin, Shallan, Dalinar and others, swear the Ideals and hold the Oathgate with friends.">
+<title>Stormlight · Labs</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/cinzel.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=e7793e2d">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{
+"./core/arena.js":"./core/arena.js?v=67cb697f",
+"./core/bot.js":"./core/bot.js?v=137fa85b",
+"./core/craft.js":"./core/craft.js?v=c6ee969b",
+"./core/data.js":"./core/data.js?v=70480d4a",
+"./core/dress.js":"./core/dress.js?v=39addf2b",
+"./core/fracture.js":"./core/fracture.js?v=8ce174d5",
+"./core/layout.js":"./core/layout.js?v=84caf923",
+"./core/looks.js":"./core/looks.js?v=6c5e5aec",
+"./core/marks.js":"./core/marks.js?v=a193b5c0",
+"./core/mission.js":"./core/mission.js?v=fcefb71b",
+"./core/mood.js":"./core/mood.js?v=0e9df43d",
+"./core/pace.js":"./core/pace.js?v=dc9b08ee",
+"./core/people.js":"./core/people.js?v=6e224def",
+"./core/relief.js":"./core/relief.js?v=74dd99c9",
+"./core/route.js":"./core/route.js?v=33bd5379",
+"./core/rpg.js":"./core/rpg.js?v=2049b2a1",
+"./core/script.js":"./core/script.js?v=017f3db2",
+"./core/shared.js":"./core/shared.js?v=3be36d99",
+"./core/sim.js":"./core/sim.js?v=22ea01ec",
+"./core/site.js":"./core/site.js?v=168038c4",
+"./core/stage.js":"./core/stage.js?v=29871a32",
+"./core/traits.js":"./core/traits.js?v=6f7486ea",
+"./core/tuning.js":"./core/tuning.js?v=7c4eeed4",
+"./core/util.js":"./core/util.js?v=368c7959",
+"./js/arch.js":"./js/arch.js?v=befece68",
+"./js/assets.js":"./js/assets.js?v=fbccdb21",
+"./js/audio.js":"./js/audio.js?v=22573489",
+"./js/chars.js":"./js/chars.js?v=5391624c",
+"./js/dress.js":"./js/dress.js?v=349e11ef",
+"./js/furnish.js":"./js/furnish.js?v=f3112d4c",
+"./js/fx.js":"./js/fx.js?v=8db07fc9",
+"./js/gfx.js":"./js/gfx.js?v=b0a0fc63",
+"./js/hud.js":"./js/hud.js?v=f66e28f5",
+"./js/input.js":"./js/input.js?v=1d6b9858",
+"./js/light.js":"./js/light.js?v=576402e0",
+"./js/main.js":"./js/main.js?v=f9305824",
+"./js/models.js":"./js/models.js?v=d3371b59",
+"./js/net.js":"./js/net.js?v=f6d7a9a1",
+"./js/panels.js":"./js/panels.js?v=34b6dd44",
+"./js/surface.js":"./js/surface.js?v=d0f69d34",
+"./js/three.js":"./js/three.js?v=5017ee30",
+"./js/trailer.js":"./js/trailer.js?v=3669852e",
+"./js/vendor/opus-decoder.js":"./js/vendor/opus-decoder.js?v=b0a42761",
+"./js/view.js":"./js/view.js?v=1a2b9c2b",
+"./js/voice.js":"./js/voice.js?v=383c2e2c",
+"./js/world.js":"./js/world.js?v=e11b4631"
+}}</script>
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js?v=f9305824"></script>
+</head>
+<body data-screen="loading">
+<div id="stage" data-game-controls><canvas id="scene" aria-label="The world of Roshar"></canvas><canvas id="marks" aria-hidden="true"></canvas></div>
+<div id="fade"></div>
+
+<div id="loading"><div class="sigil"></div><h1 class="logo">Stormlight</h1><div class="loadbar"><i id="load-fill"></i></div><p id="load-msg">Gathering Stormlight…</p></div>
+
+<main id="title" class="screen" hidden>
+  <header class="brand"><div class="sigil"></div><h1 class="logo">Stormlight</h1><p class="tag">Journey before destination</p></header>
+  <nav class="menu" aria-label="Main menu">
+    <button id="m-continue" class="primary" hidden><b>Continue</b><small id="m-continue-sub"></small></button>
+    <button id="m-play"><b>Choose a path</b><small>Thirteen arcs across six books</small></button>
+    <button id="m-chapters"><b>Chronicle</b><small>Jump to any book or chapter</small></button>
+    <button id="m-arena"><b>Hold the Oathgate</b><small>Endless waves, alone or with up to seven others</small></button>
+    <div class="row">
+      <button id="m-sheet">Character</button><button id="m-codex">Codex</button><button id="m-help">How to play</button><button id="m-settings">Settings</button>
+    </div>
+  </nav>
+  <footer><span id="m-progress"></span><span>An unofficial fan adaptation of Brandon Sanderson’s <i>The Stormlight Archive</i></span></footer>
+</main>
+
+<section id="select" class="screen" hidden>
+  <header class="top"><button id="s-back" class="back" aria-label="Back">‹ Back</button><h2 id="s-title">Choose your path</h2></header>
+  <div id="s-list" class="scroll" role="radiogroup" aria-label="Characters"></div>
+  <aside id="s-card" class="card">
+    <p id="s-order" class="eyebrow"></p><h2 id="s-name"></h2><p id="s-sub" class="sub"></p>
+    <p id="s-blurb"></p>
+    <dl id="s-facts"></dl>
+    <ul id="s-kit" class="kit"></ul>
+    <div class="actions"><button id="s-go" class="primary">Begin</button><button id="s-chapters">Chapters</button></div>
+  </aside>
+</section>
+
+<section id="chapters" class="screen" hidden>
+  <div class="sheet wide">
+    <header class="top"><button id="c-back" class="back" aria-label="Back">‹ Back</button><h2>Chronicle</h2>
+      <select id="c-arc" aria-label="Whose path"></select><input id="c-find" type="search" placeholder="Find a chapter" aria-label="Find a chapter" autocomplete="off"></header>
+    <div id="c-books" class="tabs" role="tablist"></div>
+    <div class="split"><div id="c-list" class="scroll"></div><aside id="c-info" class="scroll"></aside></div>
+  </div>
+</section>
+
+<section id="intro" class="screen" hidden>
+  <div class="intro">
+    <p id="i-book" class="eyebrow"></p><p id="i-num"></p><h2 id="i-title"></h2><p id="i-place"></p>
+    <blockquote id="i-epi"><p></p><cite></cite></blockquote>
+    <div id="i-care" class="care" hidden></div>
+    <div class="actions"><button id="i-go" class="primary">Enter</button><button id="i-back">Back</button></div>
+  </div>
+</section>
+
+<section id="hud" hidden aria-label="Game display">
+  <div id="h-left" class="dock">
+  <div id="h-obj"><p id="h-ch" class="eyebrow"></p><p id="h-goal"></p><p id="h-status"></p><p id="h-way"></p><div id="h-alert" hidden><i></i></div><div id="h-pips"></div><p id="h-lore"></p></div>
+  <div id="h-me">
+    <div class="who"><b id="h-name"></b><span id="h-lvl"></span></div>
+    <div class="bar hp"><b></b><i></i><span id="h-hp"></span></div>
+    <div class="bar light"><i></i><span id="h-light"></span></div>
+    <div class="bar xp"><i></i></div>
+    <div id="h-took"></div>
+  </div>
+  </div>
+  <div id="h-top" class="dock">
+  <div id="h-boss" hidden><b id="h-bossname"></b><div class="bar boss"><b></b><i></i></div></div>
+  <div id="h-banner"><p class="eyebrow"></p><b></b><span></span></div>
+  <div id="h-call" aria-live="polite"></div>
+  </div>
+  <div id="h-side" class="dock">
+    <div id="h-btns"><button id="h-aid" title="Lend Light (G)" aria-label="Lend Light">✧</button><button id="h-sheet" title="Character (Tab)" aria-label="Character">◈</button><button id="h-journal" title="Journal (L)" aria-label="Journal">☰</button><button id="h-pause" title="Pause (Esc)" aria-label="Pause">Ⅱ</button></div>
+    <div id="h-net"><span id="h-netst">Solo</span><div class="bar unity" title="Unity"><i></i></div><span id="h-unity"></span></div>
+    <ul id="h-peers"></ul><ul id="h-feed" aria-live="polite"></ul>
+    <div id="h-card" hidden><p class="eyebrow"></p><b></b><p></p></div>
+  </div>
+  <div id="h-low" class="dock">
+  <div id="h-subs" aria-live="polite"></div>
+  <div id="h-prompt" hidden></div>
+  <div id="h-hint"></div>
+  </div>
+  <div id="h-hand" class="dock"><div id="h-dealt"></div><div id="h-acts"></div></div>
+</section>
+<div id="touch" data-game-controls hidden></div>
+
+<section id="dlg" hidden aria-live="polite">
+  <div id="d-box">
+    <div id="d-head"><b id="d-who"></b><span id="d-note"></span><span id="d-count"></span></div>
+    <p id="d-text"></p>
+    <div id="d-body"></div>
+    <div id="d-foot"><button id="d-again" class="ghost" hidden title="Hear this line again (R)">↻ Replay</button><button id="d-auto" class="ghost" hidden title="Continue automatically when a line has been spoken">Auto on</button><span class="grow"></span><button id="d-skip" class="ghost">Skip</button><button id="d-next" class="primary">Continue</button></div>
+  </div>
+</section>
+
+<section id="pause" class="screen modal" hidden>
+  <div class="sheet narrow"><h2>Paused</h2><p id="p-goal"></p>
+    <div class="stack">
+      <button id="p-resume" class="primary">Resume</button><button id="p-sheet">Character</button><button id="p-journal">Journal</button><button id="p-chapters">Jump to chapter</button>
+      <button id="p-skip">Skip this objective</button><button id="p-restart">Restart chapter</button><button id="p-help">How to play</button><button id="p-settings">Settings</button><button id="p-quit">Leave to title</button>
+    </div></div>
+</section>
+
+<section id="failed" class="screen modal" hidden>
+  <div class="sheet narrow"><p class="eyebrow">The journey continues</p><h2 id="f-why"></h2><p id="f-tip"></p>
+    <div class="stack"><button id="f-retry" class="primary">Try again</button><button id="f-skip">Skip this objective</button><button id="f-quit">Leave to title</button></div></div>
+</section>
+
+<section id="results" class="screen modal" hidden>
+  <div class="sheet"><div id="r-body" class="scroll"></div>
+    <div class="actions"><button id="r-next" class="primary">Next chapter</button><button id="r-sheet">Character</button><button id="r-chapters">Chronicle</button><button id="r-menu">Title</button></div></div>
+</section>
+
+<div id="panel" class="screen modal" hidden role="dialog" aria-modal="true" aria-labelledby="panel-title">
+  <div class="sheet wide"><header class="top"><h2 id="panel-title"></h2><div id="panel-tabs" class="tabs"></div><button id="panel-close" aria-label="Close">✕</button></header><div id="panel-body" class="scroll"></div></div>
+</div>
+
+<div id="fatal" class="screen modal" hidden><div class="sheet narrow"><h2>Stormlight can’t start</h2><p id="fatal-msg">This game needs WebGL 2. Try enabling hardware acceleration or opening it in another browser.</p><div class="stack"><button id="fatal-retry">Reload</button></div></div></div>
+</body>
+</html>
