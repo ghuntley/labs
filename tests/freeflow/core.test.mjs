@@ -49,26 +49,28 @@ test('every tuning rule maps onto the core', () => {
 });
 
 test('a directional strike picks the foe in that direction and closes the gap', () => {
-  const [east, west] = box([[7, 0], [-7, 0]]);
+  const [east, west] = box([[4, 0], [-4, 0]]);
   assert.equal(core.cmd('select', 0, 0, 1, 0, 0), east);
   assert.equal(core.cmd('select', 0, 0, -1, 0, 0), west);
   const ev = press(BTN.strike, { mx: -1 }, 0.02);
   assert.equal(H().state, ST.lunge); assert.equal(H().target, west); assert.ok(has(ev, 'lunge'));
-  steps(0.4);
+  steps(RULES.lungeMaxSec);
   assert.ok(core.fighters[west].hp < 1000 && core.fighters[east].hp === 1000);
-  assert.ok(H().x < -4);
+  assert.ok(H().x < -2.5);
 });
 
 test('strikes reach foes above and below in the air', () => {
   box([], {}, { heroes: [{ def: 'hero', y: 40 }] });
+  core.cmd('combo', 0, 0, RULES.flowAt);
   const t = core.spawn(id(pack, 'bag'), 1, CTRL.dummy, 6, 52, 0); core.publish();
   assert.equal(H().flying, 1);
-  press(BTN.strike, { mx: 1 }, 0.6);
+  press(BTN.strike, { mx: 1 }, 0.7);
   assert.ok(core.fighters[t].hp < 1000); assert.ok(H().y > 48);
 });
 
 test('flow extends reach after three hits and the combo times out', () => {
-  box([[15, 0], [15, 3]]);
+  const far = (RULES.reachOpenM + RULES.reachFlowM) / 2;
+  box([[far, 0], [far, 2]]);
   assert.equal(core.cmd('select', 0, 0, 1, 0, 0), -1);
   core.cmd('combo', 0, 0, RULES.flowAt);
   assert.ok(core.cmd('select', 0, 0, 1, 0, 0) > 0);
@@ -78,28 +80,30 @@ test('flow extends reach after three hits and the combo times out', () => {
 
 test('a press during recovery is buffered, and one press too early in hitstun is dropped', () => {
   box([[1.2, 0]]);
-  press(BTN.strike, {}, 0.08);
-  const ev = press(BTN.strike, {}, 0.5);
+  press(BTN.strike, {}, 0.2);
+  const ev = press(BTN.strike, {}, RULES.chainGapSec + 0.2);
   assert.equal(ev.filter(e => e.type === 'hit').length, 1, 'buffered follow-up lands');
   assert.equal(H().combo, 2);
   core.cmd('stun', 0, 0, 1.0);
   press(BTN.strike, {}, RULES.bufferTimeSec + 0.1);
   assert.ok(!has(steps(1.2), 'swing'));
   // clearing input (pause) forgets a queued press
-  press(BTN.strike, {}, 0.08); core.input(0, { pressed: BTN.strike }); core.step(1); core.cmd('clearInput', 0);
+  press(BTN.strike, {}, 0.2); core.input(0, { pressed: BTN.strike }); core.step(1); core.cmd('clearInput', 0);
   assert.ok(!has(steps(0.6), 'swing'));
 });
 
 test('one rhythmic press is critical; mashing is not', () => {
   box([[1.2, 0]]);
   core.cmd('combo', 0, 0, 5);
-  press(BTN.strike, {}, 0.3);
+  const beat = RULES.chainGapSec + 0.1;
+  press(BTN.strike, {}, beat);
   const c0 = H().crits;
-  press(BTN.strike, {}, 0.3);
+  press(BTN.strike, {}, beat);
   assert.equal(H().crits, c0 + 1);
   core.input(0, { pressed: BTN.strike }); core.step(1);
   for (let i = 0; i < 4; i++) { core.input(0, { pressed: BTN.strike }); core.step(1); }
-  steps(0.1); const c1 = H().crits; steps(0.5);
+  steps(0.1); const c1 = H().crits;
+  assert.ok(has(steps(beat), 'hit'));
   assert.equal(H().crits, c1);
 });
 

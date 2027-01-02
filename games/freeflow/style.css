@@ -126,6 +126,10 @@ code { color: var(--gold); font-size: .9em; }
 #h-call.on { animation: call 1.1s ease-out forwards; }
 #h-call[data-kind=crit] { color: var(--gold); } #h-call[data-kind=blue], #h-call[data-kind=flow] { color: #7cc4ff; } #h-call[data-kind=teal] { color: #6ff5dc; } #h-call[data-kind=red] { color: #ff6a5a; }
 #h-call[data-kind=dim] { color: #ddd; font-size: 1.3em; }
+/* In a brawl the callouts sit under the combo counter and leave the fight clear. */
+#hud:is([data-mode=crowd], [data-mode=training], [data-mode=coop]) #h-call { left: calc(var(--sl) + 16px); right: auto; top: calc(30% + 6.2em); font-size: 1.35em; text-align: left; transform-origin: left center; text-shadow: 0 2px 0 rgba(0, 0, 0, .6), 0 0 8px rgba(0, 0, 0, .5); }
+#hud:is([data-mode=crowd], [data-mode=training], [data-mode=coop]) #h-call[data-kind=dim] { top: calc(30% + 7em); font-size: 1.2em; }
+body[data-device=touch] #hud:is([data-mode=crowd], [data-mode=training], [data-mode=coop]) #h-call { top: calc(24% + 5.4em); }
 @keyframes call { 0% { opacity: 0; transform: scale(1.6); } 12% { opacity: 1; transform: scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
 
 #h-banner { position: absolute; left: 0; right: 0; top: 22%; display: grid; justify-items: center; text-align: center; padding: 14px 20px; opacity: 0; background: linear-gradient(90deg, transparent, rgba(10, 6, 4, .7) 30%, rgba(10, 6, 4, .7) 70%, transparent); }
@@ -239,6 +243,12 @@ textarea { width: 100%; height: 300px; background: #0b0908; color: #d8f0d8; bord
   #h-timer { left: auto; right: var(--sr); top: calc(var(--st) + 64px); transform: none; }
   #h-net, #hud[data-mode=coop] #h-net { top: calc(var(--st) + 11.5em); }
   body[data-device=touch] #h-hint { top: auto; bottom: calc(var(--sb) + 270px); width: 86vw; }
+  /* Brawl hints sit above the fight, and the combo counter makes room for them. */
+  body[data-device=touch] #hud:is([data-mode=crowd], [data-mode=training], [data-mode=coop]) { --hint: max(calc(var(--st) + 12.5 * var(--u)), 19%); }
+  body[data-device=touch] #hud[data-mode=coop] { --hint: max(calc(var(--st) + 14.5 * var(--u)), 21%); }
+  body[data-device=touch] #hud:is([data-mode=crowd], [data-mode=training], [data-mode=coop]) #h-hint { top: var(--hint); bottom: auto; padding: 6px 12px; line-height: 1.5; }
+  body[data-device=touch] #hud:is([data-mode=crowd], [data-mode=training], [data-mode=coop]):has(#h-hint.on) #h-combo { top: calc(var(--hint) + 5.5 * var(--u)); }
+  body[data-device=touch] #hud:is([data-mode=crowd], [data-mode=training], [data-mode=coop]):has(#h-hint.on) #h-call { top: calc(var(--hint) + 11 * var(--u)); }
   #h-feed { top: 40%; max-width: 60vw; } #h-clash { left: 12%; right: 12%; top: 50%; } #h-prompt { top: 54%; }
   .stickzone { height: 45%; width: 45%; }
   .stick { left: calc(var(--sl) + 62px); top: calc(100% - var(--sb) - 80px); }

@@ -5,14 +5,15 @@ export * from './properties.ts';
 // Run against ?q=min&quick=1&auto=1&speed=3. Pick Vegeta and the Ginyu Force,
 // pause and resume, win, fight again, then drop into a live duel and leave.
 const memo = extract(({ document: d, window: w }) => {
-  const m = ((w as any).__flow ||= { vegeta: false, paused: false, resumed: false, hit: false, won: false, again: false, home: false, live: false, left: false });
+  const m = ((w as any).__flow ||= { vegeta: false, paused: false, resumed: false, hit: false, floored: false, won: false, again: false, home: false, live: false, left: false });
   const s = d.body?.dataset.screen, h = d.getElementById('hud')?.dataset ?? {};
   if (s === 'play' && h.run === 'ginyu') {
     if (/Vegeta/.test(d.getElementById('h-name')?.textContent ?? '')) m.vegeta = true;
     if (m.won) m.again = true;
-    else { if (Number(h.dealt) > 0) m.hit = true; if (m.paused) m.resumed = true; }
+    else { if (Number(h.dealt) > 0) m.hit = true; if (m.paused) m.resumed = true; if (Number(h.downs) > 0 || Number(h.grabs) > 0) m.floored = true; }
   }
   if (s === 'pause' && h.run === 'ginyu') m.paused = true;
+  if (s === 'results' && h.run === 'ginyu' && (Number(h.downs) > 0 || Number(h.grabs) > 0)) m.floored = true;
   if (s === 'results' && d.querySelector('#r-body h1')?.textContent === 'Victory') m.won = true;
   if (s === 'title' && m.again) m.home = true;
   if (s === 'play' && h.run === 'live-duel' && h.net === 'live') m.live = true;
@@ -41,6 +42,7 @@ export const win_a_fight_and_go_live = actions(() => {
 export const chosen_fighter_enters = eventually(() => memo.current.vegeta).within(20, 'seconds');
 export const blows_land = eventually(() => memo.current.hit).within(30, 'seconds');
 export const pause_and_resume = eventually(() => memo.current.resumed).within(35, 'seconds');
+export const foes_are_put_on_the_floor = eventually(() => memo.current.floored).within(60, 'seconds');
 export const fight_is_won = eventually(() => memo.current.won).within(60, 'seconds');
 export const rematch_then_home = eventually(() => memo.current.home).within(70, 'seconds');
 export const live_duel_joined_and_left = eventually(() => memo.current.left).within(85, 'seconds');

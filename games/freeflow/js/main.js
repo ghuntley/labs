@@ -84,7 +84,7 @@ app.save = () => { if (!TEST) savePrefs(P); applyPrefs(); };
 function applyPrefs() {
   const S = app.S; if (!S) return;
   S.cam.shakeScale = P.shake; S.fx.flashScale = P.flash;
-  Object.assign(FEEL.on, { shake: P.shake > 0, flash: P.flash > 0, fovKick: P.motion, radialBlur: P.motion, speedLines: P.motion, shockwaves: P.motion, cinematic: P.cinematic, haptics: P.haptics }, app.feel ?? {});
+  Object.assign(FEEL.on, { shake: P.shake > 0, flash: P.flash > 0, fovKick: P.motion, camSwing: P.motion, radialBlur: P.motion, speedLines: P.motion, shockwaves: P.motion, cinematic: P.cinematic, haptics: P.haptics }, app.feel ?? {});
   document.documentElement.style.setProperty('--ui', P.ui);
   document.body.classList.toggle('calm', !P.motion);
   app.audio?.apply();
@@ -303,6 +303,8 @@ function onEvent(e, S) {
     }
     app.audio.play(s, { g: k, pan, ...o, duck: o?.duck && (mine || hurt || k > 0.6) });
   }
+  const tally = e.type === 'thud' ? (hurt && !e.w && 'downs') : !mine ? '' : e.type === 'grab' ? 'grabs' : e.type === 'evade' && e.v === 1 ? 'vaults' : e.type === 'beatdown' && !e.w ? 'beats' : '';
+  if (tally) run.stats[tally] = (run.stats[tally] ?? 0) + 1;
   if (e.type === 'hit') { if (hurt) app.input.rumble(FEEL.hapticHurtMs, 0.8); else if (mine) app.input.rumble(e.w >= 2 ? FEEL.hapticHeavyMs : FEEL.hapticHitMs, e.w >= 2 ? 0.7 : 0.3); }
   if (e.type === 'stage' && !run.live) {
     const m = run.enc.meta[e.v], st = run.enc.stages[e.v];
@@ -423,7 +425,7 @@ async function init() {
     if (run) {
       if (run.session) { run.session.pump(Math.min(raw, 0.25), now); app.hud.txt('net', netText(run)); }
       if (app.screen === 'play') {
-        if (!AUTO) updateLock(run, S);
+        if (!AUTO) { updateLock(run, S); app.input.steer(S.cam); }
         const f = S.core.fighters[S.me];
         run.stats.variety = Math.max(run.stats.variety, f.variety);
         if ((run.pv = (run.pv ?? 0) - dt) <= 0) { run.pv = 0.15; app.hud.preview = S.lockTarget < 0 && !AUTO ? S.core.cmd('select', S.me, 0, 0, 0, 0) : -1; }
@@ -461,7 +463,9 @@ function expose(run, S, f) {
   const w = S.core.world, d = $('hud').dataset;
   Object.assign(d, { hp: Math.round(f.hp), maxhp: Math.round(f.max_hp), ki: Math.round(f.ki), maxki: Math.round(f.max_ki), meter: Math.round(f.meter), combo: f.combo, best: f.best_combo, score: Math.round(f.score),
     foes: w.alive_enemies, stage: w.stage, state: f.state, t: w.time.toFixed(1), x: f.x.toFixed(1), y: f.y.toFixed(1), z: f.z.toFixed(1), r: Math.round(Math.hypot(f.x, f.z)), bound: S.arena.radius,
-    kos: f.kos, dealt: Math.round(f.dmg_dealt), fly: f.flying, over: run.over ? 1 : 0, humans: run.session?.humans ?? 1, net: run.net ?? 'off', phase: run.session?.phase ?? '', run: run.id });
+    kos: f.kos, dealt: Math.round(f.dmg_dealt), fly: f.flying, over: run.over ? 1 : 0, humans: run.session?.humans ?? 1, net: run.net ?? 'off', phase: run.session?.phase ?? '', run: run.id,
+    beat: f.beat, pair: f.pair, grabs: run.stats.grabs ?? 0, vaults: run.stats.vaults ?? 0, beats: run.stats.beats ?? 0, downs: run.stats.downs ?? 0,
+    cam: S.cam.cineW > 0 || S.cam.shot ? -1 : +Math.hypot(S.cam.pos[0] - f.x, S.cam.pos[1] - f.y, S.cam.pos[2] - f.z).toFixed(1) });
 }
 
 boot();

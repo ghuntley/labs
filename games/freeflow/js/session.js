@@ -8,6 +8,8 @@ import { NET, F, POSE, FOE, HIT, CUE, CUES, foeRef, seatRef, packForce, unpackFo
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const dirOf = (yaw, pitch = 0) => [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
 export const PVP_DAMAGE = 0.55;
+// In these states the move that matters is the one that struck the fighter.
+const REACTING = new Set([ST.hitstun, ST.stun, ST.launch, ST.down, ST.victim]);
 
 /** Who may be picked online, in a fixed order both ends agree on. */
 export const rosterOf = c => c.fighters.filter(f => f.playable).slice(0, 64).map(f => f.index);
@@ -226,8 +228,8 @@ export class Session {
       if (w.phase === 'fight') {
         const r = rng(w.seed + w.round), cx = clamp(f.x, -50, 50), cz = clamp(f.z, -50, 50);
         this.waveDefs.forEach((def, k) => {
-          const a = r() * 6.283, d = 16 + r() * 12, x = cx + Math.sin(a) * d, z = cz + Math.cos(a) * d;
-          this.foes[k] = { i: -1, def, x, z, alt: r() < 0.4 ? 8 + r() * 10 : 0, dead: false, m: null };
+          const a = k * 2.4 + r() * 0.6, d = 8 + r() * 6, x = cx + Math.sin(a) * d, z = cz + Math.cos(a) * d;
+          this.foes[k] = { i: -1, def, x, z, alt: w.wave % 3 === 2 && r() < 0.8 ? 8 + r() * 6 : 0, dead: false, m: null };
           if (w.foes[k] <= 0) this.foes[k].dead = true;
           else if (this.leading) this.spawnFoe(k, CTRL.crowd);
         });
@@ -262,7 +264,7 @@ export class Session {
   ctrlFor(def) { return this.content.defs[def].boss > 1 ? CTRL.duelist : CTRL.crowd; }
   spawnFoe(k, ctrl, at) {
     const f = this.foes[k], c = this.ctrlFor(f.def);
-    const p = at ?? [f.x, this.ground(f.x, f.z) + f.alt + 1, f.z];
+    const p = at ?? [f.x, this.ground(f.x, f.z) + (f.alt ? f.alt + 1 : 0), f.z];
     f.i = this.core.spawn(f.def, 1, ctrl === CTRL.remote ? CTRL.remote : c, p[0], p[1], p[2], Math.atan2(-f.x, -f.z));
     if (f.i < 0) return;
     const hp = this.content.fighters[f.def].stats.hp * this.waveMult * (this.content.defs[f.def].boss ? 1.3 : 1);
@@ -275,7 +277,7 @@ export class Session {
   pose() {
     const f = this.self;
     const fl = (f.flying ? F.fly : 0) | (f.form ? F.form : 0) | (f.boost > 0.5 ? F.boost : 0) | (f.aura > 0.7 ? F.aura : 0) | (f.invuln > 0 ? F.invuln : 0) | (f.state === ST.dead ? F.down : 0);
-    return POSE.pack({ who: Math.max(0, this.roster.indexOf(this.hero)), x: f.x, y: f.y, z: f.z, yaw: f.yaw, st: f.state, mv: f.mv, sn: f.serial, fl, to: this.refOf(f.target), pitch: f.pitch, dur: f.dur, t: f.t, hp: f.hp / Math.max(1, f.max_hp) });
+    return POSE.pack({ who: Math.max(0, this.roster.indexOf(this.hero)), x: f.x, y: f.y, z: f.z, yaw: f.yaw, st: f.state, mv: f.mv, sn: f.serial, fl, to: this.refOf(f.pair === 1 && f.partner >= 0 ? f.partner : f.target), pitch: f.pitch, dur: f.dur, t: f.t, hp: f.hp / Math.max(1, f.max_hp) });
   }
   packet() {
     let h = '';
@@ -319,6 +321,13 @@ export class Session {
         return;
       }
       case 'counter': if (this.kind === 'coop' && e.a === this.me && !this.leading) { const to = this.refOf(e.b); if (to && to < 64) this.cue('counter', seatRef(this.seat), to, e); } return;
+      case 'grab':
+        // Ask the leader to hold still whoever this follower has taken hold of.
+        if (this.kind === 'coop' && e.a === this.me && !this.leading) for (const f of this.foes) {
+          const o = f && !f.dead && f.i >= 0 ? F_[f.i] : null;
+          if (o && o.pair === 2 && o.partner === this.me) this.cue('counter', seatRef(this.seat), this.refOf(f.i), e, Math.round((e.v + 0.6) * 1000));
+        }
+        return;
       case 'fire': case 'beamFire': case 'beamEnd': case 'burst': {
         const f = F_[e.a]; if (!f || f.ctrl === CTRL.remote || e.type === 'fire' && e.w) return;
         const from = this.refOf(e.a); if (!from) return;
@@ -366,7 +375,7 @@ export class Session {
             this.core.cmd('damage', from, to, d[0], 0, d[2], 0);
           }
           break;
-        case CUES.counter: if (this.leading && c.to > 0 && c.to < 64 && to >= 0) this.core.cmd('countered', to); break;
+        case CUES.counter: if (this.leading && c.to > 0 && c.to < 64 && to >= 0) this.core.cmd('countered', to, 0, Math.min(c.amt, 4000) / 1000); break;
       }
     }
   }
@@ -385,7 +394,13 @@ export class Session {
       }
       p.apply(this.core, dt, this.idxOf(p.s.to), hp, { st });
     }
-    this.foes.forEach((f, k) => { if (f?.m && !f.dead) f.m.apply(this.core, dt, this.idxOf(f.m.s?.to), (w.foes[k] ?? 0) / NET.hp); });
+    this.foes.forEach((f, k) => {
+      if (!f?.m || f.dead) return;
+      // Ease back from wherever a local grapple or knockdown left the body.
+      const o = this.core.fighters[f.i];
+      if (f.m.s && (o.flags & 4096)) { f.m.p = [o.x, o.y, o.z]; f.m.yaw = o.yaw; f.m.v = [0, 0, 0]; }
+      f.m.apply(this.core, dt, this.idxOf(f.m.s?.to), (w.foes[k] ?? 0) / NET.hp);
+    });
     // A fallen fighter rejoins after a while if a teammate is still standing.
     if (this.kind === 'coop' && this.phase === 'fight' && this.self.state === ST.dead && this.peers.size) {
       if ((this.downT += dt) > 8) { this.downT = 0; const o = this.core.fighters[[...this.peers.values()][0].i]; this.revive([o.x + 3, this.ground(o.x + 3, o.z), o.z]); }
@@ -428,8 +443,8 @@ export class Session {
       let d = '';
       for (let n = 0; n < Math.min(FOES_PER_EVENT, alive.length); n++) {
         const k = alive[this.foeCursor++ % alive.length], f = this.core.fighters[this.foes[k].i];
-        d += FOE.pack({ id: k, x: f.x, y: f.y, z: f.z, yaw: f.yaw, st: f.state, mv: f.mv, sn: f.serial, fl: (f.flying ? F.fly : 0) | (f.form ? F.form : 0) | (f.boost > 0.5 ? F.boost : 0) | (f.aura > 0.7 ? F.aura : 0),
-          to: this.refOf(f.target), tk: f.tele_kind, tele: f.telegraph, dur: f.dur });
+        d += FOE.pack({ id: k, x: f.x, y: f.y, z: f.z, yaw: f.yaw, st: f.state, mv: REACTING.has(f.state) && f.hit_mv >= 0 ? f.hit_mv : f.mv, sn: f.serial, fl: (f.flying ? F.fly : 0) | (f.form ? F.form : 0) | (f.boost > 0.5 ? F.boost : 0) | (f.aura > 0.7 ? F.aura : 0),
+          to: this.refOf(f.pair === 2 ? f.partner : f.target), tk: f.tele_kind, tele: f.telegraph, dur: f.dur });
       }
       this.link.emit({ n: ++this.evn, r: Math.max(0, this.round), k: 'f', d }); this.evT = 0.14; this.foeT = 0.12;
     }

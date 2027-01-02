@@ -14,5 +14,8 @@ export const brawl = actions(() => {
   if (u.screen === 'pause') return ['resume', 'resume', 'resume', 'p-quit', 'p-restart', 'p-skip', 'p-tune', 'p-help'].map(c);
   if (u.screen === 'results') return ['r-again', 'r-retry', 'r-next', 'r-menu'].map(c);
   if (u.over) return ['Wait'];
-  return ['Wait', u.field || 'Wait', u.field || 'Wait', c('h-menu'), ...[...Array(12).fill(74), 75, 75, 75, 76, 76, 76, 16, 16, 69, 69, 69, 70, 70, 82, 32, 67, 81, 87, 65, 68].map(key)];
+  // Keep a beatdown going, and answer with a takedown once the combo is long.
+  if (u.beat > 0) return [...Array(8).fill(74), 76, 16].map(key);
+  if (u.combo >= 10) return [...Array(8).fill(74), 70, 70, 70, 75, 76].map(key);
+  return ['Wait', u.field || 'Wait', u.field || 'Wait', c('h-menu'), ...[...Array(14).fill(74), 75, 75, 75, 75, 76, 76, 76, 16, 16, 69, 69, 69, 70, 70, 82, 32, 67, 81, 87, 65, 68].map(key)];
 });

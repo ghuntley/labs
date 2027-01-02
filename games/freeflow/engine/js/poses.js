@@ -2,6 +2,8 @@
 // onto either a motion-capture clip or a sequence of these poses.
 // Content packs can add or replace entries under "anims".
 import { Pose, makePose, mirrorDef } from './anim.js';
+import { choreoFor, isKeyed, isStance, sample, boneOf } from './clips.js';
+import { REF_RIG } from './rig.js';
 
 // ---- building blocks (left side; +x outward, +y up, +z forward) ----
 const GUARD_A = [[0.25, -0.75, 0.6], [-0.25, 0.75, 0.6], [-1, 0, 0]];
@@ -154,7 +156,7 @@ export const MOVES = {
 MOVES.blastL = { limb: 'handL', wind: mirrorDef(MOVES.blast.wind), hit: mirrorDef(MOVES.blast.hit) };
 for (const m of Object.values(MOVES)) if (!m.hit) m.hit = MOVES[m.end].hit;
 
-// Names that resolve to motion capture, with alternates picked per swing.
+// Names that resolve to motion capture when no keyed clip takes them, with alternates picked per swing.
 export const CLIPS = {
   jab: ['jab', 'jabR'], cross: ['crossR', 'cross'], hook: ['hookR', 'hook'], bodyBlow: ['bodyBlow'], backfist: ['backfist', 'hookR'],
   uppercut: ['uppercut'], frontKick: ['frontKick', 'pushKick'], roundhouse: ['roundhouse', 'roundhouseR', 'lowRound'], sideKick: ['sideKick', 'sideKickR'],
@@ -165,10 +167,12 @@ export const AIR = { jab: 'straight', cross: 'punch', hook: 'punch', bodyBlow: '
 
 /** Resolves animation names to samplers. */
 export class MoveBook {
-  constructor(lib, custom = {}) {
+  constructor(lib, custom = {}, choreo) {
     this.lib = lib; this.poses = {}; this.moves = {}; this.defs = { ...POSES }; this.mdefs = { ...MOVES }; this.alias = { ...CLIPS }; this.custom = new Set();
+    this.choreo = choreo ?? choreoFor(custom);
     for (const [k, v] of Object.entries(custom || {})) {
-      if (Array.isArray(v) || typeof v === 'string') { if ([].concat(v).length) { this.alias[k] = [].concat(v); this.custom.add(k); } }
+      if (isKeyed(v) || isStance(v)) { this.custom.add(k); delete this.alias[k]; }
+      else if (Array.isArray(v) || typeof v === 'string') { if ([].concat(v).length) { this.alias[k] = [].concat(v); this.custom.add(k); } }
       else if (v && v.hit) this.mdefs[k] = { limb: 'handR', wind: 'ready', ...v };
       else if (v && typeof v === 'object') this.defs[k] = v;
     }
@@ -180,15 +184,27 @@ export class MoveBook {
     return this.poses[name] ??= makePose(this.defs[name] ?? POSES.ready);
   }
   authored(name) { return !!this.mdefs[name] || !!this.defs[name]; }
-  has(name) { return this.authored(name) || !!this.alias[name] || this.lib.has(name); }
+  has(name) { return this.choreo.has(name) || this.authored(name) || !!this.alias[name] || this.lib.has(name); }
+  /** The keyed clip for a swing, or null when an older-style animation should play. */
+  keyed(name, n = 0) {
+    if (this.choreo.has(name)) return this.choreo.get(name);
+    const al = this.custom.has(name) && this.alias[name];
+    return al ? this.choreo.get(al[n % al.length]) : null;
+  }
   /** Pick the concrete animation for one swing. */
   pick(name, n = 0, air = false) {
+    if (this.choreo.custom.has(name) && this.choreo.has(name)) return this.stand(this.choreo.get(name));
     if (air && AIR[name] && !this.mdefs[name] && !this.custom.has(name)) name = AIR[name];
     const al = this.alias[name];
     if (al && (!this.mdefs[name] || this.custom.has(name))) name = al[n % al.length];
     if (this.mdefs[name]) return this.move(name);
     if (this.lib.has(name)) { const c = this.lib.clips[name]; return { clip: name, hitT: c.hit ?? c.dur * 0.4, dur: c.dur, limb: c.limb ?? 'handR' }; }
     return this.move('punch');
+  }
+  /** An older-style stand-in for a keyed clip, for states that only need two poses. */
+  stand(c) {
+    const tr = c.pair ? c.a : c.tr, at = t => sample(tr, t, REF_RIG, new Pose());
+    return this.moves['@' + c.name] ??= { name: c.name, limb: boneOf(c.limb), wind: at(tr[0].t), hit: at(c.pair ? c.dur : 0), follow: null, rate: 10, airborne: c.air };
   }
   move(name, depth = 0) {
     const d = this.mdefs[name] ?? MOVES.punch;

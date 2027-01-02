@@ -19,6 +19,12 @@ export const score_never_negative = fight((u) => u.score >= 0 && u.kos >= 0 && u
 export const crowd_is_bounded = fight((u) => u.foes >= 0 && u.foes <= 31 && u.stage >= 0 && u.stage < 32 && u.state >= 0 && u.state <= 23);
 export const fighter_stays_in_arena = fight((u) => u.r <= u.bound + 2);
 export const solo_fights_have_one_human = fight((u) => u.humans >= 1 && u.humans <= 4 && (u.mode.startsWith('live-') || (u.humans === 1 && u.net === 'off')));
+export const grapples_happen_only_mid_move = fight((u) => u.pair === 0 || (u.pair === 1 && (u.state === 2 || u.state === 15) && u.grabs > 0));
+export const beatdowns_are_bounded = fight((u) => u.beat >= 0 && u.beat <= 8 && (u.beat === 0 || u.beats > 0));
+export const brawl_tallies_never_negative = fight((u) => u.grabs >= 0 && u.vaults >= 0 && u.beats >= 0 && u.downs >= 0);
+export const duels_skip_brawl_moves = fight((u) => (u.mode !== 'duel' && u.mode !== 'live-duel') || (u.grabs === 0 && u.beats === 0));
+export const heavy_button_names_its_use = fight((u) => u.heavy === (u.mode === 'duel' || u.mode === 'live-duel' ? 'Heavy' : 'Stun'));
+export const brawl_camera_stays_near = fight((u) => u.over || u.fly || u.cam < 0 || !['ginyu', 'juniors', 'survival', 'training'].includes(u.mode) || u.cam <= 20);
 export const hud_names_the_fighter = fight((u) => u.name.length > 0);
 export const hud_fits_the_window = fight((u) => u.outside === 0);
 export const results_show_an_outcome = ok((u) => !u.results || (['Victory', 'Defeat', 'Run over'].includes(u.outcome) && u.total >= 0 && u.total <= 9999999 && u.cells === 9));

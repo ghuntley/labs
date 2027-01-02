@@ -12,6 +12,7 @@ pub const MAX_BEAMS: usize = 8;
 pub const MAX_DEBRIS: usize = 320;
 pub const MAX_EVENTS: usize = 512;
 pub const MAX_GRID: usize = 257;
+pub const MAX_KEYS: usize = 2048;
 
 pub mod ctrl {
     pub const PLAYER: u8 = 0;
@@ -87,6 +88,9 @@ pub mod flag {
     pub const DRAIN: u32 = 2048;      // steals ki
     pub const ULTIMATE: u32 = 4096;   // spends the meter
     pub const CHASE: u32 = 8192;      // attacker follows a launched target
+    pub const DAZE: u32 = 16384;      // a stun that opens a beatdown
+    pub const QUICK: u32 = 32768;     // exempt from the minimum gap between strikes
+    pub const EXECUTE: u32 = 65536;   // knocks out an ordinary foe outright
 }
 
 pub mod slot {
@@ -102,7 +106,12 @@ pub mod slot {
     pub const AI: u8 = 9;
     pub const SMASH: u8 = 10;   // heavy button
     pub const ULTIMATE: u8 = 11;
-    pub const COUNT: usize = 12;
+    pub const STUN: u8 = 12;    // heavy button against the crowd
+    pub const BEATDOWN: u8 = 13; // rapid blows on a dazed foe
+    pub const ENDER: u8 = 14;   // closes a beatdown
+    pub const MULTI: u8 = 15;   // counters two attackers at once
+    pub const FLOOR: u8 = 16;   // strikes a foe lying on the ground
+    pub const COUNT: usize = 17;
 }
 
 pub mod role {
@@ -193,4 +202,29 @@ pub mod ev {
     pub const LAUNCHED: u8 = 44;
     pub const RESPAWN: u8 = 45;
     pub const ARMOR: u8 = 46;
+    pub const GRAB: u8 = 47;      // a paired move takes hold
+    pub const THUD: u8 = 48;      // a tossed body hits the floor
+    pub const BEATDOWN: u8 = 49;
+    pub const LAST_STAND: u8 = 50; // the blow that will end the fight is on its way
+}
+
+/// How a paired move leaves its victim.
+pub mod release {
+    pub const TOSS: u8 = 0;
+    pub const DOWN: u8 = 1;
+    pub const STAND: u8 = 2;
+}
+
+/// Where a move may be chosen.
+pub mod domain {
+    pub const ANY: u8 = 0;
+    pub const GROUND: u8 = 1;
+    pub const AIR: u8 = 2;
+}
+
+/// Whom a move may be chosen against.
+pub mod versus {
+    pub const ANY: u8 = 0;
+    pub const BRAWL: u8 = 1;
+    pub const DUEL: u8 = 2;
 }

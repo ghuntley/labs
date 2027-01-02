@@ -5,6 +5,7 @@ use crate::tables::*;
 use crate::terrain::*;
 
 pub const NONE: usize = usize::MAX;
+fn s_dodged(s: u8) -> bool { s == st::STRIKE }
 
 #[derive(Clone, Default)]
 pub struct MoveSet { pub slots: [Vec<u16>; slot::COUNT] }
@@ -124,6 +125,52 @@ pub struct Fighter {
     pub attack_id: u32,
     pub net_hold: f32,
     pub raw: bool,
+    // choreography
+    pub lead: f32,
+    pub act: u32,
+    pub travel: f32,
+    pub turn: f32,
+    pub yaw0: f32,
+    pub hop: f32,
+    pub recent: [u16; 6],
+    pub press_at: f32,
+    pub hit_at: f32,
+    pub claim: usize,
+    pub paired: u8,
+    pub pair_mv: usize,
+    pub pair_u: f32,
+    pub pair_o: V3,
+    pub pair_yaw: f32,
+    pub pair_k: f32,
+    pub pair_side: f32,
+    pub pair2: usize,
+    pub pair_key: usize,
+    pub pair_hits: u32,
+    pub pull: f32,
+    pub tossing: bool,
+    pub toss_from: V3,
+    pub toss_to: V3,
+    pub toss_dur: f32,
+    pub toss_h: f32,
+    pub toss_air: bool,
+    pub toss_t: f32,
+    pub dazed: bool,
+    pub beat: u32,
+    pub beat_on: usize,
+    pub beat_t: f32,
+    pub ring: f32,
+    pub spot: V3,
+    pub stepping: bool,
+    pub shuffle_t: f32,
+    pub duck: f32,
+    pub last_stand: bool,
+    pub ground_born: bool,
+    pub closing: bool,
+    pub mirror: bool,
+    pub held_counter: bool,
+    pub lifted: bool, // carried off the floor by a strike, not by choice
+    pub last_in: [u16; slot::COUNT],
+    pub puppet: bool, // a mirrored foe moved locally for a moment
 }
 
 impl Default for Fighter {
@@ -139,7 +186,8 @@ impl Default for Fighter {
             tele: 0.0, tele_kind: 0, countered: false, cool: [0.0; 8], cool_mv: [u16::MAX; 8], gap_t: 0.0, first: true,
             fired: 0, tick_t: 0.0, beam: NONE, charge: 0.0, form: false, form_t: 0.0, boost: 0.0, aura: 0.0, floor_hp: 0.0,
             hold_pose: 0.0, dmg_mult: 1.0, taken_mult: 1.0, partner: NONE, launch_t: 0.0, dead_t: 0.0, respawn: 0.0, home: ZERO,
-            auto_key: 0, threat: 0.0, air_t: 0.0, smash: false, ext: false, pressure: 0.0, retaliate: false, juggle: 0, attack_id: 0, net_hold: 0.0, raw: false }
+            auto_key: 0, threat: 0.0, air_t: 0.0, smash: false, ext: false, pressure: 0.0, retaliate: false, juggle: 0, attack_id: 0, net_hold: 0.0, raw: false,
+            lead: 0.0, act: 0, travel: 0.0, turn: 0.0, yaw0: 0.0, hop: 0.0, recent: [u16::MAX; 6], press_at: -9.0, hit_at: -9.0, claim: NONE, paired: 0, pair_mv: NONE, pair_u: 0.0, pair_o: ZERO, pair_yaw: 0.0, pair_k: 1.0, pair_side: 1.0, pair2: NONE, pair_key: 0, pair_hits: 0, pull: 0.0, tossing: false, toss_from: ZERO, toss_to: ZERO, toss_dur: 0.5, toss_h: 0.4, toss_air: false, toss_t: 0.0, dazed: false, beat: 0, beat_on: NONE, beat_t: 0.0, ring: 0.0, spot: ZERO, stepping: false, shuffle_t: 0.0, duck: 0.0, last_stand: false, ground_born: false, closing: false, mirror: false, held_counter: false, lifted: false, last_in: [u16::MAX; slot::COUNT], puppet: false }
     }
 }
 
@@ -156,7 +204,14 @@ impl Fighter {
         self.state = s; self.t = 0.0; self.dur = dur; self.phase = 0; self.serial = self.serial.wrapping_add(1);
         self.fired = 0; self.tick_t = 0.0;
         if s != st::WINDUP && s != st::RUSH && s != st::LUNGE { self.tele = 0.0; self.tele_kind = 0; }
+        if s != st::STUN { self.dazed = false; }
+        if s != st::LAUNCH && s != st::DEAD { self.tossing = false; }
+        if s != st::LUNGE && s != st::STRIKE { self.last_stand = false; }
+        if s != st::FREE { self.stepping = false; }
+        self.closing = false;
+        if !matches!(s, st::STRIKE | st::FINISHER | st::VICTIM) { self.paired = 0; }
     }
+    pub fn unpair(&mut self) { self.paired = 0; self.pair_mv = NONE; self.pair2 = NONE; self.pair_u = 0.0; self.claim = NONE; }
 }
 
 #[derive(Clone, Copy, Default)]
@@ -227,6 +282,7 @@ pub struct World {
     pub out_d: Vec<DebrisOut>,
     pub out_w: Vec<WorldOut>,
     pub scratch: Vec<f32>,
+    pub keys: Vec<PathKey>,
 }
 
 impl World {
@@ -246,7 +302,7 @@ impl World {
             destroyed: 0, craters: 0,
             out_f: vec![FighterOut::default(); MAX_FIGHTERS], out_p: vec![ProjOut::default(); MAX_PROJ],
             out_b: vec![BeamOut::default(); MAX_BEAMS], out_props: vec![PropOut::default(); MAX_PROPS],
-            out_d: vec![DebrisOut::default(); MAX_DEBRIS], out_w: vec![WorldOut::default()], scratch: vec![0.0; 64],
+            out_d: vec![DebrisOut::default(); MAX_DEBRIS], out_w: vec![WorldOut::default()], scratch: vec![0.0; 64], keys: vec![PathKey::default(); MAX_KEYS],
         }
     }
 
@@ -269,7 +325,10 @@ impl World {
                 let mut l = Vec::new();
                 for s in [slot::LIGHT, slot::HEAVY, slot::SMASH, slot::BLAST, slot::BEAM, slot::BURST] {
                     let take = if s == slot::LIGHT { 4 } else if s == slot::HEAVY { 2 } else { 1 };
-                    l.extend(ms.slots[s as usize].iter().take(take).copied());
+                    let ok = |m: &&u16| { let x = &self.moves[**m as usize]; x.pair_len <= 0.0 && x.versus as u8 != versus::BRAWL };
+                    let before = l.len();
+                    l.extend(ms.slots[s as usize].iter().filter(ok).take(take).copied());
+                    if l.len() == before { l.extend(ms.slots[s as usize].iter().filter(|&&m| self.moves[m as usize].pair_len <= 0.0).take(take).copied()); }
                 }
                 ms.slots[slot::AI as usize] = l;
                 // Borrowed kits fight like a duelist.
@@ -374,6 +433,7 @@ impl World {
         f.orbit = self.rng.range(0.0, 6.283); f.orbit_dir = if self.rng.chance(0.5) { 1.0 } else { -1.0 };
         f.alt = self.rng.range(-1.0, 1.0); f.ai_cd = self.rng.range(0.4, 1.6); f.ai_t = self.rng.range(0.0, 1.0);
         f.inp.aim = -1.0;
+        f.ring = self.rng.f(); f.shuffle_t = self.rng.range(1.0, 4.0); f.spot = f.p;
         self.f[slot_i] = f;
         self.inputs[slot_i] = Input { aim: -1.0, ..Input::default() };
         if f.hero() && !self.valid(self.dir.hero) { self.dir.hero = slot_i; }
@@ -388,6 +448,9 @@ impl World {
             if self.f[j].target == i { self.f[j].target = NONE; }
             if self.f[j].last_target == i { self.f[j].last_target = NONE; }
             if self.f[j].last_by == i { self.f[j].last_by = NONE; }
+            if self.f[j].claim == i { self.f[j].claim = NONE; }
+            if self.f[j].pair2 == i { self.f[j].pair2 = NONE; }
+            if self.f[j].beat_on == i { self.f[j].beat_on = NONE; self.f[j].beat = 0; }
             if self.f[j].partner == i { self.f[j].partner = NONE; if self.f[j].state == st::VICTIM { self.f[j].enter(st::FREE, 0.0); } }
         }
         for p in &mut self.projs { if p.target == i { p.target = NONE; } if p.owner == i { p.owner = NONE; } }
@@ -432,12 +495,12 @@ impl World {
             if f.hero() {
                 let pr = f.inp.pressed as u32;
                 if pr != 0 {
-                    if pr & btn::STRIKE != 0 { f.presses += 1; }
+                    if pr & btn::STRIKE != 0 { f.presses += 1; if f.presses == 1 { f.press_at = self.time; } }
                     let b = pr & (btn::STRIKE | btn::COUNTER | btn::EVADE | btn::SPECIAL | btn::HEAVY | btn::KI | btn::CHARGE);
                     if b != 0 {
                         // Defensive presses outrank an already queued attack.
                         let keep = f.queued & (btn::COUNTER | btn::EVADE) != 0 && f.queued_t > 0.0 && b & (btn::COUNTER | btn::EVADE) == 0;
-                        if !keep { f.queued = b; f.queued_t = self.rules.buffer_time; f.queued_dir = v3(f.inp.mx, f.inp.my, f.inp.mz); }
+                        if !keep { f.held_counter = false; f.queued = b; f.queued_t = self.rules.buffer_time; f.queued_dir = v3(f.inp.mx, f.inp.my, f.inp.mz); }
                     }
                 }
             }
@@ -450,6 +513,8 @@ impl World {
             f.armor_t = (f.armor_t - dt).max(0.0);
             f.parry_t = (f.parry_t - dt).max(0.0);
             f.ai_cd -= dt;
+            f.duck = (f.duck - dt).max(0.0);
+            if f.beat > 0 && !matches!(f.state, st::STRIKE | st::LUNGE) { f.beat_t -= dt; if f.beat_t <= 0.0 { f.beat = 0; f.beat_on = NONE; } }
             f.gap_t -= dt;
             for c in &mut f.cool { *c -= dt; }
             if f.queued_t > 0.0 { f.queued_t -= dt; if f.queued_t <= 0.0 { f.queued = 0; } }
@@ -478,13 +543,13 @@ impl World {
         }
 
         if self.f[i].ai() && self.f[i].alive() { self.think(i, dt); }
-        if self.f[i].hero() && self.f[i].alive() { self.control(i, dt); }
+        if self.f[i].hero() && self.f[i].alive() { self.control(i, dt); self.settle(i); }
         self.run_state(i, dt);
         self.integrate(i, dt);
 
         let f = &mut self.f[i];
         let want = match f.state {
-            st::CHARGE => 1.0, st::TRANSFORM => 1.5, st::BEAM_CHARGE | st::BEAM => 1.0, st::FINISHER => 0.8,
+            st::CHARGE => 1.0, st::TRANSFORM => 1.5, st::BEAM_CHARGE | st::BEAM => 1.0, st::FINISHER => if f.paired > 0 { 0.3 } else { 0.8 },
             st::DEAD | st::DOWN => 0.0,
             _ => (if f.form { 0.55 } else { 0.0f32 }).max(f.boost * 0.8).max(if f.combo as f32 >= self.rules.flow_at && f.combo > 0 { 0.3 } else { 0.0 }),
         };
@@ -492,13 +557,29 @@ impl World {
     }
 
     fn step_remote(&mut self, i: usize, dt: f32) {
+        if self.f[i].puppet {
+            let f = self.f[i];
+            if f.state == st::VICTIM && self.alive(f.partner) && self.f[f.partner].paired == 1 { return; }
+            if f.tossing && f.state == st::LAUNCH { self.run_toss(i, dt); return; }
+            self.f[i].puppet = false;
+            if f.state == st::VICTIM { let x = &mut self.f[i]; x.unpair(); x.partner = NONE; x.enter(st::FREE, 0.0); }
+        }
         let f = &mut self.f[i];
+        if f.dazed && f.net_hold <= 0.0 && f.t > f.dur { f.dazed = false; }
         // Extrapolate briefly between network samples.
         if f.air_t < 0.25 { f.p += f.v * dt; f.air_t += dt; }
         f.net_hold = (f.net_hold - dt).max(0.0);
         if f.net_hold <= 0.0 { f.countered = false; }
         if f.tele_kind > 0 { f.tele = (f.tele - dt).max(0.001); }
         if f.state == st::BEAM_CHARGE || f.state == st::TRANSFORM || f.state == st::CHARGE { f.charge = clamp(f.t / f.dur.max(0.1), 0.0, 1.0); }
+        // Rebuild choreography timing that the wire does not carry.
+        let m = if f.mv < self.n_moves { self.moves[f.mv] } else { Move::default() };
+        let f = &mut self.f[i];
+        if f.paired > 0 {
+            let since = f.t - m.startup;
+            f.pair_u = if since < 0.0 { since } else if since <= m.active { since / m.active.max(0.05) } else { 1.0 + since - m.active };
+        }
+        if f.tossing { f.toss_t += dt; if f.toss_t > f.toss_dur + 0.3 { f.tossing = false; } }
     }
 
     pub fn face(&mut self, i: usize, at: V3, rate: f32, dt: f32) {
@@ -539,6 +620,12 @@ impl World {
         let r = self.rules; let d = self.def(i);
         let s = self.f[i].state;
         if matches!(s, st::LUNGE | st::HELD | st::VICTIM | st::FINISHER | st::SPAWN) { self.confine(i); return; }
+        if (s == st::EVADE && self.f[i].phase == 2) || (s == st::STRIKE && self.f[i].paired > 0) { self.confine(i); return; }
+        if self.f[i].tossing && (s == st::LAUNCH || s == st::DEAD) { self.run_toss(i, dt); return; }
+        if s == st::WINDUP && self.f[i].closing {
+            if !self.f[i].flying { let p = self.f[i].p; self.f[i].p.y = self.terrain.ground(p.x, p.z) + d.height * 0.5; self.f[i].grounded = true; }
+            self.confine(i); return;
+        }
         let half = d.height * 0.5;
         {
             let f = &mut self.f[i];
@@ -588,7 +675,7 @@ impl World {
                             let q = f.p; self.emit(ev::LAND, i, NONE, q, UP, impact, 0.0, NONE);
                         }
                     } else {
-                        f.grounded = true;
+                        f.grounded = true; f.ground_born = false;
                         if was_air && impact > 6.0 { let q = f.p; self.emit(ev::LAND, i, NONE, q, UP, impact, 0.0, NONE); }
                     }
                 }
@@ -596,7 +683,7 @@ impl World {
         } else if f.grounded {
             if p.y - g < r.snap_dist + f.v.flat().len() * dt * 1.5 && f.v.y <= 0.0 && s != st::LAUNCH { f.p.y = g; }
             else { f.grounded = false; if d.can_fly > 0.0 && s != st::LAUNCH && s != st::DEAD && p.y - g > 1.5 { f.flying = true; } }
-        } else if !f.flying && d.can_fly > 0.0 && s == st::FREE && p.y - g > 2.0 {
+        } else if !f.flying && d.can_fly > 0.0 && s == st::FREE && p.y - g > 2.0 && !f.ground_born {
             f.flying = true;
         }
         self.confine(i);
@@ -621,9 +708,11 @@ impl World {
 
     fn separate(&mut self, dt: f32) {
         for i in 0..MAX_FIGHTERS {
-            if !self.f[i].alive() || matches!(self.f[i].state, st::LUNGE | st::VICTIM | st::FINISHER | st::HELD | st::LAUNCH | st::EVADE | st::RUSH) { continue; }
+            if !self.f[i].alive() || matches!(self.f[i].state, st::LUNGE | st::VICTIM | st::FINISHER | st::HELD | st::LAUNCH | st::EVADE | st::RUSH | st::DOWN) { continue; }
             for j in i + 1..MAX_FIGHTERS {
-                if !self.f[j].alive() || matches!(self.f[j].state, st::LUNGE | st::VICTIM | st::FINISHER | st::HELD | st::LAUNCH | st::EVADE | st::RUSH) { continue; }
+                if !self.f[j].alive() || matches!(self.f[j].state, st::LUNGE | st::VICTIM | st::FINISHER | st::HELD | st::LAUNCH | st::EVADE | st::RUSH | st::DOWN) { continue; }
+                // A striker and the foe they are striking keep the distance the move asks for.
+                if self.engaged(i, j) || self.engaged(j, i) { continue; }
                 let min = (self.radius(i) + self.radius(j)) * 1.15;
                 let mut d = self.f[j].p - self.f[i].p;
                 if d.y.abs() > self.half(i) + self.half(j) { continue; }
@@ -634,6 +723,8 @@ impl World {
                 let push = n * ((min - l) * damp(18.0, dt));
                 let (mi, mj) = (self.def(i).mass.max(0.1), self.def(j).mass.max(0.1));
                 let (mut wi, mut wj) = (mj / (mi + mj), mi / (mi + mj));
+                if self.f[i].paired > 0 || (self.f[i].state == st::STRIKE && self.f[j].state == st::FREE) { wi = 0.0; wj = 1.0; }
+                if self.f[j].paired > 0 || (self.f[j].state == st::STRIKE && self.f[i].state == st::FREE) { wj = 0.0; wi = 1.0; }
                 if self.f[i].ctrl == ctrl::REMOTE { wi = 0.0; wj = 1.0; }
                 if self.f[j].ctrl == ctrl::REMOTE { wj = 0.0; wi = 1.0; }
                 self.f[i].p -= push * wi; self.f[j].p += push * wj;
@@ -642,7 +733,7 @@ impl World {
     }
 
     // ---------- destruction ----------
-    fn collide_props(&mut self, i: usize, prev: V3) {
+    pub fn collide_props(&mut self, i: usize, prev: V3) {
         let r = self.radius(i);
         let p = self.f[i].p;
         for k in 0..self.props.len() {
@@ -777,6 +868,19 @@ impl World {
             if f.mercy > 0.0 { flags |= 32; }
             if f.countered { flags |= 64; }
             if f.ext { flags |= 128; }
+            if f.duck > 0.0 { flags |= 256; }
+            if f.last_stand { flags |= 512; }
+            if f.tossing && f.toss_air { flags |= 1024; }
+            if f.ai() && f.guard_t > 0.0 && s_dodged(f.state) { flags |= 2048; }
+            if f.puppet { flags |= 4096; }
+            let m = self.mvd(f.mv);
+            let clock = match f.state {
+                st::LUNGE => f.t - f.dur,
+                st::STRIKE | st::FINISHER | st::CAST => f.t - m.startup,
+                st::WINDUP => -f.tele,
+                _ => f.t,
+            };
+            let paired = f.paired > 0 && matches!(f.state, st::STRIKE | st::FINISHER | st::VICTIM);
             self.out_f[i] = FighterOut {
                 active: 1.0, uid: f.uid as f32, def: f.def as f32, base_def: f.base_def as f32, team: f.team as f32, ctrl: f.ctrl as f32,
                 state: f.state as f32, t: f.t, dur: f.dur, phase: f.phase as f32,
@@ -795,6 +899,11 @@ impl World {
                 clash: if flags & 16 != 0 { if self.clash.a == i { self.clash.pos } else { 1.0 - self.clash.pos } } else { -1.0 },
                 look_x: look.x, look_y: look.y, look_z: look.z, combo_t: (f.combo_t / self.rules.combo_timeout.max(0.01)).max(0.0),
                 flags: flags as f32,
+                clock, lead: f.lead, act: (f.act % 100000) as f32, travel: f.travel, turn: f.turn, partner: ix(f.partner),
+                pair: if paired { f.paired as f32 } else { 0.0 }, pair_u: f.pair_u, pair_mv: if paired { ix(f.pair_mv) } else { -1.0 },
+                pair_side: f.pair_side, pair_yaw: f.pair_yaw,
+                toss: if f.tossing { clamp(f.toss_t / f.toss_dur.max(0.01), 0.0, 1.0) } else { -1.0 },
+                beat: f.beat as f32, dazed: b(f.dazed), mark: ix(f.claim), mirror: b(f.mirror), hit_mv: ix(f.last_mv),
             };
         }
         for i in 0..MAX_PROJ {

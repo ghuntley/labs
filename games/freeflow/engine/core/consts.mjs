@@ -1,7 +1,7 @@
 // Regenerates engine/js/consts.js from src/defs.rs.
 import { readFileSync, writeFileSync } from 'node:fs';
 const src = readFileSync(new URL('./src/defs.rs', import.meta.url), 'utf8');
-const names = { ctrl: 'CTRL', st: 'ST', btn: 'BTN', kind: 'KIND', flag: 'FLAG', slot: 'SLOT', role: 'ROLE', stage: 'STAGE', until: 'UNTIL', sflag: 'SFLAG', ev: 'EV' };
+const names = { ctrl: 'CTRL', st: 'ST', btn: 'BTN', kind: 'KIND', flag: 'FLAG', slot: 'SLOT', role: 'ROLE', stage: 'STAGE', until: 'UNTIL', sflag: 'SFLAG', ev: 'EV', release: 'RELEASE', domain: 'DOMAIN', versus: 'VERSUS' };
 const camel = s => s.toLowerCase().replace(/_([a-z])/g, (_, c) => c.toUpperCase());
 let out = '// Generated from engine/core/src/defs.rs by engine/core/build.sh. Do not edit.\n';
 for (const [, mod, body] of src.matchAll(/pub mod (\w+) \{([\s\S]*?)\n\}/g)) {

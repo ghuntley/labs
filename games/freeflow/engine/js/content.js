@@ -1,6 +1,7 @@
 // Content packs: validation, inheritance and compilation into core tables.
 // See engine/GUIDE.md for the format.
-import { KIND, FLAG, SLOT, ROLE, STAGE, UNTIL, SFLAG, CTRL } from './consts.js';
+import { KIND, FLAG, SLOT, ROLE, STAGE, UNTIL, SFLAG, CTRL, RELEASE, DOMAIN, VERSUS } from './consts.js';
+import { choreoFor } from './clips.js';
 import { RULES } from './tuning.js';
 import { buildHeights, buildProps, PROP_KINDS } from './terrain.js';
 
@@ -8,22 +9,25 @@ export const REACT = { head: 0, body: 1, spin: 2, stagger: 3, up: 4, down: 5 };
 
 // Move fields: [default, min, max]. Times in seconds, distances in metres.
 export const MOVE_FIELDS = {
-  startup: [0.08, 0, 10], active: [0.06, 0, 20], recover: [0.28, 0, 10], cancel: [0.14, 0, 10], hold: [0, 0, 10],
-  damage: [10, 0, 1e5], knock: [4, 0, 300], lift: [0, -100, 200], hitstun: [0.5, 0, 10], hitstop: [0.06, 0, 1], stun: [0, 0, 10],
+  startup: [0.18, 0, 10], active: [0.06, 0, 20], recover: [0.5, 0, 10], cancel: [0.2, 0, 10], hold: [0, 0, 10],
+  damage: [10, 0, 1e5], knock: [4, 0, 300], lift: [0, -100, 200], hitstun: [0.6, 0, 10], hitstop: [0, 0, 1], stun: [0, 0, 10],
   reach: [0.45, 0, 10], cost: [0, 0, 1000], gain: [3, 0, 1000], meter: [1.2, 0, 100], score: [0, 0, 1e5], weight: [1, 0, 100],
   cooldown: [0, 0, 120], windup: [0.6, 0.05, 10], belowHp: [0, 0, 1], maxRange: [0, 0, 2000], minRange: [0, 0, 2000],
   speed: [60, 0, 2000], radius: [0.4, 0, 200], count: [1, 1, 64], spread: [0, 0, 180], homing: [0, 0, 50], life: [3, 0.1, 30],
   ticks: [1, 1, 64], range: [120, 0, 3000], crater: [0, 0, 80], propDmg: [0, 0, 1e5], shake: [0, 0, 2],
+  contact: [0, 0, 10], toss: [0, 0, 40], tossTime: [0, 0, 5], tossAngle: [0, -180, 180], minTurn: [0, 0, 180], maxTurn: [0, 0, 180], hop: [0, 0, 5],
 };
+const MOVE_OTHER = ['kind', 'flags', 'anim', 'react', 'fall', 'fx', 'name', 'extends', 'abstract', 'merge', 'sound', 'note', 'airAnim', 'domain', 'versus', 'release'];
+const MELEE = new Set(['melee', 'counter', 'finisher']);
 const KIND_DEFAULTS = {
   blast: { startup: 0.06, active: 0.05, recover: 0.18, cancel: 0.12, cost: 4, gain: 0, meter: 1, hitstun: 0.25, hitstop: 0.02, knock: 3, homing: 3, speed: 70 },
   beam: { startup: 0.6, active: 1.4, recover: 0.3, cost: 40, gain: 0, meter: 4, ticks: 10, radius: 1.4, speed: 160, range: 220, homing: 2, hitstun: 0.4, hitstop: 0, knock: 30, crater: 5 },
-  burst: { startup: 0.12, active: 0.1, recover: 0.35, cost: 25, gain: 0, radius: 9, knock: 22, lift: 6, cooldown: 4 },
-  finisher: { startup: 0.15, active: 0.8, recover: 0.4, ticks: 6, damage: 80, knock: 40, gain: 10, meter: 5, hitstop: 0.12 },
-  rush: { active: 0.7, speed: 55, radius: 0.8, homing: 1, knock: 25 },
+  burst: { startup: 0.12, active: 0.1, recover: 0.35, cancel: 0.14, hitstun: 0.5, hitstop: 0.06, cost: 25, gain: 0, radius: 9, knock: 22, lift: 6, cooldown: 4 },
+  finisher: { startup: 0.15, active: 0.8, recover: 0.4, cancel: 0.14, ticks: 6, damage: 80, knock: 40, gain: 10, meter: 5, hitstop: 0.12 },
+  rush: { startup: 0.08, recover: 0.28, hitstop: 0.06, active: 0.7, speed: 55, radius: 0.8, homing: 1, knock: 25 },
   hex: { startup: 0.1, active: 0.2, recover: 0.5, stun: 1.5, damage: 0, range: 40, knock: 0 },
   rain: { startup: 0.3, active: 1.5, recover: 0.4, count: 10, spread: 14, speed: 45, radius: 0.8, gain: 0 },
-  counter: { startup: 0.1, damage: 16, knock: 18, gain: 8, meter: 4, hitstop: 0.1 },
+  counter: { startup: 0.12, damage: 16, knock: 18, gain: 8, meter: 4 },
 };
 export const FIGHTER_FIELDS = {
   hp: [100, 1, 1e6], ki: [100, 0, 1e4], kiStart: [0.5, 0, 1], speed: [9, 0, 100], flySpeed: [20, 0, 200], radius: [0.4, 0.1, 10], height: [1.8, 0.3, 30],
@@ -95,7 +99,18 @@ export function compilePack(pack) {
   if (errors.length) throw new PackError(errors);
   checkRules(pack.rules, 'rules', errors);
 
-  const names = { anim: [], fx: [], move: [], fighter: [] };
+  let choreo;
+  try { choreo = choreoFor(isObj(pack.anims) ? pack.anims : {}); } catch (e) { errors.push(`anims: ${e.message}`); choreo = choreoFor(); }
+  const names = { anim: [], fx: [], move: [], fighter: [], react: Object.keys(REACT) };
+  const keys = [], paths = new Map();
+  // A reaction is one of the six classic kinds, or a keyed reaction and knockdown.
+  const reactId = (react, fall, where) => {
+    const classic = react === undefined || Object.hasOwn(REACT, react);
+    if (!classic && !choreo.has(react)) { errors.push(`${where}.react: unknown value "${react}" (try ${Object.keys(REACT).join(', ')} or a keyed reaction)`); return 0; }
+    if (fall !== undefined && !choreo.has(fall)) { errors.push(`${where}.fall: unknown knockdown "${fall}"`); return 0; }
+    if (classic && fall === undefined) return REACT[react ?? 'head'];
+    return index('react', `${react ?? 'head'}|${fall ?? ''}`);
+  };
   const index = (kind, name) => { const l = names[kind]; let i = l.indexOf(name); if (i < 0) { i = l.length; l.push(name); } return i; };
   for (const k of Object.keys(pack.fx ?? {})) index('fx', k);
 
@@ -104,12 +119,30 @@ export function compilePack(pack) {
     const src = inherit(pack.moves, id, 'move', errors);
     if (src.abstract) continue;
     const where = `moves.${id}`, kind = src.kind ?? 'melee';
+    const clip = MELEE.has(kind) ? choreo.get(src.anim ?? 'jab') : null;
     const rec = { kind: pickEnum(kind, KIND, 0, `${where}.kind`, errors), flags: bits(src.flags, FLAG, where, errors),
-      anim: index('anim', src.anim ?? 'jab'), react: pickEnum(src.react, REACT, 0, `${where}.react`, errors), fx: src.fx ? index('fx', src.fx) : -1 };
-    const kd = KIND_DEFAULTS[kind] ?? {};
-    const m = { ...src, id, kind, index: moves.length, flags: src.flags ?? [] };
+      anim: index('anim', src.anim ?? 'jab'), react: reactId(src.react ?? clip?.react, src.fall ?? clip?.fall, where), fx: src.fx ? index('fx', src.fx) : -1,
+      domain: pickEnum(src.domain, DOMAIN, 0, `${where}.domain`, errors), versus: pickEnum(src.versus, VERSUS, 0, `${where}.versus`, errors) };
+    // Keyed choreography supplies its own spacing and timing unless the move says otherwise.
+    const kd = { ...KIND_DEFAULTS[kind] };
+    if (clip) {
+      if (clip.contact) kd.contact = +clip.contact.toFixed(2);
+      if (clip.hop) kd.hop = clip.hop;
+      if (clip.toss && !clip.pair) kd.toss = clip.toss;
+      if (clip.tossAngle) kd.tossAngle = clip.tossAngle;
+      if (clip.alt && !clip.pair) rec.alt = 1;
+    }
+    if (clip?.pair) {
+      Object.assign(kd, { active: clip.dur, recover: +clip.recover.toFixed(2), cancel: 0.25, ticks: 1, toss: clip.release === 'stand' ? 0 : clip.toss, hitstop: 0 });
+      if (!paths.has(clip.name)) { paths.set(clip.name, keys.length); keys.push(...clip.path); }
+      rec.pair_start = paths.get(clip.name); rec.pair_len = clip.path.length; rec.pair_count = clip.count;
+      rec.release = pickEnum(src.release, RELEASE, RELEASE[clip.release], `${where}.release`, errors);
+    } else if (src.release !== undefined) errors.push(`${where}.release only applies to a paired animation`);
+    const m = { ...src, id, kind, index: moves.length, flags: src.flags ?? [], paired: !!clip?.pair };
     for (const [k, spec] of Object.entries(MOVE_FIELDS)) { const v = num(src, k, [kd[k] ?? spec[0], spec[1], spec[2]], where, errors); m[k] = v; rec[snake(k)] = v; }
-    for (const k of Object.keys(src)) if (!(k in MOVE_FIELDS) && !['kind', 'flags', 'anim', 'react', 'fx', 'name', 'extends', 'abstract', 'merge', 'sound', 'note', 'airAnim'].includes(k)) errors.push(`${where}: unknown field "${k}"`);
+    // A paired move lasts as long as its choreography, whatever it inherits.
+    if (clip?.pair) { m.active = rec.active = clip.dur; m.ticks = rec.ticks = 1; }
+    for (const k of Object.keys(src)) if (!(k in MOVE_FIELDS) && !MOVE_OTHER.includes(k)) errors.push(`${where}: unknown field "${k}"`);
     if (src.fx && pack.fx && !pack.fx[src.fx]) errors.push(`${where}.fx: unknown effect "${src.fx}"`);
     names.move.push(id); moves.push(rec); moveList.push(m);
   }
@@ -151,9 +184,10 @@ export function compilePack(pack) {
     else if (src.look !== undefined && typeof src.look !== 'string' && !isObj(src.look)) errors.push(`${where}.look must be a name or an object`);
     f.look = typeof src.look === 'string' ? pack.looks?.[src.look] ?? {} : src.look ?? {};
     f.name = String(src.name ?? id);
+    if (src.stance !== undefined && !Object.hasOwn(choreo.poses, src.stance)) errors.push(`${where}.stance: unknown stance "${src.stance}"`);
     defs.push(rec); fighterList.push(f);
   }
-  if (moves.length > 384) errors.push('At most 384 moves'); if (defs.length > 48) errors.push('At most 48 fighters'); if (set.length > 1536) errors.push('At most 1536 move-set entries');
+  if (moves.length > 384) errors.push('At most 384 moves'); if (defs.length > 48) errors.push('At most 48 fighters'); if (set.length > 1536) errors.push('At most 1536 move-set entries'); if (keys.length > 2048) errors.push('At most 2048 paired path keys');
 
   const encounters = compileEncounters(pack, fighterId, moveId, errors);
   for (const [id, a] of Object.entries(pack.arenas)) {
@@ -170,7 +204,7 @@ export function compilePack(pack) {
   }
   if (!defs.length) errors.push('Pack needs at least one fighter that is not abstract');
   if (errors.length) throw new PackError(errors);
-  return { pack, names, moves, defs, set, moveList, fighters: fighterList, encounters, arenas: pack.arenas, fx: pack.fx ?? {}, cache: {} };
+  return { pack, names, moves, defs, set, keys, choreo, moveList, fighters: fighterList, encounters, arenas: pack.arenas, fx: pack.fx ?? {}, cache: {} };
 }
 
 function compileEncounters(pack, fighterId, moveId, errors) {
@@ -202,7 +236,7 @@ function compileEncounters(pack, fighterId, moveId, errors) {
         if (!isObj(sp)) { errors.push(`${w}.spawn entries must be objects`); continue; }
         const P = vec(sp.at);
         spawns.push({ def: fighterId(sp.fighter, `${w}.spawn`), count: num(sp, 'count', [1, 1, 200], w, errors), team: sp.team ?? 1, x: P[0], y: sp.at ? P[1] : (sp.alt ?? 0), z: P[2],
-          spread: sp.at ? (sp.spread ?? 0) : -(sp.around ?? 22), delay: num(sp, 'delay', [0, 0, 600], w, errors), hp_mult: num(sp, 'hp', [1, 0.01, 100], w, errors),
+          spread: sp.at ? (sp.spread ?? 0) : -(sp.around ?? 12), delay: num(sp, 'delay', [0, 0, 600], w, errors), hp_mult: num(sp, 'hp', [1, 0.01, 100], w, errors),
           ctrl: sp.ctrl ? pickEnum(sp.ctrl, CTRL, 0, `${w}.spawn.ctrl`, errors) : 0 });
       }
       rec.spawn_len = spawns.length - rec.spawn_start;
@@ -229,7 +263,7 @@ export function setup(core, c, id, o = {}) {
   const arena = arenaData(c, o.arena ?? e.arena);
   core.setRules({ ...c.pack.rules, ...e.rules, ...o.rules }, o.switches);
   core.setTerrain(arena);
-  core.compile({ moves: c.moves, defs: c.defs, set: c.set, props: arena.table, stages: o.stages ?? e.stages, spawns: o.spawns ?? e.spawns });
+  core.compile({ moves: c.moves, defs: c.defs, set: c.set, keys: c.keys, props: arena.table, stages: o.stages ?? e.stages, spawns: o.spawns ?? e.spawns });
   core.reset(o.seed ?? 1);
   const [x, y, z] = e.start ?? [0, 0, 0];
   const g = (px, pz) => Math.max(arena.fn(px, pz), arena.floor);

@@ -44,6 +44,10 @@ export class Hud {
     this.pips.replaceChildren(); this.mypips.replaceChildren();
     for (const k in this.el.dataset) delete this.el.dataset[k];
     this.el.dataset.mode = run.enc?.mode ?? 'crowd';
+    this.brawl = ['crowd', 'training', 'coop'].includes(this.el.dataset.mode);
+    const kit = S.content.fighters[run.hero ?? run.enc?.player]?.moves ?? {};
+    this.canBeat = this.brawl && !!kit.beatdown?.length; this.canStun = this.brawl && !!kit.stun?.length;
+    this.teleAt = {};
     this.buildActs(); this.resize();
   }
   unmount() { this.S = null; this.g.clearRect(0, 0, this.W, this.H); }
@@ -51,7 +55,7 @@ export class Hud {
   buildActs() {
     this.acts.innerHTML = '';
     this.actEls = {};
-    for (const [a, n] of [['strike', 'Strike'], ['heavy', 'Heavy'], ['counter', 'Counter'], ['evade', 'Evade'], ['ki', 'Energy'], ['special', 'Special'], ['charge', 'Charge'], ['rise', 'Fly']]) {
+    for (const [a, n] of [['strike', 'Strike'], ['heavy', this.canStun ? 'Stun' : 'Heavy'], ['counter', 'Counter'], ['evade', 'Evade'], ['ki', 'Energy'], ['special', 'Special'], ['charge', 'Charge'], ['rise', 'Fly']]) {
       const d = document.createElement('div'); d.className = 'act'; d.dataset.a = a;
       d.innerHTML = `<kbd></kbd><span>${n}</span>`; d.firstChild.textContent = this.app.input.label(a).split(' / ')[0];
       this.acts.append(d); this.actEls[a] = d;
@@ -99,29 +103,39 @@ export class Hud {
       }
       case 'spawn': { const f = C.fighters[S.core.fighters[e.a]?.def]; if (e.v > 0 && f && S.enc.mode !== 'duel') { this.note(f.title ? `${f.name}: ${f.title}` : `${f.name} joins the fight`); this.sub(`[${f.name} arrives]`); } break; }
       case 'hit':
-        if (mine) { this.did('hit'); if (e.w >= 2 && mv && S.content.fighters[S.core.fighters[me].def].moves.smash?.includes(e.mv)) this.did('heavy'); if ((e.w | 0) & 1 && this.t - (this.critT ?? -9) > 2.5) { this.critT = this.t; this.shout('Critical', 'crit'); } }
+        if (mine) {
+          this.did('hit');
+          if (e.w >= 2 && mv && S.content.fighters[S.core.fighters[me].def].moves.smash?.includes(e.mv)) this.did('heavy');
+          if (mv?.kind === 'melee' && e.w >= 2 && mv.flags.includes('execute')) this.shout(mv.name ?? 'Knockout', 'crit');
+          else if ((e.w | 0) & 1 && mv?.kind === 'melee' && this.t - (this.critT ?? -9) > (this.brawl ? 0.6 : 2.5)) { this.critT = this.t; this.shout(this.brawl ? 'Critical strike' : 'Critical', 'crit'); }
+        }
         if (hurt) {
           this.hurtK = Math.min(1, this.hurtK + (e.w >= 2 ? 0.8 : 0.45));
           if (mv) { const k = mv.kind === 'blast' ? 3 : mv.flags.includes('unblockable') || ['beam', 'burst', 'hex', 'rain'].includes(mv.kind) ? 2 : 1; this.run.lastHurt = { k, by: C.fighters[S.core.fighters[e.a]?.def]?.name, move: mv.name }; this.fail('h' + k, S.enc.mode === 'pvp' ? 'parry' : ['', 'counter', 'evade', 'deflect'][k]); }
           this.streak = this.t - (this.hurtT ?? -9) < 1 ? (this.streak ?? 0) + 1 : 1; this.hurtT = this.t; if (this.streak === 3) this.teach('escape');
         }
         break;
-      case 'counter': if (mine) { this.shout(e.v ? 'Perfect counter' : e.w ? 'Multi counter' : 'Counter', 'blue'); this.did('counter'); } else if (hurt) this.shout('Parried', 'red'); break;
+      case 'counter': if (mine) { this.shout(e.w ? 'Multi counter' : e.v ? 'Perfect counter' : 'Counter', 'blue'); this.did('counter'); } else if (hurt) this.shout('Parried', 'red'); break;
       case 'perfect': if (mine) this.shout('Perfect evade', 'teal'); break;
       case 'deflect': if (mine) { this.shout('Deflected', 'blue'); this.did('deflect'); } break;
-      case 'evade': if (mine) this.did('evade'); break;
+      case 'evade': if (mine) { this.did('evade'); if (e.v === 1) this.did('vault'); } break;
+      case 'beatdown': if (mine && !e.w) { this.did('beatdown'); this.shout('Beatdown', 'flow'); } break;
+      case 'grab': if (mine && mv?.kind === 'melee' && mv.name) this.shout(mv.name, 'flow'); break;
       case 'escape': if (mine) { this.did('escape'); this.shout('Break free', 'teal'); } break;
       case 'takeoff': if (mine) this.did('takeoff'); break;
       case 'charge': if (mine) this.did('charge'); break;
       case 'armor': if (mine) { this.fail('armor', 'armor'); if (this.t - (this.armT ?? -9) > 3) { this.armT = this.t; this.shout('Armoured', 'dim'); } } break;
-      case 'stun': if (mine && e.v) this.shout('Guard break', 'crit'); break;
+      case 'stun':
+        if (mine && e.v) this.shout('Guard break', 'crit');
+        if (mine && (e.w === 1 || (e.v && this.canBeat))) { this.did('heavy'); if (!e.v) this.shout('Stunned', 'flow'); if (mv?.kind === 'melee' || e.v) this.teach('beatdown', !this.taught.has('beatdown') && (this.app.prefs.seen.beatdown ?? 0) < 2); }
+        break;
       case 'block': if (hurt && e.w === 2) this.shout('Braced', 'blue'); else if (mine && this.t - (this.blkT ?? -9) > 2) { this.blkT = this.t; this.shout('Blocked', 'dim'); } break;
       case 'whiff': if (mine) { if (e.v) this.shout('Too early', 'dim'); else this.fail('whiff', 'approach'); } break;
       case 'refuse': if (mine && REFUSE[e.v]) { this.shout(REFUSE[e.v], 'dim'); if (e.v === 2) this.teach('charge'); } break;
       case 'flow': if (mine && this.t - (this.flowT ?? -9) > 8) { this.flowT = this.t; this.shout('Flow', 'flow'); } break;
       case 'ready': if (mine) this.teach('finisher'); break;
       case 'comboBreak': if (mine && e.v >= 5) { this.combo.classList.add('drop'); } break;
-      case 'finisher': if (mine) { this.did('finisher'); this.showBanner(mv?.name ?? 'Finisher', '', 1.4, 'move'); } break;
+      case 'finisher': if (mine) { this.did('finisher'); if (mv?.paired) this.shout(mv.name ?? 'Takedown', 'crit'); else this.showBanner(mv?.name ?? 'Finisher', '', 1.4, 'move'); } break;
       case 'beamFire': if (mine) this.did('beamFire'); break;
       case 'beamCharge': if (mine && mv?.name && S.core.world.stage_kind !== STAGE.finale && !mv.flags.includes('ultimate')) this.shout(mv.name, 'flow'); if (hurt) this.sub(`[${mv?.name ?? 'Beam'} charging]`); break;
       case 'transform': if (mine) { this.did('transform'); const f = C.fighters[S.core.fighters[me].base_def]; this.showBanner(f.transform?.name ?? 'Transform', '', 1.8, 'gold'); } break;
@@ -192,7 +206,7 @@ export class Hud {
       } else if (this.lastCombo >= 2) { this.combo.classList.remove('on'); }
       this.lastCombo = f.combo;
     }
-    if (f.combo >= 2) { this.ctimer.set(f.combo_t, dt); this.txt('combol', f.finisher_ready ? 'Finisher ready' : f.flow ? 'Flow' : 'Hits'); this.cls(this.combo, 'flow', f.flow); this.cls(this.combo, 'ready', f.finisher_ready); }
+    if (f.combo >= 2) { this.ctimer.set(f.combo_t, dt); this.txt('combol', f.finisher_ready ? (this.brawl ? 'Takedown ready' : 'Finisher ready') : f.flow ? 'Flow' : 'Hits'); this.cls(this.combo, 'flow', f.flow); this.cls(this.combo, 'ready', f.finisher_ready); }
 
     // staged prompts
     const kind = w.stage_kind, meta = S.enc.meta[w.stage] ?? {};
@@ -209,16 +223,16 @@ export class Hud {
     this.cls(this.clash, 'on', f.clash >= 0);
     if (f.clash >= 0) this.clashbar.style.transform = `scaleX(${Math.max(0, Math.min(1, f.clash))})`;
     if (kind === STAGE.pursuit && f.boost > 0.8) this.did('boost');
-    const cine = !!S.ending || (S.cam.cineW > 0.5 && !!S.cam.shot?.stage);
+    const cine = !!S.ending || (S.cam.cineW > 0.5 && (!!S.cam.shot?.stage));
     this.cls(this.el, 'cine', cine); this.cls(this.el, 'ending', !!S.ending);
 
     // action strip
-    const A = this.actEls, sp = ult ? 'Ultimate' : f.finisher_ready ? 'Finisher' : canT ? 'Transform' : 'Burst';
+    const A = this.actEls, sp = ult ? 'Ultimate' : f.finisher_ready ? (this.brawl ? 'Takedown' : 'Finisher') : canT ? 'Transform' : 'Burst';
     this.cls(A.special, 'hot', f.finisher_ready || canT); this.cls(A.charge, 'hot', canT);
     this.cls(A.counter, 'hot', f.threat === 1); this.cls(A.evade, 'warn', f.threat === 2);
     const beam = C.moveList[def.moves.beam?.[0]]; this.cls(A.ki, 'dim', beam && f.ki < beam.cost);
     if (this.cache.sp !== sp) { this.cache.sp = sp; A.special.lastChild.textContent = sp; }
-    this.app.touchUi?.state(f, sp, canT);
+    this.app.touchUi?.state(f, sp, canT, this.canStun);
 
     // timers
     if (this.bannerT > 0 && (this.bannerT -= dt) <= 0) this.banner.classList.remove('on');
@@ -230,6 +244,8 @@ export class Hud {
       this.hintGap = (this.hintGap ?? 0) - dt;
       if (this.hintGap <= 0 && this.hintQ.length && !cine) this.showHint(this.hintQ.shift());
       if (canT && kind === STAGE.fight) this.teach('transform');
+      if (this.canStun && this.t > 14 && kind === STAGE.fight && f.combo > 4) this.teach('stun');
+      if (this.brawl && this.t > 35 && kind === STAGE.fight) this.teach('vault');
       if (beam && f.ki >= beam.cost + 20 && this.t > 25 && kind === STAGE.fight) this.teach('beam');
       if ((this.app.input.idle ?? 0) > FEEL.hintIdleSec && kind === STAGE.fight && w.alive_enemies > 0) { this.app.input.idle = 0; this.teach('strike', true); }
     }
@@ -258,10 +274,11 @@ export class Hud {
     let nearest = -1, nd = 1e9, anyOn = false;
     for (let i = 0; i < F.length; i++) {
       const o = F[i], v = S.views[i]; if (!o.active || !v || i === S.me || o.state === ST.dead || o.hp <= 0) continue;
-      const top = v.info.stats.height * 0.5 + 0.45, p = R.project([v.pos[0], v.pos[1] + top, v.pos[2]]);
+      const top = v.info.stats.height * 0.5 + (this.brawl ? 0.2 : 0.45), p = R.project([v.pos[0], v.pos[1] + top, v.pos[2]]);
       const on = p[2] && p[0] > 10 && p[0] < W - 10 && p[1] > 10 && p[1] < H - 10;
       const d = Math.hypot(o.x - f.x, o.y - f.y, o.z - f.z);
       const threat = o.tele_kind && o.target === S.me;
+      if (!threat && this.teleAt[i] !== undefined) delete this.teleAt[i];
       if (!v.isFoe) {
         const peer = this.run.session?.peerAt(i);
         if (on && peer) label(g, this.app.callsign(this.run.session.names.get(peer.seat)), p[0], p[1] - 8, '#8dffc0', 13 * u);
@@ -271,15 +288,20 @@ export class Hud {
       if (on) {
         anyOn = true;
         const k = Math.max(0.6, Math.min(1.1, 14 / Math.max(d, 1))) * u;
-        if (!(o.flags & 2) && S.enc.mode !== 'pvp' && (o.hp < o.max_hp || i === f.target) && d < 60) {
-          const bw = 46 * k; g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(p[0] - bw / 2 - 1, p[1] - 1, bw + 2, 6 * k);
-          g.fillStyle = '#ff5a4a'; g.fillRect(p[0] - bw / 2, p[1], bw * o.hp / o.max_hp, 4 * k);
+        if (!(o.flags & 2) && S.enc.mode !== 'pvp' && (o.hp < o.max_hp || (i === f.target && !this.brawl)) && d < 60 && !(this.brawl && (threat || o.state === ST.stun || o.state === ST.down || o.state === ST.launch || o.state === ST.victim))) {
+          const bw = (this.brawl ? 34 : 46) * k, bh = (this.brawl ? 3 : 4) * k; g.globalAlpha = this.brawl ? 0.75 : 1;
+          g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(p[0] - bw / 2 - 1, p[1] - 1, bw + 2, bh + 2);
+          g.fillStyle = '#ff5a4a'; g.fillRect(p[0] - bw / 2, p[1], bw * o.hp / o.max_hp, bh); g.globalAlpha = 1;
         }
-        if (i === S.lockTarget || (S.lockTarget < 0 && i === this.preview)) {
+        if (i === S.lockTarget || (S.lockTarget < 0 && i === this.preview && (!this.brawl || d > 12))) {
           const c = R.project(v.pos); if (c[2]) reticle(g, c[0], c[1], Math.max(16, Math.min(60, 500 / Math.max(c[3], 1))) * u, this.t, i === S.lockTarget);
           if (d > 25) label(g, `${Math.round(d)} m`, p[0], p[1] - 10, '#fff', 13 * u);
         }
-        if (threat) marker(g, p[0], Math.max(40, p[1] - 22 * u), o.tele_kind, o.telegraph, 15 * u, this.t);
+        if (threat) {
+          const seen = this.teleAt[i] ??= this.t, grow = Math.min(1, 0.4 + (this.t - seen) * 2.4);
+          if (this.brawl && o.tele_kind === 1) { const h = R.project(v.anim.head()); marker(g, h[2] ? h[0] : p[0], Math.max(40, (h[2] ? h[1] : p[1]) - 26 * u), 1, o.telegraph, 21 * u * grow, this.t, true); }
+          else marker(g, p[0], Math.max(40, p[1] - 22 * u), o.tele_kind, o.telegraph, 15 * u, this.t);
+        }
       } else if (threat && FEEL.on.offscreen) this.edge(v.pos, o.tele_kind, u, o.telegraph);
     }
     if (!anyOn && nearest >= 0 && FEEL.on.offscreen && S.views[nearest]) this.edge(S.views[nearest].pos, 0, u, 0, `${Math.round(nd)} m`);
@@ -303,8 +325,23 @@ function reticle(g, x, y, r, t, locked) {
   for (let i = 0; i < 4; i++) { g.rotate(Math.PI / 2); g.beginPath(); g.arc(0, 0, r, -0.3, 0.3); g.stroke(); }
   g.restore();
 }
-/** Each warning has its own shape: chevrons to counter, spikes to evade, a ring for bolts. */
-function marker(g, x, y, kind, t, s, time) {
+/** Each warning has its own shape: spikes or chevrons to counter, a spiked badge to evade, a ring for bolts. */
+function marker(g, x, y, kind, t, s, time, crown) {
+  if (crown) {
+    // Three jagged bolts fanning out over the attacker's head.
+    g.save(); g.translate(x, y + s * 0.6); g.lineJoin = 'miter';
+    const fl = 0.85 + 0.15 * Math.sin(time * 40);
+    g.beginPath();
+    for (const a of [-0.75, 0, 0.75]) {
+      const c = Math.cos(a), n = Math.sin(a), L = s * (a ? 1.25 : 1.6) * fl, P = (u, v) => [n * v * L + c * u * s, -c * v * L + n * u * s];
+      const pts = [P(-0.22, 0.28), P(0.3, 0.62), P(0.06, 0.64), P(0.16, 1.08), P(-0.3, 0.56), P(-0.06, 0.55)];
+      g.moveTo(...pts[0]); for (const q of pts.slice(1)) g.lineTo(...q); g.closePath();
+    }
+    g.strokeStyle = 'rgba(0,15,50,.85)'; g.lineWidth = s * 0.3; g.stroke();
+    g.shadowColor = TELE[1]; g.shadowBlur = s; g.fillStyle = '#2f8cff'; g.fill(); g.shadowBlur = 0;
+    g.strokeStyle = '#d8f0ff'; g.lineWidth = Math.max(1, s * 0.08); g.stroke();
+    g.restore(); return;
+  }
   const col = TELE[kind] ?? '#fff', k = 1 + Math.max(0, 0.6 - t) * 0.5;
   g.save(); g.translate(x, y); g.scale(k, k); g.lineJoin = 'round'; g.lineCap = 'round';
   const path = () => {

@@ -43,6 +43,17 @@ table!(Rules, RULES_NAMES {
     crater_scale, debris_life, prop_damage, max_crater,
     // match
     respawn_time, intro_time, pvp, no_end, coop_scale,
+    // rhythm and travel
+    lunge_base, lunge_air_mult, lunge_hop, chain_gap, tempo, chase_speed, chase_range, crit_early, move_memory,
+    flow_heavy, variety_weight, duel_gap, duel_speed,
+    // knockdowns
+    toss_time, toss_height, toss_scale, toss_cap, toss_slide, duel_launch, air_toss, bowl_over, corpse_time,
+    // paired moves, vaults and beatdowns
+    pair_pull, pair_reach, vault_time, vault_height, vault_beyond, vault_range, beatdown_hits, beatdown_grace,
+    beatdown_hold,
+    // crowd choreography
+    ring_min, ring_max, ring_slack, ring_spacing, shuffle_speed, shuffle_every, engage_range, approach_speed,
+    pair_chance, idle_pressure, crowd_air_spread,
 });
 
 // One move. `kind` selects behaviour; flags modify it.
@@ -53,6 +64,9 @@ table!(Move, MOVE_NAMES {
     cost, gain, meter, score, weight, cooldown, windup, below_hp, max_range, min_range,
     // projectiles, beams, bursts
     speed, radius, count, spread, homing, life, ticks, range, crater, prop_dmg, shake,
+    // choreography
+    contact, toss, toss_time, toss_angle, min_turn, max_turn, domain, hop,
+    pair_start, pair_len, release, pair_count, versus, alt,
 });
 
 // One fighter archetype.
@@ -65,6 +79,10 @@ table!(Def, DEF_NAMES {
 
 // Entry in a fighter's move set: which slot the move fills.
 table!(SetEntry, SET_NAMES { slot, mv });
+
+// One key of a paired move. Positions are metres in the frame fixed when the
+// pair meets: +x to the attacker's left, +y up, +z toward the victim.
+table!(PathKey, KEY_NAMES { u, x, y, z, yaw, ax, ay, az, ayaw, hit });
 
 // Destructible prop: a vertical stack of segments.
 table!(PropDef, PROP_NAMES { x, y, z, radius, height, segs, hp, kind, taper, yaw, solid });
@@ -89,6 +107,7 @@ table!(FighterOut, FIGHTER_NAMES {
     guard, stunned, boost, aura, flow, crit_ready, finisher_ready, threat, last_hit_by,
     counters, perfects, crits, finishers, hits_taken, variety, dmg_dealt, hold_pose, speed01, clash,
     look_x, look_y, look_z, combo_t, flags,
+    clock, lead, act, travel, turn, partner, pair, pair_u, pair_mv, pair_side, pair_yaw, toss, beat, dazed, mark, mirror, hit_mv,
 });
 
 table!(ProjOut, PROJ_NAMES { active, x, y, z, vx, vy, vz, radius, fx, team, owner, age, mv });

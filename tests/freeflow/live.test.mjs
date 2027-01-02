@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { dbz, newCore } from './helpers.mjs';
 import { setup, addEncounter } from '../../games/freeflow/engine/js/content.js';
-import { CTRL, ST } from '../../games/freeflow/engine/js/consts.js';
+import { CTRL, ST, BTN } from '../../games/freeflow/engine/js/consts.js';
 import { NET, POSE, HIT, FOE, CUE, F, duel, coop, validState, validEvent, seatRef, waveSize, FOES_PER_EVENT, CUES_PER_EVENT } from '../../games/freeflow/js/referee.js';
 import { Session, liveEncounter, rosterOf, waveRoster } from '../../games/freeflow/js/session.js';
 
@@ -165,4 +165,45 @@ test('co-op followers see, hit and inherit the leader\'s foes', () => {
   assert.ok(B.s.leading);
   for (const f of B.s.foes) if (f && !f.dead) assert.notEqual(B.core.fighters[f.i].ctrl, CTRL.remote);
   B.s.detach(); assert.ok(B.s.leading && !B.s.online);
+});
+
+test('co-op followers grapple, daze and knock down the leader\'s foes', () => {
+  const [a, b] = rosterOf(dbz), A = client('coop', a, CTRL.player, 3), B = client('coop', b, CTRL.player, 4), H = hub(coop);
+  H.join(A); run([A], 0.5, H); const mb = H.join(B);
+  run([A, B], 2, H);
+  for (const c of [A, B]) c.core.cmd('invuln', c.me, 0, 60);
+  for (const f of A.s.foes) A.core.cmd('aiDelay', f.i, 0, 60);
+  const me = B.core.fighters[B.me];
+  // Stand a foe in front of the follower on the leader's screen.
+  const stage = k => {
+    const i = A.s.foes[k].i, x = me.x, z = me.z + 2;
+    A.s.foes.forEach((f, j) => { if (j !== k && !f.dead) { A.core.cmd('ctrl', f.i, CTRL.dummy); A.core.cmd('place', f.i, 0, 30 + j * 2, A.core.height(30 + j * 2, 30), 30, 0); } });
+    A.core.cmd('ctrl', i, CTRL.crowd); A.core.cmd('place', i, 0, x, A.core.height(x, z), z, Math.PI); A.core.cmd('aiDelay', i, 0, 60);
+    run([A, B], 1.2, H);
+    return [A.core.fighters[i], B.core.fighters[B.s.foes[k].i]];
+  };
+  const press = (btn, o, sec) => { B.core.input(B.me, { aim: o.i, pressed: btn }); run([A, B], 1 / 60, H); B.core.input(B.me, { aim: o.i }); run([A, B], sec, H); };
+
+  let [lead, seen] = stage(0);
+  press(BTN.heavy, seen, 0.8);
+  assert.equal(seen.dazed, 1, 'the follower sees the daze'); assert.equal(lead.dazed, 1, 'the leader applies it');
+  for (let i = 0; i < 4; i++) press(BTN.strike, seen, 0.28);
+  assert.ok(me.beat >= 3, `beatdown under way (${me.beat})`); assert.equal(lead.dazed, 1);
+  run([A, B], 4, H);
+
+  [lead, seen] = stage(1);
+  B.core.cmd('combo', B.me, 0, 20);
+  press(BTN.special, seen, 0.7);
+  assert.equal(me.pair, 1); assert.equal(seen.pair, 2); assert.equal(seen.state, ST.victim);
+  assert.equal(lead.state, ST.hitstun, 'the leader holds the victim still');
+  run([A, B], 3, H);
+  assert.equal(H.w.foes[1], 0, 'the takedown counts'); assert.ok(H.w.seats[mb.id].dealt > 500);
+
+  // A knockdown dealt by the leader plays as one on the follower's screen.
+  [lead, seen] = stage(2);
+  const kick = dbz.names.move.indexOf('sideKick');
+  A.core.scratch(kick, 1, 2); A.core.cmd('damage', A.me, lead.i, 1, 0, 0, 1);
+  let tossed = false;
+  for (let i = 0; i < 60 && !tossed; i++) { run([A, B], 1 / 60, H); tossed = seen.toss >= 0; }
+  assert.ok(tossed, 'mirrored knockdown');
 });

@@ -69,6 +69,22 @@ const SFX = {
     noise(o, r, { f0: 1800 * p, dur: 0.1, d: 0.025, g: 2 });
     noise(o, r, { f0: 6000, dur: 0.05, d: 0.01, g: 0.8, type: 'hp' });
     return finish(o, 0.95, 3); }],
+  // a brawler's power strike: a crack and a short body thump
+  crunch: [4, (r, v) => { const o = buf(0.45), p = 0.9 + v * 0.07;
+    tone(o, { f0: 170 * p, f1: 42, sweep: 0.1, dur: 0.4, d: 0.1, g: 1.5 });
+    noise(o, r, { f0: 3200 * p, f1: 700, sweep: 0.12, dur: 0.25, d: 0.05, g: 1.8 });
+    noise(o, r, { at: 0.012, f0: 1400, dur: 0.08, d: 0.015, g: 1.4, q: 2 });
+    noise(o, r, { f0: 900, f1: 200, dur: 0.35, d: 0.08, g: 1.2, type: 'lp' });
+    return finish(o, 0.9, 2.8); }],
+  thud: [3, (r, v) => { const o = buf(0.5), p = 0.9 + v * 0.1;
+    tone(o, { f0: 110 * p, f1: 38, sweep: 0.12, dur: 0.45, d: 0.11, g: 1.6 });
+    noise(o, r, { f0: 500, f1: 150, dur: 0.4, d: 0.08, g: 1.6, type: 'lp' });
+    noise(o, r, { at: 0.09, f0: 400, dur: 0.2, d: 0.04, g: 0.6, type: 'lp' });
+    return finish(o, 0.75, 2); }],
+  grab: [2, (r, v) => { const o = buf(0.25);
+    noise(o, r, { f0: 1800 + v * 400, f1: 900, dur: 0.06, d: 0.012, g: 1.5 });
+    noise(o, r, { at: 0.03, f0: 700, f1: 1500, dur: 0.2, a: 0.04, d: 0.05, g: 0.7, q: 1.2 });
+    return finish(o, 0.5); }],
   hurt: [3, (r, v) => { const o = buf(0.4);
     tone(o, { f0: 130 + v * 15, f1: 45, sweep: 0.12, dur: 0.35, d: 0.09, g: 1.4 });
     noise(o, r, { f0: 1200, f1: 300, dur: 0.25, d: 0.06, g: 1.5, type: 'lp' });
@@ -291,17 +307,22 @@ export function cueFor(e, me, content, combo = 0) {
   const mine = e.a === me, hurt = e.b === me, mv = content?.moveList[e.mv];
   if (mv?.sound && SFX[mv.sound] && (e.type === 'fire' || e.type === 'beamFire' || e.type === 'swing' || e.type === 'burst')) return [mv.sound, 1];
   switch (e.type) {
-    case 'swing': return ['swing', mine ? 0.8 : 0.4];
+    case 'swing': return ['swing', mine ? 0.8 : 0.4, e.w > 0.3 ? { rate: 0.8 } : undefined];
     case 'hit': {
       if (mv && (mv.kind === 'beam')) return Math.random() < 0.3 ? ['pop', 0.4] : null;
       if (mv && mv.kind === 'blast') return ['pop', 0.5];
       if (hurt) return ['hurt', 1, { duck: e.w >= 2 }];
+      if (e.w >= 2 && mv?.toss > 0 && mv.kind !== 'finisher' && !mv.flags.includes('execute')) return ['crunch', mine ? 1 : 0.6];
       if (e.w >= 2) return ['heavy', 1, { duck: mine }];
       return ['hit', mine ? 0.9 : 0.5, { rate: 1 + Math.min(combo, 30) * 0.006 }];
     }
-    case 'ko': return ['ko', 0.9, { duck: true }];
+    case 'thud': return ['thud', Math.min(1, 0.7 * e.v), { rate: e.v > 1.2 ? 0.85 : 1 }];
+    case 'grab': return ['grab', mine ? 0.9 : 0.5];
+    case 'beatdown': return mine && e.w ? ['dash', 0.7, { rate: 1.3 }] : null;
+    case 'lastStand': return mine ? ['flow', 0.8, { rate: 0.6, duck: true }] : null;
+    case 'ko': return ['ko', 0.7, { duck: true }];
     case 'finalBlow': return ['quake', 1, { duck: true }];
-    case 'counter': return [e.v ? 'perfect' : 'counter', 1, { duck: true }];
+    case 'counter': return mv?.paired ? ['counter', 0.6] : [e.v ? 'perfect' : 'counter', 1, { duck: true }];
     case 'perfect': return ['perfect', 1, { duck: true }];
     case 'deflect': return ['counter', 0.7];
     case 'telegraph': return hurt ? [e.w === 2 ? 'danger' : e.w === 3 ? 'aim' : 'warn', 1] : null;
@@ -318,11 +339,11 @@ export function cueFor(e, me, content, combo = 0) {
     case 'break': return ['rock', Math.min(1, 0.5 + e.v / 8)];
     case 'crater': return e.w < 0 ? ['splash', 0.8] : e.v > 8 ? ['quake', 0.8, { duck: true }] : null;
     case 'crash': return ['rock', 0.7, { rate: 1.2 }];
-    case 'lunge': return e.v > 5 ? ['dash', mine ? 0.8 : 0.5] : null;
+    case 'lunge': return e.v > 9 || e.w ? ['dash', mine ? 0.8 : 0.5] : null;
     case 'block': return ['block', 0.9];
     case 'armor': return ['armor', 0.8];
     case 'stun': return ['stun', 0.8];
-    case 'finisher': return ['burst', 0.7, { rate: 1.3, duck: true }];
+    case 'finisher': return mv?.paired ? ['flow', 0.9, { rate: 0.8, duck: true }] : ['burst', 0.7, { rate: 1.3, duck: true }];
     case 'transform': return ['power', 1, { rate: Math.max(0.8, Math.min(1.8, 1.5 / Math.max(0.5, e.v * 0.6))), duck: true }];
     case 'transformed': return e.v ? ['awaken', 1, { duck: true }] : ['lost', 1];
     case 'refuse': return mine ? ['refuse', 0.8] : null;

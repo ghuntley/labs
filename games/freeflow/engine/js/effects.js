@@ -48,6 +48,14 @@ export class Effects {
       A.emit({ p, v, kind: K.spark, size: size * r.range(0.6, 1.4), size1: size * 0.3, life: life * r.range(0.5, 1.3), col: scale(col, 6), col1: scale(col, 2), drag: 4, grav: 6, stretch: 0.025 });
     }
   }
+  /** A few long, fast lines thrown along the blow. */
+  streaks(p, d, col, n, s = 1) {
+    const A = this.R.add, r = this.r;
+    for (let i = 0; i < n; i++) {
+      const v = scale(norm(add(scale(this.dir(), 0.45), d)), r.range(14, 24) * s);
+      A.emit({ p, v, kind: K.streak, size: 0.03 * s, size1: 0.005, life: r.range(0.08, 0.14), col: scale(col, 5), col1: scale(col, 1.5), drag: 8, stretch: 0.03 });
+    }
+  }
   glow(p, col, s0, s1, life, k = 3) { this.R.add.emit({ p, kind: K.glow, size: s0, size1: s1, life, col: scale(col, k) }); }
   flare(p, col, s, life = 0.15, k = 4) { this.R.add.emit({ p, kind: K.flare, size: s, size1: s * 1.3, life, col: scale(col, k) }); }
   ring(p, col, s0, s1, life, axis, k = 2.2) { this.R.add.emit({ p, kind: K.ring, size: s0, size1: s1, life, col: scale(col, k), flat: !!axis, v: axis }); }
@@ -98,32 +106,56 @@ export class Effects {
         const mv = this.content.moveList[e.mv], heavy = e.w >= 2, crit = (e.w | 0) & 1;
         const pal = this.fxOf(e.mv, A), col = crit ? mix3(pal.glow, [1, 0.8, 0.3], 0.5) : pal.glow;
         if (mv && (mv.kind === 'beam' || mv.kind === 'blast')) { this.sparks(p, scale(d, -1), col, 5, 10); break; }
-        const at = A && !heavy ? mix3(p, A.anim.effector(), 0.4) : p;
-        const s = heavy ? 1.8 : crit ? 1.3 : 1;
-        this.flare(at, mix3(col, [1, 1, 1], 0.4), 0.55 * s, 0.1 + 0.04 * s, 3);
-        this.glow(at, col, 0.3 * s, 0.8 * s, 0.12, 2);
-        this.sparks(at, d, col, heavy ? FEEL.sparksHeavy : FEEL.sparksLight, 12 * s);
-        if (heavy || crit) { this.ring(at, col, 0.3, 1.5 * s, FEEL.ringLifeSec, len(d) > 0.1 ? d : null, 1.6); this.light(at, 7 * s, col, 3 * s, 0.2); }
-        if (heavy) { this.wave(at, 5, mine ? 0.7 : 0.3); if (mine) this.aber = Math.max(this.aber, 0.6); }
+        // Draw the blow where the limb meets the body.
+        let at = p;
+        if (A) { const h = A.anim.effector(); if (dist(h, p) < 1.6) at = mix3(p, h, 0.8); }
+        const quick = mv?.flags.includes('quick'), big = mv && (heavy || !mv.paired) && (mv.kind === 'finisher' || mv.flags.includes('execute') || mv.shake >= 0.4);
+        const s = (big ? 1.7 : heavy ? 1.25 : crit ? 1.1 : quick ? 0.75 : 0.9) * FEEL.impactSize;
+        const white = mix3(col, [1, 1, 1], 0.6);
+        this.flare(at, white, 0.5 * s, 0.08 + 0.03 * s, 3);
+        this.glow(at, col, 0.2 * s, 0.55 * s, 0.1, 1.8);
+        this.sparks(at, d, white, (heavy ? FEEL.sparksHeavy : FEEL.sparksLight) * (quick ? 0.6 : 1), 9 * s);
+        if (heavy || crit) this.streaks(at, d, white, heavy ? 5 : 3, s);
+        if (big) { this.ring(at, col, 0.2, 0.9 * s, FEEL.ringLifeSec, len(d) > 0.1 ? d : null, 1.2); this.light(at, 6 * s, col, 2.5 * s, 0.18); this.wave(at, 4, mine ? 0.6 : 0.3); if (mine) this.aber = Math.max(this.aber, 0.4); }
+        else if (heavy) this.light(at, 4, col, 1.5, 0.12);
+        if (heavy && B && !B.air && B.alt < 1) for (let i = 0; i < this.n(3); i++) this.puff([B.pos[0], B.ground + 0.15, B.pos[2]], add(scale(d, 2 + this.r() * 2), [this.r.range(-1, 1), 0.6, this.r.range(-1, 1)]), 0.25, 0.8, 0.7, this.dust, 0.3);
         if (B) B.anim.flinch = 0;
+        break;
+      }
+      case 'thud': {
+        if (e.w === 1) { this.flare(p, [1, 1, 1], 0.5, 0.1, 2); break; }
+        const g = [p[0], (A?.ground ?? p[1] - 0.9) + 0.1, p[2]];
+        this.dustRing(g, 0.9 * e.v, 7, 0.35);
+        if (e.v > 1.2) { this.dustRing(g, 1.4, 6, 0.3); if (this.content.moveList[e.mv]?.kind === 'finisher') { this.ring(add(g, [0, 0.1, 0]), [1, 0.95, 0.85], 0.3, 1.8, 0.22, UP, 0.8); this.wave(g, 3, 0.4); } }
         break;
       }
       case 'armor': this.sparks(p, scale(d, -1), [1, 0.7, 0.4], 8, 10); this.ring(p, [1, 0.8, 0.6], 0.2, 0.9, 0.15); if (B) B.anim.flinch = 1; break;
       case 'block': this.ring(p, [0.5, 0.8, 1], 0.3, 1.4, 0.2, len(d) > 0.1 ? d : null); this.sparks(p, scale(d, -1), [0.6, 0.8, 1], 10, 10); this.flare(p, [0.6, 0.8, 1], 1); break;
       case 'counter': case 'perfect': {
         const col = e.type === 'perfect' ? [0.4, 1, 0.9] : [0.35, 0.65, 1];
-        this.ring(p, col, 0.4, 2.2, 0.3); this.flare(p, col, 1.4, 0.2, 3); this.light(p, 10, col, 4, 0.3);
-        if (e.v > 0 && mine) { this.wave(p, 6, 0.6); this.aber = 0.5; }
-        if (e.type === 'perfect') this.ghost(A, col, 0.5, 1);
+        const paired = this.content.moveList[e.mv]?.paired;
+        if (paired) { this.light(add(p, [0, 0.6, 0]), 4, col, 1.5, 0.2); break; }
+        this.ring(p, col, 0.4, 1.8, 0.25); this.flare(p, col, 1.1, 0.16, 3); this.light(p, 8, col, 3, 0.25);
+        if (e.type === 'perfect' && A?.air) this.ghost(A, col, 0.5, 1);
         break;
       }
       case 'deflect': this.flare(p, [0.6, 0.85, 1], 1.6, 0.15); this.ring(p, [0.6, 0.85, 1], 0.3, 2, 0.2); break;
-      case 'ko': this.sparks(p, d, [1, 0.9, 0.7], 20, 18, 0.5); this.ring(p, [1, 1, 1], 0.5, 3.5, 0.35, d); break;
-      case 'finalBlow': if (FEEL.on.flash && this.flashScale > 0.5) this.impact = 1; this.wave(p, 12, 1); this.dome(p, 0.5, 8, [2, 2, 2], 0.5); break;
-      case 'stun': this.ring(p, [1, 0.9, 0.4], 0.3, 1.8, 0.3); break;
-      case 'evade': case 'escape': this.ghost(A, A?.aura ?? [1, 1, 1], 0.35, 0.8); if (e.type === 'escape') this.ring(p, A?.aura ?? [1, 1, 1], 0.5, 3, 0.3); break;
+      case 'ko': this.sparks(p, d, [1, 0.9, 0.7], 12, 12, 0.35); if (B?.air) this.streaks(p, d, [1, 0.95, 0.85], 5, 1.2); break;
+      case 'finalBlow':
+        if (FEEL.on.flash && this.flashScale > 0.5) this.impact = 1;
+        // Seen close and slowed, a brawl's last blow needs only a brief burst.
+        if (B && !B.air && !(this.content.defs[B.def]?.boss > 1)) { this.wave(p, 3, 0.4); this.flare(p, [1, 1, 1], 0.8, 0.06, 2.5); this.streaks(p, d, [1, 0.95, 0.85], 8, 1); this.sparks(p, d, [1, 0.95, 0.85], 16, 8, 0.3, 0.02); break; }
+        this.wave(p, 8, 0.8); this.flare(p, [1, 1, 1], 2.5, 0.3, 3); this.sparks(p, d, [1, 0.95, 0.85], 30, 14, 0.6); break;
+      case 'stun':
+        if (e.w === 1) { const h = B ? B.anim.head() : p; this.flare(h, [1, 1, 1], 0.8, 0.14, 3); this.glow(h, [1, 1, 1], 0.2, 0.7, 0.16, 2); this.ring(h, [1, 1, 1], 0.15, 0.8, 0.2, null, 1.4); this.light(h, 5, [1, 1, 1], 2, 0.2); }
+        else this.ring(p, [1, 0.9, 0.4], 0.3, 1.8, 0.3);
+        break;
+      case 'evade': case 'escape':
+        if (A && !A.air && e.type === 'evade') { this.puff([p[0], A.ground + 0.15, p[2]], add(scale(d, -1.5), [0, 0.5, 0]), 0.3, 0.9, 0.6, this.dust, 0.3); break; }
+        this.ghost(A, A?.aura ?? [1, 1, 1], 0.35, 0.8); if (e.type === 'escape') this.ring(p, A?.aura ?? [1, 1, 1], 0.5, 3, 0.3); break;
       case 'vanish': { const col = A?.aura ?? [1, 1, 1]; this.ghost(A, col, 0.4, 0.9); this.ring(p, col, 1.5, 0.2, 0.2); this.glow(add(p, d), col, 1.5, 0.5, 0.2, 2); if (A) this.trails.delete(A.uid); break; }
-      case 'lunge': if (e.v > 6) { this.ring(p, A?.aura ?? [1, 1, 1], 0.4, 2.5 + (e.w ? 2 : 0), 0.3, d, 1.5); if (A && !A.air) this.dustCloud(add(p, [0, -0.7, 0]), 0.8, 3, scale(d, -1)); } break;
+      case 'lunge': if (A && !A.air && e.w === 0) { this.puff([p[0], A.ground + 0.15, p[2]], add(scale(d, -2), [0, 0.6, 0]), 0.25, 0.8, 0.6, this.dust, 0.3); break; }
+        if (e.v > 6 && (e.w || e.v > 14)) { this.ring(p, A?.aura ?? [1, 1, 1], 0.4, 2.5 + (e.w ? 2 : 0), 0.3, d, 1.5); if (A && !A.air) this.dustCloud(add(p, [0, -0.7, 0]), 0.8, 3, scale(d, -1)); } break;
       case 'fire': { const pal = this.fxOf(e.mv, A); if (e.w) this.ring(add(p, [0, 0.3, 0]), pal.glow, e.v * 3, e.v, 0.8, UP); else this.glow(p, pal.glow, 0.5 + e.v, 0.9 + e.v * 1.5, 0.12, 3); break; }
       case 'explode': this.explosion(p, Math.max(0.6, e.v), this.fxOf(e.mv, A), e.w > 0); break;
       case 'beamFire': { const pal = this.fx(e.w); if (A) A.beamPal = pal; this.flare(p, pal.glow, Math.min(5, 1.5 + e.v * 1.2), 0.25, 3); this.ring(p, pal.glow, e.v, e.v * 4 + 2, 0.4, d); this.light(p, 20 + e.v * 6, pal.glow, 6, 0.5); if (mine || e.v > 2.5) { this.wave(p, 8 + e.v * 3, 0.8); this.screenFlash(pal.glow, e.v > 2.5 ? 0.35 : 0.12); } break; }
@@ -153,7 +185,8 @@ export class Effects {
         if (e.w === 3) { this.screenFlash([0.8, 0.9, 1], 1.2); const pal = A?.beamPal ?? A?.ki ?? this.fallback; this.explosion(p, 14, pal, true); this.scars.push({ p, d, t: 0, col: pal.glow }); }
         break;
       }
-      case 'finisher': if (A) { this.ring(p, A.aura, 0.5, 4, 0.35); this.flare(p, A.aura, 2.5, 0.25); } break;
+      case 'finisher': if (A && this.content.moveList[e.mv]?.paired) { this.streaks(p, d, mix3(A.aura, [1, 1, 1], 0.5), 6, 1); this.light(p, 5, A.aura, 2, 0.25); }
+        else if (A) { this.ring(p, A.aura, 0.5, 4, 0.35); this.flare(p, A.aura, 2.5, 0.25); } break;
       case 'spawn': if (e.v > 0 && A && this.time > 0.1) this.ring(p, A?.aura ?? [1, 1, 1], 1, 6, 0.6, UP); break;
       case 'respawn': this.dome(p, 0.5, 3, [1, 1.5, 2], 0.5); break;
     }
@@ -199,7 +232,13 @@ export class Effects {
     // trails
     if (FEEL.on.trails) {
       let tr = this.trails.get(v.uid);
-      const on = (sp > FEEL.trailMinSpeedMps && st !== ST.held) || st === ST.lunge || st === ST.rush || st === ST.flee || (st === ST.held && f.hold_pose === 4);
+      // A brawler's leap leaves a few thin streaks; only real speed leaves a broad trail.
+      const leap = st === ST.lunge && f.phase === 3;
+      if (leap && f.travel > 1.8 && sp > 6) for (let i = this.chance(45, dt); i > 0; i--) {
+        const o = this.dir();
+        A.emit({ p: add(p, [o[0] * 0.45 * s, o[1] * 0.7 * s, o[2] * 0.45 * s]), v: scale(vel, 0.15), kind: K.streak, size: 0.018, size1: 0.004, life: FEEL.streakLifeSec, col: scale(mix3(aura, [1, 1, 1], 0.4), 2.5), stretch: 0.5, a: 0.7 });
+      }
+      const on = (sp > FEEL.trailMinSpeedMps && st !== ST.held && !(leap && !f.flying)) || (st === ST.lunge && !leap) || st === ST.rush || st === ST.flee || (st === ST.held && f.hold_pose === 4);
       if (on && !tr) this.trails.set(v.uid, tr = { pts: [], col: aura });
       if (tr) {
         if (on) { const l = tr.pts[tr.pts.length - 1]; if (!l || dist(l, p) > 0.8) tr.pts.push([p[0], p[1], p[2], this.time]); else l[3] = this.time; tr.hurt = st === ST.launch || st === ST.dead; }
@@ -217,13 +256,13 @@ export class Effects {
       if (on && v.alt < 8 && sp > 20) for (let i = this.chance(FEEL.dustRate, dt); i > 0; i--) this.puff([p[0], v.ground + 0.5, p[2]], [vel[0] * 0.15 + r.range(-3, 3), r.range(1, 4), vel[2] * 0.15 + r.range(-3, 3)], 1, 3.2, 1.2, this.dust, 0.3);
     }
     // afterimages on fast moves
-    if ((st === ST.lunge || st === ST.evade || st === ST.rush) && sp > 15) { v.ghostT = (v.ghostT ?? 0) - dt; if (v.ghostT <= 0) { v.ghostT = FEEL.afterimageGapSec * 1.5; this.ghost(v, aura, 0.2, 0.45); } }
+    if (((st === ST.lunge && (f.phase !== 3 || f.flying)) || (st === ST.evade && f.flying) || st === ST.rush) && sp > 15) { v.ghostT = (v.ghostT ?? 0) - dt; if (v.ghostT <= 0) { v.ghostT = FEEL.afterimageGapSec * 1.5; this.ghost(v, aura, 0.2, 0.45); } }
     // limb smear
     if (FEEL.on.trails && v.anim.striking && camD < 60) {
       const e = v.anim.effector(); (v.smear ??= []).push([e[0], e[1], e[2], this.time]);
     }
     if (v.smear?.length) {
-      while (v.smear.length && (this.time - v.smear[0][3] > 0.1 || v.smear.length > 10)) v.smear.shift();
+      while (v.smear.length && (this.time - v.smear[0][3] > 0.12 || v.smear.length > 12)) v.smear.shift();
       if (v.smear.length > 2 && dist(v.smear[0], v.smear[v.smear.length - 1]) > 0.3) R.ribbons.strip(v.smear, (i, t) => 0.12 * t * s, scale(mix3(aura, [1, 1, 1], 0.5), 1.5), (i, t) => t * 0.5, 0);
     }
 
@@ -247,9 +286,9 @@ export class Effects {
     if (f.tele_kind && v.isFoe) {
       const col = f.tele_kind === 2 ? [1, 0.12, 0.08] : f.tele_kind === 3 ? [1, 0.6, 0.15] : [0.25, 0.6, 1];
       const h = add(v.anim.head(), [0, 0.45, 0]), pulse = 0.8 + 0.3 * Math.sin(this.time * 25);
-      A.sprite(h[0], h[1], h[2], 0.5 * pulse, col[0] * 3, col[1] * 3, col[2] * 3, 0.8, K.flare, 0, 0, 0, 0, 0.3, 0.3, this.time * 3);
+      A.sprite(h[0], h[1], h[2], 0.35 * pulse, col[0] * 2, col[1] * 2, col[2] * 2, 0.6, K.glow, 0, 0, 0, 0, 0.3, 0.3, this.time * 3);
     }
-    if (st === ST.stun) for (let i = 0; i < 3; i++) { const a = this.time * 6 + i * 2.1, h = v.anim.head(); A.sprite(h[0] + Math.cos(a) * 0.3, h[1] + 0.3, h[2] + Math.sin(a) * 0.3, 0.15, 4, 3.5, 1, 1); }
+    if (st === ST.stun) for (let i = 0; i < 3; i++) { const a = this.time * 6 + i * 2.1, h = v.anim.head(); A.sprite(h[0] + Math.cos(a) * 0.22, h[1] + 0.22, h[2] + Math.sin(a) * 0.22, 0.07, 3, 2.6, 0.8, 1); }
   }
 
   world(core, views, dt) {

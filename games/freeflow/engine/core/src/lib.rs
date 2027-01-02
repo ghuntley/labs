@@ -12,6 +12,7 @@ pub mod combat;
 pub mod defs;
 pub mod director;
 pub mod energy;
+pub mod flow;
 pub mod math;
 pub mod terrain;
 pub mod world;
@@ -37,17 +38,17 @@ fn layout() -> &'static String {
         if LAYOUT.is_null() {
             let parts = [("rules", RULES_NAMES), ("move", MOVE_NAMES), ("def", DEF_NAMES), ("set", SET_NAMES), ("prop", PROP_NAMES),
                 ("stage", STAGE_NAMES), ("spawn", SPAWN_NAMES), ("input", INPUT_NAMES), ("fighter", FIGHTER_NAMES), ("proj", PROJ_NAMES),
-                ("beam", BEAM_NAMES), ("propOut", PROP_NAMES_OUT), ("debris", DEBRIS_NAMES), ("event", EVENT_NAMES), ("world", WORLD_NAMES)];
+                ("beam", BEAM_NAMES), ("propOut", PROP_NAMES_OUT), ("debris", DEBRIS_NAMES), ("event", EVENT_NAMES), ("world", WORLD_NAMES), ("key", KEY_NAMES)];
             let mut s = String::new();
             for (n, f) in parts { s.push_str(n); s.push(':'); s.push_str(f.trim_end_matches(',')); s.push(';'); }
-            s.push_str(&format!("limits:{},{},{},{},{},{},{},{},{},{},{},{}", MAX_FIGHTERS, MAX_MOVES, MAX_DEFS, MAX_SET, MAX_PROPS, MAX_STAGES, MAX_SPAWNS, MAX_PROJ, MAX_BEAMS, MAX_DEBRIS, MAX_EVENTS, MAX_GRID));
+            s.push_str(&format!("limits:{},{},{},{},{},{},{},{},{},{},{},{},{}", MAX_FIGHTERS, MAX_MOVES, MAX_DEFS, MAX_SET, MAX_PROPS, MAX_STAGES, MAX_SPAWNS, MAX_PROJ, MAX_BEAMS, MAX_DEBRIS, MAX_EVENTS, MAX_GRID, MAX_KEYS));
             LAYOUT = Box::into_raw(Box::new(s));
         }
         &*LAYOUT
     }
 }
 
-#[no_mangle] pub extern "C" fn ff_version() -> u32 { 1 }
+#[no_mangle] pub extern "C" fn ff_version() -> u32 { 2 }
 #[no_mangle] pub extern "C" fn ff_layout() -> *const u8 { layout().as_ptr() }
 #[no_mangle] pub extern "C" fn ff_layout_len() -> usize { layout().len() }
 
@@ -73,6 +74,7 @@ pub extern "C" fn ff_ptr(id: u32) -> *mut f32 {
         15 => w.terrain.base.as_mut_ptr(),
         16 => w.terrain.h.as_mut_ptr(),
         17 => w.terrain.scorch.as_mut_ptr(),
+        19 => w.keys.as_mut_ptr() as *mut f32,
         _ => w.scratch.as_mut_ptr(),
     }
 }
@@ -129,20 +131,38 @@ pub extern "C" fn ff_cmd(op: u32, a: i32, b: i32, x: f32, y: f32, z: f32, k: f32
                 let mv = if s[6] >= 0.0 && (s[6] as usize) < w.n_moves { s[6] as usize } else { NONE };
                 let m = w.mvd(mv);
                 let g = w.terrain.ground(p.x, p.z) + w.half(i);
+                let vault = w.rules.vault_time; let pvp = w.rules.pvp > 0.0;
                 let f = &mut w.f[i];
                 f.p = p; f.yaw = k; f.v = v3(s[0], s[1], s[2]); f.air_t = 0.0;
                 let ns = (s[3] as u8).min(st::FLEE);
                 let serial = (s[5].max(0.0) as u32) % 100000;
                 let changed = ns != f.state || serial != f.serial;
+                let (was, was_mv) = (f.state, f.mv);
                 // A locally predicted reaction outlives stale samples for a moment.
-                let keep = f.net_hold > 0.0 && !matches!(ns, st::HITSTUN | st::STUN | st::LAUNCH | st::DOWN | st::DEAD | st::VICTIM);
+                if f.puppet { f.hp = clamp(s[7], 0.0, 1.0) * f.max_hp; return 0.0; }
+                let keep = f.net_hold > 0.0 && (!matches!(ns, st::HITSTUN | st::STUN | st::LAUNCH | st::DOWN | st::DEAD | st::VICTIM) || (f.dazed && ns == st::HITSTUN) || (f.state == st::DOWN && ns == st::LAUNCH));
                 if !keep {
                     if changed { f.t = s[15].max(0.0); }
                     f.state = ns; f.serial = serial; f.mv = mv; f.anim = m.anim; f.react = s[9];
                     f.dur = if s[14] > 0.0 { s[14] } else if mv != NONE { m.startup + m.active + m.recover } else { 0.5 };
+                    if changed {
+                        let follow = matches!(was, st::LUNGE | st::WINDUP) && matches!(ns, st::STRIKE | st::FINISHER) && was_mv == mv;
+                        if !follow { f.act = f.act.wrapping_add(1); f.lead = if matches!(ns, st::LUNGE | st::WINDUP) { f.dur } else { m.startup }; f.travel = if ns == st::LUNGE { f.dur * 10.0 } else { 0.0 }; f.turn = 0.0; }
+                        f.paired = 0; f.pair_mv = NONE; f.tossing = false; f.mirror = false; f.pair_side = 1.0;
+                        if m.pair_len >= 2.0 && !pvp && matches!(ns, st::STRIKE | st::FINISHER) { f.paired = 1; f.pair_mv = mv; f.pair_yaw = k; }
+                        if m.pair_len >= 2.0 && ns == st::VICTIM { f.paired = 2; f.pair_mv = mv; f.t = f.t.max(m.startup); }
+                        if ns == st::LAUNCH && (m.toss > 0.0 || m.pair_len >= 2.0) && f.dur < 1.2 && f.dur > 0.0 { f.tossing = true; f.toss_dur = f.dur; f.toss_t = f.t; f.toss_air = p.y - g > 2.5; }
+                        let was_dazed = f.dazed && was == st::STUN;
+                        f.dazed = ns == st::STUN && (was_dazed || (m.flags as u32) & (flag::DAZE | flag::QUICK) != 0);
+                        if ns == st::EVADE { f.phase = if vault > 0.0 && (f.dur - vault).abs() < 0.01 { 2 } else { 0 }; }
+                    }
+                    if mv != NONE && matches!(ns, st::HITSTUN | st::STUN | st::LAUNCH | st::DOWN | st::VICTIM) && s[9] == 0.0 { f.react = m.react; }
                     f.tele_kind = (s[12] as u8).min(3); f.tele = s[13].max(0.0);
                     if f.tele_kind > 0 { f.attack_id = serial; }
-                    f.phase = s[16] as u8;
+                    if ns != st::EVADE { f.phase = s[16] as u8; }
+                    if ns == st::STRIKE && f.t >= m.startup { f.phase = 1; }
+                    if f.paired == 2 { f.partner = idx(s[11] as i32); if f.partner >= MAX_FIGHTERS { f.partner = NONE; } }
+                    if f.paired == 1 { f.partner = idx(s[11] as i32); if f.partner >= MAX_FIGHTERS { f.partner = NONE; } }
                     if ns != st::BEAM_CHARGE && ns != st::TRANSFORM && ns != st::CHARGE { f.charge = 0.0; }
                 }
                 f.hp = clamp(s[7], 0.0, 1.0) * f.max_hp;
@@ -176,7 +196,19 @@ pub extern "C" fn ff_cmd(op: u32, a: i32, b: i32, x: f32, y: f32, z: f32, k: f32
             }
         }
         10 => { if ok { w.f[i].ext = b != 0; } }
-        11 => { if w.alive(i) { w.f[i].ext = false; w.f[i].floor_hp = 0.0; let by = if w.valid(j) { j } else { NONE }; w.knock_out(by, i, p.norm_or(UP), k.max(10.0)); } }
+        11 => {
+            if w.alive(i) {
+                w.f[i].ext = false; w.f[i].floor_hp = 0.0; let by = if w.valid(j) { j } else { NONE };
+                let o = w.f[i]; let soft = w.rules.toss_cap > 0.0 && w.brawler(i) && !o.flying && w.altitude(i) < 2.5;
+                w.knock_out(by, i, p.norm_or(UP), k.max(10.0));
+                if soft {
+                    w.f[i].p = o.p; w.f[i].ground_born = true; w.f[i].react = o.react;
+                    if o.state == st::DOWN { let x = &mut w.f[i]; x.v = ZERO; x.grounded = true; x.yaw = o.yaw; }
+                    else if o.tossing { let x = &mut w.f[i]; x.tossing = true; x.toss_from = o.toss_from; x.toss_to = o.toss_to; x.toss_dur = o.toss_dur; x.toss_t = o.toss_t; x.toss_h = o.toss_h; x.toss_air = false; x.yaw = o.yaw; x.dir = o.dir; x.v = o.v; }
+                    else { w.toss(i, p, 2.2, 0.0, by); }
+                }
+            }
+        }
         12 => { if ok { w.f[i].enter(st::HELD, 0.0); w.f[i].hold_pose = x; w.f[i].v = ZERO; } }
         13 => { if ok { w.f[i].enter(st::FREE, 0.0); w.f[i].hold_pose = 0.0; } }
         14 => { if (a as usize) < w.n_stages && a >= 0 { w.dir.running = true; w.dir.outcome = 0; w.enter_stage(a as usize); } }
@@ -213,13 +245,13 @@ pub extern "C" fn ff_cmd(op: u32, a: i32, b: i32, x: f32, y: f32, z: f32, k: f32
         35 => { // hand a mirrored fighter to local control, or take it away
             if ok {
                 w.end_beam(i); w.release_token(i);
-                let f = &mut w.f[i]; f.ctrl = b as u8; f.inp = Input { aim: -1.0, ..Input::default() }; f.net_hold = 0.0; f.countered = false; f.partner = NONE; f.v = ZERO;
+                let f = &mut w.f[i]; f.ctrl = b as u8; f.inp = Input { aim: -1.0, ..Input::default() }; f.net_hold = 0.0; f.countered = false; f.partner = NONE; f.v = ZERO; f.unpair(); f.tossing = false; f.puppet = false;
                 if f.state != st::DEAD { f.enter(st::FREE, 0.0); f.grounded = !f.flying; f.ai_cd = 0.8; }
                 f.serial %= 100000;
             }
         }
-        36 => { // a remote player countered this fighter
-            if w.alive(i) && w.f[i].ai() { w.release_token(i); w.end_beam(i); let f = &mut w.f[i]; f.enter(st::HITSTUN, 0.7); f.react = 3.0; f.v = ZERO; f.ai_chain = 0; f.armor_t = 0.0; f.poise = 0.0; }
+        36 => { // a remote player countered this fighter, or holds it for `x` seconds
+            if w.alive(i) && w.f[i].ai() && w.f[i].state != st::VICTIM { w.release_token(i); w.end_beam(i); let f = &mut w.f[i]; f.enter(st::HITSTUN, if x > 0.0 { x.clamp(0.2, 4.0) } else { 0.7 }); f.react = 3.0; f.v = ZERO; f.ai_chain = 0; f.armor_t = 0.0; f.poise = 0.0; }
         }
         37 => { if ok { w.f[i].flash = x; } }
         38 => { // clear the field of bolts and beams
@@ -227,6 +259,9 @@ pub extern "C" fn ff_cmd(op: u32, a: i32, b: i32, x: f32, y: f32, z: f32, k: f32
             for q in 0..MAX_FIGHTERS { w.end_beam(q); }
         }
         39 => { if ok { w.f[i].invuln = x; } }
+        40 => { // daze a fighter as a stun would
+            if w.alive(i) { w.release_token(i); w.end_beam(i); let f = &mut w.f[i]; f.enter(st::STUN, x.clamp(0.1, 10.0)); f.dazed = true; f.poise = 0.0; f.v = ZERO; }
+        }
         _ => {}
     }
     0.0

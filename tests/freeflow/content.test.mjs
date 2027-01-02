@@ -43,7 +43,7 @@ test('inheritance and merging', () => {
   assert.equal(starter.moveList[seer.moves.beam[0]].id, 'glacier');
   assert.equal(starter.fighters.find(f => f.id === 'spitter').look.model, 'husk');
   const m = mergePacks(base, { rules: { flowAt: 2 }, moves: { jab: { merge: true, damage: 99 } } });
-  assert.equal(m.moves.jab.anim, 'jab'); assert.equal(m.moves.jab.damage, 99); assert.equal(m.rules.reachOpenM, 10);
+  assert.equal(m.moves.jab.anim, 'jab'); assert.equal(m.moves.jab.damage, 99); assert.equal(m.rules.reachOpenM, base.rules.reachOpenM);
 });
 
 test('pack loading refuses endless inheritance', async () => {
@@ -53,7 +53,8 @@ test('pack loading refuses endless inheritance', async () => {
 test('both packs are internally consistent', () => {
   for (const c of [dbz, starter]) {
     const book = new MoveBook(kit.anims, c.pack.anims);
-    for (const m of c.moveList) if (m.anim) assert.ok(book.has(m.anim), `${m.id}: ${m.anim}`);
+    for (const m of c.moveList) for (const n of [m.anim, m.airAnim]) if (n) assert.ok(book.has(n), `${m.id}: ${n}`);
+    for (const f of c.fighters.filter(f => f.playable)) for (const s of ['stun', 'beatdown', 'ender', 'counter', 'multi', 'finisher']) assert.ok(f.moves[s]?.length, `${f.id} has ${s}`);
     for (const e of Object.values(c.encounters)) {
       if (e.board) assert.ok(BOARDS[e.board]);
       if (e.music) assert.ok(SONGS[e.music]);
@@ -148,13 +149,13 @@ test('sounds and score render cleanly', () => {
   for (const n of LOOP_NAMES) ok(renderLoop(n), n);
   for (const s in SONGS) for (let b = 0; b < 8; b++) for (const [st, i, , g] of scoreBar(s, b, 1)) assert.ok(st >= 0 && st < 16 && INST_NAMES.includes(i) && g > 0);
   assert.ok(scoreBar('battle', 1, 1).length > scoreBar('battle', 1, 0).length, 'heat adds layers');
-  for (const type of ['hit', 'ko', 'counter', 'evade', 'fire', 'beamFire', 'refuse', 'takeoff']) assert.ok(SOUND_NAMES.includes(cueFor({ type, a: 0, b: 1, v: 1, w: 0, mv: -1 }, 0, dbz)[0]));
+  for (const type of ['hit', 'ko', 'counter', 'evade', 'fire', 'beamFire', 'refuse', 'takeoff', 'grab', 'thud', 'lastStand']) assert.ok(SOUND_NAMES.includes(cueFor({ type, a: 0, b: 1, v: 1, w: 0, mv: -1 }, 0, dbz)[0]));
 });
 
 test('every example in the guide works', async () => {
   const guide = await readFile(new URL('../../games/freeflow/engine/GUIDE.md', import.meta.url), 'utf8');
   const blocks = [...guide.matchAll(/```json\n([\s\S]*?)```/g)].map(m => JSON.parse(m[1].startsWith('{') ? m[1] : `{${m[1]}}`));
-  assert.equal(blocks.length, 4);
+  assert.equal(blocks.length, 5);
   const c = compilePack(blocks.reduce((p, b) => mergePacks(p, { ...b, extends: undefined }), base));
   assert.ok(buildCharacter(kit.body, c.pack.looks.caller, 2).geo.pos.every(Number.isFinite));
   assert.ok(arenaData(c, 'isles').props.length > 1);
@@ -162,5 +163,9 @@ test('every example in the guide works', async () => {
   for (const n of ['mixup', 'skyUpper']) assert.ok(book.pick(n));
   const listed = guide.split('## Animation')[1].split('Add your own')[0];
   for (const [, n] of listed.matchAll(/`(\w+)`/g)) assert.ok(n === 'anim' || book.has(n), n);
+  const keyed = guide.split('### Built-in clips')[1].split('### Writing your own')[0];
+  for (const [, n] of keyed.matchAll(/`(\w+)~?`/g)) assert.ok(['anim', 'react', 'fall'].includes(n) || c.choreo.has(n), n);
+  for (const n of ['craneKick', 'craneShove']) assert.ok(c.choreo.has(n) && book.pick(n));
+  assert.ok(c.choreo.poses.crane && c.moveList.find(m => m.id === 'cometFlip').paired);
   assert.equal(autoplay(c, 'storm', { limit: 300 }).outcome, 1);
 });

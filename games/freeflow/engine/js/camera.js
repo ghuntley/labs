@@ -14,8 +14,19 @@ export class CameraRig {
     this.yaw = 0; this.pitch = -0.18; this.dist = FEEL.camDistM; this.focus = [0, 0, 0]; this.fov = FEEL.camFovDeg;
     this.manual = 0; this.trauma = 0; this.kick = 0; this.t = 0; this.snap = true; this.cine = null; this.cineW = 0; this.shot = null;
     this.pos = [0, 5, -10]; this.target = [0, 0, 0]; this.side = 1; this.roll = 0; this.fixed = null;
+    this.swingLeft = 0; this.swingCool = 0; this.pushK = 1; this.pushT = 0; this.pushAxis = null; this.locked = false; this.wasClose = 0; this.pushYaw = null; this.room = 1; this.nudge = 0; this.air = false;
   }
-  look(dx, dy) { if (!dx && !dy) return; this.yaw -= dx; this.pitch = clamp(this.pitch - dy, FEEL.camPitchMinDeg * D2R, FEEL.camPitchMaxDeg * D2R); this.manual = FEEL.camManualHoldSec; }
+  /** Turn the view by hand. A locked camera stays on its target. */
+  look(dx, dy) {
+    if ((!dx && !dy) || this.locked) return;
+    const lo = (this.air ? FEEL.camPitchMinDeg : FEEL.camLookGroundMinDeg) * D2R, hi = (this.air ? FEEL.camPitchMaxDeg : FEEL.camLookGroundMaxDeg) * D2R;
+    this.yaw = wrap(this.yaw - dx);
+    // Never snap back inside the limits; only refuse to go further out.
+    this.pitch = clamp(this.pitch - dy, Math.min(lo, this.pitch), Math.max(hi, this.pitch));
+    // The tremor of a hand on the mouse while clicking does not take over from the automatic camera.
+    this.nudge += Math.hypot(dx, dy);
+    if (this.nudge > FEEL.camLookTakeRad || this.manual > 0) { this.manual = FEEL.camManualHoldSec; this.swingLeft = 0; if (this.pushYaw !== null) this.pushYaw = this.yaw; }
+  }
   shake(a) { if (FEEL.on.shake) this.trauma = Math.min(1, this.trauma + a); }
   punch(a = 1) { if (FEEL.on.fovKick) this.kick = Math.max(this.kick, a); }
   /** Heading the stick is relative to. */
@@ -68,67 +79,141 @@ export class CameraRig {
     return this.clear(madd(from, d, k));
   }
 
+  /** A long leap or vault: swing part of the way round behind it. */
+  swing(dir, travel, kind = 'lunge') {
+    if (!FEEL.on.camSwing || this.manual > 0 || this.locked) return;
+    const h = Math.hypot(dir[0], dir[2]); if (h < 0.1) return;
+    const to = Math.atan2(dir[0], dir[2]), d = wrap(to - this.yaw);
+    let a;
+    if (kind === 'vault') {
+      // Orbit during the vault, turning so the arc is seen from the side.
+      const most = FEEL.camVaultSwingDeg * D2R, off = Math.abs(d), away = off > Math.PI / 2 ? off - Math.PI : off;
+      const gap = (Math.PI / 2 - Math.abs(away)) * (Math.sign(away) || this.side);
+      a = Math.abs(gap) > 0.3 ? -Math.sign(gap) * Math.min(most, Math.abs(gap)) : (Math.abs(d) < 0.2 ? this.side : Math.sign(d)) * most;
+    }
+    else {
+      if (travel < FEEL.camSwingMinM || this.swingCool > 0) return;
+      // Leaps across the frame turn the view; leaps straight at or away from it do not.
+      if (Math.abs(d) < 0.35) return;
+      const max = FEEL.camSwingMaxDeg * D2R;
+      a = clamp(d * FEEL.camSwingShare, -max, max) * smooth(FEEL.camSwingMinM, FEEL.camSwingMinM + 2, travel);
+    }
+    this.swingLeft = a; this.swingCool = FEEL.camSwingCoolSec; this.side = -this.side;
+  }
+  /** Turn to look across a line between two fighters. */
+  across(dir) {
+    if (!FEEL.on.camSwing || this.manual > 0 || this.locked || Math.hypot(dir[0], dir[2]) < 0.1) return;
+    const ay = Math.atan2(dir[0], dir[2]), a = wrap(ay + Math.PI / 2 - this.yaw), b = wrap(ay - Math.PI / 2 - this.yaw);
+    const d = Math.abs(a) < Math.abs(b) ? a : b;
+    if (Math.abs(d) > 0.5) { this.swingLeft = d * 0.8; this.swingCool = FEEL.camSwingCoolSec; }
+  }
+  /** Hold a closer, lower frame for a while. */
+  push(k, sec, axis) { if (!FEEL.on.camPush) return; this.pushK = k; this.pushT = sec; this.pushAxis = axis; this.pushYaw = null; }
+  /** Let go of a close frame early. */
+  unpush() { this.pushT = 0; }
+
   /**
-   * s: { me, f (fighter view), foes: [{pos,f}], lock: view|null, core, aspect }
+   * s: { me, f (fighter view), foes: [{pos,f}], lock: view|null, core, aspect, partner, beat }
    */
   update(dt, realDt, s) {
     this.t += realDt;
     const R = this.R, f = s.f, me = s.me;
-    this.manual -= realDt;
+    this.manual -= realDt; this.nudge *= 1 - damp(4, realDt); this.swingCool -= dt; this.pushT -= dt;
     const air = f.flying > 0, vel = [f.vx, f.vy, f.vz], sp = len(vel);
+    this.locked = !!s.lock; this.air = air;
 
     // ---- framing target
-    let focus = add(me, [0, FEEL.camHeightM * 0.5, 0]), want = air ? FEEL.camAirDistM : FEEL.camDistM;
-    let autoYaw = null, autoPitch = null, turn = FEEL.camTurnK;
+    let focus, want, autoYaw = null, autoPitch = null, turn = FEEL.camTurnK, close = 0;
     if (s.lock) {
+      focus = add(me, [0, 0.45, 0]); want = air ? FEEL.camDuelDistM + 1 : FEEL.camDuelDistM;
       const to = sub(s.lock, me), L = len(to), h = Math.hypot(to[0], to[2]);
       if (h > 0.8) autoYaw = Math.atan2(to[0], to[2]) + lerp(0.6, 0.15, smooth(3, 25, L)) * this.side;
       autoPitch = clamp(Math.atan2(to[1], Math.max(h, 6)) * 0.7 - 0.1, -0.8, 0.7);
       focus = madd(focus, to, Math.min(0.4, 6 / Math.max(L, 1)) * (1 - smooth(40, 80, L) * 0.7));
       want += clamp((L - 4) * 0.16, 0, FEEL.camMaxPullM);
       if (L < 3) turn *= 0.5;
+      this.swingLeft = 0;
     } else {
-      let c = [0, 0, 0], n = 0, spread = 0;
-      for (const o of s.foes) { const L = dist(o, me); if (L < 28) { c = add(c, o); n++; spread = Math.max(spread, L); } }
+      // Ignore the arc of leaps and vaults so the frame stays level.
+      const base = !air && s.floor !== undefined && (f.state === ST.lunge || f.state === ST.evade || f.pair > 0) ? [me[0], Math.min(me[1], s.floor) + (f.state === ST.evade ? Math.max(0, me[1] - s.floor) * 0.35 : 0), me[2]] : me;
+      focus = add(base, [0, air ? FEEL.camHeightM * 0.6 : FEEL.camHeightM, 0]); want = air ? FEEL.camAirDistM : FEEL.camDistM;
+      autoPitch = -(air ? FEEL.camAirPitchDeg : FEEL.camPitchDeg) * D2R; turn = 2;
+      let c = [0, 0, 0], n = 0;
+      for (const o of s.foes) { const L = dist(o, me); if (L < 14) { c = add(c, o); n++; } }
       if (n) {
         c = scale(c, 1 / n); const to = sub(c, me);
-        const tl = len(to); focus = madd(focus, to, Math.min(FEEL.camFrameWeight, 2.5 / Math.max(tl, 0.1)));
-        want += clamp(spread * 0.04 + n * 0.1, 0, 1.2);
-        if (len(to) > 6 && sp < 30) { autoYaw = Math.atan2(to[0], to[2]); turn = 0.8; }
-        if (air) autoPitch = clamp(Math.atan2(to[1], 12) - 0.2, -0.6, 0.4);
+        const tl = Math.hypot(to[0], to[2]); focus = madd(focus, [to[0], 0, to[2]], Math.min(FEEL.camFrameWeight, 1 / Math.max(tl, 0.1)));
+        want += Math.min(FEEL.camCrowdMaxM, n * FEEL.camCrowdPullM);
+        if (tl > 5 && f.state === ST.free && f.combo === 0) { autoYaw = Math.atan2(to[0], to[2]); turn = 1.2; }
+        if (this.snap && tl > 1) autoYaw = Math.atan2(to[0], to[2]);
+        if (air) autoPitch = clamp(Math.atan2(to[1], 12) - FEEL.camAirPitchDeg * D2R, -0.6, 0.3);
       } else if (s.foes.length) {
         let best = s.foes[0]; for (const o of s.foes) if (dist(o, me) < dist(best, me)) best = o;
         const to = sub(best, me); autoYaw = Math.atan2(to[0], to[2]); turn = 1.2;
         if (air) autoPitch = clamp(Math.atan2(to[1], Math.hypot(to[0], to[2])) * 0.6 - 0.15, -0.7, 0.6);
       }
-      if (!air) autoPitch = -0.16;
+      // Push in on takedowns and beatdowns, turning to see both bodies side on.
+      let k = this.pushT > 0 ? this.pushK : 1;
+      if (FEEL.on.camPush && s.beat) k = Math.min(k, FEEL.camPushBeatdown);
+      if (k < 1) {
+        close = 1; want *= k;
+        const to = s.partner ? sub(s.partner, base) : [0, 0, 0], tl = Math.hypot(to[0], to[2]);
+        // Make room overhead when a body is lifted.
+        const lift = air ? 0 : clamp(Math.max(to[1], me[1] - base[1]), 0, 1.6);
+        want += lift * 0.7;
+        focus = add(madd(base, [to[0], 0, to[2]], Math.min(0.5, 0.8 / Math.max(tl, 0.1))), [0, 0.25 + lift * 0.4, 0]);
+        autoPitch = -(air ? 6 : FEEL.camPushPitchDeg) * D2R; turn = FEEL.camPushTurnK;
+        // Choose the angle once, so a thrown body does not drag the view round.
+        const ax = this.pushAxis && Math.hypot(this.pushAxis[0], this.pushAxis[2]) > 0.2 ? this.pushAxis : tl > 0.3 ? to : null;
+        if (this.pushYaw === null && ax && Math.hypot(ax[0], ax[2]) > 0.2) {
+          const ay = Math.atan2(ax[0], ax[2]), off = FEEL.camPushSideDeg * D2R;
+          const opts = [ay + off, ay - off, ay + Math.PI - off, ay + Math.PI + off];
+          this.pushYaw = opts.reduce((b, o) => (Math.abs(wrap(o - this.yaw)) < Math.abs(wrap(b - this.yaw)) ? o : b));
+        }
+        if (this.pushYaw !== null) autoYaw = this.pushYaw;
+        this.swingLeft = 0;
+      } else this.pushYaw = null;
     }
     if (sp > 25 && f.state === ST.free && Math.hypot(f.vx, f.vz) > 5) {
       const vy = Math.atan2(f.vx, f.vz);
       if (Math.abs(wrap(vy - this.yaw)) < 1.6 || !s.lock) { autoYaw = s.lock && autoYaw !== null ? autoYaw : vy; turn = Math.max(turn, 2.5); }
       if (air && !s.lock) autoPitch = clamp(Math.asin(clamp(f.vy / sp, -1, 1)) * 0.7 - 0.1, -1, 1);
     }
-    if (this.snap) { if (autoYaw !== null) this.yaw = autoYaw; else this.yaw = f.yaw; this.pitch = autoPitch ?? -0.18; }
+    if (this.snap) { if (autoYaw !== null) this.yaw = autoYaw; else this.yaw = f.yaw; this.pitch = autoPitch ?? -0.18; this.swingLeft = 0; }
     else if (this.manual <= 0) {
-      if (autoYaw !== null) this.yaw = wrap(this.yaw + wrap(autoYaw - this.yaw) * damp(turn, dt));
-      if (autoPitch !== null) this.pitch += (autoPitch - this.pitch) * damp(turn * 0.7, dt);
-    }
+      if (Math.abs(this.swingLeft) > 1e-3) { const a = this.swingLeft * damp(FEEL.camSwingK, dt); this.yaw = wrap(this.yaw + a); this.swingLeft -= a; }
+      else if (autoYaw !== null) this.yaw = wrap(this.yaw + wrap(autoYaw - this.yaw) * damp(turn, dt));
+      if (autoPitch !== null) this.pitch += (autoPitch - this.pitch) * damp(s.lock ? turn * 0.7 : turn, dt);
+    } else this.swingLeft = 0;
     if (f.state === ST.free) focus = madd(focus, vel, Math.min(0.08, FEEL.camLookaheadM * 2 / Math.max(sp, 1)));
     const portrait = s.aspect < 1 ? 1 + (1 - s.aspect) * 0.9 : 1;
     want = (want + (f.state === ST.free ? smooth(20, 80, sp) * 2 : 0)) * portrait;
     if (this.snap || dist(focus, this.focus) > 60) { this.focus = focus; this.dist = want; }
-    else {
+    else if (s.lock) {
       // follow faster at speed so the hero never leaves the frame
-      this.focus = mix3(this.focus, focus, damp(FEEL.camFollowK + sp * 0.5, dt));
+      this.focus = mix3(this.focus, focus, damp(18 + sp * 0.5, dt));
       const lag = sub(this.focus, focus), ll = len(lag); if (ll > 1.5) this.focus = madd(focus, lag, 1.5 / ll);
       this.dist += (want - this.dist) * damp(FEEL.camZoomK, dt);
+    } else {
+      // Hold still through close exchanges and catch up on long leaps.
+      const to = sub(focus, this.focus), L = len(to);
+      const k = FEEL.camFollowK * (close ? 1.2 : lerp(0.35, 1.6, smooth(0, FEEL.camDeadM * 3, L))) + (f.state === ST.free ? sp * 0.5 : 0);
+      this.focus = madd(this.focus, to, damp(k, dt));
+      const lag = sub(this.focus, focus), ll = len(lag), most = FEEL.camMaxLagM * (this.wasClose > 0 || close ? 1.8 : 1);
+      if (ll > most) this.focus = madd(focus, lag, most / ll);
+      this.dist += (want - this.dist) * damp(close || this.wasClose > 0 ? FEEL.camPushK : FEEL.camZoomK, dt);
     }
+    this.wasClose = close ? 0.8 : Math.max(0, (this.wasClose ?? 0) - dt);
     const fw = dirOf(this.yaw, this.pitch), rt = this.right;
     const sh = s.lock ? FEEL.camDuelSideM * 0.5 * this.side : FEEL.camShoulderM;
     let tgt = madd(this.focus, rt, sh * 0.5);
-    let pos = add(madd(madd(this.focus, fw, -this.dist), rt, sh), [0, FEEL.camHeightM * 0.6, 0]);
+    let pos = add(madd(madd(this.focus, fw, -this.dist), rt, sh), [0, s.lock ? 0.54 : 0, 0]);
     const eye = add(me, [0, 0.5, 0]), full = dist(eye, pos);
-    pos = this.collide(eye, pos, s.core);
+    const free = pos; pos = this.collide(eye, pos, s.core);
+    // Pull in at once when blocked, ease back out when clear.
+    const room = clamp(dist(eye, pos) / Math.max(full, 0.01), 0, 1);
+    this.room = this.snap || room < this.room ? room : this.room + (room - this.room) * damp(5, realDt);
+    if (this.room < room - 0.005) pos = this.clear(mix3(eye, free, this.room));
     // Squeezed against rock: drift round to the open side.
     if (this.manual <= 0 && dist(eye, pos) < full * 0.6) {
       if ((this.probe = (this.probe ?? 0) - realDt) <= 0) {
@@ -138,7 +223,7 @@ export class CameraRig {
       }
       if (this.dodge && !s.lock) this.yaw = wrap(this.yaw + this.dodge * 2.2 * dt);
     }
-    let fov = FEEL.camFovDeg + FEEL.camFovBoostDeg * smooth(25, 80, sp) * (FEEL.on.fovKick ? 1 : 0.3);
+    let fov = (s.lock ? 55 : FEEL.camFovDeg) + FEEL.camFovBoostDeg * smooth(25, 80, sp) * (FEEL.on.fovKick ? 1 : 0.3);
     this.fov = this.snap ? fov : this.fov + (fov - this.fov) * damp(FEEL.camFovK, dt);
     fov = this.fov;
 
@@ -147,7 +232,7 @@ export class CameraRig {
     if (this.fixed) c = this.fixed(this.t);
     else if (this.shot) {
       const sh = this.shot; sh.t += dt;
-      if (sh.t > sh.dur) this.shot = null;
+      if (sh.t > sh.dur) { this.shot = null; if (sh.cutOut) this.cineW = 0; }
       else {
         c = sh.fn(sh.t, sh);
         if (!c.raw && dist(c.pos, c.target) < 30) {
@@ -163,7 +248,7 @@ export class CameraRig {
         }
       }
     }
-    if (c) { c = { ...c, pos: c.raw ? c.pos : this.lift(c.target, this.clear(c.pos)) }; this.cine = c; }
+    if (c) { c = { ...c, pos: c.raw ? c.pos : c.low ? this.clear(c.pos, 0.25) : this.lift(c.target, this.clear(c.pos)) }; this.cine = c; }
     const goal = c ? 1 : 0;
     this.cineW = this.fixed || (this.snap && c) ? 1 : this.cineW + (goal - this.cineW) * damp(c ? (this.shot?.k ?? FEEL.cineBlendK) : FEEL.cineBlendK * 0.7, realDt);
     if (!c && this.cineW < 0.01) { this.cineW = 0; this.cine = null; }
@@ -201,6 +286,30 @@ export const SHOTS = {
   pair(a, b, o = {}) { const side = o.side ?? 1; return t => { const A = a(), B = b(), m = mix3(A, B, o.bias ?? 0.5), d = sub(B, A), L = Math.max(len(d), 2), s = scale(sideOf(d), side);
     const r = Math.max(o.min ?? 4.5, L * (o.k ?? 1.0) + 3); return { pos: add(madd(madd(m, s, r), flat(d), (o.along ?? -0.2) * r + t * (o.drift ?? 0.3)), [0, (o.up ?? 0.1) * r, 0]), target: m, fov: o.fov ?? 50, roll: o.roll }; }; },
   orbit(a, o = {}) { let a0 = o.a0; return t => { const A = a(); a0 ??= o.yaw?.() ?? 0; const r = lerp(o.r ?? 4, o.r1 ?? o.r ?? 4, smooth(0, o.dur ?? 2, t)); return { pos: orbit(A, a0 + t * (o.speed ?? FEEL.cineOrbitRadPerSec), r, o.h ?? 0.2), target: add(A, [0, o.look ?? 0.3, 0]), fov: o.fov ?? 45, roll: o.roll }; }; },
+  /** The last blow: low, close and tilted, circling the pair. */
+  final(a, b, o = {}) {
+    let a0 = null, m = null, last = 0, r = 0, landed = 0, tilt = 1;
+    const side = o.side ?? 1, sc = o.scale ?? 1, roll = (o.roll ?? FEEL.finalRollDeg) * D2R;
+    return t => {
+      const A = a(), B = b(), d = sub(B, A), L = Math.hypot(d[0], d[2]), dt = Math.max(0, t - last);
+      // Look across the line of the blow and drift round toward the hero's front.
+      if (a0 === null) {
+        a0 = Math.atan2(d[0], d[2]) + side * 1.75;
+        // Tilt the horizon so a hero leaping down from above stays inside the frame.
+        const right = cross([-Math.sin(a0), 0, -Math.cos(a0)], UP), onRight = d[0] * right[0] + d[2] * right[2] < 0;
+        tilt = Math.abs(d[1]) > 0.2 ? ((d[1] < 0) === onRight ? -1 : 1) : side;
+      }
+      // Frame the pair evenly on the way in, then stay with the hero as the victim is thrown clear.
+      if (o.landed ? o.landed() : L < 1.2) landed = Math.min(1, landed + dt * 8);
+      const goal = mix3(A, B, lerp(0.45, Math.min(0.45, 1.0 / Math.max(L, 0.5)), landed));
+      goal[1] = lerp((A[1] + B[1]) / 2, Math.min(A[1], B[1]) + Math.abs(A[1] - B[1]) * 0.5, landed) + 0.1;
+      m = m ? mix3(m, goal, damp(lerp(30, 14, landed), dt)) : goal; last = t;
+      const fit = lerp(Math.max(L * 0.75, Math.abs(d[1]) * 1.1) + 1.3 * sc, FEEL.finalDistM * sc + clamp(L - 1, 0, 3) * 0.15, landed);
+      const want = Math.max(FEEL.finalDistM * sc, fit) * (1 + t * 0.1);
+      r = r ? r + (want - r) * damp(16, dt) : want;
+      return { pos: orbit(m, a0 - t * FEEL.finalOrbitRadPerSec * side, r, FEEL.finalHeightM), target: m, subject: m, fov: FEEL.finalFovDeg, roll: Math.tan(roll) * tilt, low: true };
+    };
+  },
   /** Over a's shoulder toward b. */
   over(a, b, o = {}) { return t => { const A = a(), B = b(), d = norm(sub(B, A)), s = scale(sideOf(d), o.side ?? 1); const back = (o.back ?? 3.5) + t * (o.push ?? 0);
     return { pos: add(madd(madd(A, d, -back), s, o.off ?? 1.3), [0, o.up ?? 0.6, 0]), subject: A, target: mix3(A, B, o.bias ?? 0.6), fov: o.fov ?? 55, roll: o.roll }; }; },

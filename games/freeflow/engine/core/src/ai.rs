@@ -49,6 +49,7 @@ impl World {
         }
         let o = self.f[t];
         let to = o.p - f.p; let dist = to.len();
+        if f.ctrl == ctrl::CROWD && r.ring_max > 0.0 && d.boss < 2.0 { self.crowd(i, t, dt); return; }
 
         // Time spent inside the target's view.
         let cam = v3(o.inp.cx, o.inp.cy, o.inp.cz);
@@ -141,6 +142,197 @@ impl World {
         self.windup(i, mvid, t, if f.retaliate { 0.9 } else { 1.0 });
     }
 
+    /// A member of the crowd: holds a place in a loose ring around the hero,
+    /// shuffles only when pushed out of it, and attacks when the director allows.
+    fn crowd(&mut self, i: usize, t: usize, dt: f32) {
+        let f = self.f[i]; let o = self.f[t];
+        let d = self.def(i); let r = self.rules; let sg = self.stage();
+        let sflags = sg.flags as u32;
+        let to = o.p - f.p; let dist = to.len();
+        let cam = v3(o.inp.cx, 0.0, o.inp.cz);
+        let visible = cam.len2() < 0.1 || cam.norm().dot(-to.flat().norm()) > 0.2;
+        self.f[i].seen = if visible { f.seen + dt } else { 0.0 };
+
+        // Held in place by an incoming blow or a vault overhead.
+        if self.claimed(i) || f.duck > 0.0 { self.locomote(i, ZERO, d.speed, dt); return; }
+        self.f[i].claim = NONE;
+
+        let can_fly = d.can_fly > 0.0;
+        let target_alt = self.altitude(t);
+        // Follow a hero who has really taken off; a hop is not enough.
+        let hero_up = o.flying && !o.lifted && if f.flying { target_alt > 0.8 || o.v.y > 1.0 } else { target_alt > 2.5 };
+        let mut want_air = can_fly && hero_up;
+        if can_fly && sflags & sflag::AIRBORNE != 0 { want_air = true; }
+        if sflags & sflag::GROUNDED != 0 && target_alt < 6.0 { want_air = false; }
+        // A hero knocked briefly off the floor does not lift the whole crowd.
+        if want_air && !f.flying && !o.flying && sflags & sflag::AIRBORNE == 0 { want_air = false; }
+
+        let role = d.role as u8;
+        let scale = if want_air { r.reach_air_mult.max(1.0) * 0.75 } else { 1.0 };
+        let (mut lo, mut hi) = (r.ring_min * scale, r.ring_max * scale);
+        if d.prefer_range > 0.0 { lo = d.prefer_range * 0.8; hi = d.prefer_range * 1.2; }
+        else if role == role::BLASTER { lo = hi; hi *= 1.5; }
+        // Give a takedown or a beatdown room.
+        let show = (o.paired == 1 && o.state == st::FINISHER) || o.beat > 0;
+        if show { lo = lo.max(r.ring_min * scale + 0.8); hi = hi.max(lo + 1.5); }
+        // Bigger crowds stand deeper.
+        let mates = self.f.iter().filter(|x| x.alive() && x.ctrl == ctrl::CROWD && x.target == t).count() as f32;
+        hi += (mates - 6.0).max(0.0) * 0.12;
+        let home = lerp(lo, hi, f.ring);
+
+        let off = (-to).flat(); let hd = off.len();
+        let out = off.norm_or(from_yaw(f.orbit));
+        let g = self.terrain.ground(f.p.x, f.p.z) + d.height * 0.5;
+        let mut want_y = g;
+        if want_air {
+            want_y = o.p.y + f.alt * r.crowd_air_spread + d.prefer_alt * 0.5;
+            if sflags & sflag::AIRBORNE != 0 { want_y = want_y.max(g + 18.0); }
+            want_y = want_y.max(g + r.hover_min);
+        }
+        if want_air && !f.flying { self.f[i].flying = true; self.f[i].grounded = false; self.f[i].v.y = r.takeoff_speed * 0.6; self.f[i].stepping = false; }
+
+        // Neighbours standing too close make one of them move.
+        let mut squeezed = false;
+        for j in 0..MAX_FIGHTERS {
+            if j == i || !self.f[j].alive() || self.f[j].team != f.team || matches!(self.f[j].state, st::DOWN | st::LAUNCH) { continue; }
+            let sep = (f.p - self.f[j].p).flat(); let l = sep.len();
+            let room = r.ring_spacing * scale + (self.radius(i) + self.radius(j) - 0.8).max(0.0);
+            if l < room && (f.p.y - self.f[j].p.y).abs() < 2.5 {
+                if l < room * 0.7 && (i > j || self.f[j].state != st::FREE) { squeezed = true; }
+            }
+        }
+
+        self.f[i].shuffle_t -= dt;
+        let outside = hd < lo - if show { 0.2 } else { r.ring_slack } || hd > hi + r.ring_slack;
+        // Keep the wedge between the hero and the camera mostly clear.
+        let camf = cam.flat().norm();
+        let seen_by = o.ctrl == ctrl::PLAYER && cam.len2() > 0.1 && !want_air;
+        let back = yaw_of(-camf);
+        let wedge = if show { 0.9 } else { 0.5 };
+        let blocking = seen_by && hd < 7.0 && wrap(yaw_of(out) - back).abs() < wedge * 0.8 && f.t > 0.8;
+        let busy = matches!(o.state, st::LUNGE) && o.travel > 1.5;
+        let stale = f.stepping && {
+            let l = (f.spot - o.p).flat().len();
+            l > hi + r.ring_slack * 2.0 || l < lo - if show { 0.2 } else { r.ring_slack }
+        };
+        let idle_shift = !f.stepping && self.f[i].shuffle_t <= 0.0 && r.shuffle_every > 0.0;
+        if stale || (!f.stepping && ((outside && !(busy && hd < hi * 1.8)) || (squeezed && f.t > 0.4) || idle_shift || blocking)) {
+            let mut ang = yaw_of(out);
+            if idle_shift { ang += f.orbit_dir * r.ring_spin; if self.rng.chance(0.3) { self.f[i].orbit_dir = -f.orbit_dir; } }
+            let rad = if outside || idle_shift || stale { home } else { clamp(hd, lo, hi) };
+            let spot = self.ring_spot(i, t, ang, rad, hi, if seen_by { Some((back, wedge)) } else { None });
+            self.f[i].spot = spot; self.f[i].stepping = true;
+            self.f[i].shuffle_t = r.shuffle_every * self.rng.range(0.6, 1.6);
+        }
+        let mut goal = if self.f[i].stepping { self.f[i].spot } else { f.p };
+        goal.y = if want_air { want_y } else { self.terrain.ground(goal.x, goal.z) + d.height * 0.5 };
+        self.f[i].goal = goal;
+        let mut mv = goal - f.p;
+        let flat_far = mv.flat().len();
+        if self.f[i].stepping && flat_far < 0.25 { self.f[i].stepping = false; mv.x = 0.0; mv.z = 0.0; }
+        if !want_air && f.flying { mv.y = (g - f.p.y).min(-1.0) - 4.0; }
+        if !self.f[i].flying { mv.y = 0.0; }
+        else if (mv.y).abs() < 0.4 && want_air { mv.y = 0.0; }
+        let far = mv.len();
+        let base = if self.f[i].flying { d.fly_speed } else { d.speed } * self.speed_mult(i);
+        let sp = if far > 30.0 { base * r.boost_mult.max(1.0) * 1.2 }
+            else if far > 5.0 { base * if mates <= 3.0 { 1.6 } else { 1.25 } }
+            else if self.f[i].flying && !want_air { base }
+            else if far > 2.2 { base * 0.8 }
+            else if hd > hi + r.ring_slack { (base * 0.55).max(r.shuffle_speed) }
+            else { (r.shuffle_speed * if self.f[i].flying { 2.0 } else { 1.0 }).min(base) };
+        self.f[i].boost += ((if far > 30.0 { 1.0 } else { 0.0 }) - f.boost) * damp(4.0, dt);
+        self.locomote(i, mv.norm() * clamp(far / 0.6, 0.0, 1.0), sp, dt);
+        self.face(i, o.p, 6.0, dt);
+
+        if dist > 140.0 && can_fly && f.t > 1.0 {
+            let from = f.p; self.f[i].p = o.p + (from - o.p).norm() * 40.0; self.confine(i);
+            let np = self.f[i].p; self.emit(ev::VANISH, i, t, from, np - from, 0.0, 0.0, NONE);
+            return;
+        }
+
+        // ---- attacking
+        if f.ai_cd > 0.0 || self.dir.intro > 0.0 || self.clash.on { return; }
+        if matches!(o.state, st::HELD | st::TRANSFORM | st::FINISHER | st::SPAWN | st::DOWN | st::DEAD) || o.paired == 1 { return; }
+        if self.f[t].gap_t > 0.0 || self.dir.gap > 0.0 { return; }
+        if self.f[i].seen < r.offscreen_delay && f.ai_cd > -1.5 { return; }
+        let engage = r.engage_range * scale;
+        let mvid = self.choose(i, t, dist);
+        if mvid == NONE { self.f[i].ai_cd = 0.3; return; }
+        let m = self.moves[mvid];
+        let melee = kind_of(&m) == kind::MELEE && !has_flag(&m, flag::VANISH);
+        if melee && engage > 0.0 && dist > engage.max(if d.prefer_range > 0.0 { 0.0 } else { hi + 1.0 }) { return; }
+        let tk = if ranged(&m) { 2 } else { 1 };
+        if !has_flag(&m, flag::NO_TOKEN) {
+            let mut cap = if tk == 1 { if sg.tokens > 0.0 { sg.tokens } else { r.melee_tokens } } else { r.ranged_tokens };
+            if o.hp < o.max_hp * 0.3 { cap = (cap - r.low_hp_relief).max(1.0); }
+            if self.tokens_on(t, tk) >= cap { return; }
+            // Spread the choice over the ring instead of always the lowest index.
+            if self.rng.chance(0.8) && f.ai_cd > -3.0 { return; }
+            self.f[i].token = tk;
+            let mut gap = (r.attack_gap + self.rng.range(0.0, r.attack_gap_var)) / self.aggression(i);
+            if o.combo == 0 && r.idle_pressure > 0.0 { gap *= r.idle_pressure; }
+            self.f[t].gap_t = gap;
+            // Now and then a second attacker comes from the other side.
+            if melee && !has_flag(&m, flag::UNBLOCKABLE) && self.tokens_on(t, 1) < cap && self.rng.chance(r.pair_chance) {
+                let mut best = NONE; let mut bs = 0.3;
+                for j in 0..MAX_FIGHTERS {
+                    let x = self.f[j];
+                    if j == i || !x.alive() || x.ctrl != ctrl::CROWD || x.state != st::FREE || x.target != t || x.flying != self.f[i].flying || self.claimed(j) || self.def(j).boss > 0.0 { continue; }
+                    let dj = x.p - o.p; if dj.len() > engage.max(hi + 1.0) { continue; }
+                    let s = -dj.flat().norm().dot(out);
+                    if s > bs { bs = s; best = j; }
+                }
+                if best != NONE {
+                    let dj = self.f[best].p.dist(o.p);
+                    let m2 = self.choose(best, t, dj);
+                    if m2 != NONE && kind_of(&self.moves[m2]) == kind::MELEE && !has_flag(&self.moves[m2], flag::UNBLOCKABLE) && !has_flag(&self.moves[m2], flag::VANISH) {
+                        self.f[best].token = 1; self.f[best].ai_chain = 0;
+                        self.windup(i, mvid, t, 1.15);
+                        self.windup(best, m2, t, 1.0);
+                        let dur = self.f[i].dur; self.f[best].dur = dur; self.f[best].tele = self.f[i].tele;
+                        self.f[i].ai_chain = 0;
+                        return;
+                    }
+                }
+            }
+        }
+        self.f[i].ai_chain = 0;
+        self.windup(i, mvid, t, 1.0);
+    }
+
+    /// The nearest free place on the ring around `t`, so the crowd spreads
+    /// out instead of bunching on one side.
+    fn ring_spot(&self, i: usize, t: usize, ang: f32, rad: f32, hi: f32, wedge: Option<(f32, f32)>) -> V3 {
+        let o = self.f[t].p; let team = self.f[i].team;
+        let mut taken = [(0.0f32, 0.0f32); MAX_FIGHTERS]; let mut n = 0;
+        for j in 0..MAX_FIGHTERS {
+            let x = &self.f[j];
+            if j == i || !x.alive() || x.team != team || matches!(x.state, st::DOWN | st::LAUNCH | st::GETUP | st::VICTIM) { continue; }
+            let at = (if x.stepping { x.spot } else if x.state == st::SPAWN { x.goal } else { x.p }) - o;
+            let l = at.flat().len();
+            if l > hi * 1.8 { continue; }
+            taken[n] = (yaw_of(at), l); n += 1;
+        }
+        let open = core::f32::consts::TAU - wedge.map_or(0.0, |w| w.1 * 2.0);
+        let share = (open / (n as f32 + 1.0).max(4.0)).min(1.2) * 0.85;
+        let mut best = ang; let mut bs = f32::MAX;
+        for k in 0..17 {
+            let step = ((k + 1) / 2) as f32 * 0.16 * if (k % 2 == 0) == (i % 2 == 0) { 1.0 } else { -1.0 };
+            let a = ang + step;
+            let mut s = step.abs() * 0.6;
+            if let Some((back, w)) = wedge { let side = wrap(a - back).abs(); if side < w { s += 3.0 + (w - side) * 4.0; } }
+            for &(b, l) in &taken[..n] {
+                let da = wrap(a - b).abs();
+                // Someone standing well behind or in front crowds less.
+                let depth = 1.0 - clamp(((l - rad).abs() - 1.2) / 2.0, 0.0, 0.6);
+                if da < share { s += (share - da) / share * 2.5 * depth; }
+            }
+            if s < bs { bs = s; best = a; }
+        }
+        o + from_yaw(best) * rad
+    }
+
     /// Slip out of a long string and answer at once.
     pub fn break_out(&mut self, t: usize, a: usize) {
         self.release_token(t); self.end_beam(t);
@@ -193,7 +385,7 @@ impl World {
         if r.generous_counter > 0.0 { dur *= 1.35; }
         let unblock = has_flag(&m, flag::UNBLOCKABLE) || matches!(kind_of(&m), kind::BEAM | kind::BURST | kind::HEX | kind::RAIN);
         let f = &mut self.f[i];
-        f.enter(st::WINDUP, dur.max(0.2)); f.attack_id += 1; f.mv = mv; f.anim = m.anim; f.target = t; f.countered = false; f.guard_t = 0.0;
+        f.enter(st::WINDUP, dur.max(0.2)); f.attack_id += 1; f.act = f.act.wrapping_add(1); f.lead = dur; f.travel = 0.0; f.turn = 0.0; f.mv = mv; f.anim = m.anim; f.target = t; f.countered = false; f.guard_t = 0.0;
         f.tele_kind = if unblock { 2 } else if ranged(&m) { 3 } else { 1 };
         f.tele = dur + m.startup; f.v = f.v * 0.2;
         let (p, tk, tele) = (f.p, f.tele_kind, f.tele);
@@ -231,6 +423,7 @@ impl World {
     pub fn ai_defends(&mut self, t: usize, a: usize, m: &Move) -> bool {
         let o = self.f[t]; let d = self.def(t);
         if o.state != st::FREE && o.state != st::CHARGE { return false; }
+        if has_flag(m, flag::DAZE) { return false; }
         if d.guard_chance + d.evade_chance + d.counter_chance + d.vanish_chance <= 0.0 { return false; }
         let ag = clamp(self.aggression(t), 0.5, 1.6);
         // Repeated pressure on the same foe invites an answer.
@@ -301,7 +494,7 @@ impl World {
                 if threat != NONE {
                     let o = self.f[threat];
                     let key = (o.uid << 16) ^ (o.attack_id & 0xffff) ^ 0x8000_0000;
-                    if react != key && o.tele < 0.32 {
+                    if react != key && o.tele < 0.36 && !(f.paired == 1 && f.phase == 1) {
                         if o.state == st::WINDUP || o.state == st::LUNGE || o.state == st::RUSH || o.state == st::STRIKE {
                             self.f[i].auto_key = key;
                             if self.rng.chance(skill) {
@@ -322,14 +515,42 @@ impl World {
                     if !f.flying && d.can_fly > 0.0 && to.y > 3.0 { mv.y = 1.0; }
                 }
                 if f.ki_down || (f.charge > 0.0 && f.state == st::BEAM_CHARGE) { if f.ki_hold < r.beam_hold + 0.05 && f.state != st::BEAM_CHARGE { held |= btn::KI; } }
-                if self.f[i].ai_t <= 0.0 && press == 0 {
-                    self.f[i].ai_t = self.rng.range(0.18, 0.34) * (1.6 - skill * 0.7);
+                let brawl = self.brawler(t) && r.flow_heavy > 0.0;
+                let ready = match f.state { st::FREE => true, st::STRIKE => f.phase >= 1 && f.t >= self.chain_at(i) - 0.06, st::LUNGE => false, st::EVADE => f.t > f.dur * 0.8, _ => true };
+                if brawl && dist <= reach * 0.9 { mv = ZERO; }
+                if brawl && dist > reach * 0.9 && dist < r.chase_range * 0.9 && !self.f[t].tossing { mv = ZERO; }
+                if brawl && f.beat > 0 && self.can_beat(i, f.beat_on) {
+                    if press == 0 && ready && f.queued == 0 { press |= btn::STRIKE; mv = ZERO; self.f[i].ai_t = 0.1; }
+                } else if self.f[i].ai_t <= 0.0 && press == 0 && (!brawl || (ready && f.queued == 0)) {
+                    self.f[i].ai_t = if brawl { self.rng.range(0.1, 0.3) + (1.0 - skill) * 0.8 } else { self.rng.range(0.18, 0.34) * (1.6 - skill * 0.7) };
                     let beam = self.pick(i, slot::BEAM, 0);
                     let od = self.def(t);
                     if self.can_transform(i) && f.state == st::FREE { held |= btn::CHARGE; }
-                    else if self.finisher_ready(i) && dist < 40.0 && self.rng.chance(0.5) { press |= btn::SPECIAL; }
+                    else if self.finisher_ready(i) && dist < (if brawl { reach } else { 40.0 }) && self.rng.chance(if brawl { 0.25 } else { 0.5 }) { press |= btn::SPECIAL; }
                     else if beam != NONE && f.ki >= self.moves[beam].cost + 10.0 && dist > 14.0 && dist < 90.0 && self.rng.chance(0.12) { press |= btn::KI; held |= btn::KI; }
-                    else if od.armor > 0.0 && self.f[t].poise > 0.0 && self.has(i, slot::SMASH) && dist < reach { press |= btn::HEAVY; mv = dn; }
+                    else if od.armor > 0.0 && self.f[t].poise > 0.0 && (self.has(i, slot::SMASH) || self.has(i, slot::STUN)) && dist < reach { press |= btn::HEAVY; mv = dn; }
+                    else if brawl {
+                        // Work across the crowd, favouring a change of direction.
+                        let mut pick = NONE; let mut bs = f32::MAX;
+                        let lim = if dist < reach { reach } else { r.chase_range * 0.9 };
+                        for j in 0..MAX_FIGHTERS {
+                            if !self.targetable(i, j) { continue; }
+                            let dj = self.f[j].p - f.p; let l = dj.len(); if l > lim { continue; }
+                            let mut s = l * 0.25 + self.rng.f() * 2.0 + dj.flat().norm().dot(f.fwd()) * 0.8;
+                            if matches!(self.f[j].state, st::DOWN | st::GETUP) { s += 5.0; }
+                            if self.f[j].state == st::LAUNCH { s += 8.0; }
+                            if j == f.last_target { s += 2.0; }
+                            if self.f[j].dazed { s -= 5.0; }
+                            if s < bs { bs = s; pick = j; }
+                        }
+                        if pick != NONE && !(self.f[pick].tossing) {
+                            mv = (self.f[pick].p - f.p).norm_or(dn);
+                            let roll = self.rng.f();
+                            if self.has(i, slot::STUN) && f.combo >= 4 && roll < 0.07 && !self.f[pick].dazed { press |= btn::HEAVY; }
+                            else if roll > 0.95 && self.f[pick].p.dist(f.p) < r.vault_range && f.state == st::FREE { press |= btn::EVADE; self.f[i].auto_key = 1; }
+                            else { press |= btn::STRIKE; }
+                        } else if pick == NONE && f.ki > 30.0 && self.rng.chance(0.2) && dist < 80.0 && dist > 20.0 { press |= btn::KI; }
+                    }
                     else if dist < reach * 1.1 || (inp.aim >= 0.0 && dist < 120.0) {
                         // Wander between targets like a player working a crowd.
                         let mut pick = t;
@@ -344,7 +565,10 @@ impl World {
                 else if f.state == st::FREE && f.ki < 12.0 && dist > 30.0 && sk != stage::PURSUIT { held |= btn::CHARGE; mv = ZERO; }
                 if held & btn::CHARGE != 0 { mv = ZERO; held &= !btn::BOOST; }
             }
-            if press & btn::EVADE != 0 { mv = dn.cross(UP).norm_or(v3(1.0, 0.0, 0.0)); }
+            if press & btn::EVADE != 0 {
+                if self.f[i].auto_key == 1 { self.f[i].auto_key = 0; }
+                else { mv = dn.cross(UP).norm_or(v3(1.0, 0.0, 0.0)); }
+            }
             if !f.flying && !(d.can_fly > 0.0 && mv.y > 0.3 && to.y > 3.0) { mv.y = 0.0; }
             inp.mx = mv.x; inp.my = mv.y; inp.mz = mv.z;
         }

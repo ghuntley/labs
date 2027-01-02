@@ -55,9 +55,10 @@ impl World {
         let center = if self.valid(h) { self.f[h].p } else { ZERO };
         let mut p;
         if sp.spread < 0.0 || (sp.x == 0.0 && sp.z == 0.0 && sp.spread > 0.0) {
-            // Around the hero.
-            let a = self.rng.range(0.0, 6.283); let rr = sp.spread.abs() * self.rng.range(0.7, 1.1);
-            p = center + from_yaw(a) * rr; p.y = if sp.y > 0.0 { center.y.max(self.terrain.ground(p.x, p.z)) + sp.y * self.rng.range(0.5, 1.2) } else { center.y + if self.valid(h) && self.f[h].flying { self.rng.range(-4.0, 6.0) } else { 0.0 } };
+            // Spread arrivals evenly around the hero.
+            let a = self.uid as f32 * 2.4 + self.rng.range(-0.3, 0.3);
+            let rr = sp.spread.abs() * self.rng.range(0.8, 1.1);
+            p = center + from_yaw(a) * rr; p.y = if sp.y > 0.0 { center.y.max(self.terrain.ground(p.x, p.z)) + sp.y * self.rng.range(0.5, 1.2) } else if self.valid(h) && self.f[h].flying { center.y + self.rng.range(-2.0, 3.0) } else { self.terrain.ground(p.x, p.z) };
         } else {
             let a = self.rng.range(0.0, 6.283); let rr = sp.spread * self.rng.f();
             p = v3(sp.x, 0.0, sp.z) + from_yaw(a) * rr; p.y = self.terrain.ground(p.x, p.z) + sp.y;
@@ -76,7 +77,7 @@ impl World {
         if !instant {
             self.f[i].first = d.boss <= 0.0;
             let out = (goal - center).flat().norm_or(v3(1.0, 0.0, 0.0));
-            let from = goal + out * 25.0 + UP * if d.can_fly > 0.0 { 30.0 } else { 0.0 };
+            let from = if d.can_fly > 0.0 { goal + out * 25.0 + UP * 30.0 } else { goal + out * 6.0 };
             let f = &mut self.f[i]; f.enter(st::SPAWN, 0.9); f.from = from; f.goal = goal; f.p = from;
         }
         self.emit(ev::SPAWN, i, NONE, goal, UP, d.boss, 0.0, NONE);
@@ -96,7 +97,7 @@ impl World {
         let g = self.terrain.ground(p.x, p.z) + half;
         let f = &mut self.f[i];
         f.p = v3(p.x, p.y.max(g), p.z); f.v = ZERO; f.flying = can_fly && f.p.y - g > 0.3; f.grounded = !f.flying;
-        f.enter(st::FREE, 0.0); f.freeze = 0.0; f.partner = NONE; f.queued = 0; f.charge = 0.0; f.boost = 0.0; f.hold_pose = 0.0; f.smash = false; f.countered = false;
+        f.enter(st::FREE, 0.0); f.unpair(); f.beat = 0; f.ground_born = false; f.lifted = false; f.freeze = 0.0; f.partner = NONE; f.queued = 0; f.charge = 0.0; f.boost = 0.0; f.hold_pose = 0.0; f.smash = false; f.countered = false;
         self.confine(i);
     }
     fn hold(&mut self, i: usize, pose: f32) {
@@ -104,7 +105,7 @@ impl World {
         self.end_beam(i); self.release_token(i);
         let f = &mut self.f[i];
         if f.state != st::HELD || f.hold_pose != pose { f.enter(st::HELD, 0.0); }
-        f.hold_pose = pose; f.v = ZERO; f.queued = 0; f.mv = NONE; f.partner = NONE; f.freeze = 0.0;
+        f.hold_pose = pose; f.v = ZERO; f.queued = 0; f.mv = NONE; f.partner = NONE; f.freeze = 0.0; f.unpair();
     }
     fn unhold(&mut self, i: usize) {
         if self.valid(i) && self.f[i].state == st::HELD { self.f[i].enter(st::FREE, 0.0); self.f[i].hold_pose = 0.0; self.f[i].queued = 0; }

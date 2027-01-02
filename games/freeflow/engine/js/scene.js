@@ -26,7 +26,7 @@ const lookKey = (def, L) => (L.model ? `${L.model}:${L.variant ?? ''}:${Object.k
 export class Scene {
   constructor(R, module, content, core) {
     this.R = R; this.content = content; this.core = core ?? new Core(module);
-    this.book = new MoveBook(R.kit.anims, content.pack.anims);
+    this.book = new MoveBook(R.kit.anims, content.pack.anims, content.choreo);
     this.fx = new Effects(R, content); this.cam = new CameraRig(R);
     this.views = []; this.listeners = []; this.acc = 0; this.timeScale = 1; this.slow = 0; this.slowK = 1; this.input = null;
     this.prev = new Float32Array(this.core.limits.fighters * 3); this.me = 0; this.paused = false; this.lockTarget = -1; this.lockOn = true; this.time = 0;
@@ -52,7 +52,7 @@ export class Scene {
     this.ending?.stop(); this.ending = null; this.endingAt = -1;
     const g = setup(this.core, this.content, id, o);
     this.enc = g.enc; this.arena = g.arena; this.heroes = g.heroes; this.me = o.me ?? g.heroes[0] ?? 0;
-    this.views = []; this.fx.reset(); this.cam.reset(); this.acc = 0; this.slow = 0; this.time = 0; this.r = rng(o.seed ?? 1); this.pendingFin = -1; this.stageKey = ''; this.anchor = [0, 0, 0]; this.axis = null; this.rival = -1; this.cineCool = 0; this.sawFinale = false; this.skipEnding = false;
+    this.views = []; this.fx.reset(); this.cam.reset(); this.acc = 0; this.slow = 0; this.time = 0; this.r = rng(o.seed ?? 1); this.pendingFin = -1; this.stageKey = ''; this.anchor = [0, 0, 0]; this.axis = null; this.rival = -1; this.cineCool = 0; this.sawFinale = false; this.skipEnding = false; this.finalAt = -1; this.pendingLast = null;
     if (this.R.arena?.data === g.arena && !o.rebuild) { this.R.arena.version = -1; this.R.arena.core = this.core; this.R.nDebris = 0; }
     else await this.R.setArena(g.arena, this.core);
     this.R.env.dark = 0; this.R.custom = null; this.R.post.fx.fade = 0; this.R.cam.shift = null;
@@ -62,12 +62,12 @@ export class Scene {
   }
   capture() { const F = this.core.fighters; for (let i = 0; i < F.length; i++) { this.prev[i * 3] = F[i].x; this.prev[i * 3 + 1] = F[i].y; this.prev[i * 3 + 2] = F[i].z; } }
 
-  slowmo(sec, k = FEEL.slowmoScale) { if (!FEEL.on.slowmo || this.noSlow) return; this.slow = Math.max(this.slow, sec); this.slowK = k; }
+  slowmo(sec, k = FEEL.slowmoScale) { if (!FEEL.on.slowmo || this.noSlow || sec <= 0) return; this.slow = Math.max(this.slow, sec); this.slowK = k; }
 
   /** Advance by realDt seconds and draw. */
   frame(realDt, draw = true) {
     let k = this.timeScale;
-    if (this.slow > 0) { this.slow -= realDt; k *= this.slowK; }
+    if (this.slow > 0) { this.slow -= realDt; k *= this.slowK + (1 - this.slowK) * (1 - smooth(0, 0.5, this.slow)); }
     else if (this.core.world.slowmo > 0 && FEEL.on.slowmo && !this.noSlow) k *= FEEL.slowmoScale;
     const dt = this.paused ? 0 : realDt * k;
     this.dt = dt;
@@ -100,7 +100,7 @@ export class Scene {
   get settled() {
     const w = this.core.world; if (!w.outcome) return false;
     if (w.outcome === 1 && Ending.has(this.enc.ending) && this.sawFinale && !this.skipEnding) return !!this.ending?.done;
-    return w.end_t > FEEL.endDelaySec;
+    return w.end_t > FEEL.endDelaySec || (this.finalAt >= 0 && this.slow <= 0 && w.end_t > 0.8);
   }
 
   drain() {
@@ -140,24 +140,47 @@ export class Scene {
     Object.assign(v.draw, { model: v.model, shadowModel: v.low, tint: L.tint ? hex(L.tint) : [1, 1, 1], expr: v.anim.expr });
   }
 
+  /** Cut low and close for the blow that ends the fight. */
+  finalShot(a, b, sec) {
+    const A = this.views[a], B = this.views[b]; if (!A || !B || this.finalAt >= 0) return;
+    this.finalAt = this.time;
+    this.slowmo(sec, FEEL.slowmoFinalScale);
+    const k = this.slow > 0 ? FEEL.slowmoFinalScale : 1;
+    // Follow the posed bodies: a leaping strike carries the hips well above the hit volume.
+    const body = v => () => { const h = mix3(v.anim.sk.at('hips'), v.anim.sk.at('head'), 0.4); return [h[0], Math.max(h[1] - 0.2, v.air || v.ground === undefined ? -1e9 : v.ground + 0.6), h[2]]; };
+    this.cam.cut('final', sec * k * 1.05, SHOTS.final(body(A), body(B), { landed: () => this.core.fighters[b].hp <= 0, side: this.r() < 0.5 ? 1 : -1, scale: Math.max(1, (A.info.stats.height + B.info.stats.height) / 3.6), roll: FEEL.on.fovKick ? FEEL.finalRollDeg : 0 }), { hard: true, cutOut: true });
+  }
+
   /** Camera and time reactions to events. */
   direct(e) {
     const cam = this.cam, me = this.me, mine = e.a === me, hurt = e.b === me, V = this.views;
     const near = () => { const v = V[me]; return v ? clamp(1 - dist(v.pos, [e.x, e.y, e.z]) / 60, 0, 1) : 0; };
     const P = v => () => v.anim.pos;
+    const mv = this.content.moveList[e.mv];
     switch (e.type) {
       case 'hit': {
-        const mv = this.content.moveList[e.mv], heavy = e.w >= 2;
-        if (mine) { cam.shake(heavy ? FEEL.traumaHeavy : mv?.kind === 'beam' ? 0.05 : FEEL.traumaHit); if (heavy) cam.punch(1); if (mv?.shake) cam.shake(mv.shake * 0.5); }
+        const heavy = e.w >= 2;
+        if (mine) { cam.shake(heavy ? FEEL.traumaHeavy : mv?.kind === 'beam' ? 0.05 : FEEL.traumaHit); if (heavy && (mv?.shake > 0.3 || mv?.kind === 'finisher')) cam.punch(1); if (mv?.shake) cam.shake(mv.shake * 0.5); }
         if (hurt) cam.shake(heavy ? FEEL.traumaHurt * 1.3 : FEEL.traumaHurt * 0.6);
         break;
       }
+      case 'swing': if (mine && e.w > 0) { if (mv?.kind === 'melee' && !mv.flags.includes('quick') && !mv.flags.includes('execute')) cam.unpush(); cam.swing([e.dx, e.dy, e.dz], this.core.fighters[me].travel); } break;
+      case 'evade': if (mine && e.v === 1) cam.swing([e.dx, e.dy, e.dz], 4, 'vault'); break;
+      case 'grab':
+        if (mine && (mv?.kind === 'finisher' || (mv?.paired && this.content.choreo.get(mv.anim)?.cam === 'low'))) { const was = cam.pushT > 0 ? cam.pushAxis : null, keep = was && (was[0] * e.dx + was[2] * e.dz) > 0.9 * Math.hypot(was[0], was[2]) ? cam.pushYaw : null; cam.push(FEEL.camPushTakedown, e.v + 0.25, [e.dx, 0, e.dz]); cam.pushYaw = keep; }
+        else if (mine) cam.across(e.w === 1 ? [-e.dz, 0, e.dx] : [e.dx, 0, e.dz]); // two victims stand either side of the frame's axis
+        break;
+      case 'beatdown': if (mine && e.w === 1) { const keep = cam.pushYaw; cam.push(FEEL.camPushEnder, 0.9, [e.dx, 0, e.dz]); cam.pushYaw = keep; } break;
+      case 'thud': if (hurt) cam.shake(FEEL.traumaThud * e.v); break;
       case 'ko': if (mine) cam.shake(FEEL.traumaKo); break;
+      case 'lastStand': if (mine) this.pendingLast = { a: e.a, b: e.b, v: e.v, paired: !!mv?.paired }; break;
       case 'finalBlow':
-        this.slowmo(FEEL.slowmoFinalSec, 0.2);
+        if (this.finalAt >= 0) { if (this.slow > 0) this.slow = Math.max(this.slow, 1.6); if (cam.shot?.id === 'final') cam.shot.dur = Math.max(cam.shot.dur, cam.shot.t + 0.6); break; }
+        if (V[e.b] && this.core.world.stage_kind !== STAGE.finale && V[e.a] && dist(V[e.a].pos, V[e.b].pos) < 8) { this.finalShot(e.a, e.b, FEEL.slowmoFinalSec * 0.8); break; }
+        this.slowmo(1.1, 0.2);
         if (V[e.b] && this.core.world.stage_kind !== STAGE.finale) cam.cut('final', 0.5, SHOTS.orbit(P(V[e.b]), { r: 5, r1: 7, h: 0.5, a0: cam.yaw + 2.2, speed: 1.5, dur: 0.5 }), { hard: true });
         break;
-      case 'counter': if (mine) { cam.shake(0.2); if (e.v) this.slowmo(FEEL.slowmoPerfectSec); } break;
+      case 'counter': if (mine) { cam.shake(0.12); if (e.v) this.slowmo(FEEL.slowmoPerfectSec); } break;
       case 'perfect': if (mine) this.slowmo(FEEL.slowmoPerfectSec); break;
       case 'explode': if (e.v > 2.5) cam.shake(FEEL.traumaBlast * near() * Math.min(1.5, e.v / 5)); break;
       case 'crash': cam.shake(0.35 * near()); break;
@@ -169,7 +192,7 @@ export class Scene {
       case 'beamFire': if (mine) cam.shake(0.4); break;
       case 'finisher':
         if (mine && V[me]) {
-          if (e.v === 1 && V[e.b]) this.pendingFin = e.b;
+          if (e.v === 1 && V[e.b]) { if (!mv?.paired) this.pendingFin = e.b; else cam.push(FEEL.camPushTakedown, 1.2, sub(V[e.b].pos, V[me].pos)); }
           else if (e.v === 2) cam.cut('ult', 0.8, SHOTS.orbit(P(V[me]), { yaw: () => V[me].anim.yaw + 0.8, r: 4, r1: 3, h: 0, speed: -0.6, dur: 0.8 }), { hard: true });
         }
         break;
@@ -196,7 +219,7 @@ export class Scene {
     R.chars.length = 0;
     const myTeam = F[this.me]?.team ?? 0;
     const calm = this.calm ?? (!!w.outcome || (w.alive_enemies === 0 && w.remaining === 0 && this.enc.mode !== 'pvp'));
-    const foes = [];
+    const foes = [], order = [];
     for (let i = 0; i < F.length; i++) {
       const f = F[i];
       if (!f.active) { this.views[i] = null; continue; }
@@ -206,25 +229,53 @@ export class Scene {
       if (v.filter) p = v.filter(p, dt);
       v.pos = p; v.ground = Math.max(core.height(p[0], p[2]), this.arena.floor); v.alt = p[1] - v.info.stats.height / 2 - v.ground; v.air = f.flying > 0;
       v.isFoe = f.team !== myTeam;
+      // Those being struck are posed first, so the striker can aim at them.
+      if (f.state === ST.strike || f.state === ST.lunge) order.push(i); else order.unshift(i);
+    }
+    const ctx = { content: this.content, heldMove: w.stage_kind === STAGE.crater ? 'hammer' : 'punch', other: j => this.views[j]?.anim };
+    const corpse = core.rules.corpseTimeSec > 0 ? core.rules.corpseTimeSec : 6;
+    const H0 = this.views[this.me];
+    for (const i of order) {
+      const f = F[i], v = this.views[i], p = v.pos;
       const far = dist(p, R.cam.pos);
       v.skip = (v.skip ?? 0) + dt;
-      // distant fighters animate at a lower rate
-      if (far < 80 || i === this.me || v.skip > 0.05 || !v.drawn) {
-        v.draw.mats = v.anim.update(f, p, v.skip, { content: this.content, alt: v.alt, ground: v.ground, calm: calm && !v.isFoe, secondary: far < 40, heldMove: w.stage_kind === STAGE.crater ? 'hammer' : 'punch' });
+      // distant fighters and settled bodies animate at a lower rate
+      const still = f.state === ST.dead && f.grounded && v.deadT > 1.5;
+      if ((far < 80 && !still) || i === this.me || v.skip > (still ? 0.5 : 0.05) || !v.drawn) {
+        ctx.alt = v.alt; ctx.ground = v.ground; ctx.calm = calm && !v.isFoe; ctx.secondary = far < 40 && !still;
+        v.draw.mats = v.anim.update(f, p, v.skip, ctx);
         v.skip = 0; v.drawn = true;
       }
       if (f.state === ST.dead) v.deadT += dt; else v.deadT = 0;
       const d = v.draw;
       d.model = far > 45 ? v.low : v.model;
-      d.dissolve = f.state === ST.dead && f.ctrl !== CTRL.player && f.ctrl !== CTRL.auto && i !== this.rival && !this.keepDead ? smooth(4.5, 6, v.deadT) : 0;
+      d.dissolve = f.state === ST.dead && f.ctrl !== CTRL.player && f.ctrl !== CTRL.auto && i !== this.rival && !this.keepDead ? smooth(corpse - 1.5, corpse, v.deadT) : 0;
+      // Thin out anyone standing between the lens and the hero.
+      if (FEEL.on.camClear && H0 && i !== this.me && !this.cam.fixed && this.cam.cineW < 0.5) {
+        const to = sub(H0.pos, R.cam.pos), L = Math.hypot(...to) || 1, rel = sub(p, R.cam.pos);
+        const along = (rel[0] * to[0] + rel[1] * to[1] + rel[2] * to[2]) / L;
+        const off = Math.hypot(rel[0] - to[0] / L * along, rel[1] - to[1] / L * along, rel[2] - to[2] / L * along);
+        const closeUp = this.cam.wasClose > 0 ? 1 : 0; // clear a wider lane in front of a takedown
+        const hide = along < L - 1 && f.pair === 0 && f.state !== ST.dead && i !== F[this.me].target ? Math.max(1 - smooth(FEEL.camClearM * 0.5, FEEL.camClearM, far), (1 - smooth(0.4 + closeUp * 0.8, 1.1 + closeUp, off)) * (1 - smooth(L * (0.4 + closeUp * 0.3), L * (0.75 + closeUp * 0.2), along))) : 0;
+        v.clear = (v.clear ?? 0) + (hide - (v.clear ?? 0)) * damp(12, realDt);
+        if (d.dissolve <= 0 && v.clear > 0.03) d.dissolve = -v.clear * (0.7 + closeUp * 0.15);
+      }
       d.flash[3] = FEEL.on.flash ? Math.min(1, f.flash * 10) * FEEL.hitFlash * 0.45 * this.fx.flashScale : 0;
       let rim = v.aura, ra = 0.12 + f.aura * 0.9;
-      if (f.tele_kind && v.isFoe) { rim = f.tele_kind === 2 ? [1, 0.1, 0.05] : f.tele_kind === 3 ? [1, 0.55, 0.1] : [0.2, 0.55, 1]; ra = 1.6 + Math.sin(this.time * 25) * 0.6; }
+      if (f.tele_kind && v.isFoe) { rim = f.tele_kind === 2 ? [1, 0.1, 0.05] : f.tele_kind === 3 ? [1, 0.55, 0.1] : [0.2, 0.55, 1]; ra = 1.1 + Math.sin(this.time * 25) * 0.4; }
       else if ((f.flags & 4) && v.isFoe) { rim = [1, 0.6, 0.3]; ra = 0.5; }
       d.rim = [rim[0], rim[1], rim[2], ra];
       d.anchor = [p[0], p[1], p[2], Math.max(0, v.alt)];
       if (!v.hidden) { R.chars.push(d); this.fx.fighter(v, f, dt); }
       if (v.isFoe && f.state !== ST.dead && f.hp > 0) foes.push(p);
+    }
+    for (const i of order) {
+      const a = this.views[i].anim; if (!a.pairClip) continue;
+      a.grip((an, other) => {
+        if (an.pairRole === 2) return this.views[an.partner]?.anim;
+        for (const j of order) { const o = F[j]; if (o.pair === 2 && o.partner === i && (o.pair_side < 0) === !!other) return this.views[j].anim; }
+        return null;
+      });
     }
     this.fx.world(core, this.views, dt);
 
@@ -240,6 +291,17 @@ export class Scene {
       }
     }
     if (this.cam.shot?.id === 'clash' && !w.clash_active) this.cam.release();
+    // Cut in for the last stretch of the blow that ends the fight.
+    if (this.pendingLast && H) {
+      const L = this.pendingLast, f = F[L.a];
+      if (f.state !== ST.lunge && f.state !== ST.strike && f.state !== ST.finisher) this.pendingLast = null;
+      else if (L.paired ? f.pair > 0 : f.clock > -FEEL.finalLeadSec) { this.pendingLast = null; this.finalShot(L.a, L.b, Math.max(FEEL.slowmoFinalSec, Math.min(4, ((L.paired ? L.v : FEEL.finalLeadSec) + 0.6) / FEEL.slowmoFinalScale))); }
+    }
+    // The predicted last blow never landed: hand the camera back.
+    if (this.finalAt >= 0 && H && !w.outcome && w.alive_enemies > 0 && this.time - this.finalAt > 0.3) {
+      const st = F[this.me].state;
+      if (st !== ST.lunge && st !== ST.strike && st !== ST.finisher || this.time - this.finalAt > 3) { this.finalAt = -1; this.slow = 0; if (this.cam.shot?.id === 'final') this.cam.release(); }
+    }
     if (this.pendingFin >= 0 && H) {
       const B = this.views[this.pendingFin], st = F[this.me].state;
       if (!B || (st !== ST.lunge && st !== ST.finisher)) this.pendingFin = -1;
@@ -254,7 +316,9 @@ export class Scene {
       let lock = null;
       const lt = this.manualLock ? this.lockTarget : this.lockOn && f.target >= 0 && (this.enc.mode === 'duel' || this.enc.mode === 'pvp' || this.forceLock || foes.length === 1 && (F[f.target].flags & 2)) ? f.target : -1;
       if (lt >= 0 && this.views[lt] && F[lt].hp > 0) lock = this.views[lt].pos;
-      this.cam.update(dt, realDt, { me: H.pos, f, foes, lock, core, aspect: R.cssW / R.cssH });
+      const mate = f.pair === 1 && f.partner >= 0 ? f.partner : f.beat > 0 || this.cam.pushT > 0 ? f.target : -1;
+      const partner = mate >= 0 && this.views[mate] && dist(this.views[mate].pos, H.pos) < 8 ? this.views[mate].pos : null;
+      this.cam.update(dt, realDt, { me: H.pos, f, foes, lock, core, aspect: R.cssW / R.cssH, partner, beat: f.beat > 0, floor: H.ground + H.info.stats.height / 2 });
       const sp = Math.hypot(f.vx, f.vy, f.vz);
       const blur = FEEL.on.radialBlur && !this.cam.shot ? smooth(35, 90, sp) * 0.8 : this.cam.shot && (kind === STAGE.crater && w.beat === 2) ? 0.8 : 0;
       R.post.fx.blur += (blur - R.post.fx.blur) * damp(6, realDt);

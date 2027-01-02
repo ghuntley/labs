@@ -158,7 +158,7 @@ uniform vec4 uLips;   // rgb, strength
 uniform vec4 uSkin2;  // rgb second colour, w scalp
 uniform vec4 uFlash;  // rgb, amount
 uniform vec4 uRim;    // rgb aura rim, strength
-uniform vec4 uParams; // x muscle, y dissolve, z skin avg lum, w hair glow
+uniform vec4 uParams; // x muscle, y dissolve (negative: screen-door fade), z skin avg lum, w hair glow
 uniform vec3 uTint;
 out vec4 o;
 
@@ -198,6 +198,7 @@ void main(){
   Surf s; s.alb=vCol; s.n=N; s.rough=vMat.y; s.metal=0.; s.ao=vMat.z; s.wrap=0.08; s.sheen=0.; s.emis=vec3(0);
   float pat=vMat.w;
   vec2 tuv = vec2(vC.x+vC.z*0.7, vC.y+vC.z*0.4);
+  if(uParams.y<0.){ if(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))< -uParams.y) discard; }
   if(uParams.y>0.){ float d=texture(tNoise,tuv*3.).r; if(d<uParams.y) discard; s.emis+=uRim.rgb*smoothstep(uParams.y+.08,uParams.y,d)*4.; }
 
   if(id<=1){

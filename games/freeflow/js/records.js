@@ -43,7 +43,7 @@ export function grade({ score, won, time, hp, combo, taken, perfects, variety, m
 // ---------- preferences ----------
 export const ACTIONS = {
   up: ['Move forward', 'KeyW', 'ArrowUp'], down: ['Move back', 'KeyS', 'ArrowDown'], left: ['Move left', 'KeyA', 'ArrowLeft'], right: ['Move right', 'KeyD', 'ArrowRight'],
-  strike: ['Strike', 'KeyJ'], heavy: ['Heavy blow', 'KeyK'], counter: ['Counter', 'KeyL'], evade: ['Evade (hold to boost)', 'ShiftLeft', 'ShiftRight'],
+  strike: ['Strike', 'KeyJ'], heavy: ['Stun / heavy blow', 'KeyK'], counter: ['Counter', 'KeyL'], evade: ['Evade (hold to boost)', 'ShiftLeft', 'ShiftRight'],
   ki: ['Energy (hold for beam)', 'KeyE', 'KeyI'], special: ['Special / finisher', 'KeyF', 'KeyO'], charge: ['Charge / transform', 'KeyR', 'KeyU'],
   rise: ['Fly up', 'Space'], sink: ['Fly down', 'KeyC', 'ControlLeft'], lock: ['Lock on', 'KeyQ', 'Tab'],
 };

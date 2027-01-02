@@ -1,5 +1,5 @@
 // End-to-end checks with real input against serve-realtime:
-// node tests/freeflow/browser.mjs   (CHROME, playwright-core on NODE_PATH, FREEFLOW_URL, ONLY=desktop|touch|online|capture|offline, SHOTS=dir)
+// node tests/freeflow/browser.mjs   (CHROME, playwright-core on NODE_PATH, FREEFLOW_URL, ONLY=desktop|brawl|touch|online|capture|offline, SHOTS=dir)
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 const { chromium } = createRequire(import.meta.url)('playwright-core');
@@ -51,7 +51,7 @@ async function desktop() {
   await wait(p, () => freeflow.S.core.live().some(f => f.team === 1 && f.state !== 19));
   await p.keyboard.press('KeyQ'); await wait(p, () => freeflow.S.lockTarget > 0);
   await mash(p, 'KeyJ', () => seen.hit >= 3);
-  await mash(p, 'KeyH', () => seen.launched > 0 || seen.ko > 0);
+  await mash(p, 'KeyH', () => seen.stun > 0 || seen.launched > 0 || seen.ko > 0);
   await p.mouse.click(640, 400); await saw(p, 'swing');
   await mash(p, 'ShiftLeft', () => seen.evade > 0);
   await p.waitForTimeout(500);
@@ -60,7 +60,7 @@ async function desktop() {
   await mash(p, 'KeyR', () => seen.transform > 0);
   await saw(p, 'transformed');
   await p.waitForTimeout(1500);
-  for (let i = 0; i < 8 && !(await p.evaluate(() => seen.beamFire > 0)); i++) { await p.evaluate(() => { const S = freeflow.S; S.core.cmd('vitals', S.me, 0, 300, 100, -1); S.core.cmd('invuln', S.me, 0, 3); }); await p.keyboard.down('KeyE'); await p.waitForTimeout(700); await p.keyboard.up('KeyE'); await p.waitForTimeout(1200); }
+  for (let i = 0; i < 8 && !(await p.evaluate(() => seen.beamFire > 0)); i++) { await p.evaluate(() => { const S = freeflow.S; S.core.cmd('vitals', S.me, 0, 300, 100, -1); S.core.cmd('invuln', S.me, 0, 3); }); await p.keyboard.down('KeyE'); await p.waitForTimeout(700); await wait(p, () => seen.beamCharge > 0, null, 5000).catch(() => {}); await p.keyboard.up('KeyE'); await p.waitForTimeout(1200); }
   await saw(p, 'beamFire'); await shot(p, 'beam');
   assert.deepEqual(await fits(p, ['#h-me', '#h-menu', '#h-tally', '#h-acts']), []);
   assert.ok(await p.evaluate(() => !!freeflow.audio.mix), 'audio started');
@@ -106,6 +106,73 @@ async function desktop() {
   await q.context().close();
 }
 
+// The brawl verbs, each through real key presses.
+async function brawl() {
+  const p = await open({ q: '?q=min&nolock&play=training', size: { width: 960, height: 540 } });
+  await screen(p, 'play'); await record(p);
+  assert.match(await p.textContent('#h-acts [data-a=heavy]'), /Stun/);
+  await wait(p, () => freeflow.S.core.live().filter(f => f.team === 1 && f.state === 0).length >= 5);
+  // Hold the crowd back and stand one foe straight ahead of the camera.
+  const stage = (d, side = 0) => p.evaluate(([d, side]) => {
+    const S = freeflow.S, C = S.core, f = C.fighters[S.me], fw = S.cam.forward, rt = S.cam.right;
+    const foes = C.live().filter(o => o.team === 1 && o.hp > 0 && o.state === 0);
+    C.live().forEach(o => { if (o.team === 1) C.cmd('aiDelay', o.i, 0, 99); });
+    foes.forEach((o, k) => {
+      const a = k * 2.4, x = k ? f.x + Math.sin(a) * 12 : f.x + fw[0] * d + rt[0] * side, z = k ? f.z + Math.cos(a) * 12 : f.z + fw[2] * d + rt[2] * side;
+      C.cmd('ctrl', o.i, k ? 5 : 1); C.cmd('place', o.i, 0, x, C.height(x, z), z, Math.atan2(f.x - x, f.z - z)); C.cmd('aiDelay', o.i, 0, 99);
+    });
+    C.cmd('maxHp', foes[0].i, 0, 400, 1); C.cmd('vitals', S.me, 0, f.max_hp, 50, 0);
+    return (window.mark = foes[0].i);
+  }, [d, side]);
+  const calm = () => wait(p, () => { const S = freeflow.S; return S.core.fighters[S.me].state === 0 && S.core.live().some(o => o.team === 1 && o.state === 0); });
+  const foe = () => p.evaluate(() => { const o = freeflow.S.core.fighters[mark]; return { st: o.state, hp: o.hp, dazed: o.dazed, pair: o.pair }; });
+  const steer = async key => {
+    await p.keyboard.down('KeyW'); await p.keyboard.press(key);
+    await wait(p, () => !freeflow.input.pressed); await p.waitForTimeout(100); await p.keyboard.up('KeyW');
+  };
+
+  // framing: behind and above, the hero near the middle
+  await stage(4); await p.waitForTimeout(1500);
+  const cam = await p.evaluate(() => { const S = freeflow.S, v = S.views[S.me], c = S.R.project(v.pos); return { x: c[0] / S.R.cssW, y: c[1] / S.R.cssH, pitch: -S.cam.pitch * 57.3 }; });
+  assert.ok(Math.abs(cam.x - 0.5) < 0.15 && cam.y > 0.5 && cam.y < 0.8 && cam.pitch > 14 && cam.pitch < 28, JSON.stringify(cam));
+
+  await steer('KeyJ'); await saw(p, 'hit'); await calm();
+
+  // stun, then beat down
+  for (let i = 0; i < 4 && !(await p.evaluate(() => seen.stun > 0)); i++) { await stage(2.5); await steer('KeyK'); await wait(p, () => seen.stun > 0, null, 8000).catch(() => {}); }
+  await saw(p, 'stun');
+  assert.equal((await foe()).dazed, 1);
+  await mash(p, 'KeyJ', () => freeflow.S.core.fighters[freeflow.S.me].beat >= 4);
+  assert.ok(await p.evaluate(() => freeflow.S.cam.dist < 4.6), 'the camera pushes in');
+  await shot(p, 'beatdown');
+  await mash(p, 'KeyJ', () => seen.ko > 0); await calm();
+
+  // vault
+  for (let i = 0; i < 4 && !(await p.evaluate(() => freeflow.run.stats.vaults > 0)); i++) { await calm(); await stage(3); await p.waitForTimeout(400); await steer('ShiftLeft'); await p.waitForTimeout(300); }
+  await wait(p, () => document.getElementById('hud').dataset.vaults > 0); await calm();
+  assert.equal((await me(p)).fly, 0);
+
+  // a paired counter
+  for (let i = 0; i < 5 && !(await p.evaluate(() => seen.grab > 0)); i++) {
+    await stage(3);
+    await p.evaluate(() => { const S = freeflow.S; S.core.cmd('force', mark, S.content.names.move.indexOf('foeCross'), 3, 0, 0, S.me); });
+    await wait(p, () => freeflow.S.core.fighters[mark].tele_kind === 1);
+    await p.keyboard.press('KeyL'); await wait(p, () => seen.grab > 0 || !freeflow.S.core.fighters[mark].tele_kind, null, 15000).catch(() => {});
+  }
+  await saw(p, 'counter'); await saw(p, 'grab'); await calm();
+
+  // a takedown
+  for (let i = 0; i < 4 && !(await p.evaluate(() => seen.finisher > 0)); i++) {
+    await calm(); await stage(3);
+    await p.evaluate(() => { const S = freeflow.S; S.core.cmd('combo', S.me, 0, 20); S.core.cmd('vitals', S.me, 0, 400, 50, 0); });
+    await steer('KeyF'); await wait(p, () => seen.finisher > 0, null, 8000).catch(() => {});
+  }
+  await saw(p, 'finisher');
+  await wait(p, () => seen.ko >= 2);
+  assert.ok(await p.evaluate(() => +document.getElementById('hud').dataset.grabs >= 2));
+  await p.context().close();
+}
+
 async function touch() {
   const p = await open({ mobile: true });
   const cdp = await p.context().newCDPSession(p);
@@ -143,11 +210,13 @@ async function touch() {
   assert.ok(await p.evaluate(() => freeflow.input.stick[1] > 0.5 && !freeflow.input.held.has('rise')));
   await T('End'); await wait(p, () => freeflow.input.stick[1] === 0);
   // drag to look
-  const y0 = await p.evaluate(() => freeflow.S.cam.yaw);
+  // Only a turn by hand counts, so the automatic camera cannot pass this alone.
+  await p.evaluate(() => { const c = freeflow.S.cam, look = c.look.bind(c); window.turned = 0; c.look = (x, y) => { const y0 = c.yaw; look(x, y); if (c.manual > 0) turned += Math.abs(Math.atan2(Math.sin(c.yaw - y0), Math.cos(c.yaw - y0))); }; });
   await T('Start', { x: 250, y: 350 }); for (let i = 1; i <= 6; i++) { await T('Move', { x: 250 - i * 15, y: 350 }); await p.waitForTimeout(30); } await T('End');
-  await wait(p, y0 => Math.abs(freeflow.S.cam.yaw - y0) > 0.2, y0);
+  await wait(p, () => turned > 0.2);
   for (let i = 0; i < 40 && !(await p.evaluate(() => seen.hit > 0)); i++) { await tap('.tb-strike'); await p.waitForTimeout(150); }
   await saw(p, 'hit'); await shot(p, 'm-play');
+  assert.match(await p.textContent('.tb-heavy'), /Stun/);
   for (let i = 0; i < 20 && !(await p.evaluate(() => seen.evade > 0)); i++) await tap('.tb-evade');
   await saw(p, 'evade');
   assert.equal(await p.evaluate(() => visualViewport.scale), 1);
@@ -211,7 +280,7 @@ async function capture() {
 }
 
 let failed = 0;
-for (const [n, f] of Object.entries({ desktop, touch, online, offline, capture })) {
+for (const [n, f] of Object.entries({ desktop, brawl, touch, online, offline, capture })) {
   if (only && !only.split(',').includes(n)) continue;
   const t = Date.now();
   try { await f(); console.log(`ok   ${n} (${((Date.now() - t) / 1000).toFixed(0)}s)`); }

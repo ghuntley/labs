@@ -1,5 +1,5 @@
 // Keyboard, mouse, gamepad and touch folded into one set of actions.
-import { BTN, STAGE } from '../engine/js/consts.js';
+import { BTN, ST, STAGE } from '../engine/js/consts.js';
 import { FEEL } from '../engine/js/tuning.js';
 import { ACTIONS, keysFor, keyName } from './records.js';
 
@@ -45,7 +45,7 @@ export class Input {
       this.set('m' + e.button, a, true);
     });
     addEventListener('mouseup', e => { const a = MOUSE[e.button]; if (a) this.set('m' + e.button, a, false); });
-    addEventListener('mousemove', e => { if (this.locked && this.enabled) { const k = FEEL.mouseLookRadPerPx * app.prefs.sens; this.look(e.movementX * k, e.movementY * k); } });
+    addEventListener('mousemove', e => { if (this.locked && this.enabled && Math.abs(e.movementX) < FEEL.mouseLookMaxPx && Math.abs(e.movementY) < FEEL.mouseLookMaxPx) { const k = FEEL.mouseLookRadPerPx * app.prefs.sens; this.look(e.movementX * k, e.movementY * k); } });
     document.addEventListener('pointerlockchange', () => { const was = this.locked; this.locked = document.pointerLockElement === surface; if (was && !this.locked && this.enabled) app.pause?.(); });
     surface.addEventListener('contextmenu', e => e.preventDefault());
   }
@@ -59,6 +59,8 @@ export class Input {
     return (a === 'strike' || a === 'counter') && !this.app.prefs.keys[a] ? `${GLYPH.key[a]} / ${k}` : k;
   }
   look(x, y) { this.lookX += x; this.lookY += this.app.prefs.invertY ? -y : y; }
+  /** Hand the look gathered since the last frame to a camera. */
+  steer(cam) { cam.look(this.lookX, this.lookY); this.lookX = this.lookY = 0; }
 
   key(e, down) {
     const code = codeOf(e); if (!code) return;
@@ -138,7 +140,11 @@ export class Input {
     let held = 0; for (const a of BUTTONS) if (this.held.has(a)) held |= BTN[a];
     if (this.toggled) held |= BTN.charge;
     let pressed = this.pressed; this.pressed = 0;
-    if (this.app.prefs.holdStrike && held & BTN.strike && !(f.flags & 16)) { if ((this.repeat -= S.core.dt) <= 0) { pressed |= BTN.strike; this.repeat = 0.28; } } else this.repeat = 0.28;
+    // Holding strike presses once per blow, after it lands, so the rhythm still counts.
+    if (this.app.prefs.holdStrike && held & BTN.strike && !(f.flags & 16)) {
+      const ready = f.state === ST.free || (f.state === ST.strike && f.clock > (f.beat ? 0.1 : 0.25) && !(f.pair && f.pair_u < 1.2));
+      if ((this.repeat -= S.core.dt) <= 0 && ready) { pressed |= BTN.strike; this.repeat = 0.2; }
+    } else this.repeat = 0.2;
 
     const tgt = chasing && f.target >= 0 ? S.core.fighters[f.target] : T;
     if (tgt && (f.flying || chasing) && !my) {
@@ -155,7 +161,7 @@ export class Input {
         mx = (ux * y * (h / L) - uz * x); mz = (uz * y * (h / L) + ux * x); my = dy / L * y * k;
       }
     } else if (f.flying && !my && y > 0.3 && cam.manual > 0) {
-      const p = Math.abs(cam.pitch + 0.15) > 0.25 ? cam.pitch + 0.15 : 0; my = Math.sin(p) * y;
+      const p = cam.pitch + FEEL.camAirPitchDeg * Math.PI / 180; if (Math.abs(p) > 0.25) my = Math.sin(p) * y;
     }
     if (pressed || held || x || y || my) this.idle = 0; else this.idle = (this.idle ?? 0) + S.core.dt;
     const a = cam.aim;

@@ -53,12 +53,13 @@ export class TouchUi {
   }
   dropStick() { this.stickId = null; this.inp.stick = [0, 0]; this.knob.style.transform = ''; this.base.style.left = this.base.style.top = ''; this.base.classList.remove('on'); }
   reset() { for (const f of this.fingers.values()) f.el.classList.remove('down'); this.fingers.clear(); this.dropStick(); this.lookId = null; }
-  state(f, sp, canT) {
-    const key = `${f.threat}|${f.finisher_ready}|${canT}|${sp}|${f.flying}`; if (key === this.key) return; this.key = key;
+  state(f, sp, canT, stun) {
+    const key = `${f.threat}|${f.finisher_ready}|${canT}|${sp}|${f.flying}|${stun}`; if (key === this.key) return; this.key = key;
     const E = this.els;
+    E.heavy.firstChild.textContent = stun ? 'Stun' : 'Heavy';
     E.counter.classList.toggle('hot', f.threat === 1); E.evade.classList.toggle('warn', f.threat === 2);
     E.special.classList.toggle('hot', !!f.finisher_ready || !!canT); E.charge.classList.toggle('hot', !!canT);
-    E.special.firstChild.textContent = sp === 'Transform' ? 'Power' : sp === 'Ultimate' ? 'Ultra' : sp === 'Finisher' ? 'Finish' : 'Burst';
+    E.special.firstChild.textContent = sp === 'Transform' ? 'Power' : sp === 'Ultimate' ? 'Ultra' : sp === 'Finisher' || sp === 'Takedown' ? 'Finish' : 'Burst';
     E.sink.classList.toggle('off', !f.flying);
   }
 }

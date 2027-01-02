@@ -1,6 +1,6 @@
 # Credits
 
-The Freeflow engine, renderer, characters' outfits and hair, scenery, effects, music and sound were made for this game. These outside works went into the shared asset kit in `engine/kit/`.
+The Freeflow engine, renderer, fight choreography, characters' outfits and hair, scenery, effects, music and sound were made for this game. These outside works went into the shared asset kit in `engine/kit/`.
 
 ## Motion capture
 

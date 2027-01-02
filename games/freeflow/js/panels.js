@@ -19,16 +19,16 @@ export function message(app, title, text) { open(app, title, `<p class="pre">${e
 
 export function help(app) {
   const k = a => `<kbd>${esc(app.input.device === 'key' ? app.input.label(a) : GLYPH[app.input.device][a] ?? a)}</kbd>`;
-  const rows = [['move', 'Move', 'Steer as you strike to choose your target.'], ['strike', 'Strike', 'Leap to the foe you point at. Press once per hit, in rhythm, for critical strikes.'],
-    ['counter', 'Counter', 'Answer blue chevrons. Late counters are perfect. Also bats energy bolts back.'], ['evade', 'Evade', 'Slip red spiked attacks. Evade toward a foe to appear behind them, or out of a combo to break free. Hold to boost.'],
-    ['heavy', 'Heavy blow', 'Breaks armour and guard and sends foes through the scenery.'], ['ki', 'Energy', 'Tap for a stunning bolt. Hold to charge a beam. Meet a beam with your own to start a struggle.'],
-    ['special', 'Special', 'A finisher after a long combo, your ultimate at full power, or a shockwave otherwise.'], ['charge', 'Charge', 'Hold to gather energy. At full power, transform.'],
+  const rows = [['move', 'Move', 'Steer as you strike to choose your target.'], ['strike', 'Strike', 'Leap to the foe you point at. Press once per hit, just after the last one lands, for critical strikes that knock foes flat.'],
+    ['counter', 'Counter', 'Answer blue warnings by catching the blow and throwing the attacker down. One press handles two attackers at once. Also bats energy bolts back.'], ['evade', 'Evade', 'Roll clear of red attacks. Evade toward a foe to vault over them, or out of a combo to break free. Hold to boost.'],
+    ['heavy', 'Stun', 'Daze a foe in a crowd, even through armour, then keep striking for a beatdown. In a duel this is a heavy blow that sends the rival through the scenery.'], ['ki', 'Energy', 'Tap for a stunning bolt. Hold to charge a beam. Meet a beam with your own to start a struggle.'],
+    ['special', 'Special', 'A takedown after a long combo, your ultimate at full power, or a shockwave otherwise.'], ['charge', 'Charge', 'Hold to gather energy. At full power, transform.'],
     ['rise', 'Fly up', 'Take to the air.'], ['sink', 'Fly down', 'Descend and land.'], ['lock', 'Lock on', 'Keep the camera on one foe.']];
   open(app, 'How to play', `
-    <p class="lead">Three clean hits put you in <b>flow</b>: your reach grows and every strike carries you across the battlefield. Getting hit, swinging at air or countering nothing breaks the chain.</p>
-    <div class="legend"><span class="l1">︽ Counter</span><span class="l2">✸ Evade</span><span class="l3">◎ Deflect or dodge</span></div>
+    <p class="lead">Three clean hits put you in <b>flow</b>: your reach grows and every strike hits hard enough to floor a foe. Keep moving from one to the next. Getting hit, swinging at air or countering nothing breaks the chain.</p>
+    <div class="legend"><span class="l1">ϟ Counter</span><span class="l2">✸ Evade</span><span class="l3">◎ Deflect or dodge</span></div>
     <table class="keys">${rows.map(([a, n, d]) => `<tr><th>${k(a)}</th><td><b>${n}</b> ${d}</td></tr>`).join('')}</table>
-    <p>Mix different moves for a variety bonus. On a keyboard, click the scene to steer the camera with the mouse and press Esc to pause. On touch, drag the open scene to look around. Gamepads work too.</p>
+    <p>Mix different moves for a variety bonus. On a keyboard, click the scene to steer the camera with the mouse and press Esc to pause. A locked camera stays on its target. On touch, drag the open scene to look around. Gamepads work too.</p>
     <p>Live duels and co-op drop you straight in. Scores are casual and only full, unassisted runs can be published.</p>`);
 }
 
@@ -46,7 +46,7 @@ export function settings(app) {
     <button id="q-apply" hidden>Reload to apply</button>
     ${range('ui', 'Interface size', 0.8, 1.5, 0.05)}
     <h3>Comfort</h3>${range('shake', 'Screen shake', 0, 1, 0.05)}${range('flash', 'Flashes', 0, 1, 0.05)}
-    ${check('motion', 'Motion effects', 'Speed blur, lens kicks and distortion')}${check('cinematic', 'Cinematic cutaways')}${check('haptics', 'Vibration')}${check('captions', 'Sound captions')}${check('hints', 'Hints')}
+    ${check('motion', 'Motion effects', 'Camera swings, speed blur, lens kicks and distortion')}${check('cinematic', 'Cinematic cutaways')}${check('haptics', 'Vibration')}${check('captions', 'Sound captions')}${check('hints', 'Hints')}
     <h3>Assists</h3><p class="note">Assisted runs keep your records but are not ranked.</p>
     ${check('autoCounter', 'Automatic counters and evades')}${check('generous', 'Longer counter windows')}${check('tough', 'Take half damage')}${range('speed', 'Game speed', 0.5, 1, 0.1)}
     <h3>Controls</h3>${range('sens', 'Camera sensitivity', 0.3, 2.5, 0.1)}${check('invertY', 'Invert camera')}${check('mouseLook', 'Capture the mouse for camera control')}
@@ -116,7 +116,7 @@ export async function packs(app) {
   };
 }
 
-const KNOBS = ['reachOpenM', 'reachFlowM', 'lungeSpeedMps', 'coneDeg', 'flowAt', 'comboTimeoutSec', 'critWindowSec', 'bufferTimeSec', 'perfectWindowSec', 'evadeIframesSec', 'evadeDistM', 'hitstopScale',
+const KNOBS = ['tempo', 'chainGapSec', 'reachOpenM', 'reachFlowM', 'lungeSpeedMps', 'lungeBaseSec', 'tossScale', 'downTimeSec', 'ringMinM', 'ringMaxM', 'pairChance', 'vaultTimeSec', 'beatdownHits', 'coneDeg', 'flowAt', 'comboTimeoutSec', 'critWindowSec', 'bufferTimeSec', 'perfectWindowSec', 'evadeIframesSec', 'evadeDistM', 'hitstopScale',
   'boostMult', 'gravityMps2', 'meleeTokens', 'rangedTokens', 'attackGapSec', 'aggression', 'telegraphScale', 'dmgDealt', 'dmgTaken', 'kiRegenPerSec', 'finisherAt', 'craterScale'];
 export function tuning(app) {
   const cur = app.S.core.rules;

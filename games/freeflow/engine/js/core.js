@@ -2,10 +2,10 @@
 import { EV } from './consts.js';
 import { RULES, RULE_SWITCHES } from './tuning.js';
 
-const PTR = { rules: 0, move: 1, def: 2, set: 3, prop: 4, stage: 5, spawn: 6, input: 7, fighter: 8, proj: 9, beam: 10, propOut: 11, debris: 12, event: 13, world: 14, base: 15, height: 16, scorch: 17, scratch: 18 };
-const LIMITS = ['fighters', 'moves', 'defs', 'set', 'props', 'stages', 'spawns', 'projs', 'beams', 'debris', 'events', 'grid'];
-const COUNT = { rules: () => 1, move: l => l.moves, def: l => l.defs, set: l => l.set, prop: l => l.props, stage: l => l.stages, spawn: l => l.spawns, input: l => l.fighters, fighter: l => l.fighters, proj: l => l.projs, beam: l => l.beams, propOut: l => l.props, debris: l => l.debris, event: l => l.events, world: () => 1 };
-export const CMD = { place: 0, vitals: 1, remove: 2, force: 3, form: 4, crater: 5, breakProp: 6, ctrl: 7, remote: 8, damage: 9, external: 10, ko: 11, hold: 12, release: 13, stage: 14, combo: 15, clean: 16, clearInput: 17, maxHp: 18, launch: 19, bolt: 20, respawn: 21, protect: 22, finish: 23, rival: 24, select: 25, aiDelay: 26, home: 27, stun: 28, velocity: 29, score: 30, transform: 31, remoteBeam: 32, team: 33, scale: 34, handoff: 35, countered: 36, flash: 37, clearShots: 38, invuln: 39 };
+const PTR = { rules: 0, move: 1, def: 2, set: 3, prop: 4, stage: 5, spawn: 6, input: 7, fighter: 8, proj: 9, beam: 10, propOut: 11, debris: 12, event: 13, world: 14, base: 15, height: 16, scorch: 17, scratch: 18, key: 19 };
+const LIMITS = ['fighters', 'moves', 'defs', 'set', 'props', 'stages', 'spawns', 'projs', 'beams', 'debris', 'events', 'grid', 'keys'];
+const COUNT = { rules: () => 1, move: l => l.moves, def: l => l.defs, set: l => l.set, prop: l => l.props, stage: l => l.stages, spawn: l => l.spawns, input: l => l.fighters, fighter: l => l.fighters, proj: l => l.projs, beam: l => l.beams, propOut: l => l.props, debris: l => l.debris, event: l => l.events, world: () => 1, key: l => l.keys };
+export const CMD = { place: 0, vitals: 1, remove: 2, force: 3, form: 4, crater: 5, breakProp: 6, ctrl: 7, remote: 8, damage: 9, external: 10, ko: 11, hold: 12, release: 13, stage: 14, combo: 15, clean: 16, clearInput: 17, maxHp: 18, launch: 19, bolt: 20, respawn: 21, protect: 22, finish: 23, rival: 24, select: 25, aiDelay: 26, home: 27, stun: 28, velocity: 29, score: 30, transform: 31, remoteBeam: 32, team: 33, scale: 34, handoff: 35, countered: 36, flash: 37, clearShots: 38, invuln: 39, daze: 40 };
 const EV_NAME = Object.fromEntries(Object.entries(EV).map(([k, v]) => [v, k]));
 const norm = s => s.toLowerCase().replace(/_/g, '');
 const bare = s => norm(s.replace(/(PerSec|Mps2|Mps|Sec|Deg|Hz|M)$/, ''));
@@ -16,7 +16,7 @@ export async function loadCore(source) {
   if (compiled && !source) return compiled;
   let bytes = source;
   if (!bytes || typeof bytes === 'string' || bytes instanceof URL) {
-    const res = await fetch(bytes || new URL('../freeflow.wasm', import.meta.url));
+    const res = await fetch(bytes || new URL('../freeflow.wasm?v=2', import.meta.url));
     if (!res.ok) throw new Error(`Could not load the combat core (${res.status})`);
     bytes = await res.arrayBuffer(); // arrayBuffer, because some hosts omit the wasm MIME type
   }
@@ -85,10 +85,10 @@ export class Core {
     if (heights) this.t.base.set(heights.subarray ? heights.subarray(0, n * n) : heights.slice(0, n * n));
     this.x.ff_terrain(n, size, radius, ceiling, floor);
   }
-  compile({ moves, defs, set, props = [], stages = [], spawns = [] }) {
+  compile({ moves, defs, set, keys = [], props = [], stages = [], spawns = [] }) {
     const put = (t, list, max) => { if (list.length > max) throw new Error(`Too many ${t} records (${list.length} > ${max})`); list.forEach((r, i) => this.write(t, i, r)); };
     const L = this.limits;
-    put('move', moves, L.moves); put('def', defs, L.defs); put('set', set, L.set); put('prop', props, L.props); put('stage', stages, L.stages); put('spawn', spawns, L.spawns);
+    put('move', moves, L.moves); put('key', keys, L.keys); put('def', defs, L.defs); put('set', set, L.set); put('prop', props, L.props); put('stage', stages, L.stages); put('spawn', spawns, L.spawns);
     this.x.ff_compile(moves.length, defs.length, props.length, stages.length);
     this.nProps = props.length; this.check();
   }

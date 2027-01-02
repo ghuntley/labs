@@ -47,6 +47,8 @@ export const ui = extract(({ document: d, window: w }) => {
     fresh: hud && h.t !== undefined,
     hp: n('hp'), maxhp: n('maxhp'), ki: n('ki'), maxki: n('maxki'), meter: n('meter'), combo: n('combo'), best: n('best'), score: n('score'),
     foes: n('foes'), stage: n('stage'), state: n('state'), t: n('t'), r: n('r'), bound: n('bound'), kos: n('kos'), dealt: n('dealt'), humans: n('humans'),
+    beat: n('beat'), pair: n('pair'), grabs: n('grabs'), vaults: n('vaults'), beats: n('beats'), downs: n('downs'), cam: n('cam'), fly: h.fly === '1',
+    heavy: here ? (d.querySelector('#h-acts [data-a=heavy]')?.lastChild?.textContent ?? '') : '',
     over: h.over === '1', mode: h.run ?? '', net: h.net ?? '',
     name: text('h-name'),
     garbage: here && /NaN|undefined|\[object/.test((el('hud')?.textContent ?? '') + (el('title')?.textContent ?? '') + (el('r-body')?.textContent ?? '')),
