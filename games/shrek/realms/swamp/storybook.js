@@ -1,26 +1,39 @@
 import lines from './lines/storybook.js';
-import { G, act, around, beat, burst, chapter, cheer, chores, cover, crowd, dip, each, film, fry, gag, glide, go, heard, here, impact, mash, offset, open, paintOn, pourIn, press, prop, quip, reveal, scene, scrub, sit, stand, swing, wind } from './kit/index.js';
+import { BOOK, bookShot, onBook, readSpread } from './sets/book.js';
+import { G, act, around, beat, burst, chapter, cheer, chores, cover, crowd, dip, each, film, fry, gag, glide, go, heard, here, impact, mash, offset, open, paintOn, pourIn, press, prop, quip, reveal, scene, scrub, sit, stand, swing, talkLen, wind } from './kit/index.js';
 
 export default chapter('storybook', lines, 'shrek villager villagerf', [
   scene('book', 'Once Upon a Time', [62, 117], 'swamp-book', async g => {
-    const s = g.hero('shrek', [0, 0, -4, 0], { control: 'none' }); s.show(false);
-    const page = g.prop('page'), cover = g.prop('cover');
+    const s = g.hero('shrek', [0, 0, -6, 0], { control: 'none' }); s.show(false);
+    const page = g.prop('page'), cover = g.prop('cover'), hand = g.prop('hand'), torn = g.prop('torn'), { w, h } = BOOK;
     cover.set({ state: 1 });
     g.music('fairytale');
-    g.cam.shot({ from: [0.4, 3.6, 3.4], at: [0.3, 1.2, 0], fov: 42, to: { from: [0, 2.9, 2.1], at: [0, 1.2, 0] }, dur: 3 });
+    bookShot(g, [w / 2, 0, w * 1.5, h * 1.7, { lean: 0.5, side: -0.3 }], [w / 2, 0, w * 1.25, h * 1.3, { lean: 0.38, side: -0.12 }], { dur: 3.5, ease: 'out' });
+    await beat(g, 1.2);
     await g.use(null, 'Open the book');
-    g.sound('creak'); await cover.to({ state: 0 }, 1.4);
+    g.sound('creak'); g.sound('page');
+    readSpread(g, 0, talkLen(g, 'book.1') + 1.8, { blend: 1.8 });
+    await cover.to({ state: 0 }, 1.8);
+    g.sound('thud', { vol: 0.3 });
     for (let i = 0; i < 5; i++) {
-      g.cam.shot({ from: [i % 2 ? -0.5 : 0.5, 2.75, 1.9], at: [0.1, 1.2, 0], fov: 42, to: { from: [i % 2 ? -0.3 : 0.3, 2.5, 1.6] }, dur: 8, ease: 'linear' });
       await g.say('book.' + (i + 1));
-      if (i < 4) { await g.use(null, 'Turn the page'); g.sound('page_turn'); g.fx('sparkle', { pos: [0, 1.5, 0] }); await page.to({ state: i + 1 }, 1.1); }
+      if (i < 4) {
+        await g.use(null, 'Turn the page', { sound: 'page_turn' });
+        readSpread(g, i + 1, talkLen(g, 'book.' + (i + 2)) + 1.4, { blend: 1.4 });
+        await page.to({ state: i + 1 }, 1.4, 'inOut');
+      }
     }
     g.music('none', { fade: 0.3 });
     const said = g.say('rip.1');
-    await g.wait(1.2);
-    await mash(g, 'Tear out the page', { count: 5, during: v => g.prop('torn').set({ state: v * 0.3 }) });
-    g.sound('paper_rip'); g.fx('paper', { pos: [0.4, 1.5, 0] }); g.prop('torn').to({ state: 1 }, 0.4, 'out');
-    await said; g.sound('flush'); await g.fadeOut(0.6);
+    const tall = g.aspect < 1.1, tx = tall ? w * 0.55 : w * 0.42, tw = tall ? w * 1.2 : w * 1.5;
+    bookShot(g, [tx, -0.04, tw, h * 1.2, { lean: 0.3, side: -0.12 }], [tx + 0.03, -0.03, tw * 0.95, h * 1.14, { lean: 0.3, side: -0.05 }], { dur: 3, blend: 0.6 });
+    await hand.to({ state: 1 }, 0.8, 'out'); g.sound('page');
+    let k = 0;
+    await mash(g, 'Tear out the page', { count: 5, during: v => { torn.state = Math.max(torn.state, v * 0.45); const n = Math.floor(torn.state / 0.11); if (n > k) { k = n; g.sound('paper_rip', { vol: 0.5, rate: 1 + n * 0.06 }); g.shake(0.12); } } });
+    g.sound('paper_rip'); g.fx('paper', { pos: onBook(0.1, 0.1, 0), scale: 0.5 }); g.shake(0.25);
+    await torn.to({ state: 0.5 }, 0.2, 'linear');
+    await torn.to({ state: 1 }, 0.55, 'in');
+    await said; await beat(g, 0.3); g.sound('flush'); await g.fadeOut(0.7);
   }),
 
   scene('morning', 'A Filthy Morning', [117, 160], 'swamp-home', async g => {
