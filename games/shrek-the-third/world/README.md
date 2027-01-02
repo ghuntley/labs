@@ -126,7 +126,7 @@ Optional: `bounds`, `paths`, `seed`, `items`, `add`, `skip`, `maxHeight`, `markC
 
 ## Held items: `world.held(id, o)`
 
-Every id in `HELD`. Origin at the grip, +Z along the handle. Loads, books and papers, shields, crossbows and horns settle themselves between the hands or toward the reader; `carry: false` disables that. `tint` recolours.
+Every id in `HELD`. Origin at the grip, +Z along the handle. Loads, books and papers, shields and horns settle themselves between the hands or toward the reader. Weapons follow the figure's own grip when it has one. `carry: false` disables this. `tint` recolours.
 
 ## Other
 
