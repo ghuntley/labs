@@ -484,7 +484,7 @@ export class View {
     // shadows gather on whatever the camera is looking at
     let at = this.focus;
     if (!this.L.space && (this.cine || this.talking || g.mode === 'rig')) { const d = Math.min(this.camPos.distanceTo(this.camAt), this.dof > 0.15 ? this.dofAt : 12); at = P3.subVectors(this.camAt, this.camPos).setLength(Math.max(0.5, d)).add(this.camPos); if (this.cine && this.camAt.distanceTo(this.focus) <= 15 && R.q.cascades < 2) at = this.focus; }
-    this.castLight.update(this, dt);
+    this.castLight.update(this, dt); R.noMirror = [this.beams.mesh, this.glows.mesh];
     if (R.post.hist) {
       if (this.cutNow) R.post.cut();
       const M = this.movers, p = m.p; M.begin();
