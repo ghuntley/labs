@@ -293,3 +293,28 @@ def s_kitten(m):
         for x in (-.015, 0, .015): m.ball(x, .045, .035, .006, 5, sy=2.2, sz=.6)
     P = spline([(0, .03, -.1), (.1, .02, -.12), (.15, .02, -.02), (.1, .02, .08)], 5)
     for i in range(len(P) - 1): m.m('fleece', dark if i % 4 < 2 else fur); m.rod(P[i], P[i + 1], .016, 6)
+
+
+@prop
+def s_cashcase(m):
+    """The buyer's open suitcase, packed with bundles. Lid hinged at -Z."""
+    r = random.Random(6); w, d, h = .72, .48, .16
+    m.m('leather', '#2a1c16'); R(m, 0, 0, 0, w, .03, d, .01)
+    for a in ((-w / 2, -d / 2, w / 2, -d / 2 + .025), (-w / 2, d / 2 - .025, w / 2, d / 2), (-w / 2, -d / 2, -w / 2 + .025, d / 2), (w / 2 - .025, -d / 2, w / 2, d / 2)): m.box(a[0], 0, a[1], a[2], h, a[3], bev=.008)
+    m.m('matte', '#6a6458'); m.box(-w / 2 + .02, .02, -d / 2 + .02, w / 2 - .02, h - .06, d / 2 - .02, skip='d', bev=-1)
+    for i in range(4):
+        for j in range(5):
+            with m.at((i - 1.5) * .165, h - .06 + r.uniform(0, .012), (j - 2) * .085, ry=r.uniform(-.06, .06)): bundle(m, r.choice(('note20', 'note50', 'note20')))
+    with m.at(0, h, -d / 2, rx=-1.8):
+        m.m('leather', '#2a1c16'); R(m, 0, 0, d / 2, w, .05, d, .01)
+        m.m('velvet', '#4a3a4a'); F(m, -w / 2 + .03, .03, w / 2 - .03, d - .03, .052)
+        m.m('leather', '#1a120e'); F(m, -w / 2 + .03, .2, w / 2 - .03, .24, .055)
+    m.m('gold', '#b09050')
+    for x in (-.22, .22): B(m, x, h - .05, d / 2 + .005, .05, .04, .012)
+    m.m('leather', '#1a120e'); m.tube([(-.08, .08, d / 2), (-.06, .08, d / 2 + .04), (.06, .08, d / 2 + .04), (.08, .08, d / 2)], .012, 6)
+
+
+@prop
+def s_hoteldoor(m):
+    """A maroon hotel door, hinged at the origin and reaching along +X."""
+    leaf_door(m, 1.0, 2.28, '#6a2a2c'); notice(m, .5, 1.6, .2, .26, z=.037)
