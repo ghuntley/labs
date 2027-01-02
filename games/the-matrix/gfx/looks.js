@@ -21,6 +21,7 @@ const BASE = {
   wet: 0, rain: 0, windows: 0.15, windowGlow: 1, practical: 1, lightmap: 1,
   autoLight: { color: '#fff1dc', intensity: 1, spacing: 6 },
   code: 0, pulse: 0, lightning: 0, refl: 1, ssr: 1,
+  hdri: false,                   // photographed environment (hdri.js)
 };
 
 const L = (o) => o;
@@ -29,17 +30,17 @@ const INSIDE = { interior: true, sun: { intensity: 0 }, fog: { density: 0.003, f
 const mx = (from, o = {}) => ({ from, strength: 0.6, contrast: 1.08, sat: 0.85, teal: 0.6, skin: 0.45, warm: -0.1, ...o });
 
 export const LOOK_DEFS = {
-  neutral: L({ sky: 'clear', key: 0.16, grade: { from: null, contrast: 1, sat: 1 }, grain: 0.01, aberration: 0, distortion: 0, vignette: 0.15, halation: 0 }),
+  neutral: L({ hdri: 'clear', sky: 'clear', key: 0.16, grade: { from: null, contrast: 1, sat: 1 }, grain: 0.01, aberration: 0, distortion: 0, vignette: 0.15, halation: 0 }),
 
   'matrix-day': L({
-    sky: 'overcast', sun: { dir: [-0.4, 0.8, 0.45], color: '#f2f6ee', intensity: 2.8, soft: 2.2 },
+    hdri: 'overcast', sky: 'overcast', sun: { dir: [-0.4, 0.8, 0.45], color: '#f2f6ee', intensity: 2.8, soft: 2.2 },
     ambient: { sky: '#c4d2cc', ground: '#55564e', intensity: 0.9 },
     fog: { color: '#a9b8b0', density: 0.0012, falloff: 0.012, sun: 0.2 },
     key: 0.12, grade: mx('matrix-day', { strength: 0.75, sat: 0.82, contrast: 1.1 }),
     fill: { key: 0.25, rim: 0.3, color: '#f4f0e8', rimColor: '#e0f0ea' }, windows: 0.05,
   }),
   rooftop: L({
-    sky: 'haze', sun: { dir: [0.5, 0.62, -0.6], color: '#fff8e6', intensity: 4.5, soft: 1.2 },
+    hdri: 'haze', sky: 'haze', sun: { dir: [0.5, 0.62, -0.6], color: '#fff8e6', intensity: 4.5, soft: 1.2 },
     ambient: { sky: '#bfe0dc', ground: '#6a706a', intensity: 0.9 },
     fog: { color: '#cfe6dc', density: 0.001, falloff: 0.006, height: -60, sun: 0.5 },
     key: 0.2, ev: [-1.5, 2], bloom: 0.07, halation: 0.2, halationColor: '#ffe0a0', vignette: 0.22,
@@ -47,7 +48,7 @@ export const LOOK_DEFS = {
     fill: { key: 0.3, rim: 0.6, color: '#fff4e4', rimColor: '#e8fff4' }, windows: 0.03,
   }),
   'matrix-night': L({
-    ...NIGHT, sky: 'night', sun: { dir: [-0.5, 0.7, -0.4], color: '#9cc8b8', intensity: 0.35, soft: 1.5 },
+    hdri: 'night', ...NIGHT, sky: 'night', sun: { dir: [-0.5, 0.7, -0.4], color: '#9cc8b8', intensity: 0.35, soft: 1.5 },
     ambient: { sky: '#5a7a68', ground: '#2a2a20', intensity: 0.35 },
     fog: { color: '#1c2a22', density: 0.004, falloff: 0.03, sun: 0.1 },
     vol: { density: 0.012, aniso: 0.5, ambient: 0.15, sun: 0.2, lights: 1.2 },
@@ -56,7 +57,7 @@ export const LOOK_DEFS = {
     autoLight: { color: '#ffd9a0', intensity: 1.2, spacing: 14 }, wet: 0.25,
   }),
   'matrix-rain': L({
-    ...NIGHT, sky: 'rain', sun: { dir: [-0.3, 0.9, 0.3], color: '#80c0b0', intensity: 0.25, soft: 2 },
+    hdri: 'rain', ...NIGHT, sky: 'rain', sun: { dir: [-0.3, 0.9, 0.3], color: '#80c0b0', intensity: 0.25, soft: 2 },
     ambient: { sky: '#4a7a70', ground: '#1a2420', intensity: 0.4 },
     fog: { color: '#16302a', density: 0.008, falloff: 0.04, sun: 0 },
     vol: { density: 0.018, aniso: 0.55, ambient: 0.2, sun: 0.2, lights: 1.4 },
@@ -65,7 +66,7 @@ export const LOOK_DEFS = {
     wet: 1, rain: 1, bloom: 0.13, lightning: 0.25, autoLight: { color: '#c8ffe8', intensity: 1.2, spacing: 14 },
   }),
   'matrix-noir': L({
-    ...INSIDE, ...NIGHT, sky: 'night', key: 0.05,
+    hdri: 'home', ...INSIDE, ...NIGHT, sky: 'night', key: 0.05,
     ambient: { sky: '#6a8070', ground: '#2a2a22', intensity: 0.22 },
     fog: { color: '#141c16', density: 0.006, falloff: 0 },
     vol: { density: 0.022, aniso: 0.6, ambient: 0.08, lights: 1.5, noise: 0.6 },
@@ -74,7 +75,7 @@ export const LOOK_DEFS = {
     autoLight: { color: '#ffe2b0', intensity: 0.7, spacing: 7 }, vignette: 0.5,
   }),
   'matrix-interior': L({
-    ...INSIDE, sky: 'overcast',
+    hdri: 'home', ...INSIDE, sky: 'overcast',
     ambient: { sky: '#b0b8a0', ground: '#4a4436', intensity: 0.45 },
     fog: { color: '#3a3c30', density: 0.004, falloff: 0 },
     vol: { density: 0.01, aniso: 0.6, ambient: 0.1, lights: 1.2, noise: 0.6 },
@@ -83,7 +84,7 @@ export const LOOK_DEFS = {
     autoLight: { color: '#fff0d0', intensity: 1, spacing: 6 }, vignette: 0.38,
   }),
   club: L({
-    ...INSIDE, ...NIGHT, sky: 'night', key: 0.05,
+    hdri: 'club', ...INSIDE, ...NIGHT, sky: 'night', key: 0.05,
     ambient: { sky: '#4a7a5a', ground: '#201a14', intensity: 0.25 },
     fog: { color: '#10241a', density: 0.01, falloff: 0 },
     vol: { density: 0.03, aniso: 0.5, ambient: 0.1, lights: 1.0, noise: 0.6 },
@@ -92,23 +93,24 @@ export const LOOK_DEFS = {
     autoLight: { color: '#70ffb0', intensity: 0.8, spacing: 6 }, bloom: 0.14, grain: 0.045, vignette: 0.5,
   }),
   office: L({
-    ...INSIDE, sky: 'overcast',
+    hdri: 'office', ...INSIDE, sky: 'overcast',
     ambient: { sky: '#b4d4cc', ground: '#3a4c48', intensity: 0.5 },
     fog: { color: '#2a4a46', density: 0.002, falloff: 0 },
+    vol: { density: 0.004, aniso: 0.5, ambient: 0.05, lights: 0.6 },
     key: 0.1, grade: mx('office', { strength: 0.42, sat: 0.9, teal: 0.8, skin: 0.6 }),
     fill: { key: 0.35, rim: 0.5, color: '#e8f4f0', rimColor: '#90f0e0' },
     autoLight: { color: '#e4fff6', intensity: 1.1, spacing: 4.5 },
   }),
   interrogation: L({
-    ...INSIDE, sky: 'overcast',
+    hdri: 'office', ...INSIDE, sky: 'overcast',
     ambient: { sky: '#e0e8d4', ground: '#707868', intensity: 0.9 },
-    fog: { color: '#80907a', density: 0, falloff: 0 },
+    fog: { color: '#80907a', density: 0.002, falloff: 0 },
     key: 0.26, ev: [-1.5, 1.5], grade: mx('interrogation', { strength: 0.5, sat: 0.8, contrast: 1.1 }),
     fill: { key: 0.3, rim: 0.3, color: '#f4f8e8', rimColor: '#e0ffd0' },
     autoLight: { color: '#f6fff0', intensity: 1.6, spacing: 4 }, vignette: 0.25, ao: 0.8,
   }),
   lobby: L({
-    ...INSIDE, sky: 'overcast',
+    hdri: 'lobby', ...INSIDE, sky: 'overcast',
     ambient: { sky: '#b8ccc8', ground: '#50585a', intensity: 0.6 },
     fog: { color: '#4a5a58', density: 0.003, falloff: 0 },
     vol: { density: 0.008, aniso: 0.5, ambient: 0.1, lights: 0.8 },
@@ -117,7 +119,7 @@ export const LOOK_DEFS = {
     autoLight: { color: '#e8fff8', intensity: 1.3, spacing: 6 },
   }),
   subway: L({
-    ...INSIDE, sky: 'overcast',
+    hdri: 'subway', ...INSIDE, sky: 'overcast',
     ambient: { sky: '#80a898', ground: '#3a3a30', intensity: 0.35 },
     fog: { color: '#1c2c26', density: 0.006, falloff: 0 },
     vol: { density: 0.02, aniso: 0.6, ambient: 0.1, lights: 1.2, noise: 0.5, dist: 45 },
@@ -126,7 +128,7 @@ export const LOOK_DEFS = {
     autoLight: { color: '#d0fff0', intensity: 1, spacing: 7 }, bloom: 0.1, vignette: 0.42,
   }),
   'real-world': L({
-    ...INSIDE, sky: 'storm',
+    hdri: 'industrial', ...INSIDE, sky: 'storm',
     ambient: { sky: '#7090b0', ground: '#2a3038', intensity: 0.35 },
     fog: { color: '#142030', density: 0.005, falloff: 0 },
     vol: { density: 0.02, aniso: 0.6, ambient: 0.1, lights: 1.3, noise: 0.5 },
@@ -136,7 +138,7 @@ export const LOOK_DEFS = {
     autoLight: { color: '#b8d4ff', intensity: 1, spacing: 5 }, bloom: 0.1, halationColor: '#6080ff', vignette: 0.42, grain: 0.04,
   }),
   pod: L({
-    sky: 'storm', sun: { dir: [0.2, 0.9, -0.3], color: '#80c8ff', intensity: 0.8, soft: 1.5 },
+    hdri: 'storm', sky: 'storm', sun: { dir: [0.2, 0.9, -0.3], color: '#80c8ff', intensity: 0.8, soft: 1.5 },
     ambient: { sky: '#3a7090', ground: '#301820', intensity: 0.45 },
     fog: { color: '#0e2a3a', density: 0.006, falloff: 0.01, sun: 0.2 },
     vol: { density: 0.012, aniso: 0.6, ambient: 0.12, sun: 0.6, lights: 0.8, dist: 80 },
@@ -146,7 +148,7 @@ export const LOOK_DEFS = {
     autoLight: { color: '#80c8ff', intensity: 1, spacing: 10 }, bloom: 0.12, halationColor: '#ff4060', vignette: 0.45, grain: 0.04,
   }),
   wasteland: L({
-    sky: 'storm', sun: { dir: [-0.4, 0.5, -0.75], color: '#a0c0d8', intensity: 1.0, soft: 2 },
+    hdri: 'storm', sky: 'storm', sun: { dir: [-0.4, 0.5, -0.75], color: '#a0c0d8', intensity: 1.0, soft: 2 },
     ambient: { sky: '#587080', ground: '#2a2c2c', intensity: 0.6 },
     fog: { color: '#26343a', density: 0.003, falloff: 0.015, sun: 0.4 },
     vol: { density: 0.008, aniso: 0.7, ambient: 0.15, sun: 0.5, lights: 1, dist: 100 },
@@ -155,7 +157,7 @@ export const LOOK_DEFS = {
     fill: { key: 0.5, rim: 0.9, color: '#d0dce8', rimColor: '#90c8ff' }, vignette: 0.4, grain: 0.035,
   }),
   construct: L({
-    sky: 'white', sun: { dir: [0.3, 0.9, 0.4], color: '#ffffff', intensity: 2.2, soft: 3, shadow: 0.85 },
+    hdri: 'studio', sky: 'white', sun: { dir: [0.3, 0.9, 0.4], color: '#ffffff', intensity: 2.2, soft: 3, shadow: 0.85 },
     ambient: { sky: '#ffffff', ground: '#d8d8d8', intensity: 1.5 },
     fog: { color: '#ffffff', density: 0.02, falloff: 0, start: 15, sun: 0 },
     key: 0.18, ev: [0, 0], exposure: 0, levels: 0,
@@ -164,7 +166,7 @@ export const LOOK_DEFS = {
     bloom: 0, bloomThreshold: 20, halation: 0, vignette: 0.06, grain: 0.012, aberration: 0.05, ao: 0.7, gi: 0, ssr: 0,
   }),
   dojo: L({
-    ...INSIDE, sky: 'overcast',
+    hdri: 'dojo', ...INSIDE, sky: 'overcast',
     ambient: { sky: '#e8d8b8', ground: '#6a5a40', intensity: 0.7 },
     fog: { color: '#6a5c48', density: 0.002, falloff: 0 },
     vol: { density: 0.01, aniso: 0.5, ambient: 0.08, lights: 0.5 },
@@ -173,7 +175,7 @@ export const LOOK_DEFS = {
     autoLight: { color: '#ffecd0', intensity: 1.2, spacing: 5 }, bloom: 0.08,
   }),
   'warm-interior': L({
-    ...INSIDE, sky: 'night',
+    hdri: 'warm', ...INSIDE, sky: 'night',
     ambient: { sky: '#a08060', ground: '#3a2a1c', intensity: 0.3 },
     fog: { color: '#2a1c12', density: 0.004, falloff: 0 },
     vol: { density: 0.012, aniso: 0.5, ambient: 0.1, lights: 1 },
@@ -182,7 +184,7 @@ export const LOOK_DEFS = {
     autoLight: { color: '#ffc890', intensity: 0.8, spacing: 5 }, bloom: 0.12, halation: 0.3, vignette: 0.48,
   }),
   oracle: L({
-    ...INSIDE, sky: 'overcast',
+    hdri: 'kitchen', ...INSIDE, sky: 'overcast',
     ambient: { sky: '#e0c898', ground: '#5a4430', intensity: 0.55 },
     fog: { color: '#5a4a30', density: 0.003, falloff: 0 },
     vol: { density: 0.015, aniso: 0.65, ambient: 0.1, lights: 1.2, noise: 0.5 },
@@ -191,21 +193,21 @@ export const LOOK_DEFS = {
     autoLight: { color: '#ffdcaa', intensity: 1.1, spacing: 4.5 }, bloom: 0.09, halation: 0.25,
   }),
   alarm: L({
-    ...INSIDE, sky: 'storm',
+    hdri: 'industrial', ...INSIDE, sky: 'storm',
     ambient: { sky: '#c03028', ground: '#300808', intensity: 0.45 },
     fog: { color: '#300808', density: 0.006, falloff: 0 },
     vol: { density: 0.03, aniso: 0.5, ambient: 0.2, lights: 1.5 },
     key: 0.07, ev: [-2, 2], pulse: 1,
-    grade: { bands: [[1.5, 0.8], [1.5, 0.75], [1.45, 0.7], [1.3, 0.75], [1.1, 0.9]], strength: 0.7, contrast: 1.12, sat: 1.05, skin: 0.2 },
+    grade: { fit: 'alarm', bands: [[1.5, 0.8], [1.5, 0.75], [1.45, 0.7], [1.3, 0.75], [1.1, 0.9]], strength: 0.7, contrast: 1.12, sat: 1.05, skin: 0.2 },
     fill: { key: 0.5, rim: 1.1, color: '#ffb0a0', rimColor: '#ff4030' },
     autoLight: { color: '#ff3020', intensity: 1.2, spacing: 6 }, bloom: 0.14, vignette: 0.5, practical: 0.6,
   }),
   code: L({
-    sky: 'black', sun: { dir: [0.3, 0.9, 0.3], color: '#ffffff', intensity: 1.2 },
+    hdri: false, sky: 'black', sun: { dir: [0.3, 0.9, 0.3], color: '#ffffff', intensity: 1.2 },
     ambient: { sky: '#a0a0a0', ground: '#404040', intensity: 0.6 },
     fog: { color: '#000000', density: 0.02, falloff: 0, sun: 0, exact: true },
     key: 0.12, ev: [-1, 1.5], code: 1, levels: 0,
-    grade: { from: null, contrast: 1.1, sat: 1.1 },
+    grade: { from: null, fit: 'code', contrast: 1.1, sat: 1.1 },
     bloom: 0.16, bloomThreshold: 0.6, halation: 0.2, halationColor: '#20ff60', vignette: 0.4, grain: 0.03, ao: 0.6,
   }),
 };
@@ -236,6 +238,8 @@ export function normalizeEnv(e = {}) {
       case 'autoLight': o.autoLight = v === false ? { intensity: 0 } : typeof v === 'number' ? { intensity: v } : v === true ? { force: true } : v; break;
       case 'sky': if (isObj(v)) { const { type, ...rest } = v; if (type) o.sky = type; o.skyParams = rest; } else o.sky = v === false ? 'none' : v; break;
       case 'background': o.background = v; break;
+      case 'contactShadows': case 'contact': o.contact = v; break;
+      case 'hdri': o.hdri = typeof v === 'string' ? { id: v } : v === true ? {} : v; o.hdriChosen = true; break;
       case 'wet': case 'rain': case 'lightning': o[k] = v === true ? 1 : +v || 0; break;
       case 'reflect': case 'reflections': o.reflections = v; break;
       case 'levels': o.levels = v === false ? 0 : v === true ? 1 : v; break;
@@ -255,12 +259,14 @@ export function resolveLook(id, env = {}, over = {}) {
   const e = normalizeEnv(env), ov = normalizeEnv(over || {});
   // A set's sun/sky/fog describe its home look; looks that replace the world ignore them.
   // A set built for that look keeps the settings it chose for it.
-  if (id === 'code' || id === 'construct') for (const k of ['sun', 'fog', 'ambient', 'sky', 'skyParams', 'vol', 'exposure', 'key', 'grade', 'ev', 'levels', 'range', 'adapt']) {
-    if (env.look === id && (k === 'sun' ? id === 'construct' : HOME_KEEPS.includes(k))) continue;
+  if (id === 'code' || id === 'construct') for (const k of ['hdri', 'hdriChosen', 'sun', 'fog', 'ambient', 'sky', 'skyParams', 'vol', 'exposure', 'key', 'grade', 'ev', 'levels', 'range', 'adapt']) {
+    if (env.look === id && (k === 'sun' || k === 'hdri' || k === 'hdriChosen' ? id === 'construct' : HOME_KEEPS.includes(k))) continue;
     delete e[k];
   }
   if (id === 'alarm') for (const k of ['ambient', 'grade', 'autoLight']) delete e[k];
   if (id === 'alarm' && e.fog) e.fog = { density: e.fog.density, authored: e.fog.authored, exp2: e.fog.exp2, exact: e.fog.exact };
+  if (isObj(e.hdri) || isObj(ov.hdri)) l.hdri = { id: l.hdri || undefined, byDefault: true };
+  if (e.hdri?.id !== undefined || ov.hdri?.id !== undefined) delete l.hdri.byDefault;
   l = merge(merge(l, e), ov);
   if (l.dim !== undefined) l.dimK = l.dim; else l.dimK = 1;
   l.id = LOOK_DEFS[id] ? id : 'neutral';

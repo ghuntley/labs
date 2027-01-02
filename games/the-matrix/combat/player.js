@@ -243,6 +243,7 @@ export const PAD_SPECIAL = ['finisher', 'absorb', 'stop'];
 export const padFocus = (c, a) => a === c.g.player && (a.f?.input || c.g.input).device === 'pad' && isGun(a.weapon) && c.can(a, 'guns') && c.can(a, 'focus');
 
 function contextual(c, a, e, dir) {
+  if (isGun(e.weapon) && !e.f.holstered && !e.f.puppet && !e.f.arch?.bulletDodge && !e.f.arch?.noLaunch && hurdle(c, a, e, 'interact')) return true;
   if (isGun(e.weapon) && !e.f.holstered && !e.f.puppet && !e.f.hero && !e.f.arch?.bulletDodge && !e.f.arch?.relentless && !e.f.arch?.noLaunch && e.f.arch?.role !== 'boss') { ML.startDisarm(c, a, e); return true; }
   if (dist2(a.pos, e.pos) <= M.throwRangeM + 0.6 && ML.canThrow(e)) { ML.startThrow(c, a, e, dir); return true; }
   return false;
@@ -296,6 +297,7 @@ function attack(c, a, dir, heavy) {
   const d = e ? dist2(a.pos, e.pos) : 0;
   let id, o = { target: e };
   if (!armed && a.grounded) { const k = ML.clashFrom(c, a); if (k) { f.chain = 0; f.full = false; if (a === g.player) c.count(heavy ? 'heavy' : 'light'); return ML.meetClash(c, a, k); } }
+  if (e && hurdle(c, a, e, heavy ? 'heavy' : 'attack')) return;
 
   // follow a launched foe into the air
   if (e && e.f.state === 'air' && !e.f.spiked) {
@@ -380,6 +382,7 @@ function special(c, a, dir) {
   const f = a.f, s = offered(c, a, dir), g = c.g;
   if (!s) { if (a === g.player && c.throttle('nope', 0.4)) { c.sfx('ui_error', a, { vol: 0.25 }); g.event('refused', { actor: a, action: 'special' }); } return; }
   if (f.state === 'slide') endSlide(c, a, false);
+  if (s.e && s.kind !== 'absorb' && hurdle(c, a, s.e, 'special')) return;
   switch (s.kind) {
     case 'absorb': return c.startAbsorb(a, s.e);
     case 'stop': return c.startStop(a);
@@ -698,13 +701,38 @@ function land(c, a, v, inp) {
 }
 
 // ---------------------------------------------------------------- vault and mantle
-export function findVault(c, a, dir, manual, air = false) {
+// Low cover between the hero and the foe they strike at is vaulted, and the strike follows on landing.
+function hurdle(c, a, e, k) {
+  const g = c.g, f = a.f;
+  if (!TUNE.on.hurdle || !TUNE.on.magnetism || !a.grounded || a.mode !== 'ground' || !c.can(a, 'vault') || e.f?.hero || e.f?.puppet || e.f?.state === 'air' || c.enc?.spec.pvp) return false;
+  const d = dist2(a.pos, e.pos); if (d < M.hurdleMinM || d > M.hurdleMaxM || Math.abs(e.pos[1] - a.pos[1]) > 0.6) return false;
+  const dir = dirTo(a.pos, e.pos);
+  if (g.world.walkable(a.pos, e.pos, a.radius * 0.8)) return false;
+  const ob = findVault(c, a, dir, false, false, d - 0.5); if (!ob || ob.mantle) return false;
+  let along = dist2(a.pos, ob.to);
+  if (along > d - 0.7) {
+    // the foe stands just behind it: come down beside them
+    let to = null;
+    for (const s of [0.8, -0.8, 1.1, -1.1]) {
+      const q = [ob.to[0] - dir[2] * s, ob.to[1], ob.to[2] + dir[0] * s], gr = safeGround(g, q[0], q[1], q[2], 0.4); if (!gr) continue; q[1] = gr.y;
+      if (!g.world.collide([...q], a.radius, 1.6) && g.world.walkable(q, e.pos, 0.2)) { to = q; break; }
+    }
+    if (!to) return false;
+    ob.to = to; along = dist2(a.pos, to);
+  } else if (Math.abs(ob.to[1] - e.pos[1]) > 0.6 || !g.world.walkable(ob.to, e.pos, 0.2)) return false;
+  f.blocking = false; f.target = e;
+  startVault(c, a, { ...ob, dur: M.hurdleSec + along * M.hurdleSecPerM, then: { k, e } });
+  f.vault.keep = 0; f.inv = Math.max(f.inv, f.vault.dur);
+  return true;
+}
+
+export function findVault(c, a, dir, manual, air = false, far = 0) {
   const g = c.g, w = g.world, y = a.pos[1];
-  const reach = a.radius + V.vaultReachM + (manual ? 0 : 0.3);
+  const reach = far || a.radius + V.vaultReachM + (manual ? 0 : 0.3);
   let hit = wallAhead(g, a.pos, dir, reach, air ? 0.2 : 0.5) || wallAhead(g, a.pos, dir, reach, air ? 0.6 : 0.9);
   if (!hit || !hit.col || isClip(hit.col) || hit.col.type === 'ramp') return null;
   const col = hit.col; if (col.tag === 'novault' || col.src?.vault === false) return null;
-  if (-(hit.normal[0] * dir[0] + hit.normal[2] * dir[2]) < 0.5) return null;
+  if (-(hit.normal[0] * dir[0] + hit.normal[2] * dir[2]) < (far ? 0.3 : 0.5)) return null;
   const h = col.y1 - y, tagged = col.tag === 'vault' || col.tag === 'climb';
   const maxH = !manual ? (tagged ? V.mantleMaxM : V.vaultMaxM) : air ? 1.9 : (c.can(a, 'leap') || col.tag === 'climb') ? V.mantleLeapMaxM : V.mantleMaxM;
   if (h < (air ? 0.1 : V.vaultMinM) || h > maxH) return null;
@@ -752,6 +780,11 @@ function updateVault(c, a, dt) {
     const k = o.mantle ? o.keep * 0.4 : o.keep; a.vel = [Math.sin(a.yaw) * k, 0, Math.cos(a.yaw) * k];
     if (o.over && live(o.over)) { a.yaw = yawTo(a.pos, o.over.pos); a.vel = [0, 0, 0]; f.target = o.over; }
     c.sfx('land', a, { vol: 0.5 });
+    if (o.then && live(o.then.e)) {
+      const k = f.queue && f.queue.k !== 'attack' ? f.queue.k : o.then.k;
+      f.queue = null; f.target = o.then.e; a.yaw = yawTo(a.pos, o.then.e.pos); a.vel = [0, 0, 0]; f.chainT = Math.min(f.chainT, 0);
+      if (c.g.world.walkable(a.pos, o.then.e.pos, a.radius * 0.8) || dist2(a.pos, o.then.e.pos) < M.hurdleMinM) verb(c, a, k, k === 'dodge' ? null : dirTo(a.pos, o.then.e.pos));
+    }
   }
 }
 
