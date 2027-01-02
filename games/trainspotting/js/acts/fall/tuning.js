@@ -7,8 +7,8 @@ export const K = {
   // the stretching bedroom
   stretchStartM: 12, stretchWalkMps: 2.2, stretchCreepMps: 1.1, stretchSurgeEverySec: 3.0, stretchWarnSec: 0.9, stretchSurgeSec: 1.2,
   stretchSurgeMps: 4.5, stretchBraceK: 0.12, stretchMaxM: 18, stretchTireSec: 45, stretchReachM: 1.1,
-  // postcards
-  snapWindowMs: 260, snapEverySec: 1.6,
+  // postcards: the viewfinder drifts and the shutter wants the subject centred
+  snapDriftRad: 0.16, snapDriftPerSec: 1.5, snapSteerPerSec: 0.5, snapZoneRad: 0.045, snapHoldSec: 1.3, snapLimitSec: 9, snapSettlePerSec: 0.06,
   // the dawn walk
   strideEverySec: 0.87, strideWindowMs: 220,
 };
