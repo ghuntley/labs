@@ -17,8 +17,11 @@ function printOf(p, c) {
   if (i <= 0) return [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
   if (typeof p === 'string') p = {};
   const l = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-  const a = colorOf(p.color ?? p.hex ?? p.colors?.[0]) || (id === 'camo' ? c.map(v => v * 0.45) : l > 0.25 ? c.map(v => v * 0.25) : c.map(v => Math.min(0.8, v * 2.5 + 0.25)));
-  const b = colorOf(p.color2 ?? p.hex2 ?? p.colors?.[1]) || (id === 'floral' ? [0.06, 0.12, 0.04] : id === 'camo' ? c.map((v, k) => v * [0.8, 0.6, 0.4][k] + 0.05) : c.map((v, k) => (v + a[2 - k]) * 0.5));
+  // defaults stay in the family of the ground colour, as dyed yarn does
+  const cream = [0.62, 0.57, 0.47], toward = (t, k) => c.map((v, i) => v + (t[i] - v) * k);
+  const woven = ['plaid', 'check', 'houndstooth', 'argyle', 'camo'].includes(id);
+  const a = colorOf(p.color ?? p.hex ?? p.colors?.[0]) || (id === 'camo' ? c.map(v => v * 0.45) : woven || l > 0.25 ? (l > 0.03 ? toward([0.02, 0.02, 0.025], 0.75) : toward(cream, 0.3)) : toward(cream, 0.7));
+  const b = colorOf(p.color2 ?? p.hex2 ?? p.colors?.[1]) || (id === 'floral' ? [0.06, 0.12, 0.04] : id === 'camo' ? c.map((v, k) => v * [0.8, 0.6, 0.4][k] + 0.05) : woven ? toward(cream, 0.45) : c.map((v, i) => (v + a[i]) * 0.4));
   return [i, 1 / (PATTERNS[id] * (p.scale || 1)), (p.angle || 0) * Math.PI / 180, p.strength ?? 1, a[0], a[1], a[2], 0, b[0], b[1], b[2], 0];
 }
 

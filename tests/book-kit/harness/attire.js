@@ -1,4 +1,4 @@
-// Review scene for attire.  ?scene=./attire.js&body=m&wear=casual_jacket&hair=crop&light=studio
+// Review scene for attire.  ?scene=./attire.js&body=base_m&wear=casual_jacket&light=studio
 // Shots are named <view>[.<pose>[.<light>]], e.g. front, back.walk, close.idle.outdoor, q3.walk.
 import { install } from '../runtime/attire/index.js';
 import { Figure } from '../runtime/core/figure.js';
@@ -8,7 +8,8 @@ import { POSES } from './attire-poses.js';
 export default async (engine, P, { THREE }) => {
   const dev = '/lib/attire-dev/';
   const A = engine.assets;
-  const attire = await install(engine, { base: P.get('src') || '/lib/attire/' });
+  const has = u => fetch(u, { method: 'HEAD' }).then(r => r.ok, () => false);
+  const attire = await install(engine, { base: P.get('src') || ((await has('/lib/attire/index.bin')) ? '/lib/attire/' : 'attire/') });
   const scene = engine.scene, cam = engine.camera, R = engine.renderer;
 
   // ------------------------------------------------------------ stand-in body
@@ -45,8 +46,9 @@ export default async (engine, P, { THREE }) => {
   }
   let cast = null;
   async function castBody(name) {
-    if (!cast) cast = await (await import('../runtime/cast/index.js')).install(engine, { manifest: P.get('cast') || '/lib/cast/cast/cast.bin', auto: false, strict: true });
+    if (!cast) cast = await (await import('../runtime/cast/index.js')).install(engine, { manifest: P.get('cast') || ((await has('/lib/cast/cast/cast.bin')) ? '/lib/cast/cast/cast.bin' : 'cast/cast.bin'), auto: false, strict: true });
     await cast.load([name]);
+    if (!cast.has?.(name) && name === 'base_m') name = 'adult';
     return cast.create(name, { lod: 0, manual: true });
   }
 
@@ -107,7 +109,7 @@ export default async (engine, P, { THREE }) => {
   async function subject(spec) {
     const key = JSON.stringify(spec); if (key === cur) return; cur = key;
     if (fig) { look?.dispose(); fig.dispose(); fig.root.removeFromParent(); }
-    const who = spec.body || 'm';
+    const who = spec.body || 'base_m';
     fig = /^(m|f|m2|f2|old)$/.test(who) ? await devBody(who) : await castBody(who); scene.add(fig.root);
     const recipe = Array.isArray(spec.recipe) ? { items: spec.recipe } : typeof spec.recipe === 'string' ? { outfit: spec.recipe } : { ...(spec.recipe || {}) };
     if (spec.wear) recipe.outfit = spec.wear;

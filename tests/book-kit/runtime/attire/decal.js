@@ -4,10 +4,11 @@ import { BONE } from '../core/rig.js';
 import { colorOf } from './recipe.js';
 
 export const EMBLEMS = ['circle', 'ring', 'star', 'shield', 'chevron', 'diamond', 'cross', 'triangle', 'barcode', 'stripes'];
-// Named places: [bone or null, x offset, y offset from the bone, facing, default width] in metres on a 1.8 m body.
+// Named places: [bone, x offset, y offset from the bone, facing, default width] in metres on a 1.8 m body.
+// 'mid' is the centre line at the height of the shoulders.
 const PLACES = {
-  chest: ['chest2', 0, -0.06, 'front', 0.2], chestL: ['chest2', 0.1, -0.04, 'front', 0.08], chestR: ['chest2', -0.1, -0.04, 'front', 0.08],
-  back: ['chest2', 0, -0.1, 'back', 0.26], belly: ['spine', 0, 0.02, 'front', 0.18],
+  chest: ['mid', 0, -0.14, 'front', 0.2], chestL: ['mid', 0.1, -0.11, 'front', 0.08], chestR: ['mid', -0.1, -0.11, 'front', 0.08],
+  back: ['mid', 0, -0.2, 'back', 0.26], belly: ['mid', 0, -0.33, 'front', 0.18],
   armL: ['uaL', 0.13, 0, 'top', 0.07], armR: ['uaR', -0.13, 0, 'top', 0.07],
   thighL: ['thL', 0.01, -0.2, 'front', 0.1], thighR: ['thR', -0.01, -0.2, 'front', 0.1],
   hipL: ['thL', 0.08, -0.15, 'left', 0.09], hipR: ['thR', -0.08, -0.15, 'right', 0.09],
@@ -68,8 +69,8 @@ async function imageOf(engine, d, path) {
 /** Finds where a decal lands on the vertices of one item. */
 function place(d, fig, pos, nrm, verts) {
   const k = (fig.height || 1.8) / 1.8, P = PLACES[ALIAS[d.at] || d.at] || PLACES.chestL;
-  const b = BONE[P[0]] * 3, J = fig.joints;
-  let c = d.pos ? [...d.pos] : [J[b] + P[1] * k, J[b + 1] + P[2] * k, J[b + 2]];
+  const mid = P[0] === 'mid', b = BONE[mid ? 'uaL' : P[0]] * 3, J = fig.joints;
+  let c = d.pos ? [...d.pos] : [(mid ? 0 : J[b]) + P[1] * k, J[b + 1] + P[2] * k, J[b + 2]];
   if (d.offset) { c[0] += (d.offset[0] || 0) * k; c[1] += (d.offset[1] || 0) * k; }
   const face = d.face || P[3];
   const n = new THREE.Vector3(...({ front: [0, 0, 1], back: [0, 0, -1], top: [0, 1, 0], left: [1, 0, 0], right: [-1, 0, 0] }[face] || [0, 0, 1]));

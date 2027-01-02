@@ -161,10 +161,11 @@ if (soft) {
 
 // ---- damage: scorches, gouges and, on loose adult cloth, small tears
 if (dmg > 0.001) {
-  float dn = marks.b * 0.5 + marks2.r * 0.5;
-  float scorch = aSat((dn - (1.0 - dmg * 0.45)) * 6.0);
+  // a few broad scorches with soft, sooty edges
+  float dn = marks.r * 0.75 + marks2.r * 0.15 + marks2.b * 0.1 + mk.r * 0.08;
+  float scorch = aSat((dn - (0.95 - dmg * 0.36)) * 6.0) * aSat(dmg * 4.0);
   float gouge = aSat(marks.g * 1.5 + marks2.g) * dmg;
-  col = mix(col, col * 0.18 + 0.01, scorch * 0.8); rough = mix(rough, 0.9, scorch); metal *= 1.0 - scorch * 0.7; sheen *= 1.0 - scorch;
+  col = mix(col, col * 0.2 + 0.006, scorch * scorch * (3.0 - 2.0 * scorch) * 0.85); rough = mix(rough, 0.9, scorch); metal *= 1.0 - scorch * 0.7; sheen *= 1.0 - scorch;
   if (soft) {
     col *= 1.0 - gouge * 0.4;
     #if defined(A_TEARS)
@@ -185,27 +186,31 @@ if (fray > 0.001 && soft) {
 }
 
 // ---- dirt gathers low and in hollows
-float dm = aSat((mk.g * 0.8 + dirt * 0.8 - 0.65 + (wn - 0.5) * 0.6 + (0.5 - mk.b) * 0.4) * 1.8) * aSat(dirt * 6.0);
-vec3 soil = mix(vec3(0.16, 0.125, 0.09), vec3(0.30, 0.26, 0.21), marks2.r * 0.6);
-col = mix(col, aLum(col) > 0.25 ? col * soil * 2.2 : mix(col, soil, 0.8), dm * 0.75);
+float dm = aSat((mk.g * 0.7 + dirt * 1.1 - 0.45 + (wn - 0.5) * 0.7 + (0.5 - mk.b) * 0.4 + (1.0 - ao) * 0.3) * 1.6) * aSat(dirt * 5.0);
+vec3 soil = mix(vec3(0.11, 0.085, 0.06), vec3(0.22, 0.18, 0.13), marks2.r * 0.6);
+col = mix(col, mix(col * 0.5, soil, 0.65), dm * 0.8);
 rough = mix(rough, 0.92, dm * 0.8); metal *= 1.0 - dm * 0.8; sheen *= 1.0 - dm * 0.6;
 
 // ---- wet
 if (wet > 0.001) {
   float w = aSat(wet * 1.3 - 0.3 * marks.r + (0.5 - mk.b) * 0.3);
   float por = soft ? (aCls > 4.5 ? 0.25 : aCls > 2.5 && aCls < 3.5 ? 0.5 : 1.0) : 0.15;
-  col *= mix(1.0, 0.45, w * por); col = mix(vec3(aLum(col)), col, 1.0 + 0.2 * w * por);
-  rough = mix(rough, soft ? 0.38 : min(rough, 0.12), w * (soft ? 0.8 : 1.0)); sheen *= 1.0 - w * 0.8;
+  col *= mix(1.0, 0.5, w * por); col = mix(vec3(aLum(col)), col, 1.0 + 0.15 * w * por);
+  // soaked woven cloth stays mostly matt; leather and synthetics take a film of water
+  float film = !soft ? min(rough, 0.12) : por < 0.9 ? 0.3 : 0.58;
+  rough = mix(rough, film, w * (soft ? 0.85 : 1.0)); sheen *= 1.0 - w * 0.7;
   nT.xy *= 1.0 - 0.4 * w * por;
 }
 vec3 Nw = normalize(fr * normalize(nT));
 // ---- snow settles on upward faces
 if (snow > 0.001) {
-  float up = dot(normalize(mix(s.Ng, Nw, 0.5)), vec3(0.0, 1.0, 0.0));
-  float sm = aSat((up - (1.0 - snow * 1.1) + (marks.r - 0.5) * 0.6 + (marks2.b - 0.5) * 0.3) * 5.0) * aSat(ao * 1.5 - 0.3);
-  sm = max(sm, aSat((marks2.b - 1.0 + snow * 0.25) * 8.0) * 0.5 * float(soft));
-  col = mix(col, vec3(0.82, 0.85, 0.9), sm); rough = mix(rough, 0.6, sm); metal *= 1.0 - sm; sheen = mix(sheen, 0.3, sm);
-  Nw = normalize(mix(Nw, s.Ng, sm * 0.6));
+  float up = normalize(mix(s.Ng, Nw, 0.3)).y;
+  float sm = aSat((up - (0.95 - snow * 0.75) + (marks.r - 0.5) * 0.35 + (marks2.b - 0.5) * 0.25 + (mk.b - 0.5) * 0.3) * 3.0) * aSat(ao * 1.5 - 0.3) * aSat(snow * 4.0);
+  // frost and clinging flakes elsewhere
+  float frost = snow * float(soft) * (0.05 + 0.2 * aSat(mk.b - 0.3) + 0.3 * aSat((marks2.b - 0.8) * 5.0)) * (0.6 + 0.4 * marks.r);
+  sm = max(sm, frost);
+  col = mix(col, vec3(0.78, 0.82, 0.88), sm * 0.92); rough = mix(rough, 0.65, sm); metal *= 1.0 - sm; sheen = mix(sheen, 0.3, sm);
+  Nw = normalize(mix(Nw, s.Ng, sm * 0.5));
 }
 
 // inside faces are dimmer

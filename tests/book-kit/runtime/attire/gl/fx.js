@@ -36,6 +36,7 @@ float fxSoft() { return max(uFxC.z, uFxC.x * uFxB.x); }
 // Cuts the surface for the effects. P is in the figure's own space.
 void fxSurface(inout KitSurface s, vec3 P) {
   fxY = P.y;
+  if (uFxB.y > 0.0) s.albedo = mix(s.albedo, uTint * (0.25 + 1.6 * fxL(s.albedo)), uFxB.y);
   if (uFxA.y > 0.0) {
     vec3 q = P + uFxD.y;
     float f = fxN(q * 7.0) * 0.55 + fxN(q * 23.0) * 0.2 + (1.0 - P.y / uFxD.x) * 0.25;
@@ -63,7 +64,6 @@ if (dot(uFxA, vec4(1.0)) + dot(uFxB, vec4(1.0)) + uFxC.z > 0.0) {
     float scan = 0.8 + 0.2 * sin(fxY * 500.0 - kitTime() * uFxC.y * 4.0);
     color = mix(color, uHolo * (0.12 + 1.6 * fr * fr + 0.5 * min(fxL(color) * kx, 1.0)) * scan * ex, hk);
   }
-  if (uFxB.y > 0.0) color = mix(color, uTint * fxL(color) * 1.6, uFxB.y);
   if (sh > 0.0) {
     float l = min(fxL(color) * kx, 1.5);
     vec3 pearl = (uFxC.z > 0.0 ? uShim : uHolo) * (0.85 + 0.3 * cos(6.2832 * (fxVeil * 1.5 + fr + vec3(0.0, 0.33, 0.67))) * 0.5);

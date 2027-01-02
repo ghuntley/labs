@@ -281,3 +281,18 @@ test('fallback on a backend without the cloth shader', async () => {
   const f = mannequin(); e.scene.add(f.root);
   const look = await attire.dress(f, 'monk'); look.set('wet', 1); look.dye('main', '#ff0000'); run(f, 'walk', 0.1); look.dispose();
 });
+
+test('the fetcher publishes and copies a selection', async () => {
+  const { execFileSync } = await import('node:child_process'), os = await import('node:os'), path = await import('node:path'), { fileURLToPath } = await import('node:url');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'attire-')), tool = fileURLToPath(new URL('../tools/attire/fetch.mjs', import.meta.url));
+  const env = { ...process.env, ATTIRE_LIBRARY: path.join(tmp, 'lib'), ATTIRE_OUT: path.join(tmp, 'local') };
+  const go = (...a) => execFileSync('node', [tool, ...a], { env, encoding: 'utf8' });
+  try {
+    go('--publish', '--from', fileURLToPath(new URL('attire', dir)));
+    assert.match(go('--list'), /monk/);
+    go('monk', '--out', path.join(tmp, 'out'));
+    const man = (await readPack(fs.readFileSync(path.join(tmp, 'out/index.bin')))).meta;
+    assert.deepEqual(Object.keys(man.items), ['monk']);
+    assert.ok(fs.existsSync(path.join(tmp, 'out', man.items.monk.file)) && fs.existsSync(path.join(tmp, 'out/shared/weave/wool.webp')));
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+});

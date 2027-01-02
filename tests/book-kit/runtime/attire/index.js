@@ -108,7 +108,7 @@ export async function install(engine, options = {}) {
     return m;
   });
 
-  const gain = o => ({ flash: T.flashGain * (o.attireOwned ? 1 : (engine.comfort?.flash ?? 1)), glow: T.glowGain, aura: T.glowGain, glitch: engine.comfort?.motion ?? 1 });
+  const gain = o => ({ flash: T.flashGain * (o.attireOwned ? 1 : (engine.comfort?.flash ?? 1)), glow: T.glowGain, aura: T.glowGain, glitch: o.attireOwned ? 1 : (engine.comfort?.flash ?? 1) });
 
   // ------------------------------------------------------------ loading
   function loadAsset(file) {
@@ -302,7 +302,10 @@ export async function install(engine, options = {}) {
         if (R.minor && MODEST_LIMITS[n] != null) v = Math.min(v, MODEST_LIMITS[n]);
         if (R.minor && n === 'open') v = 0;
         // a minor's clothing fades only together with the whole figure
-        if (R.minor && (n === 'fade' || n === 'dissolve' || n === 'hologram' || n === 'shimmer') && fig.state?.[n] !== v) v = fig.state?.[n] ?? 0;
+        if (R.minor && (n === 'fade' || n === 'dissolve' || n === 'hologram' || n === 'shimmer')) {
+          const whole = (fig.state?.[n] ?? 0) || (n === 'hologram' ? fig.state?.shimmer ?? 0 : 0);
+          if (whole !== v) v = whole;
+        }
         look.state[n] = v; if (n === 'open') { look.open = v; return look; }
         each(p => mats(p).forEach(m => m.userData.kit?.set(n, v))); return look;
       },
@@ -465,7 +468,9 @@ export async function install(engine, options = {}) {
     fig.root.updateMatrixWorld(true); applyLod(look);
     if (fig.light && !fig.cast) look.setLight(fig.light);
     if (fig.cast) {
-      for (const k in fig.state || {}) look.set(k === 'frost' ? 'snow' : k, fig.state[k]);
+      for (const k in fig.state || {}) {
+        if (fig._forward) { fig._fwdSoft = false; fig._forward(k, fig.state[k], look); } else look.set(k === 'frost' ? 'snow' : k, fig.state[k]);
+      }
       if (fig.parts?.hair?.data?.standIn && fig.showPart) {
         if (look.hidesHair) { if (!fig.parts.hair.off || prev?.hidHair) { fig.showPart('hair', false); look.hidHair = true; } }
         else if (prev?.hidHair && !R.hair) fig.showPart('hair', true);

@@ -26,6 +26,7 @@ export const FABRICS = {
   linen: F('linen', 'cloth', 0.9, 0.25, { hex: '#b5ab95' }),
   wool: F('wool', 'cloth', 0.9, 0.4, { sheenRough: 0.6, detail: 0.8, tone: 0.6, hex: '#5a4c3e' }),
   heavywool: F('wool', 'cloth', 0.92, 0.4, { scale: 1.3, detail: 0.8, tone: 0.45, sheenRough: 0.65, hex: '#5b4a3a', wear: 0.2 }),
+  flannel: F('twill', 'cloth', 0.95, 0.6, { sheenRough: 0.6, detail: 0.7, hex: '#7a3a30', wear: 0.2 }),
   suiting: F('twill', 'cloth', 0.72, 0.4, { scale: 0.8, detail: 0.6, hex: '#2e3138', wear: 0.04 }),
   tweed: F('tweed', 'cloth', 0.95, 0.6, { hex: '#6e6250', wear: 0.15 }),
   felt: F('felt', 'cloth', 0.95, 0.6, { hex: '#4a4540' }),

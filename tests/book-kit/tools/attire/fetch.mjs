@@ -48,7 +48,7 @@ if (opts.publish) {
   for (const [g, ids] of Object.entries(groups)) {
     const all = [];
     for (const id of ids) {
-      const e = man.items[id], c = CATALOG[id] || {}, need = {};
+      const e = man.items[id], c = CATALOG[id] || {}, cuts = {};
       for (const [k, f] of Object.entries(cutsOf(e))) {
         const fs_ = filesOf(src, f), m = meta(path.join(src, f)); all.push(...fs_);
         cuts[k] = { file: f, files: fs_, bytes: fs_.reduce((n, x) => n + size(path.join(src, x)), 0), tris: m.tris, res: m.res, body: m.fit?.body, simNodes: (m.sims || []).reduce((n, s) => n + s.rows * s.cols, 0) };
@@ -57,11 +57,11 @@ if (opts.publish) {
     }
     archives[`${g}.tar`] = tar(`${g}.tar`, [...new Set(all)]);
   }
-  const tiles = fs.readdirSync(path.join(src, 'shared/weave')).map(f => 'shared/weave/' + f);
-  archives['shared.tar'] = tar('shared.tar', ['shared/marks.webp', 'shared/weave.webp', ...tiles]);
+  const have = fs.readdirSync(path.join(src, 'shared/weave')).map(f => f.replace('.webp', '')), tiles = have.map(f => `shared/weave/${f}.webp`);
+  archives['shared.tar'] = tar('shared.tar', ['shared/marks.webp', 'shared/weave.webp', ...tiles].filter(f => fs.existsSync(path.join(src, f))));
   const tmp = path.join(LIB, '.catalog.tmp');
   fs.writeFileSync(tmp, JSON.stringify({ v: 1, about: 'Clothing for the book kit. Fetch with: node tests/book-kit/tools/attire/fetch.mjs <ids> --game <slug>', archives,
-    shared: { archive: 'shared.tar', weaves: WEAVE_IDS, licence: 'CC0 1.0 scans and original procedural weaves, see runtime/attire/CREDITS.md' }, items }, null, 1));
+    shared: { archive: 'shared.tar', weaves: have, licence: 'CC0 1.0 scans and original procedural weaves, see runtime/attire/CREDITS.md' }, items }, null, 1));
   fs.renameSync(tmp, path.join(LIB, 'catalog.json'));
   copy(path.join(kit, 'runtime/attire/CREDITS.md'), path.join(LIB, 'CREDITS.md'));
   console.log(`published ${Object.keys(items).length} items to ${LIB}`); process.exit(0);
@@ -140,7 +140,7 @@ if (!want.size && !opts.cast && !opts.recipe) { console.error('usage: fetch.mjs 
 if (catalog) {
   fs.mkdirSync(LOCAL, { recursive: true });
   const need = new Set();
-  if (!fs.existsSync(path.join(LOCAL, 'shared/weave', WEAVE_IDS[0] + '.webp'))) need.add(catalog.shared.archive);
+  if (!fs.existsSync(path.join(LOCAL, 'shared/weave', catalog.shared.weaves[0] + '.webp'))) need.add(catalog.shared.archive);
   for (const id of want) if (Object.values(avail[id].cuts).some(c => c.files.some(f => !fs.existsSync(path.join(LOCAL, f))))) need.add(avail[id].archive);
   for (const t of need) execFileSync('tar', ['xf', path.join(LIB, t), '-C', LOCAL]);
   const man = localMan(LOCAL) || { kind: 'attire-index', v: 1, items: {} };
@@ -174,7 +174,7 @@ if (fs.existsSync(path.join(SRC, 'shared/weave'))) {
   const have = new Set(man.tiles ? man.weaves : []);
   for (const f of ['jersey', ...fabrics]) have.add((FABRICS[f] || FABRICS.cotton).weave);
   if (opts['all-weaves']) WEAVE_IDS.forEach(w => have.add(w));
-  man.weaves = WEAVE_IDS.filter(w => have.has(w)); man.tiles = 'shared/weave/';
+  man.weaves = WEAVE_IDS.filter(w => have.has(w) && fs.existsSync(path.join(SRC, `shared/weave/${w}.webp`))); man.tiles = 'shared/weave/';
   for (const w of man.weaves) take(`shared/weave/${w}.webp`);
 } else { take('shared/weave.webp'); delete man.weaves; delete man.tiles; }
 await save(path.join(out, 'index.bin'), man);

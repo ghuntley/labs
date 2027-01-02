@@ -14,7 +14,7 @@ from . import recipe as rc
 import kitpack
 
 # Expected kilobytes of a unique look per quality.
-COST = {'hero': 1800, 'support': 700, 'extra': 250, 'crowd': 90}
+COST = {'hero': 1000, 'support': 500, 'extra': 220, 'crowd': 130}
 
 
 def _manifest(d):
@@ -22,10 +22,24 @@ def _manifest(d):
     return kitpack.load(p)[0].get('items', {}) if os.path.exists(p) else None
 
 
-def library(out_dir):
-    for d in (os.environ.get('ATTIRE_LIB'), os.path.join(os.path.dirname(os.path.abspath(out_dir)), 'attire'), OUT):
-        if d and _manifest(d) is not None: return os.path.abspath(d), _manifest(d)
-    return None, {}
+def library(out_dir, want=()):
+    """Folder of shared items and its manifest. Ids missing locally are fetched from the shared library when it is reachable."""
+    def find():
+        for d in (os.environ.get('ATTIRE_LIB'), os.path.join(os.path.dirname(os.path.abspath(out_dir)), 'attire'), OUT):
+            if d and _manifest(d) is not None: return os.path.abspath(d), _manifest(d)
+        return None, {}
+    d, items = find()
+    need = [i for i in want if i and i not in items and rc.ITEMS.get(i, {}).get('ready')]
+    if need and not os.environ.get('ATTIRE_LIB') and (d is None or d == os.path.abspath(OUT)):
+        import subprocess
+        from .geo import KIT
+        os.makedirs(OUT, exist_ok=True)
+        with open(os.path.join(OUT, '.fetch.lock'), 'w') as lk:
+            fcntl.flock(lk, fcntl.LOCK_EX)
+            if any(i not in (_manifest(OUT) or {}) for i in need):
+                subprocess.run(['node', os.path.join(KIT, 'tools/attire/fetch.mjs'), '--all'], capture_output=True)
+        d, items = find()
+    return d, items
 
 
 def file_of(e, F):
@@ -118,13 +132,14 @@ def _dress(body, recipe, out_dir, name, quality):
         except ImportError: hair = None
     if hair:
         res['scalp'], res['scalp_color'] = hair.get('scalp'), hair.get('scalp_color')
-        if hair.get('stubble') is not None and hasattr(b, 'paint'): b.paint('stubble', np.asarray(hair['stubble'], float), hair.get('scalp_color'))
+        if hair.get('stubble') is not None: res['stubble'] = np.asarray(hair['stubble'], float)
     if not any(rc.covers(i['id']) for i in worn):
         # nothing covers the body: cast keeps its own clothing and the runtime adds the rest
-        if res['scalp'] is not None and hasattr(b, 'paint'): b.paint('scalp', np.asarray(res['scalp'], float), res.get('scalp_color'))
+        for k in ('scalp', 'stubble'):
+            if res.get(k) is not None and hasattr(b, 'paint'): b.paint(k, np.asarray(res[k], float), res.get('scalp_color'))
         return None
 
-    lib, items = library(out_dir)
+    lib, items = library(out_dir, [R['outfit']] + [i['id'] for i in worn])
     shared, missing = resolve(R, F, items)
     custom = any(set(i['opts']) - rc.LIVE_OPTS for i in worn)
     mode = spec.get('fit') or ('unique' if spec.get('unique') or custom else 'shared')
