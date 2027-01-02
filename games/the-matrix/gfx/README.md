@@ -193,7 +193,7 @@ Auto exposure meters the frame and moves toward `key`: `stops = clamp(log2(key /
 
 ### Lower key
 
-Each look has a level its frames should sit at, fitted on captured frames of the game against the film (`lookfit.js`, refitted with `tests/the-matrix/gfx/fit_looks.py`). After auto exposure, a frame whose body (between its median and 85th percentile) is brighter than that is brought down, by up to 1.5 stops in cutscenes and 0.7 in play. Frames already dark are left alone. Lit parts keep some of what is taken, so the ratio of lit to unlit grows. The same table trims each look's saturation and its colour in shadows, mids and highlights, and fitted looks carry less flat ambient, bounce and haze.
+Each look has a level its frames should sit at, fitted on captured frames of the game against the film (`lookfit.js`, refitted with `tests/the-matrix/gfx/fit_looks.py`). After auto exposure, a frame whose body (between its median and 85th percentile) is brighter than that is brought down, by up to 1.5 stops in cutscenes and 0.7 in play. Frames already dark are left alone, and a modest excess in a close-up lit by the shot rig is forgiven, since there the face itself is the body of the frame. Lit parts keep some of what is taken, so the ratio of lit to unlit grows. The same table trims each look's saturation and its colour in shadows, mids and highlights, and fitted looks carry less flat ambient, bounce and haze. That thinning stops at a floor, so a set whose author already cut its fill is not cut twice, a grade built by hand (`grade.bands`) takes half of the fitted colour, and sets lit by an offline bake (`gi.vol.baked`) keep their bounce and fill.
 
 - Cutscenes (`g.cine`, letterbox, or a staged camera without player control) sit about half a stop below play. `env.cineExposure` sets that offset in stops (default -0.55, `0` for none).
 - `env.lookFit` scales all of this: `false` or `0` gives the first release's response, `0.5` half. It works in `g.look()` and `R.setEnv()` too. A set's own `key` moves the wanted level 40% of the way.
@@ -271,7 +271,7 @@ Presets: `auto` `side` `back` `three` `front` `top` `under` `soft` `hard` `noir`
 | `strength` | 0..1 blend between the scene's light and the rig. |
 | `gain`, `ev` | Multiplier and stops on all of the rig's light. |
 | `key` | Level of the key. 1 is a normally lit face for the current look. |
-| `fill` | Light on the shadow side as a share of the key. 0.12 is about 8:1. |
+| `fill` | Light on the shadow side as a share of the key. The default 0.12 gives a firm, low-key ratio; 0.25 is open. Values up to 0.05 are passed on whole, so shots set dark by hand stay readable. |
 | `rim` | Level of the rim. 1 is the restrained default, 0 none. |
 | `color`, `fillColor`, `rimColor` | Colours. By default they are taken from the motivating light and the room. |
 | `tint` | 0..1 how much of that colour is taken. |
@@ -282,7 +282,8 @@ Presets: `auto` `side` `back` `three` `front` `top` `under` `soft` `hard` `noir`
 | `motivate` | 0..1 how far the set's lights steer the key. |
 | `pos` | Exact world position of the key. |
 | `dist`, `soft`, `specular`, `reach` | Distance in metres, softness, highlight strength, metres over which the key eases off down the body. |
-| `shadow` | `false` or 0..1 for the face shadow. |
+| `shadow` | `false` or 0..1 for the face shadow, which is crisp at contact and softens with distance on `high` and up. |
+| `sculpt` | 0..1 how firmly the key turns from light into shade on skin, hair and cloth. |
 | `rimAngle`, `rimElevation`, `rimSide` | Rim placement. `rimSide` -1 is opposite the key, 1 the same side. |
 | `keep`, `keepSun`, `keepAmbient`, `keepReflections` | Share of the scene's light left on the subject. `keep` covers lamps, sun and ambient. |
 | `subject`, `part`, `at` | Who to light (actor or id), a bone or `chest` `hands` `handL` `handR` `hips`, or a fixed world point. |
@@ -304,9 +305,9 @@ Without a description the rig runs in close and medium shots and fades out in wi
 
 **Skin.** `skin: {color, exposure}` (or one number for both), and `env.skinLight` for a whole set, say how far faces take on the light around them. `color` 1 keeps the full colour of the light, 0 neutralises it. `exposure` 1 follows the level of the light, 0 draws every face to the same brightness. `R.skinLight` holds the values in use (`asked` is true when a set or shot chose them). Character code with its own resting balance sets `R.skinLight.managed = true` to drop the renderer's default.
 
-**Older per-act rigs.** Where `acts/awakening/view/rig.js`, `acts/betrayal/view/rig.js` or `acts/finale/view/portrait.js` still light a shot, the renderer stands aside. Any description of your own (even `env.shotLight: true`) takes over and silences them. Their field names (`k`, `r`, `ang`, `el`, `rang`, `rel`, `rside`, `who`, `on`, `fillC`, `spec`, `solo`, colours in `key` and `rim`) are accepted. Mark other rig lights with `shotRig: true`. A light with `keep: true` (or `userData.keep`) is never turned down on the subject, and neither are flashes and effect lights.
+**Older per-act rigs.** The rigs in `acts/awakening/view/rig.js`, `acts/betrayal/view/rig.js` and `acts/finale/view/portrait.js` hand over to this one. Theirs keeps running unseen, and what it would light each frame guides the shared rig: the subject, side, angle, colour, relative strength, second face, group, background pool, and the shots it leaves dark. `env.shotHandover: false` (or `?gfx=notakeover`) leaves them in charge. Awakening lights marked `world`, which also light the set, stay with their owner. Any description of your own (even `env.shotLight: true`) replaces them outright. Their field names (`k`, `r`, `ang`, `el`, `rang`, `rel`, `rside`, `who`, `on`, `fillC`, `spec`, `solo`, colours in `key` and `rim`) are accepted. Mark other rig lights with `shotRig: true`. A light with `keep: true` (or `userData.keep`) is never turned down on the subject, and neither are flashes and effect lights.
 
-`R.shotInfo` reports `{on, strength, subject, second, side, angle, elevation, key, fill, rim, keep, pos, dir, color, source, shadow, legacy, preset}`. `?gfx=noshot` disables the rig, `?gfx=shotlight` forces it over older rigs. It is off on `min`.
+`R.shotInfo` reports `{on, strength, close, subject, second, side, angle, elevation, key, fill, rim, keep, pos, dir, color, source, shadow, legacy, taken, preset}` (`taken` names the older rig it took over from; `close` is 0..1 for how much of the frame the lit face fills). `?gfx=noshot` disables the rig, `?gfx=shotlight` forces it over older rigs. It is off on `min`.
 
 **For character shaders.** Code that meters light at a point, in the vertex or fragment stage, includes the renderer's light code and calls:
 
@@ -456,7 +457,7 @@ You may keep library materials and their clones across chapters. Their textures 
 
 ## Quality
 
-Tiers `min low medium high ultra`. `R.q` has the contract fields plus `maxLights`, `perCell`, `texBudget`, `keep`, `probes`, `handheld` and `env`. `?gfx=notaa,noshot,nofit,nofaceshadow,noreact,nosharp,noskin,nohdri,nocontact,norim,noplaydof,noao,novol,nossr,norefl,nogi,nobloom,nodof,nomblur,noaa,nograin,noexp,nofill,nolevels,nolimits,nocards,nogov,nofig,noshare` switches features off for comparison. Tunables live in `tuning.js` (`R.tune`).
+Tiers `min low medium high ultra`. `R.q` has the contract fields plus `maxLights`, `perCell`, `texBudget`, `keep`, `probes`, `handheld` and `env`. `?gfx=notaa,noshot,notakeover,nofit,nofaceshadow,noreact,nosharp,noskin,nohdri,nocontact,norim,noplaydof,noao,novol,nossr,norefl,nogi,nobloom,nodof,nomblur,noaa,nograin,noexp,nofill,nolevels,nolimits,nocards,nogov,nofig,noshare` switches features off for comparison. Tunables live in `tuning.js` (`R.tune`).
 
 With `auto`, a governor lowers resolution and then the tier, never below `low`. A steady 30 Hz that does not respond to lower resolution is taken as a frame cap (iOS Low Power Mode, battery savers) and accepted.
 

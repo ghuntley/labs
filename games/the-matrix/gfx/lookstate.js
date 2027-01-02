@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { toColor, toVec } from './lights.js';
 import { TUNE } from './tuning.js';
 import { fitFogDensity, liftHaze } from './exposure.js';
-import { fitFor } from './lookfit.js';
+import { fitFor, thin } from './lookfit.js';
 
 export const lumC = c => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 const col = (c, k = 1) => toColor(c).multiplyScalar(k);
@@ -81,20 +81,22 @@ export function buildState(L, sky, env = {}) {
   const fill = L.fill || {};
   const st = {
     id: L.id, interior: !!L.interior, dim,
+    // what a set with baked light gets back of the thinning below
+    unthin: [ambFill0 > 0 ? ambFill0 / Math.max(1e-6, thin(ambFill0, veil, L.interior ? TUNE.veilInsideFloor : TUNE.veilOutsideFloor, fk)) : 1, L.interior && (L.gi ?? 1) > 0 ? (L.gi ?? 1) / thin(L.gi ?? 1, TUNE.veilBounce, TUNE.veilBounce / Math.min(1, Math.max(0.3, L.bounce ?? 1)), fk) : 1],
     sunDir, sunCol, sunI, sunSoft: L.sun.soft ?? 1, sunShadow: L.sun.shadow === false ? 0 : +(L.sun.shadow ?? 1),
-    ambSky, ambGround, ambFill: ambFill0 * ease(veil) * fit.amb, fit,
+    ambSky, ambGround, ambFill: thin(ambFill0, veil, L.interior ? TUNE.veilInsideFloor : TUNE.veilOutsideFloor, fk) * fit.amb, fit,
     sky: sp, skyType,
     fogCol, fogSun, fogD, fogGlow: fogGlow * ease(TUNE.veilFog), fogH: L.fog.height || (typeof L.ground === 'number' ? L.ground : 0), fogF: L.fog.falloff ?? 0, fogS, fogMax, fogSq: L.fog.exp2 ? 1 : 0, fogFit: exact || L.fog.gain !== undefined ? 0 : (L.fog.fit ?? 1),
-    volD: (L.vol.density ?? 0), volLift: vast ? 0 : 1, volA: L.vol.aniso ?? 0.5, volAmb: (L.vol.ambient ?? 0.2) * ease(TUNE.veilHaze), volSun: L.vol.sun ?? 1, volL: L.vol.lights ?? 1, volN: L.vol.noise ?? 0.3, volDist: L.vol.dist ?? 50,
+    volD: (L.vol.density ?? 0), volLift: vast ? 0 : 1, volA: L.vol.aniso ?? 0.5, volAmb: thin(L.vol.ambient ?? 0.2, TUNE.veilHaze, TUNE.veilHazeFloor, fk), volSun: L.vol.sun ?? 1, volL: L.vol.lights ?? 1, volN: L.vol.noise ?? 0.3, volDist: L.vol.dist ?? 50,
     volTint: col(L.vol.color ?? '#ffffff'), volH: L.vol.height ?? 0, volF: L.vol.falloff ?? 0,
     exposure: L.exposure ?? 0, key: (L.key ?? 0.16) * dimKey, ev,
-    envI: (L.envI ?? 1) * (sp.flat && skyLum > 1 && !L.interior ? Math.min(1, (lumC(ambSky) / Math.PI) * 1.5 / skyLum) : 1), gi: (L.gi ?? 1) * (L.interior ? ease(TUNE.veilBounce) : 1), bounce: L.bounce ?? 1, ao: L.ao ?? 1,
+    envI: (L.envI ?? 1) * (sp.flat && skyLum > 1 && !L.interior ? Math.min(1, (lumC(ambSky) / Math.PI) * 1.5 / skyLum) : 1), gi: L.interior ? thin(L.gi ?? 1, TUNE.veilBounce, TUNE.veilBounce / Math.min(1, Math.max(0.3, L.bounce ?? 1)), fk) : (L.gi ?? 1), bounce: L.bounce ?? 1, ao: L.ao ?? 1,
     lightmap: (L.lightmap ?? 1) * dimLight, lmTint: col(L.lightmapTint ?? (L.id === 'alarm' ? '#ff5040' : '#ffffff')),
     giTint: col(L.giTint ?? '#ffffff'),
     practical: (L.practical ?? 1) * dimLight,
     bloom: L.bloom, softGlow: ease(TUNE.veilBloom), bloomThreshold: L.bloomThreshold, halation: L.halation, halC: col(L.halationColor),
     vignette: L.vignette, grain: L.grain, aberration: L.aberration, distortion: L.distortion, sharpen: L.sharpen,
-    fillKey: col(fill.color ?? '#ffffff', (fill.key ?? 0) * ease(TUNE.veilCharFill)), fillRim: col(fill.rimColor ?? '#ffffff', fill.rim ?? 0), rimTint: rimTint(fill.rimColor ?? '#ffffff', fill.rim ?? 0),
+    fillKey: col(fill.color ?? '#ffffff', thin(fill.key ?? 0, TUNE.veilCharFill, TUNE.veilCharFloor, fk)), fillRim: col(fill.rimColor ?? '#ffffff', fill.rim ?? 0), rimTint: rimTint(fill.rimColor ?? '#ffffff', fill.rim ?? 0),
     wet: L.wet ?? 0, rain: L.rain ?? 0, windows: L.windows ?? 0.1, windowGlow: L.windowGlow ?? 1, daylight,
     emissive: L.emissive ?? 1,
     code: L.code ?? 0, pulse: L.pulse ?? 0, lightning: L.lightning ?? 0, refl: L.refl ?? 1, ssr: L.ssr ?? 1,

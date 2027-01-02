@@ -36,13 +36,16 @@ export const TUNE = {
   lowKeyHold: 0.3,             // and the lit parts of the frame, which widens the ratio of lit to unlit
   lowKeyShape: 0.2,            // stops of that shaping every cutscene gets, reduced or not
   lowKeyFace: 0.6,             // share of it faces follow
+  lowKeyClose: 0.45,           // stops of excess forgiven in a close-up, where the lit face is the body of the frame
   fitSkin: 0.6,                // share of the grade's skin protection kept
   // Less of the flat light that veils a frame.
-  veilInside: 0.55, veilOutside: 0.8, // flat ambient fill
+  fitOwnGrade: 0.5,            // share of the fitted colour where an author graded by hand
+  // Each is thinned by a factor, down to a floor at most, so authors who cut it themselves are not cut twice.
+  veilInside: 0.55, veilOutside: 0.8, veilInsideFloor: 0.16, veilOutsideFloor: 0.1, // flat ambient fill
   veilBounce: 0.8,             // bounce light indoors
-  veilHaze: 0.5,               // ambient in volumetric haze
+  veilHaze: 0.5, veilHazeFloor: 0.05, // ambient in volumetric haze
   veilFog: 0.6,                // glow of indoor fog
-  veilCharFill: 0.75,          // camera-side fill on characters
+  veilCharFill: 0.75, veilCharFloor: 0.3, // camera-side fill on characters
   veilBloom: 0.8,              // broad glow around mid tones
 
   // Adaptive levels: remove stray light that lifts the blacks and restore missing range.
@@ -194,20 +197,35 @@ export const TUNE = {
 
   // Shot lighting (shotlight.js).
   shotAuto: true,              // light staged shots nobody described
-  shotKey: 0.95,               // exposed irradiance / pi of a key of level 1 in a look keyed at 0.1
+  shotKey: 1.25,               // exposed irradiance / pi of a key of level 1 in a look keyed at 0.1
   shotFollow: 0.4,             // how closely that follows the look's key
-  shotRound: 0.45,             // extra key when it sits behind the subject
-  shotRim: 0.55,                // strength of a rim of level 1, relative to the key
-  shotRimPower: 3.6,
+  shotRound: 0.5,              // extra key when it sits behind the subject
+  shotFillFloor: 0.05, shotFill: 0.45, // calibration of `fill`: whole up to the floor, this share of what lies above it
+  shotRefl: 0.3,               // reflections kept on a subject, before `keep` is added
+  shotSculpt: 0.8,             // how firmly the key turns from light into shade
+  shotHoldM: 0.2, shotTail: 0.3,   // the key holds this far from the face and eases to this share below the chest
+  shotRim: 0.55,               // strength of a rim of level 1, relative to the key
+  shotRimPower: 4,
   shotExpose: 0.85,            // how far the rig compensates for live exposure
-  shotKeepMax: 0.3,            // most of the set's lamp light left on a subject, relative to the key
+  shotKeepFill: 0.6,           // share of that counted as fill
+  shotKeepMax: 0.06,           // most of the set's lamp light left on a subject, relative to the key
   shotEven: 0.4,               // share of the gap between dark and fair skin made up with light
-  shotEvenOwn: 0.2,            // the same where the skin shader already does most of it
-  shotSoftM: 0.005,            // penumbra of the face shadow in metres
+  shotEvenOwn: 0.15,           // the same where the skin shader already does most of it
+  shotEvenSkin: 0.25,          // and further, on skin alone
+  shotSoftM: 0.004,            // penumbra of the face shadow in metres
   shotFadeSec: 0.25, shotSettleSec: 0.4,
-  shotUnshape: 0.75,           // share of the characters' own baked shaping given up under a shadowed key
+  // Taking over from the per-act rigs (handover.js).
+  shotTakeOver: true,
+  handoverFollow: 0.6,         // how far their differences in level carry over
+  handoverSide: 1.3,           // how much their choice of side weighs
+  handoverPlay: 0.5,           // share kept in gameplay where they lit it
+  handoverHold: 0.85, handoverAbsolute: 1.2, handoverRim: 0.9, // how far levels set by hand in exposed units are kept, and their scale
+  handoverFinaleGain: 1.15,    // that rig's key skipped the limits on skin
+  handoverRoom: 0.4,           // share of the room's colour in a key that used to add to the room's light
+  handoverAwakening: [0.6, 1.2], handoverBetrayal: [1.1, 1.2], handoverFinale: [1.0, 0.8], // their usual key and rim
+  shotUnshape: 0.9,            // share of the characters' own baked shaping given up under a shadowed key
   shotUnshapeOpen: 0.2,        // and under one without a shadow map
-  shotSkinColor: 0.6,          // how far skin in a lit shot takes the colour of its light
+  shotSkinColor: 0.3,          // how far skin in a lit shot takes the colour of its light
   shotSkinExposure: 0.85,      // and its level
   skinColor: 0.45,             // the same for skin everywhere
   skinExposure: 0,

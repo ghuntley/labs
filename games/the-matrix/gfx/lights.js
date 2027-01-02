@@ -300,7 +300,7 @@ export function createLights(R, globals) {
           data[o] = it.dx; data[o + 1] = it.dy; data[o + 2] = it.dz; data[o + 3] = it.co; o += W;
           data[o] = it.ci; data[o + 1] = it.rad; data[o + 2] = it.spec; data[o + 3] = 0; o += W;
           data[o] = 2; data[o + 1] = data[o + 2] = data[o + 3] = 0; o += W;
-          data[o] = it.dist; data[o + 1] = 1; data[o + 2] = it.reach; data[o + 3] = 0;
+          data[o] = it.dist; data[o + 1] = 1; data[o + 2] = it.reach; data[o + 3] = it.model || 0;
           const c = cellsOf(Gr, { x: it.cx, y: it.cy, z: it.cz, co: -2 }, it.cr, scratch);
           for (let j = 0; j < c.length; j++) { const k = cnt[c[j]]; if (k >= cap) continue; data[base + c[j] * cap + k] = i + 1; cnt[c[j]] = k + 1; }
         }

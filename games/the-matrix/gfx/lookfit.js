@@ -48,16 +48,24 @@ export function fitFor(id, amount = 1, key, dim = 1) {
   };
 }
 
-// The grade of a look with its correction folded in.
+// Thins flat light by `k`, but never below `floor`: what an author has already brought down is
+// not cut a second time. `amount` 0..1 scales the effect.
+export function thin(v, k, floor, amount = 1) {
+  if (!(v > 0) || !(amount > 0)) return v;
+  return v + (Math.max(v * k, Math.min(v, floor)) - v) * amount;
+}
+
+// The grade of a look with its correction folded in. A grade its author built by hand (`bands`)
+// takes less of the fitted colour.
 export function fitGrade(grade, fit, { skin = 1 } = {}) {
   if (!fit.on) return grade;
-  const k = Math.min(1, fit.on), r = v => +v.toFixed(3);
+  const k = Math.min(1, fit.on), r = v => +v.toFixed(3), own = grade.bands ? TUNE.fitOwnGrade : 1, m = v => r(1 + (v - 1) * own);
   return {
     ...grade,
     contrast: r((grade.contrast ?? 1) * fit.contrast),
-    sat: r((grade.sat ?? 1) * fit.sat),
+    sat: r((grade.sat ?? 1) * m(fit.sat)),
     skin: r((grade.skin ?? 0.5) * (1 + (skin - 1) * k)),
-    tone: fit.tone.map(t => t.map(r)), toneAt: fit.at,
+    tone: fit.tone.map(t => t.map(m)), toneAt: fit.at,
   };
 }
 
@@ -92,5 +100,8 @@ export function lowKeyParams(fit, cine, raw = {}, out = {}) {
 // Stops taken away from a frame whose body sits at `body`. Mirrors the GLSL in postshaders.js.
 export function lowKeyTake(body, p) {
   const over = body - p.level;
-  return over > 0 ? Math.min(p.max, over * p.slope) : -Math.min(p.lift, -over * p.slope * 0.5);
+  if (over <= 0) return -Math.min(p.lift, -over * p.slope * 0.5);
+  // a face filling the frame accounts for a modest excess
+  const t = clamp((over - 0.7) / 0.9, 0, 1), ex = over - (p.spare || 0) * (1 - t * t * (3 - 2 * t));
+  return Math.min(p.max, Math.max(ex, 0) * p.slope);
 }

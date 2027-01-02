@@ -583,7 +583,7 @@ uniform vec4 mt; // trim low, trim high, bias, max highlight pull
 uniform vec4 lv; // veil removal, max veil share, wanted range (stops), max gain
 uniform vec4 lv2; // highlight ceiling (log2 exposed), floor (log2 exposed), levels rate, enabled
 uniform vec4 lk; // low key: wanted level (log2 exposed), slope, most stops taken, most given
-uniform vec4 lk2; // rate at which it settles
+uniform vec4 lk2; // rate at which it settles, hard, stops forgiven for a face in close-up
 #define NB 32
 #define L0 -11.0
 #define LS 0.5
@@ -630,7 +630,9 @@ void main(){
   float take = 0.0, body = mix(mid50, p85 - 1.3, 0.5) + cur + er.w;
   if (lk.y > 0.0) {
     float over = body - lk.x;
-    take = over > 0.0 ? min(lk.z, over * lk.y) : -min(lk.w, -over * lk.y * 0.5);
+    // a face filling the frame accounts for a modest excess; a frame far too bright is still brought down
+    float ex = over - lk2.z * (1.0 - smoothstep(0.7, 1.6, over));
+    take = over > 0.0 ? min(lk.z, max(ex, 0.0) * lk.y) : -min(lk.w, -over * lk.y * 0.5);
   }
   float took = er.z > 0.5 ? take : mix(was, take, lk2.x);
   cur -= took;

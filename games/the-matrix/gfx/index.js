@@ -317,10 +317,12 @@ export async function createRenderer(canvas, o = {}) {
     else _c.copy(st.sunCol);
     shadows.setSun(sunDir, _c, sunI, st.sunSoft, st.sunShadow);
     const useGI = !!gi.vol && st.gi > 0 && !debug.nogi;
-    g.get(G.GI1)[3] = useGI ? 1 : 0; g.get(G.GI0)[3] = st.gi * pulse;
+    // light baked offline is balanced by its baker
+    const [unFill, unGI] = useGI && gi.vol.baked && st.unthin ? st.unthin : [1, 1];
+    g.get(G.GI1)[3] = useGI ? 1 : 0; g.get(G.GI0)[3] = st.gi * unGI * pulse;
     const lift = bk * 0.25;
     const la = R.q.detail === 0 ? S.liteAmb || 0 : 0;
-    g.set(G.AMB0, st.ambSky.r * pulse + lift * 0.6 + la, st.ambSky.g * pulse + lift * 0.8 + la, st.ambSky.b * pulse + lift + la, st.ambFill);
+    g.set(G.AMB0, st.ambSky.r * pulse + lift * 0.6 + la, st.ambSky.g * pulse + lift * 0.8 + la, st.ambSky.b * pulse + lift + la, st.ambFill * unFill);
     g.set(G.AMB1, st.ambGround.r * pulse + la * 0.5, st.ambGround.g * pulse + la * 0.5, st.ambGround.b * pulse + la * 0.5, st.fogSq);
     const shp = st.hdri?.shape;
     if (shp) for (let i = 0; i < 12; i += 4) g.set(G.ENV0 + i / 4, shp[i], shp[i + 1], shp[i + 2], shp[i + 3]); else g.get(G.ENV0)[3] = 0;
@@ -953,9 +955,9 @@ export async function createRenderer(canvas, o = {}) {
     pushGlobals(st, bk);
     probes.update(camera.position);
     const shadowed = shadows.assign(lights, camera, clock);
-    frameF.lowKey = lowKeyFor(f, st, rdt, cut || post.snap, Math.max(st.code, fx.code || 0));
     try { shot.update({ lowered: Math.max(0, post.lowered || 0) * TUNE.lowKeyFace, g: f.g, figs: f.figs, focus: f.focus, rdt, cut, st, env: S.env, clock, code: Math.max(st.code, fx.code || 0), idle: !!S.idle || !!S.building }); }
     catch (e) { if (!shot.failed) { shot.failed = true; console.warn('gfx: shot light', e); } shot.clear(); }
+    frameF.lowKey = lowKeyFor(f, st, rdt, cut || post.snap, Math.max(st.code, fx.code || 0));
     if (cut) lights.snap = true;
     lights.shareTrim = S.env.shareTrim !== false; lights.easeDt = rdt;
     lights.update(camera, dt, clock, shadowed);
@@ -1018,12 +1020,14 @@ export async function createRenderer(canvas, o = {}) {
     publishExposure(st);
   }
   // Cutscenes sit darker than play.
-  const lowKey = { level: 0, slope: 0, max: 0, lift: 0 }; let cineK = 0;
+  const lowKey = { level: 0, slope: 0, max: 0, lift: 0, spare: 0 }; let cineK = 0;
   function lowKeyFor(f, st, rdt, cut, code) {
     const fit = st.fit; if (!fit?.on || debug.nolowkey || !(fit.max > 0 || fit.lift > 0 || fit.shape > 0)) return null;
     const want = cinematic(f.g);
     cineK = cut ? want : cineK + (want - cineK) * (1 - Math.exp(-rdt * TUNE.lowKeyPerSec));
     lowKeyParams(fit, cineK, st.raw || {}, lowKey);
+    // in a close-up the lit face fills the frame; a modest excess there is the face itself
+    lowKey.spare = TUNE.lowKeyClose * (shot.info.close || 0);
     const k = 1 - clamp(code * 2, 0, 1); lowKey.max *= k; lowKey.lift *= k;
     return lowKey;
   }

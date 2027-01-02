@@ -52,3 +52,20 @@ test('fitted grades keep brightness and move colour as asked', () => {
   assert.ok(b[0] < a[0] && b[2] > a[2]); assert.ok(Math.abs(y(a) - y(b)) < 0.01);
   assert.equal(fitGrade(base, fitFor('neutral')), base);
 });
+
+test('fill an author already cut is not cut twice', async () => {
+  const { thin } = await import('../../../games/the-matrix/gfx/lookfit.js');
+  assert.ok(Math.abs(thin(0.4, 0.5, 0.16) - 0.2) < 1e-9);
+  assert.equal(thin(0.25, 0.5, 0.16), 0.16); assert.equal(thin(0.1, 0.5, 0.16), 0.1); assert.equal(thin(0.4, 0.5, 0.16, 0), 0.4);
+  const fit = { ...fitFor('lobby'), sat: 1.2, tone: [[0.8, 1.2], [1, 1], [1, 1]] };
+  const own = fitGrade({ sat: 1, bands: [[1, 1]] }, fit);
+  assert.ok(Math.abs(own.sat - (1 + 0.2 * TUNE.fitOwnGrade)) < 1e-3); assert.ok(own.tone[0][0] > 0.8);
+});
+
+test('a close-up is forgiven a modest excess only', () => {
+  const p = lowKeyParams(fitFor('real-world'), 1), c = { ...p, spare: TUNE.lowKeyClose };
+  assert.ok(lowKeyTake(p.level + 0.5, c) < lowKeyTake(p.level + 0.5, p) * 0.5);
+  assert.equal(lowKeyTake(p.level + 2, c), lowKeyTake(p.level + 2, p));
+  assert.equal(lowKeyTake(p.level - 1, c), lowKeyTake(p.level - 1, p));
+  for (let o = 0; o < 3; o += 0.05) assert.ok(lowKeyTake(p.level + o + 0.05, c) >= lowKeyTake(p.level + o, c) - 1e-9);
+});

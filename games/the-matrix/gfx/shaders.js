@@ -53,7 +53,8 @@ export const G = {
   SKIN: 44,   // how far skin gives up its own correction: colour, level, shaping; w = shaping given up inside the rig
   SKIN2: 45,  // the same for colour and level inside the rig; z, w unused
   TAA: 46,    // frame index, noise phase, 1 while temporal antialiasing runs, texture lod bias
-  COUNT: 47,
+  SHOT9: 47,  // how firmly the key models form, share of it left below the chest, gain on skin in its fill, where the falloff starts
+  COUNT: 48,
 };
 // Shadow atlas: tiles 0..2 are sun cascades, 3..6 spots, 7 the face in close-up. Per tile: mat4, atlas rect, params.
 export const SH_TILES = 8, SH_STRIDE = 6, SH_SPOT0 = 3, SH_FACE = 7;
@@ -171,7 +172,8 @@ vec3 mxSkinKeep(){
   return 1.0 - clamp(r, 0.0, 1.0);
 }
 // Row 4: decay exponent; yzw are left to baked lighting. Row 5 belongs to the renderer:
-// x distance from a rig light to its subject, y share of a lamp the rig leaves alone, z reach of a rig light.
+// x distance from a rig light to its subject, y share of a lamp the rig leaves alone, z reach of a rig light,
+// w gain on skin for a rig's key, -1 for a rim drawn as a lamp (0 for its other lights).
 float mxAttenL(int li, float d2, float range, float rad){
   float r2 = d2 / (range * range);
   float w = clamp(1.0 - r2 * r2, 0.0, 1.0);
@@ -319,7 +321,40 @@ float mxFaceShadow(vec3 wp, vec3 n, vec3 L){
   float slope = 1.0 - clamp(dot(n, L), 0.0, 1.0);
   vec3 c = mxShCoord(${SH_FACE}, wp + n * (P.y * (0.6 + slope)) + L * (P.y * 0.5));
   if (c.x <= 0.0 || c.y <= 0.0 || c.x >= 1.0 || c.y >= 1.0 || c.z >= 1.0 || c.z <= 0.0) return 1.0;
-  float v = mxPcf(${SH_FACE}, c, mxIgn(gl_FragCoord.xy + MX_LIGHTS.z), MXN(MX_TAPS > 8 ? 12 : 6));
+  float rot = mxIgn(gl_FragCoord.xy + MX_LIGHTS.z), v;
+  #if defined(MX_Q) && MX_Q >= 3
+  {
+    // crisp where a brow or nose meets the skin it shades, softer further off
+    vec4 r = mxSh[${SH_FACE * SH_STRIDE + 4}];
+    float z = c.z - P.x, zm = P.x / (P.y - 0.0006); // depth per metre
+    float wide = P.z * 2.6, a = rot * 6.2831853;
+    vec2 d = vec2(cos(a), sin(a)), lo = vec2(P.w), hi = vec2(1.0 - P.w);
+    const mat2 turn = mat2(-0.7373688, 0.6754903, -0.6754903, -0.7373688);
+    float hits = 0.0, gap = 0.0;
+    for (int i = 0; i < MXN(6); i++) {
+      vec2 uv = clamp(c.xy + d * (i == 0 ? 0.0 : sqrt(float(i) / 6.0) * wide), lo, hi);
+      d = turn * d;
+      float o = 1.0 - mxShTap(r, uv, z);
+      if (o > 0.02) {
+        float o1 = 1.0 - mxShTap(r, uv, z - 0.012 * zm), o2 = o1 > 0.02 ? 1.0 - mxShTap(r, uv, z - 0.05 * zm) : 0.0;
+        hits += o; gap += o * (0.004 + o1 * 0.022 + o2 * 0.09);
+      }
+    }
+    if (hits <= 0.0) v = 1.0;
+    else {
+      gap /= hits;
+      float rad = max(P.w * 1.2, P.z * clamp(0.45 + gap * 22.0, 0.5, 2.6));
+      if (hits > 5.98 && rad < wide * 0.8) v = 0.0;
+      else {
+        v = 0.0;
+        for (int i = 0; i < MXN(12); i++) { v += mxShTap(r, clamp(c.xy + d * (sqrt((float(i) + 0.5) / 12.0) * rad), lo, hi), z); d = turn * d; }
+        v /= 12.0;
+      }
+    }
+  }
+  #else
+  v = mxPcf(${SH_FACE}, c, rot, MXN(MX_TAPS > 8 ? 12 : 6));
+  #endif
   vec2 e = abs(c.xy - 0.5) * 2.0;
   return mix(v, 1.0, max(smoothstep(0.85, 1.0, max(e.x, e.y)), 1.0 - MX_SHOT8.w));
 }
@@ -454,7 +489,10 @@ MX_BSETUP
     vec3 sunCC = clearcoatSpecularDirect;
     #endif
     float specLim = mxLim ? MX_EXT0.y : mxChar ? 0.0 : MX_EXT0.x;
-    vec3 rigD = vec3(0.0), rigS = vec3(0.0), rigT = vec3(1.0);
+    vec3 rigD = vec3(0.0), rigS = vec3(0.0);
+    #if defined(C_SKIN)
+    vec3 rigD2 = vec3(1.0); float rigS2 = 1.0;
+    #endif
     for (int j = 0; j < nl4; j++) {
       if ((j & 3) == 0) ids = mxCellFetch(cell + (j >> 2));
       float fid = ids.x; ids = ids.yzwx;
@@ -473,17 +511,47 @@ MX_BSETUP
       if (C.w > -1.5) att *= smoothstep(C.w, Dd.x, dot(-L, C.xyz));
       if (att <= 0.0) continue;
       bool own = MX_SHOT8.y > 0.5 && mxShotOwn(li);
-      rigT = vec3(1.0);
+      #if defined(C_SKIN)
+      rigD2 = vec3(1.0); rigS2 = 1.0;
+      #endif
       if (own) {
         vec4 E = mxLd(li, 5);
         // eases off away from the face
-        att *= mix(1.0, 0.4, smoothstep(0.35, E.z + 0.3, distance(mxWorldPos, A.xyz + C.xyz * E.x)));
+        if (E.w > 0.0) {
+          vec3 off = mxWorldPos - (A.xyz + C.xyz * E.x);
+          // hands held out in front keep more of it than the body below
+          float away = length(vec3(off.x * 0.8, off.y, off.z * 0.8));
+          att *= mix(1.0, MX_SHOT9.y, smoothstep(MX_SHOT9.w, E.z + 0.25, away));
+          // and across the head, as from a source held close
+          att *= clamp(1.0 - dot(off, C.xyz) * 2.2 * MX_SHOT9.x, 0.6, 1.25);
+          // a firmer turn from light into shade than wrapped diffuse gives
+          float nlK = dot(normalize(mix(gNw, mxWorldN, 0.3)), L);
+          #if defined(C_SKIN)
+          // red carries furthest past the edge, as it does under skin
+          #ifdef MX_WRAPSKIN
+          rigD2 = mix(vec3(1.0), (vec3(0.1, 0.07, 0.06) + 1.2 * smoothstep(vec3(-0.28, -0.14, -0.1), vec3(0.62, 0.6, 0.6), vec3(nlK))), MX_SHOT9.x) * E.w;
+          #else
+          rigD2 = mix(vec3(1.0), (0.35 + 0.75 * smoothstep(vec3(-0.3, -0.15, -0.1), vec3(0.6), vec3(nlK))), MX_SHOT9.x) * E.w;
+          #endif
+          rigS2 = mix(1.0, E.w, 0.35);
+          // keeps the colour of skin that a strong key and the tone curve would drain
+          rigD2 *= vec3(1.1, 0.98, 0.93);
+          #elif defined(C_EYE)
+          att *= mix(1.0, 0.25 + 0.8 * smoothstep(-0.3, 0.5, nlK), MX_SHOT9.x);
+          #elif defined(C_HAIR)
+          att *= mix(1.0, 0.3 + 0.85 * smoothstep(-0.4, 0.6, nlK), MX_SHOT9.x);
+          #elif !defined(C_LENS)
+          att *= mix(1.0, 0.35 + 0.8 * smoothstep(-0.15, 0.7, nlK), MX_SHOT9.x);
+          #endif
+        } else if (E.w < 0.0) att *= mix(1.0, 0.5, smoothstep(0.5, E.z + 0.6, distance(mxWorldPos, A.xyz + C.xyz * E.x)));
+        else att *= mix(1.0, 0.4, smoothstep(0.35, E.z + 0.3, distance(mxWorldPos, A.xyz + C.xyz * E.x)));
         #ifdef MX_SHADOW
         if (flags >= 16) {
           float v = receiveShadow ? mxFaceShadow(mxWorldPos, gNw, L) : 1.0;
           #if defined(C_SKIN)
-          // light creeps on under the skin, red furthest
-          rigT = mix(vec3(0.16, 0.07, 0.05) * MX_SHOT8.z, vec3(1.0), v);
+          // light creeps on under the skin, red furthest; highlights stop at the edge
+          rigD2 *= mix(vec3(0.1, 0.05, 0.035) * MX_SHOT8.z, vec3(1.0), vec3(pow(v, 0.7), v, v * v * 0.5 + v * 0.5));
+          rigS2 *= v;
           #else
           att *= mix(0.04, 1.0, v);
           #endif
@@ -509,7 +577,10 @@ MX_BSETUP
       #endif
       vec3 Lv = toView * L;
       directLight.color = B.rgb * att;
-      if (own) { directLight.color *= rigT; rigD -= reflectedLight.directDiffuse; rigS -= reflectedLight.directSpecular; }
+      #ifdef USE_CLEARCOAT
+      vec3 rigC = clearcoatSpecularDirect;
+      #endif
+      if (own) { rigD -= reflectedLight.directDiffuse; rigS -= reflectedLight.directSpecular; }
       // lamps placed close to actors behave like soft boxes; flashes keep their punch
       else if (mxLim) directLight.color *= mxKneeK(mxLum(directLight.color) * RECIPROCAL_PI, (flags & 2) == 0 ? MX_EXT0.z : MX_EXT0.z * 0.35);
       directLight.direction = Lv;
@@ -580,7 +651,29 @@ MX_BSETUP
       #ifdef MX_XLIGHT
       MX_XAFTER(L)
       #endif
-      if (own) { rigD += reflectedLight.directDiffuse; rigS += reflectedLight.directSpecular; }
+      if (own) {
+        #if defined(C_SKIN)
+        reflectedLight.directDiffuse = -rigD + (reflectedLight.directDiffuse + rigD) * rigD2;
+        reflectedLight.directSpecular = -rigS + (reflectedLight.directSpecular + rigS) * rigS2;
+        #endif
+        #if defined(STANDARD) && !defined(MX_OWNBRDF)
+        float rigKind = mxLd(li, 5).w;
+        if (MX_EXT0.y > 0.0 && rigKind != 0.0) {
+          // highlights of the key on clothes stay below the face and ease off down the body
+          float tail = rigKind < 0.0 ? 0.8 : mix(0.7, 0.25, smoothstep(MX_SHOT9.w, MX_SHOT9.w + 0.35, distance(mxWorldPos, A.xyz + C.xyz * mxLd(li, 5).x)));
+          vec3 was = -rigS, ks = (reflectedLight.directSpecular - was) * tail;
+          #ifdef USE_CLEARCOAT
+          vec3 kc = (clearcoatSpecularDirect - rigC) * tail, kt = ks + kc;
+          float kk = mxSoftK(max(kt.r, max(kt.g, kt.b)), MX_EXT0.y * (rigKind < 0.0 ? 1.2 : 2.5));
+          clearcoatSpecularDirect = rigC + kc * kk;
+          #else
+          float kk = mxSoftK(max(ks.r, max(ks.g, ks.b)), MX_EXT0.y * (rigKind < 0.0 ? 1.2 : 2.5));
+          #endif
+          reflectedLight.directSpecular = was + ks * kk;
+        }
+        #endif
+        rigD += reflectedLight.directDiffuse; rigS += reflectedLight.directSpecular;
+      }
     }
     sunD += rigD; sunS += rigS;
     #ifdef STANDARD
@@ -637,7 +730,13 @@ const INDIRECT = /* glsl */`
   #endif
   irr *= mxAmb;
   vec3 irr0 = irr;
-  if (mxShotW > 0.0) irr = mxShotAmb(irr, mxWorldN);
+  if (mxShotW > 0.0) {
+    irr = mxShotAmb(irr, mxWorldN);
+    #if defined(C_SKIN)
+    // light that reaches the shaded side of a face has mostly bounced off warm things
+    irr *= mix(vec3(1.0), vec3(1.1, 0.98, 0.92) * MX_SHOT9.z, mxShotW);
+    #endif
+  }
 
   #if defined(STANDARD)
     iblIrradiance = irr + irradiance;
@@ -751,11 +850,24 @@ const INDIRECT = /* glsl */`
         // inside a lit shot the rig's own rim takes over: one edge, from one side
         vec3 rd = mat3(viewMatrix) * MX_SHOT5.xyz;
         float edge = pow(1.0 - saturate(dot(rn, geometryViewDir)), MX_SHOT5.w);
-        float facing = smoothstep(0.0, 0.6, dot(rn, rd));
+        float nrd = dot(rn, rd), facing = smoothstep(0.0, 0.6, nrd);
+        // beside the thin edge, the broader wash a lamp behind and to one side lays over that side
+        float wash = saturate((nrd + 0.1) / 1.1); wash *= wash;
+        #if defined(C_HAIR)
+        float rimS = edge * facing * 0.8 + wash * 0.5;
+        #elif defined(C_SKIN)
+        float rimS = edge * facing * 0.7 + wash * 0.22;
+        #else
+        float rimS = edge * facing * 0.8 + wash * 0.16;
+        #endif
         float rr = max(0.75, MX_SHOT6.w * 0.8);
         float away = mix(1.0, 0.15, smoothstep(0.25, rr, distance(mxWorldPos, MX_SHOT0.xyz)));
         if (MX_SHOT7.w > 0.0) away = max(away, mix(0.8, 0.15, smoothstep(0.25, rr, distance(mxWorldPos, MX_SHOT7.xyz))));
-        rimC = mix(rimC * MX_SHOT3.w, MX_SHOT6.rgb * (edge * facing * away), mxShotW);
+        rimC = mix(rimC * MX_SHOT3.w, MX_SHOT6.rgb * (rimS * away), mxShotW);
+        #if defined(MX_THINSKIN) && defined(C_PROBE)
+        // and shines red through ears and fingers
+        if (cThin > 0.01) cThru += cThrough(normalize(rd - geometryViewDir * 0.8), geometryViewDir, nonPerturbedNormal, cThin) * (mxLum(MX_SHOT6.rgb) * 1.6 * away * mxShotW);
+        #endif
       }
       #if defined(C_PROBE) && defined(C_SKIN)
       // cast/ gathers irradiance here, applies albedo and occlusion later and limits highlights

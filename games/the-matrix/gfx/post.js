@@ -294,7 +294,7 @@ export function createPost(R, globals) {
             // a hard cut takes its own key at once, and for a moment after while lights catch up
             if (f.cut && hold > 0.5) P.settle = TUNE.lowKeySettleSec; else P.settle = Math.max(0, (P.settle || 0) - f.rdt);
             const hard = !!low && P.settle > 0 && hold > 0.5;
-            a.uniforms.lk2.value.set(hard ? 1 : 1 - Math.exp(-f.rdt * TUNE.lowKeyPerSec * hold * (auto ? 1 : 0.4)), hard ? 1 : 0, 0, 0);
+            a.uniforms.lk2.value.set(hard ? 1 : 1 - Math.exp(-f.rdt * TUNE.lowKeyPerSec * hold * (auto ? 1 : 0.4)), hard ? 1 : 0, low ? low.spare || 0 : 0, 0);
             expI = 1 - expI; draw(a, T.exp[expI]); expTex = T.exp[expI].texture; P.snap = false;
             readback(T.exp[expI], snap || hard && (f.cut || R.capture), f.rdt);
           } else P.resnap();

@@ -36,7 +36,7 @@ export function bridgeSkin(fs) {
   if (!fs.includes('#define C_PROBE') || fs.includes('mxSkinKeep()')) return fs;
   return fs
     .replace(THRU, m => m.replace('1.2;', '1.2 * mix(1.0, MX_SHOT3.w, mxShotW);'))
-    .replace(SAT, 'float k = mix(1.0, cap / sat, uSkinG.z * cGuard * mix(0.4, 1.0, mxSkinKeep().x));');
+    .replace(SAT, 'float k = mix(1.0, cap / sat, uSkinG.z * cGuard * mix(0.4, 1.0, mxSkinKeep().x) * (1.0 - 0.5 * mxShotW));');
 }
 
 // The fixed dither of the first release's hair moves from frame to frame under temporal antialiasing.

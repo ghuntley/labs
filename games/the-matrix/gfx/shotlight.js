@@ -6,6 +6,7 @@ import { G } from './shaders.js';
 import { toColor, toVec, flicker } from './lights.js';
 import { lampAt } from './contact.js';
 import { TUNE } from './tuning.js';
+import { createHandover } from './handover.js';
 
 const RAD = Math.PI / 180;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -18,52 +19,52 @@ const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
 // side as a share of the key. Angles in degrees off the axis from the subject to the lens.
 export const SHOT_BASE = {
   strength: 1, gain: 1, ev: 0,
-  key: 1, fill: 0.14, rim: 1,
-  angle: 70, elevation: 26, range: [55, 95],
-  rimAngle: 125, rimElevation: 25, rimSide: -1,
-  dist: 1.4, soft: 1, shadow: true, specular: 0.8, reach: 1.1,
-  keep: 0.25, motivate: 0.6, tint: 0.6,
+  key: 1, fill: 0.12, rim: 1,
+  angle: 72, elevation: 30, range: [58, 95],
+  rimAngle: 128, rimElevation: 28, rimSide: -1,
+  dist: 1.3, soft: 0.8, shadow: true, specular: 1, reach: 0.9, sculpt: 1,
+  keep: 0.22, motivate: 0.6, tint: 0.6,
   second: 0.8, group: true, play: 0, spill: 0, pool: 0,
-  wide: [1.3, 3.2],
+  wide: [1.4, 3.4],
 };
 
 export const SHOT_PRESETS = {
   auto: {},
-  side: { angle: 85, range: [75, 100], elevation: 20 },
+  side: { angle: 85, range: [75, 100], elevation: 22 },
   back: { angle: 118, range: [105, 130], elevation: 24, key: 1.25, fill: 0.1, rim: 0.7 },
-  three: { angle: 50, range: [40, 62], elevation: 30, fill: 0.16 },
-  front: { angle: 22, range: [10, 35], elevation: 22, fill: 0.2 },
+  three: { angle: 50, range: [40, 62], elevation: 32, fill: 0.15 },
+  front: { angle: 22, range: [10, 35], elevation: 22, fill: 0.2, sculpt: 0.5 },
   top: { angle: 60, range: [30, 120], elevation: 68, fill: 0.1, soft: 0.8 },
   under: { angle: 55, range: [35, 80], elevation: -22, fill: 0.1 },
-  soft: { angle: 60, range: [45, 80], fill: 0.24, soft: 2, keep: 0.4, rim: 0.7 },
+  soft: { angle: 60, range: [45, 80], fill: 0.24, soft: 2, keep: 0.4, rim: 0.7, sculpt: 0.4 },
   hard: { soft: 0.35, fill: 0.08, keep: 0.15 },
-  noir: { angle: 95, range: [80, 115], elevation: 30, key: 1.1, fill: 0.06, keep: 0.12, soft: 0.6, rim: 1.2, reach: 0.8 },
+  noir: { angle: 95, range: [80, 115], elevation: 30, key: 1.1, fill: 0.06, keep: 0.12, soft: 0.6, rim: 1.2, reach: 0.7 },
   silhouette: { angle: 150, range: [135, 165], key: 1.4, fill: 0.04, keep: 0.1, rim: 1.6, rimSide: 1 },
-  natural: { strength: 0.6, key: 0.8, fill: 0.25, keep: 0.6, rim: 0.6, soft: 1.6 },
-  candle: { angle: 65, range: [45, 90], elevation: -8, fill: 0.08, keep: 0.15, color: '#ffb46a', flicker: 'candle', reach: 0.8, dist: 0.9 },
+  natural: { strength: 0.6, key: 0.8, fill: 0.25, keep: 0.6, rim: 0.6, soft: 1.6, sculpt: 0.4 },
+  candle: { angle: 65, range: [45, 90], elevation: -8, fill: 0.08, keep: 0.15, color: '#ffb46a', flicker: 'candle', reach: 0.7, dist: 0.9 },
   off: { off: true },
 };
 
 // Per look. Looks not listed use SHOT_BASE.
 export const SHOT_LOOKS = {
-  neutral: { strength: 0.7, fill: 0.2, keep: 0.45 },
-  'matrix-day': { strength: 0.75, angle: 65, fill: 0.22, keep: 0.5, rim: 0.6, soft: 1.8 },
-  rooftop: { strength: 0.7, angle: 65, fill: 0.22, keep: 0.55, rim: 0.6, soft: 1.2 },
-  'matrix-night': { angle: 85, fill: 0.1, rim: 1.2 },
-  'matrix-rain': { angle: 85, fill: 0.1, rim: 1.3 },
-  'matrix-noir': { angle: 88, fill: 0.08, keep: 0.18, rim: 1.2 },
-  club: { angle: 95, fill: 0.09, keep: 0.3, rim: 1.4, tint: 0.8 },
-  office: { angle: 70, elevation: 32, fill: 0.17, keep: 0.3 },
-  interrogation: { angle: 55, elevation: 58, fill: 0.16, keep: 0.35, soft: 0.7, rim: 0.6 },
-  lobby: { angle: 70, elevation: 32, fill: 0.16, keep: 0.3 },
-  subway: { angle: 78, elevation: 34, fill: 0.11 },
-  'real-world': { angle: 80, key: 1.1, fill: 0.12, rim: 1.2 },
-  pod: { angle: 90, fill: 0.12, keep: 0.35, rim: 1.3, tint: 0.8 },
-  wasteland: { strength: 0.85, fill: 0.16, keep: 0.4 },
-  construct: { strength: 0.4, angle: 55, fill: 0.35, keep: 0.7, rim: 0.3, soft: 2 },
-  dojo: { angle: 82, key: 0.8, fill: 0.13, keep: 0.3, soft: 1.2 },
-  'warm-interior': { angle: 78, elevation: 14, key: 0.85, fill: 0.1, keep: 0.2, tint: 0.75 },
-  oracle: { angle: 75, key: 0.9, fill: 0.15, keep: 0.35, soft: 1.3 },
+  neutral: { strength: 0.7, fill: 0.2, keep: 0.45, sculpt: 0.5 },
+  'matrix-day': { strength: 0.85, angle: 68, fill: 0.2, keep: 0.45, rim: 0.6, soft: 1.5, sculpt: 0.7 },
+  rooftop: { strength: 0.8, angle: 68, fill: 0.2, keep: 0.5, rim: 0.6, soft: 1, sculpt: 0.8 },
+  'matrix-night': { angle: 82, fill: 0.09, rim: 1.2 },
+  'matrix-rain': { angle: 82, fill: 0.09, rim: 1.3 },
+  'matrix-noir': { angle: 82, fill: 0.08, keep: 0.16, rim: 1.2 },
+  club: { angle: 90, fill: 0.09, keep: 0.28, rim: 1.4, tint: 0.8 },
+  office: { angle: 72, elevation: 32, fill: 0.14, keep: 0.26 },
+  interrogation: { angle: 60, elevation: 55, fill: 0.14, keep: 0.3, soft: 0.7, rim: 0.6 },
+  lobby: { angle: 72, elevation: 32, fill: 0.14, keep: 0.26 },
+  subway: { angle: 76, elevation: 32, fill: 0.1 },
+  'real-world': { angle: 78, key: 1.1, fill: 0.1, rim: 1.2 },
+  pod: { angle: 85, fill: 0.11, keep: 0.3, rim: 1.3, tint: 0.8 },
+  wasteland: { strength: 0.9, fill: 0.14, keep: 0.35 },
+  construct: { strength: 0.4, angle: 55, fill: 0.35, keep: 0.7, rim: 0.3, soft: 2, sculpt: 0.3 },
+  dojo: { angle: 78, key: 0.95, fill: 0.12, keep: 0.26, soft: 1 },
+  'warm-interior': { angle: 78, elevation: 22, key: 1, fill: 0.08, keep: 0.16, tint: 0.75 },
+  oracle: { angle: 72, key: 1.1, fill: 0.14, keep: 0.3, soft: 1.1 },
   alarm: { fill: 0.14, keep: 0.45, tint: 1 },
   code: { off: true },
 };
@@ -139,6 +140,16 @@ export function normSkin(s) {
 // Exposed irradiance / pi of a key of level 1 in a look keyed at `key`.
 export const keyLevel = key => TUNE.shotKey * Math.pow(clamp(key, 0.03, 0.3) / 0.1, TUNE.shotFollow);
 
+// Share of the key that reaches the shadow side for a `fill`. What an author already set low is
+// passed on whole, so that a dark shot is not darkened twice.
+export function fillShare(fill) {
+  const f = Math.max(0, fill), lo = TUNE.shotFillFloor;
+  return f <= lo ? f : lo + (f - lo) * TUNE.shotFill;
+}
+
+// How much of the frame a lit face takes up, 0..1, from the height in metres the frame covers there.
+export const closeness = span => 1 - smooth(0.28, 0.6, span);
+
 // How much of the rig a framing gets. `span` is the height in metres the frame covers at the subject.
 export const framing = (span, wide = SHOT_BASE.wide) => 1 - smooth(wide[0], wide[1], span);
 
@@ -164,7 +175,8 @@ export function chooseSide(side, lean, turn, x = 0, was = 1) {
   const short = Math.abs(turn) > 0.12 ? Math.sign(turn) : 0;
   if (side === 'short' && short) return short;
   if (side === 'broad' && short) return -short;
-  const v = lean * 1.4 + clamp(turn, -1, 1) * 1.1;
+  // short lighting, on the side of the face turned from the lens, unless the set insists
+  const v = lean * 1.1 + clamp(turn * 1.6, -1, 1) * 1.5;
   if (Math.abs(v) > 0.15) return Math.sign(v);
   if (Math.abs(x) > 0.15) return -Math.sign(x);
   return was || 1;
@@ -178,8 +190,8 @@ export function keyAngle(cfg, src, turn) {
   if (src !== null && src !== undefined && hi > lo) a += (clamp(src, lo, hi) - a) * clamp(cfg.motivate ?? 0.6, 0, 1);
   if (cfg.track !== false && hi > lo && Math.abs(turn) < 120) {
     // partly measured from where the face points, so profiles keep their light
-    a = clamp(a + turn * 0.25, Math.min(lo, 40), hi);
-    if (hi <= 110) a = clamp(a, Math.min(hi, Math.max(lo * 0.9, 45)), Math.max(lo * 0.9, 45, turn + 80));
+    a = clamp(a + turn * 0.35, Math.min(lo, 40), Math.max(hi, Math.min(115, turn + 45)));
+    if (hi <= 110) a = clamp(a, Math.min(hi, Math.max(lo * 0.9, 45)), Math.max(lo * 0.9, 45, turn + 75));
   }
   return a;
 }
@@ -220,7 +232,7 @@ function facePose(fig, a, out, fwd, up) {
   fig.root.getWorldQuaternion(_q); fwd.set(0, 0, 1).applyQuaternion(_q); up.set(0, 1, 0);
   return out;
 }
-const PARTS = { chest: 'upperChest', hips: 'hips', body: 'spine', neck: 'neck', handL: 'handL', handR: 'handR', hands: 'handR', feet: 'footL' };
+const PARTS = { chest: 'upperChest', hips: 'hips', body: 'spine', neck: 'neck', handL: 'handL', handR: 'handR', hands: 'handR', feet: 'footL', belly: 'spine', navel: 'spine', wristL: 'handL', wristR: 'handR', armL: 'upperArmL', armR: 'upperArmR', shoulderL: 'upperArmL', shoulderR: 'upperArmR', bladeL: 'upperArmL', elbowL: 'foreArmL', elbowR: 'foreArmR', kneeL: 'shinL', kneeR: 'shinR' };
 function partPos(fig, part, out) {
   const B = fig.bones; if (!B || !part || part === 'eyes' || part === 'head' || part === 'face') return false;
   if (part === 'hands' && B.handL && B.handR) { B.handL.getWorldPosition(out); out.lerp(B.handR.getWorldPosition(_e), 0.5); return true; }
@@ -239,28 +251,30 @@ function hue(c, most = 1.2, out = [1, 1, 1]) {
 }
 
 export function createShotLight(R, globals, { lights, shadows, gi }) {
-  const info = { on: false, strength: 0, subject: null, second: null, side: 1, angle: 0, elevation: 0, key: 0, fill: 0, rim: 0, keep: 1, pos: [0, 0, 0], dir: [0, 0, 1], color: [1, 1, 1], source: null, shadow: false, legacy: false, preset: 'auto', grade: null };
+  const info = { on: false, taken: null, strength: 0, close: 0, subject: null, second: null, side: 1, angle: 0, elevation: 0, key: 0, fill: 0, rim: 0, keep: 1, pos: [0, 0, 0], dir: [0, 0, 1], color: [1, 1, 1], source: null, shadow: false, legacy: false, preset: 'auto', grade: null };
   const skin = { color: 0, exposure: 0, asked: false, managed: false };
   let standing = null, standGen = null, standG = null;
   let simSeen = null, simGen = null, simG = null;
   const S = { k: 0, who: null, other: null, group: [], spread: 0, side: 1, angle: 70, el: 25, ex: 0, age: 0, shot: null, cuts: -1, mode: '', cfg: null, at: V3(), fwd: V3(), up: V3(), toCam: V3(), right: V3(), axis: V3(), dir: V3(), rimDir: V3(), fillDir: V3(), src: null, m: null, fixed: false, fresh: true, seenCfg: null, desc: null, behind: 3, locked: false, was: 1 };
   const cands = [], pool = [], muted = [];
   let legacyU = null, legacyFor = null;
+  const handover = createHandover(R, lights);
+  let guide = null, shown = [];
   const stands = new Map();
 
   const api = {
     info, skin, state: S,
     set(desc) { standing = desc === undefined ? null : desc; standG = undefined; S.rechoose = true; return info; },
     get standing() { return standing; },
-    clear() { S.k = 0; S.who = S.other = null; S.group = []; S.fresh = true; S.m = null; unmute(); lights.reclaim = false; off(); legacyU = legacyFor = null; },
+    clear() { S.k = 0; S.who = S.other = null; S.group = []; S.fresh = true; S.m = null; unmute(); lights.reclaim = false; off(); legacyU = legacyFor = null; handover.clear(); guide = null; },
   };
 
   function off() {
     lights.rig.length = 0;
     globals.get(G.SHOT0)[3] = 0; globals.get(G.SHOT7)[3] = 0; globals.get(G.SHOT8)[1] = 0;
-    info.on = false; info.strength = 0; info.subject = info.second = null; info.shadow = false;
+    info.on = false; info.strength = 0; info.close = 0; info.subject = info.second = null; info.shadow = false;
   }
-  function unmute() { for (const l of muted) l.muted = false; muted.length = 0; }
+  function unmute() { for (const l of muted) l.muted = false; muted.length = 0; for (const l of shown) l.visible = false; shown = []; }
 
   // ---- who is in the scene
   function gather(f) {
@@ -287,6 +301,7 @@ export function createShotLight(R, globals, { lights, shadows, gi }) {
     const useGI = !!gi.vol && globals.get(G.GI1)[3] > 0.5, A = globals.get(G.AMB0), B = globals.get(G.AMB1), T = globals.get(G.GI3), gk = globals.get(G.GI0)[3];
     const e = [0, 0, 0], P = [p.x, p.y, p.z];
     for (let i = 0; i < 3; i++) m.amb[i] = ((A[i] + B[i]) * 0.5 * (useGI ? A[3] : 1)) / Math.PI;
+    m.flat = lum(m.amb);
     if (useGI) {
       gi.sample(P, null, e); for (let i = 0; i < 3; i++) m.amb[i] += (e[i] * gk * T[i]) / Math.PI;
       const ax = (x, y, z) => lum(gi.sample(P, [x, y, z], e)) * gk / Math.PI;
@@ -317,6 +332,8 @@ export function createShotLight(R, globals, { lights, shadows, gi }) {
       items.push({ l, w, near, it });
     }
     items.sort((a, b) => b.near - a.near);
+    // everything that reaches the subject, for holding what is kept of it
+    m.arrive = 0; for (const { l, w } of items) if (!(l.userData?.keep || l.desc?.keep || l.fxOwned && l.persist)) m.arrive += l.castShadow ? w * 0.6 : w;
     for (const { l, w, near, it } of items.slice(0, 10)) {
       const d = V3().set(it.x - p.x, it.y - p.y, it.z - p.z), len = d.length(); if (len < 0.05) continue; d.divideScalar(len);
       const vis = open(d, len) ? 1 : l.castShadow ? 0.1 : 0.4;
@@ -380,6 +397,7 @@ export function createShotLight(R, globals, { lights, shadows, gi }) {
     if (cfg.at && pointOf(cfg.at, g, S.at)) { S.fixed = true; S.fwd.subVectors(cam.position, S.at).normalize(); S.up.copy(UP); }
     else {
       best = find(cfg.subject, g) || (play ? find(C.target || g.player, g) : null);
+      if (!best && guide) { let bd = guide.group ? 3 : 0.9; for (const c of cands) { const d = c.p.distanceTo(guide.key.at); if (d < bd) { bd = d; best = c; } } }
       const named = C?.subject || C?.s?.track || C?.custom?.cine?.a || null;
       const list = [];
       for (const c of cands) {
@@ -395,8 +413,9 @@ export function createShotLight(R, globals, { lights, shadows, gi }) {
       if (!best) return false;
       S.who = { a: best.a, fig: best.fig };
       const me = list.find(e => e.c === best), depth = best.p.distanceTo(cam.position);
-      if (me && !play && cfg.group !== false && !cfg.subject && depth * span > 1.1) {
-        const G2 = list.filter(e => e !== me && Math.abs(e.depth - depth) < Math.max(1.2, depth * 0.35) && e.c.p.distanceTo(best.p) < 3 && Math.abs(e.x) < 0.95).slice(0, 4);
+      const led2 = guide?.kind === 'betrayal';
+      if (me && !play && cfg.group !== false && (led2 ? guide.group : !cfg.subject && depth * span > 1.1)) {
+        const G2 = list.filter(e => e !== me && Math.abs(e.depth - depth) < (led2 ? 2.5 : Math.max(1.2, depth * 0.35)) && e.c.p.distanceTo(best.p) < (led2 ? 4 : 3) && Math.abs(e.x) < 0.95).slice(0, 4);
         if (G2.length) {
           _a.copy(best.p); for (const e of G2) _a.add(e.c.p); _a.multiplyScalar(1 / (G2.length + 1));
           S.spread = Math.min(1.8, Math.max(best.p.distanceTo(_a), ...G2.map(e => e.c.p.distanceTo(_a))));
@@ -405,7 +424,9 @@ export function createShotLight(R, globals, { lights, shadows, gi }) {
       }
       if (!play && cfg.second > 0) {
         const want = cfg.with ? find(cfg.with, g) : null;
-        const o = want ? { c: want } : list.find(e => e !== me && !S.group.some(x => x.fig === e.c.fig) && Math.abs(e.x) < 0.9 && Math.abs(e.y) < 0.9 && e.facing > -0.2 && e.c.p.distanceTo(best.p) > 0.9 && e.depth * span < 4 && e.depth > depth * 0.6);
+        let led = null;
+        if (!want && guide?.hasSecond) { let bd = 0.9; for (const c of cands) { const d = c.p.distanceTo(guide.second.at); if (d < bd && c !== best) { bd = d; led = c; } } }
+        const o = want ? { c: want } : led ? { c: led } : led2 ? null : list.find(e => e !== me && !S.group.some(x => x.fig === e.c.fig) && Math.abs(e.x) < 0.9 && Math.abs(e.y) < 0.9 && e.facing > -0.2 && e.c.p.distanceTo(best.p) > 0.9 && e.depth * span < 4 && e.depth > depth * 0.6);
         if (o && o.c !== best) S.other = { a: o.c.a, fig: o.c.fig };
       }
     }
@@ -418,8 +439,12 @@ export function createShotLight(R, globals, { lights, shadows, gi }) {
     if (from) { src = { d: from.clone().sub(S.at).normalize(), w: 1, c: null, name: 'from' }; const near = m.src.find(s => s.d.dot(src.d) > 0.9); if (near) src.c = near.c; lean = Math.sign(src.d.dot(S.right)) * 3; }
     else lean = clamp(m.lean.dot(S.right) / Math.max(m.total, 1e-5), -1, 1) * (cfg.motivate > 0 ? 1 : 0);
     const turn = S.group.length || S.fixed ? 0 : S.fwd.dot(S.right);
+    // the side an older rig chose counts as a strong motive, or decides when its author named it
+    // betrayal's rig already weighed the face and the motivating source
+    if (guide && !from) lean = (guide.key.dir.dot(S.right) >= 0 ? 1 : -1) * (guide.fixedSide || guide.kind === 'betrayal' ? 9 : TUNE.handoverSide);
     S.side = chooseSide(cfg.side, lean, turn, _n.copy(S.at).project(cam).x, S.was);
     S.was = S.side;
+    if (!src && guide) src = { d: guide.key.dir.clone(), w: 1, c: guide.key.color.slice(), name: guide.kind, led: true };
     if (!src) {
       let bw = 0;
       for (const s of m.src) {
@@ -444,15 +469,29 @@ export function createShotLight(R, globals, { lights, shadows, gi }) {
     const src = S.src, turn = S.group.length || S.fixed || cfg.part ? 0 : angleOf(S.fwd, S.side);
     let c = cfg;
     if (S.group.length && cfg.range[1] > cfg.range[0]) c = { ...cfg, angle: Math.min(cfg.angle, 60), range: [Math.min(cfg.range[0], 45), Math.min(cfg.range[1], 80)] };
-    S.angle = keyAngle(c, src ? Math.abs(angleOf(src.d, S.side)) : null, turn);
-    let el = cfg.elevation;
-    if (!cfg.fixedElevation) {
-      if (src) el += clamp(elevOf(src.d) - el, -20, 25) * 0.5 * clamp(cfg.motivate ?? 0.6, 0, 1);
-      if (cfg.track !== false && !S.group.length && !S.fixed) el = clamp(el + clamp(elevOf(S.fwd), -40, 30) * 0.6, Math.min(el, -25), Math.max(el, 72));
+    const led = src?.led && guide;
+    if (led && guide.exact) { S.angle = angleOf(guide.key.dir, S.side); S.el = elevOf(guide.key.dir); }
+    else if (led && guide.fixedAngle) {
+      // an angle the older rig's author chose is kept, eased a little off the lens
+      const a = Math.abs(angleOf(guide.key.dir, S.side));
+      S.angle = a < 60 ? a + (60 - a) * 0.35 : a; S.el = elevOf(guide.key.dir);
+    } else {
+      S.angle = keyAngle(c, src ? Math.abs(angleOf(src.d, S.side)) : null, turn);
+      let el = cfg.elevation;
+      if (!cfg.fixedElevation) {
+        if (src) el += clamp(elevOf(src.d) - el, -20, 25) * 0.5 * clamp(cfg.motivate ?? 0.6, 0, 1);
+        if (cfg.track !== false && !S.group.length && !S.fixed) el = clamp(el + clamp(elevOf(S.fwd), -40, 30) * 0.6, Math.min(el, -25), Math.max(el, 72));
+      }
+      S.el = el;
     }
-    S.el = el;
     toward(S.angle, S.el, S.side, S.dir);
-    toward(cfg.rimAngle, cfg.rimElevation, S.side * (cfg.rimSide < 0 ? -1 : 1), S.rimDir);
+    S.rimA = cfg.rimAngle; S.rimE = cfg.rimElevation; S.rimS = S.side * (cfg.rimSide < 0 ? -1 : 1);
+    if (led && guide.hasRim && guide.kind === 'betrayal') {
+      // its rim was a real lamp; keep where it stood
+      const side = guide.rim.dir.dot(S.right) >= 0 ? 1 : -1;
+      S.rimS = side; S.rimA = clamp(Math.abs(angleOf(guide.rim.dir, side)), 100, 160); S.rimE = clamp(elevOf(guide.rim.dir), 0, 60);
+    }
+    toward(S.rimA, S.rimE, S.rimS, S.rimDir);
     toward(35, 8, -S.side, S.fillDir);
   }
 
@@ -489,11 +528,16 @@ export function createShotLight(R, globals, { lights, shadows, gi }) {
     const k = fig.lightU?.uTone ? TUNE.shotEvenOwn : TUNE.shotEven;
     return clamp(Math.pow(0.32 / Math.max(0.05, 0.2126 * t.r + 0.7152 * t.g + 0.0722 * t.b), k), 0.9, 1.9);
   }
+  // What darker skin gets on top, on the skin alone so that clothes are not over-lit with it.
+  function skinOf(fig) {
+    const t = fig?.tone; if (!t || !fig.lightU?.uTone) return 1;
+    return clamp(Math.pow(0.32 / Math.max(0.05, 0.2126 * t.r + 0.7152 * t.g + 0.0722 * t.b), TUNE.shotEvenSkin), 0.92, 2.2);
+  }
 
   const rigItem = (at, dir, dist, col, k, o) => {
     const x = at.x + dir.x * dist, y = at.y + dir.y * dist, z = at.z + dir.z * dist;
     const r = dist + o.reach + 0.8, half = Math.min(1.35, Math.atan((o.width || 1.1) / dist) + 0.25);
-    return { x, y, z, r, c: [col[0] * k * Math.PI, col[1] * k * Math.PI, col[2] * k * Math.PI], flags: o.flags, dx: -dir.x, dy: -dir.y, dz: -dir.z, co: Math.cos(half), ci: Math.cos(half * 0.45), rad: o.rad ?? 0.12, spec: o.spec ?? 0.8, dist, reach: o.reach, cx: at.x, cy: at.y - 0.4, cz: at.z, cr: o.reach + 1.2 };
+    return { x, y, z, r, c: [col[0] * k * Math.PI, col[1] * k * Math.PI, col[2] * k * Math.PI], flags: o.flags, dx: -dir.x, dy: -dir.y, dz: -dir.z, co: Math.cos(half), ci: Math.cos(half * 0.45), rad: o.rad ?? 0.12, spec: o.spec ?? 0.8, dist, reach: o.reach, model: o.model || 0, cx: at.x, cy: at.y - 0.4, cz: at.z, cr: o.reach + 1.2 };
   };
 
   // f: {g, figs, focus, rdt, cut, st, env, clock, code, idle}
@@ -542,21 +586,58 @@ export function createShotLight(R, globals, { lights, shadows, gi }) {
     const claimed = asked || saysLight(envD);
     const mode = C ? C.mode : 'none', play = mode === 'follow';
     let on = !cfg.off && R.q.detail > 0 && !D.noshot && !f.idle && !(f.code > 0.5) && (C || asked) && (claimed || (!f.env?.void && !lookD.off));
-    if (on && play && !(cfg.play > 0) && !(cfg.subject && (saysLight(standing) || saysLight(sim)))) on = false;
     if (on && !claimed && !TUNE.shotAuto) on = false;
-    if (!on) { S.k = 0; S.who = null; S.fresh = true; info.legacy = false; off(); return info; }
+    const idle = () => { S.k = 0; S.who = null; S.fresh = true; off(); return info; };
+    info.taken = null; guide = null;
+    if (!on) { info.legacy = false; return idle(); }
 
-    gather(f);
-    const L = legacy(g);
-    info.legacy = L.live;
-    if (L.live && !claimed) { S.k = 0; S.who = null; S.fresh = true; off(); return info; }
-    if (L.found && claimed) {
-      for (const l of lights.list) if (isLegacyRig(l)) { l.muted = true; muted.push(l); }
+    // Older per-act rigs hand over: theirs is read for guidance and silenced.
+    const takeOver = !claimed && TUNE.shotTakeOver && raw.shotHandover !== false && f.env?.shotHandover !== false && !D.notakeover && !!C;
+    let gathered = false;
+    if (takeOver) {
+      gather(f); gathered = true;
+      const H = handover.guide(g, cands);
+      if (H) {
+        if (H.off === 'defer') { info.legacy = true; return idle(); }
+        info.legacy = false;
+        if (H.off || (!H.on && H.owns)) { if (H.kind === 'finale') handover.silence(); return idle(); }
+        if (H.on) {
+          guide = H; info.taken = H.kind;
+          cfg = { ...cfg };
+          if (H.subject) cfg.subject = H.subject;
+          if (H.part) cfg.part = H.part;
+          if (H.keep !== undefined) cfg.keep = H.keep;
+          if (H.reach !== undefined) cfg.reach = H.reach;
+          if (H.fill > 0) cfg.fill = Math.max(cfg.fill, H.fill);
+          if (H.spec !== undefined) cfg.specular = H.spec;
+          if (H.width > 0 && H.width < 0.6) cfg.reach = Math.min(cfg.reach, 0.4 + H.width);
+          cfg.gain *= H.gain;
+          if (play) cfg.play = H.playK || TUNE.handoverPlay;
+        }
+      }
+    }
+    if (play && !(cfg.play > 0) && !(cfg.subject && (saysLight(standing) || saysLight(sim)))) return idle();
+    if (!gathered) gather(f);
+    if (guide) {
+      for (const l of lights.list) {
+        if (isLegacyRig(l)) { l.muted = true; muted.push(l); }
+        // character twins the older rig hid count again, turned down like every other lamp
+        else if (guide.kind === 'betrayal' && !l.visible && l.userData?.twin && l.only === 'chars') { l.visible = true; shown.push(l); }
+      }
       lights.reclaim = true;
-      if (legacyU?.value) legacyU.value.w = 0;
+      if (guide.kind === 'finale') handover.silence();
+    } else {
+      const L = legacy(g);
+      info.legacy = L.live;
+      if (L.live && !claimed) return idle();
+      if (L.found && claimed) {
+        for (const l of lights.list) if (isLegacyRig(l)) { l.muted = true; muted.push(l); }
+        lights.reclaim = true;
+        if (legacyU?.value) legacyU.value.w = 0;
+      }
     }
 
-    const descKey = camD ?? standing ?? sim ?? envD;
+    const descKey = guide ? guide.kind + (guide.subject?.id || '') + (guide.part || '') + (guide.group ? '+' : '') : camD ?? standing ?? sim ?? envD;
     const cut = !!f.cut || S.fresh || (C && (C.s !== S.shot || C.mode !== S.mode || C.cuts !== S.cuts));
     const changed = descKey !== S.desc || S.rechoose; S.rechoose = false;
     S.shot = C?.s; S.mode = mode; S.cuts = C?.cuts; S.desc = descKey; S.fresh = false;
@@ -575,15 +656,26 @@ export function createShotLight(R, globals, { lights, shadows, gi }) {
     let want = clamp(cfg.strength, 0, 1);
     if (play) want *= cfg.play > 0 ? cfg.play : 1;
     // a shot that asks for light gets it at any distance, unless it names a limit
+    else if (guide) want *= guide.kind === 'finale' ? guide.strength : guide.strength * (guide.kind === 'betrayal' ? framing(span, [3, 6]) : framing(span, [2, 4]));
     else if (!(asked && cfg.wide === SHOT_BASE.wide)) want *= framing(span, cfg.wide);
+    // someone seen from behind, over whose shoulder we look, stays in the dark they stood in
+    if (guide?.kind === 'awakening' && !cfg.part && !S.group.length && !S.fixed && !guide.fixedSide) {
+      const facing = S.fwd.dot(_a.subVectors(cam.position, S.at).normalize());
+      want *= smooth(-0.55, -0.15, facing);
+    }
     if (snap) S.k = want;
     else S.k += (want - S.k) * (1 - Math.exp(-f.rdt / Math.max(0.02, cfg.fade ?? TUNE.shotFadeSec)));
-    if (S.k < 0.01) { if (want < 0.01) S.k = 0; off(); return info; }
+    if (S.k < 0.01) {
+      if (want < 0.01) S.k = 0;
+      // an older rig that only added light keeps what this one declines
+      if (guide?.kind === 'awakening') { unmute(); lights.reclaim = false; info.taken = null; info.legacy = true; }
+      off(); return info;
+    }
 
     if (!S.locked) {
       // heads settle over the first moments of a shot
-      if (S.age < TUNE.shotSettleSec || changed || cfg.track === true) aim(cfg);
-      else { toward(S.angle, S.el, S.side, S.dir); toward(cfg.rimAngle, cfg.rimElevation, S.side * (cfg.rimSide < 0 ? -1 : 1), S.rimDir); toward(35, 8, -S.side, S.fillDir); }
+      if (S.age < TUNE.shotSettleSec || changed || cfg.track === true || guide?.exact) aim(cfg);
+      else { toward(S.angle, S.el, S.side, S.dir); toward(S.rimA, S.rimE, S.rimS, S.rimDir); toward(35, 8, -S.side, S.fillDir); }
     }
     let dist = clamp(cfg.dist, 0.4, 8) + S.spread * 1.2;
     if (cfg.pos && pointOf(cfg.pos, g, _d)) { dist = clamp(_d.distanceTo(S.at), 0.3, 12); S.dir.subVectors(_d, S.at).normalize(); }
@@ -598,10 +690,24 @@ export function createShotLight(R, globals, { lights, shadows, gi }) {
     if (cfg.flicker) gain *= flicker(cfg.flicker, f.clock, 3, cfg.rate ?? 1);
     if (typeof cfg.pulse === 'function') { const p = +cfg.pulse(f.clock, g); if (Number.isFinite(p)) gain *= Math.max(0, p); }
     const tone = S.fixed ? 1 : S.group.length ? 0.5 + 0.5 * toneOf(S.who.fig) : toneOf(S.who.fig);
+    let ledKey = 1, ledRim = 1;
+    if (guide) {
+      ledKey = guide.keyK; ledRim = guide.rimK;
+      // that rig made up for dark skin in its level; this one does so itself
+      const t = guide.tone && S.who?.fig.tone;
+      if (t) { const was = clamp(Math.pow(0.32 / Math.max(0.05, 0.2126 * t.r + 0.7152 * t.g + 0.0722 * t.b), 0.62), 0.85, 2.4); ledKey /= Math.pow(was, TUNE.handoverFollow); ledRim /= Math.pow(was, TUNE.handoverFollow * 0.5); }
+      if (play) ledKey = ledRim = 1;
+    }
     const level = keyLevel(st.key) * inv * Math.pow(2, -(f.lowered || 0));
     // the further round the key sits, the less of it the lens sees
     const round = cfg.pos ? 1 : 1 + TUNE.shotRound * smooth(60, 120, S.angle);
-    const key = Math.max(0, cfg.key) * level * gain * tone * round;
+    let key = Math.max(0, cfg.key) * level * gain * tone * round * ledKey;
+    if (guide?.kind === 'betrayal' && !play && key > 0) {
+      // that rig's levels were set by eye in exposed units; stay near them
+      const t = S.who?.fig.tone, was = t ? clamp(Math.pow(0.32 / Math.max(0.05, 0.2126 * t.r + 0.7152 * t.g + 0.0722 * t.b), 0.62), 0.85, 2.4) : 1;
+      const abs = (guide.key.level / was) * TUNE.handoverAbsolute * inv * tone * Math.pow(2, -(f.lowered || 0) * 0.5);
+      key = Math.exp(Math.log(key) * (1 - TUNE.handoverHold) + Math.log(clamp(abs, key * 0.6, key * 1.8)) * TUNE.handoverHold);
+    }
 
     // colours
     const m = S.m, fillC0 = raw.fill || {};
@@ -609,10 +715,16 @@ export function createShotLight(R, globals, { lights, shadows, gi }) {
     let kc, rc, fc;
     if (cfg.color !== undefined) kc = rgbOf(cfg.color);
     else {
-      const src = S.src?.c || (lum(m.all) > 1e-6 ? m.all : m.amb), h = hue(src, 1.3), t = clamp(cfg.tint, 0, 1);
+      const src = S.src?.c || (lum(m.all) > 1e-6 ? m.all : m.amb), h = hue(src, 1.3), t = S.src?.led ? 0.8 : clamp(cfg.tint, 0, 1);
       kc = baseKey.map((v, i) => v + (h[i] - v) * t);
+      if (S.src?.led && guide?.kind === 'awakening') {
+        // that key only added to the room's light, whose colour carried the face
+        const room = hue(m.all.map((v, i) => v + m.amb[i] * 2), 0.9);
+        kc = kc.map((v, i) => v + (room[i] - v) * TUNE.handoverRoom);
+      }
     }
     if (cfg.rimColor !== undefined) rc = rgbOf(cfg.rimColor);
+    else if (guide?.hasRim) rc = hue(guide.rim.color, 1.6);
     else {
       const back = m.src.filter(s => s.d.dot(S.rimDir) > 0.5).sort((a, b) => b.w - a.w)[0];
       const h = hue(back ? back.c : m.amb, 1.6), t = clamp(cfg.tint, 0, 1) * 0.7;
@@ -623,36 +735,56 @@ export function createShotLight(R, globals, { lights, shadows, gi }) {
 
     // what stays of the scene's light
     const ref = Math.max(key / round, level * 0.5 * gain);
-    const wantFill = Math.max(0, cfg.fill) * ref;
+    const grouped = S.group.length > 0;
+    const skinK = S.fixed ? 1 : grouped ? 0.5 + 0.5 * skinOf(S.who.fig) : skinOf(S.who.fig);
+    const exact = !!guide?.exact;
+    // wider framings show the body, which needs more of the light around it
+    const body = smooth(0.9, 2.2, span);
+    const wantFill = fillShare(cfg.fill) * ref * (1 + body * (exact ? 2.5 : 0.4));
     const keep = clamp(cfg.keep, 0, 1.5);
     let keepL = keep, keepS = cfg.keepSun ?? keep;
     if (!cfg.fixedKeep) {
       // hold what is left of the lamps to a share of the key
-      const cap = ref * TUNE.shotKeepMax;
-      if (m.direct * keepL > cap) keepL = cap / m.direct;
+      const cap = ref * TUNE.shotKeepMax * (1 + body);
+      const arriving = Math.max(m.direct, m.arrive);
+      if (arriving * keepL > cap) keepL = cap / arriving;
       if (cfg.keepSun === undefined && m.sun * keepS > cap * 1.5) keepS = (cap * 1.5) / m.sun;
     }
-    const ambL = lum(m.amb);
-    const B = balanceFill(wantFill, ambL, cfg.keepAmbient ?? keep, !!cfg.fixedKeep || cfg.keepAmbient !== undefined);
+    // what the lamps left on already put on the shadow side counts toward the fill
+    const fixedAmb = !!cfg.fixedKeep || cfg.keepAmbient !== undefined;
+    const spill = fixedAmb ? 0 : Math.min(m.direct, m.arrive) * keepL * TUNE.shotKeepFill;
+    let ambL = lum(m.amb);
+    if (gi.vol && globals.get(G.GI1)[3] > 0.5 && !fixedAmb) {
+      // judged on the side that will be in shade
+      const e = gi.sample(S.at.toArray(), [-S.dir.x, 0.2, -S.dir.z], [0, 0, 0]), gk = globals.get(G.GI0)[3] / Math.PI;
+      ambL = Math.max(ambL, ambL * 0.5 + (lum(e) * gk + (m.flat || 0)) * 0.5);
+    }
+    const B = balanceFill(Math.max(wantFill * 0.35, wantFill - spill), ambL, cfg.keepAmbient ?? keep, fixedAmb);
     const k = S.k;
 
     // the key
-    const reach = Math.max(0.3, cfg.reach) + S.spread;
+    const reach = Math.max(0.3, cfg.reach) + S.spread + body * 0.6;
     const soft = Math.max(0.1, cfg.soft);
     lights.rig.length = 0;
     let tile = -1;
     if (key > 0) {
       if (cfg.shadow !== false && !D.nofaceshadow && R.q.faceShadow && !S.fixed) {
         const casters = [];
-        const rad = S.group.length ? S.spread + 0.6 : clamp(span * 0.6, 0.32, 0.9);
+        const rad = S.group.length ? S.spread + 0.6 : clamp(span * 0.6, 0.26, 0.9);
         _b.copy(S.at); if (!S.group.length && !cfg.part) _b.addScaledVector(S.axis, -rad * 0.35);
         for (const c of cands) if (c.fig === S.who.fig || c.p.distanceTo(S.at) < rad + 0.5) casters.push(c.fig.root);
         _c.copy(S.at).addScaledVector(S.dir, Math.max(dist, rad * 1.8));
         tile = shadows.faceShadow(_c, _b, rad, casters, TUNE.shotSoftM * soft * (rad / 0.4) ** 0.5);
       }
-      const it = rigItem(S.at, S.dir, dist, kc, key * k, { flags: 4 | (tile >= 0 ? (tile + 1) << 4 : 0), reach, rad: 0.1 * soft, spec: cfg.specular, width: 1.1 + S.spread });
+      const it = rigItem(S.at, S.dir, dist, kc, key * k, { flags: 4 | (tile >= 0 ? (tile + 1) << 4 : 0), reach, rad: 0.08 * soft, spec: cfg.specular, width: 1.1 + S.spread, model: exact ? 1 : skinK });
       lights.rig.push(it);
       if (cfg.spill > 0) lights.rig.push(rigItem(S.at, S.dir, dist, kc, key * k * cfg.spill, { flags: 8 | (tile >= 0 ? (tile + 1) << 4 : 0), reach: reach * 2.5, rad: 0.1 * soft, spec: 0.5, width: 1.4 + S.spread }));
+    }
+    if (exact && guide.hasRim) {
+      // its rim was a lamp of its own and stays one
+      const M = guide.rim, was = S.who?.fig.tone ? Math.sqrt(clamp(Math.pow(0.32 / Math.max(0.05, 0.2126 * S.who.fig.tone.r + 0.7152 * S.who.fig.tone.g + 0.0722 * S.who.fig.tone.b), 0.62), 0.85, 2.4)) : 1;
+      const rk = Math.min(M.level / was, 2.4) * TUNE.handoverRim * inv * Math.sqrt(tone) * Math.pow(2, -(f.lowered || 0) * 0.7);
+      lights.rig.push(rigItem(S.at, M.dir, Math.max(1, M.dist), hue(M.color, 2), rk * k, { flags: 4, reach: reach + 0.3, rad: 0.12, spec: Math.min(1, M.spec), width: 1.1 + S.spread, model: -1 }));
     }
     globals.get(G.SHOT7)[3] = 0;
     if (S.other && S.other.fig.root.visible && !S.other.fig.disposed && key > 0) {
@@ -660,10 +792,16 @@ export function createShotLight(R, globals, { lights, shadows, gi }) {
       const d2 = _e.copy(S.dir);
       // the second face takes its key a little more from the front
       d2.lerp(_a.subVectors(cam.position, _b).normalize(), 0.2).normalize();
-      lights.rig.push(rigItem(_b, d2, 1.2, kc, (key / tone) * toneOf(S.other.fig) * cfg.second * k, { flags: 4, reach: 0.9, rad: 0.1 * soft, spec: cfg.specular * 0.7, width: 0.7 }));
+      lights.rig.push(rigItem(_b, d2, 1.2, kc, (key / tone) * toneOf(S.other.fig) * cfg.second * k, { flags: 4, reach: 0.8, rad: 0.08 * soft, spec: cfg.specular * 0.7, width: 0.7, model: exact ? 1 : skinOf(S.other.fig) }));
       globals.set(G.SHOT7, _b.x, _b.y, _b.z, 0.6);
     }
-    if (cfg.pool > 0) {
+    if (guide?.hasPool && !(cfg.pool > 0)) {
+      const P = guide.pool;
+      const w = clamp(P.width, 0.3, 4), half = Math.atan(w / P.dist);
+      const it = rigItem(P.at, P.dir, P.dist, hue(P.color, 1.6), P.level * inv * k, { flags: 8, reach: 3, rad: 0.3, spec: 0.3, width: w });
+      it.co = Math.cos(Math.min(1.4, half * 1.15)); it.ci = Math.cos(half * 0.25);
+      lights.rig.push(it);
+    } else if (cfg.pool > 0) {
       if (!(cfg.poolAt && pointOf(cfg.poolAt, g, _b))) _b.copy(S.at).addScaledVector(S.toCam, -Math.min(S.behind, 5)).addScaledVector(S.right, -S.side * 0.5).addScaledVector(S.axis, 0.1);
       const pc = cfg.poolColor !== undefined ? rgbOf(cfg.poolColor) : kc, w = cfg.poolSize ?? 1.1;
       const it = rigItem(_b, toward(45, 30, S.side, _c), 2.5, pc, cfg.pool * level * gain * k, { flags: 8, reach: 3, rad: 0.3, spec: 0.3, width: w });
@@ -677,19 +815,20 @@ export function createShotLight(R, globals, { lights, shadows, gi }) {
     if (hips) { hips.getWorldPosition(_a).sub(S.at); _a.multiplyScalar(2.2); } else _a.set(0, -1.4, 0);
     globals.set(G.SHOT0, S.at.x, S.at.y, S.at.z, k);
     globals.set(G.SHOT1, _a.x, _a.y, _a.z, 0.75 + S.spread);
-    globals.set(G.SHOT2, keepL, keepS, B.keep, cfg.keepReflections ?? clamp(0.45 + keep, 0, 1));
+    globals.set(G.SHOT2, keepL, keepS, B.keep, cfg.keepReflections ?? clamp(TUNE.shotRefl + keep, 0, 1));
     const add = B.add * Math.PI;
     globals.set(G.SHOT3, fc[0] * add, fc[1] * add, fc[2] * add, 0);
     globals.set(G.SHOT4, S.fillDir.x, S.fillDir.y, S.fillDir.z, 0.6);
     globals.set(G.SHOT5, S.rimDir.x, S.rimDir.y, S.rimDir.z, TUNE.shotRimPower);
-    const rim = Math.max(0, cfg.rim) * level * gain * TUNE.shotRim * Math.sqrt(tone);
+    const rim = Math.max(0, cfg.rim) * level * gain * TUNE.shotRim * Math.sqrt(tone) * ledRim * (exact ? 0.3 : 1);
     globals.set(G.SHOT6, rc[0] * rim, rc[1] * rim, rc[2] * rim, reach);
+    globals.set(G.SHOT9, clamp((cfg.sculpt ?? 1) * TUNE.shotSculpt * (grouped ? 0.6 : 1) * (exact ? 0.5 : 1), 0, 1), grouped || cfg.part ? 0.45 : exact ? 0.6 + 0.3 * body : TUNE.shotTail + 0.15 * body, exact ? 1 : skinK, grouped ? 0.35 + S.spread : TUNE.shotHoldM + (exact ? 0.15 : 0) + body * 0.3);
     const s8 = globals.get(G.SHOT8); s8[2] = 1; s8[3] = typeof cfg.shadow === 'number' ? clamp(cfg.shadow, 0, 1) : 1;
     // inside the rig the light is meant as given
-    globals.get(G.SKIN)[3] = tile >= 0 ? TUNE.shotUnshape : TUNE.shotUnshapeOpen;
-    globals.set(G.SKIN2, sc ?? TUNE.shotSkinColor, se ?? TUNE.shotSkinExposure, lower, 0);
+    globals.get(G.SKIN)[3] = (tile >= 0 ? TUNE.shotUnshape : TUNE.shotUnshapeOpen) * (exact ? 0.5 : 1);
+    globals.set(G.SKIN2, sc ?? guide?.skin?.color ?? (exact ? 0 : TUNE.shotSkinColor), se ?? (exact ? 0.2 : TUNE.shotSkinExposure), lower, 0);
 
-    Object.assign(info, { on: true, strength: k, subject: S.who?.a || S.who?.fig || null, second: S.other?.a || null, side: S.side, angle: S.angle, elevation: S.el, key: key * S.ex, fill: wantFill * S.ex, rim: rim * S.ex, keep: keepL, source: S.src ? S.src.name || (S.src.l ? 'lamp' : 'sun') : null, shadow: tile >= 0, preset: cfg.preset || 'auto' });
+    Object.assign(info, { on: true, strength: k, close: S.fixed || grouped || play || key <= 0 ? 0 : closeness(span) * k, subject: S.who?.a || S.who?.fig || null, second: S.other?.a || null, side: S.side, angle: S.angle, elevation: S.el, key: key * S.ex, fill: wantFill * S.ex, rim: rim * S.ex, keep: keepL, source: S.src ? S.src.name || (S.src.l ? 'lamp' : 'sun') : null, shadow: tile >= 0, preset: cfg.preset || 'auto' });
     S.at.toArray(info.pos); S.dir.toArray(info.dir); info.color = kc;
     return info;
   };

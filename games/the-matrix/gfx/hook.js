@@ -106,7 +106,11 @@ export function installHook(renderer, globals, lib) {
       if (h.card) { patchCard(shader, h.card, this, globals, state.q.detail > 0 && h.card !== CARD.glow, h.size); return; }
       Object.assign(shader.uniforms, globals.U);
       // A material that brings its own BRDF (skin, hair) gets it for clustered lights too.
-      if (h.inner && this.isMeshStandardMaterial && !shader.fragmentShader.includes('#include <lights_physical_pars_fragment>')) shader.fragmentShader = '#define MX_OWNBRDF\n' + shader.fragmentShader;
+      if (h.inner && this.isMeshStandardMaterial && !shader.fragmentShader.includes('#include <lights_physical_pars_fragment>')) {
+        // the first release's skin wraps diffuse light widely; the shot key firms that up more
+        const wrap = shader.fragmentShader.includes('sc / (1.0 + w * 0.5)');
+        shader.fragmentShader = '#define MX_OWNBRDF\n' + (wrap ? '#define MX_WRAPSKIN\n' : '') + (shader.fragmentShader.includes('vec3 cThrough(vec3 L, vec3 V, vec3 N, float thin)') && shader.fragmentShader.includes('vec3 cThru = vec3(0.0)') && shader.fragmentShader.includes('float cThin = 0.0') ? '#define MX_THINSKIN\n' : '') + shader.fragmentShader;
+      }
       // stand-in reflections some materials add without an environment map must follow the scene's level
       if (state.q.detail === 0 && h.inner && shader.fragmentShader.includes('vec3 cEnv(vec3 r, float rough){')) shader.fragmentShader = shader.fragmentShader.replace('vec3 cEnv(vec3 r, float rough){', `${COMMON}\nvec3 cEnv0(vec3 r, float rough);\nvec3 cEnv(vec3 r, float rough){ return cEnv0(r, rough) * min(mxG[${G.AMB0}].rgb * 0.6, vec3(1.0)); }\nvec3 cEnv0(vec3 r, float rough){`);
       if (h.inner && h.lit) shader.fragmentShader = carrySunPatch(shader.fragmentShader);
