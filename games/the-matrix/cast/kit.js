@@ -90,14 +90,31 @@ export async function loadKit(buf) {
     else { pos = pk.f32(b.d, M.qs); for (let i = 0; i < pos.length; i++) pos[i] += ref[i]; }
     K.bodies[name] = { ...b, name, pos, neck: pk.f32(b.neck, M.qs), jt: b.jt.map(a => new THREE.Vector3(...a)), jb: b.jb.map(a => new THREE.Vector3(...a)), qb: b.qb.map(a => new THREE.Quaternion(...a)) };
   }
-  for (const [name, h] of Object.entries(M.heads)) K.heads[name] = { ...h, name, d: pk.f32(h.d, M.hs), blink: morph(pk, h.blink) };
+  const nfs = M.nfs || 1 / 127;
+  for (const [name, h] of Object.entries(M.heads)) {
+    const H = K.heads[name] = { ...h, name, d: pk.f32(h.d, M.hs), blink: morph(pk, h.blink), nfix: null };
+    // decoded when the head is first worn
+    if (h.nfix) Object.defineProperty(H, 'nfix', { configurable: true, get() { const a = pk.f32(h.nfix, nfs); Object.defineProperty(H, 'nfix', { value: a }); return a; } });
+  }
   K.bodyAO = V(M.body.ao);
+  K.lidmove = M.lidmove || {}; K.nfix = M.head.nfix ? pk.f32(M.head.nfix, nfs) : null;
   K.body.nt = coverTris(K.body.wl[0], K.body.wl.slice(1), K.body.n);
   // normals for the face at each LOD, covering every vertex that LOD (or the next one shown) may draw
   const both = l => Uint16Array.from([...K.head.wl[l], ...K.mouth.wl[l]]);
   K.faceLods = K.head.wl.map((_, l) => coverTris(both(l), K.head.wl.map((_, m) => both(m)).filter((_, m) => m !== l), K.face.n));
   K.faceTris = K.faceLods[0];
   return K;
+}
+
+/** Normals of the face, carrying the smoothness of the full-resolution head they were reduced from. */
+export function faceNormals(K, P, N, head) {
+  computeNormals(P, K.faceTris, N, K.face.n);
+  const f = head?.nfix || K.nfix; if (!f) return N;
+  for (let i = 0; i < f.length; i += 3) {
+    const x = N[i] + f[i], y = N[i + 1] + f[i + 1], z = N[i + 2] + f[i + 2], l = Math.sqrt(x * x + y * y + z * z);
+    if (l > 1e-6) { N[i] = x / l; N[i + 1] = y / l; N[i + 2] = z / l; }
+  }
+  return N;
 }
 
 /** Face vertices of a head on a body, in bind space (unscaled). */
