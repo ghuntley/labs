@@ -73,10 +73,12 @@ export class Lighting {
       for (let i = 0; i < 3; i++) { sky[i] = Math.max(sky[i], fb[i] * k); gnd[i] = Math.max(gnd[i], fb[i] * k * 0.4); }
     }
     if (!best) { sun = fb.map(v => v * 0.8); }
+    // A renderer working in physical units lights scenes far above 1. Without an explicit hook, follow it.
+    const level = lum(sky) + lum(sun) * 0.5, auto = !hook?.exposure && level > 12 ? level / 1.5 : 1;
     // Bounced light keeps the dark side of smoke readable.
-    for (let i = 0; i < 3; i++) { gnd[i] += sun[i] * 0.06; sky[i] = Math.max(sky[i], TUNE.ambientFloor * 0.5); }
+    for (let i = 0; i < 3; i++) { gnd[i] += sun[i] * 0.06; sky[i] = Math.max(sky[i], TUNE.ambientFloor * 0.5 * auto); }
     this.sky = sky; this.ground = gnd; this.sun = sun; if (dir) this.sunDir = dir;
-    this.exposure = 1;
+    this.exposure = auto; this.lightGain = auto;
     if (hook) {
       if (hook.sunDir) { const d = hook.sunDir, l = Math.hypot(d[0], d[1], d[2]) || 1; this.sunDir = [d[0] / l, d[1] / l, d[2] / l]; }
       if (hook.sunColor) this.sun = color(hook.sunColor);
@@ -126,14 +128,16 @@ export class Lighting {
       if (f.t >= f.dur) { this.flashes.splice(i, 1); continue; }
       const u = f.t / f.dur; let k = (1 - u) * (1 - u);
       if (f.flick) k *= 1 - f.flick * (0.5 + 0.5 * Math.sin(f.t * 37) * Math.sin(f.t * 23.3));
-      act.push({ p: f.p, c: [f.c[0] * f.I * k, f.c[1] * f.I * k, f.c[2] * f.I * k], range: f.range, w: f.I * k + 100 });
+      const G = f.I * k * (this.lightGain || 1); act.push({ p: f.p, c: [f.c[0] * G, f.c[1] * G, f.c[2] * G], range: f.range, w: f.I * k + 100 });
     }
+    let chained = 0; const cp = cam?.position;
     for (const L of this.held) {
       if (L.I <= 0.01) { if (L.handle) this.syncHandle(L, 0); continue; }
       const I = L.I * TUNE.lightGain;
-      act.push({ p: L.p, c: [L.c[0] * I, L.c[1] * I, L.c[2] * I], range: L.range, w: I + 10 });
+      const G = I * (this.lightGain || 1); act.push({ p: L.p, c: [L.c[0] * G, L.c[1] * G, L.c[2] * G], range: L.range, w: I + 10 });
       if (L.handle) this.syncHandle(L, I);
-      else if ((L.acc -= rdt) <= 0 && this.frameFlashes < TUNE.maxFlashesPerFrame + 2) {
+      else if (cp && Math.hypot(L.p[0] - cp.x, L.p[1] - cp.y, L.p[2] - cp.z) > L.range + 30) continue;
+      else if (chained++ < 4 && (L.acc -= rdt) <= 0 && this.frameFlashes < TUNE.maxFlashesPerFrame + 2) {
         // No sustained-light hook: chain overlapping flashes.
         L.acc = 0.1; this.frameFlashes++;
         try { this.R.flashLight?.(L.p, toHex(L.c), I * 0.8 * (this.lightGain || 1), 0.24, L.range); } catch (e) { /* ignore */ }

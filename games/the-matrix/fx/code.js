@@ -20,7 +20,7 @@ vec3 crCell(vec2 cell, vec2 f, float time, vec4 P, float seed, float digits, flo
   float inten = 0.0, head = 0.0;
   for (int i = 0; i < 2; i++) {
     float s = col * 1.37 + float(i) * 71.3;
-    float on = step(crH(s + 3.1), P.z * (i == 0 ? 1.0 : 0.6));
+    float on = step(crH(s + 3.1), P.z * (i == 0 ? 1.0 : 0.4));
     float sp = P.x * (0.55 + 0.9 * crH(s + 0.7));
     float len = P.y * (0.5 + 1.0 * crH(s + 5.3));
     float per = max(P.w, len + 4.0) * (1.0 + crH(s + 9.1) * 0.8);
@@ -28,8 +28,8 @@ vec3 crCell(vec2 cell, vec2 f, float time, vec4 P, float seed, float digits, flo
     float d = mod(hp - cell.y, per);
     float tr = clamp(1.0 - d / len, 0.0, 1.0) * on;
     float isHead = step(d, 1.0) * on;
-    inten = max(inten, pow(tr, 0.8));
-    head = max(head, isHead * step(0.35, crH(s + 4.4)));
+    inten = max(inten, pow(tr, 1.1) * (0.55 + 0.45 * crH(s + 2.2)));
+    head = max(head, isHead * step(0.5, crH(s + 4.4)));
   }
   float ch = crH2(cell + seed);
   float rate = ch > 0.8 ? 6.0 : 0.4 + ch;
@@ -85,7 +85,7 @@ void main() {
     #ifndef TRIPLANAR
     float rv = uMisc2.y; if (rv < 1.0) { float lim = rv * (uCells.y + 20.0) - crH(cell.x + 0.5) * 20.0; r.xy *= step(cell.y, lim); }
     #endif
-    float k = 1.0 / (1.0 + fl * 1.6);
+    float k = 1.0 / (1.0 + fl * 2.5);
     acc += crShade(r, uTint, uHead) * k; cover = max(cover, clamp(r.z * max(r.x, r.y), 0.0, 1.0) * k);
   }
   acc *= uMisc.y * uMisc.x;
@@ -133,7 +133,7 @@ void main() {
 export function codeRain(ctx, o = {}) {
   const mode = o.mode || (o.screen ? 'screen' : o.size && o.size.length === 3 ? 'volume' : o.texture ? 'texture' : 'plane');
   const tint = color(o.color, TUNE.codeColor);
-  const st = { speed: 14, trail: 22, density: 0.75, opacity: 1, gain: 1.6, ...o };
+  const st = { speed: 14, trail: 20, density: mode === 'screen' ? 0.6 : 0.75, opacity: 1, gain: 1.6, ...o };
   const U = {
     uGlyph: { value: ctx.tex.glyphs }, uT: { value: (o.seed ?? 1) * 7.31 % 100 }, uP: { value: new THREE.Vector4() },
     uTint: { value: new THREE.Vector3(...tint) }, uHead: { value: new THREE.Vector3(...color(o.headColor, [0.75, 0.85, 1.0])) },
@@ -170,7 +170,7 @@ export function codeRain(ctx, o = {}) {
     if (mode === 'texture') defines.RAWOUT = 1;
     if (mode === 'surface' || o.triplanar) defines.TRIPLANAR = 1;
     const cellM = o.cell || 0.06;
-    if (mode === 'screen') { const rows = o.rows || 36; U.uCells.value.set(rows * ctx.uAspect.value * 1.3, rows); }
+    if (mode === 'screen') { const rows = o.rows || 32; U.uCells.value.set(rows * ctx.uAspect.value * 1.3, rows); }
     else if (mode === 'texture') { const rows = o.rows || 32; U.uCells.value.set(o.cols || Math.round(rows * ((o.width || 512) / (o.height || 512)) * 1.3), rows); }
     else U.uCells.value.set(o.cols || Math.max(1, Math.round(w / (cellM * 0.78))), o.rows || Math.max(1, Math.round(h / cellM)));
     const opaque = o.opaque ?? false;
@@ -212,7 +212,7 @@ export function codeRain(ctx, o = {}) {
     },
     update(dt, rdt) {
       U.uT.value += (st.realtime ? rdt : dt) * (st.timeScale ?? 1);
-      if (mode === 'screen') { const rows = st.rows || 36; U.uCells.value.set(rows * ctx.uAspect.value * 1.3, rows); }
+      if (mode === 'screen') { const rows = st.rows || 32; U.uCells.value.set(rows * ctx.uAspect.value * 1.3, rows); }
       if (target && (acc += rdt) >= 1 / (st.fps || 30)) { acc = 0; renderTex(); }
     },
     dispose() {

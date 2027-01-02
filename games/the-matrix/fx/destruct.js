@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { TUNE } from './tuning.js';
 import { Body } from './physics.js';
 import { ChunkSet } from './chunks.js';
-import { boxHull, cylHull, voronoi, seedsIn, hullMesh, glassPattern, clip, area2 } from './fracture.js';
+import { boxHull, cylHull, voronoi, planks, seedsIn, hullMesh, glassPattern, clip, area2 } from './fracture.js';
 import { reflective } from './materials.js';
 import { glassMaterial } from './debris.js';
 import { SURF, surfaceOf, vec, unit, color, clamp, makeRng, hashStr, add, sub, len } from './util.js';
@@ -11,8 +11,20 @@ import { SURF, surfaceOf, vec, unit, color, clamp, makeRng, hashStr, add, sub, l
 const _v = new THREE.Vector3(), _m = new THREE.Matrix4(), _inv = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3();
 const DENSITY = { concrete: 2200, stone: 2600, brick: 1900, plaster: 900, wood: 600, metal: 3000, glass: 2500, tile: 2000, dirt: 1500, paper: 300, fabric: 300, carpet: 400 };
 
-function meshesOf(obj) { const out = []; obj.traverse(o => { if (o.isMesh && o.geometry?.attributes?.position && !o.name.startsWith('col_') && o.userData.fx !== true) out.push(o); }); return out; }
 const matOf = m => (Array.isArray(m.material) ? m.material[0] : m.material) || {};
+// Solid meshes of a prop. Blob shadows, glows and other unlit dressing are left out when there is real geometry.
+function meshesOf(obj) {
+  const out = [];
+  obj.traverse(o => {
+    if (!o.isMesh || o.isInstancedMesh || !o.geometry?.attributes?.position || o.name.startsWith('col_') || o.userData.fx === true || o.userData.noFracture) return;
+    for (let q = o; q && q !== obj; q = q.parent) if (!q.visible && !/^(frag|shard|chunk|piece)[_.]/i.test(q.name)) return;
+    out.push(o);
+  });
+  const lit = out.filter(o => { const m = matOf(o); return !m.isMeshBasicMaterial && !(m.isShaderMaterial && m.transparent) && m.blending !== THREE.AdditiveBlending && m.colorWrite !== false; });
+  if (lit.length) return lit;
+  const solid = out.filter(o => { const m = matOf(o); return m.blending !== THREE.AdditiveBlending && m.depthWrite !== false; });
+  return solid.length ? solid : out;
+}
 
 // Oriented bounds of an object in its own rotated frame.
 export function frameOf(obj) {
@@ -29,7 +41,10 @@ export function frameOf(obj) {
   }
   if (box.isEmpty()) return null;
   const c = box.getCenter(new THREE.Vector3()), he = box.getSize(new THREE.Vector3()).multiplyScalar(0.5);
-  return { q, c: c.applyMatrix4(F), he: [Math.max(he.x, 0.004), Math.max(he.y, 0.004), Math.max(he.z, 0.004)], main, tris };
+  // texture repeats per metre on the main mesh
+  let uvScale = 1; const uv = main?.geometry.attributes.uv;
+  if (uv && uv.count) { let lo = Infinity, hi = -Infinity; for (let i = 0; i < uv.count; i += Math.max(1, uv.count >> 8)) { const u = uv.getX(i); lo = Math.min(lo, u); hi = Math.max(hi, u); } const ext = Math.max(he.x, he.y, he.z) * 2; if (hi > lo && ext > 0) uvScale = clamp((hi - lo) / ext, 0.05, 20); }
+  return { q, c: c.applyMatrix4(F), he: [Math.max(he.x, 0.004), Math.max(he.y, 0.004), Math.max(he.z, 0.004)], main, tris, uvScale };
 }
 
 function guessSurface(obj, fr, given) {
@@ -45,9 +60,27 @@ function baseColor(m, surf) {
   const c = m.color ? [m.color.r, m.color.g, m.color.b] : [1, 1, 1];
   const tint = m.userData?.tint || m.userData?.avg || m.userData?.average;
   if (tint) return color(tint);
+  const avg = m.map && averageOf(m.map); if (avg) return avg.map((v, i) => v * c[i]);
   // A white base under a texture or a procedural library shader says nothing about the look.
   if ((m.map || m.userData?.lib || /^lib_/.test(m.name || '')) && c[0] + c[1] + c[2] > 2.7) return SURF[surf].chip;
   return c;
+}
+
+const avgCache = new WeakMap();
+// Mean linear colour of a texture, so loose chips match the prop they came from.
+function averageOf(tex) {
+  if (avgCache.has(tex)) return avgCache.get(tex);
+  let out = null;
+  try {
+    const img = tex.image;
+    if (img && typeof OffscreenCanvas !== 'undefined' && !img.data && (img.width || img.videoWidth)) {
+      const g = new OffscreenCanvas(8, 8).getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, 8, 8);
+      const d = g.getImageData(0, 0, 8, 8).data, s = [0, 0, 0];
+      for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) s[k] += (d[i + k] / 255) ** 2.2 / 64;
+      out = s;
+    }
+  } catch (e) { out = null; }
+  avgCache.set(tex, out); return out;
 }
 
 export class Destruction {
@@ -107,7 +140,7 @@ export class Destruction {
 
   material(src, surf, textured) {
     const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: clamp(src.roughness ?? 0.85, 0.25, 1), metalness: surf === 'metal' ? 0.6 : 0 });
-    if (textured && src.map) { m.map = src.map; }
+    if (textured && src.map) { m.map = src.map; if (src.emissiveMap && src.emissive) { m.emissiveMap = src.emissiveMap; m.emissive = src.emissive.clone(); m.emissiveIntensity = src.emissiveIntensity ?? 1; } }
     if (surf === 'metal') reflective(this.ctx, m, 0.8);
     return m;
   }
@@ -140,16 +173,19 @@ export class Destruction {
     if (surf === 'wood') { stretch = [1, 1, 1]; stretch[longest] = 5; }
     else if (surf === 'metal') { stretch = [1.5, 1.5, 1.5]; stretch[longest] = 2.5; n = Math.ceil(n * 0.5); }
     else if (surf === 'plaster' || surf === 'tile') n = Math.round(n * 1.2);
-    const cells = voronoi(hull, seedsIn(he, n, r, lf, 0.45), stretch);
+    // Crates, cabinets and doors come apart as boards; posts and beams splinter.
+    const mid = [...he].sort((a, b) => a - b)[1];
+    const boards = surf === 'wood' && !round && (cfg.hollow ?? (mid > 0.15 && long < mid * 5));
+    const cells = boards ? planks(he, r, { max: Math.round(clamp(n * 1.8, 12, 48)), only: thin < 0.06 ? he.indexOf(thin) : null }) : voronoi(hull, seedsIn(he, n, r, lf, 0.45), stretch);
     const base = cfg.color ? color(cfg.color) : baseColor(src, surf);
     const textured = !!src.map && !cfg.color && src.map.repeat;
     const innerC = surf === 'wood' ? [1.25, 1.15, 1.0] : surf === 'stone' || surf === 'concrete' ? [1.15, 1.15, 1.12] : [1.05, 1.03, 1];
     const keep = cfg.keep ?? ((surf === 'stone' || surf === 'concrete' || surf === 'brick') && he[1] > 1.2 && he[1] > Math.max(he[0], he[2]) * 1.5 ? 0.18 : 0);
     const parts = [], q = fr.q.toArray();
-    const meshes = cells.map(c => hullMesh(c, surf === 'metal' ? null : r)).filter(m => m.vol > 1e-7);
+    const meshes = cells.map(c => hullMesh(c, surf === 'metal' || boards ? null : r)).filter(m => m.vol > 1e-7);
     for (const m of meshes) {
       const shade = r.range(0.85, 1.08), t = textured ? [shade, shade, shade].map((v, i) => v * (src.color ? [src.color.r, src.color.g, src.color.b][i] : 1)) : base.map(v => v * shade);
-      if (textured) { const sc = cfg.uvScale || 1; m.uv = m.uv.map(v => v * sc); }
+      if (textured) { const sc = cfg.uvScale || fr.uvScale || 1; if (sc !== 1) m.uv = m.uv.map(v => v * sc); }
       parts.push({ ...m, tint: t, innerTint: t.map((v, i) => v * innerC[i]) });
       const w = new THREE.Vector3(...m.c).applyQuaternion(fr.q).add(fr.c).toArray();
       const b = new Body().setup(m.he, Math.max(0.05, m.vol * (DENSITY[surf] || 1500)), m.pts); b.p = w; b.q = [...q];
@@ -178,6 +214,8 @@ export class Destruction {
   // Build shards for a pane. map(u,v,w) -> world; toL(u,v,w) -> local 3D in frame q.
   pane(rec, w, h, th, cu, cv, map, q, toL, hit, tint) {
     const ctx = this.ctx, r = ctx.rng, area = w * h;
+    rec.surf = 'glass';
+    if (ctx.phys.awake > this.budget() * 3) return; // saturated: the instanced shards carry this one
     // When many panes go at once, or the pane is far away, each gets fewer shards.
     const load = clamp(1 - ctx.phys.awake / (this.budget() * 2), 0.25, 1) * clamp(1.4 - ctx.camDist(hit.point) / 40, 0.5, 1);
     const k = clamp(ctx.qd, 0.4, 1.3) * load;
@@ -186,11 +224,11 @@ export class Destruction {
     // Large panes: subdivide big outer shards so none is enormous.
     const maxA = Math.max(0.08, area / (140 * k));
     polys = polys.flatMap(p => splitPoly(p, maxA, r, 0));
-    const cap = Math.max(16, Math.round(180 * k)); if (polys.length > cap) { polys.sort((a, b) => area2(b) - area2(a)); polys.length = cap; }
+    const cap = Math.max(12, Math.round(180 * k * k + 10)); if (polys.length > cap) { polys.sort((a, b) => area2(b) - area2(a)); polys.length = cap; }
     const parts = [], qa = q.toArray(), keep = hit.cfg?.keep ?? 0.12;
     for (const poly of polys) {
       let cx = 0, cy = 0; for (const p of poly) { cx += p[0] / poly.length; cy += p[1] / poly.length; }
-      const m = extrude(poly, cx, cy, Math.max(th, 0.004), toL);
+      const m = extrude(poly, cx, cy, Math.max(th, 0.01), toL);
       parts.push({ ...m, tint: [1, 1, 1] });
       const A = Math.abs(area2(poly)), wpos = map(cx, cy, 0);
       const b = new Body().setup(m.he, Math.max(0.02, A * th * 2500), m.pts); b.p = wpos; b.q = [...qa]; b.ghost = true; b.bounce = 0.15; b.fric = 0.5; b.drag = 0.4; b.adrag = 0.2;
@@ -203,7 +241,7 @@ export class Destruction {
       }
       rec.bodies.push(b);
     }
-    const mat = glassMaterial(ctx, { color: new THREE.Color(...tint.map(v => 0.35 + v * 0.5)), opacity: 0.4 });
+    const mat = glassMaterial(ctx, { color: new THREE.Color(...tint.map(v => 0.55 + v * 0.4)), opacity: 0.22 });
     this.attach(rec, parts, mat, { glass: true });
     rec.surf = 'glass';
   }

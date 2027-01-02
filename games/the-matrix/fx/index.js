@@ -86,7 +86,7 @@ export async function createFx(R) {
   };
   ctx.muzzleOf = e => {
     // Snap to the held weapon's muzzle when the simulation's guess is close to it.
-    if (!e.actor || e.o.snap === false) return null;
+    if (!e.actor || e.o.snap === false || e.o.shooter) return null;
     const f = view()?.figs?.get(e.actor); if (!f?.held) return null;
     let best = null, bd = 0.9;
     for (const s in f.held) { const m = f.held[s].obj?.userData?.muzzle; if (!m) continue; const p = m.isObject3D ? vec(m) : Array.isArray(m) ? f.held[s].obj.localToWorld(new THREE.Vector3(...m)).toArray() : null; if (!p) continue; const d = dist(p, e.pos); if (d < bd) { bd = d; best = p; } }
@@ -138,6 +138,8 @@ export async function createFx(R) {
   };
   const wear = new Map();
   ctx.blast = (p, r, f) => { ctx.debris.blast(p, r, f); ctx.phys.blast(p, r, f); for (const h of ctx.tracked) h.blast?.(p, r, f); };
+  // Liquid surface at or just below a point.
+  ctx.liquidAt = p => { for (const h of ctx.tracked) if (h.isSurface && h.kind === 'liquid' && h.contains(p, 3)) { const y = h.world(0, 0, 0)[1]; if (y <= p[1] + 0.3) return { y, s: h }; } return null; };
   ctx.rippleSurfaces = (p, k, o) => { if (o?.noSurface) return true; for (const h of ctx.tracked) if (h.isSurface && h.kind !== 'rubber' && h.kind !== 'facade' && h.contains(p)) { h.ripple(p, { strength: k }); return true; } return false; };
 
   const K = kit(ctx), E = effects(ctx, K); blasts(ctx, K, E); signature(ctx, K, E);

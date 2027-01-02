@@ -33,7 +33,7 @@ export class SceneGrab {
   beginFrame() { this.frame++; }
 
   // Called from onBeforeRender of the first effect that needs the buffers.
-  grab(renderer, cam, wantColor, wantDepth) {
+  grab(renderer, cam, wantColor, wantDepth, fresh) {
     const U = this.uniforms;
     if (!this.enabled || !renderer?.getContext || !this.isMain(cam)) { U.uGrab.value.z = U.uGrab.value.w = 0; return; }
     const ext = typeof this.R.fxScene === 'function' ? this.R.fxScene() : this.R.fxScene || this.R.getSceneBuffers?.();
@@ -59,7 +59,7 @@ export class SceneGrab {
       if (e) {
         const key = this.frame + ':' + renderer.info.render.frame;
         if (needD && e.depth && e.depthKey !== key) { this.blit(renderer, gl, e, e.depth, gl.DEPTH_BUFFER_BIT); e.depthKey = key; }
-        if (needC && e.color && e.colorKey !== key) { this.blit(renderer, gl, e, e.color, gl.COLOR_BUFFER_BIT); e.colorKey = key; }
+        if (needC && e.color && (fresh || e.colorKey !== key)) { this.blit(renderer, gl, e, e.color, gl.COLOR_BUFFER_BIT); e.colorKey = key; }
         if (!hasD && e.depth && e.depthKey === key) { U.uSceneDepth.value = e.depth.tex; hasD = true; }
         if (!hasC && e.color && e.colorKey === key) { U.uSceneColor.value = e.color.tex; hasC = true; }
       }
@@ -210,8 +210,10 @@ vec3 fxOut(vec3 c) {
 vec3 fxAdd(vec3 c) {
   c = max(c, vec3(0.0));
   #if defined( TONE_MAPPING )
-  vec3 t = toneMapping(c);
-  return mix(t, linearToOutputTexel(vec4(t, 1.0)).rgb, 0.45 + 0.55 * clamp(t, 0.0, 1.0));
+  // Encoded increment this light would add over a mid-dark background.
+  vec3 b = vec3(0.06), e0 = linearToOutputTexel(vec4(toneMapping(b), 1.0)).rgb;
+  vec3 e1 = linearToOutputTexel(vec4(toneMapping(b + c), 1.0)).rgb;
+  return (e1 - e0) * 1.1;
   #else
   return linearToOutputTexel(vec4(c, 1.0)).rgb;
   #endif

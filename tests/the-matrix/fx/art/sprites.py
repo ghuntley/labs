@@ -267,8 +267,8 @@ def crater(seed, hole=.13, rim=.45, ncr=7, base=.5, dark=.03, rough=.9, jag=.45,
     add(colr, alpha, height, rough)
 
 crater(1)                                                     # 0 hole_concrete
-crater(2, hole=.12, rim=.62, ncr=5, base=.72, jag=.5, crk=.7)  # 1 hole_stone (big spall)
-crater(3, hole=.16, rim=.55, ncr=10, base=.8, jag=.55)        # 2 hole_plaster
+crater(2, hole=.12, rim=.6, ncr=5, base=.6, jag=.5, crk=.7)  # 1 hole_stone (big spall)
+crater(3, hole=.16, rim=.55, ncr=10, base=.68, jag=.55)        # 2 hole_plaster
 # 3 hole_wood
 n1 = fnoise(D, 2.2, 4, aniso=(6, 1)); n2 = fbm(D, 8, 4, 5)
 rw = np.sqrt((x * .8) ** 2 + (y * 1.9) ** 2) + (n1 - .5) * .5
@@ -329,11 +329,27 @@ n1 = fbm(D, 5, 6, 24); rv = np.random.default_rng(3).random(40); rv = ndimage.ga
 rays = np.interp(th, np.linspace(-np.pi, np.pi, 41), np.append(rv, rv[0]))
 a = sstep(.95, .2, r + (n1 - .5) * .7 + (rays - .5) * .18) * (.7 + .3 * fbm(D, 16, 3, 25))
 add(gray(.03 + .05 * n1), a * .92, (n1 - .5) * .3 * a, 1.0)
-# 13 ground crack (large)
-c = cracks(31, 12, 1.0, 2, 4.0, jag=.22, branch=.07); n1 = fbm(D, 6, 5, 32)
-cen = sstep(.4, .15, r + (n1 - .5) * .4); dust = sstep(.9, .2, r + (n1 - .5) * .5) * .35
-cc = np.clip(c * 1.3, 0, 1)
-add(gray(np.where(cc + cen > .3, .03, .3 + .2 * n1)), np.maximum.reduce([cc, cen * .9, dust]) * sstep(1, .75, r), -cc * 1.5 - cen * 1.2 - sstep(.8, 0, r) * .8, .95)
+# 13 ground crack (large): shattered slabs around a crushed centre, with radial fissures
+crng = np.random.default_rng(31)
+angs = crng.uniform(0, 2 * np.pi, 70); rads = crng.uniform(.08, 1.1, 70) ** 1.3
+pts = np.stack([np.cos(angs) * rads, np.sin(angs) * rads], 1)
+n1 = fbm(D, 6, 5, 32); n2 = fbm(D, 14, 3, 33)
+wx, wy = x + (n2 - .5) * .08, y + (n2[::-1] - .5) * .08
+# stretch cells radially by measuring in a warped space
+def warp(px, py):
+    q = np.sqrt(px ** 2 + py ** 2) + 1e-6; k = q ** .6 / q; return px * k, py * k
+dd, ii = cKDTree(np.stack(warp(pts[:, 0], pts[:, 1]), 1)).query(np.stack(warp(wx.ravel(), wy.ravel()), 1), k=2)
+gap = (dd[:, 1] - dd[:, 0]).reshape(D, D); cell = ii[:, 0].reshape(D, D)
+reach = sstep(1.0, .35, r + (n1 - .5) * .5)
+fis = sstep(.012 + .05 * reach ** 2, .004, gap) * sstep(.05, .3, reach)
+c = np.clip(cracks(31, 11, 1.0, 0, 6.0, jag=.2, branch=.07) * 1.4, 0, 1)
+cen = sstep(.32, .12, r + (n1 - .5) * .35)
+shade = crng.uniform(-1, 1, 70)[cell]
+dark = np.maximum.reduce([fis, c, cen * .85])
+slab = reach * .55
+dust = sstep(1.0, .3, r + (n1 - .5) * .5) * .3
+base = .32 + .16 * shade * reach + .1 * (n2 - .5)
+add(gray(base * (1 - dark) + .02 * dark), np.maximum.reduce([dark, slab, dust]) * sstep(1, .8, r), -dark * 1.6 + shade * .5 * reach - sstep(.8, 0, r), .95)
 # 14 spall / chipped patch (sustained fire damage)
 n1 = fbm(D, 5, 6, 41); n2 = fbm(D, 20, 3, 42); _, wv = worley(D, 60, 43)
 rr = r + (n1 - .5) * .7; a = sstep(.75, .68, rr)

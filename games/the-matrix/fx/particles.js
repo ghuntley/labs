@@ -80,17 +80,17 @@ void main() {
 }`;
 
 const VOL_FS = /* glsl */`
-uniform sampler2D uVolA; uniform sampler2D uVolB; uniform vec4 uFog; uniform float uExposure; uniform float uFireGain;
+uniform sampler2D uVolA; uniform sampler2D uVolB; uniform sampler2D uNoise; uniform vec4 uFog; uniform float uExposure; uniform float uFireGain;
 varying vec2 vUv0; varying vec2 vUv1; varying vec4 vCol; varying vec4 vP; varying vec3 vL0; varying vec3 vL1; varying vec3 vL2; varying vec3 vL3; varying vec3 vL4; varying vec3 vL5;
 varying float vZ; varying float vFogK;
 ${GRAB_GLSL}
 ${OUT_GLSL}
 vec3 fireRamp(float e) {
   // black body-ish ramp: deep red -> orange -> yellow -> pale
-  vec3 c = mix(vec3(0.0), vec3(0.55, 0.06, 0.005), smoothstep(0.0, 0.3, e));
-  c = mix(c, vec3(1.6, 0.36, 0.03), smoothstep(0.2, 0.7, e));
-  c = mix(c, vec3(3.2, 1.25, 0.18), smoothstep(0.6, 1.2, e));
-  return mix(c, vec3(6.0, 3.6, 1.3), smoothstep(1.2, 2.2, e));
+  vec3 c = mix(vec3(0.0), vec3(0.5, 0.05, 0.004), smoothstep(0.0, 0.3, e));
+  c = mix(c, vec3(1.5, 0.3, 0.02), smoothstep(0.2, 0.7, e));
+  c = mix(c, vec3(2.8, 0.95, 0.12), smoothstep(0.6, 1.2, e));
+  return mix(c, vec3(5.0, 2.8, 0.9), smoothstep(1.2, 2.4, e));
 }
 void main() {
   vec4 A = texture2D(uVolA, vUv0), B = texture2D(uVolB, vUv0);
@@ -110,6 +110,10 @@ void main() {
   if (vP.y > 0.0) {
     float e = B.a * B.a * 2.0;
     float h = vP.y;
+    // break up saturated cores with the billow structure of the light maps and fine noise
+    float bil = (A.r + A.g + B.r + B.g) * 0.5;
+    float nz = texture2D(uNoise, vUv0 * vec2(9.0, 18.0) + vP.x * 0.01).g;
+    e *= mix(1.0, 0.45 + 0.75 * bil + 0.5 * (nz - 0.5), smoothstep(0.5, 1.6, e));
     e = max(e * min(h, 1.5) - max(0.0, 1.0 - h) * 0.35, 0.0);
     em = fireRamp(e) * uFireGain * uExposure;
     // fire is partly self-occluding so it keeps its shape against bright backgrounds
@@ -243,16 +247,25 @@ void main() {
   } else col *= uExposure;
   float fog = fxFog(vZ);
   vCol = vec4(col, iCol.a * alphaK * (1.0 - fog * 0.8) * smoothstep(0.05, 0.3, vz));
-  vM = vec4(iA.w, iB.z, mode > 1.5 && mode < 2.5 ? 0.0 : min(s, 0.5), 0.0);
+  vM = vec4(iA.w, iB.z, mode > 1.5 && mode < 2.5 ? 0.0 : min(s, 0.5), iA.x * 7.31);
 }`;
 const SPR_FS = /* glsl */`
-uniform sampler2D uSpr; uniform sampler2D uGlyph;
+uniform sampler2D uSpr; uniform sampler2D uGlyph; uniform float uTime;
 varying vec2 vUv; varying vec4 vCol; varying vec4 vM; varying vec2 vQ; varying float vZ;
 ${GRAB_GLSL}
 ${OUT_GLSL}
 void main() {
   float m;
-  if (vM.y > 0.5) { vec2 g = texture2D(uGlyph, vUv).rg; m = g.r + g.g * 0.35; } else m = texture2D(uSpr, vUv).r;
+  if (vM.y > 1.5) { // glitter: a cloud of pixel-sized twinkling specks
+    vec2 gp = vQ * 48.0 + vM.w; vec2 id = floor(gp), f = fract(gp) - 0.5;
+    vec3 h = fract(sin(vec3(dot(id, vec2(127.1, 311.7)), dot(id, vec2(269.5, 183.3)), dot(id, vec2(419.2, 371.9)))) * 43758.5453);
+    float px = max(length(fwidth(gp)), 1e-3), rad = max(0.12, px * 0.7);
+    float d = length(f - (h.xy - 0.5) * 0.6);
+    float rr = length(vQ), dens = smoothstep(1.0, 0.3, rr) * 0.7;
+    float tw = 0.35 + 0.65 * pow(0.5 + 0.5 * sin(uTime * (6.0 + h.x * 14.0) + h.y * 40.0), 3.0);
+    m = step(h.z, dens) * smoothstep(rad, rad * 0.3, d) * tw * min(1.0, 0.3 / rad + 0.4);
+    m = mix(m, dens * 0.12, smoothstep(0.6, 1.5, px));
+  } else if (vM.y > 0.5) { vec2 g = texture2D(uGlyph, vUv).rg; m = g.r + g.g * 0.35; } else m = texture2D(uSpr, vUv).r;
   float a = m * vCol.a;
   if (vM.z > 0.08) a *= fxSoft(vZ, vM.z);
   if (a < 0.002) discard;

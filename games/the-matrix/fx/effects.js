@@ -5,7 +5,7 @@ import { HOT, WARM } from './kit.js';
 import { SURF, surfaceOf, add, mul, mix, unit, sub, len, cross, dot, clamp, hex } from './util.js';
 
 const UP = [0, 1, 0];
-const BLOOD = [0.22, 0.006, 0.006], BLOOD_MIST = [0.3, 0.012, 0.01];
+const BLOOD = [0.16, 0.004, 0.004], BLOOD_MIST = [0.2, 0.008, 0.006];
 const WATER = [0.75, 0.85, 0.9];
 const BRASS = [1.0, 0.72, 0.32];
 const GUNS = { // size, length, petals, smoke, light
@@ -25,15 +25,15 @@ export function effects(ctx, K) {
     if (w === 'lightning_rifle') return ctx.spawn('electric', { ...e.o, kind: 'rifle' });
     const G = GUNS[w] || (big ? GUNS.deagle : [1, 1, 0, 1, 1]);
     const k = (GUNS[w] ? G[0] * (big && w !== 'minigun' ? 1.1 : 1) : big ? 1.5 : 1) * e.scale * R.range(0.85, 1.15);
-    const p = ctx.muzzleOf(e) || e.pos, d = e.dir || [0, 0, 1], c = e.color || [1, 0.68, 0.32];
-    const s = TUNE.muzzleSizeM * k, L = s * 1.9 * G[1], life = ctx.flashLife(TUNE.muzzleFlashSec * (big ? 1.3 : 1)), I = 7 * K.flashK();
+    const p = ctx.muzzleOf(e) || e.pos, d = e.dir || [0, 0, 1], c = e.color || [1, 0.5, 0.16];
+    const s = TUNE.muzzleSizeM * k, L = s * 1.9 * G[1], life = ctx.flashLife(TUNE.muzzleFlashSec * (big ? 1.3 : 1)), I = 4 * K.flashK();
     const [x, y, z] = p;
     // side flame, front star, hot core, halo
     K.axis(K.glow(x, y, z, s * 0.55, c, I, life, { tile: R() < 0.5 ? SPR.flame1 : SPR.flame2, fout: 0.7 }), d, L, L * 1.15, 3);
-    K.axis(K.glow(x, y, z, s * 0.3, [1, 0.85, 0.6], I * 1.3, life, { tile: SPR.flame1, fout: 0.7 }), d, L * 0.6, L * 0.7, 3);
+    K.axis(K.glow(x, y, z, s * 0.25, [1, 0.75, 0.4], I * 1.2, life, { tile: SPR.flame1, fout: 0.7 }), d, L * 0.6, L * 0.7, 3);
     const q = add(p, d, s * 0.25);
     K.glow(q[0], q[1], q[2], s * 0.75, c, I * 0.8, life, { tile: R() < 0.5 ? SPR.star1 : SPR.star2, fout: 0.7 });
-    K.glow(q[0], q[1], q[2], s * 0.35, [1, 0.9, 0.75], I * 1.5, life, { tile: SPR.dot });
+    K.glow(q[0], q[1], q[2], s * 0.25, [1, 0.85, 0.6], I * 1.5, life, { tile: SPR.dot });
     K.glow(q[0], q[1], q[2], s * 2.2, c, 0.5 * K.flashK(), life * 1.3);
     if (G[2]) { // muzzle brake side jets
       const side = unit(cross(d, UP), [1, 0, 0]);
@@ -108,15 +108,17 @@ export function effects(ctx, K) {
     }
     if (S.dusty > 0.05) {
       // fast jet of pulverised material, then a slower hanging cloud
-      const jet = K.mote(SPR.jet, q[0], q[1], q[2], 0.28, 0.1 * k, 0.22 * k, dust, { a: 0.75 * Math.min(1, S.dusty), grow: 2, fout: 0.8 });
+      const jet = K.mote(SPR.jet, q[0], q[1], q[2], 0.3, 0.12 * k, 0.28 * k, dust, { a: 0.9 * Math.min(1, S.dusty), grow: 2, fout: 0.8, k: 1.3 });
       K.axis(jet, out, 0.25 * k, R.range(0.6, 1.0) * k * (0.6 + S.dusty * 0.4), 3);
       for (let i = K.n1(TUNE.impactDust * S.dusty * lod); i > 0; i--)
-        K.puff(q[0], q[1], q[2], { v: R.cone(out, 0.35), speed: R.range(1, 4.5) * k, life: R.range(1.0, 2.2), s0: 0.06 * k, s1: R.range(0.3, 0.6) * k * (0.7 + S.dusty * 0.3), color: dust, a: 0.5 * Math.min(1, 0.4 + S.dusty * 0.5), drag: 4.5, grav: 0.25, seq: i % 2 ? 'smoke' : 'wisp' });
-      if (S.hard > 0.3 && lod > 0.4) for (let i = K.n(1.5); i > 0; i--) K.mote(SPR.grit, q[0], q[1], q[2], R.range(0.4, 0.7), 0.08 * k, 0.4 * k, mul(chip, 0.8), { v: R.cone(out, 0.3), speed: R.range(2, 4), drag: 3, grav: 6, grow: 2, spin: R.sym(3) });
+        K.puff(q[0], q[1], q[2], { v: R.cone(out, 0.35), speed: R.range(1, 4.5) * k, life: R.range(1.2, 2.6), s0: 0.12 * k, s1: R.range(0.4, 0.75) * k * (0.7 + S.dusty * 0.3), color: dust, k: 1.25, a: (0.35 + 0.35 * lod) * Math.min(1, 0.4 + S.dusty * 0.5), drag: 4.5, grav: 0.25, grow: 4, fin: 0.03, seq: i % 3 ? 'smoke' : 'wisp' });
+      // sustained fire on masonry fills the air with a hanging haze
+      if (S.dusty >= 1 && ctx.throttle('haze', 0.12 / Math.max(0.3, ctx.qp))) K.puff(q[0] + out[0] * 0.3, q[1] + out[1] * 0.3, q[2] + out[2] * 0.3, { seq: 'wisp', v: out, speed: 0.8, life: R.range(4, 6), s0: 0.4 * k, s1: R.range(1.4, 2.2) * k, color: dust, a: 0.16 * S.dusty, drag: 1.5, grav: -0.03, fin: 0.2, erode: 0.1 });
+      if (S.hard > 0.3 && lod > 0.4) for (let i = K.n(2); i > 0; i--) K.mote(SPR.grit, q[0], q[1], q[2], R.range(0.4, 0.8), 0.1 * k, 0.55 * k, mul(chip, 1.1), { v: R.cone(out, 0.3), speed: R.range(2, 4.5), drag: 3, grav: 6, grow: 2, spin: R.sym(3) });
     }
     if (S.chips > 0 && s !== 'fabric' && s !== 'carpet') {
-      const big = s === 'stone' ? 1.5 : s === 'glass' ? 1.6 : 1;
-      K.chips(chipKind(s), q, out, TUNE.impactChips * S.chips * k * lod, chip, { speed: 4.5, spread: 0.5, size: (s === 'paper' ? 0.05 : 0.014) * big * k, up: 0.8 });
+      const big = s === 'stone' ? 1.8 : s === 'glass' ? 1.6 : 1;
+      K.chips(chipKind(s), q, out, TUNE.impactChips * S.chips * k * lod, chip, { speed: 4.5, spread: 0.5, size: (s === 'paper' ? 0.05 : 0.016) * big * k, up: 0.8 });
     }
     if (s === 'glass') { for (let i = K.n(4); i > 0; i--) { const g = K.glow(q[0], q[1], q[2], 0.05, [0.8, 1, 1], 3, R.range(0.2, 0.5), { tile: SPR.glint }); K.velv(g, R.cone(out, 0.7), R.range(1, 3)); g.grav = 9; } }
     if (s === 'fabric' || s === 'carpet' || s === 'paper') for (let i = K.n(5); i > 0; i--) { const f = K.mote(SPR.chip, q[0], q[1], q[2], R.range(0.6, 1.2), 0.012, 0.01, chip, { v: R.cone(out, 0.6), speed: R.range(1, 3), drag: 4, grav: 2, spin: 8 }); f.flutter = 3; }
@@ -184,12 +186,12 @@ export function effects(ctx, K) {
       return;
     }
     if (s === 'water') return E.splash({ pos: p, scale: k, o: {} });
-    const nd = clamp(3 + area * 4, 3, 22) * S.dusty * (o.chip ? 0.6 : 1);
+    const nd = clamp(3 + area * 4, 3, 22) * S.dusty * (o.chip ? 0.35 : 1) * (o.chip ? ctx.crowd(p) : 1);
     for (let i = K.n(nd); i > 0; i--) {
       const q = at(), sz = clamp(0.35 + area * 0.35, 0.35, 2.2) * (o.chip ? 0.6 : 1);
-      K.puff(q[0], q[1], q[2], { seq: i % 3 ? 'smoke' : 'wisp', v: dirn(), speed: R.range(0.8, 3.5), life: R.range(1.8, 3.8), s0: sz * 0.3, s1: sz * R.range(0.9, 1.6), color: c, a: 0.5, drag: 2.5, grav: 0.1, floor: fl + sz * 0.3, delay: R() * 0.12 });
+      K.puff(q[0], q[1], q[2], { seq: i % 3 ? 'smoke' : 'wisp', v: dirn(), speed: R.range(0.8, 3.5), life: R.range(1.8, 3.8), s0: sz * 0.3, s1: sz * R.range(0.9, 1.6), color: c, a: o.chip ? 0.35 : 0.45, drag: 2.5, grav: 0.1, floor: fl + sz * 0.3, delay: R() * 0.12 });
     }
-    if (S.hard >= 0.5 || s === 'dirt') for (let i = K.n(clamp(area * 4, 2, 12)); i > 0; i--) { const q = at(); K.mote(SPR.grit, q[0], q[1], q[2], R.range(0.6, 1.1), 0.2, R.range(0.6, 1.1) * clamp(k, 0.6, 2), mul(S.chip, 0.8), { v: dirn(), speed: R.range(2, 5), drag: 2, grav: 8, grow: 2, spin: R.sym(2) }); }
+    if (S.hard >= 0.5 || s === 'dirt') for (let i = K.n(clamp(area * 4, 2, 12) * (o.chip ? 0.5 : 1)); i > 0; i--) { const q = at(); K.mote(SPR.grit, q[0], q[1], q[2], R.range(0.6, 1.1), 0.2, R.range(0.6, 1.1) * clamp(k, 0.6, 2), mul(S.chip, 0.8), { v: dirn(), speed: R.range(2, 5), drag: 2, grav: 8, grow: 2, spin: R.sym(2) }); }
     const kind = s === 'fabric' || s === 'carpet' ? null : chipKind(s);
     if (kind) K.chips(kind, p, d, clamp(10 + area * 14 + vol * 6, 8, 70) * Math.max(0.4, S.chips), o.chipColor || S.chip, { speed: o.speed || 4.5, spread: 0.6, size: (kind === 'paper' ? 0.12 : 0.03) * clamp(k, 0.6, 1.8), box, up: 1 });
     if (s === 'metal') K.sparks(p, d, 30 * k, { speed: 8, life: 0.8 });
@@ -219,6 +221,12 @@ export function effects(ctx, K) {
     if (e.o.obj?.isObject3D) return void ctx.destr.shatter(e.o.obj, { ...e.o, surface: 'glass' });
     if (box) { const ax = box.indexOf(Math.min(...box)); n = n || [ax === 0 ? 1 : 0, ax === 1 ? 1 : 0, ax === 2 ? 1 : 0]; [w, h] = ax === 0 ? [box[2], box[1]] : ax === 1 ? [box[0], box[2]] : [box[0], box[1]]; }
     else { w = e.o.w || 1.2 * k; h = e.o.h || 1.4 * k; n = n || (e.dir ? mul(e.dir, -1) : unit(sub(ctx.camPos, e.pos), [0, 0, 1])); if (!e.normal && Math.abs(n[1]) < 0.7) n = unit([n[0], 0, n[2]], [0, 0, 1]); box = [Math.abs(n[0]) > 0.7 ? 0.05 : w, h, Math.abs(n[0]) > 0.7 ? w : 0.05]; }
+    // A whole building face reads as a glittering cloud; a few metres of shards would vanish.
+    if (w * h > 60 && e.o.pane !== true) {
+      const out = e.dir || n; ctx.glassCloud(e.pos, Math.sqrt(w * h) * 0.4, out, 0.8);
+      if (e.o.pane !== false && !e.o.prop) ctx.destr.shatterPane(e.pos, n, w * 0.6, h * 0.6, { dir: out, force: e.o.force || 14, point: e.o.point, color: e.o.color });
+      return;
+    }
     if (e.o.pane !== false && !e.o.prop) ctx.destr.shatterPane(e.pos, n, w, h, { dir: e.dir || mul(n, -1), force: e.o.force, point: e.o.point, color: e.o.color });
     burst('glass', { pos: e.pos, size: box, dir: e.dir, scale: k, shattered: true });
   };
@@ -229,7 +237,7 @@ export function effects(ctx, K) {
     const k = e.scale * (heavy ? 1.4 : 1), p = e.pos, d = e.dir || unit([R.sym(), 0.2, R.sym()]), c = e.color || BLOOD;
     const fl = ctx.floorAt(p[0], p[1], p[2]), lod = ctx.crowd(p);
     // exit spray along the shot and a smaller back-spatter
-    K.mote(R() < 0.5 ? SPR.burst1 : SPR.burst2, p[0] + d[0] * 0.1, p[1] + d[1] * 0.1, p[2] + d[2] * 0.1, 0.22, 0.08 * k, 0.32 * k, c, { v: d, speed: 1.5, drag: 5, grow: 3, a: 0.9, k: 1.3 });
+    K.mote(R() < 0.5 ? SPR.burst1 : SPR.burst2, p[0] + d[0] * 0.1, p[1] + d[1] * 0.1, p[2] + d[2] * 0.1, 0.22, 0.08 * k, 0.32 * k, c, { v: d, speed: 1.5, drag: 5, grow: 3, a: 0.85, k: 1.0 });
     for (let i = K.n1((heavy ? 5 : 2) * lod); i > 0; i--) K.puff(p[0], p[1], p[2], { seq: 'wisp', v: R.cone(i === 1 && !heavy ? mul(d, -1) : d, 0.3), speed: R.range(1.5, 4) * k, life: R.range(0.35, 0.7) * (heavy ? 1.5 : 1), s0: 0.05 * k, s1: R.range(0.25, 0.45) * k * (heavy ? 1.3 : 1), color: e.color || BLOOD_MIST, a: 0.6, drag: 6, grav: 1.2, fin: 0.05 });
     let marks = 0;
     const mark = (q, hit) => { if (hit && marks < 3 && R() < 0.5) { marks++; ctx.decals.add('blood', [q.x, fl, q.z], UP, { size: R.range(0.08, 0.22) * k, color: e.color ? mul(e.color, 0.6) : undefined }); } };
@@ -250,7 +258,7 @@ export function effects(ctx, K) {
     const toCam = unit(sub(ctx.camPos, p), [0, 0, 1]), d = e.dir || unit(cross(toCam, UP), [1, 0, 0]);
     const c = e.color || [1, 0.95, 0.88], tinted = !!e.color, I = (tinted ? 2.2 : 1.3) * K.flashK();
     const q = add(p, toCam, 0.25); // sit in front of the body
-    K.glow(q[0], q[1], q[2], 0.22 * k, c, I * 1.6, ctx.flashLife(0.09), { tile: SPR.spikes, s1: 0.4 * k, grow: 2 });
+    K.glow(q[0], q[1], q[2], 0.16 * k, c, I * (tinted ? 1.4 : 0.6), ctx.flashLife(0.08), { tile: SPR.spikes, s1: 0.3 * k, grow: 2 });
     K.glow(q[0], q[1], q[2], 0.3 * k, c, I * 0.35, ctx.flashLife(0.12), { s1: 0.45 * k });
     // sweat and dust thrown off along the blow
     const n = K.n1((heavy ? 16 : 8) * Math.min(1.5, e.scale + 0.2));
@@ -286,13 +294,14 @@ export function effects(ctx, K) {
   };
 
   E.splash = e => {
-    const k = e.scale, [x, , z] = e.pos, fl = ctx.floorAt(x, e.pos[1] + 0.2, z), y = e.o.y ?? (Math.abs(fl - e.pos[1]) < 0.3 ? fl : e.pos[1]);
+    const k = e.scale, [x, , z] = e.pos, fl = ctx.floorAt(x, e.pos[1] + 0.2, z), pool = ctx.liquidAt(e.pos), y = e.o.y ?? (pool && Math.abs(pool.y - e.pos[1]) < 0.6 ? pool.y : Math.abs(fl - e.pos[1]) < 0.3 ? fl : e.pos[1]);
     const c = e.color || WATER, d = e.dir && e.dir[1] > -0.2 ? unit(add(e.dir, UP, 1)) : UP;
-    for (let i = K.n1(2); i > 0; i--) { const cr = K.mote(SPR.crown, x + R.sym(0.1 * k), y + 0.35 * k, z + R.sym(0.1 * k), 0.55, 0.25 * k, 0.6 * k, c, { a: 0.55, add: 0.35, grow: 3, k: 1.2, delay: i * 0.04 }); cr.rot = 0; cr.aspect = 1.1; }
-    for (let i = K.n(26 * Math.sqrt(k) + 6); i > 0; i--) { const v = R.cone(d, 0.35), s = R.range(1.5, 5) * Math.sqrt(k); K.drop(x + R.sym(0.15 * k), y + 0.03, z + R.sym(0.15 * k), v[0] * s, v[1] * s, v[2] * s, c, { size: R.range(0.008, 0.02) * clamp(k, 0.7, 2), a: 0.6, add: 0.4, floor: y, life: 1.6, k: 1.3 }); }
+    for (let i = K.n1(2); i > 0; i--) { const cr = K.mote(SPR.crown, x + R.sym(0.1 * k), y + 0.35 * k, z + R.sym(0.1 * k), 0.55, 0.25 * k, 0.6 * k, c, { a: 0.4, add: 0.3, grow: 3, k: 1.2, delay: i * 0.04 }); cr.rot = 0; cr.aspect = 1.1; }
+    for (let i = K.n(50 * Math.sqrt(k) + 8); i > 0; i--) { const v = R.cone(d, 0.3), s = R.range(1.5, 5) * Math.sqrt(k); K.drop(x + R.sym(0.15 * k), y + 0.03, z + R.sym(0.15 * k), v[0] * s, v[1] * s, v[2] * s, c, { size: R.range(0.004, 0.011) * clamp(Math.sqrt(k), 0.7, 3), a: 0.55, add: 0.5, floor: y, life: 1.6 * Math.sqrt(Math.max(1, k)), k: 1.6, stretch: 0.025 }); }
     // central jet
-    for (let i = K.n(6); i > 0; i--) K.drop(x, y, z, R.sym(0.3), R.range(3, 6) * Math.sqrt(k), R.sym(0.3), c, { size: 0.02 * clamp(k, 0.7, 2), a: 0.6, add: 0.4, floor: y, delay: 0.08 + i * 0.015 });
-    for (let i = K.n(3 * k); i > 0; i--) K.puff(x + R.sym(0.2 * k), y + 0.25 * k, z + R.sym(0.2 * k), { seq: 'wisp', v: [R.sym(1), 1.5, R.sym(1)], speed: 1.2 * k, life: R.range(0.6, 1.1), s0: 0.15 * k, s1: 0.55 * k, color: c, a: 0.3, drag: 3, grav: 1.5 });
+    for (let i = K.n(8); i > 0; i--) K.drop(x, y, z, R.sym(0.3), R.range(3, 6) * Math.sqrt(k), R.sym(0.3), c, { size: 0.012 * clamp(Math.sqrt(k), 0.7, 3), a: 0.55, add: 0.5, floor: y, delay: 0.08 + i * 0.015, stretch: 0.03, k: 1.5 });
+    for (let i = K.n(3 * Math.sqrt(k)); i > 0; i--) K.puff(x + R.sym(0.2 * k), y + 0.25 * k, z + R.sym(0.2 * k), { seq: 'wisp', v: [R.sym(1), 1.5, R.sym(1)], speed: 1.2 * k, life: R.range(0.6, 1.1), s0: 0.15 * k, s1: 0.6 * k, color: c, a: 0.14, drag: 3, grav: 1.5, fin: 0.2 });
+    for (let i = K.n(4); i > 0; i--) K.mote(SPR.grit, x, y + 0.2 * k, z, R.range(0.4, 0.7), 0.15 * k, 0.6 * k, c, { v: R.cone(d, 0.4), speed: 2.5 * Math.sqrt(k), drag: 2, grav: 6, a: 0.6, add: 0.5, grow: 2, k: 1.5 });
     E.ripple({ ...e, pos: [x, y, z], normal: UP, scale: k * 1.2, o: { ...e.o, kind: 'water' } });
   };
 
@@ -306,8 +315,8 @@ export function effects(ctx, K) {
       if (ctx.detail >= 1) K.wave({ kind: 'ring', pos: p, normal: n, r0: 0.1 * k, r1: 1.1 * k, life: 1.2, str: 0.8, param: 3, width: 0.1, noSoft: 1 });
     } else if (kind === 'mirror') {
       const c = e.color || [0.75, 0.9, 1];
-      K.wave({ kind: 'ring', pos: add(e.pos, n, 0.03), normal: n, r0: 0.05 * k, r1: 0.9 * k, life: e.o.dur || 1.6, str: 2.2, param: 4, speed: 1.5, width: 0.1, color: c, glow: 0.25, noSoft: 1 });
-      for (let i = 0; i < cnt; i++) K.ring(add(e.pos, n, 0.02), n, 0.03 * k, (0.5 + 0.2 * i) * k, 1.2, c, 0.6, { delay: i * 0.18, a: 0.7 });
+      K.wave({ kind: 'ring', pos: add(e.pos, n, 0.03), normal: n, r0: 0.1 * k, r1: 0.9 * k, life: e.o.dur || 1.6, str: 2.5, param: 5, speed: 1.5, width: 0.06, color: c, glow: 0.12, noSoft: 1 });
+      for (let i = 0; i < cnt; i++) K.ring(add(e.pos, n, 0.02), n, 0.03 * k, (0.5 + 0.15 * i) * k, 1.2, c, 0.35, { delay: i * 0.18, a: 0.6 });
     } else {
       const c = e.color || [0.4, 0.65, 1];
       K.wave({ kind: 'arcs', pos: e.pos, normal: n, r0: 0.3 * k, r1: 1.3 * k, life: e.o.dur || 1.1, str: 1.4, speed: 0.8, color: c, glow: 0.8 });
@@ -318,14 +327,15 @@ export function effects(ctx, K) {
   E.goo = e => {
     const kind = e.o.kind || 'goo', k = e.scale;
     if (kind === 'water') return E.splash(e);
-    const chrome = kind === 'chrome' || kind === 'mercury', c = e.color || (chrome ? [0.8, 0.85, 0.9] : hex(0xb04858));
-    const d = e.dir || e.normal || UP, p = e.pos, fl = ctx.floorAt(p[0], p[1] + 0.1, p[2]);
-    ctx.blobs.burst(p, d, Math.round(clamp((e.o.count || 14) * k * clamp(ctx.qp, 0.4, 1), 4, 60)), { color: c, chrome, size: 0.035 * clamp(k, 0.5, 3), speed: (e.o.speed || 3) * Math.sqrt(k), spread: e.o.spread ?? 0.45 });
+    const chrome = kind === 'chrome' || kind === 'mercury', c = e.color || (chrome ? [0.8, 0.85, 0.9] : hex(0xa8304e));
+    const d = e.dir || e.normal || UP, p = e.pos, pool = ctx.liquidAt(p), fl = pool ? pool.y : ctx.floorAt(p[0], p[1] + 0.1, p[2]);
+    if (pool) pool.s.ripple(p, { strength: k });
+    ctx.blobs.burst(p, d, Math.round(clamp((e.o.count || 14) * k * clamp(ctx.qp, 0.4, 1), 4, 60)), { color: c, chrome, size: 0.025 * clamp(k, 0.5, 3), speed: (e.o.speed || 3) * Math.sqrt(k), spread: e.o.spread ?? 0.45 });
     let marks = 0;
     for (let i = K.n(18 * k); i > 0; i--) {
       const v = R.cone(d, 0.5), s = R.range(1, 4.5) * Math.sqrt(k);
       K.drop(p[0], p[1], p[2], v[0] * s, v[1] * s, v[2] * s, c, { size: R.range(0.01, 0.025) * clamp(k, 0.6, 2), floor: fl, stretch: 0.03, drag: 0.8, a: chrome ? 1 : 0.85, add: chrome ? 0.3 : 0.1,
-        die: !chrome && i % 6 === 0 ? (q, h) => { if (h && marks++ < 3 && e.o.decal !== false) ctx.decals.add('wet', [q.x, fl, q.z], UP, { size: R.range(0.3, 0.6) * k, color: mul(c, 0.5), opacity: 0.7 }); } : null });
+        die: !chrome && !pool && i % 6 === 0 ? (q, h) => { if (h && marks++ < 3 && e.o.decal !== false) ctx.decals.add('wet', [q.x, fl, q.z], UP, { size: R.range(0.3, 0.6) * k, color: mul(c, 0.5), opacity: 0.7 }); } : null });
     }
     if (!chrome) for (let i = K.n(2); i > 0; i--) K.puff(p[0], p[1], p[2], { seq: 'wisp', v: d, speed: 1.5, life: 0.6, s0: 0.1 * k, s1: 0.4 * k, color: c, a: 0.35, drag: 4, grav: 3 });
     // strands

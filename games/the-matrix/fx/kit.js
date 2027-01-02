@@ -3,7 +3,7 @@ import { TUNE } from './tuning.js';
 import { vel, velv, rgb, rgb1, axis, flat } from './particles.js';
 import { SPR } from './textures.js';
 
-export const HOT = [1, 0.72, 0.38], EMBER = [1, 0.25, 0.04], WARM = [1, 0.62, 0.3];
+export const HOT = [1, 0.62, 0.28], EMBER = [1, 0.22, 0.03], WARM = [1, 0.58, 0.26];
 const _d = [0, 0, 0];
 
 export function kit(ctx) {
@@ -26,7 +26,7 @@ export function kit(ctx) {
   K.fire = (x, y, z, o = {}) => {
     const p = ctx.vol.add(o.seq || 'blast', x, y, z, o.life ?? 1.5, o.s0 ?? 0.5, o.s1 ?? 1.5);
     if (o.v) velv(p, o.v, o.speed ?? 1);
-    rgb(p, o.color || [0.1, 0.09, 0.085]); p.a = o.a ?? 1; p.heat = o.heat ?? 1.1; p.cool = o.cool ?? 0.3; p.drag = o.drag ?? 3; p.grav = o.grav ?? -1;
+    rgb(p, o.color || [0.1, 0.09, 0.085]); p.a = o.a ?? 1; p.heat = o.heat ?? 0.95; p.cool = o.cool ?? 0.3; p.drag = o.drag ?? 3; p.grav = o.grav ?? -1;
     p.grow = o.grow ?? 4; p.wind = o.wind ?? 0.3; if (o.delay) p.age = -o.delay; if (o.floor != null) p.floor = o.floor; if (o.spin != null) p.spin = o.spin;
     if (o.fout != null) p.fout = o.fout; if (o.fin != null) p.fin = o.fin;
     return p;
@@ -38,7 +38,7 @@ export function kit(ctx) {
   // Hot spark with a motion streak.
   K.spark = (x, y, z, vx, vy, vz, o = {}) => {
     const p = ctx.spr.add(SPR.streak, x, y, z, o.life ?? R.range(0.25, 0.7), o.size ?? R.range(0.006, 0.012), (o.size ?? 0.008) * 0.5);
-    vel(p, vx, vy, vz); p.mode = 1; p.stretch = o.stretch ?? 0.035; rgb(p, o.color || HOT, o.k ?? 6); rgb1(p, o.color1 || EMBER, (o.k ?? 6) * 0.4);
+    vel(p, vx, vy, vz); p.mode = 1; p.stretch = o.stretch ?? 0.035; rgb(p, o.color || HOT, o.k ?? 5); rgb1(p, o.color1 || EMBER, (o.k ?? 5) * 0.4);
     p.grav = o.grav ?? 9.8; p.drag = o.drag ?? 1.2; p.bounce = o.bounce ?? 0.4; p.coll = ctx.detail >= 1 ? 1 : 0; p.floor = o.floor ?? ctx.floorAt(x, y, z); p.fout = 0.5; p.flick = 0.4;
     if (o.delay) p.age = -o.delay; return p;
   };

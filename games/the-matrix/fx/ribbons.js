@@ -23,8 +23,8 @@ ${OUT_GLSL}
 void main() {
   float x = abs(vP.x), prof = vP.z, a; vec3 c = vCol.rgb;
   if (prof < 0.5) { // electric: white-hot core in a coloured halo
-    float core = exp(-x * x * 60.0), halo = exp(-x * x * 5.0) * (1.0 - x);
-    a = core + halo * 0.35; c = mix(c, vec3(max(max(c.r, c.g), c.b)), core * 0.7);
+    float core = exp(-x * x * 90.0), halo = exp(-x * x * 7.0) * (1.0 - x);
+    a = core + halo * 0.22; c = mix(c, vec3(max(max(c.r, c.g), c.b)), core * 0.7);
   } else if (prof < 1.5) { // soft beam
     a = (1.0 - x) * (1.0 - x);
   } else if (prof < 2.5) { // dusty light shaft

@@ -6,6 +6,8 @@ import { DK } from './distort.js';
 import { PROF, boltPath, boltTree } from './ribbons.js';
 import { BodyRef, snapshot, LIMBS } from './figure.js';
 import { ChunkSet } from './chunks.js';
+import { PREMUL } from './batch.js';
+import { OUT_GLSL } from './grab.js';
 import { add, sub, mul, mix, unit, len, cross, clamp, smooth, easeOut, basis, makeRng, noise1 } from './util.js';
 
 const UP = [0, 1, 0], ELEC = [0.45, 0.65, 1.0], CODE = TUNE.codeColor;
@@ -27,7 +29,7 @@ export function signature(ctx, K, E) {
     }
     // columns that pour down from the burst
     for (let i = K.n(8 * k); i > 0; i--) { const q = add(p, [R.sym(0.6), R.range(0, 0.8), R.sym(0.6)], k); for (let j = 0; j < 5; j++) { const g = glyph([q[0], q[1] - j * 0.1, q[2]], [0, 0, 0], 0.5, 0.045, j === 4 ? [0.8, 1, 0.9] : c, 2.5); g.age = -(i * 0.03 + j * 0.05); } }
-    K.glow(p[0], p[1], p[2], 1.0 * k, c, 1.5 * K.flashK(), 0.4, { s1: 1.6 * k });
+    K.glow(p[0], p[1], p[2], 0.8 * k, c, 0.8 * K.flashK(), 0.4, { s1: 1.3 * k });
     K.light(p, c, 18 * k, 0.5, 7 * k);
     K.wave({ kind: 'glitch', pos: p, r0: 0.8 * k, r1: 1.1 * k, life: 0.35, str: 1, param: 0.5, color: c, glow: 0.15 });
   };
@@ -107,9 +109,9 @@ export function signature(ctx, K, E) {
       const ch = B.chest(), mo = 0.4 + 0.6 * (ctx.R.settings?.motion ?? 1);
       // pull the card toward the camera so it covers the body
       const tc = unit(sub(ctx.camPos, ch), [0, 0, 1]), q = add([ch[0], f[1] + h * 0.52, ch[2]], tc, 0.35);
-      ctx.dist.put(DK.shimmer, q[0], q[1], q[2], 0.55 * e.scale, 1.5 * env * mo, t, 0, 0, 0, 1, 0, (h * 0.62) / 0.55, 0.1, c[0], c[1], c[2], 0.12 * env, seed, 1);
+      ctx.dist.put(DK.shimmer, q[0], q[1], q[2], 0.55 * e.scale, 2.4 * env * mo, t, 0, 0, 0, 1, 0, (h * 0.62) / 0.55, 0.1, c[0], c[1], c[2], 0.12 * env, seed, 1);
       const hd = B.joint('head'), q2 = add(hd, tc, 0.3);
-      ctx.dist.put(DK.shimmer, q2[0], q2[1] + 0.08, q2[2], 0.24, 2.2 * env * mo, t, 0, 0, 0, 1, 0, 1.2, 0.1, c[0], c[1], c[2], 0.1 * env, seed + 5, 1);
+      ctx.dist.put(DK.shimmer, q2[0], q2[1] + 0.08, q2[2], 0.24, 3.5 * env * mo, t, 0, 0, 0, 1, 0, 1.2, 0.1, c[0], c[1], c[2], 0.1 * env, seed + 5, 1);
       if ((tick -= dt) <= 0) {
         tick = 1 / 30;
         for (let i = K.n(3 * env); i > 0; i--) { const s = B.sample(), side = unit(cross(tc, UP), [1, 0, 0]); const g = K.glow(s[0], s[1], s[2], 0.006, c, 1.2, 0.07, { tile: SPR.bar, a: 0.5 }); K.axis(g, side, R.range(0.08, 0.3)); }
@@ -195,42 +197,54 @@ export function signature(ctx, K, E) {
       const u = t / dur, stroke = Math.floor(u * 5), on = far ? [1, 0.25, 0.9, 0.4, 0.6][stroke] ?? 0 : 0.6 + 0.4 * R();
       const I = on * (1 - u) ** 0.7 * (far ? 0.4 + 0.6 * K.flashK() : 1), tr = far ? main : trees[Math.floor(t * 25) % 3];
       const lead = far ? clamp(u * 8) : 1;
-      for (const s of tr) { const pts = lead < 1 ? s.pts.slice(0, Math.max(2, Math.ceil(s.pts.length * lead))) : s.pts; ctx.rib.strip(pts, x => w * s.w * 3 * (1 - x * (s.w < 1 ? 0.8 : 0.3)), mul(c, 6), I, PROF.bolt); }
+      for (const s of tr) { const pts = lead < 1 ? s.pts.slice(0, Math.max(2, Math.ceil(s.pts.length * lead))) : s.pts; ctx.rib.strip(pts, x => w * s.w * 3 * (1 - x * (s.w < 1 ? 0.8 : 0.3)), mul(c, 4), I, PROF.bolt); }
       if (!far) ctx.rib.seg(a, b, w * 8, w * 8, c, 0.12 * I, 0.12 * I, PROF.soft);
     });
-    K.glow(b[0], b[1], b[2], far ? 12 * k : 0.8 * k, c, 3, dur, { fout: 0.8 }).flick = 0.6;
+    K.glow(b[0], b[1], b[2], far ? 8 * k : 0.6 * k, c, far ? 0.8 : 2, dur, { fout: 0.8 }).flick = 0.6;
     K.light(add(b, UP, far ? 10 : 0.3), c, far ? 400 : 40 * k, dur, far ? 150 : 12, { flicker: 0.8 });
-    if (far) { K.glow(a[0], a[1], a[2], 40, c, 1.5, dur).flick = 0.6; if (e.o.screen !== false) ctx.screen.push('flash', 0.35, dur, { color: c, env: u => (u < 0.15 || (u > 0.4 && u < 0.55) ? 1 : 0.2) * (1 - u) }); }
-    else { K.glow(a[0], a[1], a[2], 0.5 * k, c, 3, dur); K.sparks(b, unit(sub(a, b)), 20 * k, { speed: 7, color: [0.85, 0.9, 1], color1: c }); }
+    if (far) { K.glow(a[0], a[1], a[2], D * 0.6, c, 0.35, dur).flick = 0.6; if (e.o.screen !== false) ctx.screen.push('flash', 0.35, dur, { color: c, env: u => (u < 0.15 || (u > 0.4 && u < 0.55) ? 1 : 0.2) * (1 - u) }); }
+    else { K.glow(a[0], a[1], a[2], 0.35 * k, c, 2, dur); K.sparks(b, unit(sub(a, b)), 20 * k, { speed: 7, color: [0.85, 0.9, 1], color1: c }); }
   };
 
   // ------------------------------------------------------------ EMP
   E.emp = e => {
-    const p = e.pos, rad = e.o.radius || TUNE.empRadiusM * e.scale, dur = e.o.dur || TUNE.empSec, c = e.color || [0.55, 0.75, 1.0], k = rad / 60;
-    const charge = e.o.charge ?? Math.min(0.5, dur * 0.15);
+    const p = e.pos, rad = e.o.radius || TUNE.empRadiusM * e.scale, dur = e.o.dur || TUNE.empSec, c = e.color || [0.3, 0.5, 1.0], k = rad / 60;
+    const charge = Math.max(0.01, e.o.charge ?? Math.min(0.5, dur * 0.15)), violet = e.color ? c : [0.55, 0.55, 1.0], cyan = e.color ? c : [0.2, 0.6, 1.0];
     // implosion of charge, then release
     for (let i = K.n(40); i > 0; i--) { const d = R.dir(), s = add(p, d, 6 * Math.max(k, 0.2)); const g = K.glow(s[0], s[1], s[2], 0.05 * Math.max(k, 0.3), c, 5, charge, { tile: SPR.streak, fin: 0.5, fout: 0.1 }); g.mode = 1; g.stretch = 0.08; K.velv(g, mul(d, -6 * Math.max(k, 0.2) / charge)); }
-    const shell = makeShell(ctx, c);
+    const shell = makeShell(ctx, c, violet);
     const L = ctx.light.hold(p, c, 0, rad * 1.5);
     let fired = false, bolts = [], next = 0;
-    const sc = Math.max(k, 0.15);
+    const sc = Math.max(k, 0.15), I0 = 0.6 + 0.4 * K.flashK();
     ctx.task(dur + charge, (dt, t) => {
       if (t < charge) { const u = t / charge; ctx.spr.put(SPR.glow, p[0], p[1], p[2], (1 + 3 * u) * sc, c[0] * 3, c[1] * 3, c[2] * 3, u); L.I = 50 * u * sc; return; }
       if (!fired) {
         fired = true;
-        const cd = ctx.camDist(p); if (e.o.screen !== false) ctx.screen.push('flash', clamp(1.2 - cd / (rad * 2), 0.25, 1), 1.2, { color: c });
-        K.wave({ kind: 'sphere', pos: p, r0: rad * 0.05, r1: rad, life: dur, str: 2.5, param: 1, color: c, glow: 0.25, ease: 1.5 });
-        K.wave({ kind: 'ring', pos: p, normal: UP, r0: rad * 0.05, r1: rad * 1.3, life: dur, str: 2, width: 0.06, param: 4, color: c, glow: 0.6, ease: 1.5 });
-        for (let i = K.n(18); i > 0; i--) { const d = R.dir(); K.puff(p[0] + d[0] * rad * 0.1, p[1] + d[1] * rad * 0.1, p[2] + d[2] * rad * 0.1, { seq: 'wisp', v: d, speed: rad * 0.5, life: dur * R.range(0.8, 1.3), s0: rad * 0.1, s1: rad * 0.4, color: c, a: 0.25, emis: 0.8, drag: 1.5, grav: 0, wind: 0 }); }
-        for (let i = K.n(80); i > 0; i--) { const d = R.dir(), g = K.glow(p[0], p[1], p[2], 0.06 * sc + 0.02, c, 5, R.range(0.8, dur), { tile: SPR.streak }); g.mode = 1; g.stretch = 0.06; K.velv(g, d, rad * R.range(0.5, 1.6)); g.drag = 1.5; }
+        const cd = ctx.camDist(p); if (e.o.screen !== false) ctx.screen.push('flash', clamp(1.0 - cd / (rad * 2), 0.2, 0.8), 1.0, { color: c });
+        K.wave({ kind: 'sphere', pos: p, r0: rad * 0.05, r1: rad * 1.05, life: dur, str: 2, param: 1, color: c, glow: 0.1, ease: 1.5 });
+        // a billowing cloud of ionised air carries the pulse, as in the film
+        const n = K.n1(60);
+        for (let i = 0; i < n; i++) {
+          const d = R.dir(), f = Math.cbrt(R.range(0.05, 1)), q = add(p, d, rad * 0.06 * f), drag = 1.3;
+          K.puff(q[0], q[1], q[2], { seq: i % 2 ? 'smoke' : 'wisp', v: d, speed: rad * 0.8 * f * drag, life: dur * R.range(0.9, 1.4), s0: rad * 0.1, s1: rad * R.range(0.35, 0.55), color: f < 0.6 ? violet : c, color1: mul(c, 0.4), a: 0.16, emis: (2.2 - f * 1.8) * R.range(0.5, 1.5) * I0, drag, grav: 0, wind: 0, turb: 0, grow: 2.5, fin: 0.08, fout: 0.7, erode: 0.15 });
+        }
+        for (let i = K.n(60); i > 0; i--) { const d = R.dir(), g = K.glow(p[0], p[1], p[2], 0.05 * sc + 0.02, cyan, 4, R.range(0.8, dur), { tile: SPR.streak }); g.mode = 1; g.stretch = 0.06; K.velv(g, d, rad * R.range(0.5, 1.6)); g.drag = 1.5; }
       }
-      const u = (t - charge) / dur, r = rad * (0.05 + 0.95 * (1 - (1 - u) ** 2.5)), I = (1 - u) ** 1.5;
-      shell.set(p, r, I, t); L.I = 600 * I * sc * sc + 20 * I;
-      ctx.spr.put(SPR.glow, p[0], p[1], p[2], rad * (0.25 + 0.3 * u), c[0] * 2, c[1] * 2, c[2] * 2, I * I);
-      ctx.spr.put(SPR.dot, p[0], p[1], p[2], rad * 0.15, 6, 7, 8, I * I * I);
-      ctx.spr.put(SPR.flare, p[0], p[1], p[2], rad * 0.9, c[0] * 2, c[1] * 2, c[2] * 2, I * I * K.flashK(), 1, 0, 0, 1, 0, 0, 0, 0, 0.15);
-      if ((next -= dt) <= 0) { next = 0.06; bolts = []; for (let i = 0; i < 7 * clamp(ctx.qp, 0.4, 1); i++) { const d1 = R.dir(), d2 = unit(add(d1, R.dir(), 0.7)); const pts = boltPath(mul(d1, r), mul(d2, r), R, 0.2, 4).map(q => add(p, unit(q), r * 1.01)); bolts.push(pts); } }
-      if (u < 0.75) for (const b of bolts) ctx.rib.strip(b, Math.max(0.04, r * 0.012), mul(c, 5), I, PROF.bolt);
+      const u = (t - charge) / dur, r = rad * (0.05 + 0.95 * (1 - (1 - u) ** 2.5)), I = (1 - u) ** 1.5 * I0;
+      shell.set(p, r, I, t); L.I = 400 * I * sc * sc + 20 * I;
+      ctx.spr.put(SPR.glow, p[0], p[1], p[2], r * 1.2, c[0] * 0.4, c[1] * 0.4, c[2] * 0.4, I);
+      ctx.spr.put(SPR.glow, p[0], p[1], p[2], rad * (0.15 + 0.2 * u), violet[0] * 1.5, violet[1] * 1.5, violet[2] * 1.5, I * I);
+      ctx.spr.put(SPR.glow, p[0], p[1], p[2], rad * 0.12, 4, 5, 7, I * I);
+      ctx.spr.put(SPR.flare, p[0], p[1], p[2], rad * 0.8, c[0], c[1], c[2], I * I * 0.5 * K.flashK(), 1, 0, 0, 1, 0, 0, 0, 0, 0.12);
+      if ((next -= dt) <= 0) {
+        next = 0.07; bolts = [];
+        for (let i = 0; i < 6 * clamp(ctx.qp, 0.4, 1); i++) {
+          const d1 = R.dir(), d2 = unit(add(d1, R.dir(), 0.8));
+          if (i % 2) bolts.push({ pts: boltPath(mul(d1, r), mul(d2, r), R, 0.22, 5).map(q => add(p, unit(q), r * R.range(0.97, 1.02))), w: 1 });
+          else for (const s of boltTree(add(p, d1, r * 0.1), add(p, d2, r * 1.05), R, { jag: 0.16, levels: 5, forks: 2 })) bolts.push(s);
+        }
+      }
+      if (u < 0.8) for (const b of bolts) ctx.rib.strip(b.pts, Math.max(0.04, r * 0.02) * b.w, mul(cyan, 4), I, PROF.bolt);
     }, () => { shell.dispose(); L.remove(); });
   };
 
@@ -251,11 +265,11 @@ export function signature(ctx, K, E) {
     const B = e.actor ? body(e) : null;
     // vapour cone collapsing off the body, then rings racing outward
     const [tx, ty, tz, bx, by, bz] = basis(d, [0, 0, 0, 0, 0, 0]);
-    const n = K.n1(36);
+    const n = K.n1(40);
     for (let i = 0; i < n; i++) {
-      const a = i / n * 6.283, r = [tx * Math.cos(a) + bx * Math.sin(a), ty * Math.cos(a) + by * Math.sin(a), tz * Math.cos(a) + bz * Math.sin(a)];
-      const ring = i % 3, q = add(add(p, r, (0.6 + ring * 0.5) * k), d, -ring * 0.7 * k);
-      K.puff(q[0], q[1], q[2], { v: add(r, d, -0.5), speed: R.range(7, 11) * k, life: dur * R.range(0.6, 1.1), s0: 0.4 * k, s1: R.range(1.4, 2.2) * k, color: [0.95, 0.97, 1], a: 0.5, drag: 3.5, grav: 0, erode: 0.5, fin: 0.04 });
+      const a = i / n * 6.283 + R.sym(0.1), r = [tx * Math.cos(a) + bx * Math.sin(a), ty * Math.cos(a) + by * Math.sin(a), tz * Math.cos(a) + bz * Math.sin(a)];
+      const ring = i % 2, q = add(add(p, r, (0.8 + ring * 0.6) * k), d, -ring * 0.8 * k);
+      K.puff(q[0], q[1], q[2], { seq: 'wisp', v: add(r, d, -0.25), speed: R.range(12, 18) * k, life: dur * R.range(0.5, 0.9), s0: 0.5 * k, s1: R.range(1.3, 2.0) * k, color: [0.95, 0.97, 1], k: 1.2, a: 0.28, drag: 3.5, grav: 0, erode: 0.3, fin: 0.05, wind: 0.2 });
     }
     const cone = makeCone(ctx);
     ctx.task(dur * 0.6, (dt, t) => { const u = t / (dur * 0.6), c = B ? B.chest() : p; cone.set(c, d, (1.5 + easeOut(u) * 3) * k, (1 - u) ** 2, t); }, () => cone.dispose());
@@ -271,59 +285,73 @@ export function signature(ctx, K, E) {
 
   // ------------------------------------------------------------ Smith's end
   E.light_burst = e => {
-    const k = e.scale, c = e.color || [1, 0.93, 0.78], B = e.actor || e.figure ? body(e) : null;
+    const k = e.scale, c = e.color || [1, 0.86, 0.62], B = e.actor || e.figure ? body(e) : null;
     // Repeated small calls (a body cracking under strain) are short pulses; one big call is the full eruption.
     // A burst called together with shatter_body is the release itself, so it peaks at once.
     const release = e.o.kind === 'release' || (!e.o.kind && !e.o.dur && ctx.seen('shatter_body', e.pos, 2));
     const pulse = release || e.o.kind === 'pulse' || (e.o.kind !== 'full' && !e.o.dur && k < 0.9);
+    const small = pulse && !release;
     const dur = e.o.dur || (release ? 1.1 : pulse ? 0.45 : TUNE.lightBurstSec), I = K.flashK();
-    const n = Math.max(4, Math.round((pulse && !release ? 7 : 26) * clamp(ctx.qp, 0.5, 1.2)));
+    const n = Math.max(3, Math.round((small ? 4 : 14) * clamp(ctx.qp, 0.6, 1.2)));
+    const ctr0 = B ? B.chest() : e.pos, sz = small ? 0.4 + k * 0.8 : release ? 0.6 + Math.min(k, 2) * 0.25 : 0.5 + k * 0.5;
     const rays = Array.from({ length: n }, (_, i) => {
-      const src = B ? B.sample() : e.pos, ctr = B ? B.chest() : e.pos; let d = B ? unit(add(unit(sub(src, ctr), UP), R.dir(), 0.6)) : R.dir();
-      const off = B ? sub(src, ctr) : [0, 0, 0];
-      return { off, d, len: R.range(1.5, 5) * (pulse && !release ? 0.5 + k : k), w: R.range(0.08, 0.3) * (0.5 + k * 0.5), t0: pulse ? 0 : R() * 0.6, ph: R() * 10, prism: (!pulse || release) && i % 6 === 0 };
+      let src = B ? (i % 3 === 0 ? B.sample() : add(ctr0, R.dir(), 0.12)) : e.pos;
+      let d = B ? unit(add(unit(sub(src, ctr0), UP), R.dir(), 0.7)) : R.dir();
+      d = unit([d[0], d[1] * 0.7 + 0.15, d[2]], UP);
+      let len_ = R.range(1.8, 4.5) * sz, w = R.range(0.12, 0.36) * sz, t0 = small || release ? 0 : R.range(0.15, 0.6);
+      // the first beam leaves through the crown of the head
+      if (B && i === 0 && !small) { src = B.joint('head'); d = unit([R.sym(0.15), 1, R.sym(0.15)]); len_ = 4 * sz; w = 0.22 * sz; t0 = 0; }
+      return { off: sub(src, ctr0), d, len: len_, w, t0, ph: R() * 10, prism: !small && i % 4 === 1 };
     });
-    const L = ctx.light.hold(e.pos, c, 0, 10 + 8 * k);
+    const L = ctx.light.hold(e.pos, c, 0, 10 + 6 * k);
+    const hot = mul(c, release ? 1.3 : 2.6);
     ctx.task(dur, (dt, t) => {
       const u = t / dur, ctr = B && !e.o.fixed ? B.chest() : e.pos;
-      const env = pulse ? (1 - u) ** 1.5 : smooth(0, 0.75, u) ** 1.5 * (1 - smooth(0.82, 1, u)) * 0.85 + 0.15 * (1 - smooth(0.82, 1, u));
-      L.p = ctr; L.I = (pulse && !release ? 15 : 80) * Math.min(k, 1.5) * env * I;
+      const env = release ? (1 - u) ** 2 : pulse ? (1 - u) ** 1.5 : (0.12 + 0.88 * smooth(0, 0.75, u) ** 1.5) * (1 - smooth(0.82, 1, u));
+      const tc = unit(sub(ctx.camPos, ctr), [0, 0, 1]), front = add(ctr, tc, B ? 0.22 : 0);
+      L.p = add(ctr, tc, 0.5); L.I = (small ? 10 : 45) * Math.min(k, 1.5) * env * I;
       if (B && !pulse && e.o.drive !== false) { B.effect('cracks', smooth(0, 0.6, u)); B.effect('glow', smooth(0.3, 0.85, u)); }
       for (const r of rays) {
         const g = pulse ? 1 : smooth(r.t0, r.t0 + 0.25, u); if (g <= 0) continue;
-        const fl = 0.75 + 0.25 * noise1(t * 12 + r.ph, 3), a = add(ctr, r.off, 0.8), l = r.len * (0.3 + 0.7 * g) * (0.6 + 0.4 * env);
-        const wob = unit(add(r.d, [noise1(t * 2 + r.ph, 1), noise1(t * 2 + r.ph, 2), noise1(t * 2 + r.ph, 3)], 0.12));
-        const b = add(a, wob, l);
-        ctx.rib.strip([a, mix(a, b, 0.3), b], x => r.w * (0.15 + x * 1.6), mul(c, 2.2), x => env * g * fl * (1 - x) * 0.9 * I, PROF.soft);
-        if (r.prism) [[1, 0.2, 0.3], [0.2, 1, 0.4], [0.3, 0.4, 1]].forEach((pc, j) => ctx.rib.seg(a, add(b, [0, (j - 1) * r.w * 1.5, 0]), r.w * 0.2, r.w, pc, 0.35 * env * g, 0, PROF.soft));
+        const fl = 0.7 + 0.3 * noise1(t * 10 + r.ph, 3), a = add(ctr, r.off), l = r.len * (0.3 + 0.7 * g) * (0.6 + 0.4 * env);
+        const wob = unit(add(r.d, [noise1(t * 2 + r.ph, 1), noise1(t * 2 + r.ph, 2), noise1(t * 2 + r.ph, 3)], 0.1));
+        const b = add(a, wob, l), A = env * g * fl * I;
+        ctx.rib.strip([a, mix(a, b, 0.15), mix(a, b, 0.5), b], x => r.w * (0.12 + x * 1.8), hot, x => A * (x === 0 ? 1.2 : (1 - x) * 0.9), PROF.shaft, 3);
+        if (r.prism) [[1, 0.15, 0.2], [0.15, 1, 0.3], [0.2, 0.35, 1]].forEach((pc, j) => ctx.rib.seg(a, add(b, [0, (j - 1) * r.w * 1.4, 0]), r.w * 0.1, r.w * 0.7, mul(pc, 2), 0.4 * A, 0, PROF.soft));
       }
-      const s = (pulse && !release ? 0.5 : 1.0) * (0.5 + k * 0.5);
-      ctx.spr.put(SPR.glow, ctr[0], ctr[1], ctr[2], s * (0.6 + env), c[0] * 3, c[1] * 3, c[2] * 3, env * I);
-      ctx.spr.put(SPR.dot, ctr[0], ctr[1], ctr[2], s * 0.6 * (0.5 + env), 8, 7.5, 6.5, env * I);
-      if (!pulse || release) ctx.spr.put(SPR.flare, ctr[0], ctr[1], ctr[2], s * 4 * env, c[0] * 2, c[1] * 2, c[2] * 2, env * 0.7 * I, 1, 0, 0, 1, 0, 0, 0, 0, 0.2);
+      const s = (small ? 0.35 : 0.8) * sz;
+      ctx.spr.put(SPR.glow, front[0], front[1], front[2], s * (0.6 + env), c[0] * 1.5, c[1] * 1.5, c[2] * 1.5, env * I * 0.8, 1, 0, 0, 1, 0, 0, 0, 0, 1.4);
+      ctx.spr.put(SPR.glow, front[0], front[1], front[2], s * 0.35 * (0.5 + env), 5, 4.5, 3.8, env * I, 1, 0, 0, 1, 0, 0, 0, 0, 1.6);
+      if (!small) ctx.spr.put(SPR.flare, front[0], front[1], front[2], s * 3.5 * env, c[0], c[1], c[2], env * 0.5 * I, 1, 0, 0, 1, 0, 0, 0, 0, 0.15);
     }, () => { L.remove(); if (B && !pulse && e.o.drive !== false) { B.effect('cracks', 0); B.effect('glow', 0); } });
-    if (!pulse && e.o.screen !== false && ctx.camDist(e.pos) < 25) ctx.screen.push('flash', 0.9 * Math.min(1.3, k), dur * 0.5, { color: c, delay: dur * 0.68, env: bell(0.3, 0.35), real: false });
+    if (!pulse && e.o.screen !== false && ctx.camDist(e.pos) < 25) ctx.screen.push('flash', 0.8 * Math.min(1.3, k), dur * 0.5, { color: c, delay: dur * 0.68, env: bell(0.3, 0.35), real: false });
   };
 
   E.shatter_body = e => {
-    const B = body(e), k = e.scale, dur = e.o.dur || TUNE.shatterBodySec, c = e.color || [1, 0.9, 0.7];
+    const B = body(e), k = e.scale, dur = e.o.dur || TUNE.shatterBodySec, c = e.color || [1, 0.92, 0.78], I = K.flashK();
     // Without a body, a point well above the floor is taken as the chest.
     if (!e.actor && !e.figure && e.pos[1] - ctx.floorOr(e.pos) > 0.5) B.base = [e.pos[0], e.pos[1] - 1.25, e.pos[2]];
     const C = B.chest(); ctx.mark('shatter_body', e.pos);
-    shatterBody(ctx, B, C, { dur, glow: c, force: (e.o.force || 7) * Math.sqrt(k), dir: e.dir });
+    shatterBody(ctx, B, C, { dur, glow: c, force: (e.o.force || 6) * Math.sqrt(k), dir: e.dir });
     if (e.o.hide && B.root) { const f = B.figure; if (f) { B.effect('dissolve', 1); } else B.root.visible = false; }
-    // prismatic splinters of light, as in the corridor
-    const prism = [[1, 0.25, 0.3], [0.3, 1, 0.45], [0.35, 0.5, 1], [1, 0.85, 0.4], [0.9, 0.4, 1]];
-    for (let i = K.n(90 * k); i > 0; i--) {
-      const q = B.sample(), d = unit(add(sub(q, C), R.dir(), 0.15), UP), pc = i % 3 ? c : prism[i % 5];
-      const g = K.glow(q[0], q[1], q[2], R.range(0.02, 0.06), pc, 5, R.range(0.5, dur * 1.2), { tile: i % 2 ? SPR.shard : SPR.glint, fout: 0.7 });
-      K.velv(g, d, R.range(2, 9)); g.drag = 2.2; g.spin = R.sym(12); g.grav = 1.5; g.flick = 0.5;
+    // prismatic splinters of light, mostly green as in the corridor
+    const prism = e.color ? [c] : [[0.15, 1, 0.3], [0.15, 1, 0.3], [0.2, 1, 0.45], [1, 0.2, 0.3], [0.3, 0.45, 1], [1, 0.3, 0.9]];
+    for (let i = K.n(70 * k); i > 0; i--) {
+      const q = B.sample(), d = unit(add(sub(q, C), R.dir(), 0.2), UP), pc = i % 3 ? prism[i % prism.length] : c;
+      const g = K.glow(q[0], q[1], q[2], R.range(0.03, 0.09), pc, 3, R.range(0.6, dur * 1.3), { tile: i % 2 ? SPR.shard : SPR.glint, fout: 0.7 });
+      K.velv(g, d, R.range(2, 8)); g.drag = 2.2; g.spin = R.sym(12); g.grav = 1.5; g.flick = 0.6;
     }
-    for (let i = K.n(30); i > 0; i--) { const q = B.sample(), g = glyph(q, mul(unit(sub(q, C), UP), R.range(1, 5)), R.range(0.6, 1.4), 0.05); g.drag = 2.5; }
-    K.glow(C[0], C[1], C[2], 1.5 * k, c, 5 * K.flashK(), 0.5, { s1: 3 * k });
-    K.light(C, c, 150 * k, 1.0, 18);
-    K.wave({ kind: 'sphere', pos: C, r0: 0.3, r1: 5 * k, life: 0.7, str: 2, param: 0.6, color: c, glow: 0.3 });
-    for (let i = K.n(6); i > 0; i--) K.puff(C[0], C[1] + R.sym(0.6), C[2], { seq: 'wisp', v: R.dir(), speed: 3, life: 1.4, s0: 0.3, s1: 1.2, color: c, a: 0.2, emis: 1.2, drag: 3, grav: 0 });
+    // long green streaks thrown sideways
+    for (let i = K.n(20 * k); i > 0; i--) {
+      const d = unit(add(R.dir(), UP, 0.2)), g = K.glow(C[0], C[1], C[2], R.range(0.04, 0.1), prism[i % prism.length], 2.5 * I, R.range(0.4, 0.8), { tile: SPR.streak });
+      g.mode = 1; g.stretch = 0.1; K.velv(g, d, R.range(6, 12)); g.drag = 2.5;
+    }
+    for (let i = K.n(24); i > 0; i--) { const q = B.sample(), g = glyph(q, mul(unit(sub(q, C), UP), R.range(1, 5)), R.range(0.6, 1.4), 0.04); g.drag = 2.5; }
+    K.glow(C[0], C[1], C[2], 0.8 * k, c, 3 * I, 0.35, { s1: 1.8 * k });
+    K.glow(C[0], C[1], C[2], 1.5 * k, c, 0.5 * I, 1.2, { s1: 2.2 * k });
+    K.light(C, c, 70 * k, 1.0, 16);
+    K.wave({ kind: 'sphere', pos: C, r0: 0.3, r1: 4 * k, life: 0.6, str: 1.6, param: 0.6 });
+    for (let i = K.n(5); i > 0; i--) K.puff(C[0], C[1] + R.sym(0.6), C[2], { seq: 'wisp', v: R.dir(), speed: 2.5, life: 1.6, s0: 0.3, s1: 1.1, color: c, a: 0.12, emis: 0.4, drag: 3, grav: 0 });
   };
 }
 
@@ -336,7 +364,7 @@ function makeGhosts(ctx, B, n, c) {
   const list = [];
   for (let i = 0; i < n; i++) {
     const m = new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      ...PREMUL, side: THREE.DoubleSide,
       uniforms: { uC: { value: new THREE.Vector3(...c) }, uA: { value: 0 }, uT: { value: 0 }, uS: { value: i * 3.7 }, uJ: { value: 0 }, uExposure: ctx.light.uniforms.uExposure },
       vertexShader: `uniform float uT, uS, uJ; varying float vF; varying float vY;
         float h(float n){return fract(sin(n)*43758.5453);}
@@ -344,10 +372,8 @@ function makeGhosts(ctx, B, n, c) {
           vec4 mv = modelViewMatrix*vec4(p,1.0); mv.x += (h(band+t+uS)-0.5)*uJ*step(0.5,h(band*1.7+t*0.3+uS));
           vec3 n = normalize(normalMatrix*normal); vF = 1.0-abs(dot(n, normalize(-mv.xyz))); vY = p.y; gl_Position = projectionMatrix*mv; }`,
       fragmentShader: `uniform vec3 uC; uniform float uA, uT, uExposure; varying float vF; varying float vY;
-        void main(){ float s = 0.6+0.4*sin(vY*160.0+uT*40.0); gl_FragColor = vec4(uC*(0.08+vF*vF*0.9)*s*uA*uExposure, 1.0);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-        }`,
+        ${OUT_GLSL}
+        void main(){ float s = 0.6+0.4*sin(vY*160.0+uT*40.0); gl_FragColor = vec4(fxAdd(uC*(0.06+vF*vF*0.8)*s*uA*uExposure), 0.0); }`,
     });
     const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 28; mesh.userData.fx = true; ctx.group.add(mesh); list.push(mesh);
   }
@@ -403,10 +429,10 @@ function shatterBody(ctx, B, C, o) {
     const list = groups[Math.floor(gi)];
     const c = [0, 0, 0]; let n = 0; for (const t of list) for (let j = 0; j < 3; j++) { c[0] += t[j][0]; c[1] += t[j][1]; c[2] += t[j][2]; n++; }
     c[0] /= n; c[1] /= n; c[2] /= n;
-    const pos = [], nor = [], colors = [], inner = [];
+    const pos = [], nor = [], colors = [], inner = [], gl = R() < 0.2 ? R.range(0.5, 1) : R.range(0, 0.12);
     for (const [a, b, d, col] of list) {
       const nn = unit(cross(sub(b, a), sub(d, a)), UP), grow = stride > 1 ? Math.sqrt(stride) : 1, m = grow > 1 ? mul(add(add(a, b), d), 1 / 3) : null;
-      for (const v of [a, b, d]) { const w = m ? add(m, sub(v, m), grow) : v; pos.push(w[0] - c[0], w[1] - c[1], w[2] - c[2]); nor.push(...nn); colors.push(col[0], col[1], col[2]); inner.push(0.3 + 0.7 * R()); }
+      for (const v of [a, b, d]) { const w = m ? add(m, sub(v, m), grow) : v; pos.push(w[0] - c[0], w[1] - c[1], w[2] - c[2]); nor.push(...nn); colors.push(col[0] * 0.6, col[1] * 0.6, col[2] * 0.6); inner.push(gl); }
     }
     parts.push({ pos, nor, colors, inner });
     let d = unit(add(sub(c, C), R.dir(), 0.12), UP); if (o.dir) d = unit(add(d, o.dir, 0.8));
@@ -418,7 +444,7 @@ function shatterBody(ctx, B, C, o) {
   st.forEach((s, i) => set.set(i, s.p, [0, 0, 0, 1], 1));
   const total = o.dur * 1.3 + 0.15;
   ctx.task(total, (dt, t) => {
-    set.uniforms.uGlow.value.set(o.glow[0], o.glow[1], o.glow[2], (3.5 * Math.exp(-t * 2.2) + 0.3) * ctx.light.exposure);
+    set.uniforms.uGlow.value.set(o.glow[0], o.glow[1], o.glow[2], (2.5 * Math.exp(-t * 4) + 0.25) * ctx.light.exposure);
     st.forEach((s, i) => {
       const lt = t - s.delay; if (lt > 0) { const dr = Math.exp(-1.8 * dt); s.v = [s.v[0] * dr, s.v[1] * dr - 3 * dt, s.v[2] * dr]; s.p = add(s.p, s.v, dt); s.q.setFromAxisAngle(s.ax, s.w * lt); }
       set.set(i, s.p, s.q.toArray(), clamp(1 - smooth(s.life * 0.5, s.life, lt)));
@@ -435,20 +461,22 @@ function proxyBody(B) {
   return { pos, col, n: pos.length / 9 };
 }
 
-function makeShell(ctx, c) {
-  const U = { uC: { value: new THREE.Vector3(...c) }, uI: { value: 0 }, uT: { value: 0 }, uNoise: { value: ctx.tex.noise }, uExposure: ctx.light.uniforms.uExposure };
+function makeShell(ctx, c, c2) {
+  const U = { uC: { value: new THREE.Vector3(...c) }, uC2: { value: new THREE.Vector3(...c2) }, uI: { value: 0 }, uT: { value: 0 }, uNoise: { value: ctx.tex.noise }, uExposure: ctx.light.uniforms.uExposure };
   const m = new THREE.ShaderMaterial({
-    uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true,
+    uniforms: U, ...PREMUL, side: THREE.DoubleSide,
     vertexShader: 'varying vec3 vN; varying vec3 vV; varying vec3 vO; void main(){ vO = position; vec4 mv = modelViewMatrix*vec4(position,1.0); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }',
-    fragmentShader: `uniform vec3 uC; uniform float uI, uT, uExposure; uniform sampler2D uNoise; varying vec3 vN; varying vec3 vV; varying vec3 vO;
+    fragmentShader: `uniform vec3 uC; uniform vec3 uC2; uniform float uI, uT, uExposure; uniform sampler2D uNoise; varying vec3 vN; varying vec3 vV; varying vec3 vO;
+      ${OUT_GLSL}
       void main(){ float f = 1.0-abs(dot(normalize(vN), normalize(vV))); vec3 o = normalize(vO);
         vec2 uv = vec2(atan(o.z,o.x)/6.2832, o.y*0.5);
-        float n = texture2D(uNoise, uv*vec2(3.0,1.5)+vec2(uT*0.05,uT*0.1)).r; float w = texture2D(uNoise, uv*vec2(4.0,2.0)-vec2(uT*0.2,0.0)+n*0.3).a;
-        float fil = pow(1.0-w, 6.0);
-        vec3 col = uC*(pow(f,3.0)*2.5 + 0.10*n + fil*(0.4+f)*1.5) + vec3(1.0)*pow(f,8.0)*1.5;
-        gl_FragColor = vec4(col*uI*uExposure, 1.0);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
+        float n = texture2D(uNoise, uv*vec2(3.0,1.5)+vec2(uT*0.05,uT*0.1)).r; float n2 = texture2D(uNoise, uv*vec2(7.0,3.5)-vec2(uT*0.1,uT*0.07)+n*0.4).g;
+        float w = texture2D(uNoise, uv*vec2(4.0,2.0)-vec2(uT*0.2,0.0)+n*0.5).a;
+        float fil = pow(1.0-w, 10.0) * smoothstep(0.4, 0.7, n2);
+        // a soft, broken front rather than a hard bubble
+        float front = smoothstep(0.1, 0.6, f + (n-0.5)*0.8) * smoothstep(0.95, 0.5, f);
+        vec3 col = mix(uC, uC2, n2)*(front*(n*n2*1.4) + 0.04*n) + uC*fil*0.8*smoothstep(1.0,0.7,f);
+        gl_FragColor = vec4(fxAdd(col*uI*uExposure), 0.0);
       }`,
   });
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), m); mesh.visible = false; mesh.renderOrder = 26; mesh.frustumCulled = false; mesh.userData.fx = true; ctx.group.add(mesh);

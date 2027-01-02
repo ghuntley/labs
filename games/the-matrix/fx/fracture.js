@@ -84,6 +84,30 @@ export function voronoi(hull, seeds, stretch = [1, 1, 1]) {
   return cells;
 }
 
+// Boards for a hollow wooden box (or a single panel when `thin` is an axis): each face splits into planks
+// along its longer side, and planks snap across with a slanted break.
+export function planks(he, rng, o = {}) {
+  const out = [], th = o.thickness || Math.min(0.025, Math.min(...he) * 0.3), budget = o.max || 36;
+  const faces = [];
+  for (let ax = 0; ax < 3; ax++) for (const sg of [-1, 1]) if (o.only == null || (ax === o.only && sg > 0)) faces.push([ax, sg]);
+  const per = Math.max(2, Math.floor(budget / faces.length));
+  for (const [ax, sg] of faces) {
+    let [u, v] = [0, 1, 2].filter(k => k !== ax); if (he[v] > he[u] * 1.2) [u, v] = [v, u];
+    const rows = Math.max(1, Math.min(Math.ceil(per / 1.5), Math.round(he[v] * 2 / (o.width || 0.16)))), bw = he[v] / rows;
+    for (let r = 0; r < rows; r++) {
+      const h = [0, 0, 0], c = [0, 0, 0]; h[u] = he[u]; h[v] = bw * 0.98; h[ax] = o.only == null ? th / 2 : he[ax];
+      c[v] = -he[v] + bw * (2 * r + 1); c[ax] = o.only == null ? sg * (he[ax] - th / 2) : 0;
+      const board = boxHull(...h).map(f => ({ n: f.n, v: f.v.map(p => [p[0] + c[0], p[1] + c[1], p[2] + c[2]]), inner: o.only == null && f.n[ax] !== sg }));
+      const cuts = he[u] > 0.2 && rng() < 0.75 ? 1 : 0;
+      if (!cuts) { out.push(board); continue; }
+      const n = [0, 0, 0]; n[u] = 1; n[v] = rng.sym(1.6); n[ax] = rng.sym(0.8); const N = norm(n), m = [...c]; m[u] = rng.sym(he[u] * 0.6);
+      const d = dot(N, m), a = clip(board, N, d), b = clip(board, N.map(x => -x), -d);
+      if (a) out.push(a); if (b) out.push(b);
+    }
+  }
+  return out;
+}
+
 // Seeds concentrated around an impact point.
 export function seedsIn(he, n, rng, focus, conc = 0.5) {
   const out = [];

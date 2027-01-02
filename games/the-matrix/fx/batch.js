@@ -35,10 +35,13 @@ export class QuadBatch {
 
 // Hook a material so the scene buffers are captured right before it draws.
 export function useGrab(ctx, mesh, color, depth) {
-  mesh.onBeforeRender = (renderer, scene, cam) => {
+  mesh.onBeforeRender = (renderer, scene, cam, geo) => {
+    // Stay out of override passes (normals, depth prepass) that would draw the raw quads.
+    if (scene?.overrideMaterial) { geo.userData.skip = [geo.drawRange.count, geo.instanceCount]; geo.setDrawRange(0, 0); return; }
     ctx.grab.grab(renderer, cam, color, depth);
     mesh.material.uniformsNeedUpdate = true;
   };
+  mesh.onAfterRender = (renderer, scene, cam, geo) => { if (geo.userData.skip) { geo.setDrawRange(0, geo.userData.skip[0]); geo.userData.skip = null; } };
   return mesh;
 }
 export function shared(ctx) { return { ...ctx.grab.uniforms, ...ctx.light.uniforms, uTime: ctx.uTime, uNoise: { value: ctx.tex.noise } }; }

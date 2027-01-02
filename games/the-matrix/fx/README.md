@@ -41,7 +41,7 @@ Everything here is cosmetic. Simulation code calls `g.fx` and `g.emit`; view cod
 | `land_dust`, `footstep` | Read the floor material. Splash when the ground is wet. `footstep` takes `wet`, `force`. |
 | `debris` | `surface`, `size`, `dir`, `count` (rigid chunks), `speed`, `chunks: false`. |
 | `splinters` | `dir`, `size`, `count`. |
-| `glass_shatter` | `size` or `w`/`h`, `normal`, `dir`, `point`, `force`, `pane: false` (no large shards), `obj` to shatter a real object. |
+| `glass_shatter` | `size` or `w`/`h`, `normal`, `dir`, `point`, `force`, `pane: false` (no large shards), `obj` to shatter a real object. Panes over 60 m² burst into a glittering cloud. |
 | `ground_crack` | `radius`, `surface`, `normal` (for walls), `decal: false`. |
 | `smoke_puff` | `dir`, `count`, `dur`, `opacity`. |
 | `steam_puff` | `dir`, `count`, `dur`. |
@@ -56,7 +56,7 @@ Everything here is cosmetic. Simulation code calls `g.fx` and `g.emit`; view cod
 | `explosion` | `kind: 'default' \| 'ground' \| 'air' \| 'elevator' \| 'crash'`. `radius` (3.2 m × `scale`). `dir` biases the blast. `smokeColor`, `wave: false`, `push: false`, `debris: false`, `decal: false`, `screen: false`. |
 | `explosion` `'elevator'` | Fire rolling out of a doorway along `dir`. `size: [w,h,_]`, `reach` (9 m), `dur` (2.6). `scale` above 1 is softened, so 1 to 2.5 suits a lobby. |
 | `explosion` `'crash'` | Helicopter fireball. `normal` or `dir` points out of the building. Defaults to `scale` 3.5; 4 to 6 suits a tower. `glass: false`. |
-| `fireball` | Slower bloom. `dir`, `radius` (2.4 m), `dur` (2.2). |
+| `fireball` | Slower bloom. `dir`, `radius` (2.4 m), `dur` (2.2). Skipped when an `elevator` blast fires beside it in the same frame. |
 | `shockwave` | `kind: 'ground' \| 'air' \| 'wall' \| 'cone'` (inferred from height, `normal`, `dir`), `radius` (4.5 m), `dur`, `strength`, `glow`, `dust: false`. |
 | `sound_rings` | `dir`/`normal` (faces the camera otherwise), `count`, `gap`, `dur`, `radius`, `speed`, `strength`, `glow`. |
 | `flash` | `dur`, `intensity`, `screen` (bool or amount). |
@@ -115,8 +115,8 @@ Common: `pos`/`at`, `size` (box centred on `pos`), `dir`, `to`, `scale`, `color`
 
 `prop.destroy({dir, point, force})` reaches `fx.shatter(obj, o)`. `force` up to 30 is m/s. Options, also readable from `obj.userData.fx`:
 
-- `surface`, `chunks`, `color`, `round` (cylindrical), `keep` (0..1 left standing; tall stone pillars keep a stump), `keepTop: false`, `pieces` (Object3D of pre-cut parts), `chip: true` (chip even if not breakable), `fx: false`.
-- Child meshes named `frag_*` are used as pre-fractured pieces.
+- `surface`, `chunks`, `color`, `round` (cylindrical), `hollow` (wood breaks into boards; automatic for boxy props), `uvScale`, `keep` (0..1 left standing; tall stone pillars keep a stump), `keepTop: false`, `pieces` (Object3D of pre-cut parts), `chip: true` (chip even if not breakable), `fx: false`.
+- Child meshes named `frag_*` are used as pre-fractured pieces. Unlit dressing (blob shadows, glows) and meshes with `userData.noFracture` are ignored.
 - `fx.restore(obj)` undoes it. `fx.chip(obj, {point, normal, dir, surface, amount, now, scale})` adds damage.
 - `fx.body(obj, {vel, spin, mass, size | radius, bounce, friction, drag, gravity, ghost, life, onHit})` → `{pos, vel, sleeping, push(dv, at), wake(), remove()}`.
 - `fx.blast(pos, radius, force)` shoves debris, bodies, cloth and ropes.
@@ -148,7 +148,7 @@ Shared: `color`, `headColor`, `speed`, `trail`, `density`, `opacity`, `intensity
 All take `pos` (centre), `w`, `h` (or `size`), `yaw` or `normal`, `color`, `parent`, `segments`, `timeScale`. Upright surfaces face +Z. Shared handle: `object`, `mesh`, `material`, `ripple(p, {strength, amp, speed, len, decay, width, delay})`, `dent(p, depth, radius)`, `heightAt(p)`, `contains(p)`, `set({pos, visible, idle})`, `remove()`.
 
 - `fx.chrome({cracked, flow, flat, geometry, roughness, envMap})`: `touch(p, {depth, radius, dur, strength})`, `heal(p, dur)`, `crack(p)`, `set({flow, heal})`.
-- `fx.facade({bay, floor, band, bandColor, windows, stiff, scale})`: `impact(p, {strength, radius, depth, hole, delay, explode})`, `shatter(p, radius)`, `burn(v)`, `reset()`.
+- `fx.facade({bay, floor, band, bandColor, bandGlow, windows, reflection, stiff, scale})`: `impact(p, {strength, radius, depth, hole, delay, explode})` (`hole: 0` only ripples; `explode` is true or a scale), `shatter(p, radius)`, `burn(v)`, `reset()`.
 - `fx.rubber({material, map, lanes, laneWidth, radius, edge})`: `impact(p, {depth, radius, freq, damping})`, `press(p, depth, radius)`, `release()`, `groundAt(p)`. Leave a gap in the floor beneath it.
 - `fx.liquid({kind, shape, opacity, glow, flow, foam, detail})`: kinds `water goo sewage blood oil`, shapes `rect disc ellipse`. `splash(p, k)`, `drain(p, {radius, depth, drop, dur})`, `set({level, flow})`.
 
@@ -167,4 +167,4 @@ Helpers created inside a set's `build()` live with the set. Helpers created late
 
 ## Development
 
-`node --test tests/the-matrix/fx/fx.test.mjs`. Screenshots: `node tests/the-matrix/fx/shoot.mjs all --out /tmp/fxshots`. Textures rebuild with the scripts in `tests/the-matrix/fx/art/`.
+`node --test tests/the-matrix/fx/fx.test.mjs`. Screenshots: `node tests/the-matrix/fx/shoot.mjs all --out /tmp/fxshots` (`--args hdr=1` renders through an HDR target with bloom). `replay.mjs <chapter>` feeds a chapter's real events through fx headless; `ingame.mjs --ch <id> --beat n --on <effect>` captures them in the game. Textures rebuild with the scripts in `tests/the-matrix/fx/art/`.

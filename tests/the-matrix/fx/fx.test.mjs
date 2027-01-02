@@ -213,3 +213,17 @@ test('README documents every effect and emitter', async () => {
   const doc = readFileSync(new URL('../../../games/the-matrix/fx/README.md', import.meta.url), 'utf8');
   for (const n of [...FX, ...EMITTERS]) assert.ok(doc.includes('`' + n + '`'), n);
 });
+
+test('many panes breaking at once stay within budget', async () => {
+  const { fx, run, R, THREE } = await makeFx();
+  for (let i = 0; i < 20; i++) fx.shatter(box(THREE, R, [3, 3, 0.02], [(i % 10) * 3 - 15, 1.5 + Math.floor(i / 10) * 3, -2]), { surface: 'glass', dir: [0, 0, 1] });
+  run(0.2, 1 / 30); assert.ok(fx.stats().bodies < 900, `${fx.stats().bodies}`);
+});
+
+test('dressing on props is ignored and crates break into boards', async () => {
+  const { fx, R, THREE } = await makeFx();
+  const g = new THREE.Group(), m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial()); m.position.y = 0.5; g.add(m);
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false })); g.add(sh); R.scene.add(g);
+  const h = fx.shatter(g, { surface: 'wood' });
+  assert.ok(h.bodies.length >= 8); for (const b of h.bodies) { assert.ok(Math.abs(b.p[0]) <= 0.51); assert.ok(Math.min(...b.he) < 0.03); }
+});

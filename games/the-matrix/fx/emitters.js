@@ -24,7 +24,7 @@ export function emitters(ctx, K) {
       const w = vec(em.o.wind) || (typeof em.o.wind === 'number' ? [em.o.wind, 0, 0] : ctx.wind), sp = em.o.speed || TUNE.rainSpeedMps;
       const k = em.k * (em.o.intensity ?? 1);
       ctx.rain = Math.max(ctx.rain, k);
-      f.update(dt, em.o.pos && em.o.follow !== true ? em.pos : ctx.camPos, [w[0] + 0.6, -sp, w[2] + 0.3], 0.55 * k, em.color || c);
+      f.update(dt, em.o.pos && em.o.follow !== true ? em.pos : ctx.camPos, [w[0] + 0.6, -sp, w[2] + 0.3], 0.8 * k, em.color || c);
     }, stop: () => f.dispose() };
   };
 
@@ -52,22 +52,22 @@ export function emitters(ctx, K) {
   M.smoke = em => {
     const pre = em.o.prewarm ?? em.o.persistent ?? true;
     const one = (age = 0) => {
-      const k = em.scale, q = inBox(em, [0.3 * k, 0, 0.3 * k]), d = em.dir || UP, life = (em.o.life || 5) * R.range(0.75, 1.25);
-      const p = K.puff(q[0], q[1], q[2], { seq: R() < 0.7 ? 'smoke' : 'wisp', v: R.cone(d, em.o.spread ?? 0.08), speed: (em.o.speed || 1.2) * Math.sqrt(k) * R.range(0.8, 1.2), life, s0: (em.o.radius || 0.3) * k, s1: (em.o.radius ? em.o.radius * 4 : 1.5) * k * R.range(0.8, 1.2), color: em.color || [0.3, 0.3, 0.3], a: (em.o.opacity ?? 0.45) * em.k, drag: 0.25, grav: -0.25, wind: 1, turb: 0.4, fin: 0.12, grow: 1.2 });
+      const k = em.scale, q = inBox(em, [0.3 * k, 0, 0.3 * k]), d = em.dir || UP, life = (em.o.life || 6) * R.range(0.75, 1.25), c = em.color ? em.color.map(v => Math.max(v, 0.03)) : [0.22, 0.22, 0.22];
+      const p = K.puff(q[0], q[1], q[2], { seq: R() < 0.75 ? 'smoke' : 'wisp', v: R.cone(d, em.o.spread ?? 0.06), speed: (em.o.speed || 1.8) * Math.sqrt(k) * R.range(0.85, 1.15), life, s0: (em.o.radius || 0.35) * k, s1: (em.o.radius ? em.o.radius * 4 : 1.8) * k * R.range(0.8, 1.2), color: c, color1: mul(c, 1.3), a: (em.o.opacity ?? 0.6) * em.k, drag: 0.2, grav: -0.3 * Math.sqrt(k), wind: 1, turb: 0.4 * Math.sqrt(k), fin: 0.08, grow: 1.5, erode: 0.2 });
       const ce = ctx.col.ceiling(q[0], q[1], q[2]); if (ce < Infinity) p.ceil = ce - 0.3 * k;
       if (age) adv(p, age);
       return p;
     };
-    const adv = (p, t) => { p.age = Math.min(t, p.life * 0.95); const m = (1 - Math.exp(-p.drag * t)) / p.drag; p.x += p.vx * m + ctx.wind[0] * t * 0.5; p.y += p.vy * m - 0.5 * p.grav * t * t * 0.5; p.z += p.vz * m + ctx.wind[2] * t * 0.5; if (p.y > p.ceil) p.y = p.ceil; };
+    const adv = (p, t) => { t = p.age = Math.min(t, p.life * 0.95); const e = Math.exp(-p.drag * t), m = (1 - e) / p.drag, vt = -p.grav / p.drag; p.x += p.vx * m + ctx.wind[0] * (t - m); p.y += p.vy * m + vt * (t - m); p.z += p.vz * m + ctx.wind[2] * (t - m); p.vx = p.vx * e + ctx.wind[0] * (1 - e); p.vy = p.vy * e + vt * (1 - e); p.vz = p.vz * e + ctx.wind[2] * (1 - e); if (p.y > p.ceil) p.y = p.ceil; };
     let first = pre;
-    return { update(dt) { const r = em.o.perSec || 5; if (first) { first = false; const n = Math.round(r * 4 * ctx.qp * em.rate); for (let i = 0; i < n; i++) one(i / n * 4.5); } for (let i = rate(em, r, dt); i > 0; i--) one(); } };
+    return { update(dt) { const r = em.o.perSec || (em.scale > 4 ? 4 : 6); if (first) { first = false; const L = em.o.life || 6, n = Math.round(r * L * ctx.qp * em.rate); for (let i = 0; i < n; i++) one(i / n * L); } for (let i = rate(em, r, dt); i > 0; i--) one(); } };
   };
 
   M.steam = em => ({ update(dt) {
     const k = em.scale, d = em.dir || UP, pulse = em.o.pulse ? (Math.sin(em.t * em.o.pulse * 6.283) > 0.3 ? 2 : 0.1) : 1;
-    for (let i = rate(em, (em.o.perSec || 9) * pulse, dt); i > 0; i--) {
+    for (let i = rate(em, (em.o.perSec || 12) * pulse, dt); i > 0; i--) {
       const q = inBox(em);
-      K.puff(q[0], q[1], q[2], { seq: R() < 0.6 ? 'wisp' : 'smoke', v: R.cone(d, em.o.spread ?? 0.07), speed: (em.o.speed || 3.5) * Math.sqrt(k) * R.range(0.8, 1.2), life: (em.o.life || 2.2) * R.range(0.7, 1.3), s0: 0.08 * k + (em.o.radius || 0), s1: R.range(0.6, 1.0) * k, color: em.color || [0.9, 0.92, 0.95], a: (em.o.opacity ?? 0.28) * em.k, drag: 1.6, grav: -0.7, wind: 1, turb: 0.6, erode: 0.5 });
+      K.puff(q[0], q[1], q[2], { seq: R() < 0.6 ? 'wisp' : 'smoke', v: R.cone(d, em.o.spread ?? 0.07), speed: (em.o.speed || 3.5) * Math.sqrt(k) * R.range(0.8, 1.2), life: (em.o.life || 2.2) * R.range(0.7, 1.3), s0: 0.08 * k + (em.o.radius || 0), s1: R.range(0.6, 1.0) * k, color: em.color || [0.9, 0.92, 0.95], a: (em.o.opacity ?? 0.35) * em.k, drag: 1.6, grav: -0.7, wind: 1, turb: 0.6, erode: 0.4 });
     }
   } });
 
@@ -76,18 +76,20 @@ export function emitters(ctx, K) {
     return { update(dt) {
       const k = em.scale * (0.3 + 0.7 * em.k), s = em.size || [(em.o.radius || 0.35) * 2 * em.scale, 0, (em.o.radius || 0.35) * 2 * em.scale];
       const area = clamp(Math.sqrt(s[0] * s[2]) / 0.7, 0.6, 5), I = (em.o.intensity ?? 1);
+      // flames that grow with `scale` already cover the extra area
+      const many = em.size ? area : Math.min(area, 1 + (area - 1) * 0.3);
       const fl = 0.75 + 0.25 * noise1(em.t * 9, sd | 0) + 0.1 * noise1(em.t * 23, 7);
-      L.p = [em.pos[0] + noise1(em.t * 3, 1) * 0.1, em.pos[1] + 0.7 * k, em.pos[2]]; L.I = 22 * k * Math.sqrt(area) * fl * em.k * I * (em.o.light ?? 1);
-      for (let i = rate(em, 9 * area, dt); i > 0; i--) {
+      L.p = [em.pos[0] + noise1(em.t * 3, 1) * 0.1, em.pos[1] + 0.7 * k, em.pos[2]]; L.I = 22 * k * Math.sqrt(many) * (k > 2 ? Math.sqrt(k / 2) : 1) * fl * em.k * I * (em.o.light ?? 1);
+      for (let i = rate(em, 9 * many, dt); i > 0; i--) {
         const x = em.pos[0] + R.sym(s[0] / 2) * 0.8, z = em.pos[2] + R.sym(s[2] / 2) * 0.8, sz = R.range(0.45, 0.75) * k * (em.o.height || 1);
-        const p = K.fire(x, em.pos[1] + sz * 0.85 + R.sym(s[1] / 2), z, { seq: 'flame', life: R.range(0.7, 1.2), s0: sz, s1: sz * 1.1, v: [(em.pos[0] - x) * 0.5, 0.5 * k, (em.pos[2] - z) * 0.5], heat: 1.15 * I, cool: 0.6, a: 0.85, drag: 1, grav: -0.5, fin: 0.25, fout: 0.5, grow: 0 });
+        const p = K.fire(x, em.pos[1] + sz * 0.85 + R.sym(s[1] / 2), z, { seq: 'flame', life: R.range(0.7, 1.2), s0: sz, s1: sz * 1.1, v: [(em.pos[0] - x) * 0.5, 0.5 * k, (em.pos[2] - z) * 0.5], heat: 0.85 * I, cool: 0.6, a: 0.8, drag: 1, grav: -0.5, fin: 0.25, fout: 0.5, grow: 0 });
         p.aspect = 1.15;
       }
-      if (k * area > 1.5) for (let i = (acc3 += dt * 5 * area * ctx.qp) | 0; i > 0; i--, acc3--) K.fire(em.pos[0] + R.sym(s[0] / 2), em.pos[1] + 0.6 * k, em.pos[2] + R.sym(s[2] / 2), { seq: 'roll', life: 1.3, s0: 0.4 * k, s1: 0.9 * k, v: [0, 2 * k, 0], heat: 1, cool: 0.7, drag: 1, grav: -1, fin: 0.2, a: 0.8 });
-      ctx.spr.put(SPR.glow, em.pos[0], em.pos[1] + 0.5 * k, em.pos[2], 1.6 * k * Math.sqrt(area), 1, 0.45, 0.15, 0.22 * fl * em.k * I);
-      if (em.o.embers !== false) for (let i = R.count(dt * 8 * area * ctx.qp * em.rate); i > 0; i--) K.ember(em.pos[0] + R.sym(s[0] / 2), em.pos[1] + 0.5 * k, em.pos[2] + R.sym(s[2] / 2), R.sym(0.5), R.range(1.5, 3.5), R.sym(0.5));
-      if (em.o.smoke !== false) { acc2 += dt * 2.5 * Math.sqrt(area) * ctx.qp * em.rate * (typeof em.o.smoke === 'number' ? em.o.smoke : 1); while (acc2 > 1) { acc2--; K.puff(em.pos[0] + R.sym(s[0] / 3), em.pos[1] + 1.3 * k, em.pos[2] + R.sym(s[2] / 3), { v: [0, 1.4, 0], speed: Math.sqrt(k), life: R.range(3, 5), s0: 0.3 * k, s1: 1.4 * k * Math.sqrt(area), color: [0.08, 0.075, 0.07], a: 0.4 * em.k, drag: 0.3, grav: -0.3, wind: 1, fin: 0.25 }); } }
-      if (ctx.detail >= 2 && em.k > 0.05) ctx.dist.put(DK.haze, em.pos[0], em.pos[1] + 1.6 * k, em.pos[2], 0.8 * k * Math.sqrt(area), 0.7 * em.k, 0, 0, 0, 0, 1, 0, 1.4, 0.1, 0, 0, 0, 0, sd);
+      if (k * area > 1.5) for (let i = (acc3 += dt * 5 * many * ctx.qp) | 0; i > 0; i--, acc3--) K.fire(em.pos[0] + R.sym(s[0] / 2), em.pos[1] + 0.6 * k, em.pos[2] + R.sym(s[2] / 2), { seq: 'roll', life: 1.3, s0: 0.4 * k, s1: 0.9 * k, v: [0, 2 * k, 0], heat: 0.7, cool: 0.7, drag: 1, grav: -1, fin: 0.2, a: 0.8 });
+      ctx.spr.put(SPR.glow, em.pos[0], em.pos[1] + 0.5 * k, em.pos[2], 1.6 * k * Math.sqrt(many), 1, 0.45, 0.15, 0.22 * fl * em.k * I);
+      if (em.o.embers !== false) for (let i = R.count(dt * 8 * many * ctx.qp * em.rate); i > 0; i--) K.ember(em.pos[0] + R.sym(s[0] / 2), em.pos[1] + 0.5 * k, em.pos[2] + R.sym(s[2] / 2), R.sym(0.5), R.range(1.5, 3.5) * Math.sqrt(k), R.sym(0.5), { size: R.range(0.012, 0.03) * Math.sqrt(Math.max(1, k)) });
+      if (em.o.smoke !== false) { acc2 += dt * 2.5 * Math.sqrt(many) * ctx.qp * em.rate * (typeof em.o.smoke === 'number' ? em.o.smoke : 1); while (acc2 > 1) { acc2--; K.puff(em.pos[0] + R.sym(s[0] / 3), em.pos[1] + 1.3 * k, em.pos[2] + R.sym(s[2] / 3), { v: [0, 1.4, 0], speed: Math.sqrt(k), life: R.range(3, 5), s0: 0.3 * k, s1: 1.4 * k * Math.sqrt(many), color: [0.08, 0.075, 0.07], a: 0.4 * em.k, drag: 0.3, grav: -0.3, wind: 1, fin: 0.25 }); } }
+      if (ctx.detail >= 2 && em.k > 0.05) ctx.dist.put(DK.haze, em.pos[0], em.pos[1] + 1.6 * k, em.pos[2], 0.8 * k * Math.sqrt(many), 0.7 * em.k, 0, 0, 0, 0, 1, 0, 1.4, 0.1, 0, 0, 0, 0, sd);
     }, stop: () => L.remove() };
   };
 
@@ -134,15 +136,15 @@ export function emitters(ctx, K) {
     const heads = em.o.points ? em.o.points.map(p => vec(p)) : em.size && !em.o.single ? (() => { const out = [], nx = Math.max(1, Math.round(em.size[0] / 3.5)), nz = Math.max(1, Math.round(em.size[2] / 3.5)); for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) out.push([em.pos[0] + ((i + 0.5) / nx - 0.5) * em.size[0], em.pos[1], em.pos[2] + ((j + 0.5) / nz - 0.5) * em.size[2]]); return out; })() : null;
     let mist = 0;
     return { update(dt) {
-      const H = heads || [em.pos], c = em.color || WATER, per = (em.o.perSec || 160) / Math.sqrt(H.length), rad = em.o.radius || 2.2 * em.scale;
+      const H = heads || [em.pos], c = em.color || WATER, per = (em.o.perSec || 260) / Math.sqrt(H.length), rad = em.o.radius || 2.2 * em.scale;
       for (const h of H) {
         const fl = ctx.floorOr([h[0], h[1] - 0.3, h[2]]), fall = Math.max(0.5, h[1] - fl), T = Math.sqrt(2 * fall / 9.8);
         if (ctx.camDist(h) > 45) continue;
         const n = R.count(per * em.rate * em.k * dt * ctx.qp);
-        for (let i = 0; i < n; i++) { const a = R() * 6.283, s = rad / T * R.range(0.25, 1.1); K.drop(h[0], h[1] - 0.05, h[2], Math.cos(a) * s, R.range(-0.5, 0.8), Math.sin(a) * s, c, { size: R.range(0.005, 0.01), a: 0.45, add: 0.8, lit: 0.85, k: 2.2, stretch: 0.03, floor: fl, life: T * 1.3, drag: 0.05 }); }
-        if (R() < dt * 12 * ctx.qp) { const a = R() * 6.283, r = R() * rad; const g = K.ring([h[0] + Math.cos(a) * r, fl + 0.01, h[2] + Math.sin(a) * r], UP, 0.02, 0.18, 0.4, c, 0.6, { a: 0.5 }); g.lit = 0.8; }
+        for (let i = 0; i < n; i++) { const a = R() * 6.283, s = rad / T * R.range(0.25, 1.1); K.drop(h[0], h[1] - 0.05, h[2], Math.cos(a) * s, R.range(-0.5, 0.8), Math.sin(a) * s, c, { size: R.range(0.007, 0.013), a: 0.7, add: 0.4, lit: 0.8, k: 2.4, stretch: 0.035, floor: fl, life: T * 1.3, drag: 0.05 }).tile = SPR.streak; }
+        if (R() < dt * 12 * ctx.qp) { const a = R() * 6.283, r = R() * rad; const g = K.ring([h[0] + Math.cos(a) * r, fl + 0.01, h[2] + Math.sin(a) * r], UP, 0.02, 0.2, 0.4, c, 1.5, { a: 0.5 }); g.lit = 0.8; }
         mist += dt * 3 * ctx.qp / Math.sqrt(H.length);
-        while (mist > 1) { mist--; K.puff(h[0] + R.sym(rad * 0.5), h[1] - R.range(0.3, fall * 0.8), h[2] + R.sym(rad * 0.5), { seq: 'wisp', v: [0, -1, 0], life: 1.6, s0: 0.4, s1: 1.1, color: c, a: 0.07 * em.k, drag: 1, grav: 0.2, fin: 0.3 }); }
+        while (mist > 1) { mist--; K.puff(h[0] + R.sym(rad * 0.5), h[1] - R.range(0.3, fall * 0.8), h[2] + R.sym(rad * 0.5), { seq: 'wisp', v: [0, -1, 0], life: 1.6, s0: 0.4, s1: 1.1, color: c, a: 0.1 * em.k, drag: 1, grav: 0.2, fin: 0.3 }); }
       }
       if (H.length && em.k > 0) ctx.rain = Math.max(ctx.rain, 0.6 * em.k);
     } };
@@ -214,7 +216,7 @@ export function emitters(ctx, K) {
       const hz = safeHz(em.o.hz || 2.5), c = em.color || c0, fs = ctx.R.settings?.flash ?? 1;
       // Capped at three flashes a second; with flashes off it becomes a dim steady glow.
       const ph = (em.t * hz + (em.o.phase || 0)) % 1, v = hz ? Math.exp(-ph * 9) * fs : 0.15, I = (em.o.intensity ?? 1) * em.k;
-      L.p = em.pos; L.c = c; L.I = 80 * v * I * em.scale; if (v > 0.02) glowAt(em.pos, 1.5 * em.scale, c, 2 * v, I);
+      L.p = em.pos; L.c = c; L.I = 80 * v * I * em.scale; if (v > 0.02) glowAt(em.pos, 1.0 * em.scale, c, 1.2 * v, I);
     }, stop: () => L.remove() };
   };
 
@@ -258,7 +260,7 @@ export function emitters(ctx, K) {
       }
       if (!cur || !em.o.lag && !tgt) cur = d; else cur = unit(add(cur, sub(d, cur), 1 - Math.exp(-(em.o.lag || 6) * dt)), d);
       const h = ctx.col.ray(add(em.pos, cur, 0.3), cur, range), l = h ? h.t + 0.3 : tgt ? Math.min(range, len(sub(tgt, em.pos)) + 2) : range, r1 = Math.tan(ang) * l;
-      cone.set(em.pos, cur, l, em.o.radius || 0.15, r1 + 0.15, mul(c, 1.6), I, 0.5);
+      cone.set(em.pos, cur, l, em.o.radius || 0.15, r1 + 0.15, mul(c, 1.0), I, 0.5);
       const tc = unit(sub(ctx.camPos, em.pos)), face = Math.max(0, tc[0] * cur[0] + tc[1] * cur[1] + tc[2] * cur[2]) ** 30;
       glowAt(em.pos, (0.5 + face * 3) * em.scale, c, 1 + face * 3 * K.flashK(), I);
       if (h) { const q = add(h.pos, h.normal, 0.05); ctx.spr.put(SPR.glow, q[0], q[1], q[2], r1 * 1.5, c[0], c[1], c[2], 0.5 * I, 1, 2, h.normal[0], h.normal[1], h.normal[2]); L.p = add(h.pos, h.normal, 1.5); L.I = 25 * I; L.range = Math.max(6, r1 * 4); } else L.I = 0;
@@ -268,12 +270,16 @@ export function emitters(ctx, K) {
 
   M.god_rays = em => {
     const n = em.o.count || (em.size ? clamp(Math.round(em.size[0] * em.size[2] / 6), 2, 7) : 1), c0 = em.color || mul(ctx.light.sun.map(v => v / Math.max(0.01, ...ctx.light.sun)), 1);
-    const rays = Array.from({ length: n }, (_, i) => ({ cone: lightCone(ctx, { tight: 0.3 }), off: n > 1 ? inBox(em).map((v, j) => v - em.pos[j]) : [0, 0, 0], r: R.range(0.6, 1.3), ph: R() * 10 + i }));
+    const d0 = em.dir || [0, -1, 0];
+    // rays start spread across the upstream face of the box
+    const bx = em.size || [2 * em.scale, 0.5, 2 * em.scale], ax = Math.abs(d0[0]) > Math.abs(d0[2]) ? 2 : 0;
+    const spread = i => { const o = [0, 1, 2].map(j => R.sym(bx[j] * 0.4) - d0[j] * bx[j] * 0.4); o[ax] = ((i + R.range(0.2, 0.8)) / n - 0.5) * bx[ax]; return o; };
+    const rays = Array.from({ length: n }, (_, i) => ({ cone: lightCone(ctx, { tight: 0.3 }), off: n > 1 ? spread(i) : [0, 0, 0], r: R.range(0.6, 1.3), ph: R() * 10 + i }));
     const motes = em.o.motes === false ? null : moteField(ctx, { box: [3, 3, 3], count: 120, size: 0.008, alpha: 1, turb: 0.2, freq: 0.3, vel: [0.02, -0.03, 0.01], add: 1, lit: 0, twinkle: 0.8, tile: SPR.glow });
     return { update(dt) {
-      const d = em.dir || (em.o.to ? unit(sub(ctx.resolve(em.o.to) || em.pos, em.pos), [0, -1, 0]) : unit(mul(ctx.light.sunDir, -1))), l = em.o.length || (em.o.to ? len(sub(ctx.resolve(em.o.to), em.pos)) : 8);
+      const d = em.dir || (em.o.to ? unit(sub(ctx.resolve(em.o.to) || em.pos, em.pos), [0, -1, 0]) : unit(mul(ctx.light.sunDir, -1))), l = em.o.length || (em.o.to ? len(sub(ctx.resolve(em.o.to) || em.pos, em.pos)) : em.size ? Math.max(4, Math.abs(d[0]) * em.size[0] + Math.abs(d[1]) * em.size[1] + Math.abs(d[2]) * em.size[2]) : 8);
       const r0 = em.o.radius || (n > 1 ? 0.35 : 0.8) * em.scale, c = em.color || (ctx.light.sun[0] + ctx.light.sun[1] > 0.01 ? c0 : [1, 0.95, 0.85]), I = (em.o.intensity ?? 1) * em.k;
-      for (const r of rays) { const rr = r0 * (n > 1 ? r.r : 1); r.cone.set(add(em.pos, r.off), d, l * 1.3, rr, rr * (em.o.spread || 1.6), mul(c, 1.2), 0.55 * I * (0.8 + 0.2 * noise1(em.t * 0.3 + r.ph, 4)), 0.8); }
+      for (const r of rays) { const rr = r0 * (n > 1 ? r.r : 1); r.cone.set(add(em.pos, r.off), d, l * 1.3, rr, rr * (em.o.spread || 1.6), mul(c, 0.9), 0.5 * I * (0.8 + 0.2 * noise1(em.t * 0.3 + r.ph, 4)), 0.8); }
       if (motes) { const s = Math.max(r0 * 2, Math.min(l, 6)); motes.U.uBox.value.set(em.size ? em.size[0] : s, Math.min(l, 8) * 0.7, em.size ? em.size[2] : s); motes.update(dt, add(em.pos, d, l * 0.4), I, mul(c, 1.5)); }
     }, stop() { rays.forEach(r => r.cone.dispose()); motes?.dispose(); } };
   };
@@ -285,10 +291,10 @@ export function emitters(ctx, K) {
       const c = em.color || c0, a = em.pos, b = ctx.resolve(em.o.to) || add(a, em.dir || UP, em.o.length || 1), I = (em.o.intensity ?? 1) * em.k;
       if (em.o.interval || em.o.intermittent) { if ((gate -= dt) <= 0) { on = !on; gate = on ? R.range(0.15, 0.6) : (em.o.interval || 1) * R.range(0.5, 1.5); } }
       if (!on || I < 0.01) { L.I = 0; return; }
-      if ((next -= dt) <= 0) { next = 0.045; segs = []; for (let i = 0; i < (em.o.count || 2); i++) segs.push(...boltTree(a, b, R, { jag: em.o.jag ?? 0.14, levels: 5, forks: 1 })); if (R() < 0.3) K.sparks(R() < 0.5 ? a : b, null, 3, { speed: 3, color: [0.8, 0.9, 1], color1: c, life: 0.4 }); }
-      const f = (0.6 + 0.4 * R()) * I, w = (em.o.width || 0.035) * em.scale;
-      for (const s of segs) ctx.rib.strip(s.pts, w * 2.4 * s.w, mul(c, 5), f, PROF.bolt);
-      glowAt(a, 0.35 * em.scale, c, 1.5 * f); glowAt(b, 0.35 * em.scale, c, 1.5 * f);
+      if ((next -= dt) <= 0) { next = 0.045; segs = []; for (let i = 0; i < (em.o.count || 2); i++) segs.push(...boltTree(a, b, R, { jag: em.o.jag ?? 0.12, levels: 6, forks: 2 })); if (R() < 0.3) K.sparks(R() < 0.5 ? a : b, null, 3, { speed: 3, color: [0.8, 0.9, 1], color1: c, life: 0.4 }); }
+      const f = (0.6 + 0.4 * R()) * I, w = (em.o.width || 0.025) * em.scale;
+      for (const s of segs) ctx.rib.strip(s.pts, w * 2.4 * s.w, mul(c, 3.5), f, PROF.bolt);
+      glowAt(a, 0.25 * em.scale, c, 1.0 * f); glowAt(b, 0.25 * em.scale, c, 1.0 * f);
       L.p = mul(add(a, b), 0.5); L.c = c; L.I = 18 * f * em.scale;
     }, stop: () => L.remove() };
   };
@@ -303,7 +309,7 @@ export function emitters(ctx, K) {
       const w = (em.o.width || (cut ? 0.03 : 0.012)) * em.scale, f = I * (0.85 + 0.15 * Math.sin(em.t * 50));
       ctx.rib.seg(a, b, w * 3, w * 3, mul(c, cut ? 8 : 4), f, f, PROF.laser);
       if (cut) ctx.rib.seg(a, b, w * 10, w * 10, c, 0.15 * f, 0.15 * f, PROF.soft);
-      glowAt(a, w * 12, c, 1.5, I); glowAt(b, w * (cut ? 25 : 10), c, 2, I);
+      glowAt(a, w * 8, c, 1.2, I); glowAt(b, w * (cut ? 12 : 10), c, 1.5, I);
       L.p = add(b, d, -0.3); L.c = c; L.I = (cut ? 25 : 2) * f;
       if (cut) {
         const back = n || mul(d, -1);
@@ -316,27 +322,28 @@ export function emitters(ctx, K) {
 
   // ------------------------------------------------------------ wind-blown litter
   M.wind_debris = em => {
-    const kind = em.o.kind || 'mixed', items = [], n = Math.round((em.o.count || 40) * clamp(ctx.qp, 0.3, 1.2));
-    const box = em.size || [24, 4, 24], follow = !em.o.pos;
+    const kind = em.o.kind || 'mixed', items = [], n = Math.round((em.o.count || 60) * clamp(ctx.qp, 0.3, 1.2));
+    const box = em.size || [16, 4, 16], follow = !em.o.pos;
+    const centre = () => (follow ? [ctx.camPos[0] + ctx.camFwd[0] * box[0] * 0.35, ctx.camPos[1], ctx.camPos[2] + ctx.camFwd[2] * box[2] * 0.35] : em.pos);
     const spawn = (it, init) => {
-      const c = follow ? ctx.camPos : em.pos, w = wind(), wd = unit([w[0], 0, w[2]], [1, 0, 0]);
+      const c = centre(), w = wind(), wd = unit([w[0], 0, w[2]], [1, 0, 0]);
       let x = c[0] + R.sym(box[0] / 2), z = c[2] + R.sym(box[2] / 2);
       if (!init) { x = c[0] - wd[0] * box[0] * 0.5 - wd[2] * R.sym(box[2] / 2); z = c[2] - wd[2] * box[2] * 0.5 + wd[0] * R.sym(box[0] / 2); }
       const g = ctx.floorAt(x, (follow ? c[1] : c[1] + box[1] / 2) + 1, z); it.g = isFinite(g) ? g : c[1] - 1;
-      it.p = [x, it.g + (R() < 0.7 ? R() * 0.3 : R() * box[1] * 0.6), z]; it.v = [0, 0, 0]; it.ph = R() * 100; it.rot = R() * 6; it.t = 0;
-      const r = R(); it.k = kind === 'mixed' ? (r < 0.3 ? 0 : r < 0.65 ? 1 : 2) : kind === 'paper' ? 0 : kind === 'leaves' ? 1 : 2;
-      it.s = [R.range(0.07, 0.13), R.range(0.03, 0.05), R.range(0.01, 0.025)][it.k] * em.scale;
-      it.c = em.color || [[0.75, 0.74, 0.7], [[0.35, 0.22, 0.08], [0.25, 0.25, 0.1], [0.4, 0.3, 0.12]][R.int(3)], [0.25, 0.23, 0.2]][it.k];
+      it.p = [x, it.g + (R() < 0.5 ? R() * 0.5 : R() * box[1] * 0.7), z]; it.v = [0, 0, 0]; it.ph = R() * 100; it.rot = R() * 6; it.t = 0;
+      const r = R(); it.k = kind === 'mixed' ? (r < 0.35 ? 0 : r < 0.8 ? 1 : 2) : kind === 'paper' ? 0 : kind === 'leaves' ? 1 : 2;
+      it.s = [R.range(0.1, 0.16), R.range(0.06, 0.1), R.range(0.02, 0.04)][it.k] * em.scale;
+      it.c = em.color || [[0.9, 0.88, 0.82], [[0.45, 0.25, 0.06], [0.3, 0.28, 0.08], [0.5, 0.35, 0.1]][R.int(3)], [0.12, 0.11, 0.1]][it.k];
       return it;
     };
     const wind = () => { const w = vec(em.o.wind) || (em.dir ? mul(em.dir, em.o.speed || 5) : ctx.wind); return len(w) < 0.5 ? [4, 0, 1.5] : w; };
     let dust = 0;
     return { update(dt) {
       if (!items.length) for (let i = 0; i < n; i++) items.push(spawn({}, true));
-      const w = wind(), gust = 0.6 + 0.6 * Math.max(0, noise1(em.t * 0.35, 5) + 0.3), c = follow ? ctx.camPos : em.pos;
+      const w = wind(), gust = 0.6 + 0.6 * Math.max(0, noise1(em.t * 0.35, 5) + 0.3), c = centre();
       for (const it of items) {
         it.t += dt; const lift = noise1(it.t * 1.5 + it.ph, 2), drag = it.k === 2 ? 1.5 : 2.5, kk = 1 - Math.exp(-drag * dt);
-        const tv = [w[0] * gust + noise1(it.t + it.ph, 3) * 2, lift * 2.2 * gust - (it.k === 2 ? 1.5 : 0.6), w[2] * gust + noise1(it.t + it.ph, 4) * 2];
+        const tv = [w[0] * gust + noise1(it.t + it.ph, 3) * 2, lift * 3 * gust - (it.k === 2 ? 1.5 : 0.3), w[2] * gust + noise1(it.t + it.ph, 4) * 2];
         for (let j = 0; j < 3; j++) { it.v[j] += (tv[j] - it.v[j]) * kk; it.p[j] += it.v[j] * dt; }
         if (it.p[1] < it.g + 0.02) { it.p[1] = it.g + 0.02; it.v[1] = Math.abs(it.v[1]) * 0.3 + (R() < 0.05 ? 2 * gust : 0); it.v[0] *= 0.92; it.v[2] *= 0.92; }
         it.rot += dt * (3 + len(it.v)) * (it.k === 2 ? 0.2 : 1);

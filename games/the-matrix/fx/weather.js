@@ -53,7 +53,7 @@ void main() {
   float back = 0.6 + 2.5 * pow(max(dot(-toC, ld), 0.0), 6.0);
   float sb = 0.5 + 1.5 * pow(max(dot(-toC, uSunDir), 0.0), 4.0);
   vec3 L = (uSkyCol * 1.2 + uSunCol * 0.35 * sb) + lc * back * 1.5;
-  vCol = vec4(uCol * L + uCol * 0.02 * uExposure, a);
+  vCol = vec4(uCol * L * 1.5 + uCol * 0.05 * uExposure, a);
   vQ = position.xy; vec4 mv = viewMatrix * vec4(wp, 1.0); vZ = -mv.z;
   gl_Position = a > 0.002 ? projectionMatrix * mv : vec4(2.0, 2.0, 2.0, 1.0);
 }`;
@@ -86,7 +86,7 @@ void main() {
   vec3 ld; vec3 lc = fxLocal(c, ld);
   float dist = length(cameraPosition - c);
   float a = uP.z * step(u, 1.0) * step(-9e3, g) * (1.0 - smoothstep(S * 0.3, S * 0.5, length(r * S)));
-  vCol = vec4(uCol * (uSkyCol * 1.3 + uSunCol * 0.4 + lc * 1.5) + uCol * 0.02 * uExposure, a);
+  vCol = vec4(uCol * (uSkyCol * 1.6 + uSunCol * 0.5 + lc * 2.0) + uCol * 0.05 * uExposure, a);
   vQ = vec3(position.xy, ripple ? u : -u - 0.001);
   gl_Position = a > 0.002 ? projectionMatrix * viewMatrix * vec4(wp, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
 }`;

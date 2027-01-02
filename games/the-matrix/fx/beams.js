@@ -30,7 +30,7 @@ export function lightCone(ctx, o = {}) {
         float dust = mix(1.0, 0.3 + 1.4 * n, uK.y);
         vec4 mv = viewMatrix * vec4(vW, 1.0);
         float soft = fxSoft(-mv.z, max(0.3, uShape.y * 0.5)) * smoothstep(0.2, 2.0, -mv.z);
-        float a = body * fall * dust * soft * uK.x * 0.5;
+        float a = body * fall * dust * soft * uK.x * 0.3;
         gl_FragColor = vec4(fxAdd(uCol * a * uExposure), 0.0); }`,
   });
   const mesh = fxFlags(new THREE.Mesh(geo(), m)); mesh.frustumCulled = false; mesh.renderOrder = 27; mesh.name = 'fx:cone';

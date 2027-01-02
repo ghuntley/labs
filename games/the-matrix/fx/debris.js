@@ -16,7 +16,7 @@ const KINDS = {
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _ax = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _e = new THREE.Euler();
 
 export function glassMaterial(ctx, o = {}) {
-  const m = new THREE.MeshStandardMaterial({ color: o.color ?? 0x9fb8b8, metalness: 1, roughness: 0.04, transparent: true, opacity: o.opacity ?? 0.55, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.5 });
+  const m = new THREE.MeshStandardMaterial({ color: o.color ?? 0xb8d0cc, metalness: 1, roughness: 0.05, transparent: true, opacity: o.opacity ?? 0.4, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.5 });
   m.forceSinglePass = true;
   // Fresnel-weighted coverage plus a glint term so tumbling shards sparkle even in flat light.
   patch(m, 'glass', sh => {
@@ -25,8 +25,8 @@ export function glassMaterial(ctx, o = {}) {
       { vec3 V = normalize(vViewPosition); float fr = pow(1.0 - abs(dot(normal, V)), 3.0);
         vec3 R = reflect(-V, normal);
         float gl = pow(max(dot(R, normalize(vec3(0.3, 0.8, 0.5))), 0.0), 60.0) + pow(max(dot(R, normalize(vec3(-0.6, 0.5, -0.4))), 0.0), 80.0);
-        outgoingLight += uGlint * (gl * 6.0 + fr * 0.25);
-        diffuseColor.a = clamp(diffuseColor.a * 0.6 + fr * 0.6 + gl, 0.0, 1.0); }
+        outgoingLight = outgoingLight * 0.8 + uGlint * (gl * 5.0 + fr * 0.2 + 0.06);
+        diffuseColor.a = clamp(diffuseColor.a * 0.7 + fr * fr * 0.6 + gl, 0.0, 1.0); }
       #include <opaque_fragment>`);
   });
   return reflective(ctx, m, 1.6);

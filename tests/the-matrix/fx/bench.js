@@ -11,6 +11,7 @@ const Q = new URLSearchParams(location.search);
 const canvas = document.getElementById('c');
 const R = await createRenderer(canvas, { tier: Q.get('q') || 'high', capture: Q.has('cap'), assets, settings: { shake: 1, flash: 1, motion: 1 } });
 R.resize(innerWidth, innerHeight);
+if (Q.has('hdr')) (await import('./hdr.js')).installHdr(R, { samples: +Q.get('hdr') > 1 ? 4 : 0 });
 const fx = await createFx(R); fx.ctx.strict = Q.has('cap');
 let cast = null; try { cast = await createCast(R); await cast.preload(['neo', 'smith']); } catch (e) { console.log('no cast', e); }
 
@@ -30,6 +31,7 @@ const STAGES = {
   hall: { look: 'lobby', bg: 0x1c2422, sun: 1.6, amb: 0.5, env: 0.35 },
   night: { look: 'matrix-night', bg: 0x050807, sun: 0.25, amb: 0.12, env: 0.08, lamps: true },
   day: { look: 'rooftop', bg: 0xa9c4c0, sun: 3, amb: 1.0, env: 0.8, open: true },
+  corridor: { look: 'matrix-interior', bg: 0x0c100c, sun: 0.5, amb: 0.25, env: 0.15 },
   dark: { look: 'code', bg: 0x000000, sun: 0.2, amb: 0.1, env: 0.05, open: true, bare: true },
 };
 let root = null, stage = null, props = [], figs = [], bullets = [], hooks = [], time = 0, scale = 1;
@@ -104,11 +106,12 @@ const S = {
   hit: () => { fig('smith'); cam([1, 1.6, 2.5], P); fx.spawn('hit_heavy', { pos: [0, 1.4, 0.15], dir: [1, 0.1, 0] }); return 0.07; },
   explosion: () => { cam([0, 2.5, 11], [0, 2, 0], 55); fx.spawn('explosion', { pos: [0, 0.5, 0] }); return [0.15, 0.5, 1.2, 3]; },
   elevator: () => { cam([7, 2.2, 6], [0, 1.5, -2], 60); fx.spawn('explosion', { pos: [0, 0, -5.8], dir: [0, 0, 1], kind: 'elevator' }); return [0.5, 1.4]; },
-  crash: () => { setStage('day'); cam([30, 25, 45], [0, 15, 0], 55); fx.spawn('explosion', { pos: [0, 15, 0], kind: 'crash' }); return [0.6, 1.5, 3.5]; },
+  crash: () => { setStage('day'); cam([10, 22, 45], [0, 18, 0], 55); fx.spawn('explosion', { pos: [0, 18, 0], kind: 'crash', dir: [0, 0, 1] }); return [0.6, 1.5, 3.5]; },
   fireball: () => { cam([0, 2, 9], [0, 2, 0]); fx.spawn('fireball', { pos: [0, 1, 0] }); return 0.7; },
   bullets: () => { setStage('day'); fig('neo'); scale = 0.06; cam([2.2, 1.5, 2.2], [0, 1.3, 0], 50); for (let i = 0; i < 5; i++) { const b = fire([-8, 1.4, -1 + i * 0.3], [2, 1.1 + (i % 3) * 0.25, -0.5 + i * 0.25], 27, { trail: true }); for (let k = 0; k < 3; k++) b.pos[k] += b.vel[k] / 27 * (9.5 - i * 1.1); } return 0.3; },
   bullets_front: () => { S.bullets(); cam([3.5, 1.5, 0.9], [-2, 1.3, -0.2], 50); return 0.3; },
-  frozen: () => { fig('neo', [0, 0, -1.5]); cam([1.6, 1.6, 2.6], [0, 1.4, 0], 50); const L = []; for (let i = 0; i < 9; i++) L.push(fire([-0.8 + (i % 5) * 0.4, 1.1 + Math.floor(i / 5) * 0.4 + (i % 2) * 0.15, 6], [-0.8 + (i % 5) * 0.4, 1.1 + Math.floor(i / 5) * 0.4 + (i % 2) * 0.15, -1], 20)); for (const b of L) { b.pos[2] = (b.pos[0] * 7 % 0.4); } step(0.016, false); for (const b of L) b.frozen = true; return 0.5; },
+  bullets_close: () => { S.bullets(); cam([1.2, 1.9, 1.0], [0, 1.2, 0], 55); return 0.3; },
+  frozen: () => { setStage('corridor'); fig('neo', [0, 0, -1.5]); cam([1.6, 1.6, 2.6], [0, 1.4, 0], 50); const L = []; for (let i = 0; i < 9; i++) L.push(fire([-0.8 + (i % 5) * 0.4, 1.1 + Math.floor(i / 5) * 0.4 + (i % 2) * 0.15, 6], [-0.8 + (i % 5) * 0.4, 1.1 + Math.floor(i / 5) * 0.4 + (i % 2) * 0.15, -1], 20)); for (const b of L) { b.pos[2] = (b.pos[0] * 7 % 0.4); } step(0.016, false); for (const b of L) b.frozen = true; return 0.5; },
   pillar: () => { const m = box(1.2, 4, 1.2, 0, 2, -1, new THREE.MeshStandardMaterial({ color: 0x8d918c, roughness: 0.6 })); cam([4, 2, 5], [0, 1.5, -1]); fx.shatter(m, { surface: 'stone', point: [0.6, 1.5, -1], dir: [-1, 0, 0.2], force: 5 }); return [0.25, 0.8, 3]; },
   chipping: () => { const m = box(1.2, 4, 1.2, 0, 2, -1, new THREE.MeshStandardMaterial({ color: 0x8d918c, roughness: 0.6 })); cam([2, 1.8, 2.5], [0, 1.4, -1]); let t = 0, n = 0; hooks.push(dt => { t += dt; while (t > 0.06) { t -= 0.06; n++; fx.spawn('impact', { pos: [Math.sin(n * 2.4) * 0.4, 1.4 + Math.cos(n * 1.7) * 0.4, -0.4], normal: [0, 0, 1], dir: [0, 0, -1], surface: 'stone', obj: m }); } }); return 1.6; },
   glass: () => { const m = box(2.4, 2.4, 0.02, 0, 1.4, 0, new THREE.MeshStandardMaterial({ color: 0x88aaaa, transparent: true, opacity: 0.3 })); cam([2.5, 1.6, 3.5], [0, 1.2, 0]); fx.shatter(m, { surface: 'glass', point: [0.3, 1.5, 0], dir: [0, 0, 1], force: 3 }); return [0.15, 0.45]; },
@@ -130,22 +133,32 @@ const S = {
   shockwave: () => { cam([0, 3, 9], [0, 0.5, 0], 60); fx.spawn('shockwave', { pos: [0, 0, 0] }); fx.spawn('ground_crack', { pos: [0, 0, 0] }); return [0.2, 1.5]; },
   rings: () => { cam([0, 1.5, 2], [0, 1.5, -6]); fx.spawn('sound_rings', { pos: [0, 1.5, -3], scale: 1.5 }); fx.spawn('shockwave', { pos: [2, 1.5, -3], scale: 0.4 }); return 0.25; },
   electric: () => { setStage('night'); const f = fig('neo'); cam([1, 1.5, 3.5], [0, 1.1, 0]); fx.spawn('electric', { figure: f, actor: actorFor(f), onActor: true, pos: [0, 0, 0] }); fx.spawn('lightning', { pos: [-4, 2, -2], to: [-0.2, 1.3, 0] }); return 0.15; },
-  emp: () => { setStage('night'); cam([0, 20, 110], [0, 20, 0], 60); fx.spawn('emp', { pos: [0, 20, 0], screen: false }); return [0.9, 1.8]; },
+  emp: () => { setStage('dark'); cam([0, 20, 110], [0, 20, 0], 60); fx.spawn('emp', { pos: [0, 20, 0], screen: false }); return [0.9, 1.8]; },
   jack_in: () => { const f = fig('neo'); cam([1.5, 1.5, 3.5], [0, 1.2, 0]); fx.spawn('jack_in', { figure: f, actor: actorFor(f), onActor: true, pos: [0, 0, 0] }); return 0.5; },
   tunnel: () => { fx.spawn('jack_in', {}); return 0.3; },
   morph: () => { const f = fig('smith'); cam([0.5, 1.5, 2.6], [0, 1.1, 0]); fx.spawn('agent_morph', { figure: f, actor: actorFor(f), onActor: true, pos: [0, 0, 0] }); return 0.6; },
   glitch: () => { fig('neo'); cam([0.5, 1.5, 3], [0, 1.1, 0]); fx.spawn('glitch', { intensity: 1.5 }); return 0.05; },
   code_burst: () => { const f = fig('neo'); cam([1, 1.5, 3.5], [0, 1.2, 0]); fx.spawn('code_burst', { figure: f, actor: actorFor(f), pos: [0, 1.3, 0] }); return 0.25; },
-  light_burst: () => { const f = fig('smith'); f.bones.upperArmL.rotation.z = 0; f.bones.upperArmR.rotation.z = 0; cam([0, 1.5, 5], [0, 1.3, 0], 55); fx.spawn('light_burst', { figure: f, actor: actorFor(f), onActor: true, pos: [0, 0, 0], screen: false }); return [1.0, 1.9]; },
-  shatter_body: () => { const f = fig('smith'); cam([1, 1.5, 4.5], [0, 1.2, 0], 55); fx.spawn('shatter_body', { figure: f, actor: actorFor(f), pos: [0, 1.3, 0] }); f.root.visible = false; return [0.1, 0.35]; },
+  light_burst: () => { setStage('corridor'); const f = fig('smith'); f.bones.upperArmL.rotation.z = 0; f.bones.upperArmR.rotation.z = 0; cam([0, 1.5, 5], [0, 1.3, 0], 55); fx.spawn('light_burst', { figure: f, actor: actorFor(f), onActor: true, pos: [0, 0, 0], screen: false }); return [1.0, 1.9]; },
+  shatter_body: () => { setStage('corridor'); const f = fig('smith'); cam([1, 1.5, 4.5], [0, 1.2, 0], 55); fx.spawn('shatter_body', { figure: f, actor: actorFor(f), pos: [0, 1.3, 0] }); f.root.visible = false; return [0.1, 0.35]; },
   sonic: () => { setStage('day'); cam([8, 12, 14], [0, 12, 0], 60); fx.spawn('sonic_boom', { pos: [0, 12, 0], dir: [0, 1, 0.2], screen: false }); return 0.3; },
   goo: () => { cam([1, 1.4, 2.5], [0, 0.8, 0]); fx.liquid({ pos: [0, 0.3, 0], w: 2, h: 3, kind: 'goo', shape: 'ellipse' }).ripple([0, 0.3, 0], 2); fx.spawn('goo', { pos: [0, 0.5, 0], scale: 1.5 }); return 0.3; },
-  splash: () => { cam([1.5, 1.5, 3], [0, 0.4, 0]); fx.liquid({ pos: [0, 0.02, 0], w: 8, h: 8 }).splash([0, 0.02, 0], 1.2); return 0.3; },
-  chrome: () => { cam([0.8, 1.5, 2.2], [0, 1.4, 0]); const c = fx.chrome({ pos: [0, 1.4, 0], w: 1.4, h: 2, cracked: true }); c.heal([0.2, 1.5, 0], 2); c.touch([0.2, 1.5, 0], { dur: 2, strength: 2 }); return 1.0; },
+  splash: () => { cam([1.5, 1.5, 3], [0, 0.4, 0]); fx.liquid({ pos: [0, 0.1, 0], w: 8, h: 8 }).splash([0, 0.1, 0], 1.2); return 0.3; },
+  chrome: () => { cam([0.8, 1.5, 2.2], [0, 1.4, 0]); const c = fx.chrome({ pos: [0, 1.4, 0], w: 1.4, h: 2, cracked: true }); c.heal([0.2, 1.5, 0], 2); c.touch([0.2, 1.5, 0], { dur: 2 }); return [0.4, 1.2]; },
   facade: () => { setStage('day'); const f = fx.facade({ pos: [0, 40, -30], w: 50, h: 80 }); cam([25, 75, 15], [0, 45, -30], 55); f.impact([5, 50, -30], { hole: 0 }); return [0.5, 1.2]; },
   facade_break: () => { setStage('day'); const f = fx.facade({ pos: [0, 40, -30], w: 50, h: 80 }); cam([25, 60, 30], [0, 45, -30], 55); f.impact([5, 50, -30], { explode: true, delay: 0.3 }); return 1.5; },
   rubber: () => { setStage('day'); const r = fx.rubber({ pos: [0, 0.02, 0], w: 24, h: 40 }); root.children[0].visible = false; cam([0, 5, 9], [0, -0.5, 0], 55); r.impact([0, 0, 0], { depth: 3 }); return 0.15; },
   cloth: () => { cam([1, 1.8, 5], [0, 1.5, 0], 55); fx.setWind([1.5, 0, 2.5]); fx.cloth({ kind: 'curtain', pos: [-2, 1.5, 0], w: 1.8, h: 2.6 }); fx.cloth({ kind: 'plastic', pos: [0.2, 1.4, 0], w: 1.8, h: 2.4 }); fx.cloth({ kind: 'flag', pos: [2.4, 2.2, 0], w: 1.4, h: 0.9, wind: [5, 0, 1] }); fx.rope({ a: [-3, 3.2, 1], b: [3, 3.2, 1], slack: 0.08 }); fx.rope({ a: [-3, 3.6, 0.5], b: [3, 3.4, 0.5], kind: 'cable', slack: 0.05 }); return 1.5; },
+  code_misc: () => { setStage('dark'); cam([0, 1.6, 5], [0, 1.4, 0], 55); fx.codeRain({ mode: 'plane', pos: [-2.2, 1.5, 0], w: 2, h: 2.5 }); const t = fx.codeRain({ mode: 'texture', width: 256, height: 256, rows: 16 }); const m = box(1.4, 1.4, 1.4, 0.2, 1.2, 0, new THREE.MeshBasicMaterial({ map: t.texture })); m.rotation.y = 0.6; const s = fx.codeRain({ mode: 'surface', geometry: new THREE.TorusKnotGeometry(0.6, 0.22, 96, 16), pos: [2.4, 1.4, 0], cell: 0.08 }); s.object.rotation.y = 0.3; return 0.5; },
+  lightning: () => { setStage('night'); cam([0, 2, 8], [0, 25, -60], 70); root.children.slice(1).forEach(c => (c.visible = false)); fx.spawn('lightning', { pos: [0, 0, -80], screen: false }); return 0.1; },
+  laser_cut: () => { setStage('night'); cam([1.5, 1.6, 0], [0, 1.3, -5]); fx.emit('laser', { pos: [-2, 2.5, -1], to: [0, 1.3, -6], kind: 'cut', prewarm: true }); fx.emit('tv_glow', { pos: [2, 1, -5], prewarm: true }); fx.emit('embers', { pos: [0, 0.5, -4], prewarm: true }); return 1; },
+  decals: () => { cam([0, 4, 3], [0, 0, 0], 55); ['blood', 'blood_dir', 'blood_pool', 'scorch', 'crack', 'spall', 'wet'].forEach((k, i) => fx.decal(k, [(i % 4 - 1.5) * 1.6, 0, Math.floor(i / 4) * 1.6 - 0.8], [0, 1, 0], { size: 1.5 })); return 0.1; },
+  mirror: () => { cam([0.5, 1.5, -3.5], [0, 1.5, -6]); fx.spawn('ripple', { pos: [0, 1.5, -6], normal: [0, 0, 1], kind: 'mirror', scale: 1.5 }); return 0.4; },
+  drain: () => { cam([0, 3, 3], [0, 0.3, 0]); const l = fx.liquid({ pos: [0, 0.8, 0], w: 4, h: 4, kind: 'sewage', shape: 'disc', foam: 0.4 }); l.drain([0, 0.8, 0], { dur: 2 }); fx.chrome({ geometry: new THREE.SphereGeometry(0.4, 48, 32), pos: [1.8, 1.8, 0], flow: 1 }).ripple([0, 0]); return 1.5; },
+  ambient: () => { setStage('night'); cam([0, 1.6, 4], [0, 1.3, 0], 60); fx.emit('bubbles', { pos: [-1.5, 1, 0], prewarm: true }); fx.emit('drip', { pos: [0, 3, 0], interval: 0.2, prewarm: true }); fx.emit('flies', { pos: [1.2, 1.3, 0], prewarm: true }); fx.emit('strobe', { pos: [0, 4, -3], prewarm: true }); fx.emit('snow', { prewarm: true }); return 1.2; },
+  release: () => { setStage('corridor'); const f = fig('smith'); cam([1, 1.5, 5], [0, 1.2, 0], 55); fx.spawn('shatter_body', { figure: f, actor: actorFor(f), pos: [0, 1.3, 0] }); fx.spawn('light_burst', { pos: [0, 1.3, 0], scale: 2 }); f.root.visible = false; return 0.2; },
+  jack_out: () => { const f = fig('neo'); cam([1.5, 1.5, 3.5], [0, 1.2, 0]); fx.spawn('jack_out', { figure: f, actor: actorFor(f), onActor: true, pos: [0, 0, 0] }); fx.spawn('glitch', { pos: [1.5, 1.2, 0] }); return 0.6; },
+  bodies: () => { cam([2, 2, 5], [0, 0.8, 0]); for (let i = 0; i < 6; i++) { const m = box(0.5, 0.5, 0.5, (i % 2) * 0.6 - 0.3, 0.25 + Math.floor(i / 2) * 0.5, 0, new THREE.MeshStandardMaterial({ color: 0x557766 })); fx.body(m, { vel: [0, 0, 0] }); } fx.blast([0, 0.2, -1], 5, 8); return 0.4; },
   misc: () => { cam([0, 1.8, 5], [0, 1, 0], 60); fx.spawn('paper_burst', { pos: [-2, 1, 0] }); fx.spawn('feathers', { pos: [0, 1.3, 0] }); fx.spawn('splinters', { pos: [2, 1, 0] }); fx.spawn('land_dust', { pos: [0, 0, 1.5], scale: 1.5 }); return 0.4; },
 };
 

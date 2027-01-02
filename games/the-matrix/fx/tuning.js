@@ -54,14 +54,14 @@ export const TUNE = {
   bulletLengthM: 0.05,          // drawn larger than life so rounds read on screen
   bulletMinPixels: 2.5,
   trailLengthM: 7,
-  trailRadiusM: 0.075,
-  trailSpacingM: 0.085,
+  trailRadiusM: 0.065,
+  trailSpacingM: 0.08,
   trailRefract: 1.0,
   trailLingerSec: 0.25,
   trailSlowBelow: 0.75,         // time scale under which trails appear
   trailSlowSpeedMps: 25,        // or when a round moves slower than this in real time
   frozenRingSec: 1.6,
-  frozenRingRadiusM: 0.9,
+  frozenRingRadiusM: 0.6,
   dropDelaySec: 0.25,
 
   // impacts
@@ -80,7 +80,7 @@ export const TUNE = {
   // explosions
   explosionRadiusM: 3.2,
   crashScale: 3.5,              // default size of a 'crash' explosion
-  explosionLight: 70,
+  explosionLight: 50,
   explosionLightSec: 1.4,
   explosionSmokeSec: 5,
   explosionForceMps: 14,

@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { TUNE } from './tuning.js';
 import { QuadBatch, PREMUL, useGrab, shared } from './batch.js';
-import { GRAB_GLSL, OUT_GLSL } from './grab.js';
+import { GRAB_GLSL, OUT_GLSL, COMBINE_GLSL } from './grab.js';
 import { latheZ, reflective, patch } from './materials.js';
 import { DK } from './distort.js';
 import { SPR } from './textures.js';
@@ -26,6 +26,7 @@ uniform float uExposure; uniform float uAspect; uniform float uMotion; uniform f
 varying vec3 vW; varying vec4 vHead; varying vec4 vDir; varying vec4 vPar; varying vec4 vTint;
 ${GRAB_GLSL}
 ${OUT_GLSL}
+${COMBINE_GLSL}
 void main() {
   vec3 ro = cameraPosition, rd = normalize(vW - cameraPosition);
   vec3 ax = vDir.xyz; float R = vHead.w, L = vDir.w, S = vPar.z, str = vPar.x;
@@ -79,13 +80,14 @@ void main() {
       float x = r / Rk;
       vec3 n = normalize(ax - 2.0 * bend * rv);       // gradient of f
       float face = abs(dot(n, rd));
-      float edge = smoothstep(1.0, 0.7, x);
-      float prof = edge * (0.25 + 0.75 * x * x);
+      float edge = smoothstep(1.0, 0.75, x);
+      float bx = (x - 0.72) * 5.0, band = exp(-bx * bx);
+      float prof = edge * (0.2 + 0.8 * x * x);
       float life = (1.0 - u); life *= life * (0.4 + 0.6 * open);
-      float w = prof * life * (0.6 + 0.4 * jit);
+      float w = prof * life * (0.55 + 0.45 * jit);
       accN += (n - rd * dot(n, rd)) * w * (dot(n, rd) > 0.0 ? 1.0 : -1.0) + rv / max(r, 1e-4) * w * 0.5;
       acc += w;
-      rim += w * (pow(1.0 - face, 2.0) * 1.2 + smoothstep(0.55, 0.85, x) * 0.5);
+      rim += life * edge * (0.5 + 0.5 * jit) * (pow(1.0 - face, 3.0) * (0.3 + x) * 0.9 + band * 0.35);
     }
   }
   // the hot core line right behind the round
@@ -94,17 +96,21 @@ void main() {
   vec3 nv = mat3(uView) * accN;
   float dist = max(tm, 0.2);
   float px = uProj * R / dist;                       // wake radius in screen heights
-  vec2 d = nv.xy * min(px, 0.25) * 0.9 * str * uMotion; d.x /= uAspect;
-  float g = clamp(rim * 0.55, 0.0, 1.5) * str;
-  vec3 glow = vTint.rgb * (g * vTint.a + core * 0.25 * str) * uExposure;
-  if (uGrab.z < 0.5) { gl_FragColor = vec4(fxOut(glow + vTint.rgb * acc * 0.12 * str * uExposure), 0.0); return; }
+  vec2 d = nv.xy * min(px, 0.12) * 1.3 * str * uMotion; d.x /= uAspect;
+  // up close the wake turns glassy and faint, as in the photographed close-ups
+  float close = smoothstep(0.04, 0.2, px);
+  float g = (1.0 - exp(-rim * 1.4)) * str * (1.0 - 0.55 * close);
+  vec3 glow = vTint.rgb * (g * vTint.a + core * 0.12 * str) * uExposure;
+  if (uGrab.z < 0.5) { gl_FragColor = vec4(fxAdd(glow + vTint.rgb * acc * 0.1 * str * uExposure), 0.0); return; }
   vec2 uv = fxScreenUv();
-  float k = clamp(acc * 1.5, 0.0, 1.0) * min(1.0, str * 1.5);
-  vec3 c = vec3(texture2D(uSceneColor, uv + d * 1.12).r, texture2D(uSceneColor, uv + d).g, texture2D(uSceneColor, uv + d * 0.88).b);
-  // ripple flanks darken and brighten like the photographed effect
-  c *= 1.0 + clamp(dot(nv.xy, vec2(0.4, 0.9)) * 0.9, -0.45, 0.6) * str;
-  c = mix(c, c * (0.75 + vTint.rgb * 0.5), 0.5 * k);
-  gl_FragColor = vec4(c * k + fxOut(glow), k);
+  float k = clamp(max(acc * 1.5, g * 2.0), 0.0, 1.0) * min(1.0, str * 1.5);
+  vec3 c = fxDec(vec3(texture2D(uSceneColor, uv + d * 1.1).r, texture2D(uSceneColor, uv + d).g, texture2D(uSceneColor, uv + d * 0.9).b));
+  // ripple flanks darken and brighten like the photographed effect; the sheen follows scene brightness
+  float lum = dot(c, vec3(0.3, 0.6, 0.1));
+  c *= 1.0 + clamp(dot(nv.xy, vec2(0.4, 0.9)) * 2.0, -0.6, 1.0) * str * (1.0 - 0.5 * close);
+  c = mix(c, c * (0.6 + vTint.rgb * 0.8), 0.6 * k * (1.0 - 0.5 * close));
+  glow *= 0.6 + min(lum / max(uExposure, 1e-3), 1.2);
+  gl_FragColor = vec4(fxAddOver(fxEnc(c), glow) * k, k);
 }`;
 
 function proxyGeo() {
@@ -173,7 +179,7 @@ export class Bullets {
 
   onFreeze(s) {
     const c = this.ctx; if (c.freezeBudget <= 0) return; c.freezeBudget--;
-    c.dist.add({ kind: 'ring', pos: s.p, normal: s.d, r0: 0.05, r1: 0.5, life: 0.7, str: 1.2, width: 0.08, color: [0.35, 0.6, 1], glow: 0.5 });
+    c.dist.add({ kind: 'ring', pos: s.p, normal: s.d, r0: 0.05, r1: 0.5, life: 0.7, str: 1.2, width: 0.04, color: [0.2, 0.7, 1], glow: 0.35 });
   }
 
   release(s) {
@@ -246,13 +252,13 @@ export class Bullets {
     const S = TUNE.trailSpacingM * sc;
     A.iPar.set([k * TUNE.trailRefract, -((s.travelled * 0.85) % (S * 64)), S, s.seed], o);
     const h = s.b.hostile !== false;
-    A.iTint.set(h ? [0.45, 0.85, 0.95, 0.35] : [0.8, 0.9, 0.7, 0.3], o);
+    A.iTint.set(h ? [0.3, 0.85, 0.95, 0.6] : [0.7, 0.9, 0.75, 0.5], o);
   }
 
   draw() {
     const ctx = this.ctx; let n = 0; this.wake.n = 0;
     const sky = ctx.light.sky, e = ctx.light.exposure; this.uRim.value.set((0.12 + sky[0]) * e, (0.14 + sky[1]) * e, (0.15 + sky[2]) * e);
-    let arcs = 0;
+    let arcs = 0; this.frozenN = 0; for (const s of this.map.values()) if (s.frozen > 0.01) this.frozenN++;
     for (const s of this.map.values()) {
       if (s.b.hidden) continue;
       let p = s.p;
@@ -272,8 +278,9 @@ export class Bullets {
         arcs++;
         const u = clamp(s.ft / TUNE.frozenRingSec), R = TUNE.frozenRingRadiusM * (0.4 + 0.6 * (1 - (1 - u) ** 3));
         const k = s.frozen * (1 - 0.75 * smooth(0.5, 1.6, s.ft / TUNE.frozenRingSec));
-        ctx.dist.put(DK.arcs, p[0], p[1], p[2], R, 1.3 * k, s.ft * 0.35, 0, 1, s.d[0], s.d[1], s.d[2], 1, 0.1, 0.3, 0.55, 1.0, 0.9 * k, s.seed);
-        if (arcs % 3 === 1) ctx.dist.put(DK.arcs, p[0], p[1], p[2], R * 0.7, 0.8 * k, s.ft * 0.3 + 0.5, 0, 0, 0, 1, 0, 1, 0.1, 0.3, 0.55, 1.0, 0.5 * k, s.seed + 3);
+        const share = 1 / Math.sqrt(Math.max(1, this.frozenN / 4));
+        ctx.dist.put(DK.arcs, p[0], p[1], p[2], R, 1.3 * k, s.ft * 0.35, 0, 1, s.d[0], s.d[1], s.d[2], 1, 0.1, 0.15, 0.65, 1.0, 1.6 * k * share, s.seed);
+        if (arcs % 3 === 1) ctx.dist.put(DK.arcs, p[0], p[1], p[2], R * 1.5, 0.8 * k, s.ft * 0.25 + 0.5, 0, 0, 0, 1, 0, 1, 0.1, 0.15, 0.65, 1.0, 0.9 * k * share, s.seed + 3);
       }
     }
     for (const g of this.ghosts) this.putWake(g.s, g.p, g.d, g.L, g.k * (1 - g.t / TUNE.trailLingerSec));

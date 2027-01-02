@@ -138,26 +138,43 @@ export function chrome(ctx, o = {}) {
   const U = { uHeal: { value: new THREE.Vector4(0, 0, o.cracked ? 0 : 1e3, o.cracked ? 1 : 0) }, uFlow: { value: o.flow ?? 0 }, uSc: { value: sc } };
   const S = surface(ctx, o, {
     key: 'chrome', w: 1, h: 1.6, flat: !!o.flat, seg: 128, material: mat, edge: o.geometry ? 0 : 0.08 * sc, sharp: 0.6, lip: 0.15, dentR: 0.12 * sc,
-    wave: { amp: 0.012 * sc, speed: 0.7 * sc, len: 0.16 * sc, decay: 1.4, width: 0.35 * sc }, idle: [o.idle ?? 0.0015 * sc, 9 / sc, 1.5], uniforms: U,
-    fragHead: 'uniform vec4 uHeal; uniform float uFlow; uniform float uSc;',
+    wave: { amp: 0.008 * sc, speed: 0.6 * sc, len: 0.22 * sc, decay: 1.3, width: 0.3 * sc }, idle: [o.idle ?? 0.0015 * sc, 9 / sc, 1.5], uniforms: U,
+    fragHead: `uniform vec4 uHeal; uniform float uFlow; uniform float uSc;
+      vec2 ch2(vec2 p) { p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3))); return fract(sin(p) * 43758.5453); }
+      // distance to the nearest cell border and a per-cell random pair
+      vec3 chCells(vec2 x) { vec2 n = floor(x), f = fract(x), mg = vec2(0.0), mr = vec2(0.0); float md = 8.0;
+        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = vec2(float(i), float(j)); vec2 r = g + ch2(n + g) - f; float d = dot(r, r); if (d < md) { md = d; mr = r; mg = g; } }
+        md = 8.0;
+        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = mg + vec2(float(i), float(j)); vec2 r = g + ch2(n + g) - f; if (dot(mr - r, mr - r) > 1e-5) md = min(md, dot(0.5 * (mr + r), normalize(r - mr))); }
+        return vec3(md, ch2(n + mg + 17.0)); }`,
     frag: {
-      // Before healing the mirror shows fracture lines; `heal` sweeps them away from a point.
-      map_fragment: `$ float crk = 0.0; if (uHeal.w > 0.0) { vec2 q = (vSP - uHeal.xy) / uSc; float r = length(q); float a = atan(q.y, q.x);
-          float n = texture2D(uFxN, q * 0.35).r; float spokes = abs(fract(a * 2.2 + n * 1.5) - 0.5); float rings = abs(fract(r * 5.0 + n * 2.0) - 0.5);
-          float cell = texture2D(uFxN, q * 0.5 + 0.3).a;
-          crk = max(max(smoothstep(0.03, 0.0, spokes), smoothstep(0.04, 0.0, rings) * 0.7), smoothstep(0.06, 0.0, cell)) * smoothstep(uHeal.z, uHeal.z + 0.08, r) * uHeal.w;
-          diffuseColor.rgb *= 1.0 - crk * 0.85; }`,
-      roughnessmap_fragment: '$ roughnessFactor = mix(roughnessFactor, 0.5, crk);',
-      normal_fragment_maps: `$ if (uFlow > 0.0 || crk > 0.0) { vec2 q = vSP / uSc * 0.8 + vec2(0.0, uWT * 0.25 * uFlow);
-          vec2 g = vec2(texture2D(uFxN, q).r - texture2D(uFxN, q + vec2(0.02, 0.0)).r, texture2D(uFxN, q * 1.3).g - texture2D(uFxN, q * 1.3 + vec2(0.0, 0.02)).g);
-          normal = normalize(normal + vec3(g * 6.0 * uFlow + crk * 0.6, 0.0)); }`,
+      // Before healing the mirror is a mosaic of tilted shards; `heal` sweeps them away from a point.
+      map_fragment: `$ float crk = 0.0, live = 0.0; vec2 tilt = vec2(0.0); float seam = 0.0;
+        if (uHeal.w > 0.0) { vec2 q = (vSP - uHeal.xy) / uSc; float r = length(q);
+          float n = texture2D(uFxN, q * 0.5).r; float front = r + (n - 0.5) * 0.25;
+          live = smoothstep(uHeal.z, uHeal.z + 0.12, front) * uHeal.w;
+          seam = (1.0 - smoothstep(0.0, 0.1, abs(front - uHeal.z - 0.05))) * step(0.0, uHeal.z) * uHeal.w;
+          if (live > 0.0) {
+            // cells stretch radially away from the impact, like a struck mirror
+            vec2 w = q / (0.3 + r * 0.7) * 4.0 + (texture2D(uFxN, q * 2.0).rg - 0.5) * 0.12;
+            vec3 c1 = chCells(w), c2 = chCells(w * 2.7 + 5.0);
+            float px = fwidth(w.x) + fwidth(w.y);
+            crk = max(1.0 - smoothstep(0.004, 0.012 + px, c1.x), (1.0 - smoothstep(0.006, 0.02 + px * 2.7, c2.x)) * (1.0 - smoothstep(0.1, 0.5, r)) * 0.8) * live;
+            tilt = (c1.yz - 0.5) * 0.16 * live + (c2.yz - 0.5) * 0.08 * live * (1.0 - smoothstep(0.1, 0.5, r));
+            diffuseColor.rgb *= 1.0 - crk * 0.8;
+          } }`,
+      roughnessmap_fragment: '$ roughnessFactor = mix(roughnessFactor, 0.4, crk);',
+      normal_fragment_maps: `$ normal = normalize(normal + vec3(tilt, 0.0));
+        if (uFlow > 0.0 || seam > 0.0) { vec2 q = vSP / uSc * 0.8 + vec2(0.0, uWT * 0.25 * uFlow);
+          vec2 g = vec2(textureLod(uFxN, q, 3.0).r - textureLod(uFxN, q + vec2(0.03, 0.0), 3.0).r, textureLod(uFxN, q, 3.0).r - textureLod(uFxN, q + vec2(0.0, 0.03), 3.0).r);
+          normal = normalize(normal + vec3(g * 4.0 * (uFlow + seam * 1.5), 0.0)); }`,
     },
     set(p) { if (p.flow != null) U.uFlow.value = p.flow; if (p.heal != null) { U.uHeal.value.z = p.heal * 3; U.uHeal.value.w = p.heal >= 1 ? 0 : 1; } },
   });
   // A fingertip pressing in: dimple plus a train of ripples while held.
   S.touch = (p, o2 = {}) => { const [x, y] = S.local(p), depth = o2.depth ?? 0.03 * sc, dur = o2.dur ?? 0.6; let last = -1;
-    S.tween(dur + 0.4, (u, t) => { const k = smooth(0, 0.15, t) * (1 - smooth(dur, dur + 0.4, t)); S.waves.dent.set(x, y, o2.radius ?? 0.06 * sc, depth * k); if (t < dur && t - last > 0.35) { last = t; S.waves.add(x, y, { strength: o2.strength ?? 1 }); } }); return S; };
-  S.heal = (p, dur = 2) => { const [x, y] = p ? S.local(p) : [0, 0]; U.uHeal.value.set(x, y, 0, 1); S.waves.add(x, y, { strength: 1.5 }); S.tween(dur, u => { U.uHeal.value.z = u * u * (Math.hypot(S.w, S.h) / sc + 0.2); }, () => { U.uHeal.value.w = 0; }); return S; };
+    S.tween(dur + 0.4, (u, t) => { const k = smooth(0, 0.15, t) * (1 - smooth(dur, dur + 0.4, t)); S.waves.dent.set(x, y, o2.radius ?? 0.06 * sc, depth * k); if (t < dur && t - last > 0.6) { last = t; S.waves.add(x, y, { strength: o2.strength ?? 1 }); } }); return S; };
+  S.heal = (p, dur = 2) => { const [x, y] = p ? S.local(p) : [0, 0]; U.uHeal.value.set(x, y, 0, 1); S.waves.add(x, y, { strength: 1.5 }); S.tween(dur, u => { U.uHeal.value.z = u * (0.4 + 0.6 * u) * (Math.hypot(S.w, S.h) / sc * 0.8 + 0.3); }, () => { U.uHeal.value.w = 0; }); return S; };
   S.crack = (p) => { const [x, y] = p ? S.local(p) : [0, 0]; U.uHeal.value.set(x, y, -1, 1); return S; };
   if (o.reflect && ctx.R.addReflector && !o.geometry) { try { S.reflector = ctx.R.addReflector(S.mesh, { strength: 1, ...(typeof o.reflect === 'object' ? o.reflect : {}) }); } catch (e) { /* optional */ } }
   return S;
@@ -166,10 +183,10 @@ export function chrome(ctx, o = {}) {
 // ------------------------------------------------------------------ glass facade
 export function facade(ctx, o = {}) {
   const w = o.w ?? o.width ?? o.size?.[0] ?? 40, h = o.h ?? o.height ?? o.size?.[1] ?? 60;
-  const bay = o.bay ?? 1.6, floorH = o.floor ?? o.floorHeight ?? 3.6, band = o.band ?? 0.22;
+  const bay = o.bay ?? 1.8, floorH = o.floor ?? o.floorHeight ?? 3.6, band = o.band ?? 0.3;
   const nx = Math.max(1, Math.round(w / bay)), ny = Math.max(1, Math.round(h / floorH));
   // Each pane gets its own small grid so panes can tilt individually yet bend smoothly.
-  const sub_ = ctx.detail >= 3 ? 4 : ctx.detail >= 1 ? 2 : 1, cap = Math.min(1, Math.sqrt(60000 / (nx * ny * (sub_ + 1) ** 2)));
+  const sub_ = ctx.detail >= 3 ? 5 : ctx.detail >= 1 ? 3 : 1, cap = Math.min(1, Math.sqrt(70000 / (nx * ny * (sub_ + 1) ** 2)));
   const NX = Math.max(1, Math.floor(nx * cap)), NY = Math.max(1, Math.floor(ny * cap));
   const pos = [], cen = [], idx = []; let v = 0;
   for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
@@ -180,40 +197,53 @@ export function facade(ctx, o = {}) {
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aCen', new THREE.Float32BufferAttribute(cen, 2));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(pos.length).map((_, i) => (i % 3 === 2 ? 1 : 0)), 3)); g.setIndex(idx);
-  const tint = color(o.color, [0.32, 0.5, 0.52]), bandC = color(o.bandColor, [0.75, 0.85, 0.85]);
+  const tint = color(o.color, [0.1, 0.17, 0.18]), bandC = color(o.bandColor, [0.55, 0.85, 0.85]);
   const mat = reflective(ctx, new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.9, roughness: 0.08, side: THREE.DoubleSide }), 1.2);
-  const U = { uPane: { value: new THREE.Vector4(w / NX, h / NY, band, o.stiff ?? 0.5) }, uGlass: { value: new THREE.Vector3(...tint) }, uBand: { value: new THREE.Vector3(...bandC) }, uHole: { value: new THREE.Vector4(0, 0, 0, 0) }, uLit: { value: new THREE.Vector4(o.windows ?? 0.25, o.bandGlow ?? 0.15, 0, 0) }, uExpo: ctx.light.uniforms.uExposure };
+  const U = { uPane: { value: new THREE.Vector4(w / NX, h / NY, band, o.stiff ?? 0.15) }, uGlass: { value: new THREE.Vector3(...tint) }, uBand: { value: new THREE.Vector3(...bandC) }, uHole: { value: new THREE.Vector4(0, 0, 0, 0) }, uLit: { value: new THREE.Vector4(o.windows ?? 0.2, o.bandGlow ?? 0.25, 0, 0) }, uExpo: ctx.light.uniforms.uExposure, uLit2: { value: 0.6 } };
   const sc = o.scale || 1;
   const S = surface(ctx, { ...o, w, h }, {
     key: 'facade', w, h, seg: 64, material: mat, edge: o.edge ?? Math.min(w, h) * 0.08, uniforms: U, sharp: 0.3, lip: 0.1, dentR: 6 * sc,
-    wave: { amp: 1.1 * sc, speed: 16 * sc, len: 9 * sc, decay: 2.2, width: 9 * sc },
+    wave: { amp: 2.0 * sc, speed: 14 * sc, len: 11 * sc, decay: 2.5, width: 12 * sc },
     vertHead: `attribute vec2 aCen; uniform vec4 uPane; uniform vec4 uHole; varying vec2 vCen;
       float fxPane(vec2 p, vec2 c) { float e = uPane.x; float hc = fxH(c); vec2 gr = vec2(fxH(c + vec2(e, 0.0)) - fxH(c - vec2(e, 0.0)), fxH(c + vec2(0.0, e)) - fxH(c - vec2(0.0, e))) / (2.0 * e);
         return mix(fxH(p), hc + dot(gr, p - c), uPane.w); }`,
     normBody: `{ float e = uPane.x * 0.5; vec2 c = mix(position.xy, aCen, uPane.w); objectNormal = normalize(vec3(fxH(c - vec2(e, 0.0)) - fxH(c + vec2(e, 0.0)), fxH(c - vec2(0.0, e)) - fxH(c + vec2(0.0, e)), 2.0 * e)); }`,
     vertBody: `{ vSP = position.xy; vCen = aCen; vSH = fxPane(position.xy, aCen); transformed.z += vSH; }`,
-    fragHead: `uniform vec4 uPane; uniform vec3 uGlass; uniform vec3 uBand; uniform vec4 uHole; uniform vec4 uLit; uniform float uExpo; varying vec2 vCen;
+    fragHead: `uniform vec4 uPane; uniform vec3 uGlass; uniform vec3 uBand; uniform vec4 uHole; uniform vec4 uLit; uniform float uExpo; uniform float uLit2; varying vec2 vCen;
       float fh(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }`,
     frag: {
       map_fragment: `vec2 pc = floor((vCen + uHalf) / uPane.xy); vec2 pf = (vSP - vCen) / uPane.xy + 0.5; float rnd = fh(pc);
         float holeD = 1e3; if (uHole.z > 0.0) { holeD = distance(vCen, uHole.xy) + (rnd - 0.5) * uPane.y * 1.5; if (holeD < uHole.z) discard; }
-        float isBand = step(pf.y, uPane.z); float fw = max(fwidth(pf.x), 0.002);
-        float mull = 1.0 - smoothstep(0.015, 0.015 + fw * 1.5 + 0.01, min(pf.x, 1.0 - pf.x));
-        float slab = (1.0 - smoothstep(0.0, 0.03 + fwidth(pf.y), abs(pf.y - uPane.z)));
-        float frame = max(mull * (1.0 - isBand), slab * 0.8);
-        vec3 glassC = uGlass * (0.8 + 0.4 * rnd);
+        float fw = max(fwidth(pf.x), 0.002), fwy = max(fwidth(pf.y), 0.002);
+        float isBand = (1.0 - smoothstep(uPane.z - fwy, uPane.z + fwy, pf.y)) * step(0.001, uPane.z);
+        float mull = 1.0 - smoothstep(0.008, 0.012 + fw * 1.5, min(pf.x, 1.0 - pf.x));
+        float frame = mull * (1.0 - isBand) * 0.6;
+        vec3 glassC = uGlass * (0.85 + 0.3 * rnd);
         float dmg = uHole.z > 0.0 ? 1.0 - smoothstep(uHole.z, uHole.z * 1.8 + uPane.y, holeD) : 0.0;
         float crk = dmg > 0.0 ? smoothstep(0.08, 0.0, texture2D(uFxN, vSP * 0.35 + rnd).a) * dmg : 0.0;
-        diffuseColor.rgb = mix(mix(glassC, uBand, isBand), uBand * 0.8, frame); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9), crk);`,
-      roughnessmap_fragment: 'float roughnessFactor = mix(mix(0.06 + 0.06 * rnd, 0.45, isBand), 0.35, max(frame, crk));',
-      metalnessmap_fragment: 'float metalnessFactor = mix(0.85, 0.1, max(isBand, frame));',
-      normal_fragment_maps: 'normal = normalize(normal + (vec3(fh(pc + 1.7), fh(pc + 4.1), 0.0) - vec3(0.5, 0.5, 0.0)) * 0.04 * (1.0 - isBand));',
-      emissivemap_fragment: `$ { float room = step(1.0 - uLit.x, fh(vec2(floor(pc.x / 3.0), pc.y) + 7.0)); float inner = smoothstep(uPane.z, 1.0, pf.y) ;
-          totalEmissiveRadiance += (vec3(0.75, 0.9, 0.85) * room * (0.15 + 0.5 * inner * inner) * (1.0 - isBand) * (1.0 - frame) * 0.6 + uGlass * 0.06 * (1.0 - isBand)) * uExpo;
+        diffuseColor.rgb = mix(mix(glassC, uBand, isBand), uBand * 0.6, frame); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9), crk);`,
+      roughnessmap_fragment: 'float roughnessFactor = mix(mix(0.05 + 0.03 * rnd, 0.4, isBand), 0.35, max(frame, crk));',
+      metalnessmap_fragment: 'float metalnessFactor = mix(1.0, 0.0, max(isBand, frame));',
+      normal_fragment_maps: 'normal = normalize(normal + (vec3(fh(pc + 1.7), fh(pc + 4.1), 0.0) - vec3(0.5, 0.5, 0.0)) * 0.02 * (1.0 - isBand));',
+      emissivemap_fragment: `$ { 
+          // reflected sky and skyline, so the bending reads whatever the scene's environment map holds
+          vec3 Vw = inverseTransformDirection(normalize(vViewPosition), viewMatrix), Nw = inverseTransformDirection(normal, viewMatrix);
+          vec3 Rf = reflect(-Vw, Nw); float az = atan(Rf.z, Rf.x);
+          float col_ = floor(az * 9.0), top = fh(vec2(col_, 3.0)) * 0.35 - 0.05 + 0.1 * fh(vec2(floor(az * 23.0), 8.0));
+          float skyM = smoothstep(top - 0.01, top + 0.01, Rf.y);
+          vec3 skyC = mix(vec3(0.75, 0.95, 0.95), vec3(0.25, 0.55, 0.65), smoothstep(0.0, 0.7, Rf.y)) * (0.8 + 0.4 * texture2D(uFxN, Rf.xz / (Rf.y + 0.3) * 0.3).r);
+          vec2 win = fract(vec2(az * 90.0, Rf.y * 40.0)); float bld = fh(vec2(col_, 5.0));
+          vec3 cityC = mix(vec3(0.03, 0.05, 0.05), vec3(0.16, 0.2, 0.2), bld) * (0.6 + 0.6 * step(0.5, win.y) * step(0.3, win.x));
+          float fres = 0.35 + 0.65 * pow(1.0 - saturate(dot(Vw, Nw)), 4.0);
+          totalEmissiveRadiance += mix(cityC, skyC, skyM) * mix(vec3(1.0), uGlass * 4.0, 0.6) * fres * uLit2 * (1.0 - isBand) * (1.0 - frame);
+        }
+        { float room = step(1.0 - uLit.x, fh(vec2(floor(pc.x / 3.0), pc.y) + 7.0)); float inner = smoothstep(uPane.z, 1.0, pf.y) ;
+          float ceil_ = smoothstep(0.8, 0.95, inner) * step(0.2, fract(vSP.x / 2.4));
+          totalEmissiveRadiance += (vec3(0.8, 0.9, 0.8) * room * (0.04 + 0.5 * ceil_) * (1.0 - isBand) * (1.0 - frame)) * uExpo;
           totalEmissiveRadiance += uBand * isBand * uLit.y * uExpo;
           totalEmissiveRadiance += vec3(1.0, 0.45, 0.12) * dmg * uHole.w * 2.0 * uExpo * (0.4 + crk); }`,
     },
-    update(dt) { U.uHole.value.w = Math.max(U.uLit.value.z, U.uHole.value.w - dt * 0.15); },
+    update(dt) { U.uHole.value.w = Math.max(U.uLit.value.z, U.uHole.value.w - dt * 0.15); const L = ctx.light; U.uLit2.value = (o.reflection ?? 1) * clamp((L.sky[1] + L.sun[1] * 0.5) * 1.1, 0.05, 3 * L.exposure); },
   });
   // The stock grid is replaced by the pane grid.
   S.mesh.geometry.dispose(); S.mesh.geometry = g; const rm = S.remove; S.remove = S.dispose = () => { g.dispose(); rm(); };
@@ -221,7 +251,7 @@ export function facade(ctx, o = {}) {
   S.impact = (p, o2 = {}) => {
     const [x, y] = S.local(p), k = o2.strength ?? 1, R = o2.radius ?? 7 * sc;
     S.waves.add(x, y, { strength: k }); S.waves.add(x, y, { strength: k * 0.6, delay: 0.35, speed: S.waves.def.speed * 0.7, len: S.waves.def.len * 0.6 });
-    S.waves.dent.set(x, y, R, 0); S.spring = { x: 0, v: (o2.depth ?? 4 * sc) * k * 9, k: 60, c: 5, t: 0 };
+    S.waves.dent.set(x, y, R, 0); S.spring = { x: 0, v: (o2.depth ?? 5 * sc) * k * 8, k: 40, c: 4, t: 0 };
     const hole = o2.hole ?? R * 0.8;
     if (hole > 0) S.tween(o2.delay ?? 0.5, () => {}, () => S.shatter([x, y], hole, o2));
     return S;
@@ -231,8 +261,8 @@ export function facade(ctx, o = {}) {
     S.tween(0.5, u => { U.uHole.value.z = Math.max(0.01, radius * (1 - (1 - u) ** 3)); });
     const c = S.world(x, y, 0), n = unit(sub(S.world(x, y, 1), c));
     if (o2.fx !== false) {
-      ctx.spawn('glass_shatter', { pos: c, normal: n, dir: n, w: radius * 1.6, h: radius * 1.6, scale: 3, force: 12, pane: ctx.detail >= 2 });
-      for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; ctx.spawn('glass_shatter', { pos: S.world(x + Math.cos(a) * radius * 0.7, y + Math.sin(a) * radius * 0.7, 0.5), normal: n, dir: n, w: radius, h: radius, scale: 2.5, pane: false }); }
+      if (!o2.explode) ctx.glassCloud(add(c, n, 1), radius * 1.3, n, 0.8);
+      if (ctx.detail >= 2) ctx.spawn('glass_shatter', { pos: c, normal: n, dir: n, w: radius * 1.4, h: radius * 1.4, scale: 3, force: 12, pane: true });
       if (o2.explode) ctx.spawn('explosion', { pos: add(c, n, 2), kind: 'crash', normal: n, ...(o2.explode === true ? {} : { scale: o2.explode }) });
     }
     return S;
@@ -250,21 +280,25 @@ export function rubber(ctx, o = {}) {
   if (src) mat = adopt(src);
   else if (typeof o.material === 'string' && ctx.R.material) { try { mat = adopt(ctx.R.material(o.material)); } catch (e) { mat = null; } }
   const own = !mat;
-  if (own) mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(...color(o.color, [0.09, 0.095, 0.1])), roughness: o.roughness ?? 0.85, metalness: 0, map: o.map || null });
+  if (own) mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(...color(o.color, [0.07, 0.075, 0.08])), roughness: o.roughness ?? 0.8, metalness: 0, map: o.map || null });
   const lanes = o.lanes ?? (own && !o.map ? 1 : 0);
   const U = { uRoad: { value: new THREE.Vector4(lanes, o.laneWidth || 3.5, o.stretchMarks ?? 1, 0) } };
   const S = surface(ctx, o, {
-    key: 'rubber', w: 30, h: 30, flat: true, seg: 160, material: mat, shadow: true, edge: o.edge ?? 3, sharp: 0.85, lip: 0.06, dentR: o.radius || 2.2, uniforms: U,
-    // Pull the texture inward around the dent, like stretched rubber.
+    key: 'rubber', w: 30, h: 30, flat: true, seg: 160, material: mat, shadow: true, edge: o.edge ?? 3, sharp: 0.7, lip: 0.04, dentR: o.radius || 1.8, uniforms: U,
+    // Pull the surface inward around the dent, like stretched rubber.
+    vertBody: `{ vSP = position.xy; vSH = fxH(position.xy); transformed.z += vSH;
+      if (uDent.w != 0.0) { vec2 dd = position.xy - uDent.xy; float r2 = dot(dd, dd) / (uDent.z * uDent.z); transformed.xy -= dd * 0.35 * clamp(uDent.w / uDent.z, -0.5, 1.5) * exp(-r2 * 0.5) * fxEdge(position.xy); } }`,
     fragHead: 'uniform vec4 uRoad;',
     frag: own ? {
       map_fragment: `$ { vec2 q = vSP; float n = texture2D(uFxN, q * 0.11).r, g = texture2D(uFxN, q * 1.9).g, g2 = texture2D(uFxN, q * 7.0).r;
         ${o.map ? '' : 'diffuseColor.rgb *= 0.65 + 0.5 * n + 0.35 * (g - 0.5) + 0.4 * (g2 - 0.5);'}
-        if (uRoad.x > 0.0) { float lx = abs(fract(q.x / uRoad.y + 0.5) - 0.5) * uRoad.y; float dash = step(0.5, fract(q.y / 6.0)); float isC = step(abs(q.x), 0.3);
-          float line = (1.0 - smoothstep(0.06, 0.08, lx)) * mix(dash, 1.0, isC) * step(abs(q.x), uHalf.x * 0.6);
-          diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.6), vec3(0.6, 0.45, 0.1), isC) * (0.7 + 0.3 * g), line * 0.85); }
-        float st = clamp(-vSH * 0.5, 0.0, 1.0) * uRoad.z; vec2 dd = vSP - uDent.xy; float ang = atan(dd.y, dd.x);
-        float streak = texture2D(uFxN, vec2(ang * 1.5, length(dd) * 0.05)).g; diffuseColor.rgb *= 1.0 - st * 0.45 * (0.6 + 0.8 * streak); }`,
+        float wear = 0.55 + 0.45 * smoothstep(0.3, 0.6, g);
+        if (uRoad.x > 0.0) { float lx = abs(fract(q.x / uRoad.y) - 0.5) * uRoad.y; float dash = step(0.55, fract(q.y / 7.0));
+          float line = (1.0 - smoothstep(0.06, 0.08 + fwidth(q.x), lx)) * dash * step(abs(q.x), uHalf.x * 0.6);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.55) , line * wear); }
+        float tar = 1.0 - smoothstep(0.0, 0.03, texture2D(uFxN, q * 0.07).a); diffuseColor.rgb *= 1.0 - tar * 0.4 * step(0.5, n);
+        float st = clamp(-vSH / max(uDent.z, 0.5), 0.0, 1.2) * uRoad.z; vec2 dd = vSP - uDent.xy; float ang = atan(dd.y, dd.x + 1e-5);
+        float streak = texture2D(uFxN, vec2(ang * 0.9549, length(dd) * 0.04)).g; diffuseColor.rgb *= clamp(1.0 - st * (0.5 + 0.9 * (streak - 0.3)), 0.15, 1.2); }`,
       normal_fragment_maps: own && !o.map ? '$ { float b = texture2D(uFxN, vSP * 3.1).g - 0.5, c = texture2D(uFxN, vSP * 3.1 + 0.37).r - 0.5; normal = normalize(normal + vec3(b, c, 0.0) * 0.25); }' : '$',
     } : {},
   });
@@ -272,13 +306,13 @@ export function rubber(ctx, o = {}) {
   // impact(point, {depth, radius, freq, damping}) -> the surface plunges and rebounds.
   S.impact = (p, o2 = {}) => {
     const [x, y] = S.local(p), depth = o2.depth ?? 2.5, f = (o2.freq ?? 1.6) * 6.2832, z = o2.damping ?? 0.18;
-    S.waves.dent.set(x, y, o2.radius ?? o.radius ?? 2.2, 0);
+    S.waves.dent.set(x, y, o2.radius ?? o.radius ?? 1.8, 0);
     // launch speed chosen so the first trough reaches about `depth`
     S.spring = { x: 0, v: depth * f * (1 + z * 1.6), k: f * f, c: 2 * z * f, t: 0 };
     S.waves.add(x, y, { amp: depth * 0.08, speed: 9, len: 4, decay: 0.9, width: 3, delay: 0.1 });
     return S;
   };
-  S.press = (p, depth, radius) => S.dent(p, depth, radius ?? o.radius ?? 2.2);
+  S.press = (p, depth, radius) => S.dent(p, depth, radius ?? o.radius ?? 1.8);
   S.release = (o2 = {}) => { const f = (o2.freq ?? 1.6) * 6.2832, z = o2.damping ?? 0.18; S.spring = { x: S.waves.dent.w, v: 0, k: f * f, c: 2 * z * f, t: 0 }; return S; };
   // World height of the deformed surface under p.
   S.groundAt = p => { const a = vec(p); return S.object.position.y + S.heightAt(a); };
@@ -287,8 +321,8 @@ export function rubber(ctx, o = {}) {
 
 // ------------------------------------------------------------------ liquids
 const LIQUIDS = {
-  water: { color: [0.02, 0.05, 0.06], opacity: 0.82, rough: 0.05, wave: { amp: 0.03, speed: 1.2, len: 0.35, decay: 1.6, width: 0.6 }, idle: [0.012, 3, 1.6], detail: 1 },
-  goo: { color: [0.32, 0.03, 0.06], opacity: 0.9, rough: 0.08, wave: { amp: 0.04, speed: 0.6, len: 0.5, decay: 1.0, width: 0.5 }, idle: [0.015, 4, 0.8], detail: 0.5, glow: [0.25, 0.02, 0.05] },
+  water: { color: [0.015, 0.035, 0.04], opacity: 0.8, rough: 0.04, wave: { amp: 0.03, speed: 1.2, len: 0.35, decay: 1.6, width: 0.6 }, idle: [0.012, 3, 1.6], detail: 1 },
+  goo: { color: [0.2, 0.012, 0.05], opacity: 0.78, rough: 0.06, wave: { amp: 0.04, speed: 0.6, len: 0.5, decay: 1.0, width: 0.5 }, idle: [0.012, 4, 0.8], detail: 0.5, glow: [0.09, 0.004, 0.025] },
   sewage: { color: [0.03, 0.04, 0.035], opacity: 0.95, rough: 0.08, wave: { amp: 0.03, speed: 1, len: 0.4, decay: 1.4, width: 0.6 }, idle: [0.015, 2.5, 1.2], detail: 1 },
   blood: { color: [0.12, 0.003, 0.004], opacity: 0.97, rough: 0.06, wave: { amp: 0.01, speed: 0.6, len: 0.2, decay: 0.8, width: 0.3 }, idle: [0, 3, 1], detail: 0.2 },
   oil: { color: [0.01, 0.01, 0.012], opacity: 1, rough: 0.04, wave: { amp: 0.02, speed: 0.6, len: 0.4, decay: 1, width: 0.5 }, idle: [0.004, 3, 0.7], detail: 0.3 },
@@ -296,7 +330,7 @@ const LIQUIDS = {
 export function liquid(ctx, o = {}) {
   const L = LIQUIDS[o.kind] || LIQUIDS.water, c = color(o.color, L.color), op = o.opacity ?? L.opacity;
   const P = { color: new THREE.Color(...c), roughness: o.roughness ?? L.rough, metalness: 0, transparent: op < 1, opacity: op, emissive: new THREE.Color(...color(o.glow, L.glow || [0, 0, 0])) };
-  const mat = reflective(ctx, ctx.detail >= 2 ? new THREE.MeshPhysicalMaterial({ ...P, clearcoat: 1, clearcoatRoughness: 0.03, ior: 1.4 }) : new THREE.MeshStandardMaterial(P), 1.2);
+  const mat = reflective(ctx, ctx.detail >= 2 ? new THREE.MeshPhysicalMaterial({ ...P, ior: 1.45, specularIntensity: 1 }) : new THREE.MeshStandardMaterial(P), 1.5);
   const fl = o.flow ? [o.flow[0], -(o.flow[2] ?? o.flow[1])] : [0.05, 0.03];
   const U = { uLq: { value: new THREE.Vector4(fl[0], fl[1], o.detail ?? L.detail, o.foam ?? 0) }, uSwirl: { value: new THREE.Vector4(0, 0, 1, 0) } };
   const S = surface(ctx, o, {
@@ -305,18 +339,19 @@ export function liquid(ctx, o = {}) {
     frag: {
       normal_fragment_maps: `$ { vec2 q = vSP; vec2 sd = q - uSwirl.xy; float sr = length(sd); float sw = uSwirl.w * exp(-sr / uSwirl.z);
           if (uSwirl.w > 0.0) { float a2 = sw * 5.0; q = uSwirl.xy + mat2(cos(a2), -sin(a2), sin(a2), cos(a2)) * sd; q += sd / max(sr, 1e-3) * uWT * 0.4 * sw; }
-          vec2 a = q * 0.45 + uLq.xy * uWT * 0.45, b = q * 0.83 - uLq.yx * uWT * 0.6 + 0.31; float e = 0.01;
-          float h0 = texture2D(uFxN, a).r + texture2D(uFxN, b).g, hx = texture2D(uFxN, a + vec2(e, 0.0)).r + texture2D(uFxN, b + vec2(e, 0.0)).g, hy = texture2D(uFxN, a + vec2(0.0, e)).r + texture2D(uFxN, b + vec2(0.0, e)).g;
+          vec2 a = q * 0.3 + uLq.xy * uWT * 0.3, b = q * 0.55 - uLq.yx * uWT * 0.4 + 0.31; float e = 0.015;
+          float h0 = textureLod(uFxN, a, 2.0).r + textureLod(uFxN, b, 2.0).g, hx = textureLod(uFxN, a + vec2(e, 0.0), 2.0).r + textureLod(uFxN, b + vec2(e, 0.0), 2.0).g, hy = textureLod(uFxN, a + vec2(0.0, e), 2.0).r + textureLod(uFxN, b + vec2(0.0, e), 2.0).g;
           // exact wave slope per pixel keeps ripples crisp on coarse grids
           float we = 0.03; vec2 ws = vec2(fxWave(vSP + vec2(we, 0.0)) - fxWave(vSP - vec2(we, 0.0)), fxWave(vSP + vec2(0.0, we)) - fxWave(vSP - vec2(0.0, we))) / (2.0 * we);
-          vec2 sl = ws + vec2(hx - h0, hy - h0) / e * 0.012 * uLq.z;
+          vec2 sl = ws * 1.6 + vec2(hx - h0, hy - h0) / e * 0.008 * uLq.z;
           vec3 dp1 = dFdx(-vViewPosition), dp2 = dFdy(-vViewPosition); vec2 du1 = dFdx(vSP), du2 = dFdy(vSP);
           vec3 N0 = normalize(vNormal) * faceDirection; vec3 T = normalize((dp1 * du2.y - dp2 * du1.y) * sign(du1.x * du2.y - du2.x * du1.y) + 1e-6); vec3 B = normalize(cross(N0, T));
           if (dot(B, (dp2 * du1.x - dp1 * du2.x) * sign(du1.x * du2.y - du2.x * du1.y)) < 0.0) B = -B;
           normal = normalize(N0 - (T * sl.x + B * sl.y)); }`,
-      emissivemap_fragment: '$ totalEmissiveRadiance *= 0.6 + 0.8 * texture2D(uFxN, vSP * 0.3 + uWT * 0.02).r;',
+      emissivemap_fragment: '$ { float m = texture2D(uFxN, vSP * 0.35 + uWT * 0.02).r, m2 = texture2D(uFxN, vSP * 0.9 - uWT * 0.03 + m * 0.4).g; totalEmissiveRadiance *= 0.3 + 1.6 * m * m2 * 1.5; }',
+      map_fragment: '$ diffuseColor.rgb *= 0.7 + 0.6 * texture2D(uFxN, vSP * 0.35 + uWT * 0.02).r;',
       opaque_fragment: `{ float fr = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 5.0); diffuseColor.a = mix(diffuseColor.a, 1.0, fr);
-          float foam = uLq.w * smoothstep(0.55, 0.8, texture2D(uFxN, vSP * 0.7 + uLq.xy * uWT).g + abs(vSH) * 4.0); outgoingLight += (reflectedLight.indirectDiffuse + reflectedLight.directDiffuse + 0.02) * foam * 6.0; } $`,
+          float fn = texture2D(uFxN, vSP * 0.8 + uLq.xy * uWT).r * 0.6 + texture2D(uFxN, vSP * 3.1 - uLq.xy * uWT).b * 0.4; float foam = clamp(uLq.w + smoothstep(0.02, 0.08, abs(vSH)) * 0.2, 0.0, 1.0) * smoothstep(0.45, 0.75, fn); outgoingLight = mix(outgoingLight, (reflectedLight.indirectDiffuse + reflectedLight.directDiffuse) / max(diffuseColor.rgb, vec3(0.03)) * 0.5, foam * 0.6); diffuseColor.a = max(diffuseColor.a, foam); } $`,
     },
     set(p) { if (p.level != null) S.mesh.position.y = p.level; if (p.flow) U.uLq.value.set(p.flow[0], -(p.flow[2] ?? p.flow[1]), U.uLq.value.z, U.uLq.value.w); },
   });
@@ -339,9 +374,11 @@ export function waterSheet(ctx) {
     fragmentShader: `uniform sampler2D uNoise; uniform vec3 uC; uniform vec4 uK; varying vec2 vUv; ${OUT_GLSL}
       void main(){ float t = uK.x; vec2 q = vec2(vUv.x * uK.z, sqrt(vUv.y + 0.02) * uK.w);
         float a = texture2D(uNoise, vec2(q.x * 1.5, q.y * 0.25 - t * 0.9)).r, b = texture2D(uNoise, vec2(q.x * 4.0 + 0.3, q.y * 0.5 - t * 1.4)).g;
-        float s = smoothstep(0.35, 0.8, a * 0.6 + b * 0.6); float edge = smoothstep(0.0, 0.12, vUv.x) * smoothstep(1.0, 0.88, vUv.x);
-        float al = clamp((0.18 + s * 0.6) * edge * uK.y * smoothstep(0.0, 0.05, vUv.y), 0.0, 1.0);
-        gl_FragColor = vec4(fxOut(uC * (0.6 + s)) * al, al * 0.7); }` });
+        float c = texture2D(uNoise, vec2(q.x * 9.0 + 0.6, q.y * 0.9 - t * 2.0)).r;
+        float s = smoothstep(0.4, 0.85, a * 0.5 + b * 0.5 + c * 0.3 + vUv.y * 0.15);
+        float ex = min(vUv.x, 1.0 - vUv.x) + (a - 0.5) * 0.25; float edge = smoothstep(0.0, 0.2 + vUv.y * 0.15, ex) * smoothstep(0.0, 0.03, min(vUv.x, 1.0 - vUv.x));
+        float al = clamp((0.12 + s * 0.65) * edge * uK.y * smoothstep(0.0, 0.08, vUv.y) * smoothstep(1.0, 0.85, vUv.y), 0.0, 1.0);
+        gl_FragColor = vec4(fxOut(uC * (0.5 + s * 1.1)) * al, al * 0.7); }` });
   const mesh = fxFlags(new THREE.Mesh(g, m)); mesh.frustumCulled = false; mesh.renderOrder = 8; ctx.group.add(mesh);
   let key = '';
   return {

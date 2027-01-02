@@ -69,10 +69,10 @@ void main() {
     float px = max(fwidth(r), 0.002);
     for (int i = 0; i < 4; i++) {
       float fi = float(i); float rr = fract(ph + fi * 0.25 + h1(fi + seed) * 0.15) ; float R = 0.1 + rr * 0.87;
-      float x = (r - R) / max(0.006 + 0.008 * rr, px * 0.8);
-      float seg = smoothstep(0.35, 0.8, sin(ang * (1.0 + floor(h1(fi * 3.1 + seed) * 2.0)) + fi * 2.0 + seed * 6.0 + ph * 2.0) * 0.5 + 0.5);
+      float x = (r - R) / max(0.012 + 0.012 * rr, px * 0.9);
+      float seg = smoothstep(0.2, 0.9, sin(ang * (1.0 + floor(h1(fi * 3.1 + seed) * 2.0)) + fi * 2.0 + seed * 6.0 + ph * 2.0) * 0.5 + 0.5);
       float k = (1.0 - rr) * smoothstep(0.0, 0.1, rr) * seg;
-      acc += exp(-x * x) * k; float y = x * 0.3; wv += -y * exp(-y * y) * k;
+      acc += (exp(-x * x) + 0.18 * exp(-x * x * 0.06)) * k; float y = x * 0.3; wv += -y * exp(-y * y) * k;
     }
     off = (q / max(r, 1e-3)) * wv * 0.8; glow = acc; mask = smoothstep(1.0, 0.9, r); chroma = 0.5;
   } else if (kind == 6) { // pressure wake along an axis (q.x = 1 at the head)

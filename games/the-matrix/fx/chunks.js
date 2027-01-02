@@ -51,12 +51,13 @@ export class ChunkSet {
       sh.fragmentShader = 'uniform vec4 uGlow; uniform sampler2D uNoiseC; uniform float uGrain; varying vec3 vTint; varying vec3 vLocal; varying float vEdge;\n' + sh.fragmentShader
         .replace('#include <color_fragment>', `#include <color_fragment>
           diffuseColor.rgb *= vTint;
-          ${o.glass ? 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 1.0, 0.95), vEdge * 0.5); diffuseColor.a = mix(diffuseColor.a, 0.95, vEdge);' : `
+          ${o.glass ? 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.7, 1.0, 0.92), vEdge * 0.6); diffuseColor.a = mix(diffuseColor.a, 1.0, vEdge);' : `
           vec2 guv = vLocal.xy + vLocal.z * 0.71;
           float gr = texture2D(uNoiseC, guv * 1.7).r * 0.6 + texture2D(uNoiseC, guv * 6.1).g * 0.4;
           diffuseColor.rgb *= mix(1.0, 0.55 + 0.9 * gr, uGrain * (0.35 + 0.65 * vEdge));`}`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-          totalEmissiveRadiance += uGlow.rgb * uGlow.a * (0.25 + 0.75 * vEdge);`);
+          totalEmissiveRadiance += uGlow.rgb * uGlow.a * (0.08 + 0.92 * vEdge);
+          ${o.glass ? 'totalEmissiveRadiance += uGlint * vec3(0.5, 0.8, 0.75) * vEdge * 0.25;' : ''}`);
     });
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.name = 'fx:chunks'; this.mesh.userData.fx = true;
     this.mesh.matrixAutoUpdate = false;

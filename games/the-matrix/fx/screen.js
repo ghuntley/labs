@@ -1,7 +1,7 @@
 // Full-screen overlay drawn at the end of the scene: flashes, glitch tearing, whiteout and the jack tunnel.
 import * as THREE from '../vendor/three.module.min.js';
-import { PREMUL, fxFlags, useGrab, shared } from './batch.js';
-import { GRAB_GLSL, OUT_GLSL } from './grab.js';
+import { PREMUL, fxFlags, shared } from './batch.js';
+import { GRAB_GLSL, OUT_GLSL, COMBINE_GLSL } from './grab.js';
 import { CODE_GLSL } from './code.js';
 import { TUNE } from './tuning.js';
 
@@ -10,6 +10,7 @@ uniform vec4 uFlash; uniform vec4 uFx; uniform vec4 uFx2; uniform vec3 uTint; un
 varying vec2 vUv;
 ${GRAB_GLSL}
 ${OUT_GLSL}
+${COMBINE_GLSL}
 ${CODE_GLSL}
 void main() {
   // uFx: glitch, tunnel, tunnelDir, warp     uFx2: whiteout, vignette, speedLines, desat-green
@@ -21,10 +22,10 @@ void main() {
     float t = floor(uT * 20.0); float row = floor(uv.y * 24.0); float row2 = floor(uv.y * 90.0);
     float g = step(1.0 - uFx.x * 0.5, crH(row + t * 7.0));
     off.x += (crH(row * 3.1 + t) - 0.5) * 0.12 * g * uFx.x + (crH(row2 + t) - 0.5) * 0.01 * uFx.x;
-    split += 0.012 * uFx.x; use = max(use, 1.0);
+    split += 0.008 * uFx.x; use = max(use, 1.0);
     vec2 cell = floor(vec2(uv.x * uAspect * 40.0, (1.0 - uv.y) * 30.0)); vec2 f = fract(vec2(uv.x * uAspect * 40.0, (1.0 - uv.y) * 30.0));
-    float blk = step(1.0 - uFx.x * 0.12, crH2(floor(cell / vec2(6.0, 2.0)) + t));
-    add += uTint * crGlyphL(floor(crH2(cell + t) * 64.0), f, 1.0).r * blk * 1.5;
+    float blk = step(1.0 - uFx.x * 0.05, crH2(floor(cell / vec2(6.0, 2.0)) + t));
+    add += uTint * crGlyphL(floor(crH2(cell + t) * 64.0), f, 1.0).r * blk * 0.9;
   }
   if (uFx.w > 0.001) { off += (uv - 0.5) * -uFx.w * 0.25 * r * r * 2.0; off += vec2(sin(uv.y * 30.0 + uT * 20.0), 0.0) * 0.004 * uFx.w; split += 0.01 * uFx.w; use = 1.0; }
   if (grab && use > 0.0) {
@@ -39,9 +40,9 @@ void main() {
     float lod = clamp(log2(max(depth * depth * 0.6, 1.0)), 0.0, 5.0);
     vec3 cc = crCell(vec2(cell.x, cell.y), f, uT * 1.5, vec4(30.0, 18.0, 0.9, 40.0), 3.0, 0.0, lod);
     float streak = crH(cell.x) ; float lines = pow(crH(floor(ang * 240.0)), 6.0) * (0.5 + 0.5 * sin(depth * 3.0 + uT * 30.0 * uFx.z + streak * 40.0));
-    vec3 tun = crShade(cc, uTint, vec3(0.8, 1.0, 0.9)) * 1.6 + uTint * lines * 1.5;
+    vec3 tun = crShade(cc, uTint, vec3(0.8, 1.0, 0.9)) * 1.4 + uTint * lines * 0.8;
     tun *= smoothstep(0.02, 0.35, r);
-    tun += mix(uTint, vec3(1.0), 0.6) * exp(-r * 7.0) * 3.0 * k;
+    tun += mix(uTint, vec3(1.0), 0.5) * exp(-r * 9.0) * 2.5 * k + uTint * exp(-r * 4.0) * 0.15;
     float m = smoothstep(0.0, 1.0, k * 1.6 - (1.0 - smoothstep(0.0, 0.9, r)) * 0.6 * (1.0 - k));
     m = clamp(m * min(1.0, k * 3.0), 0.0, 1.0);
     col *= 1.0 - m; cover = max(cover, m); add = add * (1.0 - m) + tun * m;
@@ -54,7 +55,10 @@ void main() {
   if (uFx2.y > 0.001) { float v = smoothstep(0.3, 1.1, r) * uFx2.y; col *= 1.0 - v; cover = cover + v * (1.0 - cover); }
   add += uFlash.rgb * uFlash.a;
   if (uFx2.x > 0.001) { col = mix(col, vec3(0.0), uFx2.x); add = add * (1.0 - uFx2.x) + vec3(1.0, 1.0, 1.0) * 4.0 * uFx2.x; cover = max(cover, uFx2.x); }
-  gl_FragColor = vec4(col + fxOut(add * uExposure), cover);
+  add *= uExposure;
+  // Over grabbed colour add in linear light; over black encode normally; elsewhere add.
+  vec3 o = use > 0.0 && grab ? fxAddOver(col, add) : col + mix(fxAdd(add), fxOut(add), cover);
+  gl_FragColor = vec4(o, cover);
 }`;
 
 export class Screen {
@@ -63,9 +67,8 @@ export class Screen {
     this.U = { ...shared(ctx), uGlyph: { value: ctx.tex.glyphs }, uFlash: { value: new THREE.Vector4() }, uFx: { value: new THREE.Vector4() }, uFx2: { value: new THREE.Vector4() }, uTint: { value: new THREE.Vector3(...TUNE.codeColor) }, uT: { value: 0 }, uAspect: ctx.uAspect };
     const m = new THREE.ShaderMaterial({ ...PREMUL, depthTest: false, uniforms: this.U, vertexShader: 'varying vec2 vUv; void main(){ vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: FS });
     this.mesh = fxFlags(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m)); this.mesh.frustumCulled = false; this.mesh.renderOrder = 999; this.mesh.visible = false; this.mesh.name = 'fx:screen';
-    useGrab(ctx, this.mesh, true, false);
-    const prev = this.mesh.onBeforeRender;
-    this.mesh.onBeforeRender = (r, s, cam) => { prev(r, s, cam); m.colorWrite = ctx.grab.isMain(cam); };
+    // Re-capture so particles drawn since the first grab survive the overlay.
+    this.mesh.onBeforeRender = (r, s, cam) => { const f = this.U.uFx.value; ctx.grab.grab(r, cam, f.x > 0.001 || f.w > 0.001, false, true); m.uniformsNeedUpdate = true; m.colorWrite = ctx.grab.isMain(cam); };
     ctx.group.add(this.mesh);
     this.lastFlash = -1; this.hold = {};
   }
@@ -89,7 +92,7 @@ export class Screen {
     const S = this.ctx.R.settings || {}, fl = S.flash ?? 1, mo = S.motion ?? 1;
     const flash = Math.min(v.flash, 1.5) * TUNE.screenFlashMax * fl;
     const white = Math.min(1, v.whiteout) * (0.35 + 0.65 * fl);
-    this.U.uFlash.value.set(fc[0], fc[1], fc[2], flash * 2);
+    this.U.uFlash.value.set(fc[0], fc[1], fc[2], flash * 1.8);
     this.U.uFx.value.set(v.glitch * (0.3 + 0.7 * Math.min(fl, mo) ), v.tunnel, dir, v.warp * mo);
     this.U.uFx2.value.set(white, v.vignette, v.speed * mo, 0);
     this.U.uT.value = this.ctx.realTime;
