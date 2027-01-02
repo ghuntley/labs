@@ -71,7 +71,7 @@ export function shy(g, list, o = {}) { const r = o.r || 5; return g.every(() => 
 // ------------------------------------------------------------------ props
 let seq = 0;
 // A prop drawn by the quest kit. name is a kit/props.js or Blender model.
-export const thing = (g, name, at, o = {}) => g.addProp(o.id || `q${name}${++seq}`, { at, kind: o.kind || name, model: 'q', ...o, data: { make: name, ...(o.v !== undefined ? { v: o.v } : {}), ...o.data } });
+export const thing = (g, name, at, o = {}) => { const [file, make] = name.includes('/') ? name.split('/') : [undefined, name]; return g.addProp(o.id || `q${make}${++seq}`, { at, kind: o.kind || make, model: 'q', ...o, data: { make, ...(file ? { file } : {}), ...(o.v !== undefined ? { v: o.v } : {}), ...o.data } }); };
 // Breakable kit props with coins.
 const BRK = { barrel: [[0.75, 1, 0.75]], crate: [[0.9, 0.9, 0.9]], vase: [[0.5, 0.8, 0.5], 'stone', 'pottery_break'], pot: [[0.5, 0.5, 0.5], 'stone', 'pottery_break'], urn: [[0.8, 1.1, 0.8], 'stone', 'pottery_break'], hay: [[1.3, 0.7, 0.8], 'grass', 'rip', 'straw'], dummy: [[0.7, 1.8, 0.7]], stool: [[0.45, 0.5, 0.45]], chair: [[0.5, 1, 0.5]], sack: [[0.6, 0.7, 0.6], 'grass', 'rip', 'dust'], leafpile: [[1.4, 0.6, 1.4], 'leaves', 'rip', 'leaves'], bottles: [[0.8, 1.2, 0.6], 'glass', 'glass_break'], pumpkin: [[0.7, 0.6, 0.7], 'wood', 'splat', 'food_splat'], gifts: [[0.8, 0.9, 0.8], 'wood', 'rip', 'confetti'] };
 export function smashables(g, spots, kinds = ['crate', 'barrel'], o = {}) { return spots.map((s, i) => { const k = kinds[i % kinds.length], p = pos(g, s), [size, mat = 'wood', breakSfx, breakFx] = BRK[k] || [[1, 1, 1]]; return g.addProp(`brk${++seq}`, { kind: k, model: 'q', data: { make: k }, pos: p, yaw: i * 1.3, size, solid: true, cam: false, breakable: true, coins: 3, mat, breakSfx, breakFx, ...o }); }); }
@@ -93,7 +93,27 @@ export function shot(g, p, look, o = {}) {
 }
 // Shot placed in an actor's frame: right, up, forward.
 export const shotOn = (g, a, r, u, f, o = {}) => shot(g, a.at(r, u, f), o.look || a.at(0, o.h ?? a.height * 0.75, 0), { track: false, ...o });
-export const frame = (g, a, kind = 'medium', o = {}) => g.cam.frame(a, kind, { dur: 4, push: 0.05, ...o });
+// Is another actor standing between the lens and the subject?
+function blocked(g, subj, skip) {
+  const c = g.cam.pos, e = subj.eye, dx = e[0] - c[0], dz = e[2] - c[2], l2 = dx * dx + dz * dz || 1;
+  for (const o of g.actors.values()) {
+    if (o === subj || o === skip || !o.visible || o.removed) continue;
+    const t = ((o.pos[0] - c[0]) * dx + (o.pos[2] - c[2]) * dz) / l2; if (t < -0.1 || t > 0.9) continue;
+    const y = lerp(c[1], e[1], clamp(t)); if (y > o.pos[1] + o.height + 0.1 || y < o.pos[1] - 0.2) continue;
+    if (Math.hypot(o.pos[0] - c[0] - dx * t, o.pos[2] - c[2] - dz * t) < o.radius + 0.25) return true;
+  }
+  return false;
+}
+// Frame an actor, swinging round anyone in the way.
+export function frame(g, a, kind = 'medium', o = {}) {
+  a = g.actor(a); if (!a) return; const base = { dur: 4, push: 0.05, ...o }, side = base.side ?? 1, from = g.actor(base.from);
+  let p = g.cam.frame(a, kind, base);
+  const skip = kind === 'ots' || kind === 'two' ? from : null;
+  if (o.angle !== undefined || !blocked(g, a, skip)) return p;
+  const tries = kind === 'ots' || kind === 'two' ? [[kind, { side: -side }], ['medium', { side }], ['medium', { side: -side }]] : [[kind, { side: -side }], [kind, { angle: 0.15 * side }], [kind, { angle: 1.0 * side }], [kind, { angle: -1.0 * side }], [kind, { angle: 1.4 * side }]];
+  for (const [k, t] of tries) { p = g.cam.frame(a, k, { ...base, ...t }); if (!blocked(g, a, k === 'ots' || k === 'two' ? from : null)) return p; }
+  return g.cam.frame(a, kind, base);
+}
 
 // ------------------------------------------------------------------ dialogue
 const ids = (g, x) => (Array.isArray(x) ? x : g.lines[x] ? [x] : g.group(x));
@@ -121,7 +141,7 @@ export async function talk(g, lines, dir = {}, o = {}) {
       else if (subj && d.cam !== 'keep' && !(o.keep && !d.cam)) {
         let kind = d.cam || l.cam || kinds[n % kinds.length]; const from = g.actor(d.from) || (subj === a ? other : a);
         if ((kind === 'ots' || kind === 'two') && (!from || from === subj || dist(subj.pos, from.pos) > 7 || (!d.cam && Math.max(subj.frame, from.frame) / Math.min(subj.frame, from.frame) > 2.2))) kind = 'medium';
-        g.cam.frame(subj, kind, { from: d.front ? null : from, side: d.side ?? o.side ?? 1, angle: d.angle, zoom: d.zoom, dur, push: d.push ?? 0.06, track: d.track });
+        frame(g, subj, kind, { from: d.front ? null : from, side: d.side ?? o.side ?? 1, angle: d.angle, zoom: d.zoom, dur, push: d.push ?? 0.06, track: d.track });
       }
     }
     n++;
@@ -170,15 +190,15 @@ export async function opening(g, line, p, look, to, o = {}) {
 // One round from the ask/yes/no convention. A poor answer is heard, then the player tries again.
 export async function win(g, n, o = {}) {
   const ask = o.ask || `ask${n}.1`, yes = o.yes || `yes${n}`, no = o.no || `no${n}`, Y = ids(g, yes), Nn = ids(g, no);
-  const who = g.speaker(g.lineDef(ask)), me = g.speaker(g.lineDef(Y[0]));
-  const cam = (a, k = 'medium') => { if (o.cam !== false && a) g.cam.frame(a, k, { from: a === me ? who : me, side: o.side ?? 1, dur: 4, push: 0.05 }); };
+  const who = o.who ? g.actor(o.who) : g.speaker(g.lineDef(ask)), me = g.speaker(g.lineDef(Y[0]));
+  const cam = (a, k = 'medium') => { if (o.cam !== false && a) frame(g, a, k, { from: a === me ? who : me, side: o.side ?? 1, dur: 4, push: 0.05 }); };
   if (who && me) { who.look(me); me.look(who); }
-  cam(who, 'medium'); o.onAsk?.(); await g.say(ask);
+  if (o.ask !== null) { cam(who, 'medium'); o.onAsk?.(); await g.say(ask); }
   let tries = 0;
   for (;;) {
     const opts = [{ line: Y[0], value: 1 }, ...(tries ? [] : [{ line: Nn[0], value: 0 }])];
     if (!tries && (n + (o.flip || 0)) % 2) opts.reverse();
-    if (o.cam !== false && me) g.cam.frame(me, who && Math.max(me.frame, who.frame) / Math.min(me.frame, who.frame) < 2 ? 'ots' : 'medium', { from: who, side: o.side ?? 1 });
+    if (o.cam !== false && me) frame(g, me, who && Math.max(me.frame, who.frame) / Math.min(me.frame, who.frame) < 2 ? 'ots' : 'medium', { from: who, side: o.side ?? 1 });
     const v = await g.choose(opts, { prompt: o.prompt || '', auto: opts.findIndex(x => x.value === 1) });
     if (v === 1) break;
     tries++; g.sfx('prompt_miss', { vol: 0.5 });
@@ -190,7 +210,7 @@ export async function win(g, n, o = {}) {
   g.sfx('prompt_hit', { vol: 0.6 }); g.score(tries ? 50 : 150, 'choice');
   if (who) { who.anim(o.yesAnim || 'nod'); g.fx('sparkle', { pos: who.top }); }
   o.onYes?.();
-  for (const id of Y.slice(1)) { const a = g.speaker(g.lineDef(id)); if (a && o.cam !== false) g.cam.frame(a, 'close', { from: a === who ? me : who, side: o.side ?? 1, dur: 3 }); await g.say(id, { gap: 0.2 }); }
+  for (const id of Y.slice(1)) { const a = g.speaker(g.lineDef(id)); if (a && o.cam !== false) frame(g, a, 'close', { from: a === who ? me : who, side: o.side ?? 1, dur: 3 }); await g.say(id, { gap: 0.2 }); }
   who?.look(null); me?.look(null);
   return !tries;
 }

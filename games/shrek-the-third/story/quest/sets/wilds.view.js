@@ -134,7 +134,7 @@ export async function build(ctx) {
     update(dt) {
       const c = S.ctl, d = dt;
       fk = damp(fk, c.fire ?? (night ? 1 : 0), 4, d); fire.level(fk); fireL.level(fk); halo.level(fk * 0.3); embers.visible = sparks.visible = sm.visible = fk > 0.05;
-      const tn = c.fireCol || ''; if (tn !== tinted) { tinted = tn; fire.tint(tn ? '#c0e0ff' : '#ffc060', tn || '#ff4a10'); fireL.set({ color: tn || '#ff8a3a' }); }
+      const tn = c.fireCol || ''; if (tn !== tinted) { tinted = tn; fire.tint(tn ? '#7090ff' : '#ffc060', tn || '#ff4a10'); fire.material.uniforms.uI.value = tn ? 0.6 : 1.1; fireL.set({ color: tn || '#ff8a3a' }); }
       va = damp(va, c.vis ? 1 : 0, 3, d); vf = damp(vf, c.form ?? 1, 4, d);
       vis.set({ ...(c.vis ? { shape: c.vis } : {}), alpha: va, form: vf, pos: c.visAt || [FIRE[0], FIRE[1] + 3.3, FIRE[2]], from: c.visFrom || [FIRE[0], FIRE[1] + 0.8, FIRE[2]], size: c.visSize || 1.4, col: c.visCol || '#5ab0ff' });
       visL.set({ pos: vis.st.pos, color: c.visCol || '#60b0ff' }); visL.level(va);
