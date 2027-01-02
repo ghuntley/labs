@@ -312,7 +312,7 @@ export const Face = {
     const rest = U.lidRest * sat(1 - 2.5 * wide) + Math.max(0, gy) * 0.5;
     for (const s of SIDES) {
       const i = IX['eyeBlink' + s], base = sat(Math.max(out[i], 0) + rest * (1 - sat(out[i] * 3)));
-      out[i] = f.eyesShut ? 1 : base + (1 - base) * lid;
+      out[i] = f.eyesShut && !R.winking ? 1 : base + (1 - base) * lid;
       out[IX['eyeWide' + s]] *= 1 - lid;
       out[IX['eyeLookDown' + s]] = sat(gy / 0.35); out[IX['eyeLookUp' + s]] = sat(-gy / 0.35);
     }
@@ -386,7 +386,7 @@ function legacy(P, f, W, lid, has) {
   L.fear = Math.min(1.1, (F.fear + X.fear * 0.8) * (1 - lid));
   L.brow = Math.min(1.1, F.brow + X.brow * (1 - 0.7 * sat(F.angry)));
   if (!has.brow) L.fear += L.brow * 0.5;
-  const lids = (W.eyeBlinkL + W.eyeBlinkR) / 2, calmLids = lids * (1 - 0.5 * sat(F.smile + F.sad + F.angry) * (1 - lid) * (f.eyesShut ? 0 : 1));
+  const lids = (W.eyeBlinkL + W.eyeBlinkR) / 2, calmLids = lids * (1 - 0.5 * sat(F.smile + F.sad + F.angry) * (1 - lid) * (f.eyesShut && !P.R.winking ? 0 : 1));
   L.blink = P.R.wink > 0 ? Math.max(lids, Math.max(W.eyeBlinkL, W.eyeBlinkR) * 0.8) : Math.max(calmLids, sat(ex[IX.eyeBlinkL]));
   F.talk = L.talk; F.oo = L.oo; F.ee = L.ee; F.blink = L.blink;
 }

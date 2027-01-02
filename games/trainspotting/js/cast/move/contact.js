@@ -20,8 +20,8 @@ export function stateOf(f) {
 }
 
 // Poses an act has built by hand are left alone.
-export const handmade = f => !!(f.def?.full || f.person?.form || f.person?.rest);
-const armsTaken = f => !!(f.person?.form || f.person?.arms);
+export const handmade = f => !!(f.def?.full || f.person?.form || f.person?.rest || f.person?.shape);
+const armsTaken = f => !!(f.person?.form || f.person?.arms || f.person?.shape);
 
 export const posture = f => {
   const c = f.under || f.cur;

@@ -23,3 +23,4 @@ python align.py build [chapter ...]
 - `studio.mjs` films staged performances in the browser; `strips.py` lays the frames out.
 - `scenes.mjs` stages the contact cases; `sketch.py` draws them without a browser.
 - `rig.mjs` runs the animator headless.
+- `review.py` writes the fixed review jobs for `studio.mjs`; `gauge.mjs` measures the lips of the new heads.
