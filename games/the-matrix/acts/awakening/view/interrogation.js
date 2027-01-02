@@ -67,7 +67,7 @@ function photo(kind, seed) {
 }
 function drawPage(c, w, h, i = 0, side = 0) {
   const P = PAGES[i] || PAGES[0], r = rng(11 + i * 7 + side);
-  c.fillStyle = '#cfd2c4'; c.fillRect(0, 0, w, h);
+  c.fillStyle = '#b4b8aa'; c.fillRect(0, 0, w, h);
   c.fillStyle = '#22261f'; c.textBaseline = 'top'; c.textAlign = 'left';
   const rows = (x, y, n, ww) => { c.fillStyle = 'rgba(40,44,40,0.55)'; for (let k = 0; k < n; k++) c.fillRect(x, y + k * 15, ww * (0.55 + r() * 0.45), 5); c.fillStyle = '#22261f'; };
   const print = (px, py, pw, ph, kind, seed, rot) => { c.save(); c.translate(px + pw / 2, py + ph / 2); c.rotate(rot); c.shadowColor = 'rgba(0,0,0,0.4)'; c.shadowBlur = 8; c.fillStyle = '#f6f6f0'; c.fillRect(-pw / 2 - 8, -ph / 2 - 8, pw + 16, ph + 16); c.shadowBlur = 0; c.drawImage(photo(kind, seed), -pw / 2, -ph / 2, pw, ph); c.restore(); };
@@ -111,16 +111,19 @@ export async function build(ctx) {
   const wall = monitorWall(ctx, LY.cctv, LY.cam); root.add(wall.mesh);
   const [cx, cy, cz] = LY.cctv;
   root.add(halo(0x80c0a0, 14, 0.1, [cx, cy, cz + 0.5]));
+  // One hard source over the table models the people. The walls get their own wash, so the box stays bright
+  // without burning out faces.
   const L = lights(ctx, [
-    { pos: [0, 2.9, 0], target: [0, 0, 0], color: 0xeaffea, intensity: 24, range: 8, angle: 1.05, penumbra: 0.6, shadow: true, radius: 0.25, beam: false, volumetric: 0.6 },
-    { pos: [0, 2.7, 0.5], target: [0, 1.2, -1.0], color: 0xe8f8e8, intensity: 5, range: 6, angle: 0.5, penumbra: 0.7, only: 'chars', beam: false },
-    { pos: [0, 2.7, -0.5], target: [0, 1.2, 1.0], color: 0xe8f8e8, intensity: 5, range: 6, angle: 0.5, penumbra: 0.7, only: 'chars', beam: false },
-    { pos: [0, 0.95, 0], color: 0xd0e8d0, intensity: 0.5, range: 2.5, only: 'chars', specular: 0 },
-    { pos: [1.2, 2.6, -4], color: 0xc8e0d0, intensity: 4, range: 5 },
+    { pos: [0, 2.9, 0], target: [0, 0, 0], color: 0xeaffea, intensity: 11, range: 7, angle: 0.95, penumbra: 0.3, shadow: true, radius: 0.12, beam: false, volumetric: 0.5, fxShare: 0.4 },
+    { pos: [0, 2.8, 0.7], target: [0, 1.2, -0.9], color: 0xe8f8e8, intensity: 3.2, range: 5, angle: 0.45, penumbra: 0.5, only: 'chars', beam: false, radius: 0.1 },
+    { pos: [0, 2.8, -0.7], target: [0, 1.2, 0.9], color: 0xe8f8e8, intensity: 3.2, range: 5, angle: 0.45, penumbra: 0.5, only: 'chars', beam: false, radius: 0.1 },
+    { pos: [0, 0.95, 0], color: 0xd0e8d0, intensity: 0.35, range: 2.5, only: 'chars', specular: 0 },
+    { pos: [1.2, 2.6, -4], color: 0xc8e0d0, intensity: 6, range: 4 },
     { pos: [0, 1.3, 0], color: 0xff3010, intensity: 0.06, range: 0.5 },
+    { pos: [0, 2.3, 0], color: 0xdcf0d8, intensity: 5.5, range: 7, decay: 1.2, only: 'world', volumetric: 0, specular: 0.3, fxShare: 0 },
   ]);
   L[5].set(0);
-  if (full(R)) shaft(ctx, { pos: [0, 2.92, 0], target: [0, 0, 0], size: [1.7, 1.2], color: 0xd8f0d8, intensity: 0.12, soft: 0.8 });
+  if (full(R)) shaft(ctx, { pos: [0, 2.92, 0], target: [0, 0, 0], size: [1.7, 1.2], color: 0xd8f0d8, intensity: 0.1, soft: 0.8 });
   // Ripples in the skin where the bug goes in.
   const dentTex = canvasTex(128, 128, (c, w) => { const g = c.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); g.addColorStop(0, 'rgba(30,8,6,0.95)'); g.addColorStop(0.18, 'rgba(70,20,14,0.8)'); g.addColorStop(0.4, 'rgba(120,40,30,0.35)'); g.addColorStop(0.55, 'rgba(120,50,40,0.2)'); g.addColorStop(0.7, 'rgba(90,30,20,0.2)'); g.addColorStop(1, 'rgba(90,30,20,0)'); c.fillStyle = g; c.fillRect(0, 0, w, w); });
   const decal = (map, color) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map, color, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); m.visible = false; m.renderOrder = 2; root.add(m); return m; };
@@ -130,7 +133,7 @@ export async function build(ctx) {
   const lump = decal(glowTex(), 0x6a3028);
 
   const a = new THREE.Vector3(), b = new THREE.Vector3(), n = new THREE.Vector3(), f = new THREE.Vector3(), x = new THREE.Vector3(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1);
-  let page = 0, dimK = 1; const dress = dresser();
+  let page = 0, dimK = 1; const dress = dresser(V.cast);
   const lay = (o, p, lift) => { o.position.copy(p).addScaledVector(n, lift); o.quaternion.setFromUnitVectors(Z, n); o.visible = true; };
   return view(ctx, { props,
     sync(p, o) { if (p.id === 'dossier' && lid) lid.rotation.z = p.state * 3.05; },
@@ -138,7 +141,7 @@ export async function build(ctx) {
       bend(g, V, rdt);
       { const na = g.actor('neo'); dress.set(na?.costume === 'shirtless' ? V.figure(na) : null, 'open'); }
       if (R.camera.position.x > 15) wall.update(rdt || 1, t);
-      dimK = damp(dimK, s.dim ?? 1, 3, rdt || 1); L[0].set(dimK); L[1].set(dimK); L[2].set(dimK);
+      dimK = damp(dimK, s.dim ?? 1, 3, rdt || 1); L[0].set(dimK); L[1].set(dimK); L[2].set(dimK); L[6].set(lerp(1, dimK, 0.6));
       if ((s.page || 0) !== page) { page = s.page || 0; right.userData.tex.redraw(page); props.dossier.userData.left?.userData.tex.redraw(page); }
       hinge.visible = s.flip > 0 && s.flip < 1; if (hinge.visible) hinge.rotation.z = s.flip * 3.0;
       prints.forEach((m, i) => { const p = s.prints?.[i]; m.visible = !!p; if (p) { m.position.set(p[0], p[1] + 0.003, p[2]); m.rotation.set(-Math.PI / 2, 0, p[3] || 0); } });

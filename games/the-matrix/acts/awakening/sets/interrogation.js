@@ -23,12 +23,14 @@ export default {
     chair_s: { kind: 'chair', pos: [0, 0, -0.9], yaw: S, size: [0.5, 0.9, 0.5], mat: 'metal' },
     door: { kind: 'door', pos: [1.2, 0, -2.7], yaw: S, size: [1.1, 2.2, 0.06], mat: 'metal' },
     dossier: { kind: 'dossier', pos: [-0.12, 0.76, -0.22], yaw: N, size: [0.26, 0.09, 0.32], visible: false },
-    case: { kind: 'case', pos: [0.75, 0.76, -0.3], yaw: 0.4, size: [0.1, 0.04, 0.2], visible: false },
+    case: { kind: 'case', pos: [0.82, 0.76, -0.36], yaw: 0.4, size: [0.1, 0.04, 0.2], visible: false },
     bug: { kind: 'bug', pos: [0, 1.3, 0], size: [0.05, 0.05, 0.2], visible: false, mat: 'metal' },
   },
-  // One hard source over the table; the corners fall away.
+  // A bright, hard-lit box. Exposure stays in a narrow band so the walls hold their level from shot to shot.
   env: { interior: true, reverb: 'small', giBox: [-3, -0.5, -5.4, 3, 3.3, 3], probes: [{ pos: [0, 1.6, 0], box: [-2.6, 0, -2.6, 2.6, 3, 2.6] }],
-    ambient: { sky: '#cfe0c4', ground: '#6a745e', intensity: 0.5 }, key: 0.21, autoExposure: [-1, 1.4], autoLight: false, fill: { key: 0.12, rim: 0.2 },
-    vol: { density: 0.012, lights: 0.5, ambient: 0.02, noise: 0.3 }, vignette: 0.45, ao: 1.1, grade: { contrast: 1.14, strength: 0.6 } },
+    ambient: { sky: '#d0e4c4', ground: '#7a886e', intensity: 0.6 }, key: 0.26, autoExposure: [-0.4, 0.4], exposure: -0.3, autoLight: false, fill: { key: 0.1, rim: 0.25 },
+    charLimit: 0.9, bounce: 0.7, fog: { density: 0.004, color: '#80907a' },
+    vol: { density: 0.006, lights: 0.4, ambient: 0.02, noise: 0.3 }, vignette: 0.32, ao: 1.1, levels: 0.5, grade: { contrast: 1.16, strength: 0.7, sat: 0.85 },
+    finish: { imperfect: 0.4, weather: 0.1, wear: 0.15 } },
   layout: { cctv: [30, 1.6, 0], cam: [-2.35, 2.8, 2.35], mirror: [-2.57, 1.55, 0], mirrorSize: [2.6, 1.2] },
 };

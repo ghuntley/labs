@@ -5,11 +5,11 @@ import { PAGES } from './sets/interrogation.js';
 
 const PI = Math.PI;
 // Hard light from above, a little bounce from the steel table.
-const HARD = { key: 0.4, rim: 0.5, color: '#eef8ea', rimColor: '#d0f0d8', el: 58, ang: 35, spec: 0.2 };
+const HARD = { key: 0.3, rim: 0.4, color: '#eef8ea', rimColor: '#d0f0d8', el: 62, ang: 40, spec: 0.2 };
 
 function cast(g, o = {}) {
   const pose = clipOr(g, 'sit_table', 'sit');
-  const neo = seat(hero(g, 'neo:office', 'neo', { control: 'none' }), 'neo', pose);
+  const neo = seat(hero(g, 'neo:shirt', 'neo', { control: 'none' }), 'neo', pose);
   const sm = o.out ? npc(g, 'smith', 'smith', 'outside') : npc(g, 'smith', 'smith', 'smith', { base: pose });
   const br = npc(g, 'brown', 'brown', o.out ? 'outside2' : 'brown'), jo = npc(g, 'jones', 'jones', o.out ? 'outside3' : 'jones');
   for (const a of [neo, sm, br, jo]) { a.data.fidget = false; a.data.glance = false; }
@@ -28,7 +28,7 @@ const eyeOf = neo => local(bodyPoint(neo), neo.yaw, 0, 0, 0.05);
 const answer = (neo, v = 1) => bend(neo, { reach: { R: { part: 'chest', off: [0.2, 0.16, 0.34], w: v, elbow: [0.4, -1, 0] } }, hand: { R: { dir: [-0.1, 1, 0.15], palm: [-0.1, 0.1, -1], w: v } }, curl: { R: [1, 1 - v, 1, 1] } });
 
 export default {
-  id: 'interrogation', lines, sets: ['awk-interrogation', 'awk-apartment'], cast: ['neo:office', 'neo:shirtless', 'neo:casual', 'smith', 'brown', 'jones'],
+  id: 'interrogation', lines, sets: ['awk-interrogation', 'awk-apartment'], cast: ['neo:shirt', 'neo:shirtless', 'neo:casual', 'smith', 'brown', 'jones'],
   clips: ['glasses_off', 'glasses_on', 'struggle', 'choke', 'sit_table', 'wake'],
   beats: [
     { id: 'cctv', title: 'Under observation', film: [1021, 1043], set: 'awk-interrogation', async run(g) {
@@ -184,7 +184,9 @@ export default {
         face(); neo.emote('fear'); await hold(g, 0.9);
       }, { keep: true });
       // Fight the hands holding you down.
-      frame(g, neo, 'ms', { part: 'chest', yaw: 60, ang: 0, el: 55, h: 1.25, fov: 40, y: 0.1, track: 3, hide: [sm] });
+      g.prop('case').show(false);
+      // From his feet, looking up the open shirt between the two who hold him.
+      frame(g, neo, 'ms', { part: 'chest', yaw: 90, ang: 8, el: 38, h: 0.85, fov: 40, y: 0.05, track: 3, hide: [sm], tall: { ang: 0, el: 55, h: 1.2 } });
       neo.anim('struggle', { loop: true }); if (neo.act) neo.act.w = 0.5; st.frenzy = 0.8;
       await struggle(g, { futile: true, sec: A.pinnedSec, label: 'Fight them off! Alternate left and right, or tap', sfx: 'impact_metal',
         onPush: () => { g.shake(0.15); }, onStep: (v, k) => { if (neo.act) neo.act.speed = 0.6 + k * 1.4; g.grade({ vignette: 0.3 + v * 0.4 }); } });
@@ -219,7 +221,7 @@ function pin(g, neo, br, jo, sm) {
   bend(neo, { reach: { R: { at: [-0.75, 0.8, 0.44], elbow: [1, 0, 0.3] }, L: { at: [-0.75, 0.8, -0.44], elbow: [-1, 0, 0.3] } } });
   for (const [a, s] of [[jo, 'L'], [br, 'R']]) {
     bend(a, { add: { spine: [16, 0, 0], chest: [12, 0, 0] }, reach: { R: { who: 'neo', part: 'elbow' + s, off: [0, 0.05, 0] }, L: { who: 'neo', part: 'arm' + s, off: [0, 0.07, 0.03] } } });
-    a.hands.R = a.hands.L = 'claw'; a.look(neo);
+    a.hands.R = a.hands.L = 'grip'; a.look(neo);
   }
   bend(sm, { add: { spine: [10, 0, 0] } }); sm.look(neo);
 }

@@ -7,11 +7,11 @@ import props as pr
 LY = layout('interrogation')['default']['layout']
 b = B(88); P = pr.pal()
 R, H = 2.6, 3.0
-pan, seam = L('plaster', 'intpanel', tint='#a3b09c', rough=0.55, grime=0.12), M('seam', '#3c4a3c', 0.8)
-flr = L('linoleum', 'intfloor', tint='#a8b0a0', rough=0.38, grime=0.2)
+pan, seam = L('paint', 'intpanel', tint='#c4d2b8', rough=0.5, grime=0.03, macro=0.08, bump=0.3), M('seam', '#5c6a58', 0.8)
+flr = L('linoleum', 'intfloor', tint='#b4bcaa', rough=0.4, grime=0.08)
 DX = 1.2
 MX, MY, MZ = LY['mirror']; MW, MH = LY['mirrorSize']
-W = b.room(seam, -R, -R, R, R, H, {'n': [(DX, 1.1, 0, 2.2)]}, floor=flr, ceil=L('plaster', 'intceil', tint='#8c988a'))
+W = b.room(seam, -R, -R, R, R, H, {'n': [(DX, 1.1, 0, 2.2)]}, floor=flr, ceil=L('paint', 'intceil', tint='#b8c4b0', grime=0.03))
 # large wall panels with fine seams, cut around the door and the mirror
 holes = {'n': [(DX + R - 0.55, DX + R + 0.55, 0, 2.2)], 'w': [(R - MZ - MW / 2, R - MZ + MW / 2, MY - MH / 2, MY + MH / 2)]}
 
@@ -30,20 +30,20 @@ def cut(rects, hole):
 
 for k in 'nesw':
     with b.side(W, k):
-        rects = [(i * 1.3, i * 1.3 + 1.3, y0, y1) for i in range(4) for (y0, y1) in ((0.1, 1.62), (1.62, 2.96))]
-        rects.append((0, 5.2, 0, 0.1))
+        rects = [(i * 1.04, i * 1.04 + 1.04, y0, y1) for i in range(5) for (y0, y1) in ((0.08, 1.5), (1.5, 2.98))]
+        rects.append((0, 5.2, 0, 0.08))
         for h in holes.get(k, []): rects = cut(rects, h)
         for (x0, x1, y0, y1) in rects:
             if x1 - x0 < 0.02 or y1 - y0 < 0.02: continue
-            if y1 <= 0.1: b.bx(seam, x0, y0, 0, x1, y1, 0.022); continue
-            b.bx(pan, x0 + 0.005, y0 + 0.005, 0, x1 - 0.005, y1 - 0.005, 0.014, 0.005)
+            if y1 <= 0.08: b.bx(seam, x0, y0, 0, x1, y1, 0.018); continue
+            b.bx(pan, x0 + 0.003, y0 + 0.003, 0, x1 - 0.003, y1 - 0.003, 0.014, 0.004)
 with b.side(W, 'n', DX):
     b.frame(P['steel'], 1.1, 2.2, 0.05, 0.03, bottom=False, bev=0)
     for y in (0.3, 1.1, 1.9): b.cyl(P['chrome'], -0.55, y, 0.03, 0.012, 0.1, 8)
 # one-way mirror in a steel frame
 with b.side(W, 'w', MZ, MY - MH / 2):
     b.frame(P['steel'], MW, MH, 0.05, 0.04, bev=0.008)
-    b.panel(L('mirror', 'oneway', color='#7d8c84'), 0, MH / 2, 0.012, MW, MH)
+    b.panel(L('mirror', 'oneway', color='#56625a'), 0, MH / 2, 0.012, MW, MH)
     b.bx(P['steel'], -MW / 2 - 0.05, -0.07, 0, MW / 2 + 0.05, -0.05, 0.09)
 # recessed light box over the table
 b.bx(P['steel'], -0.95, H - 0.05, -0.7, 0.95, H, 0.7)
@@ -64,10 +64,10 @@ with b.at(-2.5, 2.88, 2.5, 3 * PI / 4, rx=0.6):
     b.box(P['white'], 0, 0, -0.12, 0.09, 0.09, 0.2, 0.01)
     with b.at(0, 0, -0.02, rx=PI / 2): b.cyl(P['black'], 0, 0, 0, 0.03, 0.03, 10)
 # corridor outside
-b.room(M('hallwall', '#4c5a4c', 0.7), 0.2, -5.2, 2.2, -2.8, H, skip='s', floor=flr, ceil=seam)
+b.room(L('paint', 'intceil', tint='#b8c4b0', grime=0.03), 0.2, -5.2, 2.2, -2.8, H, skip='s', floor=flr, ceil=pan)
 b.flat(E('toplight', '#f0fff0', 3.0), 1.2, H - 0.01, -4.0, 0.3, 1.0, None, down=True)
 # brushed steel table with a rolled edge
-st = L('metal_brushed', 'inttable', rough=0.42)
+st = L('metal_brushed', 'inttable', rough=0.45, tint='#9aa29c')
 b.rbox(st, 0, 0.742, 0, 2.0, 0.036, 1.0, 0.012, 2)
 b.bx(st, -0.95, 0.66, -0.45, 0.95, 0.725, 0.45)
 for sx in (-1, 1):
