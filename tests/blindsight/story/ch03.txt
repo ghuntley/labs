@@ -1,0 +1,168 @@
+# 3 | The Third Wave | Two waves of probes, a briefing on Big Ben, and the friend who introduced Siri to Chelsea.
+
+== wave1 | The First Wave
+set space comet
+music hunt
+play eye
+file 50-53 | The three waves | First Wave: twin flyby probes, all engine and cameras. Second Wave: three heavier survey probes. Third Wave: Theseus, rushed out eighteen months ahead of schedule.
+talk
+50 n:think/brisk | They called us the Third Wave. Half an hour before the briefing, Sarasti released what had happened to the first two.
+50-51 probe:joy/exhilarated, giddy with speed | I'm disposable! A drive with cameras bolted on, pulling g's that would pulp a person!
+end
+game fly wave1 | First Wave flyby
+pages 51
+cfg {"course":"comet","gates":9,"hazards":0.5,"speed":1.3}
+tip Steer through the scan gates. Hold to boost.
+cue 0.15 51 probe:surprise/amazed and delighted | Look at that wobble! Ice melted and refrozen!
+cue 0.5 51 probe:wonder/awestruck | A comet with a heart of refined iron. That's impossible!
+cue 0.8 51 probe:curious/intrigued | It's singing. Not to us, though.
+end
+talk
+51 probe:joy/laughing farewell, reckless | {laugh} Braking is for cowards. Bye, Burnsie! See you at heat death!
+end
+
+== wave2 | The Second Wave
+set space comet2
+music tense
+play eye
+talk
+51-52 probe2:cold/measured and responsible | Second Wave. Three of us, heavier and slower. We must be more responsible.
+52 probe2:curious/restrained interest | Structure beneath the ice. Architecture threaded through geology. Converging three radar beams.
+end
+game tune converge | Converge the radar beams
+pages 52
+cfg {"n":3,"mode":"radar","label":"Converge"}
+tip Bring each beam onto the convergence point.
+end
+talk
+! sfx silence
+52 probe2:tense/unease under the calm | Burns-Caulfield has stopped singing.
+! fx flash
+! sfx boom
+! fx dark 1
+53 probe2:confused/flat bewilderment | Filters recovering. Diagnostics green. Burns-Caulfield appears to be gone.
+end
+
+== briefing | The briefing
+set theseus
+music ship
+play s1
+cast sarasti sarasti s5 sit
+cast ike ike s2 sit
+cast bates bates s3 sit
+cast susan susan s4 sit
+opt {"holo":"ben"}
+file 53 | Crew of Theseus | Isaac Szpindel, biologist. Susan James and the Gang of Four, linguists. Major Amanda Bates, military. Jukka Sarasti, command. Siri Keeton, Synthesist. No navigators or engineers: machines do that work.
+file 54-55 | Big Ben | Oasa emitter, methane class. Over ten Jupiter masses. An unconfirmed X-ray spike in 2076, like a torsion flare, led to it after Burns-Caulfield exploded. Theseus diverted near Saturn's orbit.
+talk
+53 n:dry/dry roll call | A biologist to study them, a linguist with four minds to talk to them, a soldier in case that failed. And a vampire in charge.
+54 ike:whisper/conspiratorial whisper, amused | Maybe the bloodsucker just likes his meat up close, eh?
+54 sarasti:cold/clipped, quiet authority | Oasa object. Infrared emitter. An X-ray spike in seventy-six, never confirmed.
+55 bates:tense/sharp | Torqued by what?
+55 sarasti:cold/flat | Don't know.
+55 n:solemn/weighty | More than ten Jupiters of darkness. Earth was calling it Big Ben.
+55 bates:think/probing | So the comet was a decoy.
+56 bates:firm/cautious counsel | Whoever built it values privacy. The second mouse gets the cheese.
+56 susan:hope/earnest | If they were hostile, they'd have armed the Fireflies.
+56 bates:firm/skeptical | Curiosity. Who knows if they liked what they saw?
+end
+game synth decoy | Synthesize the decoy theory
+pages 55-57
+cfg {"mode":"board"}
+tip Weigh the evidence and draw the conclusion that fits.
+words Fireflies lit up the whole sky | Burns-Caulfield sang to someone else | The comet destroyed itself when scanned
+ask ? | What role did Burns-Caulfield most likely play? | A decoy guarding the way to something else | A derelict relay with no owner | A gift left for humanity
+ask ? | Why announce themselves with the Fireflies? | They traded stealth for speed | They wanted a formal welcome | Their probes malfunctioned
+end
+talk
+57 sascha:scorn/brash and scornful, bursting in | That's garbage. You want to hide, you don't set off fireworks.
+57 n:surprise/startled | James's mouth. Sascha's words.
+57 sarasti:cold/mild | Risks detection.
+57 sascha:tease/insolent | News flash, Jukka. The Fireflies weren't exactly subtle.
+! sfx click
+57 sarasti:menace/patient, softly menacing | They trade stealth for speed. Before you react, they have what they want.
+57 susan:shy/apologetic, hopeful | {sigh} I'm sure they'll still talk, if we handle it carefully.
+? Where do you lean?
+* Back Bates's caution ~ bates+10 gang-5
+56 bates:firm/curt approval | Glad somebody's listening.
+* Back Susan's hope ~ gang+10 bates-5
+57 susan:warm/grateful | Thank you, Siri.
+* Say nothing ~ bio+5
+57 ike:joke/wry aside | Staying neutral, commissar? Smart.
+end?
+! pose sarasti idle
+58 sarasti:firm/final | We go in.
+58 bates:cross/objecting | Sir, we don't even know anyone's there.
+58 sarasti:cold/absolute | There is. They expect us.
+! sfx catch
+58 sarasti:cold/matter-of-fact | Ladar pings Theseus four hours and forty-eight minutes ago.
+58 ike:angry/outraged disbelief | You knew all along? And you're telling us now?
+58 n:dread/chilled | Sarasti smiled with all his teeth. Perhaps he simply couldn't resist playing with his food.
+end
+
+== pagcall | Pod-man
+set flat day
+music memory
+play me
+cast pag pag holo
+file 58-61 | Vampires | Extinct hominid predator, revived by paleogenetics. Long limbs, reflective eyes, extreme reflexes. Can hold several worldviews at once. Does not experience the past tense. The Crucifix glitch: intersecting right angles trigger seizures.
+talk
+58-59 n:dread/low | It wasn't how they looked that frightened you. It was how they moved.
+59 pag:warm/tentative, friendly | Pod-man! Saw your name in the news. The vanguard of the human race.
+60 pag:curious/eager | So what's it like, taking orders from a vamp?
+60 siri:think/uncertain | Hard to read. He seemed lost in his own world.
+60 pag:think/excited expert | Oh, he's aware. They can see both sides of a Necker cube at once.
+end
+game room cube | Hold both views of the cube
+pages 60-61
+cfg {"n":6,"mode":"cube"}
+tip Answer with the face the cube shows now. Humans see one at a time.
+end
+talk
+61 siri:dry/dry | It wasn't enough of an edge.
+61 pag:think/breezy | The Crucifix glitch? How many right angles do you find in nature?
+61 siri:think/murmuring | He never uses the past tense.
+61 pag:think/explaining | They don't remember things. They relive them.
+62 pag:sad/quiet reproach | You should have called her. She was dying.
+62 siri:cold/a flat lie | There wasn't time.
+63 pag:sad/awkward, trying to sound light | Anyway. Bye, Pod.
+63 n:sad/soft realization | That was why he'd called. He didn't expect another chance.
+end
+
+== cygnus | Cygnus
+set lounge
+music love
+play door
+cast chelsea chelsea booth sit
+file 63-64 | Chelsea | Former neuroaestheticist, adjusting personalities to make couples compatible. Insists on relationships in person. Bioluminescent butterfly tattoo on her cheek.
+file 67-68 | Siri's history | Viral epilepsy in early childhood. A residual bilateral twitch draws his body into symmetrical poses.
+talk
+63 n:dry/wry | Pag blamed me for how it ended with Chelsea. I blamed him for how it began.
+63 pag:joke/over the phone, gleeful | You need thawing out, and I know just who should wear the oven mitts.
+64 pag:tease/smug | Too late to refuse. She's already there.
+end
+explore Meet Chelsea
+need booth2 | Take a seat in the booth
+65 chelsea:tease/playful self-introduction | Chelsea. Former neuroaestheticist, currently a parasite on the economy.
+65 siri:dry/deadpan | Siri. Indentured servant to the machines that made you one.
+done
+end
+game read chelsea | Read Chelsea
+pages 65
+cfg {"who":["chelsea"],"tells":3}
+words Leans in | Butterfly flickers faster | Holds your gaze a beat too long
+ask ? | What does her topology show? | She likes you, and that frightens her a little | She's bored and wants to leave | She's sizing you up as a client
+end
+talk
+66 chelsea:curious/charmed | So how do you understand the incomprehensible?
+66 siri:dry/trying to push her away | Finding everyone incomprehensible helps.
+66 chelsea:joke/delighted laugh | {laugh} Oh, I like you.
+66 siri:sly/deflecting smoothly | Tell me about rewiring people's heads.
+66-67 chelsea:warm/enthusiastic | Most of it's gentle. The right sounds, the right images. We just turned art into science.
+67 chelsea:tender/softly, carefully | Robert told me about your surgery. I'm sure they only did what they had to.
+67-68 n:wonder/surprised by an unfamiliar feeling | Something in my spine loosened. I realized I felt relaxed.
+69 chelsea:tease/deciding | I think I'll call you Cygnus.
+69 siri:confused/wary | The swan?
+69 chelsea:sly/grinning | The black hole. There's something dark about you. Give me a tweak or two and you'd grow right out of it.
+69 n:dry/rueful | Pag later admitted I should have taken that as a warning.
+end

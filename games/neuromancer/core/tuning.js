@@ -26,7 +26,7 @@ export const T = {
   // courses
   courseSteer: 1.0, courseAccel: 7, courseBoost: 1.55, courseBrake: 0.6, boostDrain: 0.3, boostRegen: 0.12,
   courseHp: 100, courseHurt: 0.7, pickupScale: 1.6, fireCoolSec: 0.16, fireDmg: 20, fireRangeM: 160, lockDeg: 9,
-  rollSec: 0.45, rollCoolSec: 0.8, gateDmg: 18, hazardDmg: 14, courseMercySec: 1.0, nearMissM: 2.5, courseScore: 0.25,
+  rollSec: 0.45, rollCoolSec: 0.8, gateDmg: 18, hazardDmg: 14, courseMercySec: 1.0, nearMissM: 2.5, courseScore: 0.25, wheelSpinRadPerSec: 16,
 
   // tasks
   taskWindow: 0.22, taskPerfect: 0.07, taskSpeed: 0.9, taskEase: 0.06,

@@ -1,0 +1,308 @@
+{
+ "siri": {
+  "f0": [
+   95,
+   140
+  ],
+  "design": "An intelligent man in his late thirties with a dry, precise, restrained baritone. Cool, observant and introspective, with understated irony. Intimate close-microphone narration, clear studio recording.",
+  "ref": "I watched them for a long while before I said anything. People tell you far more in the pauses than they ever do with words.",
+  "sex": "m",
+  "age": [
+   30,
+   45
+  ],
+  "alt": "A thoughtful man around forty, a detached and articulate first-person narrator. Medium-low, clear, slightly weary voice with quiet intensity and dry wit. North American accent."
+ },
+ "sarasti": {
+  "f0": [
+   70,
+   115
+  ],
+  "design": "A man with a very deep, quiet, controlled bass voice and a faint Nordic accent. Predatory calm, clipped and precise, softly menacing. Clear studio recording.",
+  "ref": "You are watching the wrong thing. Look again. It is closer than you think, and it is waiting for us.",
+  "sex": "m",
+  "age": [
+   35,
+   60
+  ],
+  "alt": "Soft-spoken male commander with a low, cold, slightly raspy voice and a subtle Scandinavian accent. Unhurried, economical and unnervingly calm."
+ },
+ "ike": {
+  "f0": [
+   110,
+   170
+  ],
+  "design": "A lanky, excitable Canadian scientist in his forties. Warm, slightly nasal and gravelly tenor, fast-talking, wry and good-humored, full of nervous energy.",
+  "ref": "Oh, come on, you've got to admit that's interesting. Nobody's ever seen anything like it, and here we are in the front row.",
+  "sex": "m",
+  "age": [
+   35,
+   55
+  ],
+  "alt": "A quirky, charming biologist in his forties with a Canadian accent. Lively, slightly hoarse male voice, quick and sardonic but kind."
+ },
+ "bates": {
+  "f0": [
+   150,
+   210
+  ],
+  "design": "A female military officer in her early forties. Low, steady, husky alto, clipped and authoritative, disciplined and pragmatic. North American accent. Clear studio recording.",
+  "ref": "Hold your position and keep your eyes open. We move together, we stay on the clock, and nobody gets left behind.",
+  "sex": "f",
+  "age": [
+   35,
+   50
+  ],
+  "alt": "A tough, composed woman soldier around forty with a deep, firm, slightly rough voice. Direct and no-nonsense."
+ },
+ "susan": {
+  "f0": [
+   180,
+   240
+  ],
+  "design": "A gracious, articulate woman linguist in her forties. Warm, clear, rounded mezzo voice, diplomatic and earnest, with a light Canadian accent. Clear studio recording.",
+  "ref": "If we take the time to listen properly, I truly believe we can find some common ground. Every misunderstanding can be worked through.",
+  "sex": "f",
+  "age": [
+   35,
+   50
+  ]
+ },
+ "sascha": {
+  "f0": [
+   165,
+   230
+  ],
+  "design": "A woman around thirty-five with a deep, raspy contralto voice and a lazy, insolent drawl. Sarcastic and defiant. Clear studio recording.",
+  "ref": "Yeah, sure, that's a brilliant plan. Let's all walk straight into the dark and hope nothing bites. What could possibly go wrong?",
+  "sex": "f",
+  "age": [
+   25,
+   40
+  ],
+  "alt": "A tough woman in her thirties with a low, husky, smoky alto voice. Blunt, sarcastic and self-assured.",
+  "pick": "sascha.d2"
+ },
+ "michelle": {
+  "f0": [
+   210,
+   290
+  ],
+  "design": "A gentle young woman in her twenties with a soft, breathy, light voice. Shy, sensitive and tender, quietly wondering. Clear studio recording.",
+  "ref": "It's strange, isn't it? When I look at the stars for long enough, I can almost feel them on my skin.",
+  "sex": "f",
+  "age": [
+   22,
+   35
+  ]
+ },
+ "cruncher": {
+  "f0": [
+   120,
+   180
+  ],
+  "design": "An androgynous adult voice, very low and rough, gruff and terse. A deep, gravelly alto that could pass for a young man's voice. Impatient and blunt.",
+  "ref": "I'm busy. Give me the numbers and leave me alone. I don't have time for this.",
+  "sex": "f",
+  "age": [
+   35,
+   55
+  ],
+  "alt": "A gruff, low-pitched androgynous voice in the forties, hoarse and curt, somewhere between male and female. Clear studio recording.",
+  "pick": "cruncher.c0"
+ },
+ "robert": {
+  "f0": [
+   95,
+   140
+  ],
+  "design": "A sardonic British scientist in his late forties. Dry, clipped, acid and precise, with a smoker's slight rasp and weary contempt. Clear studio recording.",
+  "ref": "Everything you need is in the files. But since you insist on hovering, I suppose I shall have to explain it to you myself.",
+  "sex": "m",
+  "age": [
+   38,
+   55
+  ]
+ },
+ "chelsea": {
+  "f0": [
+   180,
+   250
+  ],
+  "design": "A warm, playful, spirited woman in her early thirties. Bright, slightly husky and intimate voice, curious and affectionate with a teasing edge. North American accent.",
+  "ref": "Come on, sit with me for a minute. You always look like you're solving a puzzle. Maybe tonight you could just enjoy yourself.",
+  "sex": "f",
+  "age": [
+   28,
+   40
+  ]
+ },
+ "pag": {
+  "f0": [
+   115,
+   170
+  ],
+  "design": "A relaxed, good-natured man in his late thirties with a warm, medium-pitched voice. Easygoing and friendly, chatting with an old friend. North American accent.",
+  "ref": "There he is! I was starting to think you'd forgotten all about me. Grab a seat, the first round's on me.",
+  "sex": "m",
+  "age": [
+   30,
+   45
+  ],
+  "alt": "A laid-back man around forty with a slightly husky, friendly baritone. Casual, kind and humorous."
+ },
+ "jim": {
+  "f0": [
+   85,
+   125
+  ],
+  "design": "A reserved, dignified man in his early sixties. Low, measured, quiet baritone, few words, guarded but deeply caring. North American accent.",
+  "ref": "I can't tell you everything, son. I wish I could. Just know that I wouldn't ask this of you if there were any other way.",
+  "sex": "m",
+  "age": [
+   52,
+   70
+  ],
+  "alt": "An older man in his sixties with a warm, gravelly, mature baritone. Calm, dignified and caring, speaking with quiet feeling."
+ },
+ "helen": {
+  "f0": [
+   170,
+   250
+  ],
+  "design": "An older woman around sixty with a refined, mature voice, overly gracious and passive-aggressive. North American accent. Clear studio recording.",
+  "ref": "Oh, how lovely that you finally found the time. Don't mind me, darling. I'm perfectly used to being forgotten.",
+  "sex": "f",
+  "age": [
+   45,
+   65
+  ],
+  "alt": "A mature woman in her late fifties with a polished, slightly brittle mid-range voice. Sweet on the surface, wounded underneath. Clear diction."
+ },
+ "rold": {
+  "f0": [
+   95,
+   150
+  ],
+  "design": "An elderly man in his seventies with a thin, genial, slightly wavering voice. Overly polite and oddly cheerful, like an old radio announcer.",
+  "ref": "Well, hello there, friends. It's a pleasure to have visitors. I do hope you'll forgive the state of the place.",
+  "sex": "m",
+  "age": [
+   60,
+   80
+  ]
+ },
+ "rman": {
+  "f0": [
+   110,
+   170
+  ],
+  "design": "A confident man in his thirties with a smooth, clear medium-low voice, like a polished radio host. Polite, persuasive and calm. North American accent.",
+  "ref": "Of course we're happy to talk. Ask me anything you like. I'm sure we can come to an arrangement that suits everyone.",
+  "sex": "m",
+  "age": [
+   25,
+   40
+  ],
+  "alt": "A male news presenter in his late thirties, crisp and assured baritone voice, friendly but controlled."
+ },
+ "rwoman": {
+  "f0": [
+   160,
+   230
+  ],
+  "design": "A woman in her late forties with a mature, medium-low, slightly husky voice. Casual, knowing and deceptively friendly. North American accent. Clear studio recording.",
+  "ref": "Oh, there you are. I was wondering when you'd drop by. You really should be careful around here, you know.",
+  "sex": "f",
+  "age": [
+   40,
+   55
+  ],
+  "alt": "A mature woman around fifty with a rich, low alto voice, dry and amused, speaking casually.",
+  "pick": "rwoman.d0"
+ },
+ "captain": {
+  "f0": [
+   160,
+   230
+  ],
+  "design": "A calm, neutral, impeccably clear female voice, like a spacecraft computer. Even, composed and unhurried, without emotion. Clear studio recording.",
+  "ref": "Attention. The main drive is offline. Please secure yourselves and await further instructions.",
+  "sex": "f",
+  "age": [
+   28,
+   50
+  ]
+ },
+ "probe": {
+  "f0": [
+   120,
+   190
+  ],
+  "design": "A cheerful young adult man in his mid twenties with a clear, medium-pitched male voice. Upbeat, enthusiastic and friendly, speaking naturally. North American accent.",
+  "ref": "This is the moment I've been waiting for. Look at all those stars out there. I can't wait to see what's next.",
+  "sex": "m",
+  "age": [
+   20,
+   32
+  ],
+  "alt": "An energetic man around twenty-eight, warm baritone, excited and grinning as he speaks. Clear studio recording.",
+  "pick": "probe.d0"
+ },
+ "kpag": {
+  "f0": [
+   230,
+   340
+  ],
+  "design": "Little boy, nine years old, North American accent. A genuine young child's voice, earnest and a little nervous, speaking naturally.",
+  "ref": "I didn't think anybody was going to come. Why are you looking at me like that? What's wrong with you?",
+  "sex": "c",
+  "age": [
+   6,
+   18
+  ],
+  "alt": "A ten-year-old boy with a clear, natural speaking voice, a little worried but earnest. North American accent.",
+  "pick": "kpag.w1"
+ },
+ "ksiri": {
+  "f0": [
+   220,
+   330
+  ],
+  "design": "Little boy, nine years old, North American accent. A genuine young child's voice, quiet, flat and oddly calm.",
+  "ref": "I was only trying to help you. They were the ones who started it. I don't understand why you're upset.",
+  "sex": "c",
+  "age": [
+   6,
+   18
+  ],
+  "alt": "A ten-year-old boy with a calm, quiet, serious voice, speaking clearly and plainly. North American accent.",
+  "pick": "ksiri.w1"
+ },
+ "bully": {
+  "f0": [
+   180,
+   300
+  ],
+  "design": "A twelve-year-old boy with a cocky, taunting voice, speaking clearly. North American accent.",
+  "ref": "Hey, look who's here. You'd better run home before you get hurt. I'm warning you!",
+  "sex": "c",
+  "age": [
+   8,
+   20
+  ]
+ },
+ "rebel": {
+  "f0": [
+   170,
+   250
+  ],
+  "design": "A young woman in her late twenties with a hoarse, strained, defiant voice. Exhausted but unbroken. Clear studio recording.",
+  "ref": "You can keep me here as long as you like. I have nothing to say to any of you.",
+  "sex": "f",
+  "age": [
+   25,
+   40
+  ]
+ }
+}

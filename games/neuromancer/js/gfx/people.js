@@ -2,6 +2,7 @@
 import * as THREE from './three.js';
 import { loadBody, Figure, grip, trimCast } from './actors.js';
 import { instance, loadModels, MODELS } from './models.js';
+import { Cord } from './cord.js';
 import { applyLight } from './cast/light.js';
 import { CAST } from '../../core/cast.js';
 export { trimCast };
@@ -72,30 +73,48 @@ function cup(f, n) {
 }
 
 // A telephone receiver, +x toward the face and +y toward the ear, held in the right hand.
-function receiverModel() {
-  if (MODELS.receiver) return;
+function receiverModel(tint) {
+  const name = tint ? 'receiver' + tint : 'receiver';
+  if (MODELS[name]) return name;
+  const col = tint ? new THREE.Color(tint).toArray() : [0.03, 0.03, 0.035];
   const P = [], N = [], C = [], M = [], idx = [];
   const part = (g, x, y, z, rz = 0) => {
     g.rotateZ(rz).translate(x, y, z); const o = P.length / 3, a = g.attributes;
-    for (let i = 0; i < a.position.count; i++) { P.push(a.position.getX(i), a.position.getY(i), a.position.getZ(i)); N.push(a.normal.getX(i), a.normal.getY(i), a.normal.getZ(i)); C.push(0.03, 0.03, 0.035); M.push(0, 0.35, 0, 0); }
+    for (let i = 0; i < a.position.count; i++) { P.push(a.position.getX(i), a.position.getY(i), a.position.getZ(i)); N.push(a.normal.getX(i), a.normal.getY(i), a.normal.getZ(i)); C.push(col[0], col[1], col[2]); M.push(0, 0.35, 0, 0); }
     for (const i of g.index.array) idx.push(o + i);
     g.dispose();
   };
   part(new THREE.CapsuleGeometry(0.014, 0.12, 4, 10), -0.012, 0, 0);
   for (const s of [1, -1]) part(new THREE.CylinderGeometry(0.022, 0.028, 0.032, 16), 0.004, s * 0.075, 0, Math.PI / 2);
-  MODELS.receiver = { name: 'receiver', size: [0.05, 0.2, 0.06], marks: {}, parts: [{ key: 'hero', P: Float32Array.from(P), N: Float32Array.from(N), C: Float32Array.from(C), M: Float32Array.from(M), idx: Uint16Array.from(idx) }] };
+  MODELS[name] = { name, size: [0.05, 0.2, 0.06], marks: {}, parts: [{ key: 'hero', P: Float32Array.from(P), N: Float32Array.from(N), C: Float32Array.from(C), M: Float32Array.from(M), idx: Uint16Array.from(idx) }] };
+  return name;
 }
-export function receiver(f) {
+// base: the telephone it belongs to, if the set has one. The lead then runs back to it.
+export function receiver(f, base = null) {
   if (f.receiver) return f.receiver;
-  receiverModel(); const G = grip(f.def), m = instance('receiver', { wear: 0.2 }), inv = G.q.clone().invert();
+  const G = grip(f.def), m = instance(receiverModel(base?.tint), { wear: 0.2 }), inv = G.q.clone().invert();
   m.quaternion.copy(inv); m.position.copy(G.wrist).negate().applyQuaternion(inv); m.visible = false;
   f.gear.push(m); f.bone('handR').add(m);
+  if (base) { f.cord = new Cord(base); f.cord.base = base; f.gear.push(f.cord.mesh); }
   return f.receiver = m;
+}
+const _end = new THREE.Vector3(), _body = { x: 0, z: 0, yaw: 0, floor: 0 };
+// Lifts the handset off its base and strings the lead while the receiver is held.
+export function holdLine(f) {
+  const c = f.cord; if (!c) return;
+  const on = f.receiver.visible; c.base.handset.visible = !on; c.mesh.visible = on && f.root.visible;
+  if (!c.mesh.visible) return;
+  if (!c.mesh.parent && f.root.parent) f.root.parent.add(c.mesh);
+  f.root.updateMatrixWorld(true);
+  f.receiver.localToWorld(_end.set(-0.004, -0.1, 0));
+  _body.x = f.root.position.x; _body.z = f.root.position.z; _body.yaw = f.root.rotation.y; _body.floor = f.root.position.y;
+  c.mat.userData.u.uLoc.value.copy(f.receiver.userData.mat.userData.u.uLoc.value).multiplyScalar(0.5);
+  c.set(_end, c.base.cord, _body, c.base.rest);
 }
 
 export function lightPerson(f, c, L = null) {
   applyLight(f, c, L);
   for (const g of f.gear) g.userData.mat?.userData.u?.uLoc.value.set(c[0] + 0.3, c[1] + 0.3, c[2] + 0.3);
 }
-export function dropPerson(f) { if (!f) return; for (const g of f.gear || []) g.userData.mat?.dispose(); f.dispose(); }
+export function dropPerson(f) { if (!f) return; if (f.cord) { f.cord.base.handset.visible = true; f.cord.dispose(); } for (const g of f.gear || []) g.userData.mat?.dispose(); f.dispose(); }
 export const headPos = (f, out = new THREE.Vector3()) => f.bone('head').getWorldPosition(out);
