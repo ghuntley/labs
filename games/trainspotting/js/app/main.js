@@ -203,11 +203,11 @@ function handle(e, x) {
     case 'cleared': if (!isSolemn(g)) link.cleared(); break;
     case 'round': if (!NOSAVE) { progress.finish(x.points || null, Save.recordLive(progress.data, x.points || 0)); progress.start(LIVE); } break;
     case 'end': {
-      const score = Math.min(T.scoreMax, x.score); voices.stop();
+      const score = Math.min(T.scoreMax, x.rating); voices.stop();
       if (!NOSAVE) progress.finish(!prefs.assist && score > 0 ? score : null, Save.record(progress.data, ci, score));
       hud.data('done', Save.countDone(progress.data));
       const nx = CHAPTERS[ci + 1];
-      showResult({ kick: `Chapter ${ci + 1} complete · ${fmt(score)}`, title: CHAPTERS[ci]?.title || '', text: nx ? `Next: ${nx.title}. ${nx.blurb}` : 'That is the whole story.', kind: 'end', go: nx ? 'Continue' : 'Finish', fn: () => (nx ? launch(ci + 1, 0) : ending()), alt: 'Replay', altFn: () => launch(ci, 0) });
+      showResult({ kick: `Chapter ${ci + 1} complete` + (score ? ` · ${fmt(score)} / ${fmt(T.chapterMax)}` : ''), title: CHAPTERS[ci]?.title || '', text: nx ? `Next: ${nx.title}. ${nx.blurb}` : 'That is the whole story.', kind: 'end', go: nx ? 'Continue' : 'Finish', fn: () => (nx ? launch(ci + 1, 0) : ending()), alt: 'Replay', altFn: () => launch(ci, 0) });
       if (nx && !QUICK) voices.fetch(nx.id);
       break;
     }
@@ -218,7 +218,7 @@ function pickChoice(i) { if (game?.choice && game.choice.t * 1000 >= T.chooseGua
 function showResult(r) {
   result = r; rsel = 0; $('result').dataset.kind = r.kind || ''; $('rkick').textContent = r.kick; $('rtitle').textContent = r.title; $('rtext').textContent = r.text; $('rgo').textContent = r.go; $('ralt').textContent = r.alt || ''; $('ralt').hidden = !r.alt;
   $('rgo').onclick = () => { closeResult(); r.fn(); }; $('ralt').onclick = () => { closeResult(); r.altFn(); }; $('rmenu').onclick = () => { closeResult(); openChapters(); };
-  hud.vis('result', true); markResult(); syncInput();
+  hud.card(null); hud.vis('result', true); markResult(); syncInput();
 }
 const rbtns = () => [...$('result').querySelectorAll('button')].filter(b => !b.hidden);
 function markResult() { rbtns().forEach((b, i) => b.classList.toggle('sel', i === rsel && input.device !== 'touch' && i > 0)); }

@@ -87,3 +87,16 @@ test('tall screens keep a fair share of the width', async () => {
   assert.equal(tallFov(50, 16 / 9), 50);
   for (const f of [25, 40, 55]) { const t = tallFov(f, 0.46, 0.6, 100); assert.ok(t > f && t <= 100); assert.ok(wide(t, 0.46) > wide(f, 16 / 9) * 0.5); }
 });
+
+test('a method overridden in one scene is restored in the next', async () => {
+  const ch = mk(function* (g) { g.award = () => {}; yield 5; });
+  const d = new Director(ch, {}, { games: GAMES, layouts: await layoutsFor(ch) }); d.start(0); d.start(0);
+  d.teardown(); d.award(10); assert.equal(d.score, 0);
+  ch.scenes[0].run = function* () { yield 5; }; d.start(0); d.award(10); assert.equal(d.score, 10);
+});
+
+test('every chapter is marked out of the same total', async () => {
+  const { T } = await mod('core/tuning.js');
+  const rate = async (n, s) => { const ch = mk(function* (g) { for (let i = 0; i < n; i++) { const w = g.play('hold', {}); g.game.win(s); yield w; } }); let r; const d = new Director(ch, { on: (e, x) => { if (e === 'end') r = x.rating; } }, { games: GAMES, layouts: await layoutsFor(ch) }); d.start(0); for (let i = 0; i < 100 && d.mode !== 'end'; i++) d.update(0.1, {}); return r; };
+  assert.equal(await rate(1, 1), T.chapterMax); assert.equal(await rate(5, 0.5), await rate(1, 0.5)); assert.ok(await rate(2, 0.2) < await rate(2, 0.8));
+});
