@@ -37,3 +37,5 @@ CHROME=/path/to/chrome NODE_PATH=/tmp/pw/node_modules node tests/trainspotting/a
 ```
 
 Mix levels and timings are in `js/audio/tuning.js`.
+
+On phones (`?lean` forces this anywhere) `js/audio/lean.js` keeps two decoded cues and one bed, decodes only the common effects up front, and decodes the rest when a scene or game names them or they are first played.

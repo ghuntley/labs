@@ -99,6 +99,29 @@ try {
     }, voiced[0]);
     assert.ok(v.playing && v.duck && v.t > 0 && v.held && v.resumed && v.stopped, JSON.stringify(v)); console.log('voice: plays, ducks, pauses and resumes');
   }
+  // ---- phones
+  await p.goto(base + '?debug&lean&q=min&game=pool');
+  await p.waitForFunction(() => window.TS?.game?.game);
+  await p.mouse.click(320, 180); await p.keyboard.press('Shift');
+  await p.waitForFunction(() => TS.sound.c?.state === 'running');
+  const lean = await p.evaluate(async () => {
+    const S = TS.sound, g = TS.game, sleep = ms => new Promise(r => setTimeout(r, ms)), until = async f => { for (let i = 0; i < 300 && !f(); i++) await sleep(50); return !!f(); };
+    const out = { on: !!S.shelf };
+    out.core = await until(() => S.syn.samples.ui && S.syn.samples.freeze);
+    out.ahead = await until(() => S.syn.samples.clack); // named by the game being played
+    out.lazy = !S.syn.samples.vcr;
+    const heard = [], play = S.syn.play.bind(S.syn); S.syn.play = (n, ...a) => { heard.push(n); return play(n, ...a); };
+    S.play('vcr'); out.demand = await until(() => heard.includes('vcr'));
+    for (const n of ['chase', 'club', 'rave']) { g.music(n); await until(() => S.cur?.n === n); }
+    for (const n of ['rain', 'park']) { g.amb(n); await until(() => S.air?.n === n); }
+    const files = Object.keys(S.bufs); out.tracks = files.filter(f => f.startsWith('music/')).length; out.beds = files.filter(f => f.startsWith('sfx/amb-')).length;
+    let bytes = 0; for (const b of [...Object.values(S.syn.samples), ...await Promise.all(Object.values(S.bufs))]) if (b) bytes += b.length * b.numberOfChannels * 4;
+    out.mb = Math.round(bytes / 1e6); return out;
+  });
+  console.log('lean:', JSON.stringify(lean));
+  for (const k of ['on', 'core', 'ahead', 'lazy', 'demand']) assert.ok(lean[k], k);
+  assert.ok(lean.tracks <= 4 && lean.beds <= 1 && lean.mb < 90, JSON.stringify(lean));
+
   assert.deepEqual(errors, []);
   console.log('sound OK');
 } finally { await browser.close(); server.close(); }
