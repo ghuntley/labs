@@ -65,7 +65,7 @@ class Look:
             e = dict(ex.get(g, {}))
             if tag: e['group'] = tag
             if kind == 'face': e['eyes'] = getattr(self, 'face_eyes', [])
-            if tag == 'cards': e.setdefault('lods', ()); e.setdefault('maxLod', 1)
+            if tag.endswith('cards'): e.setdefault('lods', ()); e.setdefault('maxLod', 1)
             if kind in ('card', 'glass', 'wing'):
                 for m, _ in it: m.meta['notex'] = True; m.a.setdefault('kuv', m.a.get('uv'))
             P.part(g.replace(':', '_'), [m for m, _ in it], self.sk, kind, [mo for _, mo in it], lods=e.pop('lods', lods), **e)
@@ -177,7 +177,7 @@ def emit(b, lk, base, name, size=1024, **kw):
     extra = (base.meshes() if base is not None else []) + getattr(lk, 'borrowed', [])
     lk.ao(extra=extra)
     if PREVIEW or os.environ.get('CAST_PREVIEW'):
-        ms = preview_cols([m for g, m, _ in lk.items if g != 'body:cards'] + extra)
+        ms = preview_cols([m for g, m, _ in lk.items if not g.endswith('cards')] + extra)
         if lk.sk.kind == 'biped': ms = posed(lk.sk, ms, rest_pose(lk.meta.get('body', {}).get('armDown', 65)))
         print(lk.ref, sum(len(m.f) for m in ms), 'tris ->', views(ms, f'/tmp/s/p_{lk.ref.replace(":", "_")}.jpg', yaws=(0, 35, 90, 180), size=512))
     if PREVIEW: return

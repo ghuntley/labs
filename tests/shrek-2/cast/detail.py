@@ -44,7 +44,7 @@ def layer(h, tone, mask=None): L.append(np.stack([np.clip(h, 0, 1), np.clip(tone
 # 0 skin: pores and fine creases
 d, _, rv = cells(500, 1); d2, _, _ = cells(90, 2)
 pore = sstep(0.0, 0.012, d[..., 0]); crease = sstep(0.0, 0.02, d2[..., 1] - d2[..., 0])
-layer(0.55 * pore * (0.6 + 0.4 * rv) + 0.25 * crease + 0.2 * n01(fbm(6, 3, 3)), 0.5 + 0.18 * fbm(5, 4, 4))
+layer(ndimage.gaussian_filter(0.6 * pore * (0.6 + 0.4 * rv) + 0.06 * crease + 0.3 * n01(fbm(6, 3, 3)), 0.8, mode='wrap'), 0.5 + 0.18 * fbm(5, 4, 4))
 
 # 1 plain weave (linen)
 k = 32; u, v = x * k, y * k; iu, iv = np.floor(u), np.floor(v); fu, fv = u - iu, v - iv

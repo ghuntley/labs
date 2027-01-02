@@ -123,7 +123,7 @@ export function createFigure(def, lib, o = {}) {
       applyFx();
     },
     // Show or hide optional pieces (hat, cape...) when a look defines them.
-    show(piece, on = true) { hidden[piece] = !on; for (const m of meshes) if (m.userData.piece === piece) m.visible = on; },
+    show(piece, on = true) { hidden[piece] = hidden[piece + 'cards'] = !on; for (const m of meshes) if (m.userData.piece === piece || m.userData.piece === piece + 'cards') m.visible = on; },
     update(dt, ctx) { tick(dt, ctx || {}); },
     reset() { motion.reset(); face.snap(); fresh = true; for (const k in fx) cur[k] = fx[k]; applyFx(); },
     // detail(n): force a level of detail. 0..1 quality (1 = finest, 0 = coarsest); null returns to automatic.
@@ -171,7 +171,7 @@ export function createFigure(def, lib, o = {}) {
       } else geo = shareGeo(g.geo);
       geo.boundingSphere = sphere;
       const mesh = new THREE.SkinnedMesh(geo, lib.material(g, U, def));
-      mesh.name = g.kind; mesh.userData.ranges = g.ranges; mesh.userData.own = !!g.morphs; mesh.userData.piece = g.ex.group; mesh.userData.noShadow = !!g.ex.noshadow || g.kind === 'glass' || g.ex.group === 'cards';
+      mesh.name = g.kind; mesh.userData.ranges = g.ranges; mesh.userData.own = !!g.morphs; mesh.userData.piece = g.ex.group; mesh.userData.noShadow = !!g.ex.noshadow || g.kind === 'glass' || /cards$/.test(g.ex.group || '');
       mesh.castShadow = !mesh.userData.noShadow; mesh.receiveShadow = true; mesh.boundingSphere = sphere;
       if (g.ex.order) mesh.renderOrder = g.ex.order;
       if (hidden[g.ex.group]) mesh.visible = false;
@@ -217,9 +217,11 @@ export function createFigure(def, lib, o = {}) {
       const n = Math.max(3, Math.round(f.userData.shells * Math.min(1, 0.2 + frac * 0.8))); f.geometry.instanceCount = n; f.material.userData.cast.uFur.value.y = n;
     }
     // gaze
-    const big = Math.max(cur.bigeyes || 0, 0), dz = cur.dizzy || 0;
+    const fxBig = Math.max(cur.bigeyes || 0, 0), dz = cur.dizzy || 0;
+    // an expression may carry `bigeyes` itself; the effect tops it up
+    const held = Math.min(1, (fresh ? face.target.bigeyes : face.cur.bigeyes) || 0), big = Math.max(fxBig, held), more = big - held;
     face.extra = {};
-    if (big > 0) { face.extra.bigeyes = big; face.extra.eyeWide = big * (def.face?.bigWide ?? 0.8); face.extra.browInL = face.extra.browInR = big * 0.9; face.extra.frownL = face.extra.frownR = big * 0.3; }
+    if (more > 0) { face.extra.bigeyes = more; face.extra.eyeWide = more * (def.face?.bigWide ?? 0.8); face.extra.browInL = face.extra.browInR = more * 0.9; face.extra.frownL = face.extra.frownR = more * 0.3; }
     if (dz > 0) { face.extra.jawOpen = 0.2 * dz; face.extra.smileL = 0.4 * dz; face.extra.browInL = face.extra.browInR = 0.5 * dz; }
     let ty = 0, tp = 0; const head = all.head;
     let target = gazeT;
@@ -245,7 +247,7 @@ export function createFigure(def, lib, o = {}) {
       if (dz > 0) { const a = face.t * 9 * e.side; yx += Math.cos(a) * 0.35 * dz; yy += Math.sin(a) * 0.3 * dz; }
       const lim = E.range || 1; e.aim.rotation.set(-yy * lim, yx * lim - e.side * (E.fwd || 0), 0, 'YXZ');
       const sc = 1 + big * (E.big || 0.12) + c.eyeSize; e.mesh.scale.copy(e.base).multiplyScalar(sc); e.mesh.position.z = (E.r * (big * (E.bigPush || 0)));
-      u.uEye.value.y = THREE.MathUtils.clamp((E.pupil ?? 0.35) + c.pupil * 0.22 + big * 0.6, 0, 1.25); u.uEye.value.x = (E.size || 0.5) * (1 + big * (E.bigIris || 0.25)); u.uEye.value.z = (E.slit || 0) * (1 - big);
+      u.uEye.value.y = THREE.MathUtils.clamp((E.pupil ?? 0.35) + c.pupil * 0.22 + big * (E.bigPupil ?? 0.6), 0, 1.25); u.uEye.value.x = (E.size || 0.5) * (1 + big * (E.bigIris || 0.25)); u.uEye.value.z = (E.slit || 0) * (1 - big);
       u.uLid.value.z = Math.min(1.5, big + c.tears * 0.6 + Math.max(0, c.pupil) * 0.3);
       const bl = W['blink' + e.s.toUpperCase()] || 0; u.uLid.value.x = (E.lidTop ?? 0.42) + (W.eyeWide || 0) * 0.25 + big * 0.3 - bl * 0.6;
       if (head) { e.pivot.updateWorldMatrix(true, false); u.uHeadInv.value.setFromMatrix4(e.pivot.matrixWorld).invert(); }
@@ -253,6 +255,10 @@ export function createFigure(def, lib, o = {}) {
     // secondary motion
     if (def.ears) earPose(dt, W);
     motion.flutter += ((actor && (actor.mode === 'fly' || /fly|hover|takeoff/.test(actor.pose) || actor.speed > 0.5) ? 1 : def.hover ? 0.7 : 0.15) - motion.flutter) * (1 - Math.exp(-5 * dt));
+    if (motion.hat) {
+      const want = fig.hatOff ?? (actor?.pose === 'beg' || (actor?.move?.name === 'hat_off') ? 1 : 0);
+      motion.hatOff = fresh ? want : motion.hatOff + (want - motion.hatOff) * (1 - Math.exp(-TUNE.hatRate * dt));
+    }
     motion.amount = fig.motionAmount ?? 1;
     const live = frac > TUNE.simCullFrac && lib.level > 0 || !!o.hero && lib.level > 0;
     if (!live && motion.init) motion.reset();
@@ -272,6 +278,7 @@ export function createFigure(def, lib, o = {}) {
       const s = c.h.ear; if (!s) continue; const k = (s > 0 ? 0 : 1) === twSide ? Math.sin(tw * 12) * tw * 0.35 : 0;
       const D = E.down || [0, 0, -0.5], B = E.back || [0, -0.6, 0];
       c.pose = [D[0] * ep[0] + B[0] * ep[1] + k, s * (D[1] * ep[0] + B[1] * ep[1]), s * (D[2] * ep[0] + B[2] * ep[1] + k)];
+      if (E.tuck) { const u = hidden.hat ? 0 : 1 - motion.hatOff, T = E.tuck; c.pose = [c.pose[0] * (1 - u) + T[0] * u, c.pose[1] * (1 - u) + s * T[1] * u, c.pose[2] * (1 - u) + s * T[2] * u]; c.root.scale.setScalar(1 - u * (1 - (T[3] ?? 1))); }
     }
   }
   return fig;

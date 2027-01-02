@@ -24,6 +24,7 @@ export const TUNE = {
   },
   // wings
   wingHz: 7, wingAmpRad: 0.45, wingIdleHz: 2.2,
+  hatRate: 7,              // 1/s approach when a hat comes off
   // effects
   fxRate: 10, flashDecay: 0,
   // level of detail: switch when the figure covers less than this fraction of the screen height

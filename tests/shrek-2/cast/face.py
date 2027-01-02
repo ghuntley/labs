@@ -104,7 +104,7 @@ class FaceParts:
         if 'p1' not in a: m.a['p1'] = np.full(len(V), S.get('trans', 0.12))
         self.skinmesh = m
         o, src = head_uv(h, S.get('mag', 2.2), S.get('sigma'))
-        o.a['duv'] = o.a['kuv'] * 1.2 * self.k; o.meta['keepuv'] = True
+        o.a['duv'] = o.a['kuv'] * 1.2 * self.k * S.get('dk', 1.0); o.meta['keepuv'] = True
         if 'uvk' in S: o.a['kuv'] = o.a['kuv'] * S['uvk']
         self.add(o, M(S.get('cls', 'skin'), S['col'], S['rough'], P, dens=dens), {k: d[src] for k, d in r.shapes.items()}, bone='skin')
         return m

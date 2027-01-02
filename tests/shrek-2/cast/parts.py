@@ -44,3 +44,23 @@ def human_ear(c, size=1.0, out=18, tilt=-10, point=0.0, n=10):
     if (m.n[:, 0] * (m.a['inner'] > 0.6)).sum() < 0: m.flip()
     m.xform(rot=rotm(tilt, -out, 0)); m.move(c)
     return m
+
+
+def soft_ear(c, size=1.0, out=20, tilt=-12):
+    """Left human ear with helix, antihelix and lobe, rooted at c."""
+    ol = np.array([(0.002, 0.012), (0.000, 0.024), (-0.010, 0.031), (-0.022, 0.029), (-0.030, 0.018), (-0.031, 0.004), (-0.027, -0.010), (-0.020, -0.022), (-0.012, -0.030), (-0.004, -0.029), (0.000, -0.020), (0.003, -0.004)]) * size
+    O = spline(ol, 3, closed=True); n = len(O); ctr = A(-0.008, -0.004) * size
+    u = np.arange(n) / n
+    lobe = sstep(0.55, 0.75, u) * sstep(0.95, 0.8, u); root = sstep(0.82, 0.95, u) + sstep(0.08, 0.0, u)
+    back = sstep(0.004 * size, -0.03 * size, O[:, 0])
+    rows, inner = [], []
+    for s, dpt, k in ((0.5, -0.006, 0), (0.8, 0.0, 0), (0.97, 0.006, 0), (1.03, 0.010, 0.05), (1.0, 0.0135, 0.1), (0.90, 0.0135, 0.3), (0.82, 0.010, 0.6), (0.72, 0.0105, 0.5), (0.60, 0.011, 0.5), (0.48, 0.006, 0.9), (0.30, 0.003, 1.0), (0.05, 0.002, 1.0)):
+        q = ctr + (O - ctr) * s
+        d = dpt * size * (0.3 + 0.7 * back)
+        if k > 0.2: d = lerp(d, 0.008 * size * (0.4 + 0.6 * back), lobe * 0.8)
+        d = d * (1 - 0.6 * np.clip(root, 0, 1))
+        rows.append(np.stack([d, q[:, 1], q[:, 0]], 1)); inner.append(k * (1 - lobe * 0.7))
+    m = grid(np.array(rows), close_u=True); I_ = np.array(inner); m.a['inner'] = np.concatenate([I_.ravel(), I_[:, 0]])
+    if (m.n[:, 0] * (m.a['inner'] > 0.6)).sum() < 0: m.flip()
+    m.xform(rot=rotm(tilt, -out, 0)); m.move(c)
+    return m

@@ -22,6 +22,7 @@ export class Motion {
       if (k === 'half' || k === 'twist' || k === 'copy') { const src = B[h.src]; if (src) this.items.push({ k, bone, src, f: h.f ?? 0.5, axis: new THREE.Vector3(...(h.axis || [1, 0, 0])), h }); }
       else if (k === 'jiggle') this.items.push({ k, bone, h, p: new THREE.Vector3(), g: new THREE.Vector3(), v: new THREE.Vector3(), rest: bone.position.clone(), sp: h.sp || TUNE.springs[h.s || 'belly'], amt: h.amt ?? 0.03, breath: h.breath || 0 });
       else if (k === 'wing') this.items.push({ k, bone, h, side: h.side || 1 });
+      else if (k === 'hat') this.hat = { bone, h, rest: bone.position.clone(), on: B[h.on || 'upperchest'], at: new THREE.Vector3(...(h.at || [0, 0, 0.1])), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(...(h.rot || [1.4, 0, 0]))) };
       else if (k === 'lid' || k === 'none') {}
       else if (k === 'spring' && !inChain.has(n)) {
         // walk down the chain
@@ -40,7 +41,7 @@ export class Motion {
     // parents first
     const depth = b => { let d = 0; while (b.parent) { d++; b = b.parent; } return d; };
     this.chains.sort((a, b) => depth(a.root) - depth(b.root));
-    this.flutter = 0;
+    this.flutter = 0; this.hatOff = 0;
   }
   reset() { this.init = false; for (const it of this.items) if (it.v) { it.v.set(0, 0, 0); it.p.set(0, 0, 0); it.bone.position.copy(it.rest); it.seen = false; } for (const c of this.chains) for (const l of c.links) { l.bone.quaternion.identity(); l.v.set(0, 0, 0); } }
 
@@ -55,6 +56,7 @@ export class Motion {
     this.correct();
     const root = this.fig.root; this.t += dt;
     for (const it of this.items) if (it.k === 'wing') this.wing(it, dt, ctx);
+    if (this.hat) this.doff(this.hat);
     if (!this.chains.length && !this.items.some(i => i.k === 'jiggle')) return;
     if (!live) { for (const c of this.chains) if (c.follow.length) { const f = c.follow[0]; c.links[0].bone.quaternion.slerpQuaternions(I, f.bone.quaternion, Math.min(1, f.w)); for (const l of c.links) if (l.own?.length) l.bone.quaternion.copy(l.own[0].bone.quaternion); } return; }
     root.updateMatrixWorld(true);
@@ -143,6 +145,17 @@ export class Motion {
     if (!Number.isFinite(_b.x)) { _b.set(0, 0, 0); it.p.copy(goal); it.v.set(0, 0, 0); }
     _m.copy(par.matrixWorld).invert(); _c.copy(goal).addScaledVector(_b, this.amount).applyMatrix4(_m); b.position.copy(_c);
     if (it.breath) { const s = Math.sin(this.t * TUNE.breathHz * 6.283) * it.breath * TUNE.breathAmt; b.scale.set(1 + s, 1 + s * 0.3, 1 + s * 1.4); }
+    b.updateMatrixWorld(true);
+  }
+  // A hat that leaves the head and is held against the chest.
+  doff(H) {
+    const b = H.bone, u = this.hatOff;
+    if (u < 0.002 || !H.on) { b.position.copy(H.rest); b.quaternion.identity(); return; }
+    const s = u * u * (3 - 2 * u); this.fig.root.updateMatrixWorld(true);
+    H.on.matrixWorld.decompose(this._p, _q, this._sc); _a.copy(H.at).applyMatrix4(H.on.matrixWorld); _q.multiply(H.q);
+    b.parent.matrixWorld.decompose(this._p, _q2, this._sc); _q2.invert();
+    _a.applyMatrix4(_m.copy(b.parent.matrixWorld).invert()); _q.premultiply(_q2);
+    b.position.lerpVectors(H.rest, _a, s); b.position.z += Math.sin(s * Math.PI) * (H.h.arc || 0.08); b.quaternion.slerpQuaternions(I, _q, s);
     b.updateMatrixWorld(true);
   }
   wing(it, dt, ctx) {

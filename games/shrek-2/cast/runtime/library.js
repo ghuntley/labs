@@ -44,7 +44,7 @@ export function createLibrary(R, o = {}) {
     material(g, U, def, fur) {
       let m;
       if (g.kind === 'body' || g.kind === 'face') {
-        const card = g.ex.group === 'cards';
+        const card = /cards$/.test(g.ex.group || '');
         m = castMaterial({ map: g.pack.map, surf: g.pack.surfMap, mask: g.pack.maskMap, U, low: level === 0, fur, card, side: g.ex.double || card ? THREE.DoubleSide : THREE.FrontSide });
       } else m = extraMaterial(g, U, def, lib);
       return lib.hook ? lib.hook(m, g, def) : m;

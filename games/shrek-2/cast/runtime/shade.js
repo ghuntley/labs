@@ -5,7 +5,7 @@ import * as THREE from '../../vendor/three.module.min.js';
 // class: [detail layer, tiles per metre, normal strength, tone strength,  wrap, sheen, metal, spec,  sss, aniso, fuzz, 0]
 // Order matches CLS in tests/shrek-2/cast/surf.py.
 export const CLASSES = [
-  /* skin    */[0, 9, 0.25, 0.07, 0.30, 0.06, 0, 0.7, 1.0, 0, 0.2],
+  /* skin    */[0, 12, 0.16, 0.06, 0.30, 0.06, 0, 0.7, 1.0, 0, 0.2],
   /* cloth   */[1, 14, 0.55, 0.22, 0.25, 0.35, 0, 0.35, 0.1, 0, 0.3],
   /* velvet  */[14, 10, 0.25, 0.12, 0.30, 0.7, 0, 0.15, 0.1, 0, 0.8],
   /* silk    */[11, 12, 0.25, 0.08, 0.25, 0.55, 0, 0.9, 0.15, 0.6, 0.2],
