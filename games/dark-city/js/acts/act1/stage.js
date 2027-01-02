@@ -85,12 +85,13 @@ const len = a => Math.hypot(a[0], a[1], a[2]);
 const norm = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 
 // A fixed set-up that creeps toward its subject.
-// shot(pos, at, fov, { push (m over dur), to, at2, dur, roll, roll2, ap, fov2, hand })
+// shot(pos, at, fov, { push (m over dur), to, at2, dur, roll, roll2, ap, fov2, fill })
+// `fill` asks the set for a little extra light on the subject (see Stage.fill).
 export function shot(pos, at, fov = 40, o = {}) {
   const dur = o.dur || 8;
   let to = o.to;
   if (!to && o.push !== 0 && Array.isArray(at)) { const d = sub(at, pos), l = len(d); to = add(pos, d, Math.min(o.push ?? Math.min(l * T.pushMaxFrac, T.pushMps * dur * 1.5), l * 0.6) / l); }
-  return { pos, at, fov, to, at2: o.at2, dur, roll: o.roll || 0, roll2: o.roll2, ap: Math.min(o.ap ?? 0.25, 0.6), fov2: o.fov2, ...(o.linear ? { linear: true } : {}) };
+  return { pos, at, fov, to, at2: o.at2, dur, roll: o.roll || 0, roll2: o.roll2, ap: Math.min(o.ap ?? 0.25, 0.6), fov2: o.fov2, ...(o.linear ? { linear: true } : {}), ...(o.fill ? { fill: o.fill } : {}) };
 }
 
 // Where a head really is, allowing for poses the director measures loosely.
@@ -137,7 +138,7 @@ export function on(id, o = {}) {
     if (!o.exact && !o.track) yaw = clearest(g, rig, a, h, yaw, o.d || T.midM, o.up || 0);
     return { h, yaw };
   };
-  return { dur: o.dur || 8, fn(g, t, rig) {
+  return { dur: o.dur || 8, fill: o.fill, fn(g, t, rig) {
     if (!st || t < st.t || st.g !== g) st = { ...solve(g, rig), g, t };
     st.t = t;
     if (o.track) { const n = solve(g); st.h = V(st.h, n.h, 0.15); if (o.swing) st.yaw = n.yaw; }
@@ -151,7 +152,6 @@ export function on(id, o = {}) {
 }
 export const close = (id, ang = 0.4, o) => on(id, { d: T.closeM, ang, drop: 0.1, fov: 34, ap: T.apClose, ...o });
 export const mid = (id, ang = 0.5, o) => on(id, { d: T.midM, ang, drop: 0.3, fov: 38, ...o });
-export const full = (id, ang = 0.5, o) => on(id, { d: T.fullM, ang, drop: 0.7, fov: 42, ap: T.apWide, ...o });
 export const low = (id, ang = 0.4, o) => on(id, { d: 1.8, ang, up: -0.8, drop: 0.12, fov: 44, roll: T.tiltRad, ...o });
 
 // Over the shoulder of `by`, looking at `id`.
@@ -209,17 +209,23 @@ export function watch(pos, id, fov = 40, o = {}) {
 // Several set-ups cut together inside one shot: [[seconds, shot], ...]
 export function cuts(...list) {
   let acc = 0; const marks = list.slice(0, -1).map(([d]) => (acc += d));
-  return { dur: acc + list[list.length - 1][0], cuts: marks, fn(g, t, rig) {
-    let i = 0; while (i < list.length - 1 && t > list[i][0]) t -= list[i++][0];
-    const s = typeof list[i][1] === 'string' ? g.kit.shots[list[i][1]] : list[i][1];
-    return rig.authored(g, s, t);
+  const part = t => { let i = 0; while (i < list.length - 1 && t > list[i][0]) t -= list[i++][0]; return [list[i][1], t]; };
+  return { dur: acc + list[list.length - 1][0], cuts: marks, fill: t => part(t)[0]?.fill || 0, fn(g, t, rig) {
+    const [s, u] = part(t);
+    return rig.authored(g, typeof s === 'string' ? g.kit.shots[s] : s, u);
   } };
 }
 // The player's comfort settings, handed over by the set being drawn.
 export const comfort = { settings: {} };
+// How much extra light the shot in use asks for.
+export function fillOf(g) {
+  let s = g.cam.shot || g.cam.talk?.fixed; if (!s) return 0;
+  if (typeof s === 'string') s = g.kit.shots[s];
+  return (typeof s?.fill === 'function' ? s.fill(s.t || 0) : s?.fill) || 0;
+}
 // Handheld drift laid over a shot.
 export function handheld(s, k = 1) {
-  return { dur: s.dur, fn(g, t, rig) {
+  return { dur: s.dur, fill: s.fill, fn(g, t, rig) {
     const v = rig.authored(g, s, t), a = T.handM * k * 3 * (comfort.settings.shake ?? 1), w = t * T.handHz * 6.28;
     return { ...v, at: [v.at[0] + Math.sin(w) * a + Math.sin(w * 2.3) * a * 0.4, v.at[1] + Math.sin(w * 1.3 + 1) * a, v.at[2] + Math.cos(w * 0.9) * a] };
   } };

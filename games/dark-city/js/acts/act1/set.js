@@ -7,7 +7,7 @@ import { solid } from '../../core/world.js';
 import { PROPS } from '../../core/vocab.js';
 import { rng, hash } from '../../core/util.js';
 import { T } from './tune.js';
-import { comfort } from './stage.js';
+import { comfort, fillOf } from './stage.js';
 
 export const N = Math.PI, S = 0, E = Math.PI / 2, W = -Math.PI / 2;
 export const rot = (x, z, yaw) => { const c = Math.cos(yaw), s = Math.sin(yaw); return [x * c + z * s, -x * s + z * c]; };
@@ -189,6 +189,21 @@ export class Stage {
       if (!h) return; this.live[name] = h; h.base = o.intensity ?? 8;
       return { dispose: () => h.remove?.() };
     });
+  }
+  // A soft light beside the lens for shots that ask for `fill`, so that details in dark corners read.
+  fill(i = 1.5, color = 0xffd8b0) {
+    this.hook(c => {
+      const rig = c.stage?.rig; if (!rig) return;
+      const h = c.R.light({ type: 'point', pos: [0, -50, 0], color, intensity: 0, range: 6, parent: c.root, haze: 0, dynamic: true, bounce: false, priority: 3, cast: false });
+      if (!h) return; let was = 0;
+      return { update() {
+        const k = rig.mode === 'follow' || rig.override ? 0 : fillOf(c.game);
+        if (!k) { if (was) h.set({ intensity: 0 }); was = 0; return; }
+        was = k;
+        const [x, y, z] = rig.at, dx = rig.pos[0] - x, dy = rig.pos[1] - y, dz = rig.pos[2] - z, l = Math.hypot(dx, dy, dz) || 1, d = Math.min(T.fillM, Math.max(0.5, l * 0.8)), f = Math.hypot(dx, dz) || 1;
+        h.set({ pos: [x + dx / l * d + dz / f * d * 0.5, y + dy / l * d + d * 0.45, z + dz / l * d - dx / f * d * 0.5], intensity: i * k * d * d * 1.4 });
+      }, dispose: () => h.remove?.() };
+    }, 1);
   }
   decal(kind, x, y, z, size = 1, o = {}) { return this.k.decal(kind, x, y, z, size, o); }
   emit(kind, x, y, z, size, o = {}) { return this.k.emit(kind, x, y, z, { size, ...o }); }

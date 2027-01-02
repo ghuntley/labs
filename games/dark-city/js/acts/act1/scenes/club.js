@@ -1,5 +1,5 @@
 // Staging in the Limbo Room.
-import { cam, sfx, act, face, place, hold, show, hide, walk, seq } from '../../../core/dsl.js';
+import { cam, sfx, act, face, place, hold, walk, seq, all, say } from '../../../core/dsl.js';
 import { edit, shot, close, cuts } from '../stage.js';
 import { CLUB } from '../club.js';
 
@@ -22,15 +22,11 @@ export default {
     e.swap({ sfx: 'found' }, [cam(band), sfx('applause'), act('me', 'nod'), 1.6]);
     e.swap({ place: ['waitress', 'waitress'] }, [place('waitress', [CLUB.waitress[0], 0, CLUB.waitress[1], Math.PI - 0.3]), cam(shot([9.6, 1.55, -4.4], [10.6, 1.4, -8], 46, { push: 0.4 })), hold('waitress', 'card')]);
     e.after({ fade: 0 }, 1.4);
-    e.item('waitress', c => [place('me', [wx, 0, wz + 0.2, -0.35]), face('waitress', 'me'), ...c, hold('me')]);
-    e.swap({ act: ['waitress', 'give'] }, [cam(shot([9.3, 1.55, -5.3], [10.8, 1.45, -7.0], 42)), act('waitress', 'give')]);
-    e.drop({ hold: ['me', 'card'] });
-    e.cover('card', {
-      1: shot([9.3, 1.55, -5.3], [10.8, 1.45, -7.0], 42),
-      2: [cuts([2.2, close('waitress', 0.6, { from: 'me', exact: true })], [6, shot([10.8, 1.41, -7.11], [10.75, 1.2, -6.95], 30, { push: 0.04, ap: 0.3, roll: 0.06 })]), seq(1.2, hold('waitress'), hold('me', 'card'), 1.0, hold('me'), show('card'))],
-      3: [close('me', -0.5, { from: 'waitress', d: 1.15, exact: true }), hide('card'), hold('me', 'card')],
-    });
-    e.after('card', hide('card'));
+    e.item('waitress', c => [place('me', [wx, 0, wz + 0.2, -0.35]), face('waitress', 'me'), cam(shot([9.3, 1.55, -5.3], [10.8, 1.45, -7.0], 42)),
+      say('card:1'), act('waitress', 'give'), cam(close('waitress', 0.6, { from: 'me', exact: true })),
+      all(say('card:2'), seq(1.2, hold('waitress'), hold('me', 'card'), 0.8, sfx('paper', null, 0.5), { vision: 'a1card', inset: true }, 1.6)),
+      { vision: null }, hold('waitress'), hold('me', 'card'), cam(close('me', -0.5, { from: 'waitress', d: 1.15, exact: true })), say('card:3'),
+      ...c.filter(x => x?.clue), hold('me')]);
     e.set('go', { pre: [walk('waitress', [6.2, 0, -2.5])] });
   }),
 };

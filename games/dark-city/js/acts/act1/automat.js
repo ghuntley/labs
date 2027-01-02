@@ -1,11 +1,10 @@
 // The Automat: a long cream hall under three runs of strip light, ending in a curved wall of little lit windows.
 import { define, N, S, E, W, dim, wob, flashK, motion } from './set.js';
-import { room, PR, C, plate, cup, tumbler, bottle, backdrop, spandrel, chamfer, rect, rrect, circle, reveal, railing, vent, framed } from './arch.js';
-import { ART, text, fill, vgrad, hgrad, blob, age, lines, paper } from './art.js';
-import { Builder } from './geo.js';
+import { room, PR, C, plate, cup, spandrel, chamfer, rect, railing, vent, framed } from './arch.js';
+import { ART, text, fill, vgrad, blob, age } from './art.js';
 import { glowMesh } from './pieces.js';
 import { T } from './tune.js';
-import { damp, rng } from '../../core/util.js';
+import { rng } from '../../core/util.js';
 
 const CREAM = ['painted', { color: 0x9c8f6c, seam: false, grime: 0.2, wear: 0.2 }];
 const CREAM2 = ['painted', { color: 0x7c7054, seam: false, grime: 0.2, wear: 0.2 }];

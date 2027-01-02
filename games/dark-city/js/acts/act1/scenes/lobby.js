@@ -1,6 +1,6 @@
 // Staging in the hotel lobby.
-import { cam, set, ease, sfx, act, pose, place, face, look, hold, walk, seq } from '../../../core/dsl.js';
-import { edit, shot, close, mid, low, two, watch, cuts } from '../stage.js';
+import { cam, ease, sfx, act, pose, place, face, look, hold, walk, seq } from '../../../core/dsl.js';
+import { edit, shot, close, mid, two, watch, cuts } from '../stage.js';
 import { LOBBY as L } from '../lobby.js';
 import { T } from '../tune.js';
 

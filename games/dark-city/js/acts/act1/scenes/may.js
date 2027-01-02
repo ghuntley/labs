@@ -1,6 +1,6 @@
 // Staging in May's rooms.
 import { cam, set, ease, sfx, act, pose, place, face, look, hold, walk, move, show, hide, side, swap, amb, music, say } from '../../../core/dsl.js';
-import { edit, shot } from '../stage.js';
+import { edit, shot, on } from '../stage.js';
 import { MAY } from '../may.js';
 
 const [rx, ry, rz] = MAY.radio, [sx, sz] = MAY.seat, [tx, tz] = MAY.teddy, [vx, vz] = MAY.stool;
@@ -42,7 +42,7 @@ export default {
     e.beat(4).cmds = [look('me'), look('may'), place('me', me, { pose: null }), show('girl', [3.05, 0, 1.75, Math.PI]), cam(shot([0.9, 1.0, 1.0], [2.7, 0.95, 1.4], 42, { ap: 0.4 })), sfx('creak', [2.5, 0.5, 1.5], 0.5), 0.6,
       move('girl', ['nookIn', 'nook'], { gait: 'walkSlow' }), face('girl', 'me'), face('me', 'girl'), music('sorrow'),
       say('child:1', { on: { 1: [cam(shot([1.7, 1.15, 0.75], [0.5, 1.6, 0.2], 38, { ap: 0.5 }))] } }),
-      cam(shot([1.5, 1.25, 0.5], [2.75, 0.98, 0.85], 34, { ap: 0.5, push: 0.1 })), 1.6,
+      cam(on('girl', { d: 1.3, from: 'me', ang: 0.1, up: 0.25, drop: 0.08, fov: 34, ap: 0.45, exact: true })), 1.6,
       say('child:2', { on: { 1: [cam(shot([1.45, 1.65, 0.75], [0.5, 1.62, 0.2], 32, { ap: 0.55, push: 0.15 })), { mood: ['me', 'guilty'] }] } })];
 
     e.beat(5).pre = [side(1.5, walk('girl', ['nookIn', [3.05, 0, 1.75]], { gait: 'walkSlow' }), 1.5, hide('girl'))];

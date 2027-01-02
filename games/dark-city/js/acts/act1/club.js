@@ -1,10 +1,10 @@
 // The Limbo Room: a low stage in blue smoke, hard lamps behind the band, little globes on the tables.
-import { define, N, S, E, W, motion, wob, rot } from './set.js';
+import { define, N, S, E, W, rot } from './set.js';
 import { room, PR, C, door, sconce, bottle, tumbler, framed, coat, hat, vent, crate, panels, globe } from './arch.js';
-import { ART, text, fill, vgrad, hgrad, blob, age, spiral, paper, lines } from './art.js';
+import { ART, text, fill, vgrad, age, spiral, paper } from './art.js';
 import { cones, halos, payphone } from './pieces.js';
-import { soften, arc, circle } from './geo.js';
-import { rng, damp } from '../../core/util.js';
+import { soften, arc } from './geo.js';
+import { rng } from '../../core/util.js';
 
 const WOOD = ['woodDark', { color: 0x2c1c14 }];
 const GILT = ['brass', { color: 0x8a6c38 }];
@@ -39,7 +39,6 @@ export default define({ look: 'club', lookOpts: look, env: { probe: [0, 1.8, 0] 
       g.fillStyle = '#d8ecf4'; g.fillRect(0, y, w, 3);
     }
   }, 'glow');
-  s.pic('card', 512, 300, (g, w, h, r) => { paper(g, w, h, r, '#cfc8b4', 0.5); text(g, 'Daniel P. Schreber, M.D.', w / 2, 110, 40, { font: 'serif', color: '#1e1c1a', max: 440 }); text(g, 'PSYCHIATRIST', w / 2, 160, 22, { font: 'geo', color: '#2a2824' }); text(g, '1106 South-East Drive', w / 2, 240, 18, { font: 'geo', color: '#2a2824' }); });
   s.pic('menu', 128, 180, (g, w, h, r) => { fill(g, w, h, '#3a1014'); g.strokeStyle = '#b89a58'; g.lineWidth = 3; g.strokeRect(10, 10, w - 20, h - 20); text(g, 'Cocktails', w / 2, 60, 24, { style: 'italic', color: '#c8aa68' }); spiral(g, w / 2, 115, 26, 3); });
   s.pic('setlist', 160, 220, ART.note('1. Slow burn\n2. Mambo\n3. The eyes\n4. Last call'));
   s.sheetOpts = { add: { k: 2.0 }, glow: { lit: 0.9 } };
@@ -275,11 +274,6 @@ export default define({ look: 'club', lookOpts: look, env: { probe: [0, 1.8, 0] 
   s.light(9.8, 1.8, -6.0, 3, 0xa0c8c8, 5, { cast: false }); s.light(10.2, 1.9, -8.6, 3, 0xa0c8c8, 4, { cast: false });
   hall.e.decal('leak', -8.8, 2.2, 1.2); hall.w.decal('stain', -8.2, 2.0, 1.2);
   s.bit('bottlecrate', 9.0, 0, -9.0, 0.3); s.bit('keg', 9.0, 0, -5.4); s.bit('cardboard', 11.2, 0, -4.3, 0.4);
-  // the doctor's card, held up to be read
-  s.thing('card', { at: [10.75, 1.2, -6.95], yaw: Math.PI - 0.3, show: false, size: 0.1, piece: { shadow: false } }, b => { b.push(0, 0, 0, 0, -0.9); b.use(['paper', { color: 0x8a8474 }]); b.box(0, -0.03, -0.001, 0.1, 0.06, 0.001, { bev: 0 }); b.card('card', 0, 0, 0.0002, 0.1, 0.0586, { k: 0.6 });
-    // the fingers that hold it
-    C.wax(b, 0x8a6450); b.ball(0.03, -0.028, 0.004, 0.008, { sy: 1.5, sz: 0.7 }); b.ball(0.036, -0.05, -0.012, 0.022, { sy: 1.6, sz: 0.6 }); C.cloth(b, 0x3a3a30); b.cyl(0.04, -0.3, -0.02, 0.035, 0.22, { r2: 0.028 }); b.pop(); });
-
   // ---------------------------------------------------------------- people in the dark
   s.extras([[dx, Y + 0.2, dz, dyaw, 'playPiano'], [gx, Y, gz, gyaw, 'playAccordion']], ['musician', 'man', 'man2'], { seed: 3 });
   const free = [1, 2, 4, 5, 7, 8, 10, 11].map(i => seatsOf[i]);

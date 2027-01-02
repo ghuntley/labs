@@ -8,7 +8,7 @@ const [bx, bz] = STREET.boards;
 
 export default {
   'inspector/names': edit(e => {
-    e.beat(0).cmds = [cam('canyon'), sfx('trainPass', [0, 8, -68], 0.6), 3.2, cam(shot(P(-6.6, 1.3, -34.5), P(-9, 1.6, -40), 44, { push: 0.4, dur: 4 })), place('me', [-9.6, K, -41, 0.6]), move('me', [-8.6, K, -38.5], { yaw: 0, gait: 'walkSlow' }), act('me', 'lookAround'), 1.0];
+    e.beat(0).cmds = [cam('canyon'), sfx('trainPass', [0, 8, -68], 0.6), 3.2, cam(shot(P(-4.2, 1.5, -38.6), P(-10, 1.8, -40), 46, { push: 0.5, dur: 5 })), place('me', [-10.1, K, -40, 1.57]), move('me', [-8.4, K, -39.8], { yaw: 1.2, gait: 'walkSlow' }), act('me', 'lookAround'), 1.0];
     // the sweeper waits near the end of the walk, where his answer is heard
     e.cast({ man: ['sweeper', [-9.6, K, 6.2, 1.2], { pose: 'sweep', hold: 'broom' }] });
     e.set('go', { each: [[over('try1'), act('me', 'shrug')], [over('try2'), act('me', 'wave')], [over('try3'), pose('man'), face('man', 'me'), side(4, pose('man', 'sweep'))]] });

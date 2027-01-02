@@ -332,8 +332,3 @@ export function deskLamp(b, o = {}) {
   });
   b.keep(() => { b.glow(o.glow || 0xffd8a0, 3); b.at(0, 0.36, 0.22, 0, () => b.disc(0, 0.005, 0, 0.095, { up: true, back: true, seg: 14 }), 0.35); });
 }
-// A banker's lamp with a green glass shade.
-export function bankLamp(b, o = {}) {
-  b.with('brass', () => { b.lathe(0, 0, 0, [[0.08, 0], [0.08, 0.015], [0.02, 0.04], [0.012, 0.3], [0, 0.31]], { seg: 12 }); b.rod([0, 0.3, 0], [0, 0.33, 0.06], 0.01); });
-  b.keep(() => { b.at(0, 0.32, 0.07, Math.PI / 2, () => { b.glow(o.glow || 0x40a060, 0.9); b.push(0, 0, 0, 0, Math.PI / 2); b.lathe(0, -0.13, 0, [[0.07, 0], [0.075, 0.02], [0.075, 0.24], [0.07, 0.26]], { seg: 10, arc: Math.PI, a0: -Math.PI / 2 }); b.pop(); }); b.glow(0xffe0a0, 3); b.box(0, 0.315, 0.07, 0.22, 0.01, 0.1); });
-}

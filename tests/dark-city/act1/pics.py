@@ -131,5 +131,26 @@ def fingertips():
     save('fingertips', grain(vignette(blur(a, 0.8), 0.7), 0.015), 86)
 
 
+@pic
+def card():
+    W, H = 1024, 640; X, Y = grid(H, W)
+    bg = solid(H, W, '#1e2a28') * (0.6 + 0.7 * noise(H, W, 220, 4, 4, False))[..., None]
+    bg = bg + (sstep(500, 0, np.hypot(X - 200, Y - 80)) * 0.10)[..., None] * col('#e0b070')
+    im = img(bg).convert('RGBA')
+    w, h = 800, 460; ink = (34, 30, 28)
+    c = Image.new('RGB', (w, h), (224, 216, 196)); d = ImageDraw.Draw(c)
+    d.rectangle([22, 22, w - 23, h - 23], outline=(120, 108, 92), width=2); d.rectangle([30, 30, w - 31, h - 31], outline=(150, 138, 120), width=1)
+    draw_text(d, w / 2, 150, 'Daniel P. Schreber, M.D.', 'serifb', 60, ink, maxw=680)
+    d.line([(250, 205), (550, 205)], fill=(90, 80, 70), width=2)
+    draw_text(d, w / 2, 245, 'PSYCHIATRIST', 'serif', 32, ink, spacing=9)
+    draw_text(d, w / 2, 300, 'Consulting hours by appointment', 'serifi', 24, (70, 62, 56))
+    draw_text(d, 60, 390, '1106 South-East Drive', 'serif', 26, ink, 'lm')
+    draw_text(d, w - 60, 390, 'Tel. MAin 4-0614', 'serif', 26, ink, 'rm')
+    a = aged(arr(c), 12, 0.35)
+    cx, cy = grid(h, w)
+    a = a * (1 - 0.12 * np.exp(-((cx - w * 0.63 + (cy - h / 2) * 0.2) / 3) ** 2) + 0.05 * np.exp(-((cx - w * 0.63 + (cy - h / 2) * 0.2 - 7) / 5) ** 2))[..., None]
+    drop(im, img(a).convert('RGBA'), W // 2, H // 2, -4)
+    save('card', grain(vignette(arr(im.convert('RGB')), 0.55), 0.012), 86)
+
 if __name__ == '__main__':
     for n in sys.argv[1:] or PICS: PICS[n]()

@@ -1,9 +1,9 @@
 // Room 614: a green-tiled bathroom and the shabby bedroom beyond it.
 import { define, N, S, E, W, dim, wob, flashK } from './set.js';
-import { room, PR, door, leaf, windowIn, porthole, backdrop, radiator, sconce, rose, framed, vent, lightSwitch, towel, coat, hat, C, tumbler, bottle, beams, reveal } from './arch.js';
-import { ART, spiral, text, paper, age, fill, blob, vgrad, lines } from './art.js';
+import { room, PR, door, leaf, windowIn, porthole, radiator, sconce, rose, framed, vent, lightSwitch, towel, coat, hat, C, tumbler, bottle, beams, reveal } from './arch.js';
+import { ART, spiral, text, fill } from './art.js';
 import { swingBulb, goldfish, heel, shroud, workLamp, pressCamera, tent } from './pieces.js';
-import { circle, rrect, soften } from './geo.js';
+import { circle } from './geo.js';
 
 const H = 3.5;
 const WOOD = ['woodDark', { color: 0x33231a, wear: 1.2 }];
@@ -35,12 +35,12 @@ export default define({ look: 'dim', lookOpts: look, env: { probe: [-0.5, 1.6, -
   s.pic('spirals', 512, 512, (g, w, h, r) => {
     g.lineCap = 'round';
     for (const [x, y, R, t, r0] of [[256, 256, 235, 3.2, 0.45], [95, 110, 52, 3.5, 0], [420, 400, 60, 4, 0], [410, 105, 38, 3, 0]]) {
-      for (let i = 0; i < 4; i++) { g.strokeStyle = `rgba(${48 + i * 6},10,8,${0.34 - i * 0.06})`; g.lineWidth = (R > 100 ? 11 : 7) * (1 - i * 0.18); g.setLineDash([60 + r() * 80, 6 + r() * 14, 20 + r() * 30, 4]); spiral(g, x + i * 1.5, y - i, R, t, { r, wob: 3, ph: x + i * 0.04, r0 }); }
+      for (let i = 0; i < 4; i++) { g.strokeStyle = `rgba(${58 + i * 6},11,9,${0.45 - i * 0.08})`; g.lineWidth = (R > 100 ? 11 : 7) * (1 - i * 0.18); g.setLineDash([90 + r() * 90, 4 + r() * 8, 30 + r() * 30, 3]); spiral(g, x + i * 1.5, y - i, R, t, { r, wob: 3, ph: x + i * 0.04, r0 }); }
     }
     g.setLineDash([]);
   }, 'clear');
   if (police) for (let i = 1; i <= 5; i++) s.pic('ev' + i, 64, 80, (g, w, h) => { fill(g, w, h, '#c8b060'); text(g, String(i), w / 2, h / 2 + 4, 56, { font: 'sans', weight: 'bold', color: '#111' }); });
-  s.sheetOpts = { lit: { k: 1.3 }, clear: { rough: 0.35 } };
+  s.sheetOpts = { lit: { k: 1.3 }, clear: { rough: 0.6 } };
 
   // ---------------------------------------------------------------- shell
   const tile = b => b.img('greentile'), linc = b => b.img('lincrusta');
@@ -60,7 +60,8 @@ export default define({ look: 'dim', lookOpts: look, env: { probe: [-0.5, 1.6, -
 
   // ---------------------------------------------------------------- bathroom
   const [tx, tz] = HOTEL.tub;
-  s.prop('bathtub', tx, tz, 0, { variant: 'plain', color: 0xb8b09a });
+  s.solid(tx, 0, tz, 0.72, 0.6, 1.53, { cam: false });
+  s.g(b => b.at(tx, 0, tz, 0, () => clawfoot(b)));
   k.thing('bathwater', { at: [tx, 0.44, tz], show: true }, t => {
     t.water('bath', 0, 0, 0, 0.6, 1.42, { shape: 'tub', agitation: 0.3 });
     // murk that clears once the fish is saved
@@ -120,11 +121,11 @@ export default define({ look: 'dim', lookOpts: look, env: { probe: [-0.5, 1.6, -
     // floor drain and ceiling pipes
     b.use('iron'); b.cyl(-4.6, 0, -0.6, 0.16, 0.006, { seg: 20 }); b.with('rubber', () => { for (let i = -2; i <= 2; i++) b.box(-4.6 + i * 0.045, 0.006, -0.6, 0.02, 0.002, 0.2 - Math.abs(i) * 0.04, { bev: 0 }); });
     b.use('iron', { color: 0x4a4a40 }); b.pipe([[-6.5, 3.25, 0.5], [-3.2, 3.25, 0.5]], 0.035, { flange: 1.2 }); b.pipe([[-6.5, 3.3, 0.36], [-3.2, 3.3, 0.36]], 0.02);
-    rose(b, -4.5, H, -1.2, 0.25);
+    rose(b, -4.35, H, -0.85, 0.25);
     // a slatted duckboard by the tub
     b.use('wood', { color: 0x4a3a2a, grime: 1.5 }); for (let i = 0; i < 6; i++) b.box(-5.75 + 0, 0.02, -2.3 + i * 0.13, 0.4, 0.02, 0.1, { bev: 0.004 });
   });
-  k.thing('bulb', { at: [-4.5, H, -1.2], size: 0.3, lift: -1 }, t => t.draw(swingBulb(0.85, { color: COLD, i: police ? 14 : 12, range: 9, amp: police ? 0.35 : 1 })));
+  k.thing('bulb', { at: [-4.35, H, -0.85], size: 0.3, lift: -1 }, t => t.draw(swingBulb(0.85, { color: COLD, i: police ? 14 : 12, range: 9, amp: police ? 0.35 : 1 })));
   s.light(-4.2, 1.2, 0.2, 2.2, 0x80b0a0, 5, { haze: 0 });
 
   // the chair with his clothes
@@ -139,7 +140,7 @@ export default define({ look: 'dim', lookOpts: look, env: { probe: [-0.5, 1.6, -
       b.glow(0xffb030, 2.5); b.ball(0.1, 0.006, 0.05, 0.012, { sy: 0.4, seg: 8 }); b.ball(0.14, 0.004, 0.02, 0.006, { sy: 0.4, seg: 6 });
     }));
   });
-  s.bit('towel', -5.9, 0, -0.6, 0.7); s.bit('soap', -4.4, 0, -2.6, 1); s.bit('slippers', -6.0, 0, -2.75, 2.2, { s: 0.9 });
+  s.bit('towel', -6.0, 0, -0.5, 0.7); s.bit('soap', -4.4, 0, -2.6, 1);
   s.decal('puddle', -4.45, 0.004, -1.5, 1.1, { opacity: 0.8 }); s.decal('puddle', -4.0, 0.004, -1.2, 0.7, { opacity: 0.7 });
   bath.n.decal('leak', -5.6, 2.6, 1.6); bath.w.decal('stain', -0.4, 2.7, 1.3); bath.s.decal('stain', -4.2, 2.6, 1.5); bath.e.decal('leak', 0.2, 2.7, 1.4);
   s.decal('stain', -5.5, H - 0.004, -2.2, 1.8, { n: [0, -1, 0] });
@@ -159,7 +160,7 @@ export default define({ look: 'dim', lookOpts: look, env: { probe: [-0.5, 1.6, -
   s.prop('nightstand', -2.72, -0.4, E, { variant: 'poor' });
   k.item('bowl', 'fishbowl', -2.68, 0.65, -0.4);
   k.thing('flop', { at: [-2.1, 0, -0.5], show: false, size: 0.2 }, t => t.draw(goldfish(true)));
-  k.thing('swim', { at: [tx, 0.36, tz + 0.1], show: false, size: 0.2 }, t => t.draw(goldfish(false)));
+  k.thing('swim', { at: [tx, 0.36, tz + 0.1], show: false, size: 0.2 }, t => t.draw(goldfish(false, { rx: 0.11, rz: 0.2 })));
   // what is left of the bowl
   k.draw(async c => {
     await s.piece(b => {
@@ -184,8 +185,8 @@ export default define({ look: 'dim', lookOpts: look, env: { probe: [-0.5, 1.6, -
   s.g(b => { tumbler(b, 0.62, 0.65, -2.6); b.use('rubber'); b.tube([[0.36, 0.66, -2.72], [0.3, 0.66, -2.93], [0.25, 0.3, -2.96], [0.1, 0.01, -2.9], [-0.3, 0.01, -2.95]], 0.005); });
 
   // suitcase lying on the bed; v opens the lid
-  k.thing('suitcase', { at: [1.3, 0.57, -1.45], yaw: -1.45, lift: 0.12, size: 0.35, prop: 'suitcase' }, t => t.prop('suitcase', 0, 0, 0, { y: 0.105, z: 0, rx: -Math.PI / 2, solid: false, ready: m => { m.position.z = 0.2; } }));
-  k.thing('postcard', { at: [1.28, 0.775, -1.42], yaw: -1.5, lift: 0.05, size: 0.15, show: false }, t => t.picture('postcard', 0, 0.01, 0, 0.15, 0.1, 0, { rx: -Math.PI / 2, px: 512, lit: 0.25 }));
+  k.thing('suitcase', { at: [1.4, 0.57, -1.45], yaw: -1.45, lift: 0.12, size: 0.35, prop: 'suitcase' }, t => t.prop('suitcase', 0, 0, 0, { y: 0.105, z: 0, rx: -Math.PI / 2, solid: false, ready: m => { m.position.z = 0.2; } }));
+  k.thing('postcard', { at: [1.4, 0.755, -1.42], yaw: -1.5, lift: 0.05, size: 0.15, show: false }, t => t.picture('postcard', 0, 0.01, 0, 0.15, 0.1, 0, { rx: -Math.PI / 2, px: 512, lit: 0.25 }));
 
   // wardrobe with oval cane panels
   k.thing('closet', { at: [2.66, 0, 1.6], yaw: W, solid: [1.15, 2.1, 0.6], lift: 1.2, size: 0.8, v: police ? 0.8 : 0 }, t => t.draw(wardrobe(s)));
@@ -243,12 +244,13 @@ export default define({ look: 'dim', lookOpts: look, env: { probe: [-0.5, 1.6, -
 
   // the body
   const [vx, vz] = HOTEL.body;
-  s.thing('victim', { at: [vx, 0, vz], yaw: HOTEL.bodyYaw, lift: 0.3, size: 0.9 }, b => shroud(b, { color: police ? 0x6c6a64 : 0x6e665c }));
+  s.thing('victim', { at: [vx, 0, vz], yaw: HOTEL.bodyYaw, lift: 0.3, size: 0.9 }, b => shroud(b, { color: police ? 0x6c6a64 : 0x5e584e }));
   s.g(b => b.lie('spirals', vx, 0.008, vz, 2.7, 2.7, 0.4));
   s.decal('blood', vx + 0.45, 0.01, vz + 0.4, 0.8); s.decal('smear', 0.25, 0.01, 1.0, 0.6);
   k.thing('knife', { at: [0.05, 0.005, 1.75], yaw: 2.2, lift: 0.05, size: 0.25 }, t => t.draw(async c => { const m = await c.props.held('knife', { frame: 'rest' }); if (m) { m.scale.setScalar(1.2); c.root.add(m); } }));
   // a pool of cold light that finds the body when John does
-  k.thing('reveal', { at: [vx, 0, vz], lamp: true, v: police ? 0 : 0 }, t => t.light(0.6, 3.2, -0.6, { type: 'spot', target: [0, 0, 0], color: 0xb8c8d8, intensity: 40, range: 8, angle: 0.5, penumbra: 0.7 }));
+  k.thing('reveal', { at: [vx, 0, vz], lamp: true, v: 0 }, t => t.light(0.6, 3.2, -0.6, { type: 'spot', target: [0, 0, 0], color: 0xb8c8d8, intensity: 34, range: 9, angle: 0.62, penumbra: 0.8, haze: 0.2 }));
+  s.fill(2.2, 0xe8dcc8);
 
   s.marks([['door', 1.2, 2.4, S], ['inside', 1.2, 2.0, N], ['start', -4.3, -1.8, E], ['mid', 0.3, -0.3, S], ['bybed', 0.5, -1.75, 1.9], ['byphone', 0.15, -2.05, N],
     ['window', -1.2, -2.3, N], ['wardrobe', 1.85, 1.6, E], ['bybody', 0.2, 0.9, W - 0.4], ['a', -1.8, 0.2, E], ['b', 1.8, 0.4, W], ['c', -1.5, 2.2, N + 0.6], ['corner', -2.5, 2.2, 2.4]]);
@@ -265,12 +267,12 @@ export default define({ look: 'dim', lookOpts: look, env: { probe: [-0.5, 1.6, -
     s.decal('footprints', -2.75, 0.008, -1.25, [0.7, 1.6], { rot: 1.9, opacity: 0.8 }); s.decal('footprints', -3.7, 0.008, -1.5, [0.7, 1.4], { rot: 1.7, opacity: 0.8 });
     s.g(b => {
       b.at(0.9, 0, 2.45, Math.atan2(vx - 0.9, vz - 2.45), () => workLamp(b, 2.0, 0.75));
-      b.at(-2.3, 0, 0.35, Math.atan2(vx + 2.3, vz - 0.35) + 0.2, () => pressCamera(b));
+      b.at(-2.45, 0, 0.4, Math.atan2(vx + 2.45, vz - 0.4) + 0.2, () => pressCamera(b));
       [[0.25, 1.85], [-2.0, -0.75], [0.4, 0.45], [-1.9, 1.0], [-0.3, 2.2]].forEach(([x, z], i) => tent(b, x, z, 'ev' + (i + 1), i * 1.3));
       // a kit case open on the floor
       b.at(2.3, 0, 0.3, 0.4, () => { C.leather(b, 0x2a1c14); b.box(0, 0, 0, 0.5, 0.14, 0.34, { bev: 0.01 }); b.box(0, 0.14, -0.17, 0.5, 0.32, 0.04, { rx: -0.2 }); C.cloth(b, 0x4a1a1a); b.box(0, 0.14, 0, 0.46, 0.005, 0.3, { bev: 0 }); for (let i = 0; i < 4; i++) bottle(b, -0.15 + i * 0.1, 0.14, 0.02, [0x222222, 0x8a8a80, 0x5a3a20, 0x304050][i], 0.4, 1); });
     });
-    s.solid(0.9, 0, 2.45, 0.4, 1.5, 0.4, { cam: false }); s.solid(-2.3, 0, 0.35, 0.4, 1.4, 0.4, { cam: false });
+    s.solid(0.9, 0, 2.45, 0.4, 1.5, 0.4, { cam: false }); s.solid(-2.45, 0, 0.4, 0.4, 1.4, 0.4, { cam: false });
     s.spot(0.75, 1.95, 2.35, [vx, 0, vz], 16, 0xfff0dc, 0.6, { shadow: false, priority: 1, penumbra: 0.5 });
     s.light(0.3, 2.9, 0.3, 7, 0xf0e8d8, 8);
     s.puts([['papers', 1.5, 0.57, -1.6, 0.4, 'evidence'], ['papers', 1.9, 0.57, -1.2, 1.9, 'evidence']]);
@@ -354,3 +356,46 @@ const wardrobe = s => async c => {
   }, { at: [q * w / 2, 0, d / 2], then: g => { doors.push([g, q]); } })(c);
   return { set: v => { for (const [g, q] of doors) g.rotation.y = q * v * (q < 0 ? 1.9 : 1.5); } };
 };
+
+// A clawfoot bath along Z, taps at -Z. The shell is one profile swept round a stadium.
+function clawfoot(b) {
+  const R = 0.4, half = 0.45, n = b.level > 1 ? 56 : b.level ? 32 : 20;
+  // [inset from the rim, height, shade]
+  const sweep = (prof) => b.grid(n, prof.length - 1, (u, v) => {
+    const [ins, y, k = 1] = prof[Math.round(v * (prof.length - 1))], r = Math.max(0.004, R - ins), per = 2 * Math.PI * R + 4 * half;
+    let d = u * per, x, z; const q = Math.PI * R;
+    if (d < q) { const a = d / R; x = Math.cos(a) * r; z = -half - Math.sin(a) * r; }
+    else if ((d -= q) < 2 * half) { x = -r; z = -half + d; }
+    else if ((d -= 2 * half) < q) { const a = Math.PI + d / R; x = Math.cos(a) * r; z = half - Math.sin(a) * r; }
+    else { x = r; z = half - (d - q); }
+    return [x, y, z, k];
+  });
+  b.use('enamel', { color: 0x8e8c7c, grime: 0.6 });
+  sweep([[0.4, 0.13, 0.5], [0.2, 0.13, 0.6], [0.13, 0.15, 0.7], [0.085, 0.2, 0.8], [0.06, 0.3, 0.9], [0.04, 0.45], [0.03, 0.57]]);
+  b.use('porcelain', { color: 0xc8c4b4, grime: 1 });
+  sweep([[0.03, 0.565, 0.7], [0.005, 0.57, 0.8], [-0.004, 0.585], [0.004, 0.602], [0.025, 0.61], [0.05, 0.605], [0.065, 0.585], [0.072, 0.54], [0.085, 0.45, 0.92], [0.1, 0.33, 0.85], [0.125, 0.24, 0.8], [0.17, 0.19, 0.78], [0.24, 0.17, 0.78], [0.32, 0.17, 0.78], [0.4, 0.17, 0.78]]);
+  // ball and claw feet, kept outside the shell
+  b.use('iron', { color: 0x4a4438, grime: 1.4 });
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.at(sx * 0.2, 0, sz * 0.56, Math.atan2(sx, sz * 0.7), () => {
+    b.tube([[0, 0.17, 0.1], [0, 0.13, 0.085], [0, 0.09, 0.06], [0, 0.06, 0.1]], 0.045, { r1: 0.028, n: 6, seg: 8 });
+    b.at(0, 0.175, 0.105, 0, () => b.ball(0, 0, 0, 0.055, { sy: 1.1, sz: 0.4, seg: 8 }), 0.7);
+    b.ball(0, 0.035, 0.11, 0.036, { seg: 8 });
+    if (b.level) for (const a of [-0.7, 0, 0.7]) b.tube([[0, 0.075, 0.09], [Math.sin(a) * 0.035, 0.06, 0.11 + Math.cos(a) * 0.03], [Math.sin(a) * 0.04, 0.025, 0.11 + Math.cos(a) * 0.04]], 0.011, { r1: 0.005, n: 4, seg: 4 });
+  });
+  // standing taps and the waste
+  b.use('brass', { color: 0x8a7448, grime: 1.5 });
+  for (const q of [-1, 1]) {
+    b.tube([[q * 0.1, 0, -0.92], [q * 0.1, 0.6, -0.92], [q * 0.1, 0.7, -0.9], [q * 0.1, 0.72, -0.8]], 0.014, { n: 10 });
+    b.cyl(q * 0.1, 0, -0.92, 0.03, 0.03, { r2: 0.016, seg: 8 });
+    b.cyl(q * 0.1, 0.7, -0.8, 0.02, 0.07, { seg: 8 });
+    b.rod([q * 0.1 - 0.04, 0.78, -0.8], [q * 0.1 + 0.04, 0.78, -0.8], 0.007); b.rod([q * 0.1, 0.78, -0.84], [q * 0.1, 0.78, -0.76], 0.007);
+    b.with(['porcelain', { color: 0xc8c4b4, grime: 1 }], () => b.ball(q * 0.1, 0.785, -0.8, 0.014, { seg: 8 }));
+  }
+  b.rod([-0.1, 0.71, -0.8], [0.1, 0.71, -0.8], 0.016);
+  b.tube([[0, 0.71, -0.8], [0, 0.73, -0.72], [0, 0.7, -0.68], [0, 0.64, -0.68]], 0.016, { n: 8 });
+  b.pipe([[0, 0.14, -0.55], [0, 0.06, -0.55], [0, 0.06, -0.92], [0, 0, -0.92]], 0.02);
+  b.disc(0, 0.173, -0.55, 0.03, { up: true, seg: 12 });
+  b.disc(0, 0.5, -0.772, 0.028, { seg: 12 });
+  if (b.level) b.tube([[0, 0.49, -0.768], [0.01, 0.35, -0.745], [0.02, 0.2, -0.66], [0.05, 0.176, -0.58]], 0.003, { n: 8 });
+  b.shadeAt(0, 0, 0, 1.2, 2.1);
+}

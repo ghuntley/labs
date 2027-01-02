@@ -1,8 +1,7 @@
 // Staging in the Automat.
-import { cam, set, sfx, fx, act, pose, place, face, look, hold, walk, move, side, seq, post, show } from '../../../core/dsl.js';
-import { edit, shot, C, on, close, mid, low, ots, two, watch, cuts, handheld } from '../stage.js';
+import { cam, set, sfx, act, pose, place, face, walk, move, side, seq, show } from '../../../core/dsl.js';
+import { edit, shot, close, mid, low, ots } from '../stage.js';
 import { AUTO } from '../automat.js';
-import { T } from '../tune.js';
 
 const F = AUTO.F, [sx, sy, sz] = AUTO.slot, face2wall = AUTO.yaw + Math.PI;
 const stand = (d, side, turn = 0) => { const p = F(d, side, 0); return [p[0], 0, p[2], face2wall + turn]; };

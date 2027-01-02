@@ -395,7 +395,6 @@ export function bottle(b, x, y, z, c = 0x2a4a2a, s = 1, kind = 0) {
 export function tumbler(b, x, y, z, c = 0x8a5a20) { b.keep(() => { C.gloss(b, 0x9aa0a0); b.cyl(x, y, z, 0.03, 0.09, { r2: 0.036, seg: 8 }); C.gloss(b, c); b.disc(x, y + 0.091, z, 0.03, { up: true, seg: 8 }); }); }
 export function cup(b, x, y, z, c = 0xd8d0c0) { b.keep(() => { C.gloss(b, c); b.cyl(x, y, z, 0.07, 0.01, { seg: 10 }); b.lathe(x, y + 0.01, z, [[0.025, 0], [0.04, 0.03], [0.043, 0.065], [0.038, 0.065], [0.03, 0.05]], { seg: 10 }); C.matte(b, 0x1a0e08); b.disc(x, y + 0.062, z, 0.034, { up: true, seg: 8 }); }); }
 export function plate(b, x, y, z, r = 0.12, c = 0xd8d2c4) { b.keep(() => { C.gloss(b, c); b.lathe(x, y, z, [[r * 0.6, 0], [r, 0.018], [r * 0.98, 0.022], [r * 0.65, 0.008], [0, 0.008]], { seg: b.level > 1 ? 14 : 8 }); }); }
-export function candle(b, x, y, z, h = 0.12) { b.keep(() => { C.wax(b, 0xd8ccb0); b.cyl(x, y, z, 0.014, h, { seg: 6 }); b.glow(0xffa040, 5); b.ball(x, y + h + 0.018, z, 0.009, { sy: 2, seg: 6 }); }); }
 // A towel or garment hanging over a rail along X.
 export function towel(b, x, y, z, w = 0.4, len = 0.5, c = 0xa8a090) { b.keep(() => { C.cloth(b, c); b.drape(x, y - len, z + 0.02, w, len, { folds: 3, depth: 0.015, two: true, nv: 2 }); b.drape(x, y - len * 0.7, z - 0.02, w, len * 0.7, { folds: 3, depth: 0.012, two: true, nv: 1 }); b.box(x, y - 0.01, z, w, 0.025, 0.05, { bev: 0 }); }); }
 // A coat on a hook, hanging against the wall.

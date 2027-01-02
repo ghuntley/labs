@@ -202,7 +202,7 @@ export default define({ look: 'night', lookOpts: look, env: { center: [0, 0, 0],
     if (!c.vehicle) return;
     const cars = [];
     for (let i = 0; i < 2; i++) { const m = await c.vehicle('train', { lights: 1, beam: false, shadow: false, seed: i, lod: 1 }); if (!m) return; m.rotation.y = E; m.visible = false; c.root.add(m); cars.push(m); }
-    let t = 4;
+    let t = 7.5;
     return { update(dt) {
       if (!c.game.frozen) t += dt;
       const u = (t % T.trainEverySec) * T.trainMps, x = -130 + u, on = x < 180;
