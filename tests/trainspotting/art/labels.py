@@ -1,7 +1,7 @@
 """Where each printed label sits in the `labels` atlas. build_labels.py paints them; props and sets lay them on with label()."""
 
 S = 2048
-# name: (width, height) in pixels. Append new ones at the end so that built props keep their places.
+# name: (width, height) in pixels. Changing this list moves labels, so rebuild the atlas and every pack that uses it.
 SIZES = {
     # vehicles
     'platef': (256, 56), 'plater': (256, 56), 'platef2': (256, 56), 'plater2': (256, 56),
@@ -23,7 +23,7 @@ SIZES = {
     'boombox': (512, 224), 'speaker': (128, 128), 'monitor': (192, 144), 'keyboard': (256, 96), 'coin': (96, 96), 'locker': (128, 192), 'locker2': (128, 192),
     'locker3': (128, 192), 'luggage': (512, 80), 'chart': (128, 176), 'chalk': (192, 288), 'tolet': (256, 192), 'carrier': (192, 224), 'sport': (192, 64),
     'mattress': (192, 384), 'ticking': (256, 48), 'sticker': (128, 128), 'bin': (128, 96), 'plate': (128, 64), 'weight': (128, 128),
-    'cot': (128, 128), 'stop': (128, 128), 'exit': (192, 80), 'tray': (192, 192), 'dial': (96, 96), 'keys': (96, 96), 'files': (192, 64),
+    'cot': (128, 128), 'stop': (128, 128), 'exit': (192, 80), 'tray': (192, 192), 'dial': (96, 96), 'keys': (96, 96), 'files': (192, 64), 'timetable': (96, 160),
 }
 
 

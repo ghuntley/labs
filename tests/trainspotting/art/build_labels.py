@@ -104,8 +104,8 @@ def tour(p, i):
 
 @lab(rough=.35)
 def coachname(p, i):
-    p.rect(0, 0, 1000, p.h, '#ececea'); p.poly([(0, p.h), (120, 0), (170, 0), (50, p.h)], '#1a3a8a'); p.poly([(70, p.h), (190, 0), (215, 0), (95, p.h)], '#d8201a')
-    p.t(600, 76, 'NORTHLINK', 'archivo', 110, '#1a3a8a', 720)
+    p.rect(0, 0, 1000, p.h, '#eceae2'); p.poly([(0, p.h), (120, 0), (170, 0), (50, p.h)], '#b81c1c'); p.poly([(70, p.h), (190, 0), (215, 0), (95, p.h)], '#e8a818')
+    p.t(600, 76, 'NORTHLINK', 'archivo', 110, '#b81c1c', 720)
 
 @lab(rough=.35)
 def rail(p, i):
@@ -195,13 +195,13 @@ def can(p, i):
     bg, fg, ac, name, sub = [('#c8a040', '#b01a1a', '#fff0c0', 'FORTH', 'LAGER'), ('#1c3a8a', '#f0f0f0', '#e0b030', 'KELVIN', 'EXPORT'), ('#e8e4d8', '#141414', '#d0a030', 'BRAE', 'STOUT')][i]
     p.rect(0, 0, 1000, p.h, bg); p.rect(0, 40, 1000, 60, ac); p.rect(0, p.h - 60, 1000, p.h - 40, ac)
     def f(cx):
-        p.ell(cx, 300, 190, 170, ac); p.t(cx, 290, name, 'alfa', 130, fg, 340); p.t(cx, 520, sub, 'archivo', 70, fg, 300)
+        p.ell(cx, 290, 150, 170, ac); p.t(cx, 285, name, 'anton', 150, fg, 250); p.t(cx, 520, sub, 'archivo', 60, fg, 240)
     twice(p, f)
 
 @lab(rough=.28, metal=.5, bump=.2)
 def can4(p, i):
     p.rect(0, 0, 1000, p.h, '#e8640c'); p.poly([(0, 330), (1000, 200), (1000, 300), (0, 430)], '#1a3a8a')
-    twice(p, lambda cx: p.t(cx, 200, 'Bramble', 'shrikhand', 110, 'white', 420, stroke_width=6, stroke_fill='#1a3a8a'))
+    twice(p, lambda cx: p.t(cx, 200, 'Bramble', 'shrikhand', 90, 'white', 300, stroke_width=6, stroke_fill='#1a3a8a'))
 
 @lab('beer1', 'beer2', rough=.4)
 def beer(p, i):
@@ -224,7 +224,7 @@ def soup(p, i):
     bg, name, c = [('#1a3a8a', 'TOMATO', '#d83a1a'), ('#1a3a8a', 'CHICKEN', '#d8b060'), ('#2a6a3a', 'LENTIL', '#b8742a')][i]
     p.rect(0, 0, 1000, p.h, bg); p.rect(0, 0, 1000, 40, '#c8201a'); p.rect(0, p.h - 40, 1000, p.h, '#c8201a')
     def f(cx):
-        p.t(cx, 100, "MUNRO'S", 'alfa', 80, 'white', 400); p.ell(cx, 240, 150, 80, '#f0ece0'); p.ell(cx, 235, 125, 62, c); p.t(cx, 360, name, 'archivo', 64, '#ffd840', 380)
+        p.t(cx, 105, "MUNRO'S", 'alfa', 70, 'white', 300); p.ell(cx, 235, 120, 75, '#f0ece0'); p.ell(cx, 230, 100, 58, c); p.t(cx, 355, name, 'archivo', 56, '#ffd840', 280)
     twice(p, f)
 
 @lab(rough=.4)
@@ -580,6 +580,13 @@ def fob(p, i): p.rect(0, 0, 1000, 1000, '#d8a020'); p.t(500, 520, '42', 'archivo
 @lab(rough=.8)
 def files(p, i):
     p.rect(0, 0, 1000, p.h, '#d8c090'); p.rect(250, 60, 750, 270, '#f4f0e4', '#555555', 6); p.t(500, 165, 'LETTINGS', 'elite', 110, '#111111', 440)
+
+
+@lab(rough=.3)
+def timetable(p, i):
+    p.rect(0, 0, 1000, p.h, '#f0f0ea'); p.rect(0, 0, 1000, 260, '#7a1c26'); p.t(500, 135, '16  LEITH', 'archivo', 150, 'white', 880)
+    for r in range(16):
+        for c in range(6): p.rect(80 + c * 145, 340 + r * 80, 180 + c * 145, 380 + r * 80, '#333333' if c else '#7a1c26')
 
 
 def build():

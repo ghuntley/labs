@@ -4,7 +4,8 @@ import { pack, hold, letGo, tex, once, using, draws, depsOf, bytes, forget, cach
 import { fabric, G, VOL_PARS, IND_PARS, INDIRECT, matQuality, TIERS } from '../gfx/materials.js';
 import { T as TUNE } from '../core/tuning.js';
 import { FACES } from '../core/moods.js';
-import { fileFor, ALIAS2, MORE_POSES } from './roster.js';
+import { fileFor, ALIAS2, MORE_POSES, GRIP } from './roster.js';
+import { Grip } from './grip.js';
 
 let RIG = null, ANIM = null;
 const B = {};
@@ -291,6 +292,7 @@ export class Actor {
       else { b.position.subVectors(this.rest[i], this.rest[p]); this.bones[p].add(b); }
     });
     this.hip = this.rest[0].y;
+    const hj = this.rest[B.head], ey = d.eye || [0, hj.y + 0.1, hj.z + 0.085]; this.eye = [0, ey[1] - hj.y, ey[2] - hj.z];
     this.root.updateMatrixWorld(true);
     const skel = new THREE.Skeleton(this.bones);
     this.meshes = asset.parts.map(p => {
@@ -332,8 +334,20 @@ export class Actor {
   settleFace() { for (const m of FACES) this.face[m] = (this.mood[m] || 0) * TUNE.faceGain; }
   hold(slot, obj, bone = 'handR', off = [0, 0, 0], rot = [0, 0, 0]) {
     if (this.props[slot]) { this.props[slot].removeFromParent(); delete this.props[slot]; }
+    if (slot === 'h') this.grip = null;
     if (!obj) return null;
+    const spec = slot === 'h' ? GRIP[obj.name] || {} : null;
+    if (spec && !spec.fixed) { // placed afresh every frame
+      obj.position.set(0, 0, 0); obj.rotation.set(0, 0, 0); obj.updateMatrix();
+      this.grip = new Grip(obj, spec); this.gripW = 0; this.gripArms = null; this.body.add(obj); this.props[slot] = obj; this.gripNew = true; return obj;
+    }
     obj.position.set(...off); obj.rotation.set(...rot); this.bones[B[bone]].add(obj); this.props[slot] = obj; return obj;
+  }
+  // Position and rotation of a bone in the frame of the body.
+  fk(name, pos, rot) {
+    pos.set(0, 0, 0); rot.identity();
+    for (let i = B[name]; i >= 0; i = RIG.parent[i]) { const b = this.bones[i]; pos.applyQuaternion(b.quaternion).add(b.position); rot.premultiply(b.quaternion); }
+    return pos;
   }
   dispose() { this.meshes[0]?.skeleton.dispose(); }
   bonePos(name, out = new THREE.Vector3()) { return this.bones[B[name]].getWorldPosition(out); }
@@ -404,15 +418,22 @@ export class Actor {
       if (this.def?.over) this.applyOver(this.def.over, 1);
       if (this.def?.reach) this.reach(this.def.reach, 1);
     }
-    if (this.clasp && !(this.def?.reach)) { // fingers close round whatever the right hand carries
-      qa.setFromAxisAngle(ZAX, this.clasp).toArray(P, B.fingersR * 4); qa.setFromAxisAngle(ZAX, this.clasp * 0.9).toArray(P, B.fingers2R * 4);
-      qa.setFromAxisAngle(ZAX, this.clasp * 0.4).toArray(P, B.thumbR * 4);
+    const clasp = this.grip ? this.grip.curl : this.clasp;
+    if (clasp && !(this.def?.reach)) { // fingers close round whatever the right hand carries
+      qa.setFromAxisAngle(ZAX, clasp).toArray(P, B.fingersR * 4); qa.setFromAxisAngle(ZAX, clasp * 0.9).toArray(P, B.fingers2R * 4);
+      qa.setFromAxisAngle(ZAX, clasp * 0.4).toArray(P, B.thumbR * 4);
+    }
+    if (this.grip) {
+      const arms = this.overOn && this.reachOver && this.grip.kind !== 'both' ? null : this.grip.arms(this);
+      if (arms) this.gripArms = arms;
+      this.gripW = this.gripNew ? (arms ? 1 : 0) : damp(this.gripW, arms ? 1 : 0, 10, dt); this.gripNew = false;
+      if (this.gripArms && this.gripW > 0.01) this.reach(this.gripArms, this.gripW);
     }
     this.overW = damp(this.overW, this.overOn ? 1 : 0, 6, dt);
     if (this.overlay && this.overW > 0.01) this.applyOver(this.overlay, this.overW);
     this.pranceW = damp(this.pranceW || 0, this.prance != null && this.loco ? 1 : 0, 6, dt);
     if (this.pranceW > 0.01) this.prancing(this.pranceW);
-    else if (this.reachOver && this.overW > 0.01) {
+    else if (this.reachOver && this.overW > 0.01 && this.grip?.kind !== 'both') {
       const t = this.time;
       if (this.overName === 'torch') { // the brand is never held quite still
         const [w, ...rest] = this.reachOver.R, lift = this.nod * 0.08;
@@ -474,6 +495,7 @@ export class Actor {
       this.bones[B.head].quaternion.multiply(qa);
     }
 
+    if (this.grip) this.grip.place(this, dt);
     if (this.hasCloth) this.cloth(dt);
     this.faceUpdate(dt);
   }

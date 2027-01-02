@@ -668,7 +668,7 @@ def redbus(L=8.4, W=2.44, wr=.5, open_top=False):
 
 
 def coach(L=12, W=2.5, wr=.52):
-    m = Mesh(); hl, hw = L / 2, W / 2; WH, NV, RD = '#e8e8e6', '#1a3a8a', '#d0201a'; zf, zr = 3.3, -2.9
+    m = Mesh(); hl, hw = L / 2, W / 2; WH, NV, RD = '#e8e6de', '#b81c1c', '#e8a818'; zf, zr = 3.3, -2.9
     hull(m, L, W, .38, 3.6, [(1.14, NV), (1.2, RD), (9, WH)], rf=.4, rb=.3, roof=.25, arches=(zf, zr), wr=wr, step=1.5, roofc=WH)
     for sg in (1, -1):
         m.m(*DARK); flankq(m, sg, hw, -hl + .5, hl - .6, 1.85, 3.2)
@@ -684,7 +684,7 @@ def coach(L=12, W=2.5, wr=.52):
         flanklabel(m, sg, hw, -4.6, .75, 1.0, .4, 'vent', tint=.5)
         # swept flash at the tail
         with side(m, sg, hw + .005):
-            for c, o, w in ((NV, 0, .7), (RD, .85, .25)):
+            for c, o, w in ((NV, 0, .7), (RD, .85, .3)):
                 m.m('carpaint', c); f = lambda z, y: (-sg * z, y, 0)
                 m.face([f(-5.6 + o, 1.2), f(-5.6 + o + w, 1.2), f(-4.6 + o + w, 1.85), f(-4.6 + o, 1.85)], (0, 0, 1))
     with endface(m, 1, hl):
