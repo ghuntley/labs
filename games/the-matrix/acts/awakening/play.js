@@ -293,14 +293,16 @@ export function tap(g, label, o = {}) {
 // Push the stick (or drag) in one direction to carry a gesture through. dir: [x, y]
 export function swipe(g, o) {
   const [dx, dy] = o.dir || [0, 1];
-  return act(g, { kind: 'swipe', finger: 'drag', state: { v: 0, dx, dy, label: o.label, draw: DRAW.swipe },
+  return act(g, { kind: 'swipe', finger: 'drag', state: { v: 0, dx, dy, label: o.label, color: o.color, draw: DRAW.swipe },
     update(s, dt, g, inp, f) {
       // A finger carries the gesture through directly; resting it on the glass works too, more slowly.
       const push = clamp(inp.mx * dx + inp.my * dy, 0, 1) + (held(inp) ? 0.7 : f.down && f.travel < 14 ? 0.5 : 0), drag = Math.max(0, lx(inp) * dx + ly(inp) * dy) * 3 + Math.max(0, f.mx * dx + f.my * dy) / A.touchSwipe;
       const k = dt / (o.sec || 1) * K(g);
-      s.v = clamp(s.v + (push > 0.1 || drag > 0 ? Math.min(1, push) * k + drag : f.down ? 0 : -dt * (o.drain ?? 0.3)), 0, 1);
+      const go = push > 0.1 || drag > 0;
+      if (go && o.talk && !o.talk.over) s.v = fill(g, o.talk, s.v, k * Math.max(0.5, Math.min(1, push)) + drag / Math.max(dt, 1e-3), dt);
+      else s.v = clamp(s.v + (go ? Math.min(1, push) * k + drag : f.down ? 0 : -dt * (o.drain ?? 0.3)), 0, 1);
       if (s.v > 0 && !s.snd) { s.snd = 1; g.sfx(o.sfx || 'cloth'); }
-      o.onStep?.(s.v, dt);
+      o.onStep?.(s.v, dt, go);
       if (s.v >= 1) return true;
     },
     bot(s, inp) { inp.mx = dx; inp.my = dy; } });
@@ -352,28 +354,28 @@ export async function attend(g, o) {
 }
 
 // Keep the gaze on a subject while distractions pull it away.
-// o: { eye, at, pulls:[points], label, sec, fov, onStep(p, on), onSlip }
+// o: { eye, at, pulls:[points], label, sec, fov, onStep(p, on), onSlip, start:[yaw, pitch], pull, apply(yaw, pitch, s) instead of moving the camera }
 export function focus(g, o) {
   const E = () => (typeof o.eye === 'function' ? o.eye() : o.eye), [y0, p0] = aimAt(E(), pointOf(g, o.at));
   const r = (o.r || A.focusRadius) * diff(g, 1.5, 1, 0.85), pulls = (o.pulls || []).map(p => { const [y, q2] = aimAt(E(), pointOf(g, p)); const dy = wrapA(y - y0), dp = q2 - p0, l = Math.hypot(dy, dp) || 1; return [dy / l, dp / l]; });
-  return act(g, { kind: 'focus', finger: 'drag', state: { yaw: y0, pitch: p0, fov: o.fov || 40, p: 0, r, label: o.label, draw: DRAW.focus, ox: 0, oy: 0, k: 0, next: 0.6, px: 0, py: 0, slip: 0 },
-    init(s) { eyeCam(g, s, E); },
+  return act(g, { kind: 'focus', finger: 'drag', state: { yaw: y0, pitch: p0, fov: o.fov || 40, p: 0, r, label: o.label, draw: DRAW.focus, ox: o.start?.[0] || 0, oy: o.start?.[1] || 0, k: 0, ring: o.ring, next: 0.6, px: 0, py: 0, slip: 0 },
+    init(s) { if (o.apply) o.apply(y0 + s.ox, p0 + s.oy, s); else eyeCam(g, s, E); },
     update(s, dt, g, inp, F) {
-      const [fx, fy] = dragLook(s, F, s.fov);
+      let [fx, fy] = dragLook(s, F, s.fov); const sx = s.ring?.[1] || 1; if (s.ring) { fx *= sx * 0.5 / s.ring[0]; fy *= 0.5 / s.ring[0]; }
       s.next -= dt;
       if (s.next <= 0) { s.next = A.focusPullEverySec * (0.7 + g.rand() * 0.6); const a = g.rand() * 6.28; const d = pulls.length ? pulls[s.k++ % pulls.length] : [Math.cos(a), Math.sin(a) * 0.5]; s.px = d[0]; s.py = d[1]; s.kick = 1; if (o.pullSfx) sfx(g, o.pullSfx, { vol: 0.5 }); }
       s.kick = Math.max(0, (s.kick || 0) - dt * 1.2);
-      const f = A.focusPull * diff(g, 0.6, 1, 1.25) * (0.35 + s.kick);
-      s.ox = clamp(s.ox + (s.px * f - inp.mx * A.focusControl) * dt - inp.lookX * 0.8 + fx, -0.6, 0.6); s.oy = clamp(s.oy + (s.py * f + inp.my * A.focusControl) * dt - inp.lookY * 0.8 + fy, -0.4, 0.4);
+      const f = A.focusPull * (o.pull ?? 1) * diff(g, 0.6, 1, 1.25) * (0.35 + s.kick);
+      s.ox = clamp(s.ox + (s.px * f - sx * inp.mx * A.focusControl) * dt - sx * inp.lookX * 0.8 + fx, -0.6, 0.6); s.oy = clamp(s.oy + (s.py * f + inp.my * A.focusControl) * dt - inp.lookY * 0.8 + fy, -0.4, 0.4);
       if (held(inp) || F.down) { s.ox = damp(s.ox, 0, 1.5, dt); s.oy = damp(s.oy, 0, 1.5, dt); }
-      const [y, p] = aimAt(E(), pointOf(g, o.at)); s.yaw = y + s.ox; s.pitch = p + s.oy;
+      const [y, p] = aimAt(E(), pointOf(g, o.at)); s.yaw = y + s.ox; s.pitch = p + s.oy; o.apply?.(s.yaw, s.pitch, s);
       s.on = Math.hypot(s.ox, s.oy) < r;
       s.p = s.on ? fill(g, o.talk, s.p, K(g) / (o.sec || 3.5), dt) : Math.max(0, s.p - dt * 0.04);
       s.slip = s.on ? 0 : s.slip + dt; if (s.slip > 1.5 && !s.slipped) { s.slipped = 1; o.onSlip?.(); }
       o.onStep?.(s.p, s.on, s);
       if (s.p >= 1 || (o.max && s.t > o.max && (!o.talk || o.talk.over))) { g.sfx('success', { vol: 0.5 }); g.score(75); return true; }
     },
-    bot(s, inp) { inp.mx = clamp(s.ox * 12, -1, 1); inp.my = clamp(-s.oy * 12, -1, 1); },
+    bot(s, inp) { inp.mx = clamp((s.ring?.[1] || 1) * s.ox * 12, -1, 1); inp.my = clamp(-s.oy * 12, -1, 1); },
   });
 }
 

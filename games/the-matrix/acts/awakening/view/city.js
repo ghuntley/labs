@@ -108,7 +108,8 @@ export function nightCity(ctx, o = {}) {
   const L = glows(lights, { fog: (o.fog ?? 0.0016) * 0.7 }), B = glows(beacons.length ? beacons : [[0, -999, 0, 0.01, 0]], { twinkle: 0.9, fog: 0.0006 });
   grp.add(L, B);
   const K = o.k ?? 1;
-  mesh.onBeforeRender = () => { const e = gain(ctx.R) * K; U.k.value = e; L.material.uniforms.k.value = e * 0.8; B.material.uniforms.k.value = e; };
+  // Compensated against the set's steady exposure: the city fills the frame, and following the live meter would make the two chase each other.
+  mesh.onBeforeRender = () => { const e = (ctx.R.steadyExposure ? 1 / ctx.R.steadyExposure : gain(ctx.R)) * K; U.k.value = e; L.material.uniforms.k.value = e * 0.8; B.material.uniforms.k.value = e; };
   grp.userData.tick = t => { B.material.uniforms.t.value = t * 0.5; };
   grp.userData.uniforms = U;
   ctx.root.add(grp);

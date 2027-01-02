@@ -161,7 +161,7 @@ export function release(root) {
 }
 // Offscreen target, half float where the device can draw into one.
 export function target(R, w, h) {
-  const ext = R.renderer?.extensions, hdr = !!ext && (ext.has('EXT_color_buffer_float') || ext.has('EXT_color_buffer_half_float'));
+  const ext = R.renderer?.extensions, hdr = R.hdr ?? (!!ext && (ext.has('EXT_color_buffer_float') || ext.has('EXT_color_buffer_half_float')));
   return new THREE.WebGLRenderTarget(w, h, { type: hdr ? THREE.HalfFloatType : THREE.UnsignedByteType });
 }
 
@@ -212,8 +212,11 @@ export function scatter(tpl, list, parent) {
 }
 
 // ---------------------------------------------------------------- helpers for the full renderer
-// Multiplier that makes an unlit colour read the same whatever exposure the set settled on.
-export const gain = R => (R.fxLight?.sceneExposure ? 1 / R.fxLight.sceneExposure : 1);
+// Multiplier that makes an unlit colour read the same whatever exposure the set settled on. It follows the
+// per-set exposure, so backdrops and room lights never chase the live meter.
+export const gain = R => { const e = R.steadyExposure || R.fxLight?.steadyExposure || R.fxLight?.sceneExposure; return e ? 1 / e : 1; };
+// The same against the live meter, for small things such as a face light.
+export const liveGain = R => { const e = R.exposure || R.fxLight?.sceneExposure; return e ? 1 / e : 1; };
 // Light intensity that gives a normally exposed surface `d` metres away.
 export const lux = (R, k = 1, d = 2) => k * 2.2 * d * d * gain(R);
 export const full = R => !!R.fxAddLight && !!R.setEnv;
@@ -258,4 +261,18 @@ export function flare(color, size = 1) {
     fragmentShader: `uniform vec3 c; uniform float k; varying vec2 v; void main(){ vec2 p=v*vec2(2.2,1.); float r=length(p); float core=exp(-r*r*160.)*6.; float halo=exp(-r*6.)*.45*max(0.,1.-r); float st=exp(-abs(p.y)*30.)*pow(max(0.,1.-abs(v.x)*1.6),2.)*.18;
       gl_FragColor=vec4((c*(halo+st)+mix(c,vec3(1.),.7)*core)*k,1.); }` }));
   m.frustumCulled = false; m.renderOrder = 30; m.userData.noAO = m.userData.noGI = true; return m;
+}
+
+// A live camera feed drawn into a texture (monitors, mirrors, lenses). `hide` lists objects kept out of it.
+export function feed(R, w, h, fov = 50, near = 0.05, far = 200) {
+  const rt = target(R, w, h), cam = new THREE.PerspectiveCamera(fov, w / h, near, far); cam.userData.fxSkip = true;
+  return { rt, cam, tex: rt.texture,
+    draw(hide = []) {
+      const was = hide.map(o => o.visible); for (const o of hide) o.visible = false;
+      cam.updateMatrixWorld();
+      if (R.auxRender) R.auxRender(cam, rt, 0);
+      else { const r = R.renderer, prev = r.getRenderTarget(), ac = r.autoClear; r.autoClear = true; r.setRenderTarget(rt); r.render(R.scene, cam); r.setRenderTarget(prev); r.autoClear = ac; }
+      hide.forEach((o, i) => { o.visible = was[i]; });
+    },
+    dispose() { rt.dispose(); } };
 }

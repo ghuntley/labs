@@ -134,7 +134,7 @@ test('a finger held across two activities does not leak into the second', async 
 test('upright screens keep framed subjects near the centre', async () => {
   const g = await stage(), a = g.spawn('a', 'neo', [0, 0, 0, 0]), b = g.spawn('b', 'trinity', [0, 0, 2, Math.PI]);
   for (const [w, h] of [[390, 844], [820, 1180]]) {
-    g.awkAspect = w / h;
+    g.aspect = w / h;
     frame(g, a, 'mcu', { x: -0.4, ang: 20 }); await g.advance(1);
     const [x] = project(g, a.eye, w, h); assert.ok(Math.abs(x / w - 0.5) < 0.12, `single at ${x / w}`);
     frame(g, a, 'ms', { with: b }); await g.advance(1);

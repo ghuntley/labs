@@ -342,7 +342,7 @@ export const DRAW = {
     const L = lay(w, h, g, true), vert = !!s.dy, len = vert ? (L.short ? 24 : 36) : 100;
     const r = gauge(c, L, s, vert ? len * 2 + 16 : 34, 240), a = Math.atan2(-s.dy, s.dx);
     c.save(); c.translate(r.cx, r.cy); c.rotate(a);
-    c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(-len - 2, -6, len * 2 + 4, 12); c.fillStyle = 'rgba(255,255,255,0.15)'; c.fillRect(-len, -4, len * 2, 8); glow(c, G, 10); c.fillRect(-len, -4, len * 2 * s.v, 8);
+    c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(-len - 2, -6, len * 2 + 4, 12); c.fillStyle = 'rgba(255,255,255,0.15)'; c.fillRect(-len, -4, len * 2, 8); glow(c, s.color || G, 10); c.fillRect(-len, -4, len * 2 * s.v, 8);
     const hx = -len + len * 2 * s.v + (s.v < 0.02 ? ((s.t * 1.2) % 1) * len : 0); c.lineWidth = 4; c.beginPath(); c.moveTo(hx - 10, -13); c.lineTo(hx + 4, 0); c.lineTo(hx - 10, 13); c.stroke();
     c.restore();
   },
@@ -470,7 +470,10 @@ export const DRAW = {
     else if (s.t < 5) { c.globalAlpha = Math.min(1, 5 - s.t); text(c, L, 'top', DIRECT && s.label ? `${s.label}. Drag to look, tap to inspect` : s.label); c.globalAlpha = 1; }
   },
   focus(c, w, h, s, g) {
-    const L = lay(w, h, g, true), t = Math.tan(viewFov(s.fov, w / h) * Math.PI / 360), x = clamp(w / 2 + Math.tan(s.ox) / t * h / 2, 20, w - 20), y = clamp(h / 2 + Math.tan(s.oy) / t * h / 2, 20, h - 20), r = Math.max(24, Math.tan(s.r) / t * h / 2);
+    const L = lay(w, h, g, true);
+    // `ring` maps the offset onto a smaller picture inside the frame, such as a mirror: [half size as a share of screen height, mirror sign].
+    const [half, sx] = s.ring ? [s.ring[0] * h, s.ring[1] || 1] : [h / 2, 1], t = Math.tan((s.ring ? s.fov : viewFov(s.fov, w / h)) * Math.PI / 360), lim = s.ring ? half * 0.8 : 1e9;
+    const x = clamp(w / 2 + clamp(sx * Math.tan(s.ox) / t * half, -lim, lim), 20, w - 20), y = clamp(h / 2 + clamp(Math.tan(s.oy) / t * half, -lim, lim), 20, h - 20), r = Math.max(24, Math.tan(s.r) / t * half);
     if (!s.on) vignette(c, w, h, '0,0,0', 0.6);
     c.strokeStyle = s.on ? 'rgba(77,255,160,0.5)' : 'rgba(255,200,100,0.8)'; c.lineWidth = 2; c.setLineDash([6, 8]); c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke(); c.setLineDash([]);
     glow(c, s.on ? G : AMBER, 8); c.lineWidth = 4; c.beginPath(); c.arc(x, y, r, -1.57, -1.57 + 6.283 * s.p); c.stroke();

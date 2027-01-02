@@ -105,8 +105,10 @@ b.bx(L('facade_old'), -40, 0, 130, 40, 40, 140); b.bx(L('facade_old'), -40, 0, -
 LOOP = LY['loop']
 with b.group('loop'):
     street(0, -LOOP / 2, LOOP / 2, 7, 4)
-    city.row(b, C, -11, 0, LOOP / 2, PI / 2, LOOP, (3, 6), lit=0.15, detail=1, signs=0.2)
-    city.row(b, C, 11, 0, -LOOP / 2, -PI / 2, LOOP, (3, 6), lit=0.15, detail=1, signs=0.2)
+    # Seen through wet glass, so a plainer palette keeps the draw count down.
+    C2 = dict(C, brick=brick, dbrick=brick, brick2=C['stone2'], pbrick=C['stone2'], stone=C['stone2'], shop=M('scr_shops2', emit='tex', k=0.45, tex=tex('shops')), lit=M('scr_windows2', emit='tex', k=0.7, tex=tex('windows')))
+    city.row(b, C2, -11, 0, LOOP / 2, PI / 2, LOOP, (3, 6), lit=0.12, detail=0, signs=0.1)
+    city.row(b, C2, 11, 0, -LOOP / 2, -PI / 2, LOOP, (3, 6), lit=0.12, detail=0, signs=0.1)
     for i, z in enumerate(LY['loopLamps']):
         s = 1 if i % 2 else -1
         with b.at(s * 7.4, 0, z, -s * PI / 2): pr.street_lamp(b, P)
@@ -116,8 +118,8 @@ with b.group('loop'):
 # ---------------------------------------------------------------- the car
 with b.group('car'):
     paint = M('paint_black', '#0b0d0f', 0.18, 0.6); chrome = L('chrome'); trim = M('cartrim', '#101112', 0.6)
-    lea = L('leather_black'); lin = M('headliner', '#232322', 0.95)
-    gl = M('carglass_clear', '#1a2426', 0.05, 0.3, alpha=0.3, double=True)
+    lea = L('leather_black', 'carlea', rough=0.55); lin = M('headliner', '#1c1c1b', 0.95)
+    gl = M('keep_carglass', '#1a2426', 0.05, 0.3, alpha=0.3, double=True)
     hl, tl = E('headlamp', '#fff2dc', 4), E('taillamp', '#ff1a10', 2.5)
     W, h, belt, top = 1.1, 3.15, 0.95, 1.64
     c0, c1, r0, r1 = -1.85, 1.25, -1.5, 0.8
@@ -147,11 +149,14 @@ with b.group('car'):
         b.add(gl, q, [(0, 1, 2, 3)])
     pane(1, c0, D1, r0, D1); pane(1, D1, c1, r1, D1); pane(-1, D1, c1, r1, D1); pane(-1, c0, D0, r0, D0)
     b.add(gl, [(-gw, belt, c1), (gw, belt, c1), (rw, top - 0.03, r1), (-rw, top - 0.03, r1), (gw, belt, c0), (-gw, belt, c0), (-rw, top - 0.03, r0), (rw, top - 0.03, r0)], [(0, 1, 2, 3), (4, 5, 6, 7)])
-    b.loft(paint, [[(-rw - 0.02, top - 0.05, z), (rw + 0.02, top - 0.05, z), (rw, top, z), (rw * 0.5, top + 0.03, z), (-rw * 0.5, top + 0.03, z), (-rw, top, z)] for z in (r0 - 0.03, r1 + 0.03)], smooth=False)
+    roof = lambda z, k=1.0: [(-rw - 0.02, top - 0.05, z), (rw + 0.02, top - 0.05, z), (rw + 0.02, top - 0.02, z), (rw - 0.02, top + 0.01 * k, z), (rw * 0.6, top + 0.04 * k, z), (0, top + 0.05 * k, z), (-rw * 0.6, top + 0.04 * k, z), (-rw + 0.02, top + 0.01 * k, z), (-rw - 0.02, top - 0.02, z)]
+    b.loft(paint, [roof(r0 - 0.04, 0.3), roof(r0 + 0.15), roof(r1 - 0.15), roof(r1 + 0.04, 0.3)])
+    for s in (-1, 1): b.box(lin, s * 0.45, top - 0.07, r1 - 0.12, 0.5, 0.025, 0.18)
     b.quad(lin, (-rw, top - 0.055, r0), (rw, top - 0.055, r0), (rw, top - 0.055, r1), (-rw, top - 0.055, r1))
     for s in (-1, 1):
         b.tube(paint, [(s * gw, belt, c1), (s * rw, top - 0.03, r1)], 0.035, 4, smooth=False)
         b.tube(paint, [(s * gw, belt, c0 + 0.06), (s * rw, top - 0.03, r0 + 0.02)], 0.09, 4, smooth=False)
+        b.tube(lin, [(s * (gw - 0.05), belt, c0 + 0.1), (s * (rw - 0.04), top - 0.05, r0 + 0.05)], 0.06, 4, smooth=False)
         b.tube(chrome, [(s * gw, belt, D1), (s * rw, top - 0.03, D1)], 0.025, 4, smooth=False)
         b.rod(chrome, (s * (rw + 0.02), top - 0.04, r0), (s * (rw + 0.02), top - 0.04, r1), 0.012, 4)
         b.box(chrome, s * (W + 0.08), belt + 0.08, c1 - 0.2, 0.14, 0.1, 0.06, 0.02)
@@ -181,7 +186,7 @@ with b.group('car'):
         with b.at(0.3 + i * 0.13, 0.9, 0.928, rx=-PI / 2): b.cyl(E('dash', '#60ffb0', 1.2), 0, 0, 0, 0.04, 0.005, 10)
     with b.at(0.5, 0.93, 0.86, rx=-1.2):
         b.tube(P['black'], [(math.cos(a / 10 * PI) * 0.19, 0, math.sin(a / 10 * PI) * 0.19) for a in range(21)], 0.016, 6); b.rod(chrome, (-0.19, 0, 0), (0.19, 0, 0), 0.012); b.rod(P['black'], (0, 0, 0), (0, -0.3, 0), 0.03)
-    b.box(M('glow_dome', '#222222', emit='#ffd9a0', k=3), 0, top - 0.06, -0.5, 0.16, 0.015, 0.1)
+    b.box(chrome, 0, top - 0.058, -0.5, 0.2, 0.01, 0.13); b.box(M('glow_dome', '#222222', emit='#ffd9a0', k=3), 0, top - 0.066, -0.5, 0.16, 0.012, 0.1)
     b.box(P['black'], 0, top - 0.14, r1 - 0.05, 0.24, 0.06, 0.02)
     # rear-hinged door on the kerb side
     with b.group('car_door', (-W + 0.04, 0, D0), parent='car'):
@@ -190,39 +195,46 @@ with b.group('car'):
         b.box(chrome, -W - ox - 0.01, belt - 0.14, D1 - D0 - 0.15, 0.02, 0.025, 0.14)
         b.tube(chrome, [(-gw - ox, belt, 0), (-rw - ox, top - 0.03, 0.08), (-rw - ox, top - 0.03, D1 - D0), (-gw - ox, belt, D1 - D0)], 0.012, 4)
 
-# ---------------------------------------------------------------- extractor. Cup at the origin facing +Z.
+# ---------------------------------------------------------------- extractor. The bell's rim sits on the origin facing +Z; about 30 cm long.
 with b.group('extractor'):
     ch, br, dk = L('chrome'), L('brass'), M('exdark', '#1a1c1e', 0.4, 0.6)
-    tube = M('extube', '#b8d0d0', 0.05, 0.2, alpha=0.25, double=True)
-    with b.at(0, 0, 0, rx=PI / 2):   # local +Y = +Z
-        b.lathe(ch, [(0.03, -0.07), (0.05, -0.05), (0.075, -0.015), (0.08, 0), (0.074, 0.002), (0.045, -0.04)], n=24)
-        b.lathe(P['rubber'], [(0.076, -0.004), (0.083, 0), (0.076, 0.006)], n=24)
-        b.cyl(br, 0, -0.1, 0, 0.036, 0.035, 16)
-        b.cyl(tube, 0, -0.3, 0, 0.04, 0.2, 20, caps=False)
-        for y in (-0.31, -0.105): b.cyl(ch, 0, y - 0.01, 0, 0.047, 0.02, 20)
-        for i in range(4):
-            a = i * PI / 2 + 0.78; b.rod(br, (math.cos(a) * 0.046, -0.31, math.sin(a) * 0.046), (math.cos(a) * 0.046, -0.1, math.sin(a) * 0.046), 0.004, 5)
-        b.lathe(dk, [(0.001, -0.46), (0.03, -0.46), (0.05, -0.43), (0.05, -0.32), (0.001, -0.32)], n=16)
-        for i in range(5): b.cyl(ch, 0, -0.42 + i * 0.02, 0, 0.053, 0.006, 16)
-    with b.at(0, -0.04, -0.38, rx=0.3): b.rbox(P['rubber'], 0, -0.07, 0, 0.035, 0.14, 0.05, 0.012, 2)
-    b.tube(ch, [(0, -0.05, -0.33), (0, -0.1, -0.31), (0, -0.11, -0.36)], 0.004, 5)
+    tube = M('keep_extube', '#b8d0d0', 0.05, 0.2, alpha=0.2, double=True)
+    with b.at(0, 0, 0, rx=-PI / 2):   # local +Y runs back along -Z
+        b.lathe(P['rubber'], [(0.07, 0.0), (0.078, 0.004), (0.076, 0.014), (0.068, 0.016)], n=28)
+        b.lathe(ch, [(0.066, 0.012), (0.074, 0.016), (0.072, 0.03), (0.064, 0.034)], n=28)
+        # glass bell
+        b.lathe(tube, [(0.064, 0.03), (0.066, 0.06), (0.062, 0.1), (0.05, 0.135), (0.034, 0.155)], n=28)
+        for i in range(3):
+            a = i * 2 * PI / 3 + 0.5; c, s_ = math.cos(a), math.sin(a)
+            b.tube(ch, [(c * r, y, s_ * r) for r, y in ((0.072, 0.03), (0.072, 0.06), (0.068, 0.1), (0.056, 0.137), (0.04, 0.158))], 0.004, 6)
+        b.lathe(ch, [(0.03, 0.15), (0.042, 0.155), (0.042, 0.175), (0.036, 0.18)], n=20)
+        b.lathe(br, [(0.036, 0.18), (0.04, 0.185), (0.04, 0.2), (0.036, 0.205)], n=20)
+        b.lathe(dk, [(0.036, 0.205), (0.046, 0.215), (0.046, 0.29), (0.03, 0.31), (0.001, 0.312)], n=20)
+        for i in range(4): b.cyl(ch, 0, 0.225 + i * 0.016, 0, 0.049, 0.005, 20)
+        b.cyl(E('excore', '#40c8ff', 2.0), 0, 0.146, 0, 0.022, 0.006, 16)
+    # pistol grip
+    with b.at(0, -0.035, -0.26, rx=0.3): b.rbox(P['rubber'], 0, -0.06, 0, 0.034, 0.12, 0.046, 0.012, 2)
+    b.tube(ch, [(0, -0.045, -0.215), (0, -0.09, -0.205), (0, -0.1, -0.25)], 0.004, 5)
+    b.box(P['red'], 0, -0.065, -0.225, 0.01, 0.025, 0.012)
     # gauge on top, facing back toward the operator
-    with b.at(0, 0.1, -0.37, rx=-0.5):
-        with b.at(0, 0, 0, rx=-PI / 2): b.cyl(ch, 0, -0.02, 0, 0.045, 0.03, 20); b.cyl(M('dial', '#d8d4c0', 0.5), 0, 0.01, 0, 0.039, 0.002, 20)
+    with b.at(0, 0.085, -0.25, rx=-0.5):
+        with b.at(0, 0, 0, rx=-PI / 2): b.cyl(ch, 0, -0.02, 0, 0.04, 0.03, 20); b.cyl(M('dial', '#d8d4c0', 0.5), 0, 0.01, 0, 0.035, 0.002, 20)
         for i in range(9):
-            a = -2.2 + i * 0.55; b.box(P['red'] if i > 6 else P['black'], -math.sin(a) * 0.031, math.cos(a) * 0.031, -0.013, 0.004, 0.006, 0.001)
-        b.rod(ch, (0, -0.04, 0), (0, -0.07, 0.02), 0.008)
-    with b.group('needle', (0, 0.1, -0.37), parent='extractor'):
-        b.box(P['red'], 0, 0.014, 0, 0.003, 0.032, 0.002)
+            a = -2.2 + i * 0.55; b.box(P['red'] if 3 <= i <= 5 else P['black'], -math.sin(a) * 0.028, math.cos(a) * 0.028, -0.013, 0.004, 0.006, 0.001)
+        b.rod(ch, (0, -0.035, 0), (0, -0.06, 0.02), 0.008)
+    with b.group('needle', (0, 0.085, -0.25), parent='extractor'):
+        b.box(P['red'], 0, 0.012, 0, 0.003, 0.028, 0.002)
     # small monitor on the side
-    with b.at(0.1, 0.03, -0.36, -0.5):
-        b.rbox(dk, 0, 0, 0, 0.11, 0.09, 0.06, 0.01, 1); b.panel(E('exscreen', '#40c8e0', 1.6), 0, 0, -0.032, 0.085, 0.065, None, PI)
-    b.rod(ch, (0.04, 0.02, -0.36), (0.07, 0.03, -0.36), 0.008)
-    b.box(E('led_r', '#ff3020', 4), -0.03, 0.05, -0.42, 0.01, 0.01, 0.01)
+    with b.at(0.09, 0.03, -0.25, -0.5):
+        b.rbox(dk, 0, 0, 0, 0.1, 0.08, 0.05, 0.01, 1); b.panel(E('exscreen', '#40c8e0', 1.2), 0, 0, -0.027, 0.078, 0.058, None, PI)
+    b.rod(ch, (0.04, 0.02, -0.25), (0.06, 0.03, -0.25), 0.008)
+    b.box(E('led_r', '#ff3020', 4), -0.03, 0.045, -0.28, 0.01, 0.01, 0.01)
+    # carry handle on the other side
+    b.tube(ch, [(-0.04, 0, -0.22), (-0.08, 0, -0.22), (-0.08, 0, -0.29), (-0.04, 0, -0.29)], 0.006, 6)
     # coiled cable
     pts = []
     for i in range(120):
         u = i / 119; a = u * 2 * PI * 14
-        pts.append((math.cos(a) * 0.015 - u * 0.1, -0.02 - u * 0.35 + math.sin(a) * 0.015, -0.46 - u * 0.15))
-    b.tube(P['rubber'], pts, 0.004, 4)
+        pts.append((math.cos(a) * 0.012 - u * 0.08, -0.01 - u * 0.4 + math.sin(a) * 0.012, -0.31 - u * 0.1))
+    b.tube(P['rubber'], pts, 0.0035, 4)
 b.export('bridge')

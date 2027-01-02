@@ -1,5 +1,5 @@
 import { Reflector } from '../../../vendor/addons/objects/Reflector.js';
-import { THREE, load, node, take, own, lights, view, canvasTex, halo, pool, beam, aimBeam, door, screen, place, haze, damp, lerp, clamp, rng, flashK, skyline, target, release } from './kit.js';
+import { THREE, load, node, take, own, lights, view, canvasTex, halo, pool, beam, aimBeam, door, screen, place, haze, damp, lerp, clamp, rng, flashK, skyline, target, release, gain as steady } from './kit.js';
 
 const WINS = [-3, 0, 3];
 
@@ -198,7 +198,7 @@ function makeLenses(ctx, mk) {
       acc += rdt; if (acc < 1 / 30) return; acc = 0;
       try { an?.update(1 / 30, actor, { ground: () => 0, camera: cam, held: {}, dist: 2 }); fig?.update(1 / 30, { camera: cam, dist: 2 }); } catch (e) { }
       const r = R.renderer, prev = r.getRenderTarget(), ac = r.autoClear; r.autoClear = true;
-      const gain = R.fxLight?.sceneExposure ? 1 / R.fxLight.sceneExposure : 1;
+      const gain = steady(R);
       for (const it of items) { for (const o of items) o.hand.visible = o === it; const sel = s.sel === it.k; it.hand.position.set(-it.k * 0.04, 1.08 + (sel ? 0.02 + (s.pick || 0) * 0.03 : 0), 0.95); it.hand.rotation.x = 0.5; it.m.material.uniforms.k.value = (s.sel && !sel ? 0.55 : 1.15) * gain; r.setRenderTarget(it.rt); r.render(stage, cam); }
       r.setRenderTarget(prev); r.autoClear = ac;
     },

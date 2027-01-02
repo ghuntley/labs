@@ -33,7 +33,7 @@ export function bodyPoint(a, part = 'eyes') {
     up = e[0] * k + (b.startsWith('sit') && seat !== undefined ? seat - 0.45 : 0); f = e[1] * k;
   }
   const lying = b.startsWith('lie') || /^(dead|down)/.test(b);
-  const off = { eyes: [0, 0, 0], mouth: [0, -0.07, 0.01], chest: [0, -0.4, -0.06], belly: [0, -0.62, -0.05], hips: [0, -0.72, -0.08], body: [0, -0.75, -0.05], handR: [0.22, -0.6, 0.1], handL: [-0.22, -0.6, 0.1], hands: [0, -0.6, 0.15], shoulderL: [-0.18, -0.25, -0.12], bladeL: [-0.12, -0.3, -0.2], shoulderR: [0.18, -0.25, -0.12], feet: [0, -1.6, 0] }[part] || [0, 0, 0];
+  const off = { eyes: [0, 0, 0], mouth: [0, -0.07, 0.01], chest: [0, -0.4, -0.06], belly: [0, -0.62, -0.05], navel: [0, -0.6, 0.04], neck: [0, -0.17, -0.08], hips: [0, -0.72, -0.08], body: [0, -0.75, -0.05], handR: [0.22, -0.6, 0.1], handL: [-0.22, -0.6, 0.1], hands: [0, -0.6, 0.15], shoulderL: [-0.18, -0.25, -0.12], bladeL: [-0.12, -0.3, -0.2], shoulderR: [0.18, -0.25, -0.12], feet: [0, -1.6, 0] }[part] || [0, 0, 0];
   if (part.startsWith('hand') && a.ik?.[part]) { const t = a.ik[part]; return [...(t.pos || t)]; }
   if (lying) return local(a.pos, a.yaw, off[0] * k, up + (part === 'eyes' ? 0 : -0.08), f - off[1] * k);
   return local(a.pos, a.yaw, off[0] * k, Math.max(0.1, up + off[1] * k), f + off[2] * k);
@@ -46,8 +46,8 @@ export function aperture(soft, d, fov) {
   return clamp(soft * A.dofScale * d / (focal * focal) * 1e-4, 0, 1.2);
 }
 
-// Aspect of the screen being drawn. The view reports it; headless runs assume 16:9.
-export const aspectOf = g => g.awkAspect || 16 / 9;
+// Aspect of the screen being drawn. Headless runs assume 16:9.
+export const aspectOf = g => g.aspect || 16 / 9;
 // 0 in landscape, 1 on a phone held upright.
 export const tallness = asp => clamp((1.3 - asp) / 0.8, 0, 1);
 // The camera fov that shows `width` metres across the screen at distance d, never narrower than `fov`.
@@ -161,7 +161,7 @@ export function frame(g, who, kind = 'mcu', o = {}) {
       s.S = s.track === true || !rdt ? S2 : damp3(s.S, S2, s.track, rdt);
       if (s.other) { const O2 = bodyPoint(s.other, s.part2); s.O = s.track === true || !rdt ? O2 : damp3(s.O, O2, s.track, rdt); }
     }
-    s.u = dur ? clamp(s.t / dur, 0, 1) : 0;
+    s.u = s.dur ? clamp(s.t / s.dur, 0, 1) : s.u || 0;
     const r = solve(s, s.S, s.O, s.u, aspectOf(g));
     c.pos = r.pos; c.look = r.look; c.fov = r.fov; c.roll = r.roll; c.aperture = aperture(s.soft, r.focus, r.fov);
     if (done && s.u >= 1) { const f = done; done = null; f(true); }
@@ -174,6 +174,13 @@ export function frame(g, who, kind = 'mcu', o = {}) {
 // The framing currently live, if any.
 export const live = g => (g.cam.mode === 'custom' && g.cam.custom?.cine) || null;
 
+// A framed shot the player drives: returns set(u 0..1), which moves it from its start toward `to`.
+export function scrubShot(g, who, kind, o = {}) {
+  frame(g, who, kind, { ...o, dur: 1, push: 0 });
+  const s = live(g); if (!s) return () => {};
+  s.dur = 0;
+  return (u, over) => { if (over) Object.assign(s, over); s.u = clamp(u, 0, 1); if (live(g) === s) g.cam.update(0, 0); };
+}
 // Shorthand for coverage maps: cov('cu', {ang: 20}) -> (actor, other, i, dur, g) => void
 export const cov = (kind, o = {}) => (a, other, i, dur, g) => { if (a) frame(g || a.g, a, kind, { from: other || undefined, dur: dur + 1, ...(typeof o === 'function' ? o(a, other, i) : o) }); };
 export const ots = (kind = 'mcu', o = {}) => (a, other, i, dur, g) => { if (a) frame(g || a.g, a, kind, { over: other || undefined, dur: dur + 1, ...o }); };

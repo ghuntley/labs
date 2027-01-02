@@ -1,15 +1,29 @@
-import { THREE, load, take, lights, view, halo, door, scatter, backdrop, canvasTex, rng, clamp } from './kit.js';
+import { THREE, load, take, lights, view, halo, door, scatter, backdrop, canvasTex, rng, clamp, gain, crowd } from './kit.js';
+import { pointOf, bend } from './rig.js';
+import { wipe } from '../sets/office.js';
 import { A } from '../tuning.js';
 
-// Foam on the glass that the washers' squeegees sweep away.
+// Soapy film on the glass: streaks and drips left behind by the washers.
 function suds() {
-  return canvasTex(256, 256, (c, w, h) => {
+  return canvasTex(512, 512, (c, w, h) => {
     const r = rng(21); c.clearRect(0, 0, w, h);
-    for (let i = 0; i < 500; i++) { const x = r() * w, y = r() * h, s = 4 + r() * 18; c.fillStyle = `rgba(235,245,240,${0.08 + r() * 0.2})`; c.beginPath(); c.arc(x, y, s, 0, 7); c.fill(); }
-    c.globalCompositeOperation = 'destination-out'; c.lineWidth = 34; c.lineCap = 'round'; c.strokeStyle = 'rgba(0,0,0,0.9)';
-    for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(60 + i * 70, 200, 110, 3.6, 5.6); c.stroke(); }
-    const g = c.createRadialGradient(w / 2, h / 2, 60, w / 2, h / 2, 128); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 900; i++) { const x = r() * w, y = r() * h, s = 2 + r() * 10; c.fillStyle = `rgba(240,250,248,${0.05 + r() * 0.12})`; c.beginPath(); c.arc(x, y, s, 0, 7); c.fill(); }
+    c.lineCap = 'round';
+    for (let i = 0; i < 26; i++) { c.strokeStyle = `rgba(240,250,248,${0.06 + r() * 0.1})`; c.lineWidth = 2 + r() * 10; c.beginPath(); c.arc(w * (0.3 + r() * 0.4), h * (0.7 + r() * 0.3), 120 + r() * 200, 3.5 + r() * 0.5, 5.2 + r() * 0.7); c.stroke(); }
+    for (let i = 0; i < 90; i++) { const x = r() * w, y = r() * h * 0.7, l = 30 + r() * 200; const g = c.createLinearGradient(0, y, 0, y + l); g.addColorStop(0, 'rgba(245,255,252,0.4)'); g.addColorStop(1, 'rgba(245,255,252,0)'); c.strokeStyle = g; c.lineWidth = 1 + r() * 3; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (r() - 0.5) * 6, y + l); c.stroke(); }
+    c.globalCompositeOperation = 'destination-out'; c.lineWidth = 60; c.strokeStyle = 'rgba(0,0,0,0.75)';
+    for (let i = 0; i < 2; i++) { c.beginPath(); c.arc(w / 2, h * 0.95, 230 - i * 70, 3.7, 5.7); c.stroke(); }
+    const g = c.createRadialGradient(w / 2, h / 2, 120, w / 2, h / 2, 256); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
   }, 'suds');
+}
+
+// Traffic crawling along the canyon 120 m below.
+function traffic(y, n) {
+  const m = new THREE.InstancedMesh(new THREE.BoxGeometry(1.9, 1.4, 4.4).translate(0, 0.7, 0), new THREE.MeshLambertMaterial(), n), r = rng(8), M = new THREE.Matrix4(), c = new THREE.Color();
+  const cars = Array.from({ length: n }, (_, i) => { m.setColorAt(i, c.set([0xc8a020, 0xc8a020, 0x202224, 0x8a8c8c, 0x6a1a18, 0xb0b0a8][(r() * 6) | 0])); const lane = i % 4; return { along: i % 3 !== 0, lane: [30, 33, 39, 42][lane], lane2: [-22.5, -25.5, -30.5, -33.5][lane], dir: lane < 2 ? 1 : -1, s: r() * 500, v: 7 + lane * 1.5 }; });
+  m.frustumCulled = false; m.userData.noGI = true;
+  m.userData.tick = t => { cars.forEach((k, i) => { const s = ((k.s + t * k.v) % 500) * k.dir + (k.dir > 0 ? -250 : 250); if (k.along) M.makeTranslation(k.lane, y, s); else M.makeRotationY(Math.PI / 2).setPosition(s, y, k.lane2); m.setMatrixAt(i, M); }); m.instanceMatrix.needsUpdate = true; };
+  m.userData.tick(0); return m;
 }
 
 // Floor wedge showing what a guard can see, clipped by the partitions.
@@ -46,34 +60,53 @@ export async function build(ctx) {
   const flap = props.envelope.getObjectByName('env_flap');
   const lcd = halo(0x80e070, 0.25, 0, [0, 0.05, -0.02]); props.cell.add(lcd);
 
+  const cars = traffic(LY.drop, q.detail ? 90 : 30); root.add(cars);
   // Squeegees and suds behind the boss.
   const wash = new THREE.Group(); root.add(wash); const sq = [];
-  const blade = new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.5 }), stick = new THREE.MeshStandardMaterial({ color: 0x2a5a9a, roughness: 0.5 });
-  for (const x of [-17, -15]) {
-    const f = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.7), new THREE.MeshBasicMaterial({ map: suds(), transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide })); f.position.set(x, 1.7, -12.12); wash.add(f);
-    const s = new THREE.Group(), b = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.03, 0.03), blade), h = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.4), stick); h.position.z = -0.2; s.add(b, h); wash.add(s); sq.push({ s, f, x });
-  }
+  const blade = new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.5 }), stick = new THREE.MeshStandardMaterial({ color: 0x2a5a9a, roughness: 0.5 }), alu = new THREE.MeshStandardMaterial({ color: 0x9aa0a0, metalness: 0.8, roughness: 0.35 });
+  const film = new THREE.MeshBasicMaterial({ map: suds(), transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide });
+  [1, 2].forEach(i => {
+    const [x] = def.anchors['washer' + i];
+    const f = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.9), film); f.position.set(x, 1.65, -12.13); if (i === 2) f.scale.x = -1; wash.add(f);
+    const s = new THREE.Group(), b = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.012, 0.03), blade), bar = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.025, 0.02), alu), h = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.012, 1, 8).rotateX(Math.PI / 2).translate(0, 0, 0.5), stick);
+    bar.position.z = -0.02; s.add(b, bar); wash.add(s, h); sq.push({ s, h, id: 'ww' + i });
+  });
+  // A few colleagues crossing the far aisles.
+  const peds = crowd(ctx, 6, { kind: 'business', seed: 12, lanes: [{ a: [-10, 0, 7.4], b: [12, 0, 7.4], w: 1 }, { a: [-13, 0, -3], b: [-13, 0, 7], w: 0.8 }, { a: [-9, 0, -10.4], b: [10, 0, -10.4], w: 1 }] });
   const cones = [0, 1, 2, 3, 4].map(() => { const c = cone(); root.add(c); return c; });
 
   lights(ctx, [
-    { pos: [-16, 2.6, -10.8], color: 0xdff4f0, intensity: 14, range: 10 },
-    { pos: [1.5, 2.7, -2.5], color: 0xe8fff6, intensity: 8, range: 10 },
-    { pos: [17, 2.7, -9], color: 0xe0f0f0, intensity: 7, range: 8 },
-    { pos: [-7, 2.7, -1], color: 0xe8fff6, intensity: 8, range: 12 },
-    { pos: [9, 2.7, -1], color: 0xe8fff6, intensity: 8, range: 12 },
+    { pos: [-16, 2.4, -11.4], target: [-16, 1.0, -7.5], color: 0xdff4f0, intensity: 22, range: 12, angle: 0.9, penumbra: 0.8, beam: false, volumetric: 0.2 },
+    { pos: [-15, 2.7, -6.5], color: 0xe8f4f0, intensity: 5, range: 8 },
+    { pos: [1.5, 2.7, -2.5], color: 0xe8fff6, intensity: 7, range: 10 },
+    { pos: [17, 2.7, -9], color: 0xe0f0f0, intensity: 6, range: 8 },
+    { pos: [-7, 2.7, -1], color: 0xe8fff6, intensity: 7, range: 12 },
+    { pos: [9, 2.7, -1], color: 0xe8fff6, intensity: 7, range: 12 },
     { pos: [0, 2.7, 10], color: 0xfff0dc, intensity: 8, range: 10 },
   ]);
-  let acc = 0;
+  let acc = 0; const hp = new THREE.Vector3();
   return view(ctx, { props,
-    sync(p, o) { if (p.id === 'envelope' && flap) { flap.rotation.x = -p.state * 2.5; flap.scale.x = 1 - p.state * 0.3; } },
+    // The tear strip peels back from one corner.
+    sync(p, o) { if (p.id === 'envelope' && flap) { flap.rotation.z = p.state * 2.2; flap.rotation.y = p.state * 0.5; flap.visible = p.state < 0.999; } },
     tick(dt, rdt, g, s, t) {
+      bend(g, V, rdt);
       wash.visible = !!s.wash;
-      if (s.wash) sq.forEach(({ s: o, f, x }, i) => { const a = g.time * 2.2 + i * 2; o.position.set(x + Math.sin(a) * 0.35, 1.6 + Math.sin(a * 2) * 0.15, -12.14); o.rotation.z = Math.cos(a) * 0.6; f.material.opacity = 0.45 + 0.15 * Math.sin(t * 0.5 + i); });
-      const on = s.ring && (t % 1.8) < 1; lcd.material.opacity = on ? 0.8 : 0;
-      for (const c of props.cell.children) if (c !== lcd) c.position.x = on ? Math.sin(t * 120) * 0.003 : 0;
-      
+      if (s.wash) {
+        film.color.setScalar(0.6 * gain(ctx.R));
+        sq.forEach(({ s: o, h, id }, i) => {
+          const [x, y, z, a] = wipe(def.anchors['washer' + (i + 1)], g.time, i);
+          o.position.set(x, y, -12.14); o.rotation.z = a;
+          const fig = V.figure(id); if (fig?.bones?.handR) { fig.root.updateMatrixWorld(true); pointOf(fig, 'handR', hp); } else hp.set(x, y, z);
+          h.position.set(x, y, -12.16); h.lookAt(hp); h.scale.set(1, 1, Math.max(0.05, h.position.distanceTo(hp) + 0.06));
+        });
+      }
+      if (peds) { peds.object.visible = !s.stealth && !s.outside && !s.wash; if (peds.object.visible) peds.update(dt); }
+      cars.visible = ctx.R.camera.position.x > 17 || ctx.R.camera.position.y < -5 || Math.abs(ctx.R.camera.position.z) > 12; if (cars.visible) cars.userData.tick(t);
+      const on = s.ring && (t % 1.8) < 1; lcd.material.opacity = on ? 0.7 : 0;
+      for (const c of props.cell.children) if (c !== lcd) c.position.x = on ? Math.sin(t * 120) * 0.002 : 0;
       const show = s.stealth && s.guards && g.ui.activity?.kind === 'stealth';
       acc -= rdt; const upd = acc <= 0; if (upd) acc = q.detail ? 0.05 : 0.15;
       cones.forEach((c, i) => { const a = show && g.actor(s.guards[i]); c.visible = !!a; if (a && upd) c.userData.set(g.world, a, clamp(s.det || 0, 0, 1)); });
-    } });
+    },
+    dispose() { peds?.dispose?.(); } });
 }

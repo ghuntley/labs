@@ -22,10 +22,10 @@ export default {
     watcher: [7.5, 0, 40, W], alley: [-9, 0, 30, W], stop: [3.5, 0, -90, N], road: [200, 0, 0, S] },
   props: {
     car: { kind: 'car', pos: [-3.6, 0, -70], yaw: S, size: [2.2, 1.6, 5.8], mat: 'metal', data: { type: 'lincoln' } },
-    extractor: { kind: 'extractor', pos: [0, -5, 0], size: [0.2, 0.2, 0.45], visible: false, mat: 'metal' },
+    extractor: { kind: 'extractor', pos: [0, -5, 0], size: [0.2, 0.2, 0.32], visible: false, mat: 'metal' },
     bug: { kind: 'bug', pos: [0, -5, 0], size: [0.05, 0.05, 0.2], visible: false, mat: 'metal' },
   },
   emitters: [{ fx: 'rain', intensity: 1.2 }],
-  env: { interior: false, sky: 'rain', wet: 1, rain: 1, fog: 0.018, giBox: [-12, -1, -30, 12, 14, 60] },
+  env: { interior: false, sky: 'rain', wet: 1, rain: 1, fog: 0.014, vol: { density: 0.012, lights: 0.8 }, fill: { key: 0.25, rim: 0.6 }, charLimit: 0.7, giBox: [-12, -1, -30, 12, 14, 60] },
   layout: { seats: SEATS, arch: { w: 14, h: 6.5, spring: 2.5, z0: -16, z1: 16 }, lamps: [26, 46], road: [200, 0, 0], loop: 120, loopLamps: [-45, -15, 15, 45] },
 };

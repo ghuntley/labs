@@ -1,5 +1,7 @@
-import { THREE, asset, load, take, own, lights, view, halo, pool, beam, haze, backdrop, canvasTex, rng, damp, clamp, flashK, additive } from './kit.js';
+import { THREE, asset, load, take, own, meshes, lights, view, halo, pool, beam, haze, backdrop, rng, damp, clamp, lerp, flashK, glows, gain, lux, full } from './kit.js';
 import { makeBug } from './bug.js';
+import { dresser } from './garment.js';
+import { pointOf, torso, bend } from './rig.js';
 
 // Falling water in a fixed box, with an optional dry box (the car cabin) and a roof span.
 function rainBox(n, box, o = {}) {
@@ -31,111 +33,187 @@ function curtain(w, h) {
   m.userData.noAO = true; return m;
 }
 
-function dropsTex() {
-  const t = canvasTex(256, 256, (c, w, h) => { const r = rng(31); c.clearRect(0, 0, w, h);
-    for (let i = 0; i < 700; i++) { const x = r() * w, y = r() * h, s = 0.6 + r() ** 3 * 3.5; c.fillStyle = `rgba(200,240,230,${0.15 + r() * 0.4})`; c.beginPath(); c.ellipse(x, y, s, s * 1.3, 0, 0, 7); c.fill(); }
-    for (let i = 0; i < 26; i++) { let x = r() * w, y = r() * h; c.strokeStyle = 'rgba(200,240,230,0.3)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x, y); for (let j = 0; j < 4; j++) { x += (r() - 0.5) * 6; y += 8; c.lineTo(x, y); } c.stroke(); } }, 'drops');
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+// Rain on the car glass: fine beads that catch the light and heavier drops that run down, or stream back
+// while the car moves. Coordinates come from the object position, so every pane shares one material.
+function wetGlass() {
+  return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    uniforms: { t: { value: 0 }, run: { value: 0 }, wind: { value: 0 }, k: { value: 1 }, col: { value: new THREE.Color(0.55, 0.85, 0.8) }, tint: { value: 0.22 } },
+    vertexShader: `varying vec3 vP; varying vec3 vN; varying vec3 vV; varying vec3 vVN;
+      void main(){ vP=position; vN=normal; vec4 mv=modelViewMatrix*vec4(position,1.); vV=-mv.xyz; vVN=normalMatrix*normal; gl_Position=projectionMatrix*mv; }`,
+    fragmentShader: `uniform float t, run, wind, k, tint; uniform vec3 col; varying vec3 vP; varying vec3 vN; varying vec3 vV; varying vec3 vVN;
+      float h(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+      // One bead per cell. Returns (highlight, shade, mask).
+      vec3 beads(vec2 p, float seed, float life){
+        vec2 id=floor(p), f=fract(p)-.5; float r=h(id+seed); if(r<.35) return vec3(0.);
+        vec2 o=(vec2(h(id+seed+7.1),h(id+seed+3.3))-.5)*.5; float s=.1+.22*h(id+seed+1.7);
+        vec2 d=(f-o)/s; d.y*=.85; float l=length(d); float m=smoothstep(1.,.75,l);
+        float fade=life>0.? smoothstep(0.,.1,fract(t*life+r*9.))*(1.-fract(t*life+r*9.)) : 1.;
+        float hi=smoothstep(.55,0.,length(d-vec2(-.3,.35)))+smoothstep(.5,1.,l)*smoothstep(.2,-.8,d.y)*.6;
+        return vec3(hi, smoothstep(.3,1.,l)*.5, m)*fade;
+      }
+      vec3 runners(vec2 p, float seed){
+        float cx=floor(p.x); float r=h(vec2(cx,seed)); if(r<.55) return vec3(0.);
+        float sp=.25+.5*h(vec2(cx,seed+2.)); float y=fract(p.y*.25+run*sp*.25+r*5.);
+        float x=fract(p.x)-.5+(sin(p.y*3.+r*20.)*.18); float w=.07+.06*r;
+        float head=smoothstep(1.,.6,length(vec2(x/w,(y-.1)*4./(w*1.6))));
+        float trail=smoothstep(w*.7,0.,abs(x))*smoothstep(.1,.13,y)*smoothstep(.75,.1,y)*.45;
+        float bits=step(.6,h(vec2(cx,floor(p.y*9.))))*trail;
+        return vec3(head*.8+bits*.5, head*.4, max(head,trail));
+      }
+      void main(){
+        vec3 n=normalize(vN); bool side=abs(n.x)>.5; vec2 p=side? vec2(vP.z,vP.y) : vec2(vP.x,vP.y*1.2+vP.z*.5);
+        vec3 a=beads(p*70.,1.,.05), b=beads(p*34.+3.7,5.,.03);
+        // Running drops lean back with speed.
+        float an=side? wind*1.1 : 0.; vec2 q=mat2(cos(an),-sin(an),sin(an),cos(an))*p;
+        vec3 c=runners(q*vec2(16.,6.),9.);
+        float hi=a.x*.5+b.x*.8+c.x, sh=a.y*.4+b.y*.6+c.y, m=max(max(a.z*.6,b.z),c.z);
+        float fr=pow(1.-abs(dot(normalize(vVN),normalize(vV))),4.);
+        float alpha=clamp(tint+fr*.5+m*.12+sh*.25,0.,.9);
+        vec3 rgb=col*(hi*.9+fr*.25+m*.04)*k;
+        gl_FragColor=vec4(rgb/max(alpha,.05)*.6,alpha);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` });
+}
+// Clear glass for the extractor bell: bright at grazing angles.
+function bell() {
+  return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { k: { value: 1 }, glow: { value: 0 } },
+    vertexShader: 'varying vec3 vV; varying vec3 vN; void main(){ vec4 mv=modelViewMatrix*vec4(position,1.); vV=-mv.xyz; vN=normalMatrix*normal; gl_Position=projectionMatrix*mv; }',
+    fragmentShader: `uniform float k, glow; varying vec3 vV; varying vec3 vN; void main(){ vec3 n=normalize(vN), v=normalize(vV); float f=pow(1.-abs(dot(n,v)),3.);
+      float s=pow(max(dot(reflect(-v,n),normalize(vec3(.4,.8,.3))),0.),40.); gl_FragColor=vec4((vec3(.6,.8,.85)*f*.35+vec3(s*.8)+vec3(.1,.5,1.)*glow*(.2+f))*k,1.); }` });
 }
 
 export async function build(ctx) {
   const { root, def, q, V, R } = ctx, LY = def.layout, [rx] = LY.road, AR = LY.arch;
   const [M, bugSrc] = await Promise.all([load(ctx, 'bridge'), R.loadModel(asset('interrogation.glb'))]);
   backdrop(ctx, 'night', { r0: 260, r1: 600, y: -5, cx: 100, cz: -50, h0: 40, h1: 140 });
-  const det = q.detail > 0, np = q.particles ?? 1;
+  const det = q.detail > 0, np = q.particles ?? 1, rich = full(R);
 
   // ---- underpass
-  const sheet = curtain(13, 7); sheet.position.set(0, 3.5, AR.z0 - 0.8); root.add(sheet);
-  const back = halo(0x60d0b0, 26, 0.5, [0, 4, AR.z0 - 10]); root.add(back);
-  root.add(pool(0x50c0a0, 12, 30, 0.35, [0, 0.06, AR.z0 + 10]));
-  for (const s of [-1, 1]) { root.add(halo(0xff2010, 4, 0.8, [s * 6.5, 5.3, -39.6]), pool(0xff2010, 2.5, 26, 0.5, [s * 4, 0.06, -22])); }
-  for (const z of [-7, 7]) for (const s of [-1, 1]) root.add(halo(0xffb070, 1.6, 0.6, [s * 6.6, 2.2, z]), pool(0xffa060, 5, 5, 0.2, [s * 5.5, 0.06, z]));
-  for (const z of LY.lamps) root.add(halo(0xffcf90, 3, 0.6, [-4.6, 6.2, z]), pool(0xffc080, 12, 12, 0.25, [-4.6, 0.07, z]), pool(0xffc080, 2, 14, 0.25, [-4.6, 0.07, z + 6]));
-  const mist = haze(det ? 8 : 0, [-6, 0.5, -22, 6, 3, -12], 0x60a090, 0.35, 7); root.add(mist);
+  const home = new THREE.Group(); root.add(home);
+  const stat = M.getObjectByName('static'); if (stat) home.add(stat);
+  const sheet = curtain(13, 7); sheet.position.set(0, 3.5, AR.z0 - 0.8); home.add(sheet);
+  home.add(halo(0x60d0b0, 26, 0.4, [0, 4, AR.z0 - 10]), pool(0x50c0a0, 12, 30, 0.3, [0, 0.06, AR.z0 + 10]));
+  const G = [];
+  for (const s of [-1, 1]) { G.push([s * 6.5, 5.3, -39.6, 2.5, 0xff2010, 1.2]); home.add(pool(0xff2010, 2.5, 26, 0.45, [s * 4, 0.06, -22])); }
+  for (const z of [-7, 7]) for (const s of [-1, 1]) { G.push([s * 6.6, 2.2, z, 1.0, 0xffb070, 0.8]); home.add(pool(0xffa060, 5, 5, 0.18, [s * 5.5, 0.06, z])); }
+  for (const z of LY.lamps) { G.push([-4.6, 6.2, z, 1.8, 0xffcf90, 0.9]); home.add(pool(0xffc080, 12, 12, 0.22, [-4.6, 0.07, z]), pool(0xffc080, 2, 14, 0.22, [-4.6, 0.07, z + 6])); }
+  const gl = [glows(G)]; home.add(gl[0]);
+  const mist = haze(det ? 8 : 0, [-6, 0.5, -22, 6, 3, -12], 0x60a090, 0.3, 7); home.add(mist);
   const stub = !V.fx?.chrome;
-  const rainA = stub ? rainBox(Math.round(3000 * np), [-10, 0, 16, 10, 14, 70]) : null; if (rainA) root.add(rainA);
+  const rainA = stub ? rainBox(Math.round(3000 * np), [-10, 0, 16, 10, 14, 70]) : null; if (rainA) home.add(rainA);
 
   // ---- looping avenue
   const tile = take(M, 'loop'), tiles = [];
-  for (let i = 0; i < 3; i++) {
-    const T = i ? tile.clone() : tile; root.add(T); tiles.push(T);
-    LY.loopLamps.forEach((z, j) => { const x = (j % 2 ? 1 : -1) * 5.6; T.add(halo(0xffcf90, 3, 0.6, [x, 6.2, z]), pool(0xffc080, 12, 12, 0.25, [x, 0.07, z]), pool(0xffc080, 1.6, 16, 0.3, [x, 0.07, z - 7])); });
-    for (let j = 0; j < 4; j++) { const s = j % 2 ? 1 : -1, c = [0xff3020, 0x40d0c0, 0xffb060, 0x4080ff][j % 4]; T.add(pool(c, 3, 12, 0.3, [s * 5.5, 0.07, -40 + j * 27]), halo(c, 4, 0.35, [s * 10.5, 3.4, -40 + j * 27])); }
+  tile.traverse(o => { if (o.isMesh) o.castShadow = false; });
+  {
+    const T = [];
+    LY.loopLamps.forEach((z, j) => { const x = (j % 2 ? 1 : -1) * 5.6; T.push([x, 6.2, z, 1.8, 0xffcf90, 0.9]); tile.add(pool(0xffc080, 12, 12, 0.2, [x, 0.07, z]), pool(0xffc080, 1.6, 16, 0.25, [x, 0.07, z - 7])); });
+    for (let j = 0; j < 4; j++) { const s = j % 2 ? 1 : -1, c = [0xff3020, 0x40d0c0, 0xffb060, 0x4080ff][j % 4]; tile.add(pool(c, 3, 12, 0.22, [s * 5.5, 0.07, -40 + j * 27])); T.push([s * 10.5, 3.4, -40 + j * 27, 2.2, c, 0.5]); }
+    const g2 = glows(T); tile.add(g2); gl.push(g2);
   }
+  for (let i = 0; i < 3; i++) { const T = i ? tile.clone() : tile; root.add(T); tiles.push(T); }
   const far = new THREE.Mesh(new THREE.PlaneGeometry(60, 2000), new THREE.MeshLambertMaterial({ color: 0x0c0f0f })); far.rotation.x = -Math.PI / 2; far.position.set(rx, -0.05, 0); root.add(far);
-  const rainB = rainBox(Math.round(3500 * np), [rx - 12, 0, -14, rx + 12, 10, 22], { dry: [rx - 1.15, -1, -3.1, rx + 1.15, 1.75, 3.1], k: 0.35 }); root.add(rainB);
+  const rainB = rainBox(Math.round(3500 * np), [rx - 12, 0, -14, rx + 12, 10, 22], { dry: [rx - 1.15, -1, -3.1, rx + 1.15, 1.75, 3.1], k: 0.3 }); root.add(rainB);
 
   // ---- car
   const car = new THREE.Group(), body = take(M, 'car'); car.add(body);
   const doorN = body.getObjectByName('car_door'), dome = own(body, /glow_dome/); dome.emissiveIntensity = 0;
   const domeH = halo(0xffd9a0, 0.3, 0, [0, 1.55, -0.5]); body.add(domeH);
   const lamps = new THREE.Group(); body.add(lamps);
+  const LG = [];
   for (const s of [-1, 1]) {
-    lamps.add(halo(0xfff0d8, 1.8, 0.9, [s * 0.77, 0.72, 3.25]), halo(0xff2010, 1.0, 0.8, [s * 0.92, 0.72, -3.25]), pool(0xff2010, 1.2, 8, 0.5, [s * 0.92, 0.05, -7]), pool(0xfff0d8, 1.4, 8, 0.3, [s * 0.77, 0.05, 7]));
-    if (det) { const b = beam(0xcfeee8, 18, 0.15, 2.8, 0.2); b.position.set(s * 0.77, 0.72, 3.15); b.rotation.x = 0.05; lamps.add(b); }
+    LG.push([s * 0.77, 0.72, 3.25, 1.1, 0xfff0d8, 1.4], [s * 0.92, 0.72, -3.25, 0.6, 0xff2010, 1.2]);
+    lamps.add(pool(0xff2010, 1.2, 8, 0.45, [s * 0.92, 0.05, -7]), pool(0xfff0d8, 1.4, 8, 0.25, [s * 0.77, 0.05, 7]));
+    if (det) { const b = beam(0xcfeee8, 18, 0.15, 2.8, 0.16); b.position.set(s * 0.77, 0.72, 3.15); b.rotation.x = 0.05; lamps.add(b); }
   }
-  lamps.add(pool(0xfff0d8, 6, 14, 0.25, [0, 0.04, 10]));
-  // rain beading on the glass
-  const dt_ = dropsTex(); dt_.repeat.set(2, 1);
-  const dm = additive(0x9fd8c8, dt_, 0.28);
-  const pane = (w, h, p, ry, rx_ = 0, parent = body) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), dm); m.position.set(...p); m.rotation.set(rx_, ry, 0, 'YXZ'); m.userData.noAO = true; parent.add(m); return m; };
-  pane(2.3, 0.62, [0.955, 1.28, -0.3], Math.PI / 2, -0.17); pane(1.0, 0.62, [-0.955, 1.28, 0.4], -Math.PI / 2, -0.17);
-  pane(1.8, 0.75, [0, 1.28, 1.02], 0, -0.6); pane(1.8, 0.7, [0, 1.28, -1.67], Math.PI, -0.48);
-  if (doorN) pane(1.35, 0.62, [0.105, 1.28, 0.72], -Math.PI / 2, -0.17, doorN);
+  const lg = glows(LG); lamps.add(lg, pool(0xfff0d8, 6, 14, 0.2, [0, 0.04, 10])); gl.push(lg);
+  const glass = wetGlass(), GU = glass.uniforms;
+  for (const m of meshes(body, /carglass/)) { m.material = glass; m.castShadow = false; m.renderOrder = 3; m.userData.noAO = true; }
 
   // ---- extractor and bugs
   const ex = take(M, 'extractor'), needle = ex.getObjectByName('needle'), scr = own(ex, /exscreen/);
+  const bm = bell(); for (const m of meshes(ex, /extube/)) { m.material = bm; m.castShadow = false; m.renderOrder = 4; }
   let piv = null; if (needle) { piv = new THREE.Group(); piv.position.copy(needle.position); piv.rotation.x = -0.5; ex.add(piv); piv.add(needle); needle.position.set(0, 0, -0.016); }
-  const inner = makeBug(bugSrc); inner.position.z = -0.17; inner.scale.setScalar(0.85); ex.add(inner);
-  const zap = halo(0x40c0ff, 0.5, 0, [0, 0, 0]); ex.add(zap);
+  const inner = makeBug(bugSrc); inner.position.set(0, 0, -0.06); inner.scale.setScalar(0.62); ex.add(inner);
+  const zap = halo(0x40c0ff, 0.35, 0, [0, 0, -0.08]); ex.add(zap);
   const bug = makeBug(bugSrc); bug.scale.setScalar(1.2);
 
   const L = lights(ctx, [
     { pos: [0, 5, -24], color: 0x60d0b0, intensity: 60, range: 45 },
-    { pos: [0, 1.45, -0.5], color: 0xffd9a0, intensity: 1.6, range: 3.5 },
+    { pos: [0, 1.45, -0.5], color: 0xffd9a0, intensity: 1.0, range: 3, specular: 0.2, volumetric: 0 },
     { pos: [-4.6, 6, 40], color: 0xffc080, intensity: 30, range: 20 },
     { pos: [0, 3, -30], color: 0xff2010, intensity: 20, range: 30 },
     { pos: [-5.5, 2.4, 7], color: 0xffb070, intensity: 6, range: 10 },
     { pos: [5.5, 2.4, -7], color: 0xffb070, intensity: 6, range: 10 },
+    { pos: [0, -50, 0], color: 0x40c0ff, intensity: 0.3, range: 1.5, volumetric: 0 },
   ]);
-  let scroll = 0, bolt = 0, fl = 0, dk = 0, sp = 0;
+  // Cabin light levels follow the set's exposure so faces stay readable without burning out.
+  const cabin = (h, k, d) => { if (rich && h.l) h.l.intensity = lux(R, k, d); else h.set(k); };
+  const dress = dresser();
+  let scroll = 0, bolt = 0, fl = 0, dk = 0, run = 0, wind = 0;
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), x = new THREE.Vector3(), y = new THREE.Vector3(), z = new THREE.Vector3(), m4 = new THREE.Matrix4(), qq = new THREE.Quaternion();
   return view(ctx, { props: { car, extractor: ex, bug },
     tick(dt, rdt, g, s, t) {
-      const onRoad = V.camera.position.x > 100;
+      bend(g, V, rdt);
+      { const na = g.actor('neo'); dress.set(na?.costume === 'shirtless' ? V.figure(na) : null, 'lifted'); }
+      const onRoad = V.camera.position.x > 100, E = gain(R);
       if ((s.bolt || 0) !== bolt) { if ((s.bolt || 0) > bolt) fl = 1; bolt = s.bolt || 0; }
       fl = Math.max(0, fl - rdt * 2); const f = fl * flashK(ctx);
+      home.visible = !onRoad; far.visible = onRoad;
+      for (const o of gl) o.material.uniforms.k.value = E * 0.8;
       sheet.material.uniforms.t.value = t; sheet.material.uniforms.k.value = 1 + f * 2; mist.userData.tick(t);
       if (rainA) rainA.userData.U.t.value = t;
       // car
       if (doorN) doorN.rotation.y = -(s.door || 0) * 1.15;
-      const flick = s.flicker ? (Math.sin(t * 47) > 0 ? 1 : 0.2) : 1;
-      dk = damp(dk, (s.dome || 0) * flick, 20, rdt || 1); dome.emissiveIntensity = 3 * dk; domeH.material.opacity = 0.15 * dk;
+      const flick = s.flicker ? (Math.sin(t * 17) > 0 ? 1 : 0.3) : 1;
+      dk = damp(dk, (s.dome || 0) * lerp(1, flick, flashK(ctx)), 20, rdt || 1); dome.emissiveIntensity = 2 * dk; domeH.material.opacity = 0.12 * dk;
       lamps.visible = !!(s.lights || onRoad) || !s.gen;
-      sp = s.speed || 0; scroll = (scroll + sp * dt) % LY.loop;
-      body.position.y = sp ? Math.sin(t * 9) * 0.004 + Math.sin(t * 2.3) * 0.006 : 0;
-      dt_.offset.set(scroll * 0.02, t * 0.05);
-      tiles.forEach((T, i) => { T.visible = onRoad; let z = (i - 1) * LY.loop - scroll; if (z < -1.25 * LY.loop) z += 3 * LY.loop; T.position.set(rx, 0, z); });
-      rainB.visible = onRoad; const U = rainB.userData.U; U.t.value = t; U.vel.value.set(0.4, -13, -sp); U.len.value = 0.5 + sp * 0.04;
+      const sp = s.speed || 0; scroll = (scroll + sp * dt) % LY.loop;
+      body.position.y = sp ? Math.sin(t * 9) * 0.003 + Math.sin(t * 2.3) * 0.005 : 0;
+      wind = damp(wind, clamp(sp / 11, 0, 1), 2, rdt || 1); run += dt * (1 + wind * 2.5);
+      GU.t.value = t; GU.run.value = run; GU.wind.value = wind; GU.k.value = E * (s.inside ? 0.5 : 0.35); GU.tint.value = s.inside ? 0.18 : 0.3;
+      tiles.forEach((T, i) => { T.visible = onRoad; let zz = (i - 1) * LY.loop - scroll; if (zz < -1.25 * LY.loop) zz += 3 * LY.loop; T.position.set(rx, 0, zz); });
+      rainB.visible = onRoad; const U = rainB.userData.U; U.t.value = t; U.vel.value.set(0.4, -13, -sp); U.len.value = 0.4 + sp * 0.03; U.k.value = 0.22 * E;
       const c = car.position;
-      L[1].move([c.x, 1.45, c.z - 0.5]);
+      L[1].move([c.x, 1.5, c.z - 0.45]);
       if (onRoad) {
-        // street lamps sweep over the cabin
-        let best = 99; for (let i = 0; i < 4; i++) { const z = ((LY.loopLamps[i] - scroll + 60 + 240) % 120) - 60; if (Math.abs(z) < Math.abs(best)) best = z; }
-        L[0].move([rx + 3, 5, best]); L[0].set(0.5);
-        L[2].move([rx - 3, 2.5, -2]); L[2].set(0.12);
-        L[3].move([rx - 4, 2, 6]); L[3].set(0.15);
-        L[1].l?.color?.set(dk > 0.1 ? 0xffd9a0 : 0x70c0b0); L[1].set(0.5 + dk);
+        // Street lamps sweep over the cabin.
+        let best = 99, side = 1; for (let i = 0; i < 4; i++) { const zz = ((LY.loopLamps[i] - scroll + 60 + 240) % 120) - 60; if (Math.abs(zz) < Math.abs(best)) { best = zz; side = i % 2 ? 1 : -1; } }
+        L[0].move([rx + side * 3.5, 4.5, best]); cabin(L[0], 0.5 * clamp(1 - Math.abs(best) / 15, 0, 1), 6);
+        L[2].move([rx - 4, 2.2, -3]); cabin(L[2], 0.12, 5);
+        L[3].move([rx - 4, 1.5, 7]); cabin(L[3], 0.08, 8);
+        L[4].move([rx + 2.2, 1.6, 1.5]); cabin(L[4], 0.1, 3); L[5].set(0);
+        L[1].l?.color?.set(dk > 0.1 ? 0xffdcb0 : 0x70c0b0); cabin(L[1], 0.12 + dk * 0.4, 1);
       } else {
-        L[0].move([0, 5, -24]); L[0].set(1 + f * 3); L[2].move([-4.6, 6, V.camera.position.z > 36 ? 46 : 26]); L[2].set(1); L[3].move([0, 3, -30]); L[3].set(1); L[1].set(dk);
+        L[0].move([0, 5, -24]); L[0].set(1 + f * 3); L[2].move([-4.6, 6, V.camera.position.z > 36 ? 46 : 26]); L[2].set(1); L[3].move([0, 3, -30]); L[3].set(1);
+        L[4].move([-5.5, 2.4, 7]); L[4].set(1); L[5].set(1); L[1].l?.color?.set(0x90c8c0); L[1].set(s.door ? 0.5 : dk);
       }
       const e = g.props.get('extractor');
+      L[6].set(0);
       if (e?.visible) {
+        // Press the bell onto the real belly, sliding with the probe.
+        const fig = s.press && V.figure('neo');
+        if (fig?.bones?.hips) {
+          fig.root.updateMatrixWorld(true); pointOf(fig, 'navel', a); const T = torso(fig);
+          b.copy(a).addScaledVector(T.left, (s.px || 0) * 0.07).addScaledVector(T.up, (s.py || 0) * 0.07 + 0.02).addScaledVector(T.out, 0.004 + (1 - s.press) * 0.15);
+          z.copy(T.out).negate().addScaledVector(T.up, -0.15).normalize(); x.crossVectors(T.up, z).normalize(); y.crossVectors(z, x);
+          qq.setFromRotationMatrix(m4.makeBasis(x, y, z));
+          ex.position.copy(b); ex.quaternion.copy(qq); ex.updateMatrixWorld(true);
+          // Trinity's hands follow it.
+          const tr = g.actor('trinity'), B = tr?.data?.bend;
+          if (B?.reach) { B.reach.R.at = ex.localToWorld(new THREE.Vector3(0, -0.1, -0.28)).toArray(); B.reach.L.at = ex.localToWorld(new THREE.Vector3(-0.085, 0, -0.255)).toArray(); }
+        }
         inner.visible = e.state > 0.5; if (inner.visible) inner.userData.pose(t, 1, 0.8);
         if (needle) needle.rotation.z = 2.2 - (s.needle ?? (e.state ? 0.05 : 0.1)) * 4.4;
-        scr.emissiveIntensity = 1.4 + Math.sin(t * 30) * 0.2;
-        zap.material.opacity = s.flicker ? 0.9 * flick * Math.max(0.3, flashK(ctx)) : (s.pulling ? 0.25 + 0.15 * Math.sin(t * 25) : 0);
+        scr.emissiveIntensity = 1.0 + Math.sin(t * 30) * 0.15;
+        const zk = s.flicker ? 0.9 * lerp(1, flick, flashK(ctx)) : s.pulling ? 0.25 + 0.12 * Math.sin(t * 25) : 0;
+        zap.material.opacity = zk * 0.6; bm.uniforms.glow.value = zk; bm.uniforms.k.value = E * 0.6;
+        if (zk > 0) { L[6].move(ex.position.toArray()); cabin(L[6], zk * 0.8, 0.6); }
       }
       const bp = g.props.get('bug');
-      if (bp?.visible) bug.userData.pose(t, 0.3 + bp.state, bp.state * 3, clamp(bp.state * 5, 0, 1));
-    } });
+      if (bp?.visible) { bug.userData.pose(t, 0.3 + bp.state, bp.state * 3, clamp(bp.state * 5, 0, 1)); L[6].move([bp.pos[0], 0.12, bp.pos[2]]); L[6].l?.color?.set(0xff3010); cabin(L[6], clamp(bp.state * 5, 0, 1) * 0.5, 0.3); }
+      else L[6].l?.color?.set(0x40c0ff);
+    },
+    dispose() { dress.drop(); } });
 }

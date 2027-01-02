@@ -9,9 +9,9 @@ b = B(77); P = pr.pal(); b.lod = 0.8
 PH, DROP, LG = LY['partH'], LY['drop'], LY['ledge']
 H = 3.0
 carpet, ceil, wall = L('carpet', 'office', tint='#6c7472'), L('ceiling_tile'), L('plaster', 'officewall', tint='#a9b0aa')
-fab, trim, lam = L('fabric_office', 'cubicle', tint='#5f7c7a'), M('alu', '#8d9292', 0.4, 0.7), M('laminate', '#b4b2a6', 0.45)
+fab, trim, lam = L('fabric_office', 'cubicle', tint='#4f7470'), M('alu', '#8d9292', 0.4, 0.7), M('laminate', '#b4b2a6', 0.45)
 dark, glass = L('metal_dark'), L('glass')
-oxblood, tealw = M('oxblood', '#3e1512', 0.55), M('tealwall', '#1f3a3c', 0.7)
+oxblood, tealw = L('plaster', 'oxblood', tint='#4a1a16', rough=0.6), L('plaster', 'tealwall', tint='#24403f', rough=0.7)
 tube = E('troffer', '#e8fff6', 2.2)
 BK = [M('bind%d' % i, c, 0.5) for i, c in enumerate(['#1c2a4a', '#1a1a1a', '#6a1c1a', '#b8b8b0'])]
 steelg = M('steelgrey', '#6e7472', 0.5, 0.3)
@@ -148,6 +148,16 @@ for i in LY['empty']:
     with b.at(c['x'], 0, c['z'], PI if c['open'] == 'n' else 0): cubicle(0, True)
     if i != LY['neo']:
         with b.at(c['x'], 0, c['z'], PI if c['open'] == 'n' else 0), b.at(0.7, 0, -0.4, 2.4): cheap_chair()
+    else:
+        with b.at(c['x'], 0, c['z']):
+            b.bx(fab, -1.5, 0.08, 1.46, -0.35, PH - 0.03, 1.54, skip='y'); b.bx(trim, -1.5, PH - 0.03, 1.455, -0.35, PH, 1.545); b.bx(dark, -1.5, 0, 1.465, -0.35, 0.08, 1.535, skip='yY')
+            b.on(trim, -0.35, 0, 1.5, 0.05, PH, 0.09)
+            # a little more life on his desk
+            with b.at(0.95, 0.75, -1.2, -0.3):
+                b.on(P['black'], 0, 0, 0, 0.26, 0.012, 0.33); b.on(P['paper'], 0, 0.012, 0, 0.21, 0.05, 0.29); b.on(BK[0], 0.01, 0.062, 0, 0.23, 0.03, 0.3)
+            with b.at(-1.2, 0.75, -0.75):
+                b.cyl(P['black'], 0, 0, 0, 0.07, 0.02, 10); b.rod(P['chrome'], (0, 0, 0), (0.05, 0.3, 0), 0.008, 5); b.lathe(P['chrome'], [(0.07, 0.26), (0.03, 0.33), (0.001, 0.34)], 0.08, 0, 0, 10)
+            for k in range(5): b.panel(M('sticky', '#d8c850', 0.9), 0.5 + (k % 2) * 0.09, 1.22 + (k // 2) * 0.08, -1.094, 0.07, 0.07, None)
 
 # ---------------------------------------------------------------- boss office
 b.wall(oxblood, -12, -4, -20, -4, H, both=False)
@@ -163,14 +173,19 @@ with b.at(-16, 0, -9.2):
     b.bx(L('leather_black'), -0.4, 0.76, -0.4, 0.4, 0.768, 0.05)
     b.flat(PAPER(), 0.05, 0.77, -0.2, 0.21, 0.29, cell(6), PI + 0.1)
     with b.at(0.8, 0.76, -0.15, PI - 0.4): pr.desk_phone(b, P['black'], P)
-    with b.at(-0.85, 0.76, 0.2, PI + 0.6): cheap_crt(SCR(1.0), cell(8))
-    with b.at(-0.95, 0.76, 0.3, PI): pr.desk_lamp(b, P)
+    with b.at(-0.95, 0.76, -0.25, PI / 2 + 0.5): cheap_crt(SCR(1.0), cell(8))
+    with b.at(1.0, 0.76, 0.3, PI): pr.desk_lamp(b, P)
+    with b.at(-0.6, 0.76, 0.3, 0.1):
+        for k in range(3): b.on(P['black'], 0, k * 0.07, 0, 0.26, 0.012, 0.34); b.on(P['paper'], 0, k * 0.07 + 0.012, 0, 0.21, 0.03, 0.29)
     b.box(P['brass'], 0.3, 0.79, 0.42, 0.25, 0.05, 0.04)
 with b.at(-16, 0, -4.3, PI):
     pr.cabinet(b, L('wood_dark'), P['brass'], 2.6, 0.8, 0.5, 2, 4)
     with b.at(-0.8, 0.8, 0): pr.stack(b, P, 4, mats=BK)
     with b.at(0.9, 0.8, 0): b.lathe(P['brass'], [(0.001, 0), (0.06, 0), (0.02, 0.1), (0.08, 0.25), (0.07, 0.26), (0.001, 0.15)], n=12)
-    b.box(P['brass'], 0, 1.75, -0.28, 1.7, 1.1, 0.04); b.panel(PAPER(), 0, 1.75, -0.255, 1.6, 1.0, cell(15))
+    for x in (-0.9, 0.9):
+        b.box(P['brass'], x, 1.75, -0.28, 0.8, 1.0, 0.04); b.panel(M('matboard', '#b8b4a4', 0.9), x, 1.75, -0.258, 0.74, 0.94, None); b.panel(PAPER(), x, 1.75, -0.255, 0.5, 0.66, cell(15 if x < 0 else 13))
+    for x in (-3.2, -2.2, 2.2, 3.2): b.frame(L('wood_dark'), 0.8, 1.9, 0.04, 0.02, x, 0.5, -0.3, bev=0)
+    b.bx(L('wood_dark'), -4, 0, -0.3, 4, 0.14, -0.27); b.bx(L('wood_dark'), -4, H - 0.12, -0.3, 4, H, -0.22)
 with b.at(-12.3, 0, -6.3, -PI / 2):
     ys = pr.shelf(b, L('wood_dark'), 2.4, 2.2, 0.4, 5)
     for y in ys[:-1]:
@@ -197,8 +212,9 @@ b.wall(tealw, 20, -6, 14.5, -6, H); b.wall(wall, 14.3, -5.8, 20, -5.8, H)
 b.wall(tealw, 14.5, -6, 14.5, -12, H, [(3.5, 1.4, 0, 2.3)]); b.wall(wall, 14.3, -12, 14.3, -5.8, H, [(2.5, 1.4, 0, 2.3)])
 for x, yaw in ((14.5, PI / 2), (14.3, -PI / 2), (-12, -PI / 2), (-11.8, PI / 2)):
     with b.at(x, 0, -9.5, yaw): b.frame(L('wood_dark'), 1.4, 2.3, 0.08, 0.03, bottom=False, bev=0)
-for i, x in enumerate((16.3, 18.0)):
-    b.box(dark, x, 1.7, -6.02, 0.9, 1.1, 0.04); b.panel(PAPER(), x, 1.7, -6.045, 0.82, 1.02, cell(12 + i), PI)
+for i, (x, y, s) in enumerate(((15.9, 1.75, 0.5), (16.7, 1.85, 0.6), (17.6, 1.7, 0.5), (18.4, 1.85, 0.6), (19.2, 1.7, 0.45))):
+    b.box(dark, x, y, -6.02, s, s * 1.2, 0.04); b.panel(M('matboard', '#b8b4a4', 0.9), x, y, -6.043, s - 0.06, s * 1.2 - 0.06, None, PI); b.panel(PAPER(), x, y, -6.046, s * 0.6, s * 0.75, cell(12 + i % 4), PI)
+b.bx(L('wood_dark'), 14.5, 0, -6.03, 20, 0.12, -6)
 with b.at(17, 0, -7.2, PI):
     pr.table(b, L('wood_dark'), L('wood_dark'), 1.8, 0.9, 0.76); b.bx(L('wood_dark'), -0.85, 0.3, -0.42, 0.85, 0.72, -0.38)
     with b.at(0.4, 0.76, -0.05, -0.3): cheap_crt(P['screen'], (0, 0, 1, 1))
@@ -252,7 +268,7 @@ with b.at(18.5, 0, 6.5, -PI / 2):
 with b.at(19.5, 0, 4.6): b.on(lam, 0, 0, 0, 0.32, 1.0, 0.32); b.cyl(M('waterblue', '#7aa8c0', 0.1, 0.2), 0, 1.0, 0, 0.13, 0.4, 10)
 
 # ---------------------------------------------------------------- tower exterior
-skin, rib, band_ = M('towerskin', '#1c2a2c', 0.25, 0.6), M('towerrib', '#2a2e2e', 0.5, 0.5), L('concrete', 'ledge', tint='#8a8c86')
+skin, rib, band_ = L('facade_glass', 'tower', tint='#2c3a3c', bay=[2, 4]), M('towerrib', '#2a2e2e', 0.5, 0.5), L('granite', 'ledge', tint='#7c807a', grime=0.3)
 X0, X1, Z0, Z1 = -20.25, 20.25, -12.25, 12.25
 TOP = 40
 b.bx(skin, X0, DROP, Z0, X1, -0.02, Z1, skip='y'); b.bx(skin, X0, H + 0.02, Z0, X1, TOP, Z1)
@@ -272,7 +288,12 @@ for f in range(-30, 10):
     if f == 0: continue
     b.bx(rib, X0 - 0.12, y, Z0 - 0.12, X1 + 0.12, y + 0.9, Z1 + 0.12)
 # the ledge Neo edges along
-b.bx(band_, X1 - 0.1, LG['y'] - 0.35, Z0 - 0.8, LG['x'] + 0.3, LG['y'], Z1 + 0.8, 0.02)
+b.bx(band_, X1 - 0.1, LG['y'] - 0.35, Z0 - 0.8, LG['x'] + 0.22, LG['y'], Z1 + 0.8, 0.02)
+b.bx(band_, X1 - 0.1, LG['y'] - 0.6, Z0 - 0.8, LG['x'] - 0.1, LG['y'] - 0.35, Z1 + 0.8)
+for z in range(-12, 13, 2): b.bx(dark, X1, LG['y'], z - 0.01, LG['x'] + 0.22, LG['y'] + 0.004, z + 0.01)
+# granite piers Neo clings to
+for z in (-10.6, -6.0, -2.0, 2.0):
+    b.bx(band_, X1 - 0.1, -8, z - 0.3, X1 + 0.2, 8, z + 0.3, 0.02)
 b.bx(rib, X1 - 0.1, -0.5, Z0, X1 + 0.1, LG['y'] - 0.3, Z1)
 b.bx(band_, X0 - 0.8, -0.5, Z0 - 0.8, X1 + 0.8, -0.05, Z0 + 0.1)
 b.bx(band_, X1 - 0.1, H, Z0 - 0.8, X1 + 0.5, H + 0.5, Z1 + 0.8)
@@ -283,17 +304,18 @@ b.bx(L('pavement'), -26, DROP, -18, 26, DROP + 0.2, 18, skip='y')
 paintw = M('roadpaint', '#a8a48c', 0.7)
 for i in range(80): b.flat(paintw, 36, DROP + 0.05, -400 + i * 10, 0.3, 5, None); b.flat(paintw, -400 + i * 10, DROP + 0.05, -28, 5, 0.3, None)
 cars = [M('car%d' % i, c, 0.4) for i, c in enumerate(['#c8a020', '#202224', '#8a8c8c', '#6a1a18'])]
-for i in range(70):
-    lane = b.r.choice([29, 32.5, 39.5, 43]); b.on(b.r.choice(cars), lane, DROP, b.rnd(-300, 300), 1.9, 1.5, 4.5)
-for i in range(40): b.on(b.r.choice(cars), b.rnd(-300, 300), DROP, b.r.choice([-22, -25, -31, -34]), 4.5, 1.5, 1.9)
+for i in range(24):
+    b.on(b.r.choice(cars), b.r.choice([27.2, 44.8]), DROP, b.rnd(-250, 250), 1.9, 1.5, 4.5)
+for i in range(10): b.flat(paintw, 28 + i * 1.8, DROP + 0.05, -16, 0.9, 4, None); b.flat(paintw, 28 + i * 1.8, DROP + 0.05, -40, 0.9, 4, None)
 # neighbouring towers
-FM = [L('facade_office'), L('facade_glass'), L('facade_old'), L('facade_glass')]
-spots = [(70, -30, 36, 40, 190), (75, 30, 40, 44, 150), (72, 90, 36, 40, 100), (80, -100, 40, 40, 150), (-10, -110, 40, 40, 105), (-80, -120, 40, 44, 125), (40, -170, 40, 40, 170), (-30, -60, 50, 30, 80),
+FM = [L('facade_office'), L('facade_glass'), L('facade_old'), L('facade_glass', 'pale', tint='#8a9a9c')]
+spots = [(70, -30, 36, 40, 190), (75, 30, 40, 44, 150), (72, 90, 36, 40, 100), (80, -100, 40, 40, 150), (-10, -110, 40, 40, 165), (-80, -120, 40, 44, 150), (40, -170, 40, 40, 190), (-30, -62, 50, 30, 100),
          (-90, 0, 40, 40, 130), (-75, 60, 40, 40, 110), (0, 75, 50, 40, 130), (-150, -200, 40, 40, 200), (-140, -50, 40, 40, 140), (140, -40, 50, 50, 220), (140, 60, 50, 50, 180), (-60, -260, 50, 50, 220), (100, -190, 50, 50, 200), (-190, -90, 50, 50, 190)]
 for i, (x, z, w, d, h) in enumerate(spots):
     m = FM[i % 4]; b.bx(m, x - w / 2, DROP, z - d / 2, x + w / 2, DROP + h, z + d / 2, skip='y')
     if i % 2 == 0: b.bx(m, x - w / 3, DROP + h, z - d / 3, x + w / 3, DROP + h + 25, z + d / 3, skip='y')
     b.bx(rib, x - w / 2 - 0.5, DROP + h, z - d / 2 - 0.5, x + w / 2 + 0.5, DROP + h + 2, z + d / 2 + 0.5)
+    if i % 2: b.on(rib, x + 4, DROP + h, z, w * 0.3, 6, d * 0.3); b.on(steelg, x - 8, DROP + h, z + 5, 5, 4, 5)
     if x == 70 or x == 75:
         for k in range(int(d / 4) + 1): b.bx(rib, x - w / 2 - 0.8, DROP, z - d / 2 + k * 4 - 0.3, x - w / 2, DROP + h, z - d / 2 + k * 4 + 0.3, skip='yY')
 
@@ -304,12 +326,19 @@ with b.group('envelope'):
     env = M('envelope', '#d8d6cc', 0.7); b.rbox(env, 0, 0.015, 0, 0.25, 0.03, 0.32, 0.01, 1)
     b.flat(M('envstripe', '#3a2a7a', 0.6), 0, 0.031, 0.08, 0.25, 0.06, None); b.flat(M('envstripe2', '#e06a10', 0.6), 0, 0.031, 0.13, 0.25, 0.03, None)
     b.flat(PAPER(), 0.02, 0.032, -0.04, 0.12, 0.1, cell(7))
-    with b.group('env_flap', (0, 0.03, -0.16), parent='envelope'): b.bx(env, -0.125, 0, -0.04, 0.125, 0.004, 0)
+    b.flat(M('envinside', '#6a6a64', 0.9), 0, 0.0315, -0.135, 0.23, 0.045, None)
+    with b.group('env_flap', (-0.125, 0.03, -0.135), parent='envelope'):
+        b.bx(env, 0, 0, -0.026, 0.25, 0.005, 0.026); b.flat(M('envstripe', '#3a2a7a', 0.6), 0.125, 0.006, 0, 0.25, 0.012, None)
 with b.group('cell'):
-    b.rbox(M('nokia', '#1c2430', 0.4), 0, 0.012, 0, 0.048, 0.024, 0.13, 0.01, 2)
-    b.flat(E('lcd', '#80e070', 1.5), 0, 0.0245, -0.025, 0.032, 0.026, None)
+    nk = M('nokia', '#1c2430', 0.35)
+    b.rbox(nk, 0, 0.011, 0, 0.048, 0.022, 0.13, 0.009, 2)
+    b.box(P['black'], 0, 0.0222, -0.025, 0.038, 0.001, 0.034)
+    b.flat(E('lcd', '#80e070', 1.5), 0, 0.023, -0.025, 0.032, 0.026, None)
+    for k in range(3): b.box(P['black'], 0, 0.0222, -0.052 + k * 0.003, 0.014, 0.001, 0.0015)
+    b.box(P['chrome'], 0, 0.023, 0.0, 0.016, 0.003, 0.006)
     for i in range(3):
-        for j in range(4): b.box(P['grey'], (i - 1) * 0.012, 0.025, 0.012 + j * 0.011, 0.009, 0.003, 0.007)
+        for j in range(4): b.box(P['grey'], (i - 1) * 0.012, 0.023, 0.012 + j * 0.011, 0.009, 0.003, 0.007)
+    with b.at(0.014, 0.011, -0.064, rx=-PI / 2): b.cyl(P['black'], 0, 0, 0, 0.005, 0.02, 8)
 with b.group('window'):
     b.box(dark, 0, 0.01, 0, 1.2, 0.02, 0.06)
     with b.group('leafW', (-0.6, 0, 0), parent='window'):
@@ -338,7 +367,7 @@ def gantry(w, d, h, truss=False):
             b.rod(al, (-w / 2, -0.5, z), (w / 2, -0.5, z), 0.03, 5)
             for i in range(8): b.rod(al, (-w / 2 + i * w / 8, -0.5 if i % 2 else -0.08, z), (-w / 2 + (i + 1) * w / 8, -0.08 if i % 2 else -0.5, z), 0.02, 4)
         # lattice mast running down the facade
-        yel = M('hoist', '#b08a20', 0.5); mx, mz, e = w / 2 + 0.5, 0.2, 0.35
+        yel = M('hoist', '#b08a20', 0.5); mx, mz, e = -w / 2 - 0.5, 0.2, 0.35
         C4 = [(mx - e, mz - e), (mx + e, mz - e), (mx + e, mz + e), (mx - e, mz + e)]
         for x, z in C4: b.rod(yel, (x, -60, z), (x, 30, z), 0.04, 4)
         for j in range(-20, 30):

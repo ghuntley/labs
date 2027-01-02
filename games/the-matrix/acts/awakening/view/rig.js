@@ -9,6 +9,29 @@ const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3
 const W = (b, out) => b.getWorldPosition(out);
 const mid = (a, b, out, k = 0.5) => W(a, out).lerp(W(b, v3), k);
 
+// The frame of a posed torso, read from joint positions so twisted bones do not matter.
+export function torso(fig) {
+  const B = fig.bones, P = b => b.getWorldPosition(new THREE.Vector3());
+  const hip = P(B.hips), up = P(B.neck).sub(hip).normalize(), left = P(B.upperArmL).sub(P(B.upperArmR));
+  const out = new THREE.Vector3().crossVectors(left, up).normalize(); left.crossVectors(up, out);
+  return { hip, up, out, left };
+}
+// The skin over a figure's navel, found once per body and kept in the hips' frame.
+const navels = new WeakMap();
+function navelOf(fig) {
+  let n = navels.get(fig); if (n) return n;
+  const B = fig.bones, k = (fig.height || 1.8) / 1.8, T = torso(fig);
+  const from = T.hip.clone().addScaledVector(T.up, 0.15 * k);
+  n = B.hips.worldToLocal(from.clone().addScaledVector(T.out, 0.12 * k));
+  const skins = []; fig.root.traverse(o => { if (o.isSkinnedMesh && o.visible && !o.material?.transparent && !/hair|lash|eye|head|mouth|glass|awkGarment/i.test(o.name)) skins.push(o); });
+  if (!skins.length) return n;
+  for (const o of skins) o.computeBoundingSphere();
+  const ray = new THREE.Raycaster(from.clone().addScaledVector(T.out, 0.5), T.out.clone().negate(), 0, 0.6);
+  let hit = null; try { hit = ray.intersectObjects(skins, false)[0]; } catch { /* keep the estimate */ }
+  if (hit) { n = B.hips.worldToLocal(hit.point.clone()); navels.set(fig, n); }
+  return n;
+}
+
 // World position of a named body point on a posed figure.
 export function pointOf(fig, part, out = new THREE.Vector3()) {
   const B = fig?.bones; if (!B?.head) return null;
@@ -18,6 +41,16 @@ export function pointOf(fig, part, out = new THREE.Vector3()) {
     case 'mouth': return B.head.localToWorld(out.set(0, 0.01 * k, 0.1 * k));
     case 'chest': return B.upperChest.localToWorld(out.set(0, 0, 0.08 * k));
     case 'belly': return B.spine.localToWorld(out.set(0, 0, 0.12 * k));
+    case 'navel': return B.hips.localToWorld(out.copy(navelOf(fig)));
+    case 'neck': return W(B.neck, out);
+    case 'wristR': return W(B.handR, out);
+    case 'wristL': return W(B.handL, out);
+    case 'armR': return W(B.upperArmR, out);
+    case 'armL': return W(B.upperArmL, out);
+    case 'elbowR': return W(B.foreArmR, out);
+    case 'elbowL': return W(B.foreArmL, out);
+    case 'kneeR': return W(B.shinR, out);
+    case 'kneeL': return W(B.shinL, out);
     case 'hips': case 'body': return W(B.hips, out);
     case 'handR': return B.handR.localToWorld(out.set(-0.08 * k, -0.02, 0));
     case 'handL': return B.handL.localToWorld(out.set(0.08 * k, -0.02, 0));
@@ -34,15 +67,46 @@ export function pointOf(fig, part, out = new THREE.Vector3()) {
 }
 
 // Staging adjustments laid over the animated pose, read from actor.data.bend:
-// { w, add: {bone: [pitch, yaw, roll]}, head: [pitch, yaw, roll], set: {bone: [x, y, z]} } in degrees.
+// { w, add: {bone: [pitch, yaw, roll]}, head: [pitch, yaw, roll], set: {bone: [x, y, z]}, reach, hand, curl } in degrees.
 // `add` turns a bone in the actor's frame (+pitch leans forward, +yaw turns left, +roll leans right);
 // `head` aims the head outright in that frame; `set` replaces a bone's local rotation.
+// `reach: {R: {who, part, off, at, w, elbow}}` lays a palm on a point of a posed body (or a world point `at`).
+// `hand: {R: {dir, palm}}` aims the fingers and the palm; `curl: {R: [index, middle, ring, pinky]}` bends fingers.
+// Offsets and directions are [right, up, forward] in the frame of the actor they refer to.
 const bq = new THREE.Quaternion(), bp = new THREE.Quaternion(), br = new THREE.Quaternion(), be = new THREE.Euler(), bent = new Map();
 const D2R = Math.PI / 180;
-function bend(g, V, rdt) {
+const inFrame = (fig, [r, u, f], out) => out.set(-r, u, f).applyQuaternion(fig.root.quaternion);
+const S0 = new THREE.Vector3(), S1 = new THREE.Vector3(), S2 = new THREE.Vector3(), S3 = new THREE.Vector3(), S4 = new THREE.Vector3(), S5 = new THREE.Vector3(), S6 = new THREE.Vector3();
+const bm = new THREE.Matrix4();
+// Two-bone solve that brings the palm of one arm to a world point. Returns the new world rotations.
+function solveArm(fig, side, target, pole, out) {
+  const U = fig.bones['upperArm' + side], F = fig.bones['foreArm' + side], H = fig.bones['hand' + side]; if (!U || !F || !H) return null;
+  const a = W(U, S0), b = W(F, S1), c = W(H, S2), l1 = a.distanceTo(b), l2 = b.distanceTo(c), k = (fig.height || 1.8) / 1.8;
+  const to = S3.subVectors(target, a); let d = to.length(); if (d < 1e-4) return null; to.divideScalar(d);
+  d = clamp(d - 0.07 * k, 0.08, (l1 + l2) * 0.995);
+  const along = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - along * along));
+  const p = pole ? inFrame(fig, pole, S4) : inFrame(fig, [side === 'R' ? 0.5 : -0.5, -1, -0.3], S4).addScaledVector(S5.subVectors(b, a), 1.5);
+  p.addScaledVector(to, -p.dot(to)).normalize();
+  const e = S5.copy(a).addScaledVector(to, along).addScaledVector(p, h), w = S6.copy(a).addScaledVector(to, d);
+  const q1 = new THREE.Quaternion().setFromUnitVectors(b.clone().sub(a).normalize(), e.clone().sub(a).normalize());
+  const f0 = c.clone().sub(b).normalize().applyQuaternion(q1), q2 = new THREE.Quaternion().setFromUnitVectors(f0, w.clone().sub(e).normalize());
+  out.u = U.getWorldQuaternion(new THREE.Quaternion()).premultiply(q1); out.f = F.getWorldQuaternion(new THREE.Quaternion()).premultiply(q1).premultiply(q2);
+  return out;
+}
+function handAim(fig, side, { dir, palm }) {
+  const x = inFrame(fig, dir, new THREE.Vector3()).normalize(), y = inFrame(fig, palm, new THREE.Vector3()).negate();
+  if (side === 'R') x.negate();
+  const z = new THREE.Vector3().crossVectors(x, y).normalize(); y.crossVectors(z, x);
+  return new THREE.Quaternion().setFromRotationMatrix(bm.makeBasis(x, y, z));
+}
+let bentAt = -1;
+// Apply this frame's staging adjustments. Set views call it early when they attach things to posed bodies.
+export function bend(g, V, rdt) {
+  if (bentAt === g.realTime) rdt = 0; bentAt = g.realTime;
   for (const [b, m] of bent) { if (b.quaternion.equals(m.out)) b.quaternion.copy(m.in); else bent.delete(b); }
   for (const a of g.actors.values()) {
     const B = a.data?.bend; if (!B || !a.visible) continue;
+    if (B.tick) B.tick(B, g.realTime);
     const fig = V.figure(a); if (!fig?.bones) continue;
     const st = B.now ? (B.k = B.w ?? 1) : (B.k = (B.k ?? 0) + ((B.w ?? 1) - (B.k ?? 0)) * (1 - Math.exp(-(B.rate || 6) * rdt)));
     if (st < 0.002) { if (B.w === 0) delete a.data.bend; continue; }
@@ -64,6 +128,20 @@ function bend(g, V, rdt) {
       }
     }
     for (const n in B.set || {}) { const b = fig.bones[n]; if (!b) continue; const [x, y, z] = B.set[n]; keep(b); put(b, bq.setFromEuler(be.set(x * D2R, y * D2R, z * D2R, 'YXZ'))); }
+    const world = (b, q, w = 1) => { keep(b); b.parent.getWorldQuaternion(bp); bp.invert().multiply(q); if (w < 1) bp.copy(b.quaternion).slerp(b.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(q), w); put(b, bp); };
+    for (const s in B.reach || {}) {
+      const R = B.reach[s], w = R.w ?? 1; if (w <= 0.01) continue;
+      let t = R.at ? new THREE.Vector3().fromArray(R.at) : null;
+      if (!t) { const o = R.who ? V.figure(R.who) : fig; if (!o) continue; o.root.updateMatrixWorld(true); t = pointOf(o, R.part || 'chest', new THREE.Vector3()); if (!t) continue; if (R.off) t.add(inFrame(o, R.off, new THREE.Vector3())); }
+      else if (R.off) t.add(inFrame(fig, R.off, new THREE.Vector3()));
+      const q = solveArm(fig, s, t, R.elbow, {}); if (!q) continue;
+      world(fig.bones['upperArm' + s], q.u, w); world(fig.bones['foreArm' + s], q.f, w);
+    }
+    for (const s in B.hand || {}) { const b = fig.bones['hand' + s]; if (b) world(b, handAim(fig, s, B.hand[s]), B.hand[s].w ?? B.reach?.[s]?.w ?? 1); }
+    for (const s in B.curl || {}) ['index', 'middle', 'ring', 'pinky'].forEach((f, i) => {
+      const c = B.curl[s][i]; if (c === undefined || c === null) return;
+      [1.45, 1.75, 1.15].forEach((j, n) => { const b = fig.bones[f + (n + 1) + s]; if (!b) return; keep(b); put(b, bq.setFromAxisAngle(S0.set(0, 0, 1), j * c * (s === 'R' ? 1 : -1))); });
+    });
   }
 }
 
@@ -118,7 +196,6 @@ export function installRig(V) {
   function update(dt, rdt, g) {
     for (const f of hidden) f.root.visible = true; hidden = [];
     bend(g, V, rdt);
-    g.awkAspect = cam.aspect;
     const s = live(g);
     if (!s) { cur = null; const L0 = g.awk && g.awk.gen === g.gen && g.awk.lit; if (L0 && g.cam.mode !== 'follow') { const a = g.actor(L0.who); const fig = a && V.figure(a); if (fig && pointOf(fig, 'eyes', P)) light(g, { h: L0.h || 1, x: 0, light: L0 }, P); else off(); } else off(); return; }
     const fresh = s !== cur; if (fresh) { cur = s; age = 0; fix = fix2 = null; }

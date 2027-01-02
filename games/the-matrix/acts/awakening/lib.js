@@ -1,8 +1,8 @@
 // Shared staging helpers for act 1. Pure simulation code.
 import { A } from './tuning.js';
 import { clamp, damp, dist2, lerp, local, mix3, yawTo, wrap, dampAngle } from '../../core/util.js';
-import { frame, cov, ots, two, aperture, bodyPoint, live, aspectOf, tallness, fitFov } from './cine.js';
-export { frame, cov, ots, two, aperture, bodyPoint, live };
+import { frame, cov, ots, two, aperture, bodyPoint, live, aspectOf, tallness, fitFov, scrubShot } from './cine.js';
+export { frame, cov, ots, two, aperture, bodyPoint, live, scrubShot, aspectOf, tallness, fitFov };
 export { A, clamp, damp, dist2, lerp, local, mix3, yawTo, wrap, dampAngle };
 
 // Per-beat state shared with set views. Views only read it.
@@ -201,11 +201,11 @@ export async function hush(g, drop = false) {
 // A choice between spoken replies. opts: [[lineId, value], ...]
 export function reply(g, opts, o = {}) {
   if (talking(g)) return hush(g, true).then(() => reply(g, opts, o));
-  // Choices sit on the right of a wide screen, so move the speaker left of them.
+  // Choices sit along the bottom, so lift the speaker's face above them.
   const s = live(g), who = g.actor(o.who || (s && s.mode !== 'two' ? s.a : null));
   if (who?.visible && !o.keepCam) {
     const same = s && s.a === who && s.mode === 'one' && !s.at;
-    frame(g, who, 'mcu', { ...(same ? { yaw: s.yaw * 180 / Math.PI, ang: s.ang, el: s.el, h: Math.max(0.45, Math.min(s.h, 0.8)), blend: 0.6 } : { from: o.from || s?.other || undefined, ang: 15 }), x: -0.38, dur: 8, light: s?.light, hide: s?.hide, ...(o.cam || {}) });
+    frame(g, who, 'mcu', { ...(same ? { yaw: s.yaw * 180 / Math.PI, ang: s.ang, el: s.el, h: Math.max(0.45, Math.min(s.h, 0.8)), blend: 0.6 } : { from: o.from || s?.other || undefined, ang: 15 }), x: same ? s.x * 0.6 : -0.12, y: 0.46, dur: 8, light: s?.light, hide: s?.hide, ...(o.cam || {}) });
   }
   return g.choose(opts.map(([line, value, text]) => (g.lines[line] ? { line, value, text } : { text: line, value })), o);
 }
@@ -303,3 +303,8 @@ export function scrub(a, clip, o = {}) {
 }
 // Per-beat look override that survives sharing a set between beats.
 export const mood = (g, over = {}, dur = 0) => g.look(g.setDef.look, over, dur);
+// Lay staging adjustments over an actor's pose (see view/rig.js). Returns the live object.
+export const bend = (a, o = {}) => (a.data.bend = { now: 1, ...o });
+export const unbend = (a, now = false) => { if (!a.data.bend) return; if (now) delete a.data.bend; else Object.assign(a.data.bend, { now: 0, w: 0, rate: 5 }); };
+// Hold a body still for close staging: no idle glances, fidgets or talking gestures.
+export const still = (a, o = {}) => { Object.assign(a.data, { glance: false, fidget: false, gestures: false, ...o }); return a; };

@@ -1,5 +1,5 @@
 // Guided stealth through the cubicles. Guards follow scripted routes; partitions hide a crouching player.
-import { A, clamp, damp, dist2, yawTo, wrap, dampAngle, diff, chatter } from './lib.js';
+import { A, clamp, damp, lerp, dist2, yawTo, wrap, dampAngle, diff, chatter, aspectOf, tallness } from './lib.js';
 import { DRAW } from './hud.js';
 import { painter } from './play.js';
 
@@ -38,8 +38,10 @@ export function sneak(g, p, o) {
   const tick = patrol(g, o.guards), via = [...(o.via || []), [o.goal[0], o.goal[2]]];
   p.mode = 'fixed'; p.crouch = true; p.pose('crouch_idle');
   g.objective(o.text, o.goal);
-  g.cam.follow({ dist: A.stealthCamDistM, pitch: A.stealthCamPitch, shoulder: 0, fov: 55, yaw: yawTo(p.pos, o.goal), blend: 0.5 });
-  g.cam.assist = c => { c.pitch = clamp(c.pitch, -1.0, -0.35); };
+  // The ceiling stops the camera pulling back, so narrow screens look down more steeply through a wider lens.
+  const tall = tallness(aspectOf(g));
+  g.cam.follow({ dist: A.stealthCamDistM, pitch: lerp(A.stealthCamPitch, -0.95, tall), shoulder: 0, fov: lerp(55, A.stealthTallFov, tall), yaw: yawTo(p.pos, o.via?.[0] ? [o.via[0][0], 0, o.via[0][1]] : o.goal), blend: 0.5 });
+  g.cam.assist = c => { c.pitch = clamp(c.pitch, -1.1, -0.35); };
   const k = diff(g, 0.6, 1, 1.35); let ready = !o.waitFor, vi = 0, warned = false;
   const first = !ready && o.waitLine ? o.waitLine : o.goLine, voice = chatter(g, first ? [first] : []);
   return g.activity({ kind: 'stealth', control: 'sneak', touch: ['crouch'], state: { det: 0, crouch: true, draw: painter(DRAW.stealth), label: o.label || 'Stay low behind the partitions. {crouch} toggles stance.', goT: 0 },
