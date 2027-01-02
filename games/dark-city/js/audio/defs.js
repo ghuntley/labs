@@ -6,7 +6,7 @@ export const own = (table, k) => (typeof k === 'string' && Object.prototype.hasO
 
 // ---------------------------------------------------------------- one-shots
 // range/ref in metres, wet = reverb send, jit = pitch jitter, duck = dip the music, cap = caption
-const STEP = { range: 28, ref: 5, wet: 0.22, jit: 0.06, max: 4, pri: 0 };
+const STEP = { range: 28, ref: 5, wet: 0.22, jit: 0.06, max: 4, pri: 0, gain: 1.4 };
 const NEAR = { range: 35, ref: 5, wet: 0.3 };
 const SMALL = { range: 20, ref: 4, wet: 0.15, jit: 0.04 };
 const BIG = { range: 320, ref: 30, wet: 0.35, jit: 0.06, max: 3, gap: 0.25, pri: 2, duck: 0.6, width: 0.8, gain: 0.65 };
@@ -18,18 +18,18 @@ const CUE = { fixed: true, tonal: true, wet: 0.1, max: 1, gap: 0.3, pri: 3 };
 
 export const SFXDEF = {
   step: STEP, stepWood: STEP, stepTile: STEP, stepMetal: STEP, stepWater: STEP, stepGravel: STEP, stepSoft: STEP,
-  land: { ...STEP, pri: 1 }, cloth: SMALL,
+  land: { ...STEP, pri: 1, gain: 1 }, cloth: SMALL,
   door: { ...NEAR, cap: 'Door opens' }, doorClose: { ...NEAR, cap: 'Door closes' }, doorSlam: { ...HIT, range: 80, duck: 0.4, cap: 'Door slams' },
   doorLocked: { ...NEAR, cap: 'Locked door rattles' }, knock: { ...NEAR, range: 50, cap: 'Knocking' }, creak: { ...NEAR, cap: 'Creaking' },
   elevator: { ...NEAR, range: 50, fixed: true, cap: 'Elevator bell' },
   phoneRing: { ...NEAR, range: 60, fixed: true, max: 1, gap: 1, pri: 3, cap: 'Telephone rings' }, phonePick: SMALL, phoneHang: SMALL, phoneDial: { ...SMALL, cap: 'Dialling' },
   clockTick: { ...SMALL, fixed: true, max: 2 }, clockChime: { ...BIG, fixed: true, max: 4, gap: 0.4, wet: 0.5, cap: 'Clock chimes' },
-  clockStop: { ...BIG, fixed: true, max: 1, duck: 1, cap: 'The clocks stop' }, switchThrow: { ...HIT, gain: 0.75, range: 120, ref: 10, duck: 0.6, cap: 'Heavy switch thrown' },
+  clockStop: { ...BIG, fixed: true, max: 1, duck: 1, cap: 'The clocks stop' }, clockStart: { ...BIG, fixed: true, max: 1, duck: 0.5, cap: 'The clocks start again' }, switchThrow: { ...HIT, gain: 0.75, range: 120, ref: 10, duck: 0.6, cap: 'Heavy switch thrown' },
   machineStart: { ...BIG, fixed: true, max: 1, cap: 'Machinery starts up' }, machineStop: { ...BIG, fixed: true, max: 1, cap: 'Machinery winds down' },
   rumble: { ...BIG, cap: 'Rumbling' }, grind: { ...BIG, duck: 0.3, cap: 'Stone grinding' }, groan: { ...BIG, duck: 0.3, cap: 'Metal groaning' },
   rise: { ...BIG, cap: 'A building rises' }, sink: { ...BIG, cap: 'A building sinks' }, fuse: { ...BIG, duck: 1, cap: 'Buildings grind together' },
   settle: { ...BIG, gain: 0.5, duck: 0.2 }, crash: { ...BIG, ref: 15, duck: 0.8, cap: 'Crash' }, collapse: { ...BIG, gain: 0.75, ref: 40, range: 500, duck: 1, max: 2, cap: 'Building collapses' },
-  debris: { ...HIT, max: 3, gap: 0.1 },
+  debris: { ...HIT, max: 3, gap: 0.1, gain: 1.3 },
   tuneStart: TUNE, tuneCharge: { ...TUNE, max: 1 }, tuneRelease: { ...TUNE, duck: 0.5 }, tunePush: { ...TUNE, gain: 0.7, fixed: false, jit: 0.04, duck: 0.6, max: 3 },
   tuneFail: { ...TUNE, max: 1, gap: 0.25 }, tuneDoor: { ...TUNE, gain: 0.65, max: 1, cap: 'A doorway opens in the wall' }, tuneLift: TUNE, tuneShield: TUNE,
   clash: { ...TUNE, gain: 0.7, range: 200, ref: 15, duck: 0.8, fixed: false, jit: 0.03, cap: 'Two wills collide' }, ripple: { ...TUNE, fixed: false, jit: 0.05, max: 3 },
@@ -54,6 +54,8 @@ export const SFXDEF = {
   sting: { ...CUE, gain: 0.75, duck: 1, gap: 1 }, whooshMemory: { ...CUE, duck: 0.6 }, fireIgnite: { ...HIT, gain: 0.5, range: 80, cap: 'Fire catches' },
   shopBell: { ...NEAR, cap: 'Shop bell' }, cellDoor: { ...HIT, cap: 'Cell door slams' }, drawer: SMALL, suitcase: SMALL, cup: SMALL, scribble: SMALL,
   squeak: { ...SMALL, cap: 'Squeaking' }, whistle: { ...LOUD, duck: 0.3, cap: 'Whistle' }, match: SMALL, tear: SMALL, beads: SMALL,
+  bucket: { ...HIT, cap: 'Metal clatters' }, deskBell: { ...NEAR, fixed: true, cap: 'Desk bell' },
+  transform: { ...TUNE, fixed: false, jit: 0.03, max: 2, gap: 0.5, duck: 0.4, cap: 'The room shifts' },
   applause: { ...HIT, ref: 10, fixed: true, cap: 'Applause' }, cameraFlash: NEAR, _clink: { ...SMALL, gain: 1.4 }, _typing: { ...NEAR, gain: 1.4, cap: 'Typewriter' },
   bellToll: { ...BIG, fixed: true, ref: 50, range: 600, wet: 0.5, cap: 'Bell tolls' }, impact: { ...CUE, tonal: false, duck: 1 }, riser: { ...CUE },
 };
@@ -66,7 +68,7 @@ export const ALIASES = {
   locked: 'doorLocked', phone: 'phoneRing', ring: 'phoneRing', tick: 'clockTick', chime: 'clockChime', bell: 'bellToll', lever: 'switchThrow',
   shot: 'gunshot', shoot: 'gunshot', gun: 'gunshot', hit: 'punch', explode: 'crash', explosion: 'crash', shatter: 'glassBreak', glass: 'glassBreak',
   ui: 'uiMove', uiHover: 'uiMove', hover: 'uiMove', select: 'uiOk', confirm: 'uiOk', back: 'uiBack', cancel: 'uiBack', pickup: 'clue', success: 'found',
-  tune: 'tuneStart', memory: 'whooshMemory', stinger: 'sting', boom: 'impact', dial: 'phoneDial', hangUp: 'phoneHang', clink: '_clink', typewriter: '_typing', siren: '_siren', gull: '_gull', dog: '_dog',
+  tune: 'tuneStart', memory: 'whooshMemory', stinger: 'sting', boom: 'impact', dial: 'phoneDial', hangUp: 'phoneHang', clink: '_clink', typewriter: '_typing', clatter: 'bucket', morph: 'transform', siren: '_siren', gull: '_gull', dog: '_dog',
   // names from FX in core/vocab.js
   shockwave: 'tunePush', rubble: 'debris', splinters: 'woodBreak', glassShatter: 'glassBreak', steamPuff: 'hiss',
   memoryFlash: 'whooshMemory', imprint: 'inject', alienGlimpsed: 'alienClick', alienDeath: 'alienSqueal', crumble: 'debris',
@@ -89,7 +91,7 @@ export function surface(m) {
 // power 0..1 moves between the pairs given for vol, pitch and hz (low-pass), and fades layers in and out.
 const lb = { range: 300, ref: 25, wet: 0.3 };
 export const LOOPS = {
-  tuneHum: { layers: [{ f: 'tuneHum' }, { f: 'tuneHigh', in: [0.15, 1] }], vol: [0.55, 1.15], pitch: [1, 1.06], hz: [900, 16000], power: 0.4, tonal: true, sync: true, range: 80, ref: 8, wet: 0.35, fadeIn: 0.15, fadeOut: 0.5 },
+  tuneHum: { layers: [{ f: 'tuneHum' }, { f: 'tuneHigh', in: [0.15, 1] }], gain: 1.2, vol: [0.55, 1.15], pitch: [1, 1.06], hz: [900, 16000], power: 0.4, tonal: true, sync: true, range: 80, ref: 8, wet: 0.35, fadeIn: 0.15, fadeOut: 0.5 },
   machine: { vol: [0.5, 1.1], pitch: [0.8, 1.1], hz: [1200, 14000], power: 0.7, range: 150, ref: 12, fadeIn: 0.8, fadeOut: 1.2 },
   engine: { vol: [0.6, 1.2], pitch: [0.85, 1.7], hz: [1500, 9000], power: 0.15, range: 90, ref: 6 },
   train: { vol: [0.4, 1.1], pitch: [0.7, 1.15], hz: [1500, 14000], power: 0.7, range: 200, ref: 15, fadeIn: 0.6, fadeOut: 0.8 },
@@ -106,13 +108,14 @@ export const LOOPS = {
   clash: { vol: [0.5, 1.2], pitch: [0.9, 1.15], hz: [1500, 14000], range: 200, ref: 15, tonal: true, fadeIn: 0.1 },
   wind: { vol: [0.3, 1.3], pitch: [0.85, 1.15], wet: 0, range: 100, ref: 20, fadeIn: 1, fadeOut: 1 },
   steam: { vol: [0.4, 1.2], range: 40, ref: 4 },
+  surf: { layers: [{ f: 'b_surf' }], gain: 1.5, vol: [0.5, 1.3], range: 80, ref: 8, wet: 0.15, fadeIn: 1, fadeOut: 1.2 },
 };
 
 // ---------------------------------------------------------------- ambiences
 // beds: [loop, gain, { hz, hp, rate, wide }]    events: [sound(s), min gap s, max gap s, gain, { hz, rate, wet, wide }]
 export const SCENES = {
   street: { space: 'street', beds: [['b_city', 1]], events: [['_carPass', 7, 16, 0.8], ['_horn', 14, 30, 0.5], ['_siren', 40, 80, 0.45], ['_dog', 30, 60, 0.4], ['_trainFar', 35, 70, 0.5]] },
-  rain: { space: 'street', beds: [['rain', 0.9], ['b_city', 0.45, { hz: 1200 }]], events: [['_thunderFar', 18, 40, 1], ['_carPass', 12, 25, 0.5, { hz: 1500 }], ['drip', 1.5, 5, 0.35]] },
+  rain: { space: 'street', beds: [['rain', 0.7], ['b_city', 0.45, { hz: 1200 }]], events: [['_thunderFar', 18, 40, 1], ['_carPass', 12, 25, 0.5, { hz: 1500 }], ['drip', 1.5, 5, 0.35]] },
   alley: { space: 'alley', beds: [['b_alley', 1], ['b_far', 0.6]], events: [['drip', 0.8, 3.5, 0.6, { wet: 0.6 }], ['_steam', 15, 30, 0.4], ['_dog', 25, 50, 0.45], ['_rattle', 20, 45, 0.3], ['_siren', 45, 90, 0.35]] },
   room: { space: 'room', beds: [['b_room', 1], ['b_far', 0.35, { hz: 350 }]], events: [['_creak', 12, 30, 0.5], ['_radiator', 25, 50, 0.4], ['_carPass', 25, 50, 0.35, { hz: 500 }]] },
   hotel: { space: 'corridor', beds: [['b_room', 1], ['b_murmur', 0.3, { hz: 700 }]], events: [['_doorFar', 10, 25, 0.7], ['_creak', 9, 20, 0.6], ['_phoneFar', 35, 70, 0.4], ['_radiator', 20, 40, 0.4]] },
@@ -122,7 +125,7 @@ export const SCENES = {
   lab: { space: 'lab', beds: [['b_lab', 1]], events: [['_bottles', 6, 14, 0.6], ['_bubble', 3, 8, 0.7], ['_clankFar', 18, 35, 0.35], ['_steam', 16, 30, 0.3]] },
   underworld: { space: 'underworld', beds: [['b_under', 1]], events: [['_clankFar', 6, 14, 0.8], ['_groanFar', 10, 22, 0.8], ['_tickFar', 8, 16, 0.6], ['_whisper', 20, 40, 0.5], ['_steam', 18, 35, 0.35]] },
   subway: { space: 'subway', beds: [['b_station', 1]], events: [['_trainFar', 14, 28, 1], ['drip', 3, 8, 0.4, { wet: 0.8 }], ['_gust', 15, 30, 0.5]] },
-  train: { space: 'car', beds: [['train', 0.6, { hz: 5000, wide: 0 }]], events: [['_rattle', 6, 14, 0.35, { hz: 2500 }]] },
+  train: { space: 'car', beds: [['train', 0.42, { hz: 5000, wide: 0 }]], events: [['_rattle', 6, 14, 0.35, { hz: 2500 }]] },
   aquarium: { space: 'hall', beds: [['b_tank', 1]], events: [['_bubble', 2, 6, 0.7], ['drip', 3, 8, 0.4, { wet: 0.7 }], ['_creak', 20, 40, 0.4]] },
   river: { space: 'open', beds: [['b_river', 1], ['b_far', 0.4]], events: [['_lap', 3, 7, 0.7], ['_ferry', 30, 60, 0.8], ['_creak', 15, 30, 0.35]] },
   canal: { space: 'tunnel', beds: [['b_canal', 1]], events: [['drip', 0.8, 3, 0.7, { wet: 0.9 }], ['_lap', 3, 8, 0.6, { wet: 0.6 }], ['_groanFar', 25, 50, 0.3]] },
@@ -130,7 +133,7 @@ export const SCENES = {
   car: { space: 'car', beds: [['b_car', 1, { wide: 0.3 }]], events: [['_carPass', 8, 18, 0.5, { hz: 900 }]] },
   frozen: { space: 'frozen', beds: [['b_frozen', 0.7, { wide: 0 }]], events: [] },
   space: { space: 'void', beds: [['b_space', 1]], events: [['_shimmer', 10, 20, 0.4]] },
-  beach: { space: 'open', beds: [['b_surf', 1]], events: [['_gull', 6, 15, 0.7]] },
-  sea: { space: 'open', beds: [['b_sea', 1], ['wind', 0.3]], events: [['_gull', 14, 30, 0.45], ['_gust', 10, 20, 0.5]] },
+  beach: { space: 'open', beds: [['b_surf', 0.85]], events: [['_gull', 6, 15, 0.7]] },
+  sea: { space: 'open', beds: [['b_sea', 0.8], ['wind', 0.3]], events: [['_gull', 14, 30, 0.45], ['_gust', 10, 20, 0.5]] },
   memory: { space: 'memory', beds: [['b_memory', 1]], events: [['_bird', 4, 10, 0.6], ['_gull', 12, 25, 0.35, { hz: 3000 }], ['_shimmer', 8, 16, 0.5]] },
 };

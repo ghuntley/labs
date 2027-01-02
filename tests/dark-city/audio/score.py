@@ -186,7 +186,7 @@ class Score:
     def __init__(s, name, bpm, bars, meter=4, swing=0.0, hall=2.8, wet=1.0, damp=.5, loop=True, tail=8, human=1.0):
         s.name, s.bpm, s.bars, s.meter, s.swing = name, bpm, bars, meter, swing
         s.hall, s.wet, s.damp, s.loop, s.tail, s.human = hall, wet, damp, loop, tail, human
-        s.parts = {}; s.r = rng(name); s.layer_bars = {}; s.post = {}
+        s.parts = {}; s.r = rng(name); s.layer_bars = {}; s.post = {}; s.shape = None
 
     @property
     def beats(s): return s.bars * s.meter
@@ -198,6 +198,13 @@ class Score:
         inst = inst or name
         if pan is None: pan = O.DEFS[inst][2].get('pan', 0) if inst in O.DEFS else 0
         p = Part(s, name, inst, gain, pan, send, layer, o); s.parts[name] = p; return p
+
+    def arc(s, pts, depth=1.0):
+        """Long-range dynamics for the whole base layer: [(position 0..1, dB)]. The ends are tied together."""
+        pts = sorted(pts)
+        if pts[0][0] > 0: pts.insert(0, (0, pts[-1][1]))
+        if pts[-1][0] < 1: pts.append((1, pts[0][1]))
+        s.shape = [(u, g * depth) for u, g in pts]
 
     def sec(s, b):
         if s.swing:
@@ -260,7 +267,14 @@ class Score:
         if 'width' in P.o: x = width(x, P.o['width'])
         # every part is brought to the same perceived level; `gain` is then its place in the mix
         lvl = active(x)
-        return pan(x, P.pan) * db(-24 - lvl + P.gain if lvl > -90 else 0), n
+        x = pan(x, P.pan) * db(-24 - lvl + P.gain if lvl > -90 else 0)
+        if s.shape and P.layer == 0 and P.inst != 'raw':
+            u, g = zip(*s.shape); k = .6 if P.name.startswith('lead') else 1.0
+            pos = (np.arange(0, len(x) + 512, 512) % n) / n
+            c = np.interp(pos, u, g)
+            c = uniform_filter1d(c, 60, mode='nearest')
+            x = mul(x, f32(db(k * np.interp(np.arange(len(x)), np.arange(len(c)) * 512, c))))
+        return x, n
 
     def render(s, report=True):
         stems, sends = {}, {}
@@ -285,7 +299,7 @@ class Score:
 
 def active(x):
     """Perceived level in dB over the sounding portion of a part."""
-    y = shelf(hp(mono(x), 60), 1500, 4); y = shelf(y, 200, -4, high=False)
+    y = shelf(hp(mono(x), 45), 1500, 4); y = shelf(y, 150, -1.5, high=False)
     e = follow(y, .4)[::2205]
     if e.max() <= 1e-7: return -120.
     e = e[e > e.max() * .18]

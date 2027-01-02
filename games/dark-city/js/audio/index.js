@@ -88,7 +88,7 @@ export function createAudio({ capture = false, quality, seed = 1, onCaption = nu
       if (h.stopped || o == null) return h;
       if (typeof o === 'number') o = { vol: o };
       if (kind === 'loop') { recSlow('h' + h.n, 'set', h.n, o); if (E && inner.o) E.setLoop(inner, o); else Object.assign((h._o ||= {}), o); }
-      else if (inner.v && E && o.vol !== undefined) inner.v.A.glide(clamp(+o.vol || 0, 0, 4), E.now, 0.05);
+      else if (inner.v && E && !inner.v.dead && E.now < inner.v.end && o.vol !== undefined) inner.v.A.glide(clamp(+o.vol || 0, 0, 4), E.now, 0.05);
       return h;
     };
     return h;
@@ -263,7 +263,9 @@ export async function mixCues(cues, seconds, rate = 48000, { from = 0, seed = 1,
   if (!seconds) seconds = Math.max(1, ...list.map(c => c.t - from)) + 2;
   if (from) list = list.map(c => ({ ...c, t: c.t - from }));
   list = list.filter(c => c.t < seconds);
-  const ctx = new C(2, Math.max(1, Math.ceil(seconds * rate)), rate);
+  // the limiter needs a moment to settle after a context starts, so render a lead-in and cut it off
+  const lead = Math.round(0.4 * rate / 128) * 128, len = Math.max(1, Math.ceil(seconds * rate)), t0 = lead / rate;
+  const ctx = new C(2, lead + len, rate);
   const store = new Store(ctx, { keepAll: true });
   const need = { music: [], sfx: [], ambience: [], loops: [] };
   for (const c of list) {
@@ -272,6 +274,7 @@ export async function mixCues(cues, seconds, rate = 48000, { from = 0, seed = 1,
   }
   await Promise.all(filesFor(need).map(f => store.load(f)));
   const E = new Engine(ctx, ctx.destination, store, { offline: true, seed });
+  E.clock = t0;
   const H = new Map(); let auto = 0;
 
   const apply = (c, pre) => {
@@ -320,12 +323,14 @@ export async function mixCues(cues, seconds, rate = 48000, { from = 0, seed = 1,
   const dt = 1 / 60; let i = 0;
   for (let f = 0, n = Math.ceil(seconds / dt); f < n; f++) {
     const end = (f + 1) * dt;
-    while (i < run.length && run[i].t < end) { E.clock = Math.max(E.clock, run[i].t); apply(run[i++], false); E.update(0); }
-    E.clock = Math.max(E.clock, end); E.update(dt);
+    while (i < run.length && run[i].t < end) { E.clock = Math.max(E.clock, t0 + run[i].t); apply(run[i++], false); E.update(0); }
+    E.clock = Math.max(E.clock, t0 + end); E.update(dt);
   }
-  if (tail > 0) E.gateA.ramp(0, Math.max(0, seconds - tail), tail);
-  const buf = await new Promise((ok, no) => { ctx.oncomplete = e => ok(e.renderedBuffer); const p = ctx.startRendering(); if (p?.then) p.then(ok, no); });
+  if (tail > 0) E.gateA.ramp(0, t0 + Math.max(0, seconds - tail), Math.min(tail, seconds));
+  const full = await new Promise((ok, no) => { ctx.oncomplete = e => ok(e.renderedBuffer); const p = ctx.startRendering(); if (p?.then) p.then(ok, no); });
+  const buf = ctx.createBuffer(2, len, rate);
   let pk = 0; const ch = [buf.getChannelData(0), buf.getChannelData(1)];
+  for (let c = 0; c < 2; c++) ch[c].set(full.getChannelData(c).subarray(lead, lead + len));
   for (const d of ch) for (let k = 0; k < d.length; k++) { const a = Math.abs(d[k]); if (a > pk) pk = a; }
   const g = normalize ? normalize / (pk || 1) : pk > 0.98 ? 0.98 / pk : 1;
   if (g !== 1) for (const d of ch) for (let k = 0; k < d.length; k++) d[k] *= g;

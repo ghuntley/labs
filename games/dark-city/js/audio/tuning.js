@@ -2,11 +2,11 @@
 export const T = {
   // bus levels (linear gain at volume 1)
   masterGain: 0.9,
-  musicGain: 0.85,
-  sfxGain: 0.8,
-  loopGain: 0.6,               // held loops, on top of the effects bus
-  ambienceGain: 0.55,
-  uiGain: 0.75,
+  musicGain: 1.05,
+  sfxGain: 1.05,
+  loopGain: 0.68,              // held loops, on top of the effects bus
+  ambienceGain: 0.6,
+  uiGain: 0.6,
   limiterThresholdDb: -8,
   limiterRatio: 6,
 
@@ -46,6 +46,13 @@ export const T = {
   muffleClosedHz: 320,
   muffleGainDb: -5,
   muffleGlideSec: 0.25,
+
+  // a small period loudspeaker ({ radio: true })
+  radioLowHz: 380,
+  radioHighHz: 3200,
+  radioGain: 0.8,
+  musicRefDistM: 5,
+  musicRangeM: 45,
 
   // effects
   maxVoices: 28,

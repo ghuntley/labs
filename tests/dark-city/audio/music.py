@@ -105,9 +105,8 @@ def title():
         k.hit(b * 4, 'bd', .8); k.pat(b * 4, 'taiko', '..x..x.x' if b % 2 else '...x..x.', .5, .55)
     for b in (0, 8): k.hit(b * 4, 'crash', .6)
     for b in (8, 16): k.hit(b * 4, 'crashS', .6, rev=True, max=2.5)
+    s.arc([(0, -2), (.3, 0), (.5, 0), (.75, 2.5), (.9, 1), (1, -2)])
     return s
-
-
 
 
 def cyc(s, text, n=2, tr=0, layer=True):
@@ -152,21 +151,24 @@ def dread():
 
 @cue(lufs=-21, rest=.3, key='Dm', check=('lead', 'lead2'))
 def mystery():
-    """Who am I? Celesta and harp circle over soft strings; a clarinet asks the question."""
+    """Who am I? Harp and celesta circle over uneasy strings; a clarinet asks the question."""
     s = Score('mystery', 84, 16, hall=3)
     A, P = cyc(s, 'Dmadd9 | Dm/C | Bbmaj7#11 | A7sus A | Gm9 | Dm/F | Ebmaj7 | A7b9')
     pat = [0, 2, 4, 3, 5, 3, 4, 2]
-    arp(s.part('harp', gain=-8, send=.45), P, pat, .5, 50, .5, accent=[1.1, .8, .9, .8, 1, .8, .9, .8])
-    arp(s.part('cel', 'celesta', gain=-14, send=.6), P, [None, None, 2, None, None, 4, None, 3], .5, 74, .45)
+    arp(s.part('harp', gain=-9, send=.45), P, pat, .5, 50, .5, accent=[1.1, .8, .9, .8, 1, .8, .9, .8])
+    arp(s.part('pz', 'vcP', gain=-10, send=.4), P, [0, None, None, 2, None, None, 1, None], .5, 40, .55)
+    arp(s.part('cel', 'celesta', gain=-15, send=.6), P, [None, None, 2, None, None, 4, None, 3], .5, 74, .45)
+    s.part('air', 'vlnT', gain=-15, send=.7).pad([(a, d, [near(c.pcs[1], 79)]) for a, d, c in P], .4, att=1)
     s.part('cbT', gain=-11).pad([(a, d, [c.low(28)]) for a, d, c in P], .4)
-    ticks(s, 0, 64, 1, gain=-19)
+    ticks(s, 0, 64, 1, gain=-16)
     bassline(s.part('cb', gain=-9), P, 28, .4)
-    strings(s, voicings(P, 3, 50, 65), .35, gain=-9, att=.8)
+    strings(s, voicings(P, 3, 50, 65), .35, gain=-10, att=.8, trem=True)
+    s.arc([(0, -1.5), (.3, 1), (.5, -.5), (.8, 1.5), (1, -1.5)])
     L1 = 'r:1 A4:.5 D5:.5 E5:2 | F5:3 E5:.5 D5:.5 | C5:1 D5:3 | r:4 | r:1 Bb4:.5 D5:.5 A5:2 | G5:1 F5:1 E5:1 D5:1 | Eb5:2 D5:1 Bb4:1 | C#5:3 r:1'
     L2 = 'F5:2 E5:1 D5:1 | A4:3 r:1 | r:1 D5:.5 F5:.5 A5:2 | G5:2 E5:2 | D5:3 r:1 | r:2 A4:1 D5:1 | G5:2 F5:1 Eb5:1 | E5:3 r:1'
     s.part('lead', 'clar', gain=-1, send=.45).m(0, M(s, 0, L1, 8), .5, tr=-12)
     s.part('lead2', 'vla', gain=-2, send=.45, pan=.1).m(32, M(s, 0, L2, 8), .55, tr=-12)
-    # unease: pulsing cellos, vibes, a counterline
+    # unease: pulsing cellos, voices, a counterline
     ostinato(s.part('ost', 'vcS', gain=-6, layer=1), A, [0, None, 0, 12, None, 0, 7, None], .5, 38, .55, accent=[1.2, 1, .8, 1, 1, .8, 1, 1])
     s.part('ctr', 'vln', gain=-7, layer=1, send=.45).m(0, counter(A, 69, 81, 74, 4), .5)
     s.part('ooh', gain=-9, layer=1, send=.6).pad(voicings(A, 3, 57, 72), .45)
@@ -191,7 +193,7 @@ def noir():
           'r:.5 F5:.5 Ab5:1 G5:.5 F5:.5 D5:1 | B4:2 D5:1 F5:1 | Eb5:1.5 D5:.5 C5:2 | r:4')
     L2 = ('G5:2 r:.5 F#5:.5 G5:.5 Eb5:.5 | C5:2 r:2 | Ab5:2 r:.5 G5:.5 Ab5:.5 F5:.5 | C5:2 r:1 C5:.5 D5:.5 |'
           'F5:1.5 Eb5:.5 D5:1 C5:1 | B4:1.5 C5:.5 D5:1 B4:1 | C5:4 | r:4')
-    s.part('lead', 'mute2', gain=0, send=.5, lp=3200, eq=[(1800, -5, 1)]).m(0, M(s, 0, L1, 8), .55)
+    s.part('lead', 'mute2', gain=1, send=.5, lp=3200, eq=[(1800, -5, 1)]).m(0, M(s, 0, L1, 8), .55)
     s.part('lead2', 'tenor', gain=-1, send=.45).m(32, M(s, 0, L2, 8), .55, tr=-12)
     vb = s.part('vibes', gain=-10, send=.5)
     vb.m(12, 'r:1 C6:.5 Ab5:.5 G5:2', .5); vb.m(28, 'F5:.5 Ab5:.5 C6:1 B5:.5 Ab5:.5 G5:1', .5); vb.m(60, 'D6:1 C6:.5 Ab5:.5 G5:2', .5); vb.m(38, 'G5:.5 Bb5:.5 D6:1', .45)
@@ -228,6 +230,7 @@ def sorrow():
     s.part('ooh', gain=-8, layer=1, send=.6).pad(voicings(A, 4, 55, 74), .5)
     s.part('horn', 'horn1', gain=-9, layer=1, send=.5).m(0, 'F3:4 | E3:4 | F3:4 | G3:4 | F3:4 | E3:4', .5)
     arp(s.part('harp', gain=-10, layer=1, send=.5), A, [0, 1, 2, 3, 4, 3, 2, 1], .5, 50, .45)
+    s.arc([(0, -2), (.35, 0), (.5, -.5), (.7, 2), (1, -2)])
     return s
 
 
@@ -259,6 +262,7 @@ def tension():
         k1.pat(b * 4, 'taiko', 'X..x..x.', .5, .7); k1.pat(b * 4, 'tomL', '....x..x' if b % 2 else '.......o', .5, .6)
         k1.pat(b * 4, 'anvil', '..x...x.', .5, .3, semi=-5)
     k1.pat(28, 'snare', 'o.o.ooxx', .5, .5)
+    s.arc([(0, -2), (.45, 1.5), (.5, -1), (.95, 2), (1, -2)])
     return s
 
 
@@ -268,23 +272,25 @@ def chase():
     s = Score('chase', 138, 24, hall=2.4, wet=1.0, human=1.3)
     A, P = cyc(s, 'Dm | Dm | Bb | A | Dm | Dm | Gm | A | Bb | C | Dm | A7', 2)
     acc = [1.3, .7, .8, 1.25, .7, .8, 1.2, .8]
-    ostinato(s.part('o1', 'vcS', gain=-3, send=.2), P, [0, 0, 12, 0, 0, '5', 0, 12], .5, 38, .7, accent=acc)
+    ostinato(s.part('o1', 'vcS', gain=-5, send=.25), P, [0, 0, 12, 0, 0, '5', 0, 12], .5, 38, .7, accent=acc)
     ostinato(s.part('o0', 'cbS', gain=-7, send=.2), P, [0, None, None, 0, None, None, 0, None], .5, 28, .75)
     arp(s.part('o2', 'vlaS', gain=-7, send=.25), P, [0, 1, 2, 0, 1, 2, 0, 2], .5, 57, .6, accent=acc)
-    k = s.part('kit', gain=-4, send=.25)
+    k = s.part('kit', gain=-6, send=.3)
     for b in range(24):
         k.pat(b * 4, 'taiko', 'X..x..x.', .5, .75); k.pat(b * 4, 'bd', 'x.......', .5, .8)
         k.pat(b * 4, 'tomH', '.......x' if b % 2 == 0 else '.....x.x', .5, .55)
         if b % 4 == 3: k.pat(b * 4 + 2, 'snareM', 'ooxxXXXX', .25, .6)
-    st = s.part('stab', 'tbnS', gain=-7)
-    for a, d, v in voicings(P, 3, 48, 62):
-        for t in (0, 1.5, 3): st.n(a + t, .4, v, .75)
+    st = s.part('stab', 'tbnS', gain=-8)
+    for i, (a, d, v) in enumerate(voicings(P, 3, 48, 62)):
+        for t in ((0, 1.5, 3), (0,), (0, 3), (1.5, 3, 3.5))[i % 4]: st.n(a + t, .4, v, .75)
     L1 = ('A4:1 D5:.5 E5:.5 F5:2 | G5:1.5 F5:.5 E5:1 D5:1 | F5:3 D5:1 | E5:4 | A4:1 D5:.5 E5:.5 F5:2 | A5:1.5 G5:.5 F5:1 E5:1 |'
           'D5:2 G5:2 | E5:3 r:1 | F5:1.5 F5:.5 D5:2 | E5:1.5 E5:.5 G5:2 | A5:3 F5:1 | E5:2 C#5:2')
-    s.part('lead', 'horn', gain=-1, send=.35).m(0, M(s, 0, L1, 12), .8, tr=-12)
+    s.part('lead', 'horn', gain=1, send=.4).m(0, M(s, 0, L1, 12), .8, tr=-12)
+    s.part('leadb', 'vc', gain=-6, send=.35).m(0, L1, .75, tr=-12)
     L2 = ('D5:.5 r:.5 D5:.5 r:.5 F5:1 E5:1 | D5:.5 r:.5 A4:3 | D5:.5 r:.5 D5:.5 r:.5 F5:1 G5:1 | E5:4 |'
           'F5:.5 r:.5 F5:.5 r:.5 A5:1 G5:1 | F5:.5 r:.5 D5:3 | Bb5:2 A5:1 G5:1 | A5:4 | Bb5:1.5 A5:.5 F5:2 | G5:1.5 F5:.5 E5:2 | F5:1 E5:1 D5:1 F5:1 | E5:4')
-    s.part('lead2', 'vln', gain=-2, send=.35).m(48, M(s, 0, L2, 12), .8)
+    s.part('lead2', 'vln', gain=0, send=.4).m(48, M(s, 0, L2, 12), .8)
+    s.arc([(0, -1), (.4, 1), (.5, 0), (.9, 1.5), (1, -1)])
     s.part('lead2b', 'vla', gain=-7, send=.35).m(48, L2, .75, tr=-12)
     # full pursuit
     s.part('o3', 'vlnT', gain=-9, layer=1, send=.35).pad(voicings(A, 2, 72, 86), .6)
@@ -322,6 +328,7 @@ def wonder():
     s.part('vhi', 'vln', gain=-8, layer=1, send=.5).pad([(a, d, [v[-1] + 12]) for a, d, v in voicings(A, 3, 62, 74)], .55)
     s.part('tr', 'timpR', gain=-12, layer=1).n(20, 4, 'A2', .5, shape=[(0, .1), (1, 1)])
     k1 = s.part('kit1', 'kit', gain=-12, layer=1); k1.hit(0, 'crashS', .6); k1.hit(24, 'crashS', .5, rev=True, max=3)
+    s.arc([(0, -2), (.4, 1), (.55, -.5), (.8, 1.5), (1, -2)])
     return s
 
 
@@ -343,11 +350,12 @@ def tuning():
         k.hit(b * 4, 'brake', .5, semi=-12); k.hit(b * 4 + 2.5, 'anvil', .35, semi=-7, pan=-.4)
         if b % 2: k.hit(b * 4 + 3, 'clank', .4, semi=-12, pan=.4)
     s.part('rise', 'raw', gain=-13, send=.5).audio(0, stereo(synth.shepard(s.beats * s.spb, 38, 2)))
-    bassline(s.part('cb', gain=-5), P, 28, .6); bassline(s.part('cbT', gain=-10), P, 28, .5)
+    bassline(s.part('cb', gain=-7), P, 28, .6); bassline(s.part('cbT', gain=-12), P, 28, .5)
+    s.arc([(0, -2.5), (.45, 1), (.5, -1), (.92, 2.5), (1, -2.5)])
     strings(s, voicings(P, 3, 52, 68), .5, gain=-8, trem=True)
     W1 = 'D3:3 E3:1 | F3:2 E3:1 D3:1 | Eb3:4 | G3:3 r:1 | A3:3 Ab3:1 | Ab3:2 F3:2 | G3:3 Bb3:1 | A3:2 G3:2'
-    s.part('low', 'vc', gain=-3, send=.4).m(0, W1, .65); s.part('low2', 'bsn', gain=-9).m(0, W1, .6)
-    s.part('oh', gain=-3, send=.55).m(32, W1, .65, tr=12)
+    s.part('low', 'vc', gain=-1, send=.4).m(0, W1, .65); s.part('low2', 'bsn', gain=-9).m(0, W1, .6)
+    s.part('oh', gain=-1, send=.55).m(32, W1, .65, tr=12)
     toll(s, [0, 32], 'D3', gain=-8)
     # the whole machine
     s.part('tbn', gain=-4, layer=1, send=.4).m(0, W1, .8, tr=0)
@@ -373,7 +381,8 @@ def underworld():
     men.m(0, 'D3+A3:8 | Eb3+Bb3:4 D3+A3:4 | C3+G3:4 C#3+G#3:4', .55, legato=False, att=1.2, rel=1.5)
     men.m(24, 'A2+D3+A3:8 | Bb2+Eb3:4 A2+D3+F3:4 | G2+C3+G3:4 G#2+C#3:4', .6, legato=False, att=1.2, rel=1.5)
     s.part('chant', 'men', gain=-6, send=.7, pan=-.3).m(26, "A3:.5' A3:.5' Bb3:1 A3:2 r:4 G3:2 r:2 F3:3 E3:1 r:4", .5)
-    bassline(s.part('cb', gain=-6, send=.4), P, 26, .5)
+    bassline(s.part('cb', gain=-8, send=.4), P, 26, .5)
+    s.arc([(0, -1.5), (.5, 0), (.8, 2), (1, -1.5)])
     k = s.part('kit', gain=-9, send=.8)
     for b in range(12):
         k.hit(b * 4, 'bd', .7, semi=-4)
@@ -396,7 +405,7 @@ def investigation():
     """Bumstead at work. Walking bass, dry pizzicato and a bassoon turning the facts over."""
     s = Score('investigation', 104, 16, swing=.5, hall=1.8, wet=.8)
     A, P = cyc(s, 'Am6 | Am6 | Dm6 | E7b9 | Am6 | F7 | Bm7b5 | E7')
-    walk(s.part('bass', gain=-3, send=.15), P, 31, .6, r=rng(21))
+    walk(s.part('bass', gain=-5, send=.15), P, 31, .6, r=rng(21))
     pz = s.part('pz', 'vlaP', gain=-8, send=.3); pz2 = s.part('pz2', 'vlnP', gain=-11, send=.3)
     for a, d, v in voicings(P, 3, 57, 72):
         pz.n(a + .5, .5, v[:2], .55); pz.n(a + 2, .5, v[1:], .5); pz.n(a + 3.5, .5, v[0], .45)
@@ -407,8 +416,8 @@ def investigation():
         k.hit(b * 4 + 1, 'rim', .4); k.hit(b * 4 + 3, 'rim', .45); k.hit(b * 4, 'stir', .4, len=4)
     L1 = "E3:.5' A3:.5' r:.5 B3:.5 C4:1 B3:.5' A3:.5' | F#3:2 r:2 | F3:.5' A3:.5' r:.5 B3:.5 D4:1.5 B3:.5 | G#3:2 r:1 E3:.5' G#3:.5' | A3:1 r:.5 C4:.5 E4:1 D#4:.5 E4:.5 | Eb4:2 C4:1 A3:1 | B3:1.5 A3:.5 F3:1 D3:1 | E3:2 r:2"
     L2 = "r:1 C5:.5' B4:.5' A4:1 E4:1 | r:.5 F#4:.5 A4:.5 B4:.5 C5:2 | r:1 D5:.5' C#5:.5' D5:1 F5:1 | E5:1.5 D5:.5 B4:1 G#4:1 | A4:3 r:1 | r:1 A4:.5 C5:.5 Eb5:1 C5:1 | D5:1.5 B4:.5 A4:1 F4:1 | G#4:2 B4:1 r:1"
-    s.part('lead', 'bsn', gain=-1, send=.3, pan=0).m(0, M(s, 0, L1, 8), .6)
-    s.part('lead2', 'clar', gain=-2, send=.35).m(32, M(s, 0, L2, 8), .55)
+    s.part('lead', 'bsn', gain=1, send=.3, pan=0).m(0, M(s, 0, L1, 8), .6)
+    s.part('lead2', 'clar', gain=0, send=.35).m(32, M(s, 0, L2, 8), .55)
     vb = s.part('vibes', gain=-11, send=.4); vb.m(6, 'E5:.5 A5:.5 B5:1', .45); vb.m(30, 'G#5:.5 E5:.5 D5:.5 B4:.5', .45); vb.m(51, 'C6:.5 B5:.5', .4)
     strings(s, voicings(P, 3, 55, 70), .3, gain=-15, att=.5)
     # a lead worth chasing
@@ -425,12 +434,12 @@ def romance():
     """Emma's theme: oboe, then strings, over a slow piano."""
     s = Score('romance', 80, 16, hall=2.8)
     A, P = cyc(s, EMMA_H)
-    pn = s.part('pno', 'piano', gain=-6, send=.4)
+    pn = s.part('pno', 'piano', gain=-8, send=.4)
     for a, d, c in P:
         b = c.low(36); t = sorted(near(p, 53) for p in c.pcs)
         seq = [b, b + 7 if b + 7 <= 55 else b + 12, t[0], t[1], t[2], t[1], t[0], t[1]]
         for i in range(int(d * 2)): pn.n(a + i * .5, d - i * .5 + .3, seq[i], .42 if i == 0 else .32)
-    s.part('lead', 'oboe', gain=-2, send=.45).m(0, M(s, 0, EMMA, 8), .5)
+    s.part('lead', 'oboe', gain=0, send=.45).m(0, M(s, 0, EMMA, 8), .5)
     s.part('lead2', 'vln', gain=-2, send=.45, pan=-.15).m(32, EMMA, .55)
     s.part('lead2b', 'vc', gain=-8, send=.45).m(32, under(P, EMMA, 32, 10, 17), .5)
     strings(s, voicings(P, 3, 53, 67), .3, gain=-12, att=.6)
@@ -439,6 +448,7 @@ def romance():
     s.part('horn', 'horn1', gain=-7, layer=1, send=.5).m(0, counter(A, 53, 65, 57, 3, ((0, 3), (3, 1))), .5)
     arp(s.part('harp', gain=-9, layer=1, send=.5), A, [0, 2, 4, 5, 7, 5, 4, 2], .5, 48, .45)
     s.part('ooh', gain=-11, layer=1, send=.6).pad(voicings(A, 3, 58, 72), .4)
+    s.arc([(0, -1.5), (.3, .5), (.5, -.5), (.8, 2), (1, -1.5)])
     return s
 
 
@@ -460,7 +470,7 @@ def memory():
     """A childhood that may never have happened. The Shell Beach theme on music box and felt piano, worn like old film."""
     s = Score('memory', 84, 16, hall=3, wet=1.1)
     A, P = cyc(s, SHELL_H)
-    s.part('lead', 'musicbox', gain=-3, send=.5).m(0, M(s, 0, SHELL, 8), .55, tr=12, legato=False)
+    s.part('lead', 'musicbox', gain=0, send=.5).m(0, M(s, 0, SHELL, 8), .55, tr=12, legato=False)
     s.part('lead2', 'upright', gain=-2, send=.5, lp=3500).m(32, SHELL, .5, legato=False)
     s.part('cel', 'celesta', gain=-12, send=.6).m(32, SHELL, .4, tr=12, legato=False)
     arp(s.part('harp', gain=-8, send=.5), P, [0, 2, 3, 4, 5, 4, 3, 2], .5, 50, .4)
@@ -481,11 +491,12 @@ def revelation():
     A, P = cyc(s, 'Dm | Bbmaj7 | Gm9 | Dm/F | Ebmaj7 | Asus A')
     s.part('organ', gain=-9, send=.6).pad(voicings(P, 4, 50, 72), .5, att=1)
     s.part('oh', gain=-4, send=.7).pad(voicings(P, 4, 53, 74), .55, att=1.2, rel=1.5)
-    bassline(s.part('cb', gain=-5, send=.4), P, 27, .6, att=.8); bassline(s.part('vc0', 'vc', gain=-7), P, 38, .55, att=.8)
+    bassline(s.part('cb', gain=-8, send=.4), P, 27, .6, att=.8); bassline(s.part('vc0', 'vc', gain=-9), P, 38, .55, att=.8)
+    s.arc([(0, -2.5), (.4, 0), (.5, -.5), (.85, 2.5), (1, -2.5)])
     s.part('sub', 'raw', gain=-15, send=0).audio(0, synth.loopdrone(48, 38, 5, 300))
     strings(s, voicings(P, 3, 67, 84), .4, gain=-9, att=1.5)
-    s.part('lead', 'solo', gain=-6, send=.8).m(4, 'A5:3 Bb5:1 | A5:2 G5:2 | F5:4 | G5:3 r:1', .5)
-    s.part('lead2', 'horn1', gain=-5, send=.7).m(24, 'A3:1 D4:.5 E4:.5 F4:6 | G4:3 F4:1 | D4:4 | Eb4:4 | E4:4', .55)
+    s.part('lead', 'solo', gain=-3, send=.8).m(4, 'A5:3 Bb5:1 | A5:2 G5:2 | F5:4 | G5:3 r:1', .5)
+    s.part('lead2', 'horn1', gain=-2, send=.7).m(24, 'A3:1 D4:.5 E4:.5 F4:6 | G4:3 F4:1 | D4:4 | Eb4:4 | E4:4', .55)
     toll(s, [0, 24], ['D3', 'D3'], gain=-8)
     boom(s, [0, 24], gain=-10)
     pn = s.part('pno', 'piano', gain=-12, send=.9)
@@ -507,7 +518,7 @@ def battle():
     ostinato(s.part('o1', 'vcS', gain=-4, send=.2), P, [0, 0, '5', 0, 12, 0, '5', '3'], .5, 38, .75, accent=acc)
     ostinato(s.part('o0', 'cbS', gain=-7, send=.2), P, [0, None, 0, None, 0, None, 0, 0], .5, 28, .8)
     arp(s.part('o2', 'vlaS', gain=-9, send=.3), P, [0, 1, 2, 1, 3, 2, 1, 2], .5, 55, .6, accent=acc)
-    k = s.part('kit', gain=-3, send=.3)
+    k = s.part('kit', gain=-5, send=.3)
     for b in range(24):
         k.pat(b * 4, 'bd', 'X...x...', .5, .85); k.pat(b * 4, 'taiko', 'x.xx..x.' if b % 2 == 0 else 'x..x.xx.', .5, .75)
         k.pat(b * 4, 'snare', '....X..o', .5, .6)
@@ -524,7 +535,9 @@ def battle():
     s.part('lead2b', 'vln', gain=-3, send=.35).m(48, L2, .85)
     s.part('men', gain=-6, send=.45).pad(voicings(P, 3, 48, 64), .75)
     st = s.part('stab', 'tbnS', gain=-8)
-    for a, d, v in voicings(P, 3, 46, 60): st.n(a, .5, v, .85); st.n(a + 1.5, .5, v, .7); st.n(a + 3, .5, v, .75)
+    for i, (a, d, v) in enumerate(voicings(P, 3, 46, 60)):
+        for t in ((0, 1.5, 3), (0, 3), (0,), (0, 1.5, 3, 3.5))[i % 4]: st.n(a + t, .5, v, .85 if t == 0 else .72)
+    s.arc([(0, -1), (.45, 1), (.5, 0), (.9, 1.5), (1, -1)])
     # everything
     ch = s.part('choir', gain=-3, layer=1, send=.45)
     ch.pad(voicings(A, 4, 60, 79), .85, att=.08)
@@ -552,22 +565,25 @@ def triumph():
     s.part('leadb', 'vc', gain=-5, send=.4).m(0, L1, .75, tr=-12)
     s.part('lead2', 'vln', gain=-1, send=.4).m(32, SHELL, .8)
     s.part('lead2b', 'tpt', gain=-5, send=.4).m(32, SHELL, .75, tr=-12)
-    arp(s.part('o2', 'vlaS', gain=-8), P, [0, 1, 2, 1, 3, 2, 1, 2], .5, 57, .6, accent=[1.2, .8, 1, .8])
-    ostinato(s.part('o1', 'vcS', gain=-7), P, [0, 0, 12, 0, 0, 12, 0, 12], .5, 38, .65, accent=[1.2, .8, 1, .8])
-    bassline(s.part('cb', gain=-6), P, 28, .7)
-    strings(s, voicings(P, 3, 60, 76), .6, gain=-8)
-    tm = s.part('timp', gain=-6); k = s.part('kit', gain=-7)
-    for a, d, c in P:
-        tm.n(a, 1, c.low(40), .8)
-        if d == 4: tm.n(a + 2, .5, c.low(40), .6); tm.n(a + 3, .5, c.low(40), .55); tm.n(a + 3.5, .5, c.low(40), .65)
+    arp(s.part('o2', 'vlaS', gain=-10), P, [0, 1, 2, 3, 4, 3, 2, 1], .5, 57, .55, accent=[1.2, .8, 1, .8])
+    arp(s.part('harp', gain=-9, send=.4), P, [0, 1, 2, 3, 4, 5, 6, 7], .5, 50, .55)
+    ostinato(s.part('o1', 'vcS', gain=-10), P, [0, None, '5', 12], 1, 38, .6, accent=[1.2, .8, 1, .9])
+    bassline(s.part('cb', gain=-8), P, 28, .7)
+    strings(s, voicings(P, 4, 55, 76), .6, gain=-6)
+    s.part('glk', 'glock', gain=-15, send=.4).m(32, SHELL, .5, tr=12, legato=False)
+    tm = s.part('timp', gain=-9); k = s.part('kit', gain=-10)
+    for i, (a, d, c) in enumerate(P):
+        tm.n(a, 1, c.low(40), .75)
+        if d == 4 and i % 2: tm.n(a + 3, .5, c.low(40), .5); tm.n(a + 3.5, .5, c.low(40), .6)
     for b in range(16):
-        k.pat(b * 4, 'snareM', 'x..ox.xo', .5, .45)
-        if b % 4 == 0: k.hit(b * 4, 'crash', .65); k.hit(b * 4, 'bd', .8)
+        if b % 4 == 0: k.hit(b * 4, 'crash', .6); k.hit(b * 4, 'bd', .7)
+        if b % 4 == 3: k.pat(b * 4 + 2, 'snareM', 'o.ooxxxx', .25, .45)
+    s.arc([(0, -1.5), (.4, .5), (.5, .5), (.8, 2), (1, -1.5)])
     s.part('choir', gain=-4, layer=1, send=.5).pad(voicings(A, 4, 57, 79), .8)
     s.part('tbn', gain=-6, layer=1).pad(voicings(A, 3, 47, 62), .75)
     s.part('vhi', 'vln', gain=-8, layer=1, send=.45).m(0, counter(A, 78, 91, 86, 12), .7)
     k1 = s.part('kit1', 'kit', gain=-7, layer=1)
-    for b in range(8): k1.pat(b * 4, 'taiko', 'x..x..x.', .5, .7); k1.hit(b * 4 + 2, 'bd', .6)
+    for b in range(8): k1.pat(b * 4, 'snareM', 'x..ox.o.', .5, .4); k1.hit(b * 4, 'bd', .6); k1.hit(b * 4 + 2, 'taiko', .5)
     return s
 
 
@@ -590,6 +606,7 @@ def dawn():
     s.part('choir', gain=-6, layer=1, send=.6).pad(voicings(P, 4, 57, 78), .6, att=.4)
     tm = s.part('tr', 'timpR', gain=-12, layer=1); tm.n(28, 4, 'D3', .5, shape=[(0, .1), (.9, 1), (1, .6)]); tm.n(60, 4, 'A2', .5, shape=[(0, .1), (.9, 1), (1, .6)])
     k1 = s.part('kit1', 'kit', gain=-13, layer=1); k1.hit(32, 'crashS', .6); k1.hit(0, 'crashS', .5)
+    s.arc([(0, -2), (.35, 0), (.5, 0), (.78, 2.5), (1, -2)])
     return s
 
 
@@ -602,8 +619,8 @@ def vintage(x):
 @cue(lufs=-19, rest=.5, key='Gm', kbps=64, lkbps=48, prio=1.15, check=('lead', 'lead2'))
 def club():
     """A slow, sultry mambo for the floor at the club. Original tune on tenor saxophone."""
-    s = Score('club', 108, 16, hall=1.6, wet=.75)
-    # deliberately unlike the i-V vamp of the song in the film: a descending minor line with a iv and a bVI
+    s = Score('club', 112, 16, hall=1.6, wet=.75)
+    # a descending minor line through iv and bVI, kept clear of any existing song's vamp
     A, P = cyc(s, 'Gm6 | Gm6/F | Ebmaj7 | D7b9 | Cm9 | F9 | Bbmaj7 Ebmaj7 | Am7b5 D7b9')
     b = s.part('bass', gain=-3, send=.15)
     for i, (a, d, c) in enumerate(P):  # tumbao: and-of-two and four
@@ -611,12 +628,12 @@ def club():
         if d == 4: b.n(a + 1.5, 1.4, f5, .7); b.n(a + 3, 1.6, nx if (i % 2) else r0, .75)
         else: b.n(a + (1.5 if a % 4 == 0 else 1), .9, r0, .72); b.n(a, .8, r0, .6) if a % 4 == 0 else None
     V = voicings(P, 3, 58, 74, rootless=True)
-    pn = s.part('pno', 'piano', gain=-6, send=.25, pan=-.25)
+    pn = s.part('pno', 'piano', gain=-4.5, send=.25, pan=-.25)
     for a, d, v in V:  # montuno
         for t, ix in ((0, 0), (.5, 2), (1.5, 1), (2, 2), (2.5, 0), (3.5, 1)):
             tt = (a % 4)
             if tt <= t < tt + d: q = v[ix]; pn.n(a + t - tt, .45, [q, q + 12], .5 if t % 1 == 0 else .58)
-    k = s.part('kit', gain=-4, send=.2)
+    k = s.part('kit', gain=-2.5, send=.2)
     for i in range(16):
         t = i * 4
         k.pat(t, 'clave', '..x.x...' if i % 2 == 0 else 'x..x..x.', .5, .5, pan=.3)
@@ -629,9 +646,9 @@ def club():
     L2 = ('Bb5:1.5 A5:.5 G5:1 r:1 | r:.5 Bb5:.5 A5:.5 G5:.5 E5:1.5 r:.5 | G5:1.5 F5:.5 Eb5:1 Bb4:1 | A4:1 C5:1 D5:1 F#5:1 |'
           'G5:2 r:.5 F5:.5 Eb5:.5 D5:.5 | Eb5:1.5 C5:.5 A4:2 | Bb4:1 D5:1 G5:1.5 F5:.5 | Eb5:1 C5:1 A4:1 r:1')
     s.part('lead', 'tenor', gain=0, send=.35).m(0, M(s, 0, L1, 8), .62, tr=-12)
-    s.part('lead2', 'alto', gain=-1, send=.35).m(32, M(s, 0, L2, 8), .62)
+    s.part('lead2', 'alto', gain=1.5, send=.35).m(32, M(s, 0, L2, 8), .62)
     vb = s.part('vibes', gain=-11, send=.4); vb.m(14, 'A5:.5 F#5:.5 D5:1', .5); vb.m(35, 'D6:.5 Bb5:.5', .45)
-    # the band leans in: muted brass riffs, bongos, marimba
+    # the band leans in: brass riffs, bongos, marimba
     tp = s.part('riff', 'tptS', gain=-7, layer=1, pan=.3); tb = s.part('riff2', 'tbnS', gain=-8, layer=1, pan=-.2)
     for a, d, v in voicings(A, 3, 62, 76, rootless=True):
         o = a % 4
@@ -698,6 +715,8 @@ def accordion():
     d1 = s.part('dbl', 'acc', gain=-3, layer=1, send=.3, pan=-.05); d1.m(0, under(P, T, 0, 3, 9), .6); d1.dyn(pts)
     d2 = s.part('oct', 'acc', gain=-6, layer=1, send=.3); d2.m(0, T, .55, tr=-12); d2.dyn(pts)
     return s
+
+
 # ------------------------------------------------------------------ render
 def render(name):
     C = CUES[name]; s = C['f']()

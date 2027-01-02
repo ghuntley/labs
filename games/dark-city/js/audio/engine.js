@@ -225,6 +225,16 @@ export class Engine {
     return { inp, f, p, s, nodes: [inp, f, p, s].filter(Boolean) };
   }
 
+  // Band-limits whatever is connected to the returned node, like a small period loudspeaker.
+  radio(dest, nodes) {
+    const c = this.c, a = c.createBiquadFilter(), b = c.createBiquadFilter(), m = c.createBiquadFilter(), g = this.G(T.radioGain, dest);
+    a.type = 'highpass'; a.frequency.value = T.radioLowHz; a.Q.value = 1;
+    b.type = 'lowpass'; b.frequency.value = T.radioHighHz; b.Q.value = 1.2;
+    m.type = 'peaking'; m.frequency.value = 1400; m.gain.value = 5; m.Q.value = 1;
+    a.connect(m); m.connect(b); b.connect(g); nodes?.push(a, b, m, g);
+    return a;
+  }
+
   // ------------------------------------------------------------ one-shots
   pick(id, n) {
     if (n < 2) return 0;
@@ -290,7 +300,7 @@ export class Engine {
     let send = D.ui ? 0 : num(o.wet ?? D.wet, 0.3);
     if (dest) send *= this.vols.ambience / Math.max(this.vols.sfx, 0.25); // scattered ambience follows its own slider
     const st = this.strip(dest || (D.ui ? this.ui : this.bus.sfx.duck), { spatial: !!pos, pan: num(o.pan), send, filter: !!o.cutoff });
-    const src = this.c.createBufferSource(), env = this.G(1, st.inp);
+    const src = this.c.createBufferSource(), env = this.G(1, o.radio ? this.radio(st.inp, st.nodes) : st.inp);
     src.buffer = B.buf; src.playbackRate.value = rate; src.connect(env);
     const v = { id, src, st, env, A: new Auto(env.gain, 1), t0: t, end: t + dur / rate, pos, D, g, ui: !!D.ui, pri: D.pri ?? 1, send, h };
     if (sp) { st.inp.gain.value = g * sp.g; st.f.frequency.value = Math.min(sp.hz, this.open); if (st.p) st.p.pan.value = sp.pan; if (st.s) st.s.gain.value = send * g * Math.sqrt(sp.g) / Math.max(g * sp.g, 1e-3) * 0.8; }
@@ -299,7 +309,7 @@ export class Engine {
     if (o.dur > 0 && o.dur < len) { len = o.dur; v.A.ramp(0, t + len * 0.6, len * 0.4); v.end = t + len; }
     // stop() rather than start()'s duration argument, which browsers have read differently when rate != 1
     src.start(t, Math.max(0, start + B.off));
-    src.stop(t + len + (len < dur / rate ? 0.01 : 0.02));
+    v.halt = t + len + (len < dur / rate ? 0.01 : 0.02); src.stop(v.halt);
     this.voices.push(v);
     if (D.duck) this.hitDuck(D.duck * (sp ? Math.min(1, sp.g * 2) : 1), t);
     if (h) { h.v = v; h.dur = len; }
@@ -308,8 +318,11 @@ export class Engine {
 
   kill(v, t, f = T.stopFadeSec) {
     if (v.dead) return; v.dead = true;
-    if (t < v.t0) { try { v.src.stop(v.t0); } catch {} v.A.set(0, t); v.end = t; }
-    else { v.A.ramp(0, t, f); try { v.src.stop(t + f + 0.02); } catch {} v.end = Math.min(v.end, t + f + 0.02); }
+    // a second stop() replaces the first, so never move it later: the source would run on into the next sound in the bank
+    const halt = at => { if (at < v.halt) { v.halt = at; try { v.src.stop(at); } catch {} } };
+    if (t >= v.end) { /* already over */ }
+    else if (t < v.t0) { halt(v.t0); v.A.set(0, t); v.end = t; }
+    else { v.A.ramp(0, t, f); halt(t + f + 0.02); v.end = Math.min(v.end, t + f + 0.02); }
     const i = this.voices.indexOf(v); if (i >= 0) this.voices.splice(i, 1);
     (this.dying ||= []).push(v);
   }
@@ -355,7 +368,7 @@ export class Engine {
     const D = h.D, t = this.now, pos = vec(h.o.pos);
     h.pos = pos;
     h.st = this.strip(this.bus.sfx.duck, { spatial: !!pos, pan: num(h.o.pan), send: h.o.wet ?? D.wet ?? 0.25, filter: true });
-    h.fade = this.G(0, h.st.inp); h.fadeA = new Auto(h.fade.gain, 0);
+    h.fade = this.G(0, h.o.radio ? this.radio(h.st.inp, h.st.nodes) : h.st.inp); h.fadeA = new Auto(h.fade.gain, 0);
     h.gA = new Auto(h.st.inp.gain, 1); h.fA = new Auto(h.st.f.frequency, this.open); h.pA = h.st.p ? new Auto(h.st.p.pan, 0) : null;
     h.sA = h.st.s ? new Auto(h.st.s.gain, 0) : null;
     const off = D.sync ? 0 : this.r() * 10;
@@ -421,11 +434,14 @@ export class Engine {
     if (!M) { this.want = null; this.dropMusic(num(o.fade, T.musicOutSec)); return; }
     if (this.want === id && this.token && !o.restart) { this.wantO = { ...o, level }; return; }
     this.want = id; this.wantO = { ...o, level };
-    if (this.cur && this.cur.id === id && !o.restart) {
+    const placed = this.cur && (!!this.cur.radio !== !!o.radio || !!this.cur.pos !== !!vec(o.pos));
+    if (this.cur && this.cur.id === id && !o.restart && !placed) {
+      if (this.cur.pos) { this.cur.pos = vec(o.pos); this.moved = true; }
       if (this.cur.lvl.b !== level) this.cur.lvl.ramp(level, this.now, Math.max(0.05, num(o.fade, 1)));
       if (o.intensity !== undefined) this.applyIntensity(true);
       return;
     }
+    if (placed && this.cur.id === id && !o.restart && o.offset === undefined) o = this.wantO = { ...o, level, offset: this.cur.srcs[0].pos(this.now) };
     const files = M.f.map(f => 'music:' + f[0]);
     this.store.touch(files);
     if (files.every(f => this.store.get(f))) return this.startMusic(id, M, fadeS, level, o);
@@ -453,8 +469,11 @@ export class Engine {
     if (this.cur) this.dropMusic(fadeS);
     const t = this.now + (this.offline ? 0 : 0.03);
     this.pending?.clear();
-    const lv = this.G(level, this.musicIn), g = this.G(0, lv);
-    const m = { id, M, g, A: new Auto(g.gain, 0), lvl: new Auto(lv.gain, level), srcs: [], beat: 60 / M.bpm };
+    const pos = vec(o.pos), st = pos ? this.strip(this.musicIn, { spatial: true, send: 0.3 }) : null;
+    const into = st ? st.inp : this.musicIn;
+    const lv = this.G(level, o.radio ? this.radio(into) : into), g = this.G(0, lv);
+    const m = { id, M, g, A: new Auto(g.gain, 0), lvl: new Auto(lv.gain, level), srcs: [], beat: 60 / M.bpm, pos, st, radio: !!o.radio };
+    if (st) this.placeMusic(m, 0);
     const off = num(o.offset, 0) + (o.skip || 0);
     M.f.forEach(([f, len], i) => {
       const B = this.store.get('music:' + f); if (!B) return;
@@ -467,6 +486,12 @@ export class Engine {
     m.A.ramp(1, t, Math.max(0.02, fadeS));
     this.applyIntensity(false, t);
     if (this.paused && !this.holdAt) for (const s of m.srcs) s.hold(t);
+  }
+
+  placeMusic(m, tc) {
+    const sp = this.spat(m.pos, { ref: T.musicRefDistM, range: T.musicRangeM }), t = this.now;
+    const go = (p, v) => { if (tc) p.setTargetAtTime(v, t, tc); else p.value = v; };
+    go(m.st.inp.gain, sp.g); go(m.st.f.frequency, Math.min(sp.hz, this.open)); if (m.st.p) go(m.st.p.pan, sp.pan);
   }
 
   intensity(v, now = false) {
@@ -596,6 +621,7 @@ export class Engine {
     if (this.moved) {
       this.moved = false;
       for (const h of this.loops) if (h.pos) this.shapeLoop(h, T.spatialGlideSec);
+      if (this.cur?.pos) this.placeMusic(this.cur, T.spatialGlideSec);
       for (const v of this.voices) if (v.pos && v.end - t > 0.3) {
         const sp = this.spat(v.pos, v.D);
         v.st.inp.gain.setTargetAtTime(v.g * sp.g, t, T.spatialGlideSec);

@@ -65,9 +65,9 @@ def creak(r, i):
     return fade(slow(cut('creakWood', .9), -3), .01, .3)
 @fx('world', -21)
 def elevator(r, i):
-    bell = lvl(fade(fit(pluck('chimes', 88, r, .7), N(1.4)), .001, .8), -22)
-    gate = lvl(fade(seg(rec('gate'), 2.75, 1.8), .03, .3), -22)
-    return mix((lvl(clank(r, 120, .5, .1), -25), 0), (bell, .05), (gate, .6))
+    bell = lvl(cut('deskbell', 1.6, fo=.8), -21)
+    gate = lvl(fade(seg(rec('gate'), 2.75, 1.6), .03, .3), -21)
+    return mix((bell, 0), (lvl(realclank(4, -8, .5), -25), .45), (gate, .5), (lvl(realclank(2, -10, .6), -23), 1.9))
 @fx('world', -18)
 def phoneRing(r, i): return cut('phone', 3.2, fo=1.0)
 @fx('world', -23)
@@ -90,11 +90,17 @@ def clockChime(r, i):
     return mix((lvl(cut('tollbell', 4.5, fo=2), -16), 0), (real, 0), (lvl(fade(cut('bell', 2.6, 1.5), .002, 1.2), -21), 0))
 @fx('city', -17)
 def clockStop(r, i):
-    # ticks falter, then one last heavy stroke whose ring is cut dead
-    out = [ (bigtick(r, j), t, 1 - j * .1) for j, t in enumerate([0, .42, .95])]
-    ring = lvl(mono(synth.toll(50, .8, 3)), -18)[:N(.55)]
-    ring = varispeed(ring, curve(len(ring), [(0, 1), (.5, 1), (1, .8)])); ring = fade(ring, .001, .03)
-    return mix(*out, (lvl(clank(r, 90, 1.2, .25), -17), 1.6), (sub(1.2, 80, 30, .3), 1.6, .5), (ring, 1.6, .8))
+    # ticks falter, a bell tolls and is arrested in mid-ring
+    out = [(bigtick(r, j), t, 1 - j * .1) for j, t in enumerate([0, .4, .9])]
+    ring = mix(lvl(cut('tollbell', 1.0), -18), (lvl(mono(synth.toll(50, .8, 3)), -21), 0))[:N(.8)]
+    ring = varispeed(ring, curve(len(ring), [(0, 1), (.6, 1), (1, .75)])); ring = fade(ring, .001, .02)
+    end = 1.2 + len(ring) / SR
+    return mix(*out, (ring, 1.2), (lvl(fade(realclank(3, -12, .35), .001, .3), -18), end - .03), (sub(.5, 80, 35, .1), end - .03, .5))
+@fx('city', -18)
+def clockStart(r, i):
+    # a jolt, and the ticking takes up again
+    out = [(bigtick(r, j), .5 + j * .6, .9 - j * .2) for j in range(3)]
+    return mix((lvl(realclank(5, -10, .8), -18), 0), (sub(.6, 90, 40, .12), 0, .4), (lvl(slow(cut('windup', .5, .3), -7), -24), .05), *out)
 @fx('city', -16)
 def switchThrow(r, i):
     return mix((lvl(slow(cut('lever', 1.6), -4), -17)), (lvl(cut('lever2', .5), -22), .12), (lvl(realclank(3, -10, 1.5), -20), .14), (sub(1, 90, 35, .25), .14, .5),
@@ -113,18 +119,18 @@ def turbine(d, r, k):
 def machineStart(r, i):
     d = 4.5; n = N(d); k = curve(n, [(0, 0), (.15, .1), (.8, 1), (1, 1)]) ** 1.3
     g = np.zeros(n + SR, np.float32); t = .3; j = 0
-    teeth = [clank(r, 110 + 15 * q, .5, .08) for q in range(3)]
+    teeth = [realclank(q, -10 - q, .5) for q in (1, 2, 4)]
     while t < d - .2: put(g, teeth[j % 3], t, .5 + .3 * r.random()); t += max(.11, .6 * (1 - k[int(t * SR)]) + .08); j += 1
-    y = mix((lvl(realclank(5, -14, 2), -16), 0), (sub(1.5, 70, 30, .4), 0, .6), (turbine(d, r, k) * (.3 + k), .1, .5), (g[:n], 0, .25),
-            (env(rumble(d, r), [(0, .2), (1, 1)]), 0, .8), (env(lvl(slow(rec('turbine', 5, 3), -7), -24), [(0, 0), (1, 1)]), .3))
+    y = mix((lvl(realclank(5, -14, 2), -16), 0), (sub(1.5, 70, 30, .4), 0, .6), (turbine(d, r, k) * (.3 + k), .1, .4), (g[:n], 0, .25),
+            (env(rumble(d, r), [(0, .2), (1, 1)]), 0, .4), (env(lvl(fit(varispeed(rec('chug', 5, 5), .3 + .5 * k), n), -19), [(0, 0), (.3, 1), (1, 1)]), 0), (env(lvl(slow(rec('turbine', 5, 3), -7), -24), [(0, 0), (1, 1)]), .3))
     return fade(y[:n], .002, .8)
 @fx('city', -15)
 def machineStop(r, i):
     d = 5; n = N(d); k = curve(n, [(0, 1), (1, 0)]) ** 1.5
     g = np.zeros(n + SR, np.float32); t = .1; j = 0
-    teeth = [clank(r, 110 + 15 * q, .5, .08) for q in range(3)]
+    teeth = [realclank(q, -10 - q, .5) for q in (1, 2, 4)]
     while t < d - 1.2: put(g, teeth[j % 3], t, .6); t += .12 + 1.0 * (1 - k[int(t * SR)]) ** 2; j += 1
-    y = mix((turbine(d, r, k) * (.2 + k), 0, .5), (g[:n], 0, .25), (env(rumble(d, r), [(0, 1), (1, 0)]), 0, .8),
+    y = mix((turbine(d, r, k) * (.2 + k), 0, .4), (g[:n], 0, .25), (env(rumble(d, r), [(0, 1), (1, 0)]), 0, .4), (lvl(fit(varispeed(rec('chug', 12, 5), .25 + .55 * k), n), -19) * k, 0),
             (lvl(realclank(7, -15, 2), -17), d - 1.3), (sub(1.3, 60, 28, .35), d - 1.3, .6), (env(lvl(cut('air', 2), -28), [(0, 1), (1, 0)]), .2))
     return fade(y[:n], .05, .5)
 
@@ -133,12 +139,16 @@ def mass(d, r, shape, heavy=1.0):
     """Sub and low rumble under anything the size of a building."""
     n = N(d); e = curve(n, shape)
     real = fit(slow(rec('rumble', r.uniform(2, 15), d), -3), n)
-    return f32((rumble(d, r) * 1.2 + lvl(lp(real, 400), -18) * 1.5 + osc(curve(n, [(0, 34), (1, 30)]), n) * .25 * heavy) * e)
+    y = rumble(d, r) * 1.1 + lvl(lp(real, 500), -18) * 1.4 + osc(curve(n, [(0, 36), (1, 32)]), n) * .18 * heavy
+    return f32((y + bp(sat(y * 2, 4), 140, 800) * .5) * e)
+
+
+SPANS = {'grind': (2.2, 8.8), 'grind2': (5, 12.5), 'grind3': (.6, 13.5), 'rocks': (.4, 5.5), 'gravel': (7, 22.5), 'timber': (0, 22)}
 
 
 def stone(d, r, key='grind', semis=-7, t=None):
-    x = rec(key); L = len(x) / SR; need = d * 2 ** (semis / 12) + .1
-    t = r.uniform(0, max(0, L - need)) if t is None else t
+    a, b = SPANS.get(key, (0, len(rec(key)) / SR)); need = d * 2 ** (semis / 12) + .1
+    t = r.uniform(a, max(a, b - need)) if t is None else t
     y = slow(rec(key, t, need), semis)
     if len(y) < N(d): y = np.concatenate([y, y[::-1], y])
     return lvl(y[:N(d)], -20)
@@ -157,28 +167,28 @@ def rumble_(r, i):
 @fx('city', -16, 2)
 def grind(r, i):
     d = 3.0; sh = [(0, 0), (.08, 1), (.7, .85), (1, 0)]
-    return mix(env(stone(d, r, ['grind', 'grind2', 'grind3'][i], -6), sh), (env(stone(d, r, 'grind', -13), sh), 0, .8), (mass(d, r, sh), 0, .7),
-               (env(crumble(d, r, 120, 300, 3000), sh), 0, .3))
+    return mix(env(stone(d, r, ['grind', 'grind2', 'grind3'][i], -6), sh), (env(stone(d, r, 'grind', -13), sh), 0, .8), (mass(d, r, sh), 0, .5),
+               (env(stone(d, r, 'gravel', -5), sh), 0, .6), (env(crumble(d, r, 120, 300, 3000), sh), 0, .3))
 @fx('city', -17, 2)
 def groan(r, i):
     d = 3.0; sh = [(0, 0), (.2, 1), (.7, .8), (1, 0)]
     src = [('groan', -8, .5), ('groan2', -10, 0), ('groan3', -5, 2)][i]
     fr = friction(d, r, [55, 70, 42][i], 1.0, bend=[(1, 1.3), (1.2, .8), (.9, 1.15)][i])
-    return mix(steel(d, r, *src), (env(lvl(fr, -22), sh), 0), (mass(d, r, sh, .6), 0, .4))
+    return mix(steel(d, r, *src), (env(lvl(fr, -24), sh), 0), (steel(d, r, 'groan4', -12 - 2 * i), .2, .7), (mass(d, r, sh, .6), 0, .35))
 @fx('city', -14, 2)
 def rise(r, i):
     d = 4.0; n = N(d); sh = [(0, 0), (.06, 1), (.75, 1), (.9, .5), (1, 0)]
     up = sweep(chord([D1 * 2, D1 * 3], d, r, glide=curve(n, [(0, .75), (1, 1.5)], True)), curve(n, [(0, 150), (1, 900)], True))
     g = gear(d, r, 5 + i, 120)[:n]
     lift = varispeed(stone(d * 1.3, r, 'grind2' if i else 'grind', -8), curve(n, [(.0, .8), (1, 1.25)]))
-    return mix((sub(1.5, 80, 35, .4), 0, .7), (lvl(realclank(2 + i, -14, 1.5), -19), 0), mass(d, r, sh), (env(fit(lift, n), sh), 0, 1), (env(g, sh), .2, .22),
+    return mix((sub(1.5, 80, 35, .4), 0, .7), (lvl(realclank(2 + i, -14, 1.5), -19), 0), (mass(d, r, sh), 0, .75), (env(fit(lift, n), sh), 0, 1), (env(stone(d, r, 'rocks', -6), sh), 0, .8), (env(g, sh), .2, .22),
                (env(up, sh), 0, .15), (steel(3, r, 'groan', -6 - 2 * i, 1 + i), .8, .5), (env(crumble(d, r, 90, 400, 4000), sh), 0, .25))
 @fx('city', -14, 2)
 def sink(r, i):
     d = 4.0; n = N(d); sh = [(0, 0), (.06, 1), (.7, .9), (1, 0)]
     dn = sweep(chord([D1 * 2, D1 * 3], d, r, glide=curve(n, [(0, 1.4), (1, .6)], True)), curve(n, [(0, 900), (1, 120)], True))
     fall = fit(varispeed(stone(d * 1.3, r, 'grind3' if i else 'grind', -8), curve(n, [(0, 1.2), (1, .7)])), n)
-    return mix((lvl(cut('crash2', 1.5), -22), 0), mass(d, r, sh), (env(fall, sh), 0), (env(gear(d, r, 4.5, 100)[:n], sh), .1, .2), (env(dn, sh), 0, .15),
+    return mix((lvl(cut('crash2', 1.5), -22), 0), (mass(d, r, sh), 0, .75), (env(fall, sh), 0), (env(stone(d, r, 'gravel', -6), sh), 0, .7), (env(gear(d, r, 4.5, 100)[:n], sh), .1, .2), (env(dn, sh), 0, .15),
                (steel(3, r, 'groan2', -9 - 2 * i), .5, .5), (sub(1.6, 60, 26, .45), d - 1.4, .8))
 @fx('city', -13)
 def fuse(r, i):
@@ -384,10 +394,11 @@ def alienSqueal(r, i):
     return fade(mix((env(lvl(src, -18), sh) * am, 0), (env(lvl(ring, -23), sh), 0), (env(lvl(scr, -22), sh), 0), (env(chitter(d, r, 45, 3000), sh), 0, .12)), .005, .3)
 @fx('world', -22, 3)
 def alienClick(r, i):
-    d = [.7, .9, .6][i]; sh = [(0, .7), (.3, 1), (1, .2)]
-    wet = lvl(slow(cut('squelch2', .5), 4), -30)
-    b = lvl(hp(slow(loudest('beetle', .8, i * 4, 4), 3), 800), -26)
-    return fade(mix((env(chitter(d, r, [30, 22, 38][i], [2200, 1700, 2800][i]), sh), 0, .5), (fit(b, N(d)), 0), (wet, .05)), .003, .15)
+    d = [.8, 1.0, .7][i]; sh = [(0, .7), (.3, 1), (1, .2)]
+    wet = lvl(slow(cut('squelch2', .5), 4), -32)
+    b = lvl(hp(slow(loudest('beetle', 1.0, i * 4, 4), 0), 500), -25)
+    throat = chitter(d, r, [24, 19, 30][i], [900, 750, 1100][i])  # deep in the throat
+    return fade(mix((env(chitter(d, r, [30, 22, 38][i], [2200, 1700, 2800][i]), sh), 0, .3), (env(throat, sh), 0, .6), (fit(b, N(d)), 0), (wet, .05)), .003, .15)
 @fx('world', -23)
 def inject(r, i):
     d = 1.6; n = N(d)
@@ -478,8 +489,8 @@ def clue(r, i):
     return fade(verbm(mix(lvl(fit(a, N(2)), -21), (lvl(s, -27), 0)), 1.8, .35)[:N(2.4)], .002, .8)
 @fx('core', -19)
 def found(r, i):
-    a = mix(*[(pluck('celesta', m, r, .6), j * .11) for j, m in enumerate([69, 74, 76, 77, 81])], *[(pluck('harp', m - 12, r, .6), j * .11, .8) for j, m in enumerate([69, 74, 76, 77, 81])])
-    s = env(bowed([50, 57, 62, 65], 1.6, r, 'vc', .5, att=.4, rel=1), [(0, 0), (.3, 1), (1, 0)])
+    a = mix(*[(pluck('celesta', m, r, .6), j * .11) for j, m in enumerate([69, 74, 76, 81, 86])], *[(pluck('harp', m - 12, r, .6), j * .11, .8) for j, m in enumerate([69, 74, 76, 81, 86])])
+    s = env(bowed([50, 57, 62, 64], 1.6, r, 'vc', .5, att=.4, rel=1), [(0, 0), (.3, 1), (1, 0)])
     return fade(verbm(mix(lvl(fit(a, N(3)), -20), (lvl(s, -25), 0), (lvl(pluck('chimes', 86, r, .5), -28), .45)), 2.2, .35)[:N(3.6)], .002, 1)
 @fx('core', -18)
 def heartbeat(r, i):
@@ -503,11 +514,11 @@ def sting(r, i):
 @fx('core', -19)
 def whooshMemory(r, i):
     d = 2.4; n = N(d)
-    ch = mix(*[(pluck('celesta', m, r, .6), j * .05) for j, m in enumerate([74, 78, 81, 85, 88, 90])], *[(pluck('harp', m, r, .6), j * .04) for j, m in enumerate([62, 66, 69, 73, 76, 81])])
+    ch = mix(*[(pluck('celesta', m, r, .6), j * .05) for j, m in enumerate([74, 76, 81, 86, 88, 93])], *[(pluck('harp', m, r, .6), j * .04) for j, m in enumerate([62, 64, 69, 74, 76, 81])])
     wash = verbm(fit(ch, N(1.5)), 2.5, 1.2)
     swell = fade(rev(wash[N(.3):N(1.5)]), .6, .02)
     after = env(wash[:N(1.4)], [(0, 1), (1, 0)])
-    v = env(bowed([66, 73, 78], 1.2, r, 'ooh', .5, att=.5, rel=.8), [(0, 0), (.5, 1), (1, 0)])
+    v = env(bowed([62, 69, 76], 1.2, r, 'ooh', .5, att=.5, rel=.8), [(0, 0), (.5, 1), (1, 0)])
     return fade(mix((lvl(swell, -21), 0), (lvl(after, -22), 1.2), (gust(2.2, r, 300, 4000, 500, .55, .8), 0, .5), (lvl(warp(v, r, .006, 3), -26), .5)), .05, .5)
 @fx('world', -16)
 def fireIgnite(r, i): return mix(lvl(cut('ignite', 2.5, fo=1.2), -17), (env(lvl(rec('fire', 3, 2.2), -24), [(0, 0), (.3, 1), (1, 0)]), .3))
@@ -540,6 +551,20 @@ def beads(r, i): return fade(loudest('beads', 1.3), .03, .4)
 def applause(r, i): return fade(cut('applause', 3.5), .3, 1.5)
 @fx('world', -22)
 def cameraFlash(r, i): return cut('flash', 1.0)
+@fx('world', -18)
+def bucket(r, i):
+    # a tin pail knocked over
+    h = slow(cut('clatter', .9), -7); c = slow(cut('bucket2', 1.2, .6), -3)
+    return mix((lvl(h, -18), 0), (lvl(slow(cut('clatter', .6), -9), -23), .3), (lvl(c, -22), .12), (thump(160, 90, .2, .04), 0, .3))
+@fx('world', -22)
+def deskBell(r, i): return cut('deskbell', 1.8, fo=1)
+@fx('world', -19)
+def transform(r, i):
+    # a room remaking itself: timbers stretch, plaster shifts, glassware trembles
+    d = 3.5; n = N(d); sh = [(0, .2), (.2, 1), (.75, .9), (1, 0)]
+    tink = scatter(n, r, 14, lambda r, u: lvl(slow(cut('clink2', .3), r.uniform(2, 9)), -32), .5, 3)
+    return fade(mix((env(stone(d, r, 'timber', -6), sh), 0), (steel(2.5, r, 'creak', -7), .3, .6), (env(stone(d, r, 'grind', -4), sh), 0, .25),
+                    (steel(2.5, r, 'groan4', -9), .8, .5), (env(lvl(pressure(d, r, True), -25), sh), 0), (tink, 0), (env(crumble(d, r, 60, 500, 4000), sh), 0, .2), (mass(d, r, sh, .4), 0, .12), n=n), .01, .4)
 
 
 @fx('city', -15)
@@ -615,7 +640,7 @@ def _bubble(r, i): return fade(slow(loudest('bubbles', 1.2), -3), .1, .4)
 # split the banks so that no single download or decode is large
 _STREET = set('carStart carDoor brakes horn trainPass trainStop trainDoor trainHorn thunder wind splash splashBig slosh drip pour waterRush wave oar fireIgnite hiss'.split())
 _FIGHT = set('glassBreak glassDust woodBreak brickHit crowbar gunshot punch stab knife bodyFall gasp breath alienSqueal alienClick inject'.split())
-_TUNE = set('tuneStart tuneCharge tuneRelease tunePush tuneFail tuneDoor tuneLift tuneShield clash ripple tuneHover sting whooshMemory found'.split())
+_TUNE = set('transform tuneStart tuneCharge tuneRelease tunePush tuneFail tuneDoor tuneLift tuneShield clash ripple tuneHover sting whooshMemory found'.split())
 for _k, (_f, _b, _l, _n) in list(FX.items()):
     for _s, _nb in ((_STREET, 'street'), (_FIGHT, 'fight'), (_TUNE, 'tune')):
         if _k in _s: FX[_k] = (_f, _nb, _l, _n)

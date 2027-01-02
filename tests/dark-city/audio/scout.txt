@@ -274,3 +274,13 @@ creature2 | alien creature | 0.5-10 | an alien creature screeching
 creature3 | insect chirp clicks | 1-30 | insect clicking sounds
 squeakdoor | metal door slam | 0.5-8 | a heavy metal door slamming
 heart2 | real heartbeat | 3-30 | a real human heartbeat
+bucket | metal bucket | 0.5-6 | a metal bucket kicked over and clattering on the floor
+mill | water mill mechanism | 10-120 | heavy old wooden and iron mill machinery turning with gears
+clockmech | clock mechanism | 8-90 | the mechanism of a large tower clock ticking and turning
+shipcreak | wooden ship creaking | 8-90 | heavy wooden beams creaking and groaning
+fire3 | fireplace | 10-90 | a fire burning and crackling in a fireplace
+gravel2 | gravel pour | 4-40 | rocks and gravel pouring and grinding
+wind4 | wind gusts | 10-90 | gusty wind blowing outside
+clatter | metal clatter drop | 0.5-6 | a metal object dropped and clattering on a hard floor
+trashcan | trash can | 0.5-6 | a metal trash can knocked over
+rockslide | rock slide | 5-60 | rocks sliding and grinding in a landslide

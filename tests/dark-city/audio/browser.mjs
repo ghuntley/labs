@@ -33,6 +33,7 @@ try {
     const near = rms(await mix([L, q(0.1, 'sfx', 'knock', { pos: [0, 0, 4] })], 1.5)), far = rms(await mix([L, q(0.1, 'sfx', 'knock', { pos: [0, 0, 25] })], 1.5));
     r.falloff = near - far;
     r.onset = onset(await mix([q(0.5, 'sfx', 'gunshot')], 1.5)) - 0.5;
+    r.lateStop = rms(await mix([q(0, 'sfx', 'step', { h: 1 }), q(1, 'stop', 1), q(1.2, 'sfx', 'rise', { h: 2, dur: 0.3 }), q(1.4, 'stop', 2, 1)], 3), 1.8, 3);
     // music and layers
     const mus = (k, extra = []) => mix([q(0, 'music', 'tension', { fade: 0.05, intensity: k }), ...extra], 6);
     const lo = await mus(0), hi = await mus(1); r.musicLo = rms(lo, 1, 6); r.musicHi = rms(hi, 1, 6);
@@ -80,6 +81,7 @@ try {
   ok(R.left > 6 && R.right > 6, 'positional panning');
   ok(R.falloff > 8, 'distance attenuation');
   ok(R.onset > -0.005 && R.onset < 0.03, 'effects start on time');
+  ok(R.lateStop < -90, 'stopping a finished sound stays silent');
   ok(R.musicHi - R.musicLo > 1.5, 'intensity adds a layer');
   ok(R.rise > 1, 'intensity change is heard');
   ok(R.stream > 1, 'streamed intensity is followed');

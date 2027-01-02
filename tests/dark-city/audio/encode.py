@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Masters and encodes everything, then writes js/audio/bank.js.
+"""Masters and encodes everything to fit 12 MB, then writes js/audio/bank.js.
    python3 encode.py [music|effects|manifest] [music budget in kB]"""
 import sys, os, json, glob
 import numpy as np
@@ -8,9 +8,18 @@ from dsp import *
 PAD = .25  # seconds of wrapped audio either side of every loop
 
 
+def focus(x, want=.6):
+    """Keeps the lows centred and the image no wider than a low-bitrate stereo file carries well."""
+    m, s = (x[:, 0] + x[:, 1]) / 2, (x[:, 0] - x[:, 1]) / 2
+    s = hp(s, 150)
+    em, es = float(np.mean(m.astype(np.float64) ** 2)), float(np.mean(s.astype(np.float64) ** 2)) + 1e-12
+    k = min(1.0, np.sqrt(em * (1 - want) / (1 + want) / es))
+    return f32(np.stack([m + s * k, m - s * k], 1))
+
+
 def master(x, loop=True, target=-20, ref=None):
     def chain(y):
-        y = hp(y, 32)
+        y = focus(hp(y, 32))
         y = peak(y, 280, -1.5, .8)      # clear mud
         y = peak(y, 2600, -2.0, .7)     # leave the presence band to the voices
         y = shelf(y, 9000, 1.0)
@@ -32,22 +41,25 @@ def load_stems(name):
 
 def prepare(name):
     meta, st = load_stems(name); loop = meta['loop']
-    base = st[0]; full = base.copy()
+    base = st[0]; full = base.copy(); trim_ = {}
     for L in st:
-        if L: full += np.tile(st[L], (int(np.ceil(len(base) / len(st[L]))), 1))[:len(base)] * db(meta['layer_db'])
+        if L:
+            # an added layer supports the base and never outweighs it
+            trim_[L] = db(min(meta['layer_db'], loud(base) - 3 - loud(st[L])))
+            full += np.tile(st[L], (int(np.ceil(len(base) / len(st[L]))), 1))[:len(base)] * trim_[L]
     # loudness target applies to the full arrangement; the base alone sits a little under it
     lf, lb = loud(full), loud(base)
     g = db(meta['lufs'] + 1.5 - (lf * .6 + lb * .4))
     out = {0: master(base, loop, ref=g)[0]}
     for L in st:
-        if L: out[L] = master(st[L], loop, ref=g * db(meta['layer_db']))[0]
+        if L: out[L] = master(st[L], loop, ref=g * trim_[L])[0]
     return meta, out
 
 
 RATES = [32, 40, 48, 56, 64, 80, 96]
 
 
-def main(budget=8000):
+def main(budget=7900):
     names = sorted(os.path.basename(f)[:-5] for f in glob.glob(f'{WORK}/stems/*.json'))
     info = {}
     for n in names:
@@ -106,10 +118,12 @@ def effects():
                 v.append([round(pos / SR, 4), round(len(x) / SR, 4)]); parts += [x, np.zeros(N(GAP), np.float32)]; pos += len(x) + N(GAP)
             man['sfx'][name] = {'b': bank, 'v': v}
         man['banks'][bank] = {'f': f'sfx/{bank}.mp3'}
+        if BANK_KBPS[bank] < 48: man['banks'][bank]['hz'] = 24000
         jobs.append((f'{OUT}/sfx/{bank}.mp3', np.concatenate(parts), BANK_KBPS[bank]))
     for name, (f, d, level, kbps) in loops.LOOPS.items():
         x = sf.read(f'{WORK}/loops/{name}.wav', dtype='float32')[0]
         man['loops'][name] = {'f': f'loops/{name}.mp3', 'len': round(len(x) / SR, 5)}
+        if kbps < 48: man['loops'][name]['hz'] = 24000
         jobs.append((f'{OUT}/loops/{name}.mp3', wrap(x), kbps))
     with ThreadPoolExecutor(4) as ex: sizes = list(ex.map(lambda j: mp3(j[0], j[1], j[2], out_sr=32000 if j[2] >= 48 else 24000), jobs))
     json.dump(man, open(f'{WORK}/effects.json', 'w'))
@@ -134,5 +148,7 @@ def manifest():
 if __name__ == '__main__':
     what = sys.argv[1] if len(sys.argv) > 1 else 'all'
     if what in ('all', 'effects'): effects()
-    if what in ('all', 'music'): main(float(sys.argv[2]) if len(sys.argv) > 2 else 7900)
+    if what in ('all', 'music'):
+        other = sum(os.path.getsize(f) for f in glob.glob(f'{OUT}/**/*', recursive=True) if os.path.isfile(f) and '/music/' not in f)
+        main(float(sys.argv[2]) if len(sys.argv) > 2 else (11.85e6 - other) / 1e3)  # the whole folder must stay under 12 MB
     manifest()

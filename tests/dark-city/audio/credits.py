@@ -88,6 +88,6 @@ if __name__ == '__main__':
     for r in sorted(rec.values(), key=lambda r: (r['by'].lower(), r['title'].lower())):
         i = r['src'].split('/')[1].split('_')[0]
         if i in seen: continue
-        seen.add(i); lines.append(f"- [{clean(r['title'])}](https://freesound.org/s/{i}/) by {clean(r['by'])}\n")
+        seen.add(i); lines.append(f"- [{clean(r['title'])}](https://freesound.org/s/{i}/) by {r['by'].replace('_', chr(92) + '_')}\n")
     open(OUT, 'w').write(HEAD + ''.join(lines) + MIT)
     print(len(lines), 'recordings credited')
