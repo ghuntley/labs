@@ -201,11 +201,59 @@ export async function load(R, file) {
   }
   // Fine detail rides along with the part it belongs to.
   for (const n in parts) {
-    if (!n.endsWith('_fine')) continue;
+    if (!n.endsWith('_fine') && !n.endsWith('_hero')) continue;
     const o = parts[n], host = parts[n.slice(0, -5)];
     if (host && o.parent) { o.position.sub(host.position); host.add(o); } else o.removeFromParent();
   }
-  return { root, parts };
+  // Desktop tiers swap in the richer twin of a part.
+  const coarse = {};
+  for (const n in parts) {
+    const o = parts[n]; if (!o.userData.hi) continue;
+    const base = n.slice(0, -3); coarse[base] = parts[base];
+    if (R.q.detail >= o.userData.hi && !R.q.handheld) { parts[base]?.removeFromParent(); parts[base] = o; o.name = base; } else o.removeFromParent();
+    delete parts[n];
+  }
+  return { root, parts, coarse };
+}
+// Whether this tier can afford desktop-only extras.
+export const rich = R => R.q.detail >= 3 && !R.q.handheld;
+
+// Plain float copies of a geometry's attributes, so that packed and generated geometry merge.
+export function plain(geo, m) {
+  const g = new THREE.BufferGeometry();
+  for (const [k, n] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 3]]) {
+    const a = geo.attributes[k], f = new Float32Array(geo.attributes.position.count * n);
+    if (a) for (let i = 0; i < a.count; i++) { f[i * n] = a.getX(i); f[i * n + 1] = a.getY(i); if (n > 2) f[i * n + 2] = a.getZ(i); }
+    else if (k === 'color') f.fill(1);
+    g.setAttribute(k, new THREE.BufferAttribute(f, n));
+  }
+  const c = geo.attributes.position.count;
+  g.setIndex(geo.index ? Array.from({ length: geo.index.count }, (_, i) => geo.index.getX(i)) : Array.from({ length: c }, (_, i) => i));
+  if (m) g.applyMatrix4(m);
+  return g;
+}
+// Merge the meshes under several objects into one mesh per material, in the space of their common parent.
+export function merge(list, o = {}) {
+  const by = new Map(), out = new THREE.Group();
+  for (const obj of list) {
+    if (!obj) continue;
+    const was = obj.parent; if (was) was.remove(obj);
+    obj.updateMatrixWorld(true);
+    obj.traverse(c => {
+      if (!c.isMesh) return;
+      const k = c.material.uuid + (c.castShadow ? 's' : '');
+      if (!by.has(k)) by.set(k, { c, geos: [] });
+      by.get(k).geos.push(plain(c.geometry, c.matrixWorld));
+    });
+    if (was && o.keep) was.add(obj);
+  }
+  for (const { c, geos } of by.values()) {
+    const mesh = new THREE.Mesh(geos.length > 1 ? mergeGeometries(geos) : geos[0], c.material);
+    mesh.castShadow = c.castShadow; mesh.receiveShadow = c.receiveShadow; mesh.renderOrder = c.renderOrder;
+    if (o.pom === false) mesh.userData.pom = false;
+    out.add(mesh);
+  }
+  return out;
 }
 // A named part, detached and reset to the origin.
 export function take(model, name) {
@@ -632,4 +680,39 @@ export function batch(parts, slots, o = {}) {
   }, isFar: i => far[i], mirror(on) {
     for (const k in sets) { const S = sets[k]; S.im.visible = !on; if (S.twin) S.twin.im.visible = !on; if (S.ghost) S.ghost.im.visible = on; }
   } };
+}
+
+// Several objects that each show one of a few states, drawn as one mesh per material.
+// sets: [[state0, state1, ...], ...] of objects in a common space. set(i, k) shows state k of set i.
+export function swaps(sets) {
+  const by = new Map(), out = new THREE.Group(), cur = sets.map(() => 0);
+  sets.forEach((states, i) => states.forEach((obj, k) => {
+    if (!obj) return;
+    obj.removeFromParent(); obj.updateMatrixWorld(true);
+    obj.traverse(c => {
+      if (!c.isMesh) return;
+      const key = c.material.uuid + (c.castShadow ? 's' : '');
+      if (!by.has(key)) by.set(key, { c, list: [] });
+      by.get(key).list.push({ i, k, g: plain(c.geometry, c.matrixWorld) });
+    });
+  }));
+  const parts = [];
+  for (const { c, list } of by.values()) {
+    const geo = list.length > 1 ? mergeGeometries(list.map(l => l.g)) : list[0].g;
+    const all = geo.index.array.slice(), spans = []; let at = 0;
+    for (const l of list) { spans.push({ i: l.i, k: l.k, at, n: l.g.index.count }); at += l.g.index.count; }
+    const mesh = new THREE.Mesh(geo, c.material);
+    mesh.castShadow = c.castShadow; mesh.receiveShadow = c.receiveShadow; mesh.renderOrder = c.renderOrder;
+    geo.computeBoundingSphere(); geo.computeBoundingBox();
+    out.add(mesh); parts.push({ mesh, all, spans });
+  }
+  const fill = () => {
+    for (const { mesh, all, spans } of parts) {
+      const idx = mesh.geometry.index; let n = 0;
+      for (const s of spans) if (cur[s.i] === s.k) { idx.array.set(all.subarray(s.at, s.at + s.n), n); n += s.n; }
+      idx.needsUpdate = true; mesh.geometry.setDrawRange(0, n); mesh.visible = n > 0;
+    }
+  };
+  fill();
+  return { group: out, set(i, k) { if (cur[i] !== k) { cur[i] = k; fill(); } }, get: i => cur[i] };
 }

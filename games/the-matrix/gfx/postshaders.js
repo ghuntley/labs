@@ -6,7 +6,7 @@ import { MAX_KEYS, MAX_BODIES } from './contact.js';
 
 export const VERT = 'varying vec2 vUv; void main(){ vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 
-const HEAD = /* glsl */`
+export const HEAD = /* glsl */`
 varying vec2 vUv;
 float lum(vec3 c){ return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
@@ -14,7 +14,7 @@ float h12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 
 // Tested on the bits: fast-math compilers may drop isnan().
 vec3 safe(vec3 c){ uvec3 e = floatBitsToUint(c) & uvec3(0x7f800000u); return any(equal(e, uvec3(0x7f800000u))) ? vec3(0.0) : clamp(c, 0.0, 400.0); }
 `;
-const DEPTH = /* glsl */`
+export const DEPTH = /* glsl */`
 uniform highp sampler2D tDepth;
 uniform vec4 cam;   // near, far, tan(fovx/2), tan(fovy/2)
 float linZ(float d){ return cam.x * cam.y / (cam.y - d * (cam.y - cam.x)); }
@@ -575,13 +575,15 @@ void main(){
   gl_FragColor = vec4(s / 16.0, w, mix(lo2, s / 16.0, 0.5), 1.0);
 }`;
 // Histogram reduction into a 3x1 target. Texels 0 and 1 (so both the origin and uv 0.5):
-// exposure, ev, mean, 1. Texel 2: contrast gain, pivot, veil, range.
+// exposure, ev, mean, 1. Texel 2: contrast gain, pivot, veil, body of the frame.
 export const ADAPT = HEAD + /* glsl */`
 uniform sampler2D tMeter, tPrev; uniform vec4 ep; // log2 key, min ev, max ev, strength
 uniform vec4 er; // rate up, rate down, snap, fixed exposure (stops)
 uniform vec4 mt; // trim low, trim high, bias, max highlight pull
 uniform vec4 lv; // veil removal, max veil share, wanted range (stops), max gain
 uniform vec4 lv2; // highlight ceiling (log2 exposed), floor (log2 exposed), levels rate, enabled
+uniform vec4 lk; // low key: wanted level (log2 exposed), slope, most stops taken, most given
+uniform vec4 lk2; // rate at which it settles
 #define NB 32
 #define L0 -11.0
 #define LS 0.5
@@ -595,7 +597,7 @@ void main(){
     H[b] += 1.0; W[b] += m.g; tw += m.g; plain += m.r * m.g;
     D[clamp(int((m.b - L0) / LS), 0, NB - 1)] += 1.0;
   }
-  float acc = 0.0, accd = 0.0, lo = L0, dark = L0, hi = L0, sum = 0.0, ws = 0.0, accw = 0.0, full = 0.0;
+  float acc = 0.0, accd = 0.0, lo = L0, dark = L0, hi = L0, sum = 0.0, ws = 0.0, accw = 0.0, full = 0.0, mid50 = L0, p85 = L0;
   for (int i = 0; i < NB; i++) {
     float c0 = L0 + float(i) * LS;
     float d0 = accd / 256.0, d1 = (accd + D[i]) / 256.0;
@@ -605,6 +607,8 @@ void main(){
       float a0 = acc / 256.0, a1 = (acc + H[i]) / 256.0, n = a1 - a0;
       if (a0 <= 0.05 && a1 > 0.05) lo = c0 + LS * (0.05 - a0) / n;
       if (a0 <= 0.95 && a1 > 0.95) hi = c0 + LS * (0.95 - a0) / n;
+      if (a0 <= 0.5 && a1 > 0.5) mid50 = c0 + LS * (0.5 - a0) / n;
+      if (a0 <= 0.85 && a1 > 0.85) p85 = c0 + LS * (0.85 - a0) / n;
       // trimmed, centre-weighted mean
       float w0 = accw / tw, w1 = (accw + W[i]) / tw;
       float part = max(min(w1, mt.y) - max(w0, mt.x), 0.0);
@@ -619,16 +623,29 @@ void main(){
   target = min(target, max(lv2.x - hi - er.w, target - mt.w));
   target = clamp(target, ep.y, ep.z);
   vec4 P0 = texelFetch(tPrev, ivec2(0, 0), 0), P1 = texelFetch(tPrev, ivec2(2, 0), 0);
-  float cur = er.z > 0.5 ? target : P0.g + (target - P0.g) * (target < P0.g ? er.x : er.y);
-  if (gl_FragCoord.x < 2.0) { gl_FragColor = vec4(exp2(cur), cur, avg, 1.0); return; }
+  float was = er.z > 0.5 ? 0.0 : P0.a - 1.0, prev = P0.g + was;
+  float cur = er.z > 0.5 ? target : prev + (target - prev) * (target < prev ? er.x : er.y);
+  // Lower key: frames whose body sits high are brought down; frames already dark stay where they are.
+  // It is judged on the exposure in use and settles at once on a cut.
+  float take = 0.0, body = mix(mid50, p85 - 1.3, 0.5) + cur + er.w;
+  if (lk.y > 0.0) {
+    float over = body - lk.x;
+    take = over > 0.0 ? min(lk.z, over * lk.y) : -min(lk.w, -over * lk.y * 0.5);
+  }
+  float took = er.z > 0.5 ? take : mix(was, take, lk2.x);
+  cur -= took;
+  // texel 0 carries the stops taken in alpha; texel 1, which others read at uv 0.5, keeps 1
+  if (gl_FragCoord.x < 2.0) { gl_FragColor = vec4(exp2(cur), cur, avg, gl_FragCoord.x < 1.0 ? 1.0 + took : 1.0); return; }
   float e = cur + er.w;
   float mid = exp2(avg + e), l = exp2(dark + e);
   float veil = clamp((l - exp2(lv2.y)) * lv.x, 0.0, lv.y * mid) * lv2.w;
   float range = hi - lo;
   // frames left underexposed at the end of the range keep their shadows
-  float gain = mix(1.0, clamp(lv.z / max(range, 1.0), 1.0, lv.w), lv2.w * (1.0 - smoothstep(0.5, 1.5, ep.x - (avg + cur))));
-  float k = er.z > 0.5 ? 1.0 : lv2.z;
-  gl_FragColor = vec4(mix(P1.r, gain, k), mix(P1.g, avg + e, k), mix(P1.b, veil, k), range);
+  float gain = mix(1.0, clamp(lv.z / max(range, 1.0), 1.0, lv.w), lv2.w * (1.0 - smoothstep(0.5, 1.5, ep.x - (avg + cur + took))));
+  float k = er.z > 0.5 ? 1.0 : max(lv2.z, lk2.y);
+  // alpha: where the body of the frame sits once exposed
+  float at = er.z > 0.5 ? body - took : mix(P1.a, body - took, lk2.x);
+  gl_FragColor = vec4(mix(P1.r, gain, k), mix(P1.g, avg + e, k), mix(P1.b, veil, k), at);
 }`;
 
 // Final: lens, bloom, grade and every gameplay channel.
@@ -645,6 +662,8 @@ uniform vec4 F2; // slowmo, warp, glitch, glitch move
 uniform vec4 F3; // glitch shake, glitch tick, letterbox, unused
 uniform vec4 F4; // extra vignette, extra aberration, levels, has bloom
 uniform vec3 fadeC, halC, flashC, slowC;
+uniform vec4 T4; // low key: share spared in deep shadow and in lit parts, on, shaping always applied
+uniform vec4 T0, T1, T2, T3; // trims: gain + contrast, shadows + saturation, highlights + pivot, black + on
 
 vec3 lut(vec3 c){
   vec3 u = clamp((log2(max(c, vec3(1e-6))) - (${LOG_MIN.toFixed(1)})) / ${(LOG_MAX - LOG_MIN).toFixed(1)}, 0.0, 1.0);
@@ -724,6 +743,15 @@ void main(){
   #endif
   c *= ex;
   #if Q > 0
+  if (T4.z > 0.0) {
+    // The reduction falls on the body of the frame. Its lit parts keep some of it, which widens
+    // the ratio of lit to unlit, and the deepest shadow is not crushed.
+    float took = max(E0.a - 1.0, 0.0), at = texelFetch(tExp, ivec2(2, 0), 0).a;
+    float o = log2(max(lum(c), 1e-6)), up = smoothstep(at, at + 3.0, o);
+    float s = took * T4.y * up + T4.w * up * (1.0 - smoothstep(-2.5, -0.5, o));
+    s += took * T4.x * max(1.0 - smoothstep(-8.5, -6.0, o), 0.7 * (1.0 - smoothstep(at - 3.5, at - 1.0, o)));
+    c *= exp2(s * T4.z);
+  }
   if (F4.z > 0.0) {
     // adaptive levels: lift off a veil of stray light, then restore missing range
     vec4 E1 = texelFetch(tExp, ivec2(2, 0), 0);
@@ -738,6 +766,13 @@ void main(){
     float g = mix(1.0, E1.r, F4.z);
     if (g > 1.001) { float o = log2(max(y2, 1e-6) / piv); y2 = piv * exp2(o + clamp(o, -4.0, 4.0) * (g - 1.0)); }
     c *= y2 / y;
+  }
+  if (T3.y > 0.5) {
+    c *= T0.rgb;
+    float y = max(lum(c), 1e-6), o = log2(y / T2.w);
+    c *= exp2(clamp(o, -6.0, 6.0) * (T0.w - 1.0));
+    c *= mix(T1.rgb, T2.rgb, smoothstep(-2.5, 2.0, o));
+    c = max(mix(vec3(lum(c)), c, T1.w), 0.0);
   }
   if (F4.w > 0.5) {
     vec3 b = texture2D(tBloom, uv).rgb;
@@ -756,6 +791,7 @@ void main(){
   c = c * (1.0 + F1.w * 6.0) + F1.w * F1.w * 0.5;
 
   vec3 o = lut(c);
+  if (T3.y > 0.5 && T3.x != 0.0) o = clamp((o - T3.x) / (1.0 - T3.x), 0.0, 1.0);
 
   // bullet time: cooler, crisper, slightly drained
   if (F2.x > 0.001) {
@@ -890,7 +926,7 @@ void main(){
 export const COPY = HEAD + 'uniform sampler2D tSrc; void main(){ gl_FragColor = vec4(texture2D(tSrc, vUv).rgb, 1.0); }';
 
 export const CODE = HEAD + DEPTH + CODE_FRAG;
-export const PACKEXP = HEAD + 'uniform sampler2D tExp; void main(){ float v = clamp((texelFetch(tExp, ivec2(0, 0), 0).g + 16.0) / 32.0, 0.0, 1.0) * 255.0; gl_FragColor = vec4(floor(v) / 255.0, fract(v), 0.0, 1.0); }';
+export const PACKEXP = HEAD + 'uniform sampler2D tExp; void main(){ vec4 e = texelFetch(tExp, ivec2(0, 0), 0); float v = clamp((e.g + 16.0) / 32.0, 0.0, 1.0) * 255.0; gl_FragColor = vec4(floor(v) / 255.0, fract(v), clamp((e.a + 1.0) / 6.0, 0.0, 1.0), 1.0); }';
 // Log luminance around the horizon of a captured cubemap, packed in two bytes.
 export const CUBEMETER = HEAD + /* glsl */`
 uniform samplerCube tCube;

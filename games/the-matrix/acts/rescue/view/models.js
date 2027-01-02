@@ -1,22 +1,13 @@
 // Model factories for props the rescue act places in its own and in shared sets.
-import { THREE, load, take, group, instances, mat4, canvasTex, cached, resident, rng, sprite } from './kit.js';
+import { THREE, load, take, group, canvasTex, cached, resident, sprite } from './kit.js';
+import { armoury } from './armoury.js';
 import { LOADOUTS } from '../common.js';
 export { b212 } from './heli.js';
 
 const fetchKit = R => load(R, 'props').then(M => cached('kit', () => M, () => {}));
 
-// Two endless rows of shelving either side of an aisle along Z.
-function racks(M, q) {
-  const g = new THREE.Group(), r = rng(5), bay = 2.4, near = [2, 4, 6, 8, 10][q.detail] ?? 6, far = q.detail > 1 ? 36 : 26;
-  const sets = [[], [], []], lo = [];
-  for (const s of [-1, 1]) for (let i = -far; i < far; i++) {
-    const z = (i + 0.5) * bay, m = mat4(s * 2.75, 0, z, -s * Math.PI / 2);
-    (z > -bay * near * 0.6 && z < 14 + bay * near * 0.4 ? sets[Math.floor(r() * 3)] : lo).push(m);
-  }
-  sets.forEach((list, i) => { if (list.length) g.add(instances(take(M, 'rack' + i), list, { cast: q.detail > 2 })); });
-  g.add(instances(take(M, 'racklo'), lo, { cast: false }));
-  return g;
-}
+// Two endless rows of racking either side of an aisle along Z.
+const racks = V => armoury(V);
 
 const LEN = { dual_smg: 0.45, rifle: 0.85, shotgun: 1.0 };
 function display(V, M, id) {
@@ -47,8 +38,8 @@ function display(V, M, id) {
 }
 
 export async function kit(V, pr = {}) {
+  if (pr.kind === 'racks') return racks(V);
   const M = await fetchKit(V.R);
-  if (pr.kind === 'racks') return racks(M, V.R.q);
   if (pr.kind === 'display') return display(V, M, pr.data?.weapon || '');
   if (pr.kind === 'shroud') return take(M, 'shroud' + ((pr.data?.i || 0) % 3));
   return new THREE.Group();

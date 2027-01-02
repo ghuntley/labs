@@ -5,6 +5,7 @@ export const TUNE = {
   autoGestures: true, autoStance: true, autoAir: true, flinch: true, ragdoll: true, deathPhysics: true, turnSteps: true, throttle: true,
   autoPair: true, autoPhone: true, meet: true, liftComp: true, keepSeat: true, fitProps: true, contact: true,
   variety: true, easeTurns: true, autoShift: true, bearing: true, trueSpeed: true, strain: true, aerial: true, touch: true,
+  stressSync: true, listening: true, faceLife: true,
 
   // blending
   fadeSec: 0.15, fadeOutSec: 0.22, baseFadeSec: 0.3, strikeFadeSec: 0.07, hitFadeSec: 0.05, layerFadeSec: 0.35,
@@ -35,6 +36,11 @@ export const TUNE = {
   // life
   breathHz: 0.26, breathRad: 0.018, fidgetAfterSec: 7, fidgetJitterSec: 8, gestureWeight: 0.85, phoneHoldSec: 4,
   paceJitter: 0.08, listenNodRad: 0.07, listenEverySec: 5, moodRad: 0.06,
+
+  // conversation
+  stressGapSec: 0.7, stressNodRad: 0.07, stressLeanRad: 0.025, stressBeatRad: 0.14, speechTiltRad: 0.05,
+  avertChance: 0.35, avertRad: 0.3, listenWeight: 1, listenFadeSec: 0.9, listenHoldSec: 2.5, replyChance: 0.45,
+  weightShiftM: 0.028, weightShiftEverySec: 7, faceLingerSec: 1.4,
 
   // partners
   meetRangeM: 1.9, meetShiftMaxM: 0.45, pairShiftMaxM: 0.8, pairReleaseK: 7, holdShiftMaxM: 0.4,

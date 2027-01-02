@@ -38,7 +38,7 @@ export class Decals {
           normal = normalize(T * nxy.x + B * nxy.y + normal * sqrt(max(0.05, 1.0 - dot(nxy, nxy)))); }`);
     });
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 2; this.mesh.receiveShadow = true; this.mesh.name = 'fx:decals';
-    this.mesh.userData.fx = true; this.mesh.userData.noAO = true; this.mesh.visible = false;
+    this.mesh.userData.fx = true; this.mesh.userData.reactive = false; this.mesh.userData.noAO = true; this.mesh.visible = false;
     ctx.group.add(this.mesh);
   }
   get count() { let n = 0; for (const i of this.items) if (i) n++; return n; }
