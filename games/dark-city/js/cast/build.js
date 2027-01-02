@@ -220,6 +220,7 @@ export function headGeometry(face, shared, bareNeck = false) {
 export function morph(geo, face, w, normals = true) {
   const h = face.head, P = geo.attributes.position, N = geo.attributes.normal, p = P.array, n = N.array;
   p.set(face.pos); if (normals) n.set(face.nor);
+  if (h.expr) w = h.expr.resolve(w);
   for (let s = 0; s < w.length; s++) {
     const k = w[s]; if (k < 0.004 && k > -0.004) continue;
     const S = h.shapes[s]; if (!S) continue; const I = S.idx, D = S.d;

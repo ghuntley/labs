@@ -150,7 +150,7 @@ def mu(k, w=1., side='LR'):
 def one(k, w=1.): return {U + k: w}
 
 
-# Shapes every face carries. Moods are mixed from these at runtime (js/cast/moods.js).
+# Shapes every face carries. Moods and speech are mixed from these at runtime (js/perform/).
 SHAPES = {
     'blink': lr('eyeBlink'),
     'aa': {'viseme_aa': 1.0, 'jawOpen': .1},
@@ -177,8 +177,72 @@ SHAPES = {
 }
 
 
+# The full viseme set. 'aa' is shared with the older shapes. Each carries its own opening of the jaw.
+VISEMES = {
+    'PP': {'viseme_PP': .6, **one('mouth-compression', .5), 'mouthRollLower': .2, 'mouthRollUpper': .1},
+    'FF': {'viseme_FF': 1.1, 'mouthRollLower': .3, **lr('mouthUpperUp', .2), 'jawOpen': .03},
+    'TH': {'viseme_TH': 1.3, 'jawOpen': .14, **lr('mouthLowerDown', .2), **lr('mouthUpperUp', .15)},
+    'DD': {'viseme_DD': 1.2, 'jawOpen': .13, **lr('mouthStretch', .15), **lr('mouthUpperUp', .15)},
+    'kk': {'viseme_kk': 1.0, 'jawOpen': .2, **lr('mouthStretch', .15)},
+    'CH': {'viseme_CH': .8, 'mouthFunnel': .35, 'jawOpen': .1, **lr('mouthUpperUp', .25), **lr('mouthLowerDown', .25)},
+    'SS': {'viseme_SS': 1.0, 'jawOpen': .05, **lr('mouthStretch', .2), **lr('mouthUpperUp', .2), **lr('mouthLowerDown', .25)},
+    'nn': {'viseme_nn': 1.1, 'jawOpen': .15, **lr('mouthLowerDown', .15)},
+    'RR': {'viseme_RR': .8, 'mouthFunnel': .3, 'mouthPucker': .2, 'jawOpen': .12},
+    'E': {'viseme_E': 1.1, 'jawOpen': .2, **lr('mouthStretch', .25), **lr('mouthLowerDown', .2)},
+    'I': {'viseme_I': .9, 'jawOpen': .12, **lr('mouthStretch', .35), **lr('mouthSmile', .12), **lr('mouthLowerDown', .3), **lr('mouthUpperUp', .2)},
+    'O': {'viseme_O': .9, 'jawOpen': .28, 'mouthFunnel': .45, **one('mouth-open', .15)},
+    'U': {'viseme_U': 1.0, 'jawOpen': .12, 'mouthPucker': .6, 'mouthFunnel': .35, **one('mouth-protusion', .25)},
+}
+SHAPES.update(VISEMES)
+# How the tongue moves in each: lift of the tip, reach forward, lift of the back (metres on an adult).
+TONGUE = {'TH': (.006, .014, 0), 'DD': (.011, .004, 0), 'nn': (.012, .004, 0), 'kk': (-.002, -.004, .01), 'CH': (.007, .002, .003), 'SS': (.006, .003, 0),
+          'RR': (.008, -.006, .004), 'I': (.002, .002, .006), 'E': (0, 0, .003), 'aa': (-.004, -.002, 0), 'O': (-.003, -.004, .004), 'U': (0, -.006, .007),
+          'tongueUp': (.014, .003, 0), 'tongueOut': (.004, .045, 0)}
+# Shapes cut in two down the middle of the face.
+HALVES = {}
+for _n in ('blink', 'frown', 'press', 'stretch', 'sneer', 'browDown', 'browIn', 'wide', 'squint'):
+    for _s in 'LR':
+        if _n + _s not in SHAPES: SHAPES[_n + _s] = SHAPES[_n]; HALVES[_n + _s] = _s
+for _s in 'LR':
+    SHAPES['browOuter' + _s] = {**mu('eyebrows-%-extern-up', .9, _s), **lr('browOuterUp', .6, _s)}
+    SHAPES['cheek' + _s] = {**lr('cheekSquint', 1.0, _s), **lr('eyeSquint', .3, _s)}
+    SHAPES['puff' + _s] = {'cheekPuff': .8}; HALVES['puff' + _s] = _s
+    SHAPES['lipUp' + _s] = lr('mouthUpperUp', 1.1, _s)
+    SHAPES['lipDown' + _s] = lr('mouthLowerDown', 1.3, _s)
+    SHAPES['dimple' + _s] = lr('mouthDimple', 1.0, _s)
+SHAPES.update({
+    'flare': mu('nose-%-dilatation', 1.2),
+    'pucker': {'mouthPucker': 1.0, **one('mouth-pursing', .5)},
+    'funnel': {'mouthFunnel': 1.0},
+    'rollUp': {'mouthRollUpper': .8},
+    'rollLow': {'mouthRollLower': 1.0},
+    'chin': {'mouthShrugLower': 1.0, 'mouthShrugUpper': .4},
+    'mouthL': {'mouthLeft': .6}, 'mouthR': {'mouthRight': .6},
+    'mouthClose': {'mouthClose': .6},   # seals the lips over `jaw` at 1
+    'jawL': {'jawLeft': .8}, 'jawR': {'jawRight': .8}, 'jawFwd': {'jawForward': .7},
+    'tongueUp': {}, 'tongueOut': {},
+    'neckTense': {**one('neck-platysma', 1.0), **lr('mouthStretch', .3)},
+})
+# Correctives, applied by the runtime when both of a pair are on: name -> (a, b, mix added).
+CORRECTIVES = {
+    'c_jawSmileL': ('jaw', 'smileL', {**lr('mouthUpperUp', .3, 'L'), **lr('mouthLowerDown', .4, 'L'), **lr('cheekSquint', .2, 'L')}),
+    'c_jawSmileR': ('jaw', 'smileR', {**lr('mouthUpperUp', .3, 'R'), **lr('mouthLowerDown', .4, 'R'), **lr('cheekSquint', .2, 'R')}),
+    'c_jawFrown': ('jaw', 'frown', {**lr('mouthStretch', .4), **lr('mouthLowerDown', .3)}),
+    'c_browWorry': ('browDown', 'browIn', {**mu('eyebrows-%-inner-up', .3), **lr('browDown', .3)}),
+    'c_jawStretch': ('jaw', 'stretch', {**lr('mouthStretch', .3), **lr('mouthUpperUp', .15)}),
+}
+
+
 def shape_deltas(F):
-    B = F.B; return {k: (B.b.shape(s) - B.b.v) * F.k for k, s in SHAPES.items()}
+    B = F.B; x = F.v[:, 0] / F.u
+    out = {}
+    for k, s in list(SHAPES.items()) + [(k, c[2]) for k, c in CORRECTIVES.items()]:
+        d = (B.b.shape(s) - B.b.v) * F.k
+        if k in HALVES:
+            e = .02 if k.startswith(('stretch', 'press', 'frown')) else .012
+            d = d * (sstep(-e, e, x) if HALVES[k] == 'L' else sstep(e, -e, x))[:, None]
+        out[k] = d
+    return out
 
 
 # ------------------------------------------------------------------ eyes, teeth, lashes
@@ -339,14 +403,22 @@ def write_head(K, F, path):
     D = shape_deltas(F)
     # expressions die away at the rim, where bare skin of the body may meet the head
     hold = sstep(.0, .022 * k, cKDTree(v[H.rim]).query(v[:NB])[0])[:, None]
-    for d in D.values(): d[:NB] *= hold
+    pk.meta['fix'] = [[n, c[0], c[1]] for n, c in CORRECTIVES.items()]
+    for name, d in D.items(): d[:NB] *= hold if name != 'neckTense' else sstep(.0, .03 * k, cKDTree(v[H.base]).query(v[:NB])[0])[:, None]
     # lashes swing down as the lids close
     L0 = P[K.sl('lash')]
+    Tg = P[K.sl('tongue')]; tz = (Tg[:, 2] - Tg[:, 2].min()) / np.ptp(Tg[:, 2])
     for name, d in D.items():
         dd = K.delta(d)
-        if name in ('blink', 'lookDown', 'squint'):
-            amt = {'blink': 1., 'lookDown': .5, 'squint': .3}[name]; o = K.off['lash']
-            for i, _ in K.lids:
+        if name in TONGUE:
+            tip, fwd, back = np.array(TONGUE[name]) * k
+            t = sstep(.3, 1., tz); b = sstep(.8, .2, tz)
+            dd[K.sl('tongue')] += np.stack([0 * t, tip * t ** 1.5 + back * b, fwd * (.3 + .7 * t)], 1)
+        base = name[:-1] if name in HALVES else name
+        if base in ('blink', 'lookDown', 'squint'):
+            amt = {'blink': 1., 'lookDown': .5, 'squint': .3}[base]; o = K.off['lash']
+            for li, (i, _) in enumerate(K.lids):
+                if name in HALVES and HALVES[name] != 'LR'[li]: o += 3 * len(i); continue
                 n = len(i); root = L0[o - K.off['lash']:o - K.off['lash'] + n]
                 for r in (1, 2):
                     sl = slice(o + r * n, o + 2 * n + (r - 1) * n); rel = P[sl] - root
@@ -356,4 +428,7 @@ def write_head(K, F, path):
         if name in ('blink', 'aa', 'jaw', 'smileL', 'smileR', 'browDown', 'browIn', 'oh', 'sneer', 'frown', 'browUpL', 'browUpR', 'stretch'):
             dn = K.normals(P + dd) - N; dn[H.n:] = 0
             sparse(pk, 'sn.' + name, dn, .04, 1 / 500)
+        elif not name.startswith('tongue'):
+            dn = K.normals(P + dd) - N; dn[H.n:] = 0
+            sparse(pk, 'sn.' + name, dn, .08, 1 / 250)
     pk.save(path)

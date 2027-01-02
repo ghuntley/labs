@@ -13,9 +13,14 @@ export const TUNE = {
   faceGain: 0.85, facePerSec: 7, blinkEverySec: 3.6, blinkSec: 0.16, lidRest: 0.16,
   jawGain: 0.85, lipRound: 0.9, lipWide: 0.8, lipPerSec: 32, nodRad: 0.05, browLift: 0.35,
   faceM: 16,
+  // aligned speech
+  speechGain: 1, speechMax: 1.15, speechRest: 0.2, speechSmooth: 1, speechLeadSec: 0.03, sealHoldSec: 0.04, sealRampSec: 0.04,
+  visemeGain: 0.85, legacyGain: 1,
   // life
   breathHz: 0.26, breathRad: 0.012, trembleRad: 0.02, trembleHz: 11,
   // fitting into places
   embraceGapM: 0.37, embraceReachM: 0.9, embraceStepM: 0.2,
   captorReachM: 0.9, captorGapM: 0.3, captorSideM: 0.16, captorStepM: 0.35, captorPerSec: 6,
+  // contact
+  seatM: 0.45, touchSec: 0.4, fitPerSec: 10, rescanSec: 6, reachLeanRad: 0.45,
 };
