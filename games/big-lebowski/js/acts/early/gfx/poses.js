@@ -137,6 +137,13 @@ function define(L) {
     P.look(0.3);
   } });
   // Arms hanging, shoulders dropped.
+  // Filling in a cheque on a counter 0.98 m up and 0.45 m ahead.
+  pose('signCheque', { fn: (P, t, p, A) => {
+    P.spine(0.28); P.head(0.35); breathe(P, t, 0.8, A.seed);
+    P.reachTo(0, [0.12, 1.01, 0.44], { ...L.PALM_DOWN, f: [-0.4, -0.1, 1] });
+    P.reachTo(1, [-0.04 + ((t * 0.025) % 0.08), 1.03 + Math.abs(Math.sin(t * 12)) * 0.01, 0.45 + Math.sin(t * 8) * 0.012], { f: [-0.5, -0.6, 0.8], p: [-0.8, -0.6, 0], e: [1, -0.3, -0.4], g: 'nip' });
+    P.look(0.1);
+  } });
   pose('deflated', { fn: (P, t, p, A) => { P.spine(0.12); P.head(0.18); P.shoulders(-0.1); breathe(P, t, 1.2, A.seed); } });
   // Curled up, rolling along the ground. v.spin in radians.
   S('lieRoll', (P, t, p) => {

@@ -131,7 +131,7 @@ export default {
         g.camera(view(g, 'terrace', 0.1, 6)); fadeIn(g, 0.8);
         me.walk([0.2, -9, PI], { speed: 1.3 }); br.walk([1.3, -9.3, PI], { speed: 1.3 });
         yield 2;
-                yield talk(g, 'walk', { 0: [one('brandt', { a: 0.5, d: 2.6, fov: 40, follow: true }), act('brandt', 'offerUp')],
+        yield talk(g, 'walk', { 0: [one('brandt', { a: 0.5, d: 2.6, fov: 40, follow: true }), act('brandt', 'offerUp')],
           1: [one('me', { a: -0.5, d: 2.4, fov: 40, follow: true }), later(1.5, () => { me.look('bunny'); }), later(3, () => g.camera(view(g, 'pool', 0.15, 6)))] });
         me.look(null);
         g.mark('walk');

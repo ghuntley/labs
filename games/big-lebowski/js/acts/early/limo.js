@@ -7,11 +7,11 @@ import * as art from './art.js';
 const gfx = () => import('./gfx/common.js');
 
 // Framings inside the limousine. The rear bench is at z = 1.55, the facing bench at z = -0.95.
-const DUDE = (o = {}) => cam([o.x ?? -0.12, o.y ?? 1.16, o.z ?? 0.05], [o.ax ?? 0.28, o.ay ?? 1.0, 1.55], o.fov || 40, { dof: 0.5, ...(o.push ? { to: [o.x ?? -0.12, o.y ?? 1.16, (o.z ?? 0.05) + o.push], sec: o.sec || 6 } : {}) });
-const TIGHT = (o = {}) => DUDE({ fov: 30, ay: 1.06, ...o });
+const DUDE = (o = {}) => cam([o.x ?? -0.12, o.y ?? 1.16, o.z ?? 0.05], [o.ax ?? 0.28, o.ay ?? 1.05, 1.55], o.fov || 40, { dof: 0.5, ...(o.push ? { to: [o.x ?? -0.12, o.y ?? 1.16, (o.z ?? 0.05) + o.push], sec: o.sec || 6 } : {}) });
+const TIGHT = (o = {}) => DUDE({ fov: 31, ay: 1.1, ...o });
 const PAIR = (o = {}) => cam([o.x ?? 0.12, o.y ?? 1.18, o.z ?? 0.75], [o.ax ?? 0, o.ay ?? 1.0, -0.95], o.fov || 50, { dof: 0.4, ...(o.push ? { to: [o.x ?? 0.12, o.y ?? 1.18, (o.z ?? 0.75) - o.push], sec: o.sec || 6 } : {}) });
 const LEB = (o = {}) => PAIR({ x: 0.0, ax: 0.42, ay: 1.05, fov: 32, ...o });
-const BRANDT = (o = {}) => PAIR({ x: 0.1, ax: -0.42, ay: 1.03, fov: 32, ...o });
+const BRANDT = (o = {}) => PAIR({ x: -0.3, ax: -0.42, ay: 1.03, fov: 32, ...o });
 const TONY = (o = {}) => cam([o.x ?? 0.35, 1.2, o.z ?? -4.3], [-0.4, 1.08, -2.25], o.fov || 24, { dof: 0.4 });
 
 // Being hauled across the street: keep the drink level.

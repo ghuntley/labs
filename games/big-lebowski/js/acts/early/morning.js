@@ -112,7 +112,7 @@ export default {
         C = cover(g, 'me', 'maude', { d: 1.9, swing: 0.35, B: { bear: -1.0, a: 0, h: 0.25 } });
         yield talk(g, 'feet', { by: C.by, 0: [cam([0.5, 1.4, 1.9], [2.4, 0.75, 1.3], 48), later(2.2, () => g.camera(C.ca))], keep: true });
         g.setMusic(null);
-        yield talk(g, 'plan', { by: C.by, 0: C.B({ push: 0.2, sec: 8 }), 1: [C.ta, () => { me.act('cough', 1.2); g.sfx('cough', 0.8); g.burst('milk', g.up(me, 0, 1.15, 0.3), { n: 5, s: 0.25 }); }], 2: C.tb, keep: true });
+        yield talk(g, 'plan', { by: C.by, 0: C.B({ push: 0.2, sec: 8 }), 1: [C.ta, () => { me.act('cough', 1.2); g.sfx('cough', 0.8); }], 2: C.tb, keep: true });
         g.mark('eureka');
         yield talk(g, 'face', { by: C.by, 0: act('maude', 'point'), 1: [C.A({ push: 0.25, sec: 5 }), () => me.look('none')], keep: true });
         g.setMusic('tension'); g.sfx('heartbeat', 0.6);
