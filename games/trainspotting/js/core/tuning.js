@@ -7,7 +7,7 @@ export const T = {
   walkMps: 2.2, indoorWalkMps: 1.8, runMps: 5.2, indoorRunMps: 3.4, sneakMps: 1.3,
   accelSec: 0.1, decelSec: 0.08, turnAccelMul: 2, turnRateRadPerSec: 13, npcTurnPerSec: 7,
   bodyRadiusM: 0.3, stepUpM: 0.5, groundSnapPerSec: 18, leanPerRadPerSec: 0.03, maxLeanRad: 0.14,
-  rehearseMs: 150, onceSlowest: 0.85, onceFastest: 1.5,
+  rehearseMs: 150, crowdMax: 32, crowdBusy: 12, crowdShadowM: 7, onceSlowest: 0.85, onceFastest: 1.5,
   stickDeadZone: 0.18, stickCurve: 1.6, touchWalkGain: 1.7, followGapM: 1.8,
 
   // interaction

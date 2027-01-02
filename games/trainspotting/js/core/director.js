@@ -288,7 +288,8 @@ export class Director {
   // Background people scattered over an area [x0, z0, x1, z1].
   crowd(n, area, { models = ['man', 'man2', 'woman', 'woman2', 'man3', 'woman3'], anims = ['idle', 'talk', 'idle2', 'listen'], wander = false, gap = 0.9, face } = {}) {
     const out = [], [x0, z0, x1, z1] = area; let tries = 0;
-    const cap = Math.round(n * (this.crowdK ?? 1));
+    const k = this.crowdK ?? 1; let have = 0; for (const id in this.cast) if (this.cast[id].extra) have++;
+    const cap = Math.max(0, Math.min(Math.round(n * k), Math.round(T.crowdMax * k) - have));
     while (out.length < cap && tries++ < cap * 20) {
       const x = x0 + (x1 - x0) * this.rand(), z = z0 + (z1 - z0) * this.rand();
       if (this.w.blocked(x, z, 0.35) || Object.values(this.cast).some(c => Math.hypot(c.x - x, c.z - z) < gap)) continue;

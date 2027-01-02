@@ -17,7 +17,7 @@ import { ease } from '../core/body.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const v3 = p => V(p.x, p.y, p.z);
-const tmp = V();
+const tmp = V(), frustum = new THREE.Frustum(), pv = new THREE.Matrix4(), ball = new THREE.Sphere(V(), 1.6);
 const CALM = /^(idle|idle2|look|arms|listen|proud|think|nervous|sad|angry)$/;
 
 export const preload = sc => Promise.all([pack(`sets/${sc.set}.bin`), loadRig(), ...modelsIn(sc).map(m => loadActor(m).catch(() => null))]);
@@ -83,6 +83,8 @@ export class Stage {
     await this.v.load(sc.set, d.lookName, { inside: sc.inside, ins: sc.ins, look: sc.lookMod, sun: sc.sun, weather: sc.weather, season: sc.season, exp: sc.exp, shadowExt: sc.shadowExt, fogBase: sc.fogBase });
     this.d = d; this.lookName = d.lookName; this.fadeIn = 1; this.snap = true; this.yaw = d.camYaw; this.pitch = d.w.indoor ? 0.12 : 0.16; this.bushes = thickets(this.v.set.d.trees);
     d.crowdK = [0.3, 0.5, 0.75, 1][this.v.q.mat] ?? 1;
+    // how much of the line from a to b is clear of scenery, 0..1
+    d.sight = (at, r) => { this.v.world.updateMatrixWorld(true); const tris = gather([this.v.world], v3(at), r); return (a, b) => { const A = v3(a), B = v3(b); return reach(tris, A, B) / (A.distanceTo(B) || 1); }; };
     Object.assign(this.v.grade, { fade: 1, flash: 0, hurt: 0, dof: 0, bars: 0, fx: {} });
     for (const id in d.cast) this.figure(d.cast[id]);
   }
@@ -176,6 +178,8 @@ export class Stage {
     if (key !== this.tagKey) { this.tagKey = key; for (const t in this.v.set.tagged) for (const o of this.v.set.tagged[t]) o.visible = d.tags.has(t); for (const e of this.v.fx.emitters) if (e.t) this.v.fx.tag(e.t, d.tags.has(e.t)); this.seen = null; }
     if (d.lookName !== this.lookName) { this.lookName = d.lookName; this.v.relight(d.lookName); }
 
+    let crowd = 0; for (const id in d.cast) if (d.cast[id].extra && !d.cast[id].hidden) crowd++;
+    this.busy = crowd > T.crowdBusy; if (this.busy) frustum.setFromProjectionMatrix(pv.multiplyMatrices(this.v.cam.projectionMatrix, this.v.cam.matrixWorldInverse));
     for (const id in d.cast) { const a = d.cast[id]; let g = this.figs[id]; if (!g || g.model !== a.model) g = this.figure(a); if (g) { g.a = a; this.animate(g, wdt, dt); } }
     for (const id in this.figs) if (!d.cast[id]) this.unfigure(id);
     for (const id in d.props) {
@@ -268,8 +272,14 @@ export class Stage {
 
     const far = this.v.cam.position.distanceToSquared(f.root.position);
     g.acc = (g.acc || 0) + dt;
-    const step = far < 400 || a.isMe ? 0 : far < 1600 ? 0.05 : 0.12;
-    if (g.acc >= step || jumped || this.snap) { f.update(Math.min(g.acc, 0.25)); g.acc = 0; this.readHead(g); if (a.haul && f.grip) { const o = f.grip.o; o.position.y -= clamp(f.grip.size.y - 0.25, 0, 0.22); o.rotateZ(a.wobble || 0); } }
+    let step = far < 400 || a.isMe ? 0 : far < 1600 ? 0.05 : 0.12;
+    if (this.busy && a.extra && !a.isMe && !a.temp) { // a packed room: bystanders move less often and fewer cast shadows
+      ball.center.copy(f.root.position); ball.center.y += 1;
+      step = !frustum.intersectsSphere(ball) ? 0.4 : far < 16 ? 0 : far < 100 ? 0.05 : 0.1;
+      const cast = far < T.crowdShadowM ** 2 && this.v.q.shadow > 0;
+      if (cast !== g.cast) { g.cast = cast; for (const m of f.meshes) m.castShadow = cast && m.userData.kind !== 'hair'; }
+    } else if (g.cast === false) { g.cast = true; for (const m of f.meshes) m.castShadow = this.v.q.shadow > 0 && m.userData.kind !== 'hair'; }
+    if (g.acc >= step || jumped || this.snap || d.camN !== this.camN && step > 0) { f.update(Math.min(g.acc, 0.4)); g.acc = 0; this.readHead(g); if (a.haul && f.grip) { const o = f.grip.o; o.position.y -= clamp(f.grip.size.y - 0.25, 0, 0.22); o.rotateZ(a.wobble || 0); } }
     if (a.cone) {
       if (!g.cone) { g.cone = cone(a.cone.r, a.cone.fov); this.v.dyn.add(g.cone); }
       const k = clamp(a.cone.k || 0, 0, 1); g.cone.position.set(b.x, b.y + 0.08, b.z); g.cone.rotation.y = b.ry;
