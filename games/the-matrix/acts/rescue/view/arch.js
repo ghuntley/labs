@@ -12,13 +12,16 @@ export const ARCH = {
   spine: [[-22, 5, 0], [-26, 7, 0], [-24, 7, 0]],
   neck: [18, 12, 0], head: [18, 20, 0],
   // The chest and face open toward the circling camera: twist early on and at the end.
-  open: [-0.8, 1.2], gaze: [-1.5, 1.1],
+  open: [-1.4, 1.2], gaze: [-1.6, 1.1], chin: 10,
   footL: [0.3, 0.12, 0.2], footR: [-0.3, 0.15, 0.1],
   kneeL: [0.45, 1.2, 1], kneeR: [-0.5, 1.2, 1],
   toeL: [0.45, -0.15, 1], toeR: [-0.5, -0.4, 1],
-  // the raised wrist stays put between the rounds; the low one hangs from its shoulder
-  handR: [-0.4, 1.02, -0.6], elbowR: [-1, -0.3, -0.6], palmR: [0.4, 0, 1],
-  handL: [0.45, -0.14, -0.22], elbowL: [0.2, -0.6, -1], palmL: [0.2, -0.5, 1],
+  // Arms trade places as the camera crosses in front, so the raised one is always on the far side.
+  // Given for the left arm: the raised wrist stays put between the rounds; the low one hangs from its shoulder.
+  swap: [0.52, 0.74],
+  high: [0.4, 1.02, -0.6], highElbow: [1, -0.3, -0.6], highPalm: [-0.4, 0, 1],
+  low: [0.48, -0.06, -0.25], lowElbow: [0.2, -0.6, -1], lowPalm: [0.2, -0.5, 1],
+  swing: [0.12, 0, 0.1],
 };
 const RAD = Math.PI / 180;
 // Lean first, then twist about the spine.
@@ -27,18 +30,21 @@ const curl = (p, y, r) => new THREE.Quaternion().setFromEuler(new THREE.Euler(p 
 export function arch(P, u = 0, A = ARCH) {
   const k = P.k, s = v => v.map(c => c * k), sink = u * 0.02;
   const [hx, hy, hz] = s(A.hips);
-  const e = smooth((u - 0.5) / 0.25), tw = A.open[0] + (A.open[1] - A.open[0]) * e, gz = A.gaze[0] + (A.gaze[1] - A.gaze[0]) * e;
+  const e = smooth((u - A.swap[0]) / (A.swap[1] - A.swap[0])), tw = A.open[0] + (A.open[1] - A.open[0]) * e, gz = A.gaze[0] + (A.gaze[1] - A.gaze[0]) * e;
   P.hips([hx, hy - sink, hz], curl(A.pelvis[0] - u * 2, A.pelvis[1] * tw, A.pelvis[2]));
   ['spine', 'chest', 'upperChest'].forEach((n, i) => { const [p, y, r] = A.spine[i]; P.b[n].quaternion.copy(curl(p - u, y * tw, r)); });
-  P.b.neck.quaternion.copy(curl(A.neck[0], A.neck[1] * gz, A.neck[2])); P.b.head.quaternion.copy(curl(A.head[0], A.head[1] * gz, A.head[2]));
-  P.b.shoulderL.quaternion.identity(); P.b.shoulderR.quaternion.copy(rot(0, 0, -12));
+  P.b.neck.quaternion.copy(curl(A.neck[0] + A.chin * (1 - e), A.neck[1] * gz, A.neck[2])); P.b.head.quaternion.copy(curl(A.head[0], A.head[1] * gz, A.head[2]));
+  P.b.shoulderL.quaternion.copy(rot(0, 0, 12 * (1 - e))); P.b.shoulderR.quaternion.copy(rot(0, 0, -12 * e));
   for (const c of ['L', 'R']) {
     P.reach('leg' + c, s(A['foot' + c]), A['knee' + c]); P.foot(c, A['toe' + c]);
     P.b['toe' + c].quaternion.identity();
-    const sh = P.at('upperArm' + c), o = s(A['hand' + c]), w = c === 'R' ? o : [sh.x + o[0], Math.max(0.2 * k, sh.y + o[1]), sh.z + o[2]];
-    P.reach('arm' + c, w, A['elbow' + c]);
-    const e = P.at('foreArm' + c), h = P.at('hand' + c);
-    P.hand(c, [h.x - e.x, h.y - e.y, h.z - e.z], A['palm' + c]);
+    const sg = c === 'L' ? 1 : -1, up = c === 'L' ? 1 - e : e, m = v => [v[0] * sg, v[1], v[2]];
+    const mix = (a, b) => a.map((v, i) => v + (b[i] - v) * up);
+    const sh = P.at('upperArm' + c), o = s(m(A.low)), bow = Math.sin(up * Math.PI), sw = s(m(A.swing));
+    const w = mix([sh.x + o[0], Math.max(0.2 * k, sh.y + o[1]), sh.z + o[2]], s(m(A.high))).map((v, i) => v + sw[i] * bow);
+    P.reach('arm' + c, w, mix(m(A.lowElbow), m(A.highElbow)));
+    const el = P.at('foreArm' + c), h = P.at('hand' + c);
+    P.hand(c, [h.x - el.x, h.y - el.y, h.z - el.z], mix(m(A.lowPalm), m(A.highPalm)));
   }
 }
 
@@ -80,39 +86,30 @@ function fall(cloth, p, out, w) {
   }
 }
 
-// Does the cast's own guide still lay the coat over his legs? Once it clears them by itself, this steps aside.
-function covers(cloth, p) {
-  const D = p.drape, e = cloth.fig.root.matrixWorld.elements, [L, R] = cloth.legs;
-  const ahead = (x, z) => (x - (L.hip[0] + R.hip[0]) / 2) * e[8] + (z - (L.hip[2] + R.hip[2]) / 2) * e[10];
-  let most = -9;
-  for (const c of [1, D.C - 2]) { const i = ((D.R - 3) * D.C + c) * 3; most = Math.max(most, ahead(p.g[i], p.g[i + 2])); }
-  return most > 0.12;
-}
-
 const smooth = t => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
 
 // Lay the arch over one figure. state(actor, dt) -> { w, u } or null.
 export function archOver(f, state) {
-  let w = 0, u = 0, mine = null;
+  let w = 0, u = 0;
   const shape = P => arch(P, u);
   shape.weight = (dt, a) => { const s = state(a, dt); w = s ? smooth(s.w) : 0; if (s) u = s.u || 0; return w; };
   const O = overlay(f, shape); if (!O) return null;
   const cloth = f.fig.cloth, p = cloth?.pieces?.find?.(q => q.drape && q.d?.opens && !q.d.closed);
   let undo = null;
-  if (p && typeof cloth.targets === 'function' && cloth.legs?.[0]?.hip && p.drape.th && p.drape.rest && p.seg && p.x && p.o) {
+  // Cast that parts coats by itself does this better, asked for with `coatPart`. The guide below is for older cast.
+  const parted = !!(p?.drape.parter && p.drape.ctl);
+  if (p && !parted && typeof cloth.targets === 'function' && cloth.legs?.[0]?.hip && p.drape.th && p.drape.rest && p.seg && p.x && p.o) {
     const targets = cloth.targets;
     cloth.targets = function () {
       targets.call(this);
-      if (w <= 0) { mine = null; return; }
-      if (w > 0.95 && mine === null) mine = covers(this, p);
-      if (mine === false) return;
+      if (w <= 0) return;
       fall(this, p, p.g, w);
       // Time nearly stands still here, so carry the cloth along with its guide.
       if (!this.fresh) for (let i = 0; i < p.n * 3; i++) { const d = (p.g[i] - p.x[i]) * w * 0.85; p.x[i] += d; p.o[i] += d; }
     };
     undo = () => { delete cloth.targets; };
   }
-  return { P: O.P, off() { w = 0; O.off(); undo?.(); } };
+  return { P: O.P, parted, off() { w = 0; O.off(); undo?.(); } };
 }
 
 // Follows the dodge that orbit.js marks on an actor, easing out when he drops to the floor.

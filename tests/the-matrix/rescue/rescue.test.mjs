@@ -48,7 +48,7 @@ test('every line is reachable and every id used is in the vocabulary', async () 
   check(/g\.music\('(\w+)'/g, V.MUSIC, 'music');
   check(/g\.ambience\('(\w+)'/g, V.AMBIENCE, 'ambience');
   check(/\.emote\('(\w+)'/g, V.FACES, 'face');
-  check(/\.effect\('(\w+)'/g, [...V.BODY_FX, 'coatOpen'], 'body fx');   // coatOpen is a cast extra
+  check(/\.effect\('(\w+)'/g, [...V.BODY_FX, 'coatOpen', 'coatPart'], 'body fx');   // coatOpen and coatPart are cast extras
   check(/\.(?:anim|pose)\('(\w+)'/g, Object.keys(V.CLIPS), 'clip');
   for (const c of mine) { const ch = await loadChapter(c.id); for (const k of ch.clips || []) assert.ok(V.CLIPS[k], k); for (const k of ch.fx || []) assert.ok(V.FX.includes(k), k); }
 });

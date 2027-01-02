@@ -54,7 +54,7 @@ export const TUNE = {
   orbitFitPadM: 0.2,             // room beside him on screens narrower than 16:9
   orbitRoundMps: 1.3, orbitRoundLeadM: 1.8, orbitRoundPastM: 2.6, orbitTrailM: 6, orbitRoundSlope: 0.4, orbitRoundScale: 1.1,
   orbitReleaseSec: 0.35,         // the held arch lets go as he drops
-  orbitFillLight: 10,            // bounce light on him while the camera circles
+  orbitFillLight: 20,            // bounce light on him while the camera circles
   pointBlankPitchRad: 0.18,      // lift of Trinity's arm to reach Jones's temple
 
   // flight program search

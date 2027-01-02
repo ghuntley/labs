@@ -5,11 +5,12 @@ import { aspect, narrow, extent, fovFor, mark } from './framing.js';
 import { TUNE as T } from './tuning.js';
 
 // Points on the held arch (view/arch.js) on a 1.85 m body: [right, up, forward].
+// `handUp` is the raised hand on his right late in the move; early on the left hand holds its mirror image.
 export const POSE = {
   height: 1.85,
   hips: [0, 0.63, -0.1], chest: [0, 0.67, -0.41], head: [0.01, 0.51, -0.78],
   kneeL: [-0.32, 0.54, 0.3], kneeR: [0.36, 0.54, 0.28], footL: [-0.31, 0.12, 0.21], footR: [0.31, 0.15, 0.1],
-  handL: [-0.67, 0.41, -0.76], handR: [0.4, 1.02, -0.61],
+  handLow: [-0.6, 0.4, -0.75], handUp: [0.41, 1.05, -0.62],
 };
 
 // [progress, bearing°, camera height, frame height, look right, look up, look forward]
@@ -17,25 +18,25 @@ export const POSE = {
 // As in the film: from behind and above, round his right side, across the front, down low on his left.
 const PATH = [
   [0.00, -168, 1.3, 1.9, 0, 0.95, -0.25],
-  [0.16, -130, 1.5, 1.5, 0, 0.62, -0.36],
-  [0.32, -102, 1.35, 1.5, 0, 0.6, -0.33],
-  [0.48, -72, 1.15, 1.5, 0, 0.62, -0.3],
+  [0.16, -130, 1.5, 1.55, 0, 0.66, -0.36],
+  [0.32, -102, 1.35, 1.55, 0, 0.64, -0.33],
+  [0.48, -68, 1.15, 1.55, 0, 0.64, -0.3],
   [0.62, 0, 0.7, 1.4, 0, 0.66, -0.2],
   [0.77, 62, 0.8, 1.35, 0, 0.6, -0.28],
   [1.00, 98, 0.72, 1.35, 0, 0.58, -0.28],
 ];
 
-// [progress at which it passes over his chest, right, up]. Lanes clear the torso, the face and the raised right arm,
+// [progress at which it passes over his chest, right, up]. Lanes clear the torso, the face and whichever arm is raised,
 // and the first arrives once he has dropped into the lean.
 const LANES = [
-  [0.09, -0.12, 1.02],
+  [0.09, 0.12, 1.02],
   [0.16, 0.0, 1.1],
-  [0.24, -0.24, 0.96],
-  [0.31, 0.04, 1.0],
-  [0.40, -0.36, 0.92],
-  [0.48, -0.08, 1.08],
-  [0.58, -0.2, 1.0],
-  [0.67, 0.04, 0.98],
+  [0.24, 0.24, 0.96],
+  [0.31, -0.04, 1.0],
+  [0.40, 0.2, 0.94],
+  [0.48, 0.08, 1.08],
+  [0.58, 0.1, 1.02],
+  [0.67, -0.04, 0.98],
   [0.75, -0.28, 0.95],
   [0.83, -0.06, 1.1],
   [0.91, 0.66, 0.96],
@@ -112,6 +113,7 @@ export async function bulletOrbit(g, neo, shooter, o = {}) {
     const plan = orbitRounds(pos, yaw, shooter.at(0.1, 1.5, 0.65), neo.height);
     let t = 0;
     const held = neo.data.arch = { u: 0 };
+    neo.effect('coatPart', 1);
     const fly = () => {
       for (const r of plan) {
         const s = (t - r.u * dur) * speed;      // metres past the chest

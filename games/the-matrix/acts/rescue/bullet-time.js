@@ -144,7 +144,7 @@ export default chapter({
         g.fx('blood_mist', { pos: D(0.15, 0.65, -0.2) }); g.sfx('impact_flesh'); g.sfx('hurt'); hurt(g, 0.7);
         neo.effect('blood', 0.3);
         await pause(g, 0.5);
-        neo.anim('knockdown', { hold: true }); neo.data.ragdoll = false;
+        neo.anim('knockdown', { hold: true }); neo.data.ragdoll = false; neo.effect('coatPart', 0);
         g.after(0.6, () => g.sfx('body_fall', { pos: neo.pos }));
         await g.cam.shot({ pos: D(0.2, 3.4, 0.3), look: D(0, 0.2, -0.5), fov: 44, dur: q(g, 1.8), to: { pos: D(0.15, 2.8, 0.2) } });
         jones.place('agent_near'); jones.turn(neo, true); jones.look(D(0, 0.2, -0.6));
@@ -156,7 +156,7 @@ export default chapter({
         face(g, jones, { d: 1.4, ang: -0.75, up: -0.3 });
         await g.say('human.1');
       }, { keepCamera: true });
-      neo.stopAnim(); delete neo.data.arch; lyingUp(g, neo); neo.place('duel'); neo.effect('blood', 0.3);
+      neo.stopAnim(); delete neo.data.arch; neo.effect('coatPart', 0); lyingUp(g, neo); neo.place('duel'); neo.effect('blood', 0.3);
       jones.place('agent_near'); jones.turn(neo, true); jones.aim = { to: D(0, 0.3, -0.5), w: 1 };
 
       // Hand over to Trinity for the finish.
