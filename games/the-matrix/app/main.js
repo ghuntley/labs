@@ -8,10 +8,12 @@ import { speakerName } from '../core/vocab.js';
 import { PAD } from '../core/input.js';
 import { NET, EMOTES, ROSTER, BOARD_STORY, BOARD_SIEGE, blankSave, validSave } from '../core/net.js';
 import * as P from '../core/progress.js';
+import { PAR } from '../core/par.js';
 import { LinkSession, SparSession, SiegeSession } from '../core/arena.js';
 import { Devices, DEFAULT_KEYS, NAMES, keyName, TOUCHN } from './input.js';
 import { Live } from './live.js';
 import { Rain } from './rain.js';
+import { Captions } from '../core/captions.js';
 
 const $ = id => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
@@ -27,7 +29,7 @@ const PREF = 'the-matrix.prefs-v1';
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const LEVELS = ['auto', 'min', 'low', 'medium', 'high', 'ultra'];
 const prefs = { tier: 'auto', master: 0.9, music: 0.6, sfx: 0.85, voice: 1, muted: false, subs: true, subSize: 1, captions: false, shake: calm ? 0 : 1, flash: calm ? 0.25 : 1, motion: calm ? 0.2 : 1,
-  hud: 1, diff: 1, speed: 1, hints: true, sens: 1, invert: false, toggle: false, assist: true, rumble: true, dragLook: false, online: true, who: 0, keys: clone(DEFAULT_KEYS) };
+  hud: 1, diff: 1, speed: 1, hints: true, sens: 1, invert: false, toggle: false, assist: true, aimHelp: 1, holdCombo: false, cineCam: !calm, rumble: true, dragLook: false, online: true, who: 0, keys: clone(DEFAULT_KEYS) };
 const saved = CAPTURE ? null : store.get(PREF);
 if (saved && typeof saved === 'object') {
   for (const k in prefs) if (k !== 'keys' && typeof saved[k] === typeof prefs[k] && (typeof saved[k] !== 'number' || Number.isFinite(saved[k]))) prefs[k] = saved[k];
@@ -35,7 +37,7 @@ if (saved && typeof saved === 'object') {
 }
 const lim = (k, a, b) => { prefs[k] = Math.max(a, Math.min(b, prefs[k])); };
 for (const k of ['master', 'music', 'sfx', 'voice', 'shake', 'flash', 'motion']) lim(k, 0, 1);
-lim('speed', 0.5, 1); lim('hud', 0.8, 1.4); lim('subSize', 0.8, 1.6); lim('sens', 0.3, 2.5);
+lim('speed', 0.5, 1); lim('hud', 0.8, 1.4); lim('subSize', 0.8, 1.6); lim('sens', 0.3, 2.5); lim('aimHelp', 0, 2);
 prefs.diff = Math.round(Math.max(0, Math.min(2, prefs.diff))); prefs.who = Math.abs(Math.round(prefs.who)) % ROSTER.length;
 if (!LEVELS.includes(prefs.tier)) prefs.tier = 'auto';
 const savePrefs = () => { if (!CAPTURE) store.set(PREF, prefs); };
@@ -43,7 +45,8 @@ const wantTier = () => (LEVELS.includes(Q.get('q')) ? Q.get('q') : prefs.tier);
 
 // ---------------------------------------------------------------- state
 const app = window.__MX__ = { settings: prefs, g: null, V: null, screen: 'loading', chapter: null, runs: 0 };
-let V, hud, dev, audio, live, rain, assets, session = null, run = null, gen = 0, endT = 0, result = null, emoteI = 0, thumbs = {}, MODES = {}, crewSeen = [];
+let V, hud, dev, audio, live, rain, assets, session = null, run = null, gen = 0, endT = 0, result = null, emoteI = 0, thumbs = {}, MODES = {}, crewSeen = [], fightOpts = null;
+const captions = new Captions();
 let progress = { data: blankSave(), start() {}, hold() {}, finish(s, d) { if (d) this.data = d; }, checkpoint(d) { this.data = d; }, menu() {} };
 const sfx = n => audio?.sfx(n, {});
 
@@ -51,6 +54,7 @@ function applyPrefs() {
   const r = document.documentElement.style; r.setProperty('--u', prefs.hud); r.setProperty('--subs', prefs.subSize);
   audio?.setVolumes({ master: prefs.muted ? 0 : prefs.master, music: prefs.music, sfx: prefs.sfx, voice: prefs.voice });
   app.audioSession?.mute(prefs.muted);
+  if (fightOpts) Object.assign(fightOpts, { aimAssistMul: prefs.aimHelp, holdToCombo: prefs.holdCombo, cinematic: prefs.cineCam });
   if (app.g) tune(app.g);
 }
 function tune(g) { g.userScale = prefs.speed; g.opts.hints = prefs.hints; g.opts.autoMash = prefs.toggle || prefs.assist; g.opts.assist = prefs.assist; }
@@ -85,7 +89,7 @@ function newGame(o = {}) {
     voice: (c, id) => audio.voiceDur(c, id), mouth: l => audio.mouth(l),
   });
   const g = app.g = new Game(env, { auto: AUTO, quick: QUICK, seed: +(Q.get('seed') || 1), difficulty: prefs.diff, ...o });
-  tune(g); dev.g = g; hud.reset(); hud.g = g;
+  tune(g); dev.g = g; hud.reset(); hud.g = g; captions.reset();
   return g;
 }
 
@@ -98,6 +102,7 @@ async function enter(idOrCh, beat, o, meta, sess) {
     const pack = ch.mode ? 'barks' : ch.id;
     if (app.loaded && app.loaded !== pack) audio.unloadChapter(app.loaded);
     const g = newGame({ carry: (app.carry ||= {}), ...o }); app.chapter = ch.id; session = sess || null;
+    if (o.stats) Object.assign(g.stats, o.stats);
     if (session) session.bind(g, meta.index ?? 0);
     const tap = g.tap; g.tap = e => { tap?.(e); onEvent(g, e); };
     await Promise.all([V.preload(ch), Promise.resolve(audio.loadChapter(pack)).catch(e => console.warn(e))]);
@@ -117,14 +122,23 @@ async function play(id, beat = 0) {
   const c = CHAPTERS[i];
   if (!(session instanceof LinkSession)) live.leave();
   const sess = session instanceof LinkSession ? session : new LinkSession(hooks);
+  const back = AUTO ? null : P.resume(progress.data, i, beat);
+  if (!app.carry) app.carry = P.carried(progress.data);
   progress.start(BOARD_STORY);
-  run = { i, from: beat, skips: 0, kind: 'story', ranked: ranked() && !beat };
-  const g = await enter(id, beat, {}, { id, index: i, kicker: `Chapter ${i + 1} of ${CHAPTERS.length}`, title: c.title, tip: c.blurb }, sess);
+  run = back ? { i, from: Math.min(back.from, beat), skips: back.skips, kind: 'story', ranked: ranked() && back.ranked } : { i, from: beat, skips: 0, kind: 'story', ranked: ranked() && !beat };
+  const g = await enter(id, beat, back ? { vars: back.vars, stats: back.stats } : {}, { id, index: i, kicker: `Chapter ${i + 1} of ${CHAPTERS.length}`, title: c.title, tip: c.blurb }, sess);
   if (!g) return;
   begin();
-  progress.checkpoint(P.at(progress.data, i, g.beat));
-  if (!g.ui.banner) g.banner(c.title, `Chapter ${i + 1}`, 3.2);
+  autosave(g);
+  if (!g.ui.banner) g.banner(c.title, back ? `Resuming · ${g.chapter.beats[g.beat]?.title || `scene ${g.beat + 1}`}` : `Chapter ${i + 1}`, 3.2);
   prefetch(i + 1);
+}
+// Every scene boundary is a checkpoint. Leaving mid-scene keeps that same point.
+function autosave(g) {
+  if (!g || !run || AUTO || g.state === 'done') return;
+  const vars = g.checkpointVars || g.vars;
+  if (run.kind === 'story') progress.checkpoint(P.mark(progress.data, run.i, g.beat, { vars, carry: g.carry, stats: run.stats || g.stats, from: run.from, skips: run.skips, ranked: run.ranked }));
+  else if (run.kind === 'mode' && MODES[run.id] && g.chapter.beats.length > 1) progress.checkpoint(P.markMode(progress.data, g.beat > 0 ? run.id : null, g.beat, { vars, stats: run.stats || g.stats }));
 }
 function begin() { app.runs++; document.body.dataset.runs = app.runs; curtain(false); show('play'); last = performance.now(); acc = 0; if (session && prefs.online) live.attach(session); netLabel(); }
 // Warm the cache for the next chapter while this one plays.
@@ -133,7 +147,7 @@ function prefetch(i) {
   setTimeout(() => { if (my === gen) loadChapter(c.id).then(ch => { for (const s of (ch.sets || []).slice(0, 2)) for (const a of (SETS[s]?.assets || []).slice(0, 6)) assets.prefetch(a); }).catch(() => {}); }, 10000);
 }
 
-async function playMode(kind) {
+async function playMode(kind, fresh = false) {
   live.leave();
   if (kind === 'spar' || kind === 'siege') {
     const spar = kind === 'spar', sess = new (spar ? SparSession : SiegeSession)(hooks, { who: prefs.who });
@@ -142,8 +156,10 @@ async function playMode(kind) {
     const g = await enter(sess.chapter(spar ? 'dojo' : 'construct'), 0, { quick: false }, { id: sess.mode, kicker: 'Training program', title: spar ? 'Sparring' : 'Siege', tip: spar ? 'Best of three. A program stands in until a challenger arrives.' : 'Hold out together against rising waves.' }, sess);
     if (g) begin(); return;
   }
+  const back = AUTO || fresh || Q.has('beat') ? null : P.resumeMode(progress.data, kind);
+  if (fresh && P.resumeMode(progress.data, kind)) progress.checkpoint(P.markMode(progress.data, null));
   run = { kind: 'mode', id: kind, skips: 0 }; progress.hold();
-  const g = await enter(kind, +(Q.get('beat') || 0), {}, { id: kind, kicker: 'Training program', title: MODES[kind]?.title || kind, tip: MODES[kind]?.blurb });
+  const g = await enter(kind, back ? back.b : +(Q.get('beat') || 0), back ? { vars: back.vars, stats: back.stats } : {}, { id: kind, kicker: 'Training program', title: MODES[kind]?.title || kind, tip: MODES[kind]?.blurb });
   if (g) begin();
 }
 
@@ -159,12 +175,14 @@ const hooks = {
 
 function onEvent(g, e) {
   if (g !== app.g) return;
-  if (e.type === 'beat' && run?.kind === 'story' && app.screen !== 'loading') progress.checkpoint(P.at(progress.data, run.i, e.index));
+  if (e.type === 'beat' && run) { run.stats = { ...g.stats }; if (app.screen !== 'loading') autosave(g); }
+  else if (e.type === 'sfx') { if (prefs.captions) captions.hear(g, e.name, e.o); }
   else if (e.type === 'hit') { if (e.target === g.player) dev.rumble(0.5, 90); else if (e.src === g.player && e.dmg > 15) dev.rumble(0.25, 40); }
   else if (e.type === 'shake' && e.v > 0.4) dev.rumble(Math.min(1, e.v), 200);
 }
 
 function toTitle() {
+  autosave(app.g);
   gen++; live.leave(); teardown(); session = null; run = null; audio.stopAll(); audio.pause(false);
   V.clearAll(); hud.clearOverlay(); progress.menu(); refresh(); curtain(false); show('title'); audio.music('title', { level: 0.5 });
   delete document.body.dataset.state;
@@ -186,12 +204,12 @@ function pause() {
   if (app.screen !== 'play' || !app.g || result) return;
   const g = app.g;
   crewSeen = session instanceof LinkSession ? [...session.peers.values()].filter(p => p.s && CHAPTERS[p.s.k >> 5]).map(p => ({ name: p.name, ch: p.s.k >> 5, b: p.s.k & 31 })) : [];
-  live.leave(); audio.pause(true); show('paused');
+  autosave(g); live.leave(); audio.pause(true); show('paused');
   const story = run?.kind === 'story', b = g.chapter.beats[g.beat];
   $('pkicker').textContent = story ? `Chapter ${run.i + 1} · scene ${g.beat + 1} of ${g.chapter.beats.length}` : 'Training program';
-  $('ptitle').textContent = story ? CHAPTERS[run.i].title : run?.kind === 'spar' ? 'Sparring' : run?.kind === 'siege' ? 'Siege' : 'Paused';
-  $('pnote').textContent = g.ui.objective || b?.title || '';
-  $('restart').hidden = $('skipbeat').hidden = !story && run?.kind !== 'mode';
+  $('ptitle').textContent = story ? CHAPTERS[run.i].title : run?.kind === 'spar' ? 'Sparring' : run?.kind === 'siege' ? 'Siege' : MODES[run?.id]?.title || 'Paused';
+  $('pnote').textContent = (g.ui.objective || b?.title || '') + (story && !AUTO ? `${g.ui.objective || b?.title ? ' · ' : ''}Progress is saved from the start of this scene.` : '');
+  $('restart').hidden = !story && run?.kind !== 'mode'; $('skipbeat').hidden = !story; $('restartch').hidden = !story || g.beat === 0;
   $('pcrew').replaceChildren(...(crewSeen.length ? [el('div', 'lbl', 'Crew online'), ...crewSeen.map(c => { const bt = el('button', '', `Join ${c.name} · ${CHAPTERS[c.ch].title}`); bt.onclick = () => play(CHAPTERS[c.ch].id, c.b); return bt; })] : []));
   if (dev.device !== 'touch') $('resume').focus({ preventScroll: true });
 }
@@ -205,23 +223,29 @@ function finish(g) {
   const next = (t, s, fn) => { $('rnext').firstChild.textContent = t; $('rnext').lastChild.textContent = s || ''; result = { fn, t: performance.now() }; };
   const alt = (t, fn) => { $('ralt').hidden = false; $('ralt').textContent = t; $('ralt').onclick = () => { sfx('ui_ok'); fn(); }; };
   if (won) {
-    const t = P.tally(g.stats, { beats: g.chapter.beats.length, from: run?.from || 0, skips: run?.skips || 0, difficulty: g.difficulty });
-    $('rkicker').textContent = story ? `Chapter ${run.i + 1} complete` : 'Program complete';
-    $('rtitle').textContent = story ? CHAPTERS[run.i].title : MODES[run.id]?.title || 'Cleared';
-    $('rtext').textContent = story && run.i === CHAPTERS.length - 1 ? 'The call has been made. Where it goes from here is up to you.' : '';
-    R.dataset.score = t.score; $('rgrade').firstChild.textContent = P.GRADE[t.grade]; $('rgrade').lastChild.textContent = t.score.toLocaleString('en-US');
-    const s = Math.round(g.stats.time); stat('Time', `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
-    if (g.stats.kills) stat('Enemies down', g.stats.kills); if (g.stats.combo > 2) stat('Best combo', g.stats.combo); if (g.stats.perfect) stat('Perfect moments', g.stats.perfect); stat('Flatlines', g.stats.deaths);
+    const t = P.tally(g.stats, { beats: g.chapter.beats.length, from: run?.from || 0, skips: run?.skips || 0, difficulty: g.difficulty, par: story ? PAR[g.chapter.id] || 0 : 0 });
+    const own = !story && g.vars.result && typeof g.vars.result === 'object' ? g.vars.result : !story && g.vars.cleared !== undefined ? { won: !!g.player?.alive, text: `${g.vars.cleared} wave${g.vars.cleared === 1 ? '' : 's'} cleared` } : null;
+    const lost = own && own.won === false;
+    if (lost) R.classList.add('dead');
+    $('rkicker').textContent = story ? `Chapter ${run.i + 1} complete` : lost ? 'Signal lost' : 'Program complete';
+    $('rtitle').textContent = story ? CHAPTERS[run.i].title : own?.title || MODES[run.id]?.title || 'Cleared';
+    $('rtext').textContent = story && run.i === CHAPTERS.length - 1 ? 'The call has been made. Where it goes from here is up to you.' : own?.text || '';
+    const shown = story ? t.score : g.stats.score;
+    R.dataset.score = shown; $('rgrade').firstChild.textContent = story ? P.GRADE[t.grade] : own?.grade || ''; $('rgrade').lastChild.textContent = shown.toLocaleString('en-US');
+    const s = Math.round(g.stats.time);
+    if (Array.isArray(own?.stats)) for (const [k, v] of own.stats.slice(0, 6)) stat(k, v);
+    else { stat('Time', `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
+      if (g.stats.kills) stat('Enemies down', g.stats.kills); if (g.stats.combo > 2) stat('Best combo', g.stats.combo); if (g.stats.perfect) stat('Perfect moments', g.stats.perfect); if (g.stats.secrets) stat('Discoveries', g.stats.secrets); if (story || g.stats.deaths) stat('Flatlines', g.stats.deaths); }
     if (story) {
-      progress.finish(run.ranked && !run.skips ? t.score : null, P.complete(progress.data, run.i, t));
+      progress.finish(run.ranked && !run.skips ? t.score : null, P.complete(progress.data, run.i, t, g.carry));
       const n = CHAPTERS[run.i + 1], id = CHAPTERS[run.i].id;
       next(n ? 'Continue' : 'Return to title', n ? `${run.i + 2}. ${n.title}` : '', () => (n ? play(n.id) : toTitle()));
       alt('Replay chapter', () => play(id));
-    } else { const id = run.id; next('Play again', '', () => (LOADERS[id] ? playMode(id) : toTitle())); }
-    sfx('success');
+    } else { const id = run.id; if (P.resumeMode(progress.data, id)) progress.checkpoint(P.markMode(progress.data, null)); next('Play again', '', () => (LOADERS[id] ? playMode(id, true) : toTitle())); }
+    sfx(lost ? 'fail' : 'success');
   } else if (g.state === 'failed') {
     $('rkicker').textContent = 'Signal lost'; $('rtitle').textContent = 'Flatline'; $('rtext').textContent = g.failReason;
-    next('Try again', g.chapter.beats[g.beat]?.title, () => again(g)); alt('Skip this scene', () => again(g, true));
+    next('Try again', g.chapter.beats[g.beat]?.title, () => again(g)); if (story) alt('Skip this scene', () => again(g, true));
   } else {
     $('rkicker').textContent = 'Glitch in the Matrix'; $('rtitle').textContent = 'Scene error'; $('rtext').textContent = 'Something in this scene broke. You can retry it or skip ahead.';
     next('Retry scene', '', () => again(g)); alt('Skip this scene', () => again(g, true));
@@ -242,13 +266,14 @@ async function advance(g, sec) {
   return [sim, n * T.stepSec];
 }
 function extras(g) {
-  const x = { voiced: !!(g.line && audio.voiceDur(g.chapter.id, g.line.id)) };
+  const x = { voiced: g.line ? !!audio.voiceDur(g.chapter.id, g.line.id) : !!(g.ui.sub?.bark && g.combat?.barks?.cur && audio.voiceDur('barks', g.combat.barks.cur.id)), caption: captions.text };
+  if (run?.kind === 'mode' && MODES[run.id]) x.where = MODES[run.id].title;
   if (run?.kind === 'story') x.where = `${run.i + 1} · ${CHAPTERS[run.i].title}`;
   if (!session) return x;
   const peers = [...session.peers.values()];
   x.peers = peers.filter(p => p.body?.remote).map(p => ({ target: p.body, label: p.name, peer: true }));
   if (session instanceof LinkSession) {
-    x.charge = session.charge; x.surge = session.surgeT > 0;
+    if (peers.length || session.surgeT > 0) { x.charge = session.charge; x.surge = session.surgeT > 0; }
     x.crew = peers.filter(p => p.s).slice(0, 5).map(p => ({ here: p.s.k >> 5 === run.i, text: `${p.name} · ${p.s.k >> 5 === run.i ? 'here' : 'ch. ' + ((p.s.k >> 5) + 1)}` }));
   } else {
     x.score = Math.round(session.score);
@@ -270,6 +295,7 @@ async function loop(now) {
     if (app.screen === 'play') {
       [sim, real] = await advance(g, dt); if (app.g !== g || app.screen !== 'play') return;
       if (session) { live.update(real, session); netLabel(); }
+      captions.update(real);
     }
     V.frame(g, sim, real);
     if (app.screen === 'play') {
@@ -292,7 +318,8 @@ function buildChapters() {
       if (thumbs[c.id]) b.style.backgroundImage = `url("${assets.url(thumbs[c.id])}")`;
       const tx = el('div', 'tx'); tx.append(el('b', '', c.title), el('small', '', c.blurb));
       b.append(el('span', 'n', String(i + 1).padStart(2, '0')), el('span', 'gr', P.GRADE[+d.g[i]] || ''), tx);
-      b.onclick = () => { sfx('ui_ok'); $('dlg-chapters').close(); play(c.id); };
+      const mid = i === d.ch && d.b && !QUICK ? d.b : 0; if (mid) tx.lastChild.textContent = `In progress · continue from scene ${mid + 1}`;
+      b.onclick = () => { sfx('ui_ok'); $('dlg-chapters').close(); play(c.id, mid); };
       grid.append(b);
     });
     box.append(h, grid);
@@ -302,8 +329,12 @@ function buildPrograms() {
   $('roster').replaceChildren(...ROSTER.map((r, i) => { const b = el('button', '', speakerName(r.split(':')[0])); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(i === prefs.who)); b.onclick = () => { prefs.who = i; savePrefs(); sfx('ui_move'); buildPrograms(); $('roster').children[i].focus(); }; return b; }));
   const d = progress.data, on = prefs.online ? 'Live' : 'Offline';
   const list = [['spar', 'Sparring', `${on} · One-on-one kung fu in the dojo, best of three.${d.wins ? ` ${d.wins} won.` : ''}`], ['siege', 'Siege', `${on} · Up to four fighters against endless waves in the Construct.${d.wave ? ` Best: wave ${d.wave}.` : ''}`],
-    ...Object.entries(MODES).filter(([id, m]) => LOADERS[id] && !m.hidden).map(([id, m]) => [id, m.title, `Solo · ${m.blurb || 'A combat program.'}`])];
-  $('modes').replaceChildren(...list.map(([id, t, s]) => { const b = el('button'); b.dataset.mode = id; b.append(el('b', '', t), el('small', '', s)); b.onclick = () => { sfx('ui_ok'); $('dlg-programs').close(); playMode(id); }; return b; }));
+    ...Object.entries(MODES).filter(([id, m]) => LOADERS[id] && !m.hidden).flatMap(([id, m]) => {
+      const r = store.get('the-matrix.combat-v1') || {}, back = P.resumeMode(d, id);
+      const best = Number.isFinite(r[`${id}.wave`]) ? ` Best: wave ${r[`${id}.wave`]}.` : Number.isFinite(r[`${id}.score`]) ? ` Best: ${r[`${id}.score`].toLocaleString('en-US')}.` : '';
+      return back ? [[id, `Continue ${m.title}`, `Solo · Resume at stage ${back.b + 1}.${best}`], [id, `Restart ${m.title}`, 'Solo · Begin again from the first stage.', true]] : [[id, m.title, `Solo · ${m.blurb || 'A combat program.'}${best}`]];
+    })];
+  $('modes').replaceChildren(...list.map(([id, t, s, fresh]) => { const b = el('button'); b.dataset.mode = id; b.append(el('b', '', t), el('small', '', s)); b.onclick = () => { sfx('ui_ok'); $('dlg-programs').close(); playMode(id, fresh); }; return b; }));
 }
 function buildOptions() {
   const box = $('opts'), top = box.scrollTop; box.replaceChildren();
@@ -315,15 +346,15 @@ function buildOptions() {
   const select = (k, label, opts, note, after) => { const s = el('select'); s.id = 'o-' + k; for (const [v, t] of opts) s.add(new Option(t, v)); s.value = prefs[k]; s.onchange = () => { set(k, typeof prefs[k] === 'number' ? +s.value : s.value); after?.(); }; row(label, [s], note, s.id); };
   head('Audio');
   toggle('muted', 'Mute all'); slider('master', 'Master volume'); slider('voice', 'Voices'); slider('music', 'Music'); slider('sfx', 'Effects');
-  toggle('subs', 'Subtitles'); slider('subSize', 'Subtitle size', 0.8, 1.6); toggle('captions', 'Sound captions');
+  toggle('subs', 'Subtitles'); slider('subSize', 'Subtitle size', 0.8, 1.6); toggle('captions', 'Sound captions', 'Describe important sounds and where they come from');
   head('Display');
   select('tier', 'Graphics quality', [['auto', 'Automatic'], ['min', 'Minimal'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']], 'Lower this if the game stutters. Some detail changes with the next scene.', () => { Q.delete('q'); V.R.setTier(prefs.tier); $('scene').dataset.quality = V.R.tier; resize(); });
-  slider('hud', 'Interface size', 0.8, 1.4); slider('shake', 'Screen shake'); slider('flash', 'Flashes'); slider('motion', 'Camera motion', 0, 1, 'Roll, sway, zoom and motion blur');
+  slider('hud', 'Interface size', 0.8, 1.4); slider('shake', 'Screen shake'); slider('flash', 'Flashes'); slider('motion', 'Camera motion', 0, 1, 'Roll, sway, zoom and motion blur'); toggle('cineCam', 'Cinematic fight camera', 'Brief dramatic angles on finishing moves');
   head('Play');
   select('diff', 'Difficulty', P.DIFFS.map((n, i) => [i, n]), 'Story softens fights and forgives missed prompts. Applies from the next chapter. Story scores stay off the leaderboard.');
-  slider('speed', 'Game speed', 0.5, 1, 'Below 100%, scores stay off the leaderboard.', 0.1); toggle('hints', 'Hints'); toggle('assist', 'Assists', 'Aim help on touch and gamepad, and holding instead of rapid tapping.');
+  slider('speed', 'Game speed', 0.5, 1, 'Below 100%, scores stay off the leaderboard.', 0.1); toggle('hints', 'Hints'); toggle('assist', 'Assists', 'Aim help on touch and gamepad, and holding instead of rapid tapping.'); slider('aimHelp', 'Aim assist strength', 0, 2, 'Needs Assists on.', 0.1);
   head('Controls');
-  slider('sens', 'Look sensitivity', 0.3, 2.5); toggle('invert', 'Invert look'); toggle('toggle', 'Toggle sprint and aim', 'Press once instead of holding'); toggle('rumble', 'Vibration');
+  slider('sens', 'Look sensitivity', 0.3, 2.5); toggle('invert', 'Invert look'); toggle('toggle', 'Toggle sprint and aim', 'Press once instead of holding'); toggle('holdCombo', 'Hold to attack', 'Keep the button down to chain strikes and keep firing'); toggle('rumble', 'Vibration');
   if (dev.device !== 'touch') {
     toggle('dragLook', 'Drag to look', 'Keeps the mouse pointer free');
     head('Key bindings');
@@ -344,7 +375,7 @@ function buildHelp() {
   const tr = (cells, h) => { const r = el('tr'); for (const c of cells) { const d = el(h ? 'th' : 'td'); if (Array.isArray(c)) c.forEach(k => d.append(el('kbd', '', keyName(k)))); else d.textContent = c; r.append(d); } t.append(r); };
   tr(['', 'Keyboard & mouse', 'Touch', 'Gamepad'], true);
   tr(['Move', ['up', 'left', 'down', 'right'].map(k => prefs.keys[k][0]), 'Left stick', 'Left stick']); tr(['Look', 'Mouse', 'Drag on the right', 'Right stick']);
-  for (const a of ['interact', 'jump', 'sprint', 'attack', 'heavy', 'counter', 'dodge', 'focus', 'special', 'aim', 'lock', 'reload', 'swap', 'crouch', 'skip']) tr([NAMES[a], prefs.keys[a].slice(0, 2), a === 'sprint' ? 'Push stick far' : a === 'skip' ? 'Hold Skip' : ['aim', 'lock', 'swap', 'crouch'].includes(a) ? '—' : TOUCHN[a], a === 'skip' ? 'Hold Y' : PADN[PAD[a]] || '—']);
+  for (const a of ['interact', 'jump', 'sprint', 'attack', 'heavy', 'counter', 'dodge', 'focus', 'special', 'aim', 'lock', 'reload', 'swap', 'crouch', 'skip']) tr([NAMES[a], prefs.keys[a].slice(0, 2), a === 'sprint' ? 'Push stick far' : a === 'skip' ? 'Hold Skip' : ['aim', 'lock', 'crouch'].includes(a) ? '—' : TOUCHN[a], a === 'skip' ? 'Hold Y' : a === 'attack' ? 'X / RT' : PADN[PAD[a]] || '—']);
   tr(['Choose a reply', '1–4', 'Tap', 'D-pad + A']); tr(['Signal crew', prefs.keys.emote, '!', 'Back']); tr(['Pause', ['Escape'], 'II', 'Start']);
 }
 async function loadCredits() {
@@ -360,6 +391,7 @@ function bindUi() {
   on('online', () => { prefs.online = !prefs.online; savePrefs(); refresh(); });
   on('pause', pause); on('resume', resume); on('emote', emote);
   on('restart', () => { resume(); again(app.g); });
+  on('restartch', () => play(CHAPTERS[run.i].id, 0));
   on('skipbeat', () => { resume(); again(app.g, true); });
   on('quit', toTitle, 'ui_back'); on('rquit', toTitle, 'ui_back');
   on('rnext', () => { if (result && performance.now() - result.t > 250) { const f = result.fn; result = null; f(); } });
@@ -411,9 +443,9 @@ function sandboxDef(id, o = {}) {
 async function boot() {
   loadBar(0.1);
   let mods;
-  try { mods = await Promise.all([import('./view.js'), import('../audio/index.js'), import('./assets.js'), import('../combat/modes.js'), import('./thumbs.js'), import('./hud.js')]); }
+  try { mods = await Promise.all([import('./view.js'), import('../audio/index.js'), import('./assets.js'), import('../combat/modes.js'), import('./thumbs.js'), import('./hud.js'), import('../combat/tuning.js')]); }
   catch (e) { console.error(e); return fatal('The game failed to load. Check your connection and try again.'); }
-  const [{ createView }, { createAudio }, A, modes, th, { Hud }] = mods; assets = A.assets; thumbs = th.THUMBS || {};
+  const [{ createView }, { createAudio }, A, modes, th, { Hud }, combatTune] = mods; fightOpts = combatTune.TUNE?.opts || null; assets = A.assets; thumbs = th.THUMBS || {};
   MODES = modes.MODES || Object.fromEntries(Object.keys(modes.chapters || {}).map(id => [id, { title: id[0].toUpperCase() + id.slice(1).replace(/-/g, ' ') }]));
   if (modes.HELP) { const ul = el('ul'); for (const h of [].concat(modes.HELP)) ul.append(el('li', '', h)); $('helptext').append(el('h3', '', 'Fighting'), ul); }
   audio = app.audio = createAudio({ capture: CAPTURE, assets });
@@ -449,7 +481,7 @@ async function boot() {
   const jump = !QUICK && Q.get('ch');
   if (Q.get('set') && SETS[Q.get('set')]) { run = { kind: 'mode', id: 'sandbox', skips: 0 }; const g = await enter(sandboxDef(Q.get('set')), 0, {}, { id: 'sandbox', kicker: 'Set', title: Q.get('set') }); if (g) begin(); }
   else if (jump) play(jump, +(Q.get('beat') || 0)); else toTitle();
-  progress.mount?.({ hosts: [$('host'), $('host2')], boards: { [BOARD_STORY]: 'Best chapter', [BOARD_SIEGE]: 'Best siege' }, describe: P.describe, apply: refresh, ready: c => live.setClient(c) });
+  progress.mount?.({ hosts: [$('host'), $('host2')], boards: { [BOARD_STORY]: 'Best chapter', [BOARD_SIEGE]: 'Best siege' }, describe: P.describe, apply: () => { app.carry = null; refresh(); }, ready: c => live.setClient(c) });
   const off = () => { if (!live.client) { live.unavailable = true; if (live.status === 'connecting') live.set('off'); } };
   if (!progress.mount) off(); else setTimeout(off, 8000);
 }
