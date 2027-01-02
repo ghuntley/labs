@@ -7,11 +7,13 @@ import { clamp, damp, lerp } from '../core/util.js';
 import { ROSTER, pick } from './roster.js';
 import { heldProp, loadProps, driveProp } from './props.js';
 import { K as TUNE } from './tune.js';
+import { headFor, loadHead, dropHeads, behead, Head } from './head.js';
 
 export { heldProp };
 const ready = new Map(), failed = new Set();
 const path = n => 'cast/' + n;
-const fetchBody = n => loadBody(path(n)).then(d => { ready.set(n, d); return d; }).catch(e => { if (!failed.has(n)) console.warn(e.message); failed.add(n); return null; });
+const withHead = (n, d) => { const h = headFor(n); if (!h || (d.head && !d.head.gone)) return d; return loadHead(h).then(H => { d.head = H; return d; }, e => { console.warn(e.message); return d; }); };
+const fetchBody = n => loadBody(path(n)).then(d => withHead(n, d)).then(d => { ready.set(n, d); return d; }).catch(e => { if (!failed.has(n)) console.warn(e.message); failed.add(n); return null; });
 
 // Load bodies ahead of need. ids are 'kind' or 'kind:costume'.
 export async function preload(ids, V) {
@@ -19,6 +21,7 @@ export async function preload(ids, V) {
   for (const id of ids) { const [kind, c = ''] = id.split(':'); for (const e of entries(kind, c)) names.add(e.b); }
   await Promise.all([loadProps(), ...[...names].map(fetchBody)]);
   for (const n of trimBodies([...names].map(path), V?.R.q.detail ? T.bodiesKept : T.bodiesKeptLow)) ready.delete(n.slice(5));
+  dropHeads(new Set([...ready.values()].filter(d => d.head).map(d => d.head.name)));
 }
 function entries(kind, c) { const r = ROSTER[kind] || ROSTER.extra, e = r[c] ?? r['']; return [].concat(e.mix || e); }
 
@@ -47,9 +50,11 @@ class Body {
     if (e.tint !== undefined) u.uTint.value.set(e.tint);
     u.uGlowC.value.set(e.glow ?? def.meta.glow ?? 0xffc050);
     this.cheap = this.crowd && this.low;
-    this.mats = [skinMaterial(def, u, false, this.cheap)]; if (def.hair) this.mats.push(skinMaterial(def, u, true, this.cheap));
+    const cut = this.geo = (def.head && !def.head.gone && !this.crowd && behead(def, def.head)) || def, bare = cut !== def;
+    if (bare) u.uSkinT = { value: new THREE.Vector3(...def.head.m.tint) };
+    this.mats = [skinMaterial(def, u, false, this.cheap, bare)]; if (def.hair) this.mats.push(skinMaterial(def, u, true, this.cheap, bare));
     this.root = new THREE.Group(); this.inner = new THREE.Group(); this.root.add(this.inner);
-    this.mesh = new THREE.SkinnedMesh(def.g, def.hair ? this.mats : this.mats[0]);
+    this.mesh = new THREE.SkinnedMesh(cut.g, def.hair ? this.mats : this.mats[0]);
     this.height = actor.h * (e.h || 1);
     this.scale = this.height / def.h;
     // props keep their true size on most bodies; small folk and toys get smaller ones
@@ -80,6 +85,7 @@ class Body {
       this.coat = new THREE.SkinnedMesh(def.coatG, m); this.coat.frustumCulled = false; this.coat.scale.copy(this.mesh.scale);
       this.inner.add(this.coat); this.coat.bind(this.mesh.skeleton, this.mesh.bindMatrix);
     }
+    if (this.geo !== def) { this.head = new Head(def.head, this); this.mats.push(...this.head.mats); }
     this.makeSockets();
     this.apply(0, this.actor, true);
   }
@@ -115,7 +121,7 @@ class Body {
     return this.sockets[n] || this.B[n] || this.B.chest2 || this.root;
   }
   worldOf(n, out) { return (this.sockets[n] || this.B[n] || (n === 'muzzle' || n === 'tip' ? this.socket(n) : this.root)).getWorldPosition(out); }
-  setFace(shape, v) { const i = this.def.face?.at[shape]; if (i !== undefined) this.u.uFace.value[i] = v; }
+  setFace(shape, v) { if (this.head) { const i = this.head.face.at[shape]; if (i !== undefined) this.head.W[i] = v; return; } const i = this.def.face?.at[shape]; if (i !== undefined) this.u.uFace.value[i] = v; }
   hit(k = 1) { this.flash = k; this.flinch = k; }
   // Costumes that share a body change in place.
   wear(c) {
@@ -147,7 +153,7 @@ class Body {
     u.uFx3.value.set(this.ease('frozen', frozen, dt, 6, snap), glow * (ringOn ? TUNE.glowRing : TUNE.glowBody), singe, d.talk);
     if (dis > 0 && !st.glow && !d.glow) u.uGlowC.value.set(e.glow ?? 0x80c0ff); else u.uGlowC.value.set(e.glow ?? m.glow ?? (this.kind === 'helmet' ? 0x40ff60 : 0xffc050));
     const see = holo > 0.02 || ghost > 0.02 || gold > 0.02;
-    if (see !== this.see) { this.see = see; for (const mt of this.mats) { mt.transparent = see; mt.depthWrite = !see || gold > 0.5; mt.needsUpdate = true; } }
+    if (see !== this.see) { this.see = see; for (const mt of this.mats) { if (mt.userData.keepBlend) continue; mt.transparent = see; mt.depthWrite = !see || gold > 0.5; mt.needsUpdate = true; } }
     this.mesh.castShadow = !see && dis < 0.6 && !(this.lod && this.crowd);
     this.mesh.visible = dis < 0.999;
 
@@ -190,14 +196,18 @@ class Body {
     this.scanBeam(scan, t);
 
     // ---- distance
+    let far = this.far || 0;
     if (V && !snap) {
       const cam = a.feed ? null : V.R.cam.position, p = this.root.position;
       const dist = cam ? Math.hypot(cam.x - p.x, cam.y - p.y, cam.z - p.z) / Math.max(0.5, this.height / 1.75) * (50 / (V.R.cam.fov || 50)) : 0;
       const lim = (this.crowd ? TUNE.lodCrowdM : TUNE.lodM) * (this.low ? 0.6 : 1);
       const lod = this.def.lo && (dist > lim * (this.lod ? 0.9 : 1.05) || (this.cheap && dist > 2)) ? 1 : 0;
-      if (lod !== this.lod) { this.lod = lod; this.mesh.geometry = lod ? this.def.lo : this.def.g; }
+      if (lod !== this.lod) { this.lod = lod; this.mesh.geometry = lod ? this.geo.lo : this.geo.g; }
+      far = this.far = dist;
       if (this.coat) this.coat.visible = !lod && dist < TUNE.furM && this.mesh.visible;
     }
+
+    this.head?.update(dt, { dist: far, singe, hat: !!X.hat && !hatless, snap });
 
     // ---- what is held
     for (const s of ['R', 'L']) {
@@ -235,6 +245,7 @@ class Body {
   dispose() {
     for (const s of ['R', 'L']) if (this.held[s]) this.dropLight(this.held[s]);
     if (this.beam) { this.beam.geometry.dispose(); this.beam.material.dispose(); }
+    this.head?.dispose();
     this.root.removeFromParent(); this.mats.forEach(m => m.dispose()); this.mesh.skeleton?.dispose(); this.def.users--;
   }
 }

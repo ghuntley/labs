@@ -59,7 +59,7 @@ export function trimBodies(keep, max) {
   for (const [n, h] of [...held].sort((a, b) => a[1].gen - b[1].gen)) {
     if (held.size <= max || h.gen === gen) break;
     const d = h.def; if (d.users > 0) continue;
-    d.gone = true; d.g.dispose(); d.lo?.dispose(); d.coatG?.dispose(); d.face?.tex.dispose();
+    d.gone = true; d.g.dispose(); d.lo?.dispose(); d.cut?.g.dispose(); d.cut?.lo?.dispose(); d.coatG?.dispose(); d.face?.tex.dispose();
     forget(`${n}.bin`, `${n}.webp`, `${n}_n.webp`);
     held.delete(n); bodies.delete(n); out.push(n);
   }
@@ -203,12 +203,13 @@ void RE_Direct_Cast(const in IncidentLight directLight, const in vec3 geometryPo
 `;
 
 // mode: '' solid, 'hair' cut-out cards, 'coat' fur shells
-export function skinMaterial(def, u, hair, cheap = false) {
+// cut: the old head is left off for a principal head (head.js), and the skin left is tinted to match it.
+export function skinMaterial(def, u, hair, cheap = false, cut = false) {
   const coat = hair === 'coat', cards = !!hair && !coat;
   const rich = settings.maps && !cheap, fine = settings.detail && !hair && !cheap; noiseTexture();
   const mat = new THREE.MeshStandardMaterial({ map: def.map, normalMap: rich && !hair ? def.nmap : null, roughness: 1, metalness: 1 });
   if (cards) { mat.alphaTest = 0.4; mat.side = THREE.DoubleSide; mat.alphaToCoverage = !!settings.msaa; }
-  const K = cheap ? 0 : def.face?.K || 0, sway = def.sways && !coat, vc = def.vc, scr = def.meta.scr;
+  const K = cheap || cut ? 0 : def.face?.K || 0, sway = def.sways && !coat, vc = def.vc, scr = def.meta.scr;
   const f = v => (+v).toFixed(4);
   mat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u, { uRim: look.rim, uFill: look.fill, uKey: look.key, uKeyD: look.keyDir, uBounce: U.uBounce, uSunV: U.uSunV, uNoise: U.uNoise, tWeave: look.weave, tAux: { value: def.nmap }, tCls: { value: classes() } });
@@ -217,11 +218,11 @@ export function skinMaterial(def, u, hair, cheap = false) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
       attribute vec4 mt; varying vec4 vM; varying vec3 vBind; varying vec3 vBN; varying vec3 vC;
       uniform vec4 uSway; uniform vec4 uFlat; uniform vec4 uFx3; uniform vec4 uHead; uniform vec4 uBody; uniform vec4 uFx; uniform vec4 uDrape;
-      ${vc ? 'attribute vec4 vc;' : ''}
+      ${vc ? 'attribute vec4 vc;' : ''}${cut ? 'attribute float cut; varying float vCut;' : ''}
       ${coat ? 'attribute float shell; uniform vec3 uCoat; varying vec2 vShell; uniform sampler2D uNoise;' : ''}
       ${K ? `attribute float frow; uniform sampler2D tFace; uniform float uFace[${K}]; uniform float uRange[${K}];` : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-      vM = vec4(mt.x / 255., mt.y, mt.z / 255., mt.w / 255.); vBind = position; vBN = normal;
+      vM = vec4(mt.x / 255., mt.y, mt.z / 255., mt.w / 255.); vBind = position; vBN = normal;${cut ? ' vCut = cut;' : ''}
       ${vc ? 'vC = vc.rgb * vc.rgb;' : 'vC = vec3(1.);'}
       ${K ? `if (frow > .5) { int r = int(frow) - 1; ivec2 o = ivec2((r % ${def.face.per}) * ${K}, r / ${def.face.per});
         for (int k = 0; k < ${K}; k++) if (uFace[k] != 0.) transformed += (texelFetch(tFace, o + ivec2(k, 0), 0).xyz * 255. - 128.) * (uFace[k] * uRange[k]); }` : ''}
@@ -257,7 +258,7 @@ export function skinMaterial(def, u, hair, cheap = false) {
       uniform vec3 uRim; uniform vec3 uFill; uniform vec3 uTint; uniform vec3 uBounce; uniform vec3 uSunV; uniform vec3 uKey; uniform vec3 uKeyD; uniform vec3 uGlowC;
       uniform sampler2D uNoise; uniform sampler2D tWeave; uniform sampler2D tAux; uniform highp sampler2D tCls;
       ${coat ? 'uniform vec3 uCoat; uniform sampler2D tStrand; varying vec2 vShell;' : ''}
-      ${fine ? '#define FINE' : ''}
+      ${fine ? '#define FINE' : ''}${cut ? '\nvarying float vCut; uniform vec3 uSkinT;' : ''}
       float isK(float k, float v) { return 1. - step(.5, abs(k - v)); }
       // soft boxes of a film stage, so that polished things read in any room
       vec3 stage(vec3 r, float rough) {
@@ -269,6 +270,7 @@ export function skinMaterial(def, u, hair, cheap = false) {
         return vec3(.05 + .1 * (r.y * .5 + .5)) + vec3(1., .97, .92) * (top + strips * .8) * (1. - rough * .7) + vec3(.8, .85, 1.) * hor;
       }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
+        ${cut ? 'if (vCut > 0.) discard;' : ''}
         float nz = texture2D(uNoise, vBind.xy * 2.3 + vBind.z * 1.3).r;
         float burn = 0.;
         if (uFx2.x > 0.) { // dissolving, from the feet up through a crackle of noise
@@ -294,7 +296,7 @@ export function skinMaterial(def, u, hair, cheap = false) {
         float isSkin = isK(kind, 6.) * (1. - cover), isHair = isK(kind, 7.), isEye = isK(kind, 8.), isCloth = isK(kind, 1.) + cover, isFur = isK(kind, 3.), isMetal = step(.5, A.x);
         float chrome = uFx.y;
         float metal = mix(A.x, 1., chrome), spec = mix(A.y, .4, cover), sheen = mix(A.z, .6, cover), scat = A.w * (1. - cover) * (1. - chrome);
-        diffuseColor.rgb *= vC;
+        diffuseColor.rgb *= vC;${cut ? ' diffuseColor.rgb *= mix(vec3(1.), uSkinT, isSkin);' : ''}
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * uDye.rgb, max(aux.b * dyeM, isDyed * cover) * uDye.a) * uTint;
         ${def.coat && !coat ? 'if (isFur > .5) diffuseColor.rgb *= .85;' : ''}
         float wv = .5, woven = 0., nearK = 1. - smoothstep(2.5, 9., length(vViewPosition));
@@ -448,7 +450,7 @@ export function skinMaterial(def, u, hair, cheap = false) {
       }
       #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => `cast${coat ? 'c' : cards ? 'h' : ''}${rich ? 'r' : ''}${fine ? 'f' : ''}${K}${sway ? 's' : ''}${def.dyed ? 'd' : ''}${def.meta.dyeAll ? 'a' : ''}${vc ? 'v' : ''}${def.coat ? 'u' : ''}${scr ? scr.join() : ''}`;
+  mat.customProgramCacheKey = () => `cast${coat ? 'c' : cards ? 'h' : ''}${rich ? 'r' : ''}${fine ? 'f' : ''}${K}${sway ? 's' : ''}${def.dyed ? 'd' : ''}${def.meta.dyeAll ? 'a' : ''}${vc ? 'v' : ''}${def.coat ? 'u' : ''}${cut ? 'x' : ''}${scr ? scr.join() : ''}`;
   adopt(mat, 'body');
   return mat;
 }

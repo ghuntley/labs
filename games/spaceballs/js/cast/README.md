@@ -87,9 +87,13 @@ heldProp('mug');                     // loose Object3D, centred on its origin
 
 `tail` is a socket on tailed bodies and `medal` on Starr. `g.spawn(id, cast, at, { body: 'crew2' })` picks a body file directly.
 
+## Principal heads
+
+Starr and Vespa wear a separate head in every costume but `stunt`: photographic skin, wet eyes, lashes, teeth, 45 facial shapes and groomed hair. `head.js` loads it with the body and leaves the body's own head out. `?heads=0` shows the old heads. On `min` the old heads stay.
+
 ## Cost
 
-Each body is one or two draw calls and has a coarser mesh that takes over beyond 16 m, or 7 m for extras. Fur shells draw within 9 m. On `low` and `min`, extras drop facial shapes and normal maps. Tuning is in `tune.js`.
+A principal head adds two to four draw calls and about 30k to 50k triangles up close, and a third of that beyond 9 m. Each body is one or two draw calls and has a coarser mesh that takes over beyond 16 m, or 7 m for extras. Fur shells draw within 9 m. On `low` and `min`, extras drop facial shapes and normal maps. Tuning is in `tune.js`.
 
 ## Building
 
@@ -98,8 +102,10 @@ sh tests/spaceballs/cast/fetch_cast.sh /tmp/c                    # avatars and h
 CAST_CACHE=/tmp/c python3 tests/spaceballs/cast/build.py [name*] # bodies
 python3 tests/spaceballs/cast/build_props.py
 python3 tests/spaceballs/cast/weave.py
-node --test tests/spaceballs/cast/cast.test.mjs
+sh tests/spaceballs/cast/head/fetch.sh /tmp/c                    # GNM and Vitruvian for the principal heads
+python tests/spaceballs/cast/head/build.py [kit|name]            # see fetch.sh for the environment
+node --test tests/spaceballs/cast/*.test.mjs
 node tests/spaceballs/cast/review.mjs turn starr,barf --out /tmp/r.jpg   # also face, line, sheet, moods, shapes, strip, loops, acts, props, jobs
 ```
 
-The scripts need numpy, scipy, pillow, numba, scikit-image, xatlas and fast-simplification. `leads.py`, `costumes.py`, `folk.py` and `beasts.py` describe the characters. `garb.py` and `wardrobe.py` tailor clothes, `creature.py` builds bodies and faces from scratch. `roster.js` maps ids to bodies.
+The scripts need numpy, scipy, pillow, numba, scikit-image, xatlas and fast-simplification. `leads.py`, `costumes.py`, `folk.py` and `beasts.py` describe the characters. `garb.py` and `wardrobe.py` tailor clothes, `creature.py` builds bodies and faces from scratch. `roster.js` maps ids to bodies. `head/people.py` describes the principal heads and `headkit.js` says which bodies wear them. A head is fitted to its bodies, so rebuild it after rebuilding one of them.

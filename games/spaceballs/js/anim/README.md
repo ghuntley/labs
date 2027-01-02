@@ -65,7 +65,11 @@ Distances are in metres between the actors' marks, face to face. They are also i
 
 ## Faces and lips
 
-Most faces have 21 shapes. Background players and sculpted creatures have 10 to 13 and borrow the nearest for the rest. Lips follow `ctx.mouth` and `ctx.tone` (round, wide, hiss) from the recording, or the letters of the line when there is none. Eyes blink and dart. Dot's and Vinnie's lamps pulse with speech.
+Where a line has aligned mouth shapes (`ctx.lips`), heads and gestures land on its stressed syllables, cues such as `laugh` or `sigh` are acted out, and listeners answer a moment later (`ctx.heard`). In conversation the head is kept from tipping too far.
+
+Principal heads perform through `perform.js`: thirteen mouth shapes with carry-over between sounds, firm closure on m, b, p, f and v, a jaw that follows loudness, lopsided and evolving feelings, and brows that move with speech.
+
+Most other faces have 21 shapes. Background players and sculpted creatures have 10 to 13 and borrow the nearest for the rest. Without aligned shapes lips follow `ctx.mouth` and `ctx.tone` (round, wide, hiss) from the recording, or the letters of the line when there is none. Eyes blink and dart. Dot's and Vinnie's lamps pulse with speech.
 
 ## API and tuning
 
@@ -76,7 +80,7 @@ const an = animator(body, actor, V);
 an.update(dt, actor, { mouth, tone, look, lookPitch, dist, far, snap, cam, g });
 ```
 
-Numbers are in `tune.js`. `switches` turns off `ground look tics gestures springs squash notice strafe`.
+Numbers are in `tune.js`. `switches` turns off `ground look tics gestures springs squash notice strafe delivery level`.
 
 ## Building and testing
 
@@ -84,7 +88,7 @@ Numbers are in `tune.js`. `switches` turns off `ground look tics gestures spring
 sh tests/spaceballs/anim/fetch.sh /tmp/c
 blender -b --python tests/spaceballs/anim/mocap.py -- /tmp/c
 python3 tests/spaceballs/anim/anim.py /tmp/c
-node --test tests/spaceballs/anim/anim.test.mjs
+node --test tests/spaceballs/anim/*.test.mjs
 node tests/spaceballs/anim/soak.mjs all        # every actor through every chapter
 node tests/spaceballs/cast/review.mjs strip starr --act knock --out /tmp/k.jpg
 ```

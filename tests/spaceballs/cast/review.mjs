@@ -46,15 +46,15 @@ try {
   const p = await b.newPage({ viewport: { width: w, height: h } });
   p.on('pageerror', e => { bad++; console.log('PAGE ERROR', e.message, e.stack?.split('\n')[1]); });
   p.on('console', m => { if (m.type() === 'error' || (m.type() === 'warning' && !/GPU stall|WebGL/.test(m.text()))) { if (m.type() === 'error') bad++; console.log(m.type().toUpperCase(), m.text().slice(0, 1500)); } });
-  await p.goto(`http://127.0.0.1:${srv.address().port}/games/spaceballs/?capture=1&q=${A.q || 'medium'}`);
+  await p.goto(`http://127.0.0.1:${srv.address().port}/games/spaceballs/?capture=1&q=${A.q || 'medium'}${A.args ? '&' + A.args : ''}`);
   await p.waitForFunction('window.__CAP__', null, { timeout: 90000 });
   await p.evaluate(o => window.__CAP__.open(o), { query: `set=${A.set || 'studio'}&cast=extra&look=${A.look || 'studio'}` });
-  const url = await p.evaluate(run, { cells, w, h, cols, key: A.key !== undefined ? +A.key : 0.35 });
+  const url = await p.evaluate(run, { cells, w, h, cols, key: A.key !== undefined ? +A.key : 0.35, light: A.light === '0' ? false : A.light, settle: +(A.settle ?? 6) });
   writeFileSync(out, Buffer.from(url.split(',')[1], 'base64')); console.log(out);
 } finally { await b.close(); srv.close(); }
 process.exit(bad ? 1 : 0);
 
-async function run({ cells, w, h, cols, key }) {
+async function run({ cells, w, h, cols, key, light, settle }) {
   const C = window.__CAP__, V = C.V, g = C.g, THREE = V.THREE;
   const { clip } = await import('/games/spaceballs/js/core/clips.js');
   const { CAST } = await import('/games/spaceballs/js/core/vocab.js');
@@ -74,11 +74,11 @@ async function run({ cells, w, h, cols, key }) {
   const adv = (s, list) => { const n = Math.max(1, Math.round(s * 30)); for (let i = 0; i < n; i++) { for (const a of list) { a.step(1 / 30); if (a.talk) a.talk.t += 1 / 30; } g.t += 1 / 30; V.sync(1 / 30); } };
   let cur = null, curKey = '', others = [];
   if (cells[0]?.shapes) {
-    const a = await spawn(cells[0]); const names = V.body(a).def.face?.names || [];
+    const a = await spawn(cells[0]); const names = (V.body(a).head?.face || V.body(a).def.face)?.names || [];
     cells = ['none', ...names].map(n => ({ ...cells[0], shape: n, label: n })); a.remove(); V.sync(0);
   }
   const rows = Math.ceil(cells.length / cols), sheet = document.createElement('canvas'); sheet.width = w * cols; sheet.height = h * rows;
-  const x = sheet.getContext('2d');
+  const x = sheet.getContext('2d'), one = document.createElement('canvas'); one.width = w; one.height = h;
   for (let i = 0; i < cells.length; i++) {
     const c = cells[i], k = JSON.stringify([c.who, c.pose, c.held, c.heldL, c.st, c.fx, c.mood, c.walk, c.talk, c.with, c.seed, c.look]);
     if (k !== curKey || (c.act && !c.keep)) {
@@ -99,7 +99,8 @@ async function run({ cells, w, h, cols, key }) {
     }
     const body = B.body;
     if (c.tpose) { body.bones.forEach((bn, j) => { bn.quaternion.identity(); }); body.bones[0].position.fromArray(body.rest, 0); }
-    if (c.shape || c.face) { const f = body.u.uFace?.value; if (f) { f.fill(0); if (c.shape && c.shape !== 'none') body.setFace(c.shape, 1); for (const [n, v] of Object.entries(c.face || {})) body.setFace(n, v); } }
+    if (c.shape || c.face) { const f = body.head?.W || body.u.uFace?.value; if (f) { f.fill(0); if (c.shape && c.shape !== 'none') body.setFace(c.shape, 1); for (const [n, v] of Object.entries(c.face || {})) body.setFace(n, v); } }
+    if (c.js) await new Function('body', 'B', 'V', 'g', 'a', 'THREE', `return (async()=>{${c.js}})()`)(body, B, V, g, a, THREE);
     body.root.updateMatrixWorld(true);
     const H = body.height, eye = body.worldOf('eyes', new THREE.Vector3()), hip = body.worldOf('hips', new THREE.Vector3());
     const hs = (body.def.meta.hs || 1) * body.scale * (body.def.meta.faceK || 1);
@@ -114,10 +115,12 @@ async function run({ cells, w, h, cols, key }) {
     V.cine = () => ({ pos: cam, at, fov });
     const hold = B.an.update; B.an.update = () => {};
     g.cutscene = key > 0 ? 1 : 0; V.keyV = key;
-    V.render(0); V.render(0);
+    V.cineOn = a; V.cineDof = 0; if (c.light !== undefined || light !== undefined) g.cam.light = c.light ?? light;
+    V.cuts = -9; V.render(0); V.render(0);
+    V.settle?.(settle); if (V.R.grab) V.R.grab(one);
     B.an.update = hold;
     const cx = (i % cols) * w, cy = Math.floor(i / cols) * h;
-    x.drawImage(V.R.canvas, cx, cy, w, h);
+    x.drawImage(V.R.grab ? one : V.R.canvas, cx, cy, w, h);
     if (c.label) { x.font = '13px sans-serif'; x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(cx, cy, x.measureText(c.label).width + 8, 17); x.fillStyle = '#ff0'; x.fillText(c.label, cx, cy + 13); }
     if (c.walk && Math.abs(a.z) > 4) { a.z = 0; }
   }
