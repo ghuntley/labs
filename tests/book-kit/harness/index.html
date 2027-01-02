@@ -1,0 +1,23 @@
+<!doctype html><meta charset="utf-8"><title>kit harness</title><link rel="icon" href="data:,">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#000}canvas{width:100%;height:100%;display:block}</style>
+<canvas id="c"></canvas>
+<script type="module">
+// harness/index.html?scene=../cast/demo.js&tier=high&gfx=webgl
+// A demo module exports default async (engine, params, kit) => ({ update?(dt), shot?(name) }) .
+import * as THREE from '../runtime/three.js';
+import { createEngine } from '../runtime/core/engine.js';
+const P = new URLSearchParams(location.search);
+window.KIT = { ready: false, error: null };
+try {
+  const engine = await createEngine({ canvas: document.getElementById('c'), tier: P.get('tier') || 'high', fixedStep: P.has('fixed'), base: new URL(P.get('base') || '../assets/', location.href).href });
+  engine.resize(innerWidth, innerHeight, 1);
+  engine.scene.background = new THREE.Color(0.5, 0.55, 0.6);
+  const demo = (await (await import(new URL(P.get('scene') || './demo.js', location.href).href)).default(engine, P, { THREE })) || {};
+  Object.assign(window.KIT, { engine, demo, THREE,
+    step(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) { demo.update?.(dt); engine.render(dt); } },
+    async shot(name) { await demo.shot?.(name); },
+    async capture(type = 'image/jpeg') { if (engine.impl.capture) return engine.impl.capture(type); engine.render(0); return engine.renderer.domElement.toDataURL(type, 0.92); } });
+  window.KIT.step(1); window.KIT.ready = true;
+  if (!P.has('fixed')) { let t = performance.now(); const loop = now => { window.KIT.step(1, Math.min(0.05, (now - t) / 1000)); t = now; requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
+} catch (e) { window.KIT.error = String(e.stack || e); console.error(e); }
+</script>
