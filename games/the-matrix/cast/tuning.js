@@ -1,0 +1,45 @@
+// Feel and simulation tuning for characters. Times in seconds, distances in metres.
+export const TUNING = {
+  faceEase: 12,            // 1/s expression blend rate
+  mouthEase: 28,           // 1/s viseme blend rate
+  mouthGain: 1.15,
+  blinkEvery: [2.2, 6],
+  blinkDur: 0.16,
+  dartEvery: [0.35, 2.6],
+  dartAmp: 0.07,           // radians
+  lodDist: [7, 18],        // camera distance for LOD 1 and 2 (at a 50 degree lens)
+  closeDist: 2.6,          // nearer than this, faces use full detail even on lower tiers
+  faceDist: 14,            // beyond this faces stop animating
+  clothDist: 22,
+  clothStep: 1 / 60,
+  clothMaxSteps: 3,
+  clothIter: 4,
+  gravity: 9.8,
+  clothDrag: 1.6,          // 1/s air drag
+  clothDamp: 0.6,
+  clothInertia: 0.85,      // how much of the body's motion the cloth feels
+  clothMaxSpeed: 14,
+  teleportDist: 2.5,
+  skirtStiff: 0.07,        // per-frame pull of coat tails toward their drape
+  skirtSlack: 0.22,        // metres a hem may swing off its drape
+  skirtDrag: 3.0,
+  skirtCarry: 0.6,
+  trailGain: 0.07,         // lean of hanging cloth per m/s of air
+  trailMax: 0.45,
+  trailEase: 5,
+  poolSpread: 0.45,        // share of excess hem length that spreads over the floor
+  windDefault: 0,
+  hairStiff: 60,
+  hairDamp: 7,
+  fxEase: 10,
+  // Exposure-relative compensation for hot lights. Scale these back when the renderer limits character light itself.
+  lightShoulder: 1,        // 0..1 strength of the diffuse compression below
+  specLimit: 1,            // strength of the specular limits; 0.5 doubles every limit
+  limitShare: 0,           // share of the diffuse compression kept when the renderer limits character light itself
+  specShare: 0.5,          // share of the specular limits kept in that case
+  // limits in exposed units (1 = bright white on screen)
+  skinSpecMax: 0.35,
+  metalSpecMax: 6,
+  lightKnee: 1.3,          // irradiance on a character where compression starts
+  lightCeiling: 2.6,
+};

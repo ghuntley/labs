@@ -29,6 +29,38 @@ export function pickVictims(items, { epoch, keep, budget = Infinity }) {
   return out;
 }
 
+// Area-average RGBA pixels down to a smaller size.
+export function shrinkPixels(src, w, h, W, H) {
+  const out = new Uint8Array(W * H * 4), kx = w / W, ky = h / H;
+  for (let y = 0; y < H; y++) {
+    const y0 = Math.floor(y * ky), y1 = Math.max(y0 + 1, Math.floor((y + 1) * ky));
+    for (let x = 0; x < W; x++) {
+      const x0 = Math.floor(x * kx), x1 = Math.max(x0 + 1, Math.floor((x + 1) * kx)), n = (y1 - y0) * (x1 - x0);
+      let r = 0, g = 0, b = 0, a = 0;
+      for (let j = y0; j < y1; j++) for (let i = (j * w + x0) * 4, e = (j * w + x1) * 4; i < e; i += 4) { r += src[i]; g += src[i + 1]; b += src[i + 2]; a += src[i + 3]; }
+      const o = (y * W + x) * 4; out[o] = (r + n / 2) / n; out[o + 1] = (g + n / 2) / n; out[o + 2] = (b + n / 2) / n; out[o + 3] = (a + n / 2) / n;
+    }
+  }
+  return out;
+}
+
+// Choose smaller sizes for maps that must all stay. maps: [{slot, size, weight}] with slot
+// 'c' colour, 'n' normal, 'o' surface. Returns the new size of each. Least visible detail goes
+// first, and maps few surfaces use go before widely used ones.
+export function planSqueeze(maps, budget) {
+  const size = maps.map(m => m.size);
+  let total = size.reduce((s, v) => s + texBytes(v, v), 0);
+  const order = maps.map((_, i) => i).sort((a, b) => (maps[a].weight || 0) - (maps[b].weight || 0) || a - b);
+  for (const [slot, cap] of [['c', 512], ['n', 512], ['o', 512], ['o', 256], ['n', 256]]) {
+    for (const i of order) {
+      if (total <= budget) return size;
+      if (maps[i].slot !== slot || size[i] <= cap) continue;
+      total -= texBytes(size[i], size[i]) - texBytes(cap, cap); size[i] = cap;
+    }
+  }
+  return size;
+}
+
 const MAPS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap', 'lightMap', 'bumpMap', 'displacementMap', 'specularMap', 'clearcoatMap', 'clearcoatNormalMap', 'clearcoatRoughnessMap', 'sheenColorMap', 'sheenRoughnessMap', 'specularIntensityMap', 'specularColorMap', 'transmissionMap', 'thicknessMap'];
 
 export function eachTexture(m, fn) {
