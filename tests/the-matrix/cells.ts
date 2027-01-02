@@ -29,9 +29,22 @@ export const ui = extract(({ document: d, window: w }) => {
   const small = here ? [...d.querySelectorAll<HTMLElement>('.menu button, #pause, .close, #chlist button, #choices button, #modes button')].filter(b => {
     const r = b.getBoundingClientRect(); return r.width > 0 && (r.height < 43 || r.width < 43);
   }).length : 0;
+  // HUD text that strays into the middle of the screen.
+  const stray: string[] = [];
+  if (here && shown('hud') && body.screen === 'play') {
+    const W = w.innerWidth, H = w.innerHeight, tall = H > W * 1.05, short = !tall && H < 500;
+    // Mirrors EDGE in games/the-matrix/core/layout.js, with a little slack for crowded moments.
+    const [top, bot, side] = tall ? [0.36, 0.36, 0.1] : short ? [0.36, 0.38, 0.26] : [0.32, 0.34, 0.24];
+    for (const id of ['objective', 'markinfo', 'timer', 'boss', 'banner', 'toast', 'hint', 'qte', 'prompt', 'caption', 'sub', 'vitals', 'ammo', 'score']) {
+      const e = el(id); if (!e || !e.getClientRects().length) continue;
+      const r = e.getBoundingClientRect(); if (!r.width || !r.height) continue;
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      if (cx > W * side && cx < W * (1 - side) && cy > H * top && cy < H * (1 - bot)) stray.push(id);
+    }
+  }
   const app: any = (w as any).__MX__;
   return {
-    here,
+    here, stray,
     listed: !['/', '/games/'].includes(w.location.pathname) || (links.length === 1 && links[0].textContent === 'The Matrix'),
     hasLink: links.length === 1, entry: click(links[0]),
     screen: here ? body.screen ?? '' : '',
