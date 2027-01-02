@@ -209,10 +209,48 @@ bake.export('assets/swamp/hut.glb', objs, preset='set')   # set prop hero far an
 
 `g.grade({ fade, flash, hurt, desat, blur, dream, glow, vignette, exposure, white, sepia })`. `exposure` is relative (−0.5 halves, +1 doubles). Depth of field follows the camera's `focus` and `blur`.
 
+## Temporal antialiasing and motion blur
+
+On `high` and `ultra` the scene is drawn with a sub-pixel jitter and resolved over several frames, with motion vectors for moving, skinned, instanced and crowd meshes. When the governor lowers resolution the same pass upscales to full size. Lower tiers keep FXAA. History resets on cuts, sudden camera jumps and skipped frames.
+
+- `R.q.taa` says whether the tier uses it. While it runs `R.taa` is `{ frame, phase, jitter, scale }`: `frame` 0..63, `phase` a 0..1 offset for per-pixel noise, `scale` the internal resolution. Otherwise `null`.
+- `R.converge(frame, n)` gathers `n` frames (default `R.settleFrames`, 6) of one held moment. `T.still()` and `T.converge()` in capture call it. Call it from your own viewer before reading the canvas.
+- Motion blur follows the same vectors and scales with `settings.motion`. `settings.motionBlur` and `settings.sharpen` scale each on its own.
+- `?gfx=notaa`, `?gfx=nomblur`, `?gfx=upscale=0.67` (internal resolution) and `?gfx=taa` (also on `low` and `medium`) are for comparison. `R.setUpscale(k)` does the same at runtime.
+
+**Coverage** for hair, fur, lashes and foliage. In fragment code of any standard material:
+
+```glsl
+#ifdef GFX
+if (!gCoverage(alpha, 0.5, gl_FragCoord.xy)) discard;        // draw a share `alpha` of pixels; a cut at 0.5 without TAA
+if (!gSoftCut(alpha, 0.4, 0.4, gl_FragCoord.xy)) discard;    // the same, ramped over 0.4 of alpha around the cut
+float n = gDither(gl_FragCoord.xy);                          // per-frame noise 0..1
+vec4 c = texture(map, uv, GFX_LODBIAS);                      // suggested texture bias
+if (GFX_TAA) { ... }                                         // gTaa.x is the frame index
+#else
+if (alpha < 0.5) discard;
+#endif
+```
+
+Keep the `#else` branch for viewers that run without the renderer. `alphaTest` edges are spread over frames by default; `material.userData.dither = 0.6` sets the width and `false` keeps a hard cut. `alphaHash` varies per frame too. Draw such coverage opaque with depth writes, so it gets motion vectors.
+
+**Effects.** Pixels that particles and effects changed shed their history. Effects from `fx/` do this by themselves. `userData.reactive = true | false` on an object or material decides it for your own.
+
+**Motion vectors.** `object.userData.velocity = false` opts out, `true` keeps following instances whose count changes. Geometry shaped in a vertex shader is followed through `customDepthMaterial`. For exact motion:
+
+```js
+mesh.userData.velocity = {
+  pars: 'uniform float uPrevTime;', uniforms: { uPrevTime },
+  prev: 'transformed = deform(position, uPrevTime);',   // where the vertex was a frame ago, in object space
+  // history: 'uBones',   // a float DataTexture uniform; gvOldRig then holds last frame's copy
+  // vertexShader: optional replacement ending in #include <project_vertex>
+};
+```
+
 ## Tiers and debugging
 
 `min low medium high ultra`. `min` renders without post. `?set=look-stage` (and `&variant=room`) opens the look-development stage. `R.tune.on` switches single features. `R.stats()` reports `calls` and `tris` of the main pass, with `passes` (main, shadow, reflect, post) and `total` beside them.
 
-`node tests/shrek/gfx/look.mjs shots.mjs` renders batches (`tests/shrek/gfx/sets.mjs` covers the story sets), `node tests/shrek/gfx/cost.mjs <set>` breaks down load time and draw cost, and `node --test tests/shrek/gfx/gfx.test.mjs` checks the pure logic.
+`node tests/shrek/gfx/temporal.mjs` checks temporal antialiasing in a browser, `node tests/shrek/gfx/look.mjs shots.mjs` renders batches (`tests/shrek/gfx/sets.mjs` covers the story sets), `node tests/shrek/gfx/cost.mjs <set>` breaks down load time and draw cost, and `node --test tests/shrek/gfx/gfx.test.mjs` checks the pure logic.
 
 Rebuild assets: `python3 tests/shrek/gfx/{materials,skies,noise}.py` (numpy, scipy, pillow, opencv) and `node tests/shrek/gfx/clouds.mjs` for the cloud panoramas.

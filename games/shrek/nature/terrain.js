@@ -148,7 +148,7 @@ function terrainMaterial(R, field, G, maps, arr) {
       vec3 an = abs(tWN); bool sideP = an.y < .72;
       vec2 tp = sideP ? (an.x > an.z ? gWP.zy : gWP.xy) : gWP.xz;
       vec3 wT = sideP ? (an.x > an.z ? vec3(0., 0., 1.) : vec3(1., 0., 0.)) : vec3(1., 0., 0.), wB = sideP ? vec3(0., 1., 0.) : vec3(0., 0., 1.);
-      vec2 gx = dFdx(tp), gy = dFdy(tp);
+      float gb = exp2(GFX_LODBIAS); vec2 gx = dFdx(tp) * gb, gy = dFdy(tp) * gb;
       vec4 nz1 = texture2D(gNoise, gWP.xz * .021), nz2 = texture2D(gNoise, gWP.xz * .13);
       // anti-tiling: each region of the world shifts the texture
       float ak = nz1.r * 8.; float ai = floor(ak), af = smoothstep(.35, .65, fract(ak));

@@ -50,6 +50,7 @@ export const U = {
   gShotP: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] },   // passing lights that keep their full strength
   gShotMap: { value: null },
   gSlot: { value: -1 },        // per material: -1 found by place, 0 not lit, 1.. subject
+  gTaa: v4(0, 0, 0, 0),        // temporal antialiasing: x frame 0..63, y noise offset 0..1, z on, w texture bias
   gNoise: { value: null },
   gGiA: { value: null },
   gGiB: { value: null },
@@ -65,8 +66,16 @@ vec3 gHash33(vec3 q){ q = fract(q * vec3(.1031, .1030, .0973)); q += dot(q, q.yx
 `;
 
 export const UNIFORMS_GLSL = /* glsl */`
-uniform vec4 gSun, gSunCol, gAmb, gGnd, gFog, gFog2, gFogSun, gFog3, gFog4, gRim, gFill, gKey, gDapple, gCanopy, gChar, gEmber, gEmber2, gLeaf, gGiMin, gGiInv, gUnder, gUnder2, gWind, gPom, gMisc, gWater, gRig, gRig2, gRig3, gCover, gCover2, gShape, gShape2;
+uniform vec4 gSun, gSunCol, gAmb, gGnd, gFog, gFog2, gFogSun, gFog3, gFog4, gRim, gFill, gKey, gDapple, gCanopy, gChar, gEmber, gEmber2, gLeaf, gGiMin, gGiInv, gUnder, gUnder2, gWind, gPom, gMisc, gWater, gRig, gRig2, gRig3, gCover, gCover2, gShape, gShape2, gTaa;
 uniform sampler2D gNoise;
+// Temporal antialiasing. gDither is noise in 0..1 that changes every frame while it runs.
+#define GFX_TAA (gTaa.z > .5)
+#define GFX_LODBIAS gTaa.w
+float gDither(vec2 px){ return fract(fract(52.9829189 * fract(dot(px, vec2(.06711056, .00583715)))) + gTaa.y); }
+// True when a fragment of coverage a (0..1) is drawn this frame. Without it, a plain cut at cut.
+bool gCoverage(float a, float cut, vec2 px){ return gTaa.z > .5 ? a > gDither(px) * .96 + .02 : a >= cut; }
+// The same for a cut-out edge: coverage ramps over width of alpha around cut.
+bool gSoftCut(float a, float cut, float width, vec2 px){ return gTaa.z > .5 ? gCoverage(clamp((a - cut) / max(width, .01) + .5, 0., 1.), .5, px) : a >= cut; }
 `;
 
 // Height fog with sun in-scattering and a second, low-lying mist layer. Returns rgb in-scatter, a opacity.

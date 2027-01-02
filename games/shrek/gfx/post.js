@@ -3,6 +3,8 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { U, NOISE_GLSL, UNIFORMS_GLSL, DAPPLE_GLSL } from './shared.js';
 import { TUNE } from './tune.js';
+import { createTAA } from './taa.js';
+import { RCAS } from './taaglsl.js';
 
 const VERT = 'varying vec2 vUv; void main(){ vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }';
 const HEAD = `${NOISE_GLSL}
@@ -28,7 +30,7 @@ void main(){
   float scale = clamp(z * .25, .15, 1.5);
   float R = uAo.x * scale;
   vec2 rUv = min(R / (z * uProj.xy) * .5, vec2(.12));
-  float n0 = gIgn(gl_FragCoord.xy), n1 = gIgn(gl_FragCoord.xy + 17.);
+  float n0 = gIgn(gl_FragCoord.xy + uFrame), n1 = gIgn(gl_FragCoord.xy + 17. + uFrame);
   float vis = 0.; vec3 gi = vec3(0.);
   // ground-truth style horizon search over a few slices
   for (int s = 0; s < SLICES; s++) {
@@ -102,13 +104,13 @@ const VOL = `${HEAD}${UNIFORMS_GLSL}${DAPPLE_GLSL}
 uniform mat4 uCamW, uShM; uniform sampler2D tShadow; uniform vec4 uVol; uniform vec3 uVolC;
 uniform vec4 uShA[${MAX_SHAFTS}], uShB[${MAX_SHAFTS}], uShC[${MAX_SHAFTS}], uShD[${MAX_SHAFTS}];
 uniform vec4 uHaP[${MAX_HALOS}], uHaC[${MAX_HALOS}];
-uniform vec2 uCount;
+uniform vec2 uCount; uniform float uFrame;
 float unpackD(vec4 v){ return v.r; }
 float phase(float c, float g){ float g2 = g * g; return (1. - g2) / pow(1. + g2 - 2. * g * c, 1.5) * .0796; }
 void main(){
   float z = min(zAt(vUv), 2000.);
   vec3 vp = vpos(vUv, z); vec3 ro = uCamW[3].xyz; vec3 rdW = mat3(uCamW) * vp; float far = length(rdW); vec3 rd = rdW / far;
-  float j = gIgn(gl_FragCoord.xy);
+  float j = gIgn(gl_FragCoord.xy + uFrame);
   vec3 acc = vec3(0.);
   float mu = dot(rd, gSun.xyz);
   #ifdef MARCH
@@ -304,10 +306,11 @@ void main(){
   gl_FragColor = vec4(c, gLuma(c));
 }`;
 
-const FXAA = `varying vec2 vUv; uniform sampler2D tIn; uniform vec2 uPx; uniform vec2 uK;
+const FXAA = `varying vec2 vUv; uniform sampler2D tIn; uniform vec2 uPx; uniform vec3 uK;${RCAS}
 void main(){
   vec4 M = texture2D(tIn, vUv); vec3 c = M.rgb;
-  if (uK.x > 0.) {
+  if (uK.z > 0.) c = rcas(tIn, ivec2(gl_FragCoord.xy), c, uK.z);
+  else if (uK.x > 0.) {
     float nw = texture2D(tIn, vUv + vec2(-1., -1.) * uPx).a, ne = texture2D(tIn, vUv + vec2(1., -1.) * uPx).a, sw = texture2D(tIn, vUv + vec2(-1., 1.) * uPx).a, se = texture2D(tIn, vUv + vec2(1., 1.) * uPx).a;
     float lo = min(M.a, min(min(nw, ne), min(sw, se))), hi = max(M.a, max(max(nw, ne), max(sw, se)));
     if (hi - lo > max(.03, hi * .1)) {
@@ -317,7 +320,7 @@ void main(){
       vec3 a = .5 * (texture2D(tIn, vUv - dir / 6.).rgb + texture2D(tIn, vUv + dir / 6.).rgb);
       vec3 b = a * .5 + .25 * (texture2D(tIn, vUv - dir * .5).rgb + texture2D(tIn, vUv + dir * .5).rgb);
       float lb = dot(b, vec3(.2126, .7152, .0722));
-      c = (lb < lo || lb > hi) ? a : b;
+      c = mix(c, (lb < lo || lb > hi) ? a : b, uK.x);
     } else if (uK.y > 0.) {
       vec3 n = (texture2D(tIn, vUv + vec2(uPx.x, 0.)).rgb + texture2D(tIn, vUv - vec2(uPx.x, 0.)).rgb + texture2D(tIn, vUv + vec2(0., uPx.y)).rgb + texture2D(tIn, vUv - vec2(0., uPx.y)).rgb) * .25;
       c = clamp(c + (c - n) * uK.y, 0., 1.);
@@ -346,7 +349,7 @@ export function createPost(renderer) {
     P = {
       ao: pass(AO, { tColor: u(null), uAo: V4(), uSunV: V3(), uFrame: u(0), uSubj: V4(), uSubjV: V3() }, { SLICES: l >= 4 ? 3 : 2, TAPS: l >= 3 ? 5 : 3, ...(l >= 3 ? { CONTACT: 1, BOUNCE: 1 } : {}) }),
       blur: pass(BLUR, { tIn: u(null), uDir: u(new THREE.Vector2()) }),
-      vol: pass(VOL, { ...U, uCamW: u(new THREE.Matrix4()), uShM: u(new THREE.Matrix4()), tShadow: u(black), uVol: V4(), uVolC: V3(), uShA: arr(MAX_SHAFTS), uShB: arr(MAX_SHAFTS), uShC: arr(MAX_SHAFTS), uShD: arr(MAX_SHAFTS), uHaP: arr(MAX_HALOS), uHaC: arr(MAX_HALOS), uCount: u(new THREE.Vector2()) }, { VSTEPS: l >= 4 ? 28 : l >= 3 ? 18 : 10, ...(l >= 2 ? { MARCH: 1 } : {}) }),
+      vol: pass(VOL, { ...U, uCamW: u(new THREE.Matrix4()), uShM: u(new THREE.Matrix4()), tShadow: u(black), uVol: V4(), uVolC: V3(), uShA: arr(MAX_SHAFTS), uShB: arr(MAX_SHAFTS), uShC: arr(MAX_SHAFTS), uShD: arr(MAX_SHAFTS), uHaP: arr(MAX_HALOS), uHaC: arr(MAX_HALOS), uCount: u(new THREE.Vector2()), uFrame: u(0) }, { VSTEPS: l >= 4 ? 28 : l >= 3 ? 18 : 10, ...(l >= 2 ? { MARCH: 1 } : {}) }),
       comp: pass(COMPOSE, { tColor: u(null), tAo: u(black), tVol: u(black), uK: V4(), uHaze: arr(4), uTime: u(0) }, l >= 2 ? { HAZE: 1 } : {}),
       pre: pass(DOF_PRE, { tColor: u(null), uDof: dofU }),
       dof: pass(DOF, { tIn: u(null), uDof: dofU }, { DTAPS: l >= 4 ? 48 : l >= 3 ? 32 : 16 }),
@@ -356,25 +359,38 @@ export function createPost(renderer) {
       adapt: pass(ADAPT, { tIn: u(null), tPrev: u(null), uAd: V4(), uRate: u(new THREE.Vector2(TUNE.exposureAdaptUpPerSec, TUNE.exposureAdaptDownPerSec)) }),
       rays: pass(RAYS, { tColor: u(null), uSunS: V4() }),
       fin: pass(FINAL, { tColor: u(null), tBloom: u(black), tDof: u(black), tExp: u(black), tRays: u(black), tWide: u(black), uDof: dofU, uG: V4(), uLift: V3(), uGain: V3(), uTint: V3(), uP1: V4(), uP2: V4(), uP3: V4(), uP4: V4() }),
-      fxaa: pass(FXAA, { tIn: u(null), uPx: u(new THREE.Vector2()), uK: u(new THREE.Vector2(1, .15)) }),
+      fxaa: pass(FXAA, { tIn: u(null), uPx: u(new THREE.Vector2()), uK: u(new THREE.Vector3(1, .15, 0)) }),
     };
   }
   const rt = (w, h, o = {}) => new THREE.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, ...o });
-  function free() { if (!T) return; for (const k in T) for (const t of [].concat(T[k])) { t.depthTexture?.dispose(); t.dispose(); } T = null; }
-  function size(w, h, l) {
+  const taa = createTAA(renderer, { pass: (fs, un, d) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: fs, uniforms: { ...G, ...un }, defines: d, depthTest: false, depthWrite: false }), draw, rt: (...a) => rt(...a) });
+  let OW = 0, OH = 0, target = null;
+  function free() { taa.free(); target = null; if (!T) return; for (const k in T) for (const t of [].concat(T[k])) { t.depthTexture?.dispose(); t.dispose(); } T = null; }
+  const sceneRT = (w, h, samples) => { const dt = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); dt.minFilter = dt.magFilter = THREE.NearestFilter; return rt(w, h, { depthBuffer: true, depthTexture: dt, samples }); };
+  // w, h: size the scene is drawn at. ow, oh: size it is shown at, when temporal antialiasing runs.
+  function size(w, h, l, ow = 0, oh = 0) {
     if (l !== level) { free(); build(l); }
-    if (T && w === W && h === H) return;
-    free(); W = w; H = h;
-    const dt = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); dt.minFilter = dt.magFilter = THREE.NearestFilter;
+    if (T && w === W && h === H && ow === OW && oh === OH) return;
+    free(); W = w; H = h; OW = ow; OH = oh;
     const hw = w >> 1, hh = h >> 1, vd = l >= 3 ? 2 : 4;
-    T = { scene: rt(w, h, { depthBuffer: true, depthTexture: dt, samples: l >= 3 ? 4 : 0 }), comp: rt(w, h), ldr: rt(w, h, { type: THREE.UnsignedByteType }),
+    if (ow) taa.setSize(w, h, ow, oh);
+    T = { scene: sceneRT(w, h, l >= 3 && !ow ? 4 : 0), comp: rt(w, h), ldr: rt(ow || w, oh || h, { type: THREE.UnsignedByteType }),
       ao: rt(hw, hh), ao2: rt(hw, hh), vol: rt(w / vd, h / vd), vol2: rt(w / vd, h / vd), pre: rt(hw, hh), dof: rt(hw, hh), rays: rt(w >> 2, h >> 2),
       meter: rt(16, 16), exp: [rt(1, 1), rt(1, 1)], down: [], up: [], wide: [] };
     const n = l >= 3 ? 6 : 5;
     for (let i = 0; i < n; i++) { T.down.push(rt(hw >> i, hh >> i)); T.up.push(rt(hw >> i, hh >> i)); }
     for (let i = 0; i < 5; i++) T.wide.push(rt(Math.max(8, 256 >> i), Math.max(8, 144 >> i)));
     T.wideUp = [rt(128, 72), rt(64, 36), rt(32, 18)];
-    G.tDepth.value = dt; G.uPx.value.set(1 / w, 1 / h); fresh = true;
+    target = T.scene; G.tDepth.value = target.depthTexture; G.uPx.value.set(1 / w, 1 / h); fresh = true;
+  }
+  // Before the scene is drawn. A captured frame with nothing gathered yet is multisampled, so tools that read one frame stay clean.
+  function begin(camera, cut, seed) {
+    if (!taa.on) return false;
+    const lost = taa.begin(camera, cut);
+    target = T.scene;
+    if (lost && seed && taa.still < 0 && !taa.up && level >= 3) { target = T.seed ||= sceneRT(W, H, 4); taa.seed = true; taa.jitter[0] = taa.jitter[1] = 0; }
+    G.tDepth.value = target.depthTexture;
+    return lost;
   }
   const down = (src, dst, sw, sh, pre) => { const q = P.down.uniforms; q.tIn.value = src; q.uPx.value.set(1 / sw, 1 / sh); if (pre) q.uPre.value.set(pre[0], pre[1], pre[2], 1); else q.uPre.value.set(0, 0, 0, 0); draw(P.down, dst); };
   const up = (src, base, dst, k) => { const q = P.up.uniforms; q.tIn.value = src.texture; q.tBase.value = base.texture; q.uPx.value.set(1 / src.width, 1 / src.height); q.uMixK.value = k; draw(P.up, dst); };
@@ -385,11 +401,13 @@ export function createPost(renderer) {
   function render(f) {
     const { camera, look: L, post: p } = f, on = TUNE.on, e = camera.projectionMatrix.elements;
     G.uProj.value.set(1 / e[0], 1 / e[5], camera.near, camera.far);
-    const src = T.scene.texture;
+    const src = target.texture, temporal = taa.on;
+    const noise = temporal && !taa.seed ? (taa.phase % 64) * 5.588238 : 0;
+    if (temporal) taa.motion(camera, target.depthTexture);
 
     const useAo = level >= 2 && on.ao;
     if (useAo) {
-      const q = P.ao.uniforms; q.tColor.value = src;
+      const q = P.ao.uniforms; q.tColor.value = src; q.uFrame.value = noise;
       q.uAo.value.set(TUNE.aoRadiusM * (L.ao > 1 ? 1 + (L.ao - 1) : 1), TUNE.aoStrength * (L.ao ?? 1), on.contact ? .55 * L.shadow * Math.min(1, L.sunI / 2) : 0, TUNE.contactShadowM);
       q.uSunV.value.copy(f.sunDir).transformDirection(camera.matrixWorldInverse);
       if (f.subject) { sv.lerpVectors(f.subject.at, f.subject.tail, .4).applyMatrix4(camera.matrixWorldInverse); q.uSubj.value.set(sv.x, sv.y, sv.z, f.subject.at.distanceTo(f.subject.tail) * .6 + f.subject.r); q.uSubjV.value.copy(f.subject.dir).transformDirection(camera.matrixWorldInverse); }
@@ -400,7 +418,7 @@ export function createPost(renderer) {
     const ns = on.shafts ? Math.min(MAX_SHAFTS, f.shafts.length) : 0, nh = Math.min(MAX_HALOS, f.halos.length);
     const useVol = march || ns || nh;
     if (useVol) {
-      const q = P.vol.uniforms; q.uCamW.value.copy(camera.matrixWorld);
+      const q = P.vol.uniforms; q.uCamW.value.copy(camera.matrixWorld); q.uFrame.value = noise;
       if (march) { q.uShM.value.copy(f.shadow.matrix); q.tShadow.value = f.shadow.map.depthTexture; }
       q.uVol.value.set(march ? L.vol * .009 : 0, f.volRange || 45, .06, L.interior > .5 ? 0 : .6);
       q.uVolC.value.set(f.sunCol.r, f.sunCol.g, f.sunCol.b);
@@ -416,6 +434,15 @@ export function createPost(renderer) {
       q.uK.value.set(useAo ? 1 : 0, on.bounce ? TUNE.bounceStrength * (L.bounce ?? 1) : 0, useVol ? 1 : 0, 0); q.uTime.value = f.time;
       for (let i = 0; i < 4; i++) { const h = f.haze[i]; if (h) q.uHaze.value[i].copy(h); else q.uHaze.value[i].set(0, 0, 0, 0); }
       draw(P.comp, T.comp); col = T.comp.texture;
+    }
+
+    let young = 0;
+    if (temporal) {
+      const still = taa.still >= 0;
+      if (!still && !taa.seed) young = Math.max(0, 1 - taa.age / 3);
+      col = taa.resolve(col, src, f.exposure * 1.5);
+      if (taa.quiet) return;
+      if (!still && taa.age > 2 && f.shutter > .01) col = taa.blur(col, f.shutter, f.shutter * (f.camBlur ?? 1), level >= 4 ? 16 : 12);
     }
 
     // depth of field
@@ -465,8 +492,10 @@ export function createPost(renderer) {
     q.uP3.value.set(Math.min(1, p.sepia || 0), p.blur || 0, p.slow || 0, f.time);
     q.uP4.value.set(useDof ? 1 : 0, rays > .01 ? rays : 0, auto ? 1 : 0, W / H);
     draw(P.fin, T.ldr);
-    P.fxaa.uniforms.tIn.value = T.ldr.texture; P.fxaa.uniforms.uPx.value.set(1 / W, 1 / H); P.fxaa.uniforms.uK.value.set(1, level >= 3 ? .12 : .2);
+    const fq = P.fxaa.uniforms; fq.tIn.value = T.ldr.texture; fq.uPx.value.set(1 / T.ldr.width, 1 / T.ldr.height);
+    if (temporal && !taa.seed) { if (young > .3) fq.uK.value.set(young, 0, 0); else fq.uK.value.set(0, 0, Math.min(1, (TUNE.taaSharpen * (taa.up ? 1.1 : 1) + TUNE.taaSharpenMoving * Math.min(1, taa.speed / 4)) * (f.sharpen ?? 1))); }
+    else fq.uK.value.set(1, level >= 3 ? .12 : .2, 0);
     draw(P.fxaa, null);
   }
-  return { size, render, free, get target() { return T?.scene; }, get depth() { return T?.scene.depthTexture; }, reset() { fresh = true; } };
+  return { size, begin, render, free, taa, get target() { return target; }, get depth() { return target?.depthTexture; }, reset() { fresh = true; }, dispose() { free(); taa.dispose(); } };
 }

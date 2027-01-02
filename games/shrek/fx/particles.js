@@ -137,7 +137,7 @@ export class Particles {
       transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending,
       blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
     });
-    this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 10; this.mesh.name = 'particles'; this.mesh.userData.noGi = true;
+    this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 10; this.mesh.name = 'particles'; this.mesh.userData.noGi = true; this.mesh.userData.reactive = true;
     this.order = []; this.softOn = false;
   }
 

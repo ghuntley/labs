@@ -55,7 +55,7 @@ float gShotShadow(vec3 wn){
   vec2 e = abs(c.xy * 2. - 1.); float edge = max(e.x, e.y);
   if (edge >= 1. || c.z >= 1.) return 1.;
   float z = c.z - K.x;
-  float ang = 6.2831 * gIgn(gl_FragCoord.xy), s = 0.;
+  float ang = 6.2831 * gDither(gl_FragCoord.xy), s = 0.;
   #if GFX_Q >= 3
   const int N = 10;
   #else

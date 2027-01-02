@@ -298,7 +298,7 @@ export function createShotLight(R, ctx) {
     const exact = first.length > 0;
     if (!exact) { if (!list.length) return false; first = [list[0].c]; }
     const lead = first[0], depth = lead.at.distanceTo(cam.position);
-    const chosen = first.slice(0, SHOT_N);
+    const chosen = [...new Set(first)].slice(0, SHOT_N);
     if (cfg.with) for (const w of [].concat(cfg.with)) { const c = find(w, g); if (c && !chosen.includes(c) && chosen.length < SHOT_N) chosen.push(c); }
     else if (cfg.second > 0 && shot.mode !== 'follow') for (const e of list) {
       if (chosen.length >= SHOT_N) break; if (e.c === lead) continue;
@@ -393,7 +393,7 @@ export function createShotLight(R, ctx) {
       kids.length = 0; kids.push(S.fig.root);
       // someone close by on the same side of the light may shade this face
       for (let j = 0; j < st.n; j++) if (j !== i && slots[j].side === S.side && slots[j].at.distanceTo(S.at) < rad * 1.5) kids.push(slots[j].fig.root);
-      for (const k of kids) k.traverseVisible(o => {
+      for (const k of new Set(kids)) k.traverseVisible(o => {
         if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite)) return;
         const m = Array.isArray(o.material) ? o.material[0] : o.material;
         if (!o.isMesh || !o.castShadow || !m || m.transparent || o.userData.noShotShadow) { hidden.push(o); return; }
@@ -523,7 +523,7 @@ export function createShotLight(R, ctx) {
         }
         if (S.goal !== undefined) { if (isCut || changed) S.goal = undefined; else S.level += (S.goal - S.level) * (1 - Math.exp(-dt * 2)); }
       }
-      drawShadows(cfg, cam);
+      if (!(f.hold && rt)) drawShadows(cfg, cam);
       for (let i = 0; i < st.n; i++) {
         const S = slots[i], o = i * SHOT_W, put = (k, v, w) => D[o + k].set(v.x ?? v[0], v.y ?? v[1], v.z ?? v[2], w), col = (k, c, s, w) => D[o + k].set(c[0] * s, c[1] * s, c[2] * s, w);
         const fl = S.flick && TUNE.on.flicker ? 1 + flick(R.time + i) * .08 * S.flick * (.3 + .7 * (R.settings.flash ?? 1)) : 1;
