@@ -256,10 +256,10 @@ chapter('duel', { power: 4 }, [
 
 // ------------------------------------------------------------------ 29
 chapter('dawn', { power: 4, names: { cabbie: 'Bus driver', man: 'Passenger' } }, [
-  scene('after', 'chamber', { name: 'After the battle', me: ['john', 'mid'], opts: { open: true, ruin: true, still: true }, music: 'sorrow', cast: { schreber: ['schreber', [4, 0, 8, -2], { gait: 'limp' }] } }, [
+  scene('after', 'chamber', { name: 'After the battle', me: ['john', 'mid'], opts: { open: true, ruin: true, still: true }, music: 'triumph', cast: { schreber: ['schreber', [4, 0, 8, -2], { gait: 'limp' }] } }, [
     cut(cam('main'), 2.5),
     go('schreber', 'Find Dr. Schreber', { r: 3 }),
-    cut(look2('me', 'schreber'), 'won', clue('Emma is gone', 'Her memories burned with the vault. Somewhere above, she has woken as someone else.'), 'plan'),
+    cut(look2('me', 'schreber'), 'won', music('sorrow'), clue('Emma is gone', 'Her memories burned with the vault. Somewhere above, she has woken as someone else.'), 'plan'),
     go('foot', 'Step up to the heart of the machine', { r: 2.5 }),
     tune('engine', 'Wake the machine as its master', { r: 30, time: 3, label: 'Command the machine', pose: 'tuneUp', drive: 'engine', to: 1.5, begin: sfx('machineStart'), burst: 'spiral', scale: 6 }),
     cut(music('wonder'), pose('me', 'float'), lift('me', 6, 3), flash(0.8, 0xffe0b0)),
