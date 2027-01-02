@@ -55,7 +55,7 @@ export const T = {
   lidRest: 0.12, blinkSec: 0.16, blinkEverySec: 3.6, glanceEverySec: 1.6, glanceRad: 0.06, gazeMaxRad: 0.22, nodRad: 0.06, browLift: 0.45,
 
   // audio
-  pitchJitter: 0.07, musicFadeSec: 1.5, duckDb: 8, voiceWaitSec: 6,
+  pitchJitter: 0.05, musicFadeSec: 1.5, duckDb: 8, impactDuckDb: 4, voiceWaitSec: 6, musicGain: 0.8, sfxGain: 0.9, ambGain: 1,
 
   autosaveSec: 5,
 
