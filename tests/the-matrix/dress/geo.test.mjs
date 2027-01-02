@@ -131,6 +131,11 @@ test('batches hide single items without extra draw calls', () => {
   const db = decalBatch([d], new THREE.MeshBasicMaterial(), 'd');
   const T = db.geo.attributes.drTan; assert.ok(T.getX(0) < -0.9 && T.getW(0) < 0);
   db.dispose();
+  // restraint rides along with the cell and the kind
+  const mb = kitBatch([{ src, m: trs([0, 0, 0]), mute: 1 }], new THREE.MeshBasicMaterial(), 'm');
+  assert.equal(mb.geo.attributes.drSurf.array[0], src.srf[0] + 192); mb.dispose();
+  const md = decalBatch([{ ...d, d: DECALS.tag2, mute: 1 }, { ...d, mute: 1 }], new THREE.MeshBasicMaterial(), 'md');
+  assert.equal(md.geo.attributes.drPar.array[0], 12); assert.equal(md.geo.attributes.drPar.array[6 * 4], 1); md.dispose();
 });
 
 test('collection sorts fixed, moving, hidden and ignored geometry', () => {

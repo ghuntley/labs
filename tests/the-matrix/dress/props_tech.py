@@ -290,10 +290,32 @@ def _(K, R):
 
 @prop('hanging_cables', on='ceil', tags='cable ceiling ship')
 def _(K, R):
-    for i in range(6 if not K.lod else 4):
-        a = R.uniform(0, 6.3); L_ = R.uniform(1.0, 2.2); c, s = math.cos(a) * L_ / 2, math.sin(a) * L_ / 2 * 0.4
-        o = Vector((R.uniform(-.3, .3), 0, R.uniform(-.2, .2)))
-        K.tube(catenary(o + Vector((-c, 0, -s)), o + Vector((c, 0, s)), R.uniform(0.25, 0.7), 12), R.uniform(0.01, 0.025), rubber(['#1a1a1a', '#2a2e34', '#22303e', '#3a3a36'][i % 4]), 5, caps=False)
+    """A tied bundle running along Z between ceiling hangers, entering the slab through sleeves at both ends."""
+    cols = ['#1a1a1a', '#26282b', '#1e1f21', '#2c3034', '#222a31', '#302c28']
+    zs, top = [-1.1, 0.0, 1.1], -0.1
+    sags = [0.16, 0.2]
+    n = 5 if not K.lod else 3
+    steelm = steel('#3c3e3e')
+    for z in zs:
+        K.box((0, -0.006, z), (0.16, 0.012, 0.06), steelm, b=0)
+        for x in (-0.065, 0.065):
+            K.box((x, -0.075, z), (0.012, 0.14, 0.03), steelm, b=0)
+        K.box((0, -0.15, z), (0.142, 0.014, 0.03), steelm, b=0)
+    for z in (-1.4, 1.4):
+        K.cyl((0, 0, z), (0, -0.03, z), 0.085, steelm, 8)
+    for i in range(n):
+        a = i / n * math.tau; r = (0.012, 0.016, 0.01, 0.02, 0.013, 0.011)[i] * (1.3 if K.lod else 1)
+        ox, oy = math.cos(a) * 0.036, -0.118 + math.sin(a) * 0.016
+        loose = 0.16 if i == 2 else R.uniform(0, 0.035)
+        pts = [Vector((ox * .8, 0, -1.4)), Vector((ox * .8, -0.06, -1.38)), Vector((ox, oy + 0.02, -1.3))]
+        for k in range(2):
+            seg = catenary((ox, oy, zs[k]), (ox, oy, zs[k + 1]), sags[k] + (loose if k == 1 or i != 2 else loose * .5), 6)
+            for j, p in enumerate(seg):
+                if k and not j: continue
+                w = math.sin(math.pi * j / 6); p = Vector(p); p.x += ox * 0.5 * w
+                pts.append(p)
+        pts += [Vector((ox, oy + 0.02, 1.3)), Vector((ox * .8, -0.06, 1.38)), Vector((ox * .8, 0, 1.4))]
+        K.tube(pts, r, rubber(cols[i]), 4, caps=False)
 
 
 @prop('cage_lamp', on='ceil', tags='lamp ceiling')

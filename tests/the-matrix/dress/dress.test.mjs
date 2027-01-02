@@ -8,7 +8,7 @@ import { rooms, street, run, surf } from './fixture.mjs';
 import { Soup, F } from '../../../games/the-matrix/dress/soup.js';
 import { K } from '../../../games/the-matrix/dress/layout.js';
 import { TUNE, LEVELS, levelFor } from '../../../games/the-matrix/dress/tuning.js';
-import { PAGES, DECALS, PROPS, CELLS, KIT, DECAL_GROUPS, decalIds, propIds, parseMix, surfCell } from '../../../games/the-matrix/dress/catalog.js';
+import { PAGES, DECALS, PROPS, CELLS, KIT, DECAL_GROUPS, decalIds, propIds, parseMix, surfCell, RULED } from '../../../games/the-matrix/dress/catalog.js';
 import { THEMES, STYLES } from '../../../games/the-matrix/dress/themes.js';
 import { SETS as TABLE, guessTheme } from '../../../games/the-matrix/dress/sets.js';
 import { resolve, merge, themeName, LAYERS, DECAL_LAYERS } from '../../../games/the-matrix/dress/config.js';
@@ -18,7 +18,7 @@ import { frame, project, snap } from '../../../games/the-matrix/dress/project.js
 import { hull, hullDist, hullArea, arenasOf, mergeArenas } from '../../../games/the-matrix/dress/arena.js';
 import { encodeInts, encodeArena, decodeInts, decodeTrace } from '../../../games/the-matrix/dress/trace.js';
 import { TRACES } from '../../../games/the-matrix/dress/traces.js';
-import { rng, areaBox, segBox, boxHit, dot } from '../../../games/the-matrix/dress/util.js';
+import { rng, srgb, areaBox, segBox, boxHit, dot } from '../../../games/the-matrix/dress/util.js';
 import { SETS } from '../../../games/the-matrix/core/registry.js';
 import { World } from '../../../games/the-matrix/core/world.js';
 import { pathsOf } from '../../../games/the-matrix/dress/plan.js';
@@ -65,9 +65,11 @@ test('every name used by a theme or the set table exists', () => {
       if (typeof m === 'string' || m?.mix) chk(`${id}.layers.${l}`, m.mix || m, d ? decalIds : propIds);
     }
     for (const z of e.zones || []) entry(id + ' zone', z);
+    if (e.outside && typeof e.outside === 'object') entry(id + ' outside', e.outside);
     for (const [v, x] of Object.entries(e.variants || {})) { assert.ok(SETS[id]?.variants?.[v], `${id}: unknown variant ${v}`); entry(`${id}/${v}`, x); }
   };
   for (const [id, e] of Object.entries(TABLE)) entry(id, e);
+  for (const id of RULED) if (!PROPS[id]) miss.push(`rule ${id}`);
   assert.deepEqual(miss, []);
 });
 
@@ -383,12 +385,69 @@ test('every recorded fight has an outline and the known arenas are covered', () 
     if (d.fight.length > 10) assert.ok(d.arenas.length, `${id} has fights but no arena`);
     for (const a of d.arenas) assert.ok(Number.isFinite(a.y) && a.hull.length >= 2 && a.hull.flat().every(Number.isFinite), id);
   }
-  const covered = (id, x, z, y = 0) => decodeTrace(TRACES[id]).arenas.some(a => Math.abs(a.y - y) < 1.5 && hullDist(a.hull, x, z) < TUNE.arenaClearM[0])
-    || [].concat(TABLE[id].arenas || []).map(areaBox).some(b => x >= b[0] && x <= b[3] && z >= b[2] && z <= b[5] && y >= b[1] - 0.5 && y <= b[4]);
+  const covered = (id, x, z, y = 0, v = '') => decodeTrace(TRACES[id], v).arenas.some(a => Math.abs(a.y - y) < 1.5 && hullDist(a.hull, x, z) < TUNE.arenaClearM[0])
+    || [].concat(resolve({ id, view() {}, env: {} }, v).arenas || []).map(areaBox).some(b => x >= b[0] && x <= b[3] && z >= b[2] && z <= b[5] && y >= b[1] - 0.5 && y <= b[4]);
   // the rooftop brawl, including where vents once stood
   const roof = SETS['gov-roof'].anchors;
   for (const [x, z] of [[8.3, 3.2], [6.3, 8.5], ...['duel', 'agent', 's1', 's2', 's3', 's4', 's5', 's6', 's7', 's8'].filter(k => roof[k]).map(k => [roof[k][0], roof[k][2]])]) assert.ok(covered('gov-roof', x, z), `gov-roof ${x},${z}`);
-  for (const [id, x, z, y] of [['gov-lobby', 0, -7], ['gov-lobby', 6, -20], ['fin-subway', 0, -25], ['fin-subway', 0, 30], ['fin-street', 13, -55], ['hotel', 0, -5], ['hotel', 5, 1], ['lafayette', 0, 0], ['btr-walls', 0, 0], ['btr-walls', 4, 0, 14]]) assert.ok(covered(id, x, z, y), `${id} ${x},${z}`);
+  for (const [id, x, z, y] of [['gov-lobby', 0, -7], ['gov-lobby', 6, -20], ['fin-subway', 0, -25], ['fin-subway', 0, 30], ['fin-street', 13, -55], ['btr-walls', 0, 0], ['btr-walls', 4, 0, 14]]) assert.ok(covered(id, x, z, y), `${id} ${x},${z}`);
+  for (const [id, v, x, z] of [['hotel', 'day', 0, -5], ['hotel', 'night', 5, 1], ['lafayette', 'bricked', 0, 0]]) assert.ok(covered(id, x, z, 0, v), `${id}:${v} ${x},${z}`);
+});
+
+test('recorded fights apply only to the variant they happened in', () => {
+  const ring = Array.from({ length: 24 }, (_, i) => [Math.floor(-3 + Math.cos(i / 24 * 6.283) * 3.5), 0, Math.floor(Math.sin(i / 24 * 6.283) * 4)]);
+  const t = { w: encodeInts([10, 0, 0], 3), v: { fight: { f: encodeInts(ring.flat(), 3), a: arenasOf(ring.map(([i, y, j]) => [i + 0.5, y, j + 0.5])).map(encodeArena) } } };
+  assert.equal(decodeTrace(t).arenas.length, 1);
+  assert.equal(decodeTrace(t, 'fight').fight.length, 24);
+  for (const v of ['', 'talk']) { const d = decodeTrace(t, v); assert.equal(d.fight.length + d.arenas.length, 0); assert.equal(d.fought.length, 24); assert.equal(d.walk.length, 1); }
+  // sets played in one variant only
+  assert.equal(decodeTrace({ f: t.v.fight.f, a: t.v.fight.a }, '').arenas.length, 1);
+  const open = { theme: { from: 'industrial', open: { rate: 30, mix: 'crate drum', max: 60 } }, density: 2 };
+  assert.ok(run(rooms({ dress: open }), { trace: decodeTrace(t, 'fight') }).L.find(-3, 0, 2, 0.5).k & K.FIGHT);
+  const calm = run(rooms({ dress: open }), { trace: decodeTrace(t, 'talk') });
+  assert.ok(!(calm.L.find(-3, 0, 2, 0.5).k & K.FIGHT) && solid(calm).some(p => mid(p.box)[0] < 1.5));
+  // the red pill scene in the Lafayette
+  for (const v of ['', 'night', 'day']) {
+    assert.equal(decodeTrace(TRACES.lafayette, v).arenas.length, 0, v);
+    assert.ok(!resolve({ id: 'lafayette', view() {}, env: {} }, v).arenas, v);
+  }
+  for (const [id, e] of Object.entries(TRACES)) for (const v of Object.keys(e.v || {})) assert.ok(!v || SETS[id].variants?.[v], `${id}:${v}`);
+});
+
+test('ceiling cables run as a bundle along the room', () => {
+  const r = run(rooms({ dress: { theme: { from: 'custom', ceil: { rate: 3, mix: 'hanging_cables', max: 3 } } } }));
+  const C = r.props.filter(p => p.id === 'hanging_cables');
+  assert.ok(C.length >= 1 && C.length <= 3);
+  for (const p of C) {
+    const [w, , d] = p.p.size;
+    assert.ok(p.gen && Math.min(w, d) < 0.3 && Math.max(w, d) > 2.4, `${w} x ${d}`);
+    assert.ok(Math.abs(p.box[4] - 3.2) < 0.05 && p.box[1] >= TUNE.ceilClearM - 0.01);
+    assert.ok(p.box[3] < 1.95 || p.box[0] > 2.05, 'stays in one room');
+  }
+  assert.ok(PROPS.hanging_cables.size[0] < 0.3, 'the model is a bundle too');
+  const off = run(rooms({ dress: { theme: { from: 'custom', runs: { rate: 6, kinds: ['droop'] } }, avoid: ['hanging_cables'] } }));
+  assert.equal(off.props.length, 0);
+});
+
+test('automatic dressing keeps a restrained palette', () => {
+  const chroma = c => { const v = srgb(c); return Math.max(...v) - Math.min(...v); };
+  for (const p of Object.values(PROPS)) if (p.tints && p.id !== 'suitcase') { assert.ok(p.quiet, p.id); for (const c of p.quiet) assert.ok(chroma(c) <= 0.22, `${p.id} ${c}`); }
+  const r = run(rooms({ dress: dense({ place: [{ prop: 'drum', pos: [5, 0, 2] }, { decal: 'tag2', pos: [-3, 1.6, -5.9], normal: '+z' }] }) }));
+  assert.ok(!r.made[0][0].mute && !r.made[1][0].mute, 'hand placements keep their colours');
+  assert.ok(PROPS.drum.tints.includes(r.made[0][0].tint));
+  const auto = r.props.filter(p => !p.manual);
+  assert.ok(auto.length && auto.every(p => p.mute === TUNE.mute));
+  for (const p of auto) if (p.tint) assert.ok(p.p.quiet.includes(p.tint));
+  assert.ok(r.decals.some(d => !d.manual && d.mute > 0) && !r.decals.some(d => d.d.mode !== 'over' && d.mute));
+  assert.ok(run(rooms({ dress: dense({ mute: 0 }) })).props.every(p => !p.mute));
+  // what does not belong stays out
+  const used = t => LAYERS.flatMap(l => [...parseMix(t[l]?.mix).map(e => e.name), ...(t[l]?.list || []).map(e => e[0])]).flatMap(n => propIds(n));
+  for (const t of ['street', 'subway', 'hotel']) for (const id of ['wet_floor', 'cone']) assert.ok(!used(THEMES[t]).includes(id), `${id} in ${t}`);
+  const ten = run(rooms({ wall: 'plaster', dress: { ...TABLE['btr-tenement'], density: 3 } }));
+  assert.ok(ten.decals.length > 5 && !ten.decals.some(d => d.d.group === 'tag'));
+  // exclusions for the ground outside
+  const out = run(rooms({ ceiling: false, floor: 'asphalt', dress: { theme: 'hotel', outside: { theme: 'alley', layers: { base: { rate: 6, mix: 'drum crate' } }, density: 2, avoid: ['drum'] } } }));
+  assert.ok(out.props.some(p => p.id === 'crate') && !out.props.some(p => p.id === 'drum'));
 });
 
 test('the wrecked lobby gets granite debris and soot on a modest budget', () => {

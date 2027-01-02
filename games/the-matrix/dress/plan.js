@@ -22,7 +22,7 @@ export function seedsFor(def, trace, cfg) {
   for (const a of Object.values(def.anchors || {})) { const p = vec(a); if (p) out.push(p); }
   if (trace) {
     const seen = new Set(out.map(p => p.map(v => Math.round(v / 3)).join()));
-    for (const p of [...trace.walk, ...trace.fight]) { const k = p.map(v => Math.round(v / 3)).join(); if (!seen.has(k)) { seen.add(k); out.push(p); } }
+    for (const p of [...trace.walk, ...(trace.fought?.length ? trace.fought : trace.fight)]) { const k = p.map(v => Math.round(v / 3)).join(); if (!seen.has(k)) { seen.add(k); out.push(p); } }
   }
   if (!out.length) { const b = def.bounds || [-10, 0, -10, 10, 5, 10]; out.push([(b[0] + b[3]) / 2, def.floor ?? b[1], (b[2] + b[5]) / 2]); }
   return out;
@@ -130,12 +130,13 @@ export function plan(src) {
     const inAny = (bs, x, y, zz) => bs.some(b => inBox([x, y, zz], b));
     const scale = k => ({ clutter: k.clutter * lv.density, decals: k.decals * lv.decalDensity });
     const parts = zs.length + (cfg.recipe ? 1 : 0);
-    zs.forEach(({ z, boxes }, i) => {
+    const part = (avoid, ...a) => {
       const keep = [P.avoidP, P.avoidD];
-      if (z.avoid) { const Q = new Placer({ L, safety: safe, level: lv, cfg: { avoid: [...arr(cfg.avoid), ...arr(z.avoid)] } }); P.avoidP = Q.avoidP; P.avoidD = Q.avoidD; }
-      P.dress(z.recipe, { ...scale(z.k), share: z.share ?? 1 / (parts - i) }, (x, y, zz) => inAny(boxes, x, y, zz), 'zone' + i);
+      if (avoid) { const Q = new Placer({ L, safety: safe, level: lv, cfg: { avoid: [...arr(cfg.avoid), ...arr(avoid)] } }); P.avoidP = Q.avoidP; P.avoidD = Q.avoidD; }
+      P.dress(...a);
       [P.avoidP, P.avoidD] = keep;
-    });
+    };
+    zs.forEach(({ z, boxes }, i) => part(z.avoid, z.recipe, { ...scale(z.k), share: z.share ?? 1 / (parts - i) }, (x, y, zz) => inAny(boxes, x, y, zz), 'zone' + i));
     if (cfg.recipe && (cfg.k.clutter > 0 || cfg.k.decals > 0)) {
       let zone = A.length || zs.length ? (x, y, zz) => (!A.length || inAny(A, x, y, zz)) && !zs.some(z => inAny(z.boxes, x, y, zz)) : null;
       // open ground outside an indoor set gets an outdoor theme of its own
@@ -146,7 +147,7 @@ export function plan(src) {
         if (out.recipe) {
           const o = typeof cfg.outside === 'object' ? cfg.outside : {};
           const d = o.density ?? 0.7;
-          P.dress(out.recipe, { ...scale({ clutter: cfg.k.clutter > 0 ? d * (o.clutter ?? 1) : 0, decals: cfg.k.decals > 0 ? d * (o.decals ?? 1) : 0 }), share: clamp(out.share, 0.2, 0.6) }, (x, y, zz) => inner(x, y, zz) && isOut(x, y, zz), 'outside');
+          part(o.avoid, out.recipe, { ...scale({ clutter: cfg.k.clutter > 0 ? d * (o.clutter ?? 1) : 0, decals: cfg.k.decals > 0 ? d * (o.decals ?? 1) : 0 }), share: clamp(out.share, 0.2, 0.6) }, (x, y, zz) => inner(x, y, zz) && isOut(x, y, zz), 'outside');
         }
         zone = (x, y, zz) => inner(x, y, zz) && !isOut(x, y, zz);
       }

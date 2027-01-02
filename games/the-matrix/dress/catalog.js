@@ -5,49 +5,68 @@ import { KIT, CELLS } from './kitcells.js';
 
 export { PAGES, DECALS, PROPS, KIT, CELLS };
 
-// Strength and tone of automatically placed marks, by group or id: [opacity, tint, repeat gap in metres].
+// Strength and tone of automatically placed marks, by group or id:
+// [opacity, tint, repeat gap in metres, size, restraint]. Restraint defaults to the theme's `mute`.
 const TONE = {
   stain: [0.65], grime: [0.6], spill: [0.7], leak: [0.7], drip: [0.65], damp: [0.75], edge: [0.8], scuff: [0.5], mould: [0.65], soot: [0.7], salt: [0.6, '#c8c4b8'],
-  crack: [0.9], impact: [0.9, null, 8], moss: [0.75, '#d8d8c8'], rust: [0.7], corrode: [0.8], oil: [0.8], tyre: [0.7], gum: [0.85],
-  peel: [0.95, '#d8d4cc', 3], exposed: [1, '#c8c0b8', 8], spall: [0.95, '#d0ccc4', 3],
-  scraps: [0.85, '#9a968e', 5], grit: [0.8, '#c8c8c8'], leaves: [0.95, '#d8d0c8'],
-  tag: [0.75, '#c8c8c8', 10], tag3: [0.6, '#b0b0b0', 12], scrawl: [0.7, '#c0c0c0', 30], graffiti: [0.85, '#c0c0c0', 20], stencil: [0.8, null, 20], buff: [0.6, null, 12],
-  poster: [1, '#d0ccc4', 8], bills: [1, '#d0ccc4', 12], torn: [0.85, '#a8a49c', 6], flyer: [1, '#d4d0c8', 4], notice: [1, '#d4d0c8', 8], memo: [1, '#dcdcd8', 5],
-  stencil_ind: [0.8, '#c8c8c8', 12], stencil_ship: [0.75, '#c0c0c0', 8], sign: [1, '#c8c8c8', 10], plate: [1, '#c8c8c8', 5],
-  manhole: [1, null, 10], cover: [1, null, 8], drain: [1, null, 6], grate: [1, null, 5], vent: [1, null, 4], hatch: [1, null, 5], access: [1, null, 5],
-  pothole: [1, null, 6], spraymark: [0.7, null, 15], roadbox: [0.85, null, 15], hazard: [0.85, null, 6], tape_line: [0.8],
+  crack: [0.9], impact: [0.9, null, 8], moss: [0.75, '#d8d8c8'], rust: [0.7, null, 0, 1, 0.33], corrode: [0.8, null, 0, 1, 0.33], oil: [0.8], tyre: [0.7], gum: [0.85],
+  peel: [0.95, '#d8d4cc', 3, 1, 0], exposed: [1, '#c8c0b8', 8, 1, 0], spall: [0.95, '#d0ccc4', 3, 1, 0], dust: [1, null, 0, 1, 0],
+  scraps: [0.85, '#9a968e', 5], grit: [0.8, '#c8c8c8'], leaves: [0.95, '#d8d0c8', 0, 1, 0.33],
+  tag: [0.6, '#c8c8c8', 12, 0.8], tag3: [0.45, '#a0a0a0', 16, 0.75], tag4: [0.55, '#c0c0c0', 14, 0.75], scrawl: [0.5, '#b8b8b8', 30, 0.75], graffiti: [0.75, '#a8a8a8', 24, 0.85], stencil: [0.65, null, 20, 0.85], buff: [0.6, null, 12],
+  poster: [1, '#b8b4ac', 10], bills: [1, '#b4b0a8', 14], torn: [0.8, '#a09c94', 6], flyer: [1, '#b4b0a8', 6], notice: [1, '#b8b4ac', 8], memo: [1, '#d0d0cc', 5],
+  stencil_ind: [0.65, '#b0b0b0', 12], stencil_ship: [0.65, '#b0b0b0', 8], sign: [1, '#a8a8a8', 10], plate: [1, '#c8c8c8', 5], access: [1, '#c8c8c8', 5],
+  manhole: [1, null, 10], cover: [1, null, 8], drain: [1, null, 6], grate: [1, null, 5], vent: [1, null, 4], hatch: [1, null, 5],
+  pothole: [1, null, 6], spraymark: [0.5, null, 15], roadbox: [0.65, '#c0c0c0', 15], hazard: [0.7, '#c0c0c0', 6], tape_line: [0.6, '#b8b8b8'],
 };
 export const DECAL_GROUPS = {};
 for (const [id, d] of Object.entries(DECALS)) {
   d.id = id; (DECAL_GROUPS[d.group] ||= []).push(id);
   const t = TONE[id] || TONE[d.group];
-  if (t) { d.auto = t[0]; if (t[1]) d.tone = t[1]; if (t[2]) d.gap = t[2]; }
+  if (t) { d.auto = t[0]; if (t[1]) d.tone = t[1]; if (t[2]) d.gap = t[2]; if (t[3] && t[3] !== 1) d.scale = t[3]; if (t[4] !== undefined) d.mute = t[4]; }
 }
 
 // Per-prop adjustments for automatic placement.
 //   shade  multiplies its colours      not  wall or floor kinds it is never put against or on
 //   real   needs a full-height wall behind it
+//   tints  quieter colours than the model's own
+const g = (v, warm = 0) => [v + warm, v, v - warm];
+const CRATES = ['#5a3a35', '#3a424a', '#3e4a40', '#2e2e2e', '#5e5640'];
 const PROP_RULES = {
   radiator: { shade: [0.72, 0.7, 0.66], real: 1, not: 'tile glass metal' },
-  picture: { not: 'tile metal concrete brick painted', shade: [0.85, 0.85, 0.85] }, frame_lean: { not: 'tile', real: 1, shade: [0.85, 0.85, 0.85] },
-  shelf: { not: 'tile metal' }, corkboard: { not: 'tile metal' }, whiteboard: { not: 'tile metal', shade: [0.85, 0.85, 0.85] }, coat_hooks: { not: 'tile metal' },
+  picture: { not: 'tile metal concrete brick painted', shade: g(0.85) }, frame_lean: { not: 'tile', real: 1, shade: g(0.85) },
+  shelf: { not: 'tile metal' }, corkboard: { not: 'tile metal' }, whiteboard: { not: 'tile metal', shade: g(0.85) }, coat_hooks: { not: 'tile metal' },
   wall_clock: { not: 'tile' }, socket: { not: 'tile metal brick', shade: [0.85, 0.85, 0.82] },
   suitcase: { not: 'tile' }, folding_chair: { not: 'tile', real: 1 }, filing_cabinet: { real: 1 }, umbrella_stand: { not: 'tile' },
-  mattress: { real: 1 }, ladder: { real: 1 }, broom: { real: 1 }, pallet_lean: { real: 1 }, planks_lean: { real: 1 }, cardboard_lean: { real: 1 },
+  mattress: { real: 1, shade: g(0.78) }, ladder: { real: 1 }, broom: { real: 1 }, pallet_lean: { real: 1 }, planks_lean: { real: 1 }, cardboard_lean: { real: 1, shade: g(0.85) },
   plaster_debris: { shade: [0.7, 0.68, 0.64] }, ceiling_tile: { shade: [0.75, 0.75, 0.72] },
-  ac_wall: { shade: [0.8, 0.8, 0.78] }, ac_unit: { shade: [0.82, 0.82, 0.8] }, ibc_tank: { shade: [0.8, 0.8, 0.78] },
-  archive_box: { shade: [0.85, 0.85, 0.85] }, archive_stack: { shade: [0.85, 0.85, 0.85] },
-  toolbox: { shade: [0.8, 0.75, 0.75] }, jerrycan: { shade: [0.8, 0.8, 0.8] }, wet_floor: { shade: [0.8, 0.8, 0.8] },
+  archive_box: { shade: g(0.85) }, archive_stack: { shade: g(0.85) },
   sheet: { shade: [0.85, 0.85, 0.82] }, sheets: { shade: [0.85, 0.85, 0.82] }, paper_ball: { shade: [0.85, 0.85, 0.82] },
+  // loud paint
+  milk_crate: { tints: CRATES }, milk_crates: { tints: CRATES.slice(0, 4) },
+  drum: { tints: ['#3c434a', '#4e3a35', '#3f4a42', '#5a5040', '#3a3c3e'] },
+  wheelie_bin: { tints: ['#36423a', '#32363c', '#3a3a3a', '#4a3836'] }, dumpster: { tints: ['#3a463e', '#383e46', '#4e3e36', '#4a4c4a'] },
+  bucket: { tints: ['#6e706c', '#6a5044', '#464c52', '#7a7668'] }, hydrant: { tints: ['#6a3e38', '#6e6448', '#5e6264'] },
+  news_box: { tints: ['#5a3c38', '#3c434c', '#5e5844', '#3c4840'] }, jerrycan: { tints: ['#5a3e38', '#4a5040', '#5e5644'] },
+  mug: { tints: ['#b4b0a6', '#6a4a44', '#4a525c', '#4e584c', '#8e8468'] },
+  mailbox: { shade: [1.05, 0.95, 0.75] }, cart: { shade: [0.75, 0.9, 0.9] }, water_jug: { shade: [0.9, 0.85, 0.78] },
+  wet_floor: { shade: g(0.62) }, mop_bucket: { shade: g(0.65) }, cone: { shade: g(0.7) }, worklight: { shade: g(0.65) },
+  fire_ext: { shade: g(0.75) }, extinguisher: { shade: g(0.75) }, alarm_bell: { shade: g(0.7) }, hose_reel: { shade: g(0.75) }, toolbox: { shade: g(0.72) },
+  // pale casings and packaging
+  ac_unit: { shade: [0.6, 0.62, 0.63] }, ac_wall: { shade: [0.66, 0.68, 0.69] }, ac_window: { shade: g(0.82) }, hvac: { shade: [0.66, 0.68, 0.69] },
+  dish: { shade: g(0.68) }, cctv: { shade: g(0.7) }, ibc_tank: { shade: g(0.7) }, junction_box: { shade: g(0.72) }, fuse_board: { shade: g(0.78) },
+  switch_box: { shade: g(0.75) }, meter: { shade: g(0.8) }, pc_tower: { shade: g(0.85) },
+  box_s: { shade: g(0.85) }, box_m: { shade: g(0.85) }, box_l: { shade: g(0.82) }, box_open: { shade: g(0.85) }, box_stack: { shade: g(0.85) }, cardboard_flat: { shade: g(0.85) },
+  carrier_bag: { shade: g(0.7) }, news_bundle: { shade: g(0.8) }, newspaper: { shade: g(0.82) }, news_folded: { shade: g(0.85) }, flyer_ground: { shade: g(0.8) }, cup_down: { shade: g(0.82) }, clamshell: { shade: g(0.78) }, takeaway: { shade: g(0.85) },
 };
 export const PROP_TAGS = {};
 for (const [id, p] of Object.entries(PROPS)) {
   p.id = id; p.tagList = (p.tags || '').split(' ').filter(Boolean);
-  const rule = PROP_RULES[id]; if (rule) { p.shade = rule.shade; p.real = !!rule.real; p.not = rule.not ? rule.not.split(' ') : null; }
+  const rule = PROP_RULES[id]; if (rule) { p.shade = rule.shade; p.real = !!rule.real; p.not = rule.not ? rule.not.split(' ') : null; if (rule.tints) p.quiet = rule.tints; }
   p.size = [p.b[3] - p.b[0], p.b[4] - p.b[1], p.b[5] - p.b[2]];
   for (const t of p.tagList) (PROP_TAGS[t] ||= []).push(id);
   if (p.group) (PROP_TAGS[p.group] ||= []).push(id);
 }
+export const RULED = Object.keys(PROP_RULES);
 
 const DECAL_ALIAS = {
   cracks: 'crack', stains: 'stain', dirt: 'grime', leaks: 'leak', leak_run: 'leak', peeling: 'peel', paint: 'peel', peeling_paint: 'peel',
