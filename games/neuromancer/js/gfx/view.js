@@ -624,6 +624,7 @@ export class View {
       world: cv ? 'run:' + cv.c.id : K ? K.id + (K.v ? '-' + K.v : '') : '',
       tris: cv ? cv.group.children.length : K ? K.W.tris : 0,
       tex: W ? Math.ceil(W.bank.mb) : 0,
+      track: cv?.trackWhole ? (cv.trackWhole() ? 1 : -1) : 0,
       cast: cv ? (cv.craftId && !cv.kit.has('c_' + cv.craftId) ? -1 : cv.peers.size) : cast,
       sane: Number.isFinite(c.x + c.y + c.z + R.cam.quaternion.w) && (cv ? !K?.group.visible : !!K && W === K.W && K.group.visible) ? 1 : 0,
     };

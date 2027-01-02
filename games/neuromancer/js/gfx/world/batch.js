@@ -25,12 +25,22 @@ class Buf {
 }
 
 export class Batcher {
-  constructor(chunk = 0, slices = 0) { this.bufs = new Map(); this.chunk = chunk; this.slices = slices; }
+  // over: how far a triangle may reach past its slice before it is kept with the whole track.
+  constructor(chunk = 0, slices = 0, over = 0) { this.bufs = new Map(); this.chunk = chunk; this.slices = slices; this.over = over; }
   // Index of the slice along -z that holds z, for tracks.
   slice(z) { return Math.max(0, Math.min(this.slices - 1, Math.floor(-z / this.chunk))); }
+  // Key of the slice that holds the triangle at I[i]; 0 keeps it with the whole track.
+  sliceKey(P, I, i) {
+    const a = P[I[i] * 3 + 2], k = this.slice(a);
+    if (this.over) {
+      const b = P[I[i + 1] * 3 + 2], c = P[I[i + 2] * 3 + 2];
+      if ((k > 0 && -Math.max(a, b, c) < k * this.chunk - this.over) || (k < this.slices - 1 && -Math.min(a, b, c) > (k + 1) * this.chunk + this.over)) return 0;
+    }
+    return -k - 1;
+  }
   buf(kind, lit, cx, cz, grp, pom) {
     if (kind === 'unlit' || kind === 'add') lit = 'nl';
-    const ch = this.slices ? (kind !== 'add' && kind !== 'water' ? this.slice(cz) : -1) : this.chunk && kind !== 'add' ? `${Math.floor(cx / this.chunk)},${Math.floor(cz / this.chunk)}` : '';
+    const ch = this.slices ? (kind !== 'add' && kind !== 'water' && cz !== WHOLE ? this.slice(cz) : -1) : this.chunk && kind !== 'add' ? `${Math.floor(cx / this.chunk)},${Math.floor(cz / this.chunk)}` : '';
     const key = `${kind}|${lit}|${ch}|${grp}`;
     let b = this.bufs.get(key); if (!b) { b = new Buf(kind, lit, false); b.grp = grp; b.slice = ch; this.bufs.set(key, b); }
     if (pom) b.pom = true;
@@ -44,14 +54,14 @@ export class Batcher {
     const sl = this.slices;
     for (let i = 0; i < I.length; i += 3) {
       const a = I[i], k = S[g.S[a]].kind, grp = g.grp ? g.grp[a] : 0;
-      let cx = 0, cz = 0; if (sl) cz = -this.slice(g.P[a * 3 + 2]) - 1; else if (spatial) { cx = Math.floor(g.P[a * 3] / this.chunk); cz = Math.floor(g.P[a * 3 + 2] / this.chunk); }
-      const key = `${k}|${grp}|${cx}|${cz}`; let l = out.get(key); if (!l) out.set(key, l = { k, grp, cx: (cx + 0.5) * this.chunk, cz: (cz + 0.5) * this.chunk, n: 0, I: null, j: 0 }); l.n += 3;
+      let cx = 0, cz = 0; if (sl) cz = this.sliceKey(g.P, I, i); else if (spatial) { cx = Math.floor(g.P[a * 3] / this.chunk); cz = Math.floor(g.P[a * 3 + 2] / this.chunk); }
+      const key = `${k}|${grp}|${cx}|${cz}`; let l = out.get(key); if (!l) out.set(key, l = { k, grp, cx: (cx + 0.5) * this.chunk, cz: sl && cz === 0 ? WHOLE : (cz + 0.5) * this.chunk, n: 0, I: null, j: 0 }); l.n += 3;
     }
     for (const l of out.values()) l.I = new Uint32Array(l.n);
     if (out.size === 1) { const l = out.values().next().value; return [[l.k, l.grp, l.cx, l.cz, I]]; }
     for (let i = 0; i < I.length; i += 3) {
       const a = I[i], k = S[g.S[a]].kind, grp = g.grp ? g.grp[a] : 0; let cx = 0, cz = 0;
-      if (sl) cz = -this.slice(g.P[a * 3 + 2]) - 1; else if (spatial) { cx = Math.floor(g.P[a * 3] / this.chunk); cz = Math.floor(g.P[a * 3 + 2] / this.chunk); }
+      if (sl) cz = this.sliceKey(g.P, I, i); else if (spatial) { cx = Math.floor(g.P[a * 3] / this.chunk); cz = Math.floor(g.P[a * 3 + 2] / this.chunk); }
       const l = out.get(`${k}|${grp}|${cx}|${cz}`); l.I[l.j++] = a; l.I[l.j++] = I[i + 1]; l.I[l.j++] = I[i + 2];
     }
     return [...out.values()].map(l => [l.k, l.grp, l.cx, l.cz, l.I]);
@@ -138,7 +148,7 @@ export class Batcher {
     return out;
   }
 }
-const ONE = [1, 1, 1];
+const ONE = [1, 1, 1], WHOLE = Infinity;
 
 const cache = new WeakMap();
 function compact(g, I) {

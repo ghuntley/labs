@@ -109,7 +109,11 @@ export async function loadWorld(R, id, variant) {
   // a repeated length of track is cut into slices, each with a cheaper copy for the distance
   const wrap = L.meta.wrap || 0, slices = wrap ? 4 : 0, base = wrap && tier === 'medium' ? 1 : Q.lod;
   const B = new Batcher(wrap ? wrap / slices : L.meta.chunk || 0, slices), F = wrap && !Q.lite ? new Batcher(wrap / slices, slices) : null;
-  if (G.lm) { const g = decodeGeo(gpk, G.lm); B.add(g, surfaces(g, names, bank), g.I, 'lm', { pom: !!Q.pom }); }
+  if (G.lm) {
+    const g = decodeGeo(gpk, G.lm), S = surfaces(g, names, bank);
+    // lightmapped faces are not subdivided, so one triangle may run the length of a track
+    B.over = wrap ? B.chunk / 4 : 0; B.add(g, S, g.I, 'lm', { pom: !!Q.pom }); B.over = 0;
+  }
   const sl = Q.maxLod >= 2 ? 0 : Q.maxLod === 1 ? 1 : 2, pickI = g => g.lods[Math.min(sl, g.lods.length - 1)];
   const last = g => g.lods[g.lods.length - 1];
   if (G.vl) { const g = decodeGeo(gpk, G.vl), S = surfaces(g, names, bank), light = { ...decodeLight(lpk, L.vl), off: 0 }; B.add(g, S, pickI(g), 'vl', { light }); F?.add(g, S, last(g), 'vl', { light }); }

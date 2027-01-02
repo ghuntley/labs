@@ -189,6 +189,31 @@ test('every course builds, plays and cleans up', async () => {
   assert.deepEqual(missing, []);
 });
 
+test('track stays drawn under and ahead of the craft', async () => {
+  const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), from = new THREE.Vector3();
+  const seen = new Set();
+  for (const [id, d] of Object.entries(COURSES)) {
+    if (d.kind === 'matrix' || seen.has(d.theme)) continue; seen.add(d.theme);
+    for (const tier of ['min', 'medium']) {
+      const R = stub(tier), c = new Course(id), cv = await new CourseView(R, new Fx(R.scene, 0.25)).load(c);
+      if (!cv.world) { cv.dispose(); break; }
+      const W = cv.world, L = W.meta.wrap, floors = [];
+      W.group.traverse(o => { if (o.isMesh && o.material.name.split('-')[2] === 'lm') floors.push(o); });
+      const ground = s => { ray.set(from.set(0.7, 2, -s), down); return ray.intersectObjects(floors, false).filter(h => h.object.visible && h.object.parent.visible)[0]; };
+      for (let s = 5; s < L * 1.5; s += L / 23) {
+        c.s = s; cv.update(1 / 30); cv.group.updateMatrixWorld(true);
+        assert.ok(cv.trackWhole(), `${id} ${tier}: track missing at ${Math.round(s)}`);
+        if (d.ground) for (const o of [-8, 0, 20, 45]) {
+          const h = ground(s + o);
+          assert.ok(h && h.point.y > -0.05, `${id} ${tier}: no floor ${o} m from ${Math.round(s)}`);
+        }
+      }
+      cv.dispose();
+    }
+  }
+  assert.ok(seen.has('road') && seen.has('stray') && seen.has('axis'));
+});
+
 test('scenery in cyberspace keeps out of the flight corridor', async () => {
   const seen = new Set(), M = new THREE.Matrix4(), box = new THREE.Box3();
   for (const [id, d] of Object.entries(COURSES)) {

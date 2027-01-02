@@ -31,17 +31,32 @@ export async function buildTrack(cv, id, { y = 0, ahead, amb = 1, sun = 1, near 
   for (let i = 1; i < n; i++) { const g = W.static.clone(); W.group.add(g); segs.push(g); }
   W.group.position.y = y;
   const parts = segs.map(g => g.children.filter(m => m.userData.slice >= 0));
+  // each piece is kept for as long as any of it is in view, including what reaches past its slice
+  for (const p of parts) for (const m of p) {
+    const u = m.userData, b = m.geometry.boundingBox;
+    u.from = Math.min(u.slice * sl, -b.max.z); u.to = Math.max((u.slice + 1) * sl, -b.min.z);
+  }
   let now = 0;
   const show = mirror => segs.forEach((g, i) => {
     const s0 = -g.position.z - now;
     for (const m of parts[i]) {
-      const u = m.userData, d0 = s0 + u.slice * sl, d1 = d0 + sl, on = d1 > -back && d0 < reach, close = !mirror && d0 < detail;
+      const u = m.userData, on = s0 + u.to > -back && s0 + u.from < reach, close = !mirror && s0 + u.slice * sl < detail;
       m.visible = on && (u.near ? close : u.far ? !close : true);
     }
   });
   const place = s => { now = s; const k0 = Math.floor((s - back) / L); segs.forEach((g, i) => { g.position.z = -(k0 + i) * L; g.visible = (k0 + i) * L - s < reach; }); show(false); };
   W.mirror = show;
   place(0);
+  // Whether every piece of track around the traveller is drawn, in one detail level or the other.
+  cv.trackWhole = () => segs.every((g, i) => {
+    const s0 = -g.position.z - now;
+    return parts[i].every(m => {
+      const b = m.geometry.boundingBox, u = m.userData;
+      if (s0 - b.min.z <= -10 || s0 - b.max.z >= 50) return true;
+      if (!g.visible) return false;
+      return m.visible || ((u.near || u.far) && (s0 + u.slice * sl < detail) === !!u.far);
+    });
+  });
 
   // lights, probes and haze travel with the copies
   const keys = W.keys, vol = W.env.vol, vall = vol ? vol.all : [];

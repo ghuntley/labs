@@ -403,7 +403,7 @@ try {
     for (const [k, s] of Object.entries(out)) assert.ok(s.sane && s.mean > 8 && s.mean < 235 && s.spread > 5, `${k} is drawn: ${JSON.stringify(s)}`);
     assert.equal(out.set.world, 'chat'); assert.ok(out.set.probes && out.set.vol && out.set.pom, JSON.stringify(out.set));
     assert.ok(out.set.open > 0.15, 'the speaker\'s mouth moves');
-    assert.equal(out.matrix.world, 'run:mainline'); assert.ok(out.drive.tex > 0);
+    assert.equal(out.matrix.world, 'run:mainline'); assert.ok(out.drive.tex > 0); assert.equal(out.drive.track, 1); assert.equal(out.matrix.track, 0);
     await r.context().close();
     console.log('render: set, face, matrix and drive OK');
   }
