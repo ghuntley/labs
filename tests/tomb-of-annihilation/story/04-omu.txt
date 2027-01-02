@@ -1,0 +1,294 @@
+# omu | The Forbidden City | Nine shrines, nine cubes
+
+= omu | Omu | omu | 91-96,100-110 | x=40 y=62.5 lvl=6 hub
+@ enter
+n.grand(hushed awe at a vast reveal): Omu. The forbidden city lies drowned in green at the bottom of a crater, split by a glowing rift of lava.
+n.dread: Along the cliffs, stone gargoyles keep watch. Far below, a black obelisk waits beside the ruined palace.
+ione.wonder: Two hundred years off every map. And we're standing in it.
+tamsin.grim: So is whatever killed the last expedition. Stay sharp.
+>guide=salida
+  n.tense: That night Salida's lantern blinks three times toward the ruins. By morning she is gone, and serpents are not far behind.
+  >salidaspied
+    ! fight malison pureblood
+  >else
+    ! fight malison pureblood pureblood
+  ! guide:none
+>guide=eku
+  n.wonder: Eku lets her disguise fall away in a shimmer of rainbow feathers. A couatl, ancient guardian of good.
+  eku.tender: You have walked with kindness. I can walk no further into that darkness, but my blessing goes with you.
+  ! charm:saja guide:none
+
+@ compound | Walled compound | rubble | main
+n.grim: A burned camp. Red-robed bodies. From under a collapsed beam comes a weak cough.
+orvex.plead: Over here! Please! I've been under this wall for two days and I am far too sober for it.
+? Pull him free. {kind}
+  orvex.relief: Orvex Ocrammas, scribe. Formerly employed by the Red Wizards. They paid well. Not well enough.
+? Ask what he knows first. {clever}
+  orvex.cross: Lift the wall and I'll translate anything you like. Leave it and my knowledge dies flat.
+  n.wry: You lift the wall.
+orvex.think: The tomb door takes nine stone cubes, one from each shrine of the trickster gods. My former employers are collecting them too.
+orvex.dread: And Ras Nsi's serpents watch every move. He's said to hold court beneath the old palace.
+! +orvex ally:orvex xp+200
+
+@ graffiti | Chalked wall | tablet
+n.sly: Scrawled warnings cover the wall. Kubazan urges courage. Shagambi, wisdom. Moa, truth. And beneath them all: beware the King of Feathers.
+! +graffiti xp+50
+
+@ camp | Camp of the Yellow Banner | tent
+n.sad: Three rotted tents under a faded yellow banner. A hurried letter inside speaks of a sealed door to the north. The Company of the Yellow Banner went into the tomb and never came out.
+! +banner xp+75
+
+@ wagon | Overgrown wagon | cart
+n.tender: Fresh garlands hang on an overturned wagon. Beneath it hides a chwinga, guarding a stone disc carved in two scripts.
+? Leave flowers for the chwinga. {kind}
+  n.warm: The little spirit accepts, and lets you copy Queen Napaka's decree. Now the old Omuan script is an open book.
+  ! +decree charm:restore xp+100
+? Haul the disc away. {greedy}
+  ! +decree
+
+@ rift | The Great Rift | rift
+n.tense: On the lip of the burning rift, vegepygmies dance around a bound grung, ready to roll him into the fire.
+? Save the captive. {kind}
+  ! fight vegepygmy vegechief thorny
+  n.relief: The grung, Imbok, babbles his thanks and scampers home toward Nangnang's shrine.
+  ! +imbok
+? Stay out of it. {cruel}
+  n.grim: You turn away. The chanting stops soon after.
+
+@ falls | Waterfall overlook | water
+n.eerie: Mist from the falls coils into a vision. Omu in flames. A crowned skeleton walking through the smoke, and darkness spreading from his hand.
+sable.fear(shaken quiet): Tell me someone else saw that.
+! +lichvision xp+75
+
+@ tree | Fallen tree bridge | log
+n.tense: An arrow thuds into the trunk an inch from your hand.
+bag.eerie(rasping false courtesy): Turn back, or come and share an old hunter's stew. Bag of Nails is always glad of company.
+? Accept his invitation. [ins 14]
+  n.dread: His claws tremble over the pot. Whatever is in that stew, he isn't eating it.
+  bag.sad: Sharp eyes. I came for the Navel of the Moon. They say it leads you home to those you love. I only wanted my son back.
+  ! +navelquest
+  ? Promise to remember his son, and leave. {kind}
+  ? End his hunt. {bold}
+    ! fight bagnails
+    ! jump bagnails
+  ~
+  n.tense: The stew is bitter. Too bitter.
+  ! hp-10
+  bag.cackle: The hunt ends the way it always ends!
+  ! fight bagnails
+  ! jump bagnails
+? Rush the sniper. {bold}
+  ! fight bagnails
+  ! jump bagnails
+@ bagnails | | | hidden
+n.grim: In his den you find a hunter's journal. Its last pages mourn a lost son.
+! gold+100 +navelquest
+
+@ amph | Amphitheater | rex
+n.dread: The amphitheater is silent. Feathers as long as spears litter the sand. Then the mist itself seems to inhale.
+dengo.whisper(terrified awe): The King of Feathers. Nobody move.
+? Face the King of Feathers. {bold}
+  ! fight kingfeathers
+  n.triumph: The tyrant of Omu crashes into the stands, and for the first time in years the birds begin to sing.
+  ! item:helm gold+250 xp+300
+? Creep to the stash beneath the stands. [ste 15] {clever}
+  n.relief: You slip out with a gilded helm while the great beast snores.
+  ! item:helm xp+150
+  ~
+  ! fight kingfeathers
+  ! item:helm gold+250 xp+300
+? Back away. [leave]
+
+@ bazaar | Ruined bazaar | stall
+n.wry: In a cellar under the bazaar, a kobold sorcerer in a cape of curtains declares himself the Great Wyrm.
+? Play along with the Great Wyrm. [dec 12] {clever}
+  n.wry: Flattered, Kakarol boasts that his master in the tomb has promised to make him a dragon. He even shares a potion.
+  ! pot+2 xp+100
+  ~
+  ! fight kobold koboldinv koboldsorc
+  ! pot+2 gold+100
+? Disperse his court. {bold}
+  ! fight kobold koboldinv koboldsorc
+  ! pot+2 gold+100
+
+@ zagmira | Red Wizards | zagmira | if=cubes>=3 main
+n.tense: Red robes in the street. Their leader has the face of a young woman, half of it withered with age.
+zagmira.cold: I am Zagmira. You have cubes. I have cubes. The serpents will come for both. I propose a partnership.
+>orvex
+  orvex.nervous: For the record, her partnerships tend to be brief.
+? A truce, until the Fane is dealt with. {clever +truce}
+  zagmira.smug: Until then. My soldiers will draw off the outer guard.
+? Hand over your cubes. {bold}
+  zagmira.scorn: How disappointing.
+  ! fight redwizard thug thug
+  n.grim: From Zagmira's satchel you take her notes on every shrine in Omu.
+  ! +redbeaten gold+200 charm:insight
+
+@ shrines | The nine shrines | obelisk | again main
+! ui shrines
+
+@ fane | Passage beneath the palace | door | if=cubes>=8 main
+n.dread: Muddy tracks lead down beneath the palace. Ras Nsi has seized the ninth cube, and he wants you to follow.
+! go fane
+
+@ obelisk | The black obelisk | obelisk | again
+>cubes>=9
+  ! go tomb1
+>else
+  n.solemn: Nine hollow sockets wait in the door behind the obelisk. Not yet.
+  ! end
+
+= s_kubazan | Shrine of Kubazan | shrine | 97 | god=kubazan
+@ enter
+n.tense: Kubazan's shrine squats in a murky pool. Carved over the gate: walk without fear, and give as much as you take.
+@ pool | Frog statue in the pool | frogstatue | main
+n.urgent: Three eyestalks break the surface. Then tentacles. A froghemoth heaves out of the pool!
+? Stand and fight. {bold}
+  ! fight froghemoth
+? Snatch the key from the statue and run. [acr 14] {free}
+  n.relief: You pluck the stone key from the frog's mouth a heartbeat before the jaws close.
+  ! xp+150
+  ~
+  ! hp-8
+  ! fight froghemoth
+@ trial | Chamber of Bravery | pedestal | if=done:pool main
+n.tense: Narrow beams span a pit of stakes. On the far ledge rests the cube.
+! play beams
+  ! hp-6
+? Swap a stone of equal weight for the cube. {wise}
+  n.relief: The pedestal doesn't stir. A fair trade.
+? Just grab it. {bold}
+  n.urgent: The gate slams and green gas pours from the walls!
+  ! hp-10
+! cube:kubazan
+
+= s_shagambi | Shrine of Shagambi | shrine | 97-100 | god=shagambi
+@ enter
+n.solemn: Six-serpent leopards guard Shagambi's court. Her teaching: face evil with honor.
+@ beasts | Kamadan pair | kamadan | main
+? Skirt the nesting beasts quietly. [ste 13] {kind}
+  n.calm: The kamadans watch you pass, tails lashing, but stay with their cubs.
+  ~
+  ! fight kamadan kamadan
+? Fight. {bold}
+  ! fight kamadan kamadan
+@ trial | Gladiator pit | pedestal | if=done:beasts main
+n.grim: Four empty-handed statues overlook a sunken arena. Below, clay gladiators raise their spears.
+tamsin.firm: An honorable bout, then. Into the pit.
+! fight gladiatorclay gladiatorclay gladiatorclay
+n.triumph: You set the victors' spears in the statues' hands, and the cube rises into the light.
+! cube:shagambi
+
+= s_moa | Shrine of Moa | shrine | 101-102 | god=moa
+@ enter
+n.eerie: Moa's shrine crowns a spire above the lava. His lesson: secrets conceal the truth.
+@ court | Palm court | jaculi | main
+n.urgent: What looked like hanging vines launch themselves at you like javelins!
+! fight jaculi jaculi jaculi
+@ trial | Chamber of archers | pedestal | if=done:court main
+n.sly: A cube sits in plain view, ringed by a dozen stone archers. On the floor: truth lies in the serpent's mouth.
+sable.dry: That is the most obviously trapped object I have ever seen. I'm almost offended.
+? Search the walls for hidden doors. {wise}
+  n.relief: Behind a false wall, a jade serpent holds the real cube gently in its jaws.
+? Take the cube on the pedestal.
+  n.urgent: The cube bursts into smoke and twelve bows creak back!
+  ! hp-10
+  n.wry: Bruised, you find the true cube hidden in a serpent's mouth behind the wall.
+! cube:moa
+
+= s_unkh | Shrine of Unkh | shrine | 102-103 | god=unkh
+@ enter
+n.calm: Unkh's shrine is all spirals and patience. Weigh every choice before you act.
+@ ghasts | Defiled sanctum | snailstatue | main
+n.dread: Ghasts crouch in the shadow of a great stone snail.
+! fight ghast ghast ghoul
+@ trial | The many keys | pedestal | if=done:ghasts main
+n.curious: Six keys hang in the shrine, and hundreds more in the workshop. Only one fits.
+! play keys
+n.relief: Layered together, the six keys reveal a single shape. The matching key turns smoothly.
+! cube:unkh
+
+= s_ijin | Shrine of I'jin | shrine | 103-104 | god=ijin
+@ enter
+n.wry: Horned hares scatter across I'jin's courtyard. Her advice: always take the least expected path.
+@ trial | Floor of beasts | tiles | main
+ione.think: Eight kinds of animal on the tiles. I think we mustn't step on the same one twice.
+! play path ijin
+  ! hp-6
+n.joy: The far door swings open on a sunlit pedestal.
+! cube:ijin
+
+= s_wongo | Shrine of Wongo | shrine | 105-106 | god=wongo
+@ enter
+n.eerie: The shrieking of unseen monkeys fills your skull. Better to be Wongo's friend than his foe, the arch proclaims.
+@ trial | Test of friendship | monkeystatue | main
+n.sly: Four stone masks watch a four-limbed statue. The lion, the boar, the zebra, the vulture. Only one is Wongo's friend.
+! play logic wongo
+n.tense: Water hisses in the statue's palm, and the cube appears.
+wongo.cackle: Grab it now and your friends pay the price! Or earn it from my children! Pick one!
+? Fight his children. Spare your friends. {kind bold}
+  ! fight sumonster sumonster sumonster
+? Take the cube now. {cruel}
+  n.wry: With a pop, two of your companions become very indignant zebras. It wears off. Their glares do not.
+  ! bondall-3
+! cube:wongo
+
+= s_papazotl | Shrine of Papazotl | shrine | 107-108 | god=papazotl
+@ enter
+n.cold: Long-necked birds of stone line the causeway. Papazotl's creed: kneel to no one.
+@ crocs | Flooded causeway | croc | main
+! fight croc croc croc
+@ trial | Riddle of the six chiefs | statues | if=done:crocs main
+n.sly: Six statues face an empty pedestal. The riddle asks what follows you all day and flees at night.
+? A shadow. {wise}
+  n.relief: Lamplight throws the answer across the wall, and a hidden passage opens.
+? A curse.
+  n.dry: Nothing happens. Even the statues seem embarrassed.
+  ione.wry: Shadow. It's a shadow. May I?
+? A very loyal dog.
+  dengo.joke: {laugh} I respect the guess.
+n.sly: In the hidden room, a grid of letters spells out the second secret: cover their eyes.
+? Blindfold every statue. {clever}
+  n.relief: Sightless, the stone chiefs yield their prize.
+? Bow to the statues.
+  n.urgent: Darts! Papazotl despises kneeling.
+  ! hp-6
+  n.wry: You cover their eyes instead, with feeling.
+! cube:papazotl
+
+= s_nangnang | Shrine of Nangnang | shrine | 108-109 | god=nangnang
+@ enter
+n.tense: Grung spears bristle around Nangnang's sunken shrine. Hers is a simple creed: look after yourself.
+@ yorb | Chief Yorb | grungchief | main
+>imbok
+  n.warm: Imbok leaps forward, croaking your praises. Chief Yorb thumps his chest and waves you inside.
+  ! xp+150
+>else
+  ? Offer tribute. [cost 100] {clever}
+    n.wry: Yorb bites a coin, considers, and steps aside.
+  ? Fight your way in. {bold}
+    ! fight grung grungelite grung grung
+@ trial | Chamber of Greed | hoard | if=done:yorb main
+n.sly: Gold heaped to the ceiling, and a sealed door. Greed opens the way, but only for one.
+? Send one companion ahead, arms full of treasure. {wise}
+  sable.joke: Finally, a religion I understand.
+  n.relief: The door admits a single bearer. Beyond it waits the cube.
+? Everyone grabs a share.
+  n.wry: The door stays shut and the gold turns to tin in your fists. One of you tries again alone.
+! cube:nangnang
+
+= s_obolaka | Shrine of Obo'laka | shrine | 109-110 | god=obolaka
+@ enter
+n.nervous: Obo'laka's shrine is dim and watchful. Tread carefully, it warns, and keep to the light.
+@ zorbos | Lurking zorbos | zorbo | main
+n.urgent: Small, adorable, furious bears drop from the rafters and go straight for your armor.
+! fight zorbo zorbo zorbo
+@ trial | Sun and moon pools | pedestal | if=done:zorbos main
+n.dread: A petrified Red Wizard stands reaching for the cube. Eight empty sconces circle the hall, and eight torches burn in a secret room.
+? Carry every torch through the hidden passage. {wise}
+  n.relief: When the eighth flame is set, the deadly gleam fades from the cube.
+? Wade through the moon pool with the torches.
+  n.dry: The torches go out. You go back the long way, damp.
+  ! hp-4
+bram.think: Poor devil. If we had the power, I'd free him too.
+! cube:obolaka

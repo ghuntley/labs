@@ -1,0 +1,172 @@
+# fane | Fane of the Night Serpent | Schemes beneath the palace
+
+= fane | Fane of the Night Serpent | fane | 111-124 | lvl=7
+@ enter
+n.dread: Beneath the palace, green fire lights a temple built for the end of the world. This is the Fane of the Night Serpent.
+sable.whisper: Three ways in, as I see it. Loud, quiet, or in chains.
+>truce
+  n.tense: Above, the Red Wizards strike the outer gate. Half the guards slither off to meet them.
+  ! +thinned
+? Storm the main gate. {bold}
+  ! fight malison broodguard broodguard
+  ! +inside +loud
+? Disguise yourselves as cultists. [dec 14] {clever}
+  n.sly: Heads bowed, hissing the right courtesies, you walk straight past the gatekeeper.
+  ! +inside +masked xp+150
+  ~
+  n.urgent: A guard tastes the air and shrieks. Nets fall from the dark.
+  ! jump captured
+? Let yourselves be captured. {clever}
+  ! jump captured
+? Search for the smugglers' tunnel. [sur 14] {wise}
+  n.relief: Behind a stand of palms, a narrow tunnel breathes out cold river air.
+  ! +inside +river xp+150
+  ~
+  ! fight malison pureblood
+  ! +inside
+
+@ captured | | | hidden
+n.grim: You wake in chains at the bottom of a flooded pit.
+n.sly: The spymaster Yahru questions each of you with silky patience, weighing which of his masters would enjoy you more.
+? Answer with defiance. {bold}
+  ! +inside +tomeet
+  n.cold: Defiance, he decides, is a gift for Ras Nsi.
+  ! jump throne
+? Answer calmly. {clever}
+  ! +inside +tofenthaza
+  n.sly: Composure, he decides, will interest the high priestess Fenthaza.
+  ! jump fenthaza
+
+@ armory | Sealed armory | door | if=inside
+n.curious: A door without a handle. Earlier you overheard two guards mutter a passphrase about a feather and a mask.
+? Speak the words: white feather, black mask. {wise}
+  n.relief: The bone naga within lowers its skull and lets you plunder the racks.
+  ! item:serpentblade gold+200 xp+100
+? Force it.
+  ! fight bonenaga skeleton skeleton
+  ! item:serpentblade
+
+@ pits | Prisoner pits | cage | if=inside
+n.sad: Explorers, sailors and one very tired Harper rot in the pits.
+? Strike off their chains. {kind}
+  ! fight broodguard broodguard
+  n.hope: The freed captives arm themselves with stolen spears. You won't fight alone.
+  ! +uprising bondall+2 xp+150
+? Promise to return for them.
+  ! end
+
+@ store | Storeroom | hoard | if=inside
+n.wry: A giant constrictor is fussily cataloguing the supplies. He introduces himself as Azi Mas, and asks you not to touch anything.
+? Chat about the inventory. {clever}
+  n.sly: Azi Mas confides that Fenthaza dreams of a crown of black opal, and of Ras Nsi's throne.
+  ! +knowcoup pot+2 xp+75
+? Rob the shelves. {greedy}
+  ! fight snake snake
+  ! pot+2
+
+@ pool | Oracle pool | pool | if=inside
+n.eerie: In the oracle's pool you glimpse a serpent vast enough to swallow the sun. Dendar, the Night Serpent, dreaming under the Peaks of Flame.
+? Look away. {wise}
+  ! xp+50
+? Keep watching. [con 14] {bold}
+  n.grim: You see the truth beneath. Ras Nsi is dying of the same curse, and he doesn't know who cast it.
+  ! +knowweak xp+100
+  ~
+  ! hp-8
+
+@ hydra | Underground river | hydra | if=inside
+n.dread: Rowboats wait on a black river, each hung with a cowbell. Five heads rise hopefully from the water.
+? Muffle the bells and row. [ste 13] {clever}
+  ! +flank xp+100
+  ~
+  ! fight hydra
+  ! +flank xp+100
+? Fight the hydra. {bold}
+  ! fight hydra
+  ! +flank gold+200
+
+@ fenthaza | Fenthaza | fenthaza | if=inside&!rasdead&!pact
+fenthaza.sly: Warm blood in my temple. Be still. If I wanted you dead, the incense would already have done it.
+fenthaza.bitter: Ras Nsi was a man before he was a serpent. He rots, and clings to power. I have dreamed of the Black Opal Crown.
+fenthaza.menace: Help me cast him down. The cube you want will be your payment.
+? We'll help you overthrow him. {clever +coup}
+  fenthaza.triumph: Then let the Fane run red. To the throne!
+  ! jump throne
+? Tell us about this crown. [if !crownknown] {wise}
+  fenthaza.eerie: It waits in the tomb. With it, I shall open the door for Dendar and drown the world in night.
+  ! +crownknown
+  ! end
+? We don't serve serpents. {honest bold}
+  fenthaza.angry: Then serve as supper!
+  ! fight fenthaza malison broodguard
+  ! +fenthdead
+
+@ ras | Throne of Ras Nsi | rasnsi | if=inside main
+! jump throne
+
+@ throne | | | hidden
+n.grand: On a throne of coiled stone sits Ras Nsi. A warlord's torso rises from a serpent's body, and a flaming sword rests across his coils.
+rasnsi.cold: So. The insects who have been scurrying through my city.
+>coup
+  fenthaza.angry: Your reign is over, Ras Nsi!
+  rasnsi.scorn: Treachery. How very traditional.
+  ! fight rasnsi champion malison
+  ! +rasdead
+  n.dread: Fenthaza lifts the cube from his hoard and smiles at you with all her teeth.
+  fenthaza.menace: You have been useful. Now be still.
+  tamsin.dry: Shocking. Truly. No one saw this coming.
+  >knowcoup
+    ! fight fenthaza broodguard
+  >else
+    ! fight fenthaza broodguard broodguard
+  ! +fenthdead
+  ! jump won
+rasnsi.command: Why have you come to Omu?
+? To destroy the Soulmonger and end the death curse. {honest}
+  ! jump bargain
+? You're dying, Ras Nsi. We know why. [if knowweak] {clever}
+  rasnsi.tense: Speak. Quickly.
+  ! jump bargain
+? To end you, butcher. {bold}
+  ! jump rasfight
+? Mezro remembers your treason. [if artus] {honest}
+  artus.angry: For Alisanda. For Mezro. Your time is up.
+  ! jump rasfight
+
+@ bargain | | | hidden
+rasnsi.think(a long, dangerous pause): The Soulmonger. So that is the worm gnawing at my flesh.
+n.grim: He unwinds a strip of silk from his arm. The skin beneath is gray and flaking.
+rasnsi.bitter: Acererak swore I would be spared. He lied to me. To me!
+? Give us the cube and we'll finish what you can't. {clever}
+  rasnsi.cold: Take it. Break his toy. If you succeed, you leave Omu unharmed.
+  rasnsi.menace: If you fail, pray that he kills you first.
+  ! +pact
+  >artus
+    artus.bitter: I don't like it. But the curse comes first. It has to.
+  ! jump won
+? No deals. For everyone you've murdered. {bold}
+  ! jump rasfight
+
+@ rasfight | | | hidden
+rasnsi.grand: I have outlived empires. Come and be forgotten!
+>thinned|uprising|flank
+  ! fight rasnsi champion
+>else
+  ! fight rasnsi champion malison
+! +rasdead
+n.solemn: The terror of Chult sinks to the stones, and a century of fear goes quiet.
+>artus
+  artus.grief(overwhelmed with hope): It's over. Alisanda, it's over. Mezro can come home.
+dengo.solemn: Every child in Chult grew up afraid of that name. I don't know what we tell them now.
+! jump won
+
+@ won | | | hidden
+n.hope: In the warlord's hoard, wrapped in silk, lies the ninth cube.
+! cube:ninth gold+400 xp+400
+>truce
+  n.tense: At the top of the stairs, Zagmira is waiting with her hand outstretched.
+  zagmira.cold: Our arrangement has concluded. The cubes, please.
+  sable.dry: Called it.
+  ! fight redwizard thug thug
+  ! -truce +redbeaten
+! go omu

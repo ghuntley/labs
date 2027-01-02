@@ -1,0 +1,709 @@
+{
+"calm": {
+"dir": "calm and conversational",
+"alt": "relaxed, natural and engaged",
+"aim": {
+"aro": -0.03,
+"val": 0.01,
+"avoid": [
+"angry",
+"fearful"
+]
+},
+"pace": 1.0,
+"gain": 0
+},
+"warm": {
+"dir": "warm and friendly",
+"alt": "warm and affectionate, with a smile in the voice",
+"aim": {
+"aro": 0.02,
+"val": 0.06,
+"emo": [
+"happy"
+],
+"avoid": [
+"angry",
+"disgusted"
+]
+},
+"pace": 1.0,
+"gain": 0
+},
+"tender": {
+"dir": "soft and tender",
+"alt": "very soft, tender and loving",
+"aim": {
+"aro": -0.08,
+"val": 0.04,
+"avoid": [
+"angry"
+]
+},
+"pace": 1.08,
+"gain": -1
+},
+"flirt": {
+"dir": "playfully flirtatious",
+"alt": "charming, flirtatious and smiling",
+"aim": {
+"aro": 0.04,
+"val": 0.07,
+"emo": [
+"happy"
+],
+"avoid": [
+"angry",
+"sad"
+]
+},
+"pace": 1.0,
+"gain": 0
+},
+"love": {
+"dir": "heartfelt and loving, moved",
+"alt": "deeply sincere romantic confession, voice full of feeling",
+"aim": {
+"aro": -0.02,
+"val": 0.06,
+"avoid": [
+"angry",
+"disgusted"
+]
+},
+"pace": 1.08,
+"gain": 0
+},
+"shy": {
+"dir": "shy and a little flustered",
+"alt": "bashful, hesitant and sweet",
+"aim": {
+"aro": -0.03,
+"val": 0.02,
+"avoid": [
+"angry"
+]
+},
+"pace": 1.05,
+"gain": -1
+},
+"joy": {
+"dir": "delighted and joyful",
+"alt": "overjoyed, bursting with happiness",
+"aim": {
+"aro": 0.16,
+"val": 0.1,
+"emo": [
+"happy"
+],
+"avoid": [
+"sad",
+"angry"
+]
+},
+"pace": 0.97,
+"gain": 1,
+"hot": 1
+},
+"joke": {
+"dir": "jokey and playful, grinning",
+"alt": "playful, joking, almost laughing",
+"aim": {
+"aro": 0.07,
+"val": 0.06,
+"emo": [
+"happy"
+],
+"avoid": [
+"angry"
+]
+},
+"pace": 1.0,
+"gain": 0
+},
+"tease": {
+"dir": "teasing and cheeky",
+"alt": "cheeky, mischievous teasing",
+"aim": {
+"aro": 0.05,
+"val": 0.05,
+"emo": [
+"happy"
+],
+"avoid": [
+"sad"
+]
+},
+"pace": 1.0,
+"gain": 0
+},
+"wry": {
+"dir": "wry and amused",
+"alt": "dry, knowing amusement",
+"aim": {
+"val": 0.04
+},
+"pace": 1.0,
+"gain": 0
+},
+"dry": {
+"dir": "dry and deadpan",
+"alt": "bone-dry, deadpan irony",
+"aim": {
+"aro": -0.05,
+"avoid": [
+"angry"
+],
+"live": 0.1
+},
+"pace": 1.0,
+"gain": 0
+},
+"wonder": {
+"dir": "filled with wonder",
+"alt": "breathless awe and wonder",
+"aim": {
+"aro": 0.04,
+"val": 0.04,
+"emo": [
+"happy",
+"surprised"
+],
+"avoid": [
+"angry"
+]
+},
+"pace": 1.06,
+"gain": 0
+},
+"curious": {
+"dir": "curious and interested",
+"alt": "lively, genuine curiosity",
+"aim": {
+"aro": 0.06,
+"val": 0.02,
+"avoid": [
+"angry"
+]
+},
+"pace": 1.0,
+"gain": 0
+},
+"think": {
+"dir": "thoughtful",
+"alt": "pensive, working it out aloud",
+"aim": {
+"aro": -0.05,
+"avoid": [
+"angry"
+]
+},
+"pace": 1.04,
+"gain": 0
+},
+"firm": {
+"dir": "firm and determined",
+"alt": "fierce, unshakable determination",
+"aim": {
+"aro": 0.08,
+"avoid": [
+"fearful"
+]
+},
+"pace": 1,
+"gain": 0.5
+},
+"brave": {
+"dir": "brave and encouraging",
+"alt": "rousing, heartfelt encouragement",
+"aim": {
+"aro": 0.12,
+"val": 0.04,
+"avoid": [
+"fearful",
+"sad"
+]
+},
+"pace": 1,
+"gain": 1
+},
+"command": {
+"dir": "commanding and authoritative",
+"alt": "barking a sharp order",
+"aim": {
+"aro": 0.12,
+"val": -0.03,
+"avoid": [
+"fearful",
+"sad"
+]
+},
+"pace": 1,
+"gain": 1
+},
+"triumph": {
+"dir": "triumphant",
+"alt": "triumphant, exultant cheer",
+"aim": {
+"aro": 0.16,
+"val": 0.07,
+"emo": [
+"happy"
+],
+"avoid": [
+"sad",
+"fearful"
+]
+},
+"pace": 1,
+"gain": 1.5,
+"hot": 1
+},
+"urgent": {
+"dir": "urgent and pressing",
+"alt": "hurried, breathless urgency",
+"aim": {
+"aro": 0.18,
+"val": -0.05,
+"avoid": [
+"sad"
+]
+},
+"pace": 0.93,
+"gain": 1,
+"hot": 1
+},
+"tense": {
+"dir": "tense and on edge",
+"alt": "taut, suspenseful tension",
+"aim": {
+"aro": 0.1,
+"val": -0.06,
+"avoid": [
+"happy"
+]
+},
+"pace": 1.0,
+"gain": 0
+},
+"nervous": {
+"dir": "nervous and uneasy",
+"alt": "anxious and flustered",
+"aim": {
+"aro": 0.08,
+"val": -0.08,
+"emo": [
+"fearful"
+],
+"avoid": [
+"happy"
+]
+},
+"pace": 1.0,
+"gain": 0
+},
+"fear": {
+"dir": "frightened",
+"alt": "terrified and panicking",
+"aim": {
+"aro": 0.18,
+"val": -0.12,
+"emo": [
+"fearful"
+],
+"avoid": [
+"happy"
+]
+},
+"pace": 1,
+"gain": 0.5,
+"hot": 1
+},
+"dread": {
+"dir": "low and ominous",
+"alt": "slow, chilling dread",
+"aim": {
+"aro": -0.04,
+"val": -0.1,
+"emo": [
+"fearful",
+"sad"
+],
+"avoid": [
+"happy"
+]
+},
+"pace": 1.1,
+"gain": 0
+},
+"eerie": {
+"dir": "eerie and unsettling",
+"alt": "unnervingly smooth, hypnotic menace",
+"aim": {
+"aro": -0.05,
+"val": -0.06,
+"avoid": [
+"happy"
+]
+},
+"pace": 1.1,
+"gain": 0
+},
+"menace": {
+"dir": "low and threatening",
+"alt": "soft, sinister threat",
+"aim": {
+"aro": -0.02,
+"val": -0.1,
+"avoid": [
+"happy"
+]
+},
+"pace": 1.06,
+"gain": 0
+},
+"cold": {
+"dir": "cold and controlled",
+"alt": "icy, menacing calm",
+"aim": {
+"val": -0.1,
+"avoid": [
+"happy"
+]
+},
+"pace": 1.04,
+"gain": 0
+},
+"grim": {
+"dir": "grim and heavy",
+"alt": "heavy, grave and grim",
+"aim": {
+"aro": -0.04,
+"val": -0.09,
+"emo": [
+"sad"
+],
+"avoid": [
+"happy"
+]
+},
+"pace": 1.06,
+"gain": 0
+},
+"sad": {
+"dir": "sad and quiet",
+"alt": "heavy, sorrowful sadness",
+"aim": {
+"aro": -0.1,
+"val": -0.12,
+"emo": [
+"sad"
+],
+"avoid": [
+"happy"
+]
+},
+"pace": 1.1,
+"gain": -1
+},
+"grief": {
+"dir": "heartbroken",
+"alt": "heartbroken grief, close to tears",
+"aim": {
+"aro": -0.06,
+"val": -0.14,
+"emo": [
+"sad"
+],
+"avoid": [
+"happy"
+]
+},
+"pace": 1.12,
+"gain": -0.5
+},
+"angry": {
+"dir": "angry",
+"alt": "furious, shouting in anger",
+"aim": {
+"aro": 0.2,
+"val": -0.12,
+"emo": [
+"angry"
+],
+"avoid": [
+"happy",
+"sad"
+]
+},
+"pace": 0.97,
+"gain": 1.5,
+"hot": 1
+},
+"cross": {
+"dir": "irritated and impatient",
+"alt": "exasperated, snapping",
+"aim": {
+"aro": 0.1,
+"val": -0.08,
+"emo": [
+"angry",
+"disgusted"
+],
+"avoid": [
+"happy"
+]
+},
+"pace": 1,
+"gain": 0.5
+},
+"scorn": {
+"dir": "scornful",
+"alt": "dripping with contempt and disgust",
+"aim": {
+"aro": 0.05,
+"val": -0.1,
+"emo": [
+"disgusted",
+"angry"
+],
+"avoid": [
+"happy"
+]
+},
+"pace": 1.04,
+"gain": 0
+},
+"bitter": {
+"dir": "bitter and resentful",
+"alt": "seething bitterness",
+"aim": {
+"aro": 0.03,
+"val": -0.1,
+"emo": [
+"angry",
+"disgusted"
+],
+"avoid": [
+"happy"
+]
+},
+"pace": 1.0,
+"gain": 0
+},
+"smug": {
+"dir": "smug and self-satisfied",
+"alt": "smug, savoring every word with condescension",
+"aim": {
+"aro": 0.05,
+"val": 0.01,
+"avoid": [
+"sad",
+"fearful"
+]
+},
+"pace": 1.0,
+"gain": 0
+},
+"proud": {
+"dir": "proud and confident",
+"alt": "grand, boastful pride",
+"aim": {
+"aro": 0.08,
+"val": 0.04,
+"emo": [
+"happy"
+],
+"avoid": [
+"fearful",
+"sad"
+]
+},
+"pace": 1,
+"gain": 0.5
+},
+"sly": {
+"dir": "sly and conspiratorial",
+"alt": "sly, insinuating, savoring a secret",
+"aim": {
+"aro": -0.02,
+"avoid": [
+"sad"
+]
+},
+"pace": 1.04,
+"gain": 0
+},
+"surprise": {
+"dir": "surprised",
+"alt": "astonished disbelief",
+"aim": {
+"aro": 0.16,
+"emo": [
+"surprised"
+],
+"avoid": [
+"sad"
+]
+},
+"pace": 1,
+"gain": 0.5
+},
+"confused": {
+"dir": "bewildered",
+"alt": "baffled bewilderment",
+"aim": {
+"aro": 0.04,
+"val": -0.02,
+"emo": [
+"surprised"
+]
+},
+"pace": 1.0,
+"gain": 0
+},
+"solemn": {
+"dir": "solemn and grave",
+"alt": "solemn, slow and weighty",
+"aim": {
+"aro": -0.06,
+"val": -0.06,
+"avoid": [
+"happy"
+]
+},
+"pace": 1.1,
+"gain": 0
+},
+"weary": {
+"dir": "weary",
+"alt": "exhausted, with a tired sigh in the voice",
+"aim": {
+"aro": -0.12,
+"val": -0.07,
+"emo": [
+"sad"
+],
+"avoid": [
+"happy"
+]
+},
+"pace": 1.1,
+"gain": -1
+},
+"pain": {
+"dir": "strained, in pain",
+"alt": "gasping through pain",
+"aim": {
+"aro": 0.12,
+"val": -0.12,
+"avoid": [
+"happy"
+]
+},
+"pace": 1,
+"gain": 0.5,
+"hot": 1
+},
+"hope": {
+"dir": "hopeful",
+"alt": "hopeful, voice lifting with feeling",
+"aim": {
+"aro": 0.05,
+"val": 0.05,
+"emo": [
+"happy"
+],
+"avoid": [
+"angry"
+]
+},
+"pace": 1.0,
+"gain": 0
+},
+"relief": {
+"dir": "relieved",
+"alt": "overwhelmed with relief",
+"aim": {
+"aro": -0.03,
+"val": 0.06,
+"emo": [
+"happy"
+],
+"avoid": [
+"angry"
+]
+},
+"pace": 1.0,
+"gain": 0
+},
+"plead": {
+"dir": "pleading",
+"alt": "desperate, imploring plea",
+"aim": {
+"aro": 0.1,
+"val": -0.1,
+"emo": [
+"sad",
+"fearful"
+],
+"avoid": [
+"happy"
+]
+},
+"pace": 1,
+"gain": 0.5
+},
+"whisper": {
+"dir": "hushed whisper",
+"alt": "whispering very quietly",
+"aim": {
+"aro": -0.08
+},
+"pace": 1.08,
+"gain": -3,
+"soft": 1
+},
+"grand": {
+"dir": "grand and majestic",
+"alt": "booming, majestic proclamation",
+"aim": {
+"aro": 0.12,
+"avoid": [
+"fearful"
+]
+},
+"pace": 1.08,
+"gain": 1.5
+},
+"cackle": {
+"dir": "gleeful and wicked",
+"alt": "wicked, cackling glee",
+"aim": {
+"aro": 0.14,
+"val": 0.03,
+"emo": [
+"happy"
+],
+"avoid": [
+"sad"
+]
+},
+"pace": 1,
+"gain": 1,
+"hot": 1
+},
+"manic": {
+"dir": "manic and unhinged",
+"alt": "wild, frenzied, unhinged excitement",
+"aim": {
+"aro": 0.18,
+"avoid": [
+"sad"
+]
+},
+"pace": 0.97,
+"gain": 1,
+"hot": 1
+}
+}

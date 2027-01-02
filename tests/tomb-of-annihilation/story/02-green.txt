@@ -1,0 +1,371 @@
+# green | Into the Green | Rivers, ruins and the northern wilds
+
+= righteous | Camp Righteous | rivercamp | 43-46 | x=46.5 y=34 lvl=2
+@ enter
+n.grim: Camp Righteous is a graveyard of slashed tents on the bank of the Soshenstar. The Order of the Gauntlet fled this place two months ago.
+n.wonder: Above it towers an eighty foot statue. A man, carrying a crocodile on his back.
+dengo.warm: The man and the crocodile! My father told me this one. The crocodile carried the man across the river, so the man carried the crocodile across the land.
+
+@ tents | Burned shrine | tent
+n.calm: In the ashes of the camp shrine, something silver glints. A holy symbol of Torm.
+! gold+25
+>undril
+  undril.solemn: I'll carry word of this place home. They deserve to be remembered.
+
+@ pen | Animal pen | axebeak
+n.wry: A single fluffy axe beak chick peers out of the pen and shrieks at you.
+? Feed it. {kind}
+  n.wry: It swallows the ration whole and falls asleep on your boot.
+  ! bond:dengo+3 xp+25
+? Shoo it away.
+  n.urgent: Five very large, very angry parents burst out of the ferns.
+  ! fight axebeak axebeak axebeak
+
+@ house | House of the Crocodile | shrine | main
+n.tense: Between the statue's feet, a trapped passage climbs into the hill. Pits, blades, and a floor of carved tiles.
+ione.think: The whole shrine tells one story. What if the traps expect us to act it out?
+? Carry a companion on your shoulders. {wise}
+  bram.joke: Up you get. And no wriggling.
+  n.wry: Rider and bearer wobble forward together. Beneath them, every pressure plate stays politely still.
+  ! play sequence croc
+? Dash through alone. [acr 14] {bold}
+  n.relief: Blades hiss past your ear, but you tumble through untouched.
+  ~
+  n.tense: A blade catches you across the ribs.
+  ! hp-8
+  ! play sequence croc
+n.wonder: At the top of a spiral stair waits a plain clay jug that never runs dry.
+! item:alchemyjug xp+150
+n.urgent: Outside, masked goblins drop from the trees. Their boss, Yokka, has been waiting for someone else to do the hard work.
+! fight goblin goblin goblinboss
+
+= vengeance | Camp Vengeance | fort | 47-48 | x=42 y=37 lvl=2
+@ enter
+n.weary: Mud, flies and a sagging palisade. Camp Vengeance is holding the line against the dead, and barely holding itself together.
+
+@ niles | Commander Breakbone | niles | main
+niles.command(pompous bluster): Civilians! You are hereby conscripted. Two weeks patrolling for the undead. No arguments.
+>undril
+  undril.firm: Commander, these people escorted me and your dispatches. The Order owes them courtesy, not chains.
+  niles.cross: Hmph. Very well. A courtesy. Dismissed.
+  ! xp+100 +vengeance
+  ! stop
+? Talk him down. [prs 14] {clever}
+  niles.wry: Impertinent. But well argued. Go, before I reconsider.
+  ! xp+100
+  ~
+  niles.angry: Insolence! You'll serve one patrol, starting now!
+  ! fight zombie zombie skeleton zombie
+  ! day+2
+? Volunteer to clear the perimeter. {bold kind}
+  ! fight zombie ghoul zombie skeleton
+  niles.proud: Splendid work. I shall mention it in my report. Prominently. Near my own name.
+  ! gold+50 pot+1
+! +vengeance
+
+@ hospital | Field hospital | tent
+n.sad: In the hospital tents, Sister Cyas tends soldiers shaking with fever.
+? Tend the sick. [med 12] {kind}
+  bram.tender: Clean water, fresh linen, and a little light. There now. Rest.
+  ! pot+2 xp+75 bond:bram+3
+  ~
+  n.weary: You do what you can through a long night.
+  ! day+1 xp+40
+? Donate a healing potion. [if pot>=1] {kind pot-1}
+  n.warm: Sister Cyas grips your hand and promises the Order will remember.
+  ! xp+75 charm:vigor
+
+= vorn | Vorn | jungle | 83-84 | x=40 y=33.5 lvl=2
+@ enter
+n.wonder: In a silent clearing stands an eight foot figure of wood and iron, offerings of fruit and feathers piled at its feet.
+ione.joy: Vorn! The shield guardian from the journal. Dormant without its amulet.
+@ tracks | Goblin tracks | tracks | main
+n.sly: Small footprints lead northeast, toward the village of Yellyark. One set is circled by the print of a heavy medallion dragged through mud.
+! reveal:yellyark xp+50
+@ wake | Awaken Vorn | golem | if=has:vornamulet
+n.grand: The amulet flares. Vorn's eyes kindle, and the great guardian kneels to its new ward.
+bram.wonder: Fifteen years waiting in the rain. Welcome back, old friend.
+! ally:vorn xp+200
+
+= yellyark | Yellyark | goblinvillage | 89-90 | x=45.5 y=32 lvl=2
+@ enter
+n.curious: The goblin village of Yellyark sits in a vast net, slung beneath a bent tree. It looks unsettlingly like a catapult.
+sable.nervous: Nobody touch any vines. I'm serious. That whole village is loaded.
+
+@ queen | Queen Grabstab | grabstab | main
+grabstab.cross: Strangers in Yellyark! You want my shiny? Everyone wants Grabstab's shiny!
+? Trade something shinier. [cost 50] {clever}
+  grabstab.joy: Ooh! Shinier shiny! Take the old one. Go away!
+? Steal the amulet. [sli 14] {free}
+  n.sly: A stumble, an apology, and the amulet is in your sleeve.
+  ~
+  grabstab.angry: Thief! Cut the vine! Cut it!
+  ! jump launch
+? Challenge the queen. {bold}
+  ! fight goblin goblin goblinboss goblin
+  grabstab.plead: Enough! Take it! Grabstab has other shinies!
+! item:vornamulet reveal:vorn xp+150
+
+@ launch | | | hidden
+n.urgent: A goblin hacks through the launch vine. The tree whips upright, and Yellyark sails over the canopy.
+! fx shake
+n.wry: You land in a distant pond, in a rain of huts and outraged goblins. The amulet bobs up beside you.
+! hp-6 item:vornamulet reveal:vorn xp+150
+
+= beluarian | Fort Beluarian | fort | 54-57 | x=61 y=18.5 lvl=1 known
+@ enter
+n.calm: The banner of Baldur's Gate hangs limp above Fort Beluarian, where the Flaming Fist claims half of Chult on paper.
+
+@ liara | Liara Portyr | liara | main
+liara.cold: Commander Liara Portyr. Without my charter, anything you find in Chult is mine to confiscate.
+? Buy a charter of exploration. [cost 50] {+charter}
+  liara.smug: A pleasure doing business. Half your profits belong to the Fist. Do try to be honest.
+? Earn one by hunting ghouls. {bold}
+  ! fight ghoul ghoul ghoul
+  liara.firm: Efficient. Your charter is granted.
+  ! +charter
+? Investigate the giant tracks to the south. {+giants reveal:hvalspyd +charter}
+  liara.tense: Footprints three feet long, heading south. Find out what made them and your charter is paid.
+? Chult isn't yours to license. {free honest}
+  liara.scorn: Then stay clear of my patrols.
+
+@ qawasha | Qawasha | qawasha
+qawasha.calm: I am Qawasha of the Emerald Enclave. This is Kupalue. It means Weed. Don't laugh, he's sensitive.
+n.wry: The small leafy creature at his side waves solemnly.
+? Will you guide us against the undead? [if !guide] {kind guide:qawasha}
+  qawasha.warm: Gladly. The forest spirits favor those who walk gently.
+? Teach us about jungle remedies. {wise}
+  qawasha.think: Sinda berries ward off sickness. Menga leaves close a wound. And never eat a second ryath root in one day.
+  ! pot+1 item:repellent
+
+@ quarters | Commander's quarters | chest | if=zhanthi
+n.tense: Under Liara's cot sits a locked strongbox.
+? Pick the lock. [sli 14] {clever}
+  n.sly: Inside lies a sending stone, paired with one held by a pirate captain. Proof enough for Zhanthi.
+  ! +proof gold+100 xp+100
+  ~
+  n.urgent: Boots on the stairs. You slip out with nothing but a racing heart.
+? Leave it be. [leave]
+
+@ proof | Report on the giants | liara | if=giantsdone&!charterpaid
+liara.surprise: Frost giants? In Chult? Take these arrows. You've earned them.
+! item:arrows +charterpaid xp+100
+
+= hvalspyd | Hvalspyd | beach | 64 | x=70 y=25.5 lvl=4
+@ enter
+n.dread: Anchored off the beach is a longship the size of a fortress, its sails stitched from white dragon wings.
+dengo.confused: Is that frost? On a palm tree?
+
+@ drufi | Drufi | drufi | main
+drufi.cross: This land is a boiling swamp. You! Small things! Where is the human who wears the Ring of Winter?
+? We haven't seen him. {honest}
+  >artus
+    drufi.menace: You smell of winter. You lie badly.
+    ! fight frostgiant wolf
+  >else
+    drufi.scorn: Useless. Get out of my sight.
+? Send her the wrong way. [dec 13] {clever}
+  drufi.command: South, then! Giants, march!
+  ! xp+150
+  ~
+  drufi.angry: You take Drufi for a fool!
+  ! fight frostgiant wolf
+? Stand and fight. {bold}
+  ! fight frostgiant wolf
+! +giantsdone item:giantaxe xp+100
+
+= castigliar | Port Castigliar | beach | 72,82 | x=67 y=32 lvl=2
+@ enter
+n.sad: Seven rotting huts and an emptied graveyard are all that remain of Port Castigliar.
+@ graves | Desecrated graves | bones | main
+n.dread: The graves were dug up from the inside. Something in the treeline giggles.
+! fight ghoul ghoul zombie
+! gold+40
+
+= mezro | Mezro | ruins | 74-75 | x=63.5 y=35 lvl=2 known
+@ enter
+n.solemn: Mezro, once the holiest city in Chult. Now vines choke its flooded avenues, and looters have picked the stones clean.
+dengo.sad: My grandmother was born on this street. She used to say the city would come home one day.
+
+@ artus | A wary traveler | artus | main
+n.tense: The air turns suddenly cold. A weathered man lowers a bow, and beside him a small reptilian warrior rests a hand on a gleaming sword.
+artus.cold: That's close enough. Who sent you?
+? No one. We're hunting the Soulmonger. {honest}
+  artus.relief: The Soulmonger. Then we're on the same side. I'm Artus Cimber. This is Dragonbait.
+  n.warm: Dragonbait bows, and the air fills with the scent of woodsmoke.
+  artus.wry: Woodsmoke means he's fond of you. Lemon is joy. Ham means he's about to do something reckless.
+? Your daughter Xandala is looking for you. [if xandala]
+  artus.grim: I don't have a daughter.
+  ! jump xan
+? Admire his ring. [arc 15] {wise}
+  n.eerie: Frost creeps along the band on his finger. The Ring of Winter, an artifact that has kept its bearer alive for over a century.
+  artus.weary: Yes, it's what you think. No, you can't have it.
+  ~
+  artus.dry: Family heirloom. Hands to yourself.
+artus.sad: My wife, Alisanda, is with the real Mezro, hidden beyond this world. I'm searching for the oracle of Orolunga to bring them home.
+>xandala
+  ! jump xan
+  ! stop
+? Travel with us. {kind ally:artus +artus reveal:orolunga}
+  artus.firm: For a while. If my hunters get too close, I leave. I won't bring them down on you.
+? Wish him luck. {+artus reveal:orolunga}
+  artus.warm: And to you. Watch for the frost on the leaves.
+
+@ xan | | | hidden
+xandala.menace(dropping the act): Father? Please. I don't have a father. I have ambitions. Give me the ring, old man.
+>summerwise
+  n.wry: Summerwise spits a puff of sparks in her face.
+! fight xandala
+artus.relief: Another one. Thank you. I owe you for that.
+! -xandala +xanbeaten +artus ally:artus reveal:orolunga xp+100
+
+@ carving | Flaming Fist leavings | rubble
+n.dry: A Flaming Fist survey stake. Someone has carved a rude opinion of it in Chultan.
+! xp+25
+
+= firefinger | Firefinger | spire | 52-54 | x=57 y=35 lvl=3
+@ enter
+n.wonder: Firefinger. Three hundred feet of sheer rock crowned with a beacon that never goes out.
+>guide=azaka
+  azaka.nervous(steeling herself): I hate this. I truly hate this. Up we go.
+
+@ climb | Climb the spire | ladder | main
+! play climb
+  n.tense: A rung snaps. You catch the next and haul yourself on, shaking.
+  ! hp-5
+n.dread: In a cave halfway up, leathery winged shapes stir around a bound prisoner. An aarakocra.
+! fight pterafolk pterafolk
+n.relief: The captive, Nephyr of Kir Sabal, stretches his freed wings and speaks of an elder who can lend the gift of flight.
+! +nephyr reveal:kirsabal xp+100
+
+@ top | The pinnacle | beacon | if=done:climb main
+n.urgent: At the summit, the scarred pterafolk chieftain Nrak shrieks and dives out of the sun.
+! fight pterafolk nrak pterafolk
+n.calm: Among the bones lies a carved wooden mask in the shape of a tiger.
+>guide=azaka
+  azaka.tender(overcome): My family's mask. After all these years.
+  n.wonder: For a heartbeat her shadow on the rock has stripes and a tail. She meets your eye and does not explain.
+  ! bondall+2 charm:azaka +maskfound
+>else
+  ! item:beastmask
+n.grand: From this height all Chult unfolds below. Smoke over the Peaks of Flame. Mist over the Aldani Basin.
+! reveal:aldani reveal:nangalore reveal:dungrunglung gold+100 xp+150
+
+= muhahah | Ataaz Muhahah | gorge | 41-42 | x=63 y=37.5 lvl=3
+@ enter
+n.eerie: Ataaz Muhahah, the Laughing Gorge. A thousand monkeys shriek above an ancient bridge, and now and then the echoes braid into laughter.
+
+@ shrine | Shrine on the bridge | statue | main
+n.tense: Midway across, a stone warrior in a war mask guards the span. A maze is carved at its feet, and a skeleton lies beside it.
+? Trace the maze with your fingertip. {wise}
+  n.relief: The stone eyes dim. Ubtao loved mazes, and he loved those patient enough to walk them.
+  ! xp+100
+? Pry out the glittering eyes. {greedy}
+  n.dread: The gems are glass. The statue is not merely a statue.
+  ! fight golem
+? Swing across on the vines below. [ath 12] {free}
+  n.wry: You arrive on the far side with leaves in your hair and one outraged monkey.
+  ! xp+75
+  ~
+  ! hp-5
+  n.wry: The monkeys win that round. You climb back, scratched and humbled.
+
+= dungrunglung | Dungrunglung | swamp | 49-51 | x=55 y=40.5 lvl=3
+@ enter
+n.curious: A living maze of thorns guards the grung kingdom of Dungrunglung. At its heart squats a sixty foot shrine shaped like a frog.
+
+@ maze | Thorn maze | hedge | main
+? Find the path through the shifting thorns. [sur 13]
+  n.relief: You read the creep of the vines and slip through just ahead of them.
+  ~
+  n.tense: The maze bites back.
+  ! hp-5
+  ! fight vine zombie
+
+@ krrook | Krr'ook | krrook | if=done:maze main
+n.sly: A red-skinned priestess named Krr'ook draws you aside. Her king means to summon the goddess Nangnang tonight.
+krrook.nervous: The goddess will not come. She never comes. When she fails him, Groak will blame us all.
+krrook.sly: I have magic paints. Help me make a goddess for one night, and you will be rewarded.
+? Put on the performance of a lifetime. {clever}
+  ! play ritual
+    krrook.fear: He doubts! Quickly, do something divine!
+    ! fight grung grung grungelite
+    ! jump rewarded
+  n.wry: The painted goddess rises in the firelight, croaks a blessing, and vanishes in a puff of spores. King Groak weeps with joy.
+  ! jump rewarded
+? Tell King Groak the truth. {honest}
+  n.dry: King Groak considers the truth, then orders everyone thrown in the prison pit.
+  ! fight grung grungelite grung
+  ! jump rewarded
+
+@ rewarded | | | hidden
+krrook.relief: You saved my people. Take this ring. It jumps almost as well as a grung.
+krrook.whisper: One more secret. The dying curse comes from the south, where the old city sleeps between the fire and the iron.
+! item:jumpring clue xp+150
+
+= needles | Needle's Bones | bones | 80-81 | x=66 y=44 lvl=3
+@ enter
+n.wonder: In a flooded sinkhole curve the ribs of a green dragon, picked clean long ago.
+>guide=faroul
+  faroul.triumph: Behold! The legendary hoard! I told you it was real. Gondolo, I told them!
+@ pool | Stir the pool | water | main
+n.urgent: The water boils with quippers.
+! fight quippers quippers
+@ door | Hidden door | door
+? Search the stonework. [per 14] {wise}
+  n.joy: A concealed door grinds open on a dead adventurer's last stash. Diamonds, and a wand carved with a screaming face.
+  ! gold+150 item:fearwand xp+100
+  ~
+  n.dry: Stone, moss, and more stone.
+  ! end
+? Knock along the wall patiently. {day+1}
+  ! gold+150 item:fearwand xp+50
+
+= narwhal | Wreck of the Narwhal | jungle | 84-85 | x=70 y=41 lvl=3
+@ enter
+n.confused: Miles from any sea, a barnacled galleon lies upside down in the jungle.
+sable.confused: No. I refuse. How does a ship get here?
+@ bw | The man in the wreck | hunter | main
+n.tense: A broad-shouldered hermit watches from the hull, flanked by small folk made of mold and leaves.
+? Offer a gift of food. {kind}
+  n.warm: He shares what he has and points the way to Nangalore. His face is strikingly like Wakanga's.
+  ! pot+2 reveal:nangalore reveal:needles xp+75
+? Search the hold uninvited. {greedy}
+  ! fight vegepygmy vegepygmy thorny
+  ! gold+100
+
+= mbala | Mbala | plateau | 72-74 | x=37.5 y=39.5 lvl=4
+@ enter
+n.dread: After a brutal climb, the plateau of Mbala. Empty huts, and a gate heaped with human skulls.
+>guide=eku
+  eku.cold(gentle voice turned to iron): Only one soul lives here now. She is no wise woman. She is a hag, and she ate this village.
+
+@ pupu | Nanny Pu'pu | pupu | main
+pupu.eerie(syrupy sweet): Visitors for old Nanny! Sit, sit. The pterafolk killed everyone here but me. Poor, blind me.
+pupu.sly: Bring me a life, dearie, and Nanny can make the dead walk and talk again.
+tamsin.scorn: Absolutely not.
+? Expose her. {honest bold}
+  pupu.cackle: Clever little morsels! Come out, my poppet!
+  ! fx shake
+  n.fear: The earth splits and a stitched giant of flesh claws its way up.
+  ! fight hag fleshgolem
+  ! jump loot
+? Play along and search her hut. [dec 14] {clever}
+  n.sly: While she croons over her pot, you pocket her treasures.
+  ! jump loot
+  ~
+  pupu.angry: Thieving hands in Nanny's house!
+  ! fight hag fleshgolem
+  ! jump loot
+? Back away slowly. [leave]
+
+@ loot | | | hidden
+n.grim: At the bottom of her cistern you find black gems and ten bars of adamantine, stamped in the forges of Hrakhamar.
+! gold+200 reveal:hrakhamar +hagdone xp+200
+
+@ nest | Pterafolk nest | nest
+n.tense: Below the southern cliff, pterafolk roost in a cave.
+? Clear the nest. {bold}
+  ! fight pterafolk pterafolk pterafolk
+  ! pot+2
+? Leave them. [leave]

@@ -1,0 +1,222 @@
+# tomb3 | Cradle of the Death God | The Tomb of the Nine Gods, levels five and six
+
+= level5 | Level 5: Gears of Hate | gears | 169-178 | lvl=10
+@ enter
+n.dread: The Gears of Hate. Whole rooms revolve on cogs of stone, grinding above a black and lightless lake.
+bram.wonder(grudging admiration): I despise the purpose. I cannot fault the engineering.
+
+@ control | Control lectern | console | main
+n.curious: An iron lectern bristling with levers. A red dial, a blue dial, and one shaped like a star.
+? Study the mechanism. [inv 14] {wise}
+  n.relief: You map every gear in your head before touching a thing.
+  ! xp+100
+  ~
+  n.urgent: Acidic slime sprays from the pipes!
+  ! hp-8
+! play gears
+n.triumph: With a boom that shakes dust from the ceiling, the cogs lock into a path forward.
+! +geared item:starlever
+
+@ cogs | Cog of blood | wardrobe
+n.eerie: Five wardrobes stand in a rust-red room. Each door hums with a different hell.
+? Open one. {bold}
+  ! fight devil devil
+  ! gold+250
+? Leave them shut. {wise}
+
+@ jugg | Stone juggernaut | juggernaut
+n.tense: At the end of a sloping hall, a jeweled idol slumbers on rollers of stone. In a broken statue's fist burns a great ruby.
+? Pry out the Eye of Zaltec. {greedy}
+  >has:scepter
+    n.triumph: The juggernaut lurches forward. You raise Napaka's scepter, and the engine bursts into gravel.
+  >else
+    n.urgent: The floor tilts and the juggernaut rolls!
+    ! fight juggernaut
+  ! item:zaltec gold+300
+? Leave the ruby. {wise}
+
+@ lake | Underground lake | lake | if=geared
+n.eerie: Three vast eyes open beneath the black water. An aboleth's voice slides into your mind, ancient and fractured.
+? Ask what lies below. [prs 15] {clever}
+  n.grim: It shows you a cradle above a lake of fire, a prison of souls, and three hags stirring the dark.
+  ! +knowatropal charm:insight xp+150
+  ~
+  ! fight aboleth
+? Row past in silence. {wise}
+
+@ mastodon | Golden mastodon | mastodon | if=has:starlever
+n.grand: A mastodon of solid gold stands upon a turning cog. There is a star-shaped socket in the cog beneath it.
+? Climb onto its tusks and fight. {bold}
+  ! fight devil devil devil
+  n.solemn: When the flames die, the silent shade of the hero Ch'gakare offers you a chalice carved from a tyrant's skull.
+  ! item:chalice xp+200
+? Step back. [leave]
+
+@ orrery | Armillary sphere | orrery
+n.wonder: Jeweled planets circle a brass chair.
+? Align the wandering stars. [arc 15] {wise}
+  n.joy: The spheres chime in harmony and starlight knits your wounds.
+  ! heal charm:heroism
+  ~
+  ! fight nycaloth
+  ! gold+200
+
+@ key5 | Octagon skull | keyskull | if=geared main
+! fight keyskull tombdwarf tombdwarf
+! key+1
+
+@ down | Stairs to the cradle | stairs | if=key>=5 main
+n.solemn: Five skulls. One last stair. No one speaks on the way down.
+! go level6
+
+= level6 | Level 6: Cradle of the Death God | cradle | 179-184 | lvl=10
+@ enter
+n.dread: Green smoke, a bubbling cauldron, and a gate with five sealed locks. The lair of the Sewn Sisters.
+
+@ dolls | Three little dolls | dolls
+n.sad: Three ragged dolls huddle on a shelf. They whisper that the sisters are coming, and beg you to be kind to them.
+? Promise to free them. {kind}
+  n.tender: Strawbundle shares a secret. The way out lies beyond the bones, through a pool of black.
+  ! charm:heroism +dolls
+? Ignore the dolls.
+
+@ cage | The cage | cage
+n.surprise: In an iron cage sits a prisoner with your face, your voice, and your memories.
+sable.fear: Nope. I don't care how magical this is. Nope.
+? Release your double. {kind}
+  n.wry: Your double hugs you, apologizes for something you did years ago, and runs for the exit.
+  ! xp+100
+? Leave the cage locked. {cruel}
+
+@ trials | The five trials | seals | main
+n.tense: Five doors, five trials. A triangle of glass. A square of flying pages. A feast. A hall of candles. A book of rhymes.
+? Work through them together. {kind}
+  ione.firm: Glass breaks from three points at once. Chalk makes the phantom real. Read the rhyme backward. Trust me.
+  ! play sequence trials
+    ! hp-10
+? Smash straight through. {bold}
+  ! fight mephit boar boar
+  ! hp-6
+n.grand: One by one the skeleton keys turn. The fifth lock opens with a sound like a dying breath.
+! fx shake
+groat.cackle: Look, sisters! Our guests let themselves in! And just in time for supper!
+groat.sly: We've been in your dreams for weeks, dearies. We know every little fear. Every little longing.
+tamsin.brave: Then you know we're not leaving.
+? Fight the Sewn Sisters. {bold}
+? Bluff that Acererak sent you. [dec 16] {clever}
+  groat.cross: The master sends his own rats now? Go on, then. And when you crawl out, use the black pool.
+  ! +hagdeal xp+300
+  ! stop
+  ~
+  groat.cackle: Liar, liar! Into the pot!
+! fight hag2 hag2 hag2
+groat.pain: The little god will eat you! Bones and all!
+! xp+300
+
+@ gate | Skeleton gate | gate | if=done:trials main
+! ui eve
+! go nursery
+
+= nursery | Cradle of the Death God | nursery | 184-189 | lvl=11
+@ enter
+n.dread(awe and horror): A cavern of fire. Suspended over the lava hangs a cylinder of black crystal, churning with ten thousand stolen souls.
+n.grim: And clinging to it, vast and pale and unfinished, the atropal opens its eyes.
+dengo.firm: That's every soul it's taken. Everyone we came for. Cut it down!
+>gods>=1
+  n.grand: The trickster gods roar in your blood, hungry for revenge.
+  ! +godswrath
+@ monger | The Soulmonger | soulmonger | main
+? Shatter the Soulmonger first. {wise +mongerfirst}
+  bram.command: Break the struts! Drop that cursed thing in the fire!
+? Strike at the atropal. {bold}
+! fight atropal soulmonger wraith
+! fx shatter
+n.triumph(overwhelming release): The Soulmonger splits. A storm of souls pours upward, ten thousand lights rising home.
+n.hope: Across the world, the death curse breaks.
+! +cured
+n.dread: Then the temperature drops. On the far balcony stands a lich in rotted majesty, leaning on a staff crowned with a skull.
+acererak.cold(silken contempt): I have been collecting heroes for longer than your little kingdoms have stood. You are a footnote.
+acererak.angry: And yet you come into my house. You break my things. You murder my god!
+? Your god is dead. Leave this world. {bold}
+? We're not afraid of you. {honest}
+? Say nothing. Raise your weapon. {free}
+>god:kubazan
+  kubazan.triumph: Now! Hit the bag of bones with everything!
+>god:shagambi
+  shagambi.command: For Omu! For every soul he stole!
+>god:moa
+  moa.firm: Here is the truth, lich. You are going to lose.
+acererak.scorn: Insolent specks. Kneel.
+! fight acererak
+acererak.angry(retreating fury): This is not finished! I will find you again, and on that day you will beg for an ending!
+! fx teleport
+n.relief: He is gone. Only drifting embers remain, and the sound of your own breathing.
+ione.joy(disbelieving laughter): {laugh} We won. We actually won. I need to write this down immediately.
+! +won xp+1000
+
+@ library | The Red Library | books | if=won
+n.sly: In a library walled in crimson, a dozing old scholar opens one eye. His shadow on the wall has the ears of a fox.
+? Ask politely for the way out. {kind}
+  n.wry: Mister Fox gestures toward the hall of three paths. Do avoid the red one, he advises.
+  ! +foxhint
+? Browse the forbidden shelves. [arc 15] {wise}
+  ! charm:insight gold+300
+  ~
+  ! hp-6
+
+@ out | Hall of Finality | paths | if=won main
+n.eerie: Three tiled paths. Red, gold and violet. A burned skeleton points to a bare wall.
+? Follow where the bones point. {wise}
+? Go straight to the black pool. [if dolls|hagdeal|foxhint] {wise xp+100}
+? Take the violet path.
+  n.calm: The violet path winds to a dead end and a forgotten purse. You turn back to the bones.
+  ! gold+200
+? Take the red path.
+  n.urgent: The floor vanishes. You claw your way back from the edge.
+  ! hp-10
+n.wonder: Behind the wall waits a pool of liquid night. You take each other's hands and step through.
+! go epilogue
+
+= epilogue | Epilogue | harbor | 189-190 | hidden
+@ enter
+n.grand: Dawn over Port Nyanzaru. Bells are ringing from every temple on the hill.
+>late
+  n.sad: Syndra Silvane did not live to see it. But her soul flew free with all the others, and in time the priests called her home.
+>else
+  n.joy: On the steps of Wakanga's villa, Syndra Silvane lifts away her silver mask and turns her face to the sun.
+syndra.joy(strong and clear at last): Welcome back, my friends. I find I owe you rather more than a magic item.
+wakanga.joy: The city will feast for a tenday! I've already commissioned a mural. It's mostly of me, but you're in it.
+>draza
+  draza.warm: Our home, our table, whenever you want it. Belym's been cooking since sunrise.
+>rasdead
+  n.hope: With Ras Nsi gone, the mists over Mezro begin, very slowly, to thin.
+>pact
+  n.dread: Far to the south, Ras Nsi keeps his bargain, and his throne. For now.
+>has:chalice
+  mwax.proud: The Skull Chalice of my ancestors. You have given Chult back its memory. I will not forget it.
+>has:crown
+  n.eerie: The Black Opal Crown is locked in the deepest vault in the city. Some nights, the guards hear it humming.
+>artus
+  artus.warm: If you're ever in Mezro, look for us. Dragonbait insists. That's the lemon you're smelling.
+tamsin.warm: Odalys is on her feet and already shouting at recruits. I've never heard anything so lovely.
+dengo.joy: My father's back on his ferry. He hugged me for a full minute and then criticized my knots.
+sable.tender: Rook's free. I felt it. I think I'll stay in one place for a while.
+bram.warm: Hesk sent a letter. Mostly complaints. He's going to be fine.
+ione.proud: The professor wants a full report. I've drafted nine hundred pages. That's the introduction.
+>romance=tamsin
+  tamsin.love: A small house, a large dog. I meant every word. Come home with me.
+>romance=dengo
+  dengo.love: Every map I draw from now on has you in it. Right next to me.
+>romance=sable
+  sable.love: Turns out the greatest treasure in Chult was the person who asked me to stay. Don't tell anyone I said that.
+>romance=bram
+  bram.love: The forge is lit and the door's open, love. Welcome home.
+>romance=ione
+  ione.love: I spent a century studying how stories end. I like ours. It doesn't.
+>pair=ti
+  n.warm: Tamsin and Ione leave together for the northern libraries, walking very close.
+>pair=db
+  n.warm: Dengo and Bram open a workshop by the harbor. Maps on one wall, ironwork on the other, and two cups always on the table.
+n.tender: The curse is broken. The jungle breathes. And somewhere beyond the world, an old lich begins, patiently, to plan.
+n.grand: This was the Tomb of Annihilation.
+! ui credits
