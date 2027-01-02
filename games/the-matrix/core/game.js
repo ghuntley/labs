@@ -117,7 +117,7 @@ export class Game {
     this.scale = this.scaleTarget = 1; this.slowT = 0; this.hitStop = 0;
     for (const k in this.post) if (k !== 'fade' && k !== 'fadeColor') this.post[k] = 0;
     this.postTarget = {}; this.ctrl = 'none'; this.cine = false; this.skipping = false; this.kit = new Set();
-    this.cam.followOpts = {}; this.cam.assist = null; this.cam.handheld = 0; this.cam.trauma = 0; this.cam.frameOn = null; this.cam.custom = null; this.cam.s = null; this.cam.mode = 'follow'; this.cam.target = null;
+    this.cam.followOpts = {}; this.cam.assist = null; this.cam.handheld = 0; this.cam.trauma = 0; this.cam.frameOn = null; this.cam.custom = null; this.cam.s = null; this.cam.mode = 'follow'; this.cam.target = null; this.cam.light = this.cam.subject = null;
     this.input.clear(); this.viewHooks = []; this.timeScaleLock = false;
     this.event('beatReset', {});
   }
