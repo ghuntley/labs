@@ -78,7 +78,7 @@ export class BodyFx {
     const g = this.att.chains || (() => {
       const n = 44, m = new THREE.InstancedMesh(K.link, K.linkM, n), M4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3();
       const quad = f.rig.kind !== 'biped', r = (I.girth || f.height * 0.12) * 1.25, rz = Math.max(I.depth || r, r * 0.8) * 1.12, L = Math.max(0.012, f.height * 0.022);
-      const bone = f.bones.spine || f.bones.chest || f.inner, bi = f.S.i(bone.name), o = bi >= 0 ? f.S.rest[bi] : new THREE.Vector3();
+      const bone = f.bones.spine || f.bones.chest || f.inner, bi = f.S.i(bone === f.bones.spine ? 'spine' : 'chest'), o = bi >= 0 ? f.S.rest[bi] : new THREE.Vector3();
       for (let i = 0; i < n; i++) { const u = i / n, a = u * Math.PI * 4; if (quad) { const c = I.girthC || [0, f.height * 0.55, 0]; p.set(Math.cos(a) * r, c[1] + Math.sin(a) * r, c[2] + (u - 0.5) * r); e.set(i % 2 ? 0 : Math.PI / 2, 0, a + Math.PI / 2, 'ZXY'); }
         else { p.set(Math.sin(a) * (r + (I.shX || 0) * 0.35), (I.hipY + (I.shY - I.hipY) * (0.25 + u * 0.55)), Math.cos(a) * rz + 0.02); e.set(i % 2 ? Math.PI / 2 : 0, a, 0, 'YXZ'); }
         p.sub(o); M4.compose(p, q.setFromEuler(e), s.set(L * 1.5, L, L)); m.setMatrixAt(i, M4); }
