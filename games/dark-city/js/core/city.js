@@ -36,7 +36,7 @@ export class City {
     this.events = [];
     const specs = [...(def.buildings || []), ...(def.grid ? generate(def.grid, def.seed ?? 7) : [])];
     specs.forEach(s => this.add(s));
-    this.ground = def.ground ?? 0;
+    this.ground = def.ground === undefined ? 0 : def.ground;
   }
   add(o) { const b = new Building(o, this.list.length); this.list.push(b); this.byId.set(b.id, b); return b; }
   get(id) { return typeof id === 'string' ? this.byId.get(id) : id; }
@@ -60,8 +60,11 @@ export class City {
     this.time += dt;
     let act = 0;
     for (const b of this.list) {
-      const px = b.x, pz = b.z, pt = b.top;
-      let moved = 0;
+      // values written directly since the last step count as movement too
+      const L = b.last || (b.last = [b.x, b.z, b.top, b.twist + b.yaw + b.morph]);
+      const px = L[0], pz = L[1], pt = L[2];
+      let moved = Math.abs(b.x - px) + Math.abs(b.z - pz) + Math.abs(b.top - pt) + Math.abs(b.twist + b.yaw + b.morph - L[3]) * 10;
+      if (moved > 20) moved = 0;
       if (b.anim) {
         const a = b.anim; a.t += dt;
         if (a.t >= 0) {
@@ -76,6 +79,7 @@ export class City {
           b[k] = v;
         }
       }
+      L[0] = b.x; L[1] = b.z; L[2] = b.top; L[3] = b.twist + b.yaw + b.morph;
       if (dt > 0) {
         b.vel[0] = (b.x - px) / dt; b.vel[1] = (b.top - pt) / dt; b.vel[2] = (b.z - pz) / dt;
         b.moving = damp(b.moving, clamp(moved / dt / 4, 0, 1), 6, dt);
