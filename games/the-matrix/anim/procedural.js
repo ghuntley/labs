@@ -145,7 +145,7 @@ export const procedural = {
       if (this.lod < 2) { qeuler(_q, 0, sp[NOD], noise(this.time * 0.9, this.seed) * sp[NOD] * 1.5, noise(this.time * 0.7, this.seed + 3) * sp[NOD]); qmul(P.q, HEAD * 4, P.q, HEAD * 4, _q, 0); sk.fk(P, HEAD, 6); }
     }
 
-    if (T.bearing && this.lod < 2) this.bearing(dt, a, P, dead);
+    if (T.bearing && this.lod < 2) { this.bearing(dt, a, P, dead); this.perform(dt, a, P, dead); if (this.weightShift(dt, a, P)) disturbed = true; }
     if (this.strainW > 0) this.tremble(dt, a, P);
 
     if (this.refit && this.lod < 2 && !this.gun) this.fitHands(P);
@@ -188,7 +188,7 @@ export const procedural = {
     // an occasional nod of assent
     if (hears) {
       this.nodIn = (this.nodIn ?? 1 + this.rand() * T.listenEverySec) - dt;
-      if (this.nodIn <= 0) { this.nodIn = T.listenEverySec * (0.6 + this.rand()); if (WARM.test(L.emo || 'neutral') && this.rand() < 0.4 + k * 0.5) this.nodT = 0; }
+      if (this.nodIn <= 0) { this.nodIn = T.listenEverySec * (0.6 + this.rand()); if (!this.reply && WARM.test(L.emo || 'neutral') && this.rand() < 0.4 + k * 0.5) this.nodT = 0; }
     }
     let nod = 0;
     if (this.nodT >= 0 && this.nodT !== undefined) { this.nodT += dt; const u = this.nodT / 0.9; if (u >= 1) this.nodT = -1; else nod = Math.sin(u * Math.PI * 2) ** 2 * (1 - u * 0.5) * T.listenNodRad * k * (open ? 1 : 0); }
@@ -424,7 +424,7 @@ export const procedural = {
 
   // Hands held at the head (phone, glasses, earpiece) should travel with it when the gaze turns.
   nearHead(P) {
-    if (this.lod > 1 || this.gun || !(this.layerW > 0.01 || this.upW > 0.01 || /phone|smoke|cry|hands_head/.test(this.baseName) || this.seatOver)) return 0;
+    if (this.lod > 1 || this.gun || !(this.layerW > 0.01 || this.upW > 0.01 || /phone|smoke|cry|hands_head/.test(this.baseName) || this.seatOver || (this.lisFull && this.lisW > 0.01))) return 0;
     const sk = this.sk, k = this.k; let bits = 0;
     sk.point(_v, 0, HEAD, 0, 0.07 * k, 0.03 * k);
     for (let i = 0; i < 2; i++) {
@@ -492,7 +492,10 @@ export const procedural = {
       const hy = Math.atan2(_v[0], _v[2]), hp = Math.asin(clamp(_v[1], -1, 1));
       yaw = clamp(yaw, -T.lookYawMaxRad, T.lookYawMaxRad) - hy; pitch = clamp(pitch, -T.lookPitchMaxRad, T.lookPitchMaxRad) - hp;
       // listening nods and a lowered chin ride on the gaze
-      if (T.bearing && !this.addOn && this.lod < 2) pitch -= (this.nodNow || 0) + sp[MOOD_H] * 0.5;
+      if (T.bearing && !this.addOn && this.lod < 2) {
+        pitch -= (this.nodNow || 0) + sp[MOOD_H] * 0.5;
+        if (this.pf) { pitch += this.pf.ap - this.pf.nod; yaw += this.pf.ay; }
+      }
       if (this.fresh) { sp[LOOK_Y] = yaw; sp[LOOK_P] = pitch; sp[EYE_Y] = yaw; sp[EYE_P] = pitch; }
       if (Math.abs(yaw - sp[EYE_Y]) > 0.5) this.face.blink();
     }
@@ -789,6 +792,7 @@ export const procedural = {
       if (this.painT > 0 && !ex) { ex = 'pain'; ew = 0.7; }
       if (a.alive === false && (!this.actClip || this.act?.ended)) { ex = 'sleep'; ew = 1; }
       // nor does a line carry on from a body that has hit the floor
+      if (T.bearing) this.faceLife(dt, a);
       this.face.hush = a.alive === false && (this.actClip ? !!this.actClip.m.thud && this.actT > this.actClip.m.thud : this.posture === 'down');
       if (P.c[CH.mouth] > 0.01 && !a.speaking) { const t = a.talk; this.mouthProxy ||= {}; this.face.update(dt, Object.assign(this.mouthProxy, { face: a.face, faceW: a.faceW, alive: a.alive, talk: Math.max(t || 0, P.c[CH.mouth]), speaking: null, fx: a.fx }), this.fig, ex, ew, this.fresh); }
       else this.face.update(dt, a, this.fig, ex, ew, this.fresh);

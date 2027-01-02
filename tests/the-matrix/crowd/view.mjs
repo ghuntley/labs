@@ -1,0 +1,86 @@
+// Look at crowds in the game's renderer, on an empty lit stage.
+//   node tests/the-matrix/crowd/view.mjs lineup [--kind business] [--people a,b] [--clip idle] [--out /tmp/cv]
+//   node tests/the-matrix/crowd/view.mjs clips [--sex m] [--clips walk,talk] [--frames 4]
+//   node tests/the-matrix/crowd/view.mjs street [--kind city] [--n 300]
+//   node tests/the-matrix/crowd/view.mjs props
+//   node tests/the-matrix/crowd/view.mjs lods
+// Common: --q high --size 1280x720 --yaw 0.4 --dist 6 --args 'gfx=handheld' --eval 'js'
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { launch, args } from '../dress/harness.mjs';
+
+const A = args(), mode = A._[0] || 'lineup', out = resolve(A.out || '/tmp/cv'); mkdirSync(out, { recursive: true });
+const size = (A.size || '1280x720').split('x').map(Number);
+const H = await launch({ q: A.q || 'high', size, args: A.args || '' });
+await H.page.evaluate(async ([look]) => {
+  const T = window.__TRAILER__; await T.sandbox('greybox', { cast: '' });
+  const { SETS } = await import('./core/registry.js'), g = T.app.g;
+  const def = { id: 'stage', look, bounds: [-150, -2, -150, 150, 30, 150], floor: 0, colliders: [], anchors: { start: [0, 0, 0, 0] },
+    env: { interior: false, sky: 'overcast', sun: { dir: [0.5, 0.75, 0.6], intensity: 3 }, fog: false, dress: { auto: false }, dof: 0, grain: 0, vignette: 0 },
+    view: async () => ({ build({ R, THREE, root }) {
+      const f = new THREE.Mesh(new THREE.BoxGeometry(300, 0.2, 300), R.material('concrete', { tint: '#7a7874' })); f.position.y = -0.1; f.receiveShadow = true; root.add(f); return {};
+    } }) };
+  g.env.sets.stage = def; SETS.stage = def; await g.stage('stage'); await T.skip(0.3, 0.1);
+  window.cv = {
+    async make(n, o) { window.cv.C?.dispose(); const C = window.cv.C = T.V.crowds.create(n, { lens: 0, glance: false, ...o }); T.V.root.add(C.object); await C.ready; await T.V.crowds.settle(); return C; },
+    async shot(pos, look, fov = 40, n = 4) { T.camera(pos, look, fov, { aperture: 0 }); await T.step(1 / 30, n); const c = document.createElement('canvas'); const s = document.getElementById('scene'); c.width = s.width; c.height = s.height; await T.grab(c); return c.toDataURL('image/jpeg', 0.9); },
+  };
+}, [A.look || 'neutral']);
+const save = (name, d) => { const f = `${out}/${name}.jpg`; writeFileSync(f, Buffer.from(d.split(',')[1], 'base64')); console.log(f); };
+const run = (fn, a) => H.page.evaluate(fn, a);
+
+if (mode === 'lineup') {
+  const ids = await run(async A => { const { roster } = await import('./crowd/kinds.js'); return A.people ? A.people.split(',') : A.all ? Object.keys(window.__TRAILER__.V.crowds.people) : roster(A.kind || 'business', 99).map(c => c[0]); }, A);
+  const per = +(A.per || 6);
+  for (let i = 0; i < ids.length; i += per) {
+    const part = ids.slice(i, i + per);
+    save(`${A.name || 'lineup'}${i / per}`, await run(async ([part, A]) => {
+      const C = await cv.make(part.length, { kind: A.kind || 'business', list: part.map(body => ({ body, scale: 1, build: 1 })), anim: A.clip || 'idle', props: A.props ? undefined : false, vary: false, colors: A.colors?.split(',') });
+      part.forEach((_, k) => { C.set(k, [(k - (part.length - 1) / 2) * 0.95, 0, 0], +(A.yaw ?? 0.35)); C.anim(k, A.clip || 'idle', { variant: 0, phase: +(A.phase ?? 0.1) }); C.edit(k, { lod: +(A.lod || 0), frozen: true }); });
+      const d = +(A.dist || Math.max(4, part.length * 1.25)), y = +(A.y || 1.0);
+      return cv.shot([0, y + 0.2, d], [0, y, 0], +(A.fov || 30));
+    }, [part, A]));
+    console.log(part.join(' '));
+  }
+} else if (mode === 'clips') {
+  const clips = (A.clips || 'walk,hurry,run,flee,idle,talk,phone,text,browse,dance,dance2,lookup,cower,sit,dine,drink,read,umbrella').split(',');
+  const F = +(A.frames || 6);
+  for (const clip of clips) save('clip-' + clip, await run(async ([clip, F, A]) => {
+    const body = A.body || (A.sex === 'f' ? 'fsuit1' : 'suit1');
+    const C = await cv.make(F, { list: Array.from({ length: F }, () => ({ body, scale: 1, build: 1 })), props: false, vary: false });
+    for (let k = 0; k < F; k++) { C.set(k, [(k - (F - 1) / 2) * 1.3, 0, 0], +(A.yaw ?? 0.9)); C.anim(k, clip, { variant: +(A.v || 0), exact: true }); }
+    await window.__TRAILER__.step(1 / 30, 1, true);
+    for (let k = 0; k < F; k++) C.edit(k, { phase: k / F, frozen: true, lod: 0 });
+    return cv.shot([0, 1.3, F * 1.75], [0, 0.95, 0], 30, 2);
+  }, [clip, F, A]));
+} else if (mode === 'street') {
+  const r = await run(async A => {
+    const n = +(A.n || 300);
+    const C = await cv.make(n, { kind: A.kind || 'business', seed: 3, ...(A.area ? { area: [-8, -30, 8, 10], wander: !!A.wander, anim: A.clip } : { lanes: [-5, -2.5, 0, 2.5, 5].map((x, i) => ({ a: [x, 0, -90], b: [x, 0, 20], w: 2.4, dir: i % 2 ? 0.8 : 0.2 })), rain: A.rain ? 0.8 : undefined }) });
+    const T = window.__TRAILER__; await T.step(1 / 15, 30, true);
+    if (A.panic) { C.panic([0, 0, 0]); await T.step(1 / 15, 20, true); }
+    if (A.gaze) { C.gaze([0, 8, 0]); await T.step(1 / 15, 30, true); }
+    const img = await cv.shot((A.cam || '1,1.7,8').split(',').map(Number), (A.at || '0,1.3,-10').split(',').map(Number), +(A.fov || 50), 6);
+    return { img, st: T.V.crowds.stats(), r: T.V.R.stats() };
+  }, A);
+  save(A.name || 'street', r.img); console.log(JSON.stringify(r.st), r.r.calls, r.r.tris);
+} else if (mode === 'props') {
+  save(A.name || 'props', await run(async A => {
+    const L = [['suit1', 'briefcase', 'walk'], ['fsuit1', 'handbag', 'walk'], ['tee3', 'shopping', 'walk'], ['ftee1', 'tote', 'walk'], ['suit2', 'phone', 'walk'], ['suit3', 'cup', 'walk'], ['fsuit4', 'umbrella', 'walk'], ['jacket2', 'backpack', 'walk'], ['fshirt2', 'shoulder', 'walk'], ['knit2', 'cap', 'idle'], ['coat1', 'hat', 'idle'], ['suit4', 'shades', 'idle'], ['suit1', null, 'phone'], ['fsuit2', null, 'drink'], ['shirt1', null, 'read'], ['fsuit3', null, 'text']];
+    const part = L.slice(+(A.from || 0), +(A.from || 0) + 8);
+    const C = await cv.make(part.length, { kind: 'city', list: part.map(([body, prop]) => ({ body, prop: prop || null, scale: 1, build: 1 })), vary: false });
+    part.forEach(([, , c], k) => { C.set(k, [(k - 3.5) * 1.25, 0, 0], +(A.yaw ?? 0.7)); C.anim(k, c, { variant: 0 }); C.edit(k, { lod: 0 }); });
+    await window.__TRAILER__.step(1 / 30, 10, true);
+    return cv.shot([0, 1.5, 13], [0, 1.1, 0], 30);
+  }, A));
+} else if (mode === 'lods') {
+  save(A.name || 'lods', await run(async A => {
+    const body = A.body || 'fsuit1', C = await cv.make(8, { list: Array.from({ length: 8 }, (_, i) => ({ body: i < 4 ? body : 'suit2', scale: 1, build: 1, top: '#30384a' })), props: false, vary: false });
+    for (let k = 0; k < 8; k++) { C.set(k, [(k - 3.5) * 1.1, 0, 0], +(A.yaw ?? 0.6)); C.anim(k, 'walk', { variant: 0, exact: true }); }
+    const T = window.__TRAILER__; await T.step(1 / 30, 1, true);
+    const cr = T.V.crowds.debug.cr; for (const p of C.people) cr.impostors.ready(p); cr.impostors.bake();
+    for (let k = 0; k < 8; k++) C.edit(k, { lod: k % 4, phase: 0.25, frozen: true });
+    return cv.shot([0, 1.2, 12], [0, 0.95, 0], 30);
+  }, A));
+} else if (mode === 'eval') save(A.name || 'eval', await run(`(async()=>{const T=window.__TRAILER__,V=T.V;${A.eval}})()`));
+await H.close(); process.exit(H.errors.some(e => /crowd|Shader|ERROR/.test(e)) ? 1 : 0);

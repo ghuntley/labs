@@ -34,7 +34,7 @@ function dish(x, y) {
 }
 
 function build() {
-  const rows = 72, cols = 20, pos = [], uv = [], idx = [];
+  const rows = 96, cols = 28, pos = [], uv = [], idx = [];
   const ys = Array.from({ length: rows + 1 }, (_, j) => { const t = j / rows; return t < 0.4 ? t / 0.4 * 0.1 : 0.1 + (t - 0.4) / 0.6 * (L - 0.1); });
   const n = (rows + 1) * (cols + 1);
   for (const side of [1, -1]) for (const y of ys) {
@@ -69,8 +69,8 @@ vec3 spSteel(vec3 c) {
   c *= spK / spGlint;
   float l = dot(c, vec3(0.3, 0.59, 0.11));
   c = mix(vec3(l), c, spWave.z);
-  c = 0.18 * pow(max(c, 0.0) / 0.18, vec3(1.18));
-  return c / (1.0 + c * 0.4);
+  c = 0.16 * pow(max(c, 0.0) / 0.16, vec3(1.3));
+  return c / (1.0 + c * 0.35);
 }
 vec3 spMirror(vec3 N, vec3 V) {
   if (dot(N, V) < 0.0) N = -N;
@@ -78,7 +78,7 @@ vec3 spMirror(vec3 N, vec3 V) {
     // Hold the mirrored view at an even level however dim the corner it looks into.
     float sum = 0.0;
     for (int i = 0; i < 9; i++) sum += min(dot(texture2D(spMap, vec2(0.3) + 0.2 * vec2(float(i - (i / 3) * 3), float(i / 3))).rgb, vec3(0.3, 0.59, 0.11)) / spGlint, 0.6);
-    spK = mix(1.0, clamp(0.12 / max(sum / 9.0, 0.005), 0.5, 4.0), spEven.x);
+    spK = mix(1.0, clamp(0.1 / max(sum / 9.0, 0.005), 0.5, 4.0), spEven.x);
   }
   // Bowl coordinates turned upright on screen, so the mirrored face stays level however the spoon leans.
   vec2 q = vec2(vB.x * spLook.w, vB.y);
@@ -87,20 +87,26 @@ vec3 spMirror(vec3 N, vec3 V) {
   vec2 w = q * spEven.yz * (0.72 + 0.22 * r * r);
   w += spWave.x * vec2(sin(q.y * 4.0 + spWave.y), cos(q.x * 3.5 + spWave.y * 1.3));
   w += N.xy * 0.05;
+  // Faint ripples left in the pressed metal bend the reflection a little.
+  w += 0.012 * vec2(sin(vB.y * 9.0 + vB.x * 5.0), sin(vB.x * 11.0 - vB.y * 4.0));
   vec3 c = spSteel(texture2D(spMap, 0.5 + 0.5 * clamp(vec2(-w.x, w.y) * spLook.z, -0.98, 0.98)).rgb) * spTint;
   float inBowl = smoothstep(-1.2, -0.9, vB.y);
-  c *= 1.0 - 0.55 * smoothstep(0.6, 1.05, r);
+  c *= 1.0 - 0.7 * smoothstep(0.5, 1.05, r);
   // The handle mirrors a stretched slice of the same view, with a bright line down one side.
   vec3 R = reflect(-V, N);
   vec3 h = spSteel(texture2D(spMap, 0.5 + 0.45 * clamp(vec2(vB.w * 0.9, R.y + vB.y * 0.1), -1.0, 1.0)).rgb) * spTint * 0.6;
   h += 0.5 * (1.0 - smoothstep(0.0, 0.35, abs(vB.w - 0.35)));
   c = mix(h, c, inBowl);
-  // A window caught near the rim, and light along the edge.
-  vec2 gq = q - vec2(0.38, 0.66); gq = mat2(0.8, 0.6, -0.6, 0.8) * gq * vec2(1.0, 2.4);
-  float spec = (1.0 - smoothstep(0.04, 0.28, length(gq))) * inBowl * spWave.w;
-  float edge = smoothstep(0.9, 1.0, r) * inBowl * (0.25 + 0.75 * smoothstep(-0.6, 0.8, q.y + q.x * 0.5));
+  // A sash window caught near the rim, bent along the curve of the bowl, and light along the edge.
+  vec2 gq = q - vec2(0.42, 0.58); gq = mat2(0.8, 0.6, -0.6, 0.8) * gq; gq.y += gq.x * gq.x * 1.6;
+  vec2 gw = abs(gq * vec2(1.0, 1.9));
+  float pane = (1.0 - smoothstep(0.17, 0.21, gw.x)) * (1.0 - smoothstep(0.2, 0.25, gw.y));
+  pane *= smoothstep(0.012, 0.03, gw.x) * smoothstep(0.015, 0.04, gw.y);
+  float halo = (1.0 - smoothstep(0.05, 0.5, length(gq * vec2(1.0, 1.6)))) * 0.12;
+  float spec = (pane * 0.9 + halo) * inBowl * spWave.w;
+  float edge = smoothstep(0.9, 1.0, r) * inBowl * (0.2 + 0.8 * smoothstep(-0.6, 0.8, q.y + q.x * 0.5));
   spRim = max(1.0 - inBowl, smoothstep(0.85, 1.0, r));
-  c += (spec * 1.1 + edge * 0.35) * vec3(0.9, 0.97, 1.0);
+  c += (spec * 1.3 + edge * 0.4) * vec3(0.88, 0.96, 1.0);
   return c * spGlint;
 }
 `;

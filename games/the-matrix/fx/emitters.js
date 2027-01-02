@@ -49,20 +49,32 @@ export function emitters(ctx, K) {
   };
 
   // ------------------------------------------------------------ smoke and fire
+  // Emitters lit together with a staged blaze hold back while it burns. The blaze may arrive a
+  // moment after them; `late` then clears what they have already put out.
+  const behindBlaze = (em, late) => {
+    let fresh = ctx.blazing(em.pos);
+    return () => {
+      if (em.o.persistent || !ctx.blazing(em.pos)) return false;
+      if (!fresh && em.t < 0.6) { fresh = true; late?.(); }
+      return fresh;
+    };
+  };
   M.smoke = em => {
     // Smoke lit by a blast that is still burning builds up behind it.
-    const fresh = em.o.prewarm == null && !em.o.persistent && ctx.blazing(em.pos);
-    const pre = fresh ? false : em.o.prewarm ?? em.o.persistent ?? true;
+    const mine = [];
+    const waits = em.o.prewarm == null ? behindBlaze(em, () => { for (const p of mine) p.age = p.life + 1; mine.length = 0; }) : () => false;
+    const pre = em.o.prewarm ?? em.o.persistent ?? true;
     const one = (age = 0) => {
       const k = em.scale, q = inBox(em, [0.3 * k, 0, 0.3 * k]), d = em.dir || UP, life = (em.o.life || 6) * R.range(0.75, 1.25), c = em.color ? em.color.map(v => Math.max(v, 0.03)) : [0.22, 0.22, 0.22];
       const p = K.puff(q[0], q[1], q[2], { seq: R() < 0.75 ? 'smoke' : 'wisp', v: R.cone(d, em.o.spread ?? 0.06), speed: (em.o.speed || 1.8) * Math.sqrt(k) * R.range(0.85, 1.15), life, s0: (em.o.radius || 0.35) * k, s1: (em.o.radius ? em.o.radius * 4 : 1.8) * k * R.range(0.8, 1.2), color: c, color1: mul(c, 1.3), a: (em.o.opacity ?? 0.6) * em.k, drag: 0.2, grav: -0.3 * Math.sqrt(k), wind: 1, turb: 0.4 * Math.sqrt(k), fin: 0.08, grow: 1.5, erode: 0.2 });
       const ce = ctx.col.ceiling(q[0], q[1], q[2]); if (ce < Infinity) p.ceil = ce - 0.3 * k;
       if (age) adv(p, age);
+      if (em.t < 0.6 && !em.o.persistent) mine.push(p);
       return p;
     };
     const adv = (p, t) => { t = p.age = Math.min(t, p.life * 0.95); const e = Math.exp(-p.drag * t), m = (1 - e) / p.drag, vt = -p.grav / p.drag; p.x += p.vx * m + ctx.wind[0] * (t - m); p.y += p.vy * m + vt * (t - m); p.z += p.vz * m + ctx.wind[2] * (t - m); p.vx = p.vx * e + ctx.wind[0] * (1 - e); p.vy = p.vy * e + vt * (1 - e); p.vz = p.vz * e + ctx.wind[2] * (1 - e); if (p.y > p.ceil) p.y = p.ceil; };
     let first = pre;
-    return { update(dt) { if (fresh && ctx.blazing(em.pos)) return; const r = em.o.perSec || (em.scale > 4 ? 4 : 6); if (first) { first = false; const L = em.o.life || 6, n = Math.round(r * L * ctx.qp * em.rate); for (let i = 0; i < n; i++) one(i / n * L); } for (let i = rate(em, r, dt); i > 0; i--) one(); } };
+    return { update(dt) { if (waits()) { first = false; return; } const r = em.o.perSec || (em.scale > 4 ? 4 : 6); if (first) { first = false; const L = em.o.life || 6, n = Math.round(r * L * ctx.qp * em.rate); for (let i = 0; i < n; i++) one(i / n * L); } for (let i = rate(em, r, dt); i > 0; i--) one(); } };
   };
 
   M.steam = em => ({ update(dt) {
@@ -75,29 +87,32 @@ export function emitters(ctx, K) {
 
   M.fire = em => {
     const L = lightFor(em, em.color || FIRE, 9 * em.scale); let acc2 = 0, acc3 = 0; const sd = R() * 50;
-    const fresh = !em.o.persistent && ctx.blazing(em.pos); let seeded = false;
+    const waits = behindBlaze(em); let seeded = false, vol = null;
+    if (em.o.volume === true) ctx.vfx.load();
     return { update(dt) {
-      if (fresh && ctx.blazing(em.pos)) { L.I = 0; return; }
+      if (waits()) { L.I = 0; return; }
       const k = em.scale * (0.3 + 0.7 * em.k), s = em.size || [(em.o.radius || 0.35) * 2 * em.scale, 0, (em.o.radius || 0.35) * 2 * em.scale];
       const area = clamp(Math.sqrt(s[0] * s[2]) / 0.7, 0.6, 5), I = (em.o.intensity ?? 1);
       // flames that grow with `scale` already cover the extra area
       const many = em.size ? area : Math.min(area, 1 + (area - 1) * 0.3);
       const fl = 0.75 + 0.25 * noise1(em.t * 9, sd | 0) + 0.1 * noise1(em.t * 23, 7);
       L.p = [em.pos[0] + noise1(em.t * 3, 1) * 0.1, em.pos[1] + 0.7 * k, em.pos[2]]; L.I = 22 * k * Math.sqrt(many) * (k > 2 ? Math.sqrt(k / 2) : 1) * fl * em.k * I * (em.o.light ?? 1);
+      if (em.o.volume === true && (!vol || vol.dead) && ctx.vfx.use(em.o)) vol = ctx.blasts3d.standing(em, s);
+      const marched = vol && !vol.dead;
       // Long-lived looping flames, overlapped so the fire never visibly restarts.
-      let n = rate(em, 2.6 * many, dt);
+      let n = rate(em, (marched ? 1.2 : 2.6) * many, dt);
       if (!seeded && dt > 0 && ctx.on('particles')) { seeded = true; n += Math.max(2, Math.round(3 * many * ctx.qp)); }
       for (let i = n; i > 0; i--) {
         const x = em.pos[0] + R.sym(s[0] / 2) * 0.8, z = em.pos[2] + R.sym(s[2] / 2) * 0.8, tallOne = R() < 0.35, sz = R.range(0.45, 0.7) * k * (em.o.height || 1) * (tallOne ? 1.35 : 1);
         K.fire(x, em.pos[1] - 0.05 * k + R.sym(s[1] / 2), z, { seq: tallOne ? 'tongue' : 'flame', life: R.range(1.4, 2.2), s0: sz * 0.9, s1: sz * 1.05, v: [(em.pos[0] - x) * 0.2, 0, (em.pos[2] - z) * 0.2], heat: 1.0 * I, cool: 0.2, drag: 1, fin: 0.25, fout: 0.35, grow: 0, aspect: tallOne ? 1 : 1.35, fps: R.range(20, 26) / Math.sqrt(Math.max(1, k * 0.8)) });
       }
       // Big fires also heave up rolling masses of flame.
-      if (k * area > 1.5) for (let i = (acc3 += dt * 1.6 * many * ctx.qp) | 0; i > 0; i--, acc3--) K.fire(em.pos[0] + R.sym(s[0] / 2) * 0.7, em.pos[1] - 0.05 * k, em.pos[2] + R.sym(s[2] / 2) * 0.7, { seq: R() < 0.5 ? 'pillar' : 'column', life: R.range(1.8, 2.6), s0: 0.55 * k, s1: 0.75 * k * (em.o.height || 1), heat: 0.9 * I, cool: 0.4, fin: 0.2, fout: 0.4, from: 0.1, to: 0.9, fps: 16 });
+      if (k * area > 1.5 && !marched) for (let i = (acc3 += dt * 1.6 * many * ctx.qp) | 0; i > 0; i--, acc3--) K.fire(em.pos[0] + R.sym(s[0] / 2) * 0.7, em.pos[1] - 0.05 * k, em.pos[2] + R.sym(s[2] / 2) * 0.7, { seq: R() < 0.5 ? 'pillar' : 'column', life: R.range(1.8, 2.6), s0: 0.55 * k, s1: 0.75 * k * (em.o.height || 1), heat: 0.9 * I, cool: 0.4, fin: 0.2, fout: 0.4, from: 0.1, to: 0.9, fps: 16 });
       ctx.spr.put(SPR.glow, em.pos[0], em.pos[1] + 0.5 * k, em.pos[2], 1.6 * k * Math.sqrt(many), 1, 0.45, 0.15, 0.22 * fl * em.k * I);
       if (em.o.embers !== false) for (let i = R.count(dt * 8 * many * ctx.qp * em.rate); i > 0; i--) K.ember(em.pos[0] + R.sym(s[0] / 2), em.pos[1] + 0.5 * k, em.pos[2] + R.sym(s[2] / 2), R.sym(0.5), R.range(1.5, 3.5) * Math.sqrt(k), R.sym(0.5), { size: R.range(0.012, 0.03) * Math.sqrt(Math.max(1, k)) });
       if (em.o.smoke !== false) { acc2 += dt * 2.5 * Math.sqrt(many) * ctx.qp * em.rate * (typeof em.o.smoke === 'number' ? em.o.smoke : 1); while (acc2 > 1) { acc2--; K.puff(em.pos[0] + R.sym(s[0] / 3), em.pos[1] + 1.3 * k, em.pos[2] + R.sym(s[2] / 3), { v: [0, 1.4, 0], speed: Math.sqrt(k), life: R.range(3, 5), s0: 0.3 * k, s1: 1.4 * k * Math.sqrt(many), color: [0.08, 0.075, 0.07], a: 0.4 * em.k, drag: 0.3, grav: -0.3, wind: 1, fin: 0.25 }); } }
       if (ctx.detail >= 2 && em.k > 0.05) ctx.dist.put(DK.haze, em.pos[0], em.pos[1] + 1.6 * k, em.pos[2], 0.8 * k * Math.sqrt(many), 0.7 * em.k, 0, 0, 0, 0, 1, 0, 1.4, 0.1, 0, 0, 0, 0, sd);
-    }, stop: () => L.remove() };
+    }, stop: () => { L.remove(); vol?.dispose(); } };
   };
 
   M.embers = em => ({ update(dt) {

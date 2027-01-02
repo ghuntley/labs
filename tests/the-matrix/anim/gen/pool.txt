@@ -17,3 +17,23 @@ dback|120|6|falls backward onto the ground|is shot and falls onto their back|get
 ddrop|90|6|collapses straight down onto the ground|legs give way and falls onto their back|is knocked out and crumples to the floor
 dslip|90|6|slips and falls backward onto the ground|has their legs swept out and falls on their back|trips and falls flat on their back
 daze|120|4|is dizzy and sways unsteadily|staggers dizzily in place
+# acting
+startle|60|6|is startled and jumps back|flinches in surprise|is suddenly startled
+recoil|60|6|recoils in fear|leans back in fear with hands raised|shrinks back defensively
+gasp|60|4|gasps in surprise|is surprised and puts a hand to the chest
+sigh|90|4|sighs heavily|takes a deep breath and sighs, dropping the shoulders
+point|90|6|points forward with the right hand|points ahead with their right arm|raises the right arm and points forward
+beckon|90|4|beckons someone over with the right hand|gestures for someone to come closer
+hands|120|4|looks down at both hands in wonder|holds up both hands and stares at the palms
+shove|60|6|pushes someone away with both hands|shoves forward hard with both hands|pushes hard with both arms
+kneel|90|4|kneels down on one knee|goes down on one knee
+kneelup|120|4|kneels on one knee and then stands up|gets up from kneeling on one knee
+cower|120|4|crouches and cowers in fear|cowers with hands over the head
+handsup|120|4|stands with both hands raised in surrender|holds their hands up in surrender
+headh|120|4|stands with hands behind the head|puts both hands on the back of the head
+cross|180|4|stands with arms crossed|stands waiting with folded arms
+hips|180|4|stands with hands on hips|stands confidently with both hands on the hips
+behind|180|4|stands calmly with hands clasped behind the back|stands upright with hands behind the back
+struggle|120|4|struggles to break free|struggles against restraints
+vomit|120|4|bends over and vomits|leans forward retching
+pickup|90|4|bends down and picks something up from the floor|picks up an object from the ground

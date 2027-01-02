@@ -1,7 +1,7 @@
 // Sun cascades and shadow-casting spots, all packed into one depth atlas. The lights that drive
 // the atlas never enter the scene, so which shadows a set uses has no effect on shader programs.
 import * as THREE from '../vendor/three.module.min.js';
-import { G, SH_TILES, SH_STRIDE, SH_SPOT0 } from './shaders.js';
+import { G, SH_TILES, SH_STRIDE, SH_SPOT0, SH_FACE } from './shaders.js';
 
 const _m = new THREE.Matrix4(), _mi = new THREE.Matrix4(), _c = new THREE.Vector3(), _f = new THREE.Vector3(), _up = new THREE.Vector3(), _o = new THREE.Vector3(), _sph = new THREE.Sphere(), _vp = new THREE.Vector4();
 
@@ -17,7 +17,10 @@ export function createShadows(R, globals) {
   const r3 = R.renderer; let sm, stock;
   const data = globals.U.mxSh.value;
   const empty = depthTarget(4, 4);
-  let atlas = null, tile = 0, layoutKey = '', pending = [], clearing = null;
+  let atlas = null, tile = 0, layoutKey = '', pending = [], clearing = null, cfg = null;
+  // Stands in for the scene when a tile takes only some casters.
+  const only = new THREE.Group();
+  const sides = [];
 
   const S = {
     sun: [], spots: [], dir: new THREE.Vector3(0.4, 0.8, 0.3).normalize(), color: new THREE.Color(), intensity: 0,
@@ -50,6 +53,7 @@ export function createShadows(R, globals) {
       const resume = S.suspend?.();
       try {
         for (const t of list) {
+          if (t.casters) { drawFace(t, camera); continue; }
           clearing = t.rect; t.light.shadow.needsUpdate = true;
           try { S.figures?.shadow(t); stock.call(sm, [t.light], scene, camera); } finally { clearing = null; S.figures?.end(); }
           upload(t);
@@ -62,6 +66,19 @@ export function createShadows(R, globals) {
     return stock.call(this, lights, scene, camera);
   }
   wrap();
+
+  // Close-ups want the surfaces facing the light, so that a nose shadow starts at the nose.
+  function drawFace(t, camera) {
+    clearing = t.rect; t.light.shadow.needsUpdate = true;
+    only.children = t.casters;
+    for (const r of t.casters) r.traverseVisible(o => {
+      const m = o.isMesh && o.castShadow && !Array.isArray(o.material) ? o.material : null;
+      if (m && m.shadowSide == null) { m.shadowSide = m.side; sides.push(m); }
+    });
+    try { stock.call(sm, [t.light], only, camera); }
+    finally { clearing = null; only.children = []; for (const m of sides) m.shadowSide = null; sides.length = 0; }
+    upload(t);
+  }
 
   function makeTile(i, light, rect) {
     const sh = light.shadow;
@@ -81,13 +98,17 @@ export function createShadows(R, globals) {
 
   function ensureAtlas(need) {
     const q = R.q;
-    const size = Math.min(q.shadows, 2048, Math.floor((r3.capabilities.maxTextureSize || 4096) / 2));
+    const max = r3.capabilities.maxTextureSize || 4096;
+    let size = Math.min(q.shadows, 2048, Math.floor(max / 2));
     let cols = q.cascades > 1 || q.spotShadows ? 2 : 1, rows = q.cascades > 2 || (q.cascades > 1 && q.spotShadows) ? 2 : 1;
     // handhelds allocate only the tiles this set uses
     if (q.handheld) { cols = need > 1 ? 2 : 1; rows = need > 2 ? 2 : 1; }
-    const key = `${size}:${cols}:${rows}`;
+    // the face shadow gets a strip of its own beside the rest
+    const strip = q.faceShadow ? Math.min(q.faceShadow, size) : 0;
+    if (strip && size * cols + strip > max) size = Math.floor((max - strip) / cols / 256) * 256;
+    const key = `${size}:${cols}:${rows}:${strip}`;
     if (key === layoutKey && atlas) return;
-    atlas?.dispose(); atlas = depthTarget(size * cols, size * rows); tile = size; layoutKey = key;
+    atlas?.dispose(); atlas = depthTarget(size * cols + strip, size * rows); tile = size; layoutKey = key; S.strip = strip; S.cols = cols; S.rows = rows;
     r3.setRenderTarget(atlas); clear.call(r3, true, true, false); r3.setRenderTarget(null);
     globals.U.mxShadow.value = atlas.depthTexture;
   }
@@ -96,12 +117,13 @@ export function createShadows(R, globals) {
   Object.assign(S, {
     // Choose how many cascades and spots this set uses. Never touches shader programs.
     configure({ sun = true, cascades = 1, spots = 0, fixed = false, bounds = null, range = 80 } = {}) {
+      cfg = { sun, cascades, spots, fixed, bounds, range }; S.face = null;
       const q = R.q; S.fixed = fixed; S.bounds = bounds; S.range = range; S.cascades = cascades;
       S.sun = []; S.spots = []; S.shadowed.clear(); S.on = sun; pending = []; S.ready = false;
       globals.get(G.SUN)[3] = 0;
       if (!q.shadows) { if (atlas) { atlas.dispose(); atlas = null; layoutKey = ''; } globals.U.mxShadow.value = empty.depthTexture; return; }
       const n = !sun ? 0 : fixed ? 1 : Math.min(cascades, q.cascades, 3);
-      const ns = Math.min(spots, q.spotShadows, SH_TILES - SH_SPOT0);
+      const ns = Math.min(spots, q.spotShadows, SH_FACE - SH_SPOT0);
       if (!n && !ns) return;
       ensureAtlas(n + (ns ? 1 : 0));
       for (let i = 0; i < n; i++) {
@@ -109,7 +131,7 @@ export function createShadows(R, globals) {
         S.sun.push(makeTile(i, l, cell(i)));
       }
       // spots share the last cell of the atlas
-      const rows = atlas.height / tile, last = cell(rows * (atlas.width / tile) - 1), half = tile / 2;
+      const rows = S.rows, last = cell(rows * S.cols - 1), half = tile / 2;
       for (let i = 0; i < ns; i++) {
         const l = new THREE.SpotLight(0xffffff, 1, 20, 0.6, 0.5, 2); l.castShadow = true; l.shadow.camera.near = 0.12;
         const rect = ns === 1 ? last : [last[0] + (i % 2) * half, last[1] + (i >> 1) * half, half];
@@ -195,6 +217,33 @@ export function createShadows(R, globals) {
       }
       return S.shadowed;
     },
+    // Fit the face shadow around `centre` as seen from `from`. Returns its tile index, or -1.
+    // casters: roots drawn into it. soft: penumbra radius in metres.
+    faceShadow(from, centre, radius, casters, soft = 0.004) {
+      if (!R.q.faceShadow || !R.q.shadows || !casters.length) return -1;
+      if (!atlas || !S.strip) { const was = atlas; ensureAtlas(1); if (was && cfg) S.configure(cfg); }
+      if (!S.face) {
+        const l = new THREE.SpotLight(0xffffff, 1, 5, 0.4, 0.5, 2); l.castShadow = true; l.name = 'mx:face';
+        S.face = makeTile(SH_FACE, l, [S.cols * tile, 0, S.strip]);
+      }
+      const t = S.face, L = t.light, d = Math.max(0.3, from.distanceTo(centre));
+      L.angle = Math.min(1.3, Math.asin(Math.min(0.95, radius / d)));
+      L.distance = d + radius * 1.5;
+      const cam = t.shadow.camera, near = Math.max(0.05, d - radius * 1.6);
+      if (cam.near !== near) { cam.near = near; cam.updateProjectionMatrix(); }
+      L.position.copy(from); L.target.position.copy(centre);
+      _f.subVectors(centre, from).normalize();
+      if (Math.abs(_f.y) > 0.98) t.shadow.camera.up.set(0, 0, 1); else t.shadow.camera.up.set(0, 1, 0);
+      L.updateMatrixWorld(); L.target.updateMatrixWorld();
+      const texel = (2 * d * Math.tan(L.angle)) / t.rect[2], n = t.shadow.camera.near, f = L.distance;
+      // depth per metre at the subject
+      const dz = (n * f) / ((f - n) * d * d);
+      t.bias = dz * texel * 1.5; t.nbias = texel * 1.5 + 0.0006;
+      t.radius = THREE.MathUtils.clamp(soft / texel, 1.5, 14);
+      t.casters = casters; t.texel = texel;
+      queue(t);
+      return SH_FACE;
+    },
     queued: () => pending.length > 0,
     // Draw queued tiles now, outside a scene render.
     flush(camera) {
@@ -202,7 +251,7 @@ export function createShadows(R, globals) {
       R.scene.updateMatrixWorld();
       sm.render([], R.scene, camera);
     },
-    reset() { wrap(); atlas = null; layoutKey = ''; pending = []; S.sun = []; S.spots = []; S.shadowed.clear(); bindEmpty(); },
+    reset() { wrap(); S.face = null; atlas = null; layoutKey = ''; pending = []; S.sun = []; S.spots = []; S.shadowed.clear(); bindEmpty(); },
     dispose() { atlas?.dispose(); empty.dispose(); },
   });
   function queue(t) { if (!pending.includes(t)) pending.push(t); }

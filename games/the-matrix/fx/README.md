@@ -53,13 +53,15 @@ Everything here is cosmetic. Simulation code calls `g.fx` and `g.emit`; view cod
 ### Fire and pressure
 | Effect | Options and notes |
 | --- | --- |
-| `explosion` | `kind: 'default' \| 'ground' \| 'air' \| 'elevator' \| 'crash'`. `radius` (3.2 m × `scale`). `dir` biases the blast. `smokeColor`, `wave: false`, `push: false`, `debris: false`, `decal: false`, `screen: false`. |
-| `explosion` `'elevator'` | Fire rolling out of a doorway along `dir`. `size: [w,h,_]`, `reach` (9 m), `dur` (2.6). `scale` above 1 is softened, so 1 to 2.5 suits a lobby. `fire` and `smoke` emitters started beside it in the same frame wait until the blaze dies down. |
-| `explosion` `'crash'` | Helicopter fireball. `normal` or `dir` points out of the building. Defaults to `scale` 3.5; 4 to 6 suits a tower. `dur` is how long it burns before smoke takes over (1 s). `glass: false`. |
-| `fireball` | Slower bloom. `dir`, `radius` (2.4 m), `dur` (2.2). Skipped when an `elevator` or `crash` blast fires beside it in the same frame. |
+| `explosion` | `kind: 'default' \| 'ground' \| 'air' \| 'elevator' \| 'crash'`. `radius` (3.2 m × `scale`). `dir` biases the blast. `smokeColor`, `heat` (brightness multiplier), `volume` (see below), `wave: false`, `push: false`, `debris: false`, `decal: false`, `screen: false`. |
+| `explosion` `'elevator'` | Fire rolling out of a doorway along `dir`. `size: [w,h,_]`, `reach` (9 m), `dur` (2.6). `scale` above 1 is softened, so 1 to 2.5 suits a lobby. The fire stays inside the corridor it finds and brings its own moving lights. `fire` and `smoke` emitters started beside it at the same moment wait until the blaze dies down. |
+| `explosion` `'crash'` | Helicopter fireball. `normal` or `dir` points out of the building. Defaults to `scale` 3.5; 4 to 6 suits a tower. In simulated seconds at the default `dur` of 2.4: a storm of glass around a white-cyan burst until 0.4, a white-yellow core until about 1.4, the core breaking into soot with glowing pockets until 3, black smoke after that. `dur` stretches the burn, `lag` sets the delay before ignition (0.4). `glass: false`. Hold the shot about 3 s to see it all, and keep any `g.flash` at 0.15 or less. |
+| `fireball` | Slower bloom. `dir`, `radius` (2.4 m), `dur` (2.2), `heat`, `volume`. Skipped when an `elevator` or `crash` blast fires beside it in the same frame. |
 | `shockwave` | `kind: 'ground' \| 'air' \| 'wall' \| 'cone'` (inferred from height, `normal`, `dir`), `radius` (4.5 m), `dur`, `strength`, `glow`, `dust: false`. |
 | `sound_rings` | `dir`/`normal` (faces the camera otherwise), `count`, `gap`, `dur`, `radius`, `speed`, `strength`, `glow`. |
 | `flash` | `dur`, `intensity`, `screen` (bool or amount). |
+
+**Volumetric fire.** On desktop `high` and `ultra`, `'crash'` and `'elevator'` blasts are ray-marched volumes built from simulated 3D sequences. They shadow themselves, glow through their own smoke and carry a light that follows the flames. Other blasts, lighter tiers and handhelds use flipbooks. `volume: true` asks for a volume on any blast (`TUNE.volumeForAllBlasts` does it everywhere) and `volume: false` forces flipbooks. Up to three volumes burn at once (`TUNE.maxVolumeGroups`); further blasts use flipbooks. List `'explosion'` in the chapter's `fx` array so the data loads with the chapter, or set `env.fx.volumes` on a set. Otherwise the first blast of a chapter uses flipbooks while the data loads. `fx.settle()` resolves when loading is done.
 
 ### Signature
 | Effect | Options and notes |
@@ -88,7 +90,7 @@ Common: `pos`/`at`, `size` (box centred on `pos`), `dir`, `to`, `scale`, `color`
 | `rain` | Follows the camera unless `pos` is given. `intensity`, `density`, `wind`, `speed`, `splashes: false`, `floorY`, `extent`. Rain stops on colliders and stays out of vehicle props; `shelter` adds prop ids or `[cx,cy,cz,sx,sy,sz,yaw]` boxes (`false` disables). |
 | `smoke` | `dir`, `speed`, `life`, `radius`, `spread`, `opacity`, `perSec`. Starts filled; `prewarm: false` to build up. |
 | `steam` | `dir`, `speed`, `life`, `spread`, `opacity`, `pulse` (Hz), `perSec`. |
-| `fire` | `pos` at the base. `radius` or `size`, `height`, `smoke` (false or multiplier), `embers: false`. |
+| `fire` | `pos` at the base. `radius` or `size`, `height`, `smoke` (false or multiplier), `embers: false`. `volume: true` adds rolling volumetric flame to a large standing fire; it stays where it was lit. |
 | `embers` | `size`, `perSec`. Around the camera without `pos`. |
 | `sparks` | Intermittent by default. `steady: true`, `interval`, `dir`, `speed`, `spread`, `omni`, `perSec`. |
 | `dust_motes`, `ash`, `snow` | `size` or `radius`, `count`. Follow the camera without `pos`. |
@@ -168,8 +170,10 @@ Helpers created inside a set's `build()` live with the set. Helpers created late
 - With `sceneExposure`, fx pulls that light toward the level the exposure aims for. Indoors, estimates more than about 10× too high are held at the brightness of the brightest ordinary interiors (`TUNE.indoorLightGainMin`; 0.2 turns this off). `fx.setLighting({ambient, …})` bypasses the balancing.
 - While fire burns under a grade that drains warm highlights, fx temporarily restores that narrow corner of the renderer's grading table (`TUNE.fireProtect`, 0 disables).
 - `R.fxAddLight({type, pos, color, intensity, range})` → a light or `{set(o), remove()}` for sustained lights.
+- With `R.holdExposure`, exposure is held steady while a blast burns (`TUNE.blastExposureHold`, 0 disables).
+- With `R.taa.frame`, volumes vary their sampling per frame. Moving effects are reactive; decals set `userData.reactive = false`.
 - fx objects carry `userData.fx = true`; translucent ones also `noAO`, `noShadow`, `noDepth`.
 
 ## Development
 
-`node --test tests/the-matrix/fx/fx.test.mjs`. Screenshots: `node tests/the-matrix/fx/shoot.mjs all --out /tmp/fxshots` (`--args hdr=1` renders through an HDR target with bloom). `replay.mjs <chapter>` feeds a chapter's real events through fx headless; `ingame.mjs --ch <id> --beat n --on <effect>` captures them in the game. `WEBKIT=1` renders in WebKit and `--legacy` hides float render targets. Textures rebuild with the scripts in `tests/the-matrix/fx/art/`; `pack_fire.py` needs the CC0 sources listed in `assets/fx/CREDITS.md`.
+`node --test tests/the-matrix/fx/*.test.mjs`. Screenshots: `node tests/the-matrix/fx/shoot.mjs all --out /tmp/fxshots` (`--args hdr=1` renders through an HDR target with bloom). `replay.mjs <chapter>` feeds a chapter's real events through fx headless; `ingame.mjs --ch <id> --beat n --on <effect>` captures them in the game. `WEBKIT=1` renders in WebKit and `--legacy` hides float render targets. Textures rebuild with the scripts in `tests/the-matrix/fx/art/`; `pack_fire.py` and `build_volumes.py` need the CC0 sources listed in `assets/fx/CREDITS.md`.

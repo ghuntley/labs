@@ -140,6 +140,7 @@ export class Lighting {
     const g = this.R.look?.grade, key = this.grade ? JSON.stringify(g || {}) : '';
     if (key === this.gradeKey) return; this.gradeKey = key;
     let fn = null; try { fn = this.grade ? this.grade(g || {}) : null; } catch (e) { fn = null; }
+    this.gradeFn = fn;
     this.fireGrade ||= new FireGrade(this.R, this.grade);
     const L = this.R.look || {}, stylised = (g?.monoAmt > 0.2) || L.code > 0 || L.id === 'alarm';
     const c = calibrate(fn, this.fireGrade.ok && !stylised, key + stylised); this.warmK = c.warm; this.setRamp(c.ramp); this.fireGrade.set(c.protect);
@@ -190,7 +191,7 @@ export class Lighting {
   dropHandle(L) { const h = L.handle; if (!h) return; L.handle = null; if (h.remove && !h.isObject3D) h.remove(); else if (h.dispose && !h.isObject3D) h.dispose(); else { h.removeFromParent?.(); h.dispose?.(); } }
 
   update(dt, rdt, cam) {
-    this.time += rdt; this.frameFlashes = 0; if (rdt > 0) this.timeScale = dt / rdt;
+    this.time += rdt; this.frameFlashes = 0; this.stepHold(Math.max(dt, rdt * 0.25)); if (rdt > 0) this.timeScale = dt / rdt;
     this.flashScale = clamp(this.R.settings?.flash ?? 1);
     // The renderer refreshes its summary while drawing, so the first frames of a set keep sampling.
     if ((this.scanT -= rdt) <= 0 || this.warm > 0) { this.warm = (this.warm || 0) - 1; this.scanT = this.managed ? 0.1 : 0.5; this.scan(cam); this.regrade(); }
@@ -239,8 +240,18 @@ export class Lighting {
     for (const l of this.active) { const d2 = (l.p[0] - p[0]) ** 2 + (l.p[1] - p[1]) ** 2 + (l.p[2] - p[2]) ** 2, w = clamp(1 - (d2 / (l.range * l.range)) ** 2); const k = w * w / Math.max(d2, 0.5) / Math.PI; for (let i = 0; i < 3; i++) o[i] += l.c[i] * k; }
     return o;
   }
-  clear() { this.flashes.length = 0; }
-  dispose() { this.fireGrade?.restore(); this.rampTex.dispose(); for (const L of [...this.held]) L.remove(); }
+  // Asks a renderer that can to keep its exposure steady while a blast fills the frame.
+  steady(sec, k = TUNE.blastExposureHold) { if (k <= 0) return; this.holdT = Math.max(this.holdT || 0, sec); this.holdK = Math.max(this.holdK || 0, k); }
+  stepHold(dt) {
+    const R = this.R; if (!R.holdExposure && !R.fxExposure) return;
+    this.holdT = Math.max(0, (this.holdT || 0) - dt);
+    const k = this.holdT > 0 ? (this.holdK || 0) * Math.min(1, this.holdT / 0.8) : 0;
+    if (this.holdT <= 0) this.holdK = 0;
+    if (k === (this.held0 || 0)) return; this.held0 = k;
+    try { if (R.holdExposure) R.holdExposure(k); else R.fxExposure.hold = k; } catch (e) { /* optional hook */ }
+  }
+  clear() { this.flashes.length = 0; this.holdT = 0; this.stepHold(0); }
+  dispose() { this.holdT = 0; this.stepHold(0); this.fireGrade?.restore(); this.rampTex.dispose(); for (const L of [...this.held]) L.remove(); }
 }
 
 export const LIGHT_GLSL = /* glsl */`
