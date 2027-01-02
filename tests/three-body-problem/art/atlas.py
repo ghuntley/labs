@@ -576,14 +576,14 @@ def _(t):
     from scipy.spatial import cKDTree
     S = 256; p = t.np.random((70, 2)) * S; y, x = np.mgrid[0:S, 0:S]; d, i = cKDTree(p).query(np.stack([x.ravel(), y.ravel()], 1), 2)
     e = (d[:, 1] - d[:, 0]).reshape(S, S); heat = t.np.random(70)[i[:, 0]].reshape(S, S)
-    v = np.exp(-e / 5) * 1.1 + (heat > .6) * .35 * np.exp(-d[:, 0].reshape(S, S) / 14) + .04
+    v = np.exp(-e / 7) * 1.3 + (heat > .4) * .6 * np.exp(-d[:, 0].reshape(S, S) / 16) + .12
     r = np.hypot(x - S / 2, y - S / 2) / (S / 2); v = v * np.clip(1.3 - r * .8, .2, 1)
     a = np.dstack([v * 1.3, v * v * .6, v ** 3 * .15]); t.put(cv2.resize(a.astype(np.float32), (t.W, t.H)))
 @tile('core', 2, 2, 3, rough=.1, seed=74)
 def _(t):  # glow behind a reactor port
     y, x = (np.mgrid[0:t.H, 0:t.W] / t.W - .5) * 2; r = np.hypot(x, y); a = np.arctan2(y, x)
     n = t.noise(30) * .5 + t.noise(10) * .3
-    v = .12 + np.exp(-(r / .35) ** 2) * 1.0 + np.exp(-((r - .7) / .03) ** 2) * .5 + (np.abs(np.sin(a * 6 + n)) ** 30) * .5 * (r < .8) + n * .08
+    v = .3 + .3 * (1 - r).clip(0) + np.exp(-(r / .45) ** 2) * 1.0 + np.exp(-((r - .7) / .03) ** 2) * .5 + (np.abs(np.sin(a * 6 + n)) ** 30) * .5 * (r < .8) + n * .08
     v = v * (r < .97); t.put(np.dstack([v * .3, v * .8, v]))
 @tile('dishface', 4, 4, 2, rough=.45, seed=75)
 def _(t):  # reflector seen along its axis

@@ -244,7 +244,7 @@ function modelFrag() {
           vec3 wr = texture2D(tWear, wm * 0.8).rgb, wr2 = ${T.steps > 12 ? 'texture2D(tWear, wm * 2.3 + 0.4).rgb' : 'vec3(wr.b, wr.g, wr.r)'};
         if (vS.z < 0.3) {
           float gloss = 1.0 - smoothstep(0.3, 0.8, rbase);
-          radd = (wr.r - 0.5) * 0.16 * (0.4 + gloss) + wr2.g * 0.12 * gloss;
+          radd = ((wr.r - 0.5) * 0.16 * (0.4 + gloss) + wr2.g * 0.12 * gloss) * (look == 7 ? 0.6 : 1.0);
           float age = uAgeW.x;
           // convex arrises and handled places wear through
           float edge = max(smoothstep(14.0, 50.0, curv * scale * clamp(1.2 / dens, 1.0, 40.0)), vAux.z);
@@ -270,7 +270,7 @@ function modelFrag() {
           }
           if (look == 6 && mode < 2) {
             // verdigris settles where hands do not reach
-            float pat = clamp((1.0 - vS.a) * 1.6 + (wr.b - 0.5) * 1.2 + (det.a - 0.5) * -2.0 - 0.25 + age * 0.3 - worn, 0.0, 0.85);
+            float pat = clamp((1.0 - vS.a) * 1.4 + (wr.b - 0.5) * 1.0 + (grime - 0.5) * 1.2 - (det.a - 0.5) * 1.2 - 0.3 + age * 0.3 - worn, 0.0, 0.75);
             base = mix(base, vec3(0.07, 0.15, 0.12) * (0.7 + wr2.r * 0.6), pat); met = mix(met, 0.15, pat); radd += pat * 0.35;
           }
           if (K == 15) {
@@ -327,7 +327,7 @@ function modelFrag() {
           vec2 cq = vO.xz * 2.2 + vO.y * 1.3; vec3 c1 = texture2D(tNoise, cq).rgb, c2 = texture2D(tNoise, cq * 2.7 + 0.3).rgb;
           float heat = clamp(smoothstep(0.35, 0.8, c1.b) * 0.9 + (c2.g - 0.5) * 1.2 + (c1.r - 0.5), 0.0, 1.3);
           heat *= 0.85 + 0.15 * sin(uTime * 2.3 + c1.r * 20.0);
-          glowC = mix(vec3(0.5, 0.04, 0.01), vec3(1.0, 0.42, 0.1), clamp(heat, 0.0, 1.0)); em *= 0.08 + heat * 1.1; diffuseColor.rgb = vec3(0.02);
+          glowC = mix(vec3(0.5, 0.04, 0.01), vec3(1.0, 0.42, 0.1), clamp(heat, 0.0, 1.0)); em *= 0.3 + heat * 1.3; diffuseColor.rgb = vec3(0.02);
         }
         totalEmissiveRadiance += glowC * em * uGlow.x * PAINT.a + vec3(uGlow.y) * (0.4 + 0.6 * vS.a) + base * vec3(0.2, 0.12, 0.14) * hide;`],
     ['#include <aomap_fragment>', `${rich ? `if (gSheen.a > 0.0) reflectedLight.indirectSpecular += irradiance * gSheen.rgb * IBLSheenBRDF(geometryNormal, geometryViewDir, gSheen.a) * RECIPROCAL_PI * 1.6;

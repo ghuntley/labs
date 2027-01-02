@@ -21,7 +21,7 @@ KIND = {
     3: 'stone basalt bluestone bone bone2 clay fieldstone terracotta soil ash moss',
     4: 'canvas cloth linen sail tarp upholstery piping wool felt baize office',
     5: 'leather hide flesh flesh2 rubber skin heron husk birch suede parchment',
-    6: 'paint paint2 black trim white grey navy red orange yellow blue green olive beige matte card paper manila book1 book2 book3 book4 book5 chitin chitin2 enamel tileg tiley army army2 crinkle putty signal mustard slate kraft oldpaper cable',
+    6: 'paint paint2 black trim white grey navy red orange yellow blue green olive beige matte card paper manila book1 book2 book3 book4 book5 chitin chitin2 enamel tileg tiley army army2 crinkle putty dove signal mustard slate kraft oldpaper cable',
     7: 'rust',
     8: 'concrete',
     9: 'wood timber timber2 log char',
@@ -41,7 +41,7 @@ with open(f'{game}/js/gfx/modelindex.js', 'a') as f: f.write('export const FINIS
 # How each palette entry takes light and age: scatter (1 flesh, 2 leaf, 3 thin cloth, 4 wax and bone) + 8 * wear (0 none, 1 rubbed, 2 chipped paint, 3 polished metal).
 SCATTER = {1: 'hide flesh flesh2 skin germ germ2 heron', 2: 'leaf leaf2 stalk ear veg', 3: 'canvas cloth linen sail paper oldpaper upholstery', 4: 'bone bone2 nail wax jade marble ivory rice parchment'}
 WEAR = {1: 'wood wood2 bamboo walnut oak log leather stone basalt bluestone clay concrete beige card timber timber2 rosewood suede putty kraft fieldstone terracotta ivory lacquer ebony blacklac',
-        2: 'paint paint2 black trim white grey navy red orange yellow blue green olive matte enamel hullc keel army army2 crinkle sheet sheet2 hullp keelp deckp shipw slate mustard',
+        2: 'paint paint2 black trim white grey navy red orange yellow blue green olive matte enamel hullc keel army army2 crinkle dove sheet sheet2 hullp keelp deckp shipw slate mustard',
         3: 'steel dark gun gold brass copper alloy alloy2 rust bronze patina iron alu stainless castiron oldbronze gilt brass2 zinc'}
 sc = {n: k for k, v in SCATTER.items() for n in v.split()}; we = {n: k for k, v in WEAR.items() for n in v.split()}
 with open(f'{game}/js/gfx/modelindex.js', 'a') as f: f.write('export const TRAIT = ' + json.dumps([sc.get(n, 0) + 8 * we.get(n, 0) for n in palette], separators=(',', ':')) + ';\n')

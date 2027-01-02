@@ -59,7 +59,7 @@ MAT = {
     'rice': ('#e8e2d0', .7, 0, 0, 0), 'broth': ('#8a5a28', .15, 0, 0, 0), 'veg': ('#4a7a2a', .4, 0, 0, 0), 'meat': ('#6a3a20', .35, 0, 0, 0),
     'wax': ('#e0d4b4', .45, 0, 0, 0), 'marble': ('#c8c4bc', .25, 0, 0, 0), 'brass2': ('#9a7a40', .4, 1, 0, 0), 'zinc': ('#9a9ea0', .5, .9, 0, 0),
     'dimamber': ('#ffa040', .3, 0, .45, 0), 'dimred': ('#ff3020', .3, 0, .45, 0), 'dimcyan': ('#40c0ff', .3, 0, .45, 0), 'lampoff': ('#c8c4b8', .15, .3, 0, 0),
-    'office': ('#ffffff', .85, 0, 0, 1), 'taillens': ('#7a0c08', .15, 0, .2, 0), 'amberlens': ('#c86a10', .15, 0, .1, 0),
+    'dove': ('#7e8078', .5, .05, 0, 0), 'office': ('#ffffff', .85, 0, 0, 1), 'taillens': ('#7a0c08', .15, 0, .2, 0), 'amberlens': ('#c86a10', .15, 0, .1, 0),
 }
 assert len(MAT) <= 256
 
@@ -278,6 +278,7 @@ class Model:
                     U = np.vstack([U, *more])
                 else: U = np.vstack([U, U])
             if tint is not None and np.ndim(tint) == 2: tint = np.vstack([tint, tint])
+            elif tint is not None and np.ndim(tint) == 1: tint = np.concatenate([tint, tint])
             if wear is not None and np.ndim(wear) == 1: wear = np.concatenate([wear, wear])
             F = F + G
         me = bpy.data.meshes.new('m'); me.from_pydata(V.tolist(), [], F); me.update()

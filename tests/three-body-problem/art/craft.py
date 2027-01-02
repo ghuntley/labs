@@ -53,7 +53,7 @@ def surf(m, mat, P, wrap=False, uv=None, caps=False, **k):
     if uv is None and k.get('tile'):
         u, v = np.meshgrid(np.linspace(0, 1, nu), np.linspace(0, 1, nv)); uv = np.stack([u, v], -1)
     for key in ('tint', 'wear'):
-        if k.get(key) is not None and not isinstance(k[key], (int, float, tuple)): k[key] = np.asarray(k[key]).reshape(len(V), -1).squeeze()
+        if k.get(key) is not None and not isinstance(k[key], (int, float, tuple)): q = np.asarray(k[key]).reshape(len(V), -1); k[key] = q[:, 0] if q.shape[1] == 1 else q
     return m.mesh(mat, V, F, None if uv is None else np.asarray(uv).reshape(-1, 2), **k)
 
 
