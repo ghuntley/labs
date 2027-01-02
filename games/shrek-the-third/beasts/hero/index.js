@@ -26,7 +26,7 @@ export const heroLooks = () => Object.keys(LOOKS).filter(k => FIT[k]);
 const whole = new Map();
 export function hasHero(id, costume) {
   let ok = whole.get(id);
-  if (ok === undefined) { ok = !!CAST[id] && CAST[id][3].every(c => LOOKS[`${id}:${c}`] && FIT[`${id}:${c}`]); whole.set(id, ok); }
+  if (ok === undefined) { ok = !!CAST[id] && CAST[id][3].every(c => LOOKS[`${id}:${c}`] && !LOOKS[`${id}:${c}`].draft && FIT[`${id}:${c}`]); whole.set(id, ok); }
   return (ok || globalThis.S3_HERO_PREVIEW === true) && !!LOOKS[`${id}:${costume}`] && !!FIT[`${id}:${costume}`];
 }
 

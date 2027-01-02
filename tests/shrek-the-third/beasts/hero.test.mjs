@@ -15,7 +15,8 @@ import { buildModel } from '../../../games/shrek-the-third/beasts/build/index.js
 import { spawn, play, finite, dirOf, sockAt, makeHeroCast } from './harness.mjs';
 
 const G = new URL('../../../games/shrek-the-third/', import.meta.url);
-const looks = heroLooks(), ids = [...new Set(looks.map(k => k.split(':')[0]))];
+// Drafts are characters still being built; the game never shows them.
+const looks = heroLooks().filter(k => !LOOKS[k].draft), ids = [...new Set(looks.map(k => k.split(':')[0]))];
 const first = id => looks.find(k => k.startsWith(id + ':'));
 const K = await makeHeroCast(3);
 await K.preload(looks);

@@ -69,8 +69,9 @@ async function fit(key) {
     // torso sockets keep the height the scenes were staged around, moved onto this body's surface
     const surf = (y, dir) => { let best = null; each((x, yy, z, b) => { if (Math.abs(x) < H * 0.04 && Math.abs(yy - y) < H * 0.03 && /^(hips|spine|chest|upperchest|neck|belly)$/.test(b)) best = best === null ? z : dir > 0 ? Math.max(best, z) : Math.min(best, z); }); return best ?? (dir > 0 ? depth : -backD); };
     const oc = old.sockets.chest.p, ob = old.sockets.back.p, os = old.sockets.seat.p, oy = old.sockets.carry.p;
-    S.chest = ['chest', R([0, oc[1], surf(oc[1], 1) + 0.005 * H])];
-    S.back = ['chest', R([0, ob[1], surf(ob[1], -1) - 0.01 * H]), [0, 1, 0, 0]];
+    const near = (v, o) => Math.max(o - 0.045 * H, Math.min(o + 0.045 * H, v));
+    S.chest = ['chest', R([0, oc[1], near(surf(oc[1], 1) + 0.005 * H, oc[2])])];
+    S.back = ['chest', R([0, ob[1], near(surf(ob[1], -1) - 0.01 * H, ob[2])]), [0, 1, 0, 0]];
     const shoulderTop = sock('shoulder_l')?.[1] ?? sh[1] + 0.05 * H;
     S.seat = ['chest', R([0, Math.max(os[1] - 0.04 * H, Math.min(os[1] + 0.04 * H, shoulderTop)), os[2]])];
     S.carry = ['chest', R([0, oy[1], Math.max(oy[2] - 0.04 * H, depth + armLen * 0.4)])];
