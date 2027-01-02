@@ -182,6 +182,23 @@ test('swipes and taps drive the dodge, the sprint and the catch', async () => {
   assert.ok(k.done && k.s.tries === 0);
 });
 
+test('program search: a second tap still loads when subtitles shift the panel', async () => {
+  const w = 844, h = 390, r = await rig(g => M.search(g, {}));
+  const edge = bottom => { r.g.ui.frame = { w, h, touch: true, safe: { t: 0, r: 0, b: 0, l: 0 }, scale: 1, top: 0, bottom }; r.draw(w, h); };
+  edge(0);
+  const target = r.s.items.findIndex(i => i.code === 'B-212'), L = r.s.grid, k = target - L.start;
+  const x = L.gx + (k % L.across + 0.5) * L.cw, y = L.gy + (Math.floor(k / L.across) + 0.5) * L.ch;
+  tap(r.s, x, y); await r.run(0.05); assert.equal(r.s.i, target);
+  edge(70); assert.notEqual(H.searchCell(r.s.grid, r.s, x, y), target, 'the panel moved');
+  const moved = r.s.grid.gy; edge(0); assert.equal(r.s.grid.gy, moved, 'and stays there when the subtitle goes');
+  tap(r.s, x, y); await r.run(2.5);
+  assert.ok(r.done);
+  // A tap counts for what was under the finger when it landed.
+  const q = await rig(g => M.search(g, {})); q.draw(w, h); q.s.seen = q.s.grid;
+  q.g.ui.frame = { w, h, touch: true, safe: { t: 0, r: 0, b: 0, l: 0 }, scale: 1, top: 0, bottom: 70 }; q.draw(w, h);
+  tap(q.s, x, y); await q.run(0.05); assert.equal(q.s.i, target);
+});
+
 test('program search: finger-sized cells, tap to pick and tap again to load', async () => {
   for (const [w, h] of [...views, [568, 320], [320, 568]]) {
     const r = await rig(g => M.search(g, {}));

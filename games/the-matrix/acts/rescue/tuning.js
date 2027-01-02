@@ -67,6 +67,7 @@ export const TUNE = {
 
   // flight program search
   searchCols: 6, searchRepeatDelayMs: 220, searchRepeatMs: 110,
+  searchRetapSec: 1.2,           // a quick second tap on the same spot loads even if the panel shifted
 
   // piloting
   flySpeed: 34, flyStrafe: 16, flyClimb: 12, flyAccelK: 2.2, flyBankRad: 0.4, flyPitchRad: 0.18,
