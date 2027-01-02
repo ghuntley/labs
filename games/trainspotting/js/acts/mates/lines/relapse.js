@@ -113,12 +113,13 @@ export default {
   askB: `renton!weary: Don't say I never warned you.`,
   askC: `vo!guilty: I could have tried harder. I've replayed it enough times to know exactly how much harder.`,
   ask3: `
-    vo!solemn: He held out a crumpled tenner like a kid at the ice cream van.
+    vo!solemn: He held out a crumpled tenner, folded small, as if that made it less real.
     vo!guilty: And I took it. Because it was a tenner, and because by then that's what I was.
   `,
   persona: `
     sickboy!dazed: What really matters, in the long run, is loyalty. Somebody who's always there.
     sickboy!wry: And this stuff? Never late. Never lets you down. Best friend any of us ever had.
+    vo!bitter: Some friend. It had taken his flat, his teeth and every pal he ever had, and it was still sending the bill.
   `,
 
   // burglary

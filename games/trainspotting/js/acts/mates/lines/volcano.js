@@ -94,7 +94,7 @@ export default {
   barB: `renton!shout: Orange juice!`,
   barBr: `man(Barman)!disgust: Orange juice. My heart bleeds. One pound.`,
   sick: `
-    sickboy!shout: Renton! You look like a supply teacher at a school disco!
+    sickboy!shout: Renton! You look like a traffic warden at a wedding!
     renton!shout: I'm pacing myself!
     sickboy!smug: Pace is for ambulances! Observe and learn!
   `,
