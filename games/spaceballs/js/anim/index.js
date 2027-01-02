@@ -1,44 +1,43 @@
 // Moves bodies: locomotion, acting, stunts, faces and lips.
-import { Figure, loadClips, LIB } from './figure.js';
-import { feeling } from './feel.js';
-import { T } from '../core/tuning.js';
+import { loadClips } from './figure.js';
+import { NAMES, PAR, NB } from './rig.js';
+import { Animator } from './animator.js';
+import { Secondary } from './secondary.js';
+import { A, ON } from './tune.js';
 
 export const load = () => loadClips();
-
-// Baseline stand-ins for the vocabulary.
-const LOOP = { sit: 'sit', drive: 'sit', ride: 'sit', drums: 'sit', organ: 'sit', tied: 'sit', eat: 'sit', lie: 'die', sleep: 'die', faint: 'die', carried: 'die', kneel: 'crouch', crouch: 'crouch', cower: 'crouch', sneak: 'crouch', beg: 'crouch', play: 'crouch', crawl: 'crouch',
-  guard: 'guard', shield: 'shield', castHold: 'castHold', strain: 'castHold', float: 'float', dangle: 'float', tumble: 'fall', work: 'work', type: 'work', comb: 'work', push: 'work', think: 'think', read: 'think', fret: 'fret', shiver: 'fret', mourn: 'mourn', cry: 'mourn', exhausted: 'mourn',
-  seethe: 'seethe', look: 'look', attention: 'stand', salute: 'stand', choke: 'stun', stagger: 'stun', flail: 'stun', panic: 'fret', hold: 'umb', cheer: 'sayExcited', clap: 'sayExcited', dance: 'sayExcited', jig: 'sayExcited', laughLoop: 'sayExcited', handsUp: 'castHold' };
-const ACT = { punch: 'cross', slap: 'hook', shove: 'bash', kick: 'kick', hit: 'hit', bump: 'hit2', recoil: 'hit2', bonk: 'hit', knock: 'knock', fall: 'die', trip: 'knock', getup: 'getup', wake: 'getup', jump: 'jump', land: 'land', roll: 'roll', dive: 'slide', dodge: 'dash',
-  throw: 'throw', toss: 'throw', cast: 'cast', slash: 'slash', slash2: 'slash2', slash3: 'heavy', thrust: 'lunge', parry: 'shield', shoot: 'shoot', cheerOnce: 'raise', wave: 'raise', flex: 'raise', groin: 'stun', tantrum: 'stun', stomp: 'kick' };
-const UPPER = new Set(['wave', 'point', 'facepalm', 'shrug', 'press', 'give', 'drink', 'visor', 'saluteOnce', 'grab', 'reach', 'catch', 'shoot', 'spray', 'scratch', 'wipe', 'pinch', 'toss', 'highfive', 'handshake']);
+export { A as tuning, ON as switches };
 
 // ctx, refreshed by the view each frame: { mouth (0..1 or undefined), tone [round, wide, hiss], look (yaw offset), lookPitch, far, dist, cam, g }
-export function animator(body, actor, V) { return new Animator(body, actor, V); }
+export function animator(body, actor, V) { return new Driver(body, actor, V); }
 
-class Animator {
-  constructor(body, actor) { this.f = new Figure(body, {}); this.s = {}; this.n = 0; }
-  update(dt, a, ctx) {
-    const s = this.s, f = this.f, C = LIB.clips;
-    s.speed = a.speed; s.clip = null; s.clipT = undefined; s.act = null; s.key = undefined; s.aim = a.loop === 'aim'; s.crouch = false; s.combat = false; s.over = null;
-    s.talk = !!a.talk; s.hear = !!a.hear; s.still = !!a.talk?.L.still;
-    s.mood = feeling(a.mood) || (a.hear ? feeling({ mood: a.hear.L.mood, k: 1 }) : null); s.feelK = a.mood ? 1 : T.hearFeelK;
-    s.mouth = ctx.mouth; s.tone = ctx.tone; s.look = a.st.backwards ? Math.PI : ctx.look; s.pitch = ctx.lookPitch; s.far = ctx.far;
-    const L = LOOP[a.loop];
-    if (L === 'crouch') s.crouch = true;
-    else if (L && (a.speed < 0.3 || L === 'die' || L === 'sit')) { s.clip = f.clipFor(L) === 'talk' ? L : f.clipFor(L); if (L === 'die') s.clipT = 9; }
-    f.o.gun = a.held.R === 'rifle' || a.held.R === 'blaster';
-    if (a.act) {
-      const A = a.act, c = ACT[A.name] || (A.name === 'nod' || A.name === 'shake' ? null : 'reach');
-      if (A.name === 'nod') s.over = (P, r) => r.rx(P, 'head', Math.sin(A.t / A.d * 12) * 0.2);
-      else if (A.name === 'shake') s.over = (P, r) => r.ry(P, 'head', Math.sin(A.t / A.d * 14) * 0.35);
-      else if (c && C[c]) {
-        const t = A.loop ? A.t : (A.t / A.d) * Math.min(C[c].d, c === 'stun' ? 1.6 : 9); s.key = A.n;
-        if (A.upper || UPPER.has(A.name) || (a.speed > 0.5 && !A.down) || s.clip === 'sit') { s.act = 'upper'; s.move = c; s.actT = t; }
-        else { s.clip = c; s.clipT = t; }
-      }
-    }
-    f.update(dt, s);
+class Driver {
+  constructor(body, actor, V) {
+    body.rig(NAMES, PAR);
+    this.body = body; this.f = new Animator(body, actor);
+    this.sec = new Secondary(body.extra || {}, body.def.meta);
+    this.f.p.propK = body.propK || 1;
+    this.acc = 0; this.n = Math.floor(Math.random() * 3); this.hipY = null; this.crowd = !!actor.o?.extra;
   }
-  dispose() { this.f.dispose(); }
+  update(dt, a, ctx) {
+    // distant extras are posed less often
+    if (this.crowd && ctx.dist > A.crowdFarM && !ctx.snap && dt > 0) { this.acc += dt; if (++this.n % (A.crowdSkip + 1)) return; dt = this.acc; }
+    this.acc = 0;
+    const b = this.body, f = this.f, P = f.update(dt, a, ctx), q = P.q, h = P.h, L = f.k.leg, bones = b.bones;
+    for (let i = 0; i < NB; i++) bones[i].quaternion.set(q[i * 4], q[i * 4 + 1], q[i * 4 + 2], q[i * 4 + 3]).normalize();
+    bones[0].position.set(h[0] * L, h[1] * L, h[2] * L + f.k.J[2]);
+    const X = b.extra;
+    if (X) for (const s of ['L', 'R']) {
+      const i1 = X['idx' + s]; if (!i1) continue;
+      const o = (s === 'L' ? 10 : 16), g = s === 'L' ? 1 : -1, d = f.idx[s];
+      i1.quaternion.copy(bones[o].quaternion); X['idx2' + s].quaternion.copy(bones[o + 1].quaternion);
+      if (Math.abs(d) > 0.01) { i1.rotateZ(-g * d * 1.35); X['idx2' + s].rotateZ(-g * d * 1.5); }
+    }
+    if (dt > 0 && ON.springs && !(a.fx?.frozen > 0.5)) {
+      const y = h[1] * L * f.scale, hv = this.hipY === null || ctx.snap ? 0 : (y - this.hipY) / dt; this.hipY = y;
+      if (!ctx.far) this.sec.update(Math.min(dt, 0.1), f, b.drive || {}, Math.max(-4, Math.min(4, hv)));
+      if (b.def.sways) { const D = this.sec.drift; b.u.uSway.value.set(D[0], D[1], D[2], f.t); }
+    }
+  }
+  dispose() {}
 }
