@@ -5,7 +5,7 @@ import { T } from './tuning.js';
 
 export function cityVoice(A, city, o = {}) {
   const live = new Map(), seen = new Map();
-  const gain = o.vol ?? 1;
+  const base = o.vol ?? 1;
   let bed = null, lastHit = -9, clock = 0, acc = 0, idle = 0;
 
   const where = (b, L) => {
@@ -25,6 +25,7 @@ export function cityVoice(A, city, o = {}) {
       clock += dt; acc += dt;
       if (acc < 0.05) return; const step = acc; acc = 0;
       const L = A.listenerPos();
+      const back = T.on.context && A.backdrop?.(), gain = back ? base * T.cityBackdropGain : base;
       const act = clamp(city.activity || 0, 0, 1);
       if (o.bed !== false) {
         if (!bed && act > 0.03) { bed = A.loop('city', { vol: 0, power: act, fade: 1.5 }); idle = 0; }
@@ -44,7 +45,7 @@ export function cityVoice(A, city, o = {}) {
           if (!was && b.moving > T.cityMinMove) {
             const k = kindOf(b), up = b.vel ? b.vel[1] : 0;
             seen.set(b, { k, t: clock });
-            if (d < 200 && clock - lastHit > T.cityStartGapSec) {
+            if (!back && d < 200 && clock - lastHit > T.cityStartGapSec) {
               lastHit = clock;
               const size = clamp(Math.sqrt((b.w * b.d * Math.max(b.h, 4)) / 5000), 0.5, 1.5);
               A.sfx(k === 'twist' ? 'groan' : k === 'morph' ? 'ripple' : up > 0.3 ? 'rise' : up < -0.3 ? 'sink' : 'grind', { pos: p, vol: gain * 0.7 * Math.min(1.2, size), rate: 1.15 - size * 0.2 });
@@ -52,7 +53,7 @@ export function cityVoice(A, city, o = {}) {
           }
         } else if (was && m < T.cityMinMove * 0.5) {
           seen.delete(b);
-          if (clock - was.t > 1.5 && clock - lastHit > T.cityStartGapSec * 0.6) {
+          if (!back && clock - was.t > 1.5 && clock - lastHit > T.cityStartGapSec * 0.6) {
             const p = where(b, L); lastHit = clock; A.sfx('settle', { pos: p, vol: gain * 0.8 });
           }
         }

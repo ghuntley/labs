@@ -149,7 +149,7 @@ def dread():
     return s
 
 
-@cue(lufs=-21, rest=.3, key='Dm', check=('lead', 'lead2'))
+@cue(lufs=-21, rest=.3, key='Dm', prio=1.15, check=('lead', 'lead2'))
 def mystery():
     """Who am I? Harp and celesta circle over uneasy strings; a clarinet asks the question."""
     s = Score('mystery', 84, 16, hall=3)
@@ -211,7 +211,7 @@ def noir():
     return s
 
 
-@cue(lufs=-21, rest=.3, key='Dm', check=('lead', 'lead2'))
+@cue(lufs=-21, rest=.3, key='Dm', prio=1.15, check=('lead', 'lead2'))
 def sorrow():
     """Grief in a borrowed life. Solo violin over a falling bass and a few piano notes."""
     s = Score('sorrow', 66, 12, hall=3.2)
@@ -234,25 +234,35 @@ def sorrow():
     return s
 
 
-@cue(lufs=-20, rest=.3, key='Dm', kbps=56)
+@cue(lufs=-21, rest=.3, key='Dm', kbps=56, prio=1.2)
 def tension():
     """Followed. A ticking ostinato in the low strings that will not let go."""
-    s = Score('tension', 100, 16, hall=2.6)
-    A, P = cyc(s, 'Dm | Dm | Eb/D | Dm | Dm | Dm | Bb/D | A7/C#')
+    # the most heard cue in the game: three passes that thicken and thin again
+    s = Score('tension', 100, 24, hall=2.6)
+    A, P = cyc(s, 'Dm | Dm | Eb/D | Dm | Dm | Dm | Bb/D | A7/C#', 3)
     acc = [1.25, .7, 1, .7, 1.15, .9, .7, 1]
-    o = s.part('ost', 'vcS', gain=-3, send=.25)
-    for a, d, c in P:
+    o = s.part('ost', 'vcS', gain=-5, send=.3)
+    for j, (a, d, c) in enumerate(P):
         b = 38 if c.bass == 2 else 37
         f = {'Dm': [0, 0, 12, 0, 3, 0, 12, 0], 'Eb/D': [0, 1, 13, 1, 0, 1, 8, 1], 'Bb/D': [0, 0, 12, 0, 8, 0, 12, 3], 'A7/C#': [0, 0, 12, 0, 3, 0, 8, 6]}[c.name]
-        for i, iv in enumerate(f): o.n(a + i * .5, .4, b + iv, .6 * acc[i])
-    ticks(s, 0, 64, .5, gain=-16)
-    bassline(s.part('cb', gain=-7), P, 28, .5)
-    s.part('hiT', 'vlnT', gain=-13, send=.5).pad([(a, d, v) for a, d, v in voicings(P, 2, 74, 86)], .4, att=.5)
-    pn = s.part('pno', 'piano', gain=-9, send=.5)
-    for i in range(0, 16, 2): pn.n(i * 4, 3, ['D2', 'D3'], .6); pn.n(i * 4 + 3.5, 1, 'A5', .35); pn.n(i * 4 + 5.5, 1, 'Bb5', .35)
-    s.part('bcl', 'bclar', gain=-6, send=.4).m(8, 'D3:3 Eb3:1 | D3:4 | r:8 | F3:3 E3:1 | E3:4', .55)
+        sparse = j < 6
+        for i, iv in enumerate(f):
+            if sparse and i in (1, 3, 5): continue
+            o.n(a + i * .5, .4, b + iv, .6 * acc[i] * (.85 if sparse else 1))
+    pz = s.part('pz', 'vlaP', gain=-11, send=.4)
+    arp(pz, P[16:], [0, None, 2, None, None, 1, None, 3], .5, 57, .5)
+    ticks(s, 0, 96, 1, gain=-18); ticks(s, 32.5, 64, 1, gain=-18)
+    bassline(s.part('cb', gain=-8), P, 28, .5)
+    s.part('hiT', 'vlnT', gain=-14, send=.5).pad([(a, d, v) for a, d, v in voicings(P, 2, 74, 86)], .4, att=.5)
+    pn = s.part('pno', 'piano', gain=-10, send=.5)
+    for i in range(0, 24, 2):
+        pn.n(i * 4, 3, ['D2', 'D3'], .55)
+        if i < 16: pn.n(i * 4 + 3.5, 1, 'A5', .35); pn.n(i * 4 + 5.5, 1, 'Bb5', .35)
+        else: pn.n(i * 4 + 2.5, 1, 'D6', .3); pn.n(i * 4 + 6, 1, 'A5', .3)
+    s.part('bcl', 'bclar', gain=-5, send=.4).m(8, 'D3:3 Eb3:1 | D3:4 | r:8 | F3:3 E3:1 | E3:4', .55)
     s.part('hn', 'hornM', gain=-6, send=.45).m(40, 'A3:3 Bb3:1 | A3:4 | r:4 | D4:3 Eb4:1 | D4:4 | C#4:4', .55)
-    k = s.part('kit', gain=-10); [k.hit(b * 4, 'bdsoft', .8) for b in range(16)]
+    s.part('low', 'vc', gain=-6, send=.45).m(64, 'A3:6 F3:2 | G3:4 Eb3:4 | F3:6 r:2 | D3:3 E3:1 F3:2 E3:2', .5)
+    k = s.part('kit', gain=-11); [k.hit(b * 4, 'bdsoft', .8) for b in range(24) if b >= 4 or b % 2 == 0]
     # closing in
     ost = s.part('ost2', 'vlaS', gain=-6, layer=1); arp(ost, A, [0, 1, 2, 1, 3, 1, 2, 1], .25, 57, .5, accent=[1.2, .7, .9, .7])
     s.part('tbn', gain=-6, layer=1).pad(voicings(A, 3, 46, 60), .65, shape=[(.0, .4), (.8, 1), (1, .8)])
@@ -262,7 +272,7 @@ def tension():
         k1.pat(b * 4, 'taiko', 'X..x..x.', .5, .7); k1.pat(b * 4, 'tomL', '....x..x' if b % 2 else '.......o', .5, .6)
         k1.pat(b * 4, 'anvil', '..x...x.', .5, .3, semi=-5)
     k1.pat(28, 'snare', 'o.o.ooxx', .5, .5)
-    s.arc([(0, -2), (.45, 1.5), (.5, -1), (.95, 2), (1, -2)])
+    s.arc([(0, -2), (.3, 0), (.62, 2), (.68, -.5), (.95, 1), (1, -2)])
     return s
 
 
@@ -554,7 +564,7 @@ def battle():
     return s
 
 
-@cue(lufs=-18, rest=.6, key='D', kbps=64, lkbps=48, prio=1.1, check=('lead', 'lead2'))
+@cue(lufs=-18, rest=.6, key='D', kbps=56, lkbps=40, prio=.9, check=('lead', 'lead2'))
 def triumph():
     """The machines are his now. The search theme strides out in the major and opens into Shell Beach."""
     s = Score('triumph', 96, 16, hall=3, wet=1)

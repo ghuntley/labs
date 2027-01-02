@@ -109,15 +109,15 @@ export function createAudio({ capture = false, quality, seed = 1, onCaption = nu
       for (const h of early) E.loop(h.id, h._o, h._);
       early.clear();
       if (S.paused) E.pause(true);
-      for (const k of ['core', ...wanted]) store.load(k);
+      for (const k of ['core', ...(min ? [] : ['tune']), ...wanted]) store.load(k);
       if (wantedMusic.length) api.preload({ music: wantedMusic });
       wanted = []; wantedMusic = [];
       // fetch the remaining banks quietly, one at a time, so that a first use is not late
       if (!min) (async st => {
         await new Promise(r => setTimeout(r, T.warmDelaySec * 1000));
-        for (const k of ['tune', 'loop:tuneHum', 'loop:tuneHigh', 'world', 'fight', 'city', 'street']) {
+        for (const k of ['loop:tuneHum', 'loop:tuneHigh', 'city', 'fight', 'world', 'street', 'loop:machine']) {
           if (st.dead) return;
-          if (low && k !== 'tune' && !k.startsWith('loop:')) await prefetch(k).catch(() => {}); else await st.load(k);
+          if (low && (k === 'street' || k === 'world')) await prefetch(k).catch(() => {}); else await st.load(k);
         }
       })(store);
       // keep housekeeping alive if the host stops calling update()
@@ -189,10 +189,14 @@ export function createAudio({ capture = false, quality, seed = 1, onCaption = nu
       else if (typeof fwd === 'number') fwd = [Math.sin(fwd), 0, Math.cos(fwd)];
       const p = vec(pos), f = vec(fwd);
       if (p) S.pos = p; if (f) S.fwd = f;
-      if (capture) recSlow('l', 'listener', S.pos.map(r2), S.fwd.map(r2));
+      if (capture) {
+        const a = S.pos.map(r2), b = S.fwd.map(r2), key = a + '|' + b;
+        if (key !== lastRec.lk) { lastRec.lk = key; recSlow('l', 'listener', a, b); }
+      }
       E?.listener(p, f);
     },
     listenerPos: () => S.pos,
+    backdrop: () => !S.amb && S.music === 'title',
     duck(v) { v = clamp(+v || 0, 0, 1); if (v !== S.duck) recSlow('d', 'duck', v, undefined, v === 0 || v === 1 || S.duck === 0); S.duck = v; E?.duck(v); },
     muffle(v, sec) { v = clamp(+v || 0, 0, 1); if (v !== S.muffle) recSlow('m', 'muffle', v, sec, v === 0 || v === 1); S.muffle = v; E?.muffle(v, sec); },
     reverb(kind, o) { rec('reverb', kind ?? null, o); S.reverb = kind === 'auto' ? undefined : kind; S.pinAt = t; E?.reverb(kind === undefined ? 'auto' : kind, o); },
@@ -207,7 +211,7 @@ export function createAudio({ capture = false, quality, seed = 1, onCaption = nu
       rec('stopAll', null, f);
       for (const c of cities) c.stop(0.05);
       cities.clear(); early.clear();
-      Object.assign(S, { music: null, amb: null, duck: 0, muffle: 0, reverb: undefined });
+      Object.assign(S, { music: null, amb: null, duck: 0, muffle: 0, reverb: undefined, inten: null });
       E?.stopAll(f);
     },
 
@@ -272,6 +276,7 @@ export async function mixCues(cues, seconds, rate = 48000, { from = 0, seed = 1,
     if (c.type === 'music') need.music.push(c.id); else if (c.type === 'sfx') need.sfx.push(c.id);
     else if (c.type === 'ambience') need.ambience.push(c.id); else if (c.type === 'loop') need.loops.push(c.id);
   }
+  if (need.sfx.includes('radioOn') && need.ambience.includes('club')) need.ambience.push('radio');
   await Promise.all(filesFor(need).map(f => store.load(f)));
   const E = new Engine(ctx, ctx.destination, store, { offline: true, seed });
   E.clock = t0;
@@ -297,7 +302,7 @@ export async function mixCues(cues, seconds, rate = 48000, { from = 0, seed = 1,
       case 'intensity': E.intensity(c.id, pre || o.now); break;
       case 'ambience': E.ambience(c.id, pre ? { ...o, fade: 0.02 } : o); break;
       case 'listener': E.listener(c.id ?? o.pos, Array.isArray(c.o) ? c.o : o.fwd); break;
-      case 'duck': E.duck(c.id); break;
+      case 'duck': E.duck(c.id, pre); break;
       case 'muffle': E.muffle(c.id, pre ? 0 : typeof c.o === 'number' ? c.o : o.fade); break;
       case 'reverb': E.reverb(c.id === undefined ? 'auto' : c.id, pre ? { fade: 0.01 } : c.o); break;
       case 'volumes': E.volumes(o); break;

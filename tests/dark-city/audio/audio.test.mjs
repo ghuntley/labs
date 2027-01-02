@@ -141,3 +141,20 @@ test('toWav writes a stereo header', () => {
   const w = toWav({ length: 10, numberOfChannels: 2, sampleRate: 48000, getChannelData: i => d[i] });
   assert.equal(w.length, 84); assert.equal(String.fromCharCode(...w.subarray(0, 4)), 'RIFF');
 });
+
+test('sounds fit the moment they are heard in', async () => {
+  const { inContext, yields } = await import('../../../games/dark-city/js/audio/defs.js');
+  assert.equal(inContext('clockTick', {}, { amb: 'underworld' }), 'clockTickBig');
+  assert.equal(inContext('clockTick', {}, { amb: 'room' }), 'clockTick');
+  assert.equal(inContext('splash', { vol: 0.3 }, { rowing: true }), 'oar');
+  assert.equal(inContext('uiMove', { rate: 1.12 }, { music: 'accordion' }), 'beatAcc');
+  assert.equal(inContext('uiMove', { rate: 1 }, { music: 'club' }), 'uiMove');
+  assert.ok(yields('hall', 'space')); assert.ok(!yields('hall', 'office'));
+});
+
+test('every sound the chapters ask for exists', async () => {
+  const { record, chapters } = await import('./playthrough.mjs');
+  const A = createAudio(), missing = new Set();
+  for (const id of chapters) for (const c of record(id).cues) if (['sfx', 'music', 'ambience', 'loop'].includes(c.type) && c.id !== 'silence' && !A.has(c.id)) missing.add(`${id}:${c.id}`);
+  assert.deepEqual([...missing], []);
+});

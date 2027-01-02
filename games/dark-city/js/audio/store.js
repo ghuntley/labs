@@ -19,6 +19,7 @@ export const decode = (c, b) => new Promise((ok, no) => { const r = c.decodeAudi
 
 function pathOf(key) {
   if (key.startsWith('music:')) return 'music/' + key.slice(6);
+  if (key.startsWith('radio:')) return 'music/' + key.slice(6);
   if (key.startsWith('loop:')) return BANK.loops[key.slice(5)].f;
   return BANK.banks[key].f;
 }

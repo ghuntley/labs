@@ -1,11 +1,12 @@
 // Every level and timing the audio runtime uses. Safe to change while the game runs.
 export const T = {
-  // bus levels (linear gain at volume 1)
+  // bus levels (linear gain at volume 1). Set for the game's default sliders, music 0.6 and effects 0.8,
+  // under voices near -16 LUFS.
   masterGain: 0.9,
-  musicGain: 1.05,
-  sfxGain: 1.05,
+  musicGain: 1.7,
+  sfxGain: 1.35,
   loopGain: 0.68,              // held loops, on top of the effects bus
-  ambienceGain: 0.6,
+  ambienceGain: 0.8,
   uiGain: 0.6,
   limiterThresholdDb: -8,
   limiterRatio: 6,
@@ -25,17 +26,18 @@ export const T = {
   musicRateLowHz: 24000,
   effectsMB: 110,              // decoded effects and loops kept in memory
   effectsMBLow: 36,
-  warmDelaySec: 3,             // after attach, the other banks load in the background
+  warmDelaySec: 1,             // after attach, the other banks load in the background
   retrySec: 20,                // wait before retrying a file that failed
 
   // ducking under speech, at duck(1)
-  duckMusicDb: -9,
-  duckAmbienceDb: -6,
-  duckSfxDb: -3.5,
+  duckMusicDb: -6,
+  duckAmbienceDb: -4,
+  duckSfxDb: -3,
   duckMidDb: -5,               // extra cut in the speech band of the music
   duckMidHz: 1800,
   duckAttackSec: 0.12,
-  duckReleaseSec: 0.7,
+  duckHoldSec: 0.6,            // bridges the gaps between lines
+  duckReleaseSec: 1.0,
   // brief dip of the music under a major effect
   hitDuckDb: -4,
   hitDuckHoldSec: 0.35,
@@ -68,12 +70,13 @@ export const T = {
   sfxRateLowHz: 22050,
 
   // space
-  refDistM: 4,
-  maxDistM: 40,
-  rolloff: 1.1,
+  refDistM: 6,
+  maxDistM: 60,
+  rolloff: 0.7,
+  floorGain: 0.3,              // one-shots never fall below this, however far the camera is
   panWidth: 0.85,
   airNearHz: 18000,
-  airFarHz: 1800,
+  airFarHz: 2500,
   behindCut: 0.6,              // cutoff multiplier for sources directly behind
   behindDb: -2,
   spatialGlideSec: 0.06,
@@ -87,7 +90,8 @@ export const T = {
   loopFadeOutSec: 0.4,
   loopGlideSec: 0.12,
   ambienceFadeSec: 2.0,
-  frozenFadeSec: 0.25,         // the city stops dead at midnight
+  frozenFadeSec: 0.3,          // the city stops dead at midnight
+  radioWindowSec: 1.5,         // `club` ambience this soon after `radioOn` is a wireless in the room
   scatterLookaheadSec: 0.3,
 
   pauseFadeSec: 0.2,
@@ -99,11 +103,12 @@ export const T = {
   cityMinMove: 0.04,
   cityStartGapSec: 1.2,
   cityBedGain: 0.8,
+  cityBackdropGain: 0.2,       // the city moving behind the title screen
   cityIdleSec: 6,              // the machine bed stops after this long at rest
 
   // capture
   captureHz: 15,
 
   // switches, for comparing by ear
-  on: { jitter: true, roundRobin: true, hitDuck: true, quantize: true, air: true, reverb: true, scatter: true, autoReverb: true, inKey: true },
+  on: { jitter: true, roundRobin: true, hitDuck: true, quantize: true, air: true, reverb: true, scatter: true, autoReverb: true, inKey: true, context: true },
 };

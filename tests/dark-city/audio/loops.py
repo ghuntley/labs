@@ -285,7 +285,8 @@ def job(name):
 
 if __name__ == '__main__':
     from multiprocessing import Pool
+    bad = 0
     with Pool(3) as p:
         for nm, err in p.imap_unordered(job, sys.argv[1:] or list(LOOPS)):
-            if err: print('FAILED', nm, err, flush=True)
-    print('done')
+            if err: print('FAILED', nm, err, flush=True); bad += 1
+    print('done'); sys.exit(1 if bad else 0)

@@ -28,11 +28,11 @@ def stepWood(r, i): return mix(lvl(peak(steps('stepWood', i, .32), 180, 4), -20)
 def stepTile(r, i): return mix(lvl(hp(steps('stepTile', i, .28), 120), -20), (burst(.05, r, .006, 1500, 6000), .008, .25))
 @fx('core', -28, 5)
 def stepMetal(r, i): return mix(lvl(steps('stepMetal', i, .45), -20), (clank(r, r.uniform(210, 260), .4, .09, .3), .01, .12))
-@fx('core', -28, 5)
+@fx('core', -28, 3)
 def stepWater(r, i): return lvl(steps('stepWater' if i < 3 else 'stepWater2', i, .45, gap=.4), -20)
-@fx('core', -29, 5)
+@fx('core', -29, 4)
 def stepGravel(r, i): return lvl(steps('stepGravel', i, .38), -20)
-@fx('core', -33, 4)
+@fx('core', -33, 3)
 def stepSoft(r, i): return lp(lvl(steps('stepSoft', i, .28), -20), 1800)
 @fx('core', -24, 2)
 def land(r, i): return mix(lvl(steps('step', i + 5, .3), -18), (lvl(steps('step', i + 2, .3), -20), .05), (thump(110, 50, .3, .07), 0, .5), (lvl(cut('cloth', .4, 1 + i), -28), 0))
@@ -69,7 +69,7 @@ def elevator(r, i):
     gate = lvl(fade(seg(rec('gate'), 2.75, 1.6), .03, .3), -21)
     return mix((bell, 0), (lvl(realclank(4, -8, .5), -25), .45), (gate, .5), (lvl(realclank(2, -10, .6), -23), 1.9))
 @fx('world', -18)
-def phoneRing(r, i): return cut('phone', 3.2, fo=1.0)
+def phoneRing(r, i): return cut('phone', 2.5, fo=.5)
 @fx('world', -23)
 def phonePick(r, i): return mix(lvl(cut('pick', .45), -20), (pluck('chimes', 93, r, .3)[:N(.4)] * decay(N(.4), .08), .02, .5))
 @fx('world', -23)
@@ -88,14 +88,20 @@ def clockTick(r, i): return mix(lvl(events('clock', 4, .15, gap=.3)[i], -20), (l
 def clockChime(r, i):
     real = lvl(fade(slow(peakat('strike', 1.3, .02), -4), .002, .7), -19)
     return mix((lvl(cut('tollbell', 4.5, fo=2), -16), 0), (real, 0), (lvl(fade(cut('bell', 2.6, 1.5), .002, 1.2), -21), 0))
-@fx('city', -17)
+@fx('city', -16)
 def clockStop(r, i):
-    # ticks falter, a bell tolls and is arrested in mid-ring
-    out = [(bigtick(r, j), t, 1 - j * .1) for j, t in enumerate([0, .4, .9])]
-    ring = mix(lvl(cut('tollbell', 1.0), -18), (lvl(mono(synth.toll(50, .8, 3)), -21), 0))[:N(.8)]
-    ring = varispeed(ring, curve(len(ring), [(0, 1), (.6, 1), (1, .75)])); ring = fade(ring, .001, .02)
-    end = 1.2 + len(ring) / SR
-    return mix(*out, (ring, 1.2), (lvl(fade(realclank(3, -12, .35), .001, .3), -18), end - .03), (sub(.5, 80, 35, .1), end - .03, .5))
+    # one last heavy stroke, and the ringing of the world is arrested in mid-air
+    ring = mix(lvl(cut('tollbell', 1.0), -20), (lvl(mono(synth.toll(50, .8, 3)), -21), 0))[:N(.7)]
+    ring = varispeed(ring, curve(len(ring), [(0, 1), (.3, .97), (1, .6)])); ring = fade(ring, .001, .03)
+    end = len(ring) / SR
+    return mix((lvl(bigtick(r, 0), -17), 0), (lvl(fade(realclank(3, -12, .6), .001, .4), -19), 0), (ring, 0),
+               (lvl(fade(realclank(6, -14, .3), .001, .25), -22), end - .03), (sub(.7, 80, 32, .16), end - .03, .6))
+@fx('city', -18, 2)
+def clockTickBig(r, i):
+    # the escapement of the clock beneath the city
+    ev = events('clock', 4, .3, gap=.5)[i]
+    x = mix(lvl(slow(ev, -12), -18), (lvl(slow(ev, -5), -21), 0), (lvl(realclank(2 + i, -12, .6), -26), 0), (thump(90, 45, .3, .07), 0, .3))
+    return fade(verbm(x, 2.2, .4)[:N(2.0)], .001, 1.0)
 @fx('city', -18)
 def clockStart(r, i):
     # a jolt, and the ticking takes up again
@@ -183,7 +189,7 @@ def rise(r, i):
     lift = varispeed(stone(d * 1.3, r, 'grind2' if i else 'grind', -8), curve(n, [(.0, .8), (1, 1.25)]))
     return mix((sub(1.5, 80, 35, .4), 0, .7), (lvl(realclank(2 + i, -14, 1.5), -19), 0), (mass(d, r, sh), 0, .75), (env(fit(lift, n), sh), 0, 1), (env(stone(d, r, 'rocks', -6), sh), 0, .8), (env(g, sh), .2, .22),
                (env(up, sh), 0, .15), (steel(3, r, 'groan', -6 - 2 * i, 1 + i), .8, .5), (env(crumble(d, r, 90, 400, 4000), sh), 0, .25))
-@fx('city', -14, 2)
+@fx('city', -14, 1)
 def sink(r, i):
     d = 4.0; n = N(d); sh = [(0, 0), (.06, 1), (.7, .9), (1, 0)]
     dn = sweep(chord([D1 * 2, D1 * 3], d, r, glide=curve(n, [(0, 1.4), (1, .6)], True)), curve(n, [(0, 900), (1, 120)], True))
@@ -203,10 +209,10 @@ def settle(r, i):
 @fx('city', -13, 2)
 def crash(r, i):
     return mix(lvl(cut(['crash', 'crash2'][i], 2.6, fo=1), -15), (lvl(slow(cut('crash', 1.6), -6), -22), 0), (sub(1, 90, 35, .2), 0, .3))
-@fx('city', -12)
+@fx('city', -12, 2)
 def collapse(r, i):
     d = 6.5; n = N(d)
-    body = mix((lvl(slow(cut('rocks', 3), -5), -16), .3), (lvl(slow(cut('crash', 2.5), -9), -18), .8), (lvl(cut('crash', 4), -15), 0), (lvl(slow(cut('crash2', 3), -4), -17), 1.4), (lvl(cut('crash', 3, .2), -19), 2.6),
+    body = mix((lvl(slow(cut('rocks', 3), -5), -16), .3), (lvl(slow(cut('crash', 2.5), -9 - 3 * i), -18), .8 + .4 * i), (lvl(cut('crash', 4), -15), 0), (lvl(slow(cut('crash2', 3), -4 - 2 * i), -17), 1.4 + .5 * i), (lvl(cut('crash', 3, .2), -19), 2.6),
                (sub(3, 80, 25, .9), 0, 1), (sub(2.5, 70, 25, .7), 1.4, .8), (mass(d, r, [(0, .6), (.2, 1), (.6, .7), (1, 0)]), 0, 1.2),
                (steel(2, r, 'groan', -10), 0, .5), (env(crumble(5, r, 150, 200, 5000), [(0, 1), (.6, .6), (1, 0)]), .5, .5), (lvl(cut('rubble', 3), -22), 3.2))
     return fade(body[:n], .002, 1.5)
@@ -226,10 +232,10 @@ def tuneStart(r, i):
     return mix((thump(140, 73, .5, .12, .08), 0, .5), (lvl(p, -20), 0), (lvl(g, -28), 0), (gust(.6, r, 400, 3000, 800, .15), 0, .5), (env(shimmer(d, r), [(0, 1), (1, 0)]), 0, .5))
 @fx('core', -17)
 def tuneCharge(r, i):
-    d = 2.4; n = N(d); k = curve(n, [(0, 0), (1, 1)])
+    d = 1.15; n = N(d); k = curve(n, [(0, 0), (1, 1)])  # as long as an enemy's wind-up
     p = pressure(d, r, True) * (.25 + k)
-    st = bowed([50, 57, 62, 69], d, r, 'vcT', .7, att=.3); st = fit(st, n) * (.2 + k)
-    sh = fit(bowed([81, 86, 88], d, r, 'vlnT', .5, att=.5), n) * k ** 2
+    st = bowed([50, 57, 62, 69], d, r, 'vcT', .7, att=.1); st = fit(st, n) * (.2 + k)
+    sh = fit(bowed([81, 86, 88], d, r, 'vlnT', .5, att=.2), n) * k ** 2
     trem = 1 + .3 * k * np.sin(2 * np.pi * np.cumsum(4 + 14 * k) / SR)
     return fade(f32(mix((lvl(p, -18), 0), (lvl(st, -21), 0), (lvl(sh, -27), 0), (f32(osc(36 + 20 * k)) * k, 0, .25), n=n) * trem), .01, .12)
 @fx('core', -15)
@@ -286,7 +292,7 @@ def ripple(r, i):
 
 
 # ------------------------------------------------------------------ breaking and water
-@fx('world', -15, 3)
+@fx('world', -15, 2)
 def glassBreak(r, i): return mix(lvl(cut(['glass', 'glass2', 'glass3'][i], 1.8, fo=.5), -16), (thump(160, 80, .15, .03), 0, .3))
 @fx('world', -22)
 def glassDust(r, i):
@@ -317,7 +323,7 @@ def splash(r, i):
 def splashBig(r, i): return mix(lvl(slow(cut('splashBig', 2), -3), -17), (lvl(cut('splashBig2', 2.2), -20), .03))
 @fx('world', -22, 2)
 def slosh(r, i): return fade(seg(rec('tub'), [2.0, 4.2][i], 1.6), .03, .5) if i == 0 else cut('tub2', 1.8, fo=.6)
-@fx('world', -28, 4)
+@fx('world', -28, 3)
 def drip(r, i):
     if i == 0: return cut('drip', .4)
     if i == 1: return cut('drip2', .4)
@@ -466,7 +472,7 @@ def radioOn(r, i):
     return mix(lvl(cut('click', .15), -22), (env(lvl(x, -24), [(0, 0), (.15, 1), (.7, .8), (1, 0)]), .05), (env(osc(60, N(d)) + .5 * osc(120, N(d)), [(0, 0), (.3, 1), (1, 0)]), .05, .05))
 @fx('world', -21)
 def buzzer(r, i): return fade(seg(rec('buzzer'), .4, 1.15), .01, .12)
-@fx('world', -14, 2)
+@fx('world', -14, 1)
 def thunder(r, i): return cut('thunder', 5, fo=2.5) if i == 0 else cut('thunder2', 5, .3, fo=2.5)
 @fx('world', -20, 1)
 def wind(r, i):
@@ -498,7 +504,8 @@ def heartbeat(r, i):
     a = c
     while a > c - N(.2) and e[a] > e[c] * .1: a -= 1
     y = fade(x[a - N(.01):a + N(.75)], .01, .2)
-    return mix(lvl(y, -18), (lvl(sat(norm(y), 3), -26), 0))
+    one = mix(lvl(y, -18), (lvl(sat(norm(y), 3), -26), 0))
+    return mix(*[(one, j * .72, g) for j, g in enumerate((1, .85, .7, .5))])
 @fx('core', -14, 2)
 def sting(r, i):
     d = 3.5; n = N(d)
@@ -573,6 +580,13 @@ def bellToll(r, i): return mix(lvl(fade(slow(cut('bell', 2.8, 1.5), -4), .002, 1
 def impact(r, i): return mix((synth.boom(3.5), 0), (lvl(mono(O.hit('gongL', .9, r, -7, 3.5)), -22), 0), (lvl(slow(cut('crash', 2), -8), -22), 0))
 @fx('city', -18)
 def riser(r, i): return fade(mono(synth.riser(3.0, 50)), .5, .03)
+@fx('core', -23)
+def beat(r, i):
+    # a note kept in time with the band
+    return fade(mix((lvl(pluck('vibes', 74, r, .6)[:N(1.2)], -22), 0), (lvl(pluck('vibes', 62, r, .5)[:N(1.2)], -27), 0), (lvl(mono(O.hit('conga', .5, r, 0, .3)), -28), 0)), .001, .6)
+@fx('core', -24)
+def beatAcc(r, i):
+    return fade(bowed([62, 69], .35, r, 'acc', .6, att=.02, rel=.25), .002, .2)
 @fx('core', -24)
 def tuneHover(r, i): return fade(mix((lvl(shimmer(.8, r, (86, 93, 98), 10), -26), 0), (lvl(bowed([86], .3, r, 'glass', att=.1, rel=.4), -30), 0)), .05, .3)
 
@@ -674,7 +688,8 @@ if __name__ == '__main__':
     for nm in names:
         for f in os.listdir(f'{WORK}/sfx'):
             if f.startswith(nm + '.'): os.remove(f'{WORK}/sfx/{f}')
+    bad = 0
     with Pool(3) as p:
         for nm, err in p.imap_unordered(job, names):
-            if err: print('FAILED', nm, err, flush=True)
-    print('done', len(names))
+            if err: print('FAILED', nm, err, flush=True); bad += 1
+    print('done', len(names)); sys.exit(1 if bad else 0)

@@ -4,7 +4,7 @@ import { clamp, lerp, rng } from '../core/util.js';
 import { T } from './tuning.js';
 import { BANK } from './bank.js';
 import { SPACES, spaceFor } from './spaces.js';
-import { LOOPS, SCENES, soundDef, own, resolve } from './defs.js';
+import { LOOPS, SCENES, soundDef, own, resolve, inContext, yields } from './defs.js';
 
 const POWERS = ['power', 'level', 'intensity', 'strength', 'k', 'amount', 'charge', 'strain', 'speed'];
 
@@ -117,8 +117,12 @@ export class Engine {
     if (v.master !== undefined) { this.vols.master = clamp(num(v.master, 1), 0, 2); (this.outA ||= new Auto(this.out.gain, T.masterGain)).glide(T.masterGain * this.vols.master, t, T.volumeGlideSec); }
   }
 
-  duck(v) {
-    v = clamp(num(v), 0, 1); if (v === this.duckV) return;
+  duck(v, now = false) {
+    v = clamp(num(v), 0, 1);
+    if (v >= this.duckV || now) { this.duckNext = null; if (v !== this.duckV) this.setDuck(v); return; }
+    if (!this.duckNext) this.duckNext = { v, at: this.now + T.duckHoldSec }; else this.duckNext.v = v;
+  }
+  setDuck(v) {
     const t = this.now, tc = (v > this.duckV ? T.duckAttackSec : T.duckReleaseSec) / 2.5; this.duckV = v;
     this.bus.music.duckA.glide(dbg(T.duckMusicDb * v), t, tc);
     this.bus.ambience.duckA.glide(dbg(T.duckAmbienceDb * v), t, tc);
@@ -170,8 +174,12 @@ export class Engine {
   }
   reverb(kind, o = {}) {
     if (kind === 'auto' || kind === undefined) { this.pinned = false; this.setSpace(this.sceneSpace(), typeof o === 'number' ? o : o?.fade); return; }
+    const fadeS = typeof o === 'number' ? o : o?.fade;
+    if (T.on.context && T.on.autoReverb && this.now - (this.ambAt ?? -9) < 0.1 && yields(kind, this.wantScene)) {
+      this.pinned = false; this.setSpace(this.sceneSpace(), fadeS); return;
+    }
     this.pinned = true; this.pinAt = this.now;
-    this.setSpace(spaceFor(kind), typeof o === 'number' ? o : o?.fade);
+    this.setSpace(spaceFor(kind), fadeS);
   }
   sceneSpace() { const s = SCENES[this.wantScene]; return s ? spaceFor(s.space || this.wantScene) : 'none'; }
   setSpace(kind, fadeSec) {
@@ -201,11 +209,11 @@ export class Engine {
     this.moved = true;
   }
 
-  spat(pos, D) {
+  spat(pos, D, floor = 0) {
     const L = this.L, dx = pos[0] - L.p[0], dy = pos[1] - L.p[1], dz = pos[2] - L.p[2];
     const d = Math.hypot(dx, dy, dz), ref = D.ref || T.refDistM, max = D.range || T.maxDistM;
     let g = d <= ref ? 1 : (ref / d) ** T.rolloff;
-    const edge = clamp((max - d) / (max * 0.3), 0, 1); g *= edge * edge;
+    const edge = clamp((max - d) / (max * 0.3), 0, 1); g = Math.max(g * edge * edge, floor);
     if (d < 1e-3) return { g, pan: 0, hz: T.airNearHz, d, far: 0 };
     const side = (dx * L.r[0] + dz * L.r[2]) / d, front = (dx * L.f[0] + dy * L.f[1] + dz * L.f[2]) / d;
     const near = clamp(d / 1.5, 0, 1), back = clamp(-front, 0, 1) * near;
@@ -256,18 +264,23 @@ export class Engine {
   }
 
   sfx(id, o = {}, h = {}) {
-    id = resolve(id);
-    const S = BANK.sfx[id]; if (!S) return h;
-    const D = soundDef(id);
+    id = resolve(id); if (!id) return h;
+    if (T.on.context) {
+      let rowing = false; if (id === 'splash') for (const l of this.loops) if (l.id === 'water') rowing = true;
+      const alt = inContext(id, o, { amb: this.wantScene, music: this.cur?.id, rowing });
+      if (alt !== id && BANK.sfx[alt]) { if (soundDef(alt).scale) o = { ...o, rate: 1, step: Math.round((o.rate - 1) / 0.06) - 1 }; id = alt; }
+    }
+    const S = BANK.sfx[id], D = soundDef(id);
     if (this.paused && !D.ui) return h;
     // a suspended context would pile every sound up on one instant
     if (!this.offline && this.c.state !== 'running' && this.voices.length > 3) return h;
     const t = this.now + Math.max(0, num(o.delay));
     const gap = D.gap ?? T.retriggerSec;
     if (this.last[id] !== undefined && t - this.last[id] < gap && t >= this.last[id]) return h;
-    const pos = vec(o.pos), sp = pos ? this.spat(pos, D) : null;
+    const pos = D.flat ? null : vec(o.pos), sp = pos ? this.spat(pos, D, D.floor ?? T.floorGain) : null;
     if (sp && sp.g < 0.004) return h;
     this.last[id] = t;
+    if (D.stops) for (const v of [...this.voices]) if (D.stops.includes(v.id)) this.arrest(v, t);
     if (D.cap && this.onCaption) this.onCaption({ id, text: D.cap, pan: sp ? sp.pan : 0, dist: sp ? sp.d : 0, pos });
     const buf = this.store.get(S.b);
     h.id = id; h.dur = S.v[0][1];
@@ -293,10 +306,10 @@ export class Engine {
     const [start, dur] = S.v[i];
     const jit = T.on.jitter && !D.fixed ? (D.jit ?? T.pitchJitter) : 0;
     let rate = clamp(num(o.rate, 1) || 1, 0.25, 4) * (D.rate || 1) * this.keyShift(D) * (1 + (this.r() * 2 - 1) * jit);
-    if (o.step !== undefined) rate *= 2 ** ([0, 2, 3, 5, 7, 8, 10, 12, 14, 15][clamp(o.step | 0, 0, 9)] / 12);
+    if (o.step !== undefined) { const sc = D.scale || [0, 2, 3, 5, 7, 8, 10, 12, 14, 15]; rate *= 2 ** (sc[clamp(o.step | 0, 0, sc.length - 1)] / 12); }
     let g = clamp(num(o.vol ?? o.volume ?? o.gain, 1), 0, 4) * (S.g ?? 1) * (D.gain ?? 1);
     if (jit) g *= dbg((this.r() * 2 - 1) * T.gainJitterDb);
-    const sp = pos ? this.spat(pos, D) : null;
+    const sp = pos ? this.spat(pos, D, D.floor ?? T.floorGain) : null;
     let send = D.ui ? 0 : num(o.wet ?? D.wet, 0.3);
     if (dest) send *= this.vols.ambience / Math.max(this.vols.sfx, 0.25); // scattered ambience follows its own slider
     const st = this.strip(dest || (D.ui ? this.ui : this.bus.sfx.duck), { spatial: !!pos, pan: num(o.pan), send, filter: !!o.cutoff });
@@ -314,6 +327,13 @@ export class Engine {
     if (D.duck) this.hitDuck(D.duck * (sp ? Math.min(1, sp.g * 2) : 1), t);
     if (h) { h.v = v; h.dur = len; }
     return v;
+  }
+
+  // A ringing sound caught and held still.
+  arrest(v, t) {
+    if (v.dead || t < v.t0 || t >= v.end) return;
+    v.src.playbackRate.setTargetAtTime(v.src.playbackRate.value * 0.7, t, 0.08);
+    this.kill(v, t, 0.25);
   }
 
   kill(v, t, f = T.stopFadeSec) {
@@ -382,8 +402,9 @@ export class Engine {
     if (!h.st) return;
     const o = h.o, D = h.D, t = this.now;
     const k = clamp(num(o.power ?? o.level ?? o.intensity ?? o.strength ?? o.k ?? o.amount ?? o.charge ?? o.strain ?? o.speed, D.power ?? 0.5), 0, 1);
-    const vol = clamp(num(o.vol ?? o.volume ?? o.gain, 1), 0, 4) * (D.gain ?? 1) * T.loopGain;
+    let vol = clamp(num(o.vol ?? o.volume ?? o.gain, 1), 0, 4);
     const rate = clamp(num(o.rate, 1) || 1, 0.25, 4);
+    vol *= (D.gain ?? 1) * T.loopGain;
     const sp = h.pos ? this.spat(h.pos, D) : { g: 1, pan: num(o.pan), hz: this.open };
     const go = (A, v) => (tc ? A.glide(v, t, tc) : A.set(v, t));
     const g = vol * sp.g * (D.vol ? lerp(D.vol[0], D.vol[1], k) : 1);
@@ -431,7 +452,11 @@ export class Engine {
     const M = own(BANK.music, id);
     const fadeS = Math.max(0, num(o.fade, T.musicFadeSec)), level = clamp(num(o.level ?? o.vol ?? o.volume, 1), 0, 2);
     if (o.intensity !== undefined) this.inten = o.intensity === null ? null : clamp(num(o.intensity), 0, 1);
-    if (!M) { this.want = null; this.dropMusic(num(o.fade, T.musicOutSec)); return; }
+    if (!M) {
+      this.want = null; this.dropMusic(Math.max(0, num(o.fade, T.musicOutSec)));
+      if (this.leaving && this.now - (this.frozeAt ?? -9) < 0.2) this.cutMusic();
+      return;
+    }
     if (this.want === id && this.token && !o.restart) { this.wantO = { ...o, level }; return; }
     this.want = id; this.wantO = { ...o, level };
     const placed = this.cur && (!!this.cur.radio !== !!o.radio || !!this.cur.pos !== !!vec(o.pos));
@@ -461,8 +486,14 @@ export class Engine {
     this.token = null;
     const m = this.cur; if (!m) return; this.cur = null;
     const t = this.now, d = Math.max(0.03, f);
-    m.A.ramp(0, t, d);
+    m.A.ramp(0, t, d); m.left = t; this.leaving = m;
     for (const s of m.srcs) s.stop(t + d + 0.05);
+  }
+  // Midnight takes the music with it.
+  cutMusic() {
+    const m = this.leaving; if (!m) return; this.leaving = null;
+    m.A.ramp(0, this.now, T.frozenFadeSec);
+    for (const s of m.srcs) s.stop(this.now + T.frozenFadeSec + 0.05);
   }
 
   startMusic(id, M, fadeS, level, o) {
@@ -496,13 +527,16 @@ export class Engine {
 
   intensity(v, now = false) {
     this.inten = v === null || v === undefined ? null : clamp(num(v), 0, 1);
-    if (this.cur && !now && (this.inten ?? this.cur.M.rest ?? 0.4) === this.cur.k) return;
+    if (this.cur && !now && this.level(this.cur) === this.cur.k) return;
     this.applyIntensity(!now);
   }
 
+  // intensity 0 is the cue at rest; 1 is everything it has
+  level(m) { const rest = m.M.rest ?? 0.4; return rest + (1 - rest) * (this.inten ?? 0); }
+
   applyIntensity(wait, at) {
     const m = this.cur; if (!m) return;
-    const k = this.inten ?? m.M.rest ?? 0.4;
+    const k = this.level(m);
     let t = at ?? this.now;
     if (wait && T.on.quantize && T.intensityQuantBeats > 0) {
       const q = m.beat * T.intensityQuantBeats, p = m.srcs[0].pos(t), w = (q - (p % q)) % q;
@@ -537,8 +571,15 @@ export class Engine {
   // ------------------------------------------------------------ ambience
   ambience(id, o = {}) {
     o = o || {}; if (typeof o === 'number') o = { fade: o };
+    if (T.on.context && id === 'club' && this.now - (this.last.radioOn ?? -9) < T.radioWindowSec) id = 'radio';
     const S = own(SCENES, id);
-    const f = Math.max(0.02, num(o.fade, id === 'frozen' ? T.frozenFadeSec : T.ambienceFadeSec));
+    let f = Math.max(0.02, num(o.fade, id === 'frozen' ? T.frozenFadeSec : T.ambienceFadeSec));
+    this.ambAt = this.now;
+    if (id === 'frozen' && this.wantScene !== 'frozen') {
+      f = Math.min(f, T.frozenFadeSec); this.frozeAt = this.now;
+      if (this.wantScene) for (const v of [...this.voices]) if (v.D.arrest) this.arrest(v, this.now);
+      if (!this.want && this.leaving && this.now - this.leaving.left < 0.2) this.cutMusic();
+    }
     const level = clamp(num(o.level ?? o.vol ?? o.volume, 1), 0, 2);
     if (o.reverb !== undefined) { this.wantScene = S ? id : null; this.reverb(o.reverb, { fade: f }); }
     else {
@@ -580,6 +621,10 @@ export class Engine {
         sc.srcs.push(this.looper(B, L.len, d, { offset: off + i * L.len * 0.5, rate: o.rate || 1, gain: gain * (sides.length > 1 ? 0.72 : 1), t }));
       });
     }
+    if (S.radio) {
+      const [file, len] = BANK.music[S.radio[0]].f[0], B = this.store.get('radio:' + file);
+      if (B) sc.srcs.push(this.looper(B, len, this.radio(dest), { offset: this.r() * len, gain: S.radio[1], t }));
+    }
     for (const e of S.events || []) sc.ev.push({ e, next: t + lerp(e[1] * 0.3, e[2] * 0.7, this.r()) });
     if (this.paused && !this.holdAt) for (const s of sc.srcs) s.hold(t);
   }
@@ -613,6 +658,7 @@ export class Engine {
   update(dt) {
     const t = this.now;
     if (this.pending) for (const [A, p] of this.pending) if (p.t <= t + 0.03) { this.pending.delete(A); A.ramp(p.v, Math.max(t, p.t), p.d); }
+    if (this.duckNext && t >= this.duckNext.at) { const v = this.duckNext.v; this.duckNext = null; this.setDuck(v); }
     if (this.hitUntil && t >= this.hitUntil) { this.hitUntil = 0; this.hitA.ramp(1, t, T.hitDuckReleaseSec); }
     if (this.paused) {
       if (this.holdAt && t >= this.holdAt) { this.holdAt = 0; for (const s of this.sources()) s.hold(t); }
@@ -623,7 +669,7 @@ export class Engine {
       for (const h of this.loops) if (h.pos) this.shapeLoop(h, T.spatialGlideSec);
       if (this.cur?.pos) this.placeMusic(this.cur, T.spatialGlideSec);
       for (const v of this.voices) if (v.pos && v.end - t > 0.3) {
-        const sp = this.spat(v.pos, v.D);
+        const sp = this.spat(v.pos, v.D, v.D.floor ?? T.floorGain);
         v.st.inp.gain.setTargetAtTime(v.g * sp.g, t, T.spatialGlideSec);
         v.st.f.frequency.setTargetAtTime(Math.min(sp.hz, this.open), t, T.spatialGlideSec);
         if (v.st.p) v.st.p.pan.setTargetAtTime(sp.pan, t, T.spatialGlideSec);
@@ -643,7 +689,7 @@ export class Engine {
     this.want = null; this.dropMusic(f); this.wantScene = null; this.dropScene(f);
     this.pending?.clear(); this.hitUntil = 0; this.hitA.ramp(1, t, 0.1);
     this.pinned = false; this.setSpace('none', f);
-    this.duck(0); this.muffle(0, f);
+    this.duck(0, true); this.muffle(0, f); this.inten = null; this.leaving = null;
   }
 
   dispose() { this.stopAll(0.05); this.dead = true; setTimeout(() => { try { this.trim.disconnect(); } catch {} }, 200); }
@@ -653,6 +699,7 @@ export function sceneFiles(id) {
   const S = own(SCENES, id); if (!S) return [];
   const out = new Set();
   for (const b of S.beds || []) if (BANK.loops[b[0]]) out.add('loop:' + b[0]);
+  if (S.radio && BANK.music[S.radio[0]]) out.add('radio:' + BANK.music[S.radio[0]].f[0][0]);
   for (const e of S.events || []) for (const i of [].concat(e[0])) if (BANK.sfx[i]) out.add(BANK.sfx[i].b);
   return [...out];
 }

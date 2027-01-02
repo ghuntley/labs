@@ -44,6 +44,10 @@ try {
     m = await mix([q(0, 'music', 'chase', { fade: 0.05, intensity: 0 }), q(2, 'intensity', 1)], 7); r.rise = rms(m, 4.5, 7) - rms(m, 0.3, 2);
     m = await mix([q(0, 'music', 'noir', { fade: 0.05 }), q(2, 'music', 'sorrow', { fade: 1 }), q(4, 'music', 'silence', { fade: 0.5 })], 6); r.xfade = rms(m, 2.2, 2.8); r.after = rms(m, 5, 6);
     { const c = [q(0, 'music', 'chase', { fade: 0.05, intensity: 0 })]; for (let i = 0; i <= 60; i++) c.push(q(1 + i / 30, 'intensity', i / 60)); m = await mix(c, 7); r.stream = rms(m, 4.5, 7) - rms(m, 0.2, 1); }
+    r.far = rms(await mix([L, q(0.1, 'sfx', 'tuneStart', { pos: [0, 0, 400] })], 1.5));
+    m = await mix([q(0, 'music', 'tension', { fade: 0.05 }), q(1, 'ambience', 'street'), q(2, 'music', 'silence', { fade: 2 }), q(2, 'ambience', 'frozen', { fade: 1.5 })], 4); r.midnight = rms(m, 2.6, 4) - rms(m, 1, 2);
+    m = await mix([q(0, 'music', 'club', { fade: 0.05 }), q(0.5, 'sfx', 'uiMove', { rate: 1.12, vol: 0.6 }), q(0.5, 'volumes', null, { music: 0 })], 2); r.beat = rms(m, 1, 1.6);
+    r.radio = rms(await mix([q(0, 'sfx', 'radioOn', { vol: 0 }), q(0.1, 'ambience', 'club', { fade: 0.1 })], 3), 0.5, 3);
     // reverb tail
     const dry = await mix([q(0.1, 'sfx', 'knock')], 3), wet = await mix([q(0, 'reverb', 'bath', { fade: 0.01 }), q(0.1, 'sfx', 'knock')], 3);
     r.tail = rms(wet, 1.2, 2.5) - rms(dry, 1.2, 2.5); r.wetTail = rms(wet, 1.2, 2.5);
@@ -79,14 +83,18 @@ try {
   fs.writeFileSync(out + '/levels.json', JSON.stringify(R.levels, null, 1));
   const { levels, ...rest } = R; console.log(JSON.stringify(rest));
   ok(R.left > 6 && R.right > 6, 'positional panning');
-  ok(R.falloff > 8, 'distance attenuation');
+  ok(R.falloff > 5, 'distance attenuation');
   ok(R.onset > -0.005 && R.onset < 0.03, 'effects start on time');
   ok(R.lateStop < -90, 'stopping a finished sound stays silent');
   ok(R.musicHi - R.musicLo > 1.5, 'intensity adds a layer');
   ok(R.rise > 1, 'intensity change is heard');
   ok(R.stream > 1, 'streamed intensity is followed');
-  ok(R.duck > 6 && R.duck < 14, 'ducking');
+  ok(R.duck > 4 && R.duck < 12, 'ducking');
   ok(R.muffle > 10, 'muffling');
+  ok(R.far > -45, 'distant sounds stay audible');
+  ok(R.midnight < -12, 'midnight cuts the music');
+  ok(R.beat > -50, 'rhythm taps ring as notes');
+  ok(R.radio > -45, 'wireless plays');
   ok(R.vol0 < -70, 'volume control');
   ok(R.paused < -70 && R.resumed > -45, 'pause and resume');
   ok(R.xfade > -45 && R.after < -70, 'crossfade and fade out');

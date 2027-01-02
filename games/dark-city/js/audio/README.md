@@ -33,19 +33,19 @@ context arrives. Unknown ids are ignored. Calling `music`, `ambience` or `intens
 | --- | --- |
 | `attach(ctx, destination)` | Builds the graph into `destination` (default `ctx.destination`). |
 | `preload({ music, sfx, ambience, loops })` | Ids, one id or a list. `sfx` also takes bank names (`core tune fight world street city amb`) or `'all'`. Before `attach` it fetches the files and decodes them later. Two music cues stay decoded. |
-| `sfx(id, { pos, vol, rate })` | Also `delay` (s), `dur` (cut short, s), `pan` (-1..1, without `pos`), `wet` (reverb send), `cutoff` (Hz), `variant` (index), `step` (raise by scale steps). Returns a handle with `stop(fade)`, `playing`, `duration`. |
-| `loop(id, { pos, vol, rate, power, fade })` | Handle with `set(o)` and `stop(fade)`. `power` 0..1 drives the character of the loop (see below); `level`, `intensity`, `strength`, `k`, `amount`, `charge`, `strain` and `speed` are read as `power`. `set` also takes `glide` (s) and `cutoff`. `set(number)` sets `vol`. Give `pos` at the start for a positional loop. |
-| `music(id, { fade, level })` | Crossfades. `'silence'` or `null` fades out. Also `intensity`, `offset` (s) and `restart`. |
-| `intensity(v)` | 0..1. Brings in the second layer of the cue on the next beat. It holds across cues; `null` returns to each cue's resting value. |
-| `ambience(id, { fade, level, reverb })` | Crossfades and picks the matching reverb. `frozen` cuts in fast. |
+| `sfx(id, { pos, vol, rate })` | Also `delay` (s), `dur` (cut short, s), `pan` (-1..1, without `pos`), `wet` (reverb send), `cutoff` (Hz), `variant` (index), `step` (raise by scale steps), `radio`. Returns a handle with `stop(fade)`, `playing`, `duration`. |
+| `loop(id, { pos, vol, rate, power, fade })` | Handle with `set(o)` and `stop(fade)`. `power` 0..1 drives the character of the loop (see below); `level`, `intensity`, `strength`, `k`, `amount`, `charge`, `strain` and `speed` are read as `power`. `set` also takes `glide` (s) and `cutoff`. `radio` at the start. `set(number)` sets `vol`. Give `pos` at the start for a positional loop. |
+| `music(id, { fade, level })` | Crossfades. `'silence'` or `null` fades out. Also `intensity`, `offset` (s), `restart`, `pos` (place it in the world) and `radio` (through a small loudspeaker). |
+| `intensity(v)` | 0..1, from the cue's resting mix up to its full arrangement. The second layer moves on the next beat. It holds across cues until `stopAll()`; `null` is the same as 0. |
+| `ambience(id, { fade, level, reverb })` | Crossfades and picks the matching reverb. `frozen` always cuts in fast and takes fading music and ringing bells with it. |
 | `listener(pos, fwd)` | `[x,y,z]`, `{x,y,z}` or an Object3D. `fwd` is a direction or a yaw angle. A camera alone supplies both. |
-| `duck(v)` | 0..1 under speech: music down 9 dB with an extra dip in the speech band, ambience 6 dB, effects 3.5 dB. |
+| `duck(v)` | 0..1 under speech: music down 6 dB with an extra dip in the speech band, ambience 4 dB, effects 3 dB. Holds through short gaps between lines. |
 | `muffle(v, seconds)` | 0..1 low-pass over everything except interface sounds. |
-| `reverb(kind, { fade })` | Pins a space. `'auto'` follows the ambience again. A pin also lapses when the ambience changes more than half a second later. |
+| `reverb(kind, { fade })` | Pins a space. `'auto'` follows the ambience again. A pin also lapses when the ambience changes more than half a second later. A set's `hall` gives way to the space of `underworld`, `space`, `frozen`, `sea`, `beach` and `memory`. |
 | `volumes({ music, sfx, ambience, master })` | Linear 0..1 (up to 2). Returns the current values. |
 | `pause(on)` | Fades the world out and holds music and loops where they are. Interface sounds still play. |
 | `update(dt)` | Seconds. A slow fallback timer covers gaps. |
-| `stopAll(fade)` | Stops everything and clears ducking, muffling and reverb. |
+| `stopAll(fade)` | Stops everything and clears intensity, ducking, muffling and reverb. |
 
 Additions: `step(material, o)` plays the footstep for a `MATERIALS` id. `city(city, { vol, voices, bed })` voices a core
 `City` until the returned handle's `stop()` or `stopAll()`. `captions(fn)`, `has(id)`, `state()`, `dispose()`,
@@ -68,7 +68,7 @@ Loops are `{ type: 'loop', id, o: { h: 1, ... } }`, then `{ type: 'set', id: 1, 
 
 ## Music
 
-Twenty seamless loops of 36 to 50 seconds, each with a base and one added layer. Four themes recur: Murdoch's search
+Twenty seamless loops of 34 to 58 seconds, each with a base and one added layer. Four themes recur: Murdoch's search
 (D minor), the same reach in D major for Shell Beach, Emma's theme, and the Strangers' wedge opening out from one note.
 
 | id | Character | `intensity` adds |
@@ -108,19 +108,25 @@ Twenty seamless loops of 36 to 50 seconds, each with a base and one added layer.
 | clock | Wall clock, one tick a second |
 | clockBig | The great clock under the city |
 | grind, strain, rumble | Masonry grinding, steel straining, sub rumble, for moving buildings |
-| city | The whole city at work |
+| city | The whole city and its machines at work |
+| surf | Surf and gulls |
 | clash | Two wills locked together |
 
 ## Effects
 
 Every id in `SFX`, plus: `stepSoft land cloth phoneHang phoneDial unlock shopBell cellDoor drawer suitcase cup scribble
 squeak whistle match tear beads applause cameraFlash settle debris bellToll impact riser tuneHover knife breath
-splashBig slosh oar trainHorn`. `clink typewriter siren gull dog` and common alternatives (`footstep`, `doorOpen`,
+splashBig slosh oar trainHorn clockStart clockTickBig bucket deskBell transform beat beatAcc`. `clink typewriter siren gull dog` and common alternatives (`footstep`, `doorOpen`,
 `glassShatter`, ...) are accepted as aliases; the list is in `defs.js`.
 
-`tuneCharge` builds for 2.4 s and `riser` for 3 s. `clockStop` falters for 1.6 s before the last stroke. Tuning and
-story sounds shift to the key of the playing cue. Major sounds dip the music briefly. Repeated sounds rotate through
-variants with small pitch and level changes. Footsteps carry about 28 m, gunfire 200 m, moving buildings 300 m.
+`tuneCharge` builds for 1.1 s, the length of an enemy's wind-up, and `riser` for 3 s. `clockStop` cuts off ringing
+bells. `heartbeat` is four beats. Tuning and story sounds shift to the key of the playing cue. Major sounds dip the
+music briefly. Repeated sounds rotate through variants with small pitch and level changes. Distant one-shots get
+quieter but are never lost; interface and story cues ignore position.
+
+A few ids adapt to the moment (`inContext` in `defs.js`, switch `TUNING.on.context`): `clockTick` under the city is
+the great clock, a soft `splash` while a `water` loop runs is an oar stroke, rising `uiMove` taps in rhythm games
+become notes in key, and `club` ambience straight after `radioOn` becomes `radio`, a wireless in a quiet room.
 
 ## Ambience and reverb
 
@@ -137,8 +143,8 @@ It also fires when there is no audio context.
 
 ## Levels
 
-At default volumes music sits near -23 LUFS, ambience near -32 and held loops near -25. Voices around -18 LUFS sit
-comfortably on top. All levels and timings, and switches for each behaviour, are in `tuning.js` (exported as `TUNING`).
+Levels assume the game's default sliders (music 0.6, effects 0.8) and voices near -16 LUFS. There, music sits near
+-24 LUFS and about 6 dB lower under speech, ambience near -31 and held loops near -25. All levels and timings, and switches for each behaviour, are in `tuning.js` (exported as `TUNING`).
 
 ## Files
 
@@ -154,5 +160,6 @@ wherever the game lists credits.
 sh tests/dark-city/audio/build.sh                 # everything; or one step: setup fetch music effects encode review
 node --test tests/dark-city/audio/audio.test.mjs
 node tests/dark-city/audio/browser.mjs
+node tests/dark-city/audio/playthrough.mjs [chapter]   # what the game asks for; OUT=dir saves cues
 node tests/dark-city/tools/serve.mjs 8400         # audition at /tests/dark-city/audio/dev.html
 ```
