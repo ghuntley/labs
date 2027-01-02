@@ -1,0 +1,95 @@
+<!doctype html><meta charset="utf-8"><title>props</title><link rel="icon" href="data:,">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#111;color:#ccc;font:12px sans-serif}canvas{width:100%;height:100%;display:block}
+.l{position:absolute;transform:translate(-50%,0);white-space:nowrap;text-shadow:0 0 3px #000,0 0 2px #000;pointer-events:none}</style><canvas></canvas>
+<script type="module">
+// ?ids=chair,bed.grand,h:knife  or ?pack=furn&from=0&n=12   &q=high &open=1 &on=1 &yaw=.6 &pitch=.3 &cols=4 &clutter=bar &gfx=1 &room=1
+const G = '/games/dark-city/js/', P = new URLSearchParams(location.search), f = (k, d) => (P.has(k) ? +P.get(k) : d);
+const THREE = await import(G + 'vendor/three.js');
+const { createProps, VARIANTS, TUNE } = await import(G + 'props/index.js');
+const { LIB } = await import(G + 'props/meta.js');
+const { tier } = await import(G + 'core/quality.js');
+const canvas = document.querySelector('canvas'), q = P.get('q') || 'high';
+let R;
+if (P.has('gfx')) {
+  const { createRenderer } = await import(G + 'gfx/index.js');
+  R = await createRenderer(canvas, { quality: q, capture: true, settings: { shake: 1, flash: 1, motion: 1 } });
+  R.resize(innerWidth, innerHeight);
+  R.beginSet({ id: 'props', look: P.get('look') || 'interior', interior: true, bounds: [-3, 0, -2.5, 3.5, 3.2, 4.5] });
+  R.setLook(P.get('look') || 'interior');
+} else {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(innerWidth, innerHeight, false); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = f('exp', 1.1);
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.01, 200), world = new THREE.Group();
+  scene.add(world); scene.background = new THREE.Color(0x1c1e20);
+  // a dim room with a few bright panels, so that metal and polish have something to mirror
+  const env = new THREE.Scene(), box = (c, k, p, s) => { const m = new THREE.Mesh(new THREE.BoxGeometry(...s), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.BackSide })); m.position.set(...p); env.add(m); };
+  box(0x403c38, 1, [0, 0, 0], [20, 12, 20]); box(0x181410, 1, [0, -5.5, 0], [19, 1, 19]);
+  box(0xffe0b0, 9, [5, 5, 5], [4, 1, 4]); box(0xa0c0ff, 5, [-9, 2, 2], [1, 5, 4]); box(0xfff0e0, 3, [0, 1, 9.5], [6, 3, 1]); box(0xffc080, 4, [9, 0, -4], [1, 4, 3]);
+  const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(env, 0.03).texture; scene.environmentIntensity = 0.9;
+  const key = new THREE.DirectionalLight(0xffe8cc, 2.2); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.01;
+  const rim = new THREE.DirectionalLight(0x90b0ff, 0.8); rim.position.set(-5, 4, -6);
+  scene.add(key, key.target, rim);
+  R = { THREE, renderer, scene, camera, world, key, q: tier(q), settings: { motion: 1, flash: 1, shake: 1 }, capture: true, shared: { uTime: { value: 0 } },
+    extend(m, k, fn) { m.onBeforeCompile = fn; m.customProgramCacheKey = () => k; return m; },
+    material: () => null, box: (w, h, d) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: 0xff00ff })),
+    light(o) { const l = new THREE.PointLight(o.color, o.intensity, o.range); l.position.set(...o.pos); (o.parent || world).add(l); return { obj: l, set(p) { if (p.intensity !== undefined) l.intensity = p.intensity; }, remove() { l.removeFromParent(); } }; },
+    render(fr) { R.shared.uTime.value = fr.time; renderer.render(scene, camera); } };
+}
+if (P.has('norelief')) TUNE.relief = false;
+const props = await createProps(R);
+const all = Object.entries(LIB).filter(([k, e]) => !P.get('pack') || e[0] === P.get('pack')).flatMap(([k, e]) => (P.has('one') ? e.slice(1, 2) : e.slice(1)).map(v => `${k}.${v}`));
+let ids = P.has('ids') ? P.get('ids').split(',').flatMap(i => (i.endsWith('.*') ? LIB[i.slice(0, -2)].slice(1).map(v => i.slice(0, -1) + v) : [i])) : P.has('clutter') || P.has('room') ? [] : all.slice(f('from', 0), f('from', 0) + f('n', 12));
+const objs = await Promise.all(ids.map(s => { const [id, variant] = s.split('.'); const o = { variant, contact: !P.has('nocontact') }; return id.startsWith('h:') ? props.held(id.slice(2), o) : props.get(id, o); }));
+const labels = [];
+const floorMat = P.has('gfx') ? R.material('floorboards') : new THREE.MeshStandardMaterial({ color: 0x3a3632, roughness: 0.8 });
+const yaw = f('yaw', 0.6), pitch = f('pitch', 0.28);
+if (objs.length) {
+  const cols = Math.min(objs.length, f('cols', Math.ceil(Math.sqrt(objs.length * 1.6)))), rows = Math.ceil(objs.length / cols);
+  const cell = 2.4;
+  objs.forEach((o, i) => {
+    const b = o.userData.bounds, c = new THREE.Vector3((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2), s = new THREE.Vector3(b[3] - b[0], b[4] - b[1], b[5] - b[2]);
+    const st = {}; for (const k of ['open', 'on', 't']) if (P.has(k)) st[k] = +P.get(k); o.userData.set(st);
+    const holder = new THREE.Group(), k = objs.length === 1 ? 1 : (cell * 0.78) / Math.max(s.length() * 0.8, 1e-3);
+    o.position.copy(c).negate(); holder.add(o); holder.scale.setScalar(k); holder.rotation.set(0, 0, 0);
+    const piv = new THREE.Group(); piv.add(holder); holder.rotation.order = 'YXZ';
+    const tilt = new THREE.Group(); tilt.rotation.x = pitch; holder.rotation.y = -yaw; tilt.add(holder); piv.add(tilt);
+    piv.position.set(((i % cols) - (cols - 1) / 2) * cell, -(Math.floor(i / cols) - (rows - 1) / 2) * cell, 0);
+    R.world.add(piv); labels.push([ids[i], piv.position.clone().add(new THREE.Vector3(0, objs.length === 1 ? -s.y * 0.6 : -cell * 0.47, 0))]);
+  });
+  const one = objs.length === 1, b = objs[0].userData.bounds;
+  const W = one ? Math.hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]) : cols * cell, H = one ? W : rows * cell;
+  const t = Math.tan(THREE.MathUtils.degToRad(R.camera.fov / 2)), dist = Math.max(H / 2 / t, W / 2 / t / R.camera.aspect) * (one ? 1.05 : 1.0) * f('zoom', 1) + (one ? W * 0.2 : 0.5);
+  R.camera.position.set(f('cx', 0), f('cy', 0), dist); R.camera.lookAt(f('cx', 0), f('cy', 0), 0);
+  if (R.key && !P.has('gfx')) { const e = Math.max(W, H) * 0.75; R.key.position.set(e * 0.8, e * 1.2, e * 1.4); Object.assign(R.key.shadow.camera, { left: -e, right: e, top: e, bottom: -e, near: 0.01, far: e * 6 }); R.key.shadow.camera.updateProjectionMatrix(); R.key.shadow.normalBias = e * 0.002; }
+} else {
+  const floor = P.has('gfx') ? R.box(12, 0.1, 12, floorMat) : new THREE.Mesh(new THREE.PlaneGeometry(30, 30).rotateX(-Math.PI / 2), floorMat);
+  if (P.has('gfx')) floor.position.y = -0.05; floor.receiveShadow = true; R.world.add(floor);
+  if (P.has('clutter')) {
+    R.world.add(await props.clutter(P.get('clutter'), [-2.5, -2, 2.5, 2], { seed: f('seed', 3), density: f('density', 1.5) }));
+    R.camera.position.set(0, 3.2, 4.6); R.camera.lookAt(0, 0, 0);
+  } else {
+    const wall = P.has('gfx') ? R.material('wallpaper') : new THREE.MeshStandardMaterial({ color: 0x4a4a40, roughness: 0.9 });
+    for (const [x, z, ry] of [[0, -2.5, 0], [-3, 0.5, Math.PI / 2]]) { const w = P.has('gfx') ? R.box(6, 3.2, 0.1, wall) : new THREE.Mesh(new THREE.BoxGeometry(6, 3.2, 0.1), wall); w.position.set(x - Math.sin(ry) * 0.05, 1.6, z - Math.cos(ry) * 0.05); w.rotation.y = ry; w.receiveShadow = true; R.world.add(w); }
+    const v = P.get('v') || 'plain';
+    const L = [['rug', 0, 0, -0.6, 0], ['bed', -1.9, 0, -1.4, 0], ['nightstand', -0.8, 0, -2.25, 0], ['lampTable', -0.8, 0.65, -2.25, 0], ['window', 0.6, 0.9, -2.5, 0], ['desk', 0.7, 0, -2.0, 0], ['deskChair', 0.7, 0, -1.35, Math.PI],
+      ['phone', 0.3, 0.76, -2.1, 0.3], ['typewriter', 0.8, 0.76, -1.95, 0], ['lampDesk', 1.25, 0.76, -2.2, -0.5], ['wardrobe', 2.3, 0, -2.15, 0], ['armchair', 1.6, 0, 0.2, -0.8], ['lampFloor', 2.4, 0, 0.3, 0],
+      ['frame', -1.9, 1.3, -2.5, 0], ['clockWall', -0.6, 1.7, -2.5, 0], ['door', -2.95, 0, 0.9, Math.PI / 2], ['suitcase', -0.7, 0, -0.6, 0.4], ['tableRound', 0.6, 0, 0.6, 0], ['fishbowl', 0.6, 0.76, 0.6, 0], ['wallMirror', -3, 1.1, -0.6, Math.PI / 2]];
+    for (const [id, x, y, z, ry] of L) { if (!props.has(id) || !LIB[id]) continue; const o = await props.get(id, { variant: v }); o.position.set(x, y, z); o.rotation.y = ry; R.world.add(o); if (o.userData.illuminate) o.userData.illuminate(); objs.push(o); }
+    R.camera.position.set(f('cx', 2.6), f('cy', 1.9), f('cz', 3.4)); R.camera.lookAt(f('tx', -0.4), f('ty', 0.8), f('tz', -1.2));
+  }
+  if (P.has('gfx')) {
+    for (const [x, z, ry] of [[0, 4.5, Math.PI], [3.5, 1, -Math.PI / 2]]) R.box(7, 3.2, 0.1, 'wallpaper', { pos: [x, 1.6, z], parent: R.world }).rotation.y = ry;
+    R.box(7, 0.1, 7, 'plaster', { pos: [0.25, 3.25, 1], parent: R.world });
+    R.light({ pos: [0.3, 2.6, 0.8], color: 0xffc890, intensity: f('lamp', 10), range: 9, shadow: true });
+    R.light({ type: 'spot', pos: [2.5, 3.4, 3], through: [0, 1, -0.5], size: [2.4, 2.4], gobo: 'blinds', intensity: 60, range: 12, shadow: true, color: 0xa8c0d0 });
+  } else if (R.key) { R.key.position.set(4, 8, 5); Object.assign(R.key.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 0.1, far: 30 }); R.key.shadow.camera.updateProjectionMatrix(); if (P.has('room')) { R.key.intensity = 0.8; R.scene.environmentIntensity = 0.5; } }
+}
+if (P.has('gfx')) { await R.ready?.(); await R.endSet(); }
+let t = 0;
+window.step = (n = 1, dt = 1 / 30) => { for (let i = 0; i < n; i++) { t += dt; props.update(dt); } R.render({ dt, time: t, post: {}, focus: 5, aperture: 0 }); return R.renderer.info.render; };
+step(f('steps', 2));
+if (!P.has('nolabels')) for (const [s, p] of labels) { const v = p.clone().project(R.camera), d = document.createElement('div'); d.className = 'l'; d.textContent = s; d.style.left = (v.x * 0.5 + 0.5) * innerWidth + 'px'; d.style.top = Math.min(innerHeight - 16, (-v.y * 0.5 + 0.5) * innerHeight) + 'px'; document.body.append(d); }
+Object.assign(window, { R, props, objs, all, TUNE });
+window.ready = true;
+</script>

@@ -11,6 +11,7 @@ export default {
   letter: { tall: many('letter', 4), wide: f('ledger'), seen: f('letter0') },
   print: f('print'),
   fingers: f('fingers'),
+  card: 'act1/card.webp',
   news: many('news', 4),
   map: f('transit'),
   citymap: f('citymap'),
