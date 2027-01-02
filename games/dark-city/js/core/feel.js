@@ -47,7 +47,7 @@ export const F = {
   chaseMps: 4.3, chaseCatchM: 1.2, chaseRubber: 0.08, followNearM: 4, followFarM: 22, followLoseSec: 5,
 
   // timing
-  beatWindowMs: 210, beatPerfectMs: 80, beatPeriodSec: 0.9, mashPerPress: 0.1, mashDecayPerSec: 0.2,
+  beatWindowMs: 210, beatPerfectMs: 80, beatPeriodSec: 0.9, mashPerPress: 0.1, mashDecayPerSec: 0.2, mashHoldGapSec: 0.28, mashGraceSec: 1.2,
   balanceDrift: 0.8, balancePush: 2.6, balanceZone: 0.35,
 
   // vehicles

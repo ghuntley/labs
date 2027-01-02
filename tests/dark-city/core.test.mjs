@@ -135,6 +135,13 @@ test('a clash is won by holding and lost by letting go', () => {
   const h = game([D.clash('book', 'x')], o); step(h, 8); assert.ok(h.stats.fails >= 1);
 });
 
+test('repeated blows come from holding or from unhurried taps', () => {
+  const beat = () => D.tune(null, 'x', { kind: 'mash', gain: 0.7 });
+  const g = game([beat()]); step(g, 8, { tune: true, tuneP: true }); assert.equal(g.bi, 1);
+  const h = game([beat()]); for (let i = 0; i < 20 && !h.bi; i++) { step(h, 0.05, { tune: true, tuneP: true }); step(h, 0.8); } assert.equal(h.bi, 1);
+  const k = game([beat()]); step(k, 0.05, { tune: true, tuneP: true }); step(k, F.mashGraceSec - 0.2); assert.ok(k.task.v > 0.05); step(k, 2); assert.equal(k.task.v, 0);
+});
+
 test('an actor named after its mark stands on it', () => {
   const g = game([], { cast: { far: ['book', 'far'] } }); assert.equal(g.actor('far').p[2], 8);
 });

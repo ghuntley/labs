@@ -57,7 +57,7 @@ export class Hud {
     this.vis('prompt', p);
     if (p) {
       const key = p.key === 'move' ? '' : this.key(p.key, dev);
-      this.text('pkey', key); this.text('ptext', (p.hold && dev !== 'touch' && !/hold|forward|back|Keep|Hold/i.test(p.text) ? 'Hold · ' : p.mash ? 'Tap · ' : '') + p.text);
+      this.text('pkey', key); this.text('ptext', (p.hold && dev !== 'touch' && !/hold|forward|back|Keep|Hold/i.test(p.text) ? 'Hold · ' : '') + p.text);
       const alt = p.key === 'use' ? 'tune' : 'use';
       this.text('palt', p.alt ? (k === 'watch' ? (dev === 'touch' ? '' : `← → ${p.alt}`) : `${this.key(alt, dev)} ${p.alt}`.trim()) : '');
       this.cls('prompt', 'tune', p.key === 'tune'); this.cls('prompt', 'urgent', !!t.heaving);
@@ -143,7 +143,7 @@ export function hintFor(g, dev) {
   switch (b.k) {
     case 'go': return touch ? 'Left thumb to walk, push far to run. Drag on the right to look.' : '';
     case 'find': return b.items.some(i => i.hidden) ? `Hold ${key('tune')} to ${GIFT[g.gift].toLowerCase()} and reveal what is hidden.` : '';
-    case 'tune': return b.kind === 'mash' ? `Tap ${key('tune')} rapidly.` : b.kind === 'pulse' ? `Hold ${key('tune')}, and let go when the pressure surges.` : `Hold ${key('tune')}.`;
+    case 'tune': return b.kind === 'mash' ? `Hold ${key('tune')}, or tap it.` : b.kind === 'pulse' ? `Hold ${key('tune')}, and let go when the pressure surges.` : `Hold ${key('tune')}.`;
     case 'shape': return b.targets.every(x => x.guided) || g.o.assist ? `Face the spiral and hold ${key('tune')}.` : touch ? `Hold Tune, then slide your thumb up or down to reshape it.` : `Hold ${key('tune')} and push forward or back until it fits the outline.`;
     case 'oppose': return `Face a seized building and hold ${key('tune')} until their grip breaks.${g.o.assist ? '' : ` ${touch ? 'Counter' : key('use')} answers a surge.`}`;
     case 'fight': return b.noStrike ? `Hold ${key('tune')} on the surroundings to turn them against your attackers. ${key('jump')} dodges.` : `${key('use')} strikes. Hold ${key('tune')} to ${b.traps?.length ? 'spring traps or ' : ''}ward. ${key('jump')} dodges.`;
