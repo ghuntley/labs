@@ -7,6 +7,8 @@ import { DRESS } from '../core/dress.js';
 import * as A from './arch.js';
 import * as Fu from './furnish.js';
 import * as Sets from './sets.js';
+import { relight, paneFor } from './bake.js';
+import { gradeFor } from './grading.js';
 import { rng, clamp } from '../core/util.js';
 import { fracture, weather, edgeOf } from '../core/fracture.js';
 
@@ -24,9 +26,9 @@ const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t
 // ------------------------------------------------------------------ moods
 const C = (r, g, b) => new THREE.Color(r, g, b);
 export const MOODS = {
-  day: { vol: 0.003, sky: 'day', sun: [1, 0.95, 0.86], I: 3.2, env: 0.9, exp: 0.95, fog: 0.0016, elev: 38, sat: 1.05, con: 1.06 },
-  dawn: { vol: 0.004, sky: 'dawn', sun: [1, 0.7, 0.5], I: 2.4, env: 0.7, exp: 1.0, fog: 0.0024, elev: 14, sat: 1.05, con: 1.08, skyExp: 0.6, rays: 0.12, hold: 0.8, warm: 0.35 },
-  dusk: { vol: 0.0035, sky: 'dusk', sun: [1, 0.64, 0.4], I: 3.0, env: 0.8, exp: 1.0, fog: 0.0018, elev: 15, sat: 1.06, con: 1.1, tint: [1.0, 0.9, 0.88], skyExp: 0.68, rays: 0.12, hold: 0.8, warm: 0.85, fogC: [0.55, 0.37, 0.3] },
+  day: { vol: 0.003, sky: 'day', sun: [1, 0.94, 0.84], I: 3.2, env: 0.9, exp: 0.95, fog: 0.0016, elev: 32, sat: 1.05, con: 1.06 },
+  dawn: { vol: 0.004, sky: 'dawn', sun: [1, 0.7, 0.5], I: 2.4, env: 0.7, exp: 1.0, fog: 0.0024, elev: 14, sat: 1.05, con: 1.08, skyExp: 0.6, envTint: [1.08, 0.96, 0.9], rays: 0.12, hold: 0.8, warm: 0.35 },
+  dusk: { vol: 0.0035, sky: 'dusk', sun: [1, 0.64, 0.4], I: 3.0, env: 0.8, exp: 1.0, fog: 0.0018, elev: 15, sat: 1.06, con: 1.1, tint: [1.0, 0.9, 0.88], envTint: [1.15, 0.92, 0.8], skyExp: 0.68, rays: 0.12, hold: 0.8, warm: 0.85, fogC: [0.55, 0.37, 0.3] },
   night: { vol: 0.006, sky: 'night', sun: [0.55, 0.68, 1], I: 0.9, env: 0.35, exp: 1.25, fog: 0.004, elev: 35, sat: 0.85, con: 1.08, tint: [0.35, 0.45, 0.8], skyExp: 0.16, lamps: 1, rays: 0.1 },
   overcast: { vol: 0.002, sky: 'overcast', sun: [0.9, 0.93, 1], I: 1.3, env: 1.3, exp: 1.05, fog: 0.004, elev: 50, sat: 0.9, con: 1.05, skyExp: 1.6, rays: 0 },
   rain: { vol: 0.003, sky: 'storm', sun: [0.75, 0.82, 0.95], I: 0.9, env: 1.1, exp: 1.1, fog: 0.009, elev: 50, sat: 0.8, con: 1.05, skyExp: 1.3, tint: [0.8, 0.88, 1], rain: 1, wet: 0.8, rays: 0 },
@@ -43,7 +45,7 @@ export async function applyMood(g, W, mood) {
   const az = W.sunAz ?? 0.8, el = THREE.MathUtils.degToRad(Math.max(M.elev, S.elev || 0));
   const dir = new THREE.Vector3(Math.cos(az) * Math.cos(el), Math.sin(el), -Math.sin(az) * Math.cos(el));
   const tint = M.tint || [1, 1, 1], se = M.skyExp ?? 1;
-  const [sky, env] = await Promise.all([g.skyTex(M.sky), S.indoor ? g.envTex(S.envTex || 'hall', S.envTint || [1, 1, 1]) : S.mode ? g.envTex('night', S.envTint || [0.6, 0.6, 1]) : g.envTex(M.sky, tint)]);
+  const [sky, env] = await Promise.all([g.skyTex(M.sky), S.indoor ? g.envTex(S.envTex || 'hall', S.envTint || [1, 1, 1]) : S.mode ? g.envTex('night', S.envTint || [0.6, 0.6, 1]) : g.envTex(M.sky, M.envTint || tint)]);
   if (W.dead) return;
   W.mood = mood; W.M = M;
   const hor = M.hor ? C(...M.hor) : C(...meta.hor).multiply(C(...tint)).multiplyScalar(se), zen = M.zen ? C(...M.zen) : C(...meta.zen).multiply(C(...tint)).multiplyScalar(se);
@@ -54,7 +56,7 @@ export async function applyMood(g, W, mood) {
   const sunC = C(...(M.bolt && M.storm ? M.bolt : M.sun));
   U.uSunCol.value.copy(sunC); U.uHor.value.copy(hor); U.uZen.value.copy(zen); U.uGround.value.copy(hor).multiplyScalar(0.5);
   g.scene.environment = env; g.scene.environmentRotation.set(0, az, 0);
-  const G = g.grade; Object.assign(G, { exposure: M.exp, sat: M.sat, contrast: M.con, bloom: M.bloom || 0.55, rays: M.rays ?? 0.25, vignette: 0.4 }); G.tint.setRGB(1, 1, 1); G.lift.setRGB(0, 0, 0);
+  const G = g.grade; Object.assign(G, { exposure: M.exp, sat: M.sat, contrast: M.con, bloom: M.bloom || 0.55, rays: M.rays ?? 0.25, vignette: 0.3 }); G.tint.setRGB(1, 1, 1); G.lift.setRGB(0, 0, 0);
   g.sun.color.setRGB(...M.sun); g.sun.intensity = M.I; g.scene.environmentIntensity = M.env * (S.amb || 1);
   g.hemi.color.copy(zen).lerp(C(1, 1, 1), 0.5); g.hemi.groundColor.setRGB(0.25, 0.2, 0.16); g.hemi.intensity = 0.35 * (S.amb || 1) ** 2;
   const fogC = M.fogC ? C(...M.fogC) : hor.clone().lerp(zen, 0.25).multiplyScalar(0.85); { const l = fogC.r * 0.3 + fogC.g * 0.6 + fogC.b * 0.1; if (l > 0.6) fogC.multiplyScalar(0.6 / l); } g.scene.fog.color.copy(fogC).multiplyScalar(S.fogK ?? 1); g.scene.fog.density = M.fog * (S.fog ?? 1); G.rays *= S.rays ?? 1;
@@ -84,11 +86,12 @@ export async function applyMood(g, W, mood) {
   U.uHaze.value.w = S.mode === 1 || S.indoor ? 0 : S.haze ?? 0.85;
   W.lampK = lamps; W.baseI = g.sun.intensity;
   lightScene(g, W, M, mood);
+  relight(g, W, mood); gradeFor(g, W, mood);
   for (const w of W.water || []) { w.uniforms.uSky.value.copy(g.scene.fog.color); w.uniforms.uSunC.value.copy(g.sun.color).multiplyScalar(g.sun.intensity * 0.5); w.uniforms.uSunD.value.copy(g.lightDir); w.uniforms.uFogD.value = g.scene.fog.density; }
   for (const f of W.fogs || []) f.color.copy(g.scene.fog.color).multiplyScalar(f.k ?? 1.1);
   // windows and lamps shine out at night and rest by day
   if (lib.mats.crystal) { lib.mats.crystal.color.set(S.mode === 1 ? '#4a5070' : '#8a8a9a'); lib.mats.crystal.userData.u.uGlow.value = S.mode === 1 ? 0.35 : 0.22; }
-  if (lib.mats.glow) lib.mats.glow.color.setScalar(S.indoor || S.mode ? 3.5 : 0.9 + 2.6 * clamp((lamps - 0.25) / 0.75, 0, 1));
+  if (lib.mats.glow) lib.mats.glow.color.setScalar(S.indoor || S.mode ? 3.5 : 0.4 + 3.1 * clamp((lamps - 0.25) / 0.75, 0, 1));
 }
 
 /** Bounce, rim, weathering and haze for the place and mood. */
@@ -914,7 +917,7 @@ const BUILD = {
     if (W.inner) return;
     const pw = W.site.kind === 'tower' ? 'bands' : 'stone'; const { X, Z } = room(W, B, L, { h: 5, wall: pw, floor: 'stone', ceil: pw, wc: '#8a8480', fc: '#807870', vault: true });
     for (let z = -Z + 3; z < Z - 2; z += 5) for (const s of [-1, 1]) { B.add('bars', s * (X - 1.6), 0, z, Math.PI / 2, [1.2, 1.5, 1]); B.box('stone', 1.8, 5, 0.5, s * (X - 0.8), 0, z + 2.5, '#8a8480'); A.quoins(B, s * (X - 1.75), z + 2.5, 4.6, 'stone', '#9a948e', 0, 0.5); B.box('stone', 0.5, 0.5, 5, s * (X - 1.6), 4.6, z, '#8a8480');
-        if (Math.round((z + Z - 3) / 5) % 2 === (s > 0 ? 1 : 0)) { B.box('glow', 0.05, 0.5, 0.9, s * (X - 0.03), 3.6, z, '#3a4a66'); for (let k = -1; k <= 1; k++) B.box('iron', 0.08, 0.5, 0.04, s * (X - 0.06), 3.6, z + k * 0.25); beamOf(W, [s * (X - 0.2), 3.85, z], [s * (X - 5), 0, z + 0.8], 0.4, 1.3, '#90a8e0', 0.06); } }
+        if (Math.round((z + Z - 3) / 5) % 2 === (s > 0 ? 1 : 0)) { B.box('glow', 0.05, 0.5, 0.9, s * (X - 0.03), 3.6, z, '#3a4a66'); for (let k = -1; k <= 1; k++) B.box('iron', 0.08, 0.5, 0.04, s * (X - 0.06), 3.6, z + k * 0.25); (B.openings ||= []).push({ side: s < 0 ? 0 : 1, a: z, y: 3.6, w: 0.9, h: 0.5, color: '#90a8e0', nv: 2, nh: 0 }); beamOf(W, [s * (X - 0.2), 3.85, z], [s * (X - 5), 0, z + 0.8], 0.4, 1.3, '#90a8e0', 0.06); } }
     for (let i = 0; i < 5; i++) { const s = i % 2 ? 1 : -1, z = -14 + i * 7; B.add('brazier', s * (X - 2.4), 0, z, 0, 0.9); W.fires.push({ x: s * (X - 2.4), y: 1.1, z, s: 0.8 }); lamp(W, s * (X - 3), 2.2, z, '#ff8030', 26, 16, true); }
     for (const f of W.fires) W.decals.wall('soot', Math.sign(f.x) * X, 2.6, f.z, -Math.sign(f.x), 0, 1.6, 1.6);
     W.swapScale = 0.62; W.box.x = X - 1.9;
@@ -963,7 +966,7 @@ export async function buildWorld(g, L) {
   if (!lib.waterN) lib.waterN = await loadTex('water_n');
   const root = new THREE.Group(), R = rng(L.env + L.seed * 101);
   const W = { root, L, site: L.site || {}, q: g.q, lamps: [], fires: [], beams: [], pre: [], decals: new Decals(), feet: [], style: {}, h: () => 0, add: o => (root.add(o), o), sunAz: [0.7, 2.3, 4.0][L.seed % 3] + R.range(-0.3, 0.3) };
-  const B = new Batch();
+  const B = new Batch(); B.pane = paneFor(W);
   if (Sets.BUILD[L.env]) await Sets.BUILD[L.env](W, L, R, B, KIT, () => BUILD[L.env](W, L, R, B)); else await BUILD[L.env](W, L, R, B);
   await Sets.SETS[L.env]?.(W, L, rng(`sets:${L.env}:${L.seed}`), B, KIT);
   const flat = W.h; if (!L.def.out || W.flat || ['plains', 'shadesmar', 'vision', 'ship', 'city', 'market', 'chasm'].includes(L.env)) W.floor = () => 0; else W.floor = (x, z) => Math.max(-0.05, Math.min(0.05, flat(x, z)));
@@ -974,10 +977,11 @@ export async function buildWorld(g, L) {
   } else W.put = (n, x, z, ry, s = 1) => B.add(n, x, 0, z, ry, s);
   for (const [n, x, z] of W.pre) W.put(n, x, z, 0);
   await dressWorld(W, B);
+  W.openings = B.openings || [];
   const stat = B.build(true); root.add(stat);
   // Indoors the key light stands in for window light, so the shell itself casts no shadow.
   if (W.shell) root.add(W.shell.build(false));
   if (g.q.post && !g.q.vol) W.shaftMeshes = W.beams.map(s => W.add(shaftMesh(s)));
-  W.dispose = () => { W.dead = true; W.field?.t.dispose(); if (g.shafts === W.beams) g.shafts = []; root.removeFromParent(); root.traverse(o => { if (o.isMesh && !o.userData.shared) { o.geometry.dispose(); if (lib.mats[o.material.name] !== o.material) o.material.dispose(); } if (o.isInstancedMesh) o.dispose(); }); };
+  W.dispose = () => { W.dead = true; W.field?.t.dispose(); W.probes?.tex.dispose(); W.refl?.dispose(); if (g.shafts === W.beams) g.shafts = []; root.removeFromParent(); root.traverse(o => { if (o.isMesh && !o.userData.shared) { o.geometry.dispose(); if (lib.mats[o.material.name] !== o.material) o.material.dispose(); } if (o.isInstancedMesh) o.dispose(); }); };
   return W;
 }

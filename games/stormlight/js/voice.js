@@ -4,6 +4,7 @@ import { url } from './assets.js';
 import { T } from '../core/tuning.js';
 import { lineKey, parseVoices, packets, oggOpus } from '../core/script.js';
 import { envelope, ENV_RATE } from '../core/mood.js';
+import { perform } from '../core/visemes.js';
 
 let soft = null, native = true, chain = Promise.resolve();
 const forceSoft = typeof location !== 'undefined' && new URLSearchParams(location.search).has('softvoice');
@@ -52,7 +53,7 @@ export class Voice {
     }
     return p;
   }
-  warm(who, text) { const c = this.live && this.clip(who, text); if (c) this.buffer(c); }
+  warm(who, text) { const c = this.live && this.clip(who, text); if (c) this.buffer(c).then(b => { if (b && who) b.track ||= perform(text, b.getChannelData(0), b.sampleRate); }); }
 
   /** Speaks a line, cutting off the one before. Returns a handle, or null when there is nothing to hear. */
   say(who, text, o = {}) {
@@ -106,6 +107,13 @@ export class Voice {
     if (i >= 0 && i < E.lv.length) { out[0] = E.lv[i]; out[1] = E.tn[i]; }
     return out;
   }
+  /** The line being spoken and how far into it: { who, text, t, track }, { wait } while it loads, or null. */
+  speech() {
+    const h = this.cur; if (!h || !h.who) return null;
+    if (!h.buf) return WAIT;
+    const s = h.speech ||= { who: h.who, text: h.text, t: 0, track: h.buf.track ||= perform(h.text, h.buf.getChannelData(0), h.buf.sampleRate) };
+    s.t = h.src ? this.audio.ctx.currentTime - h.t : h.at || 0; return s;
+  }
   /** Called every frame: starts a line that was waiting for the first gesture and drops one that waited too long. */
   tick() {
     const h = this.cur; if (!h) return;
@@ -114,6 +122,7 @@ export class Voice {
     else if (h.wait && !h.c && performance.now() - h.t0 > T.voiceWaitSec * 1000) { h.over = true; h.failed = true; this.cur = null; }
   }
 }
+const WAIT = { wait: true };
 /** Follows a handle that was waiting on its pack. */
 export const handle = h => (h?.next ? handle(h.next) : h);
 export const speaking = h => { h = handle(h); return !!h && !h.over; };

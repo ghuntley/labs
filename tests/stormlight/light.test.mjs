@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from '../../games/stormlight/js/three.js';
+import { Cascades, CASCADE, cascadeShader, adoptShadows } from '../../games/stormlight/js/cascades.js';
+import { litShader } from '../../games/stormlight/js/light.js';
+
+function rig(widths = [7, 24, 90]) {
+  const L = new THREE.DirectionalLight(), C = new Cascades(L), cam = new THREE.PerspectiveCamera(55, 1.7, 0.1, 1000);
+  C.setup(2048, widths, 2); C.dir.set(0.5, 0.6, 0.3).normalize(); C.focus.set(10, 0, -4);
+  cam.position.set(10, 3, 2); cam.lookAt(10, 1, -4); cam.updateMatrixWorld(); C.update(cam);
+  return { L, C, cam };
+}
+
+test('every cascade addresses the same point that its camera drew', () => {
+  const { L, C } = rig();
+  for (const p of [new THREE.Vector3(10, 0, -4), new THREE.Vector3(14, 2, -20), new THREE.Vector3(-20, 5, -60)]) {
+    const q = p.clone().applyMatrix4(C.matrix);
+    for (let i = 0; i < C.n; i++) {
+      const c = CASCADE.uCasc.value[i], n = p.clone().project(C.cams[i]);
+      assert.ok(Math.abs((q.x - c.x) / c.z - n.x) < 1e-4 && Math.abs((q.y - c.y) / c.z - n.y) < 1e-4 && Math.abs(q.z - (n.z * 0.5 + 0.5)) < 1e-5);
+    }
+    // the fallback matrix lands in the outermost tile and decodes back to metres
+    const s = p.clone().applyMatrix4(L.shadow.matrix), last = CASCADE.uCasc.value[C.n - 1];
+    assert.ok(Math.abs(((s.x * C.n - (C.n - 1)) * 2 - 1) * last.z + last.x - q.x) < 1e-3);
+    assert.ok(Math.abs((s.y * 2 - 1) * last.z + last.y - q.y) < 1e-3);
+  }
+  const f = C.focus.clone().project(C.cams[0]); assert.ok(Math.abs(f.x) < 0.8 && Math.abs(f.y) < 0.8, 'the subject stays in the nearest cascade');
+});
+
+test('far cascades skip small casters and rooms need fewer cascades', () => {
+  const { C } = rig(), scene = new THREE.Scene(), box = (s, x) => { const m = new THREE.Mesh(new THREE.BoxGeometry(s, s, s), new THREE.MeshStandardMaterial()); m.castShadow = true; m.position.set(x, 0, -4); scene.add(m); return m; };
+  const small = box(0.4, 10), big = box(8, 10), away = box(8, 400); scene.updateMatrixWorld(true);
+  C.gather(scene); C.pick(0); assert.ok(small.castShadow && big.castShadow && !away.castShadow);
+  C.pick(2); assert.ok(!small.castShadow && big.castShadow && !away.castShadow);
+  C.fit({ X: 10, Z: 12, h: 6 }); assert.equal(C.n, 2); C.fit(null); assert.equal(C.n, 3);
+});
+
+test('the cascaded lookup is added once and keeps the original call', () => {
+  const fs = litShader(THREE.ShaderLib.standard.fragmentShader, true);
+  assert.ok(fs.includes('getShadow( directionalShadowMap[ i ],'));
+  assert.equal(cascadeShader(fs), fs);
+  const m = new THREE.MeshStandardMaterial(); adoptShadows(new THREE.Mesh(new THREE.BufferGeometry(), m));
+  const sh = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+  m.onBeforeCompile(sh); assert.ok(sh.fragmentShader.includes('getCascaded') && sh.uniforms.uCasc);
+});

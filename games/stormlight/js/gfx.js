@@ -1,13 +1,17 @@
 // Renderer, sky, image-based light and the post-processing chain.
 import * as THREE from './three.js';
 import { image, json, inflate } from './assets.js';
+import { LIGHT, MASK } from './light.js';
+import { Cascades, CASCADE, CASCADE_PARS, CLOUDS } from './cascades.js';
+import { SURF_STATE } from './surface.js';
+import { Meter, GRADE_PARS, gradeDefaults, gradeUniforms } from './grade.js';
 
 export const QUALITY = {
-  min: { name: 'Minimal', px: 0.16e6, shadow: 0, post: false, ao: 0, bloom: false, lights: 0, decor: 0.25, tex: 256, grass: 0, fx: 0.3, crowd: 3, msaa: 0, detail: 0, pom: 0, pomRange: 0, pomShadow: 0, contact: 0, gi: 0, vol: 0, dof: 0, clutter: 0.3 },
-  low: { name: 'Low', px: 0.6e6, shadow: 1024, post: true, ao: 0, bloom: true, lights: 2, decor: 0.5, tex: 512, grass: 0.3, fx: 0.6, crowd: 5, msaa: 0, detail: 1, pom: 8, pomRange: 9, pomShadow: 0, contact: 0, gi: 0, vol: 0, dof: 8, dofCine: true, clutter: 0.5 },
-  medium: { name: 'Medium', px: 1.3e6, shadow: 2048, post: true, ao: 8, bloom: true, lights: 4, decor: 0.8, tex: 512, grass: 0.6, fx: 0.8, crowd: 8, msaa: 2, detail: 1, pom: 12, pomRange: 14, pomShadow: 3, contact: 8, gi: 0, vol: 10, dof: 12, clutter: 0.8 },
-  high: { name: 'High', px: 2.3e6, shadow: 2048, post: true, ao: 12, bloom: true, lights: 6, decor: 1, tex: 1024, grass: 1, fx: 1, crowd: 12, msaa: 4, detail: 2, pom: 24, pomRange: 26, pomShadow: 8, contact: 12, gi: 8, vol: 16, dof: 20, clutter: 1 },
-  ultra: { name: 'Ultra', px: 4.2e6, shadow: 4096, post: true, ao: 16, bloom: true, lights: 8, decor: 1.3, tex: 1024, grass: 1.5, fx: 1.3, crowd: 16, msaa: 4, detail: 2, pom: 36, pomRange: 40, pomShadow: 12, contact: 16, gi: 12, vol: 24, dof: 28, clutter: 1.3 },
+  min: { name: 'Minimal', px: 0.16e6, shadow: 0, post: false, ao: 0, bloom: false, lights: 0, decor: 0.25, tex: 256, grass: 0, fx: 0.3, crowd: 3, msaa: 0, detail: 0, pom: 0, pomRange: 0, pomShadow: 0, contact: 0, gi: 0, vol: 0, dof: 0, clutter: 0.3, bake: 0, local: 0, cascades: [], soft: 0 },
+  low: { name: 'Low', px: 0.6e6, shadow: 1024, post: true, ao: 0, bloom: true, lights: 2, decor: 0.5, tex: 512, grass: 0.3, fx: 0.6, crowd: 5, msaa: 0, detail: 1, pom: 8, pomRange: 9, pomShadow: 0, contact: 0, gi: 0, vol: 0, dof: 8, dofCine: true, clutter: 0.5, bake: 0, local: 0, cascades: [18], soft: 0 },
+  medium: { name: 'Medium', px: 1.3e6, shadow: 2048, post: true, ao: 8, bloom: true, lights: 4, decor: 0.8, tex: 512, grass: 0.6, fx: 0.8, crowd: 8, msaa: 2, detail: 1, pom: 12, pomRange: 14, pomShadow: 3, contact: 8, gi: 0, vol: 10, dof: 12, clutter: 0.8, bake: 1, local: 1, cascades: [9, 40], soft: 1 },
+  high: { name: 'High', px: 2.3e6, shadow: 2048, post: true, ao: 12, bloom: true, lights: 6, decor: 1, tex: 1024, grass: 1, fx: 1, crowd: 12, msaa: 4, detail: 2, pom: 24, pomRange: 26, pomShadow: 8, contact: 12, gi: 8, vol: 16, dof: 20, clutter: 1, bake: 2, local: 1, cascades: [7, 24, 90], soft: 2 },
+  ultra: { name: 'Ultra', px: 4.2e6, shadow: 2048, post: true, ao: 16, bloom: true, lights: 8, decor: 1.3, tex: 1024, grass: 1.5, fx: 1.3, crowd: 16, msaa: 4, detail: 2, pom: 36, pomRange: 40, pomShadow: 12, contact: 16, gi: 12, vol: 24, dof: 28, clutter: 1.3, bake: 2, local: 1, cascades: [8, 28, 120], soft: 2 },
 };
 export const TIERS = Object.keys(QUALITY);
 
@@ -89,6 +93,8 @@ void main(){
   #include <colorspace_fragment>
 }`;
 
+const tmpD = new THREE.Vector3();
+
 export class Gfx {
   constructor(canvas, tier) {
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, preserveDrawingBuffer: /trailer|shot/.test(location.search) });
@@ -97,7 +103,7 @@ export class Gfx {
     r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(55, 1, 0.15, 2400);
     this.pmrem = new THREE.PMREMGenerator(r);
-    this.sun = new THREE.DirectionalLight(0xffffff, 3); this.sun.castShadow = true; this.scene.add(this.sun, this.sun.target);
+    this.sun = new THREE.DirectionalLight(0xffffff, 3); this.sun.castShadow = true; this.scene.add(this.sun, this.sun.target); this.cascades = new Cascades(this.sun, r);
     this.hemi = new THREE.HemisphereLight(0xbfd4ff, 0x40342a, 0.3); this.scene.add(this.hemi);
     this.scene.fog = new THREE.FogExp2(0x8899aa, 0.004);
     this.lights = []; for (let i = 0; i < 8; i++) { const l = new THREE.PointLight(0xffffff, 0, 20, 1.6); this.lights.push(l); }
@@ -106,7 +112,8 @@ export class Gfx {
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(2000, 32, 16), new THREE.ShaderMaterial({ uniforms: this.skyU, side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false,
       vertexShader: 'varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix*modelViewMatrix*vec4(position,1.0); gl_Position = p.xyww; }', fragmentShader: SKY_FRAG }));
     this.sky.renderOrder = -10; this.sky.frustumCulled = false; this.scene.add(this.sky);
-    this.grade = { exposure: 1, sat: 1, contrast: 1, tint: new THREE.Color(1, 1, 1), lift: new THREE.Color(0, 0, 0), bloom: 0.5, vignette: 0.35, rays: 0.3, fade: 0, hurt: 0, flash: 0, desat: 0, glow: 0, gi: 0.5, vol: 0, volSun: 1, volShade: 0.6, volBase: 0, volFar: 60, volH: 12, volLamp: 0.004, shaft: 1, indoor: false };
+    this.grade = { exposure: 1, sat: 1, contrast: 1, tint: new THREE.Color(1, 1, 1), lift: new THREE.Color(0, 0, 0), bloom: 0.5, vignette: 0.35, rays: 0.3, fade: 0, hurt: 0, flash: 0, desat: 0, glow: 0, gi: 0.5, vol: 0, volSun: 1, volShade: 0.6, volBase: 0, volFar: 60, volH: 12, volLamp: 0.004, shaft: 1, indoor: false, ...gradeDefaults() };
+    this.cut = true;
     this.dof = { focus: 6, amount: 0, range: 1, near: 0, cine: false }; this.shafts = [];
     this.scale = 1; this.time = 0; this.envCache = {};
     this.hdr = r.extensions.has('EXT_color_buffer_float') || r.extensions.has('EXT_color_buffer_half_float');
@@ -124,22 +131,24 @@ export class Gfx {
   async envTex(k, tint = [1, 1, 1], gain = 1) {
     const key = k + tint.join() + gain; if (this.envCache[key]) return this.envCache[key];
     const raw = new Uint8Array(await inflate(Uint8Array.from(atob(this.skies[k].env), c => c.charCodeAt(0)), 'deflate'));
-    const W = 128, H = 64, f = new Uint16Array(W * H * 4);
+    const W = 128, H = 64, f = new Uint16Array(W * H * 4), up = [0, 0, 0], down = [0, 0, 0]; let wu = 0;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const s = (y * W + x) * 3, d = ((H - 1 - y) * W + x) * 4;
-      for (let c = 0; c < 3; c++) { const v = (raw[s + c] / 255) ** 2; f[d + c] = THREE.DataUtils.toHalfFloat(Math.min(8, (v / Math.max(1 - v, 0.03)) * tint[c] * gain)); }
+      const s = (y * W + x) * 3, d = ((H - 1 - y) * W + x) * 4, el = (0.5 - (y + 0.5) / H) * Math.PI, w = Math.cos(el) * Math.abs(Math.sin(el));
+      if (y < H / 2) wu += w;
+      for (let c = 0; c < 3; c++) { const v = (raw[s + c] / 255) ** 2, e = Math.min(8, (v / Math.max(1 - v, 0.03)) * tint[c] * gain); f[d + c] = THREE.DataUtils.toHalfFloat(e); (y < H / 2 ? up : down)[c] += e * w; }
       f[d + 3] = THREE.DataUtils.toHalfFloat(1);
     }
     const t = new THREE.DataTexture(f, W, H, THREE.RGBAFormat, THREE.HalfFloatType); t.mapping = THREE.EquirectangularReflectionMapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.colorSpace = THREE.LinearSRGBColorSpace; t.needsUpdate = true;
-    const rt = this.pmrem.fromEquirectangular(t); t.dispose(); return (this.envCache[key] = rt.texture);
+    const rt = this.pmrem.fromEquirectangular(t); t.dispose();
+    // mean radiance above and below, weighted as flat ground and a ceiling receive it
+    rt.texture.userData.mean = { up: up.map(v => v / wu), down: down.map(v => v / wu) };
+    return (this.envCache[key] = rt.texture);
   }
   setTier(t) { if (!QUALITY[t] || t === this.tier) return; this.tier = t; this.q = QUALITY[t]; this.scale = 1; this.applyTier(); this.resize(this.w, this.h); }
   applyTier() {
     if (!this.hdr && this.q.post) this.q = { ...this.q, post: false };
     const q = this.q; this.sun.castShadow = q.shadow > 0;
-    if (q.shadow) { this.sun.shadow.mapSize.set(q.shadow, q.shadow); this.sun.shadow.map?.depthTexture?.dispose(); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; }
-    const c = this.sun.shadow.camera, e = this.tier === 'low' ? 16 : 24; Object.assign(c, { left: -e, right: e, top: e, bottom: -e, near: 1, far: 140 }); c.updateProjectionMatrix();
-    this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.04; this.sun.shadow.radius = 2;
+    if (q.shadow) this.cascades.setup(Math.min(q.shadow, Math.floor(this.r.capabilities.maxTextureSize / q.cascades.length)), q.cascades, q.soft);
     this.lights.forEach((l, i) => { if (i < q.lights) this.scene.add(l); else l.removeFromParent(); });
     this.disposePost(); this.onTier?.(q);
   }
@@ -155,7 +164,7 @@ export class Gfx {
     const c = this.cam; if (x === (this.sx || 0) && y === (this.sy || 0)) return; this.sx = x; this.sy = y;
     if (!x && !y) c.clearViewOffset(); else c.setViewOffset(1000 * c.aspect, 1000, x * 1000 * c.aspect, y * 1000, 1000 * c.aspect, 1000);
   }
-  disposePost() { if (this.rt) { for (const t of [this.rt, this.rtAO, this.rtAO2, this.rtGI, this.rtGI2, this.rtVol, this.rtVol2, this.rtDof, ...this.mips]) t?.dispose(); this.rt = this.rtAO = this.rtAO2 = this.rtGI = this.rtGI2 = this.rtVol = this.rtVol2 = this.rtDof = null; } }
+  disposePost() { this.meter.dispose(); if (this.rt) { for (const t of [this.rt, this.rtAO, this.rtAO2, this.rtGI, this.rtGI2, this.rtVol, this.rtVol2, this.rtDof, ...this.mips]) t?.dispose(); this.rt = this.rtAO = this.rtAO2 = this.rtGI = this.rtGI2 = this.rtVol = this.rtVol2 = this.rtDof = null; } }
   buildPost() {
     const mk = (frag, u) => new THREE.ShaderMaterial({ vertexShader: FS_VERT, fragmentShader: `varying vec2 vUv; ${NOISE} ${frag}`, uniforms: u, depthTest: false, depthWrite: false });
     const U = v => ({ value: v });
@@ -198,13 +207,17 @@ export class Gfx {
     this.mVol = mk(`${DEPTH}
       uniform highp sampler2DShadow tShadow; uniform sampler2D tNoise; uniform mat4 uCamW, uShadowM; uniform vec3 uSunW, uSunC; uniform vec4 uVol; uniform float uTime, uHasShadow, uIndoor, uShade;
       uniform vec4 uLP[8]; uniform vec3 uLC[8]; uniform vec4 uSA[6]; uniform vec4 uSB[6]; uniform vec3 uSC[6];
-      float lit(vec3 w){ if (uHasShadow < 0.5) return 1.0; vec4 s = uShadowM*vec4(w, 1.0); vec3 c = s.xyz/s.w;
-        if (c.x < 0.0 || c.y < 0.0 || c.x > 1.0 || c.y > 1.0 || c.z > 1.0) return 1.0 - uIndoor;
-        float l = texture(tShadow, vec3(c.xy, c.z - 0.001));
+      ${MASK}
+      ${CASCADE_PARS}
+      ${CLOUDS}
+      float shade(vec3 w){ if (uHasShadow < 0.5) return 1.0; vec3 c = (uShadowM*vec4(w, 1.0)).xyz;
+        float l = cascTap(tShadow, c);
+        if (l < 0.0) return 1.0 - uIndoor;
         if (uIndoor > 0.5) return l;
         // Outdoors the sky fills in shadowed air, and shadows melt away before the edge of the map.
-        vec2 e = min(c.xy, 1.0 - c.xy);
-        return mix(1.0, l, uShade*smoothstep(0.0, 0.3, min(min(e.x, e.y), min(c.z, 1.0 - c.z)*2.0))); }
+        int last = int(uCascN.x) - 1; vec2 e = abs((c.xy - uCasc[last].xy)/uCasc[last].z);
+        return mix(1.0, l, uShade*(1.0 - smoothstep(0.6, 0.98, max(e.x, e.y)))); }
+      float lit(vec3 w){ if (uMask.w >= 0.0) { float k = sunThrough(w, uSunW, 0.12); return k <= 0.001 ? 0.0 : k*shade(w); } return shade(w)*cloudOver(w); }
       void main(){
         vec3 p = vpos(vUv); float dist = length(p); vec3 dv = p/dist;
         vec3 ro = uCamW[3].xyz, rd = normalize(mat3(uCamW)*dv);
@@ -237,7 +250,7 @@ export class Gfx {
           float I = (atan((dist - t)/h) - atan(-t/h))/h;
           col += uLC[k]*I*uVol.w*(1.0 - smoothstep(1.0, min(uLP[k].w*0.5, 8.0), h)); }
         gl_FragColor = vec4(min(col, vec3(8.0)), 1.0); }`,
-    { ...DU(), tShadow: U(null), tNoise: U(null), uCamW: U(new THREE.Matrix4()), uShadowM: U(new THREE.Matrix4()), uSunW: U(new THREE.Vector3()), uSunC: U(new THREE.Color()), uVol: U(new THREE.Vector4()), uTime: U(0), uHasShadow: U(0), uIndoor: U(0), uShade: U(0.6),
+    { ...DU(), ...CASCADE, tShadow: U(null), tNoise: U(null), uCamW: U(new THREE.Matrix4()), uShadowM: U(new THREE.Matrix4()), uSunW: U(new THREE.Vector3()), uSunC: U(new THREE.Color()), uVol: U(new THREE.Vector4()), uTime: U(0), uHasShadow: U(0), uIndoor: U(0), uShade: U(0.6), uMask: LIGHT.uMask, uHole: LIGHT.uHole, uBars: LIGHT.uBars,
       uLP: U(Array.from({ length: 8 }, () => new THREE.Vector4())), uLC: U(Array.from({ length: 8 }, () => new THREE.Color())), uSA: U(Array.from({ length: 6 }, () => new THREE.Vector4())), uSB: U(Array.from({ length: 6 }, () => new THREE.Vector4())), uSC: U(Array.from({ length: 6 }, () => new THREE.Color())) });
     // depth of field. uF: focus distance, aperture, sharp range, near-field strength
     const COC = `uniform vec4 uF; uniform vec2 uNF;
@@ -263,8 +276,8 @@ export class Gfx {
       for (int i=0;i<24;i++){ uv += d; float s = step(0.99999, texture2D(tDepth, uv).x); acc += s*w*smoothstep(0.5, 0.0, length((uv-uSunUv)*vec2(1.6,1.0))); w *= 0.95; }
       gl_FragColor = vec4(uCol*acc/12.0, 1.0); }`, { tDepth: U(null), uSunUv: U(new THREE.Vector2()), uCol: U(new THREE.Color()) });
     this.mRays.blending = THREE.AdditiveBlending; this.mRays.transparent = true;
-    this.mFinal = mk(`uniform sampler2D tSrc, tBloom, tAO, tGI, tVol, tDof, tDepth; uniform vec4 uPost; ${COC} uniform float uExp, uBloom, uSat, uCon, uVig, uTime, uFade, uHurt, uFlash, uAO, uFxaa, uGlow; uniform vec3 uTint, uLift; uniform vec2 uPx;
-      vec3 aces(vec3 x){ x *= 0.6; return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14), 0.0, 1.0); }
+    this.meter = new Meter(this);
+    this.mFinal = mk(`uniform float uAsp; ${GRADE_PARS} uniform sampler2D tSrc, tBloom, tAO, tGI, tVol, tDof, tDepth; uniform vec4 uPost; ${COC} uniform float uExp, uBloom, uSat, uCon, uVig, uTime, uFade, uHurt, uFlash, uAO, uFxaa, uGlow; uniform vec3 uTint, uLift; uniform vec2 uPx;
       float lum(vec3 c){ return dot(c, vec3(0.299,0.587,0.114)); }
       void main(){
         vec3 c = texture2D(tSrc, vUv).rgb;
@@ -277,17 +290,16 @@ export class Gfx {
         if (uPost.w > 0.0) { vec4 b = texture2D(tDof, vUv); float k = max(abs(coc(lin(vUv))), b.a*0.85); c = mix(c, b.rgb, smoothstep(0.05, 0.4, k)); }
         if (uPost.z > 0.0) c += texture2D(tVol, vUv).rgb*uPost.z;
         c += texture2D(tBloom, vUv).rgb*uBloom;
-        c *= uExp*uTint;
-        c = aces(c*1.6);
-        c = pow(c, vec3(1.0/2.2));
-        float l = lum(c); c = mix(vec3(l), c, uSat); c = (c-0.5)*uCon+0.5; c += uLift*(1.0-l);
+        c = expose(c, vUv, uExp, uAsp)*uTint;
+        c = toDisplay(aces(c));
+        c = finish(c, uSat, uCon); float l = lum(c); c += uLift*(1.0-l);
         vec2 q = vUv-0.5; float v = length(q*vec2(1.0,0.85));
         c *= 1.0 - uVig*smoothstep(0.3, 0.85, v);
         c = mix(c, vec3(0.55,0.02,0.02), uHurt*smoothstep(0.25,0.75,v));
         c += vec3(0.5,0.7,1.0)*uGlow*smoothstep(0.35,0.9,v)*0.35;
         c += uFlash; c += (h21(gl_FragCoord.xy+fract(uTime)*100.0)-0.5)/128.0;
         gl_FragColor = vec4(max(c,0.0)*(1.0-uFade), 1.0); }`,
-    { tSrc: U(null), tBloom: U(null), tAO: U(null), tGI: U(null), tVol: U(null), tDof: U(null), tDepth: U(null), uPost: U(new THREE.Vector4()), uF: U(new THREE.Vector4()), uNF: U(new THREE.Vector2()), uExp: U(1), uBloom: U(0.5), uSat: U(1), uCon: U(1), uVig: U(0.3), uTime: U(0), uFade: U(0), uHurt: U(0), uFlash: U(0), uAO: U(0), uFxaa: U(0), uGlow: U(0), uTint: U(new THREE.Color()), uLift: U(new THREE.Color()), uPx: U(new THREE.Vector2()) });
+    { ...gradeUniforms(), uAsp: U(1.7), tSrc: U(null), tBloom: U(null), tAO: U(null), tGI: U(null), tVol: U(null), tDof: U(null), tDepth: U(null), uPost: U(new THREE.Vector4()), uF: U(new THREE.Vector4()), uNF: U(new THREE.Vector2()), uExp: U(1), uBloom: U(0.5), uSat: U(1), uCon: U(1), uVig: U(0.3), uTime: U(0), uFade: U(0), uHurt: U(0), uFlash: U(0), uAO: U(0), uFxaa: U(0), uGlow: U(0), uTint: U(new THREE.Color()), uLift: U(new THREE.Color()), uPx: U(new THREE.Vector2()) });
     // a comparison sampler must always be bound to a depth texture that compares
     this.noShadow = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType); this.noShadow.compareFunction = THREE.LessEqualCompare;
   }
@@ -302,14 +314,14 @@ export class Gfx {
     if (q.vol) { const k = q.vol > 12 ? 1 : 2; this.rtVol = half(k, hdr); this.rtVol2 = half(k, hdr); def(this.mVol, { VOL: q.vol }); }
     if (q.dof) { this.rtDof = half(1, hdr); def(this.mDof, { TAPS: q.dof }); }
   }
+  /** What the meter last saw: { avg, gain }. Stalls the GPU; for tools only. */
+  metered() { return this.meter.chain ? this.meter.read() : null; }
   pass(m, target) { this.quad.material = m; this.r.setRenderTarget(target); this.r.render(this.qscene, this.qcam); }
   blur(a, b, k = 1) { const u = this.mBlur.uniforms; u.tSrc.value = a.texture; u.uDir.value.set(k / a.width, 0); this.pass(this.mBlur, b); u.tSrc.value = b.texture; u.uDir.value.set(0, k / a.height); this.pass(this.mBlur, a); return a.texture; }
   depthU(m) { const u = m.uniforms; u.tDepth.value = this.rt.depthTexture; u.uProjInv.value.copy(this.cam.projectionMatrixInverse); u.uProj.value.copy(this.cam.projectionMatrix); return u; }
   followSun(focus) {
     const d = this.skyU.uSun.value, L = this.lightDir || d;
-    // snap to shadow texels to stop shimmering
-    const e = this.sun.shadow.camera.right * 2 / (this.q.shadow || 1024);
-    const f = new THREE.Vector3(Math.round(focus.x / e) * e, 0, Math.round(focus.z / e) * e);
+    const f = this.cascades.focus.set(focus.x, focus.y || 0, focus.z); this.cascades.dir.copy(L).normalize();
     this.sun.target.position.copy(f); this.sun.position.copy(f).addScaledVector(L, 60);
   }
   render(dt) {
@@ -317,6 +329,10 @@ export class Gfx {
     const g = this.grade, r = this.r;
     if (!this.q.post) { r.toneMappingExposure = g.exposure * 1.1; r.setRenderTarget(null); r.render(this.scene, this.cam); return; }
     this.ensurePost(); r.toneMappingExposure = 1;
+    // a jump of the camera is a cut: whatever carries over between frames starts afresh
+    { const p = this.cam.position, d = this.cam.getWorldDirection(tmpD); this.lastP ||= p.clone(); this.lastD ||= d.clone();
+      if (p.distanceToSquared(this.lastP) > 9 || d.dot(this.lastD) < 0.8) this.cut = true; this.lastP.copy(p); this.lastD.copy(d); }
+    this.cascades.movers = this.hideForCapture; this.cascades.tick(SURF_STATE.time.value);
     r.setRenderTarget(this.rt); r.render(this.scene, this.cam);
     const F = this.mFinal.uniforms;
     const q = this.q, L = this.lightDir || this.skyU.uSun.value, post = F.uPost.value.set(0, 0, 0, 0);
@@ -330,7 +346,7 @@ export class Gfx {
     }
     if (q.vol && g.vol > 0) {
       const u = this.depthU(this.mVol), sm = this.sun.castShadow && this.sun.shadow.map?.depthTexture;
-      u.tShadow.value = sm || this.noShadow; u.uHasShadow.value = sm ? 1 : 0; u.uShadowM.value.copy(this.sun.shadow.matrix); u.uCamW.value.copy(this.cam.matrixWorld);
+      u.tShadow.value = sm || this.noShadow; u.uHasShadow.value = sm ? 1 : 0; u.uShadowM.value.copy(this.cascades.matrix); u.uCamW.value.copy(this.cam.matrixWorld);
       u.tNoise.value = this.noise; u.uSunW.value.copy(L); u.uSunC.value.copy(this.sun.color).multiplyScalar((g.volBase || this.sun.intensity) * g.volSun); u.uShade.value = g.volShade; u.uVol.value.set(g.vol, g.volFar, g.volH, g.volLamp); u.uTime.value = this.time; u.uIndoor.value = g.indoor ? 1 : 0;
       for (let i = 0; i < 8; i++) { const l = this.lights[i], on = i < q.lights && l.intensity > 0; u.uLP.value[i].set(l.position.x, l.position.y, l.position.z, on ? l.distance : 0); if (on) u.uLC.value[i].copy(l.color).multiplyScalar(l.intensity); }
       const sh = (this.shafts || []).map(s => [Math.hypot(s.a.x - this.cam.position.x, s.a.z - this.cam.position.z), s]).sort((x, y) => x[0] - y[0]);
@@ -345,6 +361,7 @@ export class Gfx {
       this.pass(this.mDof, this.rtDof); F.tDof.value = this.rtDof.texture; post.w = 1;
     }
     F.uAO.value = this.q.ao ? 1 : 0;
+    this.meter.run(this.rt, dt, this.cut, F); this.cut = false; F.uAsp.value = this.W / this.H;
     let src = this.rt;
     this.mips.forEach((m, i) => { const u = this.mDown.uniforms; u.tSrc.value = src.texture; u.uPx.value.set(1 / src.width, 1 / src.height); u.uFirst.value = i ? 0 : 1; this.pass(this.mDown, m); src = m; });
     r.autoClear = false;
