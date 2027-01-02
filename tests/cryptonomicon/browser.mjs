@@ -346,13 +346,14 @@ try {
           const d = g.getImageData(0, 0, 64, 36).data; let s = 0, s2 = 0; for (let i = 0; i < d.length; i += 4) { const l = (d[i] + d[i + 1] + d[i + 2]) / 3; s += l; s2 += l * l; }
           const n = d.length / 4, mean = s / n; let pbr = 0, other = 0, relief = 0;
           W.scene.traverse(o => { if (!o.isMesh) return; for (const m of [].concat(o.material)) { if (m.isMeshStandardMaterial) pbr++; else if (!m.isMeshBasicMaterial && !m.isShaderMaterial) other++; } if (o.geometry.attributes.shell?.array.some((x, i) => i % 4 === 0 && x > 0)) relief++; });
-          return { mean, sd: Math.sqrt(Math.max(0, s2 / n - mean * mean)), pbr, other, relief, errs: W.R.shaderErrors, contact: !!S.root.getObjectByName('contact'), decals: !!S.root.getObjectByName('decals'), lens: W.R.lens.k };
+          return { mean, sd: Math.sqrt(Math.max(0, s2 / n - mean * mean)), pbr, other, relief, errs: W.R.shaderErrors, contact: !!S.root.getObjectByName('contact'), decals: !!S.root.getObjectByName('decals'), lens: W.R.lens.k, field: !!W.R.field };
         }, [set, v]);
         const at = `${tier} ${set} ${JSON.stringify(r)}`;
         assert.equal(r.errs, 0, at); assert.equal(r.other, 0, at); assert.ok(r.pbr > 2 && r.relief > 0, at);
         assert.ok(r.mean > 8 && r.mean < 245 && r.sd > 6, at); assert.ok(r.contact, at);
         if (set === 'shanghai') assert.ok(r.decals, at);
         if (tier !== 'min') assert.ok(r.lens > 0.3, at);
+        assert.equal(r.field, tier !== 'min', at);
       }
       for (const m of ['drive', 'tunnel']) {
         const errs = await ev(p, async m => { const A = window.__TRAILER__; await A.setup({ op: A.find(m), skip: 1 }); A.step(1 / 60); return A.W.R.shaderErrors; }, m);
