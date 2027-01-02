@@ -36,7 +36,7 @@ def _library():
 
 
 LIB = _library()
-OPTIONS = {'tint', 'mul', 'rough', 'metal', 'scale', 'wear', 'grime', 'wet', 'moss', 'pom', 'sss', 'sheen', 'emit', 'emitK', 'double', 'opacity', 'uv', 'carve', 'normal', 'wind', 'rim', 'coat', 'kind', 'fill', 'sssColor', 'tintable', 'vcol'}
+OPTIONS = {'tint', 'mul', 'rough', 'metal', 'scale', 'wear', 'grime', 'wet', 'moss', 'pom', 'sss', 'sheen', 'emit', 'emitK', 'double', 'opacity', 'uv', 'carve', 'normal', 'wind', 'rim', 'coat', 'kind', 'fill', 'sssColor', 'tintable', 'vcol', 'character'}
 
 
 def g(x, y, z):

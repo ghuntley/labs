@@ -126,7 +126,7 @@ function lightsChunk() {
     vec3 lv = uLP[i].xyz - vW; float d2 = dot(lv, lv), rg = uLP[i].w;
     if (d2 > rg * rg) continue;
     float d = sqrt(d2); vec3 l = lv / max(d, 1e-4);
-    float win = sat(1. - pow4(d / rg)); float att = win * win / max(pow(d, uLC[i].w), .35);
+    float win = sat(1. - pow4(d / rg)); float att = win * win / max(pow(max(d, .05), uLC[i].w), .08);
     if (uLD[i].w > -1.5) att *= smoothstep(uLD[i].w, mix(uLD[i].w, 1., .45), dot(-l, uLD[i].xyz));
     if (att <= 0.) continue;
     directLight.direction = (viewMatrix * vec4(l, 0.)).xyz; directLight.color = uLC[i].rgb * att; directLight.visible = true;

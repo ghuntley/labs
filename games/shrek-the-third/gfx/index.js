@@ -24,7 +24,7 @@ const smooth = t => t * t * (3 - 2 * t);
 export function flicker(t, seed, kind = 1) {
   if (kind === 'pulse') return 0.75 + 0.25 * Math.sin(t * 3 + seed);
   if (kind === 'magic') return 0.8 + 0.2 * Math.sin(t * 5 + seed) * Math.sin(t * 2.3 + seed * 2);
-  const k = typeof kind === 'number' ? kind : kind === 'candle' ? 0.6 : kind === 'fire' ? 1.3 : 1;
+  const k = typeof kind === 'number' ? Math.min(2.5, kind * 1.8) : kind === 'candle' ? 0.6 : kind === 'fire' ? 1.3 : 1;
   const n = Math.sin(t * 11 + seed) * Math.sin(t * 7.3 + seed * 1.7) * 0.6 + Math.sin(t * 23 + seed * 3.1) * 0.25 + Math.sin(t * 2.1 + seed) * 0.3;
   return 1 + n * 0.22 * k;
 }
@@ -54,7 +54,7 @@ export async function createRenderer(canvas, o = {}) {
   await Promise.all([track(texture('assets/gfx/tex/noise.webp', { keep: true, cap: 256 }).then(t => { G.tNoise.value = t; })), track(texture('assets/gfx/tex/wear.webp', { keep: true, cap: 512 }).then(t => { G.tWear.value = t; })), track(sky.ready)]);
 
   // ------------------------------------------------------------ looks
-  const ambOf = L => { const k = L.ambient * (0.5 + 0.35 * L.interior); return [L.amb.map(v => v * k), L.ambGround.map(v => v * k)]; };
+  const ambOf = L => { const k = L.ambient * (0.5 + 0.2 * L.interior); return [L.amb.map(v => v * k), L.ambGround.map(v => v * k)]; };
   function apply(L) {
     cur = L; R.look = Object.assign(R.look && R.look.id === L.id ? R.look : {}, L, { env: R.lookEnv });
     R.sunDir.set(...L.dir).normalize();
@@ -103,14 +103,14 @@ export async function createRenderer(canvas, o = {}) {
     const spot = d.type === 'spot' || d.type === 'spotlight' || (!d.type && !!(d.target || d.to) && d.angle !== undefined);
     const L = {
       isLight: true, isSpotLight: spot, isPointLight: !spot, type: spot ? 'SpotLight' : 'PointLight',
-      position: v3(d.pos || d.position || [0, 3, 0]), color: col(d.color || '#ffc890'), intensity: d.intensity ?? (spot ? 40 : 15), distance: d.range ?? d.distance ?? (spot ? 20 : 12),
-      angle: d.angle ?? 0.5, decay: d.decay ?? 1.6, flicker: d.flicker ?? (d.fire ? 'fire' : 0), visible: true, priority: d.priority || 0, glow: d.glow ?? 1, follow: d.follow || d.attach || null, offset: d.offset ? v3(d.offset) : null,
+      position: v3(d.pos || d.position || [0, 3, 0]), color: col(d.color || '#ffc890'), intensity: d.intensity ?? (spot ? 20 : 15), distance: d.range ?? d.distance ?? (spot ? 15 : 12),
+      angle: d.angle ?? 0.6, penumbra: d.penumbra ?? 0.5, decay: d.decay ?? 2, flicker: d.flicker ?? (d.fire ? 'fire' : 0), visible: true, priority: d.priority || 0, glow: d.glow ?? 1, follow: d.follow || d.attach || null, offset: d.offset ? v3(d.offset) : null,
       seed: lights.size * 1.37 + (d.pos?.[0] || 0), userData: {}, target: { position: v3(d.target || d.to || [0, 0, 0]) }, beam: null, fixed: !!d.fixed,
       get range() { return L.distance; }, set range(v) { L.distance = v; },
       set(p = {}) {
         if (p.pos || p.position) v3(p.pos || p.position, L.position); if (p.color !== undefined) L.color.copy(col(p.color));
         if (p.target || p.to) v3(p.target || p.to, L.target.position);
-        for (const k of ['intensity', 'angle', 'decay', 'flicker', 'visible', 'priority', 'glow', 'follow']) if (p[k] !== undefined) L[k] = p[k];
+        for (const k of ['intensity', 'angle', 'penumbra', 'decay', 'flicker', 'visible', 'priority', 'glow', 'follow']) if (p[k] !== undefined) L[k] = p[k];
         if (p.range ?? p.distance) L.distance = p.range ?? p.distance;
         syncBeam(); return L;
       },
@@ -118,7 +118,7 @@ export async function createRenderer(canvas, o = {}) {
     };
     const syncBeam = () => { if (L.beam) { L.beam.object.position.copy(L.position); L.beam.set({ to: L.target.position.toArray(), color: L.color, visible: L.visible && L.intensity > 0 }); } };
     L.syncBeam = syncBeam;
-    if (spot && (d.beam ?? d.volumetric ?? true)) L.beam = own(createVolume(R, { type: 'spot', pos: L.position.toArray(), to: L.target.position.toArray(), angle: L.angle * 0.8, color: L.color, intensity: typeof d.beam === 'number' ? d.beam : 0.8 }, home));
+    if (spot && (d.beam ?? d.volumetric ?? false)) L.beam = own(createVolume(R, { type: 'spot', pos: L.position.toArray(), to: L.target.position.toArray(), angle: L.angle * 0.8, color: L.color, intensity: typeof d.beam === 'number' ? d.beam : 0.8 }, home));
     if (d.parent?.isObject3D && !L.follow) { L.follow = d.parent; L.offset = L.position.clone(); }
     lights.add(L); return L;
   }
@@ -127,7 +127,7 @@ export async function createRenderer(canvas, o = {}) {
   function updateLights(dt, t) {
     const max = Math.min(R.q.lights, MAX_LIGHTS); active.length = 0;
     for (let i = flashes.length - 1; i >= 0; i--) { const f = flashes[i]; f.t += dt; if (f.t >= f.life) flashes.splice(i, 1); else active.push(f); }
-    const gain = cur?.lamps ?? 1;
+    const gain = 1 + ((cur?.lamps ?? 1) - 1) * 0.5;
     for (const L of lights) {
       if (L.follow) { v3(L.follow, L.position); if (L.offset) L.position.add(L.offset); }
       if (L.beam && (L.follow || L.beam.moved !== L.position.x + L.target.position.x + L.target.position.z)) { L.beam.moved = L.position.x + L.target.position.x + L.target.position.z; L.syncBeam(); }
@@ -146,7 +146,7 @@ export async function createRenderer(canvas, o = {}) {
       let k = L.flash ? (1 - L.t / L.life) ** 1.5 : L.k;
       // fade the last slot out as the next candidate approaches, to hide popping
       if (!L.flash && active.length > max && i >= max - 2) k *= Math.min(1, Math.max(0, (active[max].score - L.score) / 4));
-      const I = L.intensity * k * 1.6;
+      const I = L.intensity * k;
       G.uLP.value[i].set(L.position.x, L.position.y, L.position.z, L.distance);
       G.uLC.value[i].set(L.color.r * I, L.color.g * I, L.color.b * I, L.decay);
       if (L.isSpotLight) { tmp.subVectors(L.target.position, L.position).normalize(); G.uLD.value[i].set(tmp.x, tmp.y, tmp.z, Math.cos(Math.min(1.5, L.angle))); } else G.uLD.value[i].set(0, -1, 0, -2);
@@ -187,7 +187,7 @@ export async function createRenderer(canvas, o = {}) {
   function adopt(root, kind) {
     root.traverse(n => {
       if (!n.isMesh || n.userData.s3skip) return;
-      const one = m => { if (m?.isMeshStandardMaterial && !m.userData.s3 && !m.userData.noShade) Mat.shade(m, kind && !m.userData.kind ? { kind } : {}); };
+      const one = m => { if (!m?.isMeshStandardMaterial) return; if (!m.userData.s3 && !m.userData.noShade) Mat.shade(m, kind && !m.userData.kind ? { kind } : {}); if (kind) Mat.asCharacter(m); };
       if (Array.isArray(n.material)) n.material.forEach(one); else { one(n.material); if (!kind) prepare(n); }
     });
   }
@@ -257,7 +257,7 @@ export async function createRenderer(canvas, o = {}) {
             if (p.tint && opts.tintable) opts.tint = p.tint;
             used.add(id);
             const out = R.material(id, opts);
-            if (m.userData?.vcol || opts.vertexColors) { const c = R.material(id, { ...opts, unique: true }); c.vertexColors = true; return c; }
+            if (n.geometry.attributes.color && opts.vcol !== false && opts.vcol !== 0) return R.material(id, { ...opts, vcol: true });
             return out;
           }
           return Mat.shade(m, { ...(p.shade || {}), ...(m.userData || {}) });
@@ -314,7 +314,7 @@ export async function createRenderer(canvas, o = {}) {
       if (pos && !Array.isArray(pos) && !pos.isVector3 && !pos.isObject3D) ({ pos, color = '#ffd9a0', intensity = 30, range = 14, life = pos.dur ?? 0.25 } = pos);
       const k = 0.35 + 0.65 * (R.settings.flash ?? 1);
       if (flashes.length >= 4) flashes.shift();
-      const f = { flash: true, position: v3(pos), color: col(color), intensity: intensity * k, distance: range, decay: 1.6, t: 0, life: Math.max(0.02, life), score: -1e3, glow: 1 };
+      const f = { flash: true, position: v3(pos), color: col(color), intensity: intensity * k, distance: range, decay: 2, t: 0, life: Math.max(0.02, life), score: -1e3, glow: 1 };
       flashes.push(f); return f;
     },
     addVolume: (d = {}) => own(createVolume(R, { ...d }, home)),
@@ -441,7 +441,7 @@ export async function createRenderer(canvas, o = {}) {
       u.uSunW.value.copy(lightDir); u.uVolC.value.copy(sun.color).multiplyScalar(Math.min(3.5, sun.intensity));
       for (let i = 0; i < VOL_LIGHTS; i++) {
         const l = active[i];
-        if (l && !l.isSpotLight) { u.uLP.value[i].set(l.position.x, l.position.y, l.position.z, l.distance); const c = G.uLC.value[i]; u.uLC.value[i].setRGB(c.x, c.y, c.z).multiplyScalar(0.0016 * L.lampGlow * (l.glow ?? 1) * (0.5 + L.vol * 0.5)); }
+        if (l && !l.isSpotLight) { u.uLP.value[i].set(l.position.x, l.position.y, l.position.z, l.distance); const c = G.uLC.value[i]; u.uLC.value[i].setRGB(Math.min(c.x, 80), Math.min(c.y, 80), Math.min(c.z, 80)).multiplyScalar(0.0006 * L.lampGlow * (l.glow ?? 1)); }
         else u.uLP.value[i].w = 0;
       }
     }

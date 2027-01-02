@@ -146,9 +146,9 @@ export class Post {
         }
         for (int i = 0; i < ${VOL_LIGHTS}; i++) {
           vec4 L = uLP[i]; if (L.w <= 0.) continue;
-          vec3 qv = L.xyz - uCamP; float b = dot(qv, rd), h = max(length(qv - rd * b), .25);
+          vec3 qv = L.xyz - uCamP; float b = dot(qv, rd), h = max(length(qv - rd * b), .6);
           float I = (atan((full - b) / h) - atan(-b / h)) / h;
-          acc += uLC[i] * I * (1. - smoothstep(L.w * .2, L.w * .8, h));
+          acc += uLC[i] * min(I, 3.) * (1. - smoothstep(L.w * .1, L.w * .5, h));
         }
         gl_FragColor = vec4(acc, 1.);
       }`, { ...this.common, tShadow: U(null), tNoise: G.tNoise, uShadowM: U(new THREE.Matrix4()), uCamW: U(new THREE.Matrix4()), uCamP: U(new THREE.Vector3()),

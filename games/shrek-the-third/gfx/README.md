@@ -43,12 +43,13 @@ Brings any `MeshStandardMaterial` or `MeshPhysicalMaterial` into the shared ligh
 - Overrides: `sss`, `sssColor`, `thin` (back-lit translucency), `rim`, `sheen`, `fill` (soft camera-side key for faces), `coat`, `wear`, `grime`, `moss`, `wet`.
 - `wind`: sway in metres-ish units; `windHeight` ramps it from the object's base.
 - `pom`: depth in metres, with height in the blue channel of `normalMap`.
+- Character fill and the stronger rim switch on automatically for materials used on figures. Force it with `character: true|false`.
 - Calling `R.shade` again on the same material updates its values, for example `R.shade(mat, { kind: 'skin', wet: 1 })`.
 - `mat.u.uHit.value.set(r, g, b, a)`: positive `a` flashes the surface, negative `a` adds an aura on the silhouette.
 
 ## Models: `R.loadModel(path, { shadow, tint, materials, shade })`
 
-Materials named `lib_<id>[__tag]` use the library, with glTF extras as options. Others go through `R.shade`. Nodes `col_*` are hidden and extras `noshadow` skip shadows. `materials: { id: opts }` overrides per model. Use `tests/shrek-the-third/gfx/s3blend.py` to export from Blender.
+Materials named `lib_<id>[__tag]` use the library, with glTF extras as options. Vertex colours on `lib_` meshes multiply the surface colour (`vcol: 0` in extras ignores them). Others go through `R.shade`. Nodes `col_*` are hidden and extras `noshadow` skip shadows. `materials: { id: opts }` overrides per model. Use `tests/shrek-the-third/gfx/s3blend.py` to export from Blender.
 
 ## Looks: `R.setLook(id, over, seconds)` and `def.env`
 
@@ -56,7 +57,7 @@ All 31 looks in `LOOKS` are defined in `looks.js`. `def.env` and the `over` argu
 
 | Key | Value |
 | --- | --- |
-| `interior` | boolean |
+| `interior` | Indoor looks are interiors already. An outdoor look (say `night`) used in a set marked `interior` keeps its sky. `false` turns an indoor look's backdrop off. |
 | `sun` | `false` or `{ dir:[x,y,z]` (toward the sun) or `el, az` in degrees, `color, intensity, shadow` (0..1 or false), `shadowRange, disc }` |
 | `sky` | `'#rrggbb'` flat colour, `false`, a probe name, or `{ zenith, horizon, ground, glow, glowK, intensity, clouds, cloudLit, cloudDark, stars, moon, disc, discSize, probe, visible }` |
 | `fog` | density number, `false`, or `{ color, density, falloff, height, max, sun, start }` |
@@ -77,7 +78,7 @@ Indoor looks let part of the key light through ceilings (`sun.shadow` 0.6) so cl
 
 `R.addLight({ type:'point'|'spot', pos, target, color, intensity, range, angle, decay, flicker, priority, follow, offset, beam, glow })`
 
-Defaults: intensity 15 and range 12 for points, 40 and 20 for spots. `flicker`: `true`, a number, `'fire'`, `'candle'`, `'pulse'` or `'magic'`. `follow` is an Object3D or actor. Spots draw a visible beam unless `beam: false`. The nearest lights get real slots (2 to 14 by tier).
+Units and falloff match three.js `PointLight`/`SpotLight` (decay 2). Defaults: intensity 15, range 12 for points; 20, 15 and angle 0.6 for spots. `flicker`: `true`, a number, `'fire'`, `'candle'`, `'pulse'` or `'magic'`. `follow` is an Object3D or actor. `beam: true` (or a strength) adds a visible cone to a spot. The nearest lights get real slots (2 to 14 by tier).
 
 The handle has `position`, `color`, `intensity`, `distance`, `target.position`, `visible`, `set(opts)` and `remove()`.
 

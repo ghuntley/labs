@@ -24,7 +24,7 @@ const BASE = {
   zenith: '#3f78c8', horizon: '#b8d4ec', ground: '#5a5040', glow: '#ffd8a0', glowK: 0.5, skyK: 1.25, disc: 1, discSize: 1, moon: 0, stars: 0,
   clouds: 0.4, cloudLit: '#fffaf0', cloudDark: '#8494bc', cloudK: 1.3, swirl: 0,
   amb: '#a8c0e8', ambGround: '#6a5840', ambient: 1, bounce: 0.5, rim: '#ffe8c8', rimK: 0.5, fill: 0.25,
-  fog: '#b8cce0', fogD: 0.0022, fogFall: 0.012, fogY: 0, fogMax: 0.92, fogSun: 0.5, fogStart: 0,
+  fog: '#b8cce0', fogD: 0.0016, fogFall: 0.012, fogY: 0, fogMax: 0.85, fogSun: 0.5, fogStart: 0,
   vol: 0.5, rays: 0.4, lamps: 1, lampGlow: 1, windows: 0,
   exposure: 1, bloom: 0.06, sat: 1.12, con: 1.06, vig: 0.32, grain: 0.008,
   shade: [0.97, 0.99, 1.05], high: [1.04, 1.0, 0.96], lift: [0.004, 0.004, 0.008], gain: [1, 1, 1],
@@ -32,10 +32,10 @@ const BASE = {
   dream: 0, sepia: 0, soft: 0, lightning: 0, waves: 1, ao: 1, gi: 1, contact: 0.5, backdrop: 0,
 };
 const IN = { interior: 1, shadow: 0.6, probe: 'hall', probeMix: 0.7, el: 50, az: 35, sun: '#ffd9a8', power: 1.6, zenith: '#2a2018', horizon: '#3a2c20', ground: '#201810', glowK: 0, skyK: 0.6, disc: 0, clouds: 0,
-  amb: '#c8a888', ambGround: '#6a4a30', ambient: 0.9, bounce: 0.6, rim: '#ffc890', rimK: 0.6, fill: 0.45, fog: '#3a2a1e', fogD: 0.008, fogFall: 0.02, fogMax: 0.8, fogSun: 0.2, vol: 0.6, rays: 0, bloom: 0.08, vig: 0.4, wind: 0.15, cloudShadow: 0, exposure: 1.15, backdrop: 1 };
+  amb: '#c8a888', ambGround: '#6a4a30', ambient: 0.9, bounce: 0.6, rim: '#ffc890', rimK: 0.6, fill: 0.45, fog: '#2a2018', fogD: 0.005, fogFall: 0.02, fogMax: 0.8, fogSun: 0.2, vol: 0.6, rays: 0, bloom: 0.08, vig: 0.4, wind: 0.15, cloudShadow: 0, exposure: 1.15, backdrop: 1 };
 const NIGHT = { probe: 'night', el: 38, az: -50, sun: '#8fa8f0', power: 1.1, zenith: '#0c1634', horizon: '#2c3c68', ground: '#10141e', glow: '#7090d0', glowK: 0.35, skyK: 1.1, disc: 1, discSize: 2.2, moon: 1, stars: 1,
   clouds: 0.35, cloudLit: '#5a6c9c', cloudDark: '#141c34', cloudK: 1, amb: '#6070a8', ambGround: '#2a2838', ambient: 1.1, bounce: 0.3, rim: '#90b0ff', rimK: 0.9, fill: 0.5,
-  fog: '#24325a', fogD: 0.004, fogSun: 0.3, vol: 0.6, rays: 0.2, lampGlow: 1.4, windows: 1, exposure: 1.3, bloom: 0.1, sat: 0.95, shade: [0.95, 0.99, 1.08], high: [1.02, 1.0, 1.0], cloudShadow: 0, vig: 0.4 };
+  fog: '#24325a', fogD: 0.0025, fogMax: 0.7, fogSun: 0.3, vol: 0.6, rays: 0.2, lampGlow: 1.4, windows: 1, exposure: 1.3, bloom: 0.1, sat: 0.95, shade: [0.95, 0.99, 1.08], high: [1.02, 1.0, 1.0], cloudShadow: 0, vig: 0.4 };
 
 const L = (o, b) => ({ ...BASE, ...(b || {}), ...o });
 export const LOOK_DEFS = {
@@ -61,7 +61,7 @@ export const LOOK_DEFS = {
   candlelit: L({ probe: 'hearth', sun: '#ffa860', power: 1.0, amb: '#a08078', ambGround: '#5a3824', ambient: 0.8, zenith: '#140e10', horizon: '#20160f', fog: '#241810', fogD: 0.012, rim: '#ffa860', rimK: 0.8, fill: 0.55, lamps: 1.3, lampGlow: 1.5, exposure: 1.4, bloom: 0.11, vig: 0.48, high: [1.08, 1.0, 0.9], windows: 1 }, IN),
   cottage: L({ probe: 'hearth', sun: '#ffc888', power: 1.8, el: 35, amb: '#b8a080', ambGround: '#5a4028', ambient: 0.95, fog: '#3a2c1c', fogD: 0.012, vol: 1.2, age: 0.8, moss: 0.15, dust: 0.3, exposure: 1.25, fill: 0.5 }, IN),
   tavern: L({ probe: 'tavern', probeMix: 0.5, sun: '#ff9a50', power: 1.1, amb: '#a07868', ambGround: '#4a2c1c', ambient: 0.85, zenith: '#140c08', horizon: '#24160c', fog: '#2e1c10', fogD: 0.022, fogFall: 0.01, vol: 1.4, rim: '#ff9a58', rimK: 0.9, fill: 0.6, lamps: 1.3, lampGlow: 1.8, exposure: 1.4, bloom: 0.11, age: 1, soot: 0.4, dust: 0.3, vig: 0.5, high: [1.08, 0.99, 0.9], windows: 1 }, IN),
-  theatre: L({ probe: 'theatre', probeMix: 0.5, sun: '#ffd8a0', power: 2.0, el: 55, az: 20, amb: '#a08890', ambGround: '#5a3a2c', ambient: 0.85, zenith: '#120c10', horizon: '#20141a', fog: '#24181c', fogD: 0.012, vol: 1.4, rim: '#ffc890', rimK: 0.9, fill: 0.5, lampGlow: 1.5, exposure: 1.25, bloom: 0.1, vig: 0.45, sat: 1.12 }, IN),
+  theatre: L({ probe: 'theatre', probeMix: 0.5, sun: '#ffd8a0', power: 2.0, el: 55, az: 20, amb: '#a08890', ambGround: '#5a3a2c', ambient: 0.85, zenith: '#120c10', horizon: '#20141a', fog: '#1c1418', fogD: 0.006, vol: 1.0, rim: '#ffc890', rimK: 0.9, fill: 0.5, lampGlow: 1.5, exposure: 1.15, bloom: 0.07, vig: 0.42, sat: 1.05 }, IN),
   'stage-night': L({ sun: '#ffd8a8', power: 1.9, el: 50, az: 25, disc: 0.8, zenith: '#0e1636', horizon: '#2c3868', glow: '#6070b0', glowK: 0.2, amb: '#6878b8', ambGround: '#5a4030', ambient: 1.05, rim: '#ffc890', rimK: 0.9, fill: 0.55, fog: '#1e2644', fogD: 0.005, fogSun: 0.1, vol: 0.8, rays: 0, lamps: 1.2, lampGlow: 1.6, exposure: 1.3, bloom: 0.11, sat: 1.12, high: [1.06, 1.0, 0.93], moonLight: 1 }, NIGHT),
   dungeon: L({ probe: 'crypt', probeMix: 0.5, sun: '#90a8e8', power: 1.3, el: 45, amb: '#7080a8', ambGround: '#3a3438', ambient: 0.95, zenith: '#0c0e16', horizon: '#141824', fog: '#141a28', fogD: 0.02, vol: 1.6, rim: '#90b0ff', rimK: 0.9, fill: 0.6, lamps: 1.2, lampGlow: 1.5, exposure: 1.4, sat: 0.92, age: 1, moss: 0.3, wet: 0.2, shade: [0.93, 0.98, 1.1], high: [1.03, 1.0, 0.97], vig: 0.5 }, IN),
   catacomb: L({ probe: 'crypt', probeMix: 0.5, sun: '#ff9a50', power: 0.9, amb: '#907868', ambGround: '#40302a', ambient: 0.85, zenith: '#0e0a08', horizon: '#1a120c', fog: '#1c140e', fogD: 0.028, vol: 1.4, rim: '#ffa060', rimK: 0.9, fill: 0.6, lamps: 1.3, lampGlow: 1.7, exposure: 1.45, age: 1, moss: 0.35, dust: 0.5, vig: 0.52 }, IN),
@@ -95,7 +95,8 @@ export function resolveLook(id, env = {}) {
 }
 
 export function applyEnv(o, e) {
-  if (e.interior !== undefined) { const was = o.interior; o.interior = e.interior ? 1 : 0; if (o.interior && !was) { o.backdrop = 1; o.cloudShadow = 0; o.rays = 0; o.wind = Math.min(o.wind, 0.2); } if (!o.interior && was) o.backdrop = 0; }
+  // An outdoor look inside a set marked interior keeps its sky: the scene has stepped outside.
+  if (e.interior === false && o.interior) { o.interior = 0; o.backdrop = 0; }
   const s = e.sun;
   if (s === false || s === null) { o.power = 0; o.disc = 0; o.vol = 0; o.rays = 0; }
   else if (s && typeof s === 'object') {

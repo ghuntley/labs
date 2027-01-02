@@ -35,7 +35,7 @@ test('env overrides and blending', () => {
   assert.ok(Math.abs(Math.hypot(...m.dir) - 1) < 1e-9);
   assert.deepEqual(rgb('#fff'), [1, 1, 1]);
   applyEnv(a, { interior: true, reverb: 'hall', dress: { theme: 'x' } });
-  assert.equal(a.interior, 1);
+  assert.equal(a.backdrop, 0); assert.equal(resolveLook('tavern', { interior: true }).interior, 1);
 });
 
 test('every material has data and textures', () => {

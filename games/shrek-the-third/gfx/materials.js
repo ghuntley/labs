@@ -236,7 +236,7 @@ export const materialMaps = id => { const r = resolveId(id); return r ? maps(r) 
 export function loadMaterials(ids = []) { return Promise.all(ids.map(resolveId).filter(Boolean).map(id => { const h = maps(id); return Promise.all([h.ap, h.np]); })); }
 export function touchAll() { for (const [id, h] of holders) if (!Q.lite && !h.np) loadN(id, h); }
 
-const OPTS = ['tint', 'color', 'mul', 'rough', 'metal', 'scale', 'wear', 'grime', 'wet', 'moss', 'pom', 'sss', 'sheen', 'emit', 'emitK', 'double', 'opacity', 'uv', 'carve', 'normal', 'wind', 'rim', 'coat', 'side'];
+const OPTS = ['tint', 'color', 'mul', 'rough', 'metal', 'scale', 'wear', 'grime', 'wet', 'moss', 'pom', 'sss', 'sheen', 'emit', 'emitK', 'double', 'opacity', 'uv', 'carve', 'normal', 'wind', 'rim', 'coat', 'side', 'vcol'];
 
 // o: {tint, rough, metal, scale, wear, grime, wet, moss, pom, sss, emit, emitK, double, opacity, unique, ...}
 export function material(id, o = {}) {
@@ -274,6 +274,7 @@ export function material(id, o = {}) {
   const dbl = clean.double || clean.side === 'double' || mid === 'sail';
   const mat = new THREE.MeshStandardMaterial({ roughness: t[7], metalness: L.m, side: dbl ? THREE.DoubleSide : THREE.FrontSide, transparent: opacity < 1, opacity });
   if (clean.mul !== undefined) mat.color.copy(col(clean.mul));
+  if (clean.vcol) mat.vertexColors = true;
   if (clean.emit && !L.glow) { mat.emissive.copy(clean.emit === true || typeof clean.emit === 'number' ? (tint !== undefined ? tc : new THREE.Color(t[1], t[2], t[3])) : col(clean.emit)); mat.emissiveIntensity = num(clean.emitK, typeof clean.emit === 'number' && clean.emit < 20 ? clean.emit : 2); }
   else if (clean.emit && L.glow && typeof clean.emit !== 'number' && clean.emit !== true) { const e = col(clean.emit); uni.uT.value.set(e.r, e.g, e.b, 1); }
   const glass = mid === 'glass' || (opacity < 1 && !L.water), water = !!L.water, wind = uni.uX.value.y > 0;
@@ -515,13 +516,18 @@ export function shade(mat, p = {}) {
   return patch(mat, spec);
 }
 
+// Character fill and the stronger rim apply once a material is seen on a figure, so set dressing stays calm.
+export function asCharacter(mat) { const s = mat.userData.s3shade; if (s && !s.fig) { s.fig = true; setShade(mat, s.p); } }
+
 function setShade(mat, p) {
+  const st = (mat.userData.s3shade ||= { fig: false }); st.p = p;
+  const fig = p.character ?? (st.fig || p.kind === 'character' || p.kind === 'fur' || p.kind === 'hair' || p.kind === 'eye');
   const d = SHADE[p.kind] || SHADE.default, u = mat.u;
   const pom = num(p.pom, 0);
-  u.uSh.value.set(num(p.rim, d.rim), num(p.sss, d.sss), num(p.sheen, d.sheen), num(p.fill, d.fill));
+  u.uSh.value.set(num(p.rim, fig ? Math.max(d.rim, 0.6) : Math.min(d.rim, 0.3)), num(p.sss, d.sss), num(p.sheen, d.sheen), num(p.fill, fig ? Math.max(d.fill, d.k === 1 ? 0.3 : 0.8) : 0));
   const wear = num(p.wear, d.wear || 0), grime = num(p.grime, d.grime || 0), moss = num(p.moss, 0);
   u.uSh2.value.set(wear, grime, num(p.wet, 0), d.skin || 0);
-  const thin = p.kind === 'foliage' ? 0.8 : p.kind === 'cloth' ? 0.3 : d.skin ? 0.25 : 0.2;
+  const thin = p.kind === 'foliage' ? 0.8 : p.kind === 'cloth' ? (fig ? 0.3 : 0.1) : d.skin ? 0.25 : 0.2;
   u.uSh3.value.set(pom, pom > 0 ? (p.carve === false ? 0 : 1) : moss, num(p.thin, thin), num(p.coat, 0));
   if (p.sssColor !== undefined) u.uSssC.value.copy(col(p.sssColor)); else u.uSssC.value.setRGB(...(d.sssC || [1, 0.7, 0.5]));
   const w = p.wind === undefined ? 0 : num(p.wind, 1);
