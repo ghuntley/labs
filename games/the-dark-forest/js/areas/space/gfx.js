@@ -2,8 +2,9 @@
 import { MODELS } from './models.js';
 import { hullMaterial, HULL } from './hull.js';
 import { loadBattle, battle } from './battle.js';
-import { loadSky, makeSky, galaxy } from './sky.js';
+import { loadSky, makeSky, galaxy, skyTurn } from './sky.js';
 import { loadPlanets, planet } from './planet.js';
+import { MIRROR } from '../../gfx/props.js';
 import { isSpaceScene } from '../../gfx/space.js';
 
 export const build = { planet };
@@ -23,6 +24,11 @@ function sky(v, env) {
 export function relit(v, env) { sky(v, env); }
 export function setup(v, g) {
   v.deepSky = null; sky(v, v.sc.env);
+  // what the droplet mirrors of the fleet
+  if (galaxy()) { MIRROR.tStars.value = galaxy(); skyTurn(v.sc.env.seed ?? 0, MIRROR.uSkyM.value); }
+  const war = g.m.L.lookName === 'battle', ranks = { title: [0.3, -0.25, 0.9], mantis: [0, 0.1, 1], shuttle: [0, 0.1, 1] }[g.mode === 'title' ? 'title' : g.o?.kind] || (g.o?.look === 'claw' ? [-0.5, 0.1, -0.85] : g.beat?.set === 'fleet' ? [0, 0.1, -1] : null);
+  if (ranks) { const l = Math.hypot(...ranks); MIRROR.uRanks.value.set(ranks[0] / l, ranks[1] / l, ranks[2] / l, 1); } else MIRROR.uRanks.value.w = 0;
+  MIRROR.uFire.value = war ? 0.6 : 0;
   if (g.m.L.extras.some(e => USES.has(e.k))) battle(v);
   const p = g.m.L.extras.find(e => e.k === 'planet' && !e.tag);
   HULL.uFill.value.w = 0;
@@ -33,4 +39,4 @@ export function setup(v, g) {
   }
 }
 export function frame(v, dt) { if (v.battle?.root.parent === v.root) v.battle.update(dt); }
-export function clear(v) { v.battle = null; for (const c of HULL.uBC.value) c.set(0, 0, 0); HULL.uFill.value.w = 0; }
+export function clear(v) { MIRROR.uRanks.value.w = 0; MIRROR.uFire.value = 0; v.battle = null; for (const c of HULL.uBC.value) c.set(0, 0, 0); HULL.uFill.value.w = 0; }

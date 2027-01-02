@@ -137,7 +137,7 @@ export class SpaceView {
       if (f.end === 'wrecks') { this.wrecks = new Debris(v, Array.from({ length: 40 }, (_, i) => ({ x: e.x + r.range(-250, 250), y: e.y + r.range(-100, 100), z: e.z - r.range(100, 500), r: r.range(8, 30), m: 'wreck' + (1 + i % 3), seed: i }))); }
     }
     if (f.foe) { this.foe = craft(v, f.foe, 1.5, false); }
-    if (m.quarry) { this.qtrail = new Trail(v.root, 60, 0x80b0ff, 6); }
+    if (m.quarry) { this.qtrail = new Trail(v.root, 60, 0x80b0ff, 4, { gain: 1.2 }); }
     // motes that give a sense of speed
     this.motes = Array.from({ length: Math.round(120 * this.budget) }, () => ({ x: rnd(300), y: rnd(300), z: rnd(300) }));
   }
@@ -261,11 +261,11 @@ export class SpaceView {
       if (prev.distanceToSquared(this.drop.position) > 0.01) this.drop.lookAt(this.drop.position.clone().multiplyScalar(2).sub(prev));
       this.dtrail.push(D.x, D.y, D.z, 1.2); this.dtrail.update(dt, v.R.cam.position);
       const gl = m.glare; this.drop.userData.u.uHeat.value = 0.3 + gl * 0.5;
-      this.B.glow(D.x, D.y, D.z, 40 + gl * 30, gl > 0.1 ? 0xc0d0ff : 0xffb070, 0.7 + gl * 0.4, 20); if (gl > 0.05) this.B.flare(D.x, D.y, D.z, 70 + gl * 110, 0xc8d4ff, gl * 0.9 * this.B.flash, 0.7, 20);
+      this.B.glow(D.x, D.y, D.z, 40 + gl * 30, gl > 0.1 ? 0xc0d0ff : 0xffb070, 0.7 + gl * 0.4, 20); if (gl > 0.05) this.B.flare(D.x, D.y, D.z, 70 + gl * 110, 0xc8d4ff, gl * 0.6 * this.B.flash, 0.7, 20);
       if (m.beam && m.aimAt) {
         const to = m.aimAt, src = [this.barrel(), ...this.allies.slice(0, 4)];
-        src.forEach((s, i) => { v.beams.add(s.x, s.y, s.z, to.x, to.y, to.z, i ? 5 : 0.6, 0x9070ff, 2 * m.beam, 1, 0.3); v.beams.add(s.x, s.y, s.z, to.x, to.y, to.z, i ? 1.2 : 0.15, 0xffffff, 3 * m.beam, 1); });
-        if (m.lock && dt > 0 && Math.random() < dt * 30) v.beams.flash(D, V3(D.x + rnd(400), D.y + rnd(300), D.z + rnd(400)), 2.5, 0xb0a0ff, 2.5, 0.12);
+        src.forEach((s, i) => { v.beams.add(s.x, s.y, s.z, to.x, to.y, to.z, i ? 4 : 0.5, 0x9070ff, 1.3 * m.beam, 1, 0.3); v.beams.add(s.x, s.y, s.z, to.x, to.y, to.z, i ? 1 : 0.12, 0xe0d8ff, 2 * m.beam, 1); });
+        if (m.lock && dt > 0 && Math.random() < dt * 30) v.beams.flash(D, V3(D.x + rnd(400), D.y + rnd(300), D.z + rnd(400)), 2, 0xb0a0ff, 1.8, 0.12);
       }
       if (m.weapon === 'all' && m.firing && dt > 0 && Math.random() < dt * 20) { const a = this.allies[Math.floor(Math.random() * 8)]; v.beams.flash(a, D, 5, Math.random() < 0.5 ? 0x80c0ff : 0xffc080, 5, 0.3, 0.4); }
     }
@@ -377,7 +377,7 @@ export class SpaceView {
       if (this.drop.visible) {
         const prev = this.drop.position.clone(); this.drop.position.copy(q);
         if (prev.distanceToSquared(q) > 0.001 && prev.lengthSq() > 0) this.drop.lookAt(q.clone().multiplyScalar(2).sub(prev));
-        this.dtrail.push(q.x, q.y, q.z, 5); this.B.flare(q.x, q.y, q.z, 70, 0xffd0a0, 2.5, 0.4, 10); this.B.glow(q.x, q.y, q.z, 14, 0xffffff, 5, 10);
+        this.drop.userData.u.uHeat.value = 0.6; this.dtrail.push(q.x, q.y, q.z, 5); this.B.flare(q.x, q.y, q.z, 70, 0xffd0a0, 2.5, 0.4, 10); this.B.glow(q.x, q.y, q.z, 14, 0xffffff, 5, 10);
       }
       this.dtrail.update(dt, v.R.cam.position);
       return;
@@ -391,7 +391,7 @@ export class SpaceView {
     const n = g.tasks.filter(q => q.done).length, O = this.order;
     if (n >= 1) for (let i = 0; i < 39; i++) { const a = O[i], b = O[i + 1]; v.beams.add(a.x, a.y, a.z, b.x, b.y, b.z, n >= 3 ? 5 : 2.5, n >= 3 ? 0xff4030 : 0x60c0ff, 3, 1, n >= 2 ? 0.08 : 0); }
     if (n >= 2) { const u = (t * 6) % 39, i = Math.floor(u), q = at(O[i]).lerp(at(O[i + 1]), u - i); v.glows.add(q.x, q.y, q.z, 40, 0xffffff, 5); }
-    if (this.drop.visible) this.drop.rotation.y = t * 0.4;
+    if (this.drop.visible) { this.drop.rotation.y = t * 0.4; this.drop.userData.u.uHeat.value = 0.5; }
   }
 
   // ------------------------------------------------------------ shared

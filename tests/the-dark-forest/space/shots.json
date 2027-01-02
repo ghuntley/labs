@@ -23,5 +23,7 @@
   "earth": ["15.4", {"skip": 1, "cam": {"pos": [0, 0, 0], "look": [-300, -1500, -1600], "fov": 60}}],
   "scope": ["10.3", {"skip": 1}],
   "jup": ["21.3", {"skip": 1, "cam": {"pos": [0, 0, 0], "look": [-2600, -1500, -2400], "fov": 70}}],
-  "neptune": ["21.1", {"skip": 4}]
+  "neptune": ["21.1", {"skip": 4}],
+  "drop": ["title", {"js": "v.space.drop.userData.u.uHeat.value=0.7; A.camera({pos:[7,3,9],look:[0,0,0],fov:45});"}],
+  "dropin": ["23.6", {"js": "v.heating=0.6; const p=v.mirrors.drop.position; A.camera({pos:[p.x-2.2,p.y+0.9,p.z+4.2],look:[p.x,p.y,p.z],fov:50});", "wait": 0.5}]
 }
