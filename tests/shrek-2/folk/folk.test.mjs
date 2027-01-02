@@ -11,6 +11,7 @@ import { RECIPES } from '../../../games/shrek-2/folk/recipes.js';
 import { PARTS } from '../../../games/shrek-2/folk/looks.js';
 import { MOODS, CROWD_KINDS, moodIndex } from '../../../games/shrek-2/folk/crowd.js';
 import { readPack } from '../../../games/shrek-2/folk/runtime/pack.js';
+import { VISEME_KEYS, VISEMES } from '../../../games/shrek-2/folk/runtime/face.js';
 
 const GAME = resolve(import.meta.dirname, '../../../games/shrek-2'), DIR = join(GAME, 'assets/folk');
 const buf = p => { const b = readFileSync(join(GAME, p)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
@@ -72,7 +73,9 @@ for (const ref of refs) test(ref, () => {
     assert.ok(hi > w.height * (RECIPES[ref].top || 0.92), `top at ${hi}`);
     if (L.eyes) for (const k of ['jawOpen', 'blinkL', 'smileL', 'frownL', 'browUpL', 'wide', 'pucker']) assert.ok(morphs.has(k), `shape ${k}`);
     const st = folk.lib.stats()[id]; assert.ok(st, 'loaded');
-    assert.ok(st.tris[0] > 1500 && st.tris[0] < 16000, `${st.tris[0]} triangles`);
+    assert.ok(st.tris[0] > 1500 && st.tris[0] < (L.own ? 30000 : 16000), `${st.tris[0]} triangles`);
+    // the extra detail of named roles is spent up close only
+    if (L.own) assert.ok(st.tris[1] < 11000 && st.tris[2] < 4000, `lods ${st.tris}`);
     assert.ok(st.tris[1] < st.tris[0] * 0.75 && st.tris[2] < st.tris[0] * 0.4, `lods ${st.tris}`);
     assert.ok(st.draws <= 5, `${st.draws} draws`);
   });
@@ -94,6 +97,25 @@ test('figures run faces, effects and motion', () => {
     for (const b of Object.values(f.all)) assert.ok(finite(b.position) && Math.abs(b.quaternion.length() - 1) < 1e-3, `${ref} ${b.name}`);
     for (const m of f.meshes) if (m.userData.own) assert.ok(m.geometry.attributes.position.array.every(Number.isFinite));
     f.detail(0); assert.equal(f.lod, 2); f.detail(null); f.reset(); f.dispose();
+  }
+});
+
+test('named roles have their own bodies, groomed hair and full speech shapes', () => {
+  const own = refs.filter(r => defOf(r)[1].own);
+  for (const r of ['doris:barmaid', 'jerome:clerk', 'muffinman:baker', 'herald:herald', 'reporter:gala']) assert.ok(own.includes(r), r);
+  const shapes = new Set(VISEME_KEYS.flatMap(v => Object.keys(VISEMES[v])));
+  for (const ref of own) {
+    const L = defOf(ref)[1], ps = L.parts.map(p => { const [pk, pt] = p.split('/'); return packs[pk].parts[pt]; });
+    const morphs = new Set(ps.flatMap(p => Object.keys(p.morphs || {})));
+    for (const s of shapes) if (!/^(squint|cheek)/.test(s) || !L.eyes.one) assert.ok(morphs.has(s), `${ref} lacks ${s}`);
+    assert.ok(ps.some(p => p.kind === 'groom' && p.aux), `${ref} has strand hair`);
+    assert.ok(L.eyes.open, `${ref} has fitted lids`);
+    assert.ok(new Set(L.parts.map(p => p.split('/')[0])).size === 1, `${ref} lives in one pack`);
+    const f = folk.create(ref, { seed: 1 }); assert.ok(f.meshes.some(m => m.userData.groom));
+    for (const v of VISEME_KEYS) { f.mouth(0.8, v, { [v]: 0.7, A: 0.3 }, 0.5); f.update(1 / 30, { dist: 1 }); }
+    for (const m of f.meshes) if (m.userData.own) assert.ok(m.geometry.attributes.position.array.every(Number.isFinite), ref);
+    if (L.gown) assert.ok(f.motion.gown, `${ref} drapes its skirt`);
+    f.dispose();
   }
 });
 

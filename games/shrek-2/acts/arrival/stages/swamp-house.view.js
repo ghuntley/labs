@@ -9,6 +9,7 @@ export async function build(ctx) {
   placeAll(S.kit, S.root, n => n === 'static' || n === 'outside');
   show(S, night ? 'moonlight' : 'daylight');
   if (party) show(S, 'party');
+  else if (!night) show(S, 'clutter');
   ambience(S, night ? { sky: '#c89060', ground: '#402818', fill: 0.5, sun: 0.6 } : { sky: '#e8c8a0', ground: '#5a4028', fill: 0.9, sun: 1.6 });
 
   bindProp(S, 'armchair'); bindProp(S, 'couch');
@@ -35,14 +36,14 @@ export async function build(ctx) {
   await plant(S, 'swamp', [[-9, 0, 30, 1.1], [8, 0, 34, 1.2], [-2, 0, 44, 1.4], [16, 0, 24, 1], [-16, 0, 20, 1]], { lo: true, shadow: false });
   await plant(S, 'bush', [[-6, 0, 18, 1.5], [7, 0, 22, 1.6], [4, 0, 30, 2], [-10, 0, 24, 2]], { lo: true, shadow: false });
 
-  S.light([0, 1.0, -3.7], '#ff8a40', night ? 26 : 16, 12, { flicker: 0.35 });
-  S.light([1.95, 2.1, -3.9], '#ffc080', 8, 8, { flicker: 0.08 });
+  S.light([0, 1.0, -3.6], '#ff8a40', night ? 26 : 16, 12, { kind: 'fire', flicker: 0.35 });
+  S.light([1.95, 2.1, -3.9], '#ffc080', 8, 8, { kind: 'lamp', flicker: 0.08 });
   S.light([0.5, 3.6, 0.5], night ? '#ffb070' : '#ffd8a8', night ? 8 : 12, 14, { haze: 0.3 });
   S.light([3.6, 1.6, -0.3], '#ffb060', 4, 6, { flicker: 0.25 });
   S.light([0, 2.5, 6.5], night ? '#8098e0' : '#ffe0b0', night ? 10 : 25, 12, { haze: 0.2 });
-  S.light([5, 2.2, 0.4], night ? '#8098e0' : '#ffd8a0', 8, 8);
+  S.light([5, 2.2, 0.4], night ? '#8098e0' : '#ffd8a0', 9, 8, { kind: 'window' });
   await standIn(S);
-  halos(S, [[1.95, 2.08, -4.3, 0.9], [3.55, 1.22, -0.35, 0.4], [-1.2, 2.7, -4.08, 0.4], [-5.75, 1.3, -0.9, 0.4]], { k: night ? 0.4 : 0.25 });
+  halos(S, S.kit.extras.glows || [], { k: night ? 0.35 : 0.22 });
   if (!night) { shaft(S, [6, 2.3, 0.4], [2.5, 0, 1.2], 0.6, 1.1, '#ffd8a0', 0.1); shaft(S, [-6, 2.4, 2], [-3.5, 0, 1.5], 0.5, 0.9, '#ffd8a0', 0.07); }
   if (party) {
     const a = S.light([-2, 3, 1], '#ff60c0', 14, 10, { force: true }), b = S.light([2, 3, -1], '#60c0ff', 14, 10, { force: true });

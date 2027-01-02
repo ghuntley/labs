@@ -22,6 +22,8 @@ export const PEOPLE = {
 
 const P = (pack, ...names) => names.map(n => (n === null ? null : Array.isArray(n) ? n.map(x => (x.includes('/') ? x : `${pack}/${x}`)) : n.includes('/') ? n : `${pack}/${n}`));
 const MAN = ['men/yoke', 'men/hands'], WOMAN = ['women/yoke', 'women/hands'], DWARF = ['dwarves/yoke', 'dwarves/hands'], SMALL = ['elves/yoke', 'elves/hands'], STOUT = ['stout/yoke', 'stout/hands'];
+// Named roles with a body, face and wardrobe of their own.
+const own = (base, outfit, o = {}) => ({ base, parts: [`${base}/head`, `${base}/${outfit}`], ...o });
 const who_ = (skin, hair) => ({ skin, hair });
 const MEN = P('men', 'plain', 'square', 'long', 'round', 'sharp', 'broad');
 const MEN_HAIR = P('men', 'crop', 'slick', 'part', 'bob', 'bowl', 'curls');
@@ -64,7 +66,7 @@ export const RECIPES = {
   'townswoman:commoner': { base: 'woman', parts: WOMAN, pick: [[...WOMEN, 'women/old'], P('gowns', 'commoner', 'commoner2'), P('women', 'plait', 'gowns/coif', 'lowbun', 'pony', 'bob')], folk: 'any', pal: COMMON, moods: MOODS },
 
   // ---- heralds and the mob
-  'herald:herald': { base: 'man', parts: [...MAN, ...P('heralds', 'herald', 'rich', 'plumed')], dye: who_(warm, '#2e2018'), eyes: 'brown', face: { rest: { smileL: 0.3, browUpR: 0.3 } } },
+  'herald:herald': own('herald', 'livery'),
   'herald:announcer': { base: 'man', parts: [...MAN, ...P('heralds', 'announcer', 'announce', 'bluecap')], dye: who_(light, '#5a5048'), eyes: 'grey', face: { rest: { smileL: 0.25, browUpR: 0.25 } } },
   'herald:trumpeter': { base: 'man', parts: [...MAN, ...P('heralds', 'livery', 'cap')], pick: [P('men', 'round', 'plain', 'square', 'broad', 'long')], folk: 'any', moods: MOODS },
   'villager:mob': { base: 'man', parts: MAN, pick: [P('heralds', 'lout', 'yokel', 'men/square', 'men/broad', 'men/old'), P('heralds', 'mob', 'mob2'), P('men', 'shag', 'heralds/cowl', 'bowl', 'crop')], folk: 'rustic', pal: EARTH, moods: [{ ...both('browDn', 0.6), ...both('frown', 0.4) }, { ...both('browDn', 0.5), sneer: 0.3 }] },
@@ -78,10 +80,10 @@ export const RECIPES = {
   // ---- factory elves
   'elf:hazmat': { base: 'small', parts: P('elves', 'hazmat', 'hood') },
   'elf:worker': { base: 'small', parts: [...SMALL, ...P('elves', 'worker', 'cap')], pick: [P('elves', 'elf1', 'elf2', 'elf3')], folk: 'elves', vary: { a: ['#4e5e7c', '#56607a', '#46586a', '#5a5e74'] }, moods: MOODS },
-  'jerome:clerk': { base: 'small', parts: [...SMALL, ...P('elves', 'jerome', 'clerk', 'clerkcap')], dye: who_(fair, '#6a4a30'), eyes: 'grey', face: { rest: { ...both('frown', 0.2), browUpL: 0.2 } } },
+  'jerome:clerk': own('jerome', 'tunic'),
 
   // ---- named women
-  'reporter:gala': { base: 'woman', parts: [...WOMAN, ...P('ladies', 'reporter', 'gown', 'updo')], dye: who_(light, '#c8a060'), eyes: 'green', face: { rest: both('smile', 0.45) } },
+  'reporter:gala': own('reporter', 'gown'),
   'maiden:jill': { base: 'woman', parts: [...WOMAN, ...P('ladies', 'jill', 'dress1', 'crownbraid')], dye: who_(fair, '#b08a48'), eyes: 'blue', face: { rest: both('smile', 0.3) } },
   'maiden:maiden': { base: 'woman', parts: [...WOMAN, ...P('ladies', 'molly', 'dress2', 'wimple')], dye: who_(light, '#6a4428'), eyes: 'hazel', face: { rest: both('smile', 0.25) } },
   'maiden:maiden2': { base: 'woman', parts: [...WOMAN, 'women/heart', ...P('ladies', 'dress3', 'loose')], dye: who_(warm, '#3a2418'), eyes: 'brown', face: { rest: both('smile', 0.25) } },
@@ -97,8 +99,8 @@ export const RECIPES = {
   'tiny:thumbelina': { base: 'woman', parts: [...WOMAN, 'women/heart', 'gowns/gala', 'women/bun', 'gowns/circlet'], dye: { ...who_(fair, '#d0aa60'), a: '#d87aa0', b: '#f0d8e0' }, eyes: 'blue', face: { rest: both('smile', 0.4) } },
 
   // ---- broad folk
-  'doris:barmaid': { base: 'stout', parts: [...STOUT, ...P('stout', 'doris', 'barmaid', 'updo')], dye: who_('#c89070', '#5a3420'), eyes: 'brown', face: { rest: { smileL: 0.3, browUpR: 0.25 } } },
-  'muffinman:baker': { base: 'stout', parts: [...STOUT, ...P('stout', 'baker', 'bakercoat', 'toque')], dye: who_('#d49a80', '#5a3a24'), eyes: 'brown', face: { rest: both('smile', 0.45) } },
+  'doris:barmaid': own('doris', 'dress'),
+  'muffinman:baker': own('baker', 'coat'),
   'chef:chef': { base: 'stout', parts: [...STOUT, ...P('stout', 'chef', 'chefcoat', 'toque2')], dye: who_('#c48a6c', '#2e2018'), eyes: 'dark', face: { rest: both('browDn', 0.3) } },
   'henchman:suit': { base: 'stout', parts: [...STOUT, 'stout2/suit'], pick: [P('stout2', ['thug1', 'crop'], ['thug2'])], folk: 'any', face: { rest: both('frown', 0.3) } },
   'lord:finery': { base: 'stout', parts: [...STOUT, ...P('stout2', 'lord', 'finery', 'quiff')], dye: who_('#d8a088', '#b8b4ac'), eyes: 'blue' },

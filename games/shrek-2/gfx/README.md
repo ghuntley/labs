@@ -120,6 +120,17 @@ Presets: `auto soft drama side split back silhouette front flat top under warm c
 
 Intensities are multipliers of what the rig worked out for the scene, so one setting holds across day and night. A `drive` camera counts as play unless `g.cine` is set or it is given `subject` or `light`.
 
+### Baked light
+
+The most-seen interiors and streets carry a probe grid path traced offline. It holds openness, bounce from sky, sun and lamps, and shadowed lamp light as separate terms, which are recombined for the current lighting. Sets and characters both read it. It needs no setup in a stage.
+
+- After changing sets, rebake with `node tests/shrek-2/gfx/bake/bake.mjs [all | stage | stage/variant]`. The list of stages and their options is in `tests/shrek-2/gfx/bake/stages.mjs`. It needs a C++ compiler.
+- A stage that has changed a lot since its bake fades back to live light by itself. Stages without a bake are lit live.
+- Indoors the key light gathers where the room's own light falls and fades toward corners and under things. Outdoors, sky light is held back under eaves, awnings and canopies, and sunlight bounces back off lit ground and walls.
+- `env.bake` (or in `g.light` overrides): `false`, a strength 0..1, or `{ strength, occ, amb, sky, sun, lamp, direct, key, pool, tint, even }`. `direct` is the share of fixed lamps' light taken from the bake; `key` is how much the indoor key follows the bake and `pool` how strongly it gathers around sources; `even` is how far the overall level is held to that of live light.
+- A set whose materials scale `reflectedLight.directDiffuse` in `pre` counts as lit by hand, and the bake then adds only gentle occlusion and bounce.
+- Lamps that follow or hang from something, and lamps added after the stage loads, stay fully live. `mesh.userData.noBake = true` leaves a mesh out of the bake.
+
 ### Practical lights
 
 ```js

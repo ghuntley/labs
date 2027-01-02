@@ -11,7 +11,7 @@ def lm(fp):
     I = fp.I; p = I['p']
     class L: pass
     l = L(); l.I = I; l.p = p; l.my = p['my']; l.mw = p['mw']; l.ny = p['ny']; l.nw = p['nw']; l.nt = p['ntip']; l.chin = I['chin']; l.W = I['W']; l.zc = I['zc']
-    l.ex, l.er = I['eye'][0], I['er']; l.crown = I['crown']; l.jw = I['W'] * p['jaw']; l.jy = p['jawy']
+    l.ex, l.er = I['eye'][0], I['er']; l.crown = I['crown']; l.jw = I['W'] * p.get('jaw', 0.95); l.jy = p.get('jawy', I['chin'] + 0.03)
     l.lu = fp.h.M['lip_u']; l.ll = fp.h.M['lip_l']
     return l
 

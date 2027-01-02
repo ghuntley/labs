@@ -66,15 +66,40 @@ export async function vista(S, o = {}) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true });
   const gm = new THREE.MeshStandardMaterial({ color: M.ground, roughness: 1 });
   // Give the backdrop its own fill so interior exposure doesn't black it out.
-  const fill = o.fill ?? (dim ? 0.12 : 0.3);
+  const fill = (o.fill ?? (dim ? 0.12 : 0.3)) / (o.dim || 1);
   for (const mm of [mat, gm]) extend(mm, { emit: `totalEmissiveRadiance += diffuseColor.rgb * ${fill.toFixed(2)}${dim ? ' * vec3(0.5, 0.65, 1.2)' : ''};` });
+  if (o.dim) { mat.color.setScalar(o.dim); gm.color.multiplyScalar(o.dim); }
   const grp = new THREE.Group();
   for (const { geo } of G.geos()) { const m = new THREE.Mesh(geo, mat); m.userData.own = true; grp.add(m); }
   const gmesh = new THREE.Mesh(ground, gm); gmesh.userData.own = true; grp.add(gmesh); S.add(grp);
   S.onDispose(() => { mat.dispose(); gm.dispose(); });
-  const rg = range(S, { r: 650, depth: 250, h: o.hills || 100, y: y0, color: M.far, base: M.hill, a0: ang - spread - 0.3, a1: ang + spread + 0.3, seed: 5, sharp: 1 });
+  const rg = range(S, { r: 650, depth: 250, h: o.hills || 100, y: y0, color: o.dim ? '#1c2644' : M.far, base: o.dim ? '#141c34' : M.hill, a0: ang - spread - 0.3, a1: ang + spread + 0.3, seed: 5, sharp: 1 });
   rg.material.emissive = new THREE.Color(dim ? '#101830' : M.far).multiplyScalar(dim ? 1 : 0.35);
   if (glow.length) halos(S, glow, { k: 0.7, flicker: 0.05 });
   if (o.moon && !real) await moon(S, o.moon.slice(0, 3), o.moon[3] || 40);
   return grp;
+}
+
+// Relight geometry that stands outside an interior, so the room's warm key doesn't reach it.
+// o: { sky, ground, key, dir, keep } colours in linear multiples; keep is the share of room light left.
+export function outdoors(S, obj, o = {}) {
+  if (!realGfx() || !obj) return obj;
+  const c = (v, k = 1) => ({ value: new THREE.Color(v).multiplyScalar(k) });
+  const U = { oSky: c(o.sky || '#6078c0', o.k ?? 0.3), oGround: c(o.ground || '#202030', o.k ?? 0.3), oKey: c(o.key || '#90a8ff', o.keyK ?? 0.3), oDir: { value: new THREE.Vector3(...(o.dir || [0.4, 0.6, 0.7])).normalize() }, oKeep: { value: o.keep ?? 0.15 }, oMix: { value: 0 } };
+  const made = new Map();
+  obj.traverse(m => {
+    if (!m.isMesh || ['glow', 'ember', 'lamp', 'pane', 'glass'].includes(m.userData.fam)) return;
+    let n = made.get(m.material);
+    if (!n) {
+      n = S.R.clone(m.material); made.set(m.material, n);
+      extend(n, { fpars: 'uniform vec3 oSky, oGround, oKey, oDir; uniform float oKeep, oMix;', out: `{ vec3 wn = inverseTransformDirection(normal, viewMatrix);
+        vec3 L = mix(oGround, oSky, wn.y * .5 + .5) + oKey * max(dot(wn, oDir), 0.);
+        outgoingLight = mix(outgoingLight * oKeep + diffuseColor.rgb * L, outgoingLight, oMix); }` }, U);
+      S.onDispose(() => n.dispose());
+    }
+    m.material = n; m.castShadow = false;
+  });
+  // Hand the geometry back to the scene's own light, for scenes that step outside.
+  obj.userData.relight = (on, dt = 1) => { U.oMix.value += ((on ? 0 : 1) - U.oMix.value) * Math.min(1, dt * 4); };
+  return obj;
 }

@@ -6,6 +6,11 @@ export const TUNE = {
   mouthOpenRate: 38, mouthCloseRate: 26, visemeRate: 24,
   mouthGain: 0.85,         // jaw travel at mouth(1)
   talkDuck: 0.55,          // how much held mouth poses yield to speech
+  blendRate: 60,           // 1/s, light smoothing of pre-blended viseme weights
+  blendJaw: 1.0,           // jaw travel for blended weights
+  carry: 0.35, carryRate: 9,   // rounding carried over from the previous viseme, and its decay in 1/s
+  stressInRate: 16, stressOutRate: 5, stressBrow: 0.4,
+  faceAsym: 0.08,          // share by which one side of the face leads
   blinkEverySec: [2.2, 5.5], blinkCloseSec: 0.07, blinkHoldSec: 0.04, blinkOpenSec: 0.13, doubleBlinkChance: 0.18,
   dartEverySec: [0.5, 2.4], dartRad: 0.07, dartRate: 40, microDartRad: 0.012,
   gazeMaxYaw: 0.6, gazeMaxPitch: 0.4, gazeRate: 18,
@@ -15,6 +20,7 @@ export const TUNE = {
   // secondary motion
   simStepSec: 1 / 90, simMaxSteps: 4, teleportM: 1.5, maxSpeed: 14,
   windMps: 1.5,
+  swayMax: 0.012, swayGain: 0.5, swayK: 160, swayDamp: 9, swayAir: 0.12,   // loose hair ends: reach (m), share of head motion, spring 1/s^2, damping 1/s, idle stir
   // springs per kind: [stiffness 1/s^2, damping ratio, gravity 0..1, drag, max angle rad]
   springs: {
     ear: [260, 0.28, 0.0, 0.02, 0.5], longEar: [120, 0.3, 0.15, 0.05, 0.7], belly: [180, 0.22, 0.0, 0.0, 0.25], jowl: [220, 0.3, 0, 0, 0.3],
@@ -27,7 +33,14 @@ export const TUNE = {
   hatRate: 7,              // 1/s approach when a hat comes off
   // effects
   fxRate: 10, flashDecay: 0,
-  // level of detail: switch when the figure covers less than this fraction of the screen height
+  // long skirts. Striding: share of leg swing taken by the front, the back and the far side, how far the hem falls,
+  // and the leg angles (rad) where the cloth eases off and stops. Sitting starts between seatFrom and seatTo (rad);
+  // seatBack is the share taken by the back, seatLift (rad) raises the lap, seatSpread follows the knees sideways.
+  // Hidden legs draw their knees in (tuck, tuckKnee, tuckTop, tuckSlim) and come out between kickFrom and kickTo (rad).
+  gown: { stride: 0.95, strideBack: 0.7, farSide: 0.65, fall: 0.3, strideSoft: 1.0, strideMax: 1.3,
+    seatFrom: 0.3, seatTo: 0.8, seatBack: 0.5, seatLift: 0.08, seatSpread: 1.1,
+    tuck: 1, tuckKnee: 0.75, tuckTop: 0.8, tuckSlim: 0.5, kickFrom: 1.3, kickTo: 1.7 }, gownSwingRad: 0.18,
+  // level of detail: switch when the figure covers less than this fraction of the screen height.
   // full detail is kept for close-ups; play distance mostly sees the middle level
   lod1: 0.6, lod2: 0.22, faceCullFrac: 0.08, simCullFrac: 0.16, furCullFrac: 0.35,
   faceFullFrac: 0.4, faceFarSec: 1 / 20, eyeCullFrac: 0.07,

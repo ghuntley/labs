@@ -33,20 +33,22 @@ export default chapter({
       await g.reach('edge', { text: 'Follow the trail to the Godmother\'s workshop', r: 3 });
       B.stop();
       await g.cinema(async () => {
-        shrek.place([1.2, 0, 22, N]); donkey.leader = null; donkey.place([-1.2, 0, 22.6, N]);
-        const c0 = { pos: [3.5, 2.2, 15], look: [-1.5, 3.2, -12], fov: 36 };
+        shrek.place([1.0, 0, 21, N]); donkey.leader = null; donkey.place([2.7, 0, 22.0, N]);
+        const c0 = { pos: [7.5, 2.5, 16.5], look: [-2.5, 3.6, -12], fov: 40 };
+        // Facing the travellers, with the redwoods behind them.
+        const back = (o = {}) => cam(g, { pos: [1.3, 1.8, 17.4], look: [1.6, 1.75, 21.2], fov: 40, on: g.aspect < 1 ? [shrek, donkey] : shrek, ...o });
         cam(g, c0); await g.wait(1.3);
         cover(g, donkey, 'medium', { angle: -0.5, zoom: 1.1 }); donkey.play('shake_head'); await g.say('reveal.3');
         cam(g, c0); await g.wait(0.4);
         g.music('wonder', { level: 0.8 }); g.sound('riser');
         g.hook('reveal', true);
-        const cr = cam(g, { ...c0, to: { pos: [8, 22, 36], look: [-4, 17, -60], fov: 62 }, dur: 6.5, blur: 0 });
-        await g.wait(1.5); await g.say('reveal.4'); await cr;
-        place3(g, [shrek, donkey, puss], [1.2, 0, 22, -1.9], [-1.9, 0, 22.2, 1.9], [0.2, 0, 20.6, 0.6]);
-        cover(g, shrek, 'medium', { from: donkey, side: -1 }); await g.say('reveal.5', { move: 'thumbs_up' });
-        puss.turn(shrek, true); cover(g, puss, 'close', { from: shrek }); await g.say('reveal.6', { move: 'laugh' });
+        const cr = cam(g, { ...c0, to: { pos: [11, 11, 25], look: [-2, 28, -60], fov: 64 }, dur: 5, blur: 0, ease: 'out' });
+        await g.wait(0.6); await g.say('reveal.4'); await cr;
+        shrek.turn(N + 0.25, true); donkey.turn(N - 0.35, true); donkey.lookAt(shrek);
+        back({ dur: 2.5, to: { fov: 37 } }); await g.say('reveal.5', { move: 'thumbs_up' });
+        cover(g, puss, 'close', { angle: -0.45 }); await g.say('reveal.6', { move: 'laugh' });
         cover(g, donkey, 'close', { from: shrek }); await g.say('reveal.7', { move: 'shake_head' });
-        perch(puss, shrek); shrek.turn(N, true);
+        donkey.lookAt(null); shrek.turn(N, true);
       });
       donkey.follow(shrek, { gap: 2 }); g.music('factory', { level: 0.3 });
       coinPath(g, [[0, 0, 18], [0, 0.25, 12], [0, 0.25, 4], [0, 0, -6]], 4);
@@ -59,7 +61,7 @@ export default chapter({
     } },
 
     { id: 'reception', title: 'Union Business', film: [2447, 2501], stage: 'pot-reception', async run(g) {
-      const shrek = g.hero('shrek', 'start', { cam: { dist: 3 } }), donkey = g.spawn('donkey', [-1.7, 0, 2.9, 2.9]), puss = g.spawn('puss', [1.3, 0, 3.3, N]);
+      const shrek = g.hero('shrek', 'start', { cam: { dist: 3 } }), donkey = g.spawn('donkey', [-1.5, 0, 3.9, 2.9]), puss = g.spawn('puss', [1.3, 0, 4.2, N]);
       const jer = npc(g, 'jerome', rel(g, 'jerome', 0, 0.2), { pose: 'idle_bored', held: { hand_r: 'quill' } });
       g.music('awkward', { level: 0.3 });
       const off = extras(g, [
@@ -69,11 +71,11 @@ export default chapter({
       await g.use('desk', 'Ask for the Fairy Godmother', { text: 'Talk to the receptionist', r: 1.8 });
       off();
       // The desk sits between them, so each side gets its own angle over it.
-      const desk = () => { const e = eyes(jer); return cam(g, { pos: [e[0] - 0.75, e[1] + 0.5, e[2] + 1.75], look: up(e, -0.12), fov: 36, on: jer }); };
-      const rev = () => { const e = eyes(shrek); return cam(g, { pos: [e[0] - 1.2, e[1] - 0.2, e[2] - 2.9], look: up(e, -0.3), fov: 38, on: shrek }); };
-      const both = () => cam(g, { pos: [3.4, 2.0, -3.2], look: [-0.3, 1.25, -1.3], fov: 52 });
+      const desk = () => { const e = eyes(jer); return cam(g, { pos: [e[0] + 0.95, e[1] + 0.25, e[2] + 2.0], look: up(e, -0.06), fov: 34, on: jer }); };
+      const rev = () => { const e = eyes(shrek); return cam(g, { pos: [e[0] - 1.5, e[1] - 0.05, e[2] - 2.8], look: up(e, -0.3), fov: 38, on: shrek }); };
+      const both = () => cam(g, { pos: [3.9, 1.75, -1.9], look: [-0.5, 1.4, -1.5], fov: 50 });
       await g.cinema(async () => {
-        place3(g, [shrek, donkey, puss], rel(g, 'desk', 0, -0.15), [-2.2, 0, 0.0, 2.5], [1.5, 0, -0.5, -2.4]);
+        place3(g, [shrek, donkey, puss], rel(g, 'desk', 0, -0.15), [-2.0, 0, -1.0, 2.2], [1.3, 0, -0.2, -2.6]);
         jer.lookAt(shrek); shrek.lookAt(jer); donkey.lookAt(jer); puss.lookAt(jer);
         both(); await g.say('jerome.1'); desk(); await g.say('jerome.2');
         const ic = g.prop('intercom'); ic.set({ state: 1 }); g.sound('intercom'); g.fx('sound_rings', { pos: up(ic.pos, 0.4) });
@@ -92,7 +94,7 @@ export default chapter({
       await g.cinema(async () => {
         rev(); await g.say('jerome.8', { move: 'whisper' }); desk(); await g.say('jerome.9');
         rev(); await g.say('jerome.10', { move: 'gasp' });
-        cam(g, { pos: [0.9, 1.8, -3.7], look: [-1.0, 1.5, 0], fov: 52, on: [shrek, donkey] });
+        cam(g, { pos: [1.1, 1.9, -3.9], look: [-1.0, 1.5, 0], fov: 52, on: [shrek, donkey] });
         await g.say('jerome.11', { move: 'wink' });
       }, { keepCamera: true });
       cover(g, donkey, 'close', { from: jer });

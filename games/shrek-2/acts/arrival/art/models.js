@@ -8,7 +8,7 @@ import { rng } from '../../../core/math.js';
 const HUES = ['#ffc860', '#ff80c0', '#80d0ff', '#a0ff90', '#c8a0ff', '#ff9a60'];
 const ALIAS = { food: ['food', 'food1', 'food2', 'food3'], suitcase: ['suitcase', 'suitcase1', 'suitcase2'], cutlery: ['cutlery', 'cutlery1', 'cutlery2', 'cutlery3'] };
 // Dishes on the dinner table map by index.
-const DISH = ['food3', 'lobster', 'jelly', 'taco', 'roast'];
+const DISH = ['oysters', 'lobsterdish', 'jelly', 'taco', 'roast'];
 
 function vehicle(kit, name, p) {
   const g = part(kit, name, { placed: false }), ex = kit.extras[name] || {}, wheels = [];

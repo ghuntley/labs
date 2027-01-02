@@ -9,6 +9,7 @@ import { fbm, smooth } from '../../../core/math.js';
 export const MOAT = { wallH: 20, wallD: 10, gateW: 10, gateH: 15, span: 16, water: -5, bed: -9 };
 export const CATAPULTS = [[-22, 20, -5], [22, 20, -5], [-40, 20, -5], [40, 20, -5]];
 export const TOWERS = [[-11, -4, 5.5], [11, -4, 5.5], [-52, -5, 6], [52, -5, 6]];
+export const CAUSEWAY = 24; // half width of the paved approach
 export const ROCKS = [[-34, 60, 3], [36, 84, 3.5], [-30, 120, 2.6], [30, 140, 3]];
 
 export function terrain(x, z) {
@@ -21,7 +22,7 @@ export function terrain(x, z) {
 const M = MOAT;
 export default {
   id: 'bal-moat', lighting: 'night', ambience: 'battle', floor: 0, terrain, water: M.water, fallY: -30, surface: 'grass', bounds: [-60, -20, -44, 60, 90, 200],
-  surfaceAt: (x, z) => (z < 0 ? 'stone' : Math.abs(x) < 7 ? 'dirt' : 'grass'),
+  surfaceAt: (x, z) => (z < 0 || Math.abs(x) < CAUSEWAY ? 'stone' : 'grass'),
   solids: [
     B(-80, -10, -10, -5, M.wallH, 0, { tag: 'wall' }), B(5, -10, -10, 80, M.wallH, 0, { tag: 'wall' }),
     B(-5, M.gateH, -10, 5, M.wallH, 0, { tag: 'lintel' }),
@@ -54,9 +55,11 @@ export default {
     winchwheel: { kind: 'winch', pos: [9, 1.4, -16], size: [3, 2, 2], state: 0 },
     ...Object.fromEntries(CATAPULTS.map((p, i) => ['cat' + i, { kind: 'catapult', pos: p, yaw: S, size: [4, 5, 6], surface: 'wood', breakable: false }])),
   },
-  emitters: [{ fx: 'fire', pos: [-6.5, 6, 17], scale: 1.2 }, { fx: 'fire', pos: [6.5, 6, 17], scale: 1.2 }, { fx: 'steam', pos: [0, 24, -2], scale: 2 }],
-  env: { reverb: 'outdoor', autoLights: false, sun: { dir: [-0.55, 0.55, 0.6], color: '#9fb4ff', intensity: 1.9 }, sky: { top: '#0a1230', mid: '#1a2a58', horizon: '#34487a', clouds: 0.6, cloudColor: '#5a6a9a', cloudShade: '#141c3a', moonDir: [0.45, 0.4, -0.8], moonSize: 6 },
-    ambient: { color: '#6a80c8', intensity: 0.42 }, fog: { color: '#24325a', density: 0.0022, falloff: 0.015, start: 30 }, rim: { color: '#90b0ff', intensity: 1 }, wind: [1, 0, 0.4], shadowRange: 90 },
-  assets: ['assets/ball/moat.glb'],
+  emitters: [{ fx: 'steam', pos: [0, 24.2, -2], scale: 1.5 }],
+  env: { reverb: 'outdoor', autoLights: false, sun: { dir: [-0.6, 0.6, 0.5], color: '#8ea6e8', intensity: 1.2 },
+    sky: { top: '#050a1c', mid: '#0e1a36', horizon: '#1e2e50', clouds: 0.8, cloudColor: '#2e3e62', cloudShade: '#0a1022', moonDir: [0.5, 0.42, -0.75], moonSize: 4, stars: 0.3 },
+    ambient: { color: '#5470b0', intensity: 0.26 }, fog: { color: '#16223c', density: 0.0028, falloff: 0.015, start: 30 }, rim: { color: '#90b0ff', intensity: 0.9 }, wind: [1, 0, 0.4], shadowRange: 90,
+    haze: 0.6, grade: { target: 34, contrast: 1.1, vignette: 0.45 }, shotLight: { exposure: -0.2 } },
+  assets: ['assets/ball/moat.glb', 'assets/potion/nature.glb', 'assets/potion/clutter.glb', 'assets/arrival/kingdom.glb'],
   view: () => import('../view/moat.js'),
 };

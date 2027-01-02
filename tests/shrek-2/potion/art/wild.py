@@ -450,7 +450,7 @@ BIG = [('rock_moss_set_01', i) for i in (2, 3, 5, 1, 4, 0)] + [('boulder_01', 0)
 MID = [('rock_moss_set_02', i) for i in range(7)]
 
 
-def stone(m, i, x, y, z, w, h, d=None, ry=0, sink=.12, tint=None, tris=None, small=False, top=None):
+def stone(m, i, x, y, z, w, h, d=None, ry=0, sink=.12, tint=None, tris=None, small=False, top=None, mat=None):
     """A scanned stone filling a w x h x d box above y."""
     src, pc = (MID if small else BIG)[i % (len(MID) if small else len(BIG))]
     w0, h0, d0 = dims(src, pc)
@@ -460,7 +460,7 @@ def stone(m, i, x, y, z, w, h, d=None, ry=0, sink=.12, tint=None, tris=None, sma
     if top is not None:
         def warp(P):
             P = P.copy(); e = P[..., 1] - top; P[..., 1] = np.where(e > 0, top + e * .12, P[..., 1]); return P
-    return scan(m, src, x, y, z, ry, fit=(w, H, d), piece=pc, sink=sink, tint=tint, tris=tris, shade=.6, warp=warp)
+    return scan(m, src, x, y, z, ry, fit=(w, H, d), piece=pc, sink=sink, tint=tint, tris=tris, shade=.6, warp=warp, mat=mat)
 
 
 def deadlog(m, x, y, z, L, R, ry=0, kind=0, tint=None, tris=None):

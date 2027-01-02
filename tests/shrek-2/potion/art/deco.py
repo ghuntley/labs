@@ -625,6 +625,10 @@ def build():
         'frieze': frieze(), 'ornament': ornament(), 'inlay': inlay(), 'sigil': sigil(), 'endgrain': endgrain(), 'web': web(), 'win': facade_win(), 'quilt': quilt(),
     }
     ims = {k: v.im.resize((v.w // SS, v.h // SS), Image.LANCZOS) for k, v in items.items()}
+    from paintings import classics
+    for k, c in classics().items():
+        assert ims[k].size == (c.shape[1], c.shape[0]), k
+        ims[k] = img(c).convert('RGBA')
     # skyline packing
     A = Image.new('RGBA', (N, N), (0, 0, 0, 0)); table = {}; pad = 4; sky = np.zeros(N, int)
     for k in sorted(ims, key=lambda k: (-ims[k].height * ims[k].width,)):

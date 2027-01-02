@@ -93,4 +93,4 @@ both released under CC0 1.0. They were recoloured, resized and repacked for this
 ## Original work
 
 Generated procedurally for this game by the scripts in `tests/shrek-2/gfx/`: hay, foliage, icing, candy, soft, glass_stained,
-the decal atlas, and the noise, wear and water maps.
+the decal atlas, the noise, wear and water maps, and the baked light in `bake/`.

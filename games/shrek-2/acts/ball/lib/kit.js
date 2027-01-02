@@ -260,7 +260,7 @@ export function crowd(g, n, o) {
 }
 export function crowds(list) { return { list, mood(m) { for (const c of list) c.data.mood = m; return this; }, show(v) { for (const c of list) c.show(v); return this; } }; }
 // A rope or string drawn between two moving points. Each end: point, actor, or fn.
-export function rope(g, id, a, b, o = {}) { return g.addProp(id, { model: 'bal_rope', kind: 'rope', pos: [0, 0, 0], size: [0.1, 0.1, 0.1], data: { a, b, width: o.width || 0.02, color: o.color || '#d8c8a0', sag: o.sag || 0, n: o.n || 1, spread: o.spread || 0 } }); }
+export function rope(g, id, a, b, o = {}) { return g.addProp(id, { model: 'bal_rope', kind: 'rope', pos: [0, 0, 0], size: [0.1, 0.1, 0.1], data: { a, b, width: o.width || 0.02, color: o.color || '#d8c8a0', sag: o.sag || 0, n: o.n || 1, spread: o.spread || 0, chain: !!o.chain } }); }
 export const hand = (a, r = 0.25, u = 0.6, f = 0.2) => () => a.at(r * a.k, a.height * u, f * a.k);
 
 // ------------------------------------------------------------ the courtyard

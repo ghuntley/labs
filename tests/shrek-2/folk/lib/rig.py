@@ -127,7 +127,7 @@ class Pack:
 
     def __init__(self, name, size=1024, ssize=None):
         self.name, self.size, self.ssize = name, size, ssize or size
-        self.parts = []; self.extras = {}; self.dir = os.path.join(WORK, 'pack', name); self.dyes = []
+        self.parts = []; self.extras = {}; self.dir = os.path.join(WORK, 'pack', name); self.dyes = []; self.opt = {}
 
     def dye(self, d, col, cls):
         """d: slot name or (slot, ref colour[, mode]). Returns 1-based index into the pack's dye table."""
@@ -153,6 +153,7 @@ class Pack:
             m.a['cls4'] = np.tile([CLS[mat.cls] / 255, 1.0, mat.kw.get('p1', 0.0), mat.emit], (len(m.v), 1))
             if 'ao' in m.a: m.a['cls4'][:, 1] = np.round(np.clip(m.a['ao'], 0, 1) * 32) / 32
             if 'p1' in m.a: m.a['cls4'][:, 2] = m.a['p1']
+            if 'emit' in m.a: m.a['cls4'][:, 3] = m.a['emit']
             m.a['dye4'] = np.tile([self.dye(mat.kw.get('dye'), mat.col, mat.cls), self.dye(mat.kw.get('dye2'), mat.col, mat.cls), 0, 0], (len(m.v), 1)).astype(float)
             mode = m.meta.get('uvmode', mat.kw.get('uvmode'))
             if mode == 'auto': m.a.pop('kuv', None)
@@ -180,10 +181,22 @@ class Pack:
             save_img(os.path.join(OUT, self.name + '_c.webp'), C, quality)
             has_mask = S[..., 3:].max() > 0.01
             # the mask lives in its own image: browsers premultiply alpha and would wreck the normals
-            save_img(os.path.join(OUT, self.name + '_s.webp'), S[..., :3], quality - 6, self.ssize)
+            save_img(os.path.join(OUT, self.name + '_s.webp'), S[..., :3], self.opt.get('sq', quality - 6), self.ssize)
             mp = os.path.join(OUT, self.name + '_m.webp')
-            if has_mask: save_img(mp, S[..., 3:6] if self.dyes else S[..., 3], quality - 10, max(64, self.size // 2) if not self.dyes else max(128, self.size * 3 // 4))
+            if has_mask: save_img(mp, S[..., 3:6] if self.dyes else S[..., 3], quality - 10, self.opt.get('msize') or (max(64, self.size // 2) if not self.dyes else max(128, self.size * 3 // 4)))
             elif os.path.exists(mp): os.remove(mp)
+            kp = os.path.join(OUT, self.name + '_k.webp')
+            if bake.crease is not None:
+                # keep only the patch of the atlas that holds creases
+                act = np.abs(bake.crease - 0.5).max(2) > 0.03; ys, xs = np.where(act)
+                if len(ys):
+                    n_ = self.size; side = min(n_, int(max(np.ptp(ys), np.ptp(xs)) * 1.1) + 8)
+                    y0 = int(np.clip((ys.min() + ys.max()) // 2 - side // 2, 0, n_ - side)); x0 = int(np.clip((xs.min() + xs.max()) // 2 - side // 2, 0, n_ - side))
+                    from scipy.ndimage import gaussian_filter
+                    K_ = gaussian_filter(bake.crease[y0:y0 + side, x0:x0 + side], (1.0, 1.0, 0))
+                    save_img(kp, K_, 85, min(self.opt.get('ksize', 512), side)); self.extras['crease'] = [round(x0 / n_, 5), round(y0 / n_, 5), round(n_ / side, 5)]
+                elif os.path.exists(kp): os.remove(kp)
+            elif os.path.exists(kp): os.remove(kp)
             if debug: save_img(f'/tmp/s/{self.name}_c.png', C); save_img(f'/tmp/s/{self.name}_s.png', S[..., :3])
             self.extras['tex'] = self.name; self.extras['mask'] = bool(has_mask)
             if self.dyes: self.extras['dyes'] = self.dyes
@@ -199,7 +212,7 @@ class Pack:
             a = np.ascontiguousarray(a, dtype={'f32': '<f4', 'u32': '<u4', 'u16': '<u2', 'i16': '<i2', 'u8': 'u1', 'i8': 'i1'}[t])
             while len(blob) % 4: blob.append(0)
             r = dict(o=len(blob), n=a.size // c, c=c, t=t); blob.extend(a.tobytes()); return r
-        man = dict(bin='data.bin', parts=[], extras=self.extras)
+        man = dict(bin='data.bin', parts=[], extras=self.extras, mq=self.opt.get('mq', 127))
         for p in self.parts:
             ms, morphs, off = [], {}, 0
             for m0, mo in p['ms']:
@@ -215,13 +228,23 @@ class Pack:
                         JOINTS_0=put(J, 'u8', 4), WEIGHTS_0=put(Wt, 'u8', 4), _SURF=put(np.round(np.clip(g.a['cls4'], 0, 1) * 255), 'u8', 4))
             for k in ('_SURF', 'TEXCOORD_0', 'WEIGHTS_0'): attr[k]['norm'] = True
             if g.a['dye4'].max() > 0: attr['_DYE'] = put(g.a['dye4'], 'u8', 4)
+            if any('aux' in m.a for m in ms):
+                attr['_AUX'] = put(np.round(np.clip(np.vstack([m.a['aux'] if 'aux' in m.a else np.zeros((len(m.v), 4)) for m in ms]), 0, 1) * 255), 'u8', 4); attr['_AUX']['norm'] = True
             # explicit detail coordinates only where strand or weave direction matters
-            flow = lambda m: 'duv' in m.a and (m.meta['mat'].cls in ('hair', 'brow', 'fur', 'feather', 'croc', 'card', 'plume', 'lace') or m.meta.get('flow'))
+            flow = lambda m: 'duv' in m.a and (m.meta['mat'].cls in ('hair', 'brow', 'fur', 'feather', 'croc', 'card', 'plume', 'lace', 'strand') or m.meta.get('flow'))
             if any(flow(m) for m in ms):
                 uvm = self.extras.get('uvm', 1.0); dv = np.vstack([m.a['duv'] if flow(m) else m.a['st'] * uvm for m in ms])
                 attr['_DUV'] = put(np.round(np.clip(dv * 512, -8191, 8191)) * 4, 'i16', 2)
             ex = dict(kind=p['kind'], joints=[p['skel'].names[i] for i in used], **p['extras'])
-            e = dict(name=p['name'], bits=12, nv=len(g.v), attr=attr, idx=put(g.f, 'u32'), extras=ex, lods=[dict(ratio=r, err=er) for r, er in (p['lods'] or [])])
+            e = dict(name=p['name'], bits=self.opt.get('gbits', 12) if p['kind'] == 'groom' else self.opt.get('bits', 12), nv=len(g.v), attr=attr, idx=put(g.f, 'u32'), extras=ex, lods=[dict(ratio=min(r, cap / max(1, len(g.f))) if cap else r, err=er) for r, er, *c_ in (p['lods'] or []) for cap in [c_[0] if c_ else 0]])
+            if any('far' in m.a for m in ms) and e['lods']:
+                # faces marked far=0 (linings, hidden layers) leave before the last level is simplified
+                fk = np.concatenate([m.a['far'] if 'far' in m.a else np.ones(len(m.v)) for m in ms])[g.f].min(1) > 0.5
+                e['lods'][-1]['src'] = put(g.f[fk], 'u32')
+            if any('lodk' in m.a for m in ms):
+                # explicit thinning: a face survives level l while its 'lodk' is at least l
+                lk_ = np.concatenate([m.a['lodk'] if 'lodk' in m.a else np.full(len(m.v), 9.) for m in ms]); fk = lk_[g.f].min(1)
+                e['lods'] = [dict(idx=put(g.f[fk >= l - 1e-3], 'u32')) for l in (1, 2)]
             if morphs:
                 e['morphs'] = []
                 for k, lst in morphs.items():
@@ -229,7 +252,7 @@ class Pack:
                     for o, d in lst: D[o:o + len(d)] = d
                     mx = np.abs(D).max()
                     if mx < 1e-6: continue
-                    i = np.where(np.abs(D).max(1) > max(mx * 0.05, 3e-4))[0]
+                    i = np.where(np.abs(D).max(1) > max(mx * self.opt.get('mcut', 0.05), 3e-4))[0]
                     e['morphs'].append(dict(name=k, i=put(i, 'u32'), d=put(D[i], 'f32', 3)))
             man['parts'].append(e)
         open(os.path.join(self.dir, 'data.bin'), 'wb').write(blob)

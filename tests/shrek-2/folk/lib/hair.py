@@ -153,10 +153,13 @@ def clear(P, clays, gap=0.01, it=4):
     return P
 
 
+BRAID_SEG = 4
+
+
 def braid(P, w, n=None, turns=None, seg=6, up=(0, 0, -1), taper=0.6, tuft=0.15):
     """Three-strand plait along path P."""
     P = np.asarray(P, float); L = np.linalg.norm(np.diff(P, axis=0), axis=1).sum()
-    turns = turns or max(3, L / (w * 3.2)); n = n or int(turns * 6); seg = 4
+    turns = turns or max(3, L / (w * 3.2)); n = n or int(turns * 6); seg = min(seg, BRAID_SEG)
     body = resample(P, 200); Lb = int(200 * (1 - tuft)); Q = resample(body[:Lb], n)
     T, B, N = frames_along(Q, up); t = np.linspace(0, 1, n); ww = w * lerp(1, taper, t)
     out = []

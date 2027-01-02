@@ -18,7 +18,7 @@ class Lay:
         s.mat, s.map, s.nrm, s.flip = mat, map or (lambda u, v, w: (u, v, w)), nrm or (lambda u, v: (0, 0, 1)), flip
         s.V, s.N, s.UV, s.C, s.F = [], [], [], [], []
 
-    def block(s, u0, v0, u1, v1, out=0.05, bev=0.05, tone=None, rough=0.01, back=-0.12, quad=None, bulge=0.006, gap=0.006):
+    def block(s, u0, v0, u1, v1, out=0.05, bev=0.05, tone=None, rough=0.01, back=-0.12, quad=None, bulge=0.006, gap=0.006, cheap=False):
         """One block filling the rectangle, or the quad [(u,v)x4] counter-clockwise."""
         q = [Vector(p) for p in (quad or [(u0, v0), (u1, v0), (u1, v1), (u0, v1)])]
         c = sum(q, Vector((0, 0))) / 4
@@ -43,6 +43,14 @@ class Lay:
             o = p - c; w2 = w + (tilt.x * o.x + tilt.y * o.y) / max(size, 0.2) if w > back else w
             s.V.append(s.map(p.x, p.y, w2)); s.N.append(tuple(n)); s.UV.append((p.x + ou, p.y + ov)); s.C.append(tuple(col * g))
         face = (N0 + du * tilt.x * 4 + dv * tilt.y * 4).normalized()
+        if cheap:
+            for i in range(4):
+                o = (q[i] - c).normalized(); side = du * o.x + dv * o.y
+                vert(inset(i, gap), back, (side + N0 * 0.2).normalized(), 0.6)
+                vert(inset(i, gap + chip[i] * 0.7), out, (face + side * 0.35).normalized(), 1.0)
+            F = [(b0 + i * 2, b0 + (i * 2 + 2) % 8, b0 + (i * 2 + 3) % 8, b0 + i * 2 + 1) for i in range(4)] + [(b0 + 1, b0 + 3, b0 + 5, b0 + 7)]
+            s.F += [f[::-1] for f in F] if s.flip else F
+            return
         for i in range(4):
             o = (q[i] - c).normalized(); side = du * o.x + dv * o.y
             vert(inset(i, gap), back, side, 0.55)

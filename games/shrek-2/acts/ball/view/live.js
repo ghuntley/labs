@@ -11,7 +11,25 @@ export async function crowd(V, p) {
   return g;
 }
 const end = e => (typeof e === 'function' ? e() : e.uid ? e.chest : e.pos || e);
+// A hanging chain of real links.
+function chainRope(V, p) {
+  const T = V.THREE, d = p.data, g = new T.Group(), L = d.width * 4.5;
+  const geo = new T.TorusGeometry(L * 0.28, L * 0.1, 5, 10).scale(1, 1.7, 1), mat = V.R.material('iron', { tint: '#5a5858', scale: 0.5 });
+  const a = new T.Vector3().fromArray(end(d.a)), b = new T.Vector3().fromArray(end(d.b)), n = Math.min(160, Math.max(2, Math.round(a.distanceTo(b) / (L * 0.75))));
+  const mesh = new T.InstancedMesh(geo, mat, n); mesh.frustumCulled = false; mesh.castShadow = true; g.add(mesh);
+  const u = new T.Vector3(), dir = new T.Vector3(), Y = new T.Vector3(0, 1, 0), q = new T.Quaternion(), tw = new T.Quaternion().setFromAxisAngle(Y, Math.PI / 2), q2 = new T.Quaternion(), m = new T.Matrix4(), one = new T.Vector3(1, 1, 1);
+  g.userData.fixed = true;
+  g.userData.update = () => {
+    a.fromArray(end(d.a)); b.fromArray(end(d.b)); q.setFromUnitVectors(Y, dir.subVectors(b, a).normalize()); q2.copy(q).multiply(tw);
+    for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; u.lerpVectors(a, b, t); u.y -= (d.sag || 0) * 4 * t * (1 - t); mesh.setMatrixAt(i, m.compose(u, i % 2 ? q2 : q, one)); }
+    mesh.instanceMatrix.needsUpdate = true;
+  };
+  g.userData.update();
+  g.addEventListener('removed', () => { geo.dispose(); mesh.dispose(); });
+  return g;
+}
 export function rope(V, p) {
+  if (p.data.chain) return chainRope(V, p);
   const T = V.THREE, d = p.data, g = new T.Group(), n = d.n || 1, seg = d.sag ? 8 : 1;
   const geo = new T.CylinderGeometry(1, 1, 1, 5, 1, true).translate(0, 0.5, 0), mat = new T.MeshStandardMaterial({ color: d.color, roughness: 0.9 });
   const mesh = new T.InstancedMesh(geo, mat, n * seg); mesh.frustumCulled = false; g.add(mesh);

@@ -18,7 +18,8 @@ import { makeScatter, SCATTER } from './scatter.js';
 import { Decals, DECALS } from './decals.js';
 import { loadModel, prepare, setAdopter } from './models.js';
 import { boxUv } from './geometry.js';
-import { extend, setRigTaps } from './surface.js';
+import { extend, setRigTaps, setBakeMode } from './surface.js';
+import { Probes } from './probes.js';
 import { ShotRig } from './rig.js';
 import { SHOT_LIGHTS } from './shotlight.js';
 import { FX_U, FX_LAYER, GLSL_FX, GLSL_FX_DEPTH, fxUpdate, toFxLayer, fromFxLayer } from './fxhooks.js';
@@ -42,7 +43,7 @@ export async function createRenderer(canvas, o = {}) {
   const autoTier = o.tier && TIERS[o.tier] ? null : pickTier(gpuName(gl), { mobile, memory: navigator.deviceMemory || 8, cores: navigator.hardwareConcurrency || 8 });
   let tier = TIERS[o.tier] ? o.tier : capture && !o.tier ? 'high' : autoTier || 'high';
   let auto = !TIERS[o.tier] && !capture;
-  const tierOf = t => { const q = { ...TIERS[t] }; if (!hdr) Object.assign(q, { post: false, mirror: 0, clouds: 0, msaa: 0, taa: 0 }); if ((settings.taa === false || o.taa === false) && q.taa) { q.taa = 0; if (q.level >= 3) q.msaa = 4; } return q; };
+  const tierOf = t => { const q = { ...TIERS[t] }; if (!hdr) Object.assign(q, { post: false, mirror: 0, clouds: 0, msaa: 0, taa: 0, bake: 0 }); if ((settings.taa === false || o.taa === false) && q.taa) { q.taa = 0; if (q.level >= 3) q.msaa = 4; } return q; };
   let q = tierOf(tier);
 
   // Plain depth maps: shared.js filters them itself, and post and effects read them too.
@@ -57,7 +58,8 @@ export async function createRenderer(canvas, o = {}) {
   const hemi = new THREE.HemisphereLight(0xffffff, 0x000000, 0); hemi.name = 'gfx:hemi'; scene.add(hemi);
   const pool = new LightPool(scene), contacts = new Contacts(); scene.add(contacts.mesh);
   const mirrors = new Mirrors(renderer, scene, mats); mirrors.hide.push(contacts.mesh);
-  const decals = new Decals(T, mats), rig = new ShotRig(renderer);
+  const decals = new Decals(T, mats), rig = new ShotRig(renderer), probes = new Probes(T);
+  rig.amb = p => probes.ambientAt(p, look); probes.fixed = capture;
   const gov = new Governor();
   const ripples = { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) };
 
@@ -166,6 +168,7 @@ export async function createRenderer(canvas, o = {}) {
     renderer.toneMapping = post ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
     renderer.shadowMap.enabled = q.shadows > 0;
     shadows.setTier(q); pool.setTier(q); mirrors.setTier(q, hdr);
+    probes.setTier(q); setBakeMode(q.bake || 0);
     rig.setTier(q); setRigTaps(q.faceShadow ? (q.level >= 3 ? 12 : 8) : 0);
     T.aniso = Math.min(q.aniso, renderer.capabilities.getMaxAnisotropy()); T.max = Math.max(q.texSize, 256); mats.setTier(q); seen = new WeakSet(); later.length = 0;
     W = H = 0; setSize();
@@ -179,6 +182,7 @@ export async function createRenderer(canvas, o = {}) {
   }, false);
 
   function release(S) {
+    probes.drop(S);
     for (const obj of S.owned) { try { obj.userData.dispose?.(); } catch (e) { console.warn(e); } }
     for (const v of S.volumes) if (!v.dead) v.remove();
     for (const l of S.lamps) l.dead = true;
@@ -188,12 +192,12 @@ export async function createRenderer(canvas, o = {}) {
     S.root?.traverse(n => { if (n.geometry && !n.isInstancedMesh) n.geometry.dispose(); else if (n.isInstancedMesh) n.dispose(); });
   }
   function park() {
-    last = null; rig.reset(); rig.over = undefined;
+    last = null; rig.reset(); rig.over = undefined; probes.use(null);
     for (const l of autoLamps.values()) l.remove(); autoLamps.clear();
     stage.lamps = pool.take(); stage.mirrors = mirrors.list; mirrors.list = []; stage.contacts = contacts.fixed; contacts.fixed = [];
     stage.group.removeFromParent(); return stage;
   }
-  function enter(S) { stage = S; scene.add(S.group); pool.give(S.lamps); pool.warm = false; mirrors.list = S.mirrors; contacts.fixed = S.contacts; S.lamps = []; S.mirrors = []; S.contacts = []; snap = true; }
+  function enter(S) { stage = S; scene.add(S.group); pool.give(S.lamps); pool.warm = false; mirrors.list = S.mirrors; contacts.fixed = S.contacts; S.lamps = []; S.mirrors = []; S.contacts = []; snap = true; probes.use(S); }
 
   const drawLayer = layer => {
     const bg = scene.background, mask = camera.layers.mask, sm = renderer.shadowMap.autoUpdate, mu = scene.matrixWorldAutoUpdate;
@@ -261,6 +265,7 @@ export async function createRenderer(canvas, o = {}) {
       if (next === tier && (post || !q.post)) { setSize(); return; }
       tier = R.tier = next; q = R.q = tierOf(next);
       sky.setTier(q); configure(); apply(look); bake(); snap = true;
+      if (stage.root && !stage.probes && stage.bakeFit === undefined) probes.attach(stage);
     },
     resize(w, h) { if (w > 0 && h > 0) { size = [w, h]; setSize(); } },
 
@@ -281,7 +286,7 @@ export async function createRenderer(canvas, o = {}) {
     beginStage(def = {}, variant = '') {
       building = 1;
       if (stage.root || stage.owned.length || pool.lamps.length) release(park()); else park().group.removeFromParent();
-      enter(newStage(def, variant));
+      enter(newStage(def, variant)); probes.prefetch(def, variant);
       const m = def.marks && Object.values(def.marks)[0];
       stage.floor = def.env?.floor ?? (typeof def.floor === 'number' ? def.floor : m && m.length >= 3 ? m[1] : 0);
       for (const l of def.env?.lights || []) R.addLight(l);
@@ -294,6 +299,8 @@ export async function createRenderer(canvas, o = {}) {
       // things made but never attached are dropped
       stage.owned = stage.owned.filter(obj => { if (obj.parent) return true; obj.userData.dispose?.(); return false; });
       stage.scatters = stage.scatters.filter(s => s.parent); stage.waters = stage.waters.filter(w => w.parent);
+      const S0 = stage; await probes.attach(S0);
+      if (S0 !== stage) probes.drop(S0);
       await R.settle();
       if (!lost) {
         try { renderer.setRenderTarget(post ? post.scene : null); if (renderer.compileAsync && !capture) await Promise.race([renderer.compileAsync(scene, camera), new Promise(r => setTimeout(r, 4000))]); else renderer.compile(scene, camera); } catch (e) { console.warn('gfx: precompile', e); }
@@ -405,6 +412,7 @@ export async function createRenderer(canvas, o = {}) {
       pool.world = world && (look.interior || stage.indoors) ? world : null;
       if (pool.world) { pool.eye = (pool.eye || new THREE.Vector3()).copy(focusPt); if (pl && g.cam?.mode === 'follow') pool.eye.y += (pl.height || 1.8) * 0.7; }
       if (g?.emitters) syncEmitters(g); else if (stage.def.emitters && !autoLamps.size) syncEmitters(stage.fake ||= { emitters: new Map(stage.def.emitters.map((e, i) => [i, { name: e.fx, o: e }])) });
+      probes.update(look, pool.lamps, rdt, cut); pool.share = probes.live;
       pool.update(rdt, time, camera, focusPt, cut, 0.4 + 0.6 * calm);
       fxUpdate(shadows, pool, look);
 
@@ -490,7 +498,7 @@ export async function createRenderer(canvas, o = {}) {
       if (look.rays > 0 && facing > 0.2 && !look.skyOff) { tmp.copy(camera.position).addScaledVector(body, 1000).project(camera); rays = look.rays * smooth(clamp((facing - 0.3) / 0.4)) * (1 - look.clouds * 0.5); G.uSunS.value.set(tmp.x * 0.5 + 0.5, tmp.y * 0.5 + 0.5, 1, rays); }
       if (!rays) G.uSunS.value.w = 0;
       let li = 0;
-      for (const s of pool.slots) { if (li >= post.NL) break; if (s.spot || s.l.intensity <= 0) continue; const hz = s.lamp ? s.lamp.haze : 1; G.uLamp.value[li].set(s.l.position.x, s.l.position.y, s.l.position.z, Math.min(s.l.distance, 14)); G.uLampC.value[li].copy(s.l.color).multiplyScalar(s.l.intensity * hz); li++; }
+      for (const s of pool.slots) { if (li >= post.NL) break; if (s.spot || s.l.intensity <= 0) continue; const hz = s.lamp ? s.lamp.haze : 1; G.uLamp.value[li].set(s.l.position.x, s.l.position.y, s.l.position.z, Math.min(s.l.distance, 14)); G.uLampC.value[li].copy(s.l.color).multiplyScalar((s.lamp ? s.lamp.out : s.l.intensity) * hz); li++; }
       for (; li < post.NL; li++) G.uLamp.value[li].w = 0;
       G.uUnder.value.w = 0;
       for (const w of stage.waters) { const d = w.userData; if (d.kind !== 'lava' && w.parent && camera.position.y < d.level && camera.position.y > d.level - 30 && d.contains(camera.position.x, camera.position.z) && groundAt(camera.position.x, camera.position.z) < d.level) { tmpC.copy(d.color).multiply(U.s2Ambient.value).multiplyScalar(2); G.uUnder.value.set(tmpC.r, tmpC.g, tmpC.b, 0.12); } }
@@ -541,7 +549,7 @@ export async function createRenderer(canvas, o = {}) {
       for (const o of fxRoots) if (!o.parent) { fromFxLayer(o); fxRoots.delete(o); }
     },
     get exposure() { return U.s2Misc.value.x; },
-    get debug() { return { post, sky, pool, shadows, mirrors, mats, stage, contacts, lightArgs, rig }; },
+    get debug() { return { post, sky, pool, shadows, mirrors, mats, stage, contacts, lightArgs, rig, probes }; },
   };
 
   configure();

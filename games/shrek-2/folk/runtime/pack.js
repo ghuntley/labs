@@ -26,7 +26,7 @@ export async function readPack(buf) {
       nrm[i * 3] = x * l; nrm[i * 3 + 1] = y * l; nrm[i * 3 + 2] = z * l;
     }
     const part = { name: mesh.name, n, pos, nrm, uv: acc(at.TEXCOORD_0).d, joints: acc(at.JOINTS_0).d, weights: acc(at.WEIGHTS_0).d, surf: acc(at._SURF).d,
-      duv: at._DUV !== undefined ? acc(at._DUV).d : null, dye: at._DYE !== undefined ? acc(at._DYE).d : null, index: acc(pr.indices).d, lods: (ex.lods || []).map(i => acc(i).d), bones: ex.joints, kind: ex.kind, ex, pack, morphs: null };
+      duv: at._DUV !== undefined ? acc(at._DUV).d : null, dye: at._DYE !== undefined ? acc(at._DYE).d : null, aux: at._AUX !== undefined ? acc(at._AUX).d : null, index: acc(pr.indices).d, lods: (ex.lods || []).map(i => acc(i).d), bones: ex.joints, kind: ex.kind, ex, pack, morphs: null };
     if (ex.morphs && ex.morphData !== undefined) {
       const D = acc(ex.morphData).d, X = acc(ex.morphIdx).d; part.morphs = {};
       for (const [name, off, cnt, sc] of ex.morphs) {

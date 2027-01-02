@@ -25,8 +25,6 @@
 {"id": "s1-brew", "ch": "factory", "scene": 3, "ref": 2530, "at": 2.5},
 {"id": "s2-books", "ch": "factory", "scene": 4, "ref": 2580, "line": "books.3", "at": 1},
 {"id": "s3-verdict", "ch": "factory", "scene": 5, "ref": 2605, "line": "standoff.3", "at": 1},
-{"id": "w1-crane", "ch": "factory", "scene": 0, "ref": 2432, "line": "reveal.4", "at": 4.5},
-{"id": "w2-shrek", "ch": "factory", "scene": 0, "ref": 2436, "line": "reveal.5", "at": 1},
 {"id": "w3-trail", "ch": "factory", "scene": 0, "ref": 2405, "line": "reveal.1", "at": 1},
 {"id": "r1-both", "ch": "factory", "scene": 1, "ref": 2451, "line": "jerome.1", "at": 1},
 {"id": "r2-rev", "ch": "factory", "scene": 1, "ref": 2470, "line": "jerome.7", "at": 1},
@@ -42,5 +40,8 @@
 {"id": "c2-window", "ch": "impostor", "scene": 6, "ref": 3570, "line": "window.2", "at": 1},
 {"id": "k5-gears", "ch": "heist", "scene": 5, "ref": 2795, "until": "g.player && g.player.pos[2] < 12", "at": 0.5},
 {"id": "ka-tip", "ch": "heist", "scene": 6, "ref": 2812, "fx": "potion_burst", "at": 0.3},
-{"id": "kb-nook", "ch": "heist", "scene": 0, "ref": 2627, "at": 1.5}
+{"id": "kb-nook", "ch": "heist", "scene": 0, "ref": 2627, "at": 1.5},
+{"id": "w1-crane", "ch": "factory", "scene": 0, "ref": 2426, "line": "reveal.4", "at": 4.0},
+{"id": "w2-shrek", "ch": "factory", "scene": 0, "ref": 2437, "line": "reveal.5", "at": 1},
+{"id": "w5-puss", "ch": "factory", "scene": 0, "ref": 2430, "line": "reveal.6", "at": 0.8}
 ]

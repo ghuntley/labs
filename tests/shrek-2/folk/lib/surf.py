@@ -7,8 +7,8 @@ from kit import *
 
 # Surface classes understood by folk/runtime/shade.js (keep in sync).
 # name: (id, default roughness)
-CLS = dict(skin=0, cloth=1, velvet=2, silk=3, leather=4, metal=5, hair=6, fur=7, gloss=8, mouth=9, felt=10, foliage=11, gem=12, brow=13, croc=14, knit=15, mail=16, feather=17, glow=18, horn=19, lash=20, brocade=21, straw=22, lip=23, card=24, plume=25, lace=26)
-ROUGH = dict(skin=0.5, cloth=0.85, velvet=0.8, silk=0.38, leather=0.5, metal=0.3, hair=0.45, fur=0.8, gloss=0.2, mouth=0.3, felt=0.9, foliage=0.6, gem=0.1, brow=0.7, croc=0.55, knit=0.9, mail=0.4, feather=0.7, glow=0.4, horn=0.4, lash=0.6, brocade=0.6, straw=0.8, lip=0.38, card=0.45, plume=0.7, lace=0.8)
+CLS = dict(skin=0, cloth=1, velvet=2, silk=3, leather=4, metal=5, hair=6, fur=7, gloss=8, mouth=9, felt=10, foliage=11, gem=12, brow=13, croc=14, knit=15, mail=16, feather=17, glow=18, horn=19, lash=20, brocade=21, straw=22, lip=23, card=24, plume=25, lace=26, strand=27, tooth=28, tear=29, wet=30)
+ROUGH = dict(skin=0.5, cloth=0.85, velvet=0.8, silk=0.38, leather=0.5, metal=0.3, hair=0.45, fur=0.8, gloss=0.2, mouth=0.3, felt=0.9, foliage=0.6, gem=0.1, brow=0.7, croc=0.55, knit=0.9, mail=0.4, feather=0.7, glow=0.4, horn=0.4, lash=0.6, brocade=0.6, straw=0.8, lip=0.38, card=0.45, plume=0.7, lace=0.8, strand=0.4, tooth=0.25, tear=0.08, wet=0.35)
 
 
 class Mat:
@@ -40,7 +40,7 @@ class Texels:
         self.n = len(P)
         self.uv = a.get('uv', np.zeros((self.n, 2)))
         self.u, self.v = self.uv[:, 0], self.uv[:, 1]
-        self.col = np.tile(mat.col, (self.n, 1)); self.rough = np.full(self.n, mat.rough); self.h = np.zeros(self.n); self.mask = np.full(self.n, float(mat.mask))
+        self.col = np.tile(mat.col, (self.n, 1)); self.rough = np.full(self.n, mat.rough); self.h = np.zeros(self.n); self.crease = None; self.mask = np.full(self.n, float(mat.mask))
         # dye weights: how much of the colour follows the material's two recolourable slots
         self.da = np.full(self.n, 1.0 if mat.kw.get('dye') else 0.0); self.db = np.zeros(self.n)
         self.keep = bool(mat.kw.get('keepdye'))
@@ -168,7 +168,7 @@ def bake(meshes, size, ao=None, ss=1):
     C = np.zeros((H * W, 3)); R = np.zeros(H * W); Hh = np.zeros(H * W); K_ = np.zeros(H * W); DA = np.zeros(H * W); DB = np.zeros(H * W)
     Nw = np.zeros((H * W, 3)); Pw = np.zeros((H * W, 3)); Tw = np.zeros((H * W, 3)); Bw = np.zeros((H * W, 3))
     owner = np.full(H * W, -1, np.int32)
-    hasN = np.zeros(H * W, bool); DN = np.zeros((H * W, 3))
+    hasN = np.zeros(H * W, bool); DN = np.zeros((H * W, 3)); bake.crease = None; CR = None
     vo = np.cumsum([0] + [len(m.v) for m in meshes]); fo = np.cumsum([0] + [len(m.f) for m in meshes])
     I = np.zeros(W * H, np.int32); Bc = np.zeros((W * H, 2), np.float32)
     allst = f32(np.vstack([m.a['st'] for m in meshes])); allf = i32(np.vstack([m.f + o for m, o in zip(meshes, vo)]))
@@ -189,6 +189,9 @@ def bake(meshes, size, ao=None, ss=1):
         C[sel] = tx.col; R[sel] = tx.rough; Hh[sel] = tx.h; K_[sel] = tx.mask; DA[sel] = tx.da; DB[sel] = tx.db
         Nw[sel] = N; Pw[sel] = P; Tw[sel] = T; Bw[sel] = Bt; owner[sel] = mi
         if getattr(tx, 'nrm', None) is not None: DN[sel] = tx.nrm; hasN[sel] = True
+        if tx.crease is not None:
+            if CR is None: CR = np.full((H * W, 3), 0.5)
+            CR[sel] = tx.crease
     mask = (owner >= 0).reshape(H, W)
     img = lambda X: X.reshape((H, W) + X.shape[1:])
     own = img(owner); h = img(Hh); Pm = img(Pw); Nm = img(Nw); Tm = img(Tw); Bm = img(Bw)
@@ -207,6 +210,7 @@ def bake(meshes, size, ao=None, ss=1):
     base = np.where(img(hasN)[..., None], img(DN), Nm)
     pert = norm(base - Tm * gu[..., None] - Bm * gv[..., None])
     nx = (pert * Tm).sum(2); ny = (pert * Bm).sum(2)
+    if CR is not None: bake.crease = np.clip(img(CR), 0, 1)
     Ci = dilate(img(C), mask)
     S = np.stack([nx * 0.5 + 0.5, ny * 0.5 + 0.5, img(R), img(K_), img(DA), img(DB)], 2)
     S[~mask] = (0.5, 0.5, 0.5, 0, 0, 0)

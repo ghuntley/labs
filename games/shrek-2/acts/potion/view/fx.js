@@ -148,3 +148,65 @@ void main(){
   R.fx.layer(mesh);
   return mesh;
 }
+
+// Billowing chimney smoke: dense puffs that climb, lean into the wind and swell, each lit as a lump with a shaded underside.
+// list: [{ pos, color, size, rise, drift:[x,z], n, k, fade (how far the colour greys with age) }]
+export function billows(R, list, o = {}) {
+  if (!R.fx || !R.glsl?.fx) return plumes(R, list, o);
+  const P = [], C = [], A = [], B = [], D = [], I = []; let n = 0;
+  // Oldest puffs first, so the young, dense ones sit in front.
+  const maxN = Math.max(...list.map(s => s.n || 16));
+  for (let i = maxN - 1; i >= 0; i--) for (const [k, s] of list.entries()) {
+    const N = s.n || 16; if (i >= N) continue;
+    const c = new THREE.Color(s.color || '#cccccc');
+    for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      P.push(...s.pos); C.push(c.r, c.g, c.b); A.push(x, y, i / N + k * 0.37, (k * 7.13 + i * 3.71) % 50);
+      B.push(s.size || 3, s.rise || 30, ...(s.drift || [30, 5])); D.push(s.k ?? 1, s.fade ?? 0.6, s.grow ?? 3.2);
+    }
+    I.push(n, n + 1, n + 2, n, n + 2, n + 3); n += 4;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  g.setAttribute('pa', new THREE.Float32BufferAttribute(A, 4)); g.setAttribute('pb', new THREE.Float32BufferAttribute(B, 4)); g.setAttribute('pd', new THREE.Float32BufferAttribute(D, 3)); g.setIndex(I);
+  const head = R.glsl.fx + 'uniform float potT; uniform vec4 pk;\nvarying vec4 vA; varying vec4 vC; varying vec4 vF; varying vec3 vL; varying vec2 vS;\n';
+  const m = new THREE.ShaderMaterial({
+    uniforms: { ...R.fx.uniforms, potT: G.potT, pk: u(new THREE.Vector4(o.speed ?? 0.05, o.opacity ?? 0.8, o.glow ?? 0, o.fog ?? 1)) },
+    vertexShader: head + `attribute vec4 pa, pb; attribute vec3 pd, color;
+void main(){
+  float t = fract(pa.z + potT * pk.x), sd = pa.w, s = pb.x * (.75 + pd.z * pow(t, .8));
+  vec3 h = fract(sin(vec3(sd * 12.9898, sd * 78.233, sd * 37.719)) * 43758.5453) - .5;
+  float bend = t * t * (1.6 - .6 * t);
+  vec3 c = position + vec3(pb.z * bend, pb.y * (1. - pow(1. - t, 2.2)), pb.w * bend);
+  c += h * s * vec3(.6, .45, .6) + vec3(sin(t * 7. + position.x), 0., cos(t * 5. + position.z)) * pb.x * t * 1.5;
+  vec4 w = modelMatrix * vec4(c, 1.); vec4 v = viewMatrix * w;
+  v.xy += pa.xy * s; gl_Position = projectionMatrix * v;
+  float l = dot(color, vec3(.3, .6, .1));
+  vec3 base = mix(color, vec3(.42, .41, .43) * (.7 + l), smoothstep(.05, .8, t) * pd.y);
+  float a = smoothstep(0., .05, t) * (1. - smoothstep(.45, 1., t)) * pk.y * pd.x;
+  vA = vec4(pa.xy, t, sd); vC = vec4(base, a);
+  vF = s2FogAt(w.xyz); vF.a *= pk.w;
+  vL = vec3(-v.z, s, pk.z * (1. - smoothstep(0., .35, t)));
+  vec3 sv = (viewMatrix * vec4(s2SunDir, 0.)).xyz; vS = sv.xy;
+}`,
+    fragmentShader: head + R.glsl.depth + `
+float den(vec2 q, vec2 o){ return texture2D(s2Noise, q * .32 + o).r * .6 + texture2D(s2Noise, q * .85 + o * 1.7).g * .28 + texture2D(s2Noise, q * 2.1 + o).b * .12; }
+void main(){
+  vec2 q = vA.xy; float r = length(q); if (r > 1.) discard;
+  float an = vA.w + vA.z * 1.2; mat2 rot = mat2(cos(an), sin(an), -sin(an), cos(an)); vec2 o = vec2(vA.w * .37, vA.w * .71);
+  float d = den(rot * q, o);
+  float body = (1. - r * r) * 1.1 + (d - .5) * 1.5 - .3 - vA.z * .25;
+  float a = smoothstep(0., .8, body) * vC.a * s2Soft(vL.x, vL.y * .5);
+  if (a < .004) discard;
+  vec2 ld = normalize(vS + vec2(0., .35));
+  float d2 = den(rot * (q + ld * .22), o);
+  float lit = clamp(.55 + dot(q, ld) * .5 + (d - d2) * 2.5, 0., 1.);
+  vec3 col = vC.rgb * (s2Ambient * (.75 + .35 * q.y) + s2SunColor * .3183 * (.12 + .75 * lit)) + vC.rgb * vL.z;
+  gl_FragColor = vec4(mix(col, vF.rgb, vF.a), a);
+}`,
+    transparent: true, depthWrite: false,
+  });
+  m.userData.noshade = true;
+  const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 15; mesh.userData.ownMat = true;
+  R.fx.layer(mesh);
+  return mesh;
+}
