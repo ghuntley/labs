@@ -17,6 +17,8 @@ import { holdPose, keepHeld, adjustHeld } from './grips.js';
 import { settle, seatLift, bearLoad } from './mounts.js';
 import { makeRig } from './rigs.js';
 import { BodyFx } from './bodyfx.js';
+import { HOOKS } from '../../app/hooks.js';
+const clipOf = (fig, name) => { const own = fig.rig.clip?.(name) || LIB[name]; return (HOOKS.clip && HOOKS.clip(fig, name, own)) || own; };
 
 const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
@@ -65,9 +67,11 @@ export class Figure {
     this.fx = new BodyFx(this);
     this.fur = addFur(this);
     this.curLod = -1; this.st.baseName = null; this.st.actSeq = -1; this.fresh = true;
+    HOOKS.mount?.(this);
     if (this.lastA) this.update(0, this.lastA, this.lastCtx || {});
   }
   unmount() {
+    HOOKS.unmount?.(this);
     for (const s of Object.values(this.sockets)) this.inner.add(s);
     this.fx?.dispose(); this.sys.furOn?.delete(this); if (this.fur) { this.fur.mesh.material.dispose(); this.fur = null; }
     this.inner.remove(this.mesh); this.skel.dispose(); this.mat.dispose(); this.mesh = null;
@@ -90,7 +94,7 @@ export class Figure {
     return obj;
   }
   setLod(n) { this.lod = n ?? -1; }
-  teleport() { this.fresh = true; this.springs?.reset(); this.st.yaw = null; }
+  teleport() { HOOKS.teleport?.(this); this.fresh = true; this.springs?.reset(); this.st.yaw = null; }
   clipMeta(n) { return meta(n); }
   facePoint() {
     if (!this.S) return [0, this.height * 0.9, 0];
@@ -106,7 +110,7 @@ export class Figure {
 
   // ------------------------------------------------------------------ per frame
   evalClip(name, P, t, a, layer) {
-    const c = this.ctx, clip = this.rig.clip?.(name) || LIB[name], m = meta(name);
+    const c = this.ctx, clip = clipOf(this, name), m = meta(name);
     c.t = t; c.dur = m.dur; c.u = m.loop ? (t / m.dur) % 1 : clamp(t / m.dur); c.hits = m.hits; c.a = a; c.name = name; c.layer = layer; c.speed = this.st.speed; c.dt = this.dt;
     c.seat = a.data?.seat; c.style = this.rig.style; c.data = a.data || {};
     if (!clip) { (LIB.idle)(P, t, c); return c; }
@@ -210,7 +214,8 @@ export class Figure {
       const sp = Math.max(gspeed, wantMove ? 0 : (st.lastG || 0) * 0.8); if (wantMove) st.lastG = gspeed; else st.lastG = sp;
       const Lp = this.loco; Lp.set(B);
       const gs = this.gs ||= { gp: {} }; gs.G = G; gs.gname = gname; gs.speed = sp; gs.dx = tread ? 0 : st.dx; gs.dz = tread ? 1 : st.dz; gs.t = this.t; gs.dt = dt;
-      if (rig.locomote) rig.locomote(Lp, gs, st, c);
+      if (HOOKS.loco && HOOKS.loco(this, Lp, gs, st, c)) { /* performed */ }
+      else if (rig.locomote) rig.locomote(Lp, gs, st, c);
       else if (gname === 'crawl') { resetPose(Lp); st.phase += dt * sp / (rig.L * W * 0.9); c.phase = st.phase; this.evalClip('crawl', Lp, st.phase * 1.2, a, 'loco'); c.phase = undefined; }
       else {
         gaitParams(rig, sp, G, gs.gp);
@@ -251,7 +256,7 @@ export class Figure {
     const canTalk = TUNE.on.talkGestures && sp && !act && GESTURE_OK(standName) ;
     st.talkW = damp(st.talkW || 0, canTalk ? 1 : 0, canTalk ? 6 : 5, fresh ? 1 : dt);
     if (sp) st.line = sp;
-    if (st.talkW > 0.01 && st.line) { c.a = a; c.R = rig; talkGesture(P, st.line, st.talkW * (moving ? 0.5 : 1), c, this, moving); }
+    if (st.talkW > 0.01 && st.line) { c.a = a; c.R = rig; if (!(HOOKS.talk && HOOKS.talk(this, P, st.line, st.talkW * (moving ? 0.5 : 1), c, moving))) talkGesture(P, st.line, st.talkW * (moving ? 0.5 : 1), c, this, moving); }
 
     // ---- carried characters and held items shape the arms
     bearLoad(this, P, a, ctx, dt, standName);
@@ -312,6 +317,7 @@ export class Figure {
       if (tgt) { I.p.set(tgt[0], tgt[1], tgt[2]).applyMatrix4(tm); if (fresh) I.w = 1; }
       I.w = damp(I.w, tgt ? 1 : 0, TUNE.ikK, dt); if (!tgt && I.w < 0.01) I.w = 0;
     }
+    HOOKS.pose?.(this, P, a, ctx, dt, fresh);
     // ---- ground under the feet
     let drop = 0;
     if (rig.ground) drop = this.footGround(P, a, ctx, dt, fresh, W);
@@ -321,17 +327,19 @@ export class Figure {
     rig.lookYaw = st.lookYaw; rig.lookPitch = st.lookPitch;
     const so = this.solveO ||= { ik: this.ikS, drop: 0, fig: this }; so.drop = drop; so.dt = dt; so.a = a; so.fresh = fresh;
     rig.solve(P, so);
+    HOOKS.solve?.(this, P, a, ctx, dt, fresh);
 
     // ---- face
     const emo = sp?.emo; let face = a.face || 'neutral', fw = a.faceW ?? 1;
     if (sp && face === 'neutral' && emo && EMOTION_FACE[emo]) { face = EMOTION_FACE[emo]; fw = 0.4 + 0.5 * (sp.int ?? 0.6); }
     if (F.chained && face === 'neutral') { face = 'determined'; }
     const fs = this.fs ||= {};
-    fs.face = face; fs.w = fw; fs.over = oFace; fs.overW = oFace ? oW * (a.face && a.face !== 'neutral' && !(this.rig.clip?.(act?.clip) || LIB[act?.clip])?.forceFace ? 0.6 : 1) : 0;
+    fs.face = face; fs.w = fw; fs.over = oFace; fs.overW = oFace ? oW * (a.face && a.face !== 'neutral' && !clipOf(this, act?.clip)?.forceFace ? 0.6 : 1) : 0;
     fs.talk = a.talk || 0; fs.speaking = !!sp || (a.talk || 0) > 0.02; fs.viseme = sp?.viseme; fs.text = sp?.text; fs.tt = sp?.t || 0; fs.dur = sp?.dur || 1;
     fs.amp = emo === 'whisper' ? 0.5 : emo === 'shouting' || emo === 'furious' ? 1.3 : 0.8 + 0.4 * (sp?.int ?? 0.5); fs.emph = sp ? (sp.int ?? 0.5) : 0;
     fs.jaw = P[C.jaw]; fs.shut = P[C.shut]; fs.tongue = P[C.tongue]; fs.gazeX = st.gazeX || 0; fs.gazeY = st.gazeY || 0; fs.focused = !!st.focused; fs.big = damp(this.fxS.bigeyes || 0, Math.max(F.bigeyes || 0, this.bigEyes || 0), 10, fresh ? 1 : dt); this.bigEyes = 0; this.fxS.bigeyes = fs.big;
     fs.still = still; fs.snap = fresh; fs.noNose = !!info.noseGrows;
+    fs.line = sp || null; fs.lips = sp?.lips || null; HOOKS.face?.(this, fs, a, ctx, dt, fresh);
     if (this.curLod < 2 || fresh) this.face.update(dt, fs);
     rig.post?.(P, this, dt, a);
 
@@ -356,11 +364,12 @@ export class Figure {
       }
     }
     adjustHeld(this, a);
+    HOOKS.post?.(this, P, a, ctx, dt, fresh);
     S.flush();
   }
 
   runAct(clip, t, dur, rec, a, P, w, upper, act) {
-    const m = meta(clip), c = this.ctx, L = this.rig.clip?.(clip) || LIB[clip];
+    const m = meta(clip), c = this.ctx, L = clipOf(this, clip);
     const keyed = (L?.fn || L)?.keyed;
     if (keyed && !rec.base) { rec.base = Float32Array.from(this.base); if (this.st.moveW > 0.3 && !upper) { resetPose(rec.base); this.rig.neutral?.(rec.base, c); const f = c.face; this.evalClip(LIB[this.st.baseName] && !FIXED.test(this.st.baseName) ? this.st.baseName : 'idle', rec.base, 0, a, 'base'); c.face = f; } }
     const A = this.actP; A.set(keyed ? rec.base : P);

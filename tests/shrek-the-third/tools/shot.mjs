@@ -11,14 +11,14 @@ import { args, serve, browser, page } from './lib.mjs';
 const a = args(), out = resolve(a.out || '/tmp/shots'); mkdirSync(out, { recursive: true });
 const mounts = a.script ? { '/__s/': dirname(resolve(a.script)) } : {};
 const srv = await serve(0, mounts), b = await browser();
-const p = await page(b, `${srv.url}?trailer=1&q=${a.q || 'high'}`, { size: a.size, verbose: a.v, touch: a.touch });
+const p = await page(b, `${srv.url}?trailer=1&q=${a.q || 'high'}${a.args ? '&' + a.args : ''}`, { size: a.size, verbose: a.v, touch: a.touch });
 let code = 0;
 try {
   await p.waitForFunction(() => window.capture?.ready || document.body.dataset.screen === 'error');
   if (!(await p.evaluate(() => !!window.capture))) throw new Error('capture did not start');
   const times = String(a.at ?? (a.fx ? '0.1,0.3,0.6' : '1.5')).split(',').map(Number);
   const name = a.name || a._[0] || a.set || (a.cast && String(a.cast).split(',')[0].replace(':', '-')) || a.fx || a.emit || (a.script && basename(a.script).replace(/\.\w+$/, '')) || 'shot';
-  const snap = async tag => { const f = join(out, `${name}-${tag}.${a.png ? 'png' : 'jpg'}`); await p.screenshot({ path: f, ...(a.png ? {} : { quality: 88 }) }); console.log(f); };
+  const snap = async tag => { await p.evaluate(() => window.capture.settle?.()); const f = join(out, `${name}-${tag}.${a.png ? 'png' : 'jpg'}`); await p.screenshot({ path: f, ...(a.png ? {} : { quality: 88 }) }); console.log(f); };
   let shots = times.map(t => ({ t }));
   if (a.script) {
     const r = await p.evaluate(async u => { const m = await import(u); window.__m = m; if (typeof m.default === 'function') { await m.default(window.capture); return { custom: true }; } const s = m.default; await window.capture.stage(s); return { shots: s.shots?.map(({ run, ...r }) => r) }; }, `/__s/${basename(a.script)}`);
