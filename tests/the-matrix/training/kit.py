@@ -173,6 +173,7 @@ class Kit:
 
     def wraps(self, mat):
         mat = mat or self.mat
+        if self.alias and mat.name in self.alias: mat = self.alias[mat.name][0]
         return (bool(self.wrap) and mat.name in self.wrap) or mat.name.startswith('sc_')
 
     def add(self, mat, verts, faces, smooth=False, uv=None, fuv=None, nrm=None, col=None):

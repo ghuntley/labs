@@ -159,3 +159,19 @@ test('the main deck keeps its handheld geometry near the first release', () => {
   const at = tier => MODELS['neb-core'].nodes.filter(n => !(n.extras.mx_detail > tier) && !(n.extras.tr_below <= tier)).reduce((s, n) => s + n.prims.reduce((a, p) => a + p.tris, 0), 0);
   assert.ok(at(2) < 150000, `medium ${at(2)}`); assert.ok(at(3) > at(2));
 });
+
+test('scanned props and hung pictures ship with their maps and credits', async () => {
+  const { propFiles, propId } = await import('../../../games/the-matrix/acts/training/view/scans.js');
+  const credits = readFileSync(new URL('CREDITS.md', ASSETS), 'utf8'), webp = f => readFileSync(new URL(f, GAME)).subarray(8, 12).toString();
+  const used = new Set();
+  for (const { nodes } of Object.values(MODELS)) for (const n of nodes) for (const p of n.prims) if (propId(p.mat)) used.add(propId(p.mat));
+  assert.ok(used.has('dojo'));
+  for (const id of used) { for (const f of propFiles(id)) assert.equal(webp(f), 'WEBP', f); assert.ok(credits.includes(`props_${id}`), `${id} props are credited`); }
+  for (const f of readdirSync(new URL('acts/training/view/', GAME))) for (const [, id] of readFileSync(new URL('acts/training/view/' + f, GAME), 'utf8').matchAll(/S\.art\('(\w+)'\)/g)) assert.equal(webp(`assets/training/art_${id}.webp`), 'WEBP');
+  assert.match(credits, /<!-- art -->[\s\S]*CC0[\s\S]*<!-- \/art -->/);
+});
+
+test('the dojo keeps its handheld geometry near the first release', () => {
+  const at = tier => MODELS.dojo.nodes.filter(n => !(n.extras.mx_detail > tier) && !(n.extras.tr_below <= tier)).reduce((s, n) => s + n.prims.reduce((a, p) => a + p.tris, 0), 0);
+  assert.ok(at(2) < 52000, `medium ${at(2)}`); assert.ok(at(3) > at(2));
+});
