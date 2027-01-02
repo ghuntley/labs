@@ -269,7 +269,7 @@ class Dressing {
     };
     const src = typeof mat === 'string' ? this.R.material(mat, { ...(o.m || {}), unique: true }) : mat;
     if (!this.real && src === mat) return this.R.extend(src, key, fn);
-    const m = this.real ? this.R.extend(src, key, fn, { shadow: o.shadow, shadowClip: o.shadowClip, kind: 'none', rim: o.rim ?? 0 }) : this.R.extend(src.clone(), key, fn);
+    const m = this.real ? this.R.extend(src, key, fn, { shadow: o.shadow, shadowClip: o.shadowClip, kind: o.kind || 'none', rim: o.rim ?? 0 }) : this.R.extend(src.clone(), key, fn);
     return m;
   }
   // A private copy of a finish, extended.
