@@ -1,5 +1,5 @@
 // Reads the lip-sync tracks written by tests/shrek-2/audio/voice/lips.py.
-// A track is [envelope, legacy shapes, word times, words, phones, beats]. Phones are aligned sounds,
+// A track is [loudness, legacy shapes, word times, words, phones, beats, reach]. Phones are aligned sounds,
 // blended here into viseme weights with coarticulation. Every sample depends on time alone.
 import { MIX, LIPS } from './tuning.js';
 
@@ -8,34 +8,36 @@ export const VISEMES = ['A', 'E', 'I', 'O', 'U', 'M', 'F', 'L', 'S', 'C', 'T', '
 export const LEGACY = { A: 'A', E: 'E', I: 'I', O: 'O', U: 'U', M: 'M', F: 'F', L: 'E', S: 'I', C: 'I', T: 'E', R: 'U', W: 'U' };
 const N = VISEMES.length, IX = Object.fromEntries(VISEMES.map((v, i) => [v, i]));
 const ROUND = [IX.O, IX.U, IX.W, IX.C];
+// How far each shape drops the jaw.
+const JAW = Float32Array.from([1, 0.75, 0.6, 0.88, 0.55, 0, 0.3, 0.55, 0.36, 0.4, 0.45, 0.5, 0.4]);
 
 // Sound classes: target mix, dominance, how readily neighbours colour it, anticipation and release (s).
 // Vowels first. Upper case in a track marks a stressed vowel or a firmly spoken consonant.
 const SOUNDS = {
-  a: [{ A: 1 }, 1, 0.1, 0.07, 0.07],             // father
-  c: [{ A: 0.7, E: 0.3 }, 1, 0.1, 0.07, 0.07],   // cat
-  u: [{ A: 0.6, E: 0.4 }, 1, 0.15, 0.07, 0.07],  // cup
-  e: [{ E: 1 }, 1, 0.15, 0.07, 0.07],            // bed
-  x: [{ E: 0.8, A: 0.2 }, 0.6, 0.4, 0.05, 0.05], // about
-  i: [{ I: 1 }, 1.1, 0.1, 0.07, 0.07],           // see
-  j: [{ I: 0.65, E: 0.35 }, 0.9, 0.2, 0.06, 0.06], // sit
-  o: [{ O: 1 }, 1.2, 0.05, 0.09, 0.08],          // law
-  q: [{ U: 0.7, O: 0.3 }, 1.1, 0.1, 0.09, 0.08], // book
-  v: [{ U: 1 }, 1.3, 0.05, 0.1, 0.08],           // food
-  r: [{ R: 0.75, E: 0.25 }, 1.1, 0.1, 0.08, 0.07], // her
+  a: [{ A: 1 }, 1.2, 0.05, 0.07, 0.07],            // father
+  c: [{ A: 0.8, E: 0.2 }, 1.2, 0.05, 0.07, 0.07],  // cat
+  u: [{ A: 0.75, E: 0.25 }, 1.1, 0.1, 0.07, 0.07], // cup
+  e: [{ E: 1 }, 1.1, 0.1, 0.07, 0.07],             // bed
+  x: [{ E: 0.85, A: 0.15 }, 0.7, 0.3, 0.05, 0.05], // about
+  i: [{ I: 1 }, 1.2, 0.05, 0.07, 0.07],            // see
+  j: [{ I: 0.8, E: 0.2 }, 1, 0.15, 0.06, 0.06],    // sit
+  o: [{ O: 1 }, 1.3, 0.05, 0.09, 0.08],            // law
+  q: [{ U: 0.8, O: 0.2 }, 1.2, 0.05, 0.09, 0.08],  // book
+  v: [{ U: 1 }, 1.4, 0.05, 0.1, 0.08],             // food
+  r: [{ R: 0.85, E: 0.15 }, 1.2, 0.05, 0.08, 0.07], // her
   m: [{ M: 1 }, 1.5, 0, 0.05, 0.05],
   f: [{ F: 1 }, 2.6, 0, 0.055, 0.05],
-  l: [{ L: 1 }, 1.1, 0.35, 0.05, 0.05],
-  s: [{ S: 1 }, 1.6, 0.25, 0.06, 0.05],          // s z
-  d: [{ S: 1 }, 0.8, 0.5, 0.04, 0.04],           // t d n
-  k: [{ S: 0.6, E: 0.4 }, 0.6, 0.65, 0.04, 0.04], // k g ng
-  h: [{ C: 1 }, 1.8, 0.1, 0.08, 0.06],           // sh ch j
-  t: [{ T: 1 }, 1.5, 0.2, 0.05, 0.04],
-  y: [{ I: 0.8, S: 0.2 }, 1, 0.3, 0.05, 0.04],
-  g: [{ R: 1 }, 1.3, 0.25, 0.07, 0.05],
+  l: [{ L: 1 }, 1.6, 0.2, 0.05, 0.05],
+  s: [{ S: 1 }, 1.6, 0.2, 0.06, 0.05],             // s z
+  d: [{ S: 1 }, 0.8, 0.45, 0.04, 0.04],            // t d n
+  k: [{ S: 0.6, E: 0.4 }, 0.6, 0.65, 0.04, 0.04],  // k g ng
+  h: [{ C: 1 }, 1.8, 0.1, 0.08, 0.06],             // sh ch j
+  t: [{ T: 1 }, 2, 0.1, 0.05, 0.045],
+  y: [{ I: 1 }, 1, 0.3, 0.05, 0.04],
+  g: [{ R: 1 }, 1.7, 0.15, 0.07, 0.05],
   w: [{ W: 1 }, 2, 0.05, 0.09, 0.05],
-  n: [{ E: 1 }, 0.5, 1, 0.06, 0.05],             // h takes the next vowel
-  z: [{ A: 0.5, E: 0.5 }, 0.8, 0, 0.06, 0.08],   // a laugh or sigh outside the script
+  n: [{ E: 1 }, 0.5, 1, 0.06, 0.05],               // h takes the next vowel
+  z: [{ A: 0.5, E: 0.5 }, 0.8, 0, 0.06, 0.08],     // a laugh or sigh outside the script
 };
 const VOWEL = new Set('acuexijoqvr');
 const vec = mix => { const v = new Float32Array(N); for (const k in mix) v[IX[k]] = mix[k]; return v; };
@@ -59,7 +61,7 @@ function peak(env, a, b) {
 }
 
 /** Builds blendable segments from [{ c, a, b, strong }]. */
-function prepare(raw, env) {
+function prepare(raw, env, reach) {
   const S = [];
   for (const r of raw) {
     const d = SOUNDS[r.c]; if (!d) continue;
@@ -71,7 +73,7 @@ function prepare(raw, env) {
     const g = S[i].a - S[i - 1].b;
     if (g > 0 && g < LIPS.bridgeSec) { const m = S[i - 1].b + g / 2; S[i - 1].b = m; S[i].a = m; if (g > 0.03) { S[i - 1].dipB = m; S[i].dipA = m; } }
   }
-  // Loudness contour with the dips that closures cut into the envelope filled in.
+  // Loudness contour with the dips under closures filled in.
   const contour = Float32Array.from(env);
   for (const s of S) if (s.c === 'm' || s.c === 'f') {
     const i0 = Math.max(0, Math.floor(s.a * MIX.mouthHz) - 1), i1 = Math.min(env.length - 1, Math.ceil(s.b * MIX.mouthHz) + 1);
@@ -97,7 +99,7 @@ function prepare(raw, env) {
       // Unstressed and hurried vowels fall short of their target and lean toward their neighbours.
       const full = s.strong ? LIPS.firmGain : LIPS.weakGain;
       const hurry = smooth(len / LIPS.fullVowelSec);
-      s.amp = Math.min(1, full * (LIPS.quietGain + (1 - LIPS.quietGain) * smooth(loud * 1.25)) * (0.7 + 0.3 * hurry));
+      s.amp = Math.min(1, reach * full * (LIPS.quietGain + (1 - LIPS.quietGain) * smooth(loud * 1.25)) * (0.7 + 0.3 * hurry));
       s.loud = Math.max(0.2, loud);
       // Vowel runs into vowel: glide across most of both.
       const nx = S[i + 1], pv0 = S[i - 1];
@@ -107,8 +109,8 @@ function prepare(raw, env) {
       const give = s.give * (s.strong ? 0.5 : 1) * LIPS.coarticulation;
       if (nv || pv) s.v = mix(base[i], nv, give * 0.6, pv, give * 0.4);
     } else if (!s.free) {
-      s.amp = LIPS.consonantGain * (s.strong ? 1 : LIPS.weakConsonant) * (0.75 + 0.25 * smooth(loud * 1.5));
-      if ('mfwh'.includes(s.c)) s.amp = s.strong ? 1 : 0.85; // shaped by the lips themselves
+      s.amp = Math.min(1, reach * LIPS.consonantGain * (s.strong ? 1 : LIPS.weakConsonant) * (0.75 + 0.25 * smooth(loud * 1.5)));
+      if ('mfwhltg'.includes(s.c)) s.amp = Math.min(1, (s.strong ? 1 : 0.85) * (0.6 + 0.4 * reach)); // shapes that must read clearly
       if (!s.strong) s.dom *= 0.7;
       if (s.give > 0 && (nv || pv)) {
         const give = Math.min(1, s.give * LIPS.coarticulation);
@@ -119,6 +121,7 @@ function prepare(raw, env) {
       }
       if (s.c === 'n' && !nv && !pv) s.amp *= 0.5;
     }
+    if (s.free) s.amp = Math.min(1, reach);
     // Lips get ready before the first sound and let go slowly after the last.
     if (!joined(i - 1, i)) s.lead = Math.max(s.lead, LIPS.onsetSec);
     if (!joined(i, i + 1)) {
@@ -135,8 +138,8 @@ function mix(v, a, wa, b, wb) {
   return o;
 }
 
-/** [envelope, shapes, word times in centiseconds, words, phones, beats] -> track */
-export function unpack([env, shapes, times, words, phones, beats]) {
+/** [loudness, shapes, word times in centiseconds, words, phones, beats, reach in percent] -> track */
+export function unpack([env, shapes, times, words, phones, beats, reach]) {
   const n = env.length, open = new Float32Array(n), shape = new Array(n).fill('M');
   for (let i = 0; i < n; i++) { const c = env.charCodeAt(i); open[i] = (c < 58 ? c - 48 : c - 87) / 31; }
   let at = 0; const raw = [];
@@ -160,11 +163,22 @@ export function unpack([env, shapes, times, words, phones, beats]) {
     let last = -1;
     for (let i = 1; i < n - 1; i++) if (open[i] > 0.55 && open[i] >= open[i - 1] && open[i] > open[i + 1] && i / MIX.mouthHz - last > 0.4) { last = i / MIX.mouthHz; B.push([last, open[i] * 0.8]); }
   }
-  const { S, contour } = prepare(raw, open);
-  return { open, shape, words: times.map((t, i) => [t / 100, w[i] || '']), segs: S, contour, beats: B };
+  const R = reach ? reach / 100 : 1, { S, contour } = prepare(raw, open, R);
+  const T = { open, shape, words: times.map((t, i) => [t / 100, w[i] || '']), segs: S, contour, beats: B, jaw: 0 };
+  if (phones != null) {
+    // The jaw follows the blend. Lines with little open sound are lifted so that they still read.
+    const o = blank(), jaw = new Float32Array(n); let top = 0; T.jaw = 1;
+    for (let i = 0; i < n; i++) { blend(T, (i + 0.5) / MIX.mouthHz, o); jaw[i] = jawOf(o); top = Math.max(top, jaw[i]); }
+    T.jaw = LIPS.jawGain * Math.min(LIPS.jawLift, Math.max(1, LIPS.jawFloor * R / Math.max(0.05, top * LIPS.jawGain)));
+    for (let i = 0; i < n; i++) jaw[i] = knee(jaw[i] * T.jaw);
+    T.open = jaw;
+  }
+  return T;
 }
 
 const acc = new Float32Array(N);
+const knee = v => (v < 0.75 ? v : 0.75 + 0.25 * Math.tanh((v - 0.75) / 0.25));
+function jawOf(o) { let j = 0; for (let k = 0; k < N; k++) j += o[VISEMES[k]] * JAW[k]; return j; }
 function blend(T, t, out) {
   const S = T.segs; acc.fill(0);
   let lo = 0, hi = S.length;
@@ -179,13 +193,16 @@ function blend(T, t, out) {
     if (k <= 0) continue;
     let g = s.amp;
     if (s.free) {
-      const e = swell(T.open, t), o = smooth((e - 0.15) / 0.6);
-      g = Math.min(1, e * 1.4);
+      const e = swell(T.contour, t), o = smooth((e - 0.2) / 0.6);
+      g = Math.min(1, e * 1.3) * s.amp;
       const f = k * s.dom; acc[IX.A] += f * o; acc[IX.E] += f * (1 - o);
       sum += f; amp += f * g; on += k; continue;
     }
     // Closures must land: hold them fully through their core.
-    if (s.c === 'm') { const h = Math.min(len * 0.3, 0.02); shut = Math.max(shut, smooth(1 - Math.max(s.a + h - t, t - s.b + h) / LIPS.closeSec) * (s.strong ? 1 : 0.85)); }
+    if (s.c === 'm') {
+      const h = Math.min(len * 0.3, 0.02), d = t < s.a + h ? (s.a + h - t) / LIPS.closeSec : (t - s.b + h) / (LIPS.closeSec * 0.7);
+      shut = Math.max(shut, smooth(1 - d) * (s.strong ? 1 : 0.85));
+    }
     // Each syllable swells and fades with the voice, so the jaw keeps the rhythm of speech.
     if (s.vow) {
       const u = (t - s.a) / len, arch = len > 0.08 ? 1 - 0.18 * smooth(Math.abs(u - 0.4) / 0.6) : 1;
@@ -224,11 +241,12 @@ export function stressAt(T, t) {
 export function sample(track, t, into) {
   const x = (t + MIX.mouthLeadSec) * MIX.mouthHz, i = Math.floor(x), n = track.open.length;
   const out = into || { open: 0, viseme: 'M', visemes: blank(), stress: 0 };
-  if (i < 0 || i >= n) { out.open = 0; out.viseme = 'M'; } else {
-    const a = track.open[i], b = i + 1 < n ? track.open[i + 1] : 0;
-    out.open = a + (b - a) * (x - i); out.viseme = track.shape[i];
-  }
   blend(track, t + LIPS.leadSec, out.visemes);
+  if (i < 0 || i >= n) { out.open = 0; out.viseme = 'M'; } else {
+    out.viseme = track.shape[i];
+    if (!track.jaw) { const a = track.open[i], b = i + 1 < n ? track.open[i + 1] : 0; out.open = a + (b - a) * (x - i); }
+  }
+  if (track.jaw) out.open = knee(jawOf(out.visemes) * track.jaw);
   out.stress = stressAt(track, t);
   return out;
 }

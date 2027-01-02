@@ -5,13 +5,14 @@
 Reads games/shrek-2/assets/audio/voice/<chapter>.ogg and the script, aligns phonemes to every line
 (lexicon.py, align.py) and writes <chapter>.json, which games/shrek-2/audio/lips.js plays:
 
-  [envelope, legacy shapes, word starts, words, phones, beats]
+  [loudness, legacy shapes, word starts, words, phones, beats, reach]
 
-envelope       one character per 40 ms from ALPHABET: how far the jaw opens, 0..31
+loudness       one character per 40 ms from ALPHABET, 0..31
 legacy shapes  run lengths over the same frames, 'M3A4E2', in the seven shapes A E I O U M F
 word starts    centiseconds; words are separated by spaces
 phones         sound classes with lengths in centiseconds, '_8M6A12s7'; '_' rests, upper case is firm
 beats          flat [centiseconds, strength 0..100, ...] of the stressed syllables
+reach          how widely this delivery moves the mouth, in percent
 """
 import difflib, json, os, re, subprocess, sys, tempfile
 import numpy as np
@@ -31,20 +32,50 @@ ALPHABET = '0123456789abcdefghijklmnopqrstuv'
 SOUND = dict(AA='a', AE='c', AH='u', AX='x', AO='o', EH='e', ER='r', IH='j', IY='i', UH='q', UW='v', AW='av', AY='ai', EY='ei', OW='ov', OY='oi',
              M='m', B='m', P='m', F='f', V='f', L='l', S='s', Z='s', T='d', D='d', N='d', K='k', G='k', NG='k', SH='h', ZH='h', CH='h', JH='h', TH='t', DH='t', Y='y', R='g', W='w', HH='n')
 VOWELS = 'acuexijoqvr'
-# class -> (legacy shape, or None to borrow the vowel beside it; openness)
-OLD = dict(a=('A', 1.0), c=('A', 0.95), u=('A', 0.85), e=('E', 0.8), x=('E', 0.7), i=('I', 0.62), j=('I', 0.68), o=('O', 0.85), q=('U', 0.6), v=('U', 0.55), r=('E', 0.7),
-           m=('M', 0.0), f=('F', 0.3), l=(None, 0.6), s=(None, 0.5), d=(None, 0.55), k=(None, 0.6), h=('U', 0.5), t=(None, 0.55), y=(None, 0.6), g=(None, 0.6), w=('U', 0.5), n=(None, 0.7))
+# class -> legacy shape; the rest borrow the vowel beside them
+OLD = dict(a='A', c='A', u='A', e='E', x='E', i='I', j='I', o='O', q='U', v='U', r='E', m='M', f='F', h='U', w='U')
 STOPS, FRIC = {'P', 'B', 'T', 'D', 'K', 'G', 'CH', 'JH'}, {'F', 'V', 'S', 'Z', 'SH', 'ZH', 'TH', 'DH', 'HH'}
-LEAST = dict(m=0.06, f=0.06, w=0.05, h=0.06, t=0.05, l=0.04, g=0.04, s=0.05)  # shortest showing of the telling consonants
+LEAST = dict(m=0.06, f=0.06, w=0.05, h=0.06, t=0.06, l=0.05, g=0.05, s=0.05)  # shortest showing of the telling consonants
 
-# How animated the face is in each mood.
-LIVELY = dict(shouting=1.15, furious=1.15, excited=1.1, triumphant=1.1, panicked=1.1, angry=1.05, grandiose=1.1, surprised=1.1, desperate=1.05, commanding=1.05, urgent=1.05,
-              cheerful=1.0, awed=1.0, whisper=0.55, bored=0.6, weary=0.7, sad=0.75, grieving=0.75, cold=0.75, calm=0.8, tender=0.8, menacing=0.85)
-
+# How widely the mouth moves in each mood, and under each manner in the direction.
+REACH = dict(shouting=1.2, furious=1.15, panicked=1.12, excited=1.1, triumphant=1.1, grandiose=1.1, singing=1.1, surprised=1.08, desperate=1.08, angry=1.06, commanding=1.06,
+             urgent=1.05, cheerful=1.04, awed=1.03, joking=1.03, sly=0.95, flirty=0.95, menacing=0.92, embarrassed=0.92, tender=0.9, calm=0.92, cold=0.88, sad=0.86, weary=0.85,
+             grieving=0.85, bored=0.82, whisper=0.68)
+MANNER = dict(whisper=0.72, soft=0.9, teeth=0.75, mouthful=0.85, shout=1.12, loud=1.08)
 
 def lead(p):
     """How far a sound begins before the recogniser marks it."""
-    b = base(p); return 0.045 if b in STOPS else 0.04 if vowel(p) else 0.035 if b in ('M', 'N', 'NG') else 0.03
+    b = base(p); return 0.05 if b in STOPS else 0.03 if vowel(p) else 0.04 if b in FRIC else 0.035
+
+
+def manner(p):
+    b = base(p)
+    return 'V' if vowel(p) else 'hiss' if b in ('S', 'Z', 'SH', 'ZH', 'CH', 'JH', 'F', 'TH') else 'stop' if b in STOPS else ''
+
+
+class Edges:
+    """Finds where a vowel meets an obstruent from the sound itself, every 5 ms."""
+    LO, HI = signal.butter(4, [250, 1200], 'band', fs=SR, output='sos'), signal.butter(4, 3000, 'high', fs=SR, output='sos')
+
+    def __init__(s, x):
+        x = np.pad(x, (0, 400))
+        s.lo = uniform_filter1d(frames(signal.sosfiltfilt(s.LO, x), 80), 3)
+        s.tilt = uniform_filter1d(frames(signal.sosfiltfilt(s.HI, x), 80), 3) - s.lo
+
+    def find(s, a, b, t0, t1, guess):
+        """Boundary between phones a and b marked at t0 and t1, or `guess` when the sound is unclear."""
+        ka, kb = manner(a), manner(b)
+        if not ka or not kb or (ka == 'V') != (kb == 'V'): return guess
+        c = kb if ka == 'V' else ka
+        sig = s.tilt if c == 'hiss' else s.lo
+        i0, i1 = max(int(t0 * 200), int((guess - 0.07) * 200)), min(len(sig), int(min(t1 + 0.06, guess + 0.07) * 200))
+        if i1 - i0 < 10: return guess
+        seg = sig[i0:i1] if (c == 'hiss') == (ka == 'V') else -sig[i0:i1]
+        cs = np.cumsum(seg); n = len(seg); k = np.arange(3, n - 3)
+        d = (cs[-1] - cs[k]) / (n - 1 - k) - cs[k] / (k + 1)
+        at = (i0 + k + 1) / 200
+        j = int(np.argmax(d - 60 * np.abs(at - guess)))
+        return float(0.25 * guess + 0.75 * at[j]) if d[j] > 9 else guess
 
 
 def usual(p):
@@ -91,7 +122,7 @@ def prons(part):
 
 
 def script(line):
-    """-> (display words, [(display index, alternatives)])"""
+    """-> (display words, [(display index, alternatives)], manners asked for in the direction)"""
     W = tokens(line['text'])
     S = tokens(line['say']) if line.get('say') else W
     if S is W: owner = list(range(len(W)))
@@ -121,7 +152,7 @@ def script(line):
             for j in range(i0, min(len(sw), i0 + n)):
                 cands = [i for i, w in enumerate(W) if w.w == sw[j] or sw[j] in [norm(p).strip("'") for p in w.text.split('-')]]
                 if cands: W[min(cands, key=lambda i: abs(i / len(W) - j / len(sw)))].marked = k
-    return W, units
+    return W, units, P['mods']
 
 
 # ------------------------------------------------------------------ listening
@@ -199,11 +230,13 @@ def spread(units, voiced, dur):
     return [(u, p, at(wt[i]), max(at(wt[i]) + 0.02, at(wt[i + 1]))) for i, (u, p) in enumerate(seq)]
 
 
-def segment(path, units, W, voiced, audible, dur, held):
+def segment(path, units, W, voiced, audible, dur, held, edges):
     """-> [(unit, phone, start, end)]"""
     t = repair(path); P = [p for _, p, _, _ in path]; U = [u for u, *_ in path]; n = len(P)
     on = np.array([max(0.0, t[i] - lead(P[i])) for i in range(n)])
-    for i in range(1, n): on[i] = max(on[i], on[i - 1] + 0.02)
+    for i in range(1, n):
+        if t[i] - t[i - 1] < 0.6: on[i] = edges.find(P[i - 1], P[i], t[i - 1], t[i], on[i])
+        on[i] = max(on[i], on[i - 1] + 0.02)
     F = lambda s: int(np.clip(round(s * 100), 0, len(voiced)))
     long = lambda i: held or W[units[U[i]][0]].drawn
     cap = lambda i: longest(P[i]) * (5 if long(i) else 1)
@@ -269,7 +302,7 @@ def prominence(seg, units, W, loud, f0):
     nuclear, phrase, last, ph = {}, {}, None, 0
     for k, i in enumerate(V):
         w = W[wid(i)]; phrase[i] = ph
-        if stress(seg[i][1]) == 1 and (w.w not in lexicon.LIGHT or w.marked): last = i
+        if stress(seg[i][1]) == 1 and (w.w not in lexicon.LIGHT or w.w in lexicon.STRONG or w.marked): last = i
         nxt = V[k + 1] if k + 1 < len(V) else None
         if nxt is None or (wid(nxt) != wid(i) and (w.stop or seg[nxt][2] - seg[i][3] > 0.3)):
             if last is not None: nuclear[last] = 0.35 + (0.2 if w.bang or w.ask else 0)
@@ -281,34 +314,45 @@ def prominence(seg, units, W, loud, f0):
     out = {}
     for k, i in enumerate(V):
         w, st = W[wid(i)], stress(seg[i][1])
-        kind = 1.0 if w.marked or len(W) == 1 else 0.65 if w.w in lexicon.MID else 0.3 if w.w in lexicon.LIGHT else 1.0
+        kind = 1.0 if w.marked or len(W) == 1 or w.w in lexicon.STRONG else 0.65 if w.w in lexicon.MID else 0.3 if w.w in lexicon.LIGHT else 1.0
         heard = 0.28 * zL[k] + 0.3 * zH[k] + 0.18 * zD[k] + 0.1 * zM[k]
         s = {1: 1.0, 2: 0.45, 0: 0.0}[st] * kind + heard * (0.5 + 0.5 * kind) + nuclear.get(i, 0)
-        if main[seg[i][0]][1] == i: s += 1.2 * w.marked + (0.4 if w.drawn else 0)
+        if main[seg[i][0]][1] == i: s += 1.2 * w.marked + (0.4 if w.drawn else 0) + (0.35 if w.w in lexicon.STRONG else 0)
         out[i] = (float(s), phrase[i])
     return out
 
 
 def beats(seg, prom, line):
-    live = LIVELY.get(line.get('mood'), 0.9) * (0.6 + 0.55 * float(line.get('power', 0.6)))
+    """Stressed syllables. Strength is mostly relative within the line; performers scale it by mood themselves."""
+    live = 0.5 + 0.5 * REACH.get(line.get('mood'), 1.0) * (0.85 + 0.25 * float(line.get('power', 0.6)))
     if not prom: return []
-    # Every phrase gets its strongest syllable; long phrases get a few more, spaced out.
+    # Every phrase gets its strongest syllable; long phrases get more, and no long stretch goes without one.
     order = sorted(prom, key=lambda i: -prom[i][0]); chosen, tops = [], {}
+    best = min(prom[order[0]][0], 2.6)
     at = lambda i: seg[i][2] + min(0.06, (seg[i][3] - seg[i][2]) * 0.4)
     clear = lambda t, d: all(abs(t - c) >= d for c, _ in chosen)
 
     def add(i, k=1.0):
-        rel = 0.5 + 0.5 * np.tanh(max(0.0, prom[i][0] - 0.6) / 1.8) if len(prom) > 2 else 0.85
-        chosen.append((at(i), float(np.clip(rel * k * live, 0.15, 1.0))))
+        s = prom[i][0]
+        rel = 0.4 + 0.58 * (0.5 * np.clip((s - 0.6) / 1.8, 0, 1) + 0.5 * np.clip(1 - (best - s) / 1.4, 0, 1)) if len(prom) > 2 else 0.9
+        chosen.append((at(i), float(np.clip(rel * k * live, 0.2, 1.0))))
     for i in order:
         s, ph = prom[i]
         if ph in tops: continue
         tops[ph] = min(s, 2.4)
-        if (s > 0.5 or not chosen) and clear(at(i), 0.4): add(i)
+        if (s > 0.5 or not chosen) and clear(at(i), 0.36): add(i)
     for i in order:
         s, ph = prom[i]
-        if s > 1.2 and s > tops[ph] - 1.1 and clear(at(i), 0.6): add(i, 0.82)
+        if s > 1.0 and s > tops[ph] - 1.3 and clear(at(i), 0.5): add(i, 0.85)
+    for i in order:
+        if prom[i][0] > 0.3 and clear(at(i), 0.9): add(i, 0.75)
     return sorted(chosen)
+
+
+def reach(line, mods):
+    r = REACH.get(line.get('mood'), 1.0) * (0.88 + 0.2 * float(line.get('power', 0.6)))
+    for m in mods: r *= MANNER.get(m, 1.0)
+    return int(round(100 * np.clip(r, 0.6, 1.25)))
 
 
 # ------------------------------------------------------------------ tracks
@@ -334,6 +378,7 @@ def sounds(seg, prom, units, W):
         prev = out[i - 1] if i else None; nxt = out[i + 1] if i + 1 < len(out) else None
         r0 = max(0, s[1] - prev[2]) + spare(prev) if prev else s[1]
         r1 = max(0, nxt[1] - s[2]) + spare(nxt) if nxt else need
+        if prev and prev[0] == 'm' and s[0] != 'm': r0 = max(0, s[1] - prev[2])  # lips part before the next shape
         g0 = min(r0, need * (0.7 if s[0] == 'm' else 0.5)); g1 = min(r1, need - g0); g0 = min(r0, need - g1)
         s[1] -= g0; s[2] += g1
         if prev: prev[2] = min(prev[2], s[1])
@@ -342,37 +387,33 @@ def sounds(seg, prom, units, W):
 
 
 def envelope(x):
-    y = band(x, 150, 4000); h = SR // HZ; n = max(1, int(np.ceil(len(x) / h)))
+    """Loudness 0..1 every 40 ms, with the contrast between syllables brought out."""
+    y = band(x, 200, 3000); h = SR // HZ; n = max(1, int(np.ceil(len(x) / h)))
     e = 10 * np.log10((np.pad(y, (0, n * h - len(y))).reshape(n, h) ** 2).mean(1) + 1e-10)
-    v = np.clip((e - (np.percentile(e, 95) - 30)) / 28, 0, 1) ** 1.3
+    v = np.clip((e - (np.percentile(e, 95) - 28)) / 28, 0, 1) ** 1.2
     sm = np.convolve(np.pad(v, 3, mode='edge'), np.ones(7) / 7, 'valid')
-    return np.clip(v + 0.8 * (v - sm), 0, 1) * (v > 0.05)
+    return np.clip(v + 0.6 * (v - sm), 0, 1) * (v > 0.05)
 
 
 def legacy(S, v):
-    """The seven-shape track and jaw opening for faces that know only those."""
-    n = len(v); shape = ['M'] * n; gain = np.zeros(n); rank = np.zeros(n)
-    vow = [OLD[s[0]][0] if s[0] in VOWELS else None for s in S]
+    """The seven-shape track for faces that know only those."""
+    n = len(v); shape = ['M'] * n; rank = np.zeros(n)
+    vow = [OLD[s[0]] if s[0] in VOWELS else None for s in S]
     for i, (c, a, b, _) in enumerate(S):
         f0, f1 = int(a * HZ + 0.5), int(b * HZ + 0.5)
         if c == 'z':
             for f in range(max(0, f0), min(n, f1)):
-                if v[f] > 0.06: shape[f] = 'A' if v[f] > 0.6 else 'E'; gain[f] = 0.9
+                if v[f] > 0.06: shape[f] = 'A' if v[f] > 0.6 else 'E'
             continue
-        sh, o = OLD[c]
-        if sh is None: sh = next((vow[j] for j in (i + 1, i + 2, i - 1, i - 2) if 0 <= j < len(S) and vow[j] and abs(S[j][1] - a) < 0.35), 'E')
+        sh = OLD.get(c) or next((vow[j] for j in (i + 1, i + 2, i - 1, i - 2) if 0 <= j < len(S) and vow[j] and abs(S[j][1] - a) < 0.35), 'E')
         r = 3 if c in 'mf' else 2 if vow[i] else 1
         if f1 <= f0:
             if r == 1 or (r == 2 and b - a < 0.025): continue
             f0 = int((a + b) / 2 * HZ); f1 = f0 + 1
         for f in range(max(0, f0), min(n, f1)):
             if rank[f] > r: continue
-            shape[f], gain[f], rank[f] = sh, 0.45 + 0.55 * o, r
-    out = np.array([min(v[f], 0.6) * 0.12 if shape[f] == 'M' else max(v[f], 0.15 if rank[f] == 2 else 0) * gain[f] for f in range(n)])
-    out = np.convolve(np.pad(out, 1, mode='edge'), [0.2, 0.6, 0.2], 'valid')
-    if out.max() < 0.4 and v.max() > 0:  # a hum still stirs the jaw a little
-        out = out * (0.4 / out.max()) if out.max() > 0.15 else np.maximum(out, v * 0.4 / v.max())
-    return out, shape
+            shape[f], rank[f] = sh, r
+    return shape
 
 
 def encode(S):
@@ -388,14 +429,14 @@ def encode(S):
 def track(x, line):
     """x: 16 kHz mono. -> (track, confidence 0..1)"""
     dur = len(x) / SR
-    W, units = script(line)
+    W, units, mods = script(line)
     e = uniform_filter1d(frames(x), 3); top = np.percentile(e, 95)
     voiced = e > max(top - 32, -60); audible = e > max(top - 27, -58)
     loud = uniform_filter1d(frames(band(x, 250, 3000)), 5) - top
     cry = bool(W) and direct.is_noise(speak(line.get('say') or line['text']))
     path = align.viterbi(align.emissions(x), [a for _, a in units]) if units else None
     conf = float(np.mean([q for *_, q in path])) if path else 0.0
-    if path and conf >= (0.5 if cry else 0.2): seg = segment(rescue(path, voiced), units, W, voiced, audible, dur, cry or line.get('mood') == 'singing')
+    if path and conf >= (0.5 if cry else 0.2): seg = segment(rescue(path, voiced), units, W, voiced, audible, dur, cry or line.get('mood') == 'singing', Edges(x))
     else: seg = spread(units, voiced, dur) if units else []
     prom = prominence(seg, units, W, loud, pitch(x)) if seg else {}
     S = sounds(seg, prom, units, W)
@@ -415,10 +456,10 @@ def track(x, line):
     S.sort(key=lambda s: s[1])
     for p, q in zip(S, S[1:]): p[2] = min(p[2], q[1])
     S = [s for s in S if s[2] > s[1]]
-    if not B and S: B = [((S[0][1] + S[0][2]) / 2, 0.4)]
+    if not B and S: B = [((S[0][1] + S[0][2]) / 2, 0.5)]
 
-    out, shape = legacy(S, envelope(x))
-    env = ''.join(ALPHABET[int(round(min(1, q) * 31))] for q in out)
+    v = envelope(x); shape = legacy(S, v)
+    env = ''.join(ALPHABET[int(round(q * 31))] for q in v)
     rl, k = [], 0
     while k < len(shape):
         j = k
@@ -429,7 +470,7 @@ def track(x, line):
     times, last = [], 0.0
     for i in range(len(W)):
         last = max(last, min(dur, starts.get(i, last))); times.append(int(round(last * 100)))
-    return [env, ''.join(rl), times, ' '.join(w.show for w in W), encode(S), [q for t, s in B for q in (int(round(t * 100)), int(round(s * 100)))]], conf
+    return [env, ''.join(rl), times, ' '.join(w.show for w in W), encode(S), [q for t, s in B for q in (int(round(t * 100)), int(round(s * 100)))], reach(line, mods)], conf
 
 
 def load_lines(d=None):

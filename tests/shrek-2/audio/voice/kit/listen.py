@@ -66,7 +66,7 @@ NOISE = {'and', 'a', 'uh', 'um', 'umm', 'uhh', 'ah', 'aah', 'ahh', 'hmm', 'hm', 
          'heh', 'eh', 'er', 'argh', 'agh', 'aargh', 'arr', 'arrr', 'whoa', 'woah', 'phew', 'ow', 'ouch', 'aw', 'aww', 'gah', 'whoosh', 'erm', 'err', 'urgh', 'ownd', 'mmmh', 'woohoo',
          'hmph', 'humph', 'mmph', 'ahem', 'psst', 'pst', 'tsk', 'pfft', 'pff', 'eek', 'eep', 'ew', 'eww', 'yuck', 'bleh', 'blah', 'grr', 'grrr', 'rawr', 'rahh', 'rah',
          'woo', 'wooo', 'yay', 'whoo', 'whew', 'oops', 'whoops', 'oho', 'aha', 'awww', 'oooh', 'mmmm', 'hmmm', 'hahaha', 'hehe', 'hee', 'tee', 'ho',
-         'la', 'tra', 'yah', 'hiyah', 'hyah', 'haw', 'yee', 'whee', 'brr', 'brrr', 'gulp', 'sniff', 'snort', 'ack', 'eugh', 'yech', 'meh', 'bah', 'pshaw', 'tut', 'oi', 'oy', 'ay', 'aye', 'yeehaw', 'hrk', 'hrrk', 'hurk', 'mmf', 'mmff', 'mff', 'yeeowch', 'yeowch', 'yowch', 'yeow', 'yow', 'oww', 'owch', 'urk', 'meow', 'mew', 'ribbit', 'oink', 'neigh'}
+         'la', 'tra', 'yah', 'hiyah', 'hyah', 'haw', 'yee', 'whee', 'brr', 'brrr', 'gulp', 'sniff', 'snort', 'ack', 'eugh', 'yech', 'meh', 'bah', 'pshaw', 'tut', 'oi', 'oy', 'ay', 'aye', 'yeehaw', 'hrk', 'hrrk', 'hurk', 'mmf', 'mmff', 'mff', 'yeeowch', 'yeowch', 'youch', 'yeeouch', 'yeouch', 'yowch', 'yeow', 'yow', 'oww', 'owch', 'urk', 'meow', 'mew', 'ribbit', 'oink', 'neigh'}
 
 def _num(m):
     s = m.group(0)

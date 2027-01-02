@@ -44,8 +44,9 @@ export const LIPS = {
   reachSec: 0.22,         // how far ahead a vowel colours the consonants before it
   bridgeSec: 0.07,        // shorter pauses are flowed through
   onsetSec: 0.1, releaseSec: 0.14, closeSec: 0.07, crossSec: 0.045,
-  firmGain: 1.1, weakGain: 0.78, consonantGain: 0.8, weakConsonant: 0.8, quietGain: 0.6, fullVowelSec: 0.1,
-  rhythm: 0.55,            // how far a vowel follows the loudness within its syllable
+  firmGain: 1.2, weakGain: 0.88, consonantGain: 0.9, weakConsonant: 0.85, quietGain: 0.7, fullVowelSec: 0.1,
+  rhythm: 0.5,            // how far a vowel follows the loudness within its syllable
   glideSec: 0.16, tailSec: 0.18,
+  jawGain: 1.2, jawFloor: 0.7, jawLift: 1.8, // actor.mouth from the blend; quiet lines are lifted toward the floor
   stressRiseSec: 0.14, stressFallSec: 0.22,
 };

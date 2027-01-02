@@ -96,7 +96,7 @@ test('every voiced line has blended visemes and stressed beats', () => {
     const lip = JSON.parse(readFileSync(join(DIR, `voice/${ch}.json`), 'utf8'));
     for (const [id, [, len]] of Object.entries(L)) {
       const raw = lip[id], dur = len / 48000, at = `${ch}/${id}`;
-      assert.equal(raw.length, 6, at); assert.match(raw[4], /^([A-Za-z_]\d+)+$/, at);
+      assert.equal(raw.length, 7, at); assert.ok(raw[6] >= 50 && raw[6] <= 130, at); assert.match(raw[4], /^([A-Za-z_]\d+)+$/, at);
       const T = unpack(raw), o = sample(T, 0);
       assert.ok(T.segs.length && T.segs.at(-1).b <= dur + 0.15, `${at} phones`);
       assert.ok(T.beats.length && T.beats.every(([t, s], i) => t >= 0 && t <= dur + 0.05 && s > 0 && s <= 1 && (!i || t > T.beats[i - 1][0])), `${at} beats`);
@@ -132,6 +132,10 @@ test('visemes blend, anticipate and depend on time alone', () => {
   assert.deepEqual(sample(T, 0.5), (sample(T, 1.1), sample(T, 0.5)));
   assert.deepEqual(T.beats, [[0.7, 0.8]]);
   assert.ok(Math.abs(sample(T, 0.7).stress - 0.8) < 1e-9 && sample(T, 0.63).stress > 0.2 && sample(T, 0.5).stress === 0 && sample(T, 1.5).stress < 0.05);
+  assert.ok(at(0.95).open > 0.7 && at(0.64).open < 0.05 && at(0.5).open < at(0.95).open, 'the jaw follows the shapes');
+  const hush = unpack([env, 'M5I5U10M2A13M15', [20], 'stooma', '_20S10D10V20M8A52', [70, 80], 65]);
+  assert.ok(sample(hush, 0.95 - LIPS.leadSec).visemes.A < at(0.95).visemes.A * 0.8, 'a whisper moves less');
+  assert.ok(sample(hush, 0.64 - LIPS.leadSec).visemes.M > 0.95, 'and still closes');
   const old = unpack(['0vvvv0', 'M1A4M1', [4], 'ah']); assert.ok(sample(old, 0.08).visemes.A > 0.5, 'older tracks still blend');
 });
 

@@ -37,6 +37,9 @@ some any there here then when where which who whom whose what how just very too 
 # Among those, the ones that take a beat more readily.
 MID = set("not don't didn't won't can't couldn't never this that these those what who why how where when you me my your mine all now then up out off down away".split())
 
+# Words that tend to carry the point of a sentence.
+STRONG = set("no never not nothing nobody none stop wait why what who yes please help love hate always everything everyone everybody all only mine really impossible enough now".split())
+
 _D = None
 
 
