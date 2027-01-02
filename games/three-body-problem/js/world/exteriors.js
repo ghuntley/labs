@@ -1,9 +1,11 @@
 // Campuses, forests, villages and the places between.
-import { shader, fxMesh, ADD, PI, N, E, W, face, THREE, tree, pine, deadTree, tuft, fern, terrain, fbm2, woods, undergrowth, basin, ribbon, block, works, skyline, streetlamp, motes, smoke, smooth, rng, damp, win, gap, frame, item, beams, crowd, CIV, eave, hall, hut, institute, column, rail, boulder, swarm, flock, FOG, curtain, flags } from './common.js';
+import { shader, fxMesh, ADD, PI, N, E, W, face, THREE, pine, fern, block, works, skyline, streetlamp, motes, smoke, smooth, rng, damp, win, gap, frame, item, beams, crowd, CIV, hall, rail, boulder, swarm, flock, curtain, flags } from './common.js';
 import { Kit } from '../gfx/kit.js';
 import { slicedShip } from './slices.js';
 import * as X from './exteriors_kit.js';
 import * as A from './exteriors_arch.js';
+import * as PAL from './exteriors_palace.js';
+import * as SET from './exteriors_sets.js';
 
 const WARM = 0xffc890;
 const GUARDS = ['guardm', 'guard', 'soldier67', 'corpsf', 'magang', 'cadre'];
@@ -42,20 +44,17 @@ function ground(S, era) {
       col = mix(col, vec3(0.55, 0.53, 0.5), ln * ${old ? '0.16' : '0.3'} * smoothstep(0.35, 0.6, n4.r * 0.6 + n1.g * 0.5)); }`,
   });
   X.range(S, { r0: 900, r1: 2600, h: 260, arc: [PI * 0.9, PI * 1.75], kind: 'range', canopy: 0.6, canopyC: 0x3a4030, seed: 2 });
-  institute(S, 0, -75, 0, 80, 16, 4, { wc: 0xd8c0b0, solid: false }); institute(S, -62, 0, E, 70, 14, 3, { solid: false, roof: false }); institute(S, 62, -10, W, 60, 14, 3, { solid: false });
-  institute(S, -20, 90, PI, 60, 14, 3, { solid: false }); institute(S, 45, 84, PI, 40, 12, 2, { solid: false, roof: false, wc: 0xb0a8a0 });
+  SET.campusGrounds(S, old);
   // poplars and scholar trees ring the ground
   X.later(S, () => {
     const R = rng(21), turn = () => (old ? R.range(0.2, 0.75) : 0), put = (sp, x, z, s, lod) => X.plant(k, sp, x, 0, z, { s, R, lod, turn: sp === 'oldpine' ? 0 : turn() });
-    for (let z = -56; z <= 56; z += 8) for (const s of [-1, 1]) { if (old && s > 0 && Math.abs(z) < 28) continue; put(R() < 0.6 ? 'poplar' : 'locust', s * (40 + R() * 3) + (old && s > 0 ? 6 : 0), z + R.range(-1, 1), R.range(0.9, 1.2), Math.abs(z) < 30 ? 0 : 1); }
+    for (let z = -56; z <= 56; z += 8) for (const s of [-1, 1]) { if (old && s > 0 && Math.abs(z) < 28) continue; put(R() < 0.6 ? 'poplar' : 'locust', s * ((old && s < 0 && z > -16 ? 58 : 40) + R() * 3) + (old && s > 0 ? 6 : 0), z + R.range(-1, 1), R.range(0.9, 1.2), Math.abs(z) < 30 ? 0 : 1); }
     for (let x = -52; x <= 52; x += 6.5) put('poplar', x + R.range(-1, 1), 66 + R.range(-1.5, 1.5), R.range(1, 1.3), 1);
-    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) put(i % 2 ? 'oldpine' : 'elm', s * (30 + i * 7), -62 + R.range(-1, 1), R.range(0.9, 1.2), 1);
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) put(i % 2 ? 'oldpine' : 'elm', s * (30 + i * 7), -64 + R.range(-1, 1), R.range(0.9, 1.2), 1);
     for (let i = 0; i < 260; i++) { const x = R.range(-300, 300), z = R.range(-300, 300); if (Math.abs(x) < 75 && Math.abs(z) < 105) continue; put(R.pick(['poplar', 'elm', 'locust']), x, z, R.range(1, 1.5), 3); }
   });
   if (old) {
-    for (const z of [-44, 44]) { for (const s of [-1, 1]) k.cyl('satin', 0xcccccc, s * 3.6, 0, z, 0.06, 2.4); k.rod('satin', 0xcccccc, [-3.6, 2.4, z], [3.6, 2.4, z], 0.06); }
-    for (let i = 0; i < 5; i++) k.box('concrete', 0x999999, 38 + i * 1.2, 0, 0, 1.2, 0.5 + i * 0.5, 50);
-    const infield = (x, z) => smooth(0.5, -1.5, oval(x, z)) + smooth(8, 10, oval(x, z)) * 0.8;
+    const infield = (x, z) => (x < -39.5 && z > -15.5 && z < 45.5) || (x > 37 && Math.abs(z) < 25.5) ? 0 : smooth(0.5, -1.5, oval(x, z)) + smooth(8, 10, oval(x, z)) * 0.8;
     X.cover(S, { box: [-48, -64, 48, 64], n: 50000, h: [0.12, 0.3], wide: 1.5, at: (x, z) => Math.min(1, infield(x, z)) * (0.35 + 0.65 * X.patchy(0.1, 0.35, 0.6)(x, z)), c0: [1.25, 1.1, 0.85], c1: [1.6, 1.3, 0.85], vary: (x, z) => X.fbm(x * 0.1, z * 0.1, 2), fade: 60 });
     X.cover(S, { box: [-48, -64, 48, 64], n: 9000, cell: X.CELL.dry, h: [0.2, 0.5], wide: 1.3, at: (x, z) => Math.min(1, infield(x, z) + 0.1) * X.patchy(0.12, 0.5, 0.65, 7)(x, z), c0: [0.8, 0.78, 0.7], seed: 3 });
     X.cover(S, { box: [-40, -60, 40, 60], n: 2000, cell: X.CELL.weeds, h: [0.2, 0.35], at: (x, z) => (oval(x, z) < 0 ? X.patchy(0.2, 0.55, 0.7, 2)(x, z) : 0), seed: 4 });
@@ -77,7 +76,8 @@ function ground(S, era) {
   }
   S.solid(0, -14, 14, 6);
   for (let i = 0; i < 6; i++) { const x = (i % 2 ? 1 : -1) * 24, z = -20 + (i >> 1) * 16; k.box('planks', 0xbbbbbb, x, 0, z, 0.15, 2.6, 8); S.pic('dazibao', x - Math.sign(x) * 0.09, 1.5, z, 4, -Math.sign(x) * E, { v: i }); S.pic('dazibao', x - Math.sign(x) * 0.09, 1.5, z + 2.5, 3, -Math.sign(x) * E, { v: i + 7 }); }
-  for (let i = 0; i < 5; i++) S.pic('banner2', -24 + i * 12, 8, -66.9, 1.6, 0, { v: i });
+  for (const x of [-11.7, -3.9, 3.9, 11.7]) S.pic('banner2', x, 9.5, -73.4, 1.4, 0, { v: Math.round(x + 20) });
+  S.pic('banner', 0, 17.95, -73.0, 18, 0, { v: 3 });
   X.cover(S, { box: [-50, -66, 50, 70], n: 14000, h: [0.15, 0.4], wide: 1.4, at: (x, z) => { const d = oval(x, z); return d > 8.5 ? 0.7 : d < -0.5 ? smooth(-8, -1, d) * X.patchy(0.15, 0.4, 0.6)(x, z) : 0; }, c1: [1.2, 1.1, 0.8] });
   X.strew(S, 150, [-26, -40, 26, 45], (x, z, R) => X.stoneAt(S, R, x, 0, z, R.range(0.03, 0.09), { c: 0xa89888, sy: 0.7 }));
   return F;
@@ -86,17 +86,13 @@ const mob = (S, x0, z0, x1, z1, n, o = {}) => crowd(S, n, x0, z0, x1, z1, { at: 
 const REDS = [0xb01810, 0xa01410, 0xc02018, 0x981410];
 
 function compound(S, night) {
-  S.setMood(night ? 'night' : 'overcast', night ? { wet: 0.5, fog: 0.008, stars: 0.8, cloud: 0.2 } : { fog: 0.004, wet: 0.1 });
-  const k = S.k; k.floor('asphalt', 0x999999, 0, 0, 0, 600, 600); S.zone(-10, -8, 10, 10);
-  institute(S, 0, -20, 0, 40, 14, 4, { wall: 'precast', wc: 0xb0aca0, lit: night ? 0.3 : 0, roof: false, solid: false });
-  k.box('paving', 0x999999, 0, 0, -10.5, 44, 0.12, 5);
-  for (const s of [-1, 1]) { k.box('concrete', 0x9a9a90, s * 24, 0, 20, 30, 2.6, 0.4); S.extra('trooper', s * 4, -9, 0, 'guard'); }
-  S.prop('booth', -12, 18, 0, undefined, { solid: false });
-  S.prop('santana', 6, 4, 2.8); S.prop('car', -7, 3, 0.3, 0x3a4430); S.prop('lorry', -14, -2, 1.4, undefined, { solid: false });
+  S.setMood(night ? 'night' : 'overcast', night ? { wet: 0.45, fog: 0.004, stars: 0.8, cloud: 0.2 } : { fog: 0.0016, wet: 0.05, sunK: 2.4, el: 30, az: 40, sun: '#fff0e0', cloud: 0.7, disc: 0.3, top: '#6a7888', hor: '#b8bcc0' });
+  S.zone(-10, -8, 10, 10);
+  SET.compoundYard(S, night);
+  for (const s of [-1, 1]) S.extra('trooper', s * 4, -9, 0, 'guard');
+  S.prop('santana', 6, 4, 2.8); S.prop('car', -7, 3, 0.3, 0x3a4430); S.prop('lorry', -16, -3, 1.5, undefined, { solid: false });
   streetlamp(S, -9, -7.5, 0.6, night); streetlamp(S, 9, -7.5, -0.6, night);
   flags(S, [[14, 0, -9, 9.6, 0xc01810]], { pole: 0x999999 });
-  woods(S, 30, -60, -5, 60, 50, { kind: 'tree', solid: false, avoid: x => Math.abs(x) < 16 });
-  skyline(S, 0, 0, 150, 400, 40, { h0: 20, h1: 80 });
   S.start(-0.8, 0, E); S.mark('a', 1, -0.3, W);
   S.L.amb = night ? 'night' : 'city'; S.cam('open', [-6, 2.2, 8], [1, 2, -4], 48);
 }
@@ -318,24 +314,14 @@ export const EXTERIORS = {
     frame(S, 'proj', 0, 2.2, -6, 2.4, 1.5); S.light(0, 3, 1, 0x90a8e0, 8, 1, { p: 10 });
   },
   city(S) {
-    S.setMood('haze', { az: 100, el: 32, fog: 0.0009, fall: 0.004, top: '#4a6a90', hor: '#c0c4c4', sunK: 3, sat: 0.95, exp: 0.9, cloud: 0.5 });
-    const k = S.k; k.floor('concrete', 0xa0a098, 0, 0, 0, 1500, 1500); S.zone(-6, -4, 6, 8);
-    skyline(S, 0, -300, 120, 500, 70, { h0: 30, h1: 140, arc: [PI * 0.55, PI * 1.45] });
-    // the looped tower
-    const tx = -20, tz = -320;
-    for (const s of [-1, 1]) k.box('fac1', 0x6a7480, tx + s * 45, 0, tz, 45, 200, 45, { rz: s * 0.1 });
-    k.box('fac1', 0x6a7480, tx, 165, tz, 110, 40, 45); k.box('fac1', 0x6a7480, tx, 0, tz + 30, 130, 35, 50);
-    S.spot('p2', tx, tz, 120, { fy: 0, far: 130, pad: 90 });
-    // weeds in a broken slab
-    k.box('concrete', 0x999999, -4, 0, -9, 5, 0.5, 3, { ry: 0.3 }); k.box('concrete', 0x8a8a8a, -2.5, 0.2, -9.5, 3, 0.4, 2.5, { rz: 0.2, ry: 0.5 });
-    undergrowth(S, 40, -6.5, -10.5, -1.5, -7.5, { kinds: ['tuft', 'tuft', 'bush'], s: 1.1, ground: () => 0.4 });
+    // a clear Sunday morning; the sun catches the glass of the new towers
+    S.setMood('day', { az: 62, el: 24, fog: 0.0007, fall: 0.003, top: '#3a68a4', hor: '#c8ccd0', fogC: '#b4bcc4', sun: '#ffe8cc', sunK: 3.4, cloud: 0.35, sat: 1.0 });
+    S.zone(-6, -4, 6, 8); S.shadowR = 40;
+    SET.cityLot(S);
+    S.spot('p2', -20, -320, 120, { fy: 0, far: 130, pad: 90 });
     S.spot('p1', -4, -9, 1, { pad: 3 });
-    // old wall and dead tree
-    k.box('brick', 0xaaaaaa, 26, 0, -34, 30, 5, 1.2, { ry: -0.5 }); k.box('roof', 0x777777, 26, 5, -34, 30.5, 0.6, 1.8, { ry: -0.5 });
-    if (!S.dry) deadTree(k, rng(3), 17, -28, 1.3);
     S.spot('p3', 17, -28, 6, { far: 10, pad: 7 });
-    S.prop('bicycle', 3, 5, 0.8, 0x222222); S.prop('rubble', -14, -16, 1, undefined, { solid: false });
-    for (let i = 0; i < 3; i++) { const x = [-190, 150, 260][i], z = -180 - i * 30; k.box('satin', 0xc8a020, x, 0, z, 3, 90, 3); k.box('satin', 0xc8a020, x + 15, 88, z, 70, 2.5, 2.5); }
+    S.prop('bicycle', 3, 5, 0.8, 0x222222);
     S.start(0, 4, N); S.cam('aim', [0, 1.7, 4], [0, 10, -50], 60); S.cam('open', [5, 1.2, 9], [10, 20, -100], 55); S.L.amb = 'city';
   },
   miyun(S) {
@@ -361,92 +347,91 @@ export const EXTERIORS = {
     X.stand(S, 500, [-400, -700, 400, 200], (R, x, z) => (Math.abs(x - 5) < 45 && z < 70 || (x > 0 && x < 90) ? null : R.pick(['poplar', 'poplar', 'elm', 'pine'])), { s: [0.9, 1.4], cap: 12, near: 40, mid: 80, far: 150 });
     X.stand(S, 80, [-60, -120, 60, 60], (R, x, z) => (Math.abs(x) < 9 || Math.abs(x - 14) < 8 || Math.hypot(x + 22, z - 24) < 13 ? null : 'shrub'), { s: [0.7, 1.6], cap: 14, seed: 4 });
     X.strew(S, 60, [-30, -70, 30, 30], (x, z, R) => { if (Math.abs(x) > 3 && Math.abs(x - 14) > 4) X.stoneAt(S, R, x, G.h(x, z), z, Math.abs(x) < 7 ? R.range(0.05, 0.15) : R.range(0.2, 0.7)); });
-    block(S, -22, 24, 16, 10, 5, { mat: 'concrete', c: 0xb0b0a8, solid: false }); S.k.panel(1.4, 0xffd8a0, -13.95, 1.5, 24, 6, 1.5, E); S.light(-12, 2.5, 24, WARM, 12, 1, { p: 20 });
+    SET.observatory(S, -22, 24); S.light(-12, 2.5, 24, WARM, 12, 1, { p: 20 });
     for (let z = 10; z > -60; z -= 20) { S.k.cyl('metal', 0x444444, -3, 0, z, 0.06, 1); S.k.ball(3, 0xffd8a0, -3, 1.05, z, 0.1); S.light(-3, 1.2, z, WARM, 8, 0.8, { p: 8 }); }
     S.start(0, 16, N); S.mark('a', 1.4, 14); S.L.lead = true; S.spot('dishes', 0, -40, 1.5, { r: 3 }); S.L.speed = 1.3;
     S.L.surface = 'soft'; S.L.amb = 'night'; S.cam('open', [-10, 3, 30], [14, 6, -60], 50);
   },
   planetarium(S) {
     S.setMood('night', { wet: 0.2, fog: 0.004, stars: 0.6, cloud: 0.1 }); S.L.sky = 'night'; S.skies = { night: { stars: 0.8, milky: 0.3, hor: '#2a2a3a', glow: '#ff8a40' } };
-    const k = S.k; k.floor('paving', 0x999999, 0, 0, 0, 800, 800); S.zone(-10, -6, 10, 10);
-    // the domed hall behind
-    k.box('precast', 0xb8b0a0, 0, 0, 30, 60, 12, 24); k.cyl('precast', 0xb8b0a0, 0, 12, 30, 13, 4); k.ball('metal', 0x8a7a60, 0, 16, 30, 13, { half: true, n: 32 });
-    for (let i = -3; i <= 3; i++) k.cyl('concrete', 0xc8c0b0, i * 3, 0, 16.5, 0.5, 10); k.box('concrete', 0xc8c0b0, 0, 10, 17, 22, 1.5, 3, { skip: '' });
-    k.panel(1.2, 0xffc080, 0, 0, 17.95, 8, 5, PI); S.light(0, 3, 15, WARM, 14, 1, { p: 30 });
-    for (const s of [-1, 1]) { streetlamp(S, s * 12, -4, -s * E); k.box('concrete', 0x888888, s * 16, 0, 4, 4, 0.6, 16); }
-    woods(S, 30, -60, -40, 60, 10, { kind: 'tree', solid: false, avoid: x => Math.abs(x) < 18 });
-    skyline(S, 0, 0, 200, 500, 50, { h0: 15, h1: 60, arc: [PI * 0.6, PI * 1.4] });
+    S.zone(-10, -6, 10, 10);
+    SET.planetariumHall(S);
+    for (const s of [-1, 1]) streetlamp(S, s * 12, -4, -s * E);
     S.prop('trestle', 2, 1, -0.5); S.on('goggles', 2, 0.76, 1, -0.5); S.spot('press', 2, 1, 0.9); S.extra('civm', 2.8, 0, -2, 'idle');
     S.start(0, 3, N); S.cam('code', [0, 1.6, 3], [0, 30, -40], 70); S.cam('sky', [0, 1.6, 3], [5, 25, -40], 65);
     S.L.amb = 'night'; S.cam('open', [-8, 2, -8], [2, 8, 25], 55);
   },
   church(S) {
-    S.setMood('dawn', { az: 200, el: 8, fog: 0.003 });
-    const k = S.k, c = 0x9a9a98; k.floor('paving', 0xa0a0a0, 0, 0, 0, 800, 800); S.zone(-10, -8, 10, 12);
-    const z = -20;
-    k.box('block', c, 0, 0, z - 15, 22, 16, 30); k.gable('roof', 0x666666, 0, 16, z - 15, 22, 6, 30, 'block', c, 0.3);
-    for (const x of [-9, 0, 9]) {
-      const h = x ? 24 : 28; k.box('block', c, x, 0, z, 6, h, 6); k.box('concrete', 0xb0b0b0, x, h, z, 6.6, 0.6, 6.6);
-      k.cyl('block', c, x, h + 0.6, z, 2.6, 4, { n: 8 }); k.ball('roof', 0x666666, x, h + 4.6, z, 2.8, { half: true }); k.box('metal', 0x888888, x, h + 7.2, z, 0.2, 3, 0.2); k.box('metal', 0x888888, x, h + 9, z, 1.6, 0.2, 0.2, { skip: '' });
-      k.panel('satin', 0x4a2a1a, x, 0.6, z + 3.02, 3, 5); k.geo('satin', 0x4a2a1a, new THREE.CircleGeometry(1.5, 16, 0, PI), x, 5.6, z + 3.02);
-      for (const y of [10, 17]) S.pic('stained', x, y + 2, z + 3.03, 1.8);
-      for (const y of [8, 16]) k.box('concrete', 0xb0b0b0, x, y, z, 6.4, 0.4, 6.4, { skip: '' });
-    }
-    S.stairs('concrete', 0xaaaaaa, 0, z + 6, z + 3.2, 26, 0, 0.6, { walk: false }); S.light(0, 4, z + 5, WARM, 14, 1, { p: 30 });
-    for (const s of [-1, 1]) { for (let i = 0; i < 6; i++) k.box('block', c, s * 14, 0, -10 + i * 4, 0.6, 2.5, 0.6); rail(S, s * 14, -10, s * 14, 10, 0, { c: 0x222222, h: 2 }); }
-    woods(S, 20, -40, -20, 40, 30, { kind: 'tree', solid: false, avoid: x => Math.abs(x) < 16 });
-    skyline(S, 0, 0, 150, 400, 40, { h0: 20, h1: 70 });
+    // pale first light from the east
+    S.setMood('dawn', { az: 55, el: 12, fog: 0.0014, fall: 0.006, top: '#5a7098', hor: '#e0d4cc', glow: '#ffc8a8', glowK: 0.25, sun: '#ffd8c0', sunK: 3.0, fogC: '#b0b4c0', cloud: 0.4, wet: 0.1, amb: 0.6, env: 1.3, night: 0.45 });
+    S.zone(-10, -8, 10, 12); S.shadowR = 40;
+    SET.churchSquare(S);
+    S.light(0, 4, -14, WARM, 14, 1, { p: 30 });
     S.prop('car', 8, 9, 2.6, 0x5a6068); S.start(5.5, 10, face(5.5, 10, 0, -6)); S.spot('steps', 0, -6.5, 1.5, { r: 2, a: N }); S.L.speed = 0.9; S.L.amb = 'city'; S.cam('open', [6, 1.5, 12], [0, 10, -20], 55);
   },
   moat(S) {
-    S.setMood('sunset', { az: 230, el: 9, fog: 0.0012 });
-    const k = S.k; { const sh = (x, z) => Math.min(-z, z + 50); S.water = { y: -2, amp: 0.04, deep: 0x14201a, shallow: 0x34402a, bed: 0x4a4430, murk: 0.9, chop: 0.55, scale: 0.7, flow: [0.15, 0.02], foam: 0.25, foamW: 0.5, refl: 1.25, distort: 0.8, scum: 0.5, gloss: 0.8,
-      map: { box: [-400, -52, 400, 2], depth: (x, z) => 0.6 + Math.min(3, Math.max(0, sh(x, z)) * 0.4), shore: sh, max: 6, reach: 25 } }; }
+    // low sun from the west rakes along the wall and gilds the roofs
+    S.setMood('sunset', { az: 300, el: 10, fog: 0.0008, fall: 0.004, sun: '#ffa860', sunK: 4.0, top: '#3a5284', hor: '#f0a870', glow: '#ff8038', glowK: 0.4, fogC: '#b09c94', cloud: 0.4, cloudC: '#f0a880', exp: 1.1, sat: 1.08, amb: 0.5, env: 1.1, rays: 0.4, night: 0.3, grade: 0.75 });
+    S.shadowR = 60;
+    const k = S.k, cx = -40, cz = -59;
+    {
+      const sh = (x, z) => { const inner = Math.max(cx - 9 - x, z - (cz + 9)), outer = Math.min(-z, x - (cx - 59)); return z > cz + 9 ? Math.min(-z, z - (cz + 9), x - (cx - 59)) : Math.min(inner, outer); };
+      S.water = { y: -2, amp: 0.03, deep: 0x14201a, shallow: 0x34402a, bed: 0x4a4430, murk: 0.9, chop: 0.5, scale: 0.7, flow: [0.15, 0.02], foam: 0.2, foamW: 0.5, refl: 1.3, distort: 0.7, scum: 0.45, gloss: 0.8,
+        map: { box: [-110, -400, 400, 2], depth: (x, z) => 0.6 + Math.min(3, Math.max(0, sh(x, z)) * 0.4), shore: sh, max: 6, reach: 25 } };
+    }
     k.box('block', 0x999999, 0, -4, 40, 800, 4, 80, { top: 'paving', topC: 0xaaaaaa }); S.zone(-14, 1, 14, 12);
-    rail(S, -60, 0.3, 60, 0.3, 0, { c: 0xc8c4b8, mat: 'concrete', h: 1.1 });
-    // the palace wall and a corner tower
-    k.box('block', 0x999999, 0, -4, -150, 900, 5, 200); k.box('plaster', 0x9a2a20, 0, 1, -56, 700, 10, 8); k.box('roof', 0xd8a040, 0, 11, -56, 700, 0.8, 9);
-    for (let x = -340; x < 340; x += 4) k.box('plaster', 0x9a2a20, x, 11.8, -52.5, 2.2, 1.2, 0.8, { raw: true });
-    k.box('plaster', 0x9a2a20, -30, 1, -58, 22, 11, 22);
-    hall(S, -30, -58, 0.0, { w: 14, d: 10, h: 5, y: 12, base: 0.5, roof: 0xe0a840, trim: 0xb07a20, tiers: 2, solid: false });
-    hall(S, -30, -58, E, { w: 14, d: 8, h: 5, y: 12, base: 0.5, roof: 0xe0a840, trim: 0xb07a20, solid: false });
-    hall(S, 80, -110, 0, { w: 50, d: 24, h: 10, y: 1, base: 6, roof: 0xe0a840, trim: 0xb07a20, tiers: 2, solid: false });
-    k.floor('asphalt', 0x999999, 0, 0.01, 18, 800, 10);
-    for (let x = -60; x <= 60; x += 12) if (!S.dry) tree(k, rng(x + 100), x, 11.5, 1.2, 0, 0xc8c890);
+    k.box('block', 0x888888, cx - 59 - 150, -4, -300, 300, 4.5, 600, { top: 'grass', topC: 0x889070 });
+    PAL.forbiddenCity(k, cx, cz);
+    A.model(k, 0, 0, 0, 0, m => {
+      const G = () => m.c('plaster', 0xb8b2a6);
+      PAL.balustrade(m, G, -24, 0.35, 24, 0.35, 0, { h: 1.05 });
+      PAL.balustrade(m, G, -100, 0.35, -24, 0.35, 0, { h: 1.05, fine: false }); PAL.balustrade(m, G, 24, 0.35, 160, 0.35, 0, { h: 1.05, fine: false });
+      G().box(30, -0.3, 0.3, 260, 0.32, 0.9, 0.9);
+      // across the road, the grey roofs and red walls of the neighbouring park
+      m.at(0, 0, 30, PI, () => PAL.yardWall(m, 240, { h: 4 }));
+    });
+    SET.road(S, 21, 13, { lanes: 4 });
+    SET.traffic(S, [[17.5, 1, 10], [24, -1, 11]], { n: 16, buses: 2, glow: 0.8 });
+    for (const x of [-18, 18, -42, 42]) { S.prop('exhuadeng', x, 13.8, 0, undefined, { solid: false, glow: 0.6 }); }
+    S.prop('exbin', -8.5, 12.2, PI, undefined, { solid: false }); S.prop('parkbench', 16, 5, PI, undefined, { solid: false });
+    for (const s of [-1, 1]) for (let i = 0; i < 6; i++) S.prop('exguardrail', s * (20 + i * 3), 14.2, 0, undefined, { solid: false });
+    X.later(S, () => {
+      const R = rng(8);
+      for (let x = -84; x <= 120; x += 12) X.plant(k, x % 24 ? 'willow' : 'locust', x, 0, 12.6, { s: R.range(0.85, 1.05), R, lod: Math.abs(x) < 30 ? 0 : 1 });
+      for (let z = -10; z > -400; z -= 11) X.plant(k, 'willow', cx - 63 - R() * 3, 0.5, z, { s: R.range(1, 1.3), R, lod: z > -120 ? 1 : 3 });
+      for (let i = 0; i < 160; i++) X.plant(k, R.pick(['elm', 'locust', 'oldpine', 'poplar']), cx - 70 - R() * 200, 0.5, R.range(-500, 60), { s: R.range(1, 1.5), R, lod: 3 });
+      for (let i = 0; i < 90; i++) X.plant(k, R.pick(['oldpine', 'elm', 'locust']), R.range(-150, 200), 0, R.range(36, 120), { s: R.range(1, 1.4), R, lod: i < 20 ? 2 : 3 });
+      for (let i = 0; i < 50; i++) { const x = R.range(cx + 30, cx + 300), z = R.range(cz - 300, cz - 20); X.plant(k, 'oldpine', x, 0.6, z, { s: R.range(1.2, 1.6), R, lod: 3 }); }
+    });
     S.prop('car', 5, 9.5, E, 0x5a6068); S.prop('santana', -6, 9.5, E); S.prop('parkbench', -1, 6, PI);
     S.start(2, 4, N); S.mark('car', -5, 7.6, 0.8, { to: 'carIn' }); S.mark('carIn', 0.4, 3.6); S.mark('exitFor', -5, 7.8, 0);
     frame(S, 'proj', 1, 3.2, -6, 3, 1.9);
     S.L.amb = 'lake'; S.cam('open', [12, 2.5, 8], [-20, 10, -55], 50);
   },
   temple(S) {
-    S.setMood('gloom', { top: '#1a2440', hor: '#6a6a88', glow: '#c08060', sun: '#b0b8e0', sunK: 1.4, cloud: 0.4, stars: 1, fog: 0.004, wet: 0.1, el: 25, az: 200 });
+    S.setMood('gloom', { top: '#1a2440', hor: '#6a6a88', glow: '#c08060', sun: '#b0b8e0', sunK: 1.4, cloud: 0.4, stars: 1, fog: 0.004, wet: 0, el: 25, az: 200 });
     const k = S.k;
     X.land(S, { core: [-40, -50, 40, 40], step: 2, ext: 1600, like: 'forest', layers: ['moss', 'litter', 'soil', 'duff', 'rock'], canopy: 0.8, canopyC: 0x26341e, slope: 0.7,
       shape: () => (x, z) => { const r = Math.hypot(x, z + 10), back = 1 - 0.8 * smooth(0, 60, z); return -0.05 + smooth(32, 360, r) * 240 * (0.2 + X.form('hills', x, z, 1500, 0.4, 0.1)) * back; } });
     k.floor('paving', 0xa8a49c, 0, 0, -2, 30, 36); S.zone(-12, -14, 12, 14);
     // the main hall, open at the front
-    const hz = -20; k.box('block', 0xa8a49c, 0, 0, hz, 20, 0.6, 11); S.stairs('block', 0xa8a49c, 0, -13.5, -14.5, 6, 0, 0.6, { walk: false });
-    k.box('plaster', 0x8a2a20, 0, 0.6, hz - 4.5, 18, 6, 0.4); for (const s of [-1, 1]) { k.box('plaster', 0x8a2a20, s * 9, 0.6, hz, 0.4, 6, 9); k.box('plaster', 0x8a2a20, s * 6.5, 0.6, hz + 4.5, 5, 6, 0.4); }
-    for (let i = -3; i <= 3; i++) column(S, i * 3, hz + 4.8, 6, 0.3, { y: 0.6, solid: false });
-    k.box('satin', 0x1c4a50, 0, 6.2, hz, 19, 0.8, 10, { skip: '' }); eave(S, 0, 7, hz, 24, 15, 5, { lift: 1 });
+    const hz = -20; PAL.templeCourt(k, hz); S.stairs('block', 0xa8a49c, 0, -13.2, -14.3, 6, 0, 0.6, { walk: false });
     S.prop('buddha', 0, hz - 2, 0, undefined, { y: 0.6, s: 1.3, solid: false }); S.light(0, 3, hz + 1, 0xffa050, 12, 1.5, { p: 30, fl: 1 });
     for (const s of [-1, 1]) { S.prop('candles', s * 3, hz - 1, 0, undefined, { y: 0.6, solid: false }); S.prop('stonelantern', s * 5, -10); S.prop('stonelantern', s * 5, 4); S.light(s * 5, 1.5, -10, WARM, 7, 1, { p: 8 }); S.light(s * 5, 1.5, 4, WARM, 7, 1, { p: 8 }); }
-    for (const s of [-1, 1]) { k.box('plaster', 0x8a2a20, s * 15, 0, -2, 0.6, 3.5, 36); k.box('roof', 0x666666, s * 15, 3.5, -2, 1.4, 0.4, 36.5); k.box('plaster', 0x8a2a20, s * 9, 0, 16, 12, 3.5, 0.6); k.box('roof', 0x666666, s * 9, 3.5, 16, 12.5, 0.4, 1.4); }
-    for (const s of [-1, 1]) column(S, s * 3, 16, 4.5, 0.3, { solid: false }); eave(S, 0, 4.5, 16, 9, 4, 2);
+    for (const s of [-1, 1]) S.light(s * 4.5, 4.3, hz + 6.5, 0xff7040, 8, 0.8, { p: 8 });
     S.prop('censer', 0, -6); smoke(S, 0, 1.4, -6, { size: 0.3, rate: 4, col: 0xaaaaaa, a: 0.2 });
     X.one(S, 'oldpine', -10, -2, { s: 1.1, y: 0 }); X.one(S, 'oldpine', 10.5, 8, { s: 0.9, y: 0 }); S.solid(-10, -2, 0.8, 0.8); S.solid(10.5, 8, 0.8, 0.8);
-    X.stand(S, 1500, [-250, -300, 250, 150], (R, x, z) => (Math.abs(x) < 19 && z > -30 && z < 22 ? null : R.pick(['pine', 'fir', 'fir', 'elm'])), { s: [1, 1.5], cap: 20, near: 20 });
+    X.stand(S, 1500, [-250, -300, 250, 150], (R, x, z) => (Math.abs(x) < 32 && z > -30 && z < 22 ? null : R.pick(['pine', 'fir', 'fir', 'elm'])), { s: [1, 1.5], cap: 20, near: 20 });
     S.prop('lowtable', 6, -1); S.on('scroll', 6, 0.43, -1); S.litter(12, 5, -2, 8, 1);
     S.start(4, 1, N); S.mark('a', -4, -11); frame(S, 'orbit', 3, 4, -6, 3, 3);
     S.mark('gate', 0, 13.5, N, { to: 'gateIn', pace: 2.4 }); S.mark('gateIn', 2.4, 1.6); S.mark('pray', 0.5, -12.8, N, { pose: 'pray', pace: 2.6 });
     S.L.amb = 'night'; S.cam('open', [-3, 3, 12], [1, 3.5, -15], 50);
   },
   ambulance(S) {
-    S.setMood('night', { wet: 0.6, fog: 0.01 });
-    const k = S.k; k.floor('asphalt', 0x999999, 0, 0, 0, 800, 800); S.zone(-8, -6, 8, 8);
-    block(S, 0, -24, 40, 20, 10, { mat: 'brick', c: 0x998888, solid: false }); works(S, 0, -14, 40, 10, 0, 7, 0.2);
-    for (const [x, z] of [[-40, -40], [-30, -60], [40, -50]]) { k.cyl('brick', 0x998888, x, 0, z, 3, 50, { r2: 1.8 }); }
-    S.prop('tank', 30, -20, 0, undefined, { s: 3, solid: false }); S.prop('tank', -32, -10, 1, undefined, { s: 2.5, solid: false });
+    S.setMood('night', { wet: 0.6, fog: 0.005 });
+    const k = S.k; S.zone(-8, -6, 8, 8);
+    SET.factoryYard(S);
+    S.prop('tank', 30, -20, 0, undefined, { s: 3, solid: false }); S.prop('tank', -32, -22, 1, undefined, { s: 2.5, solid: false });
     // an ambulance with its back open
     S.prop('ambulance', 0, -3.5, PI, 0xe8e8e8, { solid: false });
     k.panel(1.1, 0x8a9aa8, 0, 0.6, -0.68, 1.8, 1.6); for (const s of [-1, 1]) k.box('satin', 0xe8e8e8, s * 1.3, 0.5, -0.3, 0.06, 1.8, 1, { ry: s * 0.6, skip: '' });
@@ -465,11 +450,11 @@ export const EXTERIORS = {
     S.setMood('golden', { az: 110, el: 32, fog: 0.0015, fogC: '#a0a4a8', exp: 1.1 });
     S.zone(-8, -8, 8, 8);
     const road = new X.Path([[-200, 10], [-60, 4], [0, 3], [60, 6], [200, 0]], 5, { soft: 1.2, reach: 14 });
-    const G = X.hillLand(S, { r0: 25, amp: 150, seed: 3, core: [-40, -40, 40, 40], paths: [road], layers: ['turf', 'meadow', { n: 'scree', to: 0x8a8070 }, 'duff', 'rock'],
+    const G = X.hillLand(S, { r0: 25, amp: 150, seed: 3, core: [-40, -40, 40, 40], paths: [road], layers: ['turf', 'meadow', { n: 'scree', to: 0x7a7064, t: 1.4 }, 'duff', 'rock'],
       flat: (x, z) => smooth(1, 10, X.away(S, x, z)) * smooth(3, 14, road.dist(x, z)) * smooth(6, 12, Math.hypot(x, z + 8)) * smooth(3, 8, Math.hypot(x + 14, z + 12)),
       paint: (x, z, y, o) => { o[1] = Math.max(o[1], smooth(8, 4, Math.hypot(x, z + 2)) * 0.8); o[2] = smooth(14, 24, Math.hypot(x, z)) * 0.8; } });
     const g = (x, z) => G.h(x, z);
-    hut(S, 0, -8, 0, { w: 7, d: 5, wall: 'brick', lit: 0 });
+    S.solid(0, -8, 7, 5); A.farmhouse(S.k, 0, 0, -8, 0, { w: 7, d: 5, h: 3, wall: 'brick', wc: 0xcccccc, seed: 3, rh: 1.8 });
     S.prop('blackboard', 3.5, -3.5, -0.4); S.pic('chalk', 3.5 - Math.sin(0.4) * 0.03, 1.45, -3.5 + Math.cos(0.4) * 0.03, 2.35, -0.4);
     S.k.box('concrete', 0x888888, -8, 0, 0.2, 0.4, 1.2, 0.4); S.k.rod('satin', 0xdddddd, [-8, 1.1, 0.2], [-8, 2.4, 7], 0.06);
     S.prop('watchtower', -14, -12, 0, undefined, { solid: false });
@@ -487,9 +472,9 @@ export const EXTERIORS = {
   village(S) {
     S.setMood('golden', { az: 200, el: 20, fog: 0.003 }); S.L.sky = 'stable'; S.skies = { stable: { el: 20, fog: 0.003, cloud: 0.4 }, dusk: { fog: 0.003, sunK: 1.6 } }; S.skyAz = 200;
     const yard = (x, z) => Math.max(Math.abs(x) - 11, z - 13, -12 - z);
-    const G = X.hillLand(S, { r0: 45, amp: 140, seed: 5, y0: -0.03, core: [-45, -45, 45, 50], like: 'dirt', layers: [{ n: 'packed', to: 0x7e6c58 }, 'turf', { n: 'soil', to: 0x6a5a48 }, 'meadow', 'rock'], cover: 0.3,
+    const G = X.hillLand(S, { r0: 45, amp: 140, seed: 5, y0: -0.03, core: [-45, -45, 45, 50], like: 'dirt', layers: [{ n: 'packed', to: 0x7e6c58 }, { n: 'soil', to: 0x6e5e4c }, { n: 'soil', to: 0x6a5a48 }, 'turf', 'rock'], cover: 0.3,
       flat: (x, z) => smooth(30, 45, Math.hypot(x, z)), paths: [new X.Path([[0, 60], [0, 13], [1, 4], [1.5, -5]], 2, { k: 0.7 }), new X.Path([[-40, 18], [0, 17], [40, 16]], 3.5, { ruts: 0.9 })],
-      paint: (x, z, y, o) => { const d = yard(x, z); o[2] = smooth(0, 4, d) * (0.4 + 0.6 * X.fbm(x * 0.1, z * 0.1)); o[0] = smooth(-3, 0, d) * 0.6 + 0.25 * X.fbm(x * 0.3, z * 0.3); }, vert: (x, z, y, ny, o) => { o[1] = 0.8; } });
+      paint: (x, z, y, o) => { const d = yard(x, z); o[2] = smooth(0, 4, d) * (0.4 + 0.6 * X.fbm(x * 0.1, z * 0.1)); o[0] = 0.3 * X.fbm(x * 0.3, z * 0.3); }, vert: (x, z, y, ny, o) => { o[1] = 0.8; } });
     const g = (x, z) => G.h(x, z);
     // a farmhouse open to its yard
     const r = S.room(8, 6, 3.2, { cz: -8, wall: 'oldplaster', wc: 0xd8c8a8, floor: 'dirt', fc: 0xa89888, ceil: 'planks', cc: 0xcccccc, trim: null, holes: { s: [gap(5.5, 1.6, 2.3), win(2, 1.8, 1.1, 2.3)] } });
@@ -503,7 +488,7 @@ export const EXTERIORS = {
     for (const [x, z, w, d] of [[-11, 3, 0.4, 20], [11, 3, 0.4, 20], [-6.5, 13, 9, 0.4], [6.5, 13, 9, 0.4], [-7.5, -7, 7, 0.4], [7.5, -7, 7, 0.4]]) { S.k.box('oldplaster', 0xc8b898, x, 0, z, w, 1.8, d); S.k.box('roof', 0x777777, x, 1.8, z, w + 0.3, 0.2, d + 0.3); }
     S.prop('well', -6, 6); S.spot('yard', -6, 6, 1.3, { r: 2.6 }); S.prop('haystack', 8, 9); S.prop('cart', 7, 1, 2.6); S.prop('logpile', -9, -3, 0, undefined, { s: 0.6 });
     X.one(S, 'elm', -7, 0, { s: 1.05, turn: 0.45, y: 0 }); S.solid(-7, 0, 0.7, 0.7);
-    hut(S, -24, 4, E, { wall: 'oldplaster', wc: 0xd0c0a0, roof: 'thatch', rc: 0xcccccc, lit: 1, solid: false }); hut(S, 24, -2, W, { wall: 'oldplaster', wc: 0xc8b8a0, lit: 1, solid: false }); hut(S, 6, 30, PI, { wall: 'oldplaster', wc: 0xd0c0a0, roof: 'thatch', rc: 0xcccccc, lit: 1, solid: false }); hut(S, -14, -24, 0.3, { wall: 'oldplaster', wc: 0xc8b8a0, lit: 1, solid: false });
+    [[-24, 4, E, 1], [24, -2, W, 0], [6, 30, PI, 1], [-14, -24, 0.3, 0], [-30, -14, 1.2, 0], [28, 22, -2, 1]].forEach(([x, z, a, t], i) => A.farmhouse(S.k, x, 0, z, a, { w: 8, d: 5, h: 3, lit: 1, seed: i + 20, rh: 2, ...(t ? { roof: 'thatch', rc: 0xcccccc } : {}) }));
     smoke(S, -24, 5.5, 6, { size: 0.8, rate: 2, life: 8, up: 1 }); smoke(S, 24, 5.5, 0, { size: 0.8, rate: 2, life: 8, up: 1 });
     X.stand(S, 1600, [-260, -260, 260, 260], (R, x, z) => (Math.hypot(x, z) < 38 ? null : R.pick(['larch', 'birch', 'birch', 'pine', 'elm', 'aspen'])), { s: [0.9, 1.3], cap: 16, near: 40, turn: (R, sp) => (sp === 'pine' ? 0 : R.range(0.2, 0.8)) });
     X.cover(S, { box: [-40, -40, 40, 45], n: 20000, h: [0.2, 0.5], wide: 1.3, at: (x, z) => { const d = yard(x, z); return d > 0.5 ? 0.8 : d > -1.5 && z > -6 ? 0.35 : 0; }, c1: [1.35, 1.15, 0.75] });
@@ -644,11 +629,11 @@ export const EXTERIORS = {
     S.zone(-8, -1300, 8, 20); S.L.track = { x: 0, z: 0, a: PI }; S.start(0, 0, N);
     X.later(S, () => { // poplar shelterbelts line the expressway
       const R = rng(4);
-      for (let z = 100; z > -1400; z -= 7) for (const s of [-1, 1]) for (let r = 0; r < (S.k.lo ? 1 : 2); r++) if (R() > 0.1) X.plant(S.k, 'poplar', s * (17 + r * 5) + R.range(-0.5, 0.5), -0.3, z + r * 3, { s: R.range(0.9, 1.2), R, lod: r ? 3 : 2 });
+      for (let z = 100; z > -1400; z -= 7) for (const s of [-1, 1]) for (let r = 0; r < (S.k.lo ? 1 : 2); r++) if (R() > 0.1) X.plant(S.k, 'poplar', s * (17 + r * 5) + R.range(-0.5, 0.5), -0.3, z + r * 3, { s: R.range(0.9, 1.2), R, lod: r || S.k.lo ? 3 : 1 });
       for (let i = 0; i < 500; i++) { const x = (R() < 0.5 ? -1 : 1) * R.range(60, 500), z = R.range(-1500, 100); X.plant(S.k, R.pick(['poplar', 'elm']), x, S.land.h(x, z) - 0.5, z, { s: 1.4, R, lod: 3 }); }
     });
     skyline(S, 0, 150, 120, 450, 50, { h0: 30, h1: 120, arc: [-1.6, 1.6] });
-    for (let z = -150; z > -1200; z -= 300) { for (const s of [-1, 1]) S.k.box('metal', 0x777777, s * 10, 0, z, 0.5, 8, 0.5); S.k.box('metal', 0x777777, 0, 7.5, z, 20, 0.5, 0.5, { skip: '' }); S.plate(z > -500 ? 'HEBEI  60' : 'HEBEI  20', 3, 7, z + 0.4, 7, 0, { bg: '#1a6a3a', fg: '#fff', wide: 3 }); }
+    SET.expressway(S);
     S.need.add('lorry'); S.need.add('veh');
     S.L.amb = 'wind'; S.cam('open', [8, 3, 12], [0, 1, -10], 50);
   },

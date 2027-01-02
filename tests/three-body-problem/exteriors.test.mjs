@@ -43,3 +43,33 @@ test('drawn ground meets the walkable ground and collision ignores detail', asyn
     const P = S.land.mesh.geometry.attributes.position.array; for (let i = 0; i < P.length; i++) if (!Number.isFinite(P[i])) assert.fail(s.key);
   }
 });
+
+test('modelled landmarks are sound and every ornament they use is in the atlas', async () => {
+  await headlessView('low');
+  const { Kit } = await import(J + 'gfx/kit.js'), { ORN } = await import(J + 'gfx/exteriors_orn.js');
+  const P = await import(J + 'world/exteriors_palace.js'), C = await import(J + 'world/exteriors_civic.js'), T = await import(J + 'world/exteriors_city.js');
+  for (const [n, [u, v, w, h]] of Object.entries(ORN)) assert.ok(u >= 0 && v >= 0 && u + w <= 1 && v + h <= 1, n);
+  for (const lo of [false, true]) {
+    const k = new Kit({ chunk: 1e5 }); k.lo = lo;
+    P.forbiddenCity(k, 0, 0); P.templeCourt(k, -20); C.cathedral(k, 0, 0, 0); C.auditorium(k, 0, 0, 0);
+    for (const style of ['campus', 'soviet', 'office', 'grey']) C.institute(k, 0, 0, 0, 0, { style, lit: 0.3, ac: 0.3 });
+    T.loopTower(k, 0, 0, 0); T.skyline(k, { n: 40, cores: [[0, -500, 200, 200]] }); T.crane(k.city, 0, 0, 80); T.flyover(k.city, 0, 0, 200);
+    for (const b of [...k.b.values(), k.city.s]) {
+      assert.ok(b.k > 0);
+      for (const a of [b.p, b.n, b.u, b.c]) for (let i = 0; i < a.length; i++) if (!Number.isFinite(a[i])) assert.fail(`${b.key}: broken vertex`);
+      for (let i = 0; i < b.k; i++) if (Math.hypot(b.n[i * 3], b.n[i * 3 + 1], b.n[i * 3 + 2]) < 0.5) assert.fail(`${b.key}: empty normal`);
+    }
+  }
+});
+
+test('outdoor sets opened cold bring every model they use', async () => {
+  const { view } = await headlessView('low');
+  const { SCENES } = await import(J + 'campaign.js'), { buildSet } = await import(J + 'world/sets.js'), { EXTERIORS } = await import(J + 'world/exteriors.js');
+  const seen = new Set();
+  for (const s of SCENES) {
+    if (!EXTERIORS[s.set] || seen.has(s.set)) continue; seen.add(s.set);
+    const names = S => new Set([...S.props.map(p => p.name), ...S.need]);
+    const dry = names(buildSet(s)), wet = names(buildSet(s, view.R));
+    for (const n of wet) assert.ok(dry.has(n), `${s.key}: ${n} is only asked for when drawn`);
+  }
+});

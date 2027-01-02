@@ -1,7 +1,11 @@
 // Modelled architecture for the outdoor sets. Builders work in the kit's current frame; fronts face +z.
 import * as THREE from '../gfx/three.js';
-import { skin } from '../gfx/exteriors_assets.js';
-import { tileOf, SURF } from '../gfx/mats.js';
+import { skin, orn, meanOf } from '../gfx/exteriors_assets.js';
+import { ORN } from '../gfx/exteriors_orn.js';
+import { ALBEDO } from '../gfx/albedo.js';
+import { obb } from '../gfx/edges.js';
+import { MEAN } from '../gfx/exteriors_index.js';
+import { SURF } from '../gfx/mats.js';
 import { rng, clamp, lerp, smooth } from '../util.js';
 import { fbm, vn } from '../gfx/exteriors_land.js';
 
@@ -140,8 +144,117 @@ export class Geo {
     }
     return this;
   }
+  // A moulding along a straight run in the plane z, facing +z.
+  run(x0, x1, y, z, prof, s = 1) { this.sweep([[x0, z], [x1, z]], prof, y, s); const P = prof.map(p => [z + p[0], y + p[1]]); for (let i = 1; i < P.length - 1; i++) { this.tn([x1, P[0][1], P[0][0]], [x1, P[i][1], P[i][0]], [x1, P[i + 1][1], P[i + 1][0]], [1, 0, 0], s); this.tn([x0, P[0][1], P[0][0]], [x0, P[i][1], P[i][0]], [x0, P[i + 1][1], P[i + 1][0]], [-1, 0, 0], s); } return this; }
   // Moulding around a rectangle centred at x,z.
   ring(x, y, z, w, d, prof, s = 1) { return this.sweep([[x - w / 2, z + d / 2], [x + w / 2, z + d / 2], [x + w / 2, z - d / 2], [x - w / 2, z - d / 2]], prof, y, s, true); }
+  // ---- further shapes
+  // quad facing roughly along `n`, whatever the winding given
+  qn(a, b, c, d, n, s = 1, uv) {
+    const ux = c[0] - a[0], uy = c[1] - a[1], uz = c[2] - a[2], vx = d[0] - b[0], vy = d[1] - b[1], vz = d[2] - b[2];
+    const f = (uy * vz - uz * vy) * n[0] + (uz * vx - ux * vz) * n[1] + (ux * vy - uy * vx) * n[2];
+    if (f >= 0) return this.q(a, b, c, d, s, uv);
+    return this.q(d, c, b, a, Array.isArray(s) && s.length === 4 ? [s[3], s[2], s[1], s[0]] : s, uv && [uv[6], uv[7], uv[4], uv[5], uv[2], uv[3], uv[0], uv[1]]);
+  }
+  tn(a, b, c, n, s = 1) {
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    return (uy * vz - uz * vy) * n[0] + (uz * vx - ux * vz) * n[1] + (ux * vy - uy * vx) * n[2] >= 0 ? this.t(a, b, c, s) : this.t(a, c, b, s);
+  }
+  // A frustum between two rectangles: lower (w,d) at y and upper (w2,d2) at y+h, optionally shifted.
+  taper(x, y, z, w, d, h, w2, d2, s = 1, { ox = 0, oz = 0, skip = 'b' } = {}) {
+    const B = (i, j) => [x + i * w / 2, y, z + j * d / 2], T = (i, j) => [x + ox + i * w2 / 2, y + h, z + oz + j * d2 / 2];
+    const sh = typeof s === 'number' ? s : s;
+    if (!skip.includes('f')) this.qn(B(-1, 1), B(1, 1), T(1, 1), T(-1, 1), [0, 0, 1], sh);
+    if (!skip.includes('k')) this.qn(B(1, -1), B(-1, -1), T(-1, -1), T(1, -1), [0, 0, -1], sh);
+    if (!skip.includes('r')) this.qn(B(1, 1), B(1, -1), T(1, -1), T(1, 1), [1, 0, 0], sh);
+    if (!skip.includes('l')) this.qn(B(-1, -1), B(-1, 1), T(-1, 1), T(-1, -1), [-1, 0, 0], sh);
+    if (!skip.includes('t') && w2 > 0.001 && d2 > 0.001) this.q(T(-1, 1), T(1, 1), T(1, -1), T(-1, -1), sh);
+    if (!skip.includes('b')) this.q(B(-1, -1), B(1, -1), B(1, 1), B(-1, 1), typeof s === 'number' ? s * 0.7 : s);
+    return this;
+  }
+  // A box with chamfered upright and top edges.
+  cbox(x, y, z, w, h, d, b = 0.03, s = 1) {
+    b = Math.min(b, w / 3, h / 3, d / 3);
+    const O = (e, yy) => { const X = w / 2 - e, Z = d / 2 - e, c = Math.max(b - e * 0.5, b * 0.3); return [[-X + c, Z], [X - c, Z], [X, Z - c], [X, -Z + c], [X - c, -Z], [-X + c, -Z], [-X, -Z + c], [-X, Z - c]].map(p => [x + p[0], yy, z + p[1]]); };
+    const A = O(0, y), B = O(0, y + h - b), C = O(b, y + h);
+    for (let i = 0; i < 8; i++) { const j = (i + 1) % 8; this.q(A[i], A[j], B[j], B[i], s); this.q(B[i], B[j], C[j], C[i], s); }
+    this.q(C[0], C[1], C[4], C[5], s); this.q(C[1], C[2], C[3], C[4], s); this.q(C[6], C[7], C[0], C[5], s);
+    return this;
+  }
+  cyl(x, y, z, r, h, n = 12, s = 1, r2 = r) { return this.lathe(x, y, z, r2 > 0 ? [[r, 0], [r2, h], [0, h]] : [[r, 0], [0, h]], n, { s }); }
+  ball(x, y, z, r, n = 10, s = 1, sy = 1) { const P = [], m = Math.max(3, n >> 1); for (let i = 0; i <= m; i++) { const a = -PI / 2 + i / m * PI; P.push([Math.max(0, Math.cos(a) * r), Math.sin(a) * r * sy]); } return this.lathe(x, y, z, P, n, { s }); }
+  // A round member along a polyline.
+  tube(pts, r, n = 6, s = 1, { r2 = r, cap = false } = {}) {
+    const L = pts.length, b = this.k; let u = null, len = 0;
+    for (let i = 0; i < L; i++) {
+      const p = pts[i], a = pts[Math.max(0, i - 1)], c = pts[Math.min(L - 1, i + 1)], t = n3(s3(c, a));
+      if (i) len += Math.hypot(...s3(p, pts[i - 1]));
+      if (!u) u = n3(x3(t, Math.abs(t[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]));
+      const w = n3(x3(t, u)); u = x3(w, t);
+      const rr = typeof r === 'function' ? r(i / (L - 1)) : lerp(r, r2, i / (L - 1));
+      for (let j = 0; j <= n; j++) { const an = j / n * PI * 2, co = Math.cos(an), si = Math.sin(an), N = [u[0] * co + w[0] * si, u[1] * co + w[1] * si, u[2] * co + w[2] * si]; this.v(p[0] + N[0] * rr, p[1] + N[1] * rr, p[2] + N[2] * rr, N[0], N[1], N[2], j / n * 6.28 * rr, -len, s); }
+      if (i) for (let j = 0; j < n; j++) { const q = b + (i - 1) * (n + 1) + j; this.i.push(q, q + 1, q + n + 2, q, q + n + 2, q + n + 1); }
+    }
+    if (cap) for (let j = 1; j < n - 1; j++) { const e = b + (L - 1) * (n + 1); this.i.push(e, e + j, e + j + 1, b, b + j + 1, b + j); }
+    return this;
+  }
+  rod(a, b, r, n = 6, s = 1, r2 = r) { return this.tube([a, b], r, n, s, { r2 }); }
+  // A squared member along a polyline: w across, h up. `side` fixes the across direction.
+  beam(pts, w, h, s = 1, { side, cap = true, w2 = w, h2 = h } = {}) {
+    const L = pts.length; let prev = null, len = 0;
+    for (let i = 0; i < L; i++) {
+      const p = pts[i], t = n3(s3(pts[Math.min(L - 1, i + 1)], pts[Math.max(0, i - 1)]));
+      const u = n3(side ? s3(side, t.map(v => v * (side[0] * t[0] + side[1] * t[1] + side[2] * t[2]))) : x3(t, Math.abs(t[1]) > 0.95 ? [0, 0, 1] : [0, 1, 0])), v = x3(u, t);
+      const W = lerp(w, w2, i / (L - 1)) / 2, H = lerp(h, h2, i / (L - 1)) / 2;
+      const C = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [0, 1, 2].map(k => p[k] + u[k] * a * W + v[k] * b * H));
+      if (prev) {
+        const l2 = len + Math.hypot(...s3(p, pts[i - 1]));
+        for (let j = 0; j < 4; j++) { const k = (j + 1) % 4, n = [v.map(q => -q), u, v, u.map(q => -q)][j], e = j % 2 ? H * 2 : W * 2; this.qn(prev[j], prev[k], C[k], C[j], n, s, [0, len, e, len, e, l2, 0, l2]); }
+        len = l2;
+      } else if (cap) this.qn(...C, t.map(q => -q), s);
+      if (i === L - 1 && cap) this.qn(...C, t, s);
+      prev = C;
+    }
+    return this;
+  }
+  bar(a, b, w, h = w, s = 1, o) { return this.beam([a, b], w, h, s, o); }
+  // A flat picture from the ornament atlas, centred on x with its foot at y.
+  pic(name, x, y, z, w, h, s = 1, flip = false) {
+    const [u, v, du, dv] = ORN[name]; const u0 = flip ? u + du : u, u1 = flip ? u : u + du;
+    return this.q([x - w / 2, y, z], [x + w / 2, y, z], [x + w / 2, y + h, z], [x - w / 2, y + h, z], s, [u0, v + dv, u1, v + dv, u1, v, u0, v]);
+  }
+  // A picture fitted to any four corners (bottom left, bottom right, top right, top left).
+  picq(name, a, b, c, d, s = 1) { const [u, v, du, dv] = ORN[name]; return this.q(a, b, c, d, s, [u, v + dv, u + du, v + dv, u + du, v, u, v]); }
+  // A picture cut to the outline of an opening.
+  picf(name, o, z, s = 1, seg = 8) {
+    const [u, v, du, dv] = ORN[name], P = outline(o, seg), b = this.k;
+    const put = (x, y) => this.v(x, y, z, 0, 0, 1, u + (x - o.x + o.w / 2) / o.w * du, v + (1 - (y - o.y) / o.h) * dv, s);
+    put(o.x, o.y + o.h / 2); for (const p of P) put(p[0], p[1]);
+    for (let i = 0; i < P.length; i++) this.i.push(b, b + 1 + i, b + 1 + (i + 1) % P.length);
+    return this;
+  }
+  // A flat ring in the plane z, from angle a0 to a1.
+  arc(x, y, z, r0, r1, d, a0 = 0, a1 = PI * 2, n = 16, s = 1) {
+    const P = (r, a, zz) => [x + Math.cos(a) * r, y + Math.sin(a) * r, zz];
+    for (let i = 0; i < n; i++) {
+      const a = lerp(a0, a1, i / n), b = lerp(a0, a1, (i + 1) / n);
+      this.q(P(r0, a, z + d), P(r1, a, z + d), P(r1, b, z + d), P(r0, b, z + d), s);
+      if (d > 0) { this.q(P(r1, a, z + d), P(r1, a, z), P(r1, b, z), P(r1, b, z + d), s); if (r0 > 0) this.q(P(r0, a, z + d), P(r0, b, z + d), P(r0, b, z), P(r0, a, z), s); }
+    }
+    return this;
+  }
+  // A vertical prism over a plan of [x,z] points.
+  slab(pts, y0, y1, s = 1, { top = true, bottom = false, k = 1, cx = 0, cz = 0 } = {}) {
+    let area = 0; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; area += a[0] * b[1] - b[0] * a[1]; }
+    const P = area > 0 ? pts.slice().reverse() : pts, U = P.map(p => [cx + (p[0] - cx) * k, cz + (p[1] - cz) * k]);
+    let len = 0;
+    for (let i = 0; i < P.length; i++) { const j = (i + 1) % P.length, a = P[i], b = P[j], c = U[j], d = U[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); this.q([a[0], y0, a[1]], [b[0], y0, b[1]], [c[0], y1, c[1]], [d[0], y1, d[1]], s, [len, -y0, len + l, -y0, len + l, -y1, len, -y1]); len += l; }
+    if (top || bottom) for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(P.map(p => new THREE.Vector2(p[0], p[1])), [])) {
+      if (top) this.tn([U[a][0], y1, U[a][1]], [U[b][0], y1, U[b][1]], [U[c][0], y1, U[c][1]], [0, 1, 0], s);
+      if (bottom) this.tn([P[a][0], y0, P[a][1]], [P[b][0], y0, P[b][1]], [P[c][0], y0, P[c][1]], [0, -1, 0], s);
+    }
+    return this;
+  }
   geo() {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
@@ -149,12 +262,15 @@ export class Geo {
     return g;
   }
 }
+const s3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], x3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const n3 = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 const norm2 = (x, z) => { const l = Math.hypot(x, z); return l < 1e-6 ? null : [x / l, z / l]; };
 
 // Outline of an opening, counter-clockwise from bottom left.
 export function outline({ x, y, w, h, arch = 0 }, seg = 8) {
   const r = w / 2, P = [[x - r, y], [x + r, y]];
-  if (arch === 1) { const sy = y + h - r; for (let i = 0; i <= seg; i++) { const a = i / seg * PI; P.push([x + Math.cos(a) * r, sy + Math.sin(a) * r]); } }
+  if (arch === 4) { P.length = 0; for (let i = 0; i < seg; i++) { const a = i / seg * PI * 2 - PI / 2; P.push([x + Math.cos(a) * r, y + h / 2 + Math.sin(a) * h / 2]); } }
+  else if (arch === 1) { const sy = y + h - r; for (let i = 0; i <= seg; i++) { const a = i / seg * PI; P.push([x + Math.cos(a) * r, sy + Math.sin(a) * r]); } }
   else if (arch === 2) { const rise = Math.min(h * 0.6, w * 0.8), sy = y + h - rise, n = seg >> 1; for (let i = 0; i <= n; i++) { const t = i / n; P.push([x + r * (1 - t * t * 0.6 - t * 0.4), sy + rise * Math.sin(t * PI / 2)]); } for (let i = n - 1; i >= 0; i--) { const t = i / n; P.push([x - r * (1 - t * t * 0.6 - t * 0.4), sy + rise * Math.sin(t * PI / 2)]); } }
   else if (arch === 3) { const rise = w * 0.18, sy = y + h - rise; for (let i = 0; i <= seg; i++) { const t = 1 - 2 * i / seg; P.push([x + r * t, sy + rise * (1 - t * t)]); } }
   else P.push([x + r, y + h], [x - r, y + h]);
@@ -162,25 +278,52 @@ export function outline({ x, y, w, h, arch = 0 }, seg = 8) {
 }
 
 // Gathers geometry per surface while a building is modelled, then hands it to the kit.
+const tints = new Map();
+// The tint that brings a surface's mean colour to `hex`.
+export function tint(mat, hex) {
+  const key = mat + hex; if (tints.has(key)) return tints.get(key);
+  const c = new THREE.Color(hex), m = ALBEDO[mat] || (MEAN[mat] || mat === 'glaze' || mat === 'citybrick' ? meanOf(mat) : null);
+  const t = m ? [c.r / m[0], c.g / m[1], c.b / m[2]] : [c.r, c.g, c.b]; tints.set(key, t); return t;
+}
 export class Model {
-  constructor(k) { this.k = k; this.parts = new Map(); this.lo = !!k.lo; this.stack = [new THREE.Matrix4()]; }
+  constructor(k) { this.k = k; this.parts = new Map(); this.lo = !!k.lo; this.stack = [new THREE.Matrix4()]; this.feet = []; }
   g(mat, c = 0xffffff) { const key = mat + '|' + c; let p = this.parts.get(key); if (!p) this.parts.set(key, p = { mat, c, g: new Geo() }); return this.wrap(p.g); }
-  wrap(g) { return this.stack.length > 1 ? new Sub(g, this.stack[this.stack.length - 1]) : g; }
+  // Like g, but `hex` is the colour the surface ends up, and all colours of one surface share a part.
+  c(mat, hex) { const g = this.g(mat, 0xffffff); g.tint = tint(mat, hex); return g; }
+  // Ornament from the atlas.
+  o(glow = 0) { return this.g(orn(this.k, glow)); }
+  wrap(g) { return new Sub(g, this); }
   // Work in a moved and turned frame.
-  at(x, y, z, ry, f, s = 1) { const m = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z); if (s !== 1) m.scale(new THREE.Vector3(s, s, s)); this.stack.push(this.stack[this.stack.length - 1].clone().multiply(m)); f(this); this.stack.pop(); return this; }
+  at(x, y, z, ry, f, s = 1) { const m = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z); if (s !== 1) m.scale(typeof s === 'number' ? new THREE.Vector3(s, s, s) : new THREE.Vector3(...s)); return this.with(m, f); }
+  with(m, f) { const M = this.stack[this.stack.length - 1].clone().multiply(m); M.nm = new THREE.Matrix3().getNormalMatrix(M).elements; this.stack.push(M); f(this); this.stack.pop(); return this; }
+  // Visit the four faces of a w by d block, each in a frame where the face lies in z = 0 and looks along +z.
+  faces(w, d, f, which = 'frkl', x = 0, y = 0, z = 0) {
+    const F = { f: [0, d / 2, 0, w], r: [w / 2, 0, PI / 2, d], k: [0, -d / 2, PI, w], l: [-w / 2, 0, -PI / 2, d] };
+    for (const s of which) { const [a, b, r, L] = F[s]; this.at(x + a, y, z + b, r, () => f(L, s)); }
+    return this;
+  }
+  // Tell the lighting and dressing that something solid stands here.
+  foot(x, y, z, w, h, d) { this.feet.push([this.stack[this.stack.length - 1], x, y + h / 2, z, w / 2, h / 2, d / 2]); return this; }
   done(x = 0, y = 0, z = 0, ry = 0) {
-    for (const { mat, c, g } of this.parts.values()) if (g.k) this.k.geo(typeof mat === 'number' ? mat : M(this.k, mat), c, g.geo(), x, y, z, { ry });
-    this.parts.clear();
+    for (const { mat, c, g } of this.parts.values()) if (g.k) this.k.geo(typeof mat === 'number' ? mat : mat.startsWith('x:') ? mat : M(this.k, mat), c, g.geo(), x, y, z, mat.startsWith?.('x:orn') ? { ry, keepUv: true } : { ry });
+    if (this.feet.length) { this.k.push(x, y, z, ry); for (const [m, ...a] of this.feet) this.k.slabs.push(obb(this.k.M.clone().multiply(m).elements, ...a, { mat: 'concrete' })); this.k.pop(); }
+    this.parts.clear(); this.feet = [];
   }
 }
 // Redirects a Geo's output through a transform.
 class Sub extends Geo {
-  constructor(g, m) { super(); this.G = g; this.m = m; this.nm = new THREE.Matrix3().getNormalMatrix(m); }
+  constructor(g, m) { super(); this.G = g; this.M = m; this.tint = null; }
   get k() { return this.G ? this.G.k : 0; } set k(v) {}
   get i() { return this.G ? this.G.i : []; } set i(v) {}
   v(x, y, z, nx, ny, nz, u, w, s = 1) {
-    const e = this.m.elements, n = this.nm.elements;
-    return this.G.v(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14], n[0] * nx + n[3] * ny + n[6] * nz, n[1] * nx + n[4] * ny + n[7] * nz, n[2] * nx + n[5] * ny + n[8] * nz, u, w, s);
+    const t = this.tint, G = this.G;
+    if (t) { if (typeof s === 'number') G.c.push(t[0] * s, t[1] * s, t[2] * s); else G.c.push(t[0] * s[0], t[1] * s[1], t[2] * s[2]); }
+    else if (typeof s === 'number') G.c.push(s, s, s); else G.c.push(s[0], s[1], s[2]);
+    const st = this.M.stack;
+    if (st.length > 1) { const F = st[st.length - 1], e = F.elements, n = F.nm; G.p.push(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]); G.n.push(n[0] * nx + n[3] * ny + n[6] * nz, n[1] * nx + n[4] * ny + n[7] * nz, n[2] * nx + n[5] * ny + n[8] * nz); }
+    else { G.p.push(x, y, z); G.n.push(nx, ny, nz); }
+    const N = G.n, j = N.length - 3; if (!(Math.abs(N[j]) + Math.abs(N[j + 1]) + Math.abs(N[j + 2]) > 1e-6)) { N[j] = 0; N[j + 1] = 1; N[j + 2] = 0; }
+    G.u.push(u, w); return G.k++;
   }
 }
 export const model = (k, x, y, z, ry, f) => { if (k.dry) return; const m = new Model(k); f(m); m.done(x, y, z, ry); };
@@ -241,7 +384,7 @@ export function farmhouse(k, x, y, z, ry, { w = 7, d = 4.5, h = 2.8, wall = 'ado
     wood.fill(door, d / 2 - 0.2); wood.box(door.x, 0, d / 2 - 0.17, 0.04, 2.05, 0.04); wood.box(door.x, 2.05, d / 2 + 0.02, 1.5, 0.14, 0.12, 1, '');
     if (R() < 0.6) for (const s of [-1, 1]) m.g('matte', 0x9a2a20).box(door.x + s * 0.72, 0.7, d / 2 + 0.01, 0.18, 1.2, 0.01, 1, 'k'); // faded couplets
     base.box(door.x, -0.3, d / 2 + 0.4, 1.8, 0.42, 0.7);
-    for (const o of wins) { const on = R() < lit; (on ? m.g(1.2, 0xffb060) : m.g('matte', 0xb8ae98)).fill(o, d / 2 - 0.2, on ? 1 : 0.8); lattice(wood, o.x, o.y, d / 2 - 0.15, o.w, o.h, lo ? 2 : 6, lo ? 2 : 4); wood.box(o.x, o.y + o.h, d / 2 + 0.02, o.w + 0.3, 0.12, 0.1, 1, ''); base.box(o.x, o.y - 0.08, d / 2 + 0.03, o.w + 0.2, 0.08, 0.14, 1, ''); }
+    for (const o of wins) { const on = R() < lit; if (on) m.g(1.2, 0xffb060).fill(o, d / 2 - 0.2); else if (wall === 'brick') m.o().picf('win1', o, d / 2 - 0.2); else m.g('matte', 0x8a8272).fill(o, d / 2 - 0.2); lattice(wood, o.x, o.y, d / 2 - 0.15, o.w, o.h, lo || wall === 'brick' ? 3 : 6, lo || wall === 'brick' ? 2 : 4); wood.box(o.x, o.y + o.h, d / 2 + 0.02, o.w + 0.3, 0.12, 0.1, 1, ''); base.box(o.x, o.y - 0.08, d / 2 + 0.03, o.w + 0.2, 0.08, 0.14, 1, ''); }
     // roof with thickness, a slight sag and rafter ends
     const o = 0.45, th = roof === 'thatch' ? 0.3 : 0.12, sag = R.range(0.03, 0.1);
     for (const s of [-1, 1]) {
