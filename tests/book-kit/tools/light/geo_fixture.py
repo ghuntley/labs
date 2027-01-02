@@ -29,6 +29,7 @@ def torus(R=0.5, r=0.2, n=48, m=24):
     mesh = kitgeo.Mesh(pos, idx, nrm, uv, mat=mat, materials=['brass', ('wood_oak', {'wear': 0.3})], uv1=uv * 0.5 + 0.25,
                        col=col, mask=mask, joints=joints, weights=weights, wind=uv[:, 0] * 2, part=np.floor(uv[:, 1] * 3).astype(np.uint8),
                        sockets={'top': [0, 0.2, 0]}, meta={'name': 'torus'}, morphs={'puff': delta})
+    assert [m for m, _ in mesh.materials] == ["brass", "wood_oak"]
     return kitgeo.tangents(mesh)
 
 
