@@ -1,5 +1,5 @@
 // Render stills.
-// node tests/shrek/tools/shot.mjs --ch tourney --scene 0 --at 2,5 --out /tmp/s/a [--q high] [--size 1280x720] [--hud] [--touch]
+// node tests/shrek/tools/shot.mjs --ch arena --scene 0 --at 2,5 --out /tmp/s/a [--q high] [--size 1280x720] [--hud] [--touch]
 // node tests/shrek/tools/shot.mjs --set meadow --cast shrek,fiona --cam 0,2,-8,0,1,0,50 --out /tmp/s/b
 // --eval "js using g, V, T"   --each "js using g, dt"   --until "js expr using g"   --args "light=sunset"
 import { mkdirSync } from 'node:fs';
