@@ -75,3 +75,14 @@ test('simulation code is free of DOM and three.js', () => {
     assert.doesNotMatch(readFileSync(f, 'utf8'), /from\s+['"][^'"]*(vendor|\/gfx\/|\/app\/)/, f);
   }
 });
+
+test('every module parses', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const dirs = only ? [join(GAME, only), join(GAME, 'acts', only)] : [GAME];
+  const files = dirs.flatMap(walk).filter(f => /\.m?js$/.test(f) && !f.includes('/vendor/'));
+  // One child parses them all without running anything.
+  const src = `const vm=require('vm'),fs=require('fs');const bad=[];for(const f of fs.readFileSync(0,'utf8').split('\\n').filter(Boolean)){try{new vm.SourceTextModule(fs.readFileSync(f,'utf8'),{identifier:f})}catch(e){bad.push(f+': '+e.message)}}console.log(JSON.stringify(bad))`;
+  const r = spawnSync(process.execPath, ['--experimental-vm-modules', '--no-warnings', '-e', src], { input: files.join('\n'), encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(JSON.parse(r.stdout), []);
+});
