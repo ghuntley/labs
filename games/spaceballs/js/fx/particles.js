@@ -77,6 +77,7 @@ export class FX {
     this.clearing = true; for (const s of this.seqs) if (s.fn) s.end?.(); this.seqs = []; this.clearing = false;
     for (const t of this.temp) this.drop(t); this.temp = []; this.emitters = [];
     for (const d of this.decals.values()) this.dropDecal(d); this.decals.clear();
+    this.R.clearFlashes?.();
     this.debris.clear(); this.scars.clear(); this.vol.clear(); this.warp.clear(); this.setWeather(null);
     Object.assign(this.screen, { flash: 0, aberr: 0, bloom: 0, shocks: [], tintK: 0, lines: 0, murkK: 0 }); this.screen.wash.setRGB(0, 0, 0);
     this.applyScreen(true);
@@ -407,6 +408,7 @@ export class FX {
     this.veil.visible = any;
     const veil = this.R.post?.grade?.uVeil?.value;
     if (veil) { const f = this.V?.focus ? this.V.focus.distanceTo(this.cam) : 10; veil.set(this.veilN ? this.veilD / this.veilN : f, any ? 1 : 0); }
+    this.R.ageFlashes?.(dt);
     const s = this.screen, k = Math.exp(-dt * 7);
     s.flash *= k; s.aberr *= k; s.bloom *= Math.exp(-dt * 4);
     s.shocks = s.shocks.filter(w => (w.t += dt) < w.dur);

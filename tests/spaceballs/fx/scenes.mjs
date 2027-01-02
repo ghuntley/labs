@@ -31,19 +31,18 @@ try {
   await p.goto(`http://127.0.0.1:${port}/games/spaceballs/?capture=1&q=${A.q || 'high'}`);
   await p.waitForFunction('window.__CAP__', null, { timeout: 90000 });
   await p.evaluate(() => {
-    const V = window.__CAP__.V, X = V.fx, play = X.play.bind(X), up = X.update.bind(X); X.strict = true;
+    const V = window.__CAP__.V, X = V.fx, play = X.play.bind(X); X.strict = true;
     X.play = e => { if (e.name === window.__want) window.__seen = true; play(e); };
-    X.update = (dt, g) => { up(dt, g); if (window.__skip) for (const f of V.R.flashes || []) f.life -= dt; };
   });
   for (const j of jobs) {
     const t0 = Date.now();
     await p.evaluate(async j => { window.__want = j.wait; window.__seen = false; await window.__CAP__.open({ ch: j.ch, scene: j.scene }); }, j);
     const cond = j.wait.startsWith('fx:') ? `(g.props.get('fx')?.st.${j.wait.slice(3)} > 0)` : `(window.__seen || [...g.emitters.values()].some(e => e.name === '${j.wait}'))`;
-    const waited = await p.evaluate(async ([c, cam]) => { const C = window.__CAP__; window.__skip = true; const f = new Function('g', `return (${c});`); const t = await C.seek(f, 300); if (cam) C.cam(cam); await C.ready(); window.__skip = false; return t; }, [cond, j.cam]);
+    const waited = await p.evaluate(async ([c, cam]) => { const C = window.__CAP__; const f = new Function('g', `return (${c});`); const t = await C.seek(f, 300); if (cam) C.cam(cam); await C.ready(); return t; }, [cond, j.cam]);
     if (waited < 0) { console.log(`${j.name}: never saw ${j.wait}`); continue; }
     let now = 0; const times = String(j.at).split(',').map(Number);
     for (const t of times) {
-      const r = await p.evaluate(async d => { const C = window.__CAP__; window.__skip = true; if (d > 0) await C.skip(d); window.__skip = false; await C.step(1 / 60, 1); return C.info(); }, Math.max(0, t - now)); now = t;
+      const r = await p.evaluate(async d => { const C = window.__CAP__; if (d > 0) await C.skip(d); await C.step(1 / 60, 1); return C.info(); }, Math.max(0, t - now)); now = t;
       const f = `${out}/${j.name}${times.length > 1 ? '-' + t : ''}.jpg`;
       await p.screenshot({ path: f, type: 'jpeg', quality: 88 }); shots.push(f);
       if (r.errors.length || r.viewErrors) bad++;

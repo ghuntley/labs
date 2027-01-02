@@ -11,7 +11,7 @@ import { EMIT } from '../../../games/spaceballs/js/fx/emitters.js';
 import { FXT } from '../../../games/spaceballs/js/fx/tuning.js';
 
 const FX = [...V0.FX, ...extra.FX], EM = [...V0.EMITTERS, ...extra.EMITTERS];
-const idle = B => { const F = B.fx.fx; return F.seqs.length + F.vol.live.size + B.R.fxLights.length + F.parts.glow.length + F.parts.soft.length + F.parts.icon.length; };
+const idle = B => { const F = B.fx.fx; return F.seqs.length + F.vol.live.size + B.R.fxLights.length + B.R.flashes.length + F.parts.glow.length + F.parts.soft.length + F.parts.icon.length; };
 
 test('every id has a recipe', () => {
   for (const n of FX) assert.ok(BURSTS[n], `fx ${n}`);
@@ -106,4 +106,24 @@ test('a fast smoke trail stays unbroken through long frames', async () => {
   const xs = B.fx.fx.parts.soft.map(p => p.x).sort((a, b) => a - b);
   assert.ok(xs.length > 20);
   for (let i = 1; i < xs.length; i++) assert.ok(xs[i] - xs[i - 1] < 6, `gap of ${xs[i] - xs[i - 1]}`);
+});
+
+test('flash lights end with their set and burn out while no frame is drawn', async () => {
+  const B = await stage('space'), F = B.fx.fx, p = { x: 0, y: 0, z: 0 };
+  B.g.fx('shockwave', { at: [0, 0, 0], scale: 400 }); B.tick(0.1);
+  assert.ok(B.R.flashes.length > 0);
+  await B.g.stage('studio', { cut: true }); B.tick(0.05);
+  assert.equal(B.R.flashes.length, 0, 'a flash followed the cut');
+
+  F.light(p, 0xffffff, 10, 10, 0.5);
+  B.fx.update(0.2, B.g); B.fx.update(0.2, B.g); // two undrawn frames
+  B.fx.update(0.05, B.g); B.R.updateLights(0.05, B.V.focus); // then a drawn one, counted once
+  assert.equal(B.R.flashes.length, 1); assert.ok(Math.abs(B.R.flashes[0].life - 0.05) < 1e-6);
+  B.fx.update(0.1, B.g);
+  assert.equal(B.R.flashes.length, 0);
+
+  F.light(p, 0xffffff, 10, 10, 0.5); B.fx.event({ type: 'skipped' });
+  assert.equal(B.R.flashes.length, 0);
+  B.R.flashLight(p, 0xffffff, 10, 10, 0.5); B.R.updateLights(0, B.V.focus); B.R.updateLights(0.6, B.V.focus);
+  assert.equal(B.R.flashes.length, 0, 'the renderer still ages flashes on its own');
 });

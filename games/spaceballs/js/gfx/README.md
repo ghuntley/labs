@@ -112,6 +112,7 @@ Fields added: `counter`, `counterC` (shadowless fill light), `fillC`, `rimC`, `i
 
 - `U.uTime, uSunV, uSunC, uBounce, uRimC, uGlow` and `settings.detail/maps/pom` are unchanged. New: `U.uWash` (light thrown over every shared surface), `settings.mirror` and `MIRROR`. A set with its own floor shader can take the planar reflection by reading `MIRROR` and setting `B.refl = { y, k, blur, hide: [] }`.
 - `g.post` channels `vhs ir desat white warp sepia blur hurt flash` are all drawn by `post.js`.
+- `R.flashLight(pos, color, i, range, life)` adds a brief light. Flashes age with the effects clock and end when the set changes (`R.clearFlashes()`).
 - `R.fxLight(color, i, range)` returns a movable light `{ pos, color, i, range, off() }` that leaves `R.lights` alone.
 - `R.dim` scales the set's own lighting (1 normal, 0.2 blackout).
 - `R.shadowR` may be widened for large hulls. Whoever keeps `R.userShadow.base` finds it updated when the look changes.

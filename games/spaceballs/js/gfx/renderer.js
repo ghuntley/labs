@@ -221,6 +221,10 @@ export class Renderer {
     }
     this.flashes.push({ pos: new THREE.Vector3(pos.x, pos.y, pos.z), color: new THREE.Color(color), i: intensity, range, life, max: life });
   }
+  // Flashes belong to the set they were lit in; a capital ship's flash would white out the next room.
+  clearFlashes() { this.flashes = []; }
+  // The effects clock ages flashes, so they burn out even while frames go undrawn. The next frame then leaves them be.
+  ageFlashes(dt) { if (this.flashes?.length) { for (const f of this.flashes) f.life -= dt; this.flashes = this.flashes.filter(f => f.life > 0); } this.aged = true; }
   // A moving light owned by an effect. Change pos, color, i, range freely; call off() when done.
   fxLight(color = 0xffffff, i = 10, range = 10) {
     const l = { pos: new THREE.Vector3(), color: new THREE.Color(color), i, range, fx: true, off: () => { const k = this.fxLights.indexOf(l); if (k >= 0) this.fxLights.splice(k, 1); } };
@@ -230,7 +234,8 @@ export class Renderer {
   updateLights(dt, focus) {
     if (!this.pool.length) return;
     const act = [];
-    if (this.flashes) { for (const f of this.flashes) { f.life -= dt; if (f.life > 0) { const u = f.life / f.max; act.push({ ...f, k: u * u * (3 - 2 * u) }); } } this.flashes = this.flashes.filter(f => f.life > 0); }
+    const burn = this.aged ? 0 : dt; this.aged = false;
+    if (this.flashes) { for (const f of this.flashes) { f.life -= burn; if (f.life > 0) { const u = f.life / f.max; act.push({ ...f, k: u * u * (3 - 2 * u) }); } } this.flashes = this.flashes.filter(f => f.life > 0); }
     this.flashing = act.length;
     // rank by how much each light matters at the focus
     const rank = l => { const d = l.pos.distanceToSquared(focus), r = l.range || 20; return d / (r * r) - (l.fx ? 0.6 : 0) - (l.pri || 0); };
