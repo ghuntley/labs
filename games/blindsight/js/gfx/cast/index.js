@@ -7,6 +7,7 @@ import { BODIES } from './manifest.js';
 import { loadBody, trim } from './load.js';
 import { createPerson } from './person.js';
 import { TUNING } from './tuning.js';
+import { FRAME } from './shade.js';
 
 export async function install(hub, reg) {
   const live = new Set(), used = new Set();
@@ -15,7 +16,7 @@ export async function install(hub, reg) {
   const load = async name => ({ cast: await loadBody(name) });
   const entry = { owner: 'cast', minLevel: 1, load, create };
   for (const name of Object.keys(BODIES)) reg.bodies[name] = entry;
-  const sync = () => { env.fill.value.copy(look.fill.value).multiplyScalar(TUNING.fillGain); env.rim.value.copy(look.rim.value).multiplyScalar(TUNING.rimGain); };
+  const sync = () => { FRAME.value = (FRAME.value + 1) % 64; env.fill.value.copy(look.fill.value).multiplyScalar(TUNING.fillGain); env.rim.value.copy(look.rim.value).multiplyScalar(TUNING.rimGain); };
   addSystem({
     setup() {
       sync();

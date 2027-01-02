@@ -190,7 +190,7 @@ def on_surface(S, pts, off=0.005, dirn=(0, 0, -1.0)):
     return q + n * np.reshape(off, (-1, 1)), n
 
 
-def patch(S, outline_fn, nu=8, nv=8, off=0.006, thick=0.004, dirn=(0, 0, -1.0), slot=0, F=None, src=None, lift=None):
+def patch(S, outline_fn, nu=8, nv=8, off=0.006, thick=0.004, dirn=(0, 0, -1.0), slot=0, F=None, src=None, lift=None, back=True):
     """A panel laid over surface S. outline_fn(u,v)->(x,y) in the projection plane."""
     U, V = np.meshgrid(np.linspace(0, 1, nu), np.linspace(0, 1, nv))
     q = np.stack(outline_fn(U, V), -1).reshape(-1, 2)
@@ -210,7 +210,7 @@ def patch(S, outline_fn, nu=8, nv=8, off=0.006, thick=0.004, dirn=(0, 0, -1.0), 
     for _ in range(2): P[1:-1, 1:-1] = (P[1:-1, 1:-1] * 2 + P[:-2, 1:-1] + P[2:, 1:-1] + P[1:-1, :-2] + P[1:-1, 2:]) / 6
     g = grid(P, slot=slot)
     if (fnormals(g.V, g.T) @ d).mean() > 0: g.flip()
-    if thick: g = solidify(g, thick)
+    if thick: g = solidify(g, thick, back=back)
     if src is not None: g.W = src.W[cKDTree(src.V).query(g.V)[1]]
     elif F is not None: g.W = F.weights(g.V)
     return g

@@ -44,6 +44,21 @@ def sculpt(*bumps):
     return f
 
 
+def uneven(seed, k=1.0):
+    """The small differences between the two sides of a real face."""
+    def f(V, J):
+        rng = np.random.default_rng(seed); T = gnm.head().V; D = np.zeros_like(T)
+        spots = [((0.026, 0.232, 0.12), (0.012, 0.01, 0.02), (0, 0.0008, 0)), ((0.033, 0.322, 0.11), (0.02, 0.01, 0.03), (0, 0.0012, 0)),
+                 ((0.045, 0.27, 0.10), (0.02, 0.02, 0.03), (0.0008, 0, 0.001)), ((0.055, 0.225, 0.06), (0.02, 0.02, 0.03), (0.0012, 0, 0))]
+        for c, r, d in spots:
+            a = rng.uniform(-1, 1) * k
+            for sg in (1, -1): D += shape.gauss(T, np.array(c) * [sg, 1, 1], r)[:, None] * np.array(d) * [1, sg, sg] * a
+        D += shape.gauss(T, [0, 0.265, 0.14], [0.015, 0.02, 0.02])[:, None] * [rng.uniform(-1, 1) * 0.0012 * k, 0, 0]
+        D += shape.gauss(T, [0, 0.20, 0.12], [0.025, 0.02, 0.03])[:, None] * [rng.uniform(-1, 1) * 0.0012 * k, 0, 0]
+        return warp(D, V, J)
+    return f
+
+
 def chainf(*fs):
     def f(V, J):
         for g in fs: V, J = g(V, J)
@@ -131,6 +146,16 @@ def fangs(V, k=1.0):
     return V + D
 
 
+def seat_teeth(V, show):
+    """Set the upper teeth a little below the line of the lips, so that they show in speech."""
+    H = gnm.head(); L = gnm.landmarks(V); mid = (L[62, 1] + L[66, 1]) / 2
+    front = np.concatenate([i for i, o, _, _, up in teeth.each_tooth() if up and abs(o[0]) < 0.008])
+    dy = np.clip(mid - show - V[front, 1].min(), -0.006, 0.004)
+    k = H.g('upper_teeth_and_gums', 'lower_teeth_and_gums', 'tongue')
+    V = V.copy(); V[k] += [0, dy, 0.0015]
+    return V
+
+
 def refit(fit, r, nc=120):
     """The fitter strays far from ordinary faces, most of all in depth, which one photograph cannot show.
     Solve again near the mean of the class, trusting the frontal layout more than the depth."""
@@ -138,10 +163,13 @@ def refit(fit, r, nc=120):
     tgt = H.shape(fit['ident'].astype(float))
     idx = np.where(H.g('hockey_mask') & H.g('skin_exterior'))[0][::2]
     base = H.shape(mean)
-    off = (tgt[idx] - base[idx]).mean(0)
-    w = np.array([1.0, 1.0, r.get('depth', 0.25)])
-    A = (H.IB[:nc][:, idx] * w).reshape(nc, -1).T.astype(float); y = ((tgt[idx] - off - base[idx]) * w).ravel()
-    lam = r.get('reg', 0.008) * len(idx) / 1000
+    # overall size is ambiguous in one photograph: take half of it out
+    ct, cb = tgt[idx].mean(0), base[idx].mean(0)
+    sc = np.sqrt(((tgt[idx] - ct)[:, :2] ** 2).sum() / ((base[idx] - cb)[:, :2] ** 2).sum())
+    tgt = (tgt - ct) / sc ** 0.5 + cb
+    w = np.array([1.0, 1.0, r.get('depth', 0.4)])
+    A = (H.IB[:nc][:, idx] * w).reshape(nc, -1).T.astype(float); y = ((tgt[idx] - base[idx]) * w).ravel()
+    lam = r.get('reg', 0.0025) * len(idx) / 1000
     c = mean.copy(); c[:nc] += np.linalg.solve(A.T @ A + lam * np.eye(nc), A.T @ y) * r.get('likeness', 1.0)
     return c
 
@@ -163,16 +191,18 @@ def geometry(r):
     k = H.g('skin_exterior') & (H.V[:, 1] > 0.25)
     sh = (H.V[k] - V[k]).mean(0); sh[0] = 0; V = V + sh; J = J + sh
     for f in r.get('post', []): V, J = f(V, J)
+    V, J = uneven(sum(map(ord, r.get('photo', 'x'))), r.get('uneven', 1.0))(V, J)
     if r.get('calm', 0.3): V = calm(V, r.get('calm', 0.3))
     V = tuck(V, r.get('tuck', 0.3))
-    V = lids.socket(V, J, r.get('socket', 0.4))
+    V = lids.socket(V, J, r.get('socket', 0.25))
     if 'rest' in r: V = V + gnm.xr().xr(r['rest'])
     V = seal_lips(V, r.get('gap', 0.0012))
-    top, bot = r.get('eyes', (0.24, -0.38) if r['sex'] == 'f' else (0.21, -0.37))
+    top, bot = r.get('eyes', (0.25, -0.34) if r['sex'] == 'f' else (0.23, -0.33))
     own = (lids.opening(V, J[2], 1) + lids.opening(V, J[3], -1)) / 2
     t2, b2 = lerp(own[2:], np.array([top, bot]), r.get('eyefit', 0.7))
     V = lids.fit_opening(V, J, t2, b2)
     V = V + teeth.tidy(0.8)
+    V = seat_teeth(V, r.get('show', 0.003))
     if r.get('fangs'): V = fangs(V, r['fangs'])
     return types.SimpleNamespace(V=V, J=J, fit=fit, r=r)
 
@@ -195,12 +225,12 @@ def project(fit, img, n):
     q = m.get(px, m.ST); z = m.get(depth, m.ST); f = m.get(face, m.ST)
     xi = np.clip(q[:, 0].astype(int), 0, w - 1); yi = np.clip(q[:, 1].astype(int), 0, h - 1)
     zmax = ndimage.maximum_filter(np.where(np.isfinite(zb), zb, 9), 5)
-    vis = ss(0.006, 0.002, z - zmax[yi, xi])
+    vis = ss(0.012, 0.004, z - zmax[yi, xi])
     # stay inside the silhouette of the mesh
     sil = ndimage.distance_transform_edt(np.isfinite(zb))
-    edge = ss(4, 28, sil[yi, xi])
+    edge = ss(3, 20, sil[yi, xi])
     col = sample(img, np.c_[q[:, 0] / w, 1 - q[:, 1] / h])
-    return m.img(col), m.img(vis * edge * ss(0.25, 0.6, f)), m.img(vis * ss(0.05, 0.3, f))
+    return m.img(col), m.img(vis * edge * ss(0.12, 0.45, f)), m.img(vis * ss(0.05, 0.3, f))
 
 
 @functools.lru_cache(None)
@@ -271,26 +301,40 @@ def skin(hd, n=1024):
         # hair and background in the portrait
         bg = np.median(img[:40, :40].reshape(-1, 3), 0)
         notbg = ss(0.03, 0.08, np.linalg.norm(pic - bg, axis=-1))
-        if r.get('bald'): keep = np.ones((n, n))
+        if r.get('bald'): keep = 1 - 0.8 * ss(0.7, 1.0, C['th']) * ss(0.31, 0.28, y)
         else:
-            keep = ss(0.0, 0.012, -hl - 0.004) * (1 - ss(0.75, 1.05, C['th']) * ss(0.27, 0.30, y))
+            keep = ss(0.0, 0.012, -hl - 0.004) * (1 - ss(0.6, 0.9, C['th']) * ss(0.29, 0.31, y))
             # stray hair over the forehead and temples
             far = np.linalg.norm(pic / (lum(pic)[..., None] + 0.02) - tone / lum(tone), axis=-1)
-            odd = np.maximum(ss(0.12, 0.25, far), ss(0.75, 0.55, lum(pic) / lum(tone))) * ss(-0.03, -0.012, hl)
-            keep = keep * (1 - blur(odd, 4))
-        keep = keep * notbg * ss(0.13, 0.17, y) * ext
-        conf = blur(conf * keep, 3)
+            odd = np.maximum(ss(0.12, 0.25, far), ss(0.8, 0.6, lum(pic) / lum(tone))) * np.maximum(ss(-0.03, -0.012, hl), ss(0.55, 0.75, C['th']) * ss(0.30, 0.32, y) * (1 - C['brow']))
+            keep = keep * (1 - np.clip(blur(odd, 8) * 1.5, 0, 1))
+        # the core of the face is always seen; close pinholes elsewhere
+        core = ss(0.045, 0.03, x) * ss(0.09, 0.105, z) * ss(0.205, 0.215, y) * ss(0.335, 0.325, y)
+        conf = np.maximum(conf, core * ext)
+        conf = np.maximum(conf, ndimage.grey_closing(conf, size=(15, 15)) * C['front'])
+        keep = keep * notbg * ss(0.15, 0.19, y) * ext
+        conf = blur(conf * keep, 6)
         # flatten what light the portrait still carries
         w = conf * (1 - C['brow']) * (1 - C['lipz']) * ss(0.004, 0.012, C['dedge']) * (1 - C['nostril'])
         l = np.log(lum(pic) + 0.03); broad = mblur(l, np.maximum(w, 0.01), 70)
         flat = np.exp(-(broad - np.log(lum(tone) + 0.03)) * r.get('delight', 0.6))
-        pic = pic * np.clip(flat, 0.75, 1.4)[..., None]
+        pic = pic * np.clip(flat, 0.75, 1.5)[..., None]
+        # toward the sides the portrait falls into shadow: lift it there
+        side = ss(0.9, 0.3, conf) * (1 - core)
+        l2 = np.log(lum(pic) + 0.03); loc = mblur(l2, np.maximum(conf, 0.02), 25)
+        pic = pic * np.clip(np.exp((np.log(lum(tone) + 0.03) - loc) * 0.6 * side), 0.9, 1.4)[..., None]
         info['iris'] = iris_colour(hd.fit, img)
         base = base_skin(tone, fem, n, None)
         # carry the portrait's broad tone outward
         rel = np.clip(np.log(np.maximum(pic, 0.02) / tone), -0.6, 0.4)
         far = mblur(rel, np.maximum(w, 0.001), 60) * np.clip(blur(w, 60) * 4, 0, 1)[..., None]
-        base = base * np.exp(far * 0.8)
+        near_ = mblur(rel, np.maximum(conf, 0.001), 16) * np.clip(blur(conf, 16) * 3, 0, 1)[..., None]
+        base = base * np.exp(lerp(far * 0.8, near_ * 0.9, np.clip(blur(conf, 16) * 2, 0, 1)[..., None]))
+        if not fem and r.get('stubble', 0.5) > 0:  # carry the beard round the jaw
+            jb = (C['jaw'] > 0.6) & (conf > 0.7) & (C['lipz'] < 0.1)
+            if jb.sum() > 500:
+                bc = np.median(pic[jb], 0); st = S.strand_noise(n, 8, 2, 0.6, 0.2)
+                base = lerp(base, bc * (0.94 + 0.12 * st)[..., None], (C['jaw'] * 0.8 * r.get('stubble', 0.5) * 1.5).clip(0, 1)[..., None])
         # fine grain borrowed from the cheeks for the sides of the head
         col = lerp(base, pic, conf[..., None])
     else:
@@ -301,9 +345,16 @@ def skin(hd, n=1024):
         col = lerp(col, hexc(r.get('browc', '#3a2c22')), (b * 0.85)[..., None])
     # grade
     g = r.get('grade', {})
-    gain = g.get('gain', 0.93)
-    L_ = lum(col)[..., None]; col = (L_ + (col - L_) * g.get('sat', 1.0)) * np.array(g.get('mul', (1, 1, 1))) * gain
+    gain = g.get('gain', 0.9)
+    L_ = lum(col)[..., None]; col = (L_ + (col - L_) * g.get('sat', 1.05)) * np.array(g.get('mul', (1, 1, 1))) * gain
     tone = tone * gain
+    # blood near the surface of cheeks, nose and ears
+    flush = np.clip(C['cheek'] * 0.8 + C['nose'] * 0.7 + C['ear'] * 0.8 + C['chin'] * 0.3 + 0.12 * C['sn'][0], 0, 1) * r.get('flush', 1.0)
+    col = col * (1 + flush[..., None] * np.array([0.02, -0.05, -0.035]))
+    # resting lines of age
+    age = r.get('lines', np.clip((r['age'] - 25) / 40, 0, 1))
+    wr = np.stack(wrinkles(n), -1); wl = (wr * [0.5, 0.8, 0.7]).sum(-1) * age
+    col = col * (1 - 0.08 * wl)[..., None]
     for f in r.get('paint', []): col = f(col, C, F, tone)
     # lash line, waterline, inner corner
     along = ss(0.002, 0.009, F['dcorner']); isup = ss(-0.001, 0.001, F['dlo'] - F['dup'])
@@ -314,29 +365,34 @@ def skin(hd, n=1024):
     col = lerp(col, wet, (np.clip(water, 0, 1) * 0.5)[..., None])
     col = lerp(col, wet * 0.92, (np.exp(-(F['dcorner'] / 0.003) ** 2) * 0.5)[..., None])
     col = lerp(col, wet * 0.6, (F['socket'] * 0.9)[..., None])
-    col = lerp(col, np.array([0.28, 0.10, 0.09]), F['sock'][..., None])
+    col = lerp(col, np.array([0.36, 0.13, 0.12]), F['sock'][..., None])
     col = col * (1 - 0.4 * C['nostril'][..., None])
     # scalp under the hair
     scalp = np.zeros((n, n))
     if r.get('scalp'):
         sc, amt = r['scalp']; st = np.maximum(S.strand_noise(n, 3, 4, 0.5, 0.1), S.strand_noise(n, 4, 3, 0.6, -0.3))
-        scalp = ss(-0.004, 0.012, hl + C['sn'][2] * 0.002) * (1 - F['ears']) * ext
-        a = scalp * amt * (0.75 + 0.25 * st) * (1 - conf * r.get('keepscalp', 0.0))
-        col = lerp(col, hexc(sc) * (0.8 + 0.4 * st)[..., None], a[..., None])
+        scalp = ss(-0.010, 0.014, hl + C['sn'][2] * 0.0012 + C['sn'][1] * 0.001) * (1 - F['ears']) * ext
+        a = scalp * amt * (0.85 + 0.15 * st) * (1 - conf * r.get('keepscalp', 0.0))
+        col = lerp(col, hexc(sc) * (0.88 + 0.24 * st)[..., None], a[..., None])
     # relief from the portrait's own detail
     l = np.log(lum(col) + 0.05)
     fine = S.soft_clip(l - blur(l, 2.5), 0.12); mid = S.soft_clip(blur(l, 2.5) - blur(l, 10), 0.12)
     calmz = (1 - 0.8 * C['brow']) * ss(0.003, 0.010, C['dedge']) * (1 - 0.6 * np.clip(C['nose'], 0, 1)) * ext
     rk = r.get('relief', 1.0)
-    h = (fine * 2.2 + mid * 1.6) * calmz * rk + C['grain'] * 0.03 * (1 - conf) * ext
+    h = (fine * 2.4 + mid * 1.4) * calmz * rk * (0.4 + 0.6 * C['front']) + C['grain'] * 0.04 * (1 - conf) * ext - wl * 0.5
     nrm = height_to_normal(h * (1 - scalp), 1.0)
     tz = np.clip(0.9 * C['nose'] + 0.5 * blob(P, [0, 0.29, 0.13], [0.008, 0.02, 0.03]) + 0.6 * C['fore'] + 0.4 * C['chin'] + 0.3 * blob(P, [0.045, 0.285, 0.105], [0.015, 0.01, 0.04]), 0, 1)
-    rough = r.get('rough', 0.52) - 0.10 * tz - 0.14 * C['lips'] + 0.015 * C['sn'][1] + 0.02 * C['grain'] - fine * 0.4
+    rough = r.get('rough', 0.5) - 0.12 * tz - 0.14 * C['lips'] + 0.015 * C['sn'][1] + 0.02 * C['grain'] - fine * 0.4
     rough = rough + 0.2 * C['brow'] * ss(0.9, 0.6, lum(col) / max(lum(tone), 0.05)) + (0.15 * C['jaw'] if not fem else 0) * r.get('stubble', 0.5)
     rough = lerp(rough, 0.2, np.maximum(np.exp(-(F['dlo'] / 0.0012) ** 2) * 0.8, F['socket']))
     rough = lerp(rough, 0.8, scalp)
     info['tone'] = np.clip(tone * np.array(g.get('mul', (1, 1, 1))), 0, 1)
     return np.clip(col, 0, 1), np.stack([nrm[..., 0], nrm[..., 1], np.clip(rough, 0.1, 1)], -1), info
+
+
+@functools.lru_cache(None)
+def wrinkles(n):
+    return [cv2.resize(np.asarray(w, np.float32), (n, n)).astype(float) for w in cached('wrinkles1', S.wrinkle_canvas)]
 
 
 def front_brow(o, n): return S.front_to_uv(S.brow_strip(**o), n, S.BROW_BOX)

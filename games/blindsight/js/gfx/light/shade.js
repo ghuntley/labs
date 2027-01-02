@@ -86,9 +86,9 @@ function loop() {
   const args = 'directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight';
   const at = src.indexOf('NUM_SUN_LIGHTS > 0 ) && defined'), spot = src.indexOf('NUM_SPOT_LIGHTS > 0 ) && defined'), dir = src.indexOf('NUM_DIR_LIGHTS > 0 ) && defined'), end = src.indexOf('NUM_RECT_AREA_LIGHTS > 0 ) && defined');
   const a = src.slice(0, spot).replaceAll(call, `bsLamp(${args});`);
-  const d = src.slice(dir, end).replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); vec3 bsRaw = directLight.color;')
+  const d = src.slice(dir, end).replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); { vec3 bsRaw = directLight.color;')
     .replace('( directLight.visible && receiveShadow )', '( directLight.visible && (receiveShadow || bsOnF > .5) )')
-    .replace(call, `bsSh = bsLum(directLight.color)/max(bsLum(bsRaw), 1e-5); if (!(bsOnF > .5 && uBsGain.w > .5)) { directLight.color *= bsSun; ${call} }`);
+    .replace(call, `bsSh = bsLum(directLight.color)/max(bsLum(bsRaw), 1e-5); if (!(bsOnF > .5 && uBsGain.w > .5)) { directLight.color *= bsSun; ${call} } }`);
   return a + src.slice(spot, at) + src.slice(at, dir).replaceAll(call, 'directLight.color *= bsSun; ' + call) + d + src.slice(end);
 }
 let LOOP = null;

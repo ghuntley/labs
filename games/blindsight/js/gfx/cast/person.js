@@ -3,7 +3,7 @@ import * as THREE from '../three.js';
 import { Body } from '../core/figure.js';
 import { BONE, VISEMES } from '../core/rig.js';
 import { hub } from '../core/hub.js';
-import { material, figureUniforms } from './shade.js';
+import { material, figureUniforms, shapeLight, hairDepth } from './shade.js';
 import { lodGeometry } from './load.js';
 import { resolver } from './face.js';
 import { TUNING as K } from './tuning.js';
@@ -19,6 +19,7 @@ function morphPart(kitPart, shared, head) {
   pos.setUsage(THREE.DynamicDrawUsage); nor.setUsage(THREE.DynamicDrawUsage);
   const { index, ...rest } = shared, attrs = { ...rest, position: pos, normal: nor };
   const part = { pos, nor, loc: kitPart.loc, geos: kitPart.lods.map(r => lodGeometry(attrs, index, [r])) };
+  part.geos[0].userData.shadow = kitPart.lods[1];
   part.write = (P, N) => {
     const p = pos.array, q = nor.array, L = part.loc;
     for (let i = 0; i < n; i++) { const s = L[i] * 3, d = i * 3; p[d] = P[s]; p[d + 1] = P[s + 1]; p[d + 2] = P[s + 2]; q[d] = N[s]; q[d + 1] = N[s + 1]; q[d + 2] = N[s + 2]; }
@@ -39,9 +40,18 @@ export function createPerson(def, o, env) {
   const u = figureUniforms(o, env), mats = [], meshes = b.meshes = [], parts = b.parts = {};
   const shadow = !o.ghost && o.shadow !== false;
   const M = (kind, own, opt) => { const m = material(kind, u, own, { fine, ...opt }); mats.push(m); return m; };
-  const add = (name, geos, mat, { cast = true, from = 0, to = 9, order = 0 } = {}) => {
+  const add = (name, geos, mat, { cast = true, from = 0, to = 9, order = 0, exact = false } = {}) => {
     const m = new THREE.SkinnedMesh(geos[0], mat); m.name = name; m.bind(skel, new THREE.Matrix4());
     m.frustumCulled = false; m.castShadow = shadow && cast; m.receiveShadow = false; m.renderOrder = order;
+    { // shadows and motion vectors are drawn from a lighter copy
+      let s0 = 0, c0 = 0, on = false;
+      const swap = (g, grp) => { const w = g.userData.shadow; if (!w || on) return; const R = grp || g.drawRange; s0 = R.start; c0 = R.count; R.start = w[0]; R.count = w[1]; on = true; };
+      const back = (g, grp) => { if (!on) return; const R = grp || g.drawRange; R.start = s0; R.count = c0; on = false; };
+      if (!exact) m.onBeforeShadow = (r, o, c, sc, g, dm, grp) => swap(g, grp);
+      m.onAfterShadow = (r, o, c, sc, g, dm, grp) => back(g, grp);
+      m.onBeforeRender = (r, sc, c, g, mt, grp) => { if (sc.overrideMaterial) swap(g, grp); };
+      m.onAfterRender = (r, sc, c, g, mt, grp) => back(g, grp);
+    }
     b.root.add(m); meshes.push(m); parts[name] = { mesh: m, geos, from, to }; return m;
   };
   const X = v => ({ value: v });
@@ -54,11 +64,11 @@ export function createPerson(def, o, env) {
   // head
   const wr = X(new THREE.Vector3()), open = X(0);
   const skin = morphPart(kit.skin, head.skin, head), mouth = morphPart(kit.mouth, head.mouth, head);
-  add('head', skin.geos, M('skin', { tNrm: X(head.nrm), tHead: X(kit.tex.headmap), tPore: X(kit.tex.pores), tWr: X(kit.tex.wrinkle), uWr: wr }, { map: head.map }));
-  add('mouth', mouth.geos, M('mouth', { uOpen: open }, { map: kit.tex.mouth }), { cast: false, to: 1 });
+  add('head', skin.geos, M('skin', { tNrm: X(head.nrm), tHead: X(kit.tex.headmap), tPore: X(kit.tex.pores), tWr: X(kit.tex.wrinkle), uWr: wr }, { map: head.map }), { exact: true }); // a coarser caster would mottle the face
+  add('mouth', mouth.geos, M('mouth', { uOpen: open }, { map: kit.tex.mouth }), { cast: false, to: 1 }).userData.noVelocity = true;
   const L = hp.lids, gazeM = X(new THREE.Matrix3());
   add('eyes', [head.eyes], M('eye', { tEye: X(kit.tex.eye), uIris: X(col(hp.iris)), uIris2: X(col(hp.iris2)), uShineC: X(col(hp.shineC)), uLid: X(new THREE.Vector4(...L[0])),
-    uEyeK: X(new THREE.Vector4(0.36, hp.shine || 0, 1, 0)), uGazeInv: gazeM }), { cast: false });
+    uEyeK: X(new THREE.Vector4(0.36, hp.shine || 0, 1, 0)), uGazeInv: gazeM }), { cast: false }).userData.noVelocity = true;
   let lashPos = null;
   if (level >= 2) {
     lashPos = new THREE.BufferAttribute(Float32Array.from(head.lash.P), 3); lashPos.setUsage(THREE.DynamicDrawUsage);
@@ -66,9 +76,11 @@ export function createPerson(def, o, env) {
   }
   const sway = X(new THREE.Vector3());
   if (head.hair && !meta.noHair) {
-    const own = { tHair: X(kit.tex.hair), uHairC: X(col(hp.hair.col)), uSway: sway }, a2c = !!hub.R?.q?.msaa;
-    add('hair', head.hair, M('hair', own, { mode: a2c ? 'A2C' : '' }));
-    if (fine && !o.ghost) add('hairSoft', head.hair, M('hair', own, { mode: 'SOFT' }), { cast: false, to: 0, order: 3 });
+    const H = hp.hair, own = { tHair: X(kit.tex.hair), uHairC: X(col(H.col)), uHairR: X(col(H.root)), uHairT: X(col(H.tip)), uHairV: X(H.vary), uSway: sway }, q = hub.R?.q || {};
+    // temporal antialiasing resolves a dithered edge; otherwise a second, blended pass softens it
+    const hm = add('hair', head.hair, M('hair', own, { mode: q.taa ? 'DITHER' : q.msaa ? 'A2C' : '' }));
+    hm.customDepthMaterial = hairDepth(own); mats.push(hm.customDepthMaterial);
+    if (fine && !o.ghost && !q.taa) add('hairSoft', [head.hair.soft], M('hair', own, { mode: 'SOFT' }), { cast: false, to: 0, order: 3 });
   }
   if (meta.lamp) u.uLamp.value.set(...(meta.lampColor || [1, 0.92, 0.85]), meta.lamp * K.helmetLight);
 
@@ -84,12 +96,13 @@ export function createPerson(def, o, env) {
   };
 
   // level of detail
-  let fixed = o.lod ?? null; const floor = level <= 1 ? 1 : 0;
+  let fixed = o.lod ?? null; const floor = level <= 2 ? 1 : 0, lodK = level <= 2 ? K.phoneLod : 1;
   const setLod = l => { b.lod = l; for (const k in parts) { const p = parts[k]; p.mesh.geometry = p.geos[Math.min(l, p.geos.length - 1)]; p.mesh.visible = l >= p.from && l <= p.to; } };
   b.setLod = l => { fixed = l; setLod(l ?? floor); };
   setLod(fixed ?? floor);
 
-  b.setLight = s => { b.light = s; for (const m of mats) m.userData.light.set(s); u.uFx2.value.w = s?.on ? 1 : 0; };
+  const shaped = { on: true, sh: new Float32Array(12), keys: [] };
+  b.setLight = s => { b.light = s; const l = s?.on ? shapeLight(s, shaped, u.uKey.value) : s; if (!s?.on) u.uKey.value.w = 0; for (const m of mats) m.userData.light?.set(l); u.uFx2.value.w = s?.on ? 1 : 0; };
 
   // ---- fallback face, used when nothing else drives it
   let t = (o.seed ?? Math.random() * 10), blinkT = 1 + Math.random() * 3, sacT = 0, sy = 0, sp = 0, driven = null;
@@ -179,7 +192,7 @@ export function createPerson(def, o, env) {
     if (!driven) fallback(dt, s);
     if (fixed === null && hub.R) {
       const cam = hub.R.cam; b.root.getWorldPosition(_v);
-      const d = _v.distanceTo(cam.getWorldPosition(_w)) * (cam.fov ? cam.fov / 55 : 1) / (b.scale || 1), h = K.lodHysteresis;
+      const d = _v.distanceTo(cam.getWorldPosition(_w)) * (cam.fov ? cam.fov / 55 : 1) / (b.scale || 1) / lodK, h = K.lodHysteresis;
       let l = b.lod; const th = [K.lod1M, K.lod2M];
       while (l < 2 && d > th[l] * (1 + h)) l++;
       while (l > floor && d < th[l - 1] * (1 - h)) l--;
@@ -193,7 +206,7 @@ export function createPerson(def, o, env) {
     face.solve(b.face, { yaw: gy, pitch: gp }, b.autoLids);
     b.bones[BONE.jaw].quaternion.multiply(_q2.setFromAxisAngle(AX, face.jaw * kit.jaw));
     if (b.lod < 2) deform();
-    wr.value.set(face.brow, face.smile, face.frown).multiplyScalar(meta.wrinkles ?? 1); open.value = clamp(face.jaw * 3, 0, 1);
+    wr.value.set(face.brow, face.smile, face.frown).multiplyScalar(meta.wrinkles ?? 1); open.value = clamp(face.jaw * 5, 0, 1);
     spring(dt);
     const fx = b.fx;
     u.uFx.value.set(fx.ghost || 0, fx.meat || 0, fx.aura || 0, t);
