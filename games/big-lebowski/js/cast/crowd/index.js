@@ -13,7 +13,8 @@ export default function crowdView(S, g) {
   const list = [];
   return {
     list,
-    async load() { for (const spec of [].concat(g.sc.crowd ?? g.x.crowd ?? [])) { const c = await make(S, spec); if (c) list.push(c); } },
+    get(id) { return list.find(c => c.id === id) || null; },
+    async load() { for (const spec of [].concat(g.sc.crowd ?? g.x.crowd ?? []).filter(Boolean)) { const c = await make(S, spec); if (c) list.push(c); } },
     update(dt) { for (const c of list) c.update?.(dt, S, g); },
     dispose() { for (const c of list) c.dispose?.(); list.length = 0; },
   };
