@@ -467,6 +467,11 @@ try {
       if (!R.floatOK) return [];
       const out = [];
       for (const [k, o] of Object.entries(LOOKS)) if (o.bodies || o.dark || o.liveSky) { await R.setEnv(o); if (count(R.envRT)) out.push(k); }
+      // leaving an interior, where the sky is hidden, must not leave the next place unlit
+      const glow = () => { const rt = R.envRT, b = new Uint16Array(rt.width * rt.height * 4); R.r.readRenderTargetPixels(rt, 0, 0, rt.width, rt.height, b); let n = 0; for (let i = 0; i < b.length; i += 4) n += b[i + 1]; return n; };
+      const looks = Object.values(LOOKS), inside = looks.find(o => o.noSky), outside = looks.find(o => !o.noSky && !o.liveSky);
+      await R.setEnv(outside); await R.setEnv(outside); const lit = glow();
+      await R.setEnv(inside); await R.setEnv(outside); if (!lit || Math.abs(glow() - lit) > lit * 0.02) out.push('light after an interior');
       for (const [id, o] of [['guard', { game: 'biros', skip: 3 }], ['sea', { game: 'boat', skip: 2 }], ['hold', { walk: true }]]) {
         await A.scene(id, o); A.skip(0.5); A.step(); if (count(R.post.scene)) out.push(id);
       }

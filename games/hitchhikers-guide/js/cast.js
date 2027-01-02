@@ -9,7 +9,7 @@ export const BUILD = {
   marvin: { droop: 0.22, still: true, walk: 'shamble' },
   jeltz: { ...HEAVY, spread: 0.38 }, vogon: HEAVY, dentrassi: { spread: 0.22 },
   penguin: { spread: 0.35, still: true }, mouse: { scale: 0.24, spread: 0.2 },
-  zaphod: { face: 'smile' }, cop: { still: true, spread: 0.12 },
+  zaphod: { face: 'smile' }, whale: { tint: 0xb8bcc4 }, cop: { still: true, spread: 0.12 },
 };
 // Per-role variations of shared models.
 export const LOOK = {

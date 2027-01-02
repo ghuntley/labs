@@ -83,7 +83,8 @@ export class Renderer {
     const L = await this.sky.set(o);
     // light the scene from the sky
     const holder = new THREE.Scene();
-    holder.add(this.sky.mesh); this.sky.u.uCapture.value = 1;
+    // interiors hide the sky, but it still has to light the next place
+    holder.add(this.sky.mesh); this.sky.mesh.visible = true; this.sky.mesh.material = this.sky.mat; this.sky.u.uCapture.value = 1;
     const rt = this.pmrem.fromScene(holder, 0.02, 0.1, 100);
     this.sky.u.uCapture.value = 0; this.scene.add(this.sky.mesh);
     this.envRT?.dispose(); this.envRT = rt;

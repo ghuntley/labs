@@ -1185,7 +1185,7 @@ def petunias(m):
     prof = [(0, 0.004), *map(tuple, body), (0.302, 0.208), (0.304, 0.22), (0.294, 0.228), (0.28, 0.222), (0.272, 0.19), (0, 0.17)]
     v, t, u = geo.lathe(prof, 48)
     A = np.arctan2(v[:, 0], v[:, 2]); y = v[:, 1]
-    cream, blue = hexc('#ece4d2'), hexc('#3a5a9a')
+    cream, blue = hexc('#b8ae98'), hexc('#34508c')
     band = ((y > 0.125) & (y < 0.15)) | (y > 0.204) | ((y > 0.06) & (y < 0.075))
     cols = np.where(band[:, None], blue, cream) * (0.97 + 0.03 * np.sin(A * 7 + y * 40))[:, None]
     m.raw((v, t, u), 'gloss', cols=cols)
