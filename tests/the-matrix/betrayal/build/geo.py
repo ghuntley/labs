@@ -21,6 +21,9 @@ def rotm(rx=0, ry=0, rz=0):
     return Y @ X @ Z
 
 
+FACES = {'w': (0, 0), 'e': (0, 1), 'b': (1, 0), 't': (1, 1), 'n': (2, 0), 's': (2, 1)}
+
+
 class Buf:
     def __init__(s): s.v, s.n, s.uv, s.c, s.f, s.k = [], [], [], [], [], 0
 
@@ -29,6 +32,7 @@ class Geo:
     def __init__(s, seed=1):
         s.groups = {}; s.group = 'static'; s.M = np.eye(3); s.T = np.zeros(3); s.rng = random.Random(seed)
         s.meta = {}; s.detail = 1.0
+        s.micro = 0.0; s.near = None   # automatic chamfer width, and an optional test of where it applies
 
     # ------------------------------------------------------------ frames
     @contextmanager
@@ -121,6 +125,7 @@ class Geo:
         if min(x1 - x0, y1 - y0, z1 - z0) <= 1e-6: return
         if bev > 0 and s.detail > 0.3:
             return s._bev(m, x0, y0, z0, x1, y1, z1, min(bev, (x1 - x0) / 2.2, (y1 - y0) / 2.2, (z1 - z0) / 2.2), col)
+        if s.micro and bev == 0 and not sub and s._micro(m, np.array([x0, y0, z0], float), np.array([x1, y1, z1], float), col, skip): return
         q = lambda *p: s.quad(m, *p, col=col, sub=sub)
         if 's' not in skip: q((x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1))
         if 'n' not in skip: q((x1, y0, z0), (x0, y0, z0), (x0, y1, z0), (x1, y1, z0))
@@ -128,6 +133,74 @@ class Geo:
         if 'w' not in skip: q((x0, y0, z0), (x0, y0, z1), (x0, y1, z1), (x0, y1, z0))
         if 't' not in skip: q((x0, y1, z1), (x1, y1, z1), (x1, y1, z0), (x0, y1, z0))
         if 'b' not in skip: q((x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1))
+
+    # ------------------------------------------------------------ micro-bevels
+    @contextmanager
+    def sharp(s, on=True):
+        """Leave boxes built inside this block with hard edges (distant or hidden geometry)."""
+        o = s.micro; s.micro = 0 if on else o
+        try: yield
+        finally: s.micro = o
+
+    def _micro(s, m, lo, hi, col, skip):
+        """Small chamfer on the exposed edges of an ordinary box. Returns False when the box is left hard."""
+        t = mats.T[m]
+        if t['k'] not in mats.CLASS or t['tex'] in ('fabric', 'carpet', 'carpet2', 'brocade') or (t['tex'] or '').startswith('fac'): return False
+        sc = float(np.linalg.norm(s.M[:, 0])); d = (hi - lo) * sc; a, b, c = sorted(d)
+        if a < 0.012 or b < 0.035 or c > 30: return False
+        if s.near is not None and not s.near(s.T + s.M @ ((lo + hi) / 2), c): return False
+        w = min(s.micro, a * 0.22, max(0.004, b * 0.12)) / sc
+        has = [[True, True] for _ in range(3)]
+        for ch, (ax, sd) in FACES.items():
+            if ch in skip: has[ax][sd] = False
+        # Long members are chamfered along their length only.
+        along = int(np.argmax(d)) if c > 6 * b and c > 0.8 else -1
+        cut = lambda i, j: has[i[0]][i[1]] and has[j[0]][j[1]] and (along < 0 or along not in (i[0], j[0]))
+        V, N, UV, F = [], [], [], []
+        ctr = (lo + hi) / 2; P = (lo, hi)
+        def vid(corner, ax):
+            p = np.array([P[corner[i]][i] for i in range(3)], float); n = np.zeros(3); n[ax] = corner[ax] * 2 - 1
+            for o in range(3):
+                if o != ax and cut((ax, corner[ax]), (o, corner[o])): p[o] -= (corner[o] * 2 - 1) * w
+            return p, n
+        def face(pts, ax, sg):
+            ns = np.array([n for _, n in pts]); pts = np.array([p for p, _ in pts]); k = len(V)
+            W = pts @ s.M.T + s.T; nw = s.M @ (np.eye(3)[ax] * sg); wa = int(np.argmax(np.abs(nw)))
+            if wa == 1: U = W[:, [0, 2]] * [1, -1]
+            elif wa == 0: U = np.stack([-W[:, 2] * np.sign(nw[0]), W[:, 1]], 1)
+            else: U = np.stack([W[:, 0] * np.sign(nw[2]), W[:, 1]], 1)
+            V.extend(pts); N.extend(ns); UV.extend(U)
+            for i in range(1, len(pts) - 1):
+                nn = np.cross(pts[i] - pts[0], pts[i + 1] - pts[0])
+                if nn @ nn < 1e-16: continue
+                F.append((k, k + i, k + i + 1) if nn @ (pts[0] - ctr) > 0 else (k, k + i + 1, k + i))
+        ring = ((0, 0), (1, 0), (1, 1), (0, 1))
+        def K(ax, t, o, u, v): k = [0, 0, 0]; k[ax] = t; k[o[0]] = u; k[o[1]] = v; return k
+        any_cut = False
+        for ax in range(3):
+            o = [i for i in range(3) if i != ax]
+            for sd in (0, 1):
+                if not has[ax][sd]: continue
+                if ax == along:   # end cap following the chamfered outline
+                    n = np.zeros(3); n[ax] = sd * 2 - 1; pts = []
+                    for i, (u, v) in enumerate(ring):
+                        k = K(ax, sd, o, u, v); first = o[1] if ring[i - 1][0] != u else o[0]
+                        pts += [((vid(k, j)[0]), n) for j in (first, o[0] if first == o[1] else o[1])]
+                    face([q for i, q in enumerate(pts) if np.abs(q[0] - pts[i - 1][0]).sum() > 1e-9], ax, sd * 2 - 1)
+                else: face([vid(K(ax, sd, o, u, v), ax) for u, v in ring], ax, sd * 2 - 1)
+            for u, v in ring:
+                if cut((o[0], u), (o[1], v)):
+                    any_cut = True; c0, c1 = K(ax, 0, o, u, v), K(ax, 1, o, u, v)
+                    face([vid(c0, o[0]), vid(c1, o[0]), vid(c1, o[1]), vid(c0, o[1])], o[0], u * 2 - 1)
+        if not any_cut: return False
+        if along < 0:
+            for cx in (0, 1):
+                for cy in (0, 1):
+                    for cz in (0, 1):
+                        k = (cx, cy, cz)
+                        if all(has[i][k[i]] for i in range(3)): face([vid(k, i) for i in range(3)], 1, cy * 2 - 1)
+        s.add(m, V, N, UV, F, col)
+        return True
 
     def _bev(s, m, x0, y0, z0, x1, y1, z1, b, col):
         """Chamfered box with smoothed chamfer normals."""

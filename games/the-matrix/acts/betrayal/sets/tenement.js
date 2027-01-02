@@ -39,12 +39,11 @@ for (let z = 4; z < 27; z += 4.5) P.light([0, UP + 2.4, z], '#eef2dc', 4.5, 7, z
 P.light([-0.3, UP + 2.45, 28.6], '#f2f0d8', 6, 7, { shadow: 'down' });
 P.light([-0.5, UP + 2.2, 31.5], '#ffd9a8', 5, 6);
 P.light([0, UP + 2.3, -0.3], '#f0ecd8', 3, 4);
-P.light([0, UP + 1.7, 0.8], '#e8f0e8', 0.8, 3, { only: 'chars', volumetric: 0, specular: 0 });
 
 export default P.done({
   id: 'btr-tenement', look: 'matrix-interior', ambience: 'hum', floorMat: 'concrete',
   bounds: [-14, -2, -4, 6, 18, 36],
-  env: { interior: true, reverb: 'hall', giBox: [-12, -0.5, -2.5, 4, 15.5, 34], grade: { sat: 0.8, contrast: 1.12 }, reflectors: [{ pos: [0, UP, 15], size: [4, 30], strength: 0.7 }, { pos: [-3, 0, 3.4], size: [14, 5], strength: 0.35 }], probes: [{ pos: [0, 1.6, 3.4], box: [-3.2, 0, 1.2, 3.2, 3, 5.6] }, { pos: [0, UP + 1.6, 14], box: [-1.1, UP, 1.2, 1.1, UP + 2.7, 27] }, { pos: [0, UP + 1.5, -0.4], box: [-1.1, UP, -1.8, 1.1, UP + 2.6, 1] }] },
+  env: { finish: { weather: 1.2, wear: 1.2 }, interior: true, reverb: 'hall', giBox: [-12, -0.5, -2.5, 4, 15.5, 34], key: 0.08, ev: [-1, 2], fill: { key: 0.12, rim: 0.35 }, charLimit: 1.2, gi: 0.75, fxShare: 0.3, vignette: 0.45, grade: { sat: 0.8, contrast: 1.18 }, reflectors: [{ pos: [0, UP, 15], size: [4, 30], strength: 0.7 }, { pos: [-3, 0, 3.4], size: [14, 5], strength: 0.35 }], probes: [{ pos: [0, 1.6, 3.4], box: [-3.2, 0, 1.2, 3.2, 3, 5.6] }, { pos: [0, UP + 1.6, 14], box: [-1.1, UP, 1.2, 1.1, UP + 2.7, 27] }, { pos: [0, UP + 1.5, -0.4], box: [-1.1, UP, -1.8, 1.1, UP + 2.6, 1] }] },
   anchors: {
     start: [-10, 0, 3.2, E], start2: [-9, 0, 3.8, E],
     lobby: [-1.6, 0, 3.2, 2.6], lobby2: [-2.2, 0, 2.4, E],
@@ -62,7 +61,7 @@ export default P.done({
     lift0: { kind: 'liftdoors', pos: [0, 0, 1.1], size: [1.1, 2.15, 0.05], state: 0 },
     lift1: { kind: 'liftdoors', pos: [0, UP, 1.1], size: [1.1, 2.15, 0.05], state: 0 },
     greendoor: { kind: 'door', pos: [-1.0, UP, 30.1], yaw: 0, size: [1.0, 2.15, 0.05], state: 0, swing: -1.5, style: 'green' },
-    cane: { kind: 'cane', pos: [0.3, 0, 4.45], yaw: 0, size: [0.03, 1.1, 0.03] },
+    cane: { kind: 'cane', pos: [0.3, 0, 4.72], yaw: 0, size: [0.03, 0.9, 0.03] },
     knob: { kind: 'marker', pos: [-0.1, UP + 1.0, 30.02], hidden3d: true },
   },
   emitters: [{ fx: 'dust_motes', pos: [0, 1.5, 3.4], size: [5, 2.5, 4] }],

@@ -5,9 +5,10 @@
 //   dir     direction of the bend around the handle: 0 toward the hollow, PI/2 toward +X
 //   sway    sideways lean, -1..1;  shake  tremor while forced
 //   see     actor id or world point the bowl mirrors (default: along the reflected ray)
-//   stage   {cut, x, y, size, back, turn, tilt, roll, dist, bend:[x,y,z], base, max, hold, see, span, from, orbit, flip, spin, hide, gain, glint}
+//   stage   {cut, x, y, size, back, turn, tilt, roll, dist, bend:[x,y,z], base, max, hold, see, span, from, orbit, flip, spin, hide, gain, glint, sat, cool, face, even}
 //           composes the spoon in front of the lens for one camera cut, as an insert shot would.
 import { THREE, envMap, isFallback } from './core.js';
+import { lampFor } from './rig.js';
 
 const L = 0.2, NECK = 0.122, MID = 0.16, HALF = 0.026, DEPTH = 0.0105, THICK = 0.0016;
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -56,48 +57,64 @@ function build() {
   return g;
 }
 
-const VERT = /* glsl */`
-attribute vec4 bowl;
-varying vec4 vB; varying vec3 vN; varying vec3 vP;
-void main() { vB = bowl; vec4 mv = modelViewMatrix * vec4(position, 1.0); vP = mv.xyz; vN = normalMatrix * normal; gl_Position = projectionMatrix * mv; }`;
-const FRAG = /* glsl */`
-uniform sampler2D map; uniform vec4 look; uniform vec4 wave; uniform vec3 tint; uniform float glint;
-varying vec4 vB; varying vec3 vN; varying vec3 vP;
+// The live reflection rides on a standard metal material. It replaces the probe reflection inside the bowl,
+// where a second highlight would smear the mirrored face, and keeps a share of the renderer's own on the
+// rim and handle.
+const PARS = /* glsl */`
+uniform sampler2D spMap; uniform vec4 spLook; uniform vec4 spWave; uniform vec3 spTint; uniform float spGlint; uniform vec3 spEven;   // levelling, and the scale that keeps the mirrored view in proportion
+varying vec4 vB;
 // Polished steel: cooler and harder than the room it mirrors.
-vec3 steel(vec3 c) {
-  c /= glint;
+float spK = 1.0, spRim = 0.0;
+vec3 spSteel(vec3 c) {
+  c *= spK / spGlint;
   float l = dot(c, vec3(0.3, 0.59, 0.11));
-  c = mix(vec3(l), c, wave.z);
+  c = mix(vec3(l), c, spWave.z);
   c = 0.18 * pow(max(c, 0.0) / 0.18, vec3(1.18));
   return c / (1.0 + c * 0.4);
 }
-void main() {
-  vec3 N = normalize(vN), V = normalize(-vP);
+vec3 spMirror(vec3 N, vec3 V) {
   if (dot(N, V) < 0.0) N = -N;
+  if (spEven.x > 0.0) {
+    // Hold the mirrored view at an even level however dim the corner it looks into.
+    float sum = 0.0;
+    for (int i = 0; i < 9; i++) sum += min(dot(texture2D(spMap, vec2(0.3) + 0.2 * vec2(float(i - (i / 3) * 3), float(i / 3))).rgb, vec3(0.3, 0.59, 0.11)) / spGlint, 0.6);
+    spK = mix(1.0, clamp(0.12 / max(sum / 9.0, 0.005), 0.5, 4.0), spEven.x);
+  }
   // Bowl coordinates turned upright on screen, so the mirrored face stays level however the spoon leans.
-  vec2 q = vec2(vB.x * look.w, vB.y);
-  q = vec2(q.x * look.x - q.y * look.y, q.x * look.y + q.y * look.x);
+  vec2 q = vec2(vB.x * spLook.w, vB.y);
+  q = vec2(q.x * spLook.x - q.y * spLook.y, q.x * spLook.y + q.y * spLook.x);
   float r = length(vB.xy);
-  vec2 w = q * (0.72 + 0.22 * r * r);
-  w += wave.x * vec2(sin(q.y * 4.0 + wave.y), cos(q.x * 3.5 + wave.y * 1.3));
+  vec2 w = q * spEven.yz * (0.72 + 0.22 * r * r);
+  w += spWave.x * vec2(sin(q.y * 4.0 + spWave.y), cos(q.x * 3.5 + spWave.y * 1.3));
   w += N.xy * 0.05;
-  vec3 c = steel(texture2D(map, 0.5 + 0.5 * clamp(vec2(-w.x, w.y) * look.z, -0.98, 0.98)).rgb) * tint;
+  vec3 c = spSteel(texture2D(spMap, 0.5 + 0.5 * clamp(vec2(-w.x, w.y) * spLook.z, -0.98, 0.98)).rgb) * spTint;
   float inBowl = smoothstep(-1.2, -0.9, vB.y);
   c *= 1.0 - 0.55 * smoothstep(0.6, 1.05, r);
   // The handle mirrors a stretched slice of the same view, with a bright line down one side.
   vec3 R = reflect(-V, N);
-  vec3 h = steel(texture2D(map, 0.5 + 0.45 * clamp(vec2(vB.w * 0.9, R.y + vB.y * 0.1), -1.0, 1.0)).rgb) * tint * 0.6;
+  vec3 h = spSteel(texture2D(spMap, 0.5 + 0.45 * clamp(vec2(vB.w * 0.9, R.y + vB.y * 0.1), -1.0, 1.0)).rgb) * spTint * 0.6;
   h += 0.5 * (1.0 - smoothstep(0.0, 0.35, abs(vB.w - 0.35)));
   c = mix(h, c, inBowl);
   // A window caught near the rim, and light along the edge.
   vec2 gq = q - vec2(0.38, 0.66); gq = mat2(0.8, 0.6, -0.6, 0.8) * gq * vec2(1.0, 2.4);
-  float spec = (1.0 - smoothstep(0.04, 0.28, length(gq))) * inBowl * wave.w;
+  float spec = (1.0 - smoothstep(0.04, 0.28, length(gq))) * inBowl * spWave.w;
   float edge = smoothstep(0.9, 1.0, r) * inBowl * (0.25 + 0.75 * smoothstep(-0.6, 0.8, q.y + q.x * 0.5));
+  spRim = max(1.0 - inBowl, smoothstep(0.85, 1.0, r));
   c += (spec * 1.1 + edge * 0.35) * vec3(0.9, 0.97, 1.0);
-  gl_FragColor = vec4(c * glint, 1.0);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-}`;
+  return c * spGlint;
+}
+`;
+function mirrorMat(U) {
+  const m = new THREE.MeshStandardMaterial({ color: 0xd8dcde, metalness: 1, roughness: 0.15 });
+  m.name = 'spoon'; m.userData.finish = false;
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = 'attribute vec4 bowl; varying vec4 vB;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvB = bowl;');
+    sh.fragmentShader = PARS + sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = spMirror(normalize(vNormal), normalize(vViewPosition)) + min(outgoingLight * 0.08, vec3(0.3 * spGlint)) * spRim;\n#include <opaque_fragment>');
+  };
+  m.customProgramCacheKey = () => 'btr-spoon';
+  return m;
+}
 
 export function spoon(V) {
   const root = new THREE.Group(), q = V.q, fb = isFallback(V.R);
@@ -106,10 +123,11 @@ export function spoon(V) {
   const size = q.detail > 1 && !q.handheld ? 512 : 256;
   const rt = live ? new THREE.WebGLRenderTarget(size, size, { type: THREE.HalfFloatType, generateMipmaps: false }) : null;
   const eye = live ? new THREE.PerspectiveCamera(60, 1, 0.04, 30) : null;
-  const U = { map: { value: rt?.texture }, look: { value: new THREE.Vector4(1, 0, 1, 1) }, wave: { value: new THREE.Vector4() }, tint: { value: new THREE.Color(1, 1, 1) }, glint: { value: 0.5 } };
+  const U = { spEven: { value: new THREE.Vector3(0, 1, 1) }, spMap: { value: rt?.texture }, spLook: { value: new THREE.Vector4(1, 0, 1, 1) }, spWave: { value: new THREE.Vector4() }, spTint: { value: new THREE.Color(1, 1, 1) }, spGlint: { value: 0.5 } };
   const plain = new THREE.MeshStandardMaterial({ color: 0xe8ecee, metalness: 1, roughness: 0.12, envMap: fb ? envMap(V.R) : null, envMapIntensity: fb ? 1.3 : 2.2 });
   if (!fb) plain.userData.exactEnv = true;
-  const mirror = live ? new THREE.ShaderMaterial({ uniforms: U, vertexShader: VERT, fragmentShader: FRAG }) : null;
+  plain.userData.finish = false;
+  const mirror = live ? mirrorMat(U) : null;
   const m = new THREE.Mesh(geo, plain); m.frustumCulled = false; m.userData.noGI = true; m.userData.noAO = true; m.matrixAutoUpdate = false; root.add(m);
 
   // ------------------------------------------------------------ bending
@@ -187,10 +205,17 @@ export function spoon(V) {
     }
     m.matrix.multiplyMatrices(inv, W); m.matrixWorldNeedsUpdate = true;
     if (!root.visible) { due = true; show(); }
+    if (lamp) {
+      const on = lampOn && root.visible && !!st; lamp.intensity = on ? lampFor(V.R, 0.95, 1.2) : 0;
+      if (on) { lamp.position.copy(lampAt).applyMatrix4(inv); lamp.target.position.copy(lampTo).applyMatrix4(inv); lamp.fade = 1; }
+    }
   };
 
   // ------------------------------------------------------------ reflection
   const every = q.detail > 2 ? 1 : q.detail > 1 && !q.handheld ? 2 : 4;
+  // A face mirrored from outside the shot's own light gets a small lamp of its own.
+  const lamp = live && !fb ? V.R.addLight({ type: 'spot', pos: [0, -50, 0], target: [0, -51, 0], color: '#fff0e0', intensity: 0, range: 1.8, angle: 0.4, penumbra: 0.8, radius: 0.2, only: 'chars', volumetric: 0, bounce: 0, fxShare: 0, priority: 6, noDim: true, specular: 0.3, parent: root, beam: false, userData: { keep: true } }) : null;
+  const lampAt = new THREE.Vector3(), lampTo = new THREE.Vector3(); let lampOn = false;
   const capture = cam => {
     const see = st?.see ?? data.see, f = typeof see === 'string' ? figOf(see) : null;
     const c = v1.copy(bowlAt).applyMatrix4(W), nrm = bowlN.clone().transformDirection(W), toCam = cam.position.clone().sub(c).normalize();
@@ -200,11 +225,15 @@ export function spoon(V) {
       faceOf(f, target);
       // Stand off from the face along the line to the bowl, far enough to take in head and shoulders.
       const D = st?.from ?? 0.7, away = c.clone().sub(target); away.y = Math.max(-0.15, Math.min(0.15, away.y)); away.normalize();
+      // `face` looks at the face from in front of it, whatever the angle of the shot.
+      if (st?.face !== undefined) { const y = V.g.actors.get(see).yaw + st.face; away.set(Math.sin(y), 0.05, Math.cos(y)).normalize(); }
       if (st?.orbit) away.applyAxisAngle(THREE.Object3D.DEFAULT_UP, st.orbit);
+      lampOn = !!st && V.set?.S?.rig?.subj?.id !== see;
+      lampTo.copy(target); lampAt.copy(away).applyAxisAngle(THREE.Object3D.DEFAULT_UP, 0.9); lampAt.y += 0.45; lampAt.normalize().multiplyScalar(1.2).add(target);
       eye.position.copy(target).addScaledVector(away, D); eye.near = D - 0.3; span ??= 0.4;
       eye.fov = 2 * Math.atan(span / 2 / D) * 180 / Math.PI;
     } else {
-      eye.position.copy(c); eye.near = 0.08;
+      lampOn = false; eye.position.copy(c); eye.near = 0.08;
       if (Array.isArray(see)) target.fromArray(see); else target.copy(toCam).negate().reflect(nrm).multiplyScalar(3).add(c);
       eye.fov = span ?? 75;
     }
@@ -221,7 +250,8 @@ export function spoon(V) {
     show();
     if (!root.visible || !root.parent) return;
     const cut = V.g?.cam.cuts;
-    if (live && (due || cut !== lastCut || ++n % every === 0)) capture(cam);
+    // Lights reach the renderer after this hook, so a new shot is mirrored again on the next frame.
+    if (live && (due || cut !== lastCut || ++n % every === 0)) { capture(cam); if (cut !== lastCut) due = true; }
     lastCut = cut;
     if (live) {
       const c = v1.copy(bowlAt).applyMatrix4(W), nrm = bowlN.clone().transformDirection(W), front = nrm.dot(tmp.copy(cam.position).sub(c)) > 0;
@@ -229,17 +259,26 @@ export function spoon(V) {
       const ang = Math.atan2(up.x, up.y) * -1 + (st?.spin || 0);
       // A hollow mirror turns the world over; the back of the spoon mirrors it left to right.
       const flip = st?.flip ?? data.flip ?? front;
-      U.look.value.set(Math.cos(ang), Math.sin(ang), flip ? -1 : 1, front ? 1 : -1);
+      U.spLook.value.set(Math.cos(ang), Math.sin(ang), flip ? -1 : 1, front ? 1 : -1);
       const face = typeof (st?.see ?? data.see) === 'string', gain = st?.gain ?? data.gain ?? (face ? 1.25 : 0.8);
-      U.tint.value.setRGB(0.84 * gain, 0.95 * gain, 1.04 * gain);
-      U.glint.value = fb ? 1 : 1 / (V.R.exposure || 1);
-      U.wave.value.set(0.006 + Math.min(1, bendNow) * 0.014 + (data.shake ? 0.04 : 0), t * 2.2, face ? 0.7 : 0.45, st?.glint ?? (face ? 0.6 : 1));
+      const cool = st?.cool || 0; U.spTint.value.setRGB((0.84 - 0.2 * cool) * gain, 0.95 * gain, (1.04 + 0.1 * cool) * gain);
+      // A bowl seen at a slant would stretch its reflection; `even` keeps the proportions.
+      let kx = 1, ky = 1;
+      if (st?.even) {
+        const across = v2.crossVectors(bowlUp, bowlN).transformDirection(W).transformDirection(cam.matrixWorldInverse);
+        // q is in screen axes, so measure the spread of both bowl axes along them.
+        const ax = Math.hypot(across.x * HALF, up.x * (L - MID)), ay = Math.hypot(across.y * HALF, up.y * (L - MID)), m2 = Math.max(ax, ay, 1e-4);
+        kx = Math.max(0.45, ax / m2) * 1.25; ky = Math.max(0.45, ay / m2) * 1.25;
+      }
+      U.spEven.value.set(st?.even ?? 0, kx, ky);
+      U.spGlint.value = fb ? 1 : 1 / (V.R.exposure || 1);
+      U.spWave.value.set(0.006 + Math.min(1, bendNow) * 0.014 + (data.shake ? 0.04 : 0), t * 2.2, st?.sat ?? (face ? 0.7 : 0.45), st?.glint ?? (face ? 0.6 : 1));
     }
     const h = st?.hide && figOf(st.hide)?.root;
     if (h && h.visible) { hidden = h; h.userData.btrShown = true; h.visible = false; }
   };
   const hooked = !fb ? V.R.onBeforeRender((r, s, cam) => before(cam), { set: true }) : null;
   if (fb) { const up = root.userData.update; root.userData.update = (dt, d, pr) => { show(); up(dt, d, pr); before(V.R.camera); }; }
-  root.userData.dispose = () => { show(); hooked?.(); geo.dispose(); plain.dispose(); mirror?.dispose(); rt?.dispose(); };
+  root.userData.dispose = () => { show(); hooked?.(); lamp?.remove(); geo.dispose(); plain.dispose(); mirror?.dispose(); rt?.dispose(); };
   return root;
 }

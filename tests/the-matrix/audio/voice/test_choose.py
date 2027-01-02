@@ -80,6 +80,18 @@ class Selection(unittest.TestCase):
         H.endings([self.row(job, t, e, x)])
         self.assertIn('cutoff', verdict(job, t, e))
 
+    def test_only_a_clear_improvement_replaces_a_shipped_take(self):
+        job = make('Which door is it?', 'Which door is it?', 'sad')[0]
+        old = {'ok': True, 'cer': 0, 'doubt': 0, 'score': 3.0, 'mos': 3.8, 'cent': 0.7, 'feel': -0.5, 'q': 0.0, 'attr': {}, 'asr': ''}
+        win = lambda **k: C.better({**old, **k}, old, job)
+        self.assertTrue(win(score=4.5, feel=0.8))
+        self.assertFalse(win(score=3.5, feel=-0.2))             # too close to call
+        self.assertFalse(win(score=4.5))                        # nothing audible improved
+        self.assertFalse(win(score=5.0, mos=4.4, feel=-1.5))    # cleaner but flatter
+        self.assertFalse(win(score=5.0, feel=1.0, mos=3.0))
+        self.assertFalse(win(score=5.0, feel=1.0, doubt=0.33))
+        self.assertFalse(win(score=5.0, feel=1.0, ok=False))
+
 
 if __name__ == '__main__':
     unittest.main()

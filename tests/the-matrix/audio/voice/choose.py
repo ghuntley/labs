@@ -3,14 +3,18 @@
   python choose.py --lines DIR --queue Q [--out DIR] [--only ch,..]
 Writes OUT/<key>.flac and <key>.json for pack.py.
 """
-import argparse, collections, difflib, glob, json, os, pickle
+import argparse, collections, difflib, glob, json, os, pickle, subprocess, tempfile
 import numpy as np, soundfile as sf
 import judge as J, score as S, text as T, post as P, worker as W
 from cast import CAST
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-# Hand overrides after review: 'chapter/id' -> (phase, take index)
+# Hand overrides after review: 'chapter/id' -> (phase, take index), or 'keep' to hold on to the shipped take
 PICKS = json.load(open(os.path.join(HERE, 'picks.json'))) if os.path.exists(os.path.join(HERE, 'picks.json')) else {}
+# Takes shipped before a follow-up round (polish.py): 'chapter/id' -> 'phase/index'. A later take must clearly beat it.
+HELD_FILE = os.path.join(HERE, 'held.json')
+HELD = json.load(open(HELD_FILE)) if os.path.exists(HELD_FILE) else {}
+MARGIN = 1.0
 
 
 def gather(q):
@@ -71,17 +75,28 @@ def flips(want, heard):
 def audible(t): return 'attr' in t and t['cer'] <= 0.8
 
 
-def rehear(takes, refs):
-    """Second opinions on the transcripts of the leading takes of every line and of any take that was misheard."""
+def held(ts):
+    l = ts[0][4]['line']; src = HELD.get(f"{l['ch']}/{l['id']}")
+    return next((x for x in ts if f'{x[0]}/{x[1]}' == src), None) if src else None
+
+
+def rehear(takes, refs, quick=False):
+    """Second opinions on the transcripts of the leading takes of every line and of any take that was misheard.
+    `quick` uses only hearings already made."""
     import hear
     rows = []
     for ts in takes.values():
         for _, _, t, e, job, _ in ts: S.rate(job, t, e, refs[job['voice']])
         R = sorted(ts, key=lambda x: -x[2]['score'])
+        h = held(ts)
         for n, x in enumerate(R):
             t, job = x[2], x[4]
             if not audible(t): continue
-            if t['cer'] > 0 or n < (3 if job['nw'] <= hear.SHORT else 2) or 'fix' in x[0] or hear.known(x): rows.append(x)
+            if quick:
+                if hear.known(x): rows.append(x)
+            elif h is not None:   # only the shipped take and those that could replace it
+                if x is h or hear.known(x) or (x[0] > h[0] and x[0].startswith('d') and t['score'] > h[2]['score'] - 1.5): rows.append(x)
+            elif t['cer'] > 0 or n < (3 if job['nw'] <= hear.SHORT else 2) or 'fix' in x[0] or hear.known(x): rows.append(x)
     hear.hear(rows)
     hear.endings([x for ts in takes.values() for x in ts if 'attr' in x[2] and (x[2].get('tail', 1) < 0.05 or 'audio tokens' in x[4]['takes'][x[2]['i']]['text'])])
 
@@ -171,14 +186,57 @@ def rank(ts, refs):
     return sorted(ts, key=lambda x: (not x[2]['ok'], -x[2]['score']))
 
 
-def load(q):
+def literal(want, heard):
+    """Whether a contraction the comparison forgives was actually heard."""
+    return "'ve" not in want.lower() or "'ve" in heard.lower().replace('’', "'")
+
+
+def gain(new, old, job):
+    """How much better `new` is than the shipped take `old`. Below zero when it loses something that matters."""
+    if not new.get('ok') or 'attr' not in new: return -1.0
+    if not old.get('ok') or 'attr' not in old: return 99.0
+    if new['cer'] > 0 or new.get('doubt', 0) > old.get('doubt', 0): return -1.0
+    if abs(new.get('q', 0)) > max(0.5, abs(old.get('q', 0)) + 0.1): return -1.0
+    feel = new.get('feel', 0) - old.get('feel', 0) if job['prof'] else 0.0
+    mos, spk = new['mos'] - old['mos'], new.get('cent', 0) - old.get('cent', 0)
+    if mos < -0.5 or spk < -0.1: return -1.0
+    # Delivery matters most. A large rise in naturalness counts for more than the score alone gives it.
+    g = new['score'] - old['score'] + 0.4 * feel + 0.6 * max(0, min(new['mos'], 4.2) - old['mos'])
+    l = job['line']
+    if f"{l['ch']}/{l['id']}" == 'red-pill/arrest.5':   # retaken to make the contraction audible
+        heard = lambda t: sum(literal(job['want'], h) for h in t.get('heard', [t['asr']])) / len(t.get('heard', [0]))
+        return MARGIN + 1 + g + 2 * heard(new) if heard(new) > heard(old) and g > -1.5 else -1.0
+    if old['cer'] > 0: return MARGIN + g if g > 0 else -1.0
+    if feel < (-0.8 if mos > 0.8 else -0.5) or new.get('fit', 0) < min(old.get('fit', 0), 1.2) - 0.7: return -1.0   # cleaner but flatter
+    if new['score'] < old['score'] + MARGIN / 2: return -1.0
+    return g if feel > 0.4 or mos > 0.3 or spk > 0.05 else -1.0
+
+
+def better(new, old, job):
+    """True when `new` is a clear improvement on the shipped take `old`."""
+    return gain(new, old, job) >= MARGIN
+
+
+def pick(ts, refs):
+    """The take to ship."""
+    R = rank(ts, refs); l = ts[0][4]['line']
+    h = held(ts); want = PICKS.get(f"{l['ch']}/{l['id']}")
+    if want == 'keep' and h is not None: return h
+    if h is not None:
+        g, x = max(((gain(x[2], h[2], x[4]), x) for x in ts if x[0].startswith('d') and x is not h), key=lambda c: c[0], default=(-1, h))
+        return x if g >= MARGIN else h
+    if isinstance(want, list): R.sort(key=lambda x: [x[0], x[1]] != list(want))
+    return R[0]
+
+
+def load(q, quick=False):
     import hear
     takes = gather(q)
     refs = baselines(takes, json.load(open(f'{q}/refs/refs.json')))
-    rehear(takes, refs)
+    rehear(takes, refs, quick)
     calibrate(takes, refs)
-    for _ in range(3):   # calibration may promote a take nobody checked
-        late = [x for ts in takes.values() for x in rank(ts, refs)[:1] if audible(x[2]) and x[4]['nw'] > 0 and 'doubt' not in x[2]]
+    for _ in range(0 if quick else 3):   # calibration may promote a take nobody checked
+        late = [x for ts in takes.values() for x in [pick(ts, refs)] if audible(x[2]) and x[4]['nw'] > 0 and 'doubt' not in x[2]]
         if not late: break
         hear.hear(late); calibrate(takes, refs)
     return takes, refs
@@ -191,6 +249,29 @@ def gap_for(job, prompt):
     return 1.0 if job.get('gap', 1.3) > 1.3 else 0.9
 
 
+def uncut(L, takes, refs, keep, out):
+    """Adds to `keep` every line whose replacement would get cut off when its chapter is played."""
+    def length(x):
+        t, job = x[2], x[4]
+        return round(len(P.trim(P.tighten(W.read(x[5])[1][x[1]], gap_for(job, job['takes'][t['i']]['text'])))) / 44100, 3)
+    lens, moved = collections.defaultdict(dict), set()
+    for l in L:
+        k = T.key(l)
+        if k not in takes or l['ch'] == 'barks' or held(takes[k]) is None: continue
+        h, x = held(takes[k]), pick(takes[k], refs)
+        if x is h:
+            rec = os.path.join(out, k + '.json'); r = json.load(open(rec)) if os.path.exists(rec) else {}
+            lens[l['ch']][l['id']] = [r['len'] if r.get('src') == f'{h[0]}/{h[1]}' else round(h[2]['dur'] + 0.15, 3)] * 2
+        else: lens[l['ch']][l['id']] = [length(h), length(x)]; moved.add(l['ch'])
+    if not moved: return
+    with tempfile.NamedTemporaryFile('w', suffix='.json') as f:
+        json.dump({c: lens[c] for c in moved}, f); f.flush()
+        undo = json.loads(subprocess.run(['node', os.path.join(HERE, '../fits.mjs'), f.name], capture_output=True, text=True, check=True).stdout.strip().splitlines()[-1])
+    for l in L:
+        if f"{l['ch']}/{l['id']}" in undo: keep.add(T.key(l))
+    if undo: print('kept the earlier take to avoid a cut-off:', ' '.join(undo))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--lines', required=True); ap.add_argument('--queue', required=True)
@@ -199,15 +280,17 @@ def main():
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     takes, refs = load(a.queue)
+    L = T.load_lines(a.lines)
+    if a.only: L = [l for l in L if l['ch'] in a.only.split(',')]
+    keep = set()
+    if HELD: uncut(L, takes, refs, keep, a.out)
     seen = set(); n = 0
-    for l in T.load_lines(a.lines):
+    for l in L:
         k = T.key(l)
-        if k in seen or k not in takes or (a.only and l['ch'] not in a.only.split(',')): continue
+        if k in seen or k not in takes: continue
         seen.add(k)
-        R = rank(takes[k], refs)
-        want = PICKS.get(f"{l['ch']}/{l['id']}")
-        if want: R.sort(key=lambda x: [x[0], x[1]] != list(want))
-        ph, i, t, _, job, f = R[0]
+        R = takes[k]
+        ph, i, t, _, job, f = held(R) if k in keep else pick(R, refs)
         src = f'{ph}/{i}'
         dst = os.path.join(a.out, k)
         rec = {q: t.get(q) for q in ('ok', 'why', 'score', 'cer', 'wer', 'sim', 'mos', 'fit', 'feel', 'cent', 'match', 'st', 'q', 'asr', 'f0', 'f0sd', 'pause', 'i')}

@@ -150,6 +150,8 @@ export function decalMat(name) {
     const m = new THREE.MeshStandardMaterial({ map, roughness: 0.7, vertexColors: !d.glow, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
     if (d.alpha) Object.assign(m, { transparent: true, depthWrite: false });
     if (d.glow) { m.emissive = new THREE.Color(1, 1, 1); m.emissiveMap = map; m.emissiveIntensity = d.glow; }
+    if (/^(pinup|art|num)/.test(name)) m.userData.gloss = true;
+    m.userData.finish = /^(poster|playbill|calendar|drawing|notice)/.test(name) ? { kind: 'organic', sss: 0.15 } : name === 'plaque' ? { kind: 'wood' } : /^num/.test(name) ? { kind: 'metal' } : { kind: 'painted' };
     return m;
   });
 }
