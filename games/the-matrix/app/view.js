@@ -7,6 +7,7 @@ import { createFx } from '../fx/index.js';
 import { createCombatView } from '../combat/view.js';
 import { assets } from './assets.js';
 import { WEAPONS } from '../core/vocab.js';
+import { viewFov } from '../core/layout.js';
 
 const _v = new THREE.Vector3();
 
@@ -23,6 +24,8 @@ export async function createView(canvas, o = {}) {
     async model(name, p) { const f = V.models[name] || V.g?.env.models?.[name]; if (f) return (await f())(V, p); return placeholder({ kind: name, size: [1, 1, 1] }); },
     held(id) { return WEAPONS[id] || WEAPONS[id.replace('dual_', '')] ? V.combat.weapon(id) : cast.prop(id) || V.set?.held?.(id) || null; },
     preload, loadSet, clearSet, frame,
+    // Between chapters: drop the old set and let go of what earlier chapters used.
+    sweep() { for (const a of [...V.figs.keys()]) dropFig(a); clearSet(); V.g = null; V.chapterOf = null; if (R.trim) R.trim(); else assets.trim(R.q.detail > 2 ? 2 : 1); cast.trim?.(); },
     clearAll() { for (const a of [...V.figs.keys()]) dropFig(a); clearSet(); V.g = null; R.renderer.clear?.(); }, resize: (w, h) => R.resize(w, h),
   };
   V.combat = await createCombatView(V);
@@ -133,8 +136,7 @@ export async function createView(canvas, o = {}) {
     const c = g.cam, cam = R.camera, sh = V.settings.shake ?? 1, sw = V.settings.motion ?? 1;
     cam.position.set(c.pos[0] + c.shake[0] * sh, c.pos[1] + c.shake[1] * sh, c.pos[2]);
     cam.up.set(0, 1, 0); cam.lookAt(_v.fromArray(c.look)); cam.rotateZ(c.roll * sw + c.shake[2] * sh);
-    // Portrait screens get a taller view so the sides are not cropped away.
-    const fov = cam.aspect < 1.2 ? Math.min(100, c.fov * (1 + (1.2 - cam.aspect) * 0.75)) : c.fov;
+    const fov = viewFov(c.fov, cam.aspect);
     if (Math.abs(cam.fov - fov) > 1e-3) { cam.fov = fov; cam.updateProjectionMatrix(); }
     cam.updateMatrixWorld();
     const cut = c.cuts !== V.cuts; V.cuts = c.cuts;
