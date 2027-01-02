@@ -1,0 +1,11 @@
+{
+  "die": {"prompt": "A person is struck in the chest, collapses backward onto the ground and lies still on their back.", "sec": 3.5, "n": 3},
+  "dodge": {"prompt": "A person in a fighting stance quickly dodges to the left.", "sec": 2, "n": 2},
+  "fold": {"prompt": "A person stands still with their arms crossed over their chest.", "sec": 7, "n": 2},
+  "getup": {"prompt": "A person lying on their back on the ground gets up to a standing position.", "sec": 4, "n": 2},
+  "hit": {"prompt": "A person gets hit hard in the chest and stumbles backward, then recovers.", "sec": 2.5, "n": 3},
+  "hithead": {"prompt": "A person is punched in the face and their head snaps back, then they recover.", "sec": 2, "n": 2},
+  "kneel": {"prompt": "A person kneels down on one knee and stays kneeling.", "sec": 5, "n": 2},
+  "pickup": {"prompt": "A person bends down and picks up an object from the ground with their right hand, then stands back up.", "sec": 3.5, "n": 2},
+  "stagger": {"prompt": "A person is struck from the front and staggers backward several steps, nearly falling, then regains balance.", "sec": 3.5, "n": 2}
+}
