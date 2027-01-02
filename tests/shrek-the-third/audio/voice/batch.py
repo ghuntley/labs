@@ -131,7 +131,8 @@ class Worker:
     def __init__(s, q, name, kit=None):
         s.q, s.name, s.kit = q, name, kit or os.path.dirname(os.path.abspath(__file__)); s.open, s.cur, s.done, s.spent = {}, {}, 0, [0, 0]
         if os.path.exists(f'{B}/state.pkl'): s.open = pickle.load(open(f'{B}/state.pkl', 'rb'))
-        s.seen = json.load(open(f'{B}/temper.json')) if os.path.exists(f'{B}/temper.json') else {}
+        seen = next((f for f in (f'{B}/temper.json', f'{q}/temper.json') if os.path.exists(f)), None)
+        s.seen = json.load(open(seen)) if seen else {}
         os.makedirs(f'{q}/status', exist_ok=True)
 
     def keep(s):
@@ -288,7 +289,7 @@ class Worker:
             try: cfg = {**CFG, **json.load(open(f'{s.q}/engine.json'))}
             except (OSError, ValueError): cfg = CFG
             if cfg.get('hold'): halt(); s.say('held'); time.sleep(10); continue
-            try: new = [x for x in s.claim(cfg['batch'] - sum(S['job']['exp'] for S in s.open.values())) if (x[0], x[1]['id']) not in s.dead]
+            try: new = [x for x in s.claim(cfg['batch'] - sum(S['job']['exp'] if S['takes'] else cost(S['job']) for S in s.open.values())) if (x[0], x[1]['id']) not in s.dead]
             except (OSError, ValueError): time.sleep(10); continue
             for ph, j in new: s.open[(ph, j['id'])] = {'job': j, 'takes': []}
             if new and s.peers():
