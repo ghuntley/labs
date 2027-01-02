@@ -1,0 +1,214 @@
+## Biots
+
+# 33 | Spider | Commander Norton | A three-legged visitor inspects Camp Alpha, and Laura Ernst gets her specimen.
+
+@ scan camp light=day sea=green props=camp,spider kind=track | Keep your eyes on the intruder
+> {wry} New standing orders: at least three at camp, one always awake, and a watcher at the hub telescope. The plan fails completely.
+> {wry} Before the 22:00 sleep period the crew watches the news relayed from Inferno on Mercury, full of experts contradicting each other.
+Ernst: {hush} Don't move, Bill. Look slowly to your right.
+! watch | The tripod | {curious} A body the size of a football on three slender legs, three wide eyes giving all-round vision, three whip-like tendrils trailing beneath.
+! track1 | Follow it round the camp | {surprise} It whirls from leg to leg at thirty kilometres an hour or more, reversing its spin every few steps.
+! track2 | See what it examines | {wry} Beds, chairs, radios, food, tools, cameras. Everything except the four people.
+Ernst: {eager} Threefold symmetry as usual. Those whips could sting. Couldn't we bring it down with a bola?
+* {wry} Ernst wants a specimen.
++ No force. We are visitors here. | Norton: {wry} How would you like being chosen as a specimen? Ship's Orders put diplomacy ahead of science. So do good manners.
+- Let her try the bola | Norton: {stern} And break its legs? Then we're in trouble with Rama, Earth and everybody else.
+! leave | Watch it go | ^ spidergo // {surprise} It ignores the steps and races straight up the slope beside them.
+Norton: {wry} Hub Control, you may have company on Alpha Section Six. And thank you for the excellent lookout.
+
+@ rig camp light=day sea=green props=camp kind=order look=radio | Call the general alert
+! a | Broadcast the description | Norton: {firm} Three-legged spider, two metres tall, fast spinning gait. Seems harmless but curious. Acknowledge.
+! b | London, fifteen kilometres east | London: {flat} Nothing unusual here, Skipper.
+! c | Rome, fifteen kilometres west | Rome: {nervous} Same here. Uh... my pen's gone. My favourite ballpoint, nearly two hundred years old. It's lying five metres away. I may have dozed off.
+! d | Order half-hourly reports | Norton: {stern} Avoid incidents at all costs. Give every creature the benefit of the doubt.
+% Spread thin | Norton wonders if he is splitting too few people across too much ground. He does not want history to name him as the man who started the first interplanetary war.
+
+@ walk camp light=day sea=green props=camp,spiders cast=ernst,calvert | Observe the spider swarms
+! swarm | Track their paths | {curious} Hundreds within hours, across both continents but never on New York. None visits the same place twice.
+! climb | How they climb | {tell} They scorn the stairs and scale even the vertical face. Ernst suspects suction pads.
+! ernst | Dr Ernst | {joke} She watches them with a distinctly predatory gleam.
+Hub Control: {urgent} A spider has fallen onto the first platform. Dead or disabled.
+> {joke} Ernst's climb from the plain sets a record that will stand forever.
+
+@ rig lab kind=order look=dissect | Assist at the dissection
+! a | Remove the broken legs | {hush} So fragile it nearly comes apart by itself.
+! b | Open the carapace | {curious} It splits along three great circles like a peeled orange.
+! c | Photograph the interior | {curious} Nothing inside is recognisable.
+! d | Make the first incision | ^ zap // {surprise} The scalpel slides in. Dr Ernst's yell rings the length of Endeavour.
+> {joke} It takes Sergeant McAndrews twenty minutes to settle the simps.
+
+# 34 | His Excellency Regrets | Dr Bose | Mercury's chair sits empty while the Committee learns what the biots are.
+
+@ talk council cast=davidson,perera,solomons,price empty=1 | Convene without Mercury
+Bose: {grave} I regret that our colleague from Mercury is detained by urgent business.
+> {dread} Regret is diplomatic. Bose is worried. What business could outrank Rama?
+Davidson: {grave} The discharges held little energy. But they coincided with a change in Rama's spin and attitude, and that takes enormous energy.
+Davidson: {stern} A spacecraft that turns is usually about to change orbit. Endeavour should be ready to cast off at a moment's notice.
+Solomons: {eager} It changed spin with no jets. Either giant internal gyroscopes, or a reactionless drive that overturns our physics.
+Davidson: {wry} I'll keep the laws of physics for now. Perhaps we haven't looked hard enough for gyroscopes.
+% Two camps | To Davidson intelligence is a footnote in a universe of stars. To the exobiologists stars are "mere dead matter". Overnight Perera's science has become rich.
+
+@ scan council kind=holo props=holospider | Present the dissection findings
+! none | What is missing | {tell} No mouth, gut, lungs, blood or reproductive organs. The chemistry is organic but rich in light metals.
+! muscle | Muscles and brain | {tell} Simple muscles for three legs and three feelers. A fairly complex brain, mostly serving trinocular vision.
+! cells | The honeycomb | {wry} Eighty per cent of the body is a battery of large cells, like an electric eel's. That was Dr Ernst's surprise.
+* {ask} What is the spider?
++ A mobile eye, a reconnaissance device | Perera: {firm} No manipulators. It runs about and looks. It would be at home in vacuum.
+- A predator | Perera: {scorn} With no mouth and no stomach?
+- One of the Ramans themselves | Perera: {firm} I think not. Look at how specialised it is.
+Perera: {eager} The crab, the starfish, the sharks: each built for a job. Biological robots. Perhaps the crew of this ship, made, I'd guess, in New York.
+Perera: {grave} Given time, Norton's people may meet ever more complex beings, and at last the makers. When that happens there will be no doubt at all.
+
+# 35 | Special Delivery | Commander Norton | A coded eyes-only message arrives while the code book sits eight kilometres overhead.
+
+@ talk camp light=day sea=green props=camp night=1 | Take the midnight call
+> {warm} Norton is dreaming of flying past snow-capped Nix Olympica with his family. Little Billie starts to say something.
+Kirchoff: {grave} Sorry to wake you, Skipper. Triple-A priority, Commander's eyes only.
+> {dread} Only three such messages in his career, each one trouble. The code book is in his safe, four or five hours' climb away.
+* {ask} How do you get the message?
++ Have Jerry open the safe off the record | Norton: {hush} Who's on the switchboard? // Kirchoff: {wry} Just me. Recorder off, by an odd breach of regulations. // Norton: {hush} You know where my key is.
+- Climb to the ship yourself | > {no} You'd arrive exhausted hours from now. That is no way to handle Triple-A.
+- Have it read out in code over the radio | > {no} Without the book it means nothing to you.
+Kirchoff: {tense} Not urgent to the hour. But I'd rather not use radio. I'll bring it to the hub myself.
+Norton: {firm} Leaving Laura in command. For the record, you never left the ship.
+Kirchoff: {wry} She's delighted. Acknowledgement sent in your name.
+> {wry} Doctors and captains have swapped jobs in emergencies. It is not recommended. One more broken order tonight.
+
+@ rig camp light=day sea=green props=camp kind=steady look=breath | Wait out the ten minutes
+! wait | Keep your mind off the message | {weary} He hates wasted worry. It comes anyway. There will be little more sleep tonight.
+
+# 36 | Biot Watcher | Pieter Rousseau | From the hub telescope Rousseau catalogues the biots, then throws a secret down to camp.
+
+@ scan hub light=day sea=green kind=scope props=biots | Catalogue the biots from the hub
+> {warm} Pieter Rousseau grew up in the Colorado mountains building telescopes from cardboard tubes, and avoided visiting the peaks in case reality spoiled the dream.
+% Biot | Nobody knows who coined the word. Rousseau is now Biot-Watcher-in-Chief, on six-hour watches that sometimes stretch to twelve.
+! cleaners | Window Cleaners | {wonder} Big padded feet polishing the length of the six suns. Their shadows cast brief eclipses across the world.
+! scavengers | Scavengers | {wry} A relay of crabs cleared the camp's rubbish. After Norton and Mercer stood their ground, they learned what is off limits and call by regularly.
+! centipede | On Big Horn | {curious} Something like a centipede with suction pads.
+! dozer | Bulldozer | {joke} A cross between hippopotamus and bulldozer near the lower peaks.
+! crane | Crane | {wonder} A two-necked giraffe that works as a mobile crane.
+? spiders | Where are the spiders? | {curious} Gone in under two days. The crew is at work. When do the passengers arrive?
+? raft | Resolution's mooring | {wry} The raft vanished overnight, recycled in the Sea. Ruby Barnes was furious. Norton consoled her: he would never have let it sail again.
+
+@ rig hub light=day sea=green kind=throw | Throw the canister down to Camp Alpha
+> {hush} Past midnight Jerry Kirchoff comes through Airlock Alpha.
+Rousseau: {surprise} Jerry, who's minding the ship?
+Kirchoff: {wry} I am. You don't think I'd leave the bridge on watch?
+> {wry} He hands over a small tin labelled concentrated orange juice, to make five litres.
+Rousseau: {tell} Hope there's enough mass in it. They sometimes stick on the first terrace.
+! aim | Aim about thirty degrees off the camp | {tell} The Coriolis effect will carry it round during the eight-kilometre roll.
+! throw | Throw | ^ canister // {tense} One slow bounce clears the first terrace. Then it rolls at twenty or thirty kilometres an hour.
+Rousseau: {joke} Care to bet? Within three hundred metres. I once saw Joe miss by two kilometres.
+Kirchoff: {joke} No. You know the odds. If it helps, the skipper ran out of toothpaste.
+Rousseau: {proud} Fifty metres to walk. He's got it.
+Kirchoff: {firm} Good work. Now go back to sleep.
+Rousseau: {curious} I'm on watch till 0400.
+Kirchoff: {wry} Then how else did you dream all this?
+
+@ walk camp light=day sea=green props=camp,can seq=1 | Collect the message
+! can | Pick up the tin | ^ read // {flat} SPACEGUARD REPORTS ULTRA HIGH SPEED VEHICLE LAUNCHED FROM MERCURY TEN TO TWELVE DAYS AGO ON RAMA INTERCEPT. ARRIVAL DAY 322, 15 HOURS. EVACUATION MAY BE NECESSARY. C-IN-C.
+! burn | Destroy it in the electrosan | ^ zap // {wry} A flash of laser light under the lid. If only every problem went so cleanly.
+> {dread} Today is Day 315. A clandestine launch breaks Space Law. The vehicle can only be a missile.
+
+# 37 | Missile | Commander Norton | A Hermian missile parks fifty kilometres off, and the Admiral briefs Norton.
+
+@ scan deep kind=scope props=missile sun=near | Inspect the visitor through the main telescope
+> {grave} Its braking plasma showed from five million kilometres. Norton has ordered a second evacuation but will not leave until he must.
+! cams | Cameras fore and aft | {tense} It finished braking fifty kilometres out and is surveying Rama.
+! dish | The main dish | {tell} Held steady on the distant spark of Mercury, among several small omni antennas.
+! marks | Identification | {cold} No markings, no beacon. Officially it does not exist. Even Spaceguard has lodged no protest.
+% Three days of silence | The Hermians say nothing. In three hours their ambassador addresses the General Assembly.
+% Mercury's people | Exiled from Earth by gravity, they affect contempt for rain and blue skies. Physically frail inside their shelters, they are formidable engineers whose word is good and whose bills are steep. Norton once loved a woman in Port Lucifer; her parents objected to anyone from beyond Venus.
+
+@ talk bridge cast=calvert sun=near | Receive the Admiral's briefing
+Hendrix: {flat} C-in-C to Commander, Endeavour. The Assembly meets at 14:00. You may have to act without consulting us.
+Hendrix: {flat} A modified high-impulse probe, probably laser-boosted at launch, carrying a fusion warhead in the 500 to 1,000 megaton range. Enough, our people judge, to break Rama apart.
+* {ask} If it comes to that, which way do you run?
++ Out along the spin axis | Hendrix: {flat} Fragments fly outward with the spin. Ten thousand kilometres along the axis should be ample.
+- Straight out from the hull's side | Hendrix: {stern} That is exactly where the debris goes.
+- Shelter against the hull | Hendrix: {stern} The flash alone is dangerous out to a thousand kilometres.
+Hendrix: {flat} This channel is secure. Yours may not be, so use discretion. Out.
+> {wry} Hendrix sounds routine. Then again, he is not sitting next to the bomb.
+
+# 38 | General Assembly | Dr Bose | Mercury tells the United Planets why it sent a bomb.
+
+@ walk council cast=hermian,mackay,delegate1,delegate2,delegate3 props=assembly | Take your seat in the Assembly
+> {tell} Seven members, seated anticlockwise by distance from the Sun: Mercury, Earth, Luna, Mars, Ganymede, Titan, Triton.
+! mars | Your own brief: Mars | {tell} Mars holds the asteroids in trust, except the Icarian group under Mercury and a few claimed by Titan. Pallas, Vesta, Juno and Ceres may one day have seats.
+! delegate1 | Ganymede | {tell} Speaks for Jupiter, more mass than all the rest combined, and some fifty moons. Lawyers still argue over captured asteroids.
+! delegate2 | Titan | {tell} Saturn, its rings and thirty-odd other moons.
+! delegate3 | Triton | {wry} The Ambassador for the Outer Darkness covers Uranus, Neptune, Pluto and moonless Persephone. He once asked, "What about comets?"
+? mackay | Earth and Luna | {wry} Separate seats draw complaints, though the two seldom agree. The Moon outnumbers every world but Earth.
+% Empty chairs | Nobody lives on the gas giants or Venus. The old United Nations reputedly had 172 members.
+
+@ talk council cast=hermian,mackay,delegate1,delegate2,delegate3 props=assembly | Listen to the Hermian ambassador
+> {grave} He removes his privacy spectacles and rises. When a Hermian promises brevity, he means it.
+Hermian: {cold} We assumed Rama dead because no organism survives more than centuries frozen. We overlooked non-biological survival.
+Hermian: {cold} Its creatures were built recently from stored templates, out of the Sea's metallo-organic soup. Living or long dead, the builders' will is being done.
+Hermian: {cold} Soon it may take an orbit in space under my government's jurisdiction, or anywhere it likes.
+* {ask} Which comparison does he draw?
++ A termite colony | Hermian: {cold} Workers, builders, farmers, warriors. New York may serve as queen. What understanding is possible between men and termites? When either needs the other's ground, no quarter is given.
+- A visiting embassy | > {no} He is heading somewhere colder than that.
+- A drifting wreck | > {no} That was the old, naive view he has just dismissed.
+Hermian: {cold} Under Clause 34 of the Space Treaty of 2057, Mercury has sent a high-energy nuclear device to Rama. We acted alone. Could agreement ever have been reached in time?
+Hermian: {grave} Destroying such a wonder would be a tragedy, even a crime. Show us a safe alternative. Commander Norton should be ready to leave at an hour's notice.
+% Is Rama a comet? | By some definitions it is, which would put it in Triton's care. Any good space lawyer could argue the point, and the Hermian is one of the best.
+
+# 39 | Command Decision | Commander Norton | Rodrigo proposes to disarm the bomb with wire cutters. Norton must decide alone.
+
+@ talk cabin cast=rodrigo | Hear Rodrigo's plan
+Norton: {wry} Well, Rod, where do the Hermians fit in your theology?
+Rodrigo: {grave} All too well. The old struggle of good and evil. Sometimes people must take sides.
+Norton: {curious} You have a plan.
+Rodrigo: {calm} Disable the bomb. With a small pair of wire cutters.
+* {ask} Test the plan. What about the cameras?
++ Won't they watch you do it? | Rodrigo: {firm} Watching is all they can do. Light takes minutes each way. I'll be done in ten.
+- Do we even own wire cutters? | Rodrigo: {wry} We do, Commander.
+Norton: {tense} And if it's booby-trapped?
+Rodrigo: {calm} A deep-space device is built with every safeguard against accidental firing. Endeavour can shelter behind Rama. I've worked it all out.
+
+@ walk cabin props=alone | Weigh the decision alone
+> {dread} Norton switches on DO NOT DISTURB. Earth cannot be consulted; the bomb itself may be listening.
+! desk | The desk | {wry} Some American president kept a sign: the buck stops here. Norton isn't sure what a buck was. He knows one has stopped.
+! port | The port | {grave} Do nothing, and be remembered as accessory to a cosmic crime he could have prevented.
+! chart | The chart | {tell} Even success only buys weeks. But by then Rama is past perihelion and the truth may be known.
+! cook | The portrait of Captain Cook | {weary} If he chooses wrong he will know at once. If right, he may never prove it. Logic only circles.
+% Kinship with Hamlet | To act or not. Rodrigo, for his part, regards the chance of instant apotheosis with perfect calm. Norton notes how alike Cosmo-Christers and Hermians are in their energy.
+* {ask} What does your conscience say?
++ Agree with Cook. Survival is not everything. | Norton: {grave} The human race has to live with its conscience. // Norton: {firm} Bridge, send Lieutenant Rodrigo to me.
+- Wait for Mercury's warning to leave | > {grave} He looks again at the portrait. He cannot be the man who stood by.
+> {calm} He hooks his thumbs in the chair straps and takes a last moment of rest.
+
+# 40 | Saboteur | Boris Rodrigo | Rodrigo flies a stripped scooter to the missile and races the speed of light.
+
+@ ship bomb kind=scooter | Fly the scooter to the missile
+> {tense} Stripped to frame, drive and life support, the scooter pulls over a third of a gee. Four minutes out, six to work.
+! rim | Drift over the rim of Rama | ^ seen // {tense} Endeavour slips behind Rama's bulk. The missile glitters ahead, and the clock starts: ten minutes before any reply from Mercury could arrive.
+! flip | Flip at the halfway mark | ^ flip // {awe} Top speed 1,500 km/h. Through the dark filters not a star shows. Probably the closest spacewalk to the Sun ever made.
+! arrive | Match velocity and grapple on | ^ grapple // {tell} A cylinder ten metres by three, slung crosswise on its carrier like a hammerhead.
+
+@ eva bomb seq=1 timer=1 | Disarm the bomb
+! plate | Read the maker's plate | {wry} Department of Power Engineering, Section D, Sunset Boulevard, Vulcanopolis. Enquiries to Mr Henry K. Jones. Mr Jones is about to be busy.
+! cable1 | Cut the first cable bundle | ^ cut // {tense} Under a minute. On schedule.
+! hold | Secure your line | ^ thrust // {alarm} A violet glow at an attitude jet. The carrier is turning. // > {calm} No signal outruns light. This order left Mercury long before he did. A tenth of a gee at most. He can hold on.
+! cable2 | Cut the backup bundle | ^ cut // {firm} Twenty seconds of thrust, barely fifteen kilometres an hour gained. Now no remote command can fire it.
+! feed | Wreck the antenna feed | ^ cut // {proud} Cables and waveguides part. The dish drifts off its lock on Mercury. Blind and deaf.
+% The message from Inferno West | Two minutes after Rodrigo vanished, Mercury gave Endeavour one hour to clear out. Unable to recall him through Rama's shadow, Norton chose not to answer. A second, identical warning reset the hour.
+
+@ ship bomb kind=push | Push the bomb off course
+> {tense} An impact fuse could remain, and the carrier could still be driven into Rama.
+! push | Set the bumpers near its centre of mass and burn | ^ push // {tense} Sluggish against so much mass. Twenty seconds of full thrust.
+! check | Confirm the new vector | {calm} It will miss Rama widely and can be found again whenever wanted.
+> {joke} Rodrigo is scrupulously honest. He would hate the Hermians to say he lost their property.
+
+# 41 | Hero | Commander Norton | With two days left, Norton records a careful letter for both families.
+
+@ rig cabin kind=order look=letter | Compose one letter that fits both homes
+! a | The news | Norton: {joke} This nonsense cost us a day. We picked Rod up looking as if he'd finished a quiet watch. I doubt either of us will visit Mercury again.
+! b | The ship | Norton: {calm} Two days left. The hull has hot spots and we've rigged screens. One last trip inside. I won't take chances.
+! c | The way home | Norton: {wistful} Our fuel is nearly spent. A tanker may meet us, or we make for Mars. Home by Christmas, I hope.
+! d | Check it suits both families | Norton: {joke} Tell Junior I'm sorry, but there's no such thing as a baby biot. Whatever they say, you're married to someone who saved a world.
+* {ask} Keep "I won't take chances"?
++ Keep it, though it stretches the truth | > {wry} On this last trip, with nothing left to jeopardise, he means to push his luck a little.
+- Tell them everything you plan | > {no} He listens back once more and leaves the reassurance in.
+> {wistful} For the first time he does not know which family he will see first. Before Rama, the planets fixed his schedule a year ahead.

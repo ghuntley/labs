@@ -1,0 +1,194 @@
+## Awakening
+
+# 17 | Spring | Commander Norton | The frozen Sea shatters in the night and the crew retreats up the stairway.
+
+@ walk camp light=beam props=camp night=1 seq=1 | Stand the night watch at Camp Alpha
+> {hush} Total silence breeds phantom voices. Dr Ernst's remedy is soft background music through the sleep period.
+! bunk | Try to sleep | ^ crack // {alarm} Around ship's midnight a rending crack wakes the whole camp, then a long cascade like a million glasshouses falling.
+! comms | Reach the communications console | Norton: {alarm} Hub Control! What happened? // Hub Control: {urgent} It's out by the Sea. We're getting the light on it.
+
+@ scan camp light=beam kind=light props=camp sea=break | Follow the breakup with the hub searchlight
+! front | Find the disturbance | {tense} A quarter of the way round the cylinder the Sea seems to boil. A broad white band marches across the ice.
+! slab | The rising slab | ^ slab // {awe} A floe a quarter kilometre across tilts up like a door, glitters, and slides under. A ring of foam races outward.
+* {ask} Why would a thawing sea collapse so violently?
++ It melts from below, and water takes less room than ice | > {grave} The water sank away beneath the crust until the crust fell in like a bridge without its pier. And they had planned to sledge to New York.
+- A meteor struck the hull | > {no} No impact was recorded. Think about where the heat comes from.
+- Something stirred beneath the ice | > {no} The cause is simpler, and it has been building for weeks.
+! party | Call the party nearest the Sea | Rodrigo: {calm} The water never reached us. Now we know why there is a cliff.
+> {dread} Inwardly Norton wonders again why the southern cliff is ten times higher. The breeze is stronger now. Time to go.
+% Spring, late | After fifteen minutes the tumult settles. Ice will win again once Rama rounds the Sun, but the silence is over. Bergs grind against each other in the dark.
+
+@ stairs stairs light=beam from=7.0 to=0.6 kind=climb wind=1 | Lead the retreat up to the hub
+> {wry} Norton climbs last, deliberately slow. Rushing his first ascent cost him two days of cramps.
+~ 0.2 | > {dread} He hopes to wait out the storm in the calm at the axis. Another analogy borrowed from Earth, and a dangerous one.
+~ 0.5 | > {weary} Third level, three kilometres from the axis. An hour's rest, then oxygen on for the final climb.
+~ 0.8 | > {weary} Twenty metres apart on the ladder. Count the rungs. One thousand, eleven hundred, twelve hundred...
+! end | Rung 1,250 | ^ dawn // {surprise} The light on the wall ahead is the wrong colour, and far too bright.
+
+# 18 | Dawn | Commander Norton | Rama's six suns ignite. Clinging to the ladder, Norton masters his vertigo.
+
+@ rig stairs light=dawn at=0.6 kind=steady look=breath | Master the panic
+> {awe} In a soundless burst, dawn comes to Rama.
+! breathe | Breathe slowly and deeply | {calm} Eyes shut, long breaths. The trembling eases.
+! clip | Clip your safety belt to a rung | ^ clip // {calm} Now, whatever happens, you cannot fall.
+! call | Call the roll | Norton: {tense} Captain here. Is everyone all right? // {calm} One by one they answer. He is in command again.
+Norton: {calm} Keep your eyes closed until you're ready. If it's too much, climb on without looking back. You're nearly at zero gravity. You can't fall.
+
+@ scan stairs light=dawn at=0.6 kind=cam sea=blue | Take inventory of the lit world
+! suns | The Straight Valleys | {awe} The trenches are six linear suns, each throwing a fan of light across the axis onto the far side. The glare is blue, like an arc lamp.
+! well | Frame it as a well | {tense} Safest to picture yourself at the bottom of a well sixteen kilometres wide and fifty deep.
+! sea | The Cylindrical Sea | {awe} Vivid blue, flecked with the last floes, wrapped right round the shaft with nothing holding it up.
+! turn | Turn the picture ninety degrees | ^ roll // {awe} Now it is a tunnel. The ladder drops away beneath you and the stairway, tall as the Himalayas, sweeps down to the plain.
+! others | Beta and Gamma overhead | {wry} The other stairways climb into the sky and arch overhead. Look once, then try to forget them.
+% The third picture | The view Norton avoids at all costs: hanging upside down from a domed ceiling with fifty kilometres of drop below.
+* {ask} Who switched on the lights?
++ Something in Rama is awake | > {joy} No wear anywhere, the sense of a world newly made. Norton feels not fear but exhilaration. Wait till the Committee hears.
+- A random dying spasm of old machines | > {no} Possible. But too many pieces are falling into place for Norton to believe it.
+! mist | One last look before the airlock | ^ mist // {dread} Mist lifts off the Sea. The columns lean forward with the spin, then shred into turbulence. The first storm in ages is coming.
+
+# 19 | A Warning from Mercury | Dr Bose | Mercury demands that Rama be treated as a threat, and Perera explains the southern cliff.
+
+@ talk council cast=perera,taylor,hermian,davidson,solomons,mackay,sands | Hear Mercury out
+> {wry} Every member attends. Solomons has come up from the Pacific trenches and Taylor is back now that Rama may offer more than relics.
+Perera: {calm} My calculations suggest no further storms. Conditions should stabilise soon.
+Bose: {curious} Safe to go back in?
+Perera: {nervous} Probably. We'll know in forty-eight hours.
+% Perera's embarrassment | He foresaw the hurricane and missed the breakup of the ice. Remembering that hot air rises while forgetting that melting ice contracts stung his pride.
+Hermian: {cold} We must go back. Rama is no derelict. It may be steered on a mission hostile to us, and we must think of self-defence.
+Taylor: {proud} Creatures that advanced must have matching morals. I set it out in my book "Ethos and Cosmos". I trust you got your copy.
+Hermian: {cold} We mean an anthill no harm. But if we want to build a house on the same spot...
+Taylor: {angry} This is interstellar xenophobia!
+Bose: {stern} Order. Why should Mercury fear more than the rest of us?
+
+@ rig council kind=tune look=orbit2 | Plot Mercury's feared orbit
+Hermian: {cold} Rama is already inside our orbit. Suppose it brakes at perihelion, thirty days from now.
+! brake | Apply braking at perihelion | {dread} A circular orbit only twenty-five million kilometres from the Sun. From there it could dominate the solar system.
+% The Hermians | Days longer than years, double sunrises, rivers of molten metal. Mercury's heavy elements and tenfold sunlight made it the engine of the solar system, exporting goods by magnetic launcher and energy in isotopes and beams.
+% Respect without trust | A proposal to thaw Jupiter with Hermian lasers alarmed everyone. Hermians guard the Sun as if it were theirs. Bose, who remembers the Indian sun, takes them seriously.
+
+@ talk council cast=perera,taylor,hermian,davidson,solomons,mackay,sands | Does Rama have a drive?
+Hermian: {cold} The key question: can Rama change its orbit?
+Perera: {curious} No exhausts, no room for tanks. If it has a drive it must be the fabled space drive.
+Mackay: {curious} And what might that be?
+Perera: {wry} Any propulsion that isn't a rocket. Antigravity would do nicely.
+Davidson: {angry} Impossible. Newton settled it. No action without reaction.
+Solomons: {surprise} Pushing a whole world about? Everything inside would need bolting down.
+Perera: {curious} The real problem would be the water in the Sea. How do you stop it from...
+
+@ rig council kind=tune look=slosh | Work out Rama's maximum acceleration
+Perera: {joy} Of course! The southern cliff!
+! tilt | Accelerate with the north end forward | {tense} The water piles up against the five-hundred-metre southern cliff.
+! limit | Find the limit before it spills | {tell} Two per cent of a gravity. A fiftieth of a gee.
+Perera: {proud} Plenty for ten million megatons, and all you need for orbital manoeuvres.
+Hermian: {cold} Then the South Pole matters most. I shall take this to the General Assembly.
+Sands: {wry} An old military saying: capability does not imply intention.
+Hermian: {cold} By the time we learn its intentions it may be too late. Rama is an egg warmed by the Sun. It could hatch at any moment.
+> {wry} Bose stares. He never imagined a Hermian capable of such poetry.
+
+# 20 | Book of Revelation | Commander Norton | Rodrigo asks to warn his church that Rama is an ark sent to save the worthy.
+
+@ talk cabin cast=rodrigo | Hear Rodrigo in private
+Rodrigo: {nervous} Commander, I request Ship Priority for a direct message to Earth. To the Mother Church.
+% Ship Priority | Routine traffic goes by the nearest relay, Mercury just now, and can take hours to arrive. Direct channels are costly and at the captain's discretion.
+Rodrigo: {awe} An empty, lifeless world with water and air we can breathe, aimed precisely at us, looking never used. I believe it is a cosmic ark, sent to save those worthy of salvation.
+> {tell} Norton does not share the faith, but stripped of theology the idea is as plausible as half a dozen others.
+* {ask} What is the obvious objection?
++ Rama rounds the Sun in three weeks and leaves | Rodrigo: {eager} Then it must brake at perihelion into a parking orbit, perhaps reaching out to Earth's. It is on exactly the right course for that.
+- There is no air inside | > {no} There is. Try the orbital objection.
+- The Committee has forbidden theories | > {no} It hasn't. Ask about the timetable.
+Norton: {curious} And what controls Rama now?
+Rodrigo: {hush} Doctrine is silent. A pure robot, perhaps. Or a spirit. That would explain the lack of biological life.
+> {wry} "The Haunted Asteroid." A silly story Norton read years ago. He decides not to mention it.
+
+@ rig cabin kind=order look=letter | Compress Rodrigo's theory into a thousand bits
+Norton: {firm} Make it read like a straight scientific hypothesis. I'll send it top priority to the Committee, with a copy to your church.
+! a | State the observations | {tell} Habitable, unused, precisely aimed.
+! b | Propose the purpose | {grave} A vessel prepared to carry living passengers.
+! c | Give a testable prediction | {grave} Deceleration at perihelion.
+Rodrigo: {calm} We'll know at perihelion.
+Norton: {grave} We'll know at perihelion.
+> {wry} If Boris happens to be right, Norton reflects, he may just have improved his chances.
+
+# 21 | After the Storm | Karl Mercer | The first team returns through cloud to find richer air, a curving waterfall and a green sea.
+
+@ stairs stairs light=cloud from=0 to=1.0 kind=ladder cast=calvert,myron | Return down the ladder after forty-eight hours
+> {awe} The harsh blue has mellowed. A tube of cloud lines the world, leaving a clear core five or six kilometres wide, lit from beneath by the six suns.
+~ 0.4 | > {joke} Myron now meets every fitness standard and swears he will never wear his old uniforms again.
+! end | Reach the first terrace | {dread} Something has woken. In Rodrigo's phrase, the spirit of Rama is awake.
+
+@ rig stairs light=cloud at=1.0 kind=tune look=signal | Check the atmosphere
+Mercer: {angry} Damn. My analyser's reading high.
+! cal | Calibrate against your own oxygen supply | {tell} The instrument is fine.
+! o2 | Sample Rama's air again | {surprise} Oxygen is up fifty per cent. // Norton: {wry} I think my meter is faulty too.
+Mercer: {wry} We can all take our masks off. Convenient, isn't it?
+Norton: {tense} It seems too good to be true.
+% Mercer's caution | He checks the air even when others breathe easily. Human senses, he says, aren't good enough. Now humidity is eighty per cent and the musty smell is gone, like a summer evening on a tropical coast.
+
+@ stairs stairs light=cloud from=1.0 to=6.0 kind=slide cast=calvert,myron | Descend through the cloud deck
+~ 0.3 | ^ fog // Mercer: {urgent} Easy! Spread out ten metres and keep your speed down.
+~ 0.55 | Mercer: {hush} Listen. Hear that?
+~ 0.7 | Myron: {curious} Like wind. No... do you recognise it now?
+~ 0.85 | ^ falls // > {awe} The steady thunder of falling water, from somewhere unknowably far off.
+! end | Break out below the cloud | {tell} The fifth platform. Glare floods back off the low cloud ceiling.
+
+@ scan stairs light=day at=6.0 kind=cam sea=green falls=1 | Survey from the fifth platform
+! falls | The waterfall | {awe} It drops from a hidden source in the cloud and bends sideways, landing kilometres from the point beneath its source.
+! sea | The Sea | {surprise} No longer blue. Pea green.
+Mercer: {joke} If Galileo had been born here he'd have gone mad working out dynamics.
+Myron: {joy} A textbook Coriolis demonstration. I wish I could show my students.
+* {ask} What turned the Sea green and filled the air with oxygen?
++ Living things blooming in the water | Mercer: {awe} Photosynthesis. What took Earth 375 million years, Rama has done in about forty-eight hours. I wonder what tomorrow brings.
+- Minerals stirred up by the storm | Mercer: {scorn} Minerals don't make oxygen.
+- A leak from the hull | Mercer: {scorn} A leak would drain air, not enrich it.
+
+# 22 | To Sail the Cylindrical Sea | Ruby Barnes | A raft of six drums named Resolution carries the crew across the Sea to New York.
+
+@ walk shore light=day sea=green cast=norton,rodrigo,jimmy,rousseau props=raft | Prepare the raft
+! drums | Inspect the hull | {tell} Six empty storage drums in a light metal frame, hauled over ten kilometres on detachable wheels. It floats even with two drums holed.
+! motor | Check the drive | {tell} A twenty-kilowatt motor with chain reduction. The cells could circle the world, and there are two spares.
+! jackets | Count the life jackets | Barnes: {firm} Only four. Boris, Jimmy, Pieter, you've all sailed.
+! norton | Ask the captain for a name | Norton: {warm} Call her Resolution. One of Cook's ships. May she live up to it.
+? camp | News from camp | {wry} The storm scattered gear across the plain. For a moment it looked like the work of intruders. It was only wind.
+% Ruby Barnes | Executive sergeant, holder of the only Master's Certificate aboard, and a veteran of Pacific trimaran racing. A jingle runs in her head: "To sail the Cylindrical Sea..."
+
+@ sail sea light=day sea=green kind=trial | Run the half-kilometre trial course
+! a | Out along the cliff | ^ motor
+! b | Back to the steps | {tell} Five and a half minutes for the round trip: twelve kilometres an hour. Paddling gives a quarter of that.
+Barnes: {proud} Maiden voyage completed, sir. Awaiting orders.
+Norton: {joke} Very good, Admiral. We sail at dawn.
+
+@ sail sea light=day sea=green kind=cross | Cross to New York
+~ 0.15 | > {awe} The water climbs on both sides and closes in a liquid arch sixteen kilometres overhead. Reason says it will hold. Instinct disagrees.
+~ 0.4 | Ernst: {stern} If you go in, keep your mouth shut. Those organo-metallic salts add up to poison.
+~ 0.7 | > {curious} Three identical circular complexes on an oval base, each split into three. Triple-triple redundancy.
+! dock | Moor at the central stair | {joy} A flight of steps and, to Ruby's delight, a mooring post.
+% Plankton | Each spoonful holds thousands of single-celled spheres without nuclei. They make oxygen but are far too few to explain the air, and their numbers are crashing, as if life's dawn had flared and spent itself.
+% Remember the Titanic | Calvert's dark comment on the raft's reserve buoyancy. Ernst judged a few hours' immersion survivable but not advisable.
+
+@ walk newyork light=day sea=green at=landing cast=rodrigo,rousseau seq=1 | Climb the sea wall
+Norton: {stern} Wait aboard till I wave. Ruby, stay at the helm. No heroics.
+! meter | Raise the radiation meter above the wall | Norton: {wry} Radiation normal. If anything hostile is waiting, it'll shoot the meter first.
+! top | Scan the panorama from the wall | {tell} The embankment is ten metres thick. Ramps and stairs drop twenty metres to the city floor.
+Norton: {calm} All quiet. Come on up.
+% The flat sea | Looking straight along the axis, the water is truly flat, perhaps the only such water in the universe.
+
+# 23 | NY, Rama | Commander Norton | New York proves to be a silent machine, and the chief steward guesses what it makes.
+
+@ walk newyork light=day sea=green cast=rodrigo,rousseau | Explore one ninth of New York
+> {grave} Ten minutes in, Norton is sure: this is a machine, not a city.
+! arcs | Map an intersection | {tell} A maze of short concentric arcs joined by radial spokes. One glance at the sky gives north and south.
+! listen | Put an ear to a wall | {hush} Not a hum, not a tremor. Only your own pulse.
+! towers | The towers | {awe} Hundreds of metres of seamless machinery. No stockpiles, no conveyors, no outlet for any product.
+! pad | An open plaza | {curious} Flat enough to land aircraft on. Nearby stand smooth hangar-like shells without a single door.
+? pipes | Buried conduits? | {curious} Any chemical plant needs water. Pipes to the Sea are likely, though none can be seen.
+Norton: {curious} Anyone care to guess? If it's a factory, what does it make and what does it use?
+Mercer: {calm} The Sea, Skipper. Doc says it holds practically everything.
+McAndrews: {nervous} You'll all laugh. I think New York is a factory for making Ramans.
+Norton: {wry} That's mad enough to be true, Ravi. I'd rather not see it tested before I'm back on the mainland.
+
+@ walk newyork light=day sea=green at=far cast=rodrigo,rousseau | Look south from the far wall
+! cliff | The southern cliff | {dread} Five hundred metres of black wall circling the world, without one stair. Beyond lies the most complex half of Rama.
+* {ask} Force a way into one of these buildings?
++ Not yet. We are uninvited guests. | > {grave} Pride and apprehension both hold him back. The Ramans planned for everything. He will sail home empty-handed.
+- Call for explosives | > {stern} Smashing what you cannot understand. And what precautions did the builders leave? Not yet.
+% The silent machine | Everything is in perfect order. Closing one circuit in some patient hidden computer might wake the whole maze.

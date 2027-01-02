@@ -1,0 +1,219 @@
+## Dragonfly
+
+# 24 | Dragonfly | Jimmy Pak | The most junior officer aboard confesses he smuggled a sky-bike onto Endeavour.
+
+@ talk cabin cast=norton pov=jimmy | Make your pitch to the captain
+> {tense} Lieutenant James Pak, on his fourth deep-space mission and due for promotion, has broken regulations. Doing nothing would haunt him for life.
+Jimmy: {eager} Commander, I know how to reach the southern continent. Even the South Pole. By flying.
+Norton: {weary} I've had five proposals. Suit jets would run dry inside ten kilometres in this air.
+* {ask} How do you lead up to it?
++ Mention the Lunar Olympics | Jimmy: {nervous} You know I flew in the Lunar Olympics last year. // Norton: {warm} Sorry you didn't win.
+- Confess the smuggling outright | > {no} Too abrupt. Give him the reason first.
+- Ask for a promotion | > {wry} That can wait. Start with why you're the one to do this.
+Jimmy: {eager} Bad equipment. Friends on Mars have been working in secret. The sport's new there, only tried in the Xante Sportsdome, but Martian aerodynamicists are the best anywhere.
+Jimmy: {joy} My syndicate in Lowell City built a fully aerobatic flyer. In the Moon's weaker gravity, under the Olympic dome, it should stun them.
+Norton: {curious} And a sky-bike built for a sixth of a gee would do better still on Rama's axis.
+Jimmy: {eager} Three hours each way, and you can rest whenever you like near the axis.
+Norton: {wry} What a shame sky-bikes aren't Survey issue. Purely off the record, how did you get it aboard?
+Jimmy: {nervous} As recreational stores. It only weighs twenty kilos.
+% Dragonfly | Fifteen-kilo bikes exist but fold in a hard turn. This one is built for aerobatics. Norton's only worry on seeing Jimmy's face had been some tangle in the young officer's sporting or romantic life.
+Norton: {joke} Dragonfly. Good name. Show me the plan and I'll decide between a promotion and a court martial. Or both.
+
+# 25 | Maiden Flight | Jimmy Pak | Jimmy tests Dragonfly off the hub and learns how weight returns away from the axis.
+
+@ rig hub light=day kind=order look=build | Assemble Dragonfly at the hub
+! a | Unfold the single-fibre spars | {warm} Clumsy fingers could snap them. Jimmy lets nobody else touch her.
+! b | Spread the wings | {awe} Long tapering wings skinned in film a few molecules thick, nearly invisible until light splits into rainbows.
+! c | Rig the tail and check the controls | {tell} One stick. A combined rudder and elevator on an outrigger five metres back, ailerons at mid-wing.
+! d | Tie on the telltale | {wry} Her only instrument is a weighted ribbon on the leading edge showing the airflow.
+Ernst: {stern} Don't overexert. Oxygen is thin on the axis. If you're breathless, stop and hyperventilate for thirty seconds, no more.
+Calvert: {joke} Want me to swing the prop? Ignition! Contact!
+% A rule broken | One person flying alone beyond rescue breaks a cardinal rule of exploration. Norton accepts it because this may be the only chance to see the South Pole.
+
+@ fly air light=day sea=green kind=trial | Fly the maiden flight
+! hover | Coast to a stop on the axis | {awe} An aircraft hanging motionless in mid-air. // Jimmy: {eager} Response good, stability poor. No gravity. I'll drop a kilometre.
+! low | Descend to a tenth of a gee | Norton: {nervous} Jimmy, is that safe? // Jimmy: {proud} I can handle a tenth of a gee. She'll settle in denser air.
+! orbit | Fly a circuit above Stairway Alpha | {joy} The wings level out parallel to the plain seven kilometres below. Bursts up to thirty kilometres an hour.
+! home | Climb back to the hub | {grave} Away from the axis, losing height means gaining weight. On the plain Dragonfly could land but never take off.
+! dock | Dock without help | Norton: {curious} Shall we throw you a line? // Jimmy: {firm} Nobody will be there to help at the other end.
+> {joy} Five metres out Jimmy lets go, drifts to a safety line and catches the bike as it arrives. Applause.
+Jimmy: {scorn} Sloppy. Next time I'll carry a sticky bomb on a twenty-metre line.
+Ernst: {stern} Wrist. And blow in this bag. I want your blood sugar. What's the endurance record?
+Jimmy: {proud} Two hours, twenty-five minutes, 3.6 seconds, on a two-kilometre lunar circuit.
+Ernst: {warm} I think you can do it.
+Jimmy: {alarm} Hands off the wings, please!
+Norton: {wry} Dragonfly is off limits to everyone. Myself included.
+
+# 26 | The Voice of Rama | Jimmy Pak | Jimmy flies the length of Rama to Big Horn and hears something stirring at the South Pole.
+
+@ fly air light=day sea=green kind=cross | Fly south along the axis
+~ 0.05 | > {grave} Over the coast the way back on foot ends. Below is poisonous water. Ahead, land no human has touched or will touch again.
+~ 0.2 | Hub Control: {tense} Dragonfly, you're low. Twenty-two hundred metres from the axis.
+~ 0.3 | > {awe} London hangs near the zenith. New York lies right way up ahead, like a ship sailing forever round the Sea.
+! ny | Circle New York for the camera | {wistful} Hover for steady pictures. Towers and works beyond understanding. Some student years from now may find the key in them.
+! cliff | Cross the southern cliff | {tense} Fifteen kilometres of unknown land. Jimmy slows without noticing, glad to be over ground.
+! pano | Pan the camera round the world | Hub Control: {joy} Beautiful. The mapmakers will love it. You're 15.6 kilometres from the pole.
+! rest | Rest ten kilometres out | {calm} Hub Control will keep watch on your altitude.
+% The only visitor | Jimmy fears the unforeseen most: some flying native. Anything bigger than a pigeon could wreck Dragonfly. Yet millions would trade places with him.
+
+@ fly air light=day sea=green kind=horns | Approach Big Horn
+> {awe} A central spike over five kilometres long, six lesser horns half that size around it, joined by buttresses that look strong enough to carry a world.
+! tip | Stop short of the point | Jimmy: {awe} Big Horn. Perfectly smooth, and sharp enough to use as a needle. Radiation at background.
+! stick | Throw the sticky bomb and reel in | ^ stick // Jimmy: {joy} Call that a touchdown. Feels like glass, almost frictionless, faintly warm.
+! tap | Fix the microphone and tap the horn | ^ tap // Hub Control: {flat} Nothing but thermal noise.
+! scan | Survey along the spike | {tell} Scanning every half kilometre. The Little Horns sit three kilometres off axis, a little over lunar gravity.
+Norton: {stern} Jimmy, stay near Big Horn. Use the zoom on the others unless you see something vital.
+% A sparrow in a cathedral | No art anywhere in Rama, only function. Jimmy wonders if the Ramans already knew the universe's secrets and felt none of humanity's longing. The thought chills him.
+
+@ rig air light=day sea=green at=horn6 kind=tune look=voice | Understand the garbled signal
+Jimmy: {tense} I'm near the base of Little Horn Six.
+Hub Control: {tense} Say again, Dragonfly. You're garbled. Count for us, then give fifteen seconds of beacon.
+! carrier | Isolate the thousand-cycle beacon | ^ voice // {dread} A deep flutter rides on the whistle, so low each beat can be heard.
+! mod | Measure the slow swell | {hush} It rises and falls about every five seconds.
+Hub Control: {urgent} We think you're in an intense field, probably magnetic, around ten cycles. It may be dangerous. Get clear and we'll play your beacon back.
+
+@ fly air light=day sea=green kind=escape | Fly clear of the field
+! clear | Pull away until the flutter fades | {dread} The field is sharply local. Like the hum of a giant transformer, leakage from colossal power held in check.
+
+# 27 | Electric Wind | Jimmy Pak | Charge gathers on the Horns and a gale of ionised air sweeps down the axis.
+
+@ fly air light=day sea=green kind=storm | Climb back past Big Horn
+~ 0.05 | > {tell} The way home is twenty kilometres shorter in effect: once over the Sea he can land anywhere in the north. He hasn't touched food or water.
+~ 0.3 | > {dread} A heavy foreboding. His skin crawls.
+! halt | Stop and check yourself | {tense} Every hair on his arm stands straight up. An enormous electric field, like the air before a thunderstorm.
+Jimmy: {fear} Hub Control, static is building around me. I think a storm is about to break.
+! flee | Get away from Big Horn | ^ brush // {alarm} Thunder arrives ten seconds after the flash, three kilometres back. Brush discharges hundreds of metres long dance on all six Little Horns.
+~ 0.6 | ^ gust // {tense} Turbulence from nowhere. The main spar creaks. A rising hiss comes from Big Horn.
+* {ask} What is driving this gale in a clear sky?
++ An electric wind: ionised air streaming off Big Horn | > {urgent} Charged air sprays down the axis and more rushes in behind. Fly by ear, away from the hiss.
+- Weather rolling in off the Sea | > {no} There isn't a cloud. This is no weather.
+- Rama venting its atmosphere | > {no} The hiss comes from the spike itself. Think of the charge.
+! run | Dive for clear air | ^ bolt // {alarm} A sheet of flame splits into six ribbons from Big Horn's tip to each Little Horn. Then the shock arrives.
+
+# 28 | Icarus | Jimmy Pak | With Dragonfly broken, Jimmy spirals down toward the southern continent.
+
+@ fly air light=day sea=green kind=crash | Bring the wreck down on land
+Jimmy: {alarm} The wing's buckling! I'm going to crash!
+> {alarm} The left wing snaps at midspan. The right twists back and tangles in the tail. The propeller still bites.
+~ 0.1 | > {urgent} The Sea is too far, and its water would kill long before rescue. It has to be land.
+~ 0.3 | ^ crown // > {awe} The six-pointed crown of fire turns against Rama's spin, one revolution every few seconds, like a giant electric motor.
+~ 0.55 | ^ calm // {calm} Halfway down the display stops and the tension drains from the sky.
+~ 0.8 | Jimmy: {tense} Still some control. Down in half a minute.
+% The last Olympics | Watching himself almost as a stranger, Jimmy regrets chiefly that Dragonfly will never perform on the Moon. Below lies a chequerboard of kilometre squares in wild colours.
+! land | Flare with everything you have | ^ crash // {grave} The right wing tears away. He is looking straight up at the arch of the world when the sky turns out to be so hard.
+
+# 29 | First Contact | Jimmy Pak | A crab-like creature tidies away Dragonfly and ignores humanity's first greeting.
+
+@ walk south light=day sea=green at=crash props=crab seq=1 | Watch the creature at the wreck
+> {wry} A splitting headache. At least that proves he is alive.
+! look | Look toward the crunching | {surprise} Five metres off, something like a huge crab is at work on Dragonfly.
+! back | Roll away and sit up | {curious} Flat body two metres by one on six triple-jointed legs. It is not eating. Scissor claws snip the bike apart and a row of tiny hand-like manipulators stacks the pieces on its back.
+! radio | Call Hub Control | Hub Control: {joy} Thank God! Are you all right? // Jimmy: {weary} Shaken. Look at this.
+! study | Study it as it circles | {dread} A metallic carapace. Where a mouth should be: pincers, probes, rasps, a drill. Deep-hooded eyes of vivid blue that pass over him without interest.
+* {ask} Animal or robot?
++ Can't tell yet | > {curious} Insects on Earth carry tools as fine. The question stays perfectly balanced.
+- Definitely a robot | > {no} The shell gleams like metal, but its purpose and patience prove nothing either way.
+- Definitely an animal | > {no} Why would instinct collect every scrap of a sky-bike?
+
+@ walk south light=day sea=green at=crash props=crabwalk kind=follow seq=1 | Follow the crab
+! follow | Keep pace behind it | {tell} It sets off toward the Sea in a dead straight line at about five kilometres an hour.
+! grab | Snatch your flask and rations from its back | ^ grab // {joke} "Excuse me." In and out in under a second. The crab never breaks stride.
+% No way down | Hub Control promises the cliff must have a break somewhere. Jimmy bites back "Why not?" Here the curve of the world reveals your destination instead of hiding it.
+
+@ walk south light=day sea=green at=pit props=crabpit seq=1 | See where the crab is going
+! rim | The rim of Copernicus | {awe} A sheer shaft half a kilometre wide, one of three named after lunar craters. Leaden green water lies half a kilometre down.
+! ramps | Trace the spiral ramps | {curious} Three independent ramps, 120 degrees apart, cut into the wall like rifling. Black openings gape near the waterline.
+! dump | Watch the crab | ^ dump // {wistful} It leans out over the edge and shrugs. Dragonfly's remains flutter into the depths.
+! greet | Raise empty hands | ^ greet // Hub Control: {tense} Don't run until you're sure it's hostile. // {hush} The crab walks straight past and heads south.
+> {joke} Ignored by an animated dustcart. Being greeted as a long-lost brother would have been worse.
+! peer | Look down once more | ^ phantom // {dread} Shapes move under the water. A many-legged tank begins the hour-long climb. Near the caves something man-sized whirls along a ramp and is gone.
+> {wry} Jimmy decides not to mention it. He does not believe in ghosts.
+
+# 30 | The Flower | Jimmy Pak | Crossing the chequerboard south, Jimmy finds the one flower in Rama.
+
+@ walk south light=day sea=green at=fields | Cross the chequerboard toward the Sea
+> {wry} Three kilometres to the Sea. A flask good for a week. He may as well keep exploring.
+! quartz | Glittering square | {wonder} Millions of quartz crystals bedded in sand.
+! pipes | Forest of columns | {tell} Hollow metal columns one to five metres tall, packed too tight to pass.
+! wire | Woven wire | {curious} A vast metal tapestry. He cannot prise a single strand loose.
+! tiles | Hexagonal tiles | {wonder} Every colour of the rainbow, seamless, and never two alike side by side. // Jimmy: {joke} Is this the Raman art gallery? // Hub Control: {wry} We've seen no sign they go in for art. Keep looking.
+! sponge | The sponge | {surprise} Billions of tiny pores. The surface heaves underfoot like quicksand. Next to it, a hard slick grey blank.
+? furrows | The ploughed field | {tell} Furrows a metre deep with the texture of a rasp.
+? cage | Wire tents | {curious} Whole squares enclosed in mesh like giant aviaries.
+? black | The black square | {dread} So black the eye cannot hold it. Only touch says it is there. Nearby, pools of frozen swirls prove solid.
+
+@ walk south light=day sea=green at=pen seq=1 | Investigate the fenced square
+! fence | Climb the three fences | {tense} Metal posts five metres apart, six taut strands, three fences deep and no gate.
+! hole | Look into the central hole | {dread} Fifty metres down, three tunnel mouths big enough for an elephant. The floor is probably a lift. For what?
+
+@ walk south light=day sea=green at=farm seq=1 | Find the speck of colour
+! soil | The fields | {surprise} Real soil, levelled and sealed under tough clear sheeting his knife will not cut.
+! trellis | The trellises | {wistful} Rods and wires for climbing plants, bleak as winter trees.
+! spot | Approach the colour | ^ flower // {wonder} Through a tear in the sheeting climbs a green stem with bluish feather-like leaves. At eye level, three blooms packed tight.
+% The bloom | At least fifty tubular petals to each flower, shimmering metallic blue, violet and green. No stamens. Perhaps closer to coral, implying small flying pollinators or prey.
+
+@ rig south light=day sea=green at=farm kind=trace look=crawl | Crawl through the lattice
+> {tense} Ten metres of cubic lattice, each cell under forty centimetres. He strips off and tests backing out first.
+! in | Work inward | {wistful} He has never cared for flowers. This one is his last link to the living world.
+! pick | Pull the flower free | {hush} It comes away with two leaves.
+! out | Back out one-handed | ^ wither // {sad} The leaves fold and the stem unwinds, withdrawing into the ground like a mortally wounded snake.
+Jimmy: {sad} I've killed something beautiful.
+> {grave} But Rama has killed him. He is only taking what is owed.
+
+# 31 | Terminal Velocity | Jimmy Pak | Perera finds the way down: jump.
+
+@ talk bridge cast=mercer | Review the rescue options
+> {grave} Norton has never lost a crew member. He has already ruled out every obvious answer.
+% Dead ends | No piton guns for hundreds of spikes. A simp with suction pads would take too long to equip and train. Suit jets are too weak, and an automated line-carrier too unstable. Only a balloon remained plausible.
+> {wry} About one suggestion in a thousand gets forwarded. Perera's arrives twice. It took him five minutes and a millisecond of computer time.
+Mercer: {surprise} Well, I'm damned. He's right. Makes me feel a fool.
+Norton: {curious} How do we break it to Jimmy?
+Mercer: {wry} At the last minute. Just tell him we're coming.
+
+@ walk south light=day sea=green at=edge props=raftbelow seq=1 | Meet Resolution at the cliff edge
+! wave | Wave to the raft | {tell} Six aboard. Resolution stops fifty metres out and five hundred down.
+Norton: {calm} You'll be perfectly safe, Jimmy, but it takes nerve. You're going to jump.
+Jimmy: {alarm} Five hundred metres!
+Norton: {calm} At half a gee. Terminal velocity here is ninety kilometres an hour whether you fall two hundred metres or two thousand.
+! toss | Drop the flower wrapped in your handkerchief | ^ toss // {warm} It drifts down with reassuring slowness. // Norton: {joy} Lovely! I'm sure they'll name it after you.
+! shirt | Take off your shirt and look back once | {wistful} The hollow world only he has walked, and the distant Horns.
+% Norton's briefing | Norton promised it would be like stepping off a diving board, if the entry was clean. Jimmy asked what would happen otherwise. Then, said Norton, he would have to go back and try again.
+
+@ fall cliff light=day sea=green | Jump
+! jump | Take a running leap | {wry} Twenty seconds to enjoy it.
+! chute | Hold the shirt overhead | {tell} It trims little speed but keeps the body upright.
+! entry | Let go, pinch your nose, lock your feet | ^ splash
+! swim | Swim up toward the light | {urgent} The water stings like acid. Each glimpse is brighter.
+
+@ talk sea light=day sea=green cast=norton,barnes at=raft | Catch your breath aboard Resolution
+Norton: {warm} Swallow any? Rinse with this. How do you feel?
+Jimmy: {weary} Thanks, everyone. I think I'm going to be sick.
+Barnes: {joke} In a dead calm? On a flat sea?
+Norton: {wry} I'd hardly call it flat.
+^ crown2
+> {dread} The Horns blaze again. The ribbons of fire spin faster until they blur into a cone, roaring faintly. After five minutes it cuts off.
+Hub Control: {tense} Resolution, did you feel that? We think it was a quake, just as the display stopped.
+Norton: {curious} We felt nothing out here.
+Barnes: {alarm} Skipper! Look, up there in the sky!
+^ wave0
+> {alarm} A tidal wave is racing toward them down the endless curve of the Cylindrical Sea.
+
+# 32 | The Wave | Ruby Barnes | Ruby Barnes reads the hidden baffles of the Sea and rides out the wave.
+
+@ sail sea light=day sea=green kind=wave | Find deep water before the wave arrives
+Kirchoff: {tense} Endeavour's fine. A slight tremor, attitude shifted 0.2 degrees, spin may have changed.
+Norton: {firm} Sergeant, this is your department.
+~ 0.1 | > {tense} The wave spans shore to shore. Foam walls drag in the shallows while a low blue line races ahead in deep water.
+! sound1 | Head toward the wave and take a sounding | ^ anchor // Barnes: {alarm} Five metres. We're over a baffle! // Norton: {surprise} Anti-slosh plates, like in our propellant tanks, a thousand times bigger.
+! sound2 | Run on and sound again | ^ anchor // Barnes: {calm} Thirty metres and no bottom. We're all right. I'll keep the motor running.
+~ 0.7 | Barnes: {proud} What are you afraid of? I've ridden bigger. Check your jackets, and if we jump, wait for my word.
+! ride | Meet it bow on | ^ ride // {calm} The breaker collapses over the baffle's edge. Resolution bobs a few times and it is past.
+Barnes: {proud} It'll come round again in twenty minutes with all its strength spent.
+% After the wave | Eddies swirl and an acrid smell rises, "like crushed ants" says Jimmy, too alien to sicken anyone.
+
+@ sail sea light=day sea=green kind=flee | Get back to the northern shore
+! star | Something rising astern | ^ starfish // {dread} Five-metre metal spokes wheel out of the water. Nine jointed arms around a central disc, two snapped off. Of three eyes on its turret one stares blankly.
+! sharks | Watch the attackers | Jimmy: {fear} They're not eating it. They have no mouths. They're cutting it up, just like Dragonfly.
+Norton: {urgent} Dismantling a broken machine. But no dead machine ever smelled like that. Ruby, get us ashore!
+! home | Full power for the landing stage | {calm} The lobsters, or sharks, do not follow.
+> {grave} Norton resolves that no one will sail that Sea again. He will not tempt the gods of Rama twice.
