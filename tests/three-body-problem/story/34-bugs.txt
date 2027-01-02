@@ -1,0 +1,42 @@
+= bugs | Bugs | 2 | 34 | Broken by the news, two scientists are driven out to the wheat fields.
+
+@ drunk | Rock bottom | dingflat2 | wang | music=none cast=ding@a
+% 34:1-23
+narr.hollow: When Da Shi walks in, Wang and Ding have been drinking for hours around the pool table.
+~ enter shi door
+ding.sarcastic[drunk]: Welcome, Officer Shi! Your clever plan bought us four hundred years of knowing we're finished.
+shi.neutral: So that's it? All over?
+wang.hollow[drunk]: Without the deep structure of matter, everything else is toys.
+ding.triumphant[drunk, bitter]: A toast! To the bugs! Long live the end of the world!
+shi.disgusted: Pathetic. Both of you. Get up.
+wang.confused: Where are we going?
+shi.determined: My hometown. Bring the bottle if you must.
+!go out | Follow Da Shi out to the car
+
+@ highway | The road west | highway | shi | music=tense form=drive
+% 34:24
+!drive | Drive them out to Hebei
+
+@ field | The wheat fields | wheat | wang | music=calm cast=shi@a,ding@b
+% 34:25-33
+narr.calm: They stop beside the wheat fields of the North China Plain. The ground is moving.
+wang.surprised: Locusts. Everywhere.
+shi.calm: Tell me something, professors. Is the gap between us and the Trisolarans bigger than the gap between locusts and us?
+narr.grave: The question lands on the two scientists like cold water.
+% 34:34-39
+!go field | Walk into the swarm
+~ show swarm
+~ music ascent
+shi.determined: Look at them. We've thrown everything at these things. Poison, fire, machines, every trick we've got.
+shi.triumphant: And the bugs have never been beaten!
+narr.triumphant: A dark cloud of locusts crosses the sun. Three men stand inside a living storm.
+?@0 Da Shi holds out his hand.
+> [toasted_bugs,heart+1] Pour a toast to the bugs.
+wang.reverent: To the bugs.
+> [back_to_work,reason+1] "They haven't won yet."
+wang.determined: Four hundred years is a long time. They haven't won anything yet.
+.
+[shi>=2] shi.warm: Knew you had it in you, professor.
+wang.warm: Thank you, Da Shi.
+ding.warm: Thank you.
+wang.determined: Let's go back. We have work to do.

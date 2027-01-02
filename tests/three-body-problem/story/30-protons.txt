@@ -1,0 +1,44 @@
+= protons | Two Protons | 2 | 30 | Ye Wenjie reveals that Trisolaris has already sent something to Earth.
+
+@ interrog2 | Second interrogation | interrog | wang | music=mystery cast=yeold@b,officer@a,ding@c
+% 30:1-26
+narr.calm: Wang Miao and Ding Yi watch the questioning from behind the glass.
+officer.cold: Evans withheld messages from you. Why not seize his ship?
+yeold.calm: Because they would erase them. Those messages are held hostage, just as they are from you.
+officer.cold: None of these factions shares your ideal.
+yeold.sad: I lit the fire. I couldn't control the way it burned.
++ A stalled plan | Ye began a third Red Coast, but only a receiver was built before transmissions from Alpha Centauri ceased four years ago.
+% 30:27-46
+officer.curious: So Trisolaris has sent nothing but radio waves?
+yeold.cold: Almost nothing.
+!deduce | If their ships reach a tenth of light speed, why 450 years?
+> Huge ships accelerate slowly and must brake, gathering fuel along the way.
+yeold.calm: The ships are immense. They gather antimatter as they go and surge in short bursts.
+>! They left late.
+>! The distance was misjudged.
+.
+yeold.cold: Six years ago they fired two protons at nearly the speed of light. Two years ago, those protons reached Earth.
+officer.confused: Two protons? That's all?
+yeold.grave: They are a lock. They will seal off human science until the fleet arrives.
+narr.dread: Evans, she says, called the day they arrived the day human science died.
+
+@ midnight | Outside at midnight | compoundnight | wang | music=void cast=ding@a
+% 30:47-58
+wang.anxious: Do you believe her?
+ding.awed: Hitting Earth with two protons from four light-years? That's threading a needle from Pluto.
+ding.curious: What do you picture when you think of a proton?
+wang.neutral: A point.
+% 30:55-71
+!use filter | Look at what Ding is holding
+ding.wry: A cigarette filter. From over there, a speck. Unroll it and the surface inside would cover a living room.
+!link kind=dims n=4 | Unfold a higher dimension into a lower one
+ding.grave: A tiny thing in many dimensions can hold an enormous thing in few. Particles may carry seven folded dimensions.
+ding.hollow: Set beside that, our bonfires and our computers are the same primitive trick. No wonder they think we're bugs.
+?@0 Ding flicks the filter away.
+> [pressed_on,reason+1] "Tell me what you really think."
+wang.pleading: Tell me. I won't sleep otherwise.
+ding.wry: If I told you more, you'd never sleep again.
+> [let_go,heart+1] "Let's just go and get a drink."
+wang.weary: Come on. Drinks are on me.
+.
+ding.amused: Let's be good bugs and go to bed.

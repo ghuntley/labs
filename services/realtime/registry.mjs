@@ -22,6 +22,7 @@ import { hyperion } from './hyperion.mjs';
 import { redRising } from './red-rising.mjs';
 import { leftHandOfDarkness } from './left-hand-of-darkness.mjs';
 import { antimemetics } from './antimemetics.mjs';
+import { threeBodyProblem } from './three-body-problem.mjs';
 import { rendezvousWithRama } from './rendezvous-with-rama.mjs';
 import { templeos } from './templeos.mjs';
 import { endersGame } from './enders-game.mjs';
@@ -723,6 +724,7 @@ export const registry = new Map([
   ['red-rising', redRising(exact, integer)],
   ['left-hand-of-darkness', leftHandOfDarkness(exact, integer)],
   ['antimemetics', antimemetics(exact, integer)],
+  ['three-body-problem', threeBodyProblem(exact, integer)],
   ['rendezvous-with-rama', rendezvousWithRama(exact, integer)],
   ['templeos', templeos(exact, integer)],
   ['enders-game', endersGame(exact, integer)],

@@ -1,0 +1,42 @@
+= yewenjie | Ye Wenjie | 1 | 8 | Yang Dong's mother turns out to be someone we already know.
+
+@ yeflat | Yang Dong's mother | yeflat | wang | music=tender cast=yeold@a
+% 8:1-13
+wang.anxious[thinking]: Chaotic Era, Chaotic Era. Orbits are periodic. A planet can't just wander. It's only a game. So why can't I let it go?
++ Hidden depth | Wang senses that Three Body hides an enormous amount of information beneath a sparse surface, the reverse of how games are usually built. The key, he suspects, lies in the flying stars.
+% 8:14-20
+narr.warm: At the foot of the stairs a slight, grey-haired woman is struggling with a basket of vegetables. Yang Dong's mother is Ye Wenjie.
+[promised_visit] wang.warm: Professor Ye. I told Ding Yi I would come.
+yeold.warm: The neighbours' children. Their parents work weekends. Oh, Nannan, finished your drawing? Ducklings in the Sun. Lovely. Let Granny write the date.
+narr.tender: The years seem to have worn every hard edge off her, leaving only a gentleness like water.
+yeold.calm: Xiao Wang, I need to soak these greens. So much pesticide these days. Why don't you look in on Dong Dong's room?
+% 8:21-29
+!go room | Go into Yang Dong's room
+narr.curious: It smells of forest. Bark lines the walls, the stools are tree stumps, and the desk is made of three stumps joined together.
+!find | Look around her room
+* photo | A black-and-white photograph | Mother and child beneath a vast mesh of steel.
+narr.curious: Behind them the sky is crossed by a lattice of steel, some antenna too large for the frame. The little girl's eyes look frightened.
+* notebook | A birch-bark notebook | 
+~ enter yeold doorway
+yeold.tender: Go on. Those are her drawings from when she was small.
+narr.sad: Page after page of tangled, furious lines, like a child despairing at something she couldn't express.
+* desk | The stump desk | Nothing feminine, nothing scholarly. Everything plain.
++ Yang Dong's room | She could have afforded anywhere. She chose to live here with her mother, in a room built like a forest hut.
+.
+% 8:30-37
+yeold.sad: I taught her badly. I gave her the most abstract, extreme ideas far too early.
+yeold.tender: Other children would say a formula was clever. She'd say it was beautiful, the way she looked at a wildflower.
+yeold.warm: Her father's records. She chose Bach, and played it endlessly. She said a giant was building a great, intricate house, and when the music ended the house was finished.
+?@0 She holds the notebook to her chest.
+> [comforted_ye,heart+1] "You were a wonderful teacher."
+wang.tender: You taught her wonderfully.
+> [shared_ye,reason+1] "Scientists everywhere are shaken right now."
+wang.grave: Something unprecedented is happening in physics. She wasn't the only one.
+.
+yeold.grieving: No. I failed her. Her world was too simple. When the theories fell, there was nothing left to hold her up.
+yeold.sad: A woman ought to be like water. Able to flow around whatever stands in the way.
+% 8:38-45
+narr.calm: Only as he leaves does Wang remember to ask about observing the cosmic background.
+yeold.warm: There are two places. One in Urumqi, one here outside Beijing. My former student works at the Miyun observatory. I'll ring him.
+yeold.anxious: You look very pale. Take this ginseng. An old army friend from the base brought it. Look after yourself.
+wang.tender: Professor Ye, I'll come and visit often.

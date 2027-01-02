@@ -1,0 +1,74 @@
+= guzheng | Operation Guzheng | 2 | 31 | To seize the messages aboard Judgment Day intact, humanity turns to an invisible zither.
+
+@ briefing | The war council | command2 | wang | music=tense cast=chang@head,shi@a,stanton@b,ding@c
+% 31:1-7
+shi.joking: Relax, professor. I'm not glowing anymore. They scrubbed me inside and out.
+chang.grave: From this hour we are all on the same side. We must capture the Trisolaran messages stored aboard Judgment Day, intact.
+chang.commanding: The ship transits the Panama Canal in four days. Any assault the crew notices gives them time to wipe the data.
+% 31:8-33
+!deduce any | Every proposal on the table fails. Why?
+> Each one is too slow or too destructive.
+stanton.impatient: Lightning, gas, concussion. Too slow, too crude, or it wrecks the hardware.
+> Each one would be spotted from orbit.
+ding.weary: No. The trouble is simpler. Anything they notice in time, or anything that destroys the drives, fails us.
+.
+shi.sarcastic: So we're down to hot air.
+stanton.angry: Who is this policeman?
+shi.smug: Somebody who knows how to lift one thing out of a moving box without scratching it. Think outside the box!
+% 31:34-78
+narr.amused: Da Shi draws two lines on the table, sets an ashtray between them, and plucks the cigar from Stanton's mouth.
+stanton.furious: I've had enough of this idiot!
+shi.neutral: One minute. Lend me another cigar.
+!link kind=plan n=4 | Lay out Da Shi's plan on the table
+shi.determined: Two pillars on the canal banks. Strings of Professor Wang's filament stretched between them, half a metre apart.
+narr.awed: The room goes completely silent.
+wang.anxious: Flying Blade only comes as filament. I... think I have just enough.
+?@12 The table turns to you.
+> [asked_innocent,heart+1] "Will innocent people die?"
+wang.afraid: Will there be innocent people aboard?
+chang.grave: Professor, that burden isn't yours to carry.
+> [agreed_plan,reason+1] "It will work."
+wang.cold: The cut will be so fine that most of the data survives. It will work.
+.
++ Operation Guzheng | Fifty nanofilaments, each about 160 metres, strung between two 24-metre steel pillars at the narrowest stretch of the Gaillard Cut, half a metre apart. The crossing had to be by day.
+stanton.wry: Captain. Keep the cigars.
+
+@ canal | Gaillard Cut, Panama | canal | wang | music=tense cast=stanton@a
+% 31:79-93
+narr.calm: Four days later. Humid jungle on both banks. Two steel pillars lie flat beside the water, the wires slack beneath passing ships.
+stanton.wry: I was last here in eighty-nine. That war felt important then. Now it seems so small.
+radio.calm: No vessels ahead of the target.
+stanton.commanding: Raise the zither.
+!zither n=4 | Raise the pillars and tension the filaments
+~ show zither
+narr.dread: Between the pillars there appears to be nothing at all.
+% 31:94-107
+radio.calm: Target four kilometres.
+stanton.calm: Your space elevator will be a canal too, Professor. Between Earth and the sky.
+wang.hollow: I keep wishing Da Shi were here.
+~ show ship
+narr.dread: Then it comes. A black hull with a white superstructure, a moving mountain filling the narrow water.
+stanton.tender: Steady, Professor. This will pass.
+% 31:108-115
+!track target=ship secs=8 kind=ship | Watch Judgment Day pass through the zither
+narr.hollow: A thin aerial on the mast snaps and topples. Otherwise, nothing.
+~ sfx creak
+~ show cut
+~ fx quake
+narr.awed: Then the engines shriek. The ship slews into the bank and slides apart into forty slices, fanning out like a deck of cards.
+narr.hollow: The cut faces shine like mirrors in the evening light.
++ After the cut | Helicopters and troops swarmed the wreck. Mike Evans was found near his command post. Twenty-eight gigabytes of Trisolaran transmissions were recovered.
+wang.grieving[thinking]: That was my filament. I made that.
+
+@ truth | Three days later | interrog | yeold | music=void cast=officer@a seated=1
+% 31:116-131
+officer.curious: Why believe a more advanced civilisation must be more moral?
+yeold.calm: If they can cross between the stars, surely their science...
+!deduce | Can you defend that belief?
+> No. It was never more than a hope.
+officer.cold: Is that conclusion scientific?
+yeold.hollow: I don't know.
+>! Yes. Technology and morality advance together.
+.
+officer.cold: We recovered the messages. Evans is dead. Read them, and see what you invited.
+!press kind=read | Open the recovered messages

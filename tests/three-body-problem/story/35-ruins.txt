@@ -1,0 +1,27 @@
+= ruins | The Ruins | 2 | 35 | Ye Wenjie climbs Radar Peak one last time.
+
+@ ruins | Radar Peak | ruins | yeold | music=sad
+% 35:1-4
+narr.calm: No one believed she could climb it alone. She did, resting only twice in the abandoned sentry posts.
+narr.reverent: The summit rises above a silver sea of cloud. Where Red Coast stood, there is only tall grass.
+[offered_trip] narr.sad: Wang Miao once promised to bring her here. In the end she climbs it on her own.
+!go top | Climb the last stretch to the summit
+% 35:5-10
+!find | Search for what remains
+* base | Beneath the vines | The rusted footing of the antenna.
+yeold.tender: This was the base of the antenna.
+narr.reverent: From here the first cry of Earth went out to the sun, and on across the universe.
+* tablet | A small stone tablet | Site of Red Coast Base, 1968 to 1987.
+narr.hollow: So small a stone. Less a memorial than an effort to forget.
+.
+% 35:11-14
+!go brink | Walk to the edge of the cliff
+narr.sad: She does not look at the clouds. She looks toward one spot beneath them, where a village called Qijiatun lies.
+[remember_village] yeold.whisper: They're very far away, Feng. They can't fall.
+narr.hollow: Her heart labours like a string about to snap. She holds herself upright for one more sight.
+~ look sun
+!hold secs=5 kind=last | Stay standing for one last sunset
+narr.reverent: The sun sinks into the sea of cloud and melts across the sky in crimson.
+yeold.whisper: My sunset. And the sunset of humanity.
+~ sky low
+~ fx dusk

@@ -1,0 +1,46 @@
+= redcoast3 | Red Coast III & IV | 1 | 13-14 | The declassified files reveal Red Coast's purpose, and Ye Wenjie recalls how it ended.
+
+@ archive | Selected documents | rcarchive | ye | music=wonder cast=yang@a
+% 13:1-19
+yang.grave: Red Coast was never a weapon. Its purpose is to search for intelligent life beyond Earth, and to make contact.
+!find | Read the project files
+* f1 | On technological leaps | Contact with aliens would outweigh every other leap combined.
++ Technological leaps | An internal paper warns that basic research can jump suddenly into world-changing technology, as with atomic weapons. Of four candidate fields, the search for extraterrestrial intelligence carries the greatest stakes.
+yang.calm: The leadership feared a sudden leap. If the Americans or the Soviets spoke to another world first, only their voice would be heard.
+* f2 | Project summary | Code name Red Coast. Twenty million stars within listening range.
++ Red Coast specifications | Monitoring across 15,000 channels from 1,000 to 40,000 MHz, out to 1,000 light-years. Transmission at up to 25 megawatts on 2,800, 12,000 and 22,000 MHz, toward 100,000 stars.
++ A self-decoding language | Built up from elementary mathematics and physics so that any civilisation with algebra, geometry and classical mechanics could read it. 680 kilobytes, followed by a 17.5 kilobyte message carefully stripped of Earth's position in the galaxy.
+* f3 | The first draft | Rejected by the leadership as propaganda.
+yang.wry: The first draft denounced imperialism. The reply from the top was that big-character posters belong on Earth, not in space.
+.
+% 13:20-87
+!link kind=code n=5 | Assemble the self-decoding primer
+narr.reverent: The fourth draft was approved.
+ye.reverent[reading aloud]: To you who live on another world, we send our goodwill. What follows will give you some idea of life on Earth.
+ye.tender: Through long labour we have raised a brilliant civilisation of many cultures. Our world is still imperfect. There is hatred, prejudice and war.
+ye.reverent: With goodwill, we hope to reach other civilisations in the universe, and to build a finer life together in this immense cosmos.
+% 13:88-94
++ A neutral judge | A closing note from the leadership muses that an outside observer might finally say whether we are history's heroes or its villains.
+
+@ yeeve2 | Contact as symbol | yeeve | wang | music=sad cast=yeold@a
+% 14:1-9
+wang.curious: Why such secrecy, for what was fringe research back then?
+yeold.calm: Because the very fact of contact would reshape humanity. Whoever held that channel would hold enormous power.
++ Contact as symbol | Sociologist Bill Mathers argued that merely confirming alien life, whatever the message, would amplify divisions within human society rather than unite it.
+% 14:10-16
+wang.warm: Perhaps it's too early to call it a failure. The signals are still travelling.
+yeold.sad: To be heard across the stars you must transmit with the power of a star. Our call was a mosquito's whine.
++ The Kardashev scale | Type I civilisations command the energy of a planet, Type II that of a star, Type III that of a galaxy. Earth sat near 0.7.
+yeold.hollow: In twenty years, we heard nothing.
+% 14:17-25
+yeold.weary: The decline was gradual. Funding dried up. We turned to radio astronomy and solar research. Much of that was Lei's doing, though he put his name to my work.
++ What Wang was told | Ye married Yang Weining four years after arriving. An accident on the peak later took the lives of Yang and Lei, before their daughter was born. Mother and daughter left the peak in the mid-1980s, and Ye taught at Tsinghua until retirement.
+% 14:26-30
+yeold.sad: On night shifts the static in my headphones sounded like an endless winter wind. I felt the universe was an empty palace, and humanity its only ant.
+?@0 She falls silent.
+> [offered_trip,heart+1] "Someday I'll take you back there."
+wang.tender: One day I'll go with you to see the ruins.
+yeold.sad: I'm old, Xiao Wang. I take each day as it comes.
+> [sat_quiet] Sit with her in silence.
+narr.sad: He can find nothing to say, and so he simply stays.
+.

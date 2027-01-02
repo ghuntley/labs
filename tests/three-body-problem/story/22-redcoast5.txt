@@ -1,0 +1,63 @@
+= redcoast5 | Red Coast V | 2 | 22 | A strange delay in the radio record reveals that the sun can amplify a signal.
+
+@ library | The base library | rclibrary | ye | music=mystery
+% 22:1-13
+yeold.calm: Once I knew the truth, I gave myself to the work. Lei was glad to have me. My papers went out under his name.
+narr.curious: Her assignment is to tame solar interference. For months the data makes no sense. Sudden radio bursts with nothing visible on the sun.
++ Solar outages | Whenever the sun lies behind a target, its radio noise swamps Red Coast's receiver. Ye quietly kept the failing study alive so she could go on reading foreign journals.
+% 22:14-18
+!find | Compare the records
+* journal | Journal of Astrophysics | Two radio outbursts from Jupiter, on 12 June and 2 July.
+narr.curious: A brief note. Jupiter flared in radio twice, each burst lasting about a minute.
+* diary | Operations diary | Red Coast logged solar interference on both days, 16 min 42 s later.
+ye.surprised: The same days. And each time, our burst came sixteen minutes and forty-two seconds later.
+* ephem | Ephemeris | Positions of Earth, Jupiter and the sun.
+.
+!link kind=triangle n=3 | Trace both paths on the blackboard
+!deduce | Why sixteen minutes and forty-two seconds?
+> The second signal went from Jupiter to the sun, then to Earth.
+ye.excited: One path straight to us. The other by way of the sun, bounced back a hundred million times stronger!
+>! Jupiter echoed our own transmission.
+>! The clocks were wrong.
+ye.impatient[thinking]: Identically wrong, three weeks apart? No.
+.
+% 22:19-29
+narr.awed: Her old theory. Boundaries inside the sun's radiation zone that reflect radio waves and amplify them.
++ Energy mirrors | In Ye's model, layers in the solar radiation zone act as mirrors that amplify lower-frequency radio. Only a signal strong enough to pierce the convection zone reaches them. Red Coast at full power is strong enough.
+ye.awed: The sun is an amplifier. We could speak with the voice of a star.
+
+@ transmit | Autumn 1971 | transmit | ye | music=tense cast=yang@a,lei@b
+% 22:30-40
+ye.pleading: Commissar, one test. Aim the transmitter at the sun and listen for the echo.
+yang.neutral: It's feasible. Ten minutes or so to switch over.
+lei.cold: Point a superweapon at the red sun? Have you considered the political symbolism?
+narr.cold: Both of them go pale. In those years, a single unlucky metaphor could be fatal.
+~ exit lei
+~ exit yang
+% 22:41-45
+narr.urgent: She waits. After an overhaul, during a routine test with a skeleton crew, she gets her chance.
+!find | Set up the secret test
+* power | Power to maximum | Above the threshold for gain reflection.
+* freq | Frequency | The band most likely to be amplified.
+* target | Target selection | 
+.
+!track target=sun secs=9 kind=antenna | Hold the antenna on the setting sun
+narr.anxious: The great dish follows the sinking sun like a sunflower. Sweat soaks her back. Nobody looks up.
+% 22:46-61
+~ enter yang c
+ye.urgent: Have the communications office listen on twelve thousand megahertz!
+yang.surprised: With that toy receiver? What are we hoping to hear?
+ye.desperate: An echo from the sun. If I'm right, Red Coast just spoke for a Type Two civilisation.
+yang.afraid: You aimed it at the sun? Tell no one. Never again.
+narr.hollow: Twenty minutes pass. Nothing comes back.
+% 22:62-67
+yang.tender: The American astronomer replied. Here are Jupiter's waveforms.
+narr.sad: They don't match. She gathers the pages from the floor and smiles through it.
+yang.tender: What's wrong?
+ye.sad: Nothing. I'm just waking from a dream.
+
+@ signal | The first cry | space | ye | music=wonder form=fly
+% 22:68-69
+narr.reverent: She could not know. At that moment the first human voice ever to be heard among the stars was leaving the sun.
+!fly n=6 kind=signal | Ride the amplified signal out past Jupiter
+narr.awed: On twelve thousand megahertz, the sun was now the brightest star in the Milky Way.

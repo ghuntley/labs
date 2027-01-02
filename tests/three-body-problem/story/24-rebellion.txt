@@ -1,0 +1,63 @@
+= rebellion | Rebellion | 2 | 24 | Soldiers storm the meeting, and Da Shi faces down a hostage-taker.
+
+@ raid | The raid | canteen2 | wang | music=tense cast=yeold@a,maiden@b
+% 24:1-12
+!find seated | Put your questions to the commander
+* q1 | Why fear nanomaterials? | Nanomaterials are the road out of Earth's gravity.
+wang.anxious: Why does your Lord fear nanomaterials?
+yeold.calm: Because they let humanity climb out of gravity. A space elevator. Defences in orbit. Small to them. Decisive for us.
+* q2 | What lies at the end of the countdown? | Not even the commander knows what the countdown measures.
+wang.desperate: What lies at the end of the countdown?
+yeold.calm: I don't know.
+.
+wang.angry: Then how did your daughter die?
+narr.cold: For a few seconds Ye Wenjie says nothing at all.
+% 24:13-15
+~ sfx crash
+~ fx quake
+~ music chase
+~ show troops
+~ enter shi door
+~ enter expert door2
+narr.urgent: The doors burst inward. Soldiers pour along the walls, and last through the door comes Shi Qiang.
+shi.shouting: Weapons on the table! You've set yourselves against the whole human race, so don't expect us to play nice!
+% 24:16-29
+~ hide orrery
+narr.dread: Three rebels snatch the silver spheres from the plinth.
+maiden.smug: Stop there. Each of these is a bomb. Let the commander walk, or we all go together.
+yeold.calm: I stay with my comrades.
+expert.whisper: Sir, one of them is real. The heavy one. About a kiloton and a half.
+
+@ standoff | The standoff | canteen3 | shi | music=tense cast=maiden@b,accomplice@c,expert@d,yeold@a
+% 24:30-40
+expert.whisper: Shoot the sphere, sir. It'll scatter the charge before it can go critical.
+shi.whisper: And she won't see that coming?
+narr.urgent: Da Shi holsters his pistol.
+!go close | Walk toward the woman with the sphere
+maiden.angry: Stop right there!
+?@8 Her thumb hovers over the trigger. How do you play it?
+> [gentle_bluff,heart+1] Softly.
+shi.tender[gently]: Easy, kid. I've got something for you. They found your mother.
+> [cocky_bluff,shi+1] Like it's just another day.
+shi.smug: Relax! Before you blow us all up, figured you'd want to know. Your mother's turned up.
+.
+narr.urgent: Her eyes falter. One of her comrades steps forward to take the envelope, crossing between them.
+~ move accomplice cross
+!act target=maiden kind=shoot | Take the shot while her view is blocked
+~ fx white
+~ sfx crash
++ The bluff | Da Shi guessed at a wound in the young woman's past. While she was distracted he fired on the device, which burst without a nuclear detonation. The room was left badly contaminated.
+
+@ ambulance | Outside the canteen | ambulance | wang | music=calm cast=shi@cot
+% 24:41-49
+expert.urgent: Stay back! Radiation!
+narr.grave: More than a dozen die in the fighting that follows. Over two hundred are arrested, Ye Wenjie among them. Da Shi, badly exposed, talks to Wang by phone through the ambulance glass.
+wang.curious: Who was that girl's mother, really?
+shi.amused: Damned if I know. Lucky guess. Twenty years of reading people.
+?@0 He grins at you through the glass.
+> [thanked_shi,shi+1] "You were right. Someone was behind it."
+wang.warm: You must be pleased. Somebody really was pulling the strings.
+> [scolded_shi,heart+1] "You could have been killed."
+wang.angry: You reckless idiot. You could have died in there.
+.
+shi.joking: Ha! You win this round, professor. I honestly never figured it'd be real aliens.

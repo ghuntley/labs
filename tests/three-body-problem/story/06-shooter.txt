@@ -1,0 +1,124 @@
+= shooter | The Shooter and the Farmer | 1 | 6 | A countdown appears on Wang Miao's photographs, and then in his eyes.
+
+@ city | A weekend morning | city | wang | music=mystery
+% 6:1-9
+narr.calm: Sunday. Wang cycles out with his old film camera. The city feels as though it were built on sand.
+narr.curious: In the Frontiers of Science they had shorthand for two ideas. The shooter, and the farmer.
++ The shooter hypothesis | A marksman puts a hole in a target every ten centimetres. Flat creatures living on the target discover a great law of nature: there is a hole in the universe every ten centimetres.
++ The farmer hypothesis | Every morning at eleven, food arrives on a turkey farm. A turkey scientist announces this as a law of nature, on the morning of Thanksgiving.
+!sketch kind=photo | Finish the roll of film
+* p1 | Weeds in the concrete | 
+* p2 | The great tower | 
+wang.anxious[thinking]: Is order just a passing eddy in a chaotic stream?
+* p3 | A dead tree by an old wall | 
+.
+
+@ home | The darkroom | wanghome | wang | music=tense
+% 6:10-22
+!use darkroom | Develop the film
+narr.dread: On the first negative, a row of tiny white figures. Twelve hundred, zero, zero.
+!find | Examine the negatives
+* n1 | Frame two | 1199:49:33
+* n2 | Frame sixteen | The digits curl along the dark trunk to stay legible.
+wang.confused: They bend to follow the tree. White on black, black on white. Whatever this is, it wants to be read.
+* n3 | The last frame | 1194:16:37. The gaps match the time between shots.
+.
+!deduce | What are the numbers?
+> A countdown in hours, minutes and seconds.
+wang.afraid: A countdown. Twelve hundred hours. About fifty days left.
+>! A date stamp from the camera.
+wang.impatient[thinking]: It's a mechanical Leica. It can't stamp anything.
+>! Frame numbers printed at the factory.
+wang.anxious[thinking]: The gaps are uneven, and they match my timing exactly.
+.
+% 6:23-37
+~ enter wife door
+narr.anxious: He shoots another roll, even with the lens cap on. The count goes on.
+wang.urgent: Here. Finish this roll for me. Shoot anything. No, not our son. Anything else.
+wife.confused: What's gotten into you? You never let anyone touch this thing.
+narr.relieved: Her pictures are clean. His next roll is not.
+% 6:38-60
+narr.panicked: He borrows a neighbour's digital camera. His son's snapshots are clean. His own carry the same ticking numbers.
+wife.pleading: Wang Miao, I know you're under strain, but please tell me what's happening!
+!deduce | What do the tests show?
+> The countdown appears only in pictures I take.
+wang.hollow: Different cameras, different film, different people. It only follows me.
+>! My Leica has been tampered with.
+wang.anxious[thinking]: It showed up on the borrowed camera too.
+.
++ The ghost countdown | It began at 1200:00:00 and adapts its contrast to each background. Wang cannot imagine any technology able to do this. Out of options, he calls Shen Yufei.
+shen.cold: Come over.
+
+@ villa | Shen Yufei's house | villa | wang | music=mystery cast=wei@a
+% 6:61-68
+wei.neutral[absently]: Yufei's busy. Wait a bit. She's in there.
+narr.curious: Her husband, Wei Cheng, spends his days upstairs with a workstation worth a fortune.
+!go study | Find Shen Yufei
+~ enter shen desk
+narr.curious: She is wearing a V-suit, the helmet and haptic gear gamers use to feel heat, cold and impact.
+!use screen | Glance at the monitor
++ 3body.net | The only thing on Shen Yufei's monitor is a web address: www.3body.net. Wang memorises it, remembering Da Shi's advice.
+% 6:69-87
+shen.cold: How is your nanomaterials project going?
+wang.confused: My project? What's that got to do with any of this?
+shen.cold: Stop the research.
+wang.surprised: Stop? It's a national key project. Give me one reason.
+shen.calm: Just stop. See what happens.
+?@12 She won't say more.
+> [pressed_shen,reason+1] "What do you know?"
+wang.desperate: You know something about this. Tell me!
+shen.cold: I've said all I can.
+> [accused_shen] "This was never just a discussion group."
+wang.angry: Your society meddles in far more than theory.
+shen.calm: On the contrary. It concerns things far more fundamental than you think.
+.
+% 6:88-95
+~ enter pan door
+narr.dread: As he leaves, a car pulls up hard. Wang knows the man from television.
+pan.cold: Is he home? I'm warning him, and you. Don't push us.
++ Pan Han | Biologist famed for uncannily accurate predictions of disasters from genetic engineering, and founder of Pastoral China, an experimental back-to-the-land community. He calls technological progress a cancer on society.
+narr.curious: Shen Yufei does not let him inside.
+
+@ night | After midnight | wangnight | wang | music=dread
+% 6:96-110
+narr.wry: Past midnight, Shi Qiang is waiting outside his building in a black Santana. Wang brushes him off.
+~ count 1180
+~ sfx thrum
+narr.dread: He wakes from a dream of the countdown. The numbers have followed him out.
+wang.panicked: No. No, I'm awake. I'm awake!
+!hold secs=5 kind=still | Steady your breathing
+narr.dread: Eyes open or shut, they hang in the centre of his sight, glowing like molten silver.
+% 6:111-128
+doctor.calm: Floaters, probably. What do they look like? Dots? Threads?
+wang.desperate: Digits. Counting down, second by second.
+doctor.warm: You've been overworking, Wang. Take a few days off with your family.
++ Flashes in orbit | The eye doctor mentions that astronauts see flashes when cosmic particles strike the retina. But no particle, he says, could draw a countdown.
+
+@ lab | Nanotechnology Research Center | nanolab | wang | music=tense cast=labdir@a count=1174
+% 6:129-137
+narr.grave: At the heart of the main lab, the reaction chamber hums on. Inside it grows a material code-named Flying Blade.
++ Flying Blade | An ultrastrong nanofilament, so far built molecule by molecule at ruinous cost. The chamber is searching for a catalytic reaction that would let it be mass-produced.
+labdir.weary: Chief Wang, the sensors are drifting again. We've been patching patches for a year.
+shen.whisper[remembered]: Just stop. See what happens.
+% 6:138-148
+wang.weary: How long for a full overhaul?
+labdir.excited: Three days, if we rush. I swear it.
+wang.hollow[thinking]: This isn't surrender. The equipment needs maintenance. Nothing more.
+!press kind=stop | Halt the reaction
+~ hide running
+~ sfx powerdown
+~ count stop
+narr.awed: The chamber winds down. And in the same instant, the countdown stops.
+~ count off
+narr.relieved: A few seconds later, it fades away.
+% 6:149-176
+!use phone | Call Shen Yufei
+wang.angry: Who is behind this? What happens when it reaches zero?
+shenphone.cold: Whether something matters is not ours to decide.
+wang.furious: It's a cheap illusion! Somewhere there's a projector. Put it on the sky, put it on the sun!
+shenphone.cold: You want to see it on a larger scale? The question is whether you could bear it. I'm trying to spare you Yang Dong's fate.
+wang.determined: Try me.
+shenphone.calm: Then find somewhere to observe the cosmic microwave background. My email has the details. Will you restart your project?
+wang.determined: In three days.
+shenphone.cold: Then the count resumes. Three days from now, between one and five in the morning, the whole universe will flicker for you.
++ A Morse chart | The web page Shen sends is nothing but a table of Morse code.

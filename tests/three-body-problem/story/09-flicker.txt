@@ -1,0 +1,70 @@
+= flicker | The Universe Flickers | 1 | 9 | At one in the morning, the afterglow of the Big Bang begins to blink.
+
+@ miyun | Miyun Radio Observatory | miyun | wang | music=mystery cast=sha@a follow=sha
+% 9:1-21
+sha.amused: You want to watch the whole cosmic background swing by one to five percent? You're not in the field, are you.
+wang.neutral: Nanotech.
+sha.amused: That would mean the universe flickering like a dying fluorescent tube! Well. Since Professor Ye asked. The old COBE data will do.
++ The cosmic microwave background | The cooled remnant of the Big Bang, a nearly uniform 2.7255 kelvin in every direction, varying by only parts per million. Sha Ruishan maps it from the COBE, WMAP and Planck satellites.
+% 9:22-33
+!go dishes | Walk with Sha along the dishes
+sha.wry: Gorgeous, aren't they? Deaf as posts. Paging networks, mobile masts. Professor Ye was far better at fighting interference.
+sha.curious: Did you know she spent over twenty years at Red Coast?
+wang.surprised: So the rumours are true?
+sha.excited: Most of them. One of the people who wrote its decoding system went abroad and published a book. An incredible story, especially for that era.
+
+@ miyunlab | One o'clock | miyunlab | wang | music=tense cast=sha@a
+% 9:34-43
+narr.dread: They return at one. The flat green line has begun to heave, and turned red.
+~ show wave
+sha.panicked: It has to be a fault in COBE!
+wang.cold: It isn't a fault.
+!find | Check the other sources
+* wmap | WMAP terminal | The same waveform, in perfect step.
+* planck | Planck terminal | Identical again.
+sha.urgent: Get me the Urumqi observatory. Now! Yes, live data, please!
+* urumqi | Ground station feed | Urumqi confirms it.
+narr.dread: Three satellites and one ground station agree. The universe is flickering.
+.
+% 9:44-49
+wang.urgent: Can you print the waveform?
+!morse 1108 | Decode the flicker with the Morse chart
+~ count 1108
+wang.hollow[thinking]: Eleven oh eight, twenty-one, thirty-seven. The countdown has moved out to the scale of the cosmos.
+% 9:50-69
+sha.desperate: Won't you tell me what's going on?
+wang.anxious: Maybe it's sabotage.
+sha.angry: On three satellites and an observatory at once? Besides, we can check with our own eyes. Use the 3K glasses at the planetarium.
+?@12 Sha is staring at you.
+> [warned_sha,heart+1] Warn him off.
+wang.grave: It stops at five. Don't dig into this afterwards. For your own good.
+> [told_sha,reason+1] "It's a countdown meant for me."
+wang.hollow: It's a countdown. And I think it's meant for me.
+sha.afraid: Is it our turn now?
+wang.hollow: Mine, at least.
+.
+
+@ planetarium | The Capital Planetarium | planetarium | wang | music=void count=1108
+% 9:70-77
+narr.cold: A sleepy attendant hands him a case of goggles. Wang puts them on and switches them over.
+!press kind=goggles | Switch on the 3K glasses
+~ sky cmb
+narr.awed: The city dissolves into halos. Overhead the whole sky glows a dim red, the embers of creation, more than ten billion years old.
+~ sky flicker
+narr.dread: And it is pulsing. The entire firmament shudders like a lamp guttering in the wind.
+!morse 1108 kind=sky | Read the countdown in the sky
+narr.dread: The universe contracts around him until it is a cramped heart, beating for him alone.
+% 9:78-86
+~ sky night
+wang.desperate: What happens when the countdown ends?
+shenphone.hollow: I don't know.
++ 3K glasses | Goggles built for planetarium visitors that shift centimetre-wave radiation into visible red light.
+
+@ church | St Joseph's Church, dawn | church | wang | music=sad
+% 9:87-95
+narr.hollow: He drives without aim. Every flashing light in the city seems to spell out numbers.
+!go steps | Cross the square toward the singing
+narr.sad: At dawn he finds himself before St Joseph's Church. Inside, a choir is rehearsing a hymn.
+narr.grieving: Something that had always held him upright gives way, and he weeps.
+~ enter shi behindyou
+shi.amused[laughing]: Ha! Another one down!

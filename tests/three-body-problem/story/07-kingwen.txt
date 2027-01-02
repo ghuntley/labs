@@ -1,0 +1,120 @@
+= kingwen | King Wen and the Long Night | 1 | 7 | Wang logs in to Three Body, a world where the sun obeys no law.
+
+@ waste | The road to Zhao Ge | waste | wang | music=ancient cast=wen@a,follower@b follow=wen
+% 7:1-9
+dingphone.weary: The cosmic background? Ask Yang Dong's mother. She was an astrophysicist before she retired. And please, go and see her.
+% 7:10-16
+narr.curious: Why would a woman as cold as Shen Yufei play a game? Wang borrows a V-suit and types in the address.
+~ sfx crash
+~ fx red
+game.grave: Three Body.
++ Hairen | Wang registers as Hairen, "man of the sea", a play on his own name.
+% 7:17-30
+narr.cold: A barren plain at dawn. The suit breathes freezing air against his skin.
+!go wen | Catch up with the two travellers
+wen.calm: Cold, isn't it. This is the Warring States era. I am King Wen of Zhou.
+wang.confused: King Wen lived centuries before the Warring States.
+follower.smug: He's hung on. So has King Zhou of Shang. I'm his Follower. He's a genius.
+wang.curious: I'm Hairen. What's in that box on your back?
+wen.calm: An hourglass. Eight hours a turn. Three turns make a day.
+wang.confused: Why not just use a sundial?
+wen.surprised: Tell time by the sun? We're in a Chaotic Era.
+% 7:31-44
+~ sky night
+narr.dread: The glow on the horizon dies. Night closes over them.
+wen.grave: Morning, yes. But in a Chaotic Era the sun need not rise in the morning.
+~ sky smallsun
+narr.awed: Then, from another quarter entirely, a small blue sun leaps up, skims the horizon and is gone.
+follower.pleading: I'm freezing. Could I have a little dried fish?
+wen.cold: No. I must reach Zhao Ge. You need not.
+% 7:45-52
++ Chaotic and Stable Eras | In a Chaotic Era the sun rises and sets without pattern, bringing savage heat or killing cold. Everything that is not a Stable Era is chaos.
+!trek fire1 kind=cold | Cross the frozen plain. Warm yourself at the fires.
+% 7:53-55
+~ sky giant
+~ music tense
+follower.panicked: Shade! Find shade, quickly!
+narr.urgent: This sun fills a fifth of the sky. The frozen ground slumps into steaming mud.
+!trek shade kind=hot | Run for the shadow of the great rock
+% 7:56-68
+~ sky dusk
+~ music ancient
+follower.desperate: I can't go on. You won't feed me, and you won't even let me burn a few dried bodies.
+wen.calm: Then you'll have to dehydrate.
+follower.anxious: You won't leave me behind?
+wen.calm: Of course not. I'll carry you to Zhao Ge.
+~ exit follower
+~ show husk
+narr.awed: Follower lies down in the mud. The water runs out of him until he is a flat, leathery shape.
+wang.afraid: Is he dead?
+wen.calm: No. Soak him and he'll be back. Even the bones soften. Here, you carry him.
+!use husk | Roll up Follower and carry him
+~ hide husk
++ Dehydration | Everyone in this world can expel all their water and become a dry, fibrous husk, to be stored through a Chaotic Era and revived by soaking. Abandoned husks are burned or eaten.
+% 7:69-80
+!trek camp kind=mixed | Endure the Chaotic Era. Fire against cold, shade against heat.
+~ sky two
+wen.triumphant: Flying stars! Two of them! A Stable Era is coming!
+wang.curious: What do three mean? Something even better?
+wen.afraid: Three flying stars? Pray you never see that.
+% 7:81-95
+~ sky stable
+narr.relieved: He is right. The sun begins to rise and set on an eighteen-hour cycle, and the world grows mild.
+wen.reverent: A Stable Era may last a day or a century. Civilisation lives only in those windows.
+wang.curious: And you can predict them?
+wen.determined: That is why I go to Zhao Ge. I will give the king a true calendar.
+?@0 King Wen is certain the heavens have a code.
+> [doubted_wen,reason+1] "I've seen no pattern at all."
+wang.wry: From everything I've watched, there's no pattern whatsoever.
+wen.smug: Because you don't grasp the nature of the world.
+> [trusted_wen] "I hope you're right."
+wang.warm: For all our sakes, I hope you're right.
+.
+
+@ zhaoge | Zhao Ge | zhaoge | wang | music=ancient cast=wen@a follow=wen
+% 7:96-98
+narr.awed: A sound like endless thunder. Dozens of colossal pendulums, each swung by chanting soldiers, and behind them a pyramid like a mountain.
++ The pendulums of Zhao Ge | Stone weights hang between slender towers. Ranks of armoured soldiers haul on ropes to keep every pendulum swinging in step.
+!go gate | Enter the pyramid
+
+@ hall | The Great Hall | pyramid | wang | music=dread cast=wen@a,zhou@throne,fuxi@b
+% 7:99-105
+zhou.weary: This is Fu Xi. He believed the sun was a fitful god, and that his pendulums would lull it to sleep.
+zhou.cold: As you can see, the god is still awake.
+~ exit fuxi
+narr.cold: Fu Xi sighs, drinks a bowl of broth, and walks to the great cauldron in the corner.
+zhou.smug: Sit, Ji Chang. We'll dine shortly.
+% 7:106-118
+wen.disgusted: Foolish sorcery. The sun is no god. Day is yang, night is yin. I have read the code of the universe.
+!link kind=hexagram n=6 | Trace King Wen's hexagrams
+wen.reverent: Forty-one days of chaos. Then five of stability. Then more chaos. And after that, a golden Stable Era of three years and nine months.
+zhou.cold: We shall test your forecasts first.
+~ show shaft
+narr.calm: A slab slides back overhead. Time races. Light flickers down the shaft, and for a while the sky obeys King Wen's calendar.
+zhou.triumphant: I will raise you a monument greater than this palace.
+% 7:119-131
+zhou.commanding[chanting]: Rehydrate!
+narr.warm: Soldiers carry armfuls of husks to the lake. By evening the whole world is climbing out of the water, laughing.
++ Eight days of spring | The rehydration takes eight days of steady twenty-hour cycles. Some wake missing fingers gnawed by rats in storage. Bonfires outnumber the stars.
+% 7:132-140
+~ hide shaft
+~ music dread
+narr.dread: On the ninth morning, the sun does not rise.
+wen.pleading: Majesty, it's a passing lapse. The yang is gathering!
+~ enter minister gate
+minister.panicked: Majesty! Three flying stars in the sky!
+zhou.cold: You still don't know what that means, stranger. Tell him.
+wen.hollow: A cold so long and so deep it turns stone to powder.
+zhou.weary[chanting]: Dehydrate.
+~ exit wen
+narr.hollow: King Wen walks slowly to the cauldron. King Zhou orders the fire kept low.
+
+@ longnight | The long night | longnight | wang | music=void cast=follower@a
+% 7:141-149
+narr.hollow: The snow grows heavy and white. Then thin, and faintly blue.
+follower.whisper: That's dry ice now. Frozen carbon dioxide. And after it, oxygen and nitrogen. The air itself is falling as snow.
+~ look stars
+game.grave: The long night endured forty-eight years. Civilisation one thirty-seven perished in the cold. It had reached the Warring States era.
+game.calm: The seed of civilisation endures. It will sprout again. We invite you to return.
+narr.curious: Before he logs out, Wang watches the three flying stars wheel around one another in a strange, close dance.
+!track target=dance secs=6 kind=stars | Follow the dance of the three flying stars

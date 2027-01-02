@@ -1,0 +1,48 @@
+= evans | Evans | 2 | 27 | In the barren hills of the northwest, an American heir plants trees for a vanishing bird.
+
+@ loess | The loess hills | loess | ye | music=calm cast=chief@a
+% 27:1-10
+narr.calm: Surveying sites for a radio observatory, Ye's team stops in a poor village among the loess hills.
+chief.amused: Foreigner up the hill. We call him Bethune. Three years he's been planting trees. For birds, he says.
+!go grove | Climb to the green hillside
+~ enter evans b
+% 27:11-20
+evans.cold: Mike Evans. I'd offer coffee, but I ran out long ago.
+evans.angry: Why does saving lives always have to mean people? I'm saving a swallow. A plain little brown swallow that nests only here.
+!track target=swallow secs=6 kind=bird | Find the swallows through his telescope
+evans.wry: Not much to look at. Every day some unremarkable species vanishes.
+% 27:21-32
+!find | Hear his story
+* evans | Why here? | 
+evans.sad: When I was twelve, one of my father's tankers spilled twenty thousand tons of crude. I watched seabirds die in the oil.
+evans.disgusted: My father told me we could live without seabirds, but not without oil. Those are the rules of civilisation.
+* books | Books in the hut | 
++ Pan-Species Communism | Evans's private creed: every species on Earth has equal worth. Heir to an oil fortune, he spent what he had on saplings and irrigation.
+evans.reverent: All lives are equal. I call it Pan-Species Communism.
+ye.curious: Crops are alive too. It's an impossible ideal.
+evans.cold: That's what slave owners once said. Ideals come before the means.
+.
+% 27:33-40
+ye.whisper[to herself]: If there were more people like him, even a few, things might have gone differently.
+chief2.wry: We can't build here. Too poor. The locals would bleed the observatory dry.
+
+@ felled | Three years later | felled | ye | music=sad cast=chief@a
+% 27:41-53
+narr.dread: A postcard arrives. Please come. Show me how to carry on.
+narr.sad: Axes ring across the hillside. The young forest is being cut down.
+chief.smug: Nobody authorised those trees. The next village started early, so we had to join in. Look, that truck belongs to the county forestry office.
+% 27:54-69
+!go stump | Find Evans among the stumps
+~ enter evans b
+evans.weary: It doesn't matter which forest. My father died and left me four and a half billion dollars. I could stop them easily. But what would be the point?
+evans.hollow: Rich or poor, it's the same everywhere. Civilisation and the swallows can't share a world.
+ye.grave: Everything you believe comes down to this. Humanity can't reform itself.
+evans.desperate: Is there anything outside us? If God ever existed, he died long ago.
+ye.cold: There is. There are other powers.
+narr.reverent: As dusk falls over the stumps, she tells him everything.
+?@0 Evans holds out his hand.
+> [took_hand,doubt+1] Take his hand.
+> [warned_evans] "If you join me, there's no way back."
+ye.grave: Understand what you're agreeing to. There is no way back.
+.
+evans.reverent: If it's true, then let us be comrades.

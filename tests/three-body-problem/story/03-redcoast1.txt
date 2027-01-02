@@ -1,0 +1,73 @@
+= redcoast1 | Red Coast I | 0 | 3 | A helicopter lifts Ye Wenjie out of the cold and sets her down on Radar Peak.
+
+@ heli | Above the clouds | heli | ye | music=mystery cast=yang@a,lei@b seated=1
+% 3:1-13
+narr.confused: A steady roar. For a while she cannot tell whether she is alive.
+yang.tender: Ye Wenjie. You have a high fever.
+ye.weary: Where am I?
+yang.calm: In a helicopter.
+!find seated | Take in your surroundings
+* port | Porthole | Clouds below, bright with sunlight.
+* lei | The officer | 
+lei.cold: Did you write this paper? On possible phase boundaries inside the sun's radiation zone, and how they reflect.
++ The 1966 paper | Ye Wenjie's graduate paper in the Journal of Astrophysics proposed that boundaries between layers of the sun's radiation zone might reflect radiation.
+* yang | The man in glasses | 
+yang.impatient: Of course she wrote it. Meet Lei Zhicheng, political commissar at Red Coast. My name is Yang Weining. I'm the chief engineer. Rest now.
+.
+% 3:14-21
+ye.surprised[thinking]: Yang Weining. One of Father's graduate students. And he's pretending we've never met.
++ Yang Weining | A gifted student of Ye Zhetai who chose applied work over theory, admitting that theory made ideological mistakes too easy. He cut contact after graduating.
+% 3:22-30
+lei.whisper: I still say this is a mistake.
+yang.whisper: Then find me someone with her training through the usual channels.
+lei.whisper: It's highly irregular.
+yang.whisper: The whole project is irregular. I'll answer for it.
+
+@ peak | Radar Peak | peak | ye | music=wonder cast=yang@a,lei@b
+% 3:31-37
+narr.awed: They land at dusk. The wind smells of the same forest, and beneath it runs a deep, endless hum.
+~ look dish
+narr.awed: Only up close does she grasp how vast the antenna is. Her life has come full circle. She is standing on Radar Peak.
+lei.grave: Ye Wenjie. Your crimes are proven. Here you may redeem yourself through work. Chief Yang will explain. Consider it carefully.
+~ exit lei
+% 3:38-46
+yang.whisper: Wenjie, listen. This is no favour. The court would give you ten years at most, less with good behaviour. If you walk through that gate, you will never leave.
+?@0 The helicopter leaves in three hours.
+> [chose_refuge] "I want to go in."
+ye.determined: I want to go in.
+> [chose_exile,doubt+1] "There's nothing left for me out there."
+ye.hollow: There's nothing out there for me. Let's go in.
+> [asked_yang,heart+1] "Why did you come for me?"
+ye.curious: Why did you come for me?
+yang.anxious: Because I need an astrophysicist. Please, think it over.
+ye.determined: I've thought. I'm staying.
+.
+yang.anxious: Don't be hasty. You have three hours.
+ye.calm: I'll gladly spend all my remaining years here.
+narr.sad: Nowhere else on earth feels as far from the world. For the first time in years, she feels safe.
+!go gate | Follow Yang through the gate
+~ sfx bulkhead
+% 3:47-54
+yang.grave: This is a weapons research project. If it works, it will matter more than the atomic and hydrogen bombs together.
+yang.warm: Wait inside the control room. It's warmer.
+ye.anxious: I'd rather wait out here.
+yang.tender: You're staff now. You can go almost anywhere. Stand out of the wind. I'll have a fire lit in your room.
+~ exit yang
+% 3:55-65
+~ look control
+control.commanding: Second Artillery Corps. Red Coast Project. Transmission one hundred forty-seven. Authorisation confirmed. Thirty seconds.
+control.calm: Target class A-three. Coordinates checked. Energy, coding and amplification all go. We are past the point of no return.
+~ sfx klaxon
+control.shouting: Begin transmission!
+~ show beam
+% 3:66-75
+narr.awed: Her skin prickles. High in the night sky, a cloud in the antenna's path begins to glow faint blue.
+!sketch kind=look | Watch the transmission
+* cloud | The glowing cloud | Each cloud that drifts into the beam lights up.
+control.urgent: Magnetron three has failed! Backup unit online. Resuming.
+* birds | The flock | Birds that cross the beam fall from the sky.
+narr.dread: Flocks burst from the winter forest. Those that fly across the beam simply drop out of the air.
+.
+~ hide beam
+control.calm: Transmission one four seven complete. Red Coast returns to monitoring.
+narr.reverent: The dish looks like an enormous open hand, reaching for the sky. Beyond it she sees only the cold stars of nineteen sixty-nine.
