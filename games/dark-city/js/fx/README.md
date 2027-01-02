@@ -17,8 +17,13 @@ Colours may be hex numbers, CSS strings, `THREE.Color` or linear `[r, g, b]`. Ev
   `caustics` with a number fills the room around it; with `dir` or a flat box it lies on one surface.
   Extra: `scale` (multiplier instead of `size`), `on`, `warm: false`, `light: false`, `smoke: false`.
 - `fx.beam({ from, to, kind, power, clash })`. `from`/`to` may be arrays, a live `Vector3`, an Object3D, a figure, `{ fig, bone }` or a function.
-  Width follows length. Rings of pressure run down it so that it reads from behind; where it meets a building, dust and grit come off the wall. A clash at close quarters, most of all against a wall, is held back so it does not flood the frame. Extra: `scale`, `color`, `color2`, `arcs`. `handle.point` is where the wills meet.
-- `fx.aura(target, { kind, power })`. Target: Object3D, figure, city building, `Box3`, or `null` with `pos` and `radius`. On large things a held aura gathers about the point where the beam lands. Extra: `color`, `handle.hit(pos, k)`.
+  Will shows as a current of stirred air that bends the picture, carries dust and makes the surfaces it bears on swim.
+  Width follows length. Seen from behind, loose knots of pressure travel down it; where it meets a building, dust and grit come off the wall.
+  In a `clash` two pressures meet in a buckled front that bows away from the side gaining. Loose pieces hang in the air about it and the ground splits beneath; the cracks outlast the contest.
+  An `arc` sent from the far end of a clash is drawn as a surge of that pressure. A clash at close quarters, most of all against a wall, is held back so it does not flood the frame.
+  Extra: `scale`, `color`, `color2`, `arcs` (electric discharge along it; off unless set). `handle.point` is where the wills meet.
+- `fx.aura(target, { kind, power })`. Target: Object3D, figure, city building, `Box3`, or `null` with `pos` and `radius`. On large things a held aura gathers about the point where the beam lands.
+  Things without a usable surface get their strain laid over whatever stands inside their bounds. Extra: `color`, `wear` (0..1, opens fissures in a shield; follows Mr. Book's guard by itself), `handle.hit(pos, k)`.
 - `fx.debris({ pos, count, kind, size, vel, spread })`. `size` in metres, `vel` a vector or a speed. Without `vel`, heavy pieces (0.4 m and up) placed more than 5 m above the floor drop in a stagger. Extra: `gravity`, `life`, `color`.
 - `fx.shatter(obj, { point, dir, force, kind })` takes ownership of `obj`. `force` 1 is a firm blow, 0 lets it collapse, 3 is violent; `speed` gives m/s directly.
   `kind` is guessed when omitted; `'glassDust'` pours the pane down as dust. Props keep their own surfaces. Extra: `radius` (break only a hole), `count`, `gravity`, `life`.
@@ -28,10 +33,14 @@ Colours may be hex numbers, CSS strings, `THREE.Color` or linear `[r, g, b]`. Ev
   Extra options: `shape` ('rect' | 'round' | 'tub'), `depth`, `color`, `yaw`, `shore` ([x, z] toward land, `{ dir, at }` or false), `surf`, `front`, `surge` (s or false), `glow`, `caustics`, `clarity`, `mirror`.
   Extra on the handle: `heightAt(x, z)`, `contains(x, z)`, `set({ front, surge, instant })`.
 - `fx.weather(kind | null, k, { add, instant })`.
+- `fx.goalMark()` and `fx.missiles()` stand in for `goalMark` and `Missiles` of `js/view/marks.js`, with the same calls. The stage uses them by itself.
+  The goal is the intended roofline drawn just off the masonry, with corner ticks and chevrons for the way to travel. It is hidden by whatever stands in front.
+  Hurled masonry comes in six broken pieces of facade that trail grit. Bolts and waves of force are torn, refractive fronts. Tune them under "marks of play" in `tuning.js`.
 
 ## Extras
 
-- Bursts: `explosion`, `arc`, `grit`, `tuneFail`, `paper`. Emitters: `pour`, `cigarette`.
+- `fx.load(info)` and `fx.attach(ctx)` are called by the stage for each set. Through them effects learn what the ground is made of and who stands where.
+- Bursts: `explosion`, `arc`, `grit`, `tuneFail`, `paper`, `crack` (splits the floor, or a wall given `normal`; `open` and `life` in seconds). Emitters: `pour`, `cigarette`.
 - `fx.setColliders(boxes | city | world)`, `fx.push(pos, radius, speed)`, `fx.waterAt(x, z)`, `fx.setEnv({ look, ambient, sun, sunDir, daylight, exposure, wind, interior })`.
 - `fx.impulse` offers `{ trauma, shake, x, y, roll }` for the camera. `fx.onImpact = (kind, pos, speed, radius) => {}`.
 - `fx.tuning` (see `tuning.js`; `fx.tuning.on` switches layers off), `fx.stats()`, `fx.names`.
@@ -40,4 +49,5 @@ Colours may be hex numbers, CSS strings, `THREE.Color` or linear `[r, g, b]`. Ev
 
 - `tests/dark-city/fx/dev.html?scene=clash&q=high` shows one effect at a time.
 - `node tests/dark-city/fx/shoot.mjs out clash,pool` and `node tests/dark-city/fx/game.mjs out midnight:1:7:1.2` take stills.
-- `node --test tests/dark-city/fx/fx.test.mjs`. `python3 tests/dark-city/fx/bake.py` rebuilds the textures.
+- `node tests/dark-city/fx/reel.mjs out --tag tune [--strip]` captures the fixed comparison shots in `shots.mjs`.
+- `node --test tests/dark-city/fx/fx.test.mjs`. `python3 tests/dark-city/fx/bake.py` and the scripts in `tests/dark-city/fx/art/` rebuild the textures.

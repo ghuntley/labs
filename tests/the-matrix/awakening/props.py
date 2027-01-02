@@ -309,8 +309,27 @@ def rubble(b, mat, n, spread, s=0.15):
 
 
 def ac_unit(b, P, w=1.6, h=1.1, d=1.2, body=None):
+    """Packaged rooftop condenser: skid rails, louvred coil guards on both faces, an access door and a guarded fan."""
     body = body or P['steel']
-    b.on(P['dark'], 0, 0, 0, w * 0.9, 0.12, d * 0.9); b.on(body, 0, 0.12, 0, w, h - 0.12, d, 0.02)
-    for i in range(8): b.box(P['dark'], 0, 0.25 + i * (h - 0.4) / 8, d / 2 + 0.005, w * 0.8, 0.03, 0.02)
-    b.cyl(P['dark'], 0, h, 0, min(w, d) * 0.38, 0.06, 16); b.cyl(P['black'], 0, h + 0.06, 0, min(w, d) * 0.33, 0.005, 16)
-    for i in range(4): b.box(body, 0, h + 0.07, 0, min(w, d) * 0.7, 0.01, 0.02, yaw=i * PI / 4)
+    for s in (-1, 1): b.on(P['dark'], 0, 0, s * d * 0.38, w, 0.12, 0.1)
+    b.on(body, 0, 0.12, 0, w, h - 0.12, d, 0.02)
+    b.on(body, 0, h - 0.03, 0, w + 0.03, 0.04, d + 0.03)
+    n = 5; cw = w * 0.58; cx = -w * 0.16
+    for s in (-1, 1):
+        z = s * (d / 2)
+        b.box(P['black'], cx, h * 0.55, z, cw, h - 0.36, 0.012)
+        for i in range(n):
+            y = 0.3 + i * (h - 0.44) / (n - 1)
+            with b.at(cx, y, z + s * 0.02, rx=s * 0.6): b.box(body, 0, 0, 0, cw, 0.012, 0.09, -1)
+        b.box(body, cx, h * 0.55, z + s * 0.03, 0.03, h - 0.36, 0.05, -1)
+        b.box(P['dark'], w * 0.31, h * 0.55, z + s * 0.004, w * 0.26, h - 0.4, 0.012, -1)
+        b.box(body, w * 0.31, h * 0.55, z + s * 0.01, w * 0.24, h - 0.44, 0.012, -1)
+        b.box(P['dark'], w * 0.23, h * 0.55, z + s * 0.025, 0.02, 0.12, 0.03, -1)
+    for s in (-1, 1): b.box(P['dark'], s * w / 2, h * 0.55, 0, 0.012, h - 0.4, d * 0.7, -1)
+    r = min(w, d) * 0.38; fx = -w * 0.1
+    b.lathe(P['dark'], [(r + 0.03, 0), (r + 0.03, 0.08), (r, 0.1), (r - 0.02, 0.1)], fx, h, 0, 16)
+    b.cyl(P['black'], fx, h, 0, r, 0.03, 16)
+    for i in range(3): b.box(body, fx, h + 0.05, 0, r * 1.8, 0.01, 0.12, -1, yaw=i * PI / 3)
+    b.cyl(P['dark'], fx, h + 0.03, 0, 0.08, 0.06, 8)
+    b.lathe(P['dark'], [(r * 0.6, 0.1), (r * 0.6, 0.115)], fx, h, 0, 12)
+    for i in range(4): b.box(P['dark'], fx, h + 0.11, 0, r * 2, 0.012, 0.015, -1, yaw=i * PI / 4)

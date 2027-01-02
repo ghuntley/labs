@@ -115,21 +115,25 @@ export function shieldMat(bag, color, k = 1, cells = 6) {
       gl_FragColor = vec4(uC*a*uK*(1.0+uHit*2.0),1.0); }`, { uC: C(color), uK: k, uN: cells, uHit: 0 }, { ...ADD, side: THREE.FrontSide }));
 }
 
-// The membrane inside a gate: rings, ticks and a soft fill on a unit disc.
+// The instrument drawn inside a gate: hairline arcs, graduations and four small chevrons on a unit disc.
 export function gateMat(bag, color, k = 1, style = 0) {
   return bag.own(shader(VS, `${VARY} uniform vec3 uC; uniform float uK, uS, uHit, uA;
     void main(){ vec2 p = vL.xy; float r = length(p); float a = atan(p.y,p.x)/6.2832+0.5;
       float q = uS>1.5 ? max(abs(p.x),abs(p.y)) : r;
       if (q>1.0) discard;
-      float rim = smoothstep(0.7,1.0,q); float c = rim*rim*rim*0.8 + 0.015;
-      float seg = step(0.35, fract(a*24.0+uTime*0.3)); c += ln(q-0.9,0.012)*seg*1.5;
-      c += ln(q-0.82,0.006)*step(0.5,fract(a*6.0-uTime*0.2))*1.2;
-      float pulse = fract(uTime*0.8); c += ln(q-(1.0-pulse),0.01)*pulse*0.8;
-      if (uS>0.5 && uS<1.5){ vec4 h = hexc(p*7.0); c += smoothstep(0.42,0.5,hexd(h.xy))*0.25*rim; }
-      float chev = 0.0; for (int i=0;i<4;i++){ vec2 d = rot(float(i)*1.5708)*p; chev += ln(abs(d.x)*0.8+(d.y-0.62+fract(uTime)*0.08),0.015)*step(abs(d.x),0.1); }
-      c += chev*0.9;
-      c += uHit*(1.5*rim+0.2);
-      gl_FragColor = vec4(uC*c*uK*uA,1.0); }`, { uC: C(color), uK: k, uS: style, uHit: 0, uA: 1 }, ADD));
+      float dist = length(cameraPosition-vW);
+      // far off the marks thicken so the gate still reads; close by they thin away
+      float farK = smoothstep(40.0,260.0,dist), nearK = mix(0.35,1.0,smoothstep(10.0,60.0,dist));
+      float w = 0.8+farK*3.0;
+      float rim = smoothstep(0.86,1.0,q); float c = rim*rim*rim*0.35;
+      c += ln(q-0.985,0.005*w)*(0.5+farK*2.0);
+      c += ln(q-0.93,0.004*w)*step(0.5,fract(a*4.0+0.25+uTime*0.05))*1.1;
+      float tk = fract(a*72.0); c += step(0.955,q)*step(q,0.975)*ln(tk-0.5,0.08)*0.5*(1.0-farK);
+      float pulse = fract(uTime*0.6); c += ln(q-(1.0-pulse*0.25),0.004)*sin(pulse*3.1416)*0.5;
+      float chev = 0.0; for (int i=0;i<4;i++){ vec2 d = rot(float(i)*1.5708)*p; chev += ln(abs(d.x)*0.9+(d.y-0.8+fract(uTime*0.8)*0.04),0.008*w)*step(abs(d.x),0.06); }
+      c += chev*1.1;
+      c += uHit*(rim*1.2+ln(q-0.95,0.02)*1.5);
+      gl_FragColor = vec4(mix(uC,vec3(1.0),sat(c-1.0)*0.3)*c*uK*uA*nearK,1.0); }`, { uC: C(color), uK: k, uS: style, uHit: 0, uA: 1 }, ADD));
 }
 
 // Curtain of light between two posts.
@@ -147,7 +151,7 @@ export function beamMat(bag, color, k = 1, len = 200) {
   return bag.own(shader(VS, `${VARY} uniform vec3 uC; uniform float uK, uLen;
     void main(){ vec3 V = normalize(cameraPosition-vW); float f = abs(dot(normalize(vN),V)); float y = vL.y*uLen;
       float n = texture2D(uNoise, vec2(vUv.x*1.0+uTime*0.3, y*0.02-uTime*1.5)).r; float n2 = texture2D(uNoise, vec2(vUv.x*3.0, y*0.08+uTime*2.5)).g;
-      float core = pow(f,14.0)*2.5, body = pow(f,3.0)*(0.4+n*0.8)*0.6, arc = smoothstep(0.64,0.72,n2)*f*0.8;
+      float core = pow(f,30.0)*2.4, body = pow(f,5.0)*(0.4+n*0.8)*0.4, arc = smoothstep(0.66,0.72,n2)*f*0.6;
       float ends = 1.0-smoothstep(0.42,0.5,abs(vL.y));
       gl_FragColor = vec4((uC*(body+arc)+mix(uC,vec3(1.0),0.5)*core)*uK*ends*smoothstep(2.0,14.0,length(cameraPosition-vW)),1.0); }`, { uC: C(color), uK: k, uLen: len }, { ...ADD, side: THREE.FrontSide }));
 }
@@ -169,9 +173,14 @@ export function pillarMat(bag, k = 1, fog = 0.001) {
       gl_FragColor = vec4(vC*uC*f*n*pow(sat(1.0-vH),2.0)*smoothstep(0.0,0.03,vH)*uK*exp(-d*uF)*smoothstep(5.0,40.0,d),1.0); }`, { uK: k, uF: fog, uC: C('#ffffff') }, ADD));
 }
 
-// Expanding shock ring.
+// Expanding shock: a thin, broken front with a brief core.
 export function shockMat(bag, color) {
-  return bag.own(shader(VS, `${VARY} uniform vec3 uC; uniform float uT; void main(){ float r = length(vL.xy); float a = exp(-abs(r-uT)*18.0)*(1.0-uT)+exp(-r*5.0)*max(1.0-uT*3.0,0.0)*0.4; gl_FragColor = vec4(uC*a*1.6,1.0); }`, { uC: C(color), uT: 0 }, ADD));
+  return bag.own(shader(VS, `${VARY} uniform vec3 uC; uniform float uT; void main(){ float r = length(vL.xy); float an = atan(vL.y,vL.x);
+    float e = 1.0-pow(1.0-uT,3.0); float n = texture2D(uNoise, vec2(an*0.477, uT*0.2)).r;
+    float front = exp(-abs(r-e*0.95)*(60.0-uT*30.0))*smoothstep(0.3,0.6,n+0.25-uT*0.3);
+    float wake = smoothstep(e*0.5,e*0.95,r)*step(r,e*0.95)*0.08*n;
+    float a = (front+wake)*(1.0-uT)*(1.0-smoothstep(0.9,1.0,r)) + exp(-r*8.0)*max(1.0-uT*4.0,0.0)*0.5;
+    gl_FragColor = vec4(uC*a*0.8,1.0); }`, { uC: C(color), uT: 0 }, ADD));
 }
 
 // Packets of light racing along lanes.

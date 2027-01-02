@@ -71,7 +71,7 @@ export async function createCast(R, opts = {}) {
       const { geo, hem } = outfit(kit, parts, def, face, !!atlas);
       const hat = parts.find((q) => q.g.meta.hat)?.g.meta.hat;
       const neck = parts.some((q) => q.g.meta.neck);
-      const a = { key: ck, neck, id: key, def, face, fr: face.meta.fr, height: def.h || CAST[key]?.[2] || 1.75, geo, hem, hair: hair ? hairGeometry(hair, face, hat) : null, hairTex: hair?.tex || null, refs: 0, t: ++tick,
+      const a = { key: ck, neck, hat: !!hat, id: key, def, face, fr: face.meta.fr, height: def.h || CAST[key]?.[2] || 1.75, geo, hem, hair: hair ? hairGeometry(hair, face, hat) : null, hairTex: hair?.tex || null, refs: 0, t: ++tick,
         slots: parts.filter((q) => q.slot).map((q) => q.g.id), deps: ['face:' + def.face, ...items.map(([w]) => 'wear:' + w), ...(hair ? ['hair:' + hair.id] : [])] };
       if (crowd) {
         a.shared = true; a.U = figureUniforms(); a.headGeo = headGeometry(face, face.head, neck);

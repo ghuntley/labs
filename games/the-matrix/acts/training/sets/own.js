@@ -30,7 +30,7 @@ export const own = [
     colliders: [...room(-4, -3.5, 4, 3.5, 3.4, { mat: 'metal' }), ...room(6, -4, 14, 4, 5, { mat: 'metal' }), block(0, 0, 1, 0.9, 2.2, { mat: 'metal', cam: false })],
     anchors: { start: [1.2, 0, 0.5, W], table: [0, 0.4, 0, S], doc: [1.0, 0, -0.3, W], doc2: [-1.0, 0, 0.3, E], head: [0.7, 0, -1.5, -0.5], tray: [-2.6, 0, -2.2, N],
       bay: [10, 0, 0, S], bay_a: [11.1, 0, 0.6, -2.0], bay_b: [8.9, 0, 0.5, 2.0], bay_c: [10, 0, 1.5, N], bay_d: [11.5, 0, -1.4, -0.8] },
-    env: deck({ finish: { imperfect: 0.9, weather: 0.8, wear: 1, damp: 0.3, dust: 0.4 }, key: 0.056 }) }),
+    env: deck({ finish: { imperfect: 0.9, weather: 1.1, wear: 1.1, damp: 0.3, dust: 0.4 }, key: 0.055, grade: { bands: [[0.6, 1.07], [0.6, 1.12], [0.64, 1.16], [0.7, 1.12], [0.82, 1.02]], skin: 0.6 } }) }),
 
   // Desert of the real. A ledge at the origin; the ruined city lies toward +Z.
   def('tr-desert', { look: 'wasteland', ambience: 'wasteland', floorMat: 'dirt', bounds: [-600, -50, -600, 600, 400, 600],
@@ -92,6 +92,6 @@ export const own = [
       s4: [-1.5, 0, -0.95, S], s5: [-0.5, 0, -0.95, S], s6: [0.5, 0, -0.95, S], s7: [1.5, 0, -0.95, S], s8: [2.55, 0, 0, W], s9: [-2.55, 0, 0, E] },
     props: { bowl: { kind: 'bowl', pos: [-0.5, 0.76, 0.38], size: [0.2, 0.08, 0.2] } },
     emitters: [{ fx: 'steam', pos: [-1.5, 1.45, -3.2], scale: 0.4, opacity: 0.3 }, { fx: 'dust_motes', pos: [0, 1.5, 0], size: [7, 2.5, 5], count: 100 }],
-    env: deck({ finish: { weather: 1.4, damp: 0.6, dust: 0.4 }, ambient: { sky: '#58a0b6', intensity: 0.42, fill: 0.38 }, vol: { density: 0.012, ambient: 0.1, lights: 0.8 },
-      key: 0.056, ev: [-2, 1.7], grade: { balance: [0.92, 1.01, 1.08] }, fill: { key: 0.6, rim: 1.0 }, vignette: 0.36, bloom: 0.08 }) }),
+    env: deck({ finish: { weather: 1.6, wear: 1.5, damp: 0.7, dust: 0.4 }, ambient: { sky: '#58a0b0', intensity: 0.4, fill: 0.35 }, vol: { density: 0.01, ambient: 0.05, lights: 0.7 },
+      key: 0.05, ev: [-2, 2.3], grade: { bands: [[0.5, 1.0], [0.5, 1.08], [0.62, 1.08], [0.7, 1.07], [0.75, 1.05]], balance: [0.95, 1.01, 1.05], skin: 0.6, teal: 0.6 }, bloom: 0.08 }) }),
 ];

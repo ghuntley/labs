@@ -1,0 +1,55 @@
+## intro
+narrator amused 0.5 | Finding the future king called for subtlety. Shrek brought an ogre instead. | Dry storyteller, pause before the punchline.
+## hall
+shrek sly 0.6 | Arthur? Come out, lad. I don't bite. | Sing-song coaxing.
+## locker
+donkey angry 0.8 | Run, punks! Nobody locks up this donkey twice! | Indignant yelling after fleeing bullies.
+## door
+boy excited 0.6 | We're here for the mascot contest! | Eager contestant. | actor=mascot1
+shrek sly 0.6 | Funny. So are we. | Smooth, pleased with himself.
+## inspect
+monitor confused 0.6 | This is a costume? | Suspicious, tugging his cheek.
+shrek pained 0.7 | Stitched it myself! | Strained through a forced grin.
+puss sly 0.7 | Could I do this to a real ogre? | Mischievous, drawing claws.
+donkey excited 0.7 | Or this? | Far too enthusiastic.
+shrek pained 0.9 | A real ogre would be in agony! | High, strangled voice through clenched teeth. | key
+donkey excited 0.7 | Now watch this! | Eager for another go.
+shrek angry 0.7 | That's plenty, lads. | Hissed through gritted teeth.
+## gym
+principal theatrical 0.6 | And now, welcome our new mascot, the... ogre? | Pompous build-up collapsing into confusion. | filter=megaphone
+shrek awkward 0.7 | That's me! Let's beat those other people at... whatever they do! | Forced pep, trailing off. | key
+## ask
+shrek commanding 0.7 | Where's Arthur Pendragon? | Booming through a megaphone. | filter=megaphone
+## hoop
+lancelot smug 0.6 | Legendary. | Smug jock.
+donkey angry 0.7 | Shame on you! | Scolding like a parent.
+lancelot annoyed 0.6 | Wasn't me. It was the nerds. | Defensive.
+## eat
+artie afraid 0.8 | Please don't snack on me! | Trembling plea.
+crowd singing 0.8 | Gobble him! Gobble him! | Rowdy chanting students. | name=Students
+## news
+shrek warm 0.6 | Pack your socks, kid. You're the new King of Far Far Away. | Matter-of-fact, dropping huge news. | key
+lancelot sarcastic 0.8 | Artie? More like Duke of Dorks! | Mocking jeer.
+## ask1
+artie nervous 0.6 | This is a prank, right? | Wary, afraid to hope.
+## yes1
+shrek warm 0.6 | No prank. A kingdom needs you. | Sincere and reassuring.
+## no1
+shrek sarcastic 0.6 | Aye, I crossed an ocean for a laugh. | Dry sarcasm.
+artie sad 0.5 | Knew it. | Deflated.
+## ask2
+artie confused 0.6 | Am I really the only heir? | Searching for the catch.
+## yes2
+shrek awkward 0.5 | The... only one. Absolutely. | Guilty hesitation, then too firm. | key
+## no2
+shrek annoyed 0.6 | Do you want the crown or not? | Impatient.
+artie nervous 0.5 | You sound kind of desperate. | Suspicious.
+## speech
+artie theatrical 0.7 | Next time you shove a kid in a barrel, remember: he might become king! | Earnest speech turning gleeful, stressing "king". | key
+artie triumphant 0.9 | And banish every bully! That's you, jousting team! | Vengeful glee.
+artie smug 0.6 | Gwen, you still owe me my notes. | Petty and satisfied.
+## exit
+artie triumphant 1 | Enjoy detention! I'm off to rule the world! | Wildly over the top.
+shrek weary 0.5 | Rein it in, lad. | Warning under his breath.
+artie excited 1 | My moat will be made of pudding! | Unhinged celebration.
+shrek annoyed 0.6 | Too far, lad. | Deadpan.

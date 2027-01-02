@@ -7,6 +7,7 @@ import { paint, flipInside, primGeometry, glowMat, cu, VERT } from './scenery.js
 import { DRUM, drumSection } from '../places.js';
 import { skin } from '../gut.js';
 import { rng, damp, clamp, smooth } from '../util.js';
+import { hub, reg } from './core/hub.js';
 
 const crownModel = q => (q.relief >= 2 ? 'rorschach' : 'rorschachfar');
 // What each piece needs loaded first.
@@ -372,6 +373,7 @@ const B = {
 
 // Procedural readouts: traces, bars, a sweep, columns of text.
 export function screenMat(color, kind = 0, seed = 0) {
+  const own = hub.level > 0 && hub.services.vfx?.screenMat?.(color, kind, seed); if (own) return own;
   return glowMat(`uniform float uKind, uSeed;
     float h(float n){ return fract(sin(n*91.345+uSeed)*43758.5453); }
     void main(){ vec2 p=vUv; float e=min(min(p.x,1.-p.x)*1.6,min(p.y,1.-p.y));
@@ -389,4 +391,9 @@ export function screenMat(color, kind = 0, seed = 0) {
       gl_FragColor=vec4(uC*a*uA,1.); }`, { ...cu(color, 1.1), uKind: { value: kind % 4 }, uSeed: { value: seed } });
 }
 
-export function build(S, e, ctx) { B[e.k]?.(S, e, ctx); }
+const over = k => { const x = reg.extras[k]; return x && hub.on(x.owner || '') && hub.level >= (x.minLevel ?? 1) ? x : null; };
+export const overridden = k => !!over(k);
+export const needsOf = (e, q) => { const x = over(e.k); return (x ? x.needs : NEEDS[e.k])?.(e, q) || {}; };
+// Helpers the first builders use, offered to replacements.
+export const KIT = { sheet, facing, merge, box, halo, shellGlow, points, sprite, SOFT, legacy: (S, e, ctx) => B[e.k]?.(S, e, ctx) };
+export function build(S, e, ctx) { const x = over(e.k); if (x) return x.build(S, e, { ...ctx, kit: KIT }); B[e.k]?.(S, e, ctx); }

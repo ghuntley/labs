@@ -1,6 +1,6 @@
 // Chapter 17: The Oracle (4248–4666 s).
 import lines from './lines/oracle.js';
-import { TUNE, COAT, chapter, hero, npc, seat, sitDown, standUp, walk, face, up, sec, pause, scene, shot, drift, frame, around, ask, say, sfx, slow, award, secret, notice, explore, lead, caption, arc, eyeOf, isTall } from './lib.js';
+import { TUNE, COAT, chapter, hero, npc, seat, sitDown, standUp, walk, face, up, sec, pause, scene, shot, drift, frame, around, ask, say, sfx, slow, award, secret, notice, explore, lead, caption, arc, eyeOf, isTall, cover as lensOn, lit, clearOf } from './lib.js';
 import { bendSpoon, weighLives, haul } from './play.js';
 import { damp, local, yawTo } from '../../core/util.js';
 
@@ -21,16 +21,24 @@ function potentials(g) {
 }
 const oracle = (g, at, o = {}) => npc(g, 'oracle', 'oracle', at, { glasses: false, ...o });
 // Opposite signs keep both sides of the exchange on one side of the eyeline.
-const cover = (g, neo, O, kinds) => id => { const n = g.lineDef(id).who === 'neo'; frame(g, n ? neo : O, kinds || 'close', { from: n ? O : neo, side: n ? -1 : 1, strict: true }); };
+const cover = (g, neo, O, kind = 'close') => id => { const n = g.lineDef(id).who === 'neo'; single(g, n ? neo : O, n ? O : neo, kind); };
 const broken = g => { g.prop('vase').show(false); g.prop('shards').show(true); };
-const kneel = (g, neo) => seat(neo, 'boy_at', 'kneel');
-// [distance, fov, aim below the eyes, camera above the eyes, room left ahead of the face]
-const TABLE = { ecu: [1.15, 24, -0.04, 0.08, 0.06], close: [1.5, 28, -0.09, 0.12, 0.1], medium: [2.2, 34, -0.28, 0.15, 0.15] };
+const kneel = (g, neo) => seat(neo, 'boy_kneel', 'kneel');
+// Unhurried coverage on long lenses. [size, mm]
+const SIZES = { ecu: ['cu', 85], close: ['mcu', 75], medium: ['ms', 55], wide: ['mls', 40], ots: [0.62, 60] };
+/** One side of the conversation in the kitchen. */
+function single(g, a, b, kind = 'close', dur = 6, o = {}) {
+  const isN = a.cast === 'neo', s = isN ? -1 : 1, [size, mm] = SIZES[kind] || SIZES.close;
+  const base = { size, mm, from: b, ang: 0.38 * s, dur: Math.max(dur, 5), push: 0.05, aperture: kind === 'wide' ? 0.35 : 0.6, ...o };
+  return lensOn(g, a, kind === 'ots' ? { ...base, over: b } : base);
+}
 /** Coverage once she sits: the counter runs away behind her, the fridge and the beads stand behind him. */
 function atTable(g, neo, O, a, kind = 'close', dur = 6) {
-  const isN = a === neo, [d, fov, dy, u, off] = TABLE[kind] || TABLE.close, s = isN ? -1 : 1;
-  const e = eyeOf(a), y = yawTo(g.where('o_seat').pos, g.where('k_seat_at').pos) + (isN ? Math.PI : 0) + s * 0.4;
-  return drift(g, local(e, y, 0, isN ? -0.12 : u, d), local(e, y, isTall(g) ? 0 : -s * off, dy, 0), { fov, dur, push: 0.07, aperture: kind === 'medium' ? 0.45 : 0.6 });
+  const isN = a === neo, mm = (SIZES[kind === 'ots' ? 'close' : kind] || SIZES.close)[1], s = isN ? 1 : -1;
+  const y = yawTo(g.where('o_seat').pos, g.where('k_seat_at').pos) + (isN ? Math.PI : 0) + s * (isN ? 0.4 : 0.3);
+  const r = lensOn(g, a, { size: kind === 'ecu' ? 0.32 : kind === 'medium' ? 0.7 : 0.44, mm, yaw: y, el: isN ? -0.1 : 0.2, x: isN ? 0.25 : -0.2, max: 2.4, free: true, dur: Math.max(dur, 6), push: 0.05, aperture: 0.65 });
+  clearOf(g, isN ? O : neo);
+  return r;
 }
 /** Conversation with a fixed pair, framed by hand so the kitchen walls stay out of the way. */
 async function chat(g, neo, O, ids, kinds = ['ots', 'close', 'medium', 'close']) {
@@ -41,7 +49,7 @@ async function chat(g, neo, O, ids, kinds = ['ots', 'close', 'medium', 'close'])
     const isN = g.lineDef(id).who === 'neo', a = isN ? neo : O, b = isN ? O : neo;
     const kind = kinds[n++ % kinds.length], dur = g.lineDur(g.lineDef(id)) + 1;
     if (O.mode === 'fixed') atTable(g, neo, O, a, kind, dur);
-    else frame(g, a, kind, { from: b, side: isN ? -1 : 1, strict: true, dur });
+    else single(g, a, b, kind, dur);
     a.look(b); b.look(a);
     await say(g, id);
   }
@@ -58,7 +66,7 @@ export default chapter({
       await scene(g, async () => {
         g.sfx('door_close');
         neo.place([-7.5, 0, -4.95, 1.3]); M.place([-8.05, 0, -4.2, 1.57]); P.place([-5.9, 0, -4.3, -1.9]);
-        drift(g, [-7.9, 1.68, -3.75], up(P.eye, -0.2), { fov: 40 });
+        drift(g, [-8.2, 1.62, -3.6], up(P.eye, -0.15), { fov: 32, subject: P });
         await say(g, 'welcome.1', { to: neo, gesture: 'beckon' });
         g.bg(() => sitDown(g, M, 'bench'));
       });
@@ -66,9 +74,10 @@ export default chapter({
       await lead(g, P, ['hall_end', [-1.6, 0, -1.2, 0.8]], 'Follow the priestess', { speed: 1.5, r: 3 });
       await scene(g, async () => {
         seat(M, 'bench'); M.glasses = false;
-        neo.place('w_door'); P.place([-1.7, 0, -1.5, 2.3]);
-        await shot(g, [-2.3, 1.6, -0.9], [1.5, 0.9, 1.8], { fov: 55, to: { pos: [-1.6, 1.5, 0.3], look: [0.5, 0.9, -2.4] }, dur: 3.2, aperture: 0.2 });
-        face(P, neo); frame(g, P, 'ots', { from: neo });
+        // The room opens past her shoulder: sofa, copper relief and the children.
+        neo.place([-1.6, 0, 1.9, 2.6]); P.place([0.62, 0, -0.3]).turn(-1.1, true); P.look([-1.6, 1.6, 1.2]);
+        await shot(g, [0.5, 1.5, 1.9], [2.0, 1.2, -1.6], { fov: 32, to: { pos: [-0.2, 1.45, 1.9], look: [0.0, 1.3, -2.4] }, dur: 3.2, aperture: 0.35, subject: P, focus: 2.35, tall: { look: [0.6, 1.25, -2.4], to: { pos: [0.3, 1.45, 1.9], look: [0.6, 1.3, -2.4] } } });
+        face(P, neo); P.turn(neo, true); neo.turn(P, true); lensOn(g, P, { size: 'mcu', mm: 60, from: neo, ang: 0.4, max: 2.2 });
         await say(g, 'welcome.3', { to: neo });
         P.look(null); neo.look(null);
       });
@@ -87,12 +96,13 @@ export default chapter({
           neo.place([0.4, 0, -0.3], 0.5); const G = K.girl, e = eyeOf(G);
           // One hand raised under the blocks, the television glowing behind her.
           G.ik = { handR: G.at(0.3, e[1] - 0.1, 0.2) }; G.hands = { L: null, R: 'open' }; G.data.gestures = false;
-          drift(g, local(e, G.yaw, -0.2, 0.1, 1.6), local(e, G.yaw, 0.18, 0.02, 0.1), { fov: 34, aperture: 0.5, fit: 1.0 });
+          drift(g, local(e, G.yaw, -0.3, 0.3, 2.3), local(e, G.yaw, 0.1, 0.08, 0.1), { fov: 25, aperture: 0.55, fit: 1.0, subject: G }); clearOf(g, neo, K.monk, K.boy);
+          lit(g, { who: 'girl', solo: true, k: 1.0, r: 1.1, rim: '#70c0f0', ang: 75 }); g.grade({ exposure: -1.0 });
           blocks.to({ state: 2 }, 1.2); g.sfx('spoon', { rate: 0.6 });
           await say(g, 'pot_blocks.1', { to: neo, actor: 'girl' });
           await g.qte({ kind: 'hold', action: 'interact', label: 'Let go', holdSec: 1, window: 4 });
           blocks.to({ state: 3 }, 1.5); g.sfx('whoosh_cine', { vol: 0.4 }); await pause(g, 1.4); blocks.to({ state: 1 }, 2);
-          K.girl.ik = {}; K.girl.hands = { L: null, R: null }; secret(g, 'blocks', 'Let go'); g.control('walk'); g.cam.follow({ ...CAM, blend: 0.5 });
+          K.girl.ik = {}; K.girl.hands = { L: null, R: null }; g.grade({ exposure: 0 }); secret(g, 'blocks', 'Let go'); g.control('walk'); g.cam.follow({ ...CAM, blend: 0.5 });
         } },
         reader: { at: 'sofa_at', label: 'Peek at her book', r: 1.2, look: K.reader, run: async () => { await say(g, 'pot_read.1', { to: neo, actor: 'reader' }); secret(g, 'reader', 'Shh'); } },
         tv: { at: 'tv_at', label: 'Look at the television', r: 1.1, look: [1.4, 0.7, 2.4], run: async () => {
@@ -110,10 +120,11 @@ export default chapter({
     { id: 'spoon', title: 'There is no spoon', film: [4288, 4354], set: 'btr-oracle', async run(g) {
       const neo = neoAt(g, 'boy_at', { control: 'none' }), K = potentials(g), boy = K.boy, sp = g.prop('spoon');
       g.music('oracle', { level: 0.4 });
-      const onBoy = (o = {}) => around(g, boy, 0.5, 0.12, 1.0, { fov: 30, dy: -0.08, ...o });
-      const onNeo = (o = {}) => around(g, neo, -0.45, -0.3, 1.0, { fov: 38, ...o });
+      // Clean singles: the reeded cabinet stands left of the boy and the open wall unit right of him.
+      const onBoy = (o = {}) => { lensOn(g, boy, { size: 0.4, mm: 55, ang: -0.4, el: 0.12, x: -0.25, y: 0.3, free: true, push: 0.06, ...o }); clearOf(g, neo); lit(g, { who: 'spoonboy', side: -1, k: 1.3, ang: 70, pool: 0.12 }); };
+      const onNeo = (o = {}) => { lensOn(g, neo, { size: 0.52, mm: 55, ang: 0.4, el: -0.22, x: 0.2, y: 0.4, max: 1.3, free: true, push: 0.06, ...o }); lit(g, { who: 'neo', side: 1 }); };
       // Spoon held up between them, hollow toward whoever studies it.
-      const hold = (who, side = 0.2, f = 0.32, dy = 0.24) => { const e = eyeOf(who), p = who.at(side, 0, f); sp.set({ pos: [p[0], e[1] - dy, p[2]], yaw: who.yaw + Math.PI, visible: true }); sp.data.by = who.id; sp.data.see = who.id; who.ik = { handR: [p[0], e[1] - dy, p[2]] }; who.hands = { L: null, R: 'pinch' }; };
+      const hold = (who, side = 0.1, f = 0.3, dy = 0.42) => { const e = eyeOf(who), p = who.at(side, 0, f); sp.set({ pos: [p[0], e[1] - dy, p[2]], yaw: who.yaw + Math.PI, visible: true }); sp.data.by = who.id; sp.data.see = who.id; who.ik = { handR: [p[0], e[1] - dy, p[2]] }; who.hands = { L: null, R: 'pinch' }; };
       // Insert shot: `who` sits at (sx, sy) on screen and the spoon is composed in front of the lens.
       // `tall` replaces any of these on a narrow screen.
       const insert = (who, o) => {
@@ -121,7 +132,7 @@ export default chapter({
         const { ang = 0, d = 1.2, lift = 0, fov = 20, sx = 0, sy = 0, ap = 0.12, push = 0, dur: T = 8, focus } = o;
         const e = eyeOf(who), yaw = who.yaw + ang, pos = local(e, yaw, 0, lift, d), th = Math.tan(fov * Math.PI / 360) * d;
         const look = local(e, yaw, sx * th * (isTall(g) ? 0.6 : 16 / 9), -sy * th, 0);
-        if (push) drift(g, pos, look, { fov, aperture: ap, push, dur: T, focus }); else shot(g, pos, look, { fov, aperture: ap, focus });
+        if (push) drift(g, pos, look, { fov, aperture: ap, push, dur: T, focus, subject: who }); else shot(g, pos, look, { fov, aperture: ap, focus, subject: who });
         sp.set({ visible: true }); sp.data.stage = { cut: g.cam.cuts, ...o.spoon };
       };
       await scene(g, async () => {
@@ -144,7 +155,7 @@ export default chapter({
       await scene(g, async () => {
         onBoy(); await say(g, 'spoon.1', { to: neo });
         onNeo(); await say(g, 'spoon.3', { to: boy });
-        onBoy({ fov: 28, push: 0.15 }); await say(g, 'spoon.4', { to: neo });
+        onBoy({ size: 0.35, push: 0.1, dur: 10 }); await say(g, 'spoon.4', { to: neo });
         await pause(g, 0.4);
         await say(g, 'spoon.6', { to: neo });
       }, { keepCamera: true });
@@ -153,7 +164,7 @@ export default chapter({
       neo.ik = {}; neo.data.glance = false; neo.data.fidget = false; boy.data.glance = false; boy.data.fidget = false;
       const E = eyeOf(neo);
       const beside = (o = {}) => { neo.look(local(E, neo.yaw, 0.1, -0.04, 0.6)); insert(neo, { ang: -0.12, d: 1.25, fov: 12, sx: 0.28, sy: 0.02, ap: 0.06, ...o,
-        spoon: { dist: 0.8, x: -0.55, y: 0.22, size: 0.62, back: true, turn: -0.4, tilt: 0.1, bend: [-0.3, 0, 1], max: 0.7, hold: 0.8, see: 'spoonboy', span: 0.7, glint: 1, even: 0.6, gain: 1.0 },
+        spoon: { dist: 0.8, x: -0.55, y: 0.22, size: 0.62, back: true, turn: -0.4, tilt: 0.1, bend: [-0.3, 0, 1], max: 0.7, hold: 0.8, see: 'spoonboy', span: 0.8, glint: 1.2, even: 0.5, gain: 0.85, sat: 0.45, cool: 0.8 },
         tall: { sx: 0.2, sy: 0.4, fov: 20, spoon: { x: -0.45, y: -0.2, size: 0.28 } } }); };
       const within = () => { neo.look(local(E, neo.yaw, 0, -0.05, 0.4)); insert(neo, { ang: 2.9, d: 0.05, fov: 30, ap: 0.6, focus: 0.4,
         spoon: { x: 0.15, y: 0.25, size: 0.62, turn: -0.2, bend: [-0.8, 0, 0.6], max: 1.3, hold: 0.7, see: 'neo', hide: 'neo', even: 0.6, gain: 1.1 },
@@ -162,8 +173,8 @@ export default chapter({
         spoon: { dist: 0.85, x: -0.4, y: 0.1, size: 0.66, turn: 0.5, tilt: -0.1, bend: [-1, 0, 0.25], base: 0.4, max: 1.3, hold: 0.15, see: 'neo', hide: 'neo', face: 0.3, span: 0.62, from: 0.8, even: 0.8, gain: 1.1, glint: 0.4, sat: 0.6, cool: 0.7 },
         tall: { sx: 0.3, sy: 0.45, fov: 24, spoon: { x: -0.15, y: -0.15, size: 0.28 } } }); };
       // Cooler, harder light for the close work, as in the film.
-      g.look(g.lookId, { fill: { key: 0.08, rim: 0.25, color: '#e8f0f0', rimColor: '#f0f4e8' }, grade: { sat: 0.8, contrast: 1.15, strength: 0.3, balance: [0.92, 1.03, 0.98] } });
-      g.btr.light = { key: '#f4ece0', rim: '#e8f0ec', k: 1.4, ang: 68, el: 26 };
+      g.look(g.lookId, { fill: { key: 0.08, rim: 0.25, color: '#e8f0f0', rimColor: '#f0f4e8' }, grade: { sat: 0.8, contrast: 1.15, strength: 0.3, balance: [0.94, 1.02, 1.0] } });
+      g.btr.light = { key: '#eef0e8', rim: '#e0ecec', k: 1.3, ang: 78, el: 28, fill: 0.04 };
       let view = 0;
       beside(); neo.emote('focus', 0.6);
       const r = await bendSpoon(g, {
@@ -186,7 +197,7 @@ export default chapter({
         g.sfx('spoon', { rate: 1.5 }); sp.to({ state: 0 }, 0.15); neo.emote('surprise'); neo.look(P);
         g.grade({ vignette: 0 }); await pause(g, 0.9);
         sp.set({ visible: false }); neo.look(null);
-        boy.emote('smile'); onBoy({ fov: 30 }); await pause(g, 1.4);
+        boy.emote('smile'); onBoy(); await pause(g, 1.4);
       }, { keepCamera: true });
     } },
 
@@ -199,13 +210,15 @@ export default chapter({
       g.prop('beads').to({ state: 1 }, 0.6); sfx(g, 'glass_clink', { vol: 0.5, rate: 0.7 });
       await scene(g, async () => {
         neo.place('passage'); walk(g, neo, 'k_in', { speed: 1.2 });
-        drift(g, [3.6, 1.6, -7.6], [2.8, 1.5, -4.8], { fov: 45 });
+        drift(g, [3.5, 1.55, -8.0], [2.8, 1.5, -4.8], { fov: 30, subject: neo });
         await pause(g, 1.5); g.prop('beads').to({ state: 0 }, 1);
-        neo.place([2.3, 0, -5.6, 2.9]);
-        drift(g, [3.4, 1.45, -5.7], [3.0, 1.1, -9.3], { fov: 52, aperture: 0.2 });
+        neo.place([2.0, 0, -5.75, 2.9]);
+        // Square on to the stove wall, she sits left of centre beside the oven with her back to us.
+        drift(g, [3.45, 1.35, -5.6], [3.05, 1.02, -9.3], { fov: 31, aperture: 0.3, push: 0.06, subject: O, fit: 1.6, tall: { pos: [2.7, 1.3, -5.6], look: [2.55, 1.0, -9.3] } });
+        clearOf(g, neo);
         await say(g, 'kitchen.1');
-        frame(g, neo, 'medium', { from: O }); await say(g, 'kitchen.2', { to: O });
-        drift(g, [3.6, 1.4, -6.6], [2.8, 1.2, -8.8], { fov: 45 });
+        single(g, neo, O, 'medium'); await say(g, 'kitchen.2', { to: O });
+        drift(g, [3.6, 1.35, -5.7], [2.9, 1.15, -8.8], { fov: 32, aperture: 0.35, subject: O, fit: 1.4 }); clearOf(g, neo);
         await standUp(g, O, 'o_range'); O.turn(neo);
         await say(g, 'kitchen.3', { to: neo });
         await say(g, 'kitchen.4', { gesture: 'laugh' });
@@ -216,8 +229,8 @@ export default chapter({
       const neo = neoAt(g, 'k_in', { control: 'none' }), O = oracle(g, 'o_range'), vase = g.prop('vase');
       neo.place([2.3, 0, -5.7, 2.9]); face(neo, O); neo.turn(O, true); O.turn(neo, true);
       g.music('oracle', { level: 0.3 });
-      await scene(g, async () => { drift(g, [3.4, 1.5, -5.7], up(O.eye, -0.3), { fov: 45 }); await say(g, 'vase.1', { to: neo }); }, { keepCamera: true });
-      frame(g, neo, 'medium', { from: O });
+      await scene(g, async () => { single(g, O, neo, 'wide'); await say(g, 'vase.1', { to: neo }); }, { keepCamera: true });
+      single(g, neo, O, 'medium');
       await g.interact(null, 'Look for the vase');
       await scene(g, async () => {
         g.say('vase.2', { wait: false }); neo.turn(vase.pos); neo.anim('turn_l');
@@ -246,13 +259,13 @@ export default chapter({
       await scene(g, async () => {
         await walk(g, neo, 'k_mid'); await walk(g, O, 'o_near'); face(neo, O);
         O.turn(neo, true); neo.turn(O, true);
-        arc(g, O, { from: 1.5, to: 0.7, radius: 1.3, fov: 34, dur: 6 });
+        arc(g, O, { from: 1.3, to: 0.6, radius: 1.5, fov: 24, dur: 7 });
         await say(g, 'look.4', { to: neo });
       }, { keepCamera: true });
-      face(neo, O); frame(g, neo, 'close', { from: O });
+      face(neo, O); single(g, neo, O, 'close');
       const a = await ask(g, ['ans_no.1', 'ans_deny.1'], { prompt: 'Are you the One?', key: 'answer', cover: cover(g, neo, O) });
       g.carry.btrAnswer = a;
-      await scene(g, async () => { O.anim('point', { upper: true }); frame(g, O, 'medium', { from: neo }); await pause(g, 0.6); }, { keepCamera: true });
+      await scene(g, async () => { O.anim('point', { upper: true }); single(g, O, neo, 'medium'); await pause(g, 0.6); }, { keepCamera: true });
       drift(g, [3.9, 1.75, -7.3], [2.8, 2.0, -4.8], { fov: 45, tall: { look: [2.8, 2.3, -4.8] }, fit: 1.2 });
       await g.interact(null, 'Read the sign');
       await scene(g, async () => {
@@ -270,11 +283,11 @@ export default chapter({
       face(neo, O); neo.turn(O, true); O.turn(neo, true);
       g.music('oracle', { level: 0.3 });
       await scene(g, async () => {
-        frame(g, O, 'medium', { from: neo }); O.anim('glasses_on'); g.after(0.6, () => { O.glasses = true; });
+        single(g, O, neo, 'medium'); O.anim('glasses_on'); g.after(0.6, () => { O.glasses = true; });
         await say(g, 'exam.1', { to: neo });
         await chat(g, neo, O, ['exam.2'], ['ots']);
       }, { keepCamera: true });
-      frame(g, neo, 'ots', { from: O });
+      single(g, neo, O, 'ots');
       await g.qte({ kind: 'hold', action: 'interact', label: 'Say ahh', holdSec: TUNE.examHoldSec, window: 4 });
       await scene(g, async () => { neo.emote('surprise'); await say(g, 'exam.3'); }, { keepCamera: true });
       frame(g, O, 'two', { from: neo });
@@ -285,13 +298,13 @@ export default chapter({
         neo.pose('idle');
         await chat(g, neo, O, ['verdict.1'], ['ots']);
       }, { keepCamera: true });
-      frame(g, neo, 'ots', { from: O });
+      single(g, neo, O, 'ots');
       await ask(g, [{ line: 'verdict.2', value: 1 }], { prompt: 'She is waiting for your line', limit: 6 });
       await scene(g, async () => {
         await chat(g, neo, O, ['verdict.3', 'verdict.4', 'verdict.5', 'verdict.7'], ['ots', 'close', 'ots', 'medium']);
         O.anim('glasses_off'); g.after(0.6, () => { O.glasses = false; });
         g.grade({ desat: 0.25 });
-        neo.look(null); frame(g, neo, 'medium', { from: O }); neo.anim('look_hands'); await pause(g, 1.8);
+        neo.look(null); single(g, neo, O, 'medium'); neo.anim('look_hands'); await pause(g, 1.8);
         g.grade({ desat: 0 });
       }, { keepCamera: true });
     } },
@@ -306,10 +319,15 @@ export default chapter({
       g.control('none');
       await scene(g, async () => {
         g.music('sorrow', { level: 0.3, fade: 2 }); g.grade({ vignette: 0.35 });
-        O.turn(neo); await chat(g, neo, O, ['fate.1', 'fate.2'], ['close', 'medium']);
-        drift(g, [5.2, 1.7, -7.6], [2.1, 1.05, -6.7], { fov: 50, push: 0.06, tall: { look: [1.8, 1.0, -7.0] } });
+        // She has crossed to her chair and speaks with the kitchen behind her.
+        O.place([2.35, 0, -7.5]); neo.place([2.4, 0, -5.7]); O.turn(neo, true); neo.turn(O, true);
+        O.look(local(eyeOf(O), 0.12, 0, -0.18, 1.2)); neo.look(O); O.emote('sad', 0.6);
+        lensOn(g, O, { size: 0.42, mm: 70, yaw: 0.42, el: 0.1, x: -0.05, y: 0.3, max: 2.3, free: true, dur: 8, push: 0.06, aperture: 0.7 }); clearOf(g, neo);
+        await say(g, 'fate.1');
+        await chat(g, neo, O, ['fate.2'], ['medium']);
+        drift(g, [5.3, 1.6, -7.4], [2.1, 1.05, -6.9], { fov: 36, push: 0.06, subject: O, tall: { look: [1.8, 1.0, -7.0] } });
         walk(g, neo, 'k_seat_at');
-        await sitDown(g, O, 'o_seat'); O.hold('cigarette');
+        await sitDown(g, O, 'o_seat'); O.hold('cigarette'); O.emote('neutral');
         await chat(g, neo, O, ['fate.3'], ['medium']);
       }, { keepCamera: true });
       neo.place('k_seat_at'); seat(O, 'o_seat'); O.hold('cigarette');
@@ -337,9 +355,11 @@ export default chapter({
       await g.interact([2.1, 0, -6.4], 'Take a cookie', { text: 'Take a cookie', r: 1.2 });
       g.control('none');
       await scene(g, async () => {
-        neo.place([2.3, 0, -6.2]); neo.turn(plate.pos, true); neo.look(plate.pos); O.look(neo);
-        drift(g, [2.0, 1.6, -8.3], [2.1, 1.2, -6.5], { fov: 46, dur: 3, fit: 1.2 });
-        neo.anim('take'); await pause(g, 0.5); plate.set({ state: 1 }); neo.hold('cookie'); g.sfx('click', { vol: 0.4 });
+        neo.place([2.12, 0, -6.3]); neo.turn(plate.pos, true); neo.look(plate.pos); O.look(neo);
+        drift(g, [2.3, 1.5, -8.4], [2.0, 1.1, -6.5], { fov: 34, dur: 3, fit: 1.2, subject: neo });
+        neo.anim('take'); neo.look(plate.pos); neo.ik = { handR: up(plate.pos, 0.08) };
+        await pause(g, 0.55); plate.set({ state: 1 }); neo.hold('cookie'); neo.ik = {}; g.sfx('click', { vol: 0.4 });
+        await pause(g, 0.3);
         neo.look(O); O.emote('smile'); atTable(g, neo, O, O); await pause(g, 1.2);
         await g.fadeOut(sec(g, 0.6));
       }, { keepCamera: true });
@@ -351,7 +371,7 @@ export default chapter({
       g.music('mystery', { level: 0.25 });
       await scene(g, async () => {
         walk(g, neo, [-4.2, 0, -4.2], { speed: 1.1 });
-        await shot(g, [-6.6, 1.0, -4.3], [-4.5, 1.3, -4.6], { fov: 45, to: { pos: [-6.5, 1.05, -4.4] }, dur: 2 });
+        await shot(g, [-7.2, 1.05, -4.2], [-4.5, 1.3, -4.6], { fov: 34, to: { pos: [-7.0, 1.1, -4.3] }, dur: 2, subject: M });
       });
       await g.interact('bench_at', 'Tell Morpheus', { text: 'Return to Morpheus', r: 1.5 });
       g.control('none');
@@ -364,7 +384,7 @@ export default chapter({
         M.look(null); M.turn(null); walk(g, M, 'start');
         neo.turn(null); neo.look(neo.at(0.1, 1.1, 0.4)); neo.emote('sad', 0.6);
         neo.turn(null); neo.yaw = -1.57; neo.look(neo.at(0.1, 1.1, 0.4));
-        around(g, neo, 0.5, 0, 1.4, { fov: 36 });
+        lensOn(g, neo, { size: 'mcu', mm: 60, ang: -0.4, push: 0.05 });
         await pause(g, 2.2); await g.fadeOut(sec(g, 0.8));
       }, { keepCamera: true });
     } },

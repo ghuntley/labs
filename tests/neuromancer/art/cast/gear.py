@@ -91,15 +91,6 @@ def band(f, sw, y=.05, h=.03, off=.006, tilt=.02, puff=.004, hair=True):
     G = ndimage.gaussian_filter1d(G, 1.2, axis=1, mode='wrap')
     return f.grid(G, sw, 'head', closed=True, out=c)
 
-def headband(f, col='#3a4a6a', col2='#b0a070'):
-    sw = f.swatch(col, 'silk', big=True, pat='circuit', col2=col2); k = f.fk
-    m = band(f, sw, .05, .028, .003, .03, .002)
-    back = m.P[np.argmin(m.P[:, 2])]
-    f.blob3(back + (0, 0, -.006), (.014, .013, .011), sw)
-    for sg in (1, -1):
-        pts = spline([back, back + (sg * .02, -.05, -.03), back + (sg * .035, -.12, -.03), back + (sg * .03, -.17, -.04)], 10)
-        f.tube(pts, np.linspace(.009, .012, 10), sw, hair_w(f, pts), 6, flat=.25, up=(0, 0, 1))
-
 def cap_shell(f, sw, off=.01, front=1.0, back=1.9, rows=12, cols=40, bulge=None, W='head'):
     """A shell over the scalp from the crown down to `front`/`back` (polar angles)."""
     ph = np.linspace(-PI, PI, cols + 1); end = front + (back - front) * sstep(.6, -.3, np.cos(ph))
@@ -322,39 +313,6 @@ def grow(f, sw, sel, pad=.015, smooth=10, hide=False, puff=None, reg=1, src=None
     if hide and src is None: f.keep &= ~m
     return out
 
-def skirt(f, sw, top=1.04, bot=.5, flare=.07, pad=.02, gap=0., folds=9, amp=.008, follow=.75, rows=12, cols=56, reg=1, back=0.):
-    """Hanging cloth from the waist: coat tails, robes, skirts."""
-    k = f.k; hy = f.hy; top *= k; bot *= k; ang = np.linspace(gap, math.tau - gap, cols)
-    G = np.zeros((rows, cols, 3)); W = np.zeros((rows, cols, NB)); rx = rz = 0; cz = None; ph = f.rng.uniform(0, 6, 3)
-    pts = f.pts('hips', 'spine', *LEGS)
-    for r in range(rows):
-        t = r / (rows - 1); y = top + (bot - top) * t
-        c, e = f.section(max(y, .25 * k), pts)
-        if cz is None: cz = c[2]
-        rx = max(rx, e[0] + pad); rz = max(rz, e[2] + pad)
-        if r == 0: rx0, rz0 = rx - pad * .9, rz - pad * .9
-        tuck = sstep(0, .2, t); ax, az = rx0 + (rx - rx0) * tuck, rz0 + (rz - rz0) * tuck; fl = flare * t ** 1.1
-        q = 1 + amp * 6 * t * (np.sin(ang * folds + ph[0]) * .6 + np.sin(ang * folds * 1.7 + ph[1]) * .3 + np.sin(ang * 3 + ph[2]) * .4)
-        sx, sz = np.sin(ang), np.cos(ang); qx = np.sign(sx) * np.abs(sx) ** .85; qz = np.sign(sz) * np.abs(sz) ** .85
-        G[r] = np.stack([qx * (ax + fl) * q, np.full(cols, y) - back * t * np.maximum(-sz, 0), cz + qz * (az + fl * .9) * q], 1)
-        leg = sstep(0, .45, (hy + .05 - y) / hy) * follow; sd = sstep(-.5, .5, sx); kn = f.J[B['shL'], 1]; shin = sstep(kn + .1, kn - .25, y) * .7
-        W[r, :, 0] = 1 - leg
-        for s_, w_ in (('L', sd), ('R', 1 - sd)): W[r, :, B['th' + s_]] = leg * w_ * (1 - shin); W[r, :, B['sh' + s_]] = leg * w_ * shin
-    return f.grid(G, sw, W, closed=gap == 0, out=np.array([0, (top + bot) / 2, cz]), reg=reg)
-
-def ring(f, y, pad, cols=48, bones=TORSO, a0=0, a1=math.tau):
-    pts = f.pts(*bones); ang = np.linspace(a0, a1, cols); q = pts[np.abs(pts[:, 1] - y) < .03]
-    if len(q) < 8: q = pts[np.argsort(np.abs(pts[:, 1] - y))[:60]]
-    cz = (q[:, 2].min() + q[:, 2].max()) / 2; sa = np.arctan2(q[:, 0], q[:, 2] - cz); sr = np.hypot(q[:, 0], q[:, 2] - cz)
-    rad = np.array([sr[np.abs(np.angle(np.exp(1j * (sa - a)))) < .25].max(initial=.05) for a in ang])
-    rad = ndimage.uniform_filter1d(rad, 5, mode='wrap') + pad
-    return np.stack([np.sin(ang) * rad, np.full(cols, y), cz + np.cos(ang) * rad], 1)
-
-def belt(f, sw, y=1.0, h=.045, pad=.012, buckle=None):
-    y *= f.k; G = np.stack([ring(f, y + h / 2, pad - .012), ring(f, y + h / 2, pad), ring(f, y - h / 2, pad), ring(f, y - h / 2, pad - .012)])
-    f.grid(G, sw, f.near_w(G, TORSO), closed=True, out=np.array([0, y, G[..., 2].mean()]))
-    if buckle: f.box(G[1:3, 0].mean(0) + (0, 0, .004), (.05, h * 1.1, .012), buckle, 'hips')
-
 def collar(f, sw, h=.06, flare=.02, gap=.5, pad=.012):
     """A standing collar."""
     nk = f.J[4]; k = f.k; P = f.skull.P; q = P[np.abs(P[:, 1] - (nk[1] + .03 * k)) < .015]
@@ -379,16 +337,6 @@ def limb(f, sw, a, b, t0, t1, pad=.012, n=16, rows=6, taper=(1, 1), sides='LR', 
         cs = ndimage.uniform_filter1d(np.array(cs), 3, axis=0, mode='nearest')
         f.tube(cs, rs_, sw, f.near_w(cs, bones), n, up=(0, 0, 1), cap=False)
 
-def coat(f, col, kind='cloth', bot=.5, flare=.06, gap=.12, pad=.012, beltc=None, pat='folds', top=1.04):
-    """The hanging skirt of a long coat or robe; the upper half is the body's own clothing in the same colour."""
-    sw = f.swatch(col, kind, big=True, pat=pat)
-    g = skirt(f, sw, top, bot, flare, pad + .01, gap)
-    if beltc:
-        G = g.P.reshape(12, 56, 3); row = G[1]; cz = row[:, 2].mean(); o = norm((row - (0, row[0, 1], cz)) * (1, 0, 1))
-        y = row[0, 1]; B_ = np.stack([row - o * .01 + (0, .03, 0), row + o * .008 + (0, .025, 0), row + o * .01 - (0, .02, 0), row - o * .005 - (0, .025, 0)])
-        f.grid(B_, f.swatch(beltc, kind), 'hips', closed=gap == 0, out=np.array([0, y, cz]))
-    return sw
-
 def vest(f, col, kind='nylon', pad=.02, pat='quilt'):
     sw = f.swatch(col, kind, big=True, pat=pat)
     grow(f, sw, lambda P, W: (ws(W, TORSO) > .6) & (np.abs(P[:, 0]) < f.J[7, 0] - .01) & (P[:, 1] > f.hy - .02), pad, 14, hide=True, puff=lambda V: .006 * np.abs(np.sin(V[:, 1] * 40)))
@@ -411,7 +359,7 @@ def strap(f, sw, w=.035, flip=1, pad=.012):
 def sling(f):
     """The deck carried in a sling across Case's back."""
     st = f.swatch('#1c1c1e', 'nylon'); body = f.swatch('#2a2c30', 'matte', pat='panel'); trim = f.swatch('#8a8c90', 'metal')
-    strap(f, st); c, e = f.section(f.J[2, 1]); p = np.array([-.03, f.J[2, 1] - .02, c[2] - e[2] - .05]); R = axis_rot([0, 0, 1], .6)
+    strap(f, st, pad=.03); c, e = f.section(f.J[2, 1]); p = np.array([-.03, f.J[2, 1] - .02, c[2] - e[2] - .05]); R = axis_rot([0, 0, 1], .6)
     f.box(p, (.34, .24, .07), body, 'chest', R, .12); f.box(p + (0, 0, -.036), (.26, .03, .01), trim, 'chest', R, .2)
     f.box(p + R @ (.1, .08, -.037), (.02, .01, .008), f.swatch('#40ff90', 'glow'), 'chest', R)
 
@@ -423,27 +371,3 @@ def scarf(f, col='#6a2a2a'):
 def backpack(f, col='#3a3e44'):
     sw = f.swatch(col, 'nylon', pat='panel'); c, e = f.section(f.J[2, 1])
     f.box((0, f.J[2, 1], c[2] - e[2] - .08), (.28, .38, .15), sw, 'chest', None, .5)
-
-# ------------------------------------------------------------------ Ratz's arm
-def prosthesis(f, s_='R'):
-    sg = -1 if s_ == 'R' else 1; A, H = f.J[B['fa' + s_]], f.J[B['hand' + s_]]
-    pink = f.swatch('#d89a98', 'gloss', rough=.35); dk = f.swatch('#3a3a3e', 'metal', rough=.4); st = f.swatch('#a0a4a8', 'metal')
-    bones = ('fa' + s_, 'twist' + s_) + tuple(b for b in HANDS if b.endswith(s_))
-    tw = f.body.W[f.body.F].mean(1); tc = f.body.P[f.body.F].mean(1)
-    f.keep &= ~((ws(tw, bones) > .5) & (np.abs(tc[:, 0]) > abs(A[0]) + .05))
-    d = H - A; L = np.linalg.norm(d); d /= L; at = lambda t: A + d * L * t
-    fa, tw_ = 'fa' + s_, 'twist' + s_
-    f.blob3(at(.05), (.062, .062, .062), dk, fa)
-    f.tube([at(.08), at(.12), at(.3), at(.55), at(.6)], [.05, .064, .066, .056, .048], pink, fa, 16, cap=False)
-    f.tube([at(.6), at(.62), at(.66)], [.048, .036, .036], dk, fa, 12, cap=False)
-    f.tube([at(.66), at(.7), at(.9), at(.95)], [.036, .05, .044, .036], pink, tw_, 16, cap=False)
-    for o in (-1, 1): f.tube([at(.2) + (0, .0, o * .064), at(.9) + (0, 0, o * .046)], .007, st, np.vstack([onehot(fa), onehot(tw_)]), 6)
-    f.blob3(at(1.0), (.025, .028, .028), dk, 'hand' + s_)
-    # a three-fingered manipulator
-    f.box(at(1.0) + d * .05, (.08, .045, .09), pink, 'hand' + s_, None, .3)
-    for i, z in enumerate((-.03, 0, .03)):
-        b0 = at(1.0) + d * .09 + (0, 0, z); b1 = b0 + d * .045; b2 = b1 + d * .04 + (0, -.01, 0)
-        f.blob3(b0, (.014,) * 3, dk, 'hand' + s_, rows=6, cols=8)
-        f.tube([b0, b1], .012, st, 'fing' + s_, 6, cap=False); f.blob3(b1, (.013,) * 3, dk, 'fing' + s_, rows=6, cols=8); f.tube([b1, b2], [.012, .008], st, 'fing2' + s_, 6)
-    t0 = at(1.0) + d * .04 + (0, -.01, .04); f.tube([t0, t0 + d * .04 + (0, -.02, .02), t0 + d * .07 + (0, -.03, .02)], [.01, .009, .006], st, 'hand' + s_, 6)
-    f.J[B['fing' + s_]] = at(1.0) + d * .09; f.J[B['fing2' + s_]] = at(1.0) + d * .135

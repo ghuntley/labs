@@ -20,7 +20,7 @@ export class Renderer {
   constructor(canvas, tier) {
     this.canvas = canvas; this.tier = tier; this.q = QUALITY[tier];
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
-    r.toneMapping = THREE.NoToneMapping; r.shadowMap.enabled = !!this.q.shadow; r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.toneMapping = THREE.NoToneMapping; r.shadowMap.enabled = !!this.q.shadow; r.shadowMap.type = THREE.PCFShadowMap;
     r.info.autoReset = false;
     LITE.on = !!this.q.lite; texCfg.max = this.q.tex; texCfg.skin = this.q.skin || this.q.tex; texCfg.aniso = Math.min(this.q.aniso, r.capabilities.getMaxAnisotropy());
     makeNoise(); configCast(tier, this.q);
@@ -130,7 +130,7 @@ export class Renderer {
     }
     this.reflect();
     this.r.setRenderTarget(this.post.main); this.r.clear(); this.r.render(this.scene, this.cam);
-    this.post.render(this.cam, this.grade, this.fx, this.time);
+    this.post.render(this.cam, this.grade, this.fx, this.time, dt);
   }
   dispose() { this.charShadow?.dispose(); this.post.dispose(); this.reflT?.dispose(); this.pmrem.dispose(); this.r.dispose(); this.r.forceContextLoss(); }
 }

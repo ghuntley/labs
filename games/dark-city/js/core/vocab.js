@@ -79,7 +79,7 @@ export const VOICES = { boy: 'Boy', announcer: 'Announcer', vendor: 'Voice behin
 // Looping poses and one-shot actions. Unknown names fall back to idle.
 export const POSES = list(`idle idle2 nervous listen talk talk2 talkAngry talkSad talkNervous armsCrossed handsHips think
   sit sitTalk sitTable sitSlump sitDrive sitGround sitBath sitWheelchair kneel crouch lie lieSide lieStrapped recline
-  sleepStand sleepSlump sleepWall leanWall leanRail cower handsUp aim aimRifle holdPhone holdUp read write work playAccordion sing playPiano playBass
+  sleepStand sleepSlump sleepWall leanWall leanRail cower handsUp aim aimRifle holdPhone holdUp read write work playAccordion sing playPiano playBass playGuitar playDrums
   tune tuneUp tuneStrain tunePush command float floatTune hover hang climb row swim tread carried carryBody embrace kiss grapple hostage
   dazed stagger caged sweep smoke drink examine`);
 export const ACTS = list(`nod shake shrug wave point gasp recoil startle laugh sigh facepalm reach pickUp give knock openDoor push pull

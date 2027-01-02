@@ -196,3 +196,32 @@ test('a lifted receiver stays on its lead and goes back on the hook', async () =
   f.cord.base.handset.visible = false; dropPerson(f);
   assert.ok(f.cord.base.handset.visible); assert.equal(world.children.length, 0);
 });
+
+test('lead faces carry eyes, extra shapes and drive the shader', async () => {
+  const { features } = await import('../../games/neuromancer/js/gfx/cast/body.js');
+  for (const b of ['case', 'finn', 'armitage', 'maelcum', 'ratz', 'jane', 'linda', 'deane', 'riviera', 'cath', 'ashpool']) {
+    const d = decodeBody(pack(`cast/${b}.bin`)), F = features(d);
+    assert.ok(d.m.eyes && d.m.iris, `${b} has drawn eyes`);
+    assert.ok(F.r > 0.008 && F.r < 0.03 && F.mouth > 0, `${b}: eye radius ${F.r}`);
+    const [, top, bot, hw] = d.m.eyes; assert.ok(top > bot && hw > 0.006 && hw < 0.025, `${b}: eye opening`);
+    for (const n of ['cheek', 'brow1', 'sneer', 'lookDown']) assert.ok(d.m.sh.includes(n), `${b}: ${n}`);
+  }
+  configCast('medium', QUALITY.medium);
+  const f = new Figure(await loadBody('case'), CAST.case), s = { x: 0, y: 0, z: 0, yaw: 0, dist: 2 };
+  assert.ok(f.u.uEye.value.w > 0);
+  f.face.setMood('amused', 1);
+  let cheek = 0, jaw = 0;
+  for (let i = 0; i < 90; i++) { f.update(1 / 60, { ...s, talk: true, mouth: { open: 1, wide: 0.3 } }); cheek = Math.max(cheek, f.face.w.cheek); jaw = Math.max(jaw, f.face.w.aa); }
+  assert.ok(cheek > 0.2, 'cheeks move with speech'); assert.ok(jaw > 0.3 && jaw < 0.8, `jaw ${jaw}`);
+  assert.ok(f.u.uGaze.value.w > 0.2 && f.u.uExpr.value.y > 0.2);
+  f.dispose();
+});
+
+test('tailored garments are mapped, bounded and fit the atlas', () => {
+  for (const b of ['case', 'case2', 'maelcum', 'ratz', 'jane', 'ashpool', 'cath']) {
+    const d = decodeBody(pack(`cast/${b}.bin`)); let worn = 0;
+    for (let i = 0; i < d.n; i++) { if (d.A[i * 4 + 3] === 200) worn++; assert.ok(d.A[i * 4] <= 19, `${b}: class`); }
+    assert.ok(worn > 1000, `${b} wears a modelled garment`);
+    assert.ok(d.n < 40000, `${b}: ${d.n} vertices`);
+  }
+});

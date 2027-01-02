@@ -1,14 +1,17 @@
 // Draws a Game through Siri's eyes: scenery, cast, effects and the camera.
 import * as THREE from './gfx/three.js';
-import { Renderer, QUALITY, LEVELS } from './gfx/renderer.js';
+import { Renderer, createRenderer, QUALITY, LEVELS } from './gfx/renderer.js';
+import { hub, reg, guard } from './gfx/core/hub.js';
+import { installAll, lookOver } from './gfx/core/modules.js';
+import { lightAt, makeSample, blendSample, field } from './gfx/core/lighting.js';
 import { FX } from './gfx/fx.js';
 import { Scenery } from './gfx/scenery.js';
 import { makeHolo, HOLO_NEEDS, makeGate, makeWarn, makePlasma, makeTrail, makeBeam, makeMark, makePeer, makeShelter, makeSmudge, makeGlow, setAlpha, drop } from './gfx/holo.js';
 import { model, instance } from './gfx/kit.js';
 import { tex } from './gfx/assets.js';
-import { loadBody, loadClips, Figure } from './gfx/actors.js';
+import { loadBody, loadClips, makeFigure } from './gfx/actors.js';
 import { U } from './gfx/materials.js';
-import { LOOK, FACE, bodyOf, CREATURE, SUIT_TINT } from './cast.js';
+import { LOOK, FACE, bodyOf, CREATURE, SUIT_TINT, crewOf } from './cast.js';
 import { lookFor } from './looks.js';
 import { modelsIn, HOLO_CAST } from './sim.js';
 import { T } from './tuning.js';
@@ -38,9 +41,22 @@ function holosIn(scene) {
   return [...out];
 }
 
+export async function createView(canvas, level) {
+  const v = new View(canvas, level, await createRenderer(canvas, level));
+  await installAll(v.R, v);
+  const F = hub.level > 0 && hub.services.vfx?.createFX?.(v.R, FX, v.fx);
+  if (F) { if (F.root !== v.fx.root) v.R.scene.remove(v.fx.root); v.fx = v.sc.fx = F; }
+  return v;
+}
+// Makers of holograms and markers; the effects module may replace any of them.
+const MAKE = { makeHolo, makeGate, makeWarn, makePlasma, makeTrail, makeBeam, makeMark, makePeer, makeShelter, makeSmudge, makeGlow };
+const mk = (n, ...a) => (hub.level > 0 && hub.services.vfx?.make?.[n]?.(...a)) || MAKE[n](...a);
+const needsHolo = h => (hub.level > 0 && hub.services.vfx?.holoNeeds?.[h]) || HOLO_NEEDS[h];
+const SAMPLE = makeSample(), LP = new THREE.Vector3();
+
 export class View {
-  constructor(canvas, level) {
-    this.R = new Renderer(canvas, level);
+  constructor(canvas, level, R) {
+    this.R = R || new Renderer(canvas, level);
     this.fx = new FX(this.R); this.sc = new Scenery(this.R, this.fx);
     this.opts = { shake: 1, flash: 1, motion: 1 };
     this.yaw = Math.PI; this.pitch = 0; this.lookT = 9;
@@ -67,15 +83,15 @@ export class View {
       if (st.engine === 'dive') kits.add('sensor');
       if (st.engine === 'guard' && st.cfg.mode === 'calibrate') kits.add('target');
     }
-    for (const h of holosIn(s)) { const n = HOLO_NEEDS[h]; if (n?.model) kits.add(n.model); if (n?.tex) texs.add(n.tex); }
-    await Promise.all([loadClips(), ...[...bodies].map(async b => { this.B[b] = await loadBody(b); }), ...[...kits].map(async k => { this.K[k] = await model(k); }), ...[...texs].map(async t => { this.TX[t] = await tex(t, { clampV: true }); })]);
+    for (const h of holosIn(s)) { const n = needsHolo(h); if (n?.model) kits.add(n.model); if (n?.tex) texs.add(n.tex); for (const m of n?.models || []) kits.add(m); for (const t of n?.texs || []) texs.add(t); }
+    await Promise.all([loadClips(), ...reg.systems.filter(x => x.preload).map(x => Promise.resolve().then(() => x.preload(g, this)).catch(err => { console.error('[preload]', err?.stack || err); hub.errors = (hub.errors || 0) + 1; })), ...[...bodies].map(async b => { this.B[b] = await loadBody(b); }), ...[...kits].map(async k => { this.K[k] = await model(k); }), ...[...texs].map(async t => { this.TX[t] = await tex(t, { clampV: true }); })]);
   }
   async load(g) {
     const gen = ++this.gen, alive = () => gen === this.gen, L = g.L;
     const pre = this.preload(g); pre.catch(() => {});
     this.clear(); this.loading = true;
     try {
-      if (!await this.sc.build(L, lookFor(L.id, L.lookName), L.lookName, alive)) return false;
+      if (!await this.sc.build(L, lookOver(L, lookFor(L.id, L.lookName)), L.lookName, alive)) return false;
       await pre;
       if (!alive()) return false;
       this.setup(g);
@@ -83,6 +99,8 @@ export class View {
     } finally { if (alive()) this.loading = false; }
   }
   clear() {
+    for (const s of reg.systems) if (s.teardown) guard('teardown', () => s.teardown(this));
+    this.speech = null;
     for (const f of this.figs.values()) f.dispose();
     for (const e of this.crowd) e.f.dispose();
     for (const f of this.extra || []) f.dispose();
@@ -92,7 +110,7 @@ export class View {
   }
   figure(id, modelName, extra = {}, parent = this.root) {
     const d = this.B[modelName]; if (!d) return null;
-    const f = new Figure(d, { ...(this.L?.net && /S$/.test(modelName) ? { tint: SUIT_TINT } : {}), ...LOOK[id], ...extra }); f.id = id; f.dis = 0; f.mk = 0; parent.add(f.root); return f;
+    const f = makeFigure(d, { ...(this.L?.net && /S$/.test(modelName) ? { tint: SUIT_TINT } : {}), ...LOOK[id], ...extra }); f.id = id; f.dis = 0; f.mk = 0; parent.add(f.root); return f;
   }
   // A figure that belongs to no actor.
   spare(modelName, extra, parent) { const f = this.figure(modelName, modelName, extra, parent); if (f) this.extra.push(f); return f; }
@@ -131,6 +149,8 @@ export class View {
     this.setHolo(g.st.holo, true);
     if (on.skimmer) this.skimmer(true);
     this.camera(0); this.place(0); this.camera(0);
+    for (const s of reg.systems) if (s.setup) guard('setup', () => s.setup(this, g));
+    this.R.cut();
     for (let i = 0; i < 10; i++) { this.fx.update(0.15); this.sc.update(0.15, this.time); }
   }
   figFor(a) {
@@ -145,7 +165,7 @@ export class View {
   setupCraft(F) {
     const root = this.add(new THREE.Group()), tilt = new THREE.Group(); root.add(tilt);
     this.prop(F.m, F.s, tilt);
-    const jets = F.jets.map(([x, y, z]) => { const j = makeTrail(F.jet, 0.22 * F.s, 4, 0.9); j.rotation.y = Math.PI; j.position.set(x * F.s, y * F.s, z * F.s); tilt.add(j); const gl = makeGlow(F.jet, 0.8, 0.7); gl.position.copy(j.position); tilt.add(gl); return j; });
+    const jets = F.jets.map(([x, y, z]) => { const j = mk('makeTrail', F.jet, 0.22 * F.s, 4, 0.9); j.rotation.y = Math.PI; j.position.set(x * F.s, y * F.s, z * F.s); tilt.add(j); const gl = mk('makeGlow', F.jet, 0.8, 0.7); gl.position.copy(j.position); tilt.add(gl); return j; });
     const riders = [];
     if (F.m === 'sled') {
       const b = this.spare('batesS', {}, tilt); if (b) { b.root.position.set(0.5, 0.25, 0.6); riders.push(b); }
@@ -153,13 +173,13 @@ export class View {
     }
     this.craft = { F, root, tilt, jets, riders };
   }
-  vanish() { const H = this.sc.hooks; for (const k of ['comet', 'coma', 'theseus']) if (H[k]) H[k].visible = false; if (H.crown) { H.crown.g.visible = false; const b = H.theseus.position; for (const [c, r, a] of [[0xff6030, 900, 0.5], [0xffc090, 300, 0.8]]) { const o = this.add(makeGlow(c, r, a)); o.position.copy(b); } } }
+  vanish() { const H = this.sc.hooks; for (const k of ['comet', 'coma', 'theseus']) if (H[k]) H[k].visible = false; if (H.crown) { H.crown.g.visible = false; const b = H.theseus.position; for (const [c, r, a] of [[0xff6030, 900, 0.5], [0xffc090, 300, 0.8]]) { const o = this.add(mk('makeGlow', c, r, a)); o.position.copy(b); } } }
 
   setHolo(kind, now) {
     const L = this.L, g = this.g;
     if (this.holo) { if (this.holo.kind === kind) return; this.holo.f?.dispose(); this.extra = this.extra.filter(f => f !== this.holo.f); drop(this.holo.o); this.holo = null; }
     if (!kind || !L.holo) return;
-    const h = L.holo, n = HOLO_NEEDS[kind] || {}, o = this.add(makeHolo(kind, h.r, { model: this.K[n.model], tex: this.TX[n.tex] }));
+    const h = L.holo, n = needsHolo(kind) || {}, o = this.add(mk('makeHolo', kind, h.r, { model: this.K[n.model], tex: this.TX[n.tex], K: this.K, TX: this.TX, view: this }));
     o.position.set(h.x, h.y, h.z);
     const who = HOLO_CAST[kind]?.(g.scene)?.[0]; let f = null;
     if (who && kind === 'call') { f = this.spare(who, { ghost: 0.85, aura: 0x60a0ff }, o); if (f) { f.root.position.y = -h.y; o.rotation.y = Math.atan2(g.p.x - h.x, g.p.z - h.z); } }
@@ -184,6 +204,7 @@ export class View {
   handle(g, e) {
     if (this.g !== g || g.L !== this.L) return;
     const fx = this.fx, G = g.game, L = this.L;
+    for (const s of reg.systems) if (s.event && guard('event', () => s.event(this, g, e)) === true) return;
     switch (e.type) {
       case 'show': { const f = this.figFor(e.a); if (f) { f.init = false; f.dis = 1; } break; }
       case 'hide': { const f = this.figs.get(e.a.id); if (f) f.leaving = true; break; }
@@ -268,10 +289,11 @@ export class View {
   skimmer(now) {
     const o = this.sc.hooks.skimmer; if (!o) return;
     o.visible = true; this.skim = { o, t: now ? 4 : 0, c: this.R.cam.position.clone() };
-    if (!o.userData.trail) { const tr = makeTrail(0xff7030, 2, 50, 1); tr.rotation.y = Math.PI; tr.position.z = -10; o.add(tr); const gl = makeGlow(0xff7030, 6, 0.6); gl.position.z = -11; o.add(gl); o.userData.trail = tr; }
+    if (!o.userData.trail) { const tr = mk('makeTrail', 0xff7030, 2, 50, 1); tr.rotation.y = Math.PI; tr.position.z = -10; o.add(tr); const gl = mk('makeGlow', 0xff7030, 6, 0.6); gl.position.z = -11; o.add(gl); o.userData.trail = tr; }
   }
   effect(g, e) {
     const H = this.sc.hooks, fx = this.fx, L = this.L, C = H.crown;
+    if (hub.level > 0 && guard('vfx.effect', () => hub.services.vfx?.effect?.(this, g, e)) === true) return;
     switch (e.n) {
       case 'jolt': this.shake(0.6); this.kickV = 1; break;
       case 'dark': if (e.v > 0.5) this.glitch = 0.6; break;
@@ -318,13 +340,32 @@ export class View {
   free(o) { const f = o.userData.f; if (f) { f.dispose(); this.extra = this.extra.filter(x => x !== f); } drop(o); }
 
   // ------------------------------------------------------------------ per frame
-  speaker(g) { return g.line || g.cue?.line || null; }
+  speaker(g) { return (this.voice?.over && this.voice.line) || g.line || g.cue?.line || null; }
+  // The line being spoken now and how far into it: { id, line, who, mood, text, t, dur, ch } or null.
+  spoken(g) {
+    const line = this.speaker(g); if (!line) return null;
+    const v = this.voice?.line === line ? this.voice : null;
+    const S = this.speech ||= {};
+    S.id = line.v; S.line = line; S.who = line.w; S.mood = line.m; S.text = line.t; S.ch = g.scene.ch?.n;
+    S.t = v ? v.t : g.line ? g.talk.t : g.cue?.t || 0; S.dur = (v && v.dur) || (g.line ? g.talk.dur : g.cue?.dur) || 0;
+    return S;
+  }
+  // What one character is saying: the same record, or null when silent.
+  speechOf(id) { const g = this.g, S = g && this.spoken(g); return S && (S.who === id || bodyOf(S.who) === id) ? S : null; }
+  lightFigure(f, x, y, z, dt) {
+    if (!f.setLight) return;
+    if (!field.provider) { if (f.lit?.on) { f.lit.on = false; f.setLight(f.lit); } return; }
+    lightAt(LP.set(x, y, z), SAMPLE, { character: true, figure: f });
+    f.setLight(blendSample(f.lit ||= makeSample(), SAMPLE, f.init && dt ? 1 - Math.exp(-6 * dt) : 1));
+  }
   // Where the middle of a creature or the feet of a person sit.
   lift(a) { return a.model === 'scrambler' ? 1.5 : a.model === 'grunt' ? (this.L.float ? 1.5 : 1.25) : 0; }
   eyeOf(a) {
     if (a === this.g.p) return at(a, this.g.eye);
     if (CREATURE.has(a.model)) return at(a, this.lift(a));
-    const f = this.figs.get(a.id), h = f?.eyeH || a.h * 0.92;
+    const f = this.figs.get(a.id);
+    if (f?.trackEyes && f.init) return f.eyePos(V3());
+    const h = f?.eyeH || a.h * 0.92;
     if (this.L.float || (a.pose === 'dead' && a.mark?.y !== undefined)) return at(a, a.pose === 'curl' || a.pose === 'dead' ? 1.35 : h - 0.05);
     const k = a.pose === 'sit' ? (a.seat ?? 0.46) + h * 0.45 : a.pose === 'lie' ? (a.seat || 0) + 0.25 : a.pose === 'dead' || a.pose === 'seize' ? 0.3 : a.pose === 'curl' ? h * 0.62 : h;
     const e = at(a, k);
@@ -340,6 +381,7 @@ export class View {
     U.uPulse.value = this.R.pulse = L.lookName === 'alarm' ? 0.5 + 0.5 * Math.sin(t * 5) : Math.pow(Math.max(0, Math.sin(t * 2.2)), 3);
     const lis = g.talk ? g.listener() : null, subj = G?.kind === 'read' && G.subject ? g.actor(G.subject) : null;
     this.meatV = damp(this.meatV, g.st.on.meat ? 1 : 0, 2, dt);
+    const said = this.spoken(g);
 
     for (const a of g.actors) {
       const f = this.figFor(a); if (!f) continue;
@@ -353,24 +395,26 @@ export class View {
       f.leaving = false; f.dis = Math.max(0, f.dis - dt * 2.5); f.dissolve = f.dis;
       f.mk = damp(f.mk, g.st.on.meat ? 1 : 0, 2.5, dt); f.meat = f.mk < 0.01 ? 0 : f.mk;
       const talking = spk === a || (line?.w === 'captain' && a.id === 'sarasti' && g.scene.id === 'boarded');
-      const s = { speed: a.speed, pose: a.pose, seat: a.seat, air, talk: talking, mouth: talking && this.mouth !== null ? this.mouth : undefined, face: spk === a ? FACE[line.m] : '' };
+      const s = { speed: a.speed, pose: a.pose, seat: a.seat, air, talk: talking, mouth: talking && this.mouth !== null ? this.mouth : undefined, face: spk === a ? FACE[line.m] : '',
+        id: a.id, actor: a, line: talking ? said : null, heard: !talking ? said : null, mood: talking ? line?.m : undefined, who: talking ? line?.w : undefined };
+      const ck = crewOf(a.id); if (ck) s.composure = g.crew[ck] / 100;
       const look = g.talk ? (spk === a ? lis : spk || p) : subj === a ? p : null;
-      if (look && look !== a && dist2(look, a) < 14) { const e1 = this.eyeOf(a), e2 = this.eyeOf(look); s.look = wrap(Math.atan2(look.x - a.x, look.z - a.z) - a.yaw); s.lookUp = Math.atan2(e2.y - e1.y, Math.max(1, dist2(look, a))) * 0.7; }
+      if (look && look !== a && dist2(look, a) < 14) { const e1 = this.eyeOf(a), e2 = this.eyeOf(look); s.look = wrap(Math.atan2(look.x - a.x, look.z - a.z) - a.yaw); s.lookUp = Math.atan2(e2.y - e1.y, Math.max(1, dist2(look, a))) * 0.7; s.lookAt = e2; s.lookWho = look === p ? 'siri' : look.id; }
       if (a.pose === 'lie') s.asleep = true;
       if (G?.kind === 'hold' && G.def.id === 'cruncher' && a.id === 'susan') s.pose = 'curl';
       if (a.model === 'scrambler') s.rage = g.st.on.swarm || a.id === 'sc' ? 0.6 : L.id === 'pens' ? 0.15 : 0;
       f.glow = Math.max(0, (f.glow || 0) - dt * 2);
-      let aura = f.glow * 0.25; if (aura) f.u.uAura.value.set(AMBER);
-      const m = G?.kind === 'dive' && G.crew.find(c => c.a === a); if (m?.down) { aura = 0.25 + 0.15 * Math.sin(t * 6); f.u.uAura.value.set(RED); }
+      let aura = f.glow * 0.25; if (aura) f.setAura(AMBER);
+      const m = G?.kind === 'dive' && G.crew.find(c => c.a === a); if (m?.down) { aura = 0.25 + 0.15 * Math.sin(t * 6); f.setAura(RED); }
       f.aura = aura;
       f.root.position.set(a.x, a.y + this.lift(a), a.z); f.root.rotation.y = a.yaw;
       const d = Math.hypot(a.x - cam.x, a.z - cam.z);
       f.root.visible = this.cine ? true : d > 0.45 || Math.abs(a.y - p.y) > 2;
       if (d > 60 && !L.space) f.root.visible = false;
-      if (f.root.visible) f.update(dt, s);
+      if (f.root.visible) { this.lightFigure(f, a.x, a.y + 1.3, a.z, dt); f.update(dt, s); }
       if (!L.float && !air && !CREATURE.has(a.model)) {
         if (!f.blob) { f.blob = new THREE.Mesh(this.blobGeo, this.blobMat); f.blob.scale.setScalar(0.45); this.root.add(f.blob); }
-        f.blob.position.set(a.x, a.y + 0.03, a.z); f.blob.visible = f.root.visible && a.pose !== 'sit';
+        f.blob.position.set(a.x, a.y + 0.03, a.z); f.blob.visible = f.root.visible && a.pose !== 'sit' && !f.noBlob;
       }
     }
 
@@ -379,13 +423,14 @@ export class View {
       e.acc += dt; if (d > 30 && e.acc < 0.08 && f.init) continue;
       const up = e.gawk && g.st.on.firefall;
       f.root.position.set(e.x, L.ground(e.x, e.z), e.z); f.root.rotation.y = e.yaw;
-      f.update(e.acc, { pose: up ? (e.i % 3 ? 'gawk' : 'point') : e.pose, seat: e.seat, talk: e.talk && Math.sin(t * 0.5 + e.i * 3) > 0 });
+      this.lightFigure(f, e.x, f.root.position.y + 1.3, e.z, e.acc);
+      f.update(e.acc, { pose: up ? (e.i % 3 ? 'gawk' : 'point') : e.pose, seat: e.seat, talk: e.talk && Math.sin(t * 0.5 + e.i * 3) > 0, crowd: e.i, id: 'x' + e.i });
       e.acc = 0;
     }
     if (this.holo) {
       const H = this.holo; H.k = Math.min(1, H.k + dt * 2); setAlpha(H.o, H.k * (0.92 + 0.08 * Math.sin(t * 23)));
       H.o.userData.tick(dt, t);
-      if (H.f) { const talking = line && bodyOf(line.w) === H.who; H.f.dissolve = 1 - H.k; H.f.update(dt, { pose: 'idle', talk: talking, mouth: talking && this.mouth !== null ? this.mouth : undefined, face: talking ? FACE[line.m] : '' }); }
+      if (H.f) { const talking = line && bodyOf(line.w) === H.who; H.f.dissolve = 1 - H.k; H.f.update(dt, { pose: 'idle', talk: talking, mouth: talking && this.mouth !== null ? this.mouth : undefined, face: talking ? FACE[line.m] : '', line: talking ? said : null, heard: !talking ? said : null, mood: talking ? line.m : undefined, who: talking ? line.w : undefined, holo: true }); }
     }
     if (this.ghost) {
       const q = this.ghost; q.t += dt; const u = q.t / 0.9;
@@ -419,6 +464,7 @@ export class View {
       if (G?.kind !== 'fly') { c.root.position.set(p.x, p.y, p.z); c.root.rotation.set(0, Math.PI, 0); for (const f of c.riders) f.update(dt, { pose: 'crouch' }); }
     }
     this.placePeers(g, dt);
+    for (const s of reg.systems) if (s.update) guard('update', () => s.update(dt, t, this, g));
     this.focus.set(p.x, p.y, p.z);
     if (L.space && !L.flight) { const b = this.sc.hooks.theseus; if (b) this.focus.copy(b.position); else if (L.lookName === 'comet2') this.focus.set(0, 0, -170); }
   }
@@ -451,7 +497,7 @@ export class View {
       const next = G.next;
       for (const q of G.gates) {
         if (q.st || q.d - G.d > 600) continue;
-        const o = this.obj('g' + q.i, () => { const m = this.add(makeGate(F.gate, q.r)); m.position.set(q.x, q.y, q.z); return m; });
+        const o = this.obj('g' + q.i, () => { const m = this.add(mk('makeGate', F.gate, q.r)); m.position.set(q.x, q.y, q.z); return m; });
         o.visible = !this.noMarks; o.userData.mat.uniforms.uA.value = (q === next ? 1.3 : 0.35) * clamp((q.d - G.d) / 40, 0.15, 1); o.scale.setScalar(q === next ? 1 + Math.sin(t * 5) * 0.03 : 1);
       }
       for (const h of G.haz) {
@@ -463,10 +509,10 @@ export class View {
             if (F.haz === 'spire') { b.rotation.set(0, h.seed, 0); b.position.set(-4 * b.scale.x * Math.cos(h.seed), -7 * b.scale.x, 4 * b.scale.x * Math.sin(h.seed)); }
             else b.rotation.set(h.seed, h.seed * 2, 0);
           } else {
-            m.add(makePlasma(F.hazC, h.r, h.seed, F.haz === 'arc' ? 0xc0e0ff : 0xffd080));
-            if (F.haz === 'fire') { const tr = makeTrail(F.hazC, h.r * 0.5, 40, 0.7); tr.rotation.set(-0.9, 0.6, 0, 'YXZ'); m.add(tr); }
+            m.add(mk('makePlasma', F.hazC, h.r, h.seed, F.haz === 'arc' ? 0xc0e0ff : 0xffd080));
+            if (F.haz === 'fire') { const tr = mk('makeTrail', F.hazC, h.r * 0.5, 40, 0.7); tr.rotation.set(-0.9, 0.6, 0, 'YXZ'); m.add(tr); }
           }
-          m.userData.w = makeWarn(RED, h.r); m.add(m.userData.w); return m;
+          m.userData.w = mk('makeWarn', RED, h.r); m.add(m.userData.w); return m;
         });
         const b = o.userData.b; if (b && F.haz !== 'spire') { b.rotation.x += dt * 0.4; b.rotation.y += dt * 0.3; }
         o.userData.w.visible = !this.noMarks && d > 0; o.userData.w.userData.mat.uniforms.uA.value = clamp(1 - d / 300, 0, 1) * 0.8;
@@ -475,18 +521,18 @@ export class View {
     } else if (G.kind === 'dive') {
       const goal = G.goal, task = G.task;
       if (goal && task && !task.m && !this.noMarks) {
-        const o = this.obj('ggoal', () => this.add(makeMark(AMBER, 0.14)));
+        const o = this.obj('ggoal', () => this.add(mk('makeMark', AMBER, 0.14)));
         o.position.set(goal.x, goal.y + Math.sin(t * 2) * 0.08, goal.z); o.userData.spin.rotation.y = t * 2;
         if (G.working && Math.random() < dt * 30) fx.emit(goal.x, goal.y, goal.z, { color: CYAN, i: 4, s0: 0.03, s1: 0, vx: rnd(2), vy: rnd(2), vz: rnd(2), life: 0.5 });
       }
       if (G.phase !== 'calm') for (const s of G.shelters) {
-        const o = this.obj('gs' + s.k, () => { const m = this.add(makeShelter(GREEN, T.shelterM)); m.position.set(s.x, L.ground(s.x, s.z) + 1.5, s.z); return m; });
+        const o = this.obj('gs' + s.k, () => { const m = this.add(mk('makeShelter', GREEN, T.shelterM)); m.position.set(s.x, L.ground(s.x, s.z) + 1.5, s.z); return m; });
         setAlpha(o, 0.7 + 0.3 * Math.sin(t * 6));
       }
       for (const f of G.foes) {
         if (!f.live) continue;
         const o = this.obj('gf' + f.id, () => this.foe(0.85)); o.position.set(f.x, f.y + 1.5, f.z); o.rotation.y = f.yaw;
-        const fig = o.userData.f; if (fig) { fig.aura = 0.25; fig.update(dt, { speed: f.speed, rage: 1 }); }
+        const fig = o.userData.f; if (fig) { fig.aura = 0.25; this.lightFigure(fig, f.x, f.y + 1.5, f.z, dt); fig.update(dt, { speed: f.speed, rage: 1, foe: true }); }
       }
       if (G.surge > 0.4 && Math.random() < dt * 10 * G.surge) {
         const a = this.fwd(4 + Math.random() * 8).add(V3(rnd(2), rnd(1.5), rnd(2))), b = a.clone().add(V3(rnd(3), rnd(3), rnd(3)));
@@ -496,7 +542,7 @@ export class View {
       const space = G.mode === 'space', spine = G.mode === 'spine';
       this.aimD = space ? 90 : spine ? 8 : 6;
       for (const f of G.foes) {
-        const o = this.obj('gf' + f.id, () => { if (G.mode === 'calibrate') { const m = this.add(new THREE.Group()); this.prop('target', 0.2, m, false); m.add(makeGlow(AMBER, 0.5, 0.35)); return m; } const m = this.foe(space ? 7 : 0.55); if (space) m.add(makeGlow(RED, 12, 0.35)); return m; });
+        const o = this.obj('gf' + f.id, () => { if (G.mode === 'calibrate') { const m = this.add(new THREE.Group()); this.prop('target', 0.2, m, false); m.add(mk('makeGlow', AMBER, 0.5, 0.35)); return m; } const m = this.foe(space ? 7 : 0.55); if (space) m.add(mk('makeGlow', RED, 12, 0.35)); return m; });
         const u = f.u || 0, d = space ? 50 + u * 220 : spine ? 16 - u * 13 : 5 + (f.id % 3);
         this.aimPoint(f.x, f.y, d, o.position);
         if (spine) { const k = Math.min(1, 1.15 / Math.max(1e-3, Math.abs(o.position.x)), 1.1 / Math.max(1e-3, Math.abs(o.position.y - 1.5))); if (k < 1) this.aimPoint(f.x, f.y, d * Math.max(k, 2.5 / d), o.position); }
@@ -514,14 +560,14 @@ export class View {
         const space = !!L.space, to = at(space ? L.views.wound : L.views.septum || this.fwd(6));
         const from = space ? V3(-60, -18, -140) : g.byId.bates ? at(g.byId.bates, 1.3) : this.fwd(0.5);
         const off = (G.v - G.c) * (space ? 120 : 3); to.x += off; to.y += off * 0.4;
-        const o = this.obj('glaser', () => this.add(makeBeam(space ? 0x60c0ff : RED, space ? 1.6 : 0.03)));
+        const o = this.obj('glaser', () => this.add(mk('makeBeam', space ? 0x60c0ff : RED, space ? 1.6 : 0.03)));
         o.userData.set(from, to, G.inside ? 1.3 : 0.7);
-        const hit = this.obj('ghit', () => this.add(makeGlow(0xffa060, space ? 30 : 0.8, 1.5))); hit.position.copy(to);
+        const hit = this.obj('ghit', () => this.add(mk('makeGlow', 0xffa060, space ? 30 : 0.8, 1.5))); hit.position.copy(to);
         if (Math.random() < dt * 20) fx.burst(to, { n: 4, color: 0xffb070, speed: space ? 60 : 3, size: space ? 2 : 0.03, grav: 0, life: 0.6 });
         if (!space && Math.random() < dt * 10) this.R.flashLight(to, 0xff6040, 20, 10, 0.15);
       }
       if (G.look === 'still' && L.marks.deep3) {
-        const m = L.marks.deep3, o = this.obj('gsmudge', () => this.add(makeSmudge(1.0)));
+        const m = L.marks.deep3, o = this.obj('gsmudge', () => this.add(mk('makeSmudge', 1.0)));
         o.position.set(m.x + Math.sin(t * 0.7) * 0.3, L.ground(m.x, m.z) + 1.5 + Math.sin(t) * 0.1, m.z + Math.cos(t * 0.5) * 0.4); o.rotation.y = t * 0.3;
       }
     }
@@ -534,7 +580,7 @@ export class View {
       if ((g.talk && !pr.always) || (this.L.space && !fly) || (g.game && g.game.ctl !== 'move')) continue;
       live.add(pr.id);
       let o = this.peerFigs.get(pr.id);
-      if (!o) { o = this.add(makePeer(pr.color || peerColor(pr.id), pr.small ? 0.1 : 0.16)); this.peerFigs.set(pr.id, o); }
+      if (!o) { o = this.add(mk('makePeer', pr.color || peerColor(pr.id), pr.small ? 0.1 : 0.16)); this.peerFigs.set(pr.id, o); }
       const y = (fly ? pr.y : this.L.ground(pr.x, pr.z) + 1.5) + Math.sin(this.time * 2 + pr.id) * 0.1;
       o.position.set(pr.x, y, pr.z); o.scale.setScalar(fly ? 8 : 1); o.userData.spin.rotation.set(this.time, this.time * 1.3, 0);
       o.visible = fly ? Math.abs(pr.z - g.p.z) < 300 : o.position.distanceTo(this.R.cam.position) > 0.8;
@@ -653,7 +699,13 @@ export class View {
       let gaze = null;
       if (g.talk) {
         gaze = this.attention(g);
-        if (gaze) {
+        const D = hub.level > 0 && hub.services.act?.direct ? guard('direct', () => hub.services.act.direct(this, g, gaze, pos, dt)) : null;
+        if (D) {
+          if (D.pos) pos.copy(D.pos);
+          if (D.cut) { this.snap = true; this.R.cut(); }
+          const d = D.look.distanceTo(pos); fov = D.fov ? D.fov * (D.raw ? 1 : wideK) : fov; dof = D.dof ?? T.dofTalk; this.dofAt = D.focus || d; roll = D.roll || 0;
+          this.face(D.look, pos, D.k || T.camTurnPerS, dt);
+        } else if (gaze) {
           const d = gaze.v.distanceTo(pos), v = gaze.v.clone();
           if (gaze.a) { v.y -= d * (portrait ? 0.12 : 0.07) * clamp(4 / d, 0.5, 1); fov = clamp(62 - d * 4, 26, 58) * wideK; dof = T.dofTalk; this.dofAt = d; }
           else if (gaze.holo) { fov = T.talkFovDeg * wideK; dof = T.dofTalk; this.dofAt = d; }
@@ -719,6 +771,7 @@ export class View {
     }
     this.time += dt;
     const sdt = g.stopT > 0 ? dt * 0.1 : dt;
+    if (this.snap) this.R.cut();
     this.camera(dt); this.place(sdt);
     const R = this.R, Gr = R.post.grade, G = g.game, fl = this.opts.flash, mo = this.opts.motion, L = this.L, t = this.time;
     U.uPlayer.value.set(g.p.x, g.p.y, g.p.z);

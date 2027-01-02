@@ -101,27 +101,28 @@ export const EMITTERS = {
     if (fx.T.on.arcs && R() < 0.6) { const b = R.ball(); fx.Rb.arc(R, e.p, [x + b[0] * 0.3, y + b[1] * 0.3, z + b[2] * 0.3], { k: 3 * f, w: 0.03, life: 0.1 }); }
     e.acc -= R() * 1.2;
   } },
-  spiralAura: { size: 1.6, rate: 22, warm: 1.5, tick(fx, e) {
-    const { K, rand: R } = fx, c = e.c || PALETTE.tune, r = e.w / 2, h = e.boxed ? e.h : e.w * 1.2, [x, y, z] = e.p;
-    const m = K.mote(x, y, z, R.range(0.02, 0.045) * Math.sqrt(e.k), R.range(1.6, 2.6), c, 1.8);
+  spiralAura: { size: 1.6, rate: 26, warm: 1.5, tick(fx, e) {
+    const { W, rand: R } = fx, c = e.c || PALETTE.tune, r = e.w / 2, h = e.boxed ? e.h : e.w * 1.2, [x, y, z] = e.p;
+    const m = W.mote(x, y, z, R.range(0.015, 0.035) * Math.sqrt(e.k), R.range(1.6, 2.6), c, R() < 0.3 ? 0.9 : 0.4);
     const arm = R.int(2) * Math.PI;
-    m.motion = M.ORBIT; m.cx = x; m.cy = y; m.cz = z; m.m0 = e.t * 1.5 + arm + R.s(0.3); m.m1 = 2.4; m.m2 = r * R.range(0.85, 1.05); m.m3 = -m.m2 * 0.6 / m.life; m.vy = h / m.life;
+    m.motion = M.ORBIT; m.cx = x; m.cy = y; m.cz = z; m.m0 = e.t * 1.5 + arm + R.s(0.6); m.m1 = R.range(2, 2.8); m.m2 = r * R.range(0.75, 1.1); m.m3 = -m.m2 * 0.6 / m.life; m.vy = h / m.life;
     m.x = x + Math.cos(m.m0) * m.m2; m.z = z + Math.sin(m.m0) * m.m2;
   }, draw(fx, e) {
     const c = e.c || PALETTE.tune, a = e.fade * Math.min(1.5, e.rate);
-    fx.Dz.sprite(D.SPIRAL, [e.p[0], e.floor < e.p[1] - 0.5 ? e.p[1] : e.floor + 0.04, e.p[2]], e.w * 0.75, { n: [0, 1, 0], c, k: 1.4, a, bend: 0.05, age: e.t, seed: e.seed });
-    fx.Dz.sprite(D.LENS, [e.p[0], e.p[1] + e.w * 0.5, e.p[2]], e.w * 0.7, { c, k: 0.5, a: a * 0.7, bend: 0.035, age: e.t, seed: e.seed, aspect: 0.8 });
+    fx.Dz.sprite(D.SPIRAL, [e.p[0], e.floor < e.p[1] - 0.5 ? e.p[1] : e.floor + 0.04, e.p[2]], e.w * 0.75, { n: [0, 1, 0], c, k: 1.1, a, bend: 0.06, age: e.t, seed: e.seed });
+    fx.Dz.sprite(D.LENS, [e.p[0], e.p[1] + e.w * 0.5, e.p[2]], e.w * 0.7, { c, k: 0.4, a: a * 0.7, bend: 0.035, age: e.t, seed: e.seed, aspect: 0.8 });
   } },
   tuneAura: { size: 1.6, rate: 24, warm: 1.5, tick(fx, e) {
-    const { K, rand: R } = fx, c = e.c || PALETTE.tune, r = e.w / 2, [x, y, z] = e.p, g = y - e.floor < 1.5 ? e.floor : y;
-    if (R() < 0.6) K.grit(x, g, z, r, 1 / Math.max(0.15, fx.pk), { rise: 0.5 + r * 0.6, hang: 1.6, size: 0.02 * Math.sqrt(Math.max(1, e.k)) });
-    else { const a = R() * 6.283, d = r * R(); const m = K.mote(x + Math.cos(a) * d, g + R() * 0.3, z + Math.sin(a) * d, 0.035, R.range(1.5, 2.5), c, 1.4); vel(m, 0, R.range(0.3, 0.8), 0); m.turb = 0.4; }
-    if (R() < 0.12) { const p = K.puff(x + R.s(r), g + 0.1, z + R.s(r), 0.4 * Math.sqrt(e.k) + 0.2, 2.5, DUST, 0.12, 2); vel(p, 0, 0.3, 0); p.fin = 0.3; }
+    const { W, rand: R } = fx, c = e.c || PALETTE.tune, r = e.w / 2, [x, y, z] = e.p, g = y - e.floor < 1.5 ? e.floor : y;
+    W.stir(x, g, z, r, 1 / Math.max(0.15, fx.pk), { rise: 0.5 + r * 0.6, hang: 1.6, size: 0.02 * Math.sqrt(Math.max(1, e.k)), c, k: 0.35 });
+    if (R() < 0.1) { const a = R() * 6.283; W.creep(x + Math.cos(a) * r * 0.6, g, z + Math.sin(a) * r * 0.6, Math.cos(a), Math.sin(a), 0.4 * Math.sqrt(e.k) + 0.2, 0.5, 0.1, 2.5); }
   }, draw(fx, e) {
     const c = e.c || PALETTE.tune, a = e.fade * Math.min(1.5, e.rate), h = e.boxed ? e.h : e.w;
-    fx.Dz.sprite(D.LENS, [e.p[0], e.p[1] + h * 0.5, e.p[2]], Math.max(h, e.w) * 0.75, { c, k: 0.8, a, bend: 0.05, age: e.t, seed: e.seed, aspect: clamp(e.w / h, 0.4, 2.5) });
-    const ph = (e.t * 0.6) % 1;
-    fx.Dz.sprite(D.RIPPLE, [e.p[0], e.p[1] + h * 0.5, e.p[2]], Math.max(h, e.w) * 0.9, { c, k: 0.5, a: a * Math.sin(ph * Math.PI), bend: 0.05, phase: ph, age: e.t, seed: e.seed });
+    fx.Dz.sprite(D.LENS, [e.p[0], e.p[1] + h * 0.5, e.p[2]], Math.max(h, e.w) * 0.75, { c, k: 0.6, a, bend: 0.05, age: e.t, seed: e.seed, aspect: clamp(e.w / h, 0.4, 2.5) });
+    if (!fx.W.strain(e.p, Math.max(h, e.w), c, 0.5, Math.min(1, a), e.t, e.seed)) {
+      const ph = (e.t * 0.6) % 1;
+      fx.Dz.sprite(D.RIPPLE, [e.p[0], e.p[1] + h * 0.5, e.p[2]], Math.max(h, e.w) * 0.9, { c, k: 0.5, a: a * Math.sin(ph * Math.PI), bend: 0.05, phase: ph, age: e.t, seed: e.seed });
+    }
   } },
   haze: { size: 6, box: [1, 0.5, 1], rate: 2.5, area: true, warm: 8, tick(fx, e) {
     const { rand: R, P } = fx, [x, y, z] = e.at(1), s = clamp(Math.max(e.w, e.d) * 0.6, 1.5, 12);

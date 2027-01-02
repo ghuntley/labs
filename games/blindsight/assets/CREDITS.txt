@@ -79,4 +79,39 @@ Mono are subsets derived from IBM Plex Sans and IBM Plex Mono (IBM Corp.).
 SIL Open Font License 1.1. See fonts/OFL.txt.
 
 ENGINE
-three.js r170, MIT License.
+three.js r188, meshoptimizer 1.3 and three-mesh-bvh 0.10, MIT License.
+See js/vendor/LICENSE.txt.
+
+---- Further credits ----
+
+In light/:
+Baked irradiance volumes and reflection probes for the generated interiors of Blindsight.
+Computed from the game's own geometry by tests/blindsight/light/relight.py, using Intel Embree (Apache-2.0) and Intel Open Image Denoise (Apache-2.0).
+
+In people/:
+Blindsight characters: credits and licences
+
+Built by tests/blindsight/cast/. All files are modified derivatives.
+
+Google GNM v4 head and OpenXR expression models, and GNM Prediction (landmark
+and mesh regressors used to fit heads). Copyright 2026 Google LLC.
+Apache License 2.0. https://github.com/google/GNM
+Meshes were simplified, reshaped and re-rigged. Licence: LICENSE-APACHE-2.0.txt
+
+MakeHuman base mesh, targets, rig and skins, and MPFB 2 data. CC0 1.0.
+https://static.makehumancommunity.org  https://github.com/makehumancommunity/mpfb2
+
+Faces of the adult crew come from generated portraits of invented people.
+Hair, clothing, suits and the remaining textures were made for this game.
+
+In ship/:
+Theseus interiors for Blindsight. Geometry, procedural surfaces, screens and markings are original work made by the scripts in tests/blindsight/ship.
+
+CC0 surface scans
+ambientCG (ambientcg.com): PaintedMetal004, PaintedMetal009, Plastic010, Metal009, Metal032, Metal046B, Rubber004, Fabric036, Foil002
+Poly Haven (polyhaven.com): leather_white, rough_linen
+
+Fonts (SIL Open Font License 1.1), rasterised into textures
+Barlow Condensed, Share Tech Mono, Michroma, Saira Stencil One, Architects Daughter
+
+Photographic surface layers (surf_c.webp) were made for this project with an image generation tool.

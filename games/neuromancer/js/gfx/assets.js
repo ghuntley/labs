@@ -2,7 +2,7 @@
 import * as THREE from './three.js';
 
 const BASE = new URL('../../assets/', import.meta.url).href;
-const REV = '3adbc24e'; // content hash, set by tests/neuromancer/stamp.mjs
+const REV = '13ea79a8'; // content hash, set by tests/neuromancer/stamp.mjs
 export const assetUrl = p => `${BASE}${p}?v=${REV}`;
 export const progress = { asked: 0, got: 0 };
 

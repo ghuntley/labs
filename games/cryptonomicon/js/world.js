@@ -7,6 +7,8 @@ import { loadFoliage, Particles, PK } from './gfx/nature.js';
 import { Actor, loadClips, loadFaces, spoken } from './gfx/actors.js';
 import { settled, U } from './gfx/materials.js';
 import * as Marks from './gfx/marks.js';
+import { loadVistas } from './gfx/vista.js';
+import { ext, extAll } from './gfx/ext/index.js';
 import { T, FEEL } from '../core/tuning.js';
 import { clamp, damp, dampAngle, smooth } from '../core/util.js';
 import { inside } from '../core/nav.js';
@@ -25,7 +27,7 @@ export class World {
     this.fill = { x: 0, y: 0, z: 0, color: 0xffe8d0, power: 0, range: 9, pri: 1e6, quiet: true };
     this.contacts = new Contacts(); this.scene.add(this.contacts.mesh); this.casters = [];
   }
-  async load() { loadFaces(); await Promise.all([loadLibrary(), loadFoliage(), loadClips(), loadDecals()]); }
+  async load() { loadFaces(); loadVistas(); await Promise.all([loadLibrary(), loadFoliage(), loadClips(), loadDecals(), extAll('load')]); }
   // A recorded line for an actor's face to perform: actor.say(world.spoken(pack, cue, seconds)).
   spoken(key, cue, at) { return spoken(key, cue, at); }
 
@@ -36,24 +38,27 @@ export class World {
     const S = this.set = buildSet(spec); this.key = key; this.spec = spec;
     this.scene.add(S.root); void S.block;
     for (const f of S.fx) this.fx.emit(...f);
-    this.fx.weather(S.weather || null);
+    this.fx.weather(S.weather || null); this.fx.ground = S.swim ? null : S.floorAt;
     this.R.setLamps(S.dark ? [this.fill, ...S.lamps] : S.lamps); this.fill.power = S.dark ? (S.indoor ? 2.5 : spec.arena ? 16 : 8) : 0; this.fill.range = S.indoor ? 9 : 16; this.fill.color = S.indoor ? 0xffe8d0 : 0xb8ccff;
     await this.R.setLook(S.grade); await settled(); await settled();
+    if (this.set === S) this.R.setField(S, [this.fx.root, this.dyn, this.contacts.mesh]);
+    await extAll('stage', this, S); await settled();
     this.fx.warm(3, _a.set(S.spawn.x, 2, S.spawn.z));
     return S;
   }
   clearStage() {
+    ext('clear', this);
     this.clearDyn();
     if (this.set) { this.set.dispose(); this.set = null; this.key = null; }
-    this.fx.clear(); this.R.setLamps([]);
+    this.fx.clear(); this.fx.ground = null; this.R.setLamps([]); this.R.setField(null);
   }
   clearDyn() {
     for (const a of this.actors) a.dispose(); this.actors.clear();
     for (const c of [...this.dyn.children]) dispose(c);
-    this.tracers = []; this.casters = []; this.R.lens.play = 1; this.R.lens.k = 0; this.fx.add.list = []; U.uCut.value.w = 0; this.shot = null; this.talkFov = 0; this.trauma = 0; this.R.fx.hurt = 0; this.R.fx.flash = 0; this.R.fx.dof = 0;
+    this.tracers = []; this.casters = []; this.R.lens.play = 1; this.R.lens.k = 0; this.fx.add.list = []; this.fx.marks.list = []; U.uCut.value.w = 0; this.shot = null; this.talkFov = 0; this.trauma = 0; this.R.fx.hurt = 0; this.R.fx.flash = 0; this.R.fx.dof = 0;
   }
   setTier(t) {
-    this.R.setTier(t); this.scene.remove(this.fx.root); dispose(this.fx.root); this.fx = new Particles(); this.scene.add(this.fx.root);
+    this.R.setTier(t); this.scene.remove(this.fx.root); dispose(this.fx.root); this.fx = new Particles(); this.scene.add(this.fx.root); extAll('load');
   }
   h(x, z) { return this.set ? this.set.height(x, z) : 0; }
 
@@ -84,9 +89,9 @@ export class World {
     g.setAttribute('color', new THREE.Float32BufferAttribute([0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 1, 1, 1, 1, 1, 1], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     const l = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color(...color), vertexColors: true, side: THREE.DoubleSide, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
     l.userData.own = true; l.renderOrder = 12; this.dyn.add(l); this.tracers.push({ l, t: 0.07 });
-    this.fx.spawn({ x: x0, y: y0, z: z0, s: 0.45, s1: 0.2, life: 0.06, c: [8, 5, 2] });
+    this.fx.muzzle(x0, y0, z0);
   }
-  sparks(x, y, z, c = [5, 3, 1], n = 10) { this.fx.burst(x, y, z, n, { speed: 5, s: 0.05, life: 0.35, c, g: 9 }); }
+  sparks(x, y, z, c = [5, 3, 1], n = 10) { this.fx.burst(x, y, z, n, { k: PK.spark, speed: 6, s: 0.025, s1: 0.01, life: 0.35, c, g: 9 }); }
   dust(x, y, z, n = 6, c = [0.35, 0.3, 0.25]) { this.fx.burst(x, y, z, n, { k: PK.smoke, speed: 1.5, up: 0.2, s: 0.3, s1: 0.9, life: 0.9, c, a: 0.4, drag: 2 }); }
   glint(x, y, z, c = [4, 3, 1.2]) { this.fx.burst(x, y, z, 16, { speed: 3, up: 0.3, s: 0.05, life: 0.7, c, drag: 2, g: -1 }); this.fx.spawn({ x, y, z, s: 0.3, s1: 0.8, life: 0.3, c, a: 0.15 }); }
   kick(t) { this.trauma = Math.min(1, this.trauma + t); }
@@ -174,7 +179,8 @@ export class World {
     this.snap = false;
     const F = this.R.fx; F.flash = damp(F.flash, 0, 8, dt); F.hurt = damp(F.hurt, 0, 3, dt);
     this.fill.x = this.R.focus.x + (this.cam.position.x - this.R.focus.x) * 0.4; this.fill.z = this.R.focus.z + (this.cam.position.z - this.R.focus.z) * 0.4; this.fill.y = this.R.focus.y + (this.set?.indoor ? 2.2 : 3.5);
-    this.fx.update(dt, this.cam.position);
+    this.cam.updateMatrixWorld(); this.fx.flashK = this.flashK; this.fx.update(dt, this.cam.position, this.cam); this.R.flashes = this.fx.flashes;
+    ext('tick', this, dt);
     this.groundShadows();
     this.R.render(dt);
   }

@@ -56,6 +56,7 @@ import { theMartian } from './the-martian.mjs';
 import { electricSheepFps } from './electric-sheep-fps.mjs';
 import { adolescenceOfP1 } from './adolescence-of-p1.mjs';
 import { cryptonomicon } from './cryptonomicon.mjs';
+import { shrekTheThird } from './shrek-the-third.mjs';
 import { justSendIt } from './just-send-it.mjs';
 import { dungeonCrawlerCarl } from './dungeon-crawler-carl.mjs';
 import { ghostDriver } from './ghost-driver.mjs';
@@ -771,6 +772,7 @@ export const registry = new Map([
   ['electric-sheep-fps', electricSheepFps(exact, integer)],
   ['adolescence-of-p1', adolescenceOfP1(exact, integer)],
   ['cryptonomicon', cryptonomicon(exact, integer)],
+  ['shrek-the-third', shrekTheThird(exact, integer)],
   ['just-send-it', justSendIt(exact, integer)],
   ['dungeon-crawler-carl', dungeonCrawlerCarl(exact, integer)],
   ['chrono-fantasy', chronoFantasy(exact, integer)],

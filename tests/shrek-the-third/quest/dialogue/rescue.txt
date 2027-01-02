@@ -1,0 +1,46 @@
+## overture
+herald theatrical 0.7 | Lords and ladies, welcome to Charming's grand premiere! | Booming announcer. | vo
+guard commanding 0.7 | Enjoy the show, peasant. No snacks! | Gruff usher.
+rumple urgent 0.7 | Places, everybody! Places! | Fussy stage manager.
+## cyclops
+shrek pained 0.6 | Ow! Go easy. | Wincing.
+cyclops embarrassed 0.5 | Sorry. Showing off for my kid. It's family day at work. | Sheepish and dopey.
+shrek awkward 0.6 | Well. Family resemblance is... strong. | Awkward compliment.
+cyclops tender 0.8 | How'd a brute like me get a treasure like you? | Melting paternal love. | key
+## garden
+fiona whisper 0.6 | Snow. You're up. | Hushed signal.
+snow singing 0.8 | Come, little friends of the glen, come gather round me again! | Sweet, trilling fairy-tale soprano.
+tree confused 0.6 | Is she... singing at us? | Baffled. | actor=ed; name=Ed
+snow furious 1 | Get them, my darlings! | Sudden ferocious war cry. | key
+fiona commanding 0.9 | Charge! Move, move! | Battle cry.
+## zoo
+donkey happy 0.9 | My little ones! Daddy's here! | Overjoyed.
+puss panicked 0.9 | Get them off me! | Overwhelmed.
+donkey annoyed 0.7 | Kids! I'm over here! | Indignant.
+## fight
+cinderella triumphant 0.8 | Fetch! | Gleeful throw.
+doris proud 0.7 | Up and over, ladies! | Encouraging.
+beauty dreamy 0.6 | Mind if I lie down here? | Sleepy, mid-battle.
+## town
+pinocchio happy 0.8 | Freedom! | Bursting with joy.
+gingy annoyed 0.7 | About time! I was going stale in there! | Feisty complaint.
+puss smug 0.6 | Hooves have their uses. | Smug and pleased.
+## roof
+doris sly 0.7 | Evening, boys. | Flirty and sly.
+guard afraid 0.8 | Retreat! | Terrified yelp.
+## team
+puss whisper 0.6 | The way is clear. | Hushed and careful.
+donkey excited 0.8 | Let's roll, Team Thunder! | Hyped up.
+pinocchio annoyed 0.6 | I thought we were Team Fantastic. | Petulant.
+gingy annoyed 0.7 | It was Team Legendary! | Indignant.
+wolf bored 0.6 | I said Wolf Pack. | Deadpan.
+donkey annoyed 0.8 | Fine! Team Fantastic Legendary Thunder Wolf Pack! | Exasperated rapid compromise. | key
+pig afraid 0.7 | Ach! A strange girl is watching us! | Alarmed.
+## artie
+donkey surprised 0.8 | Artie! | Surprised.
+puss urgent 0.7 | Wait, señor! | Calling after him. | say=Wait, senyor!
+artie angry 0.8 | Don't. You both knew all along. | Bitter and wounded.
+donkey pleading 0.7 | You've got it all wrong! | Earnest.
+artie sad 0.7 | He used me. End of story. | Quietly hurt.
+puss determined 0.8 | Shrek said those cruel things to save you! | Urgent and sincere. | key
+donkey desperate 0.8 | Charming was gonna finish you off! Shrek saved your neck! | Passionate. | key

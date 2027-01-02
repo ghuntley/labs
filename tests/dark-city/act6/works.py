@@ -306,14 +306,6 @@ def stack(m, hi):
     for y in (2.5, 5.2): m.beam((0, y, 0), (-1.5, y, 0), .08, .08)
 
 
-def post(m, hi):
-    """A heavy riveted stanchion, 6 m along Y."""
-    m.use('iron'); m.ibeam((0, 0, 0), (0, 6, 0), .5, .6, .05, up=(0, 0, 1))
-    if hi:
-        for y in np.arange(.4, 6, .8):
-            for s in (-1, 1): m.slab((s * .02, y, -.26), (s * .23, y + .04, .26))
-
-
 def cupola(m, hi):
     """A round temple with a dome, 3 m in radius, standing on y = 0."""
     k = 24 if hi else 10
@@ -359,7 +351,6 @@ def main():
     K.piece('bent', bent, 2.5, 12)
     K.piece('span', span, 2., 12)
     K.piece('stack', stack, .8)
-    K.piece('post', post, .8)
     K.piece('cupola', cupola, 2.5, ground=0)
     K.save('works')
     if 'preview' in sys.argv:

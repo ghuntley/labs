@@ -2,7 +2,7 @@
 import * as THREE from './three.js';
 import { inflate, decode } from '../pack.js';
 
-const REV = '8de410b7'; // set by tests/blindsight/stamp.mjs
+const REV = '4446905d'; // set by tests/blindsight/stamp.mjs
 const base = new URL('../../assets/', import.meta.url);
 export const assetUrl = name => new URL(`${name}?v=${REV}`, base).href;
 
@@ -26,11 +26,18 @@ export function image(name) {
     im.src = assetUrl(name);
   });
 }
-export function tex(name, { srgb = true, repeat = true, flip = true, clampV = false } = {}) {
+// Frees a cached asset so that per-scene content does not pile up.
+export function release(name) {
+  for (const k of ['t:' + name, 'p:' + name]) { const j = cache.get(k); if (j) { cache.delete(k); j.then(t => t?.dispose?.(), () => {}); } }
+}
+export function tex(name, { srgb = true, repeat = true, flip = true, clampV = false, max = 0 } = {}) {
   return once('t:' + name, async () => {
     let im = await image(name);
-    if (cfg.half && im.width >= 1024) {
-      const c = document.createElement('canvas'); c.width = im.width >> 1; c.height = im.height >> 1;
+    let w = im.width, h = im.height;
+    if (cfg.half && w >= 1024) { w >>= 1; h >>= 1; }
+    while (max && Math.max(w, h) > max) { w >>= 1; h >>= 1; }
+    if (w !== im.width) {
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
       c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); im = c;
     }
     const t = new THREE.Texture(im);

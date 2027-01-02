@@ -55,7 +55,7 @@ export async function installTrailer({ view, hud }) {
       if (o.pos) { g.placeAt(g.p, o.pos[0], o.pos[1], o.pos[2]); }
       for (let i = 0; i < Math.round((o.skip || 0) * 60); i++) { g.step(1 / 60, input(1 / 60)); g.events.length = 0; }
       await view.load(g);
-      view.fade = 0; view.noMarks = !(o.hud || o.marks); view.cine = o.cam ? shot(o.cam) : null; view.autoYaw = null; view.autoPitch = 0; view.assist = false; view.peers = []; view.wisps = []; view.mouth = null;
+      view.fade = 0; view.noMarks = !(o.hud || o.marks); view.cine = o.cam ? shot(o.cam) : null; view.autoYaw = null; view.autoPitch = 0; view.assist = false; view.peers = []; view.wisps = []; view.mouth = null; view.voice = null;
       if (o.yaw !== undefined) view.yaw = o.yaw;
       showHud = !!o.hud; $('hud').hidden = !showHud; hud.clear(); hud.reset(g);
       if (showHud && g.line) hud.line(g, g.line);
@@ -67,8 +67,10 @@ export async function installTrailer({ view, hud }) {
       return api.state();
     },
     // Speak any line of the chapter over the current shot.
-    speak(text, delay = 0) { const l = linesOf(g.scene).find(l => l.t.includes(text)); if (!l) return 0; say = { l, t: -delay }; log.push({ t: clock + delay, say: l.v, ch: g.scene.ch.n }); return voices.len(l); },
+    speak(text, delay = 0) { const l = linesOf(g.scene).find(l => l.t.includes(text)); if (!l) return 0; say = { l, t: -delay, over: true }; log.push({ t: clock + delay, say: l.v, ch: g.scene.ch.n }); return voices.len(l); },
     camera(c) { view.cine = !c ? null : typeof c === 'function' ? c : shot(c); view.snap = true; },
+    // Lets temporal accumulation converge before a still is taken.
+    async settle(n = view.R.settleFrames || 0) { await view.R.ready?.(); for (let i = 0; i < n; i++) api.step(0); },
     skip(sec) { const r = view.R.render; view.R.render = () => {}; try { for (let i = 0; i < Math.round(sec * 60); i++) api.step(1 / 60); } finally { view.R.render = r; } },
     step(dt = 1 / 60, speed = 1) {
       const sdt = dt * speed, h = 1 / 60; acc += sdt;
@@ -82,7 +84,7 @@ export async function installTrailer({ view, hud }) {
         for (const [n, v, r] of cuesFor(g, e)) log.push({ t: clock, n, v, r });
         if ((e.type === 'line' || e.type === 'cue') && e.line && voices.has(e.line)) { say = { l: e.line, t: 0 }; log.push({ t: clock, say: e.line.v, ch: g.scene.ch.n }); }
       }
-      if (say) { view.mouth = voices.level(say.l.v, say.t); say.t += dt; }
+      if (say) { view.mouth = voices.level(say.l.v, say.t); view.voice = { line: say.l, t: say.t, dur: voices.len(say.l), over: say.over }; say.t += dt; } else view.voice = null;
       view.render(g, sdt);
       if (showHud) hud.update(g, dt, 'keys');
       clock += dt;

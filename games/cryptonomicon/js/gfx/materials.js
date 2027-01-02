@@ -174,8 +174,8 @@ const tierKey = () => `${Q.pom}|${Q.detail}|${Q.lite ? 1 : 0}`;
 
 // scans whose normal map is nearly flat take their relief from the height field
 const FLATT = { concrete: 0.15, floor: 0.5, paint: 0.12, stucco: 0.15, marble: 0.6, tiles: 0.8, parquet: 0.5, tatami: 0.4, rust: 0.12, wood: 0.15, plaster: 0.1, asphalt: 0.15, palm: 0.3, deck: 0.4, pine: 0.4 };
-const MATTE_S = { grass: 1, forest: 1, burnt: 1, thatch: 1, cloth: 0.8, carpet: 1, dirt: 0.8, rubble: 0.8, gravel: 0.8, sand: 0.7, bark: 0.7, rust: 0.8, mossrock: 0.7, stucco: 0.6, plaster: 0.5, brick: 0.5, concrete: 0.4 };
-const ROUGH = { sand: 1, grass: 1, marble: 0.45, parquet: 0.6, floor: 0.75, wood: 0.6, panel: 0.6, tiles: 0.5, metal: 0.7, deck: 0.8, leather: 0.7, mud: 0.7, church: 0.7 };
+const MATTE_S = { grass: 1, forest: 1, burnt: 1, thatch: 1, cloth: 0.8, carpet: 1, dirt: 0.8, rubble: 0.8, gravel: 0.8, sand: 0.7, bark: 0.7, rust: 0.8, mossrock: 0.7, stucco: 0.6, plaster: 0.5, brick: 0.6, concrete: 0.4, planks: 0.6, pine: 0.6, deck: 0.4, bamboo: 0.4, roof: 0.5, slate: 0.3, stone: 0.4, fort: 0.5 };
+const ROUGH = { sand: 1, grass: 1, marble: 0.32, parquet: 2.8, floor: 0.95, wood: 0.7, panel: 0.85, tiles: 0.45, metal: 0.7, deck: 1.3, planks: 1.25, leather: 0.75, mud: 0.7, church: 0.8 };
 const METAL = { metal: 0.6, iron: 0.5, rust: 0.3, paint: 0.2 };
 const SSS = { snow: [0.5, 0.7, 1.0], marble: [1.0, 0.8, 0.6], sand: [1, 0.7, 0.4], leather: [1, 0.5, 0.3] };
 const surfCache = new Map();

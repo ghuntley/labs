@@ -1,0 +1,51 @@
+## intro
+narrator warm 0.5 | The voyage home began under a golden sky. It did not stay golden for long. | Gentle storyteller with a hint of mischief.
+## deck
+artie awed 0.6 | Me, a king. I figured my family had forgotten I existed. | Wondering, a little wistful.
+shrek awkward 0.5 | Forgotten? The old king asked for you by name. | Overly hearty reassurance.
+shrek joking 0.6 | Easiest job going. Knight a hero, launch a ship. Aim the bottle carefully, mind. | Breezy sales pitch, then a sheepish tip.
+artie amused 0.6 | Who could mess up hitting a ship with a bottle? | Laughing, oblivious.
+shrek embarrassed 0.5 | You'd be surprised. | Mumbled, wincing.
+## dream
+artie excited 0.8 | This is amazing! Feasts, castles, no more homework! | Giddy daydreaming.
+donkey excited 0.7 | And chefs cooking whatever you want! | Mouth watering.
+## doom
+puss proud 0.6 | And royal tasters, to check it for poison. | Helpfully informative.
+artie afraid 0.7 | Poison? | Squeaking alarm.
+shrek nervous 0.7 | Or too much pepper! | Panicked cover-up.
+puss theatrical 0.6 | Bodyguards, ready to perish for you. | Grand and oblivious.
+donkey happy 0.6 | Just keep everybody from starving! | Cheerfully delivering bad news.
+puss disgusted 0.6 | Or catching plague. The boils! | Relishing the grim details.
+shrek annoyed 0.7 | What a hilarious cat. Ha ha. | Forced laugh through clenched teeth.
+## gone
+shrek confused 0.6 | Artie? Where'd he go? | Looking around.
+## mutiny
+captain pained 0.8 | Whoa! My bad hip! | Yelping as he slides past.
+shrek angry 0.8 | Artie! Let go of that wheel! | Shouting over the wind.
+artie panicked 0.8 | I don't know the first thing about ruling! | Frantic and strained.
+shrek urgent 0.7 | You'll pick it up as you go! | Straining against the wheel.
+artie determined 0.8 | Tough. I'm turning back! | Defiant.
+shrek furious 0.9 | Back to what? Being a nobody? | Shouted in anger, instantly regretted. | key
+## broke
+shrek angry 0.7 | Now see what you've done! | Indignant.
+artie sarcastic 0.7 | Me? You're the one holding the wheel. | Bitter and pointed.
+## rocks
+donkey panicked 1 | Shrek! Rocks! Big pointy rocks! | Shrieking in terror.
+## crash
+captain happy 0.7 | Land ho! | Cheerfully oblivious, off screen. | vo
+## beach
+puss embarrassed 0.7 | This is deeply undignified. | Mortified mutter.
+shrek sarcastic 0.7 | Splendid work, Your Highness. | Biting sarcasm.
+artie angry 0.7 | Oh, it's Highness now? Not nobody? | Hurt and defiant.
+shrek angry 0.8 | We're going home, and you're going to be a father! | Heated rant ending in a slip of the tongue. | key
+donkey whisper 0.6 | Psst. You said father. | Awkward stage whisper.
+shrek embarrassed 0.8 | King! I meant king! | Flustered correction.
+artie angry 0.7 | I'm going far, far away. From you! | Storming off.
+## after
+puss calm 0.5 | Perhaps let him go, boss. He is hardly royal material. | Gently pragmatic.
+donkey confused 0.6 | When were you gonna mention the crown was meant for you? | Pointed but friendly.
+shrek annoyed 0.5 | Why would I? He'll do far better than me. | Defensive.
+donkey determined 0.6 | Then try a new approach. | Firm advice.
+shrek sly 0.6 | How about this stick? | Mischievous.
+donkey annoyed 0.8 | Shrek! | Scandalised.
+shrek amused 0.6 | Kidding! Mostly. | Chuckling, then tempted.

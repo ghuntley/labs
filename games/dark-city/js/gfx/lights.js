@@ -59,20 +59,22 @@ export function flashLimiter(perS = 3) {
 
 // Cluster grid over a view frustum.
 export class Clusters {
-  constructor(nx, ny, nz, per, max) {
+  constructor(nx, ny, nz, per, max, extra = 0) {
     Object.assign(this, { nx, ny, nz, per, max });
     this.texels = Math.ceil(per / 4);
     this.cells = nx * ny * nz;
     this.W = 256;
     this.rows = Math.ceil(this.cells * this.texels / this.W);
     this.head = 4;
-    this.data = new Float32Array(this.W * 4 * (this.head + this.rows));
+    this.ext = this.head + this.rows; // rows after the grid, for the renderer's own use
+    this.total = this.ext + extra;
+    this.data = new Float32Array(this.W * 4 * this.total);
     this.count = new Uint8Array(this.cells);
     this.near = 0.5; this.far = 160;
   }
   slice(z) { return Math.max(0, Math.min(this.nz - 1, Math.floor(Math.log(Math.max(z, this.near) / this.near) / Math.log(this.far / this.near) * this.nz))); }
   sliceZ(i) { return this.near * Math.pow(this.far / this.near, i / this.nz); }
-  clear() { this.count.fill(0); this.data.fill(-1, this.W * 4 * this.head); }
+  clear() { this.count.fill(0); this.data.fill(-1, this.W * 4 * this.head, this.W * 4 * this.ext); }
   put(cell, idx) {
     const c = this.count[cell]; if (c >= this.per) return;
     this.count[cell] = c + 1;
@@ -124,4 +126,12 @@ export function castLamp(r, g, b, cast, to, tint, out = [0, 0, 0], cool = 0, coo
   }
   out[0] = r * tint[0]; out[1] = g * tint[1]; out[2] = b * tint[2];
   return out;
+}
+
+// A lamp an act hung beside the lens to light faces, from before the renderer did that itself.
+// Such lamps follow the camera, cast no shadow and add nothing to the air or the bounce.
+export function isFaceFill(o) {
+  if (o.rig !== undefined) return !!o.rig;
+  if (o.keep || o.shadow || o.gobo) return false;
+  return !!o.dynamic && o.bounce === false && o.haze === 0 && (o.priority || 0) >= 2 && (o.range ?? o.distance ?? 10) <= 8;
 }

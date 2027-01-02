@@ -114,6 +114,11 @@ float gFill = 0.0; float gGloss = 0.0;
 export const direct = (sss) => `
 uniform vec4 uRim;      // rgb, strength from lamps behind
 uniform vec3 uStreak;   // gain, width, length
+#ifdef G_RIG
+#define G_RIML gRigKeep(uRig[12].y)
+#else
+#define G_RIML 1.0
+#endif
 void gDirect(const in IncidentLight dl, const in vec3 gp, const in vec3 gn, const in vec3 gv, const in vec3 gc, const in PhysicalMaterial material, inout ReflectedLight rl){
   IncidentLight l = dl;
   if (gGloss > 0.0) l.color *= 1.0 - gGloss * 0.97;
@@ -135,13 +140,13 @@ void gDirect(const in IncidentLight dl, const in vec3 gp, const in vec3 gn, cons
   if (gRimK > 0.0) { // lamps behind a figure catch its outline
     float back = saturate(dot(-gv, l.direction) * 0.8 + 0.35);
     float f = 1.0 - saturate(dot(gn, gv)); f = f * f * f;
-    rl.directDiffuse += min(l.color, vec3(6.0)) * f * back * saturate(nl + 0.6) * gRimK * uRim.w * (0.15 + material.diffuseColor * 0.6);
+    rl.directDiffuse += min(l.color, vec3(6.0)) * f * back * saturate(nl + 0.6) * gRimK * uRim.w * G_RIML * (0.15 + material.diffuseColor * 0.6);
   }
 }
 `;
 
 export const indirectPars = (o) => `
-uniform highp sampler3D tVol; uniform vec3 uVolLo; uniform vec3 uVolK; uniform vec4 uVolP; // gain, offset along normal, occlusion strength, 0
+uniform highp sampler3D tVol; uniform vec3 uVolLo; uniform vec3 uVolK; uniform vec4 uVolP; // gain with the volume's scale, offset along normal, occlusion strength, gain alone
 uniform vec3 uSkyAmb; uniform vec3 uGndAmb; uniform vec3 uBounce; uniform vec4 uInd; // env diffuse, env specular, 0, 0
 uniform vec4 uProbe; uniform vec3 uProbeLo; uniform vec3 uProbeHi; uniform vec3 uProbeE;
 uniform vec4 uFillL; // soft light that keeps figures readable
@@ -190,16 +195,15 @@ export const indirect = (o) => `
 {
   vec3 wN = inverseTransformDirection(geometryNormal, viewMatrix);
   float nv = saturate(dot(geometryNormal, geometryViewDir));
-  float ao = gAO; vec3 E = vec3(0.0);
+  float ao = gAO; vec3 E = vec3(0.0); float vao = 1.0;
   if (uWear.w > 0.0) {
     vec3 q = (gP + gWN * uVolP.y - uVolLo) * uVolK;
     vec3 inside = smoothstep(vec3(-0.02), vec3(0.03), q) * smoothstep(vec3(-0.02), vec3(0.03), 1.0 - q);
     float in3 = uWear.y > 0.5 ? 1.0 : inside.x * inside.y * inside.z;
     vec4 v = texture(tVol, clamp(q, 0.0, 1.0));
     E = v.rgb * v.rgb * uVolP.x * in3 * uOn2.x;
-    ao *= mix(1.0, v.a, uVolP.z * in3);
+    vao = mix(1.0, v.a, uVolP.z * in3);
   }
-  float so = computeSpecularOcclusion(nv, ao, material.roughness);
   vec3 amb = mix(uGndAmb, uSkyAmb, wN.y * 0.5 + 0.5);
   vec3 rad = gRoom(gP, geometryViewDir, geometryNormal, material.roughness);
   #ifdef USE_CLEARCOAT
@@ -207,22 +211,36 @@ export const indirect = (o) => `
   #else
   vec3 cc = vec3(0.0);
   #endif
+  vec3 envD = vec3(0.0), b = vec3(0.0);
+  if (uProbe.w < 0.5) {
+    #if defined(USE_ENVMAP) && defined(ENVMAP_TYPE_CUBE_UV)
+    envD = iblIrradiance * uInd.x;
+    #endif
+    b = uBounce * saturate(0.6 - 0.5 * wN.y) * uOn2.x;
+  }
+  vec3 flat_ = amb + envD + b;
+  float bkS = 1.0;
+  ${o.bake ? `{
+    vec3 wR = inverseTransformDirection(reflect(-geometryViewDir, geometryNormal), viewMatrix);
+    // the bake hands back E and the flat light finished and occluded, blended by the weight it returns
+    float ao1 = 1.0; bkS = 1.0;
+    float w = bkIndirect(wN, wR, material.roughness, E, flat_, ao1, bkS);
+    float keepV = mix(vao, 1.0, w);
+    E *= keepV; flat_ *= keepV; vao = keepV * ao1; b *= 1.0 - w;
+  }` : 'E *= vao; flat_ *= vao;'}
+  float so = computeSpecularOcclusion(nv, ao * vao, material.roughness);
   if (uProbe.w > 0.5) {
     // the probe saw the room as lit; scale it by how the light here compares
     vec3 k = clamp((E + amb + 0.08) / (uProbeE + 0.08), 0.4, 1.8);
     rad *= k * uInd.y; cc *= k * uInd.y;
-    iblIrradiance = (amb + E) * ao;
   } else {
-    #if defined(USE_ENVMAP) && defined(ENVMAP_TYPE_CUBE_UV)
-    vec3 envD = iblIrradiance * uInd.x;
-    #else
-    vec3 envD = vec3(0.0);
-    #endif
-    vec3 b = uBounce * saturate(0.6 - 0.5 * wN.y) * uOn2.x;
-    iblIrradiance = (envD + amb + b + E) * ao;
     rad = rad * uInd.y + (b + E) * RECIPROCAL_PI * 0.5;
     cc = cc * uInd.y + (b + E) * RECIPROCAL_PI * 0.5;
   }
+  vec3 irr = flat_ + E;
+  ${o.rig ? `if (gRigW > 0.0) { irr = gRigAmb(irr, wN); float kr = gRigKeep(uRig[8].w); rad *= kr; cc *= kr; }` : ''}
+  iblIrradiance = irr * ao;
+  rad *= bkS; cc *= bkS;
   radiance = rad * so; clearcoatRadiance = cc * so;
   ${o.reflect ? `if (uOn2.y > 0.0 && material.roughness < 0.9) { float w; vec3 pr = gRefl(gP, wN, material.roughness, w);
     if (w > 0.0) { radiance = mix(radiance, pr * mix(1.0, so, 0.5), w);
@@ -230,8 +248,24 @@ export const indirect = (o) => `
       clearcoatRadiance = mix(clearcoatRadiance, pr, w);
       #endif
     } }` : ''}
+  ao *= vao;
   irradiance *= ao;
   gAO = ao;
+}
+`;
+
+// The rig's own rim, and what is left of the standing rim and fill.
+export const AFTER_RIG = `
+if (gRigW > 0.0) {
+  vec3 rd = mat3(viewMatrix) * uRig[6].xyz;
+  vec3 rn = normalize(mix(nonPerturbedNormal, geometryNormal, 0.5));
+  float edge = pow(1.0 - saturate(dot(rn, geometryViewDir)), uRig[6].w);
+  float facing = saturate(dot(rn, rd) * 0.9 + 0.25);
+  vec3 H = gRigB > 0.5 ? uRig[9].xyz : uRig[0].xyz;
+  float away = mix(1.0, 0.2, smoothstep(0.25, 1.0, distance(gP, H)));
+  reflectedLight.indirectDiffuse += uRig[7].rgb * uRig[12].x * 0.5 * edge * facing * facing * away * gRigW * (0.12 + material.diffuseColor * 0.9) * (0.3 + 0.7 * gAO) * clamp(gRimK + gFill * 0.5, 0.0, 1.0) * (gRigB > 0.5 ? uRig[11].w : 1.0);
+  float kept = gRigKeep(uRig[12].y);
+  gRimK *= kept; gFill *= kept;
 }
 `;
 

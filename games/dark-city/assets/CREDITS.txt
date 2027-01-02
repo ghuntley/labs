@@ -8,7 +8,7 @@ Built with Fish Audio. Every line was performed with Fish Audio Drama 3 under th
 
 ## Engine and type
 
-- three.js r170, MIT licence.
+- three.js r188, MIT licence.
 - Limelight and Josefin Sans, SIL Open Font License 1.1. Special Elite, Apache License 2.0. Licences are in `app/`.
 
 ---
@@ -92,8 +92,12 @@ Models and drawn artwork for the third act were made for this game by the script
 
 ## Act 4 credits
 
-Every picture in this folder was painted procedurally for this game by `tests/dark-city/act4/paint.js`
-and rendered with `tests/dark-city/act4/bake.mjs`. No photographs, film frames or generated imagery were used.
+Apart from the cloud map, every picture in this folder was painted procedurally for this game by
+`tests/dark-city/act4/paint.js` and rendered with `tests/dark-city/act4/bake.mjs`. No film frames or generated imagery were used.
+
+`clouds.webp` is derived by `tests/dark-city/act4/clouds.py` from the Poly Haven HDRI
+[kloofendal_48d_partly_cloudy_puresky](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) (CC0 1.0),
+as kept in `../gfx/env/day.webp`.
 
 Lettering in the baked pictures uses these typefaces, each under the SIL Open Font License 1.1:
 
@@ -109,13 +113,13 @@ Lettering in the baked pictures uses these typefaces, each under the SIL Open Fo
 
 ## Opening credits
 
-The watch, its dial, the ironwork, the hotel, the vapour and the nebula of the opening were made for this game by the scripts in `tests/dark-city/act6/`.
+The watch, its dial, the ironwork, the towers and train of the descent, the hotel and its neighbours, the vapour and the nebula of the opening were made for this game by the scripts in `tests/dark-city/act6/`.
 
 ### Hand
 
 - "Hand - Realistic" by Dan Ulrich, from Blender Studio's Human Base Meshes bundle v1.4.1 (CC0), https://www.blender.org/download/demo-files/. Mirrored, posed and painted for this game.
 
-### Surfaces worked into the front of the hotel
+### Surfaces worked into the front of the hotel and the weathering of the towers
 
 From Poly Haven (CC0), https://polyhaven.com/license
 
@@ -396,6 +400,21 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 ---
 
+<!-- assets/bake/CREDITS.md -->
+
+## Credits: bake
+
+All light in this folder was computed for this game from its own sets by the scripts in `tests/dark-city/bake/`.
+No third-party content is included.
+
+Tools used offline, none of which ship with the game:
+
+- [Embree](https://www.embree.org/) 4.5 (Apache-2.0), ray tracing
+- [Open Image Denoise](https://www.openimagedenoise.org/) 2.5 (Apache-2.0), denoising
+- NumPy, SciPy (BSD-3-Clause) and Pillow (MIT-CMU)
+
+---
+
 <!-- assets/cast/CREDITS.md -->
 
 ## Cast credits
@@ -407,6 +426,11 @@ Characters, faces, costumes and most animation were made for this game. They bui
 - MakeHuman base mesh, morph targets, rig, skins, eyebrows, tongue and shoes (makehumancommunity.org, MPFB 2). CC0.
 - Face units and visemes by Mika Suominen (MakeHuman community packs faceunits01, visemes02). CC0.
 - Microsoft Rocketbox Avatar Library (github.com/microsoft/Microsoft-Rocketbox). MIT licence, Copyright (c) 2020 Microsoft. Skin detail blended into new faces, and motion capture.
+- Google GNM head model v4, its expressions and its fitting models (github.com/google/GNM). Apache License 2.0, Copyright Google LLC. Reshaped, reduced and fitted to these bodies.
+- Vitruvian character for CharMorph by Sean Buckley and Olaf Delgado-Friedrichs (github.com/Upliner/CharMorph-Vitruvian). CC0. Skin and eye maps.
+- Synthetic Identity Faces by willalexm (huggingface.co/datasets/willalexm/synthetic-identity-faces), portraits of people who do not exist. CC BY 4.0 (creativecommons.org/licenses/by/4.0/).
+  Changed: projected onto heads, freed of their lighting, completed and retouched. Identities used: b_id0053, id0751.
+- MediaPipe selfie multiclass segmenter by Google, used only to mask those portraits. Apache License 2.0.
 
 ### Motion
 
@@ -477,7 +501,7 @@ The architecture, the rooms behind the windows, the grime, the billboards and ev
 
 ## fx assets
 
-All textures here are generated procedurally by `tests/dark-city/fx/bake.py`. No third-party assets.
+All textures here are generated procedurally by `tests/dark-city/fx/bake.py` and the scripts in `tests/dark-city/fx/art/`. No third-party assets.
 
 ---
 
@@ -598,6 +622,12 @@ The ACES fit is Stephen Hill's (Baking Lab, MIT licence).
 
 - Microsoft Rocketbox Avatar Library (github.com/microsoft/Microsoft-Rocketbox). MIT licence, Copyright (c) 2020 Microsoft. Motion capture.
 - Universal Animation Library 1 and 2 by Quaternius (quaternius.com). CC0.
+- CMU Graphics Lab Motion Capture Database. The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. BVH conversion by Bruce Hahne (cgspeed.com).
+- "Open Motion Project", motion capture data made available by the Advanced Computing Center for the Arts and Design (ACCAD) at The Ohio State University, https://accad.osu.edu/research/motion-lab/mocap-system-and-data. CC BY 3.0, https://creativecommons.org/licenses/by/3.0/.
+- "Full Body Motion Capture of Single Individuals Following External Perturbations from Different Directions" by Thomas Chatagnon (DeCIMo), https://doi.org/10.5281/zenodo.10512652. CC BY 4.0, https://creativecommons.org/licenses/by/4.0/.
+- Project Motion by Jake Vallens (https://jakevallens.com/motion, huggingface.co/datasets/jakewv/project-motion), whose mapping of the CMU, ACCAD, DeCIMo and some Quaternius clips was used. CC BY 4.0.
+
+Clips from these sources were cut, retimed, retargeted and edited for the game.
 
 ## Speech
 

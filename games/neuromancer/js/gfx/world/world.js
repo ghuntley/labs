@@ -89,7 +89,7 @@ export async function loadWorld(R, id, variant) {
     uFog: { value: new THREE.Vector4(0, 0, 0, 0) }, uFog2: { value: new THREE.Vector4(0, 0, 1, 0) }, uWear: { value: new THREE.Vector4(look.wear ?? 0.5, look.grime ?? 0.3, look.imp ?? 0.6, look.ground ?? 0) },
     uLP: { value: v4s(MAXL) }, uLC: { value: v4s(MAXL) }, uLD: { value: v4s(MAXL) }, uNL: { value: 0 }, uOcc: { value: v4s(MAXO) }, uNO: { value: 0 },
     tSh: { value: black }, uShM: { value: new THREE.Matrix4() }, uShK: { value: new THREE.Vector4(0, 0, 0, 0) },
-    tRefl: GU.uRefl, uReflM: GU.uReflM, uReflK: GU.uReflK, uMisc: { value: new THREE.Vector4(look.spec ?? 1, look.bspec ?? 0.5, 0, 1) },
+    tRefl: GU.uRefl, uReflM: GU.uReflM, uReflK: GU.uReflK, uMisc: { value: new THREE.Vector4(look.spec ?? 1, look.bspec ?? 0.5, 0, 1) }, uRich: { value: new THREE.Vector4(look.relief ?? 1, 1, 1, 1) },
     tRooms: { value: black }, uRooms: { value: new THREE.Vector4(8, 4, 0, look.rooms ?? 1) }, uFacade: { value: new THREE.Vector4(...(look.facade || [0.05, 0.05, 0.055, 1])) },
   });
   if (look.fog) { const f = look.fog, c = new THREE.Color(f.c).multiplyScalar(f.k ?? 1); u.uFog.value.set(c.r, c.g, c.b, f.d); u.uFog2.value.set(f.h || 0, f.y || 0, f.max ?? 1, f.sun || 0); }
@@ -104,7 +104,7 @@ export async function loadWorld(R, id, variant) {
   }
 
   // ---- geometry
-  const names = Object.keys(G.tex), mq = { ...Q, sun: !!L.sun, rain: !!look.rain, a2c: Q.a2c && !!R.q.msaa };
+  const names = Object.keys(G.tex), mq = { ...Q, sun: !!L.sun, rain: !!look.rain, a2c: Q.a2c && !!R.q.msaa, rich: !!Q.pom };
   const mats = new Map(); W.mats = mats;
   const material = (kind, lit, pom) => { const k = `${kind}|${lit}|${pom}`; if (!mats.has(k)) mats.set(k, worldMaterial(kind, lit, u, { ...mq, pom: pom ? Q.pom : 0 })); return mats.get(k); };
   W.material = material;

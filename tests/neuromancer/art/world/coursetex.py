@@ -180,8 +180,100 @@ def cracks(S=1024, seed=6):
     return np.dstack([line, R.random(60)[i], pnoise(S, 64, seed + 2, 3)])
 
 
+def panels(S=1024, seed=21):
+    """Monumental cladding for constructs. R sparse light strips and data, G per-panel tone, B height."""
+    R = random.Random(seed); H = np.zeros((S, S), np.float32); G = np.full((S, S), 0.5, np.float32); E = np.zeros((S, S), np.float32)
+    rects = []; bsp(R, 0, 0, S, S, 6, rects, 96)
+    for x, y, w, h in rects:
+        g = 3; lv = R.uniform(0.55, 0.95); tone = R.uniform(0.25, 0.8)
+        H[y + g:y + h - g, x + g:x + w - g] = lv; G[y:y + h, x:x + w] = tone
+        k = R.random(); i = R.choice([10, 14, 20]); x0, y0, x1, y1 = x + i, y + i, x + w - i, y + h - i
+        if k < 0.3:      # plain slab with an inset border
+            cv2.rectangle(H, (x0, y0), (x1, y1), lv * 0.6, 2)
+            if R.random() < 0.35: E[y1 - 8:y1 - 5, x0 + 8:x0 + 8 + int((x1 - x0 - 16) * R.uniform(0.3, 1))] = R.uniform(0.6, 1)
+        elif k < 0.5:    # fluting
+            st = R.choice([8, 12, 16])
+            if w > h:
+                for yy in range(y0, y1 - st, st): H[yy:yy + st // 2, x0:x1] = lv * 0.35
+            else:
+                for xx in range(x0, x1 - st, st): H[y0:y1, xx:xx + st // 2] = lv * 0.35
+            G[y0:y1, x0:x1] = tone * 0.6
+        elif k < 0.66:   # recessed bay holding rows of data
+            H[y0:y1, x0:x1] = 0.15; G[y0:y1, x0:x1] = 0.1
+            v = R.uniform(0.35, 0.9)
+            for yy in range(y0 + 8, y1 - 10, 10):
+                xx = x0 + 8
+                while xx < x1 - 16:
+                    l = R.randrange(4, 28, 4)
+                    if R.random() < 0.55: E[yy:yy + 3, xx:min(x1 - 8, xx + l)] = v * R.uniform(0.3, 1)
+                    xx += l + 5
+        elif k < 0.82:   # stacked sub-plates
+            sub = []; bsp(R, x0, y0, (x1 - x0) // 16 * 16, (y1 - y0) // 16 * 16, 3, sub, 32)
+            for a, b, c, d in sub:
+                H[b + 2:b + d - 2, a + 2:a + c - 2] = np.clip(lv + R.uniform(-0.3, 0.1), 0.1, 1); G[b:b + d, a:a + c] = tone * R.uniform(0.7, 1.2)
+                if R.random() < 0.2: E[b + 6:b + 10, a + 6:a + 14] = 0.9
+        elif k < 0.92:   # a channel of light
+            if w > h:
+                m = y + h // 2; H[m - 6:m + 6, x0:x1] = 0.1; E[m - 2:m + 2, x0 + 4:x1 - 4] = 1
+            else:
+                m = x + w // 2; H[y0:y1, m - 6:m + 6] = 0.1; E[y0 + 4:y1 - 4, m - 2:m + 2] = 1
+        else:
+            for yy in range(y0 + 4, y1 - 8, 14):
+                for xx in range(x0 + 4, x1 - 8, 14):
+                    H[yy:yy + 7, xx:xx + 7] = lv * 0.3
+                    if R.random() < 0.18: E[yy + 1:yy + 6, xx + 1:xx + 6] = R.uniform(0.4, 1)
+    return np.dstack([blur(E, 0.6), G, blur(H, 1.3)])
+
+
+def strata(S=1024, seed=22):
+    """Layered, flowing strata for grown and poured constructs. R veins, G broad tone, B height."""
+    x, y = uv(S); n = pnoise(S, 4, seed, 5); n2 = pnoise(S, (16, 4), seed + 1, 4)
+    t = x * 24 + (n - 0.5) * 5
+    band = np.floor(t); f = t - band; R = rnd(seed); val = R.random(24).astype(np.float32)[(band.astype(int)) % 24]
+    h = np.clip(1 - np.abs(f - 0.5) * 2, 0, 1) ** 0.5 * (0.5 + 0.5 * val) + n2 * 0.2
+    vein = sstep(0.08, 0.0, np.minimum(f, 1 - f)) * (val > 0.6) * sstep(0.35, 0.6, pnoise(S, (8, 3), seed + 3, 3))
+    return np.dstack([vein, n * 0.6 + val * 0.4, blur(h.astype(np.float32), 1)])
+
+
+def skyline(S=1024, seed=23):
+    """A strip of distant megastructures, four layers stacked in rows of the image: R silhouette, G lights, B inner shading.
+    Each quarter of the height is one layer, its base at the bottom of that quarter."""
+    R = random.Random(seed); out = np.zeros((S, S, 3), np.float32); L = S // 4
+    for q in range(4):
+        A = np.zeros((L, S), np.float32); E = np.zeros((L, S), np.float32); V = np.zeros((L, S), np.float32)
+        def put(x, w, h, top=0, v=0.5):
+            for ox in (-S, 0, S):
+                x0, x1 = int(x + ox), int(x + ox + w)
+                if x1 < 0 or x0 > S: continue
+                y0 = int(L - h)
+                if top == 1: pts = np.array([[x0, L], [x0, y0 + w], [(x0 + x1) // 2, y0], [x1, y0 + w], [x1, L]])
+                elif top == 2: pts = np.array([[x0, L], [x0, y0 + w // 2], [x1, y0], [x1, L]])
+                elif top == 3: pts = np.array([[x0 - w // 4, L], [x0 + w // 5, y0], [x1 - w // 5, y0], [x1 + w // 4, L]])
+                else: pts = np.array([[x0, L], [x0, y0], [x1, y0], [x1, L]])
+                cv2.fillPoly(A, [pts], 1.0, cv2.LINE_AA); cv2.fillPoly(V, [pts], v); cv2.fillPoly(E, [pts], 0.0)
+                cv2.rectangle(V, (x0, y0, (x0 + x1) // 2, L), v * 0.55, -1)
+                for _ in range(int(w * h / 260)):
+                    px, py = R.randint(x0 + 2, max(x0 + 3, x1 - 4)), R.randint(min(L - 2, y0 + (w if top else 3)), L - 1)
+                    E[py:py + 1, max(0, px):max(0, px + R.choice([1, 2, 3, 6]))] = R.uniform(0.3, 1)
+                if R.random() < 0.3: E[min(L - 1, y0 + (w if top else 2) + 2):, max(0, x0 + w // 3):max(0, x0 + w // 3 + 1)] = 0.7
+        dens = pnoise(256, 4, seed + q, 2)[10]
+        for _ in range(70):
+            x = R.randrange(S); d = float(dens[x // 4]); w = R.randint(8, 40)
+            h = int(min(L - 8, (20 + 200 * d ** 1.6) * R.uniform(0.4, 1.2)))
+            top = R.choice([0, 0, 1, 2, 3]); v = R.uniform(0.3, 1)
+            put(x, w, h, top, v)
+            if top == 0 and h > 80:
+                put(x + w // 4, max(4, w // 2), min(L - 4, h + R.randint(8, 30)), R.choice([0, 1]), v)
+                if R.random() < 0.5: put(x + w // 2, 2, min(L - 2, h + 60), 0, v)
+        for _ in range(3):
+            x = R.randrange(S); w = R.randint(50, 110); put(x, w, R.randint(150, 240), R.choice([1, 3, 2]), 0.9)
+        A[L - 6:] = 1
+        out[q * L:(q + 1) * L] = np.dstack([A, E * A, V * A])
+    return out
+
+
 if __name__ == '__main__':
     os.makedirs(D, exist_ok=True)
-    for name, f in dict(circuit=circuit, cells=cells, glyphs=glyphs, tissue=organic, clouds=clouds, cracks=cracks, waves=waves).items():
+    for name, f in dict(circuit=circuit, cells=cells, glyphs=glyphs, tissue=organic, clouds=clouds, cracks=cracks, waves=waves, c2_panels=panels, c2_strata=strata, c2_skyline=skyline).items():
         if len(sys.argv) > 1 and name not in sys.argv[1:]: continue
         print(name, save_img(np.clip(f(), 0, 1).astype(np.float32), f'{D}/{name}.webp', 88) // 1000, 'kB')

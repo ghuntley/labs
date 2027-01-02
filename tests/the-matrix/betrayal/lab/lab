@@ -1,0 +1,11 @@
+#!/bin/sh
+# Client for lab.mjs. LAB_PORT picks the instance.
+P=${LAB_PORT:-7777}; U="http://127.0.0.1:$P"
+enc() { node -e 'console.log(encodeURIComponent(process.argv[1]))' "$1"; }
+case "$1" in
+  grab|shot|size) curl -s -X POST "$U/$1?$(enc "$2")";;
+  reload) if [ $# -ge 3 ]; then a="$2|$3"; else a="$2"; fi; curl -s -X POST "$U/reload?$(enc "$a")";;
+  quit) curl -s -X POST "$U/quit";;
+  -) curl -s --data-binary @- "$U/";;
+  *) printf '%s' "$1" | curl -s --data-binary @- "$U/";;
+esac

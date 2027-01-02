@@ -121,7 +121,7 @@ export class Debris {
     const M = MATTER[kind] || MATTER.stone, b = this.world.take();
     this.world.shape(b, hx, hy, hz, M.density);
     b.bounce = M.bounce; b.friction = M.friction; b.drag = M.drag; b.float = kind === 'wood' ? 1.3 : 0.15; b.kind = kind;
-    b.rest = this.T.debrisRestS * this.fx.rand.range(0.8, 1.2); b.fade = 0; b.owner = null; b.held = false;
+    b.rest = this.T.debrisRestS * this.fx.rand.range(0.8, 1.2); b.fade = 0; b.owner = null; b.held = false; b.lift = false;
     return b;
   }
 
@@ -168,6 +168,26 @@ export class Debris {
       out.push(b);
     }
     return out.length;
+  }
+
+  // One piece held up by will. Its holder steers it through its velocity until letGo.
+  lift(kind, p, size, color) {
+    const { rand } = this.fx, K = this.kind(kind), M = MATTER[kind];
+    if (this.world.count > this.world.max * 0.8) return null;
+    const s = size / (Math.max(...K.half) * 2), sx = s * rand.range(0.7, 1.3), sy = s * rand.range(0.6, 1.2), sz = s * rand.range(0.7, 1.3);
+    const b = this.body(kind, K.half[0] * sx, K.half[1] * sy, K.half[2] * sz);
+    _q.setFromEuler(new THREE.Euler(rand() * 6.28, rand() * 6.28, rand() * 6.28));
+    b.qx = _q.x; b.qy = _q.y; b.qz = _q.z; b.qw = _q.w;
+    this.world.place(b, p[0], p[1], p[2]);
+    b.lift = true; b.keep = true; b.ghost = true; b.gscale = 0; b.drag = 0.5; b.adrag = 0.05; b.drag0 = M.drag;
+    b.wx = rand.s(1.5); b.wy = rand.s(1.5); b.wz = rand.s(1.5);
+    const t = rand.range(0.7, 1.1), c = color !== undefined ? _c.set(color).toArray().map(v => v * 3) : [1, 1, 1];
+    b.user = { K, sx, sy, sz, c: [c[0] * t, c[1] * t, c[2] * t] };
+    return b;
+  }
+  letGo(b) {
+    b.lift = false; b.keep = false; b.ghost = false; b.gscale = 1; b.drag = b.drag0 ?? 0.05; b.adrag = 0.3; b.age = 0.1; b.free = false;
+    b.rest = this.T.debrisRestS * this.fx.rand.range(0.4, 0.7);
   }
 
   hit(b, v) {
@@ -538,12 +558,12 @@ export class Debris {
     for (const k in this.kinds) this.kinds[k].mesh.count = 0;
     for (const b of this.world.bodies) {
       if (!b.on || !b.user) continue;
-      if (b.age > b.rest || (b.gscale < 0.5 && b.age > 8)) {
+      if (!b.lift && (b.age > b.rest || (b.gscale < 0.5 && b.age > 8))) {
         b.fade += dt / fadeS;
         if (b.fade >= 1) { this.evict(b); b.on = false; b.owner = null; continue; }
       }
       const u = b.user;
-      if (dt > 0 && b.rad > 0.18 && !b.sleep && !b.touch && b.age < 4 && this.level > 0 && (b.kind === 'stone' || b.kind === 'brick') && this.fx.rand() < dt * this.T.debrisTrailPerS * this.fx.pk) this.fx.debrisTrail?.(b);
+      if (dt > 0 && b.rad > 0.18 && !b.lift && !b.sleep && !b.touch && b.age < 4 && this.level > 0 && (b.kind === 'stone' || b.kind === 'brick') && this.fx.rand() < dt * this.T.debrisTrailPerS * this.fx.pk) this.fx.debrisTrail?.(b);
       if (u.batch) { if (!b.sleep || b.fade > 0 || !u.drawn) u.batch.dirty = true; continue; }
       _p.set(b.px + (b.x - b.px) * a, b.py + (b.y - b.py) * a, b.pz + (b.z - b.pz) * a);
       _q.set(b.pqx, b.pqy, b.pqz, b.pqw); _q2.set(b.qx, b.qy, b.qz, b.qw); _q.slerp(_q2, a);

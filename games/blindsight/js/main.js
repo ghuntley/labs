@@ -433,6 +433,7 @@ function frame(now) {
   const evs = holdT > 0 ? [] : g.events.splice(0);
   onEvents(g, evs); sound.update(g, evs, dt);
   const m = sound.voices.mouth();
+  view.voice = sound.voices.clock();
   view.mouth = m !== null ? m : voiced() && sound.c && g.line && sound.voices.has(g.line) ? 0 : null;
   if (result) {
     endT += dt;
@@ -613,7 +614,7 @@ async function boot() {
   $('loadbar').style.setProperty('--v', 0.4);
   try {
     const V = await import('./view.js');
-    try { view = new V.View($('scene'), wantQuality() || (TRAILER ? 'high' : undefined)); }
+    try { view = await V.createView($('scene'), wantQuality() || (TRAILER ? 'high' : undefined)); }
     catch (e) { console.warn(e); return fail('Blindsight needs WebGL 2. Try a current browser with hardware acceleration turned on.'); }
   } catch (e) { console.warn(e); return fail('The game failed to load. Check your connection and try again.'); }
   $('scene').dataset.quality = view.R.level;
