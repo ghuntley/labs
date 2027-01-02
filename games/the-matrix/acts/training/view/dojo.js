@@ -1,5 +1,5 @@
 import { stage, THREE, TX } from './kit.js';
-import { relief } from './pbr.js';
+import { relief, surface, foliage } from './pbr.js';
 
 // Abstract brush marks for the hanging scrolls.
 const scroll = () => TX.once('scroll', () => TX.canvas(256, 512, (x, w, h) => {
@@ -55,22 +55,36 @@ function mats(S) {
   return relief(m, 0.008, { silhouette: false });
 }
 
+// Shoji paper. Daylight outside soaks through it, dimmer where the pulp is thick, and the sun
+// behind the clerestory shines through toward whoever faces it. `emit` and `glow` follow the
+// library's paper screen, so the room keeps the bounce light it was tuned with.
+const shoji = (name, color, sky, emit, glow, gain) => S => {
+  const c = new THREE.Color(color), e = new THREE.Color(sky).multiplyScalar(emit).add(c.clone().multiplyScalar(glow));
+  return surface('paper', { name, color, rough: 0.85, tile: 1.5, detail: S.tier, side: THREE.DoubleSide, ao: 0, emissive: e, emissiveIntensity: 1.6,
+    finish: { kind: 'fabric', sss: 1, imperfect: 0.3, weather: 0.2, wear: 0 }, through: 0xffe8cc, gain,
+    hook: { key: 'shoji', uniforms: { uNz: { value: TX.noise4() } }, pars: 'uniform sampler2D uNz; float shPass=1.;',
+      emit: `float thick=clamp((texture2D(map,vMapUv).g-.5)*6.,-1.,1.), cloud=texture2D(uNz,(pbP.xy+pbP.zy*vec2(1.,0.))*.23).r;
+        shPass=(1.-thick*.2)*(.8+.4*cloud); totalEmissiveRadiance*=shPass/1.6;` + (S.tier ? ' pbSSS=shPass;' : '') } });
+};
+
 export async function build(ctx) {
-  const S = await stage(ctx, 'dojo', { rt: { mats, scroll: () => new THREE.MeshStandardMaterial({ map: scroll(), roughness: 0.9 }) } });
+  const S = await stage(ctx, 'dojo', { rt: { mats, scroll: () => new THREE.MeshStandardMaterial({ map: scroll(), roughness: 0.9 }), leaf: S => foliage(S, 0x3c5428),
+    shoji: shoji('shoji', 0xf2e2c4, 0xffe6c0, 0.8, 0.45, 1.2), shoji2: shoji('shoji2', 0xc0b098, 0xf0dcc0, 0.14, 0.15, 0.8), shoji3: shoji('shoji3', 0xecdcc0, 0xffe2b8, 0.4, 0.3, 1.2) } });
   const dir = S.def.env.sun.dir;
   S.ambient({ sky: 0xffe6c4, ground: 0x4a3420, hemi: 1.3, env: 0.5, bg: 0x2a2018, fog: [0x3a2c1e, 0.012], sun: { dir, color: 0xffdcae, i: 2.6, r: 13 } });
-  // Let the sun through the clerestory: the lit paper casts no shadow.
-  S.model.traverse(o => { if (o.isMesh && /paper_screen/.test((o.material.name || '') + (o.material.userData.lib || ''))) o.castShadow = false; });
   S.light([8.4, 2.6, 0], 0xffd4a8, 5, 6);
   // Soft spill from the lit screens, and a little bounce off the mats.
   for (const x of [-6, -1, 4]) S.light([x, 1.8, -6.2], 0xffe4c4, 7, 8, { target: [x, 0.8, 0], angle: 1.2, penumbra: 1, beam: false, volumetric: 0 });
   S.light([0, 3.5, 2.5], 0xffeedc, 7, 14, { volumetric: 0 });
   const d = new THREE.Vector3(...dir).normalize();
-  for (let i = 0; i < 5; i++) {
+  // Shafts through the clerestory, the middle bays first so that lower tiers keep those.
+  for (const i of [2, 3, 1, 4, 0]) {
     const a = [-9.5 + i * 3, 5.7, -4.9], l = 5.7 / d.y, b = [a[0] - d.x * l, 0, a[2] - d.z * l];
-    if (!S.fb) S.R.addVolume({ type: 'shaft', pos: a, target: b, size: [2.2, 1.6], color: 0xffecd2, intensity: 0.6, soft: 0.6, falloff: 1.0, noise: 0.6 });
+    if (!S.fb) S.beam(a, b, { size: [2.2, 1.6], color: 0xffecd2, intensity: 0.6, raw: true, soft: 0.6, falloff: 1.0, noise: 0.6, aniso: 0.5 });
     else if (S.q.detail) S.shaft(a, b, 1.6, 2.6, 0xffd8a0, 0.07);
   }
+  // Softer spill through the ground-floor screens on the sun side.
+  for (const x of [-2, 3.1, -7.2]) S.beam([x, 1.4, -6.9], [x + 0.8, 0.2, -3.5], { size: [2.2, 1.8], color: 0xffe4c4, intensity: 0.25, spread: 1.3 });
   S.sprite([9.5, 1.35, 0], 0xffb060, 0.5, 0.15);
   S.motes([0, 2.5, -1], [14, 5, 8], 400, 0xffe0b0, 0.014, 0.6);
   return S.done();

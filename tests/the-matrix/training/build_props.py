@@ -1,12 +1,14 @@
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ship import *
 
-k = Kit('props', 7)
+k = Kit('props', 7); k.micro = 0.006; k.micro_min = 0.02; k.micro_skip = {'neb', 'sentinel'}
 m = mats(lived=False)
 with k.group('stool'):
     k.cyl(m['dark'], 0, 0, 0, 0.28, 0.05, 12); k.cyl(m['steel'], 0, 0.05, 0, 0.04, 0.45, 8)
     k.rbox(m['pad'], 0, 0.51, 0, 0.5, 0.08, 0.48, 0.03, 2); k.rbox(m['pad'], 0, 0.85, -0.25, 0.46, 0.5, 0.07, 0.03, 2)
     k.rod(m['steel'], (0, 0.5, -0.25), (0, 0.7, -0.27), 0.02, 6)
+    k.torus(m['steel'], 0, 0.22, 0, 0.2, 0.012, 16, 4); k.box(m['dark'], 0, 0.46, 0, 0.4, 0.03, 0.4)
+    for i, x, z, a in k.ring_of(3, 0.2): k.rod(m['steel'], (0, 0.22, 0), (x, 0.22, z), 0.01, 4)
 with k.group('tray'):
     k.blk(m['steel'], 0, 0, 0, 0.4, 0.02, 0.3, bev=0.005)
     k.cyl(m['steel'], -0.07, 0.02, 0, 0.08, 0.05, 12, 0.1); k.cyl(M('gruel', '#b8b4a0', 0.3), -0.07, 0.06, 0, 0.09, 0.012, 12)

@@ -1,6 +1,6 @@
 """The power plant. Neo's pod opens toward +Z. Its outline is mirrored in acts/training/womb.js."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from kit import *
+from dress import *
 from mathutils import noise
 from sculpt import Sculpt, fetus_shape
 
@@ -11,12 +11,15 @@ hose = T('hose')        # corrugated hose; v runs along it in metres
 chrome = T('iron')
 botchrome = T('botiron')
 botchit = T('botshell')
+armour = T('armour')    # seamed plating on the machinery
+botarmour = T('botarmour')
 bothose = T('bothose')
 gel = T('gel')
 gel2 = E('gelband', '#c02838', 0.5)
 lamp = E('ringlamp', '#e8f4ff', 3.2)
 skin = T('sleeper')
-k.wrap = {m.name for m in (shell, chit, hose, chrome, botchrome, botchit, bothose, gel, T('hull'), T('gelmid'))}
+k.wrap = {m.name for m in (shell, chit, hose, chrome, botchrome, botchit, bothose, gel, T('hull'), T('gelmid'), armour, botarmour)}
+k.micro = 0.012; k.micro_min = 0.04; k.sharp = ('em_', 'rt_gel', 'rt_hull', 'lens')
 R0, CZ = 16, -16   # tower radius and centre z
 L_ = 3.0
 
@@ -113,7 +116,13 @@ def pod(lv):
             for i in range(7):
                 t = 0.12 + i * 0.11; p = V(rim(s, t, 0.01, 0.01)); a = V(rim(s, t + 0.012, 0.01, 0.01))
                 r = 0.075 * (1 - t * 0.6) + 0.012
-                sweep(chrome if i % 3 == 1 else shell, [p, a], r, 12, 0, flat=0.85, cap=True)
+                # a collar with chamfered lips
+                d = (a - p).normalized(); mt = chrome if i % 3 == 1 else shell
+                sweep(mt, [p - d * .012, p, a, a + d * .012], lambda u, r=r: r * (0.86 if u in (0, 1) else 1), 12, 0, flat=0.85)
+                if i % 2 == 0:
+                    # barbs under the rail
+                    q0 = V(rim(s, t, 0.05, -0.12))
+                    sweep(shell, [q0, q0 + V(s * .08, -.08, -.04), q0 + V(s * .1, -.2, -.12)], lambda u: 0.022 * (1 - u) + 0.003, 5, 3)
     k.tube(shell, [(0, rimy(i / n) - depth(i / n) - 0.01, zat(i / n)) for i in range(n + 1)], lambda u: 0.06 * (1 - u * .8), q(3, 3, 4, 8))
     ribs = q(0, 3, 6, 11)
     for i in range(ribs):
@@ -127,6 +136,10 @@ def pod(lv):
     if lv == 3:
         for j in (5, 15):
             k.tube(shell, [sec(i / n, m, 1.035)[j] for i in range(n)], 0.016, 6)
+        # scutes overlapping down the keel
+        for i in range(9):
+            t = 0.15 + i * 0.08; y = rimy(t) - depth(t) - 0.03
+            sweep(shell, [(0, y + 0.01, zat(t) - 0.14), (0, y - 0.03, zat(t)), (0, y - 0.07, zat(t) + 0.12)], lambda u: (0.07 - 0.04 * t) * (0.6 + 0.5 * math.sin(u * 2.6)), 8, 2, flat=0.4)
         # prow
         sweep(shell, [(0, rimy(0.9) - 0.2, zat(0.9)), (0, rimy(1) - 0.03, zat(1)), (0, rimy(1) + 0.02, zat(1) + 0.12)], lambda u: 0.06 * (1 - u) + 0.005, 8, 4)
 
@@ -194,6 +207,9 @@ def mount(lv=3):
     if lv >= 2:
         with k.at(0, 1.1, -1.55, pitch=PI / 2 - 0.2):
             k.lathe(chrome, [(0.2, -0.2), (0.2, 0), (0.16, 0.03), (0.16, 0.08), (0.11, 0.1), (0.11, 0.15), (0.06, 0.17), (0.05, 0.1)], n=q(6, 6, 10, 20))
+            if lv == 3:
+                for i, x, z, a in k.ring_of(10, 0.18): k.cyl(chrome, x, 0.0, z, 0.012, 0.03, 6)
+                k.lathe(armour, [(0.3, -0.25), (0.3, -0.12), (0.27, -0.08), (0.2, -0.06)], n=20)
     for s in (-1, 1):
         # main arch
         pts = [(s * 1.25, -1.2, -2.0), (s * 1.38, 0.8, -1.6), (s * 1.15, 2.2, -1.25), (s * 0.55, 2.95, -1.5), (0, 3.2, -2.2)]
@@ -224,7 +240,35 @@ def mount(lv=3):
                 sweep(shell, [(s * 0.12, y, -1.72), (s * 0.3, y + 0.08, -1.62), (s * 0.42, y + 0.02, -1.55)], lambda u: 0.04 * (1 - u) + 0.005, 5, 3)
             for j in range(3):
                 sweep(hose, [(s * 1.3, 1.2 + j * .4, -1.5), (s * 1.5, 0.9 + j * .4, -1.25), (s * 1.45, 1.3 + j * .3, -1.45)], 0.03, 6, 6)
+            # armoured cuffs on the main arch, each with a piston beside it
+            P = catmull(pts, 8)
+            for j in (6, 13, 20, 26):
+                c, d = P[j], (P[j + 1] - P[j - 1]).normalized(); r = 0.15 - 0.05 * j / 32 + 0.03
+                with k.along(c - d * .12, c + d * .12):
+                    k.lathe(armour, [(r - .04, 0), (r, .03), (r, .1), (r - .015, .12), (r, .14), (r, .21), (r - .04, .24)], n=14, smooth=False)
+                    for i, x, z, a in k.ring_of(6, r): k.box(chrome, x, 0.12, z, 0.03, 0.05, 0.03, yaw=a)
+            A_, B_ = V(s * 1.2, 0.2, -1.45), V(s * 1.08, 1.7, -1.2)
+            k.rod(armour, A_, A_.lerp(B_, .55), 0.05, 10); k.rod(chrome, A_.lerp(B_, .5), B_, 0.025, 8)
+            for e in (A_, B_): k.sphere(chrome, *e, 0.06, 8, 6)
+            # junction housings low on either side of the root
+            with k.at(s * 0.85, 0.15, -1.5, s * 0.5):
+                k.box(armour, 0, 0, 0, 0.4, 0.5, 0.3, 0.03)
+                louvre(k, chrome, chit, 0, 0.05, 0.15, 0.26, 0.24, 5)
+                bolts(k, chrome, 0, 0, 0.15, 0.34, 0.44, 0.012)
+                decal(k, 'slime', 0, -0.05, 0.15, 0.36, 0.4, lift=0.004)
+                for j in range(3): k.cyl(chrome, -0.12 + j * 0.12, 0.25, 0, 0.035, 0.06, 8)
     sweep(chit, [(0, 0.0, -1.6), (0, -0.6, -1.0), (0, -1.8, -1.8), (0, -2.5, -2.6)], lambda u: 0.3 - u * 0.15, q(4, 5, 6, 10), q(1, 2, 3, 6))
+    if lv == 3:
+        # spines along the crest of the column
+        C = catmull(col, 4)
+        for j in range(11, 18, 2):
+            c = C[j]; sweep(shell, [c, c + V(0, .12, .22), c + V(0, .1, .36)], lambda u: 0.05 * (1 - u) + 0.006, 6, 3, flat=0.6)
+        # growths and runs on the back of the alcove
+        for i in range(6):
+            u0, v0 = k.rnd(.08, .8), k.rnd(.1, .5)
+            def on(u, v):
+                x, y, z = wall(u0 + u * .14, v0 + v * .3); return (x * .985, y, -0.9 + (z + 0.9) * .985)
+            decal_on(k, k.any(['slime', 'damp']), on, 4, 4)
     ringlamp(lv)
 
 
@@ -288,6 +332,21 @@ for i in range(64):
 for row in range(-6, 7):
     k.lathe(shell, [(R0 - 2.7, row * 6 - 3.4), (R0 - 1.9, row * 6 - 3.1), (R0 - 1.9, row * 6 - 2.9), (R0 - 2.7, row * 6 - 2.6)], 0, 0, CZ, 24, -2.3, 2.3)
 
+# Growths, nodules and dangling lines in the gaps between the rows near Neo's pod.
+def gap():
+    row = k.q.randint(-1, 2); a = k.rnd(-0.7, 0.7)
+    return a, row * 6 + k.rnd(3.3, 4.6)
+with k.detail(2, name='clutter'):
+    for i in range(46):
+        a, y = gap(); r = R0 - 2.1; x, z = math.sin(a) * r, CZ + math.cos(a) * r
+        t = k.q.random()
+        if t < .45: bulb(chit if i % 2 else shell, x, y, z, k.rnd(.2, .5), (1, k.rnd(.7, 1.5), 1), 8, 6, 0.25)
+        elif t < .8:
+            b = a + k.rnd(.05, .15); x2, z2 = math.sin(b) * r, CZ + math.cos(b) * r
+            sweep(hose, [(x, y, z), ((x + x2) / 2 * 1.04, y - k.rnd(.5, 1.2), CZ + ((z + z2) / 2 - CZ) * 1.04), (x2, y + k.rnd(-.3, .3), z2)], k.rnd(.03, .07), 5, 5)
+        else:
+            with k.at(x, y, z, a): k.box(armour, 0, 0, 0.1, k.rnd(.5, 1.0), k.rnd(.4, .8), 0.4, 0.04)
+
 
 # far tower prototype: instanced, banded with glowing pods
 def tower(n, bands, ribs):
@@ -338,10 +397,18 @@ with k.group('docbot'):
     # carapace plates and sensor cluster
     for i in range(5):
         z = -1.2 + i * 0.35; r = 0.82 * math.sqrt(max(0.1, 1 - ((z + 0.5) / 1.1) ** 2))
-        with k.at(0, 0.2, z, pitch=PI / 2): k.lathe(botchrome if i % 2 else botchit, [(r * .9, -0.2), (r * 1.06, 0.05), (r, 0.2)], n=16, a0=PI - 1.7, a1=PI + 1.7, sz=0.8)
+        with k.at(0, 0.2, z, pitch=PI / 2): k.lathe(botarmour if i % 2 else botchit, [(r * .9, -0.2), (r * 1.06, 0.05), (r, 0.2)], n=16, a0=PI - 1.7, a1=PI + 1.7, sz=0.8)
     for i in range(6):
         a = i * 2.4; r = 0.22 + (i % 2) * 0.1
         k.sphere(E('boteye2', '#ff5040', 2.5) if i % 3 == 0 else E('boteye', '#70d8ff', 3), math.cos(a) * r * 1.2, 0.1 + math.sin(a) * r * 0.8, 0.63, 0.025, 6, 4)
+    for i in range(6):
+        z = -1.2 + i * 0.28; y = 0.2 + 0.66 * math.sqrt(max(0.1, 1 - ((z + 0.5) / 1.1) ** 2))
+        sweep(botchit, [(0, y - 0.05, z), (0, y + 0.12, z - 0.08), (0, y + 0.2, z - 0.25)], lambda u: 0.05 * (1 - u) + 0.005, 5, 2)
+    for s in (-1, 1):
+        for i in range(3):
+            z = -0.1 - i * 0.5
+            k.sphere(botchrome, s * 1.1, -0.5, z + 0.1, 0.08, 8, 5); k.sphere(botchrome, s * 1.2, -1.3, z + 0.3, 0.05, 6, 4)
+        k.box(botarmour, s * 0.55, -0.25, -0.7, 0.2, 0.3, 0.6, 0.03)
     for i in range(5):
         a = (i - 2) * 0.25
         k.rod(botchrome, (a, -0.2, 0.5), (a * 1.3, -0.6 - abs(a) * 0.3, 0.8), 0.03, 5, 0.005)

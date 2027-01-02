@@ -40,6 +40,11 @@ export async function build(ctx) {
   S.light([2.4, 2.3, 2.2], 0xe0ecee, 4.5, 5);
   S.light([-3.1, 1.2, -1.9], 0xd0e0a0, 2, 3);
   for (const x of [-1.2, 1.2]) S.sprite([x, 2.4, 0], 0xeef2f0, 2.2, 0.14);
+  // Cold light in through the portholes, warm light under the hood and soft cones over the table.
+  for (const x of [-1.8, 0.6]) S.beam([x, 1.65, 3.45], [x + 0.5, 0.3, 1.2], { r0: 0.3, radius: 0.6, color: 0x7ab8d8, intensity: 0.7, falloff: 1.4 });
+  S.beam([-1.5, 2.1, -3.1], [-1.5, 1.0, -3.1], { size: [1.4, 0.4], side: [1, 0, 0], spread: 1.3, color: 0xffcc9c, intensity: 0.6 });
+  for (const x of [-1.2, 1.2]) S.beam([x, 2.42, 0], [x, 0.76, 0], { size: [1.6, 0.4], side: [1, 0, 0], spread: 1.7, color: 0xe8f0f0, intensity: 0.3 });
+  for (const [x, z] of [[3.6, 0.5], [-3.6, 0.6]]) S.beam([x, 2.72, z], [x, 0, z], { r0: 0.4, radius: 1.1, color: 0x9cd4e8, intensity: 0.3 });
   S.blob([0, 0, 0], 6, 3, 0.5);
   S.motes([0, 1.5, 0], [7, 2.5, 5], 100, 0xc0e0f0, 0.012, 0.4);
   return S.done();

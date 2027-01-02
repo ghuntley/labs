@@ -1,7 +1,7 @@
 """Prototypes for the fetus fields. view/tr-fields.js instances them along the flight laid out in fields.js.
 Hang points for sacs travel in each group's `s` extra as flat [x, y, z, size, ...]."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from kit import *
+from dress import *
 from mathutils import noise
 from sculpt import fetus_shape
 
@@ -14,7 +14,8 @@ lamp = E('harvlamp', '#fff0d0', 8)
 ember = E('ember', '#ff5a30', 1.6)
 flesh = T('fetus')
 cord = T('cord')
-
+armour = T('armour')    # seamed plating
+k.wrap = {m.name for m in (chit, hose, iron, armour)}
 SACS = {}
 
 
@@ -47,7 +48,8 @@ def sweep(mat, pts, r, n=8, seg=4, ribs=0, ribf=0, flat=1.0, lump=0.0, cap=True,
         for j in range(n):
             j2 = (j + 1) % n
             F.append((i * n + j, i * n + j2, (i + 1) * n + j2, (i + 1) * n + j))
-    k.add(mat, vs, F, True)
+    if k.wraps(mat): k.skin(mat, vs, F, len(P), n, True)
+    else: k.add(mat, vs, F, True)
     if cap:
         k.add(mat, vs[:n], [list(range(n))[::-1]]); k.add(mat, vs[-n:], [list(range(n))])
     return P
@@ -81,7 +83,17 @@ def bulb(mat, x, y, z, r, s=(1, 1, 1), n=8, m=5, lump=0.15):
         for i in range(n):
             i2 = (i + 1) % n
             F.append((j * n + i, j * n + i2, (j + 1) * n + i2, (j + 1) * n + i))
-    k.add(mat, vs, F, True)
+    k.skin(mat, vs, F, m + 1, n, True)
+
+
+def cuff(x, y, z, r, h, n=10, mat=None):
+    """A chamfered band of plating around an upright."""
+    b = min(h, r) * 0.2
+    k.lathe(mat or armour, [(r * .8, 0), (r - b, 0), (r, b), (r, h - b), (r - b, h), (r * .8, h)], x, y, z, n, smooth=False)
+
+
+def housing(x, y, z, w, h, d, yaw=0):
+    k.blk(armour, x, y, z, w, h, d, bev=min(w, h, d) * 0.1, yaw=yaw)
 
 
 def trunk_pts(H, sway, ph, n=6):
@@ -126,6 +138,7 @@ def column(name, H, R, n_sac, lod, seed):
             if hi:
                 bulb(chit, c.x + math.cos(a) * rr, y, c.z + math.sin(a) * rr, rr * 0.9, (1, 1.5, 1), 7, 5, 0.3)
                 if i % 2: k.lathe(iron, [(rr * 1.05, 0), (rr * 1.35, 0.05), (rr * 1.35, 0.16), (rr * 1.05, 0.2)], c.x, y + 0.5, c.z, 8)
+                else: cuff(c.x, y - 0.7, c.z, rr * 1.3, 0.35, 8)
         # branches with hanging sacs
         for i in range(n_sac):
             y = 1.6 + (H - 2.2) * (i + rnd(0, .7)) / n_sac; c = at_h(P, y); a = i * 2.4 + rnd(-.4, .4)
@@ -168,6 +181,14 @@ with k.group('hero', noshadow=1, nogi=1):
         y = 1 + i * 1.1; c = at_h(P, y); a = i * 2.2; rr = rad(y / 8)
         bulb(chit, c.x + math.cos(a) * rr, y, c.z + math.sin(a) * rr, 0.28, (1, 1.6, 1), 12, 8, 0.3)
         k.lathe(iron, [(rr * 1.05, 0), (rr * 1.4, 0.04), (rr * 1.45, 0.1), (rr * 1.4, 0.16), (rr * 1.05, 0.2)], c.x, y + 0.55, c.z, 14)
+        for j, bx, bz, _ in k.ring_of(8, rr * 1.3, cx=c.x, cz=c.z): k.cyl(iron, bx, y + 0.72, bz, 0.018, 0.04, 6)
+        if i % 2 == 0: cuff(c.x, y - 0.75, c.z, rr * 1.35, 0.4, 14)
+    # roots and a junction housing at the foot
+    for i in range(6):
+        a = i * TAU / 6 + 0.3; c, d = math.cos(a), math.sin(a)
+        sweep(chit, [(c * .2, 1.0, d * .2), (c * .9, 0.3, d * .9), (c * 2.0, -0.2, d * 2.0)], lambda u: 0.2 - 0.15 * u, 7, 4, cap=False)
+    housing(0.9, -0.1, 0.9, 0.8, 0.7, 0.6, 0.7)
+    sweep(hose, [(0.9, 0.5, 0.9), (0.8, 1.2, 0.7), (0.2, 1.8, 0.1)], 0.06, 7, 6, cap=False)
     # The first sac is the one the opening shot starts on (see fields.js).
     for (ex, ey, ez, s) in ((0.2, 3.3, -1.5, 1.25), (-1.3, 4.3, -0.5, 1.0), (1.3, 2.4, -0.4, 0.95), (-1.0, 2.2, 0.8, 0.9), (0.9, 5.2, 0.6, 1.0), (1.1, 4.4, -0.9, 0.85), (-0.4, 6.2, -1.0, 0.9)):
         c = at_h(P, ey); e = V(ex, ey, ez); m = c.lerp(e, 0.5) + V(0, 0.55, 0)
@@ -243,6 +264,23 @@ with k.group('creep', noshadow=1, nogi=1):
         x, z = k.pick([-1, 1]) * k.rand(2.5, 6), k.rand(-4, 4)
         thorn(chit, (x, 0, z), (x * 0.92, k.rand(.6, 1.4), z + k.rand(-.4, .4)), 0.08, 3)
         if i % 2: bulb(chit, x, 0.1, z, 0.4, (1.2, 0.6, 1.2), 6, 3, 0.3)
+    # couplings along the feed lines and spent husks in the mud
+    for i in range(3):
+        x, z = k.rnd(-4, 4), k.rnd(-3.5, 3.5)
+        with k.at(x, 0.12, z, k.rnd(-.3, .3), PI / 2): cuff(0, -0.15, 0, 0.2, 0.3, 8)
+    for i in range(6):
+        x, z = k.rnd(-5, 5), k.rnd(-4, 4)
+        bulb(chit, x, 0.05, z, k.rnd(.15, .3), (1, 0.5, 1.4), 6, 3, 0.35)
+
+
+# Litter of the fields: clods, shed husks, scrap and the stains they leave. Kept under 0.6 m.
+with k.group('litter', noshadow=1, nogi=1):
+    for i in range(9): chunk(k, chit, k.rnd(-1.5, 1.5), 0.03, k.rnd(-1.5, 1.5), k.rnd(.06, .18))
+    for i in range(2): bulb(chit, k.rnd(-1, 1), 0.08, k.rnd(-1, 1), k.rnd(.2, .3), (1, .55, 1.5), 7, 4, 0.3)
+    housing(0.6, -0.05, -0.5, 0.5, 0.3, 0.35, 0.6)
+    sweep(hose, [(-1.2, 0.05, 0.8), (-0.3, 0.12, 0.5), (0.4, 0.1, -0.4)], 0.05, 5, 3, cap=False)
+    floor_decal(k, 'scorch', 0, 0, 3.2, lift=0.02)
+    floor_decal(k, 'slime', 0.8, 0.9, 1.4, yaw=1.0, lift=0.025)
 
 
 # ------------------------------------------------------------------ great feed arches spanning the rows
@@ -316,7 +354,10 @@ def rack(name, lod):
                     hang(e.x, e.y, e.z, rnd(0.8, 1.1))
         for z in (-3.5, 0, 3.5):
             bulb(chit, 0, 0.5, z, 1.0, (1, 0.8, 1.5), 8 if hi else 5, 5 if hi else 3, 0.25)
-            if hi: k.sphere(ember, 0.6, 1.0, z, 0.1, 6, 4)
+            if hi:
+                k.sphere(ember, 0.6, 1.0, z, 0.1, 6, 4)
+                housing(-0.9, -0.1, z + 0.8, 0.9, 1.1, 1.2, 0.2)
+                cuff(-0.9, 1.0, z + 0.8, 0.3, 0.3, 8)
 
 
 rack('rack', 2); rack('racklo', 1)
@@ -328,7 +369,11 @@ with k.group('pump', noshadow=1, nogi=1):
     bulb(chit, 0, 5, 0, 4, (1, 1.4, 1), 12, 9, 0.18)
     for i in range(5):
         y = 1.8 + i * 1.7; r = 4 * math.sqrt(max(0.05, 1 - ((y - 5) / 5.6) ** 2))
-        k.torus(iron if i % 2 == 1 else chit, 0, y, 0, r * 1.02, 0.25, 16, 3)
+        if i % 2 == 1: cuff(0, y - 0.4, 0, r * 1.08, 0.8, 16)
+        else: k.torus(chit, 0, y, 0, r * 1.02, 0.25, 16, 3)
+    for i in range(4):
+        a = i * TAU / 4 + 0.4; housing(math.cos(a) * 5, -0.5, math.sin(a) * 5, 2.2, 3.5 + i % 2, 2.0, -a)
+        cuff(math.cos(a) * 5, 3.0 + i % 2, math.sin(a) * 5, 0.7, 0.6, 8)
     for i in range(8):
         a = i * TAU / 8; k.sphere(ember, math.cos(a) * 4.05, 4.75, math.sin(a) * 4.05, 0.22, 6, 4)
     sweep(chit, [(0, 9, 0), (0.5, 14, 0), (-0.5, 20, 0.5), (0, 30, 0)], lambda u: 1.6 - 1.3 * u, 8, 6, ribs=0.12, ribf=9, cap=False)
@@ -370,7 +415,8 @@ def harvester(lod):
             z = -5.5 + i * (8.1 / (np_ - 1)); r = 1.8 + 1.6 * math.sin((i + 1) / (np_ + 1) * PI)
             # with pitch +90 degrees local -Z points up
             with k.at(0, 1.0 - (z + 5.5) * 0.15, z, pitch=PI / 2 - 0.12):
-                k.lathe(chit, [(r * .9, -0.9), (r * 1.12, -0.5), (r * 1.05, 0.3), (r * .8, 0.9)], n=n, a0=PI * 0.45, a1=PI * 1.55, sz=0.8)
+                if hi: k.lathe(armour if i % 2 else chit, [(r * .9, -0.9), (r * 1.1, -0.58), (r * 1.13, -0.5), (r * 1.12, -0.4), (r * 1.05, 0.3), (r * .8, 0.9)], n=n, a0=PI * 0.45, a1=PI * 1.55, sz=0.8)
+                else: k.lathe(chit, [(r * .9, -0.9), (r * 1.12, -0.5), (r * 1.05, 0.3), (r * .8, 0.9)], n=n, a0=PI * 0.45, a1=PI * 1.55, sz=0.8)
         bulb(chit, 0, -1.0, 4.8, 1.7, (1.05, 0.85, 1.2), n, 9 if hi else 5, 0.15)
         for i, (ex, ey, er) in enumerate(((0.7, -0.9, 0.32), (-0.7, -0.9, 0.32), (1.2, -0.5, 0.16), (-1.2, -0.5, 0.16), (0.4, -0.3, 0.14), (-0.4, -0.3, 0.14))):
             if not hi and i > 1: break
@@ -389,6 +435,11 @@ def harvester(lod):
             limb([(s * 2, 0.8, -1), (s * 4.2, 3.2, -1.5), (s * 6, 3.0, -0.5)], 0.5, 7 if hi else 4, hi)
             drum(s * 6.8, 3.6, -0.3, 1.7, 3.6, 0, 0.5, -s * 0.6, 14 if hi else 8, 8 if hi else 3)
             if hi:
+                with k.at(s * 6.8, 3.6, -0.3, 0, 0.5, -s * 0.6):
+                    cuff(0, -0.3, 0, 1.9, 0.6, 14)
+                    for j in range(4):
+                        with k.at(0, 0, 0, j * TAU / 4): k.side(armour, [(1.6, -1.6), (2.5, -2.0), (2.3, -0.8), (1.6, -0.4)], 0.15, bev=0.03)
+                housing(s * 2.6, -1.2, -2.6, 1.2, 1.4, 2.2, s * 0.2)
                 limb([(s * 1.8, 0.5, -4), (s * 3.8, 1.5, -5.5), (s * 4.8, 0.5, -6)], 0.35)
                 drum(s * 5.3, 0.6, -6.3, 1.0, 2.4, 0, 1.2, -s * 0.4, 12, 6)
                 for i in range(3): k.cable(chit, (s * 2, 1.5 - i * .5, -1 + i * .4), (s * 6, 2.5, -0.5 + i * .3), 1.2, 0.1, 8, 4)
@@ -429,7 +480,7 @@ with k.group('tender', noshadow=1, nogi=1):
     for i in range(3): sweep(hose if i == 1 else chit, [(i * .1 - .1, 0, -.8), (i * .2 - .2, -.4, -1.5), (i * .3 - .3, -1.4, -1.8)], lambda u: 0.04 - .02 * u, 3, 4, cap=False)
 
 for g, l in SACS.items(): k.groups[g]['s'] = json.dumps(l)
-# The runtime projects its own textures, so these need no UVs, which would split vertices.
+# Flesh and cord are shaded from position alone, so they need no UVs, which would split vertices.
 for (g, m), P in k.parts.items():
-    if m.startswith('rt_'): P[3] = [[(0, 0)] * len(f) for f in P[1]]
+    if m in ('rt_fetus', 'rt_cord'): P[3] = [[(0, 0)] * len(f) for f in P[1]]
 k.export()

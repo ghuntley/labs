@@ -47,9 +47,11 @@ export async function build(ctx) {
   const G = wetGlobals();
   setDetail(Math.min(4, ctx.q?.detail ?? 2));
   const S = await stage(ctx, 'tr-pods', { rt: {
-    shell: () => hide(G, 'shell', { color: 0x26363a, rough: 0.32, gloss: 0.5, tile: 0.9, bump: 0.8 }),
-    hide: () => hide(G, 'hide', { color: 0x1e2a2c, rough: 0.45, gloss: 0.3, bump: 1, tile: 1.6, side: THREE.DoubleSide }),
-    hose: () => hide(G, 'hose', { color: 0x262e30, rough: 0.34, ribs: 28, bump: 1, gloss: 0.6 }),
+    shell: () => hide(G, 'shell', { color: 0x26363a, rough: 0.32, gloss: 0.5, tile: 0.9, bump: 0.8, pom: 0.012, fine: true }),
+    hide: () => hide(G, 'hide', { color: 0x1e2a2c, rough: 0.45, gloss: 0.3, bump: 1, tile: 1.6, fine: true, side: THREE.DoubleSide }),
+    armour: () => hide(G, 'armour', { kind: 'plating', color: 0x4a5a60, rough: 0.38, metal: 1, gloss: 0.5, bump: 1, tile: 0.8, fine: true }),
+    botarmour: () => hide(G, 'botarmour', { kind: 'plating', color: 0x5c7076, rough: 0.32, metal: 1, gloss: 0.6, tile: 1.2, fine: true }),
+    hose: () => hide(G, 'hose', { color: 0x262e30, rough: 0.34, ribs: 28, bump: 1, gloss: 0.6, pom: 0.005 }),
     iron: () => hide(G, 'iron', { kind: 'iron', color: 0x66747a, rough: 0.32, metal: 1, gloss: 0.6, bump: 0.6, tile: 0.6 }),
     botshell: () => hide(G, 'botshell', { color: 0x24343a, rough: 0.4, gloss: 0.5, tile: 1.2 }),
     botiron: () => hide(G, 'botiron', { kind: 'iron', color: 0x5c7076, rough: 0.3, metal: 1, gloss: 0.6, tile: 1 }),
@@ -105,6 +107,13 @@ export async function build(ctx) {
   let grip = 0; const aimV = new THREE.Vector3(), aimQ = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1);
   S.onReset(() => { grip = 0; });
   for (const i of [-2, -1, 0, 1, 2]) { const t = at(i, 0); S.sprite([t.p[0] + Math.cos(t.yaw) * 1.75 - Math.sin(t.yaw) * 1.3, 1.7, t.p[2] - Math.sin(t.yaw) * 1.75 - Math.cos(t.yaw) * 1.3], 0xcfefff, 2.2, 0.35); }
+  // Light thrown out of the ring lamps, and long shafts falling between the towers.
+  const beams = [];
+  for (const [i, row] of [[0, 0], [-1, 0], [1, 1], [-1, -1], [1, 0], [-2, 1]]) {
+    const t = at(i, row), c = Math.cos(t.yaw), s = Math.sin(t.yaw), x = t.p[0] + c * 1.75 - s * 1.4, y = t.p[1] + 1.7, z = t.p[2] - s * 1.75 - c * 1.4;
+    beams.push(S.beam([x, y, z], [x + s * 4, y - 1.2, z + c * 4], { r0: 0.4, radius: 1.3, color: 0xa8e0f0, intensity: 0.25, fixed: true }));
+  }
+  for (const [x, z] of [[-25, 70], [30, 90], [5, 140]]) beams.push(S.beam([x, 120, z], [x * 0.8, -80, z - 10], { r0: 6, radius: 14, color: 0x60c0d0, intensity: 0.4, raw: true, density: 0.04, falloff: 0.7, soft: 0.9, fixed: true }));
   // distant machines
   const swarm = []; for (let i = 0; i < 14; i++) swarm.push(S.sprite([0, 0, 0], 0x80e0ff, 4, 0.8));
   S.haze([[0, -30, 80, 120], [-60, 20, 100, 100], [60, -10, 90, 100], [0, 40, 150, 160], [0, -90, 90, 160]], 0x3a9aa0, 0.16);
@@ -121,6 +130,7 @@ export async function build(ctx) {
     // Close shots look back into the alcove, where the distant rows and towers are out of sight.
     const wide = !under && (!c.close || c.body?.to === 'peer');
     for (const f of far) f.visible = wide;
+    for (const b of beams) b?.set(under ? 0 : c.close ? 0.5 : 1);
     warm?.set(under ? 1 : 0); key?.set(under ? 0 : 1); rimL?.set(under ? 0 : 1); glow?.set(under ? 0 : 1);
     if (inside.pup) { const e = inside.pup.S.mark('eye'); glow?.move(e[0] * 0.5, 0.64, e[2] + 0.45); }
     const neo = g.actors.get('neo'), live = neo && neo.visible;

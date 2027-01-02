@@ -186,9 +186,9 @@ let detail = 2;
 export const setDetail = d => { detail = d; };
 
 // Wet chitin, iron and corrugated hose. `ribs` is corrugations per metre along the hose's v.
-export function hide(G, key, { kind = 'chitin', color, rough = 0.35, metal = 0, tile = 1, bump = 1, ribs = 0, gloss = 0.3, glow = 1, pom, side = THREE.FrontSide }) {
+export function hide(G, key, { kind = 'chitin', color, rough = 0.35, metal = 0, tile = 1, bump = 1, ribs = 0, gloss = 0.3, glow = 1, pom, fine = false, side = THREE.FrontSide }) {
   const u = { ...G, wK: { value: new THREE.Vector4(glow, gloss, 0, 0) } };
-  return surface(ribs ? 'hose' : kind, { name: key, color, rough, metal, tile: ribs ? +(8 / ribs).toFixed(4) : tile, bump, side, detail, pom,
+  return surface(ribs ? 'hose' : kind, { name: key, color, rough, metal, tile: ribs ? +(8 / ribs).toFixed(4) : tile, bump, side, detail, pom, fine,
     finish: { imperfect: 0.6, weather: 0.5, wear: metal ? 0.7 : 0.3 }, hook: {
     key: 'podhide', uniforms: u, ...VERT, pars: FPARS,
     surf: `{ vec4 fN=texture2D(wTex,pbP.xy*.23+pbP.z*.17); diffuseColor.rgb*=.7+.6*fN.r; roughnessFactor=clamp(roughnessFactor+(fN.a-.5)*.2,.06,1.); }`,
@@ -205,7 +205,7 @@ export function hide(G, key, { kind = 'chitin', color, rough = 0.35, metal = 0, 
 export function hullMat(G, key, { k = 1, opacity = 0.8, side = THREE.FrontSide, clear = 0 } = {}) {
   const tr = opacity < 1;
   const u = { ...G, wK: { value: new THREE.Vector4(k, clear, 0, 0) } };
-  return surface('membrane', { name: 'hull-' + key, color: 0x3a0c16, rough: 0.18, tile: 1.4, bump: 0.8, detail, ao: 0, finish: { sss: 0.8, weather: 0, wear: 0 }, transparent: tr, opacity, depthWrite: !tr, side, hook: {
+  return surface('membrane', { name: 'hull-' + key, color: 0x3a0c16, rough: 0.18, tile: 1.4, bump: 0.8, detail, ao: 0, finish: { sss: 0.8, weather: 0, wear: 0 }, through: 0xff6040, gain: 3, cut: false, transparent: tr, opacity, depthWrite: !tr, side, hook: {
     key: 'podhull', uniforms: u, ...VERT, pars: FPARS + 'vec4 fN, fM; float vein;\n',
     surf: `vec2 fq=vec2(pbP.z*.8+pbP.x*.3,pbP.y*1.2+pbP.x*.9)+vSeed*5.;
       fN=texture2D(wTex,fq*.7); fM=texture2D(wTex,fq*2.1+fN.ra*.12);
@@ -224,7 +224,7 @@ export function hullMat(G, key, { k = 1, opacity = 0.8, side = THREE.FrontSide, 
 
 // A body seen dimly through gel.
 export function sleeperMat(G) {
-  return surface('flesh', { name: 'sleeper', color: 0x6a4a48, rough: 0.35, tile: 0.5, detail, ao: 0, finish: { sss: 0.7, weather: 0, wear: 0 }, hook: { key: 'sleeper', uniforms: G, ...VERT, pars: PARS + 'varying vec3 vW; varying float vSeed;\n',
+  return surface('flesh', { name: 'sleeper', color: 0x6a4a48, rough: 0.35, tile: 0.5, detail, ao: 0, finish: { sss: 0.7, weather: 0, wear: 0 }, through: 0xff7050, gain: 1.5, hook: { key: 'sleeper', uniforms: G, ...VERT, pars: PARS + 'varying vec3 vW; varying float vSeed;\n',
     emit: `{ float top=clamp(normalize(pbO).y*.5+.5,0.,1.); totalEmissiveRadiance+=mix(wGel*.4,vec3(.6,.24,.2),top*top)*wGain*(.7+.5*vSeed); }` } });
 }
 
@@ -315,7 +315,7 @@ export function membraneSheet(S, G, tier) {
   const B = new Float32Array(P.count * 2); for (let i = 0; i < P.count; i++) { B[i * 2] = base[i * 3]; B[i * 2 + 1] = base[i * 3 + 2]; }
   geo.setAttribute('aB', new THREE.BufferAttribute(B, 2));
   const u = { ...G, mTear: { value: 0 }, mStrain: { value: 0 }, mAt: { value: new THREE.Vector2(0, -0.35) }, mPush: { value: Array.from({ length: NPUSH }, () => new THREE.Vector4()) } };
-  const m = film(S, 'membrane', { name: 'membrane', depthWrite: true, color: 0x0c5a58, rough: 0.3, tile: 1.1, finish: { sss: 0.8 } }, { key: 'membrane', uniforms: u, world: true,
+  const m = film(S, 'membrane', { name: 'membrane', depthWrite: true, color: 0x0c5a58, rough: 0.3, tile: 1.1, finish: { sss: 0.8 }, through: 0x80ffd0, gain: 2 }, { key: 'membrane', uniforms: u, world: true,
     vpars: 'attribute vec3 aE; attribute vec2 aB; varying vec3 vE; varying vec3 vW; varying vec2 vB;',
     vert: 'vE=aE; vW=position; vB=aB;',
     pars: `uniform float mTear, mStrain; uniform vec2 mAt; uniform vec4 mPush[${NPUSH}]; varying vec3 vE; varying vec3 vW; varying vec2 vB;`,

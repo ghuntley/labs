@@ -37,19 +37,20 @@ export const own = [
     anchors: { start: [-1.45, 0, 0, 0.35], chair_a: [-1.45, 0, 0, 0.35], chair_b: [1.45, 0, 0, -0.35], edge: [0, 0, 10, S], edge_l: [5, 0, 9.5, 0.3], edge_r: [-6, 0, 9, -0.4], relic: [-10, 0, 2, -1.2], morpheus_edge: [1.6, 0, 9.6, -0.2] },
     props: { chair_a: { kind: 'armchair', pos: [-1.45, 0, 0], yaw: 0.35, size: [1, 1.1, 1] }, chair_b: { kind: 'armchair', pos: [1.45, 0, 0], yaw: -0.35, size: [1, 1.1, 1] }, tv: { kind: 'tv', pos: [0, 0, -0.3], yaw: S, size: [1.1, 1.3, 0.8], solid: true } },
     emitters: [{ fx: 'ash' }, { fx: 'wind_debris', kind: 'grit' }],
-    env: { sky: 'storm', fog: { color: '#1a2c34', gain: 0.7, density: 0.0028, falloff: 0.012, height: -60, max: 0.85, sun: 0.1 }, vol: false,
+    env: { sky: 'storm', fog: { color: '#1a2c34', gain: 0.7, density: 0.0028, falloff: 0.012, height: -60, max: 0.85, sun: 0.1 }, vol: { density: 0.002, ambient: 0.08, sun: 0.3, lights: 0.5 },
       sun: { dir: [0.8, 0.55, -0.25], color: '#8cc4d8', intensity: 1.6, soft: 1.5 }, ambient: { sky: '#5c7c8c', ground: '#22282c', intensity: 0.85, fill: 0.5 },
       key: 0.065, ev: [-0.8, 1.0], grade: { strength: 0.5, contrast: 1.08, sat: 0.95 }, fill: { key: 0.7, rim: 1.3, color: '#c8dcec', rimColor: '#80d0f0' },
       lightning: 0, wind: [3, 0, 1], giBox: [-24, -4, -18, 24, 14, 18] } }),
 
   // Fetus fields. The flight and the machinery along it are laid out in ../fields.js.
-  // Ambient occlusion stays off: it would blacken the glow inside the sacs.
+  // Occlusion is kept light so the glow inside the sacs survives. The sun casts no shadows: the
+  // overcast is flat and the crop is refilled around the camera as it flies.
   def('tr-fields', { look: 'wasteland', ambience: 'pod_field', floorMat: 'dirt', bounds: [-400, -10, -400, 400, 300, 500],
     anchors: { start: [0, 3.4, -100, S], close: [2, 0, 0, S] },
     emitters: [{ fx: 'ash' }],
-    env: { sky: 'storm', fog: { color: '#2c4446', gain: 1.0, density: 0.02, falloff: 0.06, height: 0, start: 3, max: 1, sun: 0.1, exact: true }, vol: false,
-      sun: { dir: [-0.3, 0.6, 0.75], color: '#90c4c8', intensity: 0.9, shadow: false }, ambient: { sky: '#4c7074', ground: '#2e1c16', intensity: 0.6 },
-      key: 0.055, ev: [-0.8, 1.2], grade: { strength: 0.5, contrast: 1.1, sat: 0.9, warm: 0.1 }, lightning: 0, gi: false, ao: 0, bloom: 0.1, motionBlur: 0.4 } }),
+    env: { sky: 'storm', fog: { color: '#2c4446', gain: 1.0, density: 0.02, falloff: 0.06, height: 0, start: 3, max: 1, sun: 0.1, exact: true }, vol: { density: 0.006, aniso: 0.5, ambient: 0.1, sun: 0, lights: 0.6, dist: 70 },
+      sun: { dir: [-0.3, 0.6, 0.75], color: '#90c4c8', intensity: 0.9, shadow: false }, ambient: { sky: '#4c7074', ground: '#2e1c16', intensity: 0.6, fill: 0.5 },
+      key: 0.055, ev: [-0.8, 1.2], grade: { strength: 0.5, contrast: 1.1, sat: 0.9, warm: 0.1 }, lightning: 0, giBox: [-36, -1, -110, 36, 16, 50], ao: 0.5, aoRadius: 0.7, bloom: 0.1, motionBlur: 0.4 } }),
 
   // Jump program. Near roof at y = 0 (z -30..0), far roof from z = 40, street at y = -120.
   def('tr-jump', { look: 'rooftop', ambience: 'wind_high', floor: -120, floorMat: 'concrete', killY: -200, bounds: [-500, -130, -500, 500, 300, 500],

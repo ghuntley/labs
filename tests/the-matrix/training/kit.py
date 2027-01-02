@@ -17,12 +17,17 @@ PI = math.pi
 TAU = math.tau
 
 
+def _extras(kw):
+    # glTF extras carry objects as JSON text and booleans as numbers.
+    return {k: json.dumps(v) if isinstance(v, dict) else int(v) if isinstance(v, bool) and k != 'double' else v for k, v in kw.items()}
+
+
 def L(mid, tag=None, **kw):
-    return mxb.lib(mid, tag, **kw)
+    return mxb.lib(mid, tag, **_extras(kw))
 
 
 def M(name, color='#808080', rough=0.5, metal=0.0, **kw):
-    return mxb.mat(name, color, rough, metal, **kw)
+    return mxb.mat(name, color, rough, metal, **_extras(kw))
 
 
 def E(name, color, k=3.0):
@@ -58,6 +63,14 @@ class Kit:
         self.mat = None
         self.wrap = set()    # material names whose curved parts get continuous UVs in metres
         self.micro = 0       # automatic chamfer on plain boxes, in metres
+        self.micro_min = 0.03   # smallest thickness that earns one
+        self.micro_max = 12.0   # longest side that earns one
+        self.micro_skip = set() # groups left sharp
+        self.sharp = ('em_', 'rt_', 'lib_glass', 'lib_paper', 'lib_facade', 'lib_metal_grate', 'lib_curtain', 'lib_rubber__black', 'black', 'void')
+        self.nrm = {}        # (group, matname) -> {vertex: normal}
+        self.uvscale = 1.0   # multiplies generated UVs
+        self.q = random.Random(seed * 977 + 13)   # second stream, so added detail leaves the old layout alone
+        self.keepout = []
 
     # ------------------------------------------------------------ state
     @contextmanager
@@ -95,6 +108,27 @@ class Kit:
         finally:
             self.xf = prev
 
+    @contextmanager
+    def detail(self, tier=2, shadow=False, name='fine'):
+        """Fine detail that only shows from `tier` up (1 low, 2 medium, 3 high). Inside a prop it stays with the prop."""
+        if self.g != 'static' or not tier:
+            yield self; return
+        with self.group(f'{name}{tier}' + ('s' if shadow else ''), mx_detail=tier, nogi=1, **({} if shadow else {'noshadow': 1})):
+            yield self
+
+    @contextmanager
+    def plain(self):
+        """Leave boxes built inside sharp."""
+        prev, self.micro = self.micro, 0
+        try: yield self
+        finally: self.micro = prev
+
+    def rnd(self, a=0, b=1):
+        return self.q.uniform(a, b)
+
+    def any(self, seq):
+        return self.q.choice(seq)
+
     def rand(self, a=0, b=1):
         return self.r.uniform(a, b)
 
@@ -106,8 +140,8 @@ class Kit:
         mat = mat or self.mat
         return bool(self.wrap) and mat.name in self.wrap
 
-    def add(self, mat, verts, faces, smooth=False, uv=None, fuv=None):
-        """uv: one per vertex. fuv: one list per face."""
+    def add(self, mat, verts, faces, smooth=False, uv=None, fuv=None, nrm=None):
+        """uv, nrm: one per vertex. fuv: one list per face."""
         mat = mat or self.mat
         key = (self.g, mat.name)
         self.mats[mat.name] = mat
@@ -118,6 +152,13 @@ class Kit:
         xf = self.xf
         P[0].extend(tuple(xf @ Vector(v)) for v in verts)
         flip = xf.determinant() < 0
+        if nrm is not None:
+            R3 = xf.to_3x3().inverted_safe().transposed(); D = self.nrm.setdefault(key, {})
+            for i, n in enumerate(nrm): D[o + i] = tuple((R3 @ Vector(n)).normalized())
+        if self.uvscale != 1.0:
+            s = self.uvscale
+            if uv is not None: uv = [(a * s, b * s) for a, b in uv]
+            if fuv is not None: fuv = [[(a * s, b * s) for a, b in f] for f in fuv]
         for i, f in enumerate(faces):
             if len(set(f)) < 3:
                 continue
@@ -136,12 +177,21 @@ class Kit:
         bm.free()
 
     # ------------------------------------------------------------ primitives
+    def soft(self, mat, dims):
+        """Chamfer owed to a plain solid of these dimensions."""
+        if not self.micro or self.g in self.micro_skip: return 0
+        lo, hi = min(dims), max(dims)
+        if lo < self.micro_min or hi > self.micro_max or sorted(dims)[1] < self.micro_min * 1.6: return 0
+        if (mat or self.mat).name.startswith(self.sharp): return 0
+        return min(self.micro * (1.5 if lo > 0.4 else 1), lo * 0.22)
+
     def box(self, mat, x, y, z, sx, sy, sz, bev=0.0, yaw=0, pitch=0, roll=0, seg=1):
         """Box centred at x,y,z."""
         if yaw or pitch or roll:
             with self.at(x, y, z, yaw, pitch, roll):
                 return self.box(mat, 0, 0, 0, sx, sy, sz, bev, seg=seg)
         hx, hy, hz = sx / 2, sy / 2, sz / 2
+        if not bev and self.micro: bev = self.soft(mat, (sx, sy, sz))
         if bev > 0:
             b = min(bev, hx * 0.9, hy * 0.9, hz * 0.9)
             if seg == 1:
@@ -154,13 +204,28 @@ class Kit:
         self.add(mat, v, [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)])
 
     def _chamfer(self, mat, x, y, z, hx, hy, hz, b):
-        v, idx = [], {}
+        v, idx, N, U = [], {}, [], []
         H = (hx, hy, hz)
+        # With micro-bevels on, each corner keeps the normal of its face, so the strip between two
+        # faces shades as a rounded edge and the renderer's wear finds it.
+        soft = bool(self.micro) and self.g not in self.micro_skip
+        if soft:
+            M3 = self.xf.to_3x3()
+            dom = [max(range(3), key=lambda i: abs(M3.col[a][i])) for a in range(3)]
+            # Rotated solids keep UVs square to their own faces.
+            turned = any(abs(M3.col[a].normalized()[dom[a]]) < 0.999 for a in range(3))
+            off = self.xf.translation
         for ax in range(3):
             for s in range(8):
                 sg = [1 if s >> i & 1 else -1 for i in range(3)]
                 p = [sg[i] * (H[i] if i == ax else H[i] - b) for i in range(3)]
                 idx[(ax, s)] = len(v); v.append((x + p[0], y + p[1], z + p[2]))
+                if soft:
+                    n = [0, 0, 0]; n[ax] = sg[ax]; N.append(n)
+                    if turned:
+                        w = (v[-1][0] + off.x, v[-1][1] + off.y, v[-1][2] + off.z); d = ax
+                    else: w = self.xf @ Vector(v[-1]); d = dom[ax]
+                    U.append((w[2], w[1]) if d == 0 else (w[0], w[2]) if d == 1 else (w[0], w[1]))
         F = []
         def face(f):
             a, bb, c = (Vector(v[i]) for i in f[:3])
@@ -177,7 +242,8 @@ class Kit:
                     face([idx[(o1, s0)], idx[(o1, s1)], idx[(o2, s1)], idx[(o2, s0)]])
         for s in range(8):
             face([idx[(0, s)], idx[(1, s)], idx[(2, s)]])
-        self.add(mat, v, F)
+        if soft: self.add(mat, v, F, True, U, nrm=N)
+        else: self.add(mat, v, F)
 
     def blk(self, mat, x, y, z, sx, sy, sz, **kw):
         """Box standing on y."""
@@ -250,6 +316,8 @@ class Kit:
 
     def cyl(self, mat, x, y, z, r, h, n=12, r2=None, cap=True, bev=0):
         r2 = r if r2 is None else r2
+        if not bev and cap and self.micro and n >= 8 and min(r, r2) >= 0.04 and h >= 0.03:
+            bev = min(self.soft(mat, (r * 2, h, r * 2)), min(r, r2) * 0.3)
         if bev:
             prof = [(r - bev, 0), (r, bev), (r2, h - bev), (r2 - bev, h)]
         else:
@@ -327,28 +395,51 @@ class Kit:
         out.append(P[-1])
         self.tube(mat, out, r, n)
 
-    def extrude(self, mat, poly, h, y=0, smooth=False, caps=True):
+    def extrude(self, mat, poly, h, y=0, smooth=False, caps=True, bev=None):
         """Extrude a 2D polygon [(x, z)] upward from y by h."""
         area = sum(poly[i][0] * poly[(i + 1) % len(poly)][1] - poly[(i + 1) % len(poly)][0] * poly[i][1] for i in range(len(poly)))
         if area > 0: poly = poly[::-1]   # want clockwise in (x,z) = ccw seen from above
         n = len(poly)
+        if bev is None and caps and not smooth and self.micro:
+            xs, zs = [p[0] for p in poly], [p[1] for p in poly]
+            bev = self.soft(mat, (max(xs) - min(xs), h, max(zs) - min(zs)))
+        if bev:
+            P = [Vector(p) for p in poly]
+            E_ = [(P[(i + 1) % n] - P[i]) for i in range(n)]
+            b = min(bev, h * 0.3, min(e.length for e in E_) * 0.3)
+            if b > 1e-4:
+                # Outward normal of each edge for this winding.
+                O = [Vector((-e.y, e.x)).normalized() for e in E_]
+                inner = []
+                for i in range(n):
+                    a, c = O[i - 1], O[i]; m = (a + c)
+                    m = m.normalized() if m.length > 1e-5 else a
+                    inner.append(P[i] - m * (b / max(0.5, m.dot(a))))
+                R = lambda Q, hh: [(q.x, y + hh, q.y) for q in Q]
+                v = R(P, b) + R(P, h - b) + R(inner, 0) + R(inner, h)
+                F = [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
+                F += [(2 * n + i, 2 * n + (i + 1) % n, (i + 1) % n, i) for i in range(n)]
+                F += [(n + i, n + (i + 1) % n, 3 * n + (i + 1) % n, 3 * n + i) for i in range(n)]
+                self.add(mat, v, F, False)
+                self.add(mat, v[3 * n:], [list(range(n))]); self.add(mat, v[2 * n:3 * n], [list(range(n))[::-1]])
+                return
         v = [(p[0], y, p[1]) for p in poly] + [(p[0], y + h, p[1]) for p in poly]
         F = [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
         self.add(mat, v, F, smooth)
         if caps:
             self.add(mat, v[n:], [list(range(n))]); self.add(mat, v[:n], [list(range(n))[::-1]])
 
-    def side(self, mat, poly, w, x=0, smooth=False):
+    def side(self, mat, poly, w, x=0, smooth=False, bev=None):
         """Extrude a side profile [(z, y)] along X, centred on x."""
         with self.at(x, 0, 0, roll=PI / 2):
             # local (lx, ly, lz) -> (-ly, lx, lz)
-            self.extrude(mat, [(p[1], p[0]) for p in poly], w, -w / 2, smooth)
+            self.extrude(mat, [(p[1], p[0]) for p in poly], w, -w / 2, smooth, bev=bev)
 
-    def front(self, mat, poly, d, z=0, smooth=False):
+    def front(self, mat, poly, d, z=0, smooth=False, bev=None):
         """Extrude a front profile [(x, y)] along Z, centred on z."""
         with self.at(0, 0, z, pitch=PI / 2):
             # local (lx, ly, lz) -> (lx, -lz, ly)
-            self.extrude(mat, [(p[0], -p[1]) for p in poly], d, -d / 2, smooth)
+            self.extrude(mat, [(p[0], -p[1]) for p in poly], d, -d / 2, smooth, bev=bev)
 
     def grid(self, mat, f, nu, nv, smooth=True, uv=None, flip=False):
         """Surface f(u, v) -> (x, y, z). Front face is where u x v points (u right, v up => +Z)."""
@@ -367,7 +458,7 @@ class Kit:
             for i in range(1, w): A.append(A[-1] + (P[(nv // 2) * w + i] - P[(nv // 2) * w + i - 1]).length)
             for j in range(1, nv + 1): C.append(C[-1] + (P[j * w + nu // 2] - P[(j - 1) * w + nu // 2]).length)
             U = [(A[i], C[j]) for j in range(nv + 1) for i in range(w)]
-        self.add(mat, vs, F, smooth, U if uv else None)
+        self.add(mat, vs, F, smooth, U if uv or self.wraps(mat) else None)
 
     def loft(self, mat, rings, smooth=True, closed=True, caps=True, uv=None):
         """Skin a list of equal-length rings. Rings run ccw seen from the end the loft travels toward."""
@@ -412,11 +503,12 @@ class Kit:
     # ------------------------------------------------------------ output
     def _mesh(self, name, keys, origin):
         me = bpy.data.meshes.new(name)
-        verts, faces, sm, mi, uvs = [], [], [], [], []
+        verts, faces, sm, mi, uvs, cn = [], [], [], [], [], {}
         ox, oy, oz = origin
         for k, key in enumerate(keys):
             vs, fs, ss, us = self.parts[key]
             o = len(verts)
+            for i, n in self.nrm.get(key, {}).items(): cn[o + i] = (n[0], -n[2], n[1])
             me.materials.append(self.mats[key[1]])
             verts.extend((p[0] - ox, -(p[2] - oz), p[1] - oy) for p in vs)
             for f, s, u in zip(fs, ss, us):
@@ -434,6 +526,10 @@ class Kit:
         me.polygons.foreach_set('material_index', mi)
         lay = me.uv_layers.new(name='UVMap')
         lay.data.foreach_set('uv', [c for u in uvs for c in u])
+        if cn:
+            me.update()
+            # (0, 0, 0) leaves every other corner to Blender.
+            me.normals_split_custom_set_from_vertices([cn.get(i, (0.0, 0.0, 0.0)) for i in range(len(verts))])
         me.validate(clean_customdata=False)
         me.update()
         return me

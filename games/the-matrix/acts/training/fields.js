@@ -43,7 +43,7 @@ export function opening(t) {
 
 // Scenery placements by prototype: {kind: [{p, yaw, s}]}.
 export function scatter(detail = 2) {
-  const r = rng(404), R = (a, b) => a + r() * (b - a), out = { colA: [], colB: [], bed: [], creep: [], arch: [], rack: [], pump: [], tender: [] };
+  const r = rng(404), R = (a, b) => a + r() * (b - a), out = { colA: [], colB: [], bed: [], creep: [], arch: [], rack: [], pump: [], tender: [], litter: [] };
   const reach = [24, 36, 50, 64, 72][detail] ?? 72;
   const bend = z => Math.atan((laneX(z + 4) - laneX(z - 4)) / 8);
   const racks = [];
@@ -87,5 +87,11 @@ export function scatter(detail = 2) {
   }
   for (let i = 0; i < 8; i++) { const u = 0.08 + i * 0.045, side = i % 2 ? 1 : -1; out.tender.push({ p: beside(u, side * R(5.2, 7.5), R(2.5, 6.5)), yaw: -side * 1.57 + R(-0.6, 0.6), s: R(0.9, 1.3) }); }
   out.tender[0] = { p: [laneX(HERO[2] + 4) + 4.6, 5.2, HERO[2] + 4], yaw: 2.6, s: 1 };
+  // Low litter between the rows beside the lane, on a stream of its own.
+  const q = rng(977), count = [0, 40, 90, 140, 180][detail] ?? 180;
+  for (let i = 0; i < count; i++) {
+    const z = Z0 - 10 + q() * (LEN + 30), row = Math.floor(q() * 7) - 3, x = laneX(z) + (row + 0.5) * ROW + (q() - 0.5) * 0.8, yaw = q() * 6.28, s = 0.6 + q() * 0.6;
+    if (!blocked(x, z) && Math.hypot(x - HERO[0], z - HERO[2]) > 2.5) out.litter.push({ p: [x, 0, z], yaw, s });
+  }
   return out;
 }

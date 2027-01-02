@@ -3,7 +3,8 @@ import { pipePath } from '../sets/own.js';
 import { surface, FILM } from './pbr.js';
 
 export async function build(ctx) {
-  const S = await stage(ctx, 'tr-drain');
+  // Sludge on the walls: heavy runs with wet hollows, deep enough to read across the sump.
+  const S = await stage(ctx, 'tr-drain', { rt: { gunk: S => surface('gunk', { color: 0x3a4638, rough: 0.28, tile: [2.5, 4], pom: 0.08, fine: true, detail: S.tier, finish: { weather: 0.6, sss: 0.2 }, through: 0x90b080 }) } });
   S.ambient({ sky: 0x4a8898, ground: 0x101818, hemi: 1.0, env: 0.4, bg: 0x040c10, fog: [0x081a22, 0.028] });
   // Lamps that travel with the camera or with Neo stay out of the light estimate effects use.
   const follow = S.light([0, 60, 0], 0x60a0d0, 30, 25, { fxShare: 0 });
@@ -54,6 +55,8 @@ export async function build(ctx) {
   const belly = S.node('belly'), beams = [];
   for (const [x, z] of [[-4, -4], [4, -4], [-4, 4], [4, 4]]) { beams.push(S.shaft([x, 16.4, 200 + z], [x * 0.7, 0, 200 + z * 0.7], 0.6, 3, 0xbcd8ff, 0.035)); beams.push(S.sprite([x, 16.3, 200 + z], 0xcfe6ff, 2.5, 0.5)); }
   beams.push(S.shaft([0, 17, 200], [0, 0, 200], 3.6, 5, 0xd0e8ff, 0.03));
+  // Faint light leaking from the outflow before the ship arrives.
+  const seep = S.beam([0, 9.5, 186.5], [0, 0, 196], { r0: 2.4, radius: 4.5, color: 0x5088a8, intensity: 0.12, raw: true, fixed: true });
   const claw = new THREE.Group(), head = S.node('claw'), fin = S.node('finger'); head.removeFromParent(); fin.removeFromParent(); claw.add(head);
   const fingers = [0, 1, 2, 3].map(i => { const p = new THREE.Group(); p.rotation.y = i * Math.PI / 2 + 0.78; const f = fin.clone(true); f.position.set(0.3, 0.7, 0); p.add(f); claw.add(p); return f; });
   const line = new THREE.Mesh(S.keep(new THREE.CylinderGeometry(0.05, 0.05, 40, 6).translate(0, 21.6, 0)), S.keep(new THREE.MeshStandardMaterial({ color: 0x555a5c, metalness: 1, roughness: 0.4 }))); claw.add(line);
@@ -73,7 +76,7 @@ export async function build(ctx) {
     lamps.forEach((l, i) => { if (!l) return; l.set(inPipe ? 1 : 0); if (!inPipe) return; const n = rib0 + i, p = pipePath(-0.05 + n * 0.055); l.move(p[0] + (n % 2 ? 1.6 : -1.6), p[1] + 1.8, p[2]); });
     if (inPipe) key?.move(cam.x + 1.0, cam.y + 0.8, cam.z + 2.5);
     body?.set(inPipe ? 1 : 0); if (inPipe && g.player) body?.move(g.player.pos[0] + 1.2, g.player.pos[1] + 3, g.player.pos[2] - 1.2);
-    const on = !!c.lights; belly.visible = on; for (const b of beams) b.visible = on; top?.set(on ? (lift ? 0.15 : 1) : 0); S.glow('search', lift ? 0.15 : 1); S.glow('hatch', lift ? 0.6 : 1);
+    const on = !!c.lights; belly.visible = on; seep?.set(inPipe || lift ? 0 : on ? 0.4 : 1); for (const b of beams) b.visible = on; top?.set(on ? (lift ? 0.15 : 1) : 0); S.glow('search', lift ? 0.15 : 1); S.glow('hatch', lift ? 0.6 : 1);
     rim?.set(lift ? 1 : 0); if (lift && g.player) rim.move(g.player.pos[0] - 0.6, g.player.pos[1] + 3.5, g.player.pos[2] - 0.8);
     claw.scale.setScalar(lift ? 0.6 : 1);
     const p = g.props.get('claw'); for (const f of fingers) f.rotation.z = (p?.state || 0) * 0.6 - 0.15;

@@ -26,11 +26,14 @@ export async function build(ctx) {
   sets.forEach((l, i) => instances(S, 'ruin' + i, l));
   for (let i = 0; i < 6; i++) { const x = (r() - .5) * 300; ribs.push({ p: [Math.abs(x) < 50 ? x + 100 : x, -65, 70 + r() * 80], yaw: r() * 3, s: 0.8 + r() * 0.6 }); }
   instances(S, 'ribs', ribs);
+  // Cold light breaking through the storm over the ruins.
+  const rays = [[30, 160, 330, 10, -60, 250, 30], [-60, 170, 360, -90, -60, 290, 22], [120, 150, 300, 100, -60, 230, 26], [70, 180, 420, 60, -60, 340, 40]]
+    .map(([x, y, z, a, b, c, r]) => S.beam([x, y, z], [a, b, c], { r0: r * 0.5, radius: r, color: 0x70b8d0, intensity: 6, raw: true, density: 0.03, falloff: 0.8, soft: 0.9, fixed: true })).filter(Boolean);
   S.haze([[0, -60, 110, 140], [-110, -55, 150, 160], [120, -55, 160, 160]], 0x1e3036, 0.25);
   if (fxFallback(S.V)) drift(S, 500, 0x8a8a88, 0.04);
   let next = 6;
   S.on((dt, rdt, g, c) => {
-    sky.burn.value = c.burn || 0;
+    sky.burn.value = c.burn || 0; for (const b of rays) b.set(1 - (c.burn || 0));
     next -= dt; if (next < 0) { next = 5 + Math.random() * 7; L.strike((Math.random() - .5) * 400, 260, -20, 320, 1.4); }
   });
   return S.done();

@@ -5,6 +5,7 @@ import * as THREE from '../../../vendor/three.module.min.js';
 import { RoomEnvironment } from '../../../vendor/addons/environments/RoomEnvironment.js';
 import * as TX from './tex.js';
 import { peek, TUNE } from '../lib.js';
+import { decalMat } from './decals.js';
 
 let fallback = null;
 // True while gfx/ is still the engine skeleton's stand-in renderer.
@@ -22,11 +23,45 @@ export function screenMat(k = 1.3, tint) {
   m.userData.base = k; return m;
 }
 
+// Concatenate indexed geometries that share an attribute layout, keeping their raw storage.
+function concat(list) {
+  const out = new THREE.BufferGeometry(), g0 = list[0];
+  let nv = 0, ni = 0; for (const g of list) { nv += g.attributes.position.count; ni += g.index.count; }
+  for (const key of Object.keys(g0.attributes)) {
+    const a0 = g0.attributes[key], n = a0.itemSize, arr = new a0.array.constructor(nv * n); let o = 0;
+    for (const g of list) {
+      const a = g.attributes[key];
+      if (a.isInterleavedBufferAttribute) { const s = a.data.stride, src = a.data.array; for (let i = 0; i < a.count; i++) for (let c = 0; c < n; c++) arr[o++] = src[i * s + a.offset + c]; }
+      else { arr.set(a.array.subarray(0, a.count * n), o); o += a.count * n; }
+    }
+    out.setAttribute(key, new THREE.BufferAttribute(arr, n, a0.normalized));
+  }
+  const idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let o = 0, b = 0;
+  for (const g of list) { const s = g.index.array; for (let i = 0; i < g.index.count; i++) idx[o++] = s[i] + b; b += g.attributes.position.count; }
+  out.setIndex(new THREE.BufferAttribute(idx, 1)); out.computeBoundingSphere(); out.computeBoundingBox();
+  return out;
+}
+const layout = g => Object.entries(g.attributes).map(([k, a]) => `${k}${a.itemSize}${a.array.constructor.name}${a.normalized}`).sort().join();
+// Fold the detail groups this tier keeps into the static mesh of the same material, so extra
+// dressing costs no extra draw calls.
+function foldDetail(model, keep) {
+  const meshes = n => (!n ? [] : n.isMesh ? [n] : n.children.filter(c => c.isMesh));
+  const host = new Map(); for (const c of meshes(model.getObjectByName('static'))) host.set(c.material, [c]);
+  const groups = model.children.filter(c => /^(fine|clutter)\d/.test(c.name));
+  for (const g of groups) for (const c of meshes(g)) {
+    const L = host.get(c.material);
+    if (!L) host.set(c.material, [c]); else if (c.geometry.index && L[0].geometry.index && layout(L[0].geometry) === layout(c.geometry)) L.push(c);
+  }
+  for (const [h, ...rest] of host.values()) if (rest.length) { h.geometry = keep(concat([h, ...rest].map(c => c.geometry))); for (const c of rest) c.removeFromParent(); }
+  for (const g of groups) if (g.parent && !g.isMesh && !g.children.length) g.removeFromParent();
+}
+
 export async function stage(ctx, name, o = {}) {
   const { V, R, root, def, variant, q } = ctx;
   const fb = isFallback(R), letGo = TX.retain();
   const S = { V, R, root, def, variant, q, fb, g: ctx.g, t: 0, lights: [], emis: {}, mats: {}, nodes: {}, ups: [], resets: [], props: {}, own: [], dim: def.env?.dim ?? 1, power: 1 };
   S.ext = {};
+  S.tier = Math.min(4, q.detail ?? 2);
   S.ch = () => { const c = peek(S.g); return S.hasExt ? Object.assign(S.mix ||= {}, S.ext, c) : c; };
   S.add = (obj, parent = root) => { parent.add(obj); return obj; };
   S.keep = x => { S.own.push(x); return x; };
@@ -43,12 +78,23 @@ export async function stage(ctx, name, o = {}) {
       model = src.scene.clone(true);
       model.traverse(c => { if (!c.isMesh) return; const m = c.material; if (m.name.startsWith('lib_')) c.material = TX.fallbackMaterial(m.name.slice(4).split('__')[0], m.userData); c.castShadow = !c.userData.noshadow && !c.parent?.userData.noshadow; c.receiveShadow = true; });
     } else model = await R.loadModel(path);
+    // Detail groups above this tier are dropped outright.
+    const drop = [], atlases = new Set();
+    model.traverse(c => {
+      if (c.userData.mx_detail > S.tier) drop.push(c);
+      else if (c.isMesh && c.material.name?.startsWith('rt_decal_')) atlases.add(c.material.name.slice(9).split('.')[0]);
+    });
+    for (const c of drop) c.removeFromParent();
+    for (const a of atlases) if (!S.mats['decal_' + a]) {
+      try { S.mats['decal_' + a] = S.keep(await decalMat(S, a)); } catch (e) { console.warn('decals', e); S.mats['decal_' + a] = S.keep(new THREE.MeshBasicMaterial({ visible: false })); }
+    }
     model.traverse(c => {
       if (c.name) S.nodes[c.name] ||= c;
       if (!c.isMesh) return;
       const nm = c.material.name || '';
       if (nm.startsWith('rt_')) {
         const key = nm.slice(3).split('.')[0];
+        if (key.startsWith('decal_')) { c.material = S.mats[key]; c.castShadow = false; c.receiveShadow = true; c.renderOrder = 1; c.userData.noGI = true; c.userData.pom = false; return; }
         S.mats[key] ||= own(o.rt?.[key]?.(S) || (key === 'screen' ? screenMat() : key === 'plaque' ? new THREE.MeshStandardMaterial({ map: TX.plaqueTex(), roughness: .4, metalness: .6 }) : new THREE.MeshStandardMaterial({ color: 0x444444 })));
         c.material = S.mats[key]; c.castShadow = false;
       } else if (nm.startsWith('em_')) {
@@ -56,7 +102,9 @@ export async function stage(ctx, name, o = {}) {
         if (!S.emis[key]) { const e = c.material, col = e.emissive.clone(), k = e.emissiveIntensity || 1; S.emis[key] = S.keep(new THREE.MeshBasicMaterial({ color: col.clone().multiplyScalar(k) })); S.emis[key].userData = { col, k }; }
         c.material = S.emis[key]; c.castShadow = false;
       } else if (nm.startsWith('ds_')) c.material.side = THREE.DoubleSide;
+      else if (c.material.userData?.finish && typeof c.material.userData.finish === 'string') c.material.userData.finish = JSON.parse(c.material.userData.finish);
     });
+    foldDetail(model, S.keep);
     if (parent) parent.add(model);
     return model;
   };
@@ -126,7 +174,7 @@ export async function stage(ctx, name, o = {}) {
     S.on(() => { if (R.scene.environment !== envTex || R.scene.children.some(c => c.isLight && c.visible)) apply(); });
     S.cleanup = () => { for (const c of R.scene.children) if (c.isLight && c.userData.tv !== undefined) { c.intensity = c.userData.tv; c.visible = c.userData.tvv; delete c.userData.tv; delete c.userData.tvv; } R.scene.environment = null; R.scene.fog = null; };
   };
-  S.setPower = p => { S.power = p; for (const e of S.lights) if (!e.fixed) e.set(p); for (const k in S.emis) if (!S.emis[k].userData.fixed) S.glow(k, 0.08 + 0.92 * p); if (S.hemi) { S.hemi.intensity = S.hemiBase * (0.2 + 0.8 * p); R.scene.environmentIntensity = (S.envBase ??= R.scene.environmentIntensity) * (0.15 + 0.85 * p); } };
+  S.setPower = p => { S.power = p; for (const e of S.lights) if (!e.fixed) e.set(p); for (const b of S.beams) if (!b.fixed) b.set(p); for (const k in S.emis) if (!S.emis[k].userData.fixed) S.glow(k, 0.08 + 0.92 * p); if (S.hemi) { S.hemi.intensity = S.hemiBase * (0.2 + 0.8 * p); R.scene.environmentIntensity = (S.envBase ??= R.scene.environmentIntensity) * (0.15 + 0.85 * p); } };
 
   // ---------------------------------------------------------- dressing helpers
   S.sprite = (pos, color, size, opacity = 0.5, parent = root) => {
@@ -152,6 +200,19 @@ export async function stage(ctx, name, o = {}) {
     const m = S.keep(new THREE.MeshBasicMaterial({ map: TX.beamTex(), color, opacity, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false }));
     for (let i = 0; i < n; i++) { const p = new THREE.Mesh(geo, m); p.rotation.y = i * Math.PI / n; g.add(p); }
     g.userData.mat = m; g.userData.o = opacity; root.add(g); return g;
+  };
+  // A shaft of light where it enters through an opening or falls from a lamp. List the most
+  // important first: lower tiers and handhelds keep only the first few. Returns {set(k)} or null.
+  S.beams = [];
+  // `intensity` is the brightness seen across the beam, whatever its thickness; `raw` passes it on unscaled.
+  S.beam = (pos, target, { intensity = 0.5, fixed = false, raw = false, ...d } = {}) => {
+    if (fb || !R.addVolume || !q.vol || S.beams.length >= [0, 2, q.handheld ? 4 : 6, 10, 12][S.tier]) return null;
+    const across = d.size ? Math.sqrt(d.size[0] * d.size[1]) * Math.sqrt(d.spread ?? 1.15) : ((d.r0 ?? 0.1) + (d.radius ?? 1)) * 0.8;
+    const k0 = raw ? intensity : intensity * 3 / Math.max(0.5, across);
+    const v = R.addVolume({ type: d.size ? 'shaft' : 'cone', pos, target, intensity: k0, soft: 0.7, falloff: 1.1, noise: 0.5, aniso: 0.25, ...d });
+    if (!v) return null;
+    const b = { v, fixed, set(k) { v.intensity = k0 * k; v.enabled = k > 0.01; } };
+    S.beams.push(b); return b;
   };
   S.motes = (center, size, n = 200, color = 0xffffff, sz = 0.02, opacity = 0.5) => {
     if (!fxFallback(V) && def.emitters?.some(e => e.fx === 'dust_motes')) return null;
