@@ -80,3 +80,10 @@ test('grave scenes keep the crew away', async () => {
   assert.ok(isSolemn(d)); assert.equal(L.here(d).length, 0);
   d.ch.scenes[0].solemn = false; assert.equal(L.here(d).length, 1);
 });
+
+test('tall screens keep a fair share of the width', async () => {
+  const { tallFov } = await mod('core/lens.js');
+  const wide = (f, a) => Math.tan(f * Math.PI / 360) * a;
+  assert.equal(tallFov(50, 16 / 9), 50);
+  for (const f of [25, 40, 55]) { const t = tallFov(f, 0.46, 0.6, 100); assert.ok(t > f && t <= 100); assert.ok(wide(t, 0.46) > wide(f, 16 / 9) * 0.5); }
+});

@@ -62,7 +62,7 @@ export const P = {
   endureSec: 30, endureWaves: 4, endureDrainPerSec: 0.22, endureRegenPerSec: 0.12, endureWarnSec: 1.0, endureWaveSec: 2.6, endureBreathSec: 5, endureBreathRegen: 0.3, endureOrbMps: 2.2,
 
   // cross
-  crossMps: 4.2, crossLaneM: 3.6, crossCarMps: 11, crossGapSec: 2.6, crossHits: 3, crossSpanM: 45, crossHopSec: 0.25,
+  crossMps: 4.2, crossLaneM: 3.6, crossCarMps: 11, crossGapSec: 2.6, crossHits: 3, crossSpanM: 45, crossHopSec: 0.25, crossWarnSec: 1.3,
 
   // keepy
   keepyN: 8, keepyAirSec: 1.05, keepyWindowMs: 230, keepyPerfectMs: 80, keepyDrops: 3, keepyDriftM: 0.7, keepyContactSec: 0.07,

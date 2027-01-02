@@ -288,7 +288,8 @@ export class Director {
   // Background people scattered over an area [x0, z0, x1, z1].
   crowd(n, area, { models = ['man', 'man2', 'woman', 'woman2', 'man3', 'woman3'], anims = ['idle', 'talk', 'idle2', 'listen'], wander = false, gap = 0.9, face } = {}) {
     const out = [], [x0, z0, x1, z1] = area; let tries = 0;
-    const cap = Math.round(n * (this.crowdK ?? 1));
+    const k = this.crowdK ?? 1; let have = 0; for (const id in this.cast) if (this.cast[id].extra) have++;
+    const cap = Math.max(0, Math.min(Math.round(n * k), Math.round(T.crowdMax * k) - have));
     while (out.length < cap && tries++ < cap * 20) {
       const x = x0 + (x1 - x0) * this.rand(), z = z0 + (z1 - z0) * this.rand();
       if (this.w.blocked(x, z, 0.35) || Object.values(this.cast).some(c => Math.hypot(c.x - x, c.z - z) < gap)) continue;
@@ -608,7 +609,7 @@ export function rehearse(d, budgetMs = 120) {
   const note = r => { for (const id in r.cast) { const a = r.cast[id]; models.add(a.model); if (a.held) props.add(a.held); } for (const id in r.props) props.add(r.props[id].model); };
   try {
     const r = new Director(d.ch, { load: (s, go) => { if (first) { first = false; go(); } }, on: e => { if (e === 'game' || e === 'use') note(r); } }, { games: d.games, layouts: d.layouts });
-    r.flags = structuredClone(d.flags); r.start(d.si); note(r);
+    r.rehearsal = true; r.flags = structuredClone(d.flags); r.start(d.si); note(r);
     for (let n = 0; n < 4000 && (r.mode === 'play' || r.mode === 'fail'); n++) {
       if (r.mode === 'fail') r.pass();
       r.update(1 / 15, autopilot(r));

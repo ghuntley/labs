@@ -141,10 +141,23 @@ export class Play extends Game {
     const g = this.g, w = g.w, c = g.pos(this.me);
     if (!w.indoor) return this.follow({ dist, pitch: 0.3, shoulder: 0 });
     const mid = { x: clamp(c.x, w.b[0] + 1, w.b[2] - 1), z: clamp(c.z, w.b[1] + 1, w.b[3] - 1) };
-    let best = this.me.ry + Math.PI, bs = -1;
-    for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, r = w.ray(mid.x, mid.z, Math.sin(a), Math.cos(a), dist + 2, 2.2), s = r - Math.abs(wrap(a - this.me.ry - Math.PI)) * 0.3; if (s > bs) { bs = s; best = a; } }
-    const f = { x: c.x, z: c.z }; let R = null;
+    let best = this.me.ry + Math.PI, bs = -1e9;
+    const choose = seen => {
+      bs = -1e9;
+      for (let i = 0; i < 16; i++) {
+        const a = i / 16 * Math.PI * 2, dx = Math.sin(a), dz = Math.cos(a), r = w.ray(mid.x, mid.z, dx, dz, dist + 2, 2.2);
+        let s = r - Math.abs(wrap(a - this.me.ry - Math.PI)) * 0.3;
+        if (seen) { // hanging lamps and signs have no colliders
+          const L = Math.max(1.2, Math.min(dist, r - 0.6)), y = Math.min(c.y + up, Math.max(w.ceil, c.y + 2.4) - 0.25);
+          for (const o of [-1.2, 0, 1.2]) { const x = c.x + dz * o, z = c.z - dx * o; s -= (1 - seen({ x, y: c.y + 1.2, z }, { x: x + dx * L, y, z: z + dz * L })) * 2.5; }
+        }
+        if (s > bs) { bs = s; best = a; }
+      }
+    };
+    choose(null);
+    const f = { x: c.x, z: c.z }; let R = null, looked = false;
     this.view(dt => {
+      if (!looked && g.sight) { looked = true; choose(g.sight({ x: c.x, y: c.y + 1.5, z: c.z }, dist + 1.5)); g.camState.yaw = g.camYaw = wrap(best + Math.PI); }
       let x = this.me.x, z = this.me.z, n = 2; x *= 2; z *= 2;
       for (const o of others()) if (dist2(o, this.me) < 7) { x += o.x; z += o.z; n++; }
       f.x = damp(f.x, x / n, 4, dt); f.z = damp(f.z, z / n, 4, dt);
