@@ -4,10 +4,12 @@ import numpy as np
 from model import *
 from parts import *
 
-DECK = Mat('deck', '#6e6f6d', 0.5, 0.15, 0.2)
-HULL = Mat('plating', '#8e8e8a', 0.55, 0.1, 0.2)
-LINER = Mat('clean', '#a8a69f', 0.5, 0.0, 0.1)
-WORKS = Mat('greeble', '#6a6c6c', 0.5, 0.3, 0.1)
+DECK = photo('p_deck', r=0.45, m=0.15, k=1.1)
+HULL = photo('p_panel', r=0.55, k=0.85)
+LINER = photo('p_pad', r=0.8, k=0.9)
+WORKS = photo('p_works', r=0.5, k=1.3)
+HEAVY = photo('p_heavy', r=0.5, k=1.4)
+ARMOR = photo('p_hull', r=0.5, k=1.4)
 DOOR = [(-1.25, 0), (1.25, 0), (1.25, 2.05), (0.8, 2.55), (-0.8, 2.55), (-1.25, 2.05)]
 
 

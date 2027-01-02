@@ -10,6 +10,9 @@ LAYERS = [('plain', 1.0), ('paint', 1.2), ('plastic', 0.6), ('brushed', 0.8), ('
           ('quilt', 0.8), ('leather', 0.5), ('foil', 0.8), ('carbon', 0.25), ('deck', 2.0), ('grate', 0.8), ('louver', 0.6), ('perf', 0.4),
           ('plating', 2.4), ('greeble', 1.6), ('ribbed', 0.5), ('braid', 0.2), ('tread', 0.6), ('clean', 2.4), ('ripstop', 1.0), ('worn', 1.0),
           ('frost', 1.0), ('mesh', 0.3), ('cast', 1.0), ('velcro', 0.3), ('hazard', 0.5), ('knurl', 0.1), ('cells', 0.6), ('wrap', 0.6)]
+NPROC = len(LAYERS)
+PHOTO = ['p_works', 'p_panel', 'p_avion', 'p_bags', 'p_deck', 'p_heavy', 'p_life', 'p_lab', 'p_pad', 'p_hull', 'p_grow', 'p_foil', 'p_ctrl', 'p_case', 'p_cryo', 'p_food']
+LAYERS += [(n, {'p_deck': 2.0, 'p_hull': 2.4, 'p_panel': 2.4, 'p_pad': 1.6, 'p_foil': 1.2}.get(n, 1.8)) for n in PHOTO]
 LIDX = {n: i for i, (n, _) in enumerate(LAYERS)}
 LSIZE = dict(LAYERS)
 
@@ -46,6 +49,10 @@ class Mat:
         return c, [L, q(s.r), q(s.m), q(s.w)]
 
 
+def photo(name, c='#ffffff', r=0.55, m=0.0, k=1.0, **kw):
+    """A photographic layer. The shader doubles its tint, so k=1 shows the picture as it is."""
+    from common import lin2srgb
+    return Mat(name, tuple(lin2srgb(lin(c) * 0.5 * k)), r, m, 0.0, **kw)
 def paint(c='#b8b6b0', r=0.48, w=0.35, **k): return Mat('paint', c, r, 0.0, w, **k)
 def comp(c='#c4c2bc', r=0.42, w=0.2, **k): return Mat('plastic', c, r, 0.0, w, **k)        # moulded composite
 def worn(c='#8a8c8c', r=0.55, w=0.6, **k): return Mat('worn', c, r, 0.0, w, **k)
@@ -142,6 +149,16 @@ class G:
         M = xf(x, y, z, ry); s.add(mat, g, M, lm)
         if two: s.add(mat, g, M @ Ry(PI), lm)
         return s
+    def skin(s, mat, x, y, z, w, h, uv=(0, 0, 1, 1), n=1, ry=0.0):
+        """A rectangle facing +z with one photographic tile fitted to it."""
+        t = LSIZE.get(mat.layer, 1.0) * mat.s
+        return s.add(mat, quad((-w / 2, -h / 2, 0), (w, 0, 0), (0, h, 0), n, n, uv=tuple(v * t for v in uv)), xf(x, y, z, ry))
+    def tskin(s, mat, x, y, z, w, d, uv=(0, 0, 1, 1)):
+        with s.at(x, y, z, rx=-PI / 2): return s.skin(mat, 0, 0, 0, w, d, uv)
+    def pbox(s, mat, body, x, y, z, w, h, d, uv=(0, 0, 1, 1), bev=0.015):
+        """A box standing on y with a photographic tile on its front."""
+        s.box(body, x - w / 2, y, z - d / 2, x + w / 2, y + h, z + d / 2, bev=bev)
+        return s.skin(mat, x, y + h / 2, z + d / 2 + 0.003, w - 2 * bev, h - 2 * bev, uv)
     def top(s, mat, x, y, z, w, d, ry=0.0, uv=(0, 0, 1, 1)):
         """Horizontal rectangle facing up; the top of the image points to -z."""
         return s.add(mat, quad((-w / 2, 0, d / 2), (w, 0, 0), (0, 0, -d), uv=uv), xf(x, y, z, ry))

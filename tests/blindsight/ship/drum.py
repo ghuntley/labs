@@ -58,42 +58,30 @@ def _bay(g, kind, seed):
     R = random.Random(seed); w, h = BW, BH
     base = R.choice([BONE, BONE2, PALE])
     frame(g, SLATE, 0, 0, -0.12, w, h, 0.08, 0.26, c=0.12)
-    if kind == 0:   # plain liner with a service hatch
-        plate(g, base, -0.85, 0, -0.1, 1.6, h - 0.2, 0.2, c=0.08); plate(g, base.k(0.95), 0.85, 0.5, -0.1, 1.6, 1.05, 0.2, c=0.08); plate(g, BONE2, 0.85, -0.55, -0.1, 1.6, 0.95, 0.18, c=0.08)
-        plate(g, base.k(0.9), -0.85, 0.1, 0.1, 0.9, 1.1, 0.02, c=0.1); handle(g, -0.85, -0.3, 0.12, 0.3, mat=ALU, out=0.05)
-        vent(g, 0.85, -0.55, 0.08, 1.1, 0.5, BONE2, 8); decal(g, R.choice(['n03', 'n07', 'nA2', 'nC3']), 0.5, 0.7, 0.1, 0.4, '#55554f', 0.7)
-        decal(g, 'p_press', 1.2, 0.3, 0.1, 0.3)
+    def pair(t1, t2, k=1.1):
+        for i, t in enumerate((t1, t2)): g.skin(photo(t, r=0.6, k=k), (i - 0.5) * 1.68, 0, -0.06, 1.68, h - 0.14, (0, 0, 0.8, 1) if R.random() < 0.5 else (1, 0, 0.2, 1))
+        g.cc(SLATE, 0, 0, -0.03, 0.06, h - 0.1, 0.08, bev=0.01)
+    v = seed % 7
+    if kind == 0:   # liner with a service hatch
+        pair('p_panel', 'p_panel' if v else 'p_pad', 1.0)
+        handle(g, -0.85, -0.5, -0.05, 0.4, mat=ALU, out=0.07); decal(g, R.choice(['n03', 'n07', 'nA2', 'nC3']), 0.6, 0.6, -0.05, 0.4, '#44443f', 0.7)
     elif kind == 1:  # open machinery
-        g.panel(WORKS, 0, 0, -0.08, w - 0.1, h - 0.1, uv=None)
-        for i, (y, r, m) in enumerate(((-0.7, 0.09, ALU), (-0.45, 0.06, COPPER), (0.75, 0.11, GREY), (0.5, 0.04, Mat('wrap', '#b8b0a0', 0.8)))):
-            g.rod(m, (-w / 2, y, 0.08), (w / 2, y, 0.08), r, n=10, caps=False)
-            for x in (-1.1, 0.3, 1.3): flange(g, (x + i * 0.1, y, 0.08), (1, 0, 0), r)
-        for x in (-1.0, 0.2, 1.0):
-            g.cc(R.choice([GREY, SLATE, OLIVE, BONE2]), x, 0.05, 0.1, R.uniform(0.4, 0.7), R.uniform(0.4, 0.6), 0.3, bev=0.02)
-        leds(g, 0.05, 0.15, 0.255, 5); valve(g, (-0.4, -0.7, 0.15)); greebles(g, -1.6, 1.6, -1, 1, -0.08, 14, 0.12, seed=seed)
+        pair('p_works', 'p_life' if v else 'p_heavy', 1.3)
+        for i, (y, r, m) in enumerate(((-0.75, 0.08, ALU), (0.8, 0.1, Mat('wrap', '#b8b0a0', 0.8)))):
+            g.rod(m, (-w / 2, y, 0.12), (w / 2, y, 0.12), r, n=10, caps=False)
+            for x in (-1.1, 0.3, 1.3): flange(g, (x + i * 0.1, y, 0.12), (1, 0, 0), r)
+        leds(g, 0.05, 0.15, 0.02, 5)
         loom(g, [(-1.7, 0.3, 0.05), (-0.5, 0.38, 0.2), (0.6, -0.25, 0.28), (1.7, -0.2, 0.05)], 5, 0.015, 0.05, seed=seed)
     elif kind == 2:  # stowage under netting
-        g.panel(Mat('perf', '#55585a', 0.6, 0.5), 0, 0, -0.08, w - 0.1, h - 0.1, uv=None)
-        x = -1.6
-        while x < 1.3:
-            bw = R.uniform(0.5, 0.8); y = -1.0
-            while y < 0.6:
-                bh = R.uniform(0.4, 0.7); c = R.choice(['#b8b2a2', '#c8c4b8', '#8a8c80', '#6a7278', '#a8744a'])
-                if R.random() < 0.8: g.soft(cloth(c, 'fabric', w=0.1), x + bw / 2, y + bh / 2, 0.1, bw - 0.04, bh - 0.04, 0.36, 0.35, 10, 6)
-                else: g.cc(worn(c), x + bw / 2, y + bh / 2, 0.08, bw - 0.05, bh - 0.05, 0.32, bev=0.02)
-                y += bh
-            x += bw
-        net(g, -1.62, 1.62, -1.02, 1.02, 0.27, 0.4, 0.06)
+        pair('p_bags', 'p_bags', 1.2)
+        for i in range(3): g.soft(cloth(R.choice(['#a8a294', '#8a8c80', '#7a8088']), 'fabric', w=0.1), -1.1 + i * 1.1 + R.uniform(-0.2, 0.2), R.uniform(-0.6, 0.6), 0.08, 0.6, 0.45, 0.3, 0.35, 10, 6)
+        net(g, -1.62, 1.62, -1.02, 1.02, 0.2, 0.5, 0.06)
     elif kind == 3:  # padded liner
-        for i in range(4):
-            for j in range(2): g.soft(cloth('#b5b0a4' if (i + j) % 3 else '#9a968c', 'quilt', 0.85, 0.2), -1.23 + i * 0.82, -0.52 + j * 1.04, 0.0, 0.8, 1.02, 0.22, 0.3, 10, 8)
-        handle(g, 0, 0, 0.1, 0.6); handle(g, -1.23, 0.6, 0.1, 0.4, True)
+        pair('p_pad', 'p_pad', 0.9)
+        handle(g, 0, 0, 0.0, 0.6); handle(g, -1.23, 0.6, -0.05, 0.4, True)
     elif kind == 4:  # equipment racks
-        plate(g, GRAPH, 0, 0, -0.1, w - 0.15, h - 0.15, 0.1)
-        for i in range(5):
-            x = -1.28 + i * 0.64; g.cc(R.choice([SLATE, GREY, BONE2]), x, 0, 0.08, 0.6, 1.9, 0.2, bev=0.015)
-            if i % 2: g.panel(scr('rackface', 0.6, anim=5 if i == 1 else 0), x, 0.2, 0.183, 0.5, 1.2)
-            else: vent(g, x, 0.4, 0.18, 0.44, 0.7, SLATE, 8); plate(g, GREY, x, -0.5, 0.18, 0.44, 0.5, 0.02, c=0.04); leds(g, x - 0.1, -0.4, 0.203, 4)
+        pair('p_avion', 'p_avion', 1.5)
+        g.panel(scr('rackface', 0.6, anim=5), 0.8, 0.1, -0.04, 0.5, 1.0); leds(g, -1.2, -0.4, -0.04, 6, 0.06, s=0.025)
     elif kind == 5:  # tanks
         g.panel(WORKS.k(0.8), 0, 0, -0.08, w - 0.1, h - 0.1, uv=None)
         for i in range(3):
@@ -175,7 +163,7 @@ def build(S):
         # kerb where deck meets hull
         G_.gallery(S, sec); G_.deckwork(S)
         # ---- hull backing
-        S.add(Mat('plating', '#5e605f', 0.6, 0.2, 0.1), sec.sheet(A0 - 0.05, TAU - A0 + 0.05, Z0, Z1, -0.25, 64, 4), lm=0.5)
+        S.add(ARMOR, sec.sheet(A0 - 0.05, TAU - A0 + 0.05, Z0, Z1, -0.25, 64, 4), lm=0.5)
         # ---- frames
         zs = [-14, -11.2, -7.2, -3.2, 0.8, 4.8, 8.8, 12.8]
         for z in zs[1:]:
@@ -201,7 +189,7 @@ def build(S):
                 if i in (0, nb - 1) and k == 'bay5a': k = 'bay0b'
                 S.put(k, m=sec.wall(a, z, 0.0) @ Sc(1.02, da * R_ / BH * 1.08, 1), lit='volume' if 2 < i < nb - 3 else 'vertex', **({'tint': tints[b]} if (i + b) % 3 else {}))
         # aft strip and the bearing race forward
-        S.add(HULL, sec.sheet(A0, TAU - A0, 12.9, 14, 0.0, 64, 1), lm=0.5)
+        S.add(ARMOR, sec.sheet(A0, TAU - A0, 12.9, 14, 0.0, 64, 1), lm=0.5)
         S.add(WORKS, sec.sheet(A0, TAU - A0, -14, -11.3, -0.1, 64, 1), lm=0.5)
         for z in (HZ - 0.75, HZ + 0.75): hoop(S, sec, GRAPH, A0 + 0.1, TAU - A0 - 0.1, z, 0.2, 0.9, 64)
         for i in range(10):
@@ -230,7 +218,8 @@ def build(S):
                 strip(S, p0, p1, ch if on else 'key2', 22 if on else 10, 0.07, 5 if on else 3, d=(n[0], n[1], 0), rng=22, key=False)
         for z, a in ((-7.2, 1.9), (0.8, 4.3), (8.8, 2.0), (-3.2, 3.9)):
             n = sec.at(a)[1]; beacon(S, sec.P(a, z, 0.47), (n[0], n[1], 0), 'emerg', 40, 20)
-        for s, z in ((1, -10), (1, -2), (1, 6), (-1, -6), (-1, 2), (-1, 10)): beacon(S, (s * 5.55, 3.85, z), (-1, 0, 0), 'emerg', 30, 14)
+        for s, z in ((1, -10), (1, -2), (1, 6), (-1, -6), (-1, 2), (-1, 10)): beacon(S, (s * 5.55, 3.85, z), (-1, 0, 0), 'emerg', 45, 16)
+        for z in (-10, -5, 0, 5, 10): S.point((0, 4.5, z), 30, 'emerg', rng=14, rad=0.3, key=False)
         # red leaking in around the forward bearing
         for a in np.linspace(1.3, TAU - 1.3, 7):
             p0, p1 = sec.P(a - 0.2, -13.7, 0.15), sec.P(a + 0.2, -13.7, 0.15); S.tube(lamp('out', 4), sec.path(a - 0.2, a + 0.2, -13.75, 0.1, 6), 0.04, n=5)
@@ -246,7 +235,7 @@ def build(S):
         for z, ch, i, cone in ((-4.0, 'key', 22, 60), (8.0, 'key', 40, 70), (1.5, 'key2', 30, 70), (-9.5, 'fail', 30, 70)):
             S.rod(GRAPH, (0, CY - 1.0, z), (0, CY - 1.5, z), 0.04); downlight(S, (0, CY - 1.55, z), (0, -1, 0), ch, i, 0.22, cone, 6, rng=16, key=z > 0, volumetric=1.2)
         # a warm key raking across the table from one side, and a cooler, weaker answer from the other
-        for p, t, ch, i, k in (((-3.0, 3.5, -1.6), (0.4, 1.1, -4.4), 'side', 75, True), ((3.2, 3.9, -6.6), (-0.6, 1.2, -3.8), 'key2', 16, False)):
+        for p, t, ch, i, k in (((-3.4, 3.3, -2.6), (0.6, 1.1, -4.4), 'side', 80, True), ((3.2, 3.9, -6.6), (-0.6, 1.2, -3.8), 'key2', 16, False)):
             p, t = A(p), A(t); S.pipe(GRAPH, [(p[0] * 0.25, CY - 0.9, p[2]), (p[0], p[1] + 0.6, p[2]), p + (0, 0.05, 0)], 0.035, bend=0.3)
             downlight(S, p, t - p, ch, i, 0.2, 62, 5, rng=12, key=k, inner=0.4, volumetric=1.0)
 
@@ -257,7 +246,7 @@ def endcap(S, sec, fwd):
     """Bulkhead closing the drum, in a frame where +z points into the drum."""
     o = [(x * 1.04, CY + (y - CY) * 1.04) for x, y in sec.p[::2] if y > 0.3]
     o = [(-1.6, 0.0), (1.6, 0.0)] + [q for q in o if q[0] > 0] + [q for q in o if q[0] <= 0]
-    endwall(S, Mat('plating', '#85857f', 0.55, 0.15, 0.2), o, 0.8, 1.3, 2.6)
+    endwall(S, photo('p_hull', r=0.55, k=1.9, s_=1.5), o, 0.8, 1.3, 2.6)
     # concentric stiffeners and spokes
     for r, d in ((2.6, 0.25), (4.4, 0.18), (6.2, 0.2)):
         a0, a1 = (-PI, PI) if r < 4 else (-PI + 0.75, PI - 0.75)
@@ -294,7 +283,7 @@ def endcap(S, sec, fwd):
     # the doorway and what flanks it
     S.put('gate', 0, 0, 0.1)
     for s in (-1, 1):
-        panels(S, s * 1.8 if s > 0 else -4.2, 4.2 if s > 0 else -1.8, 0.0, 2.9, 0.02, seed=int(fwd) * 3 + s, size=1.2, busy=0.4)
+        S.skin(photo('p_panel' if (s > 0) == fwd else 'p_works', k=1.0 if (s > 0) == fwd else 1.3), s * 3.0, 1.45, 0.03, 2.4, 2.9, (0.1, 0, 0.9, 1), n=3)
         S.box(SLATE, min(s * 1.75, s * 4.3), 2.9, 0, max(s * 1.75, s * 4.3), 3.05, 0.2, bev=0.02)
     decal(S, 't_fwd' if fwd else 't_aft', 0, 3.45, 0.0, 1.6, '#c8c4b8', 0.8)
     with S.at(2.3, 1.3, 0.06): S.put('keypadbox')
@@ -351,7 +340,7 @@ def furnish(S, sec, R):
         ground(S)
         # clutter in clusters at the edges
         for n, x, z, r in (('duffel', 2.7, 11.7, 0.4), ('case0', -2.5, 12.4, 1.2), ('case1', 2.3, 12.9, 0.2), ('duffel', -2.6, -12.5, 2.2), ('bag2', -3.3, -12.9, 0.3), ('bag0', 3.4, 12.6, 1.0),
-                           ('coil', -3.6, -1.9, 0), ('bag3', 4.9, 6.6, 1.4), ('ball', 3.3, 5.6, 0)):
+                           ('coil', -4.9, -1.9, 0), ('bag3', 4.9, 6.7, 1.4), ('ball', 3.3, 5.6, 0)):
             S.put(n, x, fl(x) - 0.04, z, ry=r, rz=-math.atan(0.15 * max(0, abs(x) - 1.6)) * (1 if x > 0 else -1) * 0.8)
         for x, z, n, w in ((0.4, 7, 'd_scuff', 2.4), (-0.5, -0.3, 'd_scuff', 2.2), (0.3, -9, 'd_stain', 2.5), (-0.6, 10.5, 'd_stain2', 2)): fdecal(S, n, x, 0, z, w, '#151515', 0.35, rot=x * 3)
         for z, r in ((-12.6, PI / 2), (12.6, -PI / 2)):
@@ -377,9 +366,8 @@ def ground(S):
     S.torus(lamp('bio', 1.6), t['x'], t['y'] - 0.02, t['z'], 0.6, 0.012, 8, 4)
     for i in range(2): run(S, (ALU, TEAL)[i], [(t['x'], t['y'] + 2.8, t['z'] + i * 0.15 - 0.07), (t['x'], 3.85, t['z'] + i * 0.15 - 0.07), (5.7, 3.85, t['z'] + i * 0.15 - 0.07)], 0.04)
     # stores gathered against the gallery and beside the furniture
-    for n, x, z, r in (('stack', 4.95, -0.6, -PI / 2), ('bottles', 5.2, 0.75, -PI / 2), ('cart', 4.9, 4.15, 0.2), ('stack', 5.0, -5.3, -PI / 2 + 0.05), ('bottles', -5.2, -2.5, PI / 2),
-                       ('stack', -4.95, -6.0, PI / 2), ('cart', -4.8, 2.5, 1.3), ('stack', -4.95, 7.0, PI / 2 - 0.05), ('bottles', -5.2, 8.3, PI / 2), ('stack', 4.95, 12.6, -PI / 2), ('bottles', -5.2, -13.0, PI / 2),
-                       ('cart', 4.9, -2.0, 2.9)):
-        S.put(n, x, fl(x) + 0.03, z, r)
-    for n, x, z, r in (('bag1', 4.3, 0.6, 1.2), ('case2', 4.4, 6.1, 0.4), ('bag0', -4.3, 7.9, 0.5), ('case0', -4.4, -7.1, 1.0), ('bag2', 4.5, -4.2, 0.3), ('duffel', -4.6, 0.6, 1.5), ('bag4', -4.5, 1.4, 0.2)):
+    for n, x, z, r in (('stack', 5.25, 0.75, -PI / 2), ('cart', 5.2, 4.1, PI / 2), ('bottles', 5.3, -5.6, -PI / 2), ('bottles', -5.3, -2.5, PI / 2),
+                       ('stack', -5.25, -5.8, PI / 2), ('cart', -5.2, 2.6, PI / 2), ('stack', -5.25, 6.8, PI / 2), ('bottles', -5.3, 8.0, PI / 2), ('stack', 5.25, 12.6, -PI / 2), ('bottles', -5.3, -12.9, PI / 2)):
+        S.put(n, x, fl(x) + 0.03, z, r, sc=0.85)
+    for n, x, z, r in (('bag1', 4.85, 6.0, 1.5), ('case2', 4.75, 5.5, 0.4), ('bag0', -4.9, -6.8, 1.4), ('bag4', 4.9, 7.4, 0.2)):
         S.put(n, x, fl(x) - 0.03, z, r, rz=G_.tilt(x) * 0.8)
