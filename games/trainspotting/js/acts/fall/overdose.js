@@ -230,10 +230,10 @@ const stair = scene({
       const n = Math.floor((z + 3) / 0.32); if (n !== step) { step = n; g.sfx('thud', 0.35, 0.8 + g.rand() * 0.2); }
       const bump = Math.abs(Math.sin((z + 3) / 0.32 * PI)) * 0.05;
       Object.assign(me.b, { x: -0.85, z, y: hAt(z) + 0.12 + bump, ry: S }); me.tilt = z < 3.2 ? slope : damp(me.tilt, 0, 5, dt);
-      const sz = z + 1.35; Object.assign(sw.b, { x: -0.85, z: sz, y: hAt(sz) + 0.05, ry: N });
+      const sz = z + 1.2; Object.assign(sw.b, { x: -0.85, z: sz, y: hAt(sz) + 0.1, ry: N });
     });
-    sw.pose('lean'); sw.overlay = 'hands';
-    g.cam(fnCam(() => ({ pos: [0.15, hAt(z - 2.5) + 2.3, Math.max(-6, z - 2.6)], at: [-0.85, hAt(z) + 0.5, z + 0.8], fov: 58 })));
+    sw.pose('drag');
+    g.cam(fnCam(() => ({ pos: [0.1, hAt(z - 2.2) + 2.1, Math.max(-6, z - 2.3)], at: [-0.85, hAt(z) + 0.3, z + 0.6], fov: 56 })));
     yield 1.2; yield g.over('drag.1'); yield 1.5;
     g.beat = 'drag';
     st.k = 1; me.hide();
@@ -257,7 +257,7 @@ const street = scene({
     const lie = P(-1.6, 0); me.place({ ...lie, ry: along + PI }); sw.place({ ...P(-1.2, 1.3), ry: Math.atan2(ix, iz) }, 'nervous');
     g.light(V(-1, 1, 3), '#ffb070', 0.8, 10);
     // the ambulance
-    const amb = g.prop('s_ambulance', P(5, -70)); const blue = g.light(V(5, -70, 3), '#3050ff', 3, 22);
+    const amb = g.prop('ambulance', P(5, -70)); const blue = g.light(V(5, -70, 3), '#3050ff', 3, 22);
     const fl = g.every(() => { blue.p = [amb.x, amb.y + 3, amb.z]; blue.i = Math.sin(g.time * 18) > 0 ? 4 : 0.3; });
     g.sfx('siren', 0.8); drive(g, amb, [P(5, -70), P(5, 90)], 15, { gone: true });
     g.cam(fnCam(() => ({ pos: V(-2.3, 3.5, 1.3), at: [lerp(V(0, 0, 0)[0], amb.x, 0.6), 1.3, clamp(amb.z, kerb.z - 25, kerb.z + 25)], fov: 55, k: 4 })));
@@ -268,7 +268,7 @@ const street = scene({
     fl.remove(); blue.remove(); sw.pose('idle');
     // the cab
     const stop = { x: cabAt.x, z: cabAt.z };
-    const cab = g.prop('s_cab', [stop.x - ax * 60, stop.z - az * 60]); const head = g.light([cab.x, 1, cab.z], '#fff0d0', 1.2, 14);
+    const cab = g.prop('cab', [stop.x - ax * 60, stop.z - az * 60]); const head = g.light([cab.x, 1, cab.z], '#fff0d0', 1.2, 14);
     g.every(() => { head.p = [cab.x + ax * 3, cab.y + 1.2, cab.z + az * 3]; });
     const arrive = drive(g, cab, [[stop.x - ax * 45, stop.z - az * 45], [stop.x, stop.z]], 13, { stop: true });
     g.cam(cam(V(-1.2, 4.5, 0.5), V(1.5, -12, 1.3), 50));
@@ -295,7 +295,7 @@ const cab = scene({
   me: ['renton_suit', 'r2', 'slump', { fixed: true }], cast: { cabbie: ['man2', 'driver', 'drive', { fixed: true }] },
   *run(g) {
     const me = g.me, eye = { k: 0.5 }; me.roll = 0.25;
-    passing(g, { speed: 12, sweep: 2.2 }); lids(g, eye);
+    passing(g, { speed: 12, sweep: 2.2, glass: 0.5 }); lids(g, eye);
     const pov = fnCam(() => ({ pos: [0.1, 1.05 + Math.sin(g.time * 9) * 0.004, 0.6], at: [-2.2, 1.7, -1.6], fov: 70, roll: 0.3 + Math.sin(g.time * 0.7) * 0.05 }));
     me.hide(); g.cam(pov);
     g.tween(3, u => { eye.k = 1 - u * 0.55; });
@@ -313,7 +313,7 @@ const kerb = scene({
   cast: { cabbie: ['man2', [0.4, -1.6, N], 'idle', { hidden: true }], p1: ['porter', 'door', 'idle', { voice: 'man', hidden: true }], p2: ['porter', [0.8, -7.2, S], 'idle', { voice: 'man3', hidden: true }] },
   *run(g) {
     const me = g.me, cb = g.who('cabbie'), p1 = g.who('p1'), p2 = g.who('p2');
-    const taxi = g.prop('s_cab', [-22, 40]);
+    const taxi = g.prop('cab', [-22, 40]);
     g.cam(move([7, 1.0, 9], [6, 1.2, 7.5], [-2, 2.2, -3], 6, 50));
     g.sfx('engine', 0.7);
     yield g.any(drive(g, taxi, [[-16, 10], [-10, 1.5], [-4, -0.2], [0, -0.3]], 11, { stop: true }), 5);
@@ -347,7 +347,7 @@ const hospital = scene({
     const a1 = attach(g, tr, me), a2 = attach(g, p1, me, [0, 0, -1.5]);
     g.cam(fnCam(() => ({ pos: [me.x, 1.05, me.z + 0.5], at: [me.x + Math.sin(g.time) * 0.1, 3, me.z - 2.4], fov: 75, roll: Math.sin(g.time * 3) * 0.03 })));
     const rush = slide(g, me, [0, -6], 9, 'linear'); const roll = g.every(() => { p1.b.speed = 2.2; });
-    g.grade({ haze: 0.5 }, 0); const lampL = g.light([0, 2.2, 10], '#d8f4ff', 0.8, 8); g.every(() => { lampL.p = [0, 2.2, me.z - 1]; });
+    g.grade({ haze: 0.5, chill: 0.4 }, 0); const lampL = g.light([0, 2.2, 10], '#d8f4ff', 0.8, 8); g.every(() => { lampL.p = [0, 2.2, me.z - 1]; });
     const strips = [-8, -5, -2, 1, 4, 7, 10].map(z => g.emitter('glow', [0, 2.9, z], { c: '#d8f4ff', s: 1.6, i: 0.8 }));
     yield g.say('trolley', { cam: false });
     yield g.tween(0.8, u => { eye.k = lerp(0.35, 1, u); });

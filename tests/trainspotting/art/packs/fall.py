@@ -3,7 +3,6 @@ Origin on the floor, front faces +Z."""
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'sets'))
 from _south import *
-import _south_cars as CARS_
 
 P = {}
 CARS = {}
@@ -61,13 +60,6 @@ def s_basket(m):
     m.m('plastic', '#b02020')
     for a in ((-.22, -.16, .22, -.15), (-.22, .15, .22, .16), (-.22, -.16, -.21, .16), (.21, -.16, .22, .16)): m.box(a[0], 0, a[1], a[2], .22, a[3])
     F(m, -.22, -.16, .22, .16, .01); m.m('plastic', '#202020'); m.tube([(-.2, .22, 0), (-.15, .36, 0), (.15, .36, 0), (.2, .22, 0)], .01, 5)
-
-
-# ------------------------------------------------------------ vehicles
-@prop
-def s_cab(m): CARS_.cab(m)
-@prop
-def s_ambulance(m): CARS_.ambulance(m)
 
 
 @prop
@@ -167,20 +159,6 @@ def s_mobile(m):
         with m.at(x, -d - .06, z, ry=-a):
             if i % 2: m.extrude([(.07 * math.cos(k * PI / 5) * (1 if k % 2 == 0 else .45), .07 * math.sin(k * PI / 5) * (1 if k % 2 == 0 else .45)) for k in range(10)], -.01, .01)
             else: m.ball(0, 0, 0, .05, 10, sz=.6); m.ball(.04, -.01, 0, .035, 8, sz=.6); m.ball(-.04, -.01, 0, .035, 8, sz=.6)
-
-
-@held
-def s_chains(m):
-    """A loop of heavy chain with a ball, for Spud's ghost."""
-    m.m('metal', '#4a4a4c')
-    for i in range(22):
-        t = i / 21; p = (.1 + t * .5, .12 + .5 * (1 - t) ** 2 * 0 + .02 * math.sin(t * 9), t * .5 + .1 * math.sin(t * 5))
-        with m.at(p[0], .02, p[2], ry=.8, rx=H90 * (i % 2)): ring3(m, 0, 0, 0, .025, .007, 8, 4)
-    for i in range(14):
-        t = i / 13
-        with m.at(.1, .03 + t * .6, 0, ry=H90 * (i % 2)): ring3(m, 0, 0, 0, .025, .007, 8, 4)
-    with m.at(.1, .65, 0, rx=H90): ring3(m, 0, 0, 0, .06, .015, 12, 5)
-    m.m('metal', '#2a2a2c'); m.ball(.65, .13, .55, .13, 14)
 
 
 @prop

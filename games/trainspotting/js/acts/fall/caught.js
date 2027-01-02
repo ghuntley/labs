@@ -85,13 +85,13 @@ const chase = scene({
     const run = (p, s, off) => { const q = along(s + 30); p.run([q.x - Math.cos(q.ry) * off, q.z + Math.sin(q.ry) * off], { direct: true, speed: 7 }); };
     run(me, s0, 0); run(spud, s0 + 5, 1); run(g1, s0 - 9, -1); run(g2, s0 - 10.5, 1);
     shoot(g, track(g, me, [0.8, 0.5, 3.2], [0, 0.9, 0], 55));
-    g.over('run'); yield 1.6;
+    g.grade({ rush: 0.5 }, 3); g.over('run'); yield 1.6;
     shoot(g, track(g, me, [-1.2, 1.6, 2.6], [0, 1.5, 0], 45));
     yield 1.2;
     for (const p of [me, spud, g1, g2]) p.halt();
     const start = s0 + 2.8 * 7, rel = s => (s - start) / (total - start);
     g.over('runVo');
-    g.beat = 'chase';
+    g.beat = 'chase'; g.grade({ rush: 0.25 }, 2);
     yield g.play('chase', {
       goal: 'Run. You know how this goes.', end: 'caught', buddy: 'spud', chasers: ['guard', 'guard2'], traffic: { n: 3 }, loot: ['s_book', 's_tapes', 's_boxset'], unit: 'saved', quiet: true,
       barks: { all: ['chaseBark.0', 'chaseBark.1', 'chaseBark.3'], close: 'chaseBark.2', trip: 'chaseBark.2' },
@@ -109,7 +109,7 @@ const chase = scene({
     const end = g.pos('end'), from = g.pos('car'), bon = g.pos('bonnet');
     let dx = bon.x - end.x, dz = bon.z - end.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
     const ry = Math.atan2(-dx, -dz), cx = bon.x + dx * 1.5, cz = bon.z + dz * 1.5;
-    g.hush(); g.music(null);
+    g.hush(); g.music(null); g.ungrade(6);
     const car = g.prop('renault', [cx + dx * 12, cz + dz * 12, ry]);
     me.place([end.x, end.z, Math.atan2(dx, dz)]); spud.place(g.w.free({ x: end.x - dz * 4 - dx * 2, z: end.z + dx * 4 - dz * 2, ry: 0 })); spud.face(me, true);
     g1.place([end.x - dx * 1.5 - dz * 6, end.z - dz * 1.5 + dx * 6]); g2.place([end.x - dx * 3 - dz * 7, end.z - dz * 3 + dx * 7]);
