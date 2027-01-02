@@ -191,3 +191,23 @@ x_talkfirm|6|6|gives orders firmly, gesturing decisively|speaks with determinati
 x_talkpomp|6|6|speaks pompously with grand theatrical gestures|brags proudly with flamboyant hand gestures|gives a haughty royal speech
 x_talkdry|6|4|talks sarcastically with lazy hand gestures|speaks wearily with tired gestures
 x_talksit|6|6|sits on a chair arguing with big hand gestures|sits and tells an exciting story with both hands|sits and explains something animatedly
+i_free|8|6|stands relaxed, shifting weight from one leg to the other|stands idly and waits, occasionally shifting their stance|stands casually with weight on one leg
+i_heavy|8|6|A heavyset man stands with feet apart and arms hanging loosely, shifting his weight|A burly man stands impatiently with a wide stance|A large man stands relaxed with his belly forward
+i_lady|8|4|A woman stands gracefully with her weight on one hip|A woman stands elegantly, waiting
+i_akimbo|8|4|stands with both hands on hips, shifting weight impatiently|stands confidently with hands on hips
+i_hip|8|4|stands with the right hand on the hip and weight on one leg|waits casually with one hand resting on the hip
+i_clasp|8|4|stands politely with hands clasped in front|waits demurely with hands folded in front of the waist
+i_wring|8|4|stands nervously wringing their hands|waits anxiously fidgeting with clasped hands
+i_fold|8|4|stands with arms crossed, shifting weight|waits impatiently with arms folded across the chest
+i_behind|8|4|stands with hands clasped behind the back|stands at ease with hands behind the back, rocking slightly
+i_belt|8|4|stands with thumbs hooked in their belt|stands relaxed with hands resting on their belt
+i_lapels|8|4|stands proudly holding the lapels of their coat|stands pompously with chest out and hands gripping their vest
+i_belly|8|4|stands contentedly with both hands resting on their belly|pats their belly contentedly while standing
+i_fists|8|4|stands angrily with clenched fists at their sides|stands tense and menacing with fists clenched
+i_chin|8|4|stands thinking with one hand on the chin and the other arm across the body|ponders with hand on chin
+i_hug|8|4|stands hugging themselves sadly|stands insecurely holding their own arms
+i_heart|8|4|stands with the right hand over their heart|stands touched with one hand on the chest
+i_slump|8|4|stands dejectedly with slumped shoulders and hanging arms|stands exhausted and slumped
+i_braced|8|4|stands ready for a fight with fists low|stands in a guarded stance ready to brawl
+i_ready|8|4|stands eagerly with hands held up in front, bouncing slightly|waits excitedly with hands raised in front of the chest
+i_proud|8|4|stands haughtily with chest puffed out and chin raised|A short arrogant king stands proudly

@@ -4,7 +4,7 @@
 
 Every clip in `CLIPS` (`engine/vocab.js`) has a definition in `clips.js`: motion capture from `assets/anim/clips.bin`, authored motion solved with IK on the body at hand, or both. Rebuild the pack with `tests/shrek/anim/`.
 
-`performed.js` replaces authored clips with performed takes from `assets/anim/acts.bin`, and `fit.js` carries them onto bodies of other builds so hands still meet the face, the trunk and each other. `brawl.js` bends blows onto opponents. `converse.js` drives conversation from each line's speech track. Recipes are in `tests/shrek/anim/acts*.py`, built by `python3 tests/shrek/anim/perform.py` (needs numpy and scipy; `more.sh` fetches extra Rocketbox takes). New takes can be generated with `tests/shrek/anim/gen/`. Review with `node tests/shrek/anim/film.mjs out.jpg shrek/laugh,fiona/shrug --old HEAD`.
+`performed.js` replaces authored clips with performed takes from `assets/anim/acts.bin`, and `fit.js` carries them onto bodies of other builds so hands still meet the face, the trunk and each other. `brawl.js` bends blows onto opponents. `converse.js` drives conversation from each line's speech track. `idle.js` keeps standing and seated bodies alive: weight shifts, breathing by mood, fidgets and feet that step round when turning. Recipes are in `tests/shrek/anim/acts*.py`, built by `python3 tests/shrek/anim/perform.py` (needs numpy and scipy; `more.sh` fetches extra Rocketbox takes). New takes can be generated with `tests/shrek/anim/gen/`. Review with `node tests/shrek/anim/film.mjs out.jpg shrek/laugh,fiona/shrug --old HEAD`.
 
 ## For scene authors
 

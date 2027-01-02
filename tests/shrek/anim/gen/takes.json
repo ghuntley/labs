@@ -329,6 +329,191 @@
 "prompt": "A person hops in place.",
 "score": 0.9619
 },
+"i_akimbo.2": {
+"model": "ardy",
+"prompt": "A person stands with both hands on hips, shifting weight impatiently.",
+"score": 0.7919
+},
+"i_behind.1": {
+"model": "ardy",
+"prompt": "A person stands at ease with hands behind the back, rocking slightly.",
+"score": 0.3048
+},
+"i_behind.2": {
+"model": "ardy",
+"prompt": "A person stands with hands clasped behind the back.",
+"score": 0.4003
+},
+"i_belly.0": {
+"model": "ardy",
+"prompt": "A person stands contentedly with both hands resting on their belly.",
+"score": 0.607
+},
+"i_belly.1": {
+"model": "ardy",
+"prompt": "A person pats their belly contentedly while standing.",
+"score": 0.1155
+},
+"i_belt.2": {
+"model": "ardy",
+"prompt": "A person stands with thumbs hooked in their belt.",
+"score": 0.5416
+},
+"i_belt.3": {
+"model": "ardy",
+"prompt": "A person stands relaxed with hands resting on their belt.",
+"score": 0.2814
+},
+"i_braced.1": {
+"model": "ardy",
+"prompt": "A person stands in a guarded stance ready to brawl.",
+"score": 0.7513
+},
+"i_chin.2": {
+"model": "ardy",
+"prompt": "A person stands thinking with one hand on the chin and the other arm across the body.",
+"score": 0.8391
+},
+"i_chin.3": {
+"model": "ardy",
+"prompt": "A person ponders with hand on chin.",
+"score": 0.9007
+},
+"i_clasp.0": {
+"model": "ardy",
+"prompt": "A person stands politely with hands clasped in front.",
+"score": 0.3489
+},
+"i_clasp.2": {
+"model": "ardy",
+"prompt": "A person stands politely with hands clasped in front.",
+"score": 0.263
+},
+"i_fists.0": {
+"model": "ardy",
+"prompt": "A person stands angrily with clenched fists at their sides.",
+"score": 0.3136
+},
+"i_fists.2": {
+"model": "ardy",
+"prompt": "A person stands angrily with clenched fists at their sides.",
+"score": 0.3923
+},
+"i_fold.0": {
+"model": "ardy",
+"prompt": "A person stands with arms crossed, shifting weight.",
+"score": 0.7729
+},
+"i_fold.2": {
+"model": "ardy",
+"prompt": "A person stands with arms crossed, shifting weight.",
+"score": 0.7124
+},
+"i_free.2": {
+"model": "ardy",
+"prompt": "A person stands casually with weight on one leg.",
+"score": 0.1051
+},
+"i_heart.0": {
+"model": "ardy",
+"prompt": "A person stands with the right hand over their heart.",
+"score": 0.2504
+},
+"i_heart.1": {
+"model": "ardy",
+"prompt": "A person stands touched with one hand on the chest.",
+"score": 0.1365
+},
+"i_heavy.1": {
+"model": "ardy",
+"prompt": "A burly man stands impatiently with a wide stance.",
+"score": 0.4337
+},
+"i_heavy.4": {
+"model": "ardy",
+"prompt": "A burly man stands impatiently with a wide stance.",
+"score": 0.4137
+},
+"i_hip.1": {
+"model": "ardy",
+"prompt": "A person waits casually with one hand resting on the hip.",
+"score": 0.0482
+},
+"i_hip.3": {
+"model": "ardy",
+"prompt": "A person waits casually with one hand resting on the hip.",
+"score": 0.5574
+},
+"i_hug.1": {
+"model": "ardy",
+"prompt": "A person stands insecurely holding their own arms.",
+"score": 0.3599
+},
+"i_hug.3": {
+"model": "ardy",
+"prompt": "A person stands insecurely holding their own arms.",
+"score": 0.2607
+},
+"i_lady.2": {
+"model": "ardy",
+"prompt": "A woman stands gracefully with her weight on one hip.",
+"score": 0.2314
+},
+"i_lapels.1": {
+"model": "ardy",
+"prompt": "A person stands pompously with chest out and hands gripping their vest.",
+"score": 0.5559
+},
+"i_lapels.2": {
+"model": "ardy",
+"prompt": "A person stands proudly holding the lapels of their coat.",
+"score": 0.3195
+},
+"i_proud.0": {
+"model": "ardy",
+"prompt": "A person stands haughtily with chest puffed out and chin raised.",
+"score": -0.0048
+},
+"i_proud.2": {
+"model": "ardy",
+"prompt": "A person stands haughtily with chest puffed out and chin raised.",
+"score": 0.0217
+},
+"i_ready.2": {
+"model": "ardy",
+"prompt": "A person stands eagerly with hands held up in front, bouncing slightly.",
+"score": 0.2716
+},
+"i_slump.0": {
+"model": "ardy",
+"prompt": "A person stands dejectedly with slumped shoulders and hanging arms.",
+"score": 0.4816
+},
+"i_slump.1": {
+"model": "ardy",
+"prompt": "A person stands exhausted and slumped.",
+"score": -0.0339
+},
+"i_slump.2": {
+"model": "ardy",
+"prompt": "A person stands dejectedly with slumped shoulders and hanging arms.",
+"score": 0.6627
+},
+"i_slump.3": {
+"model": "ardy",
+"prompt": "A person stands exhausted and slumped.",
+"score": 0.4978
+},
+"i_wring.0": {
+"model": "ardy",
+"prompt": "A person stands nervously wringing their hands.",
+"score": 0.1142
+},
+"i_wring.3": {
+"model": "ardy",
+"prompt": "A person waits anxiously fidgeting with clasped hands.",
+"score": 0.5969
+},
 "kneel.0": {
 "model": "ardy",
 "prompt": "A person kneels on one knee.",

@@ -11,7 +11,7 @@ const stop = (g = 0.05, x) => o([0, 1, 0.15], [0, 0, 1], g, x);
 const onBody = (g = 0.2, x) => o([-1, 0.2, 0], [0, 0, -1], g, x);
 
 export const ACTING = {
-  restSec: [7, 15], restFadeSec: 0.9, moodLingerSec: 9, bearingRate: 3.5,
+  restSec: [6, 13], restFadeSec: 1.1, moodLingerSec: 9, bearingRate: 3.5,
   beatChance: 0.85, beatMinLineSec: 1.0, beatGapSec: 1.9, listenChance: 0.65, cueChance: 0.8,
   // Accents drawn from the sound of the line.
   nodRad: 0.11, pitchRad: 0.08, tiltRad: 0.06, leanRad: 0.05, shrugRad: 0.05, breathRad: 0.03, accentRate: 14,
@@ -41,7 +41,7 @@ export const REST = {
   hipL: { arms: 1, keep: true, fn: p => { p.spine(-0.03, 0, 0.04); akimbo(p, 'L'); } },
   hipR: { arms: 2, keep: true, fn: p => { p.spine(-0.03, 0, -0.04); akimbo(p, 'R'); } },
   clasp: { arms: 3, fn: (p, t) => { const b = 0.01 * S(t * 1.3); p.both((s, d) => p.trunk(s, 0.22 + 0.03 * d + b, 0.12, 0.14, o([-0.8, -0.5, 0.2], [-0.3, 0, -1], 0.35, { e: [0.7, -1, -0.2] }))); } },
-  wring: { arms: 3, keep: true, fn: (p, t) => { const b = S(t * 7) * 0.04; p.shrug(0.08); p.both((s, d) => p.trunk(s, 0.55 + b * d, 0.14, 0.22, o([-0.7, 0.5, 0.4], [-0.6, 0, -0.6], 0.45, { e: [0.5, -1, 0] }))); } },
+  wring: { arms: 3, keep: true, fn: (p, t) => { const b = S(t * 5) * 0.015; p.shrug(0.08); p.both((s, d) => p.trunk(s, 0.55 + b * d, 0.14, 0.22, o([-0.7, 0.5, 0.4], [-0.6, 0, -0.6], 0.45, { e: [0.5, -1, 0] }))); } },
   fold: { arms: 3, keep: true, fn: p => {
     p.spine(-0.06);
     p.mid('L', -0.6, -0.3, 0.2, o([-1, 0.15, -0.3], [0, 0, -1], 0.5, { e: [0.8, -1, 0.4] })); p.mid('R', -0.6, -0.4, 0.12, o([-1, 0.1, -0.3], [0, 0.3, -1], 0.5, { e: [0.8, -1, 0.4] }));

@@ -167,4 +167,8 @@ export const PERFORMED = {
   faint: down('faint', { face: u => [u < 0.4 ? 'dreamy' : 'sleep'] }),
   knocked_out: L(c => (c.heavy ? v('ko', 4) : v('ko', 6)), { lie: true, nolook: true, fit: false, face: ['sleep'] }),
   get_up: F(rising, { rises: true, nolook: true, fit: false, face: ['effort', 0.6] }),
+
+  // more ways to sit
+  sit: L(c => (c.who === 'shrek' || c.who === 'wolf' ? v('lounge') : v('sit', 3)), { seat: true, talk: 'sitSay', fit: false }),
+  sit_table: L(v('table'), { seat: true, talk: 'tableSay', fit: false }),
 };
