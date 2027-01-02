@@ -1,7 +1,7 @@
 // Materials for act 2's models. Most come from the shared library; the rest are standard materials
 // extended through the renderer's hooks.
 import * as THREE from '../../../vendor/three.module.min.js';
-import { MATDEFS } from './matdefs.js';
+import { MATDEFS, TEXMEAN } from './matdefs.js';
 
 const u = value => ({ value });
 // Shared by every act 2 surface. potG x: glow gain, y: lamp gain, z: wind.
@@ -18,7 +18,8 @@ const HEAD = 'uniform vec4 potG; uniform float potT;\n';
 // Adds GLSL to a shaded material. Without the shared renderer the material stays plain.
 export function extend(m, code, uni = {}) {
   if (!full) return m;
-  return R.extend(m, { ...code, fpars: HEAD + (code.fpars || '') }, { ...G, ...uni });
+  const head = m.s2?.ext?.code?.fpars?.includes(HEAD) ? '' : HEAD;
+  return R.extend(m, { ...code, fpars: head + (code.fpars || '') }, { ...G, ...uni });
 }
 export const cloneMat = m => (R.clone ? R.clone(m) : m.clone());
 export function lit(params, hints = { lite: true }) { const m = new THREE.MeshStandardMaterial(params); R.shade(m, hints); return m; }
@@ -51,10 +52,20 @@ async function make(name, v) {
     if (level < 2) hints.noEdges = true;
     m.name = 'pot_' + name;
     R.shade(m, hints);
+    if (d.soft) {
+      // Seen from afar: calm the pattern and streak it with weather.
+      const k = (TEXMEAN[d.tex] || [0.4, 0.4, 0.4]).map(x => x.toFixed(3)).join(', ');
+      extend(m, { color: `{ vec3 mu = vec3(${k});
+        #if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )
+        mu *= vColor.rgb;
+        #endif
+        float st = texture2D(s2Noise, vec2((vS2W.x + vS2W.z) * .05, vS2W.y * .006)).r, bl = texture2D(s2Noise, vec2(vS2W.x - vS2W.z, vS2W.y) * .012).g;
+        diffuseColor.rgb = mix(diffuseColor.rgb, mu, ${d.soft.toFixed(2)}) * ${d.p.kind === 'stone' ? '(.72 + .4 * st + .2 * bl)' : '(.93 + .14 * bl)'}; }` });
+    }
     return d.cap ? mossCap(m, d.cap) : m;
   }
   if (d.x === 'scan') return scanMat(name, d, v);
-  if (d.x === 'leaf') return leafMat(v, d.atlas);
+  if (d.x === 'leaf') return leafMat(d.still ? { still: 1, ...v } : v, d.atlas);
   return special(d.x, v, d);
 }
 
@@ -160,7 +171,7 @@ export function potionMat(v = {}) {
 // Leaf cards: soft volume normals on both faces, light through the leaves, wind, and parting around bodies.
 async function leafMat(v, atlas = 'leaves') {
   const map = await tex(atlas, true, false);
-  const flat = !!v.flat;
+  const flat = !!v.flat || !!v.still;
   const m = lit({ map, vertexColors: true, alphaTest: 0.4, side: THREE.DoubleSide, roughness: flat ? 0.9 : 0.7 }, flat ? { lite: true, sss: 0.2, thin: 0, rim: 0 } : { lite: true, sss: 0.8, sssColor: '#c8e060', thin: 0.8, rim: 0.5 });
   m.name = 'pot_leaf';
   if (level >= 3) m.alphaToCoverage = true;

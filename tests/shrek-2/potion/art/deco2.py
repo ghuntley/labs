@@ -220,7 +220,63 @@ def stencil2(t, seed):
     p = Pic(192, 96, None, seed); p.text(t, .5, .5, .4, '#2e2016', 'serif', .92); return p
 
 
+class Raw:
+    """Wraps a finished image for pack_atlas."""
+    def __init__(s, c): s.im = img(c).convert('RGBA'); s.w, s.h = s.im.width * SS, s.im.height * SS; s.raw = True
+
+
+def quarries(seed=3, lit=False):
+    """Diamond-leaded cottage glazing, each quarry a slightly different tone."""
+    p = Pic(128, 192, '#1c1814', seed); r = p.r; w, h = 1 / 5, 1 / 5
+    for j in range(-1, 12):
+        for i in range(-1, 7):
+            x, y = i * w + (j % 2) * w / 2, j * h / 2
+            c = mix('#e8a860', '#ffe0a0', r.random()) if lit else mix('#2a3036', '#5a6670', r.random() ** 2)
+            if not lit: c = mix(c, '#8a98a8', max(0, .5 - y) * .8)
+            g = .9; p.poly([(x, y - h / 2 * g), (x + w / 2 * g, y), (x, y + h / 2 * g), (x - w / 2 * g, y)], c)
+    return p.grain(.15, 6, seed)
+
+
+def form(seed, c='#a8b8c8'):
+    """A printed form with ruled boxes."""
+    p = Pic(128, 160, c, seed); r = p.r; ink = '#3a4458'
+    p.rect(.08, .06, .6, .11, ink); p.star(.85, .09, .06, ink)
+    y = .17
+    while y < .9:
+        hh = r.uniform(.05, .14); x = .08
+        while x < .9:
+            w = min(.92 - x, r.uniform(.2, .6)); p.rect(x, y, x + w, y + hh, None, ink, 1); p.rect(x + .02, y + .012, x + w * .5, y + .022, ink)
+            if r.random() < .6: p.scribble(x + .03, y + .03, x + w - .03, y + hh - .01, 1, '#2a2a40', 1)
+            x += w
+        y += hh + .02
+    return p.grain(.06, 6, seed)
+
+
+def ledger():
+    p = Pic(256, 176, '#e6dcc4', 5)
+    for s in (0, .5):
+        for i in range(16): p.line([(s + .04, .12 + i * .052), (s + .46, .12 + i * .052)], '#9aa8b8', 1)
+        for x in (.12, .34, .4): p.line([(s + x, .08), (s + x, .95)], '#c08080', 1)
+        p.scribble(s + .05, .1, s + .44, .9 if s == 0 else .5, 15 if s == 0 else 8, '#3a3040', 1)
+    a = np.asarray(p.im, np.float32) / 255; x = np.linspace(-1, 1, p.w)[None, :, None]
+    a[..., :3] *= 1 - .35 * np.exp(-(x / .06) ** 2); p.im = img(a); p.d = ImageDraw.Draw(p.im, 'RGBA')
+    return p.grain(.06, 6, 5)
+
+
+def mag2(seed, c, t, art):
+    from paintings import old
+    p = Pic(128, 168, c, seed); a = img(old(art, p.w, int(p.h * .78), lift=1.3, sat=1.2)).convert('RGBA'); p.im.paste(a, (0, int(p.h * .22))); p.d = ImageDraw.Draw(p.im, 'RGBA')
+    p.text(t, .5, .12, .15, '#fff8e8', 'serif', .9)
+    for i in range(3): p.rect(.07, .62 + i * .1, .07 + p.r.uniform(.3, .5), .66 + i * .1, '#fff8e8')
+    return p.grain(.05, 6, seed)
+
+
+def plaque(t, w=256, h=64):
+    p = Pic(w, h, '#e8dcc0', 2); p.rect(.02, .08, .98, .92, None, '#8a6a30', 3); p.text(t, .5, .53, .5, '#3a2a20', 'serif', .88); return p.grain(.08)
+
+
 def items():
+    from paintings import gallery
     return {
         'neonroom': neon('POTION ROOM'), 'janitor': board('Janitor', 192, 64, '#c8b088', '#3a2a1c', 2),
         'notices0': notices(1), 'notices1': notices(2), 'punch': punch(), 'feather': feather(), 'feathers': feathers(),
@@ -233,11 +289,15 @@ def items():
         'st0': stencil2('EYE OF\nNEWT', 1), 'st1': stencil2('PIXIE\nDUST', 2), 'st2': stencil2('THIS WAY\nUP', 3),
         'bottling': board('Bottling', 256, 80, seed=4, kind='italic'), 'brewing': board('Brewing', 256, 80, seed=5, kind='italic'),
         'stores': board('Stores', 192, 64, seed=6, kind='italic'),
+        'quarry': quarries(), 'quarrylit': quarries(4, True), 'form0': form(1), 'form1': form(2, '#e4dcc8'), 'form2': form(3, '#d8c0c8'), 'ledger': ledger(),
+        'gloss0': mag2(1, '#b0507a', 'WANDS', 120286), 'gloss1': mag2(2, '#4a6aa0', 'ROYAL', 150038), 'gloss2': mag2(3, '#5a8a60', 'CHARM', 115067),
+        'nameplate': plaque('RECEPTION'), 'motm': plaque('Employee of the Month', 256, 56),
+        **{k: Raw(v) for k, v in gallery().items()},
     }
 
 
 def pack_atlas(items, name):
-    ims = {k: v.im.resize((v.w // SS, v.h // SS), Image.LANCZOS) for k, v in items.items()}
+    ims = {k: v.im if getattr(v, 'raw', False) else v.im.resize((v.w // SS, v.h // SS), Image.LANCZOS) for k, v in items.items()}
     A = Image.new('RGBA', (N, N), (0, 0, 0, 0)); table = {}; pad = 4; G = 8; used = np.zeros((N // G, N // G), bool)
     # Pieces keep their place from one build to the next, so models already built stay valid.
     path = os.path.join(HERE, name + '.json'); old = json.load(open(path)) if os.path.exists(path) else {}

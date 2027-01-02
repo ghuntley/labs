@@ -4,7 +4,7 @@
 # Usage: sh tests/shrek-2/potion/art/build.sh [textures] [module...]
 set -e
 cd "$(dirname "$0")"
-if [ "$1" = textures ]; then shift; python3 fetch.py; python3 textures.py; python3 textures2.py; python3 foliage.py; python3 foliage2.py; python3 scanpack.py; python3 textures3.py; python3 deco.py; python3 deco2.py; fi
+if [ "$1" = textures ]; then shift; python3 fetch.py; python3 textures.py; python3 textures2.py; python3 foliage2.py; python3 foliage3.py; python3 scanpack.py; python3 textures3.py; node sitters.mjs; python3 deco.py; python3 deco2.py; fi
 python3 mats.py
 node layout.mjs
 [ $# -eq 0 ] && set -- nature props clutter forest hall garden works reception factory study vault farm barn chamber
