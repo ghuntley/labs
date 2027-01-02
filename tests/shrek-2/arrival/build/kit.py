@@ -25,7 +25,12 @@ TILE = {'ashlar': 3.0, 'rubble': 2.6, 'castle': 3.0, 'brick': 2.0, 'cobble': 3.0
         'glow': 1, 'glass': 1, 'gold': 1.0, 'leaf': 1.5, 'paper': 1, 'fabric': 0.5, 'icing': 1, 'cake': 1.0, 'damask': 1.2, 'check': 2.0, 'rug': 4, 'water': 4,
         'sandstone': 3, 'mossy': 2.2, 'tile': 2.4, 'daub': 2.5, 'shingle': 2.5, 'rough': 1.5, 'palebark': 1.6, 'wicker': 0.6, 'moss': 2, 'hay': 1.5, 'gravel': 2,
         'scorched': 3, 'lime': 3, 'pave': 3, 'basalt': 4, 'mossrock': 4, 'ice': 3, 'brocade': 1, 'wool': 0.5, 'carpet': 1.2, 'rope': 0.3, 'rust': 1.2, 'candy': 0.5, 'wax': 0.5,
-        'bone': 0.6, 'stained': 2, 'petal': 2, 'lava': 4}
+        'bone': 0.6, 'stained': 2, 'petal': 2, 'lava': 4,
+        'masonry': 4, 'setts': 3, 'slabs': 4, 'scales': 3, 'trim': 2, 'silk': 0.8, 'darkwood': 1.2, 'painted': 1.2, 'brass': 1, 'silver': 1, 'food': 0.5, 'onion': 2, 'weave': 1, 'plush': 1}
+
+
+# Families whose vertex colours carry data and whose UVs are exact.
+DATA = {'pane', 'cards', 'deco', 'atlas'}
 
 
 def col(c):
@@ -171,7 +176,7 @@ class Kit:
     def __init__(s, seed=1):
         s.objs = {'static': {}}; s.meta = {'static': {}}; s.cur = 'static'
         s.M = np.eye(4); s.fam = 'paint'; s.colr = col('#ffffff'); s.jit = 0.0; s.uvs = 1.0; s.uvrot = False
-        s.r = random.Random(seed); s.wear = 0.0; s.shade = None; s.bevel = 0.015; s.seg = 0; s.minbevel = 0.12; s.lod = 1.0
+        s.r = random.Random(seed); s.wear = 0.0; s.shade = None; s.bevel = 0.015; s.seg = 0; s.minbevel = 0.12; s.lod = 1.0; s.warp = None
 
     # ------------------------------------------------------------ state
     @contextlib.contextmanager
@@ -195,6 +200,43 @@ class Kit:
         s.cur = name; s.objs.setdefault(name, {}); s.meta[name] = {'origin': list(origin), **meta}; s.M = np.eye(4)
         try: yield s
         finally: s.cur, s.M = old, oldM
+
+    @contextlib.contextmanager
+    def fine(s, on=True):
+        """Detail inside is drawn only on medium tiers and up."""
+        if not on or s.cur.endswith('__fine'):
+            yield s; return
+        old = s.cur; name = old + '__fine'
+        s.objs.setdefault(name, {}); s.meta[name] = {**s.meta.get(old, {}), 'aogroup': s.meta.get(old, {}).get('aogroup', old if s.meta.get(old, {}).get('solo') else '_')}
+        s.cur = name
+        try: yield s
+        finally: s.cur = old
+
+    @contextlib.contextmanager
+    def coarse(s, on=True):
+        """Stand-in geometry drawn only on low tiers, in place of `fine` detail."""
+        if not on or s.cur.endswith('__coarse'):
+            yield s; return
+        old = s.cur; name = old + '__coarse'
+        if old.endswith('__fine'):  # already detail only
+            name = '__drop'
+        s.objs.setdefault(name, {}); s.meta[name] = {**s.meta.get(old, {}), 'noao': True}
+        s.cur = name
+        try: yield s
+        finally: s.cur = old
+
+    @contextlib.contextmanager
+    def bent(s, fn):
+        """Displace every vertex emitted inside by fn(W) -> W, for hand-made irregularity."""
+        old = s.warp; s.warp = fn if old is None else (lambda W: old(fn(W)))
+        try: yield s
+        finally: s.warp = old
+
+    @contextlib.contextmanager
+    def shaded(s, fn):
+        old = s.shade; s.shade = fn if old is None else (lambda W, N, C: fn(W, N, old(W, N, C)))
+        try: yield s
+        finally: s.shade = old
 
     def m(s, fam, c='#ffffff', jit=None, uv=1.0, rot=False):
         s.fam = fam; s.colr = col(c) if isinstance(c, (str, tuple, list)) else np.asarray(c, F)
@@ -235,8 +277,16 @@ class Kit:
         c = s.colr
         if s.jit: c = np.clip(c * (1 + s.r.uniform(-s.jit, s.jit)), 0, 1)
         C = np.tile(c, (len(P), 1)) if C is None else np.asarray(C, F) * c
-        if s.shade is not None: C = s.shade(W, WN, C)
+        if s.fam not in DATA:
+            if s.shade is not None: C = s.shade(W, WN, C)
+        if s.warp is not None: W = s.warp(W)
         b = s.objs[s.cur].setdefault(s.fam, Bucket()); b.add(W, WN, UV, C, I)
+
+    def raw(s, fam, P, N, I, UV, C):
+        """Emit with exact UVs and per-vertex data in the colour channel."""
+        old = (s.fam, s.colr, s.jit, s.uvs, s.uvrot); s.fam, s.colr, s.jit, s.uvs, s.uvrot = fam, np.ones(3, F), 0.0, 1.0, False
+        try: s.emit(P, N, I, UV, C)
+        finally: s.fam, s.colr, s.jit, s.uvs, s.uvrot = old
 
     # ------------------------------------------------------------ primitives
     def poly(s, pts, uv=None, flip=False):
@@ -525,7 +575,7 @@ class Kit:
     def stats(s):
         return sum(sum(len(i) for i in b.i) // 3 for o in s.objs.values() for b in o.values())
 
-    def bake_ao(s, rays=20, dist=2.5, strength=0.75, ground=None, only=None, skip=('glow', 'glass', 'lamp')):
+    def bake_ao(s, rays=20, dist=2.5, strength=0.75, ground=None, only=None, skip=('glow', 'glass', 'lamp', 'pane', 'cards', 'deco', 'atlas')):
         """Per-vertex ambient occlusion from Blender's BVH, multiplied into vertex colours."""
         dirs = hemi(rays)
         groups = {}
@@ -667,6 +717,7 @@ def write_glb(k, path):
         if mm: d['min'] = a.min(0).tolist(); d['max'] = a.max(0).tolist()
         accs.append(d); return len(accs) - 1
     for name, o in k.objs.items():
+        if name == '__drop': continue
         prims = []; uvr = {}
         for fam, b in o.items():
             if not b.count: continue
@@ -674,7 +725,9 @@ def write_glb(k, path):
             if fam not in mi: mi[fam] = len(mats); mats.append({'name': fam, 'pbrMetallicRoughness': {'baseColorFactor': [1, 1, 1, 1], 'metallicFactor': 0, 'roughnessFactor': 1}})
             uv = uv.copy(); uv[:, 1] = -uv[:, 1]
             # keep UVs near zero per object for precision
-            uv -= np.floor(uv.min(0)); sc = float(max(1.0, np.ceil(uv.max()))); uvr[fam] = sc
+            if fam in DATA: uv[:, 1] += 1; uv = np.clip(uv, 0, 1)
+            else: uv -= np.floor(uv.min(0))
+            sc = float(max(1.0, np.ceil(uv.max() - 1e-4))); uvr[fam] = sc
             uvq = np.round(uv / sc * 65535).astype(np.uint16)
             cc = np.concatenate([np.clip(c, 0, 1), np.ones((len(c), 1), F)], 1)
             cc = (cc * 255 + 0.5).astype(np.uint8)

@@ -21,7 +21,7 @@ export function eatery(S, kit, at, yaw = 0, o = {}) {
 }
 
 export async function build(ctx) {
-  const S = await setup(ctx, ['arr-sky', 'city']), r = S.rand, city = S.kits[1];
+  const S = await setup(ctx, ['arr-sky', 'kingdom']), r = S.rand, city = S.kits[1];
   await sky(S); S.lamps(1, 1.5);
   const edge = (x, z) => Math.max(Math.abs(x) - 260, z - 160, -680 - z, 0);
   const H = (x, z) => { const e = edge(x, z); return e > 0 ? e * 0.25 * (0.5 + fbm(x / 200, z / 200, 3, 5)) * smooth(e / 80) : 0; };

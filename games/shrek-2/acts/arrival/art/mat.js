@@ -24,14 +24,22 @@ export const FAM = {
   petal: ['paint', 2, 0.92, { wear: 0, grime: 0, rough: 0.5, sss: 0.5, normal: 0.15, macro: 0, pom: 0 }], candy: ['candy', 0.5, 0.9], wax: ['wax', 0.5, 0.9], bone: ['bone', 0.6, 0.85],
   damask: ['wallpaper', 1.2, 0.72, { accent: '#ffffff', accentMix: 0.6 }], leaf: ['foliage', 1.5, 0.7], paper: ['parchment', 1, 0.9, { grime: 0.05 }],
   stained: ['glass_stained', 2, 1], lava: ['lava', 4, 1],
+  trim: ['plaster', 3, 0.8, { grime: 0.1, wear: 0.15, normal: 0.5, macro: 0.25 }], silk: ['silk', 0.8, 0.8], darkwood: ['wood_dark', 1.2, 0.75, { grime: 0.15 }],
+  painted: ['wood_painted', 1.2, 0.78, { wear: 0.3 }], brass: ['brass', 1, 1.05], silver: ['silver', 1, 1],
+  food: ['icing', 0.5, 0.9, { rough: 0.38, sss: 0.6, wear: 0, grime: 0 }],
 };
-// Families painted for this act: [kind, pom, roughness]
-const OWN = { rug: ['cloth', 0.004, 1], check: ['stone', 0.004, 1] };
-const SPECIAL = new Set(['glow', 'glass', 'window', 'water', 'art', 'mirror', 'lamp']);
+// Families painted for this act: [kind, pom, roughness, metres per repeat for runtime geometry, gain, hints]
+const OWN = { rug: ['cloth', 0.004, 1], check: ['stone', 0.004, 1],
+  masonry: ['stone', 0.012, 1, 4, 1.0, { grime: 0.1, wear: 0.1, macro: 0.25 }], setts: ['stone', 0.02, 1, 3.6, 1.05, { grime: 0.1, wear: 0.05, macro: 0.4 }],
+  slabs: ['stone', 0.01, 1, 4, 1.05, { grime: 0.08, wear: 0.05, macro: 0.25 }], scales: ['stone', 0.03, 1, 3, 1.15, { grime: 0.1, wear: 0.1, macro: 0.4 }] };
+const SPECIAL = new Set(['glow', 'glass', 'window', 'water', 'art', 'mirror', 'lamp', 'pane', 'cards', 'deco', 'atlas']);
+// Families registered by other modules: name -> async () => material.
+export const custom = {};
+const LAZY = { cards: () => import('./flora.js') };
 
 let R_ = null;
 const cache = new Map(), texCache = new Map();
-export const shared = { time: { value: 0 }, wind: { value: new THREE.Vector2(0.6, 0.2) }, glow: { value: 1 } };
+export const shared = { time: { value: 0 }, wind: { value: new THREE.Vector2(0.6, 0.2) }, glow: { value: 1 }, lit: { value: 0 } };
 
 export function bind(R) { if (R_ !== R) { R_ = R; cache.clear(); } return R; }
 export const renderer = () => R_;
@@ -47,6 +55,7 @@ export function tex(name, srgb = false, repeat = true) {
 // Library families want UVs in metres with V pointing up.
 export const isLib = name => !OWN[name] && !SPECIAL.has(name);
 export const tileOf = name => FAM[name]?.[1] || 1;
+export const ownTile = name => OWN[name]?.[3] || 2;
 
 export function shade(m, hints = {}) { Object.assign(m.userData, hints); try { return R_.shade(m, hints) || m; } catch (e) { console.warn('shade', e); return m; } }
 
@@ -83,6 +92,60 @@ export function lampMat(k = 1, gain = 1.6) {
   m.userData.lamp = u; return m;
 }
 
+// Glazing with a room behind it. Each pane's UVs span its opening; vertex colour holds the room, the aspect and whether it is lit.
+export async function paneMat(k = 0, gain = 1.4) {
+  const map = await tex('rooms', true, false);
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.08, metalness: 0 });
+  m.name = 'arr_pane';
+  const u = { value: new THREE.Vector2(k, gain) };
+  if (!realGfx()) { m.color.set(0x403830); m.vertexColors = false; m.userData.lamp = u; return m; }
+  extend(m, {
+    vpars: 'varying vec2 vPane; varying vec3 vPaneN;',
+    vbegin: `vPane = uv;
+#ifdef USE_INSTANCING
+vPaneN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * objectNormal);
+#else
+vPaneN = normalize(mat3(modelMatrix) * objectNormal);
+#endif`,
+    fpars: 'uniform sampler2D tRooms; uniform vec2 uPane; varying vec2 vPane; varying vec3 vPaneN;',
+    color: `vec3 paneC; float paneLit;
+    {
+      float cell = floor(vColor.r * 16.); float asp = exp2(vColor.g * 4. - 2.); float b = vColor.b * 2.;
+      paneLit = step(1., b); float seed = fract(b);
+      vec3 N = normalize(vPaneN), T = normalize(cross(vec3(0., 1., 0.), N) + 1e-5), Bt = cross(N, T);
+      vec3 V = normalize(vS2W - cameraPosition);
+      vec3 d = vec3(dot(V, T), dot(V, Bt), max(-dot(V, N), 0.05));
+      // The opening covers part of the room's front, which is a square.
+      vec2 span = asp > 1. ? vec2(1., 1. / asp) : vec2(mix(asp, 1., 0.35), 1.); span *= cell > 9.5 ? 0.8 : 0.92;
+      vec2 q = vec2(vPane.x, 1. - vPane.y) - 0.5;
+      if (seed > 0.5) { q.x = -q.x; d.x = -d.x; }
+      vec2 o = q * span * 2. + vec2(0., -0.12 * (1. - span.y));
+      vec3 ro = vec3(o, 0.), rd = vec3(d.xy, d.z);
+      vec3 inv = 1. / (rd + vec3(1e-5));
+      vec3 tb = (vec3(sign(rd.xy), 2.) - ro) * inv;
+      float t = min(min(tb.x, tb.y), tb.z);
+      vec3 h = ro + rd * t;
+      vec2 pr = h.xy / (1. + h.z * 0.5);
+      vec2 cc = vec2(mod(cell, 4.), floor(cell / 4.));
+      vec2 tuv = (cc + clamp(vec2(pr.x, -pr.y) * 0.5 + 0.5, 0.01, 0.99)) / 4.;
+      vec2 gx = dFdx(vPane) * span * 0.25, gy = dFdy(vPane) * span * 0.25;
+      paneC = textureGrad(tRooms, tuv, gx, gy).rgb * (0.8 + 0.4 * fract(seed * 7.3));
+      diffuseColor.rgb = vec3(0.012, 0.014, 0.018);
+    }`,
+    rough: 'roughnessFactor = 0.06 + 0.1 * texture2D(s2Noise, vS2W.xy * 0.7 + vS2W.z * 0.7).g;',
+    emit: `{
+      float day = 1. - uPane.x; vec3 amb = s2Ambient * 1.1 + s2SunColor * 0.06;
+      float on = uPane.x * mix(0.12, 1., paneLit);
+      float shop = step(floor(vColor.r * 16.), 9.5);
+      vec3 seen = paneC * (amb * mix(0.4, 0.6, shop) * day + vec3(1.0, 0.82, 0.62) * (mix(0.03, 0.12, shop) * day * paneLit + on * uPane.y) + 0.01);
+      float fr = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 4.);
+      totalEmissiveRadiance += seen * (1. - fr * 0.8);
+      s2RimK = 0.3;
+    }`,
+  }, { tRooms: { value: map }, uPane: u }, { lite: true, weather: false });
+  m.userData.lamp = u; return m;
+}
+
 const hex = k => '#' + new THREE.Color(k, k, k).getHexString();
 
 function libMat(name) {
@@ -100,19 +163,26 @@ export function family(name) {
     const low = R_.q.level === 0;
     if (name === 'glow') return glowMat();
     if (name === 'lamp') return lampMat(1);
+    if (name === 'pane') return paneMat(0);
     if (name === 'glass') return new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.25, roughness: 0.05, metalness: 0.3, depthWrite: false });
     if (name === 'window') return shade(new THREE.MeshStandardMaterial({ vertexColors: true, color: new THREE.Color(2, 2.2, 2.6), roughness: 0.12, metalness: 0.6 }), { lite: true });
     if (name === 'mirror') return new THREE.MeshStandardMaterial({ color: 0xe4e8ea, roughness: 0.04, metalness: 1 });
     if (name === 'water') return new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.85 });
     if (name === 'art') return shade(new THREE.MeshStandardMaterial({ map: await tex('art_c', true, false), vertexColors: true, roughness: 0.6 }), { lite: true });
+    if (name === 'deco') {
+      const m = new THREE.MeshStandardMaterial({ map: await tex('deco', true, false), vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.8, color: new THREE.Color(0.8, 0.8, 0.8) }); m.name = 'arr_deco';
+      return extend(m, { vpars: 'uniform float uT; uniform vec2 uW;', vbegin: '{ float ph = position.x*0.7+position.y*0.8+position.z*0.6; transformed.xz += uW*sin(uT*1.8+ph)*0.05; }' }, { uT: shared.time, uW: shared.wind }, { lite: true, sss: 0.3, sheen: 0.5 });
+    }
     if (OWN[name]) {
-      const [kind, pom, rough] = OWN[name];
+      const [kind, pom, rough, , gain = 1.2, hints] = OWN[name];
       const [map, nor, orm] = await Promise.all([tex(name + '_c', true), low ? null : tex(name + '_n'), low ? null : tex(name + '_r')]);
-      const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, color: new THREE.Color(1.2, 1.2, 1.2), roughness: rough });
+      const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, color: new THREE.Color(gain, gain, gain), roughness: rough });
       m.name = 'arr_' + name;
       if (nor && realGfx()) { m.normalMap = nor; m.roughnessMap = orm; m.aoMap = orm; m.aoMapIntensity = 0.8; }
-      return shade(m, { kind, pom, grime: 0.1, wear: 0.1 });
+      return shade(m, { kind, pom, grime: 0.1, wear: 0.1, ...hints });
     }
+    if (LAZY[name] && !custom[name]) await LAZY[name]();
+    if (custom[name]) return custom[name]();
     return libMat(name);
   })();
   cache.set(name, p); return p;

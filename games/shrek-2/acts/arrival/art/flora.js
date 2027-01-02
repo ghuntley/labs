@@ -1,6 +1,6 @@
 // Procedural trees, bushes and ground cover, drawn instanced with wind sway.
 import * as THREE from '../../../vendor/three.module.min.js';
-import { tex, patch, shared, family, renderer, extend, realGfx } from './mat.js';
+import { tex, patch, shared, family, renderer, extend, realGfx, custom } from './mat.js';
 import { rng } from '../../../core/math.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -82,6 +82,16 @@ async function foliage() {
   return (leafMat = m);
 }
 
+// Leaf cards baked into kits share the atlas.
+custom.cards = async () => {
+  const map = await tex('foliage', true, false);
+  const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.75 });
+  m.color.setScalar(1.25); m.name = 'arr_cards';
+  extend(m, { vbegin: '{ float ph = position.x*1.3+position.y*0.9+position.z*1.1; transformed.xz += uW*sin(uT*2.1+ph)*0.025; }', vpars: 'uniform float uT; uniform vec2 uW;', normal: 'normal = normalize(vNormal);', emit: realGfx() ? 's2Occ = 0.9;' : '' },
+    { uT: shared.time, uW: shared.wind }, { lite: true, kind: 'foliage', sss: 0.6, sssColor: '#e0f080', thin: 0.8, rim: 0.5 });
+  return m;
+};
+
 // ---------------------------------------------------------------- species. Each returns { wood: Buf, leaf: Buf } at unit-ish real size.
 const SPECIES = {
   oak(r, lo) {
@@ -126,24 +136,31 @@ const SPECIES = {
     return { W, L, H };
   },
   snowpine: (r, lo) => SPECIES.pine(r, lo, { snow: true }),
-  cypress(r, lo) { // Italian cypress
-    const W = new Buf(), L = new Buf(), green = lin('#3e5e2c'); W.limb([V3(0, -0.3, 0), V3(0, 2, 0)], 0.2, 0.15, 5, lin('#6a5040'));
-    const n = lo ? 14 : 34;
-    for (let i = 0; i < n; i++) { const t = i / n, y = 1 + t * 7.5, rad = 0.95 * Math.sin(Math.min(1, t * 1.15 + 0.12) * Math.PI) ** 0.8 + 0.1, a = i * 2.4, d = V3(Math.cos(a), 0, Math.sin(a));
-      const p = V3(d.x * rad * 0.6, y, d.z * rad * 0.6), s = lo ? 1.3 : 0.9; L.card(p, V3(-d.z, 0, d.x).multiplyScalar(s * (0.5 + rad * 0.6)), V3(d.x * 0.15, s * 1.2, d.z * 0.15), 'ivy', green, { n: V3(d.x, 0.3, d.z).normalize(), w: () => t * 0.4, ao: () => 0.7 + 0.4 * t }); }
-    return { W, L, H: 9 };
+  cypress(r, lo) { // Italian cypress: a dark spindle under upward-reaching sprays
+    const W = new Buf(), L = new Buf(), green = lin('#3c5a2c'), H = 9;
+    const rad = t => 1.0 * Math.sin(Math.min(1, t * 1.1 + 0.1) * Math.PI) ** 0.75 * (1 - t * 0.35) + 0.06;
+    W.limb([V3(0, -0.3, 0), V3(0, 1.5, 0)], 0.2, 0.15, 5, lin('#6a5040'));
+    W.limb(Array.from({ length: 7 }, (_, i) => V3(0, 0.8 + (i / 6) * 8, 0)), 1, 0.1, lo ? 5 : 7, lin('#2a3e22'), { r: t => rad(t) * 0.62 });
+    const n = lo ? 22 : 64;
+    for (let i = 0; i < n; i++) {
+      const t = (i + r() * 0.5) / n, y = 1.1 + t * 7.6, rr = rad(t), a = i * 2.4 + r() * 0.4, d = V3(Math.cos(a), 0, Math.sin(a)), side = V3(-d.z, 0, d.x);
+      const s = (lo ? 0.95 : 0.6) * (0.45 + rr * 0.7), p = V3(d.x * rr * 0.75, y, d.z * rr * 0.75), k = r.range(0.8, 1.15) * (0.75 + 0.35 * t);
+      L.card(p, side.multiplyScalar(s * 0.8), V3(d.x * s * 0.35, s * 1.5, d.z * s * 0.35), 'ivy', green.map(v => v * k), { n: V3(d.x, 0.35, d.z).normalize(), w: () => t * 0.4, grad: 0.7 });
+    }
+    return { W, L, H };
   },
   palm(r, lo) {
-    const W = new Buf(), L = new Buf(), H = 11, lean = r.range(0.6, 1.6);
-    const tr = Array.from({ length: 9 }, (_, i) => { const t = i / 8; return V3(lean * t * t, t * H - 0.3, 0); });
-    W.limb(tr, 0.3, 0.2, lo ? 5 : 8, lin('#a89880'), { r: t => 0.2 + 0.08 * (1 - t) + 0.2 * Math.max(0, 0.1 - t) * 10 });
-    const top = tr[8], n = lo ? 8 : 13, green = lin('#6a8a34');
+    const W = new Buf(), L = new Buf(), H = 11, lean = r.range(0.5, 1.2), rings = lo ? 6 : 14;
+    const tr = Array.from({ length: rings + 1 }, (_, i) => { const t = i / rings; return V3(lean * t * t, t * H - 0.3, 0); });
+    W.limb(tr, 0.3, 0.2, lo ? 5 : 7, lin('#b8a890'), { r: t => 0.17 + 0.07 * (1 - t) + 0.16 * Math.max(0, 0.08 - t) * 12 + (lo ? 0 : 0.018 * (Math.round(t * rings) % 2)) });
+    const top = tr[rings], n = lo ? 10 : 20, green = lin('#6c8a3a');
     for (let i = 0; i < n; i++) {
-      const a = i * 2.4, up = i < n * 0.4 ? 1.2 : i < n * 0.8 ? 0.5 : -0.2, d = V3(Math.cos(a), 0, Math.sin(a)), len = r.range(3.4, 4.4);
-      const sp = Array.from({ length: 6 }, (_, k) => { const t = k / 5; return top.clone().addScaledVector(d, t * len).add(V3(0, up * len * 0.5 * t - 2.2 * t * t, 0)); });
-      L.strip(sp, V3(-d.z, 0, d.x), 1.1, 'palm', green.map(v => v * r.range(0.85, 1.1)), { fold: 0.4 });
+      const u = i / n, a = i * 2.4, up = 1.5 - u * 1.9, d = V3(Math.cos(a), 0, Math.sin(a)), len = r.range(3.3, 4.2) * (0.8 + 0.3 * Math.sin(u * 3)), seg = lo ? 4 : 7;
+      const sp = Array.from({ length: seg + 1 }, (_, k) => { const t = k / seg; return top.clone().addScaledVector(d, t * len * (1 - 0.25 * Math.max(0, up))).add(V3(0, up * len * 0.45 * t - 1.9 * t * t, 0)); });
+      const dry = u > 0.88, c = (dry ? lin('#8a7448') : green).map(v => v * r.range(0.85, 1.1) * (1.1 - u * 0.3));
+      L.strip(sp, V3(-d.z, r.range(-0.25, 0.25), d.x), 0.95, 'palm', c, { fold: 0.45, n: V3(d.x * 0.5, 0.85, d.z * 0.5).normalize() });
     }
-    W.limb([top.clone().add(V3(0, -0.8, 0)), top.clone().add(V3(0, 0.2, 0))], 0.25, 0.4, 6, lin('#7a6a48'));
+    W.limb([top.clone().add(V3(0, -1.1, 0)), top.clone().add(V3(0, -0.4, 0)), top.clone().add(V3(0, 0.3, 0))], 0.2, 0.4, 7, lin('#7a6a48'), { r: t => 0.2 + 0.25 * Math.sin(t * 2.6) });
     return { W, L, H };
   },
   swamp(r, lo) { // bald cypress with flared base and hanging moss
@@ -260,4 +277,47 @@ export function hedge(F, x, y, z, w, h, d, c = '#4a7a30', dens = 1) {
     const t = V3(F.r() - 0.5, F.r() - 0.5, F.r() - 0.5).cross(nn).normalize(), b = nn.clone().cross(t), s = 0.4;
     F.L.card(p, t.multiplyScalar(s), b.multiplyScalar(s).addScaledVector(nn, 0.15), 'ivy', col, { n: nn, w: () => 0.1, ao: q => 0.55 + 0.5 * ((q.y - y) / h) });
   }
+}
+
+// ---------------------------------------------------------------- distant woodland
+let farTex = null;
+function farAtlas() {
+  if (farTex) return farTex;
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const x = c.getContext('2d'), r = rng(91);
+  const dab = (cx, cy, rad, v) => { v = Math.max(20, Math.min(255, v)) | 0; x.fillStyle = `rgb(${v},${v},${(v * 0.92) | 0})`; x.beginPath(); x.ellipse(cx, cy, rad, rad * 0.8, r() * 3, 0, 7); x.fill(); };
+  // a crown built from many small dabs, lit from above
+  const crown = (cx, cy, rx, ry, k = 1) => {
+    for (let i = 0; i < rx * 5; i++) { const a = r() * 6.283, d = Math.sqrt(r()), px = Math.cos(a) * d, py = Math.sin(a) * d; dab(cx + px * rx, cy + py * ry, r.range(5, 11), (150 - py * 70 - px * 25 + r.range(-30, 30)) * k); }
+  };
+  const fir = (cx, base, h, w, k = 1) => { for (let i = 0; i < h * 2.2; i++) { const t = r(), ww = w * t ** 0.85 + 3, s = r.range(-1, 1); dab(cx + s * ww, base - h * (1 - t), r.range(4, 8), (190 - t * 70 - s * 30 + r.range(-25, 25)) * k); } };
+  // 0: a stand of broadleaf trees
+  x.fillStyle = '#3a3a34'; for (let i = 0; i < 5; i++) x.fillRect(90 + i * 80, 330, 12, 180);
+  for (const [cx, cy, rx] of [[110, 300, 80], [400, 290, 85], [250, 250, 110], [170, 200, 80], [330, 190, 85], [255, 130, 80], [200, 340, 90], [320, 350, 90]]) crown(cx, cy, rx, rx * 0.85);
+  for (let i = 0; i < 300; i++) dab(r.range(70, 440), r.range(360, 500), 12, r.range(60, 100));
+  // 1: a stand of conifers
+  for (const [cx, h, w] of [[600, 300, 60], [930, 320, 60], [680, 400, 75], [850, 380, 75], [768, 480, 85]]) fir(cx, 505, h, w);
+  farTex = new THREE.CanvasTexture(c); farTex.colorSpace = THREE.SRGBColorSpace; return farTex;
+}
+// Cheap stands of trees for hillsides. list: [[x, y, z, height, conifer?], ...]
+export function woodland(S, list, o = {}) {
+  if (!list.length) return null;
+  const P = [], N = [], U = [], I = [];
+  for (let q = 0; q < 2; q++) {
+    const a = (q * Math.PI) / 2, cx = Math.cos(a) * 0.6, cz = Math.sin(a) * 0.6, b = P.length / 3;
+    for (const [s, t] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { P.push(cx * s, t, cz * s); const n = V3(cx * s * 1.2, 0.3 + t * 1.1, cz * s * 1.2).normalize(); N.push(n.x, n.y, n.z); U.push((s + 1) / 4, t); }
+    I.push(b, b + 1, b + 2, b, b + 2, b + 3);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I);
+  const g2 = g.clone(); const u2 = g2.attributes.uv; for (let i = 0; i < u2.count; i++) u2.setX(i, u2.getX(i) + 0.5);
+  const m = new THREE.MeshStandardMaterial({ map: farAtlas(), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.95 });
+  extend(m, { normal: 'normal = normalize(vNormal);' }, {}, { lite: true, kind: 'foliage', sss: 0.3, sssColor: '#c8e080', thin: 0.4, rim: 0.3 });
+  const grp = new THREE.Group(), r = rng(list.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color(), Y = V3(0, 1, 0), pal = (o.colors || ['#6a8a3c', '#567a38', '#7a9040', '#4a6e3a']).map(v => new THREE.Color(v));
+  [g, g2].forEach((geo, kind) => {
+    const mine = list.filter(e => !!e[4] === !!kind); if (!mine.length) return;
+    const im = new THREE.InstancedMesh(geo, m, mine.length); im.receiveShadow = false; im.userData.noEdges = true;
+    mine.forEach(([x, y, z, h], i) => { q.setFromAxisAngle(Y, r() * 3); const w = h * r.range(1, 1.4); im.setMatrixAt(i, m4.compose(V3(x, y - h * 0.2, z), q, V3(w, h, w))); c.copy(pal[Math.floor(r() * pal.length)]).multiplyScalar(r.range(1.1, 1.6) * (kind ? 0.8 : 1) * (o.gain || 1)); im.setColorAt(i, c); });
+    im.computeBoundingSphere(); grp.add(im);
+  });
+  S.onDispose(() => { m.dispose(); g.dispose(); g2.dispose(); });
+  return S.add(grp);
 }

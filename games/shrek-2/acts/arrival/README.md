@@ -7,7 +7,7 @@ Chapters 1–10 (`prologue`, `honeymoon`, `homecoming`, `invitation`, `journey`,
 - `<chapter>.js`: scenes. `lines/<chapter>.js`: dialogue.
 - `lib/`: pure simulation. `kit.js` staging and camera helpers (`aim` points an authored angle at one or more faces and lets the view settle it on them; `converse` does the same for its angles; `act` runs an effect as a move lands), `games.js` minigames, `hud.js` canvas cues, `tuning.js` feel values, `geo.js` and `road.js` routes, `models.js` model names.
 - `stages/<id>.js`: collision, marks, props and lighting. Each header describes the layout. `stages/<id>.view.js` assembles the view.
-- `art/`: browser-side helpers. `stage.js` scaffold and doors, `mat.js` material families, `geo.js` baked geometry, `land.js` terrain, water and ranges, `flora.js` vegetation, `dress.js` signs, decals and glows, `roads.js`, `vista.js`, `kingdom.js`, `storybook.js`, `models.js`.
+- `art/`: browser-side helpers. `stage.js` scaffold and doors, `mat.js` material families, `geo.js` baked geometry, `land.js` terrain, water and ranges, `flora.js` vegetation (`woodland` for distant stands), `dress.js` signs, decals and glows, `roads.js`, `vista.js`, `kingdom.js`, `storybook.js`, `models.js`.
 
 ## Shared stages
 
@@ -43,7 +43,7 @@ Doors (`door`, `balcony_doors`, `frontdoor`, `backdoor`) take state 0 closed, 1 
 
 ## Models
 
-`{ model: 'arr-<name>' }` for every name in `lib/models.js`. `onion` and `fairy` have turning wheels; seat offsets are in `SEATS` in `lib/kit.js`. `arr-crowd` wraps the shared crowd (`data: { n, kind, area, mood, face, follow, back, bias, wrap }`). `arr-sign` takes `data.text` and `data.sub`.
+`{ model: 'arr-<name>' }` for every name in `lib/models.js`. `onion` and `fairy` have turning wheels; seat offsets are in `SEATS` in `lib/kit.js`. `arr-crowd` wraps the shared crowd (`data: { n, kind, area, mood, face, follow, back, bias, wrap, more }`). `arr-sign` takes `data.text` and `data.sub`.
 
 ## Minigames
 
@@ -55,7 +55,11 @@ Doors (`door`, `balcony_doors`, `frontdoor`, `backdoor`) take state 0 closed, 1 
 npm i --prefix /tmp/gt @gltf-transform/cli
 blender -b --python tests/shrek-2/arrival/build/build.py -- <stage|all>
 python3 tests/shrek-2/arrival/build/painted.py
+python3 tests/shrek-2/arrival/build/surfaces.py
+blender -b --python tests/shrek-2/arrival/build/interiors.py && python3 tests/shrek-2/arrival/build/interiors.py pack
 node --test tests/shrek-2/arrival/*.test.mjs
 node tests/shrek-2/arrival/input.mjs
 node tests/shrek-2/arrival/shoot.mjs plan.json
 ```
+
+`craft.py`, `town.py` and `castle.py` hold the richer building vocabulary. Geometry inside `k.fine()` is drawn on medium tiers and up, `k.coarse()` below. `pane` glazing shows a room from `tex/rooms.webp` through interior mapping; `cards` are baked leaf cards and `deco` heraldic cloth.
