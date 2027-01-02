@@ -13,6 +13,9 @@ const ANGLES = [[0.5, 1, 0], [0.95, 1.05, 0.2], [0.25, 0.95, -0.2], [1.3, 1.1, 0
 const CHAT = [[0.8, 1, 0.1], [1.2, 1, 0.3], [0.55, 1.05, -0.1], [1.6, 1, 0.2]];
 const AHEAD = [[0.75, 1.05, 0.2], [1.05, 1.05, 0.3], [0.5, 1.1, 0.1], [1.35, 1.05, 0.4]];
 const SINGLE = [[0.5, 1, 0], [0.75, 1, 0.1], [0.3, 1, -0.1], [1.05, 1.05, 0.2]];
+// Behind a walker, on whoever they carry over a shoulder.
+const BEHIND = [[0.3, 1.3, 0.1], [0.6, 1.45, 0.3], [0.1, 1.4, 0.1], [0.9, 1.45, 0.3]];
+const slung = (a, p) => a?.mount?.hold === 'over' && a.mount.on === p;
 // Order of shots in one conversation. 'one' is the speaker alone, 'near' closer still.
 const WALKING = ['all', 'one', 'all', 'near', 'one', 'all', 'one'];
 const STANDING = ['all', 'one', 'near', 'all', 'one', 'near', 'one'];
@@ -103,7 +106,7 @@ export class Stroll {
       if (this.wait > TUNE.strollAfterSec) { this.wait = 0; this.turned = 0; if (!this.enter(G)) this.cool = 3; return this.on; }
       const E = !go && ready && (this.wait2 > 0 || left > (company ? TUNE.chatMinSec : TUNE.soloMinSec) || g.jobs.some(j => j.kind === 'pursue')) ? this.errand() : null;
       const pal = E && this.pals.find(o => !o.gone && o.visible && !o.mount && flat(o.pos, p.pos) < TUNE.chatNearM * (E === 'after' ? 1.3 : 1));
-      const alone = E === 'stay' && !pal && TUNE.soloCam && (L.by === p || this.distant()) && (g.auto || mag < 0.2);
+      const alone = E === 'stay' && !pal && TUNE.soloCam && (L.by === p || slung(L.by, p) || this.distant()) && (g.auto || mag < 0.2);
       const still = E === 'after' ? p.speed < TUNE.runMps * p.pace * 0.85 : p.speed < 0.6 * p.pace;
       this.wait2 = (pal || alone) && still ? this.wait2 + rdt : 0;
       if (this.wait2 > TUNE.chatAfterSec) { this.wait2 = 0; if (!this.settle(E)) this.cool = 3; }
@@ -143,6 +146,7 @@ export class Stroll {
   // Is it time for another shot?
   due(every) {
     const S = this.on, L = this.g.line, sp = L?.by, fresh = L && L !== S.line && L.t < 0.3;
+    if (fresh && S.age > 0.6 && L.dur > 1 && slung(sp, S.cast[0]) !== !!S.behind && (slung(sp, S.cast[0]) || sp)) return true;
     if (S.cutaway) return sp === S.cutaway ? !S.loose && S.age > TUNE.cutawayMaxSec : S.cutaway.gone || (S.age > 1 && (!!sp || S.age > S.until + 0.6));
     if (S.age > every * 2) return true;
     if (fresh && L.dur > 1.4) {
@@ -280,6 +284,8 @@ export class Stroll {
   // Pick the clearest of a few angles, looking a little way down the path too.
   take() {
     const S = this.on, g = this.g, cast = this.cast(), p = cast[0], L = g.line, sp = L?.by;
+    S.behind = false;
+    if (slung(sp, p) && sp.visible && this.overBack(sp, cast)) return true;
     let far = this.distant();
     // Someone standing apart from the walkers is covered on their own too.
     const apart = o => o !== p && !o.mount && !o.abreast && o.leader?.a !== p && (o.mode !== 'walk' || o.brain || (o.goal && !o.goal.soft && (flat(o.path.at(-1), p.pos) > 7 || o.goal.direct)) || (!o.goal && o.speed < 0.3 && this.k > 0 && S.view && !S.cast.includes(o))) && (flat(o.pos, p.pos) > 3.5 || Math.abs(o.pos[1] - p.pos[1]) > 2);
@@ -326,6 +332,23 @@ export class Stroll {
     return true;
   }
   faceOf(a) { return this.cam.facing(a); }
+  // Someone carried over the hero's shoulder looks back the way they came.
+  overBack(a, cast) {
+    const S = this.on, L = this.g.line, h = a.mount.on.yaw + Math.PI, pref = -a.mount.side;
+    let best = null;
+    for (let k = 0; k < BEHIND.length; k++) for (const sd of [pref, -pref]) {
+      const i = (this.n + k) % BEHIND.length, [an, z, lift] = BEHIND[i], V = this.place([a], h + an * sd, z, lift, undefined, 'one', [a]);
+      const cost = k * 0.1 + (sd === pref ? 0 : 0.4) + V.cost;
+      if (!best || cost < best.cost) best = { cost, an, z, lift, sd, i };
+    }
+    if (best.cost > 1.3) return false;
+    this.n = best.i + 1; this.cutAt = this.g.clock;
+    if (S.view && S.loose) this.hold(Math.hypot(this.g.input.x, this.g.input.y));
+    Object.assign(S, { cast: S.loose ? [cast[0]] : cast, solo: !!S.loose, behind: true, cutaway: a, cutHead: h, until: L.dur - L.t, one: a, kind: 'one', an: best.an, z: best.z, lift: best.lift, cutSide: best.sd, line: L, age: 0, mid: null, blocked: 0, away: 0 });
+    if (!S.loose) { S.side ||= 1; cast.slice(1).forEach((o, i) => { if (!o.abreast && !o.mount && o.mode === 'walk' && !o.brain && (!o.goal || o.goal.soft)) { o.abV = o.speed; o.abT = 0; o.abreast = (q, dt) => this.keepUp(q, dt, i); } }); }
+    this.cam.cut(0); this.frame(0);
+    return true;
+  }
   // Search angles round one speaker. `h` is the direction they address.
   single(a, h, pref, kind, cast) {
     let best = null;
@@ -501,6 +524,7 @@ export class Stroll {
     if (S.one && (S.one.gone || !S.one.visible)) { if (this.take()) return S; return this.leave(1); }
     const all = cast; if (S.one) cast = [S.one];
     const drift = Math.sin(S.age * 0.15) * (S.one ? 0.06 : 0.12) * (g.o.motion ?? 1);
+    if (S.behind && S.cutaway?.mount) S.cutHead = rdt ? followAngle(S.cutHead, S.cutaway.mount.on.yaw + Math.PI, 3, rdt) : S.cutaway.mount.on.yaw + Math.PI;
     const yaw = S.cutaway ? S.cutHead + (S.an + drift) * S.cutSide : S.head + (S.an + drift) * (S.oneSide || S.side);
     const V = this.place(cast, yaw, S.z * (1 - Math.min(0.08, S.age * 0.01)), S.lift, undefined, S.one ? S.kind : 'all', all);
     const snap = !S.mid || !rdt, rate = S.one && !S.loose ? 10 : 6;
