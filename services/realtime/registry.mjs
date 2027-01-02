@@ -29,6 +29,7 @@ import { endersGame } from './enders-game.mjs';
 import { wrinkleInTime } from './wrinkle-in-time.mjs';
 import { liveFreeOrDie } from './live-free-or-die.mjs';
 import { blindsight } from './blindsight.mjs';
+import { gravitysRainbow } from './gravitys-rainbow.mjs';
 import { tombOfAnnihilation } from './tomb-of-annihilation.mjs';
 import { hitchhikersGuide } from './hitchhikers-guide.mjs';
 import { neuromancer } from './neuromancer.mjs';
@@ -741,6 +742,7 @@ export const registry = new Map([
   ['wrinkle-in-time', wrinkleInTime(exact, integer)],
   ['live-free-or-die', liveFreeOrDie(exact, integer)],
   ['blindsight', blindsight(exact, integer)],
+  ['gravitys-rainbow', gravitysRainbow(exact, integer)],
   ['tomb-of-annihilation', tombOfAnnihilation(exact, integer)],
   ['hitchhikers-guide', hitchhikersGuide(exact, integer)],
   ['neuromancer', neuromancer(exact, integer)],

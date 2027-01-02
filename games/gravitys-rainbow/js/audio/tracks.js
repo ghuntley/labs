@@ -1,0 +1,2 @@
+// Loop lengths in seconds, written by tests/gravitys-rainbow/audio/music.py.
+export const TRACKS = {"berlin": 43.2, "chase": 38.9189, "coop": 32.5424, "dawn": 43.6364, "dread": 48.0, "heath": 45.0, "mystery": 41.7391, "night": 48.0, "rain": 53.3333, "riviera": 35.5556, "romp": 43.6364, "song_banana": 17.1429, "song_byron": 16.0, "song_hymn": 20.0, "song_riviera": 18.4615, "song_rocketman": 16.5517, "title": 50.5263, "zone": 41.1429};

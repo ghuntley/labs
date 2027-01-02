@@ -175,7 +175,7 @@ export class Game {
     if (this.mode === 'talk') {
       this.lineT += dt; this.p.vx = this.p.vz = this.p.speed = 0;
       if (I.lookX || I.lookY) this.turn(dt, I);
-      if ((this.o.auto?.() ?? true) && this.lineT > this.lineDur + T.lineGapS) this.next();
+      if ((this.o.auto?.() ?? true) && this.lineT > this.lineDur + T.lineGapS && !(this.o.hold?.(this.line) && this.lineT < this.lineDur + 3)) this.next();
       return;
     }
     if (this.mode !== 'play') return;

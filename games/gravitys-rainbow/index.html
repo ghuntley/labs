@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Gravity's Rainbow</title>
+<meta name="description" content="A fully voiced first-person journey through Thomas Pynchon's Gravity's Rainbow: wartime London, the mystery of the rocket strikes and the search across the postwar Zone, alone or in the live We-System.">
+<meta name="theme-color" content="#14110f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/garamond.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=89aa2845">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{
+"./js/app/input.js":"./js/app/input.js?v=5b96f620",
+"./js/app/main.js":"./js/app/main.js?v=2154861f",
+"./js/app/sound.js":"./js/app/sound.js?v=b2feb043",
+"./js/app/trailer.js":"./js/app/trailer.js?v=bde0f3c2",
+"./js/app/voice.js":"./js/app/voice.js?v=72541238",
+"./js/audio/index.js":"./js/audio/index.js?v=4022e54e",
+"./js/audio/tracks.js":"./js/audio/tracks.js?v=7bb085fa",
+"./js/cast/index.js":"./js/cast/index.js?v=e7160390",
+"./js/core/bot.js":"./js/core/bot.js?v=3dde1281",
+"./js/core/campaign.js":"./js/core/campaign.js?v=039ff151",
+"./js/core/clues.js":"./js/core/clues.js?v=1e53cff0",
+"./js/core/coop.js":"./js/core/coop.js?v=6bd359ff",
+"./js/core/game.js":"./js/core/game.js?v=6782ca0d",
+"./js/core/layouts.js":"./js/core/layouts.js?v=d0fed660",
+"./js/core/link.js":"./js/core/link.js?v=a8aece0a",
+"./js/core/rules.js":"./js/core/rules.js?v=a4d4eeff",
+"./js/core/tasks.js":"./js/core/tasks.js?v=eb373d55",
+"./js/core/tuning.js":"./js/core/tuning.js?v=2d536c67",
+"./js/core/util.js":"./js/core/util.js?v=37c924d3",
+"./js/core/world.js":"./js/core/world.js?v=a2f606a1",
+"./js/fx/index.js":"./js/fx/index.js?v=1e8c2bbd",
+"./js/gfx/assets.js":"./js/gfx/assets.js?v=1bceb770",
+"./js/gfx/engine.js":"./js/gfx/engine.js?v=d0ea2e8a",
+"./js/gfx/light.js":"./js/gfx/light.js?v=0152f0b8",
+"./js/gfx/materials.js":"./js/gfx/materials.js?v=da4c8e69",
+"./js/gfx/quality.js":"./js/gfx/quality.js?v=d4245b8d",
+"./js/gfx/set.js":"./js/gfx/set.js?v=27a71839",
+"./js/gfx/three.js":"./js/gfx/three.js?v=16c3da05",
+"./js/props/index.js":"./js/props/index.js?v=08d79cf5",
+"./js/sets/data/berlin.js":"./js/sets/data/berlin.js?v=7cb0bdfa",
+"./js/sets/data/demo.js":"./js/sets/data/demo.js?v=7df56335",
+"./js/sets/data/grid.js":"./js/sets/data/grid.js?v=7cb0bdfa",
+"./js/sets/data/heath.js":"./js/sets/data/heath.js?v=7cb0bdfa",
+"./js/sets/data/london.js":"./js/sets/data/london.js?v=7cb0bdfa",
+"./js/sets/data/ride.js":"./js/sets/data/ride.js?v=7cb0bdfa",
+"./js/sets/data/riviera.js":"./js/sets/data/riviera.js?v=7cb0bdfa",
+"./js/sets/data/roof.js":"./js/sets/data/roof.js?v=7cb0bdfa",
+"./js/sets/data/sky.js":"./js/sets/data/sky.js?v=7cb0bdfa",
+"./js/sets/data/theatre.js":"./js/sets/data/theatre.js?v=7cb0bdfa",
+"./js/sets/data/tunnels.js":"./js/sets/data/tunnels.js?v=7cb0bdfa",
+"./js/sets/data/visitation.js":"./js/sets/data/visitation.js?v=7cb0bdfa",
+"./js/sets/data/zurich.js":"./js/sets/data/zurich.js?v=7cb0bdfa",
+"./js/sets/hooks/berlin.js":"./js/sets/hooks/berlin.js?v=71c70948",
+"./js/sets/hooks/demo.js":"./js/sets/hooks/demo.js?v=71c70948",
+"./js/sets/hooks/grid.js":"./js/sets/hooks/grid.js?v=71c70948",
+"./js/sets/hooks/heath.js":"./js/sets/hooks/heath.js?v=71c70948",
+"./js/sets/hooks/london.js":"./js/sets/hooks/london.js?v=71c70948",
+"./js/sets/hooks/ride.js":"./js/sets/hooks/ride.js?v=71c70948",
+"./js/sets/hooks/riviera.js":"./js/sets/hooks/riviera.js?v=71c70948",
+"./js/sets/hooks/roof.js":"./js/sets/hooks/roof.js?v=71c70948",
+"./js/sets/hooks/sky.js":"./js/sets/hooks/sky.js?v=71c70948",
+"./js/sets/hooks/theatre.js":"./js/sets/hooks/theatre.js?v=71c70948",
+"./js/sets/hooks/tunnels.js":"./js/sets/hooks/tunnels.js?v=71c70948",
+"./js/sets/hooks/visitation.js":"./js/sets/hooks/visitation.js?v=71c70948",
+"./js/sets/hooks/zurich.js":"./js/sets/hooks/zurich.js?v=71c70948",
+"./js/sets/index.js":"./js/sets/index.js?v=46239087",
+"./js/story/c0.js":"./js/story/c0.js?v=77f1575c",
+"./js/story/c1.js":"./js/story/c1.js?v=ed41e140",
+"./js/story/c10.js":"./js/story/c10.js?v=0469ea06",
+"./js/story/c2.js":"./js/story/c2.js?v=a53f7998",
+"./js/story/c3.js":"./js/story/c3.js?v=4830ea6d",
+"./js/story/c4.js":"./js/story/c4.js?v=4096aa87",
+"./js/story/c5.js":"./js/story/c5.js?v=22692286",
+"./js/story/c6.js":"./js/story/c6.js?v=ef4e9519",
+"./js/story/c7.js":"./js/story/c7.js?v=62b9131d",
+"./js/story/c8.js":"./js/story/c8.js?v=4ef1c73d",
+"./js/story/c9.js":"./js/story/c9.js?v=e552f3c1",
+"./js/story/index.js":"./js/story/index.js?v=e908525d",
+"./js/ui/hud.js":"./js/ui/hud.js?v=8674cb39",
+"./js/vendor/addons/csm/CSMFrustum.js":"./js/vendor/addons/csm/CSMFrustum.js?v=67ba843c",
+"./js/vendor/addons/csm/CSMShadowNode.js":"./js/vendor/addons/csm/CSMShadowNode.js?v=d64c174b",
+"./js/vendor/addons/environments/RoomEnvironment.js":"./js/vendor/addons/environments/RoomEnvironment.js?v=5ec4c17a",
+"./js/vendor/addons/geometries/RoundedBoxGeometry.js":"./js/vendor/addons/geometries/RoundedBoxGeometry.js?v=3b8a5ecf",
+"./js/vendor/addons/libs/meshopt_decoder.module.js":"./js/vendor/addons/libs/meshopt_decoder.module.js?v=c1c6a22b",
+"./js/vendor/addons/lighting/ClusteredLighting.js":"./js/vendor/addons/lighting/ClusteredLighting.js?v=90cd0d5d",
+"./js/vendor/addons/lighting/LightProbeGrid.js":"./js/vendor/addons/lighting/LightProbeGrid.js?v=e2c302f5",
+"./js/vendor/addons/lighting/LightProbeGridUtils.js":"./js/vendor/addons/lighting/LightProbeGridUtils.js?v=871760fb",
+"./js/vendor/addons/lighting/vxgi/VXGIConeTracer.js":"./js/vendor/addons/lighting/vxgi/VXGIConeTracer.js?v=410c131d",
+"./js/vendor/addons/lighting/vxgi/VXGINode.js":"./js/vendor/addons/lighting/vxgi/VXGINode.js?v=ae52e2b0",
+"./js/vendor/addons/lighting/vxgi/VXGISceneCollector.js":"./js/vendor/addons/lighting/vxgi/VXGISceneCollector.js?v=88e3a3bb",
+"./js/vendor/addons/lighting/vxgi/VXGIVolume.js":"./js/vendor/addons/lighting/vxgi/VXGIVolume.js?v=939c8cc7",
+"./js/vendor/addons/loaders/GLTFLoader.js":"./js/vendor/addons/loaders/GLTFLoader.js?v=b607bff2",
+"./js/vendor/addons/math/Halton.js":"./js/vendor/addons/math/Halton.js?v=55aa1e76",
+"./js/vendor/addons/objects/GroundedSkybox.js":"./js/vendor/addons/objects/GroundedSkybox.js?v=c5f6eeed",
+"./js/vendor/addons/objects/LensflareMesh.js":"./js/vendor/addons/objects/LensflareMesh.js?v=6aaf672f",
+"./js/vendor/addons/objects/SkyMesh.js":"./js/vendor/addons/objects/SkyMesh.js?v=974f3d01",
+"./js/vendor/addons/objects/WaterMesh.js":"./js/vendor/addons/objects/WaterMesh.js?v=2208c3b4",
+"./js/vendor/addons/tsl/display/AfterImageNode.js":"./js/vendor/addons/tsl/display/AfterImageNode.js?v=48279bc4",
+"./js/vendor/addons/tsl/display/BilateralBlurNode.js":"./js/vendor/addons/tsl/display/BilateralBlurNode.js?v=28c7c0d6",
+"./js/vendor/addons/tsl/display/BloomNode.js":"./js/vendor/addons/tsl/display/BloomNode.js?v=ad5f9caf",
+"./js/vendor/addons/tsl/display/ChromaticAberrationNode.js":"./js/vendor/addons/tsl/display/ChromaticAberrationNode.js?v=c81364b3",
+"./js/vendor/addons/tsl/display/DenoiseNode.js":"./js/vendor/addons/tsl/display/DenoiseNode.js?v=e537ac36",
+"./js/vendor/addons/tsl/display/DepthOfFieldNode.js":"./js/vendor/addons/tsl/display/DepthOfFieldNode.js?v=9b5bed71",
+"./js/vendor/addons/tsl/display/FSR1Node.js":"./js/vendor/addons/tsl/display/FSR1Node.js?v=6f413fba",
+"./js/vendor/addons/tsl/display/FXAANode.js":"./js/vendor/addons/tsl/display/FXAANode.js?v=1dfb04c2",
+"./js/vendor/addons/tsl/display/FilmNode.js":"./js/vendor/addons/tsl/display/FilmNode.js?v=37280476",
+"./js/vendor/addons/tsl/display/GTAONode.js":"./js/vendor/addons/tsl/display/GTAONode.js?v=b070060f",
+"./js/vendor/addons/tsl/display/GaussianBlurNode.js":"./js/vendor/addons/tsl/display/GaussianBlurNode.js?v=cf7410ec",
+"./js/vendor/addons/tsl/display/GodraysNode.js":"./js/vendor/addons/tsl/display/GodraysNode.js?v=82a97e45",
+"./js/vendor/addons/tsl/display/LensflareNode.js":"./js/vendor/addons/tsl/display/LensflareNode.js?v=3e2eae40",
+"./js/vendor/addons/tsl/display/Lut3DNode.js":"./js/vendor/addons/tsl/display/Lut3DNode.js?v=481ec5ec",
+"./js/vendor/addons/tsl/display/MotionBlur.js":"./js/vendor/addons/tsl/display/MotionBlur.js?v=66506368",
+"./js/vendor/addons/tsl/display/RecurrentDenoiseNode.js":"./js/vendor/addons/tsl/display/RecurrentDenoiseNode.js?v=338af0ae",
+"./js/vendor/addons/tsl/display/SMAANode.js":"./js/vendor/addons/tsl/display/SMAANode.js?v=647062bd",
+"./js/vendor/addons/tsl/display/SSGINode.js":"./js/vendor/addons/tsl/display/SSGINode.js?v=fc306de7",
+"./js/vendor/addons/tsl/display/SSRNode.js":"./js/vendor/addons/tsl/display/SSRNode.js?v=cdb0aff8",
+"./js/vendor/addons/tsl/display/SSSNode.js":"./js/vendor/addons/tsl/display/SSSNode.js?v=67ee3d90",
+"./js/vendor/addons/tsl/display/SharpenNode.js":"./js/vendor/addons/tsl/display/SharpenNode.js?v=08edf5f5",
+"./js/vendor/addons/tsl/display/TAAUNode.js":"./js/vendor/addons/tsl/display/TAAUNode.js?v=42b33282",
+"./js/vendor/addons/tsl/display/TRAANode.js":"./js/vendor/addons/tsl/display/TRAANode.js?v=2a2af206",
+"./js/vendor/addons/tsl/display/TemporalReprojectNode.js":"./js/vendor/addons/tsl/display/TemporalReprojectNode.js?v=11b71ac9",
+"./js/vendor/addons/tsl/display/boxBlur.js":"./js/vendor/addons/tsl/display/boxBlur.js?v=26f77931",
+"./js/vendor/addons/tsl/display/depthAwareBlend.js":"./js/vendor/addons/tsl/display/depthAwareBlend.js?v=fc9f810f",
+"./js/vendor/addons/tsl/display/depthAwareBlur.js":"./js/vendor/addons/tsl/display/depthAwareBlur.js?v=3a7c16c1",
+"./js/vendor/addons/tsl/display/radialBlur.js":"./js/vendor/addons/tsl/display/radialBlur.js?v=11e98eb4",
+"./js/vendor/addons/tsl/lighting/ClusteredLightsNode.js":"./js/vendor/addons/tsl/lighting/ClusteredLightsNode.js?v=754b75b4",
+"./js/vendor/addons/tsl/lighting/LightProbeGridNode.js":"./js/vendor/addons/tsl/lighting/LightProbeGridNode.js?v=91f733ae",
+"./js/vendor/addons/tsl/math/Bayer.js":"./js/vendor/addons/tsl/math/Bayer.js?v=240baa71",
+"./js/vendor/addons/tsl/math/curlNoise.js":"./js/vendor/addons/tsl/math/curlNoise.js?v=44801632",
+"./js/vendor/addons/tsl/math/voronoiNoise.js":"./js/vendor/addons/tsl/math/voronoiNoise.js?v=166d2940",
+"./js/vendor/addons/tsl/shadows/TileShadowNode.js":"./js/vendor/addons/tsl/shadows/TileShadowNode.js?v=c7784a16",
+"./js/vendor/addons/tsl/utils/RNoise.js":"./js/vendor/addons/tsl/utils/RNoise.js?v=77d5b11c",
+"./js/vendor/addons/tsl/utils/Raymarching.js":"./js/vendor/addons/tsl/utils/Raymarching.js?v=02618c2c",
+"./js/vendor/addons/tsl/utils/SoftParticles.js":"./js/vendor/addons/tsl/utils/SoftParticles.js?v=7f1f3e7d",
+"./js/vendor/addons/tsl/utils/SpecularHelpers.js":"./js/vendor/addons/tsl/utils/SpecularHelpers.js?v=b53d8051",
+"./js/vendor/addons/tsl/utils/TAAUtils.js":"./js/vendor/addons/tsl/utils/TAAUtils.js?v=ddaa1986",
+"./js/vendor/addons/tsl/utils/traceLinear.js":"./js/vendor/addons/tsl/utils/traceLinear.js?v=d289f3c9",
+"./js/vendor/addons/utils/BufferGeometryUtils.js":"./js/vendor/addons/utils/BufferGeometryUtils.js?v=c091c536",
+"./js/vendor/addons/utils/Reprojection.js":"./js/vendor/addons/utils/Reprojection.js?v=3f049e8d",
+"./js/vendor/addons/utils/SkeletonUtils.js":"./js/vendor/addons/utils/SkeletonUtils.js?v=dcb69190",
+"./js/vendor/three.core.js":"./js/vendor/three.core.js?v=3d19d189",
+"./js/vendor/three.nodes.js":"./js/vendor/three.nodes.js?v=9d5d1e07",
+"./js/vendor/three.tsl.js":"./js/vendor/three.tsl.js?v=b7d0a196",
+"./js/vendor/three.webgpu.js":"./js/vendor/three.webgpu.js?v=a83bea6f",
+"./js/view/board.js":"./js/view/board.js?v=b98e5df2",
+"./js/view/marks.js":"./js/view/marks.js?v=ff425f34",
+"./js/view/view.js":"./js/view/view.js?v=6408f81f"
+}}</script>
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/app/main.js?v=2154861f"></script>
+</head>
+<body data-screen="loading">
+<div id="game">
+  <canvas id="scene" aria-label="Game view"></canvas>
+  <canvas id="marks" aria-hidden="true"></canvas>
+  <div id="veil"></div>
+
+  <div id="touch" data-game-controls hidden>
+    <div id="lookzone"></div>
+    <div id="stickzone"><div id="stick" aria-label="Move"><i></i></div></div>
+    <div id="pads">
+      <button data-act="left" id="t-left" aria-label="Left"><span>◀</span></button>
+      <button data-act="alt" id="t-alt"><span>Suspect</span></button>
+      <button data-act="dash" id="t-dash"><span>Dash</span></button>
+      <button data-act="act" id="t-act"><span>Act</span></button>
+      <button data-act="right" id="t-right" aria-label="Right"><span>▶</span></button>
+    </div>
+  </div>
+
+  <div id="hud" hidden>
+    <div id="left">
+      <section id="tl">
+        <div id="chapter" class="lbl"></div>
+        <div id="scenename"></div>
+        <div id="goal"></div>
+        <div class="goalrow"><div class="bar"><i id="goalbar"></i></div><span id="goalcount"></span><span id="timer"></span></div>
+        <div id="nerve" aria-label="Nerve"></div>
+      </section>
+      <div id="banner"><div id="bkicker" class="lbl"></div><div id="btitle"></div><div id="bsub"></div></div>
+      <div id="hint"></div>
+      <div id="caption" aria-live="polite"></div>
+      <div id="note" aria-live="polite"><div class="lbl">Filed in the dossier</div><b id="notetitle"></b><p id="notetext"></p></div>
+    </div>
+    <section id="tr">
+      <div class="row">
+        <span id="net" class="pill">Solo</span>
+        <button id="journalbtn" class="icon" aria-label="Dossier" title="Dossier (Tab)"><svg viewBox="0 0 24 24"><path d="M3 5h7l2 2h9v12H3zm2 4v8h14V9z"/></svg></button>
+        <button id="pause" class="icon" aria-label="Pause" title="Pause (Esc)"><svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+      </div>
+      <div id="score">0</div>
+      <div id="party" hidden>
+        <div class="lbl" id="partylabel">The We-System</div>
+        <div class="bar"><i id="partybar"></i></div>
+        <ol id="roster" aria-label="Other players"></ol>
+        <button id="give" hidden>Send help</button>
+      </div>
+      <div id="feed" aria-live="polite"></div>
+      <div id="clues" hidden aria-label="Clues"></div>
+    </section>
+    <div id="top">
+      <div id="word" role="status"></div>
+      <div id="meterbox" hidden>
+        <div id="meterlabel"></div>
+        <div class="bar"><i id="meterbar"></i></div>
+      </div>
+      <div id="hist" hidden></div>
+    </div>
+    <div id="needle" hidden aria-hidden="true"><i id="band"></i><b id="pin"></b></div>
+    <div id="dock">
+      <div id="bark" aria-live="polite"><b id="barkwho"></b><span id="barktext"></span></div>
+      <div id="lanes" data-game-controls hidden>
+        <button data-act="lane0" aria-label="Left beat"><canvas></canvas><kbd>A</kbd></button>
+        <button data-act="lane1" aria-label="Middle beat"><canvas></canvas><kbd>S</kbd></button>
+        <button data-act="lane2" aria-label="Right beat"><canvas></canvas><kbd>D</kbd></button>
+      </div>
+      <div id="prompts">
+        <button class="prompt" id="p-act" hidden><i></i><kbd></kbd><span></span></button>
+        <button class="prompt" id="p-alt" hidden><kbd></kbd><span></span></button>
+        <button class="prompt" id="p-dash" hidden><kbd></kbd><span></span></button>
+      </div>
+    </div>
+
+    <section id="talk" hidden aria-live="polite">
+      <div id="talkbox">
+        <div id="said"><div id="talkwho" class="who"></div><p id="talktext"></p></div>
+        <div id="choices"></div>
+        <div id="talkbar">
+          <button id="autobtn" aria-pressed="true">Auto</button>
+          <button id="skiptalk">Skip</button>
+          <button id="next" class="primary">Continue</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="result" hidden>
+      <div class="panel scroll">
+        <div class="lbl" id="rkicker"></div>
+        <h2 id="rtitle"></h2>
+        <div id="rscore">0</div>
+        <dl id="rstats"></dl>
+        <div id="rnext"></div>
+        <div class="row"><button id="rgo" class="primary">Continue</button><button id="ralt" hidden>Skip this</button><button id="rquit">Chapters</button></div>
+      </div>
+    </section>
+  </div>
+
+  <main id="title" class="screen" hidden>
+    <div class="brand">
+      <div class="kicker">After the novel by Thomas Pynchon</div>
+      <h1>Gravity’s <em>Rainbow</em></h1>
+      <svg class="arc" viewBox="0 0 400 60" aria-hidden="true"><path d="M4 58 Q200 -50 396 58"/></svg>
+      <div class="tag">Everything is connected. That is the trouble.</div>
+    </div>
+    <nav class="menu" aria-label="Main menu">
+      <button id="play" class="primary"><b id="playlabel">Begin</b><small id="playsub"></small></button>
+      <button id="chapters"><b>Chapters</b><small id="chapsub"></small></button>
+      <button id="coop"><b>The We-System</b><small id="coopsub">Co-op for up to six agents</small></button>
+      <div class="seg" role="radiogroup" aria-label="Company">
+        <button id="m-live" role="radio" aria-checked="true">Online</button>
+        <button id="m-solo" role="radio" aria-checked="false">Solo</button>
+      </div>
+      <div class="row"><button id="journal">Dossier</button><button id="settings">Settings</button><button id="help">Guide</button></div>
+      <span id="host"></span>
+    </nav>
+    <footer><span id="record"></span><span id="credit">Fully voiced · Built with Fish Audio</span></footer>
+  </main>
+
+  <section id="select" class="screen" hidden aria-label="Chapters">
+    <header><button id="back" class="icon" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8 1.5-1.5L10 12l6.5-6.5z"/></svg></button><h2>Chapters</h2><span id="selcount" class="lbl"></span></header>
+    <div id="selbody">
+      <ol id="chaplist" class="scroll"></ol>
+      <div id="chapdetail">
+        <div id="chaphead"><div class="lbl" id="chapkicker"></div><h3 id="chaptitle"></h3><p id="chapabout"></p></div>
+        <ol id="scenelist" class="scroll"></ol>
+      </div>
+    </div>
+  </section>
+
+  <section id="pausemenu" class="screen modal" hidden aria-label="Paused">
+    <div class="panel scroll">
+      <div class="lbl" id="pausekicker"></div>
+      <h2>Paused</h2>
+      <p id="pausenote"></p>
+      <nav class="menu">
+        <button id="resume" class="primary"><b>Resume</b></button>
+        <label class="opt quick"><span>Voice volume</span><input type="range" id="qvoice" min="0" max="1" step="0.05"></label>
+        <div class="row" id="scenerow"><button id="restart">Restart scene</button><button id="skipscene">Skip scene</button></div>
+        <button id="skiptask" hidden>Skip this task</button>
+        <div class="row"><button id="journal2">Dossier</button><button id="settings2">Settings</button><button id="help2">Guide</button></div>
+        <div id="follow"></div>
+        <div class="row"><button id="tochapters">Chapters</button><button id="quit">Main menu</button></div>
+      </nav>
+    </div>
+  </section>
+
+  <section id="ending" class="screen modal" hidden aria-label="The end">
+    <div class="panel scroll">
+      <div class="lbl">The last delta-t</div>
+      <h2>The house lights</h2>
+      <p>The film has run out. Somewhere on the Heath a man has stopped looking for the pattern, and the sky, for a moment, is only sky.</p>
+      <dl id="estats"></dl>
+      <nav class="menu"><button id="ehome" class="primary"><b>Return</b></button><button id="ecoop"><b>Join the We-System</b></button><button id="ejournal"><b>Read the dossier</b></button></nav>
+    </div>
+  </section>
+
+  <dialog id="dlg-journal" aria-labelledby="h-journal">
+    <header><h2 id="h-journal">Dossier</h2><select id="jchap" aria-label="Chapter"></select><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="jbody"></div>
+  </dialog>
+
+  <dialog id="dlg-settings" aria-labelledby="h-settings">
+    <header><h2 id="h-settings">Settings</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="opts"></div>
+  </dialog>
+
+  <dialog id="dlg-help" aria-labelledby="h-help">
+    <header><h2 id="h-help">Guide</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll help">
+      <table id="helptable"></table>
+      <h3>Paranoia</h3>
+      <ul>
+        <li><b>Suspect</b> to see what others overlook: hidden clues, the people tailing you, and where watchers are looking.</li>
+        <li><b>Tie</b> two clues together with red thread. A false connection unsettles you. A true one steadies your nerves.</li>
+        <li>Watchers see along the pale cone in front of them. Wait for them to turn, keep behind cover, or toss a coin to draw their eyes away.</li>
+      </ul>
+      <h3>Set pieces</h3>
+      <ul>
+        <li><b>Songs</b>: strike each beat as it reaches the line. A ragged chorus still counts.</li>
+        <li><b>Roger’s grid</b>: plot every reported strike before it goes stale.</li>
+        <li><b>The séance</b>: hold to raise the needle and let go to lower it, or drag it. Keep it inside the voice.</li>
+        <li><b>Grigori</b>: dangle the crab to lead the octopus, and dash aside when he rears.</li>
+        <li><b>The rail cart</b>: change track and duck under beams. <b>The balloon</b>: throw pies ahead of the aeroplane and duck when it dives.</li>
+        <li><b>Byron</b>: hop along the wires to light waiting sockets before the inspector arrives.</li>
+      </ul>
+      <h3>The story</h3>
+      <ul>
+        <li>Every line is voiced. With <b>Auto</b> on, the story plays like an audiobook. Turn it off to read at your own pace.</li>
+        <li>Your place is saved as you go. <b>Continue</b> picks up where you stopped.</li>
+        <li>Every chapter is open from the start, and any task or scene can be skipped from the pause menu. A task eases off after each failed try, and <b>Story mode</b> in Settings removes failure altogether.</li>
+      </ul>
+      <h3>The We-System</h3>
+      <ul>
+        <li>Up to six agents uncover eight hidden relays and wire them together before time runs out. Fellow agents fill in when fewer than three are playing.</li>
+        <li>Hold Suspect to find a relay for everyone. Hold Wire beside it; two agents on one relay work faster.</li>
+        <li>Leave marked ground before a sweep lands. Each sweep that catches someone weakens the network.</li>
+        <li>In the story, other players in the same scene walk beside you. <b>Send help</b> to steady their nerves and point out a clue. Shared successes build toward a surge of double points. Pause to join another player’s scene.</li>
+      </ul>
+      <h3>Credits</h3>
+      <p class="note">An unofficial, selective fan adaptation of <i>Gravity’s Rainbow</i> by Thomas Pynchon (1973). All text and songs are newly written. Much of the novel is abridged, altered or left out. Voices are original synthetic performances: Built with Fish Audio (Drama 3), cast with Qwen3-TTS. <a href="assets/CREDITS.txt" target="_blank" rel="noopener">Full credits</a></p>
+    </div>
+  </dialog>
+
+  <div id="loading"><div class="lbl" id="loadkicker">Gravity’s Rainbow</div><div id="loadtext">Opening the file</div><div class="bar"><i id="loadbar"></i></div><p id="loadtip"></p></div>
+  <div id="error" hidden><h2>The line went dead</h2><p id="errmsg"></p><button id="reload" class="primary">Try again</button></div>
+</div>
+<noscript><p class="noscript">Gravity’s Rainbow needs JavaScript and WebGL 2.</p></noscript>
+</body>
+</html>

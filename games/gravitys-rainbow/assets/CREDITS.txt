@@ -1,0 +1,26 @@
+GRAVITY'S RAINBOW
+
+An unofficial, selective fan adaptation of Gravity's Rainbow by Thomas Pynchon (1973).
+All text and songs are newly written for this game. Much of the novel is abridged,
+altered or left out.
+
+VOICES
+Original synthetic performances. Built with Fish Audio (Fish Audio Drama 3).
+Reference voices were designed from text descriptions with Qwen3-TTS VoiceDesign.
+No real person's voice was cloned.
+
+MUSIC
+Original score rendered with FluidSynth and the FluidR3_GM soundfont by
+Frank Wen (MIT License).
+
+FONTS
+EB Garamond, Source Sans 3 and Courier Prime, SIL Open Font License 1.1.
+See the OFL files in fonts/.
+
+CODE
+three.js (MIT License), see js/vendor/LICENSE-three.txt.
+meshoptimizer decoder (MIT License).
+
+ART
+Models built in Blender for this game. Textures, skies and scanned models from
+Poly Haven (polyhaven.com) and ambientCG (ambientcg.com), CC0.
