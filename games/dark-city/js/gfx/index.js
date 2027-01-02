@@ -73,7 +73,7 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
   // ------------------------------------------------------------ hooks into drawing
   const draw = renderer.renderBufferDirect.bind(renderer);
   const projVar = new WeakMap();
-  const autoAdopt = (m, obj) => mats.adoptMat(m, m.userData?.finish ? {} : { kind: obj.isSkinnedMesh ? undefined : 'none', reserve: 4 }, { skinned: obj.isSkinnedMesh });
+  const autoAdopt = (m, obj) => mats.adoptMat(m, m.userData?.finish ? {} : { kind: obj.isSkinnedMesh ? undefined : 'none', reserve: 4, auto: !obj.isSkinnedMesh }, { skinned: obj.isSkinnedMesh });
   const compile = renderer.compile.bind(renderer);
   renderer.compile = (sc, cam, target) => { sc.traverse(o => { if (o.material) for (const m of [].concat(o.material)) if (m && !mats.info.has(m)) autoAdopt(m, o); }); return compile(sc, cam, target); };
   renderer.renderBufferDirect = (cam, sc, g, m, obj, group) => {
@@ -290,18 +290,25 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
     const dayIn = ins ? (L.inFill || 0) : 0, amb = L.amb.map((c, i) => c + L.sunCol[i] * dayIn * 0.4 + dayIn * [0.55, 0.6, 0.68][i]), gnd = L.gnd.map((c, i) => c + L.sunCol[i] * dayIn * 0.3 + dayIn * 0.15);
     setC(G.uSkyAmb, amb.map((c, i) => (c + fillA[i]) * ambK)); setC(G.uGndAmb, gnd.map((c, i) => (c + fillA[i] * 0.5) * ambK));
     const ea = env ? env.avg.map(c => c * L.envI * Math.PI) : [0, 0, 0];
-    const ambAll = amb.map((c, i) => c * ambK + (probe ? 0 : ea[i]) + fillA[i] + (vol ? vol.avg[i] * L.bounce * tune.bounceGain : 0));
+    // bounced light fills shadows; in a brightly lit room it must not wash them out
+    let bGain = L.bounce * tune.bounceGain;
+    if (vol && ins && L.night > 0.5) { const bl = (vol.avg[0] * 0.2126 + vol.avg[1] * 0.7152 + vol.avg[2] * 0.0722) * bGain; bGain /= 1 + bl / tune.bounceCap; }
+    bounceK = bGain * (E.bounce ?? 1);
+    // without a probe the panorama lights the room diffusely; hold it near what a probe would give
+    const envD = ins && T.bake && !probe ? 0.2 : 1;
+    const ambAll = amb.map((c, i) => c * ambK + (probe ? 0 : ea[i] * envD) + fillA[i] + (vol ? vol.avg[i] * bounceK : 0));
     setC(G.uAmbCol, ambAll);
     // the same as radiance, for effects; never so low that smoke vanishes
     const rad = ambAll.map(c => c / Math.PI), rl = rad[0] * 0.2126 + rad[1] * 0.7152 + rad[2] * 0.0722, lift = Math.max(1, tune.fxAmbientMin / Math.max(rl, 1e-3));
     setC(G.uAmbient, rad, Math.min(lift, 4));
     if (probe) { scene.environment = probe.tex; scene.environmentIntensity = 1; G.uProbe.value.set(probe.at.x, probe.at.y, probe.at.z, 1); G.uInd.value.set(1, L.spec, 0, 0); }
-    else { if (env) scene.environment = env.tex; scene.environmentIntensity = L.envI; G.uProbe.value.w = 0; G.uInd.value.set(ambK, L.spec, 0, 0); }
+    else { if (env) scene.environment = env.tex; scene.environmentIntensity = L.envI; G.uProbe.value.w = 0; G.uInd.value.set(ambK * envD, L.spec, 0, 0); }
     const bk = sunI * Math.max(0.2, sunDir.y) * 0.12;
     setC(G.uBounce, ins ? [0, 0, 0] : L.sunCol.map((c, i) => c * bk * [1, 0.92, 0.8][i]));
-    if (vol) G.uVolP.value.x = vol.max * L.bounce * (E.bounce ?? 1) * tune.bounceGain;
+    if (vol) G.uVolP.value.x = vol.max * bounceK;
     const fk = 1 + boost; G.uRim.value.set(L.rim[0] * fk, L.rim[1] * fk, L.rim[2] * fk, L.rimL); G.uFillL.value.set(L.fill[0] * fk, L.fill[1] * fk, L.fill[2] * fk, 1);
     lamps.gain = L.lamps; lamps.tint = L.lampTint; lamps.cast = L.lampCast || 0; lamps.castTo = L.lampCol || [1, 1, 1];
+    lamps.cool = L.coolCast || 0; lamps.coolTo = L.coolCol || lamps.castTo; lamps.tame = L.tame || 0;
     // fog
     scene.fog.color.setRGB(...L.fogCol); scene.fog.density = L.fog; setC(G.uFogCol, L.fogCol);
     const fb = E.fogBase ?? (ins ? ground : 0);
@@ -327,7 +334,7 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
       if (post.ao) { post.ao.uniforms.uGI.value = tune.on.gi ? (ins ? 0.35 : 0.25) : 0; post.ao.uniforms.uRad.value = ins ? 0.6 : 0.9; }
     }
   }
-  let wetOver = null, rainOver = null, boost = 0;
+  let wetOver = null, rainOver = null, boost = 0, bounceK = 1;
 
   R.setLook = (id, over = {}, seconds = 0) => {
     if (typeof over === 'number') { seconds = over; over = {}; }
@@ -439,7 +446,7 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
   const sampleVol = p => {
     if (!vol) return [0, 0, 0];
     const g = vol.g, i = [0, 1, 2].map((a, j) => clamp(Math.floor((p.getComponent(a) - g.lo[a]) / g.cell), 0, [g.nx, g.ny, g.nz][j] - 1)), k = (i[2] * g.ny + i[1]) * g.nx + i[0];
-    return [0, 1, 2].map(c => vol.res.E[k * 3 + c] * look.bounce * tune.bounceGain);
+    return [0, 1, 2].map(c => vol.res.E[k * 3 + c] * bounceK);
   };
   function captureProbe() {
     const def = R.set || {}, E = envOpt();
@@ -637,7 +644,8 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
     if (post) {
       const u = post.u;
       setC(post.vol.uniforms.uSunCol, look.sunCol, key.intensity * look.vol * (interior() ? 2.0 : 0.5));
-      u.uExp.value = exp; u.uOlive.value = look.olive || 0;
+      u.uExp.value = exp; u.uOlive.value = look.olive || 0; u.uKnee.value = look.knee || 0;
+      G.uOn2.value.z = 1 / Math.max(0.05, exp); G.uOn2.value.w = tune.pictureGain;
       const adapt = on.adapt && look.meter > 0 && envOpt().adapt !== false;
       u.uMeter.value = adapt ? 1 : 0;
       if (adapt) { post.meter.uniforms.uKeyM.value.set(look.meter, tune.adaptStrength, tune.adaptMin, tune.adaptMax); post.meter.uniforms.uRate.value = snapNow || !metered ? 1 : 1 - Math.exp(-dt * tune.adaptPerS); }
@@ -671,6 +679,8 @@ export async function createRenderer(canvas, { quality = 'medium', capture = fal
         }
         a.uContact.value = c;
       }
+      post.over.length = 0;
+      for (const o of scene.children) { const m = o.material; if (o.visible && m?.isMeshBasicMaterial && m.toneMapped === false && m.depthTest === false && m.transparent) post.over.push(o); }
       post.render(scene, cam, () => { lastCalls = renderer.info.render.calls; lastTris = renderer.info.render.triangles; feedPost(cam); });
     } else {
       renderer.toneMappingExposure = exp * (simple ? 1.3 : 1.6) * (1 - clamp(num(P.dread), 0, 1) * 0.25);

@@ -22,9 +22,9 @@ export const SURFACES = {
   brickPainted: S(1.8, 'stone', { depth: 0.018, clip: 1, base: 0x77735e, worn: 0x6e3d2c }),
   stone: S(2.0, 'stone', { depth: 0.04, clip: 1, bump: 1.1 }),
   limestone: S(2.4, 'stone', { depth: 0.014, clip: 1, gain: 0.85 }),
-  concrete: S(2.4, 'stone', { depth: 0.005, seam: [2.4, 1.2], seamW: 0.006 }),
+  concrete: S(2.4, 'stone', { depth: 0.005, seam: [3.6, 2.4], seamW: 0.004 }),
   plaster: S(3.0, 'plaster', { depth: 0.0015, bump: 0.6, base: 0x8f8c7c }),
-  plasterWorn: S(2.2, 'plaster', { depth: 0.009, clip: 1, gain: 0.9 }),
+  plasterWorn: S(3.2, 'plaster', { depth: 0.006, clip: 1, gain: 0.9, tone: 0.5, bump: 0.7 }),
   // papers
   wallpaper: S(0.9, 'paper', { depth: 0.001, bump: 0.6, gain: 0.9 }),
   wallpaper2: S(1.2, 'paper', { depth: 0.001, bump: 0.8, metalMap: 1 }),
@@ -75,7 +75,7 @@ export const SURFACES = {
   glassFrosted: S(0.5, 'glaze', { tex: 'frosted', bump: 0.8, sss: 0.6, trans: 0.8, gain: 0.6 }),
   mirror: { tex: 'chrome', m: 1, kind: 'glass', mirror: 1, depth: 0, bump: 0.02, metal: 1, rough: 0.05 },
   // outdoors
-  sand: S(2.0, 'ground', { depth: 0.012, bump: 0.7, gain: 0.9 }),
+  sand: S(2.0, 'ground', { depth: 0.012, bump: 0.7, gain: 0.8, hue: [0.95, 1.0, 1.15] }),
   rock: S(3.0, 'stone', { depth: 0.09, clip: 1, bump: 1.1 }),
   dirt: S(2.0, 'ground', { depth: 0.025, bump: 1.1, pool: 0.8 }),
   bark: S(1.2, 'bark', { depth: 0.04, clip: 1, bump: 1.2 }),

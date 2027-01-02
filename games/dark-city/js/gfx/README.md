@@ -99,6 +99,8 @@ Extended meshes are skipped by the bake unless `userData.bake` is set.
 `R.endSet()` bakes occlusion, bounce light and (indoors) a reflection probe. `R.rebake()` repeats it. Mark moving things `userData.dynamic = true`.
 
 `R.setLook(id, overrides, seconds)` returns a promise. Overrides are fields of `looks.js`, e.g. `fog fogCol fogH sun sunDir sunCol sunI amb gnd env envI exp exposure sat con bloom wet rain haze vol lamps rim fill sky`. `exposure` multiplies the look's own; `sunI` or `sunDir` also lets the key light into interiors. `sky: 'none'` hides the sky.
+
+Grading a set: `ambient` (multiplier), `lamps`, `bounce`, `meter` (brightness exposure adapts toward; 0 fixes it), `tint shadow mid high` (linear [r, g, b]), `lampCast`/`lampCol` and `coolCast`/`coolCol` (draw warm and cool lamps toward a colour), `tame`, `olive`, `knee`, `skyMap skyI skyTint`. Environments and skies: `street square nightsky room dim club office bath lab under subway aquarium day golden dawn stars`.
 `R.setWet(wet, rain)` overrides wetness; `null` releases it. `R.key` is the directional light.
 
 ## Lights
@@ -106,7 +108,7 @@ Extended meshes are skipped by the bake unless `userData.bake` is set.
 `R.light({ type, pos, target, dir, color, intensity, range, angle, penumbra, shadow, flicker, parent, priority })`.
 Intensity is in three.js units: about 10 for a room lamp, 60 for a street lamp. `angle` is the half angle in radians.
 `flicker`: 0..1 or `'fire' 'candle' 'neon' 'pulse'`.
-Extras: `gobo` (`blinds window bars arch leaves fan spiral`), `slats`, `size: [w, h]`, `through` (point or distance where `size` applies), `haze`, `vol`, `bounce`, `near`, `on`.
+Extras: `gobo` (`blinds window bars arch leaves fan spiral`), `slats`, `size: [w, h]`, `through` (point or distance where `size` applies), `haze`, `vol`, `bounce`, `near`, `on`, `cast: false` (keep the exact colour whatever the look).
 The handle's `obj` is an Object3D; moving it or setting `obj.intensity`, `obj.color`, `obj.visible` works.
 Shadowed lights are few (see `tuning.js`); the rest still shine without shadows.
 

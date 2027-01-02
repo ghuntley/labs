@@ -564,6 +564,9 @@ export class Materials {
       for (const n of ['map_fragment', 'roughnessmap_fragment', 'metalnessmap_fragment', 'emissivemap_fragment', 'aomap_fragment', 'alphamap_fragment']) repl[n] = fix(n);
       repl.normal_fragment_maps = pomO.map || ch !== 'b' ? fix('normal_fragment_maps') : `{ vec3 mapN; mapN.xy = texture2D(normalMap, vNormalMapUv + gPomOff).xy * 2.0 - 1.0; mapN.z = sqrt(max(0.05, 1.0 - dot(mapN.xy, mapN.xy))); mapN.xy *= normalScale; normal = normalize(tbn * mapN); }`;
     }
+    // self-lit pictures and signs drawn straight into the scene: keep them from glaring
+    const pic = !!(o.auto && m.emissiveMap && !m.userData?.finish && !prev);
+    if (pic) post.emissivemap_fragment = 'totalEmissiveRadiance *= uOn2.w > 0.0 ? uOn2.w * min(1.0, 1.5 * uOn2.z + 0.25) : 1.0;';
     let fin3 = `gRimK = gFin2.x; gFill = gFin2.y; gSheen = gFin2.z; ${so.sss ? 'gSSS = gSssCol; gTrans = gFin3.y;' : ''}`;
     if (useWear) fin3 = `{
       vec3 an = abs(gWN); vec2 wUV = an.y > 0.7 ? gP.xz : vec2(gP.x + gP.z, gP.y);
@@ -587,7 +590,7 @@ export class Materials {
       roughnessFactor = clamp(roughnessFactor, 0.04, 1.0);
     }` + fin3;
     else if (fin.wet) fin3 = `diffuseColor.rgb *= 1.0 - gFin3.x * gFin2.w; roughnessFactor = mix(roughnessFactor, min(roughnessFactor, 0.25), gFin2.w * 0.75);` + fin3;
-    const spec = { key: `A${useWear ? 'w' : ''}${edges ? 'e' : ''}${actor ? 'a' : ''}${so.sss ? 's' : ''}${reflect}${pomKey}${!useWear && fin.wet ? 'W' : ''}`, o: so, uniforms, ext, vpars, vmain, fpars, pre, post, repl, noShadowExt: true, adopted: true };
+    const spec = { key: `A${useWear ? 'w' : ''}${edges ? 'e' : ''}${actor ? 'a' : ''}${so.sss ? 's' : ''}${reflect}${pomKey}${!useWear && fin.wet ? 'W' : ''}${pic ? 'P' : ''}`, o: so, uniforms, ext, vpars, vmain, fpars, pre, post, repl, noShadowExt: true, adopted: true };
     spec.repl.lights_physical_fragment = fin3 + '\n' + inc('lights_physical_fragment');
     return this.install(m, spec);
   }

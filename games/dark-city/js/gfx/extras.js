@@ -115,7 +115,8 @@ export class Shafts {
       if (n >= post.NS) break;
       u.uShA.value[n].set(s.wp.x, s.wp.y, s.wp.z, s.len); u.uShB.value[n].set(s.wd.x, s.wd.y, s.wd.z, s.r1);
       const k = beamK(s.k) * gain * (s.shape > 0 && s.shape < 10 ? 1.6 : 1);
-      u.uShC.value[n].set(s.color.r * k, s.color.g * k, s.color.b * k, s.r0);
+      const c = this.R.lights?.recast ? this.R.lights.recast(s.color, this._c ||= [0, 0, 0]) : [s.color.r, s.color.g, s.color.b];
+      u.uShC.value[n].set(c[0] * k, c[1] * k, c[2] * k, s.r0);
       u.uShD.value[n].set(s.shape, s.count, s.aspect, s.fall); u.uShE.value[n].set(s.ws.x, s.ws.y, s.ws.z, s.soft); n++;
     }
     for (let i = n; i < post.NS; i++) u.uShA.value[i].w = 0;

@@ -14,14 +14,19 @@ const skyFrag = HEAD + `
 uniform sampler2D uNoise; uniform float uMode, uTime, uClouds, uStars, uDisc, uFogMix;
 uniform vec3 uTop, uHor, uGlow, uSunDir, uSunCol, uFog, uTint;
 float h31(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float gPx;
 vec3 stars(vec3 d, float n, float th){
   vec3 q = d * n; vec3 id = floor(q); float r = h31(id); if (r < th) return vec3(0.0);
   vec3 o = fract(q) - 0.5 - (vec3(h31(id + 1.7), h31(id + 3.1), h31(id + 5.3)) - 0.5) * 0.5;
-  float m = fract(r * 911.0); float s = 1.0 - smoothstep(0.0, 0.12 + 0.2 * m, length(o));
-  return mix(vec3(0.7, 0.8, 1.0), vec3(1.0, 0.9, 0.75), fract(r * 77.0)) * s * (0.15 + 3.0 * m * m * m);
+  o -= d * dot(o, d); // measured across the line of sight
+  float m = fract(r * 911.0); float rad = clamp(gPx * n * (0.8 + 0.7 * m), 0.03, 0.24);
+  float s = 1.0 - smoothstep(0.0, rad, length(o));
+  float fade = min(1.0, 0.24 / max(gPx * n, 1e-3));
+  return mix(vec3(0.75, 0.88, 1.0), vec3(1.0, 0.95, 0.85), fract(r * 77.0)) * s * s * (0.2 + 2.2 * m * m * m) * fade;
 }
 void main(){
   vec3 d = normalize(vDir); float h = max(d.y, 0.0); vec3 c;
+  gPx = length(fwidth(d));
   float sd = max(dot(d, uSunDir), 0.0);
   if (uMode < 0.5) { // overcast night over a city: no moon, cloud lit from below
     c = mix(uHor, uTop, pow(h, 0.4));
@@ -43,8 +48,8 @@ void main(){
     float bd = dot(d, normalize(vec3(0.5, 0.6, 0.62))) * 3.0; float band = exp(-bd * bd);
     vec2 sp = vec2(atan(d.z, d.x), d.y);
     float neb = texture2D(uNoise, sp * vec2(0.6, 1.2)).r * texture2D(uNoise, sp * vec2(1.7, 3.0) + 0.3).g;
-    c = vec3(0.002, 0.003, 0.007) + vec3(0.02, 0.035, 0.08) * band * smoothstep(0.1, 0.45, neb) * 1.5 + vec3(0.01, 0.03, 0.04) * smoothstep(0.25, 0.5, neb);
-    c += stars(d, 120.0, 0.985) + stars(d, 260.0, 0.975 - band * 0.03) * 0.5 + stars(d, 420.0, 0.97 - band * 0.05) * 0.25;
+    c = vec3(0.0015, 0.0025, 0.004) + vec3(0.012, 0.022, 0.036) * band * smoothstep(0.1, 0.45, neb) + vec3(0.004, 0.01, 0.014) * smoothstep(0.25, 0.5, neb);
+    c += stars(d, 140.0, 0.975) + stars(d, 260.0, 0.95 - band * 0.05) * 0.6 + stars(d, 420.0, 0.94 - band * 0.08) * 0.4;
     c += uSunCol * (pow(sd, 400.0) * 2.0 + pow(sd, 40.0) * 0.03) * uDisc;
     gl_FragColor = vec4(c * uI, 1.0); return;
   } else { gl_FragColor = vec4(mix(uHor, uTop, smoothstep(0.0, 0.6, h)), 1.0); return; }

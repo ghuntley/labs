@@ -165,6 +165,7 @@ export function main(o) {
       vec3 rel = mix(vec3(lc / la), clamp(c / max(gAvg, vec3(0.004)), 0.0, 4.0), 0.35);
       c = mix(c, rel, gUC.w);
     }
+    if (gUD.x < 1.0) c = mix(gUC.w > 0.0 ? vec3(1.0) : gAvg, c, gUD.x);
     diffuseColor.rgb *= c; sRough += gUA.w;
   }
   float sMetal = gUC.y > 0.5 ? g_hm.b * gUD.z : gUD.z; float sAO = g_hm.g; float sH = g_hm.r;
@@ -284,7 +285,7 @@ export function age(o) {
         float sw = gUE.z;
         vec2 g = (1.0 - smoothstep(vec2(sw), vec2(sw + aa), abs(f))) * inner * saturate(sw * 3.0 / aa + 0.3);
         vec2 lip = (1.0 - smoothstep(vec2(sw), vec2(sw * 3.0 + aa), abs(f))) * inner * saturate(sw * 4.0 / aa);
-        float seam = max(g.x, g.y);
+        float seam = max(g.x, g.y) * (isK(1.0) ? 0.6 : 1.0);
         diffuseColor.rgb *= 1.0 - 0.6 * seam; sAO *= 1.0 - 0.6 * seam; sRough = mix(sRough, 0.9, seam);
         sBevel -= (sT * sign(f.x) * lip.x + sB * sign(f.y) * lip.y) * 0.7;
         float id = fract(sin(dot(floor(q), vec2(12.9898, 78.233))) * 43758.5453);

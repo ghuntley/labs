@@ -91,7 +91,8 @@ export class Lamps {
       else L.wd.copy(L.dir).transformDirection(o.matrixWorld);
     }
   }
-  colour(L, out) { const c = L.obj.color; return castLamp(c.r, c.g, c.b, L.cast === false ? 0 : this.cast, this.castTo, this.tint, out); }
+  colour(L, out) { const c = L.obj.color; return L.cast === false ? castLamp(c.r, c.g, c.b, 0, this.castTo, this.tint, out) : this.recast(c, out); }
+  recast(c, out) { return castLamp(c.r, c.g, c.b, this.cast, this.castTo, this.tint, out, this.cool || 0, this.coolTo || this.castTo, this.tame || 0); }
   // gobo id, count and the scale from beam tangent to -1..1
   gobo(L, out) {
     if (!L.gobo) return out.set(0, 0, 0, 0);

@@ -13,7 +13,9 @@ export const TUNE = {
   flickerMaxHz: 3,           // hard ceiling on visible flicker
   flashLightMax: 400,
   autoFill: 1,               // lifts ambient light where a dark set has no lamps
-  bounceGain: 1,             // baked bounce light
+  bounceGain: 0.6,           // baked bounce light
+  bounceCap: 0.22,           // mean bounced light at which it is halved in night rooms
+  pictureGain: 0.6,          // emission of self-lit pictures and signs
   fxAmbientMin: 0.05,        // least ambient radiance reported to effects
   hazeGain: 0.0016,          // glow of lamps in the air
   shaftGain: 0.08,           // shadowed spot lights seen in the air
@@ -25,14 +27,14 @@ export const TUNE = {
   streakGain: 0.5,           // analytic streaks of lamps on wet ground
   // camera and post
   focusDampPerS: 8,
-  dofScale: 1.6,             // circle of confusion per unit of aperture
+  dofScale: 1.2,             // circle of confusion per unit of aperture
   dofMaxPx: 9,               // at 1080p, half resolution
   bloomThreshold: 1.0,
   bloomGain: 0.6,            // scales the bloom of every look
   hazeCap: 0.1,              // exposed brightness at which gathered lamp haze is halved
   adaptPerS: 1.2,            // how fast exposure adapts
-  adaptStrength: 0.5,        // share of the difference from the look's key that is corrected
-  adaptMin: 0.55, adaptMax: 1.25,
+  adaptStrength: 0.45,       // share of the difference from the look's key that is corrected
+  adaptMin: 0.5, adaptMax: 1.8,
   flashMax: 0.85,
   flashLimitPerS: 3,         // full-screen flashes allowed each second
   warpAmp: 0.018,            // uv displacement at warp = 1

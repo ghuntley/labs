@@ -106,12 +106,21 @@ export class Clusters {
 // Recasts the colour of a practical lamp for a look, keeping its brightness.
 // `cast` pulls incandescent colours (r > g > b, moderately saturated) toward `to`; pure neon hues are left alone.
 // `tint` then multiplies everything.
-export function castLamp(r, g, b, cast, to, tint, out = [0, 0, 0]) {
+// `cool` does the same for bluish and near-white lamps toward `coolTo`; `tame` drains some of the
+// saturation from strongly coloured lamps, which the print never held at full strength.
+export function castLamp(r, g, b, cast, to, tint, out = [0, 0, 0], cool = 0, coolTo = to, tame = 0) {
   const lum = (x, y, z) => x * 0.2126 + y * 0.7152 + z * 0.0722;
-  if (cast > 0 && r > g && g >= b) {
-    const w = cast * Math.min(1, Math.max(0, (g / r - 0.15) / 0.2)) * Math.min(1, Math.max(0, (0.95 - b / r) / 0.3));
-    const l0 = lum(r, g, b), l1 = lum(to[0], to[1], to[2]) || 1, s = l0 / l1;
-    r += (to[0] * s - r) * w; g += (to[1] * s - g) * w; b += (to[2] * s - b) * w;
+  const pull = (w, c) => { if (w <= 0) return; const l0 = lum(r, g, b), s = l0 / (lum(c[0], c[1], c[2]) || 1); r += (c[0] * s - r) * w; g += (c[1] * s - g) * w; b += (c[2] * s - b) * w; };
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+  if (mx > 0) {
+    const sat = 1 - mn / mx;
+    if (tame > 0 && sat > 0.6) { const l = lum(r, g, b), w = tame * Math.min(1, (sat - 0.6) / 0.3); r += (l - r) * w; g += (l - g) * w; b += (l - b) * w; }
+    if (cast > 0 && r > g && g >= b) pull(cast * Math.min(1, Math.max(0, (g / r - 0.15) / 0.2)) * Math.min(1, Math.max(0, (0.95 - b / r) / 0.3)), to);
+    if (cool > 0) {
+      const blue = Math.min(1, Math.max(0, (Math.max(g, b) - r) / mx / 0.15)) * Math.min(1, Math.max(0, (b / Math.max(g, 1e-4) - 0.5) / 0.3));
+      const pale = Math.min(1, Math.max(0, (0.45 - sat) / 0.2));
+      pull(cool * Math.max(blue, pale), coolTo);
+    }
   }
   out[0] = r * tint[0]; out[1] = g * tint[1]; out[2] = b * tint[2];
   return out;

@@ -211,14 +211,15 @@ void main(){
     vec3 c = (texture2D(tCol, uv).rgb + texture2D(tCol, uv + vec2(0.04, 0.03)).rgb + texture2D(tCol, uv - vec2(0.03, 0.04)).rgb) / 3.0;
     acc += log2(clamp(dot(c, vec3(0.2126, 0.7152, 0.0722)), 0.0005, 4.0)) * w; ws += w;
   }
-  float want = clamp(pow(uKeyM.x / exp2(acc / ws), uKeyM.y), uKeyM.z, uKeyM.w);
+  float ratio = uKeyM.x / exp2(acc / ws);
+  float want = clamp(pow(ratio, ratio > 1.0 ? min(0.8, uKeyM.y * 1.5) : uKeyM.y), uKeyM.z, uKeyM.w); // lift the dark more readily
   float prev = texture2D(tPrev, vec2(0.5)).r;
   float k = uRate >= 1.0 || !(prev > 0.0) ? want : mix(prev, want, uRate);
   gl_FragColor = vec4(k, 0.0, 0.0, 1.0);
 }`;
 
 const comp = (NR) => HEAD + COC + LIT + `
-uniform sampler2D tMeter; uniform float uMeter, uOlive, uBloomN;
+uniform sampler2D tMeter, tOver; uniform float uMeter, uOlive, uBloomN, uKnee, uOver;
 uniform sampler2D tBloom, tDof, tBlur, uNoise;
 uniform float uBloom, uSat, uCon, uTime, uGrainT, uFade, uFlash, uVig, uGrain, uMem, uDream, uDread, uHurt, uBars, uBlur, uAb, uDesat, uWarp, uToe, uAspect, uMotion;
 uniform vec3 uTint, uFlashCol, uFadeCol, uShadowT, uMidT, uHighT, uLift;
@@ -272,16 +273,31 @@ void main(){
   if (ab > 0.001) { vec2 o = (uv - 0.5) * ab; c = vec3(texture2D(tCol, uv + o).r, texture2D(tCol, uv).g, texture2D(tCol, uv - o).b); }
   else c = texture2D(tCol, uv).rgb;
   c = lit(c, uv);
+  if (uMem > 0.05) { // remembered things smear outward from the middle of the frame
+    float st = smoothstep(0.18, 0.75, length(cq * vec2(1.3, 1.0))) * uMem * 0.07;
+    if (st > 0.002) { vec3 acc = c; float j = ign(gl_FragCoord.xy);
+      for (int i = 1; i <= 6; i++) acc += lit(min(texture2D(tCol, uv - cq * st * (float(i) - j) / 6.0).rgb, vec3(12.0)), uv);
+      c = acc / 7.0; }
+  }
   if (uDof > 0.01) { float z = lin(texture2D(tDepth, uv).x); vec4 b = texture2D(tDof, uv); c = mix(c, b.rgb, smoothstep(0.02, 0.25, max(abs(coc(z)), b.a * 0.8))); }
   vec2 q = vUv - 0.5; float vr = length(q * vec2(mix(1.0, uAspect, 0.5), 1.0));
-  float soft = uBlur + uDream * smoothstep(0.2, 0.7, vr) * 0.8 + uMem * 0.18 + uDread * smoothstep(0.3, 0.8, vr) * 0.5;
+  float soft = uBlur + uDream * smoothstep(0.2, 0.7, vr) * 0.8 + uMem * 0.08 + uDread * smoothstep(0.3, 0.8, vr) * 0.5;
   vec3 bl = vec3(0.0);
   if (soft > 0.001 || uMem > 0.001 || uDream > 0.001) { bl = texture2D(tBlur, uv).rgb; c = mix(c, bl, clamp(soft, 0.0, 1.0)); }
-  c += texture2D(tBloom, uv).rgb * (uBloom + uMem * 0.3 + uDream * 0.3) * uBloomN;
-  if (uMem > 0.001) c = c * (1.0 + uMem * 0.6) + bl * uMem * 0.3 * vec3(1.1, 0.9, 0.65) * smoothstep(0.02, 0.4, lum(bl) * uExp);
+  c += texture2D(tBloom, uv).rgb * (uBloom + uMem * 0.2 + uDream * 0.3) * uBloomN;
+  if (uMem > 0.001) c = c * (1.0 + uMem * 0.25) + bl * uMem * 0.14 * vec3(1.1, 0.95, 0.75) * smoothstep(0.02, 0.4, lum(bl) * uExp);
   if (uDream > 0.001) c += bl * uDream * 0.4 * vec3(0.8, 0.95, 1.15);
   c += shimmer * (c * 0.5 + vec3(0.012, 0.016, 0.02) / uExp);
   c *= uExp * uTint * (uMeter > 0.0 ? texture2D(tMeter, vec2(0.5)).r : 1.0);
+  if (uKnee > 0.0) { // the print holds its highlights down
+    float l = lum(c), k0 = 0.22;
+    if (l > k0) { float o = l - k0; c *= mix(1.0, (k0 + o / (1.0 + o * 1.6)) / l, uKnee); }
+  }
+  float over = 0.0; vec3 oc = vec3(0.0);
+  if (uOver > 0.0) { // pictures held before the lens keep their own tones
+    vec4 ov = texture2D(tOver, uv); over = ov.a; oc = ov.rgb / max(ov.a, 1e-3);
+    c = mix(c, oc * 0.55, over);
+  }
   if (uOlive > 0.0) { // the sickly cast of the print: oranges and browns lean to olive, true reds hold
     float mx = max(c.r, 1e-5), gr = c.g / mx, br = c.b / mx;
     float w = uOlive * smoothstep(0.3, 0.6, gr) * (1.0 - smoothstep(0.9, 1.3, gr)) * (1.0 - smoothstep(0.6, 1.0, br / max(gr, 1e-3)));
@@ -292,6 +308,7 @@ void main(){
   }
   c *= 1.0 - uDread * 0.25;
   c = aces(c);
+  if (over > 0.0) c = mix(c, oc * 0.82, over * (1.0 - uMem * 0.5));
 
   // grade
   float l = lum(c);
@@ -300,15 +317,19 @@ void main(){
   l = lum(c);
   float sat = uSat * (1.0 - uDesat) * (1.0 - uDread * 0.75) * (1.0 - uDream * 0.3) * (1.0 - uHurt * 0.4);
   c = max(mix(vec3(l), c, sat), 0.0);
-  if (uMem > 0.001) c = mix(c, c * vec3(1.1, 1.0, 0.82) + vec3(0.012, 0.008, 0.003), uMem);
+  if (uMem > 0.001) c = mix(c, c * vec3(1.08, 1.0, 0.9) + vec3(0.006, 0.005, 0.003), uMem);
   if (uDream > 0.001) c = mix(c, c * vec3(0.92, 1.0, 1.1) + vec3(0.01, 0.015, 0.025), uDream);
   if (uDread > 0.001) c = mix(c, c * vec3(0.9, 1.0, 1.02), uDread);
 
   c = pow(max(c, 0.0), vec3(1.0 / 2.2));
   // contrast about the lower mids, where a night picture lives
-  float con = uCon + uDread * 0.15 - uMem * 0.08;
+  float con = uCon + uDread * 0.15;
   vec3 cc = clamp(c, 0.0, 1.0);
-  c = mix(cc, cc * cc * (3.0 - 2.0 * cc), clamp((con - 1.0) * 3.0, -1.0, 1.0));
+  float amt = clamp((con - 1.0) * 3.0, -1.0, 1.0);
+  if (uKnee > 0.0 && amt > 0.0) { // pivot low, so that shadows deepen without closing
+    vec3 t = pow(cc, vec3(0.78)); vec3 s = t * t * (3.0 - 2.0 * t);
+    c = mix(cc, pow(s, vec3(1.0 / 0.78)), amt);
+  } else c = mix(cc, cc * cc * (3.0 - 2.0 * cc), amt);
   c = max(c - uToe, 0.0) / (1.0 - uToe);
   c += uLift * (1.0 - c);
 
@@ -375,7 +396,7 @@ export class Post {
     this.u = { ...this.base, tAO: U(null), tBloom: U(null), tVolL: U(null), tDof: U(null), tBlur: U(null), uNoise: G.uNoise,
       uAO: U(0), uVol: U(0), uExp: U(1), uBloom: U(0.12), uSat: U(1), uCon: U(1.05), uTime: U(0), uGrainT: U(0), uFade: U(0), uFlash: U(0), uVig: U(0.7), uGrain: U(0.02),
       uMem: U(0), uDream: U(0), uDread: U(0), uHurt: U(0), uBars: U(0), uBlur: U(0), uAb: U(0), uDesat: U(0), uWarp: U(0), uToe: U(0), uAspect: U(1.7), uMotion: U(1),
-      tMeter: U(null), uBloomN: U(1), uMeter: U(0), uOlive: U(0), uFocus: U(5), uDof: U(0), uDead: U(0.05), uTint: C(1, 1, 1), uFlashCol: C(1, 1, 1), uFadeCol: C(), uShadowT: C(1, 1, 1), uMidT: C(1, 1, 1), uHighT: C(1, 1, 1), uLift: C(),
+      tMeter: U(null), tOver: U(null), uOver: U(0), uKnee: U(0), uBloomN: U(1), uMeter: U(0), uOlive: U(0), uFocus: U(5), uDof: U(0), uDead: U(0.05), uTint: C(1, 1, 1), uFlashCol: C(1, 1, 1), uFadeCol: C(), uShadowT: C(1, 1, 1), uMidT: C(1, 1, 1), uHighT: C(1, 1, 1), uLift: C(),
       uWarpP: U(new THREE.Vector4(0.5, 0.5, 0.02, 26)), uWarpS: U(7), uShake: V3(), uRip: V4s(this.NR), uRipK: V4s(this.NR) };
     this.dofPre = mk(DOFPRE, this.u);
     this.meter = mk(METER, { tCol: this.base.tCol, tPrev: U(null), uKeyM: U(new THREE.Vector4(0.02, 0, 1, 1)), uRate: U(1) });
@@ -384,13 +405,13 @@ export class Post {
     this.dof = mk(dofFrag(T.dof || 12), { tCol: U(null), uPx: U(new THREE.Vector2()), uMax: U(8) });
     this.comp = mk(comp(this.NR), this.u);
     if (T.fxaa) this.fxaa = mk(FXAA, { tCol: U(null), uPx: this.base.uPx });
-    this.targets = [];
+    this.targets = []; this.over = []; this.clearC = new THREE.Color();
     this.useAO = true; this.useVol = true;
   }
   rt(w, h, o = {}) { const t = new THREE.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), { type: THREE.HalfFloatType, depthBuffer: false, ...o }); this.targets.push(t); return t; }
   free() { for (const t of this.targets) { t.depthTexture?.dispose(); t.dispose(); } this.targets = []; }
   setSize(w, h) {
-    this.free(); this.w = w; this.h = h;
+    this.free(); this.w = w; this.h = h; this.overRT = null;
     const dt = new THREE.DepthTexture(w, h); dt.type = THREE.UnsignedIntType;
     this.main = this.rt(w, h, { depthBuffer: true, depthTexture: dt, samples: this.T.msaa || 0 });
     if (this.ao) { this.aoA = this.rt(w / this.T.aoDiv, h / this.T.aoDiv); this.aoB = this.rt(w / this.T.aoDiv, h / this.T.aoDiv); }
@@ -418,7 +439,18 @@ export class Post {
 
   render(scene, cam, before) {
     const r = this.r, u = this.u, on = this.tune.on;
+    const over = this.over;
+    for (const o of over) o.visible = false;
     r.setRenderTarget(this.main); r.clear(); r.render(scene, cam);
+    u.uOver.value = over.length ? 1 : 0;
+    if (over.length) {
+      this.overRT ||= this.rt(this.w, this.h);
+      const cc = r.getClearColor(this.clearC), ca = r.getClearAlpha();
+      r.setClearColor(0x000000, 0); r.setRenderTarget(this.overRT); r.clear();
+      const ac = r.autoClear; r.autoClear = false;
+      for (const o of over) { o.visible = true; const m = o.material, sep = m.blending; m.blending = THREE.CustomBlending; m.blendSrc = THREE.SrcAlphaFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha = THREE.OneFactor; m.blendDstAlpha = THREE.OneMinusSrcAlphaFactor; r.render(o, cam); m.blending = sep; }
+      r.autoClear = ac; r.setClearColor(cc, ca); u.tOver.value = this.overRT.texture;
+    }
     this.base.uNear.value = cam.near; this.base.uFar.value = cam.far;
     const e = cam.projectionMatrix.elements; this.base.uTan.value.set(1 / e[0], 1 / e[5]); this.base.uShift.value.set(e[8], e[9]);
     before?.();
