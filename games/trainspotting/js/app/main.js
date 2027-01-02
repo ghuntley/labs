@@ -37,6 +37,7 @@ if (saved && typeof saved === 'object') {
   for (const k in DEFAULT_KEYS) if (Array.isArray(saved.keys?.[k]) && saved.keys[k].length) prefs.keys[k] = saved.keys[k].filter(c => typeof c === 'string').slice(0, 3);
 }
 if (!LEVELS.includes(prefs.quality)) prefs.quality = 'auto';
+const BEST = 'trainspotting.best-v1', bests = () => { const b = store.get(BEST); return b && typeof b === 'object' ? b : {}; };
 const MEMO = 'trainspotting.run-v1'; // choices and marks gathered so far in the chapter under way
 const savePrefs = () => { if (!TRAILER) store.set(PREF, prefs); };
 let progress = { data: Save.blank(), start() {}, finish(s, d) { if (d) this.data = d; }, checkpoint(d) { this.data = d; }, menu() {} };
@@ -105,12 +106,12 @@ async function startDemo() {
 
 function openChapters() {
   if (game) { drop(); progress.menu(); }
-  const d = progress.data, box = $('chaplist'); box.textContent = '';
+  const d = progress.data, box = $('chaplist'), B = bests(); box.textContent = '';
   ACTS.forEach((a, ai) => {
     box.append(el('h3', '', `${ai + 1}. ${a.title}`)); const grid = el('div', 'grid'); box.append(grid);
     for (const c of CHAPTERS.filter(c => c.ai === ai)) {
       const b = el('button', `chap${Save.isDone(d, c.i) ? ' done' : ''}${d.started && d.ch === c.i ? ' here' : ''}`); b.type = 'button'; b.dataset.ch = c.id;
-      b.append(el('span', 'n', String(c.i + 1).padStart(2, '0')), el('b', '', c.title), el('small', '', c.blurb), el('em', '', (Save.isDone(d, c.i) ? '✓ Played · ' : '') + c.kind));
+      b.append(el('span', 'n', String(c.i + 1).padStart(2, '0')), el('b', '', c.title), el('small', '', c.blurb), el('em', '', (Save.isDone(d, c.i) ? (B[c.id] > 0 ? `✓ ${fmt(B[c.id])} · ` : '✓ Played · ') : '') + c.kind));
       b.onclick = () => { sound.play('ui'); launch(c.i, 0); };
       const more = el('button', 'more', 'Scenes'); more.type = 'button'; more.setAttribute('aria-label', `Scenes in ${c.title}`); more.onclick = () => { sound.play('ui'); openScenes(c); };
       const cell = el('div', 'cell'); cell.append(b, more); grid.append(cell);
@@ -202,17 +203,21 @@ function handle(e, x) {
     case 'sfx': hud.caption(CAPTIONS[x.name]); break;
     case 'shake': if (x > 0.25) input.rumble(Math.min(1, x), 120); break;
     case 'use': link.deed(); idleT = 0; break;
-    case 'game': idleT = 0; if (!g.ch.live) hud.data('played', +(document.body.dataset.played || 0) + 1); if (x.o.hint || x.help) hud.hint(x.o.hint || x.help, 7); break;
+    case 'game': idleT = 0; if (!g.ch.live) hud.data('played', +(document.body.dataset.played || 0) + 1); if (x.o.hint || x.help) hud.hint(x.mash ? x.help : x.o.hint || x.help, 7); break;
     case 'won': link.deed(2); if (!x.skipped && x.score > 0.85) hud.toast('Brilliant', 'good'); break;
     case 'cleared': if (!isSolemn(g)) link.cleared(); break;
     case 'round': if (!NOSAVE) { progress.finish(x.points || null, Save.recordLive(progress.data, x.points || 0)); progress.start(LIVE); } break;
     case 'end': {
       const score = Math.min(T.scoreMax, x.rating); voices.stop();
+      const B = bests(), id = CHAPTERS[ci]?.id, was = +B[id] || 0, full = g.cleared >= g.ch.scenes.length, grave = isSolemn(g);
+      if (!NOSAVE && score > was) store.set(BEST, { ...B, [id]: score });
+      const versus = was && full && score ? (score > was ? ' · New best' : ` · Best ${fmt(was)}`) : '';
       if (!NOSAVE) store.set(MEMO, null);
       if (!NOSAVE) progress.finish(!prefs.assist && score > 0 ? score : null, Save.record(progress.data, ci, score));
       hud.data('done', Save.countDone(progress.data));
       const nx = CHAPTERS[ci + 1];
-      showResult({ kick: `Chapter ${ci + 1} complete` + (score ? ` · ${fmt(score)} / ${fmt(T.chapterMax)}` : ''), title: CHAPTERS[ci]?.title || '', text: nx ? `Next: ${nx.title}. ${nx.blurb}` : 'That is the whole story.', kind: 'end', go: nx ? 'Continue' : 'Finish', fn: () => (nx ? launch(ci + 1, 0) : ending()), alt: 'Replay', altFn: () => launch(ci, 0) });
+      const kick = n => `Chapter ${ci + 1} complete` + (score ? ` · ${fmt(n)} / ${fmt(T.chapterMax)}${versus}` : '');
+      showResult({ kick: kick(score), count: score && !grave && !QUICK && prefs.motion > 0 ? { to: score, kick } : null, title: CHAPTERS[ci]?.title || '', text: nx ? `Next: ${nx.title}. ${nx.blurb}` : 'That is the whole story.', kind: 'end', go: nx ? 'Continue' : 'Finish', fn: () => (nx ? launch(ci + 1, 0) : ending()), alt: 'Replay', altFn: () => launch(ci, 0) });
       if (nx && !QUICK) voices.fetch(nx.id);
       break;
     }
@@ -222,8 +227,19 @@ function pickChoice(i) { if (game?.choice && game.choice.t * 1000 >= T.chooseGua
 
 function showResult(r) {
   result = r; rsel = 0; $('result').dataset.kind = r.kind || ''; $('rkick').textContent = r.kick; $('rtitle').textContent = r.title; $('rtext').textContent = r.text; $('rgo').textContent = r.go; $('ralt').textContent = r.alt || ''; $('ralt').hidden = !r.alt;
+  if (r.count) countUp(r);
   $('rgo').onclick = () => { closeResult(); r.fn(); }; $('ralt').onclick = () => { closeResult(); r.altFn(); }; $('rmenu').onclick = () => { closeResult(); openChapters(); };
   hud.card(null); hud.vis('result', true); markResult(); syncInput();
+}
+function countUp(r) {
+  const t0 = performance.now(); let tick = 0;
+  const f = now => {
+    if (result !== r) return; const u = clamp((now - t0) / 1000 / T.countUpSec, 0, 1);
+    $('rkick').textContent = r.count.kick(u < 1 ? Math.round(r.count.to * (1 - (1 - u) ** 3) / 10) * 10 : r.count.to);
+    if (u * 8 >= tick && u < 1) sound.play('tick', 0.35, 1 + tick++ * 0.06);
+    if (u < 1) requestAnimationFrame(f);
+  };
+  f(t0);
 }
 const rbtns = () => [...$('result').querySelectorAll('button')].filter(b => !b.hidden);
 function markResult() { rbtns().forEach((b, i) => b.classList.toggle('sel', i === rsel && input.device !== 'touch' && i > 0)); }
@@ -287,6 +303,10 @@ function frame(now) {
   if (QUICK && result && g.mode === 'end' && (result.t = (result.t || 0) + dt) > 1.5 && params.has('loop')) $('rgo').click();
   if (game !== g) return;
   if (g.walking) { idleT = g.me.b.speed > 0.5 ? 0 : idleT + dt; if (idleT > T.hintAfterSec) { idleT = 0; hud.hint('Follow the orange marker. You can skip any scene from the pause menu.'); } }
+  else if (g.game && !g.talk && !g.choice && !g.ch.live && !result) {
+    const i = g.inp || {}; idleT = i.x || i.y || i.act || i.held || i.alt || i.dx || i.lane !== undefined || i.key ? 0 : idleT + dt;
+    if (idleT > T.gameIdleSec) { idleT = -T.gameIdleSec; hud.hint(`${g.game.mash ? g.game.help : g.game.o.hint || g.game.help || ''} You can skip any scene from the pause menu.`.trim(), 7); }
+  }
   link.update(dt);
   if (link.live) lastPeers = [...link.peers.values()];
   const peers = link.live && !g.ch.live ? link.here(g) : [];

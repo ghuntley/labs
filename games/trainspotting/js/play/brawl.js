@@ -65,7 +65,7 @@ export class Brawl extends Play {
     if (this.pending && (this.pending.t -= dt) <= 0) { const q = this.pending; this.pending = null; this.land(q); }
 
     // foes
-    let tokens = this.foes.filter(f => f.st === 'wind').length; const maxTok = P.brawlTokens + (this.mode === 'dodge' || this.ko > 3 ? 1 : 0);
+    let tokens = this.foes.filter(f => f.st === 'wind').length; const maxTok = P.brawlTokens + (this.mode === 'dodge' || this.ko > 3 && this.hp > 2 ? 1 : 0);
     for (const f of this.foes) {
       const fb = f.p.b; f.t -= dt;
       if (Math.abs(f.kx) + Math.abs(f.kz) > 0.05) { fb.x += f.kx * dt; fb.z += f.kz * dt; if (g.w.collide(fb) && Math.hypot(f.kx, f.kz) > 3) { g.sfx('thud', 0.6); g.burst('dust', f.p, 5); } f.kx = damp(f.kx, 0, 8, dt); f.kz = damp(f.kz, 0, 8, dt); }

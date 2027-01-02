@@ -24,6 +24,7 @@ export const T = {
   shakeDecayPerSec: 1.6, shakeMaxM: 0.14, shakeMaxRad: 0.03, hitStopMs: 70, fadeSec: 0.4,
 
   // retries and scoring
+  mashPerSec: 6, mashAfterSec: 0.25, countUpSec: 0.8, gameIdleSec: 20,
   easePerFail: 0.15, easeMax: 0.45, assistEase: 0.35, retryDelayMs: 900,
   scoreGame: 500, scoreTask: 50, scoreScene: 100, scoreMax: 20000,
   chapterMax: 10000, chapterFloor: 0.4, retryCost: 0.08,

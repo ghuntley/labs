@@ -134,6 +134,8 @@ export class Chase extends Play {
     }
     for (const l of this.loot) {
       if (l.done) continue; l.p.ry += dt * 4; l.p.y = g.w.height(l.p.x, l.p.z) + 0.8 + Math.sin(this.t * 5 + l.s) * 0.08;
+      // loot within reach flies in to meet the runner
+      if (l.s - this.s < 4 && l.s > this.s - 1 && Math.abs(l.off - this.off) < P.chaseLootM) { const k = clamp(1 - (l.s - this.s) / 4, 0, 1) ** 2, a = R.at(l.s, lerp(l.off, this.off, k)); l.p.x = a.x; l.p.z = a.z; l.p.y += k * 0.3; }
       if (Math.abs(l.s - this.s) < 1 && Math.abs(l.off - this.off) < P.chaseLootM) { l.done = true; l.p.remove(); this.got++; this.streak = (this.streak || 0) + 1; g.sfx('pickup', 0.6, 1 + Math.min(this.streak, 12) * 0.04); g.burst('glint', { x: l.p.x, y: l.p.y, z: l.p.z }, 6); this.stam = Math.min(1, this.stam + 0.2); this.lead = Math.min(this.maxLead, this.lead + 0.5); }
       else if (l.s < this.s - 2) { l.done = true; this.streak = 0; }
     }

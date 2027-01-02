@@ -147,6 +147,10 @@ export class Game {
   harder(v, k = 1) { return v * (1 - this.ease * k); }
 }
 
+// Games that ask for rapid pressing. Holding the button does the pressing instead.
+const MASH = /again and again|repeatedly|keep (pressing|tapping|cheering|hitting)|press (fast|quickly|rapidly)|tap (fast|quickly|rapidly)|mash/i;
+export const isMash = G => G.controls.mash ?? (!G.controls.move && !!G.controls.act && MASH.test(`${G.o.hint || ''} ${G.help || ''}`));
+
 // ---------------------------------------------------------------- director
 export class Director {
   // hooks: { load(scene, done), on(event, data), dur(line) }
@@ -239,7 +243,11 @@ export class Director {
     if (wdt <= 0 && live && !this.frozen && (inp.act || inp.alt || inp.up)) { const k = this.kept ||= {}; for (const e of ['act', 'alt', 'up']) if (inp[e]) k[e] = true; }
     else if (wdt > 0 && this.kept) { if (live) inp = { ...inp, ...this.kept }; this.kept = null; }
     if (!live) this.kept = null;
-    if (this.game && !this.game.over && live && wdt > 0) { const G = this.game; G.t += wdt; G.update(wdt, this.input(inp)); }
+    if (this.game && !this.game.over && live && wdt > 0) {
+      const G = this.game; G.t += wdt;
+      if (G.mash) { G.mashT = inp.held ? (G.mashT || 0) + wdt : 0; if (G.mashT > T.mashAfterSec) { G.mashT -= 1 / T.mashPerSec; inp = { ...inp, act: true }; } }
+      G.update(wdt, this.input(inp));
+    }
     else if (this.roam && live && wdt > 0) this.walkAbout(wdt, this.input(inp));
     if (this.game?.over) this.settle();
     if (this.mode !== 'play') return;
@@ -500,6 +508,7 @@ export class Director {
     this.cam({ mode: 'follow' });
     const G = this.game = new C(this, o); G.name = name; G.tries = this.fails; G.was = was;
     G.start(); if (o.goal) this.goal(o.goal);
+    if (isMash(G)) { G.mash = true; G.help = `${(o.hint || G.help || '').trim()} Or just hold the button.`.trim(); }
     this.emit('game', G);
   }
   clearGame() {
