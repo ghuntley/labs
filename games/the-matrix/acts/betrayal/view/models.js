@@ -25,14 +25,15 @@ function drape(K, p) {
 }
 function blocks(K) {
   const g = new THREE.Group(), r = rng(5), list = [];
-  for (let i = 0; i < 9; i++) { const b = proto(K, 'k_block' + (i % 5)); g.add(b); list.push({ b, a: i * 2.4, ph: r() * 6, sp: 0.5 + r() * 0.5 }); }
+  for (let i = 0; i < 9; i++) { const b = proto(K, 'k_block' + (i % 5)); g.add(b); b.scale.setScalar(0.8); list.push({ b, a: i * 2.4, ph: r() * 6, sp: 0.5 + r() * 0.5 }); }
   let t = 0;
   g.userData.update = (dt, d, p) => {
     t += dt; const s = p.state, up = Math.min(1, s), wide = Math.max(0, Math.min(1, s - 1)), ring = Math.max(0, Math.min(1, s - 2));
     list.forEach((o, i) => {
-      const a = o.a + t * 0.35 * o.sp, rad = 0.18 + (i % 3) * 0.08 + wide * 0.15;
-      let x = Math.cos(a) * rad, y = 0.04 + up * (0.55 + (i % 4) * 0.16 + Math.sin(t * 1.3 + o.ph) * 0.05) + wide * 0.2, z = Math.sin(a) * rad;
-      const ra = i / 9 * 6.283 + t, rx = Math.cos(ra) * 0.4, ry = 1.1 + Math.sin(ra) * 0.4;
+      // A loose column hovering just over a seated child's hands.
+      const a = o.a + t * 0.35 * o.sp, rad = 0.08 + (i % 3) * 0.06 + wide * 0.08;
+      let x = Math.cos(a) * rad, y = 0.04 + up * (0.4 + i * 0.05 + Math.sin(t * 1.3 + o.ph) * 0.03) + wide * 0.06, z = Math.sin(a) * rad * 0.7;
+      const ra = i / 9 * 6.283 + t, rx = -0.12 + Math.cos(ra) * 0.22, ry = 0.64 + Math.sin(ra) * 0.22;
       o.b.position.set(x + (rx - x) * ring, y + (ry - y) * ring, z * (1 - ring)); o.b.rotation.set(t * 0.5 * o.sp + o.ph, t * 0.7 + o.ph, 0);
     });
   };

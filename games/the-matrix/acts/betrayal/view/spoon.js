@@ -17,7 +17,7 @@ const egg = v => (v < 0 ? v / 1.08 : v), girth = v => HALF * (1 - 0.1 * v);
 function halfW(y) {
   // Handle: rounded end, narrowing to the neck.
   const t = y / NECK, end = Math.sqrt(Math.max(0, 1 - Math.max(0, 1 - y / 0.012) ** 2));
-  const h = (0.0028 + 0.006 * Math.pow(Math.max(0, 1 - t * 1.25), 1.6)) * end;
+  const h = (0.0036 + 0.0055 * Math.pow(Math.max(0, 1 - t * 1.25), 1.6)) * end;
   const v = (y - MID) / (L - MID), e = egg(v);
   if (e <= -1.4) return Math.max(0.0006, h);
   const w = girth(v) * Math.sqrt(Math.max(0, 1 - e * e));
@@ -78,7 +78,7 @@ void main() {
   vec2 q = vec2(vB.x * look.w, vB.y);
   q = vec2(q.x * look.x - q.y * look.y, q.x * look.y + q.y * look.x);
   float r = length(vB.xy);
-  vec2 w = q * (0.78 + 0.4 * r * r);
+  vec2 w = q * (0.72 + 0.22 * r * r);
   w += wave.x * vec2(sin(q.y * 4.0 + wave.y), cos(q.x * 3.5 + wave.y * 1.3));
   w += N.xy * 0.05;
   vec3 c = steel(texture2D(map, 0.5 + 0.5 * clamp(vec2(-w.x, w.y) * look.z, -0.98, 0.98)).rgb) * tint;
@@ -91,9 +91,9 @@ void main() {
   c = mix(h, c, inBowl);
   // A window caught near the rim, and light along the edge.
   vec2 gq = q - vec2(0.38, 0.66); gq = mat2(0.8, 0.6, -0.6, 0.8) * gq * vec2(1.0, 2.4);
-  float spec = (1.0 - smoothstep(0.1, 0.26, length(gq))) * inBowl * wave.w;
+  float spec = (1.0 - smoothstep(0.04, 0.28, length(gq))) * inBowl * wave.w;
   float edge = smoothstep(0.9, 1.0, r) * inBowl * (0.25 + 0.75 * smoothstep(-0.6, 0.8, q.y + q.x * 0.5));
-  c += (spec * 1.4 + edge * 0.35) * vec3(0.9, 0.97, 1.0);
+  c += (spec * 1.1 + edge * 0.35) * vec3(0.9, 0.97, 1.0);
   gl_FragColor = vec4(c * glint, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

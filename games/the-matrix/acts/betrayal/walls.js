@@ -1,6 +1,6 @@
 // Chapter 19: Inside the Walls (4878–5108 s).
 import lines from './lines/walls.js';
-import { TUNE, talk, SHED, SHIP, castOf, chapter, hero, npc, crew, seat, walk, run, up, sec, pause, scene, shot, drift, frame, around, say, cut, sfx, impact, slow, award, collapse, deck, tankShot, revive, ease, lastStand, eyeOf, bend, unbend, hasClip, isTall, halfWide, openTo } from './lib.js';
+import { TUNE, heard, talk, SHED, SHIP, castOf, chapter, hero, npc, crew, seat, walk, run, up, sec, pause, scene, shot, drift, frame, around, say, cut, sfx, impact, slow, award, collapse, deck, tankShot, revive, ease, lastStand, eyeOf, bend, unbend, hasClip, isTall, halfWide, openTo } from './lib.js';
 import { descend, stifle, wallFire, slideDown, haul, held } from './play.js';
 import { BATH_Y as B, BARS, SHAFT } from './sets/walls.js';
 import { damp, clamp, dist, mix3 } from '../../core/util.js';
@@ -266,6 +266,7 @@ export default chapter({
       g.cam.handheld = 1.5; drift(g, [-0.05, B + 1.75, -1.05], [0.42, B + 1.6, 0], { fov: 46, push: 0.08 });
       g.say('grab.2', { wait: false }); g.grade({ vignette: 0.8, desat: 0.4 });
       await g.qte({ kind: 'mash', action: 'attack', label: 'Struggle', count: 10, window: 2.5, retry: false });
+      await heard(g);
       await scene(g, async () => {
         g.grade({ vignette: 0, desat: 0 });
         tight(g, A.trinity); await say(g, 'go.1');

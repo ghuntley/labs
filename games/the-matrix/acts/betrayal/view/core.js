@@ -23,7 +23,7 @@ export { glowTex, puffTex, beamTex };
 // Prepared models, materials and textures are shared between sets. Entries unused for a chapter or two
 // are dropped, and everything goes once the player has left act 3 for a while.
 const mats = new Map(), texs = new Map(), models = new Map();
-let epoch = 0, chapter = null, users = 0, idleT = 0, host = null;
+let epoch = 0, chapter = null, users = 0, idleT = 0, host = null, swept = false, hooked = null;
 const IDLE_MS = 20000;
 
 function texture(V, name, o) {
@@ -70,7 +70,10 @@ export const cacheStats = () => ({ models: [...models.keys()], materials: mats.s
 
 function enter(V) {
   host = V; clearTimeout(idleT);
-  if (V.g && V.g !== chapter?.deref()) { chapter = new WeakRef(V.g); epoch++; trim(V.q?.keep ?? 1); }
+  // The shell sweeps between chapters, including those after this act has ended.
+  if (V.assets?.onTrim && hooked !== V.assets) { hooked = V.assets; hooked.onTrim(keep => { epoch++; swept = true; chapter = null; trim(keep); }); }
+  if (V.g && V.g !== chapter?.deref()) { chapter = new WeakRef(V.g); if (!swept) { epoch++; trim(V.q?.keep ?? 1); } }
+  swept = false;
 }
 /** Hold the caches while a set is built. Returns the release. */
 export function retain(V) {

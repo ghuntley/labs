@@ -177,7 +177,7 @@ export default chapter({
       // Spot the places Neo remembers.
       let found = 0; limit = LANDMARKS[2].at + 30;
       const targets = LANDMARKS.map((L, i) => ({ ...L, pos: landmarkPos(L, road.state), must: i === 0, live: false, r: i === 2 ? 0.3 : 0.22,
-        onSpot: s => { found++; g.score(TUNE.scoreSecret, 'memory'); g.stats.secrets++; g.grade({ desat: 0.5 }, true); g.grade({ desat: 0 }); if (i) g.say(L.line, { wait: false }); else { g.say('drive.2', { wait: false }); s.got = s.t; } } }));
+        onSpot: s => { found++; g.score(TUNE.scoreSecret, 'memory'); g.stats.secrets++; g.grade({ desat: 0.5 }, true); g.grade({ desat: 0 }); say(g, i ? L.line : 'drive.2'); if (!i) s.got = s.t; } }));
       neo.show(false);
       await lookAround(g, eye, { yaw: -1.2, yawRange: [-TUNE.driveYawMax - 0.4, 1.2], pitchRange: [-0.4, 0.8], targets, guide: true, botAll: true, fov: 60,
         text: 'Watch the city go by', sub: 'Find the places you remember', hint: 'Look out of the window with {move} and hold on anything familiar', touchHint: 'Drag to look out of the window and hold on anything familiar',

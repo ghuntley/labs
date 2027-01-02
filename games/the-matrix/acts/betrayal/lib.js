@@ -1,9 +1,9 @@
 // Staging helpers shared by the act 3 chapters.
 import { TUNE } from './tuning.js';
 import { dampAngle, dist, dist2, local, madd, mix3, norm, sub, wrap, yawTo } from '../../core/util.js';
-import { frame, settle, eyeOf, talk, arc, fitTall, isTall, halfWide, openTo } from './director.js';
+import { heard, frame, settle, eyeOf, talk, arc, fitTall, isTall, halfWide, openTo } from './director.js';
 
-export { TUNE, frame, talk, eyeOf, arc, isTall, halfWide, openTo };
+export { TUNE, heard, frame, talk, eyeOf, arc, isTall, halfWide, openTo };
 export const CREW = ['neo', 'morpheus', 'trinity', 'cypher', 'apoc', 'switch', 'mouse'];
 // Costumes inside the Matrix before and after the coats are shed, and aboard the ship.
 export const COAT = { neo: 'neo:black', morpheus: 'morpheus:coat', trinity: 'trinity:dress', cypher: 'cypher:coat', apoc: 'apoc:coat', switch: 'switch:white', mouse: 'mouse:coat' };
@@ -142,7 +142,10 @@ export async function ask(g, opts, o = {}) {
   if (c?.line && o.say !== false) { o.cover?.(c.line); await say(g, c.line, o.sayOpts); }
   return v;
 }
-export const say = (g, id, o = {}) => g.say(id, { gap: g.quick ? 0 : 0.2, ...o });
+export async function say(g, id, o = {}) {
+  if (g.line && o.wait !== false) await heard(g);
+  return g.say(id, { gap: g.quick ? 0 : 0.2, ...o });
+}
 /** Speak lines; speakers absent from the set (or lying in a jack chair) are heard over the phone. */
 export async function call(g, ids, o = {}) {
   for (const id of [].concat(ids)) {
@@ -181,7 +184,7 @@ export function fresh(g) {
 }
 /** Define a chapter, resetting shared state at the start of every beat. */
 export function chapter(def) {
-  return { ...def, beats: def.beats.map(b => ({ ...b, async run(g) { fresh(g); await b.run(g); } })) };
+  return { ...def, beats: def.beats.map(b => ({ ...b, async run(g) { fresh(g); await b.run(g); if (g.line) await heard(g); } })) };
 }
 
 // ---------------------------------------------------------------- feel

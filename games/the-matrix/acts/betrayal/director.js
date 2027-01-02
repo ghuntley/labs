@@ -198,6 +198,14 @@ export function arc(g, a, o = {}) {
   return g.cam.shot({ pos: path[0], path, look, fov: widen(o.fov ?? 36, r / R), dur: o.dur || 6, ease: easeInOut, aperture: o.aperture ?? 0.5 });
 }
 
+/** Let a line that was started in the background finish. Callers resume one per step, in order. */
+export async function heard(g) {
+  for (let n = 0; n < 4 && g.line && !g.skipping; n++) await g.task((dt, rdt, t) => {
+    if (g.skipping || t.t > 20) return true;
+    if (g.line || g.btrHeard === g.realTime) return false;
+    g.btrHeard = g.realTime; return true;
+  }, { real: true, kind: 'until' });
+}
 /** Speak lines with coverage from this director. */
 export async function talk(g, ids, o = {}) {
   if (typeof ids === 'string') ids = Object.keys(g.lines).filter(k => k.startsWith(ids + '.'));
@@ -214,6 +222,7 @@ export async function talk(g, ids, o = {}) {
     if (a && other) { a.look(other); other.look(a); }
     if (a && g.cine) frame(g, a, l.cam || kinds[n % kinds.length], { from: other, side: (o.side ?? 1) * (cast.indexOf(a) % 2 ? -1 : 1), dur: g.lineDur(l) + 0.5 });
     n++;
+    if (g.line) await heard(g);
     await g.say(id, { gap: g.quick ? 0 : 0.2 });
     if (a) prev = a;
   }

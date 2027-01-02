@@ -105,3 +105,16 @@ test('chapters play through on a portrait screen with every target in view', asy
     assert.equal(r.state, 'done', `${ch}: ${r.error?.stack || r.reason}`);
   }
 });
+
+test('lines spoken over play are heard out, however quickly the player acts', async () => {
+  for (const ch of ['back-in', 'oracle', 'ambush', 'walls', 'unplugged']) {
+    const cut = []; let hooked = false;
+    const r = await autoplay(ch, { env: { voice: (c, id) => (id === 'grab.2' ? 2.2 : 3) }, each(g) {
+      if (hooked) return; hooked = true;
+      const end = g.clearLine.bind(g);
+      g.clearLine = () => { const L = g.line; if (L && L.t < L.dur - 0.1) cut.push(`${L.id} at ${L.t.toFixed(1)}s`); end(); };
+    } });
+    assert.equal(r.state, 'done', `${ch}: ${r.error?.stack || r.reason}`);
+    assert.deepEqual(cut, [], ch);
+  }
+});

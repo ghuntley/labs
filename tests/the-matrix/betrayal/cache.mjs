@@ -41,12 +41,14 @@ const r = await page.evaluate(async () => {
   const second = await visit('oracle', 0), third = await visit('ambush', 2), fourth = await visit('walls', 1);
   // A prop hosted in a shared set holds the kit.
   const shared = await visit('unplugged', 6);
-  V.sweep(); C.trim(-1); const empty = C.cacheStats();
+  // Chapters of later acts age the caches out without visiting this one.
+  V.sweep(); const left = C.cacheStats(); for (let i = 0; i < 4; i++) V.sweep(); const gone = C.cacheStats();
+  C.trim(-1); const empty = C.cacheStats();
   const again = await visit('back-in', 2), b = look();
-  return { keep: V.q.keep ?? 1, fallback: C.isFallback(V.R), first, second, third, fourth, shared, empty, again, a: { ...a, geo: 0 }, b: { ...b, geo: 0 }, fresh: a.geo !== b.geo, faults: V.faults, warnings: T.app.g.errors };
+  return { keep: V.q.keep ?? 1, fallback: C.isFallback(V.R), first, second, third, fourth, shared, left, gone, empty, again, a: { ...a, geo: 0 }, b: { ...b, geo: 0 }, fresh: a.geo !== b.geo, faults: V.faults, warnings: T.app.g.errors };
 });
 await browser.close(); srv.close();
-for (const k of ['first', 'second', 'third', 'fourth', 'shared', 'empty', 'again']) console.log(k.padEnd(7), JSON.stringify(r[k]));
+for (const k of ['first', 'second', 'third', 'fourth', 'shared', 'left', 'gone', 'empty', 'again']) console.log(k.padEnd(7), JSON.stringify(r[k]));
 assert.deepEqual([...errors, ...r.faults, ...r.warnings], []);
 assert.ok(r.a.n > 100 && r.a.alpha === 1, 'baked light folded into the tint');
 if (!r.fallback) assert.equal(r.a.env, 0, 'no studio environment maps under the full renderer');
@@ -54,6 +56,8 @@ assert.ok(r.first.models.includes('alley') && r.first.users === 1);
 if (r.keep >= 1) assert.ok(r.second.models.includes('alley'), 'kept for one chapter');
 assert.ok(!r.fourth.models.includes('alley'), 'dropped after a few chapters');
 assert.ok(r.shared.models.includes('kit') && r.shared.users > 0, 'hosted props hold the kit');
+assert.ok(r.left.models.includes('kit'), 'kept just after leaving');
+assert.deepEqual(r.gone, { models: [], materials: 0, textures: 0, users: 0 }, 'dropped once later chapters pass');
 assert.deepEqual(r.empty, { models: [], materials: 0, textures: 0, users: 0 });
 assert.ok(r.fresh && r.b.blank === 0 && Math.abs(r.a.mean - r.b.mean) < 1e-6, 'reloaded intact');
 assert.deepEqual(r.again, r.first);
