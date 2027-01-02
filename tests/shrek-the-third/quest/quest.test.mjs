@@ -107,6 +107,8 @@ const glbNames = f => { const b = readFileSync(new URL(`assets/quest/${f}.glb`, 
 const kit = ['props', 'things'].map(f => readFileSync(new URL(`story/quest/kit/${f}.js`, ROOT), 'utf8')).join('\n');
 const known = new Set([...kit.matchAll(/^ {2}([a-zA-Z0-9]+)\(g/gm)].map(m => m[1]).concat(['ring', 'rope', 'drop']));
 for (const f of ['academy', 'ship', 'stage', 'wilds']) for (const n of glbNames(f)) known.add(n);
+const { PACKS } = await import('../../../games/shrek-the-third/story/quest/kit/heromap.js');
+const hero = new Set(Object.values(PACKS).flatMap(p => p.models)); for (const n of hero) known.add(n);
 
 for (const c of mine) test(`${c.id}: coverage, secret, models and voices`, async () => {
   const ch = await loadChapter(c.id);
@@ -115,7 +117,7 @@ for (const c of mine) test(`${c.id}: coverage, secret, models and voices`, async
   const secrets = new Set(), missing = new Set(), mute = new Set(), wrong = new Set(); let longest = 0, run = 0, where = '';
   const swapped = ['dressing-room', 'jailbreak', 'rescue', 'showtime', 'happily'].includes(c.id);
   const r = await autoplay(ch, { limit: 600, tap(e, g) {
-    if (e.type === 'propAdd' && e.prop.model === 'q') { const d = e.prop.data; if (!known.has(d.make) && !d.make.startsWith('flat_')) missing.add(d.make); if (d.file && !existsSync(new URL(`assets/quest/${d.file}.glb`, ROOT))) missing.add(d.file); }
+    if (e.type === 'propAdd' && e.prop.model === 'q') { const d = e.prop.data; if (!known.has(d.make) && !d.make.startsWith('flat_')) missing.add(d.make); if (d.hero && !hero.has(d.hero)) missing.add(d.hero); if (d.file && !existsSync(new URL(`assets/quest/${d.file}.glb`, ROOT))) missing.add(d.file); }
     if (e.type === 'line') {
       const l = e.line, a = l.actorRef;
       if (!a && !l.vo && !['narrator', 'crowd', 'chorus', 'herald'].includes(l.who)) mute.add(l.id);
