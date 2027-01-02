@@ -229,6 +229,12 @@ test('tuning leaves a hanging body facing the wall', () => {
   assert.notEqual(g.me.yaw, y);
 });
 
+test('a captive looks ahead rather than craning round at the captor', () => {
+  const script2 = { hi: [{ id: 'hi.1', group: 'hi', who: 'hand', mood: 'calm', text: 'Hello there.', fx: '' }] };
+  const g = game([D.cut('hi', 1)], { cast: { hand: ['hand', [0.2, 0, 5.4, Math.PI]], emma: ['emma', [0, 0, 5, Math.PI], 'hostage'] } }, { lines: () => script2 });
+  step(g, 0.2); const e = g.actor('emma'); assert.ok(e.look && e.look[2] < 1);
+});
+
 test('closer coverage follows a rider and keeps what is held in view', () => {
   const shot = { fn: g => { const p = g.me.p; return { pos: [p[0] + 0.3, p[1] + 1.6, p[2] + 2], at: [p[0], p[1] + 1.4, p[2]], fov: 36 }; } };
   const run = (pre, setup) => { const g = game([D.cut(...pre, D.cam(shot), 'hi', 1)]); const r = new Rig(); setup?.(r, g); const go = n => { for (let i = 0; i < n; i++) { g.update(dt, blankInput()); r.update(g, dt, null, 16 / 9); } }; go(10); return { g, r, go }; };
