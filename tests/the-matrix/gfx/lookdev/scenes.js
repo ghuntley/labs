@@ -286,6 +286,15 @@ const S = {
     look: 'interrogation', bounds: [-5, -1, -5, 5, 4, 5], env: { interior: true }, cam: [3, 1.7, -3.5, 0, 1, 1, 55], cast: [['smith', -0.8, 0, 1.2, 0.5], ['neo', 0.8, 0, -0.6, -2.4]],
     build(K) { K.room(-4, -4, 4, 4, 3.2, 'linoleum', K.m('paint', { tint: '#b8c0a8' }), 'ceiling_tile'); K.table(0, 0.3, 1.6, 0.9, 0.75, 'metal_brushed'); K.box('glass_dirty', 0, 1, 3.98, 3, 1.2, 0.02); },
   },
+  // Open sky over a few test bodies: exercises photographed environments and contact shadows.
+  sky: {
+    look: 'matrix-day', bounds: [-10, -1, -10, 10, 10, 10], cam: [0, 1.6, -6, 0, 3.2, 10, 65], cast: [['neo', 1.6, 0, 0.5, 3.4]],
+    build(K) {
+      K.floor('concrete', 0, 0, 0, 400, 400);
+      K.ball('chrome', -1.6, 0.7, 0, 0.7); K.ball(K.m('paint', { tint: '#b0b0b0', rough: 0.9 }), 0, 0.7, 1, 0.7);
+      K.box('concrete_rough', -3.2, 0, 2, 1, 1, 1); K.box('wood_worn', 0.6, 0, -1.5, 0.4, 0.25, 0.4); K.cyl('metal_dark', 3, 0, 2, 0.05, 2);
+    },
+  },
   // Any glb: {glb:'assets/x/y.glb'}
   glb: {
     look: 'matrix-interior', bounds: [-6, -1, -7, 6, 5, 7], env: { interior: true }, cam: [3, 1.7, -4.3, -1.5, 1.2, 2, 50], cast: [['neo', 0.3, 0, 1.5, 2.6]],
