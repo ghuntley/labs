@@ -1,0 +1,225 @@
+{
+ "swamp": {
+  "marks": [
+   "start",
+   "path",
+   "door",
+   "yard",
+   "sign",
+   "herald",
+   "band1",
+   "band2",
+   "band3",
+   "band4",
+   "carriage",
+   "mudpool",
+   "outhouse",
+   "a",
+   "b"
+  ],
+  "props": [
+   "door",
+   "sign"
+  ],
+  "variants": [
+   "day",
+   "night"
+  ]
+ },
+ "swamp-house": {
+  "marks": [
+   "start",
+   "door",
+   "center",
+   "armchair",
+   "fire",
+   "table",
+   "fishbowl",
+   "mail",
+   "bed",
+   "couch",
+   "mirror",
+   "a",
+   "b"
+  ],
+  "props": [
+   "armchair",
+   "fishbowl",
+   "couch"
+  ],
+  "variants": [
+   "day",
+   "party",
+   "night"
+  ]
+ },
+ "city": {
+  "marks": [
+   "start",
+   "gate",
+   "mid",
+   "crossing",
+   "side_e",
+   "side_w",
+   "upper",
+   "end",
+   "walk_e",
+   "walk_w",
+   "cafe",
+   "shop",
+   "a",
+   "b"
+  ],
+  "props": [],
+  "variants": [
+   "day",
+   "evening",
+   "night"
+  ]
+ },
+ "palace-front": {
+  "marks": [
+   "start",
+   "carriage",
+   "carpet",
+   "meet",
+   "meet_n",
+   "steps",
+   "landing",
+   "doors",
+   "king",
+   "queen",
+   "guard1",
+   "guard2",
+   "herald",
+   "crowd_e",
+   "crowd_w",
+   "side",
+   "a",
+   "b"
+  ],
+  "props": [],
+  "variants": [
+   "day",
+   "quiet",
+   "gala",
+   "night",
+   "storm"
+  ]
+ },
+ "fiona-room": {
+  "marks": [
+   "start",
+   "door",
+   "center",
+   "balcony",
+   "balcony_in",
+   "window",
+   "bed",
+   "bed_l",
+   "bed_r",
+   "mantel",
+   "wardrobe",
+   "vanity",
+   "chest",
+   "a",
+   "b",
+   "hover"
+  ],
+  "props": [
+   "door",
+   "balcony_doors",
+   "diary"
+  ],
+  "variants": [
+   "day",
+   "evening",
+   "night",
+   "morning"
+  ]
+ },
+ "tavern": {
+  "marks": [
+   "start",
+   "door",
+   "outside",
+   "center",
+   "bar1",
+   "bar2",
+   "bar3",
+   "bar4",
+   "keeper",
+   "piano",
+   "table1",
+   "table2",
+   "table3",
+   "table4",
+   "backdoor",
+   "back1",
+   "back2",
+   "back3",
+   "back_mid",
+   "window_out"
+  ],
+  "props": [
+   "backdoor"
+  ],
+  "variants": [
+   "night",
+   "day"
+  ]
+ },
+ "forest": {
+  "marks": [
+   "start",
+   "path1",
+   "path2",
+   "center",
+   "oak",
+   "perch",
+   "rock",
+   "bush",
+   "log",
+   "exit",
+   "path3",
+   "a",
+   "b",
+   "c",
+   "hide"
+  ],
+  "props": [],
+  "variants": [
+   "day",
+   "dark",
+   "golden",
+   "storm",
+   "night"
+  ]
+ },
+ "palace-hall": {
+  "marks": [
+   "start",
+   "doors",
+   "center",
+   "stairs",
+   "gallery",
+   "gallery_e",
+   "gallery_w",
+   "east",
+   "west",
+   "fire",
+   "seat1",
+   "seat2",
+   "window",
+   "a",
+   "b",
+   "c"
+  ],
+  "props": [],
+  "variants": [
+   "day",
+   "night",
+   "storm"
+  ]
+ }
+}

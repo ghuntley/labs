@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Shrek 2 · A playable fairy tale</title>
+<meta name="description" content="Play through the whole of Shrek 2, from the swamp to the royal ball of Far Far Away.">
+<meta name="theme-color" content="#1e2a10">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="app/main.js"></script>
+</head>
+<body data-screen="loading">
+<div id="game">
+  <canvas id="scene" aria-label="Game view"></canvas>
+  <div id="bars"><i></i><i></i></div>
+  <div id="touch" data-game-controls hidden></div>
+  <canvas id="overlay" aria-hidden="true"></canvas>
+  <div id="hud" hidden></div>
+  <button id="pause" aria-label="Pause" hidden>II</button>
+  <main id="menu" class="screen" hidden></main>
+  <div id="loading"><div class="spin"></div><p>Once upon a time…</p></div>
+</div>
+<noscript>This game needs JavaScript and WebGL 2.</noscript>
+</body>
+</html>

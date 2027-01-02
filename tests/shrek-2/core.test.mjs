@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { autoplay, makeEnv } from '../../games/shrek-2/core/autoplay.js';
+import { Game } from '../../games/shrek-2/core/game.js';
+import { Collide } from '../../games/shrek-2/core/collide.js';
+import { audit } from './tools/overlay.mjs';
+
+const course = { id: 'course', lines: { 'a.1': { who: 'shrek', text: 'Hello there.', mood: 'warm', power: 0.5, dir: 'x' } }, scenes: [{ id: 'all', stage: 'meadow', async run(g) {
+  const s = g.hero('shrek', 'start'), d = g.spawn('donkey', [2, 0, -6]), f = g.spawn('fiona', [-2, 0, -6]);
+  g.coinLine([0, 0, -5], [0, 0, 0], 5);
+  await g.talk('a');
+  await g.gather({ x: { at: [3, 0, 0], label: 'X' }, y: { at: [-3, 0, 0], label: 'Y' } }, { text: 'Gather' });
+  await g.challenge('tug', {}); await g.challenge('aim', { targets: ['a', 'b'] }); await g.challenge('balance', { dur: 2 }); await g.challenge('rhythm', { beats: 4 });
+  await g.challenge('collect', { points: [[0, 0, 3], [3, 0, 3]] }); await g.challenge('dodge', { dur: 2 });
+  await g.challenge('keepaway', { friends: [s, d, f], passes: 2 });
+  await g.challenge('chase', { target: f, path: [[0, 0, 12]] });
+  await g.challenge('sneak', { to: [0, 0, 0], watchers: [{ at: [10, 0, 10] }] });
+  await g.challenge('escape', { to: [0, 0, -10], chasers: [{ at: [0, 0, 20] }] });
+  await g.transform(d, 'stallion'); await g.transform(s, 'human');
+  s.ride(d); await g.reach([10, 0, -10], 'Ride');
+  await g.challenge('ride', { path: [[10, 0, 10], [-10, 0, 20]] });
+  s.dismount(); g.abilities('walk');
+  const cart = g.addProp('cart', { model: 'cart', at: [0, 0, -20] }); s.ride(cart, [0, 1, 0]); await cart.drive([[0, 0, -30]], 1); s.dismount();
+  await g.arc(s, [0, 0, -25], 0.5, { height: 2 });
+  g.party([s, f])(f); assert.equal(g.player, f);
+  await g.brawl({ foes: [{ type: 'crossbow', at: 'a' }, { type: 'guard', at: 'b', n: 2 }], allies: [s] });
+} }] };
+
+test('shared mechanics complete', async () => { for (const quick of [true, false]) { const r = await autoplay(course, { quick, limit: 400 }); assert.ifError(r.error); assert.deepEqual(r.warnings, []); assert.equal(r.state, 'done', JSON.stringify(r.stuck)); } });
+test('default mechanic overlays keep to the edges', async () => assert.deepEqual(await audit(course, { quick: true }), []));
+test('collision and paths', () => {
+  const w = new Collide({ solids: [{ box: [0, 1, 0, 6, 2, 1] }] });
+  const p = [0, 0, 0.6]; assert.ok(w.push(p)); assert.ok(p[2] >= 0.8);
+  assert.ok(w.path([0, 0, -3], [0, 0, 3]).length > 1); assert.ok(!w.sees([0, 1, -3], [0, 1, 3]));
+  const t = new Collide({ terrain: (x, z) => x * 0.1 }); assert.equal(t.ground(10, 0, 0).y, 1);
+});
+test('retry restores checkpoint vars', async () => {
+  const g = new Game(makeEnv(), { headless: true, quiet: true }); let n = 0;
+  await g.start({ id: 'r', scenes: [{ id: 'a', stage: 'meadow', async run(g) { g.hero('shrek', 'start'); g.vars.n = (g.vars.n || 0) + 1; if (!n++) await g.fail('no'); } }] });
+  assert.equal(g.state, 'failed'); g.retry(); await g.advance(2); assert.equal(g.state, 'done'); assert.equal(g.vars.n, 1);
+});
