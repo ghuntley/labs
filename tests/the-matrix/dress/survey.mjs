@@ -27,6 +27,8 @@ export async function surveySet(page, id, variant = '') {
     // sanity: finite transforms
     let bad = 0;
     if (D) D.root.traverse(o => { const a = o.geometry?.attributes.position?.array; if (a) for (let i = 0; i < a.length; i += 7) if (!Number.isFinite(a[i])) { bad++; break; } });
+    // solid clutter standing on an anchor
+    if (s) { const A = Object.values(T.app.g.setDef.anchors || {}); s.unsafe = D.items.filter(i => !i.isDecal && !i.manual && !i.flat && !i.gen && i.on === 'floor' && A.some(a => Math.abs(a[1] - i.box[1]) < 0.5 && Math.hypot(a[0] - i.c[0], a[2] - i.c[2]) < 0.3)).length; }
     return { id, variant, loadMs: Math.round(loadMs), stats: s, layers, bad, faults: V.faults.slice(), mem: V.dress.memory?.() };
   }, [id, variant]);
 }

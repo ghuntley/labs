@@ -273,11 +273,11 @@ export const STYLES = {
     decals: { floor: { rate: 8, mix: 'crack*3 grit*4 grime*4 puddle*2 dust*2' }, base: { rate: 4, mix: 'damp*4 moss2' }, mid: { rate: 4, mix: 'crack*4 spall*3 mould*3 peel*2 grime*2' }, ceil: { rate: 2, mix: 'crack*3 stain*3' } } }),
   // aftermath of a gunfight indoors
   wreck: V('ruin', { grime: 0.4, damage: true, base: { rate: 1.5, mix: 'rubble_m*3 rubble_s*2', cluster: 2 }, corner: { rate: 0.5, mix: 'rubble_m' },
-    litter: { rate: 30, mix: 'rubble_s*5 plaster_debris*4 glass_shards*4 sheet*2 sheets ceiling_tile*0.5', clump: 5 }, open: { rate: 0.8, mix: 'rubble_m', max: 6 }, top: null, wall: null, ceil: { rate: 0.8, mix: 'hanging_cables' }, runs: null,
-    decals: { floor: { rate: 12, mix: 'grit*5 dust*4 crack*3 crack_impact*1.5 grime*2 soot1 scraps' }, base: { rate: 2, mix: 'scuff*2 grime' }, upper: null, mid: { rate: 5, mix: 'crack_impact*3 crack*3 spall*3 soot1' }, ceil: { rate: 2, mix: 'crack*3 spall soot1' } } }),
+    litter: { rate: 30, mix: 'rubble_s*6 plaster_debris*4 glass_shards*4 sheet sheets*0.5', clump: 5 }, open: { rate: 0.8, mix: 'rubble_m', max: 6 }, top: null, wall: null, ceil: null, runs: null,
+    decals: { floor: { rate: 12, mix: 'grit*5 dust*3 crack*3 crack_impact*2 grime*2 soot1*0.5' }, base: { rate: 2, mix: 'scuff*2 grime' }, upper: null, mid: { rate: 5, mix: 'crack_impact*3 crack*3 spall*3 soot1' }, ceil: { rate: 2, mix: 'crack*3 spall soot1' } } }),
   // clean modern rooftop
-  deck: V('roof', { grime: 0.15, wear: 0.4, open: { rate: 1.2, mix: 'ac_unit*3 roof_vent*3 vent_stack*2 hvac*0.6 duct_run*0.6 antenna*0.5', max: { hvac: 1, duct_run: 1, antenna: 1 }, align: true },
-    base: { rate: 0.4, mix: 'ac_unit*2 cable_coil hard_case' }, corner: { rate: 0.2, mix: 'ac_unit' }, litter: { rate: 0.6, mix: 'leaves', clump: 2 }, top: null,
+  deck: V('roof', { grime: 0.15, wear: 0.4, open: { rate: 1.2, mix: 'ac_unit*3 roof_vent*3 turbine_vent hvac*0.6 duct_run*0.6 antenna*0.5', max: { hvac: 1, duct_run: 1, antenna: 1 }, align: true, rim: 3.5 },
+    base: { rate: 0.5, mix: 'ac_unit*3 cable_coil*0.5' }, corner: { rate: 0.2, mix: 'ac_unit' }, litter: { rate: 0.6, mix: 'leaves', clump: 2 }, top: null,
     decals: { floor: { rate: 3, mix: 'stain*3 grime*2 crack puddle*0.6', op: 0.7 }, edge: { rate: 2, mix: 'grime_edge', op: 0.7 }, base: { rate: 1.5, mix: 'damp', op: 0.7 }, mid: { rate: 0.5, mix: 'crack st_nostep*0.3' } } }),
   // business district pavement
   plaza: V('street', { grime: 0.15, base: { rate: 0.5, mix: 'litter_bin*3 planter*2 news_box news_bundle', max: { litter_bin: 4, planter: 4, news_box: 2 } }, corner: null, litter: { rate: 1.2, mix: 'cup_down flyer_ground paper_ball leaves*2', clump: 1 },

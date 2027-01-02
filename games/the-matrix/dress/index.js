@@ -122,7 +122,7 @@ export function createDress(R) {
     constructor(ctx, cfg, lv) {
       this.ctx = ctx; this.root = ctx.root; this.def = ctx.def; this.cfg = cfg; this.lv = lv;
       this.lease = res.lease(lv);
-      this.group = new THREE.Group(); this.group.name = 'dress'; this.group.userData.dress = true; this.group.userData.pom = false;
+      this.group = new THREE.Group(); this.group.name = 'dress'; Object.assign(this.group.userData, { dress: true, pom: false, contact: false });
       this.batches = []; this.mats = []; this.items = []; this.pages = new Map(); this.kitMat = null;
       this.cam = [1e9, 0, 0]; this.guardT = 0; this.cuts = -1; this.gen = undefined; this.stats = {}; this.view = 1;
       const self = this;
@@ -142,7 +142,7 @@ export function createDress(R) {
     async build(manual, handles, set) {
       const { ctx, cfg, lv, def, root } = this, g = ctx.g, t0 = now();
       await prepareShaders();
-      useRelief(await loadRelief(R));
+      useRelief(await loadRelief(R), lv.detail);
       const auto = (cfg.recipe && (cfg.k.clutter > 0 || cfg.k.decals > 0)) || cfg.zones.length;
       // start downloads while the geometry is read
       const needKit = (auto && (cfg.k.clutter > 0 || cfg.zones.some(z => z.k.clutter > 0))) || manual.some(e => e && !e.decal && e.type !== 'decal');
@@ -297,7 +297,7 @@ export function createDress(R) {
       const k = zoom * (tier < this.lv.detail ? 0.7 : 1);
       for (const m of this.mats) if (m.dressU) m.dressU.drView.value.set(p[0], p[1], p[2], k);
       const pom = R.ext?.live?.pom;
-      if (pom !== undefined) for (const m of this.mats) if (m.dressU?.drPom && TUNE.pomFadeM[this.lv.detail]) m.dressU.drPom.value.z = pom ? 1 : 0;
+      if (pom !== undefined) for (const m of this.mats) if (m.dressU?.drPom && TUNE.pomFadeM[this.lv.detail]) m.dressU.drPom.value.z = +pom || 0;
       if (dist(p, this.cam) > TUNE.cullMoveM || Math.abs(k - this.view) > 0.05) { this.cam = p; this.view = k; this.refresh(); }
     }
     refresh(force) {

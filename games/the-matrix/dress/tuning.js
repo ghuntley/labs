@@ -2,12 +2,13 @@
 
 // Per quality level (R.q.detail 0..4).
 // density scales how much is placed; tris and decals cap a set; reachM is how far from play
-// dressing extends; viewM is the draw distance of a one-metre item; tex is the scale of atlases.
+// dressing extends; viewM is the draw distance of a one-metre item; tex is the scale of atlases;
+// dtris caps decal triangles; pageMin drops an atlas that only a few decals would use.
 export const LEVELS = [
   { on: false, density: 0, decalDensity: 0, tris: 0, decals: 0, dtris: 0, reachM: 0, viewM: 0, tex: 0.25, dataTex: 0.25, shadows: false, lod: 1, cells: 0, contact: false, runs: false },
-  { on: true, density: 0.45, decalDensity: 0.6, tris: 14000, decals: 90, dtris: 2500, reachM: 14, viewM: 26, tex: 0.5, dataTex: 0.5, shadows: false, lod: 1, cells: 24000, contact: true, runs: false },
-  { on: true, density: 0.8, decalDensity: 0.9, tris: 34000, decals: 220, dtris: 6000, reachM: 20, viewM: 38, tex: 1, dataTex: 1, shadows: true, lod: 0.5, cells: 40000, contact: true, runs: true },
-  { on: true, density: 1, decalDensity: 1, tris: 80000, decals: 360, dtris: 14000, reachM: 26, viewM: 55, tex: 1, dataTex: 1, shadows: true, lod: 0, cells: 60000, contact: true, runs: true },
+  { on: true, density: 0.45, decalDensity: 0.6, tris: 14000, decals: 90, dtris: 2500, reachM: 14, viewM: 26, tex: 0.5, dataTex: 0.5, pageMin: 6, shadows: false, lod: 1, cells: 24000, contact: true, runs: false },
+  { on: true, density: 0.8, decalDensity: 0.9, tris: 34000, decals: 220, dtris: 6000, reachM: 20, viewM: 38, tex: 0.75, dataTex: 0.5, pageMin: 4, shadows: true, lod: 0.5, cells: 40000, contact: true, runs: true },
+  { on: true, density: 1, decalDensity: 1, tris: 80000, decals: 360, dtris: 14000, reachM: 26, viewM: 55, tex: 1, dataTex: 1, pageMin: 2, shadows: true, lod: 0, cells: 60000, contact: true, runs: true },
   { on: true, density: 1.15, decalDensity: 1.15, tris: 130000, decals: 500, dtris: 22000, reachM: 32, viewM: 75, tex: 1, dataTex: 1, shadows: true, lod: 0, cells: 80000, contact: true, runs: true },
 ];
 
@@ -16,7 +17,7 @@ export function levelFor(q = {}) {
   const L = { ...LEVELS[d], detail: d };
   if (q.handheld && d > 0) {
     L.tex = Math.min(L.tex, d >= 3 ? 0.75 : 0.5); L.dataTex = 0.5;
-    L.tris = Math.round(L.tris * 0.7); L.decals = Math.round(L.decals * 0.75); L.viewM *= 0.8; L.lod = Math.max(L.lod, 0.75);
+    L.tris = Math.round(L.tris * 0.7); L.dtris = Math.round(L.dtris * 0.7); L.pageMin = Math.max(L.pageMin || 0, 6); L.decals = Math.round(L.decals * 0.75); L.viewM *= 0.8; L.lod = Math.max(L.lod, 0.75);
     L.cells = Math.round(L.cells * 0.7);
   }
   if (q.shadows === 0) L.shadows = false;

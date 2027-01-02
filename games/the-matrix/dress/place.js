@@ -93,8 +93,8 @@ export class Placer {
   }
   vary(p, r, o = {}) {
     const tint = o.tint || (p.tints ? r.pick(p.tints) : null);
-    const k = o.manual ? 1 : r.range(0.88, 1.06);
-    return { tint, shade: o.manual ? null : [k * r.range(0.97, 1.03), k, k * r.range(0.97, 1.03)] };
+    const k = o.manual ? 1 : r.range(0.88, 1.06), m = p.shade || [1, 1, 1];
+    return { tint, shade: o.manual ? null : [k * m[0] * r.range(0.97, 1.03), k * m[1], k * m[2] * r.range(0.97, 1.03)] };
   }
 
   // ------------------------------------------------------------ standing items
@@ -177,6 +177,7 @@ export class Placer {
     const x0 = b[0] * sc, x1 = b[3] * sc, y0 = b[1] * sc, y1 = b[4] * sc, dep = b[5] * sc;
     if (u + x0 < 0.05 || u + x1 > w.len - 0.05) return this.no('wallend');
     if (h + y0 < 0.02) return this.no('low');
+    if (p.not && p.not.includes(w.kind)) return this.no('unfit');
     // the wall must be there behind the whole item
     let front = -Infinity, back = Infinity;
     const pts = [[0.5, 0.5], [0.08, 0.1], [0.92, 0.1], [0.08, 0.9], [0.92, 0.9], [0.5, 0.1], [0.5, 0.9]];
@@ -186,6 +187,7 @@ export class Placer {
       if (!hit) return this.no('nowall');
       if (hit.flags & (F.GLASS | F.GLOW | F.MOVING | F.SOFT | F.NOSTAND) || hit.s.kind === 'facade' || hit.s.kind === 'grate') return this.no('wallsurf');
       if (hit.n[0] * w.nx + hit.n[2] * w.nz < 0.9) return this.no('nowall');
+      if (p.not && p.not.includes(hit.s.kind)) return this.no('unfit');
       front = Math.max(front, 0.4 - hit.d); back = Math.min(back, 0.4 - hit.d);
       if (front - back > slack) return this.no('nowall');
     }
@@ -377,6 +379,13 @@ export class Placer {
     const depth = Math.abs(Math.cos(jit)) * hz + Math.abs(Math.sin(jit)) * hx, half = Math.abs(Math.cos(jit)) * hx + Math.abs(Math.sin(jit)) * hz;
     if (u - half < 0 || u + half > w.len) return this.no('wallend');
     if (p.wall && w.h < p.size[1] * 0.8) return this.no('lowwall');
+    if (p.real) {
+      if (w.h < 2 || furniture(w)) return this.no('lowwall');
+      // the wall itself must be right behind, with nothing standing in between
+      for (const du of [-half * 0.8, 0, half * 0.8]) for (const hh of [0.4, 1.3]) if (!w.hit(u + du, hh, 0.3)) return this.no('lowwall');
+      const q = w.at(u, 0.1, 1.5); if (this.soup.below(q[0], q[1], q[2], 1.2)) return this.no('lowwall');
+    }
+    if (p.not) { const n = w.nodes[0]; if (p.not.includes(w.kind) || (p.not.includes('tile') && n.s.kind === 'tile' && /tile|check/.test(n.s.lib || n.s.name))) return this.no('unfit'); }
     const at = w.at(u, Math.max(0, w.front) + depth + TUNE.gapM + 0.02 + extra + (p.wall ? 0 : r() * 0.06));
     const n = this.L.near(at[0], w.y, at[2], 1);
     return this.stand(p, at[0], w.y, at[2], yaw, r, { scale: sc, layer, zone: Z.zone, front: [w.nx, w.nz], far: Z.far(n) });
@@ -386,6 +395,7 @@ export class Placer {
     const mix = resolveMix(layer.mix, propIds, this.avoidP); if (!mix.length) return;
     for (const C of r.shuffle(this.L.corners.slice())) {
       if (Z.zone && !Z.zone(C.x + C.dx * 0.4, C.y, C.z + C.dz * 0.4)) continue;
+      if (/office|home|hotel/.test(Z.theme.family || '') && (C.h < 1.9 || furniture(C.a) || furniture(C.b))) continue;
       if (!r.chance(layer.rate * Z.k.clutter)) continue;
       for (let t = 0; t < 4; t++) {
         const p = this.choose(mix, layer, r, [C.x, C.y, C.z]); if (!p) return;
@@ -401,7 +411,9 @@ export class Placer {
 
   L_base(Z, layer, r) {
     const mix = resolveMix(layer.mix, propIds, this.avoidP); if (!mix.length) return;
-    const walls = Z.walls.filter(w => w.len > 0.6 && w.h > 0.5 && this.L.regions[w.nodes[0].region].area > 2.5); if (!walls.length) return;
+    const home = /office|home|hotel/.test(Z.theme.family || '');
+    // indoors things go against real walls, not in front of cabinets and sofas
+    const walls = Z.walls.filter(w => w.len > 0.6 && w.h > (home ? 1.9 : 0.5) && !(home && (furniture(w) || w.kind === 'cloth')) && this.L.regions[w.nodes[0].region].area > 2.5); if (!walls.length) return;
     const want = r.count(layer.rate * Z.wallLen / 10 * Z.k.clutter);
     // candidate spots along the walls where something could stand
     const spots = [];
@@ -435,7 +447,9 @@ export class Placer {
   L_open(Z, layer, r) {
     const mix = resolveMix(layer.mix, propIds, this.avoidP); if (!mix.length) return;
     const want = Math.min(layer.max && typeof layer.max === 'number' ? layer.max : layer.cap ?? 40, r.count(layer.rate * Z.area / 100 * Z.k.clutter));
-    const free = Z.nodes.filter(n => !(n.k & NO_SOLID) && n.clear > (layer.clear ?? 0.6) && this.L.regions[n.region].area > 12);
+    let free = Z.nodes.filter(n => !(n.k & NO_SOLID) && n.clear > (layer.clear ?? 0.6) && this.L.regions[n.region].area > 12);
+    // plant tends to stand toward the edges of a roof
+    if (layer.align) { const rim = free.filter(n => n.clear < (layer.rim ?? 5)); if (rim.length > 20) free = rim; }
     if (!free.length) return;
     let got = 0;
     for (let t = 0; t < want * 8 && got < want; t++) {
@@ -530,6 +544,7 @@ export class Placer {
       const max = limit[e.id] ?? (/clock|ext|reel|cctv|bell|board|fuse|hooks|hatch|tank|control|breaker/.test(e.id) ? Math.max(1, Math.round(len / 40)) : /greeble|socket/.test(e.id) ? 99 : Math.max(2, Math.round(len / 18)));
       if ((this.counts[e.id] || 0) >= max) continue;
       const h = r.range(e.a, e.b);
+      if (e.b < 1 && this.L.regions[w.nodes[0].region].area < 6) continue;
       if (h + p.b[4] > w.h + 0.3) continue;
       const u0 = 0.1 - p.b[0], u1 = w.len - 0.1 - p.b[3]; if (u1 < u0) continue;
       const u = r.range(u0, u1);

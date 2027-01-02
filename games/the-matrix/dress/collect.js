@@ -157,7 +157,7 @@ export function collect(root, o = {}) {
   const surfFor = (m, g, it) => {
     const s = info(m, g);
     if (!s.flags) return -1;
-    const pomOff = it.n.userData.pom === false || it.n.parent?.userData?.pom === false;
+    let pomOff = false; for (let p = it.n; p && p !== root; p = p.parent) if (p.userData?.pom !== undefined) { pomOff = p.userData.pom === false || p.userData.pom === 0; break; }
     const key = (it.owner ? it.owner.index : -1) + (it.vis ? 'v' : 'h') + (pomOff ? 'p' : '');
     let per = surfOf.get(m); if (!per) surfOf.set(m, per = new Map());
     let id = per.get(key);

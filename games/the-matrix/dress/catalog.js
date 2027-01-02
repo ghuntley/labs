@@ -24,9 +24,26 @@ for (const [id, d] of Object.entries(DECALS)) {
   if (t) { d.auto = t[0]; if (t[1]) d.tone = t[1]; if (t[2]) d.gap = t[2]; }
 }
 
+// Per-prop adjustments for automatic placement.
+//   shade  multiplies its colours      not  wall or floor kinds it is never put against or on
+//   real   needs a full-height wall behind it
+const PROP_RULES = {
+  radiator: { shade: [0.72, 0.7, 0.66], real: 1, not: 'tile glass metal' },
+  picture: { not: 'tile metal concrete brick painted', shade: [0.85, 0.85, 0.85] }, frame_lean: { not: 'tile', real: 1, shade: [0.85, 0.85, 0.85] },
+  shelf: { not: 'tile metal' }, corkboard: { not: 'tile metal' }, whiteboard: { not: 'tile metal', shade: [0.85, 0.85, 0.85] }, coat_hooks: { not: 'tile metal' },
+  wall_clock: { not: 'tile' }, socket: { not: 'tile metal brick', shade: [0.85, 0.85, 0.82] },
+  suitcase: { not: 'tile' }, folding_chair: { not: 'tile', real: 1 }, filing_cabinet: { real: 1 }, umbrella_stand: { not: 'tile' },
+  mattress: { real: 1 }, ladder: { real: 1 }, broom: { real: 1 }, pallet_lean: { real: 1 }, planks_lean: { real: 1 }, cardboard_lean: { real: 1 },
+  plaster_debris: { shade: [0.7, 0.68, 0.64] }, ceiling_tile: { shade: [0.75, 0.75, 0.72] },
+  ac_wall: { shade: [0.8, 0.8, 0.78] }, ac_unit: { shade: [0.82, 0.82, 0.8] }, ibc_tank: { shade: [0.8, 0.8, 0.78] },
+  archive_box: { shade: [0.85, 0.85, 0.85] }, archive_stack: { shade: [0.85, 0.85, 0.85] },
+  toolbox: { shade: [0.8, 0.75, 0.75] }, jerrycan: { shade: [0.8, 0.8, 0.8] }, wet_floor: { shade: [0.8, 0.8, 0.8] },
+  sheet: { shade: [0.85, 0.85, 0.82] }, sheets: { shade: [0.85, 0.85, 0.82] }, paper_ball: { shade: [0.85, 0.85, 0.82] },
+};
 export const PROP_TAGS = {};
 for (const [id, p] of Object.entries(PROPS)) {
   p.id = id; p.tagList = (p.tags || '').split(' ').filter(Boolean);
+  const rule = PROP_RULES[id]; if (rule) { p.shade = rule.shade; p.real = !!rule.real; p.not = rule.not ? rule.not.split(' ') : null; }
   p.size = [p.b[3] - p.b[0], p.b[4] - p.b[1], p.b[5] - p.b[2]];
   for (const t of p.tagList) (PROP_TAGS[t] ||= []).push(id);
   if (p.group) (PROP_TAGS[p.group] ||= []).push(id);

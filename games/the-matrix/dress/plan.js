@@ -146,6 +146,12 @@ export function plan(src) {
       P.dress(cfg.recipe, scale(cfg.k), zone, 'main');
     }
   }
+  // an atlas page costs megabytes; skip pages that only a handful of automatic decals need
+  if (auto && lv.pageMin) {
+    const per = {}, keep = new Set([0]);
+    for (const d of P.decals) { per[d.d.page] = (per[d.d.page] || 0) + 1; if (d.manual) keep.add(d.d.page); }
+    P.decals = P.decals.filter(d => keep.has(d.d.page) || per[d.d.page] >= lv.pageMin);
+  }
   times.place = now() - t0 - times.analyse - times.safety;
   return { L, safe, P, made, times };
 }

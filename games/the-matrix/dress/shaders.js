@@ -211,7 +211,7 @@ if (drPar.w > 0.0 && drPom.z > 0.0) {
   float amt = (1.0 - smoothstep(reach * 0.6, reach, dl)) * drPom.z;
   if (c > 0.02 && amt > 0.0) {
     vec3 side = D + wn * c;
-    vec3 q = wp + side * (drPar.w * amt / max(c, 0.25));
+    vec3 q = wp + side * (drPar.w * amt / max(c, 0.1429));
     vec4 cp = projectionMatrix * viewMatrix * vec4(q, 1.0);
     gl_Position = vec4(cp.xy, gl_Position.z / gl_Position.w * cp.w, cp.w);
   }

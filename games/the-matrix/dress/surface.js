@@ -54,7 +54,10 @@ const BY_FINISH = { stone: 'stone', concrete: 'concrete', brick: 'brick', plaste
 const RELIEF = { concrete: 4, concrete_dark: 5, concrete_rough: 8, asphalt: 7, asphalt_wet: 7, pavement: 12, brick: 16, brick_dark: 20, brick_painted: 14, plaster: 3, plaster_peeling: 10, plaster_dirty: 4, wallpaper_old: 4, ceiling_tile: 10, carpet: 4, carpet_dirty: 4, wood_floor: 5, wood_worn: 10, tatami: 8, stone_tile: 10, tile_white: 5, tile_green: 5, tile_dirty: 5, tile_check: 4, metal_dark: 6, metal_rust: 5, metal_grate: 12, metal_diamond: 3, corrugated: 18, roof_tar: 12, roof_gravel: 20, curtain: 25, rock: 45, dirt: 25, scorched: 20, organic: 30, flesh_pod: 10, foliage: 25 };
 
 let reliefLib = null;
-export function useRelief(mod) { reliefLib = mod && typeof mod.libPom === 'function' ? mod : null; }
+let reliefMin = 0;
+// Shallowest library relief drawn per tier.
+const RELIEF_MIN = [1, 0.008, 0.004, 0.002, 0.0015];
+export function useRelief(mod, detail = 4) { reliefLib = mod && typeof mod.libPom === 'function' ? mod : null; reliefMin = RELIEF_MIN[detail] ?? 0; }
 
 const parse = v => { if (typeof v !== 'string') return v; try { return JSON.parse(v); } catch { return /^(off|no|none)$/i.test(v) ? false : /^(on|yes)$/i.test(v) ? true : undefined; } };
 
@@ -64,7 +67,7 @@ export function reliefDepth(m) {
   if (c) {
     if (c.kind && c.kind !== 'std') return 0;
     const saved = c.relief || {}, raw = parse(u.pom !== undefined ? u.pom : saved.pom);
-    if (reliefLib) { try { return reliefLib.libPom(c.id, raw, saved.scale ?? 1)?.depth || 0; } catch { /* fall back */ } }
+    if (reliefLib) { try { const p = reliefLib.libPom(c.id, raw, saved.scale ?? 1); return p && (p.asked || p.depth >= reliefMin) ? p.depth || 0 : 0; } catch { /* fall back */ } }
     if (raw === false || raw === 0 || raw === null) return 0;
     const base = (RELIEF[c.id] || 0) / 1000;
     if (typeof raw === 'number') return Math.min(0.5, raw);

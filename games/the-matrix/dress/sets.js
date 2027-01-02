@@ -48,7 +48,7 @@ export const SETS = {
   'btr-drive': false,
   'btr-alley': { theme: 'alley', density: 1.1 },
   'btr-tenement': { theme: 'tenement', density: 0.9, clutter: 0.8, layers: { 'decals.mid': 0.7 }, avoid: ['radiator'] },
-  'btr-oracle': { theme: 'tidy', density: 0.8, clutter: 0.8, avoid: ['coat_hooks', 'corkboard', 'shelf'] },
+  'btr-oracle': { theme: 'tidy', density: 0.8, clutter: 0.8, avoid: ['coat_hooks', 'corkboard', 'shelf', 'radiator', 'laundry_basket', 'tissue_box'] },
   'btr-stairs': { theme: 'hotel', density: 0.8, clutter: 0.6, avoid: [...DERELICT, 'suitcase'] },
   'btr-eighth': { theme: 'hotel', density: 0.9, clutter: 0.8, avoid: [...DERELICT, 'fire_ext', 'extinguisher', 'notice'] },
   'btr-walls': { theme: 'cavity', density: 0.8, clutter: 0.7, avoid: ['leaves', 'moss'],
