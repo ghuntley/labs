@@ -101,7 +101,7 @@ loop('carried', (P, t, c) => { const R = c.R, b = sin(t * 3); // sitting in some
   else { seated(P, t, { ...c, seat: 0 }, { y: 0 }); P[C.fyL] = P[C.fyR] = 0; hips(P, 0, sitY(R, 0), 0); P[C.air] = 1; feet(P, 0.08, 0.45, 0.5, 0.5); P[C.fzL] += b * 0.04; arm(P, 'L', 0.6, 0.1, -0.1); arm(P, 'R', 0.1, -0.6, 0.5); }
   P[C.plant] = 0; }, { hands: 1 });
 loop('carry', (P, t, c) => { stand(P, t, c); if (c.a?.f?.held || c.data?.overhead) { carryOver(P, c.R); c.face = 'effort'; c.faceW = 0.6; } else carryArms(P, c.R); P[C.sx] = -0.08; P[C.hy] = -0.04; }, { hands: 1, arms: 1 });
-function cradle(P, c, sw = 0) { const R = c.R; reach(P, R, 'L', 'mid', -0.12 + sw, -0.5, 0.42); reach(P, R, 'R', 'mid', -0.05 - sw, -0.56, 0.36); poles(P, 1, -0.6, 0); wrists(P, 0.2, -1.3); grips(P, 0.4); }
+function cradle(P, c, sw = 0) { const R = c.R, y = -0.62 + R.wide * 0.08, z = 0.4 - R.wide * 0.2; reach(P, R, 'L', 'mid', -0.05 + sw, y, z); reach(P, R, 'R', 'mid', 0.05 - sw, y - 0.06, z - 0.04); poles(P, 0.8, -1, 0); wrists(P, 0.2, -1.3); grips(P, 0.4); }
 loop('hold_baby', (P, t, c) => { stand(P, t, c); cradle(P, c); head(P, 0.35, 0.15, 0.08); P[C.look] = 0.5; P[C.sz] = sin(t * 1.5) * 0.03; c.face = 'love'; c.faceW = 0.6; }, { hands: 1, arms: 1 });
 loop('rock_baby', (P, t, c) => { stand(P, t, c); const s = sin(t * TAU / 1.5); cradle(P, c, s * 0.08); P[C.sy] = s * 0.25; P[C.sz] = s * 0.08; P[C.hx] = s * 0.05; head(P, 0.35, 0.1, -s * 0.1); P[C.look] = 0.3; c.face = 'love'; c.faceW = 0.7; }, { hands: 1, arms: 1 });
 

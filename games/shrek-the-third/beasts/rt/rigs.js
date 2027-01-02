@@ -5,7 +5,7 @@ import { C, SIDE } from './pose.js';
 import { V3 } from './skel.js';
 import { makeCreatureRig } from './creatures.js';
 
-const a = V3(), b = V3(), d = V3(), qi = new THREE.Quaternion(), DOWN = V3(0, -1, 0);
+const a = V3(), b = V3(), d = V3(), e = V3(), qi = new THREE.Quaternion(), DOWN = V3(0, -1, 0);
 
 export function makeRig(S, info, fig) {
   const rig = info.rig === 'biped' || !info.rig ? new BipedRig(S, info) : makeCreatureRig(S, info, fig);
@@ -37,23 +37,38 @@ function bipedExtras(rig, S, info, fig) {
   rig.bindSprings = sp => {
     for (const o of sp.list) {
       if (o.skirt) {
-        const first = o.bone.endsWith('1');
+        const first = o.bone.endsWith('1'), pan = o.skirt, side = pan === 'L' || pan === 'R';
         o.drive = (dir, o) => {
           // follow the thighs so legs stay inside the cloth
-          if (!first) { if (rig.sitK > 0.01 && o.skirt !== 'B') dir.lerp(DOWN, 0.75 * rig.sitK).normalize(); return; }
-          d.set(0, 0, 0);
-          for (const L of legs) {
-            const w = o.skirt === 'L' ? (L.k > 0 ? 1 : 0) : o.skirt === 'R' ? (L.k < 0 ? 1 : 0) : 0.5;
-            if (!w) continue;
-            a.subVectors(S.wp[L.leg.b], S.wp[L.leg.a]).normalize();
-            b.subVectors(S.rest[L.leg.b], S.rest[L.leg.a]).normalize().applyQuaternion(S.wq[rig.hips]);
-            // only the part of the swing that pushes this panel outward
-            const ow = (o.ow ||= V3()).copy(o.restOut || (o.restOut = V3(S.rest[o.i].x + o.tip.x, 0, S.rest[o.i].z + o.tip.z).normalize())).applyQuaternion(S.wq[rig.hips]);
-            const delta = b.subVectors(a, b); const along = delta.dot(ow);
-            const kk = (o.legK ?? 1) * (along > 0 ? 1 : 0.25) * (w === 1 ? 0.85 : Math.max(0.35, along > 0 ? 0.9 : 0.3));
-            d.addScaledVector(delta, w < 1 ? kk * (along > 0 ? 0.75 : 0.3) : kk);
+          const sit = rig.sitK || 0, legK = o.legK ?? 1;
+          if (!first) { // below the knee the cloth hangs
+            if (sit > 0.01) dir.lerp(DOWN, (pan === 'B' ? 0.9 : 0.85) * sit).normalize();
+            else { qi.copy(S.wq[rig.hips]); a.copy(o.dir).applyQuaternion(qi); dir.lerp(a, 0.35).normalize(); }
+            return;
           }
-          dir.addScaledVector(d, 1.1).normalize();
+          const ow = o.ow ||= V3(S.rest[o.i].x + o.tip.x, 0, S.rest[o.i].z + o.tip.z).normalize();
+          qi.copy(S.wq[rig.hips]).invert();
+          d.set(0, 0, 0); let best = 0;
+          for (const L of legs) {
+            if (side && (pan === 'L') !== (L.k > 0)) continue;
+            a.subVectors(S.wp[L.leg.b], S.wp[L.leg.a]).normalize().applyQuaternion(qi);
+            b.subVectors(S.rest[L.leg.b], S.rest[L.leg.a]).normalize();
+            a.sub(b); // swing in hip space
+            const out = a.x * ow.x + a.z * ow.z;
+            if (side) {
+              // sideways: only what the skirt's slack can't absorb; fore and aft: partly
+              const sx = Math.max(0, out - 0.06) * 0.7 * L.k, sz = a.z * (a.z > 0 ? 0.55 : 0.4);
+              d.set(sx, a.y * 0.5, sz);
+            } else if (out > best) { best = out; const k = Math.max(0, out - 0.04) / Math.max(out, 1e-4) * (pan === 'B' ? 0.6 : 0.75); d.set(a.x * k * 0.5, a.y * k * 0.6, a.z * k); }
+          }
+          if (sit > 0.01) { // seated: drape over the lap
+            e.set(0, 0, 0); for (const L of legs) { if (side && (pan === 'L') !== (L.k > 0)) continue; a.subVectors(S.wp[L.leg.b], S.wp[L.leg.a]).normalize().applyQuaternion(qi); b.subVectors(S.rest[L.leg.b], S.rest[L.leg.a]).normalize(); e.add(a.sub(b)); }
+            if (!side) e.multiplyScalar(0.5);
+            const k = pan === 'F' ? 1.0 : pan === 'B' ? 0.6 : 0.9; e.multiplyScalar(k); if (side) e.x *= 0.6;
+            d.lerp(e, Math.min(1, sit));
+          }
+          d.multiplyScalar(legK).applyQuaternion(S.wq[rig.hips]);
+          dir.addScaledVector(d, 1.05).normalize();
         };
       } else if (o.cape || o.bone.startsWith('hair') || o.bone.startsWith('braid')) {
         const back = o.cape ? 1 : 0;
@@ -75,6 +90,19 @@ function bipedExtras(rig, S, info, fig) {
         S.p[rig.hat].copy(S.wp[rig.side.R.hand]).sub(S.wp[rig.head]).applyQuaternion(qi);
         S.q[rig.hat].copy(S.wq[rig.chest]).premultiply(qi).multiply(HATQ);
       }
+    }
+    // whatever is carried rests between the hands
+    const cs = fig.sockets.carry;
+    if (cs?.userData.restP && rig.side.L.arm.ok && rig.side.R.arm.ok && !info.fixedCarry) {
+      const base = fig.st.baseName, hold = /^(carry|hold_baby|rock_baby)$/.test(base) || (fig.st.moveW > 0.5 && fig.st.gait === 'carry_walk');
+      rig.carryW = (rig.carryW ?? (hold ? 1 : 0)) + ((hold ? 1 : 0) - (rig.carryW ?? 0)) * (1 - Math.exp(-10 * dt));
+      if (rig.carryW > 0.001) {
+        a.addVectors(S.wp[rig.side.L.hand], S.wp[rig.side.R.hand]).multiplyScalar(0.5);
+        const cradle = base === 'hold_baby' || base === 'rock_baby';
+        b.set(0, (cradle ? 0.0 : 0.06) * rig.A, (cradle ? 0.16 + rig.wide * 0.1 : 0.12) * rig.A).applyQuaternion(S.wq[rig.chest]); a.add(b);
+        qi.copy(S.wq[rig.chest]).invert(); a.sub(S.wp[rig.chest]).applyQuaternion(qi);
+        cs.position.lerpVectors(cs.userData.restP, a, rig.carryW);
+      } else cs.position.copy(cs.userData.restP);
     }
     if (info.extra) for (const fn of info.extra) fn(rig, S, P, fig, dt, act);
   };

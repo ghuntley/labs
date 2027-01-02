@@ -106,7 +106,7 @@ export class BipedRig {
         const minZ = this.chestZ * 0.9 + 0.08;
         if (az > -0.1 && ax < 0.05 && ay > -1.1 && ay < 0.1 && az < minZ && free > 0) { const w = clamp((0.05 - ax) * 5, 0, 1) * clamp((az + 0.1) * 6, 0, 1); az += (minZ - az) * w * (this.wide * 0.8 + 0.2) * free; }
         const raise = clamp(ay + 0.2, 0, 1.2), fwd = clamp(az, -0.5, 1);
-        const shr = P[k > 0 ? C.shrugL : C.shrugR] + raise * 0.28, fw = P[k > 0 ? C.fwdL : C.fwdR] + fwd * 0.16 - clamp(-ax, 0, 1) * -0.1;
+        const shr = P[k > 0 ? C.shrugL : C.shrugR] + raise * 0.28, fw = P[k > 0 ? C.fwdL : C.fwdR] + (fwd * 0.16 + clamp(-ax, 0, 1) * 0.1) * (1 - this.wide * 0.5);
         if (d.sh >= 0) { S.rot(d.sh, 0, -fw * k, shr * k); S.fk(d.sh); }
         // target relative to the rest shoulder carried by the chest, partly following the clavicle
         S.point(this.chest, S.rest[d.arm.a], t2);
@@ -118,8 +118,8 @@ export class BipedRig {
         d.arm.solve(t2, pole, 0.03);
         // wrist: twist about the forearm, shared with the forearm
         const tw_ = P[ch.wt] * k;
-        if (tw_) { q3.setFromAxisAngle(d.arm.d1, tw_ * 0.5); S.q[d.arm.b].multiply(q3); S.fk(d.arm.b); }
-        q3.setFromAxisAngle(d.arm.d1, tw_ * 0.5);
+        if (tw_) { q3.setFromAxisAngle(d.arm.d1, tw_ * 0.35); S.q[d.arm.b].multiply(q3); S.fk(d.arm.b); }
+        q3.setFromAxisAngle(d.arm.d1, tw_ * 0.65);
         q2.setFromAxisAngle(d.curl, P[ch.wb]); q3.multiply(q2);
         if (P[ch.wd]) { q2.setFromAxisAngle(d.back, P[ch.wd] * k); q3.multiply(q2); }
         S.q[d.hand].copy(q3); S.fk(d.hand);

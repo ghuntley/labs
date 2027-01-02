@@ -10,7 +10,8 @@ import { Face } from './face.js';
 import { Springs } from './springs.js';
 import { GAITS, gaitParams, locomote } from './gait.js';
 import { LIB, LOCO, meta } from './clips.js';
-import { instantiate } from './mesh.js';
+import { instantiate, buildLods } from './mesh.js';
+import { addFur } from './fur.js';
 import { castMaterial, castUniforms } from './material.js';
 import { talkGesture, GESTURE_OK } from './talk.js';
 import { gripFor } from './grips.js';
@@ -63,13 +64,13 @@ export class Figure {
     for (const n of Object.keys(model.sockets)) this.placeSocket(n);
     for (const [n, s] of Object.entries(this.sockets)) if (!model.sockets[n]) this.placeSocket(n);
     this.fx = new BodyFx(this);
-    this.sys.dress?.(this);
+    this.fur = addFur(this);
     this.curLod = -1; this.st.baseName = null; this.st.actSeq = -1; this.fresh = true;
     if (this.lastA) this.update(0, this.lastA, this.lastCtx || {});
   }
   unmount() {
     for (const s of Object.values(this.sockets)) this.inner.add(s);
-    this.fx?.dispose(); this.sys.undress?.(this);
+    this.fx?.dispose(); if (this.fur) { this.fur.mesh.material.dispose(); this.fur = null; }
     this.inner.remove(this.mesh); this.skel.dispose(); this.mat.dispose(); this.mesh = null;
   }
   placeSocket(n) {
@@ -97,7 +98,7 @@ export class Figure {
     const h = this.S.i('head'); if (h < 0) return [0, this.height * 0.6, 0];
     const p = this.S.point(h, tv.set(...(this.info.faceC || [0, 1, 0])), tv2); this.inner.localToWorld(p); this.root.worldToLocal(p); return [p.x, p.y, p.z];
   }
-  stats() { const g = this.mesh?.geometry; return { tris: g ? g.index.count / 3 : 0, bones: this.S?.n || 0, verts: g ? g.attributes.position.count : 0 }; }
+  stats() { const g = this.mesh?.geometry, f = this.fur?.mesh.visible ? this.fur.mesh.geometry : null; return { tris: g ? g.index.count / 3 : 0, fur: f ? f.index.count / 3 * f.instanceCount : 0, lod: this.curLod, bones: this.S?.n || 0, verts: g ? g.attributes.position.count : 0 }; }
   dispose() {
     if (this.disposed) return; this.disposed = true;
     if (this.mesh) this.unmount();
@@ -122,11 +123,16 @@ export class Figure {
     dt = Math.min(Math.max(dt || 0, 0), 0.1);
     const st = this.st, info = this.info, rig = this.rig, W = this.root.scale.x;
     // ---- level of detail
-    const dist = ctx.dist ?? 5, rel = dist / Math.max(0.6, (info.extent || info.height) * W);
+    // zoomed-in cameras make distant figures look close
+    const fovK = ctx.camera?.fov ? clamp(ctx.camera.fov / 45, 0.25, 1.5) : 1;
+    const dist = ctx.dist ?? 5, rel = dist * fovK / Math.max(0.6, (info.extent || info.height) * W);
     const q = this.sys.R?.q?.detail ?? 3, bias = q <= 0 ? 0.35 : q === 1 ? 0.6 : q === 2 ? 0.8 : 1;
     let lod = this.lod >= 0 ? this.lod : rel > TUNE.lod2 * bias ? 2 : rel > TUNE.lod1 * bias ? 1 : 0;
     if (this.lod < 0 && this.o.hero) lod = Math.min(lod, 1);
-    if (lod !== this.curLod) this.applyLod(lod);
+    if (this.lod < 0 && this.curLod >= 0 && lod < this.curLod && rel > (this.curLod === 2 ? TUNE.lod2 : TUNE.lod1) * bias * 0.9) lod = this.curLod; // hysteresis
+    this.sys.work?.();
+    if (lod !== this.curLod || (lod > 0 && !this.lodReady)) this.applyLod(lod);
+    if (this.fur) { const far = TUNE.furDist * bias; this.fur.mesh.visible = this.curLod === 0 && (this.lod >= 0 || rel < far); this.fur.U.uFur.value.x = this.fur.len * (this.lod >= 0 ? 1 : clamp((far - rel) / (far * 0.3))); }
     // far figures animate at a reduced rate
     this.skip = (this.skip || 0) + dt;
     if (lod >= 2 && !this.fresh && dt > 0 && this.lod < 0) { this.tick = ((this.tick || 0) + 1) % 3; if (this.tick) return; }
@@ -457,9 +463,11 @@ export class Figure {
     }
   }
   applyLod(l) {
-    this.curLod = l; const lods = this.model.lods; const g = l > 0 && lods?.length ? lods[Math.min(l, lods.length) - 1] : this.model.geo;
+    this.curLod = l; let lods = this.model.lods;
+    if (l > 0 && !lods) { if (this.lod >= 0 || this.sys.R?.capture || !this.sys.queueLod) lods = buildLods(this.model); else this.sys.queueLod(this.model); }
+    this.lodReady = l === 0 || !!lods;
+    const g = l > 0 && lods?.length ? lods[Math.min(l, lods.length) - 1] : this.model.geo;
     if (g && this.mesh.geometry !== g) this.mesh.geometry = g;
-    this.sys.onLod?.(this, l);
   }
 }
 const GK = ['L', 'R'], ZERO = V3();

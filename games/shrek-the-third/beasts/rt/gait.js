@@ -122,7 +122,7 @@ export function locomote(P, R, g) {
   P[C.wag] = 0.5 * amt; P[C.ear] = -run * 0.5;
 }
 export function sneakArms(P, R, t, s1 = 0) { for (const s of 'LR') { const f = s === 'L' ? s1 : -s1; arm(P, s, 0.3, -0.5 + f * 0.05, 0.5 + f * 0.1); pole(P, s, 0.7, -0.6, -0.5); grip(P, s, 0.45); wrist(P, s, 0.5, 0); } P[C.nx] -= 0.25; shrug(P, 0.12); }
-export function carryArms(P, R) { for (const s of 'LR') { const a = R.at(s, 'mid', 0.42, -0.55, 0.55); arm(P, s, a[0], a[1], a[2]); P[SIDE[s].aw] = 1; pole(P, s, 0.6, -1, -0.3); grip(P, s, 0.6); wrist(P, s, 0, -1.2 * 1); } }
+export function carryArms(P, R) { for (const s of 'LR') { const a = R.at(s, 'mid', 0.36, -0.55 + R.wide * 0.1, 0.55 - R.wide * 0.2); arm(P, s, a[0], a[1], a[2]); P[SIDE[s].aw] = 1; pole(P, s, 0.6, -1, -0.3); grip(P, s, 0.6); wrist(P, s, 0, -1.2 * 1); } }
 // Brawlers hoist grabbed foes and props overhead.
 export function carryOver(P, R) { for (const s of 'LR') { arm(P, s, 0.3, 0.85, 0.2); P[SIDE[s].aw] = 1; pole(P, s, 1, -0.3, 0); grip(P, s, 0.6); wrist(P, s, -0.6, 0); } }
 export function guardArms(P, R, t) {

@@ -122,7 +122,7 @@ export class Body {
     const nk = ss(1.0, 1.2, u); if (nk > 0) w = wmix(w, [b('neck'), 1], nk * 0.8);
     const side = p[0] >= 0 ? 'L' : 'R', ax = Math.abs(p[0]) / this.shX;
     const shw = ss(0.35, 1.0, ax) * ss(0.6, 0.92, u);
-    if (shw > 0.01) { w = wmix(w, [b('shoulder' + side), 1], shw * 0.6); const aw = ss(0.8, 1.15, ax) * ss(0.7, 0.95, u) * 0.45; if (aw > 0.01) w = wmix(w, [b('upperArm' + side), 1], aw); }
+    if (shw > 0.01) { w = wmix(w, [b('shoulder' + side), 1], shw * 0.6); const aw = ss(0.8, 1.15, ax) * ss(0.72, 0.95, u) * (this.B.armPull ?? 0.35); if (aw > 0.01) w = wmix(w, [b('upperArm' + side), 1], aw); }
     if (u < 0.12) { const lw = ss(0.12, -0.16, u) * ss(0.0, 0.5, Math.abs(p[0]) / (this.hipX * 1.6)) * 0.6; if (lw > 0.01) w = wmix(w, [b('thigh' + side), 1], lw); }
     if (M.has('belly') && p[2] > 0) { const bw = gauss(u - this.B.bellyY, 0.25) * ss(0, this.radii(u)[1], p[2]) * 0.8; if (bw > 0.02) w = wmix(w, [b('belly'), 1], bw); }
     return w;
@@ -180,7 +180,7 @@ export class Body {
   armW(s, t) {
     const b = n => this.M.bi[n + s];
     if (t < 0.3) { const k = ss(-0.3, 0.28, t); return wmix(wmix([this.M.bi.chest, 1], [b('shoulder'), 1], 0.6), [b('upperArm'), 1], 0.1 + 0.9 * k); }
-    if (t < 1.6) return wmix([b('upperArm'), 1], [b('foreArm'), 1], ss(0.82, 1.18, t));
+    if (t < 1.6) return wmix([b('upperArm'), 1], [b('foreArm'), 1], ss(0.78, 1.22, t));
     return wmix([b('foreArm'), 1], [b('hand'), 1], ss(1.85, 2.1, t));
   }
   // Leg t: 0 hip, 1 knee, 2 ankle. a: 0 front, PI/2 = outward.
@@ -201,7 +201,7 @@ export class Body {
   legW(s, t) {
     const b = n => this.M.bi[n + s];
     if (t < 0.3) return wmix([this.M.bi.hips, 1], [b('thigh'), 1], ss(-0.25, 0.25, t) * 0.75 + 0.25);
-    if (t < 1.7) return wmix([b('thigh'), 1], [b('shin'), 1], ss(0.86, 1.14, t));
+    if (t < 1.7) return wmix([b('thigh'), 1], [b('shin'), 1], ss(0.82, 1.18, t));
     return wmix([b('shin'), 1], [b('foot'), 1], ss(1.88, 2.15, t));
   }
   // Limb sleeve. kind 'arm' | 'leg'. o: {t0,t1,off,rk,nu,nv,hem0,hem1,cap0,cap1,c,a0,a1}
@@ -217,7 +217,10 @@ export class Body {
     const rows = [];
     if (o.cap0) for (let i = 3; i > 0; i--) rows.push({ v: 0, cap: -i / 3 });
     if (o.hem0) rows.push({ v: 0, inset: o.hem0 });
-    for (let j = 0; j <= nv; j++) rows.push({ v: j / nv });
+    { // extra rows around the elbow or knee keep the joint round when it bends
+      const ta = T0(0), tb = T1(0), vs = []; for (let j = 0; j <= nv; j++) vs.push(j / nv);
+      if (!o.nv && ta < 0.8 && tb > 1.2) { const gap = 0.5 / nv; for (const t of M.detail > 0.6 ? [0.86, 0.93, 1, 1.07, 1.14] : [0.9, 1, 1.1]) { const v = (t - ta) / (tb - ta); if (!vs.some(x => Math.abs(x - v) < Math.min(gap, 0.05 / (tb - ta)))) vs.push(v); } vs.sort((x, y) => x - y); }
+      for (const v of vs) rows.push({ v }); }
     if (o.hem1) rows.push({ v: 1, inset: o.hem1 });
     if (o.cap1) for (let i = 1; i <= 3; i++) rows.push({ v: 1, cap: i / 3 });
     // winding: arm (left): +a goes from f to up; d x ... compute below

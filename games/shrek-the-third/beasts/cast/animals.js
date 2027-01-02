@@ -54,7 +54,7 @@ export function puss(c) {
     hat: diap ? null : { k: 'cavalier', col: '#2a2422', band: '#4a3424', plume: '#e8b030', pl: 2.3, brim: 1.9, b: 0.5, tz: 0.12, tx: -0.12, pin: 1.7, upturn: 0.8, s: 0.95 },
     style: swap ? { stance: 'toddler', gait: 'bouncy', armOut: 0.1, gesture: 1.5, fight: 'sloppy', special: 'trip', stride: 0.9, bob: 2.2 }
       : baby ? { stance: 'toddler', toddler: 1 } : { stance: 'swagger', fight: 'fence', special: 'eyes', stride: 1.2, flourish: 1, gesture: 1.2 },
-    info: { eye: baby ? [0.62, 0.55, 0, 1] : [0.8, 0.5, 0.4, 1], furLen: frizz ? 0.03 : 0.009, frizzK: 0.06, rest: swap ? { sm: 0.6, sneer: 0.6, jaw: 0.15, bi: 0.5, mw: 0.4 } : baby ? { bi: 0.4, sm: -0.2 } : frizz ? { bi: -0.5, lid: 0.3, sm: -0.4 } : { smL: 0.4, smR: 0.1, lid: 0.15, biL: 0.3 },
+    info: { eye: baby ? [0.62, 0.55, 0, 1] : [0.8, 0.5, 0.4, 1], furLen: frizz ? 0.016 : 0.008, frizzK: 0.06, rest: swap ? { sm: 0.6, sneer: 0.6, jaw: 0.15, bi: 0.5, mw: 0.4 } : baby ? { bi: 0.4, sm: -0.2 } : frizz ? { bi: -0.5, lid: 0.3, sm: -0.4 } : { smL: 0.4, smR: 0.1, lid: 0.15, biL: 0.3 },
       heldK: 0.6, tailK: swap ? 2.2 : 1.2, wag: swap ? 0.8 : 0.25, earK: 0.8, fidgets: swap ? ['_look', 'scratch', 'look_around', '_stretch'] : ['_look', '_shift', 'lick', 'hair_flip'] },
     faceK: { big: 0.45, jaw: 1 },
     pre(C) {

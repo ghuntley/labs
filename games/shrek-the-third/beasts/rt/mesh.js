@@ -1,6 +1,7 @@
 // Turns a packed model into shared GPU geometry and per-figure skeletons.
 import * as THREE from '../../vendor/three.module.min.js';
 import { surfaceTable } from './material.js';
+import { reduceSteps } from '../build/lod.js';
 
 export function toGeometry(m) {
   const g = new THREE.BufferGeometry();
@@ -41,4 +42,14 @@ export function instantiate(m, material, geo = m.geo) {
   return { mesh, bones, skel };
 }
 
-export function release(m) { m.geo?.dispose(); m.lods?.forEach(g => g.dispose()); m.furGeo?.dispose(); m.table?.dispose(); m.geo = null; }
+// Reduced index lists over the same vertices. `lodJob` yields between slices of work.
+export const LOD_RATIOS = [0.5, 0.2];
+export function* lodJob(m) {
+  if (m.index.length / 3 < 1500) { m.lods = []; return; }
+  const lists = yield* reduceSteps(m, LOD_RATIOS, { min: 600 });
+  if (!m.geo) return;
+  m.lods = lists.map(idx => { const g = new THREE.BufferGeometry(); for (const k in m.geo.attributes) g.setAttribute(k, m.geo.attributes[k]); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.boundingSphere = m.geo.boundingSphere; g.boundingBox = m.geo.boundingBox; return g; });
+}
+export function buildLods(m) { if (!m.lods) { const j = m.lodJob || lodJob(m); while (!j.next().done); m.lodJob = null; } return m.lods; }
+
+export function release(m) { m.geo?.dispose(); m.lods?.forEach(g => g.dispose()); m.furGeo?.dispose(); m.table?.dispose(); m.geo = null; m.lods = null; m.lodJob = null; m.furGeo = undefined; }

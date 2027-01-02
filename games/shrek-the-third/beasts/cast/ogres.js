@@ -40,7 +40,7 @@ export function shrek(c) {
     skinMat: skin, head: at => shrekHead(at, royal ? { lipCol: '#b03040', lipK: 0.95, lidCol: '#8a5a9a', lidK: 0.7, blush: '#c06060', blushK: 0.5, ogre: null } : {}),
     noEars: royal,
     build: { heads: 4.4, leg: 0.36, sh: 0.2, hipW: 0.1, chestW: 0.2, chestD: 0.145, waistW: 0.215, waistD: 0.165, pelW: 0.19, pelD: 0.145, belly: 0.075, bellyY: 0.34, bellyS: 0.36, pec: bare ? 0.012 : 0,
-      neck: 0.085, neckLen: -0.06, arm: 1.12, armR: 0.06, foreR: 0.054, wristR: 0.04, legR: 0.085, kneeR: 0.06, calfR: 0.058, ankR: 0.042, hand: 1.3, thick: 1.55, handW: 1.12, foot: 1.08, footW: 1.2, hunch: 0.03, headZ: 0.05, trap: 1, crown: 1.0, chinK: 1.0 },
+      neck: 0.085, neckLen: -0.06, arm: 1.12, armR: 0.06, foreR: 0.054, wristR: 0.04, legR: 0.085, kneeR: 0.06, calfR: 0.058, ankR: 0.042, hand: 1.3, thick: 1.55, handW: 1.12, foot: 1.08, footW: 1.2, hunch: 0.03, headZ: 0.05, trap: 1, armPull: 0.15, crown: 1.0, chinK: 1.0 },
     style: { stance: 'heavy', width: 0.06, sway: 1.6, bob: 1.2, arms: 0.9, fight: 'brute', stride: 1.15 },
     info: { sss: '#c8a030', rest: { bi: -0.1, sm: 0.1 }, fidgets: ['_look', 'scratch', '_stretch', 'burp', '_shift'] },
     footO: { w: 0.46, toes: 4 },
@@ -87,7 +87,7 @@ export function shrek(c) {
     k.top(shirt, { neck: 'crew', depth: 0.06, u0: 0.1, sleeve: 1.85, sl: { loose: 0.12, baggy: 0.14 }, loose: 0.006, folds: 1.5 });
     k.skirt(shirt, { u0: 0.2, hem: 0.25, flare: 0.02, off: 0.008, folds: 9, foldA: 0.008, rag: 0.008 });
     k.pants(M.plaid('#5a4630', '#3a2c20', { scale: 10 }), { len: 1.6, baggy: 0.12 });
-    W.vest(B, vest, { u0: a => 0.5 + 0.05 * Math.max(0, Math.cos(a)), gap: 0.14, open: 0.22, vbot: 0.6, vtop: 1.12, off: 0.016, arm: 0.66, strap: 1.1, thick: 0.01, lift: (u) => 0.006 * H * ss(0.9, 0.2, u) });
+    W.vest(B, vest, { u0: a => 0.5 + 0.05 * Math.max(0, Math.cos(a)), gap: 0.14, open: 0.22, vbot: 0.6, vtop: 1.12, off: 0.016, arm: 0.74, strap: 1.15, thick: 0.01, lift: (u) => 0.006 * H * ss(0.9, 0.2, u) });
     // lace across the chest
     Mo.use(M.leather('#3a2618'), 'chest');
     const l = B.torso(0.62, 0.2, 0.024 * H), r = B.torso(0.62, -0.2, 0.024 * H), mid = B.torso(0.6, 0, 0.026 * H);
@@ -153,7 +153,7 @@ export function fiona(c) {
     }
     const green = M.velvet('#24482a'), sage = M.damask('#6e7a58', '#8e946e', { scale: 8 }), edge = M.trim('#8a7c60', '#b8a880');
     k.top(green, { neck: 'square', depth: 0.3, u0: 0.15, trim: edge, trimW: 0.05, sleeve: 1.92, sl: { puff: 0.022, pl: 0.95, gather: 0.004, cuff: edge, cuffL: 0.1 } });
-    k.band('arm', edge, 0.92, { off: 0.012, w: 0.08 });
+    k.band('arm', edge, 0.8, { off: 0.011, w: 0.07 });
     k.panel(sage, { u0: 0.12, u1: 0.78, w: u => lerp(0.32, 0.52, ss(0.2, 0.78, u)), edge, off: 0.008 });
     const S = k.skirt(green, { u0: 0.24, hem: 0.02, flare: 0.09, folds: 10, foldA: 0.011, trim: edge, trimH: 0.03 });
     k.skirtPanel(S, sage, { w: t => 0.32 + 0.12 * t, edge });

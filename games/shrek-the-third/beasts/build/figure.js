@@ -122,7 +122,7 @@ export function finishBiped(C) {
   M.socket('chest', 'chest', B.torso(0.68, 0, 0.01 * H));
   M.socket('seat', 'chest', [0, B.y(1.08), B.torso(1.0, PI)[2] + 0.01 * H]);
   const frontZ = Math.max(B.torso(0.4, 0)[2], B.torso(0.6, 0)[2]);
-  M.socket('carry', 'chest', [0, B.y(0.42), frontZ + 0.07 * H]);
+  M.socket('carry', 'chest', [0, Math.min(B.y(0.5), M.at('upperArmL')[1] - (B.ua + B.fa) * 0.5), frontZ + (B.ua + B.fa) * 0.4]);
   const eye = M.info.face?.eyes?.[0];
   Object.assign(M.info, {
     rig: 'biped', height: H, legLen: B.th + B.sn, hipY: B.hipY, ankY: B.ankY, armLen: B.ua + B.fa, shX: B.shX, shY: B.shY, hipX: B.hipX, footLen: B.fl, handLen: B.hl,
@@ -131,5 +131,5 @@ export function finishBiped(C) {
     ...(D.info || {}),
   });
   if (D.faceK && M.info.face) M.info.face.k = { ...(M.info.face.k || {}), ...D.faceK };
-  if (D.sockets) for (const [n, [b, p, q]] of Object.entries(D.sockets(C))) M.socket(n, b, p, q);
+  if (D.sockets) for (const [n, [b, p, q]] of Object.entries(D.sockets(C))) { M.socket(n, b, p, q); if (n === 'carry') M.info.fixedCarry = 1; }
 }
