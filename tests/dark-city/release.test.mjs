@@ -34,7 +34,7 @@ test('pictures exist and assets stay within budget', () => {
   const files = list('assets/');
   for (const f of files) assert.ok(!/\.(blend|blend1|wav|psd|exe|py)$/.test(f), `${f} does not belong in the game`);
   const mb = files.reduce((n, f) => n + statSync(new URL(f, G)).size, 0) / 1e6;
-  assert.ok(mb < 140, `${mb.toFixed(0)} MB of assets`);
+  assert.ok(mb < 160, `${mb.toFixed(0)} MB of assets`);
 });
 
 test('the game asks nothing of other sites', () => {

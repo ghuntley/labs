@@ -43,13 +43,33 @@ const fig = await cast.create('john', { hero: true });
 - An act done seated, kneeling, lying, afloat or on the move keeps to the upper body.
 - Extra poses: `idle3 sadIdle proud angryIdle still stoop elder sit2 kneel2 sleepStand2 sleepCounter talkAlien`. Extra gaits: `jog stroll`.
 
+## Face shapes
+
+`kit.shapes` names every shape and `kit.S[name]` indexes it in the weights handed to `fig.showFace(w)`. `L` and `R` are the figure's own sides.
+
+- Visemes: `PP FF TH DD kk CH SS nn RR aa E I O U` (`VISEMES` in `expr.js`). Each includes its own jaw opening and tongue pose. `PP` seals the lips over any other opening.
+- Older shapes: `blink aa oh oo ee ff jaw smileL smileR frown press stretch sneer sneerL browDown browIn browUpL browUpR wide squint lookDown lookUp`.
+- One side at a time: `blinkL blinkR frownL frownR pressL pressR stretchL stretchR sneerR browDownL browDownR browInL browInR wideL wideR squintL squintR`.
+- More: `browOuterL/R cheekL/R puffL/R lipUpL/R lipDownL/R dimpleL/R flare pucker funnel rollUp rollLow chin mouthL mouthR mouthClose jawL jawR jawFwd tongueUp tongueOut neckTense`. `mouthClose` seals the lips over an open `jaw`.
+- Correctives for combinations and the creases of the skin follow automatically.
+
+## Body proxy
+
+`fig.proxy` is the outer surface of the dressed body, measured from its meshes on first use. Loose coat tails, skirts, hair and hats are left out. Points are `THREE.Vector3` in world space, or in body space (that of `chain()` and `reachTo()`) after `proxy.space = 'body'`. `only` limits a query to a part, a list of parts, or a group: `torso armL armR arms legL legR legs body`.
+
+- `capsules`: `[{ name, bone, a, b, r, rx, rz }]` in bone space, for `pelvis belly chest neck head` and `upperArm foreArm hand thigh shin foot` + `L`/`R`.
+- `distance(p, only)`: signed metres, negative inside. `closest(p, only)` → `{ d, point, normal, part, bone }`.
+- `raycast(from, dir, max, only)` → `{ t, point, normal, part, bone }` or null. `push(p, r, only)` moves `p` clear. `lowest(only, up)` → `{ point, part }`.
+- `at(name, out)`, `local(name, out)` and `boneOf(name)` for `seat back chest belly crown chin mouth` and `palm elbow knee sole shoulder` + `L`/`R`.
+- `hold(fn)` reads the pose once for all queries inside `fn`.
+
 ## Crowds
 
 `crowd(n, { area, paths, seed, kind, still, pose, wet, wind, exact })`. `area` is `[x0, z0, x1, z1]`. With `paths`, people keep to them. `kind` is `street night day rich club work police strangers bath children`, a cast id or a list of ids. `still` is the share standing about. `update(dt, { frozen, wet, wind })`; `figures` lists the members, which may also be placed and updated one by one.
 
 ## Files
 
-`kit.js` loading and the shared garment atlas, `build.js` assembly, `shade.js` materials, `anim.js` clips, `figure.js` behaviour, `moods.js` faces, `held.js` grips, `ride.js` vehicles, `crowd.js`, `tuning.js`.
+`kit.js` loading and the shared garment atlas, `build.js` assembly, `shade.js` materials, `figure.js` the skeleton, meshes and swinging cloth, `expr.js` the face rig, `proxy.js`, `crowd.js`, `tuning.js`. Motion and expression live in `../perform/`.
 
 ## Rebuilding and checking
 
@@ -59,12 +79,11 @@ Scripts are in `tests/dark-city/cast/art/`. They need Python with numpy, scipy, 
 python fetch.py
 blender -b --python extract_rb.py -- /tmp/src
 python build.py                 # or: python build.py wear only=m_overcoat
-python anims.py [clip...]
 ```
 
-`roster.py` says who is who and what they wear. `wardrobe.py` lists garments made with `tailor.py`, `garb.py`, `cut.py`, `skin.py` and `hats.py`. `face.py` and `head.py` make faces, `coif.py` and `hair.py` hair, `anims.py` and `poise.py` motion.
+`roster.py` says who is who and what they wear. `wardrobe.py` lists garments made with `tailor.py`, `garb.py`, `cut.py`, `skin.py` and `hats.py`. `face.py` and `head.py` make faces, `coif.py` and `hair.py` hair.
 
 - `node --test tests/dark-city/cast/cast.test.mjs`
-- `tests/dark-city/cast/dev.html?ids=john,emma&pose=sit` shows any character, pose, act or mood. `?sheet=cast&view=bust` lays out a contact sheet.
+- `tests/dark-city/cast/dev.html?ids=john,emma&pose=sit` shows any character, pose, act or mood. `?sheet=cast&view=bust` lays out a contact sheet, `?sheet=shapes&only=PP,aa,jaw%2BsmileL` face shapes.
 - `node tests/dark-city/cast/shots.mjs /tmp/out 'ids=john&view=face'` renders stills.
 - `Q=low node tests/dark-city/cast/cost.mjs` measures draw calls, triangles, CPU time and memory in crowded scenes of the game.
