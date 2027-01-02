@@ -18,6 +18,7 @@ from mats import MATS
 
 V = Vector
 LEAF = json.load(open(os.path.join(HERE, 'leaves.json')))
+LEAF2 = json.load(open(os.path.join(HERE, 'leaves2.json'))) if os.path.exists(os.path.join(HERE, 'leaves2.json')) else {}
 DECO = json.load(open(os.path.join(HERE, 'deco.json'))) if os.path.exists(os.path.join(HERE, 'deco.json')) else {}
 
 
@@ -468,7 +469,7 @@ class Mesh:
 
     def card(s, c, ax, ay, uv, center=None, shade=1.0, bend=0.0, n=1, shade0=None, nfix=None):
         """Foliage card. c centre, ax half-width vector, ay half-height vector. Normals radiate from center."""
-        if isinstance(uv, str): uv = LEAF[uv]
+        if isinstance(uv, str): uv = (LEAF2 if s.mat == 'leaf2' else LEAF)[uv]
         c, ax, ay = V(c), V(ax), V(ay); u0, v0, u1, v1 = uv
         fn = ax.cross(ay).normalized(); G, UV, C, VN = [], [], [], []
         s0 = shade if shade0 is None else shade0

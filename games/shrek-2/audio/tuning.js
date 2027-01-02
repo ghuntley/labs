@@ -35,3 +35,17 @@ export const MIX = {
   ambienceFadeSec: 1.5, reverbFadeSec: 0.8, spotGapScale: 1, maxEmitters: 4, emitterFarM: 28,
   carriageMinMps: 0.8, carriageFullMps: 10, carriageFarM: 45,
 };
+
+// Lip sync blending (lips.js). Times in seconds.
+export const LIPS = {
+  leadSec: 0.04,          // lips move this far ahead of the sound
+  blend: 1,               // scales every overlap between neighbouring sounds
+  coarticulation: 1,      // how much consonants borrow from the vowels around them
+  reachSec: 0.22,         // how far ahead a vowel colours the consonants before it
+  bridgeSec: 0.07,        // shorter pauses are flowed through
+  onsetSec: 0.1, releaseSec: 0.14, closeSec: 0.07, crossSec: 0.045,
+  firmGain: 1.1, weakGain: 0.78, consonantGain: 0.8, weakConsonant: 0.8, quietGain: 0.6, fullVowelSec: 0.1,
+  rhythm: 0.55,            // how far a vowel follows the loudness within its syllable
+  glideSec: 0.16, tailSec: 0.18,
+  stressRiseSec: 0.14, stressFallSec: 0.22,
+};

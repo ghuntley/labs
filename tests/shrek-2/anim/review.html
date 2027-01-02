@@ -49,6 +49,10 @@ async function cell(o) {
   if (o.say) S.g.say({ id: o.line || 'x', who: spk.char, actor: spk.id, text: o.text || 'Well now, this is a rather long sentence to keep the talking going for a while.', mood: o.say, power: o.power ?? 0.8, dir: o.dir }, { wait: false });
   if (o.air) { a.driver = () => { a.grounded = false; a.vel[1] = o.air; a.pos[1] = 0.5; }; }
   if (o.fidget) { const d = S.driver(a); d.st = { ...d.st, fidgets: [o.fidget] }; d.nextFidget = 0; }
+  if (o.gest) { // force one authored gesture or captured phrase
+    const d = S.driver(a), A = d.act; if (A) { const mk = A.make.bind(A); A.make = (L, sc) => { const pl = mk(L, sc), k = S.anim.motion.clips[o.gest]; pl.items = [{ t: 0.4, t0: 0, t1: 9, pre: 0.3, post: 9, s: 1, side: o.side || -1, name: k ? null : o.gest, clip: k || null, rate: 1, amp: 1.1, arms: 0 }]; return pl; }; }
+  }
+  if (o.look) { a.lookAt(b); b?.lookAt(a); }
   if (o.gait) { const d = S.driver(a); d.st = d.c.st = d.gait.st = { ...d.st, gait: o.gait }; }
   S.step(1 / 30, o.warm ?? (o.speed || o.say ? 30 : 12));
   const dt = 1 / 30;
@@ -108,7 +112,8 @@ window.sheet = async (cells, cols = 6) => {
   for (let i = 0; i < cells.length; i++) {
     const o = cells[i], px = (i % cols) * W, py = Math.floor(i / cols) * H;
     if (o.blank) { x.fillStyle = '#222'; x.fillRect(px, py, W, H); } else try { await cell(o); x.drawImage(c, px, py); } catch (e) { console.error(o.move, e.stack); }
-    const label = o.label || `${o.ref} ${o.move || o.pose || ''} ${o.u ?? ''}`;
+    let label = o.label || `${o.ref} ${o.move || o.pose || ''} ${o.u ?? ''}`;
+    if (cur?.o.dbg) { const A = S.driver(cur.a)?.act; if (A) { const it = A.plan?.items.find(i => A.t >= i.t0 && A.t < i.t1); label += ' ' + (it ? it.name || it.clip.name : '') + ' ' + (A.lpose || '') + ' ' + (A.re || ''); } }
     x.fillStyle = '#000a'; x.fillRect(px, py, W, 17); x.fillStyle = '#fff'; x.fillText(label, px + 4, py + 13);
   }
   return out.toDataURL('image/jpeg', 0.85);

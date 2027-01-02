@@ -1,0 +1,13 @@
+[
+{"id": "c-square", "ch": "arrival", "scene": 3, "at": 3, "ref": 782, "lens": "{pos:[0,13,34],look:[0,0,2],fov:50}"},
+{"id": "c-near", "ch": "arrival", "scene": 3, "at": 3, "ref": 3394, "lens": "{pos:[1.2,1.9,9],look:[8,1.3,6],fov:45}"},
+{"id": "c-gasp", "ch": "arrival", "scene": 4, "at": 1.5, "ref": 3397, "lens": "{pos:[1.5,2.0,12],look:[8,1.3,8],fov:45}", "until": "g.prop('crowd_e').data.mood==='gasp'"},
+{"id": "c-street", "ch": "arrival", "scene": 2, "game": "drive", "at": 3, "ref": 718, "lens": "{pos:[3.5,2.2,p.pos[2]-22],look:[9.5,1.2,p.pos[2]-30],fov:50}"},
+{"id": "19-parade", "ch": "impostor", "scene": 0, "game": "ride", "at": 5.0, "ref": 3406},
+{"id": "c-factory", "ch": "factory", "scene": 2, "at": 7.2, "ref": 2510, "lens": "{pos:[-8.6,2.6,9],look:[-7.4,0.7,-4],fov:55}"},
+{"id": "c-carpet", "ch": "red-carpet", "scene": 0, "at": 3, "ref": 3834, "lens": "{pos:[2.5,2.0,12],look:[8.5,1.3,6],fov:50}"},
+{"id": "c-court", "ch": "siege", "scene": 0, "at": 3, "ref": 4257, "lens": "{pos:[6.5,2.0,6],look:[13.5,1.2,0],fov:50}"},
+{"id": "c-party", "ch": "fiesta", "scene": 3, "game": "rhythm", "at": 3, "ref": 4916, "lens": "{pos:[2.5,2.2,-4],look:[9,1.1,2],fov:55}"},
+{"id": "c-walk", "ch": "arrival", "scene": 5, "at": 2, "ref": 830, "lens": "{pos:[0,2.2,24],look:[4,1.2,10],fov:50}"},
+{"id": "c-carry", "ch": "factory", "scene": 2, "at": 7.2, "ref": 2510, "lens": "{pos:[2.5,2.0,8],look:[6,0.7,0],fov:50}"}
+]

@@ -22,7 +22,7 @@ if (bank) {
     if (!re.test(c.name) || c.gait) continue;
     const cells = [];
     for (let i = 0; i < n; i++) {
-      const t = (c.dur * i) / (c.loop ? n : n - 1); P.rest(); Mo.fit(P, c, Mo.at(c, t, m)); B.solve(P.v);
+      const t = (c.dur * i) / (c.loop ? n : n - 1); P.rest(); Mo.fit(P, c, Mo.at(c, t, m), c.upper ? { upper: true } : {}); B.solve(P.v);
       cells.push({ ...figure(B), h: B.H, yaw, label: i ? t.toFixed(2) : `${c.name} ${c.dur.toFixed(1)}` });
     }
     rows.push({ cells });

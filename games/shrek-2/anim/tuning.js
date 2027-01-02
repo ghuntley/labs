@@ -1,7 +1,7 @@
 // Feel values for animation. Lengths given as `Frac` are shares of a limb or body length.
 export const ANIM = {
   // switches
-  on: { gait: true, talk: true, gaze: true, fidget: true, ground: true, lean: true, squash: true, pairs: true, lod: true, props: true, mocap: true, steps: true },
+  on: { gait: true, talk: true, gaze: true, fidget: true, ground: true, lean: true, squash: true, pairs: true, lod: true, props: true, mocap: true, steps: true, lips: true, face: true, listen: true },
 
   // blending
   poseBlendSec: 0.28,        // between base poses
@@ -53,7 +53,17 @@ export const ANIM = {
 
   // talking
   talkInRate: 6, talkOutRate: 3, beatMinSec: 0.28, beatDecay: 7, gestureEverySec: [1.1, 2.2], gestureBlendRate: 7,
-  talkNodRad: 0.07, talkAmp: 1,
+  talkNodRad: 0.09, talkAmp: 1,
+  gestureLeadSec: 0.05,      // a stroke lands this long before its stressed syllable
+  gestureGapSec: [0.8, 1.5], // least time between gestures, lively to calm
+  gestureInSec: 0.22, gestureOutSec: 0.4, gestureMixSec: 0.25, gestureHoldSec: 0.5,
+  gestureBig: 1.1,           // extra reach of captured gestures
+  authoredShare: 0.45,       // chance a telling word gets its own authored gesture
+  talkLeanRad: 0.1, talkShiftFrac: 0.06, talkStepFrac: 0.2,
+  reactLagSec: 0.3, listenNodRad: 0.14, listenAmt: 1,
+
+  // face
+  lipLeadSec: 0.04, feelInRate: 12, feelOutRate: 5, feelLingerSec: 1.6, rigSpeechLife: 0.6,
 
   // pairs
   pairRangeBodies: 1.25, pairMaxShiftFrac: 0.45,

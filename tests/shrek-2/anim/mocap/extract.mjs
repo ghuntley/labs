@@ -82,11 +82,16 @@ export function extract(mo, frames, o = {}) {
       // arm
       const S = inC(F.p['arm' + s]), El = inC(F.p['fore' + s]), H = inC(F.p['hand' + s]);
       const rel = H.clone().sub(S).divideScalar(A);
+      if (o.even) {
+        // Some rigs end the forearm short of the wrist: rebuild the reach with ordinary proportions.
+        const u = El.clone().sub(S).normalize(), l = H.clone().sub(El).normalize();
+        rel.copy(u).multiplyScalar(0.53).addScaledVector(l, 0.47);
+      }
       // Normalise the shoulder width so that hands meeting in the middle still meet.
-      const shx = m.shx / A, inward = -rel.x * sg;
+      const shx = o.even ? Math.max(0.3, m.shx / A) : m.shx / A, inward = -rel.x * sg;
       if (inward > 0) rel.x = -sg * inward * (REF.shx / shx);
       // ... and the height of the head above the shoulders.
-      const headUp = (to(F.p.head).sub(to(F.p.sh)).length() + 0.08) / A;
+      const headUp = o.even ? REF.headY : (to(F.p.head).sub(to(F.p.sh)).length() + 0.08) / A;
       if (rel.y > 0) rel.y *= lerp(REF.headY / headUp, 1, clamp((rel.y - 0.6) / 0.4));
       v[a + MA.x] = rel.x; v[a + MA.y] = rel.y; v[a + MA.z] = rel.z;
       const pole = poleOf(S, El, H, F.hinge['arm' + s] && dirC(F.hinge['arm' + s]), V(sg * 0.3, 0, -1));

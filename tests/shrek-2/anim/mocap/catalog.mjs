@@ -1,6 +1,7 @@
 // Every captured clip in the game and where it comes from.
 // rb = Microsoft Rocketbox, s100 = 100STYLE, cmu = CMU Graphics Lab, accad = ACCAD Open Motion Project.
 import { G, K, Lp, Act, many, custom, arms, legs, M, MA, MG } from './recipes.mjs';
+import { talk, Up, React } from './acting.mjs';
 
 export const CATALOG = {};
 const add = o => Object.assign(CATALOG, o);
@@ -121,4 +122,43 @@ add({
   fg_shake: Act('rb:m_idle_shake_arms_01', FG), fg_shake_f: Act('rb:f_idle_shake_arms_01', FG),
   fg_yawn: Act('rb:m_idle_yawn_01', FG), fg_yawn_f: Act('rb:f_idle_yawn_01', FG),
   fg_leg: Act('rb:m_idle_shake_leg_01', FG), fg_leg_f: Act('rb:f_idle_move_leg_01', FG),
+});
+
+// ---------------------------------------------------------------- conversation
+// talk_<family>_<m|f><n>: one gesture phrase each, its stroke landing at `hit`.
+const mt = (...l) => l.map(n => `rb:m_gestic_talk_${n}`), ft = (...l) => l.map(n => `rb:f_gestic_talk_${n}`);
+const TALK = {
+  calm: [mt('neutral_03', 'neutral_04', 'neutral_01'), ft('neutral_03', 'neutral_04', 'neutral_01'), { big: 1.3, lift: 0.06, floor: -0.45 }],
+  warm: [mt('relaxed_02', 'relaxed_01', 'neutral_03'), ft('relaxed_01', 'relaxed_02', 'excited_01'), { big: 1.25, lift: 0.1, snap: 1.05, hold: 0.75, grip: 0.2 }],
+  bright: [[...mt('excited_02', 'excited_01'), 'cmu:19_08'], [...ft('excited_02', 'excited_01'), 'accad:Female1_D3_ConversationGestures'], { big: 1.35, lift: 0.1, floor: -0.3, span: 0.95, out: 0.08, snap: 1.35, body: 2 }],
+  smug: [mt('cool', 'self_assured_01', 'self_assured_02'), ft('cool', 'self-assured_01', 'self-assured_02'), { big: 1.3, lift: 0.1, snap: 1.1, hold: 0.7 }],
+  grand: [['rb:m_gestic_presentation_left_01', 'rb:m_gestic_presentation_right_01', ...mt('neutral_05', 'excited_02')], ['rb:f_gestic_presentation_left_01', 'rb:f_gestic_presentation_right_01', ...ft('neutral_05', 'excited_02')], { big: 1.4, lift: 0.12, low: -0.5, floor: -0.2, span: 1, out: 0.12, hold: 0.65, grip: 0.12 }],
+  angry: [[...mt('angry_01'), 'cmu:18_10', 'cmu:80_48', 'cmu:19_10'], [...ft('angry_02', 'angry_01'), 'cmu:19_11', 'cmu:18_11'], { big: 1.25, lift: 0.08, floor: -0.3, span: 0.9, snap: 1.5, hold: 0.8, body: 1.8, grip: 0.75, idx: 0.5 }],
+  cross: [mt('angry_02', 'self_assured_02', 'neutral_04'), ft('angry_01', 'neutral_05', 'cool'), { big: 1.25, lift: 0.06, snap: 1.4, grip: 0.5, idx: 0.3 }],
+  urgent: [[...mt('angry_02', 'neutral_05'), 'cmu:80_14'], [...ft('neutral_05', 'angry_02'), 'cmu:139_25'], { big: 1.25, fwd: 0.08, floor: -0.35, span: 0.85, snap: 1.45, hold: 0.9, rate: 1.1 }],
+  fear: [[...mt('nervous_01'), 'cmu:79_74', ...ft('femalestressed_01')], ft('femalestressed_01', 'nervous_02', 'nervous_01'), { big: 1.2, lift: 0.12, snap: 1.4, hold: 0.95, rate: 1.1, body: 1.8 }],
+  plead: [[...mt('nervous_01', 'neutral_05'), 'rb:m_moderate_01'], [...ft('nervous_02', 'excited_01'), 'rb:f_moderate_01'], { big: 1.1, out: -0.06, lift: 0.1, fwd: 0.08, snap: 1.1, grip: 0.25 }],
+  sad: [[['cmu:79_71', { min: 0.4 }], ...mt('neutral_02', 'relaxed_01')], [['cmu:79_71', { min: 0.4 }], ...ft('neutral_02', 'neutral_01')], { big: 1.15, lift: 0, floor: -0.6, span: 0.5, snap: 1, hold: 0.8, rate: 0.8, low: -0.85 }],
+  shock: [[...mt('excited_02'), 'cmu:79_74', 'cmu:120_15'], [...ft('excited_02', 'femalestressed_01'), 'cmu:120_16'], { big: 1.35, lift: 0.12, floor: -0.25, span: 0.9, out: 0.1, snap: 1.6, hold: 0.6, grip: 0.1 }],
+  doubt: [['rb:m_gestic_shrug_02', ...mt('neutral_04', 'cool')], ['rb:f_gestic_shrug_02', ...ft('neutral_04', 'relaxed_02')], { big: 1.3, out: 0.1, lift: 0.06, span: 0.85, grip: 0.2 }],
+  flat: [mt('neutral_01', 'neutral_02', 'relaxed_01'), ft('neutral_01', 'neutral_02', 'relaxed_01'), { big: 1.1, lift: 0.02, floor: -0.58, span: 0.5, snap: 1.1, rate: 0.9, low: -0.85, min: 0.5 }],
+};
+for (const [f, [m, w, o]] of Object.entries(TALK)) { add(talk(`talk_${f}_m`, m, 8, o)); add(talk(`talk_${f}_f`, w, 8, o)); }
+
+const LS = { amp: 2, fps: 10 };
+add({
+  listen_calm: Up('rb:m_gestic_listen_neutral_03', 4, 18, LS), listen_calm_f: Up('rb:f_gestic_listen_neutral_03', 3, 17, LS),
+  listen_warm: Up('rb:m_gestic_listen_relaxed_01', 18, 32, LS), listen_warm_f: Up('rb:f_gestic_listen_neutral_01', 4, 18, { ...LS, amp: 2.6 }),
+  listen_bright: Up('rb:m_gestic_listen_excited_01', 10, 24, { ...LS, amp: 1.6 }), listen_bright_f: Up('rb:f_gestic_listen_excited_01', 4, 18, { ...LS, amp: 1.2 }),
+  listen_cross: Up('rb:m_gestic_listen_angry_01', 8, 22, LS), listen_cross_f: Up('rb:f_gestic_listen_angry_01', 8, 22, { ...LS, amp: 1.5 }),
+  listen_fear: Up('rb:m_gestic_listen_nervous_01', 16, 30, { ...LS, amp: 1.6 }), listen_fear_f: Up('rb:f_gestic_listen_nervous_01', 6, 20, { ...LS, amp: 1.5 }),
+  listen_smug: Up('rb:m_gestic_listen_right_01', 8, 22, LS), listen_smug_f: Up('rb:f_gestic_listen_self-assured_01', 10, 24, LS),
+  listen_seat: Up('rb:m_sit_chair_idle_waiting_02', 4, 20, { ...LS, amp: 2.2 }), listen_seat_f: Up('rb:f_sit_chair_idle_waiting_02', 6, 22, { ...LS, amp: 2.2 }),
+  listen_seat2: Up('rb:m_sit_chair_idle_nervous_01', 8, 24, { ...LS, amp: 2 }), listen_seat2_f: Up('rb:f_sit_chair_idle_neutral_02', 14, 30, { ...LS, amp: 2.6 }),
+  listen_table: Up('rb:m_sit_table_idle_waiting_01', 2, 18, { ...LS, amp: 2 }), listen_table_f: Up('rb:f_sit_table_idle_relaxed_01', 6, 22, { ...LS, amp: 2 }),
+  react_yes: React('rb:m_gestic_listen_accept_03', 0.2, 2.6, { gain: 2.5 }), react_yes_f: React('rb:f_gestic_listen_accept_04', 0.3, 2.8, { gain: 2 }),
+  react_no: React('rb:m_gestic_listen_deny_03', 0.3, 3, { gain: 2.5 }), react_no_f: React('rb:f_gestic_listen_deny_04', 0.4, 3, { gain: 2.2 }),
+  react_no2: React('rb:m_gestic_listen_deny_05', 0.1, 2.8, { gain: 2.2 }), react_no2_f: React('rb:f_gestic_listen_deny_03', 0, 1.95, { gain: 2.5 }),
+  react_laugh: React('rb:m_gestic_laugh_low', 3, 5.8, { gain: 2.2 }), react_laugh_f: React('rb:f_gestic_laugh_loud', 1, 3.8, { gain: 2.5 }),
+  react_shrug: React('rb:m_gestic_shrug_02', 0.4, 3, { gain: 2 }), react_shrug_f: React('rb:f_gestic_shrug_02', 0.5, 3.3, { gain: 2 }),
 });

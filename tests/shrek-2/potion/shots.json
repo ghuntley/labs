@@ -1,0 +1,14 @@
+[
+{"id":"f1-open","ch":"ambush","scene":0,"at":1.2,"ref":1962},
+{"id":"f2-walk","ch":"ambush","scene":0,"line":"lost.3","at":1.5,"ref":1975},
+{"id":"f3-sorry","ch":"ambush","scene":1,"line":"sorry.1","at":1.0,"ref":2000},
+{"id":"f4-perch","ch":"ambush","scene":2,"at":1.5,"ref":2020},
+{"id":"f5-purr","ch":"ambush","scene":2,"line":"purr.7","at":0.8,"ref":2028},
+{"id":"f6-claws","ch":"ambush","scene":3,"game":"wiggle","at":2.0,"ref":2045},
+{"id":"f7-carve","ch":"ambush","scene":4,"line":"duel.1","at":1.6,"ref":2067},
+{"id":"f8-rock","ch":"teardrop","scene":1,"line":"rock.3","at":1.0,"ref":2145},
+{"id":"f9-eyes","ch":"teardrop","scene":4,"line":"eyes.6","at":1.0,"ref":2280},
+{"id":"fa-road","ch":"handsome","scene":3,"at":2.5,"ref":3322},
+{"id":"fb-wide","stage":"forest","variant":"day","cast":"shrek,donkey","lens":"({pos:[-6,3,12],look:[6,4,-8],fov:55})","eval":"let i=0; for (const a of g.actors.values()) a.place([i++*2,0,0],0);","ref":2020},
+{"id":"fc-path","stage":"forest","variant":"day","cast":"shrek,donkey","lens":"({pos:[0,1.8,-10],look:[1,3,-30],fov:55})","eval":"let i=0; for (const a of g.actors.values()) a.place([i++*2,0,-17],0);","ref":2010}
+]

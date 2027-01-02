@@ -1,8 +1,9 @@
-// Background crowds: low-poly instanced figures posed in the vertex shader.
-// Everything is generated on the spot, so crowd() is synchronous and needs no download.
+// Background crowds. crowd/ draws textured, skinned people; the low-poly instanced figures here
+// serve the lowest tier and stand in when assets cannot load.
 import * as THREE from '../vendor/three.module.min.js';
 import { TUNE } from './runtime/tuning.js';
 import { rng } from './runtime/face.js';
+import { createPeople, canCrowd } from './crowd/index.js';
 
 export const MOODS = ['idle', 'walk', 'cheer', 'gasp', 'dance', 'panic', 'applaud', 'bow'];
 const MOOD_ALIAS = { clap: 'applaud', applause: 'applaud', run: 'panic', flee: 'panic', fear: 'panic', shock: 'gasp', surprise: 'gasp', celebrate: 'cheer', wave: 'cheer', party: 'dance', stand: 'idle', work: 'idle' };
@@ -458,7 +459,9 @@ export function createCrowds(R) {
     flush();
 
     const crowd = {
-      object, count: n, kind,
+      object, count: n, kind, total: n, loaded: true,
+      at(i) { const M = members[i]; return M ? [M.x, M.y, M.z, M.yaw] : null; },
+      look() {},
       get moodName() { return MOODS[mood]; },
       set(i, pos, yaw = 0) {
         const M = members[i]; if (!M || !pos) return;
@@ -524,10 +527,15 @@ export function createCrowds(R) {
     live.add(crowd);
     return crowd;
   }
+  const people = createPeople(R, { moodName: n => MOODS[moodIndex(n)], fallback: create });
   return {
-    create,
+    create(n, o = {}) { return !o.simple && canCrowd(R, KINDS[o.kind] ? o.kind : 'town') ? people.create(n, o) : create(n, o); },
+    ready: () => people.ready(),
+    preload: kinds => (canCrowd(R, 'town') ? people.preload(kinds) : Promise.resolve()),
+    draw: f => people.draw(f),
+    stats: () => people.stats(),
     // Callers that drop a crowd without disposing it are cleaned up here; stashed stages keep their parents.
-    trim() { for (const c of [...live]) if (!c.object.parent && c.used) c.dispose(); },
-    get size() { return live.size; },
+    trim() { for (const c of [...live]) if (!c.object.parent && c.used) c.dispose(); people.trim(); },
+    get size() { return live.size + people.size; },
   };
 }

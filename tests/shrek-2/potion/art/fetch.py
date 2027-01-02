@@ -7,7 +7,6 @@ SRC = os.environ.get('POT_SRC', '/tmp/src')
 
 # name -> source
 TEX = {
-    'redbark': 'metasequoia_bark',
     'rubble': 'stone_wall',
     'flag': 'large_floor_tiles_02',
     'marble': 'acg:Marble014',
@@ -50,6 +49,19 @@ def maps(src):
     for k, n in (('diff', diff), ('nor', 'nor_gl'), ('rough', 'Rough'), ('ao', 'AO'), ('disp', 'Displacement')):
         if n in f: out[k] = get(f[n]['1k']['jpg']['url'], f'{d}/{k}.jpg')
     return out
+
+
+def model(src, res='1k'):
+    """Downloads a Poly Haven model as glTF. -> path of the .gltf"""
+    d = f'{SRC}/phm/{src}'
+    f = json.load(open(get(f'https://api.polyhaven.com/files/{src}', f'{d}/files.json')))
+    g = f['gltf'][res]['gltf']
+    for rel, inc in g.get('include', {}).items(): get(inc['url'], f'{d}/{rel}')
+    for k in ('Alpha', 'alpha', 'arm'):
+        if k in f and res in f[k]:
+            fmt = 'jpg' if 'jpg' in f[k][res] else 'png'
+            get(f[k][res][fmt]['url'], f'{d}/{k.lower()}.{fmt}')
+    return get(g['url'], f'{d}/{src}.gltf')
 
 
 if __name__ == '__main__':

@@ -7,12 +7,12 @@ Voices, layered score, sound effects and ambience. `index.js` exports `createAud
 | File | Role |
 | --- | --- |
 | `index.js` | Buses, ducking, placement, voices, effects, loops, ambience |
-| `tuning.js` | `MIX`: every gain, time and distance |
+| `tuning.js` | `MIX`: every gain, time and distance. `LIPS`: lip sync blending |
 | `music.js` | Layered cues, intensity, beat sync |
 | `space.js` | Reverb rooms and voice filters |
 | `steps.js` | Automatic footsteps and body colouring |
 | `world.js` | Emitter loops, vehicles, sound classes |
-| `lips.js` | Mouth envelope and visemes |
+| `lips.js` | Mouth envelope, blended visemes and emphasis |
 | `bank.js`, `opus.js` | Fetching and decoding (bundled libopus, so iOS Safari decodes the same samples) |
 | `lines.js`, `cues.js`, `extra.js` | Generated tables |
 
@@ -22,10 +22,19 @@ Assets live in `assets/audio/{voice,music,sfx,amb}`. Builders and tests are in `
 
 Each chapter is one Ogg Opus stream plus a JSON lip track, fetched by `load(chapter)` and freed by `unload(chapter)`. `barks` stay resident.
 
-- `actor.line.viseme` is one of `A E I O U M F` (`M` closed, `F` lip under teeth); `actor.mouth` is 0..1.
-- `actor.line.words` is `[[seconds, word], …]` for voiced lines.
 - Filters: `mirror intercom magic memory muffled far`.
 - Barks: `g.emitEvent('line', { chapter: 'barks', line })` or `V.audio.bark(id, actor)`. A bark is dropped while a story line plays and fades when one starts. Ids missing from a chapter fall back to `barks`.
+
+### Lip sync
+
+Tracks come from phonemes aligned to each recording (`tests/shrek-2/audio/voice/lips.sh`). Voiced lines carry:
+
+- `line.visemes`: weights for `A E I O U M F L S C T R W`, each 0..1 and summing to at most 1; the rest is a neutral mouth. They already include coarticulation, anticipation and loudness. The object is reused every frame.
+- `line.stress`: emphasis 0..1 now. `line.beats` lists every stressed syllable ahead of time as `[[seconds, strength], …]`.
+- `line.words`: `[[seconds, word], …]`.
+- `line.viseme`: one of `A E I O U M F` for simpler faces (`M` closed, `F` lip under teeth). `actor.mouth` is 0..1.
+
+`L` is l, `S` s z t d n k g, `C` ch sh j, `T` th, `R` r and er, `W` w and qu. `lips.js` exports `VISEMES` and `LEGACY`. `V.audio.lips(line, t)` samples any moment of a line.
 
 ## Music
 
