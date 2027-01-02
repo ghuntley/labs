@@ -5,7 +5,7 @@ Chapters 1–10 (`prologue`, `honeymoon`, `homecoming`, `invitation`, `journey`,
 ## Layout
 
 - `<chapter>.js`: scenes. `lines/<chapter>.js`: dialogue.
-- `lib/`: pure simulation. `kit.js` staging and camera helpers, `games.js` minigames, `hud.js` canvas cues, `tuning.js` feel values, `geo.js` and `road.js` routes, `models.js` model names.
+- `lib/`: pure simulation. `kit.js` staging and camera helpers (`aim` points an authored angle at one or more faces and lets the view settle it on them; `converse` does the same for its angles; `act` runs an effect as a move lands), `games.js` minigames, `hud.js` canvas cues, `tuning.js` feel values, `geo.js` and `road.js` routes, `models.js` model names.
 - `stages/<id>.js`: collision, marks, props and lighting. Each header describes the layout. `stages/<id>.view.js` assembles the view.
 - `art/`: browser-side helpers. `stage.js` scaffold and doors, `mat.js` material families, `geo.js` baked geometry, `land.js` terrain, water and ranges, `flora.js` vegetation, `dress.js` signs, decals and glows, `roads.js`, `vista.js`, `kingdom.js`, `storybook.js`, `models.js`.
 
@@ -43,7 +43,7 @@ Doors (`door`, `balcony_doors`, `frontdoor`, `backdoor`) take state 0 closed, 1 
 
 ## Models
 
-`{ model: 'arr-<name>' }` for every name in `lib/models.js`. `onion` and `fairy` have turning wheels; seat offsets are in `SEATS` in `lib/kit.js`. `arr-crowd` wraps the shared crowd (`data: { n, kind, area, mood, face, follow, back }`). `arr-sign` takes `data.text` and `data.sub`.
+`{ model: 'arr-<name>' }` for every name in `lib/models.js`. `onion` and `fairy` have turning wheels; seat offsets are in `SEATS` in `lib/kit.js`. `arr-crowd` wraps the shared crowd (`data: { n, kind, area, mood, face, follow, back, bias, wrap }`). `arr-sign` takes `data.text` and `data.sub`.
 
 ## Minigames
 

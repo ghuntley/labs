@@ -7,7 +7,7 @@ const press = g => T.easyMul[g.difficulty] ?? 1, wide = g => T.windowMul[g.diffi
 // None of the button mechanics use jump for anything else, so Space works as well.
 const hit = (i, a = 'act') => { const r = i.take(a) | (a === 'act' ? i.take('use') | i.take('jump') : 0); return !!r; };
 const held = (i, a = 'act') => !!(i.down[a] || (a === 'act' && (i.down.use || i.down.jump)));
-const blip = (g, n, k = 0, vol = 0.6) => g.sound(n, { vol, rate: 1 + Math.min(k, 12) * 0.05 });
+const blip = (g, n, k = 0, vol = 0.6) => n && g.sound(n, { vol, rate: 1 + Math.min(k, 12) * 0.05 });
 // 0..1 help that grows once a mechanic drags on.
 const help = (s, after = T.assistAfterSec) => clamp((s.t - after) / 15);
 
@@ -33,7 +33,7 @@ export function strike(g, o = {}) {
       o.update?.(s, dt);
       if (s.wait <= 0 && hit(i, a)) {
         const e = Math.abs(s.v - s.c);
-        if (e <= z) { const pf = e <= core; s.k++; s.pips[0] = s.k; g.score(pf ? 100 : 50); if (pf) g.stats.perfect++; blip(g, o.sound || 'prompt_hit', s.k); o.onHit?.(s.k, pf, s); place(s); s.wait = 0.25; if (s.k >= n) return { won: true, score: clamp(1 - s.miss * 0.15, 0.3, 1) }; }
+        if (e <= z) { const pf = e <= core; s.k++; s.pips[0] = s.k; g.score(pf ? 100 : 50); if (pf) g.stats.perfect++; blip(g, o.sound ?? 'prompt_hit', s.k); o.onHit?.(s.k, pf, s); place(s); s.wait = 0.25; if (s.k >= n) return { won: true, score: clamp(1 - s.miss * 0.15, 0.3, 1) }; }
         else { s.miss++; s.wait = Q.missPauseSec; g.sound('prompt_miss', { vol: 0.5 }); o.onMiss?.(s.miss, s); }
       }
     },
@@ -182,12 +182,16 @@ export function drive(g, body, o) {
   return game(g, { kind: o.kind || 'drive', buttons: [...(o.action ? ['act'] : []), ...(o.noJump ? [] : ['jump']), 'sprint'], labels: { jump: o.jumpLabel || 'Jump', sprint: o.boostLabel || 'Faster', act: o.actionLabel || 'Go' }, tap: false,
     state: { text: o.text || (o.noJump ? 'Steer with {move}' : 'Steer with {move}, {jump} to hop'), d: from, x: 0, vx: 0, y: 0, vy: 0, v: Q.cruiseMps * 0.6, slow: 0, buf: 0, coy: 0, bumps: 0, inv: 0, gauges: o.gauges || [{ label: '', v: 0, color: C.gold }], cues: o.cues },
     init: s => {
-      put(s); let cp = null;
+      put(s); let cp = null, was = null;
       g.cam.drive((cam, dt, rdt) => {
         if (o.cam && o.cam(cam, s, dt) !== false) { if (cp || !s.cut) cam.cut(); s.cut = true; cp = null; return; }
         if (s.cut) { s.cut = false; cam.cut(); }
-        const want = R.side(s.d - Q.camBackM, s.x * 0.7, Q.camUpM + s.y * 0.4), look = R.side(s.d + Q.camLookM, s.x * 0.8, 1.4);
+        const want = R.side(s.d - Q.camBackM, s.x * 0.7, Q.camUpM + s.y * 0.4), look = R.side(s.d + Q.camLookM, s.x * 0.8, Q.camLookUpM ?? 1.4);
         if (s.d < Q.camBackM) { const y = R.yaw(s.d); want[0] -= Math.sin(y) * (Q.camBackM - s.d); want[2] -= Math.cos(y) * (Q.camBackM - s.d); }
+        // Carry the lens along with the body's travel, so speed doesn't stretch the distance; only steering and hops are eased.
+        const here = R.at(s.d);
+        if (cp && was && rdt) cp = [cp[0] + here[0] - was[0], cp[1] + here[1] - was[1], cp[2] + here[2] - was[2]];
+        was = here;
         cp = cp && rdt ? mix(cp, want, 1 - Math.exp(-10 * rdt)) : want; cam.pos = [...cp]; cam.look = look; cam.roll = 0;
         cam.fov = damp(cam.fov || Q.camFovDeg, Q.camFovDeg + Q.camFovBoostDeg * clamp((s.v - Q.cruiseMps) / (Q.boostMps - Q.cruiseMps)), 4, rdt || 1);
       });
@@ -278,9 +282,9 @@ export function duel(g, o) {
       o.me.pos = o.stand(s.x, 'me'); o.foe.pos = o.stand(s.fx, 'foe');
       s.cool -= dt; buf = hit(i) ? T.inputBufferSec : buf - dt;
       const rage = 1 + (1 - s.hp / hp) * 0.5;
-      if (buf > 0 && s.cool <= 0) { buf = 0; s.cool = Q.throwCoolSec; const kind = g.rand.pick(kinds); o.me.play('throw', { dur: 0.4, upper: true }); g.sound('whoosh', { vol: 0.5, rate: 1.2 }); shots.push({ mine: true, lane: s.lane, t: 0, T: Q.flySec, a: o.lane(s.x, 'me'), b: o.lane(s.lane, 'foe'), kind, p: o.make(kind) }); }
+      if (buf > 0 && s.cool <= 0) { buf = 0; s.cool = Q.throwCoolSec; const kind = g.rand.pick(kinds); o.me.play('throw', { dur: 0.4, upper: true, hitAt: 0.15 }); g.sound('whoosh', { vol: 0.5, rate: 1.2 }); shots.push({ mine: true, lane: s.lane, t: 0, T: Q.flySec, a: o.lane(s.x, 'me'), b: o.lane(s.lane, 'foe'), kind, p: o.make(kind) }); }
       if ((s.fm -= dt) <= 0 && s.tele <= 0) { s.fm = Q.foeMoveSec / rage * g.rand.range(0.7, 1.3); s.fl = g.rand.chance(0.6) ? (s.fl + g.rand.int(1, 2)) % 3 : s.lane; }
-      if (s.tele > 0) { if ((s.tele -= dt) <= 0) { const kind = g.rand.pick(kinds); o.foe.play('throw', { dur: 0.5, upper: true }); g.sound('whoosh', { vol: 0.5, rate: 0.9 }); shots.push({ mine: false, lane: s.aim, t: 0, T: Q.foeFlySec / (0.8 + 0.2 * rage) * (0.8 + 0.2 * wide(g)), a: o.lane(s.fx, 'foe'), b: o.lane(s.aim, 'me'), kind, p: o.make(kind) }); } }
+      if (s.tele > 0) { if ((s.tele -= dt) <= 0) { const kind = g.rand.pick(kinds); o.foe.play('throw', { dur: 0.5, upper: true, hitAt: 0.15 }); g.sound('whoosh', { vol: 0.5, rate: 0.9 }); shots.push({ mine: false, lane: s.aim, t: 0, T: Q.foeFlySec / (0.8 + 0.2 * rage) * (0.8 + 0.2 * wide(g)), a: o.lane(s.fx, 'foe'), b: o.lane(s.aim, 'me'), kind, p: o.make(kind) }); } }
       else if ((s.next -= dt) <= 0) { s.next = g.rand.range(...Q.foeGapSec) / (press(g) * rage); s.tele = Q.telegraphSec * wide(g); s.aim = s.n++ === 0 ? (s.lane + 1) % 3 : s.lane; o.foe.play('windup', { dur: s.tele, upper: true }); g.sound('prompt_ready', { vol: 0.3, rate: 0.7 }); }
       for (let k = shots.length - 1; k >= 0; k--) {
         const q = shots[k]; q.t += dt / q.T; const u = Math.min(1, q.t); q.p.pos = mix(q.a, q.b, u); q.p.pos[1] += Math.sin(u * Math.PI) * (o.arc ?? 0.8); q.p.rot[0] += dt * 12;
@@ -361,15 +365,17 @@ export function herd(g, a, to, o = {}) {
 }
 
 // ---------------------------------------------------------------- carrying
-// Fetch items one at a time and bring them to a drop point. items: [{ prop, label, onGet, onDrop }]
+// Fetch items one at a time and bring them to a drop point. items: [{ prop, label, onGet, onDrop }]. o.held: a hand prop carried in place of the item.
 export async function carry(g, items, drop, o = {}) {
   const left = [...items]; let n = 0; const a = g.player;
   while (left.length) {
     g.counter(o.counter || 'Loaded', n, items.length);
     const k = await g.useAny(Object.fromEntries(left.map((it, i) => [i, { at: it.at || it.prop.pos, label: it.label || 'Pick up', r: 2 }])), { text: o.text || 'Fetch the luggage' });
     const it = left.splice(+k, 1)[0]; a.play('pickup', { dur: 0.5 }); g.sound('pickup');
-    const stop = g.every(() => { it.prop.pos = a.at(0, a.height * (o.lift ?? 0.55), a.radius + 0.25); it.prop.rot[1] = it.prop.yaw = a.yaw; });
-    a.play('carry', { loop: true, upper: true }); await it.onGet?.(g, n);
+    let stop;
+    if (o.held) { it.prop.show(false); a.hold(o.held); stop = () => { a.hold(null); it.prop.show(true); }; }
+    else { stop = g.every(() => { it.prop.pos = a.at(0, a.height * (o.lift ?? 0.45), a.height * 0.32); it.prop.rot[1] = it.prop.yaw = a.yaw; }); a.play('carry', { loop: true, upper: true }); }
+    await it.onGet?.(g, n);
     await g.use(drop, o.dropLabel || 'Load', { text: o.dropText || 'Carry it over', r: o.r || 2.8 });
     stop(); a.stopMove(); a.play('put_down', { dur: 0.5 }); g.sound('thud', { vol: 0.6 }); g.score(60); n++;
     g.counter(o.counter || 'Loaded', n, items.length); await it.onDrop?.(g, n);

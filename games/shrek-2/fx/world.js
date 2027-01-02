@@ -1,7 +1,7 @@
 // Fire, smoke, weather and the loose things of the world.
-import { C, UP, GOLD, WHITE, PARTY, tints, UPRIGHT, SMOKE, FIRE, SOLID, TONGUE, DUST, BEAM, BOLT, T, TAU, clamp, lerp, smooth, outCubic, outQuad, env, add, sub, mul, mix, dist, norm, up, basis, color, pale, vivid, hue, palette } from './kit.js';
+import { C, UP, GOLD, WHITE, PARTY, UPRIGHT, SMOKE, FIRE, SOLID, TONGUE, DUST, BEAM, WISP, BOLT, T, TAU, clamp, lerp, smooth, outCubic, outQuad, env, add, sub, mul, mix, dist, norm, up, basis, color, pale, vivid, hue, palette } from './kit.js';
 
-const sp = s => (s > 1 ? s ** 0.7 : s ** 0.6);
+const sp = s => (s > 1 ? s ** 0.7 : s ** 0.8);
 const tm = s => (s > 1 ? s ** 0.3 : Math.max(0.6, s ** 0.25));
 const SOOT = color('#3a3430'), GREY = color('#a8a4a0'), STEAM = color('#f4f6f8');
 const pal = (e, d) => (e.c ? [e.c, mul(e.c, 0.75), pale(e.c, 0.3), hue(e.c, 0.04)] : d);
@@ -163,17 +163,25 @@ export const WORLD_FX = {
     const s = b ? Math.max(e.s, b.k * 0.9, 0.3) : e.s, reach = e.radius || (e.to ? dist(e.at('mouth'), e.to) : 4 * s);
     const src = () => (b ? b.mouth() : e.p);
     K.light(add(src(), b ? b.fwd : UP, reach * 0.4), F.hot, 30, dur, reach * 3 + 4);
+    // the jet travels and turns with a breather on the move
+    const aim = () => (b ? norm(add(b.gaze(), [0, 0.12, 0])) : K.view(e.p).r), head = d => Math.atan2(d[0], d[2]);
+    const live = [...src(), head(e.dir || aim())], ride = q => { if (b && !e.to) q.ride(live); return q; };
+    if (b && !e.to) K.run(dur + 1.3, () => { if (!b.alive) return false; const p = src(); live[0] = p[0]; live[1] = p[1]; live[2] = p[2]; if (!e.dir) live[3] = head(aim()); });
     K.run(dur, (t, dt, u, st) => {
       if (b && !b.shown) return false;
-      const p = src(), d = e.to ? norm(sub(e.to, p)) : e.dir || (b ? norm(add(b.fwd, [0, 0.12, 0])) : K.view(p).r), k = env(u, 0.1, 0.25);
+      const p = src(), d = e.to ? norm(sub(e.to, p)) : e.dir || aim(), k = env(u, 0.1, 0.25);
       const life = 0.55, v = reach / life * 1.5;
-      K.now(C.glow, add(p, d, 0.1 * s), F.hot, 0.6 * s, 0.8 * k, { gain: 2.5, push: 0.1 * s });
-      for (let i = 0, n = K.rate(st, 90 * k + 10, dt); i < n; i++) {
-        const vel = mul(r.cone(d, 0.16), v * r.range(0.8, 1.1));
-        K.flame(add(p, vel, r() * dt), vel, F.hot, reach * r.range(0.13, 0.2), life * r.range(0.8, 1.2), { from: 0.12, to: F.cool, drag: 1.5, grav: -reach * 0.4, gain: 2.5, add: 0.55 });
+      K.now(C.glow, add(p, d, 0.1 * s), F.hot, 0.5 * s, 0.8 * k, { gain: 2.5, push: 0.1 * s });
+      // an unbroken jet out of the mouth
+      const L = reach * 0.75 * outCubic(t / 0.3), jet = [0, 0.25, 0.5, 0.75, 1].map(q => add(p, d, L * q));
+      K.B.strip(jet, q => reach * (0.02 + 0.13 * q) * k, q => k * (1 - q * q) * 0.9, { color: F.hot, colorAt: q => mix(F.hot, F.cool, q), gain: 2.6, style: WISP, k: -6, tile: 2 / reach, add: 0.7 });
+      K.B.strip(jet, q => reach * (0.015 + 0.05 * q) * k, q => k * (1 - q), { color: pale(F.hot, 0.3), gain: 2.6, style: BEAM });
+      for (let i = 0, n = K.rate(st, 130 * k + 10, dt); i < n; i++) {
+        const vel = mul(r.cone(d, 0.14), v * r.range(0.8, 1.1));
+        ride(K.flame(add(p, vel, r() * dt), vel, F.hot, reach * r.range(0.09, 0.16), life * r.range(0.8, 1.2), { from: 0.15, to: F.cool, drag: 1.5, grav: -reach * 0.4, gain: 2.5, add: 0.55, a: 0.75 }));
       }
-      for (let i = 0, n = K.rate(st, 30, dt, 's'); i < n; i++) K.spark(p, mul(r.cone(d, 0.3), v), F.spark, 0.02 * Math.max(s, 0.5), 0.7, { grav: -1, drag: 1.5, to: F.cool });
-      if (K.rate(st, 12, dt, 'm')) K.puff(add(p, d, reach * 0.8), mul(d, v * 0.2), F.smoke, reach * 0.22, 1.2, { a: 0.4, grav: -1.5 * s, fin: 0.3 });
+      for (let i = 0, n = K.rate(st, 30, dt, 's'); i < n; i++) ride(K.spark(p, mul(r.cone(d, 0.3), v), F.spark, 0.02 * Math.max(s, 0.5), 0.7, { grav: -1, drag: 1.5, to: F.cool }));
+      if (K.rate(st, 12, dt, 'm')) ride(K.puff(add(p, d, reach * 0.8), mul(d, v * 0.2), F.smoke, reach * 0.22, 1.2, { a: 0.4, grav: -1.5 * s, fin: 0.3 }));
     });
   },
 
@@ -239,6 +247,21 @@ export const WORLD_FX = {
     else ctr = up(ctr, H * 0.5);
     const dur = e.dur || (twin ? 5 : 3.2), fwd = [side[2], 0, -side[0]], from = up(ctr, -H * 1.6);
     const at = (a, k = 1) => { const [x, y] = heartAt(a); return add(add(ctr, side, x * W * k), UP, y * H * k); };
+    // a dragon standing by breathes it out
+    const dr = !e.body && K.fx.near(e.p, 8 + W * 4, t => t.char === 'dragon' && t.visible !== false, 'actors');
+    if (dr) {
+      const D = K.fx.body(dr), tip = at(Math.PI), warm = color('#ffa070');
+      K.run(grow * 1.1, (t, dt, u, st) => {
+        if (!D.shown) return false;
+        const m = D.mouth(), L = dist(m, tip) || 1, fl = 0.45, k = env(u, 0.1, 0.3);
+        for (let i = 0, n = K.rate(st, 60 * k, dt); i < n; i++) {
+          const to = at(Math.PI + r.sym(1.2), r.range(0.5, 1)), v = mul(sub(to, m), 1 / fl * r.range(0.9, 1.1));
+          K.puff(add(m, v, r() * dt), v, warm, W * 0.28, fl * 1.3, { from: 0.25, to: pale(c, 0.2), a: 0.6, drag: 0, grav: 0, lit: 0.3, gain: 1.8, add: 0.2, wind: 0, fin: 0.1, fout: 0.4 });
+        }
+        for (let i = 0, n = K.rate(st, 30 * k, dt, 'f'); i < n; i++) K.flame(m, mul(r.cone(norm(sub(tip, m)), 0.15), L / fl), warm, W * 0.16, fl * 0.6, { from: 0.3, to: c, drag: 0, grav: 0, gain: 2.4 });
+        K.now(C.glow, m, warm, W * 0.4, 0.6 * k, { gain: 2, push: 0.5 });
+      });
+    }
     const n = Math.max(18, K.n(44)), puffs = [];
     for (let i = 0; i < n; i++) puffs.push({ a: Math.PI + (i / n - 0.5) * TAU, k: i % 5 ? r.range(0.95, 1.05) : r.range(0.4, 0.8), z: r.sym(0.12) * W, sz: W * r.range(0.24, 0.34), rot: r() * 6, cell: C.smoke0 + (i % 4), ph: r() * 6, d: r.dir() });
     // puffs stream up from below and take their places, from the tip outward
@@ -248,7 +271,7 @@ export const WORLD_FX = {
         const lag = Math.abs(q.a - Math.PI) / Math.PI * grow * 0.5, g = outCubic((t - lag) / grow);
         if (g <= 0) continue;
         let p = add(at(q.a, q.k * beat * (1 + out * 0.3)), fwd, q.z);
-        p = twin ? mix(from, p, 0.3 + 0.7 * g) : mix(from, p, g);
+        p = twin ? mix(dr ? at(Math.PI) : from, p, 0.3 + 0.7 * g) : mix(from, p, g);
         p = add(up(p, out * H * 0.5 + Math.sin(t * 1.5 + q.ph) * 0.02 * W), q.d, out * W * 0.3);
         K.now(q.cell, p, mix(c, WHITE, 0.15 + 0.15 * Math.sin(q.ph)), q.sz * (0.4 + 0.6 * g) * (1 + out * 0.6), (twin ? 0.45 : 0.85) * (1 - out) * Math.min(1, g * 3), { style: SMOKE, add: 0.1, lit: 0.4, gain: 1.9, rot: q.rot + t * 0.3, k: 0.6, t: 0.15 + out * 0.8 });
       }
@@ -299,13 +322,17 @@ export const WORLD_FX = {
   paper_burst(K, e) { scatter(K, e, [C.paper, C.paper, C.confetti], PAPERS, { n: 18, size: 0.13, v: 5, g: 2.2, spread: 1.3, x: { lit: 0.8 } }); },
 
   coins(K, e) {
-    const r = e.r, s = e.s, c = e.c || GOLD, p = e.at('chest');
+    const r = e.r, s = e.s, c = e.c || GOLD, p0 = e.at('chest');
+    // in a close shot they hop out and settle on whatever lies beneath
+    const small = s < 0.8, v = small ? Math.sqrt(s) * 0.75 : sp(s), floor = small ? Math.max(e.floor, p0[1] - 0.5 * s) : e.floor;
+    // spill out on the near side of the purse that held them
+    const p = small ? add(p0, K.view(p0).f, 0.45 * s) : p0;
     for (let i = 0, n = K.n(e.n(16)); i < n; i++) {
-      const q = K.shape(C.coin, p, mul(r.cone(e.dir || UP, 0.7), r.range(3, 6) * sp(s)), c, 0.08 * s, r.range(1.6, 2.4), { grav: 12, drag: 0.3, lit: 0.4, gain: 1.4, k: 1, floor: e.floor + 0.03, bounce: 0.45, tumble: 16, sway: 0, delay: r() * 0.1 });
+      const q = K.shape(C.coin, p, mul(r.cone(e.dir || (small ? norm(add(UP, K.view(p0).f, 0.6)) : UP), small ? 1.2 : 0.7), r.range(3, 6) * v), c, 0.08 * s, r.range(1.6, 2.4), { grav: 12, drag: 0.3, lit: 0.4, gain: 1.4, k: 1, floor: floor + 0.03 * Math.min(1, s), bounce: 0.45, tumble: 16, sway: 0, delay: r() * 0.1 });
       q.spin = 0;
     }
-    K.glitter(up(p, 0.4 * s), [c, WHITE], 14, 3 * s, { size: 0.05 * s, stars: 0.6, life: 0.8 });
-    K.glow(p, c, 0.6 * s, 0.4, { a: 0.5 });
+    K.glitter(up(p, 0.4 * s), [c, WHITE], small ? 10 : 14, 3 * s, { size: 0.05 * s, stars: 0.6, life: 0.8 });
+    K.glow(p, c, 0.6 * s, 0.4, { a: small ? 0.3 : 0.5 });
   },
 
   crumbs(K, e) {
@@ -319,10 +346,13 @@ export const WORLD_FX = {
 
   doves(K, e) {
     const r = e.r, s = e.s, c = e.c || WHITE, p = e.at('chest'), n = Math.round(clamp(e.n(5 + 4 * s) * Math.max(0.5, K.fx.density), 3, 30));
-    const birds = [], base = r() * TAU, size = 0.3 * clamp(s, 0.6, 1.6);
+    const birds = [], size = 0.3 * clamp(s, 0.6, 1.6) * K.legible(p, 1.5, 1.8);
+    // released off to one side, the flock crosses the view
+    const F = K.fx.camFwd, D = dist(p, K.cam), near = sub(add(K.cam, F, D), p), off = !e.dir && Math.hypot(near[0], near[2]) > K.room(p) * 0.6;
+    const to = sub(add(K.cam, F, Math.max(D * 1.6, 12)), p), base = off ? Math.atan2(to[2], to[0]) : r() * TAU;
     for (let i = 0; i < n; i++) {
-      const a = base + r.sym(1.6), d = e.dir ? r.cone(e.dir, 0.6) : norm([Math.cos(a), r.range(0.5, 1.2), Math.sin(a)]);
-      birds.push({ p: add(p, r.dir(), 0.4 * s * r()), v: mul(d, r.range(3, 5.5)), ph: r() * 6, f: r.range(16, 22), wait: r() * 0.5, turn: r.sym(1.2), k: r.range(0.8, 1.2) });
+      const a = base + r.sym(off ? 0.6 : 1.6), d = e.dir ? r.cone(e.dir, 0.6) : norm([Math.cos(a), off ? r.range(0.3, 0.7) : r.range(0.5, 1.2), Math.sin(a)]);
+      birds.push({ p: add(p, r.dir(), 0.4 * s * r()), v: mul(d, r.range(3, 5.5) * (off ? 1.5 : 1)), ph: r() * 6, f: r.range(16, 22), wait: r() * 0.5, turn: r.sym(1.2), k: r.range(0.8, 1.2) });
     }
     const dur = e.dur || 4;
     K.run(dur, (t, dt, u) => {
