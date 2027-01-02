@@ -285,3 +285,72 @@ def split_face(M, F, eye, rigid=None, n_eye=24, lods=(0.45, 0.18), extra=()):
     M.add(eyes(H, n_eye, **{k: v for k, v in eye.items() if k not in ('glow', 'shade')}), 'eye', 'eyes', lods=(0.5, 0.25))
     M.meta['eye'] = eye; M.meta['eyeR'] = H.eye.r
     return body
+
+
+# ------------------------------------------------------------------ one-call assembly of a dressed biped
+def finish(M, B, G, F, at, hs, skin, eye=None, girth=0.2, style=None, headR=None, top=None, hair=(), hands=None, extra=(), neck=None, ao=True, helpers=True, res=1.0, look=None, classes=None, faceR=None, R=None):
+    """Mount face F at `at` (head origin in model space) scaled by hs, and pack body, clothes and head-space `hair`."""
+    at = A(at); k = B.k
+    body = G.bare() if G is not None else None
+    parts = ([body] if body is not None and len(body.f) else []) + [m for m in (G.parts if G is not None else []) if m is not None and len(m.f)]
+    if hands is None: hands = B.hand(skin, 'skin', res).both()
+    if hands is not False and len(hands.f): parts.append(hands)
+    hp = []
+    for h in hair:
+        if h is None or not len(h.f): continue
+        h = h.copy(); h.tf(R, at, hs)
+        if not h.w: h.bind('head')
+        hp.append(h)
+    hj = B.J['head'][1]
+    P = getattr(F, 'P', None); seamw = None
+    if P is not None and R is None and neck is None and G is not None:
+        # flare the head's neck onto the body's surface so the join disappears
+        sk = F.H.skin; sc = G.torso_sc(); V = sk.v * hs + at
+        y1 = min(hj - 0.01 * k, at[1] + F.sc.L['chin'] * hs - 0.005 * k); y0 = y1 - 0.06 * k
+        w = sstep(y1, y0, V[:, 1]) * (1 - np.clip(F.H.jw * 3, 0, 1))
+        w = smooth(w, F.H.adj, 3, 0.5); i = w > 0.001
+        if i.any():
+            c = np.stack([np.zeros(i.sum()), V[i, 1], np.full(i.sum(), B.J['neck'][2])], 1)
+            d = unit((V[i] - c) * [1, 0, 1]); r = np.linalg.norm((V[i] - c) * [1, 0, 1], axis=1)
+            rb = sc.ray(c, d, 0.3 * k, 1); rb = np.where(rb <= 0, r, rb)
+            tgt = np.clip(rb + 0.0015 * k, r * 0.8, r + 0.05 * k) - 0.012 * k * sstep(y0, y0 - 0.02 * k, V[i, 1])
+            V[i] = c + d * mix(r, tgt, w[i])[:, None]
+            sk.v = (V - at) / hs
+            seamw = (w, sc.n(V, 0.01 * k))
+            sk.a['ao'] = mix(sk.get('ao', 1.0), 1.0, w)
+    if ao and parts: occlude(parts, 0.25 * k, 12 if res > 0.7 else 8, strength=0.85, floor=0.35)
+    if helpers:
+        for m in parts:
+            if not any(n.startswith('sk') for n in m.w): B.helpers(M, m)
+    fm = add_head(M, F, at, hs, R, neck=neck if neck is not None else (hj + 0.01 * k, B.J['neck'][1] - 0.03 * k), eye=eye or {}, n_eye=24 if res > 0.7 else 16)
+    if seamw is not None:
+        w, nb = seamw; n = len(w); fm.a['n'][:n] = unit(mix(fm.a['n'][:n], nb, w[:, None]))
+        if body is not None and len(body.f):
+            near = sstep(y0 - 0.04 * k, y0, body.v[:, 1]) * (np.hypot(body.v[:, 0], body.v[:, 2] - B.J['neck'][2]) < 0.14 * k)
+            body.a['ao'] = mix(body.get('ao', 1.0), 1.0, near)
+    if G is not None and neck is None:
+        # below the jaw the neck follows the body's own weights
+        tmp = Mesh(fm.v, fm.f); tmp.transfer(G.skin, 6, what=('w',))
+        keep = sstep(B.J['neck'][1], hj + 0.01 * k, fm.v[:, 1]); keep = np.maximum(keep, sstep(0.9, 1.0, fm.w['head']))
+        W = {n: x * (1 - keep) for n, x in tmp.w.items()}
+        for n, x in fm.w.items(): W[n] = W.get(n, 0) + x * keep
+        fm.w = W
+    M.add(merge(parts + hp + list(extra)), 'body', 'body')
+    mouth = F.world(F.H.seam3[0])
+    B.sockets(M, top=top if top is not None else (0, B.h, at[2]), mouth=mouth)
+    B.measure(M, headR or 0.11 * hs, mouth, girth, style)
+    M.meta['faceR'] = faceR or 0.15 * hs; M.meta['faceAt'] = F.world(A([0, -0.02, 0.04]))
+    if look: M.meta['look'] = look
+    if classes: M.meta['classes'] = classes
+    return M
+
+
+def body_for(B, skin, tris=7000, res=1.0, mat='skin', **kw):
+    B.P.setdefault('necktop', -0.03); B.P.setdefault('necktaper', 0.85)
+    m = B.mesh(int(tris * res), cell=B.h / (170 if res > 0.7 else 120), **kw).paint(skin, mat)
+    return m, Garb(B, m, res)
+
+
+def ears_for(F, skin, size=0.06, y=-0.015, z=-0.012, out=(1, 0, 0.35)):
+    p = F.H.sc.hit((0.3, y, z), (-1, 0, 0), 0.3)
+    return human_ear(p - [0.004, 0, 0], size, skin, out).both()

@@ -249,7 +249,7 @@ static float evalR(const Scene &sc, int i0, int i1, V p, float lim, const int *L
       float bd = boxD(q, p), reach = (op == O_UNION ? min(d, lim) : lim) + k;
       if (bd > reach) { if (q.type == T_BEGIN && !L) ii = q.jump; continue; }
     }
-    if (q.type == T_BEGIN) { e = displace(E, p, evalR(sc, i + 1, q.jump, p, lim + fabsf(E.a[2]) + E.a[0] + fabsf(E.a[1]) + E.a[3] * 2, nullptr)); if (!L) ii = q.jump; }
+    if (q.type == T_BEGIN) { e = displace(E, p, evalR(sc, i + 1, q.jump, p, lim + k + fabsf(E.a[2]) + E.a[0] + fabsf(E.a[1]) + E.a[3] * 2, nullptr)); if (!L) ii = q.jump; }
     else e = primD(sc, q, p);
     if (op == O_UNION) d = smin(d, e, k);
     else if (op == O_SUB) d = -smin(-d, e, k);

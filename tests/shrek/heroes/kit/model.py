@@ -19,7 +19,7 @@ for s in 'LR':
 def r5(x):
     if isinstance(x, dict): return {k: r5(v) for k, v in x.items()}
     if isinstance(x, (list, tuple, np.ndarray)): return [r5(v) for v in x]
-    if isinstance(x, (float, np.floating)): return round(float(x), 5)
+    if isinstance(x, (float, np.floating)): return float(f'{float(x):.6g}') if abs(x) < 1 else round(float(x), 5)
     if isinstance(x, np.integer): return int(x)
     return x
 

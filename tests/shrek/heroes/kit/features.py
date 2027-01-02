@@ -64,7 +64,7 @@ def paint_face(H, skin, lip=None, lipw=0.6, blush=None, blushw=0.25, lid=None, l
     m.tint(lc, lw * lipw); m.a['lip'] = lw * (ft > -0.5)
     # lash line
     if liner is not None or linerw:
-        ll = ((feat == 1) & (ft <= 0.01)) * np.where(fu > 0, 1.0, 0.45)
+        ll = ((feat == 1) & (ft <= 0.01)) * np.where(fu > 0, 1.0, 0.25)
         m.tint(liner or '#2a1a14', ll * linerw)
     # inside of lids and mouth
     m.tint('#b06058', ((feat == 1) & (ft < 0)) * 0.7)
@@ -147,7 +147,7 @@ def tongue(face, col='#b0565a', length=None, width=None, y=None, back=None):
     front = H.arch(0.0); rear = H.arch(1.0)
     alen = (rear - front) @ inw; aw = rear[0]
     length = length or alen * 1.05; width = width or aw * 0.68
-    tip = front + inw * (back if back is not None else u * 0.16) - up * (y if y is not None else H.cavh * 0.42)
+    tip = front + inw * (back if back is not None else u * 0.22) - up * (y if y is not None else H.cavh * 0.5)
     ts = np.linspace(0, 1, 8)
     C = tip + np.outer(ts * length, inw) + np.outer((np.sin(ts * 2.8) * 0.12 - ts ** 3 * 0.5) * H.cavh, up)
     r = width * np.array([0.4, 0.72, 0.9, 1, 1, 1, 0.95, 0.8])
@@ -178,7 +178,7 @@ def lashes(face, length=None, col='#1c120e', n=None, lower=0.0, curl=0.5, thick=
         sg = 1 if upper else -1
         rad = unit(Q - E.c); EY = E.F[:, 1] * sg; EX = E.F[:, 0]
         ln = L * (0.35 + 0.65 * np.sin(np.pi * np.clip((q + 1.1) / 2.3, 0, 1)) ** 0.8) * (0.8 + flare * (q + 1) / 2)
-        d1 = unit(rad + EY * 0.15 + EX * (q * 0.35)[:, None]); d2 = unit(rad * 0.6 + EY * (0.5 + curl) + EX * (q * 0.5)[:, None])
+        d1 = unit(rad + EY * 0.05 + EX * (q * 0.35)[:, None]); d2 = unit(rad * 0.8 + EY * (0.3 + curl) + EX * (q * 0.5)[:, None])
         root = Q - rad * E.r * 0.02
         mid = root + d1 * ln[:, None] * 0.5; tip = mid + d2 * ln[:, None] * 0.55
         # a continuous strip plus a dark liner

@@ -1,5 +1,5 @@
 // Which model and performance each hero costume uses.
-const BUILT = { shrek: ['vest'], fiona: [], farquaad: [] };
+const BUILT = { shrek: ['vest'], fiona: ['gown'], farquaad: [] };
 const pick = (id, look, def = {}) => {
   const have = BUILT[id]; if (!have.length) return null;
   return { model: `assets/heroes/${id}_${have.includes(look) ? look : have[0]}.glb`, ...def };

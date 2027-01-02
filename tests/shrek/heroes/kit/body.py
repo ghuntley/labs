@@ -117,11 +117,13 @@ class Body:
             s.loft(self.torso_secs(G), per=5, cap=(0.5, 0.6))
             if self.gut: s.ell((0, y0 + 0.3 * L, self.belly[1] * 0.45 + self.bz), (self.belly[0] * 0.92 + G, L * 0.36 + G, self.belly[1] * 0.6 + self.gut + G), k=0.08 * b)
             for sg in (1, -1):
-                if self.bust: s.ell((sg * self.chest[0] * 0.45, y0 + 0.66 * L, self.chest[1] * 0.72 + self.hunch * 0.5), A([0.068, 0.062, 0.05 + 0]) * k * (0.6 + self.bust / (0.05 * k) * 0.4) + [0, 0, self.bust * 0.5] + G, k=0.04 * b)
+                if self.bust:
+                    bs = (self.chest[0] / 0.14) ** 0.8; s.ell((sg * self.chest[0] * 0.42, y0 + 0.67 * L, self.chest[1] * 0.62 + self.hunch * 0.5), A([0.066, 0.062, 0.05]) * bs + [0, 0, self.bust * 0.6] + G, k=0.05 * b)
                 if self.pec: s.ell((sg * self.chest[0] * 0.45, y0 + 0.74 * L, self.chest[1] * 0.6), (self.chest[0] * 0.5 + G, L * 0.16 + G, self.chest[1] * 0.4 + self.pec + G), k=0.05 * b)
                 if self.seat: s.ell((sg * self.pelvis[0] * 0.45, y0 - 0.01 * L, -self.pelvis[2] * 0.55), (self.pelvis[0] * 0.55 + G, L * 0.2 + G, self.pelvis[2] * 0.5 + self.seat + G), k=0.06 * b)
         if neck:
-            s.use('neck'); s.cone(J['neck'] - [0, 0.06 * k, 0], J['head'] + [0, 0.03 * k, 0], self.neckr * 1.08 + G, self.neckr + G, k=0.04 * b)
+            s.use('neck'); nt = self.P.get('necktop', 0.03) * k
+            s.cone(J['neck'] - [0, 0.06 * k, 0], J['head'] + [0, nt, 0], self.neckr * 1.08 + G, self.neckr * self.P.get('necktaper', 1.0) + G, k=0.04 * b)
         for sg, S in ((1, 'L'), (-1, 'R')):
             X = A([sg, 1, 1]); a, f, h = J['arm'] * X, J['fore'] * X, J['hand'] * X
             if arms:

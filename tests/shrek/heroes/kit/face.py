@@ -194,7 +194,7 @@ class Face:
         # ---- jaw and whole mouth
         if 'jawOpen' in want:
             D = self.jaw(M.open * self.g('jawOpen'))
-            D += self.sided(self.corner(-out_c * 0.10 * u - up * 0.03 * u, 0.8, 0.3) + self.lipmove((0, 0.05 * u, 0), (0, -0.03 * u, -0.02 * u)), 0)
+            D += self.sided(self.corner(-out_c * 0.14 * u - up * 0.03 * u, 0.8, 0.3) + self.lipmove((0, 0.06 * u, 0), (0, -0.04 * u, -0.02 * u)), 0)
             put('jawOpen', D, 2)
         if 'jawFwd' in want: put('jawFwd', self.jaw(0.02, fwd * 0.12 * u), 0)
         B = lambda D: self.sided(D, 0)
