@@ -88,14 +88,15 @@ export default chapter({ id: 'homecoming', lines, stages: ['swamp', 'swamp-house
         await line(g, 'hint.1', 'medium', { from: d });
       });
       sh.place([-1.4, 0, -0.8, 2.3]); d.place([0, 0, -2]); d.turn(sh, true);
-      g.cam.shot({ pos: [1.8, 2.2, 1.2], look: [-0.7, 1.4, -1.4], fov: 45, blend: 0.4 });
+      g.cam.shot({ pos: [0.8, 2.0, 1.8], look: [-0.7, 1.4, -1.4], fov: 48, blend: 0.4 });
       for (const [id, label] of [['hint.2', 'Hint harder'], ['hint.3', 'Even harder']]) {
         await g.timing({ action: 'act', label, window: 2.5 }); sh.play('point'); await say(g, id);
       }
       await g.cinema(async () => {
-        await line(g, 'hint.4', 'close', { from: sh });
+        sh.stopMove(); await line(g, 'hint.4', 'medium', { from: sh, side: -1 });
         await line(g, 'hint.5', 'low', { from: d }); await line(g, 'hint.6', 'high', { from: sh });
       });
+      g.cam.frame(sh, 'medium', { from: d });
       await crank(g, { dur: 1.5, text: 'Spell it out: tap {act}', label: 'Spell it out', gauge: 'Bluntness', color: '#e8604a' });
       await g.cinema(() => line(g, 'hint.7', 'close', { from: d, push: 0.15 }));
     } },
@@ -119,8 +120,8 @@ export default chapter({ id: 'homecoming', lines, stages: ['swamp', 'swamp-house
         g.music('none', { fade: 0.1 }); g.sound('sting_comic');
         g.cam.shot({ pos: [-2.5, 2.3, -2.5], look: [0.8, 1.2, 1.5], fov: 50 });
         fi.play('knockdown'); g.sound('body_fall'); g.shake(0.3);
-        await say(g, 'back.1'); await line(g, 'back.2', 'medium', { from: sh });
-        await line(g, 'back.3', 'close', { from: sh });
+        await say(g, 'back.1'); await line(g, 'back.2', 'medium', { angle: 0.2 });
+        await line(g, 'back.3', 'close', { angle: 0.3, zoom: 1.3 });
         g.sound('fanfare', { vol: 0.5 }); await g.wait(1.2); await g.fadeOut(0.4);
       });
     } },

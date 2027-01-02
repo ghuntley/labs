@@ -72,7 +72,7 @@ export async function vista(S, o = {}) {
   for (const { geo } of G.geos()) { const m = new THREE.Mesh(geo, mat); m.userData.own = true; grp.add(m); }
   const gmesh = new THREE.Mesh(ground, gm); gmesh.userData.own = true; grp.add(gmesh); S.add(grp);
   S.onDispose(() => { mat.dispose(); gm.dispose(); });
-  const rg = range(S, { r: 650, depth: 250, h: o.hills || 170, y: y0, color: M.far, base: M.hill, a0: ang - spread - 0.3, a1: ang + spread + 0.3, seed: 5, sharp: o.hills ? 1 : 1.6 });
+  const rg = range(S, { r: 650, depth: 250, h: o.hills || 100, y: y0, color: M.far, base: M.hill, a0: ang - spread - 0.3, a1: ang + spread + 0.3, seed: 5, sharp: 1 });
   rg.material.emissive = new THREE.Color(dim ? '#101830' : M.far).multiplyScalar(dim ? 1 : 0.35);
   if (glow.length) halos(S, glow, { k: 0.7, flicker: 0.05 });
   if (o.moon && !real) await moon(S, o.moon.slice(0, 3), o.moon[3] || 40);

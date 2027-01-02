@@ -7,6 +7,7 @@ import { BATH } from './stages/swamp.js';
 
 const inside = (x, y, z, yaw) => (yaw === undefined ? [IN[0] + x, y, IN[2] + z] : [IN[0] + x, y, IN[2] + z, yaw]);
 function carryPose(sh, fi) { fi.ride(sh, 'carry', { pose: 'carried' }); sh.play('carry_person', { loop: true, upper: true }); }
+const ROOM = { ambient: { intensity: 0.6 }, sun: { intensity: 2.2 } };
 function setDown(sh, fi, to) { sh.stopMove(); fi.dismount(to); }
 
 export default chapter({ id: 'honeymoon', lines, stages: ['arr-cottage', 'arr-beach', 'arr-glade', 'swamp'], cast: ['shrek', 'fiona:white', 'fiona', 'redhood', 'mermaid', 'dwarf:smith', 'villager'], moves: ['carry_person', 'carried', 'hammer', 'toss', 'hang', 'dip_kiss', 'flying_kick'], fx: ['wave_crash', 'sparks', 'fireflies', 'hearts'],
@@ -15,7 +16,7 @@ export default chapter({ id: 'honeymoon', lines, stages: ['arr-cottage', 'arr-be
       const sh = g.hero('shrek', 'start', { speed: 0.8, noJump: true }), fi = g.spawn('fiona', 'fiona:white', 'start');
       g.music('honeymoon'); carryPose(sh, fi);
       await g.cinema(async () => {
-        g.cam.shot({ pos: [2.5, 2.2, 9], look: [0, 1.8, 14], fov: 40, dur: 4, to: { pos: [5, 3, 4], look: [0, 2, 6] } });
+        g.cam.shot({ pos: [1.5, 2.2, 8], look: sh, track: true, fov: 42, dur: 5, to: { pos: [2.5, 2.6, 4] } });
         sh.walk([0, 0, 10, N]); await say(g, 'cottage.1'); await say(g, 'cottage.2');
       });
       g.coinLine([0, 0, 8], [0, 0, 0], 5, { kind: 'gumdrop' });
@@ -27,12 +28,12 @@ export default chapter({ id: 'honeymoon', lines, stages: ['arr-cottage', 'arr-be
         update: (off, p) => { sh.pos = [off * 0.3, 0, lerp(-2.4, -3.6, p)]; sh.yaw = N + off * 0.6; },
         onWobble: () => { g.sound('thud'); g.fx('crumbs', { pos: [0, 2, -3.9] }); g.shake(0.2); } });
       await g.cinema(async () => {
-        await cut(g, () => { g.light('cottage'); setDown(sh, fi, 'in_a'); sh.place('in_b'); face(sh, fi); g.cam.shot({ pos: inside(0.5, 1.9, 3.4), look: inside(0, 1.7, 0), fov: 42 }); });
+        await cut(g, () => { g.light('cottage', ROOM); setDown(sh, fi, 'in_a'); sh.place('in_b'); face(sh, fi); g.cam.shot({ pos: inside(0.3, 1.9, 3.7), look: inside(0, 1.6, 0), fov: 50 }); });
         sh.play('kiss'); fi.play('kiss'); g.sound('kiss'); g.fx('hearts', { pos: inside(0, 2.3, 0) });
-        await g.cam.shot({ pos: inside(0.5, 1.9, 3.4), look: inside(0, 1.8, 0), fov: 42, dur: 2.2, to: { pos: inside(0, 1.9, 2.4) } });
-        await cut(g, () => { g.light('dusk'); sh.show(false); fi.show(false); g.hook('title', true); g.emit('fireflies', { pos: [0, 3, 2], size: [8, 5, 4] }); });
+        await g.cam.shot({ pos: inside(0.3, 1.9, 3.7), look: inside(0, 1.6, 0), fov: 50, dur: 2.2, to: { pos: inside(0, 1.9, 3.1) } });
+        await cut(g, () => { g.light('sunset'); sh.show(false); fi.show(false); g.hook('title', true); g.emit('fireflies', { pos: [0, 3, 9], size: [8, 5, 4] }); });
         g.sound('shimmer');
-        await g.cam.shot({ pos: [0, 3, 12], look: [0, 3.2, 0], fov: 45, dur: 3, to: { pos: [0, 3, 9] } });
+        await g.cam.shot({ pos: [0, 3, 19], look: [0, 3.2, 7], fov: 45, dur: 3, to: { pos: [0, 3, 16] } });
         g.hook('title', false); await g.fadeOut(0.4);
       });
     } },
@@ -40,11 +41,11 @@ export default chapter({ id: 'honeymoon', lines, stages: ['arr-cottage', 'arr-be
     { id: 'morning', title: 'Room Service', film: [179, 202], stage: 'arr-cottage', variant: 'morning', async run(g) {
       const sh = g.hero('shrek', 'mirror', { control: 'none' }); g.music('comedy', { level: 0.4 });
       await g.cinema(async () => { await g.cam.shot({ pos: [5, 4, 24], look: [-1, 3, -6], fov: 45, dur: 2.5, to: { pos: [3, 3, 18] } }); });
-      g.light('cottage'); sh.effect('flour', 0.5);
-      g.cam.shot({ pos: inside(2.2, 2.2, -0.6), look: inside(3.6, 1.8, -3.6), fov: 45 });
+      g.light('cottage', ROOM); sh.effect('flour', 0.25); sh.place(inside(3.4, 0, -1.9, -2.3));
+      g.cam.shot({ pos: inside(1.0, 2.0, -3.3), look: inside(3.4, 1.7, -1.9), fov: 45 });
       await say(g, 'morning.1');
       await strike(g, { n: 3, text: 'Shave off the icing: press {act} in the green', label: 'Shave', sound: 'whoosh',
-        onHit: k => { sh.play('flick'); sh.effect('flour', 0.5 - k * 0.16); g.fx('milk_splash', { pos: sh.at(0, 1.8, 0.3), scale: 0.3 }); },
+        onHit: k => { sh.play('flick'); sh.effect('flour', Math.max(0, 0.25 - k * 0.08)); g.fx('milk_splash', { pos: sh.at(0, 1.8, 0.3), scale: 0.3 }); },
         onMiss: () => { g.sound('splat'); sh.play('hit_head'); } });
       sh.effect('flour', 0);
       await cut(g, () => { g.light('morning'); sh.place([0, 0, -3.6, S]); sh.show(false); });
@@ -80,10 +81,10 @@ export default chapter({ id: 'honeymoon', lines, stages: ['arr-cottage', 'arr-be
       await strike(g, { n: 3, text: 'Toss Fiona a treat: press {act} in the green', label: 'Toss', sound: 'munch',
         onHit: () => { sh.play('throw', { upper: true }); const f = prop(g, 'f' + k++, 'food', sh.chest, { size: [0.2, 0.2, 0.2] }); g.arc(f, fi.eye, 0.5, { height: 0.8 }).then(() => { f.remove(); fi.play('eat'); }); },
         onMiss: () => { g.sound('splat'); fi.play('laugh'); } });
-      const wave = prop(g, 'wave', 'wave', [0, SEA - 2, -40], { size: [40, 5, 8] });
+      const wave = prop(g, 'wave', 'wave', [0, SEA - 3, -40], { size: [50, 6, 8] });
       await g.cinema(async () => {
         g.cam.shot({ pos: [4, 2.5, 6], look: [0, 1, -12], fov: 50 }); g.sound('wave'); g.music('tension');
-        wave.to({ pos: [0, SEA - 0.5, -16] }, 2.5, 'out'); await say(g, 'beach.2');
+        wave.to({ pos: [0, SEA - 0.3, -18] }, 1.8, 'out'); await say(g, 'beach.2');
       });
       await g.timing({ action: 'act', label: 'Brace!', window: 1.6, retry: false });
       const mm = g.spawn('mermaid', 'b', { visible: false, mode: 'fixed' });
@@ -92,7 +93,7 @@ export default chapter({ id: 'honeymoon', lines, stages: ['arr-cottage', 'arr-be
         await g.fadeOut(0.2, [0.85, 0.95, 1]);
         wave.set({ pos: [0, SEA - 6, -30] }); wave.remove(); fi.place(at(g, 'blanket', 4, 3, -2.2)); stand(fi);
         mm.show(true); mm.place(at(g, 'a', 0.9, 0, W)); sh.effect('wet'); fi.effect('wet');
-        g.cam.shot({ pos: [b[0] - 0.5, b[1] + 1.3, b[2] + 2.6], look: [b[0] - 0.5, b[1] + 0.9, b[2]], fov: 40 });
+        g.cam.shot({ pos: [b[0] - 0.5, b[1] + 1.5, b[2] + 3.8], look: [b[0] - 0.5, b[1] + 0.9, b[2]], fov: 42 });
         await g.fadeIn(0.5); g.music('comedy'); await say(g, 'beach.3');
       });
       stand(sh); g.possess(fi, { kit: 'walk' });
@@ -122,7 +123,7 @@ export default chapter({ id: 'honeymoon', lines, stages: ['arr-cottage', 'arr-be
       secret(g, 'bench', 'Sniff the bottle', 'Beard oil', 'secret.2', async () => { sh.play('sniff'); });
       await g.reach('anvil', { text: 'Join the dwarves at the anvil', r: 1.2 });
       sh.place('anvil'); sh.hold('hammer');
-      g.cam.shot({ pos: [2.6, 2.4, 62.5], look: [0, 1.2, 59], fov: 45, blend: 0.5 });
+      g.cam.shot({ pos: [3.4, 2.3, 60.8], look: [0, 1.2, 59.4], fov: 45, blend: 0.5 });
       await say(g, 'forge.1');
       await strike(g, { n: 5, text: 'Hammer the ring: press {act} in the gold', label: 'Hammer', sound: 'anvil', speed: 1.1,
         onHit: (k, pf) => { sh.play('hammer'); g.fx('sparks', { pos: [0, 1, 59], scale: pf ? 1.6 : 1 }); g.shake(0.15); ring.data.heat = 1 - k * 0.15; if (k === 2) bark(g, 'forge.2'); },
@@ -131,7 +132,7 @@ export default chapter({ id: 'honeymoon', lines, stages: ['arr-cottage', 'arr-be
       await g.until(() => !g.line, 3);
       await g.cinema(async () => {
         g.music('romance'); sh.place([1.5, 0, 62.5]); fi.place([3, 0, 62.5]); face(sh, fi);
-        g.cam.shot({ pos: [2.2, 1.6, 66.5], look: [2.2, 1.3, 62.5], fov: 40 });
+        g.cam.shot({ pos: [2.2, 1.7, 67.3], look: [2.2, 1.3, 62.5], fov: 42 });
         sh.idle('kneel'); await say(g, 'ring.1'); sh.hold(null); fi.hold('ring'); g.fx('sparkle', { pos: fi.chest, color: '#ffd76a' });
         await line(g, 'ring.2', 'close', { from: fi }); await line(g, 'ring.3', 'close', { from: sh });
         stand(sh); g.fx('hearts', { pos: [2.2, 2.4, 62.5] });
@@ -186,11 +187,11 @@ export default chapter({ id: 'honeymoon', lines, stages: ['arr-cottage', 'arr-be
 
     { id: 'bath', title: 'Mud Bath', film: [262, 278], stage: 'swamp', variant: 'night', async run(g) {
       const [bx, bz] = BATH, sh = g.hero('shrek', [bx + 2, -0.7, bz + 4, N]), fi = g.spawn('fiona', [bx, -0.7, bz - 0.8, S], { mode: 'fixed', pose: 'sit_floor' });
-      g.light('dusk'); g.music('tender');
-      sh.place([16.5, 0, -3, 2]);
+      g.light('dusk', { sun: { intensity: 2.2 }, ambient: { intensity: 0.6 }, exposure: 1.3 }); g.music('tender');
+      sh.place([16, 0, -2.6, 2]);
       const jars = [[-2.8, 1.2], [-2.6, -1.4], [0, 3], [2.8, 1], [2.6, -1.6], [0, -3]].map(([x, z], i) => prop(g, 'jar' + i, 'jar', [bx + x, Math.max(-0.1, g.world.height(bx + x, bz + z)), bz + z], { size: [0.35, 0.5, 0.35], data: { lit: 0, hue: i } }));
-      const c = [17, 1.8, -6];
-      g.cam.shot({ pos: [11, 2.2, -6], look: c, fov: 50, blend: 0.5 });
+      const c = [17.5, 1.9, -6.5];
+      g.cam.shot({ pos: [11.5, 2.4, -6.5], look: c, fov: 52 });
       sh.turn(c, true);
       const net = prop(g, 'catcher', 'jar', c, { size: [0.4, 0.55, 0.4], data: { lit: 0.3 } });
       await catcher(g, { center: c, right: [0, 0, 1], span: [2.6, 1.3], n: 6, catcher: net, text: 'Catch fireflies for the jars with {move}', sound: 'sparkle', fx: 'fairy_dust',
@@ -211,12 +212,12 @@ export default chapter({ id: 'honeymoon', lines, stages: ['arr-cottage', 'arr-be
     { id: 'moon', title: 'Under the Moon', film: [278, 290], stage: 'arr-beach', variant: 'moon', async run(g) {
       const sh = g.hero('shrek', at(g, 'blanket', 0.7, 2, W), { control: 'none' }), fi = g.spawn('fiona', at(g, 'blanket', -0.7, 2, E)); g.music('romance');
       const mid = mix(sh.pos, fi.pos, 0.5);
-      g.cam.shot({ pos: [mid[0], mid[1] + 1.8, mid[2] + 5], look: up(mid, 1.8), fov: 40 });
+      g.cam.shot({ pos: [mid[0], mid[1] + 1.4, mid[2] + 5.5], look: up(mid, 2.0), fov: 42 });
       await say(g, 'moon.1');
       await g.use(null, 'Kiss Fiona');
       await g.cinema(async () => {
         sh.play('dip_kiss'); fi.play('dip_kiss'); g.sound('kiss'); g.fx('hearts', { pos: up(mid, 2.5) });
-        await g.cam.orbit(mid, { abs: true, from: 0, to: 1.6, radius: 4.5, height: 1.8, up: 1.7, dur: 3, fov: 40 });
+        await g.cam.orbit(mid, { abs: true, from: -0.5, to: 0.5, radius: 5, height: 1.6, up: 1.8, dur: 3, fov: 40 });
         await say(g, 'moon.2');
         await g.fadeOut(0.6);
       });

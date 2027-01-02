@@ -37,12 +37,14 @@ export async function build(ctx) {
     }
   });
 
-  const clear = (x, z) => yard(x, z) < 0.25 && Math.hypot(x, z + 14) > 7 && H(x, z) > -0.1 && Math.hypot(x + 12, z + 6) > 2.2;
+  // The bank west of the mud bath stays open for cameras.
+  const bank = (x, z) => x > 8 && x < 20 && Math.abs(z - BATH[1] - 0.5) < 5.5;
+  const clear = (x, z) => !bank(x, z) && yard(x, z) < 0.25 && Math.hypot(x, z + 14) > 7 && H(x, z) > -0.1 && Math.hypot(x + 12, z + 6) > 2.2;
   await plant(S, 'grass', scatter(S, 700, [-40, -35, 40, 60], clear, { s: [0.8, 1.6] }), { tint: '#d8d8a0' });
   S.cover('tallgrass', [-35, -30, 38, 55], { mask: clear, color: '#7a8a38', density: 0.5, max: 1500 });
   S.cover('mushrooms', [-30, -28, 30, 45], { mask: clear, count: 120, scale: 1.6 });
   S.cover('pebbles', [-10, -8, 10, 30], { mask: (x, z) => yard(x, z) > 0.6, count: 200 });
-  await plant(S, 'reeds', scatter(S, 500, [-30, -30, 40, 40], (x, z) => (H(x, z) < 0.05 && H(x, z) > -0.6 && x > 15 && Math.hypot(x - BATH[0], z - BATH[1]) > 3.6) || (clear(x, z) && fbm(x / 8, z / 8, 2, 9) > 0.6), { s: [0.7, 1.3] }));
+  await plant(S, 'reeds', scatter(S, 500, [-30, -30, 40, 40], (x, z) => (H(x, z) < 0.05 && H(x, z) > -0.6 && x > 15 && !bank(x, z) && Math.hypot(x - BATH[0], z - BATH[1]) > 3.6) || (clear(x, z) && fbm(x / 8, z / 8, 2, 9) > 0.6), { s: [0.7, 1.3] }));
   await plant(S, 'fern', scatter(S, 260, [-35, -30, 35, 55], clear, { s: [0.8, 1.8] }), { tint: '#c8d0a0' });
   await plant(S, 'bush', scatter(S, 60, [-40, -35, 40, 60], (x, z) => clear(x, z) && Math.hypot(x, z - 5) > 16, { s: [0.8, 1.8] }), { tint: '#c0c890' });
   // lily pads
@@ -73,6 +75,7 @@ export async function build(ctx) {
   if (night) {
     S.light([-3.2, 2, -9], '#ffa850', 14, 12, { flicker: 0.2 }); S.light([0, 2.5, -6.5], '#ffb060', 8, 10);
     halos(S, [[-3.6, 1.9, -9.6, 1.8]], { k: 0.4 });
+    S.light([BATH[0] - 4, 3.5, BATH[1] + 1], '#ffc890', 22, 14, { haze: 0.1, always: true });
   } else {
     glowW.visible = false;
     for (const [x, z] of [[-8, 4], [6, 10], [12, -4], [-4, 20], [2, -2]]) shaft(S, [x - 24, 18, z + 14], [x, 0, z], 1.2, 3, '#ffe0a0', 0.05);

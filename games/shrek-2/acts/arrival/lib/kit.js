@@ -134,7 +134,12 @@ export const diff = g => T.easyMul[g.difficulty] ?? 1;
 export const lenient = g => T.windowMul[g.difficulty] ?? 1;
 export const sfx = (g, name, o = {}) => g.sound(name, { rate: 0.94 + g.rand() * 0.12, ...o });
 
-export const chapter = def => def;
+// Cutscenes hand the camera back to the follow rig. While the hero has no free control the last shot is kept,
+// so the prompt or minigame that follows plays in the same framing.
+export const chapter = def => ({ ...def, scenes: def.scenes.map(s => ({ ...s, run: g => {
+  if (!g.keepShots) { g.keepShots = true; const cine = g.cinema.bind(g); g.cinema = (fn, o = {}) => cine(fn, { get keepCamera() { return o.keepCamera ?? g.control === 'none'; }, blend: o.blend }); }
+  return s.run(g);
+} })) };
 // npc(g, ref, where, o) or npc(g, id, ref, where, o); safe with bare mark names.
 export function npc(g, a, b, c, d) {
   if (typeof c === 'string' || Array.isArray(c) || (c && c.pos)) return g.spawn(a, b, c, d || {});

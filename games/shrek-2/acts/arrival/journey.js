@@ -20,7 +20,7 @@ async function leg(g, name, o) {
     prop(g, 'scenic', 'sign', [...r.R.side(o.secret - 12, -r.half - 1), r.R.yaw(o.secret) + Math.PI + 0.5], { size: [1.6, 2, 0.2], data: { text: 'SCENIC', sub: 'ROUTE' } });
     g.coins([p], { kind: 'star', value: 5, lift: 1.3, onGet: () => { g.secret('The scenic route'); B('secret.1'); } }); g.pickups.at(-1).hidden = true;
   }
-  await drive(g, v, { route: r.R, from: 4, to, half: r.half, tune: { ...T.cart, ...(o.tune || {}) }, blocks: r.blocks, gauges, text: o.text, jumpLabel: 'Hop', boostLabel: 'Giddy up', botBoost: false,
+  await drive(g, v, { route: r.R, from: 4, to, half: r.half, tune: { ...T.cart, ...(o.tune || {}) }, blocks: r.blocks, clear: o.side, gauges, text: o.text, jumpLabel: 'Hop', boostLabel: 'Giddy up', botBoost: false,
     bumpFx: o.bumpFx || 'dust', coinKind: 'coin',
     makeBlock: (kind, p, yaw) => prop(g, 'b' + n++, kind === 'low' ? o.low : o.high, [...p, yaw], { size: kind === 'low' ? [4.4, 0.7, 1] : [2.2, 2, 2.2] }),
     marks: o.marks.map(([dist, what]) => [dist, typeof what === 'function' ? what : () => { B(what); B(() => { g.vars.calm = Math.max(0.1, g.vars.calm - 0.12); }); }]),
@@ -37,8 +37,8 @@ function cabin(g) {
   g.every(() => { g.cam.sway = 1.5; });
   return { sh, fi, d };
 }
-const FRONT = { pos: [0, 1.55, 2.6], look: [0, 1.35, -1], fov: 55 };
-const ANG = { '*': FRONT, donkey: [{ pos: [0.3, 1.9, 0.6], look: [0, 1.75, -1.4], fov: 40 }, FRONT], shrek: [{ pos: [-0.2, 1.6, 1.2], look: [0.95, 1.5, -0.9], fov: 40 }, FRONT], fiona: [{ pos: [0.2, 1.55, 1.2], look: [-0.95, 1.45, -0.9], fov: 40 }, FRONT] };
+const FRONT = { pos: [0, 1.6, 2.3], look: [0, 1.3, -1], fov: 52 };
+const ANG = { '*': FRONT, donkey: [{ pos: [0.3, 1.9, 0.6], look: [0, 1.75, -1.4], fov: 40 }, FRONT], shrek: [{ pos: [-0.2, 1.6, 1.2], look: [0.95, 1.5, -0.9], fov: 40 }, FRONT], fiona: [{ pos: [0.2, 1.55, 1.2], look: [-0.95, 1.38, -0.9], fov: 40 }, FRONT] };
 
 export default chapter({ id: 'journey', lines, vars: { calm: 1 }, stages: ['arr-road', 'arr-cabin'], cast: ['shrek', 'fiona', 'donkey', 'horse:white', 'dwarf:driver'], fx: ['rain', 'snow', 'waterfall'],
   scenes: [
@@ -49,7 +49,7 @@ export default chapter({ id: 'journey', lines, vars: { calm: 1 }, stages: ['arr-
     { id: 'snow', title: 'Snowy Ledge', film: [578, 586], stage: 'arr-road', variant: 'snow', run: g => leg(g, 'snow', { label: 'Snow ledge', low: 'snowdrift', high: 'rock', to: 240, bumpFx: 'snow_puff', text: 'Careful on the icy ledge', tune: { steerRespPerSec: 3.5 },
       signs: [[40, 348]], marks: [[20, 'ask3'], [140, 'calm.1']] }) },
     { id: 'falls', title: 'Waterfall Bridge', film: [586, 591], stage: 'arr-road', variant: 'falls', run: g => leg(g, 'falls', { label: 'Waterfalls', low: 'log', high: 'boulder', to: 290, level: 0.8, text: 'Onward over the falls',
-      signs: [[40, 120], [250, 12]], marks: [[15, 'ask4'], [200, 'ask5']], side: [125, 175, 30, 4] }) },
+      signs: [[40, 120], [250, 12]], marks: [[15, 'ask4'], [200, 'ask5']], side: [125, 175, 30, 9] }) },
 
     { id: 'cabin', title: 'Quit Copying Me', film: [591, 630], stage: 'arr-cabin', async run(g) {
       const { sh, fi, d } = cabin(g); g.music('comedy', { level: 0.4 });

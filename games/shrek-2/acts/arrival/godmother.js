@@ -37,7 +37,7 @@ export default chapter({ id: 'godmother', lines, stages: ['fiona-room', 'arr-sho
       fi.place([0, 0, -7.3, N]);
       await g.cinema(async () => {
         await g.cam.shot({ pos: [14, 6, -30], look: [0, 1, -7], fov: 40, dur: 3, to: { pos: [8, 3, -18] } });
-        g.cam.frame(fi, 'close', { angle: 0.5 }); fi.emote('cry');
+        g.setControl('none'); g.cam.frame(fi, 'close', { angle: 0.5 }); fi.emote('cry');
       });
       await g.timing({ kind: 'hold', action: 'act', label: 'Let a tear fall', hold: 1.2, window: 4 });
       const bub = prop(g, 'bubble', 'bubble', [0, -6, -12], { size: [2.6, 2.6, 2.6] });
@@ -61,13 +61,13 @@ export default chapter({ id: 'godmother', lines, stages: ['fiona-room', 'arr-sho
 
     { id: 'show', title: 'The Makeover Number', film: [1208, 1272], stage: 'arr-show', async run(g) {
       const fi = g.hero('fiona', 'start', { control: 'none' }), gm = fairy(g, 'hover'); g.music('showtune', { level: 0.8 });
-      const camShow = () => g.cam.drive((cam, dt, rdt) => { const want = [fi.pos[0] * 0.5, 6.5, fi.pos[2] * 0.5 + 11]; cam.pos = rdt ? mix(cam.pos, want, 1 - Math.exp(-4 * rdt)) : want; cam.look = [fi.pos[0] * 0.5, 1, fi.pos[2] * 0.5 - 1]; cam.fov = 55; });
-      g.cam.yaw = N; camShow(); g.cam.pos = [0, 6.5, 12];
+      const camShow = () => g.cam.drive((cam, dt, rdt) => { const want = [fi.pos[0] * 0.6, 4.6, fi.pos[2] * 0.6 + 8.5]; cam.pos = rdt ? mix(cam.pos, want, 1 - Math.exp(-4 * rdt)) : want; cam.look = [fi.pos[0] * 0.6, 1.4, fi.pos[2] * 0.6 - 2]; cam.fov = 55; });
+      g.cam.yaw = N; camShow(); g.cam.pos = [0, 4.6, 10];
       const B = banter(g); let n = 0;
       const dancers = [];
       const dance = g.every(() => dancers.forEach((p, i) => { const t = g.time * 4.4 + i; p.pos = [p.home2[0] + Math.sin(t * 0.5) * 0.4, Math.abs(Math.sin(t)) * 0.35, p.home2[2]]; p.rot[1] = p.yaw = Math.sin(t * 0.5) * 0.6; p.rot[2] = Math.sin(t) * 0.12; }));
       const summon = (m, x, z, size) => { const p = prop(g, 'f' + n++, m, [x, 0, z], { size }); p.home2 = [x, 0, z]; appear(g, p); dancers.push(p); return p; };
-      const bolts = (dur, text, extra = {}) => evade(g, { center: [0, 0, 1], r: 6.5, dur, text, yaw: N, gauge: 'Patience with fairies', color: C.pink, warnColor: C.pink, gap: 0.8,
+      const bolts = (dur, text, extra = {}) => evade(g, { center: [0, 0, 1.5], r: 5.5, dur, text, yaw: N, gauge: 'Patience with fairies', color: C.pink, warnColor: C.pink, gap: 0.8,
         make: (p, z) => { if (z.k % 2) { gm.play('flick'); g.sound('zap', { vol: 0.3 }); } return prop(g, 'z' + n++, 'orb', up(gm.pos, 1.5), { size: [0.5, 0.5, 0.5] }); },
         fall: (z, u) => { z.obj.pos = mix(up(gm.pos, 1.5), z.pos, u); z.obj.pos[1] += Math.sin(u * Math.PI) * 3; },
         land: (p, o, me) => { o.remove(); g.fx('magic_burst', { pos: up(p, 0.3), scale: 0.7, color: '#ff8fc8' }); g.sound('sparkle', { vol: 0.4 }); if (me) { fi.play('zapped', { dur: 0.6 }); fi.effect('sparkle', 1); g.after(1, () => fi.effect('sparkle', 0)); g.toast('Glamoured!', 1); } }, ...extra });
@@ -110,7 +110,7 @@ export default chapter({ id: 'godmother', lines, stages: ['fiona-room', 'arr-sho
     { id: 'guests', title: 'Meet My Husband', film: [1272, 1343], stage: 'fiona-room', variant: 'evening', async run(g) {
       const fi = g.hero('fiona', [0.5, 0, 0.5, -2.4], { cam: CAM }), gm = fairy(g, [-1, 0.4, -1.5, 0.7]); shut(g, 'door'); opened(g, 'balcony_doors'); g.music('fairy', { level: 0.3 });
       const pup = npc(g, 'puppy', [1.5, 0, 1.5, W]);
-      const furn = [['wardrobe', -3.5, -2.5, [1.4, 2.2, 0.7]], ['armchair', 2, -2.8, [1, 1.1, 1]], ['lamp', -3, 3, [0.6, 1.8, 0.6]]].map(([m, x, z, size], i) => prop(g, 'f' + i, m, [x, 0, z, Math.atan2(-x, -z)], { size }));
+      const furn = [['wardrobe', -4, -1.5, [1.4, 2.2, 0.7]], ['armchair', 2, -2.8, [1, 1.1, 1]], ['lamp', -1.5, -3.6, [0.6, 1.8, 0.6]]].map(([m, x, z, size], i) => prop(g, 'f' + i, m, [x, 0, z, Math.atan2(-x, -z)], { size }));
       await g.cinema(() => line(g, 'refuse.1', 'ots', { from: gm }));
       g.sound('knock'); await say(g, 'enter.1', { vo: true });
       await g.use('door', 'Let Shrek in', { text: 'Answer the door' });

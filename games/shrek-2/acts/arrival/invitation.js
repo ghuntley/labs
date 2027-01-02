@@ -21,7 +21,7 @@ export default chapter({ id: 'invitation', lines, stages: ['swamp'], cast: ['shr
       });
       // Let the player be the over-eager soloist for a moment.
       g.possess(list[0], { control: 'none' });
-      g.cam.shot({ pos: [0.5, 1.8, 3], look: [-2.4, 1.6, 6], fov: 42 });
+      g.cam.shot({ pos: [0.6, 1.8, 4.6], look: [-2.6, 1.5, 6.2], fov: 45 });
       await crank(g, { dur: 2, text: 'You are Percival. Keep that solo going! Tap {act}', label: 'Toot', gauge: 'Solo', sound: 'fanfare_fail', color: '#ffd76a',
         update: (v, dt, s) => { const q = Math.floor(v * 5); if (q > (s.q || 0)) { s.q = q; g.fx('sound_rings', { pos: list[0].at(0, 1.6, 0.6) }); } } });
       g.possess(sh);
@@ -36,7 +36,7 @@ export default chapter({ id: 'invitation', lines, stages: ['swamp'], cast: ['shr
       await g.use(h, 'Hear the summons', { text: 'Approach the royal messenger', r: 4 });
       sh.place([0.9, 0, 0.5, S]); fi.place([-0.9, 0, 0.5, S]);
       await g.cinema(async () => {
-        const A = { herald: [{ pos: [1.8, 1.9, 0.2], look: h, fov: 36 }, { pos: [-1.2, 1.7, 1.6], look: h, fov: 34 }, { pos: [0.6, 1.75, 2.4], look: h, fov: 30 }, { pos: [2.5, 2.2, 6.5], look: [0, 1.5, 1], fov: 45 }] };
+        const A = { herald: [{ pos: [0, 1.9, 1.2], look: h, fov: 38 }, { pos: [-1.4, 1.7, 1.8], look: h, fov: 34 }, { pos: [0.6, 1.75, 2.4], look: h, fov: 30 }, { pos: [1.6, 2.3, 5.2], look: [0, 1.6, 0.5], fov: 48 }] };
         await converse(g, ['summons.1', 'summons.2', () => { h.lookAt(sh); g.sound('record_scratch', { vol: 0.4 }); }, 0.5, 'summons.3', 'summons.4'], A);
       });
     } },
@@ -44,7 +44,7 @@ export default chapter({ id: 'invitation', lines, stages: ['swamp'], cast: ['shr
     { id: 'argue', title: 'Not Happening', film: [461, 523], stage: 'swamp', variant: 'day', async run(g) {
       const [sh, fi, d] = couple(g), { h, list } = band(g); g.light('golden'); opened(g, 'door'); g.music('awkward');
       sh.place([1, 0, -3, -0.6]); fi.place([-1, 0, -3, 0.6]); d.place([3, 0, -2.5, -0.8]);
-      const A = { shrek: ['medium', 'ots', 'close'], fiona: ['ots', 'medium', 'close'], '*': 'two' };
+      const A = { shrek: ['medium', 'ots', 'close'], fiona: ['medium', 'close', 'medium'], '*': 'two' };
       const talk = l => converse(g, l === 'argue2' ? ['argue2.1', 'argue2.2'] : l, A, { from: { shrek: 'fiona', fiona: 'shrek' } });
       let heat = 0;
       const jab = async grp => { await pick(g, grp, { prompt: 'Shrek digs in his heels', from: fi }); heat++; g.meter('Hot water', heat / 3, { color: '#e8604a' }); g.intensity(0.4 + heat * 0.2); g.score(25); fi.emote('angry'); };
@@ -54,7 +54,7 @@ export default chapter({ id: 'invitation', lines, stages: ['swamp'], cast: ['shr
         face(sh, fi); await line(g, 'react.5', 'close', { from: fi });
         g.music('argument', { level: 0.4 });
         await talk('argue1'); await jab('pick1'); await talk('argue2');
-        g.cam.shot({ pos: [2, 2.3, -5], look: [0, 1.5, 5], fov: 40 }); await say(g, 'argue2.3');
+        g.cam.shot({ pos: [0, 2.4, -1.5], look: [0, 1.5, 5], fov: 45 }); await say(g, 'argue2.3');
         h.run([0, 0, 30]); list.forEach((t, i) => t.run([(i % 2 ? 1 : -1) * 1.5, 0, 32])); await g.wait(1.5);
         h.remove(); list.forEach(t => t.remove());
         await talk(['argue2.4']); await jab('pick2'); await talk('argue3'); await jab('pick3');

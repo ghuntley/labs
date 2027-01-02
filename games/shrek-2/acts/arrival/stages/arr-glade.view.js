@@ -12,7 +12,7 @@ export async function build(ctx) {
   placeAll(S.kit, S.root);
   await sky(S);
   const n2 = (x, z) => fbm(x / 5, z / 5, 2, 3) - 0.5;
-  const dirt = (x, z) => Math.max(1 - smooth((Math.hypot(x, z - 59) - 7 + n2(x, z) * 4) / 3), 1 - smooth((Math.hypot(x, z + 60) - 1 + n2(x, z) * 8) / 4));
+  const dirt = (x, z) => Math.max(1 - smooth((Math.hypot(x, z - 59) - 7 + n2(x, z) * 4) / 3), 0.75 * (1 - smooth((Math.hypot(x, z + 59) - 3 + n2(x, z) * 8) / 5)));
   const wood = (x, z) => smooth(rectOut(x, z, -26, -32, 26, 32) / 8);
   await terrain(S, { bounds: [-500, -500, 500, 500], focus: [-70, -110, 70, 105], cell: 1.5, height: H,
     layers: [{ set: 'grass', color: '#6e9a3a', scale: 5 }, { set: 'dirt', color: '#8a6c4c', scale: 4 }, { set: 'forest_floor', color: '#6a6a40', scale: 5 }],
@@ -31,7 +31,7 @@ export async function build(ctx) {
     canopy(L, r, blobs, V3(0, 11, -68), lin('#6a9a3a'), S.n(16, 6), 'leaf', 8);
   });
 
-  const open = (x, z) => dirt(x, z) < 0.3;
+  const open = (x, z) => dirt(x, z) < 0.3 && Math.hypot(x, z + 59) > 10;
   S.cover('daisies', [-30, -34, 30, 34], { density: 0.5, max: 2000, scale: 1.3, clump: 0.5, range: 45 });
   S.cover('grass', [-30, -34, 30, 34], { density: 0.6, max: 2500 });
   S.cover('flowers', [-30, -34, 30, 34], { count: 500 });

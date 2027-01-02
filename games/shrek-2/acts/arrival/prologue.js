@@ -12,12 +12,12 @@ async function gallop(g, leg, words, o = {}) {
   if (o.fx) { ch.effect(o.fx, 0.6); horse.effect(o.fx, 0.5); }
   g.music('heroic', { level: o.level ?? 0.7 });
   let n = 0;
-  const res = drive(g, horse, { route: r.R, from: 4, to, half: r.half, blocks: r.blocks, text: o.text, coinKind: 'coin', bumpFx: o.bumpFx, bumpSound: 'thud',
+  const res = drive(g, horse, { route: r.R, from: 4, to, half: r.half, blocks: r.blocks, clear: o.side, text: o.text, coinKind: 'coin', bumpFx: o.bumpFx, bumpSound: 'thud',
     makeBlock: (kind, p, yaw) => prop(g, 'b' + n++, kind === 'low' ? o.low : o.high, [...p, yaw], { size: kind === 'low' ? [4.4, 0.8, 0.8] : [2.4, 2.4, 2.4] }),
     marks: [[14, () => chat(g, [words])], ...(o.marks || [])],
     cam: (cam, s) => {
-      // A brief side-on tracking shot like the film's, then the chase camera.
-      if (o.side && s.t > o.side[0] && s.t < o.side[1]) { cam.pos = r.R.side(s.d + 1, o.side[2], o.side[3]); cam.pos[1] = Math.max(cam.pos[1], r.terrain(cam.pos[0], cam.pos[2]) + 1.2); cam.look = up(horse.pos, 1.6); cam.fov = o.side[4] || 40; return true; }
+      // A brief side-on tracking shot like the film's over a stretch [d0, d1] free of obstacles.
+      if (o.side && s.d >= o.side[0] && s.d < o.side[1]) { cam.pos = r.R.side(s.d + 1, o.side[2], o.side[3]); cam.pos[1] = Math.max(cam.pos[1], r.terrain(cam.pos[0], cam.pos[2]) + 1.2); cam.look = up(horse.pos, 1.6); cam.fov = o.side[4] || 40; return true; }
       return false;
     },
     onJump: () => g.sound('whinny', { vol: 0.25, rate: 1.1 }), update: o.update });
@@ -53,7 +53,7 @@ export default chapter({ id: 'prologue', lines, stages: ['arr-book', 'arr-ride',
     } },
 
     { id: 'forest', title: 'Through the Forest', film: [88, 91], stage: 'arr-ride', variant: 'forest', async run(g) {
-      await gallop(g, 'forest', 'forest.1', { low: 'log', high: 'boulder', text: 'Gallop! Steer with {move}, {jump} over logs', side: [0, 2.5, 9, 2, 45] });
+      await gallop(g, 'forest', 'forest.1', { low: 'log', high: 'boulder', text: 'Gallop! Steer with {move}, {jump} over logs', side: [0, 40, 9, 2, 45] });
       await g.fadeOut(0.3);
     } },
 
@@ -63,7 +63,7 @@ export default chapter({ id: 'prologue', lines, stages: ['arr-book', 'arr-ride',
     } },
 
     { id: 'desert', title: 'Across the Desert', film: [95, 100], stage: 'arr-ride', variant: 'desert', async run(g) {
-      await gallop(g, 'desert', 'desert.1', { to: 220, low: 'log', high: 'rock', text: 'Cross the burning sands', level: 1, side: [4, 7.5, 16, 1.2, 35],
+      await gallop(g, 'desert', 'desert.1', { to: 220, low: 'log', high: 'rock', text: 'Cross the burning sands', level: 1, side: [70, 125, 16, 1.2, 35],
         marks: [[90, () => g.light('night', {}, 5)]] });
       await g.fadeOut(0.4);
     } },
@@ -94,7 +94,7 @@ export default chapter({ id: 'prologue', lines, stages: ['arr-book', 'arr-ride',
       const rope = prop(g, 'rope', 'rope', A, { size: [0.05, 0.05, 1], data: { a: A, b: B } });
       say(g, 'rope.2', { wait: false });
       ch.mode = 'fixed'; ch.idle('zipline'); ch.yaw = N;
-      const hang = u => { const p = mix(A, B, u); return [p[0], p[1] - 2.3, p[2]]; };
+      const hang = u => { const p = mix(A, B, u); return [p[0], p[1] - ch.height * 1.1, p[2]]; };
       ch.pos = hang(0);
       g.cam.drive((cam, dt) => { cam.pos = [ch.pos[0] + 9, ch.pos[1] + 2.5, ch.pos[2] + 5]; cam.look = up(ch.pos, 1); cam.fov = 50; });
       g.sound('whoosh_heavy');
@@ -159,7 +159,7 @@ export default chapter({ id: 'prologue', lines, stages: ['arr-book', 'arr-ride',
 
     { id: 'chamber', title: 'The Slumbering Form', film: [130, 154], stage: 'arr-chamber', async run(g) {
       const ch = g.hero('charming:armor', 'start', { kit: 'stroll' }); g.music('romance', { level: 0.4 });
-      const wolf = g.spawn('wolf', [0, 1.2, -5.6, S], { mode: 'fixed', pose: 'sit', held: { hand_r: 'book' }, data: { seat: 0.1 } });
+      const wolf = g.spawn('wolf', [0, 0.8, -5.6, S], { mode: 'fixed', pose: 'sit', held: { hand_r: 'book' }, data: { seat: 0.4 } });
       await g.cinema(async () => { ch.walk([0, 0, 4, N]); await g.cam.shot({ pos: [5, 6.5, -6], look: [0, 1, 5], fov: 50, dur: 2.5, to: { pos: [4.5, 6, -5] } }); });
       chat(g, ['chamber.1']);
       g.coinLine([0, 0, 3], [0, 0, -1], 3);
@@ -170,8 +170,8 @@ export default chapter({ id: 'prologue', lines, stages: ['arr-book', 'arr-ride',
         g.cam.shot({ pos: [0, 2.4, 3], look: [0, 2, -5], fov: 40 });
         await g.prop('veil').to({ state: 1 }, 1.2);
         g.music('none', { fade: 0.1 }); g.sound('record_scratch');
-        ch.place([1.3, 0.5, -3.2, -2.6]);
-        const A = { wolf: [{ pos: [1.2, 2.6, -2.4], look: wolf, fov: 38 }, { pos: [-1, 2.3, -3.2], look: wolf, fov: 34 }], charming: [{ pos: [0.9, 2.5, -5.4], look: ch, fov: 36 }, { pos: [0.7, 2.3, -4.7], look: ch, fov: 32 }] };
+        ch.place([0.7, 0.5, -2.6, -2.9]);
+        const A = { wolf: [{ pos: [-0.5, 2.5, -2.2], look: wolf, fov: 38 }, { pos: [-0.6, 2.3, -3.6], look: wolf, fov: 34 }], charming: [{ pos: [-0.3, 2.4, -4.8], look: ch, fov: 36 }, { pos: [0.1, 2.3, -4.2], look: ch, fov: 32 }] };
         await converse(g, ['wolf.1', 'wolf.2', 'wolf.3', 'wolf.4', 'wolf.5', 'wolf.6', 'wolf.7'], A);
         g.music('comedy'); g.sound('sting_drama'); ch.emote('rage');
         g.cam.frame(ch, 'close', { angle: 0.2, dur: 0.4, push: 0.3 });

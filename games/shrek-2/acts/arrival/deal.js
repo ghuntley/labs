@@ -9,7 +9,7 @@ const CAM = { dist: 3.8, fov: 60 };
 const LEAN = [0.55, 1.4, -0.3]; // seat at the middle window of the carriage
 function chamber(g, where = 'start') {
   const k = g.hero('harold:nightshirt', where, { cam: CAM });
-  const q = sit(npc(g, 'lillian:nightgown', 'lillian', { mode: 'fixed', held: { hand_r: 'book' } }), null, 0.05);
+  const q = sit(npc(g, 'lillian:nightgown', [5.6, 0.6, 0.6, W], { mode: 'fixed', held: { hand_r: 'book' } }), null, 0.4);
   return { k, q };
 }
 function cabin(g) {
@@ -42,7 +42,7 @@ export default chapter({ id: 'deal', lines, stages: ['arr-royal', 'arr-sky', 'ar
       k.place('start');
       secret(g, 'trophy', 'Admire the trophy', 'Croquet champion', 'secret.1');
       g.coins([[-4, 0, -3], [-4, 0, 3.5], [0, 0, 3]]);
-      const F = { from: { harold: 'lillian', lillian: 'harold' } }, AN = { harold: ['medium', 'close'], lillian: ['medium', 'close'] };
+      const F = { from: { harold: 'lillian', lillian: 'harold' } }, AN = { harold: ['medium', 'close'], lillian: [{ pos: [2.6, 2.0, -0.6], look: [5.6, 1.7, 0.6], fov: 38 }, { pos: [3.6, 1.9, 0.0], look: [5.6, 1.8, 0.6], fov: 34 }] };
       const stops = [['pace1', 'Pace and fume', ['bed.1', 'bed.2']], ['pace2', 'Pace the other way', ['bed.3', 'bed.4']], ['bedside', 'Plead your case', ['bed.5', 'bed.6']]];
       for (const [m, label, l] of stops) {
         await g.use(m, label, { text: 'Wear a groove in the royal carpet', r: 1.5 });
@@ -50,7 +50,7 @@ export default chapter({ id: 'deal', lines, stages: ['arr-royal', 'arr-sky', 'ar
       }
       await g.cinema(async () => {
         q.hold(null); g.music('tender'); g.grade({ dream: 0.6 });
-        await converse(g, ['pond.1', 'pond.2'], { '*': 'close' }, F);
+        await converse(g, ['pond.1', 'pond.2'], { harold: 'close', lillian: AN.lillian[1] }, F);
         g.grade({ dream: 0 }); g.music('comedy', { level: 0.4 }); g.sound('record_scratch', { vol: 0.5 });
         await converse(g, ['pond.3'], AN, F);
       });
@@ -62,7 +62,7 @@ export default chapter({ id: 'deal', lines, stages: ['arr-royal', 'arr-sky', 'ar
       await g.reach('balcony', { text: 'Flounce out onto the balcony', r: 1.3 });
       await g.until(() => !g.line, 3);
       k.place([-2, 0, -8, S]);
-      g.cam.shot({ pos: [-2, 1.8, -3.5], look: [-2, 1.8, -10], fov: 50 });
+      g.cam.shot({ pos: [-1.2, 2.3, -4], look: [-2, 1.9, -11], fov: 50 });
       await strike(g, { n: 2, text: 'Sarcastic little dance! {act} on the beat', label: 'Prance', sound: 'boing', onHit: () => k.play('twirl', { dur: 0.6 }) });
       const coach = vehicle(g, 'coach', 'fairy', [-2, -8, -13, E]);
       const gm = npc(g, 'godmother', coach.pos); gm.ride(coach, LEAN, { yaw: -Math.PI / 2 });
@@ -73,7 +73,7 @@ export default chapter({ id: 'deal', lines, stages: ['arr-royal', 'arr-sky', 'ar
         await say(g, 'visit.2', { vo: true });
         g.cam.frame(k, 'close', { angle: 0.2 }); await pick(g, 'excuse', { prompt: 'Make an excuse', frame: false });
         door(g, 'doors', 0); k.turn(N, true);
-        g.cam.shot({ pos: [-0.5, 1.2, -7], look: gm, fov: 40 }); await say(g, 'board.1');
+        g.cam.shot({ pos: [0.6, 2.0, -8.6], look: gm, fov: 40 }); await say(g, 'board.1');
         await line(g, 'board.2', 'close', { angle: 0.6 });
         gm.hold('wand'); gm.play('cast'); g.sound('wand'); g.fx('magic_burst', { pos: gm.chest, scale: 0.5 });
         await line(g, 'board.3', 'close', { angle: 0.6 });
@@ -147,7 +147,7 @@ export default chapter({ id: 'deal', lines, stages: ['arr-royal', 'arr-sky', 'ar
     { id: 'drop', title: 'Be Creative', film: [1613, 1637], stage: 'arr-royal', async run(g) {
       const k = g.hero('harold:nightshirt', [-2, 0, -8.6, N], { cam: CAM }); shut(g, 'doors'); g.music('scheme', { level: 0.5 }); g.light('moonlit');
       const coach = vehicle(g, 'coach', 'fairy', [-2, 0.2, -13, E]); const gm = npc(g, 'godmother', coach.pos); gm.ride(coach, LEAN, { yaw: -Math.PI / 2 });
-      g.cam.shot({ pos: [0.5, 2, -6.8], look: [-2, 1.8, -12], fov: 50 });
+      g.cam.shot({ pos: [1.2, 2.3, -7.2], look: [-2.2, 1.9, -12], fov: 50 });
       await g.use(null, 'Ask how');
       await g.cinema(async () => {
         g.cam.frame(k, 'close', { angle: 0.7 }); await say(g, 'drop.1');

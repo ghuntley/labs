@@ -76,7 +76,7 @@ export async function make(name, V, p = {}) {
     case 'wave': return wave(p);
     case 'rope': return rope(p);
     case 'orb': return orb(d.color || '#ff80d0', 0.22);
-    case 'firefly': return orb(HUES[(d.hue || 0) % 6], 0.06, 4);
+    case 'firefly': return orb(HUES[(d.hue || 0) % 6], 0.1, 5);
     case 'eyes': { const g = new THREE.Group(); for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 8), glow('#b8ff60', 3)); e.scale.set(1, 0.8, 0.4); e.position.x = s * 0.055; const pu = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 6), new THREE.MeshBasicMaterial({ color: 0 })); pu.scale.set(0.5, 2.2, 1); pu.position.set(s * 0.055, 0, 0.012); g.add(e, pu); } g.add(halo('#90ff60', 0.35, 0.25)); return g; }
   }
   const kit = await loadKit('props');

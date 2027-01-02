@@ -21,7 +21,7 @@ export const FAM = {
   carpet: ['carpet', 1.2, 0.72], leather: ['leather', 0.6, 0.72], rope: ['rope', 0.3, 0.7],
   metal: ['iron', 1, 1.1, { rough: 0.45, metal: 0.8 }], rust: ['iron_rust', 1.2, 0.75], gold: ['gold', 1, 1.05, { rough: 0.3, wear: 0.3 }], steel: ['steel', 1, 1], copper: ['copper', 1, 1],
   paint: ['paint', 2, 0.9, { wear: 0.25, grime: 0.12, rough: 0.55 }], gloss: ['ceramic', 2, 0.9, { rough: 0.22 }], icing: ['icing', 1, 0.9], cake: ['gingerbread', 1, 0.7],
-  candy: ['candy', 0.5, 0.9], wax: ['wax', 0.5, 0.9], bone: ['bone', 0.6, 0.85],
+  petal: ['paint', 2, 0.92, { wear: 0, grime: 0, rough: 0.5, sss: 0.5, normal: 0.15, macro: 0, pom: 0 }], candy: ['candy', 0.5, 0.9], wax: ['wax', 0.5, 0.9], bone: ['bone', 0.6, 0.85],
   damask: ['wallpaper', 1.2, 0.72, { accent: '#ffffff', accentMix: 0.6 }], leaf: ['foliage', 1.5, 0.7], paper: ['parchment', 1, 0.9, { grime: 0.05 }],
   stained: ['glass_stained', 2, 1], lava: ['lava', 4, 1],
 };

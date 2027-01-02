@@ -171,7 +171,8 @@ export function echo(g, o = {}) {
 export function drive(g, body, o) {
   const Q = { ...T.ride, ...(o.tune || {}) }, R = o.route, half = o.half || 5, isA = !!body.uid, from = o.from || 0, to = o.to || R.len - 5;
   const grav = (2 * Q.jumpHeightM) / Q.jumpApexSec ** 2, v0 = (2 * Q.jumpHeightM) / Q.jumpApexSec;
-  const blocks = (o.blocks || []).filter(b => b[0] > from + 10 && b[0] < to - 5).map(([d, side, kind]) => { const p = R.side(d, side), w = kind === 'low' ? 2.2 : 1.2; return { d, side, kind, w, p, obj: o.makeBlock?.(kind, p, R.yaw(d)) }; });
+  // `clear` [d0, d1] is a stretch kept free of obstacles, for scenic camera angles.
+  const blocks = (o.blocks || []).filter(b => b[0] > from + 10 && b[0] < to - 5 && !(o.clear && b[0] > o.clear[0] - 10 && b[0] < o.clear[1] + 25)).map(([d, side, kind]) => { const p = R.side(d, side), w = kind === 'low' ? 2.2 : 1.2; return { d, side, kind, w, p, obj: o.makeBlock?.(kind, p, R.yaw(d)) }; });
   const marks = [...(o.marks || [])].sort((a, b) => a[0] - b[0]);
   if (o.coins !== false) { let k = 0; for (let d = from + 20; d < to - 10; d += 34) { let side = Math.sin(k++ * 1.7) * half * 0.6; const b = blocks.find(b => Math.abs(b.d - d) < 14 && b.kind === 'high'); if (b) side = b.side > 0 ? b.side - 3 : b.side + 3; side = clamp(side, -half + 1, half - 1); g.coins([0, 3, 6, 9].map(e => R.side(d + e, side)), { kind: o.coinKind || 'coin', lift: 1.2 }); } }
   const prevMode = body.mode; if (isA) body.mode = 'fixed';
@@ -182,7 +183,8 @@ export function drive(g, body, o) {
     init: s => {
       put(s); let cp = null;
       g.cam.drive((cam, dt, rdt) => {
-        if (o.cam && o.cam(cam, s, dt) !== false) { cp = null; return; }
+        if (o.cam && o.cam(cam, s, dt) !== false) { if (cp || !s.cut) cam.cut(); s.cut = true; cp = null; return; }
+        if (s.cut) { s.cut = false; cam.cut(); }
         const want = R.side(s.d - Q.camBackM, s.x * 0.7, Q.camUpM + s.y * 0.4), look = R.side(s.d + Q.camLookM, s.x * 0.8, 1.4);
         if (s.d < Q.camBackM) { const y = R.yaw(s.d); want[0] -= Math.sin(y) * (Q.camBackM - s.d); want[2] -= Math.cos(y) * (Q.camBackM - s.d); }
         cp = cp && rdt ? mix(cp, want, 1 - Math.exp(-10 * rdt)) : want; cam.pos = [...cp]; cam.look = look; cam.roll = 0;

@@ -14,6 +14,9 @@ function patrons(g) {
     pirate2: npc(g, 'pirate2', 'pirate', 'table4', { held: { hand_r: 'tankard' } }),
     witch2: npc(g, 'witch2', 'witch', [-6.5, 0, -3.5, 1.2]),
     horse: npc(g, 'horseman', 'bar3'),
+    extra1: npc(g, 'extra1', 'pirate', [-7, 0, 4.6, E]),
+    extra2: npc(g, 'extra2', 'witch', [6.2, 0, 3.2, W]),
+    extra3: npc(g, 'extra3', 'pirate', 'bar5', { held: { hand_r: 'tankard' } }),
     doris: npc(g, 'doris', [0, 0, -5.3, N]),
   };
   return P_;
@@ -50,7 +53,7 @@ export default chapter({ id: 'poison-apple', lines, stages: ['tavern'], cast: ['
         g.cam.shot({ pos: [-4.6, 1.6, 1.6], look: p.hook, fov: 42, roll: 0.15 }); await say(g, 'tavern.1');
         await line(g, 'tavern.2', 'close', { angle: 0.5 });
       });
-      p.pirate.place([-2.4, 0, 3.6, E]); p.witch.place([2.8, 0, 1.2, W]); p.pirate2.place([-2, 0, -0.5, E]);
+      p.pirate.place([-2.4, 0, 3.6, E]); p.extra3.place([6.5, 0, -1.5, W]); p.witch.place([2.8, 0, 1.2, W]); p.pirate2.place([-2, 0, -0.5, E]);
       secret(g, [-6.5, 0, 5], 'Eavesdrop on the pirates', 'Three-headed tall tale', 'secret.1');
       secret(g, 'corner', 'Inspect the soup pot', 'Soup with eyes', 'secret.2');
       g.coins([[-5, 0, 5.5], [6.5, 0, 5.5], [-7, 0, 2.5], [7, 0, -2.5]]);
@@ -96,20 +99,20 @@ export default chapter({ id: 'poison-apple', lines, stages: ['tavern'], cast: ['
       await g.use('backdoor', 'Peek inside', { text: 'Enter the back room', r: 1.5 });
       g.sound('door_creak'); await door(g, 'backdoor', 1, 1.2);
       await g.reach('back1', { text: 'Step into the dark', r: 1 });
-      const K = { pos: [13.6, 1.5, -0.2], look: [11, 1.5, -1], fov: 40 }, D = { pos: [10.2, 1.5, -1.8], look: [14, 1.1, -1], fov: 40 };
+      const K = { pos: [13.4, 1.6, 0.2], look: [11, 1.5, -1], fov: 40 }, D = { pos: [11.4, 1.5, -2.6], look: [14, 1.1, -1], fov: 40 };
       await g.cinema(async () => {
         k.place('back1'); door(g, 'backdoor', 0); g.hook('dark', true); g.grade({ exposure: -0.8, vignette: 0.7 }); g.ambience('none');
         g.cam.shot(D); await say(g, 'back.1');
         eyes.show(true); g.sound('purr'); await g.wait(0.8);
         await converse(g, ['back.2', 'back.3', 'back.4'], { puss: D, harold: K }, { look: false });
       });
-      g.cam.shot({ pos: [10, 2, 0.2], look: [12.5, 1, -1], fov: 45, blend: 0.4 });
+      g.cam.shot({ pos: [11.2, 2.1, 1.8], look: [12.5, 1, -1], fov: 50, blend: 0.4 });
       await charge(g, { text: 'Toss the purse onto the table: hold {act} and release', label: 'Toss', gauge: 'Toss', sound: 'cloth' });
       await g.cinema(async () => {
         await say(g, 'back.5'); k.play('throw');
         const purse = prop(g, 'purse', 'purse', k.chest, { size: [0.3, 0.3, 0.3] });
         await g.arc(purse, [12.4, 0.9, -1], 0.6, { height: 0.5 }); g.sound('coin'); g.sound('thud', { vol: 0.5 });
-        g.cam.shot({ pos: [11.6, 1.15, -0.4], look: [12.6, 1.05, -1], fov: 38 }); await g.wait(0.8);
+        g.cam.shot({ pos: [11.7, 1.25, -0.6], look: [12.8, 1.05, -1.05], fov: 40 }); await g.wait(0.8);
         g.sound('claw'); g.fx('claw_marks', { pos: up(purse.pos, 0.15) }); purse.set({ state: 1 }); g.fx('coins', { pos: up(purse.pos, 0.15) }); g.sound('cash');
         await say(g, 'back.6');
         g.cam.shot({ pos: [13, 1.15, -1], look: [14.05, 1.15, -1], fov: 30, dur: 3, to: { pos: [13.5, 1.15, -1] } });

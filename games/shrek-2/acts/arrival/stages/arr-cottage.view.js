@@ -21,8 +21,8 @@ function title(S) {
   const n = pts.length, P = new Float32Array(n * 3), from = pts.map(() => [r.range(-8, 8), r.range(-3, 5), r.range(-4, 4), r() * 0.4]);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3));
   const m = new THREE.PointsMaterial({ map: softTex(), color: new THREE.Color(2.4, 2.6, 0.6), size: 0.15, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-  const o = new THREE.Points(g, m); o.position.set(0, 3.3, 1); o.visible = false; o.frustumCulled = false; o.renderOrder = 8; S.add(o);
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), new THREE.MeshBasicMaterial({ color: 0x120a10 })); back.position.z = -4.5; back.userData.own = back.userData.ownMat = true; o.add(back);
+  const o = new THREE.Points(g, m); o.position.set(0, 3.3, 8); o.visible = false; o.frustumCulled = false; o.renderOrder = 8; S.add(o);
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), new THREE.MeshBasicMaterial({ color: 0x120a10 })); back.position.z = -6; back.userData.own = back.userData.ownMat = true; o.add(back);
   let t = 0;
   S.hooks.title = on => { o.visible = !!on; t = 0; };
   S.tick((dt, time) => {
@@ -62,7 +62,7 @@ export async function build(ctx) {
   S.light([0, 2.4, -5.4], '#ffb868', 6, 5);
   // interior
   const [ix] = IN;
-  S.light([ix, 3, 0.5], '#ffd0a0', 14, 12); S.light([ix + 3.4, 2.4, -2], '#ffe0e8', 8, 7); S.light([ix - 3.5, 2, 1], '#ffc890', 6, 8);
+  S.light([ix, 3, 0.5], '#ffd0a0', 18, 12, { always: true }); S.light([ix, 2.2, 2.5], '#ffe0c0', 10, 8, { always: true, haze: 0 }); S.light([ix + 2.6, 2.4, -1.8], '#ffe0e8', 8, 7, { always: true }); S.light([ix - 3.5, 2, 1], '#ffc890', 6, 8);
   halos(S, [[ix - 1, 2.1, -3.75, 0.5], [ix + 1.6, 2.1, -3.75, 0.5], [57.5, 1.15, 3.2, 0.6]], { k: 0.35 });
   const D = new Decals(); D.add('shadow', [57, 0.01, -2.6], 3.4, 3.4, 'up', 0, 0.5).add('shadow', [8, 0.02, -3], 5, 6, 'up', -0.5, 0.5); await D.build(S);
   title(S);
