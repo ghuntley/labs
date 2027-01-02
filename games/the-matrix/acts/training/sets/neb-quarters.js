@@ -1,12 +1,14 @@
-// SHARED SET. Other acts rely on these anchor, prop and variant names and on this rough layout.
-// Keep every anchor listed here within about a metre of its place, or update core consumers via the lead.
-import { room, block, pillar, N, S, E, W } from '../../../core/kit.js';
+// SHARED SET. Other acts rely on these anchor, prop and variant names and on this layout.
+// Every placeholder anchor, prop and variant keeps its name and position. See ../README.md.
+import { room, N, S, E, W } from '../../../core/kit.js';
 
 // Neo's bunk room (x -2..2, z -2..2) opening south onto a corridor running along X (z 2.2..4.2).
+// Prop 'door': state 0 = open (default), 1 = closed. Non-solid.
 export default {
   id: 'neb-quarters', look: 'real-world', ambience: 'ship', floor: 0, floorMat: 'metal', bounds: [-12, -2, -4, 12, 5, 6],
   colliders: [...room(-2, -2, 2, 2, 2.6, { mat: 'metal', gaps: [{ side: 's', at: 0.8, w: 1.1 }] }), ...room(-10, 2.2, 10, 4.2, 2.6, { mat: 'metal', gaps: [{ side: 'n', at: 0.8, w: 1.1 }] })],
-  anchors: { start: [0.8, 0, 1, N], bed: [-1.3, 0, -0.5, S], bedside: [-0.3, 0, -0.3, W], chair: [1.3, 0, -1.3, -0.6], door: [0.8, 0, 1.6, N], outside: [0.8, 0, 3.2, N], hall_w: [-8, 0, 3.2, E], hall_e: [8, 0, 3.2, W], lurk: [3, 0, 3.4, W] },
+  anchors: { start: [0.8, 0, 1, N], bed: [-1.3, 0, -0.5, S], bedside: [-0.3, 0, -0.3, W], chair: [1.3, 0, -1.3, -0.6], door: [0.8, 0, 1.6, N], outside: [0.8, 0, 3.2, N], hall_w: [-8, 0, 3.2, E], hall_e: [8, 0, 3.2, W], lurk: [3, 0, 3.4, W],
+    bed_edge: [-0.95, 0, -0.4, E], shelf: [0.3, 0, -1.4, N], hall_mid: [-3, 0, 3.2, E] },
   props: { bed: { kind: 'bunk', pos: [-1.3, 0, -0.5], size: [1, 0.5, 2.1] }, door: { kind: 'door', pos: [0.8, 0, 2.1], size: [1.1, 2.2, 0.1], mat: 'metal' } },
   env: { interior: true }, variants: { night: { env: { dim: 0.35 } } },
 };
