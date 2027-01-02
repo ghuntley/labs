@@ -74,7 +74,7 @@ export default chapter('bounty', lines, 'donkey oldwoman captain guard witch bea
     });
     each(guards, a => a.pose(null));
     quip(g, 'flee.2'); g.after(3, () => quip(g, 'flee.3'));
-    await g.games.flee({ to: 't3', via: ['t1', 't2'], chasers: guards.slice(0, 4), text: 'Run for the trees!', gentle: true, speed: 4.4 });
+    await g.games.flee({ to: 't3', via: [[5, 47], 't1', 't2'], chasers: guards.slice(0, 4), text: 'Run for the trees!', gentle: true, speed: 4.4 });
   }),
 
   scene('bump', 'You and What Army?', [442, 477], 'swamp-woods', async g => {

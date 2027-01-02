@@ -61,7 +61,7 @@ export function meet(g, a, b, gap = 2.4) { const p = rel(g, a, 0, gap, 'back'); 
 function pin(a, at, seat, clip) { a.halt(); a.turn(null); if (a.mode === 'walk') a.data.pinned = true; a.mode = 'fixed'; if (at != null) a.place(at); a.data.seat = seat; a.pose(clip); return a; }
 export function sit(a, at, seat = 0.5, clip = 'sit') { return pin(a, at, seat, clip); }
 export function lie(a, at, seat = 0, clip = 'lie') { pin(a, at, seat, clip); if (clip === 'sleep') a.emote('sleep'); return a; }
-export function stand(a, at) { a.halt(); a.pose(null); delete a.data.seat; if (a.data.pinned) { delete a.data.pinned; a.mode = 'walk'; } if (a.face === 'sleep') a.emote('neutral'); if (at) a.place(at); return a; }
+export function stand(a, at) { a.halt(); a.pose(null); delete a.data.seat; if (a.data.pinned || (a.mode === 'fixed' && !a.mount && a.g?.player === a)) { delete a.data.pinned; a.mode = 'walk'; } if (a.face === 'sleep') a.emote('neutral'); if (at) a.place(at); return a; }
 export function fixed(g, who, at, o = {}) { return g.add(who, at, { mode: 'fixed', ...o }); }
 export function pal(g, who, o = {}) { const a = g.actor(o.id || who.split(':')[0]) || g.add(who, o.at || rel(g, g.player, o.side ?? 1.8, -1)); a.follow(g.player, { gap: o.gap ?? 1.4, side: o.side ?? 1.8 }); return a; }
 // Walk with a time cap so a blocked path never stalls a scene.
