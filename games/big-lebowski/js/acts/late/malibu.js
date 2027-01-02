@@ -1,12 +1,3 @@
-// 18. Stay Out of Malibu (stand-in)
-export default {
-  standin: true,
-  lines: `
-#open
-stranger [folksy | easygoing storyteller]: This part of the story is still being written.
-`,
-  scenes: [{
-    id: 'open', title: "Stay Out of Malibu", set: 'chief', look: 'night', me: ['dude', 'start'],
-    *run(g) { yield g.talk('open'); },
-  }],
-};
+// malibu (dialogue only; scenes to come)
+import lines from './lines/malibu.js';
+export default { lines, scenes: [{ id: 'open', title: 'malibu', set: 'diner', *run(g) {} }] };

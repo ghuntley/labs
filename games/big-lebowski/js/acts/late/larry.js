@@ -1,12 +1,3 @@
-// 15. Is This Your Homework? (stand-in)
-export default {
-  standin: true,
-  lines: `
-#open
-stranger [folksy | easygoing storyteller]: This part of the story is still being written.
-`,
-  scenes: [{
-    id: 'open', title: "Is This Your Homework?", set: 'sellers', look: 'night', me: ['dude', 'start'],
-    *run(g) { yield g.talk('open'); },
-  }],
-};
+// larry (dialogue only; scenes to come)
+import lines from './lines/larry.js';
+export default { lines, scenes: [{ id: 'open', title: 'larry', set: 'diner', *run(g) {} }] };
