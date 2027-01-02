@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Dungeon Crawler Carl · The World Dungeon</title>
+<meta name="description" content="Play the first book of Dungeon Crawler Carl: 48 chapters of barefoot brawling, loot boxes, bosses and alien television with Princess Donut at your side. Solo or in a live crawl.">
+<meta name="theme-color" content="#0b0810">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="modulepreload" href="../skyspine/vendor/three.module.min.js">
+<link rel="preload" href="assets/bungee.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=fa48a86b">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{
+"./core/bot.js":"./core/bot.js?v=07b50e41",
+"./core/combat.js":"./core/combat.js?v=d0961fa4",
+"./core/coop.js":"./core/coop.js?v=e056badb",
+"./core/data.js":"./core/data.js?v=a1aa918a",
+"./core/game.js":"./core/game.js?v=e6cbcb25",
+"./core/layout.js":"./core/layout.js?v=318562ef",
+"./core/net.js":"./core/net.js?v=5ba1a8c9",
+"./core/spoken.js":"./core/spoken.js?v=8df15926",
+"./core/state.js":"./core/state.js?v=cf564196",
+"./core/tuning.js":"./core/tuning.js?v=5e685f5b",
+"./core/util.js":"./core/util.js?v=2489c6b2",
+"./js/actor.js":"./js/actor.js?v=5f624ecc",
+"./js/anim.js":"./js/anim.js?v=7ef199ed",
+"./js/arch.js":"./js/arch.js?v=2e7db3dc",
+"./js/atmos.js":"./js/atmos.js?v=2f4026e0",
+"./js/audio.js":"./js/audio.js?v=c77dfb9f",
+"./js/creatures.js":"./js/creatures.js?v=46b95a49",
+"./js/cues.js":"./js/cues.js?v=c71b8f8a",
+"./js/decals.js":"./js/decals.js?v=89b3b6f0",
+"./js/dom.js":"./js/dom.js?v=f824190c",
+"./js/fx.js":"./js/fx.js?v=193d2609",
+"./js/geo.js":"./js/geo.js?v=900a3f21",
+"./js/hud.js":"./js/hud.js?v=5a8c253d",
+"./js/human.js":"./js/human.js?v=03f41135",
+"./js/icons.js":"./js/icons.js?v=369902dc",
+"./js/input.js":"./js/input.js?v=9fcea79c",
+"./js/light.js":"./js/light.js?v=a71ff9d4",
+"./js/live.js":"./js/live.js?v=845399d3",
+"./js/looks.js":"./js/looks.js?v=92b67ab3",
+"./js/main.js":"./js/main.js?v=eec9b996",
+"./js/menu.js":"./js/menu.js?v=0cc32322",
+"./js/mesh.js":"./js/mesh.js?v=fa6dc08d",
+"./js/model.js":"./js/model.js?v=c3c759e0",
+"./js/opus.js":"./js/opus.js?v=1651d15b",
+"./js/post.js":"./js/post.js?v=5bcf0483",
+"./js/props.js":"./js/props.js?v=3086ddd4",
+"./js/scenes.js":"./js/scenes.js?v=6cf208f5",
+"./js/sets.js":"./js/sets.js?v=b8c4009e",
+"./js/sounds.js":"./js/sounds.js?v=7846df01",
+"./js/stage.js":"./js/stage.js?v=aecd183a",
+"./js/street.js":"./js/street.js?v=3adfeee6",
+"./js/surface.js":"./js/surface.js?v=71252c94",
+"./js/three.js":"./js/three.js?v=5017ee30",
+"./js/trailer.js":"./js/trailer.js?v=baab1c2a",
+"./js/vendor/opus-decoder.js":"./js/vendor/opus-decoder.js?v=4ff19c08",
+"./js/view.js":"./js/view.js?v=4401df70",
+"./js/voice.js":"./js/voice.js?v=c53ad948",
+"./js/well.js":"./js/well.js?v=335216fa",
+"./js/world.js":"./js/world.js?v=5bb1ac86",
+"./story/chapters.js":"./story/chapters.js?v=866bb8d7"
+}}</script>
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js?v=eec9b996"></script>
+</head>
+<body data-screen="loading" data-mode="">
+<div id="game">
+  <canvas id="scene" aria-label="Game view"></canvas>
+  <div id="surface" data-game-controls></div>
+  <div id="vignette"></div>
+  <div id="flash"></div>
+
+  <div id="hud" hidden>
+    <div id="plates" aria-hidden="true"></div>
+    <div id="marker" hidden><i></i></div>
+
+    <div id="top">
+    <section id="tl">
+      <div id="me" class="frame">
+        <div class="lvl"><b id="lvl">1</b></div>
+        <div class="bars">
+          <div class="who"><b id="mename">Carl</b><span id="stars"></span><span id="pts" hidden></span></div>
+          <div class="bar hp" id="hpbar"><i class="lag"></i><i class="fill"></i><span></span></div>
+          <div class="bar mp" id="mpbar"><i class="fill"></i><span></span></div>
+          <div class="bar xp" id="xpbar"><i class="fill"></i></div>
+        </div>
+        <b id="myhit" class="hit"></b>
+      </div>
+      <div id="cat" class="frame small">
+        <div class="lvl" id="caticon"></div>
+        <div class="bars">
+          <div class="who"><b>Princess Donut</b></div>
+          <div class="bar hp" id="chpbar"><i class="lag"></i><i class="fill"></i></div>
+          <div class="bar mp" id="cmpbar"><i class="fill"></i></div>
+        </div>
+      </div>
+      <div id="status"></div>
+      <div id="goal"><div class="lbl">Objective <span id="goaldist"></span></div><div id="goaltext"></div><div id="goalmeta"></div></div>
+      <div id="feed" aria-live="polite"></div>
+    </section>
+
+    <section id="tr">
+      <div class="row">
+        <button id="btn-menu" class="sq" aria-label="Crawler menu" title="Crawler menu (Tab)"></button>
+        <button id="btn-pause" class="sq" aria-label="Pause" title="Pause (Esc)"><svg viewBox="0 0 24 24" class="ic"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="3.5" fill="none"/></svg></button>
+      </div>
+      <canvas id="minimap" width="180" height="180" aria-hidden="true"></canvas>
+      <div id="ratings" hidden>
+        <div class="counts"><span title="Views" id="c-views"></span><span title="Followers" id="c-fol"></span><span title="Favorites" id="c-fav"></span></div>
+        <div class="lbl" id="hypelbl">Hype</div><div class="bar hype"><i id="hypebar"></i></div>
+      </div>
+      <div id="purse"></div>
+      <div id="crawl">
+        <div class="row"><span id="net" class="pill">Solo</span><button id="btn-gift" class="sq sm" aria-label="Send a potion to other crawlers" title="Gift a potion (G)"></button></div>
+        <div class="bar shared" title="Shared ratings"><i id="sharedbar"></i></div>
+        <ol id="roster"></ol>
+      </div>
+      <div id="chat" aria-hidden="true"></div>
+    </section>
+
+    <section id="tc">
+      <div id="clock"><span class="lbl" id="clocklbl">Time to level collapse</span><b id="clockv"></b></div>
+      <div id="showtag" hidden><i></i><span>LIVE</span><b id="showname"></b></div>
+      <div id="boss" hidden><div id="bossrank" class="lbl"></div><div id="bossname"></div><div class="bar boss" id="bossbar"><i class="lag"></i><i class="fill"></i></div><div id="bossclue"></div></div>
+      <div id="timer" hidden></div>
+      <div id="target" hidden><b id="tname"></b><div class="bar hp"><i id="tbar" class="fill"></i></div></div>
+      <div id="raid" hidden><span class="lbl">World event</span><b id="raidname"></b><div class="bar raid"><i id="raidbar"></i></div></div>
+      <div id="callrow"><b id="callout"></b><b id="theirhit" class="hit"></b></div>
+      <div id="banner"><div id="bkicker" class="lbl"></div><div id="btitle"></div><div id="bsub"></div></div>
+      <div id="toasts" aria-live="polite"></div>
+    </section>
+    </div>
+
+    <div id="intro" hidden><div class="lbl">Boss battle!</div><div id="introrank"></div><h2 id="introname"></h2><p id="introdesc"></p><p id="introclue"></p></div>
+
+    <div id="bc">
+      <div id="caps">
+        <div id="bark" aria-live="polite"></div>
+        <div id="refuse" role="status"></div>
+        <div id="hint" hidden></div>
+      </div>
+      <button id="prompt" hidden><kbd>E</kbd><span></span></button>
+      <div id="ridehud" hidden><div><span class="lbl">Distance</span><div class="bar"><i id="ridebar"></i></div></div><div><span class="lbl">Boost heat</span><div class="bar heat"><i id="heatbar"></i></div></div><div id="gapbox"><span class="lbl">Elemental</span><b id="gapv"></b></div></div>
+      <div id="hotbar" data-game-controls></div>
+    </div>
+
+    <div id="touch" data-game-controls hidden>
+      <div id="stick"><i></i></div>
+      <div id="pads">
+        <button data-act="light" id="t-light" aria-label="Punch"></button>
+        <button data-act="heavy" id="t-heavy" aria-label="Heavy strike"></button>
+        <button data-act="stomp" id="t-stomp" aria-label="Stomp"></button>
+        <button data-act="roll" id="t-roll" aria-label="Dodge roll"></button>
+      </div>
+    </div>
+
+    <section id="talk" hidden aria-live="polite">
+      <div id="talkbox" role="button" tabindex="-1" aria-label="Continue">
+        <div id="talkwho"></div>
+        <h3 id="talktitle" hidden></h3>
+        <p id="talktext"></p>
+        <div id="talkreward" hidden></div>
+        <span id="talknext">▼</span>
+      </div>
+      <div id="talkctl"><button id="auto" aria-pressed="false">Auto</button><button id="skip">Skip <kbd>X</kbd></button></div>
+    </section>
+
+    <section id="ask" class="overlay dock" hidden><div class="panel"><div class="lbl">Your move</div><h2 id="askq"></h2><div id="choices"></div></div></section>
+
+    <section id="boxes" hidden>
+      <div class="panel">
+        <div class="lbl" id="boxcount"></div>
+        <h2 id="boxname"></h2>
+        <div id="boxqueue"></div>
+        <ul id="boxloot"></ul>
+        <div class="row"><button id="openbox" class="primary">Open <kbd>Space</kbd></button><button id="openall">Open all</button></div>
+      </div>
+    </section>
+
+    <section id="craft" class="overlay dock" hidden>
+      <div class="panel">
+        <div id="craftinfo">
+          <div class="lbl">Crafting <span id="crafttime"></span></div>
+          <h2 id="craftname"></h2>
+          <ol id="craftsteps"></ol>
+        </div>
+        <div id="craftgo">
+          <div id="craftbar"><i id="craftzone"><i id="craftperfect"></i></i><b id="craftneedle"></b></div>
+          <div id="craftmsg">Stop the needle in the zone</div>
+          <button id="crafthit" class="primary">Build <kbd>Space</kbd></button>
+        </div>
+      </div>
+    </section>
+
+    <section id="cmenu" class="overlay" hidden aria-label="Crawler menu">
+      <div class="panel wide">
+        <header><nav id="tabs" role="tablist"></nav><button id="menuclose" class="primary">Close</button></header>
+        <div id="menugoal" hidden></div>
+        <div id="menubody" class="scroll"></div>
+      </div>
+    </section>
+
+    <section id="dead" class="overlay dock" hidden><div class="panel"><div class="lbl">You have died</div><h2>Wasted</h2><p id="deadwhy"></p><p id="deadquip" class="note"></p><div class="menu"><button id="retry" class="primary">Try again</button><button id="deadquit">Quit to title</button></div></div></section>
+
+    <section id="end" class="overlay dock" hidden><div class="panel"><div class="lbl" id="endkicker"></div><h2 id="endtitle"></h2><div id="endscore">0</div><dl id="endstats"></dl><p id="endnote" class="note"></p><div class="menu"><button id="next" class="primary">Next chapter</button><button id="endquit">Quit to title</button></div></div></section>
+  </div>
+
+  <main id="title" class="screen" hidden>
+    <div class="brand">
+      <div class="kicker"><i></i>Now broadcasting live from Earth</div>
+      <h1><span>Dungeon</span><span>Crawler</span><em>Carl</em></h1>
+      <p class="tag">No pants. One very opinionated cat. Forty-eight chapters.</p>
+    </div>
+    <nav class="menu" aria-label="Main menu">
+      <button id="play" class="primary"><b id="playlabel">Enter the dungeon</b><small id="playsub"></small></button>
+      <div class="row"><button id="chapters">Chapters</button><button id="newgame" hidden>New crawl</button></div>
+      <div class="seg" id="diffs" role="radiogroup" aria-label="Difficulty"></div>
+      <div class="seg" id="modes" role="radiogroup" aria-label="Online play"><button role="radio" data-m="live">Live crawl</button><button role="radio" data-m="solo">Offline</button></div>
+      <div class="row"><button id="settings">Settings</button><button id="help">How to play</button></div>
+      <span id="host"></span>
+    </nav>
+    <footer id="record"></footer>
+  </main>
+
+  <section id="pausemenu" class="screen modal" hidden aria-label="Paused">
+    <div class="panel">
+      <div class="lbl" id="pausekicker"></div>
+      <h2>Paused</h2>
+      <p id="pausenote"></p>
+      <nav class="menu">
+        <button id="resume" class="primary">Resume</button>
+        <button id="skipstep">Skip this objective</button>
+        <button id="restart">Restart chapter</button>
+        <div class="row"><button id="settings2">Settings</button><button id="help2">How to play</button></div>
+        <button id="quit">Save and quit</button>
+      </nav>
+    </div>
+  </section>
+
+  <dialog class="dlg" id="dlg-chapters" aria-labelledby="h-ch">
+    <header><h2 id="h-ch">Chapters</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <label class="check"><input type="checkbox" id="unlockall"> Unlock every chapter</label>
+    <div class="scroll" id="chlist"></div>
+  </dialog>
+  <dialog class="dlg" id="dlg-settings" aria-labelledby="h-settings">
+    <header><h2 id="h-settings">Settings</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll" id="opts"></div>
+  </dialog>
+  <dialog class="dlg" id="dlg-help" aria-labelledby="h-help">
+    <header><h2 id="h-help">How to play</h2><button class="close" data-close aria-label="Close">✕</button></header>
+    <div class="scroll help" id="helpbody"></div>
+  </dialog>
+
+  <div id="loading"><div class="lbl" id="loadkicker">Dungeon Crawler Carl</div><div id="loadtext">Collapsing the surface world</div><div class="bar"><i id="loadbar"></i></div></div>
+  <div id="error" hidden><h2>Broadcast interrupted</h2><p id="errmsg"></p><button id="reload" class="primary">Try again</button></div>
+</div>
+</body>
+</html>

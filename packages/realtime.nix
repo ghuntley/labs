@@ -225,6 +225,9 @@ buildNpmPackage {
     cp ${../games/xwing/core/coast.js} "$xw/coast.js"
     cp ${../games/xwing/core/battle.js} "$xw/battle.js"
     cp ${../games/xwing/core/net.js} "$xw/net.js"
+    # Dungeon Crawler Carl's shared ratings meter and World Event boss.
+    mkdir -p $out/games/dungeon-crawler-carl/core
+    cp ${../games/dungeon-crawler-carl/core/net.js} $out/games/dungeon-crawler-carl/core/net.js
     # Snow Crash's shared uplink and race referee run identically offline and on the hub.
     mkdir -p $out/games/snow-crash/core
     cp ${../games/snow-crash/core/net.js} $out/games/snow-crash/core/net.js

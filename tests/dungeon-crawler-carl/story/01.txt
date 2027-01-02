@@ -1,0 +1,765 @@
+# 1 | 2:23 AM | street | lay=street donut=none clock="Jan 3, 2:13 AM" lvl=1 music=calm
+@npc parsons window hidden
+@donut tree
+
+== 1 talk
+n: Seattle. A Tuesday just past midnight, January 3rd. A winter storm has half the country frozen, and tonight it is well below zero.
+carl: Name's Carl. Twenty-seven, ex-Coast Guard, now I fix the wiring on rich people's party boats.
+carl: A few days ago my girlfriend Bea flew to the Bahamas for New Year's. She forgot to mention her ex was going. I saw the photo.
+!codex Carl | Twenty-seven, former Coast Guard, marine electrician in Seattle. He ended things with Beatrice days before the world ended.
+
+== 2 use phone at=door | Check Bea's last message
+* Bea's message | n: "My parents can't get over the Cascades in this weather. Please watch Princess Donut until I'm back."
+>carl: Her cat has her own bedroom. Best in Show ribbons, trophies, fifty framed photos of that squashed, furious face.
+>carl: I don't do drama. But I'll admit I like the little monster. She sits on my lap while I game and dares me to move her.
+>!codex Princess Donut the Queen Anne Chonk | A prize-winning tortoiseshell Persian, worth more than Carl earns in a year. Her own room in the apartment was a shrine of show ribbons.
+
+== 3 go tree | Go to the tree under your window
+^!codex The open window | After the breakup Carl took up smoking indoors out of spite. Cracking the window for Donut's sake gave her the one escape route she ever took.
+~carl: Two in the morning, I crack the window for a smoke, and for the first time in her life she jumps out.
+~carl: Boots in the basement dryer. So it's boxers, a leather jacket and Bea's pink Crocs. Perfect.
+
+== 4 do call n=2 at=tree | Call Donut down from the tree
+>carl: Donut! Come on, you little menace! Pspsps. I should have brought treats.
+>!spawn parsons window
+>parsons: What in God's name is going on out here? Carl, is that you?
+>carl: Sorry, Mrs. Parsons. My cat got out. I'm trying to get her in before she freezes.
+>parsons: Looks to me like you're the one who's going to freeze to...
+>!hide parsons
+>!fx collapse
+>!clock "Jan 3, 2:23 AM"
+
+== 5 talk
+n: The seven-storey building folds into the earth like a can under a giant boot. Streetlights, cars, every roof in the city: gone.
+carl: What the hell?
+!donut carry
+n: Donut drops into your arms. Where your home stood there is only a rectangle of churned dirt. Anyone who was under a roof is gone with it.
+!codex The Collapse | At 2:23 AM Pacific, every enclosed space on Earth was crushed flat. Trees, bicycles and a booted moped were left behind.
+
+== 5 use rubble at=spread | Look for anything left standing
+* Bike rack | n: The bicycles are untouched. So is Marjory Williams's moped, still wearing its parking boot.
+* Stop sign | n: The stop sign survived. The street sign beside it didn't. None of this follows any rule you know.
+* Empty parking space | n: Car-shaped pits in the asphalt, as if each car was yanked straight down toward the core of the planet.
+
+== 6 talk
+sys: Surviving humans, take note.
+carl: Who's there? What is this?
+n: You kick at the floating words and lose a Croc. The letters crawl downward in an alien script, and somehow you can read them.
+sys: Under the Precious Elemental Reserves Code, your planet missed its fifty-Solar window to appeal. Earth has been seized and is being mined.
+sys: Survivors may try to reclaim what was taken. Your regent, the Borant Corporation, has chosen option three: the 18-Level World Dungeon.
+sys: Clear the eighteenth floor and regency of this planet passes to you. I am the neutral System AI assigned to enforce the rules.
+sys: Entrances open shortly and stay open for one hour. Once inside, there is no way out except through all eighteen floors, or by certain other arrangements.
+!codex The Borant Corporation | Regent of Earth's solar system. Borant runs the World Dungeon and owns the rights to broadcast and exploit everything that happens in it.
+
+== 7 talk
+sys: There are 150,000 entrances to floor one. You have five days to find stairs down. Each floor has half as many entrances as the last. Floor eighteen has two entrances and one exit.
+sys: When a floor's time runs out, it is reclaimed along with everyone still on it. Find a tutorial guild at once. Appeals go in writing to your nearest Syndicate office.
+sys: Thank you for being part of the Syndicate. Have a great day.
+!codex The World Dungeon | Eighteen floors. Entrances halve with each descent: 150,000, 75,000, 37,500 and on down to two. Overstay a floor and it is reclaimed with you inside.
+carl: I can't feel my legs. There's a fire a few blocks over. Move, Carl.
+
+== 8 go far cold=40 | Head for the distant fire before you freeze
+~carl: A world dungeon. Like the tabletop games I played on active duty. This is insane.
+>!fx horn
+>!fx beacon
+>carl: A horn. And that light, right where the thrift store used to be. I can feel the heat from here.
+
+== 8 go end cold=30 | Run into the light
+~n: More pillars of light rise across the ruins of the city. The fire is too far. The light is warm.
+
+# 2 | Crawler 4,122 | stairs | lay=stairs donut=carry clock="5 days" lvl=1 music=explore
+== 9 go end | Descend the iron stairs
+^sys: Dungeon Floor 1. Time to level collapse: five days.
+~carl: A city of a million people, and I'm the only one on these stairs.
+~n: The wrought-iron steps are carved with fish, or demons. All of it built minutes ago out of the city above.
+
+== 9 use gate at=end | Examine the great door
+* Carved door | card: Kua-Tin relief | This carving shows a Kua-Tin, ruling species of the Borant System and chief owners of the Borant Corporation. Remember the face. There may be a quiz.
+>carl: Tooltips. I can open and close them just by thinking. They're inside my head.
+>!codex Kua-Tin | The fish-like rulers of the Borant System. Their likeness is carved into the entrance stairs and the thirty-foot doors of the dungeon.
+
+== 10 talk
+!set hall lay=entry
+n: The doors swing open on a torchlit tunnel wide enough for two lanes of traffic.
+carl: Ow! Donut!
+!donut lead
+!fx slam
+sys: Welcome, Crawler. Welcome to the First Floor!
+!clock "4d 23h 48m"
+carl: A countdown in the corner of my eye. And Donut's swatting at the air. She sees it too.
+
+== 11 use donut | Look closely at Donut
+* Inspect Donut | card: Crawler #4,119 "Princess Donut" | Level 1. Race: Cat. Class: not yet assigned.
+>sys: You are Crawler Number 4,122, "Carl." Race: Human. Level 1. A new race and class await on the third floor.
+>!hud on
+>!ach Crazy Cat Lady | You brought a cat into the World Dungeon. Adorable. | bronze Pet
+>!ach Trailblazing Crazy Cat Lady | You are the very first crawler to bring a cat. Enjoy the prize before something eats you both. | legendary Pet
+>!ach Early Adopter | Among the first 5,000 through the door. Sucker. | silver Adventurer
+>!ach Empty Pockets | No supplies at all. You do plan on eating, right? | bronze Adventurer
+>!ach Why Aren't You Wearing Pants? | You came to the apocalypse in your underwear. Seriously? | gold Apparel
+>!ach Unarmed Combat | No weapon either. Brave or foolish. Good luck, action hero. | bronze Weapon
+>!ach Loner | Not one human friend came with you. Reward: nothing. You are so dead.
+
+== 12 go sign | Follow the neon sign down the tunnel
+^!donut follow
+~carl: Menu? Stats? Nothing. The voice said find a tutorial guild.
+>!card "Da Tutorial Guild" | A blazing neon arrow points into a pitch-black alley.
+>carl: That has to be it. Right?
+
+== 12 go trap | Step into the dark alley
+>!ach Fall Into an Obvious Trap | Reward: perhaps a nicer afterlife. You're about to find out.
+>!fx alarm
+>!prop dozer lurk
+>carl: Nope. Nope! There go the Crocs.
+
+== 13 flee side chaser=dozer | Outrun the Murder Dozer
+sys: Goblin Murder Dozer. A steam-powered contraption for flattening crawlers. Hope your tetanus shot is current.
+~carl: Left is too narrow and too obvious. Straight is too far. Right it is!
+>!codex Goblin Murder Dozer | A rust-bucket tractor on tank treads with a spinning spiked drum, crewed by two level 2 goblins and a level 3 Goblin Engineer in a cooking pot.
+
+== 14 use door at=end | Knock on the Tutorial Guild door
+* Tutorial Guild | sys: You found and read an official dungeon sign. Wow, literacy. Signs are now highlighted and guilds show on your minimap.
+>!ach Official Signage | You discovered and read an official dungeon sign. Nearby guilds now appear on your minimap.
+>!flag minimap
+>!unprop dozer
+>!spawn mordecai end
+>mordecai: Whaddya want? Mobs aren't allowed in here!
+>carl: I'm a crawler! Let me in!
+>mordecai: A crawler? We opened? Nobody tells old Mordecai anything. There used to be a newsletter. Budget cuts, I bet. I thought we had two more years!
+
+== 15-16 fight goblin:2 at=here tough=1.5 cue=0,hit | Fight off the goblins
+mordecai: Too slow, kid. Can't open up with mobs right outside. Rules are rules.
+carl: Then tell me how to open these loot boxes!
+mordecai: Awards and Boxes tab. Which you can't reach until you finish the tutorial. And boxes only open in a safe zone.
+~carl: Is that a pineapple on a stick?
+~n: A jab, a hook. The Coast Guard drills more hand-to-hand than anyone gives it credit for.
+>!ach You've Inflicted Damage on a Mob | Hopefully it won't hit back. It probably will.
+>!ach You've Killed a Mob! | He probably had a family. Reward: you can now earn experience.
+>!ach Bare-Handed | You killed an armed mob with your bare hands. That's a little unhinged. | bronze Weapon
+>!ach Punching Up | You killed a mob of a higher level than yourself. Don't let it go to your head. | bronze Adventurer
+
+== 17 talk
+mordecai: Hey! Stop! You can't come in here!
+carl: Whose side are you on?
+!donut none
+n: He isn't yelling at you. Donut has slipped through the gap in the door.
+mordecai: Kid, get your creature! I'll be in trouble if a crawler sneaks in against the rules!
+carl: Then open the door. It's clear for about five more seconds!
+!fx slam
+n: You dive inside as the Murder Dozer thunders past, brakes screaming.
+
+# 3 | Boiler Breach | guild | lay=room donut=follow clock="4d 23h 40m" lvl=1 safe=1 music=calm
+@npc mordecai npc1
+== 18 talk
+sys: Tutorial Guild Hall. This is a Safe Zone. Warning: level timers are still active.
+!ach You've Entered a Guildhall! | Congratulations, you know how doors work. That warm feeling is your reward.
+!card Mordecai, Rat Hooligan, Level 50 | Guildmaster. Non-combatant NPC. Hooligans are the smartest, quickest and ugliest of the Rat-Kin, mixing brawn with a little magic.
+carl: Is this the only way out, Morty?
+mordecai: It's Mordecai, kid. And yes.
+!donut shelf
+!fx crash
+mordecai: Mom! Your creature knocked over my mother's urn! Get it down from there. I think I'm allergic.
+
+== 18 use donut | Get Donut off the shelf
+* Grab Donut | carl: Come here, you. Mordecai, will those goblins wait outside?
+>mordecai: One might. The other will fetch the clan. Give them an hour and the whole family shows up.
+>carl: Then don't you dare lock this door.
+>mordecai: You're tracking my mother's ashes everywhere!
+
+== 19 go next sneak=1 | Sneak up behind the stuck Murder Dozer
+^!set tunnel lay=corridor
+^!donut none
+^!prop dozer mid
+~n: The dozer has overshot and wedged its spiked drum against the wall. Both goblins have their backs to you.
+
+== 20 use dozer at=mid | Climb the bone ladder and throw the goblin
+* Bone ladder | n: The rungs bite into your bare feet. You haul the first goblin up and hurl him over the engineer's head, straight into the spinning drum.
+>engineer: You're not speaking your language, slave. You're speaking Syndicate Standard. They put it in your head. You really think you'll last past...
+>carl: Gimme that pot.
+>!give pot 1
+>!codex Syndicate Standard | The common tongue of the Syndicate, installed directly in every crawler's brain.
+
+== 21 fight engineer:1 at=here need=stomp tough=1.2 | Finish the Goblin Engineer. Stomp him!
+carl: Six foot three, two hundred and thirty pounds. My dad was a linebacker. This is going to hurt you more than me.
+>!ach Happy Feet | You crushed an opponent with your bare feet. Oh my. I am unsettlingly pleased about this. | gold Shoe
+
+== 21 flee start time=12 | Boiler breach! Get back to the guild
+^!card Goblin Murder Dozer | Boiler breach imminent.
+>!fx boom
+>!ach Boom! | You set off a wall-shaking explosion inside the dungeon. | silver Goblin
+>!lvl 2
+>!ach Level-Up, Baby! | You earned enough experience to gain a level. Levelling is your job, so no prize.
+
+== 22 talk
+!set guild lay=room
+!donut follow
+!spawn mordecai npc1
+mordecai: What did you do, kid? That door can stop a kinetic strike from orbit!
+carl: The bulldozer got stuck and blew up.
+mordecai: Boiler breach. Their shaman probably rigged it to aim the blast at the nearest non-goblin. Lucky you were inside. Also, your cat used my mother's ashes as a litter box.
+carl: What is this place? Is everyone dead? Who are you?
+mordecai: Slow down. I was a crawler once, long ago. I reached floor eleven and knew I'd go no further. From floor ten down they offer ways out. The deeper you get, the better the deal.
+
+== 23 use photo at=shelf | Look at Mordecai's photograph
+* Oval photograph | n: A golden, eagle-like being with wings folded behind it. Its eyes seem to follow you.
+>mordecai: My brother. I was born a Skyfowl and chose Changeling on floor three. Each time they move my guildhall I take the shape of some mob from that floor.
+>mordecai: After floor three collapses I run a magic guild much deeper down. Few crawlers ever reach me there.
+>carl: Then how does this game know our jokes and our movie stars?
+>mordecai: Every dungeon is tailored to its world. They study you for a very long time. I'm not supposed to say so.
+>!codex Mordecai | Born a Skyfowl, he became a Changeling and crawled to floor eleven before taking an exit deal as a guildmaster. His form changes on every floor.
+
+== 24 talk
+mordecai: This is the seventh or eighth human-seeded world I've seen. You always ask why. Skyfowl last longer because we roll with it.
+carl: Human-seeded? Like a crop?
+!pose mordecai sit
+mordecai: Fine. The short version. Pull up a chair.
+!codex Exit deals | From the tenth floor onward, crawlers are offered ways to leave the dungeon. Deeper floors bring better terms.
+
+# 4 | The Tutorial | guild | lay=room donut=follow clock="4d 23h 10m" lvl=2 safe=1 music=calm
+@npc mordecai npc1
+== 25 talk
+mordecai: The Syndicate seeds worlds with six starter species. Humans are one. They plant you, wait for a government, make "first contact," then come back millennia later to mine.
+mordecai: Your first contact was around when those pyramids went up. You had fifty years to claim sovereignty. Nobody filed.
+carl: How do you know so much about us?
+mordecai: The advance team arrived in your 1930s. I started prep in 1964. Once walked among you as a human and lifted a stack of spy movies from a video store.
+mordecai: The minerals they take would fit on one transport. The real money is the game.
+!codex First contact | Borant's legal claim rests on a "first contact" made thousands of years ago. Its advance team for this season arrived on Earth in the 1930s.
+
+== 26 talk
+mordecai: Three billion star systems. Every season a new Dungeon Crawler World premieres, and quintillions tune in.
+carl: So it's a reality show.
+mordecai: Closer to a death-match game show. I loved that island one, by the way.
+n: Bea always wanted to be on television. It was five in the morning in the Bahamas. You push the thought away.
+!fx magic
+sys: You have been granted access to the Crawler Menu.
+!flag menu
+
+== 27 menu map | Open your map
+mordecai: Green dot is you. Blue is other crawlers, white is NPCs like me, red is mobs. An X marks a corpse.
+>mordecai: Nobody else sees your menus. Except me, while you're in my guild.
+
+== 27 menu stats | Check your stats
+>carl: Strength six. Intelligence three? My buddy Billy Maloney once relieved himself on a cop's bike. He deserves the three.
+>mordecai: Intelligence told you whose bike it was. Wisdom told you not to. Wisdom is hidden; changing it rewrote people's personalities.
+>mordecai: You bank three stat points per level, but they stay locked until you pick a race and class on floor three.
+
+== 28 talk
+carl: Why wait until floor three?
+mordecai: Rebuilding someone cell by cell is expensive. Why spend it on a crawler who'll be eaten by a flytrap on day one?
+n: Training pays off early down here: you may assign one bonus point per level. The rest stay banked for floor three.
+!codex Stats | Strength, Intelligence, Constitution, Dexterity and Charisma. An average adult scores three to five. Carl starts at 6, 3, 5, 5 and 4. A hidden Wisdom stat can't be changed.
+
+== 29 menu ratings | Open the Ratings screen
+mordecai: This is the most important menu in the game. Your life depends on it.
+>mordecai: No live viewers on floor one. But make the highlight reel and millions will follow you on day two.
+>mordecai: Don't just kill the shambling acid impaler. Kill it with style. Get a catchphrase. I had thirty million followers and four patrons.
+>carl: The shambling what?
+>mordecai: Focus! Views lead to followers. Followers lead to favorites. Favorites lead to patrons.
+>!flag style
+
+== 30 do taunt n=1 | Show Mordecai some style
+~mordecai: Chutzpah, kid! The "it" factor!
+>mordecai: Patrons sponsor you with boxes. Six tiers: Bronze, Silver, Gold, Platinum, Legendary, Celestial. Only patrons send Benefactor Boxes, with tech from off-world.
+>carl: So I show off for aliens and maybe win a box of toilet paper.
+>mordecai: Exactly! Though toilet paper is free. Restrooms are everywhere, and they're the one place cameras can't go.
+>mordecai: Also. Whenever a crawler names the Syndicate or Borant, the AI records it. Insult them on camera and your experience may be "accelerated."
+>!codex Ratings and patrons | Eight seconds of watching counts as a view. Views, followers and favorites attract patrons, usually corporations, who buy Benefactor Boxes as advertising.
+
+== 31 menu skills | Review your skills
+>n: Pages of skills: Breathing 3, Walking 4, operating one specific universal remote 1. Filtered down: Unarmed Combat 3, Basic Electrical Repair 6, Swimming 4.
+>mordecai: Not bad. Skills grow with practice. Health regenerates with Constitution and refills when you descend. There is no respawning. Dead is dead.
+
+== 32 do heal n=1 | Cast your Heal spell
+^!learn heal
+^!hurt 0.25
+mordecai: Shops come on floor three. For now, here's a basic Heal. Three mana, two per cast. Put it on your hotlist.
+>ann: Hello, Crawlers! The dungeon is sealed. Just under thirteen million of you came in, and we're already below ten million.
+>ann: Stairs to floor two appear when the premiere of Dungeon Crawler World airs in about thirty hours. On behalf of Borant, thanks for volunteering. Happy crawling!
+>!codex The sealing | Nearly 13 million humans entered the dungeon. Within the first hour fewer than 10 million remained.
+
+== 33 ask | Ask Mordecai about the floors below
+mordecai: Each floor usually adds about five days. This one is nearly as big as Earth's surface, split into regions. From floor four on, every floor has a theme and guarded stairs.
+- 1 | What guarded the way to floor twelve? | mordecai: Doesn't matter. It's different every crawl. I took one look and knew it wasn't worth it.
+- 1 | Am I in a party? | mordecai: Anyone who enters together is grouped. Shared experience, group chat. Party of two: you and the cat.
+!codex Deeper floors | Floor one is divided into separate regions. Crawlers from across the world mix from floor three. From floor four each floor has a random theme and its stairs are guarded.
+
+== 34 talk
+mordecai: Any creature over a certain weight gets a crawler ID. Below Intelligence two they're pets, with no training and no inventory.
+carl: Are they always listening?
+mordecai: Listening, yes. Paying attention, rarely. Be careful once you have followers. They guard their image.
+carl: There were a lot of entrances in my city for a frozen night.
+mordecai: Ten million at sealing is typical. However it happened, it was planned. Seasons run about every two years. The Squim Conglomerate prefers a battle royale. Borant builds the fanciest dungeons.
+!codex Other seasons | A new crawl airs roughly every two and a quarter years under a different corporation. The Squim Conglomerate runs a planet-wide battle royale.
+
+== 35 talk
+carl: And you? Stuck here forever?
+mordecai: This is my last tour. After it I'm a citizen with a modest stipend. My home world isn't open to me.
+carl: Maybe one of your people beat floor eighteen and took it back.
+mordecai: Kid. A handful have ever reached eleven. One human reached thirteen and lasted half an hour. That's the record.
+!codex The record | The deepest any crawler has ever gone is floor thirteen. He survived less than thirty minutes there.
+
+# 5 | Ten Boxes | guild | lay=room donut=follow clock="4d 22h 50m" lvl=2 safe=1 music=calm
+@npc mordecai npc1
+@prop potion desk
+== 36 use potion at=desk | Take Mordecai's gift
+mordecai: Your inventory's live. This season it's dimensional storage. If you can hold it off the ground for four seconds, you can stash it. No living things, and food never spoils.
+* Healing potion | card: Standard Healing Potion | Restores at least half your health. Does nothing for poison.
+>!give potion 1
+>!flag inventory
+>mordecai: Put potions on your hotlist and you won't have to taste them. Trust me on that.
+>!codex Dimensional inventory | Unlimited, time-locked storage. Anything a crawler can lift for four seconds fits inside. Living creatures stored this way die.
+
+== 37 menu awards | Review your achievements
+>mordecai: A Legendary Pet Box? On the way in? Why didn't you say something?
+>carl: You wouldn't let me look.
+>!skill pugilism 4
+>sys: Skill gained: Pugilism 4. The fine art of hitting things with closed fists.
+
+== 38 talk
+mordecai: Boxes open only in safe areas, and it's all or nothing. Safe rooms show on your map even through the fog of war. Ten boxes is a haul. Most folks arrive with two or three.
+carl: Please let there be pants.
+
+== 39 boxes | Open your ten loot boxes
+^!fill bronze Pet | healcritter,petbiscuit*10
+^!fill bronze Adventurer | potion*2,gloves
+^!fill bronze Weapon | cudgel
+^!fill bronze Weapon | poker
+^!fill bronze Adventurer | potion,mana
+^!fill silver Adventurer | antidote*2,biscuit*100,torch*20
+^!fill silver Goblin | dynamite*5,lighter,goblinpass
+^!fill gold Apparel | cloak,trollskin
+^!fill gold Shoe | toering
+^!fill legendary Pet | petbiscuit*500,enhanced
+>carl: Ow! That goblin skull just branded itself onto my arm.
+>mordecai: Oh my. That cloak. That shirt!
+>carl: A toe ring. I asked for shoes and got a toe ring.
+
+== 40 talk
+carl: And the legendary prize is... a cat treat?
+!card Enhanced Pet Biscuit | Looks ordinary. Isn't. Feed to your pet at your own risk. What could go wrong?
+mordecai: Over a hundred possible outcomes, about half of them good. Feed it to her here. If it goes bad in a safe zone she gets teleported outside instead of mauling you.
+n: She's all you have left of home, and you're all she has. Still, a treat like this could buy a lot of shoes.
+
+== 41 use donut | Offer Donut the biscuit
+* Hold out the biscuit | carl: Ow! She snatched it right out of my hand!
+>!take enhanced 1
+>!donut blob
+>!fx splat
+>carl: Donut! What happened to my cat?
+>sys: Waiting... Waiting...
+>mordecai: Transformation. She didn't teleport, so it isn't a bad roll. Give it five or ten minutes.
+
+# 6 | Dressed for the Occasion | guild | lay=room donut=blob clock="4d 22h 40m" lvl=2 safe=1 music=calm
+@npc mordecai npc1
+== 42 menu gear need=cloak,trollskin | Equip the cloak and the trollskin shirt
+mordecai: While we wait, look over your haul. That cloak is precious. The shirt is better.
+>!card Goblin Pass | A tattoo on your forearm that shows through any armor. Goblins won't attack on sight. Fairy-class creatures hit you 20% harder.
+>carl: My old man was covered in ink. I never wanted any. And this cloak makes me look like a discount superhero.
+
+== 43 talk
+!ach Loot! | You're wearing something you found in the dungeon. Looking sharp is its own reward.
+!ach Oooh, Magic! | Your first piece of magical gear. You're a wizard, Crawler. | bronze Adventurer | potion*2,torch
+mordecai: Regeneration seven puts you back to full in a couple of minutes. That's platinum-grade tank gear.
+!give toering 1
+!equip toering
+mordecai: Powerful Strike multiplies unarmed damage. Your fists already outclass that cudgel. Think about a monk class. You're now about as strong as any human who ever lived.
+carl: So, like a ninja. In a toe ring.
+
+== 43 do heavy n=1 | Try a Powerful Strike
+>carl: Okay. I felt that one.
+
+== 44 ask | Search your skill list while you wait
+n: The skills menu has a search box. What do you look up?
+- 1 | The old frog-crossing arcade game | sys: Frog-crossing arcade cabinet, 1981 edition. Skill: 8. (Hidden by filters.)
+- 1 | Lacing boots | sys: Lacing Boots. Skill: 3. Ironic, given your footwear.
+!codex Carl's high score | As a boy Carl spent long hours shut in the basement with his father's arcade cabinet, rolling the score over to 879,460. Somewhere, its atoms are part of this dungeon.
+!donut follow
+!fx magic
+!flag talks
+donut: Really, Carl. If you must wear that dreadful cloak in public, at least have the decency to find trousers. I cannot imagine why Miss Beatrice hired you.
+
+# 7 | The Royal Court | guild | lay=room donut=follow clock="4d 22h 30m" lvl=2 safe=1 music=calm
+@npc mordecai npc1
+== 45 talk
+carl: Uh. Donut?
+donut: That is GC, BWR, NW Princess Donut the Queen Anne Chonk. Given present company, Princess Donut will suffice.
+!flag awake
+
+== 45 menu party | Inspect Donut's stats
+>carl: Strength eleven, Intelligence eleven, Charisma twenty-five? She's stronger and smarter than me!
+>mordecai: Enhanced Growth. Four points a level, applied at once: one Strength, one Intelligence, two Charisma. But her Constitution stays at two without gear.
+>mordecai: Crawlers and I shrug off that Charisma. Other NPCs and mobs won't. She'd make a fine bard.
+>!codex Enhanced Growth | Donut's permanent buff. Each level adds +1 Strength, +1 Intelligence and +2 Charisma immediately. Constitution 2 and Dexterity 8 never grow on their own.
+
+== 46 talk
+carl: How is a cat talking?
+donut: I am standing right here. The translation system renders my speech as your monkey grunting. Quite elegant.
+mordecai: She's a full crawler now. I'll have to start the tutorial over.
+donut: Unnecessary. I heard everything you told my manservant. Now hand over my prizes.
+carl: Manservant?
+donut: He's a bit dim. Intelligence three. But he's been with the family for ages.
+mordecai: She got a Legendary Quadruped Box for being the first cat inside.
+!dbox silver Adventurer | missiletome,petbiscuit*20
+!dbox legendary Quadruped | crown
+
+== 46 boxes who=donut | Watch Donut open her boxes
+>carl: That crown has an ominous name.
+>mordecai: Wait till you read it.
+
+== 47 talk
+!learn missile
+!fx magic
+mordecai: Already learned Magic Missile. Good. Tomes teach for good, scrolls cast once. Now, about that crown, before you put it on you really must...
+!equip crown
+!fx poof
+mordecai: ...read the warning.
+!card Enchanted Crown of the Sepsis Sovereign | Fleeting. Unique*. +5 Intelligence, +5 Good First Impression, 15% chance to inflict Sepsis. WARNING: the wearer joins the line of succession of the Blood Sultanate on floor nine, forever. To leave that floor, every other royal must die.
+carl: I'm not sure you should have put that on.
+donut: It's purple. Purple is my color. Do you know what it takes to earn a purple ribbon?
+mordecai: Fleeting means it crumbles if removed, and a new one spawns elsewhere. Keep it on her. Anyone else who wears one is another rival you'll have to kill.
+!codex The Blood Sultanate | Donut's crown made her a permanent heir to the Blood Sultanate on the ninth floor. Heirs may descend only after the Sultan and all other royals are dead.
+
+== 47 do missile n=1 at=side | Have Donut test Magic Missile
+^!prop dummy side
+donut: Observe, Carl. This is what competence looks like.
+
+== 48 talk
+carl: What am I supposed to do now?
+donut: Escort me to the eighteenth floor so I may resume my rightful reign. You're promoted from manservant to bodyguard. Congratulations.
+sys: Princess Donut has named your party The Royal Court of Princess Donut. Your title is now Royal Bodyguard. Hers is Grand Champion Best in Dungeon.
+!flag court
+carl: Really?
+mordecai: Highest stat total leads the party. Stick with her, kid. Though come floor nine, remember that crown is on her head, not yours.
+!move donut door
+n: Donut scratches once at the door, and it swings open.
+
+# 8 | Goddamnit, Donut | hall | lay=maze donut=follow clock="4d 20h" lvl=2 music=explore
+@npc mordecai start
+== 49 talk
+mordecai: I'm your registered guide now. Any training guild brings you back to me, until floor four.
+mordecai: And kid. Whatever exit they offer, it isn't worth it. Not before floor twelve, and even then haggle hard.
+!hide mordecai
+donut: The plan: you walk ahead and protect me. We have twenty-nine hours to do something spectacular for the premiere. First, trousers. I refuse to debut beside a pantsless bodyguard.
+carl: You aren't wearing pants either.
+donut: I'm a cat, Carl. Don't be droll.
+!codex Mordecai's warning | Take no exit deal before the twelfth floor, and negotiate hard even then.
+
+== 50-51 go next | Head down the main thoroughfare
+>carl: That's enough. I'm going east. You go literally anywhere else.
+>donut: Carl, wait. I'm sorry. Have you ever woken from a long dream and needed a moment to work out who you are?
+>donut: I remember the window, the daytime television, the shows, everyone calling me a princess. I am a princess. I'll try to be less awful about it.
+>donut: I'm scared. I don't want to be alone, and neither do you. I saw you checking which apartments allowed cats.
+>carl: ...It wouldn't have worked. Bea's dad is a lawyer.
+>donut: Obviously. Shall we?
+>!codex The catnapping plan | Before the collapse Carl quietly browsed cat-friendly apartments, half planning to keep Donut for himself.
+
+== 51 go next | Travel east
+~carl: For the record, I'm in boxers because you jumped out a window.
+~donut: And because I did, we're both alive.
+~!give smokes 1
+>donut: Stop. Something's down that alley.
+
+== 52 talk
+!donut perch
+!fx missile
+carl: What did you just shoot? What if that was a person?
+!fx roar
+donut: That is quite obviously not a person, Carl.
+!card Bad Llama, Level 3 | It's a llama. It's bad. Might trade if you carry something worthwhile. Avoid the spit.
+carl: Goddamnit, Donut!
+
+== 53 fight llama:1 at=here tough=1.5 live=1 | Kill the Bad Llama. Dodge the lava spit!
+~donut: I'm out of mana!
+~carl: Its throat glows before it spits. That's the weak spot.
+>!donut follow
+
+== 54 use corpse at=here | Loot the llama
+donut: I did seventy-one percent of the damage, so I pick first.
+* Bad Llama corpse | n: Donut takes the hide and a steak. You're left with the other steak and two baggies of "llama zoomies."
+>!give steak 1
+>!give zoomies 2
+>!ach Finders Keepers | You looted your first corpse. | bronze Adventurer
+>!ach Sharing Is Caring | You shared experience with a party member. | bronze Adventurer
+>donut: Sloppy. We need levels, fast. This main road is useless. Follow me!
+
+== 55 use wc at=spread | Investigate the restroom doors
+^!set tunnel lay=maze
+* "Customers only" door | n: A steel toilet, a roll of paper, no sink. You dip the end of the paper in the bowl as a test.
+* Hand-lettered door | n: Same steel toilet. Same soggy paper. Every restroom door in the dungeon opens into one room.
+>donut: Mine has a litter box. Oh good, I have to wee.
+>!codex Dungeon restrooms | Doors scavenged from bars and restaurants worldwide all lead to the same tiny room, reshaped for whoever opens it. Cameras can't follow you in.
+>carl: Status says Fatigued. We need a safe room.
+
+== 55-56 fight rat:5;rat:5 at=here tough=1.5 cue=0.25 | Punt the giant rats
+~carl: One bit me. Poison? Gone already. Thanks, cloak.
+>donut: My mentorship clearly deserved a larger share of that experience.
+>!give pelt 3
+
+== 56 fight scatterer:5;scatterer:5 at=next tough=1.6 cue=0.2 | Clear out the Scatterers
+~donut: One missile per fight from your shoulder. You're welcome.
+>!give carapace 1
+>!dskill missile 3
+
+== 57 talk
+!lvl 3
+!skill foot 2
+!skill smush 3
+!card Smush, Level 3 | Killing with your bare, beautiful feet. Each level adds ten percent more crushing power. Mmm. Keep up the good work.
+donut: I suppose we won't be finding you shoes.
+carl: Yes we are.
+donut: The computer fancies your feet, Carl. If that keeps the easy bugs coming, do take one for your princess.
+
+== 58 go end | Reach the safe room
+~n: A larger Scatterer scuttles off toward a round cavern just past the safe room door.
+
+# 9 | Safe Room | fastfood | lay=room donut=follow clock="4d 17h" lvl=3 safe=1 music=calm
+@npc tally counter
+== 59 talk
+sys: Entering Safe Room.
+donut: What is this magical place? The biggest cat tree I've ever seen!
+carl: That's a playground. They dropped a whole fast-food joint down here. The signs look Polish.
+!move donut play
+
+== 59 use screen at=counter | Read the menu screens
+* Countdown screen | card: Dungeon Crawler World: Earth | Premiere in 23 hours 42 minutes. Remaining crawlers: 4,322,395. The number keeps falling.
+>carl: It was ten million a few hours ago.
+>!card Safe Room, First Level | Leaderboard opens when floor three collapses. 20 rental rooms, 0 gold. Personal spaces go on sale from floor four.
+
+== 60 use tally | Talk to the caretaker
+* Tally | card: Tally, Bopca Protector, Level 63 | Caretaker of this safe room. Bopcas cook, clean and guard. Surly, mossy-smelling, and famously unwashed.
+>tally: You wish for food? Tally has prepared many years to cook for humans. Not prepared for cat. Tally has milk.
+>carl: She likes yogurt. And we'll take a room.
+>!codex Bopca Protectors | Gnome-like caretakers bound to safe rooms. When a floor collapses they are moved to another, deeper down.
+
+== 61 ask | Order dinner
+tally: What is it you wish for?
+- 2 | Surprise me. Anything but fish. Spice level four. | tally: You wish Tally to choose? Sit. Open boxes. Wait.
+- 1 | Something mild, please. | tally: Mild. Tally will make it a four. Sit.
+!ach Home Sweet Home | You found your first safe room. | silver Adventurer | ring1,bandage*3
+!dbox gold Magic | mana*25,charm
+
+== 61-62 boxes | Open your boxes
+>donut: A silver butterfly! It jingles!
+>carl: People put bells on cats so the birds can hear them coming.
+>donut: It's adorable and I'm wearing it.
+>!equip charm
+>!card Talisman of the Slate Butterfly | +4 Light on Your Feet, +1 Intelligence. Winged fairies are no longer hostile on sight.
+>carl: Careful up there! You still have to land!
+
+== 62-63 use meal at=table | Eat Tally's cooking
+* Murgh vindaloo | tally: Chicken vindaloo, spice four, on biryani with garlic spinach naan. No lamb. They took Tally's lamb for a mob on floor two. And for Your Highness, fresh salmon in the morning.
+>!heal
+>carl: Your Highness?
+>donut: Tally, do give us the finest room. It's not my fault he recognizes royalty.
+>carl: This is the best thing I've ever eaten.
+>n: You reach for a cigarette.
+>tally: Nope.
+
+== 63-64 ask | Plan the next two days
+carl: There's a Scatterer nest next door. We use this place as a base, clear the nest for experience, then hunt for stairs.
+donut: Fine. But we kill them with zest. Something exciting yet cute. We need a catchphrase, Carl. I want on that show.
+- 0 | We're not getting on the show. | donut: Millions of followers! Loot boxes! We are absolutely getting on the show.
+- 3 | How about "Goddamnit, Donut"? | donut: Absolutely not. Workshop it.
+- 2 | "Long live the Queen"? | donut: Now you're thinking. Needs more sparkle.
+
+# 10 | No Entrar | fastfood | lay=room donut=follow clock="4d 3h" lvl=3 safe=1 music=calm
+@npc tally counter
+== 65 talk
+n: Ten hours of dreamless sleep. It took the end of the world to get a full night's rest.
+donut: Back to bed. That is a royal order.
+carl: Tally's making you salmon.
+donut: I'm up.
+n: A hot shower, a shave, no towels, and pancakes at what must be midnight up above. You wonder how the people left on the frozen surface are managing.
+
+== 66 use tally | Ask Tally about personal spaces
+* Tally | tally: Personal space follows you between floors and safe rooms. Buy accessories early. Some, like crafting tables, only grow stronger as you descend.
+>!codex Personal spaces | Purchasable from floor four, a personal space travels with its owner. Upgrades bought early mature as the owner descends.
+>!set tunnel lay=maze
+>donut: Must you smoke, Carl? On this one policy Miss Beatrice and I agree.
+>carl: Only nine left. You'll survive.
+
+== 66-67 fight scatterer:3,guardian:1 at=next tough=2.4 cue=hit,0 | Defeat the Brood Guardian
+^!card Scatterer Brood Guardian, Level 4 | A cockroach baptized in rage and energy drinks. Unlike its little siblings, this one is dangerous.
+~carl: The cudgel bounces off. The poker flies out of my hand. Worst weapons ever.
+~carl: Fine. Feet it is.
+>donut: Not so tough. Oh, he smells dreadful.
+
+== 67 fight guardian:2,scatterer:3;guardian:2 at=next live=1 | Grind your way toward the nest
+~carl: Hit them with a missile as they lunge. It stuns them. Then stomp the head.
+>!give hemolymph 4
+>!lvl 5
+>!skill pugilism 5
+>!skill foot 5
+>!skill smush 5
+
+== 68 go end sneak=1 | Creep up to the grimy door
+carl: Got any claw attacks? You're stronger than me now.
+donut: Slice Attack four, Back Claw four, naturally.
+~n: Donut's butterfly charm jingles with every careful step.
+>carl: "No entrar, por orden del Centro de Salud." Do not enter, by order of... the health department?
+
+== 69 talk
+!fx creak
+donut: Hundreds of little roaches. Piles of garbage. It smells like that bag you carry on the days the other man visits the apartment.
+carl: My gym bag? Some guy came over while I was at the gym?
+donut: Focus, Carl. Light a torch.
+carl: I have a better idea.
+!card Goblin Dynamite | Extremely volatile. Loud noises may set it off. Handle gently or you might get the... BOOM!
+carl: You absolute jerk.
+!learn bomb
+!give dynamite 3
+
+== 69 do bomb n=1 at=end | Throw dynamite into the nest
+^carl: Run, Donut. I'm right behind you.
+
+# 11 | The Hoarder | hoard | lay=arena donut=follow clock="4d 1h" lvl=5 music=tense
+== 70 talk
+!fx boom
+!hurt 0.5
+n: It goes off the instant it lands. The blast throws you down the hall.
+donut: Are you dead?
+carl: Don't think so.
+donut: Then get up. Let's see what we killed.
+
+== 70-71 go mid | Search the burning trash heaps
+~donut: The only thing worse than garbage is burning garbage.
+~n: Mountains of refuse fifteen feet high. Your bare soles are toughening faster than they should.
+>!skill explosives 3
+>!ach Kaboom | Killed more than ten mobs with one explosive. | silver Goblin | dynamite*5,funpowder
+>!ach Crowd Control | Killed more than fifteen mobs with a single attack. | gold Crowd Control | kneepads,fogscroll*3,ironskin*5
+>donut: Do you hear music?
+>!ach Boss Babe | You damaged a dungeon boss. For most crawlers this is the last achievement they ever get. We'll hold the prize a few minutes.
+>!fx bars
+
+== 72 talk
+sys: Boss Battle! You have found the lair of a Neighborhood Boss! Game faces on, folks. Here. We. Go!
+donut: Carl! I don't like this! Open the door this instant!
+carl: Get ready! Hit it with missiles and drink mana when you run dry!
+!fx erupt
+
+== 73-74 boss hoarder hp=0.75 live=1 cue=0,0.15,0,0.5,0 | Defeat the Hoarder
+hoarder: Ayúdame, por favor! No sé dónde estoy. Tengo miedo.
+carl: She's a person. They took her out of her house and made her into this.
+donut: She's also coughing up killer cockroaches, Carl.
++!give chain 1
+~carl: A chain leash. That'll do. Distract her!
+~donut: It won't let me drink another potion yet! Carl, this is unacceptable!
+~carl: Use your claws!
+~donut: She's nearly done! Handle them yourself!
+~carl: Goddamnit, Donut!!
+
+== 75 talk
+hoarder: Lo siento... No quiero estar en el infierno.
+carl: I'm sorry.
+sys: And the winner is... The Royal Court of Princess Donut!
+!star bronze
+!lvl 6
+!give nmap 1
+!box bronze Boss | wisp
+!dbox bronze Boss | torchtome
+!codex The Hoarder | A level 7 Neighborhood Boss. Beneath the monster was a frightened woman taken from her condemned home, begging for help in Spanish.
+n: The music cuts out. You lean against the wreckage and try to keep breakfast down.
+
+# 12 | Six Kinds of Boss | guild | lay=room donut=follow clock="4d 0h" lvl=6 safe=1 music=calm
+@npc mordecai bed
+== 76 use mordecai | Wake Mordecai
+n: The Neighborhood Map fills in a square mile around you. On its edge pulses a large X: Corpse of Crawler Rebecca W, Level 3.
+donut: Let's go loot her!
+carl: Mordecai first.
+* Mordecai | n: He's asleep on his cot among empty bottles, clutching his brother's photo.
+>!move mordecai npc1
+>mordecai: Six main boss tiers. Neighborhood, Borough, City, Province, Country, Floor. Plus elites, which you can ignore for now.
+>!codex Boss tiers | Neighborhood, Borough, City, Province, Country and Floor. Killers earn a Boss Box of matching tier and a star by their name. Boss corpses leave public loot for anyone.
+
+== 77 ask | Question Mordecai
+carl: She was one of us. Will they all be like that?
+- 1 | Was she really human? | mordecai: Not always. Much is recycled from earlier seasons. Some are human stock. Usually it's less obvious.
+- 1 | Are there tougher bosses up here? | mordecai: Nothing above City on the first three floors, but plenty meant for big groups. And you can't flee most boss fights.
+donut: A Bronze Boss Box? That performance deserved Legendary.
+mordecai: The early floors bury you in cheap loot and skills so you learn what suits you. After floor three, achievements get scarce.
+
+== 78 boxes | Open your spoils
+>donut: A spell book! ...It's a stupid spell.
+>!learn torch
+>mordecai: Read before you learn, little one. Torch is very useful. A wisp of light that follows you and grows with practice.
+>!skill ironpunch 3
+>!card Iron Punch, Level 3 | Gauntlets and knuckle guards protect your hands and boost damage while keeping your bare-knuckle bonus.
+>mordecai: Wisp Armor blocks most magic and mind control, but costs five mana. You have three. Save the tome, or give it to her.
+>donut: I'll take it. What is it?
+
+== 79 menu gear need=kneepads | Put on the spiked kneepads
+>donut: Remember when I called you ridiculous? Mordecai, darling, is there a worst-dressed award?
+>mordecai: Sort of. After each episode there's an after-show. Sometimes they pull boss-killers out for a ten-minute interview.
+>donut: They interview people? Carl, get me on that show.
+>carl: I'm not your agent.
+>donut: No, Miss Beatrice is. We'll find her around floor five or six when the dungeon shrinks. I do hope it isn't longer.
+
+== 80 talk
+n: You trade a look with Mordecai.
+carl: Sure. Let's get moving.
+
+# 13 | Rebecca W | hall | lay=maze donut=follow clock="3d 23h" lvl=6 music=tense
+@prop fallen mid
+== 81 go mid | Find the fallen crawler
+~donut: Maybe she'll have trousers for you.
+~carl: Surface clothes don't resize. And you need to start using those claws.
+~donut: I've never fought like that. What if it hits me back? I'm only a few generations removed from a jungle tiger!
+~carl: I've read your pedigree. Your grandfather was also your uncle.
+
+== 81 use fallen at=mid | Examine the body
+* Rebecca W | card: Crawler Rebecca W, Level 3 | Killed by Crawler Frank Q. Remaining loot: one apple core.
+>carl: Shot. By another crawler. He took everything she had.
+>donut: This Frank Q does not sound like a decent gentleman.
+>!codex Rebecca W | A young woman with a fresh sleeve tattoo of koi and a crane, shot by Crawler Frank Q less than 200 metres from a safe room.
+
+== 82 talk
+n: An old memory surfaces uninvited: the last day you saw your father, laughing when you called him a bully. "I don't need you to like me. But you will respect me."
+donut: Perhaps Frank Q is a cocker spaniel. This has cocker spaniel written all over it.
+carl: It was a gun, Donut.
+donut: Dogs can have guns. I could fire one from my inventory.
+!codex Angel | The neighbor's yapping cocker spaniel, and the root of Donut's lifelong grudge against the breed.
+carl: If we meet other players, don't tell them what we're carrying.
+donut: Some fool with a gun doesn't frighten me. We should hunt him down!
+
+== 83 ask | Decide what to do about Frank Q
+carl: We clear this neighborhood while we have the map, watch the premiere, then look for stairs. And for him.
+- 2 | He doesn't scare me. | donut: Then you're unhinged! I was only being brave because I thought you were being cowardly. Now you've gone full vigilante movie.
+- 1 | We'll keep our distance. | donut: Good. What if he's one of those murder hobos?
+carl: How do you know any of this?
+donut: You two left the television on all day. She chose home makeovers. You chose action reruns.
+
+== 83 fight rat:4;rat:5;rat:5 at=next tough=1.5 | Hunt the remaining red dots
+carl: Come on, Donut. Let's hunt.
+>!xp 200
+
+# 14 | The Premiere | fastfood | lay=room donut=follow clock="3d 18h" lvl=6 safe=1 music=calm
+@npc tally table
+== 84 use screen at=counter | Watch the premiere
+n: 4,006,002 crawlers remain. Tally pulls up a seat at your booth.
+* Middle screen | tally: This is bad way to watch. Real viewers stand inside the scene, or fly above it like a bird.
+
+== 84-85 show "Dungeon Crawler World: Earth" | Watch the premiere
+host: Last season! The Squim Conglomerate presents Battle for the Planet Aryl!
+n: A city-sized coliseum. Armies of ape-like warriors collide. The lone winner drops to his knees and weeps before the feed cuts to a silent fifteen-second advert for a metal barrel.
+tally: Tally dislikes Squim's game. They promise your family is safe if you kill the others.
+carl: And are they safe?
+tally: Safe, but not safe. Squim strips the air from the world. Borant at least gives a chance. Tally's people had a chance. They took some of us instead of mining. Long ago.
+!codex Tally's bargain | Tally was never a crawler. His world handed over some of its people in exchange for not being mined.
+
+== 86-87 show "Meet Humanity" | Watch Earth's introduction
+n: A montage of humanity at its worst, spliced with horror films and viral clips, set to mariachi with a dance beat.
+donut: I had no idea Earth was so dreadful.
+carl: They're selling themselves as the heroes who saved us from ourselves.
+n: Forty minutes of crawlers dying to spined wolves, living fire and floating rays. Then the survivors: ten crawlers felling the first Borough Boss.
+host: And meet Lucia Mar, with her rottweilers Cici and Gustavo 3!
+n: A fierce young crawler in a yellow and blue football shirt over silver plate. One dog wears chainmail. The other barks lightning.
+!codex Lucia Mar | A young crawler in a football jersey over enchanted armor, fighting beside her rottweilers Cici and Gustavo 3. The breakout star of the premiere.
+
+== 87-88 talk
+donut: That's it? Not one second of our epic battle? Unacceptable!
+ann: Well done, everyone. Fifteen Borough Bosses and over 1,500 Neighborhood Bosses down. Two crawlers found a City Boss. That went as expected.
+ann: Patch notes: Fire Fingers is safe now. Sharing a hallway restroom no longer makes the second person explode. Sorry! One roll of paper per floor. You can't kill mobs by stuffing them in your inventory, and stored items no longer keep their momentum.
+ann: Stairs are live. Descend early and you'll wait in stasis. Go down within six hours of collapse for a head start. Now get out there and kill, kill, kill!
+!codex Patch notes, day one | Fire Fingers fixed. The exploding-restroom bug fixed. Inventory kills and stored momentum removed. Early descenders wait in stasis unless they go within six hours of collapse.
+donut: Clearly we must find a City Boss.
+carl: Clearly we must find an exit. Three and a half days. Let's cover ground.
