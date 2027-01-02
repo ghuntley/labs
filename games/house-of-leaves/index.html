@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>House of Leaves · a descent through the book</title>
+<meta name="description" content="A third-person dungeon crawler through every chapter of House of Leaves. Measure the impossible house, descend the spiral staircase and follow Johnny Truant through the margins, alone or with three others.">
+<meta name="theme-color" content="#0a0a0c">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/f/garamond.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=35bc992f">
+<link rel="stylesheet" href="../touch-lock.css">
+<script data-cfasync="false" type="importmap">{"imports":{
+"./core/net.js":"./core/net.js?v=c561ddf1",
+"./js/audio.js":"./js/audio.js?v=02f98632",
+"./js/cast.js":"./js/cast.js?v=c99d31d4",
+"./js/combat.js":"./js/combat.js?v=2e9abfd9",
+"./js/gfx/assets.js":"./js/gfx/assets.js?v=874549a3",
+"./js/gfx/city.js":"./js/gfx/city.js?v=114795cc",
+"./js/gfx/coats.js":"./js/gfx/coats.js?v=63108aa6",
+"./js/gfx/dress.js":"./js/gfx/dress.js?v=ca52ea41",
+"./js/gfx/figure.js":"./js/gfx/figure.js?v=b0a1ca2b",
+"./js/gfx/gl.js":"./js/gfx/gl.js?v=4661abbc",
+"./js/gfx/house.js":"./js/gfx/house.js?v=14895f63",
+"./js/gfx/looks.js":"./js/gfx/looks.js?v=8c3e563a",
+"./js/gfx/matinfo.js":"./js/gfx/matinfo.js?v=b05c602c",
+"./js/gfx/mats.js":"./js/gfx/mats.js?v=843598f0",
+"./js/gfx/mesh.js":"./js/gfx/mesh.js?v=e0b1f939",
+"./js/gfx/props.js":"./js/gfx/props.js?v=b422caa2",
+"./js/gfx/quality.js":"./js/gfx/quality.js?v=ac340675",
+"./js/gfx/render.js":"./js/gfx/render.js?v=6a7640ed",
+"./js/gfx/shaders.js":"./js/gfx/shaders.js?v=cf4520db",
+"./js/gfx/shell.js":"./js/gfx/shell.js?v=213689ba",
+"./js/gfx/terrain.js":"./js/gfx/terrain.js?v=09efddf5",
+"./js/gfx/vast.js":"./js/gfx/vast.js?v=0f24c699",
+"./js/gfx/world.js":"./js/gfx/world.js?v=2c787adf",
+"./js/hud.js":"./js/hud.js?v=da47a9c9",
+"./js/input.js":"./js/input.js?v=ef5cc87c",
+"./js/level.js":"./js/level.js?v=65c3873a",
+"./js/lines.js":"./js/lines.js?v=1a3627bc",
+"./js/main.js":"./js/main.js?v=d0e5a4b4",
+"./js/maps.js":"./js/maps.js?v=e77184c3",
+"./js/net.js":"./js/net.js?v=e410d445",
+"./js/pieces.js":"./js/pieces.js?v=ecf55acf",
+"./js/pilot.js":"./js/pilot.js?v=a9cfa825",
+"./js/propdims.js":"./js/propdims.js?v=5cfe3059",
+"./js/save.js":"./js/save.js?v=d5b6ce41",
+"./js/sim.js":"./js/sim.js?v=6d5b602c",
+"./js/stage.js":"./js/stage.js?v=e54cda0b",
+"./js/story/barks.js":"./js/story/barks.js?v=4c7ddb36",
+"./js/story/dsl.js":"./js/story/dsl.js?v=161a6358",
+"./js/story/index.js":"./js/story/index.js?v=b6800a10",
+"./js/story/part1.js":"./js/story/part1.js?v=3344b7ef",
+"./js/story/part2.js":"./js/story/part2.js?v=5ef8a82a",
+"./js/story/part3.js":"./js/story/part3.js?v=3af0ac40",
+"./js/story/part4.js":"./js/story/part4.js?v=84e50151",
+"./js/story/part5.js":"./js/story/part5.js?v=56d1ff10",
+"./js/story/part6.js":"./js/story/part6.js?v=f672b893",
+"./js/story/part7.js":"./js/story/part7.js?v=3c591d8a",
+"./js/synth.js":"./js/synth.js?v=8009c93c",
+"./js/themes.js":"./js/themes.js?v=efef1ed3",
+"./js/trailer.js":"./js/trailer.js?v=f5e01f31",
+"./js/tuning.js":"./js/tuning.js?v=2c58400b",
+"./js/ui.js":"./js/ui.js?v=b24d3b16",
+"./js/util.js":"./js/util.js?v=903b4cab",
+"./js/view.js":"./js/view.js?v=4c78268d",
+"./js/voice.js":"./js/voice.js?v=7f614276"
+}}</script>
+<script data-cfasync="false" type="module" src="../touch-lock.js"></script>
+<script data-cfasync="false" type="module" src="js/main.js?v=d0e5a4b4"></script>
+</head>
+<body data-screen="loading">
+<div id="game">
+  <canvas id="scene" aria-label="House of Leaves game view"></canvas>
+
+  <div id="boot"><p class="bootmark"><span class="blue">House</span> of Leaves</p><p id="bootmsg">Opening the trunk</p><div id="bootbar" aria-hidden="true"><i></i></div></div>
+
+  <section id="title" class="screen" hidden>
+    <div class="title-in">
+      <header class="masthead">
+        <p class="eyebrow">After the novel by Mark Z. Danielewski</p>
+        <h1 class="logo"><span class="blue">House</span> of Leaves</h1>
+        <p class="byline">by Zampanò<br><span class="typed">with introduction and notes by Johnny Truant</span></p>
+      </header>
+      <nav class="menu" aria-label="Main menu">
+        <button id="play" class="primary"><b id="playlbl">Begin</b><small id="playsub">Live expedition · up to four readers</small></button>
+        <button id="solo"><b>Go in alone</b><small>Offline</small></button>
+        <button id="contents"><b>Contents</b><small id="contentsub">Choose any chapter</small></button>
+        <div class="row">
+          <button id="journalbtn" class="ghost">Journal</button>
+          <button id="help" class="ghost">How to play</button>
+          <button id="settings" class="ghost">Settings</button>
+        </div>
+        <span id="host"></span>
+      </nav>
+      <p class="dedic typed">This was never meant for you.<span id="built">Built with Fish Audio</span></p>
+    </div>
+  </section>
+
+  <div id="hud" hidden>
+    <div id="bars" aria-hidden="true"><i></i><i></i></div>
+    <div id="finder" hidden aria-hidden="true"><div><i></i><i></i><i></i><i></i><b></b><span></span></div></div>
+    <div id="snap" aria-hidden="true"></div>
+    <div id="hurtveil" aria-hidden="true"></div>
+    <div id="marks" aria-hidden="true"></div>
+    <div id="guide" hidden aria-hidden="true"><i></i></div>
+    <div id="dock">
+      <div id="tl">
+        <div id="who"><b id="whoname"></b><span id="where"></span></div>
+        <div id="goal"><span id="goaltext"></span><b id="goalprog"></b><small id="goalfar"></small></div>
+        <div id="tally"><span id="pagetally"></span><span id="score">0</span></div>
+      </div>
+      <div id="tr">
+        <div id="netbox"><span id="net"></span><button id="pingbtn" hidden aria-label="Signal the expedition">Signal</button><div id="beacon" class="bar" hidden title="Shared beacon"><i></i></div><ul id="roster"></ul></div>
+        <div class="trbtns">
+          <button id="joinbtn" class="chip" hidden>Join</button>
+          <button id="jbtn" class="icon" aria-label="Journal"><svg viewBox="0 0 24 24"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/></svg></button>
+          <button id="pause" class="icon" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+        </div>
+      </div>
+      <div id="tc">
+        <div id="banner"><small></small><b></b><em></em></div>
+        <div id="boss" hidden><span></span><div class="bar"><i id="bosslag"></i><i id="bossfill"></i></div></div>
+        <div id="gauge" hidden><span id="glabel"></span><b id="gval"></b><div class="bar"><i id="gfill"></i></div><i id="gneedle"></i></div>
+        <div id="rhythm" hidden><div class="dial"><i id="rclose"></i><i id="rtarget"></i><kbd id="rkey"></kbd></div><div class="rinfo"><b id="rverb"></b><div id="rpips"></div><em id="rgrade"></em></div></div>
+        <div id="caption" hidden></div>
+      </div>
+      <div id="lc">
+        <div id="hint" hidden></div>
+        <div id="feed" aria-live="polite"></div>
+      </div>
+      <div id="bl">
+        <div id="vitals">
+          <div id="hpbar" class="bar"><i id="hplag"></i><i id="hpfill"></i></div>
+          <div id="chbar" class="bar"><i id="chfill"></i></div>
+          <div id="abil"></div>
+        </div>
+      </div>
+      <div id="bc">
+        <em id="steady" hidden>Hold steady</em>
+        <button id="prompt" hidden><kbd></kbd><span></span><i></i></button>
+        <div id="down" hidden><b>Your resolve fails</b><span></span></div>
+        <aside id="pagecard" hidden><small>Loose page</small><b></b><p></p></aside>
+        <div id="line" hidden aria-live="polite"><b></b><p></p></div>
+        <div id="choice" hidden><p id="choiceq"></p><div id="choiceopts"></div></div>
+      </div>
+      <div id="br"><button id="skip" class="chip" hidden>Continue ›</button></div>
+    </div>
+  </div>
+
+  <div id="touch" data-game-controls hidden>
+    <div id="stickzone"><div id="stick"><i></i></div></div>
+    <div id="lookzone"></div>
+    <div id="pad">
+      <button data-act="use" id="t-use" hidden><span>Use</span></button>
+      <button data-act="flare" id="t-flare"><span>Flare</span><em></em></button>
+      <button data-act="call" id="t-call"><span>Call</span></button>
+      <button data-act="flash" id="t-flash"><span>Flash</span></button>
+      <button data-act="dodge" id="t-dodge"><span>Dodge</span></button>
+      <button data-act="strike" id="t-strike"><span>Strike</span></button>
+    </div>
+  </div>
+
+  <div id="curtain" aria-live="polite"><div><small id="cnum"></small><b id="ctitle"></b><em id="csub"></em></div></div>
+
+  <section id="pausemenu" class="screen modal" hidden>
+    <div class="sheet">
+      <p class="eyebrow" id="pauseeye">Paused</p>
+      <h2 id="pausetitle"></h2>
+      <p id="pausenote"></p>
+      <nav class="menu">
+        <button id="resume" class="primary"><b>Resume</b></button>
+        <button id="journal2">Journal</button>
+        <button id="contents2">Contents</button>
+        <div class="row"><button id="help2">How to play</button><button id="settings2">Settings</button></div>
+        <div class="row"><button id="restart">Restart scene</button><button id="skipscene">Skip scene</button></div>
+        <button id="quit"><span>Leave the <span class="blue">house</span></span></button>
+      </nav>
+    </div>
+  </section>
+
+  <section id="results" class="screen modal" hidden>
+    <div class="sheet wide">
+      <p class="eyebrow" id="reyebrow"></p>
+      <h2 id="rtitle"></h2>
+      <div class="res-score"><b id="rscore">0</b><span id="rbest"></span></div>
+      <dl id="rstats"></dl>
+      <div id="perkbox"><h3>Carry one thing deeper</h3><div id="perks"></div></div>
+      <p id="rnext"></p>
+      <nav class="menu row">
+        <button id="next" class="primary"><b>Next chapter</b></button>
+        <button id="home">Contents</button>
+      </nav>
+      <span id="host2"></span>
+    </div>
+  </section>
+</div>
+
+<dialog id="dlg-contents" class="dlg wide" aria-labelledby="toc-h">
+  <header><h2 id="toc-h">Contents</h2><button class="icon" data-close aria-label="Close">✕</button></header>
+  <div class="toc">
+    <div class="scroll" id="toclist"></div>
+    <div class="scroll" id="tocdetail"></div>
+  </div>
+</dialog>
+<dialog id="dlg-journal" class="dlg" aria-labelledby="j-h">
+  <header><h2 id="j-h">Journal</h2><button class="icon" data-close aria-label="Close">✕</button></header>
+  <div class="scroll" id="jbody"></div>
+</dialog>
+<dialog id="dlg-help" class="dlg" aria-labelledby="help-h">
+  <header><h2 id="help-h">How to play</h2><button class="icon" data-close aria-label="Close">✕</button></header>
+  <div class="scroll" id="helpbody"></div>
+</dialog>
+<dialog id="dlg-settings" class="dlg" aria-labelledby="set-h">
+  <header><h2 id="set-h">Settings</h2><button class="icon" data-close aria-label="Close">✕</button></header>
+  <div class="scroll" id="setbody"></div>
+</dialog>
+</body>
+</html>

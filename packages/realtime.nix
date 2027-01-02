@@ -252,6 +252,9 @@ buildNpmPackage {
     # Service Model's mutual-aid rota and checkpoint format.
     mkdir -p $out/games/service-model/js
     cp ${../games/service-model/js/rules.js} $out/games/service-model/js/rules.js
+    # House of Leaves' expedition ledger and bookmark format.
+    mkdir -p $out/games/house-of-leaves/core
+    cp ${../games/house-of-leaves/core/net.js} $out/games/house-of-leaves/core/net.js
     # The live music scene and its career checkpoint format.
     scene=$out/games/music-tycoon/js
     mkdir -p "$scene"
