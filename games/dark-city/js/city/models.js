@@ -249,8 +249,7 @@ float kOcc; vec3 kRefl; float kGloss; vec3 kAlb; float kMetal; float kCoat;
   reflectedLight.indirectDiffuse += mix(uKGnd, uKSky, inverseTransformDirection(normal, viewMatrix).y * 0.5 + 0.5) * kAlb * 0.25 * kOcc;
 #endif
   reflectedLight.indirectSpecular += env * ek * kOcc * (fr * max(kGloss, kCoat * 0.8) + kAlb * kMetal * kGloss * 1.5);
-` + (glassPass ? '  reflectedLight.indirectSpecular *= 0.5; reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(1.5));
-' : '') + `}`,
+` + (glassPass ? '  reflectedLight.indirectSpecular *= 0.5; reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(1.5));\n' : '') + `}`,
   };
 }
 
