@@ -2,6 +2,9 @@
 // an object and reshape it, push back against the machines, or simply focus.
 import { F } from './feel.js';
 import { clamp, damp, approach, wrap, yawTo, dist2, turnTo } from './util.js';
+
+// Bodies held by what they hang from or lie on keep their heading.
+const ANCHORED = /^(hang|climb|lie|recline|carried|hostage|caged|sitBath)/;
 import { syncThing, thingPos } from './kit.js';
 
 // A handle on something shapeable. Buildings expose a key; things expose v.
@@ -60,7 +63,7 @@ export class Tuner {
     if (!me) return;
     me.tune = this.g.gift === 'tune' ? this.strain : 0;
     me.overlay = g.gift === 'tune' ? pose : g.gift === 'inspect' ? 'examine' : g.gift === 'mix' ? 'work' : 'think';
-    if (at) { if (dist2(at, me.p) > 0.5) me.yaw = turnTo(me.yaw, yawTo(me.p, at), 8 * dt); this.facing = true; if (g.gift === 'tune') this.beam = { from: me.head(), to: at, power: this.strain, kind: 'tune' }; }
+    if (at) { if (dist2(at, me.p) > 0.5 && !ANCHORED.test(me.pose || '')) me.yaw = turnTo(me.yaw, yawTo(me.p, at), 8 * dt); this.facing = true; if (g.gift === 'tune') this.beam = { from: me.head(), to: at, power: this.strain, kind: 'tune' }; }
   }
 
   update(dt, inp, free) {

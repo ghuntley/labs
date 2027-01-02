@@ -253,6 +253,7 @@ export class Motion {
     const v = lerp(nat(a), nat(b), mixK), per = lerp(cyc(a), cyc(b), mixK);
     const cad = clamp(Math.max(sp, T.minStrideMps) / v, 0.5, g === 'limp' ? 2.2 : T.maxCadence);
     this.phase = (this.phase + (dt * cad) / per) % 2;
+    this.gaitClip = mixK > 0.5 ? b : a;
     A.sample(a, this.phase * cyc(a), P, this.moveW);
     if (mixK > 0.01 && b !== a) A.sample(b, this.phase * cyc(b), P, this.moveW * mixK);
   }
@@ -273,6 +274,8 @@ export class Motion {
     this.seize(dt, s, fresh);
     if (this.ride) this.aboard();
     if (s.touch != null || this.fit) this.seatFit(dt, s, fresh);
+    if (this.world || this.seatfit) this.fitBody(dt, s, fresh);
+    if (this.directed) this.pairBody(dt, s, fresh);
     const wp = va.setFromMatrixPosition(this.root.matrixWorld), me = this.root.matrixWorld.elements, yaw = Math.atan2(me[8], me[10]);
     let turn = 0;
     if (fresh) { this.vel.set(0, 0, 0); }
@@ -302,6 +305,7 @@ export class Motion {
     }
 
     this.bear(dt, s, fresh);
+    if (this.directed) this.footwork(dt, s, fresh);
     this.aimBody(dt, s);
 
     // gaze: the eyes go first and the head follows, taking most but not all of the turn
@@ -364,6 +368,8 @@ export class Motion {
 
     this.gesture(dt, s, fresh);
     this.aimHands(dt, s);
+    if (this.seatfit) this.fitLimbs(dt, s, fresh);
+    if (this.mate) this.pairHands(dt, s);
     if (c?.inst) this.playMusic(dt, s);
     if (this.fit) this.touchFit(dt, s, fresh);
     this.fingers(dt, fresh);
@@ -503,7 +509,7 @@ export class Motion {
 
   // Hands on the wheel or the oars.
   steer() {
-    const r = this.ride, u = 1 / this.scale, w = smooth(this.fade) * (1 - this.overW) * (this.acting && this.acting.mask !== 'head' ? 1 - this.acting.w : 1);
+    const r = this.ride, u = 1 / this.scale, w = smooth(this.fade) * (1 - this.overW) * (this.acting && this.acting.mask !== 'head' && !this.acting.add ? 1 - this.acting.w : 1);
     if (w < 0.01) return;
     const G = (this._sg ||= V()), Fw = (this._sf ||= V()), N = (this._sn ||= V());
     if (r.oars && this.curName === 'row') {
@@ -672,6 +678,7 @@ export class Motion {
       if (shape) [th, ix, ot, sp] = shape;
       if (i && src?.gripR && HANDS[src.gripR]) [th, ix, ot, sp] = HANDS[src.gripR];
       const gf = this.bd?.fing[i]; if (gf?.on) [th, ix, ot, sp] = gf;
+      if (this.seatfit?.shape[i]) [th, ix, ot, sp] = this.seatfit.shape[i];
       if (this.handShape?.[i]) [th, ix, ot, sp] = this.handShape[i];
       for (const k in this.slots) {
         const sl = this.slots[k];

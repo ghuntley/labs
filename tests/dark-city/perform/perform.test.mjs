@@ -9,9 +9,9 @@ import { rigOf, layVisemes, controls, lay } from '../../../games/dark-city/js/pe
 const H = await harness(), rows = manifest(), chapters = [...new Set(rows.map(r => r.id.split('/')[0]))];
 const finite = (f, what) => { for (const b of f.bones) assert.ok(b.quaternion.toArray().every(Number.isFinite) && b.position.toArray().every(Number.isFinite), `${what}: ${b.name}`); };
 
-test('assets stay within 6 MB and are credited', () => {
+test('assets stay within 10 MB and are credited', () => {
   const size = d => fs.readdirSync(d, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? size(new URL(e.name + '/', d)) : fs.statSync(new URL(e.name, d)).size), 0);
-  assert.ok(size(ASSETS) < 6e6, `${(size(ASSETS) / 1e6).toFixed(2)} MB`);
+  assert.ok(size(ASSETS) < 10e6, `${(size(ASSETS) / 1e6).toFixed(2)} MB`);
   assert.ok(fs.existsSync(new URL('CREDITS.md', ASSETS)));
 });
 
@@ -93,7 +93,7 @@ test('touch puts hands where they are told and seats bodies at the stated height
   for (const h of ['handL', 'handR']) { const p = r.fig.bone(h); assert.ok(Math.abs(p.y - 0.91) < 0.05 && p.z > 0.33, `${h} at ${p.toArray()}`); }
   r.base.touch = { seat: 0.6, R: [-0.2, 1.2, 0.4] }; W.step(1);
   assert.ok(r.fig.bone('handR').distanceTo(new THREE.Vector3(-0.2, 1.2, 0.4)) < 0.04);
-  r.base.touch = null; W.step(1.5); assert.ok(r.fig.bone('hips').y < 0.68, 'lets go');
+  r.base.touch = 'off'; W.step(1.5); assert.ok(r.fig.bone('hips').y < 0.62, 'lets go');
   W.done();
   const X = await H.set();
   const a = await X.put('john', [0, 0, 0], 0, { touch: { R: 'emma:shoulder' } }), b = await X.put('emma', [0, 0, 0.6], Math.PI);

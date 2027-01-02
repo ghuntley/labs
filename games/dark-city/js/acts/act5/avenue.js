@@ -100,7 +100,7 @@ function layout(P, o) {
   if (P.id === 'home') {
     H_('home', -1, drop, 14, 16, 17, { style: 'brownstone', seed: 301, G: 5.4, crown: 'mansard', lit: 0.25, arch: { col: 0x6a5444, quoins: true } }, 0.6);
     H_('works', 1, 62, 30, 18, 20, { style: 'warehouse', seed: 302, G: 7, crown: 'tank', lit: 0.1, arch: { col: 0x5e5a50, surf: 'concrete' } });
-    H_('works2', -1, 58, 30, 18, 24, { style: 'warehouse', seed: 303, G: 7, crown: 'flat', lit: 0.1, arch: { col: 0x66625a, surf: 'concrete' } });
+    H_('mains', -1, OPENING + 6, 56, 18, 24, { style: 'warehouse', seed: 303, G: 8.4, crown: 'flat', lit: 0.1, arch: { col: 0x66625a, surf: 'concrete' } }, -1.6);
     H_('works3', 1, 112, 22, 18, 20, { style: 'industrial', seed: 304, G: 7, crown: 'works', lit: 0.1 });
     H_('opposite', 1, drop - 5, 16, 16, 17, { style: 'victorian', seed: 305, G: 5.2, crown: 'mansard', lit: 0.2, arch: { col: 0x6a6458 } });
   } else if (P.id === 'town') {
@@ -154,7 +154,7 @@ function layout(P, o) {
 
 export default base => ({
   ...base, look: 'night', ...graded(BASE, ENV),
-  mats: ['brick', 'brickDark', 'stone', 'concrete', 'iron', 'rust'],
+  mats: ['iron', 'rust', 'corrugated'],
   build(k, o) {
     const P = plan(o), { Q, len, drop, cross, spans, z0, z1 } = P, { B, hosts } = layout(P, o), F = fittings(k), r = rng(P.seed + 5);
     k.vary(graded({ ...BASE, ...Q.look }, ENV, Q.rig || { lock: 'camera' }));
@@ -191,7 +191,7 @@ export default base => ({
 
     // ---- furniture
     const clear = [];  // kerbs kept free of parked cars
-    const busy = (x, z) => Object.values(hosts).some(f => Math.sign(f.x) === Math.sign(x) && Math.abs(f.z - z) < (f === hosts.home ? 5 : f === hosts.opposite ? 6 : 0));
+    const busy = (x, z) => Object.values(hosts).some(f => Math.sign(f.x) === Math.sign(x) && Math.abs(f.z - z) < (f === hosts.home ? 5 : f === hosts.opposite ? 6 : f === hosts.mains ? f.w / 2 + 1 : 0));
     spans.forEach(([a, b], i) => {
       for (const s of [-1, 1]) {
         const n = Math.max(1, Math.round((b - a) / Q.lampGap));
@@ -284,11 +284,13 @@ export default base => ({
 // ---------------------------------------------------------------- drawing
 async function draw(S, m) {
   const { P, F, hosts, escort } = S.k.extra.ave, Q = P.Q, r = rng(P.seed + 9), c = S.thing('car');
-  palette(S, { brick: ['brick', { color: 0x6e5040 }], brickDark: ['brickDark', { color: 0x4a3a32 }], ashlar: ['stone', { color: 0x6e6a5c }], conc: ['concrete', { color: 0x66645a, grime: 1.5 }], girder: ['painted', { color: 0x3c463a, seam: false, wear: 1.5 }] });
+  palette(S, { brick: ['scan:pressed', { color: 0x6e5040 }], brickDark: ['scan:soot', { color: 0x4a3a32 }], ashlar: ['scan:dressed', { color: 0x6e6a5c, grime: 1.2 }], conc: ['scan:poured', { color: 0x66645a, grime: 1.5 }],
+    stone: ['scan:dressed', { color: 0x8c8676, grime: 1.1 }], granite: ['scan:dressed', { color: 0x5c5a56, grime: 1.2 }], girder: ['painted', { color: 0x3c463a, seam: false, wear: 1.5 }] });
   const lit = { ...PANES, v0: [384, 192, shopView(0)], v1: [384, 192, shopView(1)], v2: [384, 192, shopView(2)], v3: [384, 192, shopView(3)], ...F_.pictures(P.id) };
   const flat = { ave: [384, 72, streetName(Q.name)], ...F_.boards(P.id) };
   P.cross.forEach((z, i) => { flat['x' + i] = [384, 72, streetName(Q.sides[i % Q.sides.length])]; });
-  const A_ = await sheet(S, { lit, flat }, { k: 1.0, flatLit: 0.07 });
+  const [, art] = await Promise.all([S.furnish(), S.art('cab', { mat: false })]);
+  const A_ = await sheet(S, { lit, flat }, { k: 1.0, flatLit: 0.07, views: true });
 
   escort.x = c.pos[0]; escort.z = c.pos[2];
   lampGlow(S, F, { color: 0xffc070, k: 0.16, halo: 2.2 });
@@ -335,7 +337,7 @@ async function draw(S, m) {
   }
 
   passersby(S, P);
-  cabin(S, { kind: S.o.car || 'sedan', lamps: near, ...Q.cabin });
+  cabin(S, { kind: S.o.car || 'sedan', lamps: near, art, ...Q.cabin });
 }
 
 // A few people on the pavements, moved on ahead whenever the car leaves them behind.
@@ -343,7 +345,7 @@ function passersby(S, P) {
   const n = Math.round(S.tier(0, 3, 8, 12) * P.Q.crowd); if (!n || !S.c.cast?.crowd) return;
   const c = S.thing('car'), r = rng(P.seed + 3);
   // nobody wanders through the view from the parked car
-  const walkable = z => P.spans.some(([a, b]) => z > a + 2 && z < b - 2) && !(P.id === 'home' && Math.abs(z - P.drop + 5) < 14);
+  const walkable = z => P.spans.some(([a, b]) => z > a + 2 && z < b - 2) && !(P.id === 'home' && (Math.abs(z - P.drop + 5) < 14 || Math.abs(z - OPENING - 6) < 30));
   S.wait(Promise.resolve(S.c.cast.crowd(n, { area: [-10, 0, 10, 10], seed: P.seed, kind: P.id === 'edge' ? 'work' : 'night', still: 0.3 })).then(cr => {
     if (!cr) return;
     const folk = cr.figures.map((f, i) => ({ f, i, s: { speed: 0, pose: null }, v: r() < 0.3 ? 0 : r.range(1, 1.5), dir: r() < 0.5 ? 1 : -1, x: 0, z: 0, yaw: 0 }));

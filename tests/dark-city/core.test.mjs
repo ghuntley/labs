@@ -215,6 +215,41 @@ test('a loose single in conversation is drawn in, unless kept', () => {
   const a = run({}); assert.ok(a.fov < 32 && a.who); assert.equal(run({ keep: true }).fov, 40);
 });
 
+test('the player steps up to what is handled and only looks at the rest', () => {
+  const use = label => { const g = game([D.find('x', [['box', label, [D.flag('got')]], ['far', 'y', []]])]); step(g, 0.1); g.me.place([0, 0, 2.4]); g.settle(g.me); g.events.length = 0; g.task.take(g.task.items[0]); assert.equal(g.task.count, 1); step(g, 1.5); return { g, acts: g.events.filter(e => e.type === 'act').map(e => e.name) }; };
+  const a = use('Open the box'); assert.ok(a.g.flags.got && Math.abs(4 - a.g.me.p[2] - F.handNearM) < 0.15); assert.deepEqual(a.acts, ['reach']);
+  const b = use('Look at the box'); assert.ok(b.g.flags.got && Math.abs(b.g.me.p[2] - 2.4) < 0.01); assert.deepEqual(b.acts, []);
+});
+
+test('tuning leaves a hanging body facing the wall', () => {
+  const g = game([]); step(g, 0.1); g.me.pose = 'hang'; const y = g.me.yaw;
+  for (let i = 0; i < 30; i++) g.tuner.exert(dt, [10, 0, 0]);
+  assert.equal(g.me.yaw, y);
+  g.me.pose = null; for (let i = 0; i < 30; i++) g.tuner.exert(dt, [10, 0, 0]);
+  assert.notEqual(g.me.yaw, y);
+});
+
+test('a captive looks ahead rather than craning round at the captor', () => {
+  const script2 = { hi: [{ id: 'hi.1', group: 'hi', who: 'hand', mood: 'calm', text: 'Hello there.', fx: '' }] };
+  const g = game([D.cut('hi', 1)], { cast: { hand: ['hand', [0.2, 0, 5.4, Math.PI]], emma: ['emma', [0, 0, 5, Math.PI], 'hostage'] } }, { lines: () => script2 });
+  step(g, 0.2); const e = g.actor('emma'); assert.ok(e.look && e.look[2] < 1);
+});
+
+test('closer coverage follows a rider and keeps what is held in view', () => {
+  const shot = { fn: g => { const p = g.me.p; return { pos: [p[0] + 0.3, p[1] + 1.6, p[2] + 2], at: [p[0], p[1] + 1.4, p[2]], fov: 36 }; } };
+  const run = (pre, setup) => { const g = game([D.cut(...pre, D.cam(shot), 'hi', 1)]); const r = new Rig(); setup?.(r, g); const go = n => { for (let i = 0; i < n; i++) { g.update(dt, blankInput()); r.update(g, dt, null, 16 / 9); } }; go(10); return { g, r, go }; };
+  const bare = run([]).r.fov, held = run([D.hold('me', 'papers')]).r.fov;
+  assert.ok(held > bare && held < 36, 'held things leave more room');
+  assert.equal(run([D.hold('me', 'photo')], (r, g) => { r.hand = () => [0, 0.8, 0]; }).r.fov, 36, 'a photograph held low keeps the staged frame');
+  assert.equal(run([D.face('me', Math.PI)]).r.fov, 36);
+  const { g, r, go } = run([D.ride('me', 'box', [0, 0, 0], 'sit')]);
+  assert.ok(r.fov < 36 && r.closer.plan);
+  const off = r.at[0] - g.me.p[0], th = g.things.box;
+  for (let i = 0; i < 30; i++) { th.pos[0] += 0.05; go(1); }
+  assert.ok(g.me.p[0] > 1 && r.closer.plan && !r.closer.plan.out);
+  assert.ok(Math.abs(r.at[0] - g.me.p[0] - off) < 0.05, 'the frame travels with the rider');
+});
+
 test('the follow camera takes a stance per kind of play and eases between them', async () => {
   const { STANCES } = await import('../../games/dark-city/js/view/follow.js');
   const g = game([D.go('far', 'x'), D.shape('y', [{ b: 'a', to: 20 }])]), r = new Rig();

@@ -31,8 +31,8 @@ function valueNoise(seed) {
 const FALLBACK = {
   noise() { const a = valueNoise(1), b = valueNoise(2), c = valueNoise(3); return data(64, (u, v, o) => { o[0] = a(u, v); o[1] = b(u, v); o[2] = c(u, v); }); },
   smoke() {
-    return data(64, (u, v, o) => {
-      const x = ((u * 4) % 1) * 2 - 1, y = ((v * 4) % 1) * 2 - 1, r = Math.hypot(x, y), a = Math.max(0, 1 - r) ** 1.2;
+    return data(128, (u, v, o) => {
+      const x = ((u * 8) % 1) * 2 - 1, y = ((v * 16) % 1) * 2 - 1, r = Math.hypot(x, y), a = Math.max(0, 1 - r) ** 1.2;
       if (v > 0.5) { o[0] = 0.6 + x * 0.4; o[1] = 0.6 + y * 0.4; o[2] = 0.7; } else { o[0] = 0.6 - x * 0.4; o[1] = 0.6 - y * 0.4; o[2] = Math.min(1, a * 1.6); }
     }, false);
   },
@@ -74,6 +74,8 @@ const FALLBACK = {
     }, false);
   },
 };
+// atlases keep more texels than single pictures
+const ATLAS = { smoke: [0, 1024, 1536, 4096, 4096] };
 const REPEAT = { noise: true, smoke: false, fire: false, water: true, detail: true, flow: true, force: true, crack: false };
 
 export async function loadTextures(R) {
@@ -81,7 +83,7 @@ export async function loadTextures(R) {
   await Promise.all(Object.keys(FALLBACK).map(async k => {
     let t = null;
     if (level > 0) {
-      try { t = await A.tex(`fx/${k}.webp`, { srgb: false, repeat: REPEAT[k], max: level === 1 ? 512 : 0 }); } catch (e) { console.warn('fx: texture', k, e.message); }
+      try { t = await A.tex(`fx/${k}.webp`, { srgb: false, repeat: REPEAT[k], max: ATLAS[k] ? ATLAS[k][level] : level === 1 ? 512 : 0 }); } catch (e) { console.warn('fx: texture', k, e.message); }
     }
     if (!t) { t = FALLBACK[k](); out.own.push(t); }
     out[k] = t;

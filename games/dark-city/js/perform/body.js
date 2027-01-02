@@ -403,7 +403,8 @@ export class Body {
     if (this.overW > 0.05) { if (ONE_HAND.test(this.overName || '')) freeR = false; else freeL = freeR = false; }
     if (ONE_HAND.test(name)) freeR = false;
     const fit = this.fit; if (fit) { if (fit.hw[0] > 0.01) freeL = false; if (fit.hw[1] > 0.01) freeR = false; }
-    if (name === 'kneel') freeL = false;
+    if (name === 'kneel') { if (this.cur?.name === 'kneel_1') freeR = false; else freeL = false; }
+    const laid = s.actor?.hands; if (laid) { if (laid.L && !laid.L.off) freeL = false; if (laid.R && !laid.R.off) freeR = false; } // hands the staging has placed itself
 
     // a resting place for the hands, chosen when a conversation begins and kept through it
     const talk = s.talking ?? !!(F.say || F.hear);
@@ -438,7 +439,7 @@ export class Body {
     f3.set(0, 0, 1).applyQuaternion(q3);
     const cy = Math.atan2(f3.x, f3.z), cp = Math.asin(clamp(-f3.y, -1, 1));
     qf.setFromEuler(eu.set(cp * 0.5, cy, 0, 'YXZ'));
-    const seated = kind === 2 ? (name === 'sitTable' ? 2 : 1) : 0;
+    const top = this.seatfit?.plan?.top, seated = kind === 2 ? (name === 'sitTable' || (top && top.edge < 0.5) ? 2 : 1) : 0;
     const amp = T.gestSize * lerp(1, T.gestCloseK, B.close) * (seated ? 0.85 : 1) * (this.ride ? 0.7 : 1);
     const k = B.k, depth = B.girth;
 
@@ -490,6 +491,7 @@ export class Body {
       if (tw > 0.001) {
         const z = B.gp.z + (B.gp.z > 0 ? depth * (B.gp.y < -0.2 ? 1.3 : 0.7) : -depth);
         p3.set(B.gp.x * sg * k * (this.sex === 'f' ? 0.95 : 1), B.gp.y * k, z * k).applyQuaternion(qf).add(o3);
+        if (top && kind === 2 && p3.z * this.scale > top.edge - 0.05) p3.y = Math.max(p3.y, (top.h + 0.06) / this.scale);
         f3.set(B.gf.x * sg, B.gf.y, B.gf.z).applyQuaternion(qf); n3.set(B.gn.x * sg, B.gn.y, B.gn.z).applyQuaternion(qf);
         const el = R && w < 0.5 && rest.elbow ? rest.elbow : R && w < 0.5 && rest.back ? BACK : ELBOW;
         e3.set(el[0] * sg, el[1], el[2]).applyQuaternion(qf);

@@ -64,7 +64,7 @@ Helpers live in `js/sets/common.js` and `js/sets/pieces.js`. Read `js/gfx/README
 
 `js/core/dsl.js` lists beats and commands; `js/core/game.js` implements commands and `tasks.js`, `action.js`, `play.js` the beats. Camera: `cam('shot')`, `cam({ pos, at, to, dur, fov })`, `on('actor', 'close|mid|wide|low|high|back|two|over|full', { ang, dist, up, track, orbit, push })`, `say(group, { cam, on: { lineNumber: cmds } })`. Any command with `bg: true` runs without holding up the list. A plain function `g => {}` in a command list runs at once; check `g.fast` before cosmetic work.
 
-Keep every dialogue group, keep scene ids and their order, and keep gameplay working. Anything that changes state must survive `skip`, so avoid putting lasting changes only inside `side(...)`. Browser tests visit some beats by kind, so keep the existing beat kinds in each scene.
+Keep every dialogue group, keep scene ids and their order, and keep gameplay working. A `find` item without `act` plays a reach only when its label promises handling and the thing is within reach. Where its commands do not move the player, the player first steps up to what is handled (`approach: false` prevents that, `true` forces it). Anything that changes state must survive `skip`, so avoid putting lasting changes only inside `side(...)`. Browser tests visit some beats by kind, so keep the existing beat kinds in each scene.
 
 ## Rules
 
@@ -87,7 +87,8 @@ node tests/dark-city/bench/check.mjs                              # headless: ev
 - `{ touch: [who, spec] }` and the cast option `touch` describe how a body meets the world; `js/perform/README.md` defines `spec`. `act(who, name, { at, o })` aims an act at an actor, thing or point.
 - Figures receive `s.line` (what they say) and `s.heard` (what another says): `{ key, id, ch, text, mood, dir, fx, t, dur, voiced, over, inner, a, fig, next }`, plus `s.touch`, `s.actor`, `s.game`, `s.cine`, `s.subject`.
 - `R.beginSet` receives `opts`, `chapter` and `scene`. `js/bake/` supplies light traced ahead of time through `R.baker`.
+- `js/crowd/` may supply crowds in numbers: `k.crowd` goes through it, and `cast.ranks(list, o)` draws assembled Strangers. See `js/crowd/index.js`.
 - `A.advance(secs)` steps without drawing and `A.settle()` lets exposure and accumulation converge (`R.settleFrames`).
 - `js/view/lens.js` frames by shot size and lens on the figure's real eyes: `cam(single('emma', 'cu', { ang: 0.5, x: -0.3, mm: 85, push: 0.1 }))`, `over('john', 'emma', 'mcu')`, `pair(a, b, 'ms')`, `planted(pos, who, { size })`. Sizes `ecu cu mcu ms mls fs ws`. `rig.eyes(actor)` gives the real eye position and `rig.comfort` the player's settings.
-- Loose single shots in staged conversations are drawn in automatically (`Closer` in `lens.js`). Put `keep: true` on a shot or `keepFrames: true` on a scene to hold your own framing; shots from `lens.js` are always kept.
+- Loose single shots in staged conversations are drawn in automatically (`Closer` in `lens.js`), also for riders in boats and wheelchairs and, more loosely, for people holding something. Put `keep: true` on a shot or `keepFrames: true` on a scene to hold your own framing; shots from `lens.js` are always kept.
 - The follow camera takes a stance per kind of play (`js/view/follow.js`) and leans gently toward the goal ahead. The scene field `cam: { dist, h, fov, shoulder, fixedYaw, plain }` adjusts it; `plain: true` keeps the older, higher camera.

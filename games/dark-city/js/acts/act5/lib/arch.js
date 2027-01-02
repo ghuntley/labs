@@ -1,6 +1,7 @@
 // Architectural joinery and masonry for hero fronts. Everything is drawn in a wall frame:
 // x along the wall, y up, z out toward the street, the wall face at z = 0.
 import { rect, archPts, circle, gearPts } from './geo.js';
+import { has, put, lit, pic } from './kit.js';
 
 export const TAU = Math.PI * 2, PI = Math.PI, H = Math.PI / 2;
 
@@ -38,14 +39,26 @@ export function reveal(m, a, b, c, d, z, depth) {
 // A sash window filling an opening. o: frame, tint, view [mat, uv], cols, rows, depth, trim, head ('flat'|'ped'|'arch'|'key'|'hood'), sill.
 export function window_(m, cx, y0, w, h, o = {}) {
   const d = o.depth ?? 0.2, z = -d, f = o.fw || 0.07, y1 = y0 + h;
-  if (o.view) { m.use(o.view[0]); if (o.k) m.grey(o.k); m.card(cx, y0 + h / 2, z - 0.03, w, h, o.view[1]); }
-  m.m(o.frame || 'paint', o.tint);
-  const bar = (x, y, bw, bh, t = 0.06) => m.box(x, y, z, bw, bh, t, { bev: 0, skip: 'k' });
-  bar(cx - w / 2 + f / 2, y0, f, h); bar(cx + w / 2 - f / 2, y0, f, h); bar(cx, y0, w, f); bar(cx, y1 - f, w, f);
-  const cols = o.cols || 2, rows = o.rows || 4;
-  if (!m.bare) {
-    for (let i = 1; i < cols; i++) bar(cx - w / 2 + i * w / cols, y0, 0.03, h, 0.04);
-    for (let j = 1; j < rows; j++) bar(cx, y0 + j * h / rows - (j * 2 === rows ? 0.03 : 0.015), w, j * 2 === rows ? 0.06 : 0.03, j * 2 === rows ? 0.07 : 0.04);
+  if (o.piece && put(m, o.piece, cx, y0, z - 0.02, 0, { main: [o.frame || 'paint', o.tint], glass: pic(o.view, o.k ?? 1) }, { s: [w / o.size[0], h / o.size[1], 1], hero: true })) { /* modelled */ }
+  else {
+    if (o.view) { m.use(o.view[0]); if (o.k) m.grey(o.k); m.card(cx, y0 + h / 2, z - 0.03, w, h, o.view[1]); }
+    m.m(o.frame || 'paint', o.tint);
+    const bar = (x, y, bw, bh, t = 0.06, dz = 0) => m.box(x, y, z + dz, bw, bh, t, { bev: 0, skip: 'k' });
+    bar(cx - w / 2 + f / 2, y0, f, h, 0.09); bar(cx + w / 2 - f / 2, y0, f, h, 0.09); bar(cx, y0, w, f, 0.09); bar(cx, y1 - f, w, f, 0.09);
+    const cols = o.cols || 2, rows = o.rows || 4;
+    if (!m.bare && o.sash && rows % 2 === 0) {
+      // two sashes, the upper one running in front of the lower
+      const mid = y0 + h / 2, s = 0.045;
+      for (const [a, b, dz] of [[y0 + f, mid + 0.025, -0.012], [mid - 0.025, y1 - f, 0.022]]) {
+        bar(cx - w / 2 + f + s / 2, a, s, b - a, 0.035, dz); bar(cx + w / 2 - f - s / 2, a, s, b - a, 0.035, dz);
+        bar(cx, a, w - 2 * f, a < mid - 0.1 ? 0.07 : 0.05, 0.035, dz); bar(cx, b - 0.05, w - 2 * f, 0.05, 0.035, dz);
+        for (let i = 1; i < cols; i++) bar(cx - w / 2 + i * w / cols, a, 0.026, b - a, 0.025, dz);
+        for (let j = 1; j < rows / 2; j++) bar(cx, a + j * (b - a) / (rows / 2) - 0.013, w - 2 * f, 0.026, 0.025, dz);
+      }
+    } else if (!m.bare) {
+      for (let i = 1; i < cols; i++) bar(cx - w / 2 + i * w / cols, y0, 0.03, h, 0.04);
+      for (let j = 1; j < rows; j++) bar(cx, y0 + j * h / rows - (j * 2 === rows ? 0.03 : 0.015), w, j * 2 === rows ? 0.06 : 0.03, j * 2 === rows ? 0.07 : 0.04);
+    }
   }
   if (!o.trim) return;
   m.m(o.trim, o.trimTint);
@@ -59,7 +72,8 @@ export function window_(m, cx, y0, w, h, o = {}) {
   else if (o.head === 'arch') { archRing(m, cx, y1, w / 2, 0.18, 0.08); }
 }
 // A scrolled bracket under a ledge.
-export function corbel(m, x, y, w, h, d) {
+export function corbel(m, x, y, w, h, d, hero = false) {
+  if (put(m, 'corbel', x, y, 0, 0, {}, { s: [w / 0.2, h / 0.5, d / 0.4], hero, light: hero ? undefined : true })) return;
   m.at(x + w / 2, y, 0, -H, () => m.ext([[0, 0], [d * 0.25, 0], [d * 0.35, h * 0.3], [d * 0.6, h * 0.6], [d, h * 0.75], [d, h], [0, h]], w, 0));
 }
 // Voussoirs round a semicircular head.
@@ -82,6 +96,11 @@ export function door(m, cx, y0, w, h, o = {}) {
   const z = -(o.depth ?? 0.15), leaves = o.double ? 2 : 1, lw = w / leaves;
   for (let i = 0; i < leaves; i++) {
     const x = cx - w / 2 + lw * (i + 0.5);
+    if (!o.glass && has(m, 'leaf')) {
+      const big = lw > 1.25 && h > 2.9, [pw, ph] = big ? [1.5, 3.4] : [1.0, 2.4], flip = i || o.left ? -1 : 1;
+      put(m, big ? 'gate' : 'leaf', x, y0, z + 0.01, 0, { main: [o.mat || 'paint', o.tint], brass: o.brass || 'brass', dark: 'dark' }, { s: [flip * (lw - 0.01) / pw, h / ph, o.deep || 1], hero: o.hero, dark: o.dark ?? 0.5 });
+      continue;
+    }
     m.m(o.mat || 'paint', o.tint); m.box(x, y0, z - 0.03, lw - 0.01, h, 0.06, { skip: 'k' });
     const rows = o.glass ? [[0.08, 0.36]] : [[0.08, 0.4], [0.48, 0.92]], cols = lw > 0.8 ? 2 : 1;
     for (const [a, b] of rows) for (let c = 0; c < cols; c++) { const pw = (lw - 0.12) / cols; m.box(x - lw / 2 + 0.06 + pw * (c + 0.5), y0 + a * h, z + 0.005, pw - 0.1, (b - a) * h, 0.03, { skip: 'k', bev: 0.012 }); }
@@ -94,6 +113,7 @@ export function door(m, cx, y0, w, h, o = {}) {
 
 // Classical column standing at (x, y, z).
 export function column(m, x, y, z, r, h, o = {}) {
+  if (o.ionic && put(m, 'column', x, y, z, 0, {}, { s: [r / 0.24, h / 3.33, r / 0.24], hero: o.hero })) return;
   const n = o.n || 16;
   m.box(x, y, z, r * 2.7, r * 0.6, r * 2.7);
   m.lathe(x, y, z, [[r * 1.3, r * 0.6], [r * 1.32, r * 0.8], [r * 1.12, r * 1.0], [r * 1.15, r * 1.15], [r, r * 1.35], [r * 0.98, h * 0.4], [r * 0.86, h - r * 1.6], [r * 0.98, h - r * 1.5], [r * 0.9, h - r * 1.4], [r * 1.05, h - r * 0.9], [r * 1.35, h - r * 0.5]], { n });
@@ -113,11 +133,13 @@ export function balustrade(m, x0, x1, y, z = 0, h = 0.9, o = {}) {
   for (let i = 0; i < n; i++) {
     const x = x0 + (i + 0.5) * L / n;
     if (m.lo) m.box(x, y + 0.14, z, 0.12, b, 0.12, { bev: 0, skip: 'tb' });
+    else if (put(m, 'baluster', x, y + 0.14, z, 0, {}, { s: [1, b / 0.64, 1], light: true })) continue;
     else m.lathe(x, y + 0.14, z, [[0.08, 0], [0.08, b * 0.08], [0.05, b * 0.14], [0.1, b * 0.35], [0.08, b * 0.55], [0.04, b * 0.8], [0.07, b * 0.9], [0.07, b]], { fixed: 8 });
   }
   for (const x of o.posts || [x0, x1]) { m.box(x, y, z, 0.36, h + 0.04, 0.36); m.box(x, y + h + 0.04, z, 0.44, 0.08, 0.44); }
 }
-export function urn(m, x, y, z, s = 1) {
+export function urn(m, x, y, z, s = 1, hero = false) {
+  if (put(m, 'urn', x, y, z, 0, {}, { s, hero, light: hero ? undefined : true })) return;
   m.box(x, y, z, 0.3 * s, 0.1 * s, 0.3 * s);
   m.lathe(x, y + 0.1 * s, z, sc([[0.12, 0], [0.06, 0.08], [0.07, 0.14], [0.2, 0.28], [0.22, 0.42], [0.16, 0.52], [0.2, 0.56], [0.2, 0.6], [0.12, 0.62], [0.05, 0.72], [0.06, 0.78], [0, 0.84]], s), { n: 14 });
 }
@@ -127,12 +149,26 @@ export function quoins(m, x, y0, y1, side = 1, o = {}) {
 }
 export function dentils(m, x0, x1, y, s = 0.1) { if (m.lo) return; for (let x = x0 + s; x < x1 - s * 0.5; x += s * 2) m.on(x, y, s, s * 1.3, s, { bev: 0 }); }
 // Rusticated courses across a span, skipping openings.
-export function rusticate(m, x0, x1, y0, y1, holes = [], c = 0.45) {
+// o.len breaks each course into blocks of about that length, each a little its own.
+export function rusticate(m, x0, x1, y0, y1, holes = [], c = 0.45, o = {}) {
   if (m.bare) return;
-  for (let y = y0; y < y1 - 0.05; y += c) {
+  const col = m.col, gap = o.gap ?? 0.025, bev = m.hi ? o.bev ?? 0.02 : 0;
+  let row = 0;
+  for (let y = y0; y < y1 - 0.05; y += c, row++) {
     let a = x0; const b1 = Math.min(y1, y + c);
     const cut = holes.filter(h => h[2] < b1 && h[3] > y).sort((p, q) => p[0] - q[0]);
-    const run = (p, q) => { if (q - p > 0.05) m.on((p + q) / 2, y + 0.025, q - p, b1 - y - 0.05, 0.04, { bev: m.hi ? 0.02 : 0 }); };
+    const one = (p, q) => m.on((p + q) / 2, y + gap, q - p, b1 - y - gap * 2, o.d ?? 0.04, { bev });
+    const run = (p, q) => {
+      if (q - p <= 0.05) return;
+      if (!o.len || m.lo) { one(p, q); return; }
+      const n = Math.max(1, Math.round((q - p) / o.len)), L = (q - p) / n, off = row % 2 && n > 1 ? 0.5 : 0;
+      for (let i = off ? -1 : 0; i < n; i++) {
+        const s = Math.max(p, p + (i + off) * L), e = Math.min(q, p + (i + 1 + off) * L); if (e - s < 0.05) continue;
+        const k = 0.9 + 0.16 * (Math.abs(Math.sin(s * 12.9898 + y * 78.233) * 43758.5453) % 1);
+        m.col = [col[0] * k, col[1] * k, col[2] * k]; one(s + (s > p ? 0.006 : 0), e - (e < q ? 0.006 : 0));
+      }
+      m.col = col;
+    };
     for (const [cx, w] of cut) { run(a, cx - w / 2); a = cx + w / 2; }
     run(a, x1);
   }
@@ -140,6 +176,14 @@ export function rusticate(m, x0, x1, y0, y1, holes = [], c = 0.45) {
 // Steps descending toward +z from a landing whose front edge is at z and top at y.
 export function steps(m, cx, y, z, w, n, tread = 0.32, o = {}) {
   const rise = (y - (o.floor || 0)) / n;
+  if (has(m, 'tread')) {
+    for (let i = 0; i < n; i++) {
+      const top = y - i * rise, W = w + (o.flare || 0) * i, z0 = z + i * tread, under = top - rise - (o.floor || 0);
+      if (under > 0.005) m.box(cx, o.floor || 0, z0 + tread / 2, W, under + 0.002, tread, { skip: 'bkt', bev: 0 });
+      put(m, 'tread', cx, top - rise, z0, 0, {}, { s: [W, rise / 0.18, tread / 0.3], hero: true, uvk: [W, 1], off: [i * 0.37, i * 0.21] });
+    }
+    return z + n * tread;
+  }
   for (let i = 0; i < n; i++) { const top = y - i * rise; m.box(cx, o.floor || 0, z + (i + 0.5) * tread, w + (o.flare || 0) * i, top - (o.floor || 0), tread + 0.02, { skip: 'bk' }); }
   return z + n * tread;
 }
@@ -154,7 +198,9 @@ export function railing(m, pts, h = 1, o = {}) {
     for (let j = 0; j <= n; j++) {
       if (j === n && i < pts.length - 2) continue;
       const t = j / n, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, z = a[2] + (b[2] - a[2]) * t, post = j === 0 || j === n;
+      if (post && o.knob && put(m, 'newel', x, y, z, 0, {}, { s: [1, h / 1.0, 1] })) continue;
       m.box(x, y, z, post ? 0.06 : 0.022, h + (o.spear ? 0.08 : 0), post ? 0.06 : 0.022, { bev: 0, skip: 'b' });
+      if (o.spear && m.hi && put(m, 'finial', x, y + h + 0.05, z, 0.78, {}, { s: 0.85 })) continue;
       if (o.spear && m.hi) m.cyl(x, y + h + 0.08, z, 0.03, 0.1, { top: 0, fixed: 4, facet: true });
       if (post && o.knob) m.ball(x, y + h + 0.06, z, 0.05, { rows: 3 });
     }
@@ -162,6 +208,7 @@ export function railing(m, pts, h = 1, o = {}) {
 }
 // A lantern on a post or bracket. Returns the light position in world space.
 export function lantern(m, x, y, z, s = 1, o = {}) {
+  if (put(m, 'lantern', x, y, z, 0, { iron: o.mat || 'iron', glow: lit(o.color || 0xffc070, (o.k ?? 2.5) * 0.9, o.glow) }, { s, hero: o.hero })) { m.use(o.mat || 'iron'); return m.world(x, y + 0.35 * s, z); }
   m.use(o.mat || 'iron');
   m.lathe(x, y, z, sc([[0.03, 0], [0.08, 0.06], [0.14, 0.12], [0.14, 0.15]], s), { fixed: 6, facet: true });
   m.lathe(x, y, z, sc([[0.24, 0.55], [0.22, 0.6], [0.1, 0.72], [0.04, 0.78], [0.05, 0.84], [0, 0.95]], s), { fixed: 6, facet: true });

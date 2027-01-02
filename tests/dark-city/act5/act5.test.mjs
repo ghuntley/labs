@@ -20,6 +20,11 @@ import { graded, ownFace, settle, unsettle, shared, LEVELS } from '../../../game
 import { keyBearing } from '../../../games/dark-city/js/acts/act5/lib/light.js';
 import { HATCH } from '../../../games/dark-city/js/acts/act5/hatch.js';
 import { T } from '../../../games/dark-city/js/acts/act5/lib/tuning.js';
+import { unpack } from '../../../games/dark-city/js/core/assets.js';
+import { arrays, wrap, lit, pic } from '../../../games/dark-city/js/acts/act5/lib/kit.js';
+import { SCANS, material as scanMaterial, standIn } from '../../../games/dark-city/js/acts/act5/lib/scans.js';
+import { SCANMETA } from '../../../games/dark-city/js/acts/act5/lib/scanmeta.js';
+import { ART } from '../../../games/dark-city/js/acts/act5/lib/artmeta.js';
 
 const mine = id => !!(act.sets[id] || act.dress?.[id]);
 const demo = (music = 'title') => ({ id: 'title', scenes: [{ id: 't', set: 'title', music, chaos: 0.5, init: [{ chaos: 0.5, churn: 1.5 }], beats: [{ k: 'custom', update: () => false, start: g => { g.cam.shot = { ...g.kit.shots.main, t: 0, n: 1 }; } }], ...(sets.title.demo || {}) }] });
@@ -124,13 +129,19 @@ function fakeR(q) {
 }
 const model = async () => { const g = new THREE.Group(); g.userData = { set() {}, update() {}, dispose() {}, seats: [[0, 0.5, 0]], parts: {} }; return g; };
 
-test('every set draws at min, low and high within budget', async () => {
-  const err = console.error, warn = console.warn, errs = [], fetch0 = globalThis.fetch;
+// Draws every set on a stand-in renderer. With `real` the modelled pieces and picture sheets are served from disk.
+async function drawAll(tiers, real) {
+  const err = console.error, warn = console.warn, errs = [], fetch0 = globalThis.fetch, used = new Set();
   globalThis.document = { createElement: () => ({ width: 8, height: 8, getContext: () => stub(), style: {} }) };
   globalThis.fetch = async () => ({ ok: false, status: 404 });
+  if (real) {
+    globalThis.fetch = async u => { const f = new URL(String(u).split('?')[0]); if (!fs.existsSync(f)) return { ok: false, status: 404 }; used.add(f.pathname.split('/assets/')[1]); return { ok: true, status: 200, arrayBuffer: async () => { const b = fs.readFileSync(f); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); } }; };
+    globalThis.Image = class { width = 64; height = 64; set src(v) { setTimeout(() => this.onload?.(), 0); } decode() { return Promise.resolve(); } };
+  }
   console.error = (...a) => errs.push(a.join(' ')); console.warn = () => {};
   try {
-    for (const [ch, si] of uses) for (const q of ['min', 'low', 'high']) {
+    for (const [ch, si] of uses) for (const q of tiers) {
+      if (real && !['alley', 'goodwinSt', 'avenue'].includes(ch.scenes[si].set)) continue;
       const g = game(ch, si), id = g.setId, R = fakeR(q), root = new THREE.Group();
       const things = new Map(Object.values(g.things).map(th => { const o = new THREE.Group(), inner = new THREE.Group(); o.add(inner); root.add(o); return [th.name, { g: o, inner, th }]; }));
       const stage = { root, things, figs: new Map(), rig: new Rig(), later() {}, audio: { sfx() {} } };
@@ -155,15 +166,50 @@ test('every set draws at min, low and high within budget', async () => {
       if (process.env.VERBOSE) console.log(id, JSON.stringify(ch.scenes[si].opts || {}), q, meshes, 'meshes', Math.round(tris / 1000) + 'k tris');
       for (const k of hooks) k.dispose?.();
     }
-  } finally { console.error = err; console.warn = warn; globalThis.fetch = fetch0; delete globalThis.document; }
+  } finally { console.error = err; console.warn = warn; globalThis.fetch = fetch0; delete globalThis.document; delete globalThis.Image; }
   assert.deepEqual(errs, []);
+  return used;
+}
+test('every set draws at min, low and high within budget', () => drawAll(['min', 'low', 'high'], false));
+test('the sets draw with their modelled pieces and pictures within budget', async () => {
+  const used = await drawAll(['low', 'medium', 'high'], true);
+  for (const f of ['kit.bin', 'props.bin', 'views.webp', 'bills.webp', 'shop.webp', 'cab.webp']) assert.ok(used.has('act5/' + f), `${f} was never loaded`);
 });
 
 test('assets stay within 10 MB and are credited', () => {
   const d = new URL('../../../games/dark-city/assets/act5/', import.meta.url);
   if (!fs.existsSync(d)) return;
-  const files = fs.readdirSync(d), size = files.reduce((n, f) => n + fs.statSync(new URL(f, d)).size, 0);
+  const files = fs.readdirSync(d, { recursive: true }).filter(f => fs.statSync(new URL(f, d)).isFile()), size = files.reduce((n, f) => n + fs.statSync(new URL(f, d)).size, 0);
   assert.ok(size < 10e6, `${(size / 1e6).toFixed(1)} MB`); assert.ok(files.includes('CREDITS.md'));
+  for (const n in SCANS) for (const s of ['', '_n', '_h']) assert.ok(files.includes(`tex/${n}${s}.webp`) && SCANMETA[n], `scan ${n}${s}`);
+  for (const n in ART) { assert.ok(files.includes(n + '.webp'), n); for (const c in ART[n]) { const [u0, v0, u1, v1] = ART[n][c]; assert.ok(u0 >= 0 && v0 >= 0 && u1 <= 1 && v1 <= 1 && u1 > u0 && v1 > v0, `${n}/${c}`); } }
+  // every source named by the build scripts is credited
+  const credits = fs.readFileSync(new URL('CREDITS.md', d), 'utf8'), src = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
+  const named = [...src('surfaces.py').matchAll(/(?:P|maps)\('(\w+)'/g), ...src('props.py').matchAll(/\('\w+', '(\w+)', '\w+',/g), ...src('views.py').matchAll(/(?:model|scan)\('(\w+)'/g), ...src('art.py').matchAll(/grain\('(\w+)'/g)].map(m => m[1]);
+  assert.ok(named.length > 20);
+  for (const n of new Set(named)) assert.ok(credits.includes(`polyhaven.com/a/${n})`), `${n} is not credited`);
+});
+
+test('modelled pieces unpack, face outward and merge into the modeller', async () => {
+  for (const f of ['kit', 'props']) {
+    const b = fs.readFileSync(new URL(`../../../games/dark-city/assets/act5/${f}.bin`, import.meta.url)), pk = await unpack(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
+    const K = wrap(pk, 3), m = new Modeller(3, n => ({ glow: n === 'glow' }));
+    for (const n in pk.meshes) {
+      const a = arrays(pk, n); assert.ok(a.n > 0 && a.idx.length % 3 === 0, n);
+      assert.ok(a.pos.every(Number.isFinite) && a.uv.every(Number.isFinite), n);
+      for (let i = 0; i < a.idx.length; i++) if (a.idx[i] >= a.n) assert.fail(`${n}: index out of range`);
+    }
+    for (const p in pk.size) { m.use('stone'); assert.ok(K.put(m, p, 1, 0, 2, 0.5, { glow: lit(0xffcc88, 2), glass: pic(['pic', [0.1, 0.2, 0.3, 0.4]]) }, { s: [-1, 1, 1] }), p); assert.equal(m.cur.name, 'stone'); }
+    for (const [n, g] of m.geometries()) if (n === 'pic') { const U = g.attributes.uv.array; for (let i = 0; i < U.length; i += 2) assert.ok(U[i] > 0.099 && U[i] < 0.301 && U[i + 1] > 0.199 && U[i + 1] < 0.401); }
+    if (f === 'kit') { const t = arrays(pk, 'tread/main'); let up = 0; for (let i = 0; i < t.n; i++) up += t.nor[i * 3 + 2]; assert.ok(up > 0, 'steps face outward'); }
+  }
+});
+
+test('scanned surfaces join the renderer library or fall back to its own', () => {
+  const asked = [], R = { material: id => { asked.push(id); return { userData: { lib: id } }; } };
+  assert.equal(scanMaterial(R, 'scan:stock', {}).userData.lib, 'a5_stock');
+  assert.equal(scanMaterial({ material: id => ({ userData: { lib: id === 'a5_stock' ? 'matte' : id } }) }, 'scan:stock', {}).userData.lib, 'brick');
+  assert.equal(standIn('scan:setts'), 'cobble'); assert.equal(standIn('iron'), 'iron');
 });
 
 // Plays a scene with the autopilot, calling fn(g) every step.

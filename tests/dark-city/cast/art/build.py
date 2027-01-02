@@ -68,9 +68,11 @@ def do_hair(n):
     from bake import write_part
     try:
         fr, style = n.split('_', 1); d, src, tex = hair.build(fr, style)
-        pk = Pack(); m = write_part(pk, 'h', d, d.get('lo')); pk.meta.update(m); pk.save(f'{OUT}/h/{n}.bin'); put('h', n, dict(fr=fr, tex=src))
+        pk = Pack(); m = write_part(pk, 'h', d, d.get('lo')); pk.meta.update(m)
+        if d.get('groom'): import groom; groom.write(pk, d['groom'])
+        pk.save(f'{OUT}/h/{n}.bin'); put('h', n, dict(fr=fr, tex=src))
         path = f'{OUT}/h/{src}.webp'
-        if not os.path.exists(path):
+        if not os.path.exists(path) or src == n:
             tmp = f'{OUT}/h/{src}.{os.getpid()}.webp'; save(tex, tmp, 80); os.replace(tmp, path)
         return f'hair {n} {m["nt"]} tris'
     except Exception: return f'FAIL hair {n}\n{traceback.format_exc()}'

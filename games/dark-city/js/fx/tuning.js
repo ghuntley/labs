@@ -13,6 +13,7 @@ export const TUNING = {
     reflections: true,  // screen-space reflections on water
     piling: true,       // debris resting on debris
     arcs: true,
+    setPieces: true,    // effects staged for particular scenes: the breach, the tank, falling towers
     impulse: true,      // camera impulse suggested to the game in fx.impulse
   },
 
@@ -65,7 +66,7 @@ export const TUNING = {
 
   // marks of play
   goalOffM: 0.6,          // how far off the masonry the intended roofline is drawn
-  goalGain: 1, goalWidthPx: 6,
+  goalGain: 1, goalWidthPx: 8,
   rockTrailPerS: 40, rockRim: 0.7,
   boltSizeM: 0.55,
 
@@ -88,6 +89,11 @@ export const TUNING = {
   debrisSpeedMs: 4,
   debrisTrailPerS: 14,    // dust left behind heavy falling pieces
   shatterSpeedMs: 5,
+  facadeFromM: 1.5,       // stone debris this large and up is torn sections of facade
+  breakSpeedMs: 7, breakChance: 0.45,   // masonry landing this hard may break again
+  dustLingerS: 7,         // how long fine dust hangs after something breaks
+  markLingerS: 40,        // how long settled dust and scorch stay on the ground
+  collapsePieces: 26,     // sections shed by a falling tower
   glassDustS: 1.8,
 
   // water

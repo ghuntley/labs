@@ -198,9 +198,16 @@ export function planted(pos, who, o = {}) {
 // Many staged conversations play in loose medium shots. This draws the lens in on a single face,
 // leaving the camera where it was put, so that nothing new can come between.
 const NEAR = /^(grief|tender|fear|menace|pleading|whisper|sad|guilty|wistful|pain|weary|cold|solemn|eerie|bitter|defiant)$/;
-const BUSY = /^(lie|recline|float|hover|hang|swim|tread|carry|carried|embrace|kiss|grapple|hostage|play|sing|row|climb|aim|sitDrive|handsUp|command|tune|work|sweep|write|read|examine|holdUp|caged|sitBath|dance)/;
+const BUSY = /^(lie|recline|float|hover|hang|swim|carry|carried|embrace|kiss|grapple|hostage|play|sing|row|climb|sitDrive|work|sweep|write|read|examine|holdUp|caged|sitBath|dance)/;
+const BUSIER = /^(command|tune)/;
+// Gestures that belong in the frame: these are drawn in only as far as the hands.
+const GESTURE = /^(aim|handsUp)/;
+const RIDES = /^(sit|sitWheelchair|sitTable|idle|listen|talk|nervous|armsCrossed)/;
 
 const CARRIED = /^(phone|cane|suitcase|doctorBag|cigarette|umbrella|briefcase)$/;
+const BULKY = /^(accordion|oar|broom|map|shotgun|teddy)$/;
+// Things meant to be looked at, which must stay in the frame. Others may hang below it.
+const SHOWN = /^(photo|postcard|card|key)$/;
 const HATS = /^(bumstead|hand|wall|quick|stranger\d?|cop\d?|cabbie|newsvendor)$/;
 
 function project(pos, at, fov, asp, p) {
@@ -211,6 +218,17 @@ function project(pos, at, fov, asp, p) {
   const t = tanOf(fov);
   return { x: (d[0] * r[0] + d[1] * r[1] + d[2] * r[2]) / (z * t * asp), y: (d[0] * u[0] + d[1] * u[1] + d[2] * u[2]) / (z * t), z };
 }
+
+// The way a head will face once it has turned toward what it looks at.
+function gaze(a, h) {
+  const y = a.faceTo ?? a.yaw; if (!a.look) return y;
+  const d = wrap(yawTo(h, a.look) - y);
+  return Math.abs(d) < 2 ? y + clamp(d, -1.1, 1.1) * 0.8 : y;
+}
+const posed = (a, re) => re.test(a.pose || '') || re.test(a.overlay || '');
+const busy = a => a.tuning || posed(a, BUSY) || posed(a, BUSIER) || (a.ride && a.pose && !RIDES.test(a.pose));
+const gesturing = a => posed(a, GESTURE);
+const holds = a => !!a.held && !CARRIED.test(a.held);
 
 export class Closer {
   constructor() { this.key = null; this.plan = null; this.n = 0; }
@@ -225,28 +243,39 @@ export class Closer {
       if (!a.show || a.ghost) continue;
       const h = eyesOf(a, rig), q = project(v.pos, v.at, v.fov, asp, h);
       if (!q || Math.abs(q.x) > 1.05 || Math.abs(q.y) > 1.05) continue;
-      const rel = wrap(yawTo(h, v.pos) - (a.faceTo ?? a.yaw)), back = Math.abs(rel) > 1.7;
-      const e = { a, h, q, rel, back, s: Math.hypot(q.x, q.y * 0.7) - (a === ln.a ? 0.5 : 0) }; seen.push(e);
+      const to = yawTo(h, v.pos), rel = wrap(to - gaze(a, h)), body = wrap(to - (a.faceTo ?? a.yaw)), back = Math.abs(rel) > 1.8;
+      const e = { a, h, q, rel, body, back, s: Math.hypot(q.x, q.y * 0.7) - (a === ln.a ? 0.5 : 0) }; seen.push(e);
       if (!back && (!best || e.s < best.s)) best = e;
     }
-    if (!best || Math.abs(best.q.x) > 0.6 || Math.abs(best.q.y) > 0.75) return null;
+    if (!best || Math.abs(best.q.x) > 0.7 || Math.abs(best.q.y) > 0.75) return null;
     const { a, h, q, rel } = best;
-    if (a.speed > 0.3 || a.route || a.asleep || a.fly || a.tuning || a.ride || BUSY.test(a.pose || '') || BUSY.test(a.overlay || '')) return null;
-    if (Math.abs(rel) > 1.25 || /cage/.test(a.model)) return null;
-    if (a.held && !CARRIED.test(a.held)) return null; // what is held up belongs in the frame
+    if (a.speed > 0.3 || a.route || a.asleep || a.fly || busy(a)) return null;
+    if (Math.abs(rel) > 1.6 || Math.abs(best.body) > 1.75 || /cage/.test(a.model) || BULKY.test(a.held || '') || (a.ride && rig?.cab?.(a))) return null;
     if (v.focus && Math.abs(v.focus - q.z) > Math.max(0.8, q.z * 0.4)) return null;
     const k = clamp(a.h / 1.78, 0.7, 1.1), span = 2 * q.z * tanOf(v.fov) * vis / k;
     if (span < F.closeFromM || span > F.closeToM) return null;
     // anyone else sharing the frame at a like distance makes this a two-shot; a face in front of the subject rules it out
     for (const e of seen) if (e !== best && Math.abs(e.q.x) < 0.95 && (e.q.z > q.z * 0.75 ? e.q.z < q.z * 1.6 : !e.back)) return null;
-    const mood = ln.l.mood, near = NEAR.test(mood), n = this.n++;
-    if (!near && n % 3 === 2) return null; // now and then keep the wider view
-    const hat = HATS.test(a.model) ? 1.15 : 1;
-    const want = Math.max((near ? F.closeNearM : F.closeMidM) * hat, span * (near ? F.closeNearK : F.closeMidK));
-    if (want > span * 0.92) return null;
+    const mood = ln.l.mood, near = NEAR.test(mood);
+    const hat = (rig?.hat?.(a) ?? HATS.test(a.model)) ? 1.15 : 1;
+    // what is held or gestured with belongs in the frame
+    let hands = 0; const gest = gesturing(a);
+    if (gest || holds(a)) {
+      const hand = rig?.hand?.(a), below = hand ? (h[1] - hand[1]) / k : 0.4, fit = (below + 0.14) / 0.7;
+      if (gest) hands = Math.max(F.closeGestureM, fit);
+      else if (fit <= F.closeHeldM) hands = Math.max(0.55, fit);
+      else if (SHOWN.test(a.held)) return null;
+      else hands = 0.72;
+    }
+    const n = this.n++;
+    if (!near && n % 4 === 3) { this.skip = true; return null; } // now and then keep the wider view
+    const side = Math.abs(rel) > 1.2 ? 1.12 : 1;
+    const want = Math.max(hands, (near ? F.closeNearM : F.closeMidM) * hat * side, span * (near ? F.closeNearK : F.closeMidK));
+    if (want > span * 0.9) return null;
     const zoom = want / span;
-    const lead = clamp(Math.sin(rel) * 0.45, -0.28, 0.28);
-    return { a, zoom, x: clamp(lerp(q.x, lead, 0.6), -0.32, 0.32), y: (want < 0.5 ? 0.24 : 0.32) - (hat > 1 ? 0.12 : 0), h: h.slice(), p0: a.p.slice(), w: 1 };
+    const lead = clamp(Math.sin(rel) * 0.45, -0.3, 0.3);
+    const y = (want < 0.5 ? 0.24 : want < 0.7 ? 0.32 : 0.4) - (hat > 1 ? 0.12 : 0);
+    return { a, zoom, x: clamp(lerp(q.x, lead, 0.6), -0.34, 0.34), y, h: h.slice(), p0: a.p.slice(), c0: v.pos.slice(), ride: a.ride, hands, w: 1 };
   }
 
   apply(g, v, key, rig, dt, asp) {
@@ -254,16 +283,19 @@ export class Closer {
     // a cut inside one scripted shot shows as a jump of the camera
     const L = this.last, jump = L && (dist3(L.pos, v.pos) > 0.6 || Math.abs(L.fov - v.fov) > 6 || dist3(L.at, v.at) > 1.2);
     this.last = { pos: v.pos, at: v.at, fov: v.fov };
-    if (key !== this.key || jump) { this.key = key; this.age = 0; this.plan = this.decide(g, v, rig, asp); this.open = !this.plan && !g.line; this.cut = !!jump; }
+    if (key !== this.key || jump) { this.key = key; this.age = 0; this.skip = false; this.plan = this.decide(g, v, rig, asp); this.open = !this.plan && !this.skip; this.cut = !!jump; }
     else {
       this.cut = false; this.age += dt;
-      // speech often begins a moment after the cut
-      if (this.open && g.line) { this.open = false; if (this.age < 0.25) { this.plan = this.decide(g, v, rig, asp); this.cut = !!this.plan; } }
+      // speech often begins, or the subject settles, a moment after the cut
+      if (this.open && g.line) { if (this.age < 0.25) { this.plan = this.decide(g, v, rig, asp); this.cut = !!this.plan; this.open = !this.plan && !this.skip; } else this.open = false; }
     }
     const P = this.plan; if (!P) return v;
     // when the subject walks off or the body takes over, ease back out to the staged frame
-    if (dist3(P.a.p, P.p0) > 0.5 || BUSY.test(P.a.pose || '') || BUSY.test(P.a.overlay || '') || g.vision) P.out = true;
+    const moved = P.ride ? dist3([0, 1, 2].map(i => P.a.p[i] - P.p0[i]), [0, 1, 2].map(i => v.pos[i] - P.c0[i])) : dist3(P.a.p, P.p0);
+    if (moved > 0.5 || P.a.ride !== P.ride || busy(P.a) || (!P.hands && (gesturing(P.a) || holds(P.a))) || g.vision) P.out = true;
     if (P.out) { P.w = Math.max(0, P.w - dt / F.closeOutSec); if (!P.w) { this.plan = null; return v; } }
+    // a rider travels with the camera; only the head's own movement is followed lazily
+    if (P.ride) { for (let i = 0; i < 3; i++) { const d = P.a.p[i] - P.p0[i]; P.h[i] += d; P.p0[i] += d; P.c0[i] += d; } }
     const now = eyesOf(P.a, rig), w = smooth(P.w);
     for (let i = 0; i < 3; i++) P.h[i] = damp(P.h[i], now[i], F.lensFollow, dt);
     const vis = 1 - F.lensBars, fov = 2 * Math.atan(tanOf(v.fov) * lerp(1, P.zoom, w)) * 180 / Math.PI;
