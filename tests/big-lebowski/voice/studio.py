@@ -115,7 +115,7 @@ def feeling(o, f, r):
     def off(k, mid, trust):
         rest = mid + trust * (r.get(k, mid) - mid); want = f.get(k, 0); e = o[k] - (rest + want)
         return abs(e) * (0.3 if abs(want) > 0.03 and e * want > 0 else 1.0 if abs(want) > 0.03 else 0.5)
-    s = -min(1.0, max(0, off('aro', 0.48, 0.6) - 0.03) * 4) - 0.6 * min(1.0, max(0, off('val', 0.42, 0.25) - 0.04) * 3)
+    s = -min(1.0, max(0, off('aro', 0.48, 0.6) - 0.03) * 4) - f.get('vw', 0.6) * min(1.0, max(0, off('val', 0.42, 0.25) - 0.04) * 3)
     if f.get('emo'): s += 0.4 * min(1, sum(o['emo'].get(e, 0) for e in f['emo']))
     if f.get('avoid'): s -= 0.25 * min(1, sum(o['emo'].get(e, 0) for e in f['avoid']))
     s += f.get('live', 0.3) * min(o['rng'], 12) / 12
@@ -158,7 +158,7 @@ def line(phase, j):
     cap = int(min(900, 1500 - r['secs'] * 21.5, (j['exp'] * 2.4 + 3) * 21.5)); takes, audio, prints = [], {}, {}
     for i, t in enumerate(j['takes']):
         good = [x for x in takes if x['ok']]
-        if good and i >= j.get('min', 1) and (max(x['feel'] for x in good) >= j.get('floor', -9) or i >= j.get('min', 1) + j.get('extra', 1)): break
+        if good and (i >= j.get('min', 1) or max(x['feel'] for x in good) >= j.get('sure', 9)) and (max(x['feel'] for x in good) >= j.get('floor', -9) or i >= j.get('min', 1) + j.get('extra', 1)): break
         t0 = time.time(); c = ref(t['ref']) if t.get('ref') else r
         opt = {'max_tokens': cap, 'text_chunk_size': 700, **t.get('opt', {})}
         if t.get('prev'):
