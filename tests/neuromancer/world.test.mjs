@@ -5,7 +5,9 @@ import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { CHAPTERS } from '../../games/neuromancer/js/story/index.js';
-import { walk } from '../../games/neuromancer/core/script.js';
+import { walk, calls } from '../../games/neuromancer/core/script.js';
+import { T } from '../../games/neuromancer/core/tuning.js';
+import { WHEELS, PHONES, splitWheels, splitHandset } from '../../games/neuromancer/js/gfx/world/parts.js';
 import { LAYOUTS } from '../../games/neuromancer/core/layouts.js';
 import { Course, COURSES, coursePilot } from '../../games/neuromancer/core/course.js';
 import { MOODS } from '../../games/neuromancer/js/synth.js';
@@ -212,6 +214,47 @@ test('track stays drawn under and ahead of the craft', async () => {
     }
   }
   assert.ok(seen.has('road') && seen.has('stray') && seen.has('axis'));
+});
+
+test('wheels come apart from road craft and roll forward', async () => {
+  for (const [n, W] of Object.entries(WHEELS)) {
+    const pk = pack(`world/kit/${n}.bin`), g = decodeGeo(pk, pk.meta);
+    for (const I of g.lods) {
+      const { rest, parts } = splitWheels(g, I, W);
+      assert.equal(rest.length + parts.reduce((s, p) => s + p.length, 0), I.length);
+      parts.forEach((p, i) => {
+        assert.ok(p.length > 300, `${n}: wheel ${i} has ${p.length / 3} triangles`);
+        let lo = 9; for (const v of p) lo = Math.min(lo, g.P[v * 3 + 1]);
+        assert.ok(lo < 0.05, `${n}: wheel ${i} reaches the ground`);
+      });
+    }
+  }
+  for (const id of ['trike', 'cart']) {
+    const R = stub(), c = new Course(id), cv = await new CourseView(R, new Fx(R.scene, 0.25)).load(c), W = cv.model.userData.wheels;
+    assert.equal(W.length, WHEELS['c_' + cv.craftId].length);
+    cv.update(0.02, { snap: true }); const a = W[0].rotation.x; cv.update(0.02);
+    const turned = (a - W[0].rotation.x + Math.PI * 2) % (Math.PI * 2);
+    assert.ok(turned > 0 && turned <= T.wheelSpinRadPerSec * 1.3 * 0.02 + 1e-6, `${id}: ${turned}`);
+    // the top of the wheel moves the way the craft drives
+    assert.ok(new THREE.Vector3(0, 1, 0).applyAxisAngle(new THREE.Vector3(1, 0, 0), -turned).z < 0);
+    cv.dispose();
+  }
+});
+
+test('every telephone call has a handset to lift', async () => {
+  for (const [n, P] of Object.entries(PHONES)) {
+    const pk = pack(`world/kit/${n}.bin`), g = decodeGeo(pk, pk.meta);
+    for (const I of g.lods) { const { rest, parts } = splitHandset(g, I, P); assert.ok(parts[0].length > 0 && rest.length > 0, n); }
+  }
+  const seen = new Set();
+  for (const s of scenes) {
+    if (!calls(s.steps).size || seen.has(s.set)) continue; seen.add(s.set);
+    const K = await buildWorldSet(stub(), s.set, s.variant || ''), P = K.W.phone;
+    assert.ok(P && P.handset.children.length && P.handset.visible, s.id);
+    const [x, z] = K.call?.at || K.L.marks.phone; assert.ok(Math.hypot(P.cord.x - x, P.cord.z - z) < 2.5, s.id);
+    K.dispose();
+  }
+  assert.ok(seen.size >= 3);
 });
 
 test('scenery in cyberspace keeps out of the flight corridor', async () => {

@@ -1,0 +1,171 @@
+# 5 | Hello, Theseus | Something hidden above Big Ben speaks perfect English and says nothing at all.
+
+== cloak | The blind spot
+set theseus ben
+music tense
+play g2
+cast ike ike deck1
+cast susan susan tentGang
+cast bates bates s3
+cast sarasti sarasti over
+opt {"holo":"cloak"}
+file 91 | The Fourth Wave | Rumors of dreadnoughts following Theseus in silence. No evidence was ever found.
+file 92-94 | Cloaked object | About thirty kilometers across, circling Ben's equator every forty hours. Its cloak is directional and tracks Theseus. A probe on a wider bearing caught the flaw.
+file 99-100 | The name | Rorschach is also the name of a freighter on the Martian loop. The artifact likely learned human languages by eavesdropping on inner-system traffic.
+file 105-107 | Vampire safeguards | The Crucifix glitch is tied to the same visual cortex that gives vampires their gifts, so it is suppressed with drugs and never repaired. Vampires need a protein found only in hominid brains. They are solitary hunters.
+talk
+! fx jolt
+! sfx groan
+91-92 n:tense/startled | Something shoved Theseus sideways. Down swung like a pendulum.
+92 bates:urgent/crisp | Main drive's firing. We're changing course.
+92 sarasti:cold/from above | My orders. Watch.
+end
+explore Gather at the table
+go s1 | Join the crew at the table
+! put ike s2
+! put susan s4
+done
+end
+game tune cloak | Find the flaw in the cloak
+pages 92-94
+cfg {"n":3,"mode":"cloak","label":"Resolve"}
+tip Hunt for the place where the clouds don't line up.
+cue 0.3 93 sascha:surprise/impressed | It's cloaked.
+cue 0.7 94 bates:dread/grim | The blind spot moves. It's tracking us.
+end
+talk
+! sfx ping
+95 bates:tense/low | Modulated laser. Whatever it is, it's talking to us.
+95 susan:warm/poised and delighted | Well then. Let's say hello.
+end
+game room contact | Decode first contact
+pages 95-96
+cfg {"n":5,"mode":"decode"}
+tip Match each incoming pattern to its reply.
+end
+talk
+96 rold:warm/genial old announcer, slightly off | Rorschach to approaching vessel. Hello, Theseus.
+96 hail:cold/formal | Theseus to Rorschach. Hello, Rorschach.
+96 rold:warm/folksy, then@Seriously oddly insistent | Welcome to the neighborhood. You should keep away. Seriously. It's dangerous here.
+97 n:surprise/astonished | Under the transcript was a voice. Human, old, speaking English. It wasn't a translation.
+97 rold:joke/chummy | Are you here for the celebration?
+98 rman:sly/smooth and probing | I know the ship. Who are you?
+98 susan:firm/composed | This is Susan James.
+98 rman:eerie/solicitous with an edge | You wouldn't like it here, Susan. Pay attention. Inattention suggests disrespect.
+! fade
+99-101 bates:think/weighing it | Vague threats, a cloak we saw through. This feels improvised. They didn't expect us so soon.
+102 ike:dry/skeptical | So it's bluffing.
+102 bates:firm/measured | I think it's still under construction.
+end
+game synth profile | Profile Rorschach
+pages 103-104
+words Fluent but evasive | Mixes up its pronouns | No hesitation at emotional words
+ask ? | Susan slipped emotional words into her questions. What changed in its response time? | Nothing at all | It slowed sharply | It stopped answering
+ask ? | In a human, that profile would suggest what? | A clinical sociopath | A frightened child | A diplomat
+end
+talk
+104 ike:sly/savoring it | If it were human, we'd call Rorschach a sociopath.
+105 n:dry/wry | Nobody looked at Sarasti.
+106-107 ike:sad/unexpected compassion | I pity him, you know. A lone wolf with only sheep for company. Doesn't mean he can't be lonely.
+end
+
+== mirrors | Mirrors
+set space mirror
+music dread
+play eye
+file 107-110 | Rorschach composite | Imaged through parabolic mirrors flung wide on antimatter charges. Mass 1.8 × 10^10 kg. Magnetic field thousands of times the sun's. Fibonacci grooves, pod-like swellings. Debris falls into it along chaotic but precisely arranged paths, and it grows from its tips.
+talk
+107 n:think/brisk | We saw it with mirrors, flung wide on charges of our dwindling antimatter.
+end
+game tune mirrors | Align the mirrors
+pages 108
+cfg {"n":3,"mode":"mirror","label":"Align"}
+tip Catch each drifting reflection.
+end
+talk
+! fx reveal
+108 n:wonder/dark fascination | A city-sized tangle of loops and spires. Obsidian snakes and smoky crystal. In some dreadful way, almost beautiful.
+109 ike:curious/morbid delight | Seed pods? Why not. It's growing.
+end
+
+== test | The ambiguity test
+set theseus ben
+music tense
+play s1
+cast ike ike s2 sit
+cast bates bates s3 sit
+cast susan susan s4 sit
+opt {"holo":"rorschach"}
+file 114-117 | The Chinese Room | A person in a closed room answers messages in an unknown script by following a rulebook. From outside the replies look fluent. Pattern matching is not understanding. Siri considers himself one.
+talk
+110 sascha:firm/blunt | Did you send the Fireflies?
+110 rman:sly/smoothly evasive | We send many things many places. What do their specs say?
+111 sascha:whisper/conspiratorial whisper | Relax, Major. Nobody said we'd tell it the truth.
+112 sascha:sly/deliberately ambiguous | Our cousins lie about the family tree.
+112 rman:curious/blandly eager | We'd like to know about this tree.
+! fx ghost
+112-113 n:fear/unsettled | Something shifted behind the spinal bundle. Something bony. When I looked, it was gone.
+end
+game synth ambiguity | Spring the trap
+pages 112-113
+words Never asks what an ambiguous word means | Accepts invented words | Answers with follow-up questions
+ask ? | Which probe best exposes an empty conversationalist? | A sentence with two meanings and a made-up word | A simple arithmetic question | A polite greeting
+end
+talk
+113 sascha:sly/sweetly nonsensical | We find our nephews with telescopes. They're hard as Hobblinites.
+113 rman:eerie/mild | You haven't mentioned your father.
+114 sascha:scorn/sweetly, then@So gleefully insulting | That's true. So why don't you go choke on a rusty anchor, you overgrown weed?
+114 bates:angry/aghast | Sascha! Are you insane?
+114 sascha:proud/triumphant | Doesn't matter. It hasn't got a clue what either of us is saying.
+114 susan:think/careful | Matching patterns isn't the same as understanding.
+114 ike:think/slowly | I think they call that a Chinese Room.
+114 n:dry/dry | About time. I'd been one all my life.
+end
+
+== room | Inside the Chinese Room
+set studio
+music love
+play me
+cast chelsea chelsea her
+talk
+114-115 chelsea:cross/incredulous | How can you explain what they do if you don't understand it?
+115 siri:think/patient | Lock a man in a room with a rulebook. Symbols come in, he looks up the right symbols to send back.
+end
+game room chinese | Be the man in the room
+pages 115-116
+cfg {"n":8,"mode":"room"}
+tip Follow the rulebook. You don't need to know what the symbols mean.
+cue 0.4 115 chelsea:think/catching on | So he's holding a conversation he can't read.
+end
+talk
+116 chelsea:sly/teasing | Then you really don't understand any of it.
+116 siri:dry/deflecting | The room understands. I'm just one part.
+end
+
+== jack | Jack-in-the-box
+set space approach
+music hunt
+play eye
+file 117-119 | Jack | A probe grown in Fab and named by Szpindel. Its cloud of chaff mapped the knotted hoops of Rorschach's magnetic field.
+talk
+117 sarasti:cold/decisive | It hides now. It's vulnerable now. Now we go in.
+118 rwoman:eerie/casual and sing-song | Rorschach to Theseus. Hello again.
+118 sarasti:cold/flat | Don't answer.
+end
+game fly jack | Fly Jack through the magnetic storm
+pages 118-121
+cfg {"course":"storm","gates":10,"hazards":1.1}
+tip Dodge the charged arcs and keep Jack on course.
+cue 0.05 119 rwoman:tease/sing-song, creepy | I see you.
+cue 0.3 120 rwoman:urgent/clipped warning | Your heading is unacceptable. Please respond.
+cue 0.55 121 rwoman:angry/furious outburst | Pull that thing back! Right now!
+cue 0.8 121 sarasti:cold/utterly calm | Maintain approach.
+end
+talk
+122 rwoman:scorn/sneering realization | Oh, I get it. You think we're just a Chinese Room. Your mistake, Theseus.
+! fx reveal
+! sfx boom
+! music rorschach
+122-123 n:dread/awed horror | And there it was. A crown of thorns the size of a city, lightning crawling along spines a kilometer long.
+123 rwoman:menace/low, intimate and vicious | Too late now. Every one of you is dead. Susan? Are you there? We're taking you first.
+end
