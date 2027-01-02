@@ -15,7 +15,7 @@ class FaceParts:
         self.S = D(dict(col='#d8a888', lip='#b06a60', blush='#d86a58', blushA=0.35, shadow='#7a5048', cavity='#3a0c0c', gum='#a84848', teeth='#ece4d0', tongue='#b85058',
                         lid='#a87060', lidA=0.3, brow=None, browA=0.5, mottle=0.05, rough=0.5, lipA=0.8, liner=None, linerA=0.0, stubble=None, socketA=0.25), skin)
         self.parts = []   # (mesh in local coords, morphs, bone|'skin')
-        self.extra_paint = []; self.post_paint = []
+        self.extra_paint = []; self.post_paint = []; self.ex = {}
         m = head.m; self.m = m
         self.outer = m.sub((m.a['bag'][m.f] == 0).all(1) & ~((m.a['feat'][m.f] == 2) & (m.a['ek'][m.f] < 0)).any(1))
         names = list(rig.shapes); self.names = names
@@ -109,6 +109,7 @@ class FaceParts:
         o, src = head_uv(h, S.get('mag', 2.2), S.get('sigma'))
         o.a['duv'] = o.a['kuv'] * 1.2 * self.k * S.get('dk', 1.0); o.meta['keepuv'] = True
         if 'uvk' in S: o.a['kuv'] = o.a['kuv'] * S['uvk']
+        self.skin_src = src; self.skin_out = o
         self.add(o, M(S.get('cls', 'skin'), S['col'], S['rough'], P, dens=S.get('dens', dens), **S.get('mkw', {})), {k: d[src] for k, d in r.shapes.items()}, bone='skin')
         return m
 
@@ -307,6 +308,8 @@ class FaceParts:
         E = self.h.E; c, R = self.h.eye_frame(1); R = self.R @ R
         q = Rotation.from_matrix(R).as_quat()
         d = dict(r=round(E['r'] * self.k, 5), q=[round(float(x), 5) for x in q], lidTop=round(math.sin(math.radians(E['up'])) + 0.12, 3), lidBot=round(math.sin(math.radians(E['lo'])) + 0.2, 3))
+        if E.get('wrap') and E['yaw'] > 5: d['fwd'] = round(math.radians(E['yaw'] - 5), 3)
+        if E.get('open'): d['open'] = [round(math.sin(math.radians(E['up'])), 3), round(math.sin(math.radians(E['lo'])), 3), round(math.sin(math.radians(min(80, (E['w_in'] + E['w_out']) / 2))), 3)]
         d.update(kw); return d
 
     def eye_guard(self):

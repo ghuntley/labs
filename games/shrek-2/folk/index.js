@@ -9,6 +9,7 @@ import { TUNE } from './runtime/tuning.js';
 import { BASES, PARTS } from './looks.js';
 import { RECIPES, PEOPLE, EYES } from './recipes.js';
 import { createCrowds } from './crowd.js';
+import { VISEME_KEYS, LEGACY } from './runtime/face.js';
 
 // Hands rim, fill and bounce light to the game renderer when it offers them.
 export function hostHook(R) {
@@ -92,6 +93,7 @@ export function defOf(key, vi = 0) {
   if (eyes) eyes.r *= k;
   const def = { ...meta, id: w.id, look: w.look, rig: 'biped', height: w.height, k, parts, bones: bones.map(([n, p, x, y, z]) => [n, p, x * k, y * k, z * k]), helpers: sh, sockets: ss,
     colliders: colliders.map(([a, b, rad]) => [a, b, rad * k]), body: sb, eyes, face: { ...face, ...(r.face || {}) } };
+  if (B.hero) def.own = true;
   if (r.sss) def.sss = r.sss; if (r.glow) def.glow = r.glow; if (r.fur) def.fur = r.fur; if (r.reach) def.reach = r.reach;
   return [id, (defs[id] = def)];
 }
@@ -119,7 +121,7 @@ export async function createFolk(R) {
   });
   const crowds = createCrowds(R, lib.common);
   return {
-    lib, light: LIGHT, tuning: TUNE,
+    lib, light: LIGHT, tuning: TUNE, visemes: { keys: VISEME_KEYS, legacy: LEGACY },
     has: ref => !!keyOf(ref),
     looks: () => Object.keys(RECIPES).filter(k => !RECIPES[k].scratch && keyOf(k) === k),
     variants: ref => { const k = keyOf(ref); return k ? variantsOf(k).length : 0; },

@@ -254,7 +254,7 @@ def make_face(p, sk, origin, scale, skin, brows=None, paint=None, lashes=None, t
 
 
 def add_ears(fp, col, size=1.0, out=18, tilt=-12, point=0.0, off=(0, 0, 0)):
-    I = fp.I; e = soft_ear(I['ear'] + A(off) + A(-0.003, 0, 0.004), size, out, tilt, point) if I['p'].get('v') == 2 else human_ear(I['ear'] + A(off) + A(-0.004, 0, 0), size, out, tilt, point)
+    I = fp.I; e = soft_ear(I['ear'] + A(off) + A(-0.003, 0, 0.004), size, out, tilt, point) if I['p'].get('v') in (2, 3) else human_ear(I['ear'] + A(off) + A(-0.004, 0, 0), size, out, tilt, point)
     e.fill('p1', 0.7); e.fill('t', 1.0)
     c0 = rgb(col); kw = {'dye': fp.S['mkw']['dye']} if fp.S.get('mkw', {}).get('dye') else {}
     fp.ears(e, I['ear'], I['ear'] + A(0.02, 0, 0), M('skin', col, 0.5, lambda t: (t.mix(c0 * A(1.0, 0.82, 0.8), 0.6 + 0 * t.x), t.mix(c0 * A(0.6, 0.45, 0.45), t['inner'] * 0.5)), dens=0.6, keepdye=True, **kw), spring=None)
@@ -384,7 +384,7 @@ class Char:
             fp.sk = b.sk
         self.b = b; fp.place()
         self.skin = skin
-        if graft: neck_graft(b, fp.h.clay, o, k, top=fp.I['chin'] + (0.03 if fp.I['p'].get('v') != 2 else -0.012), inset=0.002, blend=0.03 * b.H / 1.8)
+        if graft: neck_graft(b, fp.h.clay, o, k, top=fp.I['chin'] + (0.03 if fp.I['p'].get('v') not in (2, 3) else -0.012), inset=0.002, blend=0.03 * b.H / 1.8)
         b.mesh(b.H / 220, mesh)
         std_helpers(b, belly=belly)
         hk = dict(L=p['hand'], W=p['handw'], T=p['handt'], nf=p['nf'], tris=1100, wrist=p['armr'][2] * 0.95, curl=0.15, spread=1.2); hk.update(hand_kw or {})
