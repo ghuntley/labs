@@ -1,0 +1,189 @@
+{
+"brawl": {
+"len": 34.28572,
+"pad": 0.5,
+"key": 7,
+"layer": 1
+},
+"chase": {
+"len": 37.89475,
+"pad": 0.5,
+"key": 10,
+"layer": 1
+},
+"courtship": {
+"len": 36.92306,
+"pad": 0.5,
+"key": 5,
+"layer": 1
+},
+"dragon_theme": {
+"len": 37.89475,
+"pad": 0.5,
+"key": 4,
+"layer": 1
+},
+"dread": {
+"len": 32.0,
+"pad": 0.5,
+"key": 4
+},
+"duloc": {
+"len": 36.0,
+"pad": 0.5,
+"key": 0
+},
+"escape": {
+"len": 36.92306,
+"pad": 0.5,
+"key": 3,
+"layer": 1
+},
+"fairytale": {
+"len": 34.28572,
+"pad": 0.5,
+"key": 7
+},
+"fanfare": {
+"len": 25.71428,
+"pad": 0.5,
+"key": 10
+},
+"flight": {
+"len": 32.0,
+"pad": 0.5,
+"key": 4,
+"layer": 1
+},
+"folkdance": {
+"len": 32.0,
+"pad": 0.5,
+"key": 7,
+"layer": 1
+},
+"gameshow": {
+"len": 30.0,
+"pad": 0.5,
+"key": 5
+},
+"kungfu": {
+"len": 28.23528,
+"pad": 0.5,
+"key": 2,
+"layer": 1
+},
+"longing": {
+"len": 41.14284,
+"pad": 0.5,
+"key": 5
+},
+"lullaby": {
+"len": 40.0,
+"pad": 0.5,
+"key": 5
+},
+"mischief": {
+"len": 34.28572,
+"pad": 0.5,
+"key": 0,
+"layer": 1
+},
+"morning": {
+"len": 40.0,
+"pad": 0.5,
+"key": 7
+},
+"party": {
+"len": 32.0,
+"pad": 0.5,
+"key": 10,
+"layer": 1
+},
+"peril": {
+"len": 29.09091,
+"pad": 0.5,
+"key": 5,
+"layer": 1
+},
+"resolve": {
+"len": 34.28572,
+"pad": 0.5,
+"key": 2,
+"layer": 1
+},
+"romance_comic": {
+"len": 31.30434,
+"pad": 0.5,
+"key": 5
+},
+"romp": {
+"len": 38.70969,
+"pad": 0.5,
+"key": 9,
+"layer": 1
+},
+"sneaky": {
+"len": 38.4,
+"pad": 0.5,
+"key": 5,
+"layer": 1
+},
+"sorrow": {
+"len": 40.0,
+"pad": 0.5,
+"key": 0
+},
+"stars": {
+"len": 43.63638,
+"pad": 0.5,
+"key": 4
+},
+"suspense": {
+"len": 32.0,
+"pad": 0.5,
+"key": 7,
+"layer": 1
+},
+"swamp": {
+"len": 32.72728,
+"pad": 0.5,
+"key": 7
+},
+"tender": {
+"len": 40.0,
+"pad": 0.5,
+"key": 5
+},
+"title": {
+"len": 40.0,
+"pad": 0.5,
+"key": 2
+},
+"travel": {
+"len": 35.55556,
+"pad": 0.5,
+"key": 7,
+"layer": 1
+},
+"triumph": {
+"len": 33.10344,
+"pad": 0.5,
+"key": 3
+},
+"villain": {
+"len": 31.30434,
+"pad": 0.5,
+"key": 3,
+"layer": 1
+},
+"wedding": {
+"len": 36.0,
+"pad": 0.5,
+"key": 2
+},
+"whimsy": {
+"len": 32.72728,
+"pad": 0.5,
+"key": 10
+}
+}
