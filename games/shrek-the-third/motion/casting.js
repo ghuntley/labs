@@ -3,6 +3,7 @@
 //   walk, run   gait takes                   style  share of the character's own gait over the neutral one
 //   fight  stance takes                      say    preferred conversational takes
 //   amp    gesture size                      odd    1 = lean on keyed poses (very unhuman proportions)
+//   warcry take for an upright, open-armed `roar`
 
 const KIND = {
   plain: { idle: 'idle0 idle1 idle2 idle3 idle4 idle5 listen0 listen1 listen2 wait0 wait1', keep: 0.15, walk: 'g_walk0 g_walk1 g_walk2 g_brisk', run: 'g_run g_run2', fight: 'fight6 fight10 fight11 fight9' },
@@ -46,6 +47,7 @@ const WHO = {
   tree: { keep: 0.9, odd: 1 },
   mouse: { odd: 0.7 },
   beauty: { amp: 0.75 },
+  snow: { warcry: 'warcry' },
 };
 
 export function castFor(fig) {

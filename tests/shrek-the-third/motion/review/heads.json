@@ -1,0 +1,12 @@
+{"w": 256, "h": 144, "n": 4, "rows": [
+{"cast": "artie", "frame": "close", "base": "sit_floor", "say": {"emo": "heartbroken", "int": 0.9, "id": "r.heartbroken", "text": "My own dad dropped me at that school and never looked back."}, "label": "artie sit_floor heartbroken", "times": [0.5, 1.0, 1.6, 2.4]},
+{"cast": "shrek", "frame": "close", "base": "sit_floor", "say": {"emo": "sad", "int": 0.9, "id": "r.sad", "text": "My own dad dropped me at that school and never looked back."}, "label": "shrek sit_floor sad", "times": [0.5, 1.0, 1.6, 2.4]},
+{"cast": "shrek", "frame": "close", "say": {"emo": "surprised", "int": 0.9, "id": "r.surprised", "text": "My own dad dropped me at that school and never looked back."}, "label": "shrek surprised", "times": [0.5, 1.0, 1.6, 2.4]},
+{"cast": "shrek", "frame": "close", "say": {"emo": "pained", "int": 0.9, "id": "r.pained", "text": "My own dad dropped me at that school and never looked back."}, "label": "shrek pained", "times": [0.5, 1.0, 1.6, 2.4]},
+{"cast": "fiona", "frame": "close", "say": {"emo": "embarrassed", "int": 0.9, "id": "r.embarrassed", "text": "My own dad dropped me at that school and never looked back."}, "label": "fiona embarrassed", "times": [0.5, 1.0, 1.6, 2.4]},
+{"cast": "charming", "frame": "close", "say": {"emo": "proud", "int": 0.9, "id": "r.proud", "text": "My own dad dropped me at that school and never looked back."}, "label": "charming proud", "times": [0.5, 1.0, 1.6, 2.4]},
+{"cast": "artie", "frame": "close", "say": {"emo": "awkward", "int": 0.9, "id": "r.awkward", "text": "My own dad dropped me at that school and never looked back."}, "label": "artie awkward", "times": [0.5, 1.0, 1.6, 2.4]},
+{"cast": "shrek", "frame": "close", "clip": "laugh", "say": {"emo": "excited", "int": 0.9, "id": "r.excited", "text": "My own dad dropped me at that school and never looked back."}, "label": "shrek laugh", "times": [0.3, 0.6, 0.9, 1.2]},
+{"cast": "artie", "frame": "close", "clip": "sigh", "say": {"emo": "sad", "int": 0.9, "id": "r.sad", "text": "My own dad dropped me at that school and never looked back."}, "label": "artie sigh", "times": [0.3, 0.6, 0.9, 1.2]},
+{"cast": "snow:battle", "frame": "close", "clip": "roar", "say": {"emo": "furious", "int": 0.9, "id": "r.furious", "text": "My own dad dropped me at that school and never looked back."}, "label": "snow:battle roar", "times": [0.3, 0.6, 0.9, 1.2]}
+]}

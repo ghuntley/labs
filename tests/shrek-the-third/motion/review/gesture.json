@@ -1,0 +1,12 @@
+{"w": 150, "h": 180, "n": 6, "rows": [
+{"cast": "fiona", "clip": "wave", "on": false},
+{"cast": "fiona", "clip": "wave"},
+{"cast": "shrek", "clip": "laugh", "on": false},
+{"cast": "shrek", "clip": "laugh"},
+{"cast": "artie", "clip": "pickup", "on": false},
+{"cast": "artie", "clip": "pickup"},
+{"cast": "lillian", "clip": "curtsy", "on": false},
+{"cast": "lillian", "clip": "curtsy"},
+{"cast": "townsman", "base": "sit", "box": 0.45, "yaw": 1.0, "on": false},
+{"cast": "townsman", "base": "sit", "box": 0.45, "yaw": 1.0}
+]}

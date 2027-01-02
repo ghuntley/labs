@@ -301,6 +301,14 @@ reg('presentF', once, 'rb:f_gestic_presentation_right_01', 2.5, 6.5, grip=0.1, a
 reg('cheerup', once, 'rb:m_cheer_04', 0.3, 4.6, grip=0.9, fps=24, keep=0.4)
 reg('cheerup2', once, 'rb:m_cheer_02', 0.1, 3.2, grip=0.9, fps=24, keep=0.4)
 reg('cheerupF', once, 'rb:f_cheer_04', 1.0, 5.2, grip=0.6, fps=24, keep=0.4)
+# Snow White's war cry: the arms fling wide while the body stays tall. The open pose is stretched to carry a shouted line.
+def warcry(X):
+    for n in ('nx', 'ny', 'nz'): X[:, I[n]] = soft(X[:, I[n]] - X[0, I[n]], 0.12)
+    for n in ('hx', 'hz'): X[:, I[n]] *= 0.3
+    X[:, I['hy']] = np.maximum(X[:, I['hy']], -0.04)
+    for sd in 'LR': X[:, I['az' + sd]] = np.maximum(X[:, I['az' + sd]], 0.05) + 0.12
+WC = dict(fps=24, keep=0.15, grip=0.5, head=0.0, wrist=0.0, twist=0.0, shrug=0.5, post=warcry, facing=None, lim=dict(yaw=0.2, lean=0.15, roll=0.1, drift=0.05))
+reg('warcry', lambda n: once(n, face(get('c:19_10', 11.6, 12.9)), warp=[(0, 0), (0.35, 0.42), (1.35, 0.85), (1.8, 1.3)], **WC))
 reg('pump', once, 'rb:m_cheer_05', 3.2, 5.6, grip=1.0, fps=24, keep=0.4, amp=BIG)
 reg('pump2', once, 'rb:m_cheer_03', 0.5, 3.2, grip=1.0, fps=24, keep=0.4, amp={'arms': 1.6, 'torso': 1.8, 'head': 1.5, 'hips': 1.5})
 reg('victory2', once, 'c:142_09', 12.0, 14.6, grip=1.0, fps=24, keep=0.3, turn=0.5, facing=30, lim=dict(yaw=0.5))
@@ -345,3 +353,7 @@ reg('jump', once, 'u:Jump_Start', 0.05, 0.7, facing=None, keep=0.3, fps=30, head
 reg('air', loop, 'u:Jump_Loop', fps=15, facing=None, look=None, keep=1, head=0.0, floor=None)
 reg('stop', once, 'rb:m_run_stop', fps=30, keep=0.0, head=0.0)
 reg('stop2', once, 'rb:m_walk_stop', fps=24, keep=0.0, head=0.0)
+reg('start', once, 'rb:m_run_start', fps=30, keep=0.0, head=0.0)
+reg('start2', once, 'rb:m_walk_start', fps=24, keep=0.0, head=0.0)
+reg('stopF', once, 'rb:f_run_stop', fps=30, keep=0.0, head=0.0)
+reg('stop2F', once, 'rb:f_walk_stop', fps=24, keep=0.0, head=0.0)

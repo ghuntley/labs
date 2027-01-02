@@ -923,6 +923,9 @@
 "cheerupF": [
 "rb:f_cheer_04"
 ],
+"warcry": [
+"c:19_10"
+],
 "pump": [
 "rb:m_cheer_05"
 ],
@@ -1053,5 +1056,17 @@
 ],
 "stop2": [
 "rb:m_walk_stop"
+],
+"start": [
+"rb:m_run_start"
+],
+"start2": [
+"rb:m_walk_start"
+],
+"stopF": [
+"rb:f_run_stop"
+],
+"stop2F": [
+"rb:f_walk_stop"
 ]
 }

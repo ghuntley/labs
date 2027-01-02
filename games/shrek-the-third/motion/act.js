@@ -39,12 +39,13 @@ emo('crying pained', 'sad', 'say_sad0 say_sad1', 0.7);
 emo('surprised confused', 'wonder', 'say_explain0 say_excited0 say_neutral2', 0.45);
 emo('whisper', 'hush', 'say_calm0 say_nervous0', 0.8);
 
-// Body language per family: [spine, chest, head, tilt, shrug, forward shoulders, hip drop, ears, wag]
+// Body language per family: [spine, chest, head, tilt, shrug, forward shoulders, hip drop, ears, wag].
+// Shoulders and ears carry most of it; the head stays near where close-ups look for it.
 const MOODS = {
-  neutral: [0.02, 0, 0, 0, 0, 0, 0, 0, 0.1], calm: [0, -0.02, 0, 0.03, -0.02, 0, 0, 0, 0.2], warm: [0.05, 0, 0.02, 0.1, 0, 0.03, 0, 0.2, 0.8],
-  open: [-0.03, -0.06, -0.05, 0.05, 0.03, 0, 0, 0.5, 0.9], grand: [-0.08, -0.1, -0.12, 0, 0.02, -0.08, 0, 0.5, 0.3], sly: [0.07, 0.02, 0.05, 0.1, 0.03, 0.05, -0.01, -0.2, 0.1],
-  angry: [0.1, 0.02, -0.04, 0, 0.1, 0.1, -0.04, -0.8, 0], annoyed: [0.03, 0, 0.04, 0.06, 0.04, 0.03, -0.01, -0.4, 0], fear: [-0.05, 0.05, 0.02, 0, 0.16, 0.12, -0.04, -0.8, 0],
-  meek: [0.07, 0.06, 0.1, 0.08, 0.12, 0.12, -0.02, -0.5, 0], sad: [0.12, 0.1, 0.18, 0.04, -0.04, 0.14, -0.03, -0.9, 0], wonder: [-0.05, -0.03, -0.05, 0.1, 0.12, 0, 0, 0.6, 0.2], hush: [0.14, 0.05, 0, 0.08, 0.08, 0.1, -0.03, 0, 0],
+  neutral: [0.01, 0, 0, 0, 0, 0, 0, 0, 0.1], calm: [0, -0.01, 0, 0.03, -0.02, 0, 0, 0, 0.2], warm: [0.03, 0, -0.01, 0.08, 0, 0.03, 0, 0.2, 0.8],
+  open: [-0.02, -0.04, -0.01, 0.04, 0.03, 0, 0, 0.5, 0.9], grand: [-0.04, -0.06, -0.08, 0, 0.02, -0.08, 0, 0.5, 0.3], sly: [0.04, 0.01, 0, 0.08, 0.03, 0.05, 0, -0.2, 0.1],
+  angry: [0.06, 0.01, -0.03, 0, 0.1, 0.1, -0.015, -0.8, 0], annoyed: [0.02, 0, 0.02, 0.05, 0.04, 0.03, 0, -0.4, 0], fear: [-0.04, 0.04, 0.01, 0, 0.16, 0.12, -0.015, -0.8, 0],
+  meek: [0.04, 0.04, 0.05, 0.07, 0.12, 0.14, -0.01, -0.5, 0], sad: [0.05, 0.06, 0.1, 0.04, -0.06, 0.16, -0.012, -0.9, 0], wonder: [-0.03, -0.02, 0.01, 0.07, 0.12, 0, 0, 0.6, 0.2], hush: [0.08, 0.03, -0.06, 0.07, 0.08, 0.1, -0.012, 0, 0],
 };
 const PREF = { neutral: 'neutral', calm: 'calm', warm: 'calm', open: 'excited', grand: 'proud', sly: 'proud', angry: 'angry', annoyed: 'angry', fear: 'nervous', meek: 'nervous', sad: 'sad', wonder: 'excited', hush: 'calm' };
 const HEAR = { angry: 'hear_angry', annoyed: 'hear_angry', open: 'hear_excited', grand: 'hear_excited', fear: 'hear_nervous', meek: 'hear_nervous', sad: 'hear_sad', wonder: 'hear_excited' };
@@ -93,8 +94,10 @@ export function plan(S, line) {
     src = un[pickJ]; at = t; j = pickJ + 1; map.push([at, src]);
   }
   map.push([dur + 2, src + (dur + 2 - at) * 0.9]);
+  // each drift of the head sets off from wherever the last one had got to
+  const from = [0]; for (let b = 1; b < beats.length; b++) from.push(lerp(from[b - 1], rnd(h, 99 + b) * 2 - 1, sm(0, 0.35, beats[b] - beats[b - 1])));
   const text = String(line.text || '');
-  return { line, tk, map, beats, E, I, dur, h, tr, flip: rnd(h, 3) < 0.4, ask: /\?\s*["']?$/.test(text), shout: /!/.test(text), side: rnd(h, 4) < 0.5 ? 1 : -1, lead: rnd(h, 5) < 0.7 ? 'R' : 'L', v: rnd(h, 6), lips: blankLips() };
+  return { line, tk, map, beats, from, E, I, dur, h, tr, flip: rnd(h, 3) < 0.4, ask: /\?\s*["']?$/.test(text), shout: /!/.test(text), side: rnd(h, 4) < 0.5 ? 1 : -1, lead: rnd(h, 5) < 0.7 ? 'R' : 'L', v: rnd(h, 6), lips: blankLips() };
 }
 export function srcTime(map, t) {
   for (let i = 1; i < map.length; i++) if (t <= map[i][0]) { const [t0, s0] = map[i - 1], [t1, s1] = map[i]; return s0 + ((s1 - s0) * (t - t0)) / Math.max(1e-4, t1 - t0); }
@@ -130,7 +133,7 @@ function signature(T, pl, R, t, k, acc) {
   }
 }
 
-const NOHEAD = { head: 0.3 };
+const NOHEAD = { head: 0.3 }, R0 = newPose();
 function perform(fig, P, line, w, c, moving, armsK = 1) {
   const S = castOf(fig), R = fig.rig;
   if (!S.pl || S.pl.line !== line || (line.track && S.pl.tr !== line.track)) S.pl = plan(S, line);
@@ -143,34 +146,42 @@ function perform(fig, P, line, w, c, moving, armsK = 1) {
   const lips = live && line.lips ? line.lips : pl.tr.at(t, pl.lips);
   const stress = lips.stress || 0, pitch = lips.pitch || 0;
   pl.pitch = damp(pl.pitch || 0, pitch, 8, fig.dt || 0.016);
-  const seated = /^(sit|kneel)/.test(fig.st.baseName || ''), legs = moving || seated ? 0 : 1;
+  const seated = /^(sit|kneel)/.test(fig.st.baseName || ''), go = moving, legs = seated ? 0 : 1 - go;
 
-  const Q = pose(S, pl.tk, srcTime(pl.map, t), Q0, pl.flip, f === 'sad' || f === 'meek' ? undefined : NOHEAD), M = meanOf(S, pl.tk, pl.flip);
+  const Q = pose(S, pl.tk, srcTime(pl.map, t), Q0, pl.flip, NOHEAD), M = meanOf(S, pl.tk, pl.flip);
   // torso and head ride on the body's own posture
-  const bk = k * amp * (moving ? 0.6 : 1);
-  const tk = bk * (1 - R.wide * 0.4);
-  const lean0 = P[C.hrx] + P[C.sx] + P[C.cx] + P[C.nx];
-  addSoft(P, Q, M, tk * 1.1, G.torso, 0.15); addSoft(P, Q, M, tk, G.head, 0.2); addG(P, Q, M, bk, G.shrug);
-  if (legs) { addSoft(P, Q, M, tk, G.hips, 0.05); addSoft(P, Q, M, tk * 0.8, G.hipR, 0.12); }
-  for (const j of G.torso) P[j] += clamp(M[j], -0.15, 0.15) * 0.25 * k * (1 - R.wide * 0.7);
+  const bk = k * amp * (1 - 0.4 * go);
+  const tk = bk * (1 - R.wide * 0.4), big = 1 - R.wide * 0.35;
+  const lean0 = P[C.hrx] + P[C.sx] + P[C.cx], face0 = lean0 + P[C.nx];
+  // Slow drift in the take is mostly removed, so the mood sets the carriage and the take supplies the life.
+  const D = pl.drift ||= Float32Array.from(Q), dk = 1 - Math.exp(-(fig.dt || 0) / MT.talkDriftSec);
+  for (const j of G.core) { D[j] += (Q[j] - D[j]) * dk; R0[j] = M[j] + (D[j] - M[j]) * MT.talkDriftCut; }
+  addSoft(P, Q, R0, tk, G.torso, MT.talkTorsoRad * big); addSoft(P, Q, R0, tk, G.head, MT.talkHeadRad * big); addG(P, Q, M, bk, G.shrug);
+  if (legs > 0) { addSoft(P, Q, R0, tk * legs, G.hips, 0.025); addSoft(P, Q, R0, tk * 0.7 * legs, G.hipR, 0.06); }
+  for (const j of G.torso) P[j] += clamp(M[j], -0.15, 0.15) * 0.15 * k * (1 - R.wide * 0.7);
   mood(P, f, k * (0.5 + 0.7 * I), pl.side, legs);
   // accents on stressed syllables
-  const a = acc * MT.accentRad * amp * k, dirn = rnd(pl.h, 100 + bi) * 2 - 1, prev = rnd(pl.h, 99 + bi) * 2 - 1;
-  const glide = bi < 0 ? 0 : lerp(bi ? prev : 0, dirn, sm(0, 0.35, t - pl.beats[bi] + 0.12));
-  P[C.nx] += a * (f === 'grand' || f === 'wonder' ? -0.7 : 1) - pl.pitch * 0.06 * k - stress * 0.02 * k;
-  P[C.ny] += glide * 0.1 * amp * k; P[C.nz] += glide * 0.06 * amp * k; P[C.sy] += glide * 0.07 * amp * k;
-  P[C.sx] += a * 0.35; P[C.shrugL] += a * 0.5; P[C.shrugR] += a * 0.4;
-  if (legs) { P[C.hy] -= a * (f === 'open' || f === 'angry' ? 0.25 : 0.1); P[C.hx] += glide * 0.02 * k; }
-  if (pl.ask) { const q = sm(pl.dur * 0.6, pl.dur * 0.9, t) * k; P[C.nz] += 0.1 * q * pl.side; P[C.shrugL] += 0.08 * q; P[C.shrugR] += 0.08 * q; P[C.nx] -= 0.05 * q; }
+  const a = acc * MT.accentRad * amp * k, dirn = rnd(pl.h, 100 + bi) * 2 - 1;
+  const glide = bi < 0 ? 0 : lerp(pl.from[bi], dirn, sm(0, 0.35, t - pl.beats[bi] + 0.12));
   // faces stay readable: the head makes up for most of the lean below it
-  if (f !== 'sad' && f !== 'meek') { const dl = P[C.hrx] + P[C.sx] + P[C.cx] + P[C.nx] - lean0; if (dl > 0.1) P[C.nx] -= (dl - 0.1) * 0.8; else if (dl < -0.3) P[C.nx] -= (dl + 0.3) * 0.6; }
+  const low = f === 'sad' || f === 'meek';
+  P[C.nx] -= (P[C.hrx] + P[C.sx] + P[C.cx] - lean0) * (low ? 0.3 : 0.6);
+  const dl = P[C.hrx] + P[C.sx] + P[C.cx] + P[C.nx] - face0, lim = (dl > 0 ? (low ? 0.24 : 0.16) : 0.13) * (0.7 + 0.3 * big);
+  P[C.nx] += lim * Math.tanh(dl / lim) - dl;
+  // nods swing about the level rather than only downward
+  const nod = (acc - 0.3) * MT.accentRad * amp * k * big * (f === 'grand' || f === 'wonder' ? -0.5 : 1);
+  P[C.nx] += nod - pl.pitch * 0.04 * k - stress * 0.015 * k;
+  P[C.ny] += glide * 0.08 * amp * k; P[C.nz] += glide * 0.04 * amp * k; P[C.sy] += glide * 0.06 * amp * k;
+  P[C.sx] += Math.abs(a) * 0.2; P[C.shrugL] += a * 0.5; P[C.shrugR] += a * 0.4;
+  P[C.hy] -= a * (f === 'open' || f === 'angry' ? 0.12 : 0.05) * legs; P[C.hx] += glide * 0.015 * k * legs;
+  if (pl.ask) { const q = sm(pl.dur * 0.6, pl.dur * 0.9, t) * k; P[C.nz] += 0.08 * q * pl.side; P[C.shrugL] += 0.08 * q; P[C.shrugR] += 0.08 * q; P[C.nx] -= 0.04 * q; }
   if (line.emo === 'crying') { const s = sin(t * 14) * 0.04 * k; P[C.shrugL] += s; P[C.shrugR] += s; }
   if (f === 'fear' && I > 0.6) P[C.hx] += sin(t * 31) * 0.004 * k * legs;
 
   // arms
   if (armsK > 0) {
-    const big = (0.85 + 0.6 * I * S.K.amp) * (1 - R.wide * 0.3);
-    for (const j of G.hands) { const d = (Q[j] - M[j]) * big; Q[j] = M[j] + 0.6 * Math.tanh(d / 0.6); }
+    const gain = (0.85 + 0.6 * I * S.K.amp) * (1 - R.wide * 0.3);
+    for (const j of G.hands) { const d = (Q[j] - M[j]) * gain; Q[j] = M[j] + 0.6 * Math.tanh(d / 0.6); }
     // lift low, mumbling gestures into a readable range and open them away from the body
     const quiet = f === 'sad' || f === 'calm' || f === 'meek' ? 0.35 : 1, lift = (0.1 + 0.16 * I) * quiet, wide = R.wide;
     for (const s of 'LR') { const ch = SIDE[s], up = sm(-0.95, -0.6, Q[ch.ay]); Q[ch.ay] += lift * up - acc * 0.09 * up * amp; Q[ch.az] += (0.1 - wide * 0.12) * up * quiet + acc * 0.06 * up; Q[ch.ax] += (0.08 * I + 0.04 + wide * 0.14) * up * quiet; Q[ch.ax] = Math.min(Q[ch.ax], 0.75); }
@@ -184,7 +195,7 @@ function perform(fig, P, line, w, c, moving, armsK = 1) {
     }
     // quiet lines use one hand; characters with a fixed stance keep the other where it was
     const one = I < 0.45 && !/open|grand|angry|fear|wonder/.test(f);
-    const use = (0.6 + 0.4 * I) * (moving ? 0.6 : 1) * (seated ? 0.85 : 1) * armsK;
+    const use = (0.6 + 0.4 * I) * (1 - 0.4 * go) * (seated ? 0.85 : 1) * armsK;
     const wl = k * use * (one && pl.lead !== 'L' ? 0.25 : 1), wr = k * use * (one && pl.lead !== 'R' ? 0.25 : 1);
     mixG(P, Q, wl * 0.97, G.armL); mixG(P, Q, wr * 0.97, G.armR);
   }
@@ -195,7 +206,9 @@ function perform(fig, P, line, w, c, moving, armsK = 1) {
 
 export function talkHook(fig, P, line, w, c, moving) {
   if (!MT.on.act || !usable(fig)) return false;
-  return perform(fig, P, line, w, c, moving);
+  // the runtime halves the weight the instant a walk starts; ease across instead
+  const go = clamp(fig.st.moveW || 0);
+  return perform(fig, P, line, (moving ? w * 2 : w) * (1 - 0.5 * go), c, go);
 }
 
 // Bases outside GESTURE_OK where the head and torso still act, and how much the arms may join.
@@ -207,14 +220,15 @@ export function actPose(fig, P, a, ctx, dt, fresh) {
   if (!MT.on.act || !usable(fig)) return;
   const S = castOf(fig), st = fig.st, base = st.baseName || 'idle', sp = a.speaking;
   const busy = a.act ? clamp(st.actLive ?? 1) : 0, free = 1 - busy;
+  S.attend = fresh ? (sp ? 1 : 0) : damp(S.attend || 0, sp ? 1 : 0, sp ? 5 : 2, dt);
   // other bases
   const more = MORE[base];
   const on = sp && !a.act && more !== undefined && !GESTURE_OK(base);
   S.moreW = fresh ? (on ? 1 : 0) : damp(S.moreW || 0, on ? 1 : 0, on ? 6 : 4, dt);
   if (on) S.moreLine = sp;
-  if (S.moreW > 0.01 && S.moreLine) { const c = fig.ctx; c.a = a; perform(fig, P, S.moreLine, S.moreW * 0.7 * (base === 'lie' ? 0.5 : 1), c, st.moveW > 0.5 || base === 'lie' || base === 'fight_idle', more || 0); }
+  if (S.moreW > 0.01 && S.moreLine) { const c = fig.ctx; c.a = a; perform(fig, P, S.moreLine, S.moreW * 0.7 * (base === 'lie' ? 0.5 : 1), c, base === 'lie' || base === 'fight_idle' ? 1 : clamp(st.moveW || 0), more || 0); }
 
-  const calm = CALM.test(base) && !a.data?.still && !a.mount, legs = /^(sit|kneel)/.test(base) || st.moveW > 0.3 ? 0 : 1;
+  const calm = CALM.test(base) && !a.data?.still && !a.mount, legs = /^(sit|kneel)/.test(base) ? 0 : 1 - sm(0.1, 0.5, st.moveW || 0);
   // lingering mood
   if (MT.on.mood && S.mood) {
     if (!sp) S.moodT += dt;
@@ -240,20 +254,20 @@ export function actPose(fig, P, a, ctx, dt, fresh) {
   const H = S.hl, w = S.hearW * free * (H.direct ? 1 : 0.6) * (calm ? 1 : 0.3), t = (S.heard.t || 0) - H.delay, f = H.E.fam;
   if (hear) H.t = t; else H.t = (H.t ?? t) + dt;
   const tt = H.t, tk = pick(S, HEAR[f] || 'listen0 listen1 listen2', 70);
-  if (tk) { const Q = pose(S, tk, clock(S, fig.t), Q0, S.flip), M = meanOf(S, tk, S.flip); addG(P, Q, M, w, G.torso); addG(P, Q, M, w * 0.7, G.head); if (legs) addG(P, Q, M, w, G.hips); }
+  if (tk) { const Q = pose(S, tk, clock(S, fig.t), Q0, S.flip), M = meanOf(S, tk, S.flip); addSoft(P, Q, M, w, G.torso, 0.06); addSoft(P, Q, M, w * 0.7, G.head, 0.1); addSoft(P, Q, M, w * legs, G.hips, 0.02); }
   const acc = accent(H.beats, tt, 0.35), r = sm(0, 0.5, tt) * w * (0.5 + 0.6 * H.I);
   // attention: lean in a little
-  P[C.sx] += 0.03 * w; P[C.nz] += 0.06 * w * (S.flip ? 1 : -1);
+  P[C.sx] += 0.02 * w; P[C.nz] += 0.05 * w * (S.flip ? 1 : -1);
   switch (f) {
-    case 'angry': P[C.sx] -= 0.08 * r; P[C.nx] -= 0.04 * r; P[C.shrugL] += 0.08 * r; P[C.shrugR] += 0.08 * r; if (legs) P[C.hz] -= 0.04 * r; P[C.nx] -= acc * 0.05 * w; break;
+    case 'angry': P[C.sx] -= 0.06 * r; P[C.nx] -= 0.01 * r; P[C.shrugL] += 0.08 * r; P[C.shrugR] += 0.08 * r; P[C.hz] -= 0.025 * r * legs; P[C.nx] -= acc * 0.05 * w; break;
     case 'annoyed': case 'sly': P[C.nz] += 0.08 * r; P[C.sx] -= 0.03 * r; if (H.kind < 0.4) P[C.ny] += sin(tt * 7) * 0.08 * r * env(clamp(tt / 1.5)); break;
     case 'open': P[C.nx] += acc * 0.1 * w; P[C.cx] -= 0.04 * r; if (H.kind < 0.5) { const b = Math.max(0, sin(tt * 16)) * acc * w; P[C.shrugL] += b * 0.08; P[C.shrugR] += b * 0.08; } break;
-    case 'sad': P[C.nx] += 0.1 * r + acc * 0.06 * w; P[C.nz] += 0.08 * r; P[C.sx] += 0.05 * r; P[C.shrugL] -= 0.03 * r; P[C.shrugR] -= 0.03 * r; break;
+    case 'sad': P[C.nx] += 0.06 * r + acc * 0.05 * w; P[C.nz] += 0.07 * r; P[C.sx] += 0.03 * r; P[C.shrugL] -= 0.03 * r; P[C.shrugR] -= 0.03 * r; break;
     case 'fear': P[C.shrugL] += 0.08 * r; P[C.shrugR] += 0.08 * r; P[C.sx] += 0.04 * r; P[C.ny] += sin(tt * 2.5) * 0.12 * r * (H.kind < 0.5 ? 1 : 0); break;
-    case 'wonder': case 'grand': P[C.sx] -= 0.05 * r; P[C.nx] -= 0.06 * r; P[C.shrugL] += 0.06 * r * acc; P[C.shrugR] += 0.06 * r * acc; break;
-    default: if (H.kind < 0.7) P[C.nx] += acc * 0.12 * w; else P[C.nz] += 0.06 * r;
+    case 'wonder': case 'grand': P[C.sx] -= 0.04 * r; P[C.nx] -= 0.03 * r; P[C.shrugL] += 0.06 * r * acc; P[C.shrugR] += 0.06 * r * acc; break;
+    default: if (H.kind < 0.7) P[C.nx] += acc * 0.1 * w; else P[C.nz] += 0.06 * r;
   }
-  if (legs) { const s = (rnd(H.h, 3) * 2 - 1) * sm(0.2, 1.2, tt) * w; P[C.hx] += s * 0.03; P[C.hrz] -= s * 0.04; P[C.sz] += s * 0.04; }
+  if (legs > 0) { const s = (rnd(H.h, 3) * 2 - 1) * sm(0.2, 1.2, tt) * w * legs; P[C.hx] += s * 0.03; P[C.hrz] -= s * 0.04; P[C.sz] += s * 0.04; }
 }
 
 const ECHO = { angry: 'fear', open: 'smile', sad: 'sad', fear: 'fear', wonder: 'surprise', grand: 'awe', sly: 'confused', annoyed: 'sheepish' };

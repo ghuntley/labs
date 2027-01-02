@@ -1,0 +1,12 @@
+{"w": 150, "h": 180, "n": 6, "all": {"yaw": 1.1}, "rows": [
+{"cast": "artie", "base": "fight_idle", "clip": "jab2", "on": false},
+{"cast": "artie", "base": "fight_idle", "clip": "jab2"},
+{"cast": "fiona", "base": "fight_idle", "clip": "kick_high", "on": false},
+{"cast": "fiona", "base": "fight_idle", "clip": "kick_high"},
+{"cast": "shrek", "base": "fight_idle", "clip": "hook", "on": false},
+{"cast": "shrek", "base": "fight_idle", "clip": "hook"},
+{"cast": "townsman", "clip": "knockdown", "zoom": 1.3, "on": false},
+{"cast": "townsman", "clip": "knockdown", "zoom": 1.3},
+{"cast": "townsman", "clip": "get_up", "zoom": 1.3, "on": false},
+{"cast": "townsman", "clip": "get_up", "zoom": 1.3}
+]}

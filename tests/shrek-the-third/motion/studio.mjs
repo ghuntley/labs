@@ -1,5 +1,6 @@
 // node tests/shrek-the-third/motion/studio.mjs job.json|'{...}' out.jpg [more pairs]
 // Shorthand: --cast shrek --clips jab,kick [--both] [--n 6] [--base fight_idle] out.jpg
+//            --frame close|medium|ecu|low|high frames the shot from actor.eye as the game camera does
 //            --cast shrek --raw walk,idle out.jpg     --cast shrek --say angry,happy out.jpg     --cast shrek --speed 1.5,5 out.jpg
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';

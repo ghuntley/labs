@@ -5,6 +5,11 @@ import { MT } from './tuning.js';
 import { clipHook, covered } from './clips.js';
 import { locoHook } from './loco.js';
 import { talkHook, actPose, faceHook } from './act.js';
+import { blendPre, blendPost } from './blend.js';
+import { framePose, frameFace } from './frame.js';
+import { clearProbes } from './probe.js';
+import { touchPose, touchSolve, touchPost } from './touch.js';
+import { contactPose, contactSolve, contactFace, forget, clearPairs, pairOf } from './contact.js';
 
 export const FILE = 'assets/motion/clips.bin';
 let loading = null;
@@ -32,9 +37,11 @@ export const hooks = {
   clip: (fig, name, own) => (fig.moOff ? null : clipHook(fig, name, own)),
   loco: guard('loco', locoHook),
   talk: guard('talk', talkHook),
-  pose: guard('pose', actPose),
-  face: guard('face', faceHook),
-  unmount: fig => { fig.mo = null; },
+  pose: guard('pose', (fig, P, a, ctx, dt, fresh) => { actPose(fig, P, a, ctx, dt, fresh); framePose(fig, P, a, ctx, dt, fresh); blendPre(fig, P, a, ctx, dt, fresh); contactPose(fig, P, a, ctx, dt, fresh); if (fig.mo) fig.mo.noPlant = !!fig.mo.pair; touchPose(fig, P, a, ctx, dt, fresh); blendPost(fig, P, a, ctx, dt, fresh); }),
+  solve: guard('solve', (fig, P, a, ctx, dt, fresh) => { contactSolve(fig, P, a); touchSolve(fig, P, a, ctx, dt, fresh); }),
+  post: guard('post', touchPost),
+  face: guard('face', (fig, fs, a, ctx, dt, fresh) => { frameFace(fig, fs); contactFace(fig, fs); faceHook(fig, fs, a, ctx, dt, fresh); }),
+  unmount: fig => { forget(fig); fig.mo = null; },
   teleport: fig => { if (fig.mo) fig.mo.tp = true; },
 };
 
@@ -44,8 +51,10 @@ export async function install(R, cast) {
   await ready;
   return {
     bank, tune: MT, covered,
+    // The partner an actor is in contact with: { kind, mode, with } or null.
+    partner(a) { const p = pairOf(a); return p ? { kind: p.kind, mode: p.mode, with: p.A.a === a ? p.B.a : p.A.a } : null; },
     preload: () => ready, ready: () => ready,
     enable(on = true) { for (const k in hooks) { if (on) HOOKS[k] = hooks[k]; else delete HOOKS[k]; } },
-    trim() {},
+    trim() { clearPairs(); clearProbes(); },
   };
 }

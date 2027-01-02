@@ -75,7 +75,7 @@ export default {
         fiona.hold(null); c.snow.anim('nod');
       });
       await Q.become(g, c.snow, { sub: 'Call your woodland friends', follow: false, cam: { dist: 5.5 } });
-      const snow = c.snow;
+      const snow = c.snow; snow.sneak = false;
       g.coinLine(G(-3, 49), G(0, 38), 6);
       await g.reach('glade', { text: 'Skip up to the guards at the gate', r: 3 });
       snow.place('glade');

@@ -73,7 +73,9 @@ function choose(S, gname, base) {
   return (S.gset = { N, mood, walk, run, neutral: named ? walk : neutral, nrun: N.run ? run : nrun, nspr: N.run ? run : nspr, style: named ? 1 : K.style, back: clip('g_back'), left: clip('g_left'), backR: clip('g_backrun'), leftR: clip('g_leftrun') });
 }
 
-const P0 = newPose();
+const P0 = newPose(), MM = newPose();
+let startPhase = null;
+export const onStart = f => { startPhase = f; };
 export function locoHook(fig, P, gs, st, c) {
   if (!MT.on.loco || !usable(fig)) return false;
   const gname = gs.gname; if (gname === 'crawl' || gname === 'push') return false;
@@ -93,8 +95,13 @@ export function locoHook(fig, P, gs, st, c) {
   const sW = clamp(lerp(strideOf(set.neutral), strideOf(set.walk), sw), refW * 0.7, refW * 1.35), sR = clamp(lerp(lerp(strideOf(set.nrun), strideOf(set.nspr), spr), strideOf(set.run), clamp(rw)), refR * 0.9, refR * 1.3) * MT.runStrideMul;
   let stride = lerp(sW, sR, run) * (sty.stride || 1) * (gs.G.stride && !N.walk ? gs.G.stride : 1) * (N.stride || 1);
   // sideways and backward steps are shorter
-  const dx = gs.dx, dz = gs.dz, side = Math.abs(dx), backw = sm(-0.2, -0.7, dz), sidew = sm(0.45, 0.9, side) * (1 - backw);
-  stride *= 1 - 0.3 * Math.max(sidew, backw);
+  let dx = gs.dx, dz = gs.dz;
+  // someone wheeling round to set off is not strafing
+  const wheeling = MT.on.blend && Math.abs(st.turnV) > 3 && N.keep !== 'fight' && !c.a?.act;
+  S.wheel = damp(S.wheel || 0, wheeling ? 1 : 0, wheeling ? 20 : 6, gs.dt);
+  const dirK = 1 - S.wheel * 0.8;
+  const side = Math.abs(dx), backw = sm(-0.2, -0.7, dz) * dirK, sidew = sm(0.45, 0.9, side) * (1 - backw) * dirK;
+  stride *= 1 - 0.3 * backw - (MT.on.blend ? 0.45 : 0.3) * sidew;
   let duty = lerp(clamp(lerp(set.neutral.u, set.walk.u, sw), 0.55, 0.68), clamp(lerp(set.nrun.u, set.run.u, clamp(rw)), 0.28, 0.38) - spr * 0.05, run);
   const maxC = MT.maxCadenceHz * (sty.cadence || 1) * clamp(0.9 / Math.sqrt(L), 0.8, 1.5);
   let cad = v / stride; if (cad > maxC) { cad = maxC; stride = v / cad; }
@@ -102,11 +109,12 @@ export function locoHook(fig, P, gs, st, c) {
   const span = MT.maxSpan * (sty.span || 1);
   if (stride * duty > span) { const c2 = Math.min(maxC * 1.25, (v * duty) / span); if (c2 > cad) { cad = c2; stride = v / cad; } duty = Math.max(MT.minDuty, Math.min(duty, span / stride)); }
   const travel = stride * duty;
+  if (startPhase && S.bl?.planted && !S.bl.wasMoving && !S.bl.started && (c.a?.speed || 0) > 0.4 * L) { const p0 = startPhase(S, duty, dx, dz); if (p0 >= 0) { st.phase = p0; S.bl.started = true; } }
   st.phase = fr(st.phase + gs.dt * cad); gs.phase = st.phase;
   gp.stride = stride; gp.cad = cad; gp.duty = duty; gp.run = run;
   const ph = st.phase, amt = clamp(v / 1.2), lift = (0.45 + 0.55 * amt) * lerp(1, sty.lift || 1, 0.6) * lerp(1, MT.runLiftMul, run) * (N.lift || 1);
 
-  P0.set(P); resetPose(P);
+  P0.set(P); resetPose(P); (S.rest ||= newPose()).set(P0);
   // walk
   if (run < 0.999) {
     if (sw >= 0.999 || set.walk === set.neutral) evalGait(S, set.walk, ph, duty, travel, P, f0, false, lift);
@@ -127,9 +135,16 @@ export function locoHook(fig, P, gs, st, c) {
   if (dw > 0.01) {
     const dc = backw > sidew ? (run > 0.5 ? set.backR : set.back) : (run > 0.5 ? set.leftR : set.left);
     if (dc) { evalGait(S, dc, ph, duty, travel, Q0, f1, backw <= sidew && dx < 0, lift); mixG(P, Q0, dw * 0.85, G.all); mixFeet(f0, f1, dw); }
+    if (MT.on.blend && sidew > 0.01) {
+      // hips open toward the travel while the chest keeps facing ahead; feet pass one in front of the other
+      const sg = Math.sign(dx), open = 0.45 * sidew * sg;
+      P[C.hry] = lerp(P[C.hry], open, sidew); P[C.sy] = lerp(P[C.sy], -open * 0.6, sidew); P[C.cy] = lerp(P[C.cy], -open * 0.2, sidew); P[C.ny] = lerp(P[C.ny], -open * 0.2, sidew);
+      for (let i = 0; i < 2; i++) { const k = i ? -1 : 1, o = f0[i], leadF = k === sg; o.x0 = lerp(o.x0, k * 0.1, sidew); o.z0 = lerp(o.z0, leadF ? 0.08 : -0.08, sidew); o.w = lerp(o.w, open * k + 0.15, sidew); o.k = lerp(o.k, 0.15, sidew); o.y = lerp(o.y, Math.max(o.y, 0.08 * (o.y > 0 ? 1 : 0)), sidew); }
+    }
   }
   // amplitude
-  const M = meanOf(S, run > 0.5 ? set.run : set.walk);
+  let M = meanOf(S, run > 0.5 ? set.run : set.walk);
+  if (run > 0.001 && run < 0.999) { const a = meanOf(S, set.walk), b = meanOf(S, set.run); for (const k of G.hands) MM[k] = lerp(a[k], b[k], run); MM[C.hy] = lerp(a[C.hy], b[C.hy], run); M = MM; }
   const amp = 0.5 + 0.5 * amt;
   const am = lerp(MT.locoArmMul * (N.swing || 1) * lerp(1, sty.arms || 1, 0.5), 1, dw) * amp;
   for (const k of G.hands) P[k] = M[k] + (P[k] - M[k]) * am;
@@ -145,7 +160,7 @@ export function locoHook(fig, P, gs, st, c) {
   // hips sink a little when strides stretch beyond the take
   const nat = lerp(set.walk.s * set.walk.u, set.run.s * set.run.u, run);
   P[C.hy] -= clamp(travel - nat, 0, 0.6) * 0.18 * (1 - run * 0.5) + 0.01;
-  P[C.hy] = Math.min(P[C.hy], run > 0.5 ? 0.12 : 0.02);
+  P[C.hy] = Math.min(P[C.hy], 0.02 + 0.1 * run);
 
   for (let i = 0; i < 2; i++) {
     const s = i ? 'R' : 'L', k = i ? -1 : 1, ch = SIDE[s], o = f0[i], u = fr(ph - i * 0.5), stance = u < duty;
@@ -153,7 +168,7 @@ export function locoHook(fig, P, gs, st, c) {
     const x = o.x0 + a * dx, z = o.z0 + a * dz;
     P[ch.fx] = x * k + width; P[ch.fz] = z; P[ch.fy] = stance ? 0 : Math.max(0.02, o.y);
     P[ch.fp] = N.tip ? 0.7 : o.p * amt * clamp(dz + 0.3); P[ch.fw] = o.w + (sty.toeOut || 0); P[ch.fr] = o.r * 0.5; P[ch.kn] = clamp(o.k, -0.2, 0.8) + width * 2 + (sty.knees || 0);
-    if (N.keep === 'fight') P[ch.fz] += i ? -0.1 : 0.1;
+    if (N.keep === 'fight') P[ch.fz] += (i ? -0.1 : 0.1) * (MT.on.blend ? 1 - sidew : 1);
     P[ch.ax] += (sty.armOut || 0) * 0.7;
     if (run > 0 && !N.walk && dw < 0.5) {
       // pump the arms and drive the knees harder than a jogger would
@@ -162,6 +177,9 @@ export function locoHook(fig, P, gs, st, c) {
       if (!stance) { const w = (u - duty) / (1 - duty); P[ch.fy] += Math.sin(w * Math.PI) * 0.1 * run; P[ch.fz] -= Math.sin(Math.min(1, w * 1.6) * Math.PI) * 0.12 * run * dz; }
     }
     if (run > 0.3 && !N.walk) P[ch.cu] = Math.max(P[ch.cu], 0.7 * run);
+  }
+  if (MT.on.blend && sidew > 0.01) { // never cross the ankles
+    const gap = P[C.fxL] + P[C.fxR], min = -0.05; if (gap < min) { const m = (min - gap) * 0.5 * sidew; P[C.fxL] += m; P[C.fxR] += m; }
   }
   // keep the planted legs within reach
   for (let i = 0; i < 2; i++) {
@@ -179,7 +197,7 @@ export function locoHook(fig, P, gs, st, c) {
   const keep = LIB[base]?.upperKeep;
   if (keep || (!LOCO[c.a?.base] && LIB[base]?.arms)) { if (!set.mood) blendMask(P, P0, 1, keep === true || !keep ? ARMS : keep); }
   LIB[gname]?.post?.(P, gs.t, c, gs);
-  S.gait = { ph, duty, travel, run, v };
+  const gt = S.gait ||= {}; gt.ph = ph; gt.duty = duty; gt.travel = travel; gt.run = run; gt.v = v; gt.at = fig.age;
   return true;
 }
 const sin2 = (ph, s) => Math.sin(ph * Math.PI * 2) * (s === 'L' ? 1 : -1);
