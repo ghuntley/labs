@@ -93,7 +93,14 @@ export async function createView(canvas, o = {}) {
     }
     if (t.gone) { dropObj(b); objs.delete(t); }
   }
-  function dropObj(b) { if (b.h) b.h.dispose(); else if (b.own && b.obj) { b.obj.userData.dispose?.(); b.obj.removeFromParent(); } }
+  // Hand a thing over to loose physics: it tumbles, or breaks apart with `smash`.
+  V.knock = (t, vel, o = {}) => {
+    const b = objs.get(t); if (!b?.obj || b.loose || !props.debris) return;
+    b.loose = true;
+    if (o.smash && props.shatter) { props.shatter(b.obj, { vel, stuff: o.stuff || 'wood', life: 6 }); b.smashed = true; }
+    else b.body = props.debris(b.obj, { vel, spin: o.spin, stuff: o.stuff || 'plastic', bounce: 0.45 });
+  };
+  function dropObj(b) { b.body?.remove?.(true); if (b.h) b.h.dispose(); else if (b.own && b.obj) { b.obj.userData.dispose?.(); b.obj.removeFromParent(); } }
 
   function figure(a) {
     let f = figs.get(a);
@@ -138,7 +145,8 @@ export async function createView(canvas, o = {}) {
     for (const t of g.things.values()) {
       const b = objs.get(t); if (!b) { if (V.place) bind(t).catch(e => console.error(e)); continue; }
       if (!b.obj) continue;
-      b.obj.visible = t.visible;
+      b.obj.visible = t.visible && !b.smashed;
+      if (b.loose) continue;
       if (!b.obj.userData.fixed) { b.obj.position.set(t.pos[0], t.pos[1], t.pos[2]); b.obj.rotation.set(t.pitch, t.heading, t.roll, 'YXZ'); }
       safe('thing ' + t.model, () => { b.h?.update(dt, t); b.obj.userData.update?.(dt, t); V.place?.api.onThing?.(t, b.obj, dt); });
     }
