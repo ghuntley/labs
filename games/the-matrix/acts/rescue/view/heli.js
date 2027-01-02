@@ -1,11 +1,10 @@
 // Shared model `b212`. Steered through prop.data:
 //   rotor 0..1, gun 0|1, spin 0..1, fire 0|1, heat 0..1, gunYaw, gunPitch, damage 0..1, brass 0|1
-import { THREE, load, take, own, group, canvasTex, rng, glow, Puffs, Chips, damp, bareFx } from './kit.js';
+import { THREE, load, take, own, group, canvasTex, cached, rng, glow, Puffs, Chips, damp, bareFx } from './kit.js';
 import { B212 as K } from '../layout.js';
 
-let gauges = null, blurTex = null;
-function cockpit() {
-  if (gauges) return gauges;
+const cockpit = () => cached('heli-gauges', () => {
+  let gauges;
   const r = rng(212);
   gauges = canvasTex(1024, 1024, x => {
     x.fillStyle = '#0c0e0f'; x.fillRect(0, 0, 1024, 1024);
@@ -27,9 +26,8 @@ function cockpit() {
     for (let i = 0; i < 24; i++) { x.fillStyle = ['#e03020', '#e0a020', '#30c050', '#302820', '#302820'][Math.floor(r() * 5)]; x.fillRect(530 + (i % 6) * 80, 540 + Math.floor(i / 6) * 115, 68, 90); }
   });
   gauges.flipY = false; return gauges;
-}
-function blur() {
-  return blurTex ||= canvasTex(256, 256, x => {
+});
+const blur = () => cached('heli-blur', () => canvasTex(256, 256, x => {
     x.translate(128, 128);
     const g = x.createRadialGradient(0, 0, 8, 0, 0, 128); g.addColorStop(0, 'rgba(40,44,46,0.3)'); g.addColorStop(0.15, 'rgba(40,44,46,0.1)'); g.addColorStop(0.9, 'rgba(40,44,46,0.08)'); g.addColorStop(1, 'rgba(40,44,46,0)');
     x.fillStyle = g; x.fillRect(-128, -128, 256, 256);
@@ -37,8 +35,7 @@ function blur() {
       x.save(); x.rotate(k * Math.PI + i * 0.03); x.fillStyle = `rgba(30,34,36,${0.16 * (1 - i / 60) ** 2})`; x.fillRect(10, -4, 112, 8); x.restore();
     }
     x.strokeStyle = 'rgba(120,110,70,0.08)'; x.lineWidth = 6; x.beginPath(); x.arc(0, 0, 122, 0, 7); x.stroke();
-  });
-}
+  }));
 function disc(R) {
   const g = new THREE.CircleGeometry(R, 40); g.rotateX(-Math.PI / 2);
   const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: blur(), transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: 0 }));

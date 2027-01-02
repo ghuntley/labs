@@ -2,6 +2,7 @@
 import * as THREE from '../../../vendor/three.module.min.js';
 import { mergeGeometries } from '../../../vendor/addons/utils/BufferGeometryUtils.js';
 import { rng } from '../../../core/util.js';
+import { Residency, followTrim } from './cache.js';
 
 export { THREE, rng, mergeGeometries };
 export const A = 'assets/rescue/';
@@ -27,13 +28,37 @@ export const bareFx = V => !V.fx?.facade && !V.fx?.chip && !V.fx?.blast;
 // Textures this act made or loaded, so that releasing a set never touches another owner's.
 const mine = new WeakSet(), shared = new WeakSet();
 export const ours = t => { mine.add(t); return t; };
-export const texture = (R, f, srgb, clamp) => R.assets.texture(`${A}tex/${f}.webp`, { srgb, repeat: !clamp, flipY: false, aniso: R.q.detail > 1 ? 8 : 2 }).then(ours);
 
-const cache = new Map();
+// ------------------------------------------------------------ memory across chapters
+// Prepared models, their materials and textures, and generated textures and skylines.
+export const resident = new Residency();
+let listening = null, lastGame = null;
+const keepFor = R => R.q?.keep ?? (R.q?.detail > 2 ? 2 : 1);
+// Let go of everything unused for more than `keep` chapters.
+export const trim = (keep = 1) => resident.trim(keep);
+export const residency = () => ({ models: resident.count('g:'), materials: resident.count('m:'), textures: resident.count('t:'), other: resident.count('c:') });
+function listen(R) {
+  if (listening === null) listening = followTrim(R.assets, keep => trim(keep ?? keepFor(R)));
+  if (listening) return;
+  // No trim call to follow: count a new game as a new chapter.
+  const g = typeof window !== 'undefined' ? window.__MX__?.g : null;
+  if (g && g !== lastGame) { if (lastGame) trim(keepFor(R)); lastGame = g; }
+}
+// Something generated once and shared, dropped along with the sets that use it.
+export const cached = (key, make, free = v => v?.dispose?.()) => resident.get('c:' + key, make, free, 1);
+
+const texKey = (f, srgb, clamp) => `t:${f}:${srgb ? 1 : 0}${clamp ? 1 : 0}`;
+export function texture(R, f, srgb, clamp) {
+  listen(R);
+  const path = `${A}tex/${f}.webp`;
+  return resident.load(texKey(f, srgb, clamp), () => R.assets.texture(path, { srgb, repeat: !clamp, flipY: false, aniso: R.q.detail > 1 ? 8 : 2 }).then(ours),
+    t => { t.dispose(); if (!resident.count(`t:${f}:`)) R.assets.release?.(`t:${path}:`); });
+}
+
+const matKey = src => 'm:' + (src.name || '') + JSON.stringify(src.userData || {});
 function material(R, src) {
-  const name = src.name || '', ex = src.userData || {}, key = name + JSON.stringify(ex);
-  if (cache.has(key)) return cache.get(key);
-  const p = (async () => {
+  const name = src.name || '', ex = src.userData || {};
+  return resident.load(matKey(src), async e => {
     let m;
     const vc = !!ex.vc;
     if (name.startsWith('pal_')) {
@@ -43,10 +68,11 @@ function material(R, src) {
       else { const [r, mt] = PAL[k] || PAL.satin; m = new THREE.MeshStandardMaterial({ vertexColors: vc, roughness: r, metalness: mt }); }
     } else if (name.startsWith('tx_')) {
       const id = name.slice(3).split(/__|\./)[0], d = { ...(TEX[id] || { m: 'c' }), ...ex }, lo = R.q.detail === 0, clamp = !!(d.clamp || d.decal);
+      const map = (s, srgb) => { e.deps.add(texKey(id + s, srgb, clamp)); return texture(R, id + s, srgb, clamp); };
       const [c, n, o] = await Promise.all([
-        d.m.includes('c') ? texture(R, id + '_c', true, clamp) : null,
-        d.m.includes('n') && !lo ? texture(R, id + '_n', false, clamp) : null,
-        d.m.includes('o') && !lo ? texture(R, id + '_o', false, clamp) : null,
+        d.m.includes('c') ? map('_c', true) : null,
+        d.m.includes('n') && !lo ? map('_n', false) : null,
+        d.m.includes('o') && !lo ? map('_o', false) : null,
       ]);
       if (d.unlit) { m = new THREE.MeshBasicMaterial({ map: c, vertexColors: vc }); m.color.setScalar(d.k ?? 1.5); }
       else {
@@ -55,7 +81,7 @@ function material(R, src) {
         if (o) { m.aoMap = o; m.roughnessMap = o; m.metalnessMap = o; }
         if (d.gain) m.color.setScalar(d.gain);
         if (d.env !== undefined) m.envMapIntensity = d.env;
-        if (d.emit) { m.emissiveMap = c; m.emissive.set(0xffffff); m.emissiveIntensity = d.emit; }
+        if (d.emit) { m.emissiveMap = c; m.emissiveIntensity = d.emit; }
       }
       if (d.decal) Object.assign(m, { opacity: d.opacity ?? 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
       if (d.cut) m.alphaTest = d.cut;
@@ -69,8 +95,7 @@ function material(R, src) {
     shared.add(m);
     if (m !== src) { m.name = name; m.userData.rescue = name; }
     return m;
-  })();
-  cache.set(key, p); return p;
+  }, m => { if (!/^lib_/.test(name) && !m.userData?.mx) m.dispose(); }, 1);   // the renderer looks after its own library materials
 }
 
 export function glass(o = {}) {
@@ -78,20 +103,25 @@ export function glass(o = {}) {
 }
 
 // Load one of our GLBs. Returns { root, parts: {name: Object3D} }.
-const prepared = new Map();
+const decoded = new WeakSet();
 export async function load(R, file) {
-  if (!prepared.has(file)) prepared.set(file, (async () => {
-    const g = await R.assets.gltf(A + file + '.glb'), jobs = [];
+  listen(R);
+  const path = A + file + '.glb';
+  const scene = await resident.load('g:' + file, async e => {
+    const g = await R.assets.gltf(path), jobs = [];
     g.scene.traverse(o => {
       if (!o.isMesh) return;
       const c = o.geometry.attributes.color;
-      if (c && g.asset?.extras?.gammaColor) {
+      if (c && g.asset?.extras?.gammaColor && !decoded.has(o.geometry)) {
+        decoded.add(o.geometry);
         const f = new Float32Array(c.count * 3);
         for (let i = 0; i < c.count; i++) { f[i * 3] = c.getX(i) ** 2; f[i * 3 + 1] = c.getY(i) ** 2; f[i * 3 + 2] = c.getZ(i) ** 2; }
         o.geometry.setAttribute('color', new THREE.BufferAttribute(f, 3));
       }
+      const key = o.userData.rescueKey || matKey(o.material);
+      e.deps.add(key);
       jobs.push(material(R, o.material).then(m => {
-        o.material = m;
+        o.material = m; o.userData.rescueKey = key;
         const soft = m.transparent || m.isMeshBasicMaterial;
         o.castShadow = !soft; o.receiveShadow = !m.isMeshBasicMaterial;
         if (m.transparent) o.renderOrder = 2;
@@ -99,8 +129,8 @@ export async function load(R, file) {
     });
     await Promise.all(jobs);
     return g.scene;
-  })());
-  const root = (await prepared.get(file)).clone(true), parts = {};
+  }, s => { s.traverse(o => o.geometry?.dispose()); R.assets.release?.('g:' + path); }, 2);
+  const root = scene.clone(true), parts = {};
   for (const o of [...root.children]) {
     parts[o.name] = o;
     if (o.userData.noshadow) o.traverse(c => { c.castShadow = false; });
@@ -152,18 +182,17 @@ export function alphaTex(w, h, fn) {
     x.putImageData(im, 0, 0);
   });
 }
-const sprites = {};
-export function sprite(kind) {
-  if (sprites[kind]) return sprites[kind];
+export const sprite = kind => cached('sprite:' + kind, () => paintSprite(kind));
+function paintSprite(kind) {
   const r = rng(kind.length * 31 + 7);
-  return (sprites[kind] = canvasTex(128, 128, (x, w) => {
+  return canvasTex(128, 128, (x, w) => {
     const blob = (cx, cy, rad, a) => { const g = x.createRadialGradient(cx, cy, 0, cx, cy, rad); g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(0.5, `rgba(255,255,255,${a * 0.4})`); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, w); };
     if (kind === 'glow') blob(64, 64, 64, 1);
     else if (kind === 'smoke') { for (let i = 0; i < 26; i++) { const a = r() * 6.28, d = r() * 30; blob(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, 14 + r() * 20, 0.22); } }
     else if (kind === 'star') { blob(64, 64, 40, 1); x.translate(64, 64); for (let i = 0; i < 7; i++) { x.rotate(0.9 + r()); const g = x.createLinearGradient(0, 0, 62, 0); g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.beginPath(); x.moveTo(0, -7); x.lineTo(40 + r() * 24, 0); x.lineTo(0, 7); x.fill(); } }
     else if (kind === 'shaft') { const g = x.createLinearGradient(0, 0, 128, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); x.globalCompositeOperation = 'destination-in'; const v = x.createLinearGradient(0, 0, 0, 128); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(0.15, 'rgba(0,0,0,1)'); v.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = v; x.fillRect(0, 0, 128, 128); }
     else if (kind === 'streak') { const g = x.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.7, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(56, 0, 16, 128); }
-  }));
+  });
 }
 export function glow(color, size, k = 1, kind = 'glow') {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: sprite(kind), color: new THREE.Color(color).multiplyScalar(k), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }));
@@ -334,16 +363,15 @@ export function occluder(boxes) {
 export const fxGain = R => (R.fxLight?.exposure ?? 1);
 
 // Image-based light captured from a simple emissive room description.
-const envs = new Map();
-export function envFrom(R, key, build) {
-  if (envs.has(key)) return envs.get(key);
+export const envFrom = (R, key, build) => cached('env:' + key, () => bakeEnv(R, build), rt => rt.dispose()).texture;
+function bakeEnv(R, build) {
   const s = new THREE.Scene();
   const panel = (w, h, pos, color, k = 1, look = [0, 0, 0]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k), side: 2 })); m.position.set(...pos); m.lookAt(...look); s.add(m); return m; };
   const shell = (color, k = 1) => { const m = new THREE.Mesh(new THREE.BoxGeometry(40, 40, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k), side: THREE.BackSide })); s.add(m); };
   build({ panel, shell, scene: s });
-  const pm = new THREE.PMREMGenerator(R.renderer), t = pm.fromScene(s, 0.03).texture; pm.dispose();
+  const pm = new THREE.PMREMGenerator(R.renderer), t = pm.fromScene(s, 0.03); pm.dispose();
   s.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); });
-  envs.set(key, t); return t;
+  return t;
 }
 
 // Stand-in lighting while the real renderer is absent. No-op otherwise.

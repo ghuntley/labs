@@ -1,13 +1,12 @@
-import { bareFx, THREE, load, take, own, group, canvasTex, rng, light, stage, envFrom, bare, Puffs, Chips, Decals, rockGeo, haze, glow, shaft, mergeGeometries, rig, occluder, batch, extras, disposeTree } from './kit.js';
+import { bareFx, THREE, load, take, own, group, canvasTex, cached, rng, light, stage, envFrom, bare, Puffs, Chips, Decals, rockGeo, haze, glow, shaft, mergeGeometries, rig, occluder, batch, extras, disposeTree } from './kit.js';
 import { floorMirror } from './mirror.js';
 import { makeCity } from './city.js';
 import { held, preload } from './models.js';
 import { LOBBY as L, AIR } from '../layout.js';
 import { GX, GZ, PITCH } from '../city.js';
 
-let atlas = null;
-function signs() {
-  if (atlas) return atlas;
+const signs = () => cached('lobby-signs', () => {
+  let atlas;
   const rows = [
     ['MERIDIAN FEDERAL CENTRE', '#d8dcd0', '600 54px Georgia, serif'], ['SECURITY', '#e0e4dc', '700 70px Arial'], ['EXIT', '#50ff90', '700 90px Arial', '#062a14'], ['', '#fff', ''],
     ['LEVELS 2 – 14   RECORDS', '#c8ccc4', '500 52px Arial'], ['LEVELS 15 – 28   ADMINISTRATION', '#c8ccc4', '500 52px Arial'], ['LEVELS 29 – 38   OPERATIONS', '#c8ccc4', '500 52px Arial'], ['LEVELS 39 – 41   RESTRICTED', '#e0a080', '500 52px Arial'],
@@ -21,10 +20,9 @@ function signs() {
     });
   });
   atlas.flipY = false; return atlas;
-}
-let mon = null;
-function monitors() {
-  if (mon) return mon;
+});
+const monitors = () => cached('lobby-monitors', () => {
+  let mon;
   const r = rng(8);
   mon = canvasTex(512, 512, x => {
     x.fillStyle = '#d8e0e8'; x.fillRect(0, 0, 256, 256);
@@ -33,7 +31,7 @@ function monitors() {
     for (let i = 0; i < 4; i++) { x.fillStyle = `rgb(${60 + i * 15},${90 + i * 10},80)`; x.fillRect(262 + (i % 2) * 126, 6 + (i >> 1) * 126, 118, 118); x.fillStyle = '#203028'; x.fillRect(300 + (i % 2) * 126, 40 + (i >> 1) * 126, 30, 70); }
   });
   mon.flipY = false; return mon;
-}
+});
 
 export async function build({ R, root, q, g, V }) {
   const [M] = await Promise.all([load(R, 'lobby'), preload(R)]), r = rng(31), B = L.bank;

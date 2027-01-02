@@ -118,11 +118,25 @@ export async function build(ctx) {
   // ---- rope
   const rope = cable(48, 0.022, 0x1c1c1a, 6); rope.visible = false; root.add(rope);
 
+  // The office lamps are boosted to compete with daylight, which would make gun smoke and dust glow.
+  // Near the office, tell the effects how bright that room really reads.
+  const room = { ambient: [0, 0, 0], ground: [0, 0, 0], sunColor: [0, 0, 0], lights: [], interior: true };
+  let lit = false, litT = 0;
+  const lightFx = (on, rdt) => {
+    if (!V.fx?.setLighting || S.on) return;
+    if (on && (!lit || (litT -= rdt) <= 0)) {
+      litT = 0.25; const k = 0.14 / Math.max(0.2, R.exposure || 1);
+      [0.85, 1, 0.97].forEach((c, i) => { room.ambient[i] = c * k; room.ground[i] = c * k * 0.5; room.sunColor[i] = c * k * 0.6; });
+      V.fx.setLighting(room);
+    } else if (!on && lit) V.fx.setLighting(null);
+    lit = on;
+  };
+
   let live = false, t = 0, since = 99, gunning = false;
   const api = {
     cache: true, noPlaceholders: true, props,
     held: id => (id === 'harness' ? take(M, 'strapsheld') : null),
-    resume() { S.apply(); live = false; gunning = false; },
+    resume() { S.apply(); live = false; gunning = false; lit = false; },
     onProp: off.onProp, onBreak: off.onBreak, onRestore: off.onRestore,
     onFx(name, o) {
       if (name === 'impact' || name === 'debris') off.impact(o);
@@ -134,6 +148,7 @@ export async function build(ctx) {
       crowd(dt, g);
       if (q.detail < 2) deck.visible = cam.z < -120;
       off.group.visible = nearOffice;
+      lightFx(cam.z > -32 && Math.abs(cam.x) < 20 && Math.abs(cam.y) < 12, rdt ?? dt);
       if (off.group.visible) off.update(dt, rdt, g);
       const gun = g.ui.activity?.kind === 'minigun';
       if (gun !== gunning && !S.on && R.setEnv) { gunning = gun; R.setEnv(gun ? GUN_LOOK : { key: AIR_ENV.key, ev: AIR_ENV.ev, fill: AIR_ENV.fill }, 0.6); }

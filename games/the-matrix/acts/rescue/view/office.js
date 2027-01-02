@@ -1,10 +1,9 @@
 // The interrogation office, shared by gov-office and gov-air.
-import { THREE, load, take, group, glass, canvasTex, alphaTex, ours, rng, light, Puffs, Chips, Decals, shardGeo, rockGeo, cable, texture, bare, rig } from './kit.js';
+import { THREE, load, take, group, glass, canvasTex, cached, alphaTex, ours, rng, light, Puffs, Chips, Decals, shardGeo, rockGeo, cable, texture, bare, rig } from './kit.js';
 import { OFFICE as O, bayPanes } from '../layout.js';
 
-let screenTex = null;
-function screens() {
-  if (screenTex) return screenTex;
+const screens = () => cached('office-screens', () => {
+  let screenTex;
   const r = rng(12);
   screenTex = canvasTex(1024, 1024, (x) => {
     for (let i = 0; i < 4; i++) {
@@ -20,7 +19,7 @@ function screens() {
     }
   });
   screenTex.flipY = false; return screenTex;
-}
+});
 
 // Falling sprinkler water: streaks spawned in cones under each head.
 function sprinklerRain(heads, n) {

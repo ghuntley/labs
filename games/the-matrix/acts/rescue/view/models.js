@@ -1,10 +1,9 @@
 // Model factories for props the rescue act places in its own and in shared sets.
-import { THREE, load, take, group, instances, mat4, canvasTex, rng, sprite } from './kit.js';
+import { THREE, load, take, group, instances, mat4, canvasTex, cached, resident, rng, sprite } from './kit.js';
 import { LOADOUTS } from '../common.js';
 export { b212 } from './heli.js';
 
-let ready = null;
-const fetchKit = R => load(R, 'props').then(M => (ready = M));
+const fetchKit = R => load(R, 'props').then(M => cached('kit', () => M, () => {}));
 
 // Two endless rows of shelving either side of an aisle along Z.
 function racks(M, q) {
@@ -19,13 +18,13 @@ function racks(M, q) {
   return g;
 }
 
-const LEN = { dual_smg: 0.45, rifle: 0.85, shotgun: 1.0 }, labels = {};
+const LEN = { dual_smg: 0.45, rifle: 0.85, shotgun: 1.0 };
 function display(V, M, id) {
   const g = group(take(M, 'stand')), L = LOADOUTS[id] || { label: id };
-  const label = labels[id] ||= canvasTex(512, 96, (x, w, h) => {
+  const label = cached('label:' + id, () => canvasTex(512, 96, (x, w, h) => {
     x.fillStyle = '#101412'; x.fillRect(0, 0, w, h); x.fillStyle = '#5dffa0'; x.fillRect(0, h - 6, w, 6);
     x.font = '600 44px "MX Cond", Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(L.label.toUpperCase(), w / 2, h / 2, w - 30);
-  });
+  }));
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.19), new THREE.MeshBasicMaterial({ map: label }));
   sign.position.set(0, 1.8, -0.195); g.add(sign);
   const guns = new THREE.Group(); guns.position.set(0, 1.36, -0.06); g.add(guns);
@@ -56,4 +55,4 @@ export async function kit(V, pr = {}) {
 }
 export const preload = R => fetchKit(R);
 // Hand props owned by this act. Synchronous, so the set view preloads them.
-export function held(V, id) { return id === 'rig' && ready ? take(ready, 'rig') : null; }
+export function held(V, id) { const M = id === 'rig' && resident.peek('c:kit'); return M ? take(M, 'rig') : null; }

@@ -1,6 +1,6 @@
 // The downtown skyline seen from every rescue set. One merged mesh with a facade shader
 // that draws recessed windows, parallax interiors, sky reflections, cast shadows and aerial haze.
-import { THREE, rng, canvasTex, bare, stage, envFrom } from './kit.js';
+import { THREE, rng, canvasTex, cached, resident, bare, stage, envFrom } from './kit.js';
 import { city, shore, BLOCK, PITCH, GX, GZ } from '../city.js';
 import { AIR, OFFICE as O } from '../layout.js';
 
@@ -668,12 +668,10 @@ function buildCity(tower, detail, extra, only) {
   return { geo: A.geo(), cast: A.cast };
 }
 
-const built = new Map(), shades = new Map();
 // o: {tower:'hole'|'full'|false, offset, env, sun, fog, expo, sky, extra:{key,list,skip}, only, casters}
 export function makeCity(R, o = {}) {
   const detail = o.detail ?? R.q.detail, key = `${o.tower}|${detail}|${o.extra?.key || ''}`;
-  if (!built.has(key)) built.set(key, buildCity(o.tower, detail, o.extra, o.only));
-  const B = built.get(key);
+  const B = cached('city:' + key, () => buildCity(o.tower, detail, o.extra, o.only), b => b.geo.dispose());
   const E = o.env || {}, sp = E.sky || {}, sun = E.sun || {}, amb = E.ambient || {};
   const full = !bare(R), gain = full ? sp.gain ?? 1.35 : 0.9, e = o.expo ?? 1;
   const C = (v, k = 1) => ({ value: new THREE.Color(v).multiplyScalar(k / e) });
@@ -686,8 +684,8 @@ export function makeCity(R, o = {}) {
     uTime: { value: 0 }, uOff: { value: new THREE.Vector3() },
   };
   const sk = key + dir.toArray().map(v => v.toFixed(2));
-  if (!shades.has(sk)) shades.set(sk, bakeShade([...B.cast, ...(o.casters || [])], dir, detail > 1 ? 512 : 256));
-  U.uShade = { value: shades.get(sk).tex }; U.uShadeBox = { value: shades.get(sk).box };
+  const shade = cached('shade:' + sk, () => bakeShade([...B.cast, ...(o.casters || [])], dir, detail > 1 ? 512 : 256), s => s.tex.dispose());
+  U.uShade = { value: shade.tex }; U.uShadeBox = { value: shade.box };
 
   const grp = new THREE.Group();
   const mesh = new THREE.Mesh(B.geo, facadeMat(U, detail)); mesh.matrixAutoUpdate = false; mesh.frustumCulled = false; grp.add(mesh);
@@ -700,8 +698,8 @@ export function makeCity(R, o = {}) {
   root.userData.U = U; root.userData.inner = grp;
   root.userData.update = dt => { U.uTime.value += dt; };
   // On phones, let go of skylines no set is using.
-  B.users = (B.users || 0) + 1;
-  root.userData.dispose = () => { if (--B.users > 0 || detail > 2) return; B.geo.dispose(); built.delete(key); for (const [k, s] of shades) if (k.startsWith(key)) { s.tex.dispose(); shades.delete(k); } };
+  B.users = (B.users || 0) + 1; (B.shades ||= new Set()).add('c:shade:' + sk);
+  root.userData.dispose = () => { if (--B.users > 0 || detail > 2) return; resident.drop('c:city:' + key); for (const k of B.shades) resident.drop(k); };
   root.traverse(c => { c.castShadow = false; c.receiveShadow = false; c.userData.noShadow = true; c.userData.noGI = true; });
   return root;
 }

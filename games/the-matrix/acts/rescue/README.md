@@ -33,3 +33,6 @@ Every mechanic can be finished with the shell's stick and the buttons in its `to
 - `node tests/the-matrix/tools/play.mjs rescue`
 - `node tests/the-matrix/rescue/shots.mjs list.json` captures review stills.
 - Art sources and the rebuild script are in `tests/the-matrix/rescue/art/`.
+
+## Memory
+Prepared models, materials, textures and skylines are cached in `view/cache.js`. Between chapters, whatever went unused for `R.q.keep` chapters (one on phones) is dropped. The cache follows the shared `assets.trim()` call, so it also empties after the act has ended. `trim()` and `residency()` in `view/kit.js` expose it.
