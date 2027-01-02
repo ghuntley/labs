@@ -138,6 +138,8 @@ All 31 looks in `LOOKS` are defined in `looks.js`. `def.env` and the `over` argu
 | `probe` | HDRI used for lighting: `day golden dawn overcast night storm hall chapel hearth tavern crypt theatre studio` |
 | `shadowRange`, `near`, `far`, `groundY` | numbers |
 
+`gale: 0..1` (1 in `storm`) brings a heavy cloud deck down to the horizon and turns the sea slate-coloured. `waves` above 1.3 adds whitecaps and wind-drawn foam to the sea.
+
 Indoor looks let part of the key light through ceilings (`sun.shadow` 0.6) so closed rooms keep their form. Set `sun: { shadow: 1 }` when real window openings should shape the light.
 
 ## Lights
