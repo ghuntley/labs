@@ -978,6 +978,7 @@ export const STAMPS = {
 "assets/gfx/tex/wood_worn_c.webp":"02790aac",
 "assets/gfx/tex/wood_worn_n.webp":"17b1a670",
 "assets/gfx/tex/wood_worn_o.webp":"a558ff24",
+"assets/groom/CREDITS.md":"056e5d4f",
 "assets/machines/CREDITS.md":"056e5d4f",
 "assets/relief/CREDITS.md":"cfc31d2b",
 "assets/relief/detail.webp":"542c0d0e",
