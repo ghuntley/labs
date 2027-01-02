@@ -76,6 +76,7 @@ async function makeStage() {
   cv.dataset.quality = quality();
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); autosave(); fail('The graphics context was lost. Reload to carry on; your place is saved.'); });
   const [cast, fx, props] = await Promise.all([createCast(R), createFx(R), createProps(R)]);
+  cast.useProps?.(props);
   stage = new Stage(R, { cast, fx, props, audio });
 }
 
@@ -89,15 +90,15 @@ function apply() {
 
 // ---------------------------------------------------------------- title
 const newGame = o => new Game({ sets: SETS, lines, voice: QUICK ? null : voices, assist: prefs.assist, toggle: prefs.toggle, keyName: a => keyName(prefs.keys[a][0]), ...o });
-function startDemo() {
+function startDemo(music = 'title') {
   if (demo || quality() === 'min' || !SETS.title) return;
   const id = run, g = newGame({ voice: null });
-  g.start({ id: 'title', scenes: [{ id: 't', set: 'title', music: 'title', chaos: 0.5, init: [{ chaos: 0.5, churn: 1.5 }], beats: [{ k: 'custom', update: () => false, start: g => { g.cam.shot = { ...g.kit.shots.main, t: 0, n: 1 }; } }] }] });
+  g.start({ id: 'title', scenes: [{ id: 't', set: 'title', music, chaos: 0.5, init: [{ chaos: 0.5, churn: 1.5 }], beats: [{ k: 'custom', update: () => false, start: g => { g.cam.shot = { ...g.kit.shots.main, t: 0, n: 1 }; } }] }] });
   g.script = {};
   queue(async () => { if (id !== run) return; await stage.load(g); if (id === run) { demo = g; stage.extra.push(dt => { const s = g.cam.shot; if (s.t > s.dur) { s.t = 0; [s.pos, s.to] = [s.to, s.pos]; } }); } }).catch(e => console.warn(e));
 }
 function drop() { run++; link.leave(); voices.stop(); if (game) audio.stopAll?.(); stage?.silence(); game = null; result = null; loadingNow = false; ghosts.clear(); audio.pause?.(false); }
-function toTitle() { autosave(); const was = !!game; drop(); if (was) demo = null; progress.menu(); refresh(); show('title'); focus('play'); audio.music('title', { fade: 1.5 }); startDemo(); }
+function toTitle() { autosave(); const was = !!game; drop(); if (was) demo = null; if (demo) demo.music = 'title'; progress.menu(); refresh(); show('title'); focus('play'); audio.music('title', { fade: 1.5 }); startDemo(); }
 function refresh() {
   const d = progress.data, c = CHAPTERS[clamp(d.ch, 0, CHAPTERS.length - 1)], on = Save.started(d) || book.on;
   $('playlabel').textContent = on ? 'Continue' : 'Begin'; $('playsub').textContent = `${c.n}. ${c.title}`;
@@ -232,7 +233,7 @@ function ending() {
   drop(); demo = null; progress.menu(); const d = progress.data;
   $('etext').textContent = d.soul >= 540 ? 'They gave you a killer\'s past and you answered with mercy. Whatever a soul is, you kept yours.' : d.soul <= 460 ? 'You broke their hold by force, and the city remembers how. The morning is yours to spend more gently.' : 'The memories were false. What you chose was not.';
   $('estats').replaceChildren(...[['Chapters completed', `${Save.countDone(d)} / ${CHAPTERS.length}`], ['Total score', fmt(d.total)], ['Memories found', fmt(d.mem)]].flatMap(([k, v]) => [el('dt', '', k), el('dd', '', v)]));
-  show('ending'); audio.music('dawn', { fade: 2 }); focus('eshift'); startDemo();
+  show('ending'); audio.music('dawn', { fade: 2 }); focus('eshift'); startDemo('dawn');
 }
 
 // ---------------------------------------------------------------- other strays
