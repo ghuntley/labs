@@ -132,6 +132,7 @@ export class Devices {
       if (g.cine || g.still) { const a = g.ui.use?.action || 'use'; this.send(a, true); this.send(a, false); return; }
       if (still && ONE_BUTTON.test(g.ui.game.kind) && g.ui.buttons?.length === 1) { const a = g.ui.buttons[0]; this.send(a, true); looks.set(e.pointerId, { act: a }); return; }
       if (still && NO_STICK.test(g.ui.game.kind)) return;
+      if (g.ui.game?.kind === 'scrub') { looks.set(e.pointerId, { rub: true, x: e.clientX, d: 0 }); return; }
       if (g.ui.game?.cursor) { this.aimAt(e); looks.set(e.pointerId, { aim: true, t: performance.now(), x: e.clientX, y: e.clientY }); return; }
       if (sid === null && (still || (e.clientX < innerWidth * 0.45 && e.clientY > innerHeight * 0.35))) { sid = e.pointerId; ox = e.clientX; oy = e.clientY; pad.style.left = ox + 'px'; pad.style.top = oy + 'px'; pad.classList.add('on'); moveStick(e); }
       else looks.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -140,6 +141,7 @@ export class Devices {
       if (e.pointerId === sid) return moveStick(e);
       const l = looks.get(e.pointerId); if (!l || l.act) return;
       if (l.aim) return this.aimAt(e);
+      if (l.rub) { const dx = e.clientX - l.x; if (Math.abs(dx) > 24) { const d = Math.sign(dx); if (d !== l.d) { const b = this.g?.ui.buttons?.[0] || 'use'; this.send(b, true); this.send(b, false); } l.d = d; l.x = e.clientX; } return; }
       this.look(e.clientX - l.x, e.clientY - l.y, 1.8); l.x = e.clientX; l.y = e.clientY;
     });
     const up = e => { this.touched = performance.now(); if (e.pointerId === sid) { sid = null; this.stick = [0, 0]; knob.style.transform = ''; pad.classList.remove('on'); pad.style.left = pad.style.top = ''; } const l = looks.get(e.pointerId); looks.delete(e.pointerId);

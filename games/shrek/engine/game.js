@@ -481,13 +481,13 @@ export class Game {
   async prompt(o = {}) {
     this.unskip();
     const kind = o.kind || 'press', action = o.action || 'use', ease_ = [1.6, 1, 0.8][this.level] ?? 1;
-    const win = (o.window ?? TUNE.promptWindowSec * (kind === 'press' || kind === 'timing' ? 1 : 2.2)) * ease_, need = o.count ?? TUNE.mashCount;
-    const P = this.ui.prompt = { kind, action, label: o.label || '', t: 0, dur: win, v: 0, zone: o.zone || [0.62, 0.86] };
+    const tries = o.tries || 0, win = (o.window ?? TUNE.promptWindowSec * (kind === 'press' || kind === 'timing' ? 1 : 2.2)) * ease_ * (kind === 'timing' ? 1 : 1 + Math.min(tries, 4) * 0.4), need = Math.max(3, (o.count ?? TUNE.mashCount) - tries * 2);
+    const z0 = o.zone || [0.62, 0.86], P = this.ui.prompt = { kind, action, label: o.label || '', t: 0, dur: win, v: 0, zone: [...z0] };
     this.sound('prompt'); if (o.slow) this.slow(o.slow);
     const r = await this.job((dt, j) => {
       P.t = j.t; const hit = this.input.take(action), inp = this.input;
       if (kind === 'press') { P.v = j.t / win; if (hit && j.t > 0.08) return { v: j.t < Math.max(0.6, win * 0.4) ? 'perfect' : 'good' }; }
-      else if (kind === 'timing') { P.v = (j.t / win) % 1; if (hit && j.t > 0.1) { const [a, b] = P.zone, m = (a + b) / 2; if (P.v >= a && P.v <= b) return { v: Math.abs(P.v - m) < (b - a) * 0.22 ? 'perfect' : 'good' }; if (o.strict) return { v: 'miss' }; this.sound('prompt_miss'); P.miss = j.t; } if (!o.limit || j.t < o.limit) return false; }
+      else if (kind === 'timing') { P.v = (j.t / win) % 1; if (hit && j.t > 0.1) { const [a, b] = P.zone, m = (a + b) / 2; if (P.v >= a && P.v <= b) return { v: Math.abs(P.v - m) < (b - a) * 0.22 ? 'perfect' : 'good' }; if (o.strict) return { v: 'miss' }; this.sound('prompt_miss'); P.miss = j.t; if (this.level < 2) P.zone = [Math.max(0.3, a - 0.04), Math.min(0.98, b + 0.03)]; } if (!o.limit || j.t < o.limit) return false; }
       else if (kind === 'mash') { if (hit) P.v += 1 / need; if (inp.assist && inp.held[action]) P.v += dt * 0.7; P.v = clamp(P.v - dt * 0.06); if (P.v >= 0.999) return { v: j.t < win * 0.55 ? 'perfect' : 'good' }; }
       else { P.v = clamp(P.v + (inp.held[action] ? dt / (o.hold ?? TUNE.holdSec) : -dt)); if (P.v >= 1) return { v: 'good' }; }
       o.during?.(P.v, this);
@@ -495,7 +495,7 @@ export class Game {
     }, { real: true, kind: 'prompt',
       bot: (i, j) => { if (this.o.miss && o.optional) return; if (kind === 'hold') i.press(action); else if (kind === 'mash') { if (Math.floor(j.t * 10) !== j.k) { j.k = Math.floor(j.t * 10); i.tap(action); } } else if (kind === 'timing') { if (Math.abs(P.v - (P.zone[0] + P.zone[1]) / 2) < 0.04) i.tap(action); } else if (j.t > 0.4) i.tap(action); },
       end: () => { this.ui.prompt = null; this.input.release(action); if (o.slow) this.slow(1); } });
-    if (r === 'miss') { this.sound('prompt_miss'); if (o.fail) return this.fail(o.fail); if (o.onMiss) await o.onMiss(this); return o.optional ? r : this.prompt(o); }
+    if (r === 'miss') { this.sound('prompt_miss'); if (o.fail) return this.fail(o.fail); if (o.onMiss) await o.onMiss(this); return o.optional ? r : this.prompt({ ...o, tries: tries + 1 }); }
     this.sound('prompt_hit'); this.score(r === 'perfect' ? 100 : 50, 'prompt'); if (r === 'perfect') this.stats.perfect++;
     return r;
   }

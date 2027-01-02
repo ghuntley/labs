@@ -127,6 +127,7 @@ pre { white-space: pre-wrap; font: 12px/1.5 var(--sans); overflow-wrap: anywhere
 /* several equal buttons read left to right, in the same order as the activity draws them */
 .lanes #buttons { flex-direction: row; flex-wrap: nowrap; width: auto; } .lanes .tb, .lanes .tb.main { width: 64px; height: 64px; font-size: 13px; background: rgba(43, 29, 16, .7); border-width: 3px; }
 .lanes .tb[data-i="0"] { border-color: #f6c945; } .lanes .tb[data-i="1"] { border-color: #8fd14f; } .lanes .tb[data-i="2"] { border-color: #6fc3ff; } .lanes .tb[data-i="3"] { border-color: #ff8a7a; }
+.lanes .tb[data-n]::before { content: attr(data-n); display: block; font-size: 16px; margin-bottom: 1px; }
 .lanes .tb.down { background: rgba(233, 185, 60, .8); }
 @media (orientation: portrait) { .lanes #buttons { right: 0; left: 0; justify-content: center; } }
 @media (max-height: 480px) { .lanes #buttons { flex-wrap: wrap; width: 140px; justify-content: center; } .lanes .tb, .lanes .tb.main { width: 60px; height: 60px; } }
