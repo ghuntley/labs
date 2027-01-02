@@ -419,7 +419,7 @@ export default chapter({
       ll.swing = 1;
       // Along the face of the building, with the city falling away beyond her.
       let ht = 0;
-      ride(g, () => ({ pos: at(5.5 - ht, (t.pos[1] - LY) * 0.72, -5.5), look: [t.pos[0] - 1.2 * (1 - narrow(g)), t.pos[1] + 0.8, L.z0 - 3.2], fov: 56 }), { aperture: 0.05, fixed: true });
+      ride(g, () => { const n = narrow(g); return { pos: at(4.4 - ht * 0.7, (t.pos[1] - LY) * 0.78, -5.6), look: [t.pos[0] - 0.8 * (1 - n), t.pos[1] + 0.9 - n * 0.5, lerp(L.z0 - 3.2, t.pos[2], n)], fov: 50 }; }, { aperture: 0.05, fixed: true });
       neo.emote('effort');
       await strain(g, { dur: TUNE.holdSec * 0.7, lean: true, label: 'Hold the rope', side: 0.8, fail: 'The rope tore out of your hands.',
         update: (s, dt) => { ht = s.prog * 1.5; ll.depth = 11 + (1 - s.grip) * 3; ll.lean = damp(ll.lean, s.pull * 1.2, 3, dt); } });

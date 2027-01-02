@@ -1,4 +1,4 @@
-import { bareFx, THREE, load, take, own, group, canvasTex, cached, rng, light, stage, envFrom, bare, Puffs, Chips, Decals, rockGeo, haze, glow, shaft, mergeGeometries, rig, occluder, batch, extras, disposeTree } from './kit.js';
+import { bareFx, THREE, load, take, own, group, canvasTex, cached, rng, light, stage, envFrom, bare, Puffs, Chips, Decals, rockGeo, haze, glow, shaft, mergeGeometries, rig, occluder, batch, extras, disposeTree, texture } from './kit.js';
 import { floorMirror } from './mirror.js';
 import { makeCity } from './city.js';
 import { held, preload } from './models.js';
@@ -33,10 +33,24 @@ const monitors = () => cached('lobby-monitors', () => {
   mon.flipY = false; return mon;
 });
 
+// Broken concrete just behind the cladding. The modelled core sits deeper and was baked in shadow,
+// so bites in the granite would otherwise open onto a black void.
+function pillarCore(seg) {
+  const h = L.pillarS / 2 - 0.075, H = 3.3, geo = new THREE.BoxGeometry(h * 2, H, h * 2, seg, seg * 3, seg).translate(0, H / 2, 0);
+  const p = geo.attributes.position, uv = geo.attributes.uv, r = rng(17), bump = new Map();
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = `${x.toFixed(3)},${y.toFixed(3)},${z.toFixed(3)}`;
+    if (!bump.has(k)) bump.set(k, (r() - 0.5) * 0.07);
+    const edge = Math.min(Math.abs(x), Math.abs(z)) / h, s = 1 + bump.get(k) - 0.06 * edge ** 6;
+    p.setXYZ(i, x * s, y, z * s); uv.setXY(i, uv.getX(i) * 1.2, uv.getY(i) * 3.3);
+  }
+  geo.computeVertexNormals(); return geo;
+}
+
 export async function build({ R, root, q, g, V }) {
   const [M] = await Promise.all([load(R, 'lobby'), preload(R)]), r = rng(31), B = L.bank;
   M.root.traverse(o => { if (!o.isMesh) return; if (o.material.name === 'tx_signs') { o.material.map = o.material.emissiveMap = signs(); o.material.needsUpdate = true; } if (o.material.name === 'tx_screens') { o.material.map = monitors(); o.material.needsUpdate = true; } });
-  for (const n of ['static', 'floor', 'roof', 'outside', 'rebar']) if (M.parts[n]?.parent) root.add(M.parts[n]);
+  for (const n of ['static', 'floor', 'roof', 'outside']) if (M.parts[n]?.parent) root.add(M.parts[n]);
   const lo = q.detail < 2, crowd = extras(V);
 
   const env = bare(R) ? envFrom(R, 'lobby', ({ panel, shell }) => {
@@ -108,6 +122,12 @@ export async function build({ R, root, q, g, V }) {
     list.forEach(([id], i) => { B.set(i, kind + 0); skins.push({ B, i, k: 0, kind, id, shown: 0 }); });
   };
   mkSkins('skin', 'pillar', ['rubble0', 'rubble1']); mkSkins('panel', 'panel', []);
+  {
+    const [map, normalMap] = await Promise.all([texture(R, 'concrete_c', true), q.detail ? texture(R, 'concrete_n', false) : null]);
+    const one = pillarCore(lo ? 4 : 8), cols = Object.values(g.setDef.props).filter(p => p.kind === 'pillar');
+    const cores = new THREE.Mesh(mergeGeometries(cols.map((p, i) => one.clone().rotateY(i * Math.PI / 2).translate(p.pos[0], p.pos[1], p.pos[2]))), new THREE.MeshStandardMaterial({ map, normalMap, color: 0xa8aca6, roughness: 1 }));
+    one.dispose(); cores.receiveShadow = true; root.add(cores);
+  }
 
   // ---- debris, brass, dust
   const D = Math.max(0.25, q.debris);
@@ -115,7 +135,7 @@ export async function build({ R, root, q, g, V }) {
   const bg = lo ? new THREE.BoxGeometry(0.03, 0.011, 0.011) : new THREE.CylinderGeometry(0.006, 0.006, 0.03, 5, 1, true).rotateZ(Math.PI / 2);
   const brass = new Chips(bg, new THREE.MeshStandardMaterial({ color: 0xd0a040, roughness: 0.3, metalness: 1 }), Math.round(2500 * D), { bounce: 0.4 });
   const dust = new Puffs(Math.round(300 * Math.max(0.3, q.particles)), { drag: 1.8, grav: -0.08 });
-  if (!S.on) dust.mat.uniforms.tint.value.setScalar(0.4);
+  if (!S.on) dust.mat.uniforms.tint.value.setScalar(0.25);
   const fire = new Puffs(160, { kind: 'smoke', add: true, drag: 1.6, grav: -2 });
   const decals = await Decals.make(R, 400), floorD = await Decals.make(R, 120, { opacity: 0.8 });
   const fog = haze([-8, 0.3, -36, 8, 3.5, 8], Math.round((lo ? 30 : 60) * Math.max(0.3, q.particles)), { color: S.on ? 0x8fa398 : 0x4a5a52, k: 0, size: [4, 8] });
@@ -163,7 +183,7 @@ export async function build({ R, root, q, g, V }) {
       sk.B.set(sk.i, sk.kind + k); if (sk.kind === 'skin') sk.B.set(sk.i, k ? 'rubble' + (k - 1) : null, 1);
       if (live && k > sk.k) {
         const c = [pr.pos[0], 1.6, pr.pos[2]];
-        for (let i = 0; i < 4; i++) { const d = sk.kind === 'skin' ? [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]][i] : [Math.sin(pr.rot[1]), 0, 0]; const p = [c[0] + d[0] * 0.7, 1 + r() * 1.5, c[2] + d[2] * 0.7]; chips.burst(p, Math.round(10 * D) + 2, { dir: d, speed: 3, size: 0.06, radius: 0.8 }); dust.burst(p, 3, { dir: d, speed: 1.5, size: 1.2, color: 0x9aa49c, alpha: 0.4, life: 3 }); }
+        for (let i = 0; i < 4; i++) { const d = sk.kind === 'skin' ? [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]][i] : [Math.sin(pr.rot[1]), 0, 0]; const p = [c[0] + d[0] * 0.7, 1 + r() * 1.5, c[2] + d[2] * 0.7]; chips.burst(p, Math.round(10 * D) + 2, { dir: d, speed: 3, size: 0.06, radius: 0.8 }); if (real) V.fx.spawn('dust', { pos: p, dir: d, surface: 'stone', color: DUST, scale: 1.1, count: 4, opacity: 0.3, dur: 3 }); else dust.burst(p, 3, { dir: d, speed: 1.5, size: 1.2, color: 0x9aa49c, alpha: 0.4, life: 3 }); }
       }
       sk.k = k;
     }
@@ -195,7 +215,9 @@ export async function build({ R, root, q, g, V }) {
     } else blastLight?.set(0);
   }
 
-  const DUST = '#6c746e';
+  const DUST = '#525852';
+  // Shrink clouds that burst right in front of the lens.
+  const near = p => { const c = G?.cam?.pos || [0, 0, 0]; return Math.min(1, Math.max(0.75, Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]) / 4)); };
   let t = 0, alarmOn = 0, alarmK = 0, emberT = 0;
   const st = id => G.props.get(id)?.state || 0; let G = g;
   const api = {
@@ -210,13 +232,16 @@ export async function build({ R, root, q, g, V }) {
       if (name === 'debris' && (o.surface === 'stone' || !o.surface)) {
         const d = o.dir || o.normal || [0, 1, 0], s = o.scale || 1;
         chips.burst(o.pos, Math.round((4 + 8 * s) * D) + 1, { dir: [d[0], d[1] + 0.3, d[2]], speed: 2.5 + s * 1.5, size: 0.025 + s * 0.02 });
-        if (bareFx(V) || r() < 0.4) dust.burst(o.pos, 2, { dir: d, speed: 1.2, size: 0.5 + s * 0.5, color: 0xa0aaa2, alpha: 0.3, life: 2.2 });
-        if (!V.fx?.chip) return true;
+        if (!V.fx?.chip) { dust.burst(o.pos, 2, { dir: d, speed: 1.2, size: 0.5 + s * 0.5, color: 0xa0aaa2, alpha: 0.3, life: 2.2 }); return true; }
         // Granite dust is greyer and thinner than the stock stone cloud, which whites out close shots.
-        V.fx.spawn('debris', { ...o, color: DUST, scale: Math.min(s, 1) * 0.8, count: o.count || 4 });
+        const k = near(o.pos), at = [o.pos[0] + d[0] * 0.15, o.pos[1] + d[1] * 0.15, o.pos[2] + d[2] * 0.15];
+        V.fx.spawn('debris', { ...o, pos: at, color: DUST, scale: Math.min(s, 1) * 0.8 * k, count: o.count || 3 });
         return true;
       }
-      if (real && (name === 'impact' || name === 'dust') && (o.surface === 'stone' || o.surface === 'concrete') && !o.color) { V.fx.spawn(name, { ...o, color: DUST, scale: Math.min(o.scale || 1, 1.1) }); return true; }
+      if (real && (name === 'impact' || name === 'dust') && (o.surface === 'stone' || o.surface === 'concrete') && !o.color) {
+        const k = Math.min(o.scale || 1, 1.1) * near(o.pos);
+        V.fx.spawn(name, name === 'dust' ? { ...o, color: DUST, scale: k, opacity: 0.28 } : { ...o, color: DUST, scale: k * 0.65 }); return true;
+      }
       if (name === 'brass_rain') { for (let i = 0; i < 6 * D + 2; i++) brass.add([o.pos[0] + (r() - 0.5) * 0.6, Math.max(0.8, o.pos[1]), o.pos[2] + (r() - 0.5) * 0.6], [(r() - 0.5) * 3, 1 + r() * 2, (r() - 0.5) * 3], 1.3, { flat: true }); return !V.fx?.chip; }
       if (name === 'impact' && o.surface === 'stone' && !real && r() < 0.3) dust.burst(o.pos, 1, { dir: o.normal || [0, 1, 0], speed: 0.8, size: 0.3, color: 0xa0aaa2, alpha: 0.3, life: 1.2 });
       return false;

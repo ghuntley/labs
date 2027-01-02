@@ -35,4 +35,4 @@ Every mechanic can be finished with the shell's stick and the buttons in its `to
 - Art sources and the rebuild script are in `tests/the-matrix/rescue/art/`.
 
 ## Memory
-Prepared models, materials, textures and skylines are cached in `view/cache.js`. Between chapters, whatever went unused for `R.q.keep` chapters (one on phones) is dropped. The cache follows the shared `assets.trim()` call, so it also empties after the act has ended. `trim()` and `residency()` in `view/kit.js` expose it.
+Prepared models, materials, textures and skylines are cached in `view/cache.js`. Between chapters, whatever went unused for `R.q.keep` chapters (one on phones) is dropped. The cache follows the shared `assets.trim()` call, so it also empties after the act has ended. `trim()` and `residency()` in `view/kit.js` expose it. `node tests/the-matrix/rescue/memory.mjs` checks it across real chapter changes.

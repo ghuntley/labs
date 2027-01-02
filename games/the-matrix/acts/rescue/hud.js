@@ -641,8 +641,10 @@ export function drawRope(c, w, h, s, g) {
   meter(F, mx, y - meterH(F) / 2, r.r - 12 - mx, s.grip, d ? (d > 0 ? 'LEAN RIGHT' : 'LEAN LEFT') : s.gripLabel || 'GRIP', { color: col, lc: d ? AMBER : col, seg: 10, right: d ? '' : hold ? 'HOLD' : 'TAP', rc: MUTED });
   if (d) {
     // Big arrows flank the panel, or sit just above it when the dock is narrow.
-    const out = (d > 0 ? w - r.r : r.x) > 70 && !(L.thumbs && r.dock === 'bottom' && !L.tall);
-    const ax = out ? (d > 0 ? r.r + 34 : r.x - 34) : w / 2 + d * Math.min(110, w * 0.28), ay = out ? y : Math.min(L.clear.b - 26, r.dock === 'bottom' ? r.y - 30 : L.clear.b - 26);
+    const side = r.dock === 'left' || r.dock === 'right';
+    const out = !side && (d > 0 ? w - r.r : r.x) > 70 && !(L.thumbs && r.dock === 'bottom' && !L.tall);
+    const ax = side ? r.cx + d * Math.min(70, r.w / 3) : out ? (d > 0 ? r.r + 34 : r.x - 34) : w / 2 + d * (L.tall ? Math.min(170, w * 0.36) : 110);
+    const ay = side ? r.y + r.h + 30 : out ? y : Math.min(L.clear.b - 26, r.dock === 'bottom' ? r.y - 30 : L.clear.b - 26);
     chevron(c, ax, ay, d > 0 ? 0 : Math.PI, 14, AMBER, 3);
   }
   let sub = s.sub;
