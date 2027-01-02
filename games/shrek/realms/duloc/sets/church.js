@@ -1,4 +1,4 @@
-import { set, at, at3, mark, along, grove, patch, pen, fence, corridor, ghostPath, roundWalls, walls, block, post, slab, ramp, sprinkle, sow, inst, near, thing, things, random, PI, NORTH, SOUTH, EAST, WEST } from '../../swamp/kit/build.js';
+import { NORTH, PI, at, at3, mark, set } from '../../swamp/kit/build.js';
 import gen from '../gen/church.js';
 
 // The cathedral nave. Doors at z = 30, altar steps at z = -18.

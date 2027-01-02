@@ -1,4 +1,4 @@
-import { set, at, at3, mark, along, grove, patch, pen, fence, corridor, ghostPath, roundWalls, walls, block, post, slab, ramp, sprinkle, sow, inst, near, thing, things, PI, NORTH, SOUTH, EAST, WEST } from '../../swamp/kit/build.js';
+import { NORTH, PI, at, at3, mark, set } from '../../swamp/kit/build.js';
 import gen from '../gen/palace.js';
 
 // Farquaad's private chambers: a canopied bed, tall windows, a long dining table.

@@ -1,4 +1,4 @@
-import { set, at, at3, mark, along, grove, patch, pen, fence, corridor, ghostPath, roundWalls, walls, block, post, slab, ramp, sprinkle, sow, inst, near, thing, things, random, PI, NORTH, SOUTH, EAST, WEST } from '../../swamp/kit/build.js';
+import { NORTH, PI, at, at3, fence, mark, random, set, things } from '../../swamp/kit/build.js';
 import gen from '../gen/arena.js';
 
 // The tournament arena. Clear floor of radius 18 around the origin; royal box to the north.

@@ -1,4 +1,4 @@
-import { set, at, at3, mark, along, grove, patch, pen, fence, corridor, ghostPath, roundWalls, walls, block, post, slab, ramp, sprinkle, sow, inst, near, thing, things, PI, NORTH, SOUTH, EAST, WEST } from '../../swamp/kit/build.js';
+import { PI, at3, set } from '../../swamp/kit/build.js';
 import gen from '../gen/dungeon.js';
 
 // Farquaad's dungeon. The interrogation table stands in the middle; its top is at y = 0.62.

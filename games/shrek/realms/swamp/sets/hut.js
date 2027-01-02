@@ -1,10 +1,20 @@
-import { set, at, at3, mark, PI, NORTH, SOUTH, EAST, WEST } from '../kit/build.js';
+import { NORTH, SOUTH, at, at3, local, mark, screen, set } from '../kit/build.js';
+
+// Curtains of the bed nook, shelves and the armchair back block the camera.
+const nook = [-1, 1].map(s => { const [x, z] = local(-4.6, 2.2, 1.95, s * 1.3, 1.75); return screen(x, 0, z, 1.0, 3.2, 0.4, 1.95); });
+const [bx, bz] = local(-3.0, -2.6, 0.75, 0, -0.55);
 import gen from '../gen/hut.js';
 
 // Inside Shrek's stump house. Door on the south wall, hearth north, bed west, table east.
 export default set('swamp-hut', {
   light: 'hearth', amb: 'cottage', bounds: [-8, -1, -8, 8, 7, 8], floor: 0, surface: 'stone', gen,
   nature: { theme: 'cottage', density: 0.5 },
+  colliders: [...nook, screen(bx, 0, bz, 1.5, 2, 0.3, 0.75), screen(4.6, 0, -3.6, 2.2, 2.6, 0.6, -0.9), screen(-1.6, 0, -5.4, 1.2, 1.8, 0.5, 0.3), screen(0, 3.6, 0, 2.4, 0.8, 2.4)],
+  shots: {
+    hearth: { from: [3.0, 1.9, -2.2], at: [0.6, 1.4, -4.2], fov: 42 },
+    tableBy: { from: [3.6, 1.9, 2.6], at: [2.3, 1.35, 0.7], fov: 42 },
+    bedBy: { from: [-1.2, 1.9, 3.4], at: [-3.4, 1.2, 1.7], fov: 42 },
+  },
   marks: {
     start: mark(0, 4.6, NORTH), door: mark(0, 5.2, NORTH), doorOut: mark(0, 5.0, SOUTH), center: mark(0, 1, NORTH),
     chair: at3(-3.0, 0, -2.6, 0.75), chairBy: at(-1.8, -1.2, -3, -2.6), chairTop: at3(-3.0, 0.6, -2.6, 0.75),

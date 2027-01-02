@@ -89,36 +89,44 @@ export function roundWalls(cx, cz, r, h, gaps = [], o = {}) {
   if (o.ceiling !== false) out.push({ box: [cx, (o.y || 0) + h + 0.25, cz, r * 2, 0.5, r * 2], tag: 'ceiling', surface: o.surface || 'stone' });
   return out;
 }
-// Scatter points deterministically.
-export function sprinkle(seed, n, [x0, z0, x1, z1], ok = () => true) {
-  const r = random(seed), out = [];
-  for (let i = 0; out.length < n && i < n * 20; i++) { const x = r.range(x0, x1), z = r.range(z0, z1); if (ok(x, z)) out.push([+x.toFixed(2), +z.toFixed(2)]); }
-  return out;
-}
 // Marks along a path: marks('p', [[x,z],...]) -> { p0, p1, ... } facing onward.
 export function along(prefix, pts) { const o = {}; pts.forEach((p, i) => { const a = pts[Math.min(i, pts.length - 2)], b = pts[Math.min(i + 1, pts.length - 1)]; o[prefix + i] = mark(p[0], p[1], toward(a[0], a[1], b[0], b[1])); }); return o; }
 
 // Shared model table for props packed as named nodes in one .glb.
 export const pack = (path, names, prefix = '') => Object.fromEntries(names.split(/\s+/).filter(Boolean).map(n => [prefix + n, () => import('./models.js').then(m => m.packed(path, n))]));
 
+// Hand-placed nature trees or rocks that also block movement. Returns { plant, colliders }.
+// solid(kind, [[x, z, scale?], ...], trunkRadius)
+export function solid(kind, pts, r = 0.8, o = {}) {
+  const R = random(hash(kind + pts.length)), surface = /boulder|spire|slab|rock/.test(kind) ? 'stone' : 'wood';
+  const P = pts.map(([x, z, s = 1]) => ({ at: [x, z], yaw: +(R() * 6.28).toFixed(2), scale: s }));
+  return { plant: { kind, points: P, ...o }, colliders: P.map(p => ({ cyl: [p.at[0], -40, p.at[1], +(r * p.scale).toFixed(2), 80], surface, nocam: r * p.scale < 0.7 })) };
+}
+// Geometry that only blocks the camera: curtains, posts, screens, overhangs.
+export const screen = (x, y, z, sx, sy, sz, yaw = 0) => ({ box: [x, y + sy / 2, z, sx, sy, sz], yaw, pass: true });
+export const pillar = (x, y, z, r, h) => ({ cyl: [x, y, z, r, h], pass: true });
+// Point in a local frame placed at (x, z) facing yaw, as Blender's s.at(x, 0, z, yaw) does.
+export const local = (x, z, yaw, lx, lz) => [+(x + lx * Math.cos(yaw) + lz * Math.sin(yaw)).toFixed(2), +(z - lx * Math.sin(yaw) + lz * Math.cos(yaw)).toFixed(2)];
+// Tree-free ground that keeps its grass.
+export const glade = (x, z, r, mow = 0.3) => ({ disc: [x, z, r], mow });
+export const lane = (path, width = 10, mow = 0.3) => ({ path: path.map(p => [p[0], p[p.length - 1]]), width, mow });
+// Worn ground painted without reshaping the terrain.
+export const worn = (x, z, r, o = {}) => ({ layer: 'path', disc: [x, z, r], edge: r * 0.6, rough: 0.6, ...o });
+export const footpath = (path, width = 1.6, o = {}) => ({ layer: 'path', path, width, edge: 1, rough: 0.5, ...o });
+// Hand-placed dressing merged by nature: dress([['pot', x, z, yaw, scale], ...]).
+export const dress = list => list.map(([id, x, z, yaw = 0, scale = 1]) => ({ id, at: [x, z], yaw, scale }));
+// A trail that shapes the ground broadly but is painted narrower.
+export const trailway = (path, width, edge, painted = 3, o = {}) => [{ path, width, edge, surface: 'dirt', paint: false, ...o }, { path, width: painted, edge: 1.5, sink: 0, surface: 'dirt' }];
+// Resting shape of a rope bridge, matching fx/span.js so walkers stand on the planks fx.bridge() draws.
+// span({ from, to, sag, width }) -> { at(u, side), colliders(extra) }
+export function span({ from: a, to: b, sag, width = 2 }) {
+  const dx = b[0] - a[0], dz = b[2] - a[2], len = Math.hypot(dx, dz) || 1e-3, fx = dx / len, fz = dz / len, S = sag ?? len * 0.06, yaw = Math.atan2(fx, fz);
+  const y = u => a[1] + (b[1] - a[1]) * u - S * 4 * u * (1 - u), at = (u, side = 0) => [a[0] + dx * u + fz * side, y(u), a[2] + dz * u - fx * side];
+  const colliders = (extra = {}, n = Math.max(4, Math.ceil(len / 2))) => Array.from({ length: n }, (_, i) => {
+    const u0 = i / n, u1 = (i + 1) / n, y0 = y(u0), y1 = y(u1), c = at((u0 + u1) / 2), rise = Math.abs(y1 - y0), l = len / n + 0.05;
+    return rise < 0.01 ? { box: [c[0], y0 - 0.1, c[2], width, 0.2, l], yaw, surface: 'wood', nocam: true, ...extra } : { ramp: [c[0], Math.min(y0, y1), c[2], width, rise, l], yaw: y1 > y0 ? yaw : yaw + PI, surface: 'wood', nocam: true, ...extra };
+  });
+  return { at, y, colliders, len };
+}
 // Distance in XZ to a polyline.
 export const near = (x, z, pts) => { let d = Infinity; for (let i = 1; i < pts.length; i++) d = Math.min(d, toSegment(x, z, pts[i - 1], pts[i]).d); return d; };
-// A planting spec with explicit points that keep clear of discs [x, z, r] and paths { path, w }.
-export function grove(kind, count, area, o = {}) {
-  const r = random(o.seed || hash(kind + count)), pts = [], gap = o.gap ?? 0;
-  const ok = (x, z) => !(o.avoid || []).some(a => (a.path ? near(x, z, a.path) < a.w : Math.hypot(x - a[0], z - a[1]) < a[2])) && (!o.ok || o.ok(x, z)) && (!gap || pts.every(p => Math.hypot(p[0] - x, p[1] - z) > gap));
-  for (let i = 0; i < count * 30 && pts.length < count; i++) {
-    let x, z;
-    if (o.ring) { const [cx, cz, r0, r1] = o.ring, a = r() * 6.283, d = Math.sqrt(mix(r0 * r0, r1 * r1, r())); x = cx + Math.cos(a) * d; z = cz + Math.sin(a) * d; }
-    else { x = r.range(area[0], area[2]); z = r.range(area[1], area[3]); }
-    if (ok(x, z)) pts.push([+x.toFixed(1), +z.toFixed(1)]);
-  }
-  return { kind, points: pts, scale: o.scale || [0.8, 1.25], ...(o.seed ? { seed: o.seed } : {}) };
-}
-// A patch of bare ground painted through the path system.
-export const patch = (x, z, r, surface = 'dirt', o = {}) => ({ path: [[x - r * (o.long ?? 0.3), z], [x + r * (o.long ?? 0.3), z]], width: r * 2, edge: o.edge ?? r * 0.5, sink: 0, surface });
-// Instanced placements for look.inst from a grove spec or points: [[x, z, yaw, scale]].
-export function sow(points, seed = 1, [a, b] = [0.8, 1.2], yaw) {
-  const r = random(seed); return (points.points || points).map(([x, z]) => [x, z, yaw === undefined ? +(r() * 6.28).toFixed(2) : +(yaw + r.range(-0.3, 0.3)).toFixed(2), +r.range(a, b).toFixed(2)]);
-}
-export const inst = (glb, node, at, o = {}) => ({ glb, node, at, flat: true, ...o });

@@ -1,4 +1,4 @@
-import { set, at, at3, mark, along, grove, patch, pen, fence, corridor, ghostPath, roundWalls, walls, block, post, slab, ramp, sprinkle, sow, inst, near, thing, things, PI, NORTH, SOUTH, EAST, WEST } from '../../swamp/kit/build.js';
+import { NORTH, SOUTH, at, at3, mark, set } from '../../swamp/kit/build.js';
 import gen from '../gen/millin.js';
 
 // Inside the windmill: millstones, gears and a loft.

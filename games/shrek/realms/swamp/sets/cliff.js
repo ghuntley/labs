@@ -1,4 +1,4 @@
-import { set, at, mark, along, grove, patch, corridor, fence, ghostPath, PI, NORTH, SOUTH } from '../kit/build.js';
+import { PI, along, at, corridor, ghostPath, glade, lane, set, trailway } from '../kit/build.js';
 import gen from '../gen/cliff.js';
 
 // A forest trail climbs north to a rocky clifftop with a cave. The land falls away to the north (-Z).
@@ -7,20 +7,17 @@ const L = { trail, top: [0, 6, -4], cave: [-9, 6, -2, 1.4], fire: [3, 6, -6], po
 const T2 = trail.map(([x, , z]) => [x, z]);
 const terrain = {
   size: [300, 300], center: [0, 0], surface: 'grass', hills: { amp: 2, scale: 30, seed: 8 },
-  shapes: [{ hill: [0, 20, 90, 6] }, { path: trail, width: 5, edge: 12, surface: 'dirt' }, { flat: [0, -4, 14, 6], edge: 6 }, { flat: [20, 50, 8, 1.6], edge: 6 }, { hill: [20, 50, 9, -2.6] }, { flat: [0, -4, 14, 6], edge: 5 }],
+  shapes: [{ hill: [0, 20, 90, 6] }, ...trailway(trail, 5, 12, 3), { flat: [0, -4, 14, 6], edge: 6 }, { flat: [20, 50, 8, 1.6], edge: 6 }, { hill: [20, 50, 9, -2.6] }, { flat: [0, -4, 14, 6], edge: 5 }],
   fn: (x, z, h) => { const e = -20 - Math.abs(x) * 0.25 + Math.sin(x * 0.1) * 2; const k = Math.min(1, Math.max(0, (e - z) / 14)); return h + (-45 - h) * k * k * (3 - 2 * k) + (z > 110 ? (z - 110) * 0.4 : 0); },
 };
 const edge = Array.from({ length: 13 }, (_, i) => { const a = -2.2 + i * (4.4 / 12) + PI; return [Math.sin(a) * 15, -4 + Math.cos(a) * 15]; });
 export default set('swamp-cliff', {
   light: 'forest_gold', amb: 'forest_day', bounds: [-60, -50, -60, 60, 60, 120], terrain, gen, layout: L,
   water: [{ kind: 'pond', y: 0.6, disc: [20, 50, 7] }],
-  nature: { theme: 'forest', biome: 'forest', density: 1, avoid: [[0, -4, 15], [20, 50, 8]], plants: [
-    grove('oak', 50, [-70, 8, 70, 130], { avoid: [[0, -4, 22], [20, 50, 10], { path: T2, w: 8 }], gap: 8, scale: [1.3, 2] }),
-    grove('pine', 40, [-90, 0, 90, 130], { avoid: [[0, -4, 26], [20, 50, 12], { path: T2, w: 16 }], gap: 8, scale: [1.5, 2.5] }),
-    grove('fern', 150, [-30, 10, 30, 100], { avoid: [[20, 50, 8], { path: T2, w: 3.5 }] }),
-    grove('pine', 80, [-140, -145, 140, -60], { scale: [2.5, 4] }),
-    { kind: 'grass', area: [-30, -18, 30, 100], density: 0.7 },
-  ] },
+  nature: { biome: 'woods', center: [0, 40], clear: 0, trees: 1.1, cover: 0.8, skip: ['birch'], far: ['oak', 'elm'], backdrop: { kind: 'hills', open: PI, trees: 0.5 },
+    clearings: [glade(0, -4, 20), glade(20, 50, 10), lane(T2, 12), { area: [-200, -200, 200, -12] }],
+    avoid: [[0, -4, 13], [-200, -200, 200, -24]],
+    plants: [{ kind: 'oak', area: [-120, -140, 120, -70], count: 60, scale: [1.4, 2] }] },
   colliders: [...corridor([[0, 100], ...T2.slice(0, 5), [0, 12]], 11).slice(0, -1), ...ghostPath(edge)],
   marks: {
     start: at(0, 90, -6, 72), ...along('t', T2), top: at(0, 4, 0, -10),

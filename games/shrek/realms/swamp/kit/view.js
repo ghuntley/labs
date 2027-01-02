@@ -10,6 +10,7 @@
 //   cloth: [{ kind, pos, yaw, w, h, color }],
 //   ropes: [{ from, to, kind, sag }],
 //   lava: [{ y, area | disc }],
+//   bridge: { from, to, width, sag, ..., stand: [prop ids drawn when fx has no simulated bridge] },
 //   crowds: [{ n, kind, mood, area, spots: [[x,y,z,yaw]], id }],
 //   signs: [{ text, pos, yaw, w, h, style }],
 //   grey: true,                                         // draw colliders (blockout)
@@ -17,7 +18,7 @@
 //   terrain: false, water: false,
 // }
 import * as THREE from '../../../vendor/three.module.min.js';
-import { random, hash } from '../../../engine/math.js';
+import { random, hash, fbm } from '../../../engine/math.js';
 import { loadModel } from './models.js';
 
 const shows = (e, v) => (!e.only || e.only.includes(v || 'base')) && !(e.not && e.not.includes(v || 'base'));
@@ -47,9 +48,12 @@ export async function build(ctx, extra = {}) {
   for (const e of L.cloth || []) if (shows(e, variant)) K.safe(() => K.keep(fx.cloth(e)));
   for (const e of L.ropes || []) if (shows(e, variant)) K.safe(() => K.keep(fx.rope(e)));
   for (const e of L.lava || []) if (shows(e, variant)) K.safe(() => K.keep(fx.lava(e)));
+  if (L.bridge) K.bridge(L.bridge);
   for (const e of L.crowds || []) if (shows(e, variant)) K.crowd(e);
   for (const e of L.signs || []) if (shows(e, variant)) K.sign(e);
 
+  const W = def.water || [];
+  if (W.length && W.every(w => w.kind === 'lava') && standInLava(K, fx, W)) K.look = { ...L, water: false };
   const more = extra.build ? (await extra.build(K, ctx)) || {} : {};
   return K.finish(more);
 }
@@ -122,6 +126,23 @@ export function kit(ctx) {
         mats.forEach((m, i) => im.setMatrixAt(i, m4.multiplyMatrices(m, local)));
         im.castShadow = c.castShadow && !e.noshadow; im.receiveShadow = true; im.computeBoundingSphere(); root.add(im); owned.push(im);
       });
+    },
+    // Simulated rope bridge driven by g.cue('bridge', { cmd, u, o }).
+    bridge({ stand = [], ...e }) {
+      const b = K.safe(() => fx.bridge(e));
+      if (b?.reset) {
+        K.keep(b); for (const id of stand) if (props[id]) props[id].children.forEach(c => { c.visible = false; });
+        hooks.bridge = ({ cmd, u, o }) => K.safe(() => b[cmd]?.(u, o));
+        return b;
+      }
+      b?.remove?.();
+      // stand-in: the modelled halves tip down when it drops
+      let fall = -1; const fires = [];
+      const reset = () => { fall = -1; fires.splice(0).forEach(f => f.stop()); for (const id of stand) props[id]?.children.forEach(c => { c.rotation.x = 0; }); };
+      hooks.bridge = ({ cmd }) => { if (cmd === 'burn') fires.push(fx.emit('fire', { pos: e.from.map((v, i) => (v + e.to[i]) / 2 - (i === 1 ? e.sag || 0 : 0)), scale: 3 })); if (cmd === 'drop') fall = 0; if (cmd === 'reset') reset(); };
+      let gen = ctx.g?.gen;
+      K.tick((dt, g) => { if (g.gen !== gen) { gen = g.gen; reset(); } if (fall < 0) return; fall = Math.min(1, fall + dt * 0.8); stand.forEach((id, i) => props[id]?.children.forEach(c => { c.rotation.x = (i ? 1 : -1) * fall * fall * 1.4; })); });
+      return null;
     },
     light(e) { const l = K.safe(() => R.addLight({ type: 'point', color: 0xffb060, intensity: 12, range: 14, ...e, pos: pos3(world, e.pos) })); if (e.id) lights[e.id] = l; return l; },
     crowd(e) {
@@ -212,4 +233,35 @@ export function signMesh(R, e) {
   const mat = new THREE.MeshStandardMaterial({ map, roughness: 0.8, side: e.both ? THREE.DoubleSide : THREE.FrontSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   if (e.glow) { mat.emissive = new THREE.Color(0xffffff); mat.emissiveMap = map; mat.emissiveIntensity = e.glow; }
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), R.surface ? R.surface(mat, { finish: false }) || mat : mat); m.receiveShadow = true; return m;
+}
+
+// Stand-in lava for as long as fx only draws a flat orange sheet. Real fx lava is left alone.
+function standInLava(K, fx, list) {
+  if (!list.length) return false;
+  const probe = K.safe(() => fx.lava(list[0])), o = probe?.object;
+  const flat = o?.isMesh && o.material?.emissive?.getHex?.() === 0xff4a10 && o.material.color.getHex() === 0x401000;
+  probe?.remove?.();
+  if (!flat) return false;
+  const N = 192, C = 6, r = random(17), pts = Array.from({ length: C * C }, (_, i) => [(i % C + 0.15 + r() * 0.7) / C, (Math.floor(i / C) + 0.15 + r() * 0.7) / C, r()]);
+  const wn = (x, y, f, s) => { const a = x * 6.2832, b = y * 6.2832; return fbm(Math.cos(a) * f + s, Math.sin(a) * f + Math.cos(b) * f * 1.3 + Math.sin(b) * f * 0.7, s, 3); };
+  const d = new Uint8Array(N * N * 4);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const u = i / N, v = j / N, n1 = wn(u, v, 1.2, 3), n2 = wn(v, u, 1.6, 11), fine = wn(u, v, 5, 5);
+    const x = ((u + n1 * 0.15) % 1 + 1) % 1, y = ((v + n2 * 0.15) % 1 + 1) % 1, ci = Math.floor(x * C), cj = Math.floor(y * C);
+    let d1 = 9, d2 = 9, id = 0;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+      const q = pts[((cj + b + C) % C) * C + (ci + a + C) % C]; let dx = Math.abs(q[0] - x), dy = Math.abs(q[1] - y); dx = Math.min(dx, 1 - dx); dy = Math.min(dy, 1 - dy);
+      const dd = Math.sqrt(dx * dx + dy * dy); if (dd < d1) { d2 = d1; d1 = dd; id = q[2]; } else if (dd < d2) d2 = dd;
+    }
+    const h = Math.max(0, Math.min(1, 1.0 - (d2 - d1) * C * (1.6 + id * 2.5) + n1 * 1.4 + fine * 0.7 + (id > 0.6 ? 0.45 : 0))), k = (j * N + i) * 4;
+    d[k] = 50 + 205 * Math.min(1, h * 1.4); d[k + 1] = 10 + 110 * h * h; d[k + 2] = 4 + 30 * h * h * h; d[k + 3] = 255;
+  }
+  for (const e of list) {
+    const [w, dp, x, z] = e.disc ? [e.disc[2] * 2, e.disc[2] * 2, e.disc[0], e.disc[1]] : [e.area[2] - e.area[0], e.area[3] - e.area[1], (e.area[0] + e.area[2]) / 2, (e.area[1] + e.area[3]) / 2];
+    const t = K.own(new THREE.DataTexture(d, N, N)); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.repeat.set(w / 50, dp / 50); t.needsUpdate = true;
+    const geo = K.own((e.disc ? new THREE.CircleGeometry(e.disc[2], 64) : new THREE.PlaneGeometry(w, dp)).rotateX(-Math.PI / 2));
+    const m = new THREE.Mesh(geo, K.own(new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 1.3, color: 0x302018, roughness: 0.8 })));
+    m.userData.noGi = true; K.add(m, [x, e.y || 0, z]); K.tick(dt => { t.offset.x += dt * 0.004; t.offset.y += dt * 0.002; });
+  }
+  return true;
 }

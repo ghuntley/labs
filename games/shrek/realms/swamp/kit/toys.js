@@ -3,6 +3,7 @@
 import { FEEL } from './tune.js';
 import { clamp, follow, toward } from '../../../engine/math.js';
 import { dock, project } from '../../../engine/layout.js';
+import { stretch, talkLeft } from './flow.js';
 
 const ease = g => FEEL.ease[g.level] ?? 1;
 const award = (g, q, base = 200) => { q = clamp(q); g.score(Math.round(base * (0.5 + q))); if (q > 0.85) g.stats.perfect++; return { q }; };
@@ -23,10 +24,17 @@ function arrow(c, x, y, r, a, fill) { c.save(); c.translate(x, y); c.rotate(a); 
 function plate(c, b, r = 12) { c.fillStyle = PLATE; c.beginPath(); c.roundRect ? c.roundRect(b.x, b.y, b.w, b.h, r) : c.rect(b.x, b.y, b.w, b.h); c.fill(); }
 const X = (v, w) => (v * 0.5 + 0.5) * w, Y = (v, h) => (0.5 - v * 0.5) * h;
 
-// Wraps g.minigame: quick mode, onUpdate, shared feedback.
+// What the hero's body does during each toy unless the scene says otherwise (`body: false` or a clip).
+const BODY = { scrub: 'scrub', crank: 'stir', cook: 'cook', pluck: 'work', hush: 'shiver', pour: 'pull', echo: 'sing', creep: 'sneak' };
+// How much longer a toy should run to carry the conversation over it.
+const fit = (g, o, sec) => (o.fit === false ? 1 : stretch(g, sec));
+// Wraps g.minigame: quick mode, onUpdate, shared feedback, and a body that acts it out.
 function toy(g, kind, o, def) {
-  const upd = def.update;
+  const upd = def.update, a = o.actor ? g.actor(o.actor) : g.player, pose = o.body ?? BODY[kind];
+  let was = null;
+  if (FEEL.on.bodyToys && a && pose && a.stance === 'idle' && !a.mount) { was = a.stance; a.pose(pose); }
   return g.minigame({ kind, ...def, state: { text: o.text ?? def.text ?? '', p: 0, misses: 0, ...def.state },
+    end(s, g) { def.end?.(s, g); if (was && a.stance === pose) a.stance = was; if (a && o.reach) a.reach = {}; },
     update(s, dt, g, i) {
       let r = upd(s, dt, g, i);
       if (!r && g.quick && s.t > FEEL.quickSec) r = award(g, 1);
@@ -34,11 +42,13 @@ function toy(g, kind, o, def) {
       return r;
     } });
 }
+// Compact gauge used when the action itself is shown in the world.
+const slim = (c, w, h, s, g, o, v = s.p) => hud(c, w, h, s, g, [{ label: o.label || '', v }]);
 
 // ------------------------------------------------------------------ scrub
 // Rub back and forth: brushing teeth, painting, polishing, shaking someone awake.
 export function scrub(g, o = {}) {
-  const need = (o.strokes || 12) * ease(g);
+  const need = (o.strokes || 12) * ease(g) * fit(g, o, (o.strokes || 12) / 4);
   return toy(g, 'scrub', o, { buttons: ['use'], labels: { use: o.button || 'Scrub' }, text: 'Scrub left and right with {move}, or tap {use}',
     state: { cursor: { x: 0, y: 0 }, dir: 0, x: 0, last: 0, n: 0, kick: 0 },
     update(s, dt, g, i) {
@@ -51,11 +61,13 @@ export function scrub(g, o = {}) {
       if (i.take('use') || i.take('jump')) { s.dir = -(s.dir || 1); hit = true; }
       if (hit) { s.n++; s.kick = 1; s.p = clamp(s.n / need); g.sound(o.sound || 'scrub', { rate: 0.9 + (s.n % 4) * 0.08, vol: 0.7 }); o.onStroke?.(g, s.n, s); }
       s.x = follow(s.x, s.dir, 18, dt); s.kick = Math.max(0, s.kick - dt * 4);
+      if (o.reach && g.player) { const q = g.pos(o.reach), y = g.player.yaw, w = (o.span || 0.18) * s.x; g.player.reach = { handR: [q[0] - Math.cos(y) * w, q[1], q[2] + Math.sin(y) * w] }; }
       if (s.p >= 1) { g.sound('prompt_hit'); return award(g, 1.3 - s.t / (need * 0.6)); }
     },
     bot(s, i) { i.x = Math.floor(s.t * 6) % 2 ? 1 : -1; },
     draw(c, w, h, s, g) {
       const D = hud(c, w, h, s, g, [{ label: o.label || '', v: s.p }]);
+      if (o.world) return;
       const b = D.slot('bottom', 220, 54); plate(c, b);
       arrow(c, b.cx - 70, b.cy, 16, Math.PI, s.dir >= 0 ? GOLD : '#7a6448'); arrow(c, b.cx + 70, b.cy, 16, 0, s.dir <= 0 ? GOLD : '#7a6448');
       disc(c, b.cx + s.x * 30, b.cy, 14 + s.kick * 4, o.color || CREAM);
@@ -65,7 +77,7 @@ export function scrub(g, o = {}) {
 // ------------------------------------------------------------------ crank
 // Wind a crank, stir a pot, twist a balloon: circle the stick or tap.
 export function crank(g, o = {}) {
-  const turns = (o.turns || 4) * ease(g);
+  const turns = (o.turns || 4) * ease(g) * fit(g, o, (o.turns || 4) * 1.3);
   return toy(g, 'crank', o, { buttons: ['use'], labels: { use: o.button || 'Turn' }, text: 'Circle with {move} or tap {use}',
     state: { a: 0, shown: 0, prev: null, q4: 0 },
     update(s, dt, g, i) {
@@ -79,7 +91,7 @@ export function crank(g, o = {}) {
     },
     bot(s, i) { i.x = Math.cos(s.t * 12); i.y = Math.sin(s.t * 12); },
     draw(c, w, h, s, g) {
-      const D = hud(c, w, h, s, g, [{ label: o.label || '', v: s.p }]), b = D.slot('bottom', 90, 84);
+      const D = hud(c, w, h, s, g, [{ label: o.label || '', v: s.p }]); if (o.world) return; const b = D.slot('bottom', 90, 84);
       disc(c, b.cx, b.cy, 36, PLATE, CREAM, 3);
       c.strokeStyle = LEAF; c.lineWidth = 6; c.beginPath(); c.arc(b.cx, b.cy, 36, -Math.PI / 2, -Math.PI / 2 + s.p * Math.PI * 2); c.stroke();
       const x = b.cx + Math.cos(s.shown) * 24, y = b.cy + Math.sin(s.shown) * 24;
@@ -108,6 +120,7 @@ export function trace(g, o = {}) {
       let got = false;
       if (d < R * (i.assist ? 1.3 : 1) + Math.min(0.15, s.idle * 0.02)) { s.dwell += dt; if (s.dwell > FEEL.traceDwellSec * 0.5) got = true; } else s.dwell = 0;
       if ((i.take('use') || i.take('jump')) && s.idle > (o.tapAfter ?? 2.5)) got = true;
+      if (o.painted && o.reach && g.player && o.world[s.k]) g.player.reach = { handR: o.world[s.k] };
       if (got) { g.sound(o.sound || 'chime', { rate: 0.8 + s.k * 0.1, vol: 0.7 }); o.onPoint?.(g, s.k, s); s.k++; s.dwell = 0; s.idle = 0; s.p = s.k / n; }
       if (s.k >= n) { g.sound('prompt_hit'); return award(g, 1.4 - s.t / (n * 2.2)); }
     },
@@ -116,14 +129,14 @@ export function trace(g, o = {}) {
       hud(c, w, h, s, g, o.label ? [{ label: o.label, v: s.p }] : []);
       const r = Math.max(9, Math.min(w, h) * 0.022), col = o.color || GOLD;
       c.lineCap = 'round';
-      for (const [upto, style, lw, dash] of [[n, 'rgba(255,243,214,0.35)', 2, [6, 8]], [s.k, col, 5, []]]) {
+      for (const [upto, style, lw, dash] of o.painted ? [] : [[n, 'rgba(255,243,214,0.35)', 2, [6, 8]], [s.k, col, 5, []]]) {
         if (upto < 2) continue; c.setLineDash(dash); c.strokeStyle = style; c.lineWidth = lw; c.beginPath();
         for (let k = 0; k < upto && k < s.pts.length; k++) c.lineTo(X(s.pts[k][0], w), Y(s.pts[k][1], h)); c.stroke();
       }
       c.setLineDash([]);
       s.pts.forEach(([x, y], k) => {
         const px = X(x, w), py = Y(y, h);
-        if (k < s.k) star(c, px, py, r, col);
+        if (k < s.k) { if (!o.painted) star(c, px, py, r, col); }
         else if (k === s.k) { const pu = 1 + Math.sin(s.t * 7) * 0.2; disc(c, px, py, r * 2.2 * pu, 'rgba(255,230,150,0.25)', col, 3); star(c, px, py, r * 1.3, CREAM); }
         else disc(c, px, py, r * 0.5, 'rgba(255,243,214,0.6)', INK, 2);
       });
@@ -135,7 +148,8 @@ export function trace(g, o = {}) {
 // Call and response: watch a pattern, then repeat it. Singing duels, rehearsing a speech.
 const ECHO = ['hit', 'use', 'jump', 'heavy'];
 export function echo(g, o = {}) {
-  const acts = o.actions || ECHO.slice(0, 3), rounds = o.rounds || [[0, 1, 2], [0, 2, 1, 2]];
+  const acts = o.actions || ECHO.slice(0, 3); let rounds = o.rounds || [[0, 1, 2], [0, 2, 1, 2]];
+  const more = Math.min(2, Math.floor(fit(g, o, rounds.length * 6)) - 1); for (let k = 0; k < more; k++) rounds = [...rounds, [...rounds[k % rounds.length]].reverse()];
   const names = o.labels || ['Low', 'Mid', 'High', 'Top'];
   return toy(g, 'echo', o, { real: true, buttons: acts, labels: Object.fromEntries(acts.map((a, k) => [a, names[k]])), text: 'Listen, then answer',
     state: { r: 0, k: 0, mode: 'show', mt: 0, lit: -1, litT: 0, wait: 0.6 },
@@ -184,10 +198,10 @@ export function echo(g, o = {}) {
 // ------------------------------------------------------------------ cook
 // Several things cook at once; turn each while it is golden.
 export function cook(g, o = {}) {
-  const n = o.n || 3, sides = o.sides || 2, acts = ['hit', 'use', 'jump', 'heavy'].slice(0, n);
+  const n = o.n || 3, sides = (o.sides || 2) + (fit(g, o, (o.sides || 2) * 3.2) > 1.8 ? 1 : 0), acts = ['hit', 'use', 'jump', 'heavy'].slice(0, n), slow = 1 / clamp(fit(g, o, sides * 3.2), 1, 2);
   const lo = FEEL.cookLo - (g.level === 0 ? 0.15 : 0), hi = FEEL.cookHi + (g.level === 0 ? 0.1 : 0);
   return toy(g, 'cook', o, { buttons: acts, labels: Object.fromEntries(acts.map((a, k) => [a, (o.button || 'Flip') + ' ' + (k + 1)])), text: 'Flip each one while it is golden',
-    state: { items: acts.map((a, k) => ({ a, v: 0, side: 0, rate: FEEL.cookPerSec * (0.8 + ((k * 0.37) % 0.5)), pop: 0, burnt: 0 })), good: 0 },
+    state: { items: acts.map((a, k) => ({ a, v: 0, side: 0, rate: FEEL.cookPerSec * slow * (0.8 + ((k * 0.37) % 0.5)), pop: 0, burnt: 0 })), good: 0, lo, hi, sides },
     update(s, dt, g, i) {
       let done = 0;
       s.items.forEach((it, k) => {
@@ -206,7 +220,22 @@ export function cook(g, o = {}) {
     },
     bot(s, i) { for (const it of s.items) if (it.side < sides && it.v > (lo + hi) / 2) i.tap(it.a); },
     draw(c, w, h, s, g) {
-      const D = hud(c, w, h, s, g), cell = Math.min(110, (w - 40) / n), b = D.slot('bottom', cell * n + 16, 104); plate(c, b);
+      const D = hud(c, w, h, s, g);
+      if (o.world) {
+        // small gauges pinned under each piece in the pan
+        s.items.forEach((it, k) => {
+          const [x, y0, z] = project(g, o.world[k], w, h); if (z <= 0) return;
+          const y = y0 + 34, R = 17, fin = it.side >= sides, ready = it.v >= lo && it.v <= hi, A = v => -Math.PI / 2 + v / FEEL.cookBurn * Math.PI * 2;
+          disc(c, x, y, R + 5, PLATE, null);
+          if (fin) { star(c, x, y, 12, it.burnt ? '#8a6a50' : GOLD); return; }
+          c.lineWidth = 8; c.strokeStyle = 'rgba(168,208,74,0.6)'; c.beginPath(); c.arc(x, y, R, A(lo), A(hi)); c.stroke();
+          c.lineWidth = 4; c.strokeStyle = it.v > hi ? RED : CREAM; c.beginPath(); c.arc(x, y, R, A(0), A(it.v)); c.stroke();
+          c.font = '700 14px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = ready ? LEAF : CREAM; c.fillText(String(k + 1), x, y + 1);
+          if (ready) star(c, x + 20, y - 16, 9 + Math.sin(s.t * 14) * 2, LEAF);
+        });
+        return;
+      }
+      const cell = Math.min(110, (w - 40) / n), b = D.slot('bottom', cell * n + 16, 104); plate(c, b);
       s.items.forEach((it, k) => {
         const x = b.x + 8 + cell * (k + 0.5), y = b.y + 42 - Math.sin(it.pop * Math.PI) * 14, ready = it.v >= lo && it.v <= hi, fin = it.side >= sides;
         c.lineWidth = 7; c.strokeStyle = '#4a3624'; c.beginPath(); c.arc(x, b.y + 42, 30, 0, 7); c.stroke();
@@ -226,7 +255,7 @@ export function cook(g, o = {}) {
 // ------------------------------------------------------------------ catcher
 // Slide left and right catching falling things. s.x in -1..1, s.items [{x, y 1..0, bad}]
 export function catcher(g, o = {}) {
-  const need = Math.max(2, Math.round((o.need || 8) * (g.level === 0 ? 0.7 : 1)));
+  const need = Math.max(2, Math.round((o.need || 8) * (g.level === 0 ? 0.7 : 1) * fit(g, o, (o.need || 8) * 1.3)));
   return toy(g, 'catch', o, { buttons: [], text: 'Move left and right with {move} to catch',
     state: { x: 0, items: [], got: 0, next: 0.4, pop: 0 },
     update(s, dt, g, i) {
@@ -256,7 +285,7 @@ export function catcher(g, o = {}) {
 // ------------------------------------------------------------------ creep
 // Advance only while the watcher looks away. s.p progress, s.phase 'free'|'warn'|'watch', s.moving
 export function creep(g, o = {}) {
-  const dur = o.dur || 7;
+  const dur = (o.dur || 7) * fit(g, o, (o.dur || 7) * 1.8);
   return toy(g, 'creep', o, { buttons: ['use'], labels: { use: o.button || 'Creep' }, text: 'Hold {use} to creep. Freeze when watched!',
     state: { phase: 'free', left: FEEL.creepFreeSec, moving: false, hurt: 0 },
     update(s, dt, g, i) {
@@ -284,7 +313,7 @@ export function creep(g, o = {}) {
 // ------------------------------------------------------------------ hush
 // Keep something bottled up: hold to suppress a rising urge, with sudden spikes. Or the reverse: build up.
 export function hush(g, o = {}) {
-  const dur = o.dur || 8;
+  const dur = (o.dur || 8) * fit(g, o, o.dur || 8);
   return toy(g, 'hush', o, { buttons: ['use'], labels: { use: o.button || 'Hold in' }, text: 'Hold {use} to keep it in. Let go to breathe.',
     state: { v: 0.3, air: 1, spike: 1.8, warn: 0, tired: false, pop: 0 },
     update(s, dt, g, i) {
@@ -300,6 +329,7 @@ export function hush(g, o = {}) {
     bot(s, i) { if (s.v > 0.55 || (s.warn && s.v > 0.3)) i.press('use'); else if (s.v < 0.2) i.release('use'); },
     draw(c, w, h, s, g) {
       const D = hud(c, w, h, s, g, [{ label: o.label || 'Urge', v: s.v, color: s.v > 0.7 ? RED : GOLD }, { label: o.airLabel || 'Breath', v: s.air, color: '#7cc8ff' }, { label: '', v: s.p }]);
+      if (o.world) return;
       const b = D.slot('bottom', 90, 80), r = 14 + s.v * 20 + s.pop * 6, wob = s.warn ? Math.sin(s.t * 50) * 4 : 0;
       disc(c, b.cx + wob, b.cy, r, s.v > 0.7 ? RED : s.on ? LEAF : GOLD);
       c.strokeStyle = INK; c.lineWidth = 4; c.beginPath();
@@ -312,9 +342,9 @@ export function hush(g, o = {}) {
 // ------------------------------------------------------------------ evade
 // Three lanes: dodge telegraphed strikes. s.lane -1..1, s.x smoothed, s.strikes [{lane, t}]
 export function evade(g, o = {}) {
-  const total = o.count || 8, warn = (o.warn || FEEL.dodgeWarnSec) / Math.sqrt(ease(g));
+  const total = Math.round((o.count || 8) * fit(g, o, (o.count || 8) * (o.gap || FEEL.dodgeGapSec) + 1.5)), warn = (o.warn || FEEL.dodgeWarnSec) / Math.sqrt(ease(g));
   return toy(g, 'evade', o, { buttons: ['hit', 'dodge'], labels: { hit: 'Left', dodge: 'Right' }, text: 'Dodge left and right with {move}',
-    state: { lane: 0, x: 0, strikes: [], n: 0, next: 0.8, held: 0, safe: 0, done: 0 },
+    state: { lane: 0, x: 0, strikes: [], n: 0, next: 0.8, held: 0, safe: 0, done: 0, total, warn, span: total * (o.gap || FEEL.dodgeGapSec) / ease(g) + 1.5 },
     update(s, dt, g, i) {
       const d = i.x > 0.5 ? 1 : i.x < -0.5 ? -1 : 0; let mv = 0;
       if (d && d !== s.held) mv = d; s.held = d;
@@ -332,7 +362,7 @@ export function evade(g, o = {}) {
     },
     bot(s, i) { const st = s.strikes.find(q => !q.hit && q.lane === s.lane && q.t > 0.3); if (st) i.tap(s.lane >= 1 ? 'hit' : s.lane <= -1 ? 'dodge' : (s.strikes.some(q => q.lane === 1) ? 'hit' : 'dodge')); },
     draw(c, w, h, s, g) {
-      const D = hud(c, w, h, s, g, [{ label: o.label || '', v: s.p }]), b = D.slot('bottom', 240, 64); plate(c, b);
+      const D = hud(c, w, h, s, g, [{ label: o.label || '', v: s.p }]); if (o.world) return; const b = D.slot('bottom', 240, 64); plate(c, b);
       for (let l = -1; l <= 1; l++) { const x = b.cx + l * 76, st = s.strikes.find(q => q.lane === l); disc(c, x, b.cy, 22, st ? (st.hit ? RED : `rgba(232,96,60,${0.3 + st.t * 0.6})`) : '#4a3624', st ? RED : CREAM, 2); if (st && !st.hit) star(c, x, b.cy, 8 + st.t * 12, RED, 4); }
       disc(c, b.cx + s.x * 76, b.cy, 11, LEAF);
     } });
@@ -341,17 +371,17 @@ export function evade(g, o = {}) {
 // ------------------------------------------------------------------ pluck
 // Pick things off one by one around a circle: petals, buttons, knots. Each press takes the next.
 export function pluck(g, o = {}) {
-  const n = o.n || 7;
+  const n = o.n || 7, pace = 1 / clamp(fit(g, o, n * 1.1), 1, 2.2);
   return toy(g, 'pluck', o, { buttons: ['use'], labels: { use: o.button || 'Pluck' }, text: 'Press {use} when the marker meets a petal',
     state: { a: 0, left: Array.from({ length: n }, (_, k) => k), fly: [], cool: 0 },
     update(s, dt, g, i) {
-      s.a = (s.a + dt * (o.speed || 2.2) * ease(g)) % (Math.PI * 2); s.cool -= dt;
+      s.a = (s.a + dt * (o.speed || 2.2) * ease(g) * pace) % (Math.PI * 2); s.cool -= dt;
       for (const f of s.fly) f.t += dt; s.fly = s.fly.filter(f => f.t < 1);
       const near = s.left.map(k => [k, Math.abs(Math.atan2(Math.sin(k / n * 6.2832 - s.a), Math.cos(k / n * 6.2832 - s.a)))]).sort((p, q) => p[1] - q[1])[0];
       s.near = near && near[1] < (o.free ? 9 : 0.45 / ease(g) + Math.min(0.6, s.misses * 0.1));
       if ((i.take('use') || i.take('jump')) && s.cool <= 0) {
         s.cool = 0.15;
-        if (s.near) { s.left = s.left.filter(k => k !== near[0]); s.fly.push({ k: near[0], t: 0 }); const got = n - s.left.length; s.p = got / n; g.sound(o.sound || 'pop', { rate: 0.9 + got * 0.05 }); o.onPluck?.(g, got, s); }
+        if (s.near) { s.left = s.left.filter(k => k !== near[0]); s.fly.push({ k: near[0], t: 0 }); const got = n - s.left.length; s.p = got / n; g.sound(o.sound || 'pop', { rate: 0.9 + got * 0.05 }); o.onPluck?.(g, got, s, near[0]); }
         else { s.misses++; g.sound('prompt_miss', { vol: 0.5 }); }
       }
       if (!s.left.length) { g.sound('prompt_hit'); return award(g, 1 - s.misses * 0.1); }
@@ -359,6 +389,11 @@ export function pluck(g, o = {}) {
     bot(s, i) { if (s.near && s.cool <= 0 && tick(s, 'b', o.every || 0.3)) i.tap('use'); },
     draw(c, w, h, s, g) {
       const D = hud(c, w, h, s, g), R = o.big ? Math.min(w, h) * 0.16 : 44;
+      if (o.world) {
+        const [x, y] = project(g, o.world, w, h), [ex] = project(g, o.edge || o.world, w, h), rr = Math.max(40, Math.abs(ex - x) + 14);
+        if (!o.free) { c.strokeStyle = 'rgba(255,243,214,0.4)'; c.lineWidth = 3; c.beginPath(); c.arc(x, y, rr, 0, 7); c.stroke(); disc(c, x + Math.cos(s.a) * rr, y + Math.sin(s.a) * rr, s.near ? 12 : 9, s.near ? LEAF : CREAM); }
+        D.bar('bottom', o.label || '', s.p); return;
+      }
       const b = o.big ? { cx: w / 2, cy: h * (D.tall ? 0.42 : 0.5) } : D.slot('bottom', 130, 130);
       if (!o.big) disc(c, b.cx, b.cy, 62, PLATE, null);
       const petal = (k, off, al) => { const a = k / n * 6.2832; c.save(); c.globalAlpha = al; c.translate(b.cx + Math.cos(a) * (R * 0.65 + off), b.cy + Math.sin(a) * (R * 0.65 + off) + off * 0.8); c.rotate(a + off * 0.02); c.fillStyle = o.color || '#f4b820'; c.strokeStyle = INK; c.lineWidth = 2; c.beginPath(); c.ellipse(0, 0, R * 0.38, R * 0.17, 0, 0, 7); c.fill(); c.stroke(); c.restore(); };
@@ -371,19 +406,19 @@ export function pluck(g, o = {}) {
 // ------------------------------------------------------------------ pour
 // Fill to the line: hold to pour, the stream lags a little.
 export function pour(g, o = {}) {
-  const rounds = o.rounds || 1;
+  const rounds = Math.max(o.rounds || 1, Math.min(5, Math.round((o.rounds || 1) * fit(g, o, (o.rounds || 1) * 3))));
   return toy(g, 'pour', o, { buttons: ['use'], labels: { use: o.button || 'Pour' }, text: 'Hold {use} to pour. Stop at the line.',
     state: { v: 0, flow: 0, r: 0, sum: 0, rest: 0, goal: o.goal || 0.75 },
     update(s, dt, g, i) {
       const tol = 0.1 / ease(g); s.tol = tol;
       if (s.rest > 0) { s.rest -= dt; if (s.rest <= 0) { if (s.r >= rounds) return award(g, s.sum / rounds); s.v = 0; s.goal = 0.5 + ((s.r * 0.37) % 0.35); } return; }
-      s.flow = follow(s.flow, i.held.use ? 1 : 0, 8, dt); s.v = clamp(s.v + s.flow * (o.rate || 0.4) * dt);
+      s.flow = follow(s.flow, i.held.use ? 1 : 0, 8, dt); s.rounds = rounds; s.v = clamp(s.v + s.flow * (o.rate || 0.4) * dt);
       if (s.flow > 0.3 && tick(s, 'snd', 0.35)) g.sound(o.sound || 'bubble', { vol: 0.5, rate: 0.8 + s.v });
       if ((s.v > s.goal - tol && s.flow < 0.05) || s.v >= 1) { const q = clamp(1 - Math.abs(s.v - s.goal) / (tol * 2)); s.sum += q; g.sound(q > 0.4 ? 'prompt_hit' : 'splash'); o.onRound?.(g, s.r, q, s); s.r++; s.p = s.r / rounds; s.rest = 0.6; s.flow = 0; }
     },
     bot(s, i) { if (s.rest <= 0 && s.v < s.goal - 0.05) i.press('use'); else i.release('use'); },
     draw(c, w, h, s, g) {
-      const D = hud(c, w, h, s, g), b = D.slot('bottom', 110, 120); plate(c, b);
+      const D = hud(c, w, h, s, g); if (o.world) { const t = s.tol || 0.1; D.bar('bottom', o.label || '', s.v, { lo: s.goal - t, hi: Math.min(1, s.goal + t) }); return; } const b = D.slot('bottom', 110, 120); plate(c, b);
       const x = b.cx - 24, y = b.y + 12, H = 96, tol = s.tol || 0.1;
       c.fillStyle = '#1e140c'; c.fillRect(x, y, 48, H); c.fillStyle = o.color || '#7a5230'; c.fillRect(x, y + H * (1 - s.v), 48, H * s.v);
       c.strokeStyle = LEAF; c.lineWidth = 3; c.strokeRect(x - 6, y + H * (1 - s.goal - tol), 60, H * tol * 2);
@@ -393,4 +428,39 @@ export function pour(g, o = {}) {
 
 export const TOYS = { scrub, crank, trace, echo, cook, catcher, creep, hush, evade, pluck, pour };
 export const draw = { hud, disc, star, heart, arrow, plate, label, X, Y, INK, CREAM, GOLD, LEAF, RED, PLATE };
-export { toy, award, tick, ease };
+export { toy, award, tick, ease, fit, slim };
+
+// ------------------------------------------------------------------ swat
+// Hit things that keep appearing in the world: grab mice, catch bugs, swat away advances.
+// targets: [point | actor | { at, move(t, base, i) }]. Each hit hides that target for a moment.
+// Ends after `need` hits, and not before the conversation over it is nearly done.
+export function swat(g, o = {}) {
+  const T0 = o.targets.map((t, i) => { const d = t.at && !Array.isArray(t) && !t.who ? t : { at: t }; const a = d.at?.who ? d.at : null; return { i, a, base: a ? [...a.chest] : g.pos(d.at), move: d.move || o.move, off: 0, home: a && [...a.pos] }; });
+  const need = o.need || 5, act = o.action || 'hit', R = (o.radius || 0.16) / ease(g);
+  const scr = p => { const [x, y] = project(g, p, 2000 * g.aspect, 2000); return [x / (1000 * g.aspect) - 1, 1 - y / 1000]; };
+  return toy(g, 'aim', o, { buttons: [act], labels: { [act]: o.button || 'Grab' }, text: `Aim and press {${act}}`,
+    state: { n: 0, shots: 0, cool: 0, cursor: { x: 0, y: 0, r: 0.07 }, targets: T0 },
+    update(s, dt, g, i) {
+      let best = null, bd = R * (i.assist ? 1.4 : 1);
+      for (const t of T0) {
+        t.off -= dt; t.pos = t.move ? t.move(s.t, t.base, t.i) : t.base;
+        if (t.a) { const q = [t.pos[0], t.home[1] + t.pos[1] - t.base[1], t.pos[2]]; if (t.move) { const dx = q[0] - t.a.pos[0], dz = q[2] - t.a.pos[2]; if (Math.hypot(dx, dz) > 1e-4) { t.a.yaw = Math.atan2(dx, dz); t.a.speed = Math.hypot(dx, dz) / Math.max(dt, 1e-3); } t.a.pos = q; } }
+        t.s = scr(t.pos);
+        if (t.off > 0) continue;
+        const d = Math.hypot((t.s[0] - i.cx) * g.aspect, t.s[1] - i.cy); if (d < bd) { bd = d; best = t; }
+      }
+      Object.assign(s.cursor, { x: i.cx, y: i.cy, lock: !!best, marks: T0.filter(t => t.off <= 0).map(t => t.s) });
+      s.cool -= dt;
+      if ((i.take(act) || i.take('use')) && s.cool <= 0) {
+        s.cool = o.cool ?? 0.5; s.shots++; g.sound(o.sound || 'whoosh', { vol: 0.6 });
+        if (g.player && o.anim !== null) g.player.play(o.anim || 'grab', { dur: 0.45, upper: true });
+        if (best) { best.off = o.respawn ?? 1.5; s.n++; g.score(20); g.fx(o.fx || 'poof', { pos: best.pos, scale: o.fxScale || 0.6 }); g.sound(o.hitSound || 'pop', { pos: best.pos, rate: 1 + (s.n % 6) * 0.06 }); o.onHit?.(g, best.i, best.pos, best); }
+        else { s.misses++; o.onMiss?.(g); }
+      }
+      const left = talkLeft(g);
+      s.p = clamp(Math.min(s.n / need, left > 0 ? 0.95 : 1));
+      if (s.n >= need && left <= 0) { g.sound('prompt_hit'); return award(g, s.n / Math.max(1, s.shots) * 1.2); }
+    },
+    bot(s, i) { const t = T0.find(t => t.off <= 0 && t.s); if (!t || s.t < 0.6) return; i.cx = follow(i.cx, t.s[0], 10, 1 / 30); i.cy = follow(i.cy, t.s[1], 10, 1 / 30); if (Math.hypot(i.cx - t.s[0], i.cy - t.s[1]) < 0.06 && tick(s, 'b', o.botEvery || 0.9)) i.tap(act); } });
+}
+TOYS.swat = swat;

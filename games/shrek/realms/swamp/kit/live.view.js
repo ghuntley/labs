@@ -67,6 +67,15 @@ export const make = {
   // A rope or chain from the prop origin to data.to (world) or straight up by size[1].
   k_rope(V, p) {
     const g = new THREE.Group(), chain = p.data.kind === 'chain', r = p.data.r || (chain ? 0.08 : 0.03);
+    const end = pr => pr.data.to || [pr.pos[0], pr.pos[1] + pr.size[1], pr.pos[2]];
+    let sim = null; try { sim = V.fx?.rope({ from: end(p), to: p.pos, kind: p.data.kind || 'rope', width: p.data.r ? p.data.r * 2 : undefined, sag: p.data.sag ?? 0.05 }); } catch {}
+    if (sim?.at) {
+      g.userData.noGi = true;
+      g.userData.update = (dt, pr) => { if (sim.object) sim.object.visible = pr.visible; sim.set(end(pr), pr.pos); };
+      g.addEventListener('removed', () => sim.remove());
+      return g;
+    }
+    sim?.remove?.();
     const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 6).translate(0, 0.5, 0), V.R.material(chain ? 'iron' : p.data.kind === 'vine' ? 'foliage' : 'rope')); g.add(m);
     const a = new THREE.Vector3(), b = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
     const fit = pr => { a.fromArray(pr.pos); if (pr.data.to) b.fromArray(pr.data.to); else b.set(a.x, a.y + pr.size[1], a.z); g.rotation.set(0, 0, 0); const d = b.sub(a); m.scale.y = Math.max(0.01, d.length()); m.quaternion.setFromUnitVectors(up, d.normalize()); };

@@ -1,15 +1,17 @@
-import { set, at, at3, mark, along, grove, patch, pen, fence, corridor, ghostPath, roundWalls, walls, block, post, slab, ramp, sprinkle, sow, inst, near, thing, things, PI, NORTH, SOUTH, EAST, WEST } from '../../swamp/kit/build.js';
+import { PI, at, at3, dress, fence, footpath, glade, lane, mark, set, worn } from '../../swamp/kit/build.js';
 import gen from '../gen/mill.js';
 
 // The windmill on the hill above DuLoc. The mill stands west of a campfire; DuLoc lies far to the north.
 const L = { mill: [-10, -4], fire: [2, 2], flowers: [[14, 14], [18, 8], [16, 20], [21, 15], [12, 20]], road: [[4, 60], [8, 40], [14, 24], [24, 6], [30, -14], [34, -40]], wood: [[-4, 14], [12, -8], [-14, 10], [8, 16]], rats: [[16, -4], [-2, -14], [20, 2], [-18, 4]] };
 const terrain = { size: [400, 400], surface: 'grass', hills: { amp: 3, scale: 45, seed: 17 },
-  shapes: [{ hill: [0, 0, 80, 14] }, { flat: [2, 4, 22, 12], edge: 20 }, { path: L.road, width: 4, edge: 4, surface: 'dirt' }, patch(2, 2, 4, 'dirt')],
+  shapes: [{ hill: [0, 0, 80, 14] }, { flat: [2, 4, 22, 12], edge: 20 }, { path: L.road, width: 4, edge: 4, surface: 'dirt' }],
   fn: (x, z, h) => h - Math.max(0, -z - 50) * 0.25 };
-const avoid = [[-10, -4, 8], [2, 4, 16], [16, 14, 8], { path: L.road, w: 6 }];
-const nature = { theme: 'windmill', biome: 'meadow', density: 1, avoid: [[-10, -4, 7], [2, 2, 6]], plants: [
-  grove('birch', 26, [-50, -40, 50, 60], { avoid, gap: 6, scale: [1.1, 1.6] }), grove('oak', 40, [-120, -60, 120, 120], { avoid: [...avoid, [0, 5, 40]], gap: 10, scale: [1.3, 2] }),
-  grove('flowers', 80, [-30, -20, 40, 40], { avoid: [[-10, -4, 7], [2, 2, 6]] }), { kind: 'grass', area: [-40, -30, 45, 50], density: 1 }, { kind: 'tall_grass', area: [-40, -30, 45, 50], density: 0.4 }] };
+const nature = { biome: 'meadow', theme: 'meadow', center: [4, 6], clear: 24, trees: 1.2, backdrop: { kind: 'hills', open: PI - 0.14 },
+  clearings: [glade(2, 4, 14, 0.4), glade(16, 14, 8), glade(14, -6, 12), { area: [-10, -200, 60, -20], mow: 0 }, lane(L.road, 10)],
+  avoid: [[-10, -4, 6], [2, 1, 4]],
+  paint: [worn(2, 2, 3.5), footpath([[-4, -1.5], [0, 1], [8, 2], [14, 24]], 1.5)],
+  plants: [{ kind: 'birch', ring: [0, 10, 26, 50], count: 16, where: (x, z) => z > -10 }, { kind: 'sunflowers', disc: [24, 16, 5], density: 0.5, yaw: -1.2, soil: false }],
+  items: dress([['sacks', -7, 2.5, 0.6], ['millstone', -12, 2.5, 0], ['wheel', -5.5, -9, 1.2], ['firewood', -1.5, 4.5, 0.8], ['bedroll', 6.5, 5.5, 1.2]]) };
 const Y = 12;
 export default set('duloc-mill', {
   light: 'golden', amb: 'meadow', bounds: [-60, -20, -60, 70, 60, 70], terrain, nature, gen, layout: L,

@@ -32,7 +32,7 @@ for (const s of shots) {
     for (const f of frames) {
       await page.evaluate(async ({ f, d, warm, after }) => {
         const T = window.__TRAILER__;
-        if (f.until) { const r = await T.until(new Function('g', `return (${f.until})`), 400); if (r < 0) console.warn('until timed out: ' + f.until); if (after) await T.skip(after); }
+        if (f.until) { const r = await T.until(new Function('g', `return (${f.until})`), 400); if (r < 0) console.warn('until timed out: ' + f.until); if (after) await T.skip(after, Math.min(after, 0.5)); }
         else if (d > 0) await T.skip(d, Math.min(d, warm));
         if (f.cam) T.camera(f.cam.slice(0, 3), f.cam.slice(3, 6), f.cam[6] || 50); else T.camera(null);
         await T.settle(); await T.step(1 / 60, 2);

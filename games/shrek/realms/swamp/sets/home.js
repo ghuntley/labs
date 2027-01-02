@@ -1,7 +1,7 @@
-import { set, at, mark, fence, thing, things, grove, patch, PI, NORTH, SOUTH, random } from '../kit/build.js';
+import { NORTH, PI, SOUTH, at, dress, fence, footpath, glade, lane, local, mark, pillar, random, screen, set, trailway, worn } from '../kit/build.js';
 import gen from '../gen/home.js';
 
-// Shrek's swamp. The stump house stands north of a wide dirt yard; its door faces south (+Z).
+// Shrek's swamp. The stump house stands north of a grassy yard crossed by worn paths; its door faces south (+Z).
 const L = {
   house: [0, -15], outhouse: [-17, 0, 1.35], shower: [-15, 15, 1.0], basin: [-11.5, 18.5], mirror: [-12.6, 20.2, 2.4],
   pond: [25, 6, 12], easel: [11.5, 19, 2.6], chair: [-5.2, -5.6, 0.35],
@@ -18,32 +18,38 @@ const terrain = {
   shapes: [
     { hill: [-2, 46, 18, 4] }, { hill: [-38, -22, 22, 6] }, { hill: [-29, -13, 13, 4.2] }, { hill: [34, -30, 24, 7] },
     { flat: [0, 6, 20, 0], edge: 14 }, { flat: [0, -15, 12, 0], edge: 8 }, { flat: [-16, 8, 8, 0], edge: 8 }, { flat: [2, 22, 10, 0], edge: 8 },
-    { path: L.path, width: 3.4, edge: 2.5, surface: 'dirt' },
-    patch(0, 0, 9, 'dirt', { long: 0.4 }), patch(1, 12, 7, 'dirt', { long: 0.5 }), patch(-14, 1, 3, 'dirt'), patch(11, 19, 3.5, 'dirt'), patch(-14, 16, 3, 'mud'),
+    ...trailway(L.path, 3.4, 2.5, 2.4),
     { hill: [px, pz, pr + 5, -2.4] }, { hill: [px + 10, pz + 13, 11, -2.2] }, { hill: [px + 7, pz - 15, 10, -2] },
     { hill: [-34, 30, 12, -2.2] },
   ],
   surfaceAt: (x, z) => (Math.hypot(x - px, z - pz) < pr + 3 ? 'mud' : null),
 };
 
-const avoid = [[0, -15, 12], [0, 4, 17], [2, 20, 13], [-17, 0, 5], [-14, 17, 6], [11, 19, 5], [px, pz, 13], [px + 10, pz + 13, 9], [px + 7, pz - 15, 8], [-34, 30, 10], [-23, -10, 8]];
-const clear = [...avoid, { path: L.path, w: 5 }];
+// The shower's slatted screen and frame block the camera.
+const [sx, sz, syaw] = L.shower, inShower = (x, z) => local(sx, sz, syaw, x, z);
+const screens = [2.2, 2.8, 3.4, 4.0].map(a => { const [x, z] = inShower(Math.sin(a) * 1.9, Math.cos(a) * 1.9); return screen(x, 0, z, 1.4, 2.3, 0.4, syaw + a); });
+{ const [x, z] = inShower(-1.3, -0.6); screens.push(pillar(x, 0, z, 0.6, 4)); }
+const cam3 = ([x, z], y) => [x, y, z];
+
 const nature = {
-  theme: 'swamp', biome: 'swamp', density: 1, avoid,
-  plants: [
-    grove('swamp_tree', 50, [-85, -85, 85, 95], { avoid: clear, gap: 7, scale: [1.2, 2] }),
-    grove('oak', 34, [-95, -95, 95, 100], { avoid: [...clear, [0, 5, 34]], gap: 9, scale: [1.4, 2.2] }),
-    grove('willow', 10, null, { ring: [px + 4, pz, 16, 28], avoid: clear, gap: 7, scale: [1.1, 1.5] }),
-    grove('reeds', 90, null, { ring: [px, pz, 9.5, 14], avoid: [[12, 6, 3], [11, 19, 4]] }),
-    grove('cattail', 50, null, { ring: [px, pz, 10, 14], avoid: [[12, 6, 3], [11, 19, 4]] }),
-    grove('lilypads', 36, null, { ring: [px, pz, 1, 8] }),
-    grove('reeds', 40, null, { ring: [-34, 30, 6, 10] }),
-    grove('fern', 160, [-50, -45, 50, 60], { avoid: clear }),
-    grove('tall_grass', 220, [-45, -40, 45, 55], { avoid: clear }),
-    grove('bush', 40, [-50, -45, 50, 60], { avoid: clear }),
-    grove('mushrooms', 30, [-35, -35, 35, 40], { avoid: clear }),
-    { kind: 'grass', area: [-50, -50, 50, 60], density: 0.8 },
+  biome: 'swamp', center: [0, 6], clear: 10, trees: 0.7, cover: 0.7,
+  clearings: [glade(0, -15, 13), glade(0, 5, 14), glade(2, 20, 12), glade(-16, 1, 6), glade(-13, 17, 7), glade(11, 19, 5), glade(-23, -10, 8), glade(4, 25, 8), glade(-13, 27, 4), lane(L.path, 9)],
+  avoid: [[0, -15, 9], [0, 6, 9], [1, 18, 6], [-17, 0, 2.5], [-15, 15, 2.6], [11.5, 19, 1.8], [-5.2, -5.6, 1.6]],
+  paint: [
+    worn(0, -5, 4.5), worn(0.5, 3, 3, { k: 0.8 }), worn(1.5, 13, 3.2, { k: 0.7 }), worn(-14.5, 0.5, 2.2), worn(11, 19.5, 2, { k: 0.8 }),
+    { layer: 'shore', disc: [-15, 15, 2.6], edge: 1.5 },
+    footpath([[0, -3], [-7, -1], [-14, 0.5]]), footpath([[0, 5], [6, 6.5], [12, 6]]), footpath([[-14, 1], [-13, 8], [-14.5, 14]]), footpath([[-13, 16], [-10.5, 17.5]], 1.2),
+    footpath([[1, 12], [6, 17], [10.5, 20]], 1.3), footpath([[-2, -3], [-9, -5], [-16, -6.5]], 1.3),
   ],
+  plants: [
+    { kind: 'swamp_tree', points: [[-24, -24], [20, -26], [-30, 4], [30, 26]], scale: [1.2, 1.5] },
+    { kind: 'willow', points: [[36, -6], [22, 24]], scale: 1.2 },
+    { kind: 'fern', ring: [0, 8, 13, 22], count: 30, clump: 0.6, scale: [0.6, 0.9], avoid: [[0, -15, 10]] },
+    { kind: 'mushrooms', ring: [0, 6, 6, 16], count: 14 },
+    { kind: 'tall_grass', ring: [1, 10, 7, 16], count: 60, clump: 0.65, variant: 0 },
+    { kind: 'stump', points: [[-8.5, 12], [8, 24]] },
+  ],
+  items: dress([['stump_axe', 9.5, -6.5, 1], ['firewood', 10.5, -8, 0.4], ['pot', -8.6, -6.4, 0, 1.3], ['pot', -6.6, -8.4, 1, 1.1], ['driftwood', 13.5, 1.5, 0.6, 1.2], ['driftwood', -10, 22, 2], ['bucket', -12.6, 19.6, 0], ['sacks', 6.5, -7.2, 0.5], ['tools', -19, 3, 1], ['basket', -9.8, 19.8, 0, 1.2], ['planks', -20, -3, 0.7]]),
 };
 
 const marks = {
@@ -70,10 +76,14 @@ const night = { light: 'swamp_night', amb: 'swamp_night', emitters: [{ fx: 'fire
 export default set('swamp-home', {
   light: 'swamp_day', amb: 'swamp_day', bounds: [-70, -10, -60, 70, 60, 80], terrain, nature, gen, layout: L,
   water: [{ kind: 'swamp', y: -0.75, area: [px - 18, pz - 27, px + 24, pz + 27] }, { kind: 'swamp', y: -0.75, disc: [-34, 30, 11] }],
-  colliders: [...fence(0, 12, 50, 28)],
+  colliders: [...fence(0, 12, 50, 28), ...screens],
   marks,
-  emitters: [{ fx: 'pollen', pos: [0, 3, 0], size: [30, 6, 30] }, { fx: 'gnats', pos: [px - 8, 0.5, pz], size: [6, 2, 6] }],
-  env: { wind: [0.6, 0.3], sun: { dir: [0.35, 0.85, 0.4] } },
+  shots: {
+    shower: { from: cam3(inShower(1.6, 4.6), 2.3), at: cam3([sx, sz], 2.1), fov: 46 },
+    basin: { from: [-12.9, 2.1, 16.6], at: [-10.8, 1.75, 17.7], fov: 40 },
+  },
+  emitters: [],
+  env: { wind: [0.6, 0.3], sun: { dir: [0.35, 0.85, 0.4] }, vol: 0.3, fog: { density: 0.005 }, mist: false },
   look: {
     glb: ['assets/swamp/home.glb'],
     shafts: [{ from: [8, 30, -2], to: [0, 0, -8], r: 5, intensity: 0.6, only: ['base', 'empty', 'party', 'wall'] }, { from: [-8, 26, 22], to: [-15, 0, 15], r: 2.5, intensity: 0.5, only: ['base'] }],

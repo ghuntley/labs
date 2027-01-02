@@ -1,5 +1,5 @@
 import lines from './lines/everafter.js';
-import { P, act, around, beat, catchHere, chapter, chat, cheer, converse, crowd, each, face, film, fixed, gag, kiss, open, perform, prop, scene, talk } from './kit/index.js';
+import { P, act, around, beat, catchHere, chapter, chat, cheer, crowd, during, each, face, film, fixed, gag, heard, kiss, open, perform, prop, quip, scene, talk } from './kit/index.js';
 
 const GUESTS = ['dwarf', 'bear:papa', 'mouse', 'fairy', 'piper', 'pig:sticks', 'thelonius', 'gingy:mended'];
 function party(g) {
@@ -18,7 +18,7 @@ export default chapter('everafter', lines, 'donkey:party shrek:groom fiona:ogreb
     await g.use(null, 'Start the party!');
     g.music('party'); g.cue('crowd', { mood: 'cheer' });
     await chat(g, 'vows.3', { before: () => d.play('rear') });
-    await catchHere(g, null, { need: 8, icon: 'heart', color: '#ff8aa8', text: 'Catch the falling petals and confetti', label: 'Joy' });
+    await catchHere(g, 'k_heart', { need: 8, text: 'Catch the falling hearts', label: 'Joy' });
   }),
 
   scene('bouquet', 'The Bouquet', [4905, 4932], 'swamp-home/party', async g => {
@@ -30,12 +30,13 @@ export default chapter('everafter', lines, 'donkey:party shrek:groom fiona:ogreb
     g.music('party');
     await g.reach(s, { text: 'See the newlyweds off', r: 3.5 });
     await chat(g, 'carriage');
-    await chat(g, 'bouquet.1');
+    quip(g, 'bouquet.1');
     const bq = prop(g, 'bq', 'sw_bouquet', f.at(0, 1.5, 0.4), [0.3, 0.4, 0.3], { scale: 1.5 }); f.hold(null); f.play('toss');
-    g.arc(bq, [1.5, 6, 15.7], 1.2, { height: 2 });
+    g.arc(bq, [1.5, 1.6, 15.7], 2.6, { height: 6 });
     await g.reach([0, 15], { text: 'Get under the bouquet!', r: 3 });
+    await heard(g);
     await film(g, async () => {
-      bq.set({ pos: [1.5, 1.8, 15.7] }); cin.pose('struggle'); snow.pose('struggle');
+      g.cam.frame(cin, 'two', { with: snow }); bq.set({ pos: [1.5, 1.6, 15.7] }); cin.pose('struggle'); snow.pose('struggle');
       await talk(g, 'bouquet:2-3');
       g.cam.shot({ from: [-6, 4, 10], at: [8, 4, 22], fov: 55 });
       await g.arc(bq, dr.eye, 1.2, { height: 4 }); bq.show(false); dr.hold('bouquet'); g.sound('dragon_purr');
@@ -55,12 +56,13 @@ export default chapter('everafter', lines, 'donkey:party shrek:groom fiona:ogreb
     g.music('party'); g.cue('crowd', { mood: 'dance' });
     g.secret('topper', [-12, 24], 'A runaway cake topper');
     gag(g, dr.pos.map((v, i) => i === 2 ? v - 6 : v), 'Dance with Dragon', () => { g.sound('dragon_purr'); g.fx('heart_smoke', { pos: dr.eye, scale: 2 }); d.play('hop'); }, { r: 4, toast: 'She saved this dance for you.' });
-    await g.tasks({ pin: { at: pin, label: 'Chat with Pinocchio', do: () => converse(g, pin, 'guests.1') }, wolf: { at: wolf, label: 'Chat with the Wolf', do: () => converse(g, wolf, 'guests.2') }, pig: { at: pig, label: 'Chat with the Pig', do: () => converse(g, pig, 'guests.3') } }, { text: 'Mingle with the guests', label: 'Guests' });
+    const hi = (a, id) => ({ at: a, label: 'Dance with ' + a.name, do: async () => { face(d, a, false); a.pose('dance2'); await during(g, id, () => g.games.rhythm({ bpm: 120, beats: 8, text: 'Dance along!', sound: 'drum', onBeat: (g, i, hit) => { if (hit) { d.play('hop', { dur: 0.4 }); g.fx('notes', { pos: d.eye }); } } })); } });
+    await g.tasks({ pin: hi(pin, 'guests.1'), wolf: hi(wolf, 'guests.2'), pig: hi(pig, 'guests.3') }, { text: 'Mingle with the guests', label: 'Guests' });
     await act(g, 'dance', 'Take the floor', async () => {
       g.music('party', { sync: true, energy: 1 });
       let n = 0;
-      await perform(g, 'song', { bpm: 120, max: 36, text: 'Dance to the beat!', onBeat: (g, i, hit) => { if (hit) { g.fx('notes', { pos: d.eye }); if (++n % 8 === 0) { g.fx('confetti', { pos: P(g, d, 0, 3, 0), scale: 2 }); g.cam.orbit(d, { from: n * 0.1, to: n * 0.1 + 1, radius: 6, height: 2.5, dur: 4 }); } } } });
-    }, { text: 'Lead the big dance number', stand: 'dance', pose: 'dance', cam: () => g.cam.orbit(d, { from: 0, to: 1, radius: 6, height: 2.5, dur: 4 }) });
+      await perform(g, 'song', { bpm: 120, max: 36, text: 'Dance to the beat!', onBeat: (g, i, hit) => { if (hit) { g.fx('notes', { pos: d.eye }); if (++n % 8 === 0) { g.fx('confetti', { pos: P(g, d, 0, 3, 0), scale: 2 }); g.cam.orbit(d, { from: n * 0.1, to: n * 0.1 + 1, radius: 4, height: 1.8, dur: 4 }); } } } });
+    }, { text: 'Lead the big dance number', stand: 'dance', pose: 'dance', cam: () => g.cam.orbit(d, { from: 0, to: 1, radius: 4, height: 1.8, dur: 4 }) });
     cheer(g, folk);
   }),
 

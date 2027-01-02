@@ -1,4 +1,4 @@
-import { set, at3 } from '../kit/build.js';
+import { at3, set } from '../kit/build.js';
 
 // The great storybook on a lectern in darkness. Prop `page` state = number of pages turned; `cover` 0 open .. 1 shut.
 export default set('swamp-book', {

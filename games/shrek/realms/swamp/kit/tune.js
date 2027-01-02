@@ -24,8 +24,17 @@ export const FEEL = {
   dodgeWarnSec: 0.9, dodgeGapSec: 1.3, dodgeMercySec: 0.8,
   // keep quiet: hold against rising pressure
   hushRisePerSec: 0.22, hushFallPerSec: 0.35, hushSpike: 0.25,
+  // cameras for activities and comic beats, in body heights
+  actCamDist: 1.55, actCamAngle: 0.85, actCamFov: 40, beatCamDist: 1.6, groupCamZoom: 0.85, chaseCamBack: 2.5,
+  // walking and talking
+  strollMinMps: 1.25, strollMaxMps: 2.6, strollStopSec: 6, strollMaxStops: 6, strollSideM: 5, strollPauseSec: 2.2, strollPauseEvery: 3,
+  strollLeadM: 3.5, strollWaitM: 9, tailSec: 5,
+  // how far an activity may stretch to carry its conversation
+  stretchMax: 3.5, stretchTailSec: 2.5,
+  // reactions to choices
+  reactSec: 0.9,
   // quick mode length for tests
   quickSec: 1.2,
   // toggles for optional feel layers
-  on: { shake: true, hitStop: true, dust: true, idleLife: true, lookAhead: true },
+  on: { shake: true, hitStop: true, dust: true, idleLife: true, lookAhead: true, bodyToys: true, strollPauses: true, coverWarps: true },
 };
