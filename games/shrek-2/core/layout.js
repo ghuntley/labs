@@ -43,14 +43,21 @@ export function layout(w, h, g) {
     left = box(safe.l + pad, clear.y, clear.x - safe.l - pad - gap, sh); right = box(clear.r + gap, clear.y, w - safe.r - pad - clear.r - gap, sh);
   }
   const L = { w, h, shape, tall, short, touch, thumbs, px, pad, gap, safe, clear, top, bottom, left, right };
-  let ty = top.y, by = bottom.b, ly = left?.y || 0, ry = right?.y || 0;
+  let ty = top.y, by = bottom.b, ly = left?.y || 0, ry = right?.y || 0, under = false;
+  // Lowest edge a bottom panel may use when the subtitles step up above it.
+  const base = bottom.b + used.bottom;
   L.slot = (side = 'bottom', size = px * 2, width) => {
     if ((side === 'left' || side === 'right') && (!left || left.h < size)) side = 'top';
     if (side === 'bottom' && by - size < bottom.y - 1 && ty + size <= top.b + 1) side = 'top';
     else if (side === 'top' && ty + size > top.b + 1 && by - size >= bottom.y - 1) side = 'bottom';
     const D = L[side], cw = Math.min(width || D.w, D.w), x = side === 'left' ? D.x : side === 'right' ? D.r - cw : D.cx - cw / 2;
     let y;
-    if (side === 'bottom') { y = Math.max(D.y, by - size); by = y - gap; } else if (side === 'top') { y = Math.min(ty, Math.max(safe.t + pad, D.b - size)); ty = y + size + gap; }
+    if (side === 'bottom') {
+      // No room above the subtitles: the panel takes the edge and the subtitles rise over it.
+      if (live && !under && used.bottom > 0 && by === bottom.b && by - size < bottom.y - 1 && !u.choices) { under = true; by = base; }
+      if (under) { y = by - size; by = y - gap; live.lift = Math.max(live.lift || 0, Math.ceil(base - by)); }
+      else { y = Math.max(D.y, by - size); by = y - gap; }
+    } else if (side === 'top') { y = Math.min(ty, Math.max(safe.t + pad, D.b - size)); ty = y + size + gap; }
     else if (side === 'left') { y = ly; ly += size + gap; } else { y = ry; ry += size + gap; }
     return box(x, y, cw, size);
   };

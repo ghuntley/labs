@@ -1,0 +1,93 @@
+// node --test tests/shrek-2/gfx/gfx.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+const G = '../../../games/shrek-2/';
+const { MATERIALS, LIGHTING, SURFACES } = await import(G + 'core/ids.js');
+const EXTRA = await import(G + 'gfx/extra.js');
+const { LIBRARY, ALIASES } = await import(G + 'gfx/library.js');
+const { TEX } = await import(G + 'gfx/texdata.js');
+const { HDRI } = await import(G + 'gfx/hdridata.js');
+const { GRADE } = await import(G + 'gfx/gradedata.js');
+const { PRESETS } = await import(G + 'gfx/presets.js');
+const { resolve, blend, tone, untone, seen, toneRGB, srgb } = await import(G + 'gfx/look.js');
+const { TIERS, LEVELS, Governor, pickTier, GFX_TUNE } = await import(G + 'gfx/tiers.js');
+const { mask, band, boundsOf } = await import(G + 'gfx/shapes.js');
+const asset = p => existsSync(new URL(G + 'assets/gfx/' + p, import.meta.url));
+
+test('every material has a definition and textures', () => {
+  for (const id of MATERIALS) { assert.ok(LIBRARY[id], id); assert.ok(TEX[LIBRARY[id].tex], id); }
+  for (const s of SURFACES) assert.ok(LIBRARY[s] || LIBRARY[ALIASES[s]], s);
+  for (const t in TEX) for (const e of ['', '_n', '_m']) assert.ok(asset(`tex/${t}${e}.webp`), t + e);
+  const dump = JSON.parse(readFileSync(new URL('./lib.json', import.meta.url)));
+  for (const id in LIBRARY) assert.equal(dump[id]?.size, LIBRARY[id].size, `${id}: rerun dump.mjs`);
+});
+
+const finite = (o, at) => { for (const k in o) { const v = o[k]; if (typeof v === 'number') assert.ok(Number.isFinite(v), `${at}.${k}`); else if (Array.isArray(v)) assert.ok(v.every(Number.isFinite), `${at}.${k}`); } };
+
+test('every lighting preset resolves', () => {
+  for (const id of [...LIGHTING, ...EXTRA.LIGHTING]) {
+    assert.ok(PRESETS[id], id); assert.ok(HDRI[PRESETS[id].hdri] && asset(`hdri/${PRESETS[id].hdri}.webp`), id);
+    const L = resolve(id); finite(L, id); assert.equal(L.id, id); assert.ok(L.dir[1] > 0.1, id);
+    if (LIGHTING.includes(id) && id !== 'neutral') assert.ok(GRADE[id], `grade for ${id}`);
+  }
+  for (const id in PRESETS) assert.ok(LIGHTING.includes(id) || EXTRA.LIGHTING.includes(id), `${id} missing from extra.js`);
+});
+
+test('overrides and loose spellings', () => {
+  const L = resolve('day', { sun: { dir: [0, 1, 1] }, wind: [0, 0, 2], interior: false }, { sun: { intensity: 1 }, fog: 0.01, exposure: 2, sky: '#ff0000' });
+  assert.ok(Math.abs(L.dir[2] - Math.SQRT1_2) < 1e-6); assert.equal(L.fogD, 0.01); assert.equal(L.exposure, 2); assert.equal(L.windZ, 2);
+  assert.ok(L.hor[0] > L.hor[2]);
+  assert.equal(resolve('day', {}, { fog: false }).fogD, 0);
+  assert.ok(resolve('day', {}, { sky: false }).skyOff);
+  assert.ok(resolve('palace', {}, { sky: 'night' }).stars > 0);
+  assert.equal(resolve('nonsense').id, 'day');
+  finite(resolve('day', { fog: { near: 10, far: 100, color: 0x8899aa }, ambient: 0.4, sun: { color: [255, 200, 100] } }), 'loose');
+});
+
+test('blending', () => {
+  const a = resolve('day'), b = resolve('night'), m = blend(a, b, 0.5);
+  finite(m, 'mid'); assert.equal(blend(a, b, 0), a); assert.equal(blend(a, b, 1), b);
+  assert.ok(Math.abs(m.fogD - (a.fogD + b.fogD) / 2) < 1e-9); assert.ok(Math.abs(Math.hypot(...m.dir) - 1) < 1e-6);
+});
+
+test('tone curve inverts', () => {
+  for (const y of [0.02, 0.2, 0.5, 0.8]) assert.ok(Math.abs(tone(untone(y)) - y) < 1e-3);
+  const back = toneRGB(seen('#4080c0')).map(v => 1.055 * v ** (1 / 2.4) - 0.055);
+  srgb('#4080c0').forEach((v, i) => assert.ok(Math.abs(v - back[i]) < 0.01));
+});
+
+test('tiers and governor', () => {
+  for (const t of LEVELS) for (const k of ['tier', 'level', 'scale', 'maxPixels', 'shadows', 'texSize', 'lights', 'particles', 'density', 'crowd', 'post']) assert.ok(k in TIERS[t], `${t}.${k}`);
+  assert.equal(pickTier('ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device))'), 'min');
+  assert.ok(['low', 'medium'].includes(pickTier('Apple GPU', { mobile: true })));
+  assert.equal(pickTier('Mali-G52', { mobile: true }), 'low');
+  const g = new Governor(); let r = null;
+  for (let i = 0; i < 2000 && r !== 'drop'; i++) r = g.sample(0.05, true);
+  assert.equal(r, 'drop');
+  const h = new Governor(); for (let i = 0; i < 600; i++) h.sample(0.04, false);
+  assert.ok(h.scale < 1 && h.scale >= GFX_TUNE.governorMinScale);
+  const low = h.scale; for (let i = 0; i < 20000; i++) h.sample(1 / 60, false);
+  assert.ok(h.scale > low);
+});
+
+test('shapes', () => {
+  assert.equal(mask([0, 0, 10, 10])(5, 5), 1); assert.equal(mask([0, 0, 10, 10])(15, 5), 0);
+  assert.equal(mask({ circle: [0, 0, 2], invert: true })(0, 0), 0);
+  assert.equal(mask({ path: [[0, 0], [10, 0]], width: 2 })(5, 0.2), 1);
+  assert.equal(mask({ poly: [[0, 0], [10, 0], [0, 10]] })(2, 2), 1);
+  assert.equal(mask([[0, 0, 1], { box: [20, 0, 0, 4, 2, 4] }])(20, 0), 1);
+  assert.equal(band(30, 10)(50), 1); assert.equal(band([0, 5], 1)(9), 0);
+  assert.deepEqual(boundsOf([0, -1, 0, 5, 9, 6]), [0, 0, 5, 6]);
+});
+
+test('edge analysis finds the sides of a box', async () => {
+  const THREE = await import(G + 'vendor/three.module.min.js');
+  const { analyze, metricUv, EDGE_BIAS } = await import(G + 'gfx/geometry.js');
+  const g = metricUv(new THREE.BoxGeometry(4, 2, 1));
+  assert.ok(analyze(g));
+  const e = g.attributes.s2Edge, d = [0, 1, 2, 3].map(k => e.getComponent(0, k) - EDGE_BIAS).sort((a, b) => a - b);
+  assert.ok(Math.abs(d[0]) < 1e-4 && Math.abs(d[1]) < 1e-4 && d[3] >= 1 - 1e-4, String(d));
+  const p = metricUv(new THREE.PlaneGeometry(4, 4)); analyze(p);
+  assert.equal(p.attributes.s2Edge.getX(0), 0, 'open planes are not clipped');
+});

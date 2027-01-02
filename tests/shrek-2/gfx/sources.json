@@ -1,0 +1,177 @@
+{
+"stone_wall": [
+"rock_boulder_dry"
+],
+"stone_castle": [
+"rock_08"
+],
+"stone_dark": [
+"Rock028"
+],
+"cobble": [
+"cobblestone_square"
+],
+"flagstone": [
+"rock_08"
+],
+"brick": [
+"Bricks097"
+],
+"marble": [
+"Marble014"
+],
+"marble_dark": [
+"Marble006"
+],
+"marble_check": [
+"Marble014",
+"Marble012"
+],
+"rock": [
+"rock_face_03"
+],
+"rock_mossy": [
+"Rock063"
+],
+"rock_volcanic": [
+"Rock058"
+],
+"sandstone": [
+"sandstone_blocks_05"
+],
+"plaster": [
+"Plaster001"
+],
+"plaster_rough": [
+"Plaster007"
+],
+"stucco": [
+"white_stucco_02"
+],
+"wallpaper": [
+"Paper006"
+],
+"roof_tile": [
+"clay_roof_tiles_03"
+],
+"roof_slate": [
+"RoofingTiles001"
+],
+"roof_shingle": [
+"Wood062"
+],
+"thatch": [
+"reed_roof_04"
+],
+"tile_floor": [
+"Tiles143"
+],
+"wood_floor": [
+"wood_floor"
+],
+"wood_parquet": [
+"herringbone_parquet"
+],
+"wood_dark": [
+"Wood066"
+],
+"wood_light": [
+"Wood058"
+],
+"wood_worn": [
+"WoodFloor041"
+],
+"wood_rough": [
+"rough_wood"
+],
+"wood_painted": [
+"Wood062"
+],
+"bark": [
+"bark_willow_02"
+],
+"bark_pale": [
+"tree_bark_03"
+],
+"wicker": [
+"Wicker010A"
+],
+"grass": [
+"Grass004"
+],
+"grass_dry": [
+"withered_grass"
+],
+"dirt": [
+"Ground103"
+],
+"mud": [
+"brown_mud_03"
+],
+"forest_floor": [
+"Ground068"
+],
+"moss": [
+"Moss002"
+],
+"sand": [
+"Ground080"
+],
+"snow": [
+"Snow010A"
+],
+"ice": [
+"Ice003"
+],
+"gravel": [
+"Gravel042"
+],
+"hay": [],
+"scorched": [
+"burned_ground_01"
+],
+"foliage": [],
+"metal": [
+"Metal046A"
+],
+"rust": [
+"Rust009"
+],
+"fabric": [
+"Fabric036"
+],
+"linen": [
+"rough_linen"
+],
+"velvet": [
+"velour_velvet"
+],
+"carpet": [
+"Carpet015"
+],
+"rug": [
+"Carpet016"
+],
+"brocade": [
+"Fabric036"
+],
+"leather": [
+"Leather037"
+],
+"rope": [
+"Rope001"
+],
+"gingerbread": [
+"Cork003"
+],
+"icing": [],
+"candy": [],
+"soft": [],
+"parchment": [
+"Paper006"
+],
+"glass_stained": [],
+"lava": [
+"Lava005"
+]
+}
