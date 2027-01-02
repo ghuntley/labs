@@ -14,16 +14,16 @@ SRC = os.environ.get('MX_SRC', '/tmp/mx/src')
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
-def get(url):
-    return request.urlopen(request.Request(url, headers={'User-Agent': 'Mozilla/5.0 labs-matrix/1.0'}), timeout=180).read()
+def get(url, headers=None):
+    return request.urlopen(request.Request(url, headers={'User-Agent': 'Mozilla/5.0 labs-matrix/1.0', **(headers or {})}), timeout=180).read()
 
 
-def save(url, path):
+def save(url, path, headers=None):
     path = os.path.join(SRC, path)
     if os.path.exists(path):
         return path
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    data = get(url)
+    data = get(url, headers)
     with open(path + '.part', 'wb') as f:
         f.write(data)
     os.replace(path + '.part', path)
@@ -46,7 +46,7 @@ def names(f):
 
 def main():
     os.makedirs(SRC, exist_ok=True)
-    for n in ('Male2',):
+    for n in ('Male1', 'Male2', 'Female1'):
         unzip(f'https://accad.osu.edu/sites/accad.osu.edu/files/{n}_bvh.zip', f'accad/{n}')
     for n, z, g in (('ual1', 'universal_animation_librarystandard.zip', 'AnimationLibrary_Godot_Standard.glb'),
                     ('ual2', 'universal_animation_library_2standard.zip', 'UAL2_Standard.glb')):
@@ -66,6 +66,11 @@ def main():
     for c in names('sources/cmu.txt'):
         s = int(c.split('_')[0])
         jobs.append((f'https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/master/data/{s:03d}/{c}.bvh', f'cmu/{c}.bvh'))
+    # Project Motion (retargeted by retarget_pm.py). Of the long 100STYLE takes only the first minute is used.
+    pm = 'https://huggingface.co/datasets/jakewv/project-motion/resolve/main/'
+    jobs.append((pm + 'catalog.csv', 'pm/catalog.csv'))
+    for c in names('sources/pm.txt'):
+        jobs.append((pm + 'bvh/' + c, 'pm/' + c, {'Range': 'bytes=0-1500000'} if c.startswith('100style') else None))
     with ThreadPoolExecutor(12) as ex:
         list(ex.map(lambda j: save(*j), jobs))
     print(len(jobs), 'files in', SRC)

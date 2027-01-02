@@ -131,7 +131,7 @@ test('gait speeds match the travel of planted feet', () => {
 
 test('assets fit the budget', () => {
   const dir = resolve(import.meta.dirname, '../../../games/the-matrix/assets/anim');
-  assert.ok(readdirSync(dir).reduce((s, f) => s + statSync(resolve(dir, f)).size, 0) < 6 * 2 ** 20);
+  assert.ok(readdirSync(dir).reduce((s, f) => s + statSync(resolve(dir, f)).size, 0) < 10 * 2 ** 20);
 });
 
 // ---------------------------------------------------------------- metadata helpers
@@ -473,7 +473,7 @@ test('impacts show through hit stop and bodies struck on the floor stay down', (
 }));
 
 test('instant combat turns are eased', () => withScene('snap', async s => {
-  let lag = 0, at = 1; await s.step(0.8, () => { const an = s.an(s.S.a); lag = Math.max(lag, Math.abs(an.lag)); if (an.actClip?.name === 'cross' && an.actT >= META.cross.hits[0] && at === 1) at = Math.abs(an.lag); });
+  let lag = 0, at = 1; await s.step(0.8, () => { const an = s.an(s.S.a); lag = Math.max(lag, Math.abs(an.lag)); if ((an.actClip?.m.of || an.actClip?.name) === 'cross' && an.actT >= META.cross.hits[0] && at === 1) at = Math.abs(an.lag); });
   assert.ok(lag > 0.5 && at < 0.15, `${lag} ${at}`);
 }));
 
