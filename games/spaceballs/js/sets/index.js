@@ -1,8 +1,9 @@
 // Sets shared by several acts. Pure data. Keep every mark, prop and shot named here.
 // Marks are [x, y, z, yaw]. Yaw 0 faces +z; PI/2 faces +x.
-import { fbm, smooth, clamp } from '../core/util.js';
+export { DUNES, dune } from './data/desert.js';
 import { rv } from './data/rv.js';
 import { space } from './data/space.js';
+import { desert } from './data/desert.js';
 import { bridge } from './data/bridge.js';
 
 const PI = Math.PI, E = PI / 2, W = -PI / 2, S = PI, N = 0;
@@ -10,14 +11,6 @@ const box = (x, z, w, d, h = 3, o = {}) => ({ box: [x, z, w, d], y0: -1, y1: h, 
 const cyl = (x, z, r, h = 3, o = {}) => ({ cyl: [x, z, r], y0: -1, y1: h, ...o });
 const many = (name, n, f) => Object.fromEntries(Array.from({ length: n }, (_, i) => [name + (i + 1), f(i)]));
 
-// Rolling dunes with flat clearings for the camp, the landing site and the temple door.
-export const DUNES = { camp: [0, 0], landing: [-40, -30], temple: [45, 40], field: [0, 90] };
-export function dune(x, z) {
-  let flat = 1;
-  for (const [k, [cx, cz]] of Object.entries(DUNES)) { const r = k === 'field' ? 40 : 14; flat = Math.min(flat, smooth(clamp((Math.hypot(x - cx, z - cz) - r) / 22, 0, 1))); }
-  const far = smooth(clamp((Math.hypot(x, z - 20) - 130) / 200, 0, 1));
-  return flat * (fbm(x * 0.018, z * 0.03, 7, 3) - 0.35) * 14 + far * fbm(x * 0.004, z * 0.004, 3, 3) * 90;
-}
 
 // The Winnebago. Cab at +z, living quarters behind.
 
@@ -68,17 +61,6 @@ const grounds = {
   variants: { again: {}, palace: {} },
 };
 
-const [lx, lz] = DUNES.landing, [tx, tz] = DUNES.temple, [fx, fz] = DUNES.field;
-const desert = {
-  look: 'desert', amb: 'desert', bounds: [-110, -90, 110, 150], terrain: dune, cam: { dist: 5 },
-  marks: { camp: [0, 0, 0, N], fire: [0, 0, 0, N], sit1: [1.3, 0, 1.2, -2.3], sit2: [0.4, 0, 1.8, -2.9], sit3: [-1.8, 0, -0.6, 1.3], sit4: [1.6, 0, -1.6, -0.8],
-    landing: [lx, 0, lz, E], shipDoor: [lx, 0, lz + 3.5, N], trek1: [-25, 0, -15, 0.9], trek2: [15, 0, 15, 0.8], trek3: [30, 0, 28, 0.8],
-    temple: [tx, 0, tz, S], templeOut: [tx, 0, tz - 6, N], lure: [tx + 8, 0, tz - 16, -2.6], field: [fx, 0, fz, N], cruiser: [fx - 20, 0, fz - 20, 0.6],
-    ...many('row', 4, i => [fx - 18 + i * 12, 0, fz + 5, S]) },
-  props: { fire: { at: [0, 0, 0], size: [1, 0.5, 1], visible: false }, hatch: { at: [tx, 0, tz], size: [3, 0.2, 3], st: { open: 0, found: 0 } } },
-  shots: { est: { pos: [20, 8, -30], at: [0, 1, 0], fov: 50 }, camp: { pos: [4, 1.6, -4], at: [0, 0.8, 0.5], fov: 45 }, sky: { pos: [0, 1.2, 0], at: [10, 30, 40], fov: 55 } },
-  variants: { night: { look: 'night', amb: 'night' }, harsh: { look: 'desertHarsh' }, dusk: { look: 'dusk' }, golden: { look: 'golden' } },
-};
 
 
 // Small backdrops for people seen only on a screen.

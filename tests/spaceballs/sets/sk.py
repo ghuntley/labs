@@ -267,3 +267,20 @@ def export_set(build, name, reach=1.5, lods=(0, 1), cell=.8, ground=False, stren
     pk.save(path, meta)
     print(f'MODEL {name}: tris {report} {os.path.getsize(path) // 1024}K {time.time() - t0:.1f}s', flush=True)
     return meta
+
+
+def js(module, expr):
+    """Evaluate a JS expression against one of the set data modules (bound as `D`)."""
+    code = f"import('./games/spaceballs/js/sets/{module}').then(D=>console.log(JSON.stringify({expr})))"
+    return json.loads(subprocess.check_output(['node', '-e', code], cwd=os.path.join(GAME, '../..')))
+
+
+class Heights:
+    """A sampled height field from a JS terrain function."""
+    def __init__(self, module, fn, x0, z0, x1, z1, step=2.):
+        self.x0, self.z0, self.s = x0, z0, step; self.nx, self.nz = int((x1 - x0) / step) + 1, int((z1 - z0) / step) + 1
+        a = js(module, f"Array.from({{length:{self.nx * self.nz}}},(_,i)=>+D.{fn}({x0}+(i%{self.nx})*{step},{z0}+Math.floor(i/{self.nx})*{step}).toFixed(2))")
+        self.H = np.array(a).reshape(self.nz, self.nx)
+    def __call__(self, x, z):
+        u = clamp((x - self.x0) / self.s, 0, self.nx - 1.001); v = clamp((z - self.z0) / self.s, 0, self.nz - 1.001); i, j = int(u), int(v); u -= i; v -= j
+        H = self.H; return float((H[j, i] * (1 - u) + H[j, i + 1] * u) * (1 - v) + (H[j + 1, i] * (1 - u) + H[j + 1, i + 1] * u) * v)
