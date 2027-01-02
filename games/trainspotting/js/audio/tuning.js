@@ -24,5 +24,8 @@ export const A = {
   strideWalkM: 0.85, strideRunM: 1.5, runMps: 3, stepGain: 0.8, stepRunGain: 1.15,
 
   // effects
-  repeatSec: 0.04, eventGain: 0.7, loadAtOnce: 6, keepTracks: 4,
+  repeatSec: 0.04, eventGain: 0.7, loadAtOnce: 6, keepTracks: 4, keepBeds: 3,
+
+  // phones: fewer decoded loops, and effects beyond the common ones decoded on demand
+  leanTracks: 2, leanBeds: 1, leanKeptFiles: 8, leanEffectsSec: 50, lateSec: 0.6,
 };

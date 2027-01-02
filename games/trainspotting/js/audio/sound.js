@@ -6,6 +6,7 @@ import { T } from '../core/tuning.js';
 import { asset } from '../core/rev.js';
 import { isSolemn } from '../core/script.js';
 import { A } from './tuning.js';
+import { isLean, CORE, Shelf, effectsIn, effectsOf } from './lean.js';
 
 export { decodeAudio };
 export const CAPTIONS = {
@@ -36,6 +37,10 @@ const FLOOR = group({
 const ROOMY = group({ 0.3: 'court chapel stair palace', 0.22: 'toilet hospital lockers lockup balcony studio', 0.14: 'club rave bingo londonpub volley shop', 0.04: 'taxi coach' });
 // Small sounds dropped over a bed now and then.
 const SCATTER = { pub: ['clink', 'laugh', 'clack', 'till'], street: ['horn', 'bus'], traffic: ['horn', 'bus', 'brakes'], night: ['bark', 'siren'], flat: ['creak', 'drip'], hospital: ['door', 'page'], office: ['ring', 'page'], crowd: ['laugh', 'cheer'], underwater: ['bubbles'] };
+
+// Games whose beats the music follows.
+const BEATS = new Set(['dance', 'rhythm', 'stride']);
+export const keepsBeat = G => !!G && (BEATS.has(G.name) || BEATS.has(G.constructor?.id));
 
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const gainOf = db => 10 ** (db / 20);
@@ -80,6 +85,7 @@ export function lockOffset(pos, len, spb, now, beatAt) {
 export class Sound {
   constructor(prefs) {
     this.prefs = prefs; this.bufs = {}; this.last = {}; this.duck = false; this.stepT = 0; this.onReady = null; this.level = 0.5;
+    this.lean = isLean(); this.kept = {};
     this.paused = false; this.fx = { tone: A.openToneHz, gain: 1 }; this.scatterT = 6; this.foot = 1;
     this.session = audioSession({ muted: prefs.muted, connect: (c, o) => this.connect(c, o) });
   }
@@ -101,7 +107,13 @@ export class Sound {
   }
   async preload() {
     const q = [...FIRST.filter(n => SAMPLES.includes(n)), ...SAMPLES.filter(n => !FIRST.includes(n))];
-    const next = async () => { while (q.length) { const n = q.shift(), b = await this.load(`sfx/${n}.mp3`); if (b) this.syn.samples[n] = b; delete this.bufs[`sfx/${n}.mp3`]; } };
+    if (this.lean) this.shelf = new Shelf(this.syn.samples, n => this.bytes(`sfx/${n}.mp3`), b => decodeAudio(this.c, b));
+    const next = async () => { while (q.length) {
+      const n = q.shift();
+      if (this.shelf) { await (CORE.has(n) ? this.shelf.want(n) : this.shelf.fetch(n)); continue; }
+      const b = await this.load(`sfx/${n}.mp3`); if (b) this.syn.samples[n] = b; delete this.bufs[`sfx/${n}.mp3`];
+    } };
+    if (this.shelf && this.sc) this.ready(effectsIn(this.sc, this.d?.games));
     await Promise.all(Array.from({ length: A.loadAtOnce }, next));
   }
   set(p, v, sec) { p.setTargetAtTime(v, this.c.currentTime, sec); }
@@ -123,11 +135,22 @@ export class Sound {
     this.set(this.under.gain, g, sec); this.set(this.tone.frequency, Math.min(f, this.c.sampleRate / 2 - 100), Math.min(sec, 0.3));
   }
   setDuck(d) { if (d !== this.duck) { this.duck = d; this.apply(); } }
+  ready(names) { if (this.shelf) for (const n of names) this.shelf.want(n); }
+  bytes(f) { return fetch(asset(f, 'music')).then(r => { if (!r.ok) throw new Error(f); return r.arrayBuffer(); }); }
   load(f) {
     if (this.bufs[f]) { const b = this.bufs[f]; delete this.bufs[f]; return (this.bufs[f] = b); }
     const kind = f.startsWith('music/') ? 'music/' : f.startsWith('sfx/amb-') ? 'sfx/amb-' : null;
-    if (kind) { const old = Object.keys(this.bufs).filter(k => k.startsWith(kind)); while (old.length >= (kind === 'music/' ? A.keepTracks * 2 : 3)) delete this.bufs[old.shift()]; }
-    return (this.bufs[f] = fetch(asset(f, 'music')).then(r => { if (!r.ok) throw new Error(f); return r.arrayBuffer(); }).then(b => decodeAudio(this.c, b)).catch(() => { delete this.bufs[f]; return null; }));
+    if (kind) {
+      const id = k => k.replace(/(-hi)?\.mp3$/, ''), most = kind === 'music/' ? (this.lean ? A.leanTracks : A.keepTracks) : this.lean ? A.leanBeds : A.keepBeds;
+      const old = [...new Set(Object.keys(this.bufs).filter(k => k.startsWith(kind)).map(id))].filter(k => k !== id(f));
+      while (old.length >= most) { const o = old.shift(); delete this.bufs[o + '.mp3']; delete this.bufs[o + '-hi.mp3']; }
+    }
+    // Compressed copies of recent loops are cheap to keep, so a dropped loop comes back quickly.
+    const get = this.kept[f] ? Promise.resolve(this.kept[f].slice(0)) : this.bytes(f).then(b => {
+      if (kind && this.lean) { this.kept[f] = b.slice(0); const K = Object.keys(this.kept); while (K.length > A.leanKeptFiles) delete this.kept[K.shift()]; }
+      return b;
+    });
+    return (this.bufs[f] = get.then(b => decodeAudio(this.c, b)).catch(() => { delete this.bufs[f]; return null; }));
   }
 
   // ------------------------------------------------------------ score
@@ -228,11 +251,18 @@ export class Sound {
   play(name, v = 1, r = 1, pan = 0) {
     if (!this.syn || this.prefs.muted || !name) return;
     const t = this.c.currentTime; if (t - (this.last[name] ?? -9) < A.repeatSec) return; this.last[name] = t;
-    this.syn.play(name, t, v ?? 1, (r ?? 1) * (STEADY.has(name) ? 1 : 1 + (Math.random() - 0.5) * 2 * T.pitchJitter), pan);
+    const rate = (r ?? 1) * (STEADY.has(name) ? 1 : 1 + (Math.random() - 0.5) * 2 * T.pitchJitter);
+    if (this.shelf && !this.syn.samples[name]) {
+      this.shelf.want(name).then(b => { if (b && this.c.currentTime - t < A.lateSec && !this.prefs.muted) this.syn.play(name, this.c.currentTime, v ?? 1, rate, pan); });
+      return;
+    }
+    this.shelf?.touch(name);
+    this.syn.play(name, t, v ?? 1, rate, pan);
   }
   handle(e, x) {
     if (e === 'sfx') this.play(x.name, x.v, x.r);
-    else if (e === 'scene') { this.mood = x?.music || null; if (x?.music && TRACKS[x.music]) { this.load(`music/${x.music}.mp3`); if (LAYERS[x.music]) this.load(`music/${x.music}-hi.mp3`); } }
+    else if (e === 'scene') { this.mood = x?.music || null; this.sc = x; this.primed = null; if (x?.music && TRACKS[x.music]) { this.load(`music/${x.music}.mp3`); if (LAYERS[x.music]) this.load(`music/${x.music}-hi.mp3`); } }
+    else if (e === 'game') { if (this.shelf) this.ready(effectsOf(x?.constructor)); }
     else if (e === 'gameEnd') this.unlock();
     else if (EVENTS[e]) {
       if (e === 'won' && x?.skipped) return;
@@ -261,7 +291,8 @@ export class Sound {
     if ((d.musicName || null) !== (this.want || null) || (d.musicName && !this.cur && !this.loading && (this.retryT = (this.retryT || 0) - dt) < 0)) { this.retryT = 5; this.score(d.musicName, true); }
     this.intensity(d.intensity); if (d.musicName) this.mood = d.musicName;
     const place = placeOf(d); this.bed(place);
-    if (d.game && (d.game.name === 'dance' || d.game.name === 'rhythm' || d.game.constructor?.id === 'dance')) this.lock(d.game, d);
+    if (this.shelf && this.primed !== d.sc) { this.primed = this.sc = d.sc; this.ready([floorOf(d), ...effectsIn(d.sc, d.games)]); }
+    const beat = keepsBeat(d.game); if (beat) this.lock(d.game, d);
 
     // what is on screen colours the sound
     const G = d.grades || {}; let tone = A.openToneHz, gain = 1;
@@ -284,7 +315,7 @@ export class Sound {
     }
 
     const b = d.me?.b;
-    if (b && b.speed > 0.8 && (d.roam || d.game) && !b.free && !d.frozen && d.mode === 'play' && place !== 'underwater') {
+    if (b && b.speed > 0.8 && (d.roam || d.game) && !beat && !b.free && !d.frozen && d.mode === 'play' && place !== 'underwater') {
       this.stepT -= dt * b.speed;
       if (this.stepT <= 0) {
         const run = b.speed > A.runMps; this.stepT = run ? A.strideRunM : A.strideWalkM; this.foot = -this.foot;

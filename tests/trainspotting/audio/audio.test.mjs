@@ -74,3 +74,34 @@ test('grave moments get no jingle', async () => {
   assert.equal(grave(at('funeral', 'tense')), false); assert.equal(grave(at('funeral', 'tense'), true), true);
   assert.equal(grave(at('overdose', 'tense', { solemn: false })), false);
 });
+
+test('the music follows rhythm games, the finale walk among them', async () => {
+  const { keepsBeat } = await mod('audio/sound.js');
+  class Stride { static id = 'stride'; }
+  assert.ok(keepsBeat({ name: 'dance' }) && keepsBeat({ name: 'rhythm' }) && keepsBeat({ name: 'stride' }) && keepsBeat(new Stride()));
+  assert.ok(!keepsBeat({ name: 'chase' }) && !keepsBeat(null));
+});
+
+test('phones keep fewer loops and decode rarer effects on demand', async () => {
+  const { Sound } = await mod('audio/sound.js');
+  const { isLean, CORE, Shelf, effectsIn } = await mod('audio/lean.js');
+  assert.ok(isLean({ userAgent: 'iPhone' }, {})); assert.ok(isLean({ userAgent: 'x' }, { matchMedia: () => ({ matches: true }) }));
+  assert.ok(!isLean({ userAgent: 'x', deviceMemory: 8 }, { matchMedia: () => ({ matches: false }) }));
+
+  const c = { decodeAudioData: (b, ok) => ok({}) };
+  const S = { c, lean: true, bufs: {}, kept: {}, bytes: async () => new ArrayBuffer(4), load: Sound.prototype.load };
+  for (const n of ['chase', 'club', 'rave']) { await S.load(`music/${n}.mp3`); await S.load(`music/${n}-hi.mp3`); }
+  for (const n of ['pub', 'rain']) await S.load(`sfx/amb-${n}.mp3`);
+  assert.deepEqual(Object.keys(S.bufs).sort(), ['music/club-hi.mp3', 'music/club.mp3', 'music/rave-hi.mp3', 'music/rave.mp3', 'sfx/amb-rain.mp3']);
+  S.bytes = async () => { throw new Error('offline'); };
+  assert.ok(await S.load('music/chase.mp3'), 'a dropped loop returns from its compressed copy');
+
+  const samples = {}, shelf = new Shelf(samples, async () => new ArrayBuffer(4), async () => ({ duration: 4 }), 10);
+  await shelf.want('ui'); await shelf.want('siren'); await shelf.want('flush'); shelf.touch('siren'); await shelf.want('vcr');
+  assert.ok(CORE.has('ui') && samples.ui && samples.siren && samples.vcr && !samples.flush);
+  assert.equal(await shelf.want('nonsense'), null);
+
+  class Game1 { tick() { this.g.sfx('clack'); } }
+  const found = effectsIn({ *run(g) { g.sfx('siren'); yield g.play('pool'); } }, { pool: Game1 });
+  assert.deepEqual([...found].sort(), ['clack', 'siren']);
+});
