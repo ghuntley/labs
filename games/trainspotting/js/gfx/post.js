@@ -1,5 +1,8 @@
-// HDR post chain: ambient occlusion, contact shadows, bounced light, volumetric light, depth of field, bloom, ACES and a grade.
+// HDR post chain: ambient occlusion, contact shadows, bounced light, volumetric light, reflections in wet ground,
+// depth of field, bloom, ACES and a grade.
 import * as THREE from './three.js';
+import { GRADE, gradeUniforms } from './grades.js';
+import { PUDDLE } from './materials.js';
 
 const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const HEAD = `varying vec2 vUv; uniform sampler2D tCol; uniform sampler2D tDepth; uniform vec2 uPx; uniform float uNear, uFar; uniform vec2 uTan, uShift;
@@ -120,11 +123,13 @@ const COC = `uniform float uFocus, uDof, uDead, uNearDof;
 float coc(float z){ float c = (z - uFocus) / max(z, 0.1); c = sign(c) * max(abs(c) - uDead, 0.0); if (c < 0.0) c *= uNearDof; return clamp(c * uDof, -1.0, 1.0); }
 `;
 // Occlusion, bounced light, haze and scattered light laid over the scene.
-const LIT = `uniform sampler2D tAO, tVolL; uniform float uAO, uVol, uHaze; uniform vec3 uHazeCol;
+const LIT = `uniform sampler2D tAO, tVolL, tMirror, tShaft; uniform float uAO, uVol, uHaze, uMirror, uShaft; uniform vec3 uHazeCol;
 vec3 lit(vec3 c, vec2 uv, float z){
   if (uAO > 0.0) { vec4 a = texture2D(tAO, uv);
     float l = dot(c, vec3(0.3, 0.6, 0.1));
     c = c * mix(1.0, a.a, uAO) + a.rgb * clamp(c / (l + 0.05), 0.0, 2.0) * 0.5 * min(1.0, 0.3 + l * 4.0); }
+  if (uMirror > 0.0) { vec4 m = texture2D(tMirror, uv) * uMirror; c = c * (1.0 - m.a * 0.5) + m.rgb; }
+  if (uShaft > 0.0) c += texture2D(tShaft, uv).rgb * uShaft;
   if (uHaze > 0.0) c = mix(c, uHazeCol, (1.0 - exp(-max(z - 4.0, 0.0) * uHaze)) * 0.6);
   if (uVol > 0.0) c += texture2D(tVolL, uv).rgb * uVol;
   return c; }
@@ -144,8 +149,66 @@ void main(){
   gl_FragColor = vec4(acc / ws, cover);
 }`;
 
-const COMP = HEAD + COC + LIT + `uniform sampler2D tRays, tBloom, tDof; uniform float uBloom, uExp, uSat, uCon, uTime, uFade, uFlash, uVig, uGrain, uMem, uHurt, uBars;
-uniform vec3 uTint, uRayCol, uFlashCol, uFadeCol; uniform vec4 uFxA, uFxB; uniform vec2 uFxC;
+// Reflections in wet ground, marched through the depth buffer. rgb: what is mirrored, premultiplied. a: how much.
+const mirror = N => HEAD + NORMAL + PUDDLE + `uniform mat4 uCamW; uniform sampler2D uNoise; uniform float uWetK, uSoak, uFloor;
+void main(){
+  vec2 c0 = snap(vUv); float d0 = texture2D(tDepth, c0).x; gl_FragColor = vec4(0.0);
+  if (d0 >= 0.99999) return;
+  vec3 p = vpos(c0); if (-p.z > 90.0) return;
+  vec3 W = (uCamW * vec4(p, 1.0)).xyz;
+  // the lie of the ground over a few pixels, steadier than one
+  vec2 e = uPx * 2.0; vec3 px = vpos(c0 + vec2(e.x, 0.0)) - vpos(c0 - vec2(e.x, 0.0)), py = vpos(c0 + vec2(0.0, e.y)) - vpos(c0 - vec2(0.0, e.y));
+  vec3 n = normalize(cross(px, py)); if (dot(n, p) > 0.0) n = -n;
+  vec3 wn = mat3(uCamW) * n; if (wn.y < 0.9) return;
+  float ground = 1.0 - smoothstep(1.5, 3.0, abs(W.y - uFloor)); // roofs and car tops keep their own sheen
+  float pud = puddleAt(uNoise, W.xz, max(uWetK, uSoak));
+  float grit = texture2D(uNoise, W.xz * 0.7).r;
+  float k = max(pud, max(uWetK, uSoak * 0.8) * (0.3 + 0.5 * grit)) * smoothstep(0.9, 0.97, wn.y) * ground;
+  if (k < 0.02) return;
+  vec2 jit = (texture2D(uNoise, W.xz * 2.1).gb - 0.5) * mix(0.1, 0.015, pud);
+  vec3 up = normalize(transpose(mat3(uCamW)) * vec3(jit.x, 1.0, jit.y));
+  vec3 V = normalize(p), R = reflect(V, up);
+  float F = 0.04 + 0.96 * pow(1.0 - max(dot(-V, up), 0.0), 5.0);
+  float j = ign(gl_FragCoord.xy), t = 0.1 + -p.z * 0.02, st = (0.25 + -p.z * 0.04) * ${(16 / N).toFixed(2)}, prev = 0.0; vec3 hit = vec3(0.0); float got = 0.0;
+  for (int i = 0; i < ${N}; i++) {
+    float tt = t + st * j; vec3 q = p + R * tt; if (q.z > -0.1) break;
+    vec2 uv = proj(q); if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) break;
+    float dz = lin(texture2D(tDepth, uv).x) + q.z;
+    if (dz < 0.0 && dz > -(st * 2.5 + 0.5)) {
+      float a = prev, b = tt;
+      for (int r = 0; r < 4; r++) { float m = (a + b) * 0.5; vec3 s = p + R * m; if (lin(texture2D(tDepth, proj(s)).x) + s.z < 0.0) b = m; else a = m; }
+      uv = proj(p + R * b);
+      vec2 ed = smoothstep(0.0, 0.1, uv) * (1.0 - smoothstep(0.88, 1.0, uv));
+      hit = min(texture2D(tCol, uv).rgb, vec3(16.0)); got = ed.x * ed.y; break;
+    }
+    prev = tt; t += st; st *= ${(1.1 + 2.0 / N).toFixed(3)};
+  }
+  float w = k * mix(0.3, 1.0, F) * (1.0 - smoothstep(50.0, 90.0, -p.z)) * got;
+  gl_FragColor = vec4(hit * w, w);
+}`;
+// Wet tarmac draws reflections out into long streaks.
+const STREAK = `varying vec2 vUv; uniform sampler2D tCol; uniform vec2 uDir;
+void main(){ vec4 c = vec4(0.0); float ws = 0.0; for (int i = -4; i <= 4; i++) { float w = exp(-float(i * i) / 10.0); c += texture2D(tCol, vUv + uDir * float(i)) * w; ws += w; } gl_FragColor = c / ws; }`;
+
+// Shafts of sunlight slanting down through water. uSea: surface height, falloff with depth, strength.
+const shafts = N => HEAD + `uniform mat4 uCamW; uniform vec4 uSea; uniform vec3 uSeaCol, uSeaDir; uniform float uTime; uniform sampler2D uNoise;
+void main(){
+  vec3 vp = vpos(vUv); float dist = length(vp); vec3 rd = mat3(uCamW) * (vp / dist), ro = uCamW[3].xyz;
+  float far = min(dist, 45.0); if (rd.y > 0.01) far = min(far, max(uSea.x - ro.y, 0.0) / rd.y);
+  float j = ign(gl_FragCoord.xy), acc = 0.0, st = far / ${N}.0;
+  for (int i = 0; i < ${N}; i++) {
+    float t = (float(i) + j) * st; vec3 p = ro + rd * t; float depth = max(uSea.x - p.y, 0.0);
+    vec2 q = p.xz + uSeaDir.xz / max(uSeaDir.y, 0.3) * depth;
+    float n = texture2D(uNoise, q * 0.07 + uTime * 0.006).r * 0.6 + texture2D(uNoise, q * 0.17 - uTime * 0.01).g * 0.4;
+    float s = smoothstep(0.54, 0.7, n);
+    acc += s * s * exp(-depth * uSea.y) * exp(-t * 0.03) * st;
+  }
+  float ph = 0.6 + 1.6 * pow(max(dot(rd, uSeaDir), 0.0), 3.0);
+  gl_FragColor = vec4(uSeaCol * acc * ph * uSea.z, 1.0);
+}`;
+
+const comp = rich => HEAD + COC + LIT + 'uniform float uExp;\n' + GRADE(rich) + `uniform sampler2D tRays, tBloom, tDof; uniform float uBloom, uSat, uCon, uTime, uFade, uFlash, uVig, uGrain, uMem, uHurt, uBars;
+uniform vec3 uTint, uRayCol, uFlashCol, uFadeCol;
 // Stephen Hill's fit of the ACES reference rendering and output transforms
 vec3 aces(vec3 x){
   const mat3 I = mat3(0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777);
@@ -153,38 +216,31 @@ vec3 aces(vec3 x){
   x = I * (x * 2.0); x = (x * (x + 0.0245786) - 0.000090537) / (x * (0.983729 * x + 0.4329510) + 0.238081);
   return clamp(O * x, 0.0, 1.0); }
 void main(){
-  vec2 uv = vUv;
-  // uFxA: haze, fever, drain, freeze. uFxB: warp, underwater, drunk, mono. uFxC: grain, scope.
-  float wob = uFxB.x + uFxB.y * 0.5 + uFxA.y * 0.5 + uFxB.z * 0.6;
-  if (wob > 0.001) uv += vec2(sin(uv.y * 9.0 + uTime * 1.7), cos(uv.x * 7.0 + uTime * 1.3)) * 0.008 * wob;
-  vec3 c = texture2D(tCol, uv).rgb;
-  if (uFxB.z + uFxA.x + uFxA.y > 0.001) { vec2 o = vec2(0.012 * uFxB.z * sin(uTime * 1.1) + 0.004 * uFxA.y, 0.004 * uFxA.x);
-    c = mix(c, texture2D(tCol, uv + o).rgb, 0.4 * min(1.0, uFxB.z + uFxA.x)); c.r = mix(c.r, texture2D(tCol, uv + o * 1.5).r, uFxA.y); }
+  vec2 uv = bend(vUv);
+  vec3 c = gather(uv);
   float z = lin(texture2D(tDepth, uv).x);
   c = lit(c, uv, z);
   if (uDof > 0.01) { vec4 b = texture2D(tDof, uv); c = mix(c, b.rgb, smoothstep(0.02, 0.25, max(abs(coc(z)), b.a * 0.8))); }
   c += texture2D(tRays, uv).r * uRayCol;
   vec3 bl = texture2D(tBloom, uv).rgb;
-  c += bl * (uBloom + uMem * 0.25 + uFxA.x * 0.5);
+  c += bl * (uBloom + uMem * 0.25);
+  c = develop(c, uv, z, bl);
   c *= uExp * uTint;
   c = aces(c);
-  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-  c = mix(vec3(l), c, uSat * (1.0 - uMem * 0.35) * (1.0 - uFxA.z * 0.8) * (1.0 - uFxB.w) * (1.0 - uFxA.w * 0.6) * (1.0 + uFxA.y * 0.4));
-  c = mix(c, c * vec3(0.55, 0.95, 1.15) + vec3(0.0, 0.02, 0.04), uFxB.y);
-  c = mix(c, c * vec3(1.15, 0.85, 0.6) + vec3(0.03, 0.01, 0.0), uFxA.w * 0.7);
-  c = mix(c, c * vec3(1.05, 1.0, 0.9), uFxA.x * 0.6);
+  c = tone(c, uv, uSat * (1.0 - uMem * 0.35));
   c = mix(c, c * vec3(1.08, 1.0, 0.86) + vec3(0.02, 0.012, 0.0), uMem * 0.6);
   c = pow(max(c, 0.0), vec3(1.0 / 2.2));
-  c = clamp((c - 0.5) * uCon + 0.5, 0.0, 1.0);
-  vec2 q = uv - 0.5; float v = dot(q, q);
-  c *= 1.0 - v * (uVig + uMem * 0.8 + uFxA.x * 0.8 + uFxA.y * 0.8);
-  if (uFxC.y > 0.001) { vec2 a = q * vec2(uPx.y / uPx.x, 1.0); float r = length(a); float m = smoothstep(0.46, 0.44, r); float x = step(0.002, abs(a.x)) * step(0.002, abs(a.y)); c *= mix(1.0, m * x, uFxC.y); }
-  c = mix(c, vec3(0.35, 0.02, 0.02), clamp(uHurt * smoothstep(0.08, 0.5, v), 0.0, 0.8));
-  float g = fract(sin(dot(uv * 913.7 + fract(uTime) * 61.0, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
-  c += g * uGrain * (1.0 + uMem + uFxC.x * 4.0 + uFxA.w * 2.0);
+  c = print_(c, uv, uCon);
+  vec2 q = vUv - 0.5; float v = dot(q, q);
+  c *= max(0.0, 1.0 - v * (uVig + uMem * 0.8 + uFxA.x * 0.6 + uFxA.z * 0.4));
+  c = sight(c, vUv);
+  if (uHurt > 0.001) { // the edges close in, dark and drained
+    float e = clamp(uHurt * smoothstep(0.06, 0.45, v + 0.02 * sin(uTime * 6.0) * uFxC.z), 0.0, 0.85);
+    c = mix(c, mix(vec3(luma(c)) * vec3(0.9, 0.35, 0.3), vec3(0.3, 0.03, 0.02), 0.5), e); }
+  c = grain(c, vUv, uGrain * (1.0 + uMem));
   c = mix(c, uFlashCol, uFlash);
   c = mix(c, uFadeCol, uFade);
-  if (uv.y < uBars || uv.y > 1.0 - uBars) c = vec3(0.0);
+  if (vUv.y < uBars || vUv.y > 1.0 - uBars) c = vec3(0.0);
   gl_FragColor = vec4(c, 1.0);
 }`;
 
@@ -226,10 +282,14 @@ export class Post {
     this.up = mk(UP, { tCol: V(null), uPx: V(new THREE.Vector2()), uK: V(1) }, { blending: THREE.AdditiveBlending, transparent: true });
     this.u = { ...this.base, tAO: V(null), tRays: V(null), tBloom: V(null), tVolL: V(null), tDof: V(null), uAO: V(0.8), uBloom: V(0.12), uExp: V(1), uSat: V(1), uCon: V(1.05), uTime: V(0), uFade: V(0), uFlash: V(0),
       uVig: V(0.7), uGrain: V(0.018), uMem: V(0), uFocus: V(3), uDof: V(0), uDead: V(0), uNearDof: V(1), uHurt: V(0), uBars: V(0), uVol: V(0), uHaze: V(0), uHazeCol: V(new THREE.Color()), uTint: V(new THREE.Color(1, 1, 1)), uRayCol: V(new THREE.Color(0, 0, 0)),
-      uFxA: V(new THREE.Vector4()), uFxB: V(new THREE.Vector4()), uFxC: V(new THREE.Vector2()), uFlashCol: V(new THREE.Color(1, 1, 1)), uFadeCol: V(new THREE.Color(0, 0, 0)) };
+      ...gradeUniforms(THREE), tMirror: V(null), tShaft: V(null), uMirror: V(0), uShaft: V(0), uFlashCol: V(new THREE.Color(1, 1, 1)), uFadeCol: V(new THREE.Color(0, 0, 0)) };
     this.dofPre = mk(DOFPRE, this.u);
     this.dof = mk(dof(q.dof || 12), { tCol: V(null), uPx: V(new THREE.Vector2()), uMax: V(8) });
-    this.comp = mk(COMP, this.u);
+    this.comp = mk(comp(q.mat >= 2), this.u);
+    this.mirror = q.mirror ? mk(mirror(q.mirror), { ...this.base, uCamW: this.vol.uniforms.uCamW, uNoise: this.vol.uniforms.uNoise, uWetK: V(0), uSoak: V(0), uFloor: V(0) }) : null;
+    this.streak = mk(STREAK, { tCol: V(null), uDir: V(new THREE.Vector2()) });
+    this.shafts = mk(shafts(q.mat >= 3 ? 20 : q.mat >= 2 ? 12 : 8), { ...this.base, uCamW: this.vol.uniforms.uCamW, uNoise: this.vol.uniforms.uNoise, uTime: this.vol.uniforms.uTime,
+      uSea: V(new THREE.Vector4()), uSeaCol: V(new THREE.Color()), uSeaDir: V(new THREE.Vector3(0, 1, 0)) });
     if (q.fxaa) this.fxaa = mk(FXAA, { tCol: V(null), uPx: this.base.uPx });
     this.targets = [];
   }
@@ -246,6 +306,8 @@ export class Post {
     this.aoA = this.rt(w / k, h / k); this.aoB = this.rt(w / k, h / k);
     this.volA = this.rt(w / 4, h / 4); this.volB = this.rt(w / 4, h / 4);
     this.rayA = this.rt(w / 4, h / 4); this.rayB = this.rt(w / 4, h / 4);
+    this.softA = this.rt(w / 4, h / 4); this.softC = this.rt(w / 8, h / 8); this.softD = this.rt(w / 8, h / 8);
+    if (this.mirror) { this.mirA = this.rt(w / 2, h / 2); this.mirB = this.rt(w / 2, h / 2); } this.shaftA = this.rt(w / 4, h / 4); this.shaftB = this.rt(w / 4, h / 4);
     this.dofA = this.rt(w / 2, h / 2); this.dofB = this.rt(w / 2, h / 2);
     this.dof.uniforms.uPx.value.set(1 / this.dofA.width, 1 / this.dofA.height); this.dof.uniforms.uMax.value = 5 * Math.min(1.5, Math.max(0.5, Math.min(w, h) / 1080));
     this.mips = []; let mw = w / 2, mh = h / 2;
@@ -270,9 +332,22 @@ export class Post {
       b.tSrc.value = this.aoB.texture; b.uDir.value.set(0, 1 / this.aoA.height); this.pass(this.bilat, this.aoA);
       this.u.tAO.value = this.aoA.texture; this.u.uAO.value = 0.85;
     } else this.u.uAO.value = 0;
-    const v = this.vol.uniforms;
+    const v = this.vol.uniforms, U = this.u;
+    v.uCamW.value.copy(cam.matrixWorld); v.uTime.value = time;
+    if (this.mirror && U.uMirror.value > 0) {
+      this.pass(this.mirror, this.mirA);
+      const S = this.streak.uniforms; S.tCol.value = this.mirA.texture; S.uDir.value.set(0.6 / this.mirA.width, 0); this.pass(this.streak, this.mirB);
+      S.tCol.value = this.mirB.texture; S.uDir.value.set(0, 1.6 / this.mirA.height); this.pass(this.streak, this.mirA);
+      U.tMirror.value = this.mirA.texture;
+    } else U.uMirror.value = 0;
+    if (U.uShaft.value > 0) { this.pass(this.shafts, this.shaftA); this.blurPass(this.shaftA, this.shaftB, 1.2); U.tShaft.value = this.shaftA.texture; }
+    if (U.uSoft.value > 0.001) { // a soft copy of the whole frame, for diffusion
+      const D = this.down.uniforms; D.uThr.value = 0;
+      D.tCol.value = this.main.texture; D.uPx.value.set(1.5 / this.w, 1.5 / this.h); this.pass(this.down, this.softA);
+      D.tCol.value = this.softA.texture; D.uPx.value.set(1 / this.softA.width, 1 / this.softA.height); this.pass(this.down, this.softC);
+      this.blurPass(this.softC, this.softD, 1.3); U.tSoft.value = this.softC.texture;
+    }
     if (this.u.uVol.value > 0) {
-      v.uCamW.value.copy(cam.matrixWorld); v.uTime.value = time;
       if (this.q.vol) { const sh = light?.shadow; if (sh?.map) { v.tShadow.value = sh.map.texture; v.uShadowM.value.copy(sh.matrix); } else v.uSunCol.value.setRGB(0, 0, 0); }
       this.pass(this.vol, this.volA); this.blurPass(this.volA, this.volB, 1.2); this.u.tVolL.value = this.volA.texture;
     }

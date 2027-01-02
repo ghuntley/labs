@@ -1,12 +1,13 @@
 // The renderer: loads a set, lights it and draws each frame.
 import * as THREE from './three.js';
 import { pack, setAniso, residency, nextScene, trimTextures, resident } from './assets.js';
-import { G, surface, loadNoise, installFog, fogU, lampU, matQuality, clearGlass, avgColor } from './materials.js';
+import { G, SURF, surface, loadNoise, installFog, fogU, lampU, matQuality, clearGlass, avgColor } from './materials.js';
 import { buildClutter, Contacts } from './clutter.js';
 import { decode, toGeometry, Volume, Batch } from './geo.js';
 import { Sky } from './sky.js';
 import { Post } from './post.js';
-import { LOOKS, INSIDE, insideFor } from './looks.js';
+import { LOOKS, INSIDE, STOCK, insideFor, stockFor } from './looks.js';
+import { Staging, houseLights } from './staging.js';
 import { META } from './meta.js';
 import { actorQuality, actorLight, crowdDetail } from '../cast/actor.js';
 import { buildLand, signMesh } from './land.js';
@@ -21,9 +22,9 @@ export const PACKS = ['base', 'world', 'play', 'leith', 'mates', 'fall', 'london
 export const QUALITY = {
   min: { name: 'Minimal', scale: 0.4, maxH: 270, mat: 0, shadow: 0, post: false, lights: 1, grass: 0, flora: 0.2, fx: 0.3, morphs: false, aniso: 1, clutter: 0 },
   low: { name: 'Low', scale: 0.6, maxH: 540, mat: 1, shadow: 0, post: true, ao: 6, aoDiv: 3, contact: 0, vol: 0, volLights: 2, dof: 8, bloom: 3, msaa: 0, lights: 2, grass: 0, flora: 0.4, fx: 0.4, morphs: 'few', aniso: 2, clutter: 0.3 },
-  medium: { name: 'Medium', scale: 0.8, maxH: 720, mat: 2, shadow: 1024, post: true, ao: 8, contact: 6, vol: 10, volLights: 3, dof: 12, rays: false, bloom: 4, msaa: 0, fxaa: true, lights: 3, grass: 0.35, flora: 0.7, fx: 0.7, morphs: true, aniso: 4, clutter: 0.6, probe: 64 },
-  high: { name: 'High', scale: 1, maxH: 1080, mat: 3, shadow: 2048, post: true, ao: 12, contact: 10, gi: true, vol: 20, volLights: 5, dof: 20, rays: true, bloom: 5, msaa: 4, lights: 5, grass: 1, flora: 1, fx: 1, morphs: true, aniso: 8, clutter: 1, probe: 128 },
-  ultra: { name: 'Ultra', scale: 1.25, maxH: 1440, mat: 3, shadow: 4096, post: true, ao: 16, contact: 14, gi: true, vol: 32, volLights: 6, dof: 28, rays: true, bloom: 6, msaa: 4, lights: 6, grass: 1.6, flora: 1.3, fx: 1.2, morphs: true, aniso: 8, clutter: 1, probe: 256 },
+  medium: { name: 'Medium', scale: 0.8, maxH: 720, mat: 2, shadow: 1024, post: true, ao: 8, contact: 6, vol: 10, volLights: 3, dof: 12, rays: false, bloom: 4, mirror: 14, msaa: 0, fxaa: true, lights: 3, grass: 0.35, flora: 0.7, fx: 0.7, morphs: true, aniso: 4, clutter: 0.6, probe: 64 },
+  high: { name: 'High', scale: 1, maxH: 1080, mat: 3, shadow: 2048, post: true, ao: 12, contact: 10, gi: true, vol: 20, volLights: 5, dof: 20, rays: true, bloom: 5, mirror: 24, msaa: 4, lights: 5, grass: 1, flora: 1, fx: 1, morphs: true, aniso: 8, clutter: 1, probe: 128 },
+  ultra: { name: 'Ultra', scale: 1.25, maxH: 1440, mat: 3, shadow: 4096, post: true, ao: 16, contact: 14, gi: true, vol: 32, volLights: 6, dof: 28, rays: true, bloom: 6, mirror: 32, msaa: 4, lights: 6, grass: 1.6, flora: 1.3, fx: 1.2, morphs: true, aniso: 8, clutter: 1, probe: 256 },
 };
 
 let PROPS = null;
@@ -115,7 +116,7 @@ export class View {
     if (!this.post) { r.toneMapping = THREE.ACESFilmicToneMapping; }
     this.world = new THREE.Group(); this.scene.add(this.world);
     this.dyn = new THREE.Group(); this.scene.add(this.dyn);
-    this.fx = new FX(this);
+    this.fx = new FX(this); this.staging = new Staging(this);
     this.contacts = new Contacts(); this.scene.add(this.contacts.mesh); this.blank = G.tVol.value;
     this.time = 0; this.grade = { fade: 0, flash: 0, hurt: 0, dof: 0, focus: 3, bars: 0, mem: 0, exp: 1, sat: 1 };
     this.focus = new THREE.Vector3(); this.sunDir = new THREE.Vector3(0, 1, 0); this.extraLights = [];
@@ -135,7 +136,14 @@ export class View {
     this.W = W; this.H = H;
   }
 
+  // Ways for a scene's own drawing to stage light. Each returns a handle whose fields may be changed as it runs.
+  dive(o = {}) { const s = this.staging.dive({ own: this.sky.mesh.visible, ...o }); s.held = true; return s; }       // { top, mouth: [x, z, r], k }
+  surface() { this.staging.surface(); }
+  travel(o = {}) { return this.staging.travel(o, o.scenery !== false); }      // { kind, speed, night, ground, left, right, sweep }
+  stretch(o = {}) { return this.staging.stretch(o); }                          // { dir, from, k, squeeze, breathe }
+
   clear() {
+    this.staging.reset(); G.uRain.value = 0;
     this.world.traverse(o => { if (o.userData.own) { if (!o.userData.keepGeo) o.geometry?.dispose(); if (o.userData.ownMat) o.material.dispose(); } if (o.isInstancedMesh) o.dispose(); });
     this.set?.vol?.dispose(); G.tVol.value = G.tDir.value = this.blank; G.uWear.value.w = 0; G.uProbe.value.w = 0; this.contacts.begin(); this.contacts.end();
     this.world.clear(); this.dyn.clear(); this.fx.clear(); this.extraLights = []; this.spot.intensity = 0; this.set = null; this.land = null; this.flora = null;
@@ -178,6 +186,7 @@ export class View {
     G.uWear.value.set(d.wear ?? 0.5, indoor ? 1 : 0, 0, vol ? 1 : 0);
     if (vol) { const t = vol.textures(); G.tVol.value = t.vol; G.tDir.value = t.dir; G.uVolLo.value.set(...t.lo); G.uVolK.value.set(...t.k); }
     this.ground = indoor ? null : avgColor(d.hf.layers[0]);
+    this.soak = !indoor && d.hf.layers.some((l, i) => i === 0 && SURF[l]?.wet > 1) ? 1 : !indoor && groups.some(g => SURF[g.m]?.wet > 1 && g.idx.length > 300) ? 0.6 : 0;
 
     // sun direction
     let sunA = opts.sun || d.sun || look.sun;
@@ -206,8 +215,10 @@ export class View {
     trimTextures();
     for (const f of d.fx) this.fx.add(f);
     if (indoor) this.capture();
-    if (look.rain && !indoor) this.fx.weather('rain');
+    if (look.rain && !indoor && opts.weather !== 'rain') this.fx.weather('rain');
     if (opts.weather) this.fx.weather(opts.weather);
+
+    this.staging.setup();
     return this.set;
   }
 
@@ -226,6 +237,13 @@ export class View {
     if (this.indoor) this.ins = { ...INSIDE[insideFor(lookName)], ...(opts.ins || {}) };
     this.applyLook(opts);
     if (this.indoor) this.capture();
+    this.staging.setup();
+  }
+
+  mirrorK() {
+    if (!this.post?.mirror) return;
+    const wet = this.indoor ? 0 : G.uWet.value, soak = this.indoor ? 0 : this.soak || 0, u = this.post.mirror.uniforms;
+    u.uWetK.value = wet; u.uSoak.value = soak; this.post.u.uMirror.value = wet > 0 || soak > 0 ? (this.look?.lamps ? 0.9 : 0.5) : 0;
   }
 
   // Photographs the lit room from its middle for reflections.
@@ -252,7 +270,12 @@ export class View {
     this.sun.intensity = I ? L.sunI * I.sun * 1.3 * (this.q.shadow || simple ? 1 : 0.25) : L.sunI; // unshadowed sun would flood a room
     this.sun.visible = true;
     G.uSunDir.value.copy(this.sunDir); G.uSunCol.value.setRGB(...L.sunCol).multiplyScalar(this.sun.intensity);
-    G.uWet.value = I ? 0 : (L.wet || 0);
+    const raining = !I && (!!L.rain || opts.weather === 'rain');
+    G.uRain.value = raining ? 1 : 0; G.uWet.value = I ? 0 : L.wet ?? (raining ? 0.8 : 0); this.mirrorK();
+    const S = this.stock = stockFor(L, I, opts.look), own = I || L, house = houseLights(I);
+    if (house) { S.shade = STOCK.shade; S.high = STOCK.high; S.con = L.con; S.sat = L.sat; S.toe = STOCK.toe; }
+    G.uGrime.value = S.grime;
+    const air = house ? 1 : I?.air ?? 1;
     const ext = I ? 14 : (opts.shadowExt || (this.q.shadow < 2048 ? 24 : 32)); this.shadowExt = ext;
     const sc = this.sun.shadow.camera; sc.left = sc.bottom = -ext; sc.right = sc.top = ext; sc.near = 1; sc.far = 200; sc.updateProjectionMatrix();
     const fog = this.scene.fog;
@@ -265,33 +288,44 @@ export class View {
       fog.color.setRGB(0.02, 0.02, 0.02); fog.density = 0; fogU.fogX.value.set(0, 0.05, 0, 0); fogU.fogSun.value.setRGB(0, 0, 0);
       this.hemi.intensity = simple ? 1.2 : 0; this.hemi.color.setRGB(...I.bake); this.hemi.groundColor.setRGB(0.3, 0.25, 0.2);
       if (simple) this.hemi.intensity = I.sun ? 1.6 : 0.9;
-      actorLight.uFill.value.setRGB(0.03, 0.03, 0.035); actorLight.uRim.value.setRGB(0.04, 0.04, 0.05);
+      actorLight.uFill.value.setRGB(...(I.fill || [0.03, 0.03, 0.035])); actorLight.uRim.value.setRGB(...(I.rim || [0.05, 0.05, 0.06]));
       if (!this.set?.vol) actorLight.uFill.value.setRGB(0.1, 0.1, 0.1);
+      // the middle of this room's light, about which its contrast turns
+      const vol = this.set?.vol; let mid = 1;
+      if (vol) { if (!vol.mean) { let a = 0, b = 0; const D = vol.data; for (let i = 0; i < D.length; i += 2) { a += D[i]; b += D[i + 1]; } vol.mean = [a / (D.length / 2) / 255, b / (D.length / 2) / 255]; }
+        const A = G.uBake.value, B = G.uBake2.value, lum = c => c.r * 0.3 + c.g * 0.6 + c.b * 0.1; mid = Math.max(0.05, (lum(A) * vol.mean[0] + lum(B) * vol.mean[1]) * 1.1); }
+      G.uShape.value.set(vol && !house ? I.shape || 0 : 0, mid, 0, 0);
       const avg = META.sky[this.set?.d.env || 'room'].avg, e = this.scene.environmentIntensity;
       G.uProbeE.value.set(avg[0] * e, avg[1] * e, avg[2] * e);
       G.uBounce.value.setRGB(0, 0, 0); G.uRimL.value.setRGB(0, 0, 0);
       this.lightK = I.lampI;
     } else {
+      G.uShape.value.x = 0;
       this.scene.environmentIntensity = L.env;
       G.uAmb.value = 1; G.uBake.value.setRGB(0, 0, 0); G.uBake2.value.setRGB(0, 0, 0);
       lampU.uLamp.value = L.lamps ? 1 : 0; lampU.uPane.value.setRGB(0.2, 0.2, 0.2);
-      fog.color.setRGB(...L.fogCol); fog.density = L.fog;
-      fogU.fogX.value.set(opts.fogBase || 0, L.fogH || 0.03, L.fog * 0.1, 0.95);
+      // under floodlights the air over the pitch is kept clear, whatever the night beyond it holds
+      const fogD = L.flood ? Math.min(L.fog, 0.006) : L.fog;
+      fog.color.setRGB(...L.fogCol); fog.density = fogD;
+      fogU.fogX.value.set(opts.fogBase || 0, L.fogH || 0.03, fogD * 0.1, 0.95);
       fogU.fogSun.value.setRGB(...L.sunCol).multiplyScalar(L.night ? 0.01 : L.sunI * 0.05); fogU.fogSunDir.value.copy(this.sunDir);
       const avg = L.night ? [0.1, 0.13, 0.2] : META.sky[L.sky].avg;
       this.hemi.color.setRGB(...avg); this.hemi.groundColor.setRGB(avg[0] * 0.4, avg[1] * 0.38, avg[2] * 0.3); this.hemi.intensity = simple ? 2.6 * L.env : 0;
       actorLight.uFill.value.setRGB(avg[0], avg[1], avg[2]).multiplyScalar(L.night ? 0.5 : 0.12);
-      actorLight.uRim.value.setRGB(...L.sunCol).multiplyScalar(L.night ? 0.06 : 0.05 * L.sunI);
+      actorLight.uRim.value.setRGB(...L.sunCol).multiplyScalar(L.night ? 0.06 : 0.07 * Math.max(1.2, L.sunI));
+      if (L.fill) actorLight.uFill.value.setRGB(...L.fill); if (L.rim) actorLight.uRim.value.setRGB(...L.rim);
       this.lightK = L.lamps ? 3 : 0.6;
       // light the sun throws back off the ground, a little richer than the ground's own colour
       const g = this.ground || [0.1, 0.1, 0.08], gl = (g[0] + g[1] + g[2]) / 3, k = L.sunI * Math.max(0.25, this.sunDir.y) * 1.6;
       G.uBounce.value.setRGB(...[0, 1, 2].map(i => (g[i] * 0.6 + gl * 0.4 + 0.04) * L.sunCol[i] * k));
       G.uRimL.value.setRGB(...L.sunCol).multiplyScalar(L.night ? 0.05 : 0.06 * L.sunI);
     }
+    actorLight.uRim2.value.setRGB(...(own.rim2 || [0, 0, 0])); actorLight.uKey.value = own.key || 0;
     this.exposure = (I ? (I.exp || 1.15) : L.exp) * (opts.exp || 1);
     if (this.post) {
       const u = this.post.u, v = this.post.vol.uniforms, ao = this.post.ao.uniforms;
-      u.uCon.value = L.con; u.uTint.value.setRGB(...L.tint); u.uBloom.value = I ? 0.14 : L.night ? 0.24 : 0.09;
+      u.uCon.value = S.con; u.uTint.value.setRGB(...S.tint); u.uBloom.value = (house ? null : own.bloom) ?? (I ? 0.14 : L.night ? 0.24 : 0.09);
+      u.uShade.value.setRGB(...S.shade); u.uHigh.value.setRGB(...S.high); u.uStock.value.set(S.vib, S.toe, S.halo, S.fringe); u.uVig.value = S.vig; u.uGrain.value = S.grain;
       const sun = this.sun.intensity;
       ao.uContact.value = sun > 0.3 ? Math.min(0.55, 0.2 + sun * 0.12) : 0; ao.uGI.value = I ? 0.3 : 0.25;
       v.uNoise.value = G.uNoise.value; v.uSunDir.value.copy(this.sunDir);
@@ -299,12 +333,14 @@ export class View {
       if (I && vol) { v.uBoxLo.value.set(...vol.lo); v.uBoxHi.value.set(vol.lo[0] + vol.size[0], vol.lo[1] + vol.size[1], vol.lo[2] + vol.size[2]); }
       else { v.uBoxLo.value.setScalar(-1e5); v.uBoxHi.value.setScalar(1e5); }
       if (I) {
-        v.uSunCol.value.setRGB(...L.sunCol).multiplyScalar(sun * 2.2); v.uFog.value.set(0.04, 0, 0, 30); v.uOut.value = 0;
-        u.uHaze.value = 0.004; u.uHazeCol.value.setRGB(...I.bake).multiplyScalar(0.025 * I.bakeI).add(new THREE.Color(0.015, 0.01, 0.006).multiplyScalar(I.lampI));
-        this.glowK = 0.0006;
+        v.uSunCol.value.setRGB(...L.sunCol).multiplyScalar(sun * 2.2); v.uFog.value.set(0.04 * air, 0, 0, 30); v.uOut.value = 0;
+        const lc = I.lamp || [1.0, 0.68, 0.4];
+        u.uHaze.value = 0.004 * air; u.uHazeCol.value.setRGB(...I.bake).multiplyScalar(0.025 * I.bakeI).add(new THREE.Color(lc[0] * 0.015, lc[1] * 0.015, lc[2] * 0.015).multiplyScalar(I.lampI));
+        this.glowK = 0.0006 * Math.sqrt(air);
       } else {
-        v.uSunCol.value.setRGB(...L.sunCol).multiplyScalar(sun * (L.night ? 1.0 : 0.6)); v.uFog.value.set(Math.min(0.012, 0.003 + L.fog * 0.5), opts.fogBase || 0, 0.06, 70); v.uOut.value = 0.6;
-        u.uHaze.value = 0; this.glowK = L.lamps ? 0.0015 : 0.0005;
+        const clear = L.flood || L.sea ? 0.25 : 1;
+        v.uSunCol.value.setRGB(...L.sunCol).multiplyScalar(sun * (L.night ? 1.0 : 0.6) * clear); v.uFog.value.set(Math.min(0.012, 0.003 + L.fog * 0.5), opts.fogBase || 0, 0.06, 70); v.uOut.value = 0.6;
+        u.uHaze.value = 0; this.glowK = (L.lamps ? 0.0015 : 0.0005) * (G.uWet.value ? 1.5 : 1) * (L.flood ? 0.3 : 1);
       }
       u.uVol.value = 1;
     }
@@ -325,12 +361,14 @@ export class View {
   updateLights() {
     const all = this.set ? this.set.lights.concat(this.extraLights) : this.extraLights;
     const f = this.focus;
-    const cand = all.filter(l => !l.off && (l.dyn || l.k !== 'lamp' || this.ins || this.look.lamps)).map(l => ({ l, d: (l.p[0] - f.x) ** 2 + (l.p[2] - f.z) ** 2 - (l.dyn ? 400 : 0) })).sort((a, b) => a.d - b.d);
+    const masts = this.staging.mode === 'flood' ? this.staging.masts : null;
+    const cand = all.filter(l => !l.off && (l.dyn || l.k !== 'lamp' || this.ins || this.look.lamps) && !masts?.has(l)).map(l => ({ l, d: (l.p[0] - f.x) ** 2 + (l.p[2] - f.z) ** 2 - (l.dyn ? 400 : 0) })).sort((a, b) => a.d - b.d);
     this.pool.forEach((pl, i) => {
       const l = cand[i]?.l; pl.userData.k = l?.k; if (!l) { pl.intensity = 0; return; }
       let fl = 1;
       if (l.k === 'fire') fl = 0.82 + 0.1 * Math.sin(this.time * 11 + i) + 0.08 * Math.sin(this.time * 23.7 + i * 2) + 0.06 * Math.sin(this.time * 5.3);
       if (l.k === 'candle') fl = 0.92 + 0.08 * Math.sin(this.time * 9 + i * 3);
+      if (!l.dyn) fl *= this.staging.uneasy;
       pl.position.set(l.p[0], l.p[1], l.p[2]); pl.color.set(l.c); pl.distance = l.r * 1.6;
       pl.intensity = l.i * fl * (l.dyn ? 6 : this.ins ? 2.2 * this.lightK : 2.5 * this.lightK);
     });
@@ -342,14 +380,16 @@ export class View {
     this.placeSun();
     G.uPlayer.value.copy(this.focus); G.uClear.value = this.clearView ? 1 : 0;
     if (!this.indoor) G.uWear.value.z = this.focus.y;
+    this.staging.update(dt);
     this.updateLights();
     this.land?.update(dt); this.flora?.update(dt); this.fx.update(dt);
     this.cam.updateMatrixWorld(); crowdDetail(this.dyn, this.cam, !!this.fixed);
     const g = this.grade;
     if (this.post) {
       const u = this.post.u, L = this.look || LOOKS.day;
-      u.uExp.value = (this.exposure || 1) * g.exp; u.uSat.value = L.sat * g.sat * 1.12; u.uFade.value = g.fade; u.uFlash.value = g.flash; u.uHurt.value = g.hurt;
-      applyGrades(u, g.fx || {}, this);
+      u.uExp.value = (this.exposure || 1) * g.exp; u.uSat.value = (this.stock?.sat ?? L.sat) * g.sat * 1.12; u.uFade.value = g.fade; u.uFlash.value = g.flash; u.uHurt.value = g.hurt;
+      applyGrades(u, g.fx || {}, this, dt);
+      if (this.post.mirror) this.post.mirror.uniforms.uFloor.value = this.focus.y;
       u.uDof.value = g.dof; u.uFocus.value = g.focus; u.uDead.value = g.dead || 0; u.uNearDof.value = g.nearDof ?? 1;
       this.cam.updateMatrixWorld();
       this.post.ao.uniforms.uL.value.copy(this.sunDir).transformDirection(this.cam.matrixWorldInverse);
@@ -359,7 +399,7 @@ export class View {
         if (k) { vu.uLP.value[i].set(pl.position.x, pl.position.y, pl.position.z, k * pl.intensity); vu.uLC.value[i].copy(pl.color); } else vu.uLP.value[i].w = 0;
       } u.uBars.value = g.bars; u.uMem.value = Math.max(g.mem, this.baseMem || 0);
       let amt = 0; const sp = (this._sp = this._sp || new THREE.Vector2());
-      if (!this.indoor && !L.night && L.sunI > 1.5) {
+      if (!this.indoor && !L.night && L.sunI > 1.5 && !this.sea) {
         this.cam.updateMatrixWorld();
         const dir = this.cam.getWorldDirection(_s), facing = dir.dot(this.sunDir);
         if (facing > 0.2) { _p.copy(this.cam.position).addScaledVector(this.sunDir, 500).project(this.cam); sp.set(_p.x * 0.5 + 0.5, _p.y * 0.5 + 0.5); amt = Math.min(1, (facing - 0.2) * 2); u.uRayCol.value.setRGB(...L.sunCol).multiplyScalar(0.06 * L.sunI); }

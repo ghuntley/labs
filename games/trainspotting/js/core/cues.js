@@ -26,8 +26,8 @@ export const ONCE = L(`
   jump vault roll dodge stumble shoot pot slap toast shake grab`);
 export const GAITS = L(`walk walkFast walkSlow jog run sprint limp sneak carry stagger swagger`);
 
-export const LOOKS = L(`day overcast rain golden sunset dawn dusk night floodlit mist`);
+export const LOOKS = L(`day overcast rain golden sunset dawn dusk night floodlit mist underwater`);
 export const INSIDE = L(`day dim night warm squalid pub club clinical fever neon`);
 // Screen treatments for g.grade(). All run 0..1.
-export const GRADES = L(`haze fever drain freeze warp underwater drunk mono grain scope`);
+export const GRADES = L(`haze fever drain freeze warp underwater drunk mono grain scope stretch bleach rush vhs chill`);
 export const BURSTS = L(`dust splash spark smoke leaves earth paper glass glint breath beer notes feathers debris bubbles confetti spit steam`);
