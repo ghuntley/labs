@@ -2,7 +2,7 @@
 import * as THREE from './three.js';
 import { inflate, decode } from '../pack.js';
 
-const REV = '11e5bac0'; // set by tests/left-hand-of-darkness/stamp.mjs
+const REV = '38444d89'; // set by tests/left-hand-of-darkness/stamp.mjs
 const base = new URL('../../assets/', import.meta.url);
 export const assetUrl = name => new URL(`${name}?v=${REV}`, base).href;
 

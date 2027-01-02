@@ -168,6 +168,8 @@ def barrel(m, x, y, z=0, s=1):
     with m.at(x, y, z, s=s):
         m.lathe(PLANK, [(0, 0), (.3, 0), (.37, .45), (.3, .9), (0, .9)], n=14)
         for h, r in ((.15, .335), (.75, .335)): m.torus(IRONM, 0, 0, h, r, .015, 14, 4)
+        if not m.grid:
+            with m.detail(): m.torus(IRONM, 0, 0, .45, .375, .012, 14, 3); m.torus(TIMBER, 0, 0, .9, .29, .025, 14, 3)
 
 
 def crate(m, x, y, z=0, s=.8, rz=0):
@@ -176,6 +178,10 @@ def crate(m, x, y, z=0, s=.8, rz=0):
         for k in (-1, 1):
             for j in (-1, 1): m.box(TIMBER, k * .47, j * .47, 0, .1, .1, 1)
             m.box(TIMBER, 0, k * .5, .45, 1, .04, .12)
+            if not m.grid:
+                with m.detail():
+                    m.beam(TIMBER, (k * .51, -.42, .08), (k * .51, .42, .92), .03, .1)
+                    for j in (-1, 1): m.box(IRONM, k * .47, j * .47, .96, .12, .12, .06)
 
 
 def sack(m, x, y, z=0, rz=0, c='#a89878', s=1):
@@ -312,6 +318,16 @@ def stall(m):
     m.sheet(M('banner', '#8a4a2a'), lambda u, v: ((u - .5) * 3.4, (v - .5) * 2, 2.2 + v * .5 - .08 * math.sin(u * 3.14)), 6, 4, two=False)
     r = random.Random(2)
     for i in range(14): m.ball(plain(r.choice(['#a86a30', '#7a8a40', '#8a3a2a'])), r.uniform(-1.3, 1.3), r.uniform(-.4, .4), .97, .08, sub=1)
+    with m.detail():
+        # valance, baskets of goods and wares hung from the beam
+        m.sheet(M('banner', '#a8843a'), lambda u, v: ((u - .5) * 3.4, -1.0, 2.2 - v * (.22 + .08 * abs(math.sin(u * 25)))), 32, 1, two=False)
+        m.rod(TIMBER, (-1.5, -.7, 2.1), (1.5, -.7, 2.1), .04, n=6)
+        for i in range(3):
+            x = -1 + i; m.lathe(M('stubble', '#c8a870', .3), [(0, 0), (.2, 0), (.28, .18), (.26, .18), (0, .1)], x, .25, .9, 10)
+            for k in range(5): m.ball(plain(['#a86a30', '#7a8a40', '#8a3a2a'][i]), x + math.cos(k * 1.3) * .12, .25 + math.sin(k * 1.3) * .12, 1.08, .08, sub=1)
+        for i in range(5):
+            x = -1.2 + i * .6; m.rod(plain('#8a7a60'), (x, -.7, 2.1), (x, -.7, 1.85), .008, n=3); m.ball(plain(['#8a5a30', '#6a6a30', '#a08050'][i % 3]), x, -.7, 1.75, .08, (1, 1, 1.6), 1)
+        crate(m, -1.0, .1, 0, .55, 10); sack(m, .9, 0, 0, 20)
 @model()
 def woodpile(m):
     for j in range(4):

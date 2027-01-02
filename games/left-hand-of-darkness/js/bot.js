@@ -24,10 +24,12 @@ export class Bot {
   think(dt) {
     const g = this.g, I = { ...NO_INPUT }; this.t += dt; this.cool -= dt;
     if (g.failed) { if ((this.failT = (this.failT || 0) + dt) > 1) { this.failT = 0; g.retry(); } return I; }
-    if (g.talk) { if (g.talk.t > (this.o.talkS ?? 0.05)) g.advance(); return I; }
+    if (g.talk) { this.ct = 0; if (g.talk.t > (this.o.talkS ?? 0.05)) g.advance(); return I; }
     if (g.choice) {
       this.ct = (this.ct || 0) + dt;
-      if (this.ct > (this.o.talkS ?? 0.05)) { this.ct = 0; const o = g.choice.k === 'again' ? g.choice.opts[1] : g.choice.opts.find(o => o.g > 0) || g.choice.opts[0]; g.choose(o.i); }
+      // a test driver may be given time to answer the opening question itself
+      const hold = this.o.holdS && g.choice.k === 'parley' && !g.parley.log.length && !g.parley.tries ? this.o.holdS : (this.o.talkS ?? 0.05);
+      if (this.ct > hold) { this.ct = 0; const o = g.choice.k === 'again' ? g.choice.opts[1] : g.choice.opts.find(o => o.g > 0) || g.choice.opts[0]; g.choose(o.i); }
       return I;
     }
     const m = g.mode && g.mode !== g.idle ? g.mode : null;

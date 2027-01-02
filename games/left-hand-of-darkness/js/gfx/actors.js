@@ -5,7 +5,7 @@ import * as THREE from './three.js';
 import { unpack, tex, touch, forget } from './assets.js';
 import { undelta, interleave } from '../pack.js';
 import { clamp, lerp, damp, smooth } from '../util.js';
-import { noiseTexture } from './materials.js';
+import { noiseTexture, scatter, U, settings } from './materials.js';
 
 const NB = 26;
 export const LIB = { clips: null, B: {}, par: [] };
@@ -77,15 +77,16 @@ export function loadBody(name) {
 }
 
 function skinMaterial(def, u, hair) {
-  const mat = new THREE.MeshStandardMaterial({ map: def.map, normalMap: look.detail ? def.nmap : null, roughness: 1, metalness: 0 });
+  const tier = settings.tier;
+  const mat = new THREE.MeshStandardMaterial({ map: def.map, normalMap: look.detail || tier ? def.nmap : null, roughness: 1, metalness: 0 });
   if (hair) { mat.alphaTest = 0.4; mat.side = THREE.DoubleSide; mat.normalMap = null; }
   const detail = look.detail && !hair;
   mat.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, u, { uKey: look.key, uKeyD: look.keyDir, tDye: { value: def.nmap }, uRim: look.rim, uFill: look.fill, uFrost: look.frost, tWeave: look.cloth, tNz: { value: noiseTexture() } });
+    Object.assign(sh.uniforms, u, { uKey: look.key, uKeyD: look.keyDir, tDye: { value: def.nmap }, uRim: look.rim, uFill: look.fill, uFrost: look.frost, tWeave: look.cloth, tNz: { value: noiseTexture() }, uBounce: U.uBounce });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 rm; varying vec2 vRM; varying vec3 vBind; varying vec3 vBN;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRM = rm; vBind = position; vBN = normal;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec2 vRM; varying vec3 vBind; varying vec3 vBN; uniform vec4 uDye; uniform vec4 uFx; uniform vec3 uRim; uniform vec3 uFill; uniform vec3 uTint; uniform float uFrost; uniform sampler2D tWeave; uniform sampler2D tNz; uniform sampler2D tDye; uniform vec3 uKey; uniform vec3 uKeyD;
+      varying vec2 vRM; varying vec3 vBind; varying vec3 vBN; uniform vec4 uDye; uniform vec4 uFx; uniform vec3 uRim; uniform vec3 uFill; uniform vec3 uTint; uniform float uFrost; uniform sampler2D tWeave; uniform sampler2D tNz; uniform sampler2D tDye; uniform vec3 uKey; uniform vec3 uKeyD; uniform vec3 uBounce; float gSkin = 0., gFuzz = 0.;
       ${detail ? '#define DETAIL' : ''}`)
       .replace('#include <map_fragment>', `#include <map_fragment>
         vec3 nrmTex = vec3(.5,.5,0.);
@@ -107,6 +108,13 @@ function skinMaterial(def, u, hair) {
         float near = 1. - smoothstep(3., 12., length(vViewPosition));
         diffuseColor.rgb *= 1. + (wv - .5) * isCloth * near * mix(.55, 1.1, isFur);
         #endif
+        gSkin = isSkin; gFuzz = isCloth * (1. - isLeath);
+        // pores and oil on skin, scuffs and mud toward the hem
+        float pore = .5, soil = 0.;
+        ${tier ? `pore = texture2D(tNz, vBind.xy * 23. + vBind.z * 11.).b;
+        soil = (1. - smoothstep(.05, .55, vBind.y + (texture2D(tNz, vBind.zy * 5. + vBind.x * 3.).r - .5) * .5)) * isCloth;
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.72, .66, .6) + vec3(.02, .016, .012), soil * .6);
+        diffuseColor.rgb *= 1. + (pore - .5) * .08 * isSkin;` : ''}
         float fr = 0.;
         if (uFrost + uFx.z > 0.) {
           // rime gathers on the shoulders, the hood and low on the legs
@@ -116,7 +124,7 @@ function skinMaterial(def, u, hair) {
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.78, .82, .88), fr * .6);
         }
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.62, .68, .78) * (.6 + dot(diffuseColor.rgb, vec3(.33))), uFx.y);`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(vRM.x / 255. + (wv - .5) * .2 * isLeath, .05, 1.);')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(vRM.x / 255. + (wv - .5) * .2 * isLeath + (pore - .5) * (.25 * isSkin + .2 * isMetal + .15 * isLeath) + soil * .15, .05, 1.);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = isMetal * .9;')
       .replace('#include <normal_fragment_maps>', `#ifdef USE_NORMALMAP
         vec3 mapN = vec3((nrmTex.xy*2.-1.), 0.);
@@ -132,20 +140,26 @@ function skinMaterial(def, u, hair) {
           vec3 lit = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
           reflectedLight.indirectDiffuse += isSkin * lit * vec3(.22, .07, .03) * (1. - nv * .5);
           reflectedLight.indirectDiffuse += isCloth * (1. - isLeath) * (lit * 1.6 + uFill) * pow(1. - nv, 3.) * (.5 + isFur);
+          reflectedLight.indirectDiffuse += diffuseColor.rgb * uBounce * saturate(.5 - inverseTransformDirection(normal, viewMatrix).y * .5) * (1. - isMetal);
         }`)
       .replace('#include <opaque_fragment>', `{
         float nv = saturate(dot(normal, normalize(vViewPosition)));
         outgoingLight += diffuseColor.rgb * uFill * (.4 + .6*nv) * (1.-metalnessFactor);
         // a soft key beside the camera keeps faces readable in any light
         float kl = saturate(dot(normal, uKeyD) * .6 + .4);
-        outgoingLight += diffuseColor.rgb * uKey * kl * kl * (1. - metalnessFactor * .7) * mix(vec3(1.), vec3(1.08, .97, .92), isSkin);
-        outgoingLight += uRim * pow(1.-nv, 3.) * (.5 + .5*normal.y);
+        // red light travels furthest under the skin, so the shadow's edge runs warm
+        vec3 kw = mix(vec3(kl * kl), pow(vec3(kl), vec3(1.6, 2.1, 2.3)), isSkin);
+        outgoingLight += diffuseColor.rgb * uKey * kw * (1. - metalnessFactor * .7) * mix(vec3(1.), vec3(1.08, .97, .92), isSkin);
+        // rim light from behind and opposite the key
+        float back = saturate(dot(normal, normalize(vec3(-uKeyD.x, .35, -.6))) * .7 + .4);
+        outgoingLight += uRim * pow(1.-nv, 3.) * (.5 + .5*normal.y) * ${tier ? '(.6 + .8 * back) * mix(vec3(1.), vec3(1.25, .8, .7), isSkin)' : '1.'};
         outgoingLight += vec3(1.,.85,.7) * uFx.x;
         outgoingLight += vec3(.75,.85,1.) * uFx.w * (.3 + 1.5*pow(1.-nv,2.));
       }
       #include <opaque_fragment>`);
+    if (tier) sh.fragmentShader = scatter(sh.fragmentShader, 'mix(vec3(.6), vec3(1., .35, .2), gSkin)', '(gSkin * 1.2 + gFuzz * .35)');
   };
-  mat.customProgramCacheKey = () => 'skin' + (hair ? 'h' : '') + (detail ? 'd' : '');
+  mat.customProgramCacheKey = () => 'skin' + (hair ? 'h' : '') + (detail ? 'd' : '') + (tier ? 't' : '');
   return mat;
 }
 
@@ -279,10 +293,19 @@ export const POSES = {
   offer(P, t, k) { arm(P, 'L', 1.2, 0.9 * k + 0.2, 0.5); arm(P, 'R', 1.2, 0.9 * k + 0.2, 0.5); },
   point(P) { arm(P, 'R', 0.5, 1.3, 0.1); },
   brace(P, t) { rx(P, 'spine', 0.2); rx(P, 'chest', 0.15); rx(P, 'head', 0.2); arm(P, 'L', 0.9, 1.3, 1.6); arm(P, 'R', 1.0, 1.2, 1.7); },
-  hang(P, t) {
-    torso(P, -0.1, Math.sin(t * 2) * 0.1); P.h[0] = 0; P.h[1] = 1; P.h[2] = 0;
-    leg(P, 'L', 0.3 + Math.sin(t * 3) * 0.2, 0.5, 0.1); leg(P, 'R', 0.1 - Math.sin(t * 3) * 0.2, 0.4, 0.1);
-    arm(P, 'L', -1.2, 0.3, 0.3); arm(P, 'R', -1.1, 0.4, 0.4);
+  // on a rope against a wall of ice, feet scrabbling for purchase
+  hang(P, t, k) {
+    const a = Math.sin(t * 3.2), b = Math.sin(t * 1.3);
+    torso(P, -0.1, b * 0.15, b * 0.08, -0.5); P.h[0] = b * 0.04; P.h[1] = 1; P.h[2] = -0.15;
+    leg(P, 'L', 1.0 + a * 0.3, 1.3 - a * 0.3, 0.18, 0.2); leg(P, 'R', 0.5 - a * 0.3, 0.8 + a * 0.3, 0.18, 0.4);
+    arm(P, 'L', -1.25, 0.75, 0.25 + k * 0.3); arm(P, 'R', -1.0, 0.85, 0.6 + k * 0.3);
+  },
+  // leaning back with all one's weight against a rope
+  tug(P, t, k) {
+    const a = Math.sin(t * 2.4) * 0.03, w = 0.6 + k * 0.4;
+    torso(P, -0.35 * w - a, 0, 0, 0.5 * w); P.h[0] = 0; P.h[1] = 0.8 - a * 0.3; P.h[2] = -0.05;
+    leg(P, 'L', 0.75, 0.3, 0.12, -0.15); leg(P, 'R', 0.15, 0.75, 0.14, 0.1);
+    arm(P, 'L', 1.3, 1.3, 0.3); arm(P, 'R', 1.3, 1.3, 0.3);
   },
   // chest deep in icy water, arms out on the edge
   wade(P, t, k) {

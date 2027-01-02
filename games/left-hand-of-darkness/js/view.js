@@ -6,6 +6,7 @@ import { Stage, loadRelief, pit } from './gfx/stage.js';
 import { Figure, loadBody, loadClips, trimBodies, POSES, LIB, look as actorLook } from './gfx/actors.js';
 import { model, instance, trimModels } from './gfx/kit.js';
 import { sweep } from './gfx/assets.js';
+import { Shades } from './gfx/dressing.js';
 import { U } from './gfx/materials.js';
 import { dress, DYES, peerLook, roadBody } from './cast.js';
 import { T } from './tuning.js';
@@ -75,6 +76,7 @@ export class View {
     await this.preload(g);
     if (!await this.st.build(g.L, g.mood)) return false;
     this.g = g; this.L = g.L; this.root = new THREE.Group(); this.R.scene.add(this.root);
+    this.shades = this.R.q.tier && !g.L.void && !(g.L.course?.C.sea) && g.mood !== 'unshadow' ? new Shades(this.root, 64, g.L.indoor ? 1 : 0.85) : null;
     this.yaw = g.p.yaw; this.pitch = 0.2; this.snap = true; this.shot = null; this.n = 0; this.orbit = 0; this.landT = g.stage.land ? 99 : 0; this.comeH = null; this.keyT = g.stage.keystone ? 99 : 0; this.dark = 0;
     this.baseCold = this.R.post.grade.uCold.value.x;
     const r = rng(g.L.seed);
@@ -96,6 +98,7 @@ export class View {
     for (const f of this.peerFigs.values()) f.dispose();
     for (const o of this.objs.values()) o.userData.tracks?.dispose();
     this.figs.clear(); this.objs.clear(); this.boatLight = null; this.pit = this.line = null; this.peerFigs.clear(); this.crowd = [];
+    if (this.shades) { this.shades.g.dispose(); this.shades.mesh.material.dispose(); this.shades = null; }
     this.root?.removeFromParent(); this.root = null; this.g = null; this.st.clear();
   }
 
@@ -133,9 +136,13 @@ export class View {
     const G = f.gear; if (!G?.length) return;
     if (f.gearKind === 'ski') {
       f.root.updateMatrixWorld(true);
+      // skis lie along the slope, and poles sweep back far enough to clear the snow
+      const H = this.L.height, fx = Math.sin(a.yaw) * 0.9, fz = Math.cos(a.yaw) * 0.9;
+      const pitch = clamp(-Math.atan2(H(a.x + fx, a.z + fz) - H(a.x - fx, a.z - fz), 1.8), -0.5, 0.5);
       ['L', 'R'].forEach((s, i) => {
-        f.root.worldToLocal(f.worldOf('ft' + s, tmp)); G[i].position.set(tmp.x, 0.01, tmp.z + 0.1);
-        f.root.worldToLocal(f.worldOf('hand' + s, tmp2)); G[i + 2].position.copy(tmp2); G[i + 2].rotation.set(0.55, 0, (i ? -1 : 1) * 0.2);
+        f.root.worldToLocal(f.worldOf('ft' + s, tmp)); G[i].position.set(tmp.x, 0.01 - Math.tan(pitch) * (tmp.z + 0.1), tmp.z + 0.1); G[i].rotation.x = pitch;
+        f.root.worldToLocal(f.worldOf('hand' + s, tmp2)); G[i + 2].position.copy(tmp2);
+        G[i + 2].rotation.set(Math.max(0.55 + pitch, Math.acos(clamp(tmp2.y / 1.25, 0, 1)) + pitch), 0, (i ? -1 : 1) * 0.2);
       });
     } else if (f.gearKind === 'gun' && a.pose === 'aim') { G[0].position.set(-0.12, f.height * 0.8, 0.35); G[0].rotation.set(Math.PI / 2, 0, 0); }
     else if (f.gearKind === 'orbs') G.forEach((o, i) => { const t = (this.time * 1.6 + i / 3) % 1, u = t * 2 % 1, s = t < 0.5 ? 1 : -1; o.position.set(s * (0.25 - u * 0.5), f.height * 0.7 + Math.sin(u * Math.PI) * 0.9, 0.4); });
@@ -188,6 +195,20 @@ export class View {
     }
     return o;
   }
+  // A sledge whose traces have come away.
+  loose(o, on) {
+    o.userData.loose = on;
+    o.userData.model?.parts.forEach((pt, i) => {
+      const c = o.children[i]; if (pt.name !== 'leather') return;
+      if (!on) { c.geometry = pt.geo; return; }
+      if (!pt.cut) {
+        const P = pt.geo.attributes.position, I = pt.geo.index.array, keep = [];
+        for (let k = 0; k < I.length; k += 3) if (Math.max(P.getZ(I[k]), P.getZ(I[k + 1]), P.getZ(I[k + 2])) < 1.5) keep.push(I[k], I[k + 1], I[k + 2]);
+        pt.cut = new THREE.BufferGeometry(); for (const n in pt.geo.attributes) pt.cut.setAttribute(n, pt.geo.attributes[n]); pt.cut.setIndex(keep);
+      }
+      c.geometry = pt.cut;
+    });
+  }
   tilt(o, x, z, yaw, len = 1.2) {
     const L = this.L, fx = Math.sin(yaw) * len, fz = Math.cos(yaw) * len;
     o.rotation.y = yaw; o.rotation.x = L.water && L.course ? 0 : -Math.atan2(L.height(x + fx, z + fz) - L.height(x - fx, z - fz), len * 2);
@@ -212,7 +233,9 @@ export class View {
     if (g.mode && g.after && g.mode !== g.after) props.push(...g.after.props);
     for (const pr of props) {
       const o = this.objFor(pr); o.visible = !pr.hide; if (pr.hide) continue; o.position.set(pr.x, pr.y, pr.z); this.tilt(o, pr.x, pr.z, pr.yaw, pr.m === 'landboat' ? 4 : 1.3);
-      if (pr.tilt) o.rotation.x += pr.tilt;
+      if (pr.loose) { const S = L.surface || L.height; o.rotation.x = (pr.tilt || 0) - Math.atan2(S(pr.x, pr.z - 1.3) - S(pr.x, pr.z + 1.3), 2.6); }
+      else if (pr.tilt) o.rotation.x += pr.tilt;
+      if (!!pr.loose !== !!o.userData.loose) this.loose(o, !!pr.loose);
       if (pr.rope && !o.userData.rope) { o.userData.rope = new THREE.Mesh(this.ropeGeo, this.ropeMat); this.root.add(o.userData.rope); }
       if (o.userData.rope) o.userData.rope.visible = !!pr.rope;
       o.userData.tracks?.add(pr.x, pr.z, pr.yaw, L.height);
@@ -262,10 +285,22 @@ export class View {
     if (g.explore && !g.talk && !g.mode && !this.noMarks) for (const s of g.openSpots) this.fx.decal('s' + s.i, s.x, s.y, s.z, s.npc ? 0.8 : 1.1, 0, s.opt ? 0x70b0ff : 0xffc060, 2);
 
     // staged moments
-    if (g.chasm && !this.pit) { const c = g.chasm; this.pit = pit(c.x, c.y, c.z, 12, c.half); this.st.root.add(this.pit); this.line = new THREE.Mesh(this.ropeGeo, this.ropeMat); this.root.add(this.line); }
+    if (g.chasm && !this.pit) {
+      const c = g.chasm; this.pit = pit(c.x, c.y, c.z, 12, c.half, 22, L.surface || L.height); this.st.root.add(this.pit);
+      this.line = [0, 1].map(() => { const r = new THREE.Mesh(this.ropeGeo, this.ropeMat); this.root.add(r); return r; });
+    }
     if (this.line) {
-      this.line.visible = !!g.hanging;
-      if (g.hanging) { const h = g.hanging; this.line.position.set(h.x, h.y + 1.9, h.z); tmp.set(g.chasm.x, g.chasm.y + 0.6, g.chasm.z + 1.9); this.line.lookAt(tmp); this.line.scale.set(1.5, 1.5, this.line.position.distanceTo(tmp)); }
+      for (const r of this.line) r.visible = !!g.hanging;
+      if (g.hanging) {
+        const h = g.hanging, c = g.chasm, f = this.figs.get(h.id), sl = g.after?.sl && this.objs.get(g.after.sl);
+        const grip = f ? f.worldOf('handL', V3()) : at(h, 1.9), end = sl ? sl.localToWorld(V3(0, 0.3, 1.4)) : V3(c.x, h.base + 0.3, c.lip + 1);
+        const me = this.figs.get(g.p.id);
+        if (me && sl) { me.reach('L', sl.localToWorld(V3(0.22, 0.95, -1.6))); me.reach('R', sl.localToWorld(V3(-0.22, 0.95, -1.6))); }
+        // over the lip once the sledge is clear of it
+        const bend = V3(c.x, h.base + 0.04, c.lip - 0.02); if (end.z < bend.z + 0.1 || grip.y > bend.y) bend.lerpVectors(grip, end, 0.5);
+        [[grip, bend], [bend, end]].forEach(([a, b], i) => { const r = this.line[i]; r.position.copy(a); r.lookAt(b); r.scale.set(1.8, 1.8, Math.max(0.01, a.distanceTo(b))); });
+        if (Math.random() < dt * 5) this.fx.emit(c.x + (Math.random() - 0.5) * 1.6, h.base, c.lip - 0.15, { soft: true, k: 1, color: 0xe8eef8, a: 0.4, vy: -1.5, grav: 4, life: 1.2, s0: 0.08, s1: 0.35 });
+      }
     }
     const key = this.st.tagged.keystone;
     if (key && g.stage.keystone !== undefined) {
@@ -305,7 +340,36 @@ export class View {
       if (c.f.root.visible && c.acc > (c.still ? 0.2 : dc > 25 ? 0.1 : 0.03)) { c.f.update(c.acc, { speed: sp, clip: c.clip, far: true }); c.acc = 0; }
     }
     this.placePeers(dt);
+    if (this.shades) this.shade();
     this.focus.set(g.p.x, g.p.y, g.p.z); U.uPlayer.value.copy(this.focus);
+  }
+
+  // Contact shade under everyone and everything that moves.
+  shade() {
+    const S = this.shades, L = this.L, cam = this.camPos; S.begin();
+    const ground = (x, z) => (L.course ? (L.surface || L.height)(x, z) : L.floorAt(x, z));
+    const one = (x, y, z, w, d, yaw, a, box = 0) => {
+      if (Math.abs(x - cam.x) > 50 || Math.abs(z - cam.z) > 50) return;
+      const gy = ground(x, z), lift = y - gy; if (lift > 1.5 || lift < -0.6) return;
+      const k = 1 - clamp(lift / 1.5, 0, 1);
+      let gx = 0, gz = 0; if (!L.indoor) { gx = (ground(x + 0.5, z) - ground(x - 0.5, z)); gz = (ground(x, z + 0.5) - ground(x, z - 0.5)); }
+      S.add(x, gy, z, w, d, yaw, a * k, box, 0.15, gx, gz);
+    };
+    const fig = (f, pose) => {
+      if (!f.root.visible || pose === 'row' || pose === 'drive' || pose === 'wade' || pose === 'hang') return;
+      const p = f.root.position, yaw = f.root.rotation.y, lie = pose === 'lie' || f.state === 'down' || f.state === 'p:crawl';
+      const low = pose === 'ground' || pose === 'lotus' || pose === 'kneel';
+      if (lie) one(p.x, p.y, p.z, 1.1, 2.3, yaw, 0.6); else one(p.x, p.y, p.z, low ? 1.5 : 1.15, low ? 1.5 : pose === 'ski' ? 2.2 : 1.15, yaw, 0.6);
+    };
+    for (const a of this.g.actors) { const f = this.figs.get(a.id); if (f && !a.hidden) fig(f, a.pose); }
+    for (const c of this.crowd) if (!c.still) fig(c.f);
+    for (const f of this.peerFigs.values()) fig(f);
+    for (const o of this.objs.values()) {
+      const md = o.userData.model; if (!o.visible || !md || o.userData.oars) continue;
+      const b = md.box, s = o.scale.x, w = (b.max.x - b.min.x) * s, d = Math.min((b.max.z - b.min.z) * s, md.name === 'sledge' ? 3 : 20);
+      one(o.position.x, o.position.y, o.position.z, w * 1.3 + 0.3, d * 1.2 + 0.3, o.rotation.y, 0.55, 0.6);
+    }
+    S.end();
   }
 
   riteFx(m, dt) {
@@ -471,7 +535,7 @@ export class View {
     const ck = g.cam?.k, mate = g.after?.mate;
     if (fixed) { pos = V3(...fixed[0]); look = V3(...fixed[1]); fov = 55; }
     else if (ck === 'land' && this.st.tagged.ship) { pos = V3(60, 6, 140); look = V3(0, 45, -90); fov = 50; }
-    else if (ck === 'brink' && g.chasm) { const c = g.chasm; pos = V3(c.x + 4.5, c.y + 2.8, c.z - 3.5); look = V3(c.x, c.y - 0.3, c.z + 2.5); fov = 50; }
+    else if (ck === 'brink' && g.chasm) { const c = g.chasm; pos = V3(c.x + 5, c.y + 2.6, c.z - 3.2); look = V3(c.x, c.y - 0.7, c.lip + 0.6); fov = 50; }
     else if (ck === 'fallen' && mate) { pos = V3(mate.x - 5, mate.y + 1.6, mate.z + 6); pos.y = Math.max(pos.y, L.height(pos.x, pos.z) + 1.2); look = V3(mate.x + 0.5, mate.y + 0.8, mate.z - 3); fov = 45; }
     else if (ck === 'flee' && mate) { pos = V3(p.x - 3, p.y + 2.4, p.z + 5); look = V3(p.x + 4, p.y + 0.5, p.z - 22); fov = 45; }
     else if (ck === 'mourn' && mate) { const a = mate.yaw - 1.0; pos = V3(mate.x + Math.sin(a) * 2.8, mate.y + 1.3, mate.z + Math.cos(a) * 2.8); pos.y = Math.max(pos.y, L.height(pos.x, pos.z) + 1); look = V3(mate.x - Math.sin(mate.yaw) * 0.3, mate.y + 0.5, mate.z - Math.cos(mate.yaw) * 0.3); fov = 42; }
@@ -516,7 +580,7 @@ export class View {
           const table = subj.pose === 'table';
           pos = this.frame(subj, face, dist, e + (table ? 0.2 : 0.05), side, cast, tight ? [0.75, 0.95, 0.55, -0.75, -0.95, 1.2] : undefined);
           look = at(subj, e - (portrait ? 0.45 : g.choice ? 0.4 : tight ? 0.15 : 0.22));
-          if (g.choice && this.w / this.h >= 1.2) look.y += tight ? 0.12 : 0.25;
+          if (g.choice && this.w / this.h >= 1.2) look.y += tight ? 0.2 : 0.3;
         }
         fov = tight ? 46 : 38; anchor = at(subj, e);
       } else {
@@ -593,7 +657,7 @@ export class View {
           const face = o ? Math.atan2(o.x - p.x, o.z - p.z) + Math.PI / 2 : p.yaw;
           const e = this.eye(p), q = this.frame(c, face, (L.indoor ? 3 : 4.5) * wide + (g.hanging ? 3 : 0), e + 0.3, 1, g.actors.filter(a => !a.hidden && a !== p && a !== o), [0.5, -0.5, 0, 1.2, -1.2, 2, 3.1]);
           this.rshot = { m, pos: q, look: at(c, e * 0.7) };
-          if (g.chasm && g.hanging) { const q2 = g.chasm; this.rshot = { m, pos: V3(q2.x + 4.5, q2.y + 3, q2.z - 3.5), look: V3(q2.x, q2.y - 0.4, q2.z + 2.8) }; }
+          if (g.chasm && g.hanging) { const q2 = g.chasm; this.rshot = { m, pos: V3(q2.x + 5, q2.y + 2.8, q2.z - 3.2), look: V3(q2.x, q2.y - 0.7, q2.lip + 1) }; }
           if (L.room?.tent) this.rshot = { m, pos: V3(0, 1.35, 1.75), look: V3(0, 0.55, -0.3), fov: 62 };
         }
         pos = this.rshot.pos; look = this.rshot.look;
@@ -603,7 +667,8 @@ export class View {
       const s = this.talkShot(g); s.t += dt;
       pos = s.pos.clone().lerp(s.look, Math.min(s.subj ? 0.1 : 0.06, s.t * 0.01) * this.opts.motion); look = s.look;
       if (g.cam?.k === 'land' && this.st.tagged.ship) look = V3(0, 45 + (this.shipH || 0) * 0.85, -90); fov = s.fov * (portrait ? 1.35 : 1);
-      if (s.subj) { dof = 0.6; this.dofAt = pos.distanceTo(look); }
+      if (s.subj) { dof = T.dofClose; this.dofAt = pos.distanceTo(look); }
+      else if (s.group && s.anchor && !g.cam && pos.distanceTo(look) < 12) { dof = T.dofGroup; this.dofAt = Math.max(2, pos.distanceTo(s.anchor)); }
       if (s.anchor) this.focus.copy(s.anchor);
     } else {
       if (this.shot) { this.shot = null; this.snap = true; this.yaw = p.yaw; }
@@ -632,7 +697,7 @@ export class View {
     if (Math.abs(cam.fov - this.fov) > 0.01) { cam.fov = this.fov; cam.updateProjectionMatrix(); }
     // slide the picture aside to leave room for a panel
     const ui = this.cine || this.noUi ? 0 : m?.k === 'rite' ? 1 : g.choice && !m ? 2 : 0, wideUi = this.w / this.h >= 1.2 && this.w >= 560;
-    const ox = wideUi && ui ? (ui === 1 ? 0.13 : 0.2) : 0, oy = !wideUi && ui ? (ui === 2 ? 0.12 : 0.14) : portrait && m && !this.cine && !this.noUi && m.k !== 'rite' ? 0.04 : 0;
+    const ox = wideUi && ui === 1 ? 0.13 : 0, oy = ui === 2 ? (wideUi ? 0.08 : 0.02) : !wideUi && ui ? 0.14 : portrait && m && !this.cine && !this.noUi && m.k !== 'rite' ? 0.04 : 0;
     this.ox = this.cut ? ox : damp(this.ox || 0, ox, 6, dt); this.oy = this.cut ? oy : damp(this.oy || 0, oy, 6, dt); this.cut = false;
     if (Math.abs(this.ox) + Math.abs(this.oy) > 0.002) cam.setViewOffset(this.w, this.h, this.ox * this.w, this.oy * this.h, this.w, this.h); else if (cam.view?.enabled) cam.clearViewOffset();
     this.dof = damp(this.dof, dof, 8, dt);

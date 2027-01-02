@@ -23,16 +23,17 @@ export const ui = extract(({ document: d, window: w }) => {
     clicks.first = click(d.querySelector('[data-scene="4.1"]'));
     clicks.duel = click(d.querySelector('[data-scene="9.4"]'));
     clicks.choice = click(d.querySelector('#choices button:not(:disabled)'));
+    clicks.sure = click(d.querySelector('#choices button.sure'));
     clicks.target = click(d.querySelector('#targets button'));
   }
   const dialog = d.querySelector('dialog[open]'), canvas = el('scene') as HTMLCanvasElement | null;
   const small = here ? [...d.querySelectorAll<HTMLElement>('.menu button, #pause, #journalbtn, .close, #result button, #talkbar button')].filter(x => {
     const r = x.getBoundingClientRect(); return r.width > 0 && (r.height < 43 || r.width < 43);
   }).length : 0;
-  // Words floating in the middle of play. Answers docked along an edge are exempt.
+  // Words floating in the middle of play.
   const W = w.innerWidth, H = w.innerHeight;
-  const astray = here && b.mode ? ['tl', 'targets', 'vitals', 'banner', 'warn', 'prompt', 'bark', 'hint', 'feed', 'rite', 'talktext'].filter(id => {
-    const e = el(id); if (!e || !e.textContent || e.closest('#talk.choosing')) return false;
+  const astray = here && b.mode ? ['tl', 'targets', 'vitals', 'banner', 'warn', 'prompt', 'bark', 'hint', 'feed', 'toast', 'party', 'rite', 'standing', 'talktext', 'tell', 'choices', 'rtitle'].filter(id => {
+    const e = el(id); if (!e || !e.textContent || w.getComputedStyle(e).visibility === 'hidden' || e.closest('#result:not(.lost)')) return false;
     const r = e.getBoundingClientRect(); if (!r.width || !r.height) return false;
     const x = (r.left + r.width / 2) / W, y = (r.top + r.height / 2) / H;
     return x > 0.3 && x < 0.7 && y > 0.34 && y < 0.66;

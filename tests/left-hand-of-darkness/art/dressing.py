@@ -164,6 +164,10 @@ def kiosk(m):
     m.box(glow('#c8a878'), 0, -1.01, 1.1, 2, .04, 1.0); m.box(STEEL, 0, -1.2, 1.0, 2.4, .4, .06)
     for i in range(4): m.box(plain(['#8a3a2a', '#c8b890', '#3a5a7a', '#6a7a4a'][i]), -.8 + i * .5, -1.2, 1.06, .35, .25, .08)
     m.box(glow('#d8c890'), 0, -1.31, 2.65, 2.4, .04, .15)
+    with m.detail():
+        m.box(DARK, 0, 0, 0, 2.66, 2.06, .15, .02); m.box(PLATE, .5, .3, 2.85, .9, .7, .4, .03); m.rod(IRONM, (-1, .6, 2.85), (-1, .6, 4.2), .025, .01, 5)
+        m.box(gloss('#7a3a2a'), 0, -1.6, 2.35, 2.6, .8, .05, .01, rx=15)
+        for s in (-1, 1): m.box(STEEL, s * 1.31, 0, .3, .03, 1.2, 1.9, .01); m.box(DARK, s * 1.03, -1.03, 1.05, .06, .06, 1.1)
 
 
 @model()
@@ -171,6 +175,10 @@ def planter(m):
     r = random.Random(6)
     m.box(CONC, 0, 0, 0, 3, 1.2, .7, .05); m.box(M('mud'), 0, 0, .7, 2.7, .9, .02)
     for i in range(3): canopy(m, (i - 1, 0, 1.2), .6, 10, 'serem', r, .6)
+    with m.detail():
+        m.box(M('concrete', '#909090'), 0, 0, 0, 3.08, 1.28, .12, .02)
+        for i in (-1, 0, 1):
+            for s in (-1, 1): m.box(M('concrete', '#b0b0b0'), i * .95, s * .605, .2, .8, .04, .38, .01)
 
 
 @model()

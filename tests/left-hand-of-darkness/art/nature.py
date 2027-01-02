@@ -243,20 +243,24 @@ def drift(m):
         prof = math.sin(min(1, t / .75) * 1.5708) ** 1.5 if t < .75 else math.cos((t - .75) / .25 * 1.5708)
         return (x, y, -.25 + 1.25 * prof * max(0, 1 - rr * rr) ** .8 + .08 * noise.noise(V((x * .5, y * .3, 1))))
     m.sheet(SNOW, f, 28, 10, two=False, uvr=(0, 0, 3, 3))
-@model(.3)
+@model(0)
 def sastruga(m):
-    """Wind-carved ridges of hard snow, undercut on the windward end."""
+    """Wind-carved ridges of hard snow: a sharp crest, a steep windward nose and a long tail that melts into the ground."""
     r = random.Random(2)
-    for i in range(5):
-        L = r.uniform(2.5, 5); w = r.uniform(.35, .7); h = r.uniform(.25, .55)
-        def f(u, v, L=L, w=w, h=h, i=i):
-            t = v; a = (u - .5) * math.pi
-            prof = math.sin(min(1, t / .8) * 1.5708) ** 1.3 if t < .8 else max(0, 1 - ((t - .8) / .2) ** 1.5)
-            ww = w * (.25 + .75 * prof) + .02
-            hook = .25 * prof * math.cos(a) * (1 if t > .7 else 0)
-            return (math.sin(a) * ww + .15 * math.sin(t * 4 + i), (t - .5) * L + hook, -.12 + (h + .12) * prof * math.cos(a) ** .7)
-        with m.at(r.uniform(-2.2, 2.2), r.uniform(-2.5, 2.5), 0, r.uniform(-10, 10)):
-            m.sheet(SNOW, f, 8, 12, two=False, uvr=(0, 0, 1, 1))
+    for i in range(6):
+        L = r.uniform(3, 6); w = r.uniform(.45, .8); h = r.uniform(.14, .3); lean = r.uniform(-.25, .25); ph = r.uniform(0, 6)
+        def f(u, v, L=L, w=w, h=h, lean=lean, ph=ph):
+            t = v; x = (u - .5) * 2
+            prof = (t / .78) ** 1.4 if t < .78 else max(0, 1 - ((t - .78) / .22) ** 1.8)
+            prof *= .85 + .15 * math.sin(t * 9 + ph)
+            ww = w * (.35 + .65 * math.sin(min(1, t * 1.1) * 1.5708)) * (1 - .5 * max(0, (t - .85) / .15))
+            q = max(-1, min(1, x + lean * (1 - abs(x))))
+            crest = max(0, 1 - abs(q)) ** 1.6
+            flute = .06 * math.sin(q * 9 + t * 5 + ph) * crest
+            nose = .35 * prof * crest * max(0, (t - .6) / .4)
+            return (x * ww + .18 * math.sin(t * 3 + ph), (t - .5) * L + nose, -.1 + (h + .1) * prof * (crest + flute) - .02)
+        with m.at(r.uniform(-2.4, 2.4), r.uniform(-2.8, 2.8), 0, r.uniform(-7, 7)):
+            m.sheet(SNOW, f, 10, 14, two=False, uvr=(0, 0, .5, 1.2))
 @model()
 def snowWall(m):
     for j in range(3):
@@ -275,13 +279,13 @@ def cinder(R0, R1, H, seed, pw=1.5, gullies=22):
     def gully(a, u):
         c, s_ = math.cos(a), math.sin(a)
         big = noise.fractal(V((c * 1.3, s_ * 1.3, u * 1.5)) + o, 1, 2, 3)
-        g = 1 - abs(noise.noise(V((c * gullies / 6, s_ * gullies / 6, u * 1.2)) + o)) * 2.2
-        fine = noise.fractal(V((c * 9, s_ * 9, u * 9)) + o, 1, 2, 2)
+        g = 1 - abs(noise.noise(V((c * gullies / 6 + big * .8, s_ * gullies / 6, u * 1.6)) + o)) * 2.2
+        fine = noise.fractal(V((c * 9, s_ * 9, u * 9)) + o, 1, 2, 3)
         return big, g, fine
     def rad_(a, u):
         big, g, fine = gully(a, u); k = math.sin(min(1, u * 1.15) * math.pi) * .8 + .2
-        return (R0 * (1 - u) ** pw + R1) * (1 + .16 * big + .07 * g * k + .025 * fine)
-    def rim(a, u): return H * .04 * noise.noise(V((math.cos(a) * 2, math.sin(a) * 2, 7)) + o) * u ** 4
+        return (R0 * (1 - u) ** pw + R1) * (1 + .22 * big + .1 * g * k + .04 * fine)
+    def rim(a, u): return H * .07 * noise.noise(V((math.cos(a) * 1.4, math.sin(a) * 1.4, 7)) + o) * u ** 3
     def shade(s_, u):
         big, g, fine = gully(s_ * 2 * math.pi, u); v = max(.35, min(1, .7 + .35 * g + .3 * big))
         return (v, v * .95, v * .93)
@@ -301,16 +305,16 @@ def volcano(m):
         a0 = k * 1.25 + r.uniform(-.3, .3); end = r.uniform(.2, .55)
         def g(s, u, a0=a0, end=end, k=k):
             t = .99 - u * (1 - end); a = a0 + .1 * math.sin(u * 7 + k) + .04 * math.sin(u * 19 + k * 2) + (s - .5) * (.035 + .02 * math.sin(u * 11)) * (1 + u * 1.5)
-            R = rad_(a, t) + 5; return (R * math.cos(a), R * math.sin(a), -20 + 420 * t + rim(a, t) + 3)
+            R = rad_(a, t) + 7; return (R * math.cos(a), R * math.sin(a), -20 + 420 * t + rim(a, t) + 3)
         m.sheet(M('lava'), g, 2, 40, two=True)
     m.mark('top', 0, 0, 400)
 @model(0)
 def cone(m):
-    rad_, rim, shade = cinder(300, 25, 330, 5, 1.3, 16)
+    rad_, rim, shade = cinder(430, 38, 330, 5, 1.35, 18)
     def f(s, u):
         a = s * 2 * math.pi; R = rad_(a, u); return (R * math.cos(a), R * math.sin(a), -20 + 330 * u + rim(a, u))
-    m.sheet(M('cinder'), f, 96, 24, two=False, uvr=(0, 0, 1, 1), shade=shade)
-    m.cyl(M('cinder', '#303030'), 0, 0, 300, 28, 2, n=16)
+    m.sheet(M('cinder'), f, 112, 28, two=False, uvr=(0, 0, 1, 1), shade=shade)
+    m.cyl(M('cinder', '#303030'), 0, 0, 290, 44, 2, n=16)
 
 
 @model()

@@ -116,7 +116,7 @@ export class FX {
     this.flameGeo ||= new THREE.PlaneGeometry(2, 1).translate(0, 0.5, 0);
     this.flameMat ||= new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
       uniforms: { uTime: U.uTime, tNoise: { value: noiseTexture() } },
-      vertexShader: `varying vec2 vUv; varying float vS; varying float vG; void main(){ vUv=uv; vG=1.+clamp(length(modelMatrix[1].xyz)*.12-.2,0.,1.); vec3 o=modelMatrix[3].xyz; vS=fract(o.x*.37+o.z*.71);
+      vertexShader: `varying vec2 vUv; varying float vS; varying float vG; void main(){ vUv=uv; vG=clamp(length(modelMatrix[1].xyz)*.1-.1,0.,1.); vec3 o=modelMatrix[3].xyz; vS=fract(o.x*.37+o.z*.71);
         vec3 toC=cameraPosition-o; toC.y=0.; vec3 rt=normalize(vec3(toC.z,0.,-toC.x)+1e-4);
         vec3 p=o+rt*position.x*length(modelMatrix[0].xyz)+vec3(0.,position.y*length(modelMatrix[1].xyz),0.);
         gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
@@ -128,15 +128,18 @@ export class FX {
           float x=p.x+w1*1.6*p.y+sin(t*3.+sd*9.+p.y*4.)*.12*p.y;
           float prof=(1.-p.y)*(1.-p.y*.2);
           float body=prof-abs(x)*(.9+p.y*.6);
-          return clamp((body+.15-(.6-n)*(.35+p.y*1.7))*2.2,0.,1.)*smoothstep(0.,.1,q.y);
+          return clamp((body+.15-(.6-n)*(.35+p.y*1.7))*2.2,0.,1.)*smoothstep(0.,.1,q.y)*smoothstep(1.1,.6,p.y);
         }
         void main(){ vec2 q=vec2(vUv.x*2.-1.,vUv.y); float t=uTime+vS*20.;
-          float f=tongue(q,0.,.7,1.,t,vS);
-          f=max(f,tongue(q,-.4,.5,.72,t*1.1,vS+.31)); f=max(f,tongue(q,.38,.5,.8,t*.93,vS+.57));
-          f=max(f,tongue(q,-.15,.35,.55,t*1.3,vS+.77)*.9); f=max(f,tongue(q,.18,.33,.6,t*1.2,vS+.13)*.9);
-          f*=smoothstep(1.,.8,abs(q.x));
-          vec3 c=mix(vec3(.8,.08,.01),vec3(1.,.36,.05),smoothstep(.05,.45,f)); c=mix(c,vec3(1.,.72,.32),smoothstep(.6,1.,f)*(1.-q.y*.8));
-          gl_FragColor=vec4(c*(f*.45+f*f*f*1.3)*vG,1.); }` });
+          float f=tongue(q,0.,.7,.92,t,vS);
+          f=max(f,tongue(q,-.4,.5,.68,t*1.1,vS+.31)); f=max(f,tongue(q,.38,.5,.76,t*.93,vS+.57));
+          f=max(f,tongue(q,-.15,.35,.52,t*1.3,vS+.77)*.9); f=max(f,tongue(q,.18,.33,.57,t*1.2,vS+.13)*.9);
+          // broad fires break into many smaller tongues
+          if(vG>.05){ float lick=texture2D(tNoise,vec2(q.x*1.3+vS,q.y*.9-t*.9)).g*.6+texture2D(tNoise,vec2(q.x*2.7-vS,q.y*1.7-t*1.5)).b*.4;
+            f=clamp(f*(1.-vG*.55)+f*vG*(lick-.3)*1.6,0.,1.); }
+          f*=smoothstep(1.,.8,abs(q.x))*smoothstep(1.,.75,q.y);
+          vec3 c=mix(vec3(.8,.08,.01),vec3(1.,.36,.05),smoothstep(.05,.45,f)); c=mix(c,vec3(1.,.72,.32),smoothstep(.6,1.,f)*(1.-q.y*.8)*(1.-vG*.4));
+          gl_FragColor=vec4(c*(f*.45+f*f*f*1.3)*(.85+vG*.1),1.); }` });
     const m = new THREE.Mesh(this.flameGeo, this.flameMat); m.position.set(x, y - 0.05 * h, z); m.scale.set(w * 1.25, h * 1.25, 1); m.renderOrder = 19; m.frustumCulled = false;
     this.root.add(m); (this.flames ||= []).push(m);
     // a second, shallower sheet gives the fire some body
@@ -195,7 +198,7 @@ export class FX {
         e.acc--; const s = e.s;
         if (e.kind === 'fire' || e.kind === 'hearth') {
           const w = e.kind === 'hearth' ? 0.4 : 0.25;
-          if (Math.random() < 0.2) this.emit(e.x + rnd(w * s), e.y + 0.25 * s, e.z + rnd(w * s * 0.6), { color: e.color ?? 0xff5a18, i: 0.22, vy: 0.3 * s, life: 0.6, s0: 0.8 * s, s1: 0.7 * s, fin: 3 });
+          if (Math.random() < 0.2) this.emit(e.x + rnd(w * s), e.y + 0.25 * s, e.z + rnd(w * s * 0.6), { color: e.color ?? 0xff5a18, i: 0.22 / Math.max(1, s * 0.6), vy: 0.3 * s, life: 0.6, s0: 0.8 * s, s1: 0.7 * s, fin: 3 });
           if (Math.random() < 0.12) this.emit(e.x, e.y + 0.3, e.z, { color: 0xff8030, i: 5, vx: rnd(0.8), vy: 1.5 + Math.random() * 2, vz: rnd(0.8), life: 1.3, s0: 0.02 * Math.max(1, s * 0.6), s1: 0 });
           if (e.kind === 'fire' && Math.random() < 0.1) this.emit(e.x, e.y + s, e.z, { soft: true, k: 1, color: 0x18161a, a: 0.3, vx: 0.4, vy: 1.5 * s, life: 3, s0: 0.4 * s, s1: 1.6 * s, fin: 4, spin: 0.3 });
         } else if (e.kind === 'smoke') this.emit(e.x + rnd(s), e.y, e.z + rnd(s), { soft: true, k: 1, color: e.color ?? 0x1c1a1a, a: 0.45, vx: 0.5 * s, vy: 1.2 * s + 1, life: 7, s0: 1.5 * s, s1: 6 * s, fin: 5, spin: 0.1 });

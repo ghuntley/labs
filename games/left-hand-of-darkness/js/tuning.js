@@ -9,6 +9,7 @@ export const T = {
   // camera
   camDistM: 4.4, haulCamM: 7.5, haulCamH: 3.1, haulCamSideM: -2.0, camIndoorM: 3.0, camShoulderM: 0.5, camAutoPerS: 1.8, camAutoDelayS: 1.2,
   mouseRadPerPx: 0.004, stickRadPerS: 2.8, touchRadPerPx: 0.006, fovDeg: 55, speedFovDeg: 10, shakeM: 0.22, shakeDeg: 1.4, traumaPerS: 1.6,
+  dofClose: 0.6, dofGroup: 0.22,
 
   // journeys: seconds a course should take at cruising pace
   trekMinS: 40, trekMaxS: 85, trekPerBarkS: 10, trekLenPerS: 7.5,

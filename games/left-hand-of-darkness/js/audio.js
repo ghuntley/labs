@@ -3,7 +3,7 @@ import { audioSession } from '../../audio-session.js';
 import { TRACKS } from './tracks.js';
 import { VOICES } from './voices.js';
 
-const REV = '4ca00781'; // set by tests/left-hand-of-darkness/stamp.mjs
+const REV = '11b56dae'; // set by tests/left-hand-of-darkness/stamp.mjs
 const url = n => new URL(`../assets/${n}?v=${REV}`, import.meta.url).href;
 const hz = m => 440 * 2 ** ((m - 69) / 12);
 const SCALE = [0, 2, 3, 5, 7, 9, 10, 12];
@@ -194,6 +194,7 @@ export class Sound {
     this.wind = bed('bandpass', 400, 0.8); this.rain = bed('highpass', 2500); this.slide = bed('bandpass', 2200, 0.6); this.fire = bed('lowpass', 300);
     this.eng = c.createOscillator(); this.eng.type = 'triangle'; this.eng.frequency.value = 60; this.engG = c.createGain(); this.engG.gain.value = 0; this.eng.connect(this.engG).connect(this.amb); this.eng.start();
     this.apply(); if (this.want) this.score(this.want);
+    this.onWake?.();
   }
   get voiced() { return !!this.c && !this.prefs.muted && this.prefs.voice > 0.01; }
   apply() {

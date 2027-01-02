@@ -15,6 +15,9 @@ TILE = {'snow': 4, 'drift': 4, 'trodden': 3, 'ice': 4, 'basalt': 5, 'rock': 5, '
         'planks': 2.2, 'timber': 1.6, 'boards': 2.2, 'panel': 2.4, 'wood': 1.2, 'bark': 2.2, 'chips': 2, 'wool': .8, 'fleece': .8,
         'leather': .8, 'brocade': .9, 'carpet': 2, 'concrete': 4, 'ribbed': 4, 'metal': 2, 'iron': 2.5, 'plaster': 3, 'floor': 4, 'raw': 2,
         'banner': 1, 'tent': 1, 'fur': .8}
+# Surfaces smooth enough that a modelled micro-bevel shows. Rough masonry and planking keep square
+# corners, which the parallax relief in js/gfx/surface.js chips and rounds instead.
+EASED = {'wood', 'boards', 'steel', 'gloss', 'plain', 'metal', 'concrete', 'plaster', 'leather', 'floor'}
 
 
 def col(c):
@@ -40,10 +43,13 @@ def glass(c): return M('glass', c)
 class Model:
     def __init__(self, name, ao=1.0, ground=True):
         self.name, self.ao, self.ground = name, ao, ground
+        self.extra = False
+        self.ease = not name.startswith('r_') and name not in ('lumber', 'wire', 'throng', 'farTree', 'farPine', 'royalHouse', 'unpalace', 'ministry', 'temple', 'prison', 'eyrie', 'oldBridge')
         self.bm = bmesh.new()
         self.nl = self.bm.verts.layers.float_vector.new('n')
         self.cl = self.bm.loops.layers.float_color.new('c')
         self.uv = self.bm.loops.layers.uv.new('uv')
+        self.dl = self.bm.faces.layers.int.new('extra')
         self.mats = []; self.stack = [Matrix.Identity(4)]; self.marks = {}
         self.parts = {}
         self.lights = []; self.meta = {}; self.amb = (.05, .05, .06); self.bounce = .35; self.grid = 0; self.sky = None
@@ -61,6 +67,14 @@ class Model:
     def __enter__(self): return self
     def __exit__(self, *a): self.pop()
     def at(self, *a, **k): return self.push(*a, **k)
+    def detail(self):
+        """Geometry added inside is ornament that slower devices leave out."""
+        model = self
+        class Scope:
+            def __enter__(s): s.was, model.extra = model.extra, True
+            def __exit__(s, *a): model.extra = s.was
+        return Scope()
+
     def mark(self, n, x, y, z):
         p = self.stack[-1] @ V((x, y, z)); self.marks[n] = [round(p.x, 3), round(p.z, 3), round(-p.y, 3)]
 
@@ -91,7 +105,7 @@ class Model:
         for f in bm.faces:
             try: nf = self.bm.faces.new([vm[v] for v in f.verts])
             except ValueError: continue
-            nf.material_index = idx; nf.smooth = bool(smooth)
+            nf.material_index = idx; nf.smooth = bool(smooth); nf[self.dl] = 1 if self.extra else 0
             n = f.normal; ax = max(range(3), key=lambda i: abs(n[i]))
             for l, nl in zip(f.loops, nf.loops):
                 c = l[scol] if scol else (1, 1, 1, 1)
@@ -137,7 +151,10 @@ class Model:
         for v in bm.verts:
             up = v.co.z > 0
             v.co = V((v.co.x * w * (tx if up else 1), v.co.y * d * (ty if up else 1), (v.co.z + .5) * h))
-        with self.at(x, y, z, rz, rx, ry): self.add(bm, m, bevel=min(b, min(w, d, h) * .45), seg=seg, sub=sub)
+        lo, hi = min(w, d, h), max(w, d, h)
+        if not b and self.ease and not self.extra and m.tex in EASED and lo >= .04 and hi >= .4 and not sub:
+            b = min(.025 if hi > 3 else .012, lo * .15)
+        with self.at(x, y, z, rz, rx, ry): self.add(bm, m, bevel=min(b, lo * .45), seg=seg, sub=sub)
 
     def cbox(self, m, x, y, z, w, d, h, **k):
         """Box centred at x,y,z."""
@@ -451,7 +468,7 @@ class Model:
                 lit[key] = res; return res
         groups = {}
         for f in bm.faces:
-            g = groups.setdefault(f.material_index, ({}, [], [], []))
+            g = groups.setdefault((f[self.dl], f.material_index), ({}, [], [], []))
             table, verts, idx, _ = g
             c = f.calc_center_median(); leafy = self.mats[f.material_index] in ('leaf', 'glow', 'pane')
             for l in f.loops:
@@ -485,13 +502,14 @@ class Model:
         lr = 1.0
         if bake:
             allv = np.array([x for g in groups.values() for x in g[3]]); lr = float(max(.5, min(8, np.percentile(allv, 99.5))))
-        for mi, (_, verts, idx, bl) in sorted(groups.items()):
+        for (extra, mi), (_, verts, idx, bl) in sorted(groups.items()):
             a = np.array(verts, np.float64)
             q = np.round((a[:, :3] - L) / ext * 65535).astype(np.int64)
             uvq = np.round(a[:, 6:8] * 256).astype(np.int64)
             dl = lambda z: np.diff(z.T, axis=1, prepend=0).astype('<i2')
             out.append({'m': self.mats[mi], 'n': len(a), 'p': pk.add(dl(q)), 'nr': pk.add(a[:, 3:6].T, 'i1'), 'uv': pk.add(dl(uvq)),
                         'c': pk.add(a[:, 8:12].T, 'u1'), 'i': pk.add(dl(np.array(idx)[:, None])) if len(a) < 65536 else pk.add(idx, '<u4'), 'big': len(a) >= 65536})
+            if extra: out[-1]['d'] = 1
             if bake and self.mats[mi] not in ('glow', 'glass', 'lava', 'leaf', 'pane'):
                 out[-1]['l'] = pk.add((np.sqrt(np.clip(np.array(bl) / lr, 0, 1)) * 255).round().T, 'u1')
             tris += len(idx) // 3
