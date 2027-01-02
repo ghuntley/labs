@@ -148,7 +148,7 @@ async function baked(engine, id, meta, layout, dir, onProgress) {
     hasSun: false, sunDir: new THREE.Vector3(0, 1, 0), sunCol: [0, 0, 0], sunLum: 0, exposure: 1, lamps: [], all: [], vlAux: !!meta.vlAux, debug: debugView(G.debug) };
   W.ambient.value.set(...st.mean);
   const amb = Math.max(st.median, 0.02);
-  W.outdoor = st.sun > 0.45;
+  W.outdoor = st.sun > 0.45; W.open = sstep(0.15, 0.6, st.sun);
   if (meta.sun && lumJS(...meta.sun.color) > 1e-4) {
     W.hasSun = true; W.sunDir.set(...meta.sun.dir).normalize();
     // Interiors exposed for their shade would burn out wherever the sun falls: hold the sun to a printable ratio.
@@ -163,6 +163,9 @@ async function baked(engine, id, meta, layout, dir, onProgress) {
   // a gentle correction when the bake's own exposure landed far off
   const total = amb + (W.hasSun ? W.sunLum * st.sun * 0.3 : 0);
   W.exposure = num(look.autoBase, 1) ? clamp((1.5 / Math.max(total, 0.05)) ** 0.35, 0.75, 1.35) : 1;
+  // The bake exposes every scene alike; night should still read as night.
+  W.night = clamp(num(look.night, meta.night ? 1 : 0), 0, 1);
+  if (W.night && num(look.autoBase, 1)) W.exposure *= 1 - 0.5 * W.night;
 
   const wrap = layout.ride ? (layout.ride.tile || meta.wrap || 60) : 0;
   if (wrap) {
@@ -177,7 +180,7 @@ async function baked(engine, id, meta, layout, dir, onProgress) {
     const { data, w, h } = skyImg, hz = [0, 0, 0], up = [0, 0, 0]; let nh = 0, nu = 0;
     for (let y = 0; y < h / 2; y += 4) for (let x = 0; x < w; x += 8) { const o = (y * w + x) * 3, t = y > h * 0.42 ? hz : up; for (let i = 0; i < 3; i++) t[i] += Math.min(data[o + i], 20); if (t === hz) nh++; else nu++; }
     W.horizon = hz.map(v => v / Math.max(nh, 1)); skyAvg = up.map(v => v / Math.max(nu, 1));
-    if (!q.level && meta.skyGain === undefined && look.skyAuto !== false) { const l = lumJS(...skyAvg), want = 0.9 + 0.5 * sstep(0.15, 0.6, st.sun); if (l > want) { const k = (want + (l - want) * 0.08) / l; for (let i = 0; i < data.length; i++) data[i] *= k; } }
+    if (!q.level && (meta.skyGain ?? 1) === 1 && look.skyAuto !== false) { const l = lumJS(...skyAvg), want = (0.7 + 0.6 * W.open) * (1 - 0.85 * W.night); if (l > want) { const k = (want + (l - want) * 0.08) / l; for (let i = 0; i < data.length; i++) data[i] *= k; } }
     set.sky = set.own(A.hdrTexture(skyImg));
   } else if (meta.skyColor) set.skyColor = new THREE.Color(...meta.skyColor);
   W.skyAvgV = skyAvg; W.skyAvg.value.set(...skyAvg);
@@ -271,7 +274,7 @@ async function baked(engine, id, meta, layout, dir, onProgress) {
         if (!wrap) { o.pos.setFromMatrixPosition(L.matrixWorld); if (L.isSpotLight) o.dir.setFromMatrixPosition(L.target.matrixWorld).sub(o.pos).normalize(); }
       };
       if (l.shadow && q.keyShadows > keyed.length) { o.shadow = keyed.length; keyed.push(o); }
-      if (l.flicker) { const s0 = o.sync, ph = set.lights.length * 3.1; o.sync = () => { s0(); const t = engine.time + ph; o.power *= 1 - num(l.flicker) * 0.3 * G.flicker.value * (0.5 + 0.5 * Math.sin(t * 11) * Math.sin(t * 7.3)); }; }
+      const fl = num(l.flicker ?? l.flick); if (fl) { const s0 = o.sync, ph = set.lights.length * 3.1; o.sync = () => { s0(); const t = engine.time + ph; o.power *= 1 - fl * 0.3 * G.flicker.value * (0.5 + 0.5 * Math.sin(t * 11) * Math.sin(t * 7.3)); }; }
     } else W.lamps.push(o);
     W.all.push(o);
   }
@@ -283,23 +286,23 @@ async function baked(engine, id, meta, layout, dir, onProgress) {
   if (q.level > 0 && (set.sky || (look.sky && typeof look.sky === 'object'))) {
     const s = typeof look.sky === 'object' ? look.sky : {};
     // A sky far brighter than the exposure can hold is brought down as a whole, so that its clouds survive.
-    const open = sstep(0.15, 0.6, st.sun), skyL = lumJS(...skyAvg), want = 0.9 + 0.5 * open;
-    const authored = meta.skyGain !== undefined || look.skyAuto === false;
-    W.skyBase = set.sky && !authored && skyL > want ? (want + (skyL - want) * 0.08) / skyL : 1;
+    const open = W.open, skyL = lumJS(...skyAvg), want = (0.7 + 0.6 * open) * (1 - 0.85 * W.night);
+    const authored = (meta.skyGain !== undefined && meta.skyGain !== 1) || look.skyAuto === false;
+    W.skyBase = set.sky && !authored && skyL > want ? (want + (skyL - want) * (0.08 - 0.07 * W.night)) / skyL : 1;
     const cap = num(s.cap ?? look.skyCap, authored ? 8 : 2.5 + 2.5 * open);
     W.sky = set.own(createSky(G, { img: s.top && !s.hdri ? null : set.sky, top: rgb(s.top, null), horizon: rgb(s.horizon, null), bottom: rgb(s.bottom ?? s.ground, null), gain: num(look.skyGain ?? s.gain, 1) * W.skyBase,
       sunDisc: W.hasSun ? num(s.sun ?? look.sunDisc, set.sky ? 0.3 : 1) : 0, clouds: num(s.clouds, 0) }));
     W.sky.cap.value = cap; if (s.tint) W.sky.tint.value.set(...rgb(s.tint));
     if (s.top && !set.sky) { W.skyAvgV = rgb(s.horizon, rgb(s.top)); W.skyAvg.value.set(...W.skyAvgV); }
   }
-  if (W.hasSun || W.all.length) W.volDefault = W.hasSun && !W.outdoor && st.sun > 0.01 ? { density: 0.02, ambient: 0.1, sun: 1.2, lights: 0.5 } : W.all.length ? { density: fogged ? Math.min(0.03, num(look.fog.density)) : 0.008, ambient: 0.1, sun: W.outdoor ? 0.25 : 0.6, lights: 0.7 } : 0;
+  if (W.hasSun || W.all.length) W.volDefault = W.hasSun && !W.outdoor && st.sun > 0.01 ? { density: 0.016, ambient: 0.08, sun: 1, lights: 0.5 } : W.all.length ? { density: fogged ? Math.min(0.02, num(look.fog.density)) : 0.008, ambient: 0.08, sun: 0.6, lights: 0.7 } : 0;
 
   // ---- figures
   W.fig = { gain: 1, floor: clamp(amb * 0.45, 0.12, 0.5), ceil: Math.max(2.5, amb * 2.5), grey: 0.25, fill: 0.8, rim: 0.4 }; W.figGain = U1(1);
   { const m = Math.max(lumJS(...st.mean), 1e-4); idleLight(W, st.mean.map(v => v / m * amb), st.sun); }
 
   W.setLook = lk => {
-    W.bake.value = num(lk.bake ?? lk.ambient, 1); W.emit.value = num(lk.emit ?? lk.glow, 1);
+    W.bake.value = num(lk.bake ?? lk.ambient, 1); W.emit.value = num(lk.emit ?? lk.glow, 1) * (1 + 0.6 * W.night);
     W.specK.value = num(lk.specular, 0.8); W.reflGain.value = num(lk.reflections, 1);
     const f = lk.figures || {};
     W.fig.gain = W.figGain.value = num(f.gain ?? lk.figureGain, 1); W.fig.rim = num(f.rim ?? lk.rim, 0.5); W.fig.fill = num(f.fill ?? lk.fill, 0.6);

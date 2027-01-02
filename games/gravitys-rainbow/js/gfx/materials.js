@@ -171,6 +171,9 @@ function program(W, F, key) {
   const stOf = () => (F.scroll ? uv().add(R[7].xy.mul(G.time).fract()) : uv());
   if (cut && F.c) prog.shadowMask = TC.sample(stOf()).a.mul(R[0].w).greaterThan(R[10].y);
 
+  // textured emission (atlases of many lamps) is rolled off per pixel
+  const glow = c => (F.soft ? rolloffNode(c, R[13].z, 1.5) : c);
+
   prog.shade = builder => {
       const P = positionWorld.toVar(), toEye = cameraPosition.sub(P), dist = max(length(toEye), 1e-4).toVar(), V = toEye.div(dist).toVar();
       const N0 = (F.two && !leaf ? normalWorldGeometry.mul(faceDirection) : normalWorldGeometry).toVar();
@@ -180,7 +183,7 @@ function program(W, F, key) {
       // ---------------- unlit and additive
       if (unlit) {
         const tx = F.c ? TC.sample(st0).toVar() : vec4(1);
-        let c = F.emit ? (F.e ? TE.sample(st0).rgb : tx.rgb).mul(R[5].xyz).mul(W.emit) : c0.rgb.mul(tx.rgb);
+        let c = F.emit ? glow((F.e ? TE.sample(st0).rgb : tx.rgb).mul(R[5].xyz)).mul(W.emit) : c0.rgb.mul(tx.rgb);
         if (F.flicker) c = c.mul(flickerNode(G, R[5].w, R[7].w.add(hash13(floor(P.mul(0.5))))));
         const a = c0.w.mul(tx.a);
         let col = vec3(c).toVar();
@@ -299,7 +302,7 @@ function program(W, F, key) {
         if (W.hasSun) E = E.add(G.sunCol.mul((leaf ? dot(N0, G.sunDir).mul(0.5).add(0.5) : dot(N0, G.sunDir).max(0)).mul(L.sun)));
         const col = alb.mul(mix(float(1), float(0.6), metal)).mul(E).mul(cav).mul(INV_PI).toVar();
         G.lights.each(P, ({ L: l, col: lc }) => { col.addAssign(alb.mul(lc).mul(dot(N0, l).max(0)).mul(INV_PI)); }, true);
-        if (F.emit) col.addAssign((F.e ? TE.sample(st).rgb : vec3(1)).mul(R[5].xyz).mul(W.emit));
+        if (F.emit) col.addAssign(glow((F.e ? TE.sample(st).rgb : vec3(1)).mul(R[5].xyz)).mul(W.emit));
         let a = clear ? alpha : float(1);
         if (glass) { a = R[9].w; col.assign(L.E.mul(INV_PI).mul(0.5).add(alb.mul(0.05))); }
         if (G.fog.on) col.assign(G.fog.apply(col, P));
@@ -587,7 +590,7 @@ function program(W, F, key) {
 
       let emis = vec3(0);
       if (F.emit) {
-        emis = (F.e ? S(TE).rgb : vec3(1)).mul(R[5].xyz).mul(W.emit);
+        emis = glow((F.e ? S(TE).rgb : vec3(1)).mul(R[5].xyz)).mul(W.emit);
         if (F.flicker) emis = emis.mul(flickerNode(G, R[5].w, R[7].w.add(hash13(floor(LP.mul(0.7))))));
         emis = emis.toVar();
       }
@@ -649,7 +652,7 @@ export function surface(d, maps, ctx) {
   const kind = d.unlit && kind0 !== 'add' ? 'unlit' : kind0;
   const leaf = kind === 'foliage', glass = kind === 'glass', cloth = kind === 'cloth';
   const clear = kind === 'decal' || kind === 'blend', solidK = kind === 'opaque' || kind === 'cutout';
-  const tiled = !!d.tile, name = d.name || '', look = W.look || {}, outdoor = solidK && mode === 'lm';
+  const name = d.name || '', sheet = /^(atlas|swatch|flat)_/.test(name), tiled = !!d.tile || (!sheet && d.macro !== undefined && !!maps.c), look = W.look || {}, outdoor = solidK && mode === 'lm';
 
   const wear = num(d.wear), dirt = num(d.dirt), moss = num(d.moss), snow = num(d.snow, solidK ? num(look.snow) : 0);
   const rain = num(d.rain, (outdoor || glass) && d.wet !== 0 ? num(look.rain) : 0);
@@ -671,15 +674,17 @@ export function surface(d, maps, ctx) {
   const F = { kind, mode, c: !!maps.c, n: !!maps.n && !lite, o: !!maps.orm, e: !!maps.e, h: !!(d.depth && maps.orm), two: !!d.two || leaf,
     mask: !!geo?.attributes._mask, pom, rect: pom && !!geo?.attributes._rect && q.level >= 2 && num(d.silhouette, 1) > 0,
     emit: !!d.emit, flicker: !!d.emit && flicker > 0 && !lite, scroll: hasScroll, wind: wind > 0 && !lite, alpha: kind === 'unlit' && (num(d.opacity, 1) < 1 || (col[3] ?? 1) < 1), sat: num(d.sat, 1) !== 1 };
+  const knee = num(look.emitKnee, 8);
+  F.soft = !!(d.emit && !d.emitRaw && (maps.e || (maps.c && (kind === 'unlit' || kind === 'add'))) && Math.max(...d.emit) > knee);
   if (!lite) Object.assign(F, {
     aged: !glass && !leaf && kind !== 'decal' && (wear > 0 || dirt > 0 || macro > 0 || imperf > 0 || F.mask),
-    even: tiled && macro > 0 && q.level >= 2, detile: detile > 0 && !!maps.c && !pom && kind === 'opaque',
+    even: tiled && macro > 0 && q.level >= 2, detile: detile > 0 && !!maps.c && !pom && !sheet && kind === 'opaque',
     cover: (moss > 0 || snow > 0) && !glass, wet: wet > 0 && !glass && !leaf, rain: rain > 0 && !leaf,
     aniso: num(d.aniso) > 0 && !glass && !leaf, sss: sss > 0 && !glass, sheen: sheen > 0 && !glass, coat: coat > 0 && !glass, vary: vary > 0,
     refract: glass && num(d.refract) > 0 && q.level >= 2,
   });
   else Object.assign(F, { wet: wet > 0, cover: snow > 0 });
-  if (kind === 'unlit' || kind === 'add') { for (const k in F) if (!['kind', 'c', 'e', 'two', 'emit', 'flicker', 'scroll', 'wind', 'alpha'].includes(k)) F[k] = false; F.mode = 'none'; }
+  if (kind === 'unlit' || kind === 'add') { for (const k in F) if (!['kind', 'c', 'e', 'two', 'emit', 'flicker', 'scroll', 'wind', 'alpha', 'soft'].includes(k)) F[k] = false; F.mode = 'none'; }
   const key = Object.entries(F).filter(([, v]) => v).map(([k, v]) => (v === true ? k : v)).join(',');
   let prog = W.progs.get(key); if (!prog) W.progs.set(key, prog = program(W, F, key));
 
@@ -692,7 +697,7 @@ export function surface(d, maps, ctx) {
   set(2, wear, dirt, wet, macro);
   set(3, imperf, moss, snow, rain);
   set(4, sss, sheen, coat, wind);
-  const em = d.emit ? (d.emitRaw ? d.emit : rolloff(d.emit, num(look.emitKnee, 8), 1.5)) : [0, 0, 0];
+  const em = d.emit ? (d.emitRaw || F.soft ? d.emit : rolloff(d.emit, knee, 1.5)) : [0, 0, 0];
   set(5, em[0], em[1], em[2], flicker);
   const wc = d.wearColor !== undefined ? rgb(d.wearColor) : [-1, -1, -1];
   set(6, wc[0], wc[1], wc[2], num(d.wearMetal));
@@ -707,7 +712,7 @@ export function surface(d, maps, ctx) {
   set(11, num(d.fog, 1), num(d.clue), num(d.ground, W.ground || 0), vary);
   const sc = d.sssColor !== undefined ? rgb(d.sssColor) : [-1, -1, -1];
   set(12, sc[0], sc[1], sc[2], num(d.refl, 1));
-  set(13, num(d.sat, 1), clamp(num(d.aniso), 0, 1), 0, 0);
+  set(13, num(d.sat, 1), clamp(num(d.aniso), 0, 1), knee, 0);
   const shc = d.sheenColor !== undefined ? rgb(d.sheenColor) : [-1, -1, -1], moc = d.mossColor !== undefined ? rgb(d.mossColor) : [-1, -1, -1];
   set(14, shc[0], shc[1], shc[2], 0); set(15, moc[0], moc[1], moc[2], 0);
 

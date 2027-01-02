@@ -278,14 +278,17 @@ export class Post {
       });
       const tr = float(1).toVar();
       if (steps > 0) {
-        const j = dither(G).toVar(), ph = mix(hg(dot(D, G.sunDir), u.vol2.x), float(1 / (4 * Math.PI)), 0.25).toVar(), prev = float(0).toVar(), sum = vec3(0).toVar();
+        const j = dither(G).toVar(), ph = min(mix(hg(dot(D, G.sunDir), u.vol2.x), float(1 / (4 * Math.PI)), 0.2), 0.6).toVar(), prev = float(0).toVar(), sum = vec3(0).toVar();
+        // a frame across the sunlight, for streaks that run along the shafts
+        const sd = W.sunDir, ta = new THREE.Vector3(0, 1, 0).cross(sd); if (ta.lengthSq() < 1e-4) ta.set(1, 0, 0); ta.normalize();
+        const tb = new THREE.Vector3().crossVectors(sd, ta), TA = vec3(ta.x, ta.y, ta.z), TB = vec3(tb.x, tb.y, tb.z);
         Loop(steps, ({ i }) => {
           const f = float(i).add(j).div(steps), f1 = float(i).add(1).div(steps);
-          const t = dist.mul(f.mul(f).mul(0.7).add(f.mul(0.3))), t1 = dist.mul(f1.mul(f1).mul(0.7).add(f1.mul(0.3))), ds = t1.sub(prev).toVar(); prev.assign(t1);
+          const t = dist.mul(f.mul(f).mul(0.7).add(f.mul(0.3))).toVar(), t1 = dist.mul(f1.mul(f1).mul(0.7).add(f1.mul(0.3))), ds = t1.sub(prev).toVar(); prev.assign(t1);
           const p = this.eye.add(D.mul(t)).toVar();
-          const lp = W.local ? W.local(p) : p;
+          const lp = W.local ? W.local(p).toVar() : p;
           const n = texture(G.tex.noise, lp.xz.mul(0.06).add(lp.y.mul(0.045)).add(G.time.mul(vec2(0.006, 0.004)))).level(2).r;
-          const dn = dens(p).mul(mix(float(1), n.mul(1.8).add(0.1), u.vol2.y)).toVar();
+          const dn = dens(p).mul(mix(float(1), n.mul(1.8).add(0.1), u.vol2.y)).mul(t.smoothstep(0.2, 2.5).mul(0.7).add(0.3)).toVar();
           const Li = u.volAmb.toVar(), sv = float(W.outdoor ? 1 : 0).toVar();
           if (W.probes) {
             const pr = W.probes.nodes(p, true), q3 = W.probes.local(p).sub(vec3(...W.probes.min.toArray())).div(vec3(...W.probes.size.toArray()));
@@ -294,13 +297,19 @@ export class Post {
             Li.assign(mix(u.volAmb, pr.c0.mul(W.bake).mul(1 / Math.PI), inside)); sv.assign(mix(sv, pr.sun, inside));
           }
           const Lc = Li.mul(u.vol2.z).toVar();
-          if (W.hasSun) Lc.addAssign(u.volSun.mul(W.shadow ? W.shadow.tap(p, sv) : sv).mul(ph));
+          if (W.hasSun) {
+            let k = W.shadow ? W.shadow.tap(p, sv) : sv;
+            if (!W.outdoor && q.level >= 2) k = k.mul(mix(float(1), texture(G.tex.noise, vec2(dot(p, TA), dot(p, TB)).mul(0.35).add(G.time.mul(0.004))).level(1).g.mul(1.5).add(0.25), u.vol2.y));
+            Lc.addAssign(u.volSun.mul(k).mul(ph));
+          }
           const ext = exp(dn.mul(ds).negate());
           sum.addAssign(Lc.mul(ext.oneMinus()).mul(tr)); tr.mulAssign(ext);
         });
         acc.mulAssign(tr.sqrt()).addAssign(sum);
       }
-      return vec4(safe(acc), mix(float(1), tr, 0.5));
+      // however thick the air, the picture keeps its contrast
+      const l = lum(acc), soft = acc.mul(float(1).div(l.div(0.9).add(1)));
+      return vec4(safe(soft), mix(float(1), tr, 0.3));
     });
   }
 
@@ -495,7 +504,9 @@ export class Post {
         }
         const film = g1.mul(1.25).sub(0.02).max(0);
         const mono = vec3(film.mul(0.86), film.mul(0.97), film.mul(1.04));
-        const kept = mix(vec3(lum(o)), o, 1.35).max(0).mul(1.25);
+        // tone map clues by their strongest channel so that bright ones keep their hue
+        const hue = hdrC.div(max(mx, 1e-4)), lvl = mx.div(mx.add(0.35)).mul(0.95).max(lum(o).min(0.9));
+        const kept = mix(vec3(lum(hue)), hue, 1.15).max(0).mul(lvl);
         const scan = sin(c0.y.mul(this.res.y).mul(1.6)).mul(0.06).add(0.97);
         const roll = fract(c0.y.sub(t.mul(0.12))).smoothstep(0.0, 0.08).oneMinus().mul(0.04);
         o.assign(mix(o, mix(mono.mul(scan).add(roll), kept, keep), sus));
@@ -538,8 +549,8 @@ export class Post {
   }
 
   // ------------------------------------------------------------------ control
-  setLook(look = {}) {
-    const u = this.u, g = { ...(GRADES[look.grade] || {}), ...(typeof look.grade === 'object' ? look.grade : {}), ...look };
+  setLook(look = {}, night = 0) {
+    const u = this.u, g = { ...(GRADES[look.grade] || (night > 0.5 && look.grade === undefined ? GRADES.night : {})), ...(typeof look.grade === 'object' ? look.grade : {}), ...look };
     const set3 = (n, v, d) => n.value.set(...(typeof v === 'number' ? [v, v, v] : rgb(v, d)));
     const temp = num(g.temp ?? g.temperature), tint = rgb(g.tint, [1, 1, 1]), gm = num(g.green);
     u.wb.value.set(tint[0] * (1 + temp * 0.18), tint[1] * (1 + gm * 0.12), tint[2] * (1 - temp * 0.18));
@@ -553,10 +564,10 @@ export class Post {
     if (this.aoNode) this.aoNode.radius.value = num(g.aoRadius, 0.6);
     const ae = g.autoExposure ?? g.auto ?? {};
     const on = ae !== false && ae !== 0, a = typeof ae === 'object' ? ae : {};
-    u.auto.value.set(num(a.key, 0.13), on ? num(a.min, 0.55) : 1, on ? num(a.max, 1.7) : 1, on ? num(a.strength, typeof ae === 'number' ? ae : 0.6) : 0);
+    u.auto.value.set(num(a.key, 0.13 - 0.03 * night), on ? num(a.min, 0.55) : 1, on ? num(a.max, 1.6 - 0.4 * night) : 1, on ? num(a.strength, typeof ae === 'number' ? ae : 0.6) : 0);
     this.adaptSpeed = num(a.speed, 1.5);
     const lt = g.localTone ?? g.local;
-    u.local.value.set(num(lt?.highs ?? (typeof lt === 'number' ? 1 - lt : undefined), 0.82), num(lt?.lows ?? (typeof lt === 'number' ? 1 - lt * 0.5 : undefined), 0.92));
+    u.local.value.set(num(lt?.highs ?? (typeof lt === 'number' ? 1 - lt : undefined), 0.82), num(lt?.lows ?? (typeof lt === 'number' ? 1 - lt * 0.5 : undefined), 0.92 + 0.06 * night));
   }
 
   setSize(w, h) {

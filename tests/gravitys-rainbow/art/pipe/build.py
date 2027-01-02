@@ -215,6 +215,9 @@ def read_hdr(p):
     return a
 
 
+NIGHT_SKIES = ('kloppenheim_02', 'kloppenheim_07', 'qwantani_night', 'qwantani_moon', 'moonlit_golf', 'satara_night', 'dikhololo_night', 'rogland_clear_night', 'rogland_moonlit', 'moonless_golf')
+
+
 def sky_of(cfg, root):
     """-> (light image, background image, sun) in the baker's equirect convention."""
     s = cfg.get('sky')
@@ -468,7 +471,10 @@ def build(id, src, fast=False, preview=False, dest=None):
     if skybg is not None and cfg['sky'].get('show', True):
         w = cfg['sky'].get('width', 2048); bg = cv2.resize(skybg, (w, w // 2), interpolation=cv2.INTER_AREA) * X * cfg['sky'].get('showGain', 1.0)
         save_img(enc_hdr(bg), f'{tmp}/sky.webp', 92); meta['sky'] = 'sky.webp'
-        if 'showGain' in cfg['sky']: meta['skyGain'] = cfg['sky']['showGain']  # chosen by hand: the renderer leaves it alone
+        if cfg['sky'].get('showGain', 1.0) != 1.0: meta['skyGain'] = cfg['sky']['showGain']  # chosen by hand: the renderer leaves it alone
+        src_ = str(cfg['sky'].get('hdri') or cfg['sky'].get('name') or '')
+        if not src_ and os.path.exists(f'{src}/CREDITS.md'): src_ = ' '.join(w for w in NIGHT_SKIES if w in open(f'{src}/CREDITS.md').read())  # the kit names its sky there
+        if cfg['sky'].get('night', any(w in src_ for w in ('night', 'moonlit', 'kloppenheim_02', 'kloppenheim_07', 'dikhololo'))): meta['night'] = 1
     elif skyl is not None and skyl.ndim == 1: meta['skyColor'] = r3(skyl * X)
     if sun: meta['sun'] = {'dir': r3(sun['dir'], 4), 'color': r3(np.array(sun['color']) * X)}
     for d in D:
