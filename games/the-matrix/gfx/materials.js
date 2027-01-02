@@ -170,6 +170,7 @@ export function createMaterials(R) {
     const key = rid + JSON.stringify(p, (k, v) => (v && v.isTexture ? 'tex:' + v.uuid : v && v.isColor ? v.getHex() : v));
     if (!p.unique && cache.has(key)) { const m = cache.get(key); rebind(m); return m; }
     const m = build(rid, p, userMap);
+    R.ext?.built?.(m, rid, p, MATLIB[rid]);
     if (!p.unique) { cache.set(key, m); m[LIB].key = key; }
     return m;
   }
