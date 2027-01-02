@@ -245,7 +245,7 @@ if (isEye) {
 }`);
     sh.fragmentShader = softShadow(litShader(sh.fragmentShader, true))
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
-vec3 wP = cameraPosition + (-vViewPosition)*mat3(viewMatrix), wN = transformDirectionByInverseViewMatrix(normal, viewMatrix); vec4 fld = fieldAt(wP); vec3 irr0 = irradiance; ${BOUNCE} irradiance = mix(irr0, irradiance, 0.3);`)
+vec3 wP = cameraPosition + (-vViewPosition)*mat3(viewMatrix), wN = transformDirectionByInverseViewMatrix(normal, viewMatrix); vec4 fld = fieldAt(wP); vec3 irr0 = irradiance; ${BOUNCE} irradiance = mix(irr0, irradiance*uBodyK, mix(0.3, 1.0, gProbe));`)
       .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= vFin.x; reflectedLight.indirectSpecular *= isEye ? vFin.x * vFin.x : vFin.x;
 if (isEye) { reflectedLight.directSpecular *= vFin.x; reflectedLight.directDiffuse *= 0.75; }
 if (isSkin > 0.5) reflectedLight.indirectSpecular *= 0.7;
@@ -293,7 +293,7 @@ diffuseColor.rgb *= (0.45 + 1.1 * hx.r) * vFin.y;`)
       .replace('#include <alphatest_fragment>', fringe ? 'if (diffuseColor.a < alphaTest || diffuseColor.a >= 0.6) discard; diffuseColor.a = min(diffuseColor.a / 0.6, 1.0) * 0.9;' : '#include <alphatest_fragment>')
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal); nonPerturbedNormal = normal; gT = normalize(vTan); gShift = (hx.g - 0.5) * 0.5; gGlint = 0.3 + 1.4 * hx.r * hx.r; gOcc = vFin.x;')
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
-vec3 wP = cameraPosition + (-vViewPosition)*mat3(viewMatrix), wN = transformDirectionByInverseViewMatrix(normal, viewMatrix); vec4 fld = fieldAt(wP); vec3 irr0 = irradiance; ${BOUNCE} irradiance = mix(irr0, irradiance, 0.3);`)
+vec3 wP = cameraPosition + (-vViewPosition)*mat3(viewMatrix), wN = transformDirectionByInverseViewMatrix(normal, viewMatrix); vec4 fld = fieldAt(wP); vec3 irr0 = irradiance; ${BOUNCE} irradiance = mix(irr0, irradiance*uBodyK, mix(0.3, 1.0, gProbe));`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 reflectedLight.indirectDiffuse *= vFin.x * 0.85; reflectedLight.indirectSpecular *= 0.08 * vFin.x;
 { float fr = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0); totalEmissiveRadiance += uGlow * (0.03 + fr * 1.2); }
@@ -426,6 +426,7 @@ function faceRig(src, key, teeth, face) {
   } };
 }
 
+import { leave, settle, layer, keepStep } from './anim.js';
 const PARENT = [-1, 0, 1, 2, 3, 4, 3, 6, 7, 8, 3, 10, 11, 12, 0, 14, 15, 16, 0, 18, 19, 20, 0, 0, 0, 0, 3, 26, 22, 23, 24, 25, 9, 32, 9, 34, 13, 36, 13, 38];
 // Bones after the animated 22 carry cloth: front left and right, back left and right, cape and its tail, then the hems below the knee.
 const ANIMATED = 22, CLOTH = 22, CAPE = 26, HEM = 28, FINGER = 32;
@@ -434,7 +435,7 @@ const HANDS = { rest: [16, 22, 26, 32], open: [5, 8, 10, 14], grip: [70, 80, 70,
 // What each clip does with empty hands: [left, right].
 const CLIP_HANDS = { talk: ['open', 'open'], explain: ['rest', 'open'], reason: ['open', 'open'], urge: ['fist', 'fist'], point: ['rest', 'point'], heart: ['rest', 'open'], plead: ['open', 'open'], shrug: ['open', 'open'],
   recoil: ['open', 'open'], wonder: ['open', 'open'], muse: ['cup', 'cup'], ponder: ['cup', 'cup'], present: ['rest', 'open'], oath: ['open', 'open'], flail: ['open', 'open'], channel: ['open', 'open'], cast: ['open', 'open'], claw: ['cup', 'cup'],
-  punch: ['fist', 'fist'], jab: ['fist', 'fist'], guard: ['fist', 'fist'], run: ['loose', 'loose'], jog: ['loose', 'loose'], shoulder: ['grip', 'grip'], carry: ['grip', 'grip'], akimbo: ['cup', 'cup'], hip: ['cup', 'rest'],
+  punch: ['fist', 'fist'], hook: ['fist', 'fist'], thrust: ['grip', 'grip'], thrust2: ['grip', 'grip'], sweep: ['grip', 'grip'], drive: ['grip', 'grip'], spearGuard: ['grip', 'grip'], trot: ['loose', 'loose'], jab: ['fist', 'fist'], guard: ['fist', 'fist'], run: ['loose', 'loose'], jog: ['loose', 'loose'], shoulder: ['grip', 'grip'], carry: ['grip', 'grip'], akimbo: ['cup', 'cup'], hip: ['cup', 'rest'],
   clasp: ['cup', 'cup'], quiet: ['cup', 'cup'], bowed: ['cup', 'cup'], behind: ['cup', 'cup'], command: ['cup', 'cup'], grieve: ['cup', 'cup'], fold: ['cup', 'cup'], folded: ['cup', 'cup'], drift: ['open', 'open'] };
 export const BONE = { hips: 0, spine: 1, chest: 2, upperChest: 3, neck: 4, head: 5, handL: 9, handR: 13, foreArmL: 8 };
 const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qc = new THREE.Quaternion(), eul = new THREE.Euler(), m4 = new THREE.Matrix4(), va = new THREE.Vector3(), vb = new THREE.Vector3(), vc = new THREE.Vector3();
@@ -490,14 +491,15 @@ export class Figure {
   play(name, fade = 0.2, { speed = 1, restart = false, from = 0, hold = false } = {}) {
     const c = kit.anims.clips[name] || kit.anims.clips.idle;
     if (this.cur && this.cur.c === c && !restart) { this.cur.speed = speed; return; }
-    if (this.cur && fade > 0 && this.posed) { this.snap = this.snap || this.bones.map(() => new THREE.Quaternion()); this.bones.forEach((b, i) => this.snap[i].copy(b.quaternion)); this.snapY = this.bones[0].position.clone(); this.fade = 0; this.fadeDur = fade; }
+    if (this.cur && fade > 0 && this.posed && this.anim?.live) { leave(this); this.fade = 0; this.fadeDur = fade; }
+    else if (this.cur && fade > 0 && this.posed) { this.snap = this.snap || this.bones.map(() => new THREE.Quaternion()); this.bones.forEach((b, i) => this.snap[i].copy(b.quaternion)); this.snapY = this.bones[0].position.clone(); this.fade = 0; this.fadeDur = fade; }
     else this.fade = 1;
     this.cur = { c, name, t: from, speed, hold };
   }
   get done() { const a = this.cur; return !a.c.loop && a.t >= (a.c.frames - 1) / a.c.fps; }
   update(dt) {
     this.posed = true; if (this.face) { this.moveFace(dt); this.moveEyes(dt); }
-    const a = this.cur, c = a.c, A = kit.anims, n = 22; a.t += dt * a.speed;
+    const a = this.cur, c = a.c, A = kit.anims, n = 22; if (c.speed && !this.anim && !kit.coarse) keepStep(this, A, dt); a.t += dt * a.speed;
     const dur = (c.loop ? c.frames : c.frames - 1) / c.fps;
     let f = (c.loop ? ((a.t % dur) + dur) % dur : Math.min(Math.max(a.t, 0), dur)) * c.fps;
     const f0 = Math.min(Math.floor(f), c.frames - 1), f1 = c.loop ? (f0 + 1) % c.frames : Math.min(f0 + 1, c.frames - 1), w = f - f0;
@@ -505,11 +507,12 @@ export class Figure {
     this.fade = Math.min(1, this.fade + dt / this.fadeDur); const k = this.fade * this.fade * (3 - 2 * this.fade);
     for (let b = 0; b < n; b++) {
       qa.fromArray(A.q, (i0 * n + b) * 4); qb.fromArray(A.q, (i1 * n + b) * 4); qa.slerp(qb, w);
-      if (k < 1) this.bones[b].quaternion.slerpQuaternions(this.snap[b], qa, k); else this.bones[b].quaternion.copy(qa);
+      if (k < 1 && !this.anim?.live) this.bones[b].quaternion.slerpQuaternions(this.snap[b], qa, k); else this.bones[b].quaternion.copy(qa);
     }
     const R = A.v.root, h = this.J[0][1] / 8000, L = j => (R[i0 * 3 + j] * (1 - w) + R[i1 * 3 + j] * w) * h;
     const p = this.bones[0].position; p.set(L(0), L(1), L(2) + 0.09 * this.J[0][1]);
-    if (k < 1) p.lerpVectors(this.snapY, p, k);
+    if (this.anim) { if (this.anim.live) settle(this, k); else { this.anim.live = true; this.fade = 1; settle(this, 1); } layer(this, dt); }
+    else if (k < 1) p.lerpVectors(this.snapY, p, k);
     if (this.lean) this.bones[1].quaternion.multiply(qa.setFromEuler(eul.set(this.lean, 0, this.roll || 0)));
     if (this.nod) this.bones[5].quaternion.multiply(qa.setFromEuler(eul.set(this.nod, 0, 0)));
     if (this.lookYaw) { qa.setFromEuler(eul.set(0, this.lookYaw * 0.5, 0)); this.bones[4].quaternion.premultiply(qa); this.bones[5].quaternion.premultiply(qa); }
@@ -522,7 +525,7 @@ export class Figure {
     const H = this.hands ||= [0, 1].map(() => ({ a: null }));
     const want = CLIP_HANDS[this.cur.name], k = 1 - Math.exp(-12 * dt);
     for (let i = 0; i < 2; i++) {
-      const h = H[i], sg = i ? -1 : 1, to = HANDS[h.held?.visible ? 'grip' : want ? want[i] : 'rest'];
+      const h = H[i], sg = i ? -1 : 1, to = HANDS[h.held?.visible ? 'grip' : this.anim?.hands[i].pose || (want ? want[i] : 'rest')];
       if (!h.a) h.a = [...to];
       else if (h.to === to && h.done) continue;
       let left = 0; for (let j = 0; j < 4; j++) { h.a[j] += (to[j] - h.a[j]) * k; left += Math.abs(to[j] - h.a[j]); }
@@ -608,7 +611,7 @@ export class Figure {
     const f = this.face; f.blink -= dt; if (f.blink < -0.16) f.blink = 2 + Math.random() * 4;
     f.want[3] = f.blink < 0 ? 1 : 0; let moved = false;
     for (let i = 0; i < f.w.length; i++) {
-      const r = i === 3 ? 40 : i < 3 ? 22 : 5, d = f.want[i] - f.w[i];
+      const r = i === 3 ? 40 : i < 3 ? (this.speech ? 45 : 22) : this.speech ? 7 : 5, d = f.want[i] - f.w[i];
       if (Math.abs(d) > 0.004) { f.w[i] += d * (1 - Math.exp(-r * dt)); moved = true; } else if (d) { f.w[i] = f.want[i]; moved = true; }
     }
     if (moved) for (const r of f.rigs) r.apply(f.w);

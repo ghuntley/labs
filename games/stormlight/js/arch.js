@@ -73,7 +73,8 @@ export function beam(B, room, z, col, t = 0.38) {
 /** A window set into a side wall: deep jambs, sill, lintel with keystone, mullions and transoms. */
 export function windowBay(B, room, side, a, y, w, h, color, { mat = 'stone', col = '#d0c8b8', bars = 'iron', arch = false } = {}) {
   const W = wallRun(B, room, side), g = new THREE.Color(color);
-  for (let i = 0; i < 4; i++) W.box('glow', a, y + (i * h) / 4, w, h / 4, 0.03, g.clone().multiplyScalar(0.36 + i * 0.05));
+  (B.openings ||= []).push({ side, a, y, w, h, color, nv: Math.max(1, Math.round(w / 0.8)), nh: Math.max(1, Math.round(h / 1.1)) });
+  for (let i = 0; i < 4; i++) W.box(B.pane || 'glow', a, y + (i * h) / 4, w, h / 4, 0.03, g.clone().multiplyScalar(0.36 + i * 0.05));
   for (const k of [-1, 1]) { W.box(mat, a + k * (w / 2 + 0.12), y, 0.24, h, 0.3, col); W.box(mat, a + k * (w / 2 + 0.3), y, 0.1, h, 0.16, shade(col, 0.9)); }
   W.box(mat, a, y - 0.16, w + 0.8, 0.16, 0.42, col); W.box(mat, a, y - 0.34, w + 0.4, 0.18, 0.2, shade(col, 0.85));
   W.box(mat, a, y + h, w + 0.8, 0.24, 0.36, col); W.box(mat, a, y + h + 0.24, w + 1.0, 0.1, 0.44, shade(col, 1.05)); W.box(mat, a, y + h - 0.06, 0.3, 0.46, 0.48, shade(col, 1.1));
