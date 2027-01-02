@@ -19,6 +19,9 @@ export const R = {
   // overall calibration toward low-key 35 mm: exposure indoors and out, contrast, lamp warmth held back, haze
   expIndoor: 0.72, expOutdoor: 0.85, conIndoor: 1.1, conPivot: 0.32, satIndoor: 0.92, lampCalm: 0.5, shapeGain: 1.5, shapeMid: 0.6, airGain: 0.6, bakeGain: 0.85, outGain: 1.1,
 
+  // effects
+  cardOverMean: 5, beamGain: 5.5, beamOnAir: 3, moteGain: 1.4, rainGain: 0.35, glowGain: 0.8, puffGain: 1.3, debrisLingerSec: 3, clubBeam: 1.3,
+
   // camera
   shutter: 0.4, playShutter: 0.5, settleFrames: 4,
 };

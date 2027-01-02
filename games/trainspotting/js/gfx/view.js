@@ -14,11 +14,12 @@ import { figLight as actorLight, noExposure } from './figlight.js';
 import { buildLand, signMesh } from './land.js';
 import { buildBackdrop } from './backdrop.js';
 import { buildTrees, leafMaterial } from './flora.js';
-import { FX } from './fx.js';
+import { FX, loadFx } from './fx.js';
 import { applyGrades } from './grades.js';
 import { isDecal } from './surfaces.js';
 import { Lighting } from './lighting.js';
 import { R } from './tuning.js';
+import { findWindows } from './beams.js';
 
 // Prop packs in assets/props/. Each owner builds their own.
 export const PACKS = ['base', 'world', 'play', 'leith', 'mates', 'fall', 'london', 'hero', 'north2', 'south2'];
@@ -131,7 +132,7 @@ export class View {
   still(i, n) { const T = this.post?.T; if (!T) return; if (i === 0) this.post.cut(); T.still = i; T.of = n; }
   // The camera has cut to another shot.
   cut() { if (this.post?.T) this.post.T.reset = true; else if (this.post) this.post.meterCut = true; this.lighting.fresh = true; this.lighting.poolCut = true; }
-  async init() { await Promise.all([loadNoise(), loadProps()]); }
+  async init() { await Promise.all([loadNoise(), loadProps(), loadFx(this.q.mat)]); }
 
   resize(w = window.innerWidth, h = window.innerHeight) {
     let s = Math.min(window.devicePixelRatio || 1, 2) * this.q.scale * (this.dynScale || 1);
@@ -191,7 +192,7 @@ export class View {
       if (indoor && me.castShadow) { me.material.shadowSide = THREE.DoubleSide; }
       this.world.add(me);
     }));
-    this.set = { name, d, vol, tagged, lights: d.lights.slice() };
+    this.set = { name, d, vol, tagged, lights: d.lights.slice(), windows: indoor ? findWindows(groups) : [] };
     G.uWear.value.set(d.wear ?? 0.5, indoor ? 1 : 0, 0, vol ? 1 : 0);
     if (vol) { const t = vol.textures(); G.tVol.value = t.vol; G.tDir.value = t.dir; G.uVolLo.value.set(...t.lo); G.uVolK.value.set(...t.k); }
     this.ground = indoor ? null : avgColor(d.hf.layers[0]);
@@ -226,6 +227,7 @@ export class View {
     if (indoor) this.capture();
     if (look.rain && !indoor && opts.weather !== 'rain') this.fx.weather('rain');
     if (opts.weather) this.fx.weather(opts.weather);
+    this.fx.settle();
 
     this.staging.setup();
     return this.set;
@@ -263,7 +265,7 @@ export class View {
     const [a, c] = vol.sample(at.x, at.y, at.z), A = G.uBake.value, B = G.uBake2.value;
     G.uPool.value.w = 0;
     const fill = G.uProbeE.value.clone(), keep = this.focus.clone(); this.focus.copy(at); this.placeSun(); this.updateLights();
-    const hide = [this.dyn, this.contacts.mesh, this.fx.add_.mesh, this.fx.alpha.mesh, ...this.fx.objs.filter(o => o.visible)];
+    const hide = [this.dyn, this.contacts.mesh, ...[this.fx.add_.mesh, this.fx.alpha.mesh, ...this.fx.objs].filter(o => o.visible)];
     hide.forEach(o => (o.visible = false));
     const env = this.sky.probe(this.scene, at, this.q.probe);
     hide.forEach(o => (o.visible = true)); this.focus.copy(keep);
@@ -428,9 +430,10 @@ export class View {
     if (!this.indoor) G.uWear.value.z = this.focus.y;
     this.staging.update(dt);
     this.updateLights();
-    this.land?.update(dt); this.flora?.update(dt); this.fx.update(dt);
+    this.land?.update(dt); this.flora?.update(dt);
     this.cam.updateMatrixWorld(); crowdDetail(this.dyn, this.cam, !!this.fixed);
     this.lighting.update(settling ? 0 : dt);
+    this.fx.update(dt);
     const g = this.grade;
     if (this.post) {
       const u = this.post.u, L = this.look || LOOKS.day;

@@ -4,6 +4,8 @@ import * as THREE from './three.js';
 import { GRADE, gradeUniforms } from './grades.js';
 import { PUDDLE } from './materials.js';
 import { Temporal, METER, ADAPT } from './temporal.js';
+import { beamU, BEAM_PARS, beamMarch } from './beams.js';
+import { airU } from './air.js';
 
 const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const HEAD = `varying vec2 vUv; uniform sampler2D tCol; uniform sampler2D tDepth; uniform vec2 uPx; uniform float uNear, uFar; uniform vec2 uTan, uShift; uniform float uJ;
@@ -60,9 +62,10 @@ void main(){ float z = lin(texture2D(tDepth, vUv).x); vec4 acc = vec4(0.0); floa
   gl_FragColor = ws > 0.0 ? acc / ws : texture2D(tSrc, vUv); }`;
 
 // Light scattered in the air: the sun through its shadow map, and the nearest lamps.
-const vol = (N, L, shadowed) => HEAD + `
+const vol = (N, L, shadowed, B) => HEAD + `
 uniform highp sampler2DShadow tShadow; uniform mat4 uShadowM, uCamW; uniform vec3 uSunCol, uSunDir; uniform vec4 uFog; uniform float uTime, uOut; uniform vec3 uBoxLo, uBoxHi;
 uniform vec4 uLP[${L}]; uniform vec3 uLC[${L}]; uniform sampler2D uNoise;
+${BEAM_PARS}${beamMarch(B)}
 float hg(float c, float g){ float g2 = g * g; return (1.0 - g2) / (12.566 * pow(1.0 + g2 - 2.0 * g * c, 1.5)); }
 void main(){
   float d = texture2D(tDepth, vUv).x; vec3 vp = vpos(vUv); float dist = length(vp); vec3 vd = vp / dist;
@@ -90,6 +93,7 @@ void main(){
     float I = s * (atan((far + b) * s) - atan(b * s));
     acc += uLC[i] * I * uLP[i].w;
   }
+  if (uBN > 0.0) acc += beamAir(ro, rd, min(dist, 80.0), ign(gl_FragCoord.xy + 17.0));
   gl_FragColor = vec4(min(acc, vec3(20.0)), 1.0);
 }`;
 
@@ -279,7 +283,7 @@ export class Post {
     this.ao = mk(ao(q.ao || 8, q.contact || 0, !!q.gi), { ...this.base, uRad: V(0.7), uContact: V(0), uGI: V(1), uL: V(new THREE.Vector3()) });
     this.bilat = mk(BILAT, { ...this.base, tSrc: V(null), uDir: V(new THREE.Vector2()) });
     const NL = this.NL = q.volLights || 2;
-    this.vol = mk(vol(q.vol || 8, NL, !!q.vol), { ...this.base, tShadow: V(null), uShadowM: V(new THREE.Matrix4()), uCamW: V(new THREE.Matrix4()), uSunCol: V(new THREE.Color()), uSunDir: V(new THREE.Vector3()),
+    this.vol = mk(vol(q.vol || 8, NL, !!q.vol, q.mat >= 3 ? 14 : q.mat === 2 ? 8 : 5), { ...this.base, ...beamU, tShadow: V(null), uShadowM: V(new THREE.Matrix4()), uCamW: V(new THREE.Matrix4()), uSunCol: V(new THREE.Color()), uSunDir: V(new THREE.Vector3()),
       uOut: V(0.7), uBoxLo: V(new THREE.Vector3(-1e5, -1e5, -1e5)), uBoxHi: V(new THREE.Vector3(1e5, 1e5, 1e5)), uFog: V(new THREE.Vector4(0.01, 0, 0.05, 60)), uTime: V(0), uNoise: V(null),
       uLP: V(Array.from({ length: NL }, () => new THREE.Vector4())), uLC: V(Array.from({ length: NL }, () => new THREE.Color())) });
     this.rays = mk(RAYS, { ...this.base, uSun: V(new THREE.Vector2()), uAmt: V(0) });
@@ -324,7 +328,7 @@ export class Post {
     this.main = this.rt(w, h, { depthBuffer: true, depthTexture: dt, samples: this.q.msaa || 0 });
     const k = this.q.aoDiv || 2;
     this.aoA = this.rt(w / k, h / k); this.aoB = this.rt(w / k, h / k);
-    this.volA = this.rt(w / 4, h / 4); this.volB = this.rt(w / 4, h / 4);
+    const vd = this.q.mat >= 3 ? 3 : 4; this.volA = this.rt(w / vd, h / vd); this.volB = this.rt(w / vd, h / vd);
     this.rayA = this.rt(w / 4, h / 4); this.rayB = this.rt(w / 4, h / 4);
     this.softA = this.rt(w / 4, h / 4); this.softC = this.rt(w / 8, h / 8); this.softD = this.rt(w / 8, h / 8);
     if (this.mirror) { this.mirA = this.rt(w / 2, h / 2); this.mirB = this.rt(w / 2, h / 2); } this.shaftA = this.rt(w / 4, h / 4); this.shaftB = this.rt(w / 4, h / 4);
@@ -379,6 +383,11 @@ export class Post {
     this.u.tRays.value = this.rayA.texture;
     if (T) {
       this.pass(this.pre, T.src);
+      const O = this.overlay;
+      if (O && O.children.some(c => c.visible)) { // effects over the lit scene, fading where they meet it
+        airU.tScene.value = this.base.tDepth.value; airU.uDepth.value.set(1 / this.w, 1 / this.h, cam.near, cam.far); O.fog = scene.fog;
+        const ac = r.autoClear; r.autoClear = false; r.setRenderTarget(T.src); r.render(O, cam); r.autoClear = ac;
+      }
       frame = T.resolve(cam, o.movers || [], dt, o.shutter ?? 0.5);
       T.unjitter(cam);
       this.late.tCol.value = frame.texture;
