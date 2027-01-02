@@ -17,4 +17,4 @@ export const finish_a_chapter_then_hold_the_siege = actions(() => {
 export const joins_the_live_broadcast = eventually(() => ui.current.net.startsWith('Live')).within(40, 'seconds');
 export const first_chapter_is_complete = eventually(() => ui.current.screen === 'result' && ui.current.kind === 'done' && ui.current.kicker === 'Chapter 1 complete' && ui.current.final >= 1000).within(80, 'seconds');
 export const skips_ahead_in_chapter_two = eventually(() => ui.current.ch === 'rooftops' && (ui.current.beat >= 1 || ui.current.screen === 'result')).within(100, 'seconds');
-export const siege_wave_is_cleared = eventually(() => ui.current.ch === 'siege-v1' && /wave [2-9]/.test(ui.current.where)).within(170, 'seconds');
+export const siege_wave_is_cleared = eventually(() => ui.current.ch === 'siege-v1' && /wave [2-9]/.test(ui.current.where)).within(110, 'seconds');
