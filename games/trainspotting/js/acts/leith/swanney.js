@@ -2,7 +2,7 @@
 import { chapter, scene } from '../../core/script.js';
 import { Play } from '../../play/base.js';
 import lines from './lines/swanney.js';
-import { N, PI, ask, round, over, cuts, cover, camAt, camOn, ots, fr, end, cast, clamp, lerp, damp, label, dispose, headOf, Parley, roam } from './kit.js';
+import { N, PI, ask, round, over, cuts, cover, camAt, camOn, ots, fr, end, cast, clamp, lerp, damp, label, dispose, headOf, Parley, roam, single } from './kit.js';
 
 const ROOM = { set: 'swanney', look: 'overcast', inside: 'squalid', amb: 'flat', grade: { haze: 0.25, grain: 0.2 } };
 const MAT = { dy: 0.13 };
@@ -99,6 +99,15 @@ const folk = () => ({
   swanney: ['swanney', 'host', 'arms'], sickboy: ['sickboy', 'f4', 'sitGround'], allison: ['allison', [-0.9, -2.3, 1.9], 'sitGround'],
   spud: ['spud', 'f0', 'lie', MAT], nod: ['man2', 'sofa', 'slump', { extra: true, eyes: true }], nod2: ['woman3', 'f1', 'recline', { extra: true, eyes: true }],
 });
+
+// Eases the glare of the red window while people talk in front of it.
+function soften(g, k) {
+  return g.gfx(({ view }) => {
+    const set = view.set; if (!set) return {};
+    const was = set.lights; set.lights = was.map(l => l.i >= 2 ? { ...l, i: l.i * k } : l);
+    return { dispose() { set.lights = was; } };
+  });
+}
 
 // Sit down beside someone for a word.
 function squat(g, who, at, anim = 'sitGround') { const p = g.who(who); g.me.place(at, anim); g.me.face(p, true); return p; }
@@ -218,10 +227,11 @@ export default chapter({ id: 'swanney', lines, games: { worries: Worries, parley
       yield end(g, 0.5);
     } }),
 
-  scene({ id: 'quit', title: 'The Sick Boy method', place: "Swanney's, Leith", ...ROOM, music: null, me: ['renton', [1.2, 2.6, -2.4]],
+  scene({ id: 'quit', title: 'The Sick Boy method', place: "Swanney's, Leith", ...ROOM, ins: { exp: 1.02, key: 0.15, rim2: [0.08, 0.04, 0.02] }, music: null, me: ['renton', [1.2, 2.6, -2.4]],
     cast: { ...folk(), allison: ['allison', 'sofa', 'sit'], nod: ['man2', 'f3', 'recline', { extra: true, eyes: true }], nod2: ['woman3', 'f2', 'lie', { extra: true, eyes: true, ...MAT }], sickboy: ['sickboy', 'f4', 'recline', { eyes: true }] },
     *run(g) {
       const [swan, sick] = cast(g, 'swanney', 'sickboy'), me = g.me;
+      soften(g, N.redGlareK);
       // boots crossing the boards
       me.walk([-0.9, -1.3], { speed: 1.3 });
       g.cam({ mode: 'fn', fn: () => ({ pos: [me.x - 1.2, 0.25, me.z - 1.3], at: [me.x, 0.35, me.z], fov: 50 }) });
@@ -229,18 +239,18 @@ export default chapter({ id: 'swanney', lines, games: { worries: Worries, parley
       yield g.use(swan, 'Tell Swanney you\'re done', { r: 1.8 });
       yield g.cut(() => { swan.place([-2.0, -3.1, 0.55], 'idle'); me.place([-1.3, -1.95, 0], 'idle'); me.face(swan, true); swan.face(me, true); });
       const two = camAt([-0.1, 1.5, -3.3], [-1.7, 1.45, -2.5], 48);
-      const cv = { swanney: [ots(g, me, swan, { side: -1, fov: 38 }), camOn(g, swan, { a: -0.35, d: 1.1, fov: 34 })], renton: [ots(g, swan, me, { side: 1, back: 0.55, fov: 40 }), camOn(g, me, { a: 0.4, d: 1.1, fov: 34 })], sickboy: camOn(g, sick, { a: 0.5, d: 1.4, h: 0.2, fov: 42 }) };
+      const cv = { swanney: [ots(g, me, swan, { side: -1, fov: 38 }), camOn(g, swan, { a: -0.35, d: 1.1, fov: 34 })], renton: [single(g, me, { a: 0.55, d: 1.4, size: 0.95, hide: [swan] }), single(g, me, { a: 0.4, d: 1.2, size: 0.75, drop: 0.12, hide: [swan] })], sickboy: camOn(g, sick, { a: 0.5, d: 1.4, h: 0.2, fov: 42 }) };
       yield cover(g, 'quit', cv, { at: { 0: two }, keep: true });
       sick.eyes = false;
       yield cover(g, 'lookSick', cv, { at: { 0: camAt([-1.0, 1.6, -2.6], [0.2, 0.7, -3.0], 45), 1: camAt([-0.9, 0.6, -2.2], [0.15, 0.8, -3.05], 45) }, on: { 4: () => { sick.eyes = true; } }, keep: true });
       g.music('dread'); g.intensity = 0.3;
       yield cover(g, 'tempt', cv, { at: { 0: two, 2: camOn(g, swan, { a: -0.2, d: 1.2, fov: 34, push: 0.25 }) }, keep: true });
       // Mother Superior, in red
-      const red = g.light([-1.5, 2.1, -3.3], '#ff2010', 0.9, 3);
+      const red = g.light([-1.5, 2.1, -3.3], '#ff2010', 0.6, 3);
       g.cam(camOn(g, swan, { a: 0.25, d: 1.4, h: -0.35, fov: 42 })); swan.mood('smug'); yield 0.2;
       yield g.freeze('SWANNEY', 'The Mother Superior.', { say: 'mother' });
       red.remove();
-      yield over(g, 'mother2', camOn(g, me, { a: 0.3, d: 1.2, fov: 34, push: 0.2 }), { keep: true });
+      yield over(g, 'mother2', single(g, me, { a: 0.35, d: 1.3, size: 0.8, drop: 0.12, push: 0.15, hide: [swan] }), { keep: true });
       g.cam(camOn(g, swan, { a: -0.2, d: 1.0, fov: 32 }));
       // Giving in earns nothing: a plain choice, every road leading to the same place.
       yield ask(g, 'One last time?', 'tempt', 'ABC', { cover: cv, hold: camOn(g, swan, { a: -0.2, d: 1.0, fov: 32 }), keep: true });
