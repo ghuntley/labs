@@ -1,0 +1,72 @@
+= hatered | Case Hate Red | 3 | 167-177 | The last night of the tour.
+@ hotel | That morning | hotel | adam | music=calm
+% 167
+narr.sad: Adam Quinn has a fine life. Acclaim, travel, the work he loves. In quiet moments there is a grey hollow in it that he never quite looks at.
+% 168
+!use sink | The bathroom mirror
+narr.disgusted: Something small and black drops from the corner of his eye into the basin. He rinses it away without a second thought.
+adam.confused: I can do without that. Now what was I forgetting?
+
+@ backstage | Stage door | backstage | adam | music=calm cast=lourenco@hall
+% 169
+narr.wry: The New English Symphony Orchestra plays the last date of its month-long tour tonight. His violin is a century old and never leaves his side.
+!find | Get ready for rehearsal
+* violin | Tune the violin | The whole programme, from memory.
+adam.warm: There you are. One more night.
+* phone | Headlines | A craze: paint a black rectangle, then chant.
+adam.confused: Paint a black slab on your wall and chant at it. What language is that even meant to be?
+* wall edge | Behind your chair | A tall black rectangle on the wall.
+.
+% 170
+lourenco.cold: Their eyes need fixing.
+?@7 "Their eyes need fixing."
+> [brushed_off] Laser surgery? {You let it pass.}
+adam.confused: Sorry? Laser surgery?
+> [checked_on] Are you feeling all right? {Lourenço heard you.}
+adam.anxious: Lourenço, are you quite well? You look dreadful.
+.
+~ sfx chant
+~ exit lourenco
+
+?@8 A sudden urge to walk out of the stage door.
+> [heart+1,one_more] One more show. You never coast.
+adam.determined[to himself]: One more. I've never phoned in a performance and I won't start tonight.
+> [doubt] Something is wrong here. {You'll be ready to run.}
+adam.anxious[to himself]: Something's off tonight. I can feel it in my teeth.
+.
+@ stage | The performance | stage | adam | music=none
+% 171
+narr.reverent: Under the lights, the dread falls away. Shostakovich. Slow and haunted at first, then wild.
+!rhythm song=concerto | Play the concerto
+~ music none
+narr.dread: Near the end of the piece, the orchestra stops. Every face on stage has turned towards him.
+% 172
+~ fx uncanny
+narr.afraid: For an instant they look like strangers wearing the idea of people. Then he understands. They have changed. He hasn't.
+~ enter lourenco front
+~ sfx snap
+narr.grieving: The conductor takes the violin from his hands and breaks it underfoot.
+!flee wing by=crowd | Run
+
+@ upstairs | Four floors up | washroom | adam | music=dread
+% 173
+adam.panicked[breathless]: Was that a panic attack? No. Lourenço would never do that. Never.
+!use mirror | Look in the mirror
+% 174
+narr.dread: It isn't a mirror. It's a dripping black doorway, breathing heat, and behind it something grinds.
+~ reveal
+adam.afraid: There was one in my dressing room. One over the bed. They've been everywhere for months. They're doors.
+~ sfx steps
+!go stairs | Get down to the stage door
+
+@ street | Outside | street | adam | music=dread
+% 175-176
+narr.dread: Night. Abandoned cars with their doors hanging open. Between the buildings, shapes too tall and thin to notice.
+!sneak corner | Creep towards the main road
+~ show crowd
+narr.grieving: A dozen of them turn the corner, carrying someone who is still human.
+% 177
+adam.desperate[thinking]: This doesn't happen. Somebody stops this. Somebody always steps in at the last minute.
+narr.hollow: That minute came and went a year ago.
+adam.whisper: Help.
+~ fx black

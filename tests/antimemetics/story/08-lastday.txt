@@ -1,0 +1,88 @@
+= lastday | Your Last First Day | 2 | 133-144 | Wyeleigh falls, and Marie Quinn rides down to B30 believing it is her first day.
+@ freight | The freight lift | freight | marie | music=dread
+% 133
+narr.grave: She is curled in the corner of a freight lift, clutching a long black gun with two prongs where the barrel should be.
++ U-7381 | An asymmetric black ray gun with a forked emitter and a stock of fine pipework. Its beam is silent, invisible and recoilless, and deletes matter. Its maker claimed she summoned it.
+% 134
+narr.dread: Above her Wyeleigh is being torn apart. The pharmacy is a crater. The armoury is buried. Her people are gone, or worse.
+marie.furious: This is too much! It's my first bloody day!
+!use panel | Study your reflection
+marie.curious[thinking]: A rookie wouldn't be picking this apart. So I'm not a rookie. It ate my plan. Fine. What would my plan have been?
+% 135
+~ fx red
+narr.dread: A red case marked with a white Y. A fresh mark on her wrist.
++ Class Y | Permanently destroys the ability to forget. Perfect recall and total immunity to antimemetic influence, at a fatal cost.
+file.grave: Class Y. The subject permanently loses the ability to forget. Nothing can be hidden from them again.
+marie.afraid: What have I done?
+~ reveal
+!find | See what was always here
+* buttons | Extra buttons | B30. You have already pressed it.
+* graffiti | Writing on the walls | Messages left by Gage's forgotten victims.
+marie.sad: All these years, they were writing on the walls.
+% 136
+* worms | White worms on the floor | Unseen life, in every room on Earth.
+* corner | A shape in the corner | One of the forgotten, still fading.
+narr.hollow: And under everything, a roar that has been there all her life.
+.
+narr.grieving: The man she had to shoot on the way down was Geoff Ives.
+!hold secs=6 kind=overload | Hold your mind together
+% 137
+marie.determined: I can beat you. I know how.
+[hilton_kind] hilton.tender[a memory surfacing]: You're allowed to enjoy helping people.
+entity.menacing: No. You don't.
+~ sfx ding
+
+@ b30 | Thirty floors down | b30 | marie | music=dread
+marie.cold: U-3125 has no voice. It's a mass of corrosive ideas. You're a hallucination.
+entity.smug: Wrong again, Marie. Always the last one standing. What do you think you deserve?
+!go lock slow | Reach the airlock. Close your eyes against the glare.
+% 138
+?@7 The voice is inside your head.
+> [duty+1,best] Somebody has to be the best. {You stand alone.}
+marie.determined: Somebody has to be last. Somebody has to be best.
+> [heart+1,every_name] I remember every one of them. {Their names go with you.}
+marie.pained: I carried every single one of them. You don't get to use their names.
+>...
+narr.determined: She gives it nothing, and keeps walking.
+.
+entity.menacing: Do you remember how your mother died?
+?@6 "Do you remember how your mother died?"
+> Lie. "No."
+marie.pained: No.
+> [heart+1,mother] Yes. I was holding her hand. {The memory steadies you.}
+marie.grieving: Every second. I held her hand to the end. That's mine, not yours.
+.
+% 139
+entity.cold: Your whole Division is hollow. You're dying alone in the dark.
+marie.determined: Ideas can be killed.
+entity.curious: How?
+marie.commanding: With better ones.
+~ sfx airlock
+~ music none
+
+@ hall | B30 | hall30 | marie | music=sad
+% 139-140
+narr.reverent: The plan, rebuilt one last time. A machine to take the idea a person embodies and hurl it upward, magnified. Hix, hidden down here all these years, waiting.
+marie.shouting: Hix! It's time!
+~ sfx echo
+% 141
+narr.hollow: A hectare of dusty floor. Nothing else.
+!go truck | Cross to the one thing in the hall
+narr.grave: An old army lorry on flat tyres. On its back, a squat machine cabled to a switch on the floor.
++ The wrong machine | An antimemetic warhead. It would erase the Division and Wyeleigh from the world's memory and end this outbreak, leaving U-3125 untouched.
+% 142
+marie.grieving: That's the wrong machine. It only buys time. It'll come back.
+narr.sad: For a little while, she had let herself believe this was a universe where her side sometimes won.
+~ fx fall
+% 143
+narr.cold: The thing wearing Simon Lee lets itself in, burns the doors open with her gun, and calls the others down.
+hollowf.hollow: Why isn't she opening properly?
+hollow.hollow: Start with the eyes.
+% 144
+~ glint
+narr.tender: Somewhere under the wreckage of her mind, one small glint of light.
+[mother] marie.tender: I'm still holding on, Mum.
+marie.whisper: None of this happened, Simon. You and I were never here. There is no Antimemetics Division.
+~ sfx click
+narr.hollow: Only she can hear the warhead arm. Only she can see it at all.
+~ fx black

@@ -18,6 +18,7 @@ import { xwing } from './xwing.mjs';
 import { snowCrash } from './snow-crash.mjs';
 import { hyperion } from './hyperion.mjs';
 import { leftHandOfDarkness } from './left-hand-of-darkness.mjs';
+import { antimemetics } from './antimemetics.mjs';
 import { templeos } from './templeos.mjs';
 import { wrinkleInTime } from './wrinkle-in-time.mjs';
 import { neuromancer } from './neuromancer.mjs';
@@ -697,6 +698,7 @@ export const registry = new Map([
   ['snow-crash', snowCrash(exact, integer)],
   ['hyperion', hyperion(exact, integer)],
   ['left-hand-of-darkness', leftHandOfDarkness(exact, integer)],
+  ['antimemetics', antimemetics(exact, integer)],
   ['templeos', templeos(exact, integer)],
   ['wrinkle-in-time', wrinkleInTime(exact, integer)],
   ['neuromancer', neuromancer(exact, integer)],

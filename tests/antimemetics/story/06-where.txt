@@ -1,0 +1,218 @@
+= where | Where Have You Been All My Life | 2 | 87-116 | A stranger lets himself into Marie's house and says he is her husband.
+@ bedroom | An intruder | bedroom | marie | music=tense
+% 87
+~ sfx click
+narr.dread: Deep in the forest, late at night. The click of her own front door being unlocked.
+!find | Someone is in the house
+* phone | Security panel | Every alarm was disabled with a valid code.
+marie.cold[thinking]: Cameras down, sensors down. Whoever it is had a valid code.
+~ sfx alarmsoft
+% 88
+* bed | Pillows | A decoy under the covers.
+* drawer | Bottom drawer | A steel knitting needle.
+narr.wry: Her pistol is in the safe downstairs. Under a heap of wool she finds a steel knitting needle.
+.
+% 89
+~ sfx creak
+~ enter adam door
+adam.surprised: I was only...
+!act target=adam kind=takedown | Put him on the floor
+~ anim adam pinned
+?@6 You have him pinned.
+> [duty+1] Where are the others?
+marie.menacing: Where are the others? Who are you?
+> How did you get my code?
+marie.cold: That was a valid code. Where did you get it?
+.
+adam.sad[quietly, heartbroken]: It's only me, Marie. So it finally happened.
+% 89-90
+adam.calm: Something follows you and eats your memories. You feed it trivia. That book by the bed is a trivia book. We call it Sunshine.
+marie.afraid: What's your name?
+adam.tender: Adam. Adam Quinn.
+
+@ report | The report | qoffice | marie | music=mystery cast=ives@chair
+% 90-91
+narr.weary: Seven sleepless hours later, Geoff Ives arrives with a thick report and a vicious coffee.
+ives.wry: They sent me because apparently you and I get on. News to me.
+[sealed] ives.cold: That red room's still locked, by the way. As ordered.
+[owed] ives.sad: Never did find who saved you on that lake. Sorry.
+ives.cold[reading flatly]: Adam Benjamin Quinn. Born 1962, Derbyshire. Violin prodigy.
+marie.impatient: Skip.
++ Adam Benjamin Quinn | Born 27 February 1962 in Holme, Derbyshire, to Margaret (née Wachs) and Patrick Quinn. Only child. Celebrated violinist by sixteen. Royal College of Music.
+ives.calm: Met you on tour, in a hospital infested by U-8051. The Digit Thief. They subsequently became romantically involved. Unquote.
+marie.cold: I remember that job. I was alone.
+% 92
+ives.determined: He's your husband. Half the senior staff have been to your barbecues. Sunshine got hungry, that's all.
+!use pen | The injector from his glasses case
+ives.angry: Found this on him. Class Z. Claims it was a gift from you, for emergencies. A civilian shouldn't be within a mile of that stuff.
+?@9 Ives wants the injector back in containment.
+> [ives+1] You're right. I'll return it. {Ives trusts your word.}
+marie.weary: You're right. It goes back in the vault today.
+> [ives-1,kept_z] That was my call to make. {Ives doesn't like that.}
+marie.cold: If I gave it to him, I had my reasons.
+ives.cold: With respect, ma'am, what were they?
+>...
+ives.impatient: Marie?
+.
++ Class Z | A white autoinjector with a glowing orange vial. Strictly controlled; several proposals have been made to destroy the entire stock.
+% 93
+marie.angry!: I don't know what I was thinking! I'm not her any more!
+marie.weary: Tell me about him. Do you get on?
+% 94
+ives.sarcastic: Honestly? Bit smug. Bit too clever. Grates on me.
+marie.anxious: Do I like him?
+ives.tender[a rare, soft smile]: Yeah. He's the one.
+
+@ ward | The Digit Thief | hospital | youngadam | music=dread
+% 99
+narr.wry: Years earlier. A young violinist steps on a nail backstage and goes to hospital for a tetanus shot.
+!find | Look around the waiting room
+* p1 | Patient with a bandaged hand | Far too many hand injuries.
+youngadam.anxious: That's the fifth mangled hand tonight. For a violinist, this is a very specific nightmare.
+* nurse | The nurse | Staff don't understand the question.
+youngadam.confused: Excuse me, doesn't any of this strike you as odd? No? Just me, then.
+* crawler edge | Something on the floor | A severed finger, crawling away by itself.
+youngadam.disgusted: Did that just... walk off?
+.
+% 100
+!go payphone | Call for help
+youngadam.panicked: Hello? I need pest control. Industrial. Or an exorcist. Something!
+operator.hollow: Remain by the telephone. An associate will be with you shortly.
++ U-8051 | "The Digit Thief." An infestation hidden in a hospital wing in north-west England, shielded by perceptual camouflage.
+
+@ basement | Cornered | hbasement | youngadam | music=chase cast=sheridan@behind
+% 95-96
+~ show mass
+narr.disgusted: An hour later, below ground. Every door is locked, and eight tonnes of grasping fingers come rolling down the corridor.
+youngadam.afraid: Well. I think that's us. Thanks for trying.
+?@7 The mass is closing in.
+> [adam+1,joked] Make a joke. {She almost smiled.}
+youngadam.joking[babbling]: There are worse ways to go than being digitised. Not many.
+> [heart+1,selfless] Go. Save yourself. {She won't forget that.}
+youngadam.afraid: You should go. One of us might as well get out.
+sheridan.cold: Shut up and let me think.
+>...
+youngadam.whisper: Mum was right. I should have taken up the piano.
+.
+% 97
+sheridan.commanding: Riser cupboard. Move.
+!use riser | Find the seam in the wall
+~ sfx shot
+sheridan.urgent: Can you climb?
+youngadam.panicked: No!
+sheridan.urgent: Thought not. Grab my hand!
+% 98
+!hold secs=5 kind=grip | Hold on and kick free
+narr.relieved: It gets his shoe. She gets the rest of him.
+youngadam.sarcastic[breathless]: You train for this sort of thing? I play the violin. And you are obviously not a health inspector.
+% 99
+!use axe | The red panel on the wall
+youngadam.warm: Here. The gun wasn't doing much. Try this.
+
+@ stairs | Up to the roof | hstairs | sheridan | music=tense cast=youngadam@behind follow=youngadam
+% 101
+!fight n=4 kind=axe foes=growth | Cut a way up the stairwell
+sheridan.amused: Digitised. Turned into fingers. I just got that. That's good.
+sheridan.curious: What were you playing tonight?
+youngadam.excited: Prokofiev. The First Violin Concerto.
+sheridan.disgusted: That piece is unlistenable chaos.
+% 102
+youngadam.smug: I can play anything. Name it.
+?@9 He says he can play anything.
+> [bach,adam+1] Bach. {Adam will remember that.}
+sheridan.warm: Bach. Play me some Bach sometime.
+> [mendelssohn,adam+1] Mendelssohn. {Adam will remember that.}
+sheridan.warm: Mendelssohn. Something with a bit of light in it.
+> Surprise me.
+sheridan.wry: Surprise me. Assuming we live.
+.
+youngadam.warm: Just get me to a violin.
+
+@ roof | Before dawn | roof | youngadam | music=tender cast=sheridan@edge
+% 102-103
+narr.calm: On the roof, with dawn coming up red over the car parks, her radio finally works.
+youngadam.curious: What was that thing?
+sheridan.grave: Camouflage for the mind. People walk past that door every day and never see it.
+youngadam.curious: Living fnords, then.
+sheridan.surprised[caught off guard]: ...Yes. Exactly that.
+% 104
+sheridan.calm: You've a natural resistance. It's rare. And that thing is one snowflake in a blizzard.
+sheridan.reverent: We've gathered things like it for two hundred years. We watch the storm, and we guard the little fire.
++ The Organization | Began as a secret scholarly society alongside the scientific method. After some undisclosed catastrophe it became what it is now, about two centuries ago.
+% 105
+sheridan.determined: Nobody should have to live afraid. Least of all of things like that. So we deal with it, and you get to sleep.
+narr.tender: That is the moment. He won't know it for years.
+youngadam.joking: So, not the FBI.
+sheridan.impatient: I couldn't stand that programme. No paperwork, and all that will they, won't they.
+% 106
+sheridan.warm: It doesn't take years to know.
+?@8 "It doesn't take years to know."
+> [adam+1] Doesn't it? {She smiles.}
+youngadam.tender: Doesn't it?
+sheridan.tender: No. I don't think it does.
+> [adam+1] Then have dinner with me. {She said yes.}
+youngadam.warm: In that case, have dinner with me. After the decontamination.
+sheridan.amused: Buy me a coffee first.
+>...
+sheridan.amused: I'll take that as a yes.
+.
+~ sfx heli
+
+@ unit | Seventeen years | hcu | marie | music=sad cast=adam@sofa
+% 106-107
+narr.hollow: The rest of the file is tours and lectures. A wedding. Later, a child that never came. She reads that page for a long time and feels nothing.
++ The rest of the file | Tours, teaching, occasional conducting and composition. Minimal partner clearance. Married; she took his name. They tried for a child without success.
+~ sfx clunk
+% 108
+adam.relieved: Marie! Thank God.
+adam.warm[fussing]: Have you eaten? Of course you haven't. Scrambled eggs, granary toast, chives. That's what you need.
+?@9 He's fussing over breakfast.
+> [duty+1] Sit down. I don't know you.
+marie.cold: We've been married seventeen years. I don't know you.
+> [heart+1,adam+1] Gently. {Adam appreciates the kindness.}
+marie.sad: Adam. Please sit down. They tell me we've had seventeen years. I can't remember one of them.
+.
+% 109
+adam.determined: That's all right. Your people rebuild themselves all the time. You love watching it.
+marie.cold: I don't have room in my life for this.
+adam.sad: Then tell me what you do remember. The last twenty years. Anything.
+% 110
+!recall n=3 kind=empty | Try to remember
+marie.hollow: I remember working.
+adam.grieving: Nothing good. Nothing good at all.
+adam.tender: There's a war on back here. I can see it in your hands. You're losing people, and you're nearly at the end. So I make the eggs and I play for you.
+% 111
++ A shared life | Bach, Mendelssohn, Nina Simone. Coffee and wine, hiking, birdwatching, the Perseids. He holds the rope when she climbs. Bruce Lee films, Poirot, piles of books.
+adam.pleading: Give it a chance. It'll come back just as fast.
+[bach] adam.tender: You asked me for Bach once, in the worst place on earth.
+[mendelssohn] adam.tender: You asked me for Mendelssohn once. Something with light in it.
+% 112
+marie.cold: What war?
+adam.confused: The war. The names you stop mentioning. Why don't you know?
+~ glint
+% 113
+adam.afraid: Do you see that? I think Sunshine is trying to kill me.
+~ sfx baying
+marie.awed: No. It's trying to protect you.
+marie.urgent: You can't stay in my life. You'll die.
+% 114
+adam.determined: I stood up in front of everyone I respect and swore to protect you.
+marie.sad: Then I must have sworn the same thing.
+~ fx gold
+adam.panicked: Marie, help me, I can't see!
+adam.grieving: You'll feel this every morning for the rest of your life, and never know why.
+?@8 "You'll feel this every morning."
+> [win_war] I'm going to win this war. {You mean to come back.}
+marie.determined: I'm going to win. And then I'll come and find out why.
+> [promised,heart+1,adam+2] I promise I'll come back for you. {You made Adam a promise.}
+marie.tender: Listen to me. When this is over, I will come and find you. I promise.
+> [duty+1] That's a price I'll pay.
+marie.cold: Then I'll pay it. Better that than burying you.
+.
+% 115
+adam.whisper: And what if you lose?
+~ sfx slam
+~ fx black
+% 116
+marie.cold: Write him a new life. He was never married. Burn the evidence, then line up to forget. I'll go last.
+marie.hollow: My husband is dead.

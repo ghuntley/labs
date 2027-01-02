@@ -1,0 +1,73 @@
+= ojai | Ojai | 2 | 153-164 | A Memetics operative calls on the source of a cult codenamed Green.
+@ yard | North of Ojai | ojai | bess | music=tense
+% 153
+narr.grave: Six in the morning, up a dirt track north of Ojai. James Bess of the Memetics Division hunts cults for a living.
++ Unknown Religious Expressions | Bess's branch of Memetics: viral, personality-driven meme complexes. The cult is codenamed Green, its source Red. True names were withheld.
+bess.curious[thinking]: Codename Green. No real names, no number. Either the names are dangerous or somebody lost the paperwork.
+% 154
+!go door | Approach the house
+
+@ house | The Green house | ojaihouse | bess | music=dread
+narr.disgusted: The front door stands open. Inside, the air is hot and smells of mould.
+red.hollow[distant, rambling]: It's going to be sharp inside, and that's fine. Here's a little project. Step one, find somebody weaker than you.
+!find | Clear the house
+* mirror | Painted mirror | A mirror painted solid black.
+* room1 | Side room | Empty. You think.
+bess.calm: Clear.
+* room2 | Back room | Nothing here worth a second look.
+narr.hollow: Nothing in there. Nothing at all.
+.
+% 155
+!use last | Knock twice
+red.angry: Who the hell are you?
+bess.calm: James Bess. I'm with an organization that...
+~ enter red last
+% 156
+!fight n=3 kind=brawl foes=red | Put Red down
+narr.wry: A cold soldering iron skids off the shield under his shirt in a shower of orange sparks. Fifteen ugly seconds, and it's over.
+% 157
+?@8 Red is down.
+> [duty+1,gloat] Gloat a little. {Red is rattled.}
+bess.wry: Livestreaming was a new one. Gold star. We're already pushing inoculation codes out through your own channel.
+> [heart+1,mercy] I'm here to help you.
+bess.warm: Easy. Whatever's in there with you, I'm here to get you out.
+.
+!use red | Use the scope
+bess.commanding: This man is innocent. Let him go.
+red.furious: Who are you?
+% 158
+bess.tender: There you are. I can see you're still in there. A hundred thousand people are stuck in this nightmare with you. I'm going to pull you out.
+!hold secs=6 kind=spiral | Hold the spiral just short of the limit
+bess.calm[slow, hypnotic]: Watch the spiral. Let it fill everything. There's nothing else to think about.
+% 159
+bess.warm: Memetic chemotherapy. You'll get over it. The thing inside you won't.
++ The spiral | A red and blue spiral projected through a scope: a simple cognitohazard dosed to kill an infection and spare the host. Recovery takes six to ten hours.
+~ fx shadow
+% 160
+narr.calm: An hour of podcasts later, a finger twitches.
+red.pained[barely able to speak]: What... happened... to your... partner?
+bess.confused: I came alone.
+% 161
+!deduce | Did you?
+> For a job this big they send two. The door was already open.
+>! You always work alone.
+bess.anxious[thinking]: Sometimes. Not on something this size.
+.
+narr.dread: Around the corner, his partner Gaines has been screaming for help all morning. To Bess it is only a faint unease.
+~ enter red behindyou
+~ music chase
+% 162
+narr.afraid: Red is on his feet, grinning. This time his eyes open all the way.
+~ fx orange
+bess.panicked: It's endless. You can't poison an ocean.
+!flee out by=red slow | Get away from him
+% 163
+narr.hollow: He reaches for his gun and cannot find his own hands.
+bess.desperate: The Organization will stop you.
+red.amused: Is your whole Organization this feeble?
++ The hit list | Through Bess, Red perceives everyone who knows of him: the engineers at the streaming services and Memetics chief Czerny.
+% 164
+bess.pleading: It'll kill you too. Help us contain it.
+[mercy] red.amused: Still trying to save me? Adorable.
+red.menacing: Look at me. Look. No.
+narr.hollow: One by one, everyone who knew is led away. By next year the number will have doubled, and doubled again. And once more, nobody remembers.

@@ -1,0 +1,201 @@
+= intro | Introductory Antimemetics | 1 | 21-36 | Simon Lee's first day at Wyeleigh goes very wrong.
+@ canteen | Lunch on the first day | canteen | lee | music=calm cast=bretton@t2,newbie1@t3,newbie2@t4,newbie3@t5
+% 21
+narr.wry: Junior Researcher Simon Lee has worked for the Organization for four hours. He feels as though someone dropped an anvil on him.
+!use phone | Browse the Unknown database
++ U-5649 | A deep cave in Chile packed with millions of cubic metres of living lung tissue.
++ U-0980 | An untraceable manufacturer of dimly sapient, predatory refrigerators.
++ U-4333 | Anthropomorphic archaea.
++ U-7012 | A 1989 novelty record that inflicts a permanent earworm. Lyrics and melody sealed.
++ U-0003 | Asteroid (90416) 2003 YK118, bearing "Kilroy Was Here" in letters 75 metres tall.
++ U-9985 | An anomaly on the Southern Ocean floor that has [redacted] two or three blue whales a year since 1908.
+lee.confused: A cave in Chile full of breathing lung. Man-eating fridges. Kilroy Was Here carved on an asteroid. These have to be jokes.
+% 22
+!find | Look around the canteen
+* hall | The empty tables | Seats for hundreds. Almost nobody here.
+lee.curious: Seats for hundreds of people, and it's practically deserted. Where is everybody?
++ UO Wyeleigh | Three-storey buildings over a deep underground complex, hidden in West Country woodland. Training, research, and a few Category 1 Unknowns.
+* newbie1 | The new intake | Eleven junior researchers in this intake.
+narr.calm: The other ten recruits chatter at their own table. Wyeleigh is a big site, tucked into woodland in western England, and strangely quiet.
+.
+~ enter gage door
+~ move gage seat
+gage.warm[smooth, friendly]: Hell of a first day. Adrian Gage.
+?@8 A stranger in an expensive suit offers his hand.
+> [shook] Simon Lee. {You shook Gage's hand.}
+lee.anxious: Lee. Simon Lee.
+> [wary] Do I know you?
+lee.confused: Sorry, do I know you? I'm Simon. Lee.
+>...
+gage.amused: Simon Lee. Of course.
+.
+% 23
+gage.curious: What accent is that?
+lee.calm: New York, born and raised. Do you run this place?
+gage.warm: You seem on edge.
+lee.anxious[rambling]: Well, yeah. They wheel out U-6389 and it does something impossible, right in front of you. No trick. Just a hole in the universe.
++ U-6389 | The demonstration object shown to new recruits. They get an hour to find the trick. There is no trick.
+lee.sarcastic: Turns out the whole outside world is a ball pit for toddlers. It's humiliating. Wait, you never said what you do here.
+gage.cold: You never answered me. Where are you from?
+lee.impatient: I told you. I'm from...
+~ wipe
+lee.confused: Huh. That's weird.
+!use gage | Look at his lapel
+narr.dread: No pass. Everyone else in the room is wearing one.
+% 24
+gage.smug: Your life story was fascinating. You spoke four languages. Now one. Soon none.
+gage.menacing: Biochemistry, literature, a little anthropology. So hungry for the world. There's far too much of it, don't you think? We ought to pare it down.
+[wary] gage.amused: Suspicious from the start. Delicious.
+[shook] gage.smug: And you shook my hand. So trusting.
+?@6 Gage knows things about you that you don't.
+> [excused] Excuse me a second. {You edge toward the door.}
+lee.afraid: Can you give me one second?
+> [duty+1,confronted] What did you do to me? {Gage enjoys that.}
+lee.angry: What the hell did you do to me?
+gage.warm: Nothing you'll remember.
+>...
+.
+!find | Get someone's attention
+* bretton | Dr. Bretton | Nobody can perceive you.
+lee.panicked: Dr. Bretton! There's an intruder! Look at me!
+narr.dread: Reaching for her shoulder is like pushing through tar. She goes on eating.
+* newbie1 | Oli and Tom | Even their phones ring unheard.
+lee.shouting: Oli! Tom! Somebody listen to me!
+~ sfx buzz
+narr.cold: He calls one of them. The phone buzzes in a pocket. Nobody hears that either.
+.
+% 25
+~ ghost gage
+~ music dread
+!eyes | Shut your eyes
+narr.dread: Gage shows through the tables now. And when Lee closes his eyes, Gage is still there, smiling in the dark.
+gage.curious: Do you remember your father?
+lee.afraid: I never knew my father. My mom raised me.
+gage.smug: They were going to put you on anomalous antimemes. But they've forgotten you. You don't exist.
+lee.confused: What's an antimeme?
+gage.warm: Hell of a first day.
+lee.afraid: Are you even sapient?
+gage.warm: You seem on edge.
+!flee exit by=gage | Run for the lift
+
+@ lift | Going down | lift | lee | music=dread
+% 25-26
+narr.afraid: In the polished lift doors he sees a stranger's face. It takes him a moment to understand that it's his own.
+~ sfx lift
+!use panel | Press for the lowest floor, B8
+narr.grave: Instinct takes him down. If this thing has to be anywhere, better the bottom of the site than loose in the world.
+lee.desperate[thinking fast]: It's feeding on my memory. Maybe it swallows whole people. Maybe that's why the building's so empty.
+lee.determined[thinking]: I should file it as a new Unknown. No. Somebody must have thought of that already.
+% 27
+lee.curious: The numbers aren't random. They're arbitrary. G, A, G, E.
+!code 7175 hint=G-A-G-E_in_leet | Search the database for Gage's number
+victim.urgent: U-7175. Forget the format. If you can read this, it's got you. Nobody can hear you. You're in its throat.
+victim.urgent: Get to lab 703 on basement level eight and carry on the research. Don't read on until you're in the lift.
+~ sfx ding
+~ enter gage outside
+% 28
+!act target=gage kind=throw | Throw your phone at it
+~ sfx hit
+~ exit gage
+
+@ b8 | Basement level 8 | b8 | lee | music=chase
+!flee bulkhead by=gage | Find lab 703
+!code 7175 | Open the bulkhead
+~ sfx bulkhead
+lee.panicked: Come on, come on, open!
+gage.whisper: Do you remember your mother?
+~ wipe
+lee.afraid: I never knew my parents.
+!go inside | Squeeze through
+
+@ lab | Lab 703 | lab703 | lee | music=tense
+~ sfx bulkhead
+% 29-30
+!use terminal | Read the rest of the entry
+victim.grave: U-7175 hunts interesting minds. It wraps its victim in a field nobody outside can perceive, then eats everything they know. Fifteen minutes to two hours.
+victim.weary: Only its victims can see this file, and only its victims write it. You are now an Organization of one.
++ U-7175 "Adrian Gage" | Cat. ε1. A slow antimemetic kill agent in the shape of an executive. Not believed sapient. Isolates knowledgeable victims and consumes their memories over 15 minutes to 2 hours. Its file is maintained by its victims.
+narr.grave: Below that, a tally. Seventy-nine marks, and a polite request to add your own.
+% 31
+lee.desperate: But how do I kill it?
+!find | Search what the others tried
+* notes1 | Failed approaches | Poisoning, rationing or flooding it with memories all failed.
+victim.weary: We tried poisoning our memories. Rationing them. Replacing them faster than it eats. Overfeeding it. If you're reading this, none of it worked.
+* notes2 | Physical attempts | Knives, guns and a hockey stick passed straight through.
+victim.hollow: Combat knife. Stolen pistol. Hockey stick. Nothing physical touches it.
+* crt | Shattered television | The botanist's television fell right through Gage.
+narr.sad: An elderly botanist threw the heaviest thing he could find. The footage shows the set dropping clean through Gage and bursting on the floor.
+* notes3 | Diversion attempts | Screens, radio and lasers full of data were ignored.
+victim.grave: We tried to distract it with data. The internet. A particle accelerator feed. Drives full of the digits of pi. It ignored every screen and every signal.
+.
+% 32
+narr.dread: Through the wall, unhurried, Gage is coming down the last corridor.
+!deduce | Your phone hurt it. Why?
+> A phone is a brick full of information. Throw data at it.
+lee.surprised: Nobody ever used information as a missile.
+>! Gage can be hurt by anything metal.
+lee.anxious: No. The television went straight through.
+>! It was luck.
+lee.determined: Luck doesn't give a ghost a black eye.
+.
+!find | Build a weapon out of information
+* drives | Drive array full of pi | A half-rack of drives holding quadrillions of digits of pi.
+narr.wry: Twenty-five centimetres of solid state storage, heavy as a bowling ball, packed with the first few quadrillion digits of pi.
+* cables | Network cables | Three long cables, braided into a chain.
+lee.determined: Three cables. Braid them. Two metres of chain.
+.
+?@10 Gage is seconds away. Do you stop to write this down?
+> [wrote_it,heart+1,lee+1] Add your mark and record the plan. {Whoever comes next will know.}
+narr.warm: Then he remembers what he is. He adds his mark to the tally and writes down exactly what he is about to try, in case the next one needs to know it failed.
+> [duty+1] No time. Get ready to swing. {You left no record.}
+lee.determined: No time for paperwork. If this works, I'll write it up myself.
+>...
+narr.urgent: He hesitates over the keyboard until the moment passes.
+.
+% 33
+~ enter gage door
+~ sfx thrum
+!act target=gage kind=flail | Swing the drive array into Gage
+~ fx green
+~ sfx zap
+~ anim gage fall
+narr.triumphant: The first few trillion digits glance off. The rest land. A snap of green light, a sound like a train short-circuiting, and Adrian Gage is a heap in the corner.
+lee.triumphant[half laughing, half sobbing]: Eat that.
+
+@ debrief | The chief's office | qoffice | lee | music=calm cast=marie@desk
+narr.wry: The chief's office is a windowless box full of paper and coffee fumes.
+marie.wry: It was working its way up my hierarchy. Sooner or later it was bound to bite someone dangerous. Well done.
+[wrote_it] marie.warm: And you stopped to document it. That's rarer than courage.
+[!wrote_it] marie.cold: You didn't write it down. Next time, write it down.
+% 34
+lee.confused: I want to say I got lucky. But that isn't true, is it? This isn't my first day.
+marie.warm: Instinct is just training that goes deep. You put yourself back together faster than almost anyone.
+?@9 How do you take the news?
+> [lee+1] We've done this before, haven't we? {Quinn is pleased.}
+lee.curious: We've had this conversation before.
+marie.amused: It hasn't got old.
+> [homesick] This is insane. I want to go home. {Quinn has heard that before.}
+lee.desperate: This is insane. I just want to go home.
+marie.warm: You said that last time as well.
+>...
+marie.amused: Take your time. I enjoy this part.
+.
+lee.anxious: How long does it usually take me?
+marie.calm: A month. Though you always tell me our people are never better than on their first morning.
+% 35
+!deduce | Who are you, really?
+> The instructor who trains new antimemeticists.
+lee.surprised: I work with Dr. Bretton. I'm an instructor.
+>! A junior researcher.
+marie.impatient: Try again.
+>! Head of security.
+marie.amused: Flattering, but no.
+.
+marie.warm: There it is. The U-6389 demonstration is yours. You give it.
+% 36
+marie.commanding: While you recover, finish the U-7175 entry. Find out where the bodies went. And I want countermeasures, in case it comes back.
+lee.afraid: It's coming back?
+marie.wry: You know this one, Simon. Day one.
+lee.grave: It takes a lot to kill an idea.
+lee.curious: What does it take?
+marie.amused[after a long pause]: Perhaps we'll cover that on day two.

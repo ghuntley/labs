@@ -1,0 +1,59 @@
+= unthinkable | Unthinkable | 3 | 179-192 | A splinter of Adam Quinn follows a thread of light out.
+@ dark | Underneath | void | adam | music=void
+% 179-181
+narr.hollow: Before dawn, the world is ruined.
+% 182-183
+narr.dread: What has arrived is orderly. Patient. It sorts humanity into those who serve it and those who feed it, and in the middle of every city it builds.
++ We and They | Fragments: a systematic order; beautiful things destroyed; "We", driven by it, and "They", billions kept aware inside engines of cement and wire.
+% 184
+narr.tender: But one splinter of Adam Quinn is still whole. And it knows this is wrong.
+~ glint
+!follow | Follow the thin gold light
+% 185
+narr.reverent: Up, over the walls, out of the city, under a black sun.
+
+@ school | Waking | school | adam | music=sad
+% 185-186
+narr.grieving: He wakes on a school corridor floor. His left hand is ruined. Two fingers gone. He will never play again.
+adam.grieving: I was playing. I was right in the middle of it. What comes next? Why can't I remember what comes next?
+% 187
+adam.afraid: It's healed. How long does that take? How long was I gone?
+~ glint
+narr.curious: Down the corridor, a wink of light that vanishes whenever he looks straight at it.
+!follow | Follow the glint to the library
+
+@ library | Feeding time | library | adam | music=calm
+% 187-188
+narr.warm: It steers him past the stories to the encyclopedias. It wants to be read to.
+!feed n=4 | Read to the light
++ What the light ate | Pollination, ancient Egypt, jet engines, the genetic code, GPS, and why Pluto is a dwarf planet.
+adam.amused[hoarse]: So that's why Pluto got demoted. Well. You learn something every... what was I reading?
+% 189
+narr.wry: He works out what it is almost at once, and it eats that too.
++ U-4987, again | Sunshine eats memories and interesting facts, including explanations of itself, which made it very hard to contain.
+?@9 The light hovers at your shoulder.
+> [sun+1,heart+1,thanked] Thank you for getting me out. {Sunshine glows a little warmer.}
+adam.tender: I don't know what you are. But I think you saved me. Thank you.
+> [asked_out] What happened out there? {Sunshine flickers.}
+adam.curious: What happened out there? Can you tell me?
+> [sun-1,spurned] Leave me alone.
+adam.weary: You've had your lunch. Now go away.
+.
+!find | Look for supplies
+* office | School office | No power, no dial tone.
+* water | Staff room | Water, and trainers that nearly fit.
+.
+
+@ road | The long way down | suburb | adam | music=dread
+% 190
+narr.hollow: No weather. No birds. A clear dark red sky, and far off a hiss like the sea.
+adam.sarcastic: So. Everything's gone to hell, then.
+!go hill | Follow the sound
+% 191
+narr.dread: The light on the horizon neither rises nor sets. The hiss is voices. Thousands of them.
+~ reveal
+narr.afraid: In the valley squats a vast windowless tomb. Beside it stands something thin as a radio mast. And it is turning.
++ Sarcophagus | A windowless structure of immense size at the city's heart, attended by towering, thread-thin entities.
+!flee away by=giant | Get out of its sight
+% 192
+narr.weary: Miles on, in a dead supermarket, he fills a rucksack and sleeps. When he wakes, it is all still true.

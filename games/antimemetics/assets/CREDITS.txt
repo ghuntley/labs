@@ -1,0 +1,71 @@
+Antimemetics: credits and licences
+
+An unofficial, non-commercial fan adaptation of There Is No Antimemetics
+Division by qntm (Sam Hughes). All narration, dialogue and case-file text is
+paraphrased for this game. Some material from the book is abridged or left
+out, and the branching choices were invented for the game.
+
+Props, furniture, vehicles, creatures, architecture, effects, sound and the
+score were made for this game. The following freely licensed assets were
+adapted, recoloured, redressed or retargeted for it.
+
+VOICES
+Built with Fish Audio.
+Speech was generated with Fish Audio Drama 3 (the drama3-small derivative).
+These Fish Audio Materials are licensed under the Fish Audio Community
+License, Version 1.0. Copyright (c) 39 AI, INC. All Rights Reserved.
+https://fish.audio
+Each character's reference voice is an original synthetic voice designed
+from a written description with Qwen3-TTS VoiceDesign by the Qwen team
+(Apache License 2.0). No real person's voice was cloned.
+
+CHARACTERS AND MOTION CAPTURE
+Microsoft Rocketbox Avatar Library
+https://github.com/microsoft/Microsoft-Rocketbox
+Copyright (c) 2020 Microsoft. MIT License, see MIT-rocketbox.txt.
+
+ANIMATION
+Universal Animation Library and Universal Animation Library 2 by Quaternius
+https://quaternius.com
+CC0 1.0 Universal.
+
+TEXTURES
+Poly Haven, https://polyhaven.com, CC0 1.0 Universal.
+american_walnut_veneer, asphalt_02, blue_metal_plate, brown_leather,
+ceiling_interior, cliff_side, coast_sand_01, concrete_block_wall,
+concrete_floor_02, concrete_floor_painted, concrete_floor_worn_001,
+concrete_pavement, concrete_wall_006, concrete_wall_008, corrugated_iron_02,
+dark_paneled_wood, dark_rock, decrepit_wallpaper, dry_ground_rocks,
+forest_ground_04, forest_leaves_02, gravel_floor, hangar_concrete_floor,
+herringbone_parquet, hessian_230, interior_tiles, leafy_grass,
+linoleum_brown, long_white_tiles, marble_01, metal_plate,
+painted_plaster_wall, pine_bark, poly_wool_herringbone, red_brick_03,
+reed_roof_04, rock_face_03, rock_surface, roof_slates_03, rough_linen,
+rusty_metal_04, stony_dirt_path, terrazzo_tiles, weathered_planks,
+white_planks_clean, withered_grass, wood_floor, worn_plaster_wall.
+
+LIGHTING (HDRI)
+Poly Haven, https://polyhaven.com, CC0 1.0 Universal.
+autoshop_01, belfast_sunset_puresky, citrus_orchard_road_puresky,
+industrial_pipe_and_valve_01, kloofendal_48d_partly_cloudy_puresky,
+kloofendal_overcast_puresky, kloppenheim_06_puresky,
+modern_buildings_night, qwantani_moon_noon_puresky, rostock_laage_airport,
+table_mountain_1_puresky, wooden_lounge.
+
+EARTH IMAGERY
+NASA Visible Earth, Blue Marble "land_ocean_ice_2048". Public domain.
+
+MUSIC
+Original score, including the violin concerto, rendered with FluidSynth and
+the FluidR3_GM soundfont by Frank Wen (MIT License).
+
+FONTS
+Fraunces, Copyright 2018 The Fraunces Project Authors.
+Figtree, Copyright 2022 The Figtree Project Authors.
+Courier Prime, Copyright 2015 The Courier Prime Project Authors.
+SIL Open Font License 1.1, see the *-OFL.txt files in fonts/.
+
+RENDERING
+three.js, MIT License, see MIT-three.txt.
+The renderer, rig and modelling tools build on those of other games in this
+collection.

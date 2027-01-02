@@ -1,0 +1,84 @@
+= blood | Blood/Brain | 3 | 193-204 | Adam crosses a broken country to the place Sunshine wants him to see.
+@ trek | No night | trek | adam | music=void
+% 193
+narr.weary: There are no days any more. In an empty library he hangs a rock from the ceiling on a wire.
+!use pendulum | Set the pendulum swinging
+adam.curious: It's turned. So the planet's still spinning, whatever that thing in the sky is.
++ The pendulum | A Foucault pendulum precesses overnight: the Earth still turns. The red-black eye on the horizon never moves. A stolen watch reads 30 April.
+% 194
+narr.grave: He steers wide of the humming tombs and follows the light. It has never heard of roads.
+!sneak far | Cross the open ground. Freeze when the giants pass.
+% 195-196
+adam.awed[slowly realising]: Wait. It's standing. All this time I've been looking at it, and it's standing there. The way a person stands.
+
+@ perimeter | Nothing here | perimeter | adam | music=mystery
+narr.hollow: A stretch of forest road. Nothing here. Keep walking.
+!loop | Find the road that isn't there
+adam.confused: That's three times you've turned me round. There's a gap on the map. There's another road.
++ The crater | The warhead left a field of irrelevance around Wyeleigh. Adam walked past four times before seeing the side road. Independently, he named the light Sunshine.
+
+@ ruins | Wyeleigh | wyeleigh | adam | music=mystery
+% 197
+narr.calm: Inside the fence the air is cooler and the light almost yellow. A third of an office block has been torn away. The rest looks ready for Monday.
++ Wyeleigh after | A third of the main building destroyed. Buried armoury, intact garage, a pond. Power and water still run.
+adam.anxious: Is this where it came from? Is this where it got out?
+!go breach | Climb in through the breach
+% 198
+narr.dread: In the first corridor he finds one of the dead, and backs all the way out again.
+!use bench | Sit by the pond and feed Sunshine
+adam.pleading: Could you give me the slightest hint what you're taking me to?
+[sun>=2] narr.warm: It settles against his cheek, warm as a hand. It has always been fond of him.
+% 199
+narr.wry: He goes back in. There is nothing else to do.
+
+@ interior | Passes | corridor2 | adam | music=mystery torch=1
+!find | Collect passes and search the site
+* pass1 | A striped pass | Names and colours. No employer.
+adam.sarcastic: No logo, no name. You people are evasive.
+% 200
+* v4j | Vault 4J | A stone that says nothing.
+adam.curious: An ancient god in a rock. Hello? No. Thought not.
+* v601 | Vault 601 | Needs an orange and red pass. Holds U-3125.
+* plans | Floor plans | Thirty floors down, one enormous vault.
+adam.determined: That's where you want me. Of course it is.
+.
+
+@ below | Twelve | hall30dark | adam | music=sad torch=1
+% 201
+narr.dread: The great white airlock has been punched through with perfect circles.
+!find | Search the dark
+* gun | A strange gun | Long, black, two-pronged.
+* truck | The lorry | A dead machine, cabled to a switch under her hand.
+adam.whisper: Eleven of them, in a ring around her. Did she do this? Or die trying to stop it?
+% 202
+* pen | In her other hand | A capped injector, still full.
+* card | Her pass | Marie Quinn. Site Director.
+.
+adam.confused: Quinn. Why did you bring me to her? Who is she?
+[adam>=3] adam.whisper: I know that name. Why does it hurt?
+~ fx gold
+% 203
+narr.awed: Sunshine breaks open, and a whole life comes pouring out.
+!recall n=6 kind=flood | Catch what you can of her memories
++ Sunshine's hoard | Lost earrings and teaspoons, crosswords, neglected plants, cigarettes, concertos, meteor showers, rare birds, and Adam everywhere, seen through her eyes.
+narr.grieving: He is in all of them. He recognises none. It is someone else's beautiful story.
+adam.angry: You did this to me? She did this? To protect me?
+% 204
+adam.furious: And how was this better? She lost! Everybody lost!
+[promised] adam.grieving: And she promised. I saw it. She promised she'd come back for me.
+narr.grave: He lifts the pass to smash it on the floor. And stops.
+!deduce | Who is to blame?
+> The thing that forced the choice.
+adam.determined[low, cold]: No. It did this. It did this to us.
+>! Marie.
+adam.sad: She was handed a choice nobody should have.
+>! Sunshine.
+adam.weary: You were only doing what she asked.
+.
+?@9 Sunshine is keening beside her body.
+> [sun+2,heart+1,forgave_sun] Forgive it. {Sunshine stays close.}
+adam.tender: I know. I know you miss her. It wasn't your fault.
+> [duty+1,grieve_later] We have work to do. {Sunshine dims.}
+adam.cold: Enough. Grieve later. Show me where this key goes.
+.
+narr.determined: There is one door this pass opens. He is owed an explanation, and he already has the number.

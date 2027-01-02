@@ -1,0 +1,51 @@
+= epilogue | Epilogue | 3 | 271-275 | Mahlo visits vault 3011A.
+@ vault | Vault 3011A | v3011 | mahlo | music=mystery
+% 271
+narr.curious: Once again the inside of the vault surprises him. Shelves of old files, like a Cold War registry.
+!go desk | Find the desk in the far corner
+[clerk_warn] narr.curious: On the desk lies an old folder. Across its cover, in a clerk's hand: Keep reading. Please.
+[clerk_hide] narr.curious: The file on this vault was found only last week, wedged behind a cabinet.
+[clerk_none] narr.hollow: This file lay untouched on the desk for years. Nobody thought to open it.
+narr.dread: A weak yellow lamp. One folding chair. Occupied.
+% 272
+mahlo.grave: More than a year is missing from history. There are holes in our cities that no one can enter. And more people gone than I could count in a lifetime.
+mahlo.cold: Outside our new Noöspherics Division, nobody has even noticed.
++ Noöspherics Division | The Organization's newest division. Its staff found the missing year and the unreachable spaces, but cannot learn what caused them.
+mahlo.curious: My experts think something came, and then left. They see traces of a battle. And far away, a great new star.
+% 273
+mahlo.afraid[quietly]: I don't remember either. I must have lived through it.
+[mahlo>=2] mahlo.sad: There was a woman, I think. Small. Fierce. She once sat across a desk from me and told me the truth.
+[evacuated] mahlo.confused: And I got people out. I think someone asked me to.
+mahlo.grave: What part did we play? Did we fight? Bargain? Hide? Do we deserve to be back?
++ No one to answer to | The Organization remains secret. After Vopěnka's remarks at the C-level meeting, Mahlo doubts it will ever hold itself to account.
+% 274
+mahlo.angry: We say never again. A century passes, and it happens again!
+?@12 What do you ask the thing in the chair?
+> [ask_become] What must we become? {The question follows him out.}
+mahlo.desperate: What must we become? Can we even see it from here?
+>? [heart>=4] [ask_afraid] Were they afraid, at the end?
+mahlo.sad: The ones we lost. At the very end, were they afraid?
+>? [duty>=4] [ask_again] Would I make the same choices again?
+mahlo.cold: If it came to it tomorrow, would I do it all the same way? I suspect I would.
+.
+narr.hollow: The occupant of the chair will not meet his eye. He never can.
+[ask_become] + Note in Mahlo's pocket | "What must we become?" In his own hand. He has no memory of writing it, and keeps it anyway.
+[ask_afraid] + Note in Mahlo's pocket | "Were they afraid?" He doesn't know who they were. He orders a memorial with no names on it.
+[ask_again] + Note in Mahlo's pocket | "Would I do it again?" Underneath, in the same hand, one word: "Yes."
+!go door | Leave, and forget the question
+~ wipe
+
+@ cela | Beyond the fence | blackriver | cela | music=wonder form=giant
+narr.reverent: Being watched kills her kind. A camera flash killed her mother. The Organization believes them extinct.
+% 275
+narr.warm: Some adapted. They crossed oceans, walked inland, and grew thicker armour against the eye. This one is called Cela.
+!go prey | Wade towards the last of the spiders
+!act target=prey kind=bite | Finish the hunt
+narr.amused: The great spiders were plentiful for a while, and delicious. They are under control again.
+!act target=sky kind=call | Call to your family on the horizon
+~ sfx call
+narr.reverent: Her cry rolls out, deafening and unheard, to her mate and children waiting at the edge of the world.
+[walk_stop] narr.warm: Long ago, one watcher on one island chose to look away. Perhaps that helped.
+[walk_burn] narr.warm: The records burned or rotted. The walkers remained.
+[walk_study] narr.sad: Every page written about her kind has rotted away. She has outlived them all.
+[forgave] narr.tender: And very far above, something that was once a woman is still singing.
