@@ -1308,34 +1308,30 @@ def trafficlight(s, x, z, ry=0, y=0, go=False):
             on = (i == 0) if go else (i == 2); s.m('glow' if on else 'gloss', c if on else '#222222'); disc(s, 0, 2.53 + i * .27, .205, .1, 10)
 
 
-def crag(m, rx, rz, h, seed=0, n=120, rings=16, mat=('concrete', '#5a544c'), top=.86, y0=-3):
-    """A volcanic plug: a grassy skirt, sheer fluted cliffs and a rough flat top."""
+def crag(m, rx, rz, h, seed=0, n=110, rings=18, mat=('concrete', '#5e574e'), top=.8, y0=-3, tail=.5):
+    """A volcanic plug: grassy scree, broken cliffs leaning in buttresses, a rough top and a tail running off toward +X."""
     a = np.linspace(0, 2 * PI, n + 1); a[-1] = 0; ca, sa = np.cos(a), np.sin(a)
     t = np.linspace(0, 1, rings + 1)[:, None]
-    lobe = fbm(ca * 1.8 + 5, sa * 1.8 + 5, 1.0, 3, seed)[None]
-    flute = fbm(ca * 9 + 3, sa * 9 + t * .5, 1.0, 3, seed + 4)
-    brk = fbm(ca * 20 + t * 4, sa * 20 - t * 5, 1.0, 2, seed + 8)
-    sk = .38 + (lobe - .5) * .4
+    lobe = fbm(ca * 1.5 + 5, sa * 1.5 + 5, 1.0, 3, seed)[None]
+    butt = fbm(ca * 4.5 + 3 + t * .7, sa * 4.5 - t * .4, 1.0, 3, seed + 4)
+    brk = fbm(ca * 14 + t * 5, sa * 14 - t * 6, 1.0, 3, seed + 8)
+    sk = .45 + (lobe - .5) * .7
     u = np.clip((t - sk) / (1 - sk), 0, 1)
-    prof = np.where(t < sk, 1.3 - .3 * np.clip(t / sk, 0, 1) ** .7, 1 - (1 - top) * u ** 1.3)
-    k = prof * (.88 + .24 * lobe) + ((flute - .5) * .3 + (brk - .5) * .08) * sstep(sk - .1, sk + .1, t)
+    prof = np.where(t < sk, 1.45 - .45 * np.clip(t / sk, 0, 1) ** .8, 1 - (1 - top) * u ** 1.1)
+    k = prof * (.85 + .3 * lobe) + ((butt - .5) * .32 + (brk - .5) * .1) * sstep(sk - .2, sk + .15, t)
+    k = k * (1 + tail * np.maximum(ca, 0) ** 3 * (1 - t) ** 1.5)
     k[-1] *= .97
-    Y = y0 + (h - y0) * t + (brk - .5) * h * .05 * ((t > 0) & (t < 1))
-    G = np.stack([ca * rx * k, np.broadcast_to(Y, k.shape), sa * rz * k], -1)
-    m.m(*mat); base = m.tint.copy(); green = tintfor(mat[0], '#46522c')
-    gk = np.clip((1 - sstep(sk - .05, sk + .08, t + (flute - .5) * .25)) + np.clip((brk - .6) * 4, 0, .5), 0, 1)[..., None]
-    shade = (np.clip(.35 + 1.5 * (flute - .2), .4, 1.5) * (.8 + .4 * brk))[..., None]
-    C = (base * (1 - gk) + green * gk) * shade
-    uv = np.stack([np.broadcast_to(np.linspace(0, 2 * PI * rx / 20, n + 1), k.shape), G[..., 1] / 20], -1)
-    # faceted, so the cliffs break the light
-    P = np.stack([G[:-1, :-1], G[:-1, 1:], G[1:, 1:], G[1:, :-1]], 2).reshape(-1, 4, 3)
-    Cc = np.stack([C[:-1, :-1], C[:-1, 1:], C[1:, 1:], C[1:, :-1]], 2).reshape(-1, 3)
-    U = np.stack([uv[:-1, :-1], uv[:-1, 1:], uv[1:, 1:], uv[1:, :-1]], 2).reshape(-1, 2)
-    N = nrm(np.cross(P[:, 2] - P[:, 0], P[:, 3] - P[:, 1])); o = np.arange(len(P))[:, None] * 4
-    T = np.concatenate([o + [0, 1, 2], o + [0, 2, 3]])
-    if (N * P[:, 0] * [1, 0, 1]).sum() < 0: N = -N; T = T[:, ::-1]
-    m.add(P.reshape(-1, 3), T, np.repeat(N, 4, 0), U, Cc)
-    m.face([tuple(p) for p in G[-1][:-1]], (0, 1, 0))
+    Y = y0 + (h - y0) * t + ((brk - .5) * .06 + (butt - .5) * .08) * h * (t > 0)
+    Y = Y - h * .1 * (t ** 3) * sstep(.3, 1., ca)[None]
+    G = np.stack([ca * rx * k, Y, sa * rz * k], -1)
+    m.m(*mat); base = m.tint.copy(); green = tintfor(mat[0], '#4a5a2c'); warm = tintfor(mat[0], '#7a6a58')
+    gk = np.clip((1 - sstep(sk - .12, sk + .12, t + (butt - .5) * .5)) + np.clip((brk - .58) * 4, 0, .6), 0, 1)[..., None]
+    wk = sstep(.4, .65, butt)[..., None]
+    shade = (np.clip(.5 + 1.3 * (brk - .25), .5, 1.4))[..., None]
+    C = ((base * (1 - wk) + warm * wk) * (1 - gk) + green * gk) * shade
+    uv = np.stack([np.broadcast_to(np.linspace(0, 2 * PI * rx / 16, n + 1), k.shape), G[..., 1] / 16], -1)
+    m.sheet(G, lambda c: c * [1, .3, 1], uv, C)
+    m.m(mat[0], '#4a5a2c'); m.face([tuple(p) for p in G[-1][:-1]], (0, 1, 0))
 
 
 def castle(m, sc=1.0, y=0):
@@ -1343,7 +1339,7 @@ def castle(m, sc=1.0, y=0):
     st, dk = ('sandstone', '#8a7c68'), ('sootstone', '#5a5248')
     with m.at(0, y, 0, sc=sc):
         def blk(x, z, w, d, h, mat=st, y0=0, roofed=True, wins=True):
-            m.m(*mat); m.box(x - w / 2, y0 - 4, z - d / 2, x + w / 2, y0 + h, z + d / 2, skip='d', bev=-1)
+            m.m(*mat); m.box(x - w / 2, min(y0 - 4, -10), z - d / 2, x + w / 2, y0 + h, z + d / 2, skip='d', bev=-1)
             if roofed:
                 with m.at(x, 0, z): m.m('slate', '#4a4c52'); m.extrude_x([(-d / 2, y0 + h), (d / 2, y0 + h), (0, y0 + h + d * .35)], -w / 2, w / 2)
             else:
@@ -1359,7 +1355,10 @@ def castle(m, sc=1.0, y=0):
         blk(22, -10, 14, 14, 20, st, 12, False)  # palace
         blk(-4, -12, 10, 10, 24, dk, 12, False)  # war memorial
         m.m(*st); m.cyl(-4, 36, -12, 3, 6, 8); m.m('slate', '#4a4c52'); m.cyl(-4, 42, -12, 3.4, 7, 8, 0)
-        m.m(*dk); m.cyl(40, -6, 4, 13, 22, 18); m.cyl(40, 16, 4, 13.4, 1.2, 18)  # half moon battery
+        blk(-48, 0, 14, 10, 9, dk, 0, False); blk(30, 8, 12, 8, 12, st, 4); blk(-12, -6, 12, 10, 18, st, 8)
+        for x, z, hh in ((-44, 8, 16), (14, 6, 30), (29, -4, 36), (-20, -4, 28)):
+            m.m(*st); m.cyl(x, hh - 16, z, 2.6, 16, 8); m.m('slate', '#4a4c52'); m.cyl(x, hh, z, 3, 6, 8, 0)
+        m.m(*dk); m.cyl(40, -14, 4, 13, 30, 18); m.cyl(40, 16, 4, 13.4, 1.2, 18)  # half moon battery
         blk(52, 12, 12, 8, 9, st, -6, False, False)
         for x in (-40, -20, 0, 20): m.m(*dk); m.cbox(x, -8, 18, 4, 12, 4, bev=-1)
         m.m('metal', '#cccccc'); m.cyl(22, 32, -10, .15, 10, 4); m.m('matte', '#c8a020'); m.box(22, 39, -10, 26, 41.5, -9.9, bev=-1)

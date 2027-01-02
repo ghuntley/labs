@@ -234,7 +234,7 @@ def build():
     with s.at(K2 - 1.6, .12, 96, ry=E): kiosk(s)
     with s.at(K2 - 1.6, .12, 10, ry=E): kiosk(s, '#6a1a1a')
     for zz in (20, 50, 70, 120, 140, 190): s.prop('parkbench', RAIL + .8, .12, zz, E)
-    for zz in (36, 112, 150): s.prop('flowerstall', 9.4, .12, zz, W_)
+    for zz in (36, 112, 150): s.prop('flowerstall', 9.9, .12, zz, W_)
     # parked and waiting traffic on the far side
     s.prop('n_bus', -10.8, 0, 60, 0); s.prop('n_bus', -10.8, 0, 185, 0); s.prop('n_bus', -10.8, 0, -2, 0)
     for i, zz in enumerate((100, 106, 112)): s.prop('n_cab_s', -11.2, 0, zz, 0)
