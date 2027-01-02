@@ -172,7 +172,7 @@ function enterScene(wait) {
     clearTimeout(slow); if (id !== run) return;
     loadingNow = false; acc = 0; last = performance.now(); hud.reset();
     const first = screen === 'loading';
-    if (screen !== 'paused') show('play'); else input.on = false;
+    if (screen !== 'paused') { show('play'); if (!first) { input.mode = mode(g); input.resume(); } } else input.on = false;
     loading(false);
     document.body.dataset.runs = +(document.body.dataset.runs || 0) + 1;
     const place = g.scene.name || g.kit.def.name || '';
