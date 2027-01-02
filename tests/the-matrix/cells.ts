@@ -42,9 +42,13 @@ export const ui = extract(({ document: d, window: w }) => {
       if (cx > W * side && cx < W * (1 - side) && cy > H * top && cy < H * (1 - bot)) stray.push(id);
     }
   }
+  // HUD controls that still take clicks through the pause menu.
+  const through = here && shown('pausemenu') ? [...d.querySelectorAll('#hud button, #choices')].filter(b => {
+    const r = b.getBoundingClientRect(); return r.width > 0 && !!el('hud')?.contains(d.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+  }).length : 0;
   const app: any = (w as any).__MX__;
   return {
-    here, stray,
+    here, stray, through,
     listed: !['/', '/games/'].includes(w.location.pathname) || (links.length === 1 && links[0].textContent === 'The Matrix'),
     hasLink: links.length === 1, entry: click(links[0]),
     screen: here ? body.screen ?? '' : '',

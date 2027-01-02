@@ -10,6 +10,7 @@ export const listed_once_in_catalog = always(() => ui.current.listed);
 export const game_never_fails_to_start = always(() => ui.current.screen !== 'error' && !ui.current.err);
 export const exactly_one_screen_matches_state = ok(u => (u.screen === 'play' ? u.panels.length === 0 : u.panels.length === 1 && u.panels[0] === PANEL[u.screen]));
 export const hud_only_during_play = ok(u => u.hud === (u.screen === 'play' || u.screen === 'paused'));
+export const pause_menu_covers_the_hud = ok(u => u.through === 0);
 export const scene_is_drawn_and_touch_locked = ok(u => u.drawn && u.locked);
 export const buttons_are_touch_sized = ok(u => u.small === 0);
 export const no_dialog_over_live_play = ok(u => u.screen !== 'play' || !u.dialog);
