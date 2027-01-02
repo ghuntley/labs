@@ -229,7 +229,7 @@ export default chapter({
       let n = 0;
       const shootThrough = (z, y = 1.3) => {
         const p = [O.x1 - 0.02, y, z];
-        g.fx('debris', { pos: p, dir: [-1, 0, 0], normal: [-1, 0, 0], surface: 'plaster', scale: 0.5, color: '#5c6a66' }); g.fx('dust', { pos: p, surface: 'plaster', color: '#5c6a66', opacity: 0.25, scale: 0.7 });
+        g.fx('impact', { pos: p, dir: [-1, 0, 0], normal: [-1, 0, 0], surface: 'plaster', scale: 1.4 }); g.fx('dust', { pos: p, normal: [-1, 0, 0], surface: 'plaster', color: '#4a5854', opacity: 0.2, scale: 0.5 });
         g.fx('tracer', { pos: p, to: [O.x0, y, z] }); g.fx('impact', { pos: [O.x0, y, z], normal: [1, 0, 0], surface: 'plaster' });
         g.sfx('deagle', { pos: p }); g.sfx('impact_concrete', { pos: p });
         holes.set({ state: Math.min(1, ++n / 12) });
@@ -309,16 +309,16 @@ export default chapter({
       unmount(neo);
       const m = g.spawn('morpheus', 'morpheus:captive', [0, 0, 0], { ...wet, mode: 'fixed' });
       const d = dangle(g, h, neo, m, 12);
-      const smith = arm(agent(g, 'smith', [0.4, 0, -6.3, N + 0.3]), 'deagle'); smith.pose('pistol_aim'); smith.turn(h.pos, true);
+      const smith = arm(agent(g, 'smith', [0.3, 0, -5.7, N + 0.3]), 'deagle'); smith.pose('pistol_aim'); smith.turn(h.pos, true);
       g.music('action_big', { level: 0.9 });
       let smoke = null;
       const wound = () => { h.data.damage = 1; smoke ||= g.emit('smoke', { pos: heliPoint(h, B212.tail), scale: 2, color: '#222222', prewarm: false }); };
       g.every(() => smoke?.set({ pos: heliPoint(h, B212.tail) }));
       await scene(g, async () => {
         flyTo(g, h, [20, -5, -60, 2.7], 4, { ease: t => t, pitch: 0.1 });
-        ride(g, () => ({ pos: [-0.4, 1.9, -4.2], look: mix3(smith.eye, add(h.pos, [0, 1, 0]), 0.12), fov: 44 }), { aperture: 0.1 });
+        ride(g, () => ({ pos: [-0.5, 1.9, -3.6], look: mix3(smith.eye, add(h.pos, [0, 1, 0]), 0.12), fov: 44 }), { aperture: 0.1 });
         await burst(g, smith, add(h.pos, [0, 2, 0]), 3, 0.3, { spread: 1 });
-        push(g, smith.at(-1.3, 1.5, 2.2), smith.at(0, 1.5, 0.2), { fov: 36, dur: 1.5, k: 0.06 });
+        push(g, smith.at(-1.7, 1.55, 1.5), smith.at(0, 1.5, 0.3), { fov: 36, dur: 1.5, k: 0.06 });
         await burst(g, smith, add(h.pos, [0, 2, 0]), 2, 0.3);
         onHeli(g, h, [-4.5, 3.2, -3.5], [0, 2.4, -7.2], 45);
         await pause(g, 0.4);

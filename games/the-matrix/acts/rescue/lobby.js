@@ -105,9 +105,11 @@ export default chapter({
       await g.interact(null, 'Open your coat', { sfx: 'cloth' });
 
       await scene(g, async () => {
+        // The guard steps back out of the lens.
+        g1.place([1.5, 0, 7.0]); g1.turn(neo, true);
         neo.anim('coat_open', { hold: true }); neo.hold('rig', 'chest'); g.tween(q(g, 0.8), u => neo.effect('coatOpen', u));
         g.sfx('boom_low');
-        await g.cam.shot({ pos: neo.at(0.3, 1.0, 1.5), look: neo.at(0, 1.05, 0.1), fov: 36, dur: q(g, 1.8), to: { pos: neo.at(0.3, 1.4, 1.5), look: neo.at(0, 1.4, 0.1) }, aperture: 0.5 });
+        await cam(g, neo.at(0.15, 1.0, 1.6), neo.at(0, 1.05, 0.1), { fov: 38, dur: q(g, 1.8), to: { pos: neo.at(0.15, 1.4, 1.6), look: neo.at(0, 1.4, 0.1) }, aperture: 0.5, fixed: true });
         g.cam.frame(g1, 'ots', { from: neo, dur: 2 }); g1.emote('fear', 1);
         await g.say('guard.2');
       }, { keepCamera: true });
@@ -200,16 +202,16 @@ export default chapter({
         push(g, [-0.9, 1.35, -0.9], [-3.5, 1.3, 0.2], { fov: 38, dur: 2, k: 0.1 });
         chips(-1, 3);
         await pause(g, 1.5);
-        neo.crouch = true;
-        push(g, [0.7, 1.05, -0.8], [3.4, 1.15, 0.3], { fov: 38, dur: 3, k: 0.12 });
+        neo.place([3.2, 0, 0.5]); neo.turn([-1, 0, -1.2], true); neo.pose(k.weapon === 'dual_smg' ? 'dual_aim' : 'rifle_aim');
+        push(g, [0.9, 1.4, -1.0], [3.3, 1.4, 0.4], { fov: 36, dur: 3, k: 0.12 });
         chips(1, 2);
         await g.say('wave.3');
         // Over his shoulder, down the length of the hall.
-        neo.crouch = false; neo.turn(N, true);
+        neo.pose('idle'); neo.turn(N, true);
         push(g, [1.9, 1.75, 3.2], [0.6, 1.4, -16], { fov: 46, dur: 1.2, k: 0.05, aperture: 0.2 });
         await pause(g, 0.9);
       }, { cam: { yaw: N }, blend: 0.5 });
-      neo.crouch = false;
+      neo.pose('idle');
       await fight(g, k, {
         text: 'Push down the hall',
         waves: [
@@ -534,8 +536,8 @@ export default chapter({
         for (const a of Object.values(c)) { a.look([a.pos[0], 3.2, a.pos[2] - 1]); g.tween(q(g, 2), u => a.effect('wet', u)); }
         await pause(g, 2);
         for (const a of Object.values(c)) a.look(null);
-        c.smith.turn(c.brown, true);
-        face(g, c.smith, { d: 0.95, ang: 0.35, k: 0.12 });
+        c.smith.turn(c.brown, true); c.smith.look(c.brown); await pause(g, 0.5);
+        face(g, c.smith, { d: 1.0, ang: 0.35, up: 0.08, k: 0.12 });
         await g.say('destroy.1');
       }, { keepCamera: true });
 

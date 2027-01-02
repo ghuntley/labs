@@ -155,14 +155,22 @@ export function search(g, o = {}) {
         if (rows === 1) { while (Math.abs(fin.x - fin.sx) > s.grid.cw * 0.7) { const k = fin.x < fin.sx ? 1 : -1; fin.sx -= k * s.grid.cw * 0.7; s.i = clamp(s.i + k, 0, n - 1); s.picked = -1; g.sfx('ui_move'); } }
         else while (Math.abs(fin.y - fin.sy) > s.grid.ch * 0.7) { const k = fin.y < fin.sy ? 1 : -1; fin.sy -= k * s.grid.ch * 0.7; const j = s.i + k * cols; if (j >= 0 && j < n) { s.i = j; g.sfx('ui_move'); } }
       }
+      const page = d => {
+        const L = s.grid, top = rows === 1 ? n - L.across : rows - L.vis;
+        const f = clamp(L.first + d * (rows === 1 ? L.across : L.vis), 0, top);
+        s.first = f; s.i = s.picked = Math.min(n - 1, rows === 1 ? f : f * cols); g.sfx('ui_move');
+      };
       if (G.tap && s.grid) {
-        const i = H.searchCell(s.grid, s, G.tap.x, G.tap.y);
-        if (i === s.i) load = true; else if (i >= 0) { s.i = s.picked = i; g.sfx('ui_move'); }
+        const i = H.searchCell(s.grid, s, G.tap.x, G.tap.y), ar = H.searchArrow(s.grid, G.tap.x, G.tap.y);
+        if (ar) page(ar);
+        else if (i === s.i) load = true; else if (i >= 0) { s.i = s.picked = i; g.sfx('ui_move'); }
       }
       const sw = flick(s, inp, dt); if (sw) move(sw[0], -sw[1]);
       // A free mouse picks cells directly.
       if (s.view?.free && s.grid && (inp.lookX || inp.lookY || load)) {
-        const { w, h } = s.view, i = H.searchCell(s.grid, s, (inp.ax + 1) / 2 * w, (1 - inp.ay) / 2 * h);
+        const { w, h } = s.view, px = (inp.ax + 1) / 2 * w, py = (1 - inp.ay) / 2 * h, i = H.searchCell(s.grid, s, px, py);
+        const ar = load ? H.searchArrow(s.grid, px, py) : 0;
+        if (ar) { page(ar); load = false; }
         if (i >= 0 && i !== s.i) { s.i = s.picked = i; g.sfx('ui_move'); }
       }
       if (load) {

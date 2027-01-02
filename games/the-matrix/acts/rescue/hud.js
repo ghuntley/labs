@@ -44,7 +44,7 @@ function frame(c, w, h, g, talk) {
   if (talk) {
     const as = ui => layout(w, h, { ui: { ...g.ui, ...ui }, cine: g.cine, input: g.input });
     if (M && M.w === w && M.h === h) {
-      const k = w + 'x' + h, held = Math.max(talk.held?.k === k ? talk.held.b : 0, M.bottom || 0);
+      const k = w + 'x' + h, held = Math.max(talk.held?.k === k ? talk.held.b : talk.reserve || 0, M.bottom || 0);
       talk.held = { k, b: held }; if (held > (M.bottom || 0)) L = as({ frame: { ...M, bottom: held } });
     } else if (!g.ui?.sub) L = as({ sub: true });
   }
@@ -243,13 +243,23 @@ function report(g, s, w, h) {
 // ------------------------------------------------------------ Morpheus resisting
 export function drawResist(c, w, h, s, g) {
   listen(g, s, STEER);
+  s.reserve = Math.round(clamp(Math.min(h, w * 1.2) / 36, 14, 22) * (h > w ? 4.6 : 4.2));
   const F = frame(c, w, h, g, s), { fs } = F, col = s.inside ? GREEN : RED;
   edgeGlow(c, w, h, 'rgba(160,20,10,0.9)', (1 - s.will) * 0.7 + (s.warn > 0 ? 0.2 : 0));
-  const full = 44 + meterH(F) + 14, tight = F.room.bottom < full && (F.room.bottom >= 54 || F.room.top < full);
-  const bw = Math.min(F.u * 19, F.L.bottom.w - 24, 340), wh = tight ? 24 : 40;
-  const r = slot(F, 'bottom', tight ? wh + 30 : full, bw + 24);
+  // Subtitles run through the whole of this, so settle once on a place that keeps faces clear:
+  // the bottom edge, else a side column, else the top.
+  const full = 44 + meterH(F) + 14, slim = 54, key = w + 'x' + h;
+  if (s.dockAt?.key !== key || (s.dockAt.d === 'bottom' && F.room.bottom < s.dockAt.h)) {
+    const R = F.L.right, sideOk = R && R.w >= 200 && R.h >= full;
+    const d = F.room.bottom >= full ? { d: 'bottom', h: full } : F.room.bottom >= slim ? { d: 'bottom', h: slim }
+      : sideOk ? { d: 'right', h: full } : F.room.bottom >= 38 ? { d: 'bottom', h: 38 } : { d: 'top', h: F.room.top >= full ? full : slim };
+    s.dockAt = { ...d, key };
+  }
+  const { d: dock, h: ph } = s.dockAt, tight = ph < full, line = ph < slim;
+  const bw = Math.min(F.u * 19, F.L[dock].w - 24, 340), wh = line ? 26 : tight ? 24 : 40;
+  const r = slot(F, [dock, 'top', 'bottom'], ph, bw + 24);
   plate(c, r, col, 0.7);
-  const x0 = r.x + 12, iw = r.w - 24, y = r.y + (tight ? 8 : 10) + wh / 2;
+  const x0 = r.x + 12, iw = r.w - 24, y = r.y + (line ? 5 : tight ? 8 : 10) + wh / 2;
   const X = v => x0 + (clamp(v, -1, 1) * 0.5 + 0.5) * iw;
   // waveform: chaotic while resisting, ordered as control slips
   const order = 1 - s.will, bx0 = X(s.band - s.width), bx1 = X(s.band + s.width);
@@ -265,7 +275,8 @@ export function drawResist(c, w, h, s, g) {
   c.stroke();
   const mx = X(s.x); c.fillStyle = '#fff'; c.fillRect(mx - 1, y - wh / 2 - 2, 2, wh + 4); diamond(c, mx, y - wh / 2 - 1, 4, '#fff', '#fff');
   const wc = s.will < 0.35 ? RED : GREEN, left = s.left > 0 ? `${Math.ceil(s.left)}s` : 'HOLD';
-  if (tight) {
+  if (line) bar(c, x0, r.b - 6, iw, s.will, { color: wc, seg: 20, h: 3 });
+  else if (tight) {
     const by = y + wh / 2 + 12, lw = width(c, 'WILL', fs) + 8, rw = width(c, 'HOLD', fs) + 8;
     text(c, 'WILL', x0, by, fs, { align: 'left', color: wc }); text(c, left, x0 + iw, by, fs, { align: 'right', color: wc });
     bar(c, x0 + lw, by - 2.5, iw - lw - rw, s.will, { color: wc, seg: 16 });
@@ -273,7 +284,7 @@ export function drawResist(c, w, h, s, g) {
   if (s.warn > 0) {
     const d = -s.dir;
     // Beside the panel where there is room, otherwise over the end of the trace.
-    const out = r.x > 60 ? 30 : -22;
+    const out = (d > 0 ? w - r.r : r.x) > 60 ? 30 : -22;
     chevron(c, d > 0 ? r.r + out : r.x - out, y, d > 0 ? 0 : Math.PI, 11, AMBER, 2);
     if (callout(F, 'BRACE', { dir: d, dock: ['bottom', 'top'], soft: true })) return;
   }
@@ -377,24 +388,34 @@ export function drawDodge(c, w, h, s, g) {
 }
 
 // ------------------------------------------------------------ program search
-// A browser docked at the bottom edge. Cells are finger sized. Rows that do not fit scroll with the
-// selection, and where only one row fits the list becomes a single strip.
+// A browser docked at the bottom edge. Cells are finger sized and the whole list shows wherever it
+// fits. On very small screens the rest scrolls, with arrow buttons at either end.
 export function searchLayout(w, h, s, g) {
   const L = layout(w, h, g), n = s.items.length;
   const key = w + 'x' + h, pin = s.grid?.key === key ? s.grid : null;
-  const dock = pin ? pin.dock : L.bottom.h >= 58 || L.bottom.h >= L.top.h ? 'bottom' : 'top', D = L[dock];
-  const side = !L.tall && D.w >= 600 && D.h >= 110;
-  const info = side ? 210 : 0, maxW = Math.min(D.w, side ? 720 : 520);
-  const fitC = clamp(Math.floor((maxW - info - 12) / 66), 3, 6), across = fitC === 5 ? 4 : fitC;   // even rows of twelve
-  const ch = 46, head = pin ? pin.head : side || D.h < 130 ? 0 : 26;
-  const vis = pin ? pin.vis : Math.min(Math.ceil(n / across), Math.max(1, Math.floor((D.h - 12 - head) / ch)), 4);
+  const dock = pin ? pin.dock : L.bottom.h >= 56 || L.bottom.h >= L.top.h ? 'bottom' : 'top', D = L[dock];
+  const side = pin ? pin.side : !L.tall && D.w >= 600 && D.h >= 110;
+  const info = side ? 210 : 0, maxW = Math.min(D.w, side ? 720 : 520), inner = maxW - info - 12;
+  let ch = pin ? pin.ch : 46, across, vis, head, arrow = 0;
+  if (pin) ({ across, vis, head, arrow } = pin);
+  else {
+    const rowsFor = c => Math.ceil(n / c), tall = (c, hd = 0) => rowsFor(c) * ch + hd + 12;
+    across = (side ? [6, 4] : [4, 6]).find(c => inner / c >= 66 && tall(c) <= D.h) || [6, 4].find(c => inner / c >= 52 && tall(c) <= D.h);
+    if (!across && inner / 6 >= 52 && 2 * 44 + 12 <= D.h) { across = 6; ch = 44; }
+    if (across) { vis = rowsFor(across); head = !side && tall(across, 26) <= D.h ? 26 : 0; }
+    else {
+      arrow = 44; head = 0;
+      across = clamp(Math.floor((inner - 2 * arrow) / 60), 2, 6);
+      vis = clamp(Math.floor((D.h - 12) / ch), 1, Math.max(1, Math.ceil(n / across) - 1));
+    }
+  }
   const strip = vis === 1, cols = strip ? n : across, rows = Math.ceil(n / cols);
-  const cw = Math.min(84, (maxW - info - 12) / across), pw = cw * across + info + 12, ph = Math.max(vis * ch + head + 12, side ? 110 : 0);
+  const cw = Math.min(84, (inner - 2 * arrow) / across), pw = cw * across + info + 12 + 2 * arrow, ph = Math.max(vis * ch + head + 12, side ? 110 : 0);
   const r = L.claim(dock, ph, pw);
   let first;
   if (strip) {
     // Hold still under a finger; otherwise keep a neighbour in view on each side.
-    first = clamp(pin ? s.first || 0 : 0, 0, n - across); const m = s.picked === s.i ? 0 : 1;
+    first = clamp(pin ? s.first || 0 : 0, 0, n - across); const m = s.picked === s.i || across < 3 ? 0 : 1;
     if (s.i < first + m) first = s.i - m; else if (s.i > first + across - 1 - m) first = s.i - across + 1 + m;
     first = clamp(first, 0, n - across);
   } else {
@@ -402,13 +423,19 @@ export function searchLayout(w, h, s, g) {
     first = clamp(pin ? s.first || 0 : 0, 0, Math.max(0, rows - vis));
     if (row < first) first = row; else if (row >= first + vis) first = row - vis + 1;
   }
-  return { key, L, dock, cols, rows, across, vis, strip, first, start: strip ? first : first * cols, cw, ch, side, head, info, r, gx: r.x + 6, gy: r.y + 6 + head };
+  return { key, L, dock, cols, rows, across, vis, strip, first, start: strip ? first : first * cols, cw, ch, side, head, info, arrow, r, gx: r.x + 6 + arrow, gy: r.y + 6 + head };
 }
 // Index of the cell under a point, or -1.
 export function searchCell(G, s, x, y) {
   const c = Math.floor((x - G.gx) / G.cw), r = Math.floor((y - G.gy) / G.ch);
   if (c < 0 || c >= G.across || r < 0 || r >= G.vis) return -1;
   const i = G.start + r * G.across + c; return i < s.items.length ? i : -1;
+}
+// -1 or 1 when a point is on one of the page arrows.
+export function searchArrow(G, x, y) {
+  if (!G.arrow || y < G.gy || y > G.gy + G.vis * G.ch) return 0;
+  const x1 = G.gx + G.cw * G.across;
+  return x >= G.gx - G.arrow && x < G.gx ? -1 : x >= x1 && x <= x1 + G.arrow ? 1 : 0;
 }
 function glyph(c, kind, gx, gy, k) {
   c.beginPath();
@@ -431,8 +458,14 @@ export function drawSearch(c, w, h, s, g) {
     const x = gx + (k % cols) * cw, y = gy + Math.floor(k / cols) * ch, sel = i === s.i;
     c.fillStyle = sel ? (s.bad > 0 ? '#a33' : s.found ? '#1f9a60' : '#2a8fc0') : 'rgba(60,160,220,0.14)'; c.fillRect(x + 2, y + 2, cw - 4, ch - 4);
     if (sel) { c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.strokeRect(x + 2.5, y + 2.5, cw - 5, ch - 5); }
-    text(c, it.code, x + cw / 2, y + ch / 2 - 7, 14, { mono: true, color: '#eafaff', flat: true, max: cw - 8 });
-    text(c, it.kind, x + cw / 2, y + ch / 2 + 9, 12, { color: sel ? '#fff' : tint[it.kind], flat: true, track: 0.06, max: cw - 8 });
+    const small = cw < 64;
+    text(c, it.code, x + cw / 2, y + ch / 2 - 7, small ? 13 : 14, { mono: true, color: '#eafaff', flat: true, max: cw - 6 });
+    text(c, it.kind, x + cw / 2, y + ch / 2 + 9, 12, { color: sel ? '#fff' : tint[it.kind], flat: true, track: small ? 0.02 : 0.06, max: cw - 6 });
+  }
+  if (G.arrow) for (const d of [-1, 1]) {
+    const ax = d < 0 ? gx - G.arrow : gx + cw * cols, ah = vis * ch, more = d < 0 ? G.start > 0 : G.start + vis * cols < s.items.length;
+    c.fillStyle = 'rgba(60,160,220,0.22)'; c.fillRect(ax + 2, gy + 2, G.arrow - 4, ah - 4);
+    chevron(c, ax + G.arrow / 2, gy + ah / 2, (d > 0 ? 0 : Math.PI) + (G.strip ? 0 : Math.PI / 2), 8, more ? CY : 'rgba(127,224,255,0.25)', 1);
   }
   if (G.strip) {
     c.fillStyle = 'rgba(92,214,255,0.2)'; c.fillRect(gx, r.b - 4, cw * cols, 2); c.fillStyle = CY; c.fillRect(gx + cw * cols * first / s.items.length, r.b - 4, cw * cols * cols / s.items.length, 2);
@@ -461,7 +494,7 @@ export function drawSearch(c, w, h, s, g) {
     if (s.load > 0) bar(c, r.r - 90, y - 2.5, 80, s.load, { color: GREEN, seg: 8 });
     else text(c, `${s.i + 1}/${s.items.length}`, r.r - 10, y, 12, { align: 'right', mono: true, w: 400, color: PALE, flat: true });
   }
-  title(F, 'Find the B-212 flight program', ['{move} browse · {interact} load', 'Tap a program, then tap it again to load'], s.t, 99);
+  title(F, 'Find the B-212 flight program', ['{move} browse · {interact} load', G.arrow ? 'Browse with the arrows, tap a program twice to load' : 'Tap a program, then tap it again to load'], s.t, 99);
 }
 
 // ------------------------------------------------------------ flight
@@ -489,7 +522,8 @@ export function drawFlight(c, w, h, s, g) {
   const R = L.short || F.room.bottom < 54 ? 13 : 20, cells = [['ALT', `${Math.round(s.alt || 0)}`], ['KT', `${Math.round((s.speed || 0) * 1.94)}`]];
   if (range !== null) cells.push(['GATE', `${range} M`]); else if (s.target) cells.push(['HOLD', `${Math.round(sat(s.hold) * 100)}%`]);
   const cwid = Math.max(58, fs * 4.6), ph = R < 20 ? 44 : Math.max(R * 2 + 14, fs * 2 + 24), pw = R * 2 + 28 + cwid * cells.length;
-  const docks = L.left && L.left.h >= 60 && L.left.w >= pw && !L.touch ? ['left', 'bottom', 'top'] : ['bottom', 'top'];
+  const sideOk = L.left && L.left.h >= ph && L.left.w >= 200;
+  const docks = sideOk && !L.touch && L.left.h >= 60 ? ['left', 'bottom', 'top'] : sideOk ? ['bottom', 'left', 'top'] : ['bottom', 'top'];
   const r = slot(F, docks, ph, pw);
   plate(c, r, s.warn ? AMBER : GREEN);
   const ax = r.x + 12 + R, ay = r.cy;

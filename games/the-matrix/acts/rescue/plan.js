@@ -215,7 +215,12 @@ export default chapter({
         onPull: s => { if (s.n % 3 === 1) { m.anim('struggle', { dur: 0.8 }); g.sfx(s.n % 2 ? 'heartbeat' : 'lock', { pos: m.pos, vol: 0.6 }); } },
         update: s => { st = s; g.grade({ desat: 0.5 * (1 - s.grip), vignette: 0.6 * (1 - s.grip) }); } });
       g.grade({ desat: 0, vignette: 0 }); m.emote('focus', 0.8); g.score(100, 'will');
-      const tri = () => push(g, [2.0, 1.62, tallOr(g, -2.2, -1.6)], [2.0, 1.6, 1.8], { fov: 36, k: 0.06, dur: 12, aperture: 0.4, keep: [smith, brown, jones] });
+      // On a tall screen the three close ranks so the same symmetrical shot still fills the frame.
+      const tri = () => {
+        if (!tallOr(g, true, false)) return push(g, [2.0, 1.62, -1.6], [2.0, 1.6, 1.8], { fov: 36, k: 0.06, dur: 12, aperture: 0.4, keep: [smith, brown, jones] });
+        brown.place([1.42, 0, 1.75, E - 0.7]); jones.place([2.58, 0, 1.75, W + 0.7]);
+        return push(g, [2.0, 1.55, -1.5], [2.0, 1.4, 1.8], { fov: 34, k: 0.06, dur: 12, aperture: 0.4, keep: [smith, brown, jones] });
+      };
       await scene(g, async () => {
         tri();
         await cover(g, ['agents.1', ['agents.2', () => face(g, brown, { d: 1.3, ang: 0.5, dy: -0.1 })], ['agents.3', () => face(g, jones, { d: 1.3, ang: -0.5, dy: -0.1 })]]);

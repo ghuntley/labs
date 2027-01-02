@@ -25,9 +25,18 @@ export function crashFacade(U, w, h, detail, ext) {
       void main(){
         vec2 cell = vec2(2.0, 3.6); vec2 q = (vP+vec2(0.,1.))/cell; vec2 id = floor(q), f = fract(q);
         float rnd = h1(id+3.3); vec2 cc = (id+.5)*cell-vec2(0.,1.);
-        float hr = length(cc*vec2(0.85,1.15)) + (rnd-.5)*4. + (vn(cc*0.25)-.5)*7.;
+        float hr = length(cc*vec2(0.85,1.15)) + (rnd-.5)*3. + (vn(cc*0.25)-.5)*7.;
         float hole = uHole*12.;
-        if (uHole > 0. && hr < hole) discard;
+        float jag = 0.;
+        if (uHole > 0.) {
+          // Glass goes pane by pane; the spandrels tear along a ragged line, and broken teeth of glass cling to the rim.
+          float pr0 = length(vP*vec2(0.85,1.15)) + (vn(vP*0.25)-.5)*7.;
+          jag = (vn(vP*1.7)-.5)*2.2 + (vn(vP*5.3)-.5)*0.8;
+          float edge = min(min(f.x,1.-f.x)*cell.x, min(abs(f.y-0.3),1.-f.y)*cell.y);
+          if (f.y < 0.3) { if (pr0 + jag*0.8 - 0.8 < hole) discard; }
+          else if (hr < hole && !(edge < 0.15 + 0.9*vn(vP*2.4+rnd*7.) * smoothstep(hole-5., hole, hr))) discard;
+          else if (pr0 + jag < hole - 1.5) discard;
+        }
         vec3 V = normalize(cameraPosition-vW);
         vec3 N = normalize(vN + (vec3(h1(id+1.),h1(id+2.),h1(id+5.))-.5)*0.04);
         vec3 Rf = reflect(-V, N);
@@ -62,10 +71,10 @@ export function crashFacade(U, w, h, detail, ext) {
         if (uHole > 0.) {
           float up = max(vP.y,0.); float plume = (1.-smoothstep(4., 13.+up*0.2, abs(vP.x)))*(1.-smoothstep(5., 45., up))*step(0.,vP.y);
           float pr = length(vP*vec2(0.85,1.15)) + (vn(vP*0.25)-.5)*7.;
-          float soot = max(1.-smoothstep(hole, hole+9., pr), plume*0.85) * (0.6+0.7*fbm(vP*vec2(0.35,0.15)));
+          float soot = max((1.-smoothstep(hole+1., hole+10., pr+jag))*1.3, plume*0.85) * (0.6+0.7*fbm(vP*vec2(0.35,0.15)));
           col *= 1.-clamp(soot,0.,0.92)*uHole;
-          float rim = 1.-smoothstep(hole-2., hole+4., pr);
-          col += vec3(0.5,0.15,0.03)*uBurn*rim*rim*(0.5+0.5*vn(vec2(uTime*6., vP.x*0.3)))*(0.35+0.65*band);
+          float rim = 1.-smoothstep(hole-2., hole+3., pr+jag);
+          col += vec3(0.32,0.09,0.02)*uBurn*rim*rim*(0.5+0.5*vn(vec2(uTime*6., vP.x*0.3)))*(0.3+0.7*band);
         }
         col = fogged(col, vW);
         ${GLSL.OUT}

@@ -91,7 +91,7 @@ export default chapter({
           if (n % 3 === 0) g.fx('impact', { pos: [R.x, 0.6, home[2] + g.rand.range(-1, 1)], normal: [-1, 0, 0], surface: 'concrete' });
           g.shake(0.08);
           if (n === 8) cam(g, D(-0.8, 1.15, 5.2), D(0.3, 1.15, 10), { fov: 36, aperture: 0.2 });
-          if (n === 20) cam(g, tallOr(g, D(1.3, 0.7, -3.2), D(7.5, 1.0, 4.5)), tallOr(g, D(0.1, 1.5, 8), D(0, 1.4, 5)), { fov: 62, aperture: 0.1, keep: [neo, jones] });
+          if (n === 20) cam(g, tallOr(g, D(1.5, 1.0, -5.5), D(7.5, 1.0, 4.5)), tallOr(g, D(0.45, 1.4, 8), D(0, 1.4, 5)), { fov: tallOr(g, 40, 62), aperture: 0.1, keep: [neo, jones] });
           if (n === 28) cam(g, D(1.2, 1.5, 1.6), D(0, 1.5, 0.2), { fov: 38, aperture: 0.4 });
           if (n % 5 === 0) { jones.anim('agent_dodge'); swayT = (n / 5) % 2 ? 0.7 : -0.7; g.sfx('whoosh', { pos: jones.pos, vol: 0.6 }); }
           jones.effect('ghost', 0.8);
@@ -230,8 +230,7 @@ export default chapter({
         await g.say('call.1');
         push(g, local(o, o[3], 1.6, 2.0, -2.8), local(o, o[3], 0, 1.5, 1), { fov: 46, dur: 5 });
         await g.say('call.2');
-        g.say('call.3', { wait: false });
-        await pause(g, 0.5);
+        await g.say('call.3');
       }, { keepCamera: true });
       cam(g, local(o, o[3], 0.7, 1.9, -1.4), local(o, o[3], 0, 1.7, 1.4), { fov: 46 });
       g.sfx('typing');
