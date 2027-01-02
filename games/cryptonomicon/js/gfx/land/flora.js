@@ -52,7 +52,7 @@ export class Geo {
       for (let i = 0; i <= sides; i++) {
         const an = (i % sides) / sides * TAU, n = a.clone().multiplyScalar(Math.cos(an)).addScaledVector(b, Math.sin(an));
         const r = R * (shape ? shape(t, an, pts[j]) : 1);
-        this.rad = sides >= 6 && !shape ? r : sides >= 8 ? R : 0;
+        this.rad = !shape && (sides >= 6 || r0 >= 0.2) ? r : sides >= 8 ? R : 0;
         const k = ao ? ao(pts[j], t) : 0.62 + 0.38 * clamp(pts[j].y / 2.5, 0, 1);
         const q = n.clone().multiplyScalar(r); if (flat !== 1) q.addScaledVector(a, -q.dot(a) * (1 - flat));
         this.v(pts[j].clone().add(q), n, i / sides * rep, -len / 2, mul(col, k));
