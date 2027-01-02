@@ -1,6 +1,6 @@
 // Batch look-development captures in one browser session.
 // node tests/shrek/gfx/look.mjs shots.mjs [--out /tmp/look] [--q high] [--size 960x540] [--only name,name]
-// shots.mjs exports default [{ name, set, variant, light, cast, cam:[x,y,z,lx,ly,lz,fov], blur, setup: async (g,V,T)=>{}, wait, frames }]
+// shots.mjs exports default [{ name, set, variant, light, cast, at:[x,y,z,yaw], cam:[x,y,z,lx,ly,lz,fov], blur, setup: async (g,V,T)=>{}, wait, frames }]
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -30,6 +30,7 @@ for (const s of shots) {
       if (s.def) { const { SETS } = await import('/games/shrek/engine/registry.js'); s.set = s.def.id; SETS[s.set] = { ...s.def, view: s.def.grey ? undefined : () => import('/games/shrek/nature/lookdev.js') }; }
       if (${key !== cur}) { if (s.ch) await T.load(s.ch, s.scene || 0); else await T.sandbox(s.set, { variant: s.variant || '', cast: s.cast ?? 'shrek,donkey' }); T.camera(null); await T.skip(.3); }
       const g = T.app.g, V = T.V;
+      if (s.at) { const [x, y, z, yaw = 0] = s.at; [...g.actors.values()].forEach((a, i) => { a.brain = () => true; a.place([x + Math.cos(yaw) * i * 1.6, y, z - Math.sin(yaw) * i * 1.6, yaw]); }); }
       if (s.light) V.R.setLight(s.light, s.over || {}, 0);
       if (s.cam) T.camera(s.cam.slice(0, 3), s.cam.slice(3, 6), s.cam[6] || 50, { blur: s.blur ?? 0 });
       ${s.setup ? `await (${s.setup})(g, V, T);` : ''}
@@ -40,7 +41,7 @@ for (const s of shots) {
     cur = key;
     writeFileSync(`${out}/${s.name}.jpg`, Buffer.from(st.url.split(',')[1], 'base64')); delete st.url;
     if (st.info) console.log(' ', JSON.stringify(st.info));
-    console.log(s.name, `${Date.now() - t0}ms`, `calls=${st.calls} tris=${st.tris}`, st.faults?.length ? st.faults : '', st.warnings?.length ? st.warnings : '');
+    console.log(s.name, `${Date.now() - t0}ms`, `calls=${st.calls} tris=${st.tris}${st.total ? ` (all passes ${st.total.calls}/${st.total.tris})` : ''}`, st.faults?.length ? st.faults : '', st.warnings?.length ? st.warnings : '');
   } catch (e) { errors++; console.log(s.name, 'FAILED', e.message.slice(0, 800)); cur = ''; }
 }
 await browser.close(); srv.close(); process.exit(errors ? 1 : 0);

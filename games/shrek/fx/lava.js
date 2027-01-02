@@ -113,7 +113,7 @@ export function createLava(R, F, K, o = {}) {
   // underlight
   const big = Math.min(W, D) > 12 || P3;
   const under = o.under !== false && (big || o.under) ? (Array.isArray(o.under) ? o.under : [.9, .16, .02, 10]) : null;
-  if (under) { R.underY = y0; R.underGlow = under; }
+  if (under) { R.underY = y0; R.underGlow = under; R.underAt = P3 ? null : [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2, Math.max(W, D) / 2]; R.underBox = box; }
 
   // a random open point near the camera
   const cam = R.camera.position;
@@ -136,7 +136,8 @@ export function createLava(R, F, K, o = {}) {
   }
 
   const lamps = [];
-  if (o.light !== false && TUNE.on.lights) {
+  // wide bodies light their surroundings through the underlight; lamps would shine through floors above them
+  if (o.light !== false && TUNE.on.lights && !(under && !P3 && size > 60 && o.light !== true)) {
     const n = P3 ? clamp(Math.round(len / 15), 1, 6) : clamp(Math.round(W * D / 300), 1, 6);
     for (let i = 0; i < n; i++) {
       let p;
@@ -180,7 +181,7 @@ export function createLava(R, F, K, o = {}) {
     remove() {
       if (!mesh.parent) return;
       mesh.removeFromParent(); g.dispose(); mat.dispose(); lamps.forEach(l => l.remove()); hz?.remove();
-      if (under && R.underGlow === under) { R.underGlow = null; R.underY = undefined; }
+      if (under && R.underGlow === under) { R.underGlow = null; R.underY = undefined; R.underAt = null; }
       F.drop(H);
     },
   };

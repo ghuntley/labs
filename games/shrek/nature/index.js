@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { terrainOf } from '../engine/terrain.js';
 import { random, hash, clamp } from '../engine/math.js';
 import { TUNE } from './tune.js';
-import { Field, regionBox, regionDist, regionMask, fbm, smooth } from './field.js';
+import { Field, regionBox, regionDist, regionMask, fbm, smooth, roamDistance } from './field.js';
 import { buildTerrain, buildBackdrop, groundOf, trimArrays, GROUNDS, splat } from './terrain.js';
 import { createFoliage, F } from './foliage.js';
 import { createFlora, Grove, place, occupancy, infoOf, kindOf, KINDS } from './flora.js';
@@ -129,6 +129,21 @@ export async function createNature(R) {
         const treeBox = grow(play, 20), plantBox = grow(play, 6);
         const open = (x, z) => { const d = Math.hypot(x - centre[0], z - centre[1]) + fbm(x / 20, z / 20, seed, 2) * clearR * .6; return d > clearR && !inClearing(x, z, 2) && !inPlot(x, z, 3); };
         if (tk > 0) B.trees.forEach(([kind, per, x], i) => { if (!skip.has(kind)) specs.push({ kind, area: treeBox, density: per / infoOf(kind).per * tk, seed: seed + i, where: open, tint: infoOf(kind).cls === 'tree' ? B.tint : undefined, markGap: 4, ...x }); });
+        // Woodland closes in beyond the ground people walk on. Sets that open a view keep it.
+        const belt = nat.belt ?? (nat.backdrop?.open !== undefined || nat.backdrop === false ? 0 : 1);
+        if (B.belt && belt && tk > 0 && T) {
+          const roam = roamDistance(field, clearings, centre, clearR), from = TUNE.beltFromM, to = from + TUNE.beltDepthM;
+          const fenced = (world?.list || []).some(c => c.src?.ghost);
+          const inBelt = (x, z) => { const d = roam(x, z); return d > from && d < to && (fenced || x < play[0] || x > play[2] || z < play[1] || z > play[3] || d > from * 1.6) && !inPlot(x, z, 3); };
+          const box = grow(play, to); let hit = 0, tot = 0;
+          for (let x = box[0]; x < box[2]; x += 6) for (let z = box[1]; z < box[3]; z += 6) { tot++; if (inBelt(x, z)) hit++; }
+          const share = hit / Math.max(1, tot);
+          B.belt.forEach(([kind, per, x], i) => {
+            if (skip.has(kind)) return; const I = infoOf(kind), tree = I.cls === 'tree';
+            if (!tree && pk <= 0) return;
+            specs.push({ kind, area: box, density: per / I.per * share * belt * Math.min(1.2, tree ? Math.max(.6, tk) : 1), seed: seed + 400 + i, where: inBelt, slope: .5, markGap: 8, _max: tree ? 160 : 260, ...(tree ? { tint: B.tint } : { range: 1.6, shadow: false }), ...x });
+          });
+        }
         if (pk > 0) B.plants.forEach(([kind, per, x], i) => {
           if (skip.has(kind)) return; const I = infoOf(kind), big = I.cls === 'bush' || I.r > 1;
           specs.push({ kind, area: plantBox, density: per / I.per * pk, seed: seed + 50 + i, where: (px, pz) => !inPlot(px, pz, .5) && !(big && inClearing(px, pz)), ...(B.tint && I.cls === 'bush' ? { tint: B.tint } : {}), ...x });
@@ -139,6 +154,12 @@ export async function createNature(R) {
       for (const [i, p] of plots.entries()) specs.push({ ...p, density: (p.density ?? 1) * dens, seed: seed + 200 + i, where: (x, z) => !inClearing(x, z), pathGap: .8, markGap: 2.5, _max: Math.round([1500, 4000, 8000, 14000, 20000][lvl] / Math.sqrt(plots.length)) });
       // authored crops paint their own soil
       for (const s of explicit) if (infoOf(s.kind)?.cls === 'crop' && !s.points && s.soil !== false && (s.area || s.disc || s.poly || s.ring)) G.paint.push({ area: s.area, disc: s.disc, poly: s.poly, ring: s.ring, i: soilLayer(G), edge: 1.2, rough: .4 });
+
+      // stones break the surface of streams
+      if (T && nat.clutter !== false) for (const [i, w] of waters.entries()) if (w.path && w.stones !== false && (w.kind === 'stream' || w.stones)) {
+        specs.push({ kind: 'rocks', path: w.path, width: (w.width || 4) * .8, density: 1.2 * (w.stones || 1), wade: 9, slope: 1, scale: [.8, 1.4], seed: seed + 300 + i, moss: .2, _max: 80 });
+        specs.push({ kind: 'pebbles', path: w.path, width: (w.width || 4), density: 3, anywhere: true, scale: [1.5, 3], seed: seed + 320 + i, _max: 150 });
+      }
 
       // `grass` over a region drives the blade grass instead of card tufts
       const grassZones = explicit.filter(s => s.kind === 'grass' && !s.points && !s.tufts);
@@ -169,16 +190,23 @@ export async function createNature(R) {
         cur.backdrop = bd;
         const tk = typeof bd.spec.trees === 'number' ? bd.spec.trees : 1;
         if (farKinds.length && tk > 0 && nat.far !== false) {
-          const n = Math.round([40, 100, 160, 240, 340][lvl] * tk * (farKinds[0] === 'spire' ? .25 : 1)), lists = farKinds.map(() => []);
+          // distant woodland is drawn as whole stands; lone trees only dot the nearer edge
+          const kinds = [...new Set(farKinds.map(k => GROVE[kindOf(k)] || kindOf(k)).filter(Boolean))], lone = farKinds.map(kindOf).filter(k => GROVE[k]);
+          const rocky = !lone.length && kinds[0] === 'spire';
+          const n = Math.round([50, 110, 170, 240, 320][lvl] * tk * (rocky ? .3 : 1)), lists = new Map();
           const cx = field.x0 + field.w / 2, cz = field.z0 + field.d / 2;
-          for (let i = 0, tries = n * 4; i < n && tries--; ) {
-            const a = r() * 6.283, sx = Math.sin(a), sz = Math.cos(a), k0 = 1 / Math.max(Math.abs(sx) / (field.w / 2), Math.abs(sz) / (field.d / 2)), d = k0 + 4 + r() ** 1.8 * 320;
+          for (let i = 0, tries = n * 6; i < n && tries--; ) {
+            const a = r() * 6.283, sx = Math.sin(a), sz = Math.cos(a), k0 = 1 / Math.max(Math.abs(sx) / (field.w / 2), Math.abs(sz) / (field.d / 2)), out = 6 + r() ** 1.7 * 420, d = k0 + out;
             const x = cx + sx * d, z = cz + sz * d;
-            if (tk < 1.3 && fbm(x / 60, z / 60, seed + 4, 2) < .12 - tk * .2) continue;
-            const w = Math.floor(r() * farKinds.length), s = r.range(.9, 1.5) * (1 + (d - k0) / 600);
-            lists[w].push({ x, y: bd.height(x, z) - .5, z, yaw: r() * 6.283, s, v: 0, t: r() }); i++;
+            if (!rocky && r() > bd.wood(x, z) * 1.2 + (tk > 1.2 ? .3 : 0)) continue;
+            const single = lone.length && out < 60 && r() < .5;
+            const k = single ? lone[Math.floor(r() * lone.length)] : kinds[Math.floor(r() * kinds.length)];
+            const s = rocky ? r.range(1.5, 3.5) * (1 + out / 300) : single ? r.range(.9, 1.4) : r.range(.7, 1.2) * (1 + out / 500) * (k === 'grove_fir' && lone.includes('redwood') ? 1.5 : 1);
+            const y = Math.min(bd.height(x, z), bd.height(x + 6 * s, z), bd.height(x - 6 * s, z), bd.height(x, z + 6 * s), bd.height(x, z - 6 * s));
+            if (!lists.has(k)) lists.set(k, []);
+            lists.get(k).push({ x, y: y - .5, z, yaw: r() * 6.283, s, sy: single || rocky ? 1 : r.range(.85, 1.15), v: Math.floor(r() * 9), t: r() }); i++;
           }
-          farKinds.forEach((k, i) => grove.add(k, lists[i], { lod: 2, shadow: false, far: true, tint: B?.tint, ...(farKinds[0] === 'spire' && B?.id === 'waste' ? { mat: 'cliff' } : {}) }));
+          for (const [k, l] of lists) grove.add(k, l, { lod: 2, shadow: false, far: true, tint: B?.tint, ...(k === 'spire' && B?.id === 'waste' ? { mat: 'cliff', rockTint: '#8a8688' } : {}) });
         }
       }
       grove.build(); grove.fillAll(); out.add(grove.root);
@@ -299,6 +327,8 @@ export async function createNature(R) {
   R.nature = N;
   return N;
 }
+
+const GROVE = { oak: 'grove', elm: 'grove', sycamore: 'grove', birch: 'grove', pine: 'grove_fir', redwood: 'grove_fir', cypress: 'grove_fir', swamp_tree: 'grove_marsh', willow: 'grove_marsh' };
 
 function soilLayer(G) {
   let i = G.layers.indexOf('dirt');

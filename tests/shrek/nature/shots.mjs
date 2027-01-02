@@ -9,6 +9,8 @@ export default [
   S('sunflowers', 'sunflowers', 'meadow_day'),
   S('farmland', 'farmland', 'meadow_day'),
   S('volcanic', 'volcanic', 'volcano'),
+  S('crater', 'crater', 'lava'),
+  S('waste', 'waste', 'overcast'),
   S('x-sunset', 'meadow', 'sunset', [3, 2, -8, 1, 3, 10, 55]),
   S('x-stream', 'woods', 'forest_day', [-14, 2.5, 12, -22, -1, 20, 55]),
   S('x-pond', 'swamp', 'swamp_day', [6, 2.2, 4, 18, -.5, 14, 55]),

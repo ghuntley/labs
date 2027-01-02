@@ -47,12 +47,12 @@ export function createBounce(R) {
       if (!o.isMesh || o.isSkinnedMesh || o.userData.noGi || !o.geometry?.attributes.position) return;
       const m = Array.isArray(o.material) ? o.material[0] : o.material;
       if (!m || m.transparent || m.isShaderMaterial || m.isMeshBasicMaterial) return;
-      meshes.push(o); tris += ((o.geometry.index?.count || o.geometry.attributes.position.count) / 3) * (o.isInstancedMesh ? Math.min(o.count, 200) : 1);
+      meshes.push(o); tris += (Math.min(o.geometry.drawRange.count, o.geometry.index?.count || o.geometry.attributes.position.count) / 3) * (o.isInstancedMesh ? Math.min(o.count, 200) : 1);
     });
     const cap = 60000, keep = Math.min(1, cap / Math.max(1, tris));
     for (const o of meshes) {
       const g = o.geometry, P = g.attributes.position, I = g.index, m = Array.isArray(o.material) ? o.material[0] : o.material;
-      const col = albedoOf(m), w = o.userData.giWeight ?? (m.alphaTest > 0 ? .25 : 1), nt = ((I ? I.count : P.count) / 3) | 0;
+      const col = albedoOf(m), w = o.userData.giWeight ?? (m.alphaTest > 0 ? .25 : 1), nt = (Math.min(g.drawRange.count, I ? I.count : P.count) / 3) | 0;
       if (!g.boundingBox) g.computeBoundingBox();
       const inst = o.isInstancedMesh ? o.count : 1, istep = Math.max(1, Math.ceil(inst / 200));
       // big structural meshes are always kept whole
@@ -97,4 +97,27 @@ export function createBounce(R) {
     flush() { if (job) { job.step(); finish(true); } },
     clear() { grid = job = null; texA?.dispose(); texB?.dispose(); texA = texB = null; U.gGiA.value = U.gGiB.value = empty; U.gGiMin.value.w = 0; fade = 0; probes = []; this.probes = probes; },
   };
+}
+
+// Typical albedo (luminance) of a set's surfaces, weighted by area. Null when there is too little to judge.
+export function setAlbedo(root) {
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(); let sum = 0, area = 0;
+  root.updateMatrixWorld(true);
+  root.traverseVisible(o => {
+    if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || o.userData.noGi) return;
+    const m = Array.isArray(o.material) ? o.material[0] : o.material, g = o.geometry, P = g?.attributes.position;
+    if (!P || !m?.isMeshStandardMaterial || m.transparent || m.alphaTest > 0) return;
+    if (!m.emissiveMap && m.emissiveIntensity > 0 && m.emissive.r + m.emissive.g + m.emissive.b > .5 && m.color.r + m.color.g + m.color.b < .1) return;
+    const al = albedoOf(m), l = al[0] * .2126 + al[1] * .7152 + al[2] * .0722, I = g.index, C = m.vertexColors ? g.attributes.color : null;
+    const n = (Math.min(g.drawRange.count, I ? I.count : P.count) / 3) | 0, st = Math.max(1, Math.floor(n / 1500));
+    for (let t = 0; t < n; t += st) {
+      const i0 = I ? I.getX(t * 3) : t * 3, i1 = I ? I.getX(t * 3 + 1) : t * 3 + 1, i2 = I ? I.getX(t * 3 + 2) : t * 3 + 2;
+      a.fromBufferAttribute(P, i0).applyMatrix4(o.matrixWorld); b.fromBufferAttribute(P, i1).applyMatrix4(o.matrixWorld); c.fromBufferAttribute(P, i2).applyMatrix4(o.matrixWorld);
+      const w = b.sub(a).cross(c.sub(a)).length() * .5 * st;
+      const v = C ? C.getX(i0) * .2126 + C.getY(i0) * .7152 + C.getZ(i0) * .0722 : 1;
+      // averaged in log space so one pale prop does not dominate
+      sum += w * Math.log(Math.max(.005, l * v)); area += w;
+    }
+  });
+  return area > 20 ? Math.exp(sum / area) : null;
 }
