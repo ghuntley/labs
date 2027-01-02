@@ -1,0 +1,74 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:#222;overflow:hidden}</style><canvas id="c"></canvas>
+<script type="module">
+// A bare stage for reviewing performance. window.show(o) runs one performer and renders a frame.
+import * as THREE from '/games/blindsight/js/gfx/three.js';
+import { hub, reg, setTier } from '/games/blindsight/js/gfx/core/hub.js';
+import { makeFigure, loadBody, look, loadClips } from '/games/blindsight/js/gfx/actors.js';
+import { mannequin } from '/games/blindsight/js/gfx/core/figure.js';
+import { LOOK } from '/games/blindsight/js/cast.js';
+import { install as cast } from '/games/blindsight/js/gfx/cast/index.js';
+import { install as act } from '/games/blindsight/js/gfx/act/index.js';
+const q = new URLSearchParams(location.search);
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
+r.setSize(innerWidth, innerHeight); r.toneMapping = THREE.ACESFilmicToneMapping; 
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x30333a);
+const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.05, 60);
+const envS = new THREE.Scene(); envS.background = new THREE.Color(0x505458);
+const panel = (c, x, y, z, s) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(s, s), new THREE.MeshBasicMaterial({ color: c, side: 2 })); m.position.set(x, y, z); m.lookAt(0, 0, 0); envS.add(m); };
+panel(new THREE.Color(5, 5, 5), 3, 4, 3, 3); panel(new THREE.Color(1.5, 1.7, 2), -4, 1, 1, 4);
+scene.environment = new THREE.PMREMGenerator(r).fromScene(envS, 0.02).texture; scene.environmentIntensity = 0.8;
+const key = new THREE.DirectionalLight(0xfff0e0, 2.4); key.position.set(2.5, 5, 3); key.castShadow = true; key.shadow.mapSize.set(1024, 1024);
+Object.assign(key.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3 }); scene.add(key, key.target);
+const rim = new THREE.PointLight(0xc0d0ff, 20); rim.position.set(-2, 2, -3); scene.add(rim);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x55585e, roughness: 0.9 })); floor.receiveShadow = true; scene.add(floor);
+const grid = new THREE.GridHelper(40, 80, 0x777777, 0x666666); grid.position.y = 0.002; scene.add(grid);
+const prop = new THREE.MeshStandardMaterial({ color: 0x6a5a4a, roughness: 0.7 });
+const seat = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1, 0.45), prop), table = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.04, 0.7), prop);
+seat.receiveShadow = table.receiveShadow = true; scene.add(seat, table);
+look.fill.value.setScalar(0.1); look.rim.value.setScalar(0.15);
+hub.R = { r, scene, cam, q: { msaa: 4 } }; setTier(q.get('q') || 'high');
+hub.services.cast = await cast(hub, reg); const A = hub.services.act = await act(hub, reg); await loadClips(); await A.load();
+const lines = (await (await fetch('/tests/blindsight/voice/lines.jsonl')).text()).trim().split('\n').map(JSON.parse);
+let fig = null, cur = '', clock = 0, S = null, H = null, st = null;
+const rec = (txt) => { const l = lines.find(l => l.id === txt || l.text.includes(txt)); if (!l) throw new Error('no line ' + txt); return { id: l.id, who: l.speaker, mood: l.mood, text: l.text, t: 0, dur: l.duration, ch: l.chapter }; };
+window.show = async (o) => {
+  if (!o.more) {
+    fig?.dispose(); cur = o.who;
+    if (o.who === 'mannequin') { fig = mannequin(); A.attach(fig, { seed: 1 }); }
+    else fig = makeFigure(await loadBody(o.who), { ...LOOK[o.who], seed: o.seed ?? 1 });
+    scene.add(fig.root); fig.setLod?.(0);
+    S = o.line ? rec(o.line) : null; H = o.heard ? rec(o.heard) : null;
+    if (S || H) await A.speech.use((S || H).ch);
+    const a = fig.actor; if (o.clip) a.force = o.clip; if (o.mood) a.face.force = o.mood; if (o.scene) a.scene = o.scene;
+    if (o.as) { const { persona } = await import('/games/blindsight/js/gfx/act/persona.js'); a.P = persona(a.person, o.as, fig.meta); a.who = o.as; }
+    st = { pose: o.pose || 'idle', seat: o.seat, air: !!o.air, speed: o.speed || 0, composure: o.comp, asleep: o.pose === 'lie', table: o.table || null, id: o.who };
+    if (o.look !== false) { const d = o.ld || 2, y = o.ly ?? 0; st.lookAt = new THREE.Vector3(Math.sin(y) * d, o.lh ?? (o.pose === 'sit' ? 1.25 : fig.eyeH), Math.cos(y) * d); st.lookWho = 'x'; }
+    seat.visible = o.pose === 'sit'; seat.scale.y = o.seat || 0.46; seat.position.set(0, seat.scale.y / 2, -0.05);
+    table.visible = !!o.table; if (o.table) table.position.set(0, o.table.y - 0.02, o.table.d + 0.35);
+    floor.visible = grid.visible = !o.air;
+    clock = 0; fig.update(0, st);
+    if (o.then) { for (let i = 0; i < 10; i++) fig.update(1 / 30, st); Object.assign(st, o.then); }
+    if (o.act) fig.act(o.act);
+    if (o.busy) Object.assign(a.busy, o.busy);
+  }
+  const n = Math.round((o.t ?? 1.5) * 30);
+  for (let i = 0; i < n; i++) {
+    clock += 1 / 30;
+    if (S) { S.t = clock; st.line = S; st.talk = true; st.who = S.who; st.mood = S.mood; }
+    if (H) { H.t = clock; st.heard = H; }
+    if (st.speed && o.travel) fig.root.position.z += st.speed / 30;
+    if (o.turn) fig.root.rotation.y += o.turn / 30;
+    fig.update(1 / 30, st);
+  }
+  fig.root.updateMatrixWorld(true);
+  const e = fig.eyePos(new THREE.Vector3()), p = fig.root.position, v = o.view || 'body';
+  const at = v === 'face' ? e.clone().add(new THREE.Vector3(0, o.dy ?? -0.03, 0)) : v === 'bust' ? e.clone().add(new THREE.Vector3(0, o.dy ?? -0.2, 0)) : v === 'hand' ? fig.bone(o.bone || 'handR').getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(p.x, (o.y ?? fig.height * (st.pose === 'sit' ? 0.4 : 0.52)), p.z);
+  const d = o.d || { face: 0.7, bust: 1.7, hand: 0.8 }[v] || fig.height * 2.4, an = (o.a ?? 0.4) + fig.root.rotation.y;
+  cam.position.set(at.x + Math.sin(an) * d, at.y + (o.h ?? (v === 'body' ? 0.2 : 0)), at.z + Math.cos(an) * d); cam.lookAt(at);
+  key.target.position.copy(p); key.position.set(p.x + 2.5, 5, p.z + 3);
+  for (const s of reg.systems) s.beforeRender?.();
+  r.render(scene, cam);
+  const I = fig.intent; return `${o.label || `${cur} ${o.clip || o.mood || o.line?.slice(0, 14) || st.pose}`} ${fig.actor.clip}${I.gesture ? '+' + I.gesture : ''}`;
+};
+window.ready = true;
+</script>
