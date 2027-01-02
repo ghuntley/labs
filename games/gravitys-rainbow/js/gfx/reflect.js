@@ -91,8 +91,8 @@ export class Reflections {
     const n = Math.max(1, this.n);
     [this.P, this.lo, this.hi, this.S] = pack([n, n, n, n]);
     list.forEach((p, i) => {
-      this.P.arr[i].set(p.pos[0], p.pos[1], p.pos[2], p.box ? 1 : 0);
-      const b = p.box || [p.pos[0] - 1e4, p.pos[1] - 1e4, p.pos[2] - 1e4, p.pos[0] + 1e4, p.pos[1] + 1e4, p.pos[2] + 1e4];
+      this.P.arr[i].set(p.pos[0], p.pos[1], p.pos[2], p.box ? 1 : p.proxy ? 0.85 : 0);
+      const b = p.box || p.proxy || [p.pos[0] - 1e4, p.pos[1] - 1e4, p.pos[2] - 1e4, p.pos[0] + 1e4, p.pos[1] + 1e4, p.pos[2] + 1e4];
       this.lo.arr[i].set(b[0], b[1], b[2], p.box ? (b[3] - b[0]) * (b[4] - b[1]) * (b[5] - b[2]) : 1e12); this.hi.arr[i].set(b[3], b[4], b[5], 0);
       this.S.arr[i].fromArray(p.sh);
     });
@@ -131,7 +131,7 @@ export class Reflections {
     return this.node.sample(vec2(u, cv)).level(rough.saturate().mul(this.levels - 1)).rgb;
   }
   project(i, R, P) {
-    if (!this.list.some(p => p.box)) return R;
+    if (!this.list.some(p => p.box || p.proxy)) return R;
     const c = this.P.at(i), lo = this.lo.at(i).xyz, hi = this.hi.at(i).xyz;
     const Q = P.clamp(lo.add(0.01), hi.sub(0.01));
     const inv = vec3(1).div(select(abs(R).lessThan(1e-4), vec3(1e-4), R));

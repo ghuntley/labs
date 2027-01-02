@@ -34,7 +34,9 @@ def kelvin(t):
     c = srgb2lin(np.clip([r, g, b], 0, 255) / 255); c = c / c.max()
     return c + (1 - c) * 0.2   # eyes adapt to lamp light, so pull it a little toward white
 def lightc(c):
-    return kelvin(c) if isinstance(c, (int, float)) else lin(c)
+    """Kelvin, '#rrggbb' (sRGB) or a linear [r, g, b] triple, as the kit writes it."""
+    if isinstance(c, (int, float, np.floating, np.integer)): return kelvin(float(c))
+    return lin(c) if isinstance(c, str) else np.asarray(c, np.float32)[:3]
 
 
 def u8(a): return (np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)

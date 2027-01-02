@@ -49,11 +49,18 @@ MAT_KEYS = ('wear', 'dirt', 'wet', 'sss', 'sheen', 'clearcoat', 'macro', 'tile',
             'frost', 'refract', 'waves', 'waveScale', 'flow', 'clarity', 'deep', 'shallow', 'foam', 'clue', 'fog', 'refl', 'pom', 'silhouette', 'caustic', 'vary', 'ground', 'emitRaw', 'sat', 'gain', 'swell', 'speed')
 
 
+KINDS = ('opaque', 'cutout', 'foliage', 'blend', 'decal', 'glass', 'water', 'cloth', 'add')
+KIND_ALIAS = {'cut': 'cutout', 'mask': 'cutout', 'leaf': 'foliage', 'leaves': 'foliage', 'fabric': 'cloth', 'additive': 'add', 'transparent': 'blend', 'alpha': 'blend'}
+
+
 def material(m, T, cfg):
     """glTF material + extras -> (runtime description, bake record)."""
     x = {**m['x'], **cfg.get('materials', {}).get(m['name'], {})}
     if isinstance(x.get('gr'), str): x.update(json.loads(x['gr']))
     kind = x.get('kind') or ('glass' if m['glass'] else 'cutout' if m['mode'] == 'MASK' else 'blend' if m['mode'] == 'BLEND' else 'opaque')
+    if kind in ('glow', 'emit', 'unlit'): kind = 'opaque'; x['unlit'] = 1
+    kind = KIND_ALIAS.get(kind, kind)
+    if kind not in KINDS: log(f"material {m['name']}: unknown kind {kind!r}, using opaque"); kind = 'opaque'
     size = int(x.get('size', cfg.get('texsize', 1024)))
     src = dict(c=m['c'], n=m['n'], arm=m['arm'], ao=m['ao'], e=m['e'], h=x.get('height'))
     col, rough, metal = list(m['col']), m['rough'], m['metal']

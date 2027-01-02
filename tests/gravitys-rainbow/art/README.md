@@ -58,7 +58,7 @@ Static geometry in game space: metres, +y up. From Blender use `export_format='G
 }
 ```
 
-Light units follow three.js: `power` of a point or spot is irradiance at 1 m. The bake normalises exposure, so only ratios matter.
+Light units follow three.js: `power` of a point or spot is irradiance at 1 m. The bake normalises exposure, so only ratios matter. Light and `emit` colours are kelvin, `'#rrggbb'` (sRGB) or a linear `[r,g,b]`.
 
 ## Output
 
@@ -87,13 +87,13 @@ Everything below is optional. Strengths run 0–1 unless noted; colours are `'#r
 ### More `look` keys
 - Grade: `grade` = `neutral winter dawn tungsten noir night summer bleach dusk sickly sepia` or an object of the keys here. `temp` (-1..1), `green`, `lift`, `gamma`, `gain`, `shadows`, `highlights` (split toning), `grain`, `aberration`, `sharpen`, `bloomThreshold`.
 - Exposure: `autoExposure: {key: 0.13, min: 0.55, max: 1.7, strength: 0.6, speed: 1.5}`, a number for strength, or `false`. `localTone` 0–1 compresses broad bright and dark areas. `autoBase: 0` turns off the gentle base correction.
-- Light balance: `sun`, `sunTint`, `sunLimit` (knee above which strong sun is rolled off), `sunMax`, `bake` (baked light), `emit`, `emitKnee`, `specular`, `reflections`, `autoBox: false` (do not guess room boxes for reflections).
+- Light balance: `sun`, `sunTint`, `sunLimit` (knee above which strong sun is rolled off), `sunMax`, `bake` (baked light), `emit`, `emitKnee`, `specular`, `reflections`, `autoBox: false` (do not guess room boxes for reflections), `hot` (outgoing diffuse level above which surfaces under lamps are eased), `sunPure: 1` (keep an extremely saturated sun colour), `outdoor` 0–1 (overrides the guess of how open the set is).
 - Shadows: `shadowSoft`, `shadowFar`, `shadowReach`, `contact`.
 - Screen effects: `ao`, `aoRadius`, `ssr`, `gi`, `motionBlur`, `scatter` (screen-space diffusion in skin).
 - Fog `fog`: `color`, `density`, `height` (falloff height), `base`, `start`, `max`, `sun` (inscatter), `sunColor`, `g`, `sky`.
 - Volumetric light `vol`: a density or `{density, height, base, far, g, noise, ambient, sun, lights, color}`; `0` turns it off. A light default applies when omitted.
 - Sky: `skyGain`, `skyTint`, `skyCap`, `sunDisc`, `skyAuto: false`. A sky far above the exposure is dimmed as a whole unless `sky.showGain` was given. `sky: {top, horizon, bottom, clouds, sun, gain, tint}` draws a gradient sky instead.
-- Whole-set weather: `wet`, `rain`, `snow`, `wind`, `windDir: [x, z]`, `windStrength`, `macro`, `ground`.
+- Whole-set weather: `wet`, `rain`, `snow` (kept out of `extra.indoors` and enclosed places; set the key on a material to force it), `wind`, `windDir: [x, z]`, `windStrength`, `macro`, `ground`.
 - Characters: `figures: {gain, fill, rim, floor}`.
 - Camera and rides: `near`, `far`, `tileFar` (metres of repeated tunnel).
 

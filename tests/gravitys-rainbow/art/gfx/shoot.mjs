@@ -19,7 +19,7 @@ const b = await chromium.launch({ executablePath: exe, args: ['--no-sandbox', ..
 let code = 0; fs.mkdirSync(out, { recursive: true });
 for (const job of jobs) {
   let [query, list] = job.split('#');
-  const Q = new URLSearchParams(query), name = Q.get('name') || Q.get('bench') || Q.get('set') || 'x';
+  const Q = new URLSearchParams(query), name = Q.get('name') || Q.get('bench') || Q.get('real') || Q.get('set') || 'x';
   if (!Q.has('scene')) query += '&scene=/tests/gravitys-rainbow/art/gfx/bench.js';
   if (!Q.has('mods')) query += '&mods=';
   const p = await b.newPage({ viewport: { width: W, height: H } }); const seen = new Set();

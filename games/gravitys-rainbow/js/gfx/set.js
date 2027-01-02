@@ -93,7 +93,7 @@ function sunLight(sun, col) {
 }
 
 // Guesses the extent of the room around a reflection probe from the geometry, for sets baked without boxes.
-function guessBox(pos, geos) {
+function guessBox(pos, geos, loose = false) {
   let tris = 0; for (const g of geos) tris += (g.index ? g.index.count : g.attributes.position.count) / 3;
   if (!tris || tris > 150000) return null;
   const far = [0, 0, 0, 0, 0, 0], off = [[0.13, 0.07], [-0.9, 0.6], [0.8, -0.7], [-0.7, -0.8], [0.9, 0.9], [-1.1, 2.2], [1.0, -2.3], [2.2, 1.1], [-2.3, -1.0]], K = off.length, R = 2.4;
@@ -120,7 +120,8 @@ function guessBox(pos, geos) {
     }
   }
   for (let i = 0; i < 6; i++) {
-    const h = Array.from(hit.subarray(i * K, i * K + K)).filter(v => v < 80).sort((a, b) => a - b);
+    const h = Array.from(hit.subarray(i * K, i * K + K)).filter(v => v < (loose ? 200 : 80)).sort((a, b) => a - b);
+    if (loose) { far[i] = i === 4 ? 40 : h.length >= 4 ? Math.max(h[h.length >> 1], i === 1 ? 0.5 : 3) : i === 1 ? Math.max(pos[1], 1.5) : 60; continue; }
     if (h.length < 4) return null; far[i] = h[h.length >> 1];
   }
   return [pos[0] - far[0], pos[1] - far[1], pos[2] - far[2], pos[0] + far[3], pos[1] + far[4], pos[2] + far[5]];
@@ -144,18 +145,39 @@ async function baked(engine, id, meta, layout, dir, onProgress) {
 
   // ---- exposure and the balance of sun to shade
   const W = set.world = { uid: ++uid, G, q, look, probes, lm, progs: new Map(), gbuf: q.level > 0, water: meta.water || {}, ground: num(look.ground, layout.ground ?? 0),
-    bake: U1(1), emit: U1(1), specK: U1(0.8), reflGain: U1(1), reflTrust: U1(0.5), ambient: U3(0.3, 0.3, 0.3), skyAvg: U3(0.2, 0.2, 0.2), shift: U1(0),
+    bake: U1(1), emit: U1(1), hot: U1(2.2), specK: U1(0.8), reflGain: U1(1), reflTrust: U1(0.5), ambient: U3(0.3, 0.3, 0.3), skyAvg: U3(0.2, 0.2, 0.2), shift: U1(0),
     hasSun: false, sunDir: new THREE.Vector3(0, 1, 0), sunCol: [0, 0, 0], sunLum: 0, exposure: 1, lamps: [], all: [], vlAux: !!meta.vlAux, debug: debugView(G.debug) };
   W.ambient.value.set(...st.mean);
   const amb = Math.max(st.median, 0.02);
-  W.outdoor = st.sun > 0.45; W.open = sstep(0.15, 0.6, st.sun);
+  W.indoors = (meta.extra?.indoors || []).filter(b => Array.isArray(b) && b.length >= 6).slice(0, 8);
+  W.hasSky = !!(meta.sky || meta.skyColor);
+  // How much of the walkable area lies in the open. Without a sun, judge by the rooms listed and the weather.
+  let openK = sstep(0.15, 0.6, st.sun);
+  if (!meta.sun && W.hasSky) {
+    const area = (layout.walk || []).reduce((s, r) => s + (r[2] - r[0]) * (r[3] - r[1]), 0) || 1;
+    let inside = 0;
+    for (const r of layout.walk || []) for (const b of W.indoors) inside += Math.max(0, Math.min(r[2], b[3]) - Math.max(r[0], b[0])) * Math.max(0, Math.min(r[3], b[5]) - Math.max(r[1], b[2]));
+    const weather = (meta.fx || []).some(f => f && /rain|snow|ash/.test(f.weather || '')) || num(look.rain) > 0 || num(look.wet) > 0 || num(look.snow) > 0;
+    const openProbe = (meta.reflections || []).some(r => !r.box);
+    if (W.indoors.length) openK = sstep(0.2, 0.7, 1 - inside / area);
+    else if (weather || (openProbe && num(look.fog?.density) > 0 && area > 150)) openK = 1;
+  }
+  if (look.outdoor !== undefined) openK = clamp(num(look.outdoor), 0, 1);
+  W.open = openK; W.outdoor = openK > 0.6;
+  W.shelterSky = W.hasSky && (openK > 0.3 || W.indoors.length > 0);
   if (meta.sun && lumJS(...meta.sun.color) > 1e-4) {
     W.hasSun = true; W.sunDir.set(...meta.sun.dir).normalize();
+    // Daylight is never purer than a deep sunset; older bakes could hand over a nearly pure red.
+    let sc = meta.sun.color.slice(0, 3);
+    if (look.sunPure === undefined) {
+      const pk = Math.max(...sc), lo = Math.min(...sc) / pk;
+      if (lo < 0.08) { const l0 = lumJS(...sc), t = (0.1 - lo) / (1 - lo); sc = sc.map(v => v + (pk - v) * t); const l1 = lumJS(...sc); sc = sc.map(v => v * Math.min(1, l0 * 1.5 / l1)); }
+    }
     // Interiors exposed for their shade would burn out wherever the sun falls: hold the sun to a printable ratio.
-    const raw = lumJS(...meta.sun.color), facing = 0.4 + 0.6 * Math.max(W.sunDir.y, 0);
+    const raw = lumJS(...sc), facing = 0.4 + 0.6 * Math.max(W.sunDir.y, 0);
     const open = sstep(0.15, 0.6, st.sun), ratio = 3 + 5 * open;
     const limit = num(look.sunLimit, Math.max(amb * ratio, 2.6 + 3.5 * open) / facing);
-    let c = rolloff(meta.sun.color, limit, 0.4);
+    let c = rolloff(sc, limit, 0.4);
     c = rolloff(c, num(look.sunMax, 12), 0.5);
     W.sunScale = lumJS(...c) / raw; W.sunBase = c;
     W.sunCol = c.map(v => v * num(look.sun, 1)); W.sunLum = lumJS(...W.sunCol);
@@ -254,8 +276,12 @@ async function baked(engine, id, meta, layout, dir, onProgress) {
   const rl = reflList.map((r, i) => refl[i] && { img: refl[i], pos: r.pos || [0, 1.6, 0], box: r.box, open: r.open }).filter(Boolean);
   if (rl[0]) set.env = set.own(A.hdrTexture(rl[0].img));
   if (q.level > 0 && rl.length) {
+    const walls = pending.filter(p => p[1].mode === 'lm').map(p => p[0].geometry);
     for (const r of rl) {
-      if (!r.box && !r.open && !wrap && look.autoBox !== false) r.box = guessBox(r.pos, pending.filter(p => p[1].mode === 'lm').map(p => p[0].geometry));
+      if (r.box || wrap || look.autoBox === false) continue;
+      if (!r.open) r.box = guessBox(r.pos, walls);
+      // in a street or yard the facades around still give reflections their parallax
+      if (!r.box) { const b = guessBox(r.pos, walls, true); if (b && Math.min(b[3] - b[0], b[5] - b[2]) < 60) r.proxy = b; }
     }
     if (W.hasSun && W.sunScale < 0.95) for (const r of rl) tameSun(r.img, W.sunScale);
     W.refl = set.own(new Reflections(rl, q.refl));
@@ -309,7 +335,7 @@ async function baked(engine, id, meta, layout, dir, onProgress) {
 
   W.setLook = lk => {
     W.bake.value = num(lk.bake ?? lk.ambient, 1); W.emit.value = num(lk.emit ?? lk.glow, 1) * (1 + 0.6 * W.night);
-    W.specK.value = num(lk.specular, 0.8); W.reflGain.value = num(lk.reflections, 1);
+    W.hot.value = Math.max(0.2, num(lk.hot, clamp(st.p90 * 0.3, 0.9, 2.2))); W.specK.value = num(lk.specular, 0.8); W.reflGain.value = num(lk.reflections, 1);
     const f = lk.figures || {};
     W.fig.gain = W.figGain.value = num(f.gain ?? lk.figureGain, 1); W.fig.rim = num(f.rim ?? lk.rim, 0.5); W.fig.fill = num(f.fill ?? lk.fill, 0.6);
     if (f.floor !== undefined) W.fig.floor = num(f.floor);

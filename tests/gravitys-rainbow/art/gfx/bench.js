@@ -1,21 +1,29 @@
 // Harness scene for judging the renderer.
 //   ?bench=street            loads a set baked by scenes.py
 //   &fx=1                    adds shots for suspect, paranoia, hurt, depth of field, figures and a dynamic light
-//   &debug=light|albedo|...  &look={json}   &fig=1
+//   ?real=london             loads a shipped set so that overrides apply before it is built
+//   &debug=light|albedo|...  &look={json}  &mat={name prefix: {keys}}  &meta={json}  &cams={name: shot}  &from=shot  &fig=1
 import { buildSet } from '/games/gravitys-rainbow/js/gfx/set.js';
 import { debugView } from '/games/gravitys-rainbow/js/gfx/materials.js';
 
 export default async function (H) {
   const q = new URLSearchParams(location.search), E = H.engine, T = E.THREE, shots = {};
-  if (q.get('debug')) { E.gfx.debug = q.get('debug'); if (q.get('set')) { H.set = await E.loadSet(q.get('set')); } }
-  const look = q.get('look') ? JSON.parse(q.get('look')) : null;
-  if (q.get('bench')) {
-    const dir = (q.get('dir') || '/tmp/gr/bench/') + q.get('bench') + '/';
-    const meta = structuredClone((await import(dir + 'data.js')).default);
+  if (q.get('debug')) E.gfx.debug = q.get('debug');
+  const J = k => (q.get(k) ? JSON.parse(q.get(k)) : null);
+  const look = J('look'), mats = J('mat'), over = J('meta');
+  const id = q.get('bench') || q.get('real');
+  if (id) {
+    const real = !q.get('bench'), dir = real ? `sets/${id}/` : (q.get('dir') || '/tmp/gr/bench/') + id + '/';
+    const meta = structuredClone((await import(real ? `/games/gravitys-rainbow/js/sets/data/${id}.js` : dir + 'data.js')).default);
     if (look) meta.look = { ...meta.look, ...look };
-    H.set = await buildSet(E, q.get('bench'), meta, dir); E.useSet(H.set); E.services.fx?.enter(H.set);
+    if (over) Object.assign(meta, over);
+    if (mats) for (const d of meta.materials) for (const k in mats) if (k === '*' || (d.name || '').startsWith(k)) Object.assign(d, mats[k]);
+    H.set = await buildSet(E, id, meta, dir); E.useSet(H.set); E.services.fx?.enter(H.set);
     Object.assign(H.shots, H.set.shots);
-  } else if (look && H.set) E.setLook({ ...H.set.look, ...look });
+  } else {
+    if (q.get('debug') && q.get('set')) H.set = await E.loadSet(q.get('set'));
+    if (look && H.set) E.setLook({ ...H.set.look, ...look });
+  }
   const set = H.set; if (!set) return {};
   const W = set.world;
   if (W && q.has('info')) console.log('[bench]', JSON.stringify({ st: set.probes.stats, sun: W.sunCol, sunScale: W.sunScale, exp: W.exposure, outdoor: W.outdoor, progs: W.progs.size, boxes: W.refl?.list.map(r => r.box), shadow: W.shadow && [W.shadow.n, W.shadow.whole] }));
@@ -25,7 +33,8 @@ export default async function (H) {
     sun: { pos: [0.8, 1.7, 2.2], at: [-0.6, 0, -1.2], fov: 60 },
     close: { pos: [-3.2, 1.4, 0.5], at: [-4, 1.2, -1.5], fov: 55 },
   });
-  const all = { ...H.shots, ...shots }, first = Object.values(all)[0];
+  Object.assign(shots, J('cams') || {});
+  const all = { ...H.shots, ...shots }, first = all[q.get('from')] || Object.values(all)[0];
 
   // a stand-in figure with skin, cloth, hair and an eye-like glossy pair
   const figure = (x, z, yaw) => {

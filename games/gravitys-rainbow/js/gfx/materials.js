@@ -122,6 +122,18 @@ export function bodies(G, P, N) {
   })();
 }
 
+// 1 in the open air, 0 inside the rooms a set lists as indoors.
+export function shelter(W, mode, P, L) {
+  let k = float(1);
+  for (const b of W.indoors || []) {
+    const lo = vec3(b[0], b[1] - 0.5, b[2]), hi = vec3(b[3], b[4], b[5]);
+    const d3 = min(P.sub(lo), hi.sub(P)), d = min(min(d3.x, d3.y), d3.z);
+    k = k.mul(d.smoothstep(-0.1, 0.15).oneMinus());
+  }
+  if (mode === 'lm' && W.shelterSky) k = k.mul(L.sky.smoothstep(0.01, 0.08));
+  return k;
+}
+
 // Expanding rings where raindrops land. -> slope offset
 export const ripples = Fn(([p, t]) => {
   const acc = vec2(0).toVar();
@@ -296,8 +308,8 @@ function program(W, F, key) {
       // ---------------- cheapest path
       if (lite) {
         if (mask) { alb.mulAssign(mix(float(1), float(0.6), mask.g)); alb.mulAssign(mix(float(1), float(0.65), mask.b)); }
-        if (F.wet) alb.mulAssign(R[2].z.mul(0.35).oneMinus());
-        if (F.cover) alb.assign(mix(alb, vec3(0.8, 0.82, 0.86), R[3].z.mul(N0.y.smoothstep(0.4, 0.8))));
+        if (F.wet) alb.mulAssign(R[2].z.mul(0.35).mul(F.shelter ? shelter(W, F.mode, P.add(N0.mul(0.15)), L) : float(1)).oneMinus());
+        if (F.cover) alb.assign(mix(alb, vec3(0.8, 0.82, 0.86), R[3].z.mul(N0.y.smoothstep(0.4, 0.8)).mul(F.shelter ? shelter(W, F.mode, P.add(N0.mul(0.15)), L) : float(1))));
         let E = L.E;
         if (W.hasSun) E = E.add(G.sunCol.mul((leaf ? dot(N0, G.sunDir).mul(0.5).add(0.5) : dot(N0, G.sunDir).max(0)).mul(L.sun)));
         const col = alb.mul(mix(float(1), float(0.6), metal)).mul(E).mul(cav).mul(INV_PI).toVar();
@@ -311,7 +323,7 @@ function program(W, F, key) {
       }
 
       // ---------------- weathering
-      const flatK = float(0).toVar();
+      const flatK = float(0).toVar(), wetK = F.wet || mask ? float(0).toVar() : null, filmK = wetK ? float(0).toVar() : null;
       let coat = F.coat ? R[4].z.toVar() : null, sssK = F.sss ? R[4].x.toVar() : null;
       const LP = W.local ? W.local(P).toVar() : P; // stays put on a scrolling set
       if (F.aged || F.wet || F.cover || mask) {
@@ -319,6 +331,8 @@ function program(W, F, key) {
         const wp = (F.ground ? LP.xz.add(LP.y.mul(0.35)) : select(an.y.greaterThan(0.65), LP.xz, select(an.x.greaterThan(an.z), LP.zy, LP.xy))).toVar();
         const wall = (F.ground ? float(0) : an.y.smoothstep(0.5, 0.75).oneMinus()).toVar();
         const m2 = R[2].toVar(), m3 = R[3].toVar(), seed = R[7].w;
+        // weather meant for the whole set stays out of its rooms
+        const open = F.shelter ? shelter(W, F.mode, LP.add(N0.mul(0.15)), L).toVar() : float(1);
         const big = texture(T.noise, wp.mul(0.043).add(seed)).toVar();
         const mid = texture(T.grime, wp.mul(0.31).add(seed.mul(3.7))).toVar();
 
@@ -384,7 +398,7 @@ function program(W, F, key) {
           // snow lies on whatever faces the sky
           const expo = F.mode === 'lm' ? L.sky.smoothstep(0.05, 0.4).mul(0.7).add(0.3) : float(1);
           const sk = m3.z.mul(1.2).sub(1.0).add(N0.y.mul(0.75)).add(N.y.sub(N0.y).mul(0.6)).add(big.g.sub(0.5).mul(0.35)).add(hgt.sub(0.5).mul(0.3)).add(det.sub(0.5).mul(0.12));
-          const snow = smoothstep(0.1, 0.45, sk.add(mid.g.sub(0.5).mul(0.25))).mul(expo).mul(step(0.001, m3.z)).mul(N0.y.smoothstep(-0.1, 0.3)).toVar();
+          const snow = smoothstep(0.1, 0.45, sk.add(mid.g.sub(0.5).mul(0.25))).mul(expo).mul(open).mul(step(0.001, m3.z)).mul(N0.y.smoothstep(-0.1, 0.3)).toVar();
           const drift = texture(T.noise, wp.mul(0.9)).g;
           alb.assign(mix(alb, mix(vec3(0.7, 0.74, 0.8), vec3(0.86, 0.88, 0.92), drift.mul(0.6).add(det.mul(0.4))), snow));
           rough.assign(mix(rough, float(0.62), snow)); metal.mulAssign(snow.oneMinus()); cav.assign(mix(cav, float(1), snow.mul(0.7)));
@@ -396,27 +410,50 @@ function program(W, F, key) {
         if (F.wet || mask) {
           const upf = N0.y.smoothstep(0.6, 0.9).toVar();
           let w = F.wet ? m2.z.mul(G.wet) : float(0);
+          if (F.shelter) w = w.mul(open);
           if (mask) w = max(w, mask.b);
           w = w.saturate().toVar();
-          const pn = texture(T.noise, LP.xz.mul(0.071).add(0.37)).r.mul(0.7).add(texture(T.noise, LP.xz.mul(0.23)).g.mul(0.3)).toVar();
-          const porous = rough.smoothstep(0.2, 0.8).mul(metal.oneMinus());
-          // on walls water runs in streaks; on the ground it gathers in the low spots
-          const film = w.mul(mix(mid.b.mul(0.6).add(0.45), pn.mul(0.5).add(0.65), upf)).saturate().toVar();
-          const level = w.mul(0.55).add(R[8].w.mul(0.5)).sub(0.42);
-          const pud = smoothstep(0.0, 0.1, level.sub(pn.oneMinus().mul(0.75)).add(hgt.oneMinus().sub(0.5).mul(0.16)).add(mid.r.sub(0.5).mul(0.06)).add(0.12)).mul(upf).mul(step(0.001, R[8].w)).toVar();
-          const soak = max(film, pud);
-          alb.mulAssign(mix(vec3(1), mix(vec3(0.75), alb.mul(0.5).add(0.32), porous), soak.mul(metal.oneMinus())));
-          // high points drain and stay a little rougher than the hollows
-          const wetR = mix(float(0.34), mix(float(0.14), float(0.3), hgt.mul(0.7).add(mid.r.mul(0.3))), upf);
+          // where the ground dips: broad hollows with wandering edges
+          const p0 = texture(T.noise, LP.xz.mul(0.06).add(0.37)).toVar();
+          const pn = p0.r.mul(0.72).add(texture(T.noise, LP.xz.mul(0.21).add(p0.g.mul(0.08))).r.mul(0.28)).sub(0.5).mul(1.25).add(0.5).toVar();
+          // height within the relief, measured from its local mean
+          let rel = hgt.sub(0.5);
+          if (F.h) rel = hgt.sub(TO.sample(st).level(R[14].w).r).mul(1.6).clamp(-0.5, 0.5);
+          rel = rel.toVar();
+          const porous = rough.smoothstep(0.2, 0.8).mul(metal.oneMinus()).toVar();
+          const damp = w.mul(1.6).saturate().toVar();
+          // on walls water runs in streaks; on the ground everything is damp to some degree
+          const film = damp.mul(mix(mid.b.mul(0.6).add(0.4), pn.mul(0.4).add(0.65).add(mid.r.sub(0.5).mul(0.2)), upf)).saturate().toVar();
+          // water stands in the hollows and creeps out along the joints
+          const cover = w.mul(R[8].w).mul(0.8).saturate();
+          const has = upf.mul(step(0.001, R[8].w)).mul(step(0.001, w));
+          const edge = cover.sub(pn.oneMinus()).toVar();
+          const lvl = edge.sub(rel.mul(F.h ? 0.1 : 0.04)).toVar();
+          const pud = smoothstep(0.0, 0.05, lvl).mul(has).toVar();
+          const rimW = smoothstep(-0.2, 0.0, lvl).mul(has).toVar(); // soaked margin around a puddle
+          // joints near the hollows hold a little water once it is properly wet
+          const joint = F.h ? smoothstep(0.15, 0.4, rel.negate().add(edge.add(0.3).clamp(-0.3, 0.2))).mul(w.smoothstep(0.3, 0.8)).mul(has) : float(0);
+          const water = max(pud, joint.mul(0.7)).toVar();
+          const soak = max(film, max(water, rimW));
+          // wet stone darkens and deepens in colour; stone that is dark already changes less
+          const dark = mix(float(0.62), float(0.42), lum(alb).smoothstep(0.03, 0.3));
+          const soaked = mix(vec3(0.85), alb.mul(0.5).add(dark.sub(0.05)).min(0.95), porous);
+          alb.mulAssign(mix(vec3(1), soaked, soak.mul(metal.oneMinus())));
+          // the film: high points drain and stay rougher than the hollows, and some patches dry first
+          const patch = pn.mul(0.5).add(mid.r.mul(0.5)).add(rel.mul(0.8)).saturate();
+          const wetR = mix(float(0.45), mix(float(0.24), float(0.46), patch), upf);
           rough.assign(mix(rough, min(rough, wetR), film.mul(0.9)));
-          rough.assign(mix(rough, float(0.04), pud));
-          metal.mulAssign(pud.mul(0.8).oneMinus());
-          flatK.assign(max(flatK, max(pud.mul(0.95), film.mul(0.15).mul(upf))));
+          rough.assign(mix(rough, min(rough, 0.16), rimW.mul(0.8)));
+          rough.assign(mix(rough, float(0.04), water));
+          metal.mulAssign(water.mul(0.8).oneMinus());
+          flatK.assign(max(flatK, max(water.mul(0.94), max(rimW.mul(0.35), film.mul(0.1).mul(upf)))));
+          wetK.assign(max(water, rimW.mul(0.5))); filmK.assign(film.mul(water.oneMinus()));
           if (F.rain) {
-            const rk = m3.w.mul(G.rain).mul(dist.smoothstep(10, 28).oneMinus());
-            const rp = ripples(LP.xz, G.time).mul(rk).mul(max(pud, film.mul(upf).mul(0.35)));
+            let rk = m3.w.mul(G.rain).mul(dist.smoothstep(10, 28).oneMinus());
+            if (F.shelter) rk = rk.mul(open);
+            const rp = ripples(LP.xz, G.time).mul(rk).mul(max(pud, rimW.mul(0.3)));
             N.assign(normalize(mix(N, N0, flatK))); flatK.assign(0);
-            N.assign(normalize(N.add(vec3(rp.x, 0, rp.y).mul(0.35))));
+            N.assign(normalize(N.add(vec3(rp.x, 0, rp.y).mul(0.3))));
           }
         }
         N.assign(normalize(mix(N, N0, flatK)));
@@ -445,14 +482,16 @@ function program(W, F, key) {
 
       // specular antialiasing from the spread of normals in the pixel
       {
-        const dx = dFdx(N), dy = dFdy(N), v = min(dot(dx, dx).add(dot(dy, dy)).mul(0.25), 0.18);
-        rough.assign(rough.clamp(0.03, 1).pow2().add(v).saturate().sqrt());
+        // (Tokuyoshi and Kaplanyan: the variance widens the squared GGX alpha)
+        const dx = dFdx(N), dy = dFdy(N), v = min(dot(dx, dx).add(dot(dy, dy)).mul(0.3), 0.12);
+        rough.assign(rough.clamp(0.03, 1).pow2().pow2().add(v).saturate().sqrt().sqrt());
       }
       // keep shading normals from facing away from the eye
       if (!leaf) { const nv0 = dot(N, V); N.assign(normalize(N.add(V.mul(max(float(0.02).sub(nv0), 0))))); }
 
       const nv = max(dot(N, V), 1e-3).toVar();
-      const f0 = mix(vec3(R[7].z.mul(0.04)), alb, metal).toVar(), dif = alb.mul(metal.oneMinus()).toVar();
+      // few real surfaces reflect more than about 80 % of the light
+      const f0 = mix(vec3(R[7].z.mul(0.04)), alb, metal).toVar(), dif = alb.mul(metal.oneMinus()).mul(lum(alb).smoothstep(0.5, 1).mul(0.15).oneMinus()).toVar();
 
       // ---------------- baked diffuse, shaped by the normal map
       const dl = min(length(L.D), 1).toVar(), Ld = L.D.div(max(length(L.D), 1e-4)).toVar();
@@ -461,6 +500,11 @@ function program(W, F, key) {
       else if (L.has && F.n) {
         const a = max(dot(N, L.D).mul(0.5).add(0.5), 0.05), b = max(dot(N0, L.D).mul(0.5).add(0.5), 0.3);
         Ed.mulAssign(a.div(b).pow(1.6).clamp(0.35, 2.0));
+      }
+      // Right under a lamp pale surfaces would clip to flat white: ease the outgoing diffuse light into a shoulder.
+      if (L.has && !glass && !leaf) {
+        const o = max(lum(Ed).mul(lum(dif)).mul(INV_PI), 1e-4), over = max(o.sub(W.hot), 0);
+        Ed.mulAssign(min(o, W.hot).add(over.div(over.div(W.hot.mul(1.2)).add(1))).div(o));
       }
       const body = (leaf || glass || F.mode === 'none' ? float(1) : bodies(G, P, N0)).toVar();
       const ao = cav.mul(body).toVar();
@@ -493,6 +537,8 @@ function program(W, F, key) {
 
       const nl = dot(N, G.sunDir).toVar();
       const Fenv = envBRDF(f0, rough, nv).toVar(), Fenv0 = () => Fenv.oneMinus();
+      // a thin film over rough stone is broken up by grit, so its grazing sheen stays well below a mirror's
+      if (filmK) Fenv.mulAssign(mix(float(1), float(0.55), filmK.mul(nv.oneMinus().pow2()).mul(metal.oneMinus())));
       // geometric terminator so that bumped normals do not catch light through the surface
       const term = leaf ? float(1) : dot(N0, G.sunDir).smoothstep(-0.02, 0.12);
       const diff = (leaf ? dif.mul(mix(Ed, L.sh ? shIrradiance(L.sh, N0.negate()).mul(W.bake) : L.E, 0.3)).mul(INV_PI).mul(mix(float(1), ao, 0.6)) : dif.mul(Ed).mul(aoC).mul(Fenv0()).mul(INV_PI)).toVar();
@@ -509,7 +555,9 @@ function program(W, F, key) {
         const s = W.refl.sample(probe, LP, Rd, N0, rough);
         // keep reflections in step with the light that really reaches this point
         const k = here.add(0.02).div(s.irr.add(0.02)).clamp(0.08, 1.6);
-        const kk = mix(k, k.clamp(0.35, 1.3), rough.oneMinus().mul(W.reflTrust));
+        let kk = mix(k, k.clamp(0.35, 1.3), rough.oneMinus().mul(W.reflTrust));
+        // standing water mirrors the sky and facades, whatever light falls on the ground beneath it
+        if (wetK) kk = mix(kk, k.clamp(0.7, 1.2), wetK);
         env.assign(s.rad.mul(kk).mul(W.reflGain).mul(R[12].w));
         // broad lobes mostly see what the bake measured
         const broad = rough.smoothstep(0.45, 1.0).mul(0.7);
@@ -518,6 +566,11 @@ function program(W, F, key) {
       // horizon occlusion for rays bent into the surface
       const hor = min(dot(Rv, N0).add(1), 1).max(0).pow2();
       const so = nv.add(ao).pow(exp2(rough.mul(-16).sub(1))).sub(1).add(ao).saturate().mul(hor).toVar();
+      if (F.h && !leaf) {
+        // neighbouring relief hides low reflections from points down in the hollows
+        const low = hgt.smoothstep(0.0, 0.6).oneMinus().mul(Rv.y.abs().oneMinus().mul(0.5).add(0.3)).mul(m1.w.mul(40).saturate());
+        so.mulAssign(low.mul(wetK ? wetK.oneMinus() : float(1)).mul(0.8).oneMinus());
+      }
       const envSpec = env.mul(Fenv).mul(so).mul(mix(float(1).sub(rough.smoothstep(0.35, 1).mul(0.4)), float(1), metal)).toVar();
 
       // highlight from the dominant direction of the baked light
@@ -659,20 +712,26 @@ const DEBUG = {
 };
 export const debugView = name => DEBUG[name] || null;
 
+const KINDS = new Set(['opaque', 'cutout', 'foliage', 'blend', 'decal', 'glass', 'water', 'cloth', 'add']);
+const ALIAS = { cut: 'cutout', mask: 'cutout', leaf: 'foliage', leaves: 'foliage', fabric: 'cloth', additive: 'add', transparent: 'blend', alpha: 'blend' };
+
 // d: description, maps: {c, n, orm, e}, ctx: { mode, geo, W }
 export function surface(d, maps, ctx) {
   const W = ctx.W, q = W.q, lite = q.level === 0, geo = ctx.geo, mode = ctx.mode || 'none';
-  const kind0 = d.kind || 'opaque';
+  const kind0 = KINDS.has(d.kind) ? d.kind : ALIAS[d.kind] || 'opaque';
   if (kind0 === 'water') return waterSurface(d, maps, ctx);
-  const kind = d.unlit && kind0 !== 'add' ? 'unlit' : kind0;
+  const kind = (d.unlit || d.kind === 'glow' || d.kind === 'emit') && kind0 !== 'add' ? 'unlit' : kind0;
   const leaf = kind === 'foliage', glass = kind === 'glass', cloth = kind === 'cloth';
   const clear = kind === 'decal' || kind === 'blend', solidK = kind === 'opaque' || kind === 'cutout';
   const name = d.name || '', sheet = /^(atlas|swatch|flat)_/.test(name), tiled = !!d.tile || (!sheet && d.macro !== undefined && !!maps.c), look = W.look || {}, outdoor = solidK && mode === 'lm';
 
   const wear = num(d.wear), dirt = num(d.dirt), moss = num(d.moss), snow = num(d.snow, solidK ? num(look.snow) : 0);
   const rain = num(d.rain, (outdoor || glass) && d.wet !== 0 ? num(look.rain) : 0);
+  const unset = k => d[k] === undefined || d[k] === null;
+  const inherited = (unset('wet') && outdoor && (num(look.wet) > 0 || rain > 0)) || (unset('snow') && snow > 0);
+  const sheltered = inherited && !glass && ((W.indoors?.length || 0) > 0 || (mode === 'lm' && !!W.shelterSky));
   let wet = num(d.wet, outdoor ? num(look.wet) : 0);
-  if (d.wet === undefined && rain > 0 && !glass) wet = Math.max(wet, rain * 0.8);
+  if (unset('wet') && rain > 0 && !glass) wet = Math.max(wet, rain * 0.8);
   const macro = num(d.macro, tiled && solidK ? num(look.macro, 0.35) : 0);
   const imperf = num(d.imperf, glass ? 0.3 : solidK && !d.orm ? 0.35 : solidK ? 0.2 : 0);
   const organic = ORGANIC.test(name) && !BUILT.test(name);
@@ -694,11 +753,11 @@ export function surface(d, maps, ctx) {
   if (!lite) Object.assign(F, {
     aged: !glass && !leaf && kind !== 'decal' && (wear > 0 || dirt > 0 || macro > 0 || imperf > 0 || F.mask),
     even: tiled && macro > 0 && q.level >= 2, ground: (organic || detile > 0) && tiled && solidK, detile: detile > 0 && !!maps.c && !pom && !sheet && kind === 'opaque',
-    cover: (moss > 0 || snow > 0) && !glass, wet: wet > 0 && !glass && !leaf, rain: rain > 0 && !leaf,
+    cover: (moss > 0 || snow > 0) && !glass, wet: wet > 0 && !glass && !leaf, rain: rain > 0 && !leaf, shelter: sheltered,
     aniso: num(d.aniso) > 0 && !glass && !leaf, sss: sss > 0 && !glass, sheen: sheen > 0 && !glass, coat: coat > 0 && !glass, vary: vary > 0,
     refract: glass && num(d.refract) > 0 && q.level >= 2,
   });
-  else Object.assign(F, { wet: wet > 0, cover: snow > 0 });
+  else Object.assign(F, { wet: wet > 0, cover: snow > 0, shelter: sheltered });
   if (kind === 'unlit' || kind === 'add') { for (const k in F) if (!['kind', 'c', 'e', 'two', 'emit', 'flicker', 'scroll', 'wind', 'alpha', 'soft'].includes(k)) F[k] = false; F.mode = 'none'; }
   const key = Object.entries(F).filter(([, v]) => v).map(([k, v]) => (v === true ? k : v)).join(',');
   let prog = W.progs.get(key); if (!prog) W.progs.set(key, prog = program(W, F, key));
@@ -730,7 +789,7 @@ export function surface(d, maps, ctx) {
   const tsz = maps.c?.image?.width || 1024;
   set(13, num(d.sat, 1), clamp(num(d.aniso), 0, 1), knee, Math.max(1, Math.round(Math.log2(tsz)) - 4));
   const shc = d.sheenColor !== undefined ? rgb(d.sheenColor) : [-1, -1, -1], moc = d.mossColor !== undefined ? rgb(d.mossColor) : [-1, -1, -1];
-  set(14, shc[0], shc[1], shc[2], 0); set(15, moc[0], moc[1], moc[2], 0);
+  set(14, shc[0], shc[1], shc[2], Math.max(1, Math.round(Math.log2(maps.orm?.image?.width || 512)) - 3)); set(15, moc[0], moc[1], moc[2], 0);
 
   if (F.two) m.side = THREE.DoubleSide;
   m.shadowSide = THREE.DoubleSide;
