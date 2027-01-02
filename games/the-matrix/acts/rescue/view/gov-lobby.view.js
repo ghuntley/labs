@@ -120,7 +120,7 @@ export async function build({ R, root, q, g, V }) {
   const per = lampCol.count / 10; let lampKey = '';
   const alarm = glow(0xff2010, 1.6, 1.5); alarm.position.set(0, L.detector.h + 0.1, -0.4); alarm.visible = false; det.add(alarm);
   const bagA = take(M, 'bag'), bagB = take(M, 'bagopen'); bagB.visible = false; props.bag = group(bagA, bagB);
-  props.revdoor = take(M, 'revdoor');
+  props.revdoor = take(M, 'revdoor'); props.revdoor.userData.contact = false;
   const dl = take(M, 'liftL'), dr = take(M, 'liftR'); props.lift = group(dl, dr); dl.position.z = dr.position.z = -0.12;
   const call = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.01), new THREE.MeshBasicMaterial({ color: 0x331a10 })); call.position.set(1.3, 1.28, B.z0 + 0.024); root.add(call);
 

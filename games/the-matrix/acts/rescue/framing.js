@@ -88,7 +88,7 @@ function solve(g, c, asp, head, o) {
 }
 
 // ------------------------------------------------------------ focus
-// The renderer's thin lens (gfx/post.js): blur at infinity in 1080p pixels for aperture 1.
+// The renderer's thin lens (gfx/frame.js): blur at infinity in 1080p pixels for aperture 1.
 export const lensGain = (fov, focus) => { const t = Math.tan(fov * Math.PI / 360); return 4.32 / (t * t * Math.max(0.1, focus)); };
 // Blur of something `z` metres deep when focused at `focus`.
 export const blurAt = (blur, focus, z) => Math.abs(blur * (1 - focus / Math.max(0.05, z)));

@@ -15,6 +15,8 @@ import { BEAMS, beamsFor } from '../../../games/the-matrix/acts/rescue/beams.js'
 import { city, gapTo, nearFacade, AIR_PATHS, NEAR_FACADE_M } from '../../../games/the-matrix/acts/rescue/city.js';
 import * as FR from '../../../games/the-matrix/acts/rescue/framing.js';
 import * as C from '../../../games/the-matrix/acts/rescue/common.js';
+import { lensBlur } from '../../../games/the-matrix/gfx/frame.js';
+import { TUNE as GFX } from '../../../games/the-matrix/gfx/tuning.js';
 import { stunt } from '../../../games/the-matrix/acts/rescue/assault.js';
 import { TUNE } from '../../../games/the-matrix/acts/rescue/tuning.js';
 import * as K from '../../../games/the-matrix/acts/rescue/view/kit.js';
@@ -192,7 +194,7 @@ test('every set states how worn it is and keeps fog, occlusion and rim light', (
   for (const [id, def] of Object.entries(sets)) {
     const e = def.env;
     assert.ok(e.finish && Object.values(e.finish).every(v => v > 0), id);
-    for (const k of ['fog', 'ao', 'vol', 'fill', 'dof']) assert.ok(e[k] !== false && e[k] !== 0, `${id} turns off ${k}`);
+    for (const k of ['fog', 'ao', 'vol', 'fill', 'dof', 'hdri', 'contact', 'grounding', 'playDof']) assert.ok(e[k] !== false && e[k] !== 0, `${id} turns off ${k}`);
     assert.ok((e.bloom ?? 0) <= 0.1, id);
   }
 });
@@ -200,6 +202,16 @@ test('every set states how worn it is and keeps fog, occlusion and rim light', (
 // ------------------------------------------------------------ depth of field
 const ON = 1.2;   // the renderer skips depth of field below this many pixels at 1080p
 const blur = (fov, r) => FR.lensGain(fov, r.focus) * r.aperture;
+const drawn = (fov, r) => lensBlur({ aperture: r.aperture, focus: r.focus, tanY: Math.tan(fov * Math.PI / 360), h: 1080, T: GFX });
+
+test('the lens model agrees with the renderer', () => {
+  for (const [fov, focus] of [[40, 2], [45, 4], [60, 12]]) {
+    const gain = FR.lensGain(fov, focus);
+    assert.ok(Math.abs(drawn(fov, { focus, aperture: 10 / gain }).scale * 2 - 10) < 0.5);
+    assert.ok(drawn(fov, { focus, aperture: (ON + 0.1) / gain }) && !drawn(fov, { focus, aperture: (ON - 0.1) / gain }));
+  }
+  assert.ok(TUNE.lensBlurMinPx > ON);
+});
 
 test('the lens opens up for people in medium shots and leaves the rest alone', () => {
   const one = [{ z: 8, hold: true }];
@@ -257,7 +269,7 @@ test('most cinematic shots have depth of field', async () => {
       if (cut !== c.cuts) { cut = c.cuts; age = 0; }
       if (++age !== 4) return;
       assert.ok(Number.isFinite(c.focus) && Number.isFinite(c.aperture));
-      shots++; if (blur(c.fov, c) > ON) on++;
+      shots++; if (drawn(c.fov, c)) on++;
     } });
   }
   assert.ok(shots > 50 && on / shots > 0.85, `${on} of ${shots}`);
@@ -269,6 +281,12 @@ test('hands reach what they hold', async () => {
   for (const [id, beat] of [['plan', 'choice'], ['plan', 'alone'], ['lobby', 'elevator']]) {
     const ch = await loadChapter(id);
     await autoplay(ch, { quick: true, single: true, beat: ch.beats.findIndex(b => b.id === beat), each(g) {
+      for (const a of g.actors.values()) if (a.data.pair?.kind === 'grip') {
+        seen.add(beat);
+        const m = g.actor(a.data.pair.with), h = C.headOf(a), k = C.headOf(m);
+        assert.ok(!a.base.startsWith('sit'), `${beat}: ${a.id} grips from a seat`);
+        assert.ok(Math.hypot(h[0] - k[0], h[1] - k[1], h[2] - k[2]) < 0.5, `${beat}: ${a.id} is out of reach`);
+      }
       for (const a of g.actors.values()) for (const p of Object.values(a.ik || {})) {
         seen.add(beat);
         assert.ok(!a.base.startsWith('sit'), `${beat}: ${a.id} reaches from a seat`);

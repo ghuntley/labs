@@ -6,7 +6,7 @@ import * as THREE from '../../../games/the-matrix/vendor/three.module.min.js';
 import { fakeFig } from '../anim/harness.mjs';
 import { Poser } from '../../../games/the-matrix/acts/rescue/view/pose.js';
 import { KINDS, pairDriver } from '../../../games/the-matrix/acts/rescue/view/pairs.js';
-import { HANG, HOLD } from '../../../games/the-matrix/acts/rescue/pairs.js';
+import { HANG, HOLD, GRIP } from '../../../games/the-matrix/acts/rescue/pairs.js';
 
 const body = (h, [r, u, f] = [0, 0, 0], yaw = 0) => { const fig = fakeFig(h / 1.8); fig.root.position.set(-r, u, f); fig.root.rotation.y = yaw; fig.update = () => {}; return new Poser(fig); };
 const W = (P, n, off) => P.toWorld(P.at(n, off));
@@ -32,6 +32,18 @@ test('the embrace keeps heads apart and opens into a face-to-face', () => {
   }
 });
 
+test('Smith bends over the prisoner with a hand on each side of his head', () => {
+  const [r, , f] = GRIP.stand, M = body(1.87), S = body(1.86, GRIP.stand, Math.atan2(r, -f));
+  M.b.hips.position.y = 0.6;   // seated
+  KINDS.grip(S, M, { t: 1 });
+  const skull = W(M, 'head', [0, 0.09, 0.01]);
+  assert.ok(W(S, 'head', [0, 0.08, 0.09]).distanceTo(pt(GRIP.smith)) < 0.1);
+  for (const s of ['L', 'R']) assert.ok(W(S, 'hand' + s).distanceTo(skull) < 0.22, `hand ${s} on the head`);
+  assert.ok(W(S, 'handL').x < skull.x && W(S, 'handR').x > skull.x, 'one hand each side');
+  assert.ok(W(S, 'head', [0, 0.09, 0.01]).distanceTo(skull) > 0.22, 'heads apart');
+  assert.ok(W(S, 'footL').y < 0.15 && W(S, 'footR').y < 0.15, 'feet on the floor');
+});
+
 test('the driver hands the body back to the animator', () => {
   const a = { data: { pair: { kind: 'hold', with: 'b' } } }, b = { data: {} };
   const fa = { fig: body(1.8).fig, an: { update() {} } }, fb = { fig: body(1.8, [0, 0, 0.25], Math.PI).fig, an: { update() {} } };
@@ -41,10 +53,10 @@ test('the driver hands the body back to the animator', () => {
   assert.equal(fa.fig.bones.hips.position.x, 0);
 });
 
-test('both moments play in the chapter and end cleanly', async () => {
-  for (const [beat, kind] of [[4, 'hang'], [6, 'hold']]) {
+test('each moment plays in its chapter and end cleanly', async () => {
+  for (const [beat, kind, ch = 'helicopter'] of [[4, 'hang'], [6, 'hold'], [4, 'grip', 'lobby']]) {
     let seen = false, left = null;
-    const r = await autoplay('helicopter', { beat, single: true, quick: true, each(g) {
+    const r = await autoplay(ch, { beat, single: true, quick: true, each(g) {
       const held = [...g.actors.values()].filter(a => a.data.pair);
       if (held.some(a => a.data.pair.kind === kind)) seen = true;
       if (seen) left = held.length;

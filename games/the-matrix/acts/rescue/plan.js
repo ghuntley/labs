@@ -496,9 +496,9 @@ export default chapter({
       g.intensity(0.9);
       let done = false, i = 0;
       const shots = [() => cam(g, [0.6, 1.35, 0.6], [0.1, 1.1, -0.95], { fov: 34, aperture: 0.7 }), () => cam(g, [-0.55, 1.38, -1.6], [0, 1.12, -0.05], { fov: 34, aperture: 0.7, keep: [m] }),
-        // On his feet now, gripping Morpheus's head.
-        () => push(g, [1.15, 1.35, 0.2], [0.1, 1.4, -0.4], { fov: 40, dur: 6, k: 0.1, aperture: 0.7, focus: [0.14, 1.6, -0.5] }),
-        () => push(g, tallOr(g, [1.9, 1.6, 1.1], [2.0, 1.45, 0.2]), [0.1, 1.25, -0.38], { fov: 38, dur: 6, aperture: 0.7, keep: [smith, m] })];
+        // On his feet now, gripping Morpheus's head: over Morpheus's shoulder onto Smith, then back onto Morpheus.
+        () => push(g, m.at(0.66, 1.47, -0.02), tallOr(g, m.at(-0.13, 1.33, 0.32), m.at(-0.08, 1.32, 0.28)), { fov: 40, dur: 6, k: 0.08, aperture: 0.6, focus: smith, fixed: true }),
+        () => push(g, m.at(0.62, 1.52, 0.68), tallOr(g, m.at(0, 1.27, 0.17), m.at(-0.04, 1.29, 0.2)), { fov: 42, dur: 6, k: 0.08, aperture: 0.6, focus: m, fixed: true })];
       shots[0]();
       g.bg(async () => {
         for (const id of ['hate.2', 'hate.3', 'hate.4', 'hate.5']) {

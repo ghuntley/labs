@@ -45,6 +45,7 @@ function disc(R) {
 export async function b212(V, params = {}) {
   const R = V.R, M = await load(R, 'heli'), r = rng(77);
   const root = new THREE.Group(); root.name = 'b212'; root.userData.character = false;   // lit as scenery even with a crew aboard
+  root.userData.contact = false;   // too large to ground as a prop
   const body = take(M, 'body'); root.add(body);
   body.traverse(o => { if (o.isMesh && o.material.name.startsWith('tx_screens')) { o.material.map = cockpit(); o.material.needsUpdate = true; } });
 

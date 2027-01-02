@@ -45,61 +45,19 @@ function plainGun(obj, plain) {
   return true;
 }
 const noShadow = o => o?.traverse(m => { if (m.isMesh) m.castShadow = false; });
-const SOLID = /^(wear|body|head|hair)$/;
-
-// The coarsest detail the cast built for each of a figure's meshes, as a switch that is undone after the draw.
-// Newer cast packs every level into one index buffer and picks one by draw range; older cast swaps index lists.
-function coarse(fig) {
-  const out = new Map();
-  const add = (geo, idx, L) => {
-    if (!geo) return;
-    const r = L?.range?.[L.range.length - 1];
-    if (r) {
-      let on = false, start = 0, count = 0;
-      out.set(geo, {
-        on() { if (on || (L.index && geo.index !== L.index)) return; on = true; start = geo.drawRange.start; count = geo.drawRange.count; geo.setDrawRange(r[0], r[1]); },
-        off() { if (on) { on = false; geo.setDrawRange(start, count); } },
-      });
-      return;
-    }
-    const c = idx?.[idx.length - 1];
-    if (!c?.isBufferAttribute) return;
-    let keep = null;
-    out.set(geo, { on() { if (!keep) { keep = geo.index; geo.index = c; } }, off() { if (keep) { geo.index = keep; keep = null; } } });
-  };
-  if (fig.headPart) add(fig.headPart.geo, fig.headPart.idx, fig.headPart.L);
-  for (const l of fig.lods || []) add(l.geo, l.idx, l.L);
-  return out;
-}
-
-// Shadows come from the coarsest body; at this shadow map's scale nothing finer shows.
-// The cast's own hook runs first. It may replace itself once it has run, so ours is put back each time.
-function coarseShadow(m, c) {
-  let b0 = m.onBeforeShadow, a0 = m.onAfterShadow;
-  const before = function (...x) {
-    b0.apply(this, x);
-    if (m.onBeforeShadow !== before) { b0 = m.onBeforeShadow; m.onBeforeShadow = before; }
-    c.on();
-  };
-  const after = function (...x) {
-    c.off(); a0.apply(this, x);
-    if (m.onAfterShadow !== after) { a0 = m.onAfterShadow; m.onAfterShadow = after; }
-  };
-  m.onBeforeShadow = before; m.onAfterShadow = after;
-  return () => { c.off(); if (m.onBeforeShadow === before) m.onBeforeShadow = b0; if (m.onAfterShadow === after) m.onAfterShadow = a0; };
-}
-
 // three.js calls these around every draw of the scene, the mirrored one included.
 const hooked = new WeakMap();
 function mirrorHooks(scene) {
   let set = hooked.get(scene); if (set) return set;
   hooked.set(scene, set = new Set());
   const b0 = scene.onBeforeRender, a0 = scene.onAfterRender;
-  scene.onBeforeRender = function (r, s, cam, ...x) { b0.call(this, r, s, cam, ...x); for (const h of set) h.before(r, s, cam); };
+  scene.onBeforeRender = function (r, s, cam, ...x) { b0.call(this, r, s, cam, ...x); for (const h of set) h.before(cam); };
   scene.onAfterRender = function (r, s, cam, ...x) { for (const h of set) h.after(); a0.call(this, r, s, cam, ...x); };
   return set;
 }
 
+// The renderer draws coarser bodies in shadow maps and reflections (gfx/figures.js) and leaves out
+// whatever carries `userData.noReflect`. This chooses who casts and who is mirrored.
 // o.lit(pos): whether a shadow from there can be seen. o.hide: objects the floor need not mirror.
 // o.mirror(on): called around the mirrored pass. o.floor: height of the mirror.
 export function crowd(V, root, o = {}) {
@@ -107,17 +65,23 @@ export function crowd(V, root, o = {}) {
   if (!A || !V.figs) return { update() {}, dispose() {} };
   const seen = new Map(), frustum = new THREE.Frustum(), pm = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(), 1.6);
   let list = [], t = 0, cuts = -1, count = -1, fighting = null, fx = null;
+  if (A.mirror) for (const m of o.hide || []) m.userData.noReflect = true;
+
+  // Flags on things that outlive this set or travel to another, lifted when the set leaves.
+  const lent = new Map();
+  const flag = (obj, key, on) => {
+    let l = lent.get(obj);
+    if (on) { if (!l) lent.set(obj, l = {}); if (!(key in l)) l[key] = obj.userData[key]; obj.userData[key] = true; }
+    else if (l && key in l) { if (l[key] === undefined) delete obj.userData[key]; else obj.userData[key] = l[key]; delete l[key]; if (!Object.keys(l).length) lent.delete(obj); }
+  };
+  const unflag = () => { for (const [obj, l] of [...lent]) for (const k of Object.keys(l)) flag(obj, k, false); };
 
   const track = (a, f) => {
     const fig = f.fig, hero = a === V.g?.player || a.team === 'hero' || !!a.data.keep;
-    const e = { a, f, fig, hero, lead: a === V.g?.player, floor: fig.fixedLod ?? fig.minLod ?? 0, home: fig.fixedLod ?? null, lod: undefined, set: undefined, was: 0, age: a.alive ? 0 : 9, show: true, cast: false, mirror: false, guns: new Set(), casters: [], twins: [], unhook: [], trim: [] };
-    const low = coarse(fig);
+    const e = { a, f, fig, hero, lead: a === V.g?.player, floor: fig.fixedLod ?? fig.minLod ?? 0, home: fig.fixedLod ?? null, lod: undefined, set: undefined, was: 0, age: a.alive ? 0 : 9, show: true, cast: false, mirror: false, guns: new Set(), casters: [] };
     for (const m of fig.meshes || fig.root.children) {
       if (!m.isMesh) continue;
-      const c = low.get(m.geometry);
-      if (c) { e.twins.push(c); e.unhook.push(coarseShadow(m, c)); }
       if (m.castShadow) { if (m.name === 'hair') m.castShadow = false; else e.casters.push(m); }
-      if (!SOLID.test(m.name)) e.trim.push(m);
     }
     for (const m of e.casters) m.castShadow = false;
     seen.set(fig, e); return e;
@@ -140,43 +104,29 @@ export function crowd(V, root, o = {}) {
     for (const e of list) {
       if (e.set !== e.lod) { e.set = e.lod; e.fig.setLod(e.lod === null ? e.home : e.lod); }
       if (e.casting !== e.cast) { e.casting = e.cast; for (const m of e.casters) m.castShadow = e.cast; }
+      flag(e.fig.root, 'ownShadows', true);
+      if (A.mirror) flag(e.fig.root, 'noReflect', !e.mirror);
     }
-    if (seen.size > list.length + 8) { const live = new Set([...V.figs.values()].map(f => f.fig)); for (const k of seen.keys()) if (!live.has(k)) seen.delete(k); }
+    if (seen.size > list.length + 8) { const live = new Set([...V.figs.values()].map(f => f.fig)); for (const k of seen.keys()) if (!live.has(k)) { seen.delete(k); lent.delete(k.root); } }
     // Dropped weapons lie small on the floor.
     const drops = V.combat?.root;
-    if (drops) drops.traverse(m => { if (m.isMesh) m.castShadow = false; else if (m.userData.weapon) plainGun(m, true); });
+    if (drops) { drops.traverse(m => { if (m.isMesh) m.castShadow = false; else if (m.userData.weapon) plainGun(m, true); }); if (A.mirror) flag(drops, 'noReflect', true); }
     fx ||= R.scene.children.find(c => c.name === 'fx');
-    if (fx) for (const c of fx.children) if (c.castShadow) c.castShadow = false;
+    if (fx) for (const c of fx.children) {
+      if (c.castShadow) c.castShadow = false;
+      if (A.mirror && !/sprites|volumes/.test(c.name)) flag(c, 'noReflect', true);
+    }
   }
 
   // ---- the floor's mirror image
-  const undo = [], swapped = [];
-  const hide = m => { if (m.visible) { m.visible = false; undo.push(m); } };
   const isMirror = cam => cam !== R.camera && cam.isPerspectiveCamera && (R.sys?.refl ? cam === R.sys.refl.cam : cam.position.y < (o.floor || 0));
   let on = false;
-  const before = (r, s, cam) => {
-    if (on || !root.parent || !isMirror(cam)) return;
-    on = true;
-    for (const m of o.hide || []) hide(m);
-    if (V.combat?.root) hide(V.combat.root);
-    if (fx) for (const c of fx.children) if (!/sprites|volumes/.test(c.name)) hide(c);
-    for (const e of list) {
-      if (!e.mirror) { hide(e.fig.root); continue; }
-      for (const m of e.trim) hide(m);
-      for (const k in e.f.held) if (e.f.held[k].obj) hide(e.f.held[k].obj);
-      for (const c of e.twins) { c.on(); swapped.push(c); }
-    }
-    o.mirror?.(true);
-  };
-  const after = () => {
-    if (!on) return; on = false;
-    for (const m of undo) m.visible = true;
-    for (const c of swapped) c.off();
-    undo.length = swapped.length = 0;
-    o.mirror?.(false);
-  };
-  const scene = R.scene, hook = { before, after };
-  if (A.mirror) mirrorHooks(scene).add(hook);
+  const before = cam => { if (on || !root.parent || !isMirror(cam)) return; on = true; o.mirror(true); };
+  const after = () => { if (!on) return; on = false; o.mirror(false); };
+  const scene = R.scene, hook = A.mirror && o.mirror ? { before, after } : null;
+  if (hook) mirrorHooks(scene).add(hook);
+  const leave = () => { after(); unflag(); t = 0; };
+  root.addEventListener('removed', leave);
 
   return {
     update(dt, g) {
@@ -199,9 +149,8 @@ export function crowd(V, root, o = {}) {
       }
     },
     dispose() {
-      after();
-      if (A.mirror) mirrorHooks(scene).delete(hook);
-      for (const e of seen.values()) for (const u of e.unhook) u();
+      leave(); root.removeEventListener('removed', leave);
+      if (hook) mirrorHooks(scene).delete(hook);
       seen.clear(); list = [];
     },
   };

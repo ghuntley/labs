@@ -60,7 +60,7 @@ export async function buildOffice(ctx, o = {}) {
   const hinge = group(part('door')); hinge.position.set(0, 0, -O.door.w / 2); props.door = group(hinge);
 
   // electrode leads from the trolley to the prisoner, and the cuffs on his wrists; both follow his bones
-  const leads = new THREE.Group(); props.leads = leads; leads.userData.fixed = true;
+  const leads = new THREE.Group(); props.leads = leads; leads.userData.fixed = true; leads.userData.contact = false;
   const steel = new THREE.MeshStandardMaterial({ color: 0x9aa0a6, metalness: 1, roughness: 0.28 });
   const cuffGeo = new THREE.TorusGeometry(0.041, 0.0065, 6, 20).scale(1, 1, 1.5);
   const cuffs = [0, 1].map(() => { const c = new THREE.Mesh(cuffGeo, steel); leads.add(c); return c; });

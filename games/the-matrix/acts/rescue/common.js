@@ -3,6 +3,7 @@ import { clamp, damp, dist, dist2, lerp, mix3, local, yawTo, norm, sub, add, mad
 import { TUNE } from './tuning.js';
 import { B212 } from './layout.js';
 import * as FR from './framing.js';
+import { GRIP } from './pairs.js';
 
 export const narrow = FR.narrow;
 export { clamp, damp, dist, dist2, lerp, mix3, local, yawTo, norm, sub, add, madd, smooth, easeOut, easeInOut, wrap, TUNE };
@@ -128,14 +129,16 @@ export function lean(a, rad) {
   else { a.aim = null; delete a.data.gestures; delete a.data.fidget; }
   return a;
 }
-// Smith on his feet over the seated prisoner, both hands on his head. `gripHead(a)` lets go.
-export const GRIP = { r: -0.25, f: 0.7, lean: 0.9 };
+// Smith on his feet over the seated prisoner, both hands on his head (posed in view/pairs.js). `gripHead(a)` lets go.
 export function gripHead(a, m) {
-  if (!m) { a.ik = {}; return lean(a, 0); }
-  const p = m.at(GRIP.r, 0, GRIP.f);
-  a.place([p[0], p[1], p[2], yawTo(p, m.pos)]); a.pose('idle');
-  lean(a, GRIP.lean);
-  a.ik = { handL: m.at(0.1, 1.32, 0.1), handR: m.at(-0.1, 1.32, 0.1) };
+  if (!m) {
+    if (a.data.pair?.kind === 'grip') { delete a.data.pair; a.mode = 'ground'; lean(a, 0); }
+    return a;
+  }
+  const p = m.at(...GRIP.stand);
+  a.mode = 'fixed'; a.place([p[0], p[1], p[2], yawTo(p, m.pos)]); a.pose('idle');
+  lean(a, 0.9);   // seen only where the posed grip cannot run
+  a.data.pair = { kind: 'grip', with: m.id, t: 0, clock: true };
   return a;
 }
 
@@ -143,6 +146,7 @@ export function gripHead(a, m) {
 const HEADS = { sit_brace: [0.86, -0.18], sit_floor: [0.85, 0.03], kneel: [1.3, 0.12], kneel_both: [1.19, 0.13], sit_bound: [1.3, 0.12], sit: [1.3, -0.03], sit_drive: [1.3, 0.02],
   operate: [1.68, 0.16], crouch_idle: [1.24, 0.3], down: [0.24, -0.74], dead_back: [0.24, -0.74], dead_front: [0.22, 0.72], hang: [1.72, 0] };
 export function headOf(a) {
+  if (a.data.pair?.kind === 'grip') { const m = a.g?.actor?.(a.data.pair.with); if (m) return m.at(...GRIP.smith); }
   if (a.act?.hold && a.act.t > a.act.dur * 0.6 && /death|knockdown|collapse|launched/.test(a.act.clip)) return a.at(0, 0.25, a.act.clip === 'death_front' ? 0.7 : -0.7);
   const k = a.height / 1.8;
   if (a.base === 'lie_chair') return a.at(0, (a.data.seat ?? 0.6) + 0.48 * k, -0.66 * k);

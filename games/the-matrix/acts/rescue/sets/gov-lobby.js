@@ -97,7 +97,7 @@ export default {
     vol: { density: 0.012, aniso: 0.6, ambient: 0.15, sun: 1.2, lights: 0.6, noise: 0.5, dist: 50 },
     key: 0.1, ev: [-1, 1.2],
     grade: LOBBY_GRADE,
-    fill: { key: 0.35, rim: 0.9, color: '#fff2e4', rimColor: '#deeee8' },
+    fill: { key: 0.35, rim: 0.7, color: '#fff2e4', rimColor: '#deeee8' },
     bloom: 0.08, vignette: 0.4, giBox: [-9, -0.5, -41, 9, 8.2, 25],
     probes: [{ pos: [0, 1.8, -7], box: [-8.5, 0, -24, 8.5, 5.4, 24] }, { pos: [0, 1.8, 16], box: [-8.5, 0, -24, 8.5, 8, 24] }, { pos: [0, 1.6, -31], box: [-2.5, 0, -38, 2.5, 4.2, -24] }],
     reflectors: [{ y: 0, strength: 1, distort: 0.3 }],

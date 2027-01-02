@@ -96,6 +96,7 @@ export async function build({ R, root, q, g, V }) {
   // car
   const props = {};
   const car = props.car = take(M, 'car');
+  car.userData.contact = false;   // a room people stand in, not a prop to ground
   const carLight = light(R, car, { pos: [0, 2.2, 0.3], color: 0xd0ece4, intensity: 5, range: 5 });
   const roofLight = q.lights > 3 ? light(R, car, { pos: [0, C.roof + 2.2, 0.6], color: 0xe0f0ff, intensity: 5, range: 6 }) : null;
   const tIdle = panelTex(false), tStop = panelTex(true);

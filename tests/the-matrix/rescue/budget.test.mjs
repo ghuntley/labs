@@ -4,6 +4,9 @@ import { allowance, plan, crowd, shadowProxy } from '../../../games/the-matrix/a
 import { THREE, batch } from '../../../games/the-matrix/acts/rescue/view/kit.js';
 import { TUNE } from '../../../games/the-matrix/acts/rescue/tuning.js';
 import { load } from '../cast/harness.mjs';
+import { createFigures } from '../../../games/the-matrix/gfx/figures.js';
+import { findOptedOut } from '../../../games/the-matrix/gfx/reflect.js';
+import { qualityFor } from '../../../games/the-matrix/gfx/tiers.js';
 
 const A = allowance({ detail: 2 });
 const who = (o = {}) => ({ hero: false, alive: true, dist: 5, seen: true, floor: 1, was: 0, age: 0, ...o });
@@ -39,90 +42,83 @@ test('close-ups and cutscenes keep full detail, and a falling body is never hidd
   plan([hidden, ...shown], A, false); assert.ok(!hidden.show, 'bodies in view win over nearer ones behind the camera');
 });
 
-test('the mirrored pass draws less and puts everything back', () => {
+// A hero and a foe in a fight, with a mirrored camera below the floor and the renderer's own figure handling.
+function stage(fig, o = {}) {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1.7, 0.1, 100), mirror = new THREE.PerspectiveCamera();
-  camera.position.set(0, 1.6, 4); camera.lookAt(0, 1, 0); camera.updateMatrixWorld(); mirror.position.set(0, -1.6, 4);
-  const root = new THREE.Group(), junk = new THREE.Mesh(); root.add(junk); scene.add(root);
-  const fine = new THREE.Uint16BufferAttribute([0, 1, 2, 0, 2, 1], 1), low = new THREE.Uint16BufferAttribute([0, 1, 2], 1);
-  const geo = new THREE.BufferGeometry().setIndex(fine), wear = new THREE.Mesh(geo), eyes = new THREE.Mesh();
-  wear.name = 'wear'; wear.castShadow = true; eyes.name = 'eyes';
-  const fig = { root: new THREE.Group(), meshes: [wear, eyes], lods: [{ geo, idx: [fine, fine, low] }], fixedLod: null, minLod: 0, setLod(n) { this.fixedLod = n; } };
-  fig.root.add(wear, eyes); scene.add(fig.root);
-  const a = { alive: true, visible: true, team: 'hero', data: {} };
-  const g = { player: a, cam: { cuts: 0 }, combat: { enc: {} } };
-  const V = { R: { q: { detail: 2 }, scene, camera }, figs: new Map([[a, { fig, held: {} }]]), g };
-  const C = crowd(V, root, { hide: [junk] });
+  camera.position.set(0, 1.6, 4); camera.lookAt(0, 1, 0); camera.updateMatrixWorld(); mirror.position.set(0, -1.6, 4); mirror.updateMatrixWorld();
+  const root = new THREE.Group(), junk = new THREE.Mesh(); root.add(junk); scene.add(root, fig.root);
+  const fx = new THREE.Group(), debris = new THREE.Group(), sprites = new THREE.Group(); fx.name = 'fx'; debris.name = 'debris'; sprites.name = 'sprites'; fx.add(debris, sprites); scene.add(fx);
+  const a = { alive: true, visible: true, team: o.team || 'hero', data: {} };
+  const g = { player: o.team ? null : a, cam: { cuts: 0 }, combat: { enc: {} } };
+  const R = { q: qualityFor('medium'), scene, camera, debug: {} }, figs = new Map([[a, { fig, held: {} }]]);
+  let around = null, swaps = 0;
+  const F = createFigures(R, fn => { around = fn; });
+  const C = crowd({ R, figs, g }, root, { hide: [junk], mirror: on => { swaps += on ? 1 : -1; } });
   C.update(0.1, g);
-  assert.equal(fig.fixedLod, 1);
-  scene.onBeforeRender(null, scene, camera); assert.ok(junk.visible);
-  scene.onBeforeRender(null, scene, mirror);
-  assert.ok(!junk.visible && !eyes.visible && wear.visible); assert.equal(geo.index, low);
-  scene.onAfterRender(null, scene, mirror);
-  assert.ok(junk.visible && eyes.visible); assert.equal(geo.index, fine);
-  wear.onBeforeShadow(); assert.equal(geo.index, low); wear.onAfterShadow(); assert.equal(geo.index, fine);
-  C.dispose(); scene.onBeforeRender(null, scene, mirror); assert.ok(junk.visible);
-});
-
-// One hero in a fight, four metres off, with a mirrored camera below the floor.
-function stage(fig) {
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1.7, 0.1, 100), mirror = new THREE.PerspectiveCamera();
-  camera.position.set(0, 1.6, 4); camera.lookAt(0, 1, 0); camera.updateMatrixWorld(); mirror.position.set(0, -1.6, 4);
-  const root = new THREE.Group(); scene.add(root, fig.root);
-  const a = { alive: true, visible: true, team: 'hero', data: {} };
-  const g = { player: a, cam: { cuts: 0 }, combat: { enc: {} } };
-  const C = crowd({ R: { q: { detail: 2 }, scene, camera }, figs: new Map([[a, { fig, held: {} }]]), g }, root);
-  C.update(0.1, g);
-  const mirrored = fn => { scene.onBeforeRender(null, scene, mirror); try { fn(); } finally { scene.onAfterRender(null, scene, mirror); } };
-  const shadowed = (m, fn) => { m.onBeforeShadow(null, m, camera, camera, m.geometry, null, null); try { fn(); } finally { m.onAfterShadow(null, m, camera, camera, m.geometry, null, null); } };
-  return { C, mirrored, shadowed };
+  // Indices one pass draws of each mesh.
+  const drawn = shadow => {
+    const out = new Map();
+    scene.traverseVisible(m => {
+      if (!m.isMesh || (shadow && !m.castShadow)) return;
+      const next = (c, s, geo) => out.set(m, Math.min(geo.drawRange.count, geo.index ? geo.index.count - geo.drawRange.start : 0));
+      if (shadow) m.onBeforeShadow(null, m, camera, camera, m.geometry, null, null);
+      if (around) around(next, null, camera, scene, m.geometry, m.material, m, null); else next(camera, scene, m.geometry);
+      if (shadow) m.onAfterShadow(null, m, camera, camera, m.geometry, null, null);
+    });
+    return out;
+  };
+  const shadowed = () => { F.update(figs, g, camera, false); F.shadow({ texel: 0.08, light: new THREE.DirectionalLight(), rect: [0, 0, 1024] }); const d = drawn(true); F.end(); return d; };
+  const mirrored = () => {
+    const out = findOptedOut(scene); for (const x of out) x.visible = false;
+    F.update(figs, g, camera, false); F.mirror(mirror, false);
+    scene.onBeforeRender(null, scene, mirror); assert.equal(swaps, 1);
+    const d = drawn(false);
+    scene.onAfterRender(null, scene, mirror); assert.equal(swaps, 0);
+    F.end(); for (const x of out) x.visible = true;
+    return d;
+  };
+  return { C, F, scene, root, junk, debris, sprites, camera, mirror, drawn, shadowed, mirrored };
 }
-// The indices three.js would draw.
-const drawn = geo => { const { start, count } = geo.drawRange; return Array.from(geo.index.array.subarray(start, Math.min(geo.index.count, start + count))); };
+const stand = () => {
+  const wear = new THREE.Mesh(), fig = { root: new THREE.Group(), meshes: [wear], lods: [], fixedLod: null, minLod: 0, setLod(n) { this.fixedLod = n; } };
+  wear.name = 'wear'; wear.castShadow = true; fig.root.add(wear); return fig;
+};
 
-test('packed levels of detail switch by draw range, and the cast still sees its shadow draws', () => {
-  const all = Uint16Array.from([0, 1, 2, 2, 1, 0, 1, 2, 0, 3, 4, 5, 5, 4, 3, 6, 7, 8]);
-  const range = [[0, 9], [9, 6], [15, 3]], index = new THREE.BufferAttribute(all, 1);
-  const L = { index, range, idx: range.map(([s, n]) => new THREE.BufferAttribute(all.subarray(s, s + n), 1)) };
-  const part = () => { const geo = new THREE.BufferGeometry().setIndex(index); geo.setDrawRange(0, 9); return { geo, idx: L.idx, L }; };
-  const head = part(), body = part(), wear = new THREE.Mesh(body.geo), face = new THREE.Mesh(head.geo);
-  wear.name = 'wear'; face.name = 'head'; wear.castShadow = face.castShadow = true;
-  const seen = [], noop = () => {};
-  wear.onBeforeShadow = function (...x) { seen.push(x); wear.onBeforeShadow = noop; };   // as the cast does on its first draw
-  let afters = 0; face.onAfterShadow = () => { afters++; };
-  const fig = { root: new THREE.Group(), meshes: [wear, face], headPart: head, lods: [body], fixedLod: null, minLod: 0,
-    setLod(n) { this.fixedLod = n; for (const p of [head, body]) p.geo.setDrawRange(...range[n ?? 0]); } };
-  fig.root.add(wear, face);
-  const { C, mirrored, shadowed } = stage(fig);
-  const mid = [3, 4, 5, 5, 4, 3], low = [6, 7, 8];
-  assert.deepEqual(drawn(body.geo), mid);
-  mirrored(() => { for (const p of [head, body]) { assert.equal(p.geo.index, index); assert.deepEqual(drawn(p.geo), low); } });
-  for (let i = 0; i < 2; i++) for (const m of [wear, face]) {
-    shadowed(m, () => { assert.equal(m.geometry.index, index); assert.deepEqual(drawn(m.geometry), low); });
-    assert.deepEqual(drawn(m.geometry), mid);
-  }
-  assert.equal(seen.length, 1); assert.equal(seen[0][4], body.geo); assert.equal(afters, 2);
-  C.dispose(); assert.equal(wear.onBeforeShadow, noop);
+test('the floor leaves out what need not be mirrored, and shared things get their reflection back', () => {
+  const s = stage(stand());
+  assert.deepEqual(new Set(findOptedOut(s.scene)), new Set([s.junk, s.debris]));
+  s.mirrored();
+  s.root.removeFromParent();
+  assert.deepEqual(findOptedOut(s.scene), [], 'leaving the set lifts the flags');
+  s.C.dispose();
+  const far = stand(); far.root.position.z = -40;
+  const t = stage(far, { team: 'foe' });
+  assert.ok(findOptedOut(t.scene).includes(far.root), 'distant figures are not mirrored');
+  t.C.dispose();
+  assert.deepEqual(far.root.userData, {}); assert.deepEqual(findOptedOut(t.scene), [t.junk]);
+  t.scene.onBeforeRender(null, t.scene, t.mirror);
 });
 
-test('a real figure keeps its shadow and reflection at every level of detail', async () => {
+test('a real figure casts and reflects more coarsely through the renderer, with its casters chosen here', async () => {
   const cast = await load(2);
   await cast.preload?.(['neo:coat']);
   const fig = cast.create('neo:coat', { hero: true });
-  const { C, mirrored, shadowed } = stage(fig);
+  const s = stage(fig);
   assert.equal(fig.lod, 1);
   const parts = [fig.headPart, ...fig.lods].filter(p => p?.idx?.length);
   assert.ok(parts.length >= 2);
+  const main = s.drawn(false), shade = s.shadowed(), refl = s.mirrored();
+  assert.ok(s.F.info.managed, 'the renderer leaves the choice of casters to the set');
   for (const p of parts) {
-    const m = fig.meshes.find(o => o.geometry === p.geo), was = drawn(p.geo), low = Array.from(p.idx[p.idx.length - 1].array);
-    assert.ok(low.length > 0);
-    mirrored(() => assert.deepEqual(drawn(p.geo), low, `${m.name} in the mirror`));
-    assert.deepEqual(drawn(p.geo), was);
-    for (let i = 0; i < 2; i++) shadowed(m, () => assert.deepEqual(drawn(p.geo), low, `${m.name} shadow`));
-    assert.deepEqual(drawn(p.geo), was);
+    const m = fig.meshes.find(o => o.geometry === p.geo), low = p.idx[p.idx.length - 1].count;
+    assert.ok(low > 0 && main.get(m) > low);
+    if (m.castShadow) assert.equal(shade.get(m), low, `${m.name} shadow`);
+    assert.ok(refl.get(m) > 0 && refl.get(m) <= main.get(m), `${m.name} in the mirror`);
     const shared = p.geo.userData.part;
-    if (shared && p.L) assert.ok(shared.drawn?.includes(p.geo), `${m.name}: the cast recorded the draw`);
+    if (shared && p.L && m.castShadow) assert.ok(shared.drawn?.includes(p.geo), `${m.name}: the cast recorded the draw`);
   }
-  C.dispose(); fig.dispose(); cast.dispose?.();
+  assert.deepEqual(s.drawn(false), main, 'the main view is untouched');
+  s.C.dispose(); fig.dispose(); cast.dispose?.();
 });
 
 test('shadow proxies and lighter twins', () => {

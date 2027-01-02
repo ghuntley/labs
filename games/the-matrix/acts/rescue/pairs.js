@@ -13,3 +13,10 @@ export const HANG = {
 
 // Neo and Trinity after the haul: held close, then a step apart.
 export const HOLD = { close: 0.25, apart: 0.56 };
+
+// Smith bent over the seated prisoner with both hands on his head. Points in the prisoner's frame.
+export const GRIP = {
+  stand: [-0.3, 0, 0.62],           // where Smith's origin sits
+  smith: [-0.15, 1.43, 0.33],        // his face
+  morpheus: [0, 1.35, 0.18],        // Morpheus's face
+};

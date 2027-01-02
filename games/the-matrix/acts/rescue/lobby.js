@@ -308,7 +308,7 @@ export default chapter({
         c.brown.walk([2.6, 0, 0.8, -1.9], { speed: 3 }); c.jones.walk([3.3, 0, 1.9, -2.0], { speed: 3 });
         await pause(g, 1.1);
         c.brown.place([2.6, 0, 0.8]); c.jones.place([3.3, 0, 1.9]); c.brown.turn(c.smith, true); c.jones.turn(c.smith, true);
-        gripHead(c.smith); c.smith.turn(c.brown);
+        gripHead(c.smith); c.smith.turn(c.brown, true);
         await g.talk(['caught.1'], { kinds: ['medium'] });
         c.smith.anim('earpiece'); g.sfx('click');
         await g.talk(['caught.2', 'caught.3'], { kinds: ['two', 'close'] });

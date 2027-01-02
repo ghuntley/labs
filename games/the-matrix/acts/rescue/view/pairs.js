@@ -1,8 +1,9 @@
 // Hand-posed moments for two bodies, driven by `actor.data.pair` on the leading actor:
-// { kind: 'hang' | 'hold', with: actor id, t, open }. Layout in ../pairs.js.
+// { kind: 'hang' | 'hold' | 'grip', with: actor id, t, open }. Layout in ../pairs.js.
 import * as THREE from '../../../vendor/three.module.min.js';
 import { Poser, rot } from './pose.js';
-import { HANG } from '../pairs.js';
+import { fingerPose, FINGER_BONES } from '../../../anim/hands.js';
+import { HANG, GRIP } from '../pairs.js';
 
 const L = p => new THREE.Vector3(-p[0], p[1], p[2]);   // [right, up, forward] -> figure frame
 const arr = v => [v.x, v.y, v.z];
@@ -83,7 +84,37 @@ function hold(N, T, st) {
   if (o > 0) { N.gaze(N.of(T, 'head', [0, 0.07, 0.08]), o * 0.8); T.gaze(T.of(N, 'head', [0, 0.07, 0.08]), o * 0.8); }
 }
 
-export const KINDS = { hang, hold };
+// Fingers fanned and curled around a skull.
+const CLUTCH = [0.3, 0.36, 0.38, 0.4, 0.44, 1, 0.4], _f = new Float64Array(60);
+function clutch(P) {
+  for (const i of [0, 1]) { fingerPose(_f, CLUTCH, 0, i); FINGER_BONES[i].forEach((n, j) => P.b[n]?.quaternion.fromArray(_f, j * 4)); }
+}
+const EYES = [0, 0.08, 0.09];
+
+// Smith bent low over the seated prisoner, clutching his head. The prisoner keeps his own animation.
+function grip(S, M, st) {
+  const br = Math.sin((st.t || 0) * 3.1), y = S.fig.rest.hips.y * 0.09;
+  S.hips([0, S.fig.rest.hips.y, 0], rot(18, 0, 0));
+  S.own({ spine: [8, 0, 0], chest: [6 + br * 0.8, 0, 0], upperChest: [2, 0, 0], neck: [-12, 0, 0], head: [-8, 0, 0], shoulderL: [0, -16, 0], shoulderR: [0, 16, 0] });
+  S.anchor('head', S.at('head').add(S.toLocal(M.toWorld(L(GRIP.smith))).sub(S.at('head', EYES))));
+  const hp = S.at('hips');
+  S.reach('legL', [hp.x + 0.18, y, hp.z + 0.08], [0.5, 0, 1]); S.foot('L', [0.4, 0, 1]);
+  S.reach('legR', [hp.x - 0.18, y, hp.z - 0.12], [-0.5, 0, 1]); S.foot('R', [-0.4, 0, 1]);
+  S.b.toeL.quaternion.identity(); S.b.toeR.quaternion.identity();
+  S.gaze(S.of(M, 'head', EYES), 0.8);
+  // Morpheus's face is pulled up toward his.
+  M.gaze(M.of(S, 'head', EYES), 0.6);
+  for (const [s, g] of [['L', 1], ['R', -1]]) {
+    const o = -g;   // Smith's left hand takes Morpheus's right side
+    const at = S.of(M, 'head', [o * 0.096, 0.05, 0]);
+    const dir = S.of(M, 'head', [o * (0.096 - 0.25), 0.95, -0.4]).sub(at).normalize();
+    const palm = S.of(M, 'head', [0, 0.04, 0]).sub(at).normalize();
+    S.grasp(s, at, arr(dir), arr(palm), [g * 0.35, -1, 0.3]);
+  }
+  clutch(S);
+}
+
+export const KINDS = { hang, hold, grip };
 
 // Call once a frame after the animators have run.
 export function pairDriver(V) {
@@ -105,6 +136,7 @@ export function pairDriver(V) {
       const b = g.actor(st.with), f2 = b && V.figs.get(b); if (!f2) continue;
       const A = poser(a, f), B = poser(b, f2); if (!A.ok || !B.ok) continue;
       A.begin(); B.begin();
+      if (st.clock) st.t = (st.t || 0) + (dt || 0);
       KINDS[st.kind](A, B, st);
       // Let the helper joints follow.
       for (const x of [f, f2]) x.fig.update(0, { camera: V.camera, dist: 2, g });

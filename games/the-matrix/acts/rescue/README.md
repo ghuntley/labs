@@ -8,7 +8,7 @@ Chapters `plan`, `lobby`, `bullet-time`, `helicopter` (film 5488–6776 s).
 | `mech.js`, `flight.js` | Bespoke `g.activity` mechanics. |
 | `assault.js` | Lobby destruction and stunts layered over `g.fight`. Stunts use `special`, or `lock` on a gamepad while armed, where `special` toggles bullet time. |
 | `orbit.js` | Camera path and rounds of the rooftop bullet-time orbit, fitted to the arch that `view/arch.js` lays over `matrix_dodge`. `g.combat.bulletTime` still runs the prompt, the time ramp and the pose. |
-| `pairs.js` | Layout of the wrist grip and the embrace that `view/pairs.js` poses. Set `actor.data.pair = { kind, with, t, open }` on the leading actor. |
+| `pairs.js` | Layout of the wrist grip, the embrace and Smith's grip on Morpheus's head that `view/pairs.js` poses. Set `actor.data.pair = { kind, with, t, open }` on the leading actor. |
 | `hud.js` | Canvas overlays, docked at the edges through `core/layout.js`. `{action}` in a hint is drawn as the control from `g.input.label`. `mech.js` names each mechanic's buttons. |
 | `touch.js` | Direct touch on top of the shell's stick and buttons. |
 | `framing.js` | Reframes scripted shots for narrow screens from `g.aspect` and pulls focus. |
@@ -33,7 +33,7 @@ Every mechanic can be finished with the shell's stick and the buttons in its `to
 - `clutter.js` scatters clutter clear of anchors, props, cover and the `keep` rectangles. `view/dress.js` merges it into one mesh per set.
 - `beams.js` holds `R.addVolume` shafts. `beams(R, id).set(when, k)` drives those tied to a state.
 - `cam`, `push` and `ride` take `focus` (an actor, a point or metres) and `lens: false`. With an aperture above zero and someone at the focus, `framing.js` opens the lens to at least `lensBlurMinPx`, as far as the others in the shot stay sharp. `aperture: 0` keeps a shot fully sharp.
-- `view/budget.js` limits character, weapon, shadow and reflection detail in the lobby on `medium` and below.
+- `view/budget.js` limits character and weapon detail in the lobby on `medium` and below and chooses who casts shadows and who is mirrored. The renderer draws the coarser bodies in those passes and skips objects marked `userData.noReflect`.
 
 ## Carried state
 `g.carry.rescue` holds `loadout`, `edge`, `will`, `belief`, `stunts`, `dodges`, `doubt`. Every reader has a default, so any beat can start cold.
