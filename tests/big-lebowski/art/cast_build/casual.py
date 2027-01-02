@@ -275,12 +275,11 @@ def shawl_collar(F, g, w=0.07, length=0.4, slot=1, thick=0.012, y1=None, open_=T
     return parts
 
 
-def robe(F, n, bot=0.42, ease=0.03, w0=0.05, w1=0.07, seed=7, sleeve=1.7, n_=512, tris=4500, closed=False, paint=None, sash=True, flare=0.05):
+def robe(F, n, bot=0.42, ease=0.03, w0=0.05, w1=0.07, seed=7, sleeve=1.7, n_=512, tris=4500, closed=False, paint=None, sash=True, flare=0.05, v=0.2):
     """Bathrobe or dressing gown with a shawl collar. slots: 0 cloth, 1 collar and sash."""
     s = F.s; waist = 1.04
     ez = ease_fn(ease, ease * 0.8, extra=lambda C: 0.02 * ss(0.6, sleeve, C['ta']) * ss(0.3, 0.7, C['arm']))
     if closed:
-        v = 0.2
         up = top(F, waist, sleeve, ez, 1.0, 0.8, 0.7, seed, tris, fall=0.08, front=0.0, v=v, vw=0.075)
     else:
         up = top(F, waist, sleeve, ez, 1.0, 0.8, 0.7, seed, tris, field=gapf(F, w0 * s, w1 * s, 1.45, waist), fall=0.08, front=0.0)
@@ -296,6 +295,7 @@ def robe(F, n, bot=0.42, ease=0.03, w0=0.05, w1=0.07, seed=7, sleeve=1.7, n_=512
             parts.append(patch(S, ol, 5, 20, off, 0.008, src=up, slot=1, lift=lambda U, V: 0.008 * np.sin(np.pi * U)))
         parts.append(collar(F, up, 0.03, 0.015, 0.01, 0.05, 0.8, thick=0.008, slot=1, hug=0.5, spread=0.8))
         sk, cl = hang_skirt(F, waist, bot, up, True, ease, flare, folds=9, famp=0.012, seed=seed)
+        parts.append(band(F, waist, 0.08 * s, ease * 0.6, 0, 32))
         if sash:
             parts.append(over_skirt(sk, -np.pi, np.pi, 0.07, 0.01, 1, 4, 48))
             P, _ = on_surface(surf(sk), [[0.03, F.y(waist) - 0.03]], 0.02)
@@ -322,10 +322,10 @@ def robe(F, n, bot=0.42, ease=0.03, w0=0.05, w1=0.07, seed=7, sleeve=1.7, n_=512
     return skirted(F, n, parts, sk, cl, p, seed, 1.0, n_, 0.008, 'top', 1.0, ())
 
 
-def onesie(F, n, sleeve=1.95, length=1.92, ease=0.012, seed=8, tris=7000, paint=None, col=True, v=0.0, belt_=True, n_=512, loose=0.4, extra=(), **neck):
+def onesie(F, n, sleeve=1.95, length=1.92, ease=0.012, seed=8, tris=7000, paint=None, col=True, v=0.0, belt_=True, n_=512, loose=0.4, extra=(), baggy=0.0, **neck):
     """Jumpsuit or coverall. slots: 0 cloth, 1 belt, 2 buckle."""
     def f(C): return both(neckline(F, C, **{'front': 0.005, 'v': v, 'vw': 0.07 if v else None, **neck}), sleeves(C, sleeve) if sleeve > 0 else sleeveless(F, C, -sleeve), np.where(C['leg'] > 0.3, (length - C['tl']) * 0.42, 1.0))
-    g = shell(F, f, ease_fn(ease, ease * 0.8, ease), relax=12, drape=min(1.0, loose * 1.5), loose=loose, fall=0.3, legs=loose * 1.5, leg_fall=0.08)
+    g = shell(F, f, ease_fn(ease, ease * 0.8 + baggy * 0.5, ease + baggy), relax=12, drape=min(1.0, loose * 1.5), loose=loose, fall=0.3, legs=loose * 1.5, leg_fall=0.08)
     g.W = smooth(g.W, g.A, 4); add_folds(g, F, 0.6, seed, 0.5); g = g.decimate(tris)
     parts = [g]
     if col: parts.append(collar(F, g, 0.03, 0.012, 0.006, 0.045, 0.5 if v else 0.15, point=0.5, spread=0.6))

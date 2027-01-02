@@ -8,7 +8,9 @@ export const TUNING = {
   dartEvery: [0.35, 2.6],
   dartAmp: 0.05,           // radians
   gazeSide: 0.32, gazeUp: 0.1, gazeDown: 0.2, // radians the eyes may turn, eased toward
-  lodDist: [7, 18],        // camera distance for LOD 1 and 2 (at a 50 degree lens)
+  lodDist: [4.5, 14],      // camera distance for LOD 1 and 2 (at a 50 degree lens)
+  crowdFree: 5,            // people on stage before detail is drawn in
+  crowdFloor: 0.55,        // the most a crowd shortens those distances
   closeDist: 2.6,          // nearer than this, faces use full detail even on lower tiers
   faceDist: 14,            // beyond this faces stop animating
   clothDist: 22,
@@ -91,7 +93,7 @@ export const TUNING = {
   eyeLate: 0.6,            // share of light added by a scene's own relighting that reaches the eyes
   irisMute: 0.35,          // share of saturation taken out of iris colours
   // Sunglasses (lens.js).
-  lensDark: 0.07,          // share of the surroundings a dark lens mirrors
+  lensDark: 0.035,          // share of the surroundings a dark lens mirrors
   lensMirror: 0.3,         // the same for a fully mirrored lens
   lensRoom: 0.6,           // 0..1 structure lent to reflections of featureless surroundings
   // Finish of clothing and props (surface.js).

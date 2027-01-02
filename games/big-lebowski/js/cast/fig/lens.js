@@ -40,21 +40,19 @@ export const LENS_LIGHT = /* glsl */`
   vec3 env = reflectedLight.indirectSpecular;
   vec3 amb = iblIrradiance * 0.3183 + irradiance * 0.3183;
   #ifdef C_PROBE
-  vec3 here = vLAmb.rgb + vLDir.rgb + cLensL * 0.5;
+  vec3 here = vLAmb.rgb + vLDir.rgb;
+  here *= vLAmb.w / max(cLum(here), 1e-4);
   float gain = cLum(vLGain.rgb);
   #else
   vec3 here = amb + cLensL * 0.6;
   float gain = 1.0;
-  #if defined(MX_GEO)
-  here += MX_KEY1.rgb * MX_KEY1.w * 0.3183 * 0.5;
-  #endif
   #endif
   float lvl = max(cLum(here), 1e-4), el = cLum(env);
   vec3 hue = here / lvl;
   // the surroundings relative to the light on the face, with their contrast raised and their peaks held
   float rel = el / lvl;
   float shaped = pow(max(rel, 1e-3), 1.35);
-  shaped = shaped / (1.0 + shaped * 0.45) * 1.3;
+  shaped = shaped / (1.0 + shaped * 0.9) * 1.5;
   vec3 envHue = el > 1e-5 ? mix(vec3(1.0), env / el, 0.8) : hue;
   float foot = clamp(length(fwidth(Rw)) * 1.5, 0.0, 0.4);
   float room = cLensRoom(Rw, foot);
@@ -80,12 +78,12 @@ export const LENS_LIGHT = /* glsl */`
   vec3 body = here * min(uLensC, vec3(0.3)) * mix(0.5, 0.12, coat) * (1.0 - clearK * 0.8);
   vec3 glint = cLensG * (0.3 + coat) * rim;
   float gl = cLum(glint) / lvl; glint *= (gl > 1e-5 ? (1.0 - exp(-gl / 1.2)) * 1.2 / gl : 1.0);
-  vec3 o = (refl + body) * gain + glint * gain;
-  // chrome and frost take the lens over
-  float own = 1.0 - cMetal;
+  // dark glass stays darker than the face around it
+  float ol = cLum(refl + body) / lvl, cap = mix(0.05, 0.2, clearK);
+  vec3 o = (refl + body) * (cap * (1.0 - exp(-ol / cap)) / max(ol, 1e-5)) * gain + glint * gain * 0.25;
   reflectedLight.directDiffuse = vec3(0.0);
-  reflectedLight.indirectDiffuse = o * own;
+  reflectedLight.indirectDiffuse = o;
   reflectedLight.directSpecular = vec3(0.0);
-  reflectedLight.indirectSpecular = env * 0.8 * cMetal;
+  reflectedLight.indirectSpecular = vec3(0.0);
 }
 `;

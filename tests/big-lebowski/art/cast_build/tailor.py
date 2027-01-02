@@ -267,7 +267,7 @@ def buttons(src, pts, r=0.008, slot=1, dirn=(0, 0, -1.0), off=0.002):
     S = surf(src); P, N = on_surface(S, np.asarray(pts, float), off, dirn); out = []
     for p, n in zip(P, N):
         R = frame(n, [0, 1, 0])  # x axis along n
-        b = ellipsoid(p, np.array([r * 0.35, r, r]), 10, 5, R, slot); out.append(attach(b, src))
+        b = ellipsoid(p, np.array([r * 0.35, r, r]), 8, 4, R, slot); out.append(attach(b, src))
     return merge(out)
 
 

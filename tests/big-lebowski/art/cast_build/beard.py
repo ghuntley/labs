@@ -305,7 +305,7 @@ def moustache(name, seed=7, w=0.034, top=0.2515, droop=0.012, thin=0.0, vol=0.00
         for p, nn in zip(P, N):
             sg = np.sign(p[0]) or 1; ax = abs(p[0]); u = ax / w
             L = hang * rng.uniform(0.7, 1.3) * (0.6 + 0.8 * u)
-            d0 = norm([sg * (0.5 + sweep * 1.5), -1.0 + 0.6 * min(sweep, 1), 0.35]); d1 = norm([sg * (0.3 + sweep * 0.6), -1.0, -0.2 * u])
+            d0 = norm([sg * (0.5 + sweep * 1.2), -1.0 + 0.5 * min(sweep, 1), 0.3]); d1 = norm([sg * (0.2 + sweep * 0.4), -1.0, -0.2 * u])
             q = [p + nn * vol * 0.5]
             for k in range(1, 6): q.append(q[-1] + norm(lerp(d0, d1, t[k]) + rng.normal(0, 0.08, 3)) * L / 5)
             q = np.array(q); q = hair.scalp().push(q, 0.002)

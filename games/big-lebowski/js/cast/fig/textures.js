@@ -154,7 +154,9 @@ export class TexArray {
     } else {
       const d = new Uint8Array(this.bytes * n); new Uint32Array(d.buffer).fill(pack(this.fill));
       if (this.data) d.set(this.data.subarray(0, Math.min(this.data.length, d.length)));
-      this.data = d; this.tex = this.make(n, d); old?.dispose();
+      this.data = d; const t = this.tex = this.make(n, d); old?.dispose();
+      // the first upload must carry every layer; only later ones may be partial
+      this.whole = true; t.onUpdate = () => { if (this.tex === t) this.whole = false; };
     }
     this.u.value = this.tex;
   }
@@ -162,7 +164,7 @@ export class TexArray {
     if (this.data) {
       if (q < 0) this.data.set(d, i * this.bytes);
       else { const S = this.size, h = S / 2, x0 = (q & 1) * h, y0 = (q >> 1) * h; for (let y = 0; y < h; y++) this.data.set(d.subarray(y * h * 4, (y + 1) * h * 4), i * this.bytes + ((y0 + y) * S + x0) * 4); }
-      this.tex.addLayerUpdate(i);
+      if (!this.whole) this.tex.addLayerUpdate(i);
       if (!this.flush) this.flush = Promise.resolve().then(() => { this.flush = null; this.tex.needsUpdate = true; });
       return;
     }

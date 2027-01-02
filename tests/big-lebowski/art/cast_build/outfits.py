@@ -299,7 +299,7 @@ def jacket(F, name, hem=0.88, sleeve=1.96, ease=0.02, open_=0.0, v=0.0, vw=None,
     parts = [g]
     if col is not None: parts.append(collar(F, g, **{'height': 0.035, 'off': ease * 0.5 + 0.01, 'flare': 0.006, **col}))
     if lapel: parts += lapels(F, g, lapel, lapel_len, v, vw, open_, peak)
-    if cuff: parts += [limb_over(F, g, s, 'arm', sleeve - 0.08, cuff * F.s, 0.004, tslot if trim else 0) for s in 'LR']
+    if cuff: parts += [limb_over(F, g, s, 'arm', sleeve - 0.04 - cuff * 1.9, cuff * F.s, 0.004, tslot if trim else 0) for s in 'LR']
     if waistband: parts.append(belt(F, hem + waistband / 2, waistband * F.s, 0.006, g, False, tslot if trim else 0))
     if trim: parts.append(edge_trim(F, g, trim * F.s, tslot, where=lambda C: (C['arm'] < 0.3) & (C['y'] > F.y(hem) + 0.03)))
     if btn:
@@ -331,8 +331,11 @@ def lapels(F, up, lapel, lapel_len, v, vw=None, open_=0.0, peak=0.0, slot=0):
 def dress(F, name, bot=0.5, waist=1.06, sleeve=0.0, ease=0.008, flare=0.06, sim=True, seed=1, field=None, paint=None, extra=(), n=512, folds=0.5, famp=0.008, nfolds=9, skease=0.012, drape=0.6, **kw):
     sk_kw = {k: kw.pop(k) for k in ('fall', 'follow', 'stiff', 'maxD', 'slit', 'gap', 'gap_top', 'shape', 'hemline', 'pad', 'bridge', 'slide') if k in kw}
     g = top(F, waist, sleeve, ease, drape, 0.4, folds * 0.6, seed, 3500, field=field, **kw)
+    level_hem(g, F, waist)
     parts = [g] + [e(g, F) if callable(e) else e for e in extra]
-    sk, cl = hang_skirt(F, waist, bot, g, sim, skease, flare, folds=nfolds, famp=famp, seed=seed, **sk_kw)
+    sk, cl = hang_skirt(F, waist + 0.012, bot, g, sim, skease, flare, folds=nfolds, famp=famp, seed=seed, **sk_kw)
+    # a lining across the waist seam
+    parts.append(band(F, waist, 0.07 * F.s, ease * 0.6, 0, 32))
     return skirted(F, name, parts, sk, cl, paint, seed, folds, n, 0.004, 'top', folds)
 
 

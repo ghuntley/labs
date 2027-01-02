@@ -1,4 +1,4 @@
-// node --test tests/big-lebowski/cast/
+// node --test tests/big-lebowski/cast/cast.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

@@ -1,4 +1,4 @@
-"""Hair styles for the cast. Short styles are groomed here, hanging styles come from locks.py and some others from MakeHuman."""
+"""Hair styles for the cast. Short styles are groomed here and longer ones are adapted from MakeHuman."""
 import numpy as np
 from geo import *
 from groom import Groom, C0
@@ -189,32 +189,6 @@ def balding():
     return G(line, thick, flow, 0.035, 15, **lo(fade=0.012, solid=0.02, cards=80, edge_cards=0, strands=14000, clumps=200))
 
 
-@style
-def spikes():
-    """Crop gelled into short spikes."""
-    line = hairline(soft=0.5, nape=0.004, burn=0.006)
-    thick = lambda P, N, e: (0.003 + 0.008 * top(P)) * ramp(e, 0.015)
-    flow = comb(lambda x, y, z: V3(x * 5 + 0.2, 0.6 * one(x), 0.5 * one(x)), (-0.8, 0.3))
-    def extra(g, hm):
-        P = g.roots(200, lo=0.012, weight=lambda P, e: top(P, 0.33, 0.37))
-        N = norm(g.at(g.NV, P)); rng = g.rng
-        for p, n in zip(P, N):
-            d = norm(n + [0.1, 0.4, 0.6] + rng.normal(0, 0.3, 3)); L = rng.uniform(0.012, 0.022)
-            t = np.linspace(0, 1, 4)[:, None]; q = g.surf(p[None], -0.004) + d * L * t + np.array([0, -0.004, 0.006]) * t ** 2
-            for tw in (0, 1):
-                nn = norm(np.cross(d, [1, 0, 0.] if tw else [0, 0, 1.]))
-                g.add_card(hm, q, rng.uniform(0.014, 0.022), 5, taper=0.8, nrm=np.tile(norm(nn * 0.5 + n), (4, 1)), fade=0.2, a0=0.5)
-    return G(line, thick, flow, lambda P, e: 0.015 + 0.02 * top(P), 16, **lo(tex=768, jitter=0.2, clump=0.7, cards=80, extra=extra))
-
-@style
-def pixie():
-    """Short, swept across the brow with wisps at the nape."""
-    line = hairline(soft=1.0, nape=0.0, front=-0.004, burn=-0.004, temple=-0.008)
-    def thick(P, N, e):
-        return (0.004 + 0.008 * top(P, 0.33, 0.385) + 0.004 * g3(P, [0.02, 0.375, 0.10], [0.05, 0.03, 0.04])) * ramp(e + 0.008 * front(P), 0.018)
-    flow = comb(lambda x, y, z: V3(1.1 * one(x) + x * 2, -0.1 * one(x), lerp(-1.0, 0.4, ss(-0.02, 0.07, z))), (-0.9, -0.4), a=0.335, b=0.375, whorl=[-0.02, 0.38, -0.03])
-    return G(line, thick, flow, lambda P, e: 0.035 + 0.04 * top(P, 0.32, 0.37), 17, clumps=300, clump=0.7, clump_var=0.07, relief=0.35, jitter=0.06, wave=0.08, wave_f=70,
-             over=lambda P: 0.004 + (0.008 + 0.012 * ss(-0.04, 0.03, P[..., 0])) * front(P, 0.02, 0.10), wisp=1.0, ragged=0.008, cards=300, card_w=0.018, card_lift=0.0015, card_tile=(0, 5), fade=0.005, solid=0.01, tex=512, grid=(18, 44))
 
 
 # ------------------------------------------------------------------ imported styles
@@ -275,9 +249,9 @@ def silver():
     """Thin white hair brushed straight back from a high forehead, fuller over the ears."""
     line = hairline(front=0.014, recede=0.03, nape=0.0, burn=0.004, ear=-0.006)
     def thick(P, N, e):
-        return (0.008 + 0.004 * top(P) + 0.006 * g3(np.abs(P) * [1, 0, 0] + P * [0, 1, 1], [0.075, 0.33, 0.0], [0.03, 0.03, 0.05])) * ramp(e, 0.025)
+        return (0.012 + 0.006 * top(P) + 0.008 * g3(np.abs(P) * [1, 0, 0] + P * [0, 1, 1], [0.075, 0.33, 0.0], [0.03, 0.03, 0.05])) * ramp(e, 0.025)
     flow = lambda P, N: V3(P[:, 0] * 2.0, lerp(-0.3, 0.3, top(P, 0.30, 0.37)) - 0.8 * ss(-0.02, -0.07, P[:, 2]), -one(P[:, 0]))
-    return G(line, thick, flow, lambda P, e: 0.06 + 0.03 * top(P), 34, tex=768, clumps=300, clump=0.6, jitter=0.08, wave=0.12, cards=220, card_w=0.02, card_lift=0.002, fade=0.014, solid=0.024, scalp=0.6)
+    return G(line, thick, flow, lambda P, e: 0.06 + 0.03 * top(P), 34, tex=768, clumps=300, clump=0.6, jitter=0.08, wave=0.12, cards=220, card_w=0.02, card_lift=0.002, fade=0.012, solid=0.02, scalp=0.8)
 
 
 @style
@@ -311,35 +285,22 @@ def lift_fringe(V):
 # ------------------------------------------------------------------ imported styles
 imp('feathered', 'culturalibre_hair_05', tris=3000, n=768, edit=lift_fringe)
 imp('bob', 'toigo_blunt_bob')
-imp('bangs', 'cortu_straight_bangs', move=dict(y0=0.27, maxD=0.05))
 imp('long', 'long01', move=dict(y0=0.26, maxD=0.10), tris=4000)
-imp('wavy', 'elvs_adrienne_hair', move=dict(y0=0.27, maxD=0.10), tris=4000)
 imp('pony', 'ponytail01', move=dict(y0=0.30, single=True, maxD=0.12, stiff=0.05))
-imp('bun', 'elvs_braid_bun', tris=3500)
-imp('locks', 'elvs_braided_rows', tris=4500, move=dict(y0=0.27, maxD=0.06))
+imp('bun', 'elvs_reverse_french_braid_bun', tris=3000)
 imp('updo', 'elvs_50s_updo', tris=3500)
-imp('wavybob', 'elvs_wavy_bob', tris=3500)
-imp('eighties', 'elvs_that_80s_babe_hair', tris=4500, n=768, move=dict(y0=0.26, maxD=0.08))
-imp('hippy', 'elvs_lady_hippy_hair', tris=4000, move=dict(y0=0.26, maxD=0.08))
-imp('scruff', 'elvs_scruffy_beard1', tris=2000, scalp=False, n=256)
+imp('wavybob', 'cortu_strawberry_cloud_hair', tris=3500)
+imp('eighties', 'elvs_daisy_hair', tris=3500, move=dict(y0=0.26, maxD=0.08))
 
 # ------------------------------------------------------------------ groomed for one character
-import beard, locks
+import beard
 style(lambda: beard.goatee(CUR), 'goatee')
 style(lambda: beard.full_beard(CUR, 5, cheek=0.004, vol=0.007, drop=0.012, neck=0.02, cards=220, hangn=140), 'fullbeard')
 style(lambda: beard.full_beard(CUR, 6, cheek=0.0, vol=0.004, drop=0.004, neck=0.018, cards=120, hangn=40, tex=512, tris=1000, strands=16000), 'shortbeard')
-style(lambda: beard.moustache(CUR, 7, w=0.040, top=0.253, droop=0.022, vol=0.005, hang=0.022, sweep=1.0, n=180), 'walrus')
-style(lambda: beard.moustache(CUR, 8, w=0.033, top=0.252, droop=0.010, vol=0.004, hang=0.009, n=80), 'tache')
+style(lambda: beard.moustache(CUR, 7, w=0.038, top=0.254, droop=0.013, vol=0.006, hang=0.013, sweep=0.7, n=200), 'walrus')
+style(lambda: beard.moustache(CUR, 8, w=0.031, top=0.252, droop=0.005, vol=0.004, hang=0.006, n=90), 'tache')
 style(lambda: beard.pencil(CUR), 'pencil')
 
-LONG = dict(n=16, rows=16, size=640, fill=3)
-def lh(name, **kw): style(lambda: locks.long_hair(name, **kw), name)
-lh('maude', part=0.0, end=0.205, endb=0.215, vol=0.012, crown=0.004, open=1.05, open2=1.1, wide=0.104, deep=0.106, flare=0.004, R=0.02, turn=1.2, wave=0.0, loose=0.2, rough=0.0, ragged=0.0, fringe=0.322, fringew=1.05, seed=12, swing=0.0, var=0.05, rim=0.12)
-lh('bunny', part=0.0, end=0.02, endb=-0.02, vol=0.016, crown=0.008, open=1.15, open2=1.3, front=1.7, wide=0.11, deep=0.11, flare=0.015, wave=0.012, wf=22, loose=1.0, rough=0.5, ragged=0.2, seed=13, swing=0.08, rows=24, tint=0.5)
-lh('uli', part=0.0, back=0.3, end=0.15, endb=0.11, vol=0.008, crown=0.0, open=1.3, open2=1.7, wide=0.098, deep=0.10, flare=0.004, wave=0.002, loose=0.8, rough=0.5, ragged=0.3, recede=0.01, seed=14, depth=0.014, swing=0.05)
-lh('smokey', part=0.0, end=0.08, endb=0.05, vol=0.008, crown=0.0, open=1.25, open2=1.6, wide=0.098, deep=0.10, flare=0.004, wave=0.003, loose=0.8, rough=0.5, ragged=0.3, recede=0.015, seed=15, depth=0.014, swing=0.06, **LONG)
-lh('lank', part=0.02, end=0.20, endb=0.18, vol=0.012, open=1.2, open2=1.5, wide=0.102, flare=0.008, wave=0.005, loose=1.3, rough=0.8, ragged=0.3, seed=16, swing=0.03, **LONG)
-lh('shoulder', part=0.025, end=0.17, endb=0.16, vol=0.016, crown=0.008, open=1.15, open2=1.4, wide=0.108, flare=0.012, R=0.03, turn=2.5, wave=0.006, loose=0.6, rough=0.5, ragged=0.1, seed=17, swing=0.04, **LONG)
 
 def cut_to(y, k=0.4, w=1.0, back=0.0, narrow=1.0):
     """Shorten hanging hair below y and draw it in or back."""
@@ -366,3 +327,11 @@ def swept_back(fn, k=1.0):
     return e
 
 imp('dude', 'elvs_short_daisy_hair', edit=swept_back(cut_to(0.27, 1.4, 1.02, 0.01, 0.95), 0.9), cut=lambda V: V[:, 1] - 0.2, tris=4500, n=768, move=dict(y0=0.27, maxD=0.05))
+imp('maude', 'toigo_curled_under_bob_with_bangs', tris=4000, n=768)
+imp('bunny', 'culturalibre_hair_17', tris=4500, n=768, move=dict(y0=0.26, maxD=0.07))
+imp('uli', 'cortu_shaggy_green_hair', tris=4000, n=768, move=dict(y0=0.26, maxD=0.05))
+imp('smokey', 'long01', edit=swept_back(cut_to(0.25, 0.75, 1.08), 0.6), tris=3500, move=dict(y0=0.26, maxD=0.07))
+imp('lank', 'culturalibre_hair_13', tris=3000)
+imp('shoulder', 'elvs_short_daisy_hair', tris=3000, move=dict(y0=0.27, maxD=0.05))
+imp('swept2', 'elvs_short_side_do', tris=3000)
+imp('messy', 'cortu_short_messy_hair', tris=3000)

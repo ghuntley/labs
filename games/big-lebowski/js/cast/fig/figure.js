@@ -83,10 +83,10 @@ export class Figure {
     this.scale = rec.height / REF_HEIGHT;
     this.detail = C.detail;
     this.fixedLod = o.lod ?? null;
-    this.minLod = C.detail === 0 ? 2 : C.detail === 1 ? 1 : (this.hero || rec.hero ? 0 : (C.detail >= 3 ? 0 : 1));
+    this.minLod = C.detail === 0 ? 2 : C.detail === 1 || rec.extra ? 1 : (this.hero || rec.hero ? 0 : (C.detail >= 3 ? 0 : 1));
     if (this.fixedLod !== null) this.minLod = this.fixedLod;
     // close-ups get the full face on every tier but the lowest
-    this.headMin = this.fixedLod === null && (C.detail >= 2 || (C.detail === 1 && (rec.lead || this.hero))) ? 0 : this.minLod;
+    this.headMin = this.fixedLod === null && !rec.extra && (C.detail >= 2 || (C.detail === 1 && (rec.lead || this.hero))) ? 0 : this.minLod;
 
     // ---- face geometry in bind space
     const FP = facePositions(K, body, head);
@@ -297,7 +297,9 @@ export class Figure {
     // a long lens brings the subject closer
     if (ctx.camera?.fov && ctx.dist !== undefined) dist *= Math.min(1.6, Math.max(0.3, Math.tan((ctx.camera.fov * Math.PI) / 360) / 0.466));
     if (this.fixedLod === null) {
-      const bias = this.hero ? 1.6 : 1, h = 1.1;
+      // a crowded scene and a modest device both pull the changes of detail nearer
+      const crowd = Math.max(T.crowdFloor, Math.min(1, Math.sqrt(T.crowdFree / Math.max(1, this.C.live?.n || 1))));
+      const bias = (this.hero ? 1.5 : this.rec.extra ? 0.6 : 1) * crowd * (this.detail <= 1 ? 0.6 : this.detail === 2 ? 0.8 : 1), h = 1.1;
       let n = this.wantLod ?? 0; const d0 = T.lodDist[0] * bias, d1 = T.lodDist[1] * bias;
       const want = dist < d0 ? 0 : dist < d1 ? 1 : 2;
       if (want !== n) { const edge = want > n ? (n === 0 ? d0 : d1) * h : (n === 2 ? d1 : d0) / h; if ((want > n && dist > edge) || (want < n && dist < edge) || !this.lodInit) n = want; }
@@ -307,14 +309,14 @@ export class Figure {
       if (close && this.headMin === 0 && this.detail < 3) for (const t of this.texHeld.tex) if (t.hi) this.C.tex.sharpen(t.u);
     }
     updateHelpers(this.S);
-    this.updateFace(dt, dist < T.faceDist * (this.hero ? 1.5 : 1) && this.headLod < 2);
+    this.updateFace(dt, dist < T.faceDist * (this.hero ? 1.5 : this.rec.extra ? 0.5 : 1) * (this.detail <= 1 ? 0.7 : 1) && this.headLod < 2);
     if (!this.windSet) {
       const w = ctx.wind;
       if (typeof w === 'number') this.wind.set(w * 3, 0, w); else if (Array.isArray(w)) this.wind.fromArray(w); else if (w && w.isVector3) this.wind.copy(w);
       else if (w && typeof w === 'object') { const s = w.strength ?? w.speed ?? 1, d = w.dir || [1, 0, 0]; this.wind.set(d[0] * s, d[1] * s || 0, d[d.length - 1] * s); }
       else this.wind.set(0, 0, 0);
     }
-    if (this.cloth) this.cloth.update(dt, ctx, dist < T.clothDist);
+    if (this.cloth) this.cloth.update(dt, ctx, dist < T.clothDist * (this.detail <= 1 ? (this.rec.extra ? 0.3 : 0.5) : 1));
     // the body may travel away from its root, as in a bowling approach
     const hp = this.bones.hips.position;
     for (const me of this.meshes) me.boundingSphere.center.set(hp.x, Math.max(hp.y, 0.5), hp.z);

@@ -12,7 +12,7 @@ export const MANNER = {
   stranger: { slump: 0.02, chin: 0.05, wide: 0.05, walk: 'stroll', stride: 1.1, clips: { talk: 'talkRelaxed', talk2: 'talkRelaxed', listen: 'listenRelaxed' }, rate: 0.8 },
   lebowski: { slump: -0.1, chin: -0.12, sh: [0.03, -0.08], clips: { talk: 'proud' } },
   brandt: { slump: 0.12, chin: -0.08, tilt: 0.08, sh: [0.08, 0.12], hands: 'clasp', hover: 1, walk: 'walkFast', stride: 1.2, clips: { talk: 'talkNervous', talk2: 'talkExcited' } },
-  maude: { slump: -0.08, chin: -0.1, sh: [0, -0.06], walk: 'proudwalk', clips: { talk: 'talkCool', idle: 'proud' } },
+  maude: { slump: -0.08, chin: -0.1, sh: [0, -0.06], walk: 'proudwalk', clips: { talk: 'talkCool' } },
   bunny: { slump: -0.04, tilt: 0.1, clips: { talk: 'talkExcited' } },
   uli: { slump: -0.03, chin: 0.08, still: 1, clips: { idle: 'idle' }, rate: 0.7 },
   kiefer: { slump: 0.06, chin: 0.06, rate: 0.8 },

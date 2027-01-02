@@ -151,7 +151,7 @@ export class Wardrobe {
     A.skin = rec.noSkin ? null : skinGeometry(K, body, k, anyHidden ? hidden : null, N, from, A.tuck);
     if (A.skin) A.geos.push(A.skin.geo);
     if (parts.length) this.mergeWear(A, parts, body, head, FP, k);
-    A.hairs = [];
+    A.hairs = []; A.hat = parts.some(p => p.it.hat);
     const byTex = {}; for (const h of [].concat(rec.hair || [], rec.beard || [])) { const it = this.item(h); if (it) { (byTex[it.tex || 'hair/strands.webp'] ||= []).push(it); A.used.push(it); } }
     for (const t in byTex) {
       const h = { ...this.buildHair(A, byTex[t], body, FP, k), tex: t, face: !!byTex[t][0].face, groom: !!byTex[t][0].raw.tiles, beard: !!byTex[t][0].beard };
@@ -278,7 +278,8 @@ export class Wardrobe {
     let bones = nb + A.nDyn; for (const it of list) if (it.cloth) bones += it.cloth.rows * it.cloth.cols;
     const J = new (bones > 256 ? Uint16Array : Uint8Array)(nv * 4), W = new Uint8Array(nv * 4), idx = ni.map(n => new (nv > 65535 ? Uint32Array : Uint16Array)(n)), io = [0, 0, 0]; let o = 0;
     for (const it of list) {
-      pos.set(this.place(it, it, body, FP, k, A), o * 3); nor.set(it.nor, o * 3); tan.set(it.tan, o * 3); uv.set(it.uv, o * 2); hr.set(it.att, o * 4);
+      pos.set(this.place(it, it, body, FP, k, A), o * 3);
+      if (A.hat && !it.face) underHat(pos, o * 3, it.pos, body.s * k); nor.set(it.nor, o * 3); tan.set(it.tan, o * 3); uv.set(it.uv, o * 2); hr.set(it.att, o * 4);
       let cl = null;
       if (it.cloth) { const c = it.cloth; cl = { ...c, P: this.place(it, c, body, FP, k, A), base: nb + A.nDyn, hair: true }; A.nDyn += c.rows * c.cols; A.cloth.push(cl); }
       for (let v = 0; v < it.n; v++) {
@@ -403,6 +404,19 @@ function clothBind(cl, u, v, w, J, W, o) {
   const e = [..._acc].sort((p, q) => q[1] - p[1]).slice(0, 4); let s = 0; for (const p of e) s += p[1];
   let tot = 0; for (let a = 0; a < 4; a++) { J[o + a] = e[a] ? e[a][0] : 0; W[o + a] = e[a] ? Math.round((e[a][1] / s) * 255) : 0; tot += W[o + a]; }
   W[o] = Math.max(0, Math.min(255, W[o] + 255 - tot));
+}
+
+// Hair beneath a hat is pressed in toward the skull, so that none of it shows through the crown.
+function underHat(P, o, T, k) {
+  for (let i = 0; i < T.length; i += 3) {
+    const x = T[i], y = T[i + 1] - 0.30, z = T[i + 2] - 0.028;
+    const rim = 0.335 + 0.15 * z, t = Math.min(1, Math.max(0, (T[i + 1] - rim + 0.012) / 0.02));
+    if (t <= 0) continue;
+    // distance outside an ellipsoid a little larger than the skull
+    const e = Math.hypot(x / 0.082, y / 0.112, z / 0.104); if (e <= 1) continue;
+    const f = (1 - 1 / e) * t * k;
+    P[o + i] -= x * f; P[o + i + 1] -= y * f; P[o + i + 2] -= z * f;
+  }
 }
 
 // Tie hair vertices to the nearest point of their cloth grid. c.y0: height where hair starts to swing.

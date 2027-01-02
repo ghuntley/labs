@@ -11,12 +11,17 @@ The files in `assets/cast/` and `assets/anims.bin` are modified derivatives buil
 
 ## MakeHuman community assets, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
 
-- **Elvaerwyn**: `elvs_scruffy_beard1` (http://www.makehumancommunity.org/node/2611), `elvs_short_daisy_hair` (http://www.makehumancommunity.org/node/1860)
+- **culturalibre**: `culturalibre_hair_13` (http://www.makehumancommunity.org/node/2421), `culturalibre_hair_17` (http://www.makehumancommunity.org/node/2481)
+- **Elvaerwyn**: `elvs_50s_updo` (http://www.makehumancommunity.org/node/2001), `elvs_daisy_hair` (http://www.makehumancommunity.org/node/1859), `elvs_short_daisy_hair` (http://www.makehumancommunity.org/node/1860), `elvs_short_side_do` (http://www.makehumancommunity.org/node/1479)
+- **Mindfront**: `mindfront_m_suit_01` (http://www.makehumancommunity.org/node/390), `mindfront_shoes_oxford_female` (http://www.makehumancommunity.org/node/619), `mindfront_shoes_oxford_male` (http://www.makehumancommunity.org/node/620)
+- **punkduck**: `punkduck_female_knee_boots` (http://www.makehumancommunity.org/node/817), `punkduck_female_tight_jeans` (http://www.makehumancommunity.org/node/391)
 
 ## MakeHuman community assets, CC0
 
 - **callharvey3d**: `callharvey3d_midtoned_female`
-- **culturalibre**: `culturalibre_hair_05`
-- **MargaretToigo**: `toigo_light_skin_male_bronze`
+- **Cortu**: `cortu_shaggy_green_hair`, `cortu_short_messy_hair`, `cortu_strawberry_cloud_hair`
+- **culturalibre**: `culturalibre_hair_05`, `culturalibre_male_boots`
+- **Elvaerwyn**: `elvs_reverse_french_braid_bun`
+- **MargaretToigo**: `toigo_ankle_boots_female`, `toigo_ankle_boots_male`, `toigo_blunt_bob`, `toigo_curled_under_bob_with_bangs`, `toigo_light_skin_male_bronze`, `toigo_male_double-breasted_suit`, `toigo_mj_cloth_shoes`
 - **Mindfront**: `mindfront_skin_male_african_middleage`
 - **OnlyTheGhosts**: `onlytheghosts_young_eurasian_female`

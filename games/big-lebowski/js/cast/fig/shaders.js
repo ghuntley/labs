@@ -102,10 +102,10 @@ const FX_SURFACE = /* glsl */`
   // ash blown onto the front of the body
   float ash = FX(0);
   if (ash > 0.0) {
-    float m = smoothstep(1.05 - ash, 1.45 - ash, nz.r * 0.45 + nf.g * 0.3 + fwd * 0.55 + up * 0.2 + smoothstep(0.4, 0.9, hN) * 0.25);
+    float m = smoothstep(1.25 - ash * 0.8, 1.75 - ash * 0.8, nz.r * 0.45 + nf.g * 0.3 + fwd * 0.55 + up * 0.2 + smoothstep(0.4, 0.9, hN) * 0.25);
     float fleck = smoothstep(0.7, 0.85, cTex(vRest, vRestN, 30.0).b) * ash * fwd;
-    vec3 grey = vec3(0.36, 0.35, 0.34) * (0.7 + 0.6 * nf.r);
-    float k = clamp(m * 0.8 + fleck * 0.5, 0.0, 0.92) * (1.0 - cIn);
+    vec3 grey = vec3(0.30, 0.29, 0.28) * (0.7 + 0.6 * nf.r);
+    float k = clamp(m * 0.6 + fleck * 0.45, 0.0, 0.75) * (1.0 - cIn);
     diffuseColor.rgb = mix(diffuseColor.rgb, grey, k);
     roughnessFactor = mix(roughnessFactor, 0.95, k); cSSS *= 1.0 - k; cSpec *= 1.0 - k * 0.7; cCoat *= 1.0 - k; cAniso *= 1.0 - k;
     cSheen = mix(cSheen, vec3(0.2), k * 0.5); cGuard = 1.0 - 0.6 * k;
