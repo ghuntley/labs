@@ -20,6 +20,8 @@ The mood and direction of a line choose how it is carried (`styles.js`). Words i
 
 `point`, `fist`, `shrug`, `nod`, `yes`, `no`, `headshake`, `clap`, `laughOnce` and `offerUp` are performed by `beats.js`. A point goes toward whoever the person looks at, with the nearer hand. `fist` is a pump of triumph in glad moods or outside talk, and an emphatic blow in an argument.
 
+In conversation the torso turns partway toward whoever is attended to, the head goes no more than about 45° beyond the chest (and about 50° from the way a seat faces), and the eyes cover the rest. Tuning is in `TUNE` (`animator.js`) and `ACT` (`acting.js`).
+
 ### Moves written by scenes
 
 A move registered in `MOVES` (`lib.js`) may carry `room` to say how much of the body the acting layer may use: the name of a move in `rooms.js` to copy, `false` for none, or `{ torso, head, arms: [l, r], one, keep, turn, hot }`. Without it a scene's move gets a little head and torso motion and its hands stay put.
@@ -38,7 +40,8 @@ Moves defined here with `scene: true` replace a scene's move of the same name. S
 | `seats.js`, `ways.js` | Seated postures, fitted to the seat found around the sitter. Tuning in `SITTING`. |
 | `stance.js` | Standing postures and shifts of weight. Tuning in `STANDING`. |
 | `beats.js` | Conversational gestures called by scenes. |
-| `contact.js`, `world.js` | Foot locking, and the survey of seats, tables, armrests and floors. |
+| `hands.js` | Finger poses. Empty hands in conversation get their own model (`fingerPose(..., free)`), a cascade from forefinger to little finger (`cascade()`) and a slow stir; hands holding props keep the grip those props were fitted to. |
+| `contact.js`, `world.js` | Foot locking, and the survey of seats, tables (with the run of their near edge), armrests and floors. |
 | `skin.js`, `rest.js` | The surface of the dressed body (from `fig.shape` when present) and limbs resting on surfaces. |
 | `clips.js`, `blend.js` | Clip decoding and the performance bank; inertial blending and transplanting motion between postures. |
 
@@ -52,4 +55,5 @@ Moves defined here with `scene: true` replace a scene's move of the same name. S
 node --test tests/big-lebowski/anim/anim.test.mjs
 node tests/big-lebowski/anim/reel.mjs /tmp/out.jpg tests/big-lebowski/anim/scenes.mjs --dir /tmp/after
 python3 tests/big-lebowski/anim/compare.py /tmp/cmp.jpg /tmp/before /tmp/after rant-game=490
+node tests/big-lebowski/anim/hands.mjs /tmp/hands.jpg relaxed,offer,point,fist
 ```

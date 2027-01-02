@@ -16,6 +16,8 @@ export default [
   { name: 'bar-game', ref: 3478, shot: 'bar' },
   { name: 'diner-side', ref: 3175, shot: 'diner', on: ['me', 'walter'], yaw: 0.6, size: 1.3, y: 0.95 },
   { name: 'score-side', ref: 6003, shot: 'scoring', on: ['me', 'walter'], yaw: 0.6, size: 1.6, y: 0.85 },
+  { name: 'score-corner', ref: 6003, shot: 'scoring', on: ['me', 'walter'], yaw: -0.5, dist: 2.4, size: 1.4, y: 0.9, gap: 0.3 },
+  { name: 'dude-shrug', ref: 1660, ch: 'tied', s: 1, line: "You're missing the larger picture", on: 'me', yaw: 0.3, dist: 1.8, size: 1.1, y: 1.0, up: 0.1, gap: 0.25 },
   { name: 'armchair-side', ref: 2470, shot: 'armchair', on: 'me', yaw: 0.7, dist: 2.2, size: 1.6 },
   { name: 'sofa-side', ref: 4230, shot: 'goodcop', on: ['me', 'walter'], yaw: -0.4, size: 1.6 },
   { name: 'car-game', ref: 1990, shot: 'walter-car' },

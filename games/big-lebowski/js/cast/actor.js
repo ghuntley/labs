@@ -107,7 +107,7 @@ export class Actor {
     an.P.skin = m.skin ||= skinFor(m, fig);
     this.hip = an.P.hip0;
     this.list = BODY.map(n => fig.bones[n]); this.fingers = FINGER_BONES.map(l => l.map(n => fig.bones[n]));
-    this.lastF = new Float32Array(HC * 2).fill(-1);
+    this.lastF = new Float32Array(HC * 2).fill(-1); this.lastFree = [0, 0];
     this.speed = 0; this.gait = 'walk'; this.rate = 1; this.lean = 0; this.look = null; this.eyesShut = false; this.params = {};
     this.talking = false; this.lips = null; this.jaw = 1; this.stress = 0;
     this.perf = null; this.scene = null; // set by the stage: see core/speech.js and app/stage.js
@@ -281,10 +281,13 @@ export class Actor {
     for (let b = 0; b < NB; b++) this.list[b].quaternion.fromArray(pose.q, b * 4);
     this.list[0].position.fromArray(pose.p);
     for (let s = 0; s < 2; s++) {
-      let ch = false; for (let i = 0; i < HC; i++) { const v = pose.c[s * HC + i]; if (Math.abs(v - this.lastF[s * HC + i]) > 0.004) { ch = true; break; } }
+      const free = an.free[s];
+      let ch = Math.abs(free - this.lastFree[s]) > 0.02 || (free !== this.lastFree[s] && (free < 0.01 || free > 0.99));
+      for (let i = 0; i < HC && !ch; i++) { const v = pose.c[s * HC + i]; if (Math.abs(v - this.lastF[s * HC + i]) > 0.004) ch = true; }
       if (!ch) continue;
       for (let i = 0; i < HC; i++) this.lastF[s * HC + i] = pose.c[s * HC + i];
-      fingerPose(_f, pose.c, s * HC, s);
+      this.lastFree[s] = free;
+      fingerPose(_f, pose.c, s * HC, s, free);
       const F = this.fingers[s]; for (let i = 0; i < 15; i++) F[i].quaternion.fromArray(_f, i * 4);
     }
     this.placeHeld(dt);

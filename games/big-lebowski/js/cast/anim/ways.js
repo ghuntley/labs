@@ -1,16 +1,17 @@
 // Ways of sitting, as data. Written with the featured side on the left (+X); seats.js mirrors them as a whole.
 //
 // tilt: pelvis tipped back. pitch: net lean of the chest (+ forward). curl: rounding of the back into a C.
+// arc: in place of curl, the shares of the bend from pelvis to chest taken low, midway and high in the back.
 // roll: lean toward the featured side. rise: knees lifted (m). yaw: turn toward it. fwd: hips forward. sink: how deep into the cushion.
 // legs: [out, ahead, splay, toes] per leg (splay in radians the knee falls outward), or a named arrangement.
 // arms: where each hand rests (see ARM in seats.js).
 // prop: lean in until the forearms reach the thighs ('thigh') or the table ('table'), no further than `most`.
 // need: what the seat must offer. roomy: needs space to the side. life: captured motion beneath.
-// mood: +1 drawn in, -1 laid back. sh: shoulders raised. chin, cock: head pitch and roll.
+// mood: +1 drawn in, -1 laid back. sh: shoulders raised. round: shoulders rolled forward. chin, cock: head pitch and roll.
 export const WAYS = {
   // ------------------------------------------------------------ chairs, sofas, settees
   square: { tilt: 0.12, pitch: 0.05, curl: 0.05, roll: 0.04, yaw: 0.06, legs: [[0.19, 0.46, 0.3, 0.25], [0.15, 0.38, 0.2, 0.15]], arms: ['lap', 'lap2'], life: 'life.calm' },
-  easy: { tilt: 0.3, pitch: -0.1, curl: 0.14, roll: 0.1, yaw: 0.12, fwd: 0.06, legs: [[0.25, 0.58, 0.55, 0.45], [0.15, 0.4, 0.25, 0.15]], arms: ['rest', 'lapLow'], life: 'life.easy', mood: -0.4 },
+  easy: { tilt: 0.34, pitch: 0.02, arc: [0.1, 0.32, 0.58], roll: 0.1, yaw: 0.12, fwd: 0.06, legs: [[0.22, 0.5, 0.5, 0.4], [0.15, 0.4, 0.25, 0.15]], arms: ['rest', 'lapLow'], life: 'life.easy', mood: -0.4, round: 0.06 },
   wide: { tilt: 0.06, pitch: 0.22, curl: 0.12, roll: 0.05, yaw: 0.08, fwd: 0.04, prop: 'knees', rise: 0.03, legs: [[0.27, 0.36, 0.6, 0.5], [0.24, 0.34, 0.55, 0.4]], arms: ['knee', 'knee2'], life: 'life.calm', roomy: 1 },
   perch: { tilt: -0.2, pitch: 0.44, curl: 0.16, fwd: 0.04, prop: 'thigh', rise: 0.06, legs: [[0.24, 0.36, 0.4, 0.35], [0.22, 0.34, 0.38, 0.3]], arms: ['hang', 'hang2'], life: 'life.restless', mood: 1 },
   perch1: { tilt: -0.15, pitch: 0.42, curl: 0.14, fwd: 0.04, roll: 0.16, yaw: 0.2, prop: 'thigh1', rise: 0.05, legs: [[0.24, 0.38, 0.5, 0.35], [0.18, 0.42, 0.35, 0.2]], arms: ['hang', 'knee2'], life: 'life.calm', mood: 0.8 },
@@ -19,14 +20,14 @@ export const WAYS = {
   knees: { tilt: 0.04, pitch: 0.2, curl: 0.16, roll: 0.06, legs: [[0.1, 0.4, 0.0, 0.1], [0.1, 0.44, 0.05, 0.05]], arms: ['between', 'between'], life: 'life.nervous', mood: 0.4 },
   clasp: { tilt: 0.1, pitch: 0.12, curl: 0.08, roll: 0.04, yaw: 0.06, legs: [[0.14, 0.43, 0.15, 0.15], [0.12, 0.38, 0.1, 0.1]], arms: ['clasp', 'clasp'], life: 'life.calm', mood: 0.2 },
   // the Dude: sunk back, legs apart, elbows out
-  sprawl: { tilt: 0.55, pitch: -0.28, curl: 0.2, fwd: 0.15, roll: 0.12, yaw: 0.08, sink: 0.02, legs: [[0.32, 0.68, 0.8, 0.55], [0.24, 0.54, 0.6, 0.4]], arms: ['rest', 'belly'], life: 'life.easy', need: 'back', roomy: 1, mood: -1, sh: 0.06, cock: 0.08 },
-  slouch: { tilt: 0.52, pitch: -0.22, curl: 0.24, fwd: 0.14, roll: 0.12, yaw: -0.1, sink: 0.02, legs: [[0.26, 0.66, 0.6, 0.45], [0.2, 0.52, 0.45, 0.3]], arms: ['lapLow', 'rest'], life: 'life.easy', mood: -1, sh: 0.08, cock: 0.1 },
-  lounge2: { tilt: 0.48, pitch: -0.24, curl: 0.2, fwd: 0.12, roll: -0.08, yaw: 0.12, sink: 0.015, legs: [[0.28, 0.6, 0.7, 0.5], [0.22, 0.66, 0.55, 0.45]], arms: ['belly', 'knee2'], life: 'life.easy', need: 'back', mood: -0.7 },
-  drape: { tilt: 0.42, pitch: -0.2, curl: 0.18, fwd: 0.1, roll: 0.12, yaw: -0.22, legs: [[0.27, 0.6, 0.7, 0.5], [0.18, 0.48, 0.4, 0.25]], arms: ['drape', 'lapLow'], life: 'life.easy', need: 'drape', mood: -0.8 },
+  sprawl: { tilt: 0.55, pitch: 0.06, arc: [0.08, 0.3, 0.62], fwd: 0.14, roll: 0.12, yaw: 0.08, sink: 0.025, legs: [[0.3, 0.57, 0.7, 0.5], [0.22, 0.43, 0.55, 0.35]], arms: ['rest', 'belly'], life: 'life.easy', need: 'back', roomy: 1, mood: -1, sh: 0.02, round: 0.14, chin: 0.06, cock: 0.08 },
+  slouch: { tilt: 0.54, pitch: 0.1, arc: [0.08, 0.3, 0.62], fwd: 0.13, roll: 0.12, yaw: -0.1, sink: 0.025, legs: [[0.26, 0.56, 0.55, 0.4], [0.19, 0.42, 0.4, 0.25]], arms: ['lapLow', 'rest'], life: 'life.easy', mood: -1, sh: 0.03, round: 0.16, chin: 0.1, cock: 0.1 },
+  lounge2: { tilt: 0.52, pitch: 0.06, arc: [0.08, 0.3, 0.62], fwd: 0.12, roll: -0.08, yaw: 0.12, sink: 0.02, legs: [[0.27, 0.45, 0.6, 0.45], [0.21, 0.57, 0.5, 0.4]], arms: ['belly', 'knee2'], life: 'life.easy', need: 'back', mood: -0.7, round: 0.14, chin: 0.07 },
+  drape: { tilt: 0.46, pitch: 0.0, arc: [0.08, 0.3, 0.62], fwd: 0.1, roll: 0.12, yaw: -0.22, legs: [[0.27, 0.54, 0.6, 0.45], [0.19, 0.42, 0.4, 0.25]], arms: ['drape', 'lapLow'], life: 'life.easy', need: 'drape', mood: -0.8, chin: 0.04 },
   knee: { tilt: 0.3, pitch: -0.02, curl: 0.16, fwd: 0.08, roll: 0.06, yaw: 0.1, legs: 'four', arms: ['ankle', 'shin'], life: 'life.easy', need: 'open', roomy: 1, mood: -0.6 },
   crossed: { tilt: 0.2, pitch: -0.04, curl: 0.06, yaw: 0.14, roll: -0.05, legs: 'cross', arms: ['over', 'over2'], life: 'life.calm', need: 'open', mood: -0.3 },
   aside: { tilt: 0.18, pitch: 0.02, curl: 0.06, yaw: 0.18, roll: -0.1, legs: 'aside', arms: ['lap', 'rest'], life: 'life.calm', mood: -0.2 },
-  ankles: { tilt: 0.42, pitch: -0.2, curl: 0.2, fwd: 0.1, roll: 0.08, legs: 'ankles', arms: ['belly', 'rest'], life: 'life.easy', need: 'open', mood: -0.7 },
+  ankles: { tilt: 0.46, pitch: 0.04, arc: [0.08, 0.3, 0.62], fwd: 0.1, roll: 0.08, legs: 'ankles', arms: ['belly', 'rest'], life: 'life.easy', need: 'open', mood: -0.7, round: 0.1, chin: 0.06 },
   folded: { tilt: 0.3, pitch: -0.1, curl: 0.12, fwd: 0.06, roll: 0.06, yaw: 0.08, legs: [[0.27, 0.52, 0.6, 0.4], [0.22, 0.44, 0.5, 0.3]], arms: ['fold', 'fold'], life: 'life.calm', mood: -0.3 },
   tense: { tilt: -0.12, pitch: 0.36, curl: 0.1, fwd: 0.06, roll: 0.05, yaw: 0.1, prop: 'knees', most: 0.46, legs: [[0.26, 0.38, 0.6, 0.35], [0.24, 0.42, 0.55, 0.3]], arms: ['knee', 'knee2'], life: 'life.restless', mood: 1, sh: 0.08 },
   merry: { tilt: 0.26, pitch: -0.14, curl: 0.08, legs: [[0.24, 0.5, 0.55, 0.35], [0.2, 0.44, 0.45, 0.25]], arms: ['knee2', 'belly'], life: 'life.restless' },
@@ -39,7 +40,7 @@ export const WAYS = {
   // ------------------------------------------------------------ at a table
   forearms: { tilt: -0.02, pitch: 0.26, curl: 0.14, roll: 0.04, yaw: 0.06, prop: 'table', legs: [[0.2, 0.44, 0.4, 0.25], [0.17, 0.38, 0.3, 0.15]], arms: ['fore', 'fore2'], life: 'life.table', table: 1, mood: 0.6 },
   folded2: { tilt: -0.04, pitch: 0.32, curl: 0.18, roll: 0.05, yaw: -0.06, prop: 'table', legs: [[0.22, 0.42, 0.45, 0.25], [0.18, 0.46, 0.35, 0.2]], arms: ['stack', 'stack'], life: 'life.table', table: 1, mood: 0.5 },
-  oneArm: { tilt: 0.08, pitch: 0.14, curl: 0.12, yaw: -0.3, roll: 0.14, prop: 'table1', legs: [[0.2, 0.46, 0.45, 0.3], [0.16, 0.38, 0.35, 0.25]], arms: ['fore', 'lap'], life: 'life.table', table: 1 },
+  oneArm: { tilt: 0.02, pitch: 0.22, curl: 0.14, yaw: -0.22, roll: 0.08, prop: 'table1', legs: [[0.2, 0.44, 0.45, 0.3], [0.16, 0.38, 0.35, 0.25]], arms: ['fore', 'lap'], life: 'life.table', table: 1 },
   laced: { tilt: 0.0, pitch: 0.24, curl: 0.12, prop: 'table', legs: [[0.17, 0.4, 0.3, 0.2], [0.16, 0.44, 0.3, 0.2]], arms: ['lace', 'lace'], life: 'life.table', table: 1, mood: 0.6 },
   edge: { tilt: 0.24, pitch: -0.06, curl: 0.14, roll: 0.08, yaw: -0.1, legs: [[0.2, 0.48, 0.45, 0.3], [0.16, 0.42, 0.3, 0.2]], arms: ['edge', 'lapLow'], life: 'life.table', table: 1, mood: -0.4 },
   fists: { tilt: -0.08, pitch: 0.34, curl: 0.1, prop: 'table', legs: [[0.22, 0.4, 0.5, 0.25], [0.22, 0.44, 0.5, 0.25]], arms: ['fist', 'fist'], life: 'life.fidgety', table: 1, mood: 1, sh: 0.08 },
@@ -64,7 +65,7 @@ export const WAYS = {
   rideFold: { tilt: 0.34, pitch: -0.1, curl: 0.1, roll: 0.05, legs: [[0.18, 0.62, 0.4, 0.2], [0.16, 0.6, 0.4, 0.2]], arms: ['fold', 'fold'], life: 'life.calm' },
   rideFwd: { tilt: 0.12, pitch: 0.2, curl: 0.1, yaw: 0.2, legs: [[0.18, 0.6, 0.45, 0.2], [0.16, 0.58, 0.4, 0.2]], arms: ['knee', 'knee2'], life: 'life.restless', mood: 1 },
   rideBack: { tilt: 0.32, pitch: -0.08, curl: 0.1, yaw: -0.3, roll: 0.08, legs: [[0.18, 0.62, 0.5, 0.3], [0.12, 0.58, 0.3, 0.15]], arms: ['drape', 'lap'], life: 'life.easy', need: 'drape', mood: -0.4 },
-  rideSlump: { tilt: 0.42, pitch: -0.14, curl: 0.22, roll: 0.1, yaw: 0.12, legs: [[0.2, 0.64, 0.55, 0.3], [0.15, 0.6, 0.4, 0.2]], arms: ['belly', 'lapLow'], life: 'life.easy', mood: -0.8, cock: 0.1 },
+  rideSlump: { tilt: 0.44, pitch: 0.0, arc: [0.15, 0.4, 0.45], roll: 0.1, yaw: 0.12, legs: [[0.2, 0.6, 0.55, 0.3], [0.15, 0.56, 0.4, 0.2]], arms: ['belly', 'lapLow'], life: 'life.easy', mood: -0.8, cock: 0.1, round: 0.1 },
   rideCall: { tilt: 0.24, pitch: -0.02, curl: 0.08, yaw: -0.1, legs: [[0.17, 0.62, 0.4, 0.2], [0.15, 0.6, 0.35, 0.15]], arms: ['lap', 'lap'], life: 'life.calm' },
   // ------------------------------------------------------------ at the wheel
   wheel: { tilt: 0.28, pitch: -0.04, curl: 0.06, legs: [[0.18, 0.62, 0.4, 0.2], [0.1, 0.64, 0.3, 0.1]], arms: ['w10', 'w10'], life: 'life.calm' },

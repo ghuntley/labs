@@ -3,13 +3,13 @@
 // listening and reacting in between, and small business when nothing is said.
 import { ENERGY } from '../../core/speech.js';
 import { Pose, CH } from './skeleton.js';
-import { clamp, lerp, damp, smooth, spring, wobble, qeuler, qid, qlog, qexp } from './math.js';
+import { clamp, lerp, damp, smooth, spring, wobble, wrap, qeuler, qid, qlog, qexp, qrot, qaxis } from './math.js';
 import { bank, sample, extra, meanPose } from './clips.js';
 import { sway, graft, turnChain } from './blend.js';
 import { readLine, styleOf, HEAR, STYLES } from './styles.js';
 import { actOf } from './manner.js';
 import { NONE } from './rooms.js';
-import { measure, fuss, handOf, SPACES, reshape, pivot, STROKES, stroke, strokeAt, pickBeats } from './shape.js';
+import { measure, fuss, handOf, SPACES, reshape, pivot, ease, talkFingers, STROKES, stroke, strokeAt, pickBeats } from './shape.js';
 
 export const ACT = {
   inSec: 0.4, outSec: 0.7, swapSec: 0.5, bedSec: 0.9,
@@ -17,7 +17,9 @@ export const ACT = {
   warpMin: 0.7, warpMax: 1.4,
   holdSec: 0.5,           // a gesture lingers this long after the line
   torso: 0.8, head: 0.7, maxSwayRad: 0.22, maxHeadRad: 0.2,
-  turnShare: 0.35, turnMaxRad: 0.45,
+  turnShare: 0.4, turnMaxRad: 0.42, // share of a look the torso takes, and the most it turns
+  neckEasyRad: 0.6,       // beyond this the torso takes up all the rest it can
+  turnSec: 0.25, turnHoldSec: 3, hipShare: 0.2,
   fidgetEverySec: 16, reactChance: 0.55,
   aimShare: 0.5, aimMaxRad: 0.6,   // how far gestures turn toward the listener
   carry: 0.45,            // how much of a phrase's carriage a standing torso takes on
@@ -98,7 +100,7 @@ export class Acting {
   seed(s) {
     this.rand = rng(s); this.id = s; this.side = this.rand() < 0.5 ? 0 : 1; this.tempo = 0.93 + this.rand() * 0.14;
     this.restless = this.rand() < 0.35; this.fidgetIn = 3 + this.rand() * ACT.fidgetEverySec;
-    this.bed.c = this.bedPrev.c = null; this.bedKey = null;
+    this.bed.c = this.bedPrev.c = null; this.bedKey = null; this.age = 0; this.face = 0; this.faced = 9;
   }
   pick(key, avoid) {
     const L = bank(this.an.sex, key); if (!L.length) return null;
@@ -295,12 +297,8 @@ export class Acting {
     if (speaking && P.line.trail && P.t > (P.line.dur || 0) - 0.8) { chin += 0.06; sh -= 0.03; }
     const A = this.att;
     spring(A, 0, lean, 0.35, dt); spring(A, 2, chin, 0.3, dt); spring(A, 4, tilt, 0.4, dt); spring(A, 6, sh, 0.25, dt);
-    const engaged = state !== 'idle' && an.lookW > 0.2;
-    // a sitter who must gesture across the body turns further round to do it
-    const across = speaking && room.seat && this.solo && this.lead !== undefined && (an.lookYaw > 0) !== (this.lead === 0) && Math.abs(an.lookYaw) > 0.5;
-    const share = across ? ACT.turnShare * 1.5 : ACT.turnShare, most = across ? ACT.turnMaxRad * 1.35 : ACT.turnMaxRad;
-    const rel = an.lookYaw - (room.stand && an.stance ? an.stance.face[0] : 0);
-    spring(A, 8, engaged ? clamp(rel * share, -most, most) * (speaking ? 1 : 0.7) : 0, 0.45, dt);
+    this.across = speaking && room.seat && this.solo && this.lead !== undefined && (an.lookYaw > 0) !== (this.lead === 0) && Math.abs(an.lookYaw) > 0.5;
+    this.age += dt;
     spring(A, 10, state === 'ready' ? 1 : 0, 0.2, dt);
     wobble(this.pulse, 0, 0, 16, 0.55, dt); wobble(this.pulse, 4, 0, 9, 0.6, dt);
 
@@ -455,20 +453,55 @@ export class Acting {
     return this.out;
   }
 
+  /** How far the torso comes round toward whoever is attended to, from where the chest faces now. */
+  facing(P, dt) {
+    const an = this.an, room = this.room, A = this.att, T = an.target, state = this.state;
+    const S = P.fk(); qrot(_v, 0, S.wq, 12, 1, 0, 0);
+    const chest = Math.atan2(-_v[2], _v[0]);
+    let want = 0; const free = (room.turn ?? 1) * Math.min(1, (room.give ?? room.torso) * 1.4);
+    const y0 = T ? Math.atan2(T[0] - S.wp[15], T[2] - S.wp[17]) : 9;
+    if (state !== 'idle' && Math.abs(y0) < 2.1) {
+      const rel = wrap(y0 - chest), a = Math.abs(rel), speaking = state !== 'listen';
+      // a sitter who must gesture across the body turns further round to do it
+      const share = (this.across ? 1.25 : 1) * ACT.turnShare * (speaking ? 1 : 0.85);
+      // leaning far forward, a turn carries the head sideways: take less of it
+      const lean = Math.hypot(S.wp[15] - S.wp[0], S.wp[17] - S.wp[2]), most = ACT.turnMaxRad * (this.across ? 1.2 : 1) * Math.min(1, 0.18 / Math.max(0.01, lean));
+      want = Math.sign(rel) * Math.min(most, Math.max(a * share, a - ACT.neckEasyRad));
+      this.face = want; this.faced = 0;
+    } else {
+      // the body stays turned through pauses in the talk
+      this.faced += dt;
+      if (this.faced < ACT.turnHoldSec) want = this.face * (state === 'idle' ? 0.8 : 1);
+    }
+    want *= free;
+    if (this.age < 0.12 || an.scene?.jumped) { A[8] = want; A[9] = 0; }
+    else spring(A, 8, want, want ? ACT.turnSec : ACT.turnSec * 2, dt);
+    this.chest = chest + A[8];
+    return A[8];
+  }
+
   /** Lays the performance over the pose in P. */
   apply(P, dt) {
     const room = this.room, busy = this.busy, out = P.pose;
     this.arm2[0] = this.arm2[1] = 0;
-    if (room.none) { this.arm[0] = this.arm[1] = 0; qid(this.later); return; }
+    if (room.none) { this.arm[0] = this.arm[1] = 0; qid(this.later); this.att[8] = damp(this.att[8], 0, 6, dt); this.att[9] = 0; this.face = 0; return; }
     const A = this.att, amp = this.amp, tw = room.torso, hw = room.head, yaw = room.yaw || 0;
     this.hitNow = 0;
 
     // the attitude of the line, and a turn toward whoever is addressed
     const breath = A[10], jolt = this.pulse[4] * 0.6;
-    const lean = (A[0] + jolt + breath * 0.03) * tw, turn = A[8] * tw * (room.turn ?? 1);
+    const lean = (A[0] + jolt + breath * 0.03) * tw, turn = this.facing(P, dt);
     if (Math.abs(lean) + Math.abs(turn) > 0.002) {
-      const c = Math.cos(yaw), s = Math.sin(yaw);
-      qeuler(_q, 0, lean * c, turn, -lean * s); turnChain(out, _q, 1, 3);
+      // the hips join in a broad turn; the feet stay where they are
+      const hip = room.swivel ? turn * ACT.hipShare * room.swivel : 0;
+      if (hip) { P.keepFeet(); qaxis(_q, 0, 0, 1, 0, hip); P.fk().addWorld(out, 0, _q); P.dirty = true; P.putFeet(); }
+      const h = room.swivel !== undefined ? this.chest - turn * 0.5 : yaw, c = Math.cos(h), s = Math.sin(h);
+      let rest = turn - hip;
+      if (room.swivel !== undefined && rest) {
+        // half of it twists about the spine itself, so that a leaning body does not swing its head aside
+        P.dirty = true; P.spine(0, rest * 0.5, 0); rest *= 0.5;
+      }
+      qeuler(_q, 0, lean * c, rest, -lean * s); turnChain(out, _q, 1, 3);
     }
     const sh = (A[6] + breath * 0.06 - jolt * 0.5) * tw;
     if (Math.abs(sh) > 0.002) P.shoulders(sh, sh * 0.4);
@@ -515,7 +548,7 @@ export class Acting {
   /** Brings the arms into the gesture and lets them go again. A hand is either in it or at rest, never left hovering between. */
   arms(P, dt, live, lead, m) {
     const room = this.room, busy = this.busy, out = P.pose, V = this.voice, an = this.an;
-    const aim = an.lookW > 0.2 ? clamp((an.lookYaw - this.att[8] - (room.stand ? an.stance.face[0] : 0)) * ACT.aimShare, -ACT.aimMaxRad, ACT.aimMaxRad) * an.lookW : 0;
+    const aim = an.lookW > 0.2 ? clamp(wrap(an.lookYaw - (this.chest || 0)) * ACT.aimShare, -ACT.aimMaxRad, ACT.aimMaxRad) * an.lookW : 0;
     const base = room.table ? 'table' : room.wide ? 'car' : room.seat ? 'seat' : 'open';
     for (let i = 0; i < 2; i++) {
       let on = false;
@@ -546,13 +579,22 @@ export class Acting {
 
   form(P, i, V, w, aim, base, leads, m) {
     const one = (T, k) => {
-      if (T.c && k > 0.01 && this.room.stand && T.c.group === 'do.shrug') return reshape(P, i, SPACES.shrug, handOf(T.c, i, T.flip)?.m || null, k, aim * 0.5, this.me.size);
-      if (!T.c || T.c.group.startsWith('do') || k <= 0.01) return;
-      const g = handOf(T.c, i, T.flip), room = this.room;
+      if (!T.c || k <= 0.01) return;
+      const room = this.room, loose = (T.space || this.me.space) === 'loose', beat = clamp(this.pulse[0] * 8, -0.5, 1);
+      if (T.c.group.startsWith('do')) {
+        if (T.c.group.includes('shrug')) {
+          if (room.stand || room.seat) reshape(P, i, room.table ? SPACES.table : SPACES.shrug, handOf(T.c, i, T.flip)?.m || null, k, aim * 0.5, this.me.size);
+          ease(P, i, k, 0.6, 0.5, 0.1);
+        }
+        return talkFingers(P, i, k, loose);
+      }
+      const g = handOf(T.c, i, T.flip);
       const sp = T.space && (base === 'table' || base === 'car') ? blendSpace(T.space, base) : SPACES[base === 'seat' && T.space === 'loose' ? 'lap' : room.stand && T.space === 'forth' ? 'forthUp' : T.space || base];
       const size = this.me.size * clamp(0.55 + this.amp * 0.5, 0.6, 1.15) * (0.6 + 0.4 * room.arms[i]);
-      if (room.busy?.[i] && !(T.hit && leads)) return pivot(P, i, this.restEl[i], g?.m || null, k, aim, size, clamp(this.pulse[0] * 8, -0.5, 1));
+      if (room.busy?.[i] && !(T.hit && leads)) return pivot(P, i, this.restEl[i], g?.m || null, k, aim, size, beat);
       reshape(P, i, sp, g?.m || null, room.stand && !T.space && !this.solo ? k * 0.5 : k, aim, size);
+      ease(P, i, k, loose ? 0.8 : 0.5, loose ? 0.45 : 0.25, loose ? 0.12 : 0);
+      talkFingers(P, i, k, loose, beat);
       if (T.hit && leads) {
         const b = T.beats, c = T.clock ?? this.clock, s = strokeAt(b, c), env = smooth((c - b[0] + 0.7) / 0.4) * smooth((b[b.length - 1] + 0.7 - c) / 0.4);
         this.hitNow = s * k * env * clamp(this.amp, 0.6, 1.2);

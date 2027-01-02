@@ -1,7 +1,8 @@
 // Fitting captured gestures to the person and the place: how wide they may go, where they are centred, which way
 // they are aimed, and the strokes (a jab, a chop, a raised finger) laid over them on stressed words.
 import { B, REF, Pose } from './skeleton.js';
-import { clamp, lerp, smooth, qrot, qmul, qaxis } from './math.js';
+import { clamp, lerp, smooth, qrot, qmul, qaxis, qalign, qinvmul } from './math.js';
+import { cascade, setHand } from './hands.js';
 import { sample, extra } from './clips.js';
 
 const _p = new Pose(), _v = new Float64Array(3), _q = new Float64Array(4), _q2 = new Float64Array(4);
@@ -138,25 +139,51 @@ export function pivot(P, i, rest, mean, w, aim = 0, size = 1, s = 0) {
   // the elbow lifts a little off its rest
   let e = [rest[0] - ox, rest[1] - oy + 0.02, rest[2] - oz]; l = Math.hypot(e[0], e[1], e[2]) || 1; e = e.map(v => v / l * L.la);
   const to = [ox + e[0] + d[0] * L.lb * 0.99, oy + e[1] + d[1] * L.lb * 0.99, oz + e[2] + d[2] * L.lb * 0.99];
-  P.hand(i, to, { f: [d[0], d[1] + 0.25, d[2]], p: D(-0.8, 0.6, 0), e, g: [0.2, 0.15, 0.2, 0.26, 0.32, 0.4, 0.2], wrist: true, w, soft: 0.01 });
+  P.hand(i, to, { f: [d[0], d[1] + 0.25, d[2]], p: D(-0.9, 0.45, 0), e, g: 'offer', wrist: true, w, soft: 0.01 });
+}
+
+/**
+ * Eases the wrist of a gesturing hand: it follows the forearm more closely, and a palm turned flat to the ceiling
+ * rolls partway back toward the body. `droop` lets the hand fall a little under its own weight.
+ */
+export function ease(P, i, w, roll = 0.5, follow = 0.35, droop = 0) {
+  if (w <= 0.01) return;
+  const S = P.fk(), L = S.limbs[i], wp = S.wp, e = L.e, l = L.l;
+  let ax = wp[e * 3] - wp[l * 3], ay = wp[e * 3 + 1] - wp[l * 3 + 1], az = wp[e * 3 + 2] - wp[l * 3 + 2];
+  const al = Math.hypot(ax, ay, az) || 1; ax /= al; ay /= al; az /= al;
+  qrot(_v, 0, S.wq, e * 4, L.s, 0, 0);
+  const k = follow * w;
+  let fx = lerp(_v[0], ax, k), fy = lerp(_v[1], ay, k) - droop * w, fz = lerp(_v[2], az, k);
+  const fl = Math.hypot(fx, fy, fz) || 1; fx /= fl; fy /= fl; fz /= fl;
+  qrot(_v, 0, S.wq, e * 4, 0, -1, 0);
+  let px = _v[0], py = _v[1], pz = _v[2];
+  const r = roll * w * smooth(clamp((py - 0.3) / 0.6, 0, 1));
+  if (r > 0) { const [sx, sz] = side(S); px -= sx * L.s * r * 1.5; pz -= sz * L.s * r * 1.5; py -= r; }
+  qalign(_q, 0, L.s, 0, 0, 0, -1, 0, fx, fy, fz, px, py, pz);
+  // share the twist with the forearm
+  qinvmul(_q2, 0, S.wq, l * 4, _q, 0);
+  let tw = Math.atan2(_q2[0], _q2[3]) * 2; if (tw > Math.PI) tw -= 2 * Math.PI; else if (tw < -Math.PI) tw += 2 * Math.PI;
+  qaxis(_q2, 0, L.db[0], L.db[1], L.db[2], tw * 0.5); qmul(P.pose.q, l * 4, P.pose.q, l * 4, _q2, 0); S.fkLimb(P.pose, L);
+  S.setWorld(P.pose, e, _q); S.fkLimb(P.pose, L);
 }
 
 // ------------------------------------------------------------ strokes
 // Each stroke: where the wrist is held [out, up, ahead], the way it travels into the beat, fingers, palm, shape.
-// Directions are [out, up, ahead].
-const POINT = [0.85, 0.04, 0.95, 1, 1, 0, 1];
+// Directions are [out, up, ahead]. `rest` and `g0` are the palm and fingers between beats, for strokes that open
+// only as they land. `firm` strokes take their finger shape whole.
+const POINT = [0.85, 0.07, 0.92, 0.97, 1, 0, 1];
 export const STROKES = {
-  jab: { at: [-0.08, -0.12, 0.36], go: [0, -0.02, 0.1], f: [-0.15, 0.1, 1], p: [-1, -0.5, 0], g: POINT },
-  finger: { at: [-0.02, -0.2, 0.34], go: [0, -0.06, 0.05], f: [-0.1, 1, 0.45], p: [-0.7, 0, 1], g: POINT },
-  chop: { at: [-0.1, -0.18, 0.32], go: [0, -0.12, 0.03], f: [-0.2, 0.15, 1], p: [-1, 0, 0], g: 'knife' },
-  pound: { at: [-0.08, -0.2, 0.3], go: [0, -0.11, 0.02], f: [-0.3, 0.1, 1], p: [-1, -0.3, 0], g: 'fist' },
-  press: { at: [-0.06, -0.24, 0.32], go: [0, -0.08, 0.02], f: [-0.2, 0, 1], p: [0, -1, 0], g: 'flat' },
-  halt: { at: [-0.02, -0.18, 0.34], go: [0, 0, 0.07], f: [0, 1, 0.2], p: [0, 0, 1], g: 'open' },
-  offer: { at: [-0.04, -0.26, 0.32], go: [0.02, -0.04, 0.07], f: [0, 0.1, 1], p: [-0.4, 1, 0], g: [0.15, 0.12, 0.15, 0.2, 0.25, 0.4, 0.2] },
+  jab: { at: [-0.08, -0.12, 0.36], go: [0, -0.02, 0.1], f: [-0.15, 0.1, 1], p: [-1, -0.5, 0], g: POINT, firm: 1 },
+  finger: { at: [-0.02, -0.2, 0.34], go: [0, -0.06, 0.05], f: [-0.1, 1, 0.45], p: [-0.9, 0, 0.7], g: POINT, firm: 1 },
+  chop: { at: [-0.1, -0.18, 0.32], go: [0, -0.12, 0.03], f: [-0.2, 0.15, 1], p: [-1, 0, 0], g: 'blade', firm: 1 },
+  pound: { at: [-0.08, -0.2, 0.3], go: [0, -0.11, 0.02], f: [-0.3, 0.1, 1], p: [-1, -0.3, 0], g: 'fist', firm: 1 },
+  press: { at: [-0.06, -0.24, 0.32], go: [0, -0.08, 0.02], f: [-0.2, 0, 1], p: [-0.2, -1, 0], g: 'palmDown', g0: 'relaxed' },
+  halt: { at: [-0.02, -0.18, 0.34], go: [0, 0, 0.07], f: [0, 1, 0.2], p: [-0.15, 0, 1], g: [0.1, 0.08, 0.1, 0.14, 0.2, 0.45, 0.15] },
+  offer: { at: [-0.04, -0.26, 0.32], go: [0.02, -0.04, 0.07], f: [0, 0.15, 1], p: [-0.7, 0.75, 0.1], rest: [-1, 0.1, 0], g: 'offer', g0: 'relaxed' },
   pinch: { at: [-0.1, -0.16, 0.3], go: [0, -0.06, 0.05], f: [-0.2, 0.6, 1], p: [-1, 0, 0.3], g: 'pinch' },
   // a lazy turn of the wrist
-  flick: { at: [0.0, -0.3, 0.28], go: [0.05, 0.02, 0.03], f: [0.2, 0.15, 1], p: [-0.5, 0.8, 0], g: [0.2, 0.15, 0.2, 0.28, 0.35, 0.4, 0.2] },
-  wave: { at: [-0.02, -0.26, 0.3], go: [0.08, -0.05, 0.02], f: [0.2, 0.3, 1], p: [0.2, -0.6, 0.8], g: 'relaxed' },
+  flick: { at: [0.0, -0.3, 0.28], go: [0.05, 0.03, 0.03], f: [0.2, 0.2, 1], p: [-0.7, 0.7, 0], rest: [-1, -0.2, 0], g: 'offer', g0: 'easy' },
+  wave: { at: [-0.02, -0.26, 0.3], go: [0.08, -0.05, 0.02], f: [0.2, 0.3, 1], p: [0.2, -0.6, 0.8], rest: [-0.8, -0.5, 0.3], g: 'relaxed', g0: 'easy' },
   self: { at: [-0.16, -0.2, 0.2], go: [-0.02, 0, -0.05], f: [-1, 0.2, -0.3], p: [0, 0, -1], g: 'relaxed' },
 };
 export const STROKE = { preSec: 0.22, hitSec: 0.1, restSec: 0.5, gapSec: 0.4 };
@@ -197,6 +224,18 @@ export function stroke(P, i, K, s, w, aim = 0, mean = null, keep = 0.35, lift = 
   o[0] = -soft(-o[0], 0.2); o[1] = soft(o[1], 0.04 + Math.max(0, lift - 0.04) - 0.1 * smooth(clamp(-o[0] / 0.16, 0, 1)));
   const mx = o[0] * r * L.s, mz = o[2] * r + P.deep * 0.6;
   const t = [mx * cx - mz * cz, o[1] * r, mx * cz + mz * cx];
-  const tilt = K.go[1] * s * 2;
-  P.hand(i, [ox + t[0], oy + t[1], oz + t[2]], { f: D(K.f[0], K.f[1] + tilt, K.f[2]), p: D(...K.p), e: D(0.5, -1, -0.2), g: K.g, wrist: true, w, soft: 0.03 });
+  const tilt = K.go[1] * s * 2, open = smooth(clamp(s * 1.3 + 0.35, 0, 1));
+  const p = K.rest ? [lerp(K.rest[0], K.p[0], open), lerp(K.rest[1], K.p[1], open), lerp(K.rest[2], K.p[2], open)] : K.p;
+  // between beats an easy hand sags at the wrist
+  const sag = K.rest ? (1 - open) * 0.25 : 0, ch = P.pose.c, gw = Math.min(1, w * 1.2);
+  P.hand(i, [ox + t[0], oy + t[1], oz + t[2]], { f: D(K.f[0], K.f[1] + tilt - sag, K.f[2]), p: D(...p), e: D(0.5, -1, -0.2), wrist: true, w, soft: 0.03 });
+  if (K.g0) { setHand(ch, i, K.g0, gw); setHand(ch, i, K.g, gw * open); }
+  else setHand(ch, i, K.g, K.firm ? Math.min(1, w * 1.3) : w);
+}
+/** Settles the fingers of a hand in captured talk. */
+export function talkFingers(P, i, w, loose = false, beat = 0) {
+  const c = P.pose.c;
+  cascade(c, i, w, loose ? 0.3 : 0.22, loose ? 0.6 : 0.9, loose ? 0.25 : 0.4);
+  // fingers open a little on each stressed word
+  if (beat) for (let f = 1; f < 5; f++) c[i * 7 + f] = clamp(c[i * 7 + f] - beat * w * (0.12 - f * 0.015), 0.05, 1);
 }

@@ -5,7 +5,8 @@ import { B, Pose } from './skeleton.js';
 import { clamp, lerp, qnlerp } from './math.js';
 import { MOVES } from './lib.js';
 import { bank, sample, meanPose } from './clips.js';
-import { sway, graft } from './blend.js';
+import { sway } from './blend.js';
+import { setHand } from './hands.js';
 import { add, heading } from './holding.js';
 import { skinOf } from './skin.js';
 import { palm, shoulder, LIE } from './rest.js';
@@ -54,7 +55,7 @@ function bend(P, pitch, yaw = 0, roll = 0) {
 const nodTo = (A, p, y = 0, r = 0) => { const h = A.g.head; h[0] += p; h[1] += y; h[2] += r; };
 function weight(P, x, y, z) { if (P.over) return; P.keepFeet(); P.shift(x, y, z); P.putFeet(); }
 
-const POINT = [0.85, 0.04, 0.95, 1, 1, 0, 1], OPEN = [0.15, 0.12, 0.16, 0.22, 0.28, 0.5, 0.2], CUPPED = [0.2, 0.1, 0.1, 0.12, 0.15, 0.05, 0.4];
+const POINT = [0.85, 0.07, 0.92, 0.97, 1, 0, 1], OPEN = [0.2, 0.14, 0.22, 0.31, 0.4, 0.3, 0.3], CUPPED = [0.2, 0.1, 0.1, 0.12, 0.15, 0.05, 0.4];
 
 /** How far the look target lies off the chest's heading. */
 function off(P, A) {
@@ -116,16 +117,29 @@ const BEATS = {
     bend(P, -0.04 * body, 0, 0.03 * side * body);
     P.shoulder(lead, 0.26 * body * size, 0.04 * body); P.shoulder(1 - lead, 0.18 * hold(t, d, 0.3, 0.5, 0.05) * size, 0.03 * body);
     nodTo(A, -0.03 * body + 0.04 * strike(t, 0.7, 0.2, 0.4), 0, -0.13 * side * hold(t, d, 0.35, 0.5, 0.05));
-    const key = A.seated ? (g.table ? 'do.tableshrug' : 'do.sitshrug') : null, c = key && bank(A.sex, key)[0];
     const F = frame(P);
     for (let i = 0; i < 2; i++) {
       if (g.busy[i]) continue;
       const main = i === lead; if (!main && g.me.both < 0.4) continue;
-      const k = main ? 1 : one ? 0.55 : 0.85, arm = hold(t, d, 0.32, 0.42, main ? 0.04 : 0.1);
-      if (c) { sample(c, t / d * c.dur, _p, P.hip0); graft(P.pose, _p, i, arm * k, 0.6); P.dirty = true; continue; }
-      // elbows stay near the ribs and the forearms turn out, palms up
-      const drop = strike(t, 0.5, 0.2, 0.5);
-      arc(P, i, arm * k, () => P.hand(i, F.at(i, 0.14 + 0.08 * size, -0.24 + 0.04 * drop, 0.22), { f: F.D(i, 0.8, 0.15 + 0.25 * drop, 0.8), p: F.D(i, -0.1, 1, 0.3), e: F.D(i, 0.35, -1, -0.4), g: OPEN, wrist: true }));
+      const k = main ? 1 : one ? 0.55 : 0.85, at = main ? 0.04 : 0.1, arm = hold(t, d, 0.32, 0.42, at);
+      // the wrist turns over after the arm has lifted, and the fingers open last
+      const turn = hold(t, d, 0.3, 0.4, at + 0.08), drop = strike(t, 0.5, 0.2, 0.5);
+      const p = F.D(i, lerp(-1, -0.55, turn), lerp(0, 0.85, turn), 0.15 * turn);
+      if (A.seated) {
+        // from where the hand lay: the forearm lifts about the elbow and rolls outward
+        const L = P.S.limbs[i], w0 = P.at(L.e), e0 = P.at(L.l);
+        const lift = (g.table ? 0.12 : 0.14) * size * k + 0.03 * drop;
+        const sh = shoulder(P, i), to = add(w0, F.D(i, 0.03 * k, lift, g.table ? 0.0 : 0.02));
+        // a hand that lay high on the belly comes out from it instead
+        const home = F.at(i, 0.04, -0.26, 0.27), far = c01((w0[1] - (sh[1] - 0.36 * P.reach)) / 0.12);
+        if (!g.table) for (let j = 0; j < 3; j++) to[j] = lerp(to[j], home[j] + (j === 1 ? 0.03 * drop : 0), far);
+        const el = add(e0, F.D(i, 0.03, 0.03, 0));
+        arc(P, i, arm, () => P.hand(i, to, { f: F.D(i, 0.2 + 0.2 * turn, 0.3 + 0.2 * drop, 1), p, e: [el[0] - sh[0], el[1] - sh[1] - 0.1, el[2] - sh[2]], g: 'relaxed', wrist: true }));
+      } else {
+        // elbows stay near the ribs and the forearms turn out
+        arc(P, i, arm * k, () => P.hand(i, F.at(i, 0.1 + 0.07 * size, -0.25 + 0.04 * drop, 0.23), { f: F.D(i, 0.6, 0.15 + 0.25 * drop, 0.9), p, e: F.D(i, 0.35, -1, -0.4), g: 'relaxed', wrist: true }));
+      }
+      setHand(P.pose.c, i, OPEN, turn * k * arm);
     }
     P.emote('browUp', body).emote('frown', 0.5 * body);
   },
@@ -185,7 +199,7 @@ const BEATS = {
     for (let i = 0; i < 2; i++) {
       if (g.busy[i]) continue;
       const arm = hold(t, d, 0.35, 0.38, i ? 0.05 : 0.11), give = strike(t, 0.5, 0.2, 0.6);
-      arc(P, i, arm, () => P.hand(i, F.at(i, -0.08, -0.24 - 0.02 * give, 0.32 + 0.05 * give), { f: F.D(i, -0.2, 0.1, 1), p: F.D(i, -0.4, 1, 0), e: F.D(i, 0.5, -1, -0.2), g: OPEN, wrist: true }));
+      arc(P, i, arm, () => P.hand(i, F.at(i, -0.08, -0.24 - 0.02 * give, 0.32 + 0.05 * give), { f: F.D(i, -0.2, 0.15, 1), p: F.D(i, -0.65, 0.8, 0), e: F.D(i, 0.5, -1, -0.2), g: OPEN, wrist: true }));
     }
   },
 };

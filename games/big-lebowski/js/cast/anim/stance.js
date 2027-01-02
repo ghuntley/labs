@@ -196,7 +196,7 @@ export class Stance {
     }
     if (this.base !== base) {
       this.base = base; const S = this;
-      this.room = { ...base, stand: true, level: base.level ?? 0.3, arms: base.arms.slice(), after: (P, i, w) => S.clear(P, i, w) };
+      this.room = { ...base, stand: true, swivel: 0.6, level: base.level ?? 0.3, arms: base.arms.slice(), after: (P, i, w) => S.clear(P, i, w) };
     }
     if (!group) this.room.fidget = this.kind.some(k => PAIRED[k]) ? null : base.fidget;
     this.on = true;
@@ -328,7 +328,7 @@ const onHip = (P, i, u, a) => skinOf(P).on(P, 'hips', u, H(P, sg(i) * Math.cos(a
 const HANDS = {
   hip: (P, i) => {
     const s = sg(i), q = onHip(P, i, 0.85, 0.2);
-    palm(P, i, q.p, q.n, H(P, -s * 0.2, -0.55, 0.8), { e: el(P, i, 1, -0.2, -0.5), g: [0.1, 0.15, 0.18, 0.22, 0.26, 0.6, 0.1] });
+    palm(P, i, q.p, q.n, H(P, -s * 0.2, -0.55, 0.8), { e: el(P, i, 1, -0.2, -0.5), g: [0.12, 0.16, 0.21, 0.27, 0.33, 0.45, 0.1] });
   },
   pocket: (P, i) => {
     // fingers tucked into a front pocket, the heel of the hand outside
@@ -338,7 +338,7 @@ const HANDS = {
   thumb: (P, i) => {
     // thumb hooked in the belt, fingers hanging over the front of the hip
     const s = sg(i), q = onHip(P, i, 0.78, 0.85);
-    palm(P, i, q.p, q.n, H(P, -s * 0.15, -1, 0.25), { e: el(P, i, 1, -0.1, -0.4), g: [0.2, 0.3, 0.36, 0.42, 0.48, 0.5, 0.3], gap: 0.008 });
+    palm(P, i, q.p, q.n, H(P, -s * 0.15, -1, 0.25), { e: el(P, i, 1, -0.1, -0.4), g: [0.2, 0.28, 0.37, 0.46, 0.54, 0.35, 0.3], gap: 0.008 });
   },
   belly: (P, i) => {
     const s = sg(i), q = skinOf(P).front(P, 'spine', 0.3, s * 0.06);

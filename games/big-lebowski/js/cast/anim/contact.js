@@ -132,7 +132,7 @@ export function survey(probe, h, o = {}) {
       const top = ys[ys.length >> 1];
       let a = z - 0.06, b = z;
       for (let k = 0; k < 4; k++) { const m = (a + b) / 2, yy = at2(0, m); if (yy !== null && Math.abs(yy - top) < 0.08) b = m; else a = m; }
-      R.table = { y: top, z: b }; break;
+      R.table = { y: top, z: b, ...extent(probe, top, b, s) }; break;
     }
   }
   // armrests and room to either side
@@ -166,4 +166,37 @@ export function survey(probe, h, o = {}) {
   R.ahead = z0 + Math.min(probe(0, fy + 0.12, z0, 0, 0, 1, 1.2 - z0), probe(0.1, fy + 0.3, z0, 0, 0, 1, 1.2 - z0));
   if (R.ahead < z0 + 0.02) R.ahead = Math.max(0.6, z0 + 0.1);
   return R;
+}
+
+/**
+ * The run of a table's near edge. Adds { x0, x1 } where the top ends to either side, `edge` (z of the near edge
+ * every 0.1 m from -0.6 to 0.6, or null) and `under` (how far ahead the knees may go beneath it, likewise).
+ */
+function extent(probe, top, z, s) {
+  const on = (x, q) => { const d = probe(x, top + 0.1, q, 0, -1, 0, 0.2); return d < 0.2 && Math.abs(top + 0.1 - d - top) < 0.08; };
+  const edge = [], under = [];
+  for (let i = -6; i <= 6; i++) {
+    const x = i / 10; let e = null;
+    for (let q = Math.max(0.14, z - 0.2); q < z + 0.36; q += 0.04) {
+      if (!on(x, q)) continue;
+      let a = q - 0.04, b = q; for (let k = 0; k < 3; k++) { const m = (a + b) / 2; if (on(x, m)) b = m; else a = m; }
+      e = b; break;
+    }
+    edge.push(e);
+    under.push(Math.abs(x) < 0.55 ? 0.26 + probe(x, s + 0.1, 0.26, 0, 0, 1, 0.7) : 1);
+  }
+  // follow the top outward from the middle
+  if (edge[6] === null) edge[6] = z;
+  // stopping where the edge breaks away round a corner
+  const end = g => { let i = 6; while (i + g >= 0 && i + g <= 12 && edge[i + g] !== null && Math.abs(edge[i + g] - edge[i]) < 0.12) i += g; return (i - 6) / 10 + (i + g < 0 || i + g > 12 ? g : g * 0.05); };
+  const x0 = end(-1), x1 = end(1);
+  for (let i = 0; i <= 12; i++) if ((i - 6) / 10 < x0 || (i - 6) / 10 > x1) edge[i] = null;
+  return { x0, x1, edge, under };
+}
+/** z of a table's near edge at x. */
+export function edgeAt(T, x) {
+  if (!T.edge) return T.z;
+  const f = clamp(x * 10 + 6, 0, 12), i = Math.min(11, Math.floor(f)), a = T.edge[i], b = T.edge[i + 1];
+  if (a === null || b === null) return a ?? b ?? T.edge[clamp(Math.round(clamp(x, T.x0 + 0.05, T.x1 - 0.05) * 10) + 6, 0, 12)] ?? T.z;
+  return a + (b - a) * (f - i);
 }

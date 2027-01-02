@@ -18,9 +18,9 @@ export const thighOf = i => 'thigh' + SIDE[i], shinOf = i => 'shin' + SIDE[i];
 export const shoulder = (P, i) => P.at(P.S.limbs[i].u);
 
 /** A relaxed hand whose fingers lie along a surface. */
-export const LIE = [0.2, 0.12, 0.15, 0.19, 0.24, 0.3, 0.2];
-export const LIMP = [0.3, 0.3, 0.38, 0.45, 0.52, 0.15, 0.35];
-export const DRAPE = [0.3, 0.38, 0.42, 0.46, 0.5, 0.2, 0.4];
+export const LIE = [0.22, 0.14, 0.2, 0.27, 0.34, 0.2, 0.25];
+export const LIMP = [0.32, 0.3, 0.4, 0.5, 0.58, 0.15, 0.4];
+export const DRAPE = [0.32, 0.36, 0.43, 0.5, 0.56, 0.18, 0.4];
 export const LACED = [0.4, 0.55, 0.6, 0.62, 0.65, 0.35, 0.6];
 
 /** The pole that brings the elbow of arm i nearest `at` when the wrist is at `w`. */

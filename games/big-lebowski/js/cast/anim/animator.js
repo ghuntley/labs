@@ -1,11 +1,11 @@
 // Drives one body: chooses and blends moves, walks, layers gestures and turns the head.
 import { MOVES as CORE, ONCE } from '../../core/moves.js';
 import { B, Pose, CH, SPINE, UCHEST, NECK, HEAD } from './skeleton.js';
-import { clamp, lerp, damp, qeuler, qnlerp, qinvmul, qid } from './math.js';
+import { clamp, lerp, damp, wrap, qeuler, qnlerp, qinvmul, qid, qrot, qmul, qaxis } from './math.js';
 import { Inertia, MASKS, layer } from './blend.js';
 import { clipFor, findClip, sample } from './clips.js';
 import { Poser } from './poser.js';
-import { setHand } from './hands.js';
+import { setHand, cascade, stir } from './hands.js';
 import { MOVES } from './lib.js';
 import { MANNER, bearing } from './manner.js';
 import { legacy, isLegacy } from './legacy.js';
@@ -60,10 +60,15 @@ function asOnce(name, mv) {
 }
 export const TUNE = {
   overInPerSec: 7, overOutPerSec: 5, lookInPerSec: 5, lookTurnPerSec: 6, lookMaxYawRad: 1.15, lookMaxPitchRad: 0.5, lookDropRad: 2.1,
+  neckMaxRad: 0.8,   // furthest the head turns off the chest in conversation (about 45°)
+  seatLookRad: 1.0,  // furthest a seated head is aimed from the way the seat faces; it comes to rest near 50°
+  stirCurl: 0.035,   // how far idle fingers stir
   lookShare: 0.85, moveInPerSec: 10, moveMinMps: 0.08, runBlend: 0.7, armClearPerM: 1.2, talkPerSec: 6,
 };
 
-const _q = new Float64Array(4), _q2 = new Float64Array(4), _h = new Float64Array(4);
+const _q = new Float64Array(4), _q2 = new Float64Array(4), _h = new Float64Array(4), _v = new Float64Array(3), _q3 = new Float64Array(4);
+/** Eases `v` into a limit of `max`. */
+const rein = (v, max, k = 0.25) => { const a = Math.abs(v); return a < max - k ? v : Math.sign(v) * (max - k + k * Math.tanh((a - max + k) / k)); };
 
 /** The move that plays for a name, following fallbacks. */
 export function moveFor(name) {
@@ -111,7 +116,7 @@ export class Animator {
     this.loco = false; this.moveW = 0; this.cur = null; this.fadeNext = -1; this.started = false;
     this.over = null; this.overW = 0; this.overOn = false; this.overT = 0;
     this.gripOver = null; this.gripW = 0;
-    this.lookYaw = 0; this.lookPitch = 0; this.lookW = 0; this.gaze = [0, 0]; this.target = null;
+    this.free = [0, 0]; this.aimAt = null; this.aimTo = [0, 0]; this.lookYaw = 0; this.lookPitch = 0; this.lookW = 0; this.gaze = [0, 0]; this.target = null;
     this.lean = 0; this.nod = 0; this.bearW = 1;
     this.face = null; this.ball = null; this.prop = null;
     this.act = new Acting(this); this.feet = new FootLock(); this.busy = [false, false]; this.under = null; this.stood = false; this.seat = new Seat(this); this.stance = new Stance(this);
@@ -369,6 +374,7 @@ export class Animator {
       if (K) { for (let i = 0; i < 2; i++) if (K[i]) K[i][7] = 1 - Math.max(this.act.arm[i], this.act.arm2[i]); putHands(P, K); }
     }
 
+    this.fingers(dt, mv, H);
     // what the hands carry
     const gesture = !this.loco && !this.cur.loop;
     // a move that handles the prop itself outranks the carrying pose
@@ -413,9 +419,34 @@ export class Animator {
       const t = this.time, N = this.nodAmp ?? 0.06;
       P.rot(HEAD, (this.nod - 0.25 * A.talk) * N + Math.sin(t * 1.9) * 0.015 * A.talk, Math.sin(t * 1.3) * 0.05 * A.talk + Math.sin(t * 3.1) * N * 0.5 * this.nod, Math.sin(t * 0.9 + 1) * 0.035 * A.talk);
     }
+    if (this.aimAt) {
+      // the eyes make up what the head left undone
+      qrot(_v, 0, P.fk().wq, HEAD * 4, 0, 0, 1);
+      this.gaze[0] = wrap(this.aimAt[0] - Math.atan2(_v[0], _v[2])); this.gaze[1] = this.aimAt[1] + Math.asin(clamp(_v[1], -1, 1));
+    }
     // a receiver stays at the ear as the head turns
     if (pin === 'phone') { const I = this.inertia, u = I.on ? clamp(I.t / I.dur, 0, 1) : 1; phoneHold(P, A, u * u * (3 - 2 * u)); }
     return out;
+  }
+
+  /** Empty hands in conversation fall into an easy cascade and never quite hold still. */
+  fingers(dt, mv, H) {
+    const c = this.pose.c, act = this.act;
+    const own = this.acting && !mv.custom && !mv.legacy && (this.seat.on || (this.stance.on && this.stood) || this.loco || (!this.cur.loop && mv.beat));
+    const om = this.overOn && this.over ? this.over.mv : null, odd = om && !om.beat && om.name !== H?.over;
+    const full = !!H && H.kind !== 'worn', two = full && (TWO_HANDED.has(H.kind) || H.kind === 'club') || !!this.P.ball;
+    for (let i = 0; i < 2; i++) {
+      let free = own && !odd && !two && !(i ? full : this.leftFull) ? 1 : 0;
+      if (free && this.seat.on) { const S = this.seat, a = S.way.arms[S.flip ? 1 - i : i]; if (/^(w1|stick|steeple)/.test(a) || /Read|Phone|Polish|Ball/.test(S.name)) free = 0; }
+      this.free[i] = !this.started || this.fadeNext === 0 ? free : damp(this.free[i], free, 8, dt);
+      if (this.free[i] < 0.01) continue;
+      const k = this.free[i], up = act.arm[i], x = act.arm2[i];
+      if (this.stood && this.stance.on && this.stance.kind[i] === 'hang') cascade(c, i, k * (1 - up) * (1 - x), 0.3, 0.6, 0.25);
+      else if (this.loco && this.moveW > 0.05) cascade(c, i, k * this.moveW, 0.25, 0.6, 0.25);
+      if (x > 0.01) cascade(c, i, k * x, 0.22, 0.7, 0.4);
+      const shut = clamp((Math.min(c[i * 7 + 2], c[i * 7 + 3]) - 0.6) / 0.2, 0, 1);
+      stir(c, i, this.time, TUNE.stirCurl * k * (1 - shut) * (1 + up), act.id % 89);
+    }
   }
 
   /** Advances the performance of whatever this person is saying or hearing. */
@@ -445,9 +476,9 @@ export class Animator {
     if (this.leftFull) b[0] = true;
     const om = this.overOn && this.over ? this.over.mv : null;
     if (om && om !== gripMv && om !== mv) {
-      if (!om.loop) room = room.full ? room : room.none ? NONE : { ...room, torso: room.torso * 0.3, head: om.mask === 'head' ? 0 : room.head * 0.3, arms: [0, 0], fidget: null, after: null };
+      if (!om.loop) room = room.full ? room : room.none ? NONE : { ...room, give: room.torso, torso: room.torso * 0.3, head: om.mask === 'head' ? 0 : room.head * 0.3, arms: [0, 0], fidget: null, after: null };
       else if (om.mask === 'sideR' || om.mask === 'armR') b[1] = true;
-      else if (om.mask !== 'head') room = room.full ? room : { ...room, torso: room.torso * 0.3, head: room.head * 0.6, arms: [0, 0], fidget: null, after: null };
+      else if (om.mask !== 'head') room = room.full ? room : { ...room, give: room.torso, torso: room.torso * 0.3, head: room.head * 0.6, arms: [0, 0], fidget: null, after: null };
     }
     act.update(dt, room, b);
   }
@@ -469,24 +500,45 @@ export class Animator {
   /** Turns neck and head toward `target` (model space). */
   track(dt, mv) {
     const P = this.P, out = this.pose, T = TUNE;
-    let yaw = 0, pitch = 0, on = 0; this.gaze[0] = this.gaze[1] = 0;
+    let yaw = 0, pitch = 0, on = 0, y0 = 0, p0 = 0; this.gaze[0] = this.gaze[1] = 0; this.aimAt = null;
     const allow = mv.lie || mv.air ? 0 : out.c[CH.look];
     if (this.target && allow > 0.01) {
       const h = P.at(HEAD), x = this.target[0] - h[0], y = this.target[1] - h[1] - 0.08, z = this.target[2] - h[2];
-      const y0 = Math.atan2(x, z), p0 = -Math.atan2(y, Math.hypot(x, z));
+      y0 = Math.atan2(x, z); p0 = -Math.atan2(y, Math.hypot(x, z));
       if (Math.abs(y0) < T.lookDropRad) {
         on = allow; yaw = clamp(y0, -T.lookMaxYawRad, T.lookMaxYawRad); pitch = clamp(p0, -T.lookMaxPitchRad, T.lookMaxPitchRad);
         this.gaze[0] = y0 - this.lookYaw * this.lookW * T.lookShare; this.gaze[1] = p0 - this.lookPitch * this.lookW * T.lookShare;
       }
     }
-    this.lookW = damp(this.lookW, on, T.lookInPerSec, dt);
-    if (on) { this.lookYaw = damp(this.lookYaw, yaw, T.lookTurnPerSec, dt); this.lookPitch = damp(this.lookPitch, pitch, T.lookTurnPerSec, dt); }
+    // someone who has just appeared is already looking
+    const now = this.acting && on && this.act.age < 0.12;
+    this.lookW = now ? on : damp(this.lookW, on, T.lookInPerSec, dt);
+    if (now) { this.lookYaw = yaw; this.lookPitch = pitch; }
+    else if (on) { this.lookYaw = damp(this.lookYaw, yaw, T.lookTurnPerSec, dt); this.lookPitch = damp(this.lookPitch, pitch, T.lookTurnPerSec, dt); }
     if (this.lookW < 0.01) return;
     const S = P.fk(), w = this.lookW * T.lookShare;
+    let ay = this.lookYaw, ap = this.lookPitch, jut = 0;
+    const talk = this.acting && this.act.room.swivel !== undefined;
+    if (talk) {
+      // the neck goes only so far round; the eyes cover the rest
+      qrot(_v, 0, S.wq, UCHEST * 4, 1, 0, 0); const chest = Math.atan2(-_v[2], _v[0]);
+      ay = chest + rein(wrap(ay - chest), T.neckMaxRad);
+      if (this.seat.on) {
+        ay = rein(ay, T.seatLookRad);
+        // a slumped sitter keeps the neck carried forward and the chin a little down
+        jut = this.seat.jut; ap = Math.max(ap, -0.08) + this.seat.chin * 1.3;
+        ap = lerp(this.lookPitch, ap, Math.min(1, jut * 5));
+      }
+      if (on) { this.aimAt = this.aimTo; this.aimTo[0] = y0; this.aimTo[1] = p0; }
+    }
     // aim in model space, shared between neck and head
-    qeuler(_q, 0, this.lookPitch, this.lookYaw, 0);
+    qeuler(_q, 0, ap, ay, 0);
     qinvmul(_q2, 0, S.wq, UCHEST * 4, _q, 0);
     const half = _h; qid(half); qnlerp(half, 0, half, 0, _q2, 0, 0.4);
+    if (jut > 0.01) {
+      qmul(_q3, 0, S.wq, UCHEST * 4, half, 0); qaxis(_q2, 0, Math.cos(ay), 0, -Math.sin(ay), jut); qmul(_q3, 0, _q2, 0, _q3, 0);
+      qinvmul(half, 0, S.wq, UCHEST * 4, _q3, 0);
+    }
     qnlerp(out.q, NECK * 4, out.q, NECK * 4, half, 0, w);
     S.fk(out, NECK, HEAD + 1);
     qinvmul(_q2, 0, S.wq, NECK * 4, _q, 0);

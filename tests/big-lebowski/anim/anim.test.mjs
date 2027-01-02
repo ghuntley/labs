@@ -319,3 +319,72 @@ test('called gestures aim at whoever is looked at and leave the eyes on them', a
   }
   f.dispose();
 });
+
+test('a slump curves the back, bends the knees and keeps the chin down', async () => {
+  const THREE = await mod('gfx/three.js');
+  const f = await body('dude'), P = f.an.P; f.an.act.fidgetIn = 1e9;
+  const pitch = b => -Math.asin(P.dir(b, 0, 0, 1)[1]);
+  for (const w of ['sprawl', 'slouch', 'lounge2', 'drape']) {
+    place(f, sofa()); f.look = null; f.params = { posture: w }; f.play('sitSlouch', 0, { restart: true }); run(f, 0.4, null, 0.1);
+    for (const s of 'LR') assert.ok(dist(P.at('thigh' + s), P.at('foot' + s)) / P.legLen < 0.86, `${w}: knee ${s} bent`);
+    assert.ok(pitch('upperChest') - pitch('spine') > 0.45 && pitch('chest') > pitch('spine') && pitch('upperChest') > pitch('chest'), `${w}: the back curves`);
+    assert.ok(pitch('head') > -0.05, `${w}: chin down (${pitch('head')})`);
+    f.look = new THREE.Vector3(1, 1.5, 1.5); run(f, 1, null, 0.1);
+    assert.ok(pitch('head') > -0.12, `${w}: chin down while looking (${pitch('head')})`);
+    assert.ok(P.at('head')[2] > P.at('neck')[2] + 0.04, `${w}: neck carried forward`);
+  }
+  f.dispose();
+});
+
+test('speakers turn partway with the torso and keep the head within reach of the body', async () => {
+  const THREE = await mod('gfx/three.js');
+  const yaw = (P, b) => { const d = P.dir(b, 1, 0, 0); return Math.atan2(-d[2], d[0]); };
+  for (const [id, mv, a] of [['walter', 'sit', -1.3], ['dude', 'sitSlouch', 1.2], ['walter', 'idle', 1.3]]) {
+    fresh({}); const f = await body(id); f.an.act.fidgetIn = 1e9;
+    if (mv !== 'idle') { place(f, sofa()); f.params = { posture: mv === 'sit' ? 'square' : 'slouch' }; }
+    f.play(mv, 0, { restart: true }); hush(f, 0.5);
+    const P = f.an.P, h = P.at('head'), was = yaw(P, 'upperChest');
+    f.look = new THREE.Vector3(h[0] + Math.sin(a) * 1.5, h[1] + 0.08, h[2] + Math.cos(a) * 1.5);
+    let neck = 0, most = 0;
+    speak(f, line('angry', undefined, { dur: 2.5 }), () => { const d = yaw(P, 'head'); neck = Math.max(neck, Math.abs(d - yaw(P, 'upperChest'))); most = Math.max(most, Math.abs(d)); });
+    assert.ok((yaw(P, 'upperChest') - was) * Math.sign(a) > 0.15, `${id} ${mv}: the torso turns (${yaw(P, 'upperChest') - was})`);
+    assert.ok(neck < 1.0, `${id} ${mv}: neck ${neck}`);
+    if (mv !== 'idle') assert.ok(most < 1.1 && most > 0.5, `${id} ${mv}: head ${most}`);
+    f.dispose();
+  }
+});
+
+test('empty hands fall into a cascade from forefinger to little finger', async () => {
+  const { cascade, fingerPose, HAND_POSES } = await mod('cast/anim/hands.js');
+  const c = Float32Array.from([0.2, 0.3, 0.1, 0.4, 0.35, 1, 0.4, 0.5, 0.1, 0.9, 0.95, 1, 0.5, 0.8]);
+  cascade(c, 0); cascade(c, 1);
+  for (let i = 1; i < 4; i++) assert.ok(c[i + 1] > c[i], `cascade ${c}`);
+  assert.ok(c[5] <= 0.41);
+  assert.ok(c[8] < 0.2 && c[9] > 0.8, 'a point survives');
+  const q = new Float32Array(60);
+  for (const n in HAND_POSES) for (const s of [0, 1]) for (const k of [0, 0.5, 1]) assert.ok(fingerPose(q, HAND_POSES[n], 0, s, k).every(Number.isFinite), n);
+  for (const mv of ['idle', 'sit']) {
+    fresh({}); const f = await body('dude', mv); f.an.act.fidgetIn = 1e9; f.params = mv === 'idle' ? { stance: 'loose' } : { posture: 'slouch' }; f.play(mv, 0, { restart: true }); hush(f, 0.5);
+    const k = f.an.pose.c;
+    for (const o of [0, 7]) assert.ok(k[o + 4] - k[o + 1] > 0.1 && k[o + 5] < 0.5, `${mv}: idle fingers ${Array.from(k.slice(o, o + 7))}`);
+    let flat = 0, n = 0;
+    speak(f, line('warm'), () => { for (let i = 0; i < 2; i++) if (f.an.act.arm[i] > 0.9) { n++; if ((k[i * 7 + 2] + k[i * 7 + 3]) / 2 < 0.15 || k[i * 7 + 5] > 0.6) flat++; } });
+    assert.ok(flat <= n * 0.1, `${mv}: stiff fingers in ${flat} of ${n}`);
+    f.dispose();
+  }
+});
+
+test('at the corner of a table the hands and the glass find its top', async () => {
+  const THREE = await mod('gfx/three.js'), g = new THREE.Group(), b = new THREE.BoxGeometry(0.086, 0.1, 0.086); b.translate(0, 0.05, 0); g.add(new THREE.Mesh(b));
+  const { propNow } = await mod('cast/anim/holding.js');
+  const top = [-0.04, 0.72, 0.34, 1.2, 0.76, 1.1];
+  const R = survey(boxes(FLOOR, ...sofa(0.43), top), 0.45);
+  assert.ok(Math.abs(R.table.x0 + 0.04) < 0.06 && R.table.x1 > 0.6);
+  const f = await body('dude'); f.an.act.fidgetIn = 1e9; place(f, [...sofa(0.43), top]);
+  f.carry('drink', g); f.setOverlay(f.gripOver); f.params = { posture: 'forearms' }; f.play('sitTable', 0); run(f, 0.5);
+  const P = f.an.P, cup = propNow(P, f.held.info).at, l = P.grip(0);
+  for (const q of [cup, l]) assert.ok(q[0] > top[0] && q[2] > top[2] && q[1] > 0.74 && q[1] < 0.9, `on the table (${q})`);
+  assert.ok(l[0] > cup[0] + 0.08, 'side by side');
+  assert.ok(P.at('hips')[2] > 0 && P.at('hips')[0] > 0.02, `drawn up to it (${P.at('hips')})`);
+  f.dispose();
+});

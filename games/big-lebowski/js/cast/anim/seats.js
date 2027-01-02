@@ -7,7 +7,7 @@ import { clamp, lerp, smooth, noise, spring } from './math.js';
 import { bank, sample, meanPose } from './clips.js';
 import { additive, sway } from './blend.js';
 import { hash, rng, chuckle } from './acting.js';
-import { survey, above, nudge } from './contact.js';
+import { survey, above, nudge, edgeAt } from './contact.js';
 import { cupHold, heldAs, readHold, phoneHold, norm, cross, add, sub } from './holding.js';
 import { ROOMS } from './rooms.js';
 import { bearing } from './manner.js';
@@ -23,6 +23,9 @@ export const SITTING = {
   propMaxRad: 0.58,  // deepest lean taken to bring the forearms down onto the thighs
   propEasyRad: 0.46, // the same when nobody asked for a forward lean
   tableMaxRad: 0.4,
+  legMax: 0.83,      // furthest a seated leg stretches, as a share of its length
+  tableGapM: 0.05,   // room left between belly and table edge when drawing up to it
+  tableShiftM: 0.06, // furthest a sitter shifts sideways toward a table off to one side
 };
 
 const _p = new Pose(), _o = new Pose();
@@ -44,7 +47,7 @@ export class Seat {
   constructor(an) {
     this.an = an; this.on = false; this.style = null; this.way = null; this.flip = false; this.env = null; this.key = '';
     this.t = 0; this.mix = 1; this.from = null; this.age = 0; this.next = 10; this.lean = new Float64Array(4);
-    this.pin = [0, 0]; this.room = null; this.held = false; this.fits_ = new Map();
+    this.pin = [0, 0]; this.jut = 0; this.chin = 0; this.room = null; this.held = false; this.fits_ = new Map();
   }
 
   /** Looks over the place this body has sat down in. */
@@ -102,6 +105,8 @@ export class Seat {
     if (this.kind === 'car' && w === 'rideBack' && E.near[i] < 0.7) return false;
     if (w === 'rideTurn' && E.pal !== sg(i)) return false;
     if ((w === 'oneArm' || w === 'barTurn' || w === 'barBack') && E.pal && E.pal !== -sg(i)) return false;
+    // one arm on a table that lies off to one side is the arm on that side
+    if (w === 'oneArm' && this.table?.edge && (flip ? this.table.x0 : -this.table.x1) > -0.2) return false;
     return true;
   }
 
@@ -163,7 +168,8 @@ export class Seat {
       if (T && BUSY.has(name)) T = null;
       if (!T && (name === 'sitTable' || WAYS[p.posture]?.table)) T = { y: E.h + 0.31, z: 0.28 };
       if (!T && kind === 'stool') T = { y: E.h + 0.32, z: 0.34 };
-      const was = this.name; this.table = T; this.name = name; this.asked = p.posture; this.turn = turn;
+      const was = this.name; this.table = T;
+      this.tableM = T?.edge ? { ...T, x0: -T.x1, x1: -T.x0, edge: T.edge.slice().reverse(), under: T.under.slice().reverse() } : T; this.name = name; this.asked = p.posture; this.turn = turn;
       const want = name === 'sitForward' || name === 'sitAngry' ? 0.8 : name === 'sitSlouch' ? -0.8 : 0;
       this.want = want;
       const pick = WAYS[p.posture] ? [p.posture, !!p.mirror] : name === 'sitTurned' ? ['barSide', turn > 0] : this.choose(name, want);
@@ -203,6 +209,7 @@ export class Seat {
   roomFor(name) {
     const base = ROOMS[name], S = this;
     const r = { ...base, table: !!this.table, fidget: base.fidget ? (this.table ? 'table' : 'sit') : null, busy: [0, 0], pal: this.env.pal * 0.8 };
+    r.swivel = this.kind === 'car' || this.kind === 'chair' || FIXED.has(name) ? 0 : this.table ? 0.6 : 1;
     if (this.table) { r.one = true; r.level = 0.8; }
     if (this.kind === 'car') r.wide = 0.42;
     r.after = (P, i, w) => S.clear(P, i, w);
@@ -214,12 +221,14 @@ export class Seat {
   clear(P, i, w) {
     const T = this.table, K = skinOf(P);
     if (T) {
-      const g = P.grip(i);
+      const g = P.grip(i), tz = edgeAt(T, g[0]);
       // over a table gestures rise from the forearm: fold the space below the top up above it
       const k = smooth(w * 1.5), lo = T.y + 0.05, y = g[1] < lo + 0.22 ? lo + 0.22 * Math.exp((g[1] - lo - 0.22) / 0.22) : g[1];
-      const z = g[2] < T.z ? T.z - (T.z - g[2]) * 0.4 : g[2];
-      nudge(P, i, 0, (y - g[1]) * k, (z - g[2]) * k);
-      if (P.grip(i)[2] > T.z - 0.05) above(P, i, T.y + 0.01, T.z - 0.05, 0.04);
+      const z = g[2] < tz ? tz - (tz - g[2]) * 0.4 : g[2];
+      // and clear of a glass held in the other hand
+      let dx = 0; if (i === 0 && this.held && T.edge && T.x0 > -0.2) dx = Math.max(0, T.x0 + 0.24 - g[0]) * k;
+      nudge(P, i, dx, (y - g[1]) * k, (z - g[2]) * k);
+      if (P.grip(i)[2] > tz - 0.05) above(P, i, T.y + 0.01, tz - 0.05, 0.04);
     }
     // out of the lap and the belly
     const k = Math.min(1, w * 2.5);
@@ -244,8 +253,9 @@ export class Seat {
     if (this.from) {
       const F = this.from;
       this.build(P, p, A, F);
-      _o.copy(P.pose);
+      _o.copy(P.pose); const j0 = this.jut, c0 = this.chin;
       this.build(P, p, A, this);
+      this.jut = lerp(j0, this.jut, smooth(this.mix)); this.chin = lerp(c0, this.chin, smooth(this.mix));
       // the body leads and the limbs follow a beat behind, with a little lift of the weight between
       const u = smooth(this.mix), v = smooth((this.mix - 0.15) / 0.85), lift = Math.sin(Math.PI * this.mix);
       _p.copy(P.pose); P.pose.copy(_o); P.pose.blend(_p, u);
@@ -259,7 +269,7 @@ export class Seat {
 
   context(P, W, flip, jit) {
     const E = this.env, I = i => (flip ? 1 - i : i); this.curFlip = flip;
-    return { h: E.h, P, W, S: this, K: skinOf(P), T: this.table, back: E.back ?? -0.26, backTop: E.back === null ? 0 : E.backTop, rake: E.rake, edge: E.edge, deep: E.deep,
+    return { h: E.h, P, W, S: this, K: skinOf(P), T: flip && this.tableM || this.table, back: E.back ?? -0.26, backTop: E.back === null ? 0 : E.backTop, rake: E.rake, edge: E.edge, deep: E.deep,
       rest: [E.rest[I(0)], E.rest[I(1)]], floor: [E.floor[I(0)], E.floor[I(1)]], ahead: E.ahead,
       room: [0, 1].map(i => Math.min(E.side[I(i)], E.near[I(i)] * 0.55)), pin: [1, 1], t: this.t, jit, kind: this.kind };
   }
@@ -273,10 +283,11 @@ export class Seat {
     P.tilt(-tilt, yaw * 0.35, -roll * 0.25);
     // the lower back carries on from the pelvis and the upper back rounds over, so that the chest ends at `pitch`
     const bend = pitch + tilt;
-    P.rot(B.spine, bend * 0.25 - curl * 0.5, yaw * 0.2, -roll * 0.3);
-    P.rot(B.chest, bend * 0.35 + curl * 0.1, yaw * 0.22, -roll * 0.3);
-    P.rot(B.upperChest, bend * 0.4 + curl * 0.4, yaw * 0.23, -roll * 0.15);
-    if (W.sh) P.shoulders(W.sh, W.sh * 0.8);
+    const A = W.arc;
+    P.rot(B.spine, A ? bend * A[0] : bend * 0.25 - curl * 0.5, yaw * 0.2, -roll * 0.3);
+    P.rot(B.chest, A ? bend * A[1] : bend * 0.35 + curl * 0.1, yaw * 0.22, -roll * 0.3);
+    P.rot(B.upperChest, A ? bend * A[2] : bend * 0.4 + curl * 0.4, yaw * 0.23, -roll * 0.15);
+    if (W.sh || W.round) P.shoulders(W.sh || 0, (W.sh || 0) * 0.8 + (W.round || 0));
     if (roll) { P.shoulder(0, -roll * 0.3); P.shoulder(1, roll * 0.2); }
     if (F.drop) P.shoulders(-F.drop, F.drop * 1.8);
     if (this.an.M) bearing(P, this.an.M, this.t, 0.6, { name: this.name });
@@ -298,15 +309,24 @@ export class Seat {
     // how far the back stands off the backrest (negative: inside it)
     const gap = () => {
       let g = 9;
-      for (const [n, u] of BACKS) { const q = K.front(P, n, u, 0, -1).p; if (q[1] < E.h + E.backTop - 0.03) g = Math.min(g, q[2] - backZ(q[1])); }
+      for (const [n, u] of W.arc ? BACKS2 : BACKS) { const q = K.front(P, n, u, 0, -1).p; if (q[1] < E.h + E.backTop - 0.03) g = Math.min(g, q[2] - backZ(q[1])); }
       return g;
     };
     const set = () => this.torso(C, F, false);
     set();
     const home = HOME[this.name];
     const settle = () => {
-      const leans = known && F.pitch < 0.08 && F.tilt > 0.1 && !W.table;
-      if (leans && F.tilt > 0.3) {
+      const leans = known && (F.pitch < 0.08 || W.arc) && F.tilt > 0.1 && !W.table;
+      if (leans && W.arc && W.tilt > 0.4 && this.kind === 'seat') {
+        // sunk back: the hips keep forward on the seat and the lower back reclines until it meets the backrest,
+        // while the shoulders stay rounded over
+        for (let n = 0; n < 5; n++) {
+          const g = gap(); if (g > 8 || Math.abs(g) < 0.01) break;
+          const d = clamp(g * 2.5, -0.15, 0.15);
+          F.tilt = clamp(F.tilt + d, W.tilt - 0.2, W.tilt + 0.08); F.pitch = clamp(F.pitch - d * 0.4, W.pitch - 0.06, W.pitch + 0.1); set();
+        }
+        const g = gap(); if (g < 8) { F.fwd = clamp(F.fwd - g, -0.06, (W.fwd || 0) + 0.06); set(); }
+      } else if (leans && F.tilt > 0.3) {
         // sunk back: the hips stay forward and the back tips until the shoulders meet the backrest
         for (let n = 0; n < 4; n++) {
           const g = gap(); if (g > 8 || Math.abs(g) < 0.01) break;
@@ -349,17 +369,41 @@ export class Seat {
         F.pitch += d; F.tilt -= d * 0.6; F.drop = Math.min(0.08, F.drop + 0.03);
       }
     } else if (W.table && C.T) {
-      const T = C.T, ey = T.y + K.elbow;
+      const T = C.T, ey = T.y + K.elbow, own = this.kind === 'seat';
+      let most = 0.06;
+      if (own) {
+        // a table off to one side: shift over toward it
+        if (T.edge && (T.x0 > -0.3 || T.x1 < 0.3)) F.x += clamp((Math.max(T.x0, -0.6) + Math.min(T.x1, 0.6)) / 2 * 0.3, -SITTING.tableShiftM, SITTING.tableShiftM);
+        // draw up to the table, and sit tall at a high one
+        const high = clamp((T.y - C.h - 0.29) / 0.06, 0, 1);
+        F.y += 0.025 * high; F.pitch -= 0.06 * high;
+        set();
+        let room = 1;
+        for (const x of [-0.1, 0, 0.1]) for (const [n, u] of BACKS) {
+          const q = K.front(P, n, u, x, 1).p; if (q[0] < (T.x0 ?? -9) || q[0] > (T.x1 ?? 9) || Math.abs(q[1] - T.y) > 0.12) continue;
+          room = Math.min(room, edgeAt(T, q[0]) - SITTING.tableGapM - q[2] - (W.prop ? 0 : 0.06));
+        }
+        if (room === 1) room = 0;
+        // nor so far that the knees meet a panel beneath it
+        if (T.under && walled(T.under)) room = Math.min(room, T.under[6] - P.thigh * 0.85 - F.fwd);
+        most = clamp(F.fwd + Math.max(0, room), 0.06, Math.max(0.06, Math.min(0.16, C.edge - 0.1)));
+        if (room > 0) F.fwd = Math.min(most, F.fwd + room);
+        most = Math.max(most, F.fwd);
+      }
       for (let n = 0; n < 6; n++) {
         set();
         let short = -1;
         for (let i = 0; i < (W.prop === 'table' ? 2 : 1); i++) {
           const s = shoulder(P, i);
-          short = Math.max(short, W.prop ? dist(s, [s[0] + sg(i) * 0.06, ey, Math.max(T.z, s[2] + 0.08)]) - la * 1.08 : dist(s, [sg(i) * 0.14, T.y + 0.03, T.z + 0.06]) - P.armLen * 0.92);
+          if (own) {
+            // the forearm need only come to bear on the edge
+            const q = onT(C, i, W.prop ? 0.12 : 0.14, 0.08), e = edgeAt(T, q[0]);
+            short = Math.max(short, W.prop ? dist(s, [lerp(s[0], q[0], 0.6), ey, Math.max(e, s[2] + 0.08)]) - la * 1.25 : dist(s, [q[0], T.y + 0.03, q[2]]) - P.armLen * 0.92);
+          } else short = Math.max(short, W.prop ? dist(s, [s[0] + sg(i) * 0.06, ey, Math.max(T.z, s[2] + 0.08)]) - la * 1.08 : dist(s, [sg(i) * 0.14, T.y + 0.03, T.z + 0.06]) - P.armLen * 0.92);
         }
         if (short <= 0.005) break;
-        F.pitch = Math.min(Math.max(F.pitch, W.prop ? SITTING.tableMaxRad : 0.3), F.pitch + short * 1.5); F.fwd = Math.min(0.06, F.fwd + short * 0.4);
-        if (W.prop) F.drop = Math.min(0.1, F.drop + 0.03);
+        F.pitch = Math.min(Math.max(F.pitch, W.prop ? (own ? SITTING.tableMaxRad * 0.8 : SITTING.tableMaxRad) : 0.3), F.pitch + short * 1.5); F.fwd = Math.min(most, F.fwd + short * 0.4);
+        if (W.prop) F.drop = Math.min(this.kind === 'seat' ? 0.05 : 0.1, F.drop + 0.03);
       }
     } else if (E.wheel && this.name === 'drive') {
       for (let n = 0; n < 3; n++) {
@@ -372,7 +416,7 @@ export class Seat {
     if (C.T && this.kind === 'seat') {
       // keep the belly off the edge of the table
       let over = -1;
-      for (const [n, u] of BACKS) { const q = K.front(P, n, u, 0, 1).p; if (Math.abs(q[1] - C.T.y) < 0.1) over = Math.max(over, q[2] + 0.03 - C.T.z); }
+      for (const [n, u] of BACKS) { const q = K.front(P, n, u, 0, 1).p; if (Math.abs(q[1] - C.T.y) < 0.06) over = Math.max(over, q[2] + 0.01 - edgeAt(C.T, q[0])); }
       if (over > 0) { F.fwd -= Math.min(over, 0.1); set(); }
     }
     if (known) { const g = gap(); if (g < -0.02) { F.fwd += Math.min(-g - 0.02, 0.06); set(); } }
@@ -386,14 +430,18 @@ export class Seat {
     this.torso(C, F, live);
     // the head rides level, carried a little forward in a slump
     const slump = clamp(F.tilt - 0.15, 0, 0.4);
-    P.level(0.9, (W.chin || 0) + slump * 0.1);
-    P.rot(B.neck, slump * 0.5); P.rot(B.head, -slump * 0.5);
+    C.chin = (W.chin || 0) + (W.arc ? slump * 0.1 : 0);
+    P.level(W.arc ? 1 : 0.9, C.chin + slump * 0.1);
+    const jut = slump * (W.arc ? 0.7 : 0.5);
+    if (live) { this.jut = W.arc ? jut : 0; this.chin = W.arc ? C.chin : 0; }
+    P.rot(B.neck, jut); P.rot(B.head, -jut);
     P.head(0, -F.yaw * (this.name === 'sitTurned' ? 0.1 : 0.5), F.roll * 0.6 + (W.cock || 0) + j[3] * 0.05);
   }
 
   /** Where the arms of a posture come to rest, worked out once so that a hand never wavers between two places. */
   rested(C, F, cupAt, armOf) {
     const M = F.arms ||= {}; if (M[cupAt]) return M[cupAt];
+    C.cup = cupAt >= 0;
     const P = C.P, out = M[cupAt] = [null, null];
     this.carry(C, F, false); legs(C, C.W.legs);
     for (let i = 0; i < 2; i++) {
@@ -481,10 +529,16 @@ export class Seat {
     if (T) {
       const hunch = this.name === 'sitHunch';
       at = this.spot(P, hunch ? -0.08 : -0.14, T.z + (hunch ? 0.14 : 0.13));
+      if (T.edge && this.kind === 'seat') {
+        // well onto the top, clear of its corners
+        const w = Math.min(0.12, (T.x1 - T.x0) / 2); at[0] = clamp(at[0], T.x0 + w, T.x1 - w); at[2] = Math.max(at[2], edgeAt(T, at[0]) + 0.12);
+      }
       if (p.stir) { at[0] += Math.cos(p.swirl || 0) * 0.025; at[2] += Math.sin(p.swirl || 0) * 0.025; }
       at[1] = T.y + low + 0.003;
       // the forearm lies back from the glass toward the edge
-      const el = elbowOn(P, 1, T.y + K.elbow, [-0.8, 0.6]); e = poleTo(P, 1, at, el);
+      // reaching across to a table off to the left, the elbow comes in
+      const across = clamp((at[0] - s[0] - 0.02) / 0.15, 0, 1);
+      const el = elbowOn(P, 1, T.y + K.elbow, [lerp(-0.8, -0.15, across), lerp(0.6, 1, across)]); e = poleTo(P, 1, at, el);
       f = norm([at[0] - el[0], 0, at[2] - el[2] + 0.05]);
     } else {
       const q = lap(P, 1, 0.62, -0.15);
@@ -493,7 +547,7 @@ export class Seat {
     }
     // lift it a little with the talk
     const act = this.an.act, k = this.name === 'sitHunch' ? 0 : act.w * clamp(act.amp, 0, 1.2);
-    if (k > 0.01) { at[1] += 0.05 * k - act.pulse[0] * 0.3; at[2] += 0.02 * k; at[0] -= 0.02 * k; }
+    if (k > 0.01) { at[1] += (T ? 0.03 : 0.05) * k - act.pulse[0] * 0.3; at[2] += 0.02 * k; at[0] -= 0.02 * k; }
     // never further than the arm goes
     const max = P.armLen + 0.04, dd = dist(s, at);
     if (dd > max) { const flat = Math.hypot(at[0] - s[0], at[2] - s[2]), r = Math.sqrt(Math.max(0.01, max * max - (at[1] - s[1]) ** 2)); if (flat > r) { at[0] = s[0] + (at[0] - s[0]) * r / flat; at[2] = s[2] + (at[2] - s[2]) * r / flat; } }
@@ -502,15 +556,25 @@ export class Seat {
   }
   /** A place on the table clear of whatever stands there. */
   spot(P, x, z) {
+    const T = this.table;
+    if (T.edge) {
+      // onto the top itself, keeping the same way in from its edge
+      const dz = z - T.z, w = Math.min(0.07, (T.x1 - T.x0) / 2);
+      x = clamp(x + (T.x0 > -0.3 || T.x1 < 0.3 ? clamp((Math.max(T.x0, -0.6) + Math.min(T.x1, 0.6)) / 2, -0.3, 0.3) * 0.45 : 0), T.x0 + w, T.x1 - w);
+      z = edgeAt(T, x) + dz;
+    }
     for (const q of this.env.things) {
       if (Math.abs(q[1] - this.table.y) > 0.1) continue;
       const dx = x - q[0], dz = z - q[2];
       if (Math.abs(dx) < 0.13 && Math.abs(dz) < 0.13) { if (z - 0.1 > this.table.z + 0.04 && dz < 0) z = Math.max(this.table.z + 0.05, q[2] - 0.13); else x = q[0] + (x < 0 ? -0.14 : 0.14) * (Math.abs(q[0]) < 0.2 ? 1 : -1); }
     }
+    if (T.edge) { const w = Math.min(0.07, (T.x1 - T.x0) / 2); x = clamp(x, T.x0 + w, T.x1 - w); z = Math.max(z, edgeAt(T, x) + 0.04); }
     return [x, this.table.y, z];
   }
 }
 const BACKS = [['spine', 0.5], ['chest', 0.6], ['upperChest', 0.3], ['upperChest', 0.6]];
+// a curved back is felt for along its whole length
+const BACKS2 = [['spine', 0.5], ['spine', 1], ['chest', 0.3], ['chest', 0.6], ['chest', 1], ['upperChest', 0.15], ['upperChest', 0.3], ['upperChest', 0.45], ['upperChest', 0.6]];
 const ZERO = new Pose(), LIFE = Float32Array.from({ length: 22 }, (_, i) => ((i >= 1 && i <= 6) || i === 10 ? 1 : 0));
 const ARMS_ONLY = Float32Array.from({ length: 22 }, (_, i) => (i >= 6 && i < 14 ? 1 : 0));
 const LIVE = new Set(['w10', 'w12', 'brow']);
@@ -542,6 +606,8 @@ export function findWheel(T, h) {
 }
 
 // ------------------------------------------------------------ legs
+/** Whether a panel runs right across beneath a table. */
+const walled = U => U.slice(3, 10).every(u => u < 0.75);
 /** Sets a foot down. out, ahead: where the ankle goes. splay: radians the knee falls outward. */
 function plant(C, i, out, ahead, splay = 0.3, toes = 0.2, o = {}) {
   const P = C.P, s = sg(i), hp = P.at(i ? B.thighR : B.thighL);
@@ -551,7 +617,23 @@ function plant(C, i, out, ahead, splay = 0.3, toes = 0.2, o = {}) {
   // feet stay clear of the front of the seat
   let z = Math.min(Math.max(ahead * P.k + (C.F?.fwd ?? 0) * 0.6, C.kind === 'seat' ? C.edge + 0.08 : -9), C.ahead - 0.12);
   let x = s * out + (o.x || 0);
-  const max = P.legLen * 0.975, dy = hp[1] - y, flat = Math.sqrt(Math.max(0.01, max * max - dy * dy)), d = Math.hypot(x - hp[0], z - hp[2]);
+  const U = C.kind === 'seat' && C.T?.under;
+  let stop = 9;
+  if (U && !walled(U) && U.some(u => u > 0.32 && u < 0.75)) {
+    // knees keep clear of whatever stands beneath a table: beside it if there is room, else short of it
+    x += C.F.x * 0.7;
+    const at = q => { let m = 9; for (let d = -0.06; d <= 0.07; d += 0.06) { const u = U[clamp(Math.round((q + d) * 10) + 6, 0, 12)]; if (u > 0.32) m = Math.min(m, u); } return m; };
+    const want = hp[2] + P.thigh * 0.92;
+    stop = at(x);
+    if (stop < want) for (const d of [-0.08, -0.14, 0.08]) {
+      const q = x + d * s; if (q * s < hp[0] * s - 0.06 || q * s > lim) continue;
+      if (at(q) >= want) { x = q; stop = at(q); break; }
+    }
+    if (stop < want) z = Math.max(Math.min(z, stop - 0.08), Math.min(z, C.edge + 0.06));
+    stop = Math.min(stop, 2);
+  } else if (U) x += C.F.x * 0.7;
+  // knees keep some bend
+  const max = P.legLen * (C.kind === 'car' ? 0.95 : o.pitch !== undefined ? 0.93 : SITTING.legMax), dy = hp[1] - y, flat = Math.sqrt(Math.max(0.01, max * max - dy * dy)), d = Math.hypot(x - hp[0], z - hp[2]);
   if (d > flat) { x = hp[0] + (x - hp[0]) * flat / d; z = hp[2] + (z - hp[2]) * flat / d; }
   // a raised knee draws the foot in under it
   if (o.rise) { const want = P.thigh * 0.95, dd = Math.hypot(x - hp[0], z - hp[2]); if (dd > want) { x = hp[0] + (x - hp[0]) * want / dd; z = hp[2] + (z - hp[2]) * want / dd; } }
@@ -559,12 +641,42 @@ function plant(C, i, out, ahead, splay = 0.3, toes = 0.2, o = {}) {
   // the knee heads out along the line to the foot and a little beyond it, held up by the seat
   const sp = splay * clamp((lim - 0.1) / 0.2, 0.3, 1);
   const az = Math.atan2((x - hp[0]) * s, z - hp[2]) + sp * 0.45;
-  const rise = (o.rise ?? 0) + 0.02 - ext * 0.12;
+  const rise = (o.rise ?? 0) + (C.W.arc && C.kind === 'seat' ? -0.015 : 0.03) - ext * 0.06;
   let kx = hp[0] + s * Math.sin(az) * P.thigh, kz = hp[2] + Math.cos(az) * P.thigh;
   if (kx * s > lim + 0.02) { kx = s * (lim + 0.02); kz = hp[2] + Math.sqrt(Math.max(0.01, P.thigh ** 2 - (kx - hp[0]) ** 2)); }
-  const kn = [kx, hp[1] + rise, kz], m = [(hp[0] + x) / 2, (hp[1] + y) / 2, (hp[2] + z) / 2];
+  let pole;
+  if (stop < 9) {
+    // swing the knee out, or in, until it clears
+    const v = [x - hp[0], y - hp[1], z - hp[2]], L = Math.hypot(...v), d = v.map(c => c / L);
+    const along = (P.thigh ** 2 + L * L - P.shin ** 2) / (2 * L), r = Math.sqrt(Math.max(1e-4, P.thigh ** 2 - along * along));
+    const up = norm([-d[0] * d[1], 1 - d[1] * d[1], -d[2] * d[1]]);
+    let out = cross(up, d); if (out[0] * s < 0) out = out.map(c => -c);
+    const base = clamp(sp, -0.3, 0.8); let best = base, bs = 1e9;
+    for (const a of [base, base + 0.2, base + 0.4, base - 0.2, base - 0.4]) {
+      const c = Math.cos(a), n = Math.sin(a), k = [0, 1, 2].map(j => hp[j] + d[j] * along + (up[j] * c + out[j] * n) * r);
+      let u = 9; for (const e of [-0.05, 0, 0.05]) { const q = U[clamp(Math.round((k[0] + e) * 10) + 6, 0, 12)]; if (q > 0.32) u = Math.min(u, q); }
+      const cost = Math.max(0, k[2] + 0.05 - u) * 10 + Math.abs(a - base) * 0.5 + Math.max(0, hp[1] - 0.06 - k[1]) * 5 + (k[0] * s > lim + 0.05 ? 1 : 0);
+      if (cost < bs) { bs = cost; best = a; }
+    }
+    const c = Math.cos(best), n = Math.sin(best);
+    pole = [(up[0] * c + out[0] * n) * s, up[1] * c + out[1] * n, up[2] * c + out[2] * n];
+  } else if (C.W.arc && C.kind === 'seat') {
+    // in a slump the thighs lie level on the seat: swing the knee round the line of the leg to that height
+    const v = [x - hp[0], y - hp[1], z - hp[2]], L = Math.hypot(...v), d = v.map(c => c / L);
+    const along = (P.thigh ** 2 + L * L - P.shin ** 2) / (2 * L), r = Math.sqrt(Math.max(1e-4, P.thigh ** 2 - along * along));
+    const up = norm([-d[0] * d[1], 1 - d[1] * d[1], -d[2] * d[1]]);
+    let out = cross(up, d); if (out[0] * s < 0) out = out.map(c => -c);
+    const c = clamp((rise - along * d[1]) / (r * up[1] || 1), -1, 1);
+    // no further out than asked, nor than there is room for
+    const room = clamp((lim + 0.02 - (hp[0] + d[0] * along) * s) / (r * Math.max(0.3, out[0] * s)), 0, 1);
+    const sn = Math.min(Math.sqrt(1 - c * c), Math.sin(clamp(sp * 1.5, 0, 1.3)), room), cs = Math.sqrt(1 - sn * sn);
+    pole = [(up[0] * cs + out[0] * sn) * s, up[1] * cs + out[1] * sn, up[2] * cs + out[2] * sn];
+  } else {
+    const kn = [kx, hp[1] + rise, kz], m = [(hp[0] + x) / 2, (hp[1] + y) / 2, (hp[2] + z) / 2];
+    pole = [(kn[0] - m[0]) * s, kn[1] - m[1] + (o.rise || 0) * 3, kn[2] - m[2]];
+  }
   const heel = o.pitch ?? (o.rise ? o.rise * 5 : -ext * 0.6);
-  P.foot(i, x, y + (heel < 0 ? -heel * 0.02 : 0), z, { knee: [(kn[0] - m[0]) * s, kn[1] - m[1] + (o.rise || 0) * 3, kn[2] - m[2]], yaw: o.pitch !== undefined || splay < 0 ? toes : Math.max(toes, az * 0.8), pitch: heel });
+  P.foot(i, x, y + (heel < 0 ? -heel * 0.02 : 0), z, { knee: pole, yaw: o.pitch !== undefined || splay < 0 ? toes : Math.max(toes, az * 0.8), pitch: heel });
 }
 function legs(C, L) {
   const P = C.P, K = C.K, r = K.thigh;
@@ -622,6 +734,8 @@ const axis = (P, i) => norm(sub(P.at(i ? B.shinR : B.shinL), P.at(i ? B.thighR :
 /** A direction along thigh i turned `a` radians inward. */
 const inward = (P, i, a) => { const ax = axis(P, i), o = norm(cross(UP, ax)); return add(add([0, 0, 0], ax, Math.cos(a)), o, -Math.sin(a) * sg(i)); };
 const elbow = (i, out = 0.7, up = -0.5, fw = -0.5) => [sg(i) * out, up, fw];
+// elbows of a slumped sitter hang heavy beside the ribs
+const heavy = (C, i, e) => (C.W.arc && C.W.tilt > 0.4 ? [e[0] * 0.65, e[1] - 0.6, e[2]] : e);
 
 /** The furthest along the thigh, up to `u`, that hand i comfortably reaches. */
 function reachU(C, i, leg, u, turn = 0, k = 0.95) {
@@ -647,13 +761,13 @@ function onLap(C, i, u, turn, a, o = {}, leg = top(C, i)) {
     }
     if (r < -0.02) return onBody(C, i, 'hips', 0.75, 0.1, [-1, -0.4], { g: o.g || LIE });
   }
-  palm(P, i, q.p, q.n, f, { e: elbow(i), ...o });
+  palm(P, i, q.p, q.n, f, { ...o, e: heavy(C, i, o.e || elbow(i)) });
 }
 /** A hand on the front of the torso. */
 function onBody(C, i, part, u, x, f, o = {}) {
   const P = C.P, q = C.K.front(P, part, u, x * sg(i)); C.pin[i] = 0;
   const b = B[part];
-  palm(P, i, q.p, q.n, P.dir(b, f[0] * sg(i), f[1], f[2] || 0), { e: elbow(i, 1, -0.5, -0.1), ...o });
+  palm(P, i, q.p, q.n, P.dir(b, f[0] * sg(i), f[1], f[2] || 0), { ...o, e: heavy(C, i, o.e || elbow(i, 1, -0.5, -0.1)) });
 }
 /** Forearm laid along the thigh, the hand hanging past the knee. */
 function along(C, i, o = {}) {
@@ -685,7 +799,9 @@ function onShin(C, i, u, alt, dir, f) {
 
 // on a table
 const onT = (C, i, x, dz) => {
-  const fl = C.S.curFlip ? -1 : 1, q = C.S.spot(C.P, sg(i) * x * fl, C.T.z + dz);
+  const fl = C.S.curFlip ? -1 : 1, q = C.S.spot(C.P, sg(i) * x * fl, C.T.z + dz), T = C.S.table;
+  // beside a glass that had to come across onto a table off to the left
+  if (C.cup && T.edge && T.x0 > -0.2) { q[0] = Math.max(q[0], Math.min(T.x0 + 0.3, T.x1 - 0.07)); q[2] = edgeAt(T, q[0]) + dz; }
   return [q[0] * fl, C.T.y, q[2]];
 };
 /** Brings a point on a level surface within reach, sliding along it. */
@@ -693,11 +809,12 @@ function reachIn(C, i, to, k = 1) {
   const P = C.P, sh = shoulder(P, i), max = (P.armLen + 0.04) * k, dy = to[1] - sh[1], dx = to[0] - sh[0], dz = to[2] - sh[2];
   const flat = Math.hypot(dx, dz), room = Math.sqrt(Math.max(0.01, max * max - dy * dy));
   if (flat <= room) return to;
-  return [sh[0] + dx / flat * room, to[1], Math.max(C.T ? C.T.z + 0.04 : -9, sh[2] + dz / flat * room)];
+  const x = sh[0] + dx / flat * room;
+  return [x, to[1], Math.max(C.T ? edgeAt(C.T, x) + 0.04 : -9, sh[2] + dz / flat * room)];
 }
 /** Forearm lying on the table from an elbow near its edge toward `to`. */
 function foreOn(C, i, to, o = {}) {
-  const P = C.P, K = C.K, T = C.T, s = sg(i), sh = shoulder(P, i), ey = T.y + K.elbow * 0.85 + (o.lift || 0);
+  const P = C.P, K = C.K, s = sg(i), sh = shoulder(P, i), T = C.T.edge ? { y: C.T.y, z: edgeAt(C.T, lerp(sh[0], to[0], 0.6)) } : C.T, ey = T.y + K.elbow * 0.85 + (o.lift || 0);
   const wy = T.y + Math.max(K.wrist, -P.m.palm[1] + 0.004) + (o.lift || 0) + (o.up || 0);
   let el = elbowOn(P, i, ey, [s * (o.out ?? 0.7), 0.7]);
   const w = [to[0], wy, to[2]];
@@ -781,7 +898,7 @@ const ARM = {
   chin: (C, i) => { C.pin[i] = 0; C.P.touch(i, 'chin', [0.0, -0.03, 0.03], { f: [-0.3, 1, -0.2], p: [0, 0.3, -1], e: [0.2, -1, 0.5], g: 'loose' }); },
   steeple: (C, i) => { const P = C.P; C.pin[i] = 0; P.arm(i, [0.03, -0.24, 0.3], { f: [-0.4, 0.7, 0.6], p: [-1, -0.2, 0], e: [1, -0.6, -0.2], g: 'flat' }); },
   // on a table
-  fore: (C, i) => foreOn(C, i, onT(C, i, 0.1, 0.2)),
+  fore: (C, i) => foreOn(C, i, onT(C, i, 0.1, 0.2), { g: [0.28, 0.2, 0.27, 0.35, 0.42, 0.18, 0.3], up: 0.006 }),
   fore2: (C, i) => foreOn(C, i, onT(C, i, 0.07, 0.13), { roll: 1.2, g: LIMP, up: 0.01 }),
   edge: (C, i) => palm(C.P, i, reachIn(C, i, onT(C, i, 0.16, 0.08)), UP, [-sg(i) * 0.3, 0, 1], { e: elbow(i, 0.6, -0.8, -0.4), g: 'relaxed', tilt: 0.2 }),
   stack: (C, i) => foreOn(C, i, onT(C, i, -0.12, i ? 0.15 : 0.1), { out: 1.2, lift: i ? C.K.fore * 1.5 : 0, roll: 0.3, g: 'relaxed' }),
