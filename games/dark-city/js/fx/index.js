@@ -22,6 +22,8 @@ import { will, groundOf } from './will.js';
 import { Scene } from './scene.js';
 import { goalMark } from './goal.js';
 import { Missiles } from './missiles.js';
+import { wreck, cityWatch, breachWatch, tankWatch } from './wreck.js';
+import { Spills } from './spill.js';
 import { makeRng, vec, dirOf, col, hex, num, clamp, isVec, wob, norm, NONE } from './util.js';
 
 export { TUNING, PALETTE };
@@ -123,6 +125,8 @@ export async function createFx(R) {
   const lamps = new Lamps(fx);
   fx.F = new Fields(fx);
   fx.W = will(fx);
+  fx.X = wreck(fx);
+  fx.spills = new Spills(fx);
   root.add(env.grab.group, fx.F.group, Dz.mesh, P.mesh, Rb.mesh);
   env.grab.wantDepth = level >= 1;
 
@@ -317,23 +321,30 @@ export async function createFx(R) {
   };
   fx.debrisTrail = b => {
     if (b.vy > -4 && Math.abs(b.vx) + Math.abs(b.vz) < 5) return;
-    const q = K.puff(b.x, b.y, b.z, clamp(b.rad * 2.2, 0.3, 3), rnd.range(0.7, 1.3), MATTER[b.kind].dust, 0.22, 2.2);
-    vel(q, b.vx * 0.2, b.vy * 0.15, b.vz * 0.2); q.frame = 3 + rnd.int(5); q.erode = 0.2; q.fin = 0.15;
+    const c = fx.X.dustOf(b.kind);
+    if (b.trail || rnd() < 0.4) { // a continuous ribbon of dust drawn out behind
+      const s = K.streak(b.x, b.y, b.z, b.vx * 0.5, b.vy * 0.5, b.vz * 0.5, clamp(b.rad * 0.7, 0.08, 1.5), 0.08, rnd.range(0.5, 0.9), c, 0.18);
+      s.s1 = s.s0 * 2.2; s.drag = 3; s.fin = 0.1; s.fout = 0.8;
+    }
+    const q = K.puff(b.x, b.y, b.z, clamp(b.rad * 2.2, 0.3, 5), rnd.range(0.8, 1.6), c, 0.2, 2.4);
+    vel(q, b.vx * 0.2, b.vy * 0.15, b.vz * 0.2); q.frame = 3 + rnd.int(5); q.erode = 0.1; q.fin = 0.15;
+  };
+  fx.debrisSplit = (p, kind, size) => {
+    const c = fx.X.dustOf(kind), fl = fx.groundAt(p[0], p[2], p[1] + 0.2);
+    fx.X.chips(p, [0, 1, 0], 16, 3 * Math.sqrt(Math.max(0.5, size * 2)), { kind, size: clamp(size * 0.06, 0.012, 0.15), floor: fl, box: size * 0.3 });
+    fx.X.billow(p, [0, 1, 0], 2, clamp(size * 1.2, 0.3, 5), { c, speed: 1.5, a: 0.3, life: 2 });
   };
   // Dust and chips around loose debris the game throws.
   fx.debrisFx = (p, kind, size, count, spread) => {
     if (!count) return;
-    const M = MATTER[kind], fl = fx.groundAt(p[0], p[2], p[1] + 0.1), k = clamp(size / 0.2, 0.5, 6);
-    if (kind === 'glass') { glassBits(fx, p, [0, 0.3, 0], clamp(spread, 0.4, 1.5), fl, 16); return; }
+    const fl = fx.groundAt(p[0], p[2], p[1] + 0.1), k = clamp(size / 0.2, 0.5, 8);
+    if (kind === 'glass') { glassBits(fx, p, [0, 0.3, 0], clamp(spread, 0.4, 1.5), fl, 24); return; }
     if (kind === 'metal') { for (let i = 0, n = K.n(10, 3); i < n; i++) { const q = K.spark(p[0], p[1], p[2], rnd.s(4), rnd.range(0, 4), rnd.s(4), rnd.range(0.3, 0.7)); q.floor = fl; q.bounce = 0.3; } return; }
     const share = fx.spend(0.8);
     // far from the eye, as in the fight above the roofs, small pieces need a larger mark
     const far = clamp(Math.hypot(p[0] - fx.camPos[0], p[1] - fx.camPos[1], p[2] - fx.camPos[2]) / 12, 1, 3);
-    for (let i = 0, n = K.n(clamp(count * 0.4, 3, 10) * share, 2); i < n; i++) {
-      const b = rnd.ball(), q = K.puff(p[0] + b[0] * spread * 0.4, p[1] + b[1] * spread * 0.3, p[2] + b[2] * spread * 0.4, 0.5 * Math.max(k, far) * rnd.range(0.7, 1.3), rnd.range(1.2, 2.4), M.dust, kind === 'wood' ? 0.2 : 0.3, 2.4);
-      vel(q, b[0] * 1.2 * k * far, b[1] * 0.6 * far + 0.3, b[2] * 1.2 * k * far); q.frame = 2 + rnd.int(6); q.erode = 0.12;
-    }
-    for (let i = 0, n = K.n(16 * share, 3); i < n; i++) { const b = rnd.ball(), q = K.chip(p[0], p[1], p[2], rnd.range(0.015, 0.04) * Math.max(k, far * 1.5), rnd.range(1, 2) * Math.sqrt(k)); vel(q, b[0] * 3 * Math.sqrt(k) * far, b[1] * 2 * far + 1.5, b[2] * 3 * Math.sqrt(k) * far); q.floor = fl; }
+    const amt = clamp(count / 16, 0.3, 1.2) * share * 0.7;
+    fx.X.burst(p, null, clamp(Math.max(k > 2 ? 2 + (k - 2) * 0.5 : k * 0.8, far), 0.5, 6), kind, { floor: fl, speed: 2.5, amt, box: clamp(spread * 0.4, 0.2, 4) });
   };
   fx.shatterFx = (ctx, size, maxDim, n) => {
     const { kind, P: p, C, dir, speed } = ctx, s = clamp(maxDim * 0.7, 0.25, 5), M = MATTER[kind];
@@ -348,17 +359,9 @@ export async function createFx(R) {
     }
     if (kind === 'glass') { glassBits(fx, p, dir, clamp(s, 0.3, 2.5), fl, 40 * clamp(s, 0.5, 3)); for (let i = 1; i < 4 * s; i++) glassBits(fx, [C[0] + rnd.s(maxDim * 0.35) * (1 - Math.abs(n[0])), C[1] + rnd.s(maxDim * 0.3) * (1 - Math.abs(n[1])), C[2] + rnd.s(maxDim * 0.35) * (1 - Math.abs(n[2]))], dir, 0.5, fl, 10); return; }
     if (kind === 'metal') { for (let i = 0, k = K.n(24, 6); i < k; i++) { const d = K.cone(dir, 1.2), v = rnd.range(2, 8); const q = K.spark(p[0], p[1], p[2], d[0] * v, d[1] * v, d[2] * v, rnd.range(0.3, 0.9)); q.floor = fl; q.bounce = 0.3; } fx.light(p, PALETTE.spark, 15, 0.2, 6); }
-    const amt = (kind === 'metal' ? 0.3 : kind === 'wood' ? 0.5 : 1) * fx.spend(1);
-    for (let i = 0, k = K.n(14 * amt * clamp(s, 0.6, 3), 3); i < k; i++) {
-      const o = [0, 1, 2].map(a => C[a] + rnd.s(maxDim * 0.4) * (1 - Math.abs(n[a]) * 0.9)), d = K.cone(dir, 1), v = rnd.range(0.3, 1) * Math.min(4, speed * 0.5 + 0.5);
-      const q = K.puff(o[0], o[1], o[2], clamp(s * 0.5, 0.2, 2.5) * rnd.range(0.7, 1.3), rnd.range(1.5, 3.2), M.dust, 0.3 * amt + 0.05, 2.4);
-      vel(q, d[0] * v, d[1] * v + 0.3, d[2] * v); q.drag = 2; q.t = -rnd() * 0.25; q.wind = 0.3; q.frame = 2 + rnd.int(6); q.erode = 0.12;
-    }
-    for (let i = 0, k = K.n(40 * amt, 6); i < k; i++) {
-      const d = K.cone(dir, 1), v = rnd.range(1, 5) * clamp(speed / 5, 0.3, 2);
-      const q = K.chip(p[0] + rnd.s(0.2 * s), p[1] + rnd.s(0.2 * s), p[2] + rnd.s(0.2 * s), rnd.range(0.012, 0.04) * clamp(s, 0.6, 2), rnd.range(1, 2), M.dust.map(c => c * 0.6));
-      vel(q, d[0] * v, d[1] * v + 1, d[2] * v); q.floor = fl;
-    }
+    const amt = fx.spend(1);
+    fx.X.burst(C, dir, clamp(s * 0.8, 0.3, 5), kind, { floor: fl, speed: clamp(speed * 0.6, 1, 6), amt, box: maxDim * 0.3 });
+    if (kind !== 'metal' && maxDim > 1) fx.X.pour([C[0], C[1] + maxDim * 0.3, C[2]], maxDim * 0.6, [n[2], 0, -n[0]], 1.2, { c: fx.X.dustOf(kind), floor: fl, size: 0.06 * s });
     if (kind === 'brick' || kind === 'stone') fx.debris.spawn({ pos: p, count: 8, kind, size: clamp(size * 0.25, 0.05, 0.16), vel: dir.map(v => v * speed * 0.8), spread: 0.4 * s });
     fx.trauma(C, clamp(0.1 * s * (speed / 5), 0, 0.6));
   };
@@ -372,6 +375,7 @@ export async function createFx(R) {
   fx.weather = new Weather(fx);
   fx.scene = new Scene(fx);
   fx.actorAt = (p, r) => fx.scene.actorAt(p, r);
+  fx.scene.makers.push(cityWatch, breachWatch, tankWatch);
   let missiles = null;
   fx.scene.loaders.push(async info => {
     if (info.beats.has('duel')) { if (level > 0) await Promise.resolve(R.preload?.(['concrete'])).catch(() => {}); await (missiles ||= new Missiles(fx)).warm(); }
@@ -405,7 +409,7 @@ export async function createFx(R) {
     }
     for (let i = fx.blasts.length - 1; i >= 0; i--) { const b = fx.blasts[i]; b.t += dt; const k = b.t / b.dur; if (k >= 1) { fx.blasts.splice(i, 1); continue; } b.r = b.R * (1 - (1 - k) ** 2.5); P.blasts.push(b); }
     fx.scene?.update(dt);
-    fx.waters.update(dt);
+    fx.waters.update(dt); fx.spills.update(dt);
     fx.weather.update(dt);
     fx.emitters.update(dt);
     missiles?.update(dt);
@@ -434,7 +438,7 @@ export async function createFx(R) {
 
   function clear() {
     fx.timers.length = 0; fx.blasts.length = 0; fx.flashLog.length = 0; fx.load = 0; fx.lastCurtain = null; fx.lastShot = null;
-    fx.emitters.clear(); fx.beams.clear(); fx.auras.clear(); fx.aliens.clear(); fx.waters.clear(); fx.weather.clear(); fx.debris.clear();
+    fx.spills.clear(); fx.emitters.clear(); fx.beams.clear(); fx.auras.clear(); fx.aliens.clear(); fx.waters.clear(); fx.weather.clear(); fx.debris.clear();
     missiles?.clear(); fx.F.clear(); fx.scene?.clear(); fx.ctx = null; fx.W.ground = groundOf(null, null);
     P.clear(); Dz.clear(); Rb.clear(); lamps.clear();
     fx.decals.forEach(dropDecal); fx.decals.length = 0;
@@ -502,6 +506,7 @@ export async function createFx(R) {
       const hasDir = isVec(o.dir), hasN = isVec(o.normal);
       const n = hasN ? dirOf(o.normal) : [0, 1, 0], d = hasDir ? dirOf(o.dir) : n.slice();
       const s = clamp(num(o.scale, 1) || 1, 0.05, 50), key = BURSTS[name] ? name : ALIASES[name];
+      if (fx.scene.parts.length && fx.scene.take(key, { pos: p, scale: s, o })) return true;
       let buried = null;
       if (!hasN && o.exact !== true && fx.groundFn && !ANCHORED.has(key)) {
         buried = fx.unbury(p, fx.camPos);
