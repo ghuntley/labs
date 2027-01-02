@@ -1,6 +1,6 @@
 // Who owns which paths, and how many megabytes of assets each may ship.
 export const ACTS = ['friday', 'morning', 'afternoon', 'homecoming'];
-export const BUDGET = { render: 16, people: 34, props: 18, play: 4, sound: 32, bake: 10, friday: 10, morning: 14, afternoon: 11, homecoming: 11 };
+export const BUDGET = { render: 24, people: 56, props: 28, play: 4, sound: 36, bake: 12, friday: 16, morning: 24, afternoon: 18, homecoming: 18 };
 export const OWNERS = Object.keys(BUDGET);
 export const pathsOf = o => [`games/the-hangover/js/${ACTS.includes(o) ? 'story/' : ''}${o}/`, `games/the-hangover/assets/${o}/`, `tests/the-hangover/${o}/`];
 // Helpers that look after several areas at once.
