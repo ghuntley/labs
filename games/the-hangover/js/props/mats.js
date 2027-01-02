@@ -101,7 +101,7 @@ export class Mats {
   treat(m, o) { if (this.full) this.R.treat(m, o); return m; }
   get(key, make) { let m = this.cache.get(key); if (!m) { m = make(); m.name = key; m.userData.shared = true; this.cache.set(key, m); } return m; }
 
-  // o: { lamps: uniform, wear, dirt, tint, bump, double, scatter }
+  // o: { lamps: uniform, wear, dirt, tint, gain, bump, double, scatter }
   kit(o = {}) {
     const make = () => {
       const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, side: o.double ? THREE.DoubleSide : THREE.FrontSide });
@@ -109,12 +109,13 @@ export class Mats {
       const def = this.rich ? '#define KIT_DETAIL\n' : '';
       const tint = new THREE.Color(o.tint ?? 0xffffff);
       return this.treat(m, { ...(o.scatter ? { scatter: o.scatter, trans: 0.1, scatterColor: '#ffe8d0' } : {}), kind: 'plain', local: true, wear: o.wear ?? 0.5, dirt: o.dirt ?? 0.3, dust: o.dust ?? 0.05, grimeScale: o.grime ?? 3, imperfections: 0.8, edges: false,
-        hook: { key: 'kit' + (this.rich ? 1 : 0), uniforms: { ...(o.rest || this.noRest), tDetail: this.tDetail, uTile: this.uTile, uLamp: o.lamps || this.lamps, uKit: U(new THREE.Vector4(o.bump ?? 1, 0, 0, 0)), uTint: U(new THREE.Vector3(tint.r, tint.g, tint.b)) },
+        hook: { key: 'kit' + (this.rich ? 1 : 0), uniforms: { ...(o.rest || this.noRest), tDetail: this.tDetail, uTile: this.uTile, uLamp: o.lamps || this.lamps, uKit: U(new THREE.Vector4(o.bump ?? 1, 0, o.gain ?? 1, 0)), uTint: U(new THREE.Vector3(tint.r, tint.g, tint.b)) },
           vhead: VHEAD, vmain: VMAIN, fhead: def + FHEAD + (this.rich ? 'uniform mediump sampler2DArray tDetail; uniform float uTile[16];' : ''),
           sample: KIT, style: 'vKind.y < 0.5 ? 5.0 : vKind.y - 1.0', age: 'wear *= vKind.y < 0.5 ? 0.0 : 1.6; cav = (1.0 - sOcc) * 0.8; foot = 0.0;',
+          after: 'diffuseColor.rgb *= uKit.z;', // gain lifts white linen past the usual albedo ceiling
           normal: NORMAL, emit: EMIT } });
     };
-    return o.lamps || o.own ? make() : this.get(`kit|${o.wear}|${o.dirt}|${o.tint}|${o.double}|${o.bump}|${o.grime}|${o.dust}|${o.scatter}`, make);
+    return o.lamps || o.own ? make() : this.get(`kit|${o.wear}|${o.dirt}|${o.tint}|${o.double}|${o.bump}|${o.grime}|${o.dust}|${o.scatter}|${o.gain}`, make);
   }
 
   // o: { color, color2, metal, metal2, rough, grime }
