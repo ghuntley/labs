@@ -77,7 +77,8 @@ export class Volume {
 const _v = new THREE.Vector3(), _n = new THREE.Matrix3(), _c = new THREE.Color();
 export class Batch {
   constructor() { this.parts = new Map(); }
-  add(groups, matrix, { vol, tint, key = '' } = {}) {
+  // `ranges`, when given, is filled with [material, first index, count] of what was added.
+  add(groups, matrix, { vol, tint, key = '', ranges } = {}) {
     let sc = 1; if (matrix) { _n.getNormalMatrix(matrix); sc = _v.setFromMatrixScale(matrix).x; }
     if (tint) _c.set(tint);
     const L = [0, 0];
@@ -100,6 +101,7 @@ export class Batch {
       }
       const k = g.m + '|' + key;
       if (!this.parts.has(k)) this.parts.set(k, []);
+      if (ranges) { const L = this.parts.get(k); let at = 0; for (const q of L) at += q.idx.length; ranges.push([g.m, at, a.idx.length]); }
       this.parts.get(k).push(a);
     }
   }

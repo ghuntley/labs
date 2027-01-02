@@ -17,6 +17,7 @@ import { buildTrees, leafMaterial, canopies } from './flora.js';
 import { skyView } from './skyview.js';
 import { glaze, glassMesh, glassTarget, glassGeometry, glassOn } from './glassware.js';
 import { liftVessels, buildVessels } from './vessels.js';
+import { loadFine, fineCar, fineMats, dressCar, parkCar, updateFine, clearFine } from './fine.js';
 import { FX, loadFx } from './fx.js';
 import { applyGrades } from './grades.js';
 import { isDecal } from './surfaces.js';
@@ -46,9 +47,10 @@ const UNLIT = new Set(['glow', 'clear', 'decal', 'decal2', 'beacon']);
 export async function loadProps(within) {
   const P = await (PROPS ? PROPS : (loading ||= readProps()));
   if (P.level !== matQuality.level) { P.level = matQuality.level; P.M = {}; }
+  const rich = matQuality.level >= 3 && !!(await loadFine());
   const mats = new Set();
   const walk = (o, depth) => {
-    if (typeof o === 'string') { if (o.length < 24 && P.has(o)) for (const g of P.get(o)) mats.add(g.m); }
+    if (typeof o === 'string') { if (o.length < 24 && P.has(o)) { for (const g of P.get(o)) mats.add(g.m); if (rich) for (const m of fineMats(o.replace(/_s$/, ''))) mats.add(m); } }
     else if (o && typeof o === 'object' && depth < 12) for (const k in o) walk(o[k], depth + 1);
   };
   walk(within, 0);
@@ -124,10 +126,16 @@ export function footprint(name) {
   prints.set(name, B); return B;
 }
 export const hasProp = name => !!PROPS?.has(name);
-export function carMesh(name, lit = false) {
+export function carMesh(name, lit = false, rich = false) {
   const c = PROPS.cars[name], grp = new THREE.Group(); grp.add(propMesh(name, { own: lit }));
   grp.userData.wheels = c.w.map(([x, y, z]) => { const w = new THREE.Group(); w.position.set(x, y, z); const m = propMesh('wheel'); m.scale.setScalar(c.r); w.add(m); grp.add(w); return w; });
-  grp.userData.car = c; return grp;
+  grp.userData.car = c;
+  if (rich && matQuality.level >= 3 && fineCar(name)) {
+    const need = fineMats(name).filter(m => !PROPS.M[m] || !resident(PROPS.M[m]));
+    if (need.length) Promise.all(need.map(propSurf)).then(() => dressCar(grp, name, lit, m => PROPS.M[m])).catch(() => {});
+    else dressCar(grp, name, lit, m => PROPS.M[m]);
+  }
+  return grp;
 }
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
@@ -190,13 +198,13 @@ export class View {
     this.staging.reset(); G.uRain.value = 0;
     this.world.traverse(o => { if (o.userData.own) { if (!o.userData.keepGeo) o.geometry?.dispose(); if (o.userData.ownMat) o.material.dispose(); } if (o.isInstancedMesh) o.dispose(); });
     this.set?.vol?.dispose(); this.set?.sky?.tex.dispose(); if (this.post) { this.post.ao.uniforms.tSkyV.value = null; this.post.ao.uniforms.uSkyK.value.x = 0; this.post.ao.uniforms.uWide.value = 0; } G.uStreet.value.w = 0; G.tVol.value = G.tDir.value = this.blank; G.uWear.value.w = 0; G.uProbe.value.w = 0; this.contacts.begin(); this.contacts.end();
-    this.world.clear(); this.dyn.clear(); this.fx.clear(); this.extraLights = []; this.near = []; this.lighting.reset(); this.post?.cut(); this.post?.T?.motion.clear(); this.set = null; this.backdrop = null; this.land = null; this.flora = null;
+    this.world.clear(); this.dyn.clear(); clearFine(); this.fx.clear(); this.extraLights = []; this.near = []; this.lighting.reset(); this.post?.cut(); this.post?.T?.motion.clear(); this.set = null; this.backdrop = null; this.land = null; this.flora = null;
   }
 
   async load(name, lookName = 'day', opts = {}) {
     const d = await pack(`sets/${name}.bin`);
     nextScene();
-    await loadProps(d.props.filter(e => e[6]?.t).map(e => e[0]));
+    await loadProps(d.props.filter(e => e[6]?.t || (this.q.mat >= 3 && e[0].endsWith('_s'))).map(e => e[0]));
     this.clear();
     const look = { ...LOOKS[lookName] || LOOKS.day, ...(opts.look || {}) };
     const indoor = !d.hf;
@@ -205,7 +213,7 @@ export class View {
     const groups = decode(d);
     const vol = d.vol ? new Volume(d.vol, d.v.vol) : null;
     const batch = new Batch(), G0 = indoor ? glaze(groups) : { groups, meshes: [] }; batch.add(G0.groups, null);
-    const tagged = {};
+    const tagged = {}, parked = [];
     for (const e of d.props) {
       const o = e[6] || {};
       if (o.t) {
@@ -213,9 +221,12 @@ export class View {
         if (vol) { const b = new Batch(); b.add(PROPS.get(e[0]), propMatrix(e), { vol, tint: o.c }); g = new THREE.Group(); for (const { m, g: geo } of b.build()) { const me = new THREE.Mesh(geo, PROPS.M[m]); me.castShadow = me.receiveShadow = true; me.userData.own = true; g.add(me); } }
         else { g = propMesh(e[0]); g.applyMatrix4(propMatrix(e)); }
         (tagged[o.t] = tagged[o.t] || []).push(g); this.world.add(g);
+      } else if (!indoor && this.q.mat >= 3 && !o.c && e[0].endsWith('_s') && isCar(e[0].slice(0, -2)) && fineCar(e[0].slice(0, -2))) {
+        const g = new THREE.Group(), ranges = []; g.applyMatrix4(propMatrix(e)); batch.add(PROPS.get(e[0]), propMatrix(e), { vol, ranges }); parked.push([g, e[0].slice(0, -2), ranges]);
       } else batch.add(PROPS.get(e[0]), propMatrix(e), { vol, tint: o.c });
     }
     const built = batch.build();
+    if (parked.length) { const by = new Map(built.map(b => [b.m, b.g])); for (const [g, n, r] of parked) this.world.add(parkCar(g, n, m => PROPS.M[m] || stand, r, by)); }
     for (const me of G0.meshes) { me.userData.own = true; this.world.add(me); }
     await Promise.all(built.map(async ({ m, g }) => {
       let mat = await surf(m);
@@ -514,7 +525,7 @@ export class View {
     this.staging.update(dt);
     this.updateLights();
     this.land?.update(dt); this.flora?.update(dt);
-    this.cam.updateMatrixWorld(); crowdDetail(this.dyn, this.cam, !!this.fixed);
+    this.cam.updateMatrixWorld(); crowdDetail(this.dyn, this.cam, !!this.fixed); updateFine(this.cam);
     this.lighting.update(settling ? 0 : dt);
     this.fx.update(dt);
     this.survey(dt); this.cutNow = false;

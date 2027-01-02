@@ -75,6 +75,9 @@ export const SURF = {
   // bottles, drinks, balls and other small shiny things
   shine: F('scuff', 0.3, 'tile', 0.1, { vary: 0.06, tone: 0.05, bump: 0.03, coat: 1 }),
   carpaint: F('scuff', 2.4, 'car', 0.36, { metal: 0.2, vary: 0.1, tone: 0.1, bump: 0.03, coat: 0.7 }),
+  // close-up coachwork: deeper lacquer and tinted glazing
+  lacquer: F('scuff', 2.4, 'coach', 0.3, { metal: 0.25, vary: 0.06, tone: 0.04, bump: 0.015, coat: 1, lacquer: 1 }),
+  carglass: { clear: 2 },
   rubber: F('tooth', 0.5, 'chalk', 0.8, { vary: 0.25, tone: 0.5, bump: 0.6, depth: 0.002 }),
   window: F('scuff', 3, 'glass', 0.07, { vary: 0.04, tone: 0, bump: 0.03, f0: 0.06 }),
   // light sources and glazing
@@ -92,6 +95,7 @@ export const KINDS = {
   paint: [0.6, 0.6, 0.6, 1], metal: [0.7, 0.7, 0.7, 2], gilt: [0.6, 0.3, 0.6, 3], glaze: [0.5, 0.3, 0.4, 0], car: [0.15, 0.2, 0.2, 2],
   chalk: [0.4, 0.6, 0.4, 0], leather: [0.6, 0.3, 0.6, 0], cloth: [0.3, 0.3, 0.4, 4], soft: [0.3, 0.1, 0, 0], glass: [0.15, 0.2, 0, 0],
   scan: [0.4, 0.4, 0, 0], label: [0.3, 0.25, 0, 0], decal: [0, 0, 0, 0],
+  trim: [0.1, 0.05, 0, 0], coach: [0.12, 0.04, 0, 0],
   paper: [0.3, 0.5, 0.3, 0], tile: [0.6, 0.5, 0.4, 0], laminate: [0.6, 0.3, 0.5, 1], turf: [0.2, 0.3, 0, 0],
 };
 

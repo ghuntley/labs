@@ -27,6 +27,8 @@ export const R = {
 
   drinkGlow: 1.0, // how much of the room's light gathers in a drink
 
+  fineCars: 6, fineCarM: 45, // how many cars wear their close-up model, and how far off
+
   // print stock: strength of its colour, depth of toe, halation fringe, diffusion
   filmIn: [1, 0.25, 0.2, 0.15], filmOut: [0.7, 0.18, 0.1, 0.1], filmShade: [0.86, 1.04, 1.02], filmHigh: [1.02, 1.0, 0.95],
 

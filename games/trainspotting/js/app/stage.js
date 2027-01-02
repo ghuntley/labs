@@ -1,6 +1,7 @@
 // Puts the director's world on screen: people, props, lights and the camera.
 import * as THREE from '../gfx/three.js';
 import { propMesh, carMesh, loadProps, isCar, hasProp, footprint } from '../gfx/view.js';
+import { driveCar, openDoor } from '../gfx/fine.js';
 import { loadRig, loadChapter, loadActor, trimActors, Actor, Animal, clipDur } from '../cast/actor.js';
 import { Throng } from '../gfx/throng.js';
 import { findSubject, compose, cover, hold, shakeHand, focusOn } from './coverage.js';
@@ -20,6 +21,7 @@ import { tallFov } from '../core/lens.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const v3 = p => V(p.x, p.y, p.z);
+const doors = [];
 const hip = V(), foot = V(), tip = V(), FEET = [['footL', 'toeL'], ['footR', 'toeR']];
 const tmp = V(), frustum = new THREE.Frustum(), pv = new THREE.Matrix4(), ball = new THREE.Sphere(V(), 1.6);
 const CALM = /^(idle|idle2|look|arms|listen|proud|think|nervous|sad|angry)$/;
@@ -127,6 +129,12 @@ export class Stage {
     const f = g.f; g.held = name; f.hold('h', name ? this.mesh(name, false) : null);
     if (f.grip && g.a.haul) { f.grip.kind = 'both'; if (g.a.haul !== 1) { f.grip.o.scale.setScalar(g.a.haul); for (const k of ['lo', 'hi', 'size', 'mid']) f.grip[k].multiplyScalar(g.a.haul); } }
   }
+  // Whether someone stands right beside a stopped car, as its driver would after stepping out.
+  beside(P) {
+    const c = Math.cos(P.ry || 0), s = Math.sin(P.ry || 0);
+    for (const id in this.d.cast) { const a = this.d.cast[id]; if (a.hidden) continue; const dx = a.x - P.x, dz = a.z - P.z; if (Math.abs(dx * c - dz * s) < 1.9 && Math.abs(dx * s + dz * c) < 1.3) return true; }
+    return false;
+  }
   mesh(name, shadow = true) {
     if (isCar(name)) return carMesh(name, !!this.v.look?.lamps);
     if (hasProp(name)) return propMesh(name, { shadow });
@@ -195,10 +203,19 @@ export class Stage {
     for (const id in this.throngs) if (!d.throngs[id]) { this.throngs[id].dispose(); delete this.throngs[id]; }
     for (const id in d.props) {
       const P = d.props[id]; let o = this.props[id];
-      if (!o || o.P !== P) { o?.m.removeFromParent(); o = this.props[id] = { P, m: this.mesh(P.model) }; o.m.scale.setScalar(P.s); this.v.dyn.add(o.m); this.propN++; }
+      if (!o || o.P !== P) { o?.m.removeFromParent(); o = this.props[id] = { P, m: isCar(P.model) ? carMesh(P.model, !!this.v.look?.lamps, true) : this.mesh(P.model) }; o.m.scale.setScalar(P.s); this.v.dyn.add(o.m); this.propN++; }
       o.m.visible = !P.hidden; o.m.position.set(P.x, P.y, P.z); o.m.rotation.set(P.rx, P.ry, P.rz, 'YXZ'); if (o.m.scale.x !== P.s) o.m.scale.setScalar(P.s);
       const W = o.m.userData.wheels; if (W && P.v) for (const w of W) w.children[0].rotation.x += P.v * wdt / o.m.userData.car.r;
+      if (o.m.fine) driveCar(o.m, P.x, P.z, P.ry || 0, P.v || 0, wdt, o.out ||= () => this.beside(P));
+      if (P.model === 's_cabdoor') doors.push(o);
     }
+    // a door opened on a close-up cab opens the cab's own door
+    for (const id in this.props) {
+      const o = this.props[id]; if (!o.m.fine || o.P.model !== 'cab') continue;
+      const D = doors.find(q => !q.P.hidden && Math.hypot(q.P.x - o.P.x, q.P.z - o.P.z) < 0.3);
+      if (openDoor(o.m, !!D) && D) D.m.visible = false;
+    }
+    doors.length = 0;
     for (const id in this.props) if (!d.props[id]) { this.props[id].m.removeFromParent(); delete this.props[id]; }
     for (const id in d.lights) { const L = d.lights[id]; const l = this.lights[id] ||= this.v.addLight(L.p, L.c, L.i, L.r, L.k); l.p = L.p; l.c = L.c; l.r = L.r; l.off = L.off; l.to = L.to; l.angle = L.angle; l.soft = L.soft; l.shadow = L.shadow;
       // with flashes turned down, pulsing lights are evened out

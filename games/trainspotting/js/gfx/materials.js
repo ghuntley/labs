@@ -529,6 +529,15 @@ function surfAge(o) {
     if (isK(K_METAL)) { float rust = smoothstep(0.6, 0.8, gr.b * 0.6 + we.g * 0.4 + (neglect - 0.4) * 0.4 + grime * 0.3) * (1.0 - inside * 0.8) * mix(0.3, 0.8, uK.x);
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.06, 0.02) * (0.6 + we.b), rust); sRough = mix(sRough, 0.85, rust); sMetal *= 1.0 - rust; }
     if (isK(K_CAR)) { float road = saturate((1.0 - vBake.x) * 1.4 + (we.g - 0.5) * 0.3) * 0.4 * (1.0 - up);
+    ${o.lacquer ? `// uv carries metres along and up the body: road film low down, a little dust, flake in the paint
+    { float hy = vMapUv.y; vec2 q = vMapUv;
+      float n1 = texture2D(uNoise, q * vec2(0.9, 1.7)).r, n2 = texture2D(tWeather, q * vec2(0.8, 0.5)).r;
+      sAO = 1.0; // paint is smooth; the finish map only varies its sheen
+      road = saturate((1.0 - smoothstep(0.15, 0.55 + (n1 - 0.5) * 0.2, hy)) * (0.6 + 0.4 * n2) + (1.0 - vBake.x) * 0.3) * 0.5 * (1.0 - up * 0.7);
+      float l = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)), facing = saturate(dot(sN, sV)), solid = smoothstep(0.4, 0.65, l);
+      diffuseColor.rgb *= mix(mix(0.62, 1.12, facing), 1.0, solid); // metallic flake darkens toward grazing angles
+      sMetal = mix(0.45, 0.0, solid);
+      float film = up * smoothstep(0.45, 0.9, n1) * 0.06; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3, 0.28, 0.25), film); sRough += film; }` : ''}
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.13, 0.1), road * 0.5); sRough = mix(sRough, 0.8, road); sCoat = 1.0 - road; }
     if (isK(K_GILT)) { float tarnish = saturate(cav * 2.0 + (1.0 - vBake.x) * 1.5 + (gr.r - 0.6)) * 0.6; diffuseColor.rgb *= 1.0 - tarnish * 0.6; sRough += tarnish * 0.3; }
     if (isK(K_GLAZE) && inside < 0.5) { sRough = max(sRough, 0.7 + (gr.r - 0.5) * 0.2); diffuseColor.rgb *= 0.8; sWorn = 0.45; } // weather takes the polish off marble
@@ -606,7 +615,7 @@ export const reliefSize = S => tier().nmax / (S.depth < 0.008 && !S.metalMap && 
 export function surface(name, { bake = true } = {}) {
   return using(`m:${name}:${bake}:${matQuality.level}`, async () => {
     const S = SURF[name] || SURF.matte, T = tier(), simple = matQuality.level === 0;
-    if (S.clear) return clearGlass();
+    if (S.clear) return S.clear === 2 ? carGlass() : clearGlass();
     if (S.lit || S.beacon) return sign(S);
     if (S.unlit || S.pane || S.lamp) { const m = await emitter(name, S); return draws(m, m.map, m.normalMap, m.userData.hgt); }
     const decal = S.kind === 'decal', big = S.tex === 'scan' || S.tex === 'paintings' || S.atlas || decal ? 2 : 1;
@@ -625,24 +634,24 @@ export function surface(name, { bake = true } = {}) {
     const rich = matQuality.level >= 2;
     const P = { map, normalMap: nor, vertexColors: true, metalness: S.metal, roughness: 1, ...extra };
     let m;
-    if (rich && (S.coat || S.sheen)) m = new THREE.MeshPhysicalMaterial({ ...P, ...(S.coat ? { clearcoat: S.coat, clearcoatRoughness: 0.08 } : { sheen: S.sheen, sheenRoughness: 0.5, sheenColor: new THREE.Color(0.5, 0.5, 0.5) }) });
+    if (rich && (S.coat || S.sheen)) m = new THREE.MeshPhysicalMaterial({ ...P, ...(S.coat ? { clearcoat: S.coat, clearcoatRoughness: S.lacquer ? 0.07 : 0.08 } : { sheen: S.sheen, sheenRoughness: 0.5, sheenColor: new THREE.Color(0.5, 0.5, 0.5) }) });
     else m = new THREE.MeshStandardMaterial(P);
     draws(m, map, nor, hgt);
     const o = { decal, pom: T.steps > 0 && S.depth >= (matQuality.level === 1 ? 0.02 : matQuality.level === 2 ? 0.008 : 0.002),
-      clip: !!S.clip };
+      clip: !!S.clip, lacquer: !!S.lacquer };
     const sss = S.sss || 0, dull = S.kind === 'cloth' || S.kind === 'ground' || S.kind === 'thatch' || decal;
     if (sss) m.defines = { ...m.defines, SSS: '' };
-    const street = rich && !decal && (S.coat || S.metal || S.metalMap || S.atlas || ['glass', 'glaze', 'tile', 'car', 'polish', 'laminate', 'paint'].includes(S.kind));
+    const street = rich && !decal && (S.coat || S.metal || S.metalMap || S.atlas || ['glass', 'glaze', 'tile', 'car', 'coach', 'polish', 'laminate', 'paint'].includes(S.kind));
     if (street) m.defines = { ...m.defines, STREET: '' };
     const scale = S.plain ? 1 / S.tile : 1;
     const uniforms = { tH: U(hgt), uAvg: U(new THREE.Vector3(...avg)),
       uS0: U(new THREE.Vector4(S.depth, S.bump, S.rough || 0, S.vary || 0)), uS1: U(new THREE.Vector4(S.tone || 0, S.tile, imp, wx)),
       uS2: U(new THREE.Vector4(wear, wk, sss * (S.kind === 'soft' ? 0.8 : S.kind === 'cloth' ? 0.5 : 0.15), S.f0 || 0.04)),
-      uS3: U(new THREE.Vector4(S.seams?.[0] || 1, S.seams?.[1] || 1, ['', 'stone', 'plaster', 'metal', 'gilt', 'glass', 'car', 'bark', 'glaze', 'turf'].indexOf(S.kind), scale)),
+      uS3: U(new THREE.Vector4(S.seams?.[0] || 1, S.seams?.[1] || 1, ['', 'stone', 'plaster', 'metal', 'gilt', 'glass', 'car', 'bark', 'glaze', 'turf'].indexOf(S.lacquer ? 'car' : S.kind), scale)),
       uK: U(new THREE.Vector4(S.plain ? 1 : 0, S.metalMap ? 1 : 0, S.depth > 0.01 ? 1 : 0.3, dull ? 0.6 : 1)),
       uF: U(new THREE.Vector4(OUTDOOR.has(S.kind) ? 1 : 0, ['stone', 'roof', 'bark', 'plaster'].includes(S.kind) || name === 'thatch' ? 1 : 0, S.seams ? 1 : 0, S.wet || (WET.has(name) ? 1 : 0))),
       uRimK: U(new THREE.Vector2(['cloth', 'bark', 'thatch'].includes(S.kind) ? 1 : 0, sss)) };
-    const key = `${decal ? 'd' : ''}${o.pom ? 'p' : ''}${o.pom && o.clip ? 'c' : ''}${sss ? 's' : ''}${street ? 'r' : ''}`;
+    const key = `${S.lacquer ? 'l' : ''}${decal ? 'd' : ''}${o.pom ? 'p' : ''}${o.pom && o.clip ? 'c' : ''}${sss ? 's' : ''}${street ? 'r' : ''}`;
     patch(m, { key, bake, vol: true, uniforms,
       vhead: 'attribute vec4 edge; varying vec4 vEdge;', vert: 'vEdge = edge;', fhead: SURF_PARS + 'uniform vec2 uRimK;',
       pre: 'gAO *= mix(1.0, sAO, uK.z > 0.5 ? 0.6 : 0.4);',
@@ -736,6 +745,21 @@ export function clearGlass(tint = 0x0a0c0c, body = 0.06) {
     s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', 'vec3 cg = texture2D(tGrime, (vWPos.xy + vWPos.zy) * 0.9).rgb; float roughnessFactor = 0.04 + smoothstep(0.5, 1.0, cg.r) * 0.12 + cg.g * 0.1;')
       .replace('#include <opaque_fragment>', `{ float F = 0.04 + 0.96 * pow(1.0 - saturate(dot(normal, geometryViewDir)), 5.0);
         gl_FragColor = vec4(totalSpecular + totalDiffuse, clamp(F + ${body.toFixed(2)}, 0.0, 1.0)); }`)
+      .replace('#include <fog_fragment>', '');
+  });
+}
+
+// Car glazing: tinted, seen from outside only, and mirroring the street.
+export function carGlass() {
+  if (matQuality.level === 0) return new THREE.MeshBasicMaterial({ color: 0x101418 });
+  const m = new THREE.MeshStandardMaterial({ color: 0x000000, roughness: 0.03, metalness: 0, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true,
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
+  if (matQuality.level >= 2) m.defines = { ...m.defines, STREET: '' };
+  patch(m, { key: 'carglass', bake: false, vol: true });
+  return extend(m, s => {
+    s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `{ float F = 0.06 + 0.94 * pow(1.0 - saturate(dot(normal, geometryViewDir)), 5.0);
+        float body = gl_FrontFacing ? 0.58 : 0.3;
+        gl_FragColor = vec4(min(totalSpecular, vec3(16.0)) * (gl_FrontFacing ? 1.25 : 0.3) + vec3(0.004, 0.006, 0.006), clamp(body + F * (1.0 - body), 0.0, 1.0)); }`)
       .replace('#include <fog_fragment>', '');
   });
 }
