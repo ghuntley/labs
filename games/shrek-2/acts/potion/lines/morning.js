@@ -1,3 +1,41 @@
 export default {
-  'intro.1': { who: 'fiona', text: 'This part of the story is still being written.', mood: 'calm', power: 0.4, dir: 'placeholder' },
+  'wake.1': { who: 'fiona', text: "Hee hee! Stop it, Shrek, that tickles.", mood: 'amused', power: 0.5, dir: "Sleepy giggle, eyes still closed." },
+  'wake.2': { who: 'fiona', text: "Oh. It's you. Where's Shrek?", mood: 'confused', power: 0.5, dir: "Waking up, warmth turning to concern." },
+  'wake.3': { who: 'fiona', text: "Shrek? Are you out here?", mood: 'anxious', power: 0.5, dir: "Calling softly toward the balcony." },
+  'wake.4': { who: 'fiona', text: "My diary? Oh no. Oh, Shrek, you read this.", mood: 'surprised', power: 0.6, dir: "Dismay sinking into guilt, quieter at the end." },
+
+  'carpets.1': { who: 'lillian', text: "Crimson or scarlet for the ball, Harold?", mood: 'cheerful', power: 0.5, dir: "Light, gracious, holding up fabric." },
+  'carpets.2': { who: 'harold', text: "Hm? Yes. Lovely. Either.", mood: 'anxious', power: 0.4, dir: "Distracted, miles away." },
+  'carpets.3': { who: 'lillian', text: "Do pretend to care about her wedding ball.", mood: 'annoyed', power: 0.6, dir: "Crisp reproach under a polite smile." },
+  'carpets.4': { who: 'harold', text: "I doubt there'll even be a ball.", mood: 'weary', power: 0.5, dir: "Gloomy mutter, avoiding her eyes." },
+  'carpets.5': { who: 'fiona', text: "Mum! Dad!", mood: 'urgent', power: 0.7, dir: "Calling from the top of the steps." },
+  'carpets.6': { who: 'lillian', text: "Good morning, darling.", mood: 'warm', power: 0.5, dir: "Brightening." },
+  'carpets.7': { who: 'harold', text: "What's that, Cedric? Urgent? On my way!", mood: 'panicked', power: 0.7, dir: "Loud fake rescue, scurrying off." },
+  'carpets.8': { who: 'fiona', text: "Mum, have you seen Shrek this morning?", mood: 'anxious', power: 0.5, dir: "Quick, worried." },
+  'carpets.9': { who: 'lillian', text: "I haven't. Ask your father. Speak slowly, dear, he's rather foggy today.", mood: 'sarcastic', power: 0.5, dir: "Dry, elegant, pointed." },
+
+  'pursuit.1': { who: 'cedric', text: "Is something wrong, sire?", mood: 'confused', power: 0.4, dir: "Polite confusion." },
+  'pursuit.2': { who: 'harold', text: "I simply must taste this delicacy!", mood: 'anxious', power: 0.6, dir: "Blustering, then chewing." },
+  'pursuit.3': { who: 'harold', text: "Mmm! Superb. What is it?", mood: 'cheerful', power: 0.6, dir: "Overdone gourmet appreciation." },
+  'pursuit.4': { who: 'cedric', text: "The puppy's breakfast, sire.", mood: 'calm', power: 0.4, dir: "Perfectly straight face." },
+  'pursuit.5': { who: 'harold', text: "Naturally. Off you go.", mood: 'disgusted', power: 0.5, dir: "Swallowing hard, strained dignity." },
+  'pursuit.6': { who: 'fiona', text: "Dad. Where is Shrek?", mood: 'determined', power: 0.6, dir: "Firm, catching up." },
+  'pursuit.7': { who: 'harold', text: "No idea, poppet.", mood: 'anxious', power: 0.5, dir: "Too quick, already turning away." },
+  'pursuit.8': { who: 'harold', text: "Sulking in a bog, I expect, after your little quarrel.", mood: 'sly', power: 0.5, dir: "Airy, walking while talking." },
+  'pursuit.9': { who: 'fiona', text: "You heard us?", mood: 'embarrassed', power: 0.5, dir: "Wincing." },
+  'pursuit.10': { who: 'harold', text: "Half the kingdom did. Brutes will be brutes.", mood: 'sarcastic', power: 0.6, dir: "Sniffy, dismissive." },
+  'pursuit.11': { who: 'harold', text: "Bunting higher! So much to do!", mood: 'anxious', power: 0.6, dir: "Fussing at servants to escape." },
+
+  'standoff.1': { who: 'fiona', text: "You slammed the door on him the day we met!", mood: 'angry', power: 0.7, dir: "Sharp, standing her ground." },
+  'standoff.2': { who: 'harold', text: "Can you blame me? Look how he has spoiled you!", mood: 'angry', power: 0.8, dir: "Erupting, then a flicker of regret." },
+  'standoff.3': { who: 'fiona', text: "He loves the real me. I hoped you would too.", mood: 'sad', power: 0.6, dir: "Hurt but steady." },
+  'standoff.4': { who: 'harold', text: "I'm protecting your future. You should try it.", mood: 'cold', power: 0.5, dir: "Stiff, closing the subject." },
+  'standoff.5': { who: 'fiona', text: "I was.", mood: 'sad', power: 0.4, dir: "Barely above a whisper, left alone." },
+
+  'xopt.1': { who: 'fiona', text: "This is who I am, Dad. It always was.", mood: 'determined', power: 0.7, dir: "Proud and clear." },
+  'xopt.2': { who: 'fiona', text: "Just give him one real chance. Please.", mood: 'pleading', power: 0.6, dir: "Softening, reaching out." },
+
+  'xtra.1': { who: 'servant', text: "Two hundred lanterns for tonight, Princess!", mood: 'cheerful', power: 0.5, dir: "Bustling, proud." },
+  'xtra.2': { who: 'chef', text: "Nobody breathe near the cake!", mood: 'anxious', power: 0.6, dir: "Panicky pastry chef." },
+  'xtra.3': { who: 'fiona', text: "Same hedges. I used to hide from my tutors in here.", mood: 'amused', power: 0.4, dir: "Nostalgic half smile." },
 };
