@@ -7,11 +7,13 @@ export const TUNE = {
   moveStartMps: 0.08, moveBlendPerSec: 10, speedDampPerSec: 12, minStrideMps: 0.35, maxCadence: 1.8, jogFromMps: 2.5,
   leanPerMps2: 0.012, leanMaxRad: 0.12, turnLeanPerRad: 0.05, turnLeanMaxRad: 0.14,
   // gaze
-  lookPerSec: 6, lookBlendPerSec: 5, lookMaxYawRad: 1.25, lookMaxPitchRad: 0.55, lookGiveUpRad: 2.2, chestShare: 0.18,
-  gazePerSec: 28, gazeMaxRad: 0.42, glanceRad: 0.05, glanceEverySec: 1.6,
+  lookBlendPerSec: 5, lookMaxYawRad: 1.25, lookMaxPitchRad: 0.55, lookGiveUpRad: 2.2, chestShare: 0.18,
+  gazePerSec: 40, gazeMaxRad: 0.42, glanceRad: 0.05, glanceEverySec: 1.6, saccadeRad: 0.03,
+  headLagSec: 0.12, headShare: 0.8, headPerSec: 7, avertHead: 0.45, lookHoldSec: 1.2, hearNearM: 4, hearFarM: 9,
   // face
-  faceGain: 0.85, facePerSec: 7, blinkEverySec: 3.6, blinkSec: 0.16, lidRest: 0.16,
-  jawGain: 0.85, lipRound: 0.9, lipWide: 0.8, lipPerSec: 32, nodRad: 0.05, browLift: 0.35,
+  faceGain: 0.85, richGain: 1, moodRest: 0.85, facePerSec: 7, blinkEverySec: 3.6, blinkSec: 0.2, lidRest: 0.16,
+  faceAsym: 0.16, faceDrift: 0.07, tintK: 0.4, afterglow: 0.6, afterglowSec: 8, browBeat: 0.9, listenK: 1.5, speechCheek: 0.12, headGain: 1, alienSpeech: 0.8,
+  jawGain: 0.85, lipRound: 0.9, lipWide: 0.8, lipPerSec: 32, nodRad: 0.05,
   faceM: 16,
   // aligned speech
   speechGain: 1, speechMax: 1.15, speechRest: 0.2, speechSmooth: 1, speechLeadSec: 0.03, sealHoldSec: 0.04, sealRampSec: 0.04,

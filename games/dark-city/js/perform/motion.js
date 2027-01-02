@@ -131,6 +131,7 @@ export class Motion {
 
   motion(dt, s, fresh) {
     const A = this.anims, P = this.pose;
+    this.attend(dt, s, fresh);
     const { name, over, gait } = this.choose(s); if (gait || (s.speed || 0) > T.moveStartMps) this.gaitNow = gait || null;
     const key = name && this.clip(name) ? name : '';
     if (key !== this.curName || !this.started) {
@@ -271,24 +272,40 @@ export class Motion {
       this.rot(B.foreArmL, 0, n(6) * tr * 1.5, 0); this.rot(B.foreArmR, 0, n(7) * tr * 1.5, 0); this.rot(B.handL, n(8) * tr * 3, 0, n(9) * tr * 2); this.rot(B.handR, n(10) * tr * 3, 0, n(11) * tr * 2);
     }
 
-    // gaze
-    const C = this.carry; let ty = 0, tp = 0, on = 0, gy = 0, gp = 0;
-    const look = s.look;
+    // gaze: the eyes go first and the head follows, taking most but not all of the turn
+    const C = this.carry, F = this.pf; let ty = 0, tp = 0, on = 0;
+    const look = s.look, tgt = (this._look ||= V());
     if (look && !s.asleep && !(c?.shut) && this.curName !== 'embrace' && !(this.acting && !this.acting.mask && this.acting.w > 0.5)) {
       if (look.isVector3) vb.copy(look); else vb.set(look[0], look[1], look[2]);
-      this.root.worldToLocal(vb); vb.divideScalar(this.scale);
+      this.root.worldToLocal(vb); vb.divideScalar(this.scale); tgt.copy(vb);
       // direction in the frame of the chest
       this.chain(B.upperChest, qc, vc);
       vb.sub(vc).sub(vd.set(0, this.rest[B.head].y - this.rest[B.upperChest].y + this.faceOff.y, 0.05).applyQuaternion(qc));
+      this.lookD = vb.length() * this.scale;
       vb.applyQuaternion(qd.copy(qc).invert());
       const ay = Math.atan2(vb.x, vb.z), ap = -Math.atan2(vb.y, Math.hypot(vb.x, vb.z));
-      if (Math.abs(ay) < T.lookGiveUpRad) { on = 1; ty = clamp(ay, -T.lookMaxYawRad, T.lookMaxYawRad); tp = clamp(ap, -T.lookMaxPitchRad, T.lookMaxPitchRad); gy = ay; gp = ap; }
+      if (Math.abs(ay) < T.lookGiveUpRad) { on = 1; ty = clamp(ay, -T.lookMaxYawRad, T.lookMaxYawRad); tp = clamp(ap, -T.lookMaxPitchRad, T.lookMaxPitchRad); }
     }
-    if (!on) { ty = this.lookYaw; tp = this.lookPitch; }
-    const kl = fresh ? 1e3 : T.lookPerSec;
+    if (!on) { ty = this.lookYaw; tp = this.lookPitch; this.lookD = 0; }
+    // small turns are left mostly to the eyes
+    const share = T.headShare + (1 - T.headShare) * smooth((Math.abs(ty) - 0.2) / 0.6);
+    const hy = ty * share, hp = tp * 0.85;
+    if (fresh || this.lookW < 0.02) { this.lookYaw = hy; this.lookPitch = hp; this.lookLag = 0; this.lookV = 0; }
+    else if (dt > 0) {
+      const err = Math.abs(hy - this.lookYaw) + Math.abs(hp - this.lookPitch);
+      if (err > 0.35 && !this.lookLag && !this.turning) { this.lookLag = T.headLagSec; this.turning = true; }
+      if (err < 0.1) this.turning = false;
+      if (this.lookLag > 0) this.lookLag = Math.max(0, this.lookLag - dt);
+      else {
+        // eases out of rest and into arrival
+        this.lookV = damp(this.lookV || 0, 1, 10, dt);
+        const kl = T.headPerSec * (0.35 + 0.65 * this.lookV) * (this.def.alien ? 0.6 : 1);
+        this.lookYaw = damp(this.lookYaw, hy, kl, dt); this.lookPitch = damp(this.lookPitch, hp, kl, dt);
+        if (err < 0.03) this.lookV *= 0.9;
+      }
+    }
     this.lookW = fresh ? on : damp(this.lookW, on, T.lookBlendPerSec, dt);
-    if (fresh || this.lookW < 0.02) { this.lookYaw = ty; this.lookPitch = tp; } else { this.lookYaw = damp(this.lookYaw, ty, kl, dt); this.lookPitch = damp(this.lookPitch, tp, kl, dt); }
-    const lw = this.lookW * (this.acting?.mask === 'head' ? 0.3 : 0.9);
+    const lw = this.lookW * (this.acting?.mask === 'head' ? 0.3 : 0.92);
     if (lw > 0.005) {
       const cs = upright ? T.chestShare * clamp(Math.abs(this.lookYaw) - 0.3, 0, 1) : 0;
       if (cs) bones[B.upperChest].quaternion.multiply(qa.setFromAxisAngle(Y, this.lookYaw * cs * lw));
@@ -296,10 +313,21 @@ export class Motion {
       bones[B.neck].quaternion.slerp(qa.setFromEuler(e3.set(this.lookPitch * 0.4, this.lookYaw * rem * 0.4, 0, 'YXZ')), lw);
       bones[B.head].quaternion.slerp(qa.setFromEuler(e3.set(this.lookPitch * 0.6, this.lookYaw * rem * 0.6, 0, 'YXZ')), lw);
     }
-    this.gazeTo = on ? [gy - this.lookYaw * lw, gp - this.lookPitch * lw] : [0, 0];
     // carriage of the head, and the beat of speech
-    const talk = this.talk, nod = (this.stress - 0.2 * talk) * T.nodRad;
-    if (!c?.lie || !s.asleep) this.rot(B.head, C.nod * (1 - lw * 0.5) + nod + Math.sin(t * 1.9) * 0.012 * talk, C.turn * (1 - lw) + Math.sin(t * 1.3) * 0.04 * talk, C.tilt + Math.sin(t * 0.9 + 1) * 0.03 * talk);
+    const talk = this.talk, H = F.head, fo = F.follow;
+    let hpch = C.nod * (1 - lw * 0.5) + H[0] + fo[1] * T.avertHead, hyaw = C.turn * (1 - lw) + H[1] + fo[0] * T.avertHead, hroll = C.tilt + H[2];
+    if (!F.say && talk > 0.01) { hpch += (this.stress - 0.2 * talk) * T.nodRad + Math.sin(t * 1.9) * 0.01 * talk; hyaw += Math.sin(t * 1.3) * 0.03 * talk; hroll += Math.sin(t * 0.9 + 1) * 0.02 * talk; }
+    if (!c?.lie || !s.asleep) {
+      const k = c?.lie ? 0.5 : 1;
+      this.rot(B.neck, hpch * 0.35 * k, hyaw * 0.35 * k, hroll * 0.3 * k); this.rot(B.head, hpch * 0.65 * k, hyaw * 0.65 * k, hroll * 0.7 * k);
+    }
+    // the eyes hold their mark however the head moves
+    const G = (this.gazeTo ||= [0, 0]);
+    if (on) {
+      this.chain(B.head, qc, vc); vc.add(vd.copy(this.faceOff).applyQuaternion(qc));
+      vb.subVectors(tgt, vc).applyQuaternion(qd.copy(qc).invert());
+      G[0] = Math.atan2(vb.x, vb.z); G[1] = -Math.atan2(vb.y, Math.hypot(vb.x, vb.z));
+    } else { G[0] = -H[1] * 0.5; G[1] = -H[0] * 0.5; }
 
     if (this.fit) this.touchFit(dt, s, fresh);
     this.fingers(dt, fresh);
