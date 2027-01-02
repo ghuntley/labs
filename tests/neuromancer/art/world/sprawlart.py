@@ -216,3 +216,116 @@ def _chart():
         d.line([10, y + 10, w - 10, y + 10], fill=(170, 170, 160)); d.line([14, y + 5, 14 + R.randint(40, 150), y + 5], fill=(50, 50, 90), width=2)
     d.rectangle([110, 200, 180, 236], outline=(170, 30, 30), width=3); d.text((145, 218), 'CLASSIFIED', font=F('cond', 15), fill=(170, 30, 30), anchor='mm')
     return dict(c=arr(im), r=0.8)
+
+
+# ------------------------------------------------------------------ loft and Metro Holografix
+for n, i, f in (('sp_scrap', 0, 'junkwall'), ('sp_paperbacks', 1, 'oldbooks'), ('sp_scope', 2, 'cockpitp'), ('sp_pinboard', 3, 'oldbooks')): cutout(n, 'junk', i, (448, 448), 'relief', f)
+
+@made('sp_fronts')
+def _fronts():
+    """Sixteen faceplates of dead equipment, 2 x 8."""
+    S = 512; im, d = canvas(S, S); R = random.Random(12); hm = Image.new('L', (S, S), 128); hd = ImageDraw.Draw(hm)
+    for i in range(16):
+        x, y = (i % 2) * 256, (i // 2) * 64
+        bg = R.choice([(150, 145, 130), (60, 62, 66), (120, 110, 90), (40, 40, 42), (170, 165, 150), (90, 100, 95), (130, 70, 50), (70, 85, 110)])
+        fg = (25, 25, 25) if sum(bg) > 300 else (190, 190, 180)
+        d.rectangle([x, y, x + 255, y + 63], fill=bg); d.rectangle([x + 1, y + 1, x + 254, y + 62], outline=tuple(v // 2 for v in bg), width=3)
+        hd.rectangle([x, y, x + 255, y + 63], outline=60, width=3)
+        k = i % 4; px = x + 14
+        while px < x + 220:
+            t = R.random()
+            if t < 0.25:
+                d.rectangle([px, y + 14, px + 44, y + 42], fill=(20, 30, 25) if k % 2 else (215, 200, 160)); hd.rectangle([px, y + 14, px + 44, y + 42], fill=70)
+                d.line([px + 22, y + 40, px + R.randint(6, 38), y + 18], fill=(200, 60, 40) if not k % 2 else (80, 220, 120), width=2); px += 52
+            elif t < 0.55:
+                r = R.randint(7, 14); d.ellipse([px, y + 32 - r, px + 2 * r, y + 32 + r], fill=(30, 30, 30), outline=fg); hd.ellipse([px, y + 32 - r, px + 2 * r, y + 32 + r], fill=230)
+                d.line([px + r, y + 32, px + r + r // 2, y + 32 - r // 2], fill=(230, 230, 230), width=2); px += 2 * r + 8
+            elif t < 0.75:
+                for j in range(6): d.rectangle([px, y + 12 + j * 7, px + 40, y + 15 + j * 7], fill=(15, 15, 15)); hd.rectangle([px, y + 12 + j * 7, px + 40, y + 15 + j * 7], fill=40)
+                px += 48
+            elif t < 0.9:
+                for j in range(4):
+                    c = R.choice([(200, 50, 40), (220, 180, 60), (200, 200, 190), (60, 120, 180)]); d.rectangle([px + j * 11, y + 26, px + j * 11 + 8, y + 40], fill=c); hd.rectangle([px + j * 11, y + 26, px + j * 11 + 8, y + 40], fill=200)
+                px += 50
+            else:
+                d.text((px, y + 24), R.choice(['AKAI', 'SONY', 'TEAC', 'RX-7', 'AMP']), font=F('cond', 16), fill=fg); px += 40
+    c = arr(im) * (0.8 + 0.3 * nz(S, S, 16, 4)[..., None]); h = blur(arr(hm), 1.2, False)
+    return dict(c=c, n=nrm(h, 8), r=0.5)
+
+@made('sp_mags')
+def _mags():
+    S = 512; im, d = canvas(S, S); R = random.Random(5)
+    T_ = ['OMNI', 'BYTE', 'LIFE', 'POPULAR', 'RADIO', 'LOOK', 'TIME', 'WIRED', 'ANALOG', 'MECHANIX', 'VIVA', 'SKY', 'AUTO', 'HIFI', 'ORBIT', 'NEWS']
+    for i in range(16):
+        x, y = (i % 4) * 128, (i // 4) * 128; bg = tuple(R.randint(60, 200) for _ in range(3)); ac = tuple(R.randint(40, 230) for _ in range(3))
+        d.rectangle([x, y, x + 127, y + 127], fill=bg); d.ellipse([x + 30, y + 40, x + 100, y + 110], fill=ac); d.polygon([(x, y + 127), (x + 60, y + 70), (x + 127, y + 127)], fill=tuple(v // 2 for v in bg))
+        d.text((x + 64, y + 22), T_[i], font=F('cond', 34), fill=(240, 235, 220), anchor='mm')
+        for j in range(3): d.rectangle([x + 8, y + 50 + j * 10, x + 8 + R.randint(20, 40), y + 54 + j * 10], fill=(235, 230, 210))
+    c = arr(im); l = lum(c)[..., None]; c = (l + (c - l) * 0.55) * col('#e8d8b0') * (0.8 + 0.25 * nz(S, S, 12, 2)[..., None])
+    return dict(c=c.astype(np.float32), r=0.6)
+
+@made('sp_maze', 1.5)
+def _maze():
+    """The rainbow pixel maze on Case's monitor."""
+    w, h = 96, 64; R = np.random.default_rng(3); g = (R.random((h // 2, w // 2)) > 0.45).astype(np.float32)
+    g = np.kron(g, np.ones((2, 2), np.float32)); y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    hue = ((x / w * 0.8 + y / h * 0.5) * 179).astype(np.uint8)
+    c = cv2.cvtColor(np.dstack([hue, np.full_like(hue, 220), (g * 255).astype(np.uint8)]), cv2.COLOR_HSV2RGB).astype(np.float32) / 255
+    c = cv2.resize(c, (384, 256), interpolation=cv2.INTER_NEAREST)
+    return dict(c=np.clip(c * 0.8 + blur(c, 5, False) * 0.5, 0, 1))
+
+@made('sp_libmap', 1.5)
+def _libmap():
+    w, h = 384, 256; im, d = canvas(w, h, (4, 8, 14)); c = (70, 160, 255)
+    d.rectangle([20, 30, 360, 230], outline=c, width=2); d.rectangle([170, 230, 210, 250], outline=c, width=2)
+    for i in range(8):
+        x = 50 + i * 38
+        if i != 4: d.rectangle([x, 70, x + 12, 190], outline=c, width=1)
+    d.line([(190, 245), (190, 130), (120, 130), (120, 60)], fill=(255, 60, 60), width=2); d.ellipse([184, 200, 196, 212], fill=(255, 50, 50)); d.ellipse([114, 50, 126, 62], fill=(60, 255, 100))
+    d.text((20, 6), 'S/N RESEARCH  B4   0467839', font=F('mono', 16), fill=c)
+    return dict(c=glowup(im, 0.6))
+
+@made('sp_target')
+def _target():
+    S = 256; im, d = canvas(S, S, (150, 120, 80)); R = random.Random(2)
+    for i, r in enumerate((110, 85, 60, 35, 14)): d.ellipse([128 - r, 128 - r, 128 + r, 128 + r], fill=(200, 190, 170) if i % 2 == 0 else (140, 30, 30))
+    for _ in range(60):
+        x, y, a = R.gauss(128, 30), R.gauss(128, 30), R.uniform(0, 3.14); d.line([x - 7 * math.cos(a), y - 7 * math.sin(a), x + 7 * math.cos(a), y + 7 * math.sin(a)], fill=(40, 28, 18), width=2)
+    return dict(c=arr(im) * (0.8 + 0.3 * nz(S, S, 10, 1)[..., None]), r=0.9)
+
+@made('sp_printout', 0.25)
+def _printout():
+    w, h = 128, 512; im, d = canvas(w, h, (225, 222, 205)); R = random.Random(8)
+    for y in range(0, h, 16): d.rectangle([12, y, w - 12, y + 7], fill=(195, 215, 195))
+    for y in range(4, h, 10): d.ellipse([3, y, 7, y + 4], fill=(90, 90, 90)); d.ellipse([w - 8, y, w - 4, y + 4], fill=(90, 90, 90))
+    for y in range(4, h, 8): d.line([18, y, 18 + R.randint(20, 90), y], fill=(70, 70, 80), width=2)
+    return dict(c=arr(im), r=0.9)
+
+@made('sp_lane', 4.0)
+def _lane():
+    """Worn painted floor line."""
+    w, h = 512, 128; y = np.linspace(-1, 1, h, dtype=np.float32)[:, None]; n = nz(w, h, 16, 31, 5)
+    o = (np.abs(y) < 0.6).astype(np.float32) * sstep(0.3, 0.5, n + 0.1) * np.ones((h, w), np.float32)
+    return dict(c=np.ones((h, w, 3), np.float32) * col('#c8a030'), o=blur(o, 1, False).astype(np.float32), r=0.7)
+
+@made('sp_ghost', 4.0)
+def _ghost():
+    """Faded factory lettering under whitewash."""
+    m = art.textmask('KESSLER & SONS  BINDERY', 'stencil', 128, track=0.08, pad=0.2); w, h = 1024, 256
+    m = rs(m, w, h); n = nz(w, h, 20, 6, 5)
+    return dict(c=np.ones((h, w, 3), np.float32) * col('#3a3430'), o=(m * sstep(0.25, 0.7, n) * 0.8).astype(np.float32), r=0.9)
+
+
+def tilesurf(name, build):
+    if not surf.has_image(name): surf.image(name, **build(), tile=True)
+    return name
+
+def _dots():
+    """White hospital tile moulded with small raised disks."""
+    S = 512; y, x = np.mgrid[0:S, 0:S].astype(np.float32); k = 32
+    row = (y // k) % 2; u = ((x + row * k / 2) % k) / k - 0.5; v = (y % k) / k - 0.5
+    dd = np.hypot(u, v); h = sstep(0.36, 0.28, dd).astype(np.float32)
+    seam = ((x % 256 < 2) | (y % 256 < 2)).astype(np.float32); n = pnoise(S, 6, 3, 4)
+    c = np.ones((S, S, 3), np.float32) * col('#d8d8d4') * (0.9 + 0.04 * h + 0.06 * n - 0.15 * seam)[..., None]
+    return dict(c=c.astype(np.float32), n=h2n(blur(h - seam, 1.2), 1.2)[..., :2] * 2 - 1, r=(0.45 - 0.15 * h + 0.1 * n).astype(np.float32), h=np.clip(h * 0.8 + 0.2 - seam * 0.2, 0, 1), d=0.002, size=1.0, mode='floor')
+def dots(): return tilesurf('sp_dots', _dots)
