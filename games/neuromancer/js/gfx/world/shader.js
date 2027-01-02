@@ -219,7 +219,13 @@ vec3 windowShade(vec2 uv, vec3 N, vec3 V, float dist, int mode, mat3 T){
   float bl = fract(seed*17.3); float blind = (mode==7||pick<0.5) ? step(1.0-bl*0.8*step(0.5,fract(seed*5.1)), f.y) : 0.0;
   room = mix(room, tint*(0.22+0.08*step(0.5,fract(f.y*20.0))), blind*0.85);
   vec3 amb = uFog.rgb*1.2+uSunC*max(dot(N,uSunD),0.0)*0.25+0.004;
-  vec3 c = room*on*lvl*vC.a*uEmit*uGlow*uRooms.w + room*amb*0.25*(1.0-on*0.7);
+  float gain = on*lvl*vC.a*uEmit*uGlow*uRooms.w;
+  if (mode!=7 && uRooms.z>0.5){
+    // pale interiors are eased down as a whole so that they keep their detail
+    float avg = lum(textureLod(tRooms, (tile+0.5)/uRooms.xy, log2(float(textureSize(tRooms,0).x)/uRooms.x)).rgb)*1.8*gain;
+    if (avg>0.22) gain *= (0.22+(avg-0.22)*0.2)/avg;
+  }
+  vec3 c = room*gain + room*amb*0.25*(1.0-on*0.7);
 #ifndef LITE
   float fr1 = 0.04+0.96*pow(1.0-sat(dot(N,V)),5.0);
   int pi = pickProbe(vW); vec3 rf = uProbeA.w>0.5 ? probeAt(pi, reflect(-V,N), 0.05)*uMisc.x : vec3(0.0);
