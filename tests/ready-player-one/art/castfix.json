@@ -1,0 +1,11 @@
+{
+ "Male_Adult_05": {"beard": 1},
+ "Gardener_Male_01": {"beard": 1, "gloves": 1},
+ "Female_Party_02": {"barelegs": 1, "barechest": 1, "legs": ["Female_Adult_05", 0.92, 1.0]},
+ "Female_Adult_05": {"tol": 0.6},
+ "Female_Adult_17": {"barelegs": 1, "barechest": 1},
+ "Business_Female_01": {"onepiece": 1},
+ "Business_Female_02": {"barelegs": 1},
+ "Business_Male_02": {"onepiece": 1},
+ "Security_Male_01": {"onepiece": 1}
+}

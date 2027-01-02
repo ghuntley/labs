@@ -21,6 +21,7 @@ import { leftHandOfDarkness } from './left-hand-of-darkness.mjs';
 import { templeos } from './templeos.mjs';
 import { wrinkleInTime } from './wrinkle-in-time.mjs';
 import { neuromancer } from './neuromancer.mjs';
+import { readyPlayerOne } from './ready-player-one.mjs';
 import { justSendIt } from './just-send-it.mjs';
 import { ghostDriver } from './ghost-driver.mjs';
 import { flickerbeams } from './flickerbeams.mjs';
@@ -699,6 +700,7 @@ export const registry = new Map([
   ['templeos', templeos(exact, integer)],
   ['wrinkle-in-time', wrinkleInTime(exact, integer)],
   ['neuromancer', neuromancer(exact, integer)],
+  ['ready-player-one', readyPlayerOne(exact, integer)],
   ['just-send-it', justSendIt(exact, integer)],
   ['chrono-fantasy', chronoFantasy(exact, integer)],
   ['ai-showdown', aiShowdown(exact, integer)],

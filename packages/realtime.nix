@@ -197,6 +197,9 @@ buildNpmPackage {
     # Burn Vector's sortie clock and combat ledger.
     mkdir -p $out/games/afterburner/js
     cp ${../games/afterburner/js/rules.js} $out/games/afterburner/js/rules.js
+    # Ready Player One's world boss clock and save format.
+    mkdir -p $out/games/ready-player-one/core
+    cp ${../games/ready-player-one/core/live.js} $out/games/ready-player-one/core/live.js
     # X-Wing Squadron's shared battle runs identically offline and on the hub.
     xw=$out/games/xwing/core
     mkdir -p "$xw"

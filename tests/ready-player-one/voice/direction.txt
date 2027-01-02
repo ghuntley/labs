@@ -1,0 +1,719 @@
+# Direction for every spoken line: <delivery> | <opening words> | <acting note>
+# a>b turns from one delivery to another partway through the line; notes for the two halves are split by ' / '.
+# After a note, '; [tag] words' adds a sound or pause before those words and '; <tag>words</tag>' colours them.
+# A note that opens with a [tag] starts with that sound. Lines without a note use the delivery's own (delivery.py).
+# Grail Diary pages are listed last.
+
+# c00
+grave | January, 2041. The world is | grave, weighty opening narration
+solemn | James Donovan Halliday, co-c | solemn, measured news broadcast
+intrigue | A chime sounds in every inbo | intrigued, building mystery ; [pause] Anorak's
+amused | A lanky man in horn-rimmed g | amused, charmed storytelling
+joke | Hello. If you're watching th | cheerful, joking, a little awkward ; [laughs] Actually
+amused | The gym dissolves into a fun | amused storytelling
+amused | A scroll of legal text unrol | amused, quickening with comic momentum
+proud | My entire estate, including | proud but understated, a little awkward
+intrigue | It all goes to the first per | inviting and mysterious
+wistful | 1980. Burnt-orange carpet, w | wistful, nostalgic warmth
+eager | This is Adventure. There's a | excited childlike enthusiasm
+awe | Inside, in big flashing lett | childlike awe and wonder
+wistful | See? Somebody hid a piece of | wistful, tender sincerity
+grand | I have hidden my own egg in | grand, commanding proclamation
+grand | Three keys lie hidden, and e | grand and majestic, laying out a quest
+warm | The first clue is in the ver | warm, gracious encouragement
+stern | In what order must the three | formal, testing
+intrigue | The Scoreboard appears on Ha | intrigued storytelling
+amused>weary | Overnight the world falls in | amused, lively storytelling / weary and deflated
+hushed | Until the eleventh of Februa | hushed, suspenseful
+
+# c01
+weary | Gunfire woke me again. I sle | weary, dry resignation
+wry | Fifteen of us share this dou | wry, matter-of-fact
+wry>sad | My name is Wade Watts. My da | wry, self-deprecating humor / quietly sad
+wry | Robotron 2084. Save the last | wry, tired irony
+angry | Hand over that laptop, Wade. | angry, harsh demand
+protest | It's for school. You already | indignant protest
+menace | Do what she says, kid. | low, threatening menace
+bitter | Fine. Take it. | bitter, resentful surrender
+sly | I wipe the drive first. I ha | sly, quietly pleased
+concern | Careful on that scaffolding. | concerned, folksy warning
+weary | RVs, shipping containers, Ai | weary, folksy resignation
+wistful | I climbed out the window aga | wistful and reflective
+warm | Morning, Spider-Man. Soy bac | warm, grandmotherly affection
+joke | I lived through the eighties | playful, grandmotherly teasing
+fond | You're the best research ass | fond and grateful
+curious | Which 1982 film sent a progr
+curious | Who directed The Breakfast C
+fond | Not bad. Now run along befor | fond approval
+sad | My mom, Loretta, worked two | quietly sad, remembering
+bitter | Here's the truth nobody tell | bitter, frustrated honesty
+sad>hope | For a year after she died I | quietly sad / gently hopeful
+wry | I fix old consoles for the n | wry, resigned
+sly | Half a mile out, under two o | sly, secretive pride
+joke | Egg cartons on the walls, a | joking, self-mocking pride ; [pause] Home
+sys | Identity verification succes
+sys | Please speak your pass phras
+sys | Recite the line from The Las
+sys | 07:53 OST · 10 February 2045
+triumph | READY PLAYER ONE | grand, triumphant announcement
+
+# c02
+awe>wry | The OASIS: a simulated unive | awed wonder / wry, self-deprecating
+tell | My school account is Wade3.
+wry | Posters of Leia and the Holy | wry amusement
+sneer | Nice outfit, Wade3. Did your | sneering, mocking bully
+joke | It's a school zone, Todd. No | joking, cool comeback with a grin ; [pause] it was
+amused | One tap and he's muted. Best | amused and satisfied
+tell | The Hatchery, my favourite b
+grave | Innovative Online Industries | grave, ominous
+disgust | If IOI wins the egg, the OAS | disgusted and contemptuous
+fond | Art3mis writes the sharpest | fond admiration
+shy | Her latest post is about Joh | shy, embarrassed confession
+curious | What do gunters call IOI's e
+curious | Where do new avatars first a
+casual | Yo, Z. You coming down to th | casual, laid-back
+
+# c03
+joy | Z! Grab a couch. | joyful, exuberant greeting
+casual | What's happening, H? | casual and friendly
+tease | Same old. Won another arena | playful, cocky teasing
+fond | Aech is my best friend. Top | fond warmth
+awe | Every D&D module ever printe | delighted awe
+tease | I say Ladyhawke is canon. Wh | teasing challenge
+curious | Which other gunter favourite
+amused | Fine, fine. Put the pitchfor | amused, laughing surrender
+sneer | Well, well. Captain No-Credi | sneering, obnoxious mockery
+weary | I-r0k. I keep forgetting to | weary exasperation ; [sighs] I keep
+sneer | Real gunters are out on Gyga | sneering, condescending
+sneer | Name the four Swordquest gam
+sneer | Who are the twin heroes of t
+bitter | Lucky guess. | bitter, sulking
+tease | Out you go, genius. | smug, teasing dismissal
+amused | I-r0k vanishes mid-insult. | amused
+casual | Thanks. That's the bell.
+
+# c04
+eager | Settle down, everyone. Today | enthusiastic teacher
+eager | After that, a quick hop thro | enthusiastic and brisk
+awe>joke | Gold everywhere, untouched f | awed wonder / playful joking
+joke | Berets on. Yes, they're mand | playful, mock-serious joking
+awe>fond | And that filling the sky is | awed wonder / fond contentment
+wry | One protein bar, eaten in a | wry, dry irony
+awe>wistful | The OASIS holds thousands of | awed wonder / wistful sadness
+bitter | Flying saucers, starfighters | bitter resentment
+curious | How many sectors make up the
+curious | What does OASIS stand for?
+hope | If I ever get off this rock, | hopeful longing
+
+# c05
+fond | My Grail Diary. Every theory | fond, proud attachment
+tell | James Halliday. Born in Midd | dry lecturing
+wry | That was where he met Ogden | dry, wry humor
+tell | At fifteen Halliday wrote An
+amused | Jim was brilliant and imposs | amused storytelling
+awe | In December 2012 they launch | awed admiration
+curious | What was Halliday's first ga
+curious | On what computer did he writ
+curious | What does a lifetime OASIS a
+weary | Full marks, Wade3. As usual. | weary, unsurprised
+
+# c06
+flat | Today, the verb discere: to | prim, dull monotone
+flat | "Petimus scholam ut litteras
+flat | Very good. | prim, flat approval
+proud | Halliday's favourite authors | proud confidence
+realize | A hundred and twelve marked | excited realization
+hushed | The Copper Key waits for tho | hushed, mysterious recitation
+curious | Which 1978 adventure module
+intrigue>weary | Gygax's Tomb of Horrors, lai | intrigued / weary disappointment
+
+# c07
+flat | And remember, class: ludus i | prim, dull monotone
+realize | Much to learn. A school. Lud | slow, dawning realization
+eager | Halliday helped fund these s | with bright eager excitement
+awe>bitter | There. A long hill in the de | awed discovery / bitter frustration
+curious | How can a broke student cros
+sly | An away football match at a | sly, pleased with the plan
+eager | Z, arena tonight? I'm on a s | eager and upbeat
+nervous | Can't. Homework. Lots of hom | nervous, evasive excuse
+sys | Destination accepted. Have a
+nervous | One avatar per person. If Pa | nervous, with anxious humor
+awe | Twelve black stones, arrange | awed, hushed wonder
+tense | The sandy earth falls away a | tense, suspenseful
+
+# c08
+nervous | Frescoes of strange servants | nervous but focused, steadying himself
+shaken | That was every monster in th | shaken, catching breath
+fear>joke | The Sphere of Annihilation. | frightened awe / joking, backing off
+joy | Thousands of gold coins, a B | overjoyed delight
+sys | RECORDING NOT ALLOWED.
+menace | Greetings, Parzival. What do | deep, ominous menace
+resolve | The Copper Key. | firm and determined
+menace | Then you will face me. In a | deep, ominous menace ; [pause] In a
+tense | Acererak is waiting for my a | tense
+surprise | Joust? On horseback? | baffled surprise
+deadpan | Not horses. Birds. | completely deadpan
+resolve | Name the field of honour. | bold, heroic challenge
+deadpan | No field. No horses. Birds. | completely deadpan
+tense>triumph | He took the first game apart | tense / triumphant
+warm | Well played, Sir Parzival. Y | warm, gracious approval
+awe | A plain copper key, warm to | quiet awe
+curious | "What you seek lies hidden i
+curious | What does Daggorath refer to
+eager | And there's a perfect copy o | eager excitement
+
+# c09
+angry | Hold it right there. Who are | angry, suspicious demand
+awe | You're Art3mis. | starstruck awe
+angry | And you're standing in my to | angry and impatient
+tense | She has both blasters levell | tense
+nervous | Beat who? I got flattened. | nervous, unconvincing lie
+sneer | Liar. Nice armour for a guy | scornful disbelief
+tease | Maybe. What's it to you? | cocky teasing
+angry | Three weeks of my life, that | angry and exasperated
+surprise | Did you seriously just quote | incredulous, half amused
+tense>amused | She tries to blast the key o | tense / amused relief
+weary>angry | Right. School planet. I've b | weary exasperation / angry frustration
+tender | I'm sorry. Really. I know ho | sincere, gentle sympathy
+amused | Her card is a tiny action fi | amused
+sys | The Scoreboard has changed. PARZIV
+awe | First place. Do you have any | awed and serious
+wry | She throws up a barrier to k | wry amusement
+curious | So what would you do with th | curious, sizing him up
+hope | Build a starship and leave E | hopeful, dreaming big
+wry | Figures. I'd feed everybody | wry, unimpressed
+tender | Make sure nobody goes hungry | sincere and heartfelt
+surprise | Huh. Didn't expect that from | pleasantly surprised, softened
+
+# c10
+joy | Z! Z!! Answer me! Is that yo | excited and overjoyed
+eager | Later, H. I promise. Two in | excited, breathless
+awe | Ninety-three cents a gallon. | delighted wonder
+joy | Lovely evening! Cleveland Av | jolly, neighborly cheer
+sys | Art3mis — 9,000.
+surprise | She made it. One hour behind | impressed surprise
+wistful | A stiff portrait from a depa | wistful
+wry | Nine cartridges. Adventure i | wry, knowing
+sys | EXTENDED COLOR BASIC 1.1 — O
+joke | Every command has to be type | joking, pleased
+grand | BEHOLD! DESTINY AWAITS THE H | booming, dramatic proclamation
+awe | Where the WarGames poster hu | awed wonder
+
+# c11
+surprise>tense | I step through and I'm stand | startled surprise / tense
+awe | I'm David Lightman. This is | amazed disbelief
+sys | Scene complete.
+curious | A voice asks if I want to pl
+curious | Who is the password Joshua n
+curious | How do you teach the compute
+sys | FINAL SCENE. Performance bon
+flat | A strange game. The only win | flat, emotionless computer
+triumph | The First Gate is cleared. | triumphant announcement
+intrigue | A new riddle: the captain ke | intrigued, puzzling over a riddle
+despair | The glass egg slips away no | despairing, dreamlike
+
+# c12
+eager | After five years the Copper | excited breaking news
+smug | As a leading gunter scholar, | pompous and smug
+wry | My advice to these kids? Sta | wry, grandfatherly advice
+grave | And if IOI gets hold of Jim' | grave, trailing off
+tell | The feed cuts out before he
+wistful | Kira Underwood came from Lon | wistful storytelling
+sad | Og left the company in 2022, | sad, somber
+joy | I'm not worthy! I'm not wort | overjoyed, mock worship
+smug | I figured it out, you know. | smug and pleased
+sly | Then go get it. And H? Play | sly, sharing a secret ; <soft>Play on the left side.</soft>
+fond | I owe you one, Z. | fond gratitude
+amused>shy | Offers, threats, marriage pr | amused / shy and flustered
+
+# c13
+sys | Aech — 108,000.
+intrigue | Then two strangers, minutes | intrigued
+bitter | The press calls us the High | bitter and annoyed
+weary | The captain. A neglected dwe | weary frustration
+eager | The Oviraptors, Clan Destiny | eager sales pitch
+casual | I hunt alone. Thanks anyway. | casual, polite refusal
+eager | Your avatar's face on visors | eager, persuasive sales pitch
+casual | As long as my real name stay | casual agreement
+urgent | "Parzival! Will you reveal y | urgent, shouting reporter
+tell | The mystery gunter remains a
+tense | Five thousand identical emai | tense and wary
+joke | I should hear what the enemy | joking, carefree irony
+
+# c14
+bright | Welcome to IOI-1. Mr. Sorren | bright, polished corporate welcome
+smug | Parzival! An honour. | smug, oily charm
+cold | He offers his hand. I don't | cold and curt
+smug | Let me show you around. | smug, smooth charm
+smug | Five thousand oologists. Whe | smug, boastful pride
+smug | Chief Oologist. Two million | smug, tempting offer
+disgust | And then IOI charges admissi | disgusted contempt
+tense | He waits for my answer. | tense
+smug | Fifty million, your job, and | smug, mocking bravado
+cold | ...Done. | cold, instant agreement
+surprise | He doesn't even blink. | stunned surprise
+cold | I was kidding. No deal. | cold, defiant
+resolve | Not a chance. | firm defiance
+smug | Then sell us a walkthrough. | smug persuasion
+menace | Sit down, Wade. Wade Owen Wa | cold, quiet menace
+menace | Help us, or the people in th | cold, threatening menace
+panic | You can't. There are familie | panicked and horrified
+tense | I cut the connection. | tense and abrupt
+grief | Where my stack stood there i | devastated grief
+grief | They did this. They really d | heartbroken, in shocked disbelief
+
+# c15
+tender | Z. I'm so sorry. Are you saf | tender, worried sympathy
+grave | For now. They'll come for th | grave and serious
+resolve | Let them try. I stay mobile. | firm, protective determination
+amused | So this is the famous Baseme | amused curiosity
+tease | Somebody did their homework. | playful teasing
+stern | I am Daito. This is my broth | stern and formal
+eager | We have studied your progres | eager, polite enthusiasm
+urgent | IOI tried to kill me today. | urgent and serious
+cold | A sad story, if true. We hav | cold, dismissive
+nervous | Brother, perhaps we should l | nervous, hesitant
+cold | We are leaving. | cold and final
+resolve>tender | I'm with you against IOI. Bu | firm resolve / tender concern
+tease | You like her. | knowing, playful teasing
+shy | Shut up. | embarrassed, defensive
+
+# c16
+grave | IOI avatars now fill the low | grave news report
+solemn | Officials blame last week's
+resolve | Nobody is coming to help. Ti | grim determination
+wistful | Everything I own in one back | wistful farewell
+sly>grave | From now on I'm Bryce Lynch, | sly / grave and final
+tell | An armoured double-decker wi
+awe>cold | Glass towers everywhere, bri | awed / cold and hard
+resolve | I'm going to beat them. What | low, fierce determination
+
+# c17
+tease | So, Mr. First Place. Any luc | playful, flirtatious teasing
+tease | Would I tell you? | playful teasing
+tease | No. Want to compare notes an | playful teasing
+fond | Weeks of this. Then months. | fond reminiscence
+tease | One-day co-op run. Try to ke | playful, teasing, with a smile in the voice
+smug | I've seen this film about fo | smug confidence
+tease | Only forty? | teasing, mock disbelief
+wry | X marks the spot under the o | wry
+tease | Not terrible. For a keyboard | teasing, grudging praise
+fond>tease | We make a pretty good team. | fond / playful teasing
+proud | Level after level. Warrior f | proud satisfaction
+eager | I think the captain is Cap'n | eager excitement
+weary | I had the same thought. Ever | weary
+tender | My real name is Wade. | tender, vulnerable trust
+shaken>tender | ...You shouldn't have told m | shaken / tender and touched
+tender | Why do you trust me, Wade? | tender, searching
+tender | Because you're the only one | tender and sincere
+tease | Careful. That almost sounded | teasing, deflecting
+casual | Honestly? No idea. | casual, shrugging
+amused | Ha. Honest, at least. | amused
+
+# c18
+eager | An invitation from the Great | eager excitement
+smug | Stainless steel, flux capaci | smug, showing off
+flat | Parzival. You're on the list | flat, unimpressed
+joy | Look at you in a bow tie! Og | delighted, laughing
+stern | One Pan Galactic Gargle Blas | stern warning
+joy | Parzival! Glad you came. Don | jovial, hearty delight
+tease | Nice bow tie, ace. Dance wit | playful, flirtatious invitation
+awe | The floor falls away and we | dreamy wonder
+tender | A slow song begins. The word | tender, nervous
+tender | I think I'm in love with you | tender, vulnerable confession
+distress | Wade, stop. You don't know m | distressed, pulling away
+hope | Come away with me after this | hopeful and earnest
+distress | There is no after. Not while | distressed and pained
+sad | We've both stopped hunting. | sad, reluctant resolve
+alarm | The music cuts. Something bl | sudden alarm
+awe>sad | Red lightning pours from Og' | awed / sad and hollow
+
+# c19
+weary | December. Six months since t | weary, lonely
+joke | G-g-good evening, Wade. It's | cheeky, joking
+weary | Thanks, Max. Open the rig. | weary, unamused
+tease | Can't. Fitness lockout. You | smug teasing
+joke | Adequate! The rig is yours. | cheeky, mocking joke
+despair | I built myself a cell and ca | heavy, lonely despair
+wistful | New pass phrase. A line abou | wistful
+
+# c20
+proud | Falco. My own rock in Sector | proud satisfaction
+wry | Giant robots and rubber mons | wry, a little envious
+sad | Eight weeks of unanswered me | sad and lonely
+wistful>wry | Aech and I drifted too. The | wistful / wry
+stern | This quest was made for thre | stern, formal respect
+joy | Thirty-nine episodes of the | joyful enthusiasm
+sys | Quest complete. Award: the B
+tell | There is one capsule and thr
+warm | Keep it. This is your world. | warm generosity
+warm | You are a man of honour, Par | warm, dignified gratitude
+warm | It belongs with the two of y | warm generosity
+joy | Truly? Thank you, Parzival-s | overjoyed gratitude
+sys | The Scoreboard has changed. ART3MI
+
+# c21
+alarm | PARZIVAL DETHRONED. Within t | alarmed breaking news
+grave | Fyndoro's Tablet of Finding. | grave
+curious | The clue has how many words?
+curious | Who is "the captain" most li
+weary | I've searched every obvious | weary frustration
+proud | Hale Mail, twin blasters, a | proud satisfaction
+smug | The Vonnegut. Liberated from | smug pride
+
+# c22
+awe | Archaide: the largest classi | awed wonder
+amused | Tennis for Two, 1958. Spacew | amused
+bright | Welcome to Happytime! Order | bright, cheerful welcome
+curious | Halliday came to a place jus | curious, puzzling
+intrigue | One quarter from the change | intrigued
+intrigue | Between Galaga and Dig Dug, | intrigued, building suspense
+surprise | The machine chimes. The quar | surprised wonder
+sys | Aech — 128,000.
+surprise>curious | He has the Jade Key too. No | surprised / curious
+realize>joy | Zork. Of course. A neglected | excited realization / joyful, laughing gratitude
+
+# c23
+sys | West of House. You are stand
+amused | A leaflet: Welcome to Zork. | amused
+curious>weary | A box of Cap'n Crunch with a | curious / disappointed
+wry | The way down. I prop it so i | wry, resigned ; [pause] It slams
+relief | It is pitch black no longer. | relieved
+triumph | Nineteen. Every one. | triumphant
+awe | A map to a hidden barrow app | awed wonder
+curious | The key reads: "Continue you
+alarm | The sky outside is already f | sudden alarm
+shy | Sorry I went quiet, Z. We're | sheepish, apologetic
+warm | We're even. | warm forgiveness
+
+# c24
+dread | Sorrento takes the Jade Key. | mounting dread
+curious | Which of these is a famous t
+weary | Starfleet exams, cola challe | weary frustration
+sys | 6:12 a.m. IOI-655321 — 328,0
+dread>despair | One by one the top ten fills | mounting dread / stunned despair
+flat | You have no new messages. Yo | flat, repetitive
+despair | It's over. Five years, and a | hopeless despair
+grief | Parzival. Please come. It co | grieving, holding it together
+
+# c25
+grief | My brother is dead. Not his | heartbroken grief ; [pause] Him.
+shaken | Shoto... what happened? | shaken, gentle
+grief | His name was Toshiro Yoshiak | grieving, struggling to stay composed
+grief | We were not really brothers. | grieving, tender sorrow
+tender | My true name is Akihide. | tender trust
+tender | I'm Wade. | tender and gentle
+grief | I bow to the empty place whe | quiet grief
+sad | He wanted you to have this. | sad and gentle
+protest | I can't take that. | protesting, moved
+resolve | You must. I no longer care a | grieving but fiercely determined
+
+# c26
+intrigue | Scanning the wrapper by voic | intrigued, thinking aloud
+realize | The unicorn. | quiet, awed realization
+awe | The foil folds itself into e | awed realization
+wry | Is it artificial? Of course | wry
+tense | The bellows pump and a scann | tense
+cold | A tortoise lies on its back  | cold, clinical
+curious | Which film is this test from
+awe | A keyhole opens in the machi | awed
+realize | Middletown Lanes. The bowlin | pleased realization
+alarm | A swirling vortex on the scr | sudden alarm
+shout | GO! | shouting
+amused | A bearded sage offers suppli | amused
+triumph | The kingdom is free. The Sec | triumphant announcement
+eager | A row of giant robots. Eleve | eager
+realize | The credits end with OASIS P | dawning, excited realization
+
+# c27
+realize | 2112. Rush, 1976. A world ru | excited realization
+intrigue | The computers fall silent. T | intrigued
+tense | Stone grinds on stone and a | tense suspense
+awe | A 1974 Les Paul. The moment | awed reverence
+awe | The notes hang in the air an | awed wonder
+hushed | The first was circled in red | hushed, reverent recitation
+realize | Cannot be opened alone. Hall | moved realization
+awe | The guitar dissolves into li | awed wonder
+resolve>grave | Castle Anorak, on Chthonia. | determined / grim
+sly | I send everything I know to | sly, mischievous
+
+# c28
+alarm | W-w-warning. Armed visitors | alarmed
+cold | Mr. Lynch, this is Michael W | cold, bureaucratic threat
+relief | Aech, Art3mis and Shoto all | relieved
+tender | All data purged. It's been a | tender, bittersweet farewell
+tender | Goodbye, Max. | tender farewell
+cold | Bryce Lynch, you are remande | cold and official
+sly | They have no idea this is ex | sly satisfaction
+
+# c29
+grave | Tent cities line the frozen | grim
+relief | The scanner reads Bryce Lync | nervous relief
+flat | A visor shows no image. Firs
+flat | (Fail this one on purpose.)
+flat | Congratulations. Technical S | bored, droning monotone
+bright | Welcome, friend, to your fas | relentlessly cheerful infomercial host
+bitter | A tracking anklet on my leg, | bitter
+disgust | Soyburger. Something that wa | disgusted
+weary | A coffin with a screen. The | weary, patient
+
+# c30
+weary | Day eight. Twelve hours of c | weary
+angry | I'm a seventh-level barbaria | whiny, angry customer
+angry | Then I want a refund! What d | whiny, angry customer
+flat | COURTESY VIOLATION logged. C
+hushed | Lights. | whispered
+tense | Seven months ago I bought a | tense suspense
+relief | I'm in. The cameras now loop | hushed relief
+intrigue | Troop numbers. The shield ar | intrigued, hushed
+grave | Daito's file is stamped clos | grave
+dread | Art3mis is Samantha Cook, fr | horrified dread
+urgent | I have to get out. Now. | urgent whisper
+
+# c31
+sly | One supply requisition, to b | sly satisfaction
+nervous | Dressed as a technician, ank | nervous, steadying himself
+concern | Excuse me, sir. Your ear is | polite concern
+nervous | ...Thanks. | nervous, awkward
+urgent | A portable rig and fresh pap | urgent
+flat | Deluxe bay, twelve hours, el | bored monotone
+joy | W-w-welcome back! Did I miss | overjoyed, cheeky
+resolve | I restore Max from backup an | determined
+
+# c32
+distress | I'm at the Vancouver airport | distressed and shaken
+warm | And I am in a manga café in | grateful warmth
+surprise>amused | You got yourself indentured | shocked disbelief / [laughs] delighted amusement
+intrigue | Three words over a single ke | intrigued
+curious | Where else do charity, hope
+curious | So how many keys open the ga
+amused | Cannot be unlocked alone. Th | amused admiration
+curious | And how do four of us beat a | skeptical curiosity
+resolve | We invite everyone. | calm, bold confidence
+surprise>joy | Every gunter in the OASIS? . | astonished / [laughs] delighted
+sly | I've arranged a surprise for | sly confidence
+resolve | Then we bring an army of our | determined
+rally | To every gunter listening. M | rousing, heartfelt call to arms
+wry | Great plan. Except half of u | wry sarcasm
+surprise | The air shimmers, and someon | startled surprise
+
+# c33
+warm>wry | Forgive the intrusion. I've | warm / wry and mischievous
+warm | Come to my home in Oregon. M | warm and generous
+surprise>fond | The person waiting by the ba | surprised / fond recognition
+fond | Hey, Z. | fond, warm greeting
+curious | What am I supposed to say? | flustered
+fond | It's good to see you. Thanks | fond and warm
+sad | You could have told me. | hurt and sad
+sad | I know. Out here people judg | sad, vulnerable honesty
+tender | I hug her anyway. | tender
+sad>proud | Her name is Helen Harris. He | sad / proud admiration
+fond | We talk the whole way. Nothi | fond contentment
+joy | Welcome! Excuse the slippers | jovial, hearty welcome
+sad | Jim loved her too, you know. | sad, tender remembrance
+warm | Jim left me his cars and his | warm
+resolve | Reindeer Flotilla. Setec Ast | determined
+sly | Some pass phrases you save f | sly
+
+# c34
+awe>triumph | I bring Leopardon in low ove | awestruck / overjoyed and triumphant
+tease | Nice ride, Z. Subtle. | teasing
+tease | Took you long enough. | teasing
+proud | It is an honour to stand wit | proud and dignified
+sneer | Welcome to Castle Anorak! Qu | sneering, gloating
+dread | His little toy unfolds into | horrified dread
+dismay | Oh, that is just unfair. | dismayed disbelief
+tense | One minute to noon. A small | tense, suspenseful
+hushed | The shield flickers and dies | hushed awe
+
+# c35
+shout | It is ON! | exuberant battle cry
+shout | Go for the castle! Now! | shouting urgently
+resolve | Go ahead. I'll be right behi | brave, determined
+dread | He isn't. Shoto tears an arm | horrified dread
+panic | I crawl from the wreck as a | panicked
+resolve | For Mrs. Gilmore. For Daito. | fierce, grieving determination
+triumph | Three minutes of light. Fift | breathless triumph
+concern | You reckless idiot. That was | worried, scolding with affection
+grave | For all of them. | grave
+hushed | Charity. Hope. Faith. | hushed and reverent
+awe | Two more keyholes appear. | awed
+resolve | Clockwise. On three. | focused determination
+awe>alarm | The gate opens on a whirlpoo | awed / sudden alarm
+
+# c36
+dread | The Cataclyst. Every avatar | stunned dread
+joy | CONGRATULATIONS, PARZIVAL! Y | jubilant arcade announcer
+relief | The quarter. The stupid, won | relieved, disbelieving laughter
+concern | Z? Can you hear us? Og patch | worried
+surprise | Why aren't you dead? | astonished disbelief
+joke | Perfect game of Pac-Man. Lon | joking, relieved
+urgent | Twenty Sixers waited outside | urgent warning
+amused | Aech's Sword of the Ba'Heer. | amused
+tender | One last word with my friends | tender
+resolve | If I win, we split it four w | firm and sincere
+protest | Z, you don't have to— | protesting, touched
+resolve | I do. I need your help. | firm and earnest
+plead | I can't do this alone. Help | earnest plea
+wry>tender | Then stop wasting time. And. | wry / tender
+proud | Two hundred million people a | proud and resolute
+
+# c37
+menace | BEAT THE HIGH SCORE OR BE DE | booming, menacing
+tense | A lone Tempest cabinet. JDH, | tense
+curious | The copyright reads 1980. Wh
+curious | How must the first game end
+relief | Forty free credits. God bles | relieved and delighted
+shout | 802,488! That's enough, Z, l | shouting with excitement
+joy | Coconuts instead of hoofbeat | delighted excitement
+stern | Halt! Tell me, how fast does | pompous, comic challenge
+sneer | And what are you lot banging | pompous, comic disdain
+urgent | Minus a hundred points for t | urgent
+grand | We are the Knights who say N | booming, absurd theatrical menace
+stern | What is your favourite colou | booming, absurd command
+alarm | The nearest Sixer is nine mi | alarmed urgency
+awe>hushed | The orchestra swells. The sc | awed / hushed
+
+# c38
+hushed | My friends' voices are gone. | hushed wonder
+curious | The old Zenith stays dark. P | curious
+curious | ANORAK. HALLIDAY. ZAPHOD. Al | thinking hard
+sys | ACCESS GRANTED.
+awe | Across the room, the televis | awed
+awe | Where Warren Robinett's name | breathless awe
+hushed | It's heavier than it looks. | hushed reverence
+awe | Beneath the painting of the | awed reverence
+grand | Congratulations. You have wo | grand and proud
+awe | He offers his hand, and ligh | awed wonder
+joke | The OASIS is yours. Your ava | casual, joking understatement
+grave | One more thing. | grave
+grave>joke | Press that and the whole OAS | grave and serious / joking
+tense | My hand hovers near the butt | tense
+warm | Good call. | warm approval
+curious | Why build it at all? | curious
+grave | Because somebody should alwa | grave and sincere
+tender | I made the OASIS because the | tender, heartfelt confession
+tender | Thanks for playing my game. | tender, grateful farewell
+triumph | PARZIVAL WINS! | triumphant proclamation
+triumph | With a thought I banish the | triumphant joy
+joy | You did it, you maniac! | overjoyed
+tender | My brother would be proud. | tender, bittersweet pride
+solemn | Federal agents have arrested | solemn news report
+tease | Art3mis already logged out. | knowing, playful teasing
+
+# c39
+joy | There he is! A plane full of | jovial delight
+nervous | Should I...? | nervous, hesitant
+fond | They work for you now. Let t | fond, encouraging
+amused | The hedges follow the same p | amused
+shy | We haven't been properly int | shy and nervous
+tender | Hello, Samantha. I'm Wade. | tender and warm
+tender | She waits, nervous, to hear  | tender
+tender | It's really good to finally | tender and sincere
+fond | You too, Wade. | fond warmth
+fond | She laughs, and the nerves f | fond
+shy | Sorry it took me so long. | shy, apologetic
+tease | You took the scenic route. T | playful teasing
+tender | So what happens now? | tender
+hope | We use the money to feed eve | hopeful and earnest
+awe | We won, didn't we? | awed, happy disbelief
+tender | She takes my hand. | tender
+tender | For the first time I can rem | tender, peaceful contentment
+
+# world
+stern | The kobolds are stealing lan
+grave | An orc warband blocks the ea
+solemn | Lay the honoured dead back t
+dread | Something with too many eyes
+stern | Player killers are ambushing
+rally | Drive the IOI patrol out of
+stern | A gang is shaking down trave
+dread | Travellers keep vanishing ne
+sly | Test the Tyrell security gri
+wry | The priests have outlawed mu
+amused | Another rubber-suited terror
+menace | Acererak has put away the jo
+sys | Level up.
+bright | Congratulations. You have ga
+rally | Attention, gunters! A world
+rally | All hunters, rally! There is
+triumph | The beast is down! Well foug
+joy | Victory! Drinks are on the H
+bright | Contract complete. Your paym
+sly | Looking for an edge? You cam
+joke | Fresh stock, fair prices. Mo
+warm | Welcome back, gunter. What w
+warm | Pleasure doing business.
+joke | Excellent choice. No refunds
+warm | Plenty of work for a brave h
+sly | Got a contract with your nam
+warm | Ah, an adventurer. I have ne
+rally | Right behind you, Z!
+sneer | Is that all you got?
+shout | Eat this, Sixer!
+shout | Covering you!
+tease | Try to keep up!
+tease | That one was mine.
+shout | For honor!
+shout | I have your flank!
+shout | Stand firm!
+flat | Target acquired.
+cold | Hostile contact. Engaging.
+menace | Surrender, gunter.
+shout | You should have taken the de
+menace | You return to my tomb. Fooli
+sys | Avatar destroyed.
+sys | Incorrect dialogue.
+relief | That was close.
+resolve | Not today.
+shout | Time to go big!
+bright | Hello!
+rally | Follow me!
+alarm | Need help here!
+warm | Thanks!
+joy | Good game!
+eager | On my way!
+shout | Eighty-six the Sixers!
+tease | Ready, player one?
+
+# Grail Diary pages
+sly | The first Easter egg. Atari | sly, delighted storytelling
+fond | Life in the stacks. Over | fond, bittersweet reminiscence
+wry | Anonymity. OASIS law | wry, self-deprecating amusement
+amused | The Basement rules. Aech | amused, fond storytelling
+awe | Twenty-seven sectors. The | enthusiastic wonder
+fond | Gregarious Games. Halliday | fond admiration
+amused | The Almanac. Anorak's | amused, knowing storytelling
+grave | Permadeath. Each citizen | grave and matter-of-fact
+intrigue | Acererak. The demilich | intrigued, with a mischievous grin
+amused | Contact cards. Players | amused and a little proud
+eager | Daggorath. Dungeons of | eager, nerdy enthusiasm
+wry | Flicksyncs. After the First | lively, wry storytelling
+fond | Halcydonia. After leaving | fond, nostalgic warmth
+proud | Daisho. Daito and Shoto | impressed and respectful
+wry | Oology. The study of eggs. | dry, contemptuous irony
+tense | Swarm on Ludus. Within | tense, urgent storytelling
+wry | Columbus. GSS headquarters | wry, world-weary storytelling
+amused | Phone phreaks. In the 1970s | amused delight
+eager | The Distracted Globe. A | excited and delighted
+proud | The rig. My apartment | proud, showing off
+awe | Artifacts. Unique items | awed excitement
+dread | The Cataclyst. A one-use | ominous, quiet dread
+awe | A perfect game. Eating | impressed, reverent awe
+amused | Zork. Infocom's 1980 | amused, playful storytelling
+bitter | The Sixer machine. IOI | bitter resentment
+tender | Hikikomori. The Japanese | gentle, compassionate
+amused | Black Tiger. Capcom, 1987. | amused admiration
+fond | 2112. Rush's twenty-minute | fond, heartfelt enthusiasm
+bitter | Indenture. In 2045 unpaid | bitter and grim
+weary | Hab-units. Sleeping | weary, dry resignation
+intrigue | The Orb of Osuvox. Projects | intrigued, scheming interest
+sly | Harry Tuttle. My forged | sly, pleased with myself
+fond | Schoolhouse Rock. Saturday | fond, cheerful nostalgia
+warm | Og's promise. Morrow swore | warm gratitude
+eager | Leopardon. The transforming | boyish excitement
+eager | Raideen and company. Shoto | excited, then ominous
+awe | Extra lives. No OASIS | quiet, amazed wonder
+sly | Tempest. Dave Theurer's | sly and knowing
+tender | Leucosia. The name of Kira | tender, moved
+proud | The prize. Control of GSS | warm, quiet pride

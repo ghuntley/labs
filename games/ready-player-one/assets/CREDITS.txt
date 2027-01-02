@@ -1,0 +1,72 @@
+Ready Player One: credits and licences
+
+An unofficial, non-commercial fan adaptation of the novel Ready Player One
+by Ernest Cline (2011). Dialogue is paraphrased. Not affiliated with the
+author, publisher or film studio. All trademarks belong to their owners.
+
+Weapons, armour, creatures, vehicles, giant robots, props, architecture,
+music and sound effects were made for this game. The following freely
+licensed assets were adapted, recoloured, simplified or retargeted for it.
+
+CHARACTERS AND MOTION CAPTURE
+Microsoft Rocketbox Avatar Library
+https://github.com/microsoft/Microsoft-Rocketbox
+Copyright (c) 2020 Microsoft. MIT License, see MIT-rocketbox.txt.
+Business_Female_01, Business_Female_02, Business_Male_02, Female_Adult_01,
+Female_Adult_05, Female_Adult_07, Female_Adult_08, Female_Adult_12,
+Female_Adult_14, Female_Adult_17, Female_Party_02, Gardener_Male_01,
+Male_Adult_02, Male_Adult_03, Male_Adult_05, Male_Adult_06, Male_Adult_07,
+Male_Adult_08, Male_Adult_09, Male_Adult_10, Male_Adult_11, Male_Adult_12,
+Male_Adult_13, Male_Adult_14, Male_Adult_16, Male_Adult_20, Male_Child_01,
+Security_Male_01.
+
+ANIMATION
+Universal Animation Library and Universal Animation Library 2 by Quaternius
+https://quaternius.com
+CC0 1.0 Universal.
+
+Some combat and jumping motion capture: The data used in this project was
+obtained from mocap.cs.cmu.edu. The database was created with funding from
+NSF EIA-0196217. (BVH conversion by Bruce Hahne.)
+
+TEXTURES AND SKIES
+Poly Haven, https://polyhaven.com, CC0 1.0 Universal.
+aerial_grass_rock, asphalt_02, asphalt_snow, bark_brown_02, brown_leather,
+brown_mud_02, burned_ground_01, castle_wall_slates,
+castle_zavelstein_cellar, citrus_orchard_puresky, cliff_side, coast_sand_01,
+cobblestone_floor_04, concrete_pavement, concrete_wall_006, container_side,
+dark_rock, dirty_carpet, evening_road_01_puresky, floor_tiles_06,
+forest_leaves_04, forrest_ground_01, gray_rocks, grey_roof_01,
+hangar_concrete_floor, hangar_interior, industrial_sunset_02_puresky,
+kloofendal_48d_partly_cloudy_puresky, kloofendal_overcast_puresky,
+kloppenheim_03_puresky, kloppenheim_06_puresky, large_sandstone_blocks,
+marble_01, marble_mosaic_tiles, medieval_blocks_03, medieval_wood,
+metal_plate_02, monastery_stone_floor, moon_meteor_01, mossy_rock,
+music_hall_01, neon_photostudio, oak_veneer_01, qwantani_night_puresky,
+rectangular_facade_tiles, red_brick_03, rock_08, rock_face_03, rough_linen,
+rusty_corrugated_iron, rusty_metal_04, shanghai_bund, small_cave, snow_02,
+stone_wall_04, stony_dirt_path, studio_small_09, velour_velvet,
+weathered_plank_siding, weathered_planks, white_planks_clean,
+white_plaster_02, white_studio_05, winter_leaves, wood_floor, wooden_lounge,
+wooden_panels, worn_corrugated_iron.
+
+VOICES
+Every voice is an original synthetic voice. None imitates a real actor.
+Built with Fish Audio.
+Performance: Fish Audio Drama 3 (drama3-small), used under the Fish Audio
+Community License, https://huggingface.co/fishaudio/drama-3.
+Casting: Qwen3-TTS 1.7B VoiceDesign by the Qwen team, Alibaba Cloud
+(Apache License 2.0), with reference clips shaped by ZONOS3-Mini by Zyphra
+(weights Apache License 2.0, runtime MIT License),
+https://huggingface.co/Zyphra/ZONOS3-Mini.
+Runtime: audio.cpp (Apache License 2.0).
+
+MUSIC
+Original score rendered with FluidSynth and the FluidR3 GM soundfont by
+Frank Wen (MIT License).
+
+FONTS
+Michroma and Saira, SIL Open Font License 1.1. See OFL.txt.
+
+ENGINE
+three.js, MIT License.
