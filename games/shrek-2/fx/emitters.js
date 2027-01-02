@@ -1,8 +1,9 @@
 // Lasting sources: weather, fires, smoke, ambience, magic and pouring liquids.
-import { C, UP, GOLD, WHITE, PARTY, MAGIC, tints, UPRIGHT, FIRE, TONGUE, MARK, BEAM, WISP, GLITTER, STREAM, BOLT, CONE, T, TAU, clamp, lerp, smooth, outQuad, add, mul, mix, len, dist, norm, up, color, pale, vivid, hue, palette } from './kit.js';
+import { C, UP, GOLD, WHITE, PARTY, MAGIC, tints, UPRIGHT, FIRE, TONGUE, DUST, MARK, BEAM, WISP, GLITTER, STREAM, BOLT, CONE, T, TAU, clamp, lerp, smooth, outQuad, add, mul, mix, len, dist, norm, up, color, pale, vivid, hue, palette } from './kit.js';
 import { dizzy, crown } from './combat.js';
 import { fireOf, shell, fly } from './world.js';
 import { WATER, MILK } from './liquid.js';
+import { even, beam } from './magic.js';
 
 // Size of a local source. Callers that give both size and scale mean one or the other.
 const rad = (e, d) => (e.size ? (e.scale > 1 && e.size > 1 ? Math.max(e.size, e.scale) : e.size * e.scale) : e.box ? Math.max(e.box[0], e.box[2]) / 2 * e.scale : d * e.scale);
@@ -13,7 +14,8 @@ const flick = (t, s = 0) => 0.5 + 0.25 * Math.sin(t * 11 + s) + 0.15 * Math.sin(
 // Bounds of an ambient field, or null to roam with the camera.
 function bounds(K, e, d, o = {}) {
   if (!e.base && !e.actor) return null;
-  const [x, y, z] = e.extent(d), p = e.p;
+  let [x, y, z] = e.extent(d); const p = e.p;
+  if (o.wide && e.size) { x *= o.wide; z *= o.wide; }
   let y0 = p[1] - y / 2, y1 = p[1] + y / 2;
   if (o.tall) { y0 = (e.floor > p[1] - 40 ? Math.min(p[1], e.floor) : p[1] - y / 2) - 0.5; y1 = Math.max(y0 + o.tall, p[1] + y / 2, y0 + y); }
   else if (e.floor > y0 && e.floor < p[1] + 0.5) { const lift = e.floor - y0; y0 = e.floor; if (!e.box || lift > y * 0.3) y1 += lift; }
@@ -42,14 +44,15 @@ function flames(K, e, dt, R, o = {}) {
   const r = K.r, st = e.st, F = st.F ||= fireOf(e.c), k = e.k, base = up(e.p, -(o.sink ?? 0.25) * R), H = R * (o.tall || 1.5);
   const lod = e.dist > 40 ? 0.5 : 1, fl = flick(e.t, st.seed ??= r() * 10);
   // standing tongues, animated in the shader
-  const n = K.low ? 1 : o.tongues || 4, gain = F.magic ? 3.4 : 2.6, ad = F.magic ? 0.7 : 0.55;
+  const n = K.low ? 1 : o.tongues || 5, gain = F.magic ? 3.8 : 2.7, ad = F.magic ? 0.6 : 0.5;
   for (let i = 0; i < n; i++) {
-    const a = i * 2.4 + st.seed, w = i ? R * 0.38 : 0, f = flick(e.t * 0.6, st.seed + i * 3.1);
-    const p = [base[0] + Math.cos(a) * w, base[1], base[2] + Math.sin(a) * w], h = H * (i ? 0.5 : 0.72) * (0.9 + 0.2 * f) * k;
-    K.now(C.glow, p, i % 2 ? F.alt || F.hot : F.hot, h, 0.9 * k, { style: TONGUE, add: ad, gain, upright: 0.95, aspect: o.wide || 0.95, seed: (st.seed * 0.137 + i * 0.29) % 1, k: 0.6, soft: R * 0.3 });
+    const a = i * 2.4 + st.seed, w = i ? R * (o.spread || 0.42) : 0, f = flick(e.t * 0.6, st.seed + i * 3.1);
+    const p = [base[0] + Math.cos(a) * w, base[1], base[2] + Math.sin(a) * w], h = H * (i ? 0.5 + 0.1 * (i % 2) : 0.75) * (0.9 + 0.2 * f) * k;
+    K.now(C.glow, p, F.magic && i ? F.alt : F.hot, h, (i ? 0.8 : 1) * k, { style: TONGUE, add: ad, gain, upright: 0.95, aspect: o.wide || 0.85, seed: (st.seed * 0.137 + i * 0.29) % 1, k: 0.7, soft: R * 0.3, push: o.push || 0 });
   }
+  if (F.magic && !K.low) for (let i = 0; i < 3; i++) K.now(C.glitter, [base[0] + Math.cos(i * 2.1) * R * 0.3, base[1] + H * 0.3, base[2] + Math.sin(i * 2.1) * R * 0.3], pale(F.hot, 0.3), R * 0.45, 0.8 * k, { style: DUST, gain: 3.5, k: 0.5, seed: i * 0.31, rot: e.t * 0.5 + i, push: R * 0.4 });
   K.now(C.glow, up(base, H * 0.4), F.hot, R * 2.8 * (0.9 + 0.2 * fl), 0.35 * k, { gain: 1.3, soft: R });
-  K.now(C.glow, up(base, H * 0.2), pale(F.hot, 0.3), R * 1, 0.5 * k, { gain: 2, push: R * 0.3 });
+  K.now(C.glow, up(base, H * 0.2), F.hot, R * 1, 0.35 * k, { gain: 1.6, push: R * 0.3 });
   const v = Math.sqrt(R);
   for (let i = 0, m = rate(K, e, (o.rate || 12) * lod, dt); i < m; i++) {
     const q = add(up(base, H * 0.3), r.disc(R * 0.4));
@@ -116,7 +119,7 @@ export const EMITTER_FX = {
     start(K, e) {
       const [wx, wz, ws] = wind(K), sl = 1 + ws;
       e.st.b = bounds(K, e, [20, 16, 20], { tall: 16 });
-      field(K, e, 0.6, { tall: 16, window: [18, 12, 18], above: 1.5, vel: [wx * sl, -17, wz * sl], size: 0.016, stretch: 0.45, mode: 1, cell: C.streak, thick: 1.8, colorA: [0.62, 0.7, 0.82], colorB: [0.85, 0.9, 1], alpha: 0.6, lit: 0.5, add: 0.3, wobble: 0, max: 2400, core: 0.3, lift: 2 }, [20, 16, 20]);
+      field(K, e, 0.6, { tall: 16, window: [18, 12, 18], above: 1.5, vel: [wx * sl, -17, wz * sl], size: 0.013, stretch: 0.36, mode: 1, cell: C.streak, thick: 1.6, colorA: [0.62, 0.7, 0.82], colorB: [0.85, 0.9, 1], alpha: 0.5, lit: 0.5, add: 0.3, wobble: 0, max: 2400, core: 0.3, lift: 2 }, [20, 16, 20]);
       if (!K.low) field(K, e, 0.04, { tall: 16, window: [44, 24, 44], above: 3, vel: [wx * sl, -18, wz * sl], size: 0.035, stretch: 0.9, mode: 1, cell: C.streak, thick: 1.5, colorA: [0.6, 0.68, 0.8], alpha: 0.35, lit: 0.5, add: 0.3, wobble: 0, max: 1400 }, [20, 16, 20]);
     },
     tick(K, e, dt) {
@@ -132,9 +135,9 @@ export const EMITTER_FX = {
     global: true,
     start(K, e) {
       const [wx, wz] = wind(K), o = { tall: 14, window: [20, 12, 20], above: 1.5, thick: 1.3, colorA: [0.95, 0.97, 1], colorB: [0.8, 0.88, 1], lit: 0.6, add: 0.1 };
-      field(K, e, 0.5, { ...o, vel: [wx * 11, -3.5, wz * 11], size: 0.04, cell: C.dot, alpha: 0.9, wobble: 0.7, max: 2400 }, [20, 14, 20]);
-      field(K, e, 0.2, { ...o, vel: [wx * 14, -3, wz * 14], size: 0.015, stretch: 0.3, mode: 1, cell: C.streak, alpha: 0.5, wobble: 0.3, max: 1000 }, [20, 14, 20]);
-      if (!K.low) field(K, e, 0.004, { ...o, window: [36, 12, 36], vel: [wx * 8, -1, wz * 8], size: 4, cell: C.mist, alpha: 0.22, wobble: 1, soft: 3, min: 8, max: 50, edge: 0.5, ground: -2 }, [20, 14, 20]);
+      field(K, e, 1.2, { ...o, window: [16, 10, 16], vel: [wx * 11, -3.5, wz * 11], size: 0.05, cell: C.dot, alpha: 1, wobble: 0.7, max: 2400 }, [20, 14, 20]);
+      field(K, e, 0.5, { ...o, window: [16, 10, 16], vel: [wx * 14, -3, wz * 14], size: 0.02, stretch: 0.3, mode: 1, cell: C.streak, thick: 1.6, alpha: 0.6, wobble: 0.3, max: 1000 }, [20, 14, 20]);
+      if (!K.low) field(K, e, 0.006, { ...o, window: [36, 12, 36], vel: [wx * 8, -1, wz * 8], size: 4, cell: C.mist, alpha: 0.3, wobble: 1, soft: 3, min: 8, max: 60, edge: 0.5, ground: -2 }, [20, 14, 20]);
     },
   },
   ash: ambient(0.05, () => [
@@ -142,35 +145,46 @@ export const EMITTER_FX = {
     { k: 0.15, window: [26, 14, 26], vel: [0.4, 0.3, 0.2], size: 0.07, cell: C.mote, colorA: [3, 1, 0.2], colorB: [3, 0.5, 0.1], twinkle: 0.8, wobble: 0.8, cycle: 0.2, max: 100 },
   ]),
   sand_blow: ambient(0.25, K => { const [wx, wz] = wind(K); const o = { window: [30, 3, 30], ground: -0.2, colorA: color('#d8b080'), colorB: color('#b88c60'), lit: 0.8, add: 0 }; return [
-    { ...o, vel: [wx * 9, 0.1, wz * 9], size: 0.02, stretch: 0.4, mode: 1, cell: C.streak, alpha: 0.6, wobble: 0.2, max: 700 },
-    { ...o, k: 0.06, vel: [wx * 6, 0, wz * 6], size: 1.8, cell: C.mist, alpha: 0.22, wobble: 0.3, soft: 1.2, max: 40, min: 6, edge: 0.5 },
+    { ...o, window: [22, 3, 22], vel: [wx * 9, 0.1, wz * 9], size: 0.03, stretch: 0.5, mode: 1, cell: C.streak, thick: 1.8, alpha: 0.7, wobble: 0.2, max: 800 },
+    { ...o, k: 0.12, vel: [wx * 6, 0, wz * 6], size: 2, cell: C.mist, alpha: 0.3, wobble: 0.3, soft: 1.2, max: 50, min: 6, edge: 0.5 },
   ]; }, [30, 2, 30]),
 
   // ambience
   dust_motes: ambient(0.5, () => ({ window: [14, 8, 14], vel: [0.05, -0.02, 0.03], size: 0.022, cell: C.mote, colorA: [1.2, 1.1, 0.95], colorB: [1.2, 1.2, 1.2], alpha: 0.8, wobble: 0.35, twinkle: 0.5, sun: 1, max: 500, min: 30, ground: 0 }), [10, 4, 10]),
   pollen: ambient(0.07, K => { const [wx, wz] = wind(K); return { window: [24, 6, 24], vel: [wx * 0.5, 0.05, wz * 0.5], size: 0.04, cell: C.mote, colorA: [1.5, 1.4, 0.9], colorB: [1.4, 1.4, 1.3], alpha: 0.7, wobble: 0.6, twinkle: 0.4, sun: 0.7, max: 300, ground: 0 }; }, [24, 4, 24]),
-  fireflies: ambient(0.06, () => ({ window: [28, 5, 28], vel: [0.1, 0.03, 0.05], size: 0.16, cell: C.halo, thick: 1.5, colorA: [2.6, 3.6, 0.6], colorB: [3.6, 2.8, 0.5], gain: 3.5, alpha: 1, wobble: 1, twinkle: 0.8, cycle: 0.12, core: 1.5, max: 220, min: 20, ground: 0.2 }), [20, 3, 20]),
-  leaves_fall: ambient(0.025, K => { const [wx, wz] = wind(K); return { tall: 10, window: [30, 12, 30], vel: [wx * 0.8, -1.1, wz * 0.8], size: 0.12, cell: C.leaf, cells: 2, mode: 2, spin: 2, colorA: color('#6a9a30'), colorB: color('#d08a28'), colorB2: c => mul(c, 0.6), lit: 0.8, add: 0, shaded: 1, core: 0.2, wobble: 0.9, max: 220, min: 24 }; }, [24, 10, 24]),
-  petals_fall: ambient(0.04, K => { const [wx, wz] = wind(K); return { tall: 10, window: [26, 12, 26], vel: [wx * 0.8, -0.9, wz * 0.8], size: 0.07, cell: C.petal, mode: 2, spin: 2, colorA: color('#ff9ac0'), colorB: color('#fff0f4'), lit: 0.6, add: 0, shaded: 1, core: 0.2, wobble: 0.9, max: 400, min: 40 }; }, [20, 10, 20]),
-  confetti_rain: ambient(0.16, () => ({ tall: 14, window: [26, 14, 26], vel: [0.3, -1.8, 0.1], size: 0.075, cell: C.confetti, mode: 2, spin: 4, colorA: [1, 1, 1], rainbow: 1, lit: 0.35, add: 0, shaded: 0.6, core: 0.4, wobble: 0.6, max: 1000, min: 80 }), [20, 14, 20]),
+  fireflies: ambient(0.06, () => ({ window: [28, 5, 28], vel: [0.1, 0.03, 0.05], size: 0.11, cell: C.mote, thick: 1.4, colorA: [2.6, 3.6, 0.6], colorB: [3.6, 2.8, 0.5], gain: 3.5, alpha: 1, wobble: 1, twinkle: 0.8, cycle: 0.12, core: 1.5, max: 220, min: 20, ground: 0.2 }), [20, 3, 20]),
+  leaves_fall: ambient(0.06, K => { const [wx, wz] = wind(K); return { tall: 10, window: [22, 10, 22], above: 1, vel: [wx * 0.8, -1.1, wz * 0.8], size: 0.12, cell: C.leaf, cells: 2, mode: 2, spin: 2, colorA: color('#6a9a30'), colorB: color('#d08a28'), colorB2: c => mul(c, 0.6), lit: 0.8, add: 0, shaded: 1, core: 0.2, wobble: 0.9, max: 220, min: 24 }; }, [24, 10, 24]),
+  petals_fall: ambient(0.15, K => { const [wx, wz] = wind(K); return { tall: 10, window: [18, 10, 18], above: 1, vel: [wx * 0.8, -0.9, wz * 0.8], size: 0.07, cell: C.petal, mode: 2, spin: 2, colorA: color('#ff9ac0'), colorB: color('#fff0f4'), lit: 0.6, add: 0, shaded: 1, core: 0.2, wobble: 0.9, max: 400, min: 40 }; }, [20, 10, 20]),
+  // a number given for confetti is the reach of the shower
+  confetti_rain: ambient(2.6, () => ({ tall: 12, wide: 2, window: [12, 7, 12], above: 0.8, ahead: 0.4, vel: [0.3, -1.8, 0.1], size: 0.05, cell: C.confetti, mode: 2, spin: 4, colorA: [1, 1, 1], rainbow: 1, lit: 0.3, add: 0, shaded: 0.5, core: 0.5, wobble: 0.5, max: 2200, min: 80, edge: 0.3 }), [20, 14, 20]),
 
   fog: {
     global: true, warm: 6,
     start(K, e) { e.st.b = bounds(K, e, [30, 2, 30]); },
     tick(K, e, dt) {
-      const r = K.r, b = e.st.b, h = b ? b.size[1] : 2.5, sz = clamp(h * 1.1, 1.8, 9), c = e.c || (K.fx.R.look?.fogC ? mix(K.fx.R.look.fogC.map(v => v / Math.max(...K.fx.R.look.fogC, 0.01)), WHITE, 0.3) : [0.8, 0.85, 0.9]);
-      const area = b ? Math.min(b.size[0], 70) * Math.min(b.size[2], 70) : 3000, [wx, wz] = wind(K);
-      for (let i = 0, n = rate(K, e, clamp(area / (sz * sz) * 0.12, 1, 7), dt); i < n; i++) {
-        const p = spot(K, e, b, 35), g = floorUnder(K, [p[0], b ? b.hi[1] : K.cam[1], p[2]], b ? b.lo[1] : K.cam[1] - 2);
-        const y = (b && Math.abs(g - b.lo[1]) > h + 4 ? b.lo[1] : g) + sz * r.range(0.1, 0.35);
-        const s = K.puff([p[0], y, p[2]], [wx * 0.5, 0, wz * 0.5], c, sz * r.range(0.8, 1.3), r.range(6, 9), { cell: C.mist, a: 0.2, from: 0.8, drag: 0, grav: 0, fin: 0.35, fout: 0.4, k: 0.1, soft: sz, wind: 0.2, spin: 0.05 });
-        s.aspect = 1.8; s.rot = 0; s.spin = 0;
+      // low, thin banks that keep clear of the lens
+      const r = K.r, b = e.st.b, h = b ? Math.min(b.size[1], e.size && !e.box ? 2 : 99) : 2, sz = clamp(h * 0.7, 0.8, 5), c = e.c || [0.8, 0.84, 0.9];
+      const area = b ? Math.min(b.size[0], 60) * Math.min(b.size[2], 60) : 2500, [wx, wz] = wind(K);
+      for (let i = 0, n = rate(K, e, clamp(area / (sz * sz * 12) / 6, 0.5, 4), dt); i < n; i++) {
+        const p = spot(K, e, b, 30), g = floorUnder(K, [p[0], b ? b.hi[1] : K.cam[1], p[2]], b ? b.lo[1] : K.cam[1] - 2);
+        const near = smooth(sz * 2, sz * 6 + 4, Math.hypot(p[0] - K.cam[0], p[2] - K.cam[2])); if (near < 0.05) continue;
+        const y = (b && Math.abs(g - b.lo[1]) > h + 4 ? b.lo[1] : g) + sz * r.range(0.2, 0.5);
+        const s = K.puff([p[0], y, p[2]], [wx * 0.4, 0, wz * 0.4], c, sz * r.range(0.8, 1.3), r.range(6, 9), { cell: C.mist, a: 0.13 * near, from: 0.8, drag: 0, grav: 0, fin: 0.35, fout: 0.4, k: 0.1, soft: sz, wind: 0.1, spin: 0 });
+        s.aspect = 2.6; s.rot = 0; s.spin = 0;
       }
     },
   },
 
   // fire
-  fire: { warm: 1, set(K, e) { e.st.F = null; }, tick(K, e, dt) { const R = rad(e, 0.8); flames(K, e, dt, R, { smoke: K.fx.indoors && !e.c ? 0 : 2.5, sink: e.moved ? 0.5 : 0.25 }); } },
+  fire: {
+    warm: 1, set(K, e) { e.st.F = null; },
+    tick(K, e, dt) {
+      const R = rad(e, 0.8);
+      // carried on a burning thing, the flames wrap around it
+      if (e.moved) flames(K, e, dt, R, { smoke: 2.5, sink: 0.7, spread: 0.55, push: R * 0.5, tongues: 7, tall: 1.7 });
+      else flames(K, e, dt, R, { smoke: K.fx.indoors && !e.c ? 0 : 2.5, sink: 0.25 });
+    },
+  },
   torch: { warm: 0.6, set(K, e) { e.st.F = null; }, tick(K, e, dt) { flames(K, e, dt, rad(e, 0.24), { tall: 1.8, tongues: 2, rate: 8, embers: 2, sink: 0.5, smoke: 1, wide: 0.75 }); } },
   candle: {
     tick(K, e) {
@@ -184,7 +198,7 @@ export const EMITTER_FX = {
     start(K, e) {
       if (e.box || e.size > 3 || (!e.base && !e.actor)) {
         e.st.field = true;
-        field(K, e, e.o.fixed ? 0.03 : 0.5, { window: [36, 20, 36], vel: [0.4, 1.8, 0.2], size: e.box ? 0.07 : 0.04, cell: C.mote, colorA: [4, 1.3, 0.25], colorB: [4, 2.2, 0.5], gain: 4, wobble: 1, twinkle: 0.7, cycle: 0.25, max: 500, core: 1 }, [16, 10, 16]);
+        field(K, e, e.o.fixed ? 0.03 : 2, { window: [36, 20, 36], vel: [0.4, 1.8, 0.2], size: e.box ? 0.07 : 0.07, cell: C.mote, colorA: [4, 1.3, 0.25], colorB: [4, 2.2, 0.5], gain: 4, wobble: 1, twinkle: 0.7, cycle: 0.25, max: 500, core: 1 }, [16, 10, 16]);
       }
     },
     tick(K, e, dt) {
@@ -347,11 +361,12 @@ export const EMITTER_FX = {
       if (st.own) P.at = () => r.pick(st.own);
       else K.B.strip(P.pts, w * 1.8, 0.3, { color: c, gain: 1.3, style: WISP, k: -3, tile: 0.3 });
       for (let i = 0, n = K.rate(st, 50, dt, 'n_g'); i < n; i++) K.mote(add(P.at(r()), r.dir(), w), mul(r.dir(), 1), r.pick(tn), r.range(0.04, 0.1), 0.8, { twinkle: 12, grav: 1 });
-      for (let i = 0, n = K.rate(st, 40, dt, 'n_d'); i < n; i++) K.drop(add(P.at(r() * 0.5), st.side, r.sym(w)), add(mul(st.d, r.range(2, 5)), [r.sym(1.5), r.range(0, 2), r.sym(1.5)]), r.pick(tn), r.range(0.05, 0.12), 1.5, { lit: 0.1, gain: 1.6, add: 0.3, floor: st.to[1] });
+      for (let i = 0, n = K.rate(st, st.own ? 24 : 40, dt, 'n_d'); i < n; i++) K.drop(add(P.at(r() * 0.6), st.side, r.sym(w * 0.6)), add(mul(st.d, r.range(0.5, 2.5)), [r.sym(1.2), -r.range(1, 4), r.sym(1.2)]), r.pick(tn), r.range(0.05, 0.11), 1.5, { lit: 0.1, gain: 1.6, add: 0.3, floor: st.to[1], str: 0.012 });
+      if (K.rate(st, 6, dt, 'n_w')) K.puff(P.at(r()), [r.sym(0.5), 1, r.sym(0.5)], r.pick(tn), w, 1.4, { a: 0.25, lit: 0.2, add: 0.6, gain: 1.4, drag: 1, grav: -0.5, cell: C.mist });
       if (!P.landed) return;
       const g = up(P.end, 0.1);
       K.now(C.glow, up(g, 0.5), c, R * 1.5, 0.5 * e.k, { gain: 1.5 });
-      for (let i = 0, n = K.rate(st, 60, dt, 'n_s'); i < n; i++) K.drop(add(g, r.disc(w)), mul(r.cone(norm(add(st.d, UP, 1.2)), 1), r.range(3, 8)), r.pick(tn), r.range(0.06, 0.16), 1.3, { lit: 0.1, gain: 1.6, add: 0.3, floor: st.to[1] });
+      for (let i = 0, n = K.rate(st, 60, dt, 'n_s'); i < n; i++) K.drop(add(g, r.disc(w)), mul(r.cone(norm(add(st.d, UP, 1.2)), 1), r.range(3, 8)), r.pick(tn), r.range(0.06, 0.14), 1.3, { lit: 0.1, gain: 1.6, add: 0.3, floor: st.to[1], str: 0.015 });
       for (let i = 0, n = K.rate(st, 10, dt, 'n_v'); i < n; i++) K.puff(add(up(g, 0.3), r.disc(R * 0.6)), add(mul(st.d, 2), [r.sym(2), 1, r.sym(2)]), r.pick(tn), R * 0.5, 2, { a: 0.35, lit: 0.3, add: 0.5, gain: 1.5, drag: 1, grav: -0.4 });
       if (K.rate(st, 3, dt, 'n_r')) K.ring(g, c, w, R * 1.3, 0.9, { n: UP, cell: C.shock, gain: 2, a: 0.8 });
       // the spill creeping over the floor
@@ -419,38 +434,72 @@ export const EMITTER_FX = {
   },
   magic_aura: {
     anchor: b => b.feet(), fade: 0.5, reach: e => rad(e, 1) * 2, set(K, e) { e.st.tn = null; },
+    start(K, e) {
+      if (e.actor || e.size) return;
+      // hung on a mirror or other furnishing, it only shimmers
+      e.st.gentle = !!K.fx.near(e.p, 2.5, t => t.visible !== false && /mirror|orb|crystal|lamp/.test(t.kind || t.model || ''));
+      // left where a bolt just struck, it holds that bolt in the air
+      const L = K.fx.lastBeam;
+      if (!e.st.gentle && L && K.fx.time - L.t < 12 && dist(L.to, e.p) < 3 && L.wand?.shown) e.st.wand = L.wand;
+      else if (!e.st.gentle && !e.o.fixed) {
+        // or an airborne caster nearby is pouring power into it
+        const w = K.fx.near(e.p, 16, t => t.visible !== false && t.held && Object.values(t.held).some(h => /wand/.test(h)) && t.pos[1] - floorUnder(K, t.pos, t.pos[1]) > 1.5, 'actors');
+        if (w) e.st.wand = K.fx.body(w);
+      }
+      if (!e.st.gentle) e.k = Math.max(e.k, 0.6);
+    },
     tick(K, e, dt) {
-      const r = K.r, b = e.body && e.actor ? e.body : null, tn = e.st.tn ||= tints(e.c || MAGIC), k = e.k;
+      const r = K.r, b = e.body && e.actor ? e.body : null, tn = e.st.tn ||= tints(e.c || MAGIC).map((c, i) => (i < 3 ? even(c) : c)), k = e.k;
       let base, H, W, mid;
       if (b) { base = e.p; H = b.h; W = (b.quad ? b.length * 0.6 : Math.max(b.girth * 1.5, H * 0.26)) * Math.sqrt(e.scale); mid = b.mid(); }
       else { const R = rad(e, 0.8); W = R; H = Math.max(R * 1.6, 1); mid = e.p; base = e.p[1] - e.floor < R * 1.5 + 0.5 ? [e.p[0], e.floor, e.p[2]] : up(e.p, -H / 2); if (e.size >= 3) H = R * 1.2; }
       const s = clamp(Math.max(W / 0.6, 0.4), 0.4, 8), z = Math.sqrt(s), pulse = 0.85 + 0.15 * Math.sin(e.t * 3);
       const live = e.st.live ||= [...base]; live[0] = base[0]; live[1] = base[1]; live[2] = base[2];
-      K.now(C.glow, mid, tn[0], Math.max(W * 1.8, H * 0.8), (b ? 0.3 : 0.45) * k * pulse, { gain: 1.3, push: b ? -W * 0.3 : 0 });
-      if (!b && !e.size) {
-        // a hovering knot of power
-        K.now(C.halo, mid, tn[3], W * 0.8 * pulse, 0.9 * k, { gain: 2.5 });
-        K.now(C.swirl, mid, tn[1], W * 1.3, 0.7 * k, { gain: 1.8, rot: e.t * 4 });
-        K.now(C.glint6, mid, tn[3], W * 1.4, 0.8 * k, { gain: 2.5, rot: -e.t });
-        if (!K.low) { const sd = Math.floor(e.t * 10); for (let i = 0; i < 2; i++) { const a = sd * 2.4 + i * 3; K.B.strip(K.jag(mid, add(mid, [Math.cos(a), Math.sin(a * 1.7) * 0.7, Math.sin(a)], W * 1.3), 6, 0.2, sd + i), q => 0.06 * s * (1 - q), k, { color: tn[0], gain: 2.5, style: BOLT }); } }
-      }
       const grounded = b ? base[1] - floorUnder(K, base, -1e9) < 0.4 : base[1] - e.floor < 0.3;
-      if (grounded) {
-        const q = e.size >= 3 ? 0.5 : 1;
-        K.now(C.sigil, up(base, 0.05), tn[0], W * 1.6, 0.45 * k * pulse * q, { n: UP, rot: e.t * 0.8, gain: 1.6 });
-        K.now(C.glow, up(base, 0.04), tn[0], W * 2.2, 0.3 * k * q, { n: UP, gain: 1.2 });
+      if (e.st.gentle) {
+        K.now(C.glow, mid, tn[0], W * 2.4, 0.3 * k * pulse, { gain: 1.2, push: -0.3 });
+        for (let i = 0, n = rate(K, e, 14, dt); i < n; i++) { const star = r() < 0.2; K.mote(add(mid, r.dir(), W * r.range(1, 1.8)), [0, r.range(0.1, 0.4), 0], r.pick(tn), star ? 0.08 : 0.03, r.range(0.8, 1.6), { cell: star ? C.glint : C.mote, drag: 0.5, twinkle: 10 }); }
+        return;
       }
       if (b) {
+        const far = K.legible(mid, b.k, 2.2), fierce = e.scale >= 1.5, room = clamp(K.room(mid) / (H * 0.8), 0.4, 1);
+        K.now(C.glow, mid, tn[0], Math.max(W * 2, H * 0.9) * (fierce ? 1.3 : 1), (fierce ? 0.55 : 0.35) * k * pulse, { gain: 1.4, push: -W * 0.4, k: 0.1 });
         // glitter clinging to the body and lifting off it
-        K.helix(up(base, grounded ? 0 : -H * 0.15), W * 0.95, H * 1.35, e.t, { tints: tn, arms: K.low ? 2 : 4, width: 0.3 * z, a: k, style: GLITTER, k: 1.5, gain: 2.6, speed: 0.4, spin: 2.2, turns: 1.1, span: 0.7, tile: 1.3 / z, profile: q => 0.8 + 0.4 * q });
-        for (let i = 0, n = rate(K, e, 40, dt, 'bd'); i < n; i++) K.mote(b.any(r, 1.25), [0, r.range(0.3, 1) * z, 0], r() < 0.5 ? tn[3] : r.pick(tn), 0.035 * z * r.range(0.6, 1.5), r.range(0.6, 1.3), { drag: 0.5, twinkle: 14, cell: r() < 0.12 ? C.glint : C.mote }).around([0, 0, 0], 1.5, 0, live);
+        for (let i = 0, n = rate(K, e, 120, dt, 'bd'); i < n; i++) {
+          const star = r() < 0.08;
+          K.mote(b.skin(r, H * 0.03), [r.sym(0.15) * z, r.range(0.2, 0.8) * z, r.sym(0.15) * z], r() < 0.5 ? tn[3] : r.pick(tn), (star ? 0.1 : 0.04) * z * far * r.range(0.6, 1.5), r.range(0.5, 1.2), { drag: 0.5, twinkle: 14, gain: 3.2, cell: star ? C.glint : C.mote }).around([0, 0, 0], 1.2, 0, live);
+        }
+        for (let i = 0, n = rate(K, e, 16, dt, 'cl'); i < n; i++) K.dust(b.skin(r, H * 0.06), [0, 0.4 * z, 0], r() < 0.6 ? tn[0] : tn[3], 0.32 * z * Math.sqrt(far), 1, { drag: 0.5, grav: 0, gain: 3.6, fine: 0.1 }).around([0, 0, 0], 1.5, 0, live);
+        for (let i = 0, n = rate(K, e, fierce ? 10 : 5, dt, 'mi'); i < n; i++) K.puff(b.skin(r, H * 0.05), [0, 0.7 * z, 0], tn[0], 0.4 * z * (fierce ? 1.4 : 1), 0.9, { cell: C.mist, lit: 0, add: 1, gain: 1.2, a: (fierce ? 0.45 : 0.3) * room, drag: 0.5, grav: 0, fin: 0.3, wind: 0, k: 0.3 }).around([0, 0, 0], 2, 0, live);
+        K.helix(up(base, grounded ? 0 : -H * 0.3), W * 0.95, H * (grounded ? 1.3 : 1.6), e.t, { tints: tn, arms: K.low ? 2 : 3, width: 0.3 * z, a: 0.8 * k, style: GLITTER, k: 1.5, gain: 2.4, speed: 0.4, spin: 2.2, turns: 1.1, span: 0.7, tile: 1.3 / z, profile: q => (grounded ? 0.8 + 0.4 * q : 0.4 + 0.8 * Math.sin(Math.PI * q)) });
+        if (fierce && !K.low) {
+          // power crackling off an angry caster
+          const sd = Math.floor(e.t * 8);
+          for (let i = 0; i < 2; i++) { const a = sd * 2.4 + i * 3, o = [Math.cos(a), Math.sin(a * 1.7) * 0.8, Math.sin(a)]; K.B.strip(K.jag(add(mid, o, W * 0.5), add(mid, o, W * 1.7), 6, 0.2, sd + i), q => 0.05 * z * (1 - q), 0.7 * k, { color: tn[0], gain: 2.4, style: BOLT }); }
+        }
       } else {
-        K.helix(base, W * 1.05, H * 1.15, e.t, { tints: tn, arms: K.low ? 2 : 3, width: 0.03 * z * Math.sqrt(z), a: 0.7 * k, gain: 2.4, speed: 0.5, spin: 2.5, turns: 1, span: 0.5, profile: q => 1 - 0.3 * q });
-        if (!K.low) K.helix(base, W, H * 1.1, e.t * 0.7, { tints: tn, arms: 3, width: 0.3 * z * Math.sqrt(z), a: 0.8 * k, style: GLITTER, k: 1.5, gain: 2.2, speed: 0.35, spin: -1.5, turns: 0.8, tile: 1.2 / z });
+        K.now(C.glow, mid, tn[0], Math.max(W * 1.8, H * 0.8), 0.45 * k * pulse, { gain: 1.3 });
+        if (!e.size) {
+          // a hovering knot of power
+          const w = e.st.wand;
+          if (w?.shown) beam(K, w.tip(), mid, tn, 0.12 * (0.6 + 0.4 * k), e.t * 0.5, 0.85 * k, { strands: 1 });
+          K.now(C.halo, mid, tn[3], W * 0.8 * pulse, 0.9 * k, { gain: 2.5 });
+          K.now(C.swirl, mid, tn[1], W * 1.3, 0.7 * k, { gain: 1.8, rot: e.t * 4 });
+          K.now(C.glint6, mid, tn[3], W * 1.4, 0.8 * k, { gain: 2.5, rot: -e.t });
+          if (!K.low) { const sd = Math.floor(e.t * 10); for (let i = 0; i < 2; i++) { const a = sd * 2.4 + i * 3; K.B.strip(K.jag(mid, add(mid, [Math.cos(a), Math.sin(a * 1.7) * 0.7, Math.sin(a)], W * 1.3), 6, 0.2, sd + i), q => 0.06 * s * (1 - q), k, { color: tn[0], gain: 2.5, style: BOLT }); } }
+        } else {
+          K.helix(base, W * 1.05, H * 1.15, e.t, { tints: tn, arms: 2, width: 0.025 * z * Math.sqrt(z), a: 0.5 * k, gain: 2.2, speed: 0.5, spin: 2.5, turns: 1, span: 0.5, profile: q => 1 - 0.3 * q });
+          K.helix(base, W, H * 1.1, e.t * 0.7, { tints: tn, arms: K.low ? 2 : 4, width: 0.35 * z * Math.sqrt(z), a: 0.9 * k, style: GLITTER, k: 1.5, gain: 2.4, speed: 0.35, spin: -1.5, turns: 0.8, tile: 1.2 / z });
+        }
       }
-      for (let i = 0, n = rate(K, e, 30 * Math.min(z, 2.5), dt); i < n; i++) {
-        const a = r() * TAU, w = W * r.range(0.5, 1.3), star = r() < 0.2;
-        K.mote([base[0] + Math.cos(a) * w, base[1] + r() * H * 0.8, base[2] + Math.sin(a) * w], [0, r.range(0.5, 1.5) * z, 0], r.pick(tn), (star ? 0.12 : 0.045) * z, r.range(0.8, 1.6), { cell: star ? C.glint : C.mote, drag: 0.5, twinkle: 12 }).around([0, 0, 0], 2.5, 0, live);
+      if (grounded) {
+        const q = (e.size >= 3 ? 0.5 : 1) * (b ? 0.7 : 1);
+        K.now(C.swirl, up(base, 0.05), tn[0], W * 1.9, 0.5 * k * pulse * q, { n: UP, rot: e.t * 1.5, gain: 1.6 });
+        K.now(C.glow, up(base, 0.04), tn[0], W * 2.2, 0.3 * k * q, { n: UP, gain: 1.2 });
+      }
+      for (let i = 0, n = rate(K, e, (b ? 16 : 40) * Math.min(z, 2.5), dt); i < n; i++) {
+        const a = r() * TAU, w = W * r.range(0.5, 1.3), star = r() < 0.15;
+        K.mote([base[0] + Math.cos(a) * w, base[1] + r() * H * 0.8, base[2] + Math.sin(a) * w], [0, r.range(0.5, 1.5) * z, 0], r.pick(tn), (star ? 0.11 : 0.04) * z, r.range(0.8, 1.6), { cell: star ? C.glint : C.mote, drag: 0.5, twinkle: 12 }).around([0, 0, 0], 2.5, 0, live);
       }
     },
   },
@@ -506,10 +555,10 @@ export const EMITTER_FX = {
       const ext = e.box ? e.extent() : [rad(e, 1) * 2, rad(e, 1), rad(e, 1) * 2], wet = !b && K.fx.surfaceAt(e.p) === 'water' && Math.abs(e.p[1] - e.floor) < 1;
       const k = b ? b.k * Math.sqrt(e.scale) : clamp(Math.sqrt(ext[0] / 3), 0.6, 2);
       // dissolving: more and more as the body goes
-      const amt = b ? 0.4 + 1.6 * (e.actor.fx?.bubbles ?? 0.5) : 1;
-      if (b) for (let i = 0, n = rate(K, e, 70 * amt, dt); i < n; i++) {
-        const p = b.any(r, 1.15), sz = r.range(0.02, 0.055) * k * (r() < 0.08 ? 1.6 : 1);
-        K.bubble(p, [r.sym(0.25) * k, r.range(0.15, 0.6) * k, r.sym(0.25) * k], c, sz, r.range(0.8, 1.8), { drag: 0.8, grav: -0.15 * k, turb: 0.2 * k, gain: 1.4, pops: 0.15 });
+      const amt = b ? 0.5 + 1.8 * (e.actor.fx?.bubbles ?? 0.5) : 1;
+      if (b) for (let i = 0, n = rate(K, e, 130 * amt, dt); i < n; i++) {
+        const p = b.skin(r, 0.02 * k), sz = r.range(0.018, 0.05) * k * (r() < 0.08 ? 1.6 : 1);
+        K.bubble(p, [r.sym(0.3) * k, r.range(0.1, 0.6) * k, r.sym(0.3) * k], c, sz, r.range(0.8, 1.8), { drag: 0.8, grav: -0.15 * k, turb: 0.2 * k, gain: 1.5, pops: 0.12 });
       }
       else for (let i = 0, n = rate(K, e, clamp(ext[0] * ext[2] * 0.6, 5, 20), dt); i < n; i++) {
         const p = e.box ? [e.p[0] + r.sym(ext[0] / 2), Math.max(e.floor, e.p[1] - ext[1] / 2) + r() * ext[1] * 0.5, e.p[2] + r.sym(ext[2] / 2)] : add(wet ? [e.p[0], e.floor, e.p[2]] : e.p, r.disc(ext[0] / 2));
@@ -519,7 +568,7 @@ export const EMITTER_FX = {
           q.onEnd = o => { K.ring([o.x, e.floor + 0.04, o.z], WHITE, sz, sz * 5, 0.8, { n: UP, cell: C.ripple, a: 0.5, lit: 0.6, add: 0.4, gain: 1 }); };
         } else K.bubble(p, [r.sym(0.3) * k, r.range(0.4, 1.1) * k, r.sym(0.3) * k], c, sz, r.range(1.5, 3.5), { drag: 0.5, grav: -0.15 * k, turb: 0.3 * k });
       }
-      if (b) for (let i = 0, n = rate(K, e, 20 * amt, dt, 'm'); i < n; i++) K.mote(b.any(r, 1.2), [0, 0.6, 0], r.pick([c, color('#ffb0f0'), WHITE]), 0.04 * k, 1.2, { twinkle: 12 });
+      if (b) for (let i = 0, n = rate(K, e, 30 * amt, dt, 'm'); i < n; i++) K.mote(b.skin(r, 0.03 * k), [0, 0.6, 0], r.pick([c, color('#ffb0f0'), WHITE]), 0.04 * k, 1.2, { twinkle: 12 });
     },
   },
   fairies: {

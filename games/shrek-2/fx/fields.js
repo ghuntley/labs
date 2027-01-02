@@ -32,7 +32,7 @@ void main(){
   vec3 toCam = cameraPosition - p; float dist = length(toCam); toCam /= max(dist, 1e-4);
   float px = dist * uCam.w * .004;
   if (size < px) { a *= max(size / px, .35); size = px; }
-  a *= smoothstep(.2, 1.2, dist);
+  a *= uG.z > 1.5 ? smoothstep(.6, 2., dist) : smoothstep(.2, 1.2, dist);
   vec2 q = position.xy; vec3 w; float shade = 1.;
   vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), upv = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
   if (uG.z > .5 && uG.z < 1.5) {

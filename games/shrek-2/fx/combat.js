@@ -25,7 +25,7 @@ function impact(K, e, heavy) {
   K.glow(p, c, 0.7 * s * k, life, { a: 0.6, gain: 1.6, push, fin: 0 });
   K.sparks(p, pale(c, 0.4), heavy ? 12 : 6, 7 * s * (heavy ? 1.2 : 1), { dir: d, spread: 1.1, size: 0.03 * s, life: life * 1.1, grav: 3, drag: 5, str: 0.04 * s, to: c });
   if (heavy) {
-    K.ring(p, pale(c, 0.3), 0.3 * s, 1.5 * s, life, { cell: C.shock, gain: 1.8, push });
+    K.ring(p, pale(c, 0.3), 0.3 * s, 1.4 * s, life, { cell: C.shock, gain: 1.8, push, a: 0.8 });
     if (e.dir) K.ring(p, c, 0.2 * s, 1.1 * s, life * 0.8, { n: e.dir, gain: 1.8 });
     K.cloud(p, DUSTC.stone, 3, 0.4 * s, 2 * s, { dust: true, a: 0.4, life: 0.5, dir: d, spread: 1.2 });
     for (let i = 0, n = K.n(3); i < n; i++) K.shape(C.star, p, mul(r.cone(norm(add(d, UP, 0.6)), 1), 4 * s), GOLD, 0.09 * s, 0.5, { lit: 0.2, gain: 1.5, drag: 3, grav: 4, spin: r.sym(10), pop: 0.08, push });
@@ -90,7 +90,7 @@ export const COMBAT_FX = {
     K.run(dur, (t, dt, u) => {
       if (b && !b.shown) return b.alive ? undefined : false;
       const k = Math.min(outCubic(t / 0.2), clamp((dur - t) / 0.25));
-      if (b) { const q = crown(b); dizzy(K, q.at, q.R, q.size, t, k, c); }
+      if (b) { const q = crown(b), z = K.legible(q.at, Math.max(b.k, 0.8), 1.5); dizzy(K, q.at, q.R * z, q.size * z, t, k, c); }
       else dizzy(K, e.p, 0.35 * s, 0.1 * s, t, k, c);
     }, { key: b ? 'st' + (b.a.uid ?? b.a.id) : undefined });
   },
@@ -232,17 +232,23 @@ export const COMBAT_FX = {
     const b = e.body, s = e.s, c = e.c || color('#fff4e0'), dur = e.dur || T.roarSec * tm(s), R = e.radius || 5 * s, r = e.r;
     const src = () => (b ? b.mouth() : e.p), dir = () => e.dir || (e.to ? norm(sub(e.to, src())) : b ? b.fwd : K.view(e.p).f);
     const waves = 5;
+    // waves stop short of the lens, so a roar aimed at the camera stays readable
+    const reach = (p, d) => {
+      const toC = sub(K.cam, p), along = dot(toC, d), far = Math.min(R, 4 * s + R * 0.2);
+      return along > 0 ? clamp(along * 0.55, 0.5 * s, Math.max(far, 0.5 * s)) : far;
+    };
     for (let i = 0; i < waves; i++) K.after(i * dur / waves * 0.8 + 0.001, () => {
-      const p = src(), d = dir(), life = 0.5 * tm(s), far = Math.min(R, 4 * s + R * 0.2), wide = Math.min(R * 0.4, 1.6 * s + R * 0.08);
+      const p = src(), d = dir(), life = 0.5 * tm(s), far = reach(p, d);
+      const wide = Math.min(R * 0.4, 1.6 * s + R * 0.08, K.room(add(p, d, far * 0.7)) * 0.75 + 0.1 * s);
       const v = K.view(p), sx = d[0] * v.r[0] + d[2] * v.r[2], facing = Math.abs(dot(d, v.d));
-      K.ring(add(p, d, 0.2 * s), c, 0.15 * s, wide, life, { n: d, cell: C.shock, v: mul(d, far / life), gain: 1.8, a: 0.25 + 0.6 * facing, grow: 2, add: 0.7 }).drag = 1;
+      K.ring(add(p, d, 0.2 * s), c, 0.15 * s, wide, life, { n: d, cell: C.shock, v: mul(d, far / life), gain: 1.5, a: 0.2 + 0.55 * facing, grow: 2, add: 0.8 }).drag = 1;
       // seen side on, the wave reads as a curved front
       if (facing < 0.8) K.ring(add(p, d, 0.1 * s), c, 0.3 * s, wide * 1.3, life, { cell: C.arc, rot: Math.atan2(d[1], sx) - Math.PI / 2, v: mul(d, far / life), gain: 2, a: 0.8 * (1 - facing * 0.6), grow: 2, push: 0.2 * s }).drag = 1;
     });
     K.run(dur, (t, dt, u, st) => {
-      const p = src(), d = dir(), n = K.rate(st, 50, dt);
-      for (let i = 0; i < n; i++) { const m = K.spark(add(p, d, 0.2 * s), mul(r.cone(d, 0.45), r.range(8, 14) * sp(s)), c, 0.02 * s, 0.35 * tm(s), { grav: 0, drag: 1, gain: 1.8, str: 0.06 * sp(s) }); m.a = 0.6; }
-      if (K.rate(st, 10, dt, 'm')) K.puff(add(p, d, 0.3 * s), mul(r.cone(d, 0.3), 5 * sp(s)), WHITE, 0.5 * s, 0.6, { cell: C.mist, a: 0.18, grav: 0 });
+      const p = src(), d = dir(), n = K.rate(st, 40, dt), far = reach(p, d), life = 0.35 * tm(s);
+      for (let i = 0; i < n; i++) { const m = K.spark(add(p, d, 0.2 * s), mul(r.cone(d, 0.45), far / life * r.range(0.8, 1.3)), c, 0.015 * s, life, { grav: 0, drag: 1, gain: 1.6, str: 0.04 * tm(s) }); m.a = 0.5; }
+      if (K.rate(st, 10, dt, 'm')) K.puff(add(p, d, 0.3 * s), mul(r.cone(d, 0.3), Math.min(5 * sp(s), far * 1.5)), WHITE, 0.5 * s, 0.6, { cell: C.mist, a: 0.18, grav: 0 });
     });
     if (e.radius && e.alt < 30) { const g = [e.p[0], e.floor, e.p[2]]; K.dustRing(g, dustOf(K, { ...e, c: null }), 14, Math.min(R, 40) * 0.7, clamp(R * 0.1, 0.3, 5), { life: 1.4 * tm(s), drag: 2 / tm(s), a: 0.35 }); }
   },

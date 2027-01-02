@@ -1,5 +1,5 @@
 // Fairy magic: glitter, bolts, beams, transformations, bubbles and hearts.
-import { C, UP, GOLD, WHITE, tints, VEIL, GLITTER, BEAM, WISP, BOLT, CONE, T, TAU, clamp, lerp, smooth, outCubic, outQuad, inQuad, env, add, sub, mul, mix, dist, norm, up, basis, color, pale, vivid, hue } from './kit.js';
+import { C, UP, GOLD, WHITE, tints, VEIL, DUST, GLITTER, BEAM, WISP, BOLT, CONE, T, TAU, clamp, lerp, smooth, outCubic, outQuad, inQuad, env, add, sub, mul, mix, dist, norm, up, basis, color, pale, vivid, hue, luma } from './kit.js';
 
 const FAIRY = color('#ff7ad8');
 const BLUE = color('#6aa8ff');
@@ -19,8 +19,11 @@ function column(e, h = 1.8, w = 0.6) {
   const H = h * e.s, base = e.alt < H * 0.75 ? [e.p[0], e.floor, e.p[2]] : up(e.p, -H / 2);
   return { base, h: H, w: w * e.s, mid: up(base, H / 2) };
 }
-const onBody = (e, r, spread) => (e.body ? e.body.any(r, 1.2) : add(e.p, r.dir(), spread * Math.cbrt(r())));
+const onBody = (e, r, spread) => (e.body ? e.body.skin(r, e.body.h * 0.05) : add(e.p, r.dir(), spread * Math.cbrt(r())));
 const ahead = (K, e, d = 6) => e.to || add(e.at('chest'), e.dir || (e.body ? e.body.fwd : mul(K.view(e.p).f, -1)), d * e.s);
+
+// Light of one strength whatever its hue: blues and violets are lifted, yellows held back.
+export function even(c, want = 0.4) { const l = Math.max(luma(c), 0.05), k = clamp((want / l) ** 0.6, 0.75, 1.7); return mul(c, k); }
 
 // Stars that fly out and tumble.
 function starBurst(K, p, tn, count, speed, size, o = {}) {
@@ -40,7 +43,7 @@ function burst(K, p, tn, s, o = {}) {
   K.glow(p, tn[1], 1.1 * s, 0.8, { to: 1.8 * s, gain: 1.2, a: 0.45, push });
   const rays = K.glow(p, tn[0], 0.8 * s, 0.7, { cell: C.rays, to: (s > 2 ? 3.2 : 2.2) * s, gain: 2, a: 0.8, push, grow: 3, k: s > 2 ? -0.4 : 0.5 }); rays.rot = r() * TAU; rays.spin = 1;
   K.glint(p, tn[3], 1.1 * s, 0.4, { cell: C.glint6, push: push + 0.05, gain: 3.5 });
-  K.ring(p, tn[0], 0.2 * s, R * 1.1, 0.35, { cell: C.shock, gain: 2.2, push, end: tn[1], a: 0.6 });
+  K.ring(p, tn[0], 0.2 * s, R * 1.1, 0.35, { cell: C.shock, gain: 2, push, end: tn[1], a: 0.4 });
   K.ring(p, tn[1], 0.3 * s, R * 1.2, 0.7, { cell: C.swirl, gain: 2.2, push, a: 0.6, spin: 5, grow: 2 });
   K.glitter(p, tn, 70 * k, R * 3.2, { size: 0.045 * s * K.legible(p, s, 1.8), life: 1.2, grav: 0.8 * s, stars: 0.25 });
   K.sparks(p, tn[3], 12 * k, R * 6, { size: 0.022 * s, life: 0.35, grav: 0, drag: 4, str: 0.05 * Math.sqrt(s), to: tn[0] });
@@ -49,14 +52,14 @@ function burst(K, p, tn, s, o = {}) {
   if (o.ground !== undefined) {
     const g = [p[0], o.ground + 0.06, p[2]];
     K.ring(g, tn[0], R * 0.2, R * 1.2, 0.55, { n: UP, cell: C.shock, gain: 2.2, a: 0.8 });
-    K.ring(g, tn[1], R * 0.5, R * 1.15, 1, { n: UP, cell: C.sigil, gain: 1.8, spin: 3, a: 0.8 });
+    K.ring(g, tn[1], R * 0.5, R * 1.2, 1, { n: UP, cell: C.swirl, gain: 1.8, spin: 4, a: 0.8 });
     K.ring(g, tn[0], R, R * 1.2, 0.7, { n: UP, cell: C.glow, gain: 1.2, a: 0.6 });
   }
   K.light(p, tn[0], 25 * Math.min(3, s), 0.5, 8 * Math.max(1, s));
 }
 
 // Crackling magic lightning between two points: one thick white-hot channel in a broad coloured halo.
-function beam(K, a, b, tn, w, t, k, o = {}) {
+export function beam(K, a, b, tn, w, t, k, o = {}) {
   const L = dist(a, b) || 1, d = norm(sub(b, a)), [u, v] = basis(d), B = K.B;
   const N = B.segs(clamp(L * 6, 16, 56)), step = Math.floor(t * (o.hz || 12)), seed = o.seed || 0;
   const prof = q => 0.6 + 0.4 * Math.sin(Math.PI * clamp(q * 0.9 + 0.05));
@@ -104,6 +107,7 @@ function beamFx(K, e, reflect) {
   const A = () => (la = wand && wand.shown ? wand.tip() : src && !src.gone && src.visible !== false ? add(src.chest, srcOff) : la);
   const Z = () => (lz = dst && !dst.gone && dst.visible !== false ? add(dst.chest, dstOff) : lz);
   const reach = reflect ? 0.12 : 0.18, calm = 0.5 + 0.5 * K.fx.calm;
+  K.fx.lastBeam = !reflect && wand ? { wand, to: b0, t: K.fx.time + dur } : null;
   K.flash(a0, tn[0], (reflect ? 2.4 : 1.2) * s, 0.45, 2.6);
   if (reflect) {
     const d = norm(sub(b0, a0));
@@ -179,8 +183,8 @@ export const MAGIC_FX = {
       }
       const c = p || e.at('chest');
       K.glow(c, tn[0], 0.6 * s, 0.6, { to: 0.9 * s, a: 0.35, gain: 1.2, fin: 0.2 });
-      if (e.body && !p) for (let i = 0, m = K.n(24); i < m; i++) K.mote(e.body.any(r, 1.3), [r.sym(0.3) * s, r.range(0.2, 0.8) * s, r.sym(0.3) * s], r.pick(tn), 0.035 * s, r.range(0.6, 1.2), { twinkle: 14, delay: r() * 0.4 });
-      if (e.body && !p) for (let i = 0, m = K.n(4); i < m; i++) K.dust(e.body.any(r, 1.2), [0, 0.3 * s, 0], r.pick(tn), 0.35 * s, 1, { delay: r() * 0.3 });
+      if (e.body && !p) for (let i = 0, m = K.n(24); i < m; i++) K.mote(e.body.skin(r, e.body.h * 0.04), [r.sym(0.3) * s, r.range(0.2, 0.8) * s, r.sym(0.3) * s], r.pick(tn), 0.035 * s, r.range(0.6, 1.2), { twinkle: 14, delay: r() * 0.4 });
+      if (e.body && !p) for (let i = 0, m = K.n(4); i < m; i++) K.dust(e.body.skin(r, e.body.h * 0.05), [0, 0.3 * s, 0], r.pick(tn), 0.35 * s, 1, { delay: r() * 0.3 });
       else K.glitter(c, tn, 16, 1.6 * s, { size: 0.035 * s, life: 0.8, grav: 0.3 * s, rad: 0.2 * s });
     };
     if (e.to) K.comet(e.at('chest'), e.to, e.dur || clamp(dist(e.p, e.to) / 12, 0.3, 0.8), tn, { size: 0.07 * s, bend: 0.12, rate: 60, hit: go });
@@ -192,12 +196,12 @@ export const MAGIC_FX = {
     const shower = (p, body) => {
       const n = K.n(e.n(80));
       for (let i = 0; i < n; i++) {
-        const q = body ? body.any(r, 1.4) : add(p, r.dir(), 0.5 * s * r()), star = r() < 0.2;
+        const q = body ? body.skin(r, body.h * 0.06 * r()) : add(p, r.dir(), 0.5 * s * r()), star = r() < 0.2;
         const m = K.mote(q, [r.sym(1.2) * s, r.range(0, 1.8) * s, r.sym(1.2) * s], r.pick(tn), (star ? 0.1 : 0.04) * s * r.range(0.6, 1.4), r.range(0.9, 1.8),
           { cell: star ? C.glint : C.mote, drag: 2.5, grav: 1.1 * s, twinkle: r.range(10, 20), delay: r() * 0.3, turb: 0.3 * s });
         m.rot = r() * 3; m.spin = r.sym(3);
       }
-      for (let i = 0, m = K.n(8); i < m; i++) K.dust(body ? body.any(r, 1.2) : add(p, r.dir(), 0.4 * s), [r.sym(0.4) * s, 0.4 * s, r.sym(0.4) * s], r.pick(tn), 0.4 * s, r.range(1, 1.6), { grav: 0.8 * s, delay: r() * 0.3 });
+      for (let i = 0, m = K.n(8); i < m; i++) K.dust(body ? body.skin(r, body.h * 0.05) : add(p, r.dir(), 0.4 * s), [r.sym(0.4) * s, 0.4 * s, r.sym(0.4) * s], r.pick(tn), 0.4 * s, r.range(1, 1.6), { grav: 0.8 * s, delay: r() * 0.3 });
       K.glow(p, tn[0], 0.8 * s, 0.8, { to: 1.3 * s, a: 0.3, gain: 1.3 });
       for (let i = 0; i < 4; i++) K.glint(add(p, r.dir(), 0.5 * s), tn[3], 0.25 * s, 0.5, { delay: i * 0.12, push: 0.3 * s });
     };
@@ -255,7 +259,7 @@ export const MAGIC_FX = {
   transform(K, e) {
     const r = e.r, dur = Math.max(0.5, e.dur || T.transformSec), b = e.body;
     // the film's whirlwind is one deep hue, dense with pale glitter and shot through with a few other colours
-    const deep = vivid(e.c || BLUE, 1.5), tn = [deep, vivid(hue(deep, -0.05), 1.4), vivid(hue(deep, 0.06), 1.3), pale(deep, 0.5)];
+    const deep = even(vivid(e.c || BLUE, 1.6)), tn = [deep, even(vivid(hue(deep, -0.05), 1.5)), even(vivid(hue(deep, 0.06), 1.4)), pale(deep, 0.45)];
     const flecks = [tn[3], tn[3], tn[0], tn[2], tn[3], vivid(GOLD), vivid(color('#ff70c0')), vivid(color('#60ffc0'))];
     const c0 = column(e, 1.6, 0.55), live = [...c0.base];
     let H = c0.h, W = c0.w;
@@ -263,7 +267,7 @@ export const MAGIC_FX = {
     const grounded = () => live[1] - K.ground(live) < 0.5 * s + 0.2;
     // two characters changing side by side share the light
     const twins = K.fx.runs.filter(q => !q.dead && q.st.tf && dist(q.st.tf, live) < H * 2.5).length, share = twins ? 0.55 : 1;
-    if (grounded()) K.ring(up(live, 0.05), tn[0], W * 0.3, W * 2.4, 0.6, { n: UP, cell: C.shock, gain: 2 });
+    if (grounded()) K.ring(up(live, 0.05), tn[0], W * 0.3, W * 2.4, 0.6, { n: UP, cell: C.shock, gain: 1.6, a: 0.6 });
     K.light(c0.mid, tn[0], 20, half, 8 * Math.max(1, s));
     const ph = r() * 10;
     K.run(dur, (t, dt, u, st) => {
@@ -278,59 +282,53 @@ export const MAGIC_FX = {
       const room = clamp(K.room(mid) / (H * 0.9), 0.35, 1), far = K.legible(mid, s);
       st.spin = (st.spin || 0) + dt * (4 + 6 * peak);
       const spin = st.spin + ph, open = (u > 0.5 ? 1 + inQuad((u - 0.5) * 2) * 1.3 : lerp(1.6, 1, outQuad(u * 2))) * (0.6 + 0.4 * room);
-      const prof = q => (air ? 0.45 + 0.75 * Math.sin(Math.PI * (0.1 + q * 0.8)) : 0.8 + 0.3 * Math.sin(Math.PI * q) + 0.3 * q) * open;
-      const HH = H * (air ? 1.7 : 1.35) * (0.4 + 0.6 * outCubic(u * 3)), foot = air ? up(live, -H * 0.3) : live;
-      // rivers of glitter winding upward
-      K.helix(foot, W * 1.15, HH, spin / 6, { tints: [tn[0], tn[2], tn[0]], arms: K.low ? 3 : 5, width: 0.4 * s, a: k, style: GLITTER, k: 2.5, gain: 2.6, turns: 1.3, spin: 6, span: 0.85, head: 1.42, profile: prof, tile: 1.1 / s });
-      K.helix(foot, W * 1.5, HH * 1.1, spin / 6 + 0.4, { tints: [tn[1], tn[2], tn[0]], arms: K.low ? 1 : 3, width: 0.32 * s, a: 0.7 * k * room, style: WISP, k: 2, gain: 1.8, turns: 0.9, spin: 4.5, span: 0.6, speed: 0.9, profile: prof, tile: 1.2 / s });
-      if (!K.low) K.helix(foot, W * 1.3, HH * 1.05, spin / 6 + 0.3, { tints: [tn[3], tn[2], tn[3]], arms: 2, width: 0.025 * s, a: 0.6 * k, gain: 2.4, turns: 1.6, spin: 8, span: 0.45, speed: 1.3, profile: prof });
-      if (!air) {
-        K.now(C.sigil, up(live, 0.05), tn[0], W * 2.4, 0.6 * k, { n: UP, rot: spin * 0.5, gain: 2 });
-        K.now(C.swirl, up(live, 0.08), tn[1], W * 2.4, 0.5 * k, { n: UP, rot: -spin, gain: 1.8 });
-      }
-      K.now(C.glow, mid, tn[0], H * 1.3, (0.45 * k + 0.3 * peak) * share, { gain: 1.6, push: -W * 0.5, k: 0.2 });
-      K.now(C.glow, mid, tn[0], H * 0.8, 0.25 * k, { gain: 1.4, push: W, k: 0.2 });
-      // long shafts of light breaking out around the change
-      const rays = smooth(0.25, 0.5, u) * (1 - smooth(0.55, 0.85, u)) * calm * share;
-      if (rays > 0.01) {
-        K.now(C.rays, mid, tn[0], H * 3.2, 0.9 * rays, { gain: 2.2, push: -W, rot: t * 0.4, k: -0.2 });
-        if (!K.low) K.now(C.rays, mid, tn[2], H * 2.4, 0.7 * rays, { gain: 2, push: -W, rot: 2 - t * 0.5, k: -0.2, flip: 1 });
-      }
+      const prof = q => (air ? 0.35 + 0.85 * Math.sin(Math.PI * (0.08 + q * 0.84)) : 0.8 + 0.3 * Math.sin(Math.PI * q) + 0.3 * q) * open;
+      const HH = H * (air ? 1.9 : 1.4) * (0.4 + 0.6 * outCubic(u * 3)), foot = air ? up(live, -H * 0.45) : live;
       // the veil that hides the swap
-      const veil = smooth(0.3, 0.46, u) * (1 - smooth(0.54, 0.72, u));
-      if (veil > 0.01) {
-        const push = Math.max(W, H * 0.35) * 1.3, body = mix(tn[0], tn[3], 0.2);
-        for (let i = 0; i < 4; i++) {
-          const q = i / 3, p = up(live, H * (0.18 + 0.68 * q)), sz = Math.max(W * 1.6, H * 0.48) * (0.9 + 0.2 * Math.sin(Math.PI * q));
-          K.now(C.glow, p, body, sz * 1.2, veil, { style: VEIL, add: 0, gain: (1.2 + 0.6 * calm) * (0.75 + 0.25 * share), push, seed: i * 0.23 + ph, k: 1, rot: spin * 0.2 * (i % 2 ? 1 : -1) });
-        }
-        K.now(C.swirl, mid, tn[3], H * 0.95, veil * 0.55, { gain: 2, push: push * 1.05, rot: -spin });
-        K.now(C.glitter, mid, tn[3], H * 0.8, veil, { gain: 3.5, push: push * 1.1, rot: spin * 0.4 });
-        K.now(C.glitter, up(mid, H * 0.2), flecks[5], H * 0.6, veil * 0.8, { gain: 3, push: push * 1.1, rot: -spin * 0.5, flip: 1 });
-        K.now(C.glow, mid, tn[3], H * 0.9, veil * 0.5 * calm * share, { gain: 2, push: push * 1.12 });
-        K.now(C.glint, mid, tn[3], H * 1.1, veil * 0.8 * calm, { gain: 3, push: push * 1.15, rot: t });
+      const veil = smooth(0.34, 0.47, u) * (1 - smooth(0.53, 0.68, u));
+      // rivers of glitter winding upward
+      K.helix(foot, W * 1.15, HH, spin / 6, { tints: [tn[0], tn[2], tn[0]], arms: K.low ? 3 : 5, width: 0.42 * s, a: k, style: GLITTER, k: 2.5, gain: 2.4, turns: 1.5, spin: 6, span: 0.85, head: 1.42, profile: prof, tile: 1.1 / s });
+      K.helix(foot, W * 1.5, HH * 1.1, spin / 6 + 0.4, { tints: [tn[1], tn[2], tn[0]], arms: K.low ? 1 : 3, width: 0.45 * s, a: 0.55 * k * room * (1 - 0.6 * veil), style: WISP, k: 2, gain: 1.5, turns: 1.1, spin: 4.5, span: 0.6, speed: 0.9, profile: prof, tile: 1.2 / s });
+      if (!air) {
+        K.now(C.glow, up(live, 0.05), tn[0], W * 3, 0.5 * k, { n: UP, gain: 1.6 });
+        K.now(C.swirl, up(live, 0.08), tn[1], W * 2.6, 0.6 * k, { n: UP, rot: -spin, gain: 1.8 });
       }
-      const n = K.rate(st, 200 * (0.5 + k) * (0.6 + 0.4 * share), dt);
+      K.now(C.glow, mid, tn[0], H * 1.3, (0.45 * k + 0.2 * peak) * share, { gain: 1.5, push: -W * 0.5, k: 0.1 });
+      K.now(C.glow, mid, tn[0], H * 0.8, 0.22 * k * (1 - veil), { gain: 1.3, push: W, k: 0.1 });
+      // long shafts of light breaking out around the change
+      const rays = smooth(0.2, 0.5, u) * (1 - smooth(0.55, 0.85, u)) * calm * share;
+      if (rays > 0.01) {
+        K.now(C.rays, mid, tn[0], H * 3.4, 0.8 * rays, { gain: 1.8, push: -W, rot: t * 0.4, k: -0.1 });
+        if (!K.low) K.now(C.rays, mid, tn[2], H * 2.5, 0.6 * rays, { gain: 1.6, push: -W, rot: 2 - t * 0.5, k: -0.1, flip: 1 });
+      }
+      if (veil > 0.01) {
+        const push = Math.max(W, H * 0.35) * 1.5, vh = H * 0.8, vw = Math.max(W * (b?.quad ? 1.9 : 1.6), H * 0.45), grow = 0.8 + 0.2 * veil;
+        K.now(C.glow, mid, tn[0], vh * grow, veil, { style: VEIL, add: 0, gain: 1.1 + 0.4 * calm, push, seed: ph % 1, k: 1, aspect: vw / vh });
+        K.now(C.glow, up(mid, -H * 0.05), tn[1], vh * 1.15 * grow, veil * 0.5, { style: VEIL, add: 0.3, gain: 1, push: push * 0.95, seed: (ph * 0.7) % 1, k: 0.5, aspect: vw * 1.1 / vh });
+        K.now(C.glow, mid, tn[0], H * 1.1, veil * 0.35 * calm * share, { gain: 1.5, push: push * 1.1, k: 0.2 });
+        if (!K.low) K.now(C.glitter, mid, flecks[5], H * 0.55, veil * 0.6, { style: DUST, gain: 2.5, push: push * 1.1, rot: spin * 0.3, seed: 0.3, k: 0.8 });
+      }
+      const n = K.rate(st, 280 * (0.5 + k) * (0.6 + 0.4 * share), dt);
       for (let i = 0; i < n; i++) {
-        const a = r() * TAU, q = r(), w = W * prof(q) * r.range(0.7, 1.5), star = r() < 0.15;
-        const m = K.mote([foot[0] + Math.cos(a) * w, foot[1] + q * HH, foot[2] + Math.sin(a) * w], [0, r.range(0.8, 2.5) * s, 0], r.pick(flecks), (star ? 0.1 : 0.035) * s * far * r.range(0.6, 1.4), r.range(0.4, 0.9),
+        const a = r() * TAU, q = r(), w = W * prof(q) * r.range(0.7, 1.5), star = r() < 0.1;
+        const m = K.mote([foot[0] + Math.cos(a) * w, foot[1] + q * HH, foot[2] + Math.sin(a) * w], [0, r.range(0.8, 2.5) * s, 0], r.pick(flecks), (star ? 0.09 : 0.03) * s * far * r.range(0.6, 1.4), r.range(0.4, 0.9),
           { cell: star ? C.glint : C.mote, drag: 0.5, twinkle: 15 });
         m.around([0, 0, 0], r.range(6, 10), 0, live); m.rot = r() * 3;
       }
-      for (let i = 0, m = K.rate(st, 30 * k, dt, 'cl'); i < m; i++) {
-        const a = r() * TAU, w = W * 1.1 * open;
-        K.dust([live[0] + Math.cos(a) * w, live[1] + r() * H, live[2] + Math.sin(a) * w], [0, 1.2 * s, 0], r() < 0.75 ? tn[3] : r.pick(flecks), 0.45 * s, 0.7, { drag: 0.5, grav: 0 }).around([0, 0, 0], 6, 0, live);
+      for (let i = 0, m = K.rate(st, 36 * k, dt, 'cl'); i < m; i++) {
+        const q = r() * 0.9, w = W * prof(q) * 1.1, a = r() * TAU;
+        K.dust([foot[0] + Math.cos(a) * w, foot[1] + q * HH, foot[2] + Math.sin(a) * w], [0, 1.2 * s, 0], r() < 0.8 ? r.pick([tn[0], tn[3]]) : r.pick(flecks), 0.45 * s, 0.7, { drag: 0.5, grav: 0, gain: 2.8 }).around([0, 0, 0], 6, 0, live);
       }
-      for (let i = 0, m = K.rate(st, 12 * k, dt, 'mi'); i < m; i++) {
+      for (let i = 0, m = K.rate(st, 14 * k, dt, 'mi'); i < m; i++) {
         const a = r() * TAU, w = W * 1.1 * open;
-        K.puff([live[0] + Math.cos(a) * w, live[1] + r() * H, live[2] + Math.sin(a) * w], [0, 1 * s, 0], r.pick([tn[0], tn[1]]), 0.6 * s, 0.8, { cell: C.wisp, lit: 0, add: 1, gain: 1.3, a: 0.45 * room, drag: 0.5, grav: 0, fin: 0.3, wind: 0 }).around([0, 0, 0], 5, 0, live);
+        K.puff([live[0] + Math.cos(a) * w, live[1] + r() * H, live[2] + Math.sin(a) * w], [0, 1 * s, 0], r.pick([tn[0], tn[1]]), 0.6 * s, 0.8, { cell: C.mist, lit: 0, add: 1, gain: 1.1, a: 0.3 * room, drag: 0.5, grav: 0, fin: 0.3, wind: 0, k: 0.3 }).around([0, 0, 0], 5, 0, live);
       }
       if (t >= half && !st.swap) {
         st.swap = true;
-        if (share === 1) K.flash(mid, tn[0], H * 1.2, 0.5, 1.8, { push: W * 1.5, k: 0.2 });
-        if (!air) K.ring(up(live, 0.06), tn[0], W, W * 4, 0.7, { n: UP, cell: C.shock, gain: 2 });
-        K.glitter(mid, flecks, 110 * share, 5 * s, { size: 0.04 * s * far, life: 1.5, rad: W, grav: 0.8 * s });
-        starBurst(K, mid, tn, 5, 4.5 * s, 0.08 * s);
+        if (share === 1) K.flash(mid, tn[0], H * 1.1, 0.4, 1.4, { push: W * 1.5, k: 0.1 });
+        if (!air) K.ring(up(live, 0.06), tn[0], W, W * 4, 0.7, { n: UP, cell: C.shock, gain: 1.8, a: 0.8 });
+        K.glitter(mid, flecks, 110 * share, 5 * s, { size: 0.035 * s * far, life: 1.5, rad: W, grav: 0.8 * s, stars: 0.15 });
+        starBurst(K, mid, tn, 4, 4.5 * s, 0.07 * s);
         K.light(mid, tn[0], 40, 0.8, 12 * Math.max(1, s));
       }
     }, { key: b ? 'tf' + (b.a.uid ?? b.a.id) : undefined, st: { tf: live } });
@@ -339,7 +337,7 @@ export const MAGIC_FX = {
   conjure(K, e) {
     const r = e.r, tn = tints(e.c || FAIRY), col = column(e, 1.8, 0.6), s = col.h / 1.8, { base, h, w, mid } = col;
     if (!e.c) tn[2] = vivid(GOLD);
-    K.ring(up(base, 0.05), tn[0], w * 0.4, w * 2.3, 1, { n: UP, cell: C.sigil, gain: 2, spin: 3, fout: 0.5 });
+    K.ring(up(base, 0.05), tn[0], w * 0.4, w * 2.4, 1, { n: UP, cell: C.swirl, gain: 2, spin: 5, fout: 0.5 });
     K.ring(up(base, 0.06), tn[3], w * 0.5, w * 2.6, 0.5, { n: UP, cell: C.shock, gain: 2 });
     K.flash(mid, tn[0], h * 0.9, 0.45, 2.2, { push: w });
     K.glint(mid, tn[3], h * 0.8, 0.4, { push: w * 1.2, gain: 3 });
@@ -354,7 +352,7 @@ export const MAGIC_FX = {
     K.run(0.8, (t, dt, u) => {
       const k = env(u, 0.1, 0.5);
       K.helix(base, w * 1.3, h * 1.2, t, { tints: tn, arms: 3, width: 0.3 * s, a: k, head: outQuad(u) * 1.6, span: 0.7, turns: 1.2, spin: 6, style: GLITTER, k: 3, gain: 2.6, tile: 1.2 / s });
-      K.helix(base, w * 1.3, h * 1.2, t, { tints: [tn[3], tn[0], tn[2]], arms: 3, width: 0.04 * s, a: k, head: outQuad(u) * 1.6, span: 0.7, turns: 1.2, spin: 6, gain: 2.6 });
+      K.helix(base, w * 1.3, h * 1.2, t, { tints: [tn[3], tn[0], tn[2]], arms: 2, width: 0.025 * s, a: 0.6 * k, head: outQuad(u) * 1.6, span: 0.7, turns: 1.2, spin: 6, gain: 2.6 });
       K.B.strip([base, up(base, h * 0.6), up(base, h * 1.6)], q => w * 1.1 * (1 - q * 0.4), q => 0.5 * (1 - u) * (1 - q), { color: tn[0], gain: 1.8, style: CONE });
     });
     K.light(mid, tn[0], 20, 0.5, 8);
@@ -396,16 +394,18 @@ export const MAGIC_FX = {
     const p = b ? b.mid() : e.p, R = b ? Math.max(b.h * 0.6, 0.5) : 0.7 * s, k = b ? b.k * Math.sqrt(Math.max(1, s / b.k)) : s;
     if (b) {
       // a body coming apart into a cloud of small bubbles that keeps its shape for a moment
-      const f = b.feet(), n = K.n(e.n(170)), drop = clamp(f[1] - e.floor, 0, 3);
-      K.glow(p, tn[0], R * 1.6, 0.8, { to: R * 2, a: 0.35, gain: 1.4 });
-      K.flash(p, tn[3], R * 1.4, 0.35, 1.6);
+      const f = b.feet(), n = K.n(e.n(260)), drop = clamp(f[1] - e.floor, 0, 3), cols = [c, tn[1], tn[2], tn[0]];
+      K.glow(p, tn[0], R * 1.6, 0.8, { to: R * 2, a: 0.3, gain: 1.4 });
+      K.flash(p, tn[3], R * 1.2, 0.3, 1.4);
       for (let i = 0; i < n; i++) {
-        const q = b.any(r, 1.15), out = norm(sub(q, p)), big = r() < 0.08, size = (big ? r.range(0.07, 0.1) : r.range(0.025, 0.06)) * k;
-        const sink = drop > 0.3 && r() < 0.3;
-        K.bubble(q, [out[0] * r.range(0.2, 1.3) * k, (sink ? -r.range(0.8, 2) : r.range(-0.2, 0.9)) * k, out[2] * r.range(0.2, 1.3) * k], r.pick([c, tn[1], tn[2], tn[0]]), size, r.range(1.4, 3.4),
-          { drag: 1.4, grav: -r.range(0.2, 0.7) * k, turb: 0.3 * k, pops: 0.25, gain: 1.4 }).pop = 0.08;
+        const q = b.skin(r, 0.02 * k), out = norm(sub(q, p)), big = r() < 0.08, size = (big ? r.range(0.06, 0.09) : r.range(0.02, 0.05)) * k;
+        // from a body in the air, part of the cloud sinks after what it dropped
+        const sink = drop > 0.3 && r() < 0.45, at = sink && r() < 0.5 ? up(q, -r() * (drop + 0.6)) : q;
+        K.bubble(at, [out[0] * r.range(0.2, 1.4) * k, (sink ? -r.range(0.8, 2.2) : r.range(-0.2, 0.9)) * k, out[2] * r.range(0.2, 1.4) * k], r.pick(cols), size, r.range(1.4, 3.4),
+          { drag: 1.4, grav: -r.range(0.2, 0.7) * k, turb: 0.3 * k, pops: 0.2, gain: 1.5 }).pop = 0.08;
       }
-      K.glitter(p, tn, 60, 2.5 * k, { size: 0.035 * k, life: 1.8, rad: R * 0.6, grav: -0.2, turb: 0.4 });
+      K.glitter(p, tn, 60, 2.5 * k, { size: 0.03 * k, life: 1.8, rad: R * 0.6, grav: -0.2, turb: 0.4 });
+      if (drop > 0.3) K.glitter(up(f, -drop * 0.4), tn, 30, 1.5 * k, { size: 0.025 * k, life: 1.8, rad: R * 0.5, grav: 0.2, turb: 0.3 });
       K.light(p, tn[0], 15, 0.8, 8);
       return;
     }

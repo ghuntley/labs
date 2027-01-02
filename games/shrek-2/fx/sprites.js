@@ -7,7 +7,7 @@ import { FX_TUNE } from './tuning.js';
 // How a quad is turned.
 export const FACE = 0, STRETCH = 1, FLAT = 2, UPRIGHT = 3, TUMBLE = 4, AXIS = 5;
 // How it is shaded.
-export const GLOW = 0, SMOKE = 1, FIRE = 2, SOLID = 3, BUBBLE = 4, MARK = 5, TONGUE = 6, VEIL = 7;
+export const GLOW = 0, SMOKE = 1, FIRE = 2, SOLID = 3, BUBBLE = 4, MARK = 5, TONGUE = 6, VEIL = 7, DUST = 8;
 
 const STRIDE = 24;
 
@@ -55,7 +55,10 @@ void main(){
     shade = .65 + .5 * abs(sin(f + .6));
   }
   // pull toward the eye so a sprite centred on a body is not swallowed by it
-  w += toCam * min(iD.y, dist * .6);
+  float pull = min(iD.y, dist * .6);
+  // a veil keeps its outline on screen however near it is pulled
+  if (style > 6.5 && style < 7.5) w = cameraPosition + (w - cameraPosition) * (1. - pull / max(dist, 1e-3));
+  else w += toCam * pull;
   vec4 mv = viewMatrix * vec4(w, 1.);
   gl_Position = projectionMatrix * mv;
 
@@ -73,7 +76,7 @@ void main(){
   vCol = vec4(col * shade, iCol.a * fadeK);
   // near the lens, large soft things thin out
   if ((style > .5 && style < 2.5) || (style > 5.5 && style < 6.5)) vCol.a *= smoothstep(size * .25, size * 1.3 + .2, dist);
-  else if (mode < 1.5 && style < 6.5) vCol.a *= smoothstep(.05, .4 + size * .5, dist);
+  else if (mode < 1.5 && (style < 6.5 || style > 7.5)) vCol.a *= smoothstep(.05, .4 + size * .5, dist);
   vS = vec4(style, iA.w, iC.y, iC.w);
   vK = vec3(-mv.z, iC.z, iD.w);
   vFog = s2FogAt(c);
@@ -87,7 +90,7 @@ varying vec2 vUv, vQ; varying vec4 vCol; varying vec4 vS; varying vec4 vFog; var
 void main(){
   vec3 t = texture2D(tAtlas, vUv).rgb;
   float style = vS.x, life = vS.y, add = vS.z, k = abs(vS.w);
-  vec3 c = vCol.rgb; float a = t.r;
+  vec3 c = vCol.rgb; float a = t.r, px = fwidth(vQ.x);
   if (style < .5) {
     // light with a hot core
     float top = max(max(c.r, c.g), c.b);
@@ -121,34 +124,51 @@ void main(){
   } else if (style < 6.5) {
     // a living tongue of flame, licked upward by scrolling noise
     vec2 p = vec2(vQ.x, vQ.y * .5 + .5); float sd = vK.z * 7., tm = uTime * (1. + .4 * vK.z);
-    float n1 = texture2D(tNoise, vec2(p.x * .3 + sd, p.y * .4 - tm * .8)).r;
-    float n2 = texture2D(tNoise, vec2(p.x * .7 - sd, p.y * .8 - tm * 1.5)).r;
-    float n3 = texture2D(tNoise, vec2(p.x * .5 + sd * 1.7, p.y * .6 - tm * 1.1)).g;
-    float x = p.x + ((n1 - .5) * .9 + (n2 - .5) * .3) * (.1 + p.y * 1.1);
-    float wid = (.7 + .2 * k) * sqrt(clamp(p.y * 6. + .1, 0., 1.)) * pow(max(1. - p.y, 0.), .8);
+    float n1 = texture2D(tNoise, vec2(p.x * .25 + sd, p.y * .35 - tm * .7)).r;
+    float n2 = texture2D(tNoise, vec2(p.x * .6 - sd + n1 * .2, p.y * .6 - tm * 1.3)).r;
+    float n3 = texture2D(tNoise, vec2(p.x * .35 + sd * 1.7 + n1 * .1, p.y * .3 - tm * .9)).b;
+    float x = p.x + ((n1 - .5) * .8 + (n2 - .5) * .35) * (.1 + p.y);
+    float wid = (.55 + .25 * k) * sqrt(clamp(p.y * 6. + .1, 0., 1.)) * pow(max(1. - p.y, 0.), .75);
     float d = clamp(1. - abs(x) / max(wid, .01), -1., 1.);
-    d = d * 1.3 + .25 - ((1. - n2) * .9 + (1. - n3) * .8) * (p.y * 1.5 + .1) - p.y * .3;
-    a = smoothstep(.0, .45, d) * smoothstep(0., .1, p.y) * smoothstep(1., .75, abs(vQ.x));
-    float heat = clamp(d * .95 - p.y * .5 + .15, 0., 1.);
+    d = d * 1.3 + .2 - ((1. - n2) * .9 + (1. - n3) * .8) * (p.y * 1.5 + .1) - p.y * .3;
+    a = smoothstep(.0, .5, d) * smoothstep(0., .12, p.y) * smoothstep(1., .8, abs(vQ.x));
+    float heat = clamp(d * .75 - p.y * .5 + .1, 0., 1.);
     float top = max(max(c.r, c.g), c.b); vec3 hue = c / max(top, 1e-3);
     float warm = step(hue.b, hue.r);
-    vec3 deep = mix(hue * hue, hue * hue * hue, warm) * top * .65, mid = mix(hue, hue * hue, .5 + .5 * warm) * top * 1.15, hot = mix(hue, vec3(1.), .55) * top * 1.9;
-    c = mix(deep, mid, smoothstep(.1, .55, heat));
-    c = mix(c, hot, smoothstep(.6, 1., heat));
-  } else {
-    // a dense, luminous veil with light churning inside it
-    float r = length(vQ);
-    vec2 q = vQ * .35 + vK.z * 3.;
-    float n = texture2D(tNoise, q + vec2(uTime * .35, -uTime * .2)).r;
-    float m = texture2D(tNoise, vec2(q.y * .8 - uTime * .5, q.x * .5 + uTime * .9)).b;
-    a = smoothstep(1., .62, r + (n - .5) * .3) * smoothstep(1., .85, r);
+    vec3 deep = mix(hue * hue, hue * hue * hue, warm) * top * .6, mid = mix(hue, hue * hue, .6 + .4 * warm) * top, hot = mix(hue, vec3(1.), .4) * top * 1.6;
+    c = mix(deep, mid, smoothstep(.1, .6, heat));
+    c = mix(c, hot, smoothstep(.7, 1., heat));
+  } else if (style < 7.5) {
+    // a dense whirl of light: opaque at heart, ragged at the rim, streaked across and full of glitter
+    vec2 q = vQ; float sd = vK.z * 3.;
+    float bulge = sqrt(max(1. - q.x * q.x, 0.));
+    float o = texture2D(tNoise, q * .45 + vec2(sd, -uTime * .4)).r;
+    vec2 s = vec2(q.x * .35 - uTime * .6 + sd + o * .2, q.y * .7 + bulge * .2 + q.x * .3 + sd);
+    float n = texture2D(tNoise, s).r;
+    float m = texture2D(tNoise, vec2(s.y * .9 + n * .2, s.x * .7 - uTime * .3)).b;
+    float r = length(q);
+    a = smoothstep(.98, .7, r + (o - .5) * .28 + (n - .5) * .1) * smoothstep(1., .9, r);
     float top = max(max(c.r, c.g), c.b);
-    c = c * (.7 + .6 * n) + mix(c, vec3(top), .6) * (smoothstep(.5, .95, m) * .9 + smoothstep(.6, 0., r) * .5) * k;
+    float lit = smoothstep(.45, 1.4, n * .9 + m * .5) * (.4 + .6 * bulge);
+    vec2 g = vec2(q.x * 11. - uTime * 10., q.y * 15. + q.x * 5.) + sd * 20.;
+    float sp = fxSpecks(g, .25 + .5 * n, px * 11.) * (1. - smoothstep(.4, 1., px * 11.));
+    c = c * (.6 + .5 * n + .3 * bulge) + mix(c, vec3(top), .5) * (lit * .8 + smoothstep(.75, 0., r) * .6) * k + mix(c, vec3(top), .7) * sp * 1.3;
+  } else {
+    // a cloud of fine glitter, each speck twinkling on its own
+    float r = length(vQ), N = 5. + 5. * k;
+    float n = texture2D(tNoise, vQ * .4 + vK.z * 5.).r;
+    float keep = clamp(smoothstep(1., .2, r) * (.35 + n * .9), 0., .8);
+    vec2 g = vQ * N + vK.z * 91.;
+    float far = smoothstep(.3, .9, px * N);
+    float sp = fxSpecks(g, keep, px * N) * (1. - far);
+    a = sp + keep * keep * (.06 + far * .35);
+    float top = max(max(c.r, c.g), c.b);
+    c = mix(c, vec3(top) * 1.2, clamp(sp - .4, 0., 1.) * .5);
   }
   a *= vCol.a;
 #ifdef FX_SOFT
   float gap = s2SceneDepth() - vK.x;
-  a *= vK.y > 0. ? clamp(gap / vK.y, 0., 1.) : step(style > 4.5 ? -.08 : 0., gap);
+  a *= vK.y > 0. ? clamp(gap / vK.y, 0., 1.) : step(style > 4.5 && style < 5.5 ? -.08 : 0., gap);
 #endif
   if (a < .003) discard;
   gl_FragColor = fxOut(c, a, add, vFog);
@@ -284,7 +304,7 @@ export class Sprites {
       const e = cam.matrixWorld.elements, fx = -e[8], fy = -e[9], fz = -e[10], cx = e[12], cy = e[13], cz = e[14], Z = this.depth;
       const ord = this.order.subarray(0, n);
       // ground marks first, then back to front
-      for (let i = 0; i < n; i++) { const p = all[i]; Z[i] = (p.x - cx) * fx + (p.y - cy) * fy + (p.z - cz) * fz + (p.style === MARK ? 1e4 : 0); ord[i] = i; }
+      for (let i = 0; i < n; i++) { const p = all[i]; Z[i] = (p.x - cx) * fx + (p.y - cy) * fy + (p.z - cz) * fz - p.push + (p.style === MARK ? 1e4 : 0); ord[i] = i; }
       ord.sort((a, b) => Z[b] - Z[a]);
       for (let i = 0; i < n; i++) this.write(all[ord[i]], i * STRIDE);
     } else for (let i = 0; i < n; i++) this.write(all[i], i * STRIDE);
