@@ -63,6 +63,7 @@ SET = {
     'floor': ('concrete_floor_02', 768, dict(sat=0.5, mean=0.4, tint='#a8aa98', con=0.8, grime=0.3, flat=0.8, rough=(0.6, 0.95))),
     'conc': ('dirty_concrete', 512, dict(sat=0.6, mean=0.5, tint='#aaa898', con=1.3, grime=0.4, streak=0.35, flat=0.4)),
     'plaster': ('worn_plaster_wall', 1024, dict(sat=0.55, mean=0.55, tint='#b4b49a', con=1.3, grime=0.45, streak=0.4, flat=0.3)),
+    'paint': ('worn_plaster_wall', 512, dict(sat=0.3, mean=0.62, tint='#b8b8a0', con=0.28, grime=0.18, streak=0.1, flat=0.9, bump=0.3)),
     'peel': ('damaged_plaster', 512, dict(sat=0.5, mean=0.52, tint='#b0ac94', con=1.1, grime=0.35, streak=0.3)),
     'brick': ('brick_wall_02', 1024, dict(sat=0.75, mean=0.4, con=1.1, grime=0.35, streak=0.3, flat=0.5)),
     'brick2': ('yellow_brick', 512, dict(sat=0.6, mean=0.52, tint='#b8ac90', con=1.1, grime=0.35, streak=0.3, flat=0.5)),
@@ -91,6 +92,7 @@ def build(name):
             r = o['rep']; s = arr(img(a).resize((n // r, n // r), Image.LANCZOS)); a = np.tile(s, (r, r, 1))
         return a
     c = L('c'); nm = L('n')
+    if o.get('bump'): nm = nm + (np.array([.5, .5, 1.]) - nm) * (1 - o['bump'])
     if o.get('flat'): c = flatten(c, o['flat'])
     c = grade(c, o.get('sat', 1), o.get('mean'), o.get('tint'), o.get('con', 1))
     seed = sum(map(ord, name))
