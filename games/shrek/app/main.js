@@ -165,7 +165,7 @@ function finish(g) {
 
 async function loop(now) {
   requestAnimationFrame(loop);
-  const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
+  const wall = Math.max(0, (now - last) / 1000), dt = Math.min(0.1, wall);
   if (busy) return; last = now; dev.poll(dt);
   if (back?.ready && app.screen === 'menu' && !document.querySelector('dialog[open]')) {
     busy = true; const b = back;
@@ -178,6 +178,8 @@ async function loop(now) {
     const max = QUICK ? 40 : TUNE.maxStepsPerFrame; let sim = 0, real = 0;
     // Even slices of this frame's time, never longer than the fixed step, so motion stays smooth at any refresh rate.
     const span = QUICK ? Math.min(dt * 8, max * TUNE.stepSec) : Math.min(dt, max * TUNE.stepSec), n = span > 0 ? Math.ceil(span / TUNE.stepSec - 0.05) || 1 : 0, h = n ? span / n : 0;
+    // Speech keeps to the clock even when frames are too slow for the simulation to follow.
+    g.lag = !QUICK && n && wall < 1 ? Math.max(0, wall - span) / n : 0;
     for (let i = 0; i < n && !g.loading; i++) { dev.apply(); g.step(h); sim += g.dt || 0; real += h; await settle(); if (app.g !== g) break; }
     if (app.g === g && app.screen === 'paused') { online.update(g, real); V.frame(g, sim, real); }
     if (app.g === g && app.screen === 'play') {

@@ -37,12 +37,12 @@ Most resolve to `{ q }` with q in 0..1. All work with keyboard, gamepad and touc
 | charge | hold and release in the zone | `rounds, zone, rate, button, onRound(g, i, q), onMiss`; state `s.v` |
 | steady | keep a value in a moving band | `dur, width, wander, center(t), button`; state `s.v, s.inside, s.p` |
 | tug | mash against resistance | `pull, start, button`; state `s.p` |
-| rhythm | press on the beat | `bpm, beats, actions, labels, onBeat(g, i, hit), need` |
+| rhythm | press on the beat | `bpm, beats, actions, labels, onBeat(g, i, hit), need`, `music` (a cue to start in time; take `bpm` from `TEMPO` in `audio/cues.js`) |
 | sequence | chain of timed prompts | `[{ ...prompt, before, then(g, result) }]` |
 | aim | aim and throw at targets | `targets: [at or {at, model, move(t, base, i)}], cam: {from, at, fov}, need, model, projectile, onHit, onShot, time` |
-| course | steer along a path on foot, sliding or flying | `path, mode: 'run'/'slide'/'fly', speed, width, height, every, lows, obstacles, pickups, obstacle, pickup, actor, pose, chaser, events: [{at, do}], lives, cam: {back, up}` |
-| flee | outrun pursuers | `to, via, chasers: [actor or who], from, speed, time, gentle` |
-| sneak | slip past watchers | `to, via, watchers: [{actor or who, path or at, sweep}], range, cone, onSeen` |
+| course | steer along a path on foot, sliding or flying | `path, mode: 'run'/'slide'/'fly', speed, width, height, every, lows, obstacles, pickups, obstacle, low, pickup, actor, pose, chaser, gap, events: [{at, do}], lives, cam: {back, up, side}, rail` (follow the path's height). A mounted hero steers the mount; sizes scale to it |
+| flee | outrun pursuers | `to, via, chasers: [actor or who], from, speed, time, gentle, music` |
+| sneak | slip past watchers, whose sight shows on the ground | `to, via, watchers: [{actor or who, path or at, sweep}], range, cone, onSeen` |
 | hazard | dodge marked blasts (not awaited; returns stop) | `every, radius, warn, lives, fx, sound, from, pick(g), onWarn, onHit` |
 
 For anything else write `g.minigame({...})`.

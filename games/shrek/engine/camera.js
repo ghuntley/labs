@@ -7,7 +7,7 @@ const FRAMING = { extreme: [2.4, 0, 28, 0.2], close: [4.3, 0.28, 30, 0.35], medi
 
 export class Camera {
   constructor(g) { this.g = g; this.pos = [0, 2, -6]; this.look = [0, 1.5, 0]; this.fov = TUNE.camFovDeg; this.roll = 0; this.focus = 6; this.blur = 0; this.yaw = 0; this.pitch = -0.18; this.cuts = 0; this.takes = 0; this.reset(); }
-  reset() { Object.assign(this, { mode: 'follow', opts: {}, target: null, shotNow: null, blendNow: null, driver: null, pivot: null, trauma: 0, sway: 0, shake: [0, 0, 0], idle: 0, group: null, cur: undefined, back: null }); }
+  reset() { Object.assign(this, { mode: 'follow', opts: {}, target: null, shotNow: null, blendNow: null, driver: null, pivot: null, trauma: 0, sway: 0, shake: [0, 0, 0], idle: 0, group: null, cur: undefined, back: null, brawling: 0 }); }
   get forward() { return unit(sub(this.look, this.pos)); }
   snap() { return { pos: [...this.pos], look: [...this.look], fov: this.fov, roll: this.roll }; }
   cut(sec = 0) { if (sec > 0) this.blendNow = { from: this.snap(), t: 0, dur: sec }; else { this.blendNow = null; this.cuts++; } }
@@ -97,7 +97,7 @@ export class Camera {
       if (quad && !a.info?.neck && /close|medium|low/.test(kind)) { dd *= 1.2; dr -= hs * 0.3; }
       const giant = !!a.info?.neck;
       if (giant) { dd = ({ extreme: 2.2, close: 3.2, medium: 4.6, low: 5, high: 6 }[kind] || d) * hs * (o.zoom ?? 1); dr *= 0.3; }
-      else if (kind === 'medium' || kind === 'low') { const cap = a.h * a.size * (kind === 'low' ? 1.4 : 1.25) * (o.zoom ?? 1); if (dd > cap) { dr *= (cap / dd) ** 1.5; dd = cap; } }
+      else if (kind === 'medium' || kind === 'low') { const cap = Math.max(a.h * a.size * (kind === 'low' ? 1.4 : 1.25), hs * (kind === 'low' ? 5.4 : 4.8)) * (o.zoom ?? 1); if (dd > cap) { dr *= (cap / dd) ** 1.5; dd = cap; } }
       if (kind === 'full' || kind === 'wide') { const body = a.h * a.size; dd = (giant ? body * (kind === 'full' ? 2.6 : 4) : Math.max(dd * 0.8, body * (kind === 'full' ? 2.1 : 4.2))) * (o.zoom ?? 1); dr = giant ? Math.min(dr, body * 0.4) : Math.max(0, (eye[1] - a.pos[1]) - body * (kind === 'full' ? 0.52 : 0.6)); }
       look = [eye[0], eye[1] - dr, eye[2]]; fov = f;
       if (giant) look = kind === 'full' || kind === 'wide' ? offset(a.pos, a.yaw, 0, a.h * a.size * 0.45, a.h * a.size * 0.3) : offset(look, yaw, 0, -hs * 0.15, hs * 0.3);
@@ -172,14 +172,19 @@ export class Camera {
         if (o.fixedYaw !== undefined) this.yaw = followAngle(this.yaw, o.fixedYaw, 4, rdt);
         else if (this.idle > TUNE.camAutoTurnDelaySec && a.speed > 1 && inp.y > 0.3 && o.autoTurn !== false) this.yaw = followAngle(this.yaw, a.yaw, TUNE.camAutoTurnRate * 0.6, rdt);
         let want = [a.pos[0], a.pos[1] + (o.height ?? h * TUNE.camHeightFrac), a.pos[2]], far = o.dist ?? TUNE.camDistM * Math.pow(k, 0.8) * (a.info.build === 'ogre' ? 1.15 : 1);
+        // In a brawl the camera rises and steps aside so the hero doesn't hide whoever they are hitting.
+        const fighting = this.group ? 1 : 0; this.brawling = !this.pivot ? fighting : follow(this.brawling, fighting, TUNE.fightEaseRate, rdt);
+        const bw = this.brawling; far += TUNE.fightBackM * k * bw;
         if (this.group?.length) { // keep brawlers in view
           let cx = 0, cz = 0; for (const f of this.group) { cx += f.pos[0]; cz += f.pos[2]; } cx /= this.group.length; cz /= this.group.length;
           const sp = Math.hypot(cx - a.pos[0], cz - a.pos[2]); want = [mix(want[0], cx, 0.25), want[1], mix(want[2], cz, 0.25)]; far += Math.min(3, sp * 0.35);
+          // Drift round to keep the fight in front when the player isn't steering the camera.
+          if (this.idle > 1 && sp > 1.5 && o.fixedYaw === undefined && o.autoTurn !== false && !g.auto) { const off = angle(Math.atan2(cx - a.pos[0], cz - a.pos[2]) - this.yaw); if (Math.abs(off) > 0.6 && Math.abs(off) < 2.6) this.yaw += (off - Math.sign(off) * 0.6) * Math.min(1, TUNE.fightTurnRate * rdt); }
         }
         this.far = !rdt || this.farNow === undefined || !this.pivot ? far : follow(this.farNow, far, 3, rdt); this.farNow = this.far;
         this.pivot = !this.pivot || !rdt || dist(this.pivot, want) > 10 * k ? want : [follow(this.pivot[0], want[0], 20, rdt), follow(this.pivot[1], want[1], TUNE.camFollowRate * 0.6, rdt), follow(this.pivot[2], want[2], 20, rdt)];
-        const cp = Math.cos(this.pitch), f = [Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp];
-        let piv = this.pivot; const sh = (o.shoulder ?? TUNE.camShoulderM) * k;
+        const pitch = clamp(this.pitch - TUNE.fightPitchRad * bw, TUNE.camPitchMin, TUNE.camPitchMax), cp = Math.cos(pitch), f = [Math.sin(this.yaw) * cp, Math.sin(pitch), Math.cos(this.yaw) * cp];
+        let piv = this.pivot; const sh = (o.shoulder ?? mix(TUNE.camShoulderM, TUNE.fightShoulderM, bw)) * k;
         if (sh) { const r = [-Math.cos(this.yaw) * Math.sign(sh), 0, Math.sin(this.yaw) * Math.sign(sh)], hit = g.world.ray(piv, r, Math.abs(sh) + 0.2, true); piv = along(piv, r, hit ? Math.max(0, hit.t - 0.2) : Math.abs(sh)); }
         const back = f.map(v => -v), hit = g.world.ray(piv, back, this.far + 0.3, true), d = hit ? Math.max(0.4 * k, hit.t - 0.3) : this.far;
         this.cur = !rdt || this.cur === undefined || d < this.cur ? d : follow(this.cur, d, 4, rdt);

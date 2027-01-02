@@ -77,7 +77,7 @@ export class Actor {
     return offset(this.pos, this.yaw, 0, y, f);
   }
   get chest() { const e = this.eye; return this.info.rig === 'biped' ? [e[0], Math.max(this.pos[1] + this.h * 0.1, e[1] - this.h * this.size * 0.22), e[2]] : offset(this.pos, this.yaw, 0, this.h * this.size * 0.55, 0); }
-  get headSize() { return this.info.head * this.k * this.size; }
+  get headSize() { return (this.eyes?.head || this.info.head) * this.k * this.size; }
   at(right, up, fwd) { return offset(this.pos, this.yaw, right, up, fwd); }
   distTo(t) { return flat(this.pos, this.g.spot(t).pos); }
 

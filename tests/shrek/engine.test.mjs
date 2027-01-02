@@ -121,3 +121,10 @@ test('water regions', () => {
   const w = new World({ water: [{ kind: 'waterfall', from: [0, 9, 0], to: [0, 0, 0] }, { path: [[0, 2, 0], [10, 0, 0]], width: 2 }, { y: 5, poly: [[20, 20], [30, 20], [30, 30], [20, 30]] }] });
   assert.equal(w.waterAt(5, 0.5).y, 1); assert.equal(w.waterAt(5, 3), null); assert.equal(w.waterAt(25, 25).y, 5);
 });
+test('a broken scene can be skipped and a retry forgets its score', async () => {
+  const g = new Game(makeEnv(), { headless: true, quiet: true });
+  await g.start({ id: 't', lines: {}, scenes: [{ id: 'a', set: 'glade', play: async g => { g.score(50); await g.wait(0.1); throw new Error('x'); } }, { id: 'b', set: 'glade', play: forever }] });
+  await g.advance(20); assert.equal(g.state, 'error');
+  g.retry(); await g.advance(2); assert.equal(g.stats.score, 50);
+  await g.advance(20); g.skipScene(); await g.advance(2); assert.equal(g.state, 'play'); assert.equal(g.index, 1);
+});

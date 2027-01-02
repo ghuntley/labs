@@ -10,7 +10,7 @@ const defaultKit = a => (a.who === 'donkey' ? 'hooves' : a.who === 'fiona' ? 'ku
 
 class Play {
   constructor(g) { this.g = g; this.games = makeGames(g, this); this.mods = { deal: 1, take: 1 }; this.reset(); }
-  reset() { Object.assign(this, { fighters: [], fight: null, shots: [], hud: null, combo: 0, comboT: 0, spirit: 0, roarCool: 0, wave: 0, hazards: [], speedMul: 1, walkOnly: false }); if (this.g.cam) this.g.cam.group = null; }
+  reset() { Object.assign(this, { fighters: [], fight: null, shots: [], hud: null, combo: 0, comboT: 0, spirit: 0, roarCool: 0, wave: 0, hazards: [], watchers: [], speedMul: 1, walkOnly: false }); if (this.g.cam) this.g.cam.group = null; }
   possess(a, o = {}) {
     a.maxHp = a.hp = o.hp || B.heroHp; a.up = true;
     a.f = { st: 'idle', t: 0, chain: 0, queued: null, qT: 0, safe: 0, cool: 0, coyote: 0, buffer: 0, knock: [0, 0], since: 9, air: false };
@@ -133,13 +133,13 @@ class Play {
     if (any && a.f.prop && --a.f.prop <= 0) { a.hold(null); g.fx('splinters', { pos: a.at(0, 1.2, 1) }); g.sound('wood_break'); }
     if (any) g.hitstop((m.heavy ? B.heavyStopMs : B.lightStopMs) / 1000);
   }
-  dodge(a, dir) { const d = dir || ahead(a.yaw + Math.PI); a.dir = [...d]; if (dir) a.yaw = Math.atan2(d[0], d[2]); a.play(dir ? 'roll' : 'dodge', { dur: B.dodgeSec + 0.1, fade: 0.05 }); this.set(a, 'dodge'); a.f.safe = B.dodgeSafeSec; a.f.dodged = false; this.g.sound('whoosh', { vol: 0.5 }); this.g.fx('dust', { pos: [...a.pos], surface: a.surface, scale: 0.7 }); }
+  dodge(a, dir) { const d = dir || ahead(a.yaw + Math.PI); a.dir = [...d]; if (dir) a.yaw = Math.atan2(d[0], d[2]); a.play(dir ? (this.style === MOVES.kungfu ? 'dash' : 'roll') : 'dodge', { dur: B.dodgeSec + 0.1, fade: 0.05 }); this.set(a, 'dodge'); a.f.safe = B.dodgeSafeSec; a.f.dodged = false; this.g.sound('whoosh', { vol: 0.5 }); this.g.fx('dust', { pos: [...a.pos], surface: a.surface, scale: 0.7 }); }
   roar(a) {
     const g = this.g, S = this.style;
     if (this.roarCool > 0) { g.sound('ui_no', { vol: 0.4 }); return; }
     this.roarCool = this.fight ? B.roarCoolSec : 1.5;
     this.busy(a, S.roar, this.fight ? 1.0 : 1.4, 0.25, () => {
-      g.sound(S.sound, { pos: a.pos }); g.fx('roar_wave', { pos: a.eye, dir: ahead(a.yaw), actor: a }); g.shake(0.35);
+      g.sound(S.sound, { pos: a.pos }); if (S.roar === 'roar') g.fx('roar_wave', { pos: a.eye, dir: ahead(a.yaw), actor: a, scale: 0.7 }); else g.fx('shockwave', { pos: [...a.pos], scale: 0.6 }); g.shake(S.roar === 'roar' ? 0.35 : 0.15);
       g.emitEvent('roar', { actor: a });
       for (const f of this.foes(a)) if (flat(a.pos, f.pos) < B.roarRadiusM) { this.hurt(f, B.roarDmg, a, { knock: 5 }); if (f.up) this.stun(f, B.roarStunSec); }
     });
@@ -248,7 +248,7 @@ class Play {
     if (!a) a = g.add(d.who || def.who, d.at || [0, 0], { id: d.id || `${type}_${this.wave}_${i}_${g.seq++}`, name: d.name });
     a.attach(null); a.halt(); a.mode = 'walk'; a.leader = null; a.stop();
     a.side = d.side || (type === 'ally' ? 'hero' : 'foe'); a.type = type; a.hp = a.maxHp = d.hp || def.hp; a.up = true; a.stance = 'brawl_idle';
-    if (a.side === 'hero' && a.who !== 'donkey' && !d.stats) def.moves = ['punch', 'kick', 'haymaker'];
+    if (a.side === 'hero' && a.who !== 'donkey' && !d.stats) { const M = styleOf(a); def.moves = [...M.chain.map(m => m[0]), M.heavy[0]]; }
     const held = d.held === undefined ? def.held : d.held; if (held) a.hold(held, held === 'bow' || held === 'shield' ? 'handL' : undefined);
     a.f = { st: 'idle', t: 0, def, knock: [0, 0], wait: 0.8 + g.rand() * 1.5, floor: (d.floor || 0) * a.maxHp, puppet: !!d.puppet, orbit: g.rand() < 0.5 ? 1 : -1, dmgMul: d.dmgMul || 1, spec: d };
     if (!d.puppet) a.brain = (x, dt) => this.think(x, dt);
@@ -356,7 +356,7 @@ class Play {
       p.stance = 'idle';
       for (const f of this.fighters) { if (f.gone) continue; f.brain = null; f.speed = 0; if (f.mount) f.attach(null); if (f.up) { f.stance = 'idle'; f.halt(); f.fx('dizzy', 0); if (f.side === 'foe' && !spec.keep) f.remove(); else if (f.f.spec.actor) { f.side = 'none'; f.hold(null); } } else if (spec.clear) f.remove(); f.f = null; }
       this.fighters = [];
-      if (spec.after) g.music(spec.after);
+      if (spec.after) g.music(spec.after, { energy: 0.5 }); else if (spec.music !== false) g.energy(0.5);
       if (!spec.kitAfter && g.kitName !== 'roam' && !spec.keepKit) g.abilities('roam');
     } });
   }

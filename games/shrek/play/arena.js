@@ -113,7 +113,7 @@ async function runArena(g, who, o) {
         }
       }
     }
-    for (const [id, e] of R.foes) if (!seen.has(id)) { R.foes.delete(id); R.mine.delete(id); if (e.a.up || e.st !== ST.DEAD) e.a.remove(); else g.after(2, () => e.a.remove()); S.fighters = S.fighters.filter(f => f !== e.a); }
+    for (const [id, e] of R.foes) if (!seen.has(id)) { R.foes.delete(id); R.mine.delete(id); if (e.a.up || e.st !== ST.DEAD) e.a.remove(); else g.after(1.5, () => g.tween(0.6, u => e.a.fx('fade', u)).then(() => e.a.remove())); S.fighters = S.fighters.filter(f => f !== e.a); }
     g.cam.group = S.foes(p).filter(f => flat(f.pos, p.pos) < 12);
     // Keep heroes inside the ring.
     const r = Math.hypot(p.pos[0] - C[0], p.pos[2] - C[2]), lim = A.radius / 10 + 1;
