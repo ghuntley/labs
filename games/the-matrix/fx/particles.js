@@ -1,12 +1,12 @@
 // Pooled CPU-simulated particles drawn as instanced quads.
-// Volumes: six-way lit smoke, dust and fire from baked fluid flipbooks, sorted back to front.
+// Volumes: six-way lit smoke and dust, and fire from baked fluid flipbooks, sorted back to front.
 // Sprites: sparks, glows, droplets, glyphs and grit in one premultiplied batch.
 import * as THREE from '../vendor/three.module.min.js';
 import { HASH_GLSL } from './compat.js';
 import { QuadBatch, PREMUL, useGrab, shared } from './batch.js';
 import { GRAB_GLSL, OUT_GLSL } from './grab.js';
 import { LIGHT_GLSL } from './light.js';
-import { VOL, FIRE, SPR } from './textures.js';
+import { VOL, FIRE, FIRE_ENC, SPR, fireFrameAt } from './textures.js';
 import { RAMP_N } from './grade.js';
 import { TUNE } from './tuning.js';
 
@@ -20,7 +20,7 @@ class P {
     this.rot = 0; this.spin = 0; this.seed = 0; this.floor = -Infinity; this.ceil = Infinity;
     // volume
     this.f0 = 0; this.fn = 1; this.fps = 0; this.heat = 0; this.cool = 0; this.erode = 0; this.aspect = 1; this.flip = 1; this.emis = 0; this.upright = 0;
-    this.fire = 0; this.cover = 0; this.glow = 0; this.end = 1; this.bias = 0;
+    this.fire = 0; this.seq = null; this.cover = 0; this.warp = 1; this.end = 1; this.bias = 0;
     // sprite
     this.tile = 0; this.mode = 0; this.stretch = 0; this.add = 1; this.lit = 0; this.ax = 0; this.ay = 1; this.az = 0;
     this.bounce = -1; this.coll = 0; this.flick = 0; this.hot = 0; this.flutter = 0; this.hold = 0; this.die = null; this.soft = 0;
@@ -43,106 +43,116 @@ class Pool {
 
 const VOL_VS = /* glsl */`
 attribute vec4 iPos; attribute vec4 iCol; attribute vec4 iA; attribute vec4 iB; attribute vec4 iC;
-uniform vec2 uGrid; uniform vec2 uFireGrid;
-varying vec2 vUv0; varying vec2 vUv1; varying vec4 vCol; varying vec4 vP; varying vec3 vL0; varying vec3 vL1; varying vec3 vL2; varying vec3 vL3; varying vec3 vL4; varying vec3 vL5;
-varying float vZ; varying float vFogK; varying vec4 vF; varying vec2 vQ;
+attribute vec4 iM0; attribute vec4 iM1; attribute vec4 iR0; attribute vec4 iR1; attribute vec4 iE;
+uniform vec2 uGrid;
+// vUv: uv of both frames. vQ: quad coords, view depth, fog. vL*: six light colours, or for fire
+// key light, ambient, the uv bounds of both frames and the flow range.
+varying vec4 vUv; varying vec4 vCol; varying vec4 vP; varying vec4 vF; varying vec4 vQ;
+varying vec4 vL0; varying vec4 vL1; varying vec4 vL2; varying vec4 vL3; varying vec4 vL4;
 ${LIGHT_GLSL}
 ${HASH_GLSL}
-vec2 cell(float f, vec2 g) { return fxCell(f, g); }
-vec2 tile(float f, vec2 c) { return (cell(f, uGrid) + vec2(c.x, 1.0 - c.y)) / uGrid; }
+vec2 tile(float f, vec2 c) { return (fxCell(f, uGrid) + vec2(c.x, 1.0 - c.y)) / uGrid; }
+vec3 L[6];
 // Distribute a light of colour c coming from tangent-space direction d over the six maps.
-void addL(vec3 d, vec3 c) { vec3 w = d * d; vL0 += c * w.x * step(0.0, d.x); vL1 += c * w.x * step(d.x, 0.0); vL2 += c * w.y * step(0.0, d.y); vL3 += c * w.y * step(d.y, 0.0); vL4 += c * w.z * step(0.0, d.z); vL5 += c * w.z * step(d.z, 0.0); }
+void addL(vec3 d, vec3 c) { vec3 w = d * d; L[0] += c * w.x * step(0.0, d.x); L[1] += c * w.x * step(d.x, 0.0); L[2] += c * w.y * step(0.0, d.y); L[3] += c * w.y * step(d.y, 0.0); L[4] += c * w.z * step(0.0, d.z); L[5] += c * w.z * step(d.z, 0.0); }
 void main() {
   vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
   vec3 up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
   vec3 fwd = vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]);
-  if (iB.w > 0.5) { // upright: keep flames vertical
-    vec3 toC = cameraPosition - iPos.xyz; toC.y = 0.0; fwd = normalize(toC + vec3(1e-5, 0.0, 0.0)); up = vec3(0.0, 1.0, 0.0); right = cross(up, fwd);
+  float upright = iB.w;
+  if (upright > 0.5) { // keep flames vertical, leaning back a little when seen from above
+    vec3 toC = cameraPosition - iPos.xyz; vec3 v = normalize(toC + vec3(0.0, 1e-5, 0.0)); toC.y = 0.0;
+    vec3 f2 = normalize(toC + vec3(1e-5, 0.0, 0.0));
+    float lean = smoothstep(0.25, 0.9, abs(v.y)) * 0.7;
+    fwd = normalize(mix(f2, v, lean)); right = normalize(cross(vec3(0.0, 1.0, 0.0), f2)); up = cross(fwd, right);
   }
   float cs = cos(iA.x), sn = sin(iA.x);
   vec3 R = right * cs + up * sn, U = up * cs - right * sn;
   float flip = iB.z;
   vec2 q = position.xy;
-  vec3 wp = iPos.xyz + (R * q.x + U * q.y * iA.w) * iPos.w;
+  bool fire = iC.x > 0.5;
+  // fire quads cover just the part of the element that holds content
+  vec2 e = fire ? iE.xy + q * iE.zw : q;
+  vec3 wp = iPos.xyz + (R * e.x * (fire ? flip : 1.0) + U * e.y * iA.w) * iPos.w;
   vec4 mv = viewMatrix * vec4(wp, 1.0);
-  vZ = -mv.z;
   gl_Position = projectionMatrix * mv;
-  vec2 c = vec2(q.x * flip, q.y) * 0.5 + 0.5; c = c * 0.98 + 0.01;
   float f0 = floor(iA.y);
-  vQ = vec2(c.x, 1.0 - c.y); vF = iC;
+  vF = iC;
   vec3 T = R * flip;
-  vL0 = vL1 = vL2 = vL3 = vL4 = vL5 = vec3(0.0);
   vec3 amb = (uSkyCol + uGndCol) * 0.5;
   vec3 ld; vec3 lc = fxLocalR(iPos.xyz, 0.4 + iPos.w * iPos.w * 0.4, ld);
   // A light sitting inside the cloud would otherwise burn it out.
   float lm = max(lc.r, max(lc.g, lc.b)), cap = ${TUNE.smokeLocalMax.toFixed(2)} * uExposure; lc /= 1.0 + lm / cap;
-  if (iC.x > 0.5) {
-    vUv0 = cell(f0, uFireGrid); vUv1 = cell(iB.y, uFireGrid);
+  float soft = max(iPos.w * 0.6, 0.05), z = -mv.z;
+  vec2 qc;
+  if (fire) {
+    vUv = vec4(e * iM0.xy + iM0.zw, e * iM1.xy + iM1.zw); qc = e;
     // fire soot carries one light map: key light through it, ambient around it
     float facing = 0.55 + 0.45 * clamp(dot(uSunDir, normalize(up + fwd * 0.5)) * 0.5 + 0.5, 0.0, 1.0);
-    vL0 = uSunCol * facing * 1.3 + uSkyCol * 0.9 + lc * 0.5;
-    vL1 = amb * 0.45 + lc * 0.15;
+    vL0 = vec4(uSunCol * facing * 1.3 + uSkyCol * 0.9 + lc * 0.5, 0.0);
+    vL1 = vec4(amb * 0.45 + lc * 0.15, 0.0);
+    vL2 = iR0; vL3 = iR1; vL4 = vec4(iB.y, 0.0, 0.0, 0.0);
+    // Elements standing on the floor would be eaten by the depth fade at their foot.
+    if (upright > 0.5) { soft = max(iPos.w * 0.25, 0.05); z -= soft * 0.8; }
   } else {
-    vUv0 = tile(f0, c); vUv1 = tile(iB.y, c);
-    vL0 += fxAmbient(T) * 0.8; vL1 += fxAmbient(-T) * 0.8; vL2 += fxAmbient(U) * 0.8; vL3 += fxAmbient(-U) * 0.8; vL4 += fxAmbient(fwd) * 0.8; vL5 += amb * 0.8;
+    vec2 c = vec2(q.x * flip, q.y) * 0.5 + 0.5; c = c * 0.98 + 0.01; qc = c;
+    vUv = vec4(tile(f0, c), tile(iB.y, c));
+    L[0] = fxAmbient(T) * 0.8; L[1] = fxAmbient(-T) * 0.8; L[2] = fxAmbient(U) * 0.8; L[3] = fxAmbient(-U) * 0.8; L[4] = fxAmbient(fwd) * 0.8; L[5] = amb * 0.8;
     addL(vec3(dot(uSunDir, T), dot(uSunDir, U), dot(uSunDir, fwd)), uSunCol);
     addL(vec3(dot(ld, T), dot(ld, U), dot(ld, fwd)), lc);
+    vL0 = vec4(L[0], L[5].x); vL1 = vec4(L[1], L[5].y); vL2 = vec4(L[2], L[5].z); vL3 = vec4(L[3], 0.0); vL4 = vec4(L[4], 0.0);
   }
   // near-camera fade
-  float nearK = smoothstep(0.15, 0.6 + iPos.w * 0.8, -(viewMatrix * vec4(iPos.xyz, 1.0)).z);
+  float nearK = smoothstep(0.15, 0.6 + iPos.w * (upright > 0.5 ? 0.5 : 0.8), -(viewMatrix * vec4(iPos.xyz, 1.0)).z);
   vCol = vec4(iCol.rgb, iCol.a * nearK);
-  vP = vec4(fract(iA.y), iA.z, iB.x, max(iPos.w * 0.6, 0.05));
-  vFogK = fxFogAt(iPos.xyz);
+  vP = vec4(fire ? iA.y : fract(iA.y), iA.z, iB.x, soft);
+  vQ = vec4(qc, z, fxFogAt(iPos.xyz));
 }`;
 
 const VOL_FS = /* glsl */`
-uniform sampler2D uVolA; uniform sampler2D uVolB; uniform sampler2D uNoise; uniform vec4 uFog; uniform float uExposure; uniform float uFireGain;
-uniform sampler2D uFire; uniform sampler2D uFlow; uniform sampler2D uRamp; uniform vec2 uFireGrid; uniform vec2 uGrid;
-varying vec2 vUv0; varying vec2 vUv1; varying vec4 vCol; varying vec4 vP; varying vec3 vL0; varying vec3 vL1; varying vec3 vL2; varying vec3 vL3; varying vec3 vL4; varying vec3 vL5;
-varying float vZ; varying float vFogK; varying vec4 vF; varying vec2 vQ;
+uniform sampler2D uVolA; uniform sampler2D uVolB; uniform vec4 uFog; uniform float uExposure; uniform float uFireGain;
+uniform sampler2D uFire; uniform sampler2D uFlame; uniform sampler2D uFlow; uniform sampler2D uRamp; uniform vec2 uGrid; uniform vec4 uFlowMap;
+varying vec4 vUv; varying vec4 vCol; varying vec4 vP; varying vec4 vF; varying vec4 vQ;
+varying vec4 vL0; varying vec4 vL1; varying vec4 vL2; varying vec4 vL3; varying vec4 vL4;
 ${GRAB_GLSL}
 ${OUT_GLSL}
 vec3 fireRamp(float t) { return textureLod(uRamp, vec2((clamp(t, 0.0, 1.0) * ${(RAMP_N - 1).toFixed(1)} + 0.5) / ${RAMP_N.toFixed(1)}, 0.5), 0.0).rgb; }
-vec2 fireUv(vec2 c, vec2 q) { return (c + clamp(q, 0.004, 0.996)) / uFireGrid; }
+vec3 fireAt(vec2 uv, vec4 box, vec2 gx, vec2 gy) {
+  uv = clamp(uv, box.xy, box.zw);
+  return vF.x > 1.5 ? vec3(0.0, textureGrad(uFlame, uv, gx, gy).r, 0.0) : textureGrad(uFire, uv, gx, gy).rgb;
+}
 void main() {
-  float soft = fxSoft(vZ, vP.w);
+  float soft = fxSoft(vQ.z, vP.w), fogK = vQ.w;
   float k = vCol.a * soft;
   // derivatives are taken outside the branch, where neighbouring pixels may belong to the other kind
-  vec2 gx = dFdx(vQ), gy = dFdy(vQ);
+  vec2 gx = dFdx(vUv.xy), gy = dFdy(vUv.xy), ex = dFdx(vQ.xy), ey = dFdy(vQ.xy);
   if (vF.x > 0.5) {
-    gx /= uFireGrid; gy /= uFireGrid;
-    // vF: 1, seed, cover, soot glow
+    // vF: kind, uv per element unit (x, y), cover
     vec3 S;
     #ifdef BLEND
-    vec2 fl = (texture2D(uFlow, fireUv(vUv0, vQ)).rg - 0.5) * ${(FIRE.flow * 2).toFixed(3)};
-    S = mix(textureGrad(uFire, fireUv(vUv0, vQ - fl * vP.x), gx, gy).rgb, textureGrad(uFire, fireUv(vUv1, vQ + fl * (1.0 - vP.x)), gx, gy).rgb, vP.x);
+    vec2 fm = vF.x > 1.5 ? uFlowMap.zw : uFlowMap.xy;
+    vec2 fu = clamp(vUv.xy, vL2.xy, vL2.zw);
+    vec2 fl = (textureLod(uFlow, vec2(fu.x, fu.y * fm.x + fm.y), 0.0).rg - 0.5) * 2.0 * vL4.x * vF.yz;
+    S = mix(fireAt(vUv.xy - fl * vP.x, vL2, gx, gy), fireAt(vUv.zw + fl * (1.0 - vP.x), vL3, gx, gy), vP.x);
     #else
-    S = textureGrad(uFire, fireUv(vP.x < 0.5 ? vUv0 : vUv1, vQ), gx, gy).rgb;
+    S = vP.x < 0.5 ? fireAt(vUv.xy, vL2, gx, gy) : fireAt(vUv.zw, vL3, gx, gy);
     #endif
-    float e = -log(1.0 - min(S.g, 0.985));
-    float h = vP.y;
+    float e = -log(1.0 - min(S.g, 0.985)) * ${FIRE_ENC.toFixed(2)};
+    float h = vP.y, er = vP.z;
     // cooling eats the dim fringe first
-    e = max(e * h - max(1.0 - h, 0.0) * 0.25, 0.0);
+    e = max(e * h - max(1.0 - h, 0.0) * 0.3, 0.0);
     float t = 1.0 - exp(-e);
     float gain = uFireGain;
     #ifdef uExposure
     gain *= fxExpK().y;
     #endif
-    float er = vP.z;
     float sa = clamp((S.r - er) / max(1.0 - er, 0.05), 0.0, 1.0);
-    float lit = S.b / max(S.r, 0.02);
-    vec3 smoke = (vL0 * lit + vL1) * vCol.rgb;
-    // soot near flame is lit from within
-    if (sa > 0.01 && vF.w > 0.0) {
-      #ifdef BLEND
-      float halo = textureLod(uFire, fireUv(vUv0, clamp(vQ, 0.08, 0.92)), 4.0).g;
-      smoke += fireRamp(0.3) * gain * halo * vF.w * min(h, 1.5) * (1.2 - lit * 0.6);
-      #endif
-    }
-    float cover = smoothstep(0.02, 0.3, t) * vF.z;
-    float fk = 1.0 - vFogK * 0.7;
+    float lit = min(S.b / max(S.r, 0.02), 1.2);
+    vec3 smoke = (vL0.rgb * lit + vL1.rgb) * vCol.rgb;
+    float cover = smoothstep(0.02, 0.3, t) * vF.w;
+    float fk = 1.0 - fogK * 0.7;
     vec3 em = fireRamp(t * mix(0.6, 1.0, k)) * gain * k * fk;
-    smoke = mix(smoke, uFog.rgb, vFogK);
+    smoke = mix(smoke, uFog.rgb, fogK);
     float a = sa * k;
     float alpha = a + (1.0 - a) * cover * k;
     vec3 rgb = smoke * a * (1.0 - cover) + em;
@@ -155,22 +165,23 @@ void main() {
     #endif
     return;
   }
-  gx /= uGrid; gy /= uGrid;
-  vec4 A = textureGrad(uVolA, vUv0, gx, gy), B = textureGrad(uVolB, vUv0, gx, gy);
+  gx = ex / uGrid; gy = ey / uGrid;
+  vec3 A = textureGrad(uVolA, vUv.xy, gx, gy).rgb, B = textureGrad(uVolB, vUv.xy, gx, gy).rgb;
   #ifdef BLEND
-  A = mix(A, textureGrad(uVolA, vUv1, gx, gy), vP.x); B = mix(B, textureGrad(uVolB, vUv1, gx, gy), vP.x);
+  A = mix(A, textureGrad(uVolA, vUv.zw, gx, gy).rgb, vP.x); B = mix(B, textureGrad(uVolB, vUv.zw, gx, gy).rgb, vP.x);
   #endif
-  float d = A.a;
+  float d = A.b;
   // erosion eats thin edges first, so puffs dissolve instead of just fading
   float er = vP.z;
   float a = clamp((d - er) / max(1.0 - er, 0.05), 0.0, 1.0);
-  vec3 L = vL0 * A.r + vL2 * A.g + vL4 * A.b + vL1 * B.r + vL3 * B.g + vL5 * B.b;
+  float front = clamp(0.874 + 0.124 * B.b - 0.187 * d, 0.0, 1.0);
+  vec3 L = vL0.rgb * A.r + vL2.rgb * A.g + vL4.rgb * front + vL1.rgb * B.r + vL3.rgb * B.g + vec3(vL0.a, vL1.a, vL2.a) * B.b;
   vec3 col = L * vCol.rgb;
   float alpha = a * k;
   vec3 em = vec3(0.0);
   if (vP.y < 0.0) em = vCol.rgb * (-vP.y) * uExposure * alpha;
-  col = mix(col, uFog.rgb, vFogK);
-  em *= 1.0 - vFogK;
+  col = mix(col, uFog.rgb, fogK);
+  em *= 1.0 - fogK;
   if (alpha + em.r + em.g < 0.003) discard;
   #if defined( TONE_MAPPING )
   vec3 o;
@@ -185,30 +196,31 @@ void main() {
 export class Volumes {
   constructor(ctx, max) {
     this.ctx = ctx; this.pool = new Pool(max); this.burning = 0;
-    const hi = ctx.detail >= 2, T = ctx.tex;
+    const hi = ctx.detail >= 2, T = ctx.tex; this.ff = T.fireFrames;
     this.mat = new THREE.ShaderMaterial({
-      ...PREMUL, vertexShader: VOL_VS, fragmentShader: VOL_FS, defines: hi ? { BLEND: 1 } : {},
+      ...PREMUL, side: THREE.DoubleSide, vertexShader: VOL_VS, fragmentShader: VOL_FS, defines: hi ? { BLEND: 1 } : {},
       uniforms: { ...shared(ctx), uVolA: { value: T.volA }, uVolB: { value: T.volB }, uGrid: { value: new THREE.Vector2(...T.volGrid) }, uFireGain: { value: TUNE.fireGain ?? 1 },
-        uFire: { value: T.fire }, uFlow: { value: T.fireFlow }, uFireGrid: { value: new THREE.Vector2(...T.fireGrid) } },
+        uFire: { value: T.fire }, uFlame: { value: T.flame }, uFlow: { value: T.fireFlow }, uFlowMap: { value: new THREE.Vector4(...this.ff.flow) } },
     });
-    this.batch = new QuadBatch(max, { iPos: 4, iCol: 4, iA: 4, iB: 4, iC: 4 }, this.mat, 10);
+    this.batch = new QuadBatch(max, { iPos: 4, iCol: 4, iA: 4, iB: 4, iC: 4, iM0: 4, iM1: 4, iR0: 4, iR1: 4, iE: 4 }, this.mat, 10);
     this.batch.mesh.name = 'fx:volumes';
     useGrab(ctx, this.batch.mesh, false, true);
     ctx.group.add(this.batch.mesh);
     this.keys = new Float32Array(max); this.idx = [];
   }
   get count() { return this.pool.count; }
-  // seq: 'smoke' | 'wisp' | ... for lit volumes, 'blast' | 'roll' | 'flame' for fire
+  // seq: 'smoke' | 'wisp' for lit volumes; 'blast', 'ground', 'roll', 'column', 'flame', ... for fire (see FIRE)
   add(seq, x, y, z, life, s0, s1) {
     const p = this.pool.alloc(), r = this.ctx.rng;
     let F = FIRE[seq];
-    if (F && Array.isArray(F[0])) F = F[r.int(F.length)];
-    const [f0, fn] = F || VOL[seq] || VOL.smoke;
+    if (Array.isArray(F)) F = FIRE[F[r.int(F.length)]];
+    const f0 = F ? F.f0 : (VOL[seq] || VOL.smoke)[0], fn = F ? F.n : (VOL[seq] || VOL.smoke)[1];
     p.x = x; p.y = y; p.z = z; p.life = life; p.s0 = s0; p.s1 = s1; p.f0 = f0; p.fn = fn; p.seed = r() * 100;
     p.rot = r() * 6.283; p.spin = r.sym(0.4); p.flip = r() < 0.5 ? -1 : 1; p.grow = 2.5; p.fin = 0.08; p.fout = 0.55; p.drag = 1.5;
     if (F) {
-      p.fire = 1; p.heat = 1; p.fin = 0.02; p.fout = 0.3; p.r = p.g = p.b = 0.08; p.spin = r.sym(0.25); p.cover = 1.0; p.glow = 1;
-      if (seq === 'flame') { p.fps = 26; p.upright = 1; p.rot = 0; p.spin = 0; p.hold = r() * fn; }
+      p.seq = F; p.fire = F.kind; p.heat = 1; p.fin = 0.02; p.fout = 0.3; p.r = p.g = p.b = 0.08; p.spin = r.sym(0.25); p.cover = F.cover;
+      if (F.anchor) { p.upright = 1; p.rot = 0; p.spin = 0; }
+      if (F.fps) { p.fps = F.fps; p.hold = r() * fn; }
     } else if (seq === 'smoke') p.hold = r() * 0.3;
     return p;
   }
@@ -231,10 +243,11 @@ export class Volumes {
     const L = this.pool.live, B = this.batch, e = cam.matrixWorldInverse.elements, Lt = this.ctx.light;
     this.mat.uniforms.uFireGain.value = (TUNE.fireGain ?? 1) * (Lt.fireExp || Lt.exposure) * TUNE.emissiveGain;
     const idx = this.idx; idx.length = 0; let burning = 0;
-    for (let i = 0; i < L.length; i++) { const p = L[i]; if (p.fire) burning++; if (p.age < 0) continue; this.keys[i] = e[2] * p.x + e[6] * p.y + e[10] * p.z + e[14] + p.bias; idx.push(i); }
+    for (let i = 0; i < L.length; i++) { const p = L[i]; if (p.fire && p.heat > 0) burning++; if (p.age < 0) continue; this.keys[i] = e[2] * p.x + e[6] * p.y + e[10] * p.z + e[14] + p.bias; idx.push(i); }
     this.burning = burning;
     const K = this.keys; idx.sort((a, b) => K[a] - K[b]);
-    const P4 = B.a.iPos, C = B.a.iCol, A = B.a.iA, Bb = B.a.iB, Cc = B.a.iC;
+    const P4 = B.a.iPos, C = B.a.iCol, A = B.a.iA, Bb = B.a.iB, Cc = B.a.iC, M0 = B.a.iM0, M1 = B.a.iM1, R0 = B.a.iR0, R1 = B.a.iR1, E = B.a.iE;
+    const FF = this.ff, rc = FF.rect, mp = FF.map, bx = FF.box;
     for (let n = 0; n < idx.length; n++) {
       const p = L[idx[n]], u = p.age / p.life, o = n * 4;
       const g = p.grow > 0 ? (1 - Math.exp(-p.grow * u)) / (1 - Math.exp(-p.grow)) : u;
@@ -242,12 +255,34 @@ export class Volumes {
       P4[o] = p.x; P4[o + 1] = p.y; P4[o + 2] = p.z; P4[o + 3] = p.s0 + (p.s1 - p.s0) * g;
       if (p.r1 >= 0) { C[o] = p.r + (p.r1 - p.r) * u; C[o + 1] = p.g + (p.g1 - p.g) * u; C[o + 2] = p.b + (p.b1 - p.b) * u; } else { C[o] = p.r; C[o + 1] = p.g; C[o + 2] = p.b; }
       C[o + 3] = a;
-      let f, f1;
-      if (p.fps) { const ff = (p.hold + p.age * p.fps) % p.fn; const i0 = Math.floor(ff); f = p.f0 + ff; f1 = p.f0 + (i0 + 1) % p.fn; }
-      else { const ff = Math.min(p.fn - 1.001, (p.hold + (p.end - p.hold) * u) * (p.fn - 1)); f = p.f0 + ff; f1 = Math.min(p.f0 + p.fn - 1, Math.floor(f) + 1); }
-      A[o] = p.rot; A[o + 1] = f; A[o + 2] = p.fire ? Math.max(0, p.heat * Math.max(0, 1 - p.cool * u)) : -p.emis; A[o + 3] = p.aspect;
-      Cc[o] = p.fire; Cc[o + 1] = p.seed; Cc[o + 2] = p.cover; Cc[o + 3] = p.glow;
-      Bb[o] = Math.min(0.95, p.erode * (0.3 + 0.7 * u) + (p.erode ? fade * 0.5 : 0)); Bb[o + 1] = f1; Bb[o + 2] = p.flip; Bb[o + 3] = p.upright;
+      A[o] = p.rot; A[o + 3] = p.aspect;
+      Bb[o] = Math.min(0.95, p.erode * (0.3 + 0.7 * u) + (p.erode ? fade * 0.5 : 0)); Bb[o + 2] = p.flip; Bb[o + 3] = p.upright;
+      Cc[o] = p.fire;
+      if (p.fire) {
+        let ff, i1;
+        if (p.fps) { ff = (p.hold + p.age * p.fps) % p.fn; i1 = (Math.floor(ff) + 1) % p.fn; }
+        else {
+          // `warp` bends playback: below 1 the opening rushes by and the tail lingers
+          const w = p.warp === 1 ? u : u ** p.warp;
+          ff = Math.min(p.fn - 1.001, fireFrameAt(p.seq, FF.time, p.hold + (p.end - p.hold) * w)); i1 = Math.floor(ff) + 1;
+        }
+        const i0 = Math.floor(ff), q0 = (p.f0 + i0) * 4, q1 = (p.f0 + i1) * 4;
+        for (let j = 0; j < 4; j++) { M0[o + j] = mp[q0 + j]; M1[o + j] = mp[q1 + j]; R0[o + j] = bx[q0 + j]; R1[o + j] = bx[q1 + j]; }
+        const x0 = Math.min(rc[q0] - rc[q0 + 2], rc[q1] - rc[q1 + 2]), x1 = Math.max(rc[q0] + rc[q0 + 2], rc[q1] + rc[q1 + 2]);
+        const y0 = Math.min(rc[q0 + 1] - rc[q0 + 3], rc[q1 + 1] - rc[q1 + 3]), y1 = Math.max(rc[q0 + 1] + rc[q0 + 3], rc[q1 + 1] + rc[q1 + 3]);
+        E[o] = (x0 + x1) / 2; E[o + 1] = (y0 + y1) / 2; E[o + 2] = (x1 - x0) / 2; E[o + 3] = (y1 - y0) / 2;
+        let h = p.heat * Math.max(0, 1 - p.cool * u);
+        // clean fire dies back into its hottest folds as it fades
+        if (p.fire === 2) { h *= 1 - 0.6 * fade; if (u < p.fin) h *= 0.5 + 0.5 * (u / p.fin); }
+        A[o + 1] = ff - i0; A[o + 2] = h; Bb[o + 1] = p.seq.flow;
+        // flow is stored in element units with y down
+        Cc[o + 1] = mp[q0]; Cc[o + 2] = -mp[q0 + 1]; Cc[o + 3] = p.cover;
+      } else {
+        let f, f1;
+        if (p.fps) { const ff = (p.hold + p.age * p.fps) % p.fn; const i0 = Math.floor(ff); f = p.f0 + ff; f1 = p.f0 + (i0 + 1) % p.fn; }
+        else { const ff = Math.min(p.fn - 1.001, (p.hold + (p.end - p.hold) * u) * (p.fn - 1)); f = p.f0 + ff; f1 = Math.min(p.f0 + p.fn - 1, Math.floor(f) + 1); }
+        A[o + 1] = f; A[o + 2] = -p.emis; Bb[o + 1] = f1;
+      }
     }
     B.n = idx.length; B.flush();
   }

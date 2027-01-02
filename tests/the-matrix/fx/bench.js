@@ -148,6 +148,9 @@ const S = {
   explosion: () => { cam([0, 2.5, 11], [0, 2, 0], 55); fx.spawn('explosion', { pos: [0, 0.5, 0] }); return [0.15, 0.5, 1.2, 3]; },
   elevator: () => { cam([7, 2.2, 6], [0, 1.5, -2], 60); fx.spawn('explosion', { pos: [0, 0, -5.8], dir: [0, 0, 1], kind: 'elevator' }); return [0.5, 1.4]; },
   crash: () => { setStage('day'); cam([10, 22, 45], [0, 18, 0], 55); fx.spawn('explosion', { pos: [0, 18, 0], kind: 'crash', dir: [0, 0, 1] }); return [0.6, 1.5, 3.5]; },
+  // `--args seq=pillar` shows one baked fire element on its own.
+  flipbook: () => { const n = Q.get('seq') || 'blast1'; cam([0, 2, 8], [0, 1.8, 0], 50); fx.register('flipbook', (e, K) => { const p = K.fire(0, 0, 0, { seq: n, life: 4, s: 1.4, grav: 0, cool: 0, rot: 0, spin: 0, flip: 1, fout: 0.05, fin: 0 }); if (!p.upright) p.y = 1.8; }); fx.spawn('flipbook', { pos: P }); return [0.4, 1.2, 2.2, 3.4]; },
+  airburst: () => { setStage('day'); cam([0, 8, 14], [0, 9, 0], 55); fx.spawn('explosion', { pos: [0, 9, 0], kind: 'air' }); return [0.2, 0.6, 1.3, 3]; },
   fireball: () => { cam([0, 2, 9], [0, 2, 0]); fx.spawn('fireball', { pos: [0, 1, 0] }); return 0.7; },
   bullets: () => { setStage('day'); fig('neo'); scale = 0.06; cam([2.2, 1.5, 2.2], [0, 1.3, 0], 50); for (let i = 0; i < 5; i++) { const b = fire([-8, 1.4, -1 + i * 0.3], [2, 1.1 + (i % 3) * 0.25, -0.5 + i * 0.25], 27, { trail: true }); for (let k = 0; k < 3; k++) b.pos[k] += b.vel[k] / 27 * (9.5 - i * 1.1); } return 0.3; },
   bullets_front: () => { S.bullets(); cam([3.5, 1.5, 0.9], [-2, 1.3, -0.2], 50); return 0.3; },

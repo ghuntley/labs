@@ -80,12 +80,13 @@ export function emitters(ctx, K) {
       const many = em.size ? area : Math.min(area, 1 + (area - 1) * 0.3);
       const fl = 0.75 + 0.25 * noise1(em.t * 9, sd | 0) + 0.1 * noise1(em.t * 23, 7);
       L.p = [em.pos[0] + noise1(em.t * 3, 1) * 0.1, em.pos[1] + 0.7 * k, em.pos[2]]; L.I = 22 * k * Math.sqrt(many) * (k > 2 ? Math.sqrt(k / 2) : 1) * fl * em.k * I * (em.o.light ?? 1);
-      for (let i = rate(em, 9 * many, dt); i > 0; i--) {
-        const x = em.pos[0] + R.sym(s[0] / 2) * 0.8, z = em.pos[2] + R.sym(s[2] / 2) * 0.8, sz = R.range(0.45, 0.75) * k * (em.o.height || 1);
-        const p = K.fire(x, em.pos[1] + sz * 0.85 + R.sym(s[1] / 2), z, { seq: 'flame', life: R.range(0.7, 1.2), s0: sz, s1: sz * 1.1, v: [(em.pos[0] - x) * 0.5, 0.5 * k, (em.pos[2] - z) * 0.5], heat: 0.85 * I, cool: 0.6, a: 0.8, drag: 1, grav: -0.5, fin: 0.25, fout: 0.5, grow: 0 });
-        p.aspect = 1.15;
+      // Long-lived looping flames, overlapped so the fire never visibly restarts.
+      for (let i = rate(em, 2.6 * many, dt); i > 0; i--) {
+        const x = em.pos[0] + R.sym(s[0] / 2) * 0.8, z = em.pos[2] + R.sym(s[2] / 2) * 0.8, tallOne = R() < 0.35, sz = R.range(0.45, 0.7) * k * (em.o.height || 1) * (tallOne ? 1.35 : 1);
+        K.fire(x, em.pos[1] - 0.05 * k + R.sym(s[1] / 2), z, { seq: tallOne ? 'tongue' : 'flame', life: R.range(1.4, 2.2), s0: sz * 0.9, s1: sz * 1.05, v: [(em.pos[0] - x) * 0.2, 0, (em.pos[2] - z) * 0.2], heat: 1.0 * I, cool: 0.2, drag: 1, fin: 0.25, fout: 0.35, grow: 0, aspect: tallOne ? 1 : 1.35, fps: R.range(20, 26) / Math.sqrt(Math.max(1, k * 0.8)) });
       }
-      if (k * area > 1.5) for (let i = (acc3 += dt * 5 * many * ctx.qp) | 0; i > 0; i--, acc3--) K.fire(em.pos[0] + R.sym(s[0] / 2), em.pos[1] + 0.6 * k, em.pos[2] + R.sym(s[2] / 2), { seq: 'roll', life: 1.3, s0: 0.4 * k, s1: 0.9 * k, v: [0, 2 * k, 0], heat: 0.7, cool: 0.7, drag: 1, grav: -1, fin: 0.2, a: 0.8 });
+      // Big fires also heave up rolling masses of flame.
+      if (k * area > 1.5) for (let i = (acc3 += dt * 1.6 * many * ctx.qp) | 0; i > 0; i--, acc3--) K.fire(em.pos[0] + R.sym(s[0] / 2) * 0.7, em.pos[1] - 0.05 * k, em.pos[2] + R.sym(s[2] / 2) * 0.7, { seq: R() < 0.5 ? 'pillar' : 'column', life: R.range(1.8, 2.6), s0: 0.55 * k, s1: 0.75 * k * (em.o.height || 1), heat: 0.9 * I, cool: 0.4, fin: 0.2, fout: 0.4, from: 0.1, to: 0.9, fps: 16 });
       ctx.spr.put(SPR.glow, em.pos[0], em.pos[1] + 0.5 * k, em.pos[2], 1.6 * k * Math.sqrt(many), 1, 0.45, 0.15, 0.22 * fl * em.k * I);
       if (em.o.embers !== false) for (let i = R.count(dt * 8 * many * ctx.qp * em.rate); i > 0; i--) K.ember(em.pos[0] + R.sym(s[0] / 2), em.pos[1] + 0.5 * k, em.pos[2] + R.sym(s[2] / 2), R.sym(0.5), R.range(1.5, 3.5) * Math.sqrt(k), R.sym(0.5), { size: R.range(0.012, 0.03) * Math.sqrt(Math.max(1, k)) });
       if (em.o.smoke !== false) { acc2 += dt * 2.5 * Math.sqrt(many) * ctx.qp * em.rate * (typeof em.o.smoke === 'number' ? em.o.smoke : 1); while (acc2 > 1) { acc2--; K.puff(em.pos[0] + R.sym(s[0] / 3), em.pos[1] + 1.3 * k, em.pos[2] + R.sym(s[2] / 3), { v: [0, 1.4, 0], speed: Math.sqrt(k), life: R.range(3, 5), s0: 0.3 * k, s1: 1.4 * k * Math.sqrt(many), color: [0.08, 0.075, 0.07], a: 0.4 * em.k, drag: 0.3, grav: -0.3, wind: 1, fin: 0.25 }); } }

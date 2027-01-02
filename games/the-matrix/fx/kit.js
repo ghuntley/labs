@@ -2,6 +2,7 @@
 import { TUNE } from './tuning.js';
 import { vel, velv, rgb, rgb1, axis, flat } from './particles.js';
 import { SPR } from './textures.js';
+import { clamp } from './util.js';
 
 export const HOT = [1, 0.62, 0.28], EMBER = [1, 0.22, 0.03], WARM = [1, 0.58, 0.26];
 const _d = [0, 0, 0];
@@ -26,14 +27,24 @@ export function kit(ctx) {
     if (o.aspect) p.aspect = o.aspect;
     return p;
   };
+  // A baked fire element. Sizes are the radius of a free-floating body at its peak, or half the
+  // height of one that stands on its base ('ground', 'column', 'surge', 'burst', 'pillar', 'carpet', 'flame', 'tongue').
+  // The flipbooks carry their own expansion, so s0 and s1 default to the same size.
   K.fire = (x, y, z, o = {}) => {
-    const p = ctx.vol.add(o.seq || 'blast', x, y, z, o.life ?? 1.5, o.s0 ?? 0.5, o.s1 ?? 1.5);
+    const s1 = o.s1 ?? o.s ?? 1.5, s0 = o.s0 ?? o.s ?? s1;
+    const p = ctx.vol.add(o.seq || 'blast', x, y, z, o.life ?? 1.5, s0, s1);
     if (o.v) velv(p, o.v, o.speed ?? 1);
-    rgb(p, o.color || [0.08, 0.075, 0.07]); p.a = o.a ?? 1; p.heat = o.heat ?? 1; p.cool = o.cool ?? 0.2; p.drag = o.drag ?? 3; p.grav = o.grav ?? -1;
-    p.grow = o.grow ?? 4; p.wind = o.wind ?? 0.3; if (o.delay) p.age = -o.delay; if (o.floor != null) p.floor = o.floor; if (o.spin != null) p.spin = o.spin;
+    rgb(p, o.color || [0.08, 0.075, 0.07]); if (o.color1) rgb1(p, o.color1);
+    p.a = o.a ?? 1; p.heat = o.heat ?? 1; p.cool = o.cool ?? 0.2; p.drag = o.drag ?? 3; p.grav = o.grav ?? (p.upright ? 0 : -1);
+    p.grow = o.grow ?? 4; p.wind = o.wind ?? (p.upright ? 0 : 0.3); if (o.delay) p.age = -o.delay; if (o.floor != null) p.floor = o.floor; if (o.spin != null) p.spin = o.spin;
     if (o.fout != null) p.fout = o.fout; if (o.fin != null) p.fin = o.fin;
-    if (o.from != null) p.hold = o.from; if (o.to != null) p.end = o.to; if (o.cover != null) p.cover = o.cover; if (o.glow != null) p.glow = o.glow;
+    if (o.from != null && !p.fps) p.hold = o.from; if (o.to != null) p.end = o.to; if (o.cover != null) p.cover = o.cover;
+    if (o.fps && p.fps) p.fps = o.fps;
+    if (o.warp) p.warp = o.warp;
+    // `burn`: share of the life spent before the flames have mostly given way to smoke
+    if (o.burn && p.seq?.burn) { const b = clamp((p.seq.burn - p.hold) / Math.max(p.end - p.hold, 0.01), 0.05, 0.95); p.warp = Math.log(b) / Math.log(clamp(o.burn, 0.05, 0.95)); }
     if (o.rot != null) p.rot = o.rot; if (o.aspect) p.aspect = o.aspect; if (o.bias) p.bias = o.bias; if (o.erode) p.erode = o.erode;
+    if (o.flip) p.flip = o.flip; if (o.turb) p.turb = o.turb; if (o.ceil != null) p.ceil = o.ceil;
     return p;
   };
   K.glow = (x, y, z, s, c, k = 1, life = 0.1, o = {}) => {
