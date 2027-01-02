@@ -1,0 +1,45 @@
+## intro
+narrator calm 0.5 | Inside the castle, the self-crowned king was rehearsing his finest hour. | Low, ominous storyteller.
+## rehearse
+charming theatrical 0.8 | With this blade, I hereby smoted thee! | Hammy declaiming.
+charming confused 0.6 | Smoted? Smited? Is that a word? | Muttering to himself.
+charming theatrical 0.7 | The kingdom gets its happy ending! Farewell, ogre! Et cetera. | Grand, then bored.
+charming annoyed 0.8 | It still isn't believable! Who said you could stop dancing? | Petulant director's tantrum.
+cyclops nervous 0.5 | Uh, blink and spin. Blink and spin. | Dopey, counting steps.
+## sneak
+shrek whisper 0.6 | Stay low. His dressing room's through there. | Tense whisper.
+## mummy
+charming menacing 0.7 | Our happy ending is so close, Mummy. And they'll all pay for making us wait. | Soft devotion curdling into menace. | key
+## confront
+shrek sarcastic 0.7 | Break a leg tonight. Actually, allow me. | Dry and threatening.
+charming nervous 0.6 | Shrek! How marvellous. I feared you'd be late. | Oily, stalling.
+shrek angry 0.9 | Where is Fiona? | Growling demand.
+charming smug 0.7 | Perfectly safe. For the moment. | Silky threat.
+## artie
+charming sly 0.6 | And you must be Arthur. | Purring.
+artie determined 0.6 | It's Artie. | Defiant.
+charming disgusted 0.8 | This scrap of a boy, a king? Laughable. Hold still. | Mocking, then cold.
+shrek desperate 0.9 | Stop! You've got me. Leave the boy out of it. | Urgent plea.
+artie confused 0.7 | Out of it? But I'm meant to be king. Aren't I? | Confused and hurt.
+## lie
+shrek sad 0.6 | You were never first in line, Artie. I was. | Heavy confession. | key
+artie heartbroken 0.7 | You told me the king asked for me! | Betrayed.
+## cruel
+shrek angry 0.8 | I told you what worked! I needed some chump to take my place, and there you were. Now go! | Forced cruelty hiding anguish. | key
+## soft
+shrek sad 0.6 | I... I'm sorry, lad. | Faltering.
+charming sly 0.7 | How touching. Perhaps I'll keep him after all. | Sensing weakness.
+## hurt
+artie heartbroken 0.8 | So it was all an act. | Quiet devastation.
+## cruel2
+shrek sarcastic 0.7 | Quick learner. Maybe you're less useless than I figured. | Cold sneer, voice nearly cracking.
+## soft2
+shrek tender 0.5 | Artie, listen... | Gentle, slipping.
+donkey whisper 0.7 | Shrek! The sword! | Urgent warning whisper.
+## leave
+artie heartbroken 0.8 | For a second, I really believed you... | Voice breaking, trailing off.
+charming smug 0.8 | Cared? He's an ogre, child. What did you think would happen? | Silky contempt.
+## end
+charming sarcastic 0.7 | Such a gift with youngsters, Shrek. | Gloating purr.
+## montage
+narrator sad 0.6 | Artie walked away alone. And in two distant cells, two ogres watched the same darkening sky. | Slow, sorrowful storyteller.
