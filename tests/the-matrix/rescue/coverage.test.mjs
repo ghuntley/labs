@@ -138,3 +138,14 @@ test('the lean over the chair and the injection reach their marks', () => {
   const n = needle(M, 1);
   assert.ok(W(B, 'handR').distanceTo(n.tail) < 0.2, 'hand on the syringe');
 });
+
+test('swappable furniture shares draws and shows one state at a time', () => {
+  const mat = new THREE.MeshStandardMaterial(), mk = (n = 1) => new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1, n, n, n), mat);
+  const S = K.swaps([[mk()], [mk(1), mk(2)], [null, mk(1)]]);
+  assert.equal(S.group.children.length, 1);
+  const count = () => S.group.children[0].geometry.drawRange.count / 36;
+  assert.equal(count(), 2);
+  S.set(1, 1); assert.equal(count(), 5);
+  S.set(2, 1); assert.equal(count(), 6);
+  S.set(1, 0); S.set(2, 0); assert.equal(count(), 2);
+});

@@ -1,5 +1,5 @@
 // The interrogation office, shared by gov-office and gov-air.
-import { THREE, load, take, group, glass, alphaTex, ours, rng, light, Puffs, Chips, Decals, shardGeo, rockGeo, texture, bare, rig, roughOf, setRough, beams, merge } from './kit.js';
+import { THREE, load, take, group, glass, alphaTex, ours, rng, light, Puffs, Chips, Decals, shardGeo, rockGeo, texture, bare, rig, roughOf, setRough, beams, merge, swaps } from './kit.js';
 import { screens } from './screens.js';
 import { restraints } from './restraints.js';
 import { dress } from './dress.js';
@@ -37,11 +37,14 @@ export async function buildOffice(ctx, o = {}) {
   // private materials so wetness and mood can change them
   const mats = new Map();
   const clone = ob => ob.traverse(c => { if (!c.isMesh) return; let m = mats.get(c.material); if (!m) { m = c.material.clone(); m.userData.base = { r: roughOf(m), c: m.color.clone() }; mats.set(c.material, m); if (m.name === 'tx_screens') { m.map = screens(); m.color.setScalar(2.2); } } c.material = m; });
-  const pieces = [];
+  const pieces = []; let swap = null;
   if (X) {
-    for (const [n, at] of PIECES) { const whole = M.parts[n], torn = X.parts[n + '_x']; if (!whole || !torn) continue; torn.visible = false; clone(whole); clone(torn); grp.add(whole, torn); pieces.push({ n, at, whole, torn }); }
-    const scars = X.parts.scars; if (scars) { scars.visible = false; clone(scars); grp.add(scars); pieces.push({ n: 'scars', at: 0.5, whole: new THREE.Group(), torn: scars }); }
-    for (const n of ['static', 'floor', 'cove']) { const p = M.parts[n]; clone(p); grp.add(p); }
+    // Whole and torn furniture share the shell's draws; breaking a piece only changes which triangles show.
+    const sets = [[M.parts.static]];
+    for (const [n, at] of PIECES) { const whole = M.parts[n], torn = X.parts[n + '_x']; if (!whole) continue; if (!torn) { sets.push([whole]); continue; } pieces.push({ n, at, i: sets.length }); sets.push([whole, torn]); }
+    if (X.parts.scars) { pieces.push({ n: 'scars', at: 0.5, i: sets.length }); sets.push([null, X.parts.scars]); }
+    swap = swaps(sets);
+    for (const p of [swap.group, M.parts.floor, M.parts.cove]) { clone(p); grp.add(p); }
   } else {
     // Nothing here will break, so the furniture joins the shell.
     const shell = merge([M.parts.static, ...PIECES.map(([n]) => M.parts[n])]);
@@ -103,8 +106,8 @@ export async function buildOffice(ctx, o = {}) {
   let shown = 0, holesShown = 0;
   const setDamage = v => {
     for (const p of pieces) {
-      const on = v >= p.at; if (p.torn.visible === on) continue;
-      p.torn.visible = on; p.whole.visible = !on;
+      const on = v >= p.at; if (!!swap.get(p.i) === on) continue;
+      swap.set(p.i, on ? 1 : 0);
       if (p.n === 'cart') props.tray.children.forEach(c => { c.visible = !on; });
     }
     const n = Math.floor(v * order.length);

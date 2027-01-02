@@ -681,3 +681,38 @@ export function batch(parts, slots, o = {}) {
     for (const k in sets) { const S = sets[k]; S.im.visible = !on; if (S.twin) S.twin.im.visible = !on; if (S.ghost) S.ghost.im.visible = on; }
   } };
 }
+
+// Several objects that each show one of a few states, drawn as one mesh per material.
+// sets: [[state0, state1, ...], ...] of objects in a common space. set(i, k) shows state k of set i.
+export function swaps(sets) {
+  const by = new Map(), out = new THREE.Group(), cur = sets.map(() => 0);
+  sets.forEach((states, i) => states.forEach((obj, k) => {
+    if (!obj) return;
+    obj.removeFromParent(); obj.updateMatrixWorld(true);
+    obj.traverse(c => {
+      if (!c.isMesh) return;
+      const key = c.material.uuid + (c.castShadow ? 's' : '');
+      if (!by.has(key)) by.set(key, { c, list: [] });
+      by.get(key).list.push({ i, k, g: plain(c.geometry, c.matrixWorld) });
+    });
+  }));
+  const parts = [];
+  for (const { c, list } of by.values()) {
+    const geo = list.length > 1 ? mergeGeometries(list.map(l => l.g)) : list[0].g;
+    const all = geo.index.array.slice(), spans = []; let at = 0;
+    for (const l of list) { spans.push({ i: l.i, k: l.k, at, n: l.g.index.count }); at += l.g.index.count; }
+    const mesh = new THREE.Mesh(geo, c.material);
+    mesh.castShadow = c.castShadow; mesh.receiveShadow = c.receiveShadow; mesh.renderOrder = c.renderOrder;
+    geo.computeBoundingSphere(); geo.computeBoundingBox();
+    out.add(mesh); parts.push({ mesh, all, spans });
+  }
+  const fill = () => {
+    for (const { mesh, all, spans } of parts) {
+      const idx = mesh.geometry.index; let n = 0;
+      for (const s of spans) if (cur[s.i] === s.k) { idx.array.set(all.subarray(s.at, s.at + s.n), n); n += s.n; }
+      idx.needsUpdate = true; mesh.geometry.setDrawRange(0, n); mesh.visible = n > 0;
+    }
+  };
+  fill();
+  return { group: out, set(i, k) { if (cur[i] !== k) { cur[i] = k; fill(); } }, get: i => cur[i] };
+}
