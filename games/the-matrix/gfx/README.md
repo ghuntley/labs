@@ -203,13 +203,13 @@ Auto exposure meters the frame and moves toward `key`: `stops = clamp(log2(key /
 
 - The curve is unchanged: exponential, with the look's height falloff. `exp2: true` selects the `FogExp2` curve.
 - Authored density passes unchanged up to 0.004 outdoors and 0.01 indoors. Above that, half of the excess counts: 0.012 outdoors becomes 0.008, 0.03 indoors becomes 0.02.
-- Thin indoor fog is lifted so that depth reads across a room: 0.004 becomes about 0.008. Dense fog, and fog in sets with dense volumetrics, changes little. Lifted fog stops at 0.6 opacity. A look's own indoor fog colour takes the brightness of the room; a colour you choose keeps its level.
+- Thin indoor fog is lifted so that depth reads across a room: 0.004 becomes about 0.0085. Dense fog changes little, and fog in sets with dense volumetrics stays as it was. Interiors with `vol.dist` over 80 m count as caverns and keep their fog and haze as authored. Lifted fog stops at 0.6 opacity. A look's own indoor fog colour takes the brightness of the room; a colour you choose keeps its level.
 - Unless `start` is given, the first 8 m outdoors and 3 m indoors stay clear. Opacity stops at 0.95 outdoors and 0.85 indoors.
 - Fog colour is dimmed until, at the set's steady exposure, it is no brighter than 4 × `key` outdoors or 1 × `key` indoors. `fit: 0..1` scales that; `gain` sets the level yourself.
 - `exact: true` turns all of this off.
 - `R.fxLight.fog`, `fogDensity` and `fog2` (`[height, falloff, start, max]`) describe the fog in use. With `fogExp2`, `fogDensity` is an exponential approximation.
 
-Volumetrics run at 70% of their earlier strength, thin out near the camera and roll off around 0.6 exposed. In thin haze lamps glow more strongly, about four times at density 0.004 and under one and a half from 0.02 up. Authored shafts from `R.addVolume` run at 80% and half compensate for exposure.
+Volumetrics run at 70% of their earlier strength, thin out near the camera and roll off around 0.6 exposed. In thin haze lamps glow more strongly, four times at density 0.004, twice at 0.01 and not at all from 0.02 up. Authored shafts from `R.addVolume` run at 80% and half compensate for exposure.
 
 ## Atmosphere cards
 
@@ -229,7 +229,7 @@ Lamp light on characters is limited in exposed units, so a lamp beside a face ca
 - Lamps closer than `R.charLimits.radius` (0.4 m) stop getting stronger.
 - `material.userData.charLimits = false` opts one material out, for materials that limit themselves. `env.charLimit` scales or disables the limits per set.
 
-Characters carry a camera-relative key and a rim light from behind, opposite the key, with a weaker kicker on the other side. `env.fill.rim` and `rimColor` set it. The rim depends little on albedo, so it reads on black clothing, and eases off in daylight, in close-ups and on distant crowds.
+Characters carry a camera-relative key and a rim light from behind, opposite the key, with a weaker kicker on the other side. `env.fill.rim` and `rimColor` set it. The rim depends little on albedo, so it reads on black clothing, and eases off in daylight, in close-ups and on distant crowds. It also reaches skin that `cast/skinlight.js` lights itself.
 
 A prefiltered studio `envMap` on a material (such as `RoomEnvironment`) is dimmed to suit the light around it. `material.userData.exactEnv = true` keeps it as is. Live cube captures are never touched.
 
@@ -291,7 +291,7 @@ Opt out with `fig.root.userData.keepDetail = true` for one figure, `fig.root.use
 
 Cinematic shots blur according to camera `focus`, `aperture` and field of view, on every tier from `low` up. `env.dof` scales it.
 
-Behind the gameplay camera only the distance softens, by at most 3 px at 1080p, starting 14 m beyond the player outdoors and 8 m indoors. It fades out while aiming and halves in gunfights. `env.playDof` scales or disables it per set and `R.settings.dof` (0..1) for the player. It runs on `medium` and up on desktops.
+Behind the gameplay camera only the distance softens, by at most 3 px at 1080p, starting 14 m beyond the player outdoors and 7 m indoors. It fades out while aiming and halves in gunfights. `env.playDof` scales or disables it per set and `R.settings.dof` (0..1) for the player. Without `R.settings.dof` it follows `R.settings.motion`. It runs on `medium` and up on desktops.
 
 ## Post channels
 

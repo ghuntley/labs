@@ -50,18 +50,20 @@ export function buildState(L, sky, env = {}) {
   // Heavy authored fog is eased off so the middle distance stays readable.
   const exact = L.fog.exact || (sp.flat && !L.interior && skyLum > 1);
   let fogGlow = 0;
+  // haze marched over a long distance indoors was sized for a cavern
+  const vast = !!L.interior && (L.vol.dist ?? 0) > TUNE.vastInsideM;
   let fogD = L.fog.density ?? 0, fogS = L.fog.start ?? 0, fogMax = L.fog.max ?? 1;
   if (!exact) {
     if (L.fog.authored) fogD = fitFogDensity(fogD, !!L.interior);
     if (!L.fog.start && !L.fog.exp2) fogS = L.interior ? TUNE.fogStartInside : TUNE.fogStartOutside;
     fogMax = Math.min(fogMax, L.interior ? TUNE.fogMaxInside : TUNE.fogMaxOutside);
-    if (L.interior && !L.fog.exp2 && fogD > 0) {
+    if (L.interior && !vast && !L.fog.exp2 && fogD > 0) {
       const thin = 1 - THREE.MathUtils.smoothstep(fogD, TUNE.fogLiftKnee, TUNE.fogLiftKnee * 2.5);
       // volumetric haze already carries depth where it is dense
-      const carried = THREE.MathUtils.smoothstep(L.vol.density ?? 0, 0.008, 0.022);
-      fogD = liftHaze(fogD, TUNE.fogLiftInside * (1 - carried * 0.7), TUNE.fogLiftKnee);
+      const carried = THREE.MathUtils.smoothstep(L.vol.density ?? 0, 0.01, 0.02);
+      fogD = liftHaze(fogD, TUNE.fogLiftInside * (1 - carried), TUNE.fogLiftKnee);
       if (L.fog.max === undefined || L.fog.max >= 1) fogMax += (Math.min(fogMax, TUNE.fogGlowMax) - fogMax) * thin;
-      if (!authoredFog && L.fog.gain === undefined) fogGlow = 1 - carried * 0.5;
+      if (!authoredFog && L.fog.gain === undefined) fogGlow = 1 - carried;
     }
   }
   const ev = [...(L.ev || [0, 0])], fixed = !ev[0] && !ev[1];
@@ -74,7 +76,7 @@ export function buildState(L, sky, env = {}) {
     ambSky, ambGround, ambFill: L.ambient.fill ?? (L.interior ? 0.3 : 0.12),
     sky: sp, skyType,
     fogCol, fogSun, fogD, fogGlow, fogH: L.fog.height || (typeof L.ground === 'number' ? L.ground : 0), fogF: L.fog.falloff ?? 0, fogS, fogMax, fogSq: L.fog.exp2 ? 1 : 0, fogFit: exact || L.fog.gain !== undefined ? 0 : (L.fog.fit ?? 1),
-    volD: (L.vol.density ?? 0), volA: L.vol.aniso ?? 0.5, volAmb: L.vol.ambient ?? 0.2, volSun: L.vol.sun ?? 1, volL: L.vol.lights ?? 1, volN: L.vol.noise ?? 0.3, volDist: L.vol.dist ?? 50,
+    volD: (L.vol.density ?? 0), volLift: vast ? 0 : 1, volA: L.vol.aniso ?? 0.5, volAmb: L.vol.ambient ?? 0.2, volSun: L.vol.sun ?? 1, volL: L.vol.lights ?? 1, volN: L.vol.noise ?? 0.3, volDist: L.vol.dist ?? 50,
     volTint: col(L.vol.color ?? '#ffffff'), volH: L.vol.height ?? 0, volF: L.vol.falloff ?? 0,
     exposure: L.exposure ?? 0, key: (L.key ?? 0.16) * dimKey, ev,
     envI: (L.envI ?? 1) * (sp.flat && skyLum > 1 && !L.interior ? Math.min(1, (lumC(ambSky) / Math.PI) * 1.5 / skyLum) : 1), gi: L.gi ?? 1, bounce: L.bounce ?? 1, ao: L.ao ?? 1,
@@ -83,7 +85,7 @@ export function buildState(L, sky, env = {}) {
     practical: (L.practical ?? 1) * dimLight,
     bloom: L.bloom, bloomThreshold: L.bloomThreshold, halation: L.halation, halC: col(L.halationColor),
     vignette: L.vignette, grain: L.grain, aberration: L.aberration, distortion: L.distortion, sharpen: L.sharpen,
-    fillKey: col(fill.color ?? '#ffffff', fill.key ?? 0), fillRim: rimTint(fill.rimColor ?? '#ffffff', fill.rim ?? 0),
+    fillKey: col(fill.color ?? '#ffffff', fill.key ?? 0), fillRim: col(fill.rimColor ?? '#ffffff', fill.rim ?? 0), rimTint: rimTint(fill.rimColor ?? '#ffffff', fill.rim ?? 0),
     wet: L.wet ?? 0, rain: L.rain ?? 0, windows: L.windows ?? 0.1, windowGlow: L.windowGlow ?? 1, daylight,
     emissive: L.emissive ?? 1,
     code: L.code ?? 0, pulse: L.pulse ?? 0, lightning: L.lightning ?? 0, refl: L.refl ?? 1, ssr: L.ssr ?? 1,

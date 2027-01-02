@@ -88,14 +88,15 @@ def blur(a, s):
 # id: (source, options)
 # sky: upper hemisphere only. crop: degrees above the horizon to drop (trees, ground).
 # top: brightest value kept, relative to the mean. sat: saturation kept. city: companion for reflections.
+# even: share of the broad variation around the horizon taken out, so that turning the camera moves exposure little.
 LIB = {
     'overcast': ('overcast_soil_puresky', dict(sky=1, top=3, sat=0.5, city='city_day', contrast=0.9)),
-    'haze': ('kloofendal_38d_partly_cloudy_puresky', dict(sky=1, top=6, sat=0.6, city='city_day', contrast=0.8)),
-    'clear': ('kloofendal_48d_partly_cloudy_puresky', dict(sky=1, top=6, sat=0.75, city='city_day', contrast=0.85)),
-    'night': ('kloppenheim_07_puresky', dict(sky=1, top=5, sat=0.5, city='city_night', contrast=1.1)),
-    'rain': ('farm_road', dict(sky=1, crop=7, top=4, sat=0.4, city='city_wet', contrast=0.9)),
+    'haze': ('kloofendal_38d_partly_cloudy_puresky', dict(sky=1, top=6, sat=0.6, city='city_day', contrast=0.8, even=0.65)),
+    'clear': ('kloofendal_48d_partly_cloudy_puresky', dict(sky=1, top=6, sat=0.75, city='city_day', contrast=0.85, even=0.6)),
+    'night': ('kloppenheim_07_puresky', dict(sky=1, top=5, sat=0.5, city='city_night', contrast=1.1, even=0.65)),
+    'rain': ('farm_road', dict(sky=1, crop=7, top=4, sat=0.4, city='city_wet', contrast=0.9, even=0.5)),
     'storm': ('quarry_cloudy', dict(sky=1, crop=11, top=5, sat=0.5, contrast=0.95)),
-    'dusk': ('kloppenheim_06_puresky', dict(sky=1, top=8, sat=0.9, city='city_night', contrast=0.9)),
+    'dusk': ('kloppenheim_06_puresky', dict(sky=1, top=8, sat=0.9, city='city_night', contrast=0.9, even=0.25)),
     'city_day': ('potsdamer_platz', dict(city_only=1, top=8, sat=0.5)),
     'city_night': ('shanghai_bund', dict(city_only=1, top=24, sat=0.6)),
     'city_wet': ('vignaioli_night', dict(city_only=1, top=24, sat=0.5)),
@@ -138,6 +139,13 @@ def build(key):
             l = np.maximum(lum(a)[..., None], 1e-4)
             a = a * (l / row) ** (k - 1)
             a = soft_clip(a, o['top'] * 0.6, o['top'])
+        k = o.get('even', 0)
+        if k:
+            lg = np.log(np.maximum(lum(resize(a, 256, 64)), 1e-3))
+            broad = ndimage.gaussian_filter(lg, (8, 14), mode=('nearest', 'wrap'))
+            g = np.exp(-(broad - broad.mean(1, keepdims=True)) * k).astype(np.float32)
+            g = np.asarray(Image.fromarray(np.tile(g, (1, 3)), 'F').resize((2048 * 3, 512), Image.BILINEAR))[:, 2048:4096]
+            a = soft_clip(a * g[..., None], o['top'] * 0.6, o['top'])
     else:
         a = np.minimum(a, np.percentile(lum(a), 99.95) * 2)
         a = resize(a, 512 if o.get('city_only') else 1024, 256 if o.get('city_only') else 512)

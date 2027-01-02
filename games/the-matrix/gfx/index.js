@@ -25,7 +25,7 @@ import { buildState, mixState, lumC } from './lookstate.js';
 import { FlashLimiter, Lightning, comfortPost, comfortOf } from './comfort.js';
 import { MATLIB } from './matlib.js';
 import { install as installRelief } from '../relief/index.js';
-import { autoEv, fogCap, expEquivalent, liftHaze } from './exposure.js';
+import { autoEv, fogCap, expEquivalent, lampHazeGain } from './exposure.js';
 
 export { TIERS, pickTier, QUALITY, TUNE, LOOK_DEFS, MATLIB, SKIES, HDRI_IDS };
 
@@ -317,7 +317,9 @@ export async function createRenderer(canvas, o = {}) {
     _v.set(-0.55, 0.6, 0.58).normalize();
     g.set(G.KEY0, _v.x, _v.y, _v.z, 0.4);
     g.setC(G.KEY1, st.fillKey, Math.max(0.02, (st.key / Math.max(est, 0.05)) * Math.PI * 1.4), fk);
-    g.setC(G.RIM, st.fillRim, TUNE.rimPower, debug.norim ? 0 : fk * TUNE.rimGain * (st.interior ? 1 : 1 + (TUNE.rimDaylight - 1) * st.daylight));
+    const rk = debug.norim ? 0 : fk * (st.interior ? 1 : 1 + (TUNE.rimDaylight - 1) * st.daylight);
+    g.setC(G.RIM, st.fillRim, 3, debug.norim ? 0 : fk);
+    g.setC(G.RIM2, st.rimTint, TUNE.rimPower, rk * TUNE.rimGain);
     scene.environmentIntensity = st.envI * (probes.current?.intensity ?? 1);
     lights.dim = st.practical * pulse;
     const ev = (from && st === cur ? to : st).ev; lights.fixedExposure = !ev[0] && !ev[1];
@@ -963,8 +965,8 @@ export async function createRenderer(canvas, o = {}) {
     volF.on = R.q.vol > 0 && st.volD > 0 && code < 0.5;
     if (volF.on) {
       // lamps glow more in thin haze; dense haze keeps its balance
-      const lift = liftHaze(st.volD, TUNE.volLift, TUNE.volLiftKnee) / st.volD - 1;
-      Object.assign(volF, { density: st.volD, aniso: st.volA, ambient: st.volAmb * TUNE.volGain, dist: st.volDist, near: st.interior ? 3 : 8, sun: shadows.intensity > 0 ? st.volSun * (st.interior ? 0.6 : 1.0) * TUNE.volGain : 0, lights: st.volL * TUNE.volGain * (1 + lift * TUNE.volLampGain), noise: st.volN, height: st.volH, falloff: st.volF });
+      const lampK = 1 + (lampHazeGain(st.volD) - 1) * (st.volLift ?? 1);
+      Object.assign(volF, { density: st.volD, aniso: st.volA, ambient: st.volAmb * TUNE.volGain, dist: st.volDist, near: st.interior ? 3 : 8, sun: shadows.intensity > 0 ? st.volSun * (st.interior ? 0.6 : 1.0) * TUNE.volGain : 0, lights: st.volL * TUNE.volGain * lampK, noise: st.volN, height: st.volH, falloff: st.volF });
       volF.sunC.copy(shadows.color).multiplyScalar(shadows.intensity); volF.ambC.copy(st.ambSky).multiplyScalar(1 / Math.PI); volF.tint.copy(st.volTint);
       volF.outside = st.interior ? 0 : 0.6;
       volF.spots = shadows.spots.slice(0, 3).filter(s => s.src && s.drawn && s.src.volumetric > 0).map(s => ({ i: s.i - SH_SPOT0, light: s.light, src: s.src, k: s.src.volumetric, dir: new THREE.Vector3().subVectors(s.light.target.position, s.light.position).normalize() }));
@@ -983,7 +985,8 @@ export async function createRenderer(canvas, o = {}) {
   function playDof(f, st, code) {
     const g = f.g; if (g?.cam?.mode !== 'follow' || code > 0.5 || S.env.void) return 0;
     const p = g.player?.f; if (p && (p.aiming || p.aimHold > 0)) return 0;
-    const k = st.playDof * Math.max(0, Math.min(1, +(R.settings.dof ?? 1) || 0));
+    // players reach it through the motion setting until the shell offers one of its own
+    const k = st.playDof * comfortOf(R.settings, R.settings.dof === undefined || R.settings.dof === null ? 'motion' : 'dof');
     return g.combat?.enc && WEAPONS[g.player?.weapon]?.kind === 'gun' ? k * 0.5 : k;
   }
   const _e1 = [0, 0, 0], _e2 = [0, 0, 0];

@@ -22,7 +22,7 @@ export const G = {
   BOX2: 14,   // probe position, probe mean luminance
   KEY0: 15,   // character key dir (view space), wrap
   KEY1: 16,   // key rgb, 
-  RIM: 17,    // rim rgb, power
+  RIM: 17,    // rim rgb, power; read by cast/skinlight.js, which lights skin itself
   AMB0: 18,   // ambient sky irradiance, 
   AMB1: 19,   // ambient ground irradiance, exp2 fog
   MISC: 20,   // lit window fraction, window glow, floor height, lightmap scale
@@ -39,7 +39,8 @@ export const G = {
   ENV0: 31,   // photographed environment shaping the ambient fill, per channel: direction xyz, constant
   ENV1: 32,
   ENV2: 33,
-  COUNT: 34,
+  RIM2: 34,   // rim rgb as the renderer draws it, power
+  COUNT: 35,
 };
 // Shadow atlas: tiles 0..2 are sun cascades, the rest spots. Per tile: mat4, atlas rect, params.
 export const SH_TILES = 7, SH_STRIDE = 6, SH_SPOT0 = 3;
@@ -609,31 +610,41 @@ const INDIRECT = /* glsl */`
     // no float targets, so no environment map: stand in with the surrounding light
     radiance = iblIrradiance * RECIPROCAL_PI * (1.2 - material.roughness * 0.5);
     #endif
+    // cast/skinlight.js finds this block by its first two lines
     if (mxChar) {
       // camera-relative key and rim, scaled to the light already on the character
       float here = mxLum(iblIrradiance) + mxLum(reflectedLight.directDiffuse) / max(mxLum(material.diffuseColor), 0.08);
       float lvl = clamp(here, MX_KEY1.w, MX_KEY1.w * 6.0);
       float kd = saturate((dot(geometryNormal, MX_KEY0.xyz) + MX_KEY0.w) / (1.0 + MX_KEY0.w));
       reflectedLight.directDiffuse += MX_KEY1.rgb * lvl * kd * kd * material.diffuseColor * RECIPROCAL_PI;
-      // Rim: a back light opposite the key and a weaker kicker on the other side. Grazing light
-      // depends little on albedo, so dark coats separate from the background too.
+    }
+    // Rim: a back light opposite the key and a weaker kicker on the other side. Grazing light
+    // depends little on albedo, so dark coats separate from the background too. It stands apart
+    // from the key so that skin lit by cast/ gets it as well.
+    #if !(defined(C_EYE) || defined(C_LENS) || defined(C_LASH))
+    if (mxChar) {
+      float here = mxLum(iblIrradiance) + mxLum(reflectedLight.directDiffuse) / max(mxLum(material.diffuseColor), 0.08);
       vec3 rn = normalize(mix(nonPerturbedNormal, geometryNormal, 0.4));
-      float fr = pow(1.0 - saturate(dot(rn, geometryViewDir)), MX_RIM.w);
+      float fr = pow(1.0 - saturate(dot(rn, geometryViewDir)), MX_RIM2.w);
       float side = saturate(dot(rn, normalize(vec3(-MX_KEY0.x * 1.4, 0.6, -0.35))) * 1.0 + 0.2);
       float kick = saturate(dot(rn, normalize(vec3(MX_KEY0.x * 1.5, 0.25, -0.4))) * 1.0 + 0.1) * 0.4;
       float rl = clamp(here, MX_KEY1.w * 1.2, MX_KEY1.w * 2.5);
       // gentler in close-ups and on distant crowds
       float nearK = (1.0 - 0.7 * smoothstep(8.0, 30.0, -geometryPosition.z)) * mix(0.75, 1.0, smoothstep(0.8, 2.5, -geometryPosition.z));
-      vec3 rimC = MX_RIM.rgb * (rl * fr * max(side, kick) * nearK * RECIPROCAL_PI);
-      // eyes and lenses of cast/ stay clear; its hair cards take less
-      #if defined(C_EYE) || defined(C_LENS)
-      rimC = vec3(0.0);
-      #elif defined(C_HAIR)
+      vec3 rimC = MX_RIM2.rgb * (rl * fr * max(side, kick) * nearK * RECIPROCAL_PI);
+      #if defined(C_PROBE) && defined(C_SKIN)
+      // cast/ gathers irradiance here, applies albedo and occlusion later and limits highlights
+      reflectedLight.directDiffuse += rimC * 0.5;
+      reflectedLight.directSpecular += rimC * 0.4;
+      #else
+      #ifdef C_HAIR
       rimC *= 0.7;
       #endif
       reflectedLight.directDiffuse += rimC * material.diffuseColor * 0.6;
       reflectedLight.directSpecular += rimC * (0.75 - material.roughness * 0.3);
+      #endif
     }
+    #endif
   #else
     irradiance += irr;
   #endif

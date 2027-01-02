@@ -50,7 +50,7 @@ export const TUNE = {
   // Faint softening of the far background behind the gameplay camera.
   playDofPx: 3,                // radius at 1080p
   playDofStartM: 14, playDofRampM: 40,          // metres beyond the player kept sharp, then the ramp
-  playDofStartInsideM: 8, playDofRampInsideM: 18,
+  playDofStartInsideM: 7, playDofRampInsideM: 14,
   playDofPerSec: 4,
 
   fxaa: true,
@@ -65,14 +65,14 @@ export const TUNE = {
   fogExcess: 0.5,              // share of the density above the knee that is kept
   fogStartInside: 3, fogStartOutside: 8,    // metres kept clear in front of the camera
   fogMaxInside: 0.85, fogMaxOutside: 0.95,
-  fogLiftInside: 1.3, fogLiftKnee: 0.008,   // thin indoor fog is lifted so depth reads across a room
-  fogGlowInside: 1.0,          // level of a look's own indoor fog, relative to the key
+  fogLiftInside: 1.4, fogLiftKnee: 0.008,   // thin indoor fog is lifted so depth reads across a room
+  fogGlowInside: 1.15,         // level of a look's own indoor fog, relative to the key
   fogGlowMax: 0.6,             // opacity thin indoor fog stops at, so views out of windows survive
   fogLevelOutside: 4,          // brightest fog, relative to the look's key
   fogLevelInside: 1,
   volGain: 0.7,                // overall strength of the global volumetric pass
-  volLift: 1.0, volLiftKnee: 0.007,         // thin volumetric haze answers lamps more strongly
-  volLampGain: 4,
+  volLampGain: 4, volLiftKnee: 0.007, volDense: 0.02, // thin volumetric haze answers lamps more strongly, dense haze as before
+  vastInsideM: 80,             // interiors whose haze reaches further than this are caverns and get no lift
   volCeiling: 0.6,             // exposed brightness it rolls off toward
   volExtinction: 0.5,          // share of extinction applied, so haze adds light more than it greys
   shaftGain: 0.8,
@@ -133,7 +133,8 @@ export const TUNE = {
   hdriTunedContrast: 0.7,      // contrast of the photograph under a sky whose colours a set chose
   hdriGradient: 0.7,           // how far its vertical gradient follows the look's sky
   hdriShape: 0.8,              // direction it lends the ambient fill
-  hdriLend: 0.5,               // and the bounce light indoors
+  hdriRoomLean: 0.25,          // most a room panorama may lean to one side
+  hdriLend: 0.6,               // and the bounce light indoors
   hdriSkyBounce: 0.6,          // sky light bounced off surfaces where only one gather runs
   hdriMixInside: 0.25,         // share blended into captured reflections indoors
   hdriMixOutside: 0.3,         // outdoors, where the panorama is not the visible sky

@@ -172,7 +172,9 @@ export function ambientShape(id, rot = 0, amount = 1, sky = false) {
   const D = [0, 1, 2].map(k => lum(sh[1 + k], sh[5 + k], sh[9 + k]) / c);
   // the hemisphere already models up against down; keep a little of that difference
   D[1] *= 0.35;
-  const len = Math.hypot(...D), lim = len > 0.6 ? 0.6 / len : 1;
+  // where a photographed room's windows lie says nothing about the set's, so rooms lean less
+  const most = sky ? 0.35 : TUNE.hdriRoomLean;
+  const len = Math.hypot(...D), lim = len > most ? most / len : 1;
   for (let k = 0; k < 3; k++) {
     const ck = Math.max(sh[k * 4], 1e-6);
     for (let a = 0; a < 3; a++) {

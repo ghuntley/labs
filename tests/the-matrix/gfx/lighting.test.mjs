@@ -9,7 +9,7 @@ import { pickKeys, lampAt, castsContact, groundShare, findProps, createContact }
 import { Voxels, lightVoxels, envSH, lendShape } from '../../../games/the-matrix/gfx/gi.js';
 import { SKIES, createSky } from '../../../games/the-matrix/gfx/sky.js';
 import { buildState, mixState, lumC } from '../../../games/the-matrix/gfx/lookstate.js';
-import { liftHaze } from '../../../games/the-matrix/gfx/exposure.js';
+import { liftHaze, lampHazeGain } from '../../../games/the-matrix/gfx/exposure.js';
 import { lensBlur } from '../../../games/the-matrix/gfx/frame.js';
 import { TUNE } from '../../../games/the-matrix/gfx/tuning.js';
 import { qualityFor } from '../../../games/the-matrix/gfx/tiers.js';
@@ -148,10 +148,13 @@ test('thin haze is lifted and what authors switched off stays off', () => {
   let prev = 0;
   for (let d = 0; d < 0.1; d += 0.0005) { const v = liftHaze(d, 2, 0.008); assert.ok(v >= prev && v >= d); prev = v; }
   assert.equal(liftHaze(0, 2, 0.008), 0);
+  assert.ok(lampHazeGain(0.004) > 3 && lampHazeGain(0.01) > 1.5 && lampHazeGain(0.01) < 3);
+  assert.equal(lampHazeGain(0.02), 1); assert.equal(lampHazeGain(0), 1);
   assert.ok(liftHaze(0.004, 1, 0.008) > 0.006 && liftHaze(0.05, 1, 0.008) < 0.052);
   assert.equal(state('lobby', { fog: false }).fogD, 0);
   assert.equal(state('lobby', { fog: { density: 0.004, exact: true } }).fogD, 0.004);
   assert.equal(state('matrix-day', { fog: 0.002 }).fogD, 0.002, 'outdoors is untouched');
+  assert.equal(state('real-world', { fog: 0.005, vol: { density: 0.004, dist: 160 } }).fogD, 0.005, 'nor caverns');
   assert.equal(state('lobby').fogGlow > 0, true);
   assert.equal(state('lobby', { fog: { color: '#203040', density: 0.004 } }).fogGlow, 0, 'an authored colour keeps its level');
   assert.equal(state('lobby', { vol: false }).volD, 0);
@@ -188,4 +191,15 @@ test('cost of the new effects scales with the tier and on phones', () => {
   assert.ok(low.contact < med.contact && med.contact < high.contact && phone.contact < med.contact);
   assert.ok(phone.hdri < med.hdri && !phone.playDof && !low.playDof && med.playDof > 0);
   assert.equal(qualityFor('min').hdri, 0);
+});
+
+test('the anchors cast/skinlight.js reads stay in place', async () => {
+  const { installChunks } = await import('../../../games/the-matrix/gfx/shaders.js');
+  installChunks();
+  const C = THREE.ShaderChunk, P = C.lights_pars_begin;
+  assert.ok(C.lights_fragment_maps.includes('if (mxChar) {\n      // camera-relative key and rim'));
+  for (const n of ['KEY0', 'KEY1', 'RIM', 'GI0', 'GI1', 'GI3', 'AMB0', 'AMB1', 'SUN', 'SUNC', 'LIGHTS']) assert.ok(P.includes(`#define MX_${n} `), n);
+  const at = s => P.indexOf(s);
+  assert.ok(at('#ifndef MX_COMMON') >= 0 && at('#ifndef MX_COMMON') < at('uniform highp sampler2D mxLights;') && at('uniform highp sampler2D mxLights;') < at('float mxSunVis'));
+  assert.ok(at('uniform highp sampler2DShadow mxShadow;') >= 0 && at('uniform highp sampler2DShadow mxShadow;') < P.indexOf('float mxPcf(', at('uniform highp sampler2DShadow mxShadow;')));
 });
