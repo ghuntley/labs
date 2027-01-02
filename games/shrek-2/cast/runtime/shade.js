@@ -429,9 +429,6 @@ const FRAG_NORMAL = /* glsl */`
   #ifdef DOUBLE_SIDED
   nxy *= faceDirection;
   #endif
-  #if defined(CAST_CARD) || defined(CAST_GROOM)
-  normal *= faceDirection;   // cards carry authored volume normals on both sides
-  #endif
   vec3 n0 = normal; cSoftN = n0;
   normal = normalize(T * nxy.x + B * nxy.y + n0 * sqrt(max(0.05, 1.0 - dot(nxy, nxy))));
   // frame of the detail coordinates from derivatives
@@ -543,7 +540,7 @@ export function castMaterial(o) {
   m.defines = { ...(m.defines || {}) };
   if (o.fx) m.defines.CAST_FX = ''; if (o.low) m.defines.CAST_LOW = ''; if (o.fur) m.defines.CAST_FUR = ''; if (o.card) m.defines.CAST_CARD = '';
   if (o.groom) m.defines.CAST_GROOM = ''; if (o.fringe) m.defines.CAST_FRINGE = ''; if (o.crease) m.defines.CAST_CREASE = '';
-  m.userData.cast = U; m.userData.kind = 'character'; m.userData.character = true; m.userData.castPost = FRAG_POST; m.userData.castPre = 's2Occ = mix(1.0, cAo, 0.6); if (cIsSkin > 0.5) s2RimK *= 0.6; if (ci == 28 || ci == 30) { s2RimK = 0.0; s2FillK *= cAo * cAo; } if (cHair > 0.5) { s2Occ = mix(1.0, cAo, 0.85); s2RimK *= 0.7; }';
+  m.userData.cast = U; m.userData.kind = 'character'; m.userData.character = true; m.userData.castPost = FRAG_POST; m.userData.castPre = 's2Occ = mix(1.0, cAo, 0.6); if (cIsSkin > 0.5) s2RimK *= 0.6; if (ci == 28 || ci == 30) { s2RimK = 0.0; s2FillK *= cAo * cAo; } if (cHair > 0.5) { s2Occ = mix(1.0, cAo, 0.85); s2RimK *= 0.4; } else if (ci == 27) s2RimK *= 0.2;';
   const key = `cast2|${o.fx ? 1 : 0}${o.low ? 1 : 0}${o.fur ? 1 : 0}${o.card ? 1 : 0}${o.groom ? 1 : 0}${o.fringe ? 1 : 0}${o.crease ? 1 : 0}`;
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
@@ -556,6 +553,8 @@ export function castMaterial(o) {
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + FRAG_SURF + FRAG_FUR + FRAG_FX)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rgh;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = cMetal;')
+      // cards carry authored volume normals on both sides, also for the host renderer's shadows and rim
+      .replace('#include <normal_fragment_begin>', o.card || o.groom ? THREE.ShaderChunk.normal_fragment_begin.replace(/normal \*= faceDirection;/, '') : '#include <normal_fragment_begin>')
       .replace('#include <normal_fragment_maps>', FRAG_NORMAL)
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n' + FRAG_MAT)
       .replace('#include <lights_fragment_begin>', 'cRaw = vec3(0.0); cShadow = 1.0;\n' + patchLights(THREE.ShaderChunk.lights_fragment_begin))
