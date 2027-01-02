@@ -42,8 +42,8 @@ def visor(F, hd):
     a = np.linspace(-1.9, 1.9, 49)
     band = P[np.abs(P[:, 1] - y0) < 0.03 * k]; ang = np.arctan2(band[:, 0], band[:, 2] - c[2]); rad = np.hypot(band[:, 0], band[:, 2] - c[2])
     R = np.array([rad[np.abs(ang - q) < 0.12].max() for q in a])
-    R = ndimage.gaussian_filter1d(ndimage.maximum_filter1d(R, 9), 3) + 0.008 * k
-    H = (0.024 - 0.015 * ss(0.7, 1.8, np.abs(a))) * k
+    R = ndimage.gaussian_filter1d(ndimage.maximum_filter1d(R, 7), 3) + 0.005 * k
+    H = (0.021 - 0.013 * ss(0.7, 1.8, np.abs(a))) * k
     rows = np.linspace(-1, 1, 9)
     notch = 0.008 * k * np.exp(-(a / 0.18) ** 2)
     G_ = np.array([np.stack([np.sin(a) * (R - 0.004 * k * r * r), y0 + 0.002 + r * H + notch * max(-r, 0) - 0.004 * k * ss(0.3, 1, np.abs(a)) * (r < 0), c[2] + np.cos(a) * (R - 0.004 * k * r * r)], 1) for r in rows])
@@ -53,8 +53,8 @@ def visor(F, hd):
 
 
 def implant(F, hd, col, sg=1):
-    P = hd.neckP; t = hd.to(np.array([sg * 0.07, 0.318, 0.065]))
-    q = P[np.linalg.norm(P[:, 1:] - t[1:], axis=1) < 0.008]; p = q[np.argmax(q[:, 0] * sg)]
-    n = norm([sg, 0.1, 0.35])
-    return [Piece(attach(tube([p - n * 0.004, p + n * 0.003], 0.008, 12), bone='head'), '#8c9298', 'metal', 0.35, 1, density=1),
-            Piece(attach(tube([p, p + n * 0.0045], 0.003, 8), bone='head'), col, 'glow', density=1)]
+    import gnmh, lids
+    N = vnormals(hd.W, lids.skin_tris()); H = gnmh.head()
+    i = np.argmin(np.where(H.g('skin_exterior'), np.linalg.norm(H.V - [sg * 0.066, 0.318, 0.075], axis=1), 9)); p, n = hd.W[i], N[i]
+    return [Piece(attach(tube([p - n * 0.004, p + n * 0.0015], [0.007, 0.006], 12), bone='head'), '#8c9298', 'metal', 0.35, 1, density=1),
+            Piece(attach(tube([p, p + n * 0.0022], 0.0022, 8), bone='head'), col, 'glow', density=1)]

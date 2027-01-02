@@ -451,14 +451,14 @@ def wrinkle_canvas(seed=5):
 def pore_tile(n=256):
     """Tileable micro skin: R,G normal, B fine mottling, A stubble dots."""
     rng = np.random.default_rng(3)
-    d1, d2, i1 = worley2(n, 28, 3)
-    e1, e2, _ = worley2(n, 12, 4)
+    d1, d2, i1 = worley2(n, 40, 3)
+    e1, e2, _ = worley2(n, 18, 4)
     var = rng.uniform(0.3, 1.0, i1.max() + 1)[i1]
     pores = -np.exp(-(d1 / 0.2) ** 2) * var
     crease = -np.exp(-((e2 - e1) / 0.07) ** 2) * 0.22 * fbm2(n, 6, 2, 8)
     h = ndimage.gaussian_filter(pores + crease + (fbm2(n, 16, 3, 5) - 0.5) * 0.6, 0.9, mode='wrap')
     nr = height_to_normal(h, 1.4, True)
-    return np.stack([nr[..., 0], nr[..., 1], fbm2(n, 6, 4, 9)], -1)
+    return np.stack([nr[..., 0], nr[..., 1], np.clip(0.5 + h * 0.5 + (fbm2(n, 6, 4, 9) - 0.5) * 0.5, 0, 1)], -1)
 
 
 def eye_tex(n=512):

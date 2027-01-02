@@ -143,10 +143,10 @@ const KINDS = {
       #ifdef C_FINE
       vec3 wr = texture2D(tWr, vCUv).rgb; float wh = dot(wr, uWr);
       diffuseColor.rgb *= 1.-wh*.18;
-      vec2 pq = vCUv*22.; vec3 pr = texture2D(tPore, pq).rgb;
-      float near = 1.-smoothstep(.6, 2.2, length(vViewPosition));
-      mn += (pr.xy*2.-1.)*${f(K.poreStrength)}*near*cSkin*(1.-smoothstep(.7,.8,nm.b));
-      roughnessFactor += (pr.z-.5)*.08;
+      vec2 pq = vCUv*16.; vec3 pr = texture2D(tPore, pq).rgb, pr2 = texture2D(tPore, pq.yx*.37+.3).rgb;
+      float near = (1.-smoothstep(.5, 2., length(vViewPosition)))*cSkin*(1.-smoothstep(.68,.8,nm.b));
+      mn += ((pr.xy*2.-1.)+(pr2.yx*2.-1.)*.6)*${f(K.poreStrength)}*near;
+      roughnessFactor += (pr.z-.5)*.16*near; diffuseColor.rgb *= 1.+(pr.z-.5)*.06*near;
       #endif`,
     normal: `
       #ifdef C_FINE
@@ -204,7 +204,8 @@ float hd0y(mat3 m, vec3 e){ return (m*e).y; }`,
       vec2 q = e.xy; float r0 = length(q);
       const float IR = ${f(K.irisSize)};
       float inI = 1.-smoothstep(IR*.9, IR*1.05, r0);
-      vec2 qi = q - ev.xy/max(ev.z,.4)*${f(K.irisDepth)}*.25*(1.-smoothstep(0.,IR,r0));
+      vec3 rf = refract(-ev, normalize(vec3(q*1.6, 1.)), .73);
+      vec2 qi = q + rf.xy/max(-rf.z,.4)*${f(K.irisDepth)}*.3*(1.-smoothstep(IR*.3,IR,r0));
       float ri = length(qi)/IR;
       vec3 tx = texture2D(tEye, .5+ (inI > 0. ? qi/IR*.25 : q*.42)).rgb;
       float front = step(0., e.z);
@@ -220,13 +221,14 @@ float hd0y(mat3 m, vec3 e){ return (m*e).y; }`,
       vec3 hd = uGazeInv*e; float hx = hd.x*sign(vRest.x);
       float t = clamp((hx-uLid.x)/(uLid.y-uLid.x), 0., 1.), arc = sin(t*3.14159);
       float top = mix(0., uLid.z, pow(max(arc,1e-3),.6)), bot = mix(0., uLid.w, pow(max(arc,1e-3),.6));
-      float occ = smoothstep(top+.08, top-.32, hd.y)*.82+.18;
+      float occ = smoothstep(top+.1, top-.26, hd.y)*.75+.25;
       occ *= .45+.55*smoothstep(0., .45, arc);
       occ *= mix(.72, 1., smoothstep(bot-.05, bot+.18, hd.y));
       diffuseColor.rgb *= occ; cAO = occ; roughnessFactor = .08;
       cGlow = uEyeK.y*im*(.35+.65*pup);
-      vec2 gl = hd.xy-vec2(.14, .12);
-      cE = uShineC*cGlow*${f(K.shineFloor)}; cGlint = smoothstep(.09,.03,length(gl))*${f(K.eyeGlint)}*occ*uEyeK.z;`,
+      vec2 gl = hd.xy-vec2(.13, .1);
+      float tear = exp(-pow((hd.y-bot-.03)/.035, 2.))*smoothstep(.2,.6,arc);
+      cE = uShineC*cGlow*${f(K.shineFloor)}; cGlint = (smoothstep(.08,.03,length(gl)) + tear*.25)*${f(K.eyeGlint)}*occ*uEyeK.z;`,
     normal: `cN = normal;`,
     light: `reflectedLight.indirectSpecular *= cAO*cAO*.9; reflectedLight.directSpecular *= smoothstep(.4,.8,cAO);
       cE += cGlint*(.03+cLum(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)*3.);

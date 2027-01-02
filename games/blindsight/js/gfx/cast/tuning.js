@@ -6,7 +6,7 @@ export const TUNING = {
   skinRim: 0.5,
   scatter: 1.0,            // pre-integrated scattering in skin
   through: 1.4,            // light through ears and nostrils
-  poreStrength: 0.35,
+  poreStrength: 0.45,
   wrinkleStrength: 0.8,
   skinSpec: 1.15,
   skinRough: 0.92,         // scale on the roughness of skin
@@ -21,7 +21,7 @@ export const TUNING = {
   hairThrough: 0.5,
   eyeSpec: 1.0,
   irisSize: 0.44,          // radius of the iris over that of the eyeball
-  irisGain: 0.8,
+  irisGain: 0.95,
   scleraGain: 1.0,
   eyeGlint: 0.5,           // a faint catchlight that keeps eyes alive in flat light
   irisDepth: 0.35,

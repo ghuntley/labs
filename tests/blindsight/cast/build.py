@@ -45,13 +45,13 @@ def kit():
     n = 1024; F = S.fields(n); C = head.zones(n); P = C['P']; ext = C['ext']
     ao = np.clip(1 - (1 - F['wide']) * 2.0, 0.25, 1) * np.clip(F['ao'], 0, 1) ** 0.7
     # the shade a broad source overhead leaves in sockets, under the nose and jaw
-    form = 0.5 + 0.5 * ss(0.05, 0.55, F['top'])
-    ao = ao * form * (1 - 0.12 * C['socket'])
+    form = 0.58 + 0.42 * ss(0.05, 0.5, F['top'])
+    ao = ao * form * (1 - 0.06 * C['socket'])
     ao = lerp(ao, 0.3, F['sock']); ao = lerp(0.6, ao, ss(0.0, 0.04, F['dneck']))
     sss = np.clip(0.5 * F['ears'] + 0.6 * F['nose'] + 0.5 * C['lips'] + 0.5 * C['cheek'], 0, 1)
     save(np.stack([ao, (0.3 + 0.7 * sss) * ext, S.thin_skin(n)], -1), 'headmap.webp', 92, 512)
-    save(np.stack(S.wrinkle_canvas(), -1), 'wrinkle.webp', 88, 512)
-    save(S.pore_tile(256), 'pores.webp', 90)
+    save(np.stack(head.wrinkles(1024), -1), 'wrinkle.webp', 88, 512)
+    save(S.pore_tile(512), 'pores.webp', 92)
     save(S.eye_tex(512), 'eye.webp', 90)
     save(S.mouth_tex(512), 'mouth.webp', 88)
     # lashes and hair: r coverage, g shade, b per-strand random
@@ -131,7 +131,7 @@ def build_head(name, r, hd):
     H = gnm.head(); t, m, vid = layout()
     col, nm, info = head.skin(hd)
     hero = r.get('tier', 'hero') == 'hero'
-    save(col, f'{name}_f.webp', 86, None if hero else 768); save(nm, f'{name}_fn.webp', 84, 768 if hero else 512)
+    save(col, f'{name}_f.webp', 92, None if hero else 768); save(nm, f'{name}_fn.webp', 90, None if hero else 512)
     hd.tone = info['tone']
     L = gnm.landmarks(hd.W)
     op = [lids.opening(hd.V, hd.J[2], 1), lids.opening(hd.V, hd.J[3], -1)]
