@@ -836,7 +836,7 @@ def fairy_wings(c, lk, L=0.42, W=0.16, color='#bfe0ff', color2='#e8c8ff', opacit
         clear_part(lk, m, 'wing', n, color=color, color2=color2, opacity=opacity, glow=glow)
 
 
-def spectacles(fp, w=0.024, h=0.014, wing=0.010, r=0.0018, fwd=0.012, y=-0.004, cat=1.0):
+def spectacles(fp, w=0.024, h=0.014, wing=0.010, r=0.0018, fwd=0.012, y=-0.004, cat=1.0, half=False):
     """Cat-eye glasses in head space. Returns (frame, lenses)."""
     I = fp.I; ex, er = I['eye'][0], I['er']; z = I['eye'][2] + er + fwd
     a = np.linspace(0, 2 * np.pi, 40, endpoint=False); cx, cy = np.cos(a), np.sin(a)
@@ -846,8 +846,13 @@ def spectacles(fp, w=0.024, h=0.014, wing=0.010, r=0.0018, fwd=0.012, y=-0.004, 
     Z = z - 0.010 * ((X / w + 0.2) ** 2) * 0.6
     rim = np.stack([cxw + X, y + Y, Z], 1)
     th = r * (1 + 0.9 * np.clip(cy, 0, 1))
-    fr = [sweep(rim, th, 6, closed=True)]
-    inner = rim[20]; fr.append(sweep(curve([inner, A(inner[0] * 0.5, y + 0.006, z + 0.004), A(-0.001, y + 0.007, z + 0.005)], 6), r, 5, capn=1))
+    if half:   # rimless above: only the lower half and the upswept wing are framed
+        sel = np.r_[19:40, 0:4]; q = rim[sel]; tt = r * (1 + 0.8 * sstep(0.6, 1.0, np.linspace(0, 1, len(q))))
+        fr = [sweep(q, tt, 6, capn=1)]
+        inner = rim[21]; fr.append(sweep(curve([inner, A(inner[0] * 0.5, y + 0.002, z + 0.004), A(-0.001, y + 0.003, z + 0.005)], 6), r, 5, capn=1))
+    else:
+        fr = [sweep(rim, th, 6, closed=True)]
+        inner = rim[20]; fr.append(sweep(curve([inner, A(inner[0] * 0.5, y + 0.006, z + 0.004), A(-0.001, y + 0.007, z + 0.005)], 6), r, 5, capn=1))
     out = rim[np.argmax(rim[:, 0])]; ear = I['ear']
     fr.append(sweep(curve([out, A(max(out[0], ear[0]) + 0.006, y + 0.006, z - 0.03), ear + A(0.006, 0.022, 0.0), ear + A(0.004, 0.012, -0.02)], 10), r * 0.9, 5, capn=1))
     cen = rim.mean(0); G = np.array([lerp(np.tile(cen + A(0, 0, 0.002), (40, 1)), rim, f) for f in (0.02, 0.5, 1.0)])
