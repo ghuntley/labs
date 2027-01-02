@@ -95,3 +95,12 @@ export const FOE = {
   ally: F({ hp: 400, cast: 'donkey', speed: 5, gap: 1.3, atk: [A('hook', { wind: 0.25, dmg: 8, rec: 0.4 })] }),
   bystander: F({ hp: 30, cast: 'townsman', atk: [], flee: true }),
 };
+
+// Presentation of warnings, markers and course furniture (view.js, marks.js, course.js).
+export const SHOW = {
+  markLiftM: 0.05, markEdgeM: 0.045, markFill: 0.2, markGlow: 1.15, markInSec: 0.12, markOutSec: 0.22,
+  light: '#ffb030', heavy: '#ff4a24', magic: '#c070ff', zone: '#58b8ff', safe: '#70d890', sight: '#ffd070',
+  courseNearM: 90, courseGates: 5, courseFarM: 220, courseBackM: 8, courseGrowM: 12, clothCount: 2, narrowCourseM: 1.8,
+  gateOutSec: 0.4, coinOutSec: 0.25, dustEveryM: 1.6, stepEveryM: 1.5, stepMinMps: 4.5,
+  lobScale: { fire: 1.8, magic: 2 },
+};

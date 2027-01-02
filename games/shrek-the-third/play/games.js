@@ -436,6 +436,13 @@ export function track(pts) {
   return { len, at, yaw: d => { const c = clamp(d, 0, Math.max(0, len - 3)); return yawTo(at(c - 1), at(c + 3)); } };
 }
 
+// How far ahead a course can be furnished before it doubles back over itself.
+export function reachOf(tr, gap) {
+  let best = Infinity;
+  for (let a = 0; a < tr.len; a += 6) for (let b = a + gap * 4; b < Math.min(tr.len, a + best); b += 6) if (dist(tr.at(a), tr.at(b)) < gap) { best = b - a; break; }
+  return best * 0.8;
+}
+
 function course(g, kind, o) {
   const fly = kind === 'fly', w0 = o.vehicle ? g.where(o.vehicle) : null, body = w0 ? w0.prop || w0.actor : g.player, isA = !!body.uid;
   const pts = (o.path || [0, 1, 2, 3].map(k => local(body.pos, body.yaw, Math.sin(k * 1.3) * 12, fly ? 10 + k * 2 : 0, k * 70))).map(q => [...g.where(q).pos]);
@@ -466,7 +473,7 @@ function course(g, kind, o) {
   };
   return run(g, kind, o, { touch: ['jump'], labels: { jump: o.label || (hopOk ? 'Jump' : 'Boost') },
     state: { d: 0, u: 0, x: 0, y: 0, vx: 0, vy: 0, v: speed * 0.4, hop: 0, hv: 0, got: 0, hits: 0, coins: 0, marks, total, boost: 0, cool: 0, slow: 0, W, body, streak: 0, course: kind,
-      gate: o.gate || 'ring', obstacle: o.obstacle || (kind === 'steer' ? 'barrel' : fly ? 'balloons' : 'crate'), lowKind: o.lowObstacle || 'log' },
+      theme: o.theme, reach: reachOf(tr, W * 2 + 6), gate: o.gate || 'ring', obstacle: o.obstacle || (kind === 'steer' ? 'barrel' : fly ? 'balloons' : 'crate'), lowKind: o.lowObstacle || 'log' },
     init(s) {
       place(s, 0);
       if (o.cam !== false) g.cam.drive((c, dt, rdt) => {
