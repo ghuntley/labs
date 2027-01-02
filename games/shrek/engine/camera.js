@@ -3,7 +3,7 @@ import { TUNE } from './tune.js';
 import { clamp, mix, mix3, follow, follow3, followAngle, dist, flat, sub, unit, along, offset, heading, ease, spline, EASE, angle, toSegment } from './math.js';
 
 // [distance in head heights, look drop in head heights, fov, angle off the eyeline]
-const FRAMING = { extreme: [2.2, 0, 28, 0.2], close: [3.8, 0.15, 30, 0.35], medium: [7.5, 1.1, 36, 0.45], full: [16, 3, 40, 0.5], wide: [30, 2.5, 48, 0.6], low: [9, 1.2, 40, 0.5], high: [13, 2, 42, 0.5] };
+const FRAMING = { extreme: [2.4, 0, 28, 0.2], close: [4.6, 0.3, 30, 0.35], medium: [7.5, 1.1, 36, 0.45], full: [16, 3, 40, 0.5], wide: [30, 2.5, 48, 0.6], low: [9, 1.2, 40, 0.5], high: [13, 2, 42, 0.5] };
 
 export class Camera {
   constructor(g) { this.g = g; this.pos = [0, 2, -6]; this.look = [0, 1.5, 0]; this.fov = TUNE.camFovDeg; this.roll = 0; this.focus = 6; this.blur = 0; this.yaw = 0; this.pitch = -0.18; this.cuts = 0; this.reset(); }
@@ -45,8 +45,8 @@ export class Camera {
     if (b && o.axis) { const l = offset([0, 0, 0], heading(a.pos, b.pos), -1, 0, 0); side = l[0] * o.axis[0] + l[2] * o.axis[2] >= 0 ? 1 : -1; }
     let best = this.compose(a, b, kind, side, o);
     if (!o.noclip && o.angle === undefined && best.cost > 0.25) {
-      const tries = kind === 'over' || kind === 'two' ? [['medium', side, 0.45], ['medium', side, 0.9], ['close', side, 0.7], ['medium', -side, 0.6]] : [[kind, side, 0.8], [kind, side, 1.2], [kind, -side, 0.5], [kind, -side, 1.0], [kind, side, 0.15]];
-      for (const [k, sd, an] of tries) { const c = this.compose(a, b, k, sd, { ...o, angle: an * sd }); c.cost += sd === side ? 0.05 : 0.2; if (c.cost < best.cost) best = c; if (best.cost < 0.25) break; }
+      const tries = kind === 'over' || kind === 'two' ? [['medium', side], ['medium', side, 1.2], ['close', side], ['medium', -side]] : [[kind, side, 1.3], [kind, side, 0.9], [kind, -side], [kind, -side, 1.2], [kind, side, 0.2]];
+      for (const [k, sd, an] of tries) { const c = this.compose(a, b, k, sd, { ...o, angle: an === undefined ? undefined : an * sd }); c.cost += sd === side ? 0.05 : 0.2; if (c.cost < best.cost) best = c; if (best.cost < 0.25) break; }
     }
     let { pos, look, fov } = best;
     if (!o.noclip) {
@@ -58,28 +58,56 @@ export class Camera {
     return this.shot({ from: pos, at: look, fov: o.fov ?? fov, dur: o.dur, blend: o.blend, ease: 'linear', to: push ? { from: mix3(pos, look, push) } : undefined, track: o.track, blur: o.blur ?? (/wide|full/.test(kind) ? 0.2 : 0.6) });
   }
   compose(a, b, kind, side, o) {
-    const eye = a.eye, hs = Math.max(0.05, a.headSize);
+    const eye = a.eye, hs = Math.max(0.05, a.headSize), quad = a.info?.rig === 'own';
     let yaw = b ? heading(a.pos, b.pos) : a.yaw;
     // Don't shoot the back of someone's head when they aren't facing their partner.
     if (b && kind !== 'two' && kind !== 'over') { const off = angle(yaw - a.yaw); if (Math.abs(off) > 1.2) yaw = a.yaw + Math.sign(off) * 0.6; }
     let pos, look, fov;
+    const gap = b ? flat(a.pos, b.pos) : 0;
+    // Someone lying on their back is best seen from above and toward their feet.
+    const down = a.info?.rig === 'biped' && eye[1] - a.pos[1] - (a.data?.seat || 0) < a.h * a.size * 0.4 && /lie|sleep|stargaze|knock|launch|collapse|faint/.test((a.act?.hold ? a.act.clip : '') + a.stance) && a.stance !== 'lie_front';
+    if (down && !(kind === 'two' && b)) {
+      const [d, drop, f] = FRAMING[kind] || FRAMING.medium, dd = d * hs * (o.zoom ?? 1) * (kind === 'high' ? 0.8 : 1.1);
+      look = offset(eye, a.yaw, 0, 0, Math.min(drop, 3) * hs * 0.8); fov = f;
+      const an = o.angle ?? 0.5 * side, el = kind === 'high' ? 1.25 : kind === 'low' ? 0.35 : 0.85;
+      pos = offset(look, a.yaw + an, 0, Math.sin(el) * dd, Math.cos(el) * dd);
+      return this.judge(a, b, kind === 'over' ? 'medium' : kind, pos, look, fov, o);
+    }
+    // Over the shoulder only works between partners of similar height.
+    if (kind === 'over' && b && (Math.abs(b.eye[1] - eye[1]) > hs * 1.3 || gap < 1.2 * (a.r + b.r) + hs)) kind = 'medium';
     if (kind === 'over' && b) {
-      const y2 = heading(b.pos, a.pos), bs = Math.max(b.headSize, 0.05), be = b.eye;
-      pos = offset(be, y2, Math.max(bs * 1.9, b.r * 1.1) * side, bs * 0.3, -bs * 4.5); look = [eye[0], eye[1] - hs * 0.4, eye[2]];
-      fov = clamp(2 * Math.atan(hs * 2.2 / Math.max(0.1, dist(pos, look))) * 57.3, 18, 50);
+      const y2 = heading(b.pos, a.pos), bs = Math.max(b.headSize, 0.05), be = b.eye, back = bs * 4.2, L = Math.max(0.5, flat(be, eye));
+      // Place the partner's head near the frame edge.
+      const half = Math.atan(hs * 2.4 / (L + back)), wide = Math.atan(Math.tan(half) * 1.6) * 0.8;
+      const off = clamp(Math.tan(wide) * back * (L + back) / L, b.r * b.size + bs * 0.5, bs * 4 + b.r);
+      pos = offset(be, y2, off * side, bs * 0.25, -back); look = [eye[0], eye[1] - hs * 0.45, eye[2]];
+      fov = clamp(2 * Math.atan(hs * 2.4 / Math.max(0.1, dist(pos, look))) * 57.3, 18, 50);
     } else if (kind === 'two' && b) {
-      const mid = mix3(eye, b.eye, 0.5), big = Math.max(hs, b.headSize), span = Math.max(flat(a.pos, b.pos) + big * 4, Math.abs(eye[1] - b.eye[1]) * 2.2 + big * 3);
-      look = [mid[0], mid[1] - big * 0.8, mid[2]]; fov = 38;
-      const aspect = Math.min(1.78, this.g.aspect), d = Math.max(big * 8, span / (2 * Math.tan(fov / 114.6) * aspect));
-      pos = offset(look, yaw + side * (o.angle ?? 1.35), 0, big * 0.3, d);
+      const be = b.eye, big = Math.max(hs, b.headSize), mid = mix3(eye, be, 0.5);
+      const top = Math.max(eye[1] + hs * 0.9, be[1] + b.headSize * 0.9), bot = Math.max(Math.min(a.pos[1], b.pos[1]), Math.min(eye[1], be[1]) - big * 3.2);
+      const span = flat(eye, be) + big * 4.5;
+      look = [mid[0], (top + bot) / 2, mid[2]]; fov = 38;
+      const t = Math.tan(fov / 114.6), aspect = Math.min(1.78, Math.max(0.9, this.g.aspect)), d = Math.max(big * 8, span / (2 * t * aspect), (top - bot) * 1.15 / (2 * t));
+      pos = down ? offset(look, yaw + side * (o.angle ?? 1.35), 0, d * 0.6, d * 0.8) : offset(look, yaw + side * (o.angle ?? 1.35), 0, big * 0.4, d);
     } else {
       const [d, drop, f, ang] = FRAMING[kind] || FRAMING.medium;
       let dd = d * hs * (o.zoom ?? 1), dr = drop * hs;
+      if (kind === 'medium' || kind === 'low') { const cap = a.h * a.size * 1.5 * (o.zoom ?? 1); if (dd > cap) { dr *= cap / dd; dd = cap; } }
       if (kind === 'full' || kind === 'wide') { const body = a.h * a.size; dd = Math.max(dd * 0.8, body * (kind === 'full' ? 2.3 : 4.2)) * (o.zoom ?? 1); dr = Math.min(dr, body * 0.4); }
       look = [eye[0], eye[1] - dr, eye[2]]; fov = f;
-      pos = offset(look, yaw + (o.angle ?? ang * side), 0, kind === 'low' ? -dd * 0.35 : kind === 'high' ? dd * 0.5 : hs * 0.1, dd);
+      if (quad) { const back = (kind === 'full' || kind === 'wide' ? 0.8 : kind === 'medium' ? 0.3 : 0.1) * (a.info.eye[1] * a.k * a.size); look = offset(look, a.yaw, 0, 0, -back); }
+      let an = o.angle ?? ang * side;
+      if (b && o.angle === undefined) {
+        // Swing out far enough that the partner stays out of the frame.
+        const L = Math.max(0.3, flat(eye, b.pos)), clear = Math.atan2(b.r * b.size + 0.15, L) + Math.atan(Math.tan(f / 114.6) * 1.5);
+        if (dd > L - b.r * 1.5) an = side * clamp(Math.max(ang, clear), ang, 1.25);
+      }
+      pos = offset(look, yaw + an, 0, kind === 'low' ? -dd * 0.35 : kind === 'high' ? dd * 0.5 : hs * 0.1, dd);
     }
-    let cost = 0;
+    return this.judge(a, b, kind, pos, look, fov, o);
+  }
+  judge(a, b, kind, pos, look, fov, o) {
+    const hs = Math.max(0.05, a.headSize); let cost = 0;
     if (!o.noclip) {
       const dir = sub(pos, look), l = Math.hypot(...dir) || 1, hit = this.g.world.ray(look, unit(dir), l, true);
       if (hit) cost += 1.5 * (1 - hit.t / l) + 0.1;
@@ -87,10 +115,11 @@ export class Camera {
         if (c === a || !c.visible || c.mount?.on === a || a.mount?.on === c || (c === b && (kind === 'two' || kind === 'over'))) continue;
         const r = toSegment(c.pos[0], c.pos[2], look, pos); if (r.t <= 0.05) continue;
         const y = mix(look[1], pos[1], r.t), rad = c.r * c.size;
-        if (r.d < rad + hs * 0.4 && y > c.pos[1] && y < c.pos[1] + c.h * c.size) cost += 1 - r.d / (rad + hs * 0.4) * 0.6;
+        const reachR = rad + hs * 0.4 + (c === b ? r.t * l * 0.25 : 0);
+        if (r.d < reachR && y > c.pos[1] && y < c.pos[1] + c.h * c.size) cost += (c === b ? 0.5 : 1) * (1 - r.d / reachR * 0.6);
       }
     }
-    return { pos, look, fov, cost };
+    return { pos, look, fov, cost, kind };
   }
   // Circle a subject. Angles relative to its facing.
   orbit(who, o = {}) {

@@ -1,12 +1,15 @@
 // One character in the simulation. The view draws whatever these fields say.
 import { castInfo, CLIPS } from './vocab.js';
 import { TUNE } from './tune.js';
+import { EYES } from '../anim/eyes.js';
 import { clamp, flat, dist, heading, turn, toward, follow, offset, ahead, angle } from './math.js';
 
 let serial = 0;
 export const clipInfo = (name, extra) => extra?.[name] || CLIPS[name] || { dur: 1, loop: false, hold: false, upper: false, hit: 0.45, unknown: true };
 // Bigger bodies cover more ground; tiny ones scurry.
 export const pace = h => clamp(Math.pow(h / 1.8, 0.6), 0.35, 4);
+
+const SEATED = new Set(['sit', 'sit_table', 'ride', 'sit_down']), LOW = new Set(['sit_ground', 'sit_edge', 'bathe', 'lounge', 'lie', 'lie_front', 'sleep', 'stargaze', 'lie_down']);
 
 export class Actor {
   constructor(g, id, who, o = {}) {
@@ -28,10 +31,18 @@ export class Actor {
     this.rate = 1; this.mount = null; this.path = null; this.goal = null; this.facing = null; this.leader = null; this.brain = null;
     this.data = { ...(o.data || {}) }; this.gone = false; this.warps = 0;
   }
-  measure(info, o = {}) { this.info = info; this.h = o.h || info.h; this.r = info.r * (this.h / info.h); this.k = this.h / info.h; this.pace = pace(this.h); }
+  measure(info, o = {}) { this.info = info; this.eyes = EYES[`${info.id}:${info.costume}`] || EYES[info.id] || null; this.h = o.h || info.h; this.r = info.r * (this.h / info.h); this.k = this.h / info.h; this.pace = pace(this.h); }
   get eye() {
     const [up, fwd] = this.info.eye, s = this.stance, k = this.k * this.size, seat = this.data.seat;
     let y = up * k, f = fwd * k;
+    const M = this.eyes;
+    if (M) {
+      const held = this.act?.hold && this.act.t > this.act.dur * 0.6 && M[this.act.clip] ? this.act.clip : null;
+      let p = held || (this.sneaking && s === 'idle' ? 'sneak' : s); if (this.mount && p === 'idle' && this.info.rig === 'biped') p = 'ride';
+      const e = M[p] || M.idle; let base = 0;
+      if (M.chair !== undefined) { if (SEATED.has(p)) base = seat ?? (this.mount ? 0 : M.chair * k); else if (LOW.has(p)) base = seat ?? 0; }
+      return offset(this.pos, this.yaw, 0, base + e[0] * k, e[1] * k);
+    }
     if (this.info.rig === 'biped') {
       const u = this.h * this.size / 1.8;
       if (/^(lie|sleep|stargaze)/.test(s)) { y = (seat ?? 0) + 0.22 * u; f = (s === 'lie_front' ? 0.6 : -0.7) * u; }

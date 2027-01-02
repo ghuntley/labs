@@ -7,6 +7,7 @@ import { BONES, B, UPPER, LEGS, KEEP, ARM, LEG, Pose, Skeleton, decode, sample, 
 import { Poser, clamp, sm, mix } from './poser.js';
 import { DEFS, ALIAS, SWAP, SPARE } from './clips.js';
 import { CLIP_INFO } from './info.js';
+import { measureShape } from './shape.js';
 
 export { decode };
 
@@ -88,6 +89,7 @@ class Puppet {
     this.lib = lib; this.fig = fig; this.R = R;
     const I = a.info || fig.info || {};
     this.S = new Skeleton(measure(fig), { girth: fig.girth, body: fig.body, info: I });
+    try { this.S.fit(measureShape(fig, this.S, fig.def?.model ? `${fig.def.model}|${fig.meshes?.length}` : null)); } catch (e) { console.warn('anim: shape', e); }
     this.bones = BONES.map(n => fig.bones[n] || null);
     this.fingers = ['L', 'R'].map(s => FINGERS.map(f => [1, 2, 3].map(i => fig.bones[f + i + s]).filter(Boolean)));
     this.style = fig.style || (I.build === 'ogre' || I.build === 'big' ? 'ogre' : I.build === 'f' ? 'f' : /short|round|tiny|child/.test(I.build) ? 'short' : 'm');
@@ -134,7 +136,7 @@ class Puppet {
         const natural = (src.l ? 0.65 : 0.59) * this.S.unit;
         P.h.y += (c.seatH + 0.1 * this.S.leg - natural) * k;
       }
-      if (d.lie && this.S.girth > 0.3) P.h.y += this.S.deep * 0.5 * this.S.girth;
+      if (d.lie && this.S.girth > 0.3 && !this.S.shape) P.h.y += this.S.deep * 0.5 * this.S.girth;
     } else if (d.keep && under) P.copy(under);
     else { this.take(this.lib.clips[this.idle], this.t, P); if (!d.keep) { P.h.x = this.S.J[0].x; P.h.z = this.S.J[0].z; } }
     if (d.fn) {
@@ -345,6 +347,11 @@ class Puppet {
     else if (gp && ctx.g?.line && ctx.g.line.by && ctx.g.line.by === a.gaze && !nolook) { const n = Math.max(0, Math.sin(this.t * 0.9 + this.seed * 9) - 0.8) * 5; O.add(B.head, 0.12 * n * Math.max(0, Math.sin(this.t * 9))); }
 
     S.fk(O);
+    // Bulky bodies rest on the floor, not in it.
+    if (S.shape && !d.air && !a.mount && a.mode !== 'fly' && stance !== 'sit_edge' && O.h.y < S.J[0].y * 0.8 + c.seat) {
+      const sink = (lying ? c.seat : 0) - S.arm * 0.04 - S.lowest();
+      if (sink > 0) { O.h.y += sink; S.fk(O); }
+    }
     // gaze
     let ly = 0, lp = 0, lw = 0;
     if (c.gaze && !nolook && !lying) {
