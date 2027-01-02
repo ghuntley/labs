@@ -409,7 +409,7 @@ export default S.chapter({
         await g.all(g.leap(neo, [5.75, -1.25, 3], 0.4, { stay: true, face: false }), g.leap(sm, [5.75, -1.25, 3.45], 0.4, { stay: true, face: false }));
         T.z = Math.max(T.z, -22); T.v = 26;
         sm.pose('down'); neo.pose(null); neo.anim('backflip', { dur: 0.8 }); g.slowmo(0.4, 0.8);
-        shot(g, [0.0, 1.3, -2.5], [4.5, 0.8, 3], { fov: 60, tall: { pos: [-0.6, 2.2, 4.4], look: [4.6, 0.6, 3.2], fov: 50 } });
+        shot(g, [0.0, 1.3, -2.5], [4.5, 0.8, 3], { fov: 60, tall: { pos: [0.0, 2.7, 3.4], look: [4.6, 0.2, 3.2], fov: 48 } });
         await g.leap(neo, [2.9, 0, 3.5], 0.75, { arc: 1.4 }); neo.mode = 'ground'; neo.anim('land_hard');
         await g.until(() => T.z > 3, 3); sm.remove(); g.fx('sparks', { pos: [5.75, 0, 3], count: 40 }); g.sfx('crash'); g.shake(0.8); g.flash(0.3);
         await hold(g, 1.0);
