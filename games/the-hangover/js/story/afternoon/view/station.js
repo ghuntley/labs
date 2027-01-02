@@ -35,10 +35,13 @@ function heights(c, W, H) {
 export async function build(ctx) {
   const k = new Kit(ctx, 13); await k.load(KIT);
   const [iv, br, h0] = ctx.def.rooms, hall = { ...h0, r: [-12, 0.03, 13, 7] };
-  k.env({ ceiling: 3.3, box: [-12, 0, -11, 13, 3.3, 7], sun: false, autoLight: false, probe: { pos: [6, 1.6, -6], box: [-1, 0, -11, 13, 3.3, 0] }, ambient: 0.7 });
-  const wall = k.m('drywall', { color: '#b8c8d4', wear: 1.5, dirt: 2 }), low = k.m('drywall', { color: '#4a7aa8', wear: 2, dirt: 2 }), trim = k.m('painted_metal', blue);
+  k.env({ ceiling: 3.3, box: [-12, 0, -11, 13, 3.3, 7], sun: false, autoLight: false, probe: { pos: [6, 1.6, -6], box: [-1, 0, -11, 13, 3.3, 0] }, ambient: 0.45, ambientTint: [0.84, 1.0, 1.1],
+    exposure: -0.15, autoExposure: 0.4, key: 0.15, tint: [0.9, 1.01, 1.07], sat: 0.85, contrast: 1.18, shadows: [-0.01, 0.004, 0.01], highlights: [-0.008, 0.01, 0.012],
+    charFill: 0.08, rim: { color: '#c8f0f0', power: 0.25 }, vignette: 0.55, haze: 0.006, shotLight: { preset: 'top', fill: 0.28, elevation: 50 } });
+  const wall = k.m('drywall', { color: '#8fb2bc', wear: 1.5, dirt: 2 }), low = k.m('drywall', { color: '#6f98a8', wear: 2, dirt: 2 }), trim = k.m('painted_metal', blue);
   const st = { wall, wainscot: low, wainscotH: 1.2, trim, base: k.m('rubber'), floor: k.m('linoleum', { tint: '#b8c0c4', scale: 0.8 }), ceil: 'ceiling_tile', casing: trim };
-  const day = k.glow('#e8f4ff', 1.6);
+  const day = k.glow('#d8f0f4', 1.0), tube = '#dcefff';
+  const top = (x, y, z, power, o = {}) => { panelLight(k, x, y, z, 0, tube); if (power) k.light([x, y - 0.15, z], tube, power, 8, { at: [x, 0, z], angle: 0.95, pen: 0.9, glow: 0.2, ...o }); };
   shell(k, iv, { ...st, windows: [{ side: 'n', at: -6.5, w: 3.2, y0: 1.0, y1: 2.4, blinds: true, drop: 0.95, back: day }, { side: 'w', at: -3.6, w: 2.4, y0: 1.0, y1: 2.4, blinds: true, drop: 0.9, back: day }] });
   shell(k, br, { ...st, windows: [{ side: 'e', at: -3.5, w: 4, y0: 1.1, y1: 2.5, blinds: true, drop: 0.7, back: day }] });
   shell(k, hall, { ...st, skip: '', y: 0.002, extra: [...iv.doors, ...br.doors].map(d => ({ ...d, side: 'n' })) });
@@ -62,16 +65,18 @@ export async function build(ctx) {
   k.box('glass', 9.5, 1.1, 1.3, 5, 1.0, 0.02, { b: 0 });
   for (const x of [8, 10.8]) { k.box('lacquer', x, 1.1, 1.7, 0.5, 0.35, 0.05); k.quad(k.glow('#80b0e0', 0.8), x, 1.13, 1.67, 0.44, 0.28, { ry: PI }); }
   k.clutter('office', [8.6, 1.4, 10.2, 1.9], { y: 1.1, count: 6 });
-  for (let x = -10; x <= 12; x += 4) panelLight(k, x, 3.2, 3.5, 12);
+  for (let x = -10; x <= 12; x += 4) top(x, 3.2, 3.5, 20);
   k.scatter(['scuff', 'stain', 'gum'], 10, [-11, 0.5, 12, 6.5], { opacity: 0.35 });
 
   // ---- interview room
   for (const m of ['i1', 'i2', 'i3', 'o1', 'o2']) { const [x, , z, h] = ctx.def.marks[m]; FURN.chair(k, x, z, h); }
   k.clutter('office', [-7.5, -3.6, -6.9, -3.4], { y: 0.76, count: 2, only: ['folder', 'pen'] });
   k.box('steel', -6.5, 0.76, -3.75, 0.2, 0.01, 0.06); k.torus('steel', -6.5, 0.78, -3.75, 0.05, 0.01, { rx: 0 });
-  panelLight(k, -7.3, 3, -3.6, 12); panelLight(k, -5.7, 3, -3.6, 12);
+  top(-7.3, 3, -3.6, 0); top(-5.7, 3, -3.6, 0);
+  k.light([-6.5, 2.85, -3.6], tube, 30, 9, { at: [-6.5, 0, -3.6], angle: 0.95, pen: 0.9, shadow: true, priority: 4, glow: 0.2 });
+  k.light([-9.6, 1.9, -3.6], '#d0ecff', 12, 8, { at: [-6.5, 1.1, -3.6], angle: 0.9, pen: 1, glow: 0 });
   onWall(k, iv.r, 'e', -3.6, () => { k.box('steel', 0, 0.95, 0.02, 2.6, 1.3, 0.04); k.quad(k.m('lacquer', { color: '#10161a', rough: 0.05, metal: 0.8 }), 0, 1.0, 0.045, 2.5, 1.2); });
-  k.shaft([-6.5, 2.2, -6.9], [-6.5, 0.8, -4], [3, 1.2], '#e0f0ff', 0.3);
+  k.shaft([-6.5, 2.2, -6.9], [-6.5, 0.8, -4], [3, 1.2], '#d8f0f4', 0.2);
   k.ball('lacquer', -3.4, 2.85, -6.6, 0.1);
 
   // ---- briefing room
@@ -91,7 +96,7 @@ export async function build(ctx) {
     k.grid(m, 10, 6, (u, v) => [x + 0.03 + u * 0.35, 2.6 - v * 0.5 - u * 1.1, -10.6 + Math.sin(u * 9) * 0.06 * u + u * 0.1]);
   }
   for (const [kind, x, z] of ctx.def.props) if (kind === 'desk') k.clutter('office', [x - 1.2, z - 0.25, x + 1.2, z + 0.25], { y: 0.76, count: 3, only: ['mug', 'pen', 'folder', 'binder'] });
-  for (const x of [2, 6, 10]) for (const z of [-8.5, -5, -2]) panelLight(k, x, 3.3, z, 13);
+  for (const x of [2, 6, 10]) for (const z of [-8.5, -5, -2]) top(x, 3.3, z, z < -8 ? 26 : 16, x === 6 && z < -8 ? { shadow: true, priority: 3 } : {});
   k.scatter(['scuff', 'stain'], 8, [0, -10, 12, -1], { opacity: 0.3 });
   return k.done();
 }

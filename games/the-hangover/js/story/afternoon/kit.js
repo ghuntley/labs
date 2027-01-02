@@ -1,6 +1,6 @@
 // Staging helpers shared by the afternoon and homecoming acts. Pure simulation.
 import { K } from './tuning.js';
-import { frame, mount as mount0, rider, roam, lock, avoid, eyeOf, hold2, lying, cover, onScreen, dolly } from './lens.js';
+import { frame, mount, rider, roam, lock, relight, axis, eyeOf, lying, cover, onScreen, dolly } from './lens.js';
 import { clamp, mix, mixV, flat, headingTo, offset, wrapAngle, toward, follow, hash, sub } from '../../core/math.js';
 
 export { K, clamp, mix, follow };
@@ -77,7 +77,7 @@ export async function pair(g, a, b, clip = 'hug', o = {}) {
   if (flat(p, a.pos) > 0.15) { if (o.snap || g.quick || flat(p, a.pos) > 4) a.place(p); else await a.walk(p, { limit: 1.5, near: 0.08 }); }
   a.turn(b, true); b.turn(a, true);
   if (o.cam !== false && g.cine) frame(g, a, 'two', { with: b, force: true, side: o.side, yaw: o.yaw, low: 1.0 });
-  const one = a.play(clip, o.sec ? { sec: o.sec } : {}); if (!o.solo) b.play(o.other || clip, o.sec ? { sec: o.sec } : {});
+  const one = a.play(clip, { with: b, ...(o.sec ? { sec: o.sec } : {}) }); if (!o.solo) b.play(o.other || clip, { with: a, ...(o.sec ? { sec: o.sec } : {}) });
   await (o.wait !== undefined ? wait(g, o.wait) : one);
 }
 export function solo(g, a, cam) { a = body(g, a); for (const p of [...g.party]) if (p !== a) g.leave(p); a.stay = false; g.become(a, cam || { snap: true }); return a; }
@@ -85,14 +85,18 @@ export function solo(g, a, cam) { a = body(g, a); for (const p of [...g.party]) 
 // ---------------------------------------------------------------- camera
 export function cam(g, from, at, o = {}) {
   const L = Array.isArray(at) ? at : g.cam.point(at), push = K.on.pushIn ? o.push ?? 0.07 : 0;
-  return g.cam.shot({ from, at: L, fov: o.fov ?? 42, sec: o.sec ?? 6, blur: o.blur ?? 0.2, ease: o.ease || 'linear', blend: o.blend, track: o.track, trackUp: o.trackUp, to: o.to ? { from: o.to, at: o.at2 || L, fov: o.fov2 } : push ? { from: mixV(from, L, push) } : undefined });
+  const subject = o.subject ?? (!Array.isArray(at) && g.find(at, true)?.eye ? at : o.track);
+  const focus = o.focus ?? (subject && g.find(subject, true)?.pose ? Math.hypot(...sub(eyeOf(g.find(subject)), from)) : undefined);
+  return g.cam.shot({ subject, light: o.light ?? g.director?.light, focus, from, at: L, fov: o.fov ?? 42, sec: o.sec ?? 6, blur: o.blur ?? ((o.fov ?? 42) < 30 ? 0.5 : 0.2), ease: o.ease || 'linear', blend: o.blend, track: o.track, trackUp: o.trackUp, to: o.to ? { from: o.to, at: o.at2 || L, fov: o.fov2 } : push ? { from: mixV(from, L, push) } : undefined });
 }
 export const wait = (g, s) => g.wait(g.quick ? Math.min(s, 0.03) : s);
 export async function establish(g, from, at, to, o = {}) {
-  await g.cam.shot({ from, at, fov: o.fov ?? 48, sec: g.quick ? 0.03 : o.sec ?? K.establishSec, blur: 0.05, ease: 'inOut', to: { from: to || mixV(from, at, 0.15), at: o.at2 || at, fov: o.fov2 ?? o.fov ?? 48 } });
+  await g.cam.shot({ subject: o.subject, light: o.light, focus: o.focus, from, at, fov: o.fov ?? 48, sec: g.quick ? 0.03 : o.sec ?? K.establishSec, blur: o.blur ?? 0.05, ease: 'inOut', to: { from: to || mixV(from, at, 0.15), at: o.at2 || at, fov: o.fov2 ?? o.fov ?? 48 } });
 }
 // ---------------------------------------------------------------- coverage (see lens.js)
-export { frame, rider, roam, dolly, lock, avoid, eyeOf, hold2 as shotOf, lying };
+export { frame, mount, rider, roam, dolly, lock, relight, axis };
+// Direction for single lines spoken outside cutscenes: { id: kind | { kind, ...opts } }.
+export const direct = (g, by) => { if (g.director) g.director.by = by; };
 // Speak with coverage while staying in play: for finds made while searching.
 export async function over(g, parts, o = {}) {
   const D = g.director, l = L(g, parts);
@@ -133,7 +137,7 @@ export async function beat(g, a, face, o = {}) {
   a = body(g, a); if (!a) return;
   if (face) a.emote(face, 0.9);
   if (o.clip) a.play(o.clip, { upper: o.upper });
-  if (g.cine && o.cam !== false) frame(g, a, o.cam || 'close', { sec: 2, side: o.side ?? 1, with: o.with, angle: o.angle });
+  if (g.cine && o.cam !== false) frame(g, a, o.cam || 'close', { sec: 2, side: o.side, with: o.with, angle: o.angle, light: o.light, zoom: o.zoom });
   await wait(g, o.sec ?? K.beatSec);
   if (!o.keep) a.emote('neutral');
 }
@@ -156,10 +160,10 @@ export async function ask(g, title, opts, o = {}) {
   const first = list.find(c => c.line), who = first && g.cine && !g.skipping && o.cam !== false && g.speaker(g.lineOf(first.line));
   if (who) {
     const to = g.lineOf(first.line).to, D = g.director, b = o.with || (to && g.actors.get(to)) || (D && (D.last !== who ? D.last : D.other));
-    if (who.ride) { if (who.ride.host.vehicle) { cabin(g, who.ride.host); rider(g, who, 'pair'); } }
+    if (who.ride) { if (who.ride.host.vehicle) rider(g, who, 'pair'); }
     else frame(g, who, o.kind || (b && b !== who && flat(b.pos, who.pos) < 3.5 ? 'two' : 'medium'), { with: b && b !== who ? b : null, lift: K.menuLift, side: o.side });
   }
-  const i = await g.choose(list.map((c, i) => ({ line: c.line || undefined, text: c.text, need: c.need, tag: c.tag, value: i })), { title, limit: o.limit ? o.limit * (g.easy ? K.easyScale : 1) : 0, auto: best, timeout: best });
+  const i = await g.choose(list.map((c, i) => ({ line: c.line || undefined, text: c.text, need: c.need, tag: c.tag, value: i })), { cover: o.cam !== false, title, limit: o.limit ? o.limit * (g.easy ? K.easyScale : 1) : 0, auto: best, timeout: best });
   const c = list[i];
   if (o.key) g.memo[o.key] = c.value;
   if (c.good) { g.points(K.choicePts, 'choice'); g.sound('good'); }
@@ -199,12 +203,12 @@ export async function strike(g, a, b, o = {}) {
     b.turn(h ?? h0, true);
   }
   if (o.cam !== false && g.cine && !g.skipping && !g.director?.lock) frame(g, b, 'two', { with: a, force: true, low: 1.6, zoom: 1.25, side: o.side, yaw: o.yaw, push: 0.02, blur: 0.15 });
-  a.play(clip);
+  a.play(clip, { with: b });
   await wait(g, o.at ?? g.clip(clip, a).hit ?? 0.3);
   const d = sub(b.pos, a.pos);
   hit(g, mixV(a.chest, b.chest, 0.8), { sound: o.sound || 'punch', shake: o.shake ?? K.shakeHeavy, dir: d });
   if (o.slow) slowmo(g);
-  const p = b.play(react);
+  const p = b.play(react, { with: a });
   if (falls) g.after(0.6, () => { g.sound('body_fall', { at: b }); if (/dirt|grass/.test(g.placeDef.ground || '')) g.effect('dust', { pos: b.at(0, 0, -0.3), scale: 0.8 }); });
   if (o.wait !== false) await p;
 }
@@ -222,7 +226,7 @@ export async function give(g, a, b, what) {
     if (flat(a.pos, b.pos) > 1.3) { const p = g.world.free(offset(b.pos, headingTo(b.pos, a.pos), 0, 0, 1.05)); if (g.quick) a.place(p); else await a.walk(p, { limit: 1.5, speed: 2 }); }
     a.turn(b); b.turn(a);
   }
-  a.hold(what); a.play('give'); b.play('take'); await wait(g, 0.6); a.hold(null); b.hold(what); g.sound('grab', { vol: 0.4 }); await wait(g, 0.4);
+  a.hold(what); a.play('give', { with: b }); b.play('take', { with: a }); await wait(g, 0.6); a.hold(null); b.hold(what); g.sound('grab', { vol: 0.4 }); await wait(g, 0.4);
 }
 export function door(g, id, open = 1, sec = 0.7) {
   const t = g.things.get(id); g.sound(open ? 'door_open' : sec < 0.35 ? 'door_slam' : 'door_close', t ? { at: t } : {});
@@ -308,21 +312,16 @@ export function roll(g, c, points, o = {}) {
     c.speed = (o.reverse ? -1 : 1) * (d - prev) / Math.max(1e-3, g.dt || 0.016); prev = d; c.brake = !o.through && raw > 0.75;
   }, 'linear').then(() => { c.pos = [...pts[pts.length - 1]]; if (!o.through) c.speed = 0; c.steer = 0; c.brake = false; if (o.face !== undefined) c.heading = o.face; c.solid = solid; c.sync(); return true; });
 }
-// A soft light in the cabin after dark.
-function cabin(g, c) {
-  if (c.lit || !/night|dawn|dusk/.test(g.lookId)) return; c.lit = true;
-  lamp(g, { follow: c, off: [0, 1.3, 0.35], color: '#ffd2a0', power: K.cabinLight, range: 3.5 });
-}
-export function mount(g, c, kind, o) { cabin(g, c); return mount0(g, c, kind, o); }
 // Talk in a moving car, cutting between the cabin and the road.
 export async function carTalk(g, c, parts, o = {}) {
-  let n = o.n || 0, prev = null; cabin(g, c);
+  let n = o.n || 0, prev = null;
   for (const id of L(g, parts)) {
     if (typeof id !== 'string') { await g.talk([id], { cam: false }); continue; }
     const l = g.lineOf(id), a = g.speaker(l), to = (l.to && g.actors.get(l.to)) || (prev !== a ? prev : null);
     if (a && to && to !== a) { if (a.pose !== 'sit_drive') a.watch(to); if (to.pose !== 'sit_drive') to.watch(a); }
     if (!g.skipping) {
-      if (!a?.ride || a.ride.socket) mount(g, c, 'hood');
+      if (o.by?.[id]) mount(g, c, 'dash', o.by[id]);
+      else if (!a?.ride || a.ride.socket) mount(g, c, 'hood');
       else if (a.ride.host !== c) rider(g, a);
       else if (n % 6 === 5) mount(g, c, o.out || 'door');
       else rider(g, a, n % 4 === 0 ? 'pair' : n % 7 === 3 && !/trashed|ruined|wrecked/.test(c.state) ? 'out' : 'one');

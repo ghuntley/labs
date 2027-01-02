@@ -9,7 +9,8 @@ const thumps = async (g, c, n = 3) => { for (let i = 0; i < n; i++) { g.sound('t
 function yard(g) {
   k.loose(g, { what: 'cone', at: [[-5.6, 0.02, -8.2], [-1.2, 0.02, 6.8], [6.8, 0.02, -6], [7.2, 0.02, 4.5], [-6.4, 0.02, 5.2]], n: 5, rest: true, stuff: 'plastic' });
   k.loose(g, { what: ['soda', 'bottle_empty', 'soda'], n: 3, at: [[-7.3, 0.03, -6.9], [-7.5, 0.03, -7.3], [-5.8, 0.02, 4.2]], rest: true, lie: true });
-  k.extras(g, { kind: 'street', spots: [[10.2, -8.3, 1.4, 'arms_crossed'], [-7.5, -14.2, 0.6, 'rummage'], [16.5, -4.5, 0.3, 'idle']], seed: 21 });
+  k.parked(g, 'lot1', 'taxi', [13, 0, -8.25, k.W]); k.parked(g, 'lot2', 'hybrid', [1.0, 0, -21.5, 0.1], { data: { seed: 4 } });
+  k.extras(g, { kind: 'street', spots: [[9.8, -7.4, 1.4, 'arms_crossed'], [-7.5, -14.2, 0.6, 'rummage'], [16.5, -4.5, 0.3, 'idle']], seed: 21 });
 }
 
 export default {
@@ -24,12 +25,12 @@ export default {
   scenes: [
     { id: 'impound', title: 'Waiting at the impound', place: 'aft-impound', script: [1658, 1698], film: [3127, 3218], async run(g) {
       const f = k.crew(g, ['phil', 'alan', 'stu'], 'start', 'rough', { swap: false, still: true });
-      k.sit(f.alan, 'seat1'); k.sit(f.phil, 'seat2'); f.stu.place('pace1'); f.stu.turn(f.phil, true);
+      k.sit(f.alan, 'seat1'); k.sit(f.phil, 'seat2'); f.stu.place([-5.9, 0, 2.9]); f.stu.turn(f.phil, true);
       yard(g);
       k.open(g, 'morning', 'Impound lot');
       await g.cut(async () => {
         await k.establish(g, [9, 9, 18], [-7, 1.5, -6], [2, 3.2, 8], { sec: 3 });
-        await k.talk(g, 'fume', { with: { stu: f.phil } });
+        k.axis(g, k.S); await k.talk(g, 'fume', { with: { stu: f.phil }, shots: ['medium', 'medium', 'close'] }); k.axis(g, null);
         f.stu.walk('vend', { speed: 2 }); await k.wait(g, 1);
         f.alan.emote('sad', 0.7);
         await k.talk(g, 'worry', { shots: ['two', 'close', 'over', 'close'] });
@@ -67,8 +68,8 @@ export default {
         pizza: { at: 'c_rr', label: 'Sniff the footwell', need: 'alan', act: 'pickup', solo: true, run: async () => {
           found.pizza.remove(); f.alan.place([-0.8, 0, -1.2, -1.9]); k.show(f.alan, 'pizza'); await k.over(g, ['pizza.1', 'pizza.2']);
           k.lead(g, f.alan); await k.over(g, 'pizza.3');
-          f.alan.place([-4.6, 0, -3.6, -2.3]); for (const [a, p] of [[f.phil, [-1.2, 0, -3.6]], [f.stu, [-1.6, 0, -1.6]]]) if (a.distTo([-5.5, 0, -5]) < 4 || a.distTo(f.alan) < 1.5) a.place(p);
-          await g.play('toss', { item: 'pizza', at: [-8.1, 0, -6.6], up: 1, from: f.alan, label: 'Fling', view: [[-2.2, 1.7, -1.6], [-6.4, 1.1, -5.2], 54], text: 'Fling the soggy pizza in the bin', sound: 'splash' });
+          f.alan.place([-4.8, 0, -4.2, -2.2]); for (const [a, p] of [[f.phil, [-1.4, 0, -4.6]], [f.stu, [-1.2, 0, -6.2]]]) if (a.distTo([-5.5, 0, -5]) < 5 || a.distTo(f.alan) < 1.5) { a.place(p); a.turn(f.alan, true); }
+          await g.play('toss', { item: 'pizza', at: [-8.1, 0, -6.6], up: 1, from: f.alan, label: 'Fling', view: [[-3.9, 1.7, -8.0], [-6.4, 1.15, -5.4], 56], text: 'Fling the soggy pizza in the bin', sound: 'splash' });
           g.effect('spill', { pos: [-8.1, 1, -6.6] }); g.effect('debris', { pos: [-8.1, 1.1, -6.6], scale: 0.4, color: '#c86a2a' }); k.loose(g, { what: ['soda', 'paper'], n: 3, pos: [-8.1, 1.1, -6.6], vel: [1.2, 2.5, 0.3], life: 12 }); } },
         hood: { at: 'c_front', label: 'Admire the paint', extra: true, run: () => { g.effect('sparkle', { pos: c.at(0, 1.1, 1.6) }); return k.card(g, { title: 'Flawless', text: 'Not one scratch. Sid will never know.' }); } },
       } });
@@ -91,8 +92,8 @@ export default {
       k.bg(g, 'open');
       await g.use('trunk', 'Open the trunk', { text: 'Get Doug out of the trunk', r: 1.6 });
       await k.quiet(g, 2);
-      k.put(g, { phil: 't1', stu: 't2', alan: 't3' });
-      k.cam(g, [2.6, 1.9, 0.6], [0, 1.3, 4.3], { fov: 50 });
+      k.put(g, { phil: [0.5, 0, 3.7, -2.6], stu: [-0.7, 0, 4.0, 2.9], alan: [-1.6, 0, 3.3, 2.2] });
+      k.cam(g, [3.4, 1.8, 0.9], [-0.4, 1.25, 3.9], { fov: 46 });
       await thumps(g, c, 2);
       await k.press(g, 'Pop the trunk', { kind: 'hold', hold: 0.8 });
     } },
@@ -146,11 +147,11 @@ export default {
       k.open(g, 'none');
       await g.cut(async () => {
         k.cam(g, [6.5, 0.9, 10], [3.6, 1.1, 4], { fov: 42 }); await k.wait(g, 1);
-        await k.talk(g, 'after');
+        await k.talk(g, 'after', { by: { 'after.3': [[4.7, 1.35, 5.5], [4.4, 0.72, 3.5], 30] } });
         g.music('mystery', { energy: 0.3 });
         await k.talk(g, 'confess', { shots: ['close', 'close', 'medium'], by: { 'confess.1': [[4.6, 1.0, 5.6], [4.4, 0.65, 3.5], 32] } }); g.clue('spiked'); g.sound('sting_reveal');
-        await k.ask(g, 'Press Alan', [['why.a'], ['why.b', null, { need: 'stu' }]]);
-        await k.talk(g, ['why.r', 'erupt']);
+        await k.ask(g, 'Press Alan', [['why.a'], ['why.b', null, { need: 'stu' }]], { kind: 'medium' });
+        await k.talk(g, ['why.r', 'erupt'], { shots: ['close', 'medium', 'close', 'medium', 'close'] });
         f.stu.setPose('brawl_idle');
       });
       f.stu.place([5.6, 0, 4.3]); f.stu.turn(f.alan, true); f.phil.place(f.stu.at(0, 0, 0.95)); f.phil.turn(f.stu, true);

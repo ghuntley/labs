@@ -9,7 +9,7 @@ const JADE = [8.45, 0, -6.55, -0.35], STU = [7.55, 0, -6.55, 0.35];
 const seat = (a, at) => k.sit(a, at, 'sit', 0.5);
 const pairTalk = (g, a, b, ids, o = {}) => k.talk(g, ids, { with: { [a.id]: b, [b.id]: a }, ...o });
 // Keep passers-by off the stretch of forecourt in use.
-const passers = g => k.extras(g, { clear: true, kind: 'tourist', n: 8, area: [-28, -9, -8, -5], walk: 0.5, seed: 7 });
+const passers = g => { k.extras(g, { clear: true, kind: 'tourist', n: 8, area: [-28, -8, -12, -4.5], walk: 0.5, seed: 7 }); k.extras(g, { name: 'east', kind: 'tourist', n: 6, area: [14, -8, 28, -4.8], walk: 0.5, seed: 8 }); };
 function bench(g) {
   const stu = k.crew(g, ['stu'], [8, 0, -4.6, k.N], 'found', { swap: false }).stu;
   const j = g.add('jade', 'jade:day', JADE, { marks: ['ring'] });
@@ -63,7 +63,8 @@ export default {
         east: { at: [12.4, 0, 0], label: 'Look behind the air handler', run: () => { g.me.play('yell'); g.effect('feathers', { pos: g.me.at(0, 1.5, 1) }); g.note('Only pigeons up here.'); return k.wait(g, 1); } },
       } });
       if (g.me !== f.alan) { k.lead(g, f.alan); g.note('Alan takes over'); }
-      k.roam(g, { yaw: -2.2, dist: 7, up: 1.8, fov: 50, lead: 0.3 });
+      k.put(g, { alan: [5, 0, -2.5, -1.3], phil: [6.4, 0, -1.4, -1.3], stu: [6.2, 0, -3.8, -1.3] });
+      k.roam(g, { yaw: 1.05, dist: 6.5, up: 1.4, fov: 48, free: true });
       await g.reach([-11.5, 0, 2.6], { text: 'Check the far side of the big vent', r: 2 });
       await g.cut(async () => {
         k.hold(f.all); f.alan.place([-11.2, 0, 3.2, 2.4]);
@@ -84,15 +85,17 @@ export default {
       k.open(g, 'none');
       await g.cut(async () => {
         k.frame(g, d, 'over', { with: f.phil });
-        await k.ask(g, 'Say something helpful', [['tact.a'], ['tact.b']]);
+        await k.ask(g, 'Say something helpful', [['tact.a'], ['tact.b']], { kind: 'medium' });
         d.setPose('idle'); await k.talk(g, 'tact.r');
       });
       await g.play('dodge', { from: d, kind: 'punch', count: 1, scripted: true, text: 'Take it like a best man', view: [[-5.2, 1.6, 2.6], [-6, 1.2, -1.2], 46] });
       await g.cut(async () => {
         f.phil.play('stagger'); d.play('hit_gut'); await k.talk(g, 'burn.1', { with: f.phil });
-        d.play('collapse'); await k.wait(g, 0.8); g.sound('body_fall'); g.effect('dust', { pos: d.pos, scale: 0.7 });
-        k.put(g, { alan: [-7.6, 0, -2.4], phil: [-5.4, 0, -0.6] }, d);
-        await k.talk(g, ['burn.2', 'burn.3'], { with: { doug: f.alan } });
+        k.cam(g, [-5.6, 1.5, 2.4], [-6.6, 1.0, -1.0], { fov: 46 });
+        d.play('collapse'); await k.wait(g, 1.0); g.sound('body_fall'); g.effect('dust', { pos: d.pos, scale: 0.7 }); await k.wait(g, 0.6);
+        d.rest(); k.sit(d, [-7.0, 0, -1.0, 1.9], 'sit_floor', 0);
+        k.put(g, { alan: [-6.0, 0, -2.5], phil: [-4.3, 0, -1.0], stu: [-4.4, 0, -2.2] }, d);
+        await k.talk(g, ['burn.2', 'burn.3'], { with: { doug: f.alan }, by: { 'burn.2': [[-7.6, 1.3, -0.4], [-6.0, 1.35, -2.5], 38], 'burn.3': [[-5.4, 1.1, -0.2], [-6.95, 0.62, -1.0], 36] } });
         await g.fadeOut(0.5);
       });
     } },
@@ -101,9 +104,8 @@ export default {
       // A loose arc open toward the east, clear of the fountain and columns.
       const f = k.crew(g, ['stu', 'phil', 'alan', 'doug'], [4.2, 0, -2.6, 0.9], 'found', { spots: [[4.0, 0, -1.0, 1.5], [4.4, 0, 0.6, 2.1], [5.3, 0, -3.6, 0.4]], swap: false, still: true });
       f.stu.hold('phone'); f.stu.setPose('phone'); f.doug.setPose('idle_tired');
-      k.extras(g, { clear: true, kind: 'tourist', n: 8, area: [-10, -5, -3.5, 11], walk: 0.5, seed: 4 });
       k.open(g, 'mystery');
-      k.cam(g, [8.6, 1.7, -0.6], [4.4, 1.25, -1.5], { fov: 46 });
+      k.cam(g, [6.6, 1.7, 2.4], [4.6, 1.25, -1.5], { fov: 58 });
       await g.play('fiddle', { kind: 'dial', number: '5550199', label: 'Call the last airline', text: 'Find a flight to Los Angeles' });
       await g.play('inspect', { title: 'Departures', paint: C.flights, spots: [{ x: 0.8, y: 0.25, label: 'Los Angeles: sold out' }, { x: 0.8, y: 0.4, label: 'Burbank: sold out' }] });
       await g.cut(async () => {
@@ -120,8 +122,8 @@ export default {
       passers(g);
       k.open(g, 'sentimental');
       await k.talk(g, 'spot', { with: { jade: f.stu } });
-      k.go(g, { phil: 'a', alan: 'd', doug: [-0.2, 0, -2.4, 0] });
-      k.roam(g, { yaw: 2.4, dist: 6, up: 0.8, fov: 46, lead: 0.4, maxLead: 2.5 });
+      k.go(g, { phil: 'a', alan: 'd', doug: [-1.5, 0, -3.0, 1.2] });
+      k.roam(g, { yaw: 2.9, dist: 5.5, up: 0.5, fov: 44, lead: 0.5, maxLead: 2.4 });
       await g.reach([7.4, 0, -5.2], { text: 'Say goodbye to Jade', r: 1.3 });
       const T = (ids, o) => pairTalk(g, f.stu, j, ids, o);
       await g.cut(async () => {
@@ -143,15 +145,14 @@ export default {
     { id: 'date', title: 'A date to remember', place: 'forecourt', with: DAY, script: [2675, 2700], film: [5248, 5305], async run(g) {
       const { stu, j } = bench(g); j.mark('ring', 0); seat(stu, STU);
       const o = others(g, 'car'); passers(g);
-      k.parked(g, 'bg1', 'luxury', [-13, 0, 3, k.E], { data: { seed: 3 } }); k.parked(g, 'bg2', 'taxi', [-20, 0, 3.2, k.E]);
       k.open(g, 'sentimental');
-      k.solo(g, o.alan); o.alan.place([...o.c.at(-1.4, 0, -0.6)]); o.alan.turn(o.c.at(0.5, 0, -0.2), true); o.phil.turn(o.alan, true); o.doug.turn(o.alan, true);
-      await k.talk(g, 'top.1', { keepCam: true, with: o.phil, turn: false });
+      k.solo(g, o.alan); o.alan.place([...o.c.at(-1.4, 0, -0.6)]); o.phil.place(o.c.at(-2.0, 0, 2.0)); o.doug.place(o.c.at(1.5, 0, -2.6)); o.alan.turn(o.phil, true); o.phil.turn(o.alan, true); o.doug.turn(o.alan, true);
+      await k.talk(g, 'top.1', { keepCam: true, with: o.phil, turn: false, by: { 'top.1': [[1.6, 1.65, -0.6], [-0.6, 1.5, 1.6], 36] } });
       o.alan.turn(o.c.at(0.5, 0, -0.2), true);
-      k.cam(g, [3.6, 1.9, -0.6], [-0.2, 1.25, 2.4], { fov: 46, push: 0 });
+      k.cam(g, [-4.6, 1.9, 0.6], [-0.4, 1.2, 2.3], { fov: 44, push: 0 });
       await g.play('effort', { label: 'Force the top down', text: 'Wrestle the convertible top down', sec: 3.5, actor: o.alan, act: 'shove', sound: 'bump', onStep: (g, s) => { o.c.roll = Math.sin(s.t * 25) * 0.01 * s.kick; } });
       o.c.roll = 0; o.c.state = 'ruined'; g.sound('crunch'); g.effect('debris', { pos: o.c.at(0, 1.4, -0.6), scale: 0.6, color: '#222222' }); g.effect('dust', { pos: o.c.at(0, 1.2, -0.8), scale: 0.8 });
-      await k.talk(g, 'top.2', { with: o.alan });
+      await k.talk(g, 'top.2', { with: o.alan, by: { 'top.2': [[0.2, 1.65, -0.2], [2.0, 1.5, 1.0], 38] } });
       k.board(g, o.c, [o.phil, null, o.alan, o.doug]);
       k.solo(g, stu);
       await g.cut(async () => {

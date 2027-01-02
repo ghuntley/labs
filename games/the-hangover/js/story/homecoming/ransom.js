@@ -137,9 +137,9 @@ export default {
         await k.ask(g, 'Make an offer', [['fix.a', 'fix.ar', { need: 'phil' }], ['fix.b', 'fix.br', { need: 'stu' }]]);
         await k.talk(g, 'bored');
         k.board(g, f.suv, [f.t1, f.chow]); f.t2.remove(); f.suv2.remove(); g.sound('car_door'); f.suv.lights = true; f.suv.place([10, 0, 5.5, -1.75]); k.rev(g, f.suv, 'engine_start');
-        k.put(g, { phil: [-1, 0, 10.5, 2.2], alan: [-2, 0, 9.5, 2.0], stu: [0.5, 0, 9, 2.4] });
+        k.put(g, { phil: [-2.5, 0, 11.5, 2.2], alan: [-3.2, 0, 12.8, 2.0], stu: [0.5, 0, 9, 2.4] });
       });
-      k.roam(g, { yaw: 1.9, dist: 6, up: 0.8, fov: 48, lead: 0.4 });
+      k.roam(g, { yaw: 2.6, dist: 6, up: 0.8, fov: 48, lead: 0.4 });
       await g.reach([3, 0, 6.2], { text: 'Block the SUV', r: 1.5 });
       f.stu.place([3, 0, 6.2, k.E]); f.stu.setPose('hands_up');
       await k.talk(g, 'block', { keepCam: true, gaze: false, by: { 'block.1': [[6.2, 1.5, 7.6], [3, 1.5, 6.2], 40] } });
@@ -149,14 +149,14 @@ export default {
       await k.press(g, 'Dive clear!', { slow: 0.4 });
       await g.cut(async () => {
         f.stu.setPose('idle'); f.stu.play('dodge_r'); g.sound('whoosh');
-        await f.stu.glide([3, 0, 9.6, k.N], 0.5, { ease: 'out' });
+        await f.stu.glide([3, 0, 2.6, k.S], 0.5, { ease: 'out' });
         await k.roll(g, f.suv, [[2.5, 0, 6.6]], { sec: 1.2, face: k.W });
         // Chow leans out of the passenger window.
-        f.chow.stand([...f.suv.at(1.5, 0, 0.2)]); f.chow.turn(f.stu, true); f.suv.doors = { fr: 1 };
-        await k.talk(g, ['dawn.1', 'dawn.2'], { with: f.stu });
+        f.chow.stand([...f.suv.at(1.6, 0, 0.2)]); f.chow.turn(f.stu, true); f.suv.doors = { fr: 1 };
+        await k.talk(g, ['dawn.1', 'dawn.2'], { with: f.stu, by: { 'dawn.1': [[3.9, 1.6, 3.0], [2.3, 1.45, 5.0], 40], 'dawn.2': [[3.4, 1.6, 3.6], [2.3, 1.55, 5.0], 34] } });
         f.suv.seat(f.chow, 1); f.suv.doors = 0; g.sound('car_door');
-        k.skid(g, f.suv, { scale: 1.6 }); k.roll(g, f.suv, ['suv_out'], { sec: 3, through: true });
-        f.stu.turn(f.suv); await k.talk(g, 'dawn.3'); await g.fadeOut(0.5);
+        k.skid(g, f.suv, { scale: 1.0 }); k.roll(g, f.suv, ['suv_out'], { sec: 3, through: true });
+        f.stu.turn([-6, 0, 6.6], true); await k.talk(g, 'dawn.3', { by: { 'dawn.3': [[0.9, 1.6, 3.3], [3, 1.45, 2.6], 36] } }); await g.fadeOut(0.5);
       });
     } },
 

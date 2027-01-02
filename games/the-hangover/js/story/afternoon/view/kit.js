@@ -385,7 +385,7 @@ export class Kit {
     if (!this.R.geo && this.lights.length >= (this.q.lights ?? 8)) return { set() {}, remove() {} };
     const d = { type: o.type || (o.at ? 'spot' : 'point'), pos: this.world(...pos), color, power, range };
     if (o.at) { d.at = this.world(...o.at); d.angle = o.angle ?? 0.7; d.penumbra = o.pen ?? 0.7; }
-    for (const k of ['shadow', 'flicker', 'glow', 'priority', 'bake']) if (o[k] !== undefined) d[k] = o[k];
+    for (const k of ['shadow', 'flicker', 'glow', 'priority', 'bake', 'keep', 'motivate']) if (o[k] !== undefined) d[k] = o[k];
     const l = this.R.light(d) || { set() {}, remove() {} };
     this.lights.push(l); return l;
   }
@@ -411,6 +411,7 @@ export class Kit {
       if (spots && !o.area) { const xs = spots.map(s => s[0]), zs = spots.map(s => s[1]); o = { ...o, area: [Math.min(...xs) - 1, Math.min(...zs) - 1, Math.max(...xs) + 1, Math.max(...zs) + 1] }; }
       const c = this.people.crowd(n, { seed: this.rand.int(1, 999), ...o });
       if (c?.root) { this.root.add(c.root); this.crowds.push(c); }
+      if (c) c.pinned = n;
       if (c?.set && spots) for (let i = 0; i < n; i++) { const [x, z, h, clip, y = 0] = spots[i]; c.set(i, [x, y, z], h, clip || 'idle'); }
       return c;
     } catch (e) { console.warn(e); return null; }
