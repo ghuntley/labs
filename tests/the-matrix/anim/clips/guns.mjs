@@ -139,7 +139,7 @@ fire('smg_fire', SAIM, k => rec(SAIM, two(kick(SF, 0.03 * k, 0.12 * k), SMG_G), 
   const slide = dz => W(F1.at([0.03, 0.08, 0.08 + dz]), { f: 'claw', grip: 1, dir: F1.dir([-1, 0, 0.2]), palm: mul(F1.y, -1), pole: [1, -0.2, 0] });
   def('reload', m => K(m, [[0, PAIM], [0.2, r(mag(-0.1))], [0.45, r(belt)], [0.7, r(mag(-0.06))], [0.8, r(mag(0.02), kick(F1, 0, 0.1)), 'in'], [0.95, r(slide(0))], [1.05, r(slide(-0.08)), 'out'], [m.dur, PAIM]]), { gun: 'reload', upper: true, events: [[0.8, 'mag'], [1.05, 'rack']] });
   // dual: drop both magazines, seat new ones at the belt
-  const up = (x, y = 1.5, z = 0.25) => frame([x, y, z], [0, 1, 0.2], [0, 0.2, -1]);
+  const up = (x, y = 1.5, z = 0.25) => frame([x * 1.1, y + 0.05, z], [x * 0.8, 1, 0.15], [0, 0.15, -1]);
   const dn = (x, y = 1.05) => frame([x, y, 0.15], [0, -0.3, 1], [0, 1, 0.3]);
   def('dual_reload', m => K(m, [[0, DAIM], [0.25, st(dual(up(-0.25), up(0.25)), DB), 'out'], [0.5, st(dual(up(-0.27, 1.55), up(0.27, 1.55)), DB)], [0.85, st(dual(dn(-0.2), dn(0.2)), DB)], [1.0, st(dual(dn(-0.2, 1.0), dn(0.2, 1.0)), DB), 'in'], [m.dur, DAIM]]), { dur: 1.3, gun: 'reload', upper: true, events: [[1.0, 'mag']] });
 }
@@ -193,8 +193,11 @@ function diveClip(m, pose, o = {}) {
 }
 const dAir = o => fly({ look: [0, 1.4, 10], lookW: 1, ...o });
 // Forward: the mirrored subway dive, stretched long with the trailing leg straight.
-const DFWD = dAir({ hip: [0, 1.1, -0.1], rot: [65, -10, 0], spine: [-24, 8, 0], ...gunsAt([0, 1.35, 0.8]),
-  fL: leg([0.14, 0.5, 0.35], { pole: [0, 0.6, 1], pitch: 30 }), fR: leg([-0.12, 0.15, -0.25], { pitch: 65 }) });
+// Chest up over a long split, the right gun leading and the left arm swept out for balance.
+const DFWD = dAir({ hip: [0, 1.1, -0.1], rot: [48, 12, 0], spine: [-26, 8, 0],
+  R: hold('R', frame([-0.1, 1.45, 0.85], FW, [0.3, 1, 0]), { pole: [-0.6, -1, 0] }),
+  L: hold('L', frame([0.5, 1.45, -0.05], [0.5, 0.2, 1], [0, 1, -0.2]), { pole: [0.6, -0.6, -0.6] }),
+  fL: Air([0.14, 0.62, 0.12], { ank: [35, 0, 0], pole: [0, 0.4, 1] }), fR: Air([-0.14, 0.85, -0.92], { ank: [60, 0, 0], pole: [0, -1, 0.3] }) });
 // Sideways to the right: laid out on the side, head leading.
 const DSIDE = dAir({ hip: [0, 1.0, 0], rot: [10, 0, -70], spine: [10, 0, 20], ...gunsAt([-0.3, 1.2, 0.55]),
   fL: leg([0.15, 0.2, 0.0], { pitch: 50 }), fR: leg([-0.15, 0.4, 0.3], { pole: [0, 0.5, 1], pitch: 40 }) });

@@ -47,7 +47,7 @@ export const react = {
   // Choose the clip shown for a combat one-shot. May set actFlip and whirlTo.
   reactFor(name, c, a) {
     const f = a.f, act = a.act;
-    this.whirlTo = 0; this.fallFrom = 0;
+    this.wasJolt = this.jolt; this.whirlTo = 0; this.fallFrom = 0; this.jolt = false;
     if (!T.variety || !f || !act || act.seq !== f.seq || act !== this.act) return c;
     const prev = this.prevClip;
 
@@ -61,6 +61,11 @@ export const react = {
     }
     if (name === 'get_up') return (!this.lastLow || this.lastLow === 'down') && !/front/.test(this.lastLowC || '') ? this.pick('get_up_f', name) : c;
     if (!REACTS.test(name)) return c;
+    // struck while lying on the floor: the body jolts where it lies
+    const lying = prev?.m.h && prev.m.thud && this.actT > prev.m.thud - 0.05;
+    if (lying && (/^(hit_|stagger)/.test(name) && f.state === 'held' || this.wasJolt && /^(knockdown|death_)/.test(name))) {
+      this.actFlip = this.prevFlip; this.fallFrom = 2; this.jolt = true; return prev;
+    }
 
     const h = this.blowTaken(a), kind = h?.blow, side = h?.side || 0, shot = h?.kind === 'bullet';
     const twist = side ? 'twist' : kind;
@@ -142,12 +147,13 @@ export const react = {
       const at = f.thud * (act.speed || 1) + (act.t || 0);
       this.sync = clamp(at, thud / 1.45, thud * 1.3);
     }
-    if (thud && !own && !this.vic && /^(launched|thrown|knockdown)/.test(c.name) && a.mode === 'fixed') this.carry = { t: act.t || 0, still: 0, on: false, y: this.rp[1], top: this.rp[1] };
+    if (thud && !own && !this.vic && /^(launched|thrown|knockdown)/.test(c.name) && a.mode === 'fixed') this.carry = { t: act.t || 0, still: 0, on: false, done: false, give: 0, y: this.rp[1], top: this.rp[1] };
   },
 
   // Adjust the clip time of a reaction.
   reactTime(a, act, c, t, dt) {
     const f = a.f, m = c.m;
+    if (this.jolt) return Math.min(c.dur, m.thud + 0.08 + t * 1.5);
     if (this.sync) {
       const s = this.sync, k = m.thud;
       t = t < s ? (t / s) * k : k + ((t - s) / (c.dur - s)) * (c.dur - k);
@@ -166,23 +172,26 @@ export const react = {
 
   // A body a script hurls through the air stays up while it travels and lands when it stops.
   carryTime(a, act, c, t, dt, C) {
-    const thud = c.m.thud, v = this.rawV || 0;
+    const thud = c.m.thud, v = this.rawV || 0, sp = act.speed || 1;
     if (!C.on && !C.done) {
       if (v > 2 && t < 0.25) { C.on = true; C.t = t; }
       else if (t >= 0.25) { this.carry = null; return t; }
       else return t;
     }
-    const hold = thud * 0.8;
+    const apex = thud * 0.47, near = thud * 0.9;
     if (C.on) {
       C.top = Math.max(C.top, this.rp[1]);
       C.still = v < 0.6 ? C.still + dt : 0;
-      if (C.still > 0.03 || C.t > 3) { C.on = false; C.done = true; C.t = Math.max(C.t, thud * 0.85); this.cut = 0.06; }
-      else {
-        // ease toward the moment before impact for as long as the flight lasts
-        const sp = act.speed || 1;
-        C.t = C.t < hold * 0.6 ? C.t + dt * sp : C.t + (hold - C.t) * (1 - Math.exp(-2.5 * dt));
-      }
-    } else C.t = Math.min(c.dur, C.t + dt * Math.max(1.2, act.speed || 1));
+      const rise = C.top - C.y, falling = this.rp[1] < C.top - 0.03;
+      if (C.still > 0.03) { C.on = false; C.done = true; }
+      else if (falling && rise > 0.1) {
+        // come down with the carrier
+        const u = clamp((C.top - this.rp[1]) / rise, 0, 1);
+        C.t = Math.max(C.t, Math.min(lerp(apex, near, u), C.t + dt * 3));
+      } else if (C.t < apex) C.t = Math.min(apex, C.t + dt * Math.max(sp, 1.3));
+      else if (C.t < thud * 0.7) C.t += (thud * 0.7 - C.t) * (1 - Math.exp(-2 * dt));
+    }
+    if (C.done) C.t = Math.min(c.dur, C.t + dt * (C.t < thud ? Math.max(2.2, sp) : Math.max(1.2, sp)));
     return C.t;
   },
 
@@ -212,8 +221,7 @@ export const react = {
     const d = this.dyaw;
     const own = this.act && this.act.seq === f.seq;
     if (Math.abs(d) > T.turnEaseMinRad && (own || this.actClip) && !(this.actClip?.name === 'wall_kick')) {
-      let lag = wrap(this.lag - d);
-      lag = clamp(lag, -T.turnEaseMaxRad, T.turnEaseMaxRad);
+      const lag = wrap(this.lag - d);
       this.lag = lag; this.turning = false;
       for (const ft of this.feet) { ft.planted = false; ft.lock = false; ft.w = 0; ft.step = -1; }
       // a strike must face its target by the time it lands

@@ -276,8 +276,8 @@ const airG = o => fly({ look: [0, 1.5, 5], lookW: 1, ch: { look: 0.5 }, ...o });
 {
   const y = 1.6;
   const HANGC = airG({ hip: [0, y, 0], rot: [6, -15, 0], spine: [6, 8, 0],
-    fL: kickF([0.12, y - 0.2, 0.36], { dir: [0, -0.8, 0.6], up: [0, 0.6, 0.8], pole: [0.1, 1, 1] }),
-    fR: kickF([-0.14, y - 0.36, 0.2], { dir: [0, -0.9, 0.4], up: [0, 0.4, 0.9], pole: [-0.2, 0.8, 1] }),
+    fL: shin([0.16, y - 0.22, 0.34], [0.3, 1, 1], 50),
+    fR: shin([-0.2, y - 0.36, 0.18], [-0.5, 0.8, 1], 55),
     L: O([0.6, y + 0.5, 0.25], { f: 'claw', dir: [0.8, 0, 0.6], palm: [-0.3, -1, 0.3], pole: [0.3, -1, -0.3] }),
     R: O([-0.66, y + 0.58, -0.15], { f: 'knife', dir: [-1, -0.1, -0.2], palm: [0, -1, 0], pole: [-0.3, -1, -0.5] }) });
   const CK = airG({ hip: [0, y - 0.1, 0.15], rot: [-25, 10, 0], spine: [15, -5, 0], fR: pushF([0, y - 0.05, 1.05]), fL: kickF([0.15, y - 0.6, 0.0], { dir: [0, -0.7, 0.7], up: [0, 0.7, 0.7], pole: [0, 0.5, 1] }),
@@ -414,11 +414,11 @@ def('thrown', m => fallBack(m, { h: 0.4, drop: 0.1, land: 0.7, roll: 35, spin: -
   const sag = st({ hip: [0, 0.8, -0.14], rot: [4, 0, 3], spine: [14, 0, 4], head: [22, 8, 5], L: W([0.45, 1.05, -0.18], { f: 'open', pole: [0.5, -1, 0] }), R: W([-0.42, 0.98, -0.15], { f: 'open', pole: [-0.5, -1, 0] }),
     fL: { at: [0.18, 0, 0.15] }, fR: { at: [-0.18, 0, 0.05] } }, WS);
   const off = st({ hip: [0, 0.76, -0.06], rot: [16, -12, 0], spine: [26, 5, 0], look: null, lookW: 0, head: [12, 0, 0], L: H([0.25, 1.05, 0.3], { f: 'loose' }), R: H([-0.22, 1.08, 0.28], { f: 'loose' }), fL: { at: [0.16, 0, 0.22] }, fR: { at: [-0.18, 0, -0.2] } });
-  const lag = { lag: { hip: 0, spine: 0, head: 0.02, arm: 0.02 } };
-  def('wall_slam', m => K(m, [[0, G], [0.07, WS, 'snap'], [0.17, st({ head: [22, 5, 0], spine: [6, 0, 0] }, WS), 'out'], [0.4, sag, 'in'], [0.62, off], [m.dur, G]], lag), { face: 'pain', fade: 0.04 });
+  const lag = { lag: { hip: 0, spine: 0, head: 0.02, arm: 0 } };
+  def('wall_slam', m => K(m, [[0, G], [0.09, WS, 'out3'], [0.17, st({ head: [22, 5, 0], spine: [6, 0, 0] }, WS), 'out'], [0.4, sag, 'in'], [0.62, off], [m.dur, G]], lag), { face: 'pain', fade: 0.04 });
   // Shoulder first, twisted against the wall.
   const WT = st({ rot: [-4, -35, 4], spine: [-6, -25, 6], head: [-10, -35, 8], L: W([0.2, 1.35, 0.05], { f: 'open', pole: [0.5, -1, 0] }), R: W([-0.45, 1.5, -0.22], { f: 'open', pole: [-0.5, -1, 0] }) }, WS);
-  variant('wall_slam2', m => K(m, [[0, G], [0.07, WT, 'snap'], [0.17, st({ head: [18, -25, 5], spine: [8, -20, 6] }, WT), 'out'],
+  variant('wall_slam2', m => K(m, [[0, G], [0.09, WT, 'out3'], [0.17, st({ head: [18, -25, 5], spine: [8, -20, 6] }, WT), 'out'],
     [0.42, st({ rot: [8, -30, 4], spine: [18, -10, 4], head: [20, -10, 5], L: H([0.2, 1.1, 0.25], { f: 'loose' }) }, sag), 'in'], [0.64, off], [m.dur, G]], lag), { dur: 1, face: 'pain', fade: 0.04 });
 }
 // Convulsions.
@@ -468,7 +468,7 @@ def('absorb_dive', m => {
 }, { ...AIR, face: 'focus', fade: 0.06 });
 def('burst_out', m => {
   const BO = st({ hip: [0, 0.97, 0], rot: [-5, 0, 0], spine: [-18, 0, 0], look: null, lookW: 0, head: [-30, 0, 0], ch: { look: 0, mouth: 0.6 },
-    ...sym(H([0.7, 1.6, -0.1], { f: 'open', pole: [0, -1, -0.3] })), ...legs({ at: [0.22, 0, 0], yaw: 15 }) });
+    ...sym(H([0.72, 1.42, -0.08], { f: 'open', dir: [1, -0.1, 0], palm: [0, -0.3, 1], pole: [0, -1, -0.3] })), ...legs({ at: [0.22, 0, 0], yaw: 15 }) });
   const curl = st({ hip: [0, 0.85, 0], rot: [15, 0, 0], spine: [30, 0, 0], look: null, lookW: 0, head: [25, 0, 0], ch: { look: 0 }, ...sym(H([-0.05, 1.25, 0.25], { f: 'fist', pole: [1, -0.5, 0] })), ...legs({ at: [0.22, 0, 0], yaw: 15 }) });
   const settle = st({ look: [0, 0.6, 1.5], lookW: 0.8, ...sym(H([0.3, 0.98, 0.12], { f: 'open' })) }, CALM);
   return K(m, [[0, curl], [0.18, BO, 'snap'], [0.8, st({ spine: [-14, 0, 0], head: [-22, 0, 0], ch: { mouth: 0.2 } }, BO)], [1.4, settle], [m.dur, CALM]], NOLAG);
@@ -499,8 +499,8 @@ def('power_up', m => {
   const one = o => g(o, GUARD_ONE);
   const P1 = one({ hip: [0, 0.9, 0.12], rot: [4, -45, 0], spine: [4, -8, 0], fL: { at: [0.12, 0, 0.35] }, fR: { pitch: 20 }, L: palmS('L', [0.02, 1.4, 0.85]) });
   def('one_palm', m => strike(m, { base: GUARD_ONE, hit: P1, hold: 0.12 }), { dur: 0.45, hits: [0.16], limb: 'handL' });
-  const F1 = one({ hip: [0, 0.91, 0.1], rot: [3, -40, 0], spine: [3, 5, 0], fL: { at: [0.12, 0, 0.32] }, L: fist('L', [0.06, 1.55, 0.82], { dir: [0.1, 0.3, 1], palm: [0.3, 0.6, -0.6], pole: [0.6, -1, 0] }) });
-  def('one_flick', m => strike(m, { base: GUARD_ONE, wind: one({ hip: [0, 0.92, 0.05], L: fist('L', [-0.1, 1.45, 0.3], { dir: [-0.6, 0.8, 0], palm: [0, 0, -1], pole: [0.3, -0.5, 1] }) }), windT: 0.06, hit: F1, after: g({ L: { at: [0.16, 1.5, 0.8], keep: 1 } }, F1) }), { dur: 0.45, hits: [0.17], limb: 'handL' });
+  const F1 = one({ hip: [0, 0.91, 0.1], rot: [3, -40, 0], spine: [3, 5, 0], fL: { at: [0.12, 0, 0.32] }, L: fist('L', [0.06, 1.55, 0.82], { dir: [0.1, 0.4, 1], palm: [-0.6, 0.7, -0.3], pole: [0.5, -1, 0] }) });
+  def('one_flick', m => strike(m, { base: GUARD_ONE, wind: one({ hip: [0, 0.92, 0.05], L: fist('L', [-0.04, 1.45, 0.34], { dir: [-0.4, 0.9, 0.2], palm: [-0.5, 0, -0.8], pole: [0.4, -1, 0.4] }) }), windT: 0.07, windE: 'io', hit: F1, after: g({ L: { at: [0.16, 1.5, 0.8], keep: 1 } }, F1) }), { dur: 0.45, hits: [0.17], limb: 'handL' });
   const I0 = one({ hip: [0, 0.92, 0.1], rot: [2, -40, 0], spine: [2, 0, 0], fL: { at: [0.12, 0, 0.3] }, L: W([0, 1.38, 0.52], { f: 'knife', dir: FW, palm: RT, pole: [0.4, -1, -0.3] }) });
   const I1 = one({ hip: [0, 0.9, 0.18], rot: [5, -60, 0], spine: [5, -15, 0], fL: { at: [0.12, 0, 0.35] }, L: fist('L', [0, 1.38, 0.68], { palm: RT }) });
   def('one_inch1', m => K(m, [[0, GUARD_ONE], [0.16, I0, 'out'], [0.25, I0], [0.3, I1, 'in'], [0.55, I1, 'out'], [m.dur, GUARD_ONE]], NOLAG), { dur: 0.8, hits: [0.3], limb: 'handL' });

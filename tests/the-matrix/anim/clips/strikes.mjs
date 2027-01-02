@@ -38,9 +38,9 @@ export const ELBOW = g({ hip: [0.02, 0.84, 0.26], rot: [8, 25, 0], spine: [6, 35
 st('elbow', 'foreArmR', m => strike(m, { hit: ELBOW, after: g({ spine: [6, 42, 8] }, ELBOW) }), { reach: 0.85 });
 
 export const BACKF = g({ hip: [0.02, 0.84, 0.12], rot: [6, -30, 0], spine: [6, 22, 0], fL: { at: [0.13, 0, 0.42] },
-  L: fist('L', [0.06, 1.52, 0.84], { dir: [0.1, 0.3, 1], palm: [0.3, 0.6, -0.6], pole: [0.6, -1, 0] }), R: chin('R') });
+  L: fist('L', [0.06, 1.52, 0.84], { dir: [0.1, 0.4, 1], palm: [-0.6, 0.7, -0.3], pole: [0.5, -1, 0] }), R: chin('R') });
 st('backfist', 'handL', m => strike(m, {
-  wind: g({ hip: [0, 0.83, 0.06], spine: [6, -10, 0], L: fist('L', [-0.12, 1.45, 0.3], { dir: [-0.6, 0.8, 0], palm: [0, 0, -1], pole: [0.3, -0.5, 1] }) }), windT: 0.06,
+  wind: g({ hip: [0, 0.83, 0.06], spine: [6, -4, 0], L: fist('L', [-0.04, 1.45, 0.36], { dir: [-0.4, 0.9, 0.2], palm: [-0.5, 0, -0.8], pole: [0.4, -1, 0.4] }) }), windT: 0.07, windE: 'io',
   hit: BACKF, after: g({ L: { at: [0.16, 1.48, 0.82], keep: 1 } }, BACKF) }));
 
 export const KNIFE = g({ hip: [0.02, 0.8, 0.16], rot: [10, 10, 0], spine: [10, 25, 6], fL: { at: [0.14, 0, 0.44] }, fR: { pitch: 30, yaw: -25 },
@@ -117,6 +117,6 @@ const swAt = (a, o = {}) => { const r = a * Math.PI / 180, c = Math.cos(r), n = 
   fR: shin([0.08 + n * 0.86, 0.14, 0.12 + c * 0.86], [c * 0.7, 1, -n * 0.7], 30),
   L: W([0.42, 0.1, 0.25], { f: 'flat', dir: FW, palm: DN, pole: [1, 0.5, -0.3] }), R: H([-0.5, 1.3, 0.1], { f: 'knife', pole: [-0.5, -1, -0.3] }), ...o }, SW0); };
 // Drop onto the lead leg and scythe the rear leg across the front.
-st('sweep', 'footR', m => K(m, [[0, G], [0.15, swAt(-110, { hip: [0.05, 0.5, 0.05] }), 'out'], [0.25, swAt(-60), 'in'], [m.hit, swAt(0), 'lin'], [m.hit + 0.12, swAt(50), 'out'],
+st('sweep', 'footR', m => K(m, [[0, G], [0.16, swAt(-100, { hip: [0.05, 0.52, 0.05] }), 'io'], [0.25, swAt(-60), 'in'], [m.hit, swAt(0), 'lin'], [m.hit + 0.12, swAt(50), 'out'],
   [0.54, g({ hip: [0.03, 0.55, 0.08], rot: [20, 0, 5], spine: [15, 5, 0], fL: { at: [0.15, 0, 0.15], yaw: 20 }, fR: shin([-0.3, 0.25, 0.2], [-0.3, 0.6, 1], 30), L: O([0.3, 0.7, 0.4], { f: 'knife' }), R: O([-0.35, 0.8, 0.2], { f: 'knife' }) })],
   [0.64, g({ hip: [0, 0.66, 0.05], rot: [15, -20, 0] })], [m.dur, G]]));

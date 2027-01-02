@@ -175,7 +175,7 @@ export const context = {
     if (ONEHAND[name] && (this.baseName === 'guard_one' || (a.f && this.ctx.g?.combat?.can?.(a, 'onehand')))) c = this.pick(ONEHAND[name], name);
 
     this.whirlTo = 0; this.fallFrom = 0;
-    if (a.f && !pref) { const r = this.reactFor(name, c, a); if (r !== c) return r; }
+    if (a.f && !pref) { const r = this.reactFor(name, c, a); if (r !== c || this.jolt) return r; } else this.jolt = false;
     if (name === 'struggle' && /^choked/.test(this.baseName)) return this.pick(this.baseName === 'choked_rear' ? 'struggle_rear' : 'struggle_choked', name);
     // posture
     const p = this.postureNow(a);

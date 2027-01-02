@@ -39,7 +39,7 @@ export const TUNE = {
   contactInSec: 0.14, contactOutSec: 0.22, contactRangeM: 0.4, contactLungeM: 0.25,
 
   // impact
-  impactLeadSec: 0.05, corpseSpreadRad: 0.5, turnEaseMinRad: 0.45, turnEaseMaxRad: 2.2, turnEaseSec: 0.14,
+  impactLeadSec: 0.05, corpseSpreadRad: 0.5, turnEaseMinRad: 0.45, turnEaseSec: 0.14,
   flinchRad: 0.28, flinchFreq: 16, flinchZeta: 0.45, recoilM: 0.05, recoilRad: 0.35,
 
   // face

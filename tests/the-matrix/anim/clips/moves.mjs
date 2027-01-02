@@ -28,7 +28,7 @@ export const shin = (at, pole, point = 50, o = {}) => Air(at, { pole, ank: [poin
 export function strike(m, o) {
   const base = o.base || G, end = o.end || base, t = o.t ?? m.hit, hold = o.hold ?? Math.min(0.07, (m.dur - t) * 0.25);
   const keys = [[0, o.start || base]];
-  if (o.wind) keys.push([o.windT ?? t * 0.45, o.wind, o.windE || 'out']);
+  if (o.wind) keys.push([o.windT ?? t * 0.45, o.wind, o.windE || ((o.windT ?? 1) < 0.1 ? 'io' : 'out')]);
   if (o.pre) keys.push(...o.pre);
   keys.push([t, o.hit, o.hitE || (o.wind || o.pre ? 'hit' : 'drive')]);
   const from = keys[keys.length - 2][1];

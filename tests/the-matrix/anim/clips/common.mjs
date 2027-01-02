@@ -310,12 +310,14 @@ export function bridge(src, t0, t1, a, b, o = {}) {
   else if (o.align === 'end') s.yaw(bearing(Z) - bearing(s.f[s.n - 1]));
   else if (a) s.yaw(bearing(a) - bearing(s.f[0]));
   if (o.yaw) s.yaw(o.yaw);
-  if (a) s.center(0, a.p[0], a.p[2]); else s.center(b ? -1 : 0, b ? b.p[0] : 0, b ? b.p[2] : 0);
+  // `anchor` starts the slice over the origin even without a starting pose
+  const A0 = a || (o.anchor ? { p: [0, 0, 0] } : null);
+  if (A0) s.center(0, A0.p[0], A0.p[2]); else s.center(b ? -1 : 0, b ? b.p[0] : 0, b ? b.p[2] : 0);
   if (o.lift) s.shift(0, o.lift, 0);
   const fps = o.fps || (o.dur < 1.3 ? 60 : 30);
   s = o.warp ? s.warp(o.warp.map(([u, t]) => [u * o.dur, t - t0]), fps) : s.retime(o.dur, fps);
-  if (a && b) {
-    const z = s.f[s.n - 1], turn = L.M.wrap(bearing(b) - bearing(z)) * (o.turn ?? 1), c0 = [z.p[0], z.p[2]];
+  if (A0 && b) {
+    const z = s.f[s.n - 1], turn = a ? L.M.wrap(bearing(b) - bearing(z)) * (o.turn ?? 1) : 0, c0 = [z.p[0], z.p[2]];
     // progress measured by how far the hips have moved
     const acc = [0]; for (let i = 1; i < s.n; i++) acc.push(acc[i - 1] + len(sub(s.f[i].p, s.f[i - 1].p)) + 0.002);
     const [w0, w1] = o.spread || [0, 1];

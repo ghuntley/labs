@@ -206,7 +206,10 @@ export const procedural = {
     if (this.carry && c === this.actClip && T.liftComp) {
       // height the script gives a hurled body stands in for the height baked into the fall
       const C = this.carry;
-      if (C.on || C.done) lift = Math.min(Math.max(0, this.rp[1] - C.y), Math.max(0, P.p[1] - 0.95)) * this.k;
+      if (C.on || C.done) {
+        C.give = Math.max(C.give, Math.min(1, (C.top - C.y) / 0.6));
+        lift = Math.max(0, P.p[1] - 0.95) * C.give * 0.8 * this.k;
+      }
     }
     else if (T.liftComp && m.lift && c === this.actClip && !own) {
       const g = this.ctx.world?.ground?.(this.rp[0], this.rp[1], this.rp[2], 0.1);

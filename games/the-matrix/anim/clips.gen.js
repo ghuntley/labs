@@ -160,7 +160,7 @@ export const META = {
   rise: {dur:2.5,loop:false,hold:false,upper:false,root:false,hits:[],start:'down'},
   power_up: {dur:1.5,loop:false,hold:false,upper:false,root:false,hits:[]},
   one_palm: {dur:0.45,loop:false,hold:false,upper:false,root:false,hits:[0.16],limb:'handL',reach:0.92,at:[0.02,1.4,0.84]},
-  one_flick: {dur:0.45,loop:false,hold:false,upper:false,root:false,hits:[0.17],limb:'handL',reach:0.85,at:[0.06,1.54,0.77]},
+  one_flick: {dur:0.45,loop:false,hold:false,upper:false,root:false,hits:[0.17],limb:'handL',reach:0.85,at:[0.06,1.53,0.77]},
   one_inch1: {dur:0.8,loop:false,hold:false,upper:false,root:false,hits:[0.3],limb:'handL',reach:0.76,at:[0,1.38,0.68]},
   pistol_aim: {dur:2,loop:true,hold:false,upper:false,root:false,hits:[]},
   pistol_idle: {dur:3,loop:true,hold:false,upper:false,root:false,hits:[]},

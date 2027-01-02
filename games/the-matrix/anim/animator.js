@@ -460,6 +460,10 @@ export class Animator {
         if (mode === 'add') c.frame(0, this.ref);
         if (mode === 'full' && a.f && act.seq === a.f.seq && HELD.test(a.f.state)) { this.moveW = 0; this.speed = 0; this.acc = 0; this.moving = false; this.stopV = 0; this.peakV = 0; }
         this.auto = null;
+      } else if (prev && prevMode === 'full' && prev.m.thud && this.actT < prev.m.thud + 0.05 && this.actT > 0.1 && posture === 'down' && !/front/.test(key)) {
+        // cut short in mid-air onto the floor: finish the fall
+        this.play(prev.name, 0.05, { t: Math.max(this.actT, prev.m.thud * 0.8), rate: 1.8, shift: true, base: key });
+        prev.sample(this.auto.t, P); fade = 0.05; this.cut = undefined;
       } else if (prev && prevMode !== 'add' && prevMode !== 'kick') {
         fade = prev.m.fadeOut ?? (prev.m.hits ? 0.18 : T.fadeOutSec);
         if (this.lastEnd && (this.lastEnd === key || this.lastEnd === a.base)) { this.baseT = 0; base.sample(0, P); if (this.baseFlip) P.mirror(); fade = 0.1; }
@@ -492,7 +496,7 @@ export class Animator {
         if (this.juggle === 2) { this.landT += dt * 1.3; t = Math.min(c.dur, this.landT); }
       }
       if (this.runOn && c.loop) t += this.runOn;
-      if (this.sync || this.leadTo || this.carry) t = this.reactTime(a, act, c, t, dt);
+      if (this.sync || this.leadTo || this.carry || this.jolt) t = this.reactTime(a, act, c, t, dt);
       this.actT = t;
       const S = this.tmp;
       c.sample(t, S, this.lod < 2);

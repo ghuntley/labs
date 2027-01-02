@@ -44,8 +44,8 @@ export const HIT_GUT = g({ hip: [0, 0.74, -0.2], rot: [28, -15, 0], spine: [40, 
 R_('hit_gut', m => react(m, HIT_GUT, { t: 0.1, hold: 0.25, after: g({ spine: [44, 5, 4], hip: [0, 0.72, -0.2] }, HIT_GUT) }));
 // A kick to the lead leg: the knee buckles inward.
 V_('hit_leg', 'hit_gut', m => {
-  const b = g({ hip: [0.02, 0.68, -0.04], rot: [12, -30, 8], spine: [16, 10, 10], lookW: 0.4, head: [12, 0, 0], ...loose, fL: { at: [0.06, 0, 0.25], yaw: -30, pitch: 25, pole: [-0.6, 0, 1] } });
-  return react(m, b, { t: 0.1, hold: 0.15, after: g({ hip: [0.02, 0.66, -0.06] }, b), mid: g({ hip: [0, 0.78, -0.06], spine: [12, 12, 4], fL: { at: [0.12, 0, 0.22] } }) });
+  const b = g({ hip: [0.02, 0.74, -0.04], rot: [12, -30, 8], spine: [16, 10, 10], lookW: 0.4, head: [12, 0, 0], ...loose, fL: { at: [0.06, 0, 0.25], yaw: -30, pitch: 25, pole: [-0.6, 0, 1] } });
+  return react(m, b, { t: 0.1, hold: 0.15, after: g({ hip: [0.02, 0.72, -0.06] }, b), mid: g({ hip: [0, 0.78, -0.06], spine: [12, 12, 4], fL: { at: [0.12, 0, 0.22] } }) });
 });
 export const HIT_HEAVY = g({ hip: [0, 0.86, -0.25], rot: [-14, -20, 5], spine: [-25, 25, 8], lookW: 0, head: [-30, 25, 10],
   L: fling('L', [0.45, 1.5, 0.3]), R: fling('R', [0.45, 1.35, 0.15]), fL: Air([0.14, 0.2, 0.3], { pitch: -20 }), fR: { at: [-0.2, 0, -0.45] } });
@@ -200,7 +200,7 @@ export const DEAD_B = P(DOWN, { head: [-5, 35, 0], ch: { look: 0 }, L: W([0.5, 0
   R: W([-0.38, 0.05, 0.0], { pole: [-1, 0.2, 0], dir: [-0.2, 0, 1], palm: UP }), fR: Air([-0.22, 0.1, 0.8], { dir: [-0.5, 1, 0.4], up: [0, 0.4, -1], pole: [-0.4, 1, 0] }) });
 export const DEAD_F = P(PRONE, { ch: { look: 0 } });
 const D_ = (name, fn, end, thud) => def(name, fn, { face: 'pain', fade: 0.06, end, noik: 1, phys: 1, thud });
-D_('death_back', m => bridge('u1_Death01', 0.05, 1.75, null, solve(DEAD_B), { dur: m.dur, heading: 0, headingAt: 1.7, smooth: 0.5, warp: [[0, 0.05], [0.43, 1.05], [1, 1.75]], fout: 0.45 }), 'dead_back', 0.6);
+D_('death_back', m => bridge('u1_Death01', 0.05, 1.75, null, solve(DEAD_B), { dur: m.dur, anchor: 1, heading: 0, headingAt: 1.7, smooth: 0.5, warp: [[0, 0.05], [0.43, 1.05], [1, 1.75]], fout: 0.45 }), 'dead_back', 0.6);
 // Other ways of going down, so a crowd does not fall in step. These are only chosen for bodies
 // combat kills, which stay where they fell, so each may rest as it landed.
 const DV = (name, fn, end, thud, o = {}) => variant(name, fn, { dur: 1.4, hold: true, face: 'pain', fade: 0.06, end, noik: 1, phys: 1, thud, ...o });
@@ -216,10 +216,10 @@ export function lying(src, t, o = {}) {
   return p;
 }
 // Legs fold and the body sits down hard before tipping back.
-DV('death_back2', m => bridge('c90_18', 0.6, 1.9, null, lying('c90_18', 1.9), { dur: m.dur, heading: 0, warp: [[0, 0.6], [0.4, 1.07], [1, 1.9]], fout: 0.75, settle: t => smooth((t - 0.5) / 0.2) }), 'dead_back', 0.56);
+DV('death_back2', m => bridge('c90_18', 0.6, 1.9, null, lying('c90_18', 1.9), { dur: m.dur, anchor: 1, heading: 0, warp: [[0, 0.6], [0.4, 1.07], [1, 1.9]], fout: 0.75, settle: t => smooth((t - 0.5) / 0.2) }), 'dead_back', 0.56);
 // Hurled off the feet by a heavy blow.
 DV('death_back3', m => knock(m.dur, { start: STAND, end: lying('u2_Hit_Knockback', 0.73, { mirror: true, slack: 0.3 }), land: 0.52, h: 0.05, roll: 20, mirror: true }), 'dead_back', 0.52);
-DV('death_back4', m => bridge('u1_Death01', 0.05, 1.75, null, lying('u1_Death01', 1.75, { mirror: true, slack: 0.2 }), { dur: m.dur, heading: 0, headingAt: 1.7, mirror: true, smooth: 0.5, warp: [[0, 0.05], [0.42, 1.05], [1, 1.75]], fout: 0.45 }), 'dead_back', 0.59);
+DV('death_back4', m => bridge('u1_Death01', 0.05, 1.75, null, lying('u1_Death01', 1.75, { mirror: true, slack: 0.2 }), { dur: m.dur, anchor: 1, heading: 0, headingAt: 1.7, mirror: true, smooth: 0.5, warp: [[0, 0.05], [0.42, 1.05], [1, 1.75]], fout: 0.45 }), 'dead_back', 0.59);
 
 const slump = (o) => P(STAND, { look: null, lookW: 0, ch: { look: 0 }, ...o });
 const limp = (at_, o = {}) => H(at_, { f: 'relaxed', pole: [0.5 * Math.sign(at_[0] || 1), -0.4, -1], ...o });

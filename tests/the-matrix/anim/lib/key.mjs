@@ -280,6 +280,8 @@ export const EASE = {
   hit: u => 0.2 * u + 0.8 * u * u * (0.5 + 0.5 * u),
   // straight out of guard: moving at once, still fastest at contact
   drive: u => 0.45 * u + 0.55 * u * u,
+  // straight out of guard: moving at once, still fastest at contact
+  drive: u => 0.45 * u + 0.55 * u * u,
   snap: u => 1 - (1 - u) ** 4,
   back: u => { const c = 1.4; return 1 + (c + 1) * (u - 1) ** 3 + c * (u - 1) ** 2; },
   hold: u => (u < 1 ? 0 : 1),
