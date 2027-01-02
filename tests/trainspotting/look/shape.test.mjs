@@ -18,6 +18,13 @@ async function figure(id) {
     at('position', Float32Array.from(d.v[p.k + '.p'], v => v / 8000), 3); at('skinIndex', d.v[p.k + '.j'], 4); at('skinWeight', d.v[p.k + '.w'], 4, true);
     g.setIndex(new THREE.BufferAttribute(d.v[p.k + '.i'], 1)); return { g, kind: p.kind };
   });
+  if (d.face) {
+    const { readRig, readHead, plainHead } = await import('../../../games/trainspotting/js/cast/look/rig.js');
+    const h = plainHead(readHead(readRig(await load('look/rig.bin')), await load(`look/${d.face}.bin`), d.v)), g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(h.P, 3)); g.setAttribute('skinIndex', new THREE.BufferAttribute(h.J, 4));
+    g.setAttribute('skinWeight', new THREE.BufferAttribute(h.W, 4, true)); g.setIndex(new THREE.BufferAttribute(h.I, 1));
+    parts.push({ g, kind: 'head' });
+  }
   const root = new THREE.Group(), rest = d.joints.map(j => new THREE.Vector3(...j)), bones = rig.bones.map(n => Object.assign(new THREE.Bone(), { name: n }));
   bones.forEach((b, i) => { const p = rig.parent[i]; if (p < 0) { b.position.copy(rest[i]); root.add(b); } else { b.position.subVectors(rest[i], rest[p]); bones[p].add(b); } });
   const f = { asset: { d, parts }, bones, rest, root }; f.shape = new Shape(f); return f;
