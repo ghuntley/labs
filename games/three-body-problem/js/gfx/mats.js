@@ -122,7 +122,7 @@ export function patch(m, kind = 'surf', o = {}) {
       vWN = inverseTransformDirection(transformedNormal, viewMatrix);`);
     const split = SUN.split && !rig;
     if (split) f = f.replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n' + SUN_PARS);
-    if (sss || S?.shade) f = f.replace('#include <lights_physical_pars_fragment>', directChunk(THREE.ShaderChunk.lights_physical_pars_fragment, { sss, shade: S?.shade }));
+    if (sss || S?.shade) f = f.replace('#include <lights_physical_pars_fragment>', directChunk(THREE.ShaderChunk.lights_physical_pars_fragment, { sss, shade: S?.shade }) + (o.direct || ''));
     if (rig) f = f.replace('#include <lights_physical_pars_fragment>', rigPars(body ? 'actor' : 'surf') + '#include <lights_physical_pars_fragment>').replace('float gShade = 1.0;\n', rigPars(body ? 'actor' : 'surf') + 'float gShade = 1.0;\n');
     if (rig && !S?.shade && sss) f = f.replace('vec4 gSss = vec4(0.0);', rigPars(body ? 'actor' : 'surf') + 'vec4 gSss = vec4(0.0);');
     if (!rig && body) f = f.replace(sss ? 'vec4 gSss = vec4(0.0);' : '#include <lights_physical_pars_fragment>', FACE_PARS + '$&');

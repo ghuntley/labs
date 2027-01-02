@@ -3,6 +3,7 @@ import * as THREE from './three.js';
 import { clamp, lerp, damp, smooth, wrap } from '../util.js';
 import { loadPack, loadBitmap, bitmapTexture, texOpts } from './assets.js';
 import { patch } from './mats.js';
+import { microTex, kinds, SKIN_V, SKIN_VMAIN, SKIN_F, SKIN_DIRECT, SKIN_MAP } from './skin.js';
 import { Face } from '../acting.js';
 import { T } from '../tuning.js';
 
@@ -62,11 +63,12 @@ export function loadBody(name) {
       if (E && d.ji[i * 4] === head) bare[i] *= (1 - smooth(E[1] + 0.03, E[1] + 0.07, d.pos[i * 3 + 1])) * smooth(E[2] - 0.13, E[2] - 0.08, d.pos[i * 3 + 2]);
     }
     g.setAttribute('aBare', new THREE.BufferAttribute(bare, 1));
+    if (pk.meta.k) g.setAttribute('aKind', new THREE.BufferAttribute(kinds(pk.u8(pk.meta.k), bare.length), 4));
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1.6);
     const map = bitmapTexture(img, { repeat: false });
     const nmap = nimg && bitmapTexture(nimg, { srgb: false, repeat: false });
     const face = pk.meta.shapes && texOpts.max > 256 ? faceShapes(pk, g) : null;
-    const def = { name, g, map, nmap, face, skin: skinTone(img, d), J: pk.meta.J, leg: pk.meta.J[1], female: !!pk.meta.f, eye: pk.meta.eye, top: pk.meta.top };
+    const def = { name, g, map, nmap, face, body: !!(pk.meta.k && nmap), iris: new THREE.Vector4(...(pk.meta.iris || [0, 0, 1, 1])), skin: skinTone(img, d), J: pk.meta.J, leg: pk.meta.J[1], female: !!pk.meta.f, eye: pk.meta.eye, top: pk.meta.top };
     LIB.bodies.set(name, def); return def;
   });
   job.catch(() => LIB.jobs.delete(name));
@@ -116,6 +118,62 @@ export function trimBodies(keep, max = 14) {
 // Shared look controls for every figure in the scene.
 export const actorLook = { uRim: { value: new THREE.Color(0.1, 0.12, 0.16) }, uTime: { value: 0 }, uFill: { value: 0.0 } };
 
+const FX_MAP = `diffuseColor.rgb *= uTint;
+        if (uFx.x > 0.0) { float l = dot(diffuseColor.rgb, vec3(.3,.59,.11)); vec3 c = floor(vObj * 90.0);
+          float n = fract(sin(dot(c, vec3(12.9,78.2,37.7)) + floor(uTime*10.0)) * 43758.5);
+          l = clamp((l * 1.6 + 0.04) * (0.75 + 0.5*n), 0.0, 1.0); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(l), uFx.x); }`;
+const FX_GLOW = `
+          if (uFx.x > 0.0) totalEmissiveRadiance += diffuseColor.rgb * 0.35 * uFx.x;
+          if (uFx.y > 0.0) { diffuseColor.a = clamp((1.0 - uFx.y) * (0.75 + fr), 0.0, 1.0); totalEmissiveRadiance += vec3(0.3,0.42,0.5) * fr * uFx.y; }
+          if (uFx.z > 0.0) { float l = dot(diffuseColor.rgb, vec3(.3,.59,.11)); totalEmissiveRadiance += vec3(1.0, 0.82, 0.55) * (0.5 + l * 2.5 + fr * 4.0) * uFx.z; diffuseColor.rgb *= 1.0 - min(uFx.z, 1.0); } }`;
+
+// People, whose every vertex says what it is made of.
+function personFrag(soft) {
+  return [
+    ['#include <map_fragment>', `${SKIN_MAP}
+        vec3 nT = texture2D(normalMap, vNormalMapUv).xyz;
+        float isGlow = step(nT.b, .05), isMet = step(.07, nT.b) * step(nT.b, .225);
+        float plain = (1.0 - isMet) * (1.0 - isGlow); kSkin *= plain; kHair *= plain;
+        ${FX_MAP}`],
+    ...(soft ? [['#include <alphatest_fragment>', `{ float aw = max(fwidth(diffuseColor.a), 1e-3); diffuseColor.a = clamp((diffuseColor.a - 0.42) / aw + 0.5, 0.0, 1.0); if (diffuseColor.a < 0.02) discard; }`]] : []),
+    ['#include <roughnessmap_fragment>', `float roughnessFactor = mix(clamp((nT.b - .25) / .75, .15, 1.), clamp((nT.b - .1) * 10., .12, .8), isMet);
+        kCloth = plain * (1.0 - kSkin - kHair) * (1.0 - kEye) * (1.0 - kMouth) * smoothstep(0.6, 0.8, roughnessFactor);`],
+    ['#include <metalnessmap_fragment>', 'float metalnessFactor = isMet * .85;'],
+    ['#include <normal_fragment_maps>', `{ vec3 mapN; mapN.xy = nT.xy * 2.0 - 1.0; mapN.z = sqrt(max(0.0, 1.0 - dot(mapN.xy, mapN.xy)));
+        mapN.xy *= normalScale; vec3 pn = tbn * mapN; float pl = dot(pn, pn); if (pl > 1e-8 && pl < 1e8) normal = pn * inversesqrt(pl);
+        // pores and weave, seen only up close
+        vec3 an = abs(vObjN); vec2 muv = an.z > an.x && an.z > an.y ? vObj.xy : an.x > an.y ? vObj.zy : vObj.xz;
+        float near = 1.0 - smoothstep(0.8, 2.6, length(vViewPosition));
+        vec4 mp = texture2D(tMicro, muv * 38.0), mw = texture2D(tMicro, muv * 22.0);
+        kShift = (texture2D(tMicro, vec2(vObj.x * 14.0 + vObj.z * 11.0, vObj.y * 1.5)).a - 0.8) * 0.25;
+        vec2 tilt = (mp.xy - 0.5) * 0.35 * kSkin * near + (vec2(mw.b, texture2D(tMicro, muv * 22.0 + 0.004).b) - 0.6) * 0.25 * kCloth * near;
+        vec3 mn = normal - (tbn[0] * tilt.x + tbn[1] * tilt.y); float ml = dot(mn, mn); if (ml > 1e-8 && ml < 1e8) normal = mn * inversesqrt(ml);
+        kCav = mix(1.0, 0.75 + 0.28 * mp.a, near * kSkin);
+        roughnessFactor = clamp(roughnessFactor + (0.8 - mp.a) * 0.25 * near * kSkin, 0.1, 1.0);
+        diffuseColor.rgb *= 1.0 + (mw.b - 0.6) * 0.12 * kCloth * near;
+        vec3 fl = vFlow - nonPerturbedNormal * dot(vFlow, nonPerturbedNormal); float fll = dot(fl, fl); kT = fll > 1e-6 ? fl * inversesqrt(fll) : vec3(0.0, 1.0, 0.0);
+        if (kEye > 0.5) { normal = nonPerturbedNormal; roughnessFactor = 0.08; }
+        if (kMouth > 0.5) kOcc = 0.55; }`],
+    ['#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        totalEmissiveRadiance += diffuseColor.rgb * 3.0 * isGlow;
+        gSss = vec4(0.5, 0.25, 0.17, kSkin * 0.7); gSssN = normalize(mix(nonPerturbedNormal, normal, 0.3)); gThru = 0.12;
+        { float fr = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);
+          vec3 V = normalize(vViewPosition), kv = mat3(viewMatrix) * uKey;
+          float sideK = kv.x < 0.0 ? -1.0 : 1.0;
+          vec3 k1 = normalize(vec3(0.8 * sideK, 0.55, -0.45)), k2 = normalize(vec3(-0.8 * sideK, 0.3, -0.5));
+          float kick = clamp(dot(nonPerturbedNormal, k1), 0.0, 1.0) * 1.5 + clamp(dot(nonPerturbedNormal, k2), 0.0, 1.0) * 0.7;
+          float back = clamp(-dot(kv, V), 0.0, 1.0) * clamp(dot(nonPerturbedNormal, kv) + 0.3, 0.0, 1.0);
+          float edge = pow(1.0 - clamp(dot(normalize(mix(nonPerturbedNormal, normal, 0.5)), V), 0.0, 1.0), 2.5);
+          totalEmissiveRadiance += uRim * edge * (0.35 + kick + back) * (0.25 + diffuseColor.rgb * 2.0) * (1.0 - 0.6 * kSkin) * kOcc + uFlash * (0.35 + fr) + diffuseColor.rgb * uFill * kOcc;${FX_GLOW}`],
+    ['#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+        material.specularColor = mix(material.specularColor, vec3(0.028), kSkin); material.specularColorBlended = mix(material.specularColorBlended, vec3(0.028), kSkin);
+        material.specularF90 = mix(material.specularF90, 0.35, max(kHair, kCloth));`],
+    ['#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= kOcc * kCav; reflectedLight.indirectSpecular *= kOcc * kCav * mix(1.0, 0.5, kHair);
+        reflectedLight.indirectDiffuse *= mix(vec3(1.0), vec3(1.04, 0.99, 0.97), kSkin);
+        #include <aomap_fragment>`],
+  ];
+}
+
 function bodyMaterial(def, o) {
   const u = { uFx: { value: new THREE.Vector4(o.bw ? 1 : 0, o.ghost || 0, o.light || 0, o.glitch || 0) }, uFlash: { value: new THREE.Color(0, 0, 0) }, uTint: { value: new THREE.Color(...(o.tint || [1, 1, 1])) }, uSkin: { value: def.skin } };
   const m = new THREE.MeshStandardMaterial({ map: def.map, normalMap: def.nmap, roughness: def.nmap ? 1 : 0.72, metalness: def.nmap ? 1 : 0, alphaTest: 0.5 });
@@ -123,6 +181,9 @@ function bodyMaterial(def, o) {
   if (o.ghost) { m.transparent = true; m.depthWrite = false; }
   const K = def.face && !o.still ? def.face.K : 0;
   if (K) { u.tFace = { value: def.face.tex }; u.uFace = { value: new Float32Array(K) }; }
+  const body = def.body, soft = body && !!texOpts.msaa && !o.ghost;
+  if (body) { u.tMicro = { value: microTex() }; u.uIris = { value: def.iris }; }
+  if (soft) m.alphaToCoverage = true;
   m.userData.u = u;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u, actorLook);
@@ -133,16 +194,15 @@ function bodyMaterial(def, o) {
           for (int k = 0; k < ${K}; k++) if (uFace[k] != 0.0) transformed += (texelFetch(tFace, at + ivec2(k, 0), 0).xyz * 255.0 - 128.0) * (uFace[k] * ${(0.04 / 127).toFixed(8)}); }` : ''}
         if (uFx.w > 0.0) { float b = floor(position.y * 14.0 + floor(uTime * 12.0) * 3.1); float h = fract(sin(b * 91.7) * 437.5);
           transformed.x += (h - 0.5) * uFx.w * step(0.6, h) * 0.8; transformed.z += (fract(h * 7.3) - 0.5) * uFx.w * 0.3; }`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uFx; uniform vec3 uFlash, uTint, uRim, uSkin; uniform float uFill; varying vec3 vObj; varying float vBare;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uFx; uniform vec3 uFlash, uTint, uRim, uSkin; uniform float uFill; varying vec3 vObj; varying float vBare;');
+    if (body) return;
+    s.fragmentShader = s.fragmentShader
       .replace('#include <map_fragment>', `#include <map_fragment>
         vec3 nT = ${def.nmap ? 'texture2D(normalMap, vNormalMapUv).xyz' : 'vec3(.5, .5, .79)'};
         float isGlow = step(nT.b, .05), isMet = step(.07, nT.b) * step(nT.b, .225);
         vec3 sk = pow(max(diffuseColor.rgb, 0.0), vec3(0.4545)); sk /= sk.r + sk.g + sk.b + 1e-3;
         float skin = (1.0 - isMet) * (1.0 - isGlow) * vBare * (1.0 - smoothstep(0.04, 0.1, dot(abs(sk - uSkin), vec3(1.0)))) * smoothstep(0.004, 0.02, diffuseColor.r) * (1.0 - uFx.x);
-        diffuseColor.rgb *= uTint;
-        if (uFx.x > 0.0) { float l = dot(diffuseColor.rgb, vec3(.3,.59,.11)); vec3 c = floor(vObj * 90.0);
-          float n = fract(sin(dot(c, vec3(12.9,78.2,37.7)) + floor(uTime*10.0)) * 43758.5);
-          l = clamp((l * 1.6 + 0.04) * (0.75 + 0.5*n), 0.0, 1.0); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(l), uFx.x); }`)
+        ${FX_MAP}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(clamp((nT.b - .25) / .75, .15, 1.), clamp((nT.b - .1) * 10., .12, .8), isMet);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = isMet * .85;')
       .replace('#include <normal_fragment_maps>', def.nmap ? `{ vec3 mapN; mapN.xy = nT.xy * 2.0 - 1.0; mapN.z = sqrt(max(0.0, 1.0 - dot(mapN.xy, mapN.xy)));
@@ -159,12 +219,11 @@ function bodyMaterial(def, o) {
           float kick = clamp(dot(nonPerturbedNormal, k1), 0.0, 1.0) * 1.5 + clamp(dot(nonPerturbedNormal, k2), 0.0, 1.0) * 0.7;
           float back = clamp(-dot(kv, V), 0.0, 1.0) * clamp(dot(nonPerturbedNormal, kv) + 0.3, 0.0, 1.0);
           float edge = pow(1.0 - clamp(dot(normalize(mix(nonPerturbedNormal, normal, 0.5)), V), 0.0, 1.0), 2.5);
-          totalEmissiveRadiance += uRim * edge * (0.35 + kick + back) * (0.25 + diffuseColor.rgb * 2.0) + uFlash * (0.35 + fr) + diffuseColor.rgb * uFill;
-          if (uFx.x > 0.0) totalEmissiveRadiance += diffuseColor.rgb * 0.35 * uFx.x;
-          if (uFx.y > 0.0) { diffuseColor.a = clamp((1.0 - uFx.y) * (0.75 + fr), 0.0, 1.0); totalEmissiveRadiance += vec3(0.3,0.42,0.5) * fr * uFx.y; }
-          if (uFx.z > 0.0) { float l = dot(diffuseColor.rgb, vec3(.3,.59,.11)); totalEmissiveRadiance += vec3(1.0, 0.82, 0.55) * (0.5 + l * 2.5 + fr * 4.0) * uFx.z; diffuseColor.rgb *= 1.0 - min(uFx.z, 1.0); } }`);
+          totalEmissiveRadiance += uRim * edge * (0.35 + kick + back) * (0.25 + diffuseColor.rgb * 2.0) + uFlash * (0.35 + fr) + diffuseColor.rgb * uFill;${FX_GLOW}`);
   };
-  return patch(m, 'actor', { prev: m.onBeforeCompile, u, sss: true, key: (def.nmap ? '1' : '0') + K });
+  const key = (def.nmap ? '1' : '0') + K;
+  if (!body) return patch(m, 'actor', { prev: m.onBeforeCompile, u, sss: true, key });
+  return patch(m, 'actor', { prev: m.onBeforeCompile, u, sss: true, key: key + 'b' + (soft ? 's' : ''), vpars: SKIN_V, vmain: SKIN_VMAIN, fpars: SKIN_F, direct: SKIN_DIRECT, frag: personFrag(soft) });
 }
 
 // ---------------------------------------------------------------- pose maths

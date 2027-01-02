@@ -2,7 +2,7 @@
 //   node tests/three-body-problem/studio/shoot.mjs OUT [--q high] [--size 960x540] [--only REGEX] [--list FILE | --all open] [--before DIR]
 //   node tests/three-body-problem/studio/shoot.mjs OUT --shot "name scene mode [cover=3] [cam=x,y,z/x,y,z/fov] [size=WxH]"
 // Modes: open | talk:N[:S] | line:N[:S] | beat | <kind>:nth:S   (S seconds into it).
-// Bench shots: "name @models a,b,c [ry=0.6]" and "name @people wang,shi [close=1] [ry=0.3] [clip=sit] [face=smile:1,aa:0.5]".
+// Bench shots: "name @models a,b,c [ry=0.6]" and "name @people wang,shi [close=1|2] [ry=0.3] [clip=sit] [face=smile:1,aa:0.5]".
 // --before DIR writes before/after sheets beside the new shots. --compare DIR1 DIR2 only builds those sheets.
 // Needs playwright-core (NODE_PATH) and Chrome (CHROME).
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';

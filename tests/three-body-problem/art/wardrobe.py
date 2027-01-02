@@ -535,8 +535,8 @@ def topknot(f, col='#15120f', pin='#8a7a50', cap=None, tie='#3a2c22'):
     import groom
     sc = groom.Scalp(f, .13); p = sc.at(np.pi, 1.25, -.012)
     tex = groom.mass_tex(col, 4, 64, .25)
-    V, T, UV = blob(p + [0, .022, 0], np.array([.03, .03, .03]), 14, 10); f.gear.add(V, T, UV, col, 'head', .55, tex)
-    V, T, UV = tube([p + [0, -.005, 0], p + [0, .012, 0]], [.034, .026], 14); f.gear.add(V, T, UV, col, 'head', .55, tex)
+    V, T, UV = blob(p + [0, .022, 0], np.array([.03, .03, .03]), 14, 10); f.gear.add(V, T, UV, col, 'head', .55, tex)['kind'] = 'hair'
+    V, T, UV = tube([p + [0, -.005, 0], p + [0, .012, 0]], [.034, .026], 14); f.gear.add(V, T, UV, col, 'head', .55, tex)['kind'] = 'hair'
     if tie and not cap:
         V, T, UV = tube([p + [0, .006, 0], p + [0, .014, 0]], .028, 14); f.gear.add(V, T, UV, tie, 'head', .7)
     if cap:
@@ -614,7 +614,7 @@ def braids(f, col='#15120f', length=.3, tie='#8a1c1c'):
             q = path + np.stack([np.cos(ts * 50 + ph), 0 * ts, np.sin(ts * 50 + ph)], 1) * rad[:, None] * .55
             V, T, UV = tube(q, rad * .62, 6)
             w = ss(b[1] - .02, sh[1] - .04, V[:, 1]); W = np.zeros((len(V), NB)); W[:, BI['head']] = 1 - w; W[:, BI['upper']] = w
-            f.gear.add(V, T, UV, col, rough=.6, tex=tex, W=W)
+            f.gear.add(V, T, UV, col, rough=.6, tex=tex, W=W)['kind'] = 'hair'
         if tie:
             V, T, UV = tube(path[17:19], .013, 8); f.gear.add(V, T, UV, tie, 'upper', .6)
 
@@ -649,7 +649,7 @@ def pack(f, col='#5a4028', size=(.26, .34, .14), t=.6):
 
 
 def bald(f):
-    f.hair = None
+    f.hair = None; f.bald = True
     m = cv2.dilate(faces.hairmask(f), np.ones((9, 9), np.uint8))
     m = cv2.GaussianBlur(m, (0, 0), 4)[..., None]
     P = f.head.g()[0]

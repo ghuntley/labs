@@ -15,9 +15,9 @@ def both(k, w):
 
 SHAPES = {
     # speech
-    'aa': [('AA_VI_10_aa', 1)],
-    'oo': [('AA_VI_13_O', 1), ('AA_VI_14_U', .6)],
-    'ee': [('AA_VI_11_E', 1.2), ('AA_VI_12_I', .6)],
+    'aa': [('AA_VI_10_aa', .9), ('AK_25_JawOpen', .12)] + both('CheekSquint', .15),
+    'oo': [('AA_VI_13_O', .85), ('AA_VI_14_U', .3)],
+    'ee': [('AA_VI_11_E', 1.1), ('AA_VI_12_I', .4)] + both('CheekSquint', .3),
     'ff': [('AA_VI_02_FF', 1)],
     'mm': [('AA_VI_01_PP', 1.2)] + both('MouthPress', .4),
     # eyes
@@ -25,12 +25,15 @@ SHAPES = {
     'gaze': [('AU_61_EyesTurnLeft', .6)],
     'gazeup': [('AU_63_EyesUp', 1)],
     # feeling
-    'smile': both('MouthSmile', 2.0) + both('CheekSquint', .9) + both('EyeSquint', .8),
-    'smirk': [('AK_44_MouthSmileLeft', 2.4), ('AK_45_MouthSmileRight', .5), ('AK_07_CheekSquintLeft', .8), ('AK_04_BrowOuterUpLeft', 1.3), ('AK_02_BrowDownRight', 1.0)],
+    'smile': [('AK_44_MouthSmileLeft', 1.8), ('AK_45_MouthSmileRight', 1.6)] + both('CheekSquint', 1.1) + both('EyeSquint', .7),
+    'smirk': [('AK_44_MouthSmileLeft', 1.7), ('AK_45_MouthSmileRight', .6), ('AK_07_CheekSquintLeft', .9), ('AK_19_EyeSquintLeft', .5), ('AK_04_BrowOuterUpLeft', .9), ('AK_02_BrowDownRight', .6)],
     'frown': both('BrowDown', 1.8) + both('NoseSneer', .5) + both('EyeSquint', .7) + both('MouthFrown', 1.4) + both('MouthPress', .4),
-    'sad': [('AK_03_BrowInnerUp', .9)] + both('MouthFrown', 1.8) + [('AU_41_LidDroop', .6), ('AK_42_MouthShrugLower', .2)],
-    'wide': both('EyeWide', 1.5) + both('BrowOuterUp', 1.5) + [('AK_03_BrowInnerUp', .5)],
+    'sad': [('AK_03_BrowInnerUp', 1.3)] + both('BrowDown', .5) + both('MouthFrown', 1.6) + [('AU_41_LidDroop', .6), ('AK_42_MouthShrugLower', .4)],
+    'wide': both('EyeWide', 1.3) + both('BrowOuterUp', 1.3) + [('AK_03_BrowInnerUp', .5)],
     'sneer': both('NoseSneer', 1.3) + both('MouthUpperUp', .9) + both('BrowDown', 1.0) + both('EyeSquint', .8),
+    # the lift of the brows and cheeks that rides on speech
+    'brow': both('BrowOuterUp', 1.0) + [('AK_03_BrowInnerUp', .6)],
+    'cheek': both('CheekSquint', 1.0) + both('EyeSquint', .6),
 }
 RANGE = .04
 _cache = {}

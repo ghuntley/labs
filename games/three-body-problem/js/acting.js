@@ -12,12 +12,12 @@ export const FEELINGS = {
   neutral: F({}), calm: F({}, 0.9, 0.7),
   cold: F({ frown: 0.3, blink: 0.12 }, 0.85, 0.5), grave: F({ frown: 0.3, sad: 0.3 }, 0.9, 0.7), hollow: F({ sad: 0.35, blink: 0.2 }, 0.75, 0.4),
   curious: F({ wide: 0.4, smirk: 0.2 }), warm: F({ smile: 0.55 }), awed: F({ wide: 0.8, smile: 0.15 }), dread: F({ wide: 0.5, sad: 0.5 }, 0.9),
-  sad: F({ sad: 0.75 }, 0.85, 0.6), determined: F({ frown: 0.5 }, 1.05), anxious: F({ sad: 0.5, wide: 0.35 }, 1, 1.3), wry: F({ smirk: 0.85 }),
+  sad: F({ sad: 0.75 }, 0.85, 0.6), determined: F({ frown: 0.5 }, 1.05), anxious: F({ sad: 0.5, wide: 0.35 }, 1, 1.3), wry: F({ smirk: 0.7 }),
   tender: F({ smile: 0.35, sad: 0.3 }, 0.85, 0.7), reverent: F({ wide: 0.45, sad: 0.2 }, 0.9, 0.6), urgent: F({ wide: 0.5, frown: 0.5 }, 1.15, 1.4),
   angry: F({ frown: 1, sneer: 0.35 }, 1.2, 1.4), confused: F({ frown: 0.35, sad: 0.35, smirk: 0.2 }), amused: F({ smile: 0.85 }),
   whisper: F({ wide: 0.2 }, 0.6, 0.5), weary: F({ sad: 0.45, blink: 0.28 }, 0.8, 0.6), smug: F({ smirk: 1, smile: 0.2 }),
-  commanding: F({ frown: 0.6 }, 1.1), desperate: F({ sad: 0.8, wide: 0.6, frown: 0.2 }, 1.15, 1.4), excited: F({ smile: 0.7, wide: 0.5 }, 1.15, 1.4),
-  surprised: F({ wide: 1 }, 1.1), afraid: F({ wide: 0.9, sad: 0.6 }, 1, 1.2), impatient: F({ frown: 0.65, sneer: 0.2 }, 1.05, 1.3),
+  commanding: F({ frown: 0.6 }, 1.1), desperate: F({ sad: 0.9, wide: 0.35, frown: 0.35 }, 1.1, 1.4), excited: F({ smile: 0.7, wide: 0.5 }, 1.15, 1.4),
+  surprised: F({ wide: 1 }, 1.1), afraid: F({ wide: 0.75, sad: 0.7 }, 1, 1.2), impatient: F({ frown: 0.65, sneer: 0.2 }, 1.05, 1.3),
   triumphant: F({ smile: 0.75, frown: 0.2 }, 1.2, 1.3), shouting: F({ frown: 0.8, wide: 0.3 }, 1.4, 1.5), sarcastic: F({ smirk: 0.8, sneer: 0.3 }),
   disgusted: F({ sneer: 1 }), pleading: F({ sad: 0.9, wide: 0.3 }), panicked: F({ wide: 1, sad: 0.7 }, 1.25, 1.6),
   grieving: F({ sad: 1, frown: 0.35, blink: 0.25 }, 0.85, 0.7), joking: F({ smile: 0.8, smirk: 0.3 }), furious: F({ frown: 1, sneer: 0.6 }, 1.35, 1.6),
@@ -37,7 +37,7 @@ export function reactionTo(e) {
 }
 
 // Baked shapes: rest, aa, ee, oo, uu, ff, mm, ss -> weights of [aa, ee, oo, ff, mm].
-const MIX = [[0, 0, 0, 0, 0], [1, 0, 0, 0, 0], [0.45, 0.9, 0, 0, 0], [0.3, 0, 1, 0, 0], [0.1, 0, 1.25, 0, 0], [0.1, 0.2, 0, 1.1, 0], [0, 0, 0, 0, 1], [0.15, 0.8, 0, 0.2, 0]];
+const MIX = [[0, 0, 0, 0, 0], [1, 0, 0, 0, 0], [0.45, 0.9, 0, 0, 0], [0.3, 0, 1, 0, 0], [0.15, 0, 1.05, 0, 0], [0.1, 0.2, 0, 1.1, 0], [0, 0, 0, 0, 1], [0.15, 0.8, 0, 0.2, 0]];
 const REST = 0, AA = 1, EE = 2, OO = 3, UU = 4, FF = 5, MM = 6, SS = 7;
 
 // The same shapes guessed from spelling alone, for lines heard without a recording.
@@ -76,7 +76,7 @@ export function lipsAt(track, t, out = [0, 0, 0, 0, 0]) {
 export class Face {
   constructor(seed = 1) {
     this.R = rng(Math.floor(seed * 7919) + 13);
-    this.w = { aa: 0, ee: 0, oo: 0, ff: 0, mm: 0, blink: 0, gaze: 0, gazeup: 0, smile: 0, smirk: 0, frown: 0, sad: 0, wide: 0, sneer: 0 };
+    this.w = { aa: 0, ee: 0, oo: 0, ff: 0, mm: 0, blink: 0, gaze: 0, gazeup: 0, smile: 0, smirk: 0, frown: 0, sad: 0, wide: 0, sneer: 0, brow: 0, cheek: 0 };
     this.feel = {}; for (const n of [...FEELS, 'blink']) this.feel[n] = 0;
     this.lips = [0, 0, 0, 0, 0]; this.open = 0; this.slow = 0; this.nod = 0;
     this.blinkT = this.R.range(0.5, T.blinkEveryS); this.gazeT = this.R.range(0, 1.5); this.gx = 0; this.gy = 0; this.gxT = 0; this.gyT = 0;
@@ -105,8 +105,12 @@ export class Face {
     for (const n in this.feel) this.feel[n] = damp(this.feel[n], Math.min(1.1, (mood?.face[n] || 0) * k), T.feelPerS, dt);
     for (const n of FEELS) W[n] = this.feel[n];
     // a stressed syllable lifts the brows; a broad smile eases while the lips round
-    W.wide = Math.min(1.2, W.wide + stress * 0.6 * (1 - this.feel.frown));
-    W.smile *= 1 - Math.min(0.6, W.oo * 0.8); W.smirk *= 1 - Math.min(0.5, W.oo * 0.6);
+    const mv = mood ? mood.move : 1;
+    this.lift = damp(this.lift || 0, Math.min(1, stress * 2.2) * mv, 8, dt);
+    W.brow = this.lift * 0.45 * (1 - this.feel.frown * 0.8) * (1 - this.feel.wide * 0.6);
+    W.cheek = Math.min(0.6, this.open * 0.25 + W.ee * 0.3 + this.lift * 0.15) * (1 - this.feel.smile * 0.7);
+    W.frown = Math.min(1.2, W.frown + this.lift * 0.2 * this.feel.frown);
+    W.smile *= 1 - Math.min(0.6, W.oo * 0.8); W.smirk *= 1 - Math.min(0.6, W.oo * 0.8 + W.aa * 0.3);
     // blinks, sometimes twice
     this.blinkT -= dt;
     if (this.blinkT < -T.blinkS) this.blinkT = R() < 0.15 ? 0.12 : T.blinkEveryS * R.range(0.5, 1.5);

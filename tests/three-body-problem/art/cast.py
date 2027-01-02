@@ -38,6 +38,7 @@ def person(f, face, mix, years, vary, race, tone, kw, graft=None, short=False):
     if race == 'asian': F.hairmask(f)
     if graft: F.graft(f, *graft) if isinstance(graft, tuple) else F.graft(f, graft)
     if mix: F.mix(f, mix[0], mix[1], len(mix) > 2)
+    f.years = years
     if years: F.age(f, years, race)
     spec = F.random_face(seed(vary), .5) if vary else {}
     spec.update(face or {}); spec.update(kw)
@@ -274,14 +275,14 @@ def yemid():
 @who
 def yeold():
     f = woman(FM, FCARD, 1024, .97, **{**YE, 'years': 1.0, 'smile': .2}); f.bulk(.95, 0, .92)
-    F.hair(f, '#a4a29e', .95, .3); top(f, '#5c5e66', -.25, .9); legs(f, '#2e2e34', -.25)
+    F.hair(f, '#8e8c88', .95, .3); top(f, '#5c5e66', -.25, .9); legs(f, '#2e2e34', -.25)
     specs(f, '#8a8478', .0013, .024, .016); return f
 
 
 @who
 def zhetai():
     f = man(MB2, WORK, 768, 1.0, mix=(M9, .3), long=.45, fat=-.5, full=-.5, cheek=.5, chin=.3, years=.9, browup=.3)
-    F.hair(f, '#8c8a86', .9, .4); f.bulk(.95)
+    F.hair(f, '#7c7a76', .9, .4); f.bulk(.95)
     tunic(f, '#6a6c70', '#4a4c50', 4); f.grime(.3); return f
 
 

@@ -430,10 +430,12 @@ class Fig:
     def beard(self, col='#15110e', amt=.85, chin=None):
         F = self.face()
         line = F['lip'] + .02 + ss(.02, .07, F['ax']) * .04
-        m = ss(line + .008, line - .012, F['y']) * ss(F['lip'] - .075, F['lip'] - .05, F['y']) * (F['z'] > -.09) * F['ok']
+        m = ss(line + .014, line - .018, F['y']) * ss(F['lip'] - .075, F['lip'] - .05, F['y']) * ss(-.1, -.075, F['z']) * F['ok']
         if chin: m = m * ss(chin * 1.3, chin * .6, F['ax']) * ss(F['lip'] - .014, F['lip'] - .024, F['y'])
         lips = ss(1.3, .9, np.hypot(F['ax'] / .025, (F['y'] - F['lip'] + .005) / .009))
-        m = m * (1 - lips) * (.7 + .3 * noise(F['Q'], 700))
+        import tailor
+        st = np.random.default_rng(4).random(m.shape).astype(np.float32); st = cv2.GaussianBlur(st, (0, 0), max(.6, m.shape[0] / 900)); st = (st - st.mean()) / (st.std() + 1e-6)
+        m = m * (1 - lips) * np.clip(.7 + .1 * st + .08 * tailor.fbm3(F['Q'], 80, 3), 0, 1)
         self.paint(np.clip(m, 0, 1) * amt, col, self.head, .3)
 
     def tattoo(self, txt, col='#1c2230', w=.075, h=.022, y=.045):
@@ -773,6 +775,7 @@ class Fig:
     # ---- export
     def save(self, name, q=80, detail=True):
         S = self.size; AW, AH = S * 2, S
+        import skin; skin.finish(self)
         # heavily dressed figures get a further strip of atlas, with room for one garment at double size
         cuts = {id(g['tex']) for g in self.gear.items if g['alpha'] or g.get('big')}
         huge = [g for g in self.gear.items if g.get('huge')]
@@ -794,10 +797,11 @@ class Fig:
             n = n[..., :2] * 2 - 1; n = n * np.minimum(1, .9 / (np.linalg.norm(n, axis=-1, keepdims=True) + 1e-6)) * .5 + .5
             natlas[y:y + h, x:x + w] = np.dstack([n[..., 0], n[..., 1], enc])
 
-        owners = []
+        owners = []; kinds = []
 
-        def emit(V, N, UV, W, T, rect, inset=0, owner=None):
+        def emit(V, N, UV, W, T, rect, inset=0, owner=None, kind=None):
             owners.append((owner, V, W))
+            kinds.append(skin.per_vertex(self, owner, V, W) if owner is not None else np.tile(np.float32([0, 1 if kind == 'hair' else 0, 0]), (len(V), 1)))
             x, y, w, h = rect
             u = (x + inset + np.clip(UV[:, 0], 0, 1) * (w - 2 * inset)) / AW
             v = (y + inset + (1 - np.clip(UV[:, 1], 0, 1)) * (h - 2 * inset)) / AH
@@ -829,7 +833,7 @@ class Fig:
             if not g['alpha']: continue
             if id(g['tex']) not in cut: cut[id(g['tex'])] = slots.pop(0); place(np.asarray(g['tex'], np.float32), g.get('nrm'), g['rough'], *cut[id(g['tex'])])
             uv = g['UV'].copy(); uv[:, 1] = 1 - uv[:, 1]
-            emit(g['V'], g['N'], uv, g['W'], g['T'], cut[id(g['tex'])], 2)
+            emit(g['V'], g['N'], uv, g['W'], g['T'], cut[id(g['tex'])], 2, kind=g.get('kind'))
         # gear swatches: 4x4 per slot
         cells = {}; sub = Q // 4
         for g in self.gear.items:
@@ -841,7 +845,7 @@ class Fig:
                 t = g['tex'] if g['tex'] is not None else np.tile(g['color'].astype(np.float32), (4, 4, 1))
                 place(np.asarray(t, np.float32), None, g['rough'], *r)
             uv = g['UV'].copy(); uv[:, 1] = 1 - uv[:, 1]
-            emit(g['V'], g['N'], uv, g['W'], g['T'], cells[key], 2)
+            emit(g['V'], g['N'], uv, g['W'], g['T'], cells[key], 2, kind=g.get('kind'))
 
         o = 0; Vs, Ns, Us, Ws, Ts = [], [], [], [], []
         for V, N, U, W, T in parts: Vs.append(V); Ns.append(N); Us.append(U); Ws.append(W); Ts.append(T + o); o += len(V)
@@ -882,6 +886,9 @@ class Fig:
         pk.meta['p'] = pk.add(dl(np.hstack([pq, uq])).T, 'i2'); pk.meta['n'] = pk.add(dl(nq).T, 'i1')
         pk.meta['j'] = pk.add(idx.T, 'u1'); pk.meta['w'] = pk.add(wq[:, :3].T, 'u1')
         ti = T.ravel(); pk.meta['i'] = pk.add(np.maximum.accumulate(np.concatenate([[0], ti[:-1]])) + 1 - ti, 'u2')
+        if hasattr(self, '_masks'):
+            skin.pack(pk, np.concatenate(kinds)[order])
+            if hasattr(self, 'eye_c'): pk.meta['iris'] = [round((S + self.eye_c[0] * H) / AW, 5), round(self.eye_c[1] * H / AH, 5), round(.022 * H / AW, 5), round(.022 * H / AH, 5)]
         import express
         sh = express.shapes(self, owners)
         if sh is not None: express.pack(pk, sh[order])

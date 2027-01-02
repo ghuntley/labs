@@ -73,3 +73,15 @@ test('the speaker performs the line and the listener reacts', async () => {
   assert.equal(shi.speech.id, sp.id); assert.equal(wang.speech, null);
   assert.ok(shi.face.track && shi.face.w.smile > 0.4); assert.ok(wang.face.w.smile > 0.1 && wang.face.w.smile < shi.face.w.smile);
 });
+
+test('every person carries skin, hair and eyes for shading', async () => {
+  const { kinds } = await import('../../games/three-body-problem/js/gfx/skin.js');
+  for (const n of ['wang', 'shi', 'yeold', 'wen', 'newton', 'pupil']) {
+    const { meta, data } = pack(`cast/${n}.bin`), [o, len] = meta.k;
+    assert.equal(len, meta.nv * 2, n);
+    const k = kinds(data.subarray(o, o + len), meta.nv); let skin = 0, hair = 0, eye = 0;
+    for (let i = 0; i < meta.nv; i++) { if (k[i * 4] > 0.5) skin++; if (k[i * 4 + 1] > 0.5) hair++; if (k[i * 4 + 3] === 1) eye++; }
+    assert.ok(skin > 300 && hair > 100 && eye > 20, `${n}: ${skin} skin, ${hair} hair, ${eye} eye`);
+    assert.ok(meta.iris.every(v => v > 0 && v < 1), n);
+  }
+});

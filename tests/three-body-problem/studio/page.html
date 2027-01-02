@@ -97,10 +97,10 @@ window.models = async (names, ry = 0.6) => {
 // people: bodies side by side; close frames the faces. face: {shape: weight} holds an expression.
 window.people = async (names, { close = 0, ry = 0.3, clip, t = 1, face } = {}) => {
   const { R, g, G } = await bench(), A = await import(G + 'actors.js'); await Promise.all(names.map(A.loadBody));
-  const sp = close ? 0.42 : 0.9, all = names.map((n, i) => { const a = new A.Actor(n, { seed: 0 }); if (clip) { if (A.POSES[clip]) a.setPose(clip, 0); else a.play(clip, { hold: true, fade: 0, from: t }); }
+  const sp = close > 1 ? 0.3 : close ? 0.42 : 0.9, all = names.map((n, i) => { const a = new A.Actor(n, { seed: 0 }); if (clip) { if (A.POSES[clip]) a.setPose(clip, 0); else a.play(clip, { hold: true, fade: 0, from: t }); }
     a.update(0.001); a.holdFace?.(face || {}); a.root.position.x = (i - (names.length - 1) / 2) * sp; a.root.rotation.y = ry; if (close) a.root.position.y = 1.6 - a.def.eye[1]; g.add(a.root); return a; });
   const w = names.length * sp; R.cam.fov = close ? 12 : 30; R.cam.updateProjectionMatrix();
-  const dist = Math.max(close ? 0.6 : 2.3, w / R.cam.aspect) / 2 / Math.tan(R.cam.fov / 2 * Math.PI / 180), y = close ? 1.58 : 1;
+  const dist = Math.max(close > 1 ? 0.3 : close ? 0.6 : 2.3, w / R.cam.aspect) / 2 / Math.tan(R.cam.fov / 2 * Math.PI / 180), y = close > 1 ? 1.57 : close ? 1.58 : 1;
   R.cam.position.set(0, y, dist); R.cam.lookAt(0, y, 0); const r = snap(R, 10); all.forEach(a => a.dispose()); return r;
 };
 // Lays pictures out in a labelled grid.

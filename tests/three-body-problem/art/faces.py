@@ -235,7 +235,7 @@ def age(f, amt=1.0, race='asian', alt=False):
     # creases: what the old skin has that the young one lacks, without its grain
     crease = np.log(band(L1, 1.3, 8)) - .6 * np.log(band(L0, 1.3, 8))
     hollow = np.log(band(L1, 8, 28)) - np.log(band(L0, 8, 28))
-    g = np.exp((np.clip(crease, -.3, .2) * 1.7 + np.clip(hollow, -.2, .15) * .7) * amt * z)
+    g = np.exp((np.clip(crease, -.3, .2) * 1.4 + np.clip(hollow, -.2, .15) * .5) * amt * z)
     # warmth drains a little and gathers in patches
     tint = (old / (L1[..., None])) / (young / (L0[..., None]))
     tint = blur(tint, 8); tint /= np.median(tint[z > .9], 0)
@@ -243,7 +243,7 @@ def age(f, amt=1.0, race='asian', alt=False):
     out, ok = lay(f, g[..., None] * tint); w, _ = lay(f, z); w = w * ok
     f.head.tex[..., :3] = np.clip(f.head.tex[..., :3] * np.where(w[..., None] > 0, out, 1), 0, 1)
     h, _ = lay(f, (g - 1).astype(np.float32))
-    f.bump(h * ok, 3.5, f.head)
+    f.bump(h * ok, 2.5, f.head)
 
 
 def hairmask(f):
@@ -258,16 +258,24 @@ def hairmask(f):
     # keep clear of brows, eyes, nostrils and mouth
     face = ss(.066, .058, ax) * ss(.05, .04, y) * ss(-.075, -.06, z) * ss(-.16, -.14, y)
     feat = ss(.05, .042, ax) * ss(.036, .03, y) * ss(-.05, -.04, z) * ss(-.14, -.12, y)
+    if f.female: feat = ss(.05, .042, ax) * ss(.03, .026, y) * ss(-.05, -.04, z) * ss(-.14, -.12, y)
     neck = ss(-.1, -.13, y) * ss(-.1, -.07, z) + ss(-.1, -.12, y) * (1 if not f.female else .0) + ss(-.12, -.15, y)
     low = ss(-.02, -.05, y) * ss(-.09, -.07, z)
     zone = np.clip(1 - np.maximum.reduce([feat, np.clip(neck, 0, 1), low]), 0, 1)
     # inside the face and down the neck only very dark texels count
     face = np.maximum(face, ss(-.03, -.07, y))
     dark = dark * (1 - face) + ss(L0 * .55, L0 * .35, L) * face
-    isl = main_island(f)
-    extra = ~isl & ~inner(uu, vv)
+    import skin
+    cls = skin.raster(f.head, skin.pieces(f))
     # separate pieces of hair are hair throughout, highlights and all
-    f._hm = np.where(extra, 1.0, dark * zone * isl).astype(np.float32)
+    m = np.where(cls == skin.HAIR, 1.0, dark * zone * (cls == skin.SKIN)).astype(np.float32)
+    # close the gaps left by painted highlights inside the hair
+    k = max(3, S // 100) | 1
+    solid = blur(cv2.morphologyEx((m > .5).astype(np.uint8), cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k))).astype(np.float32), k / 3)
+    ear = (ax > .055) & (y < .03) & (y > -.07) & (z < -.06) & (z > -.13)
+    solid = ss(.6, .95, solid) * (cls == skin.SKIN) * (zone > .5) * ~ear * ss(L0 * 1.0, L0 * .7, L)
+    m = m * np.where(ear, ss(L0 * .5, L0 * .3, L), 1)
+    f._hm = np.maximum(m, solid).astype(np.float32)
     return f._hm
 
 
@@ -283,25 +291,59 @@ def untie(f):
         f._hm = np.maximum(hairmask(f), m.astype(np.float32))
 
 
+def strands_on(f):
+    """Fine strands over the head, running back from the brow toward the nape or the bun."""
+    import tailor
+    P = f.head.g()[0]; o, _ = rb_frame(f.J); Q = P - o
+    # polar coordinates about an axis from the brow to the back of the head
+    ax = norm(np.array([0, .25 if f.female else -.5, -1.])); c = np.array([0, .02, -.09])
+    u = np.array([1., 0, 0]); v = np.cross(ax, u)
+    D = Q - c; t = D @ ax; a = D @ u; b = D @ v
+    r = np.hypot(a, b) + 1e-5
+    # stretched along the flow
+    F = np.stack([a / r * .1, b / r * .1, t * .06], -1).astype(np.float32)
+    return (tailor.vnoise(F, 1600, 21) * .7 + tailor.vnoise(F, 700, 22) * .5 + tailor.vnoise(F * [1, 1, 3], 160, 23) * .25).astype(np.float32)
+
+
 def hair(f, col, amt=1.0, grey=0.0):
-    """Recolour dark hair, keeping its strands. `grey` salts it unevenly."""
+    """Recolour dark hair, keeping its strands. `grey` salts it unevenly, strand by strand."""
     from figure import hexc
+    import skin
     col = hexc(col)
-    def recolour(c, m):
+    def recolour(c, m, n, cover=None):
         L = lum(c); sel = m > .5
         if not sel.any(): return c
+        S = L.shape[0]; w = sel.astype(np.float32)
+        mean = blur(L * w, S / 40) / (blur(w, S / 40) + 1e-3)
         med = np.median(L[sel]) + .02
-        rel = np.clip((L + .04) / (med + .02), .7, 1.4) ** .6
-        S = L.shape[0]
-        rng = np.random.default_rng(3)
-        n = cv2.GaussianBlur(rng.standard_normal((S, S)).astype(np.float32), (0, 0), sigmaX=S / 500, sigmaY=S / 120); n /= n.std() + 1e-6
-        b = blur(rng.standard_normal((S, S)).astype(np.float32), S / 25); b /= b.std() + 1e-6
-        a = np.clip(amt - grey * (.5 + .25 * n + .25 * b) * .6, 0, 1)[..., None] * m[..., None]
-        return np.clip(c * (1 - a) + col * (rel * (1 + .06 * n))[..., None] * a, 0, 1)
-    m = hairmask(f)
-    f.head.tex[..., :3] = recolour(f.head.tex[..., :3], m)
+        # strands from the source, without its broad painted shine
+        rel = np.clip((L + .03) / (mean + .03), .6, 1.6) ** .5 * np.clip((mean + .03) / (med + .01), .7, 1.4) ** .3
+        tone_ = rel * (1 + .1 * n)
+        a = np.clip(amt * (1 - grey * .35) - grey * .2 * n, 0, 1)[..., None]
+        new = col * tone_[..., None]
+        if cover is None: a = a * m[..., None]; return np.clip(c * (1 - a) + new * a, 0, 1)
+        # along the hairline each texel mixes hair and skin: swap only the hair's share
+        base = np.minimum(c, np.median(c[sel], 0) * 1.3)
+        return np.clip(c + (new - base) * a * cover[..., None], 0, 1)
+    m = hairmask(f); n = strands_on(f)
+    S = m.shape[0]; k = max(3, S // 100) | 1
+    c = f.head.tex[..., :3]; L = lum(c); L0 = lum(f.skin0) * .85
+    if (m > .5).any():
+        Lh = np.median(L[m > .5])
+        share = np.clip((L0 - L) / max(L0 - Lh * 1.6, .05), 0, 1) ** 1.5
+        near = blur(cv2.dilate(m, np.ones((k, k), np.uint8)), k / 3)
+        deep = blur(cv2.erode((m > .5).astype(np.uint8), np.ones((k, k), np.uint8)).astype(np.float32), k / 2)
+        cls = skin.raster(f.head, skin.pieces(f))
+        cover = np.where(cls == skin.HAIR, 1., np.where(cls == skin.SKIN, np.maximum(share * near, deep), 0.)).astype(np.float32)
+        # grey hair thins toward its edge
+        cover = cover * (.7 + .3 * blur(deep, k * 1.5))
+        f.head.tex[..., :3] = recolour(c, m, n, cover)
+    f.bump(n * m * .3, .8, f.head)
     if f.hair is not None:
-        t = f.hair.tex; t[..., :3] = recolour(t[..., :3], (t[..., 3] > .2).astype(np.float32))
+        t = f.hair.tex; S = t.shape[0]
+        lash = skin.raster(f.hair, skin.lashes(f).astype(int)) > 0
+        rng = np.random.default_rng(3); k = blur(rng.standard_normal((S, S)).astype(np.float32), 1.); k /= k.std()
+        t[..., :3] = recolour(t[..., :3], ((t[..., 3] > .05) & ~lash).astype(np.float32), k * .5)
 
 
 def tone(f, gain=(1, 1, 1), sat=1.0):

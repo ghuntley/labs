@@ -64,7 +64,7 @@ export class Renderer {
     if (level === 'medium' && this.handheld) Object.assign(q, HANDHELD);
     if (!this.floatOK) q.meter = 0;
     setLook(q.look ?? 0);
-    texOpts.max = q.tex; texOpts.hero = q.hero || 0; texOpts.aniso = Math.min(q.aniso, this.r.capabilities.getMaxAnisotropy()); texOpts.detail = !!q.detail;
+    texOpts.max = q.tex; texOpts.hero = q.hero || 0; texOpts.aniso = Math.min(q.aniso, this.r.capabilities.getMaxAnisotropy()); texOpts.detail = !!q.detail; texOpts.msaa = q.msaa || 0;
     this.post?.dispose(); this.reflRT?.dispose(); this.reflRT = null;
     this.post = new Post(this.r, q); this.post.grade.tNoise.value = U.tNoise.value;
     if (!this.floatOK) for (const t of [this.post.scene, ...this.post.mips, this.post.rayRT, this.post.rayRT2, ...(this.post.aoRT || [])]) if (t) t.texture.type = THREE.UnsignedByteType;

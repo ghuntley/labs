@@ -105,8 +105,8 @@ class Locks:
     def done(self, f, col, tex, W=None, rough=.62):
         V, T, UV, N = map(np.concatenate, (self.V, self.T, self.UV, self.N))
         W = W(V) if callable(W) else W
-        f.gear.add(V, T, UV, col, 'head', rough, tex, W, N, True)
-        f.gear.add(V - N * .0015, T[:, ::-1], UV, col, 'head', rough, tex, W, N, True)
+        f.gear.add(V, T, UV, col, 'head', rough, tex, W, N, True)['kind'] = 'hair'
+        f.gear.add(V - N * .0015, T[:, ::-1], UV, col, 'head', rough, tex, W, N, True)['kind'] = 'hair'
 
 
 def hang(f, top, bottom, most=.6, bone='upper'):
@@ -176,7 +176,7 @@ def shell(f, sc, col, thick, low, tex=None, na=40, ne=12):
         g = thick(az, el) * (1 - ss(.6, 1, t)) - .004 * ss(.85, 1, t)
         G.append(sc.at(az, el, g))
     V, T, UV = grid(np.array(G), True); T = outward(V, T, sc.c)
-    it = f.gear.add(V, T, UV, col, 'head', .65, tex if tex is not None else mass_tex(col)); it['big'] = True
+    it = f.gear.add(V, T, UV, col, 'head', .65, tex if tex is not None else mass_tex(col)); it['big'] = True; it['kind'] = 'hair'
 
 
 def hairline(az, front=.42, side=-.05, back=-.75):
