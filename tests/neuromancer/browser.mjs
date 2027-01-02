@@ -310,7 +310,7 @@ try {
     for (const p of [p1, p2]) { await p.waitForSelector('#net:text("Live · 2 linked")'); await wait(p, () => [...NM.view.peers.values()].some(e => e.f)); }
     await seek(p2, 'play'); await p2.keyboard.down('KeyW');
     await wait(p1, () => [...NM.view.peers.values()][0].z < 8); await p2.keyboard.up('KeyW');
-    await wait(p2, () => { const d = document.getElementById('hud').dataset; return d.follow === '1' && d.cues === '1'; });
+    await wait(p2, () => { const d = document.getElementById('hud').dataset; return d.follow === '1' && d.cues === '1' && d.crowd === '1'; });
     await p2.keyboard.press('KeyG'); await p1.waitForSelector('#feed:has-text("Over here")');
     // the hub credits at most three objectives per update
     for (let i = 1; i <= 4; i++) { await ev(p2, () => NM.link.charge(3)); await wait(p2, i => NM.link.world?.surges > 0 || NM.link.world?.link >= i * 3, i); }

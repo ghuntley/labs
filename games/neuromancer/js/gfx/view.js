@@ -11,24 +11,22 @@ import { airLight, airLevel } from './world/air.js';
 import { Stage, DECK_VOICES } from './stage.js';
 import { Director, facing, swivel } from './director.js';
 import { Follow, chooseView, inTheWay } from './follow.js';
+import { StreetLife } from './streetlife.js';
 import { lineInfo, loadLips } from './cast/face.js';
 import { person, preload, lightPerson, dropPerson, arm, receiver, holdLine, crowdFor, bodiesOf, trimCast } from './people.js';
 import { instance } from './models.js';
 import { caster, makeLight } from './world/light.js';
-import { loadBody } from './actors.js';
 import { T, FEEL, FOES } from '../../core/tuning.js';
 import { CAST } from '../../core/cast.js';
-import { free, inside, findPath } from '../../core/layouts.js';
+import { free, findPath } from '../../core/layouts.js';
 import { walk, castOf, calls } from '../../core/script.js';
-import { clamp, damp, dampAngle, wrap, rng, hashStr, sat, dist2 } from '../../core/util.js';
+import { clamp, damp, dampAngle, wrap, hashStr, sat, dist2 } from '../../core/util.js';
 
 const _l = [0, 0, 0], _v = new THREE.Vector3(), _d = new THREE.Vector3();
 // What lies underfoot in each place, for the dust and spray that steps and falls raise.
 const GROUND = { beach: 'sand', meadow: 'grass', garden: 'sand', port: 'wet' };
 // Voices from nowhere in particular, which leave the camera where it is.
 const AMBIENT = new Set(['patron', 'doorlock', 'host', 'car', 'surgeon']);
-const DYES = [null, null, null, '#3a3e48', '#6a2a2a', '#2a4a6a', '#5a5a3a', '#8a8070', '#1e1e22', '#4a3a5a'];
-const LOITER = { chat: ['drink', 'hold', 'talk', 'talk', ''], resto: ['table'], dome: ['cheer', 'clap', 'talk', 'crossed', ''], ninsei: ['', 'talk', 'text', 'look', 'crossed'], freeside: ['', 'talk', 'hold', 'look', 'dance'], lobby: ['', 'text', 'idle2', 'talk'], sprawl: ['', 'text', 'crossed', 'talk', 'look'] };
 
 export class View {
   constructor(canvas, tier) {
@@ -46,7 +44,7 @@ export class View {
   // ------------------------------------------------------------ loading
   clearPeople() { for (const e of this.people.values()) this.drop(e); this.people.clear(); for (const e of this.peers.values()) this.drop(e); this.peers.clear(); }
   drop(e) { if (e.f) dropPerson(e.f); e.seat?.removeFromParent(); e.gone = true; }
-  clearCrowd() { for (const c of this.crowd) dropPerson(c.f); this.crowd = []; }
+  clearCrowd() { this.life?.dispose(); this.life = null; this.crowd = []; }
   endCourse() { if (this.cv) { this.cv.dispose(); this.cv = null; } }
 
   async loadSet(id, variant, looks = []) {
@@ -79,6 +77,7 @@ export class View {
     const ok = await this.loadSet(sc.set, sc.variant, looks);
     if (!ok) return false;
     this.yaw = g.camYaw; this.pitch = 0.16; this.snap = true; this.lastWho = this.partner = this.focusOn = this.subject = null; this.hideMe = false; this.wasTalking = false; this.solo = null; this.deckN = 0; this.shotLine = null; this.occl = new Set(); this.reveal = false; this.follow.reset(); this.aim = 'enter'; this.aimed = null; this.pinned = false; this.driftT = 0; this.drift = 0; this.idleSince = false; this.calls = calls(sc.steps); this.call = false; this.mode = 'play';
+    this.life?.enter(g.p);
     if (sc.set === 'stacks' && sc.id === '20.2' || sc.id === '15.3') this.stage.run('drone', 1);
     await Promise.all([this.ensure('me', g.p), ...[...g.actors.values()].map(a => this.ensure(a.id, a))]);
     // a long session would otherwise keep every texture ever seen on the GPU
@@ -117,32 +116,7 @@ export class View {
   }
 
   // ------------------------------------------------------------ crowd
-  async makeCrowd(K, gen) {
-    const n = Math.round((K.crowd || 0) * this.R.q.crowd); if (!n) return;
-    const L = K.L, r = rng(hashStr(K.id) + 7), A = L.areas[0];
-    let bodies = crowdFor(K.id); if (n < bodies.length || this.R.q.detail < 2) bodies = bodies.slice(0, Math.max(3, Math.min(n, this.R.q.detail < 2 ? 5 : 8)));
-    const loiter = LOITER[K.id] || ['', 'talk', 'idle2', 'idle3', ''];
-    await Promise.all([...new Set(bodies)].map(loadBody));
-    const spot = () => { for (let i = 0; i < 30; i++) { const x = r.range(A[0] + 0.5, A[2] - 0.5), z = r.range(A[1] + 0.5, A[3] - 0.5); if (free(L, x, z, 0.5) && Object.values(L.marks).every(m => Math.hypot(m[0] - x, m[1] - z) > 1.3)) return [x, z]; } return null; };
-    const fixed = K.W?.meta.crowdAt || [];
-    for (let i = 0; i < n; i++) {
-      const fx = fixed[i]; if (fixed.length && !fx && !L.street && !K.W.meta.crowdMore) break;
-      const s = fx ? [fx[0], fx[1]] : spot(); if (!s) continue;
-      const walk = !fx && (L.street || K.panic || (K.id === 'lobby' && r() < 0.6)), brolly = walk && K.umbrellas && r() < 0.35;
-      const f = await person('crowd', { body: bodies[i % bodies.length], crowd: true, brolly, dye: i < bodies.length ? null : r.pick(DYES), dyeK: 0.7, h: r.range(0.94, 1.05) });
-      if (gen !== this.gen) { dropPerson(f); return; }
-      const c = { f, x: s[0], z: s[1], yaw: r() * 6.28, walk, dir: r() < 0.5 ? 1 : -1, sp: K.panic ? r.range(3, 5) : f.pace * r.range(1, 1.2), pose: walk ? '' : r.pick(loiter), ph: r() * 10 };
-      if (fx) { c.yaw = fx[2]; c.pose = fx[3] === 'sit' && (K.id === 'chat' || K.id === 'resto') ? 'table' : fx[3] || (r() < 0.5 ? r.pick(loiter) : ''); c.y = fx[4] || 0; }
-      else if (K.id === 'dome') { c.yaw = Math.atan2(-c.x, -c.z); if (Math.hypot(c.x, c.z) < 7) { c.x *= 1.6; c.z *= 1.6; } if (!free(L, c.x, c.z)) { dropPerson(f); continue; } }
-      else if (K.id === 'arcade') { c.pose = 'work'; const side = i % 4; c.z = r.range(-8, 4); if (side === 0) { c.x = -3.75; c.yaw = -Math.PI / 2; } else if (side === 1) { c.x = 3.75; c.yaw = Math.PI / 2; } else { c.z = r.range(-5.5, 1.5); c.x = side === 2 ? -1.05 : 1.05; c.yaw = side === 2 ? Math.PI / 2 : -Math.PI / 2; } if (Math.abs(c.z + 3) < 1.2 && c.x < -3 || Math.abs(c.z + 5) < 1.2 && c.x > 3) c.z += 2.5; }
-      else if (K.id === 'chat') { const b = L.blocks[1 + (i % 5)], a = i * 2.4; c.x = b[0] + Math.cos(a) * 1.0; c.z = b[1] + Math.sin(a) * 1.0; c.yaw = Math.atan2(b[0] - c.x, b[1] - c.z); if (Object.values(L.marks).some(m => Math.hypot(m[0] - c.x, m[1] - c.z) < 1.1) || !inside(L, c.x, c.z, 0.3)) { c.x = -5 + (i % 6) * 2 + 0.3; c.z = -3.6; c.yaw = Math.PI; if (Math.abs(c.x + 0.5) < 1.8) { dropPerson(f); continue; } } }
-      else if (K.id === 'resto') { const b = L.blocks[1 + (i % 4)], j = (i / 4) | 0, a = j * 2.1 + b[0]; c.x = b[0] + Math.sin(a) * 1.15; c.z = b[1] + Math.cos(a) * 1.15; c.yaw = a + Math.PI; c.pose = 'table'; }
-      if (brolly) { c.brolly = instance('brolly', { shadow: false }); f.root.add(c.brolly); f.gear.push(c.brolly); }
-      if (walk && !L.street) { c.tx = c.x; c.tz = c.z; c.spot = spot; }
-      if (i < 10) caster(f.root); this.shade(c, f, c.x, K.floorAt(c.x, c.z) + 1.2, c.z);
-      K.group.add(f.root); this.crowd.push(c);
-    }
-  }
+  async makeCrowd(K, gen) { const L = await new StreetLife(this, K).build(() => gen === this.gen); if (gen !== this.gen) { L.dispose(); return; } this.life = L; this.crowd = L.list; }
   // Light a figure from the baked world around it.
   shade(e, f, x, y, z, o = {}) {
     const K = this.K; e.L ||= makeLight();
@@ -155,35 +129,6 @@ export class View {
     if (!o.keep) f.u.uKey.value.copy(L.dir).multiplyScalar(0.8);
     return L;
   }
-  updateCrowd(dt) {
-    const K = this.K, A = K.L.areas[0], cam = this.R.cam.position, p = this.g?.p;
-    this.crowd.forEach((c, i) => {
-      let sp = 0;
-      if (c.walk) {
-        sp = c.sp;
-        if (c.spot) { const dx = c.tx - c.x, dz = c.tz - c.z, d = Math.hypot(dx, dz); if (d < 0.3) { const s = c.spot(); if (s) [c.tx, c.tz] = s; } else { c.x += dx / d * sp * dt; c.z += dz / d * sp * dt; c.yaw = dampAngle(c.yaw, Math.atan2(dx, dz), 8, dt); } }
-        else {
-          c.z += c.dir * sp * dt; c.yaw = c.dir > 0 ? 0 : Math.PI; if (c.z > A[3] + 6) c.z = A[1] - 6; if (c.z < A[1] - 6) c.z = A[3] + 6;
-          for (const b of K.L.blocks) { const bx = b.length === 3 ? b[0] : (b[0] + b[2]) / 2, bz = b.length === 3 ? b[1] : (b[1] + b[3]) / 2, br = (b.length === 3 ? b[2] : Math.max(b[2] - b[0], b[3] - b[1]) / 2) + 0.6; if (Math.abs(c.z - bz) < br + 1.5 && Math.abs(c.x - bx) < br) c.x += (c.x > bx || bx < A[0] + 2 ? (bx > A[2] - 2 ? -1 : 1) : -1) * dt * 1.5; }
-          if (p && Math.abs(c.z - p.z) < 1.5 && Math.abs(c.x - p.x) < 0.8) c.x += (c.x > p.x ? 1 : -1) * dt * 1.5;
-        }
-      }
-      const d = Math.hypot(c.x - cam.x, c.z - cam.z);
-      c.f.root.visible = d < 70 && d > (this.talking || this.mode === 'menu' ? 2.5 : FEEL.followCam ? 0.5 : 1.3);
-      if (!c.f.root.visible) return;
-      if (FEEL.followCam) {
-        const want = p && !this.talking && !this.camHook && this.mode === 'play' ? Math.min(sat((d - 0.6) / 0.8), inTheWay(cam.x, cam.z, p.x, p.z, c) ? 0.15 : 1) : 1;
-        c.alpha = this.snap || c.alpha === undefined ? want : damp(c.alpha, want, 10, dt); c.f.u.uAlpha.value = c.alpha > 0.98 ? 1 : c.alpha;
-      }
-      c.acc = (c.acc || 0) + dt;
-      if (d > 25 && (this.frame + i) % 3 && c.f.init) return;
-      c.f.update(c.acc, { x: c.x, y: K.floorAt(c.x, c.z) + (c.y || 0), z: c.z, yaw: c.yaw, speed: sp, pose: c.pose, dist: d }); c.acc = 0;
-      if (c.brolly) { c.f.root.updateMatrixWorld(true); c.f.root.worldToLocal(c.f.bone('handL').getWorldPosition(_v)); c.brolly.position.set(_v.x - 0.03, _v.y - 0.05, _v.z + 0.06); c.brolly.rotation.z = 0.12; }
-      if ((this.frame + i) % 10 === 0 && c.walk) this.shade(c, c.f, c.x, K.floorAt(c.x, c.z) + 1.2, c.z);
-      if (d < 30) this.fx.shadow(c.x, K.floorAt(c.x, c.z) + 0.02, c.z, 0.5, 0.3);
-    });
-  }
-
   // ------------------------------------------------------------ events
   event(e) {
     const g = this.g, C = this.cues, p = g?.p; if (!g) return;
@@ -191,7 +136,7 @@ export class View {
     const ent = f => this.people.get(f.id);
     const molly = p.look.startsWith('molly');
     switch (e.type) {
-      case 'fx': if (['cart', 'shatter', 'phones'].includes(e.name) && !e.past) this.reveal = true; if (!['sfx', 'optic'].includes(e.name)) { this.stage.run(e.name, e.v); if (['kickcrab', 'day'].includes(e.name)) this.dirty = true; } else if (e.name === 'sfx') this.sfx(e.v); break;
+      case 'fx': if (e.name === 'duelend' && !e.past) this.life?.roar(); if (['cart', 'shatter', 'phones'].includes(e.name) && !e.past) this.reveal = true; if (!['sfx', 'optic'].includes(e.name)) { this.stage.run(e.name, e.v); if (['kickcrab', 'day'].includes(e.name)) this.dirty = true; } else if (e.name === 'sfx') this.sfx(e.v); break;
       case 'cut': this.yaw = g.camYaw; this.snap = true; this.aim = 'cut'; break;
       case 'hide': { const o = this.people.get(e.id); if (o) { o.leaving = true; } break; }
       case 'leave': this.fadeTo = 1; break;
@@ -410,9 +355,11 @@ export class View {
       const K = this.K, wdt = S.freeze > 0 ? 0 : S.slow > 0 ? dt * 0.3 : dt;
       K.calm = o.flash; this.cues.flash = o.flash;
       for (const f of K.ticks) f(this.t, wdt, R.cam.position);
-      this.updateCrowd(wdt);
       (this.bodies ||= []).length = 0;
       if (g && this.mode === 'play') this.drawGame(wdt, dt); else this.menuCam(dt);
+      if (this.camHook && F.dof > 0) F.dof = 0; // a scripted camera sets its own focus
+      if (this.camHook) this.camHook(R.cam, this);
+      this.life?.update(wdt);
       const c = R.cam.position, B = this.bodies;
       for (const o of this.crowd) if (o.f.root.visible && Math.abs(o.x - c.x) + Math.abs(o.z - c.z) < 14) B.push([o.x, K.floorAt(o.x, o.z), o.z, 0.3]);
       if (B.length > K.W.Q.occ) B.sort((a, b) => Math.hypot(a[0] - c.x, a[2] - c.z) - Math.hypot(b[0] - c.x, b[2] - c.z));
@@ -427,8 +374,6 @@ export class View {
         e.f.update(dt, { x: e.x, y: K.floorAt(e.x, e.z), z: e.z, yaw: e.yaw, speed: e.sp });
       }
       F.speed = 0; F.noAO = false; F.desat = C.desat;
-      if (this.camHook && F.dof > 0) F.dof = 0; // a scripted camera sets its own focus
-      if (this.camHook) this.camHook(R.cam, this);
     }
     this.fx.update(dt); this.cues.update(dt);
     F.fade = Math.max(this.fade, C.fade * 0.97);
@@ -789,7 +734,7 @@ export class View {
       tris: cv ? cv.group.children.length : K ? K.W.tris : 0,
       tex: W ? Math.ceil(W.bank.mb) : 0,
       track: cv?.trackWhole ? (cv.trackWhole() && (!cv.d.ground || cv.model?.userData.wheels?.length) ? 1 : -1) : 0,
-      shot: this.shotSeen || 0, follow: this.followSeen || 0, cues: this.cueSeen || 0,
+      shot: this.shotSeen || 0, follow: this.followSeen || 0, cues: this.cueSeen || 0, crowd: cv || !K?.crowd ? 0 : this.crowd.length && this.crowd.every(c => Number.isFinite(c.x + c.z + c.yaw)) ? 1 : -1,
       cast: cv ? (cv.craftId && !cv.kit.has('c_' + cv.craftId) ? -1 : cv.peers.size) : cast,
       sane: Number.isFinite(c.x + c.y + c.z + R.cam.quaternion.w) && (cv ? !K?.group.visible : !!K && W === K.W && K.group.visible) ? 1 : 0,
     };

@@ -52,3 +52,5 @@ export const speaker_stays_framed_and_lit = playing(u => u.shot === 0 || u.shot 
 export const follow_camera_keeps_the_player_in_frame = playing(u => u.follow === 0 || u.follow === 1);
 // Every objective so far had its mark drawn in the world.
 export const objectives_are_marked_in_the_world = playing(u => u.cues === 0 || u.cues === 1);
+// Busy places have their people, each standing somewhere real.
+export const busy_places_have_their_crowds = playing(u => u.loading || u.crowd === 0 || u.crowd === 1);

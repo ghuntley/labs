@@ -8,7 +8,7 @@ import { Batcher, surfaces } from './batch.js';
 import { worldMaterial, MAXL, MAXO } from './shader.js';
 import { Probes, LEVELS } from './probes.js';
 import { BUILT } from './index.js';
-import { PHONES, splitHandset } from './parts.js';
+import { PHONES, splitHandset, takeStands } from './parts.js';
 import { LAYOUTS } from '../../../core/layouts.js';
 
 export const fileOf = (id, v) => (v ? `${id}-${v}` : id);
@@ -118,7 +118,9 @@ export async function loadWorld(R, id, variant) {
   }
   const sl = Q.maxLod >= 2 ? 0 : Q.maxLod === 1 ? 1 : 2, pickI = g => g.lods[Math.min(sl, g.lods.length - 1)];
   const last = g => g.lods[g.lods.length - 1];
-  if (G.vl) { const g = decodeGeo(gpk, G.vl), S = surfaces(g, names, bank), light = { ...decodeLight(lpk, L.vl), off: 0 }; B.add(g, S, pickI(g), 'vl', { light }); F?.add(g, S, last(g), 'vl', { light }); }
+  if (G.vl) { const g = decodeGeo(gpk, G.vl), S = surfaces(g, names, bank), light = { ...decodeLight(lpk, L.vl), off: 0 }; let I = pickI(g);
+    if (names.includes('crowd') && !wrap) { const cut = takeStands(g, names, I, light); if (cut) { W.stands = cut.strips; I = cut.rest; } }
+    B.add(g, S, I, 'vl', { light }); F?.add(g, S, last(g), 'vl', { light }); }
   if (G.nl) { const g = decodeGeo(gpk, G.nl), S = surfaces(g, names, bank); B.add(g, S, pickI(g), 'nl'); F?.add(g, S, last(g), 'nl'); }
   const inst = pk32(gpk, G.inst), IS = decodeLight(lpk, L.is), IP = decodeSH(lpk, L.ip);
   const ksurf = kit.map(g => surfaces(g, g.names, bank)), klists = new Map(), ksplit = new Batcher(0);

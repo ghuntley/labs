@@ -44,6 +44,9 @@ export const T = {
   voiceRunDuckMusic: 0.32, voiceRunDuckSfx: 0.4, voiceRunHoldSec: 8, voiceRunHoldPace: 0.35, phoneLiftSec: 0.35,
   lipLeadSec: 0.05, blinkSec: 0.16, blinkGapSec: 2, moodHoldSec: 2.5, fidgetGapSec: 10, gazeRangeM: 6, turnLeanRad: 0.12,
 
+  // crowds
+  crowdSpanM: 48, crowdBackM: 8, crowdLookM: 3, crowdTurnSec: 5, crowdNoticeM: 3.5, crowdFarM: 60, crowdShadowM: 8, crowdMirrorM: 16,
+
   // net
   surgeScore: 1.5, sendHz: 8, interpDelayMs: 120, retryMs: 1000, retryMaxMs: 15000,
 };
