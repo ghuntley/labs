@@ -91,7 +91,7 @@ export class Game {
 
   // ------------------------------------------------------------ chapter flow
   async start(chapter, beat = 0) {
-    this.chapter = chapter; this.lines = chapter.lines || {}; this.vars = { ...(chapter.vars || {}) };
+    this.chapter = chapter; this.lines = chapter.lines || {}; this.vars = { ...(chapter.vars || {}), ...(this.opts.vars || {}) }; this.opts.vars = null;
     this.rand = rng(this.seed ^ hash(chapter.id));
     this.runBeat(clamp(beat, 0, chapter.beats.length - 1));
     await flush();
@@ -254,6 +254,8 @@ export class Game {
     if (skipped) { this.post.fade = Math.max(this.post.fade, 0.6); this.fadeIn(0.3); }
   }
   skip() { if (this.cine && !this.skipping) { this.skipping = true; this.event('lineStop', {}); } }
+  // Skipping runs only up to the next thing the player must do.
+  unskip() { if (this.skipping) { this.skipping = false; this.post.fade = Math.max(this.post.fade, 0.5); this.fadeIn(0.25); } }
   look(id, over = {}, dur = 0) { if (typeof id === 'object') { over = id; id = this.lookId; } this.lookId = id; this.lookOver = over; this.event('look', { id, over, dur }); }
   // Set post-processing channels, immediately or eased.
   grade(o, now = false) { for (const k in o) { if (now) { this.post[k] = o[k]; delete this.postTarget[k]; } else this.postTarget[k] = o[k]; } }
@@ -288,11 +290,11 @@ export class Game {
   }
   lineDur(l) { return (l.id && this.env.voice?.(this.chapter?.id, l.id)) || l.dur || lineSeconds(l.text); }
   speaker(l, o) { return this.actor(o.actor || l.actor || l.who) || [...this.actors.values()].find(a => a.cast === l.who && !l.vo) || null; }
-  mouth(a) { const L = this.line; if (!L) return 0; if (this.env.mouth) { const m = this.env.mouth(L); if (m != null) return m; } const t = L.t * 13; return clamp(0.5 + 0.5 * Math.sin(t) * Math.sin(t * 0.37 + 1), 0, 1) * (L.t < L.dur - 0.2 ? 1 : 0); }
+  mouth(a) { const L = a?.speaking || this.line; if (!L) return 0; if (this.env.mouth) { const m = this.env.mouth(L); if (m != null) return m; } const t = L.t * 13; return clamp(0.5 + 0.5 * Math.sin(t) * Math.sin(t * 0.37 + 1), 0, 1) * (L.t < L.dur - 0.2 ? 1 : 0); }
   // Speak one line. opts: {actor, vo, radio, wait:false, cam, gesture, gap}
   say(id, o = {}) {
     const l = this.lineDef(id);
-    if (this.skipping) return this.promise(r => r(true));
+    if (this.skipping) { this.tap?.({ type: 'lineSkipped', line: { ...l, name: l.name || speakerName(l.who) } }); return this.promise(r => r(true)); }
     if (this.line) this.endLine();
     const a = l.vo || o.vo ? null : this.speaker(l, o);
     const dur = this.quick ? Math.min(0.15, this.lineDur(l)) : this.lineDur(l);
@@ -340,6 +342,7 @@ export class Game {
   }
   // Offer choices. Each: string | {text, line, value}. Resolves with value (or index).
   choose(opts, o = {}) {
+    this.unskip();
     const list = opts.map((c, i) => { c = typeof c === 'string' ? { text: c } : c; const text = c.text || this.lineDef(c.line).text; return { ...c, text, value: c.value ?? i }; });
     this.ui.choices = { prompt: o.prompt || '', items: list.map(c => c.text), t: 0, limit: o.limit || 0 };
     this.event('choices', {});
@@ -404,6 +407,7 @@ export class Game {
   // Timed prompt. kind: 'press' | 'mash' | 'hold'. Resolves 'perfect' | 'good' | 'miss'.
   // By default a miss retries (retry:false to accept it, or fail:'reason').
   qte(o = {}) {
+    this.unskip();
     const kind = o.kind || 'press', action = o.action || 'interact';
     const win = (o.window ?? T.qteWindowSec) * (this.difficulty === 0 ? 1.6 : this.difficulty === 2 ? 0.8 : 1) * (kind === 'press' ? 1 : 2);
     const need = o.count ?? 8;
@@ -426,6 +430,7 @@ export class Game {
   // Custom mechanic. def: {init(s,g), update(s,dt,g,input) -> undefined | result, bot(s,input,g), end(s,g), touch:[actions]}
   // While active, s is exposed as g.ui.activity for the HUD or a view painter.
   activity(def) {
+    if (this.skipping && def.bot !== undefined) this.unskip();
     const s = { t: 0, ...(def.state || {}) }; const prev = this.ctrl;
     if (def.control !== undefined) this.control(def.control); 
     this.ui.activity = s; s.kind = def.kind || 'custom'; if (def.touch) this.ui.touch = def.touch;
@@ -435,7 +440,7 @@ export class Game {
         init: t => { t.end = () => { def.end?.(s, this); this.ui.activity = null; this.ui.touch = null; this.ui.prompt = null; if (def.control !== undefined) this.control(prev); }; } });
   }
   // Combat encounter, implemented by combat/. See combat/README.md.
-  fight(spec) { if (!this.combat) throw new Error('no combat module'); return this.combat.fight(spec); }
+  fight(spec) { if (!this.combat) throw new Error('no combat module'); this.unskip(); return this.combat.fight(spec); }
 
   // Autopilot steering toward a target.
   botWalk(target, t, run = true) {
@@ -446,7 +451,11 @@ export class Game {
     const w = t.wp[0] || p, dx = w[0] - a.pos[0], dz = w[2] - a.pos[2], l = Math.hypot(dx, dz) || 1;
     this.setMove(dx / l, dz / l); if (run && dist2(a.pos, p) > 4) this.input.down.sprint = true; else this.input.down.sprint = false;
     if (t.lastP && dist(t.lastP, a.pos) > 0.5) { t.stuck = 0; t.lastP = [...a.pos]; } else if (!t.lastP) t.lastP = [...a.pos];
-    if (t.stuck > 3 || this.quick && t.t > 1.5) { a.place(p); t.stuck = 0; }
+    if (t.stuck > 3 || this.quick && t.t > 1.5) {
+      // A real player would be stranded here, so say so.
+      if (!this.cine && !this.skipping && (this.ctrl === 'none' && !a.goal || t.stuck > 3 && !this.quick)) this.warn(`cannot walk to ${typeof target === 'string' ? target : p.map(v => v.toFixed(1)).join(',')} in ${this.setId} (${this.chapter?.beats[this.beat]?.id}, control ${this.ctrl})`);
+      a.place(p); t.stuck = 0;
+    }
   }
   // Express a world-space direction as stick input.
   setMove(x, z) { const y = this.cam.yaw, f = [Math.sin(y), Math.cos(y)], r = [-Math.cos(y), Math.sin(y)]; this.input.my = x * f[0] + z * f[1]; this.input.mx = x * r[0] + z * r[1]; }
@@ -468,13 +477,15 @@ export class Game {
     if (this.combat) this.combat.update(dt, rdt);
     for (const a of [...this.actors.values()]) if (!a.removed) a.update(dt);
     for (const a of this.remotes.values()) a.update(rdt);
-    const gen = this.gen;
+    const gen = this.gen; let spoke = false;
     for (const t of [...this.tasks]) {
       if (gen !== this.gen) break; if (!this.tasks.includes(t)) continue;
+      // Let whoever was speaking start the next line before `until(() => !g.line)` looks.
+      if (spoke && t.kind === 'until') { t.t += t.real && !this.skipping ? rdt : dt; continue; }
       t.t += t.real && !this.skipping ? rdt : dt;
       if (this.skipping && t.kind === 'wait') t.t = 1e9;
       let r; try { r = t.fn(dt, rdt, t); } catch (e) { this.crash(e); return; }
-      if (r) this.endTask(t, r === true ? true : r.value);
+      if (r) { if (t.kind === 'line') spoke = true; this.endTask(t, r === true ? true : r.value); }
     }
     // skipping fast-forwards movement and animation
     if (this.skipping) { for (const a of this.actors.values()) { if (a.goal && a.path) { a.pos = [...a.path[a.path.length - 1]]; const G = a.goal; a.goal = a.path = null; if (G.yaw !== undefined) a.yaw = G.yaw; G.done?.(true); } if (a.act && !a.act.loop) a.act.t = a.act.dur; } if (this.cam.s) this.cam.s.t = 1e6; }

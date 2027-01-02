@@ -37,6 +37,7 @@ export class Hud {
   update(g, dt, x = {}) {
     this.g = g; const u = g.ui, dev = this.dev, h = g.combat?.hud;
     this.set('lb', Math.round(g.post.letterbox * 200) / 200, v => $('bars').style.setProperty('--lb', v));
+    this.set('bright', g.lookId === 'construct' || g.post.whiteout > 0.4, v => document.body.classList.toggle('bright', v));
     this.set('cine', g.cine, v => document.body.classList.toggle('cine', v));
     this.text('where', x.where || '');
     this.set('objective', u.objective, v => { const o = $('objective'); o.textContent = v; o.classList.remove('new'); void o.offsetWidth; o.classList.add('new'); });
@@ -51,7 +52,7 @@ export class Hud {
     this.text('score', this.shown.toLocaleString('en-US'));
     this.set('sd', sc, v => { this.root.dataset.score = v; });
     // vitals
-    const vit = !!h && u.hud !== false && !g.cine; this.show('vitals', vit);
+    const vit = !!h && u.hud !== false && !g.cine; this.show('vitals', vit); this.set('armed', vit, v => this.root.classList.toggle('armed', v));
     this.set('hpd', h ? Math.round(h.hp * 100) : '', v => { this.root.dataset.hp = v; });
     if (vit) {
       const hp = Math.max(0, Math.min(1, h.hp));
@@ -63,14 +64,14 @@ export class Hud {
     }
     const gun = vit && WEAPONS[h.weapon]?.kind === 'gun';
     this.show('ammo', gun); this.show('reticle', gun && h.reticle !== false && g.free);
-    if (gun) { this.text('ammov', String(h.ammo)); this.text('ammor', Number.isFinite(h.reserve) ? '/ ' + h.reserve : ''); this.text('weapon', WNAME[h.weapon] ?? h.weapon); }
+    if (gun) { this.text('ammov', String(h.ammo)); this.text('ammor', Number.isFinite(h.reserve) ? '/ ' + h.reserve : ''); this.text('weapon', h.label || (WNAME[h.weapon] ?? h.weapon)); }
     const combo = vit && h.combo >= 3 ? h.combo : 0; this.show('combo', combo);
     if (combo && this.set('cb', combo, v => { $('combo').firstChild.textContent = v; })) this.bump('combo');
     // messages
     this.set('ban', u.banner, b => { $('banner').classList.toggle('on', !!b); if (b) { $('btitle').textContent = b.title; $('bsub').textContent = b.sub || ''; } });
     this.text('toast', u.toast?.text || '');
     this.text('hint', this.prefs.hints || !g.free ? fmt(u.hint || h?.hint || '', dev) : '');
-    this.text('caption', this.prefs.captions ? u.caption || '' : '');
+    this.text('caption', this.prefs.captions ? u.caption || x.caption || '' : '');
     const sub = u.sub && (this.prefs.subs || !x.voiced) ? u.sub : null; this.show('sub', sub);
     this.set('subv', sub, s => { if (!s) return; const e = $('sub'); e.firstChild.textContent = s.id === 'narrator' ? '' : s.who; e.lastChild.textContent = s.text; e.className = s.radio ? 'radio' : s.id === 'narrator' ? 'narr' : ''; });
     // prompts
@@ -101,7 +102,7 @@ export class Hud {
   }
   markers(g, peers = []) {
     const u = g.ui, list = [];
-    if (!g.cine) { if (u.marker) list.push(u.marker); for (const m of u.markers || []) list.push(m); for (const p of peers) list.push(p); }
+    if (!g.cine) { if (u.marker) list.push(u.marker); for (const m of u.markers || []) list.push(m); for (const p of peers) if (!list.some(m => m.target === p.target)) list.push(p); }
     while (this.marks.length < list.length) { const m = el('div', 'mk'); m.append(el('span')); $('markers').append(m); this.marks.push(m); }
     const W = innerWidth, H = innerHeight, cam = this.V.camera;
     this.marks.forEach((m, i) => {
@@ -130,9 +131,9 @@ export class Hud {
     } else if (u.activity) list = ['attack', 'interact', 'jump'];
     if (u.prompt && !list.includes(u.prompt.action)) list.unshift(u.prompt.action);
     if (g.cine) list = [];
-    if (dev.device === 'touch') { dev.fireLabel = gun ? 'Fire' : u.activity ? 'Act' : ''; dev.setPads([...new Set(list)], u.prompt?.action); }
-    const keys = this.prefs.hints && dev.device !== 'touch' && (fight || u.touch) ? list.filter(a => a !== 'jump' || u.touch).slice(0, 6) : [];
-    this.set('keys', keys.join() + dev.device + gun, () => $('keys').replaceChildren(...keys.map(a => { const d = el('div'); d.append(a === 'attack' ? (gun ? 'Fire ' : u.activity ? 'Act ' : 'Strike ') : ({ heavy: 'Heavy ', dodge: 'Dodge ', counter: 'Counter ', focus: 'Bullet time ', special: 'Finisher ', reload: 'Reload ', interact: 'Use ', jump: 'Jump ' }[a] || a + ' '), el('kbd', '', dev.label(a))); return d; })));
+    if (dev.device === 'touch') { dev.fireLabel = gun ? 'Fire' : u.activity && g.ctrl === 'none' ? 'Act' : ''; dev.setPads([...new Set(list)], u.prompt?.action); }
+    const keys = this.prefs.hints && dev.device !== 'touch' && (fight || u.touch) && !g.cine ? list.filter(a => a !== 'jump' || u.touch).slice(0, 6) : [];
+    this.set('keys', keys.join() + dev.device + gun, () => $('keys').replaceChildren(...keys.map(a => { const d = el('div'); d.append(a === 'attack' ? (gun ? 'Fire ' : u.activity ? 'Act ' : 'Strike ') : ({ heavy: 'Heavy ', dodge: 'Dodge ', counter: 'Counter ', focus: 'Bullet time ', special: 'Special ', reload: 'Reload ', interact: 'Use ', jump: 'Jump ', crouch: 'Crouch ', sprint: 'Sprint ', swap: 'Swap ', aim: 'Aim ', lock: 'Lock on ' }[a] || a + ' '), el('kbd', '', dev.label(a))); return d; })));
   }
   overlay(g) {
     const u = g.ui, s = u.screen, paint = s && (this.V.set?.screens?.[s.kind] || s.paint || SCREENS[s.kind]), a = u.activity, act = a && (a.draw || a.bars || a.text || a.cursor);
@@ -146,4 +147,4 @@ export class Hud {
   clearOverlay() { if (this.painted) { const c = this.ov.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.ov.width, this.ov.height); this.painted = false; } $('bars').style.setProperty('--lb', 0); document.body.classList.remove('cine'); }
 }
 // "{attack}" in a hint becomes the bound key.
-const fmt = (s, dev) => (s && s.includes('{') ? s.replace(/\{(\w+)\}/g, (m, a) => (a === 'move' ? (dev.device === 'keys' ? 'WASD' : 'left stick') : dev.label(a) || m)) : s);
+const fmt = (s, dev) => (s && s.includes('{') ? s.replace(/\{(\w+)\}/g, (m, a) => dev.label(a) || m) : s);

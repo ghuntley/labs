@@ -17,9 +17,11 @@ export const ui = extract(({ document: d, window: w }) => {
   const h = ((here && el('hud')?.dataset) || {}) as DOMStringMap;
   const clicks: Record<string, any> = {};
   if (here) {
-    for (const id of ['play', 'chapters', 'programs', 'online', 'settings', 'help', 'pause', 'resume', 'restart', 'skipbeat', 'quit', 'rnext', 'ralt', 'rquit', 'settings2', 'o-muted', 'qte']) clicks[id] = click(el(id));
+    for (const id of ['play', 'chapters', 'programs', 'online', 'settings', 'help', 'pause', 'resume', 'restart', 'restartch', 'skipbeat', 'quit', 'rnext', 'ralt', 'rquit', 'settings2', 'o-muted', 'qte']) clicks[id] = click(el(id));
     clicks.ch2 = click(d.querySelector('#chlist [data-ch="rooftops"]')); clicks.ch3 = click(d.querySelector('#chlist [data-ch="white-rabbit"]'));
+    clicks.scenes = click(d.querySelector('#chlist [data-scenes="rooftops"]')); clicks.scene = click(d.querySelector('#chlist [data-scene="1"]'));
     clicks.spar = click(d.querySelector('[data-mode="spar"]')); clicks.siege = click(d.querySelector('[data-mode="siege"]'));
+    clicks.ladder = click(d.querySelector('[data-mode="ladder"]'));
     clicks.choice = click(d.querySelector('#choices button'));
   }
   const dialog = d.querySelector('dialog[open]');
@@ -41,7 +43,7 @@ export const ui = extract(({ document: d, window: w }) => {
     clicks, small,
     drawn: !!canvas && canvas.width > 0 && canvas.height > 0,
     locked: !here || !canvas || w.getComputedStyle(canvas).touchAction === 'none',
-    chapters: d.querySelectorAll('#chlist [data-ch]').length,
+    chapters: d.querySelectorAll('#chlist [data-ch]').length, scenes: d.querySelectorAll('#chlist [data-scene]').length,
     state: body.state ?? '', ch: body.ch ?? '', beat: Number(body.beat ?? 0), runs: Number(body.runs ?? 0),
     err: !!app?.err,
     hp: h.hp === undefined || h.hp === '' ? null : Number(h.hp),
@@ -50,6 +52,8 @@ export const ui = extract(({ document: d, window: w }) => {
     choices: shown('choices') ? d.querySelectorAll('#choices button').length : -1,
     net: text('net'), where: text('where'),
     kind: el('result')?.dataset.kind ?? '', final: Number(el('result')?.dataset.score ?? 0), kicker: text('rkicker'),
+    saved: app?.run?.kind === 'story' && app.saves && app.data ? { ch: app.data.ch, b: app.data.b, i: app.run.i } : null,
+    resumeLbl: text('playlbl'), resumeSub: text('playsub'), savedBeat: app?.data?.b ?? 0,
     finite: !app?.g?.player || app.g.player.pos.every((v: number) => Number.isFinite(v)),
   };
 });
