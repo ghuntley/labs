@@ -4,9 +4,10 @@ export const KEYS = {
   up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
   jump: ['Space'], act: ['Mouse0', 'KeyJ', 'KeyF'], special: ['KeyR', 'KeyK', 'Mouse2'], dodge: ['KeyC', 'KeyQ'], use: ['KeyE', 'Enter'],
   sprint: ['ShiftLeft', 'ShiftRight'], sneak: ['KeyZ', 'ControlLeft'], swap: ['Tab', 'KeyX'], skip: ['KeyV'],
+  cheer: ['KeyG'], emote: ['KeyT'],
 };
-export const PAD = { jump: 0, dodge: 1, act: 2, use: 3, special: 5, sprint: 7, sneak: 6, swap: 4, skip: 3 };
-export const ACTION_NAMES = { jump: 'Jump', act: 'Action', special: 'Special', dodge: 'Dodge', use: 'Use', sprint: 'Run', sneak: 'Sneak', swap: 'Switch', skip: 'Skip' };
+export const PAD = { jump: 0, dodge: 1, act: 2, use: 3, special: 5, sprint: 7, sneak: 6, swap: 4, skip: 3, cheer: 12, emote: 13 };
+export const ACTION_NAMES = { jump: 'Jump', act: 'Action', special: 'Special', dodge: 'Dodge', use: 'Use', sprint: 'Run', sneak: 'Sneak', swap: 'Switch', skip: 'Skip', cheer: 'Cheer', emote: 'Wave' };
 
 export class Input {
   constructor() { this.device = 'keys'; this.assist = false; this.clear(); }

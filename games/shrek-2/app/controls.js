@@ -2,26 +2,30 @@
 import { KEYS, PAD, ACTION_NAMES } from '../core/input.js';
 import { TUNE } from '../core/tuning.js';
 
-const SHORT = { jump: 'Jump', act: 'Act', special: 'Special', dodge: 'Dodge', use: 'Use', sprint: 'Run', sneak: 'Sneak', swap: 'Swap', skip: 'Skip' };
-const PADN = { jump: 'A', dodge: 'B', act: 'X', use: 'Y', special: 'RB', sprint: 'RT', sneak: 'LT', swap: 'LB', skip: 'Y', move: 'Left stick' };
-const KEYN = { Space: 'Space', ShiftLeft: 'Shift', ShiftRight: 'Shift', ControlLeft: 'Ctrl', Mouse0: 'Click', Mouse2: 'Right click', Enter: 'Enter', Tab: 'Tab' };
+const SHORT = { jump: 'Jump', act: 'Act', special: 'Special', dodge: 'Dodge', use: 'Use', sprint: 'Run', sneak: 'Sneak', swap: 'Swap', skip: 'Skip', cheer: 'Cheer', emote: 'Wave' };
+const PADN = { jump: 'A', dodge: 'B', act: 'X', use: 'Y', special: 'RB', sprint: 'RT', sneak: 'LT', swap: 'LB', skip: 'Y', move: 'Left stick', cheer: 'D-pad ↑', emote: 'D-pad ↓' };
+const KEYN = { Space: 'Space', ShiftLeft: 'Shift', ShiftRight: 'Shift', ControlLeft: 'Ctrl', Mouse0: 'Click', Mouse2: 'Right click', Enter: 'Enter', Tab: 'Tab', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Backspace: '⌫', CapsLock: 'Caps' };
+export const keyName = k => KEYN[k] || String(k).replace(/^(Key|Digit|Arrow)/, '');
+const META = new Set(['cheer', 'emote']);
 
 export class Controls {
-  constructor({ canvas, pad, active, onPause, game }) {
+  constructor({ canvas, pad, active, onPause, game, onMeta }) {
+    this.onMeta = onMeta;
     Object.assign(this, { canvas, pad, active, onPause, game, keys: { ...KEYS }, held: new Set(), device: matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys', sens: 1, invert: false, stick: [0, 0], prevPad: [], shown: '' });
     this.remap();
     const typing = e => /INPUT|TEXTAREA|SELECT/.test(e.target?.tagName);
     addEventListener('keydown', e => {
-      if (typing(e) || this.capture?.(e)) return;
-      if (e.code === 'Escape' || e.code === 'KeyP') { onPause(); return; }
+      if (this.capture?.(e) || typing(e) || document.querySelector('dialog[open]')) return;
+      if (e.code === 'Escape' || (e.code === 'KeyP' && !this.map.KeyP)) { if (!e.repeat) onPause(); return; }
       const g = game(); if (!active() || !g) return;
       this.setDevice('keys');
       if (/^Digit[1-9]$/.test(e.code)) g.input.choice = +e.code[5] - 1;
       if (g.ui.choices && this.menuKey(g, e.code)) { e.preventDefault(); return; }
       const a = this.map[e.code]; if (!a) return; e.preventDefault(); if (e.repeat) return;
+      if (META.has(a)) return this.onMeta?.(a);
       this.held.add(a); g.input.press(a);
     });
-    addEventListener('keyup', e => { const a = this.map[e.code]; if (a) { this.held.delete(a); game()?.input.release(a); } });
+    addEventListener('keyup', e => { const a = this.map[e.code]; if (a && !META.has(a)) { this.held.delete(a); game()?.input.release(a); } });
     addEventListener('blur', () => this.clear());
     canvas.addEventListener('contextmenu', e => e.preventDefault());
     canvas.addEventListener('mousedown', e => {
@@ -51,11 +55,18 @@ export class Controls {
   name(a, g) {
     if (this.device === 'touch') return a === 'move' ? 'left stick' : g?.ui.labels?.[a] || SHORT[a] || a;
     if (this.device === 'pad') return PADN[a] || a;
-    if (a === 'move') return 'WASD';
-    const ks = this.keys[a] || [a], k = ks.find(k => !k.startsWith('Mouse')) || ks[0]; return KEYN[k] || k.replace(/^(Key|Digit|Arrow)/, '');
+    if (a === 'move') { const m = ['up', 'left', 'down', 'right'].map(d => this.name(d, g)); return m.every(k => k.length === 1) ? m.join('') : m.join(' '); }
+    const ks = this.keys[a] || [a], k = ks.find(k => !k.startsWith('Mouse')) || ks[0]; return keyName(k);
   }
-  clear() { this.held.clear(); this.stick = [0, 0]; this.drag = false; this.game()?.input.clear(); this.knob && (this.knob.style.transform = ''); this.touches?.clear(); }
-  unlock() { if (document.pointerLockElement) document.exitPointerLock(); }
+  buzz(ms = 30, k = 0.4) {
+    if (!this.rumble) return;
+    try {
+      if (this.device === 'touch') navigator.vibrate?.(ms);
+      else if (this.device === 'pad') [...navigator.getGamepads()].find(p => p?.connected)?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms * 2, strongMagnitude: k, weakMagnitude: k })?.catch?.(() => {});
+    } catch {}
+  }
+  clear() { this.held.clear(); this.stick = [0, 0]; this.drag = false; this.game()?.input.clear(); this.run = false; if (this.knob) { this.knob.style.transform = ''; this.base.classList.remove('on'); this.base.style.left = this.base.style.top = ''; for (const b of this.btns.children) b.classList.remove('on'); } this.touches?.clear(); }
+  unlock() { if (document.pointerLockElement) { this.freed = true; document.exitPointerLock(); } }
 
   buildTouch() {
     const p = this.pad; p.innerHTML = '<div class="zone"></div><div class="stick"><i></i></div><div class="btns"></div>';
@@ -66,7 +77,7 @@ export class Controls {
       const t = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: performance.now(), moved: 0 };
       if (b) { t.a = b.dataset.a; t.b = b; b.classList.add('on'); g.input.press(t.a); }
       else if (g.cine && !g.ui.timing && !g.ui.game) { g.input.tap('use'); return; }
-      else if (e.clientX < innerWidth * 0.45 && ![...this.touches.values()].some(o => o.stick)) { t.stick = true; this.base.style.left = e.clientX + 'px'; this.base.style.top = e.clientY + 'px'; this.base.classList.add('on'); }
+      else if (e.clientX < innerWidth * 0.45 && !g.ui.game?.noStick && ![...this.touches.values()].some(o => o.stick)) { t.stick = true; this.base.style.left = e.clientX + 'px'; this.base.style.top = e.clientY + 'px'; this.base.classList.add('on'); }
       else t.look = true;
       this.touches.set(e.pointerId, t);
     };
@@ -107,17 +118,21 @@ export class Controls {
         const on = b.pressed; if (on === !!this.prevPad[n]) return; this.prevPad[n] = on; if (on) this.setDevice('pad');
         if (on && n === 9) return this.onPause();
         if (g.ui.choices) { if (on) this.menuKey(g, { 12: 'ArrowUp', 13: 'ArrowDown', 0: 'Enter' }[n] || ''); return; }
-        for (const [a, m] of Object.entries(PAD)) if (m === n && (a !== 'skip' || g.cine)) on ? i.press(a) : i.release(a);
+        for (const [a, m] of Object.entries(PAD)) if (m === n && (a !== 'skip' || g.cine)) { if (META.has(a)) { if (on) this.onMeta?.(a); } else on ? i.press(a) : i.release(a); }
       });
     }
-    i.x = Math.max(-1, Math.min(1, x)); i.y = Math.max(-1, Math.min(1, y));
+    i.x = Math.max(-1, Math.min(1, x)); i.y = Math.max(-1, Math.min(1, y)); i.assist = !!this.assist;
+    if (this.autoRun && g.free && !g.ui.game) i.down.sprint = !this.held.has('sprint') && Math.hypot(i.x, i.y) > 0.5;
     if ((i.held.skip || 0) > TUNE.skipHoldSec || (g.cine && (i.held.use || 0) > TUNE.skipHoldSec + 0.3)) g.skip();
     if (document.pointerLockElement && (g.ui.choices || (g.ui.game && g.control === 'none'))) this.unlock();
   }
   draw(g) {
-    const on = this.device === 'touch' && this.active(); this.pad.hidden = !on; if (!on) return;
+    const on = this.device === 'touch' && this.active() && !g.ui.choices; if (!on && !this.pad.hidden && this.touches.size) this.clear(); this.pad.hidden = !on; if (!on) return;
     const list = this.buttonsFor(g), lab = a => g.ui.labels?.[a] || (g.ui.prompt?.action === a ? 'Use' : g.play?.hud?.labels?.[a]) || SHORT[a] || ACTION_NAMES[a] || a, k = list.map(a => a + lab(a)).join();
-    this.pad.classList.toggle('idle', !list.length && !g.free && !g.ui.game);
-    if (k !== this.shown) { this.shown = k; for (const [id, t] of this.touches) if (t.a) { g.input.release(t.a); this.touches.delete(id); } this.btns.replaceChildren(...list.map((a, n) => { const b = document.createElement('button'); b.dataset.a = a; b.className = 'b' + n; b.textContent = lab(a); b.tabIndex = -1; return b; })); }
+    this.pad.classList.toggle('idle', (!list.length && !g.free && !g.ui.game) || !!g.ui.game?.noStick);
+    if (k !== this.shown) {
+      this.shown = k; this.btns.replaceChildren(...list.map((a, n) => { const b = document.createElement('button'); b.dataset.a = a; b.className = 'b' + n; b.textContent = lab(a); b.tabIndex = -1; return b; }));
+      for (const [id, t] of this.touches) if (t.a) { const b = [...this.btns.children].find(b => b.dataset.a === t.a); if (b) { t.b = b; b.classList.add('on'); } else { g.input.release(t.a); this.touches.delete(id); } }
+    }
   }
 }

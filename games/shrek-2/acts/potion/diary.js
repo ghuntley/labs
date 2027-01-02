@@ -1,7 +1,224 @@
+// Chapter 11: Dear Diary. A sleepless night in Fiona's old bedroom.
 import lines from './lines/diary.js';
-// PLACEHOLDER
-export default { id: 'diary', lines, stages: ['meadow'], cast: ['shrek'], scenes: [
-  { id: 'start', title: "Dear Diary", film: [1762, 1959], stage: 'meadow', async run(g) {
-    g.hero('shrek', 'start'); await g.say('intro.1'); await g.reach('c', 'Walk to the marker');
-  } },
-] };
+import { chapter, cam, L, T, rel, pos, up, face, clear, prop, banter, bonk, cheer, cine, shotOn, twoShot, extras, note, offset, yawTo, mix, flatDist, clamp, damp } from './lib/kit.js';
+import { room, inBed, outOfBed } from './lib/room.js';
+import { wiggle, steady, step, sweet } from './lib/games.js';
+import { harm } from './lib/tuning.js';
+import { paintDiary } from './lib/pages.js';
+import * as U from './lib/ui.js';
+
+const CAM = { dist: 3.4, fov: 58 };
+
+function furnish(g) {
+  const R = room(g);
+  g.thing('diary')?.show(false);
+  R.clock = prop(g, 'clock', 'clock', R.headWall(R.bedSide * (R.bedHalf + 1.5), 2.3), { size: [0.6, 0.9, 0.3] });
+  R.poster = prop(g, 'poster', 'poster', [...offset(R.bed_r, R.bed_r[3], 0, 2.5, -0.5), R.bed_r[3]], { size: [0.9, 0.02, 1.2] });
+  R.toys = prop(g, 'toys', 'toys', R.mantelTop(-0.55), { size: [0.7, 0.35, 0.3] });
+  R.doll = prop(g, 'doll', 'doll', R.mantelTop(0.6), { size: [0.2, 0.4, 0.2] });
+  if (!R.chestHasTable) prop(g, 'stand', 'sidetable', [R.chestTop[0], 0, R.chestTop[2], R.chest[3]], { size: [0.8, R.chestTop[1], 0.6], data: { h: R.chestTop[1] }, solid: true });
+  R.box = prop(g, 'musicbox', 'musicbox', [...R.chestTop, R.chest[3] + Math.PI], { size: [0.5, 0.32, 0.36] });
+  if (!(g.stageDef.emitters || []).some(e => e.fx === 'fire')) g.emit('fire', { pos: R.hearth, size: 0.7 });
+  return R;
+}
+const sleeper = (g, R) => inBed(g.spawn('fiona', 'fiona:nightgown', R.bed_l, { face: 'sleep' }), R.bed_l);
+const look = (g, p, from, o = {}) => cam(g, { pos: from, look: p, fov: o.fov || 35, dur: o.dur, to: o.dur ? { pos: mix(from, p, o.push ?? 0.15) } : undefined, blur: 0.6 });
+
+// Noise made by a large ogre in a small room.
+function quiet(g, R, fiona, boards) {
+  const Q = { v: 0, stirred: 0, on: true, said: 0 };
+  const cool = boards.map(() => 0);
+  Q.add = n => { if (Q.on) Q.v = clamp(Q.v + n * harm(g) * (g.auto ? 0.3 : 1)); };
+  let air = false;
+  const stop = g.every(dt => {
+    const a = g.player; if (!a || !Q.on) return;
+    if (g.free) {
+      const near = a.distTo(fiona) < 5 ? 1.6 : 1;
+      if (a.speed > 5) Q.add(T.noiseRunPerSec * dt * near); else if (a.speed > 2.6 && !a.crouch) Q.add(T.noiseWalkPerSec * dt * near);
+      if (!a.grounded) air = true; else if (air) { air = false; Q.add(T.noiseJump); g.sound('thud', { at: a }); g.fx('sound_rings', { pos: a.pos }); }
+      boards.forEach((b, i) => {
+        cool[i] -= dt;
+        if (cool[i] <= 0 && flatDist(a.pos, b.pos) < T.creakRadiusM) {
+          cool[i] = T.creakCoolSec; Q.add(a.crouch ? T.noiseCreak * 0.5 : T.noiseCreak);
+          g.sound(b.data.squeak ? 'squeak' : 'door_creak', { pos: b.pos, rate: 1.2 }); g.fx('sound_rings', { pos: up(b.pos, 0.1) }); b.to({ state: 1 }, 0.1).then(() => b.to({ state: 0 }, 0.3));
+        }
+      });
+    }
+    Q.v = clamp(Q.v - T.noiseCalmPerSec * dt);
+    g.meter('Noise', Q.v, { color: Q.v > T.stirAt ? '#e0503a' : '#e0b040' });
+    if (Q.v > T.stirAt && !Q.warned) { Q.warned = true; if (!g.line) g.say(Q.said++ % 2 ? 'noise.3' : 'noise.1'); fiona.emote('confused'); }
+    if (Q.v < 0.3) { Q.warned = false; fiona.emote('sleep'); }
+    if (Q.v >= 1) {
+      Q.stirred++; Q.v = 0.45; g.say('noise.2'); fiona.play('yawn'); g.sound('heartbeat');
+      if (Q.stirred >= 3 && g.difficulty > 0) g.fail('Fiona woke up. Tiptoe with {sneak} and avoid the squeaky toys.'.replace('{sneak}', g.input.label('sneak')));
+      else g.hint('She is stirring! Stand still, or tiptoe with {sneak}.', 4);
+    }
+  });
+  Q.stop = () => { stop(); g.meter(null); };
+  return Q;
+}
+
+export default chapter({
+  id: 'diary', lines, stages: ['fiona-room'], cast: ['shrek', 'fiona:nightgown', 'harold'], fx: ['fire', 'sound_rings', 'sparkle'],
+  scenes: [
+    { id: 'restless', title: 'Two in the Morning', film: [1762, 1798], stage: 'fiona-room', variant: 'night', async run(g) {
+      const R = furnish(g), fiona = sleeper(g, R), shrek = inBed(g.hero('shrek', R.bed_r, { control: 'none', cam: CAM }), R.bed_r);
+      shrek.idle('lie'); g.music('lonely', { level: 0.3 });
+      const C = R.clock, bedCam = offset(R.bedMid, R.bedMid[3], R.bedSide * 2.2, 1.6, 3.6);
+      await g.cinema(async () => {
+        look(g, up(C.pos, 0.4), C.at(0.3, 0.4, 1.8), { dur: 2.5 });
+        g.sound('clock_chime', { pos: C.pos }); C.to({ state: 1 }, 1.5);
+        await g.wait(2.2);
+        cam(g, { pos: C.at(0.3, 0.4, 1.6), look: up(C.pos, 0.4), fov: 35, to: { pos: bedCam, look: up(R.bedMid, 0.3), fov: 45 }, dur: 3 });
+        await g.wait(1.5); await g.say('restless.1');
+      });
+      cam(g, { pos: offset(R.bed_r, R.bed_r[3], R.bedSide * 1.6, 2.0, 1.8), look: shrek.chest, fov: 45, blend: 0.6 });
+      await wiggle(g, { text: 'Can\'t sleep. Toss and turn with {move}', label: 'Toss', bar: 'Restless', gain: 1.3, onShake: s => { shrek.play('stretch', { dur: 0.5 }); }, update: (v, k) => { shrek.roll = k * 0.35; } });
+      shrek.roll = 0;
+      await g.cinema(async () => {
+        look(g, up(C.pos, 0.25), C.at(-0.2, 0.3, 1.1), { dur: 3 }); C.set({ state: 1 }); C.to({ state: 2 }, 2); g.sound('cuckoo', { pos: C.pos }); g.sound('music_box', { vol: 0.4 });
+        await g.wait(1.2); await g.say('restless.2');
+        const P = R.poster.pos;
+        cam(g, { pos: up(shrek.eye, 1.5), look: shrek.eye, fov: 40 }); await g.say('restless.3');
+        cam(g, { pos: [P[0] + 0.05, P[1] - 1.5, P[2] + 0.05], look: P, fov: 45, dur: 2.5, to: { pos: [P[0] + 0.04, P[1] - 1.2, P[2] + 0.04] } });
+        await g.say('restless.4');
+      });
+      await g.timing({ kind: 'hold', action: 'jump', label: 'Heave yourself out of bed', window: 3 });
+      await g.cinema(async () => {
+        cam(g, { pos: bedCam, look: up(R.bedMid, 0.5), fov: 45 });
+        outOfBed(shrek, R.getUp); shrek.play('stretch'); g.sound('cloth'); await g.wait(1.4);
+      });
+    } },
+
+    { id: 'creep', title: 'Tiptoe', film: [1798, 1836], stage: 'fiona-room', variant: 'night', async run(g) {
+      const R = furnish(g), fiona = sleeper(g, R), shrek = g.hero('shrek', R.getUp, { kit: ['sneak'], cam: CAM });
+      g.music('sneak', { level: 0.25 });
+      const spots = [R.between(R.getUp, R.window, 0.5), R.between(R.window, R.mantel, 0.45, 0.3), R.between(R.getUp, R.mantel, 0.55, -0.4), R.between(R.center, R.wardrobe, 0.5)];
+      const boards = spots.map((p, i) => prop(g, 'squeak' + i, i % 2 ? 'squeaky' : 'creak', p, { size: [0.9, 0.05, 0.5], data: { squeak: i % 2 } }));
+      g.coins([R.between(R.getUp, R.window, 0.3, 1.2), R.between(R.getUp, R.window, 0.7, 1.2), R.between(R.window, R.mantel, 0.3, 1.3), R.between(R.window, R.mantel, 0.65, 1.3), R.spot(...[R.balcony[0] + 1.5, R.balcony[2]])]);
+      const Q = quiet(g, R, fiona, boards);
+      g.hint('Tiptoe with {sneak}. Steer around loose boards and squeaky toys.', 6);
+      const sword = prop(g, 'woodsword', 'woodsword', rel(g, R.vanity, 0.9, 0.5), { size: [0.1, 0.7, 0.1] });
+      const off = extras(g, [
+        [R.wardrobe, 'Peek in the wardrobe', async g => { g.sound('door_creak', { vol: 0.5 }); Q.add(0.1); await g.say('xtra.1'); }],
+        [sword, 'Look at the wooden sword', 'xtra.2', 'Fiona\'s first sword'],
+      ]);
+      const beat = async (at, fn) => { Q.on = false; shrek.crouch = false; await g.cinema(async () => { shrek.place(at); await fn(); }); Q.on = true; };
+      await g.gather({
+        window: { at: R.window, label: 'Look outside', r: 1.6, run: () => beat(R.window, async () => {
+          cam(g, { pos: shrek.at(0.9, 2.1, -2.2), look: shrek.at(0, 2.6, 20), fov: 45, dur: 3, to: { pos: shrek.at(0.7, 2.1, -1.4) } });
+          await g.wait(1); g.cam.frame(shrek, 'close', { side: -1, dur: 3 }); await g.say('creep.1', { move: 'sigh' });
+        }) },
+        fire: { at: rel(g, R.mantel, -0.8, 0), label: 'Warm your hands', r: 1.3, run: () => beat(rel(g, R.mantel, -0.5, -0.2), async () => {
+          cam(g, { pos: offset(R.hearth, R.mantel[3], 0.5, -0.1, -0.5), look: shrek.eye, fov: 50, dur: 2.5, to: { fov: 46 } });
+          shrek.play('reach', { dur: 1.6 }); g.sound('fire_whoosh', { vol: 0.3 }); await g.wait(1.5);
+          const t = up(R.toys.pos, 0.15); look(g, t, R.toys.at(0.3, 0.35, 1.0), { dur: 3 }); await g.say('creep.2');
+        }) },
+        doll: { at: rel(g, R.mantel, 0.9, 0), label: 'Squeeze the doll', r: 1.3, run: async () => {
+          await beat(rel(g, R.mantel, 0.6, -0.2), async () => {
+            look(g, up(R.doll.pos, 0.22), R.doll.at(-0.25, 0.3, 0.9), { dur: 3 }); shrek.play('take'); g.sound('squeak');
+            R.doll.to({ state: 1 }, 0.2, 'back'); await g.say('creep.3'); R.doll.to({ state: 0 }, 0.3);
+            g.cam.frame(shrek, 'close', { dur: 2 }); await g.say('creep.4');
+          });
+          Q.add(0.25);
+        } },
+      }, { text: 'Look around without waking Fiona', counter: 'Nosiness', hint: 'Follow the markers. {sneak} keeps you quiet.' });
+      off(); Q.stop(); if (!Q.stirred) cheer(g, 200, 'Light on your feet!');
+    } },
+
+    { id: 'box', title: 'The Music Box', film: [1836, 1856], stage: 'fiona-room', variant: 'night', async run(g) {
+      const R = furnish(g), fiona = sleeper(g, R), at = clear(g, R.chest, 0.4, 0);
+      const shrek = g.hero('shrek', clear(g, R.mantel, 0.4, 0), { kit: ['sneak'], cam: CAM, yaw: yawTo(R.mantel, at) });
+      g.music('mystery', { level: 0.3 }); g.emit('sparkles', { pos: up(R.box.pos, 0.4), size: 0.4 });
+      await g.use(at, 'Open the carved box', { text: 'See what is in the corner', r: 1.8 });
+      const stand = [...at.slice(0, 3), yawTo(at, R.box.pos)], B = R.box, top = up(B.pos, 0.25);
+      const side = () => cam(g, { pos: shrek.at(1.8, 1.7, 0.2), look: mix(top, shrek.chest, 0.4), fov: 42 });
+      await g.cinema(async () => { shrek.place(stand); look(g, top, B.at(0.5, 0.7, 1.2), { dur: 2 }); await g.say('box.1', { move: 'reach' }); B.to({ state: 1 }, 0.4, 'back'); g.sound('music_box', { pos: B.pos }); g.fx('sound_rings', { pos: top }); g.music('none', { fade: 0.1 }); });
+      side(); shrek.emote('shock'); g.say('box.2', { wait: false });
+      const stopTune = g.every((dt, r, t) => { if (Math.floor(t.t / 1.6) !== t.k) { t.k = Math.floor(t.t / 1.6); g.sound('music_box', { pos: B.pos, vol: 0.8 }); g.fx('sound_rings', { pos: top }); } });
+      await g.timing({ kind: 'mash', label: 'Shut the lid!', count: 7, window: 2.5 });
+      stopTune(); B.set({ state: 0 }); g.sound('thud', { pos: B.pos }); g.shake(0.25); shrek.emote('fear');
+      // Freeze while she stirs.
+      cam(g, { pos: mix(up(shrek.pos, 2), fiona.eye, 0.35), look: fiona.eye, fov: 30 }); fiona.emote('confused'); fiona.play('yawn', { dur: 2.5 });
+      await g.minigame({ kind: 'freeze', state: { text: 'Don\'t move a muscle!', v: 0, bars: [{ label: 'Hold your breath', v: 0, color: '#8ab8ff' }] },
+        update(s, dt, g, i) {
+          const moving = Math.hypot(i.x, i.y) > 0.3 || i.any;
+          if (moving && s.t > 0.5) { if (!s.bad) { g.sound('heartbeat'); g.say('noise.2', { wait: false }); } s.bad = true; s.v = Math.max(0, s.v - dt * 1.5); } else { s.bad = false; s.v += dt / 3; }
+          s.bars[0].v = s.v; s.bars[0].color = s.bad ? '#e0503a' : '#8ab8ff';
+          if (s.v >= 1 || s.t > 12 || (g.quick && s.t > 0.5)) return true;
+        }, bot() {}, draw: U.frame });
+      fiona.emote('sleep');
+      await g.cinema(async () => { g.cam.frame(shrek, 'close', { dur: 2 }); shrek.emote('neutral'); await g.say('box.3', { move: 'sigh' }); });
+      look(g, top, B.at(0.6, 0.8, 1.1)); B.to({ state: 0.35 }, 0.5); g.sound('click', { vol: 0.5 });
+      await steady(g, { text: 'Ease the book out without a sound. Balance with {move}', bar: 'Steady hands', goal: 'Lift', dur: 3.5, slipSound: 'music_box', update: (d, p) => { B.data.lift = p; B.data.tilt = d; } });
+      cheer(g, 100);
+    } },
+
+    { id: 'pages', title: 'Dear Diary', film: [1856, 1898], stage: 'fiona-room', variant: 'night', async run(g) {
+      const R = furnish(g); sleeper(g, R);
+      const at = clear(g, R.between(R.chest, R.center, 0.5), 0.4, 0), shrek = g.hero('shrek', at, { control: 'none', cam: CAM, held: { hand_r: 'diary' } });
+      shrek.turn(R.center, true); shrek.idle('read'); g.music('tender', { level: 0.35 });
+      const D = { page: 0, turn: 0, show: 0, shake: 0 };
+      const ov = g.overlay({ kind: 'diary', paint: (c, w, h, s, g) => paintDiary(c, w, h, D, g) });
+      const low = () => cam(g, { pos: shrek.at(0.4, 0.9, 2.2), look: shrek.eye, fov: 40 });
+      const flip = async (n, dur = 0.35) => { g.sound('page_turn', { rate: 0.95 + g.rand() * 0.15 }); await g.tween(dur, u => { D.turn = u; if (u > 0.5) D.page = n; }, 'linear'); D.turn = 0; D.page = n; };
+      const next = label => step(g, { text: '{act} ' + label, label: 'Turn', wait: 0.3 });
+      low(); g.grade({ dream: 0.25 }); await g.tween(0.5, u => { D.show = u; }, 'linear');
+      await g.say('pages.1'); await next('to turn the page'); await flip(1); await g.say('pages.2');
+      await g.tween(0.25, u => { D.show = 1 - u; }); g.cam.frame(shrek, 'close', { dur: 2 }); await g.say('pages.3');
+      await flip(2, 0.01); await g.tween(0.3, u => { D.show = u; }, 'linear'); await g.say('pages.4');
+      await next('to turn the page'); await flip(3); await g.say('pages.5');
+      await next('to keep reading'); g.music('tension', { level: 0.4 }); await flip(4, 0.25);
+      const B = banter(g); B.add('pages.6', 'pages.7');
+      await g.minigame({ kind: 'flip', buttons: ['act'], labels: { act: 'Flip' }, tap: true, state: { text: 'Flip faster! Tap {act}', n: 0, bars: [{ label: 'Pages about Prince Charming', v: 0, color: '#e05a90' }] },
+        update(s, dt, g, i) {
+          if (g.quick && s.t > 0.6) return true;
+          if (i.take('act') || i.take('jump') || i.take('use')) { s.n += T.flipPerPress; s.count = (s.count || 0) + 1; D.page = 4 + (s.count % 4); D.turn = 0.01; g.sound('page_turn', { rate: 1 + s.n * 0.04, vol: 0.7 }); }
+          if (D.turn > 0) { D.turn += dt * 6; if (D.turn >= 1) D.turn = 0; }
+          s.n = Math.max(0, s.n - T.flipDecayPerSec * 0.5 * dt) + (s.t > 12 ? dt * 3 : 0);
+          const u = clamp(s.n / T.flipNeed); s.bars[0].v = u; D.shake = u; g.intensity(0.4 + u * 0.6); g.grade({ vignette: u * 0.6 });
+          if (u >= 1) return true;
+        }, bot(s, i) { const k = Math.floor(s.t * 5); if (k !== s.k) { s.k = k; i.tap('act'); } }, draw: U.frame });
+      await B.flush(4); B.stop(); D.turn = 0; D.shake = 0;
+      await g.tween(0.2, u => { D.show = 1 - u; }); if (g.ui.overlay === ov) g.overlay(null);
+      g.music('none', { fade: 0.2 }); g.grade({ dream: 0, vignette: 0.5 });
+      await g.cinema(async () => { g.sound('sting_drama'); g.cam.frame(shrek, 'ecu', { dur: 2.5, push: 0.15 }); shrek.emote('shock'); await g.wait(0.6); await g.say('pages.8'); });
+    } },
+
+    { id: 'knock', title: 'A Knock at the Door', film: [1898, 1959], stage: 'fiona-room', variant: 'night', async run(g) {
+      const R = furnish(g), fiona = sleeper(g, R), door = g.prop('door');
+      const shrek = g.hero('shrek', clear(g, R.center, 0.4, 0), { cam: CAM, held: { hand_r: 'diary' }, control: 'none' });
+      shrek.turn(R.door, true); g.music('none');
+      const inside = clear(g, rel(g, R.door, 0, g.stageDef.marks.corridor ? 0.5 : 1.3), 0.4, 0);
+      await g.cinema(async () => {
+        g.cam.frame(shrek, 'medium'); g.sound('knock', { pos: door.pos }); await g.wait(0.5); shrek.play('startle'); shrek.hold(null);
+        const d = prop(g, 'dropped', 'diary', up(shrek.at(0.2, 0, 0.5), 1.2), { size: [0.25, 0.06, 0.3] }); await d.to({ pos: [d.pos[0], 0, d.pos[2]] }, 0.35, 'in'); g.sound('thud', { vol: 0.5 });
+        cam(g, { pos: shrek.at(1.2, 2.2, -2.5), look: up(door.pos, 1.4), fov: 45 }); g.sound('knock', { pos: door.pos }); await g.wait(0.8);
+      });
+      g.setControl('free');
+      await g.use(inside, 'Answer the door', { text: 'See who is knocking', r: 2 });
+      // Stand the king out in the corridor when the room has one.
+      const out = offset(door.pos, R.door[3], 0, 0, -1.0), hasHall = !!g.stageDef.marks.corridor;
+      const hAt = hasHall ? [out[0], 0, out[2], R.door[3]] : [R.door[0], 0, R.door[2], R.door[3]];
+      const harold = g.spawn('harold', hAt, { visible: false });
+      await g.cinema(async () => {
+        shrek.place([...inside.slice(0, 3), yawTo(inside, hAt)]); shrek.play('open_door'); g.sound('door_open', { pos: door.pos });
+        await door.to({ state: 1 }, 0.7); harold.show(); face(shrek, harold); g.music('awkward', { level: 0.35 });
+        g.cam.frame(harold, 'ots', { from: shrek }); await g.say('knock.1');
+        const pick = await g.choose([{ line: 'knock.2', value: 'joke' }, { line: 'xopt.1', value: 'gruff' }, { line: 'xopt.2', value: 'kind' }], { prompt: 'The king is at the door', key: 'greet' });
+        g.memo.potGreet = pick;
+        if (pick === 'gruff') await g.talk(['xopt.3']);
+        await g.talk(L('knock', 3, 5));
+        twoShot(g, harold, shrek, { side: 1, dist: 3.4, dur: 5 });
+        await g.say('knock.6', { move: 'present' }); await g.wait(0.5); await g.say('knock.7');
+        await g.talk(['knock.8', 'knock.9'], { shots: ['close', 'ots'] });
+        cam(g, { pos: up(shrek.pos, 2.1), look: fiona.eye, fov: 26, dur: 2.5, to: { fov: 20 } }); shrek.lookAt(fiona); g.music('tender', { level: 0.3 });
+        await g.wait(1.8); shrek.lookAt(harold);
+        g.cam.frame(shrek, 'close'); await g.say('knock.10', { move: 'nod' });
+        g.cam.frame(harold, 'medium', { from: shrek }); await g.say('knock.11');
+        g.music('scheme', { level: 0.5 }); harold.emote('sly'); await g.wait(0.8);
+        await g.fadeOut(1);
+      });
+    } },
+  ],
+});
