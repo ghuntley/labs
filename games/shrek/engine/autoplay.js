@@ -3,14 +3,16 @@ import { Game, settle } from './game.js';
 import { SETS, MODELS, loadChapter } from './registry.js';
 import * as play from '../play/sim.js';
 import { CLIP_INFO } from '../anim/info.js';
+import barks from '../play/lines/barks.js';
 
-export const makeEnv = (o = {}) => ({ sets: SETS, models: MODELS, play, clips: CLIP_INFO, ...o });
+export const makeEnv = (o = {}) => ({ sets: SETS, models: MODELS, play, clips: CLIP_INFO, barks, ...o });
 
 export async function autoplay(id, o = {}) {
   const ch = typeof id === 'string' ? await loadChapter(id) : id;
   const g = new Game(makeEnv(o.env), { headless: true, auto: true, quiet: true, ...o });
   const scenes = [], said = new Set(), say = g.say.bind(g);
   g.say = (l, p) => { said.add(typeof l === 'string' ? l : '(inline)'); return say(l, p); };
+  o.before?.(g);
   await g.start(ch, o.scene || 0);
   let cur = g.index, t0 = 0; const dt = o.dt || 1 / 30;
   while (g.state === 'play' || (g.state === 'failed' && g.stats.falls <= (o.retries || 0))) {

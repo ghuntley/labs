@@ -19,6 +19,7 @@ await g.brawl({
 Foe: `{ type, who, at, n, id, actor, hp, floor (0..1), boss, name, held, stats: { mps, dmg, … }, dmgMul }`. Types are `FOES`.
 Nobody dies: beaten foes are knocked out and stay on the ground unless `clear`.
 Breakable props (`breakable: true`) smash when hit. Props with `wield: 'chair'` can be grabbed and swung (`uses`).
+Fighters trade short voiced shouts between story lines; `barks: false` turns them off. `g.bark(actor, 'shrek_win')` plays one group from `play/lines/barks.js`.
 Events: `hurt {target, src, dmg, dir, heavy}`, `ko {target, src}`, `windup {actor, dur}`, `wave`, `foe`, `roar`.
 `g.sys.spawn(def)`, `hurt`, `stun`, `knockOut`, `heal`, `revive`, `foes()`.
 

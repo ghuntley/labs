@@ -1,0 +1,24 @@
+// Short shouts heard in brawls. Loaded in every chapter.
+const L = {};
+const add = (group, who, mood, power, dir, ...texts) => texts.forEach((text, i) => { L[`${group}.${i + 1}`] = { who, text, mood, power, dir }; });
+add('shrek_hit', 'shrek', 'playful', 0.8, 'Quick, gruff and gleeful mid-swing, half a laugh in it.', 'Have some of that!', 'Down you go!', 'Mind the armour!');
+add('shrek_roar', 'shrek', 'furious', 1, 'A huge, gleeful bellow from deep in the chest, stretching the last word.', 'Who wants a piece of ogre?', 'Clear off, the lot of you!');
+add('shrek_win', 'shrek', 'triumphant', 0.8, 'Dusting off his hands, smug and satisfied.', 'Anyone else? No? Lovely.', 'That was almost exercise.');
+add('shrek_hurt', 'shrek', 'annoyed', 0.7, 'A sharp grunt, more offended than hurt.', 'Oi! That smarts!', "Right. Now I'm cross.");
+add('donkey_hit', 'donkey', 'excited', 0.9, 'Fast, high and cocky, bouncing on his hooves.', 'Hoof sandwich!', 'Two left feet, both for you!', 'Did you see that? I did that!');
+add('donkey_roar', 'donkey', 'shouting', 1, 'A wildly overconfident battle cry that cracks at the top.', 'Nobody messes with the donkey!', 'Feel the fury of the hooves!');
+add('donkey_win', 'donkey', 'giddy', 0.9, 'Prancing victory lap, breathless.', 'Champion! Spell it with a D!', 'Somebody write a ballad about me!');
+add('donkey_hurt', 'donkey', 'panicked', 0.8, 'Yelping indignation.', 'Ow! Not the mane!', 'Hey, I bruise like a peach!');
+add('fiona_hit', 'fiona', 'determined', 0.8, 'Crisp, poised and fierce, a martial shout with perfect diction.', 'Hai-yah!', 'Mind your manners!', 'Do sit down.');
+add('fiona_roar', 'fiona', 'cheeky', 0.8, 'Sweet smile, steel underneath, unhurried.', 'Is that all you have?', 'Come along, then.');
+add('fiona_win', 'fiona', 'smug', 0.6, 'Smoothing her hair, prim and pleased.', 'Shall we carry on?', 'Hardly broke a sweat.');
+add('fiona_hurt', 'fiona', 'angry', 0.7, 'Clipped outrage.', 'How dare you!', 'That was my good side!');
+add('knight_hit', 'knight', 'determined', 0.8, 'Muffled inside a helmet, pompous battle cry.', 'For the honour of DuLoc!', 'Have at thee, beast!', 'Taste my steel!', 'En garde, monster!');
+add('knight_hurt', 'knight', 'panicked', 0.8, 'Clattering yelp from inside a helmet.', 'My helmet!', 'Oof! Mother!', 'I yield! I yield!', 'My favourite dent!');
+add('guard_hit', 'guard', 'menacing', 0.7, 'Barked order, self-important.', 'Halt, in the name of the lord!', 'Seize them!', 'You are under arrest!');
+add('guard_hurt', 'guard', 'panicked', 0.8, 'Squeaky retreat.', 'Fall back! Fall back!', 'I need a transfer!');
+add('merryman_hit', 'merryman', 'showman', 0.8, 'Faux-French swagger, sing-song.', 'En garde, ma chérie!', 'For Monsieur Hood!', 'Charge, my friends!');
+add('merryman_hurt', 'merryman', 'surprised', 0.8, 'Wounded theatrical gasp.', 'Ooh la la, my face!', 'My beautiful tights!', 'Monsieur, she fights dirty!');
+add('villager_hit', 'villager', 'nervous', 0.7, 'Wobbly bravado from a farmer with a pitchfork.', 'G-get back, beast!', 'I have a pitchfork!');
+add('villager_hurt', 'villager', 'panicked', 0.9, 'High-pitched flight.', 'Run for it!', 'Every peasant for himself!');
+export default L;

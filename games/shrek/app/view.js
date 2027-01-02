@@ -41,6 +41,7 @@ export async function createView(canvas, o = {}) {
   function clear() {
     for (const a of [...V.figures.keys()]) dropFigure(a);
     stopEmitters(); fx.clearSet ? fx.clearSet() : fx.clear(); V.play.clear();
+    V.era = (V.era || 0) + 1; for (const fn of V.painters) guard('paint', () => fn.end?.());
     if (V.root) { guard('set', () => V.set?.dispose?.()); guard('nature', () => V.dressed?.dispose?.()); V.root.removeFromParent(); R.clearSet(V.root); }
     Object.assign(V, { root: null, set: null, dressed: null, painters: [] }); V.props.clear();
   }
@@ -52,10 +53,11 @@ export async function createView(canvas, o = {}) {
     let S = {};
     try { if (def.view) S = (await (await def.view()).build(ctx)) || {}; else greybox(ctx); }
     catch (e) { console.error(e); g.warn(`set ${def.id} failed to build: ${e.message}`); root.clear(); greybox(ctx); S = {}; }
+    if (V.root !== root) { guard('set', () => S.dispose?.()); return; }
     V.set = S;
-    try { V.dressed = await nature.dress(ctx, S); } catch (e) { console.error(e); g.warn(`nature in ${def.id}: ${e.message}`); }
+    try { const D = await nature.dress(ctx, S); if (V.root !== root) { guard('nature', () => D?.dispose?.()); return; } V.dressed = D; } catch (e) { console.error(e); g.warn(`nature in ${def.id}: ${e.message}`); }
     await Promise.all([...g.props.values()].map(addProp));
-    await R.endSet(def, root);
+    if (V.root === root) await R.endSet(def, root);
   }
   async function addProp(p) {
     const home = V.root, e = { p, obj: null }; V.props.set(p.id, e);
@@ -97,9 +99,9 @@ export async function createView(canvas, o = {}) {
       case 'emit': { const src = g.emitters.get(e.id); if (!src) break; const p = e.o.actor ? { ...e.o, figure: V.figure(e.o.actor) } : e.o; V.emitters.set(e.id, { h: V.set?.onEmit?.(e.name, p) || fx.emit(e.name, p), src }); break; }
       case 'reemit': V.emitters.get(e.id)?.h.set(e.o); break;
       case 'unemit': V.emitters.get(e.id)?.h.stop(); V.emitters.delete(e.id); break;
-      case 'paint': { const r = e.fn(V, g); if (typeof r === 'function') V.painters.push(r); else if (r?.then) track(r.then(fn => typeof fn === 'function' && V.painters.push(fn))); break; }
+      case 'paint': { const r = e.fn(V, g), era = V.era; if (typeof r === 'function') V.painters.push(r); else if (r?.then) track(r.then(fn => { if (typeof fn !== 'function') return; if (era === V.era) V.painters.push(fn); else guard('paint', () => fn.end?.()); })); break; }
       case 'cue': V.set?.hooks?.[e.name]?.(e.args, V); break;
-      case 'clear': for (const fn of V.painters) guard('paint', () => fn.end?.()); V.painters = []; fx.clear(); V.play.clear(); break;
+      case 'clear': V.era = (V.era || 0) + 1; for (const fn of V.painters) guard('paint', () => fn.end?.()); V.painters = []; fx.clear(); V.play.clear(); break;
       case 'sound': A?.sound(e.name, e.o); break;
       case 'music': A?.music(e.id, e); break;
       case 'energy': A?.energy(e.v); break;
@@ -114,7 +116,8 @@ export async function createView(canvas, o = {}) {
     const f = figureFor(a), fig = f.fig;
     fig.root.visible = a.visible; if (!a.visible) return;
     fig.root.position.fromArray(a.pos); fig.root.rotation.set(a.pitch, a.yaw, a.roll, 'YXZ'); fig.root.scale.setScalar(a.size * (a.k || 1));
-    if (a.mount?.socket && a.mount.snap !== false) { const c = V.figures.get(a.mount.on); if (c && (c.fig.hasSocket ? c.fig.hasSocket(a.mount.socket) : c.fig.bones?.hips && /^(shoulder|back|chest|head|hand[LR])$/.test(a.mount.socket))) fig.root.position.copy(c.fig.socket(a.mount.socket).getWorldPosition(tmp)); }
+    if (a.mount?.socket && a.mount.snap !== false) { const c = V.figures.get(a.mount.on); if (c && (c.fig.hasSocket?.(a.mount.socket) || (c.fig.bones?.hips && !c.fig.animate && /^(shoulder|back|chest|head|hand[LR])$/.test(a.mount.socket)))) fig.root.position.copy(c.fig.socket(a.mount.socket).getWorldPosition(tmp));
+      if (a.mount.socket === 'shoulder' && c.fig.girth > 0.5) { const k = c.fig.girth * a.mount.on.h * 0.06; fig.root.position.x -= Math.cos(a.mount.on.yaw) * k; fig.root.position.z += Math.sin(a.mount.on.yaw) * k; } }
     if (f.warps !== a.warps) { f.warps = a.warps; f.an.reset(); fig.teleport?.(); }
     for (const s in f.held) if (f.held[s].id !== a.held[s]) { f.held[s].obj?.removeFromParent(); delete f.held[s]; }
     for (const s in a.held) if (!f.held[s]) heldObject(f, s, a.held[s]);
@@ -126,7 +129,7 @@ export async function createView(canvas, o = {}) {
   function frame(g, dt, rdt, skipDraw) {
     V.g = g;
     if (g.loading) return;
-    for (const e of g.drain()) guard(e.type, () => onEvent(e, g));
+    for (const e of g.drain()) { if ((e.type === 'emit' || e.type === 'fx') && e.o.actor && !e.o.actor.gone) guard('actor ' + e.o.actor.who, () => figureFor(e.o.actor)); guard(e.type, () => onEvent(e, g)); }
     const c = g.cam, cam = R.camera, sh = V.settings.shake ?? 1, mo = V.settings.motion ?? 1;
     cam.position.set(c.pos[0] + c.shake[0] * sh, c.pos[1] + c.shake[1] * sh, c.pos[2]); cam.up.set(0, 1, 0); cam.lookAt(look.fromArray(c.look)); cam.rotateZ(c.roll * mo + c.shake[2] * sh);
     const fov = viewFov(c.fov, cam.aspect); if (Math.abs(cam.fov - fov) > 1e-3) { cam.fov = fov; cam.updateProjectionMatrix(); }
@@ -148,7 +151,7 @@ export async function createView(canvas, o = {}) {
     for (const fn of V.painters) guard('paint', () => fn(dt, g));
     guard('fx', () => fx.update(dt, rdt, cam));
     if (V.audio) guard('audio', () => V.audio.update(rdt, { pos: c.pos, fwd: c.forward }, { speed: g.speedNow, g }));
-    if (!skipDraw) R.render({ dt, rdt, time: g.time, clock: g.clock, post: g.post, focus: c.focus, blur: (c.blur || 0) * (V.settings.dof ?? 1), cut, g, figures: V.figures });
+    if (!skipDraw) R.render({ dt, rdt: V.frameDt ?? rdt, time: g.time, clock: g.clock, post: g.post, focus: c.focus, blur: (c.blur || 0) * (V.settings.dof ?? 1), cut, g, figures: V.figures });
   }
   return V;
 }
