@@ -50,7 +50,7 @@ export class Screens {
   // ------------------------------------------------------------ title
   title() {
     const A = this.app, d = A.save, c = CHAPTERS[d.at], mark = A.mark();
-    const bg = h('div', { cls: 'backdrop' }); if (BACKDROP) bg.style.backgroundImage = `url(${A.url('assets/ui/backdrop.webp')})`;
+    const bg = h('div', { cls: 'backdrop' }); if (BACKDROP) { bg.style.backgroundImage = `url(${A.url('assets/ui/backdrop.webp')})`; bg.classList.add('photo'); }
     const mode = h('div', { cls: 'seg', role: 'group', 'aria-label': 'Company' },
       ...[[true, 'modeOnline', 'With a pack', 'Live co-op'], [false, 'modeSolo', 'Solo', 'Offline']].map(([v, id, t, s]) =>
         h('button', { id, type: 'button', 'aria-pressed': String(A.prefs.online === v), on: () => { A.sfx('ui_ok'); A.setPref('online', v); this.title(); document.getElementById(id)?.focus({ preventScroll: true }); } }, h('b', { text: t }), h('small', { text: s }))));

@@ -25,5 +25,5 @@ export const INDEX = {
   "wedding": {"par":1750,"cast":["alan:tux","doug:tux","kid:suit","linda:gown","man:guest","melissa:party","minister:suit","phil:tux","sid:tux","stephanie:party","stu:tux","tracy:bride","woman:bridesmaid","woman:guest"],"props":["book","bottle","bouquet","camera","champagne","glass_wine","keys","snapshot"],"scenes":["I do","Welcome to the reception","Stu finds his spine","Shall we boogie?","A word with Sid","One look only"],"clues":[],"photos":[{"id":"conga","title":"Conga for four","text":"A four-man conga line crosses the casino floor.","art":"assets/homecoming/photos/conga.webp"},{"id":"toast","title":"One more toast","text":"The wolf pack raises a final glass.","art":"assets/homecoming/photos/toast.webp"}]},
 };
 export const CREDITS = ["assets/render/CREDITS.md","assets/people/CREDITS.md","assets/props/CREDITS.md","assets/sound/CREDITS.md","assets/bake/CREDITS.md","assets/friday/CREDITS.md","assets/morning/CREDITS.md","assets/afternoon/CREDITS.md","assets/homecoming/CREDITS.md"];
-export const THUMBS = [];
-export const BACKDROP = false;
+export const THUMBS = ["cold-open","fitting","pickup","road-trip","check-in","rooftop","wake-up","clues","cruiser","hospital","chapel","jade","lockup","trunk","champ","tiger","footage","ransom","blackjack","exchange","found","race-home","wedding"];
+export const BACKDROP = true;
