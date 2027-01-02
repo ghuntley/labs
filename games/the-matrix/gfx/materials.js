@@ -5,7 +5,7 @@ import { MATLIB, resolveMaterial } from './matlib.js';
 import { COMMON } from './shaders.js';
 import * as S from './matshader.js';
 import * as X from './specialshader.js';
-import { forget, texBytes, pickVictims, eachMaterial } from './residency.js';
+import { forget, texBytes, pickVictims, eachMaterial, shrinkPixels, planSqueeze } from './residency.js';
 
 const FACADES = [
   // bay w, storey h, window w, window h, depth
@@ -83,10 +83,10 @@ export function createMaterials(R) {
 
   function fill(s) {
     const info = s.info, lowQ = R.q.detail === 0;
-    s.ready = false; s.evicted = false; s.bytes = 0;
+    s.ready = false; s.evicted = false; s.bytes = 0; s.full = 0;
     const want = [...info.maps].filter(m => !(lowQ && m !== 'c' && info.maps.includes('c')));
     const p = Promise.all(want.map(m => loadTex(pathOf(s.key, m), m === 'c').then(t => {
-      t.repeat.set(1 / info.size, 1 / info.size); s.maps[m] = t; s.bytes += texBytes(t.image?.width, t.image?.height);
+      t.repeat.set(1 / info.size, 1 / info.size); s.maps[m] = t; s.bytes += texBytes(t.image?.width, t.image?.height); s.full = s.bytes;
     }).catch(e => console.warn('gfx: texture', s.key, m, e?.message || e))))
       .then(() => { s.ready = true; s.v++; for (const u of s.users) bind(u, s); s.users.length = 0; pending.delete(p); if (!pending.size) dropScratch(); });
     s.promise = p; pending.add(p);
@@ -102,7 +102,30 @@ export function createMaterials(R) {
       t.isDataTexture = true; t.flipY = false; t.image = { data: st.image.data, width: 2, height: 2 }; t.needsUpdate = true;
       s.maps[m] = st;
     }
-    s.bytes = 0; s.ready = false; s.evicted = true; s.v++; s.promise = null;
+    s.bytes = s.full = 0; s.ready = false; s.evicted = true; s.v++; s.promise = null;
+  }
+  // Hold one map at a smaller size, in place, so every holder follows.
+  function squeeze(t, size) {
+    const img = t.image; let d = null;
+    try { d = img.data ? shrinkPixels(img.data, img.width, img.height, size, size) : shrink(img, size, size, t.flipY); } catch { d = null; }
+    if (!d) return false;
+    t.dispose();
+    t.isDataTexture = true; t.flipY = false; t.image = { data: d, width: size, height: size }; t.needsUpdate = true;
+    return true;
+  }
+  const recount = s => { s.bytes = 0; for (const m in s.maps) if (s.maps[m] && s.maps[m] !== s.stand[m]) s.bytes += texBytes(s.maps[m].image?.width, s.maps[m].image?.height); };
+  // Bring squeezed maps back to full size. The small ones stay bound meanwhile.
+  function restore(s) {
+    const want = Object.keys(s.maps).filter(m => s.maps[m] && s.maps[m] !== s.stand[m]);
+    s.full = s.bytes;
+    const p = Promise.all(want.map(m => loadTex(pathOf(s.key, m), m === 'c').then(t => {
+      if (s.evicted || s.promise !== p) { t.dispose(); return; }
+      const old = s.maps[m];
+      old.dispose(); old.isDataTexture = !!t.isDataTexture; old.flipY = t.flipY; old.image = t.image; old.needsUpdate = true;
+      t.dispose();
+    }).catch(e => console.warn('gfx: texture', s.key, m, e?.message || e))))
+      .then(() => { if (!s.evicted && s.promise === p) { recount(s); s.full = s.bytes; } pending.delete(p); if (!pending.size) dropScratch(); });
+    s.promise = p; pending.add(p);
   }
   const use = s => { s.used = epoch; s.order = ++order; s.gen = gen; if (s.evicted) fill(s); return s; };
 
@@ -147,6 +170,7 @@ export function createMaterials(R) {
     const key = rid + JSON.stringify(p, (k, v) => (v && v.isTexture ? 'tex:' + v.uuid : v && v.isColor ? v.getHex() : v));
     if (!p.unique && cache.has(key)) { const m = cache.get(key); rebind(m); return m; }
     const m = build(rid, p, userMap);
+    R.ext?.built?.(m, rid, p, MATLIB[rid]);
     if (!p.unique) { cache.set(key, m); m[LIB].key = key; }
     return m;
   }
@@ -376,12 +400,33 @@ export function createMaterials(R) {
     },
     // Inside a chapter: when over budget, let go of maps no live set uses.
     fit(live = []) {
-      if (bytes() <= budget()) return 0;
+      const squeezed = resident().some(s => s.full > s.bytes);
+      if (bytes() <= budget() && !squeezed) return 0;
       for (const root of live) touch(root);
       const items = resident();
       for (const s of items) s.pinned = s.gen === gen;
       const gone = pickVictims(items, { epoch, keep: Infinity, budget: budget() });
       for (const s of gone) evict(s);
+      const kept = items.filter(s => s.pinned);
+      if (squeezed) {
+        // a lighter set gets full detail back
+        const need = kept.reduce((b, s) => b + s.full, 0);
+        if (need <= budget()) {
+          for (const s of resident()) if (!s.pinned && s.full > s.bytes) evict(s);
+          for (const s of pickVictims(resident().map(s => ({ s, used: s.used, order: s.order, pinned: s.pinned, bytes: s.pinned ? s.full : s.bytes })), { epoch, keep: Infinity, budget: budget() })) evict(s.s);
+          for (const s of kept) if (s.full > s.bytes) restore(s);
+        }
+      }
+      if (R.q.texSqueeze && bytes() > budget()) {
+        const weight = new Map();
+        for (const root of live) eachMaterial(root, m => { const s = m[LIB]?.s; if (s) weight.set(s, (weight.get(s) || 0) + 1); });
+        const maps = [];
+        for (const s of kept) for (const m in s.maps) { const t = s.maps[m]; if (t && t !== s.stand[m] && t.image?.width) maps.push({ s, t, slot: m, size: t.image.width, weight: weight.get(s) || 0 }); }
+        const plan = planSqueeze(maps, budget());
+        maps.forEach((x, i) => { if (plan[i] < x.size) squeeze(x.t, plan[i]); });
+        for (const s of kept) recount(s);
+        if (!pending.size) dropScratch();
+      }
       return gone.length;
     },
     stats() { return { texMB: +(bytes() / 1e6).toFixed(1), texSets: resident().length, materials: cache.size }; },

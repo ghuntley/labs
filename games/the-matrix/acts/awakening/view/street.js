@@ -1,0 +1,90 @@
+import { THREE, load, lights, view, halo, pool, haze, rain, fxStub, gfxStub, backdrop, crowd, rng, flashK, glows, gain, scatter, dome, feed } from './kit.js';
+import { garage } from './vehicles.js';
+import { nightCity } from './city.js';
+
+// A round handlebar mirror with a live, slightly convex reflection. The script aims what it shows.
+function bikeMirror(ctx) {
+  const { R, root, q } = ctx, n = q.detail ? 512 : 256, F = feed(R, n, n, 30, 0.3, 400);
+  const g = new THREE.Group(), chrome = new THREE.MeshStandardMaterial({ color: 0xc8cccc, metalness: 1, roughness: 0.2 }), black = new THREE.MeshStandardMaterial({ color: 0x111213, roughness: 0.45, metalness: 0.3 });
+  const r = 0.065, geo = new THREE.CircleGeometry(r, 48);
+  const glass = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: { map: { value: F.tex }, k: { value: 1 } },
+    vertexShader: 'varying vec2 v; void main(){ v=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader: `uniform sampler2D map; uniform float k; varying vec2 v;
+      void main(){ float r=length(v); vec2 p=v*(.72+.4*r*r); p.x=-p.x; vec3 c=texture2D(map,p*.5+.5).rgb*k;
+        c*=mix(1.,.45,smoothstep(.7,1.,r)); c+=vec3(.05,.06,.06)*smoothstep(.2,1.,v.y-v.x*.5)*k;
+        gl_FragColor=vec4(c,1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` }));
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(r, 0.006, 10, 48), chrome), back = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(-Math.PI / 2).scale(1, 1, 0.4), black);
+  const stalk = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0.05, -0.03, -0.015], [0.13, -0.07, -0.01], [0.2, -0.16, 0], [0.22, -0.24, 0.01]].map(p => new THREE.Vector3(...p))), 16, 0.008, 8), black);
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.7, 10).rotateZ(Math.PI / 2), black); bar.position.set(0.45, -0.24, 0.01);
+  const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.13, 12).rotateZ(Math.PI / 2), black); grip.position.set(0.16, -0.24, 0.01);
+  g.add(glass, rim, back, stalk, bar, grip); g.visible = false; root.add(g);
+  let acc = 1;
+  return { g, F,
+    update(dt, s, hide) {
+      g.visible = !!s; if (!s) { acc = 1; return; }
+      g.position.fromArray(s.at); g.lookAt(s.eye[0], s.eye[1], s.eye[2]); g.rotateZ(s.tilt || 0);
+      acc += dt; if (acc < (q.detail > 1 ? 1 / 30 : 1 / 15)) return; acc = 0;
+      F.cam.position.fromArray(s.from || s.at); F.cam.lookAt(s.look[0], s.look[1], s.look[2]);
+      if (F.cam.fov !== s.fov) { F.cam.fov = s.fov; F.cam.updateProjectionMatrix(); }
+      glass.material.uniforms.k.value = s.k ?? 0.95;
+      F.draw([g, ...hide]);
+    }, dispose() { F.dispose(); } };
+}
+
+export async function build(ctx) {
+  const { root, variant, def, V, q, R } = ctx, day = variant === 'day', laf = variant === 'lafayette';
+  const [, , make] = await Promise.all([load(ctx, 'street'), load(ctx, day ? 'street_corp' : laf ? 'street_laf' : 'street_heart'), garage(ctx)]);
+  let city = null;
+  if (day) backdrop(ctx, 'day', { r0: 160, r1: 450, y: -5, h0: 40, h1: 140 });
+  else { if (gfxStub(R)) root.add(dome(0x020504, 0x1c2e2a, 0x050807)); city = nightCity(ctx, { y: -2, r0: 170, r1: 600, cell: 80, seed: 8, lit: 0.12, fog: 0.003, cores: [[400, 100, 250], [-400, -100, 200]] }); }
+  const props = {}, cars = [];
+  for (const [id, p] of Object.entries(def.props)) {
+    if (!p) continue;
+    const c = props[id] = make(p.kind === 'car' ? p.data.type : p.kind, { lit: !day || p.kind === 'bike', beams: !day && p.kind === 'car' && id.startsWith('sedan'), shadow: !/cruiser[34]/.test(id) }); cars.push(c);
+  }
+  // Parked cars down the street, instanced.
+  if (q.detail) {
+    const r = rng(4), spots = { saloon: [], taxi: [], sedan: [] };
+    for (let i = 0; i < 9; i++) { const x = (i % 2 ? 1 : -1) * (32 + (i >> 1) * 14 + r() * 5); spots[['saloon', 'taxi', 'sedan'][i % 3]].push([x, -0.12, i % 3 ? 4.8 : -4.8, i % 3 ? -Math.PI / 2 : Math.PI / 2]); }
+    for (const k in spots) { const t = make.src.getObjectByName(k); if (t) for (const im of scatter(t, spots[k], root)) im.castShadow = false; }
+  }
+  let L = [], rn = null, hz = null, gl = null;
+  if (!day) {
+    const G = [];
+    for (const x of [-36, -18, 18, 36]) for (const [px, pz] of [[x, 4.6], [x + 9, -4.6]]) { G.push([px, 6.2, pz, 1.5, 0xffcf90, 0.7]); root.add(pool(0xffc080, 12, 12, 0.2, [px, -0.08, pz])); }
+    if (laf) {
+      L = lights(ctx, [{ pos: [0, 3.5, 8], color: 0xffc890, intensity: 25, range: 16 }, { pos: [-12, 14, -4], target: [0, 22, 10], color: 0x80c0c8, intensity: 260, range: 60, angle: 0.6, beam: false, volumetric: 0 }, { pos: [10, 30, -6], target: [0, 38, 10], color: 0x80b0c0, intensity: 200, range: 60, angle: 0.6, beam: false, volumetric: 0 }]);
+      G.push([0, 4.0, 8, 4, 0xffc890, 0.4]);
+      if (fxStub(V)) { rn = rain(q.detail ? 2500 : 500); root.add(rn); }
+    } else {
+      L = lights(ctx, [
+        { pos: [-3.4, 3.3, 8.6], color: 0x40e8e0, intensity: 12, range: 14 },
+        { pos: [-6, 2.6, 4.4], color: 0xff2010, intensity: 16, range: 16 }, { pos: [10, 2.6, 3.5], color: 0x2050ff, intensity: 16, range: 16 },
+        { pos: [0, 2.7, 9], color: 0xffd8a0, intensity: 6, range: 9 },
+        { pos: [-2, 6, 2], target: [1, 1, 7.4], color: 0xbfe8d8, intensity: 40, range: 20, angle: 0.6, shadow: true, beam: false, volumetric: 0.3 },
+        { pos: [3.5, 9, 7.5], color: 0xffd890, intensity: 12, range: 14 },
+      ]);
+      G.push([-3.4, 3.3, 9.5, 2.4, 0x40e8e0, 0.4], [5, 9, 8.6, 4.5, 0xffd890, 0.15], [2, 2.75, 9.6, 0.6, 0xffd890, 0.6], [-2, 2.75, 9.6, 0.6, 0xffd890, 0.6]);
+      root.add(pool(0x40e8e0, 7, 6, 0.25, [-3.4, 0.03, 8]));
+      if (gfxStub(R)) { hz = haze(q.detail ? 10 : 0, [-25, 1, -5, 25, 4, 6], 0x60807a, 0.3, 10); root.add(hz); }
+    }
+    gl = glows(G); root.add(gl);
+  }
+  // Keep the stretch in front of the entrance clear for the arrest.
+  const peds = day ? crowd(ctx, 30, { kind: 'business', seed: 4, lanes: [{ a: [-45, 0, -8], b: [45, 0, -8], w: 2.4 }, { a: [-45, 0, 8.3], b: [-6, 0, 8.3], w: 2 }, { a: [7, 0, 8.3], b: [45, 0, 8.3], w: 2 }] }) : null;
+  const mir = day ? bikeMirror(ctx) : null;
+  return view(ctx, { props,
+    tick(dt, rdt, g, s, t) {
+      if (mir) { mir.update(rdt || 1, s.mirror, [props.bike, V.figure('trinity')?.root].filter(Boolean)); if (props.bike) props.bike.visible = !s.mirror; }
+      for (const c of cars) c.userData.tick?.(t);
+      if (gl) gl.material.uniforms.k.value = gain(R); city?.userData.tick(t);
+      if (L[5]) { const u = (t * 1.4) % 1 < 0.5, k = flashK(ctx); L[1].set(0.6 + (u ? 0.6 : -0.5) * k); L[2].set(0.6 + (u ? -0.5 : 0.6) * k); }
+      hz?.userData.tick(t); rn?.userData.tick(t, V.camera);
+      peds?.update(dt);
+    },
+    dispose() { peds?.dispose?.(); mir?.dispose(); },
+  });
+}

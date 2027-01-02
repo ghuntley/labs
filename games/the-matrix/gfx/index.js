@@ -7,7 +7,7 @@ import { collect, SetTextures } from './residency.js';
 import { G, SH_SPOT0 } from './shaders.js';
 import { createGlobals, installHook } from './hook.js';
 import { createMaterials } from './materials.js';
-import { createLights, toColor, toVec } from './lights.js';
+import { createLights, toColor, toVec, fxLamps } from './lights.js';
 import { createShadows } from './shadows.js';
 import { createGI, decodeGI, encodeGI } from './gi.js';
 import { createSky, SKIES } from './sky.js';
@@ -20,6 +20,7 @@ import { resolveLook, LOOK_DEFS, merge } from './looks.js';
 import { buildState, mixState, lumC } from './lookstate.js';
 import { FlashLimiter, Lightning, comfortPost, comfortOf } from './comfort.js';
 import { MATLIB } from './matlib.js';
+import { install as installRelief } from '../relief/index.js';
 import { autoEv, fogCap, expEquivalent } from './exposure.js';
 
 export { TIERS, pickTier, QUALITY, TUNE, LOOK_DEFS, MATLIB, SKIES };
@@ -54,6 +55,9 @@ export async function createRenderer(canvas, o = {}) {
   const lights = createLights(R, globals), shadows = createShadows(R, globals), gi = createGI(R, globals), sky = createSky(R);
   const probes = createProbes(R, globals), refl = createReflections(R, globals), vols = createVolumes(R, globals), post = createPost(R, globals);
   hook.state.target = () => post.target;
+  // Surface relief lives in ../relief and plugs in here.
+  let X = {};
+  const ext = (k, ...a) => { try { return X[k]?.(...a); } catch (e) { console.warn('relief: ' + k, e); } };
   probes.measure = tex => post.measureCube(tex);
   const rig = new THREE.Group(); rig.name = 'mx:rig'; rig.add(lights.group, sky.mesh); scene.add(rig);
 
@@ -86,7 +90,7 @@ export async function createRenderer(canvas, o = {}) {
 
   function applyQuality(t) {
     R.tier = t; R.q = qualityFor(t, caps, device);
-    hook.setQuality(R.q); sky.setQuality(R.q); vols.setQuality();
+    hook.setQuality(R.q); ext('quality', R.q); sky.setQuality(R.q); vols.setQuality();
     renderer.shadowMap.enabled = R.q.shadows > 0;
     gov.reset();
   }
@@ -142,7 +146,7 @@ export async function createRenderer(canvas, o = {}) {
 
   // Lighting changed inside a live set.
   function relight(next, instant) {
-    const needSun = next.sunI > 0 || next.lightning > 0 && !next.interior;
+    const needSun = castsSun(next);
     if (needSun && !shadows.on) { S.rigCfg = { ...S.rigCfg, sun: true }; configureRig(); }
     const sig = lightSig(next);
     if (sig !== S.solved) {
@@ -200,6 +204,7 @@ export async function createRenderer(canvas, o = {}) {
     g.setC(G.RIM, st.fillRim, 3, fk);
     scene.environmentIntensity = st.envI * (probes.current?.intensity ?? 1);
     lights.dim = st.practical * pulse;
+    const ev = (from && st === cur ? to : st).ev; lights.fixedExposure = !ev[0] && !ev[1];
     refl.gain = debug.norefl ? 0 : st.refl;
     vols.ambient.copy(st.ambSky).multiplyScalar(0.5);
     if (useGI && gi.vol.mean) vols.ambient.setScalar(gi.vol.mean / Math.PI * 1.2).lerp(_c2.copy(st.ambSky).multiplyScalar(gi.vol.mean / Math.PI / Math.max(lumC(st.ambSky), 1e-3)), 0.5);
@@ -460,6 +465,8 @@ export async function createRenderer(canvas, o = {}) {
     });
   };
 
+  // A sun whose shadows are switched off needs no shadow maps, unless haze is marched through them.
+  const castsSun = st => (st.sunI > 0 || (st.lightning > 0 && !st.interior)) && (st.sunShadow > 0 || (st.volD > 0 && st.volSun > 0));
   function configureRig() { shadows.configure(S.rigCfg || { sun: false, cascades: 3, spots: 0 }); }
 
   // Draw the scene for a probe face or a reflection. Software rasterisers compile a separate
@@ -506,7 +513,7 @@ export async function createRenderer(canvas, o = {}) {
   const shared = new Set(); for (const k in globals.U) if (globals.U[k].value?.isTexture) shared.add(globals.U[k].value);
   const setTex = new SetTextures(t => shared.has(t) || lib.owns(t) || loadModel.owns(t));
   function releaseLive() {
-    if (!S.idle) { freeGeometry(S.root); setTex.note(S.root, epoch); }
+    if (!S.idle) { ext('leave', S.root); ext('drop', S.root); freeGeometry(S.root); setTex.note(S.root, epoch); }
     lights.clear(); refl.clear(); vols.clear(); probes.clear(); gi.clear();
     for (const f of S.owned) try { f(); } catch (e) { console.warn(e); }
     S.owned = []; S.hooks = [];
@@ -528,6 +535,8 @@ export async function createRenderer(canvas, o = {}) {
     if (lib.pending) await lib.settle();
     if (me !== S) return;
     lib.fit(liveRoots());
+    if (lib.pending) { await lib.settle(); if (me !== S) return; }
+    if (X.prepare) { try { await X.prepare(S.root, S.def, S.variant); } catch (e) { console.warn('relief: prepare', e); } if (me !== S) return; lib.touch(S.root); if (lib.pending) { await lib.settle(); if (me !== S) return; } }
     adoptPending();
     for (const d of S.env.lights || []) R.addLight(d);
     for (const d of S.env.volumes || []) R.addVolume(d);
@@ -560,7 +569,7 @@ export async function createRenderer(canvas, o = {}) {
     }
     const spots = lights.list.filter(l => l.castShadow && !l.baked && (l.kind === 'spot' || l.castShadow === 'down')).length;
     const size = S.box.getSize(new THREE.Vector3());
-    S.rigCfg = { sun: st.sunI > 0 || (st.lightning > 0 && !st.interior) || !!S.env.sunRig, cascades: S.env.cascades ?? 3, spots: Math.max(spots, S.env.spotShadows || 0), fixed: st.interior && Math.max(size.x, size.z) < 70, bounds: S.box, range: S.env.shadowRange ?? clamp(Math.max(size.x, size.z) * 0.8, 30, 120) };
+    S.rigCfg = { sun: castsSun(st) || !!S.env.sunRig, cascades: S.env.cascades ?? 3, spots: Math.max(spots, S.env.spotShadows || 0), fixed: st.interior && Math.max(size.x, size.z) < 70, bounds: S.box, range: S.env.shadowRange ?? clamp(Math.max(size.x, size.z) * 0.8, 30, 120) };
     configureRig();
     applyStatic(st); pushGlobals(st, 0);
 
@@ -592,7 +601,7 @@ export async function createRenderer(canvas, o = {}) {
     enterLive();
     stats.loadMs = Math.round(performance.now() - t0);
   }
-  function enterLive() { post.resnap(); if (to) publishExposure(to); post.histValid = false; forceCut = true; lights.snap = true; gov.reset(); lastNow = 0; }
+  function enterLive() { if (!S.idle) ext('enter', S.root, S.def); post.resnap(); if (to) publishExposure(to); post.histValid = false; forceCut = true; lights.snap = true; gov.reset(); lastNow = 0; }
   function idle() { S = newSet(); S.building = false; S.idle = true; lookKey = ''; R.env = {}; }
 
   function clearSet() { releaseLive(); idle(); lastFrame = null; }
@@ -603,7 +612,7 @@ export async function createRenderer(canvas, o = {}) {
     const tok = { id: S.def.id, S, lights: lights.stash(), refl: refl.stash(), vols: vols.stash(), gi: gi.stash(), probes: probes.stash(), clock, skyT: sky.t, look: { id: R.lookId, over: R.lookOver, key: lookKey, st: to } };
     // lights the caller parented straight to the scene travel with the stash
     tok.loose = tok.lights.filter(l => l.parent === scene); for (const l of tok.loose) { scene.remove(l); if (l.target.parent === scene) { scene.remove(l.target); l.looseT = true; } }
-    stashes.add(tok); idle();
+    ext('leave', S.root); stashes.add(tok); idle();
     return tok;
   }
   async function unstashSet(tok, def, root) {
@@ -626,7 +635,7 @@ export async function createRenderer(canvas, o = {}) {
   function dropSet(tok) {
     if (!tok || !stashes.has(tok)) return;
     stashes.delete(tok);
-    freeGeometry(tok.S.root); setTex.note(tok.S.root, epoch);
+    ext('drop', tok.S.root); freeGeometry(tok.S.root); setTex.note(tok.S.root, epoch);
     for (const l of tok.lights) l.remove();
     for (const v of tok.vols) v.remove();
     gi.drop(tok.gi);
@@ -645,6 +654,7 @@ export async function createRenderer(canvas, o = {}) {
     const roots = liveRoots(), live = collect(null);
     for (const r of roots) collect(r, live);
     const out = { ...loadModel.trim(keep, live), ...lib.trim(keep, roots) };
+    ext('trim', keep, roots);
     epoch++;
     out.setTextures = setTex.trim(epoch, keep, live.texs);
     try { R.assets?.trim?.(keep); } catch (e) { console.warn('gfx: asset trim failed', e); }
@@ -762,6 +772,7 @@ export async function createRenderer(canvas, o = {}) {
     lights.update(camera, dt, clock, shadowed);
     shadows.update(camera, cut);
     vols.update();
+    ext('frame', f, dt, rdt, cut);
     post.begin(camera, cut);
 
     // lighting summary for effects
@@ -785,7 +796,8 @@ export async function createRenderer(canvas, o = {}) {
     renderer.setRenderTarget(post.target);
     renderer.clear();
     fxBuf.inMain = true; fxBuf.n++;
-    try { renderer.render(scene, camera); } finally { fxBuf.inMain = false; globals.set(G.EXT3, 1, 1, 0, 0); }
+    ext('pass', true);
+    try { renderer.render(scene, camera); } finally { ext('pass', false); fxBuf.inMain = false; globals.set(G.EXT3, 1, 1, 0, 0); }
     renderer.setRenderTarget(null);
     hook.retain();
     stats.calls = renderer.info.render.calls; stats.tris = renderer.info.render.triangles;
@@ -820,17 +832,7 @@ export async function createRenderer(canvas, o = {}) {
     const useGI = globals.get(G.GI1)[3] > 0.5;
     if (useGI) { gi.sample(at, [0, 1, 0], _e1); gi.sample(at, [0, -1, 0], _e2); }
     // clustered lights are invisible to a scene scan, so fold their local average in
-    const loc = [0, 0, 0]; let best = null, bw = 0;
-    F.lights.length = 0;
-    for (const l of lights.active) {
-      if (!l.l || l.l.fxOwned) continue;
-      const dx = l.x - at[0], dy = l.y - at[1], dz = l.z - at[2], d2 = dx * dx + dy * dy + dz * dz, rr = l.r * l.r * 1.5;
-      if (d2 > rr) continue;
-      const w = (1 - d2 / rr) / Math.pow(Math.max(d2, 4), (l.decay ?? 2) / 2) * 0.5;
-      for (let i = 0; i < 3; i++) loc[i] += l.c[i] * w;
-      const sc = w * (l.c[0] + l.c[1] + l.c[2]); if (sc > bw) { bw = sc; best = l; }
-      if (F.lights.length < 8) F.lights.push({ pos: [l.x, l.y, l.z], color: l.c, range: l.r });
-    }
+    const { loc, best, bw } = fxLamps(lights.active, at, F.lights, st.raw?.fxShare);
     const amb = globals.get(G.AMB0), gnd = globals.get(G.AMB1), floorV = 0.02 / total;
     for (let i = 0; i < 3; i++) {
       const up = useGI ? _e1[i] * st.gi + amb[i] * st.ambFill : amb[i], dn = useGI ? _e2[i] * st.gi + gnd[i] * st.ambFill : gnd[i];
@@ -862,7 +864,7 @@ export async function createRenderer(canvas, o = {}) {
     if (fxBuf.on) { fxBuf.want = true; sentinel.visible = true; }
     globals.U.mxDepth.value = null;
     for (const t of stashes) { t.probes.rt = null; t.probes.current = null; for (const p of t.probes.list) p.rt = null; }
-    hook.reset(); hook.setQuality(R.q);
+    hook.reset(); hook.setQuality(R.q); ext('reset');
     layout(); configureRig(); if (cur) { applyStatic(cur); refreshForTier(); }
     // a paused page draws nothing by itself
     if (lastFrame) render({ ...lastFrame, dt: 0, rdt: 0, cut: true });
@@ -942,7 +944,7 @@ export async function createRenderer(canvas, o = {}) {
     dispose() {
       if (disposed) return;
       for (const t of [...stashes]) dropSet(t); clearSet();
-      disposed = true; lastFrame = null; hooks.length = 0;
+      disposed = true; lastFrame = null; hooks.length = 0; ext('dispose');
       loadModel.dispose(); setTex.trim(epoch, -1);
       for (const s of [post, shadows, refl, probes, gi, lights, vols, sky, lib]) s.dispose();
       fxBuf.rt?.dispose(); fxBuf.rt = null; nz.dispose(); sentinel.geometry.dispose(); sentinel.material.dispose();
@@ -952,6 +954,8 @@ export async function createRenderer(canvas, o = {}) {
     debug, sys: { lights, shadows, gi, sky, probes, refl, vols, post, lib, hook, globals, gov, get set() { return S; }, get state() { return cur; } },
   });
   R.fxScene = getSceneBuffers;
+  try { X = (await installRelief(R)) || {}; } catch (e) { console.warn('relief: install', e); }
+  R.ext = hook.state.ext = X;
 
   applyQuality(first); layout();
   configureRig();
