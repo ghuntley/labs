@@ -1,6 +1,7 @@
 // Keyboard, mouse, gamepad and touch, folded into the game's Input.
 import { KEYS, PAD, ACTIONS } from '../core/input.js';
 import { TUNE } from '../core/tuning.js';
+import { KNACKS } from '../core/catalog.js';
 
 const PAD_NAMES = { use: 'A', back: 'B', alt: 'X', swap: 'Y', clue: 'LB', run: 'RT', board: 'View', skip: 'RB', cheer: 'LT', move: 'L stick' };
 const BTN = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu', 'L3', 'R3', '↑', '↓', '←', '→'];
@@ -26,7 +27,7 @@ export class Controls {
   setDevice(d) { if (this.device === d) return; this.device = d; if (this.g) this.g.input.device = d; this.o.onDevice?.(d); }
   name(a) {
     if (this.device === 'pad') return BTN[this.padMap[a]] || PAD_NAMES[a] || a;
-    if (this.device === 'touch') return a === 'move' ? 'the stick' : this.g?.ui.labels?.[a] || { use: 'Use', alt: 'Alt', back: 'Back', swap: 'Swap', clue: 'Knack', run: 'Run', board: 'Board', skip: 'Skip', cheer: 'Back up' }[a];
+    if (this.device === 'touch') return a === 'move' ? 'the stick' : this.g?.ui.labels?.[a] || (a === 'clue' && KNACKS[this.g?.me?.who]?.label) || { use: 'Use', alt: 'Alt', back: 'Back', swap: 'Swap', clue: 'Knack', run: 'Run', board: 'Board', skip: 'Skip', cheer: 'Back up' }[a];
     if (a === 'move') return ['up', 'left', 'down', 'right'].map(k => pretty(this.keys[k][0])).join('');
     return pretty(this.keys[a]?.[0] || a);
   }
@@ -64,6 +65,11 @@ export class Controls {
     Object.assign(g.input.aim, p, { on: true });
     const s = g.ui.game;
     if (s?.def.pointer) { g.input.point = p; if (s.def.pointer === 'hold') { this.drag.act = s.def.buttons?.[0] || 'use'; g.input.press(this.drag.act); } this.drag.used = true; }
+    else if (e.button === 0 && !g.ui.menu) {
+      // Pressing anywhere works a prompt or a one-button game at once, and can be held.
+      const q = g.ui.cue, act = q ? q.action : s && s.def.tap !== false && !s.def.walk && (!g.ui.stick || s.def.tap) && g.ui.buttons?.length === 1 ? g.ui.buttons[0] : null;
+      if (act) { this.drag.act = act; this.drag.used = true; g.input.press(act); }
+    }
   }
   pmove(e) {
     if (!this.g) return;
@@ -142,6 +148,7 @@ export class Controls {
       });
     }
     if (inp.held.skip && inp.heldFor.skip > TUNE.skipHoldSec) g.skip();
+    if (pad && g.ui.game?.kind === 'drive' && !y) y = pad.buttons[7]?.value || 0;
     if (pad && g.ui.menu) { const dir = py > 0.6 ? 'up' : py < -0.6 ? 'down' : ''; if (dir && dir !== this.padDir) this.o.menuKey?.(dir); this.padDir = dir; }
     if (pad) { if (pad.buttons[12]?.pressed) y = 1; else if (pad.buttons[13]?.pressed) y = -1; if (pad.buttons[15]?.pressed) x = 1; else if (pad.buttons[14]?.pressed) x = -1; }
     inp.x = x; inp.y = y; inp.lookX = lx; inp.lookY = ly;

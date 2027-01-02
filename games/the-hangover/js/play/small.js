@@ -1,5 +1,5 @@
 // Short tactile games: timing, balance, effort, toss, catch, fiddle, rhythm.
-import { P, ease, holding, begin, done, lose, good, bad, actor, track, pips, ring, arc, rr, chevron, ptr, flick, keepCam, windUp, letGo, windUpBot } from './kit.js';
+import { P, ease, holding, begin, done, lose, good, bad, actor, track, pips, ring, arc, rr, chevron, ptr, flick, keepCam, clearView, windUp, letGo, windUpBot } from './kit.js';
 import { clamp, toward, follow } from '../core/math.js';
 import { TEMPO } from '../core/catalog.js';
 
@@ -105,7 +105,13 @@ export async function toss(g, spec) {
   const end = begin(g, spec, '', holding(g) ? 'Press {use} in the zone' : 'Hold {use} and release in the zone');
   const target = spec.at !== undefined ? [...g.where(spec.at).pos] : from ? from.at(0, 0, 5) : [0, 0, 5];
   const tgt = actor(g, spec.at); const aim = [target[0], target[1] + (spec.up ?? (tgt?.height ? 1.1 : 0.3)), target[2]];
-  if (from) { from.turn(aim, true); if (spec.cam !== false) g.cam.shot({ from: from.at(0.9, 2.0, -2.6), at: aim, fov: 50, blend: 0.4, blur: 0 }); }
+  if (from) {
+    from.turn(aim, true);
+    if (spec.cam !== false) {
+      const spots = [[0.9, 2.0, -2.6], [-0.9, 2.0, -2.6], [1.8, 2.2, -2.2], [-1.8, 2.2, -2.2], [0, 2.8, -2.4]].map(o => from.at(...o));
+      g.cam.shot({ from: clearView(g, from.at(0, 1.7, 0), spots, aim, [from, tgt]), at: aim, fov: 50, blend: 0.4, blur: 0 });
+    }
+  }
   const r = await g.minigame({
     kind: 'toss', stick: false, labels: { use: spec.label || 'Throw' }, state: { p: 0, dir: 1, on: false, i: 0, miss: 0, sum: 0, fly: null, saidT: 0, item: spec.item || 'steak' },
     setup(s) { s.place = () => { s.at = g.rand.range(0.55, 0.8); s.half = Math.min(0.25, P.tossZone / 2 * ease(g, spec, s.miss)); }; s.place(); if (from && spec.item) from.hold(spec.item); },
@@ -142,6 +148,18 @@ export async function toss(g, spec) {
   return r.lost ? lose(g, spec, 'You kept missing.') : done(g, r.sum / n - r.miss * 0.1, { misses: r.miss });
 }
 
+// What flies toward the player in a catch game.
+function missile(c, item, k, gold) {
+  if (item === 'paper') {
+    rr(c, -k * 0.7, -k * 0.9, k * 1.4, k * 1.8, 2, '#fbf6e8', 'rgba(0,0,0,.45)', 2);
+    for (let i = 0; i < 5; i++) rr(c, -k * 0.48, -k * 0.6 + i * k * 0.28, k * (i === 4 ? 0.5 : 0.96), Math.max(1.5, k * 0.08), 1, '#6b6458');
+  } else if (item === 'jacket') {
+    c.beginPath(); [[-0.35, -0.9], [0.35, -0.9], [1.15, -0.3], [0.95, 0.5], [0.6, 0.1], [0.6, 1], [-0.6, 1], [-0.6, 0.1], [-0.95, 0.5], [-1.15, -0.3]].forEach(([x, y], i) => (i ? c.lineTo(x * k, y * k) : c.moveTo(x * k, y * k)));
+    c.closePath(); c.fillStyle = '#39404f'; c.fill(); c.strokeStyle = gold; c.lineWidth = 2.5; c.lineJoin = 'round'; c.stroke();
+    c.beginPath(); c.moveTo(-k * 0.3, -k * 0.9); c.lineTo(0, -k * 0.1); c.lineTo(k * 0.3, -k * 0.9); c.closePath(); c.fillStyle = '#e8e2d6'; c.fill();
+  } else { rr(c, -k * 0.6, -k, k * 1.2, k * 2, 6, '#2c3444', gold, 2.5); rr(c, -1.5, -k * 0.8, 3, k * 1.6, 1, gold); }
+}
+
 // Catch things coming at you.
 export async function catchGame(g, spec) {
   const n = g.quick ? 1 : spec.count || 4, end = begin(g, spec, '', 'Move with {move} to catch');
@@ -170,7 +188,7 @@ export async function catchGame(g, spec) {
       for (const o of s.list) {
         const sx = o0 ? o0[0] : w / 2, sy = o0 ? o0[1] : y0, x = sx + (X(o.x) - sx) * o.u, y = sy + (y1 - sy) * o.u - Math.sin(o.u * Math.PI) * h * 0.12, k = 10 + o.u * 22;
         ring(c, X(o.x), y1, 14 + (1 - o.u) * 20, 'rgba(255,255,255,.5)', 2);
-        c.save(); c.translate(x, y); c.rotate(o.spin + o.u * 5); rr(c, -k * 0.6, -k, k * 1.2, k * 2, 6, '#2c3444', ui.ink.gold, 2.5); rr(c, -1.5, -k * 0.8, 3, k * 1.6, 1, ui.ink.gold); c.restore();
+        c.save(); c.translate(x, y); c.rotate(s.item === 'paper' ? Math.sin(o.spin + o.u * 9) * 0.7 : o.spin + o.u * 5); missile(c, s.item, k, ui.ink.gold); c.restore();
       }
       const bw = (s.reach || P.catchReach) * w * 0.7;
       rr(c, X(s.x) - bw, y1 + 4, bw * 2, 12, 6, ui.ink.gold, 'rgba(0,0,0,.5)');

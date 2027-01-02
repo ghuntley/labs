@@ -70,8 +70,9 @@ export async function blackjack(g, spec) {
     const tall = ui.tall, cw = clamp(Math.min(w, h) / (tall ? 7.5 : 11), 34, 62);
     // In wide layouts the table readout sits in the left dock; on tall screens above the choices.
     const bw = tall ? w - 24 : Math.min(ui.zone.x0 - 20, 330), bh = cw * 1.4 * 2 + ui.px * 5.4;
-    const b = tall ? ui.dock('top', bw, cw * 1.4 + ui.px * 3.2) : ui.dock('left', Math.max(bw, 200), bh);
-    ui.panel(b, 'rgba(14,58,40,.92)', 14); rr(c, b.x + 3, b.y + 3, b.w - 6, b.h - 6, 11, null, 'rgba(242,193,78,.6)', 1.5);
+    const dealt = T.dealer.length > 0;
+    const b = !dealt ? null : tall ? ui.dock('top', bw, cw * 1.4 + ui.px * 3.2) : ui.dock('left', Math.max(bw, 200), bh);
+    if (b) { ui.panel(b, 'rgba(14,58,40,.92)', 14); rr(c, b.x + 3, b.y + 3, b.w - 6, b.h - 6, 11, null, 'rgba(242,193,78,.6)', 1.5); }
     const row = (hand, x, y, label, hide, on) => {
       ui.font(0.85, 700); c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = on ? ui.ink.gold : ui.ink.dim;
       const v = hide ? (hand[0]?.v ?? '') : hand.length ? total(hand).t : '';
@@ -80,8 +81,8 @@ export async function blackjack(g, spec) {
       hand.forEach((k, i) => drawCard(c, x + i * step, y + ui.px * 1.3, cw, k, hide && i === 1));
     };
     const cur = T.hands[T.cur || 0] || T.hands[0];
-    if (tall) { row(T.dealer, b.x + 12, b.y + 6, 'Dealer', T.hide); if (cur) row(cur.cards, b.x + b.w / 2, b.y + 6, T.hands.length > 1 ? `Hand ${T.cur + 1}` : 'You', false, true); }
-    else { row(T.dealer, b.x + 14, b.y + 8, 'Dealer', T.hide); if (cur) row(cur.cards, b.x + 14, b.y + 14 + cw * 1.4 + ui.px * 1.6, T.hands.length > 1 ? `Hand ${T.cur + 1}` : 'You', false, true); }
+    if (b && tall) { row(T.dealer, b.x + 12, b.y + 6, 'Dealer', T.hide); if (cur) row(cur.cards, b.x + b.w / 2, b.y + 6, T.hands.length > 1 ? `Hand ${T.cur + 1}` : 'You', false, true); }
+    else if (b) { row(T.dealer, b.x + 14, b.y + 8, 'Dealer', T.hide); if (cur) row(cur.cards, b.x + 14, b.y + 14 + cw * 1.4 + ui.px * 1.6, T.hands.length > 1 ? `Hand ${T.cur + 1}` : 'You', false, true); }
     if (tall) {
       const k = shoe.count, m = ui.dock('bottom', w - 24, ui.px * 3.6); ui.panel(m);
       ui.font(0.95, 700); c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillStyle = ui.ink.gold; c.fillText(T.msg || `${money(T.cash)} / ${money(target)}`, m.x + 10, m.y + ui.px, m.w * 0.6);
@@ -90,19 +91,20 @@ export async function blackjack(g, spec) {
       if (useHeat) { ui.font(0.85); c.textAlign = 'left'; c.fillStyle = ui.ink.dim; c.fillText(T.heat > 0.7 ? 'Watched!' : 'Heat', m.x + 10, m.y + ui.px * 2.95); rr(c, m.x + 80, m.y + ui.px * 2.95 - 3, Math.max(6, (m.w - 90) * T.heat), 6, 3, ui.ink.hot); }
       return;
     }
-    const m = ui.bar('right', money(T.cash), prog(), { text: `of ${money(target)}`, w: 260 });
-    if (!tall) chips(c, m.x + 30, m.y + m.h + 60, Math.ceil(prog() * 9) + 1);
+    ui.bar('right', money(T.cash), prog(), { text: `of ${money(target)}`, w: 260 });
     if (counting) {
-      const k = shoe.count, side = tall ? 'top' : 'right';
-      if (!tall) ui.dock('right', 10, 64);
+      const k = shoe.count, side = 'right';
       ui.text(side, `Count ${k > 0 ? '+' : ''}${k} ${k >= 3 ? '▲ hot' : k <= -2 ? '▼ cold' : '■ even'}`, { color: k >= 3 ? ui.ink.cool : k <= -2 ? ui.ink.hot : ui.ink.text });
-      if (!tall) { // Alan's drifting arithmetic
-        const z = ui.dock('right', 220, 70); c.save(); ui.font(1, 600); c.textAlign = 'center'; c.fillStyle = 'rgba(160,220,255,.55)';
-        for (let i = 0; i < 6; i++) { const a = s.t * 0.4 + i * 1.7; c.globalAlpha = 0.35 + 0.3 * Math.sin(a * 1.3); c.fillText(['+1', '−1', '∑', `${(i * 7 + T.n) % 10}`, '÷', '×2'][i], z.cx + Math.cos(a) * 80, z.cy + Math.sin(a * 1.7) * 22); }
+    }
+    if (useHeat) ui.bar('right', 'Casino heat', T.heat, { color: ui.ink.hot, text: T.heat > 0.7 ? 'Watched!' : '' });
+    if (h > 500) {
+      const z = ui.dock('right', 220, 70); chips(c, z.x + 20, z.y + 56, Math.ceil(prog() * 9) + 1);
+      if (counting) { // Alan's drifting arithmetic
+        c.save(); ui.font(1, 600); c.textAlign = 'center'; c.fillStyle = 'rgb(170,225,255)'; c.shadowColor = '#000'; c.shadowBlur = 4;
+        for (let i = 0; i < 6; i++) { const a = s.t * 0.4 + i * 1.7; c.globalAlpha = 0.55 + 0.3 * Math.sin(a * 1.3); c.fillText(['+1', '−1', '∑', `${(i * 7 + T.n) % 10}`, '÷', '×2'][i], z.x + 140 + Math.cos(a) * 60, z.cy + Math.sin(a * 1.7) * 22); }
         c.restore();
       }
     }
-    if (useHeat) ui.bar(tall ? 'top' : 'right', 'Casino heat', T.heat, { color: ui.ink.hot, text: T.heat > 0.7 ? 'Watched!' : '' });
     if (T.msg) ui.text('bottom', T.msg, { color: ui.ink.gold, size: 1.15 });
   };
   // Ask inside a minigame so the table stays drawn.
@@ -204,7 +206,7 @@ export async function craps(g, spec) {
   const stake = spec.stake || 500, scripted = spec.scripted !== false, rolls = g.quick ? 1 : spec.rolls || spec.hands || P.crapsRolls;
   const target = spec.target || stake * 4, back = keepCam(g); tableCam(g, spec);
   const end = begin(g, { text: spec.text ?? 'Roll the dice' }, '', g.holdToMash || g.easy ? 'Press {use} in the zone to throw' : 'Hold {use} to shake, release in the zone to throw');
-  const S = { won: 0, point: 0, dice: [3, 4], n: 0, msg: 'Come-out roll', sweet: 0, streak: 0 };
+  const S = { won: 0, point: 0, dice: [3, 4], n: 0, msg: 'Place your bets', sweet: 0, streak: 0 };
   const who = actor(g, spec.actor) || g.me;
   while (S.n < rolls) {
     const r = await g.minigame({
@@ -233,7 +235,7 @@ export async function craps(g, spec) {
         S.dice.forEach((d, i) => die(c, dx + i * 58 - k * 20, dy - Math.abs(Math.sin(s.fly * 12 + i)) * 18 * k, 42, d, k * 9 * (i ? 1 : -1) + (i ? 0.12 : -0.1)));
         const tx = side ? b.cx : b.x + 146, ty = side ? b.y + 100 : b.cy, tw = side ? b.w - 16 : b.w - 156;
         ui.font(1.05, 700); c.textAlign = side ? 'center' : 'left'; c.textBaseline = 'middle'; c.fillStyle = ui.ink.gold; c.fillText(S.msg || 'Rolling…', tx, ty - 12, tw);
-        ui.font(0.85); c.fillStyle = ui.ink.dim; c.fillText(`${S.point ? `Point is ${S.point}` : 'Come out'} · roll ${Math.min(rolls, S.n + 1)}/${rolls}`, tx, ty + 14, tw);
+        ui.font(0.85); c.fillStyle = ui.ink.dim; c.fillText(`${S.point ? `Point ${S.point}` : 'Come-out'} · roll ${Math.min(rolls, S.n + 1)}/${rolls}`, tx, ty + 14, tw);
         ui.bar('top', `Winnings ${money(S.won)}`, S.won / target, { w: 260 });
       },
     });

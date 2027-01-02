@@ -21,7 +21,10 @@ export class Hud {
   text(id, v) { this.when(id, v, () => { const e = $(id); e.textContent = v || ''; e.hidden = !v; }); }
   reset() { this.cache = {}; this.shown = undefined; this.menu = null; $('menu').hidden = true; $('menu').replaceChildren(); }
   show(on) { this.root.hidden = !on; if (!on) this.ctx.clearRect(0, 0, this.cv.width, this.cv.height); }
-  keys(s) { return s ? s.replace(/\{(\w+)\}/g, (m, a) => this.g.input.label(a)) : ''; }
+  keys(s) {
+    if (s && this.c.device === 'touch') s = s.replace(/Hold \{run\}/g, 'Push the stick all the way').replace(/^\{move\} to drive/, 'Steer with the stick');
+    return s ? s.replace(/\{(\w+)\}/g, (m, a) => this.g.input.label(a)) : '';
+  }
 
   menuKey(a) {
     const m = this.g?.ui.menu; if (!m) return false; const n = m.items.length;
