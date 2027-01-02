@@ -56,7 +56,7 @@ void main(){
     col = mix(uHor, uZen, pow(clamp(d.y, 0.0, 1.0), 0.45));
     vec3 t = normalize(cross(uSun, vec3(0.0, 1.0, 0.0))), b = cross(t, uSun);
     vec2 q = vec2(dot(d, t), dot(d, b)); float a = atan(q.y, q.x), rr = acos(clamp(dot(d, uSun), -1.0, 1.0));
-    float st = fbm(vec2(a*1.5, rr*0.25 - uTime*0.004));
+    vec2 sq = vec2(a/6.2831853*9.0, rr*0.25 - uTime*0.004); float st = texture2D(tNoise, sq).r*0.6 + texture2D(tNoise, sq*3.0+0.3).g*0.3 + texture2D(tNoise, sq*7.0).b*0.1;
     col += vec3(0.5, 0.55, 0.75) * smoothstep(0.55, 0.85, st) * 0.22 * smoothstep(0.0, 0.3, rr) * smoothstep(-0.05, 0.2, d.y);
     col += uSunCol * (smoothstep(0.9993, 0.9996, sd)*6.0 + pow(sd, 300.0)*0.6 + pow(sd, 16.0)*0.06);
     col = mix(col, uGround, smoothstep(0.0, -0.1, d.y));
@@ -74,8 +74,9 @@ void main(){
     if (d.y < 0.0) col *= 0.7;
   }
   if (uStorm > 0.0) { // stormwall boiling on the eastern horizon
-    vec2 q = vec2(az*6.0, d.y*2.0);
-    float n = fbm(q*vec2(0.5, 0.6) + vec2(uTime*0.01, -uTime*0.02));
+    // whole turns around the horizon, so that the clouds close without a seam
+    vec2 q = vec2(az*3.0, d.y*1.2) + vec2(uTime*0.01, -uTime*0.02);
+    float n = texture2D(tNoise, q).r*0.6 + texture2D(tNoise, q*3.0+0.3).g*0.3 + texture2D(tNoise, q*7.0).b*0.1;
     float wall = smoothstep(0.75, 0.1, d.y + (n-0.5)*0.9) ;
     vec3 sc = mix(uZen*0.35, uHor*0.9, n*n*1.6) + uFlash*uSunCol*(0.4+n)*2.0;
     col = mix(col, sc, clamp(wall*uStorm + uStorm*0.35, 0.0, 1.0));
@@ -105,7 +106,7 @@ export class Gfx {
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(2000, 32, 16), new THREE.ShaderMaterial({ uniforms: this.skyU, side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false,
       vertexShader: 'varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix*modelViewMatrix*vec4(position,1.0); gl_Position = p.xyww; }', fragmentShader: SKY_FRAG }));
     this.sky.renderOrder = -10; this.sky.frustumCulled = false; this.scene.add(this.sky);
-    this.grade = { exposure: 1, sat: 1, contrast: 1, tint: new THREE.Color(1, 1, 1), lift: new THREE.Color(0, 0, 0), bloom: 0.5, vignette: 0.35, rays: 0.3, fade: 0, hurt: 0, flash: 0, desat: 0, glow: 0, gi: 0.5, vol: 0, volSun: 1, volFar: 60, volH: 12, volLamp: 0.004, shaft: 1, indoor: false };
+    this.grade = { exposure: 1, sat: 1, contrast: 1, tint: new THREE.Color(1, 1, 1), lift: new THREE.Color(0, 0, 0), bloom: 0.5, vignette: 0.35, rays: 0.3, fade: 0, hurt: 0, flash: 0, desat: 0, glow: 0, gi: 0.5, vol: 0, volSun: 1, volShade: 0.6, volBase: 0, volFar: 60, volH: 12, volLamp: 0.004, shaft: 1, indoor: false };
     this.dof = { focus: 6, amount: 0, range: 1, near: 0, cine: false }; this.shafts = [];
     this.scale = 1; this.time = 0; this.envCache = {};
     this.hdr = r.extensions.has('EXT_color_buffer_float') || r.extensions.has('EXT_color_buffer_half_float');
@@ -196,11 +197,15 @@ export class Gfx {
     // volumetric light: sunlight through the shadow map, window shafts and the glow around lamps
     this.mVol = mk(`${DEPTH}
       #include <packing>
-      uniform sampler2D tShadow, tNoise; uniform mat4 uCamW, uShadowM; uniform vec3 uSunW, uSunC; uniform vec4 uVol; uniform float uTime, uHasShadow, uIndoor;
+      uniform sampler2D tShadow, tNoise; uniform mat4 uCamW, uShadowM; uniform vec3 uSunW, uSunC; uniform vec4 uVol; uniform float uTime, uHasShadow, uIndoor, uShade;
       uniform vec4 uLP[8]; uniform vec3 uLC[8]; uniform vec4 uSA[6]; uniform vec4 uSB[6]; uniform vec3 uSC[6];
       float lit(vec3 w){ if (uHasShadow < 0.5) return 1.0; vec4 s = uShadowM*vec4(w, 1.0); vec3 c = s.xyz/s.w;
         if (c.x < 0.0 || c.y < 0.0 || c.x > 1.0 || c.y > 1.0 || c.z > 1.0) return 1.0 - uIndoor;
-        return step(c.z - 0.001, unpackRGBAToDepth(texture2D(tShadow, c.xy))); }
+        float l = step(c.z - 0.001, unpackRGBAToDepth(texture2D(tShadow, c.xy)));
+        if (uIndoor > 0.5) return l;
+        // Outdoors the sky fills in shadowed air, and shadows melt away before the edge of the map.
+        vec2 e = min(c.xy, 1.0 - c.xy);
+        return mix(1.0, l, uShade*smoothstep(0.0, 0.3, min(min(e.x, e.y), min(c.z, 1.0 - c.z)*2.0))); }
       void main(){
         vec3 p = vpos(vUv); float dist = length(p); vec3 dv = p/dist;
         vec3 ro = uCamW[3].xyz, rd = normalize(mat3(uCamW)*dv);
@@ -233,7 +238,7 @@ export class Gfx {
           float I = (atan((dist - t)/h) - atan(-t/h))/h;
           col += uLC[k]*I*uVol.w*(1.0 - smoothstep(1.0, min(uLP[k].w*0.5, 8.0), h)); }
         gl_FragColor = vec4(min(col, vec3(8.0)), 1.0); }`,
-    { ...DU(), tShadow: U(null), tNoise: U(null), uCamW: U(new THREE.Matrix4()), uShadowM: U(new THREE.Matrix4()), uSunW: U(new THREE.Vector3()), uSunC: U(new THREE.Color()), uVol: U(new THREE.Vector4()), uTime: U(0), uHasShadow: U(0), uIndoor: U(0),
+    { ...DU(), tShadow: U(null), tNoise: U(null), uCamW: U(new THREE.Matrix4()), uShadowM: U(new THREE.Matrix4()), uSunW: U(new THREE.Vector3()), uSunC: U(new THREE.Color()), uVol: U(new THREE.Vector4()), uTime: U(0), uHasShadow: U(0), uIndoor: U(0), uShade: U(0.6),
       uLP: U(Array.from({ length: 8 }, () => new THREE.Vector4())), uLC: U(Array.from({ length: 8 }, () => new THREE.Color())), uSA: U(Array.from({ length: 6 }, () => new THREE.Vector4())), uSB: U(Array.from({ length: 6 }, () => new THREE.Vector4())), uSC: U(Array.from({ length: 6 }, () => new THREE.Color())) });
     // depth of field. uF: focus distance, aperture, sharp range, near-field strength
     const COC = `uniform vec4 uF; uniform vec2 uNF;
@@ -326,7 +331,7 @@ export class Gfx {
     if (q.vol && g.vol > 0) {
       const u = this.depthU(this.mVol), sm = this.sun.castShadow && this.sun.shadow.map;
       u.tShadow.value = sm ? sm.texture : this.black; u.uHasShadow.value = sm ? 1 : 0; u.uShadowM.value.copy(this.sun.shadow.matrix); u.uCamW.value.copy(this.cam.matrixWorld);
-      u.tNoise.value = this.noise; u.uSunW.value.copy(L); u.uSunC.value.copy(this.sun.color).multiplyScalar(this.sun.intensity * g.volSun); u.uVol.value.set(g.vol, g.volFar, g.volH, g.volLamp); u.uTime.value = this.time; u.uIndoor.value = g.indoor ? 1 : 0;
+      u.tNoise.value = this.noise; u.uSunW.value.copy(L); u.uSunC.value.copy(this.sun.color).multiplyScalar((g.volBase || this.sun.intensity) * g.volSun); u.uShade.value = g.volShade; u.uVol.value.set(g.vol, g.volFar, g.volH, g.volLamp); u.uTime.value = this.time; u.uIndoor.value = g.indoor ? 1 : 0;
       for (let i = 0; i < 8; i++) { const l = this.lights[i], on = i < q.lights && l.intensity > 0; u.uLP.value[i].set(l.position.x, l.position.y, l.position.z, on ? l.distance : 0); if (on) u.uLC.value[i].copy(l.color).multiplyScalar(l.intensity); }
       const sh = (this.shafts || []).map(s => [Math.hypot(s.a.x - this.cam.position.x, s.a.z - this.cam.position.z), s]).sort((x, y) => x[0] - y[0]);
       for (let i = 0; i < 6; i++) { const s = sh[i]?.[1]; if (!s) { u.uSA.value[i].w = 0; break; } u.uSA.value[i].set(s.a.x, s.a.y, s.a.z, s.r0); u.uSB.value[i].set(s.b.x, s.b.y, s.b.z, s.r1); u.uSC.value[i].copy(s.color).multiplyScalar(s.k * g.shaft); }

@@ -16,10 +16,11 @@ def save(a, path, q=80): img(a).save(f'{OUT}/{path}.webp', quality=q, method=5)
 
 
 def fbm(n, base=4, octaves=5, seed=0):
+    """Value noise that wraps at the edges."""
     r = np.random.default_rng(seed); out = np.zeros((n, n)); amp = 1; tot = 0
     for o in range(octaves):
         f = base * 2 ** o; g = r.random((f, f))
-        z = ndimage.zoom(np.tile(g, (3, 3)), n / f, order=3)[n:2 * n, n:2 * n]
+        z = ndimage.zoom(g, n / f, order=3, mode='grid-wrap', grid_mode=True)
         out += z * amp; tot += amp; amp *= 0.5
     out /= tot; return (out - out.min()) / (out.max() - out.min())
 
@@ -86,10 +87,14 @@ def world():
             ao = ao * (0.7 + 0.3 * np.clip(resize(h, S) * 2.2, 0, 1)) if k != 'marble' else ao * (0.8 + 0.2 * np.clip(resize(h, S) * 2, 0, 1))
         emit(k, d, n, a[..., 1], ao, 512 if k in BIG or k in COURSED else 256)
     avg['bands'] = bands()
-    # tileable noise for shaders and water
-    nz = np.stack([fbm(256, 4, 5, s) for s in (1, 2, 3)], -1); save(nz, 'tex/noise', 90)
-    save(nrm_from(fbm(256, 8, 4, 9), 10), 'tex/water_n', 90)
+    noise()
     json.dump(avg, open(f'{OUT}/tex/avg.json', 'w'))
+
+
+def noise():
+    """Tileable noise for shaders and water."""
+    nz = np.stack([fbm(256, 4, 5, s) for s in (1, 2, 3)], -1); img(nz).save(f'{OUT}/tex/noise.webp', lossless=True, method=6)  # lossy blocks would show at the seams
+    save(nrm_from(fbm(256, 8, 4, 9), 10), 'tex/water_n', 90)
 
 
 def integrate(n):

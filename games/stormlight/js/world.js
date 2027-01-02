@@ -109,9 +109,11 @@ function lightScene(g, W, M, mood) {
   if (W.field) { LIGHT.tField.value = W.field.t; LIGHT.uField.value.set(0, 0, 1 / W.field.size, S.indoor ? 0.9 : 0.25 + 0.6 * Math.min(1, W.lampK)); } else LIGHT.uField.value.set(0, 0, 0, 0);
   if (W.room) LIGHT.uRoom.value.set(W.room.X, W.room.h, W.room.Z, 0.45); else LIGHT.uRoom.value.set(0, 0, 0, 0);
   const dark = { night: 0.3, gloom: 0.4, highstorm: 0.3, everstorm: 0.4, rain: 0.5, overcast: 0.6 }[mood] ?? 1;
-  Object.assign(G, { indoor: !!S.indoor && !S.openSky, vol: (M.vol || 0.004) * (S.vol ?? 1), volSun: 1, volFar: 70, volH: S.volH || 14, volLamp: 0.0006, shaft: 1, gi: S.indoor ? 0.45 : 0.35 });
+  Object.assign(G, { indoor: !!S.indoor && !S.openSky, vol: (M.vol || 0.004) * (S.vol ?? 1), volSun: 1, volShade: 0.6, volBase: 0, volFar: 70, volH: S.volH || 14, volLamp: 0.0006, shaft: 1, gi: S.indoor ? 0.45 : 0.35 });
   if (S.indoor) Object.assign(G, { vol: S.openSky ? 0.003 : 0.006, volSun: S.openSky ? 1.5 : 1.0, volFar: 45, volH: 10, volLamp: 0.0005, shaft: dark });
   if (S.mode) Object.assign(G, { vol: 0.002, volLamp: 0.0003, gi: 0.25 });
+  // cloud scatters the light, and lightning should not throw shafts through the air
+  if (!S.indoor && !S.mode && (M.storm || M.rays === 0)) Object.assign(G, { volSun: 0.7, volShade: 0.2, volBase: g.sun.intensity });
   if (!S.indoor) { G.shaft = clamp((g.sun.intensity - 0.8) / 2, 0, 1.2); for (const b of W.beams) b.color.copy(g.sun.color); }
   g.shafts = W.beams || [];
   (W.shaftMeshes || []).forEach((m, i) => m.material.uniforms.uC.value.copy(W.beams[i].color).multiplyScalar(W.beams[i].k * G.shaft));

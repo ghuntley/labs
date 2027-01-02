@@ -16,6 +16,7 @@ const tour = registerCustomAction('tourObjectives', async (_d, w) => {
     more.push({ ...b, n: k, pov: b.pov || ch.pov, env: b.env || ch.env, mood: b.mood || ch.mood, lines: [], after: [] });
   }
   m.beats.splice(3, m.beats.length, ...more);
+  delete _d.getElementById('hud')!.dataset.ch; // stale until the next frame reports the new list
   s.hud.mount(m); while (m.i < 2) m.skip();
   // more to say than the walk allows, however slowly it is walked
   for (let i = 0; i < 12; i++) for (const [w, t] of m.beat.lines) s.hud.sub(w, t, 0, true);
