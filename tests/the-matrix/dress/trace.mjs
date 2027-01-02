@@ -6,6 +6,7 @@
 //   l  cells under actors lying, sitting on the floor or dead
 //   f  cells actors fought in                            (1 m grid)
 //   a  outline of the floor each fight covered, from the autopilot and several simulated players
+//   v  the same two per variant, {variant: {f, a}}, for sets staged in more than one
 //   c  scripted camera positions and what they looked at
 //   i  interaction and objective points
 //   p  boxes swept by temporary and moving props
@@ -29,7 +30,9 @@ const only = opt('only');
 const SKIP = new Set(['void', 'awk-code', 'construct', 'tr-pods', 'tr-drain', 'tr-fields', 'sewer', 'btr-drive', 'fin-city', 'gov-shaft', 'dojo', 'awk-interrogation']);
 
 const sets = {};
-const S = id => (sets[id] ||= { w: new Map(), l: new Map(), f: new Map(), c: new Map(), i: new Map(), p: new Map(), m: new Set(), a: new Map() });
+const S = id => (sets[id] ||= { w: new Map(), l: new Map(), f: new Map(), c: new Map(), i: new Map(), p: new Map(), m: new Set(), a: new Map(), v: new Map() });
+// fight cells of one variant of a set
+const F = (T, g) => { const k = g.variant || ''; let m = T.v.get(k); if (!m) T.v.set(k, m = new Map()); return m; };
 const ok = p => Array.isArray(p) && p.length >= 3 && p.slice(0, 3).every(Number.isFinite);
 const dm = v => Math.round(v * 10);
 
@@ -66,7 +69,7 @@ function fightWatch(ch) {
       cur = enc; nth++; seen = new Set();
       if (!fought.has(ch)) fought.set(ch, new Set()); fought.get(ch).add(g.beat);
       T = S(g.setId);
-      const key = `${ch}:${g.beat}:${enc.spec?.id || enc.spec?.text || nth}`;
+      const key = `${ch}:${g.beat}:${enc.spec?.id || enc.spec?.text || nth}${g.variant ? '@' + g.variant : ''}`;
       A = T.a.get(key); if (!A) T.a.set(key, A = { key, variant: g.variant || '', cells: new Map(), fixed: [] });
       // a ring the chapter declared
       const ring = enc.spec?.ring, box = Array.isArray(ring) && ring.length === 4 ? ring : ring?.box;
@@ -77,7 +80,7 @@ function fightWatch(ch) {
       const gr = g.world.ground(p[0], p[1] + 0.3, p[2], 0.5);
       if (!gr || p[1] - gr.y > 3) return;   // in mid-air
       const q = [p[0], gr.y, p[2]];
-      cell(A.cells, q, FIGHT_CELL, 1); cell(T.f, q, FIGHT_CELL, 1);
+      cell(A.cells, q, FIGHT_CELL, 1); cell(T.f, q, FIGHT_CELL, 1); cell(F(T, g), q, FIGHT_CELL, 1);
     };
     const hero = g.player;
     if (hero?.visible && ok(hero.pos) && hero.mode !== 'fly') put(hero.pos);
@@ -188,7 +191,7 @@ async function run(ch, o) {
     if (g.beat !== cur) { cur = g.beat; t0 = g.realTime; last.clear(); if (o.single) break; }
     if (g.realTime - t0 > 400) break;
     const T = here(); if (!T || (n++ % 3)) continue;
-    const fight = !!g.combat?.enc;
+    const fight = !!g.combat?.enc, fc = F(T, g);
     if (fight) watch(g);
     for (const a of g.actors.values()) {
       if (!a.visible || !ok(a.pos)) continue;
@@ -198,7 +201,7 @@ async function run(ch, o) {
         const f = [Math.sin(a.yaw), 0, Math.cos(a.yaw)];
         for (const s of [-0.8, -0.4, 0, 0.4, 0.8]) cell(T.l, [a.pos[0] + f[0] * s, a.pos[1], a.pos[2] + f[2] * s], CELL);
       }
-      if (fight) { if (a !== g.player && !a.f) cell(T.w, a.pos, CELL); else if (!a.alive || a.f?.def?.turret) cell(T.f, a.pos, FIGHT_CELL, 1); }
+      if (fight) { if (a !== g.player && !a.f) cell(T.w, a.pos, CELL); else if (!a.alive || a.f?.def?.turret) { cell(T.f, a.pos, FIGHT_CELL, 1); cell(fc, a.pos, FIGHT_CELL, 1); } }
       else if (prev) line(T.w, prev, a.pos, CELL); else cell(T.w, a.pos, CELL);
       if (fight && !prev) cell(T.w, a.pos, CELL);
       last.set(a, [...a.pos]);
@@ -249,8 +252,20 @@ for (const id of Object.keys(sets).sort()) {
   const T = sets[id];
   const e = { w: cells(T.w), l: cells(T.l), f: cells(T.f), c: rows(T.c, 6), i: rows(T.i, 4), p: rows(new Map([...T.p].map(([k, b]) => [k, b.map(dm)])), 6) };
   for (const k in e) if (!e[k]) delete e[k];
-  const arenas = mergeArenas([...T.a.values()].flatMap(A => [...A.fixed, ...arenasOf([...A.cells.values()].map(([i, y, j]) => [i + 0.5, y, j + 0.5])).filter(a => a.n >= 3)]));
-  if (arenas.length) { e.a = arenas.map(encodeArena); console.log('  arenas', id, arenas.map(a => `y${a.y} [${hullBox(a.hull).join(' ')}]`).join(' ')); }
+  const outline = (list, name) => {
+    const arenas = mergeArenas(list.flatMap(A => [...A.fixed, ...arenasOf([...A.cells.values()].map(([i, y, j]) => [i + 0.5, y, j + 0.5])).filter(a => a.n >= 3)]));
+    if (arenas.length) console.log('  arenas', name, arenas.map(a => `y${a.y} [${hullBox(a.hull).join(' ')}]`).join(' '));
+    return arenas.map(encodeArena);
+  };
+  const all = [...T.a.values()];
+  if ((T.f.size || all.length) && [...T.v.keys()].some(Boolean)) {
+    delete e.f; e.v = {};
+    for (const k of [...T.v.keys()].sort()) {
+      const one = {}, f = cells(T.v.get(k)), a = outline(all.filter(A => A.variant === k), `${id}:${k}`);
+      if (f) one.f = f; if (a.length) one.a = a;
+      if (f || a.length) e.v[k] = one;
+    }
+  } else { const a = outline(all, id); if (a.length) e.a = a; }
   if (T.a.size) dump[id] = [...T.a.values()].map(A => ({ key: A.key, variant: A.variant, cells: [...A.cells.values()] }));
   if (T.m.size) e.m = [...T.m].sort().join(' ');
   src += `  ${JSON.stringify(id)}: ${JSON.stringify(e)},\n`;

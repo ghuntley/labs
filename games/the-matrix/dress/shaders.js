@@ -27,25 +27,40 @@ function own(m, key, fn) {
   return m;
 }
 
+// Holds loud hues and bright whites to the film's restrained palette. k is 0..1.
+const MUTE = /* glsl */`
+vec3 drMute(vec3 c, float k){
+  if (k <= 0.0) return c;
+  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  vec3 g = sqrt(max(c, vec3(0.0)));
+  float hi = max(g.r, max(g.g, g.b)), ch = hi - min(g.r, min(g.g, g.b));
+  float loud = smoothstep(${f(TUNE.muteSat[0])}, ${f(TUNE.muteSat[1])}, ch / max(hi, 0.001)) * smoothstep(0.06, 0.18, ch);
+  c = mix(c, vec3(l), k * mix(${f(TUNE.muteChroma[0])}, ${f(TUNE.muteChroma[1])}, loud));
+  if (l > ${f(TUNE.muteKnee)}) c *= mix(1.0, (${f(TUNE.muteKnee)} + (l - ${f(TUNE.muteKnee)}) * ${f(TUNE.muteSlope)}) / l, k);
+  return c;
+}
+`;
+
 // ------------------------------------------------------------------ clutter
 const INNER = 1 - 2 * KIT.gutter;
 
 const KIT_VPARS = /* glsl */`
 attribute vec4 drCol;
-attribute vec4 drSurf;
+attribute vec4 drSurf; // cell + 64 * restraint in thirds, roughness, metalness, wear
 attribute vec4 drItem;
 uniform vec4 drView; // camera xyz, distance scale
 varying vec4 vDrCol;
 varying vec4 vDrSurf;
 varying vec2 vDrUv;
-varying float vDrUp;
+varying vec2 vDrUp;    // facing up, restraint
 vec3 drLin(vec3 c){ return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }
 `;
 const KIT_VERT = /* glsl */`
 vDrCol = vec4(drLin(drCol.rgb), drCol.a);
-vDrSurf = vec4(floor(drSurf.x * 255.0 + 0.5), drSurf.yzw);
+float drCell = floor(drSurf.x * 255.0 + 0.5), drM = floor(drCell / 64.0);
+vDrSurf = vec4(drCell - drM * 64.0, drSurf.yzw);
 vDrUv = uv;
-vDrUp = normalize(mat3(modelMatrix) * objectNormal).y;
+vDrUp = vec2(normalize(mat3(modelMatrix) * objectNormal).y, drM / 3.0);
 if (drItem.w > 0.0) {
   float drD = distance(drItem.xyz, drView.xyz), drR = drItem.w * drView.w;
   float drK = 1.0 - smoothstep(drR * ${f(1 - TUNE.fadeShare)}, drR, drD);
@@ -56,11 +71,11 @@ const KIT_FPARS = /* glsl */`
 varying vec4 vDrCol;
 varying vec4 vDrSurf;
 varying vec2 vDrUv;
-varying float vDrUp;
+varying vec2 vDrUp;
 uniform vec4 drLook; // grime, wear, wet, occlusion
 uniform vec4 drTint; // rgb multiplier, bump
 float drAO = 1.0;
-`;
+` + MUTE;
 const KIT_SAMPLE = /* glsl */`
 vec3 drN; float drH;
 {
@@ -95,6 +110,7 @@ vec3 drN; float drH;
   } else {
     alb = vDrCol.rgb * tc; rgh = to.g * vDrSurf.y; met = to.b * vDrSurf.z;
   }
+  alb = drMute(alb, vDrUp.y * (1.0 - 0.7 * met));
   // in grimy places clean whites and loud colours are dulled
   float age = clamp(drLook.x * 1.6, 0.0, 0.8);
   float lumA = dot(alb, vec3(0.2126, 0.7152, 0.0722));
@@ -110,7 +126,7 @@ vec3 drN; float drH;
   wet = max(wet, MX_TIME.y);
   #endif
   if (wet > 0.001) {
-    float wk = wet * mix(0.55, 1.0, smoothstep(-0.5, 0.3, vDrUp));
+    float wk = wet * mix(0.55, 1.0, smoothstep(-0.5, 0.3, vDrUp.x));
     float por = (1.0 - met) * smoothstep(0.3, 0.9, rgh);
     alb *= mix(1.0, 0.55, wk * por);
     rgh = mix(rgh, min(rgh, mix(0.14, 0.3, por)), wk);
@@ -183,7 +199,7 @@ if (drItem.w > 0.0) { float drR = drItem.w * drView.w; transformed = drItem.xyz 
 const DEC_VPARS = /* glsl */`
 attribute vec4 drTan;   // tangent, handedness
 attribute vec4 drCol;   // tint, opacity
-attribute vec4 drPar;   // kind, metal or gloss, relief, sink in metres
+attribute vec4 drPar;   // kind + 4 * restraint in thirds, metal or gloss, relief, sink in metres
 attribute vec4 drBase;  // albedo under the mark, fade distance / 255
 uniform vec4 drView;
 uniform vec4 drPom;     // fade distance, reach per metre, on
@@ -191,12 +207,14 @@ varying vec4 vDrTan;
 varying vec4 vDrCol;
 varying vec4 vDrPar;
 varying vec4 vDrBase;
+varying float vDrMute;
 vec3 drLin(vec3 c){ return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }
 `;
 const DEC_VERT = /* glsl */`
 vDrTan = vec4(normalize(normalMatrix * drTan.xyz), drTan.w);
 vDrCol = vec4(drLin(drCol.rgb), drCol.a);
-vDrPar = drPar;
+float drM = floor((drPar.x + 0.5) / 4.0);
+vDrPar = vec4(drPar.x - drM * 4.0, drPar.yzw); vDrMute = drM / 3.0;
 float drFade = drBase.a * 255.0 * drView.w;
 vDrBase = vec4(drLin(drBase.rgb), drFade > 0.0 ? 1.0 - smoothstep(drFade * 0.7, drFade, distance((modelMatrix * vec4(transformed, 1.0)).xyz, drView.xyz)) : 1.0);
 `;
@@ -222,8 +240,9 @@ varying vec4 vDrTan;
 varying vec4 vDrCol;
 varying vec4 vDrPar;
 varying vec4 vDrBase;
+varying float vDrMute;
 uniform vec4 drLook; // opacity, wet, bump, spare
-`;
+` + MUTE;
 const DEC_SAMPLE = /* glsl */`
 vec4 drC = texture2D(map, vMapUv);
 float drA = drC.a * vDrCol.a * vDrBase.a * drLook.x;
@@ -233,7 +252,7 @@ float drKind = floor(vDrPar.x + 0.5);
 vec3 drMul = drC.rgb * vDrCol.rgb;
 float drRgh = drT.z, drMet = 0.0;
 if (drKind < 0.5) {
-  diffuseColor.rgb = drMul; drMet = vDrPar.y;
+  diffuseColor.rgb = drMute(drMul, vDrMute); drMet = vDrPar.y;
   float wet = drLook.y;
   #ifdef DR_MX
   wet = max(wet, MX_TIME.y);

@@ -177,7 +177,7 @@ export const PROPS = {
   ceil_pipes: {"on":"ceil","tags":"pipe service ceiling","b":[-0.27,-0.39,-1.5,0.33,0,1.5],"tris":464},
   duct: {"on":"ceil","tags":"duct service ceiling","shadow":1,"b":[-0.43,-0.605,-1.52,0.43,0,1.52],"tris":274},
   cable_tray: {"on":"ceil","tags":"cable service ceiling","lo":332,"b":[-0.27,-0.37,-1.501,0.27,0,1.501],"tris":620},
-  hanging_cables: {"on":"ceil","tags":"cable ceiling ship","lo":192,"b":[-0.889,-0.674,-0.562,0.484,0,0.459],"tris":720},
+  hanging_cables: {"on":"ceil","tags":"cable ceiling ship","lo":400,"b":[-0.085,-0.48,-1.485,0.085,0,1.485],"tris":928},
   cage_lamp: {"on":"ceil","tags":"lamp ceiling","b":[-0.2,-0.72,-0.2,0.2,0,0.2],"tris":220},
   strip_light: {"on":"ceil","tags":"lamp ceiling","b":[-0.65,-0.504,-0.08,0.65,0,0.08],"tris":108},
   sprinkler: {"on":"ceil","tags":"ceiling small","b":[-0.035,-0.07,-0.035,0.035,0,0.035],"tris":104},
