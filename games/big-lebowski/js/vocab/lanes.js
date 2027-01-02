@@ -1,7 +1,13 @@
 // Names added by the `lanes` part of the production. Pure data: no imports.
+// The poses are defined in js/acts/lanes/gfx/poses.js.
 export default {
-  models: {},  // { name: role } extra bodies or costumes (cast builds them)
-  moves: {},   // { name: fallback move } extra poses; start seated ones with sit, lie, kneel...
-  once: {},    // { name: fallback move } extra gestures
-  sfx: [],     // extra sound names; the lead provides them
+  models: {},
+  moves: {
+    sitBall: 'sit', sitPolish: 'sit', sitArms: 'sit', sitWrite: 'sitTable', sitLap: 'sitRead', sitSprawl: 'sitSlouch', sitHunch: 'sitStool', sitDespair: 'sitStool', sitTurned: 'sitStool', sitStoolPhone: 'sitStool',
+    phoneLow: 'idle', dryer: 'feel', oneUp: 'raise', spread: 'shoo', restrain: 'grab', strain: 'rant', easy: 'shoo', brandish: 'raise', blade: 'menace',
+    bagSwing: 'idle', bagArms: 'carry', chamber: 'karate', kickOut: 'karate', flyKick: 'air', winded: 'lean', doubled: 'clutch', reel: 'flail', evade: 'cower',
+    lieHeld: 'recline', kneelCradle: 'kneelHold',
+  },
+  once: {},
+  sfx: [],
 };

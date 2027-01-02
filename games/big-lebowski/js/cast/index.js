@@ -1,46 +1,45 @@
 // The cast as the stage sees it.
-import { loadRig, loadActor, trimActors, Actor, Animal, POSES } from './actor.js';
+import * as A from './actor.js';
+import { Animal, loadAnimal } from './animal.js';
 import { BUILT } from './manifest.js';
 import { ROLES, MODELS, ANIMALS } from '../core/roster.js';
-import { MOVES, ONCE } from '../core/moves.js';
+import { ONCE, GAITS } from '../core/moves.js';
 import { propMesh } from '../gfx/view.js';
-import { BUILT_MOVES, GRIPS } from './moves.js';
+import { moveFor, known } from './anim/animator.js';
+import { isLegacy } from './anim/legacy.js';
+import { sitTalk } from './anim/moods.js';
 
-export { loadRig, trimActors, POSES };
+export { sitTalk };
+export const POSES = A.POSES;
+export const loadRig = A.loadRig, trimActors = A.trimActors;
 const built = new Set(BUILT);
-const STANDIN = { dude: '_theo', walter: '_gascoigne', donny: '_omegam', lebowski: '_xan', brandt: '_cathcart', maude: '_serena', stranger: '_george', cop: '_ssp', cop2: '_ssp', lotcop: '_ssp', chief: '_ssp' };
-const M = ['_henry', '_theo', '_omegam', '_cathcart', '_george'], F = ['_julian', '_woman2', '_serena'];
-// The file that holds a model's body.
+
+// The body that plays a model. One added later borrows its role's, or an extra of the same sex.
 export function fileOf(model) {
   if (built.has(model)) return model;
-  if (ANIMALS.includes(model)) return '_dog';
   const role = MODELS[model] || model;
   if (built.has(role)) return role;
-  if (STANDIN[role]) return STANDIN[role];
-  const L = ROLES[role]?.sex === 'f' ? F : M; let h = 0; for (const c of model) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const L = ROLES[role]?.sex === 'f' ? ['woman', 'woman2', 'patron2'] : ['man', 'man2', 'patron'];
+  let h = 0; for (const c of String(model)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return L[h % L.length];
 }
-export const load = model => loadActor(fileOf(model));
+export const load = async model => {
+  const f = fileOf(model);
+  if (!ANIMALS.includes(f)) return A.loadActor(f);
+  await A.loadRig(); return loadAnimal(f, A.castKit().ctx);
+};
 export function make(asset, model) {
-  const animal = ANIMALS.includes(model), f = animal ? new Animal(asset, model) : new Actor(asset, model);
-  if (animal && !built.has(model)) f.body.scale.setScalar(model === 'dog' ? 0.6 : 0.4);
+  const animal = ANIMALS.includes(asset.id), f = animal ? new Animal(asset, model) : new A.Actor(asset, model);
   f.animal = animal; f.model = model; return f;
 }
-// The clip or pose to play for a move name.
-export const resolve = name => (POSES[name] || BUILT_MOVES.has(name) ? name : MOVES[name] || name);
+// The name to play for a move. One a scene has yet to define keeps its own name: its fallback plays until then.
+export function resolve(name) { return name && moveFor(name) ? name : 'idle'; }
 export const isOnce = name => ONCE.has(name);
-// The upper-body overlay for a gesture made while seated.
-const SEATED_ACT = { shrug: 'shrugS', wave: 'raise', yes: 'nodS', nod: 'nodS', no: 'noS', headshake: 'noS', hit: 'flinchS', flinch: 'flinchS', recoil: 'flinchS', duck: 'bow', eat: 'drink', sniff: 'drink', cough: 'bow', slam: 'point', fist: 'raise', toast: 'raise', clap: 'hands', offerUp: 'offer', tip: 'facepalm', cheerOnce: 'raise', laughOnce: 'flinchS', doubletake: 'flinchS', pick: 'feel', throw: 'throw', toss: 'throw', beckon: 'offer', salute: 'facepalm' };
-export const seated = name => { const r = resolve(name); return POSES[r + 'S'] ? r + 'S' : POSES[r]?.reach || POSES[r]?.over ? r : SEATED_ACT[name] || 'offer'; };
+// The upper-body overlay for a gesture made while seated. A scene may give a seated variant as `name` + 'S'.
+export const seated = name => (isLegacy(name + 'S') || (name && known(name + 'S')) ? name + 'S' : resolve(name));
 
-const H = Math.PI / 2;
-// In the T-pose the right hand points along -X with the thumb toward +Z.
-const DEFAULT_GRIP = { bone: 'handR', off: [-0.09, -0.05, 0.02], rot: [0, 0, H], clasp: 0.9, over: 'drinkHold' };
 export function grip(f, name) {
-  f.hold('h', null); f.clasp = 0; f.gripOver = null;
-  if (!name || f.animal) return null;
-  const G = { ...DEFAULT_GRIP, ...(GRIPS[name] || {}) }, m = propMesh(name, { shadow: false });
-  f.hold('h', m, G.bone, G.off, G.rot.slice(0, 3)); if (G.rot[3]) m.rotation.set(...G.rot); if (G.s) m.scale.setScalar(G.s);
-  f.clasp = G.clasp || 0; f.gripOver = G.over || null; return m;
+  if (f.animal || !f.carry) return null;
+  return f.carry(name, name ? propMesh(name, { shadow: false }) : null);
 }
-export const gait = name => ((name === 'swagger' || name === 'stagger') && !BUILT_MOVES.has(name) ? 'walk' : name);
+export const gait = name => (GAITS.includes(name) ? name : 'walk');

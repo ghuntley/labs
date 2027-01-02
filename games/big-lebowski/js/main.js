@@ -343,7 +343,7 @@ function adapt(raw) {
   else if (fps > high && d < 1 && ++perf.good > 3) { d = Math.min(1, d + 0.05); perf.good = 0; perf.slow = 0; }
   if (d !== (view.dynScale || 1)) { view.dynScale = d; view.resize(); }
 }
-function stamp(g) { hud.data('chap', g.ch.i); hud.data('scene', g.si); hud.data('mark', g.markAt); hud.data('score', g.score); hud.data('mellow', g.mellow.toFixed(2)); hud.data('voiced', voices.played); hud.data('game', g.game?.kind || ''); hud.data('mode', g.mode); }
+function stamp(g) { hud.data('chap', g.ch.i); hud.data('scene', g.si); hud.data('mark', g.markAt); hud.data('score', g.score); hud.data('mellow', g.mellow.toFixed(2)); hud.data('voiced', voices.played); hud.data('game', g.game?.kind || ''); hud.data('mode', g.mode); hud.data('lens', Math.round(stage.fov)); hud.data('cam', Number.isFinite(stage.pos.x + stage.pos.y + stage.pos.z + stage.at.x + stage.at.y + stage.at.z) ? 1 : 0); }
 function draw(dt) { view.render(dt); if (!view.post) $('veil').style.opacity = view.grade.fade.toFixed(2); }
 
 function frame(now) {
@@ -404,7 +404,7 @@ function makeView(q) {
   if (view) { const old = $('scene'); stage.unload(); old.replaceWith(old.cloneNode()); try { view.r.dispose(); view.r.forceContextLoss(); } catch { /* gone */ } }
   const c = $('scene'); view = new V.View(c, q); c.dataset.quality = q;
   c.addEventListener('webglcontextlost', e => { e.preventDefault(); if (c.isConnected) fail('The graphics context was lost. Reload to carry on; your progress is saved.'); });
-  stage = new S.Stage(view);
+  stage = new S.Stage(view); stage.voices = voices || null;
 }
 function applyPrefs() {
   Object.assign(stage.opts, { shake: prefs.shake, flash: prefs.flash, motion: prefs.motion });
@@ -498,7 +498,7 @@ async function boot() {
     await view.init();
   } catch (e) { console.error(e); return fail('The game failed to load. Check your connection and try again.'); }
   hud = new Hud(prefs); input = new Input(prefs); input.attach($('surface')); input.attach($('track')); input.bindTouch($('touch'));
-  sound = new Sound(prefs); voices = new Voices(sound); link = new Link();
+  sound = new Sound(prefs); voices = new Voices(sound); stage.voices = voices; link = new Link();
   sound.onReady = () => { const s = game && (game.dlg || game.bg); if (s?.line && screen === 'play' && !s.over) { s.dur = game.length(s.line); s.t = 0; voices.say(s); } };
   applyPrefs(); resize(); addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 300));
   if (TRAILER) { const { installTrailer } = await import('./app/trailer.js'); $('loading').hidden = true; document.body.dataset.screen = 'trailer'; await installTrailer({ view, stage, hud, voices, draw }); return; }

@@ -1,5 +1,6 @@
 """Retargets Rocketbox (MIT) and Quaternius UAL 1+2 (CC0) motion onto the shared skeleton.
 python build_anims.py SRC_DIR OUT_DIR"""
+import os
 import json, struct, sys
 import numpy as np
 from scipy.spatial.transform import Rotation as Rot
@@ -14,7 +15,7 @@ def ref(name):
     d = np.load(f'{SRC}/npz/{name}.npz')
     G = {str(b)[6:]: m for b, m in zip(d['bones'], d['rest'])}
     R, J, T = tpose({k: m[:3, 3] for k, m in G.items()})
-    return {b: G[RB[b]][:3, :3].T @ R[b].T for b in TRACKS}, T['hips'][1]
+    return {b: G[RB[b]][:3, :3].T @ R[b].T for b in TRACKS}, T['hips'][1], T
 
 
 REF = {'m': ref('Male_Adult_05'), 'f': ref('Female_Adult_12')}
@@ -85,7 +86,7 @@ class Ual:
 
 
 def rb(name):
-    d = np.load(f'{SRC}/npz/anim_{name}.npz'); C, h = REF[name[0]]
+    d = np.load(f'{SRC}/npz/anim_{name}.npz'); C, h, _ = REF[name[0]]
     ix = {str(b)[6:]: i for i, b in enumerate(d['bones'])}
     G = d['G'].astype(float)
     return {b: G[:, ix[RB[b]], :3, :3] @ C[b] for b in TRACKS}, G[:, 0, :3, 3] / h
@@ -123,15 +124,47 @@ def loopify(q, r, k):
 
 
 clips = {}
+_cache = {}
 
 
-def add_rb(name, src, t0=0, dur=None, fps=12, loop=True, move=False):
-    W, r = rb(src); q = quats(W); speed = 0
+def src(name):
+    if name not in _cache: _cache[name] = rb(name)
+    return _cache[name]
+
+
+def has(name): return os.path.exists(f'{SRC}/npz/anim_{name}.npz')
+
+
+def activity(W, r, dur):
+    """Start of the liveliest stretch of `dur` seconds, judged by the hands and head."""
+    n = len(r); k = int(dur * 30)
+    if n <= k + 30: return 0
+    e = np.zeros(n)
+    for b in ('handL', 'handR', 'foreArmL', 'foreArmR', 'head'):
+        M = W[b]; d = np.einsum('fij,fij->f', M[1:], M[:-1]); e[1:] += np.arccos(np.clip((d - 1) / 2, -1, 1))
+    c = np.r_[0, np.cumsum(e)]; starts = np.arange(15, n - k - 10, 15)
+    if not len(starts): return 0
+    sc = c[starts + k] - c[starts]
+    # prefer stretches that stay on the spot
+    wander = np.array([np.ptp(r[i:i + k][:, [0, 2]], axis=0).max() for i in starts])
+    sc = sc / (1 + np.maximum(wander - 0.12, 0) * 12)
+    return starts[np.argmax(sc)] / 30
+
+
+def add_rb(name, s, t0=0, dur=None, fps=12, loop=True, move=False):
+    if not has(s): return
+    W, r = src(s); q = quats(W); speed = 0
     if move:
         d = r[-1] - r[0]; speed = np.hypot(d[0], d[2]) / ((len(r) - 1) / 30)
         r = r - np.linspace(0, 1, len(r))[:, None] * d * [1, 0, 1]
+        r = r - [r[:, 0].mean(), 0, r[:, 2].mean()]
         q, r = resample(q, r, len(r) - 1, True); fps = 30
+        # every gait starts with the left leg furthest forward, so that they blend in step
+        T = REF[s[0]][2]; v = T['shinL'] - T['thighL']
+        z = np.einsum('fij,j->fi', W['thighL'][:-1], v)[:, 2]
+        k = int(np.argmax(z)); q, r = np.roll(q, -k, 0), np.roll(r, -k, 0)
     else:
+        if t0 == 'auto': t0 = activity(W, r, dur)
         a = int(t0 * 30); b = len(q) if dur is None else min(len(q), a + int(dur * 30))
         q, r = q[a:b], r[a:b]
         r = r - [r[:, 0].mean(), 0, r[:, 2].mean()]
@@ -143,8 +176,8 @@ def add_rb(name, src, t0=0, dur=None, fps=12, loop=True, move=False):
     clips[name] = (q, r, fps, loop, speed)
 
 
-def add_ual(name, U, src, fps=20, loop=True, t0=0, t1=None, keep=1.0):
-    W, r = U.clip(src, 30); q = quats(W)
+def add_ual(name, U, s, fps=20, loop=True, t0=0, t1=None, keep=1.0, speed=0):
+    W, r = U.clip(s, 30); q = quats(W)
     a = int(t0 * 30); b = len(q) if t1 is None else int(t1 * 30)
     q, r = q[a:b], r[a:b] * [keep, 1, keep]
     if loop and keep: r = r - [r[:, 0].mean(), 0, r[:, 2].mean()]
@@ -152,51 +185,73 @@ def add_ual(name, U, src, fps=20, loop=True, t0=0, t1=None, keep=1.0):
     n = max(2, int(round((len(q) - 1) / 30 * fps)))
     if loop and t1 is not None: q, r = resample(q, r, n, False); q, r = loopify(q, r, 8)
     else: q, r = resample(q, r, n, loop)
-    clips[name] = (q, r, fps, loop, 0)
+    clips[name] = (q, r, fps, loop, speed)
 
 
 for s in 'mf':
     p = s + '_'
-    add_rb(p + 'walk', p + 'walk_neutral_01', move=True)
-    add_rb(p + 'walkFast', p + 'walk_fast_01', move=True)
-    add_rb(p + 'walkSlow', p + 'walk_slow_01', move=True)
-    add_rb(p + 'run', p + 'run_neutral', move=True)
-    add_rb(p + 'idle', p + 'idle_neutral_01', 0, 8, 10)
-    add_rb(p + 'idle2', p + 'idle_neutral_02', 0, 8, 10)
-    add_rb(p + 'nervous', p + 'idle_nervous_01', 2, 7, 10)
-    add_rb(p + 'talk', p + 'gestic_talk_neutral_01', 1, 9, 12)
-    add_rb(p + 'talk2', p + 'gestic_talk_neutral_02', 3, 9, 12)
-    add_rb(p + 'talkAngry', p + 'gestic_talk_angry_01', 2, 8, 14)
-    add_rb(p + 'talkSad', p + 'gestic_talk_sad_01', 2, 8, 10)
-    add_rb(p + 'talkNervous', p + 'gestic_talk_nervous_01', 2, 8, 12)
-    add_rb(p + 'listen', p + 'gestic_listen_neutral_01', 2, 8, 10)
-    add_rb(p + 'sad', p + 'gestic_listen_sad_01', 2, 8, 10)
-    add_rb(p + 'sit', p + 'sit_chair_idle_neutral_01', 0, 8, 8)
-    add_rb(p + 'sitTable', p + 'sit_table_idle_neutral_01', 0, 8, 8)
-    add_rb(p + 'crouch', p + 'crouch_idle', 0, 6, 8)
-    add_rb(p + 'dance', p + 'dancing_neutral', 2, 6, 20)
-    add_rb(p + 'work', p + 'work_mid', 0, 6, 12)
-    add_rb(p + 'hold', p + 'trolley_idle', 0, 5, 8)
-    add_rb(p + 'shrug', p + 'gestic_shrug_01', fps=20, loop=False)
-    add_rb(p + 'knock', p + 'knock_door', 0, 3, 20, loop=False)
-add_rb('m_limp', 'm_walk_bruised', move=True)
-add_rb('m_jog', 'm_run_slow_01', move=True)
-add_rb('m_angry', 'm_idle_angry_01', 2, 7, 10)
-add_rb('m_look', 'm_idle_look_around_01', fps=12)
-add_rb('m_proud', 'm_gestic_talk_self_assured_01', 2, 8, 12)
-add_rb('m_think', 'm_gestic_thoughtful_01', 2, 7, 10)
-add_rb('m_sitThink', 'm_sit_table_gestic_thoughtful', 1, 8, 8)
-add_rb('m_dance2', 'm_dancing_aggressive', 2, 6, 20)
-add_rb('m_read', 'm_documents_idle', 0, 6, 8)
-add_rb('m_table', 'm_work_table', 0, 6, 12)
-add_rb('m_wave', 'm_wave_01', fps=20, loop=False)
-add_rb('m_cheer', 'm_cheer_01', 1, 4, 20)
-add_rb('m_dance3', 'm_dancing_silly', 2, 6, 20)
+    A = lambda n, c, *a, **k: add_rb(p + n, p + c, *a, **k)
+    A('walk', 'walk_neutral_01', move=True)
+    A('walkFast', 'walk_fast_01', move=True)
+    A('walkSlow', 'walk_slow_01', move=True)
+    A('run', 'run_neutral', move=True)
+    A('jog', 'run_slow_01', move=True)
+    A('limp', 'walk_bruised', move=True)
+    A('swagger', 'walk_cool_01', move=True)
+    A('stagger', 'walk_drunk', move=True)
+    A('stroll', 'walk_stroll_01', move=True)
+    A('idle', 'idle_neutral_01', 0, 8, 10)
+    A('idle2', 'idle_neutral_02', 0, 8, 10)
+    A('idle3', 'idle_neutral_03', 0, 8, 10)
+    A('nervous', 'idle_nervous_01', 2, 7, 10)
+    A('talk', 'gestic_talk_neutral_01', 'auto', 9, 12)
+    A('talk2', 'gestic_talk_neutral_02', 'auto', 9, 12)
+    A('talkAngry', 'gestic_talk_angry_01', 'auto', 8, 14)
+    A('talkSad', 'gestic_talk_sad_01', 'auto', 8, 10)
+    A('talkNervous', 'gestic_talk_nervous_01', 'auto', 8, 12)
+    A('talkRelaxed', 'gestic_talk_relaxed_01', 'auto', 8, 10)
+    A('talkExcited', 'gestic_talk_excited_01', 'auto', 8, 14)
+    A('talkCool', 'gestic_talk_cool', 'auto', 8, 12)
+    A('listen', 'gestic_listen_neutral_01', 2, 8, 10)
+    A('listenRelaxed', 'gestic_listen_relaxed_01', 2, 8, 10)
+    A('sad', 'gestic_listen_sad_01', 2, 8, 10)
+    A('sit', 'sit_chair_idle_neutral_01', 0, 8, 8)
+    A('sit2', 'sit_chair_idle_neutral_02', 0, 8, 8)
+    A('sitRelaxed', 'sit_chair_idle_relaxed_01', 0, 8, 8)
+    A('sitTable', 'sit_table_idle_neutral_01', 0, 8, 8)
+    A('sitThink', 'sit_table_gestic_thoughtful', 1, 8, 8)
+    A('crouch', 'crouch_idle', 0, 6, 8)
+    A('dance', 'dancing_neutral', 'auto', 6, 20)
+    A('dance3', 'dancing_silly', 'auto', 6, 20)
+    A('danceCool', 'dancing_cool', 'auto', 6, 20)
+    A('work', 'work_mid', 0, 6, 12)
+    A('table', 'work_table', 0, 6, 12)
+    A('read', 'documents_idle', 0, 6, 8)
+    A('hold', 'trolley_idle', 0, 5, 8)
+    A('angry', 'idle_angry_01', 2, 7, 10)
+    A('look', 'idle_look_around_01', fps=12)
+    A('think', 'gestic_thoughtful_01', 1, 7, 10)
+    A('laugh', 'gestic_laugh_loud', 'auto', 5, 15)
+    A('cheer', 'cheer_01', 'auto', 4, 20)
+    A('shrug', 'gestic_shrug_01', fps=20, loop=False)
+    A('knock', 'knock_door', 0, 3, 20, loop=False)
+add_rb('m_proud', 'm_gestic_talk_self_assured_01', 'auto', 8, 12)
+add_rb('f_proud', 'f_gestic_talk_self-assured_01', 'auto', 8, 12)
+add_rb('m_dance2', 'm_dancing_aggressive', 'auto', 6, 20)
+add_rb('f_dance2', 'f_dancing_affective', 'auto', 6, 20)
 add_rb('m_cheer2', 'm_cheer_04', 1, 4, 20)
-add_rb('f_laugh', 'f_gestic_laugh_low', 1, 5, 12)
+add_rb('f_cheer2', 'f_cheer_03', fps=20)
+add_rb('m_wave', 'm_wave_01', fps=20, loop=False)
+add_rb('m_rant', 'm_gestic_talk_angry_02', 'auto', 8, 15)
+add_rb('m_laughBig', 'm_gestic_laugh_extreme', 'auto', 5, 15)
+add_rb('m_drunk', 'm_idle_drunk_01', 2, 8, 10)
+add_rb('m_sitNervous', 'm_sit_chair_idle_nervous_01', 0, 8, 8)
+add_rb('m_cool2', 'm_walk_cool_02', move=True)
+add_rb('m_stroll2', 'm_walk_stroll_02', move=True)
+add_rb('f_proudwalk', 'f_walk_self-assured', move=True)
 
 U1, U2 = Ual(f'{SRC}/ual1.glb'), Ual(f'{SRC}/ual2.glb')
-add_ual('u_sneak', U1, 'Crouch_Fwd_Loop'); clips['u_sneak'] = clips['u_sneak'][:4] + (1.3,)
+add_ual('u_sneak', U1, 'Crouch_Fwd_Loop', speed=1.3)
 add_ual('u_sneakIdle', U1, 'Crouch_Idle_Loop', 10)
 add_ual('u_fall', U1, 'Death01', loop=False)
 add_ual('u_drive', U1, 'Driving_Loop', 10)
@@ -214,13 +269,14 @@ add_ual('u_wade', U1, 'Swim_Idle_Loop', 12)
 add_ual('u_swing', U1, 'Sword_Attack', 24, loop=False)
 add_ual('u_jump', U1, 'Jump_Loop', 12)
 add_ual('u_dance', U1, 'Dance_Loop', 20)
+add_ual('u_punch', U1, 'Punch_Cross', 30, loop=False)
 add_ual('u_arms', U2, 'Idle_FoldArms_Loop', 10)
 add_ual('u_phone', U2, 'Idle_TalkingPhone_Loop', 10)
 add_ual('u_no', U2, 'Idle_No_Loop', 15)
 add_ual('u_yes', U2, 'Yes', 20, loop=False)
 add_ual('u_getup', U2, 'LayToIdle', 20, loop=False)
 add_ual('u_throw', U2, 'OverhandThrow', 24, loop=False)
-add_ual('u_carry', U2, 'Walk_Carry_Loop'); clips['u_carry'] = clips['u_carry'][:4] + (1.1,)
+add_ual('u_carry', U2, 'Walk_Carry_Loop', speed=1.1)
 add_ual('u_harvest', U2, 'Farm_Harvest', 15, loop=False)
 add_ual('u_consume', U2, 'Consume', 15, loop=False)
 add_ual('u_rail', U2, 'Idle_Rail_Loop', 10)
@@ -231,6 +287,6 @@ Q, Rt, off = [], [], 0
 for n, (q, r, fps, loop, speed) in clips.items():
     pk.meta['clips'][n] = dict(s=off, n=len(q), fps=fps, loop=loop, **({'speed': round(float(speed), 3)} if speed else {}))
     Q.append((np.round(q * 4095) * 8).astype(np.int16)); Rt.append((np.round(r * 2000) * 4).astype(np.int16)); off += len(q)
-    print(f'{n:14s} {len(q):4d} root {r[0].round(2)} {r[-1].round(2)} speed {speed:.2f}')
+    print(f'{n:16s} {len(q):4d} root {r[0].round(2)} {r[-1].round(2)} speed {speed:.2f}')
 pk.add('rot', np.concatenate(Q)); pk.add('root', np.concatenate(Rt))
 pk.save(f'{OUT}/anims.bin')

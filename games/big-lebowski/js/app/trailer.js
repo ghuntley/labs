@@ -12,7 +12,7 @@ import { offline } from '../sound/index.js';
 export async function installTrailer({ view, stage, hud, voices, draw }) {
   const $ = id => document.getElementById(id);
   let g = null, log = [], clock = 0, acc = 0, showHud = false, seen = [], lips = null, quiet = false;
-  view.fixed = [innerWidth, innerHeight]; view.resize();
+  view.fixed = [innerWidth, innerHeight]; view.resize(); stage.voices = voices;
   const style = document.createElement('style');
   style.textContent = '#hud *,#hud{transition:none!important;animation:none!important} #tr,#hint,#feed,#touch{display:none!important} #hud.subsonly #tl,#hud.subsonly #banner,#hud.subsonly #dock>*:not(#subs){display:none!important} #pop.on{opacity:1}';
   document.head.append(style);
@@ -24,22 +24,23 @@ export async function installTrailer({ view, stage, hud, voices, draw }) {
       stage.handle(e, x); if (showHud) hud.handle(e, x);
       if (quiet) return; seen.push(e);
       if (e === 'sfx') log.push({ t: clock, ...x });
-      if (e === 'line') { log.push({ t: clock, voice: x.line.key, ch: g.ch.id, text: x.line.text }); lips = null; if (voices.entry(x.line)) voices.clip(x.line.key, decoder).then(c => { if (c) lips = { env: c.env, s: x }; }); }
+      if (e === 'line') { log.push({ t: clock, voice: x.line.key, ch: g.ch.id, text: x.line.text }); lips = null; if (voices.entry(x.line) && !voices.track(x.line)) voices.clip(x.line.key, decoder).then(c => { if (c) lips = { env: c.env, s: x }; }); }
     },
   };
   const input = () => (api.script ? api.script(g, clock) || {} : api.idle ? {} : pilot(g, { pace: Infinity }));
   const api = {
     view, stage, hud, THREE, Director, get game() { return g; },
-    // Opens a scene. o: { mark, line, game, block, skip, cam, hud: true|'subs', idle, seed, warm }
+    // Opens a scene. o: { mark, line, game, block, skip, cam, hud: true|'subs', idle, seed, warm, mute (time lines by their text) }
     async scene(chId, si = 0, o = {}) {
       const ch = chId === 'league' ? prepare({ id: 'league', n: 0, i: 63, title: 'League Night' }, (await import('../bowl/league.js')).league({ live: false, seed: o.seed || 7, board: { start() {}, finish() {} } }))
         : typeof chId === 'object' ? prepare({ id: 'preview', n: 0, i: 0, title: '' }, chId) : await loadChapter(chapterIndex(chId));
       Math.random = mulberry(o.seed || 7);
       Object.assign(api, { script: null, idle: !!o.idle, each: null, peers: [] }); lips = null; stage.unload();
-      if (typeof chId !== 'object' && chId !== 'league') await voices.load(ch.id, 30);
+      if (typeof chId !== 'object' && !o.mute) await voices.load(ch.id, 30);
+      else if (o.mute) { voices.stop(); voices.id = null; voices.pack = null; }
       g = new Director(ch, si, await loadLayout(ch.scenes[si].set), hooks, { until: o.mark ?? -1, seed: o.seed, aspect: innerWidth / innerHeight, flags: o.flags });
       g.start(); if (o.look) g.look = o.look;
-      const there = () => (o.line ? (g.dlg || g.bg)?.line?.text.includes(o.line) : o.block ? g.talking?.id === o.block : o.game ? g.game?.kind === o.game || g.ctl === o.game : true);
+      const there = () => (o.line ? (g.dlg || g.bg)?.line?.text.includes(o.line) : o.block ? g.talking?.id === o.block || (g.dlg?.line?.block === o.block) : o.game ? g.game?.kind === o.game || g.ctl === o.game : true);
       for (let n = 0; n < 60000 && g.mode === 'play' && !there(); n++) g.update(1 / 30, pilot(g, { pace: 0.05, wander: !!o.wander }));
       for (let k = 0; k < Math.round((o.skip || 0) * 60); k++) g.update(1 / 60, input());
       await stage.load(g);
@@ -58,19 +59,21 @@ export async function installTrailer({ view, stage, hud, voices, draw }) {
     // Speaks one line of the chapter over whatever is happening.
     async say(text, { who, cut = false } = {}) {
       const l0 = api.find(text); if (!l0) throw new Error('No line ' + text);
-      const l = { ...l0, who: who ?? l0.who, how: undefined }, c = voices.entry(l) ? await voices.clip(l.key, decoder) : null;
+      const l = { ...l0, who: who ?? l0.who, how: undefined }, c = voices.entry(l) && !voices.track(l) ? await voices.clip(l.key, decoder) : null;
       g.quiet(); g.say([l], { now: true }); g.stepBg(0);
       if (c) lips = { env: c.env, s: g.bg };
       if (cut && g.bg) stage.cut(g.bg);
       return { key: l.key, ch: g.ch.id, dur: voices.dur(l), text: l.text, role: l.role };
     },
-    skip(sec) { api.dry = true; try { for (let i = 0; i < Math.round(sec * 30); i++) api.step(1 / 30); } finally { api.dry = false; } },
+    skip(sec) { api.dry = true; try { for (let i = 0; i < Math.round(sec * 30); i++) api.step(1 / 30); } finally { api.dry = false; api.stale = true; } },
+    // Draws the present moment with any temporal accumulation converged.
+    still(n) { api.stale = false; view.cut?.(); draw(1 / 60); if (view.settle) view.settle(n); else for (let i = 0; i < (view.settleFrames ? n || view.settleFrames : 0); i++) draw(0); },
     step(dt = 1 / 60, speed = 1) {
       const sdt = dt * speed, h = 1 / 60; acc += sdt; seen = [];
       while (acc >= h - 1e-9) { g.update(h, input()); acc -= h; api.each?.(g, h, clock); }
       stage.level = lips && (g.dlg === lips.s || g.bg === lips.s) ? lipsAt(lips.env, lips.s.t) : null;
       stage.update(sdt, api.peers);
-      if (!api.dry) draw(sdt);
+      if (!api.dry) { if (api.stale) { api.stale = false; view.cut?.(); if (view.settle) { draw(sdt); view.settle(); } else draw(sdt); } else draw(sdt); }
       if (showHud) hud.update(g, dt, api.touch ? 'touch' : 'keys', stage, true);
       clock += dt; return seen;
     },

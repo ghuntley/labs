@@ -23,6 +23,13 @@ export const QUALITY = {
   ultra: { name: 'Ultra', scale: 1.25, maxH: 1440, mat: 3, shadow: 4096, post: true, ao: 16, contact: 14, gi: true, vol: 32, volLights: 6, dof: 28, rays: true, bloom: 6, msaa: 4, lights: 6, grass: 1.6, flora: 1.3, fx: 1.2, morphs: true, aniso: 8, clutter: 1, probe: 256 },
 };
 
+// Haze takes half its colour from the sky's horizon, unless the look fixes its own share (`fogOwn`).
+function fogFor(look, info) {
+  if (look.night || !info) return;
+  const k = look.fogOwn ?? 0.4, s = look.fogOwn === undefined ? 0.5 : 1 - k;
+  look.fogCol = info.hor.map((c, i) => Math.min(c, 0.9) * look.skyI * s + look.fogCol[i] * k);
+}
+
 let PROPS = null;
 // Surfaces are loaded as scenes call for them.
 const surf = m => (m === 'leaf' ? leafMaterial() : surface(m));
@@ -138,7 +145,7 @@ export class View {
   clear() {
     this.world.traverse(o => { if (o.userData.own) { if (!o.userData.keepGeo) o.geometry?.dispose(); if (o.userData.ownMat) o.material.dispose(); } if (o.isInstancedMesh) o.dispose(); });
     this.set?.vol?.dispose(); G.tVol.value = G.tDir.value = this.blank; G.uWear.value.w = 0; G.uProbe.value.w = 0; this.contacts.begin(); this.contacts.end();
-    this.world.clear(); this.dyn.clear(); this.fx.clear(); this.extraLights = []; this.spot.intensity = 0; this.set = null; this.land = null; this.flora = null;
+    this.world.clear(); this.dyn.clear(); this.fx.clear(); this.extraLights = []; this.spot.intensity = 0; this.set = null; this.land = null; this.flora = null; this.backdrop = null;
   }
 
   async load(name, lookName = 'day', opts = {}) {
@@ -175,11 +182,14 @@ export class View {
       const me = new THREE.Mesh(g, mat); me.userData.own = true; me.userData.m = m;
       if (m === 'decal') { me.receiveShadow = true; me.renderOrder = 1; me.visible = this.q.mat > 0; this.world.add(me); return; }
       const emis = !!SURF[m]?.unlit || ['lamp', 'pane', 'glass', 'clear'].includes(m);
-      me.castShadow = !emis && m !== 'window'; me.receiveShadow = !emis;
+      me.castShadow = !emis && m !== 'window' && !SURF[m]?.cut; me.receiveShadow = !emis;
+      if (SURF[m]?.cut) me.renderOrder = 1;
       if (indoor && me.castShadow) { me.material.shadowSide = THREE.DoubleSide; }
       this.world.add(me);
     }));
-    this.set = { name, d, vol, tagged, lights: d.lights.slice() };
+    this.set = { name, d, vol, tagged, lights: d.lights.map(l => (l.t ? { ...l } : l)) };
+    // Lights that belong to a tag follow a hidden marker the stage switches with the rest of that tag's dressing.
+    for (const l of this.set.lights) if (l.t) { l.gate = new THREE.Object3D(); (tagged[l.t] = tagged[l.t] || []).push(l.gate); }
     G.uWear.value.set(d.wear ?? 0.5, indoor ? 1 : 0, 0, vol ? 1 : 0);
     if (vol) { const t = vol.textures(); G.tVol.value = t.vol; G.tDir.value = t.dir; G.uVolLo.value.set(...t.lo); G.uVolK.value.set(...t.k); }
     this.ground = indoor ? null : avgColor(d.hf.layers[0]);
@@ -195,7 +205,7 @@ export class View {
     const [el, az] = sunA.map(a => a * Math.PI / 180);
     this.sunDir.set(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az));
     const info = META.sky[look.sky];
-    if (!look.night && info) look.fogCol = info.hor.map((c, i) => Math.min(c, 0.9) * look.skyI * 0.5 + look.fogCol[i] * 0.4);
+    fogFor(look, info);
     const env = await this.sky.apply(look, this.sunDir, lookName + sunA, indoor ? (d.env || 'room') : null);
     this.scene.environment = this.env = env;
     this.sunA = sunA; this.applyLook(opts);
@@ -203,6 +213,7 @@ export class View {
     if (!indoor) {
       this.land = await buildLand(this, d, opts);
       this.flora = await buildTrees(this, d, opts);
+      if (d.view) await buildBackdrop(this, d, opts);
     } else {
       if (d.view) await buildBackdrop(this, d, opts);
       for (const sg of d.signs || []) this.world.add(signMesh(...sg));
@@ -224,12 +235,12 @@ export class View {
     const sunA = this.indoor ? this.sunA : (opts.sun || d.sun || look.sun);
     const [el, az] = sunA.map(a => a * Math.PI / 180), dir = new THREE.Vector3(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az));
     const info = META.sky[look.sky];
-    if (!look.night && info) look.fogCol = info.hor.map((c, i) => Math.min(c, 0.9) * look.skyI * 0.5 + look.fogCol[i] * 0.4);
+    fogFor(look, info);
     const env = await this.sky.apply(look, dir, lookName + sunA, this.indoor ? (d.env || 'room') : null, () => set === this.set && n === this.relit);
     if (!env || set !== this.set || n !== this.relit) return;
     this.sunDir.copy(dir); this.scene.environment = this.env = env; this.look = look; this.lookName = lookName;
     if (this.indoor) this.ins = { ...INSIDE[opts.inside || insideFor(lookName)], ...(opts.ins || {}) };
-    this.applyLook(opts);
+    this.applyLook(opts); this.backdrop?.relight();
     if (this.indoor) this.capture();
   }
 
@@ -282,12 +293,12 @@ export class View {
       lampU.uLamp.value = L.lamps ? 1 : 0; lampU.uPane.value.setRGB(0.2, 0.2, 0.2);
       fog.color.setRGB(...L.fogCol); fog.density = L.fog;
       fogU.fogX.value.set(opts.fogBase || 0, L.fogH || 0.03, L.fog * 0.1, 0.95);
-      fogU.fogSun.value.setRGB(...L.sunCol).multiplyScalar(L.night ? 0.01 : L.sunI * 0.05); fogU.fogSunDir.value.copy(this.sunDir);
-      const avg = L.night ? [0.1, 0.13, 0.2] : META.sky[L.sky].avg;
+      fogU.fogSun.value.setRGB(...L.sunCol).multiplyScalar(L.night ? 0.01 : L.sunI * (L.fogSun ?? 0.05)); fogU.fogSunDir.value.copy(this.sunDir);
+      const avg = L.night ? (L.fill || [0.1, 0.13, 0.2]) : META.sky[L.sky].avg;
       this.hemi.color.setRGB(...avg); this.hemi.groundColor.setRGB(avg[0] * 0.4, avg[1] * 0.38, avg[2] * 0.3); this.hemi.intensity = simple ? 2.6 * L.env : 0;
       actorLight.uFill.value.setRGB(avg[0], avg[1], avg[2]).multiplyScalar(L.night ? 0.5 : 0.12);
       actorLight.uRim.value.setRGB(...L.sunCol).multiplyScalar(L.night ? 0.06 : 0.05 * L.sunI);
-      this.lightK = L.lamps ? 3 : 0.6;
+      this.lightK = L.lamps ? (L.lightK ?? 3) : 0.6;
       // light the sun throws back off the ground, a little richer than the ground's own colour
       const g = this.ground || [0.1, 0.1, 0.08], gl = (g[0] + g[1] + g[2]) / 3, k = L.sunI * Math.max(0.25, this.sunDir.y) * 1.6;
       G.uBounce.value.setRGB(...[0, 1, 2].map(i => (g[i] * 0.6 + gl * 0.4 + 0.04) * L.sunCol[i] * k));
@@ -296,7 +307,8 @@ export class View {
     this.exposure = (I ? (I.exp || 1.15) : L.exp) * (opts.exp || 1);
     if (this.post) {
       const u = this.post.u, v = this.post.vol.uniforms, ao = this.post.ao.uniforms;
-      u.uCon.value = L.con; u.uTint.value.setRGB(...L.tint); u.uBloom.value = (I?.bloom ?? L.bloom) ?? (I ? 0.14 : L.night ? 0.24 : 0.09);
+      u.uCon.value = I?.con ?? L.con; u.uTint.value.setRGB(...(I?.tint || L.tint));
+      u.uShade.value.fromArray((I ? I.shade : L.shade) || [0, 0, 0]); u.uHigh.value.fromArray((I ? I.high : L.high) || [0, 0, 0]); u.uBloom.value = (I?.bloom ?? L.bloom) ?? (I ? 0.14 : L.night ? 0.24 : 0.09);
       const sun = this.sun.intensity;
       ao.uContact.value = sun > 0.3 ? Math.min(0.55, 0.2 + sun * 0.12) : 0; ao.uGI.value = I ? 0.3 : 0.25;
       v.uNoise.value = G.uNoise.value; v.uSunDir.value.copy(this.sunDir);
@@ -304,11 +316,11 @@ export class View {
       if (I && vol) { v.uBoxLo.value.set(...vol.lo); v.uBoxHi.value.set(vol.lo[0] + vol.size[0], vol.lo[1] + vol.size[1], vol.lo[2] + vol.size[2]); }
       else { v.uBoxLo.value.setScalar(-1e5); v.uBoxHi.value.setScalar(1e5); }
       if (I) {
-        v.uSunCol.value.setRGB(...L.sunCol).multiplyScalar(sun * 2.2); v.uFog.value.set(0.04, 0, 0, 30); v.uOut.value = 0;
+        v.uSunCol.value.setRGB(...L.sunCol).multiplyScalar(sun * 2.2 * (I.vol ?? 1)); v.uFog.value.set(0.04, 0, 0, 30); v.uOut.value = 0;
         u.uHaze.value = I.haze ?? 0.004; u.uHazeCol.value.setRGB(...I.bake).multiplyScalar(0.025 * I.bakeI).add(new THREE.Color(0.015, 0.01, 0.006).multiplyScalar(I.lampI));
         this.glowK = I.glow ?? 0.0006;
       } else {
-        v.uSunCol.value.setRGB(...L.sunCol).multiplyScalar(sun * (L.night ? 1.0 : 0.6)); v.uFog.value.set(Math.min(0.012, 0.003 + L.fog * 0.5), opts.fogBase || 0, 0.06, 70); v.uOut.value = 0.6;
+        v.uSunCol.value.setRGB(...L.sunCol).multiplyScalar(sun * (L.night ? 1.0 : 0.6)); v.uFog.value.set(L.vol ?? Math.min(0.012, 0.003 + L.fog * 0.5), opts.fogBase || 0, 0.06, 70); v.uOut.value = 0.6;
         u.uHaze.value = 0; this.glowK = L.glow ?? (L.lamps ? 0.0015 : 0.0005);
       }
       u.uVol.value = 1;
@@ -330,14 +342,14 @@ export class View {
   updateLights() {
     const all = this.set ? this.set.lights.concat(this.extraLights) : this.extraLights;
     const f = this.focus;
-    const cand = all.filter(l => !l.off && (l.dyn || l.k !== 'lamp' || this.ins || this.look.lamps)).map(l => ({ l, d: (l.p[0] - f.x) ** 2 + (l.p[2] - f.z) ** 2 - (l.dyn ? 400 : 0) })).sort((a, b) => a.d - b.d);
+    const cand = all.filter(l => !l.off && (!l.gate || l.gate.visible) && (l.dyn || l.gate || l.k !== 'lamp' || this.ins || this.look.lamps)).map(l => ({ l, d: (l.p[0] - f.x) ** 2 + (l.p[2] - f.z) ** 2 - (l.dyn ? 400 : 0) })).sort((a, b) => a.d - b.d);
     this.pool.forEach((pl, i) => {
       const l = cand[i]?.l; pl.userData.k = l?.k; if (!l) { pl.intensity = 0; return; }
       let fl = 1;
       if (l.k === 'fire') fl = 0.82 + 0.1 * Math.sin(this.time * 11 + i) + 0.08 * Math.sin(this.time * 23.7 + i * 2) + 0.06 * Math.sin(this.time * 5.3);
       if (l.k === 'candle') fl = 0.92 + 0.08 * Math.sin(this.time * 9 + i * 3);
       pl.position.set(l.p[0], l.p[1], l.p[2]); pl.color.set(l.c); pl.distance = l.r * 1.6;
-      pl.intensity = l.i * fl * (l.dyn ? 6 : this.ins ? 2.2 * this.lightK : 2.5 * this.lightK);
+      pl.intensity = l.i * fl * (l.dyn ? 6 : this.ins ? 2.2 * (l.gate ? Math.max(1, this.lightK) : this.lightK) : 2.5 * this.lightK);
     });
   }
 
@@ -352,7 +364,7 @@ export class View {
     const g = this.grade;
     if (this.post) {
       const u = this.post.u, L = this.look || LOOKS.day;
-      u.uExp.value = (this.exposure || 1) * g.exp; u.uSat.value = L.sat * g.sat * 1.12; u.uFade.value = g.fade; u.uFlash.value = g.flash; u.uHurt.value = g.hurt;
+      u.uExp.value = (this.exposure || 1) * g.exp; u.uSat.value = (this.ins?.sat ?? L.sat) * g.sat * 1.12; u.uFade.value = g.fade; u.uFlash.value = g.flash; u.uHurt.value = g.hurt;
       u.uDof.value = g.dof; u.uFocus.value = g.focus; u.uDead.value = g.dead || 0; u.uNearDof.value = g.nearDof ?? 1;
       this.cam.updateMatrixWorld();
       this.post.ao.uniforms.uL.value.copy(this.sunDir).transformDirection(this.cam.matrixWorldInverse);

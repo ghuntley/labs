@@ -2,6 +2,7 @@
 import * as THREE from './three.js';
 import { tex, using, draws } from './assets.js';
 import { G, patch, extend, surface, matQuality, DIRECT, LIGHTS_BEGIN } from './materials.js';
+import { CAL } from './calflora.js';
 
 export function rng(seed) { let s = seed >>> 0 || 1; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
@@ -39,6 +40,7 @@ export function thickets(trees = []) {
   const out = [];
   for (const [k, x, y, z, s] of trees) {
     const sp = SPECIES[k]; if (!sp || sp.flat || sp.far || k === 'flowers') continue;
+    if (sp.build) { if (sp.mass) out.push([x, z, sp.mass[0] * s, y + sp.mass[1] * s]); continue; }
     if (sp.cross) out.push([x, z, sp.size * 0.45 * s, y + sp.size * (sp.tall || 0.8) * s]);
     else if (sp.crown && sp.crown[0] - sp.crown[1] * sp.crown[2] < 2) out.push([x, z, sp.crown[1] * s, y + (sp.crown[0] + sp.crown[1] * sp.crown[2]) * s]);
   }
@@ -227,10 +229,10 @@ ip = instanceMatrix[3].xyz;
 float w = sin(uTime * 1.3 + ip.x * 0.21 + ip.z * 0.17) * 0.6 + sin(uTime * 3.1 + ph + position.y) * 0.25;
 transformed.xz += uWind * w * bake.y * 0.12; transformed.y += sin(uTime * 4.0 + ph * 3.0) * bake.y * 0.03; }`;
 
-export function leafMaterial() {
-  return using('leafmat' + matQuality.level, async () => {
+export function leafMaterial(atlas = 'flora') {
+  return using('leafmat' + atlas + matQuality.level, async () => {
     const simple = matQuality.level === 0;
-    const [map, nor] = await Promise.all([tex('tex/flora.webp'), simple ? null : tex('tex/flora_n.webp', { srgb: false, max: matQuality.level < 2 ? 512 : 0 })]);
+    const [map, nor] = await Promise.all([tex(`tex/${atlas}.webp`, { max: atlas !== 'flora' && matQuality.level < 2 ? 1024 : 0 }), simple ? null : tex(`tex/${atlas}_n.webp`, { srgb: false, max: matQuality.level < 2 ? 512 : 0 })]);
     const m = simple ? new THREE.MeshLambertMaterial({ map, vertexColors: true, alphaTest: 0.45, side: THREE.DoubleSide })
       : new THREE.MeshStandardMaterial({ map, normalMap: nor, vertexColors: true, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.9, alphaToCoverage: matQuality.level >= 3 });
     draws(m, map, nor);
@@ -251,7 +253,7 @@ export function leafMaterial() {
       s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', `diffuseColor.a *= 1.0 + clamp(length(vWPos - cameraPosition) / 60.0, 0.0, 1.5);
 { // cards seen edge on thin away, so that no spray shows as a sliver
   vec3 fn = normalize(cross(dFdx(vWPos), dFdy(vWPos))); float fc = abs(dot(fn, normalize(cameraPosition - vWPos)));
-  diffuseColor.a *= mix(smoothstep(0.04, 0.3, fc), 1.0, smoothstep(25.0, 60.0, length(cameraPosition - vWPos))); }
+  diffuseColor.a *= mix(smoothstep(0.04, 0.3, fc), 1.0, max(vBake.w, smoothstep(25.0, 60.0, length(cameraPosition - vWPos)))); }
 if (uClear > 0.0) { // thin out leaves that hang between the camera and the one it follows
   vec3 ax = uPlayer + vec3(0.0, 1.3, 0.0) - cameraPosition; float L = length(ax); ax /= max(L, 1e-3);
   vec3 q = vWPos - cameraPosition; float t = dot(q, ax), off = length(q - ax * t);
@@ -279,9 +281,8 @@ export function seasonColor(kind, season) {
 }
 const isBare = (sp, season) => sp.bare || (season === 'winter' && !sp.ever && !sp.keep);
 
-// Southern Californian planting. Stand-ins until each has a form of its own.
-for (const [k, from] of Object.entries({ palm: 'ash', fanpalm: 'ash', datepalm: 'oak', ficus: 'oak', jacaranda: 'blossom', eucalyptus: 'ash', cypress: 'fir', pine: 'fir',
-  scrub: 'bush', agave: 'fern', yucca: 'fern', joshua: 'dead', bougainvillea: 'roses', birdofparadise: 'fern', iceplant: 'flowers', oleander: 'bush' })) SPECIES[k] ||= { ...SPECIES[from], ever: 1 };
+// Southern Californian planting carries its own colour in a second atlas.
+for (const k in CAL) SPECIES[k] = { col: [1.25, 1.25, 1.25], ever: 1, ...CAL[k] };
 
 const geoCache = new Map();
 export async function buildTrees(view, d, opts = {}) {
@@ -289,15 +290,18 @@ export async function buildTrees(view, d, opts = {}) {
   const grp = new THREE.Group(); view.world.add(grp);
   const out = { grp, update() {} };
   if (!list.length) return out;
-  const lm = await leafMaterial(); const dm = leafDepth(lm.map);
+  const cal = list.some(t => CAL[t[0]]), old = list.some(t => !CAL[t[0]]);
+  const lm = old ? await leafMaterial() : null, dm = lm && leafDepth(lm.map);
+  const cm = cal ? await leafMaterial('calflora') : null, cdm = cm && leafDepth(cm.map);
   const b = d.bounds || [-50, -50, 50, 50];
   const buckets = new Map();
   list.forEach((t, i) => {
     const [kind, x, , z] = t; const sp = SPECIES[kind] || SPECIES.oak;
-    if (!sp.h && !sp.trunk && (i * 0.618) % 1 > view.q.flora) return;
+    if (!sp.h && !sp.trunk && (i * 0.618) % 1 > view.q.flora + (sp.shadow ? 0.5 : 0)) return;
     const outside = x < b[0] - 15 || x > b[2] + 15 || z < b[1] - 15 || z > b[3] + 15;
-    const lod = (outside && sp.h) || (view.q.flora < 0.5 && (sp.h || sp.crown)) ? 1 : 0;
-    const v = sp.h && !lod ? i % 3 : !sp.h && sp.crown && !lod ? i % 2 : 0;
+    let lod = (outside && sp.h) || (view.q.flora < 0.5 && (sp.h || sp.crown || sp.build)) ? 1 : 0;
+    if (sp.tall && (x < b[0] - 90 || x > b[2] + 90 || z < b[1] - 90 || z > b[3] + 90)) lod = 2;
+    const v = sp.h && !lod ? i % 3 : !sp.h && (sp.crown || sp.build) && !lod ? i % 2 : sp.build && sp.h && lod === 1 ? i % 2 : 0;
     const key = `${kind}|${v}|${lod}`;
     if (!buckets.has(key)) buckets.set(key, []); buckets.get(key).push(t);
   });
@@ -305,20 +309,25 @@ export async function buildTrees(view, d, opts = {}) {
   for (const [key, ts] of buckets) {
     const [kind, v, lod] = key.split('|'); const sp = SPECIES[kind] || SPECIES.oak; const bare = isBare(sp, season);
     const gk = key + bare;
-    if (!geoCache.has(gk)) { const g = treeGeo(sp, 11 + +v * 7 + kind.length, bare, +lod); geoCache.set(gk, { wood: g.wood.i.length ? g.wood.geo() : null, leaf: g.leaf.geo() }); }
+    if (!geoCache.has(gk)) {
+      let g; const seed = 11 + +v * 7 + kind.length;
+      if (sp.build) { g = { wood: new GB(true), leaf: new GB() }; sp.build(g, rng(seed), +lod); } else g = treeGeo(sp, seed, bare, +lod);
+      geoCache.set(gk, { wood: g.wood.i.length ? g.wood.geo() : null, leaf: g.leaf.geo() });
+    }
     const g = geoCache.get(gk);
-    const leaf = new THREE.InstancedMesh(g.leaf, lm, ts.length); leaf.customDepthMaterial = dm;
+    const leaf = new THREE.InstancedMesh(g.leaf, sp.build ? cm : lm, ts.length); leaf.customDepthMaterial = sp.build ? cdm : dm;
     const wood = g.wood ? new THREE.InstancedMesh(g.wood, await surface(sp.bark || 'bark'), ts.length) : null;
     const base = seasonColor(kind, season).map(c => c * 0.78);
     ts.forEach((t, i) => {
       M.compose(P.set(t[1], t[2], t[3]), Q.setFromAxisAngle(Y, t[5]), S.set(t[4], t[4] * (0.9 + R() * 0.2), t[4]));
       leaf.setMatrixAt(i, M); wood?.setMatrixAt(i, M);
-      const k = 0.8 + R() * 0.4; let c = base;
+      const k = sp.build ? 0.9 + R() * 0.2 : 0.8 + R() * 0.4; let c = base;
+      if (sp.build && Array.isArray(t[6])) c = t[6];
       if (season === 'autumn' && !sp.ever && !sp.bare && R() < 0.3) c = base.map((x, j) => x * 0.5 + sp.col[j] * 0.7);
       if (kind === 'flowers' || kind === 'roses') c = t[6] || [[0.9, 0.75, 0.15], [0.9, 0.9, 0.85], [0.8, 0.25, 0.3], [0.6, 0.4, 0.8]][i % 4];
       leaf.setColorAt(i, C.setRGB(c[0] * k, c[1] * k, c[2] * k));
     });
-    for (const m of [leaf, wood]) if (m) { m.castShadow = !(+lod && sp.h) && !sp.trunk && (sp.h || kind === 'hedge' || kind === 'bush') ? true : false; m.receiveShadow = true; m.computeBoundingSphere(); grp.add(m); }
+    for (const m of [leaf, wood]) if (m) { m.castShadow = !(+lod && sp.h) && !sp.trunk && (sp.h || sp.shadow || kind === 'hedge' || kind === 'bush') ? true : false; m.receiveShadow = true; m.computeBoundingSphere(); grp.add(m); }
   }
   return out;
 }

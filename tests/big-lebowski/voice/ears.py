@@ -57,8 +57,8 @@ SAME = {'ok': 'okay', 'mr': 'mister', 'ms': 'miz', 'mrs': 'missus', 'dr': 'docto
         'fella': 'fellow', 'fellas': 'fellows', 'cos': 'because', 'cause': 'because', 'cuz': 'because', 'maam': 'mam', 'somethin': 'something', 'nothin': 'nothing',
         'everythin': 'everything', 'anythin': 'anything', 'whoops': 'oops', 'ay': 'i', 'aye': 'i', 'eye': 'i', 'nite': 'night',
         'shabbat': 'shabbos', 'shabbis': 'shabbos', 'shabbas': 'shabbos', 'shamus': 'seamus', 'shaymus': 'seamus', 'oolie': 'uli', 'keefer': 'kiefer', 'kieffer': 'kiefer',
-        'kanootsen': 'knudsen', 'kanootsens': 'knudsens', 'kalooah': 'kahlua', 'dooderino': 'duderino', 'rollvog': 'rolvaag', 'ehrev': 'erev', 'geoffrey': 'jeffrey', 'jeffery': 'jeffrey', 'smoky': 'smokey', 'hundred': '', 'thousand': '', 'million': ''}
-FILL = set('um uh ah oh ahh ahhh aah ha haha hahaha hah heh hmm hm mm mmm huh ooh er eh aw aww ugh whoa woah and psst ahem ach ew grr ow oww oof hee hehe woo woohoo phew whew shh shush nah ouch whoo la'.split())
+        'kanootsen': 'knudsen', 'kanootsens': 'knudsens', 'kalooah': 'kahlua', 'dooderino': 'duderino', 'rollvog': 'rolvaag', 'ehrev': 'erev', 'geoffrey': 'jeffrey', 'jeffery': 'jeffrey', 'smoky': 'smokey', 'donnie': 'donny', 'donneys': 'donnys', 'donnies': 'donnys', 'maud': 'maude', 'brand': 'brandt', 'brant': 'brandt', 'lebowsky': 'lebowski', 'labowski': 'lebowski', 'hundred': '', 'thousand': '', 'million': ''}
+FILL = set('ohh ohhh uhh uhm ahh mhm mmhm um uh ah oh ahh ahhh aah ha haha hahaha hah heh hmm hm mm mmm huh ooh er eh aw aww ugh whoa woah and psst ahem ach ew grr ow oww oof hee hehe woo woohoo phew whew shh shush nah ouch whoo la'.split())
 
 
 def _num(m):
@@ -84,6 +84,7 @@ def plain(t):
     t = re.sub(r'[^a-z]+', ' ', t.replace("'", ''))
     t = re.sub(r'([a-z])\1{2,}', r'\1\1', t)
     t = ' '.join(SAME.get(w, w) for w in t.split())
+    t = re.sub(r'\b(o+h+|a+h+|u+h+|u+m+|h+m+|m{2,}|a+w+|o{2,}h*|who+a+|wo+a+h*)\b', ' ', t)
     t = re.sub(r'our(s|able|ed)?\b', r'or\1', t); t = re.sub(r'is(e|ed|es|ing)\b', r'iz\1', t)
     return ''.join(w for w in t.split() if w not in FILL)
 

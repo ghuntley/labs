@@ -6,14 +6,18 @@ import { rng } from './flora.js';
 
 // kind: [surface, colours]
 const KINDS = [
-  ['stone', ['#8a8478', '#6e6a62', '#a09888']], // pebble
+  ['stone', ['#9a8c78', '#7e7262', '#b0a088']], // pebble
   ['bark', ['#6a5440', '#54443a']], // twig
-  ['matte', ['#7a4a1c', '#8a5a20', '#5e3a1a', '#6a3018']], // leaf
-  ['matte', ['#a39c8c', '#8f887a', '#9a9078']], // scrap
+  ['matte', ['#8a7448', '#9a8450', '#6e6038', '#7a6a40']], // leaf
+  ['matte', ['#c8c2b4', '#b0a898', '#c8b070', '#b86a50']], // scrap
   ['soil', ['#6a5040', '#5a4434']], // clod
-  ['matte', ['#4a5a24', '#5a6a2a', '#6a6a30']], // weed
+  ['matte', ['#5a6228', '#7a7440', '#8a7a48']], // weed
   ['plaster', ['#b0a898', '#8a8478']], // chip
   ['leather', ['#5a1e1a', '#23304a', '#1f3326', '#6b4a22']], // book
+  ['metal', ['#b03028', '#c0c0c0', '#2a6a3a', '#3050a0']], // can
+  ['plastic', ['#e0dcd0', '#c83a2a', '#e8e0c8']], // cup
+  ['matte', ['#8a7048', '#7a6440', '#9a8050']], // frond
+  ['matte', ['#d8c8a8', '#c89050']], // butt
 ];
 
 function shape(k) {
@@ -35,6 +39,10 @@ function shape(k) {
       g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0.2)), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2).map((_, i) => pos[(i >> 1) * 3 + (i & 1)] * 4), 2));
       g.setIndex([...Array(pos.length / 3).keys()]); break; }
     case 6: g = lump(0.03, 0.015, 0.025, 0.8); break;
+    case 8: g = new THREE.CylinderGeometry(0.033, 0.033, 0.12, 8).rotateZ(Math.PI / 2).translate(0, 0.033, 0); break;
+    case 9: g = new THREE.CylinderGeometry(0.045, 0.03, 0.12, 8, 1, true).rotateZ(Math.PI / 2 + 0.12).translate(0, 0.04, 0); break;
+    case 10: { g = sheet(0.16, 0.9, (x, z) => 0.02 + Math.abs(x) * 0.08 + z * z * 0.1, 6); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) * (1 - Math.abs(p.getZ(i) / 0.45) * 0.9) + 0.1 * (p.getZ(i) ** 2)); break; }
+    case 11: g = new THREE.CylinderGeometry(0.004, 0.004, 0.03, 4).rotateZ(Math.PI / 2).translate(0, 0.005, 0); break;
     default: g = new THREE.BoxGeometry(0.15, 0.035, 0.22).translate(0, 0.018, 0);
   }
   if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]);
@@ -49,7 +57,7 @@ export async function buildClutter(view, bits, vol) {
   const R = rng(5), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), C = new THREE.Color();
   const cells = new Map(), size = vol ? 1e9 : 40;
   for (let i = 0; i < count; i++) {
-    const o = i * 6, k = bits[o], [m, cols] = KINDS[k], s = shapes[k] || (shapes[k] = shape(k));
+    const o = i * 6, k = KINDS[bits[o]] ? bits[o] : 0, [m, cols] = KINDS[k], s = shapes[k] || (shapes[k] = shape(k));
     C.set(cols[(R() * cols.length) | 0]).multiplyScalar(0.8 + R() * 0.4);
     const avg = SURF[m].plain ? null : avgColor(m); if (avg) C.setRGB(Math.min(8, C.r * 0.8 / avg[0]), Math.min(8, C.g * 0.8 / avg[1]), Math.min(8, C.b * 0.8 / avg[2]));
     const col = new Float32Array(s.n * 3), bake = new Float32Array(s.n * 4), edge = new Float32Array(s.n * 4).fill(160);

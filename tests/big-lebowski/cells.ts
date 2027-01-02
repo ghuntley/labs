@@ -57,6 +57,6 @@ export const ui = extract(({ document: d, window: w }) => {
     score: n('score'), ch: n('chap'), scene: n('scene'), mellow: n('mellow'), mode: b.mode ?? '', ctl: b.ctl ?? '', game: b.game ?? '', peers: n('peers'),
     name: text('chapter'), net: text('net'), line: text('line'), choices: el('choicelist')?.children.length ?? 0,
     final: Number(el('result')?.dataset.score ?? 0), won: el('result')?.dataset.won === '1',
-    runs: n('runs'), cleared: n('cleared'),
+    runs: n('runs'), cleared: n('cleared'), lens: n('lens'), cam: n('cam'),
   };
 });
