@@ -158,7 +158,7 @@ chapter('midnight', { power: 2, names: { man: 'Newsvendor' } }, [
       3, say('rise', { cam: 'sky' })),
     go('gate', 'Go on through the moving city', { r: 5, pre: [city('gateA', { x: -12 }, 14, { bg: true }), city('gateB', { x: 12 }, 14, { bg: true })] }),
     cut(shake(0.5), 'trapped:1', city('gateA', { x: -11 }, 6, { bg: true }), city('gateB', { x: 11 }, 6, { bg: true })),
-    oppose('Hold the closing walls apart', [{ b: 'gateA', key: 'x', to: -8, delay: 0, time: 14, any: true }, { b: 'gateB', key: 'x', to: 8, delay: 1.5, time: 14, any: true }], { allow: 0, pre: over('trapped:2'), hold: 2.2, lost: 'The street closed over you.', hint: 'The machines are closing the street. Face each building and hold Tune to force it back.' }),
+    oppose('Hold the closing walls apart', [{ b: 'gateA', key: 'x', to: -8, delay: 0, time: 14, any: true }, { b: 'gateB', key: 'x', to: 8, delay: 1.5, time: 14, any: true }], { allow: 0, pre: over('trapped:2'), hold: 2.2, lost: 'The street closed over you.', hint: 'The machines are closing the street. Face each building and hold Tune to force it back. Counter when they surge.' }),
     cut(city(['gateA', 'gateB'], b => ({ x: b.home.x }), 2, { bg: true }), 'held'),
     run(city('wallUp', { h: 16 }, 3, { bg: true, shake: 0.5 })),
     go('plaza', 'Press on toward the noise', { r: 6 }),
@@ -191,7 +191,7 @@ chapter('goodwins', { power: 2 }, [
   scene('inside', 'goodwin', { me: ['john', 'spy', { pose: 'crouch' }], music: 'mystery', amb: 'frozen', frozen: true, preload: ['jeremy_rich', 'sylvia_rich', 'jane_rich', 'matthew_rich'],
     cast: { ...family('sleepSlump', true), schreber: ['schreber', 'doc', { hold: 'clipboard' }] } }, [
     cut(cam('main'), say('names', { cam: 'main' }), hold('schreber', 'syringe'), move('schreber', [-1.6, 0, -0.9]), act('schreber', 'inject', { dur: 1 }), sfx('inject'), fx('imprint', 'jeremy', 0.5)),
-    balance('Keep hidden while the house transforms', { time: 7, pose: 'crouch', keepPose: true, cam: 'over', unit: 'Footing', label: 'Hold on as the walls move', pre: [over('hold'), sfx('groan'), sfx('transform'), hide('lid')],
+    balance('Keep hidden while the house transforms', { time: 13, pose: 'crouch', keepPose: true, cam: 'over', unit: 'Footing', label: 'Hold on as the walls move', pre: [over('hold'), sfx('groan'), sfx('transform'), hide('lid')],
       steps: [[set('wN', 1, 4, { bg: true }), set('wW', 1, 4, { bg: true }), set('wE', 1, 4, { bg: true }), set('wS', 1, 4, { bg: true }), sfx('grind')],
         [hide('poor'), show('grand'), set('grand', 1, 3, { bg: true, ease: 'back' }), set('glow', 1, 3, { bg: true }), ...['c1', 'c2', 'c3', 'c4'].map(c => set(c, 1, 2, { bg: true })), fx('spiral', [0, 1, 0], 3), flash(0.3), ...enrich()],
         [over('rich')]] }),

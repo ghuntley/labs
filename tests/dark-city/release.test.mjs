@@ -30,7 +30,7 @@ test('scripts, styles and assets carry current stamps', () => {
 });
 
 test('pictures exist and assets stay within budget', () => {
-  for (const e of Object.values(images)) for (const f of [].concat(e.src || e)) assert.ok(existsSync(new URL('assets/' + f, G)), f);
+  for (const e of Object.values(images)) for (const f of [].concat(typeof e === 'object' && !Array.isArray(e) ? [e.src, e.tall, e.wide, e.seen].flat().filter(Boolean) : e)) assert.ok(existsSync(new URL('assets/' + f, G)), f);
   const files = list('assets/');
   for (const f of files) assert.ok(!/\.(blend|blend1|wav|psd|exe|py)$/.test(f), `${f} does not belong in the game`);
   const mb = files.reduce((n, f) => n + statSync(new URL(f, G)).size, 0) / 1e6;
@@ -43,4 +43,15 @@ test('the game asks nothing of other sites', () => {
     assert.ok(!/(fetch|import|src\s*=|url\()\s*\(?\s*['"`]https?:/.test(s), `${f} reaches outside`);
     assert.ok(!/\(\?<[=!]/.test(s), `${f} uses a regex lookbehind`);
   }
+});
+
+test('every picture entry resolves for any frame and for visions', async () => {
+  const { IMAGES, imageFor } = await import('../../games/dark-city/js/view/art.js');
+  for (const k in images) for (const [a, v] of [[0.7, false], [1.5, false], [0, true]]) for (const n of [k, k + '#1']) {
+    const f = imageFor(n, 5, a, v); assert.ok(typeof f?.src === 'string' && existsSync(new URL('assets/' + f.src, G)), `${n} at ${a}`);
+  }
+  IMAGES._t = { tall: ['a', 'b'], wide: 'c', seen: 'd' };
+  assert.equal(imageFor('_t', 1, 0.5).src, 'b'); assert.equal(imageFor('_t', 1, 2).src, 'c');
+  assert.equal(imageFor('_t', 0, 0, true).src, 'd'); assert.equal(imageFor('_t#0', 0, 0, true).src, 'c');
+  delete IMAGES._t;
 });
