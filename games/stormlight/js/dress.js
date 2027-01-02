@@ -1,7 +1,7 @@
 // Draws what core/dress.js lays out: decals, procedural clutter and the baked field of contact shade and bounced light.
 import * as THREE from './three.js';
 import { lib, loadTex, bevelBox } from './models.js';
-import { LIGHT, LIGHT_PARS, BOUNCE } from './light.js';
+import { LIGHT, LIGHT_PARS, BOUNCE, litShader } from './light.js';
 import { DECAL, DECAL_LOOK, DRESS, dressPlan, bakeField } from '../core/dress.js';
 import { rng } from '../core/util.js';
 
@@ -15,7 +15,7 @@ export async function loadDecals() {
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, LIGHT, { uWet: lib.wet });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aDec; varying vec2 vDec;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvDec = aDec;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vDec; uniform float uWet;' + LIGHT_PARS)
+    sh.fragmentShader = litShader(sh.fragmentShader, false).replace('#include <common>', '#include <common>\nvarying vec2 vDec; uniform float uWet;' + LIGHT_PARS)
       .replace('#include <map_fragment>', `vec3 dc = texture2D(map, vMapUv).rgb; diffuseColor.rgb *= 0.35 + dc.r*1.3; diffuseColor.a *= dc.g;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(vDec.x, min(vDec.x, 0.3), uWet*0.7);')
       .replace('#include <normal_fragment_maps>', `{ vec2 e = vec2(1.5/1024.0); float hx = texture2D(map, vMapUv + vec2(e.x, 0.0)).b - texture2D(map, vMapUv - vec2(e.x, 0.0)).b, hy = texture2D(map, vMapUv + vec2(0.0, e.y)).b - texture2D(map, vMapUv - vec2(0.0, e.y)).b;

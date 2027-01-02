@@ -24,7 +24,8 @@ window.READY = (async () => {
     for (let i = 1; i < n; i++) T.step(1 / 30);
     info.autoReset = false; info.reset(); T.step(1 / 30);
     const calls = info.render.calls, tris = info.render.triangles; info.autoReset = true;
-    return { calls, ktris: Math.round(tris / 1000), ...S.measure(), errors: G.shaderErrors };
+    const mt = G.metered?.();
+    return { calls, ktris: Math.round(tris / 1000), ...S.measure(), errors: G.shaderErrors, ...(mt ? { avg: +mt.avg.toFixed(3), gain: +mt.gain.toFixed(2) } : {}) };
   };
   /** An empty set. `env` may be 'env/kind'. */
   S.scene = async (env = 'plains', mood = 'day', seed = 1, bare = false) => {

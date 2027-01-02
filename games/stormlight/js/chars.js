@@ -245,7 +245,7 @@ if (isEye) {
 }`);
     sh.fragmentShader = softShadow(litShader(sh.fragmentShader, true))
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
-vec3 wP = cameraPosition + (-vViewPosition)*mat3(viewMatrix), wN = transformDirectionByInverseViewMatrix(normal, viewMatrix); vec4 fld = fieldAt(wP); vec3 irr0 = irradiance; ${BOUNCE} irradiance = mix(irr0, irradiance, 0.3);`)
+vec3 wP = cameraPosition + (-vViewPosition)*mat3(viewMatrix), wN = transformDirectionByInverseViewMatrix(normal, viewMatrix); vec4 fld = fieldAt(wP); vec3 irr0 = irradiance; ${BOUNCE} irradiance = mix(irr0, irradiance*uBodyK, mix(0.3, 1.0, gProbe));`)
       .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= vFin.x; reflectedLight.indirectSpecular *= isEye ? vFin.x * vFin.x : vFin.x;
 if (isEye) { reflectedLight.directSpecular *= vFin.x; reflectedLight.directDiffuse *= 0.75; }
 if (isSkin > 0.5) reflectedLight.indirectSpecular *= 0.7;
@@ -293,7 +293,7 @@ diffuseColor.rgb *= (0.45 + 1.1 * hx.r) * vFin.y;`)
       .replace('#include <alphatest_fragment>', fringe ? 'if (diffuseColor.a < alphaTest || diffuseColor.a >= 0.6) discard; diffuseColor.a = min(diffuseColor.a / 0.6, 1.0) * 0.9;' : '#include <alphatest_fragment>')
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal); nonPerturbedNormal = normal; gT = normalize(vTan); gShift = (hx.g - 0.5) * 0.5; gGlint = 0.3 + 1.4 * hx.r * hx.r; gOcc = vFin.x;')
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
-vec3 wP = cameraPosition + (-vViewPosition)*mat3(viewMatrix), wN = transformDirectionByInverseViewMatrix(normal, viewMatrix); vec4 fld = fieldAt(wP); vec3 irr0 = irradiance; ${BOUNCE} irradiance = mix(irr0, irradiance, 0.3);`)
+vec3 wP = cameraPosition + (-vViewPosition)*mat3(viewMatrix), wN = transformDirectionByInverseViewMatrix(normal, viewMatrix); vec4 fld = fieldAt(wP); vec3 irr0 = irradiance; ${BOUNCE} irradiance = mix(irr0, irradiance*uBodyK, mix(0.3, 1.0, gProbe));`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 reflectedLight.indirectDiffuse *= vFin.x * 0.85; reflectedLight.indirectSpecular *= 0.08 * vFin.x;
 { float fr = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0); totalEmissiveRadiance += uGlow * (0.03 + fr * 1.2); }

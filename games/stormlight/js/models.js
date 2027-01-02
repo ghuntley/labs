@@ -47,7 +47,7 @@ const heightTex = name => (DEPTH[name] ? loadTex(name + '_h') : null);
 export async function groundMat(a, b, o = {}) {
   const [ta, na, tb, nb, ha, hb] = await Promise.all([loadTex(a, true), loadTex(a + '_n'), b && loadTex(b, true), b && loadTex(b + '_n'), o.far ? null : heightTex(a), b && !o.far ? heightTex(b) : null]);
   const tile = o.tile || 5, depth = o.far ? 0 : (o.depth ?? DEPTH[a] * Math.min(2.5, Math.max(0.8, tile / 4)));
-  return surface(ta, na, { macro: true, ground: true, matte: MATTE.has(a) ? 0.35 : 0, splat: tb, splatN: nb, h: ha, h2: hb, depth, tile, keep: COURSED.has(a), wear: 0.25, age: 0.5, imp: 0.5, grow: 0, cav: 0.45, ...o });
+  return surface(ta, na, { macro: true, ground: true, matte: MATTE.has(a) ? 0.35 : 0, splat: tb, splatN: nb, h: ha, h2: hb, depth, tile, tex: a, keep: COURSED.has(a), wear: 0.25, age: 0.5, imp: 0.5, grow: 0, cav: 0.45, ...o });
 }
 
 export async function loadModels(gfx) {
@@ -66,7 +66,7 @@ export async function loadModels(gfx) {
       m.normalScale.setScalar(x.bump);
     } else {
       const [a, n, h] = await Promise.all([loadTex(t, true), loadTex(t + '_n'), heightTex(t)]);
-      m = surface(a, n, { ...fin, h, depth: DEPTH[t], rough: x.detail ? rough * 1.15 : rough, metal, side: x.side, detail: x.detail });
+      m = surface(a, n, { ...fin, tex: t, h, depth: DEPTH[t], rough: x.detail ? rough * 1.15 : rough, metal, side: x.side, detail: x.detail });
       m.userData.tex = t;
       if (x.gain) m.color.setScalar(x.gain);
     }
