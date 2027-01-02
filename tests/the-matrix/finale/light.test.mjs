@@ -46,3 +46,16 @@ test('the console glow steps aside only while a staged camera is inside it', () 
   V.R.camera.position.set(-2.6, 2.1, -3.6); clearGlow(V, g); assert.equal(glow.visible, true);
   V.R.camera.position.set(0.6, 1.7, -6.75); clearGlow(V, g); g.cam.mode = 'follow'; clearGlow(V, g); assert.equal(glow.visible, true);
 });
+
+test('no set switches off the renderer\'s lighting or post, and chosen panoramas exist', async () => {
+  const { HDRIS } = await import('../../../games/the-matrix/gfx/hdrimanifest.js');
+  for (const d of Object.values(sets)) for (const v of [{}, ...Object.values(d.variants || {})]) {
+    const env = { ...d.env, ...v.env }, L = resolveLook(v.look || d.look, env);
+    for (const k of ['ao', 'vol', 'bloom', 'dof', 'fog', 'fill', 'contact', 'hdri']) assert.ok(env[k] !== false && env[k] !== 0, `${d.id} ${k}`);
+    assert.ok(HDRIS[typeof L.hdri === 'string' ? L.hdri : L.hdri?.id], `${d.id} hdri`);
+  }
+  // out among the towers, whose shade is baked, contact shadows ease off and grounding stays
+  const c = sets['fin-city']; assert.equal(resolveLook(c.look, c.env).hdri.id, 'clear');
+  assert.equal(resolveLook(c.variants.roof.look, { ...c.env, ...c.variants.roof.env }).hdri.id, 'haze');
+  const up = resolveLook(c.look, c.env, c.aloft); assert.ok(up.contact > 0 && up.contact < 1); assert.equal(up.grounding, 1);
+});

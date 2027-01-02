@@ -72,7 +72,8 @@ Use `g.addProp(id, {model: 'sentinel', pos, data: {...}})` and change `prop.data
 - Vertex-coloured geometry sits on neutral detail surfaces (`tx_d*__pal`, built by `tex_detail.py`). The models carry no texture coordinates for them; `view/project.js` works them out at load. `k.col(key, colour, class, surface)`, `k.on(surface)` and `k.surf_in` choose them in the Blender scripts.
 - `k.bev` in `kit.py` chamfers plain boxes automatically, and `k.bev_where` limits that to what the camera gets near. `clutter.py` holds mouldings, cornices, wall fittings and procedural clutter; its `Keep` holds anchors, routes and cover clear. `cars.py` builds the vehicles.
 - `view/beams.js` places `R.addVolume` shafts, keeps the most important and nearest few lit per tier, and falls back to crossed cards on `min`. Hiding a beam's `object` (a child of the set root with `userData.L`) hides the beam.
-- Each set scales the shared finish with `env.finish`.
+- Each set scales the shared finish with `env.finish`. Props drawn through `scatter()` go without it, because its pattern follows the instance slot. Shadow stand-ins carry `userData.fxSurface` so the relief analysis does not take them for solid.
+- Sets keep the renderer's defaults for panoramas, contact shadows, fog, bloom and depth of field. `fin-city` picks the `clear` panorama and eases contact shadows once aloft, where only the baked map shades the towers. `fin-city` and `sewer` go without the bounce grid because of their size.
 - Cost scales down with the tier: shallow relief is skipped, normal and surface maps shrink to `q.dataSize` on phones, fewer shafts are lit and the extra fittings on the ship and Sentinels (`fittings`) are dropped.
 
 ## Phones, tablets and overlays
@@ -88,6 +89,7 @@ Use `g.addProp(id, {model: 'sentinel', pos, data: {...}})` and change `prop.data
 ```
 node --test tests/the-matrix/finale/*.test.mjs
 node tests/the-matrix/tools/overlay.mjs finale
+node tests/the-matrix/tools/hud.mjs finale
 MX_ONLY=finale node --test tests/the-matrix/contract.test.mjs
 node tests/the-matrix/tools/play.mjs finale
 node tests/the-matrix/finale/live.mjs chase --shots        # real keyboard and mouse in Chrome
