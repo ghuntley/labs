@@ -44,7 +44,7 @@ export async function createRenderer(canvas, o = {}) {
   const sun = new THREE.DirectionalLight(0xffffff, 3); sun.name = 'gfx:sun'; scene.add(sun, sun.target);
   const sky = new Sky(renderer); scene.add(sky.group);
   const home = new THREE.Group(); home.name = 'gfx:set'; scene.add(home);
-  const before = new Set(), lights = new Set(), things = new Set(), flashes = [], tierHooks = new Set();
+  const setHooks = new Set(), before = new Set(), lights = new Set(), things = new Set(), flashes = [], tierHooks = new Set();
   const gov = new Governor();
   let post, w = 1, h = 1, env = {}, cur = null, from = null, to = null, blendT = 1, blendDur = 0, auto = false, lastNow = 0, frameN = 0;
   let stats = { calls: 0, tris: 0 }, groundY = 0, bolt = 0;
@@ -216,6 +216,8 @@ export async function createRenderer(canvas, o = {}) {
       R.resize(w, h);
       for (const f of tierHooks) f(q);
     },
+    // onSet((phase, def, root) => ...) hears 'built' and 'clear'.
+    onSet(f) { setHooks.add(f); return () => setHooks.delete(f); },
     onTier(f) { tierHooks.add(f); return () => tierHooks.delete(f); },
     resize(W, H) {
       w = Math.max(1, W); h = Math.max(1, H);
@@ -273,13 +275,14 @@ export async function createRenderer(canvas, o = {}) {
     },
 
     beginSet(def, variant) {
-      env = def?.env || {}; R.def = def; R.variant = variant;
+      env = def?.env || {}; R.def = def; R.variant = variant; R.building = true; R.game = null;
       groundY = typeof def?.floor === 'number' ? def.floor : def?.terrain ? (def.terrain(def.marks?.start?.[0] || 0, def.marks?.start?.[def.marks.start.length > 2 ? 2 : 1] || 0) ?? 0) : 0;
       if (env.groundY !== undefined) groundY = env.groundY;
       for (const l of env.lights || []) addLight(l);
       for (const v of env.volumes || []) R.addVolume(v);
     },
     async endSet(def, root) {
+      R.building = false; for (const f of setHooks) f('built', def, root);
       if (root) { root.updateMatrixWorld(true); adopt(root); }
       await settled();
       if (to) await bakeProbe(to);
@@ -288,6 +291,7 @@ export async function createRenderer(canvas, o = {}) {
       gov.grace = Math.max(gov.grace, 1.5);
     },
     clearSet(root) {
+      R.building = false; for (const f of setHooks) f('clear', R.def, root);
       root?.removeFromParent();
       for (const L of [...lights]) L.remove();
       for (const t of [...things]) t.remove();
@@ -338,7 +342,7 @@ export async function createRenderer(canvas, o = {}) {
       const L = cur; camera.updateMatrixWorld();
 
       // where the action is
-      const g = f.g, pl = g?.player;
+      const g = f.g, pl = g?.player; if (g) { R.game = g; R.figs = f.figs; }
       camera.getWorldDirection(fwd);
       if (g?.cam) { const c = g.cam; if (pl && c.mode === 'follow') focus.fromArray(pl.pos); else { focus.fromArray(c.look); if (focus.distanceTo(camera.position) > 40) focus.copy(camera.position).addScaledVector(fwd, 20); } }
       else focus.copy(camera.position).addScaledVector(fwd, 8);
