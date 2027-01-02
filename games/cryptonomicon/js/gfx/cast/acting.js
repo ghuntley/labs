@@ -2,7 +2,7 @@
 // listeners answer with their own posture, and anyone left waiting shifts and fidgets.
 // Clips come from assets/ext/cast/act.bin (tests/cryptonomicon/art/cast_anim.py).
 import { loadPack } from '../assets.js';
-import { clamp, damp, smooth, rng, hash } from '../../../core/util.js';
+import { damp, smooth, rng, hash } from '../../../core/util.js';
 import { T } from '../../../core/tuning.js';
 
 export const ACT = { clips: null, job: null };
@@ -45,7 +45,7 @@ export const FIDGET = ['look', 'look2', 'scratch', 'chin'];
 // postures away from standing: resting, speaking and fretting
 export const POSTURE = {
   seat: { rest: ['seat', 'seat2', 'lounge', 'seatWait'], say: ['seatSay', 'seatSay2'], think: 'seatThink', fret: 'seatFret' },
-  table: { rest: ['table', 'table2', 'tableCalm'], say: ['tableSay', 'tableSay2'], think: 'tableThink', fret: 'tableFret' },
+  table: { rest: ['table', 'table2'], say: ['tableSay', 'tableSay2'], think: 'tableThink', fret: 'tableFret' },
   squat: { rest: ['squat'], say: ['squatSay'], think: 'squat', fret: 'squat' },
 };
 // what a listener does once, a moment into the line
@@ -93,7 +93,7 @@ export class Acting {
   // role: 'idle' | 'hear' | 'say'
   set(role) { this.role = role; }
   // '' standing, or a key of POSTURE
-  sit(posture, snap = true) { this.posture = posture || ''; if (snap) this.snap = true; this.mode = ''; }
+  sit(posture, snap = true) { if ((posture || '') === this.posture) return; this.posture = posture || ''; if (snap) this.snap = true; this.mode = ''; this.hold = 0; }
   go(name, { at, fade = T.actBlendS, then = null } = {}) {
     const c = this.get(name); if (!c) return;
     if (this.cur && !this.snap && fade > 0) { this.kit.copy(this.from, this.out); this.fade = 0; this.fadeT = fade; } else this.fade = 1;
@@ -161,6 +161,4 @@ export class Acting {
     K.copy(out, this.out);
     return out;
   }
-  // how far the head has dropped from standing height, in hip heights
-  get drop() { return this.posture && this.cur ? clamp(1 - (this.cur.seat ?? 1), 0, 0.6) : 0; }
 }

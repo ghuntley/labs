@@ -79,3 +79,38 @@ test('every mood in the script has body language', async () => {
   assert.ok(M.SAY.calm.includes(act.name), 'carries on after a shrug');
   act.sit('table'); for (let i = 0; i < 200; i++) { act.update(0.1, out); assert.ok(act.cur.seat, act.name); }
 });
+
+test('conversations use the furniture a set provides', async () => {
+  const THREE = await import('../../games/cryptonomicon/js/gfx/three.js');
+  const { measure, survey, tableAt } = await import('../../games/cryptonomicon/js/gfx/cast/furniture.js');
+  const M = await import('../../games/cryptonomicon/js/gfx/cast/staging.js');
+  const { Nav } = await import('../../games/cryptonomicon/core/nav.js');
+  const { CHAPTERS, POV } = await import('../../games/cryptonomicon/core/story.js');
+  const geo = parts => {
+    const P = [], I = [];
+    for (const [w, h, d, x, y, z] of parts) { const g = new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, z), o = P.length / 3; P.push(...g.attributes.position.array); I.push(...[...g.index.array].map(i => i + o)); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeBoundingBox(); return g;
+  };
+  const lib = new Map([['chair', { name: 'chair', g: geo([[0.45, 0.05, 0.45, 0, 0.4, 0], [0.45, 0.5, 0.05, 0, 0.45, 0.2]]) }], ['table', { name: 'table', g: geo([[1.6, 0.05, 0.9, 0, 0.7, 0]]) }]]);
+  const c = measure('chair', lib.get('chair').g.attributes.position.array, lib.get('chair').g.index.array);
+  assert.ok(Math.abs(c.h - 0.45) < 0.01); assert.equal(c.yaw, Math.PI, 'faces away from the backrest');
+  const item = (name, x, z, ry) => ({ name, x, y: 0, z, ry, s: 1, size: [1, 1, 1] });
+  const S = { name: 'study', v: { kind: 'meet' }, indoor: true, bounds: { x0: -6, x1: 6, z0: -6, z1: 6 }, spawn: { x: 0, z: 5 }, height: () => 0,
+    cols: [{ x: 0, z: 0, hw: 0.8, hd: 0.45, c: 1, s: 0, low: true }], b: { items: [item('table', 0, 0, 0), item('chair', 0, 1, 0), item('chair', 0, -1, Math.PI)] } };
+  S.nav = new Nav(S);
+  const F = survey(S, lib);
+  assert.equal(F.seats.length, 2); assert.ok(F.seats.every(q => q.table && M.posture(q) === 'table'));
+  const ch = CHAPTERS[84], sc = ch.scenes[0], hero = POV[ch.pov].name;
+  const plans = M.plan(S, F, sc, sc.stations.map((_, i) => ({ x: 3, z: 3 - i * 3 })), { hero, era: 90, theme: 'home' });
+  assert.equal(plans[0].kind, 'seats'); assert.ok(plans[0].me.z > 0, 'the visitor sits nearer the door');
+  for (const p of plans) assert.ok(S.nav.reach[S.nav.idx(p.x, p.z)]);
+  const marks = M.huddle(S, { x: -3, z: 3 }, { x: -3, z: 1.3 }, 3);
+  assert.equal(marks.length, 3);
+  for (const m of marks) { assert.ok(Math.hypot(m.x + 3, m.z - 3) > 0.9); assert.ok(S.nav.reach[S.nav.idx(m.x, m.z)]); }
+  assert.ok(M.clearSpot(tableAt(0, 0, 0, 0.8, 0.4, 0.8, { on: [] }), { x: 0, z: 1 }));
+  // no parlour furniture in the wild
+  for (const mode of ['cipher', 'haven', 'task', 'field', 'hunt', 'tunnel', 'drive']) for (const theme of ['wild', 'street', 'quay', 'shore']) {
+    const k = M.kitFor({ name: 'forest', v: {}, indoor: false }, { mode, kind: 'x' }, 40, theme);
+    assert.ok(!k || !k.pieces.some(p => /table|desk/.test(p[0])), `${mode} ${theme}`);
+  }
+});
