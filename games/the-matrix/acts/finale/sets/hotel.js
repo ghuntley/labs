@@ -24,7 +24,8 @@ export default {
     chair: { kind: 'chair', pos: [5.5, 0, 3.2], size: [0.5, 0.9, 0.5] }, phone: { kind: 'phone', pos: [5.2, 0.75, 4.1], size: [0.25, 0.12, 0.2] }, laptop: { kind: 'laptop', pos: [5.7, 0.75, 4.1], yaw: N, size: [0.35, 0.25, 0.3] },
     lift_l: { kind: 'lift', pos: [-0.5, 0, 14.12], size: [1, 2.4, 0.06] }, lift_r: { kind: 'lift', pos: [0.5, 0, 14.12], size: [1, 2.4, 0.06] } },
   emitters: [{ fx: 'dust_motes', pos: [0, 1.6, -8], size: [2.4, 2.6, 10] }, { fx: 'dust_motes', pos: [5, 1.6, 1.3], size: [6, 2.6, 6] }],
-  env: { interior: true },
+  // mid-renovation and long neglected
+  env: { interior: true, finish: { imperfect: 1.2, weather: 1.3, wear: 1.3 } },
   variants: {
     night: { look: 'matrix-noir' },
     day,
@@ -34,7 +35,7 @@ export default {
       // waypoints from the alley up the fire escape and in through the window
       climb: [[0.6, -7, -15], [7.25, -3.5, -15], [7.25, -3.5, -16.25], [0.8, 0, -16.25], [0, 0, -15.2], [0, 0, -13]],
       // a high sun reaches down the narrow alley
-      env: { interior: false, sun: { dir: [0.15, 0.9, -0.4] }, ambient: { intensity: 1.5, fill: 0.6 }, bounce: 1.2, key: 0.11, ev: [-1, 3.5],
+      env: { interior: false, finish: { imperfect: 1.2, weather: 1.4, wear: 1.3 }, sun: { dir: [0.15, 0.9, -0.4] }, ambient: { intensity: 1.5, fill: 0.6 }, bounce: 1.2, key: 0.11, ev: [-1, 3.5],
         grade: { contrast: 1.15, sat: 1.08, strength: 0.9, balance: [0.92, 1.02, 1.05] } } },
   },
   assets: ['assets/finale/hotel.glb'],

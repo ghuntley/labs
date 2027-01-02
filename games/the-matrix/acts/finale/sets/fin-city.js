@@ -11,7 +11,7 @@ export default {
   colliders: [...colliders, ...plan.filter(p => !p.deco && Math.abs(p.b[0] + p.b[3]) / 2 < 600 && Math.abs(p.b[2] + p.b[5]) / 2 < 600).flatMap(collidersOf)],
   anchors, props: {},
   course: course(plan),
-  env: { interior: false, far: 4500, gi: false, shadowRange: 80, sky: SKY, reverb: 'outdoor',
+  env: { interior: false, finish: { imperfect: 0.9, weather: 0.8, wear: 0.9 }, far: 4500, gi: false, shadowRange: 80, sky: SKY, reverb: 'outdoor',
     sun: { dir: SUN, color: '#fff0dc', intensity: 5, soft: 1 },
     ambient: { sky: '#c0c8c4', ground: '#7a7468', intensity: 3 },
     fog: { color: '#c0c0b0', density: 0.0008, falloff: 0.0025, start: 80, sun: 0.15, max: 0.9 },

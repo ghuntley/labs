@@ -4,6 +4,7 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from arch import *
 from streetkit import *
+import clutter as C
 
 k = Arch('hotel', 303)
 k.m('board'); k.m('timber'); k.m('ply'); k.m('floor', tint='#b4b4a8', s=1.4); k.m('desk', 'wood', '#d8c8b0', s=0.6); k.m('conc'); k.m('plaster'); k.m('peel'); k.m('corr'); k.m('rust')
@@ -14,7 +15,11 @@ k.glow('tube', '#e0f0c8', 4); k.glow('tube2', '#e0f0c8', 4); k.glow('bulb', '#ff
 k.glow('sodium', '#ffb060', 3); k.glow('redl', '#ff3020', 3); k.glow('slit', '#cfe4e0', 1.6, double=1)
 k.glass('glass', '#a8c0b8', 0.18); k.glass('plastic', '#c8ccc4', 0.35, 0.35)
 street_mats(k); k.m('awning'); k.tex('net', 'net', rough=0.9, double=1)
-k.col('flush', '#6a7060', 'matte'); k.col('liftm', '#a8aca8', 'metal'); k.col('tape', '#d8b820', 'satin')
+k.col('flush', '#6a7060', 'matte', 'dgrain'); k.col('liftm', '#a8aca8', 'metal'); k.col('tape', '#d8b820', 'satin'); k.col('ductm', '#9a9e9e', 'metal', 'dsheet')
+k.m('cobble', tint='#b8b8b0')
+k.surf_in = {'outside': {'dgrain': 'dmatte', 'dcard': 'dmatte', 'dmetal': 'diron', 'dcanvas': 'dmatte'}, 'across': {'dgrain': 'dmatte', 'dcard': 'dmatte', 'dsack': 'dgloss', 'dmetal': 'diron', 'dcanvas': 'dmatte'}, 'static': {'dsack': 'dgloss'}}
+k.surf_max = 7; k.plain_shade = True
+k.bev_where = lambda k, p, s: 0 if k.cur == 'across' else 1 if k.cur != 'outside' else (1.5 if s[0] > .035 and -8 < p[0] < 9 and p[2] > -18 and p[1] < 3 else 1.5 if s[0] > .1 and s[1] > .4 and p[2] > -64 else 0)
 
 H = 3.2
 LIGHTS = []
@@ -49,7 +54,7 @@ def side(a, b, gaps=(), kind='board', post=2.4, h=H, col=True):
                     k.span('timber', u0 - .03, 0, 0, u0 + .03, h, .025, skip='zyY')
         else:
             k.fwall(kind, L, 0, h, G, depth=0.2, cell=0.8)
-            k.trim('dwood', L, 0, 0.16, 0.02, [(g[0], g[1]) for g in G if g[2] < .1])
+            C.skirting(k, 'dwood', L, 0, [(g[0], g[1]) for g in G if g[2] < .1], .16, .022)
         # grime between gaps
         u = 0
         for g in G + [(L, L, 0, h)]:
@@ -70,7 +75,11 @@ def fakedoor(a, b, c, num, boarded=False):
     with k.face(a, b):
         k.span('void', u - .5, 0, 0, u + .5, 2.2, .02, skip='z')
         k.frame('timber', u, 1.0, 0, 2.2, 0.1, 0.1, 0.0)
-        with k.at(u, 0, .05): k.doorleaf('flush', 1.0, 2.2, 0.04, panels=False, plate=num)
+        with k.at(u, 0, .05):
+            k.doorleaf('flush', 1.0, 2.2, 0.04, panels=False, plate=num)
+            k.span('steel', -.46, .04, .02, .46, .26, .024, -1, skip='z'); k.span('brass', .39, .9, .02, .45, 1.1, .025, -1, skip='z')
+            for y in (.3, 1.1, 1.9): k.cyl('iron', (-.5, y, .02), (-.5, y + .1, .02), .01, n=5)
+        k.span('timber', u - .66, 2.3, 0, u + .66, 2.36, .14, -1, skip='z')
         if boarded:
             for i in range(3): k.box('timber', (u, 0.6 + i * 0.6, 0.16), (1.4, 0.16, 0.03), roll=k.r(-.25, .25))
         elif k.r() < .6: k.sgn('notice', (u + 0.1, 1.3, 0.075), 0.22, roll=k.r(-.1, .1))
@@ -147,7 +156,8 @@ side((-VX, ZS), (-VX, ZV), kind='plaster', h=VH); side((VX, ZV), (VX, ZS), kind=
 side((VX, ZS), (-VX, ZS), [(1.0, -1.0, 0, 2.4)], kind='conc', h=VH)
 k.span('conc', -X, 2.9, ZV - .1, X, VH, ZV + .1)
 k.floor('corr', -VX, ZV, VX, ZS, VH, down=True, cell=1.2); k.solid(-VX, VH, ZV, VX, VH + .3, ZS, 'metal', tag='ceiling')
-for z in (9.6, 11.4, 13.2): k.span('iron', -VX, VH - .25, z - .08, VX, VH, z + .08)
+for z in (9.6, 11.4, 13.2):
+    k.span('iron', -VX, VH - .25, z - .015, VX, VH, z + .015, -1, skip='xXyY'); k.span('iron', -VX, VH - .27, z - .1, VX, VH - .25, z + .1, -1, skip='xX')
 # lift
 with k.face((VX, ZS), (-VX, ZS)):
     k.frame('steel', VX, 2.0, 0, 2.4, 0.14, 0.05, 0.2)
@@ -157,16 +167,24 @@ with k.face((VX, ZS), (-VX, ZS)):
     k.sgn('keepout', (VX - 1.9, 1.7, 0), 0.5)
     k.span('galv', VX + 1.8, 2.3, 0, VX + 2.2, 2.8, .25, 0.01); k.pipe('galv', [(VX + 2.0, 2.8, .08), (VX + 2.0, VH, .08)], 0.025, 6)
     k.pipe('galv', [(0.5, 0, .05), (0.5, 2.6, .05), (1.2, 2.6, .05)], 0.02, 5)
-with k.prop('lift_l', slide=[-0.95, 0, 0]): k.span('liftm', -0.5, 0, -0.03, 0.5, 2.4, 0.03, 0.01); k.span('steel', -0.02, 0.1, -0.035, 0.02, 2.3, -0.03)
-with k.prop('lift_r', slide=[0.95, 0, 0]): k.span('liftm', -0.5, 0, -0.03, 0.5, 2.4, 0.03, 0.01)
-k.room(-1.1, ZS + .2, 1.1, ZS + 2.2, 2.6, 'steel', 'dgrey', 'dgrey', skip='n', col=False)
+for pid, sl in (('lift_l', -0.95), ('lift_r', 0.95)):
+    with k.prop(pid, slide=[sl, 0, 0]):
+        k.span('liftm', -0.5, 0, -0.03, 0.5, 2.4, 0.03, 0.01)
+        if sl < 0: k.span('steel', -0.02, 0.1, -0.035, 0.02, 2.3, -0.03)
+        with k.at(yaw=PI):
+            C.raised(k, 'liftm', -.36, .3, .36, 2.15, .03, .008, .04)
+            k.span('steel', -.48, .02, .03, .48, .2, .036, -1, skip='z'); k.span('steel', sl * .52 - .01, 0, .02, sl * .52 + .01, 2.4, .034, -1, skip='z')
+with k.on('dsheet'): k.room(-1.1, ZS + .2, 1.1, ZS + 2.2, 2.6, 'steel', 'dgrey', 'dgrey', skip='n', col=False)
+k.cyl('steel', (-1.0, .95, ZS + 2.12), (1.0, .95, ZS + 2.12), .02, n=6)
 k.box('tube', (0, 2.58, ZS + 1.2), (0.8, 0.03, 0.8)); k.solid(-1, 0, ZS, 1, 2.4, ZS + .2, 'metal')
 # sagging flex duct
 with k.toggle('torn', on=True):
     with k.face((VX, ZS), (-VX, ZS)): k.dec('tape', (VX, 1.25, 0.06), 2.4, 0.1, roll=0.03); k.dec('tape', (VX - .2, 0.95, 0.07), 2.6, 0.1, roll=-0.12)
 k.duct([(2.3, 3.6, 11.6), (2.0, 2.9, 11.7), (1.3, 2.45, 11.9), (0.5, 2.5, 12.0), (0.0, 2.95, 11.9), (-0.2, 3.6, 11.8)], 0.24, n=80)
 k.duct([(2.2, 3.2, ZV), (2.1, 3.1, 11), (1.9, 3.15, ZS)], 0.14, n=40)
-k.span('galv', -2.5, 2.95, ZV, -1.9, 3.3, ZS); k.span('galv', -2.6, 0, 9.0, -2.2, 3.0, 9.5)
+k.span('ductm', -2.5, 2.95, ZV, -1.9, 3.3, ZS); k.span('ductm', -2.6, 0, 9.0, -2.2, 3.0, 9.5)
+for z in np.arange(ZV + .6, ZS, 1.2): k.span('galv', -2.52, 2.93, z - .02, -1.88, 3.32, z + .02, -1, skip='Y')
+for y in (.8, 1.9): k.span('galv', -2.62, y, 8.98, -2.18, y + .04, 9.52, -1, skip='yY')
 k.solid(-VX, 0, 9.0, -2.2, 3, 9.5, 'metal')
 with k.face((VX, ZV), (VX, ZS)):
     k.fdoor(2.8, 0, 1.0, 2.2, 'door3'); k.dec('tape', (2.8, 1.2, .12), 1.8, .1, roll=-.3); k.sgn('danger', (4.4, 1.6, 0), .4)
@@ -226,6 +244,7 @@ for x0, x1 in ((2.0, 4.75), (6.25, 8.7)):
     n = round((x1 - x0) / 0.7)
     for i in range(n):
         a = x0 + .08 + i * (x1 - x0 - .1) / n; k.span('timber', a, 0.1, 4.64, a + (x1 - x0) / n - .1, 0.64, 4.66, skip='Z', tint=k.vary(.8))
+        k.box('brass', (a + .06, .55, 4.625), (.02, .1, .03), -1)
     k.solid(x0, 0, 4.6, x1, 0.78, RZ1, 'wood', tag='vault')
 k.span('desk', 4.75, 0.7, 4.45, 6.25, 0.75, RZ1, 0.01); k.span('ply', 4.8, 0, 4.5, 6.2, 0.7, RZ1, skip='ZyY', tint='#a09888')
 k.solid(4.75, 0, 4.45, 6.25, 0.75, RZ1, 'wood')
@@ -261,6 +280,7 @@ with k.prop('door303', swing=1.75, hinge=[0.55, 0, 0]):
     with k.at(yaw=PI):
         k.sgn('n303', (0, 1.72, 0.026), 0.16); k.cyl('brass', (0, 1.55, .02), (0, 1.55, .035), .012, n=8)
         k.dec('base', (0, 0.3, 0.027), 1.08, 0.6); k.dec('stain2', (0.3, 1.1, 0.027), 0.4, 0.5); k.dec('leak0', (-0.2, 1.9, 0.027), 0.5, 0.75)
+    for y in (.3, 1.15, 2.0): k.cyl('iron', (.55, y, 0), (.55, y + .11, 0), .012, n=6)
     for s in (1, -1):
         k.cyl('brass', (-0.46, 1.0, s * .02), (-0.46, 1.0, s * .08), .012, n=6); k.ball('brass', (-0.46, 1.0, s * .09), .032, 8)
         k.span('brass', -0.49, 0.93, s * .025, -0.43, 1.12, s * .03)
@@ -270,6 +290,8 @@ with k.prop('table'):
         for z in (-0.42, 0.28): k.box('dwood', (x, 0.355, z), (.06, .71, .06))
         k.box('dwood', (x, 0.2, -0.07), (.04, .06, .7))
     k.box('dwood', (0, 0.66, -0.44), (1.36, .1, .03)); k.box('dwood', (0, 0.66, 0.3), (1.36, .1, .03))
+    for x in (-.68, .68): k.box('dwood', (x, .66, -.07), (.03, .1, .7))
+    k.box('timberc', (0, .66, -.458), (.5, .08, .01), -1); k.ball('dwood', (0, .66, -.475), .015, 6)
 with k.prop('chair'): k.chair((0, 0, 0), 0, 'dwood')
 with k.prop('phone'):
     k.ext('black', [(-0.1, 0), (0.1, 0), (0.1, 0.09), (0.02, 0.1), (-0.1, 0.05)], 0.2, plane='zy', b=0.01)
@@ -286,6 +308,7 @@ with k.prop('laptop'):
 G = -7.0; FZ = -14.3
 with k.part('outside'):
     # hotel rear facade
+    k.fine = 4.0
     k.facade((12, FZ), (-10, FZ), G, 14, 'dbrick', floors=6, bay=3.0, win=(1.2, 2.0), start=0.9, fh=3.5, holes=[(12 - WW / 2, 12 + WW / 2, WS, WT)],
              skipw=lambda u, y: (abs(u - 12) < 1.6 and y < 1 and y > -1) or y < -6.5)
     with k.face((12, FZ), (-10, FZ)):
@@ -304,7 +327,11 @@ with k.part('outside'):
         k.span('plate', x0, y - .05, z0, x1, y, z1); k.span('iron', x0, y - .16, z0, x1, y - .05, z0 + .05); k.span('iron', x0, y - .16, z1 - .05, x1, y - .05, z1)
         k.span('iron', x0, y - .16, z0, x0 + .05, y - .05, z1); k.span('iron', x1 - .05, y - .16, z0, x1, y - .05, z1)
         k.solid(x0, y - .2, z0, x1, y, z1, 'metal', tag='floor')
-        for x in (x0 + .2, x1 - .2): k.beam('iron', (x, y - 1.4, FZ), (x, y - .1, z0 + .1), .05)
+        for x in (x0 + .2, x1 - .2): k.beam('iron', (x, y - 1.4, FZ), (x, y - .1, z0 + .1), .05); k.box('iron', (x, y - 1.4, FZ - .02), (.16, .24, .04), -1)
+        # toe boards and the joints between floor plates
+        k.span('iron', x0, y, z0, x1, y + .08, z0 + .015, -1, skip='y'); k.span('iron', x0, y, z0, x0 + .015, y + .08, z1, -1, skip='y')
+        for x in np.arange(x0 + .75, x1 - .1, .75): k.floor('black', x - .006, z0, x + .006, z1, y + .002)
+        for z in np.arange(z0 + .65, z1 - .1, .65): k.span('iron', x0, y - .14, z - .02, x1, y - .05, z + .02, -1, skip='YxX')
     Z1, Z2 = -15.6, -16.9
     landing(-1.5, Z2, 1.5, FZ, 0); landing(6.5, Z2, 8.0, FZ, -3.5)
     k.floor('plate', -WW / 2, FZ, WW / 2, ZN, 0.005)
@@ -322,10 +349,10 @@ with k.part('outside'):
     with k.at(0, 0, FZ, PI): k.fire_escape(3.4, 1.3, (3.5, 7.0, 10.5))
 
     # yard and alley
-    k.floor('asphalt', -10, -24, 12, FZ, G, cell=2); k.floor('asphalt', -3.5, -64, 3.5, -24, G, cell=2)
+    k.floor('asphalt', -10, -24, 12, FZ, G, cell=2); k.floor('cobble', -3.5, -64, 3.5, -24, G, cell=2)
     k.block_(-30, -64, -10, FZ, G, 16, 'brick', 'e', start=4.5); k.block_(12, -64, 30, FZ, G, 12, 'brick2', 'w', start=4.5)
     k.block_(-10, -64, -3.5, -24, G, 10, 'brick2', 'es', start=4.2, fh=3.4)
-    k.block_(3.5, -64, 12, -24, G, 13, 'brick', 'ws', start=4.2, fh=3.4)
+    k.block_(3.5, -64, 12, -24, G, 13, 'brick', 'ws', start=4.2, fh=3.4); k.fine = None
     for a, b in (((-3.5, -24), (-3.5, -64)), ((3.5, -64), (3.5, -24)), ((-10, FZ), (-10, -24)), ((12, -24), (12, FZ)), ((-10, -24), (-3.5, -24)), ((3.5, -24), (12, -24))):
         L = math.dist(a, b)
         with k.face(a, b):
@@ -363,6 +390,29 @@ with k.part('outside'):
     k.papers(-3, -62, 3, -18, G, 30)
     k.anchor('escape', 0, 0, -15.2, 0); k.anchor('esc_mid', 7.25, -3.5, -15.6, PI / 2); k.anchor('esc_foot', 0.6, G, -15.0, PI / 2)
     k.anchor('yard', 0, G, -20, 0); k.anchor('alley_mid', 0.3, G, -40, 0); k.anchor('alley_start', 0, G, -58, 0); k.anchor('alley_far', 0, G, -63, 0)
+
+    with k.own(7295), k.sharp():
+        keep = C.Keep(k, 1.5, .4).path([[0, G, -64], [0.3, G, -40], [0, G, -20], [0.6, G, -15]], 2.0).box(-3, -18.5, 9, FZ)
+        for p in ((3.0, -29), (-3.0, -36), (3.0, -50), (-3.0, -27), (3.0, -60), (-5, -23.4), (-4, -15), (10.5, -15.2), (3.1, -38.4), (-3.1, -50), (-6.5, -23.5), (3.0, -42), (-3.0, -30.4), (-1.5, -58), (1.6, -60.5)): keep.pt(*p, 1.3)
+        for a, b in (((-3.5, -24), (-3.5, -64)), ((3.5, -64), (3.5, -24)), ((-10, FZ), (-10, -24)), ((12, -24), (12, FZ)), ((-10, -24), (-3.5, -24)), ((3.5, -24), (12, -24))):
+            L = math.dist(a, b); C.along(k, keep, a, b, G, C.ALLEY, 4.0, .2, .85)
+            with k.face(a, b):
+                C.course(k, 'conc', L, G + 3.8, .2, .12); C.cables(k, L, G + 3.72, 2, 4.0)
+                if L > 20: C.course(k, 'conc', L, G + 10.6, .18, .1)
+                for u in np.arange(5.5, L - 2, 11): C.meterbox(k, u + k.r(-1, 1), G + 1.2, G + 3.3)
+                for u in np.arange(2, L - 1, 9): C.grille(k, u, G + 2.55, .7, .45) if k.r() < .6 else C.cagelamp(k, u, G + 2.9)
+                for i in range(int(L / 6)): C.weeds(k, (k.r(1, L - 1), G, .08), 6)
+        with k.face((12, FZ), (-10, FZ)):
+            C.course(k, 'conc', 22, 3.3, .2, .1); C.meterbox(k, 5, G + 1.2, G + 3.0); C.grille(k, 19.5, G + 2.2); C.cagelamp(k, 15, G + 2.75)
+            C.hood(k, 15, G + 2.6, 1.8, .6)
+        for i in range(20): C.litter(k, (k.pick([-1, 1]) * k.r(2.2, 3.3), G, k.r(-63, -25)), 2, .3)
+        for i in range(10): k.fdec(k.pick(['puddle', 'puddle', 'stain1']), k.r(-2, 2), G + .004, k.r(-62, -25), k.r(1.2, 2.4))
+        C.roofplant(k, -9, -60, -5, -28, 10, 3); C.roofplant(k, 5, -60, 10, -28, 13, 3); C.roofplant(k, -6, -10, 8, 6, 14, 4)
+        C.parapet(k, 'brick2', -10, -64, -3.5, -24, 10, .7, sides='es'); C.parapet(k, 'brick', 3.5, -64, 12, -24, 13, .7, sides='ws')
+        # treads get a lip and the rails get feet
+        for (x, y, z, yw) in ((6.5, -3.5, (Z1 + Z2) / 2, -PI / 2), (1.5, G, (Z1 + FZ) / 2 - .05, PI / 2)):
+            with k.at(x, y, z, yw):
+                for i in range(16): t = 5.0 / 16; yy = (i + 1) * 3.5 / 16; k.span('iron', -.6, yy - .08, i * t, .6, yy - .04, i * t + .015, -1, skip='YxX')
 
     # street at the mouth of the alley
     k.span('pave', -80, G - .2, -68, 80, G, -64, skip='y'); k.floor('asphalt', -80, -82, 80, -68, G - .15); k.span('pave', -80, G - .2, -86, 80, G, -82, skip='y')
@@ -420,9 +470,9 @@ with k.part('outside'):
         k.tower(-20, -150, 10, -125, 60, G, 'fac3'); k.tower(-60, -140, -34, -118, 44, G, 'fac4')
         # blade sign and clutter on the far pavement
         k.box('red', (-23.2, G + 8, BZ + 1.3), (.2, 3.4, 1.1)); k.sgn('cjk1', (-23.09, G + 8, BZ + 1.3), 1.0, 3.2, PI / 2); k.sgn('cjk1', (-23.31, G + 8, BZ + 1.3), 1.0, 3.2, -PI / 2)
-        k.car((-15.5, G - .15, -80.3), -PI / 2, '#3a4448', 'van', collide=False); k.car((-4, G - .15, -80.2), -PI / 2, '#c8a020', 'taxi', collide=False)
-        k.car((-13, G - .15, -70), PI / 2, '#2e3a34', collide=False); k.car((16, G - .15, -70), PI / 2, '#7a7468', collide=False)
-        k.car((-30, G - .15, -73.2), PI / 2, '#8a9488', 'bus', collide=False)
+        k.car((-15.5, G - .15, -80.3), -PI / 2, '#3a4448', 'van', collide=False, lite=True); k.car((-4, G - .15, -80.2), -PI / 2, '#c8a020', 'taxi', collide=False)
+        k.car((-13, G - .15, -70), PI / 2, '#2e3a34', collide=False, lite=True); k.car((16, G - .15, -70), PI / 2, '#7a7468', collide=False, lite=True)
+        k.car((-30, G - .15, -73.2), PI / 2, '#8a9488', 'bus', collide=False, lite=True)
         for x in (-12.5, -8.5):
             for j in range(3): k.cyl(k.c('#c85a20', 'satin'), (x + j * .8, G - .15, -81.5 + j * .3), (x + j * .8, G + .55, -81.5 + j * .3), .16, .03, n=8)
         k.streetlamp((-24, G, -82.4), 0); k.hydrant((-2, G, -82.6)); k.bin((-21, G, -82.8)); k.mailbox((5, G, -82.8), PI)
@@ -430,7 +480,7 @@ with k.part('outside'):
         for i in range(4): k.carton((-16 + (i % 2) * .7, G + (i // 2) * .5, -87.6), (.6, .5, .6), .1 * i)
     k.tower(32, -110, 60, -86, 40, G, 'fac1'); k.tower(-90, -110, -62, -86, 30, G, 'fac4')
     k.tower(-60, -64, -30, -40, 30, G, 'fac3'); k.tower(30, -64, 60, -40, 24, G, 'fac4')
-    for i, x in enumerate((-20, -9, 8, 22)): k.car((x, G - .15, -70 if i % 2 else -80), PI / 2 * (1 if i % 2 else -1), k.pick(['#5a6064', '#6a2a24', '#2a3a4a', '#8a8478']), collide=False)
+    for i, x in enumerate((-20, -9, 8, 22)): k.car((x, G - .15, -70 if i % 2 else -80), PI / 2 * (1 if i % 2 else -1), k.pick(['#5a6064', '#6a2a24', '#2a3a4a', '#8a8478']), collide=False, lite=abs(x) > 10)
     k.streetlamp((-11, G, -67.6), PI); k.streetlamp((14, G, -82.4), 0)
     # neon blade sign on the corner
     sx, sy, sz = 3.0, 2.5, -66.0
@@ -460,6 +510,40 @@ with k.part('skyline', noshadow=1):
 lamp((0, 2.0, -12.5), '#d8e8e4', 14, 12, tag='daylight')
 k.anchor('room_back', 7.6, 0, -1.2, -2.2); k.anchor('hall_n', 0, 0, -7, 0); k.anchor('cross', -4.5, 0, 2.8, PI / 2); k.anchor('cross_e', 4.5, 0, -6.4, -PI / 2)
 
+# Dressing added later. The corridor and room 303 are shared with other acts and fought through,
+# so it stays flat on the floor, tight to the walls or overhead.
+with k.own(7300), k.sharp():
+    for i in range(16):
+        s = k.pick([-1, 1]); z = k.r(-13, 8)
+        if (s > 0 and (-1 < z < 2 or EX0 - .3 < z < EX1 + .3)) or (s < 0 and (CX0 - .3 < z < CX1 + .3 or -1 < z < 2)): continue
+        C.chips(k, (s * 1.15, 0, z), 8, .25, k.pick(['grey', 'dgrey']), .025)
+    for i in range(14): C.scrap(k, (k.r(-1.1, 1.1), 0, k.r(-13, 13)), .1)
+    for i in range(10): k.fdec(k.pick(['stain1', 'stain2', 'crack2', 'scorch']), k.r(-.8, .8), .002, k.r(-13, 8), k.r(.6, 1.2))
+    # cable runs and hangers overhead
+    for j in range(3):
+        for z in np.arange(ZN, ZV - 2, 2.8): k.tube('cable', sag((.75 + j * .06, H - .08, z), (.75 + j * .06, H - .08, z + 2.8), .08 + j * .05, 5), .012, n=3, caps=False)
+    for z in np.arange(ZN + 1.5, ZV, 3): k.box('iron', (-1.12, 3.06, z), (.02, .22, .04), -1); k.box('iron', (-1.06, 2.9, z), (.2, .015, .04), -1)
+    for z in (-9.8, -1.6, 5.6): k.box('galv', (1.2, 2.95, z), (.12, .12, .12), -1)
+    with k.face(*west):
+        C.switch(k, ZV + 8.6, 1.3); C.flyers(k, ZV + 1.0, 1.5, 2, .02); k.dec('crack2', (ZV + 6.5, 2.2, .02), 1.2)
+    with k.face(*east): C.switch(k, -12.3 - ZN, 1.3); k.sgn('notice', (7.6 - ZN, 1.5, .02), .25, roll=.08)
+    # cross passages, behind the barriers
+    C.stack(k, (-7.0, 0, 3.4), PI / 2); C.drum(k, (6.6, 0, -5.8), 0); C.debris(k, (6.4, 0, -6.6), 0)
+    # vestibule corners
+    C.stack(k, (2.3, 0, 12.4), -PI / 2); C.debris(k, (-2.2, 0, 13.5), 0); C.flatcard(k, (-2.3, 0, 10.6), PI / 2)
+    for i in range(3): k.lathe(k.pick(['white', 'grey']), [(0, 0), (.09, 0), (.09, .19), (.08, .19), (0, .18)], (2.5 - (i % 2) * .2, 0, 9.6 + (i // 2) * .2), 8)
+    with k.face((VX, ZS), (-VX, ZS)):
+        k.dec('leak0', (.8, 2.6, 0), 1.2, 1.6); k.dec('crack', (4.4, .8, 0), 1.2); C.grille(k, .6, .5, .6, .4)
+    with k.face((-VX, ZS), (-VX, ZV)): C.meterbox(k, 3.0, 1.3, 2.9)
+    # room 303: overhead and on the counters only
+    for i in range(8): C.scrap(k, (k.r(2.2, 8.4), 0, k.r(-2, 3.6)), .1)
+    for i in range(4): C.jar(k, (4.5 + (i % 2) * .1 - (i // 2) * 2.4 + .1, .78, 5.08), .05, .15)
+    for j in range(2):
+        for x in np.arange(RX0, RX1 - 2, 2.5): k.tube('cable', sag((x, H - .08, -1.6 + j * .07), (x + 2.5, H - .08, -1.6 + j * .07), .1 + j * .06, 5), .012, n=3, caps=False)
+    k.dec('leak1', (RX1, 2.3, -.8), 1.4, 1.8, -PI / 2); k.dec('stain2', (3.2, 2.4, RZ1 - .03), 1.3, 1.3, PI)
+
+# rails and treads of the fire escape keep their shadows
+k.standins({'static': dict(wide=.18, long=1.5), 'outside': dict(wide=.35, long=4, thin=(-2, G, -17.5, 8.5, 1.5, FZ - .05))}, ground=G + .1)
 if 'noao' in ARGS: k.done()
 else:
     a1 = k.bake(('static',), 1.0, 0.6, 10, LIGHTS, amb=0.62, gain=0.9)

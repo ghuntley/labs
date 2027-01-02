@@ -1,6 +1,6 @@
 import * as THREE from '../../../vendor/three.module.min.js';
 import { stage } from '../view/set.js';
-import { shaft, halos } from '../view/kit.js';
+import { halos } from '../view/kit.js';
 import { mist } from '../view/atmos.js';
 
 export async function build(ctx) {
@@ -26,9 +26,16 @@ export async function build(ctx) {
   else S.glow('sodium', 0.1);
 
   // light through the end window and the boarded window
-  const beamC = day ? 0xe8f0d8 : 0x4a90a0;
-  const beam = shaft([0, 2.2, -14], [0, 0.2, -6], 1.3, 2.6, beamC, day ? 0.22 : 0.14); root.add(beam);
-  for (const [y, z] of [[1.3, 1.6], [1.8, 2.1], [2.2, 2.4]]) root.add(shaft([8.8, y, z], [5.5, y - 1.1, z - 0.3], 0.25, 0.9, beamC, day ? 0.1 : 0.1));
+  const beamC = day ? 0xe8f0d8 : 0x4a90a0, B = S.beams;
+  B.add({ pos: [0, 1.6, -14.1], target: [0, -0.6, -5.5], size: [1.25, 2.3], spread: 1.5, color: beamC, intensity: day ? 2 : 1.4, density: 0.3, soft: 0.5, falloff: 1.3, noise: 0.6, card: day ? 0.22 : 0.14 });
+  B.add({ type: 'blinds', pos: [8.9, 1.75, 2], target: [4.6, 0.2, 1.6], size: [1.8, 1.9], slats: 8, open: 0.4, spread: 1.2, color: beamC, intensity: day ? 4.5 : 5, density: 0.5, soft: 0.25, falloff: 1.1, noise: 0.4, card: 0.1 });
+  // lamps hanging in the dust
+  B.add({ type: 'cone', pos: [-5.5, 2.6, 2.8], target: [-5.5, 0, 2.8], r0: 0.1, radius: 1.3, color: 0xffc890, intensity: 2, soft: 0.8, near: 16, card: 0 });
+  B.add({ type: 'cone', pos: [5.2, 2.65, 1.3], target: [5.2, 0, 1.3], r0: 0.1, radius: 1.8, color: 0xffd0a0, intensity: 1.5, soft: 0.9, near: 14, card: 0 });
+  if (day) {
+    B.add({ type: 'cone', pos: [8.4, 2.0, 4.2], target: [5.5, 0.6, 1.8], r0: 0.12, radius: 1.6, color: 0xffd8a8, intensity: 1.8, soft: 0.8, near: 14, card: 0 });
+    B.add({ type: 'cone', pos: [-1.2, 3.1, 10.4], target: [-1.2, 0, 10.4], r0: 0.5, radius: 1.8, color: 0xd4e4b8, intensity: 1.8, soft: 0.9, near: 16, card: 0 });
+  }
   // Dust hangs in the daylight. At night these cards would only lift the blacks.
   if (day && q.detail > 0) {
     S.add(mist([-1, 0.3, -13, 1, 2.6, 13], 16, { size: [2.5, 4], color: 0xb8c0a8, k: 0.18, drift: [0, 0, 0.15], flat: 0.8 }));

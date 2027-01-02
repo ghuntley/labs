@@ -17,7 +17,7 @@ Chapters `subway`, `chase`, `fire-escape`, `the-one` and `flight` (film 6776–7
 | `lib/swarm.js` | Scripted Sentinels. |
 | `lib/screens.js` | Canvas overlays: monitors, the final transmission, mechanic HUD. |
 | `sets/` | Set definitions and their views. `sets/gen/` is exported by the Blender scripts. |
-| `view/` | Shared set runtime, textures, crowds, level of detail, portrait lighting, atmosphere and scripted effects. |
+| `view/` | Shared set runtime, textures and surfaces, light shafts, crowds, level of detail, portrait lighting, atmosphere and scripted effects. |
 | `models.js` | `neb` and `sentinel`. |
 
 ## Shared sets
@@ -58,10 +58,22 @@ Use `g.addProp(id, {model: 'sentinel', pos, data: {...}})` and change `prop.data
 - `view/portrait.js` relights whoever a staged camera frames closely, with a side key, falloff and a rim, inside the characters' shaders. `LOOKS` holds the values per set. `g.fin.light` overrides them for a beat and `shot(..., {lit})` for one shot; `false` turns it off.
 - On the ship's deck, `alertDeck()` keeps the proximity alarm in teal with pulsing beacons, and `hush()` relights the wrecked deck coolly (`hush(g, true)` for the breach and the EMP). Never override `dim` there: `neb-core` scales its lights against its variant's value. `lamps()` adds lights for the rest of a beat.
 - `view/lod.js` simplifies geometry, culls repeated props and limits how many passers-by cast shadows. `crowd(lanes, {cam, lod: crowdLod(q)})` draws only the people in view, the nearest few in full.
-- The street set is split into zones (`zone_*`) that are drawn only when visible. It and the city set cast shadows from merged stand-ins (`shade_*`).
+- The street set is split into zones (`zone_*`) that are drawn only when visible. It, the city, the hotel and the tenement cast shadows from merged stand-ins (`shade_*`, built by `k.zones()` or `k.standins()`).
 - The city darkens its sun with a baked shade map, so towers shadow each other on every tier. `g.fin.clear`, `throng` and `wedge` steer the crowd around Neo.
 - `view/sleeper.js` poses the old man in the subway alcove and drapes his blanket.
-- Smith's end in `the-one` is staged for `light_burst` and `shatter_body`: arms spread in a medium shot, then the burst seen from behind the other Agents. Both shots leave the lighting to the effects, with no full-screen flash.
+- Smith's end in `the-one` is staged for `light_burst` and `shatter_body`: arms spread in a medium shot (the animator poses him while `cracks` is held), then the burst seen from behind the other Agents. Both shots leave the lighting to the effects, with no full-screen flash.
+- A pursuer with `hold > 0` neither moves nor attacks, and `hurt()` respects `hpFloor`. `hurl(..., {wall})` keeps the body upright; pass `clip: 'hit_heavy'` for other impacts that end standing.
+
+## Surfaces and detail
+
+- `view/surface.js` says what each texture is made of: its relief depth for parallax occlusion mapping and the `finish` (kind, wear, subsurface scattering) the shared surface finish reads. `texMaterial` in `view/kit.js` applies it. A model can override one material with the extras `relief`, `whole`, `kind`, `sss`, `wear` and `weather`, and opt a node out of relief with `norelief`.
+- Normal maps marked `p` in `view/tex.js` carry height in blue and are stored losslessly. `pack()` in `texlib.py` writes them. Every packed material keeps `userData.pom` set, even where relief is not marched, because that flag also tells the renderer to unpack the normal.
+- Textures load unflipped, so `normalScale.y` is negative.
+- Vertex-coloured geometry sits on neutral detail surfaces (`tx_d*__pal`, built by `tex_detail.py`). The models carry no texture coordinates for them; `view/project.js` works them out at load. `k.col(key, colour, class, surface)`, `k.on(surface)` and `k.surf_in` choose them in the Blender scripts.
+- `k.bev` in `kit.py` chamfers plain boxes automatically, and `k.bev_where` limits that to what the camera gets near. `clutter.py` holds mouldings, cornices, wall fittings and procedural clutter; its `Keep` holds anchors, routes and cover clear. `cars.py` builds the vehicles.
+- `view/beams.js` places `R.addVolume` shafts, keeps the most important and nearest few lit per tier, and falls back to crossed cards on `min`. Hiding a beam's `object` (a child of the set root with `userData.L`) hides the beam.
+- Each set scales the shared finish with `env.finish`.
+- Cost scales down with the tier: shallow relief is skipped, normal and surface maps shrink to `q.dataSize` on phones, fewer shafts are lit and the extra fittings on the ship and Sentinels (`fittings`) are dropped.
 
 ## Phones, tablets and overlays
 
@@ -83,6 +95,8 @@ node tests/the-matrix/finale/live.mjs flight --touch       # real touch input at
 node tests/the-matrix/finale/shots.mjs tests/the-matrix/finale/devices.mjs --devices 1280x720,390x844t,844x390t --q low --dir /tmp/dev
 node tests/the-matrix/finale/board.mjs subway --beats 0,1  # one frame per camera cut
 node tests/the-matrix/finale/shots.mjs tests/the-matrix/finale/review.mjs --dir /tmp/review
+node tests/the-matrix/finale/shots.mjs tests/the-matrix/finale/closeups.mjs --dir /tmp/close   # surfaces and shafts up close
+node tests/the-matrix/tools/pbr.mjs finale                 # audit of visible materials
 sh tests/the-matrix/finale/art/build.sh [model ...]        # rebuild assets
 ```
 

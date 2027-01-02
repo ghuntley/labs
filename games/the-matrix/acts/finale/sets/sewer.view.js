@@ -1,5 +1,6 @@
 import * as THREE from '../../../vendor/three.module.min.js';
-import { load, halos, shaft, bareEnv, envMap, fin } from '../view/kit.js';
+import { load, halos, bareEnv, envMap, fin } from '../view/kit.js';
+import { beams } from '../view/beams.js';
 import { mist, water, fall } from '../view/atmos.js';
 
 export async function build(ctx) {
@@ -35,13 +36,15 @@ export async function build(ctx) {
 
   const live = [];
   const add = o => { root.add(o); if (o.userData.update) live.push(o); return o; };
-  const w = add(await water(R, 200, 1000, { color: 0x0a1016, tile: 40, rough: 0.28, metal: 0.3, bump: 0.25, env: env ? envMap(R) : null, envK: 0.12 })); w.position.y = -20;
+  const w = add(await water(R, 200, 1000, { color: 0x0c1418, tile: 40, rough: 0.16, bump: 0.3, env: env ? envMap(R) : null, envK: 0.5 })); w.position.y = -20;
   const n = Math.round(70 * Math.max(0.3, q.particles ?? 1));
   const m1 = add(mist([-80, -22, -95, 80, -6, 95], n, { size: [30, 60], color: 0x5a6e84, k: 0.9 * K.mist, drift: [1.2, 0, 0.6], flat: 0.45 }));
   const m2 = add(mist([-70, -5, -90, 70, 40, 90], Math.round(n * 0.6), { size: [30, 55], color: 0x4a5c72, k: 0.6 * K.mist, drift: [-0.8, 0, 1], seed: 9 }));
   add(mist([-25, -18, -420, 25, 25, 420], Math.round(n * 0.8), { size: [25, 45], color: 0x40546a, k: 0.8 * K.mist, drift: [0, 0, 2], seed: 3, flat: 0.8 }));
-  const BK = env ? 1 : 0.4; const beam = shaft([0, 70, 0], [0, -20, 0], 22, 46, 0x7fa8e0, 0.16 * BK); root.add(beam);
-  for (const [x, z] of [[38, 30], [-40, -25], [-35, 40], [40, -38]]) root.add(shaft([x, 52, z], [x * 1.05, -20, z], 12, 22, 0x6f98d0, 0.08 * BK));
+  // Light falling through the openings in the vault. Sized for a 150 m cavern.
+  const B = beams(ctx), BK = env ? 1 : 0.4, col = { type: 'cone', density: 0.012, soft: 0.7, falloff: 0.8, noise: 0.6, noiseScale: 0.08, aniso: 0.5, wind: [0.1, 0.05, 0.2] };
+  const shafts = [B.add({ ...col, pos: [0, 62, 0], target: [0, -20, 0], r0: 12, radius: 24, color: 0x7fa8e0, intensity: 4.5, card: 0.16 * BK })];
+  for (const [x, z, r] of [[38, 30, 8], [-40, -25, 9], [-35, 40, 7], [40, -38, 8]]) shafts.push(B.add({ ...col, pos: [x, 52, z], target: [x * 1.05, -20, z], r0: r * 0.8, radius: r * 1.5, color: 0x6f98d0, intensity: 3.5, card: 0.08 * BK }));
   const spouts = JSON.parse(M.extras.spouts || '[]');
   for (const s of spouts) { const l = Math.hypot(s[0], s[2]); add(fall(s, [-s[0] / l, 0, -s[2] / l], s[1] + 20, 7, { out: 6, k: 0.5 })); }
   // far tunnel glow so the view never ends in black
@@ -61,12 +64,12 @@ export async function build(ctx) {
       const s = shipObj(), pw = s?.visible ? (s.userData.state?.power ?? 1) : 0;
       if (s) glowL.position.set(s.position.x, s.position.y - 7, s.position.z);
       glowL.intensity = K.glow * pw * (0.9 + 0.1 * Math.sin(t * 13));
-      key.intensity = K.key * fx.dim; rim.intensity = K.rim * fx.dim; beam.material.color.setRGB(0.5, 0.66, 0.88).multiplyScalar(0.16 * BK * fx.dim);
+      key.intensity = K.key * fx.dim; rim.intensity = K.rim * fx.dim; for (const b of shafts) b.set(fx.dim); B.update(rdt || dt);
       if (follow) { follow.position.copy(R.camera.position); follow.position.y += 8; follow.intensity = 500 * fx.dim; }
       if (fx.alarm) for (const [i, l] of warm.entries()) { l.color.setRGB(1, 0.25, 0.15); l.intensity = K.warm * fx.dim * (0.6 + 0.4 * Math.sin(t * 4 + i * 2)); }
       fx.dim = fin(g).dim ?? 1;
       env?.update();
     },
-    dispose() { env?.dispose(); M.dispose(); },
+    dispose() { B.dispose(); w.userData.dispose?.(); env?.dispose(); M.dispose(); },
   };
 }

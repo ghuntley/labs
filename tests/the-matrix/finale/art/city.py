@@ -5,17 +5,21 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from arch import *
 from streetkit import *
+import clutter as CL
 
 k = Arch('city', 7727)
 for m in ('conc', 'asphalt', 'pave', 'brick', 'brick2', 'shutter', 'awning', 'slab', 'gravel', 'corr', 'rust'): k.m(m)
-k.m('stone', 'conc', '#e8e0cc'); k.m('dstone', 'conc', '#a8a8a0')
+k.m('stone', 'ashlar', '#e8e0cc'); k.m('dstone', 'conc', '#a8a8a0')
 k.city_mats()
 k.glow('sodium', '#ffb060', 1); k.glow('globe', '#fff0d0', 2)
 k.col('edgey', '#b8a040', 'matte'); k.col('kerb', '#8a8880', 'matte'); k.glass('glass', '#a8c0b8', 0.2)
-street_mats(k); k.m('stone2', 'conc', '#c8b49a'); k.m('stone3', 'conc', '#b4bcc0'); k.m('brick3', 'brick', '#c8b8a8')
+street_mats(k); k.m('stone2', 'ashlar', '#d0bca4'); k.m('stone3', 'ashlar', '#b4bcc0'); k.m('brick3', 'brick', '#c8b8a8')
 k.fold({'matte': 'semi', 'satin': 'semi', 'chrome': 'metal'})
 RN = random.Random(1999); rr = RN.uniform
 k.flatcars = True
+k.surf_in = {'zone_': {'dcard': 'dgrain', 'dsack': 'dgloss', 'dsheet': 'dmetal'}}; k.surf_max = 7
+k.lite_cars = lambda p: math.hypot(p[0] - 14, p[2] - 14) > 30
+k.bev_where = lambda k, p, s: 1.5 if s[0] > .1 and s[1] > .3 and s[2] > .6 and p[1] < 5 and math.hypot(p[0] - 12, p[2] - 12) < 40 else 0
 A = k.anchor
 P, RD, WK, E = 90, 9, 6, 81
 Y = 0.15
@@ -27,6 +31,9 @@ for s in (-1, 1):
         x0, x1 = sorted((s * RD, s * E)); z0, z1 = sorted((t * RD, t * E))
         k.span('pave', x0, 0, z0, x1, Y, z1, skip='y'); k.solid(x0, -1, z0, x1, Y, z1, 'concrete', tag='floor')
         k.span('kerb', min(s * RD, s * (RD + .25)), 0, z0, max(s * RD, s * (RD + .25)), Y + .01, z1, skip='y'); k.span('kerb', x0, 0, min(t * RD, t * (RD + .25)), x1, Y + .01, max(t * RD, t * (RD + .25)), skip='y')
+        for d in np.arange(RD + 2, 50, 2.0):
+            k.floor('black', min(s * RD, s * (RD + .25)), t * d - .008, max(s * RD, s * (RD + .25)), t * d + .008, Y + .012)
+            k.floor('black', s * d - .008, min(t * RD, t * (RD + .25)), s * d + .008, max(t * RD, t * (RD + .25)), Y + .012)
 for s in (-1, 1):
     k.zebra(0, s * 12, 4, 15, 'x'); k.zebra(s * 12, 0, 4, 15, 'z')
     for o in (-.15, .15): k.dashes((o, s * 16), (o, s * E), L=20, gap=.01); k.dashes((s * 16, o), (s * E, o), L=20, gap=.01)
@@ -53,6 +60,10 @@ def parcel(L, mat, style, first=(), near=True, wide=False):
     else:
         for f in range(2): k.span('dgrey' if style == 1 else 'stone', 0, 5.6 + f * 3.6 - .45, 0, L, 5.6 + f * 3.6 - .1, .1, skip='z')
     k.span('stone' if style % 2 else 'dstone', 0, 4.75, 0, L, 5.05, .5, skip='z')
+    if near:
+        with k.trimwork():
+            k.span('dstone', 0, 5.05, 0, L, 5.13, .6, -1, skip='z'); k.span('dstone', 0, 4.63, 0, L, 4.75, .3, -1, skip='zY')
+            k.span('dstone', 0, 13.2, 0, L, 13.35, .25, -1, skip='z')
     k.span(mat, 0, 14, -.4, L, 14.9, 0); k.span('dstone', 0, 14.9, -.45, L, 15.05, .08)
     k.span('dstone', -.05, Y, 0, .45, 14.9, .55, skip='zy')
     if near: k.grime(L, 5, 13, int(L / 8), ('leak0', 'leak1'), s=(2, 3))
@@ -111,9 +122,22 @@ k.tower(R0, R0, -B0, -B0, RH - 14, 14, 'fac4', cap=False, plant=False); k.solid(
 k.floor('gravel', R0, R0, -B0, -B0, RH + .02)
 for (a, b, c, d) in ((R0, -B0 - .4, -B0, -B0), (-B0 - .4, R0, -B0, -B0), (R0, R0, -B0, R0 + .4), (R0, R0, R0 + .4, -B0)): k.span('conc', a, RH, b, c, RH + 1.0, d, skip='y')
 for (x, z, s) in ((-36, -38, 4), (-22, -40, 3), (-40, -22, 4)):
-    k.box('galv', (x, RH + 1.2, z), (s, 2.4, s * .7), .05); k.sgn('ac', (x, RH + 1.2, z + s * .35), s * .6, 1.8)
+    with k.on('dsheet'): k.box('galv', (x, RH + 1.2, z), (s, 2.4, s * .7), .05)
+    k.sgn('ac', (x, RH + 1.2, z + s * .35), s * .6, 1.8)
     k.cyl('dgrey', (x, RH + 2.4, z), (x, RH + 2.5, z), s * .25, n=12)
-k.span('conc', -34, RH, -31, -30, RH + 3.2, -28); k.pipe('galv', [(-36, RH + .5, -38), (-36, RH + .5, -25), (-25, RH + .5, -25)], .4, 8)
+    with k.trimwork():
+        k.lathe('galv', [(s * .27, 0), (s * .27, .25), (s * .25, .25), (s * .25, .1)], (x, RH + 2.4, z), 12)
+        for d in (-1, 1): k.box('iron', (x + d * s * .4, RH + .1, z), (.15, .2, s * .8), -1, skip='y')
+        with k.at(x + s / 2, RH, z, PI / 2): CL.grille(k, 0, .6, s * .45, 1.2)
+k.span('conc', -34, RH, -31, -30, RH + 3.2, -28); k.pipe('galv', [(-36, RH + .5, -38), (-36, RH + .5, -25), (-25, RH + .5, -25)], .4, 8, 3)
+with k.own(7730), k.trimwork():
+    k.span('dstone', -34.2, RH + 3.2, -31.2, -29.8, RH + 3.4, -27.8, -1)
+    with k.at(-30, RH, -29.5, PI / 2): k.fdoor(0, 0, 1.1, 2.2, 'door3'); CL.cagelamp(k, 0, 2.7)
+    for (a, b, c, d) in ((R0, -B0 - .45, -B0 + .05, -B0 + .05), (-B0 - .45, R0, -B0 + .05, -B0)): k.span('dstone', a, RH + 1.0, b, c, RH + 1.1, d, -1, skip='y')
+    for i in range(8): k.box('conc', (-28 - (i % 4) * 1.0, RH + .06, -27 - (i // 4) * 1.0), (.95, .08, .95), -1, skip='y')
+    CL.roofplant(k, -44, -34, -38, -28, RH, 3); CL.roofplant(k, -30, -44, -26, -36, RH, 2)
+    for i in range(8): k.fdec(k.pick(['stain0', 'stain1', 'puddle']), k.r(-30, -18), RH + .025, k.r(-30, -18), k.r(1.5, 3))
+    for y in (6, 7.5, 9): k.cyl('iron', (-41, RH + y, -41), (-41, RH + y + .08, -41), 3.04, n=16, caps=False)
 with k.at(-41, RH, -41):
     for i in range(4): a = i * PI / 2 + .78; k.cyl('iron', (math.cos(a) * 2.5, 0, math.sin(a) * 2.5), (math.cos(a) * 2.5, 5, math.sin(a) * 2.5), .12, n=5)
     k.cyl('timberc', (0, 5, 0), (0, 10, 0), 3, n=16); k.cyl('dgrey', (0, 10, 0), (0, 12, 0), 3.2, .1, n=16)
@@ -122,6 +146,20 @@ A('roof', -22, RH, -22, PI * .75); A('roof2', -26, RH, -24, PI * .75)
 # booth and plaza
 BX, BZ = 17.5, 17.5
 k.booth((BX, Y, BZ), PI * 1.25, 'steel', 'phone2')
+with k.at(BX, Y, BZ, PI * 1.25), k.trimwork():
+    # the booth is seen closer than anything else downtown
+    w = .55
+    k.box('dgrey', (0, .01, 0), (1.2, .02, 1.2), -1, skip='y'); k.box('steel', (0, 2.65, 0), (.9, .05, .9), .015)
+    k.box('dgrey', (0, 2.265, 0), (1.0, .01, 1.0), -1, skip='Y')
+    for i in range(4):
+        with k.at(yaw=i * PI / 2):
+            for y in (2.27, 2.57): k.box('steel', (0, y, .615), (1.26, .03, .03), -1, skip='z')
+            k.box('steel', (w, .06, w), (.1, .12, .1), -1, skip='y')
+            if i:
+                k.box('steel', (0, .12, w), (1.1, .12, .03), -1); CL.seams(k, -w, .06, w, .18, w + .015, 4, 1)
+                k.box('steel', (0, 2.24, w), (1.1, .05, .04), -1); k.box('steel', (0, 1.7, w), (1.1, .025, .025), -1, skip='xX')
+                for s in (-1, 1): k.box('black', (s * (w - .04), 1.25, w), (.015, 2.0, .03), -1, skip='yY')
+    k.sgn('notice', (.3, 1.5, -w + .01), .16, .2); k.box('steel', (.33, 1.0, -w + .1), (.3, .03, .2), -1); k.box('yellow', (.33, 1.05, -w + .1), (.24, .07, .18), -1)
 A('booth', BX, Y, BZ, PI * .25); A('start', BX, Y, BZ, PI * .25); A('plaza', 14.2, Y, 14.2, -PI * .75); A('plaza2', 13, Y, 20, -PI / 2)
 
 
@@ -208,6 +246,21 @@ for i in range(4):
     a = i * PI / 2
     with k.at(yaw=a): k.solid(-RD - WK, 0, 70, RD + WK, 4, 71, clip=True, id='pen')
 
+
+with k.own(7740), k.trimwork():
+    # The pavements are full of people, so dressing here lies flat or sits in the gutters.
+    for i in range(36):
+        s, t = k.pick([-1, 1]), k.pick([-1, 1]); d = k.r(16, 50); x, z = (s * 8.7, t * d) if i % 2 else (s * d, t * 8.7)
+        CL.scrap(k, (x, 0, z), .09)
+    for i in range(12): CL.leaves(k, (19 + k.r(-1.5, 1.5), Y, 30 + (i % 3) * 12 + k.r(-1.5, 1.5)), 8, .8)
+    for i in range(8): CL.leaves(k, (30 + (i % 3) * 12 + k.r(-1.5, 1.5), Y, 19 + k.r(-1.5, 1.5)), 8, .8)
+    for s, t in ((1, 1), (-1, 1), (1, -1), (-1, -1)):
+        CL.litter(k, (s * 22.6, Y, t * 9.6), 3, .3); k.fdec('drain', s * 8.5, .004, t * 18, .9, roll=PI / 2); k.fdec('drain', s * 20, .004, t * 8.5, .9, roll=0)
+        if s < 0 or t < 0:
+            for i in range(8): k.fdec(k.pick(['stain0', 'stain1', 'crack2']), s * k.r(10, 14), Y, t * k.r(12, 50), k.r(1, 2)); k.fdec(k.pick(['stain0', 'stain2', 'crack']), s * k.r(16, 50), Y, t * k.r(10, 14), k.r(1, 2))
+    for i in range(10): k.fdec(k.pick(['stain1', 'crack2', 'puddle']), k.r(-30, 30), .004, k.r(-7, 7), k.r(1.5, 3))
+    CL.newsbundle(k, (38.0, Y, 12.8), 0); CL.flatcard(k, (34.0, Y, 12.9), PI / 2)
+    k.fdec('manhole', 4, .005, 20, .9); k.fdec('manhole', 22, .005, -3, .9)
 
 k.flatten()
 # Foliage keeps its own group so that it casts dappled shadows; everything else shares one stand-in.

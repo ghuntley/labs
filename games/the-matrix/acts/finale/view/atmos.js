@@ -29,12 +29,16 @@ export function mist(box, n, o = {}) {
   return mesh;
 }
 
+// Open water: a dark, smooth dielectric that reflects by Fresnel. The renderer's screen-space reflections
+// carry the lights on it; a planar reflection would draw the whole cavern again for little more.
 export async function water(R, w, d, o = {}) {
   const n = (await R.assets.texture(A + 'tex/water_n.webp', { repeat: true })).clone(); n.needsUpdate = true; n.repeat.set(w / (o.tile || 20), d / (o.tile || 20));
-  const m = new THREE.MeshStandardMaterial({ color: o.color ?? 0x0a1014, roughness: o.rough ?? 0.12, metalness: o.metal ?? 0.6, normalMap: n, normalScale: new THREE.Vector2(o.bump ?? 0.5, o.bump ?? 0.5) });
+  const m = new THREE.MeshStandardMaterial({ color: o.color ?? 0x0a1014, roughness: o.rough ?? 0.1, metalness: 0, normalMap: n, normalScale: new THREE.Vector2(o.bump ?? 0.5, o.bump ?? 0.5) });
+  m.name = 'water'; m.userData.finish = false;
   if (o.env) { m.envMap = o.env; m.envMapIntensity = o.envK ?? 0.4; }
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, d), m); mesh.rotation.x = -Math.PI / 2; mesh.receiveShadow = true;
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, d), m); mesh.rotation.x = -Math.PI / 2; mesh.receiveShadow = true; mesh.name = 'water';
   mesh.userData.update = dt => { n.offset.x += dt * 0.01; n.offset.y += dt * 0.03; };
+  mesh.userData.dispose = () => { n.dispose(); m.dispose(); mesh.geometry.dispose(); };
   return mesh;
 }
 

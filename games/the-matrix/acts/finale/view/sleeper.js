@@ -124,7 +124,7 @@ function drape(caps, o) {
 
 export function sleeper(V, root, id = 'oldman') {
   const tex = weave(); tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 1, side: THREE.DoubleSide, bumpMap: tex, bumpScale: 0.5 });
+  const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 1, side: THREE.DoubleSide, bumpMap: tex, bumpScale: 0.5 }); mat.userData.finish = { kind: 'fabric', wear: 0 };
   const grp = new THREE.Group(); grp.name = 'sleeper'; root.add(grp);
   const on = new THREE.Mesh(new THREE.BufferGeometry(), mat), off = new THREE.Mesh(drape([[V3(-0.3, 0.05, 0.3), V3(0.25, 0.08, 0.5), 0.16], [V3(0, 0.05, 0.6), V3(0.3, 0.04, 0.8), 0.12], [V3(-0.2, 0.04, 0.7), V3(-0.35, 0.05, 0.5), 0.1]], { x: 0, z: 0.05, w: 1.2, l: 1.0, turn: 0.3, n: 28, m: 28 }), mat);
   for (const m of [on, off]) { m.castShadow = m.receiveShadow = true; m.visible = false; m.userData.noGI = true; grp.add(m); }

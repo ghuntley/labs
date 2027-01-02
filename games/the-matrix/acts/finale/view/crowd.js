@@ -201,7 +201,7 @@ function ownMesh(P, r, o) {
   const anim = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4), coat = new Float32Array(N * 3), skin = new Float32Array(N * 3), c = new THREE.Color();
   P.forEach((p, i) => { c.setHex(r.pick(o.coats || COATS)).toArray(coat, i * 3); c.setHex(r.pick(SKIN)).toArray(skin, i * 3); anim.setXYZW(i, p.ph, p.v ? 1 : 0, r() < (o.bags ?? 0.4) ? 1 : 0, r()); });
   g.setAttribute('anim', anim); g.setAttribute('coat', new THREE.InstancedBufferAttribute(coat, 3)); g.setAttribute('skin', new THREE.InstancedBufferAttribute(skin, 3));
-  const mat = new THREE.MeshStandardMaterial({ roughness: 0.85 });
+  const mat = new THREE.MeshStandardMaterial({ roughness: 0.85 }); mat.userData.finish = false;
   const patch = (sh, lit) => {
     sh.vertexShader = 'attribute float part; attribute vec4 anim; attribute vec3 coat; attribute vec3 skin; varying vec3 vCol;\n' + sh.vertexShader.replace('#include <begin_vertex>', `
       vec3 transformed = position; float ap = abs(part), sd = sign(part); float sw = sin(anim.x) * anim.y;

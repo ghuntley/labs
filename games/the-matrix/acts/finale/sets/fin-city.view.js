@@ -7,7 +7,7 @@ import { lanes, ground, BLOCKS, BOOTH, KERB } from '../lib/city-crowd.js';
 import { cityPlan, bakeShade, inset, PITCH, N, SUN, SUN_ROOF } from '../lib/city-plan.js';
 import { rng } from '../../../core/util.js';
 
-const SCALE = { fac1: 14, fac2: 24, fac3: 14, fac4: 12, asphalt: 8, pave: 6, plant: 6, trim: 8, tank: 4, sprawl: 640 };
+const SCALE = { fac1: 14, fac2: 24, fac3: 14, fac4: 12, far1: 14, far3: 14, far4: 12, asphalt: 8, pave: 6, plant: 6, trim: 8, tank: 4, sprawl: 640 };
 const WARM = [[1, 0.97, 0.92], [1.02, 0.95, 0.86], [0.94, 0.96, 0.97], [1.04, 0.96, 0.9], [0.95, 0.97, 0.93]];
 
 // Accumulates prisms into one geometry per material.
@@ -144,19 +144,24 @@ export async function build(ctx) {
     const x = r.range(-2200, 2200), z = r.range(-2200, 2200), s = r.range(20, 50), d = r.range(20, 50);
     if (Math.abs(x) < E + 40 && Math.abs(z) < E + 40) continue;
     const poly = [[x - s / 2, z - d / 2], [x + s / 2, z - d / 2], [x + s / 2, z + d / 2], [x - s / 2, z + d / 2]], h = r() < 0.04 ? r.range(70, 130) : r.range(10, 40);
-    G.walls(r.pick(['fac1', 'fac3', 'fac4']), poly, 0, h, r.range(0.7, 1.1), 0.5, r.pick(WARM)); G.cap('roofs', poly, h, r.range(0.7, 1.2), r.pick(WARM), r.int(0, 15));
+    G.walls(r.pick(['far1', 'far3', 'far4']), poly, 0, h, r.range(0.7, 1.1), 0.5, r.pick(WARM)); G.cap('roofs', poly, h, r.range(0.7, 1.2), r.pick(WARM), r.int(0, 15));
   }
+  // The sprawl on the horizon keeps flat facades. Relief is marched only on the higher tiers, where
+  // it reaches far enough to show on towers flown past.
   const MAT = {
-    plant: ['conc', { color: '#c8c0b4', rough: 0.8, metal: 0 }], trim: ['conc', { color: '#d8ccb8', rough: 0.85, metal: 0 }], tank: ['wood', { color: '#c0a080', rough: 0.9 }],
+    plant: ['conc', { color: '#c8c0b4', whole: 1 }], trim: ['conc', { color: '#d8ccb8', whole: 1 }], tank: ['wood', { color: '#c0a080' }],
     roofs: ['roofs', { rough: 0.92, clamp: true, gain: 1.25 }], sprawl: ['sprawl', { rough: 0.95, gain: 0.7 }],
-    fac2: ['fac2', { color: '#c8c4b8', metal: 0.25 }], asphalt: ['asphalt', { rough: 0.9, metal: 0 }], pave: ['pave', { rough: 0.9, metal: 0 }],
+    fac2: ['fac2', { color: '#c8c4b8' }],
+    far1: ['fac1', { maps: 'co' }], far3: ['fac3', { maps: 'co' }], far4: ['fac4', { maps: 'co' }],
   };
+  const march = q.detail >= 3 && !q.handheld;
   await Promise.all(Object.entries(G.B).map(async ([m, b]) => {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3)); g.setIndex(b.i);
-    const [name, ex] = MAT[m] || [m, { metal: 0.1 }];
+    const [name, ex] = MAT[m] || [m, {}];
     const mesh = new THREE.Mesh(g, shade.apply(S.M.hold(await texMaterial(R, name, ex, true))));
+    if (!march || !name.startsWith('fac')) mesh.userData.pom = false;
     mesh.castShadow = false; mesh.receiveShadow = false; mesh.matrixAutoUpdate = false; root.add(mesh);
   }));
 
@@ -170,7 +175,8 @@ export async function build(ctx) {
   }
   const prism = (pts, w) => { const sh = new THREE.Shape(pts.map(([z, y]) => new THREE.Vector2(z, y))); const g = new THREE.ExtrudeGeometry(sh, { depth: w, bevelEnabled: false }); g.rotateY(-Math.PI / 2); g.translate(w / 2, 0, 0); return g; };
   const body = prism([[-2.3, 0.25], [2.3, 0.25], [2.3, 0.75], [2.0, 0.95], [-2.1, 1.0], [-2.3, 0.8]], 1.8), cab = prism([[-1.5, 0.98], [1.1, 0.95], [0.5, 1.45], [-1.0, 1.45]], 1.5);
-  const fleet = [new THREE.InstancedMesh(body, shade.apply(new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.3 })), n), new THREE.InstancedMesh(cab, shade.apply(new THREE.MeshStandardMaterial({ color: 0x1a2024, roughness: 0.2 })), n)];
+  const fleet = [new THREE.InstancedMesh(body, shade.apply(new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0 })), n), new THREE.InstancedMesh(cab, shade.apply(new THREE.MeshStandardMaterial({ color: 0x1a2024, roughness: 0.2 })), n)];
+  for (const f of fleet) f.material.userData.finish = false;
   cars.forEach((_, i) => fleet[0].setColorAt(i, new THREE.Color(cols[i % cols.length])));
   for (const f of fleet) { f.frustumCulled = false; root.add(f); }
   const m4 = new THREE.Matrix4();

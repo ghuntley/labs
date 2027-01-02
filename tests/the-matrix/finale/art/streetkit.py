@@ -7,7 +7,7 @@ SHOP_IN = {'market': 1, 'deli': 0, 'noodle': 0, 'pharmacy': 1, 'fresh': 1, 'cafe
 def street_mats(k):
     k.tex('leaves', 'leaves', alpha='test', cut=0.4, rough=0.9, clamp=1)
     k.tex('shops', 'shops', emit_k=0.35, rough=0.15, clamp=1)
-    k.col('bark', '#4e4338', 'matte'); k.col('soil', '#2e261e', 'matte')
+    k.tex('bark', 'bark', 1.0); k.col('soil', '#2e261e', 'matte')
 
 
 def cell(i, cols, rows, e=0.004):
@@ -32,7 +32,7 @@ def tree(k, seed, h=7.0, spread=2.4, cards=80, lod=0):
     R = random.Random(seed); rr = R.uniform; V3 = lambda *a: np.array(a, float)
     fork = h * .42; lean = V3(rr(-.15, .15), 0, rr(-.15, .15))
     trunk = [V3(0, -.05, 0), V3(0, .25, 0), lean * .3 + (0, fork * .5, 0), lean + (0, fork + .2, 0)]
-    k.tube('bark', trunk, [.22, .15, .13, .1], n=7 if not lod else 5, caps=False)
+    k.tube('bark', trunk, [.22, .15, .13, .1], n=8 if not lod else 5, caps=False)
     top = trunk[-1]; centre = V3(lean[0], h * .73, lean[2]); radii = V3(spread, h * .28, spread)
     clumps = [(centre + (0, h * .1, 0), spread * .62), (centre - (0, h * .02, 0), spread * .7)]
     k.tube('bark', [top - (0, .3, 0), (top + clumps[0][0]) / 2 + (.1, 0, 0), clumps[0][0]], [.1, .07, .03], n=5, caps=False)
@@ -65,6 +65,9 @@ def pit(k, mat='dstone', w=1.5, h=.4):
     for s in (-1, 1):
         k.span(mat, -e, 0, s * e - (t if s > 0 else 0), e, h, s * e + (t if s < 0 else 0), skip='y')
         k.span(mat, s * e - (t if s > 0 else 0), 0, -e + t, s * e + (t if s < 0 else 0), h, e - t, skip='yzZ')
+        with k.trimwork():   # coping
+            k.span(mat, -e - .03, h, min(s * (e + .03), s * (e - t - .02)), e + .03, h + .05, max(s * (e + .03), s * (e - t - .02)), -1, skip='y')
+            k.span(mat, min(s * (e + .03), s * (e - t - .02)), h, -e + t + .02, max(s * (e + .03), s * (e - t - .02)), h + .05, e - t - .02, -1, skip='yzZ')
     k.floor('soil', -e + t, -e + t, e - t, e - t, h - .08)
 
 
@@ -123,13 +126,7 @@ def storefront(k, a, b, y, name, rn, depth=.35, awn=None, detail=1, mode=None, l
     k.span(trim, i0, y + H, 0, i1, y + H + .05, .14, skip='z')
     if awn if awn is not None else rn.random() < .55:
         t = rn.choice(AWNS); aw = iw - .1; out = 1.5; y0, y1 = y + H + .05, y + 2.55
-        L = math.hypot(out, y0 - y1); ang = math.atan2(y0 - y1, out)
-        k.add('awning', g_quad(aw, L), T(c, (y0 + y1) / 2, D + out / 2) @ R(0, -PI / 2 + ang), tint=t)
-        k.add('awning', g_quad(aw, .28), T(c, y1 - .14, D + out), tint=t)
-        for s in (-1, 1):
-            x = c + s * aw / 2; V = np.array([(x, y0, D), (x, y1, D + out), (x, y1, D)])
-            k.add('awning', flat(V, [[0, 1, 2]]), tint=t)
-            if detail: k.beam('iron', (x - s * .05, y + 2.3, D * .5), (x - s * .05, y1, D + out), .025)
+        k.awning(c, aw, (y0, D), (y1, D + out), t, bool(detail), .28, True)
     return (d0 + d1) / 2
 
 
@@ -188,7 +185,7 @@ def cafe_table(k, p, yaw=0, col=None):
                     k.box('iron', (x, .22, .17), (.03, .45, .03), skip='yY'); k.box('iron', (x, .43, -.19), (.03, .86, .03), skip='yY')
         if col:
             k.cyl('timberc', (0, .75, 0), (0, 2.4, 0), .025, n=4, caps=False)
-            g = g_lathe([(1.25, 1.95), (1.25, 2.1), (.05, 2.5)], 8, hard=10); m = k.c(col)
+            g = g_lathe([(1.25, 1.95), (1.25, 2.1), (.6, 2.28), (.05, 2.5)], 8, hard=10); m = k.c(col, 'matte', 'dcanvas')
             k.add(m, g); k.add(m, Geo(g.v - (0, .02, 0), -g.n, g.uv, g.f[:, ::-1]))
 
 
@@ -201,12 +198,15 @@ def aboard(k, p, yaw, sign='price0'):
 
 def newsbox(k, p, yaw, col):
     with k.at(*p, yaw):
-        m = k.c(col, 'satin'); k.box(m, (0, .75, 0), (.45, .6, .4), skip='y'); k.box('dgrey', (0, .22, 0), (.25, .45, .25), skip='yY')
-        k.sgn('news', (0, .85, .2), .34, .25); k.box(m, (0, 1.07, 0), (.48, .04, .44), skip='y')
+        m = k.c(col, 'satin'); k.box(m, (0, .75, 0), (.45, .6, .4), .015); k.box('dgrey', (0, .22, 0), (.25, .45, .25), -1, skip='yY')
+        k.sgn('news', (0, .85, .2), .34, .25); k.box(m, (0, 1.07, 0), (.48, .04, .44), -1, skip='y')
+        k.box('steel', (.12, 1.13, .1), (.12, .08, .12), -1, skip='y'); k.box('steel', (0, .66, .215), (.2, .025, .03), -1, skip='z'); k.box('dgrey', (0, .02, 0), (.4, .04, .36), -1, skip='y')
 
 
 def meter(k, p, yaw=0):
-    with k.at(*p, yaw): k.cyl('iron', (0, 0, 0), (0, 1.1, 0), .03, n=5, caps=False); k.box('dgrey', (0, 1.25, 0), (.16, .3, .14), .03)
+    with k.at(*p, yaw):
+        k.cyl('iron', (0, 0, 0), (0, 1.1, 0), .03, n=5, caps=False); k.box('dgrey', (0, 1.25, 0), (.16, .3, .14), .03)
+        k.box(k.c('#141c1e', 'gloss'), (0, 1.3, .071), (.1, .1, .01), -1, skip='z')
 
 
 def flower_stand(k, p, yaw, rn):
@@ -217,7 +217,7 @@ def flower_stand(k, p, yaw, rn):
                 x, y, z = -.7 + i * .35, .3 + r * .3, -r * .35
                 k.cyl('galv', (x, y, z), (x, y + .22, z), .1, .13, n=6, caps=False)
                 c = k.c(rn.choice(['#a83a3a', '#c8a040', '#b86a8a', '#d8d0c0', '#7a5a9a', '#c86a30']))
-                k.ball(k.c('#4a6a34'), (x, y + .3, z), (.16, .12, .16), 6); k.ball(c, (x, y + .4, z), (.14, .08, .14), 6)
+                with k.on('dcanvas'): k.ball(k.c('#4a6a34'), (x, y + .3, z), (.16, .12, .16), 6); k.ball(c, (x, y + .4, z), (.14, .08, .14), 6)
 
 
 def produce(k, p, yaw, rn, n=3):

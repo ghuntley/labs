@@ -6,7 +6,7 @@ tests/the-matrix/tools/mxb.py.
 
 Materials
   k.lib(key, id, **extras)      shared library material -> lib_<id>__<key>, UV0 in metres
-  k.col(key, '#rrggbb', cls)    flat colour stored per vertex in one of a few shared palette materials
+  k.col(key, '#rrggbb', cls)    colour stored per vertex over one of a few shared detail surfaces (tex_detail.py)
   k.tex(key, name, **extras)    texture from assets/finale/tex, bound at runtime (material tx_<name>__<key>)
   k.glow(key, '#rrggbb', k)     emissive
 """
@@ -244,6 +244,107 @@ def g_box(sx, sy, sz, b=0.0, skip=''):
     V = np.array(V); N = np.array(N); return Geo(V, N, boxuv(V, N), F)
 
 
+def g_bevel(sx, sy, sz, b, skip='', ends=True):
+    """Box with chamfered edges between faces that are both present. Edges against an omitted face stay sharp,
+    so pieces set into a wall or floor keep their footing. ends=False chamfers only the four longest edges."""
+    h = np.array([sx, sy, sz], float) / 2; b = min(b, h.min() * 0.6)
+    names = 'xXyYzZ'; has = [[names[2 * a] not in skip, names[2 * a + 1] not in skip] for a in range(3)]
+    long_ = int(np.argmax(h))
+    # cut[ax][su][sw]: is the edge along ax at signs su, sw chamfered
+    def cut(ax, su, sw):
+        u, w = (ax + 1) % 3, (ax + 2) % 3
+        return has[u][su] and has[w][sw] and (ends or ax == long_)
+    C = {(ax, su, sw): cut(ax, su, sw) for ax in range(3) for su in (0, 1) for sw in (0, 1)}
+    if not any(C.values()): return g_box(sx, sy, sz, 0, skip)
+    sg = lambda i: 1.0 if i else -1.0
+
+    def corner(face, c):
+        """Position of corner c (three 0/1) on `face`, pulled in along each axis whose edge is cut."""
+        p = np.array([sg(c[i]) * h[i] for i in range(3)])
+        for ax in range(3):
+            if ax == face: continue
+            o = 3 - ax - face   # moving along `o` insets from the edge parallel to `ax`
+            u, w = (ax + 1) % 3, (ax + 2) % 3
+            if C[(ax, c[u], c[w])]: p[o] -= sg(c[o]) * b
+        return p
+
+    def nrm(face, c):
+        n = np.zeros(3); n[face] = sg(c[face]); return n
+    V, N, F = [], [], []
+
+    def poly(P, Ns, out):
+        o = len(V); P = list(P); Ns = list(Ns)
+        if np.cross(P[1] - P[0], P[2] - P[0]) @ out < 0: P.reverse(); Ns.reverse()
+        V.extend(P); N.extend(Ns)
+        for i in range(1, len(P) - 1): F.append([o, o + i, o + i + 1])
+    for ax in range(3):
+        u, w = (ax + 1) % 3, (ax + 2) % 3
+        for s in (0, 1):
+            if not has[ax][s]: continue
+            cs = []
+            for a, d in ((0, 0), (1, 0), (1, 1), (0, 1)):
+                c = [0, 0, 0]; c[ax] = s; c[u] = a; c[w] = d; cs.append(c)
+            n = nrm(ax, cs[0])
+            if not ends and ax == long_:
+                # the end cap follows the chamfered outline
+                P = [corner(f, c) for c in cs for f in ((u, w) if c[u] == c[w] else (w, u))]
+                P = [p for i, p in enumerate(P) if np.abs(p - P[i - 1]).max() > 1e-9]
+                poly(P, [n] * len(P), n)
+            else: poly([corner(ax, c) for c in cs], [n] * 4, n)
+        for su in (0, 1):
+            for sw in (0, 1):
+                if not C[(ax, su, sw)]: continue
+                c0 = [0, 0, 0]; c0[u] = su; c0[w] = sw; c1 = list(c0); c1[ax] = 1
+                nu, nw = nrm(u, c0), nrm(w, c0)
+                poly([corner(u, c0), corner(w, c0), corner(w, c1), corner(u, c1)], [nu, nw, nw, nu], nu + nw)
+    for i in range(8):
+        c = [i & 1, (i >> 1) & 1, (i >> 2) & 1]
+        k = sum(C[(ax, c[(ax + 1) % 3], c[(ax + 2) % 3])] for ax in range(3))
+        if k < 2: continue
+        P = [corner(f, c) for f in range(3)]; Ns = [nrm(f, c) for f in range(3)]
+        if np.linalg.norm(np.cross(P[1] - P[0], P[2] - P[0])) > 1e-10: poly(P, Ns, sum(Ns))
+    V = np.array(V); N = np.array(N); return Geo(V, N, boxuv(V, N), F)
+
+
+_BEV = {}
+
+
+def bevelled(sx, sy, sz, b, skip='', ends=True):
+    key = (round(sx, 4), round(sy, 4), round(sz, 4), round(b, 4), skip, ends)
+    g = _BEV.get(key)
+    if g is None: g = _BEV[key] = g_bevel(sx, sy, sz, b, skip, ends)
+    return g
+
+
+def project(g, s=1.0, grain=False, off=(0, 0)):
+    """Box-project UVs one triangle at a time, splitting vertices where the projection changes, so no
+    triangle is smeared across two projections. grain runs v along the longest side of the piece.
+    Returns the geometry and, when vertices were split, the source index of each."""
+    t = g.v[g.f]; fn = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
+    # lean on the shading normals a little, which keeps chamfers with a neighbouring face
+    d = norm(fn) + 0.3 * g.n[g.f].mean(1)
+    ax = np.abs(d).argmax(1); side = ax * 2 + (d[np.arange(len(d)), ax] > 0)
+    idx = None
+    if (side == side[0]).all():
+        V, N, F, S_ = g.v, g.n, g.f, np.full(len(g.v), side[0])
+    else:
+        key = g.f * 6 + side[:, None]; u, inv = np.unique(key.ravel(), return_inverse=True)
+        if len(u) == len(np.unique(g.f)):
+            V, N, F = g.v, g.n, g.f; S_ = np.zeros(len(V), int); S_[g.f.ravel()] = np.repeat(side, 3)
+        else: idx = u // 6; V, N, F, S_ = g.v[idx], g.n[idx], inv.reshape(-1, 3), u % 6
+    a = S_ // 2; sg = np.where(S_ % 2, 1.0, -1.0); uv = np.zeros((len(V), 2))
+    m = a == 0; uv[m] = np.c_[-V[m, 2] * sg[m], V[m, 1]]
+    m = a == 1; uv[m] = np.c_[V[m, 0], -V[m, 2]]
+    m = a == 2; uv[m] = np.c_[V[m, 0] * sg[m], V[m, 1]]
+    if grain:
+        ext = np.ptp(g.v, 0); L = int(np.argmax(ext))
+        # axes feeding (u, v) for each projection
+        for p, (iu, iv) in enumerate(((2, 1), (0, 2), (0, 1))):
+            if iu == L and ext[iu] > ext[iv] * 1.3:
+                m = a == p; uv[m] = uv[m][:, ::-1] * (-1, 1)
+    return Geo(V, N, uv * s + off, F), idx
+
+
 def g_lathe(prof, n=16, hard=40, a0=0, a1=TAU, sx=1, sz=1):
     """prof [(r, y)] from bottom to top (outside faces outward)."""
     prof = np.asarray(prof, float); full = abs(a1 - a0 - TAU) < 1e-6
@@ -423,9 +524,23 @@ PALETTE = {  # class: (rough, metal)
 }
 
 
+# Detail surface under each palette class. Their texture coordinates are worked out at load (view/project.js).
+SURF = {'matte': 'dmatte', 'semi': 'dpaint', 'satin': 'dpaint', 'gloss': 'dgloss', 'metal': 'dmetal', 'dull': 'diron', 'chrome': None}
+# Where a surface goes when a group may not spend another draw call on it.
+NEAR = {'dcard': 'dgrain', 'dgrain': 'dpaint', 'dcanvas': 'dmatte', 'dsack': 'dgloss', 'dsheet': 'dmetal', 'diron': 'dmetal', 'dmetal': 'diron',
+        'dgloss': 'dpaint', 'dpaint': 'dmatte', 'dmatte': 'dpaint'}
+METALS = {'dmetal', 'diron', 'dsheet'}
+
+
 class Kit:
     def __init__(self, name, seed=1):
         mxb.reset(); self.name = name; self.mats = {}; self.groups = {}; self.M = [np.eye(4)]; self.rnd = random.Random(seed)
+        # surf_of: palette class or key -> detail surface. bev: automatic chamfer in metres for plain boxes (0 off).
+        # bev_where(kit, centre, sorted sides) scales or refuses that chamfer.
+        self.surf_of = dict(SURF); self.surf_m = 1.0; self.bev = 0.0; self.bev_min = 0.03; self.bev_where = None; self.bev_ends = True; self.plain = ()
+        self.local = {}; self.proxy = {}; self.nbev = 0; self.clean_uv = True; self.over = None
+        # surf_in: {group prefix: {surface: surface}}; surf_max: most surfaces per group; flat_groups keep plain colours
+        self.surf_in = {}; self.surf_max = 6; self.surf_least = 0.4; self.flat_groups = ('skyline',); self.surf_ex = {}
         self.shade = None; self.protos = {}; self.insts = []; self.atlas = {}; self.marks = {}; self.zone = None; self.zoned = {}; self.raw = set()
         ap = os.path.join(HERE, 'atlas.json')
         if os.path.exists(ap): self.atlas = json.load(open(ap))
@@ -436,8 +551,9 @@ class Kit:
         if tint: ex['tint'] = tint
         self.mats[key] = dict(kind='lib', name=f'lib_{mid}__{key}', mid=mid, ex=ex, uv=uv); return key
 
-    def col(self, key, c, cls='satin'):
-        self.mats[key] = dict(kind='col', name=f'pal_{cls}', cls=cls, c=lin(rgb(c)), uv=1.0); return key
+    def col(self, key, c, cls='satin', surf=None):
+        """surf names the detail surface under the colour; by default the palette class decides."""
+        self.mats[key] = dict(kind='col', name=f'pal_{cls}', cls=cls, c=lin(rgb(c)), uv=1.0, surf=surf, key=key); return key
 
     def tex(self, key, name, uv=1.0, tint=None, box=False, **ex):
         """Runtime-bound texture. tint is baked into vertex colour so several keys share one draw call."""
@@ -519,7 +635,7 @@ class Kit:
         M = self.M[-1] if m is None else self.M[-1] @ m
         w = xf(g, M); d = self.mats[mat]
         if world_uv is None: world_uv = (d['kind'] == 'lib' and self.cur == 'static') or d.get('box', False)
-        uv = boxuv(w.v, w.n, d['uv']) if world_uv else w.uv * d['uv']
+        uv = boxuv(w.v, w.n, d['uv']) if world_uv and not (self.clean_uv and d['kind'] == 'tex' and len(w.f) > 2) else w.uv * d['uv']
         c = None
         if d['kind'] in ('col', 'tex'):
             c = d['c'] if tint is None else lin(rgb(tint))
@@ -527,15 +643,59 @@ class Kit:
         if self.shade is not None and d['kind'] in ('col', 'tex'):
             k = self.shade(w.v, w.n); k = k[:, None] if np.ndim(k) == 1 else k
             c = (np.ones((len(w.v), 3)) if c is None else c) * k
-        w = Geo(w.v, w.n, uv, w.f)
+        if world_uv and self.clean_uv and d['kind'] == 'tex' and len(w.f) > 2:
+            w, idx = project(w, d['uv'])
+            if idx is not None and c is not None: c = c[idx]
+        else: w = Geo(w.v, w.n, uv, w.f)
+        if d['kind'] == 'col': self.local[id(w)] = (w, self.surface(d, self.over))
         if self.zone: self.zoned[id(w)] = self.zone
         if getattr(self, 'mute', False): self.nocast.add(id(w))
         self.groups[self.cur]['parts'].setdefault(d['name'], []).append((w, c))
         self.byname = getattr(self, 'byname', {}); self.byname.setdefault(d['name'], d)
         return w
 
+    def moved(self, g, m):
+        """A transformed copy of emitted geometry that keeps its surface."""
+        w = xf(g, m); rec = self.local.get(id(g))
+        if rec: self.local[id(w)] = (w, rec[1])
+        px = self.proxy.get(id(g))
+        if px: self.proxy[id(w)] = (w, px[1], m @ px[2])
+        return w
+
+    @contextlib.contextmanager
+    def on(self, surf):
+        """Palette geometry built inside takes this detail surface."""
+        keep, self.over = self.over, surf
+        try: yield self
+        finally: self.over = keep
+
+    def _auto(self, mat, s, m, skip):
+        """Chamfer for a box authored without one."""
+        if not self.bev or len(skip) > 3: return 0.0
+        d = self.mats[mat]
+        if d['kind'] not in ('col', 'tex') or mat in self.plain or getattr(self, 'cheap', False) or self.cur in self.flat_groups or self.cur == '_ghost': return 0.0
+        ex = d.get('ex', {})
+        if ex.get('alpha') or ex.get('unlit') or ex.get('emit_k') or d.get('tex', '').startswith(('fac', 'signs', 'decal', 'roof')): return 0.0
+        a, mid, c = sorted(s)
+        if a < self.bev_min or mid < self.bev_min * 2.5 or c < 0.12: return 0.0
+        k = self.bev_where(self, (self.M[-1] @ m)[:3, 3], (a, mid, c)) if self.bev_where else 1
+        if not k: return 0.0
+        self.nbev += 1
+        return min(self.bev * k * (1.6 if a > 0.4 else 1.0), a * 0.2)
+
+    def _box(self, mat, s, b, skip, m, **k):
+        e = self._auto(mat, s, m, skip) if b == 0 else 0
+        if not e:
+            w = self.add(mat, g_box(*s, max(b, 0), skip), m, **k)
+            if b > 0 and getattr(self, 'plain_shade', False): self.proxy[id(w)] = (w, (s, skip), self.M[-1] @ m)
+            return w
+        q = sorted(s); w = self.add(mat, bevelled(*s, e, skip, self.bev_ends and q[2] < q[1] * 8), m, **k)
+        self.proxy[id(w)] = (w, (s, skip), self.M[-1] @ m)   # shadow stand-ins use the plain box
+        return w
+
     def box(self, mat, c, s, b=0.0, yaw=0, pitch=0, roll=0, skip='', **k):
-        return self.add(mat, g_box(*s, b, skip), T(*c) @ R(yaw, pitch, roll), **k)
+        """b < 0 keeps the edges sharp where automatic chamfers are on."""
+        return self._box(mat, s, b, skip, T(*c) @ R(yaw, pitch, roll), **k)
 
     def span(self, mat, x0, y0, z0, x1, y1, z1, b=0.0, skip='', **k):
         x0, x1 = sorted((x0, x1)); y0, y1 = sorted((y0, y1)); z0, z1 = sorted((z0, z1))
@@ -544,6 +704,8 @@ class Kit:
 
     def cyl(self, mat, a, b, r, r2=None, n=12, caps=True, bev=0.0, **k):
         a, b = np.asarray(a, float), np.asarray(b, float); L = np.linalg.norm(b - a); r2 = r if r2 is None else r2
+        if bev == 0 and self.bev and caps and n >= 10 and min(r, r2) > 0.08 and L > 0.03 and self._auto(mat, (r * 2, r * 2, max(L, .2)), T(*((a + b) / 2)), ''):
+            bev = min(self.bev, r * .15, L * .25)
         if bev > 0: prof = [(0, 0), (r - bev, 0), (r, bev), (r2, L - bev), (r2 - bev, L), (0, L)]
         elif caps: prof = [(0, 0), (r, 0), (r2, L), (0, L)]
         else: prof = [(r, 0), (r2, L)]
@@ -565,6 +727,9 @@ class Kit:
     def ext(self, mat, pts, d, c=(0, 0, 0), plane='xy', b=0.0, yaw=0, **k):
         """plane 'xy' extrudes along z; 'zy' maps (a,b)->(z,y) extruding along x; 'xz' maps (a,b)->(x,z) extruding along y."""
         kw = {q: k.pop(q) for q in ('caps', 'hard') if q in k}
+        if b == 0 and self.bev and d > self.bev_min and len(pts) <= 24:
+            e = np.ptp(np.asarray(pts, float), 0); b = self._auto(mat, (e[0], e[1], d), T(*c), '')
+        b = max(b, 0)
         g = g_extrude(pts, d, b, **kw)
         P = {'xy': np.eye(4), 'zy': np.array([[0, 0, -1, 0], [0, 1, 0, 0], [1, 0, 0, 0], [0, 0, 0, 1.]]), 'xz': np.array([[1, 0, 0, 0], [0, 0, 1, 0], [0, -1, 0, 0], [0, 0, 0, 1.]])}[plane]
         if plane == 'xz': g = g_extrude([(a, -bb) for a, bb in pts], d, b, **kw)
@@ -629,7 +794,23 @@ class Kit:
 
     def beam(self, mat, a, b, w, h=None, bev=0.0, up=(0, 1, 0)):
         a, b = np.asarray(a, float), np.asarray(b, float); L = np.linalg.norm(b - a)
-        return self.add(mat, g_box(w, h or w, L, bev), T(*((a + b) / 2)) @ look(b - a, up))
+        m = T(*((a + b) / 2)) @ look(b - a, up)
+        return self._box(mat, (w, h or w, L), bev, '', m)
+
+    @contextlib.contextmanager
+    def trimwork(self):
+        """Small added detail: no automatic chamfers and nothing added to shadow stand-ins."""
+        keep = self.bev, getattr(self, 'mute', False); self.bev = 0.0; self.mute = hasattr(self, 'nocast')
+        try: yield self
+        finally: self.bev, self.mute = keep
+
+    @contextlib.contextmanager
+    def sharp(self, on=True):
+        """Leave boxes built inside without automatic chamfers."""
+        keep = self.bev
+        if on: self.bev = 0.0
+        try: yield self
+        finally: self.bev = keep
 
     def r(self, a=0, b=1): return self.rnd.uniform(a, b)
 
@@ -699,6 +880,56 @@ class Kit:
                 o += len(g.v)
         return ao
 
+    def surface(self, d, over=None):
+        sf = over or d.get('surf') or (self.surf_of[d['key']] if d.get('key') in self.surf_of else self.surf_of.get(d['cls']))
+        return None if sf == 'none' else sf
+
+    def _surfaces(self, gname, items):
+        """Choose the surfaces one group uses, folding minor ones into their nearest relative."""
+        remap = next((v for k, v in self.surf_in.items() if gname.startswith(k)), {})
+        area = {}
+        for sf, g in items:
+            sf = remap.get(sf, remap.get('*', sf)); t = g.v[g.f]
+            area[sf] = area.get(sf, 0) + float(np.linalg.norm(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]), axis=1).sum() / 2)
+        to = {sf: sf for sf in area}; most = self.surf_max if not gname.startswith(('prop_', 'show_', 'hide_', 'proto_')) else min(self.surf_max, 3)
+        while len(area) > 1:
+            sf = min(area, key=area.get)
+            if len(area) <= most and area[sf] >= self.surf_least: break
+            metal = sf in METALS; kin = [o for o in area if o != sf and (o in METALS) == metal]
+            dst = NEAR.get(sf) if NEAR.get(sf) in area else max(kin, key=area.get) if kin else None
+            if dst is None:
+                if len(area) <= most: break
+                dst = max((o for o in area if o != sf), key=area.get)
+            area[dst] += area.pop(sf)
+            for k, v in to.items():
+                if v == sf: to[k] = dst
+        return lambda sf: to[remap.get(sf, remap.get('*', sf))]
+
+    def _dress(self):
+        """Move palette geometry onto shared detail surfaces."""
+        for gname, G in self.groups.items():
+            if gname in self.flat_groups: continue
+            pick = {}
+            for mn, parts in G['parts'].items():
+                d0 = self.byname[mn]
+                if d0['kind'] != 'col': continue
+                for g, c in parts:
+                    rec = self.local.get(id(g)); sf = rec[1] if rec else self.surface(d0)
+                    if sf: pick[id(g)] = (sf, g)
+            if not pick: continue
+            final = self._surfaces(gname, pick.values()); out = {}
+            for mn, parts in G['parts'].items():
+                for g, c in parts:
+                    if id(g) in pick:
+                        sf = final(pick[id(g)][0]); to = f'tx_{sf}__pal'
+                        if to not in self.byname:
+                            ex = dict(self.surf_ex.get(sf, {}))
+                            if self.surf_m != 1: ex['tile'] = self.surf_m
+                            self.byname[to] = dict(kind='tex', name=to, tex=sf, ex=ex, uv=1.0, box=True, c=None)
+                    else: to = mn
+                    out.setdefault(to, []).append((g, c))
+            G['parts'] = out
+
     def export(self, fname=None, ao=None, ao_groups=None, ao_floor=0.35, **kw):
         """ao: occlusion distance in metres for vertex AO (only sensible on non-lib materials)."""
         C = np.array([[1, 0, 0, 0], [0, 0, -1, 0], [0, 1, 0, 0], [0, 0, 0, 1.]]); Ci = np.linalg.inv(C)
@@ -706,6 +937,7 @@ class Kit:
         if getattr(self, 'folded', None): self._fold()
         post = kw.pop('post', None)
         if post: post(ao); ao = None
+        if hasattr(self, 'byname'): self._dress()
         for name, G in self.groups.items():
             a = None
             if callable(ao): a = ao(name, G) if G['parts'] else None
@@ -726,7 +958,7 @@ class Kit:
             ob.matrix_basis = Matrix((C @ m @ Ci).tolist()); tris += len(me.polygons)
         calls += sum(len(meshes['proto_' + n].materials) for n in {n for n, _, _ in self.insts})
         if self.marks: bpy.context.scene['marks'] = json.dumps(self.marks)
-        print(f'[{self.name}] tris={tris} drawcalls~{calls} unique={sum(len(m.polygons) for m in meshes.values())}')
+        print(f'[{self.name}] tris={tris} drawcalls~{calls} unique={sum(len(m.polygons) for m in meshes.values())} bevels={self.nbev}')
         for name, me in meshes.items():
             if len(me.polygons) > 3000: print(f'   {name}: {len(me.polygons)}')
         path = os.path.join(OUT, (fname or self.name) + '.glb'); os.makedirs(OUT, exist_ok=True)

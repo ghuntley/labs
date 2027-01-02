@@ -1,4 +1,5 @@
 import { stage } from '../view/set.js';
+import { sunfall } from '../view/beams.js';
 import { halos } from '../view/kit.js';
 import { crowd, crowdLod } from '../view/crowd.js';
 import { viewer, scatter, trimFigures } from '../view/lod.js';
@@ -22,6 +23,13 @@ export async function build(ctx) {
     env: { env: 0.4, hemi: 1.2, sky: 0xc4d8d0, ground: 0x44443c, fog: [0xaab8b0, 0.0045], sun: { dir: sun, color: 0xfff2dc, intensity: 2.8, at: [-5, 0, -40], r: 70 } },
     sky: { top: 0x7890a0, hor: 0xc4ccc4, sun, cloud: 0.75 }, halo: 0.15,
   });
+  // Sunlight falling through the gaps between the canopies over the market and into the mouth of the passage.
+  const sun = ctx.def.env.sun.dir;
+  for (const [z, l] of [[-44.2, 4], [-54.7, 4.5], [-65.7, 4.5], [-80, 6]]) { const pos = [8.5, 6.2, z]; S.beams.add({ pos, target: sunfall(pos, sun), size: [6, l], spread: 1.1, color: 0xfff0d8, intensity: 2, density: 0.12, soft: 0.7, falloff: 0.7, noise: 0.7, noiseScale: 0.6, aniso: 0.35, near: 40, card: 0 }); }
+  S.beams.add({ pos: [10, 2.2, -26], target: [10, 0.6, -19], size: [5.5, 3.6], spread: 1.1, color: 0xf0f0e0, intensity: 0.6, density: 0.12, soft: 0.7, near: 30, card: 0 });
+  // lamps in the passages and over the door in the yard
+  for (const [x, y, z] of [[10, 4.1, -19], [21, 3.1, -84]]) S.beams.add({ type: 'cone', pos: [x, y, z], target: [x, 0, z], r0: 0.5, radius: 1.8, color: 0xe0f0e8, intensity: 2, soft: 0.85, near: 20, card: 0 });
+  S.beams.add({ type: 'cone', pos: [31.7, 3.0, -78], target: [31.0, 0, -78], r0: 0.1, radius: 1.4, color: 0xffd8a0, intensity: 3, soft: 0.8, near: 20, card: 0 });
   const bulbs = halos(S.M.data('bulbs').map(p => [...p, 0.9, [0.3, 0.22, 0.12]])); root.add(bulbs);
   for (let i = 0; i < 4; i++) { const f = S.props['fruit' + i]; if (f) f.userData.fx = { surface: 'wood', chunks: 14 }; }
 

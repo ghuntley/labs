@@ -1,5 +1,5 @@
 // Repack a Blender-exported GLB with EXT_meshopt_compression.
-// Drops attributes a material does not use, keeps positions and UVs as filtered floats (so node
+// Drops attributes a material does not use (detail surfaces, `tx_d*__pal`, get theirs at load), keeps positions and UVs as filtered floats (so node
 // transforms stay untouched and metre UVs survive), and stores normals and colours in 8 bits.
 //   npm i --prefix /tmp/gt meshoptimizer
 //   node pack.mjs in.glb out.glb [posBits] [uvBits]
@@ -38,7 +38,7 @@ function view(data, count, stride, mode, filter, target) {
 const acc = (o) => accs.push(o) - 1;
 for (const m of J.meshes || []) for (const p of m.primitives) {
   const M = J.materials?.[p.material] || {}, mat = M.name || '';
-  const needUV = /^(lib_|tx_)/.test(mat), needC = /^(pal_|tx_)/.test(mat) || !!M.extras?.vc;
+  const needUV = /^(lib_|tx_)/.test(mat) && !mat.endsWith('__pal'), needC = /^(pal_|tx_)/.test(mat) || !!M.extras?.vc;
   const P = read(p.attributes.POSITION), N = read(p.attributes.NORMAL);
   const U = needUV && p.attributes.TEXCOORD_0 !== undefined ? read(p.attributes.TEXCOORD_0) : null;
   const C = needC && p.attributes.COLOR_0 !== undefined ? read(p.attributes.COLOR_0) : null;
