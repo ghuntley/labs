@@ -1,6 +1,6 @@
 """Paints the front of the hotel: ochre render cracked and fallen away from the brick beneath, sooted round
 the one lit window. Also the lit face of its sign.
-   python3 facade.py [upper lower sign]"""
+   python3 facade.py [upper lower sign grime]"""
 import os, sys, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
@@ -156,5 +156,17 @@ def sign():
     save('sign', c, 88)
 
 
+def grime():
+    """Weathering for the great masses, tiling every 8 m: r tone with rain streaks, g and b the slope of the surface."""
+    n = 512; sh = (n, n)
+    pl = lum(image(f'{SRC}/ph/clay_plaster/diff.jpg', n)); pl = pl / pl.mean() - 1
+    d = image(f'{SRC}/ph/clay_plaster/disp.jpg', n, 'L')
+    broad = spectral(n, 1.8, 71, 2); streak = spectral(n, 1.5, 72, 3, stretch=(6, 1))
+    tone = .5 + pl * .8 + (broad - .5) * .5 - ss(.55, .9, streak) * .3
+    h = nd.gaussian_filter(d, 1.2, mode='wrap') * .6 + spectral(n, 1.6, 73, 4) * .4
+    nm = normal_map(h, 14)
+    save('grime', np.stack([np.clip(tone, 0, 1), nm[..., 0], nm[..., 1]], -1), 85)
+
+
 if __name__ == '__main__':
-    for n in sys.argv[1:] or ['upper', 'lower', 'sign']: globals()[n]()
+    for n in sys.argv[1:] or ['upper', 'lower', 'sign', 'grime']: globals()[n]()

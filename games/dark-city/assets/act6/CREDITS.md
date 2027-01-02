@@ -1,12 +1,12 @@
 # Opening credits
 
-The watch, its dial, the ironwork, the hotel, the vapour and the nebula of the opening were made for this game by the scripts in `tests/dark-city/act6/`.
+The watch, its dial, the ironwork, the towers and train of the descent, the hotel, the vapour and the nebula of the opening were made for this game by the scripts in `tests/dark-city/act6/`.
 
 ## Hand
 
 - "Hand - Realistic" by Dan Ulrich, from Blender Studio's Human Base Meshes bundle v1.4.1 (CC0), https://www.blender.org/download/demo-files/. Mirrored, posed and painted for this game.
 
-## Surfaces worked into the front of the hotel
+## Surfaces worked into the front of the hotel and the weathering of the towers
 
 From Poly Haven (CC0), https://polyhaven.com/license
 
