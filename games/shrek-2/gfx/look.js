@@ -98,9 +98,9 @@ export function measured(id) {
     target: 40 + m.luma * 0.78,
     saturation: clamp(1.0 + (m.sat - 0.5) * 0.3, 0.9, 1.08),
     chroma: clamp(m.sat + 0.04, 0.3, 0.72),
-    contrast: clamp(1.1 + (span - 1.3) * 0.08, 1.05, 1.18),
+    contrast: clamp(1.13 + (span - 1.3) * 0.08, 1.08, 1.2),
     shade: soft(m.shade, 0.1), high: soft(m.high, 0.12),
-    lift: clamp((m.p10 - 25) / 255 * 0.1, 0, 0.01),
+    lift: clamp((m.p10 - 30) / 255 * 0.08, 0, 0.006),
   };
 }
 

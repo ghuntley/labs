@@ -413,7 +413,7 @@ export async function createRenderer(canvas, o = {}) {
       U.s2Misc.value.x = exposure;
 
       if (!post) {
-        renderer.toneMappingExposure = exposure * (1 - (P.fade || 0) * 0.98) * (1 + (P.flash || 0) * calm + (P.whiteout || 0) * 4);
+        renderer.toneMappingExposure = exposure * (1 + 0.3 * look.indoors) * (1 - (P.fade || 0) * 0.98) * (1 + (P.flash || 0) * calm + (P.whiteout || 0) * 4);
         renderer.setRenderTarget(null); renderer.render(scene, camera);
         stats.calls = renderer.info.render.calls; stats.tris = renderer.info.render.triangles; return;
       }

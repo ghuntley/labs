@@ -548,7 +548,8 @@ export function install(mat, f, uni, hook) {
       if (f.rough) s = swap(s, 'roughnessmap_fragment', '#include <roughnessmap_fragment>\n' + f.rough);
       if (f.metal) s = swap(s, 'metalnessmap_fragment', '#include <metalnessmap_fragment>\n' + f.metal);
       if (f.normal || f.keepN) s = swap(s, 'normal_fragment_maps', (f.keepN ? '#ifndef FLAT_SHADED\nnormal = normalize(vNormal);\n#endif\n' : '') + '#include <normal_fragment_maps>\n' + (f.normal || ''));
-      s = swap(s, 'emissivemap_fragment', `#include <emissivemap_fragment>\n${LIGHT_INIT}\n${f.emit || ''}`);
+      s = swap(s, 'emissivemap_fragment', `#include <emissivemap_fragment>\n${LIGHT_INIT}\n${f.weather ? `if (s2Env.y + s2Env.z > 0.) { float up = inverseTransformDirection(normal, viewMatrix).y;
+  diffuseColor.rgb = mix(diffuseColor.rgb * (1. - s2Env.y * .3), vec3(.8, .85, .92), s2Env.z * smoothstep(.3, .8, up) * .8); roughnessFactor = mix(roughnessFactor, min(roughnessFactor, .35), s2Env.y); }` : ''}\n${f.emit || ''}`);
       if (f.out) s = swap(s, 'opaque_fragment', f.out + '\n#include <opaque_fragment>');
     } else {
       s = swap(s, 'map_fragment', surfaceBegin(f) + (f.lib ? surfaceColor(f) : '#include <map_fragment>'));

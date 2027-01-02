@@ -177,7 +177,7 @@ export class Materials {
     if (typeof d.thinAttr === 'string' && /^\w+$/.test(d.thinAttr)) Object.assign(f, { sss: 1, vpars: `attribute float ${d.thinAttr}; varying float vS2Thin;`, vbegin: `vS2Thin = ${d.thinAttr};`, fpars: 'varying float vS2Thin;', emit: 's2Thin = vS2Thin;' });
     const hinted = kind || ['wear', 'grime', 'moss', 'wet', 'macro'].some(k => d[k] !== undefined);
     if ((char && !pom) || d.lite || (!pom && !hinted && (m.transparent || q.detail === 0)) || (kind === 'foliage' && !pom && m.alphaTest > 0) || m.transmission > 0) {
-      put(clean({ ...f, lite: 1 }), uni);
+      put(clean({ ...f, lite: 1, weather: !char && !m.transparent && d.weather !== false && q.detail > 0 ? 1 : 0 }), uni);
       this.custom.add(m); return m;
     }
     const moss = num(d.moss, 0);

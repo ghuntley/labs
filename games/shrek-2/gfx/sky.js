@@ -71,7 +71,7 @@ vec3 skyBase(vec3 d){
   float s = max(dot(d, L), 0.), k = uP.w;
   // broad glow that hugs the horizon, and a tighter halo
   float band = exp(-h * 5. / k) * pow(max(dot(normalize(vec3(d.x, 0., d.z) + 1e-5), normalize(vec3(L.x, 0., L.z) + 1e-5)) * .5 + .5, 0.), 3.) * (1. - smoothstep(.1, .6, L.y));
-  c += uGlowC * uP.z * (pow(s, 8. / k) * .22 + pow(s, 60. / k) * .4 + band * .35);
+  c += uGlowC * uP.z * (pow(s, 8. / k) * .18 + pow(s, 60. / k) * .4 + band * .25);
   return c;
 }
 vec3 skyFog(vec3 c, vec3 d){
@@ -128,7 +128,7 @@ void main(){
     float dn = dens(p, h, ${steps > 16 ? 1 : 0});
     if (dn > .01) {
       float od = 0.;
-      for (int k = 0; k < 5; k++) { float s = .05 * exp2(float(k)); vec3 q = p + L * s; od += dens(q, hgt(q), 0) * s * .7; }
+      for (int k = 0; k < ${steps > 20 ? 5 : 3}; k++) { float s = ${steps > 20 ? '.05 * exp2(float(k))' : '.08 * exp2(float(k) * 1.5)'}; vec3 q = p + L * s; od += dens(q, hgt(q), 0) * s * ${steps > 20 ? '.7' : '1.'}; }
       float lit = max(exp(-od * 5.), exp(-od * 1.2) * .35);
       float amb = s2Sat(h * 1.6);
       vec3 c = mix(uCloudS * (.75 + .45 * amb), uCloudC * 1.1, s2Sat(lit * (.6 + .5 * amb) + amb * .12));
@@ -178,7 +178,7 @@ void main(){
     if (uC.y > 0. && d.y > 0.) {
       vec2 p = mat2(.8, .6, -.6, .8) * (d.xz / (d.y + .3));
       float n = texture2D(tNoise, p * vec2(.18, .4) + uC.zw).r * .6 + texture2D(tNoise, p * vec2(.35, 1.1)).g * .4;
-      c = mix(c, uCloudC, smoothstep(.52, .85, n) * uC.y * .45 * smoothstep(.08, .4, d.y));
+      c = mix(c, uCloudC, smoothstep(.55, .9, n) * uC.y * .35 * smoothstep(.08, .4, d.y));
     }
     // sun
     if (uP.x > 0.) {
