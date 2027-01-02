@@ -21,6 +21,7 @@ export async function build(ctx) {
   const tube = new THREE.Mesh(S.keep(new THREE.CylinderGeometry(0.12, 0.12, 0.5, 10, 6, true).rotateX(Math.PI / 2)), hm); holo.add(tube);
   const ship = new THREE.Mesh(S.keep(new THREE.OctahedronGeometry(0.025)), S.keep(new THREE.MeshBasicMaterial({ color: 0x80ffc0 }))); ship.scale.z = 2; holo.add(ship);
   const blip = new THREE.Mesh(S.keep(new THREE.SphereGeometry(0.025, 8, 6)), S.keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 0.3, 0.2) }))); holo.add(blip);
+  blip.userData.idle = true; // pulses on its own
   const hg = S.sprite([0, 1.3, 1.5], 0x40b0ff, 0.9, 0.35);
   const em = S.sprite([0.1, 0.8, 1.3], 0xff2010, 0.3, 0);
   if (S.emis.red) S.emis.red.userData.fixed = true;
@@ -28,7 +29,7 @@ export async function build(ctx) {
   const trk = S.light([0, 8, 20], 0xff5040, 60, 30, { fixed: true, force: true }), rim = S.light([0, 8, 20], 0x80b0e0, 160, 40, { fixed: true, force: true });
   const halo = S.sprite([0, 0, 0], 0xff3020, 9, 0);
   let cur = base;
-  S.onReset(() => { cur = base; S.setPower(cur); });
+  S.onReset(() => { cur = base; S.setPower(cur); trk?.move(0, 8, 20); rim?.move(0, 8, 20); });
   S.on((dt, rdt, g, c) => {
     const w = c.power ?? base; cur = dt ? cur + (w - cur) * Math.min(1, dt * 5) : w; S.setPower(cur);
     const on = cur > 0.3; holo.visible = on; hg.visible = on;

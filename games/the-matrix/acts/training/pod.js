@@ -11,7 +11,7 @@ export default {
     { id: 'membrane', title: 'Under the skin', film: [1942, 1972], set: 'tr-pods', async run(g) {
       const neo = neoIn(g, [0, -0.25, -0.1, 0], 'lie'); neo.emote('sleep');
       ch(g, { skin: 1, under: 1 }); g.music('dread', { level: 0.3 }); black(g, [0.1, 0, 0]);
-      g.grade({ vignette: 0.8, blur: 0.5 }, true);
+      g.grade({ vignette: 0.7, blur: 0.15 }, true);
       shot(g, [0.5, 0.75, 0.9], [0, 0.4, -0.7], 4, [0.3, 0.8, 0.3], 50);
       g.fadeIn(2); g.sfx('heartbeat');
       await W(g, 1.5);
@@ -186,7 +186,7 @@ export default {
       trin.pose('kneel'); trin.mode = 'fixed';
       await cut(g, async () => {
         await talk(g, 'catch.2', { kind: 'close' });
-        g.grade({ blur: 0.25, vignette: 0.6 });
+        g.grade({ blur: 0.1, vignette: 0.6 });
         mor.walk([10, 0, 1.1, Math.PI]); await W(g, 0.6); mor.stop(); mor.turn(neo, true); mor.pose('kneel'); mor.mode = 'fixed';
         cover(g, neo, mor, 'close', { dur: 2 }); await W(g, 1.2);
         await talk(g, 'welcome', { kind: 'close', with: 'neo' });

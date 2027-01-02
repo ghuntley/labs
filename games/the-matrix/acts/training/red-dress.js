@@ -50,7 +50,7 @@ export default {
         cool -= dt; nag -= dt;
         const p = touching(C, neo.pos);
         if (p && cool <= 0) {
-          p.hit = 2; cool = 0.8; bumps++; shake(g, 0.25); g.sfx('body_fall', { vol: 0.3 }); g.combat.speedMul = 0.45; g.after(0.6, () => { g.combat.speedMul = 1; });
+          p.hit = 2; cool = TUNE.bumpCooldownSec; bumps++; shake(g, 0.25); g.sfx('body_fall', { vol: 0.3 }); g.combat.speedMul = TUNE.bumpSlowMul; g.after(TUNE.bumpSlowSec, () => { g.combat.speedMul = 1; });
           neo.flinch = { dir: [Math.sign(neo.pos[0] - p.x) || 1, 0, -1], k: 0.6, seq: bumps };
           p.x += Math.sign(p.x - neo.pos[0]) * 0.3;
           if (!g.line && bumps <= 6) g.say('bump.' + (2 - bumps % 2), { wait: false });

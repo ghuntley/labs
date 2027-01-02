@@ -9,7 +9,6 @@ export const TUNE = {
   easyMul: 1.5, hardMul: 0.8, // window scale by difficulty
   quickScale: 0.15,           // duration scale in automated quick runs
   // camera
-  camBlendSec: 0.6,
   tightCam: { dist: 2.3, shoulder: 0.35, height: 1.5 },
   deckCam: { dist: 2.8, shoulder: 0.4 },
   // struggle (membrane, cables)
@@ -21,7 +20,7 @@ export const TUNE = {
   // look around
   lookRateRadPerSec: 1.8, lookDwellSec: 0.7, lookConeRad: 0.22,
   // glide / steer
-  steerRate: 2.4, steerDamp: 8,
+  steerRate: 2.4,
   // pipe slide
   pipeSpeedMps: 16, pipeLengthM: 150, pipeHitSlow: 0.5,
   // swim
@@ -31,11 +30,13 @@ export const TUNE = {
   // jump
   runAccelMps2: 5, runMaxMps: 11, jumpCoyoteSec: 0.12, jumpBufferSec: 0.15, jumpWindowM: 4, fallGravity: 14, hangScale: 0.25,
   // crowd
-  crowdCount: 150, crowdSpeedMps: 1.5, crowdBumpM: 0.5, crowdSpanM: 26, crowdLagM: 9, guideMps: 1.35, bumpCooldownSec: 2.5,
+  crowdCount: 150, crowdSpeedMps: 1.5, crowdBumpM: 0.5, crowdSpanM: 26, crowdLagM: 9, guideMps: 1.35, bumpCooldownSec: 0.8, bumpSlowSec: 0.6, bumpSlowMul: 0.45,
   // landing
   landDriftMps2: 2.5, landThrustMps2: 7, landDescendMps: 2.6, landRadiusM: 6,
   // silence
-  stillDriftPerSec: 0.5, stillFixPerSec: 1.3, stillLimit: 1, stillNoisePerSec: 0.35, stillCalmPerSec: 0.25,
+  stillDriftPerSec: 0.5, stillFixPerSec: 1.3, stillNoisePerSec: 0.35, stillCalmPerSec: 0.25,
   // code reading
   readRounds: 3, readSpeed: 0.35,
+  // safety timeouts so nobody is ever stuck
+  activityMaxSec: 90, struggleMaxSec: 40, gaugeMaxSec: 60,
 };

@@ -142,7 +142,7 @@ export default {
       await g.say('panic.2'); g.sfx('jack_out');
       stand(neo, [3.6, 0, 5.2, 0.8]); neo.anim('stumble');
       g.control('walk'); g.combat.walkOnly = true; g.cam.follow({ ...TUNE.deckCam, snap: true });
-      g.grade({ blur: 0.3, aberration: 0.5, vignette: 0.7 });
+      g.grade({ blur: 0.1, aberration: 0.5, vignette: 0.7 });
       const c = chatter(g, ['panic.3', 'panic.4', 'panic.5'], { look: false });
       C.morpheus.walk([4.5, 0, 1.5]);
       await go(g, [6, 0, -1], 'Get away from them', 2); await finish(g, c);
@@ -150,7 +150,7 @@ export default {
       neo.place([5.6, 0, -1, -1.57]); C.morpheus.place(neo.at(0, 0, 1.3)); C.morpheus.turn(neo, true); C.morpheus.pose('kneel'); C.morpheus.mode = 'fixed';
       cover(g, C.morpheus, neo, 'close');
       await g.say('panic.6');
-      await balance(g, { title: 'Hold on to his voice', label: 'Fading', noiseLabel: 'Panic', sec: 6, drift: 0.8, update: s => g.grade({ blur: 0.1 + s.p * 0.4, vignette: 0.5 + s.p * 0.4 }) });
+      await balance(g, { title: 'Hold on to his voice', label: 'Fading', noiseLabel: 'Panic', sec: 6, drift: 0.8, update: s => g.grade({ blur: 0.05 + s.p * 0.3, vignette: 0.5 + s.p * 0.4 }) });
       neo.anim('vomit', { hold: true }); await W(g, 1); g.sfx('body_fall'); await g.fadeOut(1);
     } },
 

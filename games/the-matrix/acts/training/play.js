@@ -1,5 +1,5 @@
 // Bespoke mechanics for the training act, built on g.activity.
-// Every one accepts attack, interact or jump, works on touch, widens after misses and has an autopilot.
+// Every one accepts attack, interact or jump, works on touch, times out safely and has an autopilot.
 import { TUNE, clamp, damp, diff, wrap, D, shake } from './lib.js';
 
 const ACTS = ['attack', 'interact', 'jump'];
@@ -70,13 +70,14 @@ export { GREEN, AMBER, RED };
 
 // Wrapper: shared HUD, flash timer, and a safety timeout so nobody is ever stuck.
 export function act(g, def) {
-  const max = def.max ?? 90;
+  const max = def.max ?? TUNE.activityMaxSec;
   return g.activity({
     kind: def.kind, control: def.control ?? 'none', touch: def.touch || ['attack'], real: def.real,
     state: { draw: hud, flashT: 0, miss: 0, ...def.state },
     init: def.init, end: def.end, bot: def.bot,
     update(s, dt, g, inp) {
       if (s.flashT > 0) s.flashT -= dt;
+      if (def.late && TUNE.on.lateHint && !s.lateShown && s.t > TUNE.lateHintSec) { s.lateShown = true; const h = def.late(s); if (h) { say(s, h, AMBER); s.flashT = 2.5; } }
       const r = def.update(s, dt, g, inp);
       if (r !== undefined && r !== false && r !== null) return r;
       if (s.t > max) return def.timeout ?? 'timeout';
@@ -89,7 +90,7 @@ const botTap = (s, inp, rate = 8) => { const k = Math.floor(s.t * rate); if (k !
 export function struggle(g, o = {}) {
   const per = TUNE.strugglePerPress * (o.ease || 1) * diff(g) * (g.quick ? 4 : 1);
   return act(g, {
-    kind: 'struggle', max: 40, state: { p: 0, title: o.title, sub: g => `Press ${keyName(g)} repeatedly, or hold`, ring: { v: 0, y: 0.74, pulse: 0 } },
+    kind: 'struggle', max: TUNE.struggleMaxSec, late: s => s.p < 0.6 && 'Holding the button works too', state: { p: 0, title: o.title, sub: g => `Press ${keyName(g)} repeatedly, or hold`, ring: { v: 0, y: 0.74, pulse: 0 } },
     update(s, dt, g, inp) {
       if (hit(inp)) { s.p += per; s.ring.pulse = 0.5; o.onPress?.(s); }
       else if (held(inp)) s.p += TUNE.struggleHoldPerSec * dt * (g.quick ? 4 : 1);
@@ -108,7 +109,7 @@ export function steady(g, o = {}) {
   const fill = D(g, o.sec || TUNE.steadyFillSec), band = (o.band || TUNE.steadyBand) * diff(g);
   const centre = t => 0.5 + Math.sin(t * TUNE.steadyDriftHz * 6.283 * (o.drift ?? 1)) * 0.22 + Math.sin(t * 2.1) * 0.03;
   return act(g, {
-    kind: 'steady', max: 60, state: { v: 0.3, p: 0, out: 0, title: o.title, sub: g => `Hold ${keyName(g)} to push, release to ease off`, gauges: [{ label: o.label || 'Steady', v: 0.3, lo: 0, hi: 1 }, { label: o.goal || 'Progress', v: 0 }] },
+    kind: 'steady', max: TUNE.gaugeMaxSec, late: s => s.p < 0.6 && 'Tap in short bursts to stay in the band', state: { v: 0.3, p: 0, out: 0, title: o.title, sub: g => `Hold ${keyName(g)} to push, release to ease off`, gauges: [{ label: o.label || 'Steady', v: 0.3, lo: 0, hi: 1 }, { label: o.goal || 'Progress', v: 0 }] },
     update(s, dt, g, inp) {
       const up = held(inp) || inp.my > 0.3;
       s.vel = damp(s.vel || 0, up ? TUNE.steadyPushPerSec * 0.6 : -TUNE.steadyFallPerSec * 0.6, 6, dt);
@@ -130,7 +131,7 @@ export function timing(g, o = {}) {
   const n = g.quick ? 1 : o.n || 3, sweep = o.sweep || TUNE.timingSweepSec;
   const place = s => { s.c = g.rand.range(0.3, 0.75); s.cool = 0.25; };
   return act(g, {
-    kind: 'timing', max: 60, state: { k: 0, ph: 0, perfect: 0, title: o.title, sub: g => `${keyName(g)} inside the zone`, pips: [0, n], gauges: [{ label: o.label || '', v: 0, lo: 0.4, hi: 0.6 }] },
+    kind: 'timing', max: TUNE.gaugeMaxSec, late: s => s.k < n / 2 && 'Wait for the marker to enter the zone', state: { k: 0, ph: 0, perfect: 0, title: o.title, sub: g => `${keyName(g)} inside the zone`, pips: [0, n], gauges: [{ label: o.label || '', v: 0, lo: 0.4, hi: 0.6 }] },
     init: place,
     update(s, dt, g, inp) {
       s.ph += dt / sweep * (1 + s.k * 0.08); const u = s.ph % 2, v = s.v = u < 1 ? u : 2 - u;

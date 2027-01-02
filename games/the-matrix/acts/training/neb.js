@@ -16,12 +16,12 @@ export default {
       black(g); g.music('mystery', { level: 0.3 });
       await cut(g, async () => {
         await talk(g, ['found.1', 'found.2'], { cam: false });
-        g.grade({ blur: 0.8, exposure: 0.6 }, true); g.fadeIn(1.5);
+        g.grade({ blur: 0.4, exposure: 0.6 }, true); g.fadeIn(1.5);
         shot(g, [0, 1.35, -0.7], trin.eye, 4, null, 55, { roll: 0.3 }); trin.look(neo);
         await g.say('found.3');
       }, { keepCamera: true });
       await g.qte({ kind: 'hold', label: 'Force your eyes open', holdSec: 0.8 });
-      neo.emote('fear'); g.grade({ blur: 0.2, exposure: 0.1 });
+      neo.emote('fear'); g.grade({ blur: 0.08, exposure: 0.1 });
       await cut(g, async () => {
         shot(g, [0, 2.5, -0.2], neo.eye, 3, [0, 2.2, -0.4], 45); await g.say('dead.1');
         shot(g, [0, 1.35, -0.7], mor.eye, 3, null, 50, { roll: -0.2 }); mor.look(neo); await g.say('dead.2');

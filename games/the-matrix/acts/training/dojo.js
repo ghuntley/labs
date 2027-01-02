@@ -23,7 +23,7 @@ async function lesson(g, mor, o) {
       else if (!g.auto) for (const a of o.fallback || []) if (g.input.hit[a]) got += 0.5;
       if (got !== last) { if (Math.floor(got) > Math.floor(last) && o.keys.hits === undefined) g.toast(`${o.word} ${Math.min(need, Math.floor(got))}/${need}`, 1.2); last = got; }
       g.meter(o.word, got / need);
-      if (!hinted && enc.t > TUNE.lateHintSec * 1.5 && got < need / 2) { hinted = true; g.hint(o.hint, 8); }
+      if (!hinted && TUNE.on.lateHint && enc.t > TUNE.lateHintSec * 1.5 && got < need / 2) { hinted = true; g.hint(o.hint, 8); }
       o.update?.(enc, got / need, dt);
     },
     until: (g, enc) => (got >= need && enc.t >= (o.min ?? TUNE.lessonMinSec)) || enc.t > (g.quick ? 3 : o.max || TUNE.lessonMaxSec) || (!real && mor.hp <= hp0 * 0.06),
