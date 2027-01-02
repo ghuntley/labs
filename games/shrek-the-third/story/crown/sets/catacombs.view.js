@@ -85,7 +85,7 @@ export const build = stage(async S => {
     S.light([x, 2.4, z], '#ff9040', 22, 18, { flicker: 'fire', name: 'b' + i });
     return f;
   });
-  const setB = (i, on) => { const f = lit[i]; if (f.visible === on) return; f.visible = on; f.userData.fire?.set?.({ visible: on }); };
+  const setB = (i, on) => { const f = lit[i]; if (!f || f.visible === on) return; f.visible = on; f.userData.fire?.set?.({ visible: on }); };
   S.hooks.brazier = i => setB(i, true);
   S.onReset(() => lit.forEach((_, i) => setB(i, false)));
   S.tick(dt => lit.forEach((f, i) => { if (f.visible) f.userData.update?.(dt); const l = S.state['b' + i]; if (l) l.visible = f.visible; }));

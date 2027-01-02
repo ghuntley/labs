@@ -275,7 +275,7 @@ export default chapter({
         g.emit('smoke', { pos: [0, 12, -17], scale: 4 });
         for (const a of [...G, ...side]) { a.emote('fear'); a.run([a.pos[0] * 0.3, 0, 23], { speed: 6, gait: 'panic_run' }); }
         g.sfx('scream');
-        const sk = prop(g, 'sk', 'c-skewer', dk.at(0.4, 1.05, 0.75), { rot: [0, dk.yaw, 1.45], scale: 1.1 });
+        const sk = prop(g, 'sk', 'c-skewer', dk.at(0.6, 0.08, 1.15), { rot: [0, dk.yaw, 1.57], scale: 1.3 });
         shot(g, dk.at(-0.8, 1.6, 3.4), dk, { fov: 42 });
         await line(g, 'chaos.5', null, { anim: 'eat' }); g.sfx('chomp'); sk.remove();
       });

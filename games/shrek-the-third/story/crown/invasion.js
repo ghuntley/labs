@@ -166,7 +166,7 @@ export default chapter({
         dr.anim('breathe_fire'); g.fx('fire_breath', { actor: dr, to: [-36, 11, 12], dur: 1.4 }); g.sfx('fire_breath'); await beat(g, 1.6);
       });
       dr.place([-23, 0, -2.5, W + 0.6]); dr.pose('idle');
-      fix(g, [-12.6, 7.5, 10], [-34, 10, 2.5], { fov: 64, blend: 0, keep: spots.map(([z, y]) => [-34, y, z]), pad: 1.5, swing: false });
+      fix(g, [-12.6, 7.5, 10], [-34, 10, 2.5], { fov: 64, blend: 0, keep: spots.map(([z, y]) => [-34, y, z]), pad: 1.5, swing: false, dolly: false });
       await fling(g, { text: 'Help Dragon scorch the circling witches', hint: 'Aim and press {attack} to breathe fire', targets: ws, need: 6, from: [-26, 7.4, -0.5], anim: null, flight: 0.35, fx: 'smoke_puff', sfx: 'explosion', button: 'Fire', count: 'Scorched', radius: 0.12,
         onFire(g, to, w, fl) { dr.turn(yawTo(dr.pos, to)); dr.anim('breathe_fire', { speed: 2 }); const m = dr.at(0, 7.4, 3.8); g.fx('fire_breath', { actor: dr, to, dur: 0.45, scale: 0.6 }); g.fx('fireball', { pos: m, to, scale: 1.1, speed: Math.hypot(to[0] - m[0], to[1] - m[1], to[2] - m[2]) / fl }); g.sfx('fire_whoosh'); },
         onHit(g, i, w) { w.data.out = true; w.anim('hit'); const p0 = [...w.pos], p1 = [p0[0] - 30, p0[1] + 18, p0[2] * 3]; g.tween(1, u => { w.pos = mix3(p0, p1, u); w.roll = u * 12; }, linear).then(() => w.show(false)); } });
@@ -207,10 +207,19 @@ export default chapter({
       await hush(g);
       // Villains slip in over the terrace.
       chat(g, 'barricade.7');
+      // Close the pockets behind the tables for the fight.
+      const pens = [{ min: [-8.5, 0, 7.2], max: [-5.5, 4, 9], clip: true }, { min: [-0.5, 0, 8.2], max: [4.5, 4, 9], clip: true }, { min: [-4.7, 0, -3.7], max: [-1.3, 4, -0.1], clip: true }].map(c => g.world.add(c));
+      const keepIn = g.every(() => { const [x, , z] = fi.pos; if (Math.abs(x) > 11 || Math.abs(z) > 9) fi.place([3, 0, -4]); });
       await g.game('defend', { text: 'Hold the library while the others get ready', at: [3, 0, -5], postLabel: 'The passage', dur: 22, r: 4, max: 4, every: 3, label: 'Holding', allies: ['cinderella', 'doris'],
         foes: [{ type: 'dwarf', at: [[-9, 0, -2], [-9, 0, 2]] }, { type: 'pirate', at: [-9, 0, 0] }, { type: 'witch', at: [-8, 0, 2.5] }] });
+      keepIn(); pens.forEach(c => g.world.remove(c));
+      // Leave her on open floor, clear of any nook the brawl pushed her into.
+      const [fx, , fz] = fi.pos; if (Math.abs(fx) > 9.5 || fz > 5.5 || fz < -7.5 || g.world.push([fx, 0, fz], 1.1)) fi.place([1, 0, -4.5, 0.8]);
       L.cinderella.follow(null); L.doris.follow(null); g.kit('explore'); knocks();
-      await act(g, 'hearth', 'Shove the fireplace aside', 'Open the secret passage');
+      // The others step aside so nobody blocks the way to the hearth.
+      const aside = [[-0.6, -6.4], [-1.6, -5.4], [-0.4, -4.6], [-2.6, -6.4], [-3, -5], [5.6, -4.4]];
+      [qu, ...L.all].forEach((a, i) => { const [x, z] = aside[i % 6]; a.solid = false; a.walk([x, 0, z, 1.6], { speed: 3 }); });
+      await act(g, 'hearth', 'Shove the fireplace aside', 'Open the secret passage', { r: 3 });
       fi.place([6.2, 0, -7.6, W]); fi.pose('push');
       fix(g, [5, 3, -2.5], [3.5, 2, -8.5], { fov: 55, keep: [fi, [3, 2, -8.5]] });
       const hearth = g.prop('hearth');

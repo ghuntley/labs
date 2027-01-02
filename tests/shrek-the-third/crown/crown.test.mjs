@@ -123,3 +123,11 @@ test('the camera stays finite on a portrait screen', async () => {
     assert.equal(bad, null);
   }
 });
+
+test('the library fight never strands Fiona', async () => {
+  const ch = await loadChapter('invasion'), beat = ch.beats.findIndex(b => b.id === 'barricade');
+  for (const [seed, difficulty] of [[7, 0], [9, 2], [11, 1], [15, 0]]) {
+    const r = await autoplay(ch, { beat, single: true, seed, difficulty, autoSkip: true, limit: 120 });
+    assert.equal(r.beats.length, 1, `seed ${seed}: ${JSON.stringify(r.stuck)}`);
+  }
+});

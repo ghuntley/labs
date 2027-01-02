@@ -5,7 +5,11 @@ import { block, pillar, room, N, S, E, W } from '../../../core/kit.js';
 const F = { mat: 'wood', cam: false };
 // sofa, Fiona's chair and the coffee table
 const LOUNGE = [block(-3, -3.2, 3.4, 0.9, 1.1, F), block(1.6, -1.6, 1.2, 1, 1.1, F), pillar(-2.6, -0.8, 0.7, 0.6, F)];
-const COLS = [...room(-11, -9, 11, 9, 10, { gaps: [{ side: 'e', at: 0, w: 3.6, h: 5 }, { side: 'n', at: 3, w: 2.6, h: 3 }, { side: 'w', at: 0, w: 7, h: 7.5 }] }),
+// Deep invisible backing so that dashes in a fight cannot pass through the thin walls.
+const back = (x0, z0, x1, z1, o = {}) => ({ min: [x0, -2, z0], max: [x1, 12, z1], clip: true, ...o });
+const BACKING = [back(-30, -20, -11.3, 12), back(-12, 9.3, 12, 20), back(-12, -20, 1.2, -9.3), back(4.8, -20, 12, -9.3), back(1, -20, 5, -16.3), back(1.2, -16, 4.8, -9.4, { id: 'passage' }),
+  back(11.3, -12, 30, -3.3), back(11.3, 3.3, 30, 12), back(26.3, -4, 30, 4), back(11.2, -3.3, 20, 3.3, { id: 'gate' })];
+const COLS = [...BACKING,...room(-11, -9, 11, 9, 10, { gaps: [{ side: 'e', at: 0, w: 3.6, h: 5 }, { side: 'n', at: 3, w: 2.6, h: 3 }, { side: 'w', at: 0, w: 7, h: 7.5 }] }),
     { min: [-11.6, 0, -4], max: [-11, 8, 4], clip: true },
     { min: [1.5, 0, -9.4], max: [4.5, 4, -9], id: 'passage', clip: true },
     ...room(1.5, -16, 4.5, -9.3, 3.4, { skip: 's' }),

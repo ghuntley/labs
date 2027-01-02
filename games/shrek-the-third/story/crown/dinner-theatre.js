@@ -155,7 +155,7 @@ export default chapter({
       fix(g, [0.5, 4.6, 5.5], [0.5, 2.2, -3], { fov: 52 });
       chat(g, 'cake.3', () => { g.sfx('laugh_crowd'); });
       g.call('crowd', 'boo'); g.music('chaos');
-      await lanes(g, { mode: 'dodge', text: 'Dodge the hecklers\' vegetables', at: [0.5, Y, -3, N], width: 4, count: 12, kinds: ['c-tomato', 'c-cabbage', 'c-pie'], from: 6, height: 3.4, every: 0.9, dropScale: 2.4,
+      await lanes(g, { mode: 'dodge', text: 'Dodge the hecklers\' vegetables', at: [0.5, Y, -3, N], width: 4, count: 12, kinds: ['c-tomato', 'c-cabbage', 'c-pie'], from: 4.5, height: 3, every: 0.9, dropScale: 2, scales: { 'c-pie': 1.5 },
         onLand: (g, d) => { if (d.i % 4 === 0) g.sfx('boo', { vol: 0.4 }); }, onHit: () => g.sfx('laugh_crowd', { vol: 0.6 }) });
       g.call('crowd', 'sit'); hold(); unfix(g);
     } },

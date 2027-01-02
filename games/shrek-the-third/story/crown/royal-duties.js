@@ -155,7 +155,7 @@ export default chapter({
         ad.anim('give'); sh.hold('champagne'); sh.anim('take');
       });
       // Warm-up throws at floating targets, then the real thing.
-      const buoys = [[-8, 1, 44], [8, 2, 45], [-12, 4, 50], [12, 4, 49], [-9, 6, 47], [9, 6.5, 48]].map((p, i) => prop(g, 'buoy' + i, 'c-balloon', p, { scale: 3, size: [1.5, 2, 1.5], data: { color: ['#e83a3a', '#f0c030', '#3a8ae8', '#e86ab0'][i % 4] } }));
+      const buoys = [[-8, 1, 44], [8, 2, 45], [-12, 4, 50], [12, 4, 49], [-9, 6, 47], [9, 6.5, 48]].map((p, i) => prop(g, 'buoy' + i, 'c-balloon', p, { scale: 2.2, size: [1.2, 1.5, 1.2], data: { color: ['#e83a3a', '#f0c030', '#3a8ae8', '#e86ab0'][i % 4] } }));
       sh.place([0, 0, 33, S]); ad.place([-4.5, 0, 30, 0.8]); fi.place([4.5, 0, 31, -0.8]); dk.place([5.5, 0, 29.5]); pu.place([-5.5, 0, 29]);
       await g.game('aim', { text: 'Warm up your throwing arm on the festival balloons', targets: buoys.map(b => ({ at: b, r: 0.09, move: [1, 0.6, 0] })), kind: 'apple', label: 'Toss', count: 'Popped', onStep(g, i, ok) { if (ok && buoys[i]) { g.sfx('pop'); g.fx('confetti', { pos: buoys[i].center }); buoys[i].remove(); } } });
       buoys.forEach(b => b.remove());
