@@ -6,6 +6,7 @@ import { U, TEX, FOG_GLSL, patch } from '../gfx/mats.js';
 import { COMMON } from '../gfx/glsl.js';
 import { smooth, rng, clamp, damp } from '../util.js';
 import * as O from '../orbit.js';
+import { windowOn } from './interiors_kit.js';
 
 export { THREE, tree, pine, deadTree, bush, tuft, fern, rock, rockGeo, terrain, fbm2, palm, broadleaf, card, Fleet, model, smooth, rng, clamp, damp, U, TEX, O };
 export const PI = Math.PI, N = PI, S_ = 0, E = PI / 2, W = -PI / 2;
@@ -151,18 +152,13 @@ export function smoke(S, x, y, z, { size = 0.4, rate = 3, col = 0x888888, a = 0.
 }
 
 // ---------------------------------------------------------------- rooms
-// A framed window with nothing but light behind it.
+// A framed window laid on a wall, showing a view chosen to suit the colour of its light.
 export function pane(S, x, y, z, w, h, a, c, gain = 1, blinds = 0) {
   if (S.dry) return;
   S.windows.push({ x, y, z, w, h, a, c, fake: true, floor: 0 });
-  S.k.at(x, y, z, a, k => {
-    for (let i = 0; i < 6; i++) k.panel(+(gain * (0.55 + i * 0.16)).toFixed(2), c, 0, i * h / 6, 0.005, w, h / 6 + 0.002);
-    const n = Math.max(2, Math.round(w / 0.9)), f = 0x2c2a28;
-    for (let i = 0; i <= n; i++) k.box('satin', f, -w / 2 + i * w / n, 0, 0.03, 0.06, h, 0.06, { skip: '' });
-    for (const v of [0, 0.68, 1]) k.box('satin', f, 0, v * h - 0.03, 0.03, w + 0.06, 0.06, 0.06, { skip: '' });
-    k.box('satin', 0x8a8478, 0, -0.08, 0.08, w + 0.2, 0.05, 0.16, { skip: '' });
-    for (let i = 0; i < blinds * 14; i++) k.box('satin', 0x9a9080, 0, h - 0.08 - i * 0.07, 0.08, w, 0.04, 0.01, { skip: '' });
-  });
+  const R = (c >> 16) & 255, B = c & 255, dim = Math.max(R, B) < 0xd0 && B > R;
+  const name = S.viewName || (S.id.startsWith('rc') ? (dim ? 'peak' : 'ridges') : dim ? 'citynight' : R > B + 60 ? 'ridges' : 'compound');
+  windowOn(S, x, y, z, w, h, a, name, { gain: Math.min(1.6, 0.6 + gain), blinds, style: 'wood' });
 }
 export function wallPane(S, r, s, at, y, w, h, c, gain = 1, blinds = 0, light = 1) {
   const [x, z, a] = S.side(r, s, at); pane(S, x, y, z, w, h, a, c, gain, blinds);
