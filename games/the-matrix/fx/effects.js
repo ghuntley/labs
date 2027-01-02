@@ -118,9 +118,9 @@ export function effects(ctx, K) {
       // sustained fire on masonry fills the air with a hanging haze
       if (S.dusty >= 1 && ctx.throttle('haze', 0.3 / Math.max(0.3, ctx.qp))) K.puff(q[0] + out[0] * 0.3, q[1] + out[1] * 0.3, q[2] + out[2] * 0.3, { seq: 'wisp', v: out, speed: 0.8, life: R.range(4, 6), s0: 0.5 * dk, s1: R.range(1.6, 2.4) * dk, color: dust, a: 0.2 * S.dusty, drag: 1.5, grav: -0.03, fin: 0.25, erode: 0.1, dust: 1 });
       if (S.hard > 0.3 && lod > 0.4) {
-        for (let i = K.n(2); i > 0; i--) K.mote(SPR.grit, q[0], q[1], q[2], R.range(0.4, 0.8), 0.1 * k, 0.55 * k, mul(chip, 1.1), { v: R.cone(out, 0.3), speed: R.range(2, 4.5), drag: 3, grav: 6, grow: 2, spin: R.sym(3) });
+        for (let i = K.n(2); i > 0; i--) K.mote(SPR.grit, q[0], q[1], q[2], R.range(0.35, 0.7), 0.08 * dk, 0.32 * dk, mul(chip, 1.1), { v: R.cone(out, 0.3), speed: R.range(2, 4.5), drag: 3, grav: 6, grow: 2, spin: R.sym(3) });
         // fine powder drifting down out of the burst
-        if (K.n(1.2 * air + 0.3)) K.mote(SPR.mist, q[0], q[1], q[2], R.range(0.9, 1.6), 0.12 * dk, R.range(0.45, 0.65) * dk, mul(dust, 1.3), { v: R.cone(out, 0.4), speed: R.range(1.5, 3), drag: 3, grav: 1.2, grow: 3, a: 0.5, spin: R.sym(1) });
+        for (let i = K.n(10 * air); i > 0; i--) K.mote(SPR.dot, q[0], q[1], q[2], R.range(0.7, 1.6), R.range(0.008, 0.016), 0.006, mul(dust, 1.4), { v: R.cone(out, 0.45), speed: R.range(1, 4.5), drag: 3, grav: 1.5, a: 0.8 });
       }
     }
     if (S.chips > 0 && s !== 'fabric' && s !== 'carpet') {
@@ -200,7 +200,7 @@ export function effects(ctx, K) {
       const q = at(), sz = clamp(0.35 + area * 0.35, 0.35, 2.2) * (o.chip ? 0.6 : 1);
       K.puff(q[0], q[1], q[2], { seq: i % 3 ? 'wisp' : 'smoke', v: dirn(), speed: R.range(0.8, 3.5), life: R.range(1.6, 3.4), s0: sz * 0.3, s1: sz * R.range(1.0, 1.7), color: c, a: (o.chip ? 0.42 : 0.5) * air, drag: 2.5, grav: 0.1, floor: fl + sz * 0.3, delay: R() * 0.12, fout: 0.7, dust: 0.9 });
     }
-    if (S.hard >= 0.5 || s === 'dirt') for (let i = K.n(clamp(area * 4, 2, 12) * (o.chip ? 0.5 : 1)); i > 0; i--) { const q = at(); K.mote(SPR.grit, q[0], q[1], q[2], R.range(0.6, 1.1), 0.2, R.range(0.6, 1.1) * clamp(k, 0.6, 2), mul(S.chip, 0.8), { v: dirn(), speed: R.range(2, 5), drag: 2, grav: 8, grow: 2, spin: R.sym(2) }); }
+    if (S.hard >= 0.5 || s === 'dirt') for (let i = K.n(clamp(area * 4, 2, 12) * (o.chip ? 0.5 : 1)); i > 0; i--) { const q = at(); K.mote(SPR.grit, q[0], q[1], q[2], R.range(0.6, 1.1), 0.15, R.range(0.35, 0.6) * clamp(k, 0.6, 1.6), mul(S.chip, 0.8), { v: dirn(), speed: R.range(2, 5), drag: 2, grav: 8, grow: 2, spin: R.sym(2) }); }
     const kind = s === 'fabric' || s === 'carpet' ? null : chipKind(s);
     if (kind) K.chips(kind, p, d, clamp(10 + area * 14 + vol * 6, 8, 70) * Math.max(0.4, S.chips), o.chipColor || S.chip, { speed: o.speed || 4.5, spread: 0.6, size: (kind === 'paper' ? 0.12 : 0.03) * clamp(k, 0.6, 1.8), box, up: 1 });
     if (s === 'metal') K.sparks(p, d, 30 * k, { speed: 8, life: 0.8 });

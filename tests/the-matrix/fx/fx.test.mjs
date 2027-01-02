@@ -227,3 +227,41 @@ test('dressing on props is ignored and crates break into boards', async () => {
   const h = fx.shatter(g, { surface: 'wood' });
   assert.ok(h.bodies.length >= 8); for (const b of h.bodies) { assert.ok(Math.abs(b.p[0]) <= 0.51); assert.ok(Math.min(...b.he) < 0.03); }
 });
+
+test('fire atlas frames stay inside their sheets and run forward', async () => {
+  const { FIRE_ATLAS } = await import('../../../games/the-matrix/fx/fireatlas.js');
+  const { FIRE, fireFrames, fireFrameAt } = await import('../../../games/the-matrix/fx/textures.js');
+  const F = fireFrames(false);
+  for (const [name, S] of Object.entries(FIRE)) {
+    if (Array.isArray(S)) { for (const n of S) assert.ok(FIRE_ATLAS.seqs[n], n); continue; }
+    const [W, H] = S.kind === 1 ? FIRE_ATLAS.size.fire : FIRE_ATLAS.size.flame;
+    for (let i = 0; i < S.n; i++) {
+      const [x, y, w, h, , , hw, hh, t] = FIRE_ATLAS.frames[S.f0 + i];
+      assert.ok(x >= 0 && y >= 0 && x + w <= W && y + h <= H && hw > 0 && hh > 0, `${name} ${i}`);
+      if (i) assert.ok(t > FIRE_ATLAS.frames[S.f0 + i - 1][8], `${name} ${i} time`);
+    }
+    let last = -1; for (let u = 0; u <= 1; u += 0.05) { const f = fireFrameAt(S, F.time, u); assert.ok(f >= last && f <= S.n - 1); last = f; }
+  }
+});
+
+test('fire protection touches only fire colours and restores the table', async () => {
+  const { FireGrade, fireWeight } = await import('../../../games/the-matrix/fx/grade.js');
+  assert.equal(fireWeight(1, 1, 1), 0); assert.equal(fireWeight(0.5, 0.3, 0.2), 0); assert.ok(fireWeight(3, 0.3, 0) > 0.9);
+  const n = 16, data = new Uint8Array(n * n * n * 4).fill(100), lutB = { image: { width: n, depth: n, data } };
+  const G = new FireGrade({ sys: { post: { lutB } } }, { lut: { n, lo: -11, hi: 6.5 } });
+  G.set(1); G.update(true, 0.1); assert.ok(data.some(v => v !== 100));
+  G.update(false, 2); assert.ok(data.every(v => v === 100));
+});
+
+test('emitters lit by an elevator blast wait for it; dust thins under sustained fire', async () => {
+  const { fx, run } = await makeFx();
+  fx.spawn('explosion', { pos: [0, 1, -3], dir: [0, 0, 1], kind: 'elevator', dur: 1 });
+  fx.emit('smoke', { pos: [0, 2, -1] });
+  const smoke = () => fx.ctx.vol.pool.live.filter(p => !p.fire && p.age >= 0).length;
+  run(0.5, 1 / 30); assert.equal(smoke(), 0);
+  run(1.5, 1 / 30); assert.ok(smoke() > 0);
+  fx.clear();
+  const first = fx.ctx.haze(); let last = first; for (let i = 0; i < 60; i++) last = fx.ctx.haze();
+  assert.equal(first, 1); assert.ok(last < 0.6);
+  run(12, 0.1); assert.equal(fx.ctx.haze(), 1);
+});

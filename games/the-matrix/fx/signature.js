@@ -108,9 +108,19 @@ export function signature(ctx, K, E) {
       if (e.o.drive !== false) B.effect('morph', env);
       const ch = B.chest(), mo = 0.4 + 0.6 * (ctx.R.settings?.motion ?? 1);
       // pull the card toward the camera so it covers the body
-      const tc = unit(sub(ctx.camPos, ch), [0, 0, 1]), q = add([ch[0], f[1] + h * 0.52, ch[2]], tc, 0.35);
-      ctx.dist.put(DK.shimmer, q[0], q[1], q[2], 0.55 * e.scale, 2.4 * env * mo, t, 0, 0, 0, 1, 0, (h * 0.62) / 0.55, 0.1, c[0], c[1], c[2], 0.12 * env, seed, 1);
-      const hd = B.joint('head'), q2 = add(hd, tc, 0.3);
+      const tc = unit(sub(ctx.camPos, ch), [0, 0, 1]), hd = B.joint('head');
+      let q = add([ch[0], f[1] + h * 0.52, ch[2]], tc, 0.35), hw = 0.55 * e.scale, asp = (h * 0.62) / 0.55;
+      if (hd[1] - f[1] < h * 0.6) { // lying or crouched: fit the card to the pose as the camera sees it
+        const rt = unit(cross(UP, tc), [1, 0, 0]), up = cross(tc, rt); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+        for (const j of ['headTop', 'hips', 'handL', 'handR', 'footL', 'footR']) {
+          const o = sub(B.joint(j), ch), x = o[0] * rt[0] + o[1] * rt[1] + o[2] * rt[2], y = o[0] * up[0] + o[1] * up[1] + o[2] * up[2];
+          x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+        }
+        q = add(add(add(ch, rt, (x0 + x1) / 2), up, (y0 + y1) / 2), tc, 0.35);
+        hw = Math.max(0.35, (x1 - x0) / 2 + 0.25); asp = Math.max(0.35, (y1 - y0) / 2 + 0.25) / hw;
+      }
+      ctx.dist.put(DK.shimmer, q[0], q[1], q[2], hw, 2.4 * env * mo, t, 0, 0, 0, 1, 0, asp, 0.1, c[0], c[1], c[2], 0.12 * env, seed, 1);
+      const q2 = add(hd, tc, 0.3);
       ctx.dist.put(DK.shimmer, q2[0], q2[1] + 0.08, q2[2], 0.24, 3.5 * env * mo, t, 0, 0, 0, 1, 0, 1.2, 0.1, c[0], c[1], c[2], 0.1 * env, seed + 5, 1);
       if ((tick -= dt) <= 0) {
         tick = 1 / 30;

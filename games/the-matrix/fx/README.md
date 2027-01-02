@@ -27,7 +27,7 @@ Everything here is cosmetic. Simulation code calls `g.fx` and `g.emit`; view cod
 | `tracer` | `to` or `dir`, `speed` (m/s), `length`, `hostile`, `wake: false`. |
 | `shell` | `dir` is the ejection direction, `weapon` picks the casing. |
 | `brass_rain` | `count` (40), `dur` (1.5), `size`. |
-| `impact` | `normal`, `dir`, `surface`, `prop` (id), `obj` (Object3D to chip), `chip: true/false`, `decal: false`. Leaves a hole. Flesh bleeds, water splashes. Repeated hits chip breakable masonry props. |
+| `impact` | `normal`, `dir`, `surface`, `prop` (id), `obj` (Object3D to chip), `chip: true/false`, `decal: false`. Leaves a hole. Flesh bleeds, water splashes. Repeated hits chip breakable masonry props. Dust thins out as sustained fire fills the air. |
 | `bullet_hole` | `normal`, `surface`. Merged with an `impact` at the same point. |
 | `sparks` | `dir` or `normal`, `count`, `speed`, `spread` 0..1, `dur`, `omni`. |
 | `blood` | `dir` of the shot. `kind: 'pool'` spreads a pool on the floor over `dur`. `decal: false`. |
@@ -54,9 +54,9 @@ Everything here is cosmetic. Simulation code calls `g.fx` and `g.emit`; view cod
 | Effect | Options and notes |
 | --- | --- |
 | `explosion` | `kind: 'default' \| 'ground' \| 'air' \| 'elevator' \| 'crash'`. `radius` (3.2 m × `scale`). `dir` biases the blast. `smokeColor`, `wave: false`, `push: false`, `debris: false`, `decal: false`, `screen: false`. |
-| `explosion` `'elevator'` | Fire rolling out of a doorway along `dir`. `size: [w,h,_]`, `reach` (9 m), `dur` (2.6). `scale` above 1 is softened, so 1 to 2.5 suits a lobby. |
-| `explosion` `'crash'` | Helicopter fireball. `normal` or `dir` points out of the building. Defaults to `scale` 3.5; 4 to 6 suits a tower. `glass: false`. |
-| `fireball` | Slower bloom. `dir`, `radius` (2.4 m), `dur` (2.2). Skipped when an `elevator` blast fires beside it in the same frame. |
+| `explosion` `'elevator'` | Fire rolling out of a doorway along `dir`. `size: [w,h,_]`, `reach` (9 m), `dur` (2.6). `scale` above 1 is softened, so 1 to 2.5 suits a lobby. `fire` and `smoke` emitters started beside it in the same frame wait until the blaze dies down. |
+| `explosion` `'crash'` | Helicopter fireball. `normal` or `dir` points out of the building. Defaults to `scale` 3.5; 4 to 6 suits a tower. `dur` is how long it burns before smoke takes over (1 s). `glass: false`. |
+| `fireball` | Slower bloom. `dir`, `radius` (2.4 m), `dur` (2.2). Skipped when an `elevator` or `crash` blast fires beside it in the same frame. |
 | `shockwave` | `kind: 'ground' \| 'air' \| 'wall' \| 'cone'` (inferred from height, `normal`, `dir`), `radius` (4.5 m), `dur`, `strength`, `glow`, `dust: false`. |
 | `sound_rings` | `dir`/`normal` (faces the camera otherwise), `count`, `gap`, `dur`, `radius`, `speed`, `strength`, `glow`. |
 | `flash` | `dur`, `intensity`, `screen` (bool or amount). |
@@ -109,7 +109,7 @@ Common: `pos`/`at`, `size` (box centred on `pos`), `dir`, `to`, `scale`, `color`
 
 ## Bullets
 
-`fx.bullets(list)` mirrors `{pos, vel, from, t, frozen, hostile}`. Optional: `id`, `dir`, `weapon`, `scale`, `trail` (bool or 0..1; automatic in slow motion), `trailLength`, `trailRadius`, `staged`, `falling`/`dropped`, `rest`, `hidden`, `noDrop`. A frozen round that leaves the list falls to the floor by itself.
+`fx.bullets(list)` mirrors `{pos, vel, from, t, frozen, hostile}`. Optional: `id`, `dir`, `weapon`, `scale` (the round itself grows with its square root), `trail` (bool or 0..1; automatic in slow motion), `trailLength`, `trailRadius`, `staged`, `falling`/`dropped`, `rest`, `hidden`, `noDrop`. A frozen round that leaves the list falls to the floor by itself.
 
 ## Destruction
 
@@ -156,15 +156,17 @@ All take `pos` (centre), `w`, `h` (or `size`), `yaw` or `normal`, `color`, `pare
 
 Helpers created inside a set's `build()` live with the set. Helpers created later are removed at the next beat reset unless `persist: true`.
 
-`fx.distort({kind, pos, r0, r1, life, str, normal, color, glow, width, param, delay})` with kinds `ring lens haze shimmer glitch arcs sphere swirl`. `fx.light(pos, color, intensity, dur, range)`. `fx.overlay(channel, amount, dur, {color, delay})` with channels `flash glitch tunnel warp whiteout vignette speed`. `fx.setWind(v)`, `fx.setLighting(o)`, `fx.register(name, (e, kit, ctx) => …)`, `fx.stats()`. Tuning lives in `tuning.js`.
+`fx.distort({kind, pos, r0, r1, life, str, normal, color, glow, width, param, delay})` with kinds `ring lens haze shimmer glitch arcs sphere swirl`. `fx.light(pos, color, intensity, dur, range)`. `fx.overlay(channel, amount, dur, {color, delay})` with channels `flash glitch tunnel warp whiteout vignette speed`. `fx.setWind(v)`, `fx.setLighting(o)`, `fx.register(name, (e, kit, ctx) => …)`, `fx.stats()`. `fx.trim()` frees transient effects, parked sets and scene copies between chapters. Tuning lives in `tuning.js`.
 
 ## Renderer hooks (optional, on `R`)
 
 - `R.fxScene` or `R.getSceneBuffers()` → `{color, depth}` textures of the main pass. Otherwise fx copies them from the bound framebuffer.
 - `R.fxLight` → `{sunDir, sunColor, ambient, ground, exposure, lightGain}`. `exposure` multiplies emissive values; `lightGain` multiplies intensities sent to `flashLight` (20 ≈ muzzle flash). Also accepted as `def.env.fxLight`.
+- `R.fxLight` may also give `sceneExposure`, `key`, `interior`, `fog`, `fogDensity`, `fog2` and `lights`. `R.gradeColor(r, g, b)` lets fx calibrate fire colour against a custom grade.
+- While fire burns under a grade that drains warm highlights, fx temporarily restores that narrow corner of the renderer's grading table (`TUNE.fireProtect`, 0 disables).
 - `R.fxAddLight({type, pos, color, intensity, range})` → a light or `{set(o), remove()}` for sustained lights.
 - fx objects carry `userData.fx = true`; translucent ones also `noAO`, `noShadow`, `noDepth`.
 
 ## Development
 
-`node --test tests/the-matrix/fx/fx.test.mjs`. Screenshots: `node tests/the-matrix/fx/shoot.mjs all --out /tmp/fxshots` (`--args hdr=1` renders through an HDR target with bloom). `replay.mjs <chapter>` feeds a chapter's real events through fx headless; `ingame.mjs --ch <id> --beat n --on <effect>` captures them in the game. Textures rebuild with the scripts in `tests/the-matrix/fx/art/`.
+`node --test tests/the-matrix/fx/fx.test.mjs`. Screenshots: `node tests/the-matrix/fx/shoot.mjs all --out /tmp/fxshots` (`--args hdr=1` renders through an HDR target with bloom). `replay.mjs <chapter>` feeds a chapter's real events through fx headless; `ingame.mjs --ch <id> --beat n --on <effect>` captures them in the game. `WEBKIT=1` renders in WebKit and `--legacy` hides float render targets. Textures rebuild with the scripts in `tests/the-matrix/fx/art/`; `pack_fire.py` needs the CC0 sources listed in `assets/fx/CREDITS.md`.

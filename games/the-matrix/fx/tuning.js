@@ -96,7 +96,7 @@ export const TUNE = {
   // explosions
   explosionRadiusM: 3.2,
   crashScale: 3.5,              // default size of a 'crash' explosion
-  crashBurnSec: 1.15,            // how long a crash burns before black smoke takes over
+  crashBurnSec: 1.0,             // how long a crash burns before black smoke takes over
   explosionLight: 50,
   explosionLightSec: 1.4,
   explosionSmokeSec: 5,

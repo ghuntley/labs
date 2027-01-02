@@ -118,20 +118,20 @@ export function blasts(ctx, K, E) {
     // white-hot core, blooming inside the glass
     for (let i = 0; i < hero(3); i++) {
       const d = around(i * 2.1 + R(), 0.8), q = add(c, d, rad * 0.15);
-      K.fire(q[0], q[1], q[2], { seq: 'roll', v: d, speed: rad * 1.0, drag: 2.5, life: T * R.range(0.6, 0.8), s0: rad * 0.35, s1: rad * R.range(0.6, 0.75), heat: 2.6, cool: 0.5, delay: lag + i * 0.04, grav: -rad * 0.1, grow: 5, bias: rad * 0.3, to: 0.85 });
+      K.fire(q[0], q[1], q[2], { seq: 'roll', v: d, speed: rad * 1.0, drag: 2.5, life: T * R.range(0.6, 0.8), s0: rad * 0.3, s1: rad * R.range(0.5, 0.62), heat: 2.6, cool: 0.5, delay: lag + i * 0.04, grav: -rad * 0.1, grow: 5, bias: rad * 0.3, to: 0.85 });
     }
     // A few large bodies rather than many small ones: one heart and a handful of lobes.
     const body = (q, seq, s, o) => K.fire(q[0], q[1], q[2], { seq, s0: s * 0.8, s1: s, from: 0.05, color: dark, color1: dark1, grav: -rad * 0.06, grow: 4, spin: R.sym(0.06), fout: 0.4, erode: 0.12, cool: 0.3, ...o, burn: (o.burn || T) / o.life });
-    body(c, 'blast1', rad * 1.15, { life: 7, heat: 1.5, v: nrm || UP, speed: rad * 0.35, drag: 1.2, delay: lag + 0.05, rot: R.sym(0.4), spin: 0.03, bias: rad * 0.1 });
+    body(c, 'blast1', rad * 1.05, { life: 7, heat: 1.5, v: nrm || UP, speed: rad * 0.35, drag: 1.2, delay: lag + 0.05, rot: R.sym(0.4), spin: 0.03, bias: rad * 0.1 });
     const n = hero(5), a0 = R() * 6.283;
     for (let i = 0; i < n; i++) {
       const d = around(a0 + (i / n) * 6.283 + R.sym(0.35), R.range(0.2, 0.7)), q = add(c, d, rad * 0.25);
-      body(q, ['blast1', 'blast2', 'blast3'][i % 3], rad * R.range(0.65, 0.85), { v: d, speed: rad * R.range(1.0, 1.6), drag: 2.4, life: R.range(5.5, 7), burn: T * R.range(0.85, 1.3), heat: R.range(1.15, 1.45), delay: lag + 0.08 + R() * 0.25, rot: R.sym(1.2) });
+      body(q, ['blast1', 'blast2', 'blast3'][i % 3], rad * R.range(0.6, 0.8), { v: d, speed: rad * R.range(1.0, 1.5), drag: 2.4, life: R.range(5.5, 7), burn: T * R.range(0.85, 1.3), heat: R.range(1.15, 1.45), delay: lag + 0.08 + R() * 0.25, rot: R.sym(1.2) });
     }
     // a couple of late pockets still glowing at the rim
     for (let i = 0; i < hero(3); i++) {
       const d = around(a0 + 1 + i * 2.3 + R.sym(0.5), R.range(0.3, 0.8)), q = add(c, d, rad * R.range(0.6, 0.9));
-      body(q, i % 2 ? 'blast2' : 'blast1', rad * R.range(0.45, 0.6), { v: d, speed: rad * 0.35, drag: 1.5, life: R.range(4, 5), burn: T * R.range(1.0, 1.5), heat: 1.0, cool: 0.5, delay: lag + T * R.range(0.5, 0.9), from: 0.2, fin: 0.08, bias: rad * 0.3 });
+      body(q, i % 2 ? 'blast2' : 'blast1', rad * R.range(0.45, 0.6), { v: d, speed: rad * 0.35, drag: 1.5, life: R.range(4, 5), burn: T * R.range(0.9, 1.3), heat: 0.95, cool: 0.6, delay: lag + T * R.range(0.5, 0.9), from: 0.2, fin: 0.08, bias: rad * 0.3 });
     }
     aftermath(c, rad * 1.1, kk, { n: 8, delay: lag + T * 1.3, life: 1.8, color: dark, color1: [0.1, 0.1, 0.11], dir: nrm, a: 0.6 });
     if (e.o.debris !== false) {
@@ -192,7 +192,7 @@ export function blasts(ctx, K, E) {
     const top = fl + room - 0.6;
     // Keep the front short of a camera looking straight down the corridor.
     const toCam = (ctx.camPos[0] - base[0]) * d[0] + (ctx.camPos[2] - base[2]) * d[2];
-    const far = toCam > 4 ? Math.min(reach, Math.max(reach * 0.6, toCam - 5)) : reach;
+    const far = toCam > 4 ? Math.min(reach, Math.max(reach * 0.6, toCam - 4)) : reach;
 
     // the door stays full of fire: a standing column with bursts climbing out of it
     const tall = Math.min(h * 1.3, room * 0.95), wide = Math.max(w, 1.6);
