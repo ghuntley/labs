@@ -173,9 +173,10 @@ export default S.chapter({
       }, { keep: true });
       // pluck one round out of the air
       const r = { pos: neo.at(0.08, 1.6, 0.72), dir: [0, 0, -1], s: 0.04, trail: 0 }; G.rounds.push(r);
-      shot(g, neo.at(1.15, 1.6, 0.45), neo.at(0, 1.55, 0.4), { fov: 42 });
-      // seen from Neo's right, forward is screen right
-      await seek(g, { text: 'Pluck a bullet from the air', sub: 'Reach for it', targets: [{ x: 0.6, y: 0.12 }], r: 0.2, sfx: 'click', step: s => { neo.ik.handR = { pos: neo.at(0.1, 1.5 + s.y * 0.3, 0.45 + s.x * 0.3), w: 0.8 }; } });
+      // seen from Neo's right, forward is screen right; narrow screens look along his arm
+      if (g.aspect < 1) shot(g, neo.at(0.75, 1.75, -0.55), neo.at(0.05, 1.55, 0.6), { fov: 42 });
+      else shot(g, neo.at(1.15, 1.6, 0.45), neo.at(0, 1.55, 0.4), { fov: 42 });
+      await seek(g, { text: 'Pluck a bullet from the air', sub: 'Reach for it', from: [-0.5, -0.4], targets: [{ x: 0.6, y: 0.12, at: r.pos }], r: 0.2, sfx: 'click', step: s => { neo.ik.handR = { pos: mix3(neo.at(0.15, 1.35, 0.3), r.pos, s.reach), w: 0.8 }; } });
       neo.ik = {};
       await scene(g, async () => {
         neo.hands.R = null; const D = q(g, 5), k = D / g.clip('inspect_bullet').dur, take = evAt(g, 'inspect_bullet', 'take', 0.5) * k, drop = evAt(g, 'inspect_bullet', 'drop', 1.95) * k;

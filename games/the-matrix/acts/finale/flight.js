@@ -1,7 +1,7 @@
 import lines from './lines/flight.js';
 import * as S from './lib/stage.js';
 import { holdOn, seek, survey, act, pressed } from './lib/play.js';
-import { show, transmission, earpiece, title, relays, caption, keyName } from './lib/screens.js';
+import { show, transmission, earpiece, title, relays, hud, keyName } from './lib/screens.js';
 import { airborne, glide, fly } from './lib/fly.js';
 const { begin, hold, q, hero, npc, go, shot, on, orbit, scene, talk, chatter, reply, qte, add, local, clamp, carry, evAt, easeOut } = S;
 
@@ -44,7 +44,7 @@ function prompt(g, text, o = {}) {
   return act(g, { kind: 'prompt', touch: ['interact'], state: {},
     update(s, dt, g, inp) { if ((s.t > 0.3 && pressed(inp)) || s.t > (o.max ?? 30)) { g.sfx(o.sfx || 'ui_ok'); return true; } },
     bot(s, inp) { if (s.t > 0.6) inp.tap('interact'); },
-    draw(c, w, h, s, g) { c.globalAlpha = clamp(s.t - 0.3, 0, 1) * (0.65 + 0.35 * Math.sin(s.t * 3)); c.translate(0, h * 0.3); caption(c, w, h, text, `Press ${keyName(g, 'interact')}`); } });
+    draw(c, w, h, s, g) { const D = hud(c, w, h, g); c.globalAlpha = clamp(s.t - 0.3, 0, 1) * (0.75 + 0.25 * Math.sin(s.t * 3)); D.caption(text, `${D.touch ? 'Tap' : 'Press'} ${keyName(g, 'interact')}`, { dock: 'bottom' }); } });
 }
 function glimpse(g, F, list) {
   const k = (F.glimpse = (F.glimpse || 0) + 1);

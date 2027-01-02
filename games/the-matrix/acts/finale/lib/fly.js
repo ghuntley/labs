@@ -1,7 +1,7 @@
 // Free flight over downtown for the closing chapter. Pure simulation.
 import { T, clamp, lerp, damp, dist, sub, norm, madd, mix3, wrap, diff } from './stage.js';
-import { caption, ring, keyName } from './screens.js';
-import { project } from './play.js';
+import { hud, ring, keyName, MONO } from './screens.js';
+import { project, say, measure, viewFov } from '../../../core/layout.js';
 
 export const heading = (yaw, pitch) => [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
 const pitchTo = (a, b) => Math.atan2(b[1] - a[1], Math.hypot(b[0] - a[0], b[2] - a[2]));
@@ -29,7 +29,7 @@ export function fly(g, a, o) {
   const F = g.fin, C = o.course, n = C.length;
   const rings = C.map((p, i) => ({ pos: p, dir: norm(sub(C[i + 1] || p, C[i - 1] || a.pos)), r: T.flyRingM, k: 0 }));
   F.rings = rings;
-  const s0 = { yaw: a.yaw, pitch: 0, v: T.flyCruiseMps, turn: 0, climb: 0, i: 0, since: 0, idle: 0, boost: 0, burst: 0, boomed: false, free: !n, freeT: 0, end: 0, aspect: 16 / 9, flash: 0, camYaw: a.yaw, camPitch: 0, bump: 0, streak: 0, perfect: 0 };
+  const s0 = { yaw: a.yaw, pitch: 0, v: T.flyCruiseMps, turn: 0, climb: 0, i: 0, since: 0, idle: 0, boost: 0, burst: 0, boomed: false, free: !n, freeT: 0, end: 0, flash: 0, held: 0, camYaw: a.yaw, camPitch: 0, bump: 0, streak: 0, perfect: 0 };
   let S = s0;
   const cam = (c, dt, rdt) => {
     const s = S, k = rdt ? 1 : 0;
@@ -41,7 +41,9 @@ export function fly(g, a, o) {
     const back = sub(pos, mid), l = Math.hypot(...back), hit = g.world.raycast(mid, norm(back), l + 0.5, 'cam');
     if (hit) pos = madd(mid, norm(back), Math.max(1.5, hit.t - 0.5));
     c.pos = pos; c.look = madd(mid, f, 14); c.look[1] += 0.8;
-    c.fov = T.flyFovDeg + T.flyFovBoostDeg * s.boost + s.flash * 6; c.roll = -s.turn * 0.12; c.yaw = s.camYaw; c.aperture = 0; c.focusOverride = d;
+    // narrow screens already widen the view, so keep the boost kick inside the limit
+    const base = g.aspect < 1.2 ? Math.min(T.flyFovDeg, (100 - T.flyFovBoostDeg) / (viewFov(10, g.aspect) / 10)) : T.flyFovDeg, kick = g.aspect < 1.2 ? 10 / viewFov(10, g.aspect) : 1;
+    c.fov = base + (T.flyFovBoostDeg * s.boost + s.flash * 6) * kick; c.roll = -s.turn * 0.12; c.yaw = s.camYaw; c.aperture = 0; c.focusOverride = d;
   };
   const pass = (s, off) => {
     const r = rings[s.i], clean = off < r.r * 0.45;
@@ -67,15 +69,16 @@ export function fly(g, a, o) {
       let tx = clamp(inp.mx, -1, 1), ty = clamp(inp.my + (inp.down.jump ? 1 : 0) - (inp.down.dodge || inp.down.crouch ? 1 : 0), -1, 1);
       const mouse = Math.abs(inp.lookX) + Math.abs(inp.lookY) > 1e-4;
       s.idle = tx || ty || mouse ? 0 : s.idle + dt;
+      const touch = inp.device === 'touch', gain = touch ? T.flyTouchGain : T.flyMouseGain;
       s.turn = damp(s.turn, tx, T.flySteerK, dt); s.climb = damp(s.climb, ty, T.flySteerK, dt);
-      s.yaw -= s.turn * T.flyTurnRadPerSec * dt + inp.lookX * T.flyMouseGain;
-      s.pitch = clamp(s.pitch + s.climb * T.flyPitchRadPerSec * dt - inp.lookY * T.flyMouseGain, -T.flyMaxPitchRad, T.flyMaxPitchRad);
+      s.yaw -= s.turn * T.flyTurnRadPerSec * dt + inp.lookX * gain;
+      s.pitch = clamp(s.pitch + s.climb * T.flyPitchRadPerSec * dt - inp.lookY * gain, -T.flyMaxPitchRad, T.flyMaxPitchRad);
       if (!ty && !mouse && !target) s.pitch = damp(s.pitch, 0, 0.8, dt);
 
       // gentle guidance toward the next ring; firmer when the player lets go or struggles
       if (target) {
         const lost = s.since > T.flyAssistAfterSec;
-        const k = (s.idle > 0.6 ? T.flyAssistIdle : T.flyAssist) * diff(g, 1.6, 1, 0.6) * (lost ? 2.5 : 1) + (g.input.assist ? 0.5 : 0);
+        const k = (s.idle > 0.6 ? T.flyAssistIdle : T.flyAssist) * diff(g, 1.6, 1, 0.6) * (lost ? 2.5 : 1) + (g.input.assist ? 0.5 : 0) + (touch ? T.flyTouchAssist : 0);
         // when a tower is in the way, aim above it first
         if ((s.chk = (s.chk || 0) - dt) <= 0) { s.chk = 0.25; s.blocked = !g.world.clear([a.pos[0], a.pos[1] + 1, a.pos[2]], target.pos, 'cam'); }
         const dy = wrap(yawTo(a.pos, target.pos) - s.yaw), dp = (s.blocked ? Math.max(0.7, pitchTo(a.pos, target.pos)) : pitchTo(a.pos, target.pos)) - s.pitch;
@@ -86,6 +89,12 @@ export function fly(g, a, o) {
 
       // speed
       if (inp.consume('attack') && !inp.down.attack) s.latch = !s.latch;
+      // on touch a quick tap latches the boost and holding it boosts for as long as the thumb stays
+      if (touch) {
+        if (inp.down.sprint) s.held += dt;
+        else if (s.held > 0 || inp.hit.sprint) { if (s.held < T.flyTapSec && Math.hypot(inp.mx, inp.my) < 0.9) s.latch = !s.latch; else s.latch = false; s.held = 0; }
+        inp.consume('sprint');
+      }
       const want = s.latch || inp.down.sprint || inp.down.attack || inp.down.focus || inp.down.heavy || s.burst > 0;
       if (want && !s.want) g.sfx('whoosh_cine', { vol: 0.5 }); s.want = !!want;
       s.boost = damp(s.boost, want ? 1 : 0, 3, dt);
@@ -124,7 +133,8 @@ export function fly(g, a, o) {
         if (s.i >= n) { if (!o.linger?.()) return { perfect: s.perfect }; s.linger = true; }
       } else if (s.free) {
         s.freeT += dt;
-        if (inp.consume('interact') && !inp.down.interact && s.freeT > 1) s.ending = true;
+        // a tap ends free flight for touch players and for devices that only deliver taps
+        if (inp.consume('interact') && (!inp.down.interact || touch) && s.freeT > 1) s.ending = true;
         s.end = clamp(s.end + ((inp.down.interact || s.ending) && s.freeT > 1 ? dt / T.flyEndHoldSec : -dt), 0, 1);
         if (s.end >= 1 || s.freeT > T.flyFreeMaxSec || (g.auto && s.freeT > (o.autoFree ?? 4))) return { perfect: s.perfect };
       }
@@ -140,37 +150,42 @@ export function fly(g, a, o) {
   });
 
   function draw(c, w, h, s, g) {
-    s.aspect = w / h;
     // speed streaks
     if (s.boost > 0.05) {
+      const rx = w / 2 * 1.58, ry = h / 2 * 2;
       c.strokeStyle = `rgba(230,255,240,${0.12 * s.boost})`; c.lineWidth = 1; c.beginPath();
       for (let i = 0; i < 22; i++) {
-        const an = i * 2.39996, u = (s.t * 2.2 + i * 0.618) % 1, r0 = (0.55 + u * 0.5) * h, r1 = r0 + h * 0.12 * s.boost, cx = Math.cos(an) * 1.4, cy = Math.sin(an);
+        const an = i * 2.39996, u = (s.t * 2.2 + i * 0.618) % 1, r0 = 0.55 + u * 0.5, r1 = r0 + 0.12 * s.boost, cx = Math.cos(an) * rx, cy = Math.sin(an) * ry;
         c.moveTo(w / 2 + cx * r0, h / 2 + cy * r0); c.lineTo(w / 2 + cx * r1, h / 2 + cy * r1);
       }
       c.stroke();
     }
-    const t = rings[s.i], dev = g.input.device;
-    const steer = `${keyName(g, 'move')} to steer`;
+    const t = rings[s.i], dev = g.input.device, D = hud(c, w, h, g), L = D.L;
+    const steer = D.touch ? 'Stick or drag to steer' : `${keyName(g, 'move')} to steer`;
+    const boost = D.touch ? `tap or hold ${keyName(g, 'sprint')} to boost` : `hold ${keyName(g, dev === 'pad' ? 'attack' : 'sprint')} to boost`;
+    let d = 0;
     if (t) {
-      if (s.t < 9) { c.globalAlpha = clamp(9 - s.t, 0, 1); caption(c, w, h, o.text || 'Fly through the rings', `${steer}  ·  hold ${keyName(g, dev === 'pad' ? 'attack' : 'sprint')} to boost`); c.globalAlpha = 1; }
-      const [x, y, z] = project(g, t.pos, s.aspect), d = Math.round(dist(a.pos, t.pos));
-      let X = x * w, Y = y * h; const off = z <= 0 || x < 0.05 || x > 0.95 || y < 0.08 || y > 0.92;
-      if (off) {
-        const dy = wrap(yawTo(a.pos, t.pos) - s.camYaw), dp = pitchTo(a.pos, t.pos) - s.camPitch, an = Math.atan2(-dp, -dy);
-        X = w / 2 + Math.cos(an) * w * 0.4; Y = h / 2 + Math.sin(an) * h * 0.36;
-        c.save(); c.translate(X, Y); c.rotate(an); c.fillStyle = '#4dff88'; c.shadowColor = '#000'; c.shadowBlur = 6; c.beginPath(); c.moveTo(18, 0); c.lineTo(-8, -13); c.lineTo(-2, 0); c.lineTo(-8, 13); c.fill(); c.restore();
+      d = Math.round(dist(a.pos, t.pos));
+      const [x, y, z] = project(g, t.pos, w, h);
+      if (z <= 0 || x < w * 0.05 || x > w * 0.95 || y < h * 0.08 || y > h * 0.92) {
+        const dy = wrap(yawTo(a.pos, t.pos) - s.camYaw), dp = pitchTo(a.pos, t.pos) - s.camPitch, an = Math.atan2(-dp, -dy), Z = L.clear;
+        c.save(); c.translate(Z.cx + Math.cos(an) * (Z.w / 2 + (L.tall ? 0 : w * 0.12)), Z.cy + Math.sin(an) * Z.h / 2); c.rotate(an); c.fillStyle = '#4dff88'; c.shadowColor = '#000'; c.shadowBlur = 6; c.beginPath(); c.moveTo(18, 0); c.lineTo(-8, -13); c.lineTo(-2, 0); c.lineTo(-8, 13); c.fill(); c.restore();
       }
-      c.font = `600 ${Math.round(Math.max(13, h / 44))}px ui-monospace, Menlo, monospace`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#dfffe8'; c.shadowColor = '#000'; c.shadowBlur = 6;
-      c.fillText(`${d} m`, X, Y + (off ? 30 : Math.min(h * 0.2, (t.r / Math.max(d, 5)) * h * 0.9 + 16)));
-    } else if (s.free) {
-      caption(c, w, h, 'The city is yours', `Hold ${keyName(g, 'interact')} when you are ready to finish`);
-      if (s.end > 0) ring(c, w / 2, h * 0.7, h * 0.05, s.end, keyName(g, 'interact'));
     }
-    c.shadowColor = '#000'; c.shadowBlur = 6; c.fillStyle = '#dfffe8'; c.textBaseline = 'middle';
-    const px = Math.round(Math.max(14, h / 36)); c.font = `600 ${px}px ui-monospace, Menlo, monospace`;
-    c.textAlign = 'left'; c.fillText(`ALT ${String(Math.round(a.pos[1])).padStart(3, ' ')} m`, w * 0.04, h * 0.9); c.fillText(`${String(Math.round(s.v * 3.6)).padStart(3, ' ')} km/h`, w * 0.04, h * 0.9 + px * 1.5);
-    if (n) c.fillText(`${s.i} / ${n}`, w * 0.04, h * 0.9 - px * 1.5);
-    if (s.msgT > 0 && s.msg) { c.globalAlpha = Math.min(1, s.msgT * 2); c.textAlign = 'center'; c.fillStyle = '#8dffb0'; c.font = `600 ${Math.round(px * 1.3)}px system-ui, sans-serif`; c.fillText(s.msg, w / 2, h * 0.3); }
+    // readouts: a column at the left edge where there is one, otherwise a single strip
+    const size = Math.max(12, Math.round(D.small * 0.85)), opt = { size, font: MONO, weight: 700, color: '#dfffe8' };
+    const lead = t ? `RING ${s.i + 1}/${n}  ${d} m` : n ? `${n}/${n} RINGS` : '';
+    const alt = `ALT ${Math.round(a.pos[1])} m`, spd = `${Math.round(s.v * 3.6)} km/h`;
+    if (L.left && L.left.h >= size * 6 && L.left.w >= 150) {
+      const text = [lead, alt, spd].filter(Boolean).join('\n'), o = { ...opt, align: 'left', max: L.left.w }, m = measure(c, text, o), r = D.take('left', m.h, m.w);
+      say(c, text, r.x, r.cy, o);
+    } else D.note([lead, alt, spd].filter(Boolean).join(' · '), { ...opt, dock: L.tall ? 'top' : 'bottom' });
+    if (s.msgT > 0 && s.msg) { c.globalAlpha = Math.min(1, s.msgT * 2); D.note(s.msg, { dock: 'top', size: Math.round(D.px * 1.25), color: '#8dffb0' }); c.globalAlpha = 1; }
+    if (t) {
+      if (s.t < T.flyHintSec) { c.globalAlpha = clamp(T.flyHintSec - s.t, 0, 1); D.caption(o.text || 'Fly through the rings', `${steer}  ·  ${boost}`, { dock: 'bottom' }); c.globalAlpha = 1; }
+    } else if (s.free) {
+      D.caption('The city is yours', D.touch ? `Tap ${keyName(g, 'interact')} when you are ready to finish` : `Hold ${keyName(g, 'interact')} when you are ready to finish`);
+      if (s.end > 0) { const G = D.gauge(1.2); ring(c, G.x, G.y, G.r, s.end, D.key(G, 'interact')); }
+    }
   }
 }
