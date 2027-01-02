@@ -11,6 +11,7 @@ import * as C from '../../../games/the-matrix/acts/rescue/common.js';
 import * as M from '../../../games/the-matrix/acts/rescue/mech.js';
 import * as F from '../../../games/the-matrix/acts/rescue/flight.js';
 import * as H from '../../../games/the-matrix/acts/rescue/hud.js';
+import { duelAt } from '../../../games/the-matrix/acts/rescue/layout.js';
 import { TUNE } from '../../../games/the-matrix/acts/rescue/tuning.js';
 import { recorder, problems, SIZES } from '../tools/overlay.mjs';
 
@@ -139,6 +140,18 @@ test('minigun by touch: touching a target locks on, and the reticle stays on a p
   }
 });
 
+test('minigun aim help leaves a deliberate drag where the player put it', async () => {
+  const w = 390, h = 844, r = await rig(gun([[-2, 0, -4]], 1e6), { set: 'gov-air', aspect: w / h });
+  r.draw(w, h); r.g.input.press('attack'); await r.run(2);
+  assert.ok(r.s.lock); const y0 = r.s.y, dir = y0 > 0 ? 1 : -1;
+  // 60 px in slivers, as a slow thumb delivers them at 120 Hz
+  await r.run(0.5, g => { g.input.lookX = dir * 2 * 0.0065; });
+  assert.equal(r.s.lock, null);
+  const y1 = r.s.y; assert.ok(Math.abs(y1 - y0) > 0.06, `moved ${y1 - y0}`);
+  await r.run(0.6); assert.ok(Math.abs(r.s.y - y1) < 0.005, 'stays put');
+  await r.run(1.5); assert.ok(r.s.lock, 'then help resumes while the trigger is held');
+});
+
 test('rope by touch: one thumb can hold and lean', async () => {
   const r = await rig(g => M.strain(g, { dur: 6, lean: true, fail: 'dropped' }), { autoMash: true });
   r.g.input.press('interact'); let leant = 0;
@@ -189,6 +202,19 @@ test('program search: finger-sized cells, tap to pick and tap again to load', as
   }
 });
 
+test('program search: every program shows on common screens, and arrows page on tiny ones', async () => {
+  for (const [w, h] of views) { const r = await rig(g => M.search(g, {})); r.draw(w, h); assert.equal(r.s.grid.arrow, 0, `${w}x${h}`); }
+  for (const [w, h] of [[568, 320], [375, 667], [667, 375]]) {
+    const r = await rig(g => M.search(g, {})); r.draw(w, h);
+    const target = r.s.items.findIndex(i => i.code === 'B-212');
+    for (let n = 0; n < 8; n++) {
+      const L = r.s.grid; if (target >= L.start && target < L.start + L.vis * L.across) break;
+      assert.ok(L.arrow >= 44); tap(r.s, L.gx + L.cw * L.across + L.arrow / 2, L.gy + 10); await r.run(0.05); r.draw(w, h);
+    }
+    const L = r.s.grid, k = target - L.start; assert.ok(k >= 0 && k < L.vis * L.across, `${w}x${h}`);
+  }
+});
+
 test('the stunt button keeps its place in the touch layout', async () => {
   const lists = new Set(); let shown = false;
   await autoplay('lobby', { beat: 1, single: true, limit: 14, each(g) {
@@ -213,6 +239,17 @@ test('scripted shots keep their speaker in frame on a portrait screen', async ()
     } });
   }
   assert.ok(seen > 40); assert.deepEqual(lost, []);
+});
+
+test('the bullet-time orbit holds Neo in frame on a portrait screen', async () => {
+  let seen = 0;
+  await autoplay('bullet-time', { beat: 1, single: true, aspect: 390 / 844, each(g) {
+    if (g.scale > 0.1 || g.cam.mode !== 'custom') return;
+    seen++;
+    // knees in front of where he stood, head well behind
+    for (const p of [duelAt(0, 0.5, 0.4), duelAt(0, 0.9, -1.0)]) { const q = H.project(g, p, 390, 844); assert.ok(q && q[0] > 0 && q[0] < 390 && q[1] > 0 && q[1] < 844, `${p} at ${q}`); }
+  } });
+  assert.ok(seen > 30);
 });
 
 test('no browser features that Safari lacks', () => {

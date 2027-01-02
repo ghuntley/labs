@@ -51,7 +51,9 @@ for (const s of list) {
       if (s.after) await run(s.after, s.warm ?? Math.min(s.after, 0.5));
       if (s.eval) await new Function('g', 'V', 'T', `return (async()=>{${s.eval}})()`)(g, V, T);
       if (s.cam) T.camera(s.cam.slice(0, 3), s.cam.slice(3, 6), s.cam[6] || 50);
-      for (let i = 1; i < (s.settle ?? 2); i++) await tick(true); await T.step(dt, 1);
+      for (let i = 1; i < (s.settle ?? 2); i++) await tick(true);
+        // Undrawn frames swallow camera cuts, so reset the renderer's history and let it settle.
+        V.cuts = -1; V.frame(g, 0, 0); for (let i = 0; i < (s.draws ?? 3); i++) await T.step(dt / 2, 1);
     }, { s, d });
     if (s.until && !s.keep) cur = '';
     const f = `${dir}/${s.out}.jpg`; mkdirSync(dirname(f), { recursive: true });

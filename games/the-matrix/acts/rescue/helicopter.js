@@ -495,7 +495,8 @@ export default chapter({
         neo.place([CX - 0.2, LY, L.z0 + 3.2]); t.place([CX + 1.0, LY, L.z0 + 3.4]); m.place('sage');
         neo.turn(m, true); t.turn(m, true); m.turn(t, true);
         // The three of them small against the skyline.
-        push(g, [CX + 4.2, LY + 2.6, L.z0 + 11.5], [CX - 0.6, LY + 0.9, L.z0 + 3.5], { to: [CX + 3.4, LY + 2.2, L.z0 + 10.2], fov: 50, dur: 4, aperture: 0.05, keep: [m, neo, t] });
+        if (narrow(g) > 0.4) { m.place([CX - 1.6, LY, L.z0 + 4.6]); m.turn(t, true); neo.turn(m, true); t.turn(m, true); push(g, [CX + 1.6, LY + 3.0, L.z0 + 11.5], [CX - 0.3, LY + 1.0, L.z0 + 3.8], { to: [CX + 1.3, LY + 2.7, L.z0 + 10.6], fov: 46, dur: 4, aperture: 0.05, keep: [m, neo, t] }); }
+        else push(g, [CX + 4.2, LY + 2.6, L.z0 + 11.5], [CX - 0.6, LY + 0.9, L.z0 + 3.5], { to: [CX + 3.4, LY + 2.2, L.z0 + 10.2], fov: 50, dur: 4, aperture: 0.05, keep: [m, neo, t] });
         m.look(t); t.look(m); neo.look(m);
         await g.say('path.1');
       }, { keepCamera: true });

@@ -192,12 +192,13 @@ export function minigun(g, h, neo, o) {
   };
   return act(g, {
     kind: 'minigun', control: 'none', touch: ['attack'], draw: H.drawGun,
-    state: { y: 0, p: 0.05, cy: 0, cp: 0, view: null, pointed: false, spin: 0, rot: 0, heat: 0, over: 0, hull: 1, on: false, hitT: 0, hurt: 0, targets: [], aim: [0, 1, 0], friend: o.friend?.chest, danger: false, acc: 0, n: 0, warnT: 0, firing: false, pause: 0, kills: 0, ff: 0, lock: null, burst: 0, manual: 0 },
+    state: { y: 0, p: 0.05, cy: 0, cp: 0, view: null, pointed: false, spin: 0, rot: 0, heat: 0, over: 0, hull: 1, on: false, hitT: 0, hurt: 0, targets: [], aim: [0, 1, 0], friend: o.friend?.chest, danger: false, acc: 0, n: 0, warnT: 0, firing: false, pause: 0, kills: 0, ff: 0, lock: null, burst: 0, manual: 0, dragged: 0 },
     init(s) { st = s; spawnWave(s); },
     update(s, dt, g, inp) {
       const piv = gunPivot(h);
       // aim: stick and mouse, slowed over a target
-      const touch = onTouch(inp) && !g.auto, helped = g.input.assist || g.opts.assist || g.difficulty === 0;
+      // The shell offers aim help on touch and gamepad.
+      const touch = onTouch(inp) && !g.auto, helped = ((g.auto || inp.device !== 'keys') && (g.input.assist || g.opts.assist)) || g.difficulty === 0;
       const assist = helped ? 1.6 : 1;
       let near = null, nd = 1e9, na = null;
       for (const t of s.targets) if (t.a.alive) { const a = angOf(t.a.chest), d = Math.hypot(a[0] - s.y, a[1] - s.p); if (d < nd) { nd = d; near = t; na = a; } }
@@ -208,7 +209,7 @@ export function minigun(g, h, neo, o) {
       if (kx || ky || !s.view?.free) s.pointed = false; else if (inp.lookX || inp.lookY) s.pointed = true;
       if (s.lock && !s.lock.a.alive) s.lock = null;
       s.burst -= dt; s.manual -= dt;
-      let edge = 0;
+      let edge = 0; const y0 = s.y, p0 = s.p;
       // A tap too quick to be seen held still earns a short burst.
       for (const tp of s.taps || []) if (s.view && tp.held < T.gunTouchTapSec && tp.moved < 20) {
         if (!s.grabbed) { s.lock = nearestOnScreen(s, tp.x, tp.y); if (!s.lock) setAim(s, ...under(s, tp.x, tp.y)); }
@@ -238,7 +239,9 @@ export function minigun(g, h, neo, o) {
         // The shell reports a thumb drag at 0.0065 rad per pixel; bring that close to the picture's own scale.
         let lx = inp.lookX * 0.6, ly = inp.lookY * 0.6;
         if (touch && s.view) { const k = T.gunTouchDragGain / H.focal(g, s.view.w, s.view.h) / 0.0065; lx = inp.lookX * k; ly = inp.lookY * k * 1.25; }
-        if (touch && Math.abs(lx) + Math.abs(ly) > 0.004) { s.lock = null; s.manual = 0.8; }
+        // A slow drag arrives in slivers, so add them up.
+        s.dragged = s.dragged * Math.exp(-dt * 8) + Math.abs(lx) + Math.abs(ly);
+        if (touch && s.dragged > T.gunTouchManualRad) { s.lock = null; s.manual = T.gunTouchManualSec; }
         setAim(s, s.y - kx * T.gunAimPerSec * 0.5 * slowK * dt - lx, s.p + ky * T.gunAimPerSec * 0.4 * slowK * dt - ly);
         // Holding the trigger alone walks the gun from target to target.
         if (touch && helped && held(inp) && !s.lock && s.manual <= 0 && near) s.lock = near;
@@ -255,7 +258,12 @@ export function minigun(g, h, neo, o) {
         }
         s.cp = damp(s.cp, s.p * 0.45, 5, dt);
       } else { const follow = s.pointed || fin ? 0.15 : 0.45; s.cy = damp(s.cy, s.y * follow, 5, dt); s.cp = damp(s.cp, s.p * follow, 5, dt); }
-      if (near && !s.lock && nd < cone && (kx || ky || assist > 1)) { s.y = damp(s.y, na[0], T.gunAssistK * assist * 0.6, dt); s.p = damp(s.p, na[1], T.gunAssistK * assist * 0.6, dt); }
+      if (near && !s.lock && nd < cone && (kx || ky || assist > 1)) {
+        // Help the player onto a target, never drag them back to one they are leaving.
+        const my = s.y - y0, mp = s.p - p0, toward = my * (na[0] - y0) + mp * (na[1] - p0);
+        const pull = g.auto || (my || mp ? toward >= 0 : Math.hypot(na[0] - s.y, na[1] - s.p) < T.gunSettleRad);
+        if (pull) { s.y = damp(s.y, na[0], T.gunAssistK * assist * 0.6, dt); s.p = damp(s.p, na[1], T.gunAssistK * assist * 0.6, dt); }
+      }
       const d = dirOf(s.y, s.p);
       aimGun(h, d);
       neo.lookAt = madd(piv, d, 12);

@@ -1,6 +1,6 @@
 // Chapter 23: the rooftop, the dodge and the flight program.
 import lines from './lines/bullet-time.js';
-import { chapter, tallOr, TUNE, q, pause, scene, cut, cam, push, seat, captive, face, fall, corpse, shoot, arm, morph, ship, TANK, seatPilot, heliPoint, reclined, sub, norm, madd, mix3, hurt, slow, stop, squad, fresh, release, loadout, remember, local, lerp } from './common.js';
+import { chapter, tallOr, narrow, markShot, TUNE, q, pause, scene, cut, cam, push, seat, captive, face, fall, corpse, shoot, arm, morph, ship, TANK, seatPilot, heliPoint, reclined, sub, norm, madd, mix3, hurt, slow, stop, squad, fresh, release, loadout, remember, local, lerp } from './common.js';
 import { dodge, volley, search } from './mech.js';
 import { ROOF as R, duelAt as D, B212, N, S, E, W } from './layout.js';
 import { ROOF_SUN } from './looks.js';
@@ -134,8 +134,11 @@ export default chapter({
 
       // Along the barrel, then the orbit.
       cam(g, jones.at(tallOr(g, 0.6, 1.1), 1.75, -1.6), neo.at(tallOr(g, 0, 0.6), 1.0, 0), { fov: 34, aperture: 0.3, keep: [neo] });
+      // His body leans back from where he stands; a tall screen needs that centred and more room around it.
+      const n = narrow(g), off = g.on('bulletTime', e => { if (e.phase === 'orbit') markShot(g, { focus: D(0, 0.75, -0.3), span: 1.3 }); });
       await g.combat.bulletTime({ actor: neo, from: jones, count: 6, dur: TUNE.orbitSec + 1, scale: TUNE.orbitScale, clip: 'matrix_dodge',
-        qte: { action: 'dodge', label: 'Bend away', window: 2, slow: 0.2 }, a0: 0.5, a1: -2.3, radius: 3.0, radiusTo: 2.4, height: 1.25, heightTo: 0.85, up: 0.85, fov: 46, keepCamera: true, holdPose: true });
+        qte: { action: 'dodge', label: 'Bend away', window: 2, slow: 0.2 }, a0: 0.5, a1: -2.3, radius: 3.0 + n * 0.8, radiusTo: 2.4 + n * 1.0, height: 1.25, heightTo: 0.85, up: 0.85, fov: 46, keepCamera: true, holdPose: true });
+      off();
       g.control('none'); g.slowmo(1);
 
       await scene(g, async () => {

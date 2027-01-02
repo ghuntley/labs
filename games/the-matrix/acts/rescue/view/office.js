@@ -195,9 +195,12 @@ export async function buildOffice(ctx, o = {}) {
   const coveGlow = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 6.4), new THREE.MeshBasicMaterial({ map: alphaTex(128, 128, (x, y) => { const qx = Math.abs(x - 64) - 52, qy = Math.abs(y - 64) - 52, d = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0); return 0.5 * Math.exp(-(d * d) / 104); }), color: new THREE.Color(0.5, 0.62, 0.56), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
   coveGlow.rotation.x = Math.PI / 2; coveGlow.position.set(0, O.cove - 0.01, -1.4); grp.add(coveGlow);
 
-  let wetNow = -1, moodNow = -1;
+  let wetNow = -1, moodNow = -1, gain = 1, gainNow = 1;
+  // The boost that lets the room compete with daylight is too much once the camera steps inside.
+  const lamps = o.outside && full ? [...Object.values(L), ...pools, ...corr].map(l => { const set = l.set; l.level = 1; l.set = k => { l.level = k; set.call(l, k * gain); }; return l; }) : [];
   const dry = new THREE.Color(full ? 0xe8f2ec : 0xd0f0e0), teal = new THREE.Color(o.outside ? 0x88d8d0 : 0x50d8d0), tmp = new THREE.Color();
   function apply(wet, mood) {
+    if (gain !== gainNow) { gainNow = gain; for (const l of lamps) l.set(l.level); }
     if (wet === wetNow && mood === moodNow) return; wetNow = wet; moodNow = mood;
     for (const m of mats.values()) {
       if (!m.isMeshStandardMaterial) continue;
@@ -221,6 +224,7 @@ export async function buildOffice(ctx, o = {}) {
   const st = id => G.props.get(id)?.state || 0;
   const api = {
     group: grp, props, lights: L, dust, sparks,
+    dim(k) { gain = k; },
     onProp(pr, obj) { if (pr.id === 'door') hinge.rotation.y = -pr.state * 1.6; },
     onBreak(pr, obj, how) {
       if (pr.kind !== 'pane') return false;

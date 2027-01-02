@@ -16,6 +16,7 @@ export const TUNE = {
   // touch
   swipePx: 28, dragStickPx: 60, touchDragGain: 1.3, touchEase: 1.25,
   gunTouchSnapPx: 64, gunTouchSeekK: 5, gunTouchDragGain: 1.2, gunTouchTapSec: 0.7, gunTouchHitMul: 1.35, gunTouchEdge: 0.16,
+  gunTouchManualRad: 0.004, gunTouchManualSec: 1.2,
 
   // Morpheus resisting the serum
   resistDriftPerSec: 0.55, resistPushPerSec: 1.5, resistDampK: 5,
@@ -52,7 +53,7 @@ export const TUNE = {
 
   // minigun
   gunSpinUpSec: 0.35, gunSpinDownSec: 1.2, gunRoundsPerSec: 30, gunDamage: 9,
-  gunFov: 27, gunTallFov: 50, gunAimPerSec: 1.5, gunYawRad: 0.36, gunPitchRad: 0.16, gunAssistRad: 0.07, gunAssistK: 3.5, gunHitRadiusM: 0.75,
+  gunFov: 27, gunTallFov: 50, gunAimPerSec: 1.5, gunYawRad: 0.36, gunPitchRad: 0.16, gunAssistRad: 0.07, gunAssistK: 3.5, gunSettleRad: 0.035, gunHitRadiusM: 0.75,
   gunHeatPerSec: 0.16, gunCoolPerSec: 0.3, gunOverheatSec: 1.6,
   agentHp: 520, soldierHp: 160, agentDodgeEverySec: 2.6, agentDodgeSec: 0.7, agentFireEverySec: 2.4, agentTelegraphSec: 0.7, agentDamage: 0.05,
   hullRegenPerSec: 0.02,

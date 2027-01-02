@@ -4,7 +4,7 @@ import { TUNE } from './tuning.js';
 import { B212 } from './layout.js';
 import * as FR from './framing.js';
 
-export const narrow = FR.narrow;
+export const narrow = FR.narrow, markShot = FR.mark;
 export { clamp, damp, dist, dist2, lerp, mix3, local, yawTo, norm, sub, add, madd, smooth, easeOut, easeInOut, wrap, TUNE };
 
 // ------------------------------------------------------------ loadout

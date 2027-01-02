@@ -81,7 +81,7 @@ function material(R, src) {
         if (o) { m.aoMap = o; m.roughnessMap = o; m.metalnessMap = o; }
         if (d.gain) m.color.setScalar(d.gain);
         if (d.env !== undefined) m.envMapIntensity = d.env;
-        if (d.emit) { m.emissiveMap = c; m.emissiveIntensity = d.emit; }
+        if (d.emit) { m.emissiveMap = c; m.emissive.set(0xffffff); m.emissiveIntensity = d.emit; }
       }
       if (d.decal) Object.assign(m, { opacity: d.opacity ?? 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
       if (d.cut) m.alphaTest = d.cut;
