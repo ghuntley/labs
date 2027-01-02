@@ -406,6 +406,11 @@ export class Builder {
       return [px, y + hem + (h - hem) * v, z + f * amp, 0.62 + 0.38 * (f * 0.5 + 0.5)];
     }, { two: o.two, uv: o.uv });
   }
+  // A body of elliptical sections stacked up Y: [[y, rx, rz, cx?, cz?], ...]. o.sq squares the section off.
+  loft(secs, o) {
+    const n = o?.seg || this.seg(16, 8), e = o?.sq || 1, P = (v, k) => Math.sign(v) * Math.abs(v) ** e * k;
+    return this.grid(n, secs.length - 1, (u, v) => { const [y, rx, rz, cx = 0, cz = 0, k = 1] = secs[Math.round(v * (secs.length - 1))], a = u * TAU; return [cx + P(Math.cos(a), rx), y, cz - P(Math.sin(a), rz), k]; }, o);
+  }
   // Any three geometry.
   geo(g, o) {
     const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, s0 = this.buf.k, sc = o?.uvs || 1, k = o?.k ?? 1;

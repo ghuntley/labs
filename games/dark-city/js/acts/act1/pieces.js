@@ -206,3 +206,48 @@ export function glowMesh(c, fn, color, k = 3) {
   return { g, m, set: v => m.color.copy(base).multiplyScalar(v) };
 }
 export { wob, flashK };
+
+// Soft cones of light in smoky air, all in one draw: [[from, to, r0, r1, color, k], ...]
+export function cones(c, list, o = {}) {
+  const P = [], N = [], C = [], A = [], I = [], n = c.R.q.level > 1 ? 20 : 12, rows = 6, col = new THREE.Color();
+  const up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), d = new THREE.Vector3(), v = new THREE.Vector3(), m = new THREE.Vector3();
+  list.forEach(([a, b, r0, r1, color, k = 1], s) => {
+    d.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const L = d.length(); q.setFromUnitVectors(up, d.normalize()); col.set(color).multiplyScalar(k);
+    const s0 = P.length / 3, sl = (r1 - r0) / L;
+    for (let j = 0; j <= rows; j++) for (let i = 0; i <= n; i++) {
+      const t = j / rows, an = i / n * 6.2832, r = r0 + (r1 - r0) * t, cx = Math.cos(an), cz = Math.sin(an);
+      v.set(cx * r, t * L, cz * r).applyQuaternion(q); m.set(cx, -sl, cz).normalize().applyQuaternion(q);
+      P.push(a[0] + v.x, a[1] + v.y, a[2] + v.z); N.push(m.x, m.y, m.z); C.push(col.r, col.g, col.b); A.push(t, s * 1.7);
+      if (j < rows && i < n) { const e = s0 + j * (n + 1) + i; I.push(e, e + 1, e + n + 2, e, e + n + 2, e + n + 1); }
+    }
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+  g.setAttribute('col', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('along', new THREE.Float32BufferAttribute(A, 2)); g.setIndex(I);
+  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uK: { value: o.k ?? 0.05 }, uT: { value: 0 } },
+    vertexShader: 'attribute vec3 col; attribute vec2 along; varying vec3 vC; varying vec2 vA; varying vec3 vN; varying vec3 vV; varying vec3 vW; void main(){ vC=col; vA=along; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vec4 mv=viewMatrix*w; vV=-mv.xyz; vN=normalMatrix*normal; gl_Position=projectionMatrix*mv; }',
+    fragmentShader: 'uniform float uK; uniform float uT; varying vec3 vC; varying vec2 vA; varying vec3 vN; varying vec3 vV; varying vec3 vW; void main(){ float d=length(vV); float f=abs(dot(normalize(vN),vV/d)); f=f*f*(3.-2.*f); float t=vA.x; float fall=smoothstep(0.,.06,t)*pow(1.-t,1.6); vec3 p=vW*1.3+vec3(uT*.12,-uT*.05,uT*.08); float s=.72+.28*sin(p.x*2.1+sin(p.y*1.7+p.z))*sin(p.z*2.6+p.y*1.3+vA.y); gl_FragColor=vec4(vC*uK*f*fall*s*smoothstep(.3,2.,d),1.); }' });
+  const mesh = new THREE.Mesh(g, mat); mesh.userData.own = mesh.userData.ownMat = true; mesh.userData.noShadow = true; mesh.renderOrder = 5; mesh.frustumCulled = false;
+  (o.parent || c.root).add(mesh);
+  const base = o.k ?? 0.05;
+  return { mesh, set: v => { mat.uniforms.uK.value = base * v; mesh.visible = v > 0.01; }, update(dt, t) { mat.uniforms.uT.value = t; } };
+}
+
+// Halos that face the camera, all in one draw: [[x, y, z, size, color, k], ...]
+export function halos(c, list, o = {}) {
+  const P = [], Q = [], C = [], I = [], col = new THREE.Color();
+  list.forEach(([x, y, z, s, color, k = 1], i) => {
+    col.set(color).multiplyScalar(k);
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { P.push(x, y, z); Q.push(a, b, s); C.push(col.r, col.g, col.b); }
+    I.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('q', new THREE.Float32BufferAttribute(Q, 3)); g.setAttribute('col', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I);
+  const base = o.k ?? 0.12;
+  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uK: { value: base } },
+    vertexShader: 'attribute vec3 q; attribute vec3 col; varying vec2 vQ; varying vec3 vC; void main(){ vQ=q.xy; vec4 mv=modelViewMatrix*vec4(position,1.); float d=length(mv.xyz); mv.xyz+= -mv.xyz/max(d,.01)*min(q.z*.6,.35); mv.xy+=q.xy*q.z; vC=col*smoothstep(.2,1.2,d); gl_Position=projectionMatrix*mv; }',
+    fragmentShader: 'uniform float uK; varying vec2 vQ; varying vec3 vC; void main(){ float r=max(0.,1.-length(vQ)); gl_FragColor=vec4(vC*uK*(r*r*r*.7+pow(r,8.)*.8),1.); }' });
+  const mesh = new THREE.Mesh(g, mat); mesh.userData.own = mesh.userData.ownMat = true; mesh.userData.noShadow = true; mesh.renderOrder = 6; mesh.frustumCulled = false;
+  (o.parent || c.root).add(mesh);
+  return { mesh, set: v => { mat.uniforms.uK.value = base * v; mesh.visible = v > 0.01; } };
+}

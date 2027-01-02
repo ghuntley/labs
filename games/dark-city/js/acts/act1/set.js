@@ -189,6 +189,21 @@ export class Stage {
   emit(kind, x, y, z, size, o = {}) { return this.k.emit(kind, x, y, z, { size, ...o }); }
   // An emitter the shared vocabulary may not list.
   fx(kind, pos, o = {}) { this.hook(c => { let h; try { h = c.fx.emit(kind, { pos, ...o }); } catch { return; } return h && { dispose: () => h.stop?.() }; }, 1); }
+  // People who only fill the place: [[x, y, z, yaw, pose], ...], most wanted first.
+  extras(list, kind = 'night', o = {}) {
+    this.hook(async c => {
+      if (!c.cast?.crowd) return;
+      const n = Math.min(list.length, [0, 3, 8, 12, 16][c.R.q.level] ?? 8, o.max || 99);
+      const cr = await c.cast.crowd(n, { kind, seed: o.seed || 5, exact: true, still: 1, pose: 'idle', area: [0, 0, 1, 1] });
+      const F = cr?.figures || []; if (!F.length) { cr?.dispose?.(); return; }
+      const S = F.map((f, i) => { const [x, y, z, yaw, pose, more] = list[i]; f.root.position.set(x, y, z); f.root.rotation.y = yaw; const st = { speed: 0, pose, asleep: false, ...(more || {}) }; for (let j = 0; j < 4; j++) f.update(0.4 + i * 0.13, st); f.teleport?.(); return st; });
+      c.root.add(cr.root); this.live.extras = F;
+      let tick = 0;
+      return { update(dt) { tick++; F.forEach((f, i) => { if ((tick + i) % 2) return; const st = S[i], p = f.root.position;
+        if ((tick + i) % 20 === 0 || tick < 3) { let taken = false; for (const a of c.game.actors.values()) if (a.show && Math.abs(a.p[0] - p.x) < 0.45 && Math.abs(a.p[2] - p.z) < 0.45) taken = true; f.root.visible = !taken; }
+        if (!f.root.visible) return; st.asleep = !!c.game.frozen; o.each?.(f, st, i, c); f.update(dt * 2, st); }); }, dispose: () => cr.dispose() };
+    }, 1);
+  }
   marks(list, y) { for (const [n, x, z, yaw = 0, yy] of list) this.k.mark(n, x, z, yaw, yy ?? y ?? this.k.y); }
   // Keeps every mark, shot and path of the base set that was not redefined.
   inherit() {
