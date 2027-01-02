@@ -131,3 +131,13 @@ test('captions name important sounds and their direction', async () => {
   c.hear(g, 'phone_ring', { pos: [8, 0, 0] }); assert.equal(c.update(0.1), '[phone ringing on the left]');
   assert.equal(c.update(5), ''); c.hear(g, 'cell_ring'); assert.equal(c.update(0.1), '', 'repeats are held back');
 });
+
+test('waiting for silence waits for the whole background exchange', async () => {
+  const heard = []; let quiet = false;
+  const g = await game(async g => {
+    g.bg(async () => { for (const id of ['a.1', 'a.2']) { await g.say(id); heard.push(id); } });
+    await g.wait(0.2); await g.until(() => !g.line, 20); quiet = heard.length === 2; await g.until(() => false);
+  });
+  await secs(g, 12);
+  assert.ok(quiet); assert.deepEqual(heard, ['a.1', 'a.2']);
+});
