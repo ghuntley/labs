@@ -1,0 +1,32 @@
+// Inside the sedan. The car stays at the origin facing +Z and the city scrolls past.
+// `drive` prop state is the distance travelled in metres.
+import { plan, S } from './plan.js';
+
+const P = plan();
+P.item('cabin', 0, 0, [2.0, 1.45, 5.4], 0, { solid: false });
+
+// Landmarks on Neo's side (-X). `at` is the travelled distance at which each is abeam;
+// the view builds the city in 60 m chunks with the landmark in the middle.
+export const LANDMARKS = [
+  { id: 'noodles', at: 90, label: 'Noodle shop', h: 3.4, x: -11.3 },
+  { id: 'club', at: 150, label: 'Club alley', line: 'mem_club.1', h: 2.8, x: -14 },
+  { id: 'office', at: 210, label: 'Office tower', line: 'mem_office.1', h: 9, x: -11.1 },
+];
+export const landmarkPos = (L, d) => [L.x, L.h, L.at - d];
+
+P.light([-1.8, 1.7, -0.5], '#cfe8e0', 5, 5, { radius: 0.6, volumetric: 0, specular: 0.1 });
+P.light([1.8, 1.7, -0.5], '#cfe8e0', 3.5, 5, { radius: 0.6, volumetric: 0, specular: 0.1 });
+P.light([0, 1.3, 1.6], '#d8e8e0', 2.5, 4, { radius: 0.6, volumetric: 0, specular: 0.1 });
+
+export default P.done({
+  id: 'btr-drive', look: 'matrix-day', ambience: 'car', floorMat: 'concrete',
+  bounds: [-60, -2, -200, 60, 120, 400],
+  env: { sky: 'overcast', sun: { dir: [-0.5, 0.8, 0.3], color: '#eef5ee', intensity: 2.6 }, fog: { density: 0.002 }, reverb: 'small', gi: false, probes: [{ pos: [0, 1.1, -0.3], box: [-1, 0, -1.6, 1, 1.5, 1.2] }], fill: { key: 0.35, rim: 0.9 }, motionBlur: 0.8, dof: 3, key: 0.12, grade: { teal: 1.2, sat: 0.85, strength: 0.85, contrast: 1.2 } },
+  anchors: {
+    start: [-0.42, 0.02, -0.75, S],
+    seat_neo: [-0.42, 0.02, -0.75, S], seat_trinity: [0.42, 0.02, -0.75, S],
+    seat_driver: [0.42, 0.02, 0.25, S], seat_front: [-0.42, 0.02, 0.25, S],
+  },
+  props: { drive: { kind: 'marker', pos: [0, 0, 0], hidden3d: true, state: 0 } },
+  landmarks: LANDMARKS,
+});

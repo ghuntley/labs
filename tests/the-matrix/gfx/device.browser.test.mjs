@@ -72,6 +72,24 @@ test('repeated chapters do not accumulate GPU textures', { skip }, async () => {
   assert.ok(r[3] <= r[1] + 2, r.join(','));
 });
 
+test('a set over the texture budget is squeezed and recovers', { skip: skip || (q === 'min' && 'no squeezing on min') }, async () => {
+  const r = await run(async () => {
+    const R = L.R, keep = { texBudget: R.q.texBudget, texSqueeze: R.q.texSqueeze };
+    if (L.g) sweep(); R.trim(0);
+    await L.load('swatch', { mat: 'concrete', frames: 2 });
+    const m = R.material('concrete'), full = R.memory().texMB, w0 = m.roughnessMap.image.width, a = shot();
+    Object.assign(R.q, { texBudget: 0.1, texSqueeze: true });
+    R.sys.lib.fit([L.V.root]); await L.step(2);
+    const small = R.memory().texMB, w1 = m.roughnessMap.image.width, d = diff(a, shot());
+    Object.assign(R.q, keep);
+    R.sys.lib.fit([L.V.root]); await R.sys.lib.settle(); await L.step(2);
+    return { full, small, w0, w1, w2: m.roughnessMap.image.width, d, d2: diff(a, shot()), err: R.renderer.getContext().getError() };
+  });
+  assert.ok(r.small < r.full && r.w1 < r.w0, JSON.stringify(r));
+  assert.equal(r.w2, r.w0); assert.equal(r.err, 0);
+  assert.ok(r.d < 12 && r.d2 < 6, JSON.stringify(r));
+});
+
 test('rotation and portrait sizes', { skip }, async () => {
   const r = await run(async () => {
     const R = L.R, out = [];
