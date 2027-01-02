@@ -1,7 +1,8 @@
 // Placeholder gpu backend. Replaced by the webgpu owner.
 import { Engine, registerMaterial } from '../core/engine.js';
 
-export async function supported(o, forced) { return !!forced && typeof navigator !== 'undefined' && !!navigator.gpu && !!(await navigator.gpu.requestAdapter()); }
+import { choose } from './select.js';
+export async function supported(o, forced) { return (await choose(o, forced)).backend === 'gpu'; }
 
 export async function create(o) {
   const THREE = await import('../three.gpu.js');
@@ -10,6 +11,7 @@ export async function create(o) {
   await r.init();
   r.toneMapping = THREE.ACESFilmicToneMapping;
   const e = new Engine({ ...o, backend: 'gpu', renderer: r });
+  const L = await import('./lighting.js'); L.kitLib(e); L.defineFamily('standard', (p, en) => L.lit(en, p));
   const sun = new THREE.DirectionalLight(0xffffff, 3), hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1);
   e.scene.add(sun, hemi);
   e.impl = {
