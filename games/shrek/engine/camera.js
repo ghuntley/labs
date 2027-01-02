@@ -1,18 +1,22 @@
 // The camera lives in the simulation so scripted shots behave the same in tests.
 import { TUNE } from './tune.js';
+import { Stroll } from './stroll.js';
+import { viewFov } from './layout.js';
 import { clamp, mix, mix3, follow, follow3, followAngle, dist, flat, sub, unit, along, offset, heading, ease, spline, EASE, angle, toSegment } from './math.js';
 
 // [distance in head heights, look drop in head heights, fov, angle off the eyeline]
 const FRAMING = { extreme: [2.4, 0, 28, 0.2], close: [4.3, 0.28, 30, 0.35], medium: [6.6, 0.85, 36, 0.45], full: [16, 3, 40, 0.5], wide: [30, 2.5, 48, 0.6], low: [7.6, 1.0, 40, 0.5], high: [12, 1.8, 42, 0.5] };
 
 export class Camera {
-  constructor(g) { this.g = g; this.pos = [0, 2, -6]; this.look = [0, 1.5, 0]; this.fov = TUNE.camFovDeg; this.roll = 0; this.focus = 6; this.blur = 0; this.yaw = 0; this.pitch = -0.18; this.cuts = 0; this.takes = 0; this.reset(); }
-  reset() { Object.assign(this, { mode: 'follow', opts: {}, target: null, shotNow: null, blendNow: null, driver: null, pivot: null, trauma: 0, sway: 0, shake: [0, 0, 0], idle: 0, group: null, cur: undefined, back: null, brawling: 0 }); }
+  constructor(g) { this.g = g; this.pos = [0, 2, -6]; this.look = [0, 1.5, 0]; this.fov = TUNE.camFovDeg; this.roll = 0; this.focus = 6; this.blur = 0; this.yaw = 0; this.pitch = -0.18; this.cuts = 0; this.takes = 0; this.stroll = new Stroll(this); this.reset(); }
+  // The heading that pushing forward means.
+  get steerYaw() { return this.mode === 'follow' ? this.stroll.steerYaw() : this.yaw; }
+  reset() { Object.assign(this, { mode: 'follow', opts: {}, target: null, shotNow: null, blendNow: null, driver: null, pivot: null, trauma: 0, sway: 0, shake: [0, 0, 0], idle: 0, group: null, cur: undefined, back: null, brawling: 0, pal: null, palT: 0, lean: 0 }); this.stroll.reset(); }
   get forward() { return unit(sub(this.look, this.pos)); }
   snap() { return { pos: [...this.pos], look: [...this.look], fov: this.fov, roll: this.roll }; }
   cut(sec = 0) { if (sec > 0) this.blendNow = { from: this.snap(), t: 0, dur: sec }; else { this.blendNow = null; this.cuts++; } }
   point(t, up) { const s = this.g.spot(t); if (s.actor && up === undefined) return s.actor.eye; return [s.pos[0], s.pos[1] + (up || 0), s.pos[2]]; }
-  finish() { this.takes++; this.back = null; const d = this.shotNow?.done; if (d) { this.shotNow.done = null; d(false); } this.shotNow = null; }
+  finish() { this.takes++; this.back = null; this.stroll.drop(); const d = this.shotNow?.done; if (d) { this.shotNow.done = null; d(false); } this.shotNow = null; }
 
   // Gameplay camera. { dist, height, shoulder, fov, yaw, pitch, blend, target, fixedYaw }
   follow(o = {}) {
@@ -33,6 +37,19 @@ export class Camera {
     const b = o.to ? { pos: P(o.to.from, a.pos), look: P(o.to.at, a.look), fov: o.to.fov ?? a.fov, roll: o.to.roll ?? a.roll } : a;
     const s = this.shotNow = { kind: 'shot', a, b, t: 0, dur: o.dur || 0, ease: ease(o.ease || 'inOut'), path: o.path?.map(p => this.point(p)), track: o.track ?? (o.at !== undefined && this.g.spot(o.at).actor) ?? null, ride: o.ride && this.g.actor(o.ride), rel: o.rel, focus: o.focus, on: o.on || null };
     s.auto = !s.on && !s.track && o.focus === undefined;
+    const who = [].concat(s.on || []).filter(w => w?.eye);
+    if (TUNE.keepInFrame && o.hold !== false && who.length && who.length <= 3 && !s.track && !s.ride && !s.path && (!o.to || dist(a.look, b.look) < 0.01)) {
+      s.who = who; s.home = this.centre(who); s.pan = [0, 0, 0]; s.wide = 1;
+      // A cramped two-shot gets a better vantage.
+      const hid = p => who.some(w => !this.g.world.clear(w.eye, p, true));
+      if (who.length > 1 && !o.to && (this.need(who, b.pos, b.look, b.fov) > 1.1 || hid(b.pos)) && who.every(w => this.spread(w, b.pos, b.look, b.fov) < 1.6)) {
+        const V = this.fit(who, { yaw: heading(b.look, b.pos), fov: Math.min(b.fov, 42) });
+        if (V && this.need(who, V.pos, V.look, V.fov) < 1.05 && !hid(V.pos)) Object.assign(a, { pos: V.pos, look: V.look, fov: V.fov });
+      }
+      // Subjects that start outside the frame were left there on purpose.
+      if (who.some(w => this.spread(w, b.pos, b.look, b.fov) > 1.15)) s.who = null;
+      else s.fit = this.need(who, b.pos, b.look, b.fov);
+    }
     this.mode = 'shot'; this.driver = null; this.blur = o.blur ?? (s.auto ? TUNE.shotBlur : 0.5); this.cut(o.blend);
     return this.begin(s);
   }
@@ -46,7 +63,8 @@ export class Camera {
     if (b && o.axis) { const l = offset([0, 0, 0], heading(a.pos, b.pos), -1, 0, 0); side = l[0] * o.axis[0] + l[2] * o.axis[2] >= 0 ? 1 : -1; }
     let best = this.compose(a, b, kind, side, o);
     if (!o.noclip && o.angle === undefined && best.cost > 0.25) {
-      const tries = kind === 'over' || kind === 'two' ? [['medium', side], ['medium', side, 0.9], ['medium', side, 1.3], ['close', side], ['medium', -side]] : [[kind, side, 0.95], [kind, side, 1.3], [kind, side, 1.6], [kind, -side], [kind, -side, 1.2], [kind, side, 0.2]];
+      const tries = kind === 'over' || kind === 'two' ? [['two', side, 1.0], ['two', side, 1.9], ['medium', side], ['medium', side, 0.9], ['medium', side, 1.3], ['close', side], ['medium', -side]] : [[kind, side, 0.95], [kind, side, 1.3], [kind, side, 1.6], [kind, -side], [kind, -side, 1.2], [kind, side, 0.2], [kind, side, 2.1], [kind, -side, 2.1]];
+      if (kind === 'over') tries.splice(0, 2);
       if (b && /full|wide|high|low/.test(kind)) tries.push(['two', side], ['medium', side, 1.3]);
       for (const [k, sd, an] of tries) { const c = this.compose(a, b, k, sd, { ...o, angle: an === undefined ? undefined : an * sd }); c.cost += (sd === side ? 0.05 : 0.2) + (k !== kind && tries.length > 6 ? 0.15 : 0); if (c.cost < best.cost) best = c; if (best.cost < 0.25) break; }
     }
@@ -118,6 +136,10 @@ export class Camera {
     if (!o.noclip) {
       const dir = sub(pos, look), l = Math.hypot(...dir) || 1, hit = this.g.world.ray(look, unit(dir), l, true);
       if (hit) cost += 1.5 * (1 - hit.t / l) + 0.1;
+      const W = this.g.world, eye = a.eye;
+      if (W.veiled) { cost += W.veiled(eye, pos) * 0.8; if (b && kind === 'two') cost += W.veiled(b.eye, pos) * 0.5; }
+      // Both faces of a two-shot should be seen.
+      if (b && kind === 'two' && !hit && !W.clear(pos, b.eye, true) && !W.clear(b.eye, pos, true)) cost += 0.6;
       for (const c of this.g.actors.values()) {
         if (c === a || !c.visible || c.mount?.on === a || a.mount?.on === c || (c === b && (kind === 'two' || kind === 'over'))) continue;
         const rad = c.r * c.size;
@@ -130,12 +152,55 @@ export class Camera {
           }
           cost += worst; continue;
         }
-        const r = toSegment(c.pos[0], c.pos[2], look, pos); if (r.t <= 0.05) continue;
-        const y = mix(look[1], pos[1], r.t), reachR = rad + hs * 0.4;
-        if (r.d < reachR && y > c.pos[1] && y < c.pos[1] + c.h * c.size) cost += 1 - r.d / reachR * 0.6;
+        const r = toSegment(c.pos[0], c.pos[2], look, pos);
+        if (r.t > 0.05) {
+          const y = mix(look[1], pos[1], r.t), reachR = rad + hs * 0.4;
+          if (r.d < reachR && y > c.pos[1] && y < c.pos[1] + c.h * c.size) { cost += 1 - r.d / reachR * 0.6; continue; }
+        }
+        // A bystander looming in the foreground.
+        if (rad > 0.15 && rad < 2.5) {
+          const fw = unit([-dir[0], 0, -dir[2]]), v = sub(c.pos, pos), z = v[0] * fw[0] + v[2] * fw[2];
+          if (z > -rad && z < l * 0.6) {
+            const half = Math.tan(fov / 114.6) * Math.min(1.8, this.g.aspect || 1.78) * Math.max(z, 0.1), x = Math.abs(v[0] * fw[2] - v[2] * fw[0]);
+            const y = pos[1] - dir[1] * clamp(z / l), ch = c.h * c.size;
+            if (x - rad < half * 0.85 && y > c.pos[1] - half * 0.4 && y < c.pos[1] + ch + half * 0.4) cost += 0.3 + 0.5 * clamp((half - (x - rad)) / (half + rad));
+          }
+        }
       }
     }
     return { pos, look, fov, cost, kind };
+  }
+  // Fit several subjects (actors or points) into one clear shot, trying angles round `yaw` (from the subjects toward the lens).
+  // { yaw, spread, fov, zoom, lift, blend, dur, push, body } Returns the shot's promise.
+  cover(list, o = {}) {
+    const V = this.fit(list, o); if (!V) return Promise.resolve(false);
+    const who = list.map(t => this.g.spot(t).actor).filter(Boolean);
+    return this.shot({ from: V.pos, at: V.look, fov: V.fov, blend: o.blend, dur: o.dur, to: o.push ? { from: mix3(V.pos, V.look, o.push) } : undefined, on: who.length ? who : undefined, blur: o.blur ?? 0.3 });
+  }
+  fit(list, o = {}) {
+    const g = this.g, W = g.world, S = list.filter(t => t != null).map(t => { const s = g.spot(t), a = s.actor;
+      if (!a) { const r = o.r ?? 0.4; return { e: [...s.pos], w: r, top: s.pos[1] + r, bot: s.pos[1] - r }; }
+      const e = a.eye, hs = Math.max(0.08, a.headSize); return { a, e, w: Math.max(hs * 1.3, Math.min(a.r * a.size, hs * 2.5)), top: e[1] + hs * 1.2, bot: Math.max(a.pos[1], e[1] - hs * (o.body ?? 3)) }; });
+    if (!S.length) return null;
+    const first = S.find(s => s.a)?.a, yaw0 = o.yaw ?? (first ? first.yaw + 0.6 : heading(S[0].e, this.pos));
+    const fov = o.fov ?? 40, asp = g.aspect || 1.78, t = Math.tan(viewFov(fov, asp) / 114.6);
+    let best = null;
+    for (const k of o.tries || [0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3, 1.9, -1.9, 2.5, -2.5, 3.14]) {
+      const yaw = yaw0 + k, f = [Math.sin(yaw), 0, Math.cos(yaw)], r = [f[2], 0, -f[0]];
+      let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, top = -1e9, bot = 1e9;
+      for (const s of S) { const x = s.e[0] * r[0] + s.e[2] * r[2], z = s.e[0] * f[0] + s.e[2] * f[2]; x0 = Math.min(x0, x - s.w); x1 = Math.max(x1, x + s.w); z0 = Math.min(z0, z); z1 = Math.max(z1, z); top = Math.max(top, s.top); bot = Math.min(bot, s.bot); }
+      const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, look = [r[0] * cx + f[0] * cz, (top + bot) / 2, r[2] * cx + f[2] * cz];
+      const d = Math.max(0.8, (x1 - x0) * 1.15 / (2 * t * asp), (top - bot) * 1.25 / (2 * t)) * (o.zoom ?? 1) + (z1 - z0) / 2;
+      let pos = along(look, f, d), fv = fov, cost = Math.abs(k) * 0.15; pos[1] += (o.lift ?? 0.12) * d;
+      const dir = unit(sub(pos, look)), l = dist(pos, look), hit = W.ray(look, dir, l + 0.2, true);
+      if (hit) { const nd = Math.max(0.4, hit.t - 0.25); pos = along(look, dir, nd); fv = clamp(2 * Math.atan(Math.tan(fov / 114.6) * l / nd) * 57.3, fov, 68); cost += 0.3 + 2.5 * (1 - nd / l); }
+      const gy = W.base(pos[0], pos[2]); if (gy !== null && pos[1] < gy + 0.3) pos[1] = gy + 0.3;
+      for (const s of S) { if (!W.clear(s.e, pos, true)) cost += 0.8; cost += (W.veiled?.(s.e, pos) || 0) * 0.6; }
+      for (const c of g.actors.values()) { if (!c.visible || S.some(s => s.a === c) || c.h < 0.5) continue; const q = toSegment(c.pos[0], c.pos[2], look, pos); if (q.t > 0.1 && q.d < c.r + 0.3) cost += 0.7; }
+      if (!best || cost < best.cost) best = { pos, look, fov: fv, cost };
+      if (cost < 0.25) break;
+    }
+    return best;
   }
   // Circle a subject. Angles relative to its facing.
   orbit(who, o = {}) {
@@ -159,13 +224,41 @@ export class Camera {
     }
     return best;
   }
+  centre(who) { const c = [0, 0, 0]; for (const w of who) { const e = w.eye; for (let i = 0; i < 3; i++) c[i] += e[i] / who.length; } return c; }
+  // Where a head sits in the frame: 0 centre, 1 at the edge.
+  spread(w, pos, look, fov, pad = 0) {
+    const f = unit(sub(look, pos)), r = unit([-f[2], 0, f[0]]), u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
+    const asp = this.g.aspect || 1.78, t = Math.tan(viewFov(fov, asp) / 114.6), d = sub(w.eye, pos), z = d[0] * f[0] + d[1] * f[1] + d[2] * f[2];
+    if (z < 0.05) return 9;
+    const m = w.headSize * pad;
+    return Math.max((Math.abs(d[0] * r[0] + d[2] * r[2]) + Math.max(m, pad ? Math.min(w.r * w.size, w.headSize * 2) * pad * 1.6 : 0)) / (z * t * asp), (Math.abs(d[0] * u[0] + d[1] * u[1] + d[2] * u[2]) + m * 0.8) / (z * t));
+  }
+  need(who, pos, look, fov) { let n = 0; for (const w of who) n = Math.max(n, this.spread(w, pos, look, fov, 0.7)); return n; }
+  // Follow subjects that wander toward the edge, and open the lens a little when they don't fit.
+  hold(s, pos, look, fov, rdt) {
+    const who = s.who.filter(w => !w.gone && w.visible); if (who.length < s.who.length) return [pos, look, fov];
+    const moved = sub(this.centre(who), s.home), far = Math.hypot(...moved), L = dist(pos, look);
+    if (far > 0.05 && far < Math.max(6, L * 1.5)) {
+      const now = this.need(who, pos, look, fov), k = clamp((now - Math.max(0.75, s.fit)) / 0.4);
+      s.want = Math.max(s.want || 0, k);
+      s.pan = follow3(s.pan, moved.map(v => v * s.want), TUNE.keepInFrameRate, rdt);
+    }
+    const at = [look[0] + s.pan[0], look[1] + s.pan[1], look[2] + s.pan[2]];
+    // Give ground when they come toward the lens.
+    const gap = dist(pos, at);
+    if (gap < L * 0.7) { const back = along(at, unit(sub(pos, look)), L * 0.7); if (this.g.world.clear(at, back, true)) pos = mix3(pos, back, clamp((L * 0.7 - gap) / (L * 0.3))); }
+    const n = this.need(who, pos, at, fov), wide = clamp(n / (who.length > 1 ? 0.95 : 1.15), 1, who.length > 1 ? 1.45 : 1.2);
+    s.wide = s.t <= rdt + 1e-6 ? wide : follow(s.wide, wide, 3, rdt);
+    return [pos, at, s.wide > 1.001 ? Math.min(Math.max(fov, 70), 2 * Math.atan(Math.tan(fov / 114.6) * s.wide) * 57.3) : fov];
+  }
   kick(v) { this.trauma = clamp(this.trauma + v); }
 
   update(dt, rdt = dt) {
     const g = this.g; let { pos, look, fov, roll } = this;
     if (this.mode === 'follow') {
-      const a = this.target || g.player;
-      if (a) {
+      const a = this.target || g.player, W = a && this.stroll.update(rdt);
+      if (W) { ({ pos, look, fov } = W.view); roll = 0; }
+      else if (a) {
         const o = this.opts, inp = g.input, h = a.h * a.size, k = clamp(h / 1.8, 0.25, 6);
         if (inp.lookX || inp.lookY) this.idle = 0; else this.idle += rdt;
         this.yaw -= inp.lookX; this.pitch = clamp(this.pitch - inp.lookY, TUNE.camPitchMin, TUNE.camPitchMax);
@@ -180,6 +273,19 @@ export class Camera {
           const sp = Math.hypot(cx - a.pos[0], cz - a.pos[2]); want = [mix(want[0], cx, 0.25), want[1], mix(want[2], cz, 0.25)]; far += Math.min(3, sp * 0.35);
           // Drift round to keep the fight in front when the player isn't steering the camera.
           if (this.idle > 1 && sp > 1.5 && o.fixedYaw === undefined && o.autoTurn !== false && !g.auto) { const off = angle(Math.atan2(cx - a.pos[0], cz - a.pos[2]) - this.yaw); if (Math.abs(off) > 0.6 && Math.abs(off) < 2.6) this.yaw += (off - Math.sign(off) * 0.6) * Math.min(1, TUNE.fightTurnRate * rdt); }
+        }
+        // Lean toward whoever is talking with the hero, and step aside when the hero hides them.
+        const sp = g.line?.by && g.line.by !== a ? g.line.by : g.line?.by === a ? a.glance : null;
+        if (TUNE.talkLean && sp && !this.group && !sp.gone && sp.visible && !sp.mount && !sp.info.neck && flat(sp.pos, a.pos) < 10) { this.pal = sp; this.palT = 1.5; } else this.palT = (this.palT || 0) - rdt;
+        const pal = this.palT > 0 && this.pal && !this.pal.gone && !this.group ? this.pal : null;
+        this.lean = !this.pivot ? 0 : follow(this.lean || 0, pal ? 1 : 0, 2, rdt);
+        if (this.pal && this.lean > 0.01 && !this.pal.gone) {
+          const q = this.pal.pos, sp2 = flat(q, a.pos), w = TUNE.talkLean * this.lean;
+          want = [mix(want[0], q[0], w), want[1], mix(want[2], q[2], w)];
+          if (pal && this.idle > 2 && o.fixedYaw === undefined && o.autoTurn !== false && sp2 > 1) {
+            const off = angle(heading(a.pos, q) - this.yaw);
+            if (Math.abs(off) < 0.5) this.yaw -= (off >= 0 ? 1 : -1) * (0.5 - Math.abs(off)) * Math.min(1, 1.5 * rdt) * (a.speed < 0.5 ? 1 : 0.3);
+          }
         }
         this.far = !rdt || this.farNow === undefined || !this.pivot ? far : follow(this.farNow, far, 3, rdt); this.farNow = this.far;
         this.pivot = !this.pivot || !rdt || dist(this.pivot, want) > 10 * k ? want : [follow(this.pivot[0], want[0], 20, rdt), follow(this.pivot[1], want[1], TUNE.camFollowRate * 0.6, rdt), follow(this.pivot[2], want[2], 20, rdt)];
@@ -198,6 +304,7 @@ export class Camera {
         pos = s.path ? spline(s.path, u) : mix3(s.a.pos, s.b.pos, u); look = mix3(s.a.look, s.b.look, u); fov = mix(s.a.fov, s.b.fov, u); roll = mix(s.a.roll, s.b.roll, u);
         if (s.ride && s.rel) pos = s.ride.at(...s.rel);
         if (s.track) { const p = this.point(s.track); look = s.sm = s.sm && rdt ? follow3(s.sm, p, 7, rdt) : p; }
+        else if (s.who) [pos, look, fov] = this.hold(s, pos, look, fov, rdt);
       }
       this.focus = s.focus ?? dist(pos, look);
       if (s.on || s.auto) { const f = this.subject(s, pos, look, fov); if (f) this.focus = f; }

@@ -42,8 +42,8 @@ export class Devices {
   send(a, down) { this.queue.push([a, down]); }
   label(a) {
     if (a === 'move') return { keys: ['up', 'left', 'down', 'right'].map(k => keyName(this.prefs.keys[k][0])).join(''), pad: 'left stick', touch: 'the stick' }[this.device];
-    if (this.device === 'touch') return this.g?.ui.labels?.[a] || TOUCH_NAMES[a] || a;
-    if (this.device === 'pad') return PAD_NAMES[PAD[a]] || a;
+    if (this.device === 'touch') return a === 'up' ? 'the stick up' : this.g?.ui.labels?.[a] || TOUCH_NAMES[a] || a;
+    if (this.device === 'pad') return a === 'up' ? 'the stick up' : PAD_NAMES[PAD[a]] || a;
     const ks = this.prefs.keys[a] || KEYS[a] || [a], L = this.lanes();
     if (L) { const i = L.indexOf(a); if (i >= 0) return String(i + 1); }
     if (this.g?.ui.prompt?.action === a && /^Mouse/.test(ks[0])) return keyName(ks.find(k => !/^Mouse/.test(k)) || ks[0]);

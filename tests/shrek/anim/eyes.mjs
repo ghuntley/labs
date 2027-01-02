@@ -17,7 +17,7 @@ const cast = await createCast(R), anim = await createAnimator({}, await load());
 const g = { warn() {}, clip: n => clipInfo(n, CLIP_INFO), later: fn => { fn(() => {}); return Promise.resolve(); }, mouthOf: () => 0, world: { ground: () => ({ y: 0 }) }, actors: new Map() };
 g.spot = t => ({ pos: t.pos || t }); g.actor = a => a;
 
-const POSES = 'idle launched sit sit_table sit_ground sit_edge bathe ride lie lie_front sleep stargaze knocked_out kneel cower squat lounge knockdown collapse faint propose sit_down lie_down sneak'.split(' ');
+const POSES = 'idle launched sit sit_table sit_ground sit_edge bathe ride lie lie_front sleep stargaze knocked_out kneel cower squat lounge knockdown collapse faint propose sit_down lie_down sneak carried dangle'.split(' ');
 const SEATED = new Set(['sit', 'sit_table', 'ride', 'sit_down']);
 const ids = [...Object.keys(CAST), ...Object.keys(COSTUME)];
 const out = {}, l = new THREE.Vector3(), r = new THREE.Vector3(), q = n => +n.toFixed(3);

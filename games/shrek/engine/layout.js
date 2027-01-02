@@ -25,6 +25,7 @@ export function wrap(ctx, text, max) {
   return out;
 }
 
+const stacked = new WeakMap();
 // dock() hands out slots at the edges, avoiding the shell's own HUD.
 export function dock(ctx, w, h, g) {
   const touch = g?.input?.device === 'touch', tall = h > w, clear = clearZone(w, h, touch);
@@ -35,11 +36,15 @@ export function dock(ctx, w, h, g) {
   // The shell reports where its own panels end, so painted ones stack clear of them.
   const M = g?.hudBox; if (M && M.w === w && M.h === h) { top = Math.max(pad, M.top + pad * 0.5); bottom = Math.min(h - pad, M.bottom - pad * 0.5); }
   const maxW = Math.min(w - pad * 2 - (touch && !tall ? 360 : 0), 620);
+  // When last frame's stack of bars would reach into the middle, pair them side by side.
+  const owner = ui.game || ui.card, was = owner ? stacked.get(owner) || 0 : 0;
+  const squat = !tall && was > 1 && bottom - was * (Math.max(14, Math.round(px * 0.9) + 2) + pad * 0.5) < clear.b;
+  let half = null, count = 0;
   const D = {
     w, h, px, pad, touch, tall, clear,
     // Reserve a box at 'top' or 'bottom'.
     slot(edge, bw, bh) {
-      bw = Math.min(bw, Math.max(200, maxW)); const x = (w - bw) / 2; let y;
+      half = null; bw = Math.min(bw, Math.max(200, maxW)); const x = (w - bw) / 2; let y;
       if (edge === 'top') { y = top; top += bh + pad * 0.5; } else { bottom -= bh; y = bottom; bottom -= pad * 0.5; }
       return { x, y, w: bw, h: bh, cx: x + bw / 2, cy: y + bh / 2 };
     },
@@ -56,7 +61,13 @@ export function dock(ctx, w, h, g) {
     bar(edge, label, v, o = {}) {
       const size = Math.max(12, Math.round(px * 0.9)), bh = Math.max(14, size + 2);
       let lw = 0; if (label) { ctx.font = `700 ${size}px ${FONT}`; lw = Math.min(Math.max(200, maxW) * 0.45, ctx.measureText(label).width + pad * 1.4); }
-      const S = D.slot(edge, Math.min(440, w * 0.86), bh);
+      let S; if (owner && edge === 'bottom') stacked.set(owner, ++count);
+      if (squat && edge === 'bottom') {
+        const full = Math.min(Math.max(200, maxW), 560), bw = full / 2 - 5;
+        if (half && half.edge === edge) { S = { ...half, x: half.x + bw + 10, cx: half.cx + bw + 10 }; half = null; }
+        else { const R = D.slot(edge, full, bh); S = { ...R, w: bw, cx: R.x + bw / 2 }; half = { ...S, edge }; }
+        lw = Math.min(lw, bw * 0.5);
+      } else S = D.slot(edge, Math.min(440, w * 0.86), bh);
       ctx.fillStyle = 'rgba(38,26,14,0.8)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(S.x - 3, S.y - 3, S.w + 6, S.h + 6, 6) : ctx.rect(S.x - 3, S.y - 3, S.w + 6, S.h + 6); ctx.fill();
       if (label) { ctx.fillStyle = '#fbf1d8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, S.x + lw / 2, S.cy + 1, lw - pad * 0.6); }
       const b = { ...S, x: S.x + lw, w: S.w - lw, cx: S.x + lw + (S.w - lw) / 2 };

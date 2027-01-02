@@ -83,8 +83,14 @@ export const DEFS = {
   carry_walk: { gait: true, pace: 1.2, keep: true, fn: p => { p.spine(-0.12); carryArms(p); } },
   balance: { gait: 'stroll', pace: 0.8, keep: true, fn: (p, u, t) => { const w = S(t * 2.3) * 0.6 + S(t * 3.7) * 0.4; p.turn(0, 0, w * 0.08).spine(0.1, 0, -w * 0.15).look(0.25); p.both((s, d) => p.arm(s, 0.95, 0.25 * w * d, 0.05, palmDown(0.1))); p.emote('worried', 0.6); } },
   hoisted: { nolook: true, air: true, fn: (p, u, t) => { p.hipAt(0.2, 0, 0); p.orient(-1.45, 0, 0.1 * S(t * 8)); p.still(1).spine(-0.2).look(0.3); flail(p, t); p.emote('fear', 1, 0.6); } },
-  // Draped over a shoulder: hips on the origin, legs down the carrier's front, head down their back.
-  carried: { nolook: true, air: true, fn: (p, u, t) => { p.hipAt(0.1, 0, 0.05, p.S.front * 0.6); p.orient(1.75, PI); p.still(1).spine(0.75).look(-0.7, 0.2 * S(t * 2)); p.both((s, d) => { p.leg(s, 0.1, -0.1, 0.95 + 0.08 * S(t * 6 + d * 2), { p: 0.6, e: [0, -1, 0.3] }); p.arm(s, 0.3, 0.8 + 0.08 * S(t * 7 + d), 0.35, { g: 0.8 }); }); } },
+  // Slung over a shoulder: hips on the origin, legs down the carrier's back, propped up in front to complain.
+  carried: { nolook: true, air: true, fn: (p, u, t, c) => {
+    const k = S(t * 5), w = S(t * 1.3);
+    p.hipAt(-0.1, -0.08, -0.08, p.S.front * 0.6); p.orient(1.3, -0.3); p.still(1).spine(0.6, 0, 0.12); p.P.add(3, -0.8, -0.1, 0.1); p.look(-0.85, 0.3 + 0.2 * w);
+    p.both((s, d) => p.leg(s, 0.03, -0.55, 0.75 + 0.06 * k * d, { p: 0.7, e: [0, -0.6, 1] }));
+    p.at('L', 0.12, -0.62, 0.6, o([-0.3, -0.8, 0.3], [0, 0, -1], 0.4, { e: [0.3, -1, 0.2] }));
+    p.at('R', 0.36 + 0.05 * w, -0.5 + 0.06 * S(t * 3), 0.7, o([0.2, -0.3, 1], [0, 1, 0], 0.3, { e: [0.5, -1, 0] }));
+  } },
   fall: { src: c => (c.nimble ? 'airNinja' : 'air'), air: true },
   fly: { air: true, nolook: true, fn: (p, u, t) => { p.orient(1.25); p.still(1).spine(-0.3).look(-0.9); p.arm('R', 0.1, 0.98, 0.2, FIST); p.arm('L', 0.3, -0.9, -0.1, FIST); p.both((s, d) => p.leg(s, 0.08, -0.95, -0.05 + 0.06 * S(t * 5 + d), { p: 1 })); } },
   hover: { air: true, fn: (p, u, t) => { p.move(0, 0.05 * S(t * 2.5)); p.spine(-0.05); air(p, t); } },
@@ -310,7 +316,7 @@ export const DEFS = {
     p.leg('R', 0.1, mix(-0.95, -0.1, k), 0.95 * k, { p: 0.7 }); p.leg('L', 0.1, mix(-0.95, -0.5, k), -0.1, { p: 0.8 });
     p.head('R', 1.0, 0.6 - 0.7 * sm(0.3, 0.7, u), 0.5 - 0.9 * sm(0.3, 0.7, u), o([-0.3, 0.8, -0.4], [-1, 0, 0], 0.2, { e: [1, -0.2, 0.3] })); p.arm('L', 0.8, 0.3, -0.2, palmDown(0.2)); p.emote('smug');
   } },
-  carry_shoulder: { over: true, talk: 'still', fn: p => { p.spine(0.05, 0, -0.08); p.arm('R', 0.05, 0.05, 0.4, o([-0.5, 0.6, -0.3], [-0.5, 0, -1], 0.6, { e: [0.5, -1, 0.3] })); } },
+  carry_shoulder: { over: true, talk: 'still', fn: p => { p.spine(0.05, 0, -0.08); p.arm('R', 0.12, -0.12, 0.42, o([-0.6, 0.6, 0.2], [-0.3, 0.3, -1], 0.6, { e: [0.6, -1, 0.3] })); } },
   stargaze: { lie: true, talk: 'still', fn: (p, u, t, c) => { lie(p, c); p.both(s => p.head(s, 0.6, 0.2, -0.9, o([-1, 0.3, 0], [0, 0, 1], 0.3, { e: [1, 0.2, 0] }))); p.leg('L', 0.1, -0.6, 0.05, { e: [0.2, 0, 1] }); } },
   sad: { src: 'mourn', over: true, talk: 'saySad', fn: p => { p.spine(0.2).look(0.3).shrug(-0.05); p.emote('sad', 0.8); } },
   angry: { src: 'seethe', over: true, talk: 'sayAngry', fn: p => p.emote('angry', 0.8) },

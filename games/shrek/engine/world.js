@@ -31,7 +31,7 @@ export class World {
     this.surface = def.surface || 'grass';
     this.killY = def.killY ?? this.bounds[1] - 15;
     this.water = def.water || [];
-    this.list = []; this.cells = new Map(); this.wide = [];
+    this.list = []; this.cells = new Map(); this.wide = []; this.grove = new Map();
     for (const c of def.colliders || []) this.add(c);
   }
   keys(o, fn) { for (let i = Math.floor((o.x - o.reach) / CELL); i <= Math.floor((o.x + o.reach) / CELL); i++) for (let j = Math.floor((o.z - o.reach) / CELL); j <= Math.floor((o.z + o.reach) / CELL); j++) fn(i * 65536 + j); }
@@ -126,10 +126,57 @@ export class World {
     if (hit) hit.pos = [o[0] + d[0] * hit.t, o[1] + d[1] * hit.t, o[2] + d[2] * hit.t];
     return hit;
   }
+  // Things that only matter when choosing where to put a camera: trunks and boulders drawn by the view.
+  // list of [x, y0, z, r, h].
+  screen(list) {
+    this.grove = new Map();
+    for (const [x, y0, z, r, h] of list) {
+      const o = { x, z, y0, y1: y0 + h, r };
+      for (let i = Math.floor((x - r) / CELL); i <= Math.floor((x + r) / CELL); i++) for (let j = Math.floor((z - r) / CELL); j <= Math.floor((z + r) / CELL); j++) { const k = i * 65536 + j; if (!this.grove.has(k)) this.grove.set(k, []); this.grove.get(k).push(o); }
+    }
+  }
+  // How much furniture, trunks and rocks stand between a subject and a lens, 0..1. Walls are left to ray().
+  // Whatever the subject sits in or on doesn't count.
+  veiled(a, b) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], l = Math.hypot(dx, dz); if (l < 0.2) return 0;
+    let worst = 0;
+    if (this.sight) {
+      // Three rays, so a thin post counts for less than a wall.
+      const sx = -dz / l * 0.25, sz = dx / l * 0.25; let n = 0;
+      for (const k of [0, 1, -1]) if (this.sight.hit([a[0] + sx * k, a[1], a[2] + sz * k], [b[0] + sx * k, b[1], b[2] + sz * k]) >= 0) n += k ? 0.3 : 0.5;
+      worst = Math.min(1, n);
+    }
+    const weigh = (t, r) => { const w = clamp(0.45 + r * 0.8) * (t > 0.6 ? 1 : 0.8); if (w > worst) worst = w; };
+    const mx = a[0] + dx / 2, mz = a[2] + dz / 2;
+    if (!this.sight) for (const o of this.near(mx, mz, l / 2)) {
+      if (o.cam || !o.solid || o.k === 'ramp' || o.y1 - o.y0 < 0.45 || Math.min(o.hx, o.hz) < 0.2 || o.src.see) continue;
+      const [ax, az] = toL(o, a[0], a[2]), [bx, bz] = toL(o, b[0], b[2]);
+      const inside = (x, z, m) => (o.k === 'cyl' ? Math.hypot(x, z) < o.r + m : Math.abs(x) < o.hx + m && Math.abs(z) < o.hz + m);
+      if (inside(ax, az, 0.15)) continue;
+      const n = Math.max(4, Math.ceil(l / 0.2));
+      for (let i = 1; i <= n; i++) { const t = i / n, y = a[1] + dy * t; if (y > o.y0 && y < o.y1 - 0.05 && inside(ax + (bx - ax) * t, az + (bz - az) * t, i === n ? 0.25 : 0)) { weigh(t, Math.min(o.hx, o.hz) + 0.3); break; } }
+    }
+    if (this.grove.size) {
+      const seen = new Set();
+      for (let i = Math.floor((mx - l / 2) / CELL); i <= Math.floor((mx + l / 2) / CELL); i++) for (let j = Math.floor((mz - l / 2) / CELL); j <= Math.floor((mz + l / 2) / CELL); j++) for (const o of this.grove.get(i * 65536 + j) || []) {
+        if (seen.has(o)) continue; seen.add(o);
+        const t = clamp(((o.x - a[0]) * dx + (o.z - a[2]) * dz) / (l * l)), d = Math.hypot(a[0] + dx * t - o.x, a[2] + dz * t - o.z), y = a[1] + dy * t;
+        if (d < o.r + 0.15 && y > o.y0 - 0.5 && y < o.y1 && Math.hypot(a[0] - o.x, a[2] - o.z) > o.r) weigh(t, o.r);
+      }
+    }
+    return worst;
+  }
   clear(a, b, forCam = false) { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d); return l < 1e-6 || !this.ray(a, d.map(v => v / l), l, forCam); }
   walkable(a, b, r) {
     const n = Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2]) / 0.4); let y = a[1];
     for (let i = 1; i <= n; i++) { const x = a[0] + (b[0] - a[0]) * i / n, z = a[2] + (b[2] - a[2]) * i / n, g = this.ground(x, y, z, 0.5); if (!g || g.y < y - 1.5 || this.push([x, g.y, z], r * 0.85)) return false; y = g.y; }
+    return true;
+  }
+  // Is there footing all the way, ignoring walls?
+  crossable(a, b) {
+    if (this.push([...b], 0.25)) return false;
+    const n = Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2]) / 1); let y = a[1];
+    for (let i = 1; i <= n; i++) { const g = this.ground(mix(a[0], b[0], i / n), y, mix(a[2], b[2], i / n), 1); if (!g || g.y < y - 1.5) return false; y = g.y; }
     return true;
   }
   // A* on a half-metre lattice. Falls back to a straight line.

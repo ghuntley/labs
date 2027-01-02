@@ -9,8 +9,8 @@ const styleOf = (a, kit) => MOVES[kit] || (/^(villager|villagerf|hood|merryman|g
 const defaultKit = a => (a.who === 'donkey' ? 'hooves' : a.who === 'fiona' ? 'kungfu' : 'ogre');
 
 class Play {
-  constructor(g) { this.g = g; this.games = makeGames(g, this); this.mods = { deal: 1, take: 1 }; this.reset(); }
-  reset() { Object.assign(this, { fighters: [], fight: null, shots: [], hud: null, combo: 0, comboT: 0, spirit: 0, roarCool: 0, wave: 0, hazards: [], watchers: [], speedMul: 1, walkOnly: false }); if (this.g.cam) this.g.cam.group = null; }
+  constructor(g) { this.g = g; this.games = makeGames(g, this); this.ownGames = { ...this.games }; this.mods = { deal: 1, take: 1 }; this.reset(); }
+  reset() { Object.assign(this.games, this.ownGames); Object.assign(this, { fighters: [], fight: null, shots: [], hud: null, combo: 0, comboT: 0, spirit: 0, roarCool: 0, wave: 0, hazards: [], watchers: [], speedMul: 1, walkOnly: false }); if (this.g.cam) this.g.cam.group = null; }
   possess(a, o = {}) {
     a.maxHp = a.hp = o.hp || B.heroHp; a.up = true;
     a.f = { st: 'idle', t: 0, chain: 0, queued: null, qT: 0, safe: 0, cool: 0, coyote: 0, buffer: 0, knock: [0, 0], since: 9, air: false };

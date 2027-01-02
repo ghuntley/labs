@@ -128,3 +128,47 @@ test('a broken scene can be skipped and a retry forgets its score', async () => 
   g.retry(); await g.advance(2); assert.equal(g.stats.score, 50);
   await g.advance(20); g.skipScene(); await g.advance(2); assert.equal(g.state, 'play'); assert.equal(g.index, 1);
 });
+
+const LONG = Object.fromEntries(Array.from({ length: 12 }, (_, i) => ['w.' + (i + 1), { who: i % 2 ? 'shrek' : 'donkey', text: 'A line long enough to be heard for a good while on the road.', mood: 'warm', power: 0.5, dir: 'x' }]));
+async function strolling(o = {}) {
+  const g = new Game(makeEnv(), { headless: true, quiet: true, ...o });
+  await g.start(one(async g => { const p = g.hero('shrek', [0, 0, -14, 0], { kit: 'stroll' }); g.add('donkey', [1.8, 0, -14, 0]).follow(p, { gap: 1, side: -1.8 }); g.chatter('w'); await g.reach([0, 0, 40], 'Walk'); await forever(g); }, 'meadow', LONG));
+  await settle(); return g;
+}
+test('walking and talking is filmed from the front while forward follows the path', async () => {
+  const g = await strolling(); g.input.y = 1;
+  await g.advance(60 * 4);
+  assert.ok(g.cam.stroll.active, 'stroll camera engaged');
+  assert.ok(g.cam.pos[2] > g.player.pos[2], 'camera is ahead of the walkers');
+  const z = g.player.pos[2]; await g.advance(60 * 2);
+  assert.ok(g.player.pos[2] > z + 2, 'forward keeps going');
+  assert.ok(g.actor('donkey').distTo(g.player) < 4, 'companion keeps up');
+  g.input.y = 0; g.input.x = 1; await g.advance(60);
+  assert.ok(!g.cam.stroll.active, 'steering away hands the camera back');
+  g.input.x = 0; await g.advance(5); g.input.y = 1; await g.advance(60 * 8);
+  assert.ok(!g.cam.stroll.active, 'and stays off for this walk');
+});
+test('the stroll camera can be switched off', async () => {
+  const g = await strolling({ strollCam: false }); g.input.y = 1; await g.advance(60 * 5); assert.ok(!g.cam.stroll.active);
+});
+test('walkers go round bystanders and stop beside an occupied spot', async () => {
+  const g = await manual(g => { g.add('villager', [0, 0, 0]); g.add('guard', [0, 0, -6]).walk([0, 0, 6]); g.add('captain', [6, 0, 0]).walk([0, 0, 0]); return forever(g); });
+  let near = 9; for (let i = 0; i < 60 * 10; i++) { await g.advance(); near = Math.min(near, g.actor('guard').distTo(g.actor('villager'))); }
+  assert.ok(near > 0.4, String(near)); assert.ok(!g.actor('guard').goal);
+  assert.ok(g.actor('captain').distTo(g.actor('villager')) > 0.5 && g.actor('captain').distTo([0, 0, 0]) < 2);
+});
+test('framed shots avoid furniture and follow a subject who wanders', async () => {
+  const g = await manual(g => { g.add('villager', [0, 0, 0, 0]); return forever(g); });
+  const a = g.actor('villager'), c0 = g.cam.compose(a, null, 'medium', 1, {});
+  g.world.add({ box: [(c0.pos[0]) / 2, 1, c0.pos[2] / 2, 0.8, 2, 0.8], nocam: true });
+  g.cam.frame(a, 'medium'); assert.equal(g.world.veiled(a.eye, g.cam.pos), 0);
+  a.walk([g.cam.pos[2] * 0.8, 0, -g.cam.pos[0] * 0.8]); await g.advance(150); assert.ok(g.cam.spread(a, g.cam.pos, g.cam.look, g.cam.fov) < 1);
+});
+test('cover fits a group in frame', async () => {
+  const g = await manual(g => { g.add('shrek', [0, 0, 0]); g.add('donkey', [3, 0, 1]); g.add('fiona', [-2, 0, 2]); return forever(g); });
+  const L = [...g.actors.values()]; g.cam.cover(L); assert.ok(g.cam.need(L, g.cam.pos, g.cam.look, g.cam.fov) < 1.05);
+});
+test('line lengths come from recordings even without an id', async () => {
+  const g = new Game(makeEnv({ voice: () => 7.5 }), { headless: true, quiet: true }); await g.start(one(forever, 'glade', TALK));
+  assert.equal(g.lengthOf(g.lines['a.1']), 7.5); assert.equal(g.lengthOf('a.2'), 7.5);
+});
