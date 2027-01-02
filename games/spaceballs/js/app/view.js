@@ -21,6 +21,7 @@ export { QUALITY, LEVELS };
 // Anything the renderer must await before it can be built.
 export const prepare = (canvas, level) => gfx.prepare?.(canvas, level);
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const ZERO = { x: 0, y: 0, z: 0 };
 const WHITE = new THREE.Color(1, 0.97, 0.93);
 
 export class View {
@@ -249,6 +250,37 @@ export class View {
     this.focus.set(at.x, at.y, at.z);
   }
 
+  // Nudge a framed shot onto the eyes of the body as drawn.
+  refit(dt) {
+    const C = this.g.cam, F = !this.cine && C.mode === 'shot' && C.s?.fit;
+    if (!F) { this.fitS = null; return; }
+    const off = (a, e, out, d = ZERO) => {
+      out.set(0, 0, 0); const b = a && !a.gone && this.body(a), so = b?.socket?.('eyes');
+      if (!so || so === b.root || a.pitch) return out;
+      b.root.updateMatrixWorld(true); so.getWorldPosition(out);
+      const now = a.eye; d ||= ZERO;
+      // follow the pose, and only small steps away from the mark
+      const mx = now.x + d.x - e.x, my = now.y + d.y - e.y, mz = now.z + d.z - e.z, held = typeof C.s.o.at === 'function' || Math.hypot(mx, my, mz) > 0.5;
+      if (held) { out.x -= now.x + d.x; out.y -= now.y + d.y; out.z -= now.z + d.z; } else { out.x -= e.x; out.y -= e.y; out.z -= e.z; }
+      // ignore wild readings, such as a body mid-fall
+      const l = out.length(); if (l > 1.2) out.set(0, 0, 0); else if (l > 0.6) out.multiplyScalar(0.6 / l);
+      return out;
+    };
+    const want = off(F.a, F.ea, this._fa ||= V3(), F.d);
+    if (F.b) want.add(off(F.b, F.eb, this._fb ||= V3(), F.d2)).multiplyScalar(0.5);
+    want.multiplyScalar(F.k);
+    const cur = this._fc ||= V3();
+    if (this.fitS !== C.s || this.cut) { cur.copy(want); this.fitS = C.s; }
+    else cur.lerp(want, 1 - Math.exp(-T.refitPerS * dt));
+    const cam = this.R.cam, q = (this._q0 ||= new THREE.Quaternion()).copy(cam.quaternion);
+    this.focus.add(cur);
+    const m = (this._m ||= new THREE.Matrix4()).lookAt(cam.position, this.focus, cam.up.set(0, 1, 0));
+    // keep shake and roll
+    const base = (this._q ||= new THREE.Quaternion()).setFromRotationMatrix((this._m2 ||= new THREE.Matrix4()).lookAt(cam.position, (this._at ||= V3()).set(C.at.x, C.at.y, C.at.z), cam.up));
+    cam.quaternion.setFromRotationMatrix(m).multiply(base.invert().multiply(q));
+    cam.updateMatrixWorld();
+  }
+
   // What the current shot is about, for lighting and focus. Handed to the renderer as R.shot.
   describe(dt) {
     const g = this.g, C = g.cam, S = this.shot, cam = this.R.cam, s = C.s;
@@ -281,7 +313,7 @@ export class View {
     const g = this.g; if (!g || !this.B) return;
     const R = this.R, G = R.post.grade, sdt = g.stopT > 0 ? dt * 0.1 : dt * g.slow;
     this.time += sdt;
-    this.camera(dt); this.sync(sdt);
+    this.camera(dt); this.sync(sdt); this.refit(sdt);
     this.B.out.update?.(sdt, g); for (const t of this.B.ticks) t(sdt, g);
     this.fx.update(sdt, g);
     this.describe(sdt);
@@ -293,6 +325,7 @@ export class View {
     const C = g.cam, space = g.set.floor === null;
     let want = ON.dof ? C.dof : 0, far = 0, focus = C.focus;
     if (this.cine) { focus = this.shot.dist; want = ON.dof ? this.cineDof ?? C.dof : 0; }
+    else if (C.s?.fit && this.shot.subject === C.s.on && !C.s.fit.b) focus = this.shot.dist;
     if (!want && ON.dof && R.q.dof && !space && C.mode === 'follow') { want = 0.16; far = 1; focus = 28; }
     this.dof = this.cut ? want : damp(this.dof, want, 8, dt);
     G.uDof.value.set(focus, this.dof * this.opts.focus, far);

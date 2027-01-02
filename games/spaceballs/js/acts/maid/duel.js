@@ -12,7 +12,7 @@ function arm(starr, helmet) { starr.hold('saberGold'); helmet.hold('saber'); for
 function disarm(...L) { for (const a of L) { a.hold(null); a.set('blade', 0); a.pose('idle'); } }
 // Square the two off in the middle of the room.
 function square(g, starr, helmet, gap = 2, at = [0, 0]) { starr.place([at[0], 0, at[1] + gap / 2]); helmet.place([at[0], 0, at[1] - gap / 2]); g.pair(starr, helmet, true); }
-const side = (g, a, b, d = 5) => { const m = vmix(a, b, 0.5); g.cam.shot({ pos: [m.x + d, 1.6, m.z], at: [m.x, 1.2, m.z], fov: 45 }); g.cam.s.auto = true; };
+const side = (g, a, b, d = 5) => { const m = vmix(a, b, 0.5); g.cam.shot({ pos: [m.x + d * 0.85, 1.35, m.z - d * 0.3], at: [m.x, 1.15, m.z], fov: 40, subject: a }); g.cam.s.auto = true; };
 const FIGHT = { foe: 'helmet', foeHp: 120, barks: { hit: 'clash', parry: 'clash' }, lock: false, soft: true };
 
 const meet = scene('meet', 'Complete strangers', 80, [4337, 4392], 'vault', async g => {
@@ -20,8 +20,8 @@ const meet = scene('meet', 'Complete strangers', 80, [4337, 4392], 'vault', asyn
   const { starr, helmet } = pair(g, false, 'button', 'door');
   await g.cut(async () => {
     g.prop('door').set('open', 1);
-    await g.talk('meet', { upto: 1, each: () => { g.cam.shot('door'); helmet.go('b', { speed: 2 }); }, cams: { 1: 'hold' } });
-    starr.place('a'); helmet.place('b'); g.pair(starr, helmet, true); g.door('door', 0);
+    await g.talk('meet', { upto: 1, each: () => { g.cam.shot({ pos: [0.7, 1.1, -5.6], at: [0, 1.05, -9.4], fov: 36, to: { pos: [0.6, 1.15, -3.6], at: [0, 1.1, -6] }, dur: 3, subject: helmet }); helmet.go('b', { speed: 2 }); }, cams: { 1: 'hold' } });
+    square(g, starr, helmet, 3); g.door('door', 0);
     await g.talk('meet', { after: 1 });
     await g.talk('blades', { upto: 1 });
   });
@@ -42,7 +42,7 @@ const knot = scene('knot', 'Schwartzes in a knot', 80, [4392, 4500], 'vault', as
     square(g, starr, helmet, 2, [-4, 3]);
     await g.talk('crew', { crewman: async () => {
       const man = g.spawn('crewman', 'crewman', 'ledge', { held: 'boom', fixed: true, solid: false });
-      g.cam.shot({ pos: [1, 2.5, -2], at: [-5.5, 2.5, 3.5], fov: 55 });
+      g.cam.shot({ pos: [0, 2.2, -0.5], at: [-5.5, 2.4, 3.8], fov: 52 });
       helmet.do('slash3'); g.sfx('clash'); await g.wait(0.3); g.fx('sparks', { at: man }); g.sfx('zap'); man.do('knock');
       await g.leap(man, [-6, 0, 5.5], 0.7, 0.5); g.sfx('crash'); g.music('none'); man.hide();
       starr.look(man); helmet.look(man); await g.wait(0.5); starr.look(null); helmet.look(null);
@@ -94,7 +94,7 @@ const truce = scene('truce', 'The handshake swipe', 80, [4500, 4545], 'vault', a
       starr.do('dive'); await g.leap(starr, [2.4, 0, 0.8], 0.5, 0.3); starr.pose('lie'); g.sfx('thud'); await g.wait(0.4);
     } });
     await g.getUp(starr); starr.run([-4, -3]); helmet.go([2, 3], { speed: 2 }); await g.wait(1.2);
-    g.pair(starr, helmet, true); g.music('duel');
+    starr.stop(); helmet.stop(); g.pair(starr, helmet, true); g.music('duel');
     await g.talk('cornered');
   });
   g.take(starr);

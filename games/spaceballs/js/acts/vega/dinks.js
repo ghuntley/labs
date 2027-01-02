@@ -1,6 +1,6 @@
 // 13. One More Dune.
 import { scene, drive, setFx } from '../../core/blocking.js';
-import { party, tag, halt, dinks, cruiser, along, lead } from './common.js';
+import { party, halt, dinks, cruiser, along, lead } from './common.js';
 import { v3, vadd } from '../../core/util.js';
 
 const HARSH = { stage: { variant: 'harsh' } };
@@ -18,10 +18,15 @@ const march = scene('march', 'Water. Water.', 37, [2446, 2525], 'desert', async 
   });
   g.possess(starr, { control: 'none' });
   for (const a of [starr, barf, vespa, dot]) { a.stop(); a.pose('stagger'); }
-  tag(g, [barf, vespa, dot]);
-  lead(g, starr, { ahead: 5, side: 2, up: 1.6 });
+  starr.face(mid, true);
+  // walk abreast, so the whole sorry procession is in the picture
+  const abreast = [[barf, 1.7, -0.6], [vespa, -1.3, -1.2], [dot, 3, -1.6]];
+  for (const [a, r, f] of abreast) { a.place(g.by(starr, r, f)); a.follow(null); }
+  const file = g.every(dt => { for (const [a, r, f] of abreast) { if (a.attach) continue; const q = starr.rel(r, 0, f), k = Math.min(1, dt * 4); a.driven = true; a.x += (q.x - a.x) * k; a.z += (q.z - a.z) * k; a.y = g.world.ground(a.x, a.z); a.yaw = starr.yaw; a.speed = starr.speed; } });
+  lead(g, starr, { ahead: 5, side: 0.6, up: 0.9, look: 1.05, shift: 0.8, fov: 36 });
   const route = [along(g, starr, mid, 0.5), mid];
-  await g.play('balance', { text: 'Stagger on through the heat', style: 'march', pose: null, keepCam: true, path: route, speed: 1.3, tip: 1.1, label: 'Footing', goalLabel: 'One more dune', onLeg: (g, s, i) => { if (i === 1) { halt([vespa, dot]); carry(starr, vespa); carry(barf, dot); } } });
+  await g.play('balance', { text: 'Stagger on through the heat', style: 'march', pose: null, keepCam: true, path: route, speed: 1.3, tip: 1.1, label: 'Footing', goalLabel: 'One more dune', onLeg: (g, s, i) => { if (i === 1) { halt([vespa, dot]); carry(starr, vespa); carry(barf, dot); lead(g, starr, { ahead: 4.2, side: 1.2, up: 0.9, look: 1.1, shift: 0.9, fov: 36, blend: 1.5 }); } } });
+  file(); for (const [a] of abreast) { a.driven = false; a.speed = 0; }
   if (!vespa.attach) { halt([vespa, dot]); carry(starr, vespa); carry(barf, dot); }
   halt([barf]);
   await g.cut(async () => {
@@ -37,11 +42,12 @@ const rescue = scene('rescue', 'Dink, dink, dink', 38, [2525, 2608], 'desert', a
   g.music('dinks');
   const at = along(g, 'trek2', 'trek3', 0.8);
   const fallen = ['starr', 'barf', 'vespa', 'dot'].map((k, i) => g.spawn(k, k, g.by(at, [-2, 2, -3.5, 3.5][i], [0, -3, -1.5, -4.5][i], i), { pose: 'faint', solid: false }));
-  const from = g.by(at, 0, -30), D = dinks(g, from, 7);
-  await g.cut(async () => { D.forEach(d => d.go(g.by(d, 0, 8), { speed: 1.5 })); lead(g, D[0], { ahead: 6, side: 4, up: 0.8, look: 0.6, blend: 0 }); await g.say('march.1', { nocam: true }); });
+  const from = g.by(at, 0, -30), D = dinks(g, from, 10);
+  D.forEach((d, i) => d.place(g.by(from, (i % 2) * 0.5 - 0.25, -i * 1.15)));
+  await g.cut(async () => { D.forEach(d => d.go(g.by(d, 0, 8), { speed: 1.5 })); lead(g, D[0], { ahead: 0.5, side: 5, up: 0.4, look: 0.6, fore: -2.2, fov: 40 }); await g.say('march.1', { nocam: true }); });
   g.possess(D[0], { control: 'none' });
-  lead(g, D[0], { ahead: -4, side: 1.5, up: 1.6, look: 0.6 });
   D.forEach((d, i) => { d.stop(); d.place(g.by(from, (i % 2) * 1 - 0.5, 8 - i * 1.1)); });
+  lead(g, D[0], { ahead: 2.6, side: 2.4, up: 0.55, look: 0.55, fore: -1.2, fov: 40, blend: 0.5 });
   g.bark('march.2', { force: true });
   await g.play('rhythm', { text: 'March with the Dinks', style: 'dinks',
     onBeat: (g, s, i, r) => { for (const d of D) { const q = d.rel(0, 0, r === 'miss' ? 0.3 : 0.9); if (d !== D[0]) d.do('jump', { speed: 1.8 }); g.slide(d, [q.x, q.z], 0.35); } if (i === 6) g.bark('march.1'); } });
@@ -68,17 +74,18 @@ const patrol = scene('patrol', 'Drive the thing!', 39, [2608, 2626], 'desert', a
   // His lordship insists on standing.
   const bk = c.def.marks.back; helmet.pose('idle'); helmet.ride(c, bk[0], bk[1] - 0.4, bk[2] + 0.38);
   let n = 0;
-  const wide = () => g.rel(c, [3.0, 2.8, 3.6], [0, 1.75, -0.2], { fov: 45 });
+  const wide = () => g.rel(c, [2.6, 2.5, 4.4], [0, 1.7, 0.3], { fov: 34, subject: helmet });
   const cover = (a, L, pre) => {
     if (!pre && !L.beat && n++ % 3 === 0) { wide(); return true; }
-    const e = a.eye, side = a === sandurz ? 1 : a === driver ? -1 : 1.3, d = pre || L.beat ? 1.7 : 2.3, p = a.rel(side * 0.9, 0, d);
-    g.cam.shot({ pos: [p.x, e.y + (a === helmet ? 0.5 : 0.25), p.z], at: [e.x, e.y - 0.15, e.z], fov: 38, dof: 0.5 }); g.cam.s.auto = true; return true;
+    // each rider from their own side of the car; Helmet over the heads in front
+    const e = a.eye, d = pre || L.beat ? 1.9 : 2.4, p = a === helmet ? a.rel(2.2, 0, 1.6) : a.rel((a === sandurz ? 1 : -1) * 1.5, 0, d * 0.8);
+    g.cam.shot({ pos: [p.x, e.y + (a === helmet ? 0.1 : 0.2), p.z], at: [e.x, e.y - 0.12, e.z], fov: a === helmet ? 27 : 24, dof: 0.6 }); Object.assign(g.cam.s, { auto: true, on: a, kind: 'mcu', fit: { a, ea: e, k: 1 } }); return true;
   };
   await g.chat('cruiser', { turn: false, cover, lurch: () => {} });
   g.possess(driver, { control: 'none' }); wide();
   await g.act('Floor it', null, { kind: 'tap', quiet: false });
   await g.cut(async () => {
-    g.shipShot(c, { a: 1.2, a2: 1.8, d: 2, h: 0.5, dur: 3, wait: 0 });
+    g.shipShot(c, { a: 1.2, a2: 1.8, d: 1.5, h: 0.3, dur: 3, wait: 0 });
     c.set('thrust', 1); g.sfx('ignite'); g.sfx('skid'); g.fx('sand', { at: c, scale: 3 });
     helmet.ride(c, bk[0], bk[1] - 0.45, bk[2]); helmet.pose('sit');
     helmet.do('recoil'); g.tween(1.2, u => { helmet.pitch = -0.6 * (1 - u); }, 'elastic');

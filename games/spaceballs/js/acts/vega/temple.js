@@ -15,12 +15,18 @@ const tunnel = scene('tunnel', 'Follow the Dinks', 40, [2626, 2680], 'desert', a
   await g.stage('temple');
   statue(g);
   const P = party(g, 'stairs');
-  ['starr', 'barf', 'vespa', 'dot'].forEach((k, i) => P[k].place(g.by('top', i % 2 ? 1 : -1, (i >> 1) * 1.5)));
+  ['starr', 'barf', 'vespa', 'dot'].forEach((k, i) => P[k].place(g.by('top', [-0.5, 0.7, -1.5, 1.6][i], [0.3, 0.1, 1.6, 1.5][i])));
   const D = dinks(g, 'stairs', 5);
   await g.chat('tunnel', { upto: 3, each: L => { if (L.id === 'tunnel.1') g.react(D, 'wave'); } });
   g.take(P.starr); tag(g, [P.barf, P.vespa, P.dot]); D.forEach((d, i) => d.go(g.at('hall', (i - 2) * 1.2, 3)));
   await g.reach('hall', 'Follow the Dinks into the temple', { r: 3 });
-  await g.cut(async () => { g.push('est', 4, 0.2); await g.talk('tunnel', { from: 4, cams: { 4: 'hold' } }); });
+  await g.cut(async () => {
+    // the four of them small in the great hall, seen from behind as they take it in
+    ['starr', 'barf', 'vespa', 'dot'].forEach((k, i) => { P[k].follow(null); P[k].place(g.at('hall', [-0.6, 1.0, -2.0, 2.4][i], [0, -0.6, -0.4, -1.4][i])); });
+    g.cam.shot({ pos: [-0.8, 1.5, -15.5], at: [0, 3.2, 10], fov: 50, to: { pos: [-0.5, 1.7, -14] }, dur: 5 });
+    await g.talk('tunnel', { from: 4, cams: { 4: 'hold' } });
+  });
+  tag(g, [P.barf, P.vespa, P.dot]);
   D.forEach((d, i) => d.run(g.at('mid', i % 2 ? 8 : -8, 4)));
   await g.reach('mid', 'Approach the great statue', { r: 3 });
 });
@@ -69,7 +75,7 @@ const shop = scene('shop', 'Where the real money is made', 41, [2768, 2819], 'sh
   await g.chat('tour', { upto: 1 });
   g.possess(P.starr, { control: 'none' });
   // Walk this way.
-  lead(g, P.starr, { ahead: 4, side: 1, up: 1.5, look: 1 });
+  lead(g, P.starr, { ahead: 4, side: 1, up: 1.5, look: 1, fov: 44, blend: 0.5 });
   P.starr.pose('limp');
   await g.play(holdWalk, { text: 'Walk this way', label: 'Shuffle', to: 'mid', speed: 1.1, goalLabel: 'Shuffle', escort: [[yogurt, 0, 1.6], [P.barf, 1, -1.2], [P.vespa, -1, -1.4], [P.dot, 0, -2.4]] });
   P.starr.pose('idle');

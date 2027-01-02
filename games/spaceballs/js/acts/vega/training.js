@@ -28,9 +28,10 @@ const lift = scene('lift', 'Mind the foot', 44, [2925, 2995], 'temple', async g 
   const idol = statue(g); idol.solidify(false);
   const starr = g.spawn('starr', 'starr', 'train', { held: 'ring' }), yogurt = g.spawn('yogurt', 'yogurt', 'coach');
   const barf = g.spawn('barf', 'barf', g.at('mid', -7, 6), { visible: false });
-  await g.chat('lift');
+  starr.place([0, 0, 3, 0]); yogurt.place([-1.6, 0, 3.6, 0]); g.pair(starr, yogurt, true);
+  await g.chat('lift'); starr.face(idol);
   g.possess(starr, { control: 'none' }); starr.pose('castHold'); starr.tween({ glow: 1 });
-  g.cam.shot({ pos: [3.4, 2.2, -5.5], at: [0, 3.6, 9], fov: 58 });
+  g.cam.shot({ pos: [2.8, 1.1, -0.2], at: [-0.4, 3.8, 12], fov: 60, subject: starr });
   const target = v3(idol.x, 3, idol.z - 2), nag = g.nag('liftBarks', 5, 2);
   let rumble = 0;
   await g.play('focus', { text: 'Lift the statue with the Schwartz', style: 'lift', pose: 'castHold', dur: 7, drift: 1.1, beam: { from: starr, to: target },
@@ -40,8 +41,8 @@ const lift = scene('lift', 'Mind the foot', 44, [2925, 2995], 'temple', async g 
   await g.cut(async () => {
     g.music('triumph');
     await g.talk('lifted', {
-      barf: async () => { barf.show(); g.cam.shot({ pos: [5, 2, 3], at: [-1, 2, 9], fov: 50 }); await barf.go('under', { speed: 2.6, face: starr }); },
-      crush: async () => { aura.stop(); starr.pose('idle'); starr.tween({ glow: 0 }); g.music('none'); g.cam.shot({ pos: [5, 2, 3], at: [-1, 2, 9], fov: 50 }); await idol.move({ y: 0 }, 0.35, 'in'); g.sfx('crash'); g.sfx('thud'); g.shake(1); g.hitStop(0.1); g.fx('dust', { at: barf, feet: true, scale: 4 }); g.fx('debris', { at: barf, feet: true }); barf.pose('strain'); barf.set('flat', 1); g.sfx('howl'); await g.wait(0.4); },
+      barf: async () => { barf.show(); g.cam.shot({ pos: [3.5, 1.3, 4.5], at: [-1.2, 1.7, 9.3], fov: 48, subject: barf }); await barf.go('under', { speed: 2.6, face: starr }); },
+      crush: async () => { aura.stop(); starr.pose('idle'); starr.tween({ glow: 0 }); g.music('none'); g.cam.shot({ pos: [3.5, 1.3, 4.5], at: [-1.2, 1.7, 9.3], fov: 48, subject: barf }); await idol.move({ y: 0 }, 0.35, 'in'); g.sfx('crash'); g.sfx('thud'); g.shake(1); g.hitStop(0.1); g.fx('dust', { at: barf, feet: true, scale: 4 }); g.fx('debris', { at: barf, feet: true }); barf.pose('strain'); barf.set('flat', 1); g.sfx('howl'); await g.wait(0.4); },
     });
   });
   await g.chat('rescue', { upto: 1 });
@@ -49,7 +50,7 @@ const lift = scene('lift', 'Mind the foot', 44, [2925, 2995], 'temple', async g 
   await g.act('Take the ring back', async () => { starr.hold(null); yogurt.hold('ring'); yogurt.face(idol); });
   await g.cut(async () => {
     await g.talk('rescue', { after: 1, free: async () => {
-      yogurt.pose('castHold'); g.cam.shot({ pos: [5, 2, 3], at: [-1, 2, 9], fov: 50 }); g.sfx('magic');
+      yogurt.pose('castHold'); g.cam.shot({ pos: [4.5, 1.5, 1.5], at: [-1, 2.2, 8], fov: 50, subject: barf }); g.sfx('magic');
       const e = g.emitter('schwartzGold', yogurt, { to: target, off: [0.1, 0.7, 0.3] }); await idol.move({ y: 1.5 }, 1); barf.pose('hop'); await barf.go(g.at('under', 0, 3), { speed: 1.5 }); await idol.move({ y: 0 }, 0.8); e.stop(); yogurt.pose('idle'); g.sfx('thud');
       const f = barf.rel(-0.15, 0.1, 0.1); g.cam.shot({ pos: barf.rel(-0.9, 0.9, 1.5), at: f, fov: 40, dof: 0.5 }); await g.wait(1.2);
     } });

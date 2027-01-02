@@ -17,7 +17,7 @@ export function orbit(g, o = {}) {
   return out;
 }
 // A wide view of the maid at work.
-export const wide = (g, maid, o = {}) => g.shipShot(maid, { a: -0.5, a2: -0.35, d: 2.3, d2: o.d ? o.d * 0.92 : 2.15, h: 0.2, look: [0.08, -0.14, 0.1], dur: 6, wait: 0, ...o });
+export const wide = (g, maid, o = {}) => g.shipShot(maid, { a: -0.5, a2: -0.35, d: 1.75, d2: o.d ? o.d * 0.92 : 1.6, h: 0.1, look: [0.08, -0.1, 0.1], dur: 6, wait: 0, ...o });
 
 // The villains on Mega Maid's bridge.
 export function command(g, o = {}) {

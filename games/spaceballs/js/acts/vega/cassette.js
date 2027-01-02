@@ -59,8 +59,8 @@ const now = scene('now', 'When will then be now?', 35, [2125, 2233], 'bridge', a
     await g.wait(1.5);
     g.pair(helmet, sandurz, true);
     const glance = async (a, b) => { a.look('cam'); b.look('cam'); await g.wait(0.6); a.look(null); b.look(null); await g.wait(0.2); };
-    await g.talk('now', { glance: async () => { g.cam.frame(helmet, 'two', { from: sandurz, push: 0, side: tv ? -1 : undefined }); g.post({ vhs: 0.5 }, 0); await glance(helmet, f.actors.h2); await glance(sandurz, f.actors.s2); await glance(helmet, f.actors.h2); g.post({ vhs: 0 }, 0); },
-      cover: (a, L, pre) => { if (pre || g.durOf(L) > 1.6) return false; if (g.cam.s?.kind !== 'pair') { g.cam.frame(helmet, 'two', { from: sandurz, push: 0, side: tv ? -1 : undefined }); g.cam.s.kind = 'pair'; } return true; } });
+    await g.talk('now', { glance: async () => { g.cam.frame(helmet, 'two', { from: sandurz, push: 0, angle: 0.25, side: tv ? -1 : undefined }); g.post({ vhs: 0.5 }, 0); await glance(helmet, f.actors.h2); await glance(sandurz, f.actors.s2); await glance(helmet, f.actors.h2); g.post({ vhs: 0 }, 0); },
+      cover: (a, L, pre) => { if (pre || g.durOf(L) > 1.6) return false; if (g.cam.s?.kind !== 'pair') { g.cam.frame(helmet, 'two', { from: sandurz, push: 0, angle: 0.25, side: tv ? -1 : undefined }); g.cam.s.kind = 'pair'; } return true; } });
     if (tv) f.end(); S.caption = 'MOON OF VEGA'; S.v = 0.4; g.screen(S);
     await g.talk('located', { each: L => { if (L.id === 'located.4') g.screen(null); } });
     f.end();
