@@ -10,7 +10,7 @@ class Placed {
   at(right = 0, up = 0, fwd = 0) { return offset(this.pos, this.heading, right, up, fwd); }
   distTo(t) { return flat(this.pos, this.g.where(t).pos); }
   place(t, heading) {
-    const w = this.g.where(t); this.pos = [w.pos[0], w.pos[1], w.pos[2]];
+    const w = this.g.dest(this, t); this.pos = [w.pos[0], w.pos[1], w.pos[2]];
     const h = heading ?? w.heading; if (h !== undefined) this.heading = h;
     this.jumps++; this.halt?.(); return this;
   }
@@ -18,7 +18,7 @@ class Placed {
   hide() { return this.show(false); }
   // Glide to a target, ignoring collision.
   glide(t, sec = 1, o = {}) {
-    const w = this.g.where(t), p0 = [...this.pos], p1 = [...w.pos], h0 = this.heading, h1 = o.heading ?? w.heading ?? h0, dh = wrapAngle(h1 - h0);
+    const w = this.g.dest(this, t), p0 = [...this.pos], p1 = [...w.pos], h0 = this.heading, h1 = o.heading ?? w.heading ?? h0, dh = wrapAngle(h1 - h0);
     this.halt?.();
     return this.g.tween(sec, u => { for (let i = 0; i < 3; i++) this.pos[i] = p0[i] + (p1[i] - p0[i]) * u; this.pos[1] += (o.arc || 0) * 4 * u * (1 - u); this.heading = h0 + dh * u; }, o.ease).then(v => { this.settle?.(); return v; });
   }
@@ -240,8 +240,8 @@ export class Thing extends Placed {
     this.sync(); a.stand([...this.g.world.free(this.at(side * (this.size[0] / 2 + 0.5), 0, f)), this.heading]); return a;
   }
   // Drive along points at a steady pace. Scripted; the play module handles player driving.
-  roll(points, o = {}) {
-    const pts = [[...this.pos], ...[].concat(Array.isArray(points[0]) || typeof points[0] === 'string' ? points : [points]).map(p => [...this.g.where(p).pos])];
+  driveAlong(points, o = {}) {
+    const pts = [[...this.pos], ...[].concat(Array.isArray(points[0]) || typeof points[0] === 'string' ? points : [points]).map(p => [...this.g.dest(this, p).pos])];
     const seg = []; let total = 0;
     for (let i = 1; i < pts.length; i++) { const l = flat(pts[i - 1], pts[i]); seg.push(l); total += l; }
     const top = o.speed || 10, sec = o.sec || Math.max(0.1, total / top);

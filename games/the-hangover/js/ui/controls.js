@@ -2,14 +2,15 @@
 import { KEYS, PAD, ACTIONS } from '../core/input.js';
 import { TUNE } from '../core/tuning.js';
 
-const PAD_NAMES = { use: 'A', back: 'B', alt: 'X', swap: 'Y', clue: 'LB', run: 'RT', board: 'View', skip: 'RB', move: 'L stick' };
+const PAD_NAMES = { use: 'A', back: 'B', alt: 'X', swap: 'Y', clue: 'LB', run: 'RT', board: 'View', skip: 'RB', cheer: 'LT', move: 'L stick' };
+const BTN = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu', 'L3', 'R3', '↑', '↓', '←', '→'];
 const pretty = c => ({ Space: 'Space', ShiftLeft: 'Shift', ShiftRight: 'Shift', Escape: 'Esc', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Enter: 'Enter', Tab: 'Tab', Backspace: 'Bksp' }[c] || c.replace(/^(Key|Digit)/, ''));
-export { pretty };
+export { pretty, BTN };
 
 export class Controls {
   constructor(surface, pad, o = {}) {
     this.surface = surface; this.padEl = pad; this.o = o;
-    this.keys = { ...KEYS, ...(o.keys || {}) }; this.down = new Set(); this.order = [];
+    this.keys = { ...KEYS, ...(o.keys || {}) }; this.padMap = { ...PAD }; this.toggleRun = false; this.runOn = false; this.down = new Set(); this.order = [];
     this.g = null; this.enabled = false; this.stick = { x: 0, y: 0, id: null }; this.look = { x: 0, y: 0 }; this.drag = null;
     this.sens = 1; this.invert = false; this.padPrev = []; this.queue = [];
     this.device = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys';
@@ -24,15 +25,15 @@ export class Controls {
   attach(g) { this.g = g; this.release(); g.input.device = this.device; g.input.namer = a => this.name(a); }
   setDevice(d) { if (this.device === d) return; this.device = d; if (this.g) this.g.input.device = d; this.o.onDevice?.(d); }
   name(a) {
-    if (this.device === 'pad') return PAD_NAMES[a] || a;
-    if (this.device === 'touch') return a === 'move' ? 'the stick' : this.g?.ui.labels?.[a] || { use: 'Use', alt: 'Alt', back: 'Back', swap: 'Swap', clue: 'Knack', run: 'Run', board: 'Board', skip: 'Skip' }[a];
+    if (this.device === 'pad') return BTN[this.padMap[a]] || PAD_NAMES[a] || a;
+    if (this.device === 'touch') return a === 'move' ? 'the stick' : this.g?.ui.labels?.[a] || { use: 'Use', alt: 'Alt', back: 'Back', swap: 'Swap', clue: 'Knack', run: 'Run', board: 'Board', skip: 'Skip', cheer: 'Back up' }[a];
     if (a === 'move') return ['up', 'left', 'down', 'right'].map(k => pretty(this.keys[k][0])).join('');
     return pretty(this.keys[a]?.[0] || a);
   }
   actionFor(code) { for (const a in this.keys) if (this.keys[a].includes(code)) return a; return null; }
   key(e, on) {
     if (e.composedPath().some(n => n.matches?.('input,textarea,select'))) return;
-    if (!on) { const a = this.actionFor(e.code); if (a) { this.down.delete(a); this.order = this.order.filter(k => k !== a); if (ACTIONS.includes(a)) this.g?.input.release(a); } return; }
+    if (!on) { const a = this.actionFor(e.code); if (a) { this.down.delete(a); this.order = this.order.filter(k => k !== a); if (ACTIONS.includes(a) && !(a === 'run' && this.toggleRun)) this.g?.input.release(a); } return; }
     if (this.o.onKey?.(e)) { e.preventDefault(); return; }
     if (!this.enabled || !this.g || e.metaKey || e.ctrlKey) return;
     this.setDevice('keys');
@@ -43,6 +44,8 @@ export class Controls {
     e.preventDefault();
     if (e.repeat) return;
     if (a === 'board') { this.o.onBoard?.(); return; }
+    if (a === 'cheer') { this.o.onCheer?.(); return; }
+    if (a === 'run' && this.toggleRun) { this.runOn = !this.runOn; return; }
     this.down.add(a); this.order = this.order.filter(k => k !== a); this.order.push(a);
     if (ACTIONS.includes(a)) g.input.press(a);
   }
@@ -102,10 +105,10 @@ export class Controls {
   drawStick() { const k = this.stickEl?.firstElementChild; if (k) k.style.transform = `translate(${this.stick.x * 36}px, ${-this.stick.y * 36}px)`; }
   // Wire an on-screen button to an action.
   button(b, a) {
-    b.addEventListener('pointerdown', e => { e.preventDefault(); this.setDevice(e.pointerType === 'mouse' ? this.device : 'touch'); try { b.setPointerCapture(e.pointerId); } catch {} b.classList.add('on'); if (a === 'board') this.o.onBoard?.(); else if (a === 'skip') this.g?.skip(); else this.g?.input.press(b.dataset.act || a); });
+    b.addEventListener('pointerdown', e => { e.preventDefault(); this.setDevice(e.pointerType === 'mouse' ? this.device : 'touch'); try { b.setPointerCapture(e.pointerId); } catch {} b.classList.add('on'); if (a === 'board') this.o.onBoard?.(); else if (a === 'cheer') this.o.onCheer?.(); else if (a === 'skip') this.g?.skip(); else this.g?.input.press(b.dataset.act || a); });
     const up = () => { if (!b.classList.contains('on')) return; b.classList.remove('on'); this.g?.input.release(b.dataset.act || a); };
     for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, up);
-    b.addEventListener('click', e => { if (e.detail === 0 && this.g) { if (a === 'board') this.o.onBoard?.(); else this.g.input.tap(b.dataset.act || a); } });
+    b.addEventListener('click', e => { if (e.detail === 0 && this.g) { if (a === 'board') this.o.onBoard?.(); else if (a === 'cheer') this.o.onCheer?.(); else this.g.input.tap(b.dataset.act || a); } });
   }
 
   // Called before each simulation step.
@@ -116,9 +119,12 @@ export class Controls {
     const shape = (sx, sy) => { const l = Math.hypot(sx, sy); if (l < TUNE.stickDeadZone) return [0, 0]; const k = Math.min(1, (l - TUNE.stickDeadZone) / (1 - TUNE.stickDeadZone)) ** TUNE.stickCurve / l; return [sx * k, sy * k]; };
     if (this.stick.id !== null) { [x, y] = shape(this.stick.x, this.stick.y); if (g.free) inp.held.run = !!this.stick.far; }
     let lx = this.look.x, ly = this.look.y; this.look.x = this.look.y = 0;
+    lx += last('turnR', 'turnL') * 2.4 * dt;
+    if (this.toggleRun) inp.held.run = this.runOn;
     const pad = [...(navigator.getGamepads?.() || [])].find(p => p && p.connected && p.mapping === 'standard');
+    let py = 0;
     if (pad) {
-      const [px, py] = shape(pad.axes[0], -pad.axes[1]), [rx, ry] = shape(pad.axes[2], pad.axes[3]);
+      let px; [px, py] = shape(pad.axes[0], -pad.axes[1]); const [rx, ry] = shape(pad.axes[2], pad.axes[3]);
       if (px || py) { x = px; y = py; this.setDevice('pad'); }
       lx += rx * 2.8 * dt * this.sens; ly += ry * 1.8 * dt * this.sens * (this.invert ? -1 : 1);
       pad.buttons.forEach((b, i) => {
@@ -127,13 +133,17 @@ export class Controls {
         if (on && i === 9) return this.o.onPause?.();
         const dir = { 12: 'up', 13: 'down', 14: 'left', 15: 'right' }[i];
         if (g.ui.menu && on && this.o.menuKey?.(dir || (i === 0 ? 'use' : ''))) return;
-        const a = Object.keys(PAD).find(k => PAD[k] === i); if (!a) return;
+        const a = Object.keys(this.padMap).find(k => this.padMap[k] === i); if (!a) return;
         if (a === 'board') { if (on) this.o.onBoard?.(); return; }
+        if (a === 'cheer') { if (on) this.o.onCheer?.(); return; }
+        if (a === 'run' && this.toggleRun) { if (on) this.runOn = !this.runOn; return; }
         if (a === 'skip') { if (on) g.skip(); return; }
         on ? inp.press(a) : inp.release(a);
       });
     }
     if (inp.held.skip && inp.heldFor.skip > TUNE.skipHoldSec) g.skip();
+    if (pad && g.ui.menu) { const dir = py > 0.6 ? 'up' : py < -0.6 ? 'down' : ''; if (dir && dir !== this.padDir) this.o.menuKey?.(dir); this.padDir = dir; }
+    if (pad) { if (pad.buttons[12]?.pressed) y = 1; else if (pad.buttons[13]?.pressed) y = -1; if (pad.buttons[15]?.pressed) x = 1; else if (pad.buttons[14]?.pressed) x = -1; }
     inp.x = x; inp.y = y; inp.lookX = lx; inp.lookY = ly;
   }
 }

@@ -52,13 +52,19 @@ export async function inspect(g, spec) {
   const title = spec.title || 'Take a closer look';
   if (!spots.length) { g.card({ title, text: spec.text || '', kind: 'inspect', art: spec.art, paint: spec.paint }); await g.use(null, 'Done'); g.card(null); return done(g, 1); }
   const end = begin(g, { text: spec.goal || `Examine: ${title}` }, '', spec.hint || 'Look around the evidence and {use} on anything odd');
-  let misses = 0; const st = { cx: 0.5, cy: 0.5, idle: 0 };
+  let misses = 0; const st = { cx: 0.5, cy: 0.5, idle: 0 }; let sheet = null;
+  // Lettering painted on the evidence belongs to the object, like a sign in the world.
+  const painted = (w, h) => {
+    if (typeof document === 'undefined') return null;
+    if (!sheet || sheet.w !== w) { const k = Math.min(2, globalThis.devicePixelRatio || 1), cv = document.createElement('canvas'); cv.width = Math.ceil(w * k); cv.height = Math.ceil(h * k); const x = cv.getContext('2d'); x.scale(k, k); spec.paint(x, w, h); sheet = { w, cv }; }
+    return sheet.cv;
+  };
   g.emit('inspect', { on: true, model: spec.model, title });
   while (spots.some(s => !s.found)) {
     const left = spots.filter(s => !s.found);
     const got = await g.minigame({
       kind: 'inspect', labels: { use: 'Look', alt: 'Hint' }, buttons: ['use', 'alt'], pointer: true,
-      state: { ...st, spots, spec, shake: 0, aspect: g.aspect },
+      state: { ...st, spots, spec, shake: 0, aspect: g.aspect, objectText: !!spec.paint },
       step(s, dt, g, inp) {
         s.idle += dt; s.shake = Math.max(0, s.shake - dt * 3);
         s.cx = clamp(s.cx + inp.x * P.inspectCursorSpeed * dt); s.cy = clamp(s.cy - inp.y * P.inspectCursorSpeed * 1.4 * dt);
@@ -87,7 +93,7 @@ export async function inspect(g, spec) {
         c.save(); c.beginPath(); c.rect(x, f.y, f.w, f.h); c.clip();
         const img = image(spec.art, g);
         if (img) { const k = Math.max(f.w / img.width, f.h / img.height); c.drawImage(img, x + (f.w - img.width * k) / 2, f.y + (f.h - img.height * k) / 2, img.width * k, img.height * k); }
-        else if (spec.paint) { c.translate(x, f.y); spec.paint(c, f.w, f.h); }
+        else if (spec.paint) { const cv = painted(f.w, f.h); if (cv) c.drawImage(cv, x, f.y, f.w, f.h); else { c.translate(x, f.y); c.object = true; spec.paint(c, f.w, f.h); c.object = false; } }
         else paper(c, x, f.y, f.w, f.h, spots);
         c.restore();
         for (const o of spots) {
