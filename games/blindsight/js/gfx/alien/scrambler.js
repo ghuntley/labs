@@ -113,7 +113,7 @@ export class Scrambler {
     this.bones.forEach((b, i) => { const p = parents[i]; b.position.set(J[i * 3] - (p < 0 ? 0 : J[p * 3]), J[i * 3 + 1] - (p < 0 ? 0 : J[p * 3 + 1]), J[i * 3 + 2] - (p < 0 ? 0 : J[p * 3 + 2])); if (p >= 0) this.bones[p].add(b); });
     this.axes = Array.from({ length: arms }, (_, i) => { const j = 1 + i * perArm; return new THREE.Vector3(J[j * 3], J[j * 3 + 1], 0).normalize().cross(Z); });
     this.mat = skinMaterial(def, this.u);
-    this.lit = o.ghost ? null : bind(this.mat, { mode: 'object', kind: 'creature' });
+    this.lamp = o.ghost ? null : bind(this.mat, { mode: 'object', kind: 'creature' });
     this.mesh = new THREE.SkinnedMesh(def.lods[0], this.mat);
     this.mesh.add(this.bones[0]); this.mesh.updateMatrixWorld(true); this.mesh.bind(new THREE.Skeleton(this.bones));
     this.mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 2.2);
@@ -134,7 +134,7 @@ export class Scrambler {
   set dissolve(v) { this.u.uFx2.value.y = v; }
   set pulse(v) { this.u.uFx2.value.z = v; }
   setAura(c) { this.u.uAura.value.set(c); }
-  setLight(s) { this.lit?.set(s); }
+  setLight(s) { this.lamp?.set(s); }
   act(c) { this.mo.act(c); }
   headPos(out) { return this.bones[0].getWorldPosition(out); }
 

@@ -272,3 +272,61 @@ class Kit:
             for k, x in d.items(): keys[k] = x.shape[1]
         A = {k: np.concatenate([d[k] if k in d else np.zeros((len(v), w)) for v, _, d in s.parts]) for k, w in keys.items()}
         return np.concatenate([p[0] for p in s.parts]), np.concatenate([p[1] for p in s.parts]), A
+
+
+# ------------------------------------------------------------------ compact storage, read by js/gfx/alien/codec.js
+class CPack(Pack):
+    def __init__(s, **meta):
+        super().__init__(**meta); s.meta['enc'] = {}
+
+    def q(s, name, a, step):
+        a = np.asarray(a, float).reshape(len(a), -1); n, k = a.shape
+        lo = a.min(0) if n else np.zeros(k)
+        q = np.round((a - lo) / step).astype(np.int64)
+        if q.max(initial=0) > 65535: raise ValueError(f'{name}: range too wide for step {step}')
+        d = np.diff(q, axis=0, prepend=np.zeros((1, k), np.int64)) & 0xffff
+        s.add(name, np.ascontiguousarray(d.astype('<u2').view(np.uint8).reshape(n, k, 2).transpose(2, 1, 0)).ravel(), 'u1')
+        s.meta['enc'][name] = ['q', k, float(step), [float(x) for x in lo]]
+
+    def u8(s, name, a, bits=8):
+        a = np.asarray(a, float).reshape(len(a), -1); k = a.shape[1]; top = (1 << bits) - 1
+        q = np.round(np.round(np.clip(a, 0, 1) * top) / top * 255).astype(np.int64)
+        d = np.diff(q, axis=0, prepend=np.zeros((1, k), np.int64)) & 0xff
+        s.add(name, np.ascontiguousarray(d.T).ravel(), 'u1'); s.meta['enc'][name] = ['b', k]
+
+    def i8(s, name, a, levels=127):
+        a = np.asarray(a, float).reshape(len(a), -1); k = a.shape[1]
+        q = np.round(np.round(np.clip(a, -1, 1) * levels) / levels * 127).astype(np.int64)
+        d = np.diff(q, axis=0, prepend=np.zeros((1, k), np.int64)) & 0xff
+        s.add(name, np.ascontiguousarray(d.T).ravel(), 'u1'); s.meta['enc'][name] = ['s', k]
+
+    def index(s, name, t):
+        t = np.asarray(t, np.int64).ravel()
+        # distance back from the highest index seen so far
+        hi = np.maximum.accumulate(np.concatenate([[-1], t[:-1]])) + 1 if len(t) else t
+        d = hi - t
+        if d.max(initial=0) > 65535: raise ValueError('index span')
+        s.add(name, np.ascontiguousarray(d.astype('<u2').view(np.uint8).reshape(-1, 2).T).ravel(), 'u1'); s.meta['enc'][name] = ['i']
+
+
+def reorder(t):
+    """Renumbers vertices in order of first use. Returns (order, t)."""
+    flat_ = np.asarray(t).ravel(); _, first = np.unique(flat_, return_index=True)
+    order = flat_[np.sort(first)]; inv = np.full(flat_.max() + 1, -1); inv[order] = np.arange(len(order))
+    return order, inv[t]
+
+
+def simplify(v, t, target, err=0.05, attr=None, weights=None, flags='-'):
+    import subprocess, tempfile
+    attr = np.zeros((len(v), 1)) if attr is None else np.asarray(attr).reshape(len(v), -1)
+    weights = weights or [0.0] * attr.shape[1]
+    with tempfile.TemporaryDirectory() as d:
+        open(d + '/i', 'wb').write(np.asarray(v, '<f4').tobytes() + np.asarray(t, '<u4').tobytes() + np.asarray(attr, '<f4').tobytes() + bytes(len(v)))
+        subprocess.run(['node', os.path.join(HERE, '..', 'cast', 'simplify.mjs'), d + '/i', d + '/o', str(len(v)), str(np.size(t)), str(attr.shape[1]), str(int(target)), str(err), flags, ','.join(map(str, weights))], check=True)
+        return np.fromfile(d + '/o', '<u4').astype(np.int64).reshape(-1, 3)
+
+
+def light_tools():
+    sys.path.insert(0, os.path.join(HERE, '..', 'light')); sys.dont_write_bytecode = True
+    import tracer, bake
+    return tracer, bake
