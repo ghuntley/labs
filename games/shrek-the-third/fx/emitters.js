@@ -46,11 +46,11 @@ function visionLayer(K, e, shape) {
           vec2 fl = vec2(uTime * .03, -uTime * .09);
           vec2 n = texture2D(tNoise, vUv * .9 + fl).rg - .5, n2 = texture2D(tNoise, vUv * 2.3 - fl * 1.7).gr - .5;
           float loose = (1. - uK) + uOut * 1.5;
-          vec2 uv = vUv + (n * .022 + n2 * .01) * (1. + loose * 5.) - uBlow * uOut * uOut * .25;
+          vec2 uv = vUv + (n * .014 + n2 * .006) * (1. + loose * 7.) - uBlow * uOut * uOut * .25;
           vec3 m = texture2D(tM, uv).rgb;
           float w = texture2D(tNoise, vUv * vec2(1.6, 1.1) + fl * 1.3 + n * .3).r;
-          float edge = clamp(m.g * 1.6 - m.r * .9, 0., 1.);
-          float body = m.r * (.3 + .6 * w) + edge * 1.1 + m.b * .22 * w;
+          float edge = clamp(m.g * 1.8 - m.r * 1.1, 0., 1.), rim = m.r * (1. - smoothstep(.55, .95, m.g));
+          float body = m.r * (.22 + .45 * w) + edge * .9 + rim * .5 + m.b * .12 * w;
           float reveal = smoothstep(0., .35, uK * 1.5 - vUv.y * .5 - w * .3 + .3);
           float a = body * reveal * (1. - uOut) * smoothstep(.0, .5, w + .5 - uOut);
           vec2 b = abs(vUv - .5) * 2.; a *= 1. - smoothstep(.75, 1., max(b.x, b.y));
@@ -203,14 +203,14 @@ export const E = {
         const kIn = clamp01(L.t / form), out = Math.max(0, L.out), blow = e.o.blow ? [e.o.blow[0] * rx + e.o.blow[2] * rz, e.o.blow[1] ?? 0.3] : [0.4, 0.8];
         const amt = (e.o.amount ?? 1) * e.fade;
         if (L.mesh) { const u = L.mesh.material.uniforms; u.uTime.value = e.t; u.uK.value = kIn * amt; u.uOut.value = out; u.uCol.value.setRGB(col[0], col[1], col[2]).multiplyScalar(1.25 * amt * K.F.gain); u.uBlow.value.set(blow[0], blow[1]); L.mesh.position.set(c[0], c[1] + Math.sin(e.t) * 0.03 * s, c[2]); L.mesh.rotation.set(0, yaw, 0); L.mesh.scale.setScalar(s / 0.72); }
-        const b = e.base || e.p, gain = L.mesh ? 0.16 : 0.8;
+        const b = e.base || e.p, gain = L.mesh ? 0.07 : 0.8;
         for (let i = 0; i < L.pts.length; i++) {
           const [px, py] = L.pts[i], [a, d, z] = L.seeds[i], f = ease((L.t - d * form * 0.5 - (py + 0.5) * form * 0.3) / form); if (f <= 0) continue;
           const wob = 0.012 * s, tx = c[0] + rx * px * s + Math.sin(e.t * 1.7 + a) * wob + Math.sin(yaw) * z * 0.08 * s, ty = c[1] + py * s + Math.cos(e.t * 1.3 + a) * wob, tz = c[2] + rz * px * s + Math.cos(yaw) * z * 0.08 * s;
           const sw = (1 - f) * 4 + a, sr = (1 - f) * 0.5 * s;
           let x = b[0] + (tx - b[0]) * f + Math.cos(sw) * sr, y = b[1] + (ty - b[1]) * f, zz = b[2] + (tz - b[2]) * f + Math.sin(sw) * sr;
           if (out) { const o = out * out * s * (0.6 + d); x += (rx * blow[0] + Math.cos(a) * 0.4) * o; y += (blow[1] + d * 0.5) * o; zz += (rz * blow[0] + Math.sin(a) * 0.4) * o; }
-          const q = K.now(S.puff0 + (i & 3), x, y, zz, s * (0.035 + d * 0.03) * (1 + out * 1.5 + (1 - f)), col, 1.6, gain * (1 - out) * amt * Math.min(1, f * 2), 0.85); q.rot = a + e.t * 0.3;
+          const q = K.now(S.puff0 + (i & 3), x, y, zz, s * (L.mesh ? 0.022 + d * 0.02 : 0.035 + d * 0.03) * (1 + out * 1.5 + (1 - f)), col, 1.6, gain * (1 + (1 - f) * 2 + out * 2) * (1 - out) * amt * Math.min(1, f * 2), 0.85); q.rot = a + e.t * 0.3;
         }
       }
     },

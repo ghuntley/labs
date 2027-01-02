@@ -134,7 +134,7 @@ Every id in `HELD`. Origin at the grip, +Z along the handle. Loads, books and pa
 
 ## Variants
 
-The first is the default.
+The first is the default. A few specialised variants are larger than the nominal size and appear only when named: `palm:tall` (15 m boulevard palm), `oak:umbrella` (broad flat crown), `cypress:swamp` and `cypress:snag` (15 m bald cypress with hanging moss), `boulder:crag`, `stack` and `slab` (6–13 m rock masses) and `ship:cog` (single-masted, stern deck at y = 2.4). Every ship's deck is at y = 0, its waterline at y = −3 and its bow toward +Z.
 
 | Prop | Variants |
 | --- | --- |
@@ -152,7 +152,7 @@ The first is the default.
 | `books` | stack, row, open |
 | `bookshelf` | a, wide |
 | `bottles` | wine, potions, tavern |
-| `boulder` | a, b, c, mossy |
+| `boulder` | a, b, c, mossy, crag, stack, slab |
 | `brazier` | iron, bronze |
 | `bridge` | wood, stone, rope |
 | `bunting` | party, royal |
@@ -169,7 +169,7 @@ The first is the default.
 | `chandelier` | gold, wheel, crystal |
 | `chest` | a, fine |
 | `crate` | a, b, long |
-| `cypress` | a, b |
+| `cypress` | a, b, swamp, snag |
 | `dead_tree` | a, b, swamp |
 | `door` | oak, red, plank, gothic |
 | `door_grand` | castle, palace |
@@ -196,7 +196,7 @@ The first is the default.
 | `log` | a, pile |
 | `mugs` | a, pewter, spilled |
 | `mushrooms` | red, brown, glow |
-| `oak` | a, b, c |
+| `oak` | a, b, c, umbrella, umbrella2 |
 | `onion_patch` | onions, cabbages, pumpkins |
 | `outhouse` | swamp, plain |
 | `painting` | king, queen, prince, frog, landscape, still, seascape, ship, flowers |
@@ -213,7 +213,7 @@ The first is the default.
 | `rug` | red, blue, round, runner |
 | `sack` | a, b, pile |
 | `shield_wall` | a, b, c, round |
-| `ship` | galleon, pirate, furled |
+| `ship` | galleon, pirate, furled, cog |
 | `shopfront` | bakery, apothecary, tavern, boutique, smithy |
 | `sign_hanging` | mug, bread, shoe, potion, crown, sword, apple, boot |
 | `signpost` | a, single, keepout |

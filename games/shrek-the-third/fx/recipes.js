@@ -426,11 +426,11 @@ export const R = {
       for (let i = K.n(30); i--;) { const a = K.rr(0, TAU); const q = K.glint([g[0] + Math.cos(a) * rad, g[1] + K.rr(0, h), g[2] + Math.sin(a) * rad], i % 4 ? col : c2, 0.13 * k, 0.9); q.vy = 2.5; q.delay = K.rr(0, 0.7); }
       K.after(inward ? 0.05 : 0.55, () => {
         const c = up(g, h * 0.5);
-        K.flash(c, col, 2.2 * k, 0.35); K.glow(c, col, 3 * k, 0.6, 2.5);
+        K.flash(c, col, 1.6 * k, 0.3); K.glow(c, col, 2.4 * k, 0.6, 1.8);
         const b = K.sp('beam', up(g, 4), 0.7).s(rad * 0.9, 0.05).c(mix(col, WHITE, 0.4), 3); b.axis(AXIS, 0, 5, 0); b.add = 1; b.fin = 0.1;
         K.ring(up(g, 0.06), col, 0.3, rad * 3, 0.5, UP, 'shock', 2.5);
-        poof(K, { ...e, p: c }, 1.1 * k, mix(col, WHITE, 0.65), true);
-        K.F.light(c, col, 80, 12, 0.6, true);
+        poof(K, { ...e, p: c }, 0.8 * k, mix(col, WHITE, 0.35), true);
+        K.F.light(c, col, 50, 12, 0.6, true);
       });
     };
     one([e.p[0], e.p[1] - e.gy < 2.5 ? e.gy : e.p[1], e.p[2]], !!e.o.arrive);

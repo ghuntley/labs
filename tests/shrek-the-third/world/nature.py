@@ -120,9 +120,33 @@ def broadleaf(M, H, W, col, cell='oak', bark='bark', tr=.4, split=.34, limbs=5, 
     return spots, C
 
 
-@nat('oak', ['a', 'b', 'c'], tree=1)
+def umbrella(M, H, W, col, lean):
+    """A crooked trunk under a broad, flat-topped crown, as in the woods around Merlin's camp."""
+    bark = 'bark:#6a4c3a'
+    path = trunk(M, H * .5, .46, bark, lean, flare=1.8, wobble=.6, top=.62)
+    top = path[-1]; K = Canopy(M, 'oak', col + ':t', size=1.3, dens=1.3, blend=.45, tilt=.85, dome=.12, lift=.25)
+    C = top + V((lean[0] * .4, H * .3, lean[1] * .4)); R = W / 2 - 1.2
+    limb(M, [path[-2], top, C], .3, .07, bark, n=7, res=4)
+    K.pad(C + V((0, .6, 0)), 1.8, (1.3, .58, 1.3))
+    a0 = M.rnd(0, 6)
+    for i in range(6):
+        a = a0 + i / 6 * TAU + M.rnd(-.3, .3); d = V((math.cos(a), 0, math.sin(a)))
+        st = path[4 + (i * 2) % 5]; e = C + d * R * M.rnd(.8, 1.08) + V((0, M.rnd(-1.5, 0), 0)); mid = st.lerp(e, .45) + V((0, .7, 0)) + V((-d.z, 0, d.x)) * M.rnd(-.5, .5)
+        limb(M, [st - V((0, .3, 0)), mid, e], .22, .05, bark, n=6, res=5)
+        K.pad(e, M.rnd(1.35, 1.7), (1.3, .58, 1.3))
+        b = a + .55; f = C + V((math.cos(b), 0, math.sin(b))) * R * .62 + V((0, .4, 0))
+        g = C + V((math.cos(a - .5), 0, math.sin(a - .5))) * R * .85 + V((0, -1.5 + M.rnd(-.3, .4), 0))
+        if M.hi:
+            limb(M, [mid, mid.lerp(f, .5), f], .1, .03, bark, n=4, res=2); limb(M, [mid, mid.lerp(g, .5) + V((0, .2, 0)), g], .09, .03, bark, n=4, res=2)
+        K.pad(f, 1.3, (1.25, .58, 1.25)); K.pad(g, 1.05, (1.3, .55, 1.3))
+    K.build()
+
+
+@nat('oak', ['a', 'b', 'c', 'umbrella', 'umbrella2'], tree=1, r=3)
 def oak(M, v):
-    if v == 'a': broadleaf(M, 9.2, 8, '#5a7230:t', tr=.42, limbs=5, cr=1.35)
+    if v == 'umbrella': umbrella(M, 9.5, 10, '#5e7230', (.9, .3))
+    elif v == 'umbrella2': umbrella(M, 11, 9, '#667a34', (-.7, .6))
+    elif v == 'a': broadleaf(M, 9.2, 8, '#5a7230:t', tr=.42, limbs=5, cr=1.35)
     elif v == 'b': broadleaf(M, 8.4, 8.8, '#667a32:t', tr=.5, split=.3, limbs=6, cr=1.4, sq=.55)
     else: broadleaf(M, 10, 6.6, '#4e6c34:t', tr=.38, split=.4, limbs=5, cr=1.3, sq=.72)
 
@@ -175,9 +199,46 @@ def pine(M, v):
     for k in range(8):
         a = k * 2.4; u = k / 8; bough(M, (0, H * (.88 + u * .07), 0), (math.cos(a), 1.2 + u * 2, math.sin(a)), .9 - u * .3, .7, f'leaf:pine:{col}:t:f', droop=.1, segs=1, centre=(0, H * .8, 0))
 
-@nat('cypress', ['a', 'b'], tree=1)
+def baldcypress(M, H, broken=False):
+    """A swamp cypress: a wide fluted foot, a tall bare trunk and hanging moss."""
+    bark = 'bark:#6e6258'; ph = M.rnd(0, 9); top = H * (.62 if broken else .95)
+    def rad(t): return .75 * (1 - t * (.4 if broken else .8)) + 1.9 * max(0, 1 - t * (2.6 if broken else 3.8)) ** 2.2
+    def fn(u, v):
+        t = v ** 1.5; a = u * TAU; fl = max(0, 1 - t * (2.4 if broken else 3.4))
+        r = rad(t) * (1 + .32 * fl * math.cos(a * 7 + ph + t * 2) + .06 * math.sin(a * 3 + t * 8))
+        y = -.4 + t * (top + .4)
+        if broken and v > .99: y += .9 * math.sin(a * 3 + ph) + .5 * math.sin(a * 5)
+        return V((math.sin(a) * r + math.sin(t * 3 + ph) * .25 * t, y, math.cos(a) * r))
+    M.grid(fn, 21, 12, bark + ':u1.5', uvk=(8, top))
+    if broken:
+        M.grid(lambda u, v: (lambda p: V((p.x * (1 - v * .5), p.y - v * 1.2, p.z * (1 - v * .5))))(fn(u, 1)), 21, 1, 'wood_light:#8a7458', two=True)
+    # knees around the foot
+    for i in range(7 if M.hi else 3):
+        a = i * 2.4 + ph; d = M.rnd(2.8, 4.0); h = M.rnd(.5, 1.2)
+        M.lathe([(.28, -.3), (.2, h * .4), (.1, h * .9), (0, h)], math.cos(a) * d, 0, math.sin(a) * d, bark, n=7)
+    K = Canopy(M, 'birch', '#5a6c34:t', size=1.4, dens=1.1, blend=.5)
+    moss = []
+    N = 4 if broken else 9
+    for i in range(N):
+        u = i / N; y = lerp(top * (.55 if broken else .5), top * .95, u); a = i * 2.4 + ph; d = V((math.cos(a), 0, math.sin(a)))
+        L = (4.4 - u * 2.2) * M.rnd(.8, 1.15); st = V((0, y, 0)); mid = st + d * L * .5 + V((0, .5, 0)); e = st + d * L + V((0, .9 + M.rnd(-.3, .5), 0))
+        limb(M, [st, mid, e], .32 - u * .12, .06, bark, n=6, res=4)
+        if not broken or i % 2: K.pad(e + V((0, .25, 0)), 1.7 - u * .5, (1.3, .55, 1.3)); K.pad(mid + V((0, .5, 0)), 1.2, (1.3, .5, 1.3))
+        moss += [(mid, d), (mid.lerp(e, .6), d), (e, d)]
+    if not broken: K.pad((0, top, 0), 1.2, (1.2, .7, 1.2))
+    K.build()
+    for k, (p, d) in enumerate(moss):
+        if not M.hi and k % 2: continue
+        L = M.rnd(1.6, 3.4); w = 1.2 if M.hi else 1.9; side = (V((-d.z, 0, d.x)) + d * M.rnd(-1.2, 1.2)).normalized()
+        M.grid(lambda u, vv, p=p, side=side, L=L, w=w: p + side * (u - .5) * w + V((0, .15 - (1 - vv) * L, 0)), 1, 2, f'leaf:hangmoss:{mixc("#7c8458", "#5a6440", M.rnd(0, 1))}:f',
+               nrm=lambda u, vv, d=d: (d + V((0, .5, 0))).normalized(), wind=lambda u, vv: .2 + (1 - vv) * 1.2, ao=lambda u, vv: .25 * vv + .1, noao=True)
+
+
+@nat('cypress', ['a', 'b', 'swamp', 'snag'], tree=1, r=2)
 def cypress(M, v):
     """A slim flame of upward-sweeping sprays."""
+    if v == 'swamp': M.meta['moss'] = .5; return baldcypress(M, 16)
+    if v == 'snag': M.meta['moss'] = .5; return baldcypress(M, 15, True)
     H = 8 if v == 'a' else 7; R = .72 if v == 'a' else .66; col = '#34502c' if v == 'a' else '#3a5630'; ph = M.rnd(0, 6)
     M.cyl(.17, 1.5, 0, -.2, 0, 'bark', n=6, r2=.1)
     prof = lambda t: R * max(0, math.sin(PI * (.1 + t * .9))) ** .65 * (1 - t * .55) + .02
@@ -392,8 +453,36 @@ def rock(M, r, x=0, y=0, z=0, sq=(1, .75, .9), m='rock', seed=0, sub=4, cuts=7):
         return V((p.x * sq[0], p.y * sq[1], p.z * sq[2])) * r
     return M.blob(r, x, y, z, m, sq=sq, amp=0, sub=sub, seed=seed, fn=fn, floor=-r * sq[1] * .45, crease=38)
 
-@nat('boulder', ['a', 'b', 'c', 'mossy'], moss=.35)
+def crag(M, w, h, d, x=0, z=0, seed=0, lean=(0, 0), m='cliff:#8a8078', n=18, rows=12, slant=.25):
+    """A blocky mass of rock with sheared faces, vertical fluting and slanting strata."""
+    R = random.Random(seed * 17 + 3); o = V((seed * 5.3, seed * 2.1, seed * .7))
+    faces = [(R.uniform(0, TAU), R.uniform(.62, .85), R.uniform(-.05, .3)) for _ in range(6)]
+    ta = R.uniform(0, TAU)
+    def fn(u, v):
+        a = u * TAU; c, s = math.sin(a), math.cos(a)
+        top = 1 - slant * (.5 + .5 * math.cos(a - ta))
+        r = 1.15 - v * .2
+        for fa, k, tl in faces:
+            cs = math.cos(a - fa)
+            if cs > .1: r = min(r, (k - tl * v) / cs)
+        flute = noise.fractal(V((c * 1.8, v * 1.1, s * 1.8)) + o, 1, 2.1, 3)
+        ridge = abs(noise.noise(V((c * 3.2, v * 1.6 + c * .8, s * 3.2)) + o))
+        strata = ((v * h * .45 + c * .8 + s * .4) % 1.) * .05
+        cap = smooth((v - .82) / .18)
+        k = max(0., r * (1 + flute * .4 - ridge * .35 + strata) * (1 - cap * .97))
+        return V((x + c * w * k + lean[0] * v, v * h * lerp(top, 1 - slant * .3, cap) - .6, z + s * d * k + lean[1] * v))
+    P = M.grid(fn, n, rows, m, crease=40)
+    P.uv = None
+    return P
+
+@nat('boulder', ['a', 'b', 'c', 'mossy', 'crag', 'stack', 'slab'], moss=.35, r=4)
 def boulder(M, v):
+    if v in ('crag', 'stack', 'slab'):
+        M.meta['moss'] = .1; M.meta['surface'] = 'stone'; M.aoR = 4
+        if v == 'crag': crag(M, 4.5, 10, 3.6, seed=1, lean=(1, .3), slant=.4); crag(M, 3, 6, 2.8, 3.2, 1.2, seed=2, n=14, rows=8, slant=.4); crag(M, 2.6, 4, 2.4, -3.2, 1.6, seed=3, n=12, rows=7)
+        elif v == 'stack': crag(M, 3, 13, 2.8, seed=5, lean=(-.8, 0), slant=.2); crag(M, 2.2, 7, 2.2, 2.4, -.8, seed=6, n=14, rows=8, slant=.35)
+        else: crag(M, 7, 6, 4, seed=8, lean=(1.5, 0), n=20, rows=9, slant=.5); crag(M, 3.5, 4, 3, -4, 2.2, seed=9, n=14, rows=7, slant=.4)
+        return
     if v == 'mossy': rock(M, 1.6, 0, .75, 0, (1, .85, .85), 'rock', 9); M.meta['moss'] = 1
     elif v == 'a': rock(M, 1.6, 0, .7, 0, (1, .9, .85), seed=1)
     elif v == 'b': rock(M, 1.5, -.2, .7, 0, (1, 1, .8), seed=2); rock(M, .8, 1.0, .3, .5, seed=5, sub=3)
