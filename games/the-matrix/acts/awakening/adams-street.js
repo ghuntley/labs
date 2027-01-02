@@ -4,7 +4,7 @@ import { overlay, extract, swipe, tap, attend, spots } from './play.js';
 import { SEATS } from './sets/bridge.js';
 
 const PI = Math.PI;
-const HOME = { key: 0.5, rim: 0.7, color: '#ffd8a8', rimColor: '#80c0e0' };
+const HOME = { key: 0.45, rim: 0.8, color: '#dce8d0', rimColor: '#70d0c0' };
 const RAIN = { key: 0.45, rim: 1.0, color: '#b8e0d8', rimColor: '#60e0c8', spec: 0.15 };
 const CABIN = { key: 0.42, rim: 0.8, color: '#c0e4dc', rimColor: '#60d8c8', spec: 0.12, ang: 55 };
 const LIT = { key: 0.4, rim: 0.6, color: '#ffe0c0', rimColor: '#70d8d0', spec: 0.12, el: 40 };

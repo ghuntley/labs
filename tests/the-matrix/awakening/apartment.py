@@ -236,7 +236,7 @@ for k, c, n in (('s', -2.5, '102'), ('s', 3.5, '104'), ('n', -4.2, '103')):
         b.frame(trim, 1.0, 2.1, 0.09, 0.04, bottom=False)
         with b.at(-0.5): pr.door_leaf(b, P['wood'], P['brass'], 1.0, 2.1)
         b.text(P['brass'], n, 0, 1.65, 0.035, 0.09, 0.006)
-for x in (-2, 2.5): b.lathe(E('halllamp', '#ffd8a0', 3), [(0.001, -0.12), (0.15, -0.08), (0.2, 0)], x, H, 4.1, 12)
+for x in (-2, 2.5): b.lathe(E('halllamp', '#e8ecd8', 3), [(0.001, -0.12), (0.15, -0.08), (0.2, 0)], x, H, 4.1, 12)
 # red-shaded sconces and wainscot in the hall
 for c in (0.6, 2.4, 5.2, -0.8):
     with b.side(HW, 's', c):

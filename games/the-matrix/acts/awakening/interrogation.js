@@ -202,7 +202,7 @@ export default {
         g.after(q(g, 1.5), () => g.sfx('goo', { rate: 0.8 }));
         await g.tween(q(g, 3), u => { st.burrow = u; g.cam.trauma = 0.12; }, t => t);
         g.sfx('heartbeat'); bug.show(false); await g.fadeOut(0.1);
-        await g.stage('awk-apartment', { fadeIn: false }); begin(g, { screen: '', mood: { key: 0.5, rim: 0.7, color: '#ffd8a8', rimColor: '#80c0e0' } }); g.music('none');
+        await g.stage('awk-apartment', { fadeIn: false }); begin(g, { screen: '', mood: { key: 0.45, rim: 0.8, color: '#dce8d0', rimColor: '#70d0c0' } }); g.music('none');
         const n2 = seat(hero(g, 'neo:casual', 'bed', { control: 'none' }), 'bed', 'lie'); n2.emote('fear'); n2.effect('sweat', 0.7);
         n2.anim('wake', { hold: true, from: 0.3 });
         frame(g, n2, 'mcu', { ang: 50, el: 8, h: 0.85, x: -0.15, y: 0.3, track: 8, dur: 2 });
