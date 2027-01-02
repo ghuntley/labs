@@ -2,7 +2,7 @@
 import { castInfo, CLIPS } from './vocab.js';
 import { TUNE } from './tune.js';
 import { EYES } from '../anim/eyes.js';
-import { clamp, flat, dist, heading, turn, toward, follow, offset, ahead, angle } from './math.js';
+import { clamp, flat, dist, heading, turn, toward, follow, offset, ahead, angle, sub, unit, along, mix3, length } from './math.js';
 
 let serial = 0;
 export const clipInfo = (name, extra) => extra?.[name] || CLIPS[name] || { dur: 1, loop: false, hold: false, upper: false, hit: 0.45, unknown: true };
@@ -33,6 +33,28 @@ export class Actor {
   }
   measure(info, o = {}) { this.info = info; this.eyes = EYES[`${info.id}:${info.costume}`] || EYES[info.id] || null; this.h = o.h || info.h; this.r = info.r * (this.h / info.h); this.k = this.h / info.h; this.pace = pace(this.h); }
   get eye() {
+    const e = this.restEye; return this.info.neck ? this.neckEye(e) : e;
+  }
+  // Where a long neck carries the head when it leans toward what it looks at.
+  neckEye(e) {
+    const N = this.info.neck, k = this.k * this.size, d = this.data, ht = d.head || d.headAt, fixed = ht && (Array.isArray(ht) ? ht : ht.eye || ht.pos);
+    const g = this.gaze instanceof Actor && this.gaze.info.neck ? this.gaze.restEye : this.gazePoint;
+    if (!g && !fixed) return e;
+    const base = offset(this.pos, this.yaw, 0, N.base[0] * k, N.base[1] * k);
+    let goal = [e[0] - Math.sin(this.yaw) * N.face[1] * k, e[1] - N.face[0] * k, e[2] - Math.cos(this.yaw) * N.face[1] * k];
+    if (fixed) goal = [...fixed];
+    else {
+      const to = sub(g, base), l = length(to); if (l >= N.close * 2.5 || l < 1e-3) return e;
+      let want = along(g, unit(to), -(d.gap ?? N.gap)); want[1] = Math.max(want[1], g[1] + 1.2);
+      const near = l < N.close; if (!near) want = mix3(want, goal, 0.6);
+      goal = mix3(goal, want, clamp((d.lean ?? (near ? 1 : 0.35)) * (near ? 0.85 : 0.5)) * (this.mode === 'fly' ? 0.3 : 1));
+    }
+    if (this.mode !== 'fly') goal[1] = Math.max(goal[1], this.pos[1] + N.low * k);
+    const to = sub(goal, base), l = length(to) || 1; goal = along(base, unit(to), clamp(l, N.len * 0.35 * k, N.len * 0.97 * k));
+    const dir = unit(g ? sub(g, goal) : [to[0], to[1] * 0.3, to[2]]);
+    const p = along(goal, dir, N.face[1] * k); p[1] += N.face[0] * k; return p;
+  }
+  get restEye() {
     const [up, fwd] = this.info.eye, s = this.stance, k = this.k * this.size, seat = this.data.seat;
     let y = up * k, f = fwd * k;
     const M = this.eyes;
@@ -100,11 +122,11 @@ export class Actor {
   attach(carrier, o = {}) {
     if (!carrier) { if (this.mount) { this.mode = this.mount.mode; this.mount = null; this.pitch = this.roll = 0; } return this; }
     const c = this.g.actor(carrier); this.stop(); this.leader = null;
-    const seat = c.info.seat || [c.h * 0.8, 0];
+    const seat = c.info.seats?.[o.socket] || c.info.seat || [c.h * 0.8, 0];
     this.mount = { on: c, at: o.at || [0, seat[0] * c.k, seat[1] * c.k], yaw: o.yaw || 0, socket: o.socket || 'seat', snap: !o.at || !!o.socket, mode: this.mount?.mode || this.mode };
     this.mode = 'fixed'; if (o.pose) this.pose(o.pose); this.ride(); return this;
   }
-  ride() { const m = this.mount; this.pos = m.on.at(...m.at); this.yaw = m.on.yaw + m.yaw; this.speed = 0; }
+  ride() { const m = this.mount; this.pos = m.socket === 'mouth' && m.on.info.neck && m.snap ? m.on.eye : m.on.at(...m.at); this.yaw = m.on.yaw + m.yaw; this.speed = 0; }
   // Play a clip once. { rate, dur, hold, upper, loop, fade }
   play(clip, o = {}) {
     const m = this.g.clip(clip); this.act?.done?.(false);

@@ -117,7 +117,15 @@ class Puppet {
     if (Array.isArray(s)) s = s[(n + Math.floor(this.seed * 7)) % s.length];
     return s ? this.clip(s) || this.lib.clips[s.replace(/2$/, '')] || null : null;
   }
-  take(c, t, P) { return this.S.adapt(sample(this.lib, c, t, P, this.S)); }
+  take(c, t, P) {
+    const S = this.S; S.adapt(sample(this.lib, c, t, P, S));
+    if (S.chibi > 0) {
+      // Big heads keep their faces up: soften the forward bow of captured motion.
+      S.fk(P, 0, 6); v1.set(0, 0, 1).applyQuaternion(S.W[B.head]); const up = v2.set(0, 1, 0).applyQuaternion(S.W[0]).y;
+      if (up > 0.7 && v1.y < -0.1) { const k = (Math.asin(Math.min(1, -v1.y)) - 0.1) * 0.7 * S.chibi; P.add(B.neck, -k * 0.4); P.add(B.head, -k * 0.6); }
+    }
+    return P;
+  }
 
   // Evaluate a definition into P. u: 0..1 for one-shots, t: seconds.
   evalDef(d, meta, P, t, u, n, under, loop) {
@@ -193,7 +201,7 @@ class Puppet {
     // --- read the actor
     const held = a.held || {}; c.held = held.handR || held.handL || null;
     const gR = gripOf(held.handR, ctx.held?.handR?.obj), gL = gripOf(held.handL, ctx.held?.handL?.obj); c.grip = gR || gL;
-    c.mounted = !!a.mount; c.seat = (a.data?.seat ?? 0) / scale;
+    c.mounted = !!a.mount; c.broad = (a.mount?.on?.h || 0) > 4; c.seat = (a.data?.seat ?? 0) / scale;
     c.seatH = a.data?.seat !== undefined ? a.data.seat / scale : c.mounted ? 0 : 0.55 * S.leg;
     let stance = a.stance || 'idle'; if (a.sneaking && (stance === 'idle' || stance === 'walk')) stance = 'sneak';
     if (a.mount && stance === 'idle') stance = a.mount.socket === 'shoulder' || a.mount.socket === 'back' ? 'carried' : a.mount.socket === 'mouth' || a.mount.socket?.startsWith('hand') ? 'dangle' : a.mount.on?.info?.rig === 'own' ? 'ride' : 'carried';

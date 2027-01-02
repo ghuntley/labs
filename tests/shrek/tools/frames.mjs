@@ -13,7 +13,7 @@ const url = await page.evaluate(async ({ A, W, H }) => {
   const T = window.__TRAILER__; await T.sandbox(A.set || 'glade', { cast: `${A.a},${A.b}`, auto: false });
   const g = T.app.g, [a, b] = [...g.actors.values()], gap = +(A.gap || 2.5);
   g.control = 'none'; a.brain = b.brain = () => true; a.data.calm = b.data.calm = true;
-  a.place([0, 0, 0, 0]); b.place([0, 0, gap, Math.PI]); a.look(b); b.look(a);
+  const z0 = +(A.z || 0); a.place([0, 0, z0, 0]); b.place([0, 0, z0 + gap, Math.PI]); a.look(b); b.look(a);
   if (A.pose) { a.pose(A.pose); b.pose(A.pose2 || A.pose); }
   const kinds = (A.kinds || 'close,medium,full,over,two,low').split(',');
   const out = document.createElement('canvas'); out.width = W * 3; out.height = H * Math.ceil(kinds.length * 2 / 3); const x = out.getContext('2d');

@@ -324,7 +324,7 @@ export class Game {
         const kinds = o.shots || ['two', 'medium', 'over', 'close', 'medium', 'close'];
         let k = l.shot || kinds[n % kinds.length];
         if (!l.shot && !o.shots && n > 0 && (l.power ?? 0) >= 0.85 && /furious|heartbroken|tender|shouting/.test(l.mood)) k = 'close';
-        if ((k === 'over' || k === 'two') && (!b || dist(a.pos, b.pos) > 6 + a.h * 2 || Math.max(a.h, b.h) / Math.min(a.h, b.h) > 4)) k = 'medium';
+        if ((k === 'over' || k === 'two') && (!b || dist(a.pos, b.pos) > 6 + Math.max(a.h, b.h) * 2 || (Math.max(a.h, b.h) / Math.min(a.h, b.h) > 4 && (k === 'over' || dist(a.eye, b.eye) > 9)))) k = 'medium';
         if (k === 'over' && !l.shot && (/^(lie|sleep|stargaze)/.test(a.stance + '') || /^(lie|sleep|stargaze)/.test(b.stance))) k = 'high';
         // Keep every shot of one conversation on the same side of the line between the speakers.
         if (!axis && b) {

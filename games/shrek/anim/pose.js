@@ -110,6 +110,9 @@ export class Skeleton {
     }
     this.fixed = this.fix.some(Boolean);
     this.eye = joints.eyeL ? new THREE.Vector3(0, joints.eyeL[1] - J('head').y, joints.eyeL[2] - J('head').z) : new THREE.Vector3(0, this.headR * 0.7, this.headR * 0.65);
+    if (joints.eyeL && body.head) this.headC.set(0, this.eye.y - this.headR * 0.05, this.eye.z - this.headR * 0.7);
+    // 0 for human proportions, 1 for a big head on short arms.
+    this.chibi = Math.min(1, Math.max(0, (this.headR / this.arm - 0.36) / 0.1));
     this.rest = this.back * 0.9;   // hip height above the floor when lying on the back
     this.limb = {};
     for (const [s, d] of [['L', 1], ['R', -1]]) {
