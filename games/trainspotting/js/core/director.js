@@ -408,7 +408,7 @@ export class Director {
     this.items = items; this.order = !!o.order; count();
     for (const it of items) if (it.prop) it.obj = this.prop(it.prop, it.propAt || it.at, it.propOpts || {});
     this.useItem = it => {
-      it.done = true; busy = true; if (!it.opt) got++;
+      it.done = true; busy = true; const R = this.roam; if (R) R.busy = true; if (!it.opt) got++;
       this.me.face(it.p); this.me.b.stop(); this.sfx(it.sfx || (it.take ? 'pickup' : 'tick'));
       if (it.act || it.take) this.me.act(it.act || 'pick', 0.8);
       if (it.take && it.obj) it.obj.remove();
@@ -419,7 +419,7 @@ export class Director {
         if (it.over) self.over(it.over, { now: true });
         if (it.say) yield self.say(it.say);
         if (it.run) yield it.run(self, it);
-        busy = false;
+        busy = false; if (R) R.busy = false; self.buf.clear();
       })());
     };
     const fin = W.poll; W.poll = dt => { const r = fin(dt); if (r) { this.count(null); W.value = got; } return r; };
@@ -436,7 +436,9 @@ export class Director {
     return me.b.move(this.w, inp.mx || 0, inp.mz || 0, sp * (o.mul || 1), dt, o.ghost);
   }
   walkAbout(dt, inp) {
-    const R = this.roam; this.steer(inp, dt, R);
+    const R = this.roam;
+    if (R.busy) { this.focus = null; this.buf.clear(); this.me.b.stop(); return; }
+    this.steer(inp, dt, R);
     R.tick?.(dt, inp);
     if (this.roam !== R) return;
     this.focus = null; let best = 1e9; const ms = this.time * 1000;
@@ -456,8 +458,10 @@ export class Director {
     if (!C) throw new Error(`No game called ${name}`);
     const W = new Wait(() => false);
     this.pending = { C, o, W, name: typeof name === 'string' ? name : C.id || C.name };
+    // a game played in the middle of a walk hands the walk back afterwards
+    if (this.roam) { this.pending.outer = { R: this.roam, items: this.items, order: this.order, goal: this.goalText, counter: this.counter, meters: this.meters, markers: this.markers }; this.items = []; this.order = false; this.counter = null; this.meters = {}; this.markers = []; this.focus = null; }
     this.fails = 0; this.begin();
-    W.cancel = () => { if (this.pending?.W === W) { this.clearGame(); this.pending = null; } };
+    W.cancel = () => { if (this.pending?.W === W) { this.clearGame(); this.restore(this.pending); this.pending = null; } };
     return W;
   }
   begin() {
@@ -475,12 +479,13 @@ export class Director {
     G.cleanup(); this.game = null; this.goal(''); this.meters = {}; this.counter = null; this.clock = null; this.widget = null; this.markers = []; this.items = []; this.focus = null;
     this.me.b.stop(); this.me.gait = 'walk'; this.scaleT = 1; this.slowT = 0; this.order = false; this.emit('gameEnd', G);
   }
+  restore(P) { const O = P.outer; if (!O || this.roam !== O.R) return; this.items = O.items; this.order = O.order; this.goalText = O.goal; this.counter = O.counter; this.meters = O.meters; this.markers = O.markers; }
   settle() {
     const G = this.game, P = this.pending;
     if (G.result) {
       const r = { ...G.result, tries: this.fails };
       this.award(Math.round(T.scoreGame * r.score * (P.o.weight ?? 1)));
-      this.clearGame(); this.pending = null; this.cam(this.roam ? { mode: 'follow', ...(this.roam.cam || {}) } : { mode: 'auto' }); this.emit(P.o.weight === 0 || P.o.quiet ? 'settled' : 'won', r); P.W.finish(r);
+      this.clearGame(); this.restore(P); this.pending = null; this.cam(this.roam ? { mode: 'follow', ...(this.roam.cam || {}) } : { mode: 'auto' }); this.emit(P.o.weight === 0 || P.o.quiet ? 'settled' : 'won', r); P.W.finish(r);
     } else { this.mode = 'fail'; this.failT = 0; this.failWhy = G.why; this.fails++; this.emit('fail', G.why); }
   }
   retry() { if (this.mode !== 'fail') return; this.clearGame(); this.mode = 'play'; this.emit('retry'); this.begin(); }
@@ -579,7 +584,7 @@ export function autopilot(d, { talk = false } = {}) {
   if (d.talk) { if (!talk) inp.act = true; else inp.skipAll = true; return inp; }
   if (d.choice) { inp.pick = d.choice.best; return inp; }
   if (d.game && !d.game.over) return { ...inp, ...d.game.pilot() };
-  if (d.roam) {
+  if (d.roam && !d.roam.busy) {
     if (d.focus) { inp.act = true; return inp; }
     const t = d.roam.target?.(); if (!t) return inp;
     return { ...inp, ...walkTo(d, t), run: true };

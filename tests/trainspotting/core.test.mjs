@@ -54,3 +54,11 @@ test('saves validate and round-trip', () => {
   d = S.record(d, 3, 900); assert.ok(S.isDone(d, 3)); assert.equal(d.ch, 4); assert.ok(S.validSave(d));
   assert.ok(!S.validSave({ ...d, extra: 1 })); assert.ok(!S.validSave({ ...d, ch: -1 }));
 });
+
+test('a game inside a task hands the other tasks back', async () => {
+  let n = 0;
+  const log = await play(mk(function* (g) {
+    n = yield g.tasks('do', [{ at: 'mid', label: 'a', run: function* (g) { yield g.say('a.0'); yield g.play('timing', { n: 1 }); } }, { at: 'mid2', label: 'b', say: 'a.1' }]);
+  }));
+  assert.equal(n, 2); assert.deepEqual(log.fails, []);
+});
