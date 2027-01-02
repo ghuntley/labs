@@ -1,4 +1,5 @@
 // Pastimes and ordeals: dancing, holding out, keepy-uppy, bingo and scrambling over a wall.
+import { BPM } from './tuning.js';
 import { Play, P, clamp, damp, lerp, dist2, ring, blob, freeAll } from './base.js';
 
 const STYLES = { loose: ['dance', 'dance2', 'dance3'], stiff: ['dance3', 'idle2', 'dance'], wild: ['dance2', 'cheer2', 'dance'] };
@@ -8,7 +9,7 @@ export class Dance extends Play {
   start() {
     const g = this.g, o = this.o, me = this.mine();
     this.controls = { move: 'x', moveLabel: 'Step', act: 'Move', lanes: true }; this.help = 'Hit each beat as it reaches the line: left, button, right.';
-    this.spb = 60 / (o.bpm || P.danceBpm); this.n = o.n || P.danceBeats; this.moves = STYLES[o.style] || (Array.isArray(o.style) ? o.style : STYLES.loose);
+    this.spb = 60 / (o.bpm || BPM[g.musicName] || P.danceBpm); this.n = o.n || P.danceBeats; this.moves = STYLES[o.style] || (Array.isArray(o.style) ? o.style : STYLES.loose);
     this.list = []; let t = P.rhythmLeadSec + 0.6, phrase = []; const gap = this.spb * (this.spb < 0.6 ? 2 : 1);
     for (let i = 0; i < this.n; i++) {
       if (i % 4 === 0) { const pats = i < 8 ? [[1, 1, 1, 1], [0, 1, 2, 1], [1, 0, 1, 2]] : [[0, 2, 0, 2], [0, 0, 2, 2], [1, 2, 1, 0], [2, 1, 0, 1], [0, 1, 1, 2]]; phrase = this.one(pats); }

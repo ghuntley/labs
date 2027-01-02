@@ -1,7 +1,7 @@
 // Short hands-on moments: timing, holding, balancing, rhythm, steadiness, struggle.
 import { Game } from '../core/director.js';
 import { clamp } from '../core/world.js';
-import { P } from './tuning.js';
+import { P, BPM } from './tuning.js';
 
 class Small extends Game {
   start() {
@@ -68,7 +68,7 @@ export class Balance extends Small {
 // Hit the beats. { bpm, n, lanes (1-3), anim }
 export class Rhythm extends Small {
   start() {
-    super.start(); this.need = this.o.n || 12; this.lanes = this.o.lanes || 3; const spb = 60 / (this.o.bpm || 110);
+    super.start(); this.need = this.o.n || 12; this.lanes = this.o.lanes || 3; let spb = 60 / (this.o.bpm || BPM[this.g.musicName] || 110); if (!this.o.bpm && spb < 0.5) spb *= 2;
     this.controls = this.lanes > 1 ? { move: 'x', act: this.o.verb || 'Hit', lanes: true } : { move: false, act: this.o.verb || 'Hit' };
     this.list = []; for (let i = 0; i < this.need; i++) this.list.push({ t: P.rhythmLeadSec + i * spb * (this.o.gap || 1), lane: this.lanes > 1 ? Math.floor(this.rand() * this.lanes) : 0, hit: 0 });
     this.px = 0;

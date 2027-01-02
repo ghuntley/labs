@@ -113,6 +113,7 @@ export class Hud {
   widget(w) {
     const sc = w?.k === 'score'; this.vis('score', sc);
     if (sc) { const k = `${w.an}|${w.a}|${w.b}|${w.bn}`; if (this.sk !== k) { this.sk = k; const e = $('score'); e.textContent = ''; e.append(el('small', '', w.an || 'Us'), `${w.a} – ${w.b}`, el('small', '', w.bn || 'Them')); } w = null; }
+    $('hud').classList.toggle('grid', w?.k === 'grid');
     this.vis('widget', !!w); if (!w) { this.wk = null; return; }
     const box = $('widget'), pct = v => `${(v * 100).toFixed(1)}%`;
     if (this.wk !== w.k) {

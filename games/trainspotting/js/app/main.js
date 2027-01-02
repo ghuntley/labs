@@ -115,10 +115,21 @@ function openChapters() {
     for (const c of CHAPTERS.filter(c => c.ai === ai)) {
       const b = el('button', `chap${Save.isDone(d, c.i) ? ' done' : ''}${d.started && d.ch === c.i ? ' here' : ''}`); b.type = 'button'; b.dataset.ch = c.id;
       b.append(el('span', 'n', String(c.i + 1).padStart(2, '0')), el('b', '', c.title), el('small', '', c.blurb), el('em', '', (Save.isDone(d, c.i) ? '✓ Played · ' : '') + c.kind));
-      b.onclick = () => { sound.play('ui'); launch(c.i, 0); }; grid.append(b);
+      b.onclick = () => { sound.play('ui'); launch(c.i, 0); };
+      const more = el('button', 'more', 'Scenes'); more.type = 'button'; more.setAttribute('aria-label', `Scenes in ${c.title}`); more.onclick = () => { sound.play('ui'); openScenes(c); };
+      const cell = el('div', 'cell'); cell.append(b, more); grid.append(cell);
     }
   });
   show('chapters'); if (!coarse) (box.querySelector('.here') || box.querySelector('button'))?.focus();
+}
+
+async function openScenes(c) {
+  openInfo(`${c.i + 1}. ${c.title}`, b => b.append(el('p', '', c.blurb)));
+  try {
+    const ch = (await c.load()).default; if (screen !== 'info') return;
+    const nav = el('nav', 'scenes'); ch.scenes.forEach((s, i) => { const b = el('button', i ? '' : 'main', `${i + 1}. ${s.title || s.id}`); b.type = 'button'; if (s.place) b.append(el('small', '', s.place)); b.onclick = () => { sound.play('ui'); launch(c.i, i); }; nav.append(b); });
+    $('infobody').append(nav); if (!coarse) nav.firstChild?.focus({ preventScroll: true });
+  } catch (e) { console.warn(e); $('infobody').append(el('p', '', 'These scenes could not be loaded.')); }
 }
 
 // ---------------------------------------------------------------- running a chapter
@@ -146,8 +157,10 @@ function hooks(id) {
 }
 function attach() { if (!game || NOSAVE && !params.has('net')) return; if (game.ch.live) link.attach(game, LIVE); else if (prefs.crew) link.attach(game, MODE); }
 
+let runs = 0;
 async function run(ch, si, L) {
   const id = ++runId;
+  hud.data('runs', ++runs); hud.data('live', ch.live ? 1 : 0); hud.data('mode', ''); hud.data('kind', '');
   const g = game = new Director(ch, hooks(id), { games: GAMES, layouts: L, seed: NOSAVE ? 7 : (Date.now() & 0xffff) });
   g.assist = prefs.assist; g.auto = prefs.auto || AUTO;
   g.start(si);
@@ -191,7 +204,7 @@ function handle(e, x) {
     case 'sfx': hud.caption(CAPTIONS[x.name]); break;
     case 'shake': if (x > 0.25) input.rumble(Math.min(1, x), 120); break;
     case 'use': link.deed(); idleT = 0; break;
-    case 'game': idleT = 0; if (x.o.hint || x.help) hud.hint(x.o.hint || x.help, 7); break;
+    case 'game': idleT = 0; if (!g.ch.live) hud.data('played', +(document.body.dataset.played || 0) + 1); if (x.o.hint || x.help) hud.hint(x.o.hint || x.help, 7); break;
     case 'won': link.deed(2); if (!x.skipped && x.score > 0.85) hud.toast('Brilliant', 'good'); break;
     case 'cleared': link.cleared(); break;
     case 'round': if (!NOSAVE) { progress.finish(x.points || null, Save.recordLive(progress.data, x.points || 0)); progress.start(LIVE); } break;
@@ -200,7 +213,7 @@ function handle(e, x) {
       if (!NOSAVE) progress.finish(!prefs.assist && score > 0 ? score : null, Save.record(progress.data, ci, score));
       hud.data('done', Save.countDone(progress.data));
       const nx = CHAPTERS[ci + 1];
-      showResult({ kick: `Chapter ${ci + 1} complete · ${fmt(score)}`, title: CHAPTERS[ci]?.title || '', text: nx ? `Next: ${nx.title}. ${nx.blurb}` : 'That is the whole story.', go: nx ? 'Continue' : 'Finish', fn: () => (nx ? launch(ci + 1, 0) : ending()), alt: 'Replay', altFn: () => launch(ci, 0) });
+      showResult({ kick: `Chapter ${ci + 1} complete · ${fmt(score)}`, title: CHAPTERS[ci]?.title || '', text: nx ? `Next: ${nx.title}. ${nx.blurb}` : 'That is the whole story.', kind: 'end', go: nx ? 'Continue' : 'Finish', fn: () => (nx ? launch(ci + 1, 0) : ending()), alt: 'Replay', altFn: () => launch(ci, 0) });
       if (nx && !QUICK) voices.fetch(nx.id);
       break;
     }
@@ -209,7 +222,7 @@ function handle(e, x) {
 function pickChoice(i) { if (game?.choice && game.choice.t * 1000 >= T.chooseGuardMs) game.choose_(i); }
 
 function showResult(r) {
-  result = r; rsel = 0; $('rkick').textContent = r.kick; $('rtitle').textContent = r.title; $('rtext').textContent = r.text; $('rgo').textContent = r.go; $('ralt').textContent = r.alt || ''; $('ralt').hidden = !r.alt;
+  result = r; rsel = 0; $('result').dataset.kind = r.kind || ''; $('rkick').textContent = r.kick; $('rtitle').textContent = r.title; $('rtext').textContent = r.text; $('rgo').textContent = r.go; $('ralt').textContent = r.alt || ''; $('ralt').hidden = !r.alt;
   $('rgo').onclick = () => { closeResult(); r.fn(); }; $('ralt').onclick = () => { closeResult(); r.altFn(); }; $('rmenu').onclick = () => { closeResult(); openChapters(); };
   hud.vis('result', true); markResult(); syncInput();
 }
@@ -249,7 +262,7 @@ function step(g, h, look) {
   if (g.game?.controls.look && !AUTO) { inp.dx = look[0]; inp.dy = look[1]; look[0] = look[1] = 0; }
   try { g.update(h, inp); } catch (e) { crash(e); }
 }
-function crash(e) { console.error(e); const g = game; if (!g || result) return; g.mode = 'idle'; showResult({ kick: 'Something broke', title: 'This scene stumbled', text: params.has('debug') ? String(e.message) : 'You can try it again or move on.', go: 'Try again', fn: () => g.start(g.si), alt: 'Skip scene', altFn: () => { g.mode = 'play'; g.skipScene(); } }); }
+function crash(e) { console.error(e); const g = game; if (!g || result) return; g.mode = 'idle'; hud.data('crash', 1); showResult({ kind: 'crash', kick: 'Something broke', title: 'This scene stumbled', text: params.has('debug') ? String(e.message) : 'You can try it again or move on.', go: 'Try again', fn: () => g.start(g.si), alt: 'Skip scene', altFn: () => { g.mode = 'play'; g.skipScene(); } }); }
 
 function frame(now) {
   requestAnimationFrame(frame);
@@ -261,13 +274,13 @@ function frame(now) {
   if (!g.game?.controls.look && input.mode === 'play') stage.look(look[0], look[1]);
   if (input.zoom) { stage.zoom = clamp(stage.zoom + input.zoom, 0.6, 1.6); input.zoom = 0; }
   stage.autoFollow = AUTO || input.device !== 'keys';
-  const speed = QUICK ? 8 : g.game && !g.ch.live ? prefs.speed : 1;
-  acc += dt * speed; let n = 0; const maxN = QUICK ? 120 : 15;
+  const fast = QUICK && !g.ch.live, speed = fast ? 12 : g.game && !g.ch.live ? prefs.speed : 1;
+  acc += dt * speed; let n = 0; const maxN = fast ? 180 : 15;
   while (acc >= h - 1e-6 && n++ < maxN) { step(g, h, look); acc -= h; if (game !== g || g.mode === 'load') return; }
   if (n >= maxN) acc = 0;
   if (g.mode === 'fail' && !result && g.failT * 1000 > (QUICK ? 0 : T.retryDelayMs)) {
     if (AUTO) g.fails > 2 ? g.pass() : g.retry();
-    else showResult({ kick: 'Unlucky', title: g.failWhy, text: g.fails > 1 ? 'It gets a little easier each time.' : 'Have another go, or skip ahead.', go: 'Try again', fn: () => g.retry(), alt: 'Skip', altFn: () => g.pass() });
+    else showResult({ kind: 'fail', kick: 'Unlucky', title: g.failWhy, text: g.fails > 1 ? 'It gets a little easier each time.' : 'Have another go, or skip ahead.', go: 'Try again', fn: () => g.retry(), alt: 'Skip', altFn: () => g.pass() });
   }
   if (QUICK && result && g.mode === 'end' && (result.t = (result.t || 0) + dt) > 1.5 && params.has('loop')) $('rgo').click();
   if (game !== g) return;
@@ -279,7 +292,8 @@ function frame(now) {
   stage.update(dt * (g.game && !g.ch.live && !QUICK ? prefs.speed : 1), peers); draw(dt);
   const cur = g.talk || g.voice;
   hud.update(g, dt, { voiced: !!cur && prefs.voice > 0 && !prefs.muted && !!sound.c && voices.dur(cur.line) > 0, controls: controlsOf(g), stage });
-  hud.data('ch', ci); hud.data('scene', g.si); hud.data('mode', result ? 'result' : g.talk ? 'talk' : g.choice ? 'choose' : g.game ? 'game' : g.roam ? 'roam' : g.mode); hud.data('score', g.score); hud.data('voiced', voices.played); hud.data('peers', link.peers.size);
+  hud.data('ch', ci); hud.data('scene', g.si); hud.data('mode', result ? 'result' : g.talk ? 'talk' : g.choice ? 'choose' : g.game ? 'game' : g.roam ? 'roam' : g.mode); hud.data('score', g.score); hud.data('voiced', voices.played); hud.data('peers', link.peers.size); hud.data('kind', g.game?.name || '');
+  if (g.ch.live && g.game?.m) hud.data('online', g.game.online ? 1 : 0);
   adapt(raw);
 }
 
@@ -362,7 +376,7 @@ function menu(a, i) {
   if (a === 'pick') pickChoice(i); else if (a === 'nav' && i) hud.nav(i); else if (a === 'ok') pickChoice(hud.sel);
   else if (a === 'skip') game?.skipTalk(); else if (a === 'aid') aid();
 }
-function aid() { if (link.aid()) { hud.toast('You gave the crew a hand', 'good'); sound.play('good'); } }
+function aid() { const r = link.aid(); if (r) { hud.toast(r, 'good'); sound.play('good'); } }
 
 function bindUi() {
   const on = (id, fn) => { $(id).onclick = () => { sound.play('ui'); fn(); }; };
@@ -388,7 +402,7 @@ async function boot() {
   } catch (e) { console.warn(e); return fail('The game failed to load. Check your connection and try again.'); }
   input = new Input($('scene'), prefs); input.bindTouch($('touch')); input.onMenu = menu; hud = new Hud(prefs, input);
   sound = new Sound(prefs); voices = new Voices(sound);
-  link = new Link({ status: (s, text) => { hud.text('net', text || ''); hud.vis('aidbtn', s === 'live' && game && !game.ch.live); hud.data('net', s); }, toast: (t, k) => hud.toast(t, k), boost: v => { if (game) game.boost = v; } });
+  link = new Link({ status: (s, text) => { hud.text('net', text || ''); hud.vis('aidbtn', s === 'live' && game && !game.ch.live); hud.data('net', s); }, toast: (t, k) => hud.toast(t, k), boost: v => { if (!game) return; const d = v - game.boost; game.boost = v; if (game.game && !game.ch.live) game.game.ease = clamp(game.game.ease + d, 0, 0.6); } });
   sound.onReady = () => { const c = game && (game.talk || game.voice); if (c && screen === 'play') { c.t = 0; voices.say(c.line); } };
   applyPrefs();
   const resize = () => view.resize(); addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 300));
