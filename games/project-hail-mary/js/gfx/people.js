@@ -36,8 +36,8 @@ export function loadCast(id) {
     for (let i = 0; i < nv * 2; i++) uv[i] = m.uv[i] / 65535;
     const restP = m.rest.map(r => new THREE.Vector3(r[0], r[1], r[2]));
     const restInv = m.rest.map(r => new THREE.Quaternion(r[3], r[4], r[5], r[6]).normalize().invert());
-    const [k, kn, g, gn] = await Promise.all([has('chest') ? t(Bd, 'k') : null, has('chest') ? t(Bd, 'kn', false) : null, has('cloth') ? t(Bd, 'g') : null, has('cloth') ? t(Bd, 'gn', false) : null]);
-    const d = { id, m, nv, pos, nrm, uv, tex: { h, hn, hm, b, bn, a, c, k, kn, g, gn }, restP, restInv, shape: Object.fromEntries(m.shapes.map(([n, s, c]) => [n, [s, c]])) };
+    const [x, k, kn, g, gn] = await Promise.all([has('extra') ? t(Bd, 'x') : null, has('chest') ? t(Bd, 'k') : null, has('chest') ? t(Bd, 'kn', false) : null, has('cloth') ? t(Bd, 'g') : null, has('cloth') ? t(Bd, 'gn', false) : null]);
+    const d = { id, m, nv, pos, nrm, uv, tex: { h, hn, hm, b, bn, a, c, k, kn, g, gn, x }, restP, restInv, shape: Object.fromEntries(m.shapes.map(([n, s, c]) => [n, [s, c]])) };
     d.lids = lids(d);
     return lashes(detail.smooth ? smooth(d) : d);
   });
@@ -270,6 +270,7 @@ export class Person {
       else if (k === 'chest') mat = clothMat({ b: T.k, bn: T.kn }, { uTint: tintU() }, false, 'skin');
       else if (k === 'cloth') mat = clothMat({ b: T.g, bn: T.gn }, { uTint: tintU(look.tint) }, false, 'drape');
       else if (k === 'lash') mat = lashMat();
+      else if (k === 'extra') mat = patch(new THREE.MeshStandardMaterial({ map: T.x, roughness: 0.55, metalness: 0.15 }), 'pgear', sh => common(sh, {}, '', 0.4));
       else {
         if (look.noHair) continue;
         const U = { uTint: tintU(look.hair), uSkull: { value: new THREE.Vector3(0, m.eyes[0][1], m.eyes[0][2] - 0.08) } };

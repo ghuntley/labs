@@ -95,7 +95,7 @@ export async function installTrailer(app, step) {
     /** A story set. cast: 'grace@near rocky@far' or ['grace@near', ...] */
     async scene(set, cast = [], o = {}) {
       reset(o);
-      const list = castOf(typeof cast === 'string' ? cast.split(' ').filter(Boolean) : cast);
+      const list = castOf((typeof cast === 'string' ? cast.split(' ').filter(Boolean) : cast).map(c => (typeof c === 'string' ? c : `${c.id}=${c.look}@${c.spot}`)));
       const d = await build({ set, cast: list, poses: o.poses, shown: o.shown });
       app.screen('story'); $('story').replaceChildren(); centre();
       if (!list.length) d.wide(true);

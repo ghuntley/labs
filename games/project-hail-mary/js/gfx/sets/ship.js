@@ -75,7 +75,7 @@ function dorm(k, o) {
     }
     C.on(1.15, 0.25, () => { for (const s of [-1, 1]) k.box(STEEL, s * 1.1, 0, 0, 0.08, 2.2, 0.5); });
     const [x, z] = C.at(1.15, 1.6); spot(k, 'beds', x, z + 0.2, 1.9);
-    const [cx, cz] = C.at(1.15, 0.7); k.cams.beds = { x: cx * 0.8, y: 1.2, z: cz, size: 1.5, yaw: -0.5, pitch: 0.2 };
+    const [cx, cz] = C.at(1.15, 0.7); k.cams.beds = { x: cx * 0.95, y: 1.25, z: cz, size: 1.35, yaw: -0.75, pitch: 0.12 };
     spot(k, 'left', -0.8, 0.4, 0.8); spot(k, 'right', 0.8, 0.4, -0.8);
   }
   if (o.holes) holes(k, C, [1.0, 1.5]);
@@ -86,7 +86,10 @@ function dorm(k, o) {
   spot(k, 'floor', -0.3, 0.5, 0.35); spot(k, 'float', -0.7, 0.5, 0.6, { y: 0.4 }); spot(k, 'bags', 0.9, 0.5, -0.8, { y: 0.5 });
   if (lk) { k.lamp(0, 2.8, -0.5, o.night ? '#6080ff' : '#e8f0ff', 7 * lk, 7); glowPool(k, 0, 0.01, 0, 4, 4, '#c0d0ff', 0.06 * lk); }
   k.wide = { y: 1.5, z: -0.5, size: 2.0, half: 3.2, pitch: 0.18 }; k.swing = 0.8;
-  if (o.wake) k.over = { exp: 1.05, bloom: 0.7 };
+  if (o.wake) { k.over = { exp: 1.05, bloom: 0.7 }; 
+    // seen from the bunk, looking up at the arms and the light
+    const ex = bx + fx * 0.5, ez = bz + fz * 0.5 + 0.9, tx = bx * 0.75, tz = bz * 0.9 - 0.2, dy = 1.55, dh = Math.hypot(ex - tx, ez - tz);
+    k.lids = { x: tx, y: 2.6, z: tz, yaw: Math.atan2(ex - tx, ez - tz), pitch: -Math.atan2(dy, dh), dist: Math.hypot(dy, dh) }; }
 }
 
 // ------------------------------------------------------------------ laboratory

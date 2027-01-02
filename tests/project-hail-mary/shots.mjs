@@ -25,7 +25,7 @@ export const SHOTS = [
   ['tunnel', 'tunnel+lock+laptops', 'grace@near rocky@far', { poses: { grace: 'float' }, say: 'rocky' }],
   ['tunnel-big', 'tunnel+big', 'grace@wall rocky=scarred@wall2', { poses: { grace: 'float' }, say: 'grace' }],
   ['dorm-rocky', 'dorm+rocky', 'grace=hurt@left rocky@right', { say: 'grace' }],
-  ['wardroom', 'wardroom', 'grace=yellow@head stratt@side voigt@t1 xi@t2 dimitri@t3', { say: 'stratt' }],
+  ['wardroom', 'wardroom', 'stratt@head grace=yellow@side leclerc@t1 dimitri@t2', { say: 'stratt' }],
   ['earthlab', 'earthlab', 'grace=teacher@left stratt@right', { say: 'stratt' }],
   ['office', 'office+baikonur+dusk', 'grace=teacher@left stratt@right guard@door', { poses: { stratt: 'sit' }, say: 'stratt' }],
   ['classroom', 'classroom', 'grace=teacher@front abby@d1 larry@d2 jeff@d3', { say: 'grace' }],
@@ -75,6 +75,7 @@ for (const [name, a, cast, x = {}] of list) {
       if (s) { d.line = { who: s.id, text: '', mood: x.mood || 'eager' }; s.mood(x.mood || 'eager'); d.speak(s.id); }
       for (const k of d.actors.values()) k.snap();
       if (x.close) { const k = d.get(x.close); k.turnTo(d.yaw + 0.3, true); k.snap(); const h = k.head(); st.look({ x: h.x, y: h.y - 0.05, z: h.z, size: x.size || 0.28, yaw: d.yaw, pitch: 0.05 }, true); }
+      else if (x.cover) { d.cover = { n: 0, held: 0, kind: 'two', on: null }; d.cover.n = x.cover - 1; d.cover.held = 9; d.shoot(s.id, x.mood || 'eager'); if (d.cover.kind === 'two') console.error('no clear single'); }
       else if (d.actors.size && !x.wide) d.frame(s ? s.id : null, true);
       else d.wide(true);
       if (x.cam) st.look(x.cam, true);

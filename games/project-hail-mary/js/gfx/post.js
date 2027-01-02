@@ -36,7 +36,7 @@ export class Post {
     const U = o => ({ ...this.common, ...o });
     this.params = { exposure: 1, bloom: 0.5, threshold: 1.1, ao: 1, shafts: 0, vignette: 0.28, sat: 1.08, contrast: 1.06, grain: 0.018, fade: 0, flash: new THREE.Vector3(), tint: new THREE.Vector3(1, 1, 1), lift: new THREE.Vector3(0, 0, 0), hurt: 0, desat: 0, focus: 10, range: 10, aoR: 0.8, dof: 0, aberr: 0.0008, bars: 0, contact: 0.45, gi: 0.35,
       vol: new THREE.Vector4(0, 0.15, 0, 0.5), volRange: new THREE.Vector4(0, 100, 1, 0), volSun: new THREE.Vector3(), volAmb: new THREE.Vector3(), lamps: [], shadow: null, noise: null,
-      shade: new THREE.Vector3(0.95, 0.99, 1.06), glow: new THREE.Vector3(1.03, 1.0, 0.96), meter: 0, meterKey: 0.16, lens: 0, sharp: 0.5, blur: 0, dt: 1 / 60 };
+      shade: new THREE.Vector3(0.95, 0.99, 1.06), glow: new THREE.Vector3(1.03, 1.0, 0.96), meter: 0, meterKey: 0.16, lens: 0, sharp: 0.5, blur: 0, daze: 0, dt: 1 / 60 };
     this.taa = !!q.taa && hdr; this.hdr = hdr; this.frame = 0; this.fresh = true;
     this.prevVP = new THREE.Matrix4(); this.vp = new THREE.Matrix4(); this.prevAt = new THREE.Vector3();
 
@@ -251,7 +251,7 @@ void main(){ vec2 s = vec2(0.0); for (int y = 0; y < 8; y++) for (int x = 0; x <
   float was = texture2D(tPrev, vec2(0.5)).r; if (!(abs(was) < 4.0)) was = want;
   gl_FragColor = vec4(mix(was, want, uM.z), avg, 0.0, 1.0); }`, U({ tM: { value: null }, tPrev: { value: null }, uM: { value: new THREE.Vector4() } }));
 
-    this.finalMat = pass(`${COC}uniform sampler2D tBloom, tShaft, tDof, tExp; uniform mat4 uReproj; uniform float uBlur, uSharp, uLensOn, uMeter;
+    this.finalMat = pass(`${COC}uniform sampler2D tBloom, tShaft, tDof, tExp; uniform mat4 uReproj; uniform float uBlur, uSharp, uLensOn, uMeter, uDaze;
 uniform float uExp, uBloom, uShaft, uVig, uSat, uCon, uGrain, uTime, uFade, uHurt, uDesat, uAb, uAspect, uBars, uFxaa;
 uniform vec3 uFlash, uTint, uLift, uShaftCol, uShade, uGlow;
 vec3 aces(vec3 x){ // ACES fit (Hill)
@@ -288,9 +288,9 @@ void main(){
   if (uAb > 0.0) { vec2 o = cc * dot(cc, cc) * uAb * 8.0; col.r = mix(col.r, hdr(uv + o).r, 0.7); col.b = mix(col.b, hdr(uv - o).b, 0.7); }
   if (uLensOn > 0.5) {
     vec4 b = texture2D(tDof, uv); float k = abs(coc(linZ(d)));
-    col = mix(col, b.rgb, smoothstep(0.04, 0.3, max(k, b.a)));
+    col = mix(col, b.rgb, max(smoothstep(0.04, 0.3, max(k, b.a)), min(1.0, uDaze * 3.0)));
   }
-  col += texture2D(tBloom, uv).rgb * uBloom;
+  col += texture2D(tBloom, uv).rgb * uBloom * (1.0 + uDaze * 2.5);
   if (uShaft > 0.0) col += texture2D(tShaft, uv).r * uShaftCol * uShaft;
   float ex = uExp; if (uMeter > 0.5) ex *= exp2(texture2D(tExp, vec2(0.5)).r);
   col *= ex * uTint; col += uFlash;
@@ -309,10 +309,18 @@ void main(){
   col *= 1.0 - uVig * smoothstep(0.3, 0.85, v);
   col = mix(col, vec3(0.55, 0.02, 0.0), uHurt * smoothstep(0.25, 0.75, v));
   col += (ign(gl_FragCoord.xy + fract(uTime) * 100.0) - 0.5) * uGrain;
+  if (uDaze > 0.0) { // seen through half-closed lids
+    float open = mix(0.75, 0.13, uDaze) + 0.02 * sin(uTime * 0.9) * uDaze;
+    float arch = open * (1.0 - 2.2 * cc.x * cc.x), e = abs(cc.y - 0.03) - arch;
+    float lid = smoothstep(0.07, -0.09, e);
+    vec3 seen = col * mix(vec3(1.0), vec3(1.1, 0.86, 0.72), uDaze * uDaze);
+    vec3 shut = vec3(0.16, 0.05, 0.03) * exp(-max(e, 0.0) * 9.0) * (0.6 + l2);
+    col = mix(shut, seen, lid);
+  }
   col *= 1.0 - uFade;
   if (abs(cc.y) > 0.5 - uBars) col = vec3(0.0);
   gl_FragColor = vec4(col, 1.0);
-}`, U({ ...Object.fromEntries(['tBloom', 'tShaft', 'tDof', 'tExp', 'uBlur', 'uSharp', 'uLensOn', 'uMeter', 'uExp', 'uBloom', 'uShaft', 'uVig', 'uSat', 'uCon', 'uGrain', 'uTime', 'uFade', 'uHurt', 'uDesat', 'uAb', 'uAspect', 'uBars', 'uFxaa', 'uFlash', 'uTint', 'uLift', 'uShaftCol', 'uShade', 'uGlow'].map(k => [k, { value: 0 }])), uLens: this.cocMat.uniforms.uLens, uReproj: this.taaMat.uniforms.uReproj }));
+}`, U({ ...Object.fromEntries(['tBloom', 'tShaft', 'tDof', 'tExp', 'uBlur', 'uSharp', 'uDaze', 'uLensOn', 'uMeter', 'uExp', 'uBloom', 'uShaft', 'uVig', 'uSat', 'uCon', 'uGrain', 'uTime', 'uFade', 'uHurt', 'uDesat', 'uAb', 'uAspect', 'uBars', 'uFxaa', 'uFlash', 'uTint', 'uLift', 'uShaftCol', 'uShade', 'uGlow'].map(k => [k, { value: 0 }])), uLens: this.cocMat.uniforms.uLens, uReproj: this.taaMat.uniforms.uReproj }));
     this.shaftCol = new THREE.Vector3(1, 0.8, 0.6);
     this.sunV = new THREE.Vector3(); this.targets = [];
   }
@@ -405,14 +413,15 @@ void main(){
       this.draw(this.adaptMat, this.exp[0]);
     }
     this.metered = meter;
-    const lens = !!this.dof1 && P.dof > 0;
+    const lens = !!this.dof1 && (P.dof > 0 || P.daze > 0);
     if (lens) {
       // story shots use a lens whose depth shrinks as the camera closes in; puzzles keep a wide safe zone
       const most = P.lens ? 0.011 * P.dof : 0.012 * P.dof;
-      if (P.lens) this.cocMat.uniforms.uLens.value.set(P.focus, P.range * 0.45, P.range * 2.2 / P.lens, most);
+      if (P.daze > 0.05) this.cocMat.uniforms.uLens.value.set(0.01, 0, 0.01, 0.05 * P.daze);
+      else if (P.lens) this.cocMat.uniforms.uLens.value.set(P.focus, P.range * 0.45, P.range * 2.2 / P.lens, most);
       else this.cocMat.uniforms.uLens.value.set(P.focus, P.range * 0.7, P.range, most);
       this.draw(this.cocMat, this.dof1);
-      const t = this.dofMat.uniforms; t.tSrc.value = this.dof1.texture; t.uMax.value = most; t.uAspect.value = camera.aspect;
+      const t = this.dofMat.uniforms; t.tSrc.value = this.dof1.texture; t.uMax.value = this.cocMat.uniforms.uLens.value.w; t.uAspect.value = camera.aspect;
       this.draw(this.dofMat, this.dof2);
       const o = this.softMat.uniforms; o.tSrc.value = this.dof2.texture; o.uT.value.set(1 / this.dof1.width, 1 / this.dof1.height);
       this.draw(this.softMat, this.dof1);
@@ -443,7 +452,7 @@ void main(){
     f.uExp.value = P.exposure; f.uBloom.value = P.bloom * 0.3; f.uShaft.value = shaft; f.uShaftCol.value = this.shaftCol;
     f.uVig.value = P.vignette; f.uSat.value = P.sat; f.uCon.value = P.contrast; f.uGrain.value = P.grain; f.uTime.value = time; f.uFade.value = P.fade;
     f.uHurt.value = P.hurt; f.uDesat.value = P.desat; f.uAb.value = P.aberr; f.uAspect.value = camera.aspect; f.uBars.value = P.bars;
-    f.uFxaa.value = this.q.msaa || this.taa ? 0 : 1; f.uSharp.value = this.taa ? P.sharp : 0; f.uBlur.value = fresh ? 0 : P.blur;
+    f.uFxaa.value = this.q.msaa || this.taa ? 0 : 1; f.uSharp.value = this.taa ? P.sharp : 0; f.uBlur.value = fresh ? 0 : P.blur; f.uDaze.value = P.daze;
     f.uFlash.value = P.flash; f.uTint.value = P.tint; f.uLift.value = P.lift; f.uShade.value = P.shade; f.uGlow.value = P.glow;
     this.draw(this.finalMat, null);
     r.autoClear = auto;

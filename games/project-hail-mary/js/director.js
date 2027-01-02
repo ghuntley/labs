@@ -10,6 +10,7 @@ import { PUZZLES } from '../core/puzzles/index.js';
 import { WORDS, gloss } from '../core/eridian.js';
 import { CHAPTERS, ACTS, FLAGS, FLAG_NOTES, PEOPLE, metBefore } from './story/index.js';
 import { COL } from './gfx/fx.js';
+import { damp } from './util.js';
 import { Game, kindName } from './play/game.js';
 import { $, h, fill, btn, ibtn, icon, toast, chordGlyph, wordIcon, stars } from './ui.js';
 
@@ -161,7 +162,7 @@ export class Director {
         fill(this.cardEl, h('div.kicker', first ? `Part ${C.act + 1} · ${A.title}` : `Chapter ${C.i + 1}`), h('div.ct', C.title), first ? h('div.cs', A.sub) : null);
         this.cardEl.className = ''; void this.cardEl.offsetWidth; this.cardEl.className = 'show';
         this.app.sound.play('chapter', 0.7);
-        if (this.d && !this.d.def.vista) this.d.wide(true);
+        if (this.d && !this.d.def.vista && this.d.held !== 'lids') this.d.wide(true);
         await this.wait(this.app.prefs.motion > 0.3 ? T.chapterHoldS : 0.4);
       }
       if (b.k === 'say' || b.k === 'choice') this.mark();
@@ -172,7 +173,19 @@ export class Director {
   }
 
   // ------------------------------------------------------------------ staging
-  dark(on, snap) { this.isDark = on; this.st.fadeGoal = on ? 1 : 0; if (snap || this.still) this.st.fade = this.st.fadeGoal; document.body.classList.toggle('dark', on); }
+  dark(on, snap) {
+    const was = this.isDark; this.isDark = on; const st = this.st, L = this.d?.kit.lids, lids = !!L;
+    // behind heavy lids a little light still comes through
+    st.fadeGoal = on ? (lids ? 0.55 : 1) : 0; st.daze = on && lids ? 1 : 0;
+    document.body.classList.toggle('dazed', on && lids && !st.post);
+    if (lids) {
+      for (const a of this.d.actors.values()) a.root.visible = !on;
+      if (on) { this.stirred = 0; this.d.uncover(); this.d.held = 'lids'; this.camHold = 99; st.look({ x: L.x, y: L.y, z: L.z, yaw: L.yaw, pitch: L.pitch, size: L.dist * Math.tan(st.camera.fov * Math.PI / 360) }, true); }
+      else if (was) { this.d.held = null; this.camHold = 0; this.d.frame(null, true); st.post?.cut(); }
+    }
+    if (snap || this.still) { st.fade = st.fadeGoal; st.dazeNow = st.daze; }
+    document.body.classList.toggle('dark', on);
+  }
   async scene(id, looks = []) {
     this.talking(false);
     if (this.isDark) this.dark(false);
@@ -256,6 +269,7 @@ export class Director {
     this.remember(b.who, b.words ? `♪ ${b.text}` : b.text);
     if (this.skipping) return;
     const who = PEOPLE[b.who], d = this.d, narr = b.who === 'narr', act = narr ? null : d?.get(b.who);
+    this.stirred = this.isDark ? (this.stirred || 0) + 1 : 0;
     this.talking(true);
     this.box.className = 'panel ' + (narr ? 'narr' : b.words ? 'sung' : act ? 'spoken' : 'remote');
     this.box.style.setProperty('--c', who?.col || '#c8d4e4');
@@ -271,7 +285,7 @@ export class Director {
       if (!this.userCam) {
         const moving = this.app.prefs.motion > 0.3 && !this.app.quick;
         if (this.fresh && !act && moving && !d.held) { d.wide(); this.st.look({ size: this.st.goal.size * 0.85 }); }
-        else if (moving) d.frame(act ? act.id : null, false, act ? 1 : 1.12);
+        else if (moving) { if (this.fresh) d.frame(act ? act.id : null); else d.shoot(act ? act.id : null, mood); }
         else d.frame(null, true);
       }
       this.fresh = false;
@@ -363,7 +377,13 @@ export class Director {
 
   update(dt) {
     this.clock.tick(dt); this.guard.tick(dt);
-    const L = this.line; if (!L) return;
+    const L = this.line;
+    if (this.isDark && this.st.daze) { // each line lets in a little more, and a voice stirs it
+      const lv = L?.v ? this.voice.level(L.v) : 0;
+      const n = Math.min(1, (this.stirred || 0) / 7);
+      this.st.fadeGoal = damp(this.st.fadeGoal, 0.6 - n * 0.22 - lv * 0.08, 3, dt); this.st.daze = 1 - n * 0.22;
+    }
+    if (!L) return;
     L.t += dt;
     if (L.b.words) { if (this.autoOn && L.t > L.len + T.singHoldS) this.done(); return; }
     const heard = L.v && L.v.state !== 'lost';
@@ -386,7 +406,7 @@ export class Director {
     return false;
   }
   dispose() {
-    this.flush(); this.dead = true; this.voice.stop(); this.voice.id = null; this.clock.kill(); this.line?.res(); this.line = null;
+    this.flush(); this.dead = true; this.st.daze = 0; document.body.classList.remove('dazed'); this.voice.stop(); this.voice.id = null; this.clock.kill(); this.line?.res(); this.line = null;
     $('story').replaceChildren(); document.body.classList.remove('dark');
     for (const k of ['ch', 'beat', 'talk', 'set']) delete document.body.dataset[k];
   }

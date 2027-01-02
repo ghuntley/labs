@@ -82,7 +82,7 @@ function cleanroom(k) {
   k.put('scope', -2.3, 0.92, -1.2, 0.6); k.put('instr', -0.9, 0.92, -1.3, -0.3);
   k.put('chamber', -3.2, 0, -2.3, 0.5); k.put('sem', -1.8, 0, -2.5); for (let i = 0; i < 3; i++) k.cyl('#3a6a8a:smooth', -0.6 + i * 0.35, 0, -2.7, 0.13, 1.5);
   k.mat('hazard', 0, 0.8, 6, 0.2); k.pic('vent', -3.98, 2.2, -0.5, 0.8, 0.6, { ry: PI / 2 });
-  spot(k, 'bench', -0.1, -1.6, 2.2); k.stage = [0.8, -2.4]; std(k, { x: 0.6, z: -2.2 }); k.noClose = true; k.swing = 0.3; k.yaw = -0.5;
+  spot(k, 'bench', -0.2, -1.3, 1.3); k.stage = [0.8, -2.4]; std(k, { x: 0.6, z: -2.2 }); k.noClose = true; k.swing = 0.3; k.yaw = -0.5;
 }
 
 function earthlab(k, o) {
@@ -157,8 +157,8 @@ function wardroom(k, o) {
     k.cyl('#303030', 1.6, 0.9, -1.1, 0.08, 0.03); k.cyl('#303030', 1.6, 0.9, -1.1, 0.015, 0.35); k.cyl('glow:#ffc080:2', 1.6, 1.2, -1.1, 0.12, 0.1, { r1: 0.05 }); k.lamp(1.5, 1.5, -0.8, '#ffc080', 5, 6);
     k.over = { sunC: '#8090c0', sky: '#506080' }; std(k); return;
   }
-  spot(k, 'head', -1.9, 0.1, 1.1); spot(k, 'side', -2.4, -1.2, 1.2);
-  seatAt(k, 't1', -0.4, -1.95, 0); seatAt(k, 't2', 0.8, -1.95, -0.1); seatAt(k, 't3', 2.0, -1.95, -0.3);
+  spot(k, 'head', -1.7, -0.7, 1.2); spot(k, 'side', -2.6, -1.5, 1.0);
+  seatAt(k, 't1', -0.3, -1.95, -0.35); seatAt(k, 't2', 0.85, -1.95, -0.45); seatAt(k, 't3', 2.0, -1.95, -0.55);
   k.put('ochair', 2.9, 0, -0.9, -1.6);
   pair(k, 0.9, 0.7); spot(k, 'r1', 0.4, 0.3, -0.3); spot(k, 'r2', 1.5, 0.7, -0.7); spot(k, 'r3', 2.5, 0.1, -1.0); spot(k, 'left', -1.0, 0.6, 0.9); spot(k, 'door', 3.4, -2.2, -0.6);
   k.pic('flag', -4.47, 1.2, 0.5, 0.9, 0.56, { ry: PI / 2 }); std(k, { x: 0.3 });

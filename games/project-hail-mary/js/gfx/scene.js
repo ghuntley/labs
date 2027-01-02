@@ -9,7 +9,8 @@ import { rigFor } from './rig.js';
 import { Actor, loadActors, preload, attend } from './actors.js';
 import { loadPacks } from './packs/index.js';
 import { dress, loadDecals } from './dress.js';
-import { hash, damp } from '../util.js';
+import { hash, damp, angDiff, clamp } from '../util.js';
+import { COVER, choose, single } from './coverage.js';
 import { T } from '../../core/tuning.js';
 
 export const loadScenery = q => Promise.all([loadPacks(q), loadSurfaces([]), loadActors(q), loadDecals()]);
@@ -70,7 +71,7 @@ export class Diorama {
     const w = k.weather ?? d.weather; if (w) for (const x of w.split(',')) st.weather(x);
     this.ready = true;
   }
-  hide(on) { this.kit.root.visible = !on; }
+  hide(on) { this.uncover(); this.kit.root.visible = !on; }
 
   // ------------------------------------------------------------------ cast
   spotOf(name, i = 0) {
@@ -144,7 +145,7 @@ export class Diorama {
     this.leaving.push(a);
     a.go(x, a.pos.y, z).then(() => { const i = this.leaving.indexOf(a); if (i >= 0) { this.leaving.splice(i, 1); a.dispose(); } });
   }
-  forget(id) { const a = this.actors.get(id); this.actors.delete(id); if (this.last === a) this.last = null; if (this.prev === a) this.prev = null; if (this.framed === a) this.framed = null; return a; }
+  forget(id) { const a = this.actors.get(id); this.actors.delete(id); if (this.last === a) this.last = null; if (this.prev === a) this.prev = null; if (this.framed === a) this.framed = null; if (this.cover?.on === a) this.cover.on = null; return a; }
   remove(id) { this.forget(id)?.dispose(); }
   clearCast() { for (const id of [...this.actors.keys()]) this.remove(id); for (const a of this.leaving) a.dispose(); this.leaving = []; }
   get(id) { return this.actors.get(id) || (id === 'kid' ? this.actors.get('kids') : undefined); }
@@ -169,19 +170,24 @@ export class Diorama {
   /** Turn toward a point, cheated a little toward the camera. */
   turn(a, x, z, cheat = 0.55) {
     let dx = x - a.pos.x, dz = z - a.pos.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
-    a.face(a.pos.x + dx + Math.sin(this.yaw) * cheat, a.pos.z + dz + Math.cos(this.yaw) * cheat);
+    // never so far round that the camera sees only the back of a head
+    const off = angDiff(this.yaw, Math.atan2(dx + Math.sin(this.yaw) * cheat, dz + Math.cos(this.yaw) * cheat)), most = cheat < 0.5 ? 1.9 : 1.25;
+    a.turnTo(this.yaw + clamp(off, -most, most));
   }
   /** Everyone attends to the speaker. */
   speak(id, quiet) {
     const s = this.get(id), free = a => !a.fixed && !a.moving && a.kind !== 'kids'; this.talker = s ? s.id : null;
+    // someone held to a mark can still swivel partway round
+    const swivel = (a, o) => { if (a.fixed && a.kind === 'person' && !a.moving && (a.poseName === 'stand' || a.poseName === 'float' || (a.poseName === 'sit' && a.spot.clip !== 'table'))) { const m = this.mark(a, a.poseName); a.turnTo(m.ry + clamp(angDiff(m.ry, Math.atan2(o.pos.x - a.pos.x, o.pos.z - a.pos.z)), -0.45, 0.45)); } };
     for (const a of this.actors.values()) {
       if (!quiet && a !== s && a.talking) a.say(null);
+      if (s && a !== s) swivel(a, s);
       if (s && a !== s) { a.lookAt(s.head()); if (free(a)) this.turn(a, s.pos.x, s.pos.z); }
       else if (!s) a.lookAt(null);
     }
     if (s) {
       const b = this.partner(s);
-      if (b) { if (free(s)) this.turn(s, b.pos.x, b.pos.z); s.lookAt(b.head()); } else s.lookAt(null);
+      if (b) { if (free(s)) this.turn(s, b.pos.x, b.pos.z); else swivel(s, b); s.lookAt(b.head()); } else s.lookAt(null);
       if (s !== this.last) { this.prev = this.last; this.last = s; }
     }
     attend(this, s || null, !!quiet);
@@ -191,6 +197,7 @@ export class Diorama {
   get tall() { return this.st.w < this.st.h; }
   wide(snap) {
     const r = this.def.r || 6, k = this.kit, w = k.wide || {}, asp = this.st.w / this.st.h;
+    if (this.uncover()) snap = true;
     let size = w.size || (this.def.vista ? r * 0.6 : 2.1);
     if (w.tall && this.tall) { const t = w.tall; this.st.zoom = [t.size * 0.4, t.size * 1.6]; this.st.look({ x: t.x, y: t.y, z: t.z, size: Math.max(t.size, t.half / asp), yaw: this.yaw + (t.yaw || 0), pitch: t.pitch ?? 0.16 }, snap); return; }
     if (w.half) size = Math.max(size, Math.min(w.half, this.tall ? w.half * 0.75 : w.half) / asp);
@@ -200,10 +207,35 @@ export class Diorama {
   }
   /** A named shot from the set. */
   cam(name, snap) {
+    if (name === 'lids') return;
     const c = this.kit.cams[name]; this.held = c ? name : null;
-    if (c) this.st.look({ yaw: this.yaw, pitch: 0.15, ...c, size: c.size * (this.tall ? 1.6 : 1) }, snap);
+    if (c) { if (this.uncover()) snap = true; this.st.look({ yaw: this.yaw, pitch: 0.15, ...c, size: c.size * (this.tall ? 1.6 : 1) }, snap); }
+  }
+  /** Leave a close setup. True when one was in use. */
+  uncover() {
+    if (!this.push) return false;
+    this.push = 0; this.cover.kind = 'two'; this.cover.on = null; this.st.follow = T.storyFollowPerS; this.st.post?.cut();
+    return true;
+  }
+  /** Cover a line: cut between the group and the speaker. */
+  shoot(id, feel) {
+    const s = this.get(id), was = this.cover?.kind || 'two', on = this.cover?.on;
+    if (this.held || this.def.vista || !this.actors.size) return this.frame(id, false, s ? 1 : 1.12);
+    const c = choose(this, s, feel);
+    if (c.kind !== 'two') {
+      if (c.on === on && was === c.kind && c.held) return;
+      const v = single(this, c.on, c);
+      if (v) {
+        this.framed = c.on; this.st.zoom = [0.3, Math.max(v.size * 3, 4)];
+        this.st.look(v, true); this.st.post?.cut(); this.push = v.size * (1 - COVER.pushFrac); this.st.follow = 0.25; this.st.look({ size: this.push });
+        return;
+      }
+      c.kind = 'two'; c.on = null;
+    }
+    this.frame(id, false, s ? 1 : 1.12);
   }
   frame(id, snap, tight = 1) {
+    if (this.uncover()) snap = true;
     if (this.held) return this.cam(this.held, snap);
     if (this.def.vista || !this.actors.size) return this.wide(snap);
     const k = this.kit, list = [...this.actors.values()];
@@ -240,7 +272,7 @@ export class Diorama {
   }
   release() {
     if (!this.auto) return;
-    const st = this.st; this.auto = false; st.follow = T.camFollowPerS;
+    const st = this.st; this.auto = false; this.uncover(); st.follow = T.camFollowPerS;
     st.cam.yaw += st.drift.yaw; st.goal.yaw += st.drift.yaw; st.drift.yaw = st.drift.size = 0;
   }
   resumeCam() { this.auto = true; this.st.follow = T.storyFollowPerS; this.frame(null); }

@@ -76,7 +76,7 @@ const GRADES = {
   gold: [[0.96, 0.97, 1.08], [1.06, 1.0, 0.92], 1.1, 0.16, 0.3], grey: [[0.96, 1.0, 1.05], [1.01, 1.0, 0.99], 1.1, 0.2, 0.3],
   night: [[0.92, 0.98, 1.12], [1.04, 1.0, 0.96], 1.1, 0.06, 0.3], winter: [[0.92, 1.0, 1.1], [1.02, 1.0, 0.98], 1.1, 0.08, 0.3],
 };
-const LENS = { focusPerS: 4 };
+const LENS = { focusPerS: 4, dazePerS: 2.5 };
 const PLAIN = [[0.95, 0.99, 1.06], [1.03, 1.0, 0.96], 1.08, 0.16, 0];
 
 const _v = new THREE.Vector3(), _r = new THREE.Raycaster(), _pl = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -234,7 +234,7 @@ export class Stage {
     this.follow = o.follow || T.camFollowPerS; this.reach = o.reach || 80; this.drift.yaw = this.drift.size = 0; this.shadowAt = o.shadowAt || null; this.dofK = o.dofK || 1.6; this.roll = 0; this.shadowY = o.shadowY || 0; this.limit = o.limit || null; this.sun.shadow.normalBias = clamp(this.shadowExt * 0.004, 0.008, 0.2);
     this.camera.fov = this.fov || o.fov || T.camFovDeg;
     this.haze = o.haze ?? 1; this.airK = o.airK ?? 1; this.indoors = !!o.indoors;
-    this.lens = o.lens || 0; this.focusOn = null; this.focusOff = 0;
+    this.daze = this.dazeNow = 0; this.lens = o.lens || 0; this.focusOn = null; this.focusOff = 0;
     if (!o.place) this.setPlace({}); else this.setPlace(o.place);
   }
   /** Point lights for the set: [{x,y,z,c,i,d,flicker}] */
@@ -310,6 +310,7 @@ export class Stage {
     this.fx.update(dt, cam);
     this.fade = this.fade < this.fadeGoal ? Math.min(this.fadeGoal, this.fade + dt * T.fadePerS) : Math.max(this.fadeGoal, this.fade - dt * T.fadePerS);
     this.flash.multiplyScalar(Math.exp(-dt * 8));
+    this.dazeNow = damp(this.dazeNow || 0, this.daze || 0, LENS.dazePerS, dt); if (this.dazeNow < 0.01) this.dazeNow = 0;
   }
 
   render() {
@@ -319,7 +320,7 @@ export class Stage {
     if (this.post) {
       const P = this.post.params; P.focus = this.dist + (this.focusOff || 0); P.range = this.cam.size * (this.dofK || 1.6);
       P.lens = this.lens ? this.lens * clamp(1.6 / this.cam.size, 0.6, 2.2) : 0; P.meter = this.lens ? this.pull || 0 : 0; P.dt = this.dt || 0;
-      P.blur = this.q.blur && this.opts.motion > 0.3 && !this.fixed ? 0.5 : 0; P.aoR = clamp(this.cam.size * 0.16, 0.15, 4); P.fade = this.fade;
+      P.blur = this.q.blur && this.opts.motion > 0.3 && !this.fixed ? 0.5 : 0; P.aoR = clamp(this.cam.size * 0.16, 0.15, 4); P.fade = this.fade; P.daze = this.dazeNow || 0;
       P.flash.copy(this.flash).multiplyScalar(this.opts.flash);
       const air = (this.air || 0) * (this.airK ?? 1), ext = this.extent || 12, y0 = this.place?.y || 0, u = this.place?.unit || 1;
       P.shadow = this.sun.castShadow ? this.sun.shadow : null; P.noise = this.noise;
