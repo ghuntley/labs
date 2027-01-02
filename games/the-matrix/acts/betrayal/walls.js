@@ -86,7 +86,7 @@ function pin(g, M, S, x, z) {
   return h;
 }
 // Overhead coverage of the pin, as in the film: down past Morpheus's shoulder onto Smith, and up past Smith.
-const onPinned = (g, h, o = {}) => drift(g, [h[0] + 0.2, B + 1.2, h[2] - 0.62], [h[0] - 0.04, B + 0.22, h[2]], { fov: 34, roll: 0.8, ...o });
+const onPinned = (g, h, o = {}) => drift(g, [h[0] - 0.1, B + 0.9, h[2] - 0.8], [h[0] - 0.1, B + 0.3, h[2]], { fov: 34, roll: 0.6, ...o });
 const onPinner = (g, h, M, o = {}) => drift(g, [h[0] + 0.6, B + 0.32, h[2] - 0.5], up(eyeOf(M), -0.06), { fov: 38, ...o });
 /** The long look down the cavity lies along the long side of the screen. */
 const downRoll = g => (isTall(g) ? 0 : Math.PI / 2);
@@ -139,7 +139,7 @@ export default chapter({
       const climber = (a, y, z) => { letGo(a, 'hang'); a.place([0.05, y, z, -Math.PI / 2 - 0.35]); };
       climber(neo, top, -3.2); for (const id in A) climber(A[id], top + rel[id][0], rel[id][1]);
       let cy = neo.pos[1] + 1;
-      g.cam.drive((c, dt) => { cy = dt ? damp(cy, neo.pos[1] + 1.1, 4, dt) : neo.pos[1] + 1.1; c.pos = [0.1, cy + 0.2, -11]; c.look = [0, cy, -3]; c.fov = isTall(g) ? openTo(g, 30, 0.16) : 30; c.aperture = 0; c.roll = 0; });
+      g.cam.drive((c, dt) => { cy = dt ? damp(cy, neo.pos[1] + 1.1, 4, dt) : neo.pos[1] + 1.1; c.pos = [0.1, cy + 0.2, -11]; c.look = [0, cy, -3]; c.fov = isTall(g) ? openTo(g, 30, 0.16) : 23; c.aperture = 0; c.roll = 0; });
       const W = g.prop('plaster');
       let warned = false;
       const r = await descend(g, neo, {
@@ -261,7 +261,7 @@ export default chapter({
         g.leap(S, [3.6, B, 0.2], 0.6, { face: false, stay: true, arc: 0.2 });
         await g.leap(A.morpheus, [3.0, B, 0.5], 0.6, { stay: true, arc: 0.3 });
         g.sfx('body_fall'); g.shake(0.5);
-        S.glasses = false; const h = pin(g, A.morpheus, S, 3.4, 0.2);
+        const h = pin(g, A.morpheus, S, 3.4, 0.2);
         drift(g, [h[0] + 0.9, B + 0.9, h[2] - 2.4], [h[0] - 0.4, B + 0.45, h[2]], { fov: 40, fit: 1.6 });
         A.morpheus.look(A.trinity);
         await say(g, 'go.2', { to: A.trinity });
@@ -312,7 +312,7 @@ export default chapter({
         neo.anim('land_hard'); g.fx('splash', { pos: neo.pos, scale: 1.5 }); g.sfx('splash');
         shot(g, [3.0, 0.9, -1.2], [0, 1.1, 0.1], { fov: 50 }); await pause(g, 1.2);
         const t = [trooper(g, 'p0', 'f1', { data: { sweep: 0.6, pitch: -0.2 } }), trooper(g, 'p1', [14, 0, -3.4, -Math.PI / 2], { data: { sweep: 0.4, pitch: -0.25 } })]; run(g, t[0], 'f3'); run(g, t[1], [11, 0, -3.5]);
-        shot(g, [6.0, 1.0, -6.8], [11, 1.3, -4], { fov: 48 }); await pause(g, 1.3);
+        shot(g, [6.5, 1.4, -5.5], [10.5, 1.3, -3.8], { fov: 50, aperture: 0.2 }); await pause(g, 1.3);
         t.forEach(a => a.remove());
       });
       run(g, A.trinity, 'drain_at2').then(() => { A.trinity.hold(null); A.trinity.pose('kneel'); });
@@ -338,7 +338,7 @@ export default chapter({
       stopT(); g.control('none'); neo.place('drain_at'); neo.pose('kneel');
       const grate = g.prop('grate');
       shot(g, [-6.5, 2.9, 3.0], [-6.5, 0.5, 5.3], { fov: 52, tall: { pos: [-8.4, 3.2, 2.6], look: [-6.5, 0.6, 5.0] }, fit: [neo, A.trinity] });
-      await haul(g, { text: 'Haul the grate open', sub: 'Lift together', sec: 1.6, col: '#8fd3ff', sfx: 'impact_metal', tick: s => { grate.state = s.v * 0.3; } });
+      await haul(g, { text: 'Haul the grate open', sub: 'Lift together', label: 'Lift', sec: 1.6, col: '#8fd3ff', sfx: 'impact_metal', tick: s => { grate.state = s.v * 0.3; } });
       await scene(g, async () => {
         g.sfx('impact_metal'); await grate.to({ state: 1 }, sec(g, 0.5));
         neo.pose('idle'); A.trinity.pose('idle');
@@ -352,14 +352,14 @@ export default chapter({
 
     { id: 'meet', title: 'Introductions', film: [5024, 5040], set: 'btr-walls', async run(g) {
       breach(g);
-      const M = hero(g, SHED.morpheus, [3.4, B, 0.6, -2.4], { control: 'none', glasses: false }), S = npc(g, 'smith', 'smith', [3.8, B, 0, -Math.PI / 2], { team: 'foe', glasses: false });
+      const M = hero(g, SHED.morpheus, [3.4, B, 0.6, -2.4], { control: 'none', glasses: false }), S = npc(g, 'smith', 'smith', [3.8, B, 0, -Math.PI / 2], { team: 'foe' });
       const h = pin(g, M, S, 4.0, 0);
       g.music('duel', { level: 0.4 });
       await scene(g, async () => {
         g.flash(0.5); g.fx('debris', { pos: [3.5, B + 1.5, 3.1], surface: 'tile' });
         onPinned(g, h, { dur: 8 }); await say(g, 'meet.1');
         onPinner(g, h, M); await say(g, 'meet.2');
-        onPinned(g, h, { fov: 28, roll: 0.95 }); await say(g, 'meet.3');
+        onPinned(g, h, { fov: 28, roll: 0.7 }); await say(g, 'meet.3');
         onPinner(g, h, M, { fov: 32 }); await say(g, 'meet.4');
       }, { keepCamera: true });
       g.banner('Morpheus', 'Buy them time', 2);
@@ -367,7 +367,7 @@ export default chapter({
       await scene(g, async () => {
         M.ik = {}; impact(g, true); g.sfx('punch_heavy');
         for (const a of [M, S]) { unbend(a); a.ik = {}; a.stopAnim(); a.mode = 'ground'; a.solid = true; delete a.data.seat; a.pose('fight_idle'); a.look(null); }
-        M.place('b_morph'); S.place('b_smith'); S.pose('fight_idle_agent'); M.anim('stagger'); S.anim('kip_up');
+        S.glasses = false; M.place('b_morph'); S.place('b_smith'); S.pose('fight_idle_agent'); M.anim('stagger'); S.anim('kip_up');
         shot(g, [4.4, B + 1.4, -3.0], [4.4, B + 1.2, 0], { fov: 55, tall: { pos: [7.6, B + 2.0, -2.2], look: [4.6, B + 1.0, 0], fov: 50 }, fit: [M, S] }); await pause(g, 1);
       }, { keepCamera: true });
     } },
@@ -447,10 +447,11 @@ export default chapter({
         const D = deck(g, { dead: ['mouse'] }); D.morpheus.anim('spasm');
         tankShot(g, D, { fov: 24 }); g.shake(0.4); await say(g, 'take.2');
         await cut(g, 'btr-streets');
-        const C = npc(g, 'cypher', SHED.cypher, [2, -1.5, 1.5, -0.6], { mode: 'fixed' });
-        const tr = g.prop('truck'); tr.set({ visible: true, pos: [-24, 0, -0.4] }); tr.to({ pos: [44, 0, -0.4] }, 4, t => t); g.sfx('car_pass');
-        shot(g, [0.4, 0.3, 3.6], [2, 0.35, 1.5], { fov: 45 });
-        g.prop('manhole').to({ state: 0.5 }, 1); g.leap(C, [2, -1.25, 1.5], 1, { face: false, stay: true });
+        // Ground level, looking down the street after the truck that has just passed over.
+        const C = npc(g, 'cypher', SHED.cypher, [2, -1.6, 1.5, Math.PI / 2], { mode: 'fixed', glasses: false });
+        const tr = g.prop('truck'); tr.set({ visible: true, pos: [-9, 0, 1.8], yaw: -Math.PI / 2 }); tr.to({ pos: [-40, 0, 1.8] }, 4, t => t); g.sfx('car_pass');
+        shot(g, [3.7, 0.24, 1.6], [2, 0.3, 1.5], { fov: 45, aperture: 0.3 });
+        g.prop('manhole').to({ state: 0.5 }, 1); g.leap(C, [2, -1.45, 1.5], 1, { face: false, stay: true });
         await pause(g, 2.2);
       }, { keepCamera: true });
     } },

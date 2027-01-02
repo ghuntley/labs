@@ -63,7 +63,7 @@ export function trim(keep = 1) {
     if (wantTex.has(name)) continue;
     texs.delete(name); p.then(freeCanvas, () => {}); host?.assets.release?.(`t:${DIR}tex/${name}.webp:`);
   }
-  if (!models.size && !users) { trimCache(); envTex?.dispose(); envTex = null; }
+  if (!models.size && !users) { trimCache(); envTex?.dispose(); envTex = null; if (keep < 0) host?.assets.release?.(`:${DIR}`); }
   return dropped;
 }
 export const cacheStats = () => ({ models: [...models.keys()], materials: mats.size, textures: texs.size, users });
@@ -131,8 +131,8 @@ function material(V, src, hasColor, owner) {
   return p;
 }
 
-/** Share of the baked occlusion kept under the full renderer, which adds its own. */
-const BAKE = 0.4;
+/** Share of the baked occlusion kept under the full renderer. Tiers without screen-space occlusion keep more. */
+const bakeShare = V => (isFallback(V.R) ? 1 : V.q?.ao === 0 ? (V.q.gi ? 0.55 : 0.75) : 0.4);
 /** Fold the baked light stored in vertex alpha into the tint. */
 function foldBake(geo, k) {
   const c = geo.attributes.color; if (!c || c.itemSize < 4 || geo.userData.folded) return;
@@ -151,7 +151,7 @@ export async function load(V, name, release) {
   if (!e) {
     e = { used: epoch, live: 0, mats: new Set(), src: new Set(), scene: null };
     models.set(name, e);
-    const E = e, k = isFallback(V.R) ? 1 : BAKE;
+    const E = e, k = bakeShare(V);
     e.p = (async () => {
       const g = await V.assets.gltf(`${DIR}${name}.glb`), jobs = [];
       g.scene.traverse(o => {

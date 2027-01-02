@@ -1,6 +1,6 @@
 // Chapter 17: The Oracle (4248–4666 s).
 import lines from './lines/oracle.js';
-import { TUNE, COAT, chapter, hero, npc, seat, sitDown, standUp, walk, face, up, sec, pause, scene, shot, drift, frame, around, ask, say, sfx, slow, award, secret, notice, explore, lead, caption, arc, eyeOf } from './lib.js';
+import { TUNE, COAT, chapter, hero, npc, seat, sitDown, standUp, walk, face, up, sec, pause, scene, shot, drift, frame, around, ask, say, sfx, slow, award, secret, notice, explore, lead, caption, arc, eyeOf, isTall } from './lib.js';
 import { bendSpoon, weighLives, haul } from './play.js';
 import { damp, mix3, yawTo } from '../../core/util.js';
 
@@ -9,7 +9,7 @@ const neoAt = (g, at, o = {}) => hero(g, COAT.neo, at, { walkOnly: true, cam: CA
 
 function potentials(g) {
   const K = {
-    girl: seat(npc(g, 'girl', 'child:girl', 'girl', { seed: 11 }), 'girl', 'sit_floor'),
+    girl: seat(npc(g, 'girl', 'child:girl', 'girl_seat', { seed: 11 }), 'girl_seat', 'sit_floor'),
     reader: seat(npc(g, 'reader', 'child:girl', 'sofa_a', { seed: 12, held: { handR: 'book' } }), 'sofa_a', 'sit'),
     woman: seat(npc(g, 'woman', 'civilianf:casual', 'sofa_b', { seed: 5 }), 'sofa_b', 'sit'),
     // Seed 13 picks the robed novice from the cast's children.
@@ -74,12 +74,12 @@ export default chapter({
       const opts = {
         blocks: { at: 'girl_at', label: 'Watch the floating blocks', r: 1.3, look: K.girl, run: async () => {
           g.control('none');
-          neo.place('girl_at'); drift(g, [-0.5, 0.8, 1.1], [1.15, 0.75, 1.2], { fov: 45, fit: 1.1 });
+          neo.place('girl_at'); K.girl.ik = { handR: K.girl.at(0.16, 0.55, 0.25) }; drift(g, [-0.5, 0.8, 1.1], [1.15, 0.75, 1.2], { fov: 45, fit: 1.1 });
           blocks.to({ state: 2 }, 1.2); g.sfx('spoon', { rate: 0.6 });
           await say(g, 'pot_blocks.1', { to: neo, actor: 'girl' });
           await g.qte({ kind: 'hold', action: 'interact', label: 'Let go', holdSec: 1, window: 4 });
           blocks.to({ state: 3 }, 1.5); g.sfx('whoosh_cine', { vol: 0.4 }); await pause(g, 1.4); blocks.to({ state: 1 }, 2);
-          secret(g, 'blocks', 'Let go'); g.control('walk'); g.cam.follow({ ...CAM, blend: 0.5 });
+          K.girl.ik = {}; secret(g, 'blocks', 'Let go'); g.control('walk'); g.cam.follow({ ...CAM, blend: 0.5 });
         } },
         reader: { at: 'sofa_at', label: 'Peek at her book', r: 1.2, look: K.reader, run: async () => { await say(g, 'pot_read.1', { to: neo, actor: 'reader' }); secret(g, 'reader', 'Shh'); } },
         tv: { at: 'tv_at', label: 'Look at the television', r: 1.1, look: [1.4, 0.7, 2.4], run: async () => {
@@ -126,8 +126,9 @@ export default chapter({
       // Past Neo's cheek onto the bowl, where his reflection lives; then the reverse with the spoon in the foreground.
       const S = [...sp.pos], bowl = up(S, 0.13), E = eyeOf(neo);
       let view = 0;
-      const camA = () => { sp.set({ yaw: neo.yaw + Math.PI + 0.9 }); shot(g, neo.at(0.55, S[1] + 0.2, 0.2), up(S, 0.14), { fov: 34, aperture: 0.5 }); };
-      const camB = () => { sp.set({ yaw: neo.yaw + 1.7 }); shot(g, neo.at(0.5, S[1] + 0.18, 0.75), mix3(bowl, E, 0.45), { fov: 36, aperture: 0.4, focus: 0.6, tall: { pos: neo.at(0.42, S[1] + 0.1, 0.9), look: mix3(bowl, E, 0.4), fov: 40 } }); };
+      // The bowl turns toward the lens so its reflection reads.
+      const camA = () => { const p = neo.at(0.4, E[1] + 0.02, 0.15); sp.set({ yaw: yawTo(S, p) }); shot(g, p, up(S, 0.15), { fov: 36, aperture: 0.6 }); };
+      const camB = () => { const p = neo.at(0.6, S[1] + 0.2, 0.65), q = neo.at(0.42, S[1] + 0.1, 0.9); sp.set({ yaw: yawTo(S, isTall(g) ? q : p) - 0.4 }); shot(g, p, mix3(bowl, E, 0.5), { fov: 34, aperture: 0.5, tall: { pos: q, look: mix3(bowl, E, 0.4), fov: 40 } }); };
       camA(); neo.look(up(S, 0.14)); neo.emote('focus', 0.6); sp.data.live = true;
       const r = await bendSpoon(g, {
         onForce: () => { if (!g.line) g.say('force.1', { wait: false }); },
@@ -218,7 +219,7 @@ export default chapter({
       await g.interact(null, 'Read the sign');
       await scene(g, async () => {
         neo.turn([2.8, 0, -4.8]); neo.look([2.8, 2.4, -4.8]);
-        shot(g, [3.5, 1.7, -6.7], [2.8, 1.7, -4.8], { fov: 36, to: { look: [2.8, 2.4, -4.83], fov: 26 }, dur: 1.5, fit: 1.15 });
+        shot(g, [3.5, 1.7, -6.7], [2.8, 1.9, -4.8], { fov: 36, to: { look: [2.8, 2.36, -4.83], fov: 26 }, dur: 1.1, fit: 1.15 });
         await say(g, 'sign.1');
         neo.look(O); neo.turn(O);
         await chat(g, neo, O, ['sign.3'], ['close']);
@@ -239,7 +240,7 @@ export default chapter({
       await g.qte({ kind: 'hold', action: 'interact', label: 'Say ahh', holdSec: TUNE.examHoldSec, window: 4 });
       await scene(g, async () => { neo.emote('surprise'); await say(g, 'exam.3'); }, { keepCamera: true });
       frame(g, O, 'two', { from: neo });
-      await haul(g, { text: 'Hold out your hands', sub: 'Palms up', sec: 0.8, col: '#ffd890', sfx: 'cloth', onStart: () => neo.pose('offer_hands') });
+      await haul(g, { text: 'Hold out your hands', sub: 'Palms up', label: 'Offer', sec: 0.8, col: '#ffd890', sfx: 'cloth', onStart: () => neo.pose('offer_hands') });
       await scene(g, async () => {
         neo.pose('offer_hands'); O.look(neo.at(0, 1.22, 0.4)); O.anim('nod');
         drift(g, neo.at(0.75, 1.95, 0.75), neo.at(0, 1.22, 0.4), { fov: 40 }); await pause(g, 1.6);
@@ -266,7 +267,7 @@ export default chapter({
       await g.interact(O, 'Talk to the Oracle', { text: 'Ask about Morpheus', r: 2.2 });
       g.control('none');
       await scene(g, async () => {
-        g.music('sorrow', { level: 0.3, fade: 2 }); g.grade({ exposure: -0.2, vignette: 0.4 });
+        g.music('sorrow', { level: 0.3, fade: 2 }); g.grade({ vignette: 0.35 });
         O.turn(neo); await chat(g, neo, O, ['fate.1', 'fate.2'], ['close', 'medium']);
         drift(g, [2.2, 1.6, -7.8], [4.8, 1.0, -6.2], { fov: 48 });
         walk(g, neo, 'k_seat_at');

@@ -7,7 +7,7 @@ export { TUNE, frame, talk, eyeOf, arc, isTall, halfWide, openTo };
 export const CREW = ['neo', 'morpheus', 'trinity', 'cypher', 'apoc', 'switch', 'mouse'];
 // Costumes inside the Matrix before and after the coats are shed, and aboard the ship.
 export const COAT = { neo: 'neo:black', morpheus: 'morpheus:coat', trinity: 'trinity:dress', cypher: 'cypher:coat', apoc: 'apoc:coat', switch: 'switch:white', mouse: 'mouse:coat' };
-export const SHED = { ...COAT, morpheus: 'morpheus:suit' };
+export const SHED = { ...COAT, morpheus: 'morpheus:suit', trinity: 'trinity:assault' };
 export const SHIP = Object.fromEntries([...CREW, 'tank', 'dozer'].map(c => [c, c + ':ship']));
 export const castOf = (table, ids = Object.keys(table)) => ids.map(i => table[i]);
 
@@ -35,9 +35,11 @@ export function npc(g, id, cast, at, o = {}) { return g.spawn(id, cast, at, dres
 /** Spawn several crew members from a costume table: {id: anchor}. */
 export function crew(g, table, spots, o = {}) { const out = {}; for (const id in spots) out[id] = npc(g, id, table[id], spots[id], { team: 'hero', ...o, data: { ...(o.data || {}) } }); return out; }
 
+/** A named spot. An anchor wins over an actor of the same name. */
+const spot = (g, at) => (typeof at === 'string' && g.actors.has(at) && g.setDef?.anchors?.[at]) || at;
 /** Put an actor in a seated or lying pose. */
 export function seat(a, at, pose = 'sit', h) {
-  a.place(at); a.mode = 'fixed'; a.solid = false; a.stopAnim(); a.pose(pose);
+  a.place(spot(a.g, at)); a.mode = 'fixed'; a.solid = false; a.stopAnim(); a.pose(pose);
   if (h !== undefined) a.data.seat = h; else delete a.data.seat;
   unbend(a);
   return a;
@@ -51,9 +53,9 @@ export function bend(a, rad) {
 }
 export function unbend(a) { if (a.data.bend) { delete a.data.bend; delete a.data.gestures; delete a.data.fidget; a.aim = null; } return a; }
 export const hasClip = (g, c, alt) => (g.env.clips?.[c] ? c : alt);
-export function stand(a, at, pose = 'idle') { unbend(a); a.stopAnim(); a.pose(pose); delete a.data.seat; a.mode = 'ground'; a.solid = true; if (at) a.place(at); return a; }
+export function stand(a, at, pose = 'idle') { unbend(a); a.stopAnim(); a.pose(pose); delete a.data.seat; a.mode = 'ground'; a.solid = true; if (at) a.place(spot(a.g, at)); return a; }
 export async function sitDown(g, a, at, pose = 'sit', h) {
-  const w = g.where(at); await walk(g, a, local(w.pos, w.yaw ?? a.yaw, 0, 0, 0.6)); a.turn(w.yaw ?? a.yaw);
+  const w = g.where(spot(g, at)); await walk(g, a, local(w.pos, w.yaw ?? a.yaw, 0, 0, 0.6)); a.turn(w.yaw ?? a.yaw);
   a.mode = 'fixed'; a.anim(pose === 'kneel' ? 'kneel_down' : 'sit_down', { hold: true });
   g.leap(a, w.pos, 0.8, { face: false, stay: true });
   await pause(g, 0.9); seat(a, at, pose, h);
@@ -342,11 +344,11 @@ export function whisper(g, a, i, o = {}) {
   seat(a, [...p, yawTo(p, to)], 'kneel'); bend(a, o.rad ?? 0.5); a.ik = {};
   return a;
 }
-/** Profile two-shot of a whisperer and the occupant, from the far side of the chair. */
+/** Two-shot of a whisperer and the occupant, from beyond the occupant's far shoulder. */
 export function whisperShot(g, a, i, o = {}) {
-  const s = -headSide(g, i), m = mix3(inChair(g, i, 0, 1.04, -0.66), eyeOf(a), 0.5);
-  const { r = 1.15, u = 1.16, f = -0.5, ...rest } = o;
-  return aim(g, inChair(g, i, s * r, u, f), m, { fov: 30, skip: [...g.actors.values()], spread: 0.5, fit: 0.6, ...rest });
+  const s = -headSide(g, i), m = mix3(inChair(g, i, 0, 1.0, -0.66), up(eyeOf(a), -0.06), 0.5);
+  const { r = 0.65, u = 1.48, f = 0.25, ...rest } = o;
+  return aim(g, inChair(g, i, s * r, u, f), m, { fov: 30, aperture: 0.7, skip: [...g.actors.values()], spread: 0.5, fit: 0.6, ...rest });
 }
 /** Low shot past the occupant's head up at whoever stands over chair i. */
 export function overShot(g, a, i, o = {}) {

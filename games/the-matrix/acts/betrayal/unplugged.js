@@ -103,7 +103,7 @@ export default chapter({
       const yaw = Math.PI / 2 + 0.25;
       shot(g, local([2, 0, 1.5], yaw, 0.3, 0.45, 2.6), [2, 0.45, 1.5], { fov: 40 });
       C.mode = 'fixed'; C.place([2, -1.45, 1.5, yaw]); C.ik = { handL: C.at(-0.25, 1.5, 0.4), handR: C.at(0.25, 1.5, 0.4) };
-      await haul(g, { text: 'Shove the manhole cover aside', sub: 'Push', sec: 0.8, col: '#ffc35a', sfx: 'impact_metal', tick: s => { mh.state = 0.45 + s.v * 0.55; C.pos[1] = -1.45 + s.v * 0.3; } });
+      await haul(g, { text: 'Shove the manhole cover aside', sub: 'Push', label: 'Push', sec: 0.8, col: '#ffc35a', sfx: 'impact_metal', tick: s => { mh.state = 0.45 + s.v * 0.55; C.pos[1] = -1.45 + s.v * 0.3; } });
       await scene(g, async () => {
         mh.set({ state: 1 }); C.ik = {};
         const m = g.clip('climb_up'), tr = m.travel || [0, 1.6, 0.8], T = m.dur || 1, p0 = [2, -tr[1], 1.5];
@@ -181,7 +181,8 @@ export default chapter({
         caption(g, '[sirens approaching]'); g.sfx('alarm', { vol: 0.3, rate: 0.8 });
         await shot(g, [-30, 0.7, -2.2], [-44, 1.0, 0.6], { fov: 40, to: { pos: [-31, 0.8, -2.0], look: [-42, 1.0, 0.4] }, dur: 1.8, aperture: 0.2 });
         for (const [i, id] of FOUR.entries()) { A[id].place([-33 + (i % 2 ? 0.9 : -0.7), 0, -17 - i * 1.3, 0]); run(g, A[id], [-33 + (i % 2 ? 0.9 : -0.7), 0, -10.5 - i * 1.3, 0], { speed: 5 }); }
-        shot(g, [-32.2, 1.3, -7.5], [-33, 1.3, -16], { fov: 42, to: { pos: [-32.4, 1.4, -6.8] }, dur: 2.4, aperture: 0.2 });
+        // The lens backs away ahead of them.
+        g.cam.drive(c => { const z = T.pos[2], d = 3.2 - clamp((z + 17) / 6.5, 0, 1) * 0.8; c.pos = [-32.5, 1.5, z + d]; c.look = [-33, 1.42, z - 1]; c.fov = isTall(g) ? 46 : 32; c.aperture = 0.4; c.roll = 0; c.focusOverride = d; });
         await say(g, 'run.1'); await pause(g, 0.3);
       });
       for (const [i, id] of FOUR.entries()) A[id].place([-33 + (i % 2 ? 0.9 : -0.7), 0, -10.5 - i * 1.3, 0]);
@@ -466,7 +467,7 @@ export default chapter({
       }, { keepCamera: true });
       const B = lair(g, { cy: head(g, 2) }); whisper(g, B.cypher, 2);
       await scene(g, async () => {
-        whisperShot(g, B.cypher, 2, { dur: dur(g, 'tired.1'), push: 0.2, f: -0.3, u: 1.2 }); await say(g, 'tired.1');
+        whisperShot(g, B.cypher, 2, { dur: dur(g, 'tired.1'), push: 0.2, r: 0.8, f: 0.1, u: 1.4 }); await say(g, 'tired.1');
         release(B.cypher); stand(B.cypher, head(g, 2)); B.cypher.turn(B.morpheus, true); B.cypher.look(B.morpheus);
         frame(g, B.cypher, 'close', { from: B.morpheus, dur: dur(g, 'tired.2') }); await say(g, 'tired.2');
       }, { keepCamera: true });
@@ -478,14 +479,14 @@ export default chapter({
       await g.interact(beside(g, 1), 'Gloat over Morpheus', { text: "Pay the captain a visit", r: 1.8 });
       g.control('none');
       // Past Morpheus's shoulder, up at Cypher.
-      const past = (c, o = {}) => aim(g, inChair(g, 1, o.r ?? 0.5, 1.17, -1.22), mix3(up(eyeOf(c), -0.1), inChair(g, 1, 0, 1.05, -0.66), o.k ?? 0.27), { fov: o.fov ?? 35, dur: o.dur, push: o.push ?? 0.08, skip: everyone(g), spread: 0.3 });
+      const past = (c, o = {}) => aim(g, inChair(g, 1, o.r ?? 0.45, 1.28, -1.15), mix3(up(eyeOf(c), -0.15), inChair(g, 1, 0, 1.0, -0.7), o.k ?? 0.38), { fov: o.fov ?? 38, dur: o.dur, push: o.push ?? 0.08, skip: everyone(g), spread: 0.3 });
       await scene(g, async () => {
         astride(g, cy, 0.2);
         aim(g, inChair(g, 1, 2.2, 0.8, 0.6), inChair(g, 1, 0, 1.15, -0.2), { fov: 40, skip: everyone(g), dur: dur(g, 'gloat.1') }); await say(g, 'gloat.1');
         astride(g, cy, 0.35);
         past(cy, { dur: dur(g, 'gloat.2'), push: 0.15 }); await say(g, 'gloat.2');
         await radio(g, 'sold.1');
-        past(cy, { r: 0.4, fov: 30, k: 0.18, dur: dur(g, 'sold.2') }); g.cam.handheld = 1; await say(g, 'sold.2');
+        past(cy, { r: 0.4, fov: 32, k: 0.25, dur: dur(g, 'sold.2') }); g.cam.handheld = 1; await say(g, 'sold.2');
         await cut(g, 'btr-tvshop');
       }, { keepCamera: true });
       const S = listening(g);
@@ -497,7 +498,7 @@ export default chapter({
       await scene(g, async () => {
         await cut(g, 'neb-core');
         const B = lair(g, { cy: head(g, 1) }); astride(g, B.cypher, 0.3);
-        past(B.cypher, { fov: 28, k: 0.15, dur: dur(g, 'sold.6'), push: 0.15 }); await say(g, 'sold.6');
+        past(B.cypher, { fov: 30, k: 0.2, dur: dur(g, 'sold.6'), push: 0.15 }); await say(g, 'sold.6');
       }, { keepCamera: true });
     } },
 
@@ -611,7 +612,7 @@ export default chapter({
       g.music('none'); g.grade({ desat: 0.5, vignette: 0.7 }, true);
       shot(g, [T.pos[0] + 1.9, 0.7, T.pos[2] - 0.9], up(T.at(0, 0, 0.3), 0.4), { fov: 44, tall: { pos: up(T.at(0.3, 0, 2.6), 1.1), look: up(T.at(0, 0, 0.3), 0.45) } });
       g.sfx('heartbeat');
-      await haul(g, { text: 'Get up, Tank', sub: 'Everything burns', sec: 2.2, col: '#8fd3ff', sfx: 'breath', tick: s => {
+      await haul(g, { text: 'Get up, Tank', sub: 'Everything burns', label: 'Rise', sec: 2.2, col: '#8fd3ff', sfx: 'breath', tick: s => {
         g.grade({ desat: 0.5 - s.v * 0.5, vignette: 0.7 - s.v * 0.4 });
         if (s.v > 0 && !T.act) T.anim('get_up_front', { speed: 0.001, from: 0.01 });
         if (T.act) T.act.t = 0.01 + s.v * 0.8;
@@ -650,7 +651,7 @@ export default chapter({
       const S = shop(g, { ...DEAD, at: { trinity: 't_end', neo: 'n_end' }, play: 'trinity', phone: false, hero: { control: 'none' } });
       const ph = g.prop('phone');
       g.music('sorrow', { level: 0.35 });
-      drift(g, [0, 1.5, -0.4], [0, 1.45, 3.4], { fov: 36, aperture: 0.3, dur: 12, push: 0.1, tall: { pos: [0, 1.5, -1.8] }, fit: [S.trinity, S.neo] });
+      drift(g, [0, 1.55, 0.9], [0, 1.45, 3.4], { fov: 34, aperture: 0.4, dur: 12, push: 0.08, tall: { pos: [0, 1.5, -1.8], look: [0, 1.45, 3.4], fov: 36 }, fit: [S.trinity, S.neo] });
       await pause(g, 1.2);
       const stop = ring(g, ph.pos); ph.set({ state: 1 });
       await scene(g, async () => { S.neo.look(ph.pos); S.trinity.look(ph.pos); await pause(g, 1.2); S.neo.look(S.trinity); S.trinity.look(S.neo); await say(g, 'home.1', { gesture: 'nod' }); }, { keepCamera: true });

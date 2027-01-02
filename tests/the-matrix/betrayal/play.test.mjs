@@ -7,6 +7,7 @@ import { makeEnv, autoplay } from '../../../games/the-matrix/core/headless.js';
 import * as P from '../../../games/the-matrix/acts/betrayal/play.js';
 import { D, visibleX, project } from '../../../games/the-matrix/acts/betrayal/draw.js';
 import { recorder, problems, SIZES } from '../tools/overlay.mjs';
+import { npc, seat } from '../../../games/the-matrix/acts/betrayal/lib.js';
 
 const clamp = v => Math.max(-1, Math.min(1, v));
 const steer = (s, x, y) => ({ mx: clamp((x - s.x) * 6), my: clamp((y - s.y) * 6) });
@@ -43,6 +44,7 @@ async function play(name, w, h, each) {
       const o = pilot(s, i, g); i.mx = o.mx || 0; i.my = o.my || 0;
       for (const a of g.ui.touch || []) { if (o.hold === a) i.press(a); else i.release(a); }
       if (o.hold) assert.ok(g.ui.touch.includes(o.hold), `${name} offers ${o.hold}`);
+      for (const a of g.ui.touch || []) if (a !== 'reload') assert.ok(g.ui.labels?.[a]?.length <= 7, `${name} names its ${a} button`);
       if (each && n % 20 === 0) each(s, g);
     }
     g.step(dt); await flush();
@@ -85,6 +87,13 @@ test('overlays keep to the edges in every state', async () => {
   for (const [k, s] of extra) for (const ui of busy) audit(k, s, ui);
   audit('vitals', { t0: 8, name: 'SWITCH', after: 0.3 }, {}, true); audit('vitals', { t0: 10.5 }, { sub: {} }, true);
   audit('dial', { t0: 10 }, { sub: {} }, true);
+});
+
+test('an actor named after its anchor sits on that anchor', async () => {
+  const g = new Game(makeEnv(), { headless: true, quiet: true }); let pos;
+  await g.start({ id: 'sandbox', lines: {}, sets: ['btr-tvshop'], mode: true, beats: [{ id: 's', set: 'btr-tvshop', async run(g) { pos = [...seat(npc(g, 'mid', 'apoc', 'mid'), 'mid').pos]; await g.until(() => false); } }] });
+  for (let n = 0; n < 30 && !pos; n++) { g.step(1 / 30); await flush(); }
+  assert.deepEqual(pos, g.anchor('mid').slice(0, 3));
 });
 
 test('chapters play through on a portrait screen with every target in view', async () => {

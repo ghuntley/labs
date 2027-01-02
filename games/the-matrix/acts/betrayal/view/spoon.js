@@ -20,7 +20,7 @@ export function spoon(V) {
   const rt = live ? new THREE.WebGLCubeRenderTarget(q.detail > 2 ? 256 : 128, { type: THREE.HalfFloatType, generateMipmaps: false }) : null;
   const cam = live ? new THREE.CubeCamera(0.03, 30, rt) : null;
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.06, envMap: rt ? rt.texture : isFallback(V.R) ? envMap(V.R) : null, envMapIntensity: 1.3 });
-  if (!isFallback(V.R)) mat.envMapIntensity = 2.2;
+  if (!isFallback(V.R)) { mat.envMapIntensity = rt ? 1 : 2.2; mat.userData.exactEnv = true; }   // a live capture, not a studio map
   const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.userData.noGI = true; root.add(m);
   const pm = live ? new THREE.PMREMGenerator(V.R.renderer) : null; let filtered = null;
   let lastB = -1, lastS = 0, t = 0, n = 0, due = true;

@@ -51,6 +51,7 @@ async function pilot([name, ch, beat]) {
     const el = document.querySelector(`#pads [data-act=${a}]`); if (!el) { out.error = `${name}: no ${a} button`; return; }
     const b = el.getBoundingClientRect();
     if (b.width < 43.5 || b.height < 43.5) out.error = `${name}: ${a} button is ${b.width}px`;
+    if (g.ui.labels?.[a] && el.textContent !== g.ui.labels[a]) out.error = `${name}: ${a} button reads ${el.textContent}`;
     btn = { a, el, x: b.x + b.width / 2, y: b.y + b.height / 2 }; ev(el, 'pointerdown', 2, btn.x, btn.y);
   };
   const c = v => Math.max(-1, Math.min(1, v)), steer = (s, x, y) => ({ x: c((x - s.x) * 5), y: c((y - s.y) * 5) });

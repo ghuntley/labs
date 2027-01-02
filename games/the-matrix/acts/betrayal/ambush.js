@@ -8,7 +8,7 @@ import { yawTo } from '../../core/util.js';
 const lin = t => t;
 /** The black cat crosses the doorway and shivers halfway. Identical every time. */
 async function catPass(g, cat) {
-  const a = g.anchor('cat_a'), b = g.anchor('cat_b'), mid = [0.1, a[1], a[2]], T = d => sec(g, d / TUNE.catSpeedMps);
+  const a = g.anchor('cat_a'), b = g.anchor('cat_b'), mid = [0.1, a[1], a[2]], T = d => sec(g, Math.abs(d) / TUNE.catSpeedMps);
   cat.set({ pos: a.slice(0, 3), yaw: a[3], visible: true, state: 1 });
   await cat.to({ pos: mid }, T(mid[0] - a[0]), lin);
   cat.set({ state: 2 }); await pause(g, 0.7);
@@ -93,7 +93,7 @@ export default chapter({
       g.control('none');
       for (const id in STAIR_CREW) A[id].follow(null).place(STAIR_CREW[id]);
       neo.place('cat_watch');
-      const pov = () => shot(g, [-0.35, 2.6, -4.3], [0.05, 2.3, -6.9], { fov: 30, aperture: 0.3, tall: { pos: [-0.3, 2.65, -3.6], look: [0.05, 2.4, -6.9] }, fit: 1.8 });
+      const pov = () => shot(g, [-0.45, 3.3, -3.7], [0.15, 2.35, -6.5], { fov: 32, aperture: 0.3, tall: { pos: [-0.3, 2.9, -3.6], look: [0.05, 2.4, -6.6] }, fit: 1.6 });
       await scene(g, async () => { pov(); await catPass(g, cat); });
       // Look away, then back.
       g.control('none');
@@ -239,7 +239,7 @@ export default chapter({
         A.cypher.anim('shove'); sfx(g, 'cloth'); await g.prop('drape').to({ state: 1 }, sec(g, 0.5));
         g.sfx('boom_low'); await pause(g, 0.6);
         A.cypher.turn(A.morpheus);
-        drift(g, [-8.9, 1.9, 10.0], [-6.3, 1.3, 7.8], { fov: 50 });
+        drift(g, [-8.6, 1.65, 9.6], [-6.2, 1.4, 7.8], { fov: 40, fit: [A.morpheus, A.trinity] });
         await say(g, 'bricked.1');
         for (const id of ['apoc', 'switch', 'trinity']) { A[id].hold('pistol'); A[id].anim('draw'); }
         g.sfx('cock');
@@ -322,7 +322,7 @@ export default chapter({
       await scene(g, async () => {
         neo.place('w5'); neo.turn(g.prop('hole').pos, true);
         A.apoc.place([-11.0, 0, -10.6, -1.57]); A.switch.place([-11.6, 0, -13.2, -1.57]); A.cypher.place([-10.4, 0, -13.2, -1.57]);
-        drift(g, [-10.0, 2.0, -12.0], [-14, 1.0, -12], { fov: 55 });
+        drift(g, [-8.3, 1.7, -12.6], [-13, 1.2, -11.8], { fov: 42, aperture: 0.2 });   // through the doorway, as in the film
         await g.until(() => !g.line, 4);
         await say(g, 'guide.3');
         walk(g, A.morpheus, [-12.6, 0, -11.0]); await walk(g, neo, 'wall_at');

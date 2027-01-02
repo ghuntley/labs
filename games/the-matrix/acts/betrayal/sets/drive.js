@@ -21,7 +21,7 @@ P.light([0, 1.3, 1.6], '#d8e8e0', 2.5, 4, { radius: 0.6, volumetric: 0 });
 export default P.done({
   id: 'btr-drive', look: 'matrix-day', ambience: 'car', floorMat: 'concrete',
   bounds: [-60, -2, -200, 60, 120, 400],
-  env: { sky: 'overcast', sun: { dir: [-0.5, 0.8, 0.3], color: '#eef5ee', intensity: 2.6 }, fog: { density: 0.002 }, reverb: 'small', gi: false, probes: [{ pos: [0, 1.1, -0.3], box: [-1, 0, -1.6, 1, 1.5, 1.2] }], fill: 1, motionBlur: 0.8, key: 0.12, grade: { teal: 1, sat: 1.0, strength: 0.7, contrast: 1.15 } },
+  env: { sky: 'overcast', sun: { dir: [-0.5, 0.8, 0.3], color: '#eef5ee', intensity: 2.6 }, fog: { density: 0.002 }, reverb: 'small', gi: false, probes: [{ pos: [0, 1.1, -0.3], box: [-1, 0, -1.6, 1, 1.5, 1.2] }], fill: { key: 0.35, rim: 0.9 }, motionBlur: 0.8, dof: 3, key: 0.12, grade: { teal: 1.2, sat: 0.85, strength: 0.85, contrast: 1.2 } },
   anchors: {
     start: [-0.42, 0.02, -0.75, S],
     seat_neo: [-0.42, 0.02, -0.75, S], seat_trinity: [0.42, 0.02, -0.75, S],

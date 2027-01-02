@@ -125,7 +125,10 @@ export async function sedan(V) { return hosted(V, K => proto(K, 'k_car')); }
 async function hosted(V, make) {
   const release = retain(V); let o;
   try { o = make(await kitScene(V, release)); } catch (e) { release(); throw e; }
-  o.addEventListener('removed', () => { dispose(o); release(); });
+  const end = () => { dispose(o); release(); };
+  o.addEventListener('removed', end);
+  // The shell drops props whose set went away while they loaded.
+  setTimeout(() => { if (!o.parent) end(); }, 1000);
   return o;
 }
 

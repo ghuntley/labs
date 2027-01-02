@@ -76,7 +76,7 @@ export function phoneDrop(g, watchers, me) {
   const look = on => watchers.forEach(a => { if (on) { a.turn(me); a.look(me); } else { a.turn(a.data.home); a.look(null); } });
   watchers.forEach(a => { a.data.home = a.yaw; });
   return activity(g, 'drop', {
-    touch: ['interact'], quiet: true, hint: 'Hold {interact} while nobody is looking',
+    touch: ['interact'], labels: { interact: 'Drop' }, quiet: true, hint: 'Hold {interact} while nobody is looking',
     state: { phase: 'safe', left: K.dropSafeSec * 0.6, hold: 0, caught: 0 },
     update(s, dt, g, i) {
       s.left -= dt;
@@ -282,7 +282,7 @@ export async function sneak(g, S, route, text, o = {}) {
 export function descend(g, me, o) {
   const y0 = me.pos[1], len = o.len || K.descendM;
   return activity(g, 'climb', {
-    touch: ['attack'], quiet: true, hint: '{move} down to climb. Hold {attack} to hurry, but that is loud.',
+    touch: ['attack'], labels: { attack: 'Hurry' }, quiet: true, hint: '{move} down to climb. Hold {attack} to hurry, but that is loud.',
     state: { phase: 'go', left: len, next: K.patrolGapSec, noise: 0, p: 0, sub: 'Move down. Hurrying makes noise.', n: 0, stepT: 0, v: 0 },
     update(s, dt, g, i) {
       s.next -= dt * (g.quick ? 3 : 1);
@@ -315,7 +315,7 @@ export function descend(g, me, o) {
 
 export function stifle(g, o = {}) {
   return activity(g, 'breath', {
-    touch: ['interact'], quiet: true, hint: 'Hold {interact} to push the cough down. Release before you run out of air.',
+    touch: ['interact'], labels: { interact: 'Stifle' }, quiet: true, hint: 'Hold {interact} to push the cough down. Release before you run out of air.',
     state: { who: o.title, v: 0.5, p: 0, lo: K.breathLo, hi: K.breathHi, spike: 2.2, out: 0, over: 0 },
     init(s) { const m = (s.lo + s.hi) / 2, w = (s.hi - s.lo) / 2 * s.k; s.lo = m - w; s.hi = m + w; },
     update(s, dt, g, i) {
@@ -343,7 +343,7 @@ export function stifle(g, o = {}) {
 export function wallFire(g, o) {
   const total = g.quick ? 2 : K.wallFoes;
   return activity(g, 'wall', {
-    touch: ['attack', 'reload'], quiet: true, hint: 'Aim with {move}, fire with {attack}. Shoot the ones about to fire.',
+    touch: ['attack', 'reload'], labels: { attack: 'Fire' }, quiet: true, hint: 'Aim with {move}, fire with {attack}. Shoot the ones about to fire.',
     state: { x: 0, y: 0, foes: [], left: total, spawned: 0, hp: 1, lag: 1, ammo: K.wallMag, reload: 0, cool: 0, buf: 0, mercy: 0, hitT: 0, spawnT: 0.5, r: K.wallHitRadius, max: K.wallFoeHp, shots: 0, hits: 0, incoming: 0, streak: 0 },
     init(s) { s.r = K.wallHitRadius * Math.min(1.3, s.k); s.span = 0.8; },
     update(s, dt, g, i) {
@@ -436,7 +436,7 @@ export function slideDown(g, me, o) {
 export function arcRifle(g, target, o = {}) {
   const aim = () => (typeof target === 'function' ? target() : target.chest);
   return activity(g, 'rifle', {
-    touch: ['attack'], quiet: true, hint: 'Aim with {move}. Hold {attack} to charge, release to fire.',
+    touch: ['attack'], labels: { attack: 'Charge' }, quiet: true, hint: 'Aim with {move}. Hold {attack} to charge, release to fire.',
     state: { x: (o.x ?? -0.5) * (g.auto ? 1 : Math.min(1, visibleX(g))), y: o.y ?? -0.3, charge: 0, r: K.rifleRadius, text: o.text || 'Fire the lightning rifle', aim: aim(), misses: 0 },
     init(s) { s.r = K.rifleRadius * s.k; },
     update(s, dt, g, i) {
@@ -467,7 +467,7 @@ export function arcRifle(g, target, o = {}) {
 // ---------------------------------------------------------------- pulling a plug / hauling
 export function haul(g, o = {}) {
   return activity(g, 'pull', {
-    touch: ['interact'], quiet: true, hint: o.hint || 'Push up with {move} or hold {interact}',
+    touch: ['interact'], labels: { interact: o.label || 'Pull' }, quiet: true, hint: o.hint || 'Push up with {move} or hold {interact}',
     state: { v: 0, text: o.text || 'Pull', sub: o.sub || 'Push up and hold', col: o.col },
     update(s, dt, g, i) {
       const on = i.my > 0.3 || held(i) || (i.lookY < -0.01 && i.device !== 'touch');

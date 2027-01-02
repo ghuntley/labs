@@ -255,6 +255,8 @@ const EXTRA = {
       const d = g.props.get('drive')?.state || 0, i0 = Math.floor(d / LEN) - 1;
       for (const [i, s] of slots) if (i < i0 || i >= i0 + N) { city.remove(s.o); (spare[s.n] ||= []).push(s.o); slots.delete(i); }
       for (let i = i0; i < i0 + N; i++) { let s = slots.get(i); if (!s) { const n = marks.get(i) || 'chunk' + (((i % 3) + 3) % 3); s = { n, o: take(n) }; slots.set(i, s); city.add(s.o); } s.o.position.z = i * LEN - d; }
+      // Buildings and gaps slide light and shade across the cabin.
+      S.lights.forEach((e, i) => { if ('intensity' in e.l) e.l.intensity = e.base * (0.75 + 0.35 * Math.sin(d * 0.45 + i * 2) * Math.sin(d * 0.17 + 1)); });
       for (const t of traffic) { const z = 200 - (((t.z + d + S.t * t.v) % 260) + 260) % 260; t.c.position.set(t.x, 0, z); }
       if (peds.length) { peds.forEach((p, i) => { const z = ((((p.z + S.t * p.v - d) % 160) + 160) % 160) - 40; crowd.set(i, [p.x, 0.15, z], p.v > 0 ? 0 : Math.PI, S.fb ? undefined : S.t * p.v * 4 + i); }); crowd.update?.(dt); }
     });

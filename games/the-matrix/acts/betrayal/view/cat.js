@@ -1,5 +1,5 @@
 // The black cat: a jointed procedural model. state 0 idle, 1 walk, 2 shiver.
-import { THREE, mesh, once } from './core.js';
+import { THREE, mesh, once, glowTex } from './core.js';
 import { whenTrimmed } from './decals.js';
 
 let shared = null;
@@ -22,13 +22,13 @@ function parts() {
   if (shared) return shared;
   const fur = new THREE.MeshPhysicalMaterial({ color: 0x0c0c0d, roughness: 0.62, sheen: 1, sheenRoughness: 0.45, sheenColor: new THREE.Color(0x4a5058) });
   shared = {
-    fur, eye: new THREE.MeshBasicMaterial({ color: 0xb8c850 }), dark: new THREE.MeshBasicMaterial({ color: 0 }),
+    fur, shade: new THREE.MeshBasicMaterial({ map: glowTex(), color: 0, transparent: true, opacity: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), disc: new THREE.PlaneGeometry(0.34, 0.7).rotateX(-Math.PI / 2), eye: new THREE.MeshBasicMaterial({ color: 0xb8c850 }), dark: new THREE.MeshBasicMaterial({ color: 0 }),
     sph: new THREE.SphereGeometry(1, 16, 12),
-    torso: loft([[-0.21, 0.01, 0.005, 0.005], [-0.19, 0.012, 0.04, 0.045], [-0.13, 0.012, 0.058, 0.066], [-0.04, 0.012, 0.05, 0.056], [0.05, 0.004, 0.054, 0.066], [0.12, 0.004, 0.056, 0.068], [0.17, 0.02, 0.042, 0.052], [0.2, 0.04, 0.01, 0.01]]),
+    torso: loft([[-0.21, 0.01, 0.005, 0.005], [-0.19, 0.012, 0.04, 0.045], [-0.13, 0.012, 0.058, 0.066], [-0.04, 0.016, 0.046, 0.052], [0.05, 0.0, 0.054, 0.07], [0.12, -0.004, 0.056, 0.074], [0.17, 0.02, 0.042, 0.052], [0.2, 0.04, 0.01, 0.01]]),
     neck: loft([[-0.05, -0.03, 0.04, 0.045], [0.0, 0.0, 0.04, 0.046], [0.05, 0.035, 0.036, 0.04], [0.07, 0.05, 0.02, 0.02]]),
     skull: loft([[-0.05, 0, 0.01, 0.01], [-0.03, 0.004, 0.04, 0.038], [0.0, 0.004, 0.05, 0.043], [0.025, 0, 0.044, 0.036], [0.04, -0.01, 0.026, 0.024], [0.056, -0.014, 0.016, 0.014], [0.062, -0.014, 0.003, 0.003]]),
     ear: new THREE.ConeGeometry(0.021, 0.042, 4).rotateY(Math.PI / 4).scale(1, 1, 0.45),
-    upF: limb(0.09, 0.024, 0.016), upB: limb(0.09, 0.032, 0.017).scale(0.8, 1, 1.3), low: limb(0.085, 0.015, 0.012),
+    upF: limb(0.09, 0.028, 0.018), upB: limb(0.09, 0.04, 0.019).scale(0.8, 1, 1.3), low: limb(0.085, 0.017, 0.013),
     tail: Array.from({ length: 12 }, (_, i) => limb(0.026, 0.016 - i * 0.0007, 0.0153 - i * 0.0007).rotateX(Math.PI / 2)),
   };
   for (const [k, v] of Object.entries(shared)) [].concat(v).forEach((x, i) => once(`cat:${k}${i}`, () => x));
@@ -37,6 +37,7 @@ function parts() {
 
 export function cat() {
   const P = parts(), root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  mesh(P.disc, P.shade, 0, 0.012, 0, root);   // contact shadow
   const part = (p, geo, x = 0, y = 0, z = 0, m = P.fur) => { const o = mesh(geo, m, x, y, z, p); o.castShadow = m === P.fur; o.receiveShadow = true; return o; };
   const blob = (p, x, y, z, sx, sy, sz, m) => { const o = part(p, P.sph, x, y, z, m); o.scale.set(sx, sy, sz); return o; };
   const joint = (p, x, y, z) => { const j = new THREE.Group(); j.position.set(x, y, z); p.add(j); return j; };
@@ -70,7 +71,8 @@ export function cat() {
     body.position.y = 0.198 + Math.abs(Math.sin(ph)) * 0.006 * walk;
     body.rotation.z = Math.sin(time * 55) * 0.22 * shake; head.rotation.z = Math.sin(time * 55 + 1) * 0.5 * shake;
     neck.rotation.x = 0.15 * walk + Math.sin(ph * 2) * 0.04 * walk - 0.15 * shake; head.rotation.x = -0.1 * walk; head.rotation.y = Math.sin(time * 0.8) * 0.3 * (1 - walk) * (1 - shake);
-    tail.forEach((j, i) => { j.rotation.x = (i < 4 ? 0.2 : 0.1) + (i > 8 ? -0.22 : 0); j.rotation.y = Math.sin(time * 3 - i * 0.45) * 0.08 + Math.sin(time * 40 - i) * 0.1 * shake; });
+    // Carried low on the move, raised when idle.
+    tail.forEach((j, i) => { j.rotation.x = (i < 3 ? 0.2 - walk * 0.4 : i < 7 ? 0.1 - walk * 0.03 : i > 8 ? -0.22 + walk * 0.28 : 0.1 - walk * 0.03); j.rotation.y = Math.sin(time * 3 - i * 0.45) * 0.08 + Math.sin(time * 40 - i) * 0.1 * shake; });
   };
   root.userData.update(0, {}, null);
   return root;

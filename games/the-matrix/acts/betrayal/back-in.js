@@ -87,7 +87,7 @@ export default chapter({
         g.grade({ exposure: 1.2, whiteout: 0.5 }, true); g.grade({ exposure: 0, whiteout: 0 });
         walk(g, A.trinity, 'car_rear');
         walk(g, neo, 'dock');
-        await shot(g, [3.0, 0.8, 2.4], [-1.8, 2.3, -3.8], { fov: 46, to: { pos: [2.4, 0.95, 1.6] }, dur: 2.4, aperture: 0.2 });
+        await shot(g, [1.8, 1.1, 2.2], [-1.2, 2.4, -3.8], { fov: 38, to: { pos: [1.2, 1.2, 1.6] }, dur: 2.4, aperture: 0.2 });
         neo.place([-0.6, 1.1, -3.2, 0.7]); A.switch.place([-2.4, 1.1, -3.9, 0.6]);
         neo.look(neo.at(0.6, 3.2, 3)); neo.emote('awe', 0.7);
         g.cam.handheld = 0.6; around(g, neo, 0.1, -0.25, 1.4, { fov: 36, dy: -0.06 });
@@ -158,7 +158,7 @@ export default chapter({
       g.music('mystery', { level: 0.3 }); g.sfx('engine');
       const eye = [neo.eye[0] - 0.12, neo.eye[1] + 0.04, neo.eye[2] + 0.05];
       // Singles from across the cabin, the face to one side and the passing city behind it.
-      const single = (a, pos, off, fov = 36) => { const e = a.eye; return drift(g, pos, [e[0], e[1] - 0.05, e[2] + (isTall(g) ? 0 : off)], { fov, push: 0.04, aperture: 0.6 }); };
+      const single = (a, pos, off, fov = 36) => { const e = a.eye; return drift(g, pos, [e[0], e[1] - 0.05, e[2] + (isTall(g) ? 0 : off)], { fov, push: 0.04, aperture: 1 }); };
       const onNeo = () => single(neo, [0.3, 1.16, -0.3], 0.1);
       const onT = () => single(T, [-0.3, 1.13, -0.3], 0.1);
       const onM = () => single(M, [0.2, 1.2, 0.95], -0.04, 38);
@@ -246,7 +246,7 @@ export default chapter({
       neo.place('up_a'); M.place('up_b');
       const hum = g.every(() => { L1.data.ride = 1; });
       // Inside the cramped car a narrow screen holds on Morpheus.
-      const two = () => drift(g, [0, UP + 1.55, 0.92], [0, UP + 1.45, -0.5], { fov: 54, push: 0.06, tall: { pos: [-0.1, UP + 1.62, 0.9], look: up(M.eye, -0.15), fov: 40 } });
+      const two = () => drift(g, [0, UP + 1.62, 0.92], [0, UP + 1.55, -0.5], { fov: 40, push: 0.06, tall: { pos: [-0.1, UP + 1.62, 0.9], look: up(M.eye, -0.15), fov: 40 } });
       const cN = () => drift(g, [0.4, UP + 1.68, 0.7], up(neo.eye, -0.08), { fov: 30, push: 0.05 });
       const cM = () => drift(g, [-0.4, UP + 1.7, 0.7], up(M.eye, -0.08), { fov: 30, push: 0.05 });
       const cover = id => (g.lineDef(id).who === 'neo' ? cN() : cM());

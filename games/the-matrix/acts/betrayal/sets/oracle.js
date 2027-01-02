@@ -85,6 +85,7 @@ P.light([3.4, 1.2, 2.3], '#ffc890', 3, 4);
 P.light([5.6, 2.0, -7.6], '#fff0dc', 16, 9, { target: [2.5, 0.6, -7.0], angle: 1.1, shadow: true });
 P.light([3.0, 2.5, -6.8], '#ffe8cc', 4, 7);
 P.light([2.55, 1.2, -8.8], '#ff9a40', 1.5, 2);
+P.light([4.3, 2.1, -6.6], '#fff0dc', 3, 4, { only: 'chars', volumetric: 0, radius: 0.5 });   // lifts faces at the table
 
 export default P.done({
   id: 'btr-oracle', look: 'oracle', ambience: 'apartment', floorMat: 'wood',
@@ -97,7 +98,7 @@ export default P.done({
     w_door: [-2.8, 0, -2.2, S], w_door2: [-2.1, 0, -1.6, face(-2.1, -1.6, -2.8, -2.2)], w_mid: [-0.8, 0, -0.4, 2.4],
     sofa_a: [-0.6, 0, -2.45, S], sofa_b: [0.55, 0, -2.45, S], sofa_at: [0.4, 0, -1.3, N],
     armchair: [3.3, 0, 1.2, -2.2],
-    girl: [1.3, 0, 1.4, face(1.3, 1.4, 0.5, 0.3)], girl_at: [0.5, 0, 0.3, face(0.5, 0.3, 1.3, 1.4)],
+    girl_seat: [1.3, 0, 1.4, face(1.3, 1.4, 0.5, 0.3)], girl_at: [0.5, 0, 0.3, face(0.5, 0.3, 1.3, 1.4)],
     tv_at: [2.1, 0, 1.2, -0.45],
     meditate: [-0.9, 0, 0.9, 2.6],
     chess_at: [-2.6, 0, -1.2, W],

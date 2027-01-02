@@ -64,7 +64,7 @@ export default P.done({
     s0: [-2.9, 0, 3.6, N], s1: [-2.4, 0, 4.3, N], s2: [-3.3, 0, 4.6, N], s3: [0, 0, 4.4, W], s4: [1, 0, 4.6, W],
     foot: [-2.9, 0, 2.8, N], top: [-2.9, 2, -3.4, N],
     cat_watch: [-1.2, 2, -3.7, 2.8],
-    cat_a: [-1.6, 2, -6.9, E], cat_b: [1.6, 2, -6.9, E],
+    cat_a: [1.5, 2, -6.6, W], cat_b: [-1.5, 2, -6.6, W],
     c_neo: [-0.6, 2, -3.7, 1.9], c_trin: [0.9, 2, -4.1, -1.8], c_morph: [1.9, 2, -3.5, -1.7], c_cyph: [-2.6, 1.8, -2.4, 2.6],
     c_apoc: [2.5, 2.2, -2.4, -2.6], c_switch: [3.3, 2.4, -1.8, -2.6],
     up_foot: [2.9, 2, -3.3, S], up_top: [2.9, 4, 3.4, S],
@@ -73,7 +73,7 @@ export default P.done({
     l6: [0, 6, -4.3, S],
   },
   props: {
-    cat: { kind: 'cat', pos: [-1.6, 2, -6.9], yaw: E, size: [0.15, 0.3, 0.6], visible: false, state: 0 },
+    cat: { kind: 'cat', pos: [1.5, 2, -6.6], yaw: W, size: [0.15, 0.3, 0.6], visible: false, state: 0 },
   },
   emitters: [{ fx: 'dust_motes', pos: [0, 4, 0], size: [6, 8, 8] }],
   variants: { dark: { look: 'matrix-noir', env: { dim: 0.6, key: 0.08, vol: { density: 0.02 } } } },
