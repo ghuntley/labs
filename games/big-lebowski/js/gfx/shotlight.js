@@ -21,10 +21,10 @@ const faceW = c => { const t = clamp(c * 0.5 + 0.5, 0, 1); return 0.03 + 0.77 * 
 const atten = (d, cut, decay) => { let k = 1 / Math.max(Math.pow(d, decay), 0.01); if (cut > 0) { const q = clamp(1 - (d / cut) ** 4, 0, 1); k *= q * q; } return k; };
 
 // ---------------------------------------------------------------- per-figure uniforms
-const block = () => ({ gfxRig: { value: Array.from({ length: RIG_N }, () => new THREE.Vector4()) }, gfxRigM: { value: new THREE.Matrix4() } });
+const block = () => ({ gfxRig: { value: Array.from({ length: RIG_N }, () => new THREE.Vector4(0, 0, 0, 0)) }, gfxRigM: { value: new THREE.Matrix4() } });
 const IDLE = block();
 const MAP = { value: null };
-const CLASS = { skin: 'skin', body: 'skin', mouth: 'skin', eye: 'eye', hair: 'hair', fur: 'hair', lens: 'eye', lash: 'cloth', wear: 'cloth', plain: 'cloth' };
+const CLASS = { skin: 'skin', body: 'skin', mouth: 'skin', eye: 'eye', hair: 'hair', fur: 'hair', strand: 'hair', brow: 'hair', lens: 'eye', lash: 'cloth', wear: 'cloth', plain: 'cloth' };
 
 function rigOf(root) {
   let R = root[TAG];
@@ -38,7 +38,7 @@ function rootOf(o) { for (let p = o; p; p = p.parent) if (p.name?.startsWith('fi
 
 let taps = 0, enabled = false;
 const cache = new Map();
-const takes = m => !!m.isMeshStandardMaterial && (!!m.userData.kind || !!m.userData.rig);
+const takes = m => !!m.isMeshStandardMaterial && m.userData.rig !== false && (!!m.userData.kind || !!m.userData.rig);
 function install() {
   hook({
     name: 'rig',
@@ -48,7 +48,7 @@ function install() {
       const src = p.fragmentShader; let out = cache.get(src);
       if (out === undefined) { out = rigShader(src, taps); if (cache.size > 200) cache.clear(); cache.set(src, out); }
       if (!out) return;
-      const root = rootOf(o), R = root ? rigOf(root) : IDLE, cls = CLASS[m.userData.kind] || 'cloth';
+      const root = rootOf(o), R = root ? rigOf(root) : IDLE, cls = CLASS[m.userData.rig] || CLASS[m.userData.kind] || (m.userData.strand ? 'hair' : m.userData.scatter ? 'skin' : 'cloth');
       p.fragmentShader = out;
       p.uniforms.gfxRig = R.gfxRig; p.uniforms.gfxRigM = R.gfxRigM; p.uniforms.gfxRigMap = MAP;
       p.uniforms.gfxRigK = R.K ? R.K[cls] : { value: new THREE.Vector4(1, 1, 1, 1) };
@@ -107,23 +107,32 @@ export class ShotLight {
       }
     };
   }
-  drawShadow(slot, i, radius) {
+  drawShadow(slot, i, radius, dir = slot.dir, soft = slot.soft, pen = TUNE.lightPenumbra) {
     const r = this.v.r, cam = this.scam, R = slot.R, U = R.gfxRig.value;
     _a.copy(slot.at).addScaledVector(slot.axis, -radius * 0.3);
     cam.left = cam.bottom = -radius; cam.right = cam.top = radius; cam.near = 0.1; cam.far = 4; cam.updateProjectionMatrix();
-    cam.position.copy(_a).addScaledVector(slot.dir, 2); cam.up.set(0, 1, 0); if (Math.abs(slot.dir.y) > 0.98) cam.up.set(0, 0, 1);
+    cam.position.copy(_a).addScaledVector(dir, 2); cam.up.set(0, 1, 0); if (Math.abs(dir.y) > 0.98) cam.up.set(0, 0, 1);
     cam.lookAt(_a); cam.updateMatrixWorld(true);
     R.gfxRigM.value.multiplyMatrices(BIAS, cam.projectionMatrix).multiply(cam.matrixWorldInverse);
     this.casters.length = 0;
-    slot.f.root.traverseVisible(o => { if (o.isMesh && (o.castShadow || o.customDepthMaterial) && !o.material.transparent && !Array.isArray(o.material)) this.casters.push(o); });
+    slot.f.root.traverseVisible(o => {
+      if (!o.isMesh || Array.isArray(o.material)) return;
+      const say = o.userData.faceShadow ?? o.material.userData.faceShadow;
+      if (say === false) return;
+      // geometry shaped in a hand-written shader casts only through a depth material of its own
+      if (o.material.isShaderMaterial && !o.customDepthMaterial) return;
+      if (say || ((o.castShadow || o.customDepthMaterial) && !o.material.transparent)) this.casters.push(o);
+    });
     const x = i * this.size;
     this.map.viewport.set(x, 0, this.size, this.size); this.map.scissor.set(x, 0, this.size, this.size);
     const prev = r.getRenderTarget(), ac = r.autoClear; r.autoClear = false;
     r.setRenderTarget(this.map); r.clear(true, true, false); r.render(this.host, cam);
     r.setRenderTarget(prev); r.autoClear = ac; this.casters.length = 0;
     const texel = (2 * radius) / this.size;
-    U[9].set(i / this.tiles, 1 / this.tiles, Math.max(1.5 / this.size, (TUNE.lightSoftM * slot.soft) / (2 * radius)), 0.004 / 3.9);
-    U[10].x = Math.max(0.002, texel * 2.5); U[10].y = this.size;
+    U[9].set(i / this.tiles, 1 / this.tiles, Math.max(1.5 / this.size, (TUNE.lightSoftM * soft) / (2 * radius)), Math.max(TUNE.lightBiasM, texel * 2) / 3.9);
+    U[10].x = Math.max(0.0012, texel * 2); U[10].y = this.size;
+    // metres of penumbra per metre behind the blocker, in the map's units
+    U[10].w = ((pen * soft) * 3.9) / (2 * radius);
   }
 
   // ------------------------------------------------------------ scene
@@ -320,12 +329,14 @@ export class ShotLight {
     const srcEl = dir ? Math.asin(clamp(dir.dot(fr.axis), -1, 1)) / RAD : null;
     let c = cfg;
     if (best && !cfg.preset) {
-      if (best.kind === 'fire') c = { ...cfg, height: Math.min(cfg.height, 8), heights: cfg.heights[0] === cfg.heights[1] ? cfg.heights : [-5, 20], fill: cfg.fill * 0.8 };
-      else if (best.kind === 'candle') c = { ...cfg, height: Math.min(cfg.height, 10), heights: cfg.heights[0] === cfg.heights[1] ? cfg.heights : [-8, 22] };
+      const fixed = cfg.heights[0] === cfg.heights[1];
+      if (best.kind === 'fire') c = { ...cfg, ...(fixed ? {} : { height: Math.min(cfg.height, 8), heights: [-5, 20] }), fill: this.asked?.fill ?? cfg.fill * 0.8 };
+      else if (best.kind === 'candle' && !fixed) c = { ...cfg, height: Math.min(cfg.height, 10), heights: cfg.heights[0] === cfg.heights[1] ? cfg.heights : [-8, 22] };
     }
     this.side = side; this.src = best; this.cfg = c;
+    if (from && cfg.exact) { this.angle = srcAng; this.height = srcEl; return; }
+    if (from) { const [lo, hi] = c.range; this.angle = hi > lo ? clamp(srcAng, Math.min(lo, 25), Math.max(hi, 120)) : c.angle; this.height = c.heights[0] === c.heights[1] ? c.height : clamp(srcEl, -20, 70); return; }
     this.angle = keyAngle(c, srcAng, turnDeg); this.height = keyHeight(c, srcEl);
-    if (from && cfg.exact) { this.angle = srcAng; this.height = srcEl; }
   }
 
   // ------------------------------------------------------------ per frame
@@ -336,7 +347,7 @@ export class ShotLight {
     if (!this.on || !D || !v.look) { if (this.slots.length) this.release(); this.k = 0; this.info.on = false; return; }
     let f = D.subject;
     const any = f || D.others?.[0], stage = this.stage = any?.scene?.stage || this.stage || null;
-    const asked = normLight(D.light);
+    const asked = normLight(D.light) || (normLight(v.opts?.light)?.off ? { off: true } : null);
     const legacyL = this.findLegacy(D.legacy, stage), legacy = this.leg = fromLegacy(D.legacy);
     if (legacy && !legacy.colour && legacyL) legacy.colour = legacyL.c;
     if (asked?.subject && stage) { const o = typeof asked.subject === 'string' ? stage.fig(asked.subject) : asked.subject.b ? stage.fig(asked.subject.id) : asked.subject; if (o?.root) f = o; }
@@ -407,7 +418,7 @@ export class ShotLight {
       // fade out, unless the camera cut away
       this.k = cut || !this.slots.length ? 0 : this.k * Math.exp(-dt / (TUNE.lightFadeSec * 0.5));
       if (this.k < 0.02 || this.slots.some(s => !s.f.root.parent)) { this.release(); this.k = 0; this.who = null; this.info.on = false; this.desc = D.light; return; }
-      for (const s of this.slots) this.apply(s, this.k * s.share);
+      for (const s of this.slots) if (s.kc) this.apply(s, this.k * Math.min(1, s.share));
       return;
     }
     const fresh = cut || changed || !this.slots.length;
@@ -432,7 +443,7 @@ export class ShotLight {
       }
       for (const s of this.slots) {
         const o = old.find(q => q.f === s.f);
-        if (o && keep && o.src) { Object.assign(s, { lvl: o.lvl, open: o.open, g: o.g, fresh: false, m: o.m, vis: o.vis, src: o.src, u: o.u }); s.dir.copy(o.dir); }
+        if (o && keep && o.src && o.kc) { Object.assign(s, { lvl: o.lvl, open: o.open, g: o.g, fresh: false, m: o.m, vis: o.vis, src: o.src, u: o.u }); s.dir.copy(o.dir); }
         else { this.look(s); this.watch(s); }
       }
       this.aim(lead, keep && (cfg.side ?? 'auto') === 'auto' ? { ...cfg, side: this.side } : cfg, this.leg);
@@ -485,14 +496,18 @@ export class ShotLight {
       s.kc = kc; s.fc = fc; s.rc = rc; s.gain = gain; s.flick = flick;
       if (!fresh && (s.t = (s.t || 0) + dt) > 0.25) { s.t = 0; this.remeasure(s); }
       this.solve(s, dt);
-      const shadowed = this.size && i < this.tiles && cfg.shadow > 0 && s.key > 0;
-      if (shadowed) this.drawShadow(s, i, clamp(size * 0.55, 0.3, 0.75));
+      const room = this.size && i < this.tiles && cfg.shadow > 0, radius = clamp(size * 0.55, 0.24, 0.75);
+      // where the sun is the key, the finer map is drawn along it
+      s.sunShadow = !!(room && cfg.sun && s.vis > 0 && v.q.shadow && v.sun.castShadow && size < TUNE.lightSunShadowM);
+      const shadowed = !s.sunShadow && room && s.key > 0;
+      if (s.sunShadow) this.drawShadow(s, i, radius, v.sunDir, TUNE.lightSunSoft * Math.max(0.3, cfg.soft / 1.2), TUNE.lightSunPenumbra);
+      else if (shadowed) this.drawShadow(s, i, radius);
       s.shadowed = !!shadowed;
       this.apply(s, this.k * Math.min(1, s.share));
       s.fresh = false;
     });
     Object.assign(this.info, { on: true, weight: +this.k.toFixed(2), subject: f.scene?.id || f.id, others: this.slots.length - 1, place: this.kind, side: this.side > 0 ? 'right' : 'left',
-      angle: Math.round(this.angle), height: Math.round(this.height), source: src?.kind || null, key: +lead.key.toFixed(3), fill: +lead.fill.toFixed(3), was: +lead.was.toFixed(3), sun: lead.vis, shadow: lead.shadowed, legacy: !!this.leg, colour: kc.map(q => +q.toFixed(2)) });
+      angle: Math.round(this.angle), height: Math.round(this.height), source: src?.kind || null, key: +lead.key.toFixed(3), fill: +lead.fill.toFixed(3), was: +lead.was.toFixed(3), sun: lead.vis, shadow: lead.shadowed || lead.sunShadow, shadowOf: lead.sunShadow ? 'sun' : lead.shadowed ? 'key' : null, legacy: !!this.leg, colour: kc.map(q => +q.toFixed(2)) });
   }
 
   pose(s) {
@@ -510,7 +525,10 @@ export class ShotLight {
 
   // Works out levels for one face.
   solve(s, dt) {
-    const v = this.v, cfg = this.cfg, m = s.m, exp = Math.max(0.05, (v.exposure || 1) * (v.grade.exp ?? 1));
+    const v = this.v, cfg = this.cfg, m = s.m, trim = v.grade.exp ?? 1;
+    // The level is set against the exposure the shot opened on. What the scene does to it afterwards reaches the face as it reaches the set.
+    if (s.fresh || s.trim === undefined) s.trim = trim;
+    const exp = Math.max(0.05, (v.exposure || 1) * s.trim);
     const met = this.read(s);
     const A = met ? met.amb : lum(m.amb), Lm = lum(m.lamps), Sn = lum(m.sun) * s.vis;
     // how bright the face stood before, after the cast's own levelling
@@ -525,7 +543,7 @@ export class ShotLight {
     // The level is set from the light the shot opened on; what the scene then does to its light carries through.
     const plain = Math.max(lum(m.amb) + m.steady, 0.02);
     if (s.fresh || !s.open) s.open = { was, plain };
-    const follow = clamp(Math.pow(Math.max(s.open.was, 0.02) / usual, TUNE.lightFollow), TUNE.lightFloor, TUNE.lightCeil);
+    const follow = clamp(Math.pow(Math.max(s.open.was, 0.02) / usual, cfg.follow ?? TUNE.lightFollow), cfg.follow !== undefined ? 0.3 : TUNE.lightFloor, cfg.follow !== undefined ? 2 : TUNE.lightCeil);
     const drift = clamp(Math.pow(plain / s.open.plain, TUNE.lightDrift), 0.25, 2);
     let lit = ref * follow * drift * s.gain * even;
     s.lvl = this.snap || s.fresh || !s.lvl ? lit : s.lvl + (lit - s.lvl) * (1 - Math.exp(-dt / TUNE.lightEaseSec));
@@ -565,6 +583,15 @@ export class ShotLight {
     s.here = (lit * 0.7) * toRaw;
   }
 
+  // The light the rig throws on one figure, for shaders of their own. Null when it throws none.
+  // Colours are irradiance, as a three.js light's colour times intensity; directions point toward the light.
+  lightOn(f) {
+    const s = this.slots.find(q => (q.f === f || q.fig === f || q.f.root === f) && q.R.on); if (!s) return null;
+    const U = s.R.gfxRig.value, c = q => [q.x, q.y, q.z];
+    return { weight: U[0].w, at: c(U[0]), dir: c(U[1]), key: c(U[2]), fillDir: c(U[3]), fill: c(U[4]), rimDir: c(U[5]), rim: c(U[6]),
+      keep: { lamps: U[7].x, sun: U[7].y, ambient: U[7].z }, uniforms: { gfxRig: s.R.gfxRig, gfxRigM: s.R.gfxRigM, gfxRigMap: MAP } };
+  }
+
   // ------------------------------------------------------------ the cast's meter
   watch(s) {
     const fig = s.fig, u = meterOf(fig); s.u = u; if (!u) return;
@@ -600,7 +627,13 @@ export class ShotLight {
     U[6].set(s.rc[0] * rim, s.rc[1] * rim, s.rc[2] * rim, Math.max(0.4, cfg.reach));
     U[7].set(s.keepL, s.keepS, s.keepA, cfg.sun ? 1 : clamp(0.5 + s.keepA * 0.5, 0.5, 1));
     U[8].set(s.axis.x, s.axis.y, s.axis.z, cfg.specular ?? 0.8);
-    U[10].z = 1; U[10].w = 0;
+    U[10].z = 1;
+    U[12].set(0, 0, 0, 0);
+    if (s.sunShadow) {
+      const M = this.v.sun.shadow.matrix;
+      _a.copy(s.at).applyMatrix4(M); _b.copy(s.at).addScaledVector(this.v.sunDir, TUNE.lightSunClearM).applyMatrix4(M).sub(_a);
+      U[12].set(_b.x, _b.y, _b.z, clamp(cfg.shadow, 0, 1) * Math.min(1, w / Math.max(0.05, cfg.amount)));
+    }
     const sp = this.legacy; if (sp && sp.mute > 0 && sp.mute < 1 && !sp.off) U[11].set(sp.p[0], sp.p[1], sp.p[2], 1); else U[11].w = 0;
     // clothing takes none of the cast's levelling, so it is given part of it here
     const ck = Math.pow(s.g, TUNE.lightClothFollow) * TUNE.lightCloth;
@@ -616,11 +649,11 @@ export class ShotLight {
     for (const [G4, lv] of [[u.uLG0.value, u.uLRaw.value.x], [u.uLG1.value, u.uLRaw.value.y]]) {
       const n = Math.max(lv * even, 1e-3), bal = [G4.x / n, G4.y / n, G4.z / n], b = mix3([1, 1, 1], bal, TUNE.lightBalance);
       // the levelling for darker skin is in the rig's own level
-      G4.set(mix(G4.x, b[0] * s.g), mix(G4.y, b[1] * s.g), mix(G4.z, b[2] * s.g), G4.w * mix(1, cfg.sun ? 0.8 : shape));
+      G4.set(mix(G4.x, b[0] * s.g), mix(G4.y, b[1] * s.g), mix(G4.z, b[2] * s.g), G4.w * mix(1, cfg.sun ? (s.sunShadow ? TUNE.lightShapeSun : 0.8) : shape));
     }
     const raw = u.uLRaw.value; raw.set(mix(raw.x, s.g), mix(raw.y, s.g), mix(raw.z, 1), mix(raw.w, s.here));
     const A = u.uLA.value; A.set(A.x * mix(1, s.keepA), A.y * mix(1, s.keepA), A.z * mix(1, s.keepA), mix(A.w, s.here));
-    const D = u.uLD.value, own = cfg.sun ? 0.7 : 0.15;
+    const D = u.uLD.value, own = cfg.sun ? (s.sunShadow ? TUNE.lightSunOwn : 0.7) : 0.15;
     D.set(D.x * mix(1, own), D.y * mix(1, own), D.z * mix(1, own), D.w * mix(1, own));
     // the cast's soft key and catchlight follow ours
     _m.copy(cam.matrixWorldInverse); _b.copy(s.dir).transformDirection(_m);

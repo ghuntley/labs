@@ -2,7 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../../../games/big-lebowski/js/gfx/three.js';
-import { adaptShadowReads, TEMPORAL_PARS } from '../../../games/big-lebowski/js/gfx/hooks.js';
+import { adaptShadowReads, TEMPORAL_PARS, TEMPORAL, MARKS, markOf, markShader } from '../../../games/big-lebowski/js/gfx/hooks.js';
+import { kernel, packScatter, unpackScatter, diffused } from '../../../games/big-lebowski/js/gfx/scatter.js';
+import { sceneLit } from '../../../games/big-lebowski/js/gfx/scenelight.js';
 import { jitter, phasesFor, jumped, temporalShader } from '../../../games/big-lebowski/js/gfx/taa.js';
 import { velocityShader, wrapVertex, declarations, reactive, spins, moved } from '../../../games/big-lebowski/js/gfx/velocity.js';
 import { rigShader } from '../../../games/big-lebowski/js/gfx/rigshader.js';
@@ -146,4 +148,54 @@ test('windows and obstructions are found in set geometry', () => {
 test('tiers and switches', () => {
   assert.ok(QUALITY.high.taa && QUALITY.ultra.taa && !QUALITY.low.taa && QUALITY.low.fxaa && !QUALITY.min.post);
   assert.deepEqual(switches('?taa=0&upscale=0.7&q=high'), { taa: 0, upscale: 0.7 });
+});
+
+test('pasted temporal declarations survive the rewrite', () => {
+  const fs = temporalShader(TEMPORAL_PARS + THREE.ShaderLib.physical.fragmentShader);
+  assert.equal(fs.split('#define GFX_TEMPORAL').length - 1, 1);
+  assert.ok(!fs.includes('return gfxDither(p)'));
+  for (const k of ['on', 'frame', 'age', 'jitter', 'scale', 'still']) assert.ok(k in TEMPORAL);
+});
+
+test('surfaces leave marks only when they ask', () => {
+  const was = { ...MARKS }; Object.assign(MARKS, { on: true, scatter: true, auto: 0, hair: 0 });
+  try {
+    const src = temporalShader(THREE.ShaderLib.physical.fragmentShader), m = new THREE.MeshStandardMaterial();
+    assert.equal(markShader(src, m), src);
+    m.userData.strand = true; assert.ok(markShader(src, m).includes('gl_FragColor.a = gfxMarkStrand'));
+    delete m.userData.strand; m.userData.scatter = { strength: 0.5, mask: 'diffuseColor.r' };
+    const out = markShader(src, m); assert.ok(out.includes('0.500 * clamp(float(diffuseColor.r)') && out.includes('gfxDiffuse = max(totalDiffuse'));
+    const cut = new THREE.MeshStandardMaterial(); assert.ok(markShader(src.replace('void main() {', 'void main() { if (gfxCut(0.5)) discard;'), cut).includes('gfxMarkStrand(gs)'));
+    const glass = new THREE.MeshStandardMaterial({ transparent: true }); glass.userData.scatter = 1; assert.equal(markOf(glass), null);
+    MARKS.scatter = false; assert.equal(markShader(src, m), src);
+  } finally { Object.assign(MARKS, was); }
+});
+
+test('scatter marks survive a half float and the kernel keeps its energy', () => {
+  for (const k of [0.1, 0.5, 1]) for (const s of [0, 0.3, 1]) for (const a of [0.05, 0.3, 0.9]) {
+    const p = packScatter(k, s, a), back = THREE.DataUtils.fromHalfFloat(THREE.DataUtils.toHalfFloat(p));
+    assert.equal(back, p);
+    const [k2, s2, a2] = unpackScatter(back);
+    assert.ok(Math.abs(k2 - k) < 0.04 && Math.abs(s2 - s) < 0.02 && Math.abs(a2 - a) < 0.07, `${[k, s, a]} -> ${[k2, s2, a2]}`);
+  }
+  assert.equal(packScatter(0, 1, 1), 1); assert.equal(unpackScatter(1)[0], 0); assert.equal(unpackScatter(2.5)[0], 0);
+  for (const n of [11, 17]) {
+    const K = kernel(n);
+    for (let c = 1; c <= 3; c++) assert.ok(Math.abs(K.reduce((s, k) => s + k[c], 0) - 1) < 1e-9);
+    const mid = K[(n - 1) >> 1]; assert.equal(mid[0], 0); assert.ok(mid[1] < mid[2] && mid[2] < mid[3], 'red travels furthest');
+  }
+  assert.ok(diffused(0, 1) === 0 && diffused(100, 1) > 0.999);
+});
+
+test('strand geometry can say where it was', () => {
+  const s = velocityShader(THREE.ShaderLib.depth.vertexShader, 'void main(){ }', { now: 'transformed.x += 1.0;', prev: 'transformed.x -= 0.5;' });
+  assert.ok(s.vs.indexOf('transformed.x += 1.0') < s.vs.indexOf('vec3 gvRest') && s.vs.indexOf('vec3 gvPrev') < s.vs.indexOf('#include <skinning_vertex>'));
+  assert.ok(wrapVertex('void main(){ gl_Position = projectionMatrix * vec4(position, 1.0); }').includes('gfxThen = true;'));
+});
+
+test('any standard material can take the light of the set', () => {
+  const L = THREE.ShaderLib.physical, s = sceneLit(L.vertexShader, L.fragmentShader);
+  assert.ok(s.vs.includes('vGfxE = uBake') && s.fs.includes('vec3 gE = vGfxE'));
+  assert.ok(rigShader(s.fs, 12).includes('gfxRig[12].w'));
+  const own = compiled(patch(new THREE.MeshStandardMaterial(), {})); assert.equal(sceneLit(own.vertexShader, own.fragmentShader), null);
 });

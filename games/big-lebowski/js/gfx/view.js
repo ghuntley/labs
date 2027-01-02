@@ -14,7 +14,10 @@ import { buildLand, signMesh } from './land.js';
 import { buildBackdrop } from './backdrop.js';
 import { buildTrees, leafMaterial } from './flora.js';
 import { FX } from './fx.js';
-import { installHooks } from './hooks.js';
+import { installHooks, TEMPORAL, MARKS } from './hooks.js';
+import { SCATTER, Scatter } from './scatter.js';
+import { SCENE, publish, installSceneLight } from './scenelight.js';
+import * as castHost from '../cast/fig/host.js';
 import { TUNE } from './tuning.js';
 import { ShotLight } from './shotlight.js';
 
@@ -22,19 +25,20 @@ export const QUALITY = {
   min: { name: 'Minimal', scale: 0.4, maxH: 270, mat: 0, shadow: 0, post: false, lights: 1, grass: 0, flora: 0.2, fx: 0.3, morphs: false, aniso: 1, clutter: 0 },
   low: { name: 'Low', scale: 0.6, maxH: 540, mat: 1, shadow: 0, post: true, ao: 6, aoDiv: 3, contact: 0, vol: 0, volLights: 2, dof: 8, bloom: 3, msaa: 0, fxaa: true, lights: 2, grass: 0, flora: 0.4, fx: 0.4, morphs: 'few', aniso: 2, clutter: 0.3 },
   medium: { name: 'Medium', scale: 0.8, maxH: 720, mat: 2, shadow: 1024, post: true, ao: 8, contact: 6, vol: 10, volLights: 3, dof: 12, rays: false, bloom: 4, msaa: 0, fxaa: true, face: 512, lights: 3, grass: 0.35, flora: 0.7, fx: 0.7, morphs: true, aniso: 4, clutter: 0.6, probe: 64 },
-  high: { name: 'High', scale: 1, maxH: 1080, mat: 3, shadow: 2048, post: true, ao: 12, contact: 10, gi: true, vol: 20, volLights: 5, dof: 20, rays: true, bloom: 5, msaa: 4, taa: true, blur: 10, face: 1024, lights: 5, grass: 1, flora: 1, fx: 1, morphs: true, aniso: 8, clutter: 1, probe: 128 },
-  ultra: { name: 'Ultra', scale: 1.25, maxH: 1440, mat: 3, shadow: 4096, post: true, ao: 16, contact: 14, gi: true, vol: 32, volLights: 6, dof: 28, rays: true, bloom: 6, msaa: 4, taa: true, blur: 14, face: 1024, lights: 6, grass: 1.6, flora: 1.3, fx: 1.2, morphs: true, aniso: 8, clutter: 1, probe: 256 },
+  high: { name: 'High', scale: 1, maxH: 1080, mat: 3, shadow: 2048, post: true, ao: 12, contact: 10, gi: true, vol: 20, volLights: 5, dof: 20, rays: true, bloom: 5, msaa: 4, taa: true, blur: 10, face: 1024, scatter: 11, lights: 5, grass: 1, flora: 1, fx: 1, morphs: true, aniso: 8, clutter: 1, probe: 128 },
+  ultra: { name: 'Ultra', scale: 1.25, maxH: 1440, mat: 3, shadow: 4096, post: true, ao: 16, contact: 14, gi: true, vol: 32, volLights: 6, dof: 28, rays: true, bloom: 6, msaa: 4, taa: true, blur: 14, face: 2048, scatter: 17, lights: 6, grass: 1.6, flora: 1.3, fx: 1.2, morphs: true, aniso: 8, clutter: 1, probe: 256 },
 };
 
-// Switches for comparing and debugging: ?taa=0|1, ?upscale=0.67, ?blur=0, ?light=0.
+// Switches for comparing and debugging: ?taa=0|1, ?upscale=0.67, ?blur=0, ?light=0, ?sss=0|1.
 export function switches(search = globalThis.location?.search || '') {
   const p = new URLSearchParams(search), o = {};
-  for (const k of ['taa', 'upscale', 'blur', 'light']) if (p.has(k)) { const v = parseFloat(p.get(k)); o[k] = Number.isFinite(v) ? v : 1; }
+  for (const k of ['taa', 'upscale', 'blur', 'light', 'sss']) if (p.has(k)) { const v = parseFloat(p.get(k)); o[k] = Number.isFinite(v) ? v : 1; }
   return o;
 }
 function tierFor(q, sw) {
-  if (sw.taa === undefined && sw.blur === undefined) return q;
+  if (sw.taa === undefined && sw.blur === undefined && sw.sss === undefined) return q;
   const t = { ...q };
+  if (sw.sss !== undefined && t.post) { t.scatter = sw.sss > 0 ? t.scatter || 11 : 0; if (t.scatter && !t.taa) t.msaa = 0; }
   if (sw.taa !== undefined && t.post) { t.taa = !!sw.taa; if (t.taa) t.blur ||= 8; }
   if (sw.blur === 0) t.blur = 0;
   return t;
@@ -125,7 +129,7 @@ export class View {
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: !q.post, powerPreference: 'high-performance', stencil: false, preserveDrawingBuffer: !!window.__capture });
     r.autoClear = true; r.shadowMap.enabled = q.shadow > 0; r.shadowMap.type = THREE.PCFShadowMap;
     const hdr = r.extensions.has('EXT_color_buffer_float') || r.extensions.has('EXT_color_buffer_half_float');
-    installHooks(); installFog(); setAniso(Math.min(q.aniso, r.capabilities.getMaxAnisotropy()));
+    installHooks(); installFog(); installSceneLight(); setAniso(Math.min(q.aniso, r.capabilities.getMaxAnisotropy()));
     residency(r, q.mat === 1 || q.mat === 2); matQuality.level = q.mat; actorQuality.simple = q.mat === 0; actorQuality.morphs = q.morphs; actorQuality.shadows = q.shadow > 0; actorQuality.msaa = !!q.msaa && !q.taa;
     this.scene = new THREE.Scene(); this.scene.fog = new THREE.FogExp2(0x888888, 0.005);
     this.cam = new THREE.PerspectiveCamera(55, 16 / 9, 0.08, 1500); this.scene.add(this.cam);
@@ -135,8 +139,9 @@ export class View {
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 0); this.scene.add(this.hemi);
     this.pool = []; for (let i = 0; i < q.lights; i++) { const l = new THREE.PointLight(0xffaa66, 0, 10, 1.6); this.scene.add(l); this.pool.push(l); }
     this.spot = new THREE.SpotLight(0xfff0d8, 0, 40, 0.5, 0.5, 1.2); this.scene.add(this.spot, this.spot.target);
+    MARKS.auto = this.sw.sss > 0 ? Math.min(1, this.sw.sss) : TUNE.scatterAuto; MARKS.hair = TUNE.taaHairSteady;
     this.post = q.post && hdr ? new Post(r, q) : null;
-    if (!this.post) { r.toneMapping = THREE.ACESFilmicToneMapping; }
+    if (!this.post) { r.toneMapping = THREE.ACESFilmicToneMapping; MARKS.on = false; Scatter.off(); TEMPORAL.on = false; }
     this.world = new THREE.Group(); this.scene.add(this.world);
     this.dyn = new THREE.Group(); this.scene.add(this.dyn);
     this.fx = new FX(this);
@@ -146,6 +151,10 @@ export class View {
     this.upscale = this.sw.upscale || 1; this.flow = null; this.comfort = { shake: 1, flash: 1, motion: 1 };
     // actorQuality.taa tells the cast that dithered coverage will be resolved over frames
     actorQuality.taa = !!this.post?.taa;
+    // the same state for code that has no hold of the view
+    this.temporal = actorQuality.temporal = TEMPORAL;
+    this.scatter = actorQuality.scatter = SCATTER;
+    this.sceneLight = actorLight.scene = SCENE;
     if (this.post?.taa) { this.settle = n => this.converge(n); this.settleFrames = TUNE.taaSettleFrames; }
     this.rig = new ShotLight(this); this.shotLights = this.rig.on;
     this.resize();
@@ -401,6 +410,9 @@ export class View {
     this.placeSun();
     G.uPlayer.value.copy(this.focus); G.uClear.value = this.clearView ? 1 : 0;
     if (!this.indoor) G.uWear.value.z = this.focus.y;
+    publish(this);
+    // the cast meters against the exposure the set is shown at
+    if (castHost.host) castHost.host.override = SCENE.exposure;
     this.rig.prepare();
     this.updateLights();
     this.rig.update(dt);

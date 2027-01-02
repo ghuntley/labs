@@ -45,10 +45,12 @@ const FRAG = 'void main(){ }';
 export function velocityShader(vs, fs, o = {}) {
   if (!vs.includes('#include <project_vertex>') || !MAIN.test(vs) || !MAIN.test(fs)) return null;
   let v = vs;
-  const skin = '#include <skinning_vertex>';
-  if (v.includes(skin)) v = v.replace(skin, 'vec3 gvRest = transformed;\n' + skin);
-  else v = v.replace('#include <project_vertex>', 'vec3 gvRest = transformed;\n#include <project_vertex>');
-  if (o.prev) v = v.replace('#include <project_vertex>', `vec3 gvPrev = transformed;\n{ vec3 transformed = gvPrev;\n${o.prev}\ngvPrev = transformed; }\n#define GV_OLD_POS gvPrev\n#include <project_vertex>`);
+  const skin = '#include <skinning_vertex>', at = v.includes(skin) ? skin : '#include <project_vertex>';
+  // deformation of the author's own, now and a frame ago, before skinning
+  let pre = o.now ? `{\n${o.now}\n}\n` : '';
+  pre += 'vec3 gvRest = transformed;\n';
+  if (o.prev) pre += `vec3 gvPrev = transformed;\n{ vec3 transformed = gvPrev;\n${o.prev}\ngvPrev = transformed; }\n#define GV_OLD_POS gvPrev\n`;
+  v = v.replace(at, () => pre + at);
   v = VEL_PARS + (o.pars || '') + '\n' + v.replace('#include <project_vertex>', '#include <project_vertex>\n' + VEL_MAIN);
   const f = VEL_FRAG_PARS + fs.replace(MAIN, 'void gvInner(){') + `\nvoid main(){ gvInner(); ${VEL_FRAG} }`;
   return { vs: v, fs: f };
@@ -85,6 +87,8 @@ export function wrapVertex(vs, track = []) {
   for (const name of used) src = src.replace(new RegExp(`(^|[^.\\w])${name}\\b`, 'g'), `$1gvC_${name}`);
   src = src.replace(/@(\d+)@/g, (_, i) => kept[i]).replace(MAIN, 'void gvInner(){');
   return `uniform mat4 gvCurP, gvOldP, gvOldV, gvOldModel; uniform float gvJump;
+#define GFX_VELOCITY
+bool gfxThen = false;
 varying vec4 vGvCur, vGvOld;
 mat4 gvV, gvP, gvM, gvMV; vec4 gvPos;
 #define viewMatrix gvV
@@ -101,7 +105,9 @@ ${src}
 void main(){
   gvV = gvOldV; gvP = gvOldP; gvM = gvOldModel; gvMV = gvOldV * gvOldModel;
   ${then.join(' ')}
+  gfxThen = true;
   gvInner(); vGvOld = gvPos;
+  gfxThen = false;
   gvV = viewMatrix; gvP = gvCurP; gvM = modelMatrix; gvMV = modelViewMatrix;
   ${now.join(' ')}
   gvInner(); vGvCur = gvPos;
@@ -183,7 +189,7 @@ export class Velocity {
         const cutAt = sh.fragmentShader.indexOf('// Higher precision equivalent');
         let fs = cutAt > 0 ? sh.fragmentShader.slice(0, cutAt).replace(/#if DEPTH_PACKING == 3200[\s\S]*?#endif/g, '') + '}' : FRAG;
         if (!/discard/.test(fs) || /\b(map|alphaMap|alphaTest|opacity)\b/.test(fs.replace(/#include <\w+>/g, ''))) fs = FRAG;
-        const s = velocityShader(sh.vertexShader, fs, { prev: own?.prev, pars: own?.pars });
+        const s = velocityShader(sh.vertexShader, own?.fragmentShader || fs, { prev: own?.prev, pars: own?.pars, now: own?.now });
         if (s) e.sh = { ...s, uniforms: sh.uniforms, defines: { ...(src?.defines || {}), ...(own?.defines || {}) } };
       } catch (err) { console.warn('gfx: velocity', err); }
     }
@@ -193,28 +199,30 @@ export class Velocity {
   }
 
   // What can be followed of a hand-written shader.
-  wrapped(m, g) {
-    let e = this.custom.get(m);
+  wrapped(m, g, own) {
+    const key = own || m;
+    let e = this.custom.get(key);
     if (e) return e;
-    e = { ok: false, uni: [], att: [] }; this.custom.set(m, e);
-    const vs = m.vertexShader;
+    e = { ok: false, uni: [], att: [] }; this.custom.set(key, e);
+    const vs = own ? own.vertexShader : m.vertexShader, src = own ? { ...m.uniforms, ...own.uniforms } : m.uniforms;
     if (m.isRawShaderMaterial || m.glslVersion || !/(projectionMatrix|modelViewMatrix)/.test(vs)) return e;
     for (const d of declarations(vs)) {
       if (d.array || !SIZE[d.type]) continue;
       if (d.kind === 'uniform') {
-        const u = m.uniforms[d.name]; if (!u) continue;
+        const u = src[d.name]; if (!u || (own && !(own.track || []).includes(d.name))) continue;
         const v = u.value;
         if (typeof v === 'number' || v?.isVector2 || v?.isVector3 || v?.isVector4) e.uni.push({ name: d.name, u, old: { value: typeof v === 'number' ? v : v.clone() }, at: -9 });
       } else {
         const a = g.attributes[d.name];
+        if (own && !(own.track || []).includes(d.name)) continue;
         if (a && !a.isInterleavedBufferAttribute && a.usage === THREE.DynamicDrawUsage && a.itemSize === SIZE[d.type] && a.array instanceof Float32Array && e.att.length < 4) e.att.push(d.name);
       }
     }
     const w = wrapVertex(vs, [...e.uni.map(q => q.name), ...e.att]);
     if (!w) return e;
-    const U = { ...m.uniforms };
+    const U = { ...src };
     for (const q of e.uni) U['gvO_' + q.name] = q.old;
-    e.mat = this.make(w, VEL_FRAG_PARS + `void main(){ ${VEL_FRAG} }`, U, { ...(m.defines || {}) });
+    e.mat = this.make(w, VEL_FRAG_PARS + (own?.fragmentShader ? own.fragmentShader.replace(MAIN, 'void gvInner(){') + `\nvoid main(){ gvInner(); ${VEL_FRAG} }` : `void main(){ ${VEL_FRAG} }`), U, { ...(m.defines || {}), ...(own?.defines || {}) });
     e.ok = true;
     return e;
   }
@@ -247,8 +255,9 @@ export class Velocity {
       }
     }
     let loose = object.userData.loose ?? material.userData.loose ?? 0;
-    if (material.isShaderMaterial && !(want && want.vertexShader)) {
-      const w = this.wrapped(material, geometry);
+    const own = want && typeof want === 'object' ? want : null;
+    if (material.isShaderMaterial && (!own || (own.vertexShader && !own.vertexShader.includes('#include <project_vertex>')))) {
+      const w = this.wrapped(material, geometry, own);
       if (!w.ok) { if (s.moving) s.prev.set(e); return; }
       s.wrap = w;
       for (const q of w.uni) {
@@ -299,7 +308,7 @@ export class Velocity {
       }
       s.ver = im.version;
     } else if (!loose && (material.map || material.emissiveMap)) loose = liveSurface(material);
-    if (want && typeof want === 'object' && want.prev && live) s.moving = true;
+    if (own && (own.prev || own.always || (s.wrap && /gfxThen/.test(own.vertexShader))) && live) s.moving = true;
     if (s.moving) this.seen.push(object);
     if (!this.on || (!s.moving && !loose) || this.n >= TUNE.velocityDraws) return;
     if (!s.moving) { s.prev.set(e); if (s.bind) s.bind.set(object.bindMatrixInverse.elements); }
@@ -345,15 +354,17 @@ export class Velocity {
       let m, tol = 0.015;
       // traffic kept unculled by its owner need not be drawn twice out of sight
       if (!o.frustumCulled && !o.isInstancedMesh && !o.isSkinnedMesh && !g.isInstancedBufferGeometry && g.boundingSphere && this.frustum && !this.frustum.intersectsSphere(this.ball.copy(g.boundingSphere).applyMatrix4(o.matrixWorld))) continue;
+      const w = o.userData.velocity ?? d.m.userData.velocity, own = w && typeof w === 'object' ? w : null;
       if (s.wrap) { m = s.wrap.mat; tol = 0.01; }
       else {
-        const cd = o.customDepthMaterial, w = o.userData.velocity ?? d.m.userData.velocity, own = w && typeof w === 'object' ? w : null;
+        const cd = o.customDepthMaterial;
         const shaped = own || (cd && cd.isMeshDepthMaterial && cd.userData.gvShaped !== false && this.shapes(cd));
         m = shaped ? this.derived(own, cd, s.inst) : null;
         if (m) tol = 0.01;
         else if (own && !o.isSkinnedMesh) continue;
         else { m = this.stock(s.inst); if (o.isSkinnedMesh) tol = 0.03; }
       }
+      if (own?.tolerance) tol = own.tolerance; else if (d.m.userData.strand) tol = Math.max(tol, 0.03);
       U.gvOldModel.value.fromArray(s.prev); U.gvJump.value = s.jump; if (s.bind) U.gvOldBindInv.value.fromArray(s.bind);
       U.gvOldData.value = o.isSkinnedMesh && s.k ? s.k.tex : s.inst ? s.itex : this.none;
       U.gvVelP.value.set(camera.near, camera.far, tol, s.mark);

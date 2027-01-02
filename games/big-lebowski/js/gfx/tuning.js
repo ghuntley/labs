@@ -16,10 +16,23 @@ export const TUNE = {
   taaMinScale: 0.5,           // lowest internal resolution that upscaling starts from
   taaHairSpread: 0.6,         // width of the dithered edge of cut-out hair
   taaCoverSpread: 1.5,        // width of the dithered edge of other cut-outs, in pixels
+  taaStrand: 1,               // 0 turns off the steadier gathering of strands and dithered coverage
+  taaStrandFrames: 24,        // frames gathered on strands while still
+  taaStrandFramesMoving: 10,  // and under fast motion
+  taaStrandClip: 2.5,         // width of the accepted colour range there
+  taaStrandSmooth: 0.7,       // how far sparse strands are smoothed over their neighbours while history is young
+  taaStrandSharpen: 0.5,      // share of the sharpening left on strands
+  taaHairSteady: 0,           // steadiness given to the cast's existing hair cards, which are mostly solid
   velocityDraws: 400, velocityInstances: 4096,
   velocityJumpM: 4,           // an object that moves further in one frame has jumped
   velocityInstJumpM: 0.6,     // the same for one instance of many
   velocitySpinDeg: 8,         // a round body turning further in one frame is followed by its travel alone
+
+  // Light spreading under skin (scatter.js).
+  scatterRadiusM: 0.007,      // reach of the spreading
+  scatterMinPx: 1.5,          // below this many pixels of reach it is skipped
+  scatterMaxPx: 24,           // most pixels of reach at 1080p
+  scatterAuto: 0,             // strength given to the cast's skin when it has not asked; 0 waits to be asked
 
   // Motion blur. v.comfort.motion scales it down to zero.
   blurShutter: 0.3,           // share of the frame interval the shutter stays open
@@ -40,6 +53,12 @@ export const TUNE = {
   lightShort: 0.8,            // pull toward the cheek turned from the lens
   lightMotivate: 0.7,         // how far the key swings toward its source
   lightSoftM: 0.006,          // penumbra of the face shadow
+  lightPenumbra: 0.16,        // metres the penumbra widens per metre behind what casts it
+  lightBiasM: 0.0025,         // depth bias of the face shadow
+  lightSunShadowM: 2.0,       // in daylight, frames narrower than this get a fine shadow of the sun on the face
+  lightSunSoft: 0.5, lightSunPenumbra: 0.03,
+  lightShapeSun: 0.65, lightSunOwn: 0.6, // the cast's shaping and fill kept under that shadow
+  lightSunClearM: 0.45,       // how far toward the sun the set's shadow is read, clear of the head
   lightWrap: 0.1,             // how far the key wraps round forms
   lightDistM: 1.6,            // distance of the key from the face
   lightShape: 0.35,           // share of the cast's own baked shaping kept under a shadowed key

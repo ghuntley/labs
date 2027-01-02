@@ -1,6 +1,8 @@
 // HDR post chain: ambient occlusion, contact shadows, bounced light, volumetric light, depth of field, bloom, ACES and a grade.
 import * as THREE from './three.js';
 import { TAA } from './taa.js';
+import { Scatter } from './scatter.js';
+import { MARKS, SHARED } from './hooks.js';
 
 const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const HEAD = `varying vec2 vUv; uniform sampler2D tCol; uniform sampler2D tDepth; uniform vec2 uPx; uniform float uNear, uFar; uniform vec2 uTan, uShift; uniform float uPhase;
@@ -130,7 +132,8 @@ vec3 lit(vec3 c, vec2 uv, float z){
   if (uVol > 0.0) c += texture2D(tVolL, uv).rgb * uVol;
   return c; }
 `;
-const PRELIT = HEAD + LIT + `void main(){ float z = lin(texture2D(tDepth, vUv).x); gl_FragColor = vec4(lit(texture2D(tCol, vUv).rgb, vUv, z), 1.0); }`;
+// The alpha carries on the mark a surface left.
+const PRELIT = HEAD + LIT + `void main(){ float z = lin(texture2D(tDepth, vUv).x); vec4 c = texture2D(tCol, vUv); gl_FragColor = vec4(lit(c.rgb, vUv, z), c.a); }`;
 const DOFPRE = HEAD + COC + LIT + `void main(){ float z = lin(texture2D(tDepth, vUv).x); vec3 c = lit(min(texture2D(tCol, vUv).rgb, vec3(24.0)), vUv, z); gl_FragColor = vec4(c, coc(z)); }`;
 const dof = N => `varying vec2 vUv; uniform sampler2D tCol; uniform vec2 uPx; uniform float uMax;
 void main(){
@@ -226,6 +229,8 @@ export class Post {
       this.taa = new TAA(this, q); this.prelit = mk(PRELIT, this.u);
       tail = this.tail = { ...this.u, tCol: V(null), uAO: V(0), uVol: V(0), uHaze: V(0) };
     } else TAA.off();
+    MARKS.on = !!q.taa || (!!q.scatter && !q.msaa);
+    if (q.scatter && MARKS.on) this.scatter = new Scatter(this, q); else Scatter.off();
     this.dofPre = mk(DOFPRE, tail);
     this.dof = mk(dof(q.dof || 12), { tCol: V(null), uPx: V(new THREE.Vector2()), uMax: V(8) });
     this.comp = mk(COMP, tail);
@@ -239,7 +244,7 @@ export class Post {
   // w, h: size shown. scale: share of that the scene is drawn at, when temporal upscaling makes up the rest.
   setSize(W, H, scale = 1) {
     for (const t of this.targets) { t.depthTexture?.dispose(); t.dispose(); }
-    this.targets = []; this.w = W; this.h = H;
+    this.targets = []; this.w = W; this.h = H; this.scatter?.free();
     let w = W, h = H;
     if (this.taa) { w = Math.max(2, Math.round(W * scale)); h = Math.max(2, Math.round(H * scale)); this.taa.setSize(w, h, W, H); this.lit = this.rt(w, h); }
     this.iw = w; this.ih = h;
@@ -265,11 +270,15 @@ export class Post {
     const r = this.r, T = this.taa;
     r.setRenderTarget(this.main); r.clear();
     if (T) T.begin(scene, cam, dt, this.main);
+    const S = this.scatter, marks = MARKS.on;
+    if (marks) { THREE.HOOKS.keepAlpha = true; SHARED.gfxS.value.y = 1; SHARED.gfxS.value.z = this.u.uExp.value; S?.begin(cam); }
     // read off the projection itself, which shifts aside when a panel covers part of the view
     const e = cam.projectionMatrix.elements; this.base.uTan.value.set(1 / e[0], 1 / e[5]); this.base.uShift.value.set(e[8], e[9]);
-    if (T) { try { r.render(scene, cam); } finally { T.end(cam); } this.base.uPhase.value = T.phase % 16; this.base.tCol.value = this.main.texture; }
-    else r.render(scene, cam);
+    try { r.render(scene, cam); } finally { T?.end(cam); if (marks) { THREE.HOOKS.keepAlpha = false; SHARED.gfxS.value.y = 0; S?.end(); } }
+    if (T) this.base.uPhase.value = T.phase % 16;
     this.base.uNear.value = cam.near; this.base.uFar.value = cam.far;
+    const lit = S ? S.render(this.main, this.main.depthTexture, cam, this.u.uExp.value, T ? T.phase : 0) : this.main;
+    this.base.tCol.value = lit.texture;
     if (this.q.ao) {
       this.pass(this.ao, this.aoA);
       const b = this.bilat.uniforms; b.tSrc.value = this.aoA.texture; b.uDir.value.set(1 / this.aoA.width, 0); this.pass(this.bilat, this.aoB);
@@ -282,7 +291,7 @@ export class Post {
       if (this.q.vol) { const sh = light?.shadow; if (sh?.map) { v.tShadow.value = sh.map.depthTexture; v.uShadowM.value.copy(sh.matrix); } else v.uSunCol.value.setRGB(0, 0, 0); }
       this.pass(this.vol, this.volA); this.blurPass(this.volA, this.volB, 1.2); this.u.tVolL.value = this.volA.texture;
     }
-    let src = this.main;
+    let src = lit;
     if (T) {
       this.pass(this.prelit, this.lit);
       const exp = this.u.uExp.value, got = T.resolve(this.lit, this.main, this.main.depthTexture, cam, exp);

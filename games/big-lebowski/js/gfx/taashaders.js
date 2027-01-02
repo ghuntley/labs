@@ -92,7 +92,8 @@ void main(){
   gl_FragColor = vec4(min(r, uR.w), 0.0, 0.0, 1.0);
 }`;
 
-// Resolve. The alpha of the history holds how many frames it has gathered, over 64.
+// Resolve. The alpha of the history holds how many frames it has gathered, over 64, plus 1 for each frame
+// that thin or dithered strands seen here lately are still remembered.
 export const RESOLVE = HEAD + `
 uniform sampler2D tColor, tHist, tReact;
 uniform highp sampler2D tVel, tOldVel;
@@ -101,7 +102,9 @@ uniform vec4 uOut;
 uniform vec4 uJit;   // jitter in input pixels, exposure, reset
 uniform vec4 uT;     // most frames gathered, most under motion, clip width, reactive on
 uniform vec4 uT2;    // still accumulation, kernel scale, disocclusion tolerance, clip width under motion
-uniform vec4 uT3;    // fast motion in pixels
+uniform vec4 uT3;    // fast motion in pixels, strands about, frames gathered on strands, on strands in motion
+uniform vec4 uT4;    // clip width on strands, smoothing of young history on strands
+float strandOf(float a){ return a > 1.5 && a < 3.5 ? clamp(a - 2.0, 0.0, 1.0) : 0.0; }
 
 float K;
 vec3 tm(vec3 c){ c *= K; return c / (1.0 + max(c.r, max(c.g, c.b))); }
@@ -138,6 +141,21 @@ void main(){
     if (v.b < vn.b) vn = v;
     zf = max(zf, v.b);
   }
+  // Strands and dithered coverage come and go from frame to frame. Look wider for them, and follow the nearest.
+  float st = 0.0, dens = 0.0;
+  if (uT3.y > 0.5) {
+    for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+      ivec2 t = clamp(c0 + ivec2(x, y), ivec2(0), lim);
+      float s = strandOf(texelFetch(tColor, t, 0).a);
+      if (s > 0.0) { st = max(st, s); dens += 1.0 / 9.0; vec4 v = texelFetch(tVel, t, 0); if (v.b < vn.b) vn = v; }
+    }
+    if (st <= 0.0) for (int i = 0; i < 4; i++) {
+      ivec2 o = i < 2 ? ivec2(i * 4 - 2, 0) : ivec2(0, i * 4 - 10);
+      ivec2 t = clamp(c0 + o, ivec2(0), lim);
+      float s = strandOf(texelFetch(tColor, t, 0).a);
+      if (s > 0.0) { st = max(st, s * 0.6); vec4 v = texelFetch(tVel, t, 0); if (v.b < vn.b) vn = v; }
+    }
+  }
   vec2 vel = vn.xy, huv = vUv - vel;
   float speed = length(vel * uOut.xy);
   bool valid = uJit.w < 0.5 && huv.x > 0.0 && huv.y > 0.0 && huv.x < 1.0 && huv.y < 1.0;
@@ -164,10 +182,17 @@ void main(){
   #ifndef UPSCALE
   if (valid) cur = mix(mid, cur, 0.4);
   #endif
-  if (!valid) { gl_FragColor = vec4(itm(rgb(cur)), 1.0 / 64.0); return; }
-
   vec3 mean = m1 / 9.0, sd = sqrt(max(m2 / 9.0 - mean * mean, 0.0));
-  float n = floor(textureLod(tHist, huv, 0.0).a * 64.0 + 0.5);
+  // where strands are sparse the dither shows until enough frames are in
+  float sparse = st * (1.0 - smoothstep(0.75, 1.0, dens));
+  // solid masses of hair need little of this once they move
+  st *= mix(1.0, mix(0.25, 1.0, 1.0 - smoothstep(0.6, 1.0, dens)), smoothstep(0.5, 4.0, speed));
+  float hold = st > 0.0 ? 3.0 : 0.0;
+  if (!valid) { gl_FragColor = vec4(itm(rgb(mix(cur, mean, sparse * uT4.y))), 1.0 / 64.0 + hold); return; }
+
+  float ha = floor(texelFetch(tHist, clamp(ivec2(huv * uOut.xy), ivec2(0), ivec2(uOut.xy) - 1), 0).a * 64.0 + 0.5);
+  float held = floor(ha / 64.0), n = ha - held * 64.0;
+  if (uT3.y > 0.5 && st <= 0.0 && held > 0.0 && speed < 3.0) { st = 0.5 * held / 3.0; hold = held - 1.0; }
   vec3 h = ycc(tm(safe(speed < 0.01 ? textureLod(tHist, huv, 0.0).rgb : hist(huv))));
 
   float moving = clamp(speed / uT3.x, 0.0, 1.0);
@@ -178,7 +203,12 @@ void main(){
     vec4 vo = textureLod(tOldVel, huv, 0.0);
     float objO = step(0.99, vo.a);
     float edge = step(0.05 * vn.b, zf - vn.b);
-    if (objO > 0.5 && objN < 0.5 && vo.b < vn.b * (1.0 - uT2.z) && edge < 0.5) n = 0.0;
+    if (st > 0.0) {
+      // a gap between strands is no disocclusion; only something solid arriving in front of them is
+      if (objN > 0.5 && objO < 0.5 && held <= 0.0 && dens > 0.8 && vn.b < vo.b * (1.0 - uT2.z * 2.0)) n = min(n, 1.0);
+      else if (hold < 3.0 && objO > 0.5 && objN < 0.5 && vo.b < vn.b * (1.0 - uT2.z) && speed > 2.0) { n = min(n, 2.0); st = 0.0; hold = 0.0; }
+    }
+    else if (objO > 0.5 && objN < 0.5 && vo.b < vn.b * (1.0 - uT2.z) && edge < 0.5) n = 0.0;
     else if (objN > 0.5 && objO < 0.5 && edge < 0.5 && abs(vo.b - vn.b) > uT2.z * 2.0 * vn.b) n = min(n, 1.0);
   }
   float react = uT.w > 0.5 ? textureLod(tReact, vUv, 0.0).r : 0.0;
@@ -186,15 +216,25 @@ void main(){
   react = clamp(react, 0.0, 1.0);
 
   float most = mix(uT.x, uT.y, moving);
-  most = mix(most, 1.5, react);
   float gamma = mix(uT.z, uT2.w, max(moving, react));
+  // the faster they move, the less leeway history is given
+  float calm = st * (1.0 - smoothstep(0.25, 0.8, moving));
+  if (st > 0.0) { most = mix(most, mix(uT3.z, uT3.w, moving), st); gamma = mix(gamma, uT4.x, calm * (1.0 - react)); }
+  most = mix(most, 1.5, react);
   vec3 blo = max(lo, mean - sd * gamma), bhi = min(hi, mean + sd * gamma);
   if (!live) { most = 60.0; blo = lo - sd; bhi = hi + sd; }
   else if (speed < 0.5 && react < 0.1) { blo = min(blo, mix(blo, lo, 0.6)); bhi = max(bhi, mix(bhi, hi, 0.6)); }
+  if (st > 0.0) {
+    // a lone strand missing from this frame's neighbourhood is given a little room
+    float room = calm * (1.0 - react);
+    vec3 pad = (sd * 0.75 + vec3(0.03, 0.015, 0.015) * (held > 0.0 && dens < 0.3 ? 1.5 : 0.5)) * room;
+    blo = min(blo, mix(blo, lo, room) - pad); bhi = max(bhi, mix(bhi, hi, room) + pad);
+    cur = mix(cur, mean, sparse * uT4.y * (1.0 - smoothstep(1.0, 6.0, n)));
+  }
   vec3 hc = clipBox(blo, bhi, h);
   // history that had to move far is trusted less
   float moved = abs(hc.x - h.x) / (sd.x + 0.02);
-  n = min(n, most) * mix(1.0, 0.5, clamp(moved - 1.0, 0.0, 1.0) * (live ? 1.0 : 0.0));
+  n = min(n, most) * mix(1.0, 0.5, clamp(moved - 1.0, 0.0, 1.0) * (live ? 1.0 - 0.7 * calm : 0.0));
   float a = 1.0 / (n + 1.0);
   #ifdef UPSCALE
   // samples that land near this pixel count for more
@@ -202,7 +242,7 @@ void main(){
   #endif
   if (live) a = max(a, react * 0.55);
   vec3 o = mix(hc, cur, a);
-  gl_FragColor = vec4(itm(rgb(o)), min(n + 1.0, 63.0) / 64.0);
+  gl_FragColor = vec4(itm(rgb(o)), min(n + 1.0, 63.0) / 64.0 + hold);
 }`;
 
 // Contrast-adaptive sharpening after the resolve (after AMD FidelityFX RCAS).
@@ -224,6 +264,7 @@ void main(){
   // leave fine noise alone
   float nz = clamp(abs(0.25 * (lb + ld + lf + lh) - le) / max(range, 1e-4), 0.0, 1.0);
   l *= 1.0 - 0.5 * nz;
+  if (texelFetch(tSrc, p, 0).a >= 1.0) l *= uS.w; // strands are left calmer
   vec3 o = max((l * (b + d + f + h) + e) / (4.0 * l + 1.0), 0.0);
   if (uS.z > 0.0) o = mix(o, (e * 2.0 + b + d + f + h) / 6.0, uS.z * smoothstep(0.08, 0.3, range) * 0.8);
   gl_FragColor = vec4(itm(o), 1.0);

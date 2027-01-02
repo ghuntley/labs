@@ -15,7 +15,8 @@ import { ShaderChunk, Object3D, PMREMGenerator, Material } from 'three';
 export * from 'three';
 // HOOKS.compile(parameters, material, renderer, object) sees every program after the material's own onBeforeCompile.
 // HOOKS.key(material) adds to the program cache key. HOOKS.draw(renderer, scene, camera, geometry, material, object) runs before each draw.
-export const HOOKS = Material.hooks = { compile: null, key: null, draw: null };
+// HOOKS.keepAlpha: blended draws leave the alpha of the target alone, so that opaque surfaces can carry a mark there.
+export const HOOKS = Material.hooks = { compile: null, key: null, draw: null, keepAlpha: false };
 const stock = {}, brdf = ${JSON.stringify(brdf)};
 for (const k in brdf) { stock[k] = ShaderChunk[k]; ShaderChunk[k] = brdf[k]; }
 export const STOCK_CHUNKS = stock;
@@ -46,13 +47,23 @@ const SEAMS = {
     ['material.onBeforeRender( _this, scene, camera, geometry, object, group );', 'material.onBeforeRender( _this, scene, camera, geometry, object, group ); if ( Material.hooks.draw ) Material.hooks.draw( _this, scene, camera, geometry, material, object );'],
     ['', "import { Material } from '../materials/Material.js';\n"],
   ],
+  'renderers/webgl/WebGLState.js': [
+    ['if ( blending !== CustomBlending ) {', `if ( Material.hooks.keepAlpha ) {
+      if ( blending === NormalBlending ) { blendSrc = premultipliedAlpha ? OneFactor : SrcAlphaFactor; blendDst = OneMinusSrcAlphaFactor; }
+      else if ( blending === AdditiveBlending ) { blendSrc = premultipliedAlpha ? OneFactor : SrcAlphaFactor; blendDst = OneFactor; }
+      if ( blending === NormalBlending || blending === AdditiveBlending ) { blending = CustomBlending; blendEquation = AddEquation; }
+      if ( blending === CustomBlending ) { blendEquationAlpha = AddEquation; blendSrcAlpha = ZeroFactor; blendDstAlpha = OneFactor; }
+    }
+    if ( blending !== CustomBlending ) {`],
+    ['', "import { Material } from '../../materials/Material.js';\n"],
+  ],
   'renderers/webgl/WebGLPrograms.js': [
     ['customProgramCacheKey: material.customProgramCacheKey()', 'customProgramCacheKey: material.customProgramCacheKey() + ( Material.hooks.key ? Material.hooks.key( material ) : \'\' )'],
     ['', "import { Material } from '../../materials/Material.js';\n"],
   ],
 };
 const seams = { name: 'seams', setup(b) {
-  b.onLoad({ filter: /(WebGLRenderer|WebGLPrograms)\.js$/ }, a => {
+  b.onLoad({ filter: /(WebGLRenderer|WebGLPrograms|WebGLState)\.js$/ }, a => {
     const k = Object.keys(SEAMS).find(k => a.path.replace(/\\/g, '/').endsWith('src/' + k)); if (!k) return;
     let src = readFileSync(a.path, 'utf8');
     for (const [from, to] of SEAMS[k]) {
