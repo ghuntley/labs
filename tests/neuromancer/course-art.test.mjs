@@ -59,3 +59,15 @@ test('every sector of cyberspace has a monument and a restrained palette', async
   }
   assert.deepEqual(missing, []);
 });
+
+test('rebuilt craft keep their fittings and stay within budget', async () => {
+  const { Kit } = await import('../../games/neuromancer/js/gfx/course/kit.js');
+  const want = { c_icebreaker: ['eng0', 'trail0', 'trail1', 'gun0', 'gun1'], c_kuang: ['eng0', 'trail0', 'gun0'], c_nightwing: ['trail0', 'trail1'], c_scooter: ['eng0'], c_trike: ['seat0', 'seat1', 'exh0', 'exh1'], c_cart: ['seat0', 'seat1', 'spark'], c_trike2: [] };
+  const kit = await Kit.load(stub('high'), Object.keys(want));
+  for (const [n, marks] of Object.entries(want)) {
+    for (const m of marks) assert.ok(kit.mark(n, m, null), `${n}: ${m}`);
+    assert.ok(kit.models[n].tris > 5000 && kit.models[n].tris < 30000, `${n}: ${kit.models[n].tris}`);
+  }
+  for (const n of ['c_trike', 'c_cart']) assert.ok(Math.abs(kit.models[n].box.min.y) < 0.02, `${n} stands on the ground`);
+  kit.dispose();
+});

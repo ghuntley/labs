@@ -191,6 +191,7 @@ export async function buildMatrix(cv) {
   };
 
   cv.kitLight = { top: th.sky.hor, bottom: th.cols[0], k: 1, side: [], key: [[-0.5, 0.8, 0.3], '#e0e8ff', 2.4], fill: [[0.6, 0.2, -0.7], th.sky.glow, 2.5], rim: [th.gate, 0.45], wear: [0.4, 0.1, 0.6], spec: 1.4 };
+  if (cv.craftId === 'kuang') Object.assign(cv.kitLight, { key: [[-0.5, 0.8, 0.4], '#d8e8ff', 1.6], fill: [[0.6, 0.2, -0.7], th.sky.glow, 1.5], rim: [th.accent, 0.5], spec: 1.3 });
   cv.kitAmb = [rgb(th.sky.hor, 4).map(v => v + 0.15), rgb(th.grid?.c || th.cols[0], 0.2)];
   cv.kitFog = [th.fog.c, th.fog.d * 0.5];
   cv.motes = { c: th.grid?.c || th.cols[0], c2: '#ffffff', k: 0.45, size: 0.035, n: 0.6 };

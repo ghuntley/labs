@@ -14,7 +14,7 @@ const CRAFT = {
   icebreaker: { s: 1.15, d: 8, h: 2.4, trail: 0.035, trailK: 0.8 },
   kuang: { s: 1, d: 15, h: 5, eng: '#40ffb0', trail: 0.08, trailK: 0.8, swim: [0.55, -3, 9] },
   nightwing: { s: 0.8, d: 13, h: 3.5, trail: 0.08, trailC: '#a0b0d0', trailK: 0.25 },
-  scooter: { s: 1.4, d: 8, h: 2.6, eng: '#ffa050', plume: 0.55 },
+  scooter: { s: 1.4, d: 8, h: 2.6, eng: '#ffa050', plume: 0.4 },
   garvey: { s: 0.9, d: 20, h: 6, eng: '#ffa050', plume: 0.6 },
   trike: { s: 1.1, d: 6.5, h: 2.4 },
   cart: { s: 1, d: 6, h: 2.6 },
@@ -99,7 +99,7 @@ export class CourseView {
       } else if (k.startsWith('gun')) this.guns.push(new THREE.Vector3(p[0], p[1], p[2]));
       else if (k.startsWith('exh')) (this.exh ||= []).push(new THREE.Vector3(p[0], p[1], p[2]));
     }
-    if (id === 'icebreaker') { this.blades = kit.many('c_shard', 6, { glow: col }); m.add(this.blades); }
+    if (id === 'icebreaker') { this.blades = kit.many('c_shard', 4, { glow: col }); m.add(this.blades); }
     if (S.swim) { this.swim = 0; m.userData.u.uSwim.value.set(S.swim[0], 0, S.swim[1], S.swim[2]); }
     if (!this.d.ground) { this.shield = new THREE.Mesh(bag.get('sph', () => new THREE.SphereGeometry(1, 32, 16)), shieldMat(bag, col, 0, 5)); const sz = kit.size(n); this.shield.scale.set(sz.x * 0.62, Math.max(sz.y, sz.x * 0.4) * 0.75, sz.z * 0.62); this.shield.visible = false; m.add(this.shield); }
   }
@@ -348,9 +348,9 @@ export class CourseView {
       const ku = this.model.userData.u, S = this.cs;
       this.model.position.z = this.kick * 0.12;
       const blink = c.safe > 0 && !d.safe ? (o.calm ? 0.25 : 0.5 + 0.5 * Math.sin(t * 30)) * 0.5 : 0;
-      if (this.hurtT > 0 || blink) ku.uFlashD.value.set(1, 0.25, 0.15, Math.max(blink, this.hurtT * (o.calm ? 0.3 : 1)));
-      else if (c.furyT > 0) ku.uFlashD.value.set(1, 0.4, 0.1, 0.25 + 0.1 * Math.sin(t * 12));
-      else { _c.set(this.bitC); ku.uFlashD.value.set(_c.r, _c.g, _c.b, this.got * 0.25); }
+      if (this.hurtT > 0 || blink) ku.uFlashD.value.set(1, 0.25, 0.15, Math.max(blink * 0.5, this.hurtT * (o.calm ? 0.2 : 0.5)));
+      else if (c.furyT > 0) ku.uFlashD.value.set(1, 0.4, 0.1, 0.08 + 0.04 * Math.sin(t * 12));
+      else { _c.set(this.bitC); ku.uFlashD.value.set(_c.r, _c.g, _c.b, this.got * 0.08); }
       ku.uTint.value.w = 1 + this.boostK * 0.6;
       // wheels roll with the road, slowed enough that their spokes still read as turning forward
       for (const w of this.model.userData.wheels || []) w.rotation.x = (w.rotation.x - Math.min(c.speed / (w.userData.r * S.s), T.wheelSpinRadPerSec * (1 + this.boostK * 0.3)) * dt) % (Math.PI * 2);
@@ -361,10 +361,12 @@ export class CourseView {
         const pk = S.plume || 1, pr = r * (1.1 + this.boostK * 0.3) * (S.swim ? 0.6 : 1) * (0.4 + 0.6 * pk); pl.scale.set(pr, pr, r * 9 * k * pk);
         pl.getWorldPosition(_v); if (!o.hideCraft) fx.glow(_v.x, _v.y, _v.z + 0.2, Math.min(r * S.s, 0.3) * (2.2 + this.boostK * 1.8) * pk, c.furyT > 0 ? '#ff8040' : this.engC, 0.3 * pk, 2);
       }
-      if (this.plumes[0]) { this.plumes[0].getWorldPosition(_v); lights.unshift({ x: _v.x, y: _v.y + 0.3, z: _v.z + 1.5, r: 8 * S.s + 4, c: rgb(this.engC), i: 12 * (1 + this.boostK) * (S.swim ? 4 : 1) }); }
+      if (this.plumes[0]) { this.plumes[0].getWorldPosition(_v); lights.unshift({ x: _v.x, y: _v.y + 0.3, z: _v.z + 1.5, r: 8 * S.s + 4, c: rgb(this.engC), i: 8 * (1 + this.boostK) * (S.swim ? 3 : 1) }); }
       if (this.blades) {
-        for (let i = 0; i < 6; i++) { const a = t * (1.2 + this.boostK) + i / 6 * Math.PI * 2, R = 1.0 + this.boostK * -0.3 + this.got * 0.3 + Math.sin(t * 2 + i) * 0.08; this.blades.set(i, mat4(Math.cos(a) * R * 1.3, Math.sin(a) * R * 0.6 + 0.1, 0.9 + (i % 2) * 0.5 + this.boostK * 0.4, 1, 1, 1 + this.boostK, 0, 0, a)); }
-        this.blades.flush(6);
+        // escort blades hold a loose formation off the wingtips and close in under boost
+        for (let i = 0; i < 4; i++) { const s = i % 2 ? 1 : -1, o = i >> 1, R = 1 - this.boostK * 0.15 + this.got * 0.12, b = Math.sin(t * 2.2 + i * 1.7) * 0.05;
+          this.blades.set(i, mat4(s * (1.85 + o * 0.3) * R, -0.1 + o * 0.28 + b, 1.0 + o * 0.45 + this.boostK * 0.3, 1, 1, 1 + this.boostK, 0, 0, s * (0.5 + b * 4))); }
+        this.blades.flush(4);
       }
       if (this.shield) { const k = Math.max(c.roll > 0 ? 0.8 : 0, this.hurtT * 0.8, this.nearT * 0.3); this.shieldK = damp(this.shieldK || 0, k, 14, dt); this.shield.visible = this.shieldK > 0.02; this.shield.material.uniforms.uK.value = this.shieldK; this.shield.material.uniforms.uC.value.set(this.hurtT > 0.1 ? '#ff4020' : this.engC); }
     }
