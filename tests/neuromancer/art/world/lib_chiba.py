@@ -594,3 +594,96 @@ def ch_teastand(g):
     for i in range(5):
         a = i * TAU / 5; g.lathe(Mat('plain', '#a03a10', 0.1, x=1, e=0.2), math.cos(a) * 0.12, 0.455, math.sin(a) * 0.12, [(0.02, 0), (0.028, 0.03), (0.02, 0.06), (0.028, 0.09)], 8)
     g.lathe(brass(), 0.0, 0.455, 0, [(0.05, 0), (0.06, 0.08), (0.03, 0.12), (0.045, 0.16), (0.02, 0.22), (0, 0.23)], 10)
+
+
+# ------------------------------------------------------------------ arcade
+def _racer(g, i, c):
+    """Sit-down driving cabinet."""
+    b = plastic(c, 0.35); k = plastic('#16161a', 0.5)
+    g.cb(k, 0, 0, 0.1, 0.9, 0.12, 1.7, 0.02)
+    sideext(g, b, [(-0.75, 0.1), (-0.2, 0.1), (-0.15, 0.85), (-0.35, 1.0), (-0.45, 1.6), (-0.3, 1.7), (-0.3, 2.0), (-0.75, 2.0)], 0.95, bev=0.02)
+    slope(g, art.scr(f'game{i}', 2.0, z=1.0, x=i / 7), (-0.35, 1.03), (-0.44, 1.57), 0.8, 0.01)
+    g.panel(art.lit('ch_marq', 2.0, z=1.0), 0, 1.85, -0.295, 0.88, 0.24, 0, ca.marquv(i))
+    g.add(rubber(), torus(0.16, 0.02, 14, 5), xf(0, 0.98, -0.12, 0, 1.1)); g.rod(k, (0, 0.9, -0.25), (0, 0.98, -0.12), 0.03, 6)
+    g.cb(k, 0, 0.12, 0.6, 0.4, 0.3, 0.4, 0.02); g.add(b, cushion(0.55, 0.14, 0.5, 0.3, 3), T(0, 0.4, 0.6))
+    with g.at(0, 0.5, 0.85, rx=0.25): g.cb(b, 0, 0, 0, 0.6, 0.85, 0.12, 0.05); g.cb(k, 0, 0.1, -0.07, 0.42, 0.6, 0.04, 0.01)
+    g.alight((0, 1.3, -0.25), 0.7, 0.5, (0, 0.1, 1), c, 1.6 * LK / 0.35, rng=7)
+family('ch_racer', _racer, 2, '#d03020'); family('ch_racer2', _racer, 5, '#2050c0')
+
+@piece()
+def ch_claw(g):
+    """Prize crane."""
+    b = plastic('#d8d0d8', 0.35); R = random.Random(2)
+    g.cb(b, 0, 0, 0, 1.0, 0.85, 0.9, 0.03); g.cb(b, 0, 1.75, 0, 1.0, 0.3, 0.9, 0.03)
+    g.panel(art.lit('ch_marq', 2.0, z=1.0), 0, 1.9, 0.453, 0.9, 0.22, 0, ca.marquv(3))
+    for sx in (-1, 1):
+        for sz in (-1, 1): g.cb(b, sx * 0.47, 0.85, sz * 0.42, 0.05, 0.9, 0.05, 0)
+    g.panel(art.lit('ch_flags', 0.8, z=1.0), 0, 1.3, -0.42, 0.9, 0.9)
+    g.add(glass('#c0d0e0', 0.12), rbox(0.96, 0.9, 0.86, skip='yY'), T(0, 1.3, 0))
+    for i in range(14): g.ball(Mat('plain', R.choice(['#f0a0c0', '#a0d0f0', '#f0e090', '#b0e0a0', '#f0f0f0']), 0.8, e=0.25), R.uniform(-0.35, 0.35), 0.93 + (i // 7) * 0.1, R.uniform(-0.3, 0.3), 0.1, 8)
+    g.rod(chrome(), (0.1, 1.75, 0), (0.1, 1.5, 0), 0.01, 4); g.lathe(chrome(), 0.1, 1.38, 0, [(0.08, 0), (0.03, 0.12)], 6)
+    g.cb(plastic('#c03070'), 0, 0.8, 0.5, 0.6, 0.08, 0.15, 0.02); g.panel(paint('#101010'), -0.25, 0.45, 0.453, 0.3, 0.3)
+    g.alight((0, 1.3, 0.6), 0.8, 0.8, (0, 0, 1), '#ffb0e0', 1.5 * LK / 0.64, rng=7)
+
+@piece()
+def ch_pachi(g):
+    """A bank of three pachinko machines with stools."""
+    g.cb(plastic('#2a2a30', 0.4), 0, 0, -0.1, 1.8, 0.7, 0.5, 0.01); g.cb(plastic('#2a2a30', 0.4), 0, 0.7, -0.15, 1.8, 1.0, 0.4, 0.01)
+    g.cb(plastic('#c0a040', 0.3), 0, 1.7, -0.1, 1.84, 0.3, 0.5, 0.01)
+    for i in range(3):
+        x = -0.6 + i * 0.6; g.panel(art.lit('ch_pachi', 1.8, ['#ffffff', '#a0ffd0', '#ffd0a0'][i], z=1.0), x, 1.2, 0.055, 0.54, 0.9)
+        g.panel(art.lit('ch_marq', 2.0, z=1.0), x, 1.85, 0.153, 0.56, 0.16, 0, ca.marquv(4 + i))
+        g.cyl(chrome(r=0.3), x, 0, 0.55, 0.03, 0.5, 6, caps=''); g.cyl(plastic('#a02040'), x, 0.5, 0.55, 0.17, 0.08, 12)
+    g.alight((0, 1.2, 0.3), 1.6, 0.8, (0, 0, 1), '#ff80c0', 2.5 * LK / 1.28, rng=7)
+
+def _bigcab(g, i, c):
+    """Deluxe twin cabinet with a tall lit topper."""
+    b = enamel(c); k = plastic('#141416', 0.4)
+    prof = [(-0.45, 0), (0.3, 0), (0.3, 0.8), (0.5, 0.9), (0.5, 0.98), (0.2, 1.05), (0.0, 1.75), (0.3, 1.9), (0.3, 2.25), (-0.45, 2.25)]
+    sideext(g, k, prof, 1.4)
+    for sx in (-1, 1): sideext(g, b, prof, 0.05, sx * 0.72, bev=0.01); g.tube(lampglow(c, 3), [(sx * 0.75, y, z) for z, y in prof[1:-1]], 0.012, 4)
+    slope(g, art.scr(f'game{i}', 2.0, z=1.0, x=0.3 * i), (0.18, 1.1), (0.02, 1.7), 1.2, 0.01)
+    g.panel(art.lit('ch_marq', 2.2, z=1.0), 0, 2.07, 0.305, 1.3, 0.32, 0, ca.marquv(i))
+    slope(g, art.M('cockpitp'), (0.49, 0.985), (0.22, 1.048), 1.3, uv=(0, 0, 0.6, 0.2))
+    for x in (-0.4, 0.25): g.rod(chrome(), (x, 1.0, 0.36), (x, 1.1, 0.36), 0.01, 5); g.ball(plastic('#d01818', 0.2), x, 1.11, 0.36, 0.03, 8)
+    g.alight((0, 1.4, 0.35), 1.1, 0.6, (0, 0.2, 1), ca.MARQ[i][1], 2.5 * LK / 0.66, rng=8)
+family('ch_bigcab', _bigcab, 0, '#c02818'); family('ch_bigcab2', _bigcab, 1, '#2060c0')
+
+@piece()
+def ch_changer(g):
+    g.cb(enamel('#b08a20'), 0, 0, 0, 0.6, 1.6, 0.45, 0.02); g.panel(art.lit('ch_wide', 1.5, z=1.0), 0, 1.42, 0.228, 0.54, 0.2, 0, ca.wideuv(2))
+    g.panel(steel(), 0, 1.05, 0.228, 0.4, 0.4); g.panel(glow('#40ff80', 3), -0.1, 1.15, 0.232, 0.1, 0.03); g.panel(paint('#101010'), 0, 0.6, 0.228, 0.25, 0.15)
+
+
+# ------------------------------------------------------------------ dome and port
+@piece()
+def ch_can(g):
+    """Stage lamp on a yoke, aimed down."""
+    k = iron('#202024'); g.cb(k, 0, 0, 0, 0.4, 0.04, 0.06, 0)
+    for sx in (-1, 1): g.cb(k, sx * 0.2, -0.3, 0, 0.03, 0.3, 0.06, 0)
+    g.cyl(k, 0, -0.55, 0, 0.16, 0.4, 10, r2=0.13, caps='t'); g.add(lampglow('#fff0e0', 8), disc(0.14, 10).flip(), T(0, -0.54, 0))
+
+@piece()
+def ch_barrier(g):
+    """Concrete jersey barrier along x."""
+    sideext(g, Mat('concrete', '#8a8884'), [(-0.3, 0), (0.3, 0), (0.3, 0.08), (0.12, 0.3), (0.08, 0.85), (-0.08, 0.85), (-0.12, 0.3), (-0.3, 0.08)], 2.4)
+    for x in (-0.8, 0, 0.8): g.cb(paint('#b08a20', 0.7), x, 0.85, 0, 0.4, 0.01, 0.16, 0)
+
+@piece()
+def ch_spool(g):
+    """Cable drum lying on its side."""
+    w = Mat('rplanks', '#a08870')
+    for x in (-0.55, 0.47): g.cyl(w, x, 0.9, 0, 0.9, 0.08, 18, axis='x')
+    g.cyl(rubber('#2a2a2a'), -0.47, 0.9, 0, 0.6, 0.94, 16, axis='x', caps='')
+    for i in range(8): g.torus(rubber('#303030'), -0.4 + i * 0.115, 0.9, 0, 0.6, 0.05, 14, 4, axis='x')
+
+@piece()
+def ch_bitt(g):
+    """Mooring bitt."""
+    k = iron('#2a2c2e'); g.cb(k, 0, 0, 0, 1.0, 0.08, 0.5, 0.02)
+    for x in (-0.28, 0.28): g.lathe(k, x, 0.08, 0, [(0.18, 0), (0.14, 0.1), (0.13, 0.45), (0.2, 0.5), (0.2, 0.56), (0, 0.58)], 12)
+    g.torus(Mat('hessian', '#a09070'), 0.28, 0.3, 0, 0.17, 0.04, 12, 5)
+
+@piece()
+def ch_fender(g):
+    g.torus(rubber('#18181a'), 0, 0, 0, 0.45, 0.2, 16, 6, axis='z'); g.rod(iron(), (0, 0.5, 0), (0, 1.3, -0.1), 0.02, 4)
