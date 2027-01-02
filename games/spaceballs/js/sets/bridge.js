@@ -17,15 +17,14 @@ export const art = {
   mrMocha: head('MR. MOCHA'), mrRadar: head('MR. RADAR'), mrRental: head('MR. RENTAL'), mrVideo: head('MR. VIDEO'),
   mrSnack: head('MR. SNACK'), mrFiles: head('MR. FILES'), mrNav: head('MR. NAV'), mrZoo: head('MR. ZOO'), mrCircus: head('MR. CIRCUS'), mrMall: head('MR. MALL'),
   mocha: ink('MOCHA-MATIC', '#111', { px: 192 }),
-  decaf: sign(['DECAF IS', 'FOR REBELS'], { bg: '#f0e8d0', fg: '#5a2a10', px: 160, border: '#5a2a10' }),
+  decaf: sign(['DECAF IS', 'FOR REBELS'], { bg: '#b8b2a0', fg: '#4a2410', px: 160, border: '#4a2410' }),
   estop: lit(['EMERGENCY STOP', 'DO NOT TOUCH'], '#fff', { bg: '#c01010', px: 256, glow: 1.4 }),
   cancelOut: ink(['CANCEL', 'SELF DESTRUCT'], '#e8e8e8', { px: 256 }),
   cancelIn: lit('LAST CHANCE', '#ff5040', { px: 256 }),
   ooo: { px: 192, draw(c, w, h) { poly(c, [[w * 0.2, 0], [w * 0.8, 0], [w, h * 0.15], [w, h], [0, h], [0, h * 0.15]], '#f4f2ea'); disc(c, w / 2, h * 0.1, w * 0.05, '#333'); c.fillStyle = '#111'; c.fillRect(w * 0.06, h * 0.2, w * 0.88, h * 0.36); text(c, ['OUT OF', 'SERVICE'], w * 0.1, h * 0.22, w * 0.8, h * 0.32, { f: 'wide', fill: '#fff', size: 1 }); text(c, ['Back', 'Tuesday'], w * 0.1, h * 0.6, w * 0.8, h * 0.34, { f: 'marker', fill: '#203080', size: 0.9 }); } },
   tape: { px: 128, draw(c, w, h, v = 0) { const [t, cols, kind] = TAPES[v % TAPES.length]; poster(t, { cols, kind, sub: 'VHS' }).draw(c, w, h); } },
-  motto: ink('SPACEBALL ONE  ·  PRIDE OF THE FLEET  ·  MOSTLY PAID OFF', '#d8d8d8', { f: 'wide', px: 1024 }),
-  safety: sign(['0 DAYS', 'WITHOUT AN', 'INCIDENT'], { bg: '#e8e8e0', fg: '#a01818', border: '#a01818', px: 256 }),
-  deck: { px: 384, draw(c, w, h) { c.globalAlpha = 0.35; crest(c, w / 2, h / 2, w * 0.48, '#c8c8c8'); } },
+  motto: ink('SPACEBALL ONE  ·  PRIDE OF THE FLEET  ·  MOSTLY PAID OFF', '#2a2a2a', { f: 'wide', px: 1024 }),
+  safety: sign(['0 DAYS', 'WITHOUT AN', 'INCIDENT'], { bg: '#b8b6ae', fg: '#a01818', border: '#a01818', px: 256 }),
   area: lit('AREA 6 · ESCAPE PODS', '#ff6040', { px: 384 }),
   pod: { px: 192, glow: 1.2, draw: (c, w, h, v) => { fill(c, w, h, '#111'); text(c, 'POD ' + v, w * 0.08, h * 0.1, w * 0.84, h * 0.8, { f: 'wide', fill: '#ffd040', size: 1 }); } },
 };
@@ -56,7 +55,7 @@ function viewer(c, w, h, t, mode) {
   scan(c, w, h); vignette(c, w, h, 0.5);
 }
 
-export default built(B => (B.def.maid ? 'bridgemaid' : 'bridge'), B => ({ art, sky: 0x908c90, gnd: 0x48403c, amb: 0.22, gain: 1.8, direct: 0.6, surf: { grime: 0.7, amb: 0.7 } }), (S, B, def) => {
+export default built(B => (B.def.maid ? 'bridgemaid' : 'bridge'), B => ({ art, sky: 0xa09484, gnd: 0x50463c, amb: 0.24, gain: B.def.maid ? 1.35 : 1.7, direct: 0.4, env: 0.55, wrap: 0.1, glint: 0.2, surf: { grime: 0.6, amb: 0.7, rim: 0.3 }, decalAmb: 0, litDecals: true }), (S, B, def) => {
   const P = S.P, maid = !!def.maid;
   const st = bank({ door: 1, rental: 1.2, brake: [F.leverS, 0.1], cancel: [0.5, F.overshootK], jam: 1.2, alarm: 0.6, warp: 0.8, plaid: 0.6, lights: 0.5, coffee: 0.3, h1: 0.6, h2: 0.6, h3: 0.6, h4: 0.6, g1: 1.5, g2: 1.5, g3: 1.5, g4: 1.5 });
   let mode = 'idle', acc = 0;
@@ -67,7 +66,7 @@ export default built(B => (B.def.maid ? 'bridgemaid' : 'bridge'), B => ({ art, s
   const tv = S.live('tv', tvIdle, { px: 384 });
   if (tv.mesh.material) { tv.mesh.userData.idle = tv.mesh.material.map; B.screens.tv = tv.mesh; }
   const tun = warpTunnel(40, 500); tun.position.set(0, 3, 0); B.root.add(tun); S.own(free(tun));
-  const RED = new THREE.Color(1, 0.12, 0.08), base = S.real.map(l => ({ i: l.i, c: l.color }));
+  const RED = new THREE.Color(1, 0.3, 0.22), base = S.real.map(l => ({ i: l.i, c: l.color }));
   let lastA = -1, lastL = -1;
   return {
     reset() { st.reset(); },
@@ -90,13 +89,14 @@ export default built(B => (B.def.maid ? 'bridgemaid' : 'bridge'), B => ({ art, s
       tun.userData.set(st.warp, st.plaid);
 
       const fl = ON.flicker ? (B.V.opts?.flash ?? 1) : 0, pulse = 0.65 + 0.35 * Math.sin(S.t * 5) * fl;
-      S.chan[1] = st.lights * (1 - st.alarm * 0.75); S.chan[2] = 0.4 + 0.6 * st.lights; S.chan[4] = Math.max(st.alarm * pulse, st.brake); S.chan[5] = 0.5 + st.coffee; S.chan[7] = 0.3 + st.door;
+      S.chan[1] = st.lights * (1 - st.alarm * 0.4); S.chan[2] = 0.4 + 0.6 * st.lights; S.chan[4] = Math.max(st.alarm * pulse, st.brake); S.chan[5] = 0.5 + st.coffee; S.chan[7] = 0.3 + st.door;
       S.dim(l => l.ch === 4, st.alarm * pulse); S.dim(l => l.ch === 7, 0.2 + st.door);
       if (Math.abs(lastA - st.alarm) > 0.01 || Math.abs(lastL - st.lights) > 0.01) {
         lastA = st.alarm; lastL = st.lights;
-        S.dim(l => !l.ch || l.ch === 2, st.lights * (1 - st.alarm * 0.8) + 0.05);
-        S.U.uTint.value.setRGB(1, 1 - st.alarm * 0.35, 1 - st.alarm * 0.4);
-        S.real.forEach((l, i) => { l.i = base[i].i * (0.2 + 0.8 * st.lights); l.color = st.alarm > 0.5 ? RED.getHex() : base[i].c; });
+        // in an alert the room keeps most of its own light; red comes from the beacons
+        S.dim(l => !l.ch || l.ch === 2, st.lights * (1 - st.alarm * 0.45) + 0.05);
+        S.U.uTint.value.setRGB(1, 1 - st.alarm * 0.12, 1 - st.alarm * 0.14);
+        S.real.forEach((l, i) => { l.i = base[i].i * (0.2 + 0.8 * st.lights); l.color = st.alarm > 0.5 && i % 2 ? RED.getHex() : base[i].c; });
       }
       const show = plaid > 0.5 ? 4 : lv || (g.screenS?.kind === 'speed' ? g.screenS.level : warp > 0.5 ? 1 : 0);
       sp.set(show, (c, w, h) => speedo(c, w, h, show));

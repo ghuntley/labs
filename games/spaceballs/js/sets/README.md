@@ -14,7 +14,7 @@ The places shared across acts. Layout, marks, props, shots and variants live in 
 | Set | Variants | Controls |
 | --- | --- | --- |
 | `space` | `warm druidia vega spaceball asteroids hyper clear` | `fx.warp`, `fx.plaid` wrap a tunnel along +z around the camera; `fx.dust`. |
-| `bridge` | `maid alarm red maidAlarm` | `door.open`, `coffee.on`, `radar.on/jam`, `rental.open`, `brake.on`, `speedo.level` 0..4 (1+ streaks, 4 plaid), `cancel.open`, `fx.alarm/warp/plaid/lights`. In `maid`: `pod1..4.open/gone`. The rental TV is screen `tv` and mirrors `tape`. |
+| `bridge` | `maid alarm red maidAlarm` | `door.open`, `coffee.on`, `radar.on/jam`, `rental.open`, `brake.on`, `speedo.level` 0..4 (1+ streaks, 4 plaid), `cancel.open`, `fx.alarm/warp/plaid/lights`. In `maid`: `pod1..4.open/gone`. Spare seats `crew9..15` and standing marks `rank1..12`, `upper1..6`. The rental TV is screen `tv` and mirrors `tape`. |
 | `rv` | `desert night canal day city hyper dusk` | `door.open`, `hatch.open`, `lever.on`, `scope.down`, `tank.open/glow`, `glovebox.open/empty`, `autopilot.on`, `mess.on`, `fx.warp/plaid/alarm/lights/curtains/tv`. |
 | `car` | `day` | `roof.open`; show `ladder` to lower it; `fx.warp/alarm/lights/beam`. The handset hides while someone holds a phone. |
 | `office` | `surgery` | `drawer.open`, `door.open`, `pod.on`; show `table` for the operating slab, `table.tilt` 1 lays it flat; `fx.lights/alarm/surgery/tv`. |
@@ -87,10 +87,10 @@ As `SEAMS.gi.k` rises, steady fill and the sky gradient fade to `SEAMS.gi.fill` 
 
 `Set.light()` also takes `dir` and `cone` (full angle in degrees) for a spot, `size` for the source radius, `name` for shot lighting and `live=True`. Channels 4, 5 and 6 are live by default. Mark temporary parts `nobake=1`.
 
-`built()` options for light: `wrap` (how far lamps wrap round forms), `env` and `refl` (scale the renderer's ambient and reflections until a bake arrives), `litDecals` (labels take the same light as the walls), `lighting` (passed to `B.lighting`).
+`built()` options for light: `wrap` (how far lamps wrap round forms), `env`, `refl` and `glint` (scale the renderer's ambient, reflections and floor glints until a bake arrives), `litDecals` (labels take the same light as the walls), `lighting` (passed to `B.lighting`).
 
 ## Finer forms and scanned props
 
-`tests/spaceballs/sets/craft.py` adds upholstery (`cush`, `pads`, `throw`), pleated and simulated cloth (`curtain`, `simcloth`, `rag`, `hung`), mouldings and fittings (`run`, `bezel`, `reveal`, `downlight`, `puck`, `ledpanel`).
+`tests/spaceballs/sets/deck.py` has starship fittings (`desk2`, `rack`, `bulkhead`, `lightboxes`, `pylon`, `swivel`). `tests/spaceballs/sets/craft.py` adds upholstery (`cush`, `pads`, `throw`), pleated and simulated cloth (`curtain`, `simcloth`, `rag`, `hung`), mouldings and fittings (`run`, `bezel`, `reveal`, `downlight`, `puck`, `ledpanel`).
 
 `prop(m, 'boombox', (x, y, z), yaw, tris=1200, res=256)` from `tests/spaceballs/fleet/scan.py` places a CC0 Poly Haven model with its own textures. Exporting packs them into `<name>_sa.webp` and `<name>_sn.webp` beside the model, and `rig()` and `stage()` load them. It needs a Python with Pillow (`SB_PY`). `export_set(..., compact=.0006)` stores dense sets more tightly.

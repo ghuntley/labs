@@ -318,7 +318,7 @@ def books():
 def tapes():
     """Rows of videotape spines."""
     r = rng(371); out = np.zeros((N, N, 3), np.float32) + .01; h = np.zeros((N, N), np.float32)
-    pal = [col(c) for c in ('#e8e8e8', '#d8b020', '#c02020', '#2050b0', '#e07020', '#30a050', '#101010', '#a030a0')]
+    pal = [col(c) for c in ('#d8d6d0', '#d8d6d0', '#c8c6c0', '#c8a030', '#c8a030', '#a03028', '#34507a', '#202020', '#d8d6d0', '#b86a30')]
     rows = 2; rh = N // rows; w = 32
     for j in range(rows):
         for i in range(N // w):
@@ -459,6 +459,82 @@ def hide2():
     return scan('leather_red_02', 0, 1.2, 1, 1.3, flat=True)
 
 
+def console_face():
+    """A restrained 1980s console: pale grey plates, banks of small keys, toggles, a few amber and red lamps."""
+    r = rng(501)
+    alb = np.zeros((N, N, 3), np.float32) + col('#8a8884'); h = np.full((N, N), .5, np.float32); m = np.zeros((N, N), np.float32); ro = np.zeros((N, N), np.float32)
+    def R(x, y, w, hh, c, z=None, e=None, rr=None):
+        x, y, w, hh = int(x), int(y), int(w), int(hh)
+        alb[y:y + hh, x:x + w] = c
+        if z is not None: h[y:y + hh, x:x + w] = z
+        if e is not None: m[y:y + hh, x:x + w] = e
+        if rr is not None: ro[y:y + hh, x:x + w] = rr
+    lamps_ = [col(c) for c in ('#ff4a28', '#ffa030', '#ffd070', '#f0f0e8', '#70d080')]
+    keys_ = [col(c) for c in ('#c8c6c0', '#b0aea8', '#5a5a5c', '#3a3a3c')]
+    cs = []
+    for i in range(2):
+        for j in range(2): split(r, i * 256, j * 256, 256, 256, 80, cs, 0, .35)
+    for x, y, w, hh in cs:
+        R(x, y, w, hh, col('#4a4a4a'), .4)
+        dark = r.random() < .25
+        R(x + 2, y + 2, w - 4, hh - 4, (col('#3c3c3e') if dark else col('#9a9894')) * r.uniform(.9, 1.08), .55)
+        ink = col('#c8c8c8') if dark else col('#303030')
+        k = r.random(); x0, y0, w0, h0 = x + 12, y + 14, w - 24, hh - 26
+        R(x0, y0 - 6, min(w0, 40), 3, ink)
+        if k < .4:
+            s = int(r.choice([12, 14, 16])); base = keys_[r.integers(0, 4)]; lc = lamps_[r.choice([0, 1, 1, 2, 3, 4])]
+            for i in range(w0 // s):
+                for j in range(h0 // s):
+                    on = r.random() < .16
+                    R(x0 + i * s, y0 + j * s, s - 4, s - 4, lc if on else base, .75, r.uniform(.6, 1) if on else 0, -.15)
+        elif k < .55:
+            R(x0, y0, w0, h0, col('#0a0c0c'), .42, 0, -.35)
+            c = lamps_[r.choice([1, 4])]
+            for j in range(6, h0 - 6, 8): R(x0 + 6, y0 + j, r.integers(6, max(7, w0 - 12)), 3, c, None, .7)
+        elif k < .7:
+            for i in range(max(2, w0 // 14)):
+                R(x0 + i * 14 + 5, y0 + 4, 3, h0 - 8, col('#151515'), .35)
+                R(x0 + i * 14 + 1, y0 + r.integers(4, max(5, h0 - 14)), 11, 9, keys_[r.integers(0, 4)], .95)
+        elif k < .82:
+            c = lamps_[r.choice([0, 1])]
+            for j in range(0, h0 - 10, 14):
+                R(x0, y0 + j, w0 - 20, 9, col('#1a1a1a'), .45); R(x0 + 3, y0 + j + 3, int((w0 - 26) * r.uniform(.3, 1)), 3, c, None, .8)
+                R(x0 + w0 - 12, y0 + j, 10, 9, keys_[0] if r.random() < .7 else c, .75, 0)
+        else:
+            for i in range(0, w0 - 14, 18):
+                for j in range(0, h0 - 22, 26):
+                    R(x0 + i + 4, y0 + j + 4, 8, 12, col('#202022'), .6); R(x0 + i + 6, y0 + j + (1 if r.random() < .5 else 9), 4, 10, col('#d0d0d0'), 1.0)
+                    R(x0 + i + 2, y0 + j + 20, 12, 2, ink)
+    h = blur(h, .7); cav = cavity(h, 3)
+    alb *= ((1 - cav * .45) * (1 + (fbm(N, 6, 502) - .5) * .12))[..., None]
+    return L(alb, h, ro, m, bump=3.5, cav=cav, keep=True)
+
+
+def lightbox():
+    """Frosted diffusers behind a fine egg-crate grille. Four bays across, two high."""
+    x, y = grid()
+    u, v = (x * 4) % 1, (y * 2) % 1
+    d = np.minimum(np.minimum(u, 1 - u), np.minimum(v, 1 - v) * 2)
+    m = ss(.04, .07, d)
+    g = np.minimum(np.abs(((x * 64) % 1) - .5), np.abs(((y * 64) % 1) - .5))
+    grille = .72 + .28 * ss(.02, .12, g)
+    glow_ = .65 + .35 * np.exp(-((v - .5) / .3) ** 2) * (.8 + .2 * ss(.05, .4, d))
+    r = rng(511); var = r.uniform(.82, 1, (2, 4))[(y * 2).astype(int), (x * 4).astype(int)]
+    return L(.3 + .7 * m * grille, 1 - m * .5, m * -.2, m * glow_ * grille * var, bump=3, cav=m * 0)
+
+
+def walkway():
+    """Open bar grating over a dark void, in framed panels."""
+    x, y = grid()
+    u, v = (x * 32) % 1, (y * 8) % 1
+    bar = np.maximum(ss(.2, .12, np.abs(u - .5)), ss(.05, .03, np.abs(v - .5)) * .9)
+    pu, pv = (x * 2) % 1, (y * 2) % 1
+    fr = ss(.02, .012, np.minimum(np.minimum(pu, 1 - pu), np.minimum(pv, 1 - pv))) * .8
+    h = blur(np.maximum(bar, fr), .8)
+    n = fbm(N, 6, 521); n2 = fbm(N, 40, 522, 3)
+    return L((.1 + .9 * h) * (1 + (n - .5) * .5 + (n2 - .5) * .2), h, (1 - h) * .3 + (n - .5) * .3, bump=5, cav=1 - h)
+
+
 SETS = {
     'paint': paint, 'wall': wall, 'deck': deck, 'greeble': greeble, 'brushed': brushed, 'vent': vent, 'tread': tread, 'grate': grate,
     'grid': lightgrid, 'buttons': buttons, 'ribs': ribs, 'circuit': circuit, 'rubber': rubber,
@@ -478,6 +554,7 @@ SETS = {
     'concrete': lambda: scan('hangar_concrete_floor', .3, 1.2, 1, 1.0, flat=True),
     'city': city, 'hull': hull,
     'vinyl': vinyl, 'cord': cord, 'velour': velour, 'weave': weave, 'shag': shag, 'quilt': quilt, 'hide': hide2,
+    'console': console_face, 'lightbox': lightbox, 'walkway': walkway,
 }
 
 if __name__ == '__main__':

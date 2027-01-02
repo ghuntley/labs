@@ -20,7 +20,7 @@ const RELIEF = {
   damask: [0, 0.8], rug: [0, 0.7], coffer: [0.025, 1], gilt: [0.04, 1.1], stained: [0, 0.6], books: [0.03, 1], tapes: [0.02, 1], tiles: [0.008, 1], gingham: [0, 0.6],
   brick: [0.02, 1, 1], planks: [0.006, 1], stone: [0.02, 1, 1], cobble: [0.02, 1], roof: [0.025, 1, 1], leaves: [0.04, 1.1, 1], bark: [0.03, 1], rock: [0.035, 1.1, 1],
   sand: [0.01, 1], concrete: [0, 0.7], city: [0, 0.5], hull: [0.01, 1],
-  vinyl: [0, 0.6], cord: [0, 1], velour: [0, 0.8], weave: [0, 0.9], shag: [0.02, 1.1], quilt: [0.04, 1.1], hide: [0, 0.9],
+  vinyl: [0, 0.6], cord: [0, 1], velour: [0, 0.8], weave: [0, 0.9], shag: [0.02, 1.1], quilt: [0.04, 1.1], hide: [0, 0.9], console: [0.01, 1], lightbox: [0.008, 0.6], walkway: [0.03, 1],
 };
 export const setPack = () => loadPack('sets/surf', LAYERS, RELIEF);
 
@@ -42,7 +42,7 @@ function fillLights(n, mirror, spot) {
       vec3 lp = vW - uOff, nW = inverseTransformDirection(normal, viewMatrix), vWd = inverseTransformDirection(normalize(vViewPosition), viewMatrix);
       // uDirK.y: how far hand-made fill has given way to baked light
       float keep = 1. - uDirK.y;
-      // uShape: x how far lamps wrap round forms, y and z scale the renderer's ambient and reflections until a bake (uDirK.w) arrives
+      // uShape: x how far lamps wrap round forms, y and z scale the renderer's ambient and reflections, w the glint left on floors, until a bake (uDirK.w) arrives
       float gk0 = uDirK.w;
       reflectedLight.indirectDiffuse *= mix(uShape.y, 1., gk0); reflectedLight.indirectSpecular *= mix(uShape.z, 1., gk0);
       vec3 dif = mix(uGnd, uSky, nW.y * .5 + .5) * keep, spc = vec3(0.);
@@ -65,6 +65,11 @@ function fillLights(n, mirror, spot) {
       }
       float oc = sAO * (1. - pomZ * .3) * (1. - rT.z * .3);
       float dk0 = mix(uDirK.x, 1., uDirK.z); reflectedLight.directDiffuse *= dk0; reflectedLight.directSpecular *= dk0;
+      if (uShape.w < 1.) {
+        // broad fixtures leave no hard glint on a floor
+        float fl = (1. - uShape.w) * smoothstep(.7, .95, wN.y) * (1. - gk0); vec3 sp = reflectedLight.directSpecular; float sl = max(sp.r, max(sp.g, sp.b));
+        reflectedLight.directSpecular = sp * mix(1., .25 / (1. + sl * 2.), fl); spc *= 1. - fl * .7;
+      }
       reflectedLight.indirectDiffuse += material.diffuseContribution * dif * uFill.rgb * uFill.w * oc;
       reflectedLight.indirectSpecular += spc * mix(vec3(.5), material.diffuseContribution + base * metalnessFactor, metalnessFactor) * uFill.rgb * uFill.w * oc;
       reflectedLight.indirectSpecular += base * metalnessFactor * dif * uFill.rgb * uFill.w * oc * .5;
@@ -121,7 +126,7 @@ export async function stage(B, name, o = {}) {
   U.uSky.value.set(o.sky ?? 0x000000).multiplyScalar(o.amb ?? 1); U.uGnd.value.set(o.gnd ?? o.sky ?? 0x000000).multiplyScalar(o.amb ?? 1);
   U.uFill.value.w = o.fill ?? 1; U.uDirK.value.x = o.direct ?? 1;
   // trim: how this set holds back the renderer's own ambient and reflections until a bake takes over
-  U.uShape.value.set(o.wrap ?? 0.2, o.env ?? 1, o.refl ?? o.env ?? 1, 1);
+  U.uShape.value.set(o.wrap ?? 0.2, o.env ?? 1, o.refl ?? o.env ?? 1, o.glint ?? 1);
   if (o.lighting) B.lighting?.(o.lighting);
   const L = lights.map((l, i) => {
     const to = l.to || l.p; U.uFA.value[i].set(...l.p, l.r); U.uFB.value[i].set(...to, l.fall ?? 0.15);

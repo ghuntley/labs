@@ -16,6 +16,10 @@ const marks = {
   gallery: [0, 3, -18.6, N], stairTop: [8, 3, -17.6, W], behindDoor: [0, 0, -24, N],
   ...many('guard', 4, i => [(i % 2 ? 1 : -1) * (2.6 + (i >> 1) * 1.4), 0, -20.5, N]),
   ...many('watch', 4, i => [(i < 2 ? -1 : 1) * (3.1 + (i % 2) * 1.1), 0, 12.4, N]),
+  // spare seats between the regular crew, and standing room for a fuller bridge
+  ...Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7].map(i => ['crew' + (i + 9), [i % 2 ? 6.2 : -6.2, 0, -4.3 + (i >> 1) * 3.4 + (i % 2 ? -1 : 0), i % 2 ? E : W]]).filter(([, m]) => m[2] < 4.5 || m[0] < 0)),
+  ...many('rank', 12, i => [(i % 2 ? 1 : -1) * 2.75, 0, -15.5 + (i >> 1) * 1.3, i % 2 ? W : E]),
+  ...many('upper', 6, i => [-7 + i * 2.6, 3, -17.7, N]),
 };
 const walls = [
   low(-7.4, -0.5, 1.2, 15.5, 1.3), low(7.4, -0.5, 1.2, 15.5, 1.3),
@@ -25,6 +29,7 @@ const walls = [
   box(-8.5, -13, 1, 4.4, 3), box(-8.5, -16.4, 1, 2, 2.6),
   seatc(-2.5, 4), seatc(2.5, 4), cyl(-3.25, 4.3, 0.25, 1, { cam: false, soft: true }),
   low(-3.9, -7, 1.6, 2.3, 1.6), low(3.9, -7, 1.6, 2.3, 1.6), low(-3.9, -0.6, 1.6, 2.3, 1.6),
+  box(-8.9, 8, 0.8, 0.8, 3, { cam: false }), box(8.9, 8, 0.8, 0.8, 3, { cam: false }), box(-8.9, -9.6, 0.8, 0.8, 3, { cam: false }), box(8.9, -9.6, 0.8, 0.8, 3, { cam: false }),
   // gallery rail
   box(-1, -17, 16, 0.2, 4, { y0: 3.05, cam: false, soft: true }),
 ];
@@ -38,7 +43,7 @@ const props = {
   ...Object.fromEntries([1, 2, 3, 4].map(i => ['pod' + i, { at: [-10 + i * 4, 3, -21.5], size: [2.4, 2.6, 1], st: { open: 1, gone: 0 } }])),
 };
 const shots = {
-  est: shot([5.2, 4.6, -14], [0, 1.6, 8], 55), front: shot([0, 1.8, 14.2], [0, 1.5, 4], 50), window: shot([0, 2.4, 3], [0, 3.2, 30], 55), door: shot([0, 1.3, -11], [0, 1.5, -21], 40),
+  est: shot([2.6, 3.0, -8.4], [0, 2.0, 10], 55), front: shot([0, 1.8, 14.2], [0, 1.5, 4], 50), window: shot([0, 2.4, 3], [0, 3.2, 30], 55), door: shot([0, 1.4, -14.5], [0, 1.4, -21], 40),
   radar: shot([3.6, 1.9, 6.6], [5.3, 1.75, 10.8], 42), feed: shot([5.5, 1.95, 8.3], [5.5, 1.95, 10.85], 40), pods: shot([0, 4.2, -9], [0, 4.2, -21], 58),
   // additions
   hall: shot([0, 2.2, 13.8], [0, 2.2, -12], 55), reverse: shot([-3, 3.4, 12.5], [1.5, 1.5, -10], 55), coffee: shot([-4.2, 1.7, 7.4], [-5.5, 1.5, 10.8], 42),
@@ -50,14 +55,17 @@ const shots = {
 };
 const env = { sky: 'space', noSky: false, fogSky: 0, neb1: [0.02, 0.025, 0.05], neb2: [0.03, 0.02, 0.04], flare: 0, rays: 0 };
 
+// An alert on the bridge keeps the room's own light and adds red from the beacons.
+const alert = { base: 'alarm', iblTint: [1.15, 0.95, 0.92], sun: 0xffd8cc, power: 1.0, fog: 0x140c0c, hemiC: 0xa89898, hemi: 0.7, exp: 1.25, fill: 0.26, fillC: 0xffd0c8, lampTint: 0xffa090, glowK: 1, gainC: [1.04, 0.98, 0.97], shade: [1, 0.98, 1], pulse: 0.12 };
+
 export const bridge = {
   look: 'bridge', amb: 'bridge', env, bounds: [-9, -22, 9, 14], room: [-9, 0.2, -21.8, 9, 6.5, 14.6],
-  cam: { dist: 4.5 }, place: { ground: 0x404448, age: 0.4 },
+  cam: { dist: 4.5 }, place: { ground: 0x46423e, age: 0.4 },
   walls, marks, props, shots,
   floors: [{ box: [0, -19.5, 18, 5], h: 3 }, { box: [8, -13.5, 2, 7], h: 0, h1: 3, yaw: PI }],
   variants: {
     maid: { maid: true, walls: maidWalls },
-    alarm: { look: 'alarm', amb: 'alarm' }, red: { look: 'bridgeRed' },
-    maidAlarm: { look: 'alarm', amb: 'alarm', maid: true, walls: maidWalls },
+    alarm: { look: alert, amb: 'alarm' }, red: { look: 'bridgeRed' },
+    maidAlarm: { look: alert, amb: 'alarm', maid: true, walls: maidWalls },
   },
 };
